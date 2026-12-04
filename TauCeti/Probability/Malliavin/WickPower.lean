@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.Probability.Malliavin.Isonormal
 public import TauCeti.RingTheory.Polynomial.Hermite.Heat
 import Mathlib.Probability.Independence.Integration
@@ -15,10 +16,11 @@ import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 # Wick powers of an isonormal Gaussian process
 
 For a family `W : H → Ω → ℝ` indexed by a normed space, the **Wick power** of order `n` at `h` is
-`:W(h)ⁿ: = ‖h‖ⁿ Heₙ(W(h)/‖h‖)`, where `Heₙ = Polynomial.hermite n` is the monic probabilists'
-Hermite polynomial. It is the homogeneous form of `Heₙ`: at `h ≠ 0` it is the Hermite polynomial
-with variance parameter `‖h‖²` evaluated at `W h` (`TauCeti.hermiteHeat`), and at `h = 0` it is
-`1` in order `0` and `0` in every positive order, without a junk value from `0 / 0`.
+`:W(h)ⁿ: = Hₙ(W h; ‖h‖²)`, the Hermite polynomial with variance parameter `‖h‖²`
+(`TauCeti.hermiteHeat`) evaluated at `W h`, with the value `0 ^ n` at zero norm. Equivalently
+(`TauCeti.wickPower_eq_mul_hermite`) it is `‖h‖ⁿ Heₙ(W(h)/‖h‖)`, where
+`Heₙ = Polynomial.hermite n` is the monic probabilists' Hermite polynomial: the homogeneous form
+of `Heₙ`. At `h = 0` it is `1` in order `0` and `0` in every positive order.
 
 For an isonormal process, the closed span of the Wick powers of order `n` is the Wiener chaos of
 order `n`. This file computes their means and covariances, `E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`,
@@ -31,6 +33,9 @@ which make chaoses of different orders orthogonal.
 ## Main results
 
 * `TauCeti.wickPower_eq_eval_hermiteHeat`: at `h ≠ 0`, `:W(h)ⁿ: = Hₙ(W h; ‖h‖²)`.
+* `TauCeti.wickPower_eq_mul_hermite`: `:W(h)ⁿ: = ‖h‖ⁿ Heₙ(W(h)/‖h‖)` at every `h`.
+* `TauCeti.wickPower_zero`, `TauCeti.wickPower_one`, `TauCeti.wickPower_of_norm_eq_zero`: the
+  first two orders and the value at zero norm.
 * `TauCeti.IsIsonormal.wickPower_ae_eq`: for an isonormal process the same holds almost surely at
   every `h`, including `h = 0`.
 * `TauCeti.IsIsonormal.memLp_wickPower`: every Wick power has finite moments of every order.
@@ -70,23 +75,52 @@ section Norm
 
 variable {H : Type*} [Norm H]
 
-/-- The **Wick power** `:W(h)ⁿ: = ‖h‖ⁿ Heₙ(W(h)/‖h‖)`, the homogeneous form of the probabilists'
-Hermite polynomial `Heₙ` evaluated along `W h`. At `h ≠ 0` it is `Hₙ(W h; ‖h‖²)`
-(`TauCeti.wickPower_eq_eval_hermiteHeat`); at `‖h‖ = 0` it is `1` for `n = 0` and `0` otherwise. -/
+/-- The order-`n` Wick power of `W h`, with variance parameter `‖h‖ ^ 2`,
+in the monic probabilists’ normalization and with value `0 ^ n` at zero norm.
+Nualart’s homogeneous Hermite form (Exercise 1.1.1) is this Wick power divided by `n!`. -/
 noncomputable def wickPower (W : H → Ω → ℝ) (n : ℕ) (h : H) (ω : Ω) : ℝ :=
-  ‖h‖ ^ n * aeval (W h ω / ‖h‖) (hermite n)
+  if ‖h‖ = 0 then 0 ^ n else (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω)
 
-/-- The Wick power of order `0` is the constant `1`. -/
+/-- At nonzero norm the Wick power evaluates the variance-parameterized Hermite polynomial. -/
+theorem wickPower_eq_eval_hermiteHeat (W : H → Ω → ℝ) (n : ℕ) {h : H}
+    (hh : ‖h‖ ≠ 0) (ω : Ω) :
+    wickPower W n h ω = (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω) :=
+  ite_eq_right hh
+
+/-- At zero norm the Wick power is pointwise the constant `0 ^ n`. -/
 @[simp]
-theorem wickPower_zero_left (W : H → Ω → ℝ) (h : H) : wickPower W 0 h = 1 := by
-  ext
-  simp [wickPower]
+theorem wickPower_of_norm_eq_zero (W : H → Ω → ℝ) (n : ℕ) {h : H}
+    (hh : ‖h‖ = 0) : wickPower W n h = fun _ ↦ (0 : ℝ) ^ n := by
+  funext ω
+  exact ite_eq_left hh
 
-/-- Away from `‖h‖ = 0`, the Wick power is the Hermite polynomial with variance parameter `‖h‖²`
-evaluated at `W h`: `:W(h)ⁿ: = Hₙ(W h; ‖h‖²)`. -/
-theorem wickPower_eq_eval_hermiteHeat (W : H → Ω → ℝ) (n : ℕ) {h : H} (hh : ‖h‖ ≠ 0) (ω : Ω) :
-    wickPower W n h ω = (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω) := by
-  rw [wickPower, ← eval_hermiteHeat_sq_mul, mul_div_cancel₀ _ hh]
+/-- At order zero the Wick power is the constant function one. -/
+@[simp]
+theorem wickPower_zero (W : H → Ω → ℝ) (h : H) : wickPower W 0 h = 1 := by
+  funext ω
+  by_cases hh : ‖h‖ = 0
+  · simp only [wickPower_of_norm_eq_zero W 0 hh, pow_zero, Pi.one_apply]
+  · simp only [wickPower_eq_eval_hermiteHeat W 0 hh, hermiteHeat_zero, Polynomial.eval_one,
+      Pi.one_apply]
+
+/-- At order one and nonzero norm the Wick power is the original process coordinate. -/
+@[simp]
+theorem wickPower_one (W : H → Ω → ℝ) {h : H} (hh : ‖h‖ ≠ 0) : wickPower W 1 h = W h := by
+  funext ω
+  simp only [wickPower_eq_eval_hermiteHeat W 1 hh, hermiteHeat_one, Polynomial.eval_X]
+
+/-- The Wick power is the monic Hermite polynomial evaluated at the normalized
+coordinate and multiplied by the norm of the index to the given order. At zero norm
+this product still gives the pointwise convention `0 ^ n`. -/
+theorem wickPower_eq_mul_hermite (W : H → Ω → ℝ) (n : ℕ) (h : H) (ω : Ω) :
+    wickPower W n h ω = ‖h‖ ^ n * Polynomial.aeval (W h ω / ‖h‖) (Polynomial.hermite n) := by
+  by_cases hh : ‖h‖ = 0
+  · rw [wickPower_of_norm_eq_zero W n hh, hh]
+    cases n with
+    | zero => simp
+    | succ n => simp only [zero_pow (Nat.succ_ne_zero n), zero_mul]
+  · have hscale : ‖h‖ * (W h ω / ‖h‖) = W h ω := mul_div_cancel₀ _ hh
+    rw [wickPower_eq_eval_hermiteHeat W n hh, ← eval_hermiteHeat_sq_mul, hscale]
 
 end Norm
 
@@ -94,8 +128,9 @@ end Norm
 @[simp]
 theorem wickPower_zero_right {H : Type*} [SeminormedAddGroup H] (W : H → Ω → ℝ) {n : ℕ}
     (hn : n ≠ 0) : wickPower W n 0 = 0 := by
+  rw [wickPower_of_norm_eq_zero W n norm_zero]
   ext
-  simp [wickPower, hn]
+  simp [hn]
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
@@ -108,6 +143,7 @@ theorem wickPower_ae_eq (hW : IsIsonormal W P) (n : ℕ) (h : H) :
   rcases eq_or_ne h 0 with rfl | hh
   · have h0 : W 0 =ᵐ[P] fun _ ↦ 0 := by simpa using hW.ae_eq_add 0 0 0 0
     filter_upwards [h0] with ω hω
+    rw [wickPower_eq_mul_hermite]
     rcases eq_or_ne n 0 with rfl | hn
     · simp
     · simp [hn, hω]

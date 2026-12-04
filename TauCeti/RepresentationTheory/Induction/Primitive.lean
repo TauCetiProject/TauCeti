@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
+public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Defs.Basic
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
@@ -15,8 +16,11 @@ public import TauCeti.RepresentationTheory.Semisimplification
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.GroupTheory.Index.Comap
 import TauCeti.GroupTheory.Index.CommutePow
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Imprimitivity
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.Irreducible
@@ -44,6 +48,17 @@ then `[G : H] ≤ n`, the index of the normal core of `H` divides `[G : H]!` and
 bound is sharp: over `𝔽₂` the trivial two-dimensional representation of `C₂` is weakly primitive,
 since the regular representation `Ind_1^{C₂} 𝔽₂` is a non-split Jordan block, but it is the
 semisimplification of that induced representation.
+
+Weak primitivity of a nonzero finite-dimensional representation depends only on its image: if
+`Γ₁` is an open subgroup with `ρ(Γ₁) = ρ(G)`, for instance the absolute Galois group of a finite
+extension linearly disjoint from the field cut out by `ρ`, then `ρ` and its restriction to `Γ₁` are
+weakly primitive together. Both directions read an induction as a system of imprimitivity inside
+the space of `ρ` (`Representation.Equiv.exists_iSup_map_eq_top` and
+`Subrepresentation.nonempty_equiv_ind_of_iSup_map_eq_top`), which the two groups share: an
+induction from `H` restricts to one from `H ⊓ Γ₁`, and an induction from `H₁ ≤ Γ₁` extends to one
+from `H₁ · ker ρ`. The image hypothesis cannot be dropped: over `ℂ` the standard two-dimensional
+representation of `S₃` is induced from `A₃`, while its restriction to `A₃`, which has no subgroup
+of index two, is weakly primitive.
 
 For a compact group, such as a profinite Galois group, every open subgroup has finite index, so
 the finite-index condition only matters for non-compact groups. No continuity is imposed on `σ`:
@@ -84,13 +99,20 @@ universe).
   `Representation.isWeaklyPrimitive_iff_isStronglyPrimitive_of_finrank_lt`: for a semisimple
   representation of dimension `n` with `n!` invertible in `k`, in particular when `k` has
   characteristic `p > n`, weak and strong primitivity agree.
+* `Representation.IsWeaklyPrimitive.of_comp_subtype`,
+  `Representation.IsWeaklyPrimitive.comp_subtype` and
+  `Representation.isWeaklyPrimitive_comp_subtype_iff`: a nonzero finite-dimensional
+  representation and its restriction to an open subgroup `Γ₁` with `ρ(Γ₁) = ρ(G)` are weakly
+  primitive together.
 
 ## References
 
 * J. A. Thorne, *Automorphy lifting for residually reducible l-adic Galois representations*,
-  J. Amer. Math. Soc. 28 (2015), Theorem 7.1(5).
+  J. Amer. Math. Soc. 28 (2015), Theorem 7.1(5); the proof of Theorem 7.1 uses the invariance of
+  primitivity under image-preserving restriction.
 * P. B. Allen, J. Newton, J. A. Thorne, *Automorphy lifting for residually reducible l-adic Galois
-  representations, II*, Compos. Math. 156 (2020), Theorem 1.1(7).
+  representations, II*, Compos. Math. 156 (2020), Theorem 1.1(7), and Lemma 5.2, whose proof
+  uses the same invariance.
 * J. Newton, J. A. Thorne, *Symmetric power functoriality for holomorphic modular forms*,
   Publ. Math. IHÉS 134 (2021), §5 and Lemma 5.1, whose proof is followed for
   `Representation.isWeaklyPrimitive_pi_ofLinearCharacter`.
@@ -356,6 +378,121 @@ theorem isWeaklyPrimitive_iff_isStronglyPrimitive_of_finrank_lt (p : ℕ) [CharP
   have : NeZero ((finrank k V).factorial : k) :=
     ⟨((IsUnit.natCast_factorial_iff_of_charP p).mpr hp).ne_zero⟩
   exact ⟨IsWeaklyPrimitive.isStronglyPrimitive, IsStronglyPrimitive.isWeaklyPrimitive⟩
+
+omit [TopologicalSpace G] in
+/-- A spanning subspace with the dimension ratio of a proper subgroup cannot be stable under
+the whole group. -/
+private theorem ne_top_of_finrank_eq_index_mul {G₀ : Type*} [Group G₀]
+    {H₀ : Subgroup G₀} {H : Subgroup G}
+    (W : Subrepresentation (ρ.comp H.subtype)) (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤)
+    (hn : 0 < Module.finrank k V)
+    (hdim : Module.finrank k V = H₀.index * Module.finrank k W.toSubmodule)
+    (hne : H₀ ≠ ⊤) : H ≠ ⊤ := by
+  intro htop
+  subst H
+  have hle := W.finrank_le_index_mul_finrank_of_iSup_map_eq_top hW
+  rw [Subgroup.index_top, one_mul] at hle
+  have hd : 0 < Module.finrank k W.toSubmodule := Nat.pos_of_mul_pos_left (hdim ▸ hn)
+  apply hne (Subgroup.index_eq_one.1 (le_antisymm ?_
+    (Nat.pos_of_mul_pos_right (hdim ▸ hn))))
+  exact Nat.le_of_mul_le_mul_right (by rwa [one_mul, ← hdim]) hd
+
+omit [TopologicalSpace G] in
+/-- A subgroup `Γ₁` with `ρ(Γ₁) = ρ(G)` moves a subspace to the same translates as `G` does. -/
+private theorem iSup_map_comp_subtype_eq {Γ₁ : Subgroup G}
+    (him : MonoidHom.mrange (ρ.comp Γ₁.subtype) = MonoidHom.mrange ρ) (W : Submodule k V) :
+    ⨆ g₁, W.map (ρ.comp Γ₁.subtype g₁) = ⨆ g, W.map (ρ g) := by
+  have hrange : Set.range (ρ.comp Γ₁.subtype) = Set.range ρ := by
+    rw [← MonoidHom.coe_mrange, him, MonoidHom.coe_mrange]
+  rw [← iSup_range' (fun x ↦ W.map x), hrange]
+  exact iSup_range' (fun x ↦ W.map x) ρ
+
+open Module in
+/-- **Weak primitivity descends from an image-preserving subgroup.** If `ρ` is a nonzero
+finite-dimensional representation of `G` and `Γ₁` is a subgroup with `ρ(Γ₁) = ρ(G)` on which `ρ`
+restricts to a weakly primitive representation, then `ρ` is weakly primitive: an induction from
+`H` restricts to an induction from `H ⊓ Γ₁`. -/
+theorem IsWeaklyPrimitive.of_comp_subtype [FiniteDimensional k V] [Nontrivial V]
+    {Γ₁ : Subgroup G} (him : MonoidHom.mrange (ρ.comp Γ₁.subtype) = MonoidHom.mrange ρ)
+    (h : IsWeaklyPrimitive (ρ.comp Γ₁.subtype)) : ρ.IsWeaklyPrimitive := by
+  intro H hH hne _ U _ _ σ
+  refine ⟨fun e ↦ ?_⟩
+  -- The image `W` of `σ` is a system of imprimitivity for `ρ` over `H` ...
+  obtain ⟨W, hW, hdim⟩ := e.exists_iSup_map_eq_top
+  -- ... and also for the restriction of `ρ` over `H₁ = H ⊓ Γ₁`, of index at most `[G : H]`.
+  let H₁ := H.subgroupOf Γ₁
+  let W₁ : Subrepresentation ((ρ.comp Γ₁.subtype).comp H₁.subtype) :=
+    ⟨W.toSubmodule, fun h₁ _ hv ↦ W.apply_mem_toSubmodule ⟨h₁, h₁.property⟩ hv⟩
+  have hW₁ : ⨆ g₁, W₁.toSubmodule.map (ρ.comp Γ₁.subtype g₁) = ⊤ :=
+    (iSup_map_comp_subtype_eq him _).trans hW
+  have hidx : H₁.index ≤ H.index := by
+    -- `subgroupOf` is the preimage under the subgroup inclusion.
+    simpa only [H₁, Subgroup.subgroupOf] using H.index_comap_le Γ₁.subtype
+  have hne₁ : H₁ ≠ ⊤ := ne_top_of_finrank_eq_index_mul W₁ hW₁ finrank_pos hdim hne
+  obtain ⟨e₁⟩ := W₁.nonempty_equiv_ind_of_iSup_map_eq_top hW₁
+    ((Nat.mul_le_mul_right _ hidx).trans hdim.ge)
+  exact (h (hH.preimage continuous_subtypeVal) hne₁ _ W₁.toRepresentation).false e₁
+
+open Module in
+/-- **Weak primitivity restricts to an open image-preserving subgroup.** If `ρ` is a nonzero
+finite-dimensional weakly primitive representation of `G` and `Γ₁` is an open subgroup with
+`ρ(Γ₁) = ρ(G)`, then the restriction of `ρ` to `Γ₁` is weakly primitive: an induction from
+`H₁ ≤ Γ₁` extends to an induction from the open subgroup `H₁ · ker ρ` of `G`. -/
+theorem IsWeaklyPrimitive.comp_subtype [SeparatelyContinuousMul G] [FiniteDimensional k V]
+    [Nontrivial V] {Γ₁ : Subgroup G} (hΓ₁ : IsOpen (Γ₁ : Set G))
+    (him : MonoidHom.mrange (ρ.comp Γ₁.subtype) = MonoidHom.mrange ρ)
+    (h : ρ.IsWeaklyPrimitive) : IsWeaklyPrimitive (ρ.comp Γ₁.subtype) := by
+  intro H₁ hH₁ hne _ U _ _ σ
+  refine ⟨fun e ↦ ?_⟩
+  -- The image `W₁` of `σ` is a system of imprimitivity for the restriction of `ρ` over `H₁`.
+  obtain ⟨W₁, hW₁, hdim₁⟩ := e.exists_iSup_map_eq_top
+  -- `Γ₁` maps onto `G ⧸ ker ρ`; let `H` be the preimage in `G` of the image of `H₁`.
+  let f : Γ₁ →* G ⧸ MonoidHom.ker ρ := (QuotientGroup.mk' (MonoidHom.ker ρ)).comp Γ₁.subtype
+  have hf : Function.Surjective f := by
+    intro q
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ q
+    obtain ⟨g₁, hg₁⟩ := MonoidHom.mem_mrange.1
+      (him ▸ MonoidHom.mem_mrange.2 ⟨g, rfl⟩ : ρ g ∈ MonoidHom.mrange (ρ.comp Γ₁.subtype))
+    exact ⟨g₁, QuotientGroup.eq.2 ((MonoidHom.eq_iff ρ).1 hg₁.symm)⟩
+  let H : Subgroup G := (H₁.map f).comap (QuotientGroup.mk' (MonoidHom.ker ρ))
+  have hH (g : G) (hg : g ∈ H) : ∃ h₁ ∈ H₁, ρ g = ρ (h₁ : G) := by
+    obtain ⟨h₁, hh₁, he⟩ := Subgroup.mem_map.1 (Subgroup.mem_comap.1 hg)
+    exact ⟨h₁, hh₁, (MonoidHom.eq_iff ρ).2 (QuotientGroup.eq.1 he)⟩
+  -- `H` contains the open subgroup `H₁` of `G`, and `[G : H] ≤ [Γ₁ : H₁]`.
+  have hopen : IsOpen (H : Set G) := by
+    refine Subgroup.isOpen_mono (H₁ := H₁.map Γ₁.subtype) ?_ ?_
+    · rintro _ ⟨h₁, hh₁, rfl⟩
+      exact ⟨h₁, hh₁, rfl⟩
+    · rw [Subgroup.coe_map, Subgroup.coe_subtype]
+      exact hΓ₁.isOpenMap_subtypeVal _ hH₁
+  have hidx : H.index = ((H₁.map f).comap f).index := by
+    rw [Subgroup.index_comap_of_surjective _ (QuotientGroup.mk'_surjective _),
+      Subgroup.index_comap_of_surjective _ hf]
+  have : ((H₁.map f).comap f).FiniteIndex :=
+    Subgroup.finiteIndex_of_le (Subgroup.le_comap_map f H₁)
+  have : H.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+  -- `W₁` is a system of imprimitivity for `ρ` over `H`, as `H` acts through `H₁`.
+  let W : Subrepresentation (ρ.comp H.subtype) :=
+    ⟨W₁.toSubmodule, fun g _ hv ↦ by
+      obtain ⟨h₁, hh₁, hρ⟩ := hH g g.property
+      rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hρ]
+      exact W₁.apply_mem_toSubmodule ⟨h₁, hh₁⟩ hv⟩
+  have hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤ := (iSup_map_comp_subtype_eq him _).symm.trans hW₁
+  have hne' : H ≠ ⊤ := ne_top_of_finrank_eq_index_mul W hW finrank_pos hdim₁ hne
+  obtain ⟨e'⟩ := W.nonempty_equiv_ind_of_iSup_map_eq_top hW
+    ((Nat.mul_le_mul_right _ (hidx.trans_le (Subgroup.index_antitone
+      (Subgroup.le_comap_map f H₁)))).trans hdim₁.ge)
+  exact (h hopen hne' _ W.toRepresentation).false e'
+
+/-- **Weak primitivity is invariant under image-preserving restriction.** Let `Γ₁` be an open
+subgroup of `G` and `ρ` a nonzero finite-dimensional representation of `G` whose image on `Γ₁` is
+its whole image, `ρ(Γ₁) = ρ(G)`. Then the restriction of `ρ` to `Γ₁` is weakly primitive if and
+only if `ρ` is. -/
+theorem isWeaklyPrimitive_comp_subtype_iff [SeparatelyContinuousMul G] [FiniteDimensional k V]
+    [Nontrivial V] {Γ₁ : Subgroup G} (hΓ₁ : IsOpen (Γ₁ : Set G))
+    (him : MonoidHom.mrange (ρ.comp Γ₁.subtype) = MonoidHom.mrange ρ) :
+    IsWeaklyPrimitive (ρ.comp Γ₁.subtype) ↔ ρ.IsWeaklyPrimitive :=
+  ⟨.of_comp_subtype him, .comp_subtype hΓ₁ him⟩
 
 end Field
 

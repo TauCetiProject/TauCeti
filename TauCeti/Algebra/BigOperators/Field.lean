@@ -34,6 +34,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
 
 ## Main results
 
+* `Multiset.prod_map_add_eq_pow_mul`: factoring `w ^ a.card` out of a multiset product of
+  `x + w` for `w ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
   a division ring where `2 ≠ 0` (and, for the squares, also `3 ≠ 0`).
 * `Finset.prod_pow_sub_one`: factoring `q ^ (∑ i ∈ s, f i)` out of `∏ i ∈ s, (q ^ f i - 1)`.
@@ -55,6 +57,18 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
 -/
 
 public section
+
+namespace Multiset
+
+/-- For `w ≠ 0`, `∏_{x ∈ a} (x + w) = w^|a| ∏_{x ∈ a} (x w⁻¹ + 1)`. -/
+theorem prod_map_add_eq_pow_mul {K : Type*} [Field K] (a : Multiset K) {w : K} (hw : w ≠ 0) :
+    (a.map (· + w)).prod = w ^ a.card * (a.map fun x => x * w⁻¹ + 1).prod := by
+  rw [← Multiset.prod_replicate, ← Multiset.map_const', ← Multiset.prod_map_mul]
+  congr 1
+  refine Multiset.map_congr rfl fun x _ => ?_
+  field_simp
+
+end Multiset
 
 namespace Finset
 

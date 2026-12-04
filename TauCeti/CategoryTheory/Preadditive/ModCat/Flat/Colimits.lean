@@ -23,7 +23,9 @@ an arbitrary preadditive category and follows the pointwise lifting argument in
 
 Trivializations add and transport along module morphisms, which gives closure
 under binary biproducts. Small coproducts are filtered colimits of their finite
-subcoproducts.
+subcoproducts. Hence finite free modules are flat, and over an essentially small source every
+projective module is flat, being a retract of a small coproduct of representables. This is
+the flatness of projectives in Stenström, *Purity in functor categories*, Lemma 7 (i), p. 354.
 -/
 
 public section
@@ -155,5 +157,11 @@ instance {J : Type*} [Category* J] [IsFiltered J] [EssentiallySmall.{w} J] :
 /-- The inclusion of flat modules into `ModCat` preserves `w`-small filtered colimits. -/
 instance : PreservesFilteredColimitsOfSize.{w, w} (flat.{w} C).ι where
   preserves_filtered_colimits _ _ _ := inferInstance
+
+/-- Over an essentially small preadditive category, a projective module is flat. -/
+instance flat_of_projective [EssentiallySmall.{v} C] (P : ModCat.{v} C) [Projective P] :
+    P.Flat := by
+  obtain ⟨ι, X, ⟨e⟩⟩ := exists_retract_coproduct_yoneda P
+  exact Flat.of_retract e
 
 end TauCeti.ModCat
