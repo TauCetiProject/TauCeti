@@ -41,7 +41,9 @@ reduction map below.
   `p = p' ∘ dρ_q` of a covector `p'` at `ρ q`
   (`TauCeti.CotangentBundle.momentMap_eq_zero_iff_exists_cotangentRel`), and of only one
   (`TauCeti.CotangentBundle.eq_reductionMap_of_cotangentRel`); in terms of the cotangent
-  relation of `ρ`, `(q, p)` is related to `(ρ q, p')`.
+  relation of `ρ`, `(q, p)` is related to `(ρ q, p')`. If `ρ = e ∘ π` for a diffeomorphism `e`,
+  the cotangent lift of `e` carries reduced covectors along `π` to those along `ρ`
+  (`Diffeomorph.cotangent_reductionMap`).
 * **The reduction map.** The map `(q, p) ↦ (ρ q, p ∘ R)`, for a right inverse `R` of `dρ_q`
   (`TauCeti.CotangentBundle.reductionMap`), sends a horizontal covector to that `p'`
   (`TauCeti.CotangentBundle.cotangentRel_reductionMap`); off the horizontal covectors its value
@@ -191,6 +193,23 @@ theorem reductionMap_eq_mk_comp_mfderiv {z : CotangentBundle I Q} {σ : B → Q}
   rw [map_sub, sub_eq_zero] at h0
   -- The right-hand side is `z.2 (dσ (dρ v))`, the second component of `TotalSpace.mk'` applied.
   exact h0
+
+/-- **Reduced covectors and diffeomorphisms of the base.** If `ρ = e ∘ ψ` for a diffeomorphism
+`e : B' ≃ B`, the cotangent lift of `e` sends the reduced covector along `ψ` of a covector vanishing
+on `ker dψ_q` to its reduced covector along `ρ`. -/
+theorem _root_.Diffeomorph.cotangent_reductionMap {EB' HB' : Type*} [NormedAddCommGroup EB']
+    [NormedSpace ℝ EB'] [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'} {B' : Type*}
+    [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' 2 B'] [IsManifold IB 2 B]
+    {ψ : Q → B'} (e : B' ≃ₘ⟮IB', IB⟯ B) (he : ⇑e ∘ ψ = ρ) {z : CotangentBundle I Q}
+    (hψd : MDifferentiableAt I IB' ψ z.proj) (hψ : (mfderiv I IB' ψ z.proj).HasRightInverse)
+    (hρ : (mfderiv I IB ρ z.proj).HasRightInverse)
+    (hz : ∀ v, mfderiv I IB' ψ z.proj v = 0 → z.snd v = 0) :
+    e.cotangent (reductionMap I IB' ψ z) = reductionMap I IB ρ z := by
+  subst he
+  -- `z` is related to its reduced covector along `ψ`, which `e` relates to its cotangent lift.
+  exact eq_reductionMap_of_cotangentRel hρ ((cotangentRel_comp_iff I IB' IB z _ hψd
+    (e.mdifferentiable (by simp) _)).2
+      ⟨_, cotangentRel_reductionMap hψ hz, (cotangentRel_diffeomorph_iff IB' IB e _ _).2 rfl⟩)
 
 end Descent
 
