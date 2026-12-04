@@ -251,20 +251,22 @@ comodules into a comodule `V` in any universe, with `Φ` injective and its range
 of `Ψ`. Then `M` is a quotient of a subobject of `B`: the comodule of pairs `(z, x) ∈ B ⊞ M`
 with `Ψ z = Φ x` embeds into `B` and maps onto `M`. -/
 theorem exists_mono_epi_of_range_le_range {B M : FGComoduleCat.{u, v, w} K C} {V : Type*}
-    [AddCommGroup V] [Module K V] [Comodule K C V] (Ψ : Comodule.Hom K C B V)
+    [AddCommMonoid V] [Module K V] [Comodule K C V] (Ψ : Comodule.Hom K C B V)
     (Φ : Comodule.Hom K C M V) (hΦ : Function.Injective Φ)
     (h : LinearMap.range Φ.toLinearMap ≤ LinearMap.range Ψ.toLinearMap) :
     ∃ (Z : FGComoduleCat.{u, v, w} K C) (i : Z ⟶ B) (p : Z ⟶ M), Mono i ∧ Epi p := by
   let fst : B ⊞ M ⟶ B := biprod.fst
   let snd : B ⊞ M ⟶ M := biprod.snd
-  let P := Comodule.Hom.ker (Ψ.comp fst.hom + (-1 : K) • Φ.comp snd.hom)
+  let P := Comodule.Hom.ker (Ψ.comp fst.hom - Φ.comp snd.hom)
   let j : of (R := K) (C := C) P ⟶ B ⊞ M := ofHom (Subcomodule.subtype P)
   have hj (a : P) : j a = a :=
     (ofHom_apply (R := K) (C := C) (Subcomodule.subtype P) a).trans
       (Subcomodule.subtype_apply P a)
   have hP (a : ↥(B ⊞ M)) : a ∈ P ↔ Ψ (fst a) = Φ (snd a) := by
-    rw [Comodule.Hom.mem_ker, Comodule.Hom.add_apply, Comodule.Hom.smul_apply, neg_one_smul,
-      ← sub_eq_add_neg, sub_eq_zero, Comodule.Hom.comp_apply, Comodule.Hom.comp_apply]
+    -- Comodule morphisms into `V` are subtracted using the negation `(-1) • ·` of `V`.
+    let : AddCommGroup V := Module.addCommMonoidToAddCommGroup K
+    rw [Comodule.Hom.mem_ker, Comodule.Hom.sub_apply, sub_eq_zero, Comodule.Hom.comp_apply,
+      Comodule.Hom.comp_apply]
     -- A morphism of `FGComoduleCat` acts on elements through its underlying comodule morphism.
     rfl
   -- An element of `B ⊞ M` is the sum of the images of its two components.
@@ -294,12 +296,7 @@ theorem exists_mono_epi_of_range_le_range {B M : FGComoduleCat.{u, v, w} K C} {V
 /-- **Comodules with coefficients in the ranges of maps to `C` are subquotients.** Let
 `E k : Y k → C`, for `k` in a finite type, be morphisms to the regular comodule whose ranges
 together contain the matrix coefficients of `M`. Then `M` is a quotient of a subobject of a finite
-direct sum of members of `Y`.
-
-With `n = dim M`, the coefficient maps of a dual basis embed `M` into `Cⁿ`, and every coefficient
-is a value of `(z_k)_k ↦ ∑ k, E k z_k`. Apply `exists_mono_epi_of_range_le_range` to the
-direct sum of copies `Y k` indexed by `(i, k)` with `i < n`. All comodules involved live in the
-universe of `M`, which need not be that of `C`. -/
+direct sum of members of `Y`. The comodules may live in a different universe from `C`. -/
 theorem exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range {κ : Type} [Finite κ]
     {M : FGComoduleCat.{u, v, w} K C} {Y : κ → FGComoduleCat.{u, v, w} K C}
     (E : ∀ k, Comodule.Hom K C (Y k) C)
@@ -308,6 +305,8 @@ theorem exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range {κ : Type} 
     ∃ (ι : Type) (_ : Finite ι) (g : ι → κ) (Z : FGComoduleCat.{u, v, w} K C)
       (i : Z ⟶ ⨁ fun j ↦ Y (g j)) (p : Z ⟶ M), Mono i ∧ Epi p := by
   classical
+  -- Embed `M` into `Cⁿ`, `n = dim M`, by the coefficient maps of a dual basis, and apply
+  -- `exists_mono_epi_of_range_le_range` to the sum of copies `Y k` indexed by `(i, k)`, `i < n`.
   let := Fintype.ofFinite κ
   let n := Module.finrank K M
   let b := Module.finBasis K M
@@ -338,8 +337,8 @@ theorem exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range {κ : Type} 
       rintro _ ⟨y, rfl⟩
       refine ⟨Pi.single k y, ?_⟩
       simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply]
-      rw [Finset.sum_eq_single k (fun k' _ hk' ↦ by rw [Pi.single_eq_of_ne hk', map_zero])
-        (fun hk ↦ absurd (Finset.mem_univ k) hk), Pi.single_eq_same]
+      rw [Fintype.sum_eq_single k fun k' hk' ↦ by rw [Pi.single_eq_of_ne hk', map_zero],
+        Pi.single_eq_same]
   have hrange : LinearMap.range Φ.toLinearMap ≤ LinearMap.range Ψ.toLinearMap := by
     rintro _ ⟨x, rfl⟩
     choose y hy using fun i : Fin n ↦ hL (h (Comodule.matrixCoefficient_mem_submodule (R := K)
@@ -348,27 +347,23 @@ theorem exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range {κ : Type} 
     rw [Comodule.Hom.coe_toLinearMap, Comodule.Hom.coe_toLinearMap, hΨ, hΦ, ← hy i,
       LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_sum, Finset.sum_eq_single (i, k) (fun q' _ hq' ↦ by
-        rw [← ConcreteCategory.comp_apply, biproduct.ι_π_ne _ hq', zero_apply])
-      (fun hq ↦ absurd (Finset.mem_univ _) hq), ← ConcreteCategory.comp_apply,
-      biproduct.ι_π_self, ConcreteCategory.id_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-      Comodule.Hom.coe_toLinearMap]
+    rw [map_sum, Fintype.sum_eq_single (i, k) fun q hq ↦ by
+      rw [← ConcreteCategory.comp_apply, biproduct.ι_π_ne _ hq, zero_apply]]
+    simp [← ConcreteCategory.comp_apply]
   obtain ⟨Z, i, p, hip⟩ := exists_mono_epi_of_range_le_range Ψ Φ hinj hrange
   exact ⟨Fin n × κ, inferInstance, Prod.snd, Z, i, p, hip⟩
 
 /-- **Comodules with coefficients in `⨆ k, C(F k)` are subquotients of sums of the `F k`.** If
 the matrix coefficients of `M` lie among those of a family `F`, then `M` is a quotient of a
-subobject of a finite direct sum of members of `F`.
-
-As `C(M)` is finite-dimensional, finitely many members of `F` carry it, and the coefficients of
-each of these `F k` are the values of the coefficient maps `F k → C` of a dual basis. Apply
-`exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup_range` to these maps. -/
+subobject of a finite direct sum of members of `F`. -/
 theorem exists_mono_epi_of_matrixCoefficientSubmodule_le_iSup {κ : Type}
     {M : FGComoduleCat.{u, v, w} K C} {F : κ → FGComoduleCat.{u, v, w} K C}
     (h : Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := M) ≤
       ⨆ k, Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := F k)) :
     ∃ (ι : Type) (_ : Finite ι) (g : ι → κ) (Z : FGComoduleCat.{u, v, w} K C)
       (i : Z ⟶ ⨁ fun j ↦ F (g j)) (p : Z ⟶ M), Mono i ∧ Epi p := by
+  -- As `C(M)` is finite-dimensional, finitely many members of `F` carry it, and the coefficients
+  -- of each of these `F k` are the values of the coefficient maps `F k → C` of a dual basis.
   obtain ⟨s, hs⟩ := ((Submodule.fg_iff_compact _).1 (Module.Finite.iff_fg.1 inferInstance)
     ).exists_finset_of_le_iSup _ h
   let b (k : κ) := Module.finBasis K (F k)
