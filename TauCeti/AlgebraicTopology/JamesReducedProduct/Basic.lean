@@ -86,6 +86,11 @@ or connectivity hypothesis:
   letter does not change the reduced word.
 * `TauCeti.JamesReducedProduct.mk_injOn`: words with no basepoint letter are determined by their
   reduced words.
+* `TauCeti.JamesReducedProduct.mk_eq_one_iff`: a word has the empty reduced word exactly when all
+  its letters are the basepoint.
+* `TauCeti.JamesReducedProduct.mk_cons_eq_mk_cons_iff`: two words have the same reduced word
+  exactly when a first letter is the basepoint and deleting it leaves the same reduced word, or the
+  first letters agree and so do the reduced words of the rest.
 
 ## References
 
@@ -369,6 +374,35 @@ theorem mk_injOn {n : ℕ} :
       ((congrArg (freeMonoidEquiv X x₀) h).trans (freeMonoidEquiv_mk_coe fun i => ⟨w i, hw i⟩))
   have h'' := List.ofFn_inj.1 (FreeMonoid.ofList.inj h')
   exact funext fun i => congrArg Subtype.val (congrFun h'' i)
+
+/-- A word has the empty reduced word exactly when all its letters are the basepoint. -/
+@[simp]
+theorem mk_eq_one_iff {n : ℕ} {v : Fin n → X} :
+    (mk v : JamesReducedProduct X x₀) = 1 ↔ ∀ i, v i = x₀ := by
+  classical
+  rw [← length_eq_zero_iff, length_mk, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  simp
+
+/-- Two words beginning with letters `x` and `y` have the same reduced word if and only if one of
+these letters is the basepoint and deleting it leaves the same reduced word, or the two letters
+agree and so do the reduced words of the rest. -/
+theorem mk_cons_eq_mk_cons_iff {m n : ℕ} {x y : X} {u : Fin m → X} {v : Fin n → X} :
+    (mk (Fin.cons x u) : JamesReducedProduct X x₀) = mk (Fin.cons y v) ↔
+      x = x₀ ∧ (mk u : JamesReducedProduct X x₀) = mk (Fin.cons y v) ∨
+        y = x₀ ∧ (mk (Fin.cons x u) : JamesReducedProduct X x₀) = mk v ∨
+        x = y ∧ (mk u : JamesReducedProduct X x₀) = mk v := by
+  refine ⟨fun h => ?_, ?_⟩
+  · by_cases hx : x = x₀
+    · exact Or.inl ⟨hx, by simpa [hx] using h⟩
+    by_cases hy : y = x₀
+    · exact Or.inr (Or.inl ⟨hy, by simpa [hy] using h⟩)
+    -- Both first letters are letters of the reduced words, whose lists of letters agree.
+    rw [mk_cons, mk_cons, letter_of_ne hx, letter_of_ne hy] at h
+    have h' := congrArg (fun w => FreeMonoid.toList (freeMonoidEquiv X x₀ w)) h
+    simp only [map_mul, MulEquiv.apply_symm_apply, FreeMonoid.toList_mul, FreeMonoid.toList_of,
+      List.singleton_append, List.cons.injEq, Subtype.mk.injEq] at h'
+    exact Or.inr (Or.inr ⟨h'.1, (freeMonoidEquiv X x₀).injective (FreeMonoid.ext h'.2)⟩)
+  · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> simp [mk_cons, h]
 
 /-! ### The universal property among monoids -/
 
