@@ -36,6 +36,7 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
 * `CoordChange.toGL`: the Möbius part, a homomorphism to `(GL (Fin 2) R)ᵐᵒᵖ`.
 * `CoordChange.scalar`: the central scalar triples `(λ, λ ^ (g + 1), 0)`.
 * `Model.involution`: the hyperelliptic involution `(1, -1, -h)` of a model.
+* `Model.transform`: the substitution formula for an arbitrary matrix, scalar and shear.
 * The left action `γ • W` of `CoordChange R g` on `Model R g`.
 
 ## Main results
@@ -243,6 +244,15 @@ theorem scalar_e (l : Rˣ) : (scalar l : CoordChange R g).e = l ^ (g + 1) :=
 theorem scalar_t (l : Rˣ) : (scalar l : CoordChange R g).t = 0 :=
   (rfl)
 
+@[simp]
+theorem map_scalar (φ : R →+* S) (l : Rˣ) :
+    map φ (scalar l : CoordChange R g) = scalar (Units.map φ l) := by
+  ext : 1
+  · ext i j
+    simp [Matrix.scalar_apply, Matrix.diagonal_apply, apply_ite φ]
+  · simp
+  · simp
+
 /-- The scalar triples are central. -/
 theorem scalar_mem_center (l : Rˣ) :
     (scalar l : CoordChange R g) ∈ Subgroup.center (CoordChange R g) := by
@@ -257,25 +267,58 @@ theorem scalar_mem_center (l : Rˣ) :
 
 /-! ### The action on models -/
 
+end CoordChange
+
+namespace Model
+
+variable {R : Type*} [CommRing R] {g : ℕ}
+
+/-- The model `(u² (F - t² - H t), u (2t + H))` with `F = f ∘_{2g+2} M`, `H = h ∘_{g+1} M`, for an
+arbitrary matrix `M`, scalar `u` and polynomial `t` of degree at most `g + 1`. The action of a
+change of coordinates `(M, e, t)` is this model with `u = e⁻¹` (`CoordChange.smul_eq_transform`);
+allowing arbitrary `M` and `u` lets the transformation law of the discriminant be specialised from
+the polynomial ring over `ℤ`. -/
+noncomputable def transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
+    (ht : t.natDegree ≤ g + 1) (W : Model R g) : Model R g where
+  f := C u ^ 2 * (W.f.homogSubst (2 * g + 2) M - t ^ 2 - W.h.homogSubst (g + 1) M * t)
+  h := C u * (2 * t + W.h.homogSubst (g + 1) M)
+  natDegree_f_le := by
+    have hF := natDegree_homogSubst_le W.f (2 * g + 2) M
+    have hH := natDegree_homogSubst_le W.h (g + 1) M
+    rw [← C_pow]
+    refine (natDegree_C_mul_le _ _).trans <| (natDegree_sub_le _ _).trans <| max_le
+      ((natDegree_sub_le _ _).trans (max_le hF (natDegree_pow_le.trans (by omega))))
+      (natDegree_mul_le.trans (by omega))
+  natDegree_h_le := by
+    refine (natDegree_C_mul_le _ _).trans <| (natDegree_add_le _ _).trans <| max_le ?_
+      (natDegree_homogSubst_le _ _ _)
+    exact natDegree_mul_le.trans (by simpa using ht)
+
+@[simp]
+theorem transform_f (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X]) (ht : t.natDegree ≤ g + 1)
+    (W : Model R g) : (W.transform M u t ht).f =
+      C u ^ 2 * (W.f.homogSubst (2 * g + 2) M - t ^ 2 - W.h.homogSubst (g + 1) M * t) :=
+  (rfl)
+
+@[simp]
+theorem transform_h (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X]) (ht : t.natDegree ≤ g + 1)
+    (W : Model R g) : (W.transform M u t ht).h = C u * (2 * t + W.h.homogSubst (g + 1) M) :=
+  (rfl)
+
+end Model
+
+namespace CoordChange
+
+variable {R S A : Type*} [CommRing R] [CommRing S] [CommRing A] {g : ℕ}
+
 /-- A change of coordinates `γ = (M, e, t)` sends the model `y² + h y = f` to
 `y² + e⁻¹ (2t + H) y = e⁻² (F - t² - H t)` with `F = f ∘_{2g+2} M` and `H = h ∘_{g+1} M`. -/
 noncomputable instance : SMul (CoordChange R g) (Model R g) :=
-  ⟨fun γ W ↦
-    { f := C ((γ.e⁻¹ : Rˣ) : R) ^ 2 *
-        (W.f.homogSubst (2 * g + 2) γ.M - γ.t ^ 2 - W.h.homogSubst (g + 1) γ.M * γ.t)
-      h := C ((γ.e⁻¹ : Rˣ) : R) * (2 * γ.t + W.h.homogSubst (g + 1) γ.M)
-      natDegree_f_le := by
-        have hF := natDegree_homogSubst_le W.f (2 * g + 2) γ.M
-        have hH := natDegree_homogSubst_le W.h (g + 1) γ.M
-        have ht := γ.natDegree_t_le
-        rw [← C_pow]
-        refine (natDegree_C_mul_le _ _).trans <| (natDegree_sub_le _ _).trans <| max_le
-          ((natDegree_sub_le _ _).trans (max_le hF (natDegree_pow_le.trans (by omega))))
-          (natDegree_mul_le.trans (by omega))
-      natDegree_h_le := by
-        refine (natDegree_C_mul_le _ _).trans <| (natDegree_add_le _ _).trans <| max_le ?_
-          (natDegree_homogSubst_le _ _ _)
-        exact natDegree_mul_le.trans (by simpa using γ.natDegree_t_le) }⟩
+  ⟨fun γ W ↦ W.transform γ.M ((γ.e⁻¹ : Rˣ) : R) γ.t γ.natDegree_t_le⟩
+
+theorem smul_eq_transform (γ : CoordChange R g) (W : Model R g) :
+    γ • W = W.transform γ.M ((γ.e⁻¹ : Rˣ) : R) γ.t γ.natDegree_t_le :=
+  (rfl)
 
 @[simp]
 theorem smul_f (γ : CoordChange R g) (W : Model R g) :
@@ -318,41 +361,16 @@ noncomputable instance : MulAction (CoordChange R g) (Model R g) where
         homogSubst_mul_matrix, add_homogSubst, h2t, C_mul_homogSubst]
       linear_combination (2 * C ((γ₁.e⁻¹ : Rˣ) : R) * γ₁.t) * hu
 
-/-- The model `(u² (F - t² - H t), u (2t + H))` with `F = f ∘_{2g+2} M`, `H = h ∘_{g+1} M`, for an
-arbitrary matrix `M` and scalar `u`; it is `γ • W` when `M` is the Möbius part of `γ`, `u = e⁻¹`
-and `t` is its shear (`smul_eq_transform`). Allowing arbitrary `M` and `u` lets the
-transformation law be specialised from the polynomial ring over `ℤ`. (The action itself cannot be
-defined through this private declaration, because instance bodies are exposed.) -/
-private noncomputable def transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
-    (ht : t.natDegree ≤ g + 1) (W : Model R g) : Model R g where
-  f := C u ^ 2 * (W.f.homogSubst (2 * g + 2) M - t ^ 2 - W.h.homogSubst (g + 1) M * t)
-  h := C u * (2 * t + W.h.homogSubst (g + 1) M)
-  natDegree_f_le := by
-    have hF := natDegree_homogSubst_le W.f (2 * g + 2) M
-    have hH := natDegree_homogSubst_le W.h (g + 1) M
-    rw [← C_pow]
-    refine (natDegree_C_mul_le _ _).trans <| (natDegree_sub_le _ _).trans <| max_le
-      ((natDegree_sub_le _ _).trans (max_le hF (natDegree_pow_le.trans (by omega))))
-      (natDegree_mul_le.trans (by omega))
-  natDegree_h_le := by
-    refine (natDegree_C_mul_le _ _).trans <| (natDegree_add_le _ _).trans <| max_le ?_
-      (natDegree_homogSubst_le _ _ _)
-    exact natDegree_mul_le.trans (by simpa using ht)
-
-private theorem smul_eq_transform (γ : CoordChange R g) (W : Model R g) :
-    γ • W = transform γ.M ((γ.e⁻¹ : Rˣ) : R) γ.t γ.natDegree_t_le W := by
-  ext : 1 <;> simp [transform]
-
 /-! ### The Weierstrass form and base change -/
 
 private theorem weierstrassForm_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (transform M u t ht W).weierstrassForm =
+    (W.transform M u t ht).weierstrassForm =
       C u ^ 2 * W.weierstrassForm.homogSubst (2 * g + 2) M := by
   have h2 : 2 * g + 2 = (g + 1) + (g + 1) := by ring
   have h4 : ((4 : R[X]) * W.f).homogSubst (2 * g + 2) M = 4 * W.f.homogSubst (2 * g + 2) M := by
     simpa only [map_ofNat] using C_mul_homogSubst (4 : R) W.f (2 * g + 2) M
-  simp only [Model.weierstrassForm_def, transform, add_homogSubst, h4]
+  simp only [Model.weierstrassForm_def, Model.transform_f, Model.transform_h, add_homogSubst, h4]
   rw [h2, sq W.h, mul_homogSubst _ _ W.natDegree_h_le W.natDegree_h_le]
   ring
 
@@ -365,16 +383,16 @@ theorem weierstrassForm_smul (γ : CoordChange R g) (W : Model R g) :
 
 private theorem map_transform (φ : R →+* S) (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (transform M u t ht W).map φ =
-      transform (M.map φ) (φ u) (t.map φ) (natDegree_map_le.trans ht) (W.map φ) := by
-  ext : 1 <;> simp [transform, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add,
+    (W.transform M u t ht).map φ =
+      (W.map φ).transform (M.map φ) (φ u) (t.map φ) (natDegree_map_le.trans ht) := by
+  ext : 1 <;> simp [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add,
     map_homogSubst]
 
 /-- Changes of coordinates commute with ring homomorphisms. -/
 theorem map_smul (φ : R →+* S) (γ : CoordChange R g) (W : Model R g) :
     (γ • W).map φ = map φ γ • W.map φ := by
   rw [smul_eq_transform, map_transform, smul_eq_transform]
-  ext : 1 <;> simp [transform]
+  ext : 1 <;> simp
 
 /-! ### The transformation law of the discriminant -/
 
@@ -382,7 +400,7 @@ theorem map_smul (φ : R →+* S) (γ : CoordChange R g) (W : Model R g) :
 of `2` relating `Δ` to the binary-form discriminant of the Weierstrass form can be cancelled. -/
 private theorem Δ_transform_of_charZero [IsDomain R] [CharZero R] (M : Matrix (Fin 2) (Fin 2) R)
     (u : R) (t : R[X]) (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (transform M u t ht W).Δ =
+    (W.transform M u t ht).Δ =
       u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
   refine mul_left_cancel₀ (pow_ne_zero (4 * (g + 1)) (two_ne_zero (α := R))) ?_
   rw [Model.two_pow_mul_Δ, weierstrassForm_transform, mul_left_comm, Model.two_pow_mul_Δ, ← C_pow,
@@ -402,7 +420,7 @@ private abbrev UnivRing (g : ℕ) : Type :=
 `UnivRing g`, a domain of characteristic zero. -/
 private theorem Δ_transform (M : Matrix (Fin 2) (Fin 2) R) (u : R) (t : R[X])
     (ht : t.natDegree ≤ g + 1) (W : Model R g) :
-    (transform M u t ht W).Δ =
+    (W.transform M u t ht).Δ =
       u ^ (4 * (2 * g + 1)) * M.det ^ ((2 * g + 1) * (2 * g + 2)) * W.Δ := by
   let M₀ : Matrix (Fin 2) (Fin 2) (UnivRing g) := Matrix.of fun i j ↦ MvPolynomial.X (.inl (i, j))
   let u₀ : UnivRing g := MvPolynomial.X (.inr none)
@@ -442,6 +460,7 @@ theorem Δ_smul (γ : CoordChange R g) (W : Model R g) :
   rw [smul_eq_transform, Δ_transform]
 
 /-- A change of coordinates preserves the property that the discriminant is a unit. -/
+@[simp]
 theorem isUnit_Δ_smul_iff (γ : CoordChange R g) (W : Model R g) :
     IsUnit (γ • W).Δ ↔ IsUnit W.Δ := by
   have hdet : IsUnit (γ.M : Matrix (Fin 2) (Fin 2) R).det :=
@@ -455,18 +474,15 @@ theorem isUnit_Δ_smul_iff (γ : CoordChange R g) (W : Model R g) :
 `CoordChange R g` on models is not faithful. -/
 @[simp]
 theorem scalar_smul (l : Rˣ) (W : Model R g) : (scalar l : CoordChange R g) • W = W := by
-  have hl : (((l ^ (g + 1))⁻¹ : Rˣ) : R) * (l : R) ^ (g + 1) = 1 := by
-    rw [← Units.val_pow_eq_pow_val, Units.inv_mul]
+  have hl : C (((l ^ (g + 1))⁻¹ : Rˣ) : R) * C (l : R) ^ (g + 1) = 1 := by
+    rw [← C_pow, ← C_mul, ← Units.val_pow_eq_pow_val, Units.inv_mul, C_1]
   ext : 1
-  · rw [smul_f, scalar_M, scalar_e, scalar_t, Matrix.GeneralLinearGroup.coe_scalar,
-      homogSubst_scalar W.f W.natDegree_f_le, homogSubst_scalar W.h W.natDegree_h_le]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, sub_zero]
-    rw [← C_pow, ← mul_assoc, ← C_mul, show 2 * g + 2 = (g + 1) * 2 by ring, pow_mul, ← mul_pow,
-      hl, one_pow, C_1, one_mul]
-  · rw [smul_h, scalar_M, scalar_e, scalar_t, Matrix.GeneralLinearGroup.coe_scalar,
-      homogSubst_scalar W.h W.natDegree_h_le]
-    simp only [mul_zero, zero_add]
-    rw [← mul_assoc, ← C_mul, hl, C_1, one_mul]
+  · simp only [smul_f, scalar_M, scalar_e, scalar_t, Matrix.GeneralLinearGroup.coe_scalar,
+      homogSubst_scalar W.f W.natDegree_f_le, homogSubst_scalar W.h W.natDegree_h_le, C_pow]
+    linear_combination (C (((l ^ (g + 1))⁻¹ : Rˣ) : R) * C (l : R) ^ (g + 1) + 1) * W.f * hl
+  · simp only [smul_h, scalar_M, scalar_e, scalar_t, Matrix.GeneralLinearGroup.coe_scalar,
+      homogSubst_scalar W.h W.natDegree_h_le, C_pow]
+    linear_combination W.h * hl
 
 end CoordChange
 
@@ -491,6 +507,11 @@ theorem involution_e (W : Model R g) : W.involution.e = -1 :=
 @[simp]
 theorem involution_t (W : Model R g) : W.involution.t = -W.h :=
   (rfl)
+
+@[simp]
+theorem map_involution {S : Type*} [CommRing S] (W : Model R g) (φ : R →+* S) :
+    CoordChange.map φ W.involution = (W.map φ).involution := by
+  ext : 1 <;> simp
 
 /-- The hyperelliptic involution fixes its model. -/
 @[simp]
