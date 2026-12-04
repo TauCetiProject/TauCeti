@@ -36,6 +36,10 @@ would have all of them containing the ball of radius `inf ‖cₙ‖ > 0` about 
 For `ℂ_p` this is the classical construction of a decreasing sequence of discs without a common
 point; see A. M. Robert, *A Course in p-adic Analysis*, Graduate Texts in Mathematics 198,
 Springer, 2000, Chapter 3.
+
+For continuous `h` between ultrametric seminormed additive groups and `r ≠ 0`, the set
+`{y | ‖y‖ ≤ r → ‖h y‖ < s}` is closed (`IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt`),
+since nonzero closed balls are open and open balls are closed.
 -/
 
 public section

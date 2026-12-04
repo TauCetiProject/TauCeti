@@ -18,6 +18,10 @@ the closed unit ball of the norm, while `𝓞_ℂ_[p]` is cut out by the valuati
 two are the same subring. Thus the valuation ring of `ℂ_p` satisfies the non-finite-generation
 condition used in almost mathematics.
 
+We also characterize membership in the maximal ideal by `‖a‖ < 1` in `ℂ_[p]`
+(`TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one`), and record that `p` is a non-unit
+as a `Fact` instance so that `PreTilt.residue 𝓞_ℂ_[p] p` is available.
+
 ## References
 
 * P. Scholze, *Perfectoid spaces*, §4, Lemma 4.2 and its proof.
