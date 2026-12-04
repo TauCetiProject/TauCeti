@@ -77,7 +77,9 @@ For `t ≥ 0`, the outer parallel set `K + t • closedBall 0 1` of a compact se
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
-zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`).
+zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`),
+and `t • v`, for a unit vector `v` and `0 ≤ t < R`, lies in the ball of radius `R`
+(`TauCeti.smul_mem_ball_zero_of_norm_eq_one`).
 
 A closed ball of positive radius is homeomorphic to the closed unit ball by a rescaling that
 matches the boundary spheres (`TauCeti.exists_homeomorph_closedBall_one_norm_eq`).
@@ -222,6 +224,12 @@ theorem smul_mem_ball_zero_of_norm_mul_lt {c : 𝕜} {R ρ : ℝ} (hc : ‖c‖ 
   rw [mem_ball_zero_iff] at hz ⊢
   rw [norm_smul]
   exact (mul_le_mul_of_nonneg_left hz.le (norm_nonneg c)).trans_lt hc
+
+/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
+theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : F} {t R : ℝ} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
+    t • v ∈ ball (0 : F) R := by
+  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
 
 end SMulBall
 
