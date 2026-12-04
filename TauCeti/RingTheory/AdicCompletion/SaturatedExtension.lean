@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+import Mathlib.Algebra.Module.LocalizedModule.Away
 import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.RingTheory.AdicCompletion.Map
 
@@ -74,7 +75,8 @@ theorem eq_zero_of_comp_eq_zero_of_saturated_dense {r : S} [IsHausdorff (Ideal.s
     Nat.rec (fun _ ↦ by simp) fun n ih y ↦ by
       obtain ⟨d, a, w, haw⟩ := hdense y
       have h0 : r ^ d • (G y - r • G w) = 0 := by
-        rw [← hG_smul, ← map_sub, ← map_pow_smul_of_map_smul hG_smul, ← haw, hGi]
+        simpa [hGi, map_sub, hG_smul, map_pow_smul_of_map_smul hG_smul] using
+          (congrArg G haw).symm
       rw [sub_eq_zero.mp ((hr.pow d) (h0.trans (smul_zero _).symm)), pow_succ', mul_smul]
       exact smul_mem_smul (Ideal.subset_span rfl) (ih w)
   exact AddMonoidHom.ext fun y ↦
@@ -85,10 +87,18 @@ theorem eq_zero_of_comp_eq_zero_of_saturated_dense {r : S} [IsHausdorff (Ideal.s
 theorem ext_of_comp_eq_of_saturated_dense {r : S} [IsHausdorff (Ideal.span {r}) C]
     (hr : IsSMulRegular C r) {i : A →ₗ[S] M}
     (hdense : ∀ y : M, ∃ (d : ℕ) (a : A) (w : M), i a = r ^ d • (y - r • w))
-    {G₁ G₂ : M →ₗ[S] C} (h : G₁ ∘ₗ i = G₂ ∘ₗ i) : G₁ = G₂ :=
-  sub_eq_zero.mp <| LinearMap.ext fun x ↦ DFunLike.congr_fun
-    (eq_zero_of_comp_eq_zero_of_saturated_dense hr hdense (G := (G₁ - G₂).toAddMonoidHom)
-      (fun y ↦ (G₁ - G₂).map_smul r y) (fun a ↦ sub_eq_zero.mpr (LinearMap.congr_fun h a))) x
+    {G₁ G₂ : M →ₗ[S] C} (h : G₁ ∘ₗ i = G₂ ∘ₗ i) : G₁ = G₂ := by
+  have h0 := eq_zero_of_comp_eq_zero_of_saturated_dense hr hdense (G := (G₁ - G₂).toAddMonoidHom)
+    (fun y ↦ by simp [LinearMap.toAddMonoidHom_coe])
+    (fun a ↦ by
+      have ha := LinearMap.congr_fun h a
+      simp only [LinearMap.comp_apply] at ha
+      simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply]
+      exact sub_eq_zero.mpr ha)
+  ext x
+  have hx := DFunLike.congr_fun h0 x
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, AddMonoidHom.zero_apply] at hx
+  exact sub_eq_zero.mp hx
 
 /-- If `C` is `(r)`-adically complete and `r`-torsion-free, the `r`-saturation of `i(A)` is dense
 in `M` modulo `r`, and `g : A →ₗ[S] C` preserves `r`-power divisibility, then `g` extends uniquely
@@ -101,12 +111,20 @@ theorem existsUnique_linearMap_comp_eq_of_saturated_dense {r : S}
   let sat : Submodule S (M × C) := (LinearMap.range (i.prod g)).saturation (.powers r)
   let p₁ : sat →ₗ[S] M := LinearMap.fst S M C ∘ₗ sat.subtype
   let p₂ : sat →ₗ[S] C := LinearMap.snd S M C ∘ₗ sat.subtype
+  have hmem_sat (x : M) (z : C) :
+      (x, z) ∈ sat ↔ ∃ (d : ℕ) (a : A), i a = r ^ d • x ∧ g a = r ^ d • z := by
+    simp only [sat, mem_saturation_iff, Submonoid.mem_powers_iff, LinearMap.mem_range,
+      LinearMap.prod_apply, Prod.smul_mk]
+    constructor
+    · rintro ⟨_, ⟨d, rfl⟩, a, ha⟩
+      exact ⟨d, a, congrArg Prod.fst ha, congrArg Prod.snd ha⟩
+    · rintro ⟨d, a, h1, h2⟩
+      exact ⟨r ^ d, ⟨d, rfl⟩, a, Prod.ext h1 h2⟩
   have hsat_surj : Function.Surjective (mkQ (Ideal.span {r} • ⊤) ∘ₗ p₁) := by
     intro q
     obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     obtain ⟨d, a, w, haw⟩ := hdense y; obtain ⟨z, hz⟩ := hdvd d a (y - r • w) haw
-    refine ⟨⟨(y - r • w, z), mem_saturation_iff.mpr
-      ⟨r ^ d, (Submonoid.mem_powers_iff _ _).mpr ⟨d, rfl⟩, a, Prod.ext haw hz⟩⟩, ?_⟩
+    refine ⟨⟨(y - r • w, z), (hmem_sat _ _).mpr ⟨d, a, haw, hz⟩⟩, ?_⟩
     simp only [p₁, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply, mkQ_apply]
     rw [Submodule.Quotient.eq]
     have hsub : (y - r • w) - y = r • (-w) := by simp [smul_neg]
@@ -114,22 +132,23 @@ theorem existsUnique_linearMap_comp_eq_of_saturated_dense {r : S}
     exact smul_mem_smul (Ideal.subset_span rfl) trivial
   have hsat_cont (n : ℕ) : Submodule.comap p₁ (Ideal.span {r} ^ n • ⊤) ≤
       Submodule.comap p₂ (Ideal.span {r} ^ n • ⊤) := fun ⟨⟨x, z⟩, hmem⟩ hx ↦ by
-    obtain ⟨_, ⟨d, rfl⟩, a, ha⟩ := mem_saturation_iff.mp hmem
+    obtain ⟨d, a, ha1, ha2⟩ := (hmem_sat x z).mp hmem
     have hx' : x ∈ r ^ n • (⊤ : Submodule S M) := by
       simpa [p₁, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] using hx
     obtain ⟨x', -, hx'⟩ := (Submodule.mem_smul_pointwise_iff_exists x (r ^ n) ⊤).mp hx'
-    have ha1 : i a = r ^ d • x := congrArg Prod.fst ha
     obtain ⟨z', hz'⟩ := hdvd (d + n) a x' (by rw [ha1, ← hx', pow_add, mul_smul])
     have hz_mul : r ^ d • (r ^ n • z') = r ^ d • z := by
-      rw [← mul_smul, ← pow_add, ← hz']; exact congrArg Prod.snd ha
+      rw [← mul_smul, ← pow_add, ← hz', ha2]
     simp only [p₂, Submodule.mem_comap, LinearMap.comp_apply, subtype_apply, LinearMap.snd_apply,
       Ideal.span_singleton_pow]
     rw [← hr.pow d hz_mul]
     exact smul_mem_smul (Ideal.subset_span rfl) trivial
   obtain ⟨G, hG⟩ := Ideal.exists_linearMap_comp_eq_of_comap_le (Ideal.span {r}) p₁ p₂ hsat_surj
     fun n ↦ ⟨n, hsat_cont n⟩
-  have hGi : G ∘ₗ i = g := LinearMap.ext fun a ↦
-    LinearMap.congr_fun hG ⟨(i a, g a), mem_saturation_of_mem ⟨a, rfl⟩⟩
+  have hGi : G ∘ₗ i = g := LinearMap.ext fun a ↦ by
+    have hmem : (i a, g a) ∈ sat := (hmem_sat _ _).mpr ⟨0, a, by simp, by simp⟩
+    simpa [p₁, p₂, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply,
+      LinearMap.snd_apply] using LinearMap.congr_fun hG ⟨(i a, g a), hmem⟩
   exact ⟨G, hGi, fun G' hG' ↦ ext_of_comp_eq_of_saturated_dense hr hdense (hG'.trans hGi.symm)⟩
 
 end TauCeti
@@ -141,7 +160,10 @@ theorem injective_of_isSMulRegular {S C Cᵣ : Type*} [CommSemiring S]
     [AddCommMonoid C] [Module S C] [AddCommMonoid Cᵣ] [Module S Cᵣ]
     {r : S} (lC : C →ₗ[S] Cᵣ) [IsLocalizedModule (.powers r) lC] (hr : IsSMulRegular C r) :
     Function.Injective lC :=
-  (injective_iff_isRegular (.powers r) lC).mpr fun ⟨_, d, rfl⟩ ↦ hr.pow d
+  (injective_iff_isRegular (.powers r) lC).mpr fun s x y hxy ↦ by
+    obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
+    simp only [Submonoid.smul_def, ← hd] at hxy
+    exact hr.pow d hxy
 
 variable {S A M C Mᵣ Cᵣ : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
@@ -159,19 +181,18 @@ theorem eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense {r : S} (lM :
     H = 0 := by
   have hlC_inj : Function.Injective lC := injective_of_isSMulRegular lC hr
   choose f hf using fun y : M ↦ hmaps ⟨y, rfl⟩
-  let H₀ : M →+ C := AddMonoidHom.mk' f fun x y ↦
-    hlC_inj (by rw [hf, map_add, map_add, map_add, hf, hf])
+  let H₀ : M →+ C := AddMonoidHom.mk' f fun x y ↦ hlC_inj (by simp [hf])
+  have hH₀_map (y : M) : lC (H₀ y) = H (lM y) := hf y
   have hH₀ : H₀ = 0 := TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense hr hdense (G := H₀)
-    (fun x ↦ hlC_inj (by simpa [H₀, hf] using hH_smul (lM x)))
-    (fun a ↦ hlC_inj (by simpa [H₀, hf] using hHi a))
-  ext x; obtain ⟨⟨y, s⟩, hx⟩ := surj (.powers r) lM x
-  obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
-  simp only [Submonoid.smul_def, ← hd] at hx
-  have h0 : s • H x = 0 := by
-    rw [Submonoid.smul_def, ← hd]
-    have hfx : f y = 0 := DFunLike.congr_fun hH₀ y
-    rw [← TauCeti.map_pow_smul_of_map_smul hH_smul, hx, ← hf, hfx, map_zero]
-  exact smul_injective (S := .powers r) lC s (h0.trans (smul_zero _).symm)
+    (fun x ↦ hlC_inj (by simp [hH₀_map, hH_smul]))
+    (fun a ↦ hlC_inj (by simp [hH₀_map, hHi]))
+  ext x
+  obtain ⟨d, y, hx⟩ := IsLocalizedModule.Away.surj lM r x
+  have h0 : (⟨r ^ d, (Submonoid.mem_powers_iff _ _).mpr ⟨d, rfl⟩⟩ : Submonoid.powers r) •
+      H x = 0 := by
+    rw [Submonoid.smul_def, ← TauCeti.map_pow_smul_of_map_smul hH_smul, hx, ← hH₀_map, hH₀,
+      AddMonoidHom.zero_apply, map_zero]
+  exact smul_injective (S := .powers r) lC _ (h0.trans (smul_zero _).symm)
 
 /-- Two `S`-linear maps `Mᵣ →ₗ[S] Cᵣ` that map `Set.range lM` into `Set.range lC` and agree on
 `lM ∘ₗ i` are equal under the hypotheses of
@@ -184,13 +205,21 @@ theorem ext_of_comp_eq_of_saturated_dense {r : S} (lM : M →ₗ[S] Mᵣ) (lC : 
     (hG₂ : Set.MapsTo G₂ (Set.range lM) (Set.range lC))
     (h : G₁ ∘ₗ lM ∘ₗ i = G₂ ∘ₗ lM ∘ₗ i) : G₁ = G₂ := by
   have h0 := eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense lM lC hr hdense
-    (H := (G₁ - G₂).toAddMonoidHom) (fun x ↦ (G₁ - G₂).map_smul r x)
-    (fun _ ⟨y, hy⟩ ↦
-      let ⟨z₁, hz₁⟩ := hG₁ ⟨y, rfl⟩
-      let ⟨z₂, hz₂⟩ := hG₂ ⟨y, rfl⟩
-      ⟨z₁ - z₂, by simp [← hy, hz₁, hz₂, LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply]⟩)
-    (fun a ↦ sub_eq_zero.mpr (LinearMap.congr_fun h a))
-  exact sub_eq_zero.mp (LinearMap.ext fun x ↦ DFunLike.congr_fun h0 x)
+    (H := (G₁ - G₂).toAddMonoidHom)
+    (fun x ↦ by simp [LinearMap.toAddMonoidHom_coe])
+    (fun _ ⟨y, hy⟩ ↦ by
+      obtain ⟨z₁, hz₁⟩ := hG₁ ⟨y, rfl⟩
+      obtain ⟨z₂, hz₂⟩ := hG₂ ⟨y, rfl⟩
+      exact ⟨z₁ - z₂, by simp [← hy, hz₁, hz₂, LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply]⟩)
+    (fun a ↦ by
+      have ha := LinearMap.congr_fun h a
+      simp only [LinearMap.comp_apply] at ha
+      simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply]
+      exact sub_eq_zero.mpr ha)
+  ext x
+  have hx := DFunLike.congr_fun h0 x
+  simp only [LinearMap.toAddMonoidHom_coe, LinearMap.sub_apply, AddMonoidHom.zero_apply] at hx
+  exact sub_eq_zero.mp hx
 
 /-- Under the hypotheses of `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`, `g` extends
 uniquely to `G : Mᵣ →ₗ[S] Cᵣ` mapping `Set.range lM` into `Set.range lC` with
