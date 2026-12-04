@@ -10,19 +10,19 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedSpa
 public import TauCeti.Geometry.Symplectic.Manifold.Volume.Polynomial
 
 /-!
-# Reduced volumes are polynomial over a convex set of regular values
+# Reduced volumes are polynomial over a star-shaped set of regular values
 
 Let a compact Lie group `G` act smoothly on a manifold `M`, preserving a closed two-form `σ`, with a
 `G`-invariant moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`, as
 for a Hamiltonian torus action. Suppose that `μ` is proper, read in a basis `b` of `𝔤`, and let `U`
-be a convex set of values over which every point is a regular point of `μ`, such as a chamber of
-regular values of a torus moment map. Fix `c₀ ∈ U`, and assume that `c - c₀` is fixed by the
-coadjoint action of `G` for every `c ∈ U` (automatic for a torus). Fix a presentation
-`i₀ : P₀ → M` of the level `μ⁻¹(c₀)` on which `G` acts freely and properly, so that the reduced
-space `B₀ = P₀ ⧸ G` is a compact manifold, oriented by `o` in dimension `2 n`, with reduced form
-`ω₀`. Let `A` be a connection form of the principal bundle `P₀ → B₀`, and let `F₁, …, F_r` be
-closed two-forms on `B₀` whose pullbacks to `P₀` are the components `⟨b_i^*, F_A⟩` of its
-curvature in the basis `b`.
+be a set of values, star-shaped about a value `c₀`, over which every point is a regular point of
+`μ`, such as a chamber of regular values of a torus moment map containing `c₀`. Assume that
+`c - c₀` is fixed by the coadjoint action of `G` for every `c ∈ U` (automatic for a torus). Fix a
+presentation `i₀ : P₀ → M` of the level `μ⁻¹(c₀)` on which `G` acts freely and properly, so that
+the reduced space `B₀ = P₀ ⧸ G` is a compact manifold, oriented by `o` in dimension `2 n`, with
+reduced form `ω₀`. Let `A` be a connection form of the principal bundle `P₀ → B₀`, and let
+`F₁, …, F_r` be closed two-forms on `B₀` whose pullbacks to `P₀` are the components `⟨b_i^*, F_A⟩`
+of its curvature in the basis `b`.
 
 The Duistermaat–Heckman variation
 (`TauCeti.SmoothTwoForm.IsMomentMap.equivOfDiffeomorph_mk_eq_add_of_isConnectionForm`) identifies,
@@ -48,7 +48,7 @@ symplectic manifold, `n = N - r`.
   identification of reduced spaces through a level homotopy, the reduced volume at `c₁` is the
   volume of the class `[ω₀] + [F]` of the Duistermaat–Heckman variation.
 * `exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval`, in the namespace
-  `TauCeti.SmoothTwoForm.IsMomentMap`: over a convex set of regular values, the reduced volumes
+  `TauCeti.SmoothTwoForm.IsMomentMap`: over a star-shaped set of regular values, the reduced volumes
   are given by one polynomial of total degree at most half the dimension of the reduced spaces.
 
 ## References
@@ -163,15 +163,15 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
     integralTopForm_smul] at key
   exact mul_left_cancel₀ (by positivity) key
 
-/-- **Reduced volumes are polynomial over a convex set of regular values.** Let a compact Lie group
-`G` act on `M`, preserving a closed two-form `σ`, with a `G`-invariant moment map `μ`, proper when
-read in a basis `b` of `𝔤`. Let `U` be a convex set of values over which every point is a regular
-point of `μ`, with `c - c₀` fixed by the coadjoint action for `c ∈ U`, as for every value of a
-torus. Let the level `μ⁻¹(c₀)`, `c₀ ∈ U`, be presented by a `G`-equivariant smooth embedding
-`i₀ : P₀ → M` on which `G` acts freely and properly, let `o` orient the reduced space `P₀ ⧸ G` in
-dimension `2 n`, let `ω₀` be its reduced form, and let `F_i` be closed two-forms on it whose
-pullbacks are the components `⟨b_i^*, F_A⟩` of the curvature of a connection form `A` of
-`P₀ → P₀ ⧸ G`.
+/-- **Reduced volumes are polynomial over a star-shaped set of regular values.** Let a compact Lie
+group `G` act on `M`, preserving a closed two-form `σ`, with a `G`-invariant moment map `μ`, proper
+when read in a basis `b` of `𝔤`. Let `U` be a set of values, star-shaped about `c₀` (for instance a
+convex set containing `c₀`), over which every point is a regular point of `μ`, with `c - c₀` fixed
+by the coadjoint action for `c ∈ U`, as for every value of a torus. Let the level `μ⁻¹(c₀)` be
+presented by a `G`-equivariant smooth embedding `i₀ : P₀ → M` on which `G` acts freely and
+properly, let `o` orient the reduced space `P₀ ⧸ G` in dimension `2 n`, let `ω₀` be its reduced
+form, and let `F_i` be closed two-forms on it whose pullbacks are the components `⟨b_i^*, F_A⟩` of
+the curvature of a connection form `A` of `P₀ → P₀ ⧸ G`.
 
 Then there is a polynomial `P` of total degree at most `n` in the coordinates `c (b i)` such that
 for every `c ∈ U` and every presentation `i₁ : P₁ → M` of the level `μ⁻¹(c)` of the same kind, some
@@ -185,7 +185,7 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) g) σ = σ)
     (hμG : ∀ (g : G) x, μ (g • x) = μ x) {ι : Type*} [Finite ι]
     (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
-    {U : Set (Module.Dual ℝ (GroupLieAlgebra I G))} (hU : Convex ℝ U) (hc₀ : c₀ ∈ U)
+    {U : Set (Module.Dual ℝ (GroupLieAlgebra I G))} (hU : StarConvex ℝ c₀ U)
     (hreg : ∀ x, μ x ∈ U → Surjective (h.differential x))
     (hUc : ∀ c ∈ U, ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c - c₀) = c - c₀)
     {i₀ : P₀ → M} (hi₀ : Manifold.IsSmoothEmbedding I' J ∞ i₀)
@@ -264,7 +264,7 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
   refine ⟨P, hP, fun c hc P₁ _ _ _ _ _ _ _ i₁ hi₁ hi₁G hi₁μ ↦ ?_⟩
   -- Identify the levels over the segment from `c₀` to `c` and apply the variation there.
   obtain ⟨e, Φ, he, hΦ, hΦμ, hΦG, hΦ₀, hΦ₁⟩ := h.exists_equivariant_diffeomorph_and_homotopy hμG b
-    hμp (fun x hx ↦ hreg x (hU.segment_subset hc₀ hc hx)) hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
+    hμp (fun x hx ↦ hreg x (hU.segment_subset hc hx)) hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
   refine ⟨e, he, fun {ω₁} hω₁ h₁ ↦ ?_⟩
   rw [integralTopForm_mpullback_volumeForm_eq_add h hσ hσinv hi₀.contMDiff hi₁.contMDiff e he hΦ
     hΦμ hΦG hΦ₀ hΦ₁ hA hβ (hUc c hc) o hω₀ hω₁ (hFsum fun i ↦ (c - c₀) (b i)) h₀ h₁
