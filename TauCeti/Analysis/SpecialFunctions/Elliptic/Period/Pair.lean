@@ -41,7 +41,9 @@ pair `a : (ℤ/Nℤ)²` this says that its division point is a period only for `
 a period exactly when `m` and `n` are even (`PeriodPair.div_two_mem_lattice_iff`). At level two
 this also shows that `ℂ / Λ` has exactly three points of order two: given three distinct ones `t`,
 `t'`, `t - t'`, every half-period is congruent to `0`, `t`, `t'` or `t - t'`
-(`PeriodPair.mem_lattice_or_sub_mem_lattice_of_two_mul_mem`).
+(`PeriodPair.mem_lattice_or_sub_mem_lattice_of_two_mul_mem`). More generally, every `N`-torsion
+point is congruent to one of the `N²` points `(a ω₁ + b ω₂) / N` with `a, b : Fin N`
+(`PeriodPair.exists_fin_sub_mem_of_natCast_mul_mem`).
 
 The complex conjugate of a period pair `(ω₁, ω₂)` is the period pair `(conj ω₁, conj ω₂)`
 (`PeriodPair.instInvolutiveStar`), whose lattice is the complex conjugate `conj Λ` of the
@@ -222,6 +224,29 @@ theorem mem_lattice_or_sub_mem_lattice_of_two_mul_mem {x t t' : ℂ} (hx : 2 * x
   revert A B C E F G
   simp only [imp_iff_not_or]
   decide
+
+/-- Every `N`-torsion point `t` (`(N : ℂ) * t ∈ L.lattice`, `N ≠ 0`) is congruent modulo
+`L.lattice` to one of the `N²` representatives `(a : ℕ) * (L.ω₁ / N) + (b : ℕ) * (L.ω₂ / N)` for
+`a, b : Fin N`. -/
+theorem exists_fin_sub_mem_of_natCast_mul_mem {N : ℕ} (hN : N ≠ 0)
+    {t : ℂ} (ht : (N : ℂ) * t ∈ L.lattice) :
+    ∃ p : Fin N × Fin N,
+      t - ((p.1 : ℕ) * (L.ω₁ / N) + (p.2 : ℕ) * (L.ω₂ / N)) ∈ L.lattice := by
+  -- an integer is `N` times its quotient plus a remainder in `Fin N`
+  have hdiv (k : ℤ) : ∃ r : Fin N, (k : ℂ) = (N : ℂ) * (k / (N : ℤ) : ℤ) + (r : ℕ) := by
+    have h1 := Int.emod_nonneg k (Int.natCast_ne_zero.mpr hN)
+    have h2 := Int.emod_lt_of_pos k (Int.natCast_pos.mpr (Nat.pos_of_ne_zero hN))
+    have h3 := Int.mul_ediv_add_emod k N
+    refine ⟨⟨(k % (N : ℤ)).toNat, by omega⟩, ?_⟩
+    have h4 : k = (N : ℤ) * (k / (N : ℤ)) + ((k % (N : ℤ)).toNat : ℕ) := by omega
+    exact_mod_cast h4
+  obtain ⟨m, n, hmn⟩ := mem_lattice.mp ht
+  obtain ⟨a, ha⟩ := hdiv m
+  obtain ⟨b, hb⟩ := hdiv n
+  refine ⟨(a, b), mem_lattice.mpr ⟨m / N, n / N, ?_⟩⟩
+  have hNc : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN
+  field_simp [hNc]
+  linear_combination hmn - L.ω₁ * ha - L.ω₂ * hb
 
 /-! ### Complex conjugation -/
 
