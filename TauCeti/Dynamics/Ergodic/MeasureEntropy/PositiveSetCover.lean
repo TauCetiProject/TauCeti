@@ -145,29 +145,6 @@ section Bound
 
 variable [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X}
 
-/-- **SMB step.** For ergodic `T`, a measurable label `a` with finitely many values and `γ > 0`,
-the atom of `Pⁿ` containing almost every `x` has measure at most `exp (-(h_μ(T, P) - γ) n)` for
-all large `n`. -/
-private theorem ae_eventually_measure_le [Finite ι] [MeasurableSpace ι]
-    [MeasurableSingletonClass ι] (hT : Ergodic T μ) {a : X → ι} (ha : Measurable a) {γ : ℝ}
-    (hγ : 0 < γ) :
-    ∀ᵐ x ∂μ, ∀ᶠ n : ℕ in atTop,
-      μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤
-        ENNReal.ofReal (Real.exp (-((partitionEntropyRate μ T a).toReal - γ) * n)) := by
-  filter_upwards [ae_tendsto_neg_log_measureReal_div_partitionEntropyRate hT ha] with x hx
-  filter_upwards [(tendsto_order.1 hx).1 _ (sub_lt_self _ hγ), eventually_gt_atTop 0] with n hn hn0
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  set r := μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x})
-  have hr0 : 0 ≤ r := measureReal_nonneg
-  rcases hr0.eq_or_lt with hr | hr
-  · rw [← hr]
-    exact (Real.exp_pos _).le
-  rw [lt_div_iff₀ hn'] at hn
-  rw [← Real.exp_log hr]
-  exact Real.exp_le_exp.2 (by linarith)
-
 /-- The exponential bookkeeping of the covering bound: if `b ≤ r * (K * exp (-(h - γ) n))` with
 `K ≤ exp (γ n)`, then `b * exp ((h - 2 γ) n) ≤ r`. -/
 private theorem mul_exp_le_of_le_mul {b r K : ℝ≥0∞} {h γ t : ℝ}
@@ -278,7 +255,7 @@ theorem partitionEntropyRate_le_coverEntropyInf [Finite ι] [MeasurableSpace ι]
         ENNReal.ofReal (Real.exp (-(h - γ) * n))}
   have hev : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ G n := by
     filter_upwards [hT.ae_eventually_card_filter_iterate_mem_le_floor hBm.nullMeasurableSet hBα,
-      ae_eventually_measure_le hT ha hγ] with x h1 h2
+      ae_eventually_measure_iteratedPartitionLabel_le_exp hT ha hγ] with x h1 h2
     filter_upwards [h1, h2] with n hn1 hn2 using ⟨hn1, hn2⟩
   obtain ⟨N, hN⟩ :=
     exists_lt_measure_inter_setOf_forall_ge hev (ENNReal.half_lt_self hY (measure_ne_top μ Y))
