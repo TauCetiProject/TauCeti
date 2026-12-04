@@ -185,16 +185,16 @@ the flow. -/
 theorem fixed_of_mem_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α}
     (hy : y ∈ stableSet φ x) (t : ℝ) :
     φ t x = x :=
-  φ.isFixedPt_of_tendsto_of_tendsto_add (mem_stableSet.1 hy)
-    (tendsto_atTop_add_const_left _ t tendsto_id)
+  (φ.isFixedPt_of_tendsto_of_tendsto_add (mem_stableSet.1 hy)
+    (tendsto_atTop_add_const_left _ t tendsto_id)).eq
 
 /-- If some trajectory converges to `x` in backward time, then `x` is fixed by every time map of
 the flow. -/
 theorem fixed_of_mem_unstableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α}
     (hy : y ∈ unstableSet φ x) (t : ℝ) :
     φ t x = x :=
-  φ.isFixedPt_of_tendsto_of_tendsto_add (mem_unstableSet.1 hy)
-    (tendsto_atBot_add_const_left _ t tendsto_id)
+  (φ.isFixedPt_of_tendsto_of_tendsto_add (mem_unstableSet.1 hy)
+    (tendsto_atBot_add_const_left _ t tendsto_id)).eq
 
 /-- A point belongs to its stable set exactly when it is fixed by the flow. -/
 @[simp 1200]
