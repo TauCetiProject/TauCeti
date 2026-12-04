@@ -419,27 +419,6 @@ theorem formalGroupIso_trans_formalGroupIso (u v : Oˣ) :
 
 section BaseChange
 
-omit hf in
-/-- A coefficient map from a DVR that carries one Lubin–Tate series for a uniformizer
-to a Lubin–Tate series also carries every series for that uniformizer and residue exponent. -/
-theorem map_of_irreducible {S : Type*} [CommRing S] [IsLocalRing S] {q q' : ℕ}
-    (φ : O →+* S) (hg : IsLubinTateSeries π q g) (hf₀ : IsLubinTateSeries π q f)
-    (hf₁ : IsLubinTateSeries (φ π) q' (f.map φ)) :
-    IsLubinTateSeries (φ π) q' (g.map φ) := by
-  have hres : residue S (φ π) = if 1 = q' then 1 else 0 := by
-    simpa only [PowerSeries.coeff_map, hf₁.coeff_one, PowerSeries.coeff_X_pow] using
-      congrArg (PowerSeries.coeff 1) hf₁.map_residue
-  have hzero : residue S (φ π) = 0 := by
-    split at hres
-    · have hunit : IsUnit (1 - π) := isUnit_one_sub_self_of_mem_nonunits _ hπ.not_isUnit
-      have hne : residue S (φ (1 - π)) ≠ 0 :=
-        (residue_ne_zero_iff_isUnit _).2 (hunit.map φ)
-      exact (hne (by simp only [map_sub, map_one, hres, sub_self])).elim
-    · exact hres
-  have hnonunit : ¬ IsUnit (φ π) := fun hu ↦ (residue_ne_zero_iff_isUnit _).2 hu hzero
-  exact hg.map φ hf₀ hf₁ (hφ :=
-    TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hnonunit)
-
 variable {O' : Type*} [CommRing O'] [IsDomain O'] [IsDiscreteValuationRing O']
   (φ : O →+* O')
   (hf' : IsLubinTateSeries (φ π) (Nat.card (ResidueField O')) (f.map φ))
@@ -453,8 +432,8 @@ theorem map_formalGroup : (hf.formalGroup hπ).map φ = hf'.formalGroup hπ' := 
 
 include hg in
 /-- Base change of `[a]_(f, g)` along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and the
-image of `f` is Lubin–Tate for it: then so is the image of `g` (`TauCeti.IsLubinTateSeries.map`),
-and the image of `[a]_(f, g)` is `[φ a]_(f', g')` for the images `f'` and `g'` of `f` and `g`. -/
+image of `f` is Lubin–Tate for it. By `TauCeti.IsLubinTateSeries.map_of_irreducible`, so is the
+image of `g`. The image of `[a]_(f, g)` is `[φ a]_(f', g')` for the images `f'` and `g'`. -/
 theorem map_formalModuleHom_toPowerSeries (a : O) :
     (hf.formalModuleHom hg hπ a).toPowerSeries.map φ =
       (hf'.formalModuleHom (hg.map_of_irreducible hπ φ hf hf')
