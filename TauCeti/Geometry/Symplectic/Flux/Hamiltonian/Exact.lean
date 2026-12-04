@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.VelocityForm
 
 /-!
 # Hamiltonian isotopies of exact symplectic manifolds are exact
@@ -34,7 +35,8 @@ where `X_u` is the velocity field of the diffeotopy (`TauCeti.Diffeotopy.velocit
 time derivative is `θ(X_t (φ_t x)) - F (x, t)`. In terms of `H_t = F_t ∘ φ_t⁻¹` this is the
 classical `d/dt (φ_t^* θ) = φ_t^* (L_{X_t} θ) = d ((θ(X_t) - H_t) ∘ φ_t)`. The one-form `θ` on
 the velocity along a trajectory is interval integrable in time
-(`TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`). A primitive smooth in the time, with
+(`TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`, in
+`TauCeti.Geometry.Diffeomorphism.Diffeotopy.VelocityForm`). A primitive smooth in the time, with
 this time derivative, is what the action of a moving exact Lagrangian `φ_t(L)` needs, for instance
 in the energy identity of continuation strips between such Lagrangians.
 
@@ -56,8 +58,6 @@ this is what makes Hamiltonian images of exact Lagrangians exact
 * `TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ`:
   `φ_t^* θ = θ + d g_t` for a smooth function `g` on `M × [0, 1]`, vanishing at time `0` and where
   the diffeotopy and its Hamiltonian do, and given by `g (x, t) = ∫₀ᵗ (θ(X_u (φ_u x)) - F (x, u))`.
-* `TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`: a continuous one-form on the velocity
-  along a trajectory is interval integrable in time.
 * `TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ`: `φ₁^* θ = θ + d g`
   for a function `g` vanishing where the diffeotopy and its Hamiltonian do.
 * `TauCeti.Diffeotopy.HasHamiltonian.mpullback_final_sub_mem_exactForms`,
@@ -234,51 +234,16 @@ private theorem homotopyOperator_mpullback_rescale_apply
         (Matrix.vecCons (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s))) :
           TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s))
           (fun i ↦ (((0 : Fin 0 → E) i : E), (0 : EuclideanSpace ℝ (Fin 1)))) i)) =
-        Fin.cons ((t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s * t))) :
-          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s * t))) ![] := by
+        ![(t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one s * t))) :
+          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one s * t))] := by
       funext i
-      fin_cases i
-      exact hd₀
+      rw [Subsingleton.elim i 0]
+      exact (congrArg _ (Matrix.cons_val_zero _ _)).trans
+        (hd₀.trans (Matrix.cons_val_zero _ _).symm)
     rw [hv]
-    exact (ContinuousAlternatingMap.cons_smul _ _ _ _).trans rfl
+    exact (ContinuousAlternatingMap.vecCons_smul _ _ _ _).trans (smul_eq_mul _ _)
   rw [intervalIntegral.integral_congr key, intervalIntegral.integral_const_mul,
     intervalIntegral.mul_integral_comp_mul_right, zero_mul, one_mul]
-
-/-- A continuous one-form `β` on `M × [0, 1]`, evaluated on the unit time vector `∂ₜ` along the
-segment `u ↦ (x, u)`, is interval integrable on `[0, t]`. -/
-private theorem intervalIntegrable_apply_unitTime
-    {β : RoughForm (J.prod (𝓡∂ 1)) (M × unitInterval) ℝ 1}
-    (hβ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 β) (x : M) (t : unitInterval) :
-    IntervalIntegrable (fun u ↦ β (x, projIcc 0 1 zero_le_one u)
-      ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u))) :
-        TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one u))])
-      MeasureTheory.volume 0 t := by
-  -- The vectors `(0 i, 0)`, for `i : Fin 0`, form the empty family.
-  have hf : (fun u ↦ β (x, projIcc 0 1 zero_le_one u)
-      ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u))) :
-        TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one u))]) =
-      fun u ↦ β (x, projIcc 0 1 zero_le_one u)
-        (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u)))
-          fun i ↦ (((0 : Fin 0 → E) i : E), (0 : EuclideanSpace ℝ (Fin 1)))) :=
-    funext fun u ↦ congrArg (β _) (congrArg _ (Subsingleton.elim _ _))
-  rw [hf]
-  refine (intervalIntegrable_homotopyOperator_integrand_apply hβ x 0).mono_set ?_
-  rw [uIcc_of_le t.property.1, uIcc_of_le zero_le_one]
-  exact Icc_subset_Icc le_rfl t.property.2
-
-/-- On the unit time vector `∂ₜ` at `(x, u)`, the pullback of a one-form `θ` along the motion
-`(x, u) ↦ φ_u x` is `θ` on the velocity `X_u (φ_u x) = ∂ₜ φ_u x` of the trajectory of `x`. -/
-private theorem mpullback_cylinderMap_apply_unitTime (θ : SmoothForm J M ℝ 1) (x : M) (u : ℝ) :
-    mpullback (J.prod (𝓡∂ 1)) J Φ.cylinderMap θ.val (x, projIcc 0 1 zero_le_one u)
-        ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u))) :
-          TangentSpace (J.prod (𝓡∂ 1)) (x, projIcc 0 1 zero_le_one u))] =
-      θ.val (Φ (projIcc 0 1 zero_le_one u, x))
-        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one u) (Φ (projIcc 0 1 zero_le_one u, x))) := by
-  rw [mpullback_apply, Diffeotopy.velocity_apply, cylinderMap_apply]
-  -- The family `![(0, ∂ₜ)]` has the single vector `(0, ∂ₜ)`.
-  refine congrArg _ (funext fun i ↦ ?_)
-  rw [Subsingleton.elim i 0]
-  rfl
 
 omit [IsManifold J ∞ M] in
 /-- On the unit time vector `∂ₜ` at `(x, u)`, the one-form `F dt` is `F (x, u)`. -/
@@ -292,17 +257,6 @@ private theorem smulTimeForm_apply_unitTime (F : M × unitInterval → ℝ) (x :
       (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one u)) = 1 :=
     mfderiv_subtypeVal_Icc_one _
   exact (congrArg (F (x, projIcc 0 1 zero_le_one u) * ·) h1).trans (mul_one _)
-
-/-- A continuous one-form `θ` evaluated on the velocity `X_u (φ_u x) = ∂ₜ φ_u x` along the
-trajectory of `x` under a diffeotopy `φ_u` is interval integrable over the times `u ∈ [0, 1]`. -/
-theorem intervalIntegrable_apply_velocity (θ : SmoothForm J M ℝ 1) (x : M) :
-    IntervalIntegrable (fun u ↦ θ.val (Φ (projIcc 0 1 zero_le_one u, x))
-      (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one u) (Φ (projIcc 0 1 zero_le_one u, x))))
-      MeasureTheory.volume 0 1 := by
-  have hθ₀ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 (mpullback (J.prod (𝓡∂ 1)) J Φ.cylinderMap θ.val) :=
-    θ.isSmoothForm.mpullback (Φ.contMDiff_cylinderMap.of_le (by simp)) |>.of_le (by simp)
-  simpa only [mpullback_cylinderMap_apply_unitTime, Set.Icc.coe_one] using
-    intervalIntegrable_apply_unitTime hθ₀ x 1
 
 /-- **Hamiltonian isotopies of exact symplectic manifolds are exact at every time, with a primitive
 depending smoothly on time.** If `σ = -dθ` and the diffeotopy `φ_t` has a Hamiltonian `F` for `σ`,
@@ -326,7 +280,7 @@ theorem HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ (hθ : σ 
   have hR := (contMDiff_rescale (J := J) (M := M)).mdifferentiable (by simp)
   -- `g = g₁ - g₂`, with `g₁ (x, t) = ∫₀¹ θ(∂ₛ φ_{s t} x) ds` and `g₂ (x, t) = ∫₀¹ t F (x, s t) ds`.
   obtain ⟨g₁, hg₁, hs₁⟩ := exists_homotopyOperator_mpullback_rescale
-    (θ.isSmoothForm.mpullback (Φ.contMDiff_cylinderMap.of_le (by simp)))
+    (Φ.isSmoothForm_mpullback_cylinderMap θ)
   obtain ⟨g₂, hg₂, hs₂⟩ :=
     exists_homotopyOperator_mpullback_rescale (isSmoothForm_smulTimeForm h.contMDiff)
   rw [← mpullback_comp hR hcyl] at hg₁
@@ -355,15 +309,19 @@ theorem HasHamiltonian.exists_mpullback_timeSlice_eq_add_mextDerivₗ (hθ : σ 
     rw [SmoothForm.coe_mpullback, mpullback_apply]
     exact congrArg _ (Subsingleton.elim _ _)
   have hθ₀ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 (mpullback (J.prod (𝓡∂ 1)) J Φ.cylinderMap θ.val) :=
-    θ.isSmoothForm.mpullback (Φ.contMDiff_cylinderMap.of_le (by simp)) |>.of_le (by simp)
+    (Φ.isSmoothForm_mpullback_cylinderMap θ).of_le (by simp)
   have hF₀ : IsSmoothForm (J.prod (𝓡∂ 1)) 0 (smulTimeForm J F) :=
     (isSmoothForm_smulTimeForm h.contMDiff).of_le (by simp)
   rw [Submodule.coe_sub, Pi.sub_apply, sub_apply, hslice, hslice, hs₁,
-    hs₂, homotopyOperator_mpullback_rescale_apply hθ₀, homotopyOperator_mpullback_rescale_apply hF₀,
-    ← intervalIntegral.integral_sub (intervalIntegrable_apply_unitTime hθ₀ x t)
-      (intervalIntegrable_apply_unitTime hF₀ x t)]
-  exact intervalIntegral.integral_congr fun u _ ↦ congrArg₂ (· - ·)
-    (mpullback_cylinderMap_apply_unitTime θ x u) (smulTimeForm_apply_unitTime F x u)
+    hs₂, homotopyOperator_mpullback_rescale_apply hθ₀, homotopyOperator_mpullback_rescale_apply hF₀]
+  simp only [mpullback_cylinderMap_apply_unitTime, smulTimeForm_apply_unitTime]
+  -- Both integrands are interval integrable on `[0, t] ⊆ [0, 1]`.
+  have hsub : uIcc (0 : ℝ) t ⊆ uIcc 0 1 := by
+    rw [uIcc_of_le t.property.1, uIcc_of_le zero_le_one]
+    exact Icc_subset_Icc le_rfl t.property.2
+  exact (intervalIntegral.integral_sub ((Φ.intervalIntegrable_apply_velocity θ x).mono_set hsub)
+    ((h.contMDiff.continuous.comp (continuous_const.prodMk continuous_projIcc)).intervalIntegrable
+      0 t)).symm
 
 /-- **Hamiltonian isotopies of exact symplectic manifolds are exact.** If `σ = -dθ` and the
 diffeotopy `φ_t` has a Hamiltonian `F` for `σ`, read along the motion, then `φ₁^* θ = θ + d g` for

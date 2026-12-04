@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 A differentiable curve `β : ℝ → [a, b]` in the manifold with boundary `[a, b]` has, at every
 parameter, a derivative `mfderiv β s` between one-dimensional tangent spaces. It sends the unit
 vector of `ℝ` to the ordinary derivative of `β`, read in `ℝ`, times the unit tangent vector `1` of
-the interval (`TauCeti.mfderiv_apply_one_eq_deriv_smul`), also at the endpoints, where the
+the interval (`TauCeti.mfderiv_Icc_apply_one_eq_deriv_smul`), also at the endpoints, where the
 preferred chart of the interval is a reflection. This derivative vanishes wherever the curve meets
 an endpoint, since such a parameter is an extremum of `β`
 (`TauCeti.deriv_coe_eq_zero_of_coe_notMem_Ioo`).
@@ -37,7 +37,7 @@ variable {a b : ℝ} [hab : Fact (a < b)]
 
 /-- The derivative of a curve `β` in `[a, b]` sends the unit vector of `ℝ` to the derivative of
 `β`, read in `ℝ`, times the unit tangent vector `1` of the interval, including at the endpoints. -/
-theorem mfderiv_apply_one_eq_deriv_smul {β : ℝ → Icc a b} {s : ℝ}
+theorem mfderiv_Icc_apply_one_eq_deriv_smul {β : ℝ → Icc a b} {s : ℝ}
     (hβ : MDifferentiableAt 𝓘(ℝ) (𝓡∂ 1) β s) :
     mfderiv 𝓘(ℝ) (𝓡∂ 1) β s 1 =
       deriv (fun σ ↦ (β σ : ℝ)) s • (1 : TangentSpace (𝓡∂ 1) (β s)) := by
