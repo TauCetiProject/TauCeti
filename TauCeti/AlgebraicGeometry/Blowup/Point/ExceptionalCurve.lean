@@ -92,27 +92,26 @@ private theorem exists_isPullback_projectiveLine_stalkBlowup (x : X)
     rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp, ← Spec.map_comp]
     -- The composite ring map through the quotient is the residue map via Γ(Spec R).
     have hquot : CommRingCat.ofHom (Ideal.Quotient.mk K) ≫ CommRingCat.ofHom ψ.toRingHom =
-        (Scheme.ΓSpecIso R).hom ≫ X.residue x :=
-      CommRingCat.hom_ext (RingHom.ext fun _ ↦ rfl)
+        (Scheme.ΓSpecIso R).hom ≫ X.residue x := by
+      refine CommRingCat.hom_ext (RingHom.ext fun y ↦ ?_)
+      change ψ (Ideal.Quotient.mk K y) = φ y
+      simp only [ψ, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+        RingHom.quotientKerEquivOfSurjective_apply_mk]
     rw [Category.assoc, hquot, Iso.inv_hom_id_assoc]
   have hcart := (projectiveLine.isPullback_baseChangeProjection (A ⧸ K) κ).paste_horiz
     (J.isPullback_blowupChart_projectiveLine U hreg hpair)
   refine ⟨l ≫ j, ?_, ⟨?_⟩⟩
   · simpa only [l, j, i, E₀, Category.assoc, hbottom] using hcart
-  · have el : (Scheme.Modules.pullback l).obj (Proj.twistingSheaf
-        (SymmetricAlgebra.homogeneousSubmodule (A ⧸ K) (Fin 2 → A ⧸ K)) 1) ≅
-        Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule κ (Fin 2 → κ)) 1 := by
-      dsimp only [l]
-      rw [projectiveLine.baseChangeProjection_eq_map]
-      exact asIso (Proj.pullbackTwistingSheafMap _ _ 1)
-    exact ((Scheme.Modules.pullbackComp l j).app _).symm ≪≫
+  · exact ((Scheme.Modules.pullbackComp l j).app _).symm ≪≫
       (Scheme.Modules.pullback l).mapIso
-        (blowupChartPullbackExceptionalIdealIso J U hreg hpair) ≪≫ el
+        (J.blowupChartPullbackExceptionalIdealIsoTwistingSheaf U hreg hpair) ≪≫
+      projectiveLine.pullbackBaseChangeProjectionTwistingSheafIso (A ⧸ K) κ 1
 
 /-- Blowing up a closed point with regular local ring of dimension two gives a fibre
 `ℙ¹_{κ(x)}` with conormal bundle `𝒪(1)`. The identification of the fibre is over the
 residue-field point and exhibits the scheme-theoretic pullback. -/
-theorem exists_iso_projectiveLine_blowup_closedPoint (x : X) (hx : IsClosed ({x} : Set X))
+theorem exists_blowupExceptionalIsoProjectiveLine_of_closedPoint (x : X)
+    (hx : IsClosed ({x} : Set X))
     [IsRegularLocalRing (X.presheaf.stalk x)] (hdim : ringKrullDim (X.presheaf.stalk x) = 2) :
     let I := (X.fromSpecResidueField x).ker
     let E := I.comap I.blowupToBase
@@ -146,9 +145,7 @@ theorem exists_iso_projectiveLine_blowup_closedPoint (x : X) (hx : IsClosed ({x}
   -- The local spectrum has the same residue-field fibre, and its map to the base is flat.
   have hj' : IsPullback j' (projectiveLine (X.residueField x) ↘ Spec (.of (X.residueField x)))
       I.blowupToBase (X.fromSpecResidueField x) := hj.paste_horiz hm.flip
-  have e' := ((Scheme.Modules.pullbackComp j m).app E.sheaf).symm ≪≫
-    (Scheme.Modules.pullback j).mapIso
-      (asIso (E.pullbackSheafHom m) ≪≫ eqToIso (congrArg sheaf hE)) ≪≫ e
+  have e' := E.pullbackCompComapSheafIso m j hE ≪≫ e
   have : IsClosedImmersion j' :=
     MorphismProperty.IsStableUnderBaseChange.of_isPullback hj'.flip inferInstance
   have hker : E.subschemeι.ker = j'.ker :=
@@ -168,7 +165,7 @@ theorem isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint (x : X)
     let I := (X.fromSpecResidueField x).ker
     (I.comap I.blowupToBase).IsExceptionalCurveOfFirstKind := by
   let I := (X.fromSpecResidueField x).ker
-  obtain ⟨e, -, he⟩ := exists_iso_projectiveLine_blowup_closedPoint x hx hdim
+  obtain ⟨e, -, he⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint x hx hdim
   exact ⟨I.isEffectiveCartier_comap_blowupToBase, X.residueField x, inferInstance, e, he⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
