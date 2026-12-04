@@ -33,7 +33,11 @@ commuting with a Frobenius to intertwiners between two semilinear maps.
 
 The proof is the minimal-relation argument of Artin's proof of Dedekind's independence of
 characters (Mathlib's `linearIndependent_monoidHom`), also used by Mathlib for
-`FixedPoints.linearIndependent_smul_of_linearIndependent`.
+`FixedPoints.linearIndependent_smul_of_linearIndependent`. We also show that if a finite
+`C`-linearly independent family of semilinear maps `v : ι → (T →ₛₗ[σ] C)` and a linear
+combination `u = ∑ k, a k • v k` both transform equivariantly under a surjective map `ρ` and
+a ring endomorphism `σC` with the same twist `χ`, then every coefficient `a k` is fixed by
+`σC` (`LinearIndependent.map_coeff_eq_of_equivariant`).
 
 ## References
 
@@ -143,3 +147,31 @@ theorem rank_le_of_intertwining [FiniteDimensional E V] [FiniteDimensional E W]
 end Descent
 
 end TauCeti
+
+/-- If a finite family `v : ι → (T →ₛₗ[σ] C)` is `C`-linearly independent and both `v` and
+`u = ∑ k, a k • v k` transform equivariantly under a surjective map `ρ : T → T` and a ring
+endomorphism `σC : C →+* C` with the same twist `χ : C`, then every coefficient `a k` is fixed by
+`σC`. -/
+theorem LinearIndependent.map_coeff_eq_of_equivariant {R₀ C T ι : Type*} [CommSemiring R₀]
+    [CommRing C] [AddCommMonoid T] [Module R₀ T] {σ : R₀ →+* C} [Fintype ι]
+    {v : ι → (T →ₛₗ[σ] C)} (hv : LinearIndependent C v) {u : T →ₛₗ[σ] C} {a : ι → C}
+    (ha : ∑ k, a k • v k = u) {ρ : T → T} (hρ : Function.Surjective ρ) {σC : C →+* C} {χ : C}
+    (hv_act : ∀ k x, v k (ρ x) = χ * σC (v k x)) (hu_act : ∀ x, u (ρ x) = χ * σC (u x)) (k : ι) :
+    σC (a k) = a k := by
+  have hcomb : ∑ j, σC (a j) • v j = ∑ j, a j • v j := by
+    ext x
+    obtain ⟨y, rfl⟩ := hρ x
+    have hy := DFunLike.congr_fun ha y
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] at hy ⊢
+    calc ∑ j, σC (a j) * v j (ρ y)
+        = ∑ j, σC (a j) * (χ * σC (v j y)) := Finset.sum_congr rfl fun j _ ↦ by rw [hv_act]
+      _ = χ * σC (∑ j, a j * v j y) := by
+            rw [map_sum, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun j _ ↦ by rw [map_mul]; ring
+      _ = χ * σC (u y) := by rw [hy]
+      _ = u (ρ y) := (hu_act y).symm
+      _ = ∑ j, a j * v j (ρ y) := by
+            simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] using
+              (DFunLike.congr_fun ha (ρ y)).symm
+  exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp hv (fun j ↦ σC (a j) - a j) (by
+    simp only [sub_smul, Finset.sum_sub_distrib, hcomb, sub_self]) k)
