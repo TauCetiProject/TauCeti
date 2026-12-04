@@ -43,6 +43,7 @@ public import Mathlib.Analysis.RCLike.Basic
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
   homomorphisms from real-part equalities at `v` and `RCLike.I • v`.
+* `RCLike.eNorm_ofReal`: a real number cast to `K` keeps its extended norm.
 * `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
   extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
   extended norm `1`.
@@ -58,11 +59,14 @@ open ComplexConjugate
 
 variable {K : Type*} [RCLike K]
 
+/-- A real number cast to `K` has the same extended norm as in `ℝ`. -/
+theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ := by
+  rw [← ofReal_norm, norm_ofReal, ← Real.norm_eq_abs, ofReal_norm]
+
 /-- For a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has extended norm `a⁻¹`; at `a = ∞` both
 sides vanish. -/
 theorem eNorm_ofReal_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) : ‖((a.toReal⁻¹ : ℝ) : K)‖ₑ = a⁻¹ := by
-  rw [← ENNReal.toReal_inv, ← ofReal_norm, norm_ofReal, ← Real.norm_eq_abs, ofReal_norm,
-    Real.eNorm_toReal (ENNReal.inv_ne_top.2 h₀)]
+  rw [eNorm_ofReal, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 h₀)]
 
 /-- The norm of a scalar is at most the sum of the absolute values of its real and imaginary
 parts. -/
