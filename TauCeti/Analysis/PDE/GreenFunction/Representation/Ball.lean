@@ -104,10 +104,10 @@ potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
 
 public section
 
-namespace TauCeti
-
 open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
 open scoped Convolution
+
+namespace TauCeti
 
 /-! ### The Green operator on `L¹` of the ball -/
 

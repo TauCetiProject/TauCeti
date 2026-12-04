@@ -6,33 +6,48 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.ClassicalSolution
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.PDE.TorsionFunction.Ball
+public import TauCeti.MeasureTheory.Function.PreciseRepresentative
+import TauCeti.Analysis.PDE.WeakLaplacian
+import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The torsion function of the unit ball as a weak solution
 
 Let `B` be the unit ball of `ℝⁿ`, `n ≥ 1`, and `v(x) = (1 - ‖x‖²) / (2n)` its torsion function
-(`TauCeti.PDE.ballTorsionFunction`). This file identifies `v` with the Lax–Milgram solution of the
-Dirichlet problem `-Δu = 1` in `B`, `u = 0` on `∂B`, and computes its norms in `H¹(B)`:
+(`TauCeti.PDE.ballTorsionFunction`), which solves `-Δv = 1`. This file identifies `v` with the
+Lax–Milgram solution of the Dirichlet problem `-Δu = 1` in `B`, `u = 0` on `∂B`, computes its norms
+in `H¹(B)`, and records the `H¹` facts about it that its weak formulation needs:
 
 * an element `u ∈ H¹₀(B)` is the weak solution of `-Δu = 1` exactly when it equals `v` almost
   everywhere (`TauCeti.PDE.isWeakSolutionDirichlet_iff_value_ae_eq_ballTorsionFunction`);
 * if `u ∈ H¹(B)` equals `v`, then `‖∇u‖²_{L²} = |B| / (n (n + 2))`
   (`TauCeti.PDE.norm_gradient_sq_of_value_ae_eq_ballTorsionFunction`) and
   `‖u‖²_{L²} = 2 |B| / (n² (n + 2) (n + 4))`
-  (`TauCeti.PDE.norm_value_sq_of_value_ae_eq_ballTorsionFunction`).
+  (`TauCeti.PDE.norm_value_sq_of_value_ae_eq_ballTorsionFunction`);
+* on every bounded open set, `v` is represented by an element of `H¹` whose weak gradient is its
+  classical gradient `-x / n` (`TauCeti.PDE.exists_w1p_value_ae_eq_ballTorsionFunction`);
+* the precise representative of the gradient of such an element is `-x / n`
+  (`TauCeti.PDE.eqOn_preciseRepresentative_gradient_ballTorsionFunction`);
+* on every open set, such an element solves `-Δu = 1` weakly with a scalar datum:
+  `∫_Ω ∇u · ∇φ = ∫_Ω φ` for every test function `φ`
+  (`energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction`).
 
-The domain is any `Ω : Opens ℝⁿ` whose underlying set is the unit ball, so the statements apply to
-whichever bundling of the ball a caller uses. The norms are radial integrals, computed from the
-moments `∫_B ‖x‖^s = n / (n + s) |B|` (`TauCeti.integral_norm_rpow_ball`). Their sum is
-`‖u‖²_{H¹}`, the left side of the a priori bound `‖u‖_{H¹} ≤ ‖f‖_{L²} / C` for a coercivity
+In the first three statements the domain is any `Ω : Opens ℝⁿ` whose underlying set is the unit
+ball, so they apply to whichever bundling of the ball a caller uses. The norms are radial integrals,
+computed from the moments `∫_B ‖x‖^s = n / (n + s) |B|` (`TauCeti.integral_norm_rpow_ball`). Their
+sum is `‖u‖²_{H¹}`, the left side of the a priori bound `‖u‖_{H¹} ≤ ‖f‖_{L²} / C` for a coercivity
 constant `C` of the energy form on `H¹₀(B)`.
 
 ## References
 
-* L. C. Evans, *Partial Differential Equations*, 2nd ed., §6.2.1–§6.2.2.
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., Section 6.1.2 (the weak formulation) and
+  §6.2.1–§6.2.2.
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Section 8.2.
 -/
@@ -41,12 +56,14 @@ public section
 
 noncomputable section
 
+open InnerProductSpace Laplacian MeasureTheory Metric Set TopologicalSpace TauCeti.MeasureTheory
+open scoped Distributions Gradient
+
 namespace TauCeti
 
 namespace PDE
 
-open InnerProductSpace Laplacian MeasureTheory Metric TopologicalSpace
-open scoped Gradient
+section Ball
 
 variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
@@ -141,6 +158,50 @@ theorem norm_value_sq_of_value_ae_eq_ballTorsionFunction
     integral_ball_norm_rpow zero_le_four]
   field_simp
   ring
+
+end Ball
+
+section Fintype
+
+variable {ι : Type*} [Fintype ι]
+
+/-- On a bounded open set, the torsion function of the unit ball is represented by an element of
+`H¹(Ω)` whose weak gradient is its classical gradient `-x / n`. -/
+theorem exists_w1p_value_ae_eq_ballTorsionFunction {Ω : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) :
+    ∃ u : W1p volume Ω 2, W1p.value u =ᵐ[volume.restrict Ω] ballTorsionFunction ι ∧
+      W1p.gradient u =ᵐ[volume.restrict Ω] fun x => -(Fintype.card ι : ℝ)⁻¹ • x := by
+  simpa [gradient_ballTorsionFunction_eq] using
+    W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := volume) (p := 2) isOpen_univ
+      contDiff_ballTorsionFunction.contDiffOn hΩ.isCompact_closure subset_closure (subset_univ _)
+
+/-- The precise representative of the gradient of the torsion function is its classical gradient
+`-x / n` on the open set. -/
+theorem eqOn_preciseRepresentative_gradient_ballTorsionFunction
+    {Ω : Opens (EuclideanSpace ℝ ι)} {u : W1p volume Ω 2}
+    (hu : W1p.value u =ᵐ[volume.restrict Ω] ballTorsionFunction ι) :
+    EqOn (preciseRepresentative volume (W1p.gradient u : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι))
+      (fun x => -(Fintype.card ι : ℝ)⁻¹ • x) Ω := by
+  refine eqOn_preciseRepresentative_of_continuousOn Ω.isOpen
+    ((Lp.memLp (W1p.gradient u)).locallyIntegrableOn (by norm_num)) ?_
+    (continuous_const_smul _).continuousOn
+  simpa [gradient_ballTorsionFunction_eq] using
+    W1p.gradient_ae_eq_of_contDiffOn u contDiff_ballTorsionFunction.contDiffOn hu
+
+/-- **The torsion function solves `-Δu = 1` weakly, with a scalar datum.** In dimension `n ≥ 1`,
+on every open set `Ω`, an element of `H¹(Ω)` equal to the torsion function satisfies
+`∫_Ω ∇u · ∇φ = ∫_Ω φ` for every test function `φ`. -/
+theorem energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_setIntegral_of_ae_eq_ballTorsionFunction
+    [Nonempty ι] [DecidableEq ι] {Ω : Opens (EuclideanSpace ℝ ι)} {u : W1p volume Ω 2}
+    (hu : W1p.value u =ᵐ[volume.restrict Ω] ballTorsionFunction ι)
+    (φ : 𝓓(Ω, ℝ)) :
+    energyFormH1 (fun _ => 1) 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) = ∫ x in Ω, φ x := by
+  rw [energyFormH1_one_zero_zero_ofTestFunctionₗ_eq_neg_integral_laplacian_smul hu,
+    contDiff_ballTorsionFunction.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian φ,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => φ.zero_on_compl hx]
+  simp [← integral_neg]
+
+end Fintype
 
 end PDE
 
