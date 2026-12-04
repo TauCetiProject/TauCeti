@@ -42,7 +42,7 @@ structure ApproximationScheme (N : QuasiENorm 𝕜 X) where
   /-- Only zero is in level zero. -/
   level_zero : level 0 = {0}
   /-- All approximants have finite quasi-norm. -/
-  level_subset_finite (n : ℕ) : level n ⊆ N.finiteSubmodule
+  level_subset_finiteSubmodule (n : ℕ) : level n ⊆ N.finiteSubmodule
   /-- Multiplying an approximant by a scalar preserves its level. -/
   smul_mem (c : 𝕜) {n : ℕ} {x : X} : x ∈ level n → c • x ∈ level n
   /-- The sum of two approximants is in the level indexed by the sum of their indices. -/
@@ -50,15 +50,25 @@ structure ApproximationScheme (N : QuasiENorm 𝕜 X) where
 
 namespace ApproximationScheme
 
-variable {N : QuasiENorm 𝕜 X} (A : ApproximationScheme N)
+variable {N : QuasiENorm 𝕜 X}
+
+/-- Approximation schemes are equal if their level families agree. -/
+@[ext]
+theorem ext {A B : ApproximationScheme N} (h : A.level = B.level) : A = B := by
+  cases A
+  cases B
+  cases h
+  rfl
+
+variable (A : ApproximationScheme N)
 
 /-- A scheme is linear if each level is the carrier of a `Submodule`. -/
 def IsLinear : Prop :=
   ∀ n, ∃ p : Submodule 𝕜 X, (p : Set X) = A.level n
 
+-- Not a simp lemma: keep `IsLinear` in normal form rather than expanding it into quantifiers.
 /-- A scheme is linear exactly when each level is closed under addition within that level. -/
-@[simp]
-theorem IsLinear_iff :
+theorem isLinear_iff :
     A.IsLinear ↔ ∀ (n : ℕ) ⦃x y : X⦄, x ∈ A.level n → y ∈ A.level n → x + y ∈ A.level n := by
   constructor
   · intro h n x y hx hy
@@ -75,6 +85,16 @@ theorem IsLinear_iff :
 /-- The least level containing `x`, or `⊤` if no level contains it. -/
 def complexity (x : X) : ℕ∞ :=
   ⨅ n : {n : ℕ // x ∈ A.level n}, (n.val : ℕ∞)
+
+/-- An element has finite complexity exactly when it belongs to some level.
+This is not a simp lemma: order reasoning can use the complexity bound directly. -/
+theorem complexity_lt_top_iff {x : X} : A.complexity x < ⊤ ↔ ∃ n, x ∈ A.level n :=
+  ENat.iInf_natCast_lt_top.trans nonempty_subtype
+
+/-- An element has infinite complexity exactly when it belongs to no level.
+This is not a simp lemma: the equality is useful for rewriting in complexity bounds. -/
+theorem complexity_eq_top_iff {x : X} : A.complexity x = ⊤ ↔ ∀ n, x ∉ A.level n := by
+  rw [← not_lt_top_iff, A.complexity_lt_top_iff, not_exists]
 
 /-- The complexity is at most `n` exactly when `x` belongs to level `n`. -/
 @[simp]
@@ -99,12 +119,18 @@ theorem complexity_smul_le (c : 𝕜) (x : X) : A.complexity (c • x) ≤ A.com
   refine le_iInf fun n : {n : ℕ // x ∈ A.level n} ↦ ?_
   exact A.complexity_le_iff.mpr (A.smul_mem c n.property)
 
+/-- Multiplication by a nonzero scalar preserves complexity. -/
+@[simp]
+theorem complexity_smul_of_ne_zero {c : 𝕜} (hc : c ≠ 0) (x : X) :
+    A.complexity (c • x) = A.complexity x := by
+  refine le_antisymm (A.complexity_smul_le c x) ?_
+  simpa only [inv_smul_smul₀ hc] using A.complexity_smul_le c⁻¹ (c • x)
+
 /-- Negation preserves complexity. -/
 @[simp]
 theorem complexity_neg (x : X) : A.complexity (-x) = A.complexity x := by
-  have neg_le (y : X) : A.complexity (-y) ≤ A.complexity y := by
-    simpa only [neg_one_smul] using A.complexity_smul_le (-1 : 𝕜) y
-  exact le_antisymm (neg_le x) (by simpa only [neg_neg] using neg_le (-x))
+  simpa only [neg_one_smul] using
+    A.complexity_smul_of_ne_zero (neg_ne_zero.mpr (one_ne_zero : (1 : 𝕜) ≠ 0)) x
 
 /-- The complexity of a sum is at most the sum of the complexities. -/
 theorem complexity_add_le (x y : X) : A.complexity (x + y) ≤ A.complexity x + A.complexity y := by
