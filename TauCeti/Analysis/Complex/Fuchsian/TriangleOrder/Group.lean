@@ -221,9 +221,7 @@ theorem covolume_triangleGroup (hp : P.interiorAngle 0 = p.angle)
     exists_rotate_locallyFinite_and_disjoint_doubleTriangle hp hq hr
   rw [← P.triangleGroup_rotate k, ((P.rotate k).doubleTriangleSidePairing h₀ h₁).covolume_eq
     doubleTriangleSidePairing_map_mem_triangleGroup hlf hdisj]
-  -- relabelling permutes the angles, so it keeps their sum
-  have hsum : ∑ i, (P.rotate k).interiorAngle i = ∑ i, P.interiorAngle i :=
-    Fintype.sum_equiv (Equiv.addRight k) _ _ (interiorAngle_rotate P k)
+  have hsum := P.sum_interiorAngle_rotate k
   rw [Fin.sum_univ_three, Fin.sum_univ_three, hp, hq, hr] at hsum
   simp only [Fin.sum_univ_four, interiorAngle_doubleTriangle_zero,
     interiorAngle_doubleTriangle_one, interiorAngle_doubleTriangle_two,
