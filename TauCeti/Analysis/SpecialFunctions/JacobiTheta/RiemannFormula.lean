@@ -84,31 +84,36 @@ private theorem thetaTermFour_eq (τ c w x y z : ℂ) (n : ℤ × ℤ × ℤ × 
       (n.2.2.1 + c) ^ 2 + (n.2.2.2 + c) ^ 2) + 2 * I * ((n.1 + c) * w + (n.2.1 + c) * x +
         (n.2.2.1 + c) * y + (n.2.2.2 + c) * z)) := by
   simp only [thetaTermFour, thetaTerm, ← exp_add]
-  ring_nf
+  congr 1
+  ring
 
 private theorem hasSum_thetaTerm_three (u : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     HasSum (fun n : ℤ ↦ thetaTerm τ (n + 0) u) (jacobiThetaThree u τ) :=
   (hasSum_int_jacobiThetaThree u hτ).congr_fun fun n ↦ by
     rw [thetaTerm, ← exp_add]
-    ring_nf
+    congr 1
+    ring
 
 private theorem hasSum_thetaTerm_four (u : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     HasSum (fun n : ℤ ↦ (-1) ^ n * thetaTerm τ (n + 0) u) (jacobiThetaFour u τ) :=
   (hasSum_int_jacobiThetaFour u hτ).congr_fun fun n ↦ by
     rw [thetaTerm, mul_assoc _ (cexp _), ← exp_add]
-    ring_nf
+    congr 2
+    ring
 
 private theorem hasSum_thetaTerm_two (u : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     HasSum (fun n : ℤ ↦ thetaTerm τ (n + 1 / 2) u) (jacobiThetaTwo u τ) :=
   (hasSum_int_jacobiThetaTwo u hτ).congr_fun fun n ↦ by
     rw [thetaTerm, ← exp_add]
-    ring_nf
+    congr 1
+    ring
 
 private theorem hasSum_thetaTerm_one (u : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
     HasSum (fun n : ℤ ↦ (-1) ^ n * thetaTerm τ (n + 1 / 2) u) (I * jacobiThetaOne u τ) :=
   (hasSum_int_jacobiThetaOne u hτ).congr_fun fun n ↦ by
     rw [thetaTerm, mul_assoc _ (cexp _), ← exp_add]
-    ring_nf
+    congr 2
+    ring
 
 /-! ### Products of four series -/
 
@@ -324,12 +329,10 @@ theorem jacobiThetaOne_sq_mul_jacobiThetaFour_zero_sq (z τ : ℂ) :
   have h := jacobiThetaFour_sq_mul_jacobiThetaFour_zero_sq (z + π * τ / 2) τ
   rw [jacobiThetaFour_add_pi_mul_div_two, jacobiThetaThree_add_pi_mul_div_two,
     jacobiThetaTwo_add_pi_mul_div_two] at h
-  set M := thetaMultiplier z τ
-  have hM : M * M⁻¹ = 1 := mul_inv_cancel₀ (thetaMultiplier_ne_zero z τ)
-  linear_combination (-M ^ 2) * h - (M * M⁻¹ + 1) * (jacobiThetaOne z τ ^ 2 *
-    jacobiThetaFour 0 τ ^ 2 + jacobiThetaTwo z τ ^ 2 * jacobiThetaThree 0 τ ^ 2 -
-      jacobiThetaThree z τ ^ 2 * jacobiThetaTwo 0 τ ^ 2) * hM +
-    (M * M⁻¹) ^ 2 * jacobiThetaOne z τ ^ 2 * jacobiThetaFour 0 τ ^ 2 * I_sq
+  -- `h` is the goal multiplied by `M(z|τ)⁻²`, up to `i² = -1`; cancel that factor
+  refine mul_left_cancel₀ (pow_ne_zero 2 (inv_ne_zero (thetaMultiplier_ne_zero z τ))) ?_
+  linear_combination -h + (thetaMultiplier z τ)⁻¹ ^ 2 * jacobiThetaOne z τ ^ 2 *
+    jacobiThetaFour 0 τ ^ 2 * I_sq
 
 /-- The quadratic relation `θ₂²(z|τ)θ₄²(0|τ) = θ₄²(z|τ)θ₂²(0|τ) - θ₁²(z|τ)θ₃²(0|τ)`, for every
 `τ` (Whittaker–Watson §21.2; DLMF 20.7.1–20.7.4). -/
