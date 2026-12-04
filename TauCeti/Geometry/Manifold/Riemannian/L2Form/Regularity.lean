@@ -538,39 +538,35 @@ private theorem contDiffOn_chartGram (hwc : ContDiffOn ℝ ∞ w c.target) :
 
 omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
 include hct hw0 in
-/-- On the chart target the weighted Gram form is bijective: its kernel vanishes, since `w` is
+/-- On the chart target the weighted Gram form is injective: its kernel vanishes, since `w` is
 positive and the Gram metric is definite. -/
-private theorem bijective_chartGram {y : CoordinateSpace n} (hy : y ∈ c.target) :
-    Function.Bijective (chartGram t c w y) := by
+private theorem injective_chartGram {y : CoordinateSpace n} (hy : y ∈ c.target) :
+    Function.Injective (chartGram t c w y) := by
   set b := Module.finBasis ℝ (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-  have hinj : Function.Injective (chartGram t c w y) := by
-    refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
-    have hi (i) : ⟪chartFrame t c y p, chartFrame t c y (b i)⟫_ℝ = 0 := by
-      have := congrFun hp i
-      rw [chartGram_apply, Pi.zero_apply] at this
-      exact (mul_eq_zero.1 this).resolve_left (hw0 y hy).ne'
-    have hS : chartFrame t c y p = 0 := by
-      refine inner_self_eq_zero (𝕜 := ℝ).1 ?_
-      calc ⟪chartFrame t c y p, chartFrame t c y p⟫_ℝ =
-          ⟪chartFrame t c y p, chartFrame t c y (∑ i, b.repr p i • b i)⟫_ℝ := by
-            rw [b.sum_repr]
-        _ = 0 := by
-          simp only [map_sum, map_smul, inner_sum, inner_smul_right, hi, mul_zero,
-            Finset.sum_const_zero]
-    rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.map_eq_zero_iff] at hS
-    rw [← t.continuousLinearMapAt_symmL (R := ℝ) (hct (c.map_target hy)) p, hS, map_zero]
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (chartGram t c w y : (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] _))
-    (Module.finrank_fin_fun ℝ).symm).1 hinj⟩
+  refine (injective_iff_map_eq_zero _).2 fun p hp ↦ ?_
+  have hi (i) : ⟪chartFrame t c y p, chartFrame t c y (b i)⟫_ℝ = 0 := by
+    have := congrFun hp i
+    rw [chartGram_apply, Pi.zero_apply] at this
+    exact (mul_eq_zero.1 this).resolve_left (hw0 y hy).ne'
+  have hS : chartFrame t c y p = 0 := by
+    refine inner_self_eq_zero (𝕜 := ℝ).1 ?_
+    calc ⟪chartFrame t c y p, chartFrame t c y p⟫_ℝ =
+        ⟪chartFrame t c y p, chartFrame t c y (∑ i, b.repr p i • b i)⟫_ℝ := by
+          rw [b.sum_repr]
+      _ = 0 := by
+        simp only [map_sum, map_smul, inner_sum, inner_smul_right, hi, mul_zero,
+          Finset.sum_const_zero]
+  rw [chartFrame, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.map_eq_zero_iff] at hS
+  rw [← t.continuousLinearMapAt_symmL (R := ℝ) (hct (c.map_target hy)) p, hS, map_zero]
 
 omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
 include hct hw0 in
 /-- On the chart target the weighted Gram form is an invertible continuous linear map. -/
 private theorem isInvertible_chartGram {y : CoordinateSpace n} (hy : y ∈ c.target) :
     (chartGram t c w y).IsInvertible :=
-  ⟨(LinearEquiv.ofBijective _ (bijective_chartGram hct hw0 hy)).toContinuousLinearEquiv,
-    ContinuousLinearMap.coe_injective (LinearEquiv.coe_toContinuousLinearEquiv _)⟩
+  (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq (Module.finrank_fin_fun ℝ).symm).2
+    (injective_chartGram hct hw0 hy)
 
 omit [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] in
 include hcs hct hw0 in
