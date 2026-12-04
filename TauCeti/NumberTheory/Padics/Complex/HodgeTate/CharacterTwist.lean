@@ -122,16 +122,8 @@ theorem forall_count_map_add_hodgeTateJump_twist_iff_of_hodgeTateMaps_ne_bot (a 
     (P : ℕ → ℕ → Prop) (J : Multiset ℤ) :
     (∀ w : ℤ, P ((J.map (· + v)).count w) (hodgeTateJump j ρ' γ w)) ↔
       ∀ w : ℤ, P (J.count w) (hodgeTateJump j ρ γ w) := by
-  constructor
-  · intro h w
-    have hw := h (w + v)
-    rwa [Multiset.count_map_eq_count' (· + v) J (add_left_injective v) w,
-      hodgeTateJump_twist_of_hodgeTateMaps_ne_bot a hμ hne h_twist w] at hw
-  · intro h w
-    have hw : w = w - v + v := (sub_add_cancel w v).symm
-    rw [hw, Multiset.count_map_eq_count' (· + v) J (add_left_injective v),
-      hodgeTateJump_twist_of_hodgeTateMaps_ne_bot a hμ hne h_twist]
-    exact h (w - v)
+  obtain ⟨y, hy, h_period⟩ := exists_period_of_hodgeTateMaps_ne_bot a hμ hne
+  exact forall_count_map_add_hodgeTateJump_twist_iff_of_period a hy h_period h_twist P J
 
 /-- Under a character twist by `ρ_μ` with `hodgeTateMaps j ρ_μ γ v ≠ ⊥`, `J.map (· + v)` is the
 Hodge–Tate jump multiset of `ρ'` iff `J` is the Hodge–Tate jump multiset of `ρ`. -/
