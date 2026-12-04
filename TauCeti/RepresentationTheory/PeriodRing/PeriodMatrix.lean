@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Ring.Subsemiring.Defs
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
-import Mathlib.Algebra.Ring.Subsemiring.Basic
-import Mathlib.Data.Matrix.Basic
+import TauCeti.Algebra.Ring.Subsemiring.Basic
+import TauCeti.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
@@ -17,10 +17,8 @@ import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 For a ring homomorphism `ι : A →+* B` (such as `B⁺ → B_max`) and a subsemiring `S : Subsemiring A`
 (such as `S_B`), we establish the algebraic identities for transition matrices and scaled period
-matrices of crystalline lattices: fixed-element lifting
-(`RingHom.exists_mem_subsemiring_of_pow_mul_eq`), `σ`-invariance and invertible lifting of
-`M⁻¹ * N` (`RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`,
-`exists_transition_matrix_of_mul_map_eq`, `TauCeti.IsRegularPeriodRing.exists_transition_matrix`),
+matrices of crystalline lattices: invertible lifting of `M⁻¹ * N`
+(`exists_transition_matrix_of_mul_map_eq`, `TauCeti.IsRegularPeriodRing.exists_transition_matrix`),
 Frobenius-twist invariance (`mul_map_map_eq_of_commute`), height product
 (`mul_eq_pow_smul_one_of_map_eq_pow_smul`), Galois scaling (`smul_mul_map_eq_of_map_eq_pow_smul`),
 and the Frobenius transition matrix `U.map φA = v ^ a • (U * F)`
@@ -36,31 +34,6 @@ the height product in `exists_isPeriodMatrixOf`).
 -/
 
 public section
-
-namespace RingHom
-
-variable {κ A B : Type*} [Semiring A] [Semiring B]
-
-/-- If `ι u * ι p = 1` with `u ∈ S` and `ι p ^ m * b = ι w` with `w ∈ S`, then `b` lifts to `S`. -/
-theorem exists_mem_subsemiring_of_pow_mul_eq (ι : A →+* B) {S : Subsemiring A}
-    {p u w : A} {b : B} {m : ℕ} (hu : u ∈ S) (hw : w ∈ S)
-    (hup : ι u * ι p = 1) (hb : ι p ^ m * b = ι w) : ∃ s ∈ S, ι s = b :=
-  ⟨u ^ m * w, S.mul_mem (S.pow_mem hu m) hw, by
-    rw [map_mul, map_pow, ← hb, ← mul_assoc, pow_mul_pow_eq_one m hup, one_mul]⟩
-
-/-- If `M` is invertible with `R * M.map σ = M` and `R * N.map σ = N`, then `σ` fixes `M⁻¹ * N`. -/
-theorem map_matrix_inv_mul_eq_self_of_mul_map_eq [Fintype κ] [DecidableEq κ] (σ : B →+* B)
-    {R : Matrix κ κ B} {M : (Matrix κ κ B)ˣ} {N : Matrix κ κ B}
-    (hM : R * M.val.map σ = M.val) (hN : R * N.map σ = N) :
-    (M⁻¹.val * N).map σ = M⁻¹.val * N := by
-  apply M.isUnit.mul_left_cancel
-  calc M.val * (M⁻¹.val * N).map σ
-      = R * (M.val.map σ * (M⁻¹.val * N).map σ) := by rw [← mul_assoc, hM]
-    _ = R * (M.val * (M⁻¹.val * N)).map σ := by rw [← Matrix.map_mul]
-    _ = N := by rw [← mul_assoc, M.mul_inv, one_mul, hN]
-    _ = M.val * (M⁻¹.val * N) := by rw [← mul_assoc, M.mul_inv, one_mul]
-
-end RingHom
 
 namespace TauCeti.PeriodMatrix
 
