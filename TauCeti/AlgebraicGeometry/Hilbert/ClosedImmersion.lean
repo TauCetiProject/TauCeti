@@ -67,7 +67,7 @@ lemma closedImmersionι_app_injective (d : ℕ) (T : Over S) :
   apply Subtype.ext
   have h := congrArg (fun point ↦ point.val.comap (pullback.mapSnd T.hom f (i ≫ f) i rfl)) equality
   simpa only [closedImmersionι_app_val,
-    Scheme.IdealSheafData.comap_map_of_isClosedImmersion] using h
+    Scheme.IdealSheafData.comap_map_of_isClosedImmersion_comp] using h
 
 /-- A Hilbert family lies in the closed subscheme precisely when its ideal contains the
 base-changed ambient defining ideal. -/
