@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -30,8 +29,11 @@ properties. It is a comparison: the native functor-of-points theory does not use
 * `TauCeti.CommAlgCat.pointsFunctorAlgSpecIso`: the points functor of `Spec B` is the functor
   represented by `B`, naturally in `B`; pointwise this is
   `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`.
-* `TauCeti.CommAlgCat.pointsFunctorHopfIso`: for a commutative Hopf algebra `H`, the points
-  functor of `Spec H` is the presheaf of convolution points `TauCeti.HopfAlgebra.pointsPresheaf`.
+
+For a commutative Hopf algebra `H`, the points functor of `Spec H` is by definition the presheaf
+`TauCeti.CommHopfAlgCat.schemePointsPresheaf H`, which
+`TauCeti.CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf` identifies with the presheaf of
+convolution points `TauCeti.HopfAlgebra.pointsPresheaf H`.
 
 ## References
 
@@ -41,7 +43,6 @@ properties. It is a comparison: the native functor-of-points theory does not use
 public section
 
 open CategoryTheory AlgebraicGeometry Opposite Limits
-open scoped CategoryTheory.MonObj
 
 namespace TauCeti.CommAlgCat
 
@@ -125,11 +126,12 @@ instance pointsFunctor_faithful : (pointsFunctor R).Faithful :=
   (fullyFaithfulPointsFunctor R).faithful
 
 /-- **The points functor preserves limits.** Limits in `Over (Spec R)` are sent to pointwise
-limits of presheaves, since the Yoneda embedding preserves limits and restriction along `algSpec`
-is computed pointwise. -/
-instance pointsFunctor_preservesLimits [UnivLE.{w, u}] :
-    PreservesLimitsOfSize.{w', w} (pointsFunctor R) := by
-  unfold pointsFunctor
+limits of presheaves: evaluated at an `R`-algebra `A`, the points functor is the corepresentable
+functor of `Spec A`, which preserves all limits. -/
+instance pointsFunctor_preservesLimits : PreservesLimitsOfSize.{w', w} (pointsFunctor R) := by
+  apply preservesLimits_of_evaluation
+  intro A
+  change PreservesLimitsOfSize (coyoneda.obj (op ((algSpec (CommRingCat.of R)).obj A.unop)))
   infer_instance
 
 /-- **Points of a relative spectrum.** The points functor of `Spec B` over `Spec R` is the functor
@@ -137,17 +139,10 @@ instance pointsFunctor_preservesLimits [UnivLE.{w, u}] :
 `R`-algebra homomorphisms `B ⟶ A`, as `algSpec` is fully faithful. -/
 noncomputable def pointsFunctorAlgSpecIso :
     algSpec (CommRingCat.of R) ⋙ pointsFunctor R ≅ yoneda :=
-  NatIso.ofComponents (fun B ↦ NatIso.ofComponents
-    (fun A ↦ ((algSpec.fullyFaithful (R := CommRingCat.of R)).homEquiv
-      (X := A.unop) (Y := B)).symm.toIso)
-    (fun φ ↦ by
-      ext x
-      exact ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage_comp _ _).trans
-        (congrArg (· ≫ _) ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage_map _))))
-    (fun ψ ↦ by
-      ext A x
-      exact ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage_comp _ _).trans
-        (congrArg (_ ≫ ·) ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage_map _)))
+  Functor.isoWhiskerLeft (algSpec (CommRingCat.of R))
+      (Functor.isoWhiskerRight uliftYonedaIsoYoneda.{u}.symm _) ≪≫
+    (algSpec.fullyFaithful (R := CommRingCat.of R)).compUliftYonedaCompWhiskeringLeft ≪≫
+    uliftYonedaIsoYoneda.{u}
 
 variable {R}
 
@@ -167,28 +162,5 @@ theorem pointsFunctorAlgSpecIso_inv_app_app_apply (A B : CommAlgCat.{u} R) (φ :
     ((pointsFunctorAlgSpecIso R).inv.app (op B)).app (op (op A)) φ =
       (algSpec (CommRingCat.of R)).map φ :=
   (rfl)
-
-/-- **Points of an affine group scheme.** For a commutative Hopf `R`-algebra `H`, the points
-functor of the affine group scheme `Spec H` over `Spec R` is the presheaf of convolution points
-of `H`: a point `Spec A ⟶ Spec H` over `Spec R` corresponds to an algebra homomorphism
-`H →ₐ[R] A` (Mathlib's `Spec.mapMulEquiv`). -/
-noncomputable def pointsFunctorHopfIso (H : _root_.CommHopfAlgCat.{u} R) :
-    (pointsFunctor R).obj ((hopfSpec (CommRingCat.of R)).obj (op H)).X ≅
-      HopfAlgebra.pointsPresheaf H :=
-  (CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf H).symm
-
-/-- `pointsFunctorHopfIso` sends a point of `Spec H` to its convolution point. -/
-theorem pointsFunctorHopfIso_hom_app_apply (H : _root_.CommHopfAlgCat.{u} R)
-    (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
-    (p : (Spec (CommRingCat.of A.unop.unop)).asOver (Spec (CommRingCat.of R)) ⟶
-      ((hopfSpec (CommRingCat.of R)).obj (op H)).X) :
-    (pointsFunctorHopfIso H).hom.app A p = Spec.mapMulEquiv.symm p :=
-  CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf_inv_app_apply H A p
-
-/-- The inverse of `pointsFunctorHopfIso` sends a convolution point to its point of `Spec H`. -/
-theorem pointsFunctorHopfIso_inv_app_apply (H : _root_.CommHopfAlgCat.{u} R)
-    (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (p : WithConv (H →ₐ[R] A.unop.unop)) :
-    (pointsFunctorHopfIso H).inv.app A p = Spec.mapMulEquiv p :=
-  CommHopfAlgCat.pointsPresheafIsoSchemePointsPresheaf_hom_app_apply H A p
 
 end TauCeti.CommAlgCat
