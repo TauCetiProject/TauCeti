@@ -355,14 +355,8 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_
       (⨍ x in ball x₀ R, ‖G x - c‖ ^ 2) / lam ^ 2 := by
     rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left hE (inv_nonneg.2 measureReal_nonneg)
-  refine ⟨h, hh0, hE', (setAverage_le_mul_add_of_ae_le (huR.integrable_norm_pow two_ne_zero)
-    ((huR.sub (Lp.memLp (W1p.gradient h))).integrable_norm_pow two_ne_zero)
-    (ae_of_all _ fun x => by positivity) (ae_of_all _ fun x => ?_)).trans
-      (by gcongr; exact hE')⟩
-  -- Pointwise, `‖∇h‖ ≤ ‖∇u‖ + ‖∇u - ∇h‖`.
-  have h1 := norm_sub_le (W1p.gradient u x) (W1p.gradient u x - W1p.gradient h x)
-  rw [sub_sub_cancel] at h1
-  exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans add_sq_le
+  exact ⟨h, hh0, hE', (setAverage_norm_sq_le_two_mul_add huR (Lp.memLp (W1p.gradient h))).trans
+    (by gcongr)⟩
 
 /-- The bookkeeping of the constants in the comparisons with a frozen or a flat problem: if
 `Y ≤ 2 (N G + C S D)` and `D ≤ 2 (U + G)`, with `N, C, S, U, G ≥ 0` and `S ≤ 2K`, then
