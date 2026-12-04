@@ -18,12 +18,20 @@ import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
-# Convergence of shrinking catenoids to the punctured plane
+# Smooth convergence of scaled upper catenoid heights
 
-As the waist radius `a` tends to `0`, the halves `± a arcosh (‖x‖ / a)` of the catenoid converge
-to the zero height with all their iterated derivatives, uniformly on bounded annuli
-separated from the origin. The graphs thus converge to the
-punctured hyperplane of heights zero.
+This module defines `scaledUpperCatenoidHeight a x = a arcosh (‖x‖ / a)` and relates it to
+`upperCatenoidHeight` by radial rescaling. For `0 < a`,
+`contDiffAt_scaledUpperCatenoidHeight` gives smoothness on `a < ‖x‖`. When
+`Module.finrank ℝ E = 2`, `nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero` and
+`fluxDivergence_scaledUpperCatenoidHeight_eq_zero` show that it solves the minimal-surface
+equation there, providing upper half-catenoid barriers.
+
+As `a` tends to `0` from above, the scaled height and all its iterated spatial derivatives
+converge uniformly to zero on compact sets avoiding the origin, and on bounded annuli
+separated from the origin, in any real inner product space. In dimension two, this describes
+smooth convergence of the upper half `a arcosh (‖x‖ / a)` of the shrinking catenoid to the
+punctured plane of height zero.
 
 The proof writes `a arcosh (‖x‖ / a) = a log (‖x‖ + √(‖x‖² - a²)) - a log a`. The function
 `(x, a) ↦ log (‖x‖ + √(‖x‖² - a²))` is smooth on the open set `{a² < ‖x‖²}`, so its iterated
@@ -184,9 +192,10 @@ private theorem norm_iteratedFDeriv_scaledUpperCatenoidHeight_le (k : ℕ) {a : 
     · rw [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero k), Pi.zero_apply, norm_zero]
       exact abs_nonneg _
 
-/-- **Shrinking catenoids converge smoothly to the punctured plane.** As the waist radius tends
-to `0`, every iterated derivative of the upper half-catenoid height `a arcosh (‖x‖ / a)`
-converges to `0` uniformly on every compact set avoiding the origin. -/
+/-- As `a` tends to `0` from above, every iterated spatial derivative of the scaled height
+`a arcosh (‖x‖ / a)` converges uniformly to `0` on every compact set avoiding the origin in
+any real inner product space. When `Module.finrank ℝ E = 2`, this describes smooth convergence
+of the upper half of the shrinking catenoid to the punctured plane of height zero. -/
 theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight_of_isCompact
     (k : ℕ) {K : Set E}
     (hK : IsCompact K) (hK0 : (0 : E) ∉ K) :
