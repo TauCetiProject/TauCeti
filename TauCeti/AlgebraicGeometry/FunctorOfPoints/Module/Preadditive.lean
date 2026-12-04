@@ -20,7 +20,8 @@ category.
 ## Main declarations
 
 * `TauCeti.FunctorOfPoints.Module.instPreadditive`: the preadditive structure, with
-  `(f + g).app x = f.app x + g.app x` (`add_app`).
+  `(f + g).app x = f.app x + g.app x` (`add_app`); evaluation at a point is additive
+  (`additive_evalAt`).
 -/
 
 public section
@@ -99,6 +100,10 @@ instance instPreadditive : Preadditive (Module F) where
   homGroup _ _ := inferInstance
   add_comp _ _ _ _ _ _ := hom_ext fun _ ↦ Preadditive.add_comp _ _ _ _ _ _
   comp_add _ _ _ _ _ _ := hom_ext fun _ ↦ Preadditive.comp_add _ _ _ _ _ _
+
+instance additive_evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
+    (evalAt (F := F) x).Additive where
+  map_add := rfl
 
 end Module
 

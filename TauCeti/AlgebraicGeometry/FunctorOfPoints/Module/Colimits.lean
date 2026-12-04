@@ -20,8 +20,6 @@ Kernels are not pointwise, since extension of scalars is not left exact.
 
 ## Main declarations
 
-* `TauCeti.FunctorOfPoints.Module.evalAt x`: evaluation at a point `x`, an additive functor
-  (`additive_evalAt`).
 * `TauCeti.FunctorOfPoints.Module.colimitObj K`: the pointwise colimit of a diagram `K`, with
   its cocone `colimitCocone K` and `isColimitColimitCocone K`.
 * `TauCeti.FunctorOfPoints.Module.hasColimitsOfShape`: `Module F` has colimits of every shape
@@ -44,16 +42,6 @@ variable {R : Type u} [CommRing R]
 namespace Module
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
-
-/-- Evaluation of modules over `F` at a point `x`. -/
-@[expose, simps, implicit_reducible]
-def evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) : Module F ⥤ ModuleCat.{u} A where
-  obj M := M.obj x
-  map f := f.app x
-
-instance additive_evalAt {A : CommAlgCat.{u} R} (x : F.obj (op (op A))) :
-    (evalAt (F := F) x).Additive where
-  map_add := rfl
 
 variable {J : Type*} [Category* J] (K : J ⥤ Module F)
   [∀ A : CommAlgCat.{u} R, HasColimitsOfShape J (ModuleCat.{u} A)]
