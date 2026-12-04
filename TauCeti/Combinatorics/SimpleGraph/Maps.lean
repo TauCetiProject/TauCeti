@@ -152,6 +152,13 @@ theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d :
     f.mapDart d.symm = (f.mapDart d).symm := by
   ext <;> simp
 
+/-- Mapping the dart from a vertex to a neighbor gives the dart to the mapped neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (v : V) (w : G.neighborSet v) :
+    f.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (f v) (f.mapNeighborSet v w) := by
+  apply Dart.ext
+  simp only [Hom.mapDart_apply, dartOfNeighborSet_toProd, Hom.mapNeighborSet_coe, Prod.map_apply]
+
 /-- The identity homomorphism fixes every dart. -/
 theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDart d = d :=
   (rfl)
@@ -199,6 +206,18 @@ theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g
 end Embedding
 
 namespace Iso
+
+/-- Relabelling the dart from a vertex to a neighbor gives the dart to the relabelled neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+    (v : V) (w : G.neighborSet v) :
+    e.toHom.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (e v) (e.mapNeighborSet v w) :=
+  calc
+    _ = H.dartOfNeighborSet (e.toHom v) (e.toHom.mapNeighborSet v w) :=
+      e.toHom.mapDart_dartOfNeighborSet v w
+    _ = _ := congrArg (H.dartOfNeighborSet (e v)) (by
+      apply Subtype.ext
+      simp only [Hom.mapNeighborSet_coe, Iso.mapNeighborSet_apply_coe, Embedding.coe_toHom,
+        RelIso.coe_toRelEmbedding])
 
 /-- The underlying unordered pair of the image of an edge under a graph isomorphism. -/
 theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (e : G.edgeSet) :
