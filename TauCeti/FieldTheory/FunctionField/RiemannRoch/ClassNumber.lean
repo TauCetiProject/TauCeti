@@ -208,9 +208,7 @@ theorem finite_of_surjective_of_map_eq_zero (hF : IsFunctionField k F)
   have hle : AddSubgroup.zmultiples
       ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) ≤ f.ker :=
     AddSubgroup.zmultiples_le.mpr (AddMonoidHom.mem_ker.mpr hP)
-  refine Finite.of_surjective (QuotientAddGroup.lift _ f hle) fun x ↦ ?_
-  obtain ⟨c, hc⟩ := hf x
-  exact ⟨QuotientAddGroup.mk' _ c, (QuotientAddGroup.lift_mk' _ hle c).trans hc⟩
+  exact Finite.of_surjective _ (QuotientAddGroup.lift_surjective_of_surjective _ f hf hle)
 
 /-- The **class number** `h_F = #Cl⁰(F)` of an algebraic function field: the cardinality of its
 degree-zero divisor class group.  Over a finite constant field this is a positive integer
