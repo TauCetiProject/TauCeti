@@ -277,6 +277,7 @@ theorem isStronglyBoundaryMonotone_cons {s : Finset β} {ρ : StrandDiagram α}
 
 /-- A concatenation of two sequences of sets of Reeb chords is strongly boundary monotone exactly
 when the first is, and the second is from the occupancy after the first. -/
+@[simp]
 theorem isStronglyBoundaryMonotone_append {s : Finset β} {ρs σs : List (StrandDiagram α)} :
     IsStronglyBoundaryMonotone M s (ρs ++ σs) ↔
       IsStronglyBoundaryMonotone M s ρs ∧
