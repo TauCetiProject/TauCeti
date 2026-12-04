@@ -34,8 +34,8 @@ on the image of `𝓗`. The restricting subgroups of the restricted product are 
 
 The integral points depend on the identification of the generic fibre, not only on the abstract
 Hopf algebra `𝓗`: for the additive group `H = K[T]`, the model `𝒪_{K,S}[X]` identified with `H`
-by `X ↦ cT` has integral points `{a ∈ K_v | c a ∈ 𝒪_v}`, which is larger than `𝒪_v` when `c` is a
-nonunit at `v`.
+by `X ↦ cT`, for a nonzero `c ∈ K`, has integral points `{a ∈ K_v | c a ∈ 𝒪_v}`. This is larger
+than `𝒪_v` when `c ∈ 𝒪_v` is not a unit, and smaller when `c ∉ 𝒪_v`.
 
 Every finitely generated `H` has an integral model away from every set of places containing a
 suitable finite set (`IntegralModel.SIntegerModel.exists_finset_nonempty`), by spreading out
@@ -49,6 +49,9 @@ suitable finite set (`IntegralModel.SIntegerModel.exists_finset_nonempty`), by s
   `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top`, and the isomorphism
   `SIntegerModel.localPointsMulEquiv` with `Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)`.
 * `TauCeti.IntegralModel.SIntegerModel.level`: the restricting subgroup at a finite place.
+* `TauCeti.IntegralModel.SIntegerModel.enlarge`: the base change of a model to a set `S'` of
+  places, keeping the integral points at the places outside `S` and `S'`
+  (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`).
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_nonempty`: existence of integral models.
 
 ## References

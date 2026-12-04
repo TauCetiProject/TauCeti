@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
@@ -179,11 +180,13 @@ when its values on the image of a generating family of the coordinate ring `A` l
 theorem mem_mrange_pointsMap_iff_of_adjoin_eq_top (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L)
     {s : Set A} (hs : Algebra.adjoin O s = ⊤) {g : WithConv (H →ₐ[K] L)} :
     g ∈ MonoidHom.mrange (pointsMap e B) ↔ ∀ a ∈ s, g (e (1 ⊗ₜ[O] a)) ∈ B := by
-  rw [mem_mrange_pointsMap_iff]
-  refine ⟨fun hg a _ ↦ hg a, fun hg a ↦ ?_⟩
-  have hle : Algebra.adjoin O s ≤ B.comap (restrictCoord e g) :=
-    Algebra.adjoin_le fun a ha ↦ by simpa [restrictCoord_apply] using hg a ha
-  simpa [restrictCoord_apply] using hle (hs ▸ Algebra.mem_top : a ∈ Algebra.adjoin O s)
+  refine ⟨fun hg a _ ↦ (mem_mrange_pointsMap_iff e B).1 hg a, fun hg ↦ ?_⟩
+  have hlift : restrictCoord e g ∈ Set.range fun x : A →ₐ[O] B ↦ B.val.comp x := by
+    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top B.val Subtype.val_injective
+      (a := ((↑) : s → A)) (by simpa using hs)]
+    exact fun a ↦ by simpa [restrictCoord_apply] using hg a a.property
+  obtain ⟨x, hx⟩ := hlift
+  exact ⟨WithConv.toConv x, pointsMap_eq_of_mapValue_eq e B (by simp [hx])⟩
 
 end ModelPoints
 
