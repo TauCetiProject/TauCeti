@@ -24,7 +24,9 @@ characterize the strata below and at the cap, respectively. In particular,
 
 public section
 
-namespace TauCeti.ArithmeticStatistics
+namespace TauCeti
+
+namespace ZMod
 
 variable {ι : Type*} {p r e : ℕ}
 
@@ -98,4 +100,6 @@ theorem cappedValuation_eq_iff_of_lt (v : ι → ZMod (p ^ r)) (he : e < r) :
     intro hlt
     exact hi (((le_cappedValuation_iff v).mp (Nat.succ_le_of_lt hlt)).2 i)
 
-end TauCeti.ArithmeticStatistics
+end ZMod
+
+end TauCeti
