@@ -43,10 +43,6 @@ theorem exists_isCurveOver_subscheme_of_surjective (g : X ⟶ C) [g.IsOver (Spec
   have : Nonempty (g.fiber η) := by
     obtain ⟨x, hx⟩ := g.surjective η
     exact ⟨(g.fiberHomeo η).symm ⟨x, hx⟩⟩
-  have : LocallyOfFiniteType (g.fiberToSpecResidueField η) :=
-    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd g (C.fromSpecResidueField η)))
-  have : JacobsonSpace (g.fiber η) := LocallyOfFiniteType.jacobsonSpace
-    (g.fiberToSpecResidueField η)
   obtain ⟨z, _, hz⟩ := nonempty_inter_closedPoints (Set.univ_nonempty (α := g.fiber η))
     isClosed_univ.isLocallyClosed
   obtain ⟨⟨x, hx⟩, rfl⟩ := (g.fiberHomeo η).symm.surjective z

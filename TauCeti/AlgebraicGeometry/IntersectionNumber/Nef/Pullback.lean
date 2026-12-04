@@ -17,9 +17,9 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 /-!
 # Pullback of nef line-bundle classes
 
-On a proper scheme over a field, nefness can be tested using morphisms from proper integral
-curves. The degree on such a curve is zero when it is contracted and otherwise a multiple of
-the degree on its image. This proves that nefness on a separated scheme locally of finite type
+On a separated scheme locally of finite type over a field, nefness can be tested using
+morphisms from proper integral curves. The degree on such a curve is zero when it is contracted
+and otherwise a multiple of the degree on its image. This proves that nefness on such a scheme
 pulls back to nefness on any proper scheme mapping to it. For surjective morphisms of proper
 schemes, a closed point of the generic fibre lifts each test curve to a curve of positive degree,
 so the pullback also detects nefness. Applying these results on the fibres gives the
@@ -45,14 +45,6 @@ section Absolute
 variable {k : Type u} [Field k] {C X Y : Scheme.{u}} {y : Y ⟶ Spec (.of k)}
   {a : LineBundleClass Y}
 
-/-- An integral closed curve in a proper scheme over a field is a proper integral curve over the
-field. -/
-private theorem isCurveOver_of_isClosedImmersion [IsProper y] [IsIntegral C]
-    [C.Over (Spec (.of k))] (i : C ⟶ Y) [IsClosedImmersion i] (hi : C ↘ Spec (.of k) = i ≫ y)
-    (hC : topologicalKrullDim C = 1) : C.IsCurveOver k :=
-  have : IsProper (C ↘ Spec (.of k)) := hi ▸ inferInstance
-  Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
-
 /-- A nef class has nonnegative degree along every morphism over the field from a proper
 integral curve. -/
 theorem IsNef.intersectionNumber_nonneg_of_isCurveOver [IsSeparated y] [LocallyOfFiniteType y]
@@ -69,15 +61,15 @@ theorem IsNef.intersectionNumber_nonneg_of_isCurveOver [IsSeparated y] [LocallyO
   exact mul_nonneg (Int.natCast_nonneg _) (ha.intersectionNumber_nonneg i.imageι
     (comp_over _ _).symm (Scheme.IsCurveOver.topologicalKrullDim_eq_one k))
 
-/-- Nefness on a proper scheme can be tested on all morphisms over the field from proper
-integral curves. -/
-theorem isNef_iff_intersectionNumber_nonneg [IsProper y] :
+/-- Nefness on a separated scheme locally of finite type over the field can be tested on all
+morphisms over the field from proper integral curves. -/
+theorem isNef_iff_intersectionNumber_nonneg [IsSeparated y] [LocallyOfFiniteType y] :
     IsNef k y a ↔
       ∀ (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y),
         C ↘ Spec (.of k) = i ≫ y → 0 ≤ intersectionNumber k i a := by
   refine ⟨fun h _ _ _ i hi ↦ h.intersectionNumber_nonneg_of_isCurveOver i hi, fun h ↦ ?_⟩
-  refine (isNef_iff k _ _).mpr fun C _ _ i _ hi hC ↦ ?_
-  have := isCurveOver_of_isClosedImmersion i hi hC
+  refine (isNef_iff k _ _).mpr fun C _ _ _ i _ hi hC ↦ ?_
+  have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
   exact h C i hi
 
 /-- A nef class on a separated scheme locally of finite type over the field has nef pullback
@@ -91,9 +83,9 @@ theorem IsNef.pullback [IsSeparated y] [LocallyOfFiniteType y] (ha : IsNef k y a
 /-- Pullback along a surjective morphism of proper schemes over a field detects nefness. -/
 theorem isNef_pullback_iff_of_surjective [IsProper y] (f : X ⟶ Y) [IsProper (f ≫ y)]
     [Surjective f] : IsNef k (f ≫ y) (pullback f a) ↔ IsNef k y a := by
-  refine ⟨fun h ↦ (isNef_iff k _ _).mpr ?_, fun h ↦ h.pullback f⟩
-  intro C _ _ i _ hi hdim
-  have := isCurveOver_of_isClosedImmersion i hi hdim
+  refine ⟨fun h ↦ isNef_iff_intersectionNumber_nonneg.mpr ?_, fun h ↦ h.pullback f⟩
+  intro C _ _ i hi
+  have hdim := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := C) k
   let T := Limits.pullback f i
   let r : T ⟶ C := pullback.snd f i
   let l : T ⟶ X := pullback.fst f i
@@ -113,9 +105,8 @@ theorem isNef_pullback_iff_of_surjective [IsProper y] (f : X ⟶ Y) [IsProper (f
       ((Scheme.IsCurveOver.topologicalKrullDim_eq_one k).trans hdim.symm)
   rw [Scheme.Hom.topologicalDegree_toRationalMap] at hdeg
   have hover : I.subscheme ↘ Spec (.of k) = (I.subschemeι ≫ l) ≫ f ≫ y := by
-    rw [Scheme.IdealSheafData.over_eq_subschemeι_comp]
-    change I.subschemeι ≫ r ≫ C ↘ Spec (.of k) = _
-    rw [hi, Category.assoc, reassoc_of% hl]
+    rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, ← comp_over r (Spec (.of k)), hi,
+      Category.assoc, reassoc_of% hl]
   have hpos := h.intersectionNumber_nonneg_of_isCurveOver (I.subschemeι ≫ l) hover
   rw [intersectionNumber_pullback_of_isDominant k p i f
     (by simpa only [p, Category.assoc] using congrArg (I.subschemeι ≫ ·) hl) a] at hpos
@@ -145,9 +136,9 @@ theorem IsRelNef.pullback {f : Y ⟶ S} [IsSeparated f] [LocallyOfFiniteType f] 
   refine (isRelNef_comp_pullback_iff g f a).mpr fun s ↦ ?_
   have hs := (isRelNef_iff f a).mp ha s
   have : IsSeparated (f.fiberToSpecResidueField s) :=
-    inferInstanceAs (IsSeparated (Limits.pullback.snd f (S.fromSpecResidueField s)))
+    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
   have : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
-    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))
+    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹_›
   have : IsProper (g.fiberCompMap f s ≫ f.fiberToSpecResidueField s) := by
     rw [Scheme.Hom.fiberCompMap_fiberToSpecResidueField]; infer_instance
   exact hs.pullback (g.fiberCompMap f s)
