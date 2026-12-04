@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -21,7 +22,6 @@ import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
-import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!
@@ -38,7 +38,7 @@ This file shows that the closed points of the generic fibre are exactly the poin
 values in finite extensions of the fraction field `K` of `O`. For a maximal ideal `𝔪` of `C`, the
 domain `A ⧸ (𝔪 ∩ A)` is finite over `O`, so `A` maps into the integral closure of `O` in the residue
 field `C ⧸ 𝔪`, and `C ⧸ 𝔪` is finite over `K`. Conversely, the kernel of every `O`-algebra map from
-`A` to a field finite over `K` is `𝔪 ∩ A` for a maximal ideal `𝔪` of `C`. This is how statements
+`A` to a field algebraic over `K` is `𝔪 ∩ A` for a maximal ideal `𝔪` of `C`. This is how statements
 about the closed points of `Spec A[1/ϖ]`, such as the Zariski density arguments of
 `TauCeti.RingTheory.Spectrum.Prime.Capture`, are read as statements about points with values in
 finite extensions of `K`.
@@ -62,7 +62,7 @@ finite over `O`, and Nakayama's lemma over the precomplete ring `O`
   `O`-algebra `K` in which `ϖ` is a unit and over which `C` is an algebra compatibly.
 * `TauCeti.exists_isMaximal_under_eq_ker`: conversely, for a field `K` which is a localization of
   `O` inverting `ϖ`, such as its fraction field, the kernel of an `O`-algebra map from `A` to a
-  field finite over `K` is `𝔪 ∩ A` for a maximal ideal `𝔪` of `C`.
+  field algebraic over `K` is `𝔪 ∩ A` for a maximal ideal `𝔪` of `C`.
 
 ## References
 
@@ -100,11 +100,7 @@ theorem finite_quotient_of_forall_lt_mem (hϖ : ϖ ∈ maximalIdeal O) {q : Idea
   have hx : algebraMap O B ϖ ≠ 0 := by
     rwa [IsScalarTower.algebraMap_apply O A B, Ne, Ideal.Quotient.algebraMap_eq,
       Ideal.Quotient.eq_zero_iff_mem]
-  have : Ring.KrullDimLE 1 B := by
-    refine krullDimLE_one_of_mem_of_ne_bot hx fun P hP hP0 ↦ ?_
-    have := hlt _ (hP.comap _) (Ideal.lt_comap_mk_of_ne_bot hP0)
-    rwa [Ideal.mem_comap, ← Ideal.Quotient.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply] at this
+  have : Ring.KrullDimLE 1 B := Ideal.krullDimLE_one_quotient_of_forall_lt_mem hq hlt
   -- Hence `B ⧸ 𝔪_O B` has dimension zero: it is an Artinian ring, finite over `O`.
   set J := (maximalIdeal O).map (algebraMap O B)
   have : Ring.DimensionLEOne B := ⟨fun h0 _ ↦ Ideal.isMaximal_of_isPrime_of_ne_bot _ h0⟩
@@ -185,11 +181,11 @@ variable (C) in
 /-- Let `C = A[1/ϖ]` be the generic fibre of an `O`-algebra `A`, which is an algebra over a field
 `K` that is a localization of `O` in which `ϖ` is a unit, such as the fraction field of a discrete
 valuation ring `O` with uniformizer `ϖ`. The kernel of an `O`-algebra map from `A` to a field `L`
-finite over `K` is the contraction of a maximal ideal of `C`: points of `A` with values in finite
-extensions of `K` are closed points of the generic fibre. -/
+algebraic over `K` is the contraction of a maximal ideal of `C`: points of `A` with values in
+algebraic, for instance finite, extensions of `K` are closed points of the generic fibre. -/
 theorem exists_isMaximal_under_eq_ker (M : Submonoid O) [IsLocalization M K]
     (hK : IsUnit (algebraMap O K ϖ)) [Field L] [Algebra O L] [Algebra K L] [IsScalarTower O K L]
-    [Module.Finite K L] (f : A →ₐ[O] L) :
+    [Algebra.IsAlgebraic K L] (f : A →ₐ[O] L) :
     ∃ 𝔪 : Ideal C, 𝔪.IsMaximal ∧ 𝔪.under A = RingHom.ker f := by
   have hu : IsUnit (f (algebraMap O A ϖ)) := by
     rw [AlgHom.commutes, IsScalarTower.algebraMap_apply O K L]
