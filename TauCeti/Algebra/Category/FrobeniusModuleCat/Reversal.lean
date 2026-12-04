@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Reversal of difference modules
@@ -64,32 +65,29 @@ variable {R : Type u} [CommRing R] {σ : R ≃+* R}
 
 section Reverse
 
-/-- The difference module `(M, Φ⁻¹)` over `(R, σ⁻¹)` has operator `Φ⁻¹`. -/
-private theorem frobenius_mk_symm (M : FrobeniusModuleCat (σ : R →+* R)) (m : M.carrier) :
-    (⟨M.carrier, (ModuleCat.extendScalarsIsoEquivSemilinearEquiv.{u, u, u} σ.symm _ _).symm
-      M.frobeniusEquiv.symm⟩ : FrobeniusModuleCat (σ.symm : R →+* R)).frobenius m =
-      M.frobeniusEquiv.symm m :=
-  let L := (ModuleCat.extendScalarsIsoEquivSemilinearEquiv.{u, u, u} σ.symm M.carrier
-    M.carrier).symm M.frobeniusEquiv.symm
-  (frobenius_apply (⟨M.carrier, L⟩ : FrobeniusModuleCat (σ.symm : R →+* R)) m).trans
-    ((ModuleCat.extendScalarsIsoEquivSemilinearEquiv_symm_hom_tmul.{u, u, u} _ _ 1 m).trans
-      (one_smul _ _))
+/-- The inverse operator `Φ⁻¹` of a difference module has invertible linearization. Instance
+search does not find this from the general instance for semilinear equivalences: `Φ⁻¹` carries the
+inverse pair `(σ⁻¹, σ)`, while that instance expects `(σ⁻¹, σ⁻¹⁻¹)`. -/
+instance (M : FrobeniusModuleCat (σ : R →+* R)) :
+    IsIso ((ModuleCat.extendScalarsHomEquivSemilinearMap (σ.symm : R →+* R) M.carrier
+      M.carrier).symm M.frobeniusEquiv.symm.toLinearMap) :=
+  ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap σ.symm M.frobeniusEquiv.symm
 
 variable (σ) in
 /-- **Reversal** of difference modules: a difference module `(M, Φ)` over `(R, σ)` goes to the
 difference module `(M, Φ⁻¹)` over `(R, σ⁻¹)`, and a horizontal map to the same module map. -/
 @[expose] def reverse :
     FrobeniusModuleCat (σ : R →+* R) ⥤ FrobeniusModuleCat (σ.symm : R →+* R) where
-  obj M := ⟨M.carrier, (ModuleCat.extendScalarsIsoEquivSemilinearEquiv.{u, u, u} σ.symm _ _).symm
-    M.frobeniusEquiv.symm⟩
+  obj M := ofFrobenius M.carrier M.frobeniusEquiv.symm.toLinearMap
   -- The maps are built with Mathlib's `InducedCategory.homMk`, so that the underlying module map
   -- of `(reverse σ).map f` is `f.hom.f` by definition. Composites with the reversal for `σ⁻¹` land
   -- over `σ⁻¹⁻¹`, which is `σ` only after unfolding `RingEquiv.symm`, and there the rewriting
   -- lemmas for `homMkOfFrobenius` do not apply.
   map {M N} f := InducedCategory.homMk ⟨f.hom.f,
-    (map_comp_linearization_hom_iff (σ := (σ.symm : R →+* R)) (M := ⟨M.carrier, _⟩)
-      (N := ⟨N.carrier, _⟩) f.hom.f).mpr fun m ↦ by
-        rw [frobenius_mk_symm, frobenius_mk_symm]
+    (map_comp_linearization_hom_iff (σ := (σ.symm : R →+* R))
+      (M := ofFrobenius M.carrier M.frobeniusEquiv.symm.toLinearMap)
+      (N := ofFrobenius N.carrier N.frobeniusEquiv.symm.toLinearMap) f.hom.f).mpr fun m ↦ by
+        rw [frobenius_ofFrobenius, frobenius_ofFrobenius]
         exact map_frobeniusEquiv_symm f m⟩
   map_id _ := hom_ext (rfl)
   map_comp _ _ := hom_ext (rfl)
@@ -109,13 +107,13 @@ theorem reverse_map_hom_f {M N : FrobeniusModuleCat (σ : R →+* R)} (f : M ⟶
 @[simp]
 theorem reverse_frobenius_apply (M : FrobeniusModuleCat (σ : R →+* R)) (m : M.carrier) :
     ((reverse σ).obj M).frobenius m = M.frobeniusEquiv.symm m :=
-  frobenius_mk_symm M m
+  LinearMap.congr_fun (frobenius_ofFrobenius M.carrier M.frobeniusEquiv.symm.toLinearMap) m
 
 /-- The operator of the reversal is the inverse operator. -/
 @[simp]
 theorem reverse_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
     ((reverse σ).obj M).frobeniusEquiv = M.frobeniusEquiv.symm :=
-  LinearEquiv.ext fun m ↦ (frobeniusEquiv_apply _ m).trans (reverse_frobenius_apply M m)
+  frobeniusEquiv_ofFrobenius (σ := σ.symm) _ _
 
 /-- Reversal does not change the underlying modules and module maps. -/
 def reverseCompForgetIso : reverse σ ⋙ forget (σ.symm : R →+* R) ≅ forget (σ : R →+* R) :=
@@ -167,6 +165,11 @@ def reverseEquivalence :
     FrobeniusModuleCat (σ : R →+* R) ≌ FrobeniusModuleCat (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
+  -- The unit and counit components have identity underlying maps (`reverseReverseIso_hom_hom_f`)
+  -- and reversal keeps module maps (`reverse_map_hom_f`), both by definition. So each naturality
+  -- square is `f ≫ 𝟙 = 𝟙 ≫ f` on underlying maps. `simp` cannot close these goals: the identities
+  -- live on the carriers of reversed modules, which agree with the original carriers only after
+  -- unfolding, so `Category.comp_id` and `Category.id_comp` are applied by hand.
   unitIso := NatIso.ofComponents (fun M ↦ (reverseReverseIso M).symm) fun _ ↦
     hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
   counitIso := NatIso.ofComponents (fun M ↦ reverseReverseIso (σ := σ.symm) M) fun _ ↦
@@ -250,6 +253,12 @@ theorem reverseμIso_inv_hom_f (M N : FrobeniusModuleCat (σ : R →+* R)) :
 
 /-- Reversal is a monoidal functor, with identity unit and tensor comparisons. -/
 def reverseCoreMonoidal : (reverse σ).CoreMonoidal where
+  -- On underlying modules, reversal acts as the identity functor `𝟭 (ModuleCat R)`, and its
+  -- comparison maps are identities, as are `ε (𝟭 _)` and `μ (𝟭 _)`. After `ext1` and `simp only`,
+  -- each goal is therefore, after unfolding `(𝟭 _).map f = f` and those identity comparison maps,
+  -- the corresponding coherence law of `𝟭 (ModuleCat R)`, which closes it. `simp` cannot close
+  -- these goals directly, since `(X ⊗ Y).carrier` and `X.carrier ⊗ Y.carrier` agree only after
+  -- unfolding the tensor product of difference modules.
   εIso := reverseεIso
   μIso := reverseμIso
   μIso_hom_natural_left f X := by
@@ -315,12 +324,11 @@ variable {S : Type u} [CommRing S] {τ : S ≃+* S} (f : R →+* S)
   (h : f.comp (σ : R →+* R) = (τ : S →+* S).comp f)
 
 /-- The component of `extendScalarsCompReverseIso` at `M`, in the inverse direction. -/
-private def extendScalarsReverseIso (h' : f.comp (σ.symm : R →+* R) = (τ.symm : S →+* S).comp f)
-    (M : FrobeniusModuleCat (σ : R →+* R)) :
-    (extendScalars f h').obj ((reverse σ).obj M) ≅
+private def extendScalarsReverseIso (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (extendScalars f (RingHom.comp_symm_eq_symm_comp h)).obj ((reverse σ).obj M) ≅
       (reverse τ).obj ((extendScalars f h).obj M) :=
   isoMkOfFrobenius (Iso.refl _) <|
-    map_extendScalars_frobenius f h' (M := (reverse σ).obj M)
+    map_extendScalars_frobenius f (RingHom.comp_symm_eq_symm_comp h) (M := (reverse σ).obj M)
       (N := (reverse τ).obj ((extendScalars f h).obj M)) _ fun m ↦ by
         -- Both sides are `1 ⊗ Φ⁻¹ m`: the base change of `M` sends `1 ⊗ Φ⁻¹ m` to `1 ⊗ m`.
         refine Eq.trans ?_ (reverse_frobenius_apply ((extendScalars f h).obj M) _).symm
@@ -333,48 +341,45 @@ private def extendScalarsReverseIso (h' : f.comp (σ.symm : R →+* R) = (τ.sym
             (M.frobenius_frobeniusEquiv_symm m))
 
 /-- The components of `extendScalarsReverseIso` are identities. -/
-private theorem extendScalarsReverseIso_hom_hom_f
-    (h' : f.comp (σ.symm : R →+* R) = (τ.symm : S →+* S).comp f)
-    (M : FrobeniusModuleCat (σ : R →+* R)) :
-    (extendScalarsReverseIso f h h' M).hom.hom.f = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
+private theorem extendScalarsReverseIso_hom_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (extendScalarsReverseIso f h M).hom.hom.f = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
   isoMkOfFrobenius_hom_hom_f
-    (M := (extendScalars f h').obj ((reverse σ).obj M))
+    (M := (extendScalars f (RingHom.comp_symm_eq_symm_comp h)).obj ((reverse σ).obj M))
     (N := (reverse τ).obj ((extendScalars f h).obj M)) _ _
 
-private theorem extendScalarsReverseIso_inv_hom_f
-    (h' : f.comp (σ.symm : R →+* R) = (τ.symm : S →+* S).comp f)
-    (M : FrobeniusModuleCat (σ : R →+* R)) :
-    (extendScalarsReverseIso f h h' M).inv.hom.f = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
+private theorem extendScalarsReverseIso_inv_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :
+    (extendScalarsReverseIso f h M).inv.hom.f = 𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
   isoMkOfFrobenius_inv_hom_f
-    (M := (extendScalars f h').obj ((reverse σ).obj M))
+    (M := (extendScalars f (RingHom.comp_symm_eq_symm_comp h)).obj ((reverse σ).obj M))
     (N := (reverse τ).obj ((extendScalars f h).obj M)) _ _
 
 /-- Reversal commutes with base change: the base change of `(M, Φ⁻¹)` is the reversal of the base
 change of `(M, Φ)`, both with operator `s ⊗ m ↦ τ⁻¹ s ⊗ Φ⁻¹ m`. The comparison is the identity of
 `S ⊗_R M`. The base change of the reversal is along `f`, which intertwines `σ⁻¹` and `τ⁻¹`. -/
 def extendScalarsCompReverseIso :
-    extendScalars f h ⋙ reverse τ ≅ reverse σ ⋙ extendScalars f
-      (RingHom.ext <| Function.Semiconj.inverses_right (fun r ↦ RingHom.congr_fun h r)
-        σ.apply_symm_apply τ.symm_apply_apply) :=
-  NatIso.ofComponents (fun M ↦ (extendScalarsReverseIso f h _ M).symm) fun φ ↦ by
+    extendScalars f h ⋙ reverse τ ≅
+      reverse σ ⋙ extendScalars f (RingHom.comp_symm_eq_symm_comp h) :=
+  NatIso.ofComponents (fun M ↦ (extendScalarsReverseIso f h M).symm) fun φ ↦ by
     ext1
     simp only [Functor.comp_map, Iso.symm_hom, comp_hom_f, reverse_map_hom_f,
       extendScalars_map_hom_f, extendScalarsReverseIso_inv_hom_f]
+    -- The identities are stated on the carriers of the base-changed reversals, which agree with
+    -- `S ⊗_R M` only after unfolding, so `simp` cannot apply `Category.comp_id` and `id_comp`.
     exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- The components of `extendScalarsCompReverseIso` are identities. -/
 @[simp]
-theorem extendScalarsCompReverseIso_hom_app (M : FrobeniusModuleCat (σ : R →+* R)) :
+theorem extendScalarsCompReverseIso_hom_app_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :
     ((extendScalarsCompReverseIso f h).hom.app M).hom.f =
       𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
-  extendScalarsReverseIso_inv_hom_f f h _ M
+  extendScalarsReverseIso_inv_hom_f f h M
 
 /-- The inverse components of `extendScalarsCompReverseIso` are identities. -/
 @[simp]
-theorem extendScalarsCompReverseIso_inv_app (M : FrobeniusModuleCat (σ : R →+* R)) :
+theorem extendScalarsCompReverseIso_inv_app_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :
     ((extendScalarsCompReverseIso f h).inv.app M).hom.f =
       𝟙 ((ModuleCat.extendScalars f).obj M.carrier) :=
-  extendScalarsReverseIso_hom_hom_f f h _ M
+  extendScalarsReverseIso_hom_hom_f f h M
 
 end ExtendScalars
 
@@ -407,8 +412,8 @@ theorem systemMatrix_reverse (M : FrobeniusModuleCat (σ : R →+* R)) (b : Basi
   -- The `j`-th column of `A` is `σ y`, by the coordinate formula for `Φ` at `Φ⁻¹ (b j)`.
   have h2 := congrArg ((M.systemMatrix b : Matrix ι ι R) *ᵥ ·)
     (repr_frobenius M b (M.frobeniusEquiv.symm (b j)))
-  rw [frobenius_frobeniusEquiv_symm, mulVec_mulVec, Units.mul_inv, one_mulVec, Basis.repr_self,
-    Finsupp.single_eq_pi_single, mulVec_single_one] at h2
+  simp only [frobenius_frobeniusEquiv_symm, mulVec_mulVec, Units.mul_inv, one_mulVec,
+    Basis.repr_self, Finsupp.single_eq_pi_single, mulVec_single_one] at h2
   have h3 : (M.systemMatrix b : Matrix ι ι R) i j = σ (y i) := congrFun h2 i
   rw [h1, h3]
   exact (σ.symm_apply_apply (y i)).symm
