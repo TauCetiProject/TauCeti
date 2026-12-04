@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.PeriodPolynomial.Finrank
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.End.OrderTwoThree
 import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Trace.Submodule
@@ -229,6 +230,32 @@ private lemma finrank_ker_one_add_swapOnPeriods (hw : Even w) :
     exact inf_le_left
   exact (Submodule.comapSubtypeEquivOfLe hle).finrank_eq
 
+/-- The range of `1 + J` on `W_w`, which is the fixed space `ker (1 - J)` of the swap `J`
+(`TauCeti.End.range_one_add_eq_ker_one_sub`), is the space of odd period polynomials, since the
+parity involution is `-J` there. -/
+private lemma finrank_range_one_add_swapOnPeriods (hw : Even w) :
+    finrank K (LinearMap.range (1 + swapOnPeriods (K := K) hw)) =
+      finrank K (oddPeriodPolynomials K w) := by
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  have hJJ (Q : periodPolynomials K w) : swapOnPeriods hw (swapOnPeriods hw Q) = Q := by
+    rw [← mul_apply_eq_comp, ← sq, swapOnPeriods_sq, one_apply_eq_self]
+  have hJ (Q : periodPolynomials K w) : (swapOnPeriods hw Q : _) = swapAction K w Q :=
+    LinearMap.coe_restrict_apply ..
+  have he : LinearMap.range (1 + swapOnPeriods (K := K) hw) =
+      (oddPeriodPolynomials K w).comap (periodPolynomials K w).subtype := by
+    ext P
+    rw [Submodule.mem_comap, Submodule.subtype_apply, mem_oddPeriodPolynomials_iff,
+      and_iff_right P.property, parity_eq_neg_swap, neg_inj, ← hJ, Subtype.val_inj]
+    refine ⟨?_, fun h ↦ ⟨(⅟2 : K) • P, ?_⟩⟩
+    · rintro ⟨Q, rfl⟩
+      rw [LinearMap.add_apply, one_apply_eq_self, map_add, hJJ, add_comm]
+    · rw [map_smul, LinearMap.add_apply, one_apply_eq_self, h, ← two_smul K, invOf_smul_smul]
+  rw [he]
+  have hle : oddPeriodPolynomials K w ≤ periodPolynomials K w := by
+    rw [oddPeriodPolynomials_def]
+    exact inf_le_left
+  exact (Submodule.comapSubtypeEquivOfLe hle).finrank_eq
+
 private lemma finrank_even_add_finrank_odd :
     finrank K (evenPeriodPolynomials K w) + finrank K (oddPeriodPolynomials K w) =
       finrank K (periodPolynomials K w) := by
@@ -247,16 +274,16 @@ theorem finrank_evenPeriodPolynomials_eq_finrank_oddPeriodPolynomials_add_one
     finrank K (evenPeriodPolynomials K w) = finrank K (oddPeriodPolynomials K w) + 1 := by
   -- instance search does not find this `Module.Free` instance through `periodPolynomials`
   have := Module.Free.of_divisionRing K (periodPolynomials K w)
-  have h := LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one
-    (R := K) (M := periodPolynomials K w) (swapOnPeriods_sq (K := K) hw)
-  rw [finrank_ker_one_add_swapOnPeriods, trace_swapOnPeriods hw hw₀] at h
-  have hdim : 2 * finrank K (evenPeriodPolynomials K w) =
-      finrank K (periodPolynomials K w) + 1 := by
-    apply Nat.cast_injective (R := K)
-    push_cast
-    linear_combination h
-  have hsum := finrank_even_add_finrank_odd (K := K) (w := w)
-  omega
+  -- the trace `-1` of the swap is the dimension of its fixed space, the odd period polynomials,
+  -- minus that of its `-1`-eigenspace, the even ones
+  have h := LinearMap.trace_eq_finrank_ker_one_sub_sub_finrank_ker_one_add_of_sq_eq_one
+    (R := K) (M := periodPolynomials K w) (swapOnPeriods_sq (K := K) hw) two_ne_zero
+  let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  rw [← End.range_one_add_eq_ker_one_sub (R := K) (M := periodPolynomials K w)
+      (swapOnPeriods_sq (K := K) hw), trace_swapOnPeriods hw hw₀,
+    finrank_range_one_add_swapOnPeriods, finrank_ker_one_add_swapOnPeriods] at h
+  exact_mod_cast (by linear_combination h : (finrank K (evenPeriodPolynomials K w) : K) =
+    finrank K (oddPeriodPolynomials K w) + 1)
 
 private lemma parity_dimensions_complex (w : ℕ) :
     finrank ℂ (evenPeriodPolynomials ℂ w) = finrank ℂ (ModularForm 𝒮ℒ (w + 2 : ℕ)) ∧
