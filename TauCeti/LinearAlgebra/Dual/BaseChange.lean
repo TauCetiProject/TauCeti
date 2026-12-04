@@ -368,9 +368,11 @@ theorem ext_baseChangeEvaluation_one_tmul [Module.Projective R A]
         ψ (baseChangeEvaluation (R := R) (M := M) (A := A) z (1 ⊗ₜ[R] m)) := by
     induction z using TensorProduct.inductionOn with
     | tmul a f =>
-      rw [TensorProduct.comm_tmul, LinearMap.tensorComponent_tmul, LinearMap.smul_apply,
-        smul_eq_mul, baseChangeEvaluation_tmul, mul_one, mul_comm a, ← Algebra.smul_def, map_smul,
-        smul_eq_mul, mul_comm]
+      calc LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) (a ⊗ₜ f)) m
+          = ψ a * f m := by simp
+        _ = ψ (f m • a) := by simp [map_smul, mul_comm]
+        _ = ψ (baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ f) (1 ⊗ₜ[R] m)) := by
+          simp [Algebra.smul_def, mul_comm]
     | add _ _ h₁ h₂ => simp [h₁, h₂]
   apply (TensorProduct.comm R A (Module.Dual R M)).injective
   refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ LinearMap.ext fun m ↦ ?_
