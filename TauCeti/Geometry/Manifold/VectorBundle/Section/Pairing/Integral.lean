@@ -28,8 +28,8 @@ the functions `x ↦ β x (u x) (w x)`.
   vanishes (`TauCeti.eq_zero_of_forall_integral_pairing_eq_zero`). For every smooth section `s` of
   `E`, the function `β s w` has integral zero against every compactly supported smooth function
   `g`, since that integral is `∫ β (g s) w dμ`, so it vanishes by the scalar fundamental lemma
-  `ContMDiffMap.eq_of_forall_integral_mul_eq`; sections through every vector of `E` then show
-  that `β x · (w x)` vanishes. Hence such a `β` determines a smooth section `w` of `E'` by the
+  `TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`; sections through every vector of `E` then
+  show that `β x · (w x)` vanishes. Hence such a `β` determines a smooth section `w` of `E'` by the
   integrals `∫ β u w dμ` (`TauCeti.eq_of_forall_integral_pairing_eq`).
 -/
 
@@ -92,7 +92,7 @@ theorem eq_zero_of_forall_integral_pairing_eq_zero (β : ∀ x, E x →ₗ[ℂ] 
   -- The function `β s w` vanishes for every smooth section `s`: its integral against every
   -- compactly supported `g` is that of `β (g s) w`.
   have hk (s : Cₛ^∞⟮I; V, E⟯) : sectionPairing β hβ w s = 0 :=
-    ContMDiffMap.coe_injective <| ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ)
+    ContMDiffMap.coe_injective <| eq_of_forall_integral_contMDiffMap_mul_eq (μ := μ)
       (map_continuous _) (map_continuous _) fun g hg ↦ by
       simp only [ContMDiffMap.coe_zero, Pi.zero_apply, mul_zero, integral_zero]
       rw [← h (g • s)

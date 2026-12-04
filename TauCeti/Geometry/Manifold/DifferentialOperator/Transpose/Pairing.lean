@@ -73,7 +73,7 @@ operator of order at most `m`, so there is a smooth function `T t s` with
 
 for every compactly supported `g`
 (`LinearMap.exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity`). By the
-fundamental lemma (`ContMDiffMap.eq_of_forall_integral_mul_eq`), `T t s` is linear over the
+fundamental lemma (`TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`), `T t s` is linear over the
 smooth functions in `s`, so its value at `x` depends only on `s x`: it is a smooth field of
 functionals on `E`, which the perfect pairing `βE` represents by a smooth section `Q t` of `E'`,
 `βE (s x) (Q t x) = T t s x`. Dual frames of `βE` over compact sets
@@ -541,7 +541,7 @@ private theorem eq_transposeCoeffFun {t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯} {
     transposeCoeffFun (βF := βF) (hβF := hβF) hμ hP t s = h :=
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  ContMDiffMap.coe_injective <| ContMDiffMap.eq_of_forall_integral_mul_eq (μ := μ)
+  ContMDiffMap.coe_injective <| eq_of_forall_integral_contMDiffMap_mul_eq (μ := μ)
     (map_continuous _) (map_continuous h) fun g hg ↦
       (integral_pairingCoeff hμ hP t s hg).symm.trans (H g hg)
 
@@ -633,7 +633,7 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
     transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x = 0 := by
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine ContMDiffMap.apply_eq_zero_of_forall_integral_mul_eq_zero (I := 𝓘(ℝ, EM)) (μ := μ)
+  refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (I := 𝓘(ℝ, EM)) (μ := μ)
     (map_continuous _) (ContMDiffSection.isClosed_tsupport t).isOpen_compl
     (fun g hg hgt ↦ ?_) hx
   rw [← integral_pairingCoeff_eq hμ hP t s hg]
