@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Normal
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
-import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
@@ -30,10 +29,10 @@ For a continuous metric, `|ρ|` and the comass of `dρ` are bounded on compact s
 operations preserve local finiteness of mass, and by the boundary formula `ρ T` is locally normal
 whenever `T` is (`TauCeti.Current.IsLocallyNormal.smulLeftDualCLM`). When `ρ` and `dρ` are
 bounded, `ρ T` is normal whenever `T` is (`TauCeti.Current.IsNormal.smulLeftDualCLM`); when `ρ` has
-compact support, `ρ T` is a compactly supported normal current whenever `T` is locally normal
-(`TauCeti.Current.IsLocallyNormal.isNormal_smulLeftDualCLM`). The compactly supported normal
-currents form a subspace (`TauCeti.Current.compactlySupportedNormalCurrentSubmodule`) stable
-under the boundary.
+compact support, `ρ T` is normal whenever `T` is locally normal
+(`TauCeti.Current.IsLocallyNormal.isNormal_smulLeftDualCLM`), and so lies in the compactly
+supported normal currents
+(`TauCeti.Current.IsLocallyNormal.smulLeftDualCLM_mem_compactlySupportedNormalCurrentSubmodule`).
 
 ## Main declarations
 
@@ -43,8 +42,8 @@ under the boundary.
   `TauCeti.Current.mass_extDerivWedgeDualCLM_le`: mass bounds for `T⌞dρ`.
 * `TauCeti.Current.IsLocallyNormal.smulLeftDualCLM`, `TauCeti.Current.IsNormal.smulLeftDualCLM`,
   `TauCeti.Current.IsLocallyNormal.isNormal_smulLeftDualCLM`: (local) normality of `ρ T`.
-* `TauCeti.Current.compactlySupportedNormalCurrentSubmodule`: the compactly supported normal
-  currents.
+* `TauCeti.Current.IsLocallyNormal.smulLeftDualCLM_mem_compactlySupportedNormalCurrentSubmodule`:
+  `ρ T` is a compactly supported normal current when `ρ` has compact support.
 
 ## References
 
@@ -64,17 +63,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {k : ℕ}
 
 /-! ### Pointwise comass bounds -/
-
-/-- The comass of a continuous real form is bounded on each compact set when the Riemannian
-metric is continuous. -/
-theorem IsSmoothForm.exists_bound_norm_of_isCompact
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
-    (hα : IsSmoothForm I 0 α) {K : Set M} (hK : IsCompact K) :
-    ∃ C : ℝ≥0, ∀ x ∈ K, ‖α x‖ ≤ C := by
-  have hcont := (hα.continuous_alternatingFormInner hα).sqrt
-  obtain ⟨C, hC⟩ := hK.bddAbove_image hcont.continuousOn
-  exact ⟨C.toNNReal, fun x hx ↦ (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
-    (hC (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)⟩
 
 /-- The comass of `dρ` is bounded on every compact set when the Riemannian metric is
 continuous. -/
@@ -97,12 +85,6 @@ theorem norm_formEquiv_smulLeftCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm 
   gcongr
   exact (formEquiv s x).le_opNorm v
 
-/-- The comass of a test form vanishes where the test vanishes. -/
-theorem norm_formEquiv_eq_zero {s : TestForm I M k} {x : M} (hx : s x = 0) :
-    ‖formEquiv s x‖ = 0 :=
-  (congrArg norm (formEquiv_apply_eq_zero_iff.2 hx)).trans
-    (norm_zero (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ))
-
 variable [I.Boundaryless] [T2Space M] [LindelofSpace M]
 
 /-- The comass of `dρ ∧ s` is at most the comass of `dρ` times that of `s`. -/
@@ -122,17 +104,6 @@ theorem norm_formEquiv_extDerivWedgeCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (s : Test
         exact Fintype.prod_equiv (finCongr (by omega)) _ _ fun _ ↦ rfl
     _ ≤ _ := by gcongr
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-/-- `dρ ∧ s` vanishes wherever `s` does. -/
-theorem closure_extDerivWedgeCLM_ne_zero_subset (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k) :
-    closure {x | extDerivWedgeCLM ρ s x ≠ 0} ⊆ closure {x | s x ≠ 0} := by
-  refine closure_mono fun x hx hs ↦ hx ?_
-  rw [← formEquiv_apply_eq_zero_iff]
-  ext v
-  rw [formEquiv_extDerivWedgeCLM_apply, RoughForm.wedge_apply,
-    (formEquiv_apply_eq_zero_iff (s := s)).2 hs]
-  simp
-
 end TestForm
 
 namespace Current
@@ -145,16 +116,10 @@ variable {T : Current I M k} {U : Set M} {c : ℝ≥0}
 
 /-- The local mass of `ρ T` on `U` is at most `c` times that of `T` when `|ρ| ≤ c` on `U`. -/
 theorem localMass_smulLeftDualCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (hc : ∀ x ∈ U, |ρ x| ≤ c) :
-    localMass (BundleTest.smulLeftDualCLM ρ T) U ≤ localMass T U * c := by
-  refine localMass_le_iff.2 fun s hs h₁ ↦ ?_
-  rw [BundleTest.smulLeftDualCLM_apply]
-  refine eNorm_apply_le_localMass_mul
-    ((BundleTest.tsupport_smulLeftCLM_subset ρ s).trans (inter_subset_right.trans hs)) fun x ↦ ?_
-  refine (TestForm.norm_formEquiv_smulLeftCLM_le ρ s x).trans ?_
-  by_cases hx : x ∈ U
-  · simpa using mul_le_mul (hc x hx) (h₁ x) (by positivity) c.coe_nonneg
-  · rw [TestForm.norm_formEquiv_eq_zero (not_not.1 fun h ↦ hx (hs (subset_closure h))), mul_zero]
-    exact c.coe_nonneg
+    localMass (BundleTest.smulLeftDualCLM ρ T) U ≤ localMass T U * c :=
+  localMass_le_mul_of_apply_eq (BundleTest.smulLeftDualCLM_apply ρ T)
+    (fun s ↦ (BundleTest.tsupport_smulLeftCLM_subset ρ s).trans inter_subset_right)
+    (TestForm.norm_formEquiv_smulLeftCLM_le ρ) hc
 
 /-- The mass of `ρ T` is at most `c` times that of `T` when `|ρ| ≤ c`. -/
 theorem mass_smulLeftDualCLM_le (ρ : C^∞⟮I, M; ℝ⟯) (hc : ∀ x, |ρ x| ≤ c) :
@@ -184,16 +149,10 @@ variable [I.Boundaryless] [T2Space M] [LindelofSpace M]
 at most `c` on `U`. -/
 theorem localMass_extDerivWedgeDualCLM_le (ρ : C^∞⟮I, M; ℝ⟯)
     (hc : ∀ x ∈ U, ‖mextDeriv (RoughForm.ofFunction I ρ) x‖ ≤ c) :
-    localMass (extDerivWedgeDualCLM ρ T) U ≤ localMass T U * c := by
-  refine localMass_le_iff.2 fun s hs h₁ ↦ ?_
-  rw [extDerivWedgeDualCLM_apply]
-  refine eNorm_apply_le_localMass_mul
-    ((TestForm.closure_extDerivWedgeCLM_ne_zero_subset ρ s).trans hs) fun x ↦ ?_
-  refine (TestForm.norm_formEquiv_extDerivWedgeCLM_le ρ s x).trans ?_
-  by_cases hx : x ∈ U
-  · simpa using mul_le_mul (hc x hx) (h₁ x) (by positivity) c.coe_nonneg
-  · rw [TestForm.norm_formEquiv_eq_zero (not_not.1 fun h ↦ hx (hs (subset_closure h))), mul_zero]
-    exact c.coe_nonneg
+    localMass (extDerivWedgeDualCLM ρ T) U ≤ localMass T U * c :=
+  localMass_le_mul_of_apply_eq (extDerivWedgeDualCLM_apply ρ T)
+    (TestForm.closure_extDerivWedgeCLM_ne_zero_subset ρ)
+    (TestForm.norm_formEquiv_extDerivWedgeCLM_le ρ) hc
 
 /-- The mass of `T⌞dρ` is at most `c` times that of `T` when the comass of `dρ` is at most
 `c`. -/
@@ -270,63 +229,14 @@ theorem IsLocallyNormal.isNormal_smulLeftDualCLM
     IsNormal (BundleTest.smulLeftDualCLM ρ T) :=
   (hT.smulLeftDualCLM ρ).isNormal (isCompact_dsupport_smulLeftDualCLM T hρ)
 
-/-! ### Compactly supported normal currents -/
-
-section CompactSupport
-
-variable (I M k)
-
-/-- The real vector space of normal `k`-currents on `M` with compact support. -/
-def compactlySupportedNormalCurrentSubmodule : Submodule ℝ (Current I M k) where
-  carrier := {T | IsNormal T ∧ IsCompact (BundleTest.dsupport T)}
-  add_mem' {T S} hT hS := ⟨hT.1.add hS.1, (hT.2.union hS.2).of_isClosed_subset
-    (BundleTest.isClosed_dsupport _) (BundleTest.dsupport_add_subset T S)⟩
-  zero_mem' := ⟨isNormal_zero, by
-    rw [show ⇑(0 : Current I M k) = 0 from rfl, BundleTest.dsupport_zero]
-    exact isCompact_empty⟩
-  smul_mem' a T hT := ⟨hT.1.smul a, hT.2.of_isClosed_subset (BundleTest.isClosed_dsupport _)
-    (BundleTest.dsupport_smul_subset a T)⟩
-
-variable {I M k}
-
-/-- Membership in `TauCeti.Current.compactlySupportedNormalCurrentSubmodule`. -/
-@[simp]
-theorem mem_compactlySupportedNormalCurrentSubmodule :
-    T ∈ compactlySupportedNormalCurrentSubmodule I M k ↔
-      IsNormal T ∧ IsCompact (BundleTest.dsupport T) :=
-  Iff.rfl
-
-/-- A current with compact support is a compactly supported normal current exactly when it is
-locally normal. -/
-theorem mem_compactlySupportedNormalCurrentSubmodule_iff_isLocallyNormal :
-    T ∈ compactlySupportedNormalCurrentSubmodule I M k ↔
-      IsLocallyNormal T ∧ IsCompact (BundleTest.dsupport T) :=
-  ⟨fun h ↦ ⟨h.1.isLocallyNormal, h.2⟩, fun h ↦ ⟨h.1.isNormal h.2, h.2⟩⟩
-
-/-- Compactly supported normal currents are normal. -/
-theorem compactlySupportedNormalCurrentSubmodule_le_normalCurrentSubmodule :
-    compactlySupportedNormalCurrentSubmodule I M k ≤ normalCurrentSubmodule I M k :=
-  fun _ hT ↦ mem_normalCurrentSubmodule.2 hT.1
-
-/-- The boundary maps compactly supported normal `(k + 1)`-currents into compactly supported
-normal `k`-currents. -/
-theorem map_boundaryCLM_compactlySupportedNormalCurrentSubmodule_le :
-    (compactlySupportedNormalCurrentSubmodule I M (k + 1)).map
-        (boundaryCLM : Current I M (k + 1) →L[ℝ] _).toLinearMap ≤
-      compactlySupportedNormalCurrentSubmodule I M k := by
-  rintro _ ⟨T, hT, rfl⟩
-  exact ⟨hT.1.boundaryCLM, hT.2.of_isClosed_subset (BundleTest.isClosed_dsupport _)
-    (dsupport_boundaryCLM_subset T)⟩
-
 /-- For a continuous metric, the product of a locally normal current with a compactly supported
 smooth function is a compactly supported normal current. -/
 theorem IsLocallyNormal.smulLeftDualCLM_mem_compactlySupportedNormalCurrentSubmodule
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (hT : IsLocallyNormal T) {ρ : C^∞⟮I, M; ℝ⟯} (hρ : HasCompactSupport ρ) :
     BundleTest.smulLeftDualCLM ρ T ∈ compactlySupportedNormalCurrentSubmodule I M k :=
-  ⟨hT.isNormal_smulLeftDualCLM hρ, isCompact_dsupport_smulLeftDualCLM T hρ⟩
-
-end CompactSupport
+  mem_compactlySupportedNormalCurrentSubmodule.2
+    ⟨hT.isNormal_smulLeftDualCLM hρ, isCompact_dsupport_smulLeftDualCLM T hρ⟩
 
 end Current
 

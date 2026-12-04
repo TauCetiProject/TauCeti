@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+import TauCeti.Analysis.InnerProductSpace.Comass
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -32,12 +33,14 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
+* `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
+  continuous form is bounded on compact sets.
 -/
 
 public section
 
 open Bundle
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff NNReal
 
 namespace TauCeti
 
@@ -99,5 +102,16 @@ theorem IsSmoothForm.continuous_alternatingFormInner
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact (hα.contMDiff_alternatingFormInner hβ).continuous
+
+/-- The comass of a continuous real form is bounded on each compact set when the Riemannian
+metric is continuous. -/
+theorem IsSmoothForm.exists_bound_norm_of_isCompact
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) {K : Set M} (hK : IsCompact K) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ‖α x‖ ≤ C := by
+  have hcont := (hα.continuous_alternatingFormInner hα).sqrt
+  obtain ⟨C, hC⟩ := hK.bddAbove_image hcont.continuousOn
+  exact ⟨C.toNNReal, fun x hx ↦ (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
+    (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)⟩
 
 end TauCeti
