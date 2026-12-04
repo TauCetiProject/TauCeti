@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Length.Free
 
 /-!
@@ -351,13 +352,6 @@ private lemma mk_pullback_pow_zero_eq_mk_trivial (n : ℕ) :
     LineBundleClass.mk_toInvertibleSheaf_pow hE.isEffectiveCartier, pow_zero,
     LineBundleClass.pullback_one, LineBundleClass.mk_trivial]
 
-omit hE in
-/-- `∑_{j < n} (j + 1) = (n + 1).choose 2`. -/
-private lemma sum_range_zero_add_add_one_eq_choose (n : ℕ) :
-    ∑ j ∈ Finset.range n, (0 + j + 1) = (n + 1).choose 2 := by
-  rw [Nat.choose_two_right, ← Finset.sum_range_id, Finset.sum_range_succ']
-  simp
-
 /-- **The length of the functions on the thickenings of an exceptional curve.** Over a
 commutative ring `R` over which `X` lies, the global functions on the `n`-th thickening `nE` of an
 exceptional curve of the first kind `E` have length over `R` equal to `(n + 1).choose 2` times the
@@ -368,8 +362,8 @@ theorem length_cohomology_zero_trivial_thickening (n : ℕ) :
         Module.length R (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
   obtain ⟨t⟩ := LineBundleClass.mk_eq_mk_iff.mp (hE.mk_pullback_pow_zero_eq_mk_trivial n)
   rw [← (cohomologyBaseLinearEquivOfIso R t 0).length_eq,
-    hE.length_cohomology_zero_pullback_pow_thickening R 0 n,
-    sum_range_zero_add_add_one_eq_choose]
+    hE.length_cohomology_zero_pullback_pow_thickening R 0 n]
+  simp only [zero_add, Nat.sum_range_add_one_eq_choose_two]
 
 end Ring
 
@@ -436,8 +430,8 @@ theorem finrank_cohomology_zero_trivial_thickening (n : ℕ) :
       (n + 1).choose 2 * finrank k (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 0) := by
   obtain ⟨t⟩ := LineBundleClass.mk_eq_mk_iff.mp (hE.mk_pullback_pow_zero_eq_mk_trivial n)
   rw [← (cohomologyBaseLinearEquivOfIso k t 0).finrank_eq,
-    hE.finrank_cohomology_zero_pullback_pow_thickening k 0 n,
-    sum_range_zero_add_add_one_eq_choose]
+    hE.finrank_cohomology_zero_pullback_pow_thickening k 0 n]
+  simp only [zero_add, Nat.sum_range_add_one_eq_choose_two]
 
 end Field
 
