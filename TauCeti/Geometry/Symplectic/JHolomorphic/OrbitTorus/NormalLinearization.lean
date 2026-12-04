@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Linearization
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Trivialization
 
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+
 /-!
 # The normal linearization of an orbit torus in the suspension cover
 
@@ -76,14 +78,6 @@ section Linearization
 
 variable {K : ℝ → V → V →L[ℝ] V} {y₀ : V} {ξ : ℝ × ℝ → (ℝ × ℝ) × V} {z : ℝ × ℝ}
 
-/-- A vector lies in the range of the derivative of `z ↦ (z, y₀)` exactly when its second
-component vanishes. -/
-private theorem mem_range_fderiv_prodMk_const_iff {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (z : E) (y : F) (x : E × F) :
-    x ∈ (fderiv ℝ (fun z => (z, y)) z).toLinearMap.range ↔ x.2 = 0 := by
-  rw [(hasFDerivAt_prodMk_left z y).fderiv, coe_inl, LinearMap.range_inl, LinearMap.mem_ker,
-    LinearMap.snd_apply]
-
 /-- **The orbit torus is pseudoholomorphic in the suspension cover.** The constant section
 `z ↦ (z, y₀)` is holomorphic for the block structure `(a, b, w) ↦ (-b, a, K(t, y) w)`. -/
 theorem cauchyRiemannOperator_prodMk_const_eq_zero (z : ℝ × ℝ) :
@@ -148,12 +142,8 @@ theorem snd_cauchyRiemannLinearization_prodMk_const_apply_eq_neg (hξ : Differen
   have hjw : (-snd ℝ ℝ ℝ).prod (fst ℝ ℝ ℝ) (a, b) =
       a • stdComplexLineImag - b • stdComplexLineReal := by
     ext <;> simp [stdComplexLineReal, stdComplexLineImag]
-  have hL : fderiv ℝ (fun z => (ξ z).2) z (a, b) =
-      a • fderiv ℝ (fun z => (ξ z).2) z stdComplexLineReal +
-        b • fderiv ℝ (fun z => (ξ z).2) z stdComplexLineImag := by
-    -- Expand the source vector in the basis `∂s, ∂t`.
-    rw [stdComplexLine_eq_smul_real_add_smul_imag (a, b), map_add, map_smul, map_smul]
-  rw [snd_cauchyRiemannLinearization_prodMk_const_apply hξ, hjw, hL,
+  rw [snd_cauchyRiemannLinearization_prodMk_const_apply hξ, hjw,
+    (fderiv ℝ (fun z => (ξ z).2) z).apply_stdComplexLine (a, b),
     orbitTorusVerticalOperator_apply]
   simp only [map_sub, map_add, map_smul, hKsq]
   module
