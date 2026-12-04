@@ -8,6 +8,7 @@ module
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Nonvanishing
 public import Mathlib.LinearAlgebra.Unimodular
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.PermutationModule
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # A unit coordinate for integral Young column antisymmetrization
@@ -111,10 +112,8 @@ theorem parabolicEigenSum_levelParabolicSet_colIndex_smul_youngPermutationModule
     (t : StandardYoungTableau μ) (b : R) :
     parabolicEigenSum (q := q) (permCoxeterSystem μ.card) (levelParabolicSet (colIndex t.toTableau))
         b • youngPermutationModuleBasis (R := R) q μ t.toRowStandard ≠ 0 := by
-  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp
+  simpa only [Submodule.bot_smul, Submodule.mem_bot] using
     (isUnimodular_parabolicEigenSum_levelParabolicSet_colIndex_smul_youngPermutationModuleBasis
-      q t b)
-  intro h
-  simp [h] at hf
+      q t b).notMem_smul_top (I := ⊥) bot_ne_top
 
 end TauCeti.TypeAHeckeAlgebra
