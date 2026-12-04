@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 
 /-!
 # Admissible single-site measures
@@ -27,9 +28,11 @@ facts about admissibility that the finite-volume Gibbs measures of φ⁴ and Isi
 * `TauCeti.LatticeFieldTheory.IsAdmissible ρ`: `φ ↦ exp (c * φ ^ 2)` is `ρ`-integrable for every
   real `c`. It is the statement that Mathlib's `ProbabilityTheory.integrableExpSet` of `φ ↦ φ ^ 2`
   is all of `ℝ` (`isAdmissible_iff_integrableExpSet`).
-* Integrability: an admissible measure is finite and integrates `exp (c φ² + h φ)`, every power
-  and every polynomial, and every a.e.-strongly measurable function dominated a.e. by
-  `C exp (c φ²)` (`IsAdmissible.integrable_of_ae_norm_le`).
+* Integrability: an admissible measure is finite and integrates `exp (f φ)` for every
+  a.e.-measurable `f` bounded above a.e. by a quadratic (`IsAdmissible.integrable_exp_of_ae_le`),
+  in particular `exp (c φ² + h φ)`. It also integrates every power and every polynomial, and every
+  a.e.-strongly measurable function dominated a.e. by `C exp (c φ²)`
+  (`IsAdmissible.integrable_of_ae_norm_le`).
 * Closure properties: admissibility passes to images under `φ ↦ s φ` and `φ ↦ φ + a`, to sums,
   finite scalar multiples and smaller measures (hence to finite convex combinations), and to tilts
   by functions bounded above by a quadratic, in particular by `φ ↦ a φ² + h φ`.
@@ -64,6 +67,12 @@ def IsAdmissible (ρ : Measure ℝ) : Prop :=
 
 variable {ρ ν : Measure ℝ}
 
+/-- The definition of admissibility, as an `Iff` for establishing and using it: `ρ` is admissible
+exactly when `exp (c φ²)` is `ρ`-integrable for every real `c`. -/
+theorem isAdmissible_iff :
+    IsAdmissible ρ ↔ ∀ c : ℝ, Integrable (fun φ : ℝ ↦ Real.exp (c * φ ^ 2)) ρ :=
+  Iff.rfl
+
 /-- Admissibility says that the exponential moments of `φ ↦ φ ^ 2` exist for every parameter. -/
 theorem isAdmissible_iff_integrableExpSet :
     IsAdmissible ρ ↔ integrableExpSet (fun φ : ℝ ↦ φ ^ 2) ρ = Set.univ := by
@@ -73,6 +82,15 @@ theorem isAdmissible_iff_integrableExpSet :
 @[simp]
 theorem isAdmissible_zero : IsAdmissible (0 : Measure ℝ) :=
   fun _ ↦ integrable_zero_measure
+
+/-- `exp ∘ f` is integrable when `f` is a.e.-measurable and bounded above a.e. by `g + b` for a
+function `g` with `exp ∘ g` integrable. -/
+private theorem integrable_exp_of_ae_le_add {μ : Measure ℝ} {f g : ℝ → ℝ} (hf : AEMeasurable f μ)
+    (hg : Integrable (fun φ ↦ Real.exp (g φ)) μ) (b : ℝ) (hfg : ∀ᵐ φ ∂μ, f φ ≤ g φ + b) :
+    Integrable (fun φ ↦ Real.exp (f φ)) μ := by
+  refine (hg.const_mul (Real.exp b)).mono' (by fun_prop) (hfg.mono fun φ hφ ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+  exact Real.exp_le_exp.mpr (by linarith)
 
 namespace IsAdmissible
 
@@ -94,14 +112,18 @@ theorem integrable_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] (hρ : IsAdm
     (hFC : ∀ᵐ φ ∂ρ, ‖F φ‖ ≤ C * Real.exp (c * φ ^ 2)) : Integrable F ρ :=
   ((hρ c).const_mul C).mono' hF hFC
 
+/-- An admissible measure integrates `exp (f φ)` for every a.e.-measurable `f` bounded above a.e.
+by a quadratic `a φ² + b`. -/
+theorem integrable_exp_of_ae_le (hρ : IsAdmissible ρ) {f : ℝ → ℝ} (hf : AEMeasurable f ρ)
+    (a b : ℝ) (hfab : ∀ᵐ φ ∂ρ, f φ ≤ a * φ ^ 2 + b) : Integrable (fun φ ↦ Real.exp (f φ)) ρ :=
+  integrable_exp_of_ae_le_add hf (hρ a) b hfab
+
 /-- An admissible measure integrates `exp (c φ² + h φ)` for all real `c` and `h`, since
 `h φ ≤ φ² + h² / 4`. -/
 theorem integrable_exp_quadratic (hρ : IsAdmissible ρ) (c h : ℝ) :
-    Integrable (fun φ : ℝ ↦ Real.exp (c * φ ^ 2 + h * φ)) ρ := by
-  refine hρ.integrable_of_ae_norm_le (by fun_prop) (Real.exp (h ^ 2 / 4)) (c + 1)
-    (ae_of_all _ fun φ ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-  exact Real.exp_le_exp.mpr (by nlinarith [sq_nonneg (φ - h / 2)])
+    Integrable (fun φ : ℝ ↦ Real.exp (c * φ ^ 2 + h * φ)) ρ :=
+  hρ.integrable_exp_of_ae_le (by fun_prop) (c + 1) (h ^ 2 / 4)
+    (ae_of_all _ fun φ ↦ by nlinarith [sq_nonneg (φ - h / 2)])
 
 /-- An admissible measure has exponential moments of every order: the moment generating
 function of the coordinate is finite everywhere. -/
@@ -132,15 +154,9 @@ theorem map_const_mul (hρ : IsAdmissible ρ) (s : ℝ) : IsAdmissible (ρ.map (
 theorem map_add_const (hρ : IsAdmissible ρ) (a : ℝ) : IsAdmissible (ρ.map (· + a)) := by
   intro c
   rw [integrable_map_measure (by fun_prop) (by fun_prop)]
-  refine hρ.integrable_of_ae_norm_le (by fun_prop) (Real.exp (2 * |c| * a ^ 2)) (2 * |c|)
-    (ae_of_all _ fun φ ↦ ?_)
-  rw [Function.comp_apply, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-  refine Real.exp_le_exp.mpr ?_
-  have h₁ : c * (φ + a) ^ 2 ≤ |c| * (φ + a) ^ 2 :=
-    mul_le_mul_of_nonneg_right (le_abs_self c) (sq_nonneg _)
-  have h₂ : |c| * (φ + a) ^ 2 ≤ |c| * (2 * φ ^ 2 + 2 * a ^ 2) :=
-    mul_le_mul_of_nonneg_left (by nlinarith [sq_nonneg (φ - a)]) (abs_nonneg c)
-  linarith
+  exact hρ.integrable_exp_of_ae_le (f := fun φ ↦ c * (φ + a) ^ 2) (by fun_prop) (2 * |c|)
+    (2 * |c| * a ^ 2) (ae_of_all _ fun φ ↦ by
+      nlinarith [mul_nonneg (abs_nonneg c) (sq_nonneg (φ - a)), le_abs_self c, sq_nonneg (φ + a)])
 
 /-- Admissibility passes to smaller measures, in particular to restrictions. -/
 theorem mono (hρ : IsAdmissible ρ) (hνρ : ν ≤ ρ) : IsAdmissible ν :=
@@ -159,10 +175,8 @@ theorem tilted_of_ae_le (hρ : IsAdmissible ρ) {f : ℝ → ℝ} (a b : ℝ)
   · rw [tilted_of_not_aemeasurable hf]
     exact isAdmissible_zero
   have hexp (c : ℝ) : Integrable (fun φ ↦ Real.exp (f φ) * Real.exp (c * φ ^ 2)) ρ := by
-    refine hρ.integrable_of_ae_norm_le (by fun_prop) (Real.exp b) (a + c)
-      (hfab.mono fun φ hφ ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_pos (by positivity), ← Real.exp_add, ← Real.exp_add]
-    exact Real.exp_le_exp.mpr (by linarith)
+    refine (hρ.integrable_exp_of_ae_le (f := fun φ ↦ f φ + c * φ ^ 2) (by fun_prop) (a + c) b
+      (hfab.mono fun φ hφ ↦ by linarith)).congr (ae_of_all _ fun φ ↦ Real.exp_add _ _)
   intro c
   rw [integrable_tilted_iff (by simpa using hexp 0)]
   exact hexp c
@@ -195,6 +209,7 @@ theorem IsAdmissible.add (hρ : IsAdmissible ρ) (hν : IsAdmissible ν) : IsAdm
 
 /-- A finite sum of measures is admissible exactly when every summand is. With
 `IsAdmissible.smul`, finite convex combinations of admissible measures are admissible. -/
+@[simp]
 theorem isAdmissible_finsetSum_iff {ι : Type*} (s : Finset ι) {ρ : ι → Measure ℝ} :
     IsAdmissible (∑ i ∈ s, ρ i) ↔ ∀ i ∈ s, IsAdmissible (ρ i) := by
   simp only [IsAdmissible, integrable_finsetSum_measure]
@@ -209,15 +224,9 @@ theorem integral_exp_mul_sum_sq {V : Type*} [Fintype V] [SigmaFinite ρ] (c : �
 
 /-- A finite measure carried by a bounded set is admissible. -/
 theorem isAdmissible_of_ae_abs_le [IsFiniteMeasure ρ] {R : ℝ} (h : ∀ᵐ φ ∂ρ, |φ| ≤ R) :
-    IsAdmissible ρ := fun c ↦ by
-  refine Integrable.of_bound (by fun_prop) (Real.exp (|c| * R ^ 2)) (h.mono fun φ hφ ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  refine Real.exp_le_exp.mpr ?_
-  have hφR : φ ^ 2 ≤ R ^ 2 := by
-    rw [← sq_abs φ]
-    exact pow_le_pow_left₀ (abs_nonneg φ) hφ 2
-  calc c * φ ^ 2 ≤ |c| * φ ^ 2 := mul_le_mul_of_nonneg_right (le_abs_self c) (sq_nonneg _)
-    _ ≤ |c| * R ^ 2 := mul_le_mul_of_nonneg_left hφR (abs_nonneg c)
+    IsAdmissible ρ := fun _ ↦
+  integrable_exp_mul_of_mem_Icc (X := fun φ ↦ φ ^ 2) (a := 0) (b := R ^ 2) (by fun_prop)
+    (h.mono fun φ hφ ↦ ⟨sq_nonneg φ, sq_le_sq' (abs_le.mp hφ).1 (abs_le.mp hφ).2⟩)
 
 /-- A Dirac measure is admissible. -/
 @[simp]
@@ -239,10 +248,7 @@ theorem isAdmissible_of_integrable_exp_abs_rpow {α : ℝ} (hα : 2 < α)
     have hcM : c * φ ^ 2 ≤ M * φ ^ 2 := mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _)
     have hα0 : 0 ≤ |φ| ^ α := Real.rpow_nonneg (abs_nonneg φ) α
     rcases le_or_gt |φ| R with hφ | hφ
-    · have : φ ^ 2 ≤ R ^ 2 := by
-        rw [← sq_abs φ]
-        exact pow_le_pow_left₀ (abs_nonneg φ) hφ 2
-      nlinarith [mul_le_mul_of_nonneg_left this hM]
+    · nlinarith [mul_le_mul_of_nonneg_left (sq_le_sq' (abs_le.mp hφ).1 (abs_le.mp hφ).2) hM]
     · have hR : 0 ≤ R := Real.rpow_nonneg hM _
       have hφ0 : 0 < |φ| := hR.trans_lt hφ
       have hsplit : |φ| ^ α = |φ| ^ (α - 2) * φ ^ 2 := by
@@ -251,9 +257,7 @@ theorem isAdmissible_of_integrable_exp_abs_rpow {α : ℝ} (hα : 2 < α)
       have hpow : M ≤ |φ| ^ (α - 2) :=
         hRM ▸ Real.rpow_le_rpow hR hφ.le (by linarith)
       nlinarith [mul_le_mul_of_nonneg_right hpow (sq_nonneg φ), mul_nonneg hM (sq_nonneg R)]
-  refine (h.const_mul (Real.exp (M * R ^ 2))).mono' (by fun_prop) (ae_of_all _ fun φ ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-  exact Real.exp_le_exp.mpr (by linarith [hbound φ])
+  exact integrable_exp_of_ae_le_add (by fun_prop) h (M * R ^ 2) (ae_of_all _ hbound)
 
 /-- A measure `volume.withDensity g`, finite on compact sets, whose density is bounded near
 infinity by `C * exp (-ψ φ)` with `ψ φ / φ² → ∞`, is admissible. -/
@@ -274,7 +278,6 @@ theorem isAdmissible_withDensity {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
       simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, div_zero] at hψφ
       linarith [abs_nonneg c]
     have hψφ' : (|c| + 1) * φ ^ 2 ≤ ψ φ := (le_div_iff₀ (by positivity)).mp hψφ
-    have hcφ : c * φ ^ 2 ≤ |c| * φ ^ 2 := mul_le_mul_of_nonneg_right (le_abs_self c) (sq_nonneg _)
     rw [Real.eNorm_eq_ofReal (Real.exp_pos _).le]
     calc g φ * ENNReal.ofReal (Real.exp (c * φ ^ 2))
         ≤ C * ENNReal.ofReal (Real.exp (-ψ φ)) * ENNReal.ofReal (Real.exp (c * φ ^ 2)) := by
@@ -283,7 +286,7 @@ theorem isAdmissible_withDensity {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
           rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
       _ ≤ C * ENNReal.ofReal (Real.exp (-1 * φ ^ 2)) := by
           gcongr
-          linarith
+          nlinarith [le_abs_self c, sq_nonneg φ]
   rw [← integrableOn_univ, ← Set.union_compl_self K, integrableOn_union]
   refine ⟨(by fun_prop : Continuous fun φ : ℝ ↦ Real.exp (c * φ ^ 2)).continuousOn
     |>.integrableOn_compact hK, (by fun_prop), ?_⟩
@@ -301,21 +304,16 @@ theorem isAdmissible_withDensity {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
 theorem not_isAdmissible_gaussianReal (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     ¬ IsAdmissible (gaussianReal μ v) := by
   intro h
-  have h0 : IsAdmissible (gaussianReal 0 v) := by
-    simpa [gaussianReal_map_add_const] using h.map_add_const (-μ)
-  have hint := h0 (2 * v : ℝ)⁻¹
-  rw [gaussianReal_of_var_ne_zero _ hv, integrable_withDensity_iff (measurable_gaussianPDF _ _)
-    (ae_of_all _ fun _ ↦ gaussianPDF_lt_top)] at hint
-  have hconst : (fun φ : ℝ ↦ Real.exp ((2 * v : ℝ)⁻¹ * φ ^ 2) * (gaussianPDF 0 v φ).toReal) =
-      fun _ ↦ (√(2 * Real.pi * v))⁻¹ := by
-    ext φ
-    rw [gaussianPDF, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _), gaussianPDFReal,
-      mul_left_comm, ← Real.exp_add]
-    have hexp : (2 * v : ℝ)⁻¹ * φ ^ 2 + -(φ - 0) ^ 2 / (2 * v) = 0 := by ring
-    rw [hexp, Real.exp_zero, mul_one]
-  rw [hconst, integrable_const_iff] at hint
-  rcases hint with hint | hint
-  · exact (inv_ne_zero (Real.sqrt_ne_zero'.mpr (by positivity))) hint
-  · exact measure_ne_top volume Set.univ Real.volume_univ
+  -- Standardize: `(gaussianReal μ v).map (fun φ ↦ (√v)⁻¹ * (φ - μ))` is `gaussianReal 0 1`.
+  have hv' : (0 : ℝ) < v := by positivity
+  have h1 : IsAdmissible (gaussianReal 0 1) := by
+    convert (h.map_add_const (-μ)).map_const_mul (√(v : ℝ))⁻¹ using 1
+    rw [gaussianReal_map_add_const, gaussianReal_map_const_mul, add_neg_cancel, mul_zero]
+    congr 1
+    ext
+    simp [inv_pow, Real.sq_sqrt hv'.le, hv'.ne']
+  have := (TauCeti.Probability.mem_integrableExpSet_mul_sq_gaussianReal_iff 1 (1 / 2)).mp
+    (by simpa [integrableExpSet] using h1.integrable_exp_mul_sq (1 / 2))
+  norm_num at this
 
 end TauCeti.LatticeFieldTheory
