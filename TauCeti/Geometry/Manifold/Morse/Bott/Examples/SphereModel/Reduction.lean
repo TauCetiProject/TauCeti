@@ -204,9 +204,16 @@ theorem fourComponentSphereReductionHomotopyEquiv_hom_f_apply (k : ℤ) (x : B.t
         hpushforward hincl hproj hhomotopy).hom.f k).hom x :
         (fourComponentSphereComplex R).X k).val =
       (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj x.val := by
+  simp only [fourComponentSphereReductionHomotopyEquiv, HomotopyEquiv.trans_hom,
+    HomotopyEquiv.ofIso, Iso.trans_hom, eqToIso.hom, HomologicalComplex.comp_f,
+    HomologicalComplex.eqToHom_f, ModuleCat.hom_comp]
   rw [fourComponentSphereReduction, LinearSpecialContraction.copy_proj,
     ← B.reductionHomotopyEquiv_hom_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
       hhomotopy k x]
+  -- What remains is definitional, which `rw` cannot see through (the chains of the complexes
+  -- are only definitionally the total-degree submodules): the `eqToHom` factor comes from the
+  -- `rfl` equation `fourComponentSphereComplex_def`, so it is the identity on chains, and so is
+  -- the `LinearEquiv.refl` underlying the isomorphism.
   exact (B.transfer c).chainComplexIsoOfLinearEquiv_hom_f_apply (fourComponentSphere R) _ _ _ _ _ _
     _ k _
 
@@ -218,7 +225,12 @@ theorem fourComponentSphereReductionHomotopyEquiv_inv_f_apply (k : ℤ)
     (((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
         hpushforward hincl hproj hhomotopy).inv.f k).hom y : B.totalDegree S k).val =
       (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl y.val := by
+  simp only [fourComponentSphereReductionHomotopyEquiv, HomotopyEquiv.trans_inv,
+    HomotopyEquiv.ofIso, Iso.trans_inv, eqToIso.inv, HomologicalComplex.comp_f,
+    HomologicalComplex.eqToHom_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [fourComponentSphereReduction, LinearSpecialContraction.copy_incl]
+  -- As above, the `eqToHom` factor of the `rfl` equation `fourComponentSphereComplex_def` and the
+  -- `LinearEquiv.refl` underlying the isomorphism are the identity on chains by definition.
   exact (B.reductionHomotopyEquiv_inv_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
     hhomotopy k _).trans (congrArg _ ((B.transfer c).chainComplexIsoOfLinearEquiv_inv_f_apply
       (fourComponentSphere R) _ _ _ _ _ _ _ k _))
