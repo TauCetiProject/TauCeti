@@ -182,15 +182,28 @@ theorem enlarge_coord :
     (M.enlarge S').coord = CommHopfAlgCat.baseChange (K := S'.integer K) M.coord :=
   (rfl)
 
+/-- The identification of the generic fibre of the enlargement is the tower isomorphism
+`K ⊗[𝒪_{K,S'}] (𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗) ≃ K ⊗[𝒪_{K,S}] 𝓗` followed by that of the original
+model. -/
+theorem enlarge_genericFiberEquiv :
+    (M.enlarge S').genericFiberEquiv =
+      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (S'.integer K) M.coord
+        K).trans M.genericFiberEquiv :=
+  (rfl)
+
 /-- On the generators `1 ⊗ (1 ⊗ a)`, the identification of the generic fibre of the enlargement
 agrees with that of the original model. -/
 @[simp]
 theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
     (M.enlarge S').genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a)) =
-      M.genericFiberEquiv (1 ⊗ₜ a) :=
-  (congrArg M.genericFiberEquiv
-    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul _ _ _ _ 1 1 a)).trans
-      (by rw [one_smul])
+      M.genericFiberEquiv (1 ⊗ₜ a) := by
+  rw [enlarge_genericFiberEquiv]
+  -- `rw [BialgEquiv.trans_apply]` fails here: the carrier of `(M.enlarge S').coord` is
+  -- `𝒪_{K,S'} ⊗[𝒪_{K,S}] 𝓗` only after unfolding `CommHopfAlgCat.baseChange`, so the
+  -- motive is not type-correct. State the unfolded goal, which `BialgEquiv.trans_apply` gives.
+  change M.genericFiberEquiv (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K)
+    (S'.integer K) M.coord K (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a))) = _
+  rw [Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul, one_smul]
 
 /-- Enlarging the set of places of an integral model does not change its integral points at the
 places outside both sets. -/
