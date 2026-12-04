@@ -139,25 +139,11 @@ theorem exists_bfzSuccessor_eq_of_le (w : List (Fin r × Bool))
     {l : Fin (r + w.length)} (hl : r ≤ (l : ℕ)) :
     ∃ k, bfzSuccessor w k = l := by
   let i := (bfzLetter w l).1
-  have hcard := card_bfzOccurrencePositions w i
-  obtain ⟨n, hn⟩ := exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i rfl
-  let m := n.cast hcard
-  have hcast : m.cast hcard.symm = n := by simp [m]
-  rw [← hcast] at hn
-  revert hn
-  refine Fin.cases ?_ ?_ m
-  · intro hn
-    have hz : bfzOccurrence w i ((0 : Fin (_ + 1)).cast hcard.symm) =
-        i.rev.castAdd w.length := bfzOccurrence_zero w i _
-    have hlEq := hn.symm.trans hz
+  obtain ⟨⟨_ | m, hm⟩, hn⟩ := exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i rfl
+  · have hlEq := hn.symm.trans (bfzOccurrence_zero w i hm)
     exact False.elim ((not_le_of_gt i.rev.isLt) (by simpa only [hlEq, Fin.val_castAdd] using hl))
-  · intro j hn
-    let p := j.castSucc.cast hcard.symm
-    have hp : (p : ℕ) + 1 < (bfzOccurrencePositions w i).card :=
-      (j.succ.cast hcard.symm).isLt
-    refine ⟨bfzOccurrence w i p, ?_⟩
-    rw [bfzSuccessor_bfzOccurrence_succ w i p hp]
-    exact WithTop.coe_eq_coe.mpr hn
+  · refine ⟨bfzOccurrence w i ⟨m, Nat.lt_of_succ_lt hm⟩, ?_⟩
+    rw [bfzSuccessor_bfzOccurrence_succ w i _ hm, hn]
 
 /-- An enumerated occurrence is terminal exactly when its occurrence number is last. -/
 theorem bfzSuccessor_bfzOccurrence_eq_top_iff (w : List (Fin r × Bool)) (i : Fin r)
