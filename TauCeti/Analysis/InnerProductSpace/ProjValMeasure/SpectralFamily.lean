@@ -150,7 +150,7 @@ theorem apply_apply (s t : ℝ) (ξ : H) : E s (E t ξ) = E (min s t) ξ := by
 
 /-- `‖E(t) ξ‖ ≤ ‖ξ‖`. -/
 theorem norm_apply_le (t : ℝ) (ξ : H) : ‖E t ξ‖ ≤ ‖ξ‖ :=
-  (E t).le_of_opNorm_le ((E.isStarProjection t).norm_le _) ξ |>.trans_eq (one_mul _)
+  (E t).le_of_opNorm_le (E.isStarProjection t).norm_le ξ |>.trans_eq (one_mul _)
 
 /-- `t ↦ ‖E(t) ξ‖²` is increasing. -/
 theorem monotone_norm_sq_apply (ξ : H) : Monotone fun t ↦ ‖E t ξ‖ ^ 2 := fun s t hst ↦ by
