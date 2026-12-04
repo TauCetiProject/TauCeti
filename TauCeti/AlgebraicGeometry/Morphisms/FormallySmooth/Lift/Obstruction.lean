@@ -110,7 +110,7 @@ theorem restrictLE_localVAdd {U V : T'.Opens} (hVU : V ≤ U) (D : LocalLiftDeri
     exact (T'.homOfLE hVU).image_preimage_le _
   rw [restrictLE_hom_appLE hVU _ e (le_preimage_hom _ _ e₁), hom_localVAdd_appLE _ _ e₁,
     hom_localVAdd_appLE _ _ e₀, restrictLE_hom_appLE hVU _ e₀ e₁, map_add]
-  simp only [LocalLiftDerivation.toLiftDerivation_apply, Scheme.Opens.ι_appIso_hom_apply,
+  simp only [LocalLiftDerivation.toLiftDerivation_apply, Scheme.Opens.ι_appIso, Iso.refl_hom,
     Scheme.homOfLE_appLE, LocalLiftDerivation.restrict_val]
   exact congrArg (_ + ·) (D.apply_map_self _ _ _ x).symm
 
@@ -178,15 +178,26 @@ noncomputable abbrev liftTorsor (ha : a ≫ f = i ≫ h) :
   sheaf := liftSheaf i a f h
   mulAction U := MulAction.compHom _
     (abelianSheafToGrpSheafObjEquiv (liftDerivationSheaf i a f) U).symm.toMonoidHom
-  map_smul U V g g' b := ThickeningLift.restrictLE_localVAdd g.unop.le _ b
+  map_smul U V g g' b := by
+    obtain ⟨D, rfl⟩ := (abelianSheafToGrpSheafObjEquiv (liftDerivationSheaf i a f) U).surjective g'
+    rw [MulAction.compHom_smul_def, MulAction.compHom_smul_def,
+      abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv]
+    simp only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply,
+      ← toAdd_vadd, toAdd_ofAdd, TypeCat.ofHom_apply, AddCommGrpCat.hom_ofHom]
+    exact ThickeningLift.restrictLE_localVAdd g.unop.le _ b
   coversTop := by
     rw [Opens.coversTop_iff]
     refine eq_top_iff.2 fun x _ ↦ ?_
     obtain ⟨U, hxU, hU⟩ := exists_thickeningLift_restrict h ha x
     exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨U, hU⟩, hxU⟩
-  -- The action is that of local derivations through `abelianSheafToGrpSheafObjEquiv` and
-  -- `Multiplicative.toAdd`, which are both the identity.
-  bijective U := ThickeningLift.bijective_localVAdd U.unop
+  bijective U := by
+    simp only [MulAction.compHom_smul_def, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ← toAdd_vadd]
+    -- The map is that of `ThickeningLift.bijective_localVAdd` after the bijection
+    -- `(g, b) ↦ (((abelianSheafToGrpSheafObjEquiv _ U).symm g).toAdd, b)`.
+    exact (ThickeningLift.bijective_localVAdd U.unop).comp
+      (((abelianSheafToGrpSheafObjEquiv _ U).symm.toEquiv.trans Multiplicative.toAdd).prodCongr
+        (Equiv.refl _)).bijective
 
 variable (i a f h) in
 /-- The sheaf of the torsor `liftTorsor` is the sheaf of lifts. -/

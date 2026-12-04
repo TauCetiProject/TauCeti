@@ -645,13 +645,18 @@ theorem Scheme.presheaf_map_homOfLE_injective_of_eq {A B : X.Opens} (hAB : A = B
   intro s t hst
   simpa using hst
 
+/-- An open `U' ≤ ⨆ k, U k` of `X` is covered by its intersections with the `U k`. -/
+theorem Scheme.le_iSup_inf_of_le_iSup {ι : Sort*} {U : ι → X.Opens} {U' : X.Opens}
+    (hU' : U' ≤ ⨆ k, U k) : U' ≤ ⨆ k, U' ⊓ U k :=
+  (le_inf le_rfl hU').trans (inf_iSup_eq U' U).le
+
 /-- Sections of `X` over an open `U' ≤ ⨆ k, U k` that agree on each `U' ⊓ U k` are equal. -/
 theorem Scheme.eq_of_inf_eq {ι : Type u} {U : ι → X.Opens} {U' : X.Opens} (hU' : U' ≤ ⨆ k, U k)
     (s t : Γ(X, U'))
     (h : ∀ k, X.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
       X.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op t) : s = t :=
   X.sheaf.eq_of_locally_eq' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
-    ((le_inf le_rfl hU').trans (inf_iSup_eq U' U).le) s t h
+    (Scheme.le_iSup_inf_of_le_iSup hU') s t h
 
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/
@@ -677,14 +682,6 @@ theorem Scheme.Opens.le_ι_image_ι_preimage (U : X.Opens) {U' : X.Opens} (hU' :
     U' ≤ U.ι ''ᵁ U.ι ⁻¹ᵁ U' := by
   rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
   exact le_inf hU' le_rfl
-
-/-- `AlgebraicGeometry.Scheme.Opens.ι_appIso`, pointwise: a section of `X` over the image of an
-open `V` of the open subscheme `U` is, as it stands, a section of `U` over `V`. -/
-theorem Scheme.Opens.ι_appIso_hom_apply (U : X.Opens) (V : U.toScheme.Opens)
-    (z : Γ(X, U.ι ''ᵁ V)) : (U.ι.appIso V).hom z = z := by
-  rw [Scheme.Opens.ι_appIso]
-  -- The identity isomorphism acts as the identity.
-  rfl
 
 /-- The part of `X` over the image of an open `U''` of `U` lies over an open `V` of `Z` along `g`
 when the part of `U''` in `f ⁻¹ᵁ U` does along the restriction of `g`. -/

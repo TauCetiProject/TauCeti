@@ -187,11 +187,6 @@ private theorem val_eq_val_of_compatible {k l : ι} {V : X.Opens} {U' : T'.Opens
   congrArg (fun D : LocalLiftDerivation i a f (U k ⊓ U l) ↦ D.val V ⟨U', le_inf hk hl, h⟩ x)
     (hsf k l)
 
-/-- An open contained in `⨆ U k` is covered by its intersections with the `U k`. -/
-private theorem le_iSup_inf_of_le_iSup {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U k) :
-    U' ≤ ⨆ k, U' ⊓ U k :=
-  (le_inf le_rfl hU').trans (inf_iSup_eq U' U).le
-
 include hsf in
 /-- The values of compatible local derivations on the intersections of an open `U' ≤ ⨆ U k` with
 the `U k` glue. -/
@@ -200,7 +195,7 @@ private theorem exists_glue {V : X.Opens} {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U
     ∃! s : Γ(T', U'), ∀ k, T'.presheaf.map (homOfLE (inf_le_left : U' ⊓ U k ≤ U')).op s =
       (sf k).val V ⟨U' ⊓ U k, inf_le_right, (i.preimage_mono inf_le_left).trans h⟩ x := by
   refine T'.sheaf.existsUnique_gluing' (fun k ↦ U' ⊓ U k) U' (fun _ ↦ homOfLE inf_le_left)
-    (le_iSup_inf_of_le_iSup hU') _ fun k l ↦ ?_
+    (Scheme.le_iSup_inf_of_le_iSup hU') _ fun k l ↦ ?_
   have h₁₂ : i ⁻¹ᵁ ((U' ⊓ U k) ⊓ (U' ⊓ U l)) ≤ a ⁻¹ᵁ V :=
     (i.preimage_mono (inf_le_left.trans inf_le_left)).trans h
   have e₁ := (sf k).apply_map_self ⟨inf_le_right, (i.preimage_mono inf_le_left).trans h⟩
@@ -227,7 +222,7 @@ private theorem isLocalLiftDerivation_glueData :
     IsLocalLiftDerivation i a f (glueData sf hsf) := by
   have hcov {U' : T'.Opens} (hU' : U' ≤ ⨆ k, U k) : i ⁻¹ᵁ U' ≤ ⨆ k, i ⁻¹ᵁ (U' ⊓ U k) := by
     intro t ht
-    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.1 (le_iSup_inf_of_le_iSup hU' ht)
+    obtain ⟨k, hk⟩ := TopologicalSpace.Opens.mem_iSup.1 (Scheme.le_iSup_inf_of_le_iSup hU' ht)
     exact TopologicalSpace.Opens.mem_iSup.2 ⟨k, hk⟩
   constructor
   · intro V U' h x y
