@@ -463,7 +463,8 @@ theorem _root_.MulAction.IsBlock.mem_normalCore_stabilizer_of_isMulCommutative {
   have hgm : g * m ∈ stabilizer G B :=
     mem_stabilizer_iff.mpr (hB.smul_eq_of_mem ha (by rwa [hgma]))
   -- Conjugation by `m` fixes `n`, so conjugating `n` by `g` is conjugating it by `g * m`.
-  have hmn : (m : G) * n * (m : G)⁻¹ = n := congrArg Subtype.val (mul_inv_cancel_comm m n)
+  have hmn : (m : G) * n * (m : G)⁻¹ = n := by
+    rw [← Subgroup.coe_mul, ← Subgroup.coe_inv, ← Subgroup.coe_mul, mul_inv_cancel_comm]
   have hconj : g * m * n * (g * m)⁻¹ = g * n * g⁻¹ :=
     calc g * m * n * (g * m)⁻¹
       _ = g * (m * n * (m : G)⁻¹) * g⁻¹ := by simp only [mul_inv_rev, mul_assoc]
@@ -498,10 +499,12 @@ theorem _root_.Subgroup.isPreprimitive_of_isMulCommutative_of_isPretransitive
     rwa [hk, ← Subgroup.smul_def] at hka
   -- An element `n` of `N` mapping `a` into `B` maps `B` to itself, so it lies in that normal
   -- subgroup and fixes `a`. Hence `a` is the only point of `B`.
-  have hN (n : N) (hn : n • a ∈ B) : n • a = a :=
-    mem_fixedPoints.mp (hfix.ge (Set.mem_univ a))
+  have hN (n : N) (hn : n • a ∈ B) : n • a = a := by
+    rw [Subgroup.smul_def] at hn ⊢
+    have hfixed := mem_fixedPoints.mp (hfix.ge (Set.mem_univ a))
       ⟨n, hB.mem_normalCore_stabilizer_of_isMulCommutative n
         (mem_stabilizer_iff.mpr (hB.smul_eq_of_mem ha hn))⟩
+    rwa [Subgroup.mk_smul] at hfixed
   intro x hx y hy
   obtain ⟨n, rfl⟩ := exists_smul_eq N a x
   obtain ⟨m, rfl⟩ := exists_smul_eq N a y

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Subgroups
 public import TauCeti.LinearAlgebra.AffineSpace.AffineGroup.Irreducible
 import Mathlib.Algebra.Module.TransferInstance
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Algebra.Module.ZMod.SMulCommClass
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
@@ -57,7 +58,9 @@ irreducible, in the second it is transitive on the nonzero vectors.
 * `Subgroup.regularAffineHom`: the homomorphism `G →* (Additive N ≃ᵃ[K] Additive N)` determined by
   a base point.
 * `Subgroup.regularAffineMulEquiv`: for a faithful action, the isomorphism from `G` to the group
-  of affine maps with linear part in the group of linear parts of the stabilizer of the base point.
+  of affine maps with linear part in the group of linear parts of the stabilizer of the base point;
+  `Subgroup.regularAffineMulEquiv_apply_ofMul_regularEquiv_symm` says that the coordinates carry
+  the action of `g` to its image.
 
 ## Main results
 
@@ -260,6 +263,13 @@ theorem regularAffineHom_regularAffineMulEquiv_symm_apply
     regularAffineHom K N a ((regularAffineMulEquiv K N a).symm f) = f := by
   rw [← coe_regularAffineMulEquiv_apply, MulEquiv.apply_symm_apply]
 
+/-- The coordinates `x ↦ Additive.ofMul ((MulAction.regularEquiv N a).symm x)` carry the action
+of `g` on `Ω` to the affine map `regularAffineMulEquiv K N a g`. -/
+theorem regularAffineMulEquiv_apply_ofMul_regularEquiv_symm (g : G) (x : Ω) :
+    (regularAffineMulEquiv K N a g : Additive N ≃ᵃ[K] Additive N)
+        (ofMul ((regularEquiv N a).symm x)) = ofMul ((regularEquiv N a).symm (g • x)) := by
+  rw [coe_regularAffineMulEquiv_apply, regularAffineHom_apply_regularEquiv_symm]
+
 end Faithful
 
 /-- The coordinates `x ↦ Additive.ofMul ((MulAction.regularEquiv N a).symm x)`, as an equivariant
@@ -345,7 +355,7 @@ theorem exists_affineEquiv_map_eq_range_constVAddHom_zmod (p : ℕ) (hp : ∀ n 
       (φ : G →* (V ≃ᵃ[ZMod p] V)),
       Function.Injective φ ∧ (∀ (g : G) (x : Ω), f (g • x) = φ g (f x)) ∧
         N.map φ = (constVAddHom (ZMod p) V).range :=
-  let : Module (ZMod p) (Additive N) := AddCommGroup.zmodModule fun v ↦ congrArg ofMul (hp v.toMul)
+  let : Module (ZMod p) (Additive N) := Additive.zmodModule hp
   exists_affineEquiv_map_eq_range_constVAddHom (ZMod p) N
 
 omit [IsCancelSMul N Ω] in
@@ -420,11 +430,13 @@ theorem exists_mulEquiv_comap_linearHom_of_normal_of_isMulCommutative [IsQuasiPr
   -- A finite commutative minimal normal subgroup has prime exponent `p`.
   have : Fact (Monoid.exponent N).Prime := ⟨hmin.prime_exponent⟩
   have : Module (ZMod (Monoid.exponent N)) (Additive N) :=
-    AddCommGroup.zmodModule fun v ↦ congrArg ofMul (Monoid.pow_exponent_eq_one v.toMul)
-  have : Nontrivial (Additive N) := (nontrivial_iff_ne_bot N).mpr hN
+    Additive.zmodModule Monoid.pow_exponent_eq_one
+  have : Nontrivial N := (nontrivial_iff_ne_bot N).mpr hN
   exact ⟨Monoid.exponent N, inferInstance, inferInstance, _,
     (regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod (Monoid.exponent N)) N a,
-    fun g x ↦ (regularAffineHom_apply_regularEquiv_symm _ N a g x).symm,
+    fun g x ↦ by
+      rw [Equiv.trans_apply, Equiv.trans_apply,
+        regularAffineMulEquiv_apply_ofMul_regularEquiv_symm],
     isSimpleOrder_subrepresentation_of_isPreprimitive_comap_linearHom
       (isPreprimitive_regularAffineHom_iff.mpr hG),
     N.natCard_eq_pow_finrank_zmod_of_regular _ a⟩
@@ -450,11 +462,12 @@ theorem exists_mulEquiv_comap_linearHom_of_regular_normal [IsPretransitive N Ω]
   -- The subgroup `N` is elementary abelian: it is commutative of prime exponent `p`.
   obtain ⟨_, p, hp, hpN, -⟩ := N.exists_prime_pow_eq_one_of_regular_normal (Ω := Ω)
   have : Fact p.Prime := ⟨hp⟩
-  have : Module (ZMod p) (Additive N) :=
-    AddCommGroup.zmodModule fun v ↦ congrArg ofMul (hpN v.toMul)
+  have : Module (ZMod p) (Additive N) := Additive.zmodModule hpN
   exact ⟨inferInstance, p, inferInstance, inferInstance, _,
     (regularEquiv N a).symm.trans ofMul, regularAffineMulEquiv (ZMod p) N a,
-    fun g x ↦ (regularAffineHom_apply_regularEquiv_symm _ N a g x).symm,
+    fun g x ↦ by
+      rw [Equiv.trans_apply, Equiv.trans_apply,
+        regularAffineMulEquiv_apply_ofMul_regularEquiv_symm],
     isMultiplyPretransitive_two_comap_linearHom_iff.mp
       ((isMultiplyPretransitive_regularAffineHom_iff 2).mpr inferInstance),
     N.natCard_eq_pow_finrank_zmod_of_regular p a⟩

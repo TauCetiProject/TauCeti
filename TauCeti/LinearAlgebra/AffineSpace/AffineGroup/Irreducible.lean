@@ -71,9 +71,12 @@ theorem isSimpleOrder_subrepresentation_of_isPreprimitive_comap_linearHom [Nontr
     IsSimpleOrder (Subrepresentation (Representation.ofDistribMulAction K H V)) where
   eq_bot_or_eq_top σ := by
     -- The submodule of `σ` is an additive subgroup mapped into itself by every element of `H`.
-    have hσ : σ.toSubmodule.toAddSubgroup = ⊥ ∨ σ.toSubmodule.toAddSubgroup = ⊤ :=
-      isPreprimitive_comap_linearHom_iff.mp h σ.toSubmodule.toAddSubgroup fun g hg _ hw ↦
-        σ.apply_mem_toSubmodule ⟨g, hg⟩ hw
+    have hσ : σ.toSubmodule.toAddSubgroup = ⊥ ∨ σ.toSubmodule.toAddSubgroup = ⊤ := by
+      refine isPreprimitive_comap_linearHom_iff.mp h σ.toSubmodule.toAddSubgroup fun g hg w hw ↦ ?_
+      rw [Submodule.mem_toAddSubgroup] at hw ⊢
+      have hgw := σ.apply_mem_toSubmodule ⟨g, hg⟩ hw
+      rwa [Representation.ofDistribMulAction_apply_apply, Subgroup.mk_smul,
+        LinearEquiv.smul_def] at hgw
     exact hσ.imp
       (fun h ↦ Subrepresentation.toSubmodule_injective <|
         Submodule.toAddSubgroup_injective (h.trans Submodule.bot_toAddSubgroup.symm))
@@ -105,8 +108,12 @@ theorem isPreprimitive_comap_linearHom_iff_subsingleton_or_isSimpleOrder_subrepr
             obtain ⟨n, rfl⟩ := hK c
             rw [Int.cast_smul_eq_zsmul]
             exact W.zsmul_mem hv n }
-      apply_mem_toSubmodule := fun g v hv ↦ hW g g.property v hv }
-  -- By construction `σ` has the elements of `W`.
+      apply_mem_toSubmodule := fun g v hv ↦ by
+        rw [Representation.ofDistribMulAction_apply_apply, Subgroup.smul_def, LinearEquiv.smul_def]
+        -- Membership in the submodule just built unfolds to membership in `W`.
+        exact hW g g.property v hv }
+  -- Membership in `σ` is membership in its submodule, whose carrier is that of `W`: both sides
+  -- unfold to `v ∈ W`.
   have hσ (v : V) : v ∈ σ ↔ v ∈ W := Iff.rfl
   refine (eq_bot_or_eq_top σ).imp (fun h ↦ ?_) fun h ↦ ?_
   · refine (AddSubgroup.eq_bot_iff_forall W).mpr fun v hv ↦ ?_
