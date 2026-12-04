@@ -101,11 +101,11 @@ theorem leftDualEquiv_apply [Module k V] (f : O L) (x : O V) :
 @[simp]
 theorem leftDualEquiv_symm_apply [Module k V] (φ : D) (v : V) :
     (e L).symm ((leftDualEquiv k S V).symm φ) v = unop (φ (e V v)) := by
-  have hv : (c V).symm v = e V v := by
-    rw [AddEquiv.symm_apply_eq, ← of_symm_apply, LinearEquiv.symm_apply_apply]
-  simpa only [of_symm_apply, hv] using leftDualEquiv_symm_apply_underlying k S V φ v
+  simpa only [of_symm_apply, carrierAddEquiv_symm_apply] using
+    leftDualEquiv_symm_apply_underlying k S V φ v
 
 /-- The change of dual preserves the value action of the opposite base. -/
+@[simp]
 theorem leftDualEquiv_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (s • f) = s • leftDualEquiv k S V f := by
   refine LinearMap.ext fun x ↦ ?_
@@ -115,6 +115,7 @@ theorem leftDualEquiv_smul (s : Sᵐᵒᵖ) (f : O L) :
 variable [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 
 /-- The change of dual preserves the argument action of the double-opposite base. -/
+@[simp]
 theorem leftDualEquiv_op_smul (s : Sᵐᵒᵖ) (f : O L) :
     leftDualEquiv k S V (op s • f) = op s • leftDualEquiv k S V f := by
   refine LinearMap.ext fun x ↦ ?_

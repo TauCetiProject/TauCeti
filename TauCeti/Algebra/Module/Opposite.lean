@@ -118,7 +118,15 @@ theorem carrierAddEquiv_smul (r : k) (v : O V) :
     carrierAddEquiv k S V (r • v) = r • carrierAddEquiv k S V v := (rfl)
 
 /-- The identity on underlying vectors, bundled over the ground semiring. -/
-@[expose] def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
+def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
+
+/-- Applying the additive carrier equivalence after `of` recovers the original vector. -/
+@[simp]
+theorem carrierAddEquiv_of (v : V) : carrierAddEquiv k S V (of k S V v) = v := (rfl)
+
+/-- The inverse additive carrier equivalence agrees with the ground-linear identification. -/
+theorem carrierAddEquiv_symm_apply (v : V) :
+    (carrierAddEquiv k S V).symm v = of k S V v := (rfl)
 
 /-- The inverse ground-linear identification agrees with the additive carrier equivalence. -/
 theorem of_symm_apply (v : O V) : (of k S V).symm v = carrierAddEquiv k S V v := (rfl)
