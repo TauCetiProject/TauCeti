@@ -79,6 +79,20 @@ def skewCoords : Matrix n n ℂ →ₗ[ℝ] Matrix n n ℝ where
     simp [funext_iff]
     grind
 
+omit [Fintype n] in
+/-- Entrywise formula for `Matrix.skewOfReal`. -/
+@[simp]
+theorem skewOfReal_apply (y : Matrix n n ℝ) (a b : n) :
+    skewOfReal y a b = ((1 + I) * y a b - (1 - I) * y b a) / if a = b then 2 else √2 := by
+  simp [skewOfReal]
+
+omit [Fintype n] in
+/-- Entrywise formula for `Matrix.skewCoords`. -/
+@[simp]
+theorem skewCoords_apply (x : Matrix n n ℂ) (a b : n) :
+    skewCoords x a b = ((x a b).re + (x a b).im) / if a = b then 1 else √2 := by
+  simp [skewCoords]
+
 variable (y : Matrix n n ℝ) {x : Matrix n n ℂ}
 
 omit [Fintype n] in
@@ -114,7 +128,9 @@ theorem skewOfReal_skewCoords (hx : xᴴ = -x) : skewOfReal (skewCoords x) = x :
   obtain ⟨h_re, h_im⟩ : (x b a).re = -(x a b).re ∧ (x b a).im = (x a b).im := by
     simpa [Complex.ext_iff] using (congr_fun₂ hx a b : star (x b a) = -x a b)
   obtain rfl | hab := eq_or_ne a b
-  · simp [skewCoords, skewOfReal, Complex.ext_iff, show (x a a).re = 0 by linarith]
+  · -- The diagonal entry of a skew-Hermitian matrix has real part `0`, from `h_re` at `b = a`.
+    have hdiag : (x a a).re = 0 := by linarith
+    simp [skewCoords, skewOfReal, Complex.ext_iff, hdiag]
   · suffices (((x a b).re + (x a b).im) / √2 - ((x b a).re + (x b a).im) / √2) / √2 = (x a b).re ∧
         (((x a b).re + (x a b).im) / √2 + ((x b a).re + (x b a).im) / √2) / √2 = (x a b).im by
       simpa [skewCoords, skewOfReal, Complex.ext_iff, hab, hab.symm]
