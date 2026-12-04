@@ -17,7 +17,7 @@ import Mathlib.Tactic.LinearCombination
 # Denominator-Clearing Power-Series Truncation and Matrix Congruence Spans
 
 Given an S-algebra homomorphism ev : S⟦X⟧ →ₐ[S] B with
-lgebraMap S B z = algebraMap S B q * ev X, repeated truncation writes q ^ D * ev G as an
+algebraMap S B z = algebraMap S B q * ev X, repeated truncation writes q ^ D * ev G as an
 element of S plus z ^ D * ev G' (TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul).
 This yields fixed-point stability under S-linear endomorphisms fixing 1 and natural-congruent
 spanning for invertible matrices approximated modulo an ideal by elements of S.
@@ -30,7 +30,7 @@ spanning for invertible matrices approximated modulo an ideal by elements of S.
 ## Main results
 
 * TauCeti.PowerSeries.exists_pow_mul_eval_eq_add_pow_mul: denominator-clearing truncation of
-  ev G at lgebraMap S B z = algebraMap S B q * ev X.
+  ev G at algebraMap S B z = algebraMap S B q * ev X.
 * TauCeti.PowerSeries.map_eval_eq_of_isUnit_of_forall_pow_dvd: every S-linear endomorphism of
   B fixing 1 fixes ev G when q is a unit in B and B is z-adically separated.
 * TauCeti.PowerSeries.sq_nsmul_mem_span_natCongruentSet: c ^ 2 • x lies in the S-span of
@@ -57,7 +57,7 @@ open Matrix PowerSeries
 namespace TauCeti.PowerSeries
 
 /-- Repeated denominator-clearing truncation of ev : S⟦X⟧ →ₐ[S] B when
-lgebraMap S B z = algebraMap S B q * ev X: at order D, q ^ D * ev G equals an element of
+algebraMap S B z = algebraMap S B q * ev X: at order D, q ^ D * ev G equals an element of
 S plus z ^ D * ev G'. -/
 theorem exists_pow_mul_eval_eq_add_pow_mul {S B : Type*} [CommSemiring S] [CommSemiring B]
     [Algebra S B] {ev : S⟦X⟧ →ₐ[S] B} {q z : S} (hX : algebraMap S B z = algebraMap S B q * ev X)
@@ -77,8 +77,8 @@ theorem exists_pow_mul_eval_eq_add_pow_mul {S B : Type*} [CommSemiring S] [CommS
     simp only [hsplit, map_mul, map_add, map_pow, pow_succ', hX]
     ring
 
-/-- If ev : S⟦X⟧ →ₐ[S] B satisfies lgebraMap S B z = algebraMap S B q * ev X, where
-lgebraMap S B q is a unit in B and B is z-adically separated, then every S-linear
+/-- If ev : S⟦X⟧ →ₐ[S] B satisfies algebraMap S B z = algebraMap S B q * ev X, where
+algebraMap S B q is a unit in B and B is z-adically separated, then every S-linear
 endomorphism π : B →ₗ[S] B with π 1 = 1 fixes ev G for all G : S⟦X⟧. -/
 theorem map_eval_eq_of_isUnit_of_forall_pow_dvd {S B : Type*} [CommSemiring S] [CommRing B]
     [Algebra S B] {ev : S⟦X⟧ →ₐ[S] B} {q z : S} (hX : algebraMap S B z = algebraMap S B q * ev X)
@@ -152,7 +152,7 @@ theorem sq_nsmul_mem_span_natCongruentSet {S R B : Type*} [CommRing S] [Semiring
   exact add_mem (hmem_of_scalar _ 0 hMM' x) (hmem_of_scalar M c hM (M' *ᵥ x))
 
 /-- Specialization of sq_nsmul_mem_span_natCongruentSet to V : (Matrix d d S⟦X⟧)ˣ evaluated
-along ev : S⟦X⟧ →ₐ[S] B with lgebraMap S B z = (q : B) * ev X: if every D-th tail
+along ev : S⟦X⟧ →ₐ[S] B with algebraMap S B z = (q : B) * ev X: if every D-th tail
 z ^ D * ev G is congruent modulo I to an element of S, then q ^ (2 * D) • x lies in
 Submodule.span S (natCongruentSet S (V.val.map ev) I). -/
 theorem pow_nsmul_mem_span_natCongruentSet_of_eval {S B : Type*} [CommRing S] [CommRing B]
