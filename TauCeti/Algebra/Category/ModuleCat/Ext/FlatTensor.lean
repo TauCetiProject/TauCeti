@@ -99,17 +99,16 @@ theorem tensorExt_zero_bijective [Module.Flat R N] (X Y : ModuleCat.{u} R)
   have key : tensorExt N X Y 0 ∘ₗ (e₁.lTensor N).symm.toLinearMap =
       e₂.symm.toLinearMap ∘ₗ lTensorHomToHomLTensor (RingHom.id R) X N Y :=
     TensorProduct.ext' fun x g ↦ by
-      have hs : ((homLinearEquiv (S := R)).symm g).hom = g :=
-        (homLinearEquiv (S := R)).apply_symm_apply g
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-        LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul, tensorExt_tmul, e₁, e₂,
-        LinearEquiv.trans_symm, LinearEquiv.trans_apply, Ext.linearEquiv₀_symm_apply,
-        Ext.mk₀_comp_mk₀]
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_lTensor, LinearEquiv.coe_lTensor, LinearMap.lTensor_tmul, tensorExt_tmul,
+        e₁, e₂, LinearEquiv.trans_symm, LinearEquiv.trans_apply, Ext.linearEquiv₀_symm_apply,
+        homLinearEquiv_symm_apply, AddEquiv.toEquiv_eq_coe, Equiv.invFun_as_coe,
+        AddEquiv.coe_toEquiv_symm, Ext.mk₀_comp_mk₀]
       refine congrArg Ext.mk₀ (hom_ext (LinearMap.ext fun y ↦ ?_))
-      rw [hom_comp, LinearMap.comp_apply, hs, hom_ofHom, TensorProduct.mk_apply]
-      -- On the right, `homLinearEquiv.symm` is `ofHom`, so the underlying map is that of
-      -- `lTensorHomToHomLTensor`.
-      exact (lTensorHomToHomLTensor_apply x g y).symm
+      -- `simp` does not match `homLinearEquiv_symm_apply` and `homAddEquiv_symm_apply_hom`
+      -- against the module instance of `of R (N ⊗[R] Y)` on the right, so they are used by `rw`.
+      rw [homLinearEquiv_symm_apply, AddEquiv.invFun_eq_symm, homAddEquiv_symm_apply_hom]
+      simp
   have h : Function.Bijective (tensorExt N X Y 0 ∘ₗ (e₁.lTensor N).symm.toLinearMap) := by
     rw [key]
     exact e₂.symm.bijective.comp (TensorProduct.lTensorHomToHomLTensor_bijective X N Y)

@@ -56,7 +56,14 @@ private def tensorDiagramIso :
   NatIso.ofComponents
     (fun t ↦ (ModuleCat.tensorExtEquiv N (ModuleCat.of R (R ⧸ J ^ t.unop.unop)) M i).toModuleIso)
     fun _ ↦ by
-      simp only [LinearEquiv.toModuleIso_hom, ModuleCat.tensorExtEquiv_toLinearMap]
+      simp only [Functor.comp_map, evaluation_obj_map, Abelian.linearExtFunctor_map_app,
+        curriedTensor_obj_map, LinearEquiv.toModuleIso_hom, ModuleCat.tensorExtEquiv_toLinearMap]
+      -- The objects of the diagram are the groups `Extⁱ(R ⧸ Jᵗ, M)` only after unfolding
+      -- `linearExtFunctor` and `evaluation`, so the goal is not type correct at the transparency
+      -- of `rw` and `simp`, and `ModuleCat.hom_comp` and `ModuleCat.hom_whiskerLeft` do not
+      -- rewrite it. Up to this unfolding, `N ◁ f` is `ofHom (f.hom.lTensor N)`
+      -- (`ModuleCat.hom_whiskerLeft`), and the square is
+      -- `ModuleCat.precompOfLinear_comp_tensorExt`.
       exact ModuleCat.hom_ext
         (ModuleCat.precompOfLinear_comp_tensorExt N (Abelian.Ext.mk₀ _) (zero_add i)).symm
 
@@ -82,11 +89,17 @@ theorem whiskerLeft_ι_tensorIso_hom (t : ℕᵒᵖᵒᵖ) :
     ModuleCat.of R N ◁ (colimit.ι (diagram (idealPowersDiagram J) i) t).app M ≫
         (tensorIso N J i M).hom =
       ModuleCat.ofHom (ModuleCat.tensorExt N _ M i) ≫
-        (colimit.ι (diagram (idealPowersDiagram J) i) t).app (ModuleCat.of R (N ⊗[R] M)) :=
-  by
+        (colimit.ι (diagram (idealPowersDiagram J) i) t).app (ModuleCat.of R (N ⊗[R] M)) := by
+  -- The legs of the cocones and the components of `tensorDiagramIso` have the stated sources and
+  -- targets only after unfolding `mapCocone` and the diagram, so the goals are not type correct
+  -- at the transparency of `rw` and `simp`. The leg of index `t` is handled by
+  -- `IsColimit.comp_coconePointsIsoOfNatIso_hom`, and the component is identified with
+  -- `ModuleCat.tensorExt` through `NatIso.ofComponents_hom_app`, `LinearEquiv.toModuleIso_hom` and
+  -- `ModuleCat.tensorExtEquiv_toLinearMap`.
   rw [tensorIso]
-  exact (IsColimit.comp_coconePointsIsoOfNatIso_hom _ _ (tensorDiagramIso N J i M) t).trans
-    (congrArg (· ≫ _) ((LinearEquiv.toModuleIso_hom _).trans
-      (congrArg ModuleCat.ofHom ModuleCat.tensorExtEquiv_toLinearMap)))
+  refine (IsColimit.comp_coconePointsIsoOfNatIso_hom _ _ (tensorDiagramIso N J i M) t).trans ?_
+  exact congrArg (· ≫ _) <| (NatIso.ofComponents_hom_app _ _ t).trans <|
+    (LinearEquiv.toModuleIso_hom _).trans <|
+      congrArg ModuleCat.ofHom ModuleCat.tensorExtEquiv_toLinearMap
 
 end localCohomology
