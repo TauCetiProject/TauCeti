@@ -20,7 +20,9 @@ kernel of `Ad`, the subgroup `{±1}` (`TauCeti.GLSymplectic.ker_adjointMatrix`).
 Cartan-adjoint of `Ad(A)` is `Ad(Aᵀ)` (`TauCeti.GLSymplectic.isAdjointPair_adjointAction`), the
 transpose of the matrix of `Ad(A)` is the matrix of `Ad(Aᵀ)`
 (`TauCeti.GLSymplectic.transpose_coe_adjointMatrix`), so the image `Ad(G)` is stable under the
-transpose, and the matrix of `Ad(A)` is orthogonal exactly when `A` is.
+transpose, and the matrix of `Ad(A)` is orthogonal exactly when `A` is. So the orthogonal elements
+of `Ad(G)` are the adjoint matrices of `Sp(2n, ℝ) ∩ O(2n)`
+(`TauCeti.GLSymplectic.range_adjointMatrix_inf_unitarySubgroup`).
 
 ## Main definitions
 
@@ -34,6 +36,8 @@ transpose, and the matrix of `Ad(A)` is orthogonal exactly when `A` is.
 * `TauCeti.GLSymplectic.adjointMatrix_mem_GLOrthogonal_iff`: the matrix of `Ad(A)` is orthogonal
   exactly when `A` is.
 * `TauCeti.GLSymplectic.star_mem_range_adjointMatrix`: `Ad(Sp(2n, ℝ))` is transpose stable.
+* `TauCeti.GLSymplectic.range_adjointMatrix_inf_unitarySubgroup`: the orthogonal matrices of
+  `Ad(Sp(2n, ℝ))` are the adjoint matrices of `Sp(2n, ℝ) ∩ O(2n)`, the realified unitary group.
 -/
 
 public section
@@ -110,5 +114,20 @@ theorem star_mem_range_adjointMatrix {g : GL (Fin (finrank ℝ (sp l ℝ))) ℝ}
   refine ⟨(GLSymplectic.cartanInvolution A)⁻¹, Units.ext ?_⟩
   rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
     transpose_coe_adjointMatrix]
+
+/-- **The compact part of the adjoint matrix group is `Ad(U(n))`**: the orthogonal matrices of
+`Ad(Sp(2n, ℝ))` are the adjoint matrices of the orthogonal symplectic matrices, the realified
+unitary group. -/
+theorem range_adjointMatrix_inf_unitarySubgroup :
+    (adjointMatrix l).range ⊓ unitarySubgroup (GL (Fin (finrank ℝ (sp l ℝ))) ℝ) =
+      ((GLOrthogonal (l ⊕ l) ℝ).subgroupOf (GLSymplectic l ℝ)).map (adjointMatrix l) := by
+  ext g
+  simp only [Subgroup.mem_inf, MonoidHom.mem_range, Subgroup.mem_map, Subgroup.mem_subgroupOf,
+    ← GLOrthogonal.eq_unitarySubgroup]
+  constructor
+  · rintro ⟨⟨A, rfl⟩, hA⟩
+    exact ⟨A, (adjointMatrix_mem_GLOrthogonal_iff A).1 hA, rfl⟩
+  · rintro ⟨A, hA, rfl⟩
+    exact ⟨⟨A, rfl⟩, (adjointMatrix_mem_GLOrthogonal_iff A).2 hA⟩
 
 end TauCeti.GLSymplectic
