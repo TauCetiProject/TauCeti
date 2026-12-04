@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-public import TauCeti.Topology.VectorBundle.LinearAction
+public import TauCeti.Geometry.Manifold.VectorBundle.LinearAction
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 
 /-!
@@ -34,7 +34,9 @@ covariant derivatives: `1 • ∇ = ∇` and `k • (g • ∇) = (k * g) • �
 (`TauCeti.LinearBundleAction.mapCovariantDerivative_one`,
 `TauCeti.LinearBundleAction.mapCovariantDerivative_mapCovariantDerivative`).
 
-Averaging the moved connections over a compact group gives invariant connections
+The differentiability of the action on the base and on sections, which this uses, is in
+`TauCeti.Geometry.Manifold.VectorBundle.LinearAction`. Averaging the moved connections over a
+compact group gives invariant connections
 (`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage`).
 
 ## Main definitions
@@ -43,8 +45,6 @@ Averaging the moved connections over a compact group gives invariant connections
 
 ## Main results
 
-* `TauCeti.LinearBundleAction.mdifferentiableAt_smul_section`: the action moves sections
-  differentiable at `g⁻¹ • y` to sections differentiable at `y`.
 * `TauCeti.LinearBundleAction.mapCovariantDerivative_apply_smul`: the value of `g • ∇` on a moved
   section.
 * `TauCeti.LinearBundleAction.mapCovariantDerivative_one`,
@@ -77,67 +77,10 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   [TopologicalSpace B] [ChartedSpace HB B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E] [VectorBundle 𝕜 F E]
 
-/-- The action of `g` on the base is differentiable when it is differentiable on the total
-space. -/
-theorem mdifferentiable_inv_smul {g : G}
-    (hΦ : MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
-      fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd)) :
-    MDifferentiable IB IB fun y : B ↦ g⁻¹ • y := fun y ↦
-  (mdifferentiable_proj (F := F) (E := E) _).comp y
-    ((hΦ _).comp y (mdifferentiable_zeroSection 𝕜 E y))
-
-section ContMDiff
-
-variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners 𝕜 EG HG} [ChartedSpace HG G]
-
-omit [VectorBundle 𝕜 F E] in
-/-- Each element acts differentiably on the total space when the action is `C^n`, `n ≠ 0`, on
-`G × TotalSpace F E`. -/
-theorem mdifferentiable_symm_of_contMDiff {n : ℕ∞ω}
-    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) n
-      fun q : G × TotalSpace F E ↦
-        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) (hn : n ≠ 0)
-    (g : G) :
-    MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
-      fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd) :=
-  (hΦ.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable hn
-
-/-- The map `(y, g) ↦ g⁻¹ • y` on the base is `C^n` when the action is `C^n` on
-`G × TotalSpace F E`. -/
-theorem contMDiff_inv_smul_of_contMDiff {n : ℕ∞ω}
-    (hΦ : ContMDiff (IG.prod (IB.prod 𝓘(𝕜, F))) (IB.prod 𝓘(𝕜, F)) n
-      fun q : G × TotalSpace F E ↦
-        TotalSpace.mk' F (q.1⁻¹ • q.2.proj) ((Φ q.1 q.2.proj).symm q.2.snd)) :
-    ContMDiff (IB.prod IG) IB n fun p : B × G ↦ p.2⁻¹ • p.1 :=
-  (contMDiff_proj (E := E)).comp
-    (hΦ.comp (contMDiff_snd.prodMk ((contMDiff_zeroSection 𝕜 E).comp contMDiff_fst)))
-
-end ContMDiff
-
 variable (hΦ : ∀ g : G, MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
   fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd))
 
 include hΦ
-
-/-- **The action moves differentiable sections to differentiable sections.** If the group acts
-differentiably on the total space and `σ` is differentiable at `g⁻¹ • y`, then the section
-`z ↦ Φ g z (σ (g⁻¹ • z))` is differentiable at `y`. -/
-theorem mdifferentiableAt_smul_section (g : G) {σ : ∀ x, E x} {y : B}
-    (hσ : MDiffAt (T% σ) (g⁻¹ • y)) :
-    MDiffAt (T% fun z ↦ Φ g z (σ (g⁻¹ • z))) y := by
-  -- As a point of the total space, `Φ g z (σ (g⁻¹ • z))` is `σ (g⁻¹ • z)` moved back by `g⁻¹`.
-  refine ((hΦ g⁻¹ _).comp y (hσ.comp y (Φ.mdifferentiable_inv_smul (hΦ g) y))).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun z ↦ ?_)
-  exact Φ.totalSpaceMk_apply g z (σ (g⁻¹ • z))
-
-/-- The section `σ` moved back by `g` is differentiable at `g⁻¹ • y` when `σ` is differentiable
-at `y`. -/
-theorem mdifferentiableAt_inv_smul_section (g : G) {σ : ∀ x, E x} {y : B}
-    (hσ : MDiffAt (T% σ) y) :
-    MDiffAt (T% fun z ↦ Φ g⁻¹ z (σ (g⁻¹⁻¹ • z))) (g⁻¹ • y) := by
-  refine Φ.mdifferentiableAt_smul_section hΦ g⁻¹ ?_
-  rwa [inv_inv, smul_inv_smul]
 
 /-- `g • ∇` is a covariant derivative. -/
 private theorem isCovariantDerivativeOn_mapCovariantDerivative (g : G)
