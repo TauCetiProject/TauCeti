@@ -32,6 +32,41 @@ open YoungTableau
 
 variable {n : ℕ}
 
+/-- Equal transformed contents up to a cutoff determine the cells carrying those labels,
+even in tableaux of different sizes. The transformation must separate the addable cells
+of every diagram smaller than the cutoff. -/
+theorem cell_eq_of_comp_labelContent_eq_prefix {A : Type*} (f : ℤ → A)
+    (hf : ∀ κ : YoungDiagram, κ.card < n →
+      Set.InjOn (fun c ↦ f (YoungDiagram.cellContent c)) {c | YoungDiagram.IsAddable κ c})
+    {μ ν : YoungDiagram} (T : StandardYoungTableau μ) (U : StandardYoungTableau ν)
+    (hμ : n ≤ μ.card) (hν : n ≤ ν.card)
+    (hTU : ∀ i : Fin n,
+      f (labelContent T.toTableau (i.castLE hμ)) =
+        f (labelContent U.toTableau (i.castLE hν))) (i : Fin n) :
+    (rowIndex T.toTableau (i.castLE hμ), colIndex T.toTableau (i.castLE hμ)) =
+      (rowIndex U.toTableau (i.castLE hν), colIndex U.toTableau (i.castLE hν)) := by
+  have hmem {κ : YoungDiagram} (V : StandardYoungTableau κ) (hκ : n ≤ κ.card)
+      (i : Fin n) (c : ℕ × ℕ) :
+      c ∈ V.initialDiagram (i.castLE hκ) ↔ ∃ j : Fin n, j < i ∧
+        (rowIndex V.toTableau (j.castLE hκ), colIndex V.toTableau (j.castLE hκ)) = c := by
+    rw [mem_initialDiagram]
+    constructor
+    · rintro ⟨j, hj, hc⟩
+      exact ⟨⟨j, (Fin.lt_def.mp hj).trans i.isLt⟩, hj, hc⟩
+    · rintro ⟨j, hj, hc⟩
+      exact ⟨j.castLE hκ, hj, hc⟩
+  induction i using WellFoundedLT.induction with
+  | _ i ih =>
+    have hprefix : T.initialDiagram (i.castLE hμ) = U.initialDiagram (i.castLE hν) := by
+      apply SetLike.ext
+      intro c
+      rw [hmem T hμ, hmem U hν]
+      exact exists_congr fun j ↦ and_congr_right fun hj ↦ by rw [ih j hj]
+    exact hf _ (by simpa only [card_initialDiagram, Fin.val_castLE] using i.isLt)
+      (T.isAddable_initialDiagram _) (hprefix ▸ U.isAddable_initialDiagram _)
+      (by simpa only [YoungDiagram.cellContent_mk, labelContent_eq_colIndex_sub_rowIndex]
+        using hTU i)
+
 /-- Transformed label contents determine a standard tableau and its partition shape whenever
 the transformation separates the addable cells of every diagram of smaller cardinality. -/
 theorem sigma_comp_labelContent_injective_of_injOn_addables {A : Type*} (f : ℤ → A)
@@ -45,30 +80,10 @@ theorem sigma_comp_labelContent_injective_of_injOn_addables {A : Type*} (f : ℤ
       (i : Fin n) :=
     let j := Fin.cast (YoungDiagram.card_ofPartition r).symm i
     (rowIndex V.toTableau j, colIndex V.toTableau j)
-  have hprefix_mem {r : n.Partition} (V : StandardYoungTableau (YoungDiagram.ofPartition r))
-      (i : Fin n) (c : ℕ × ℕ) :
-      c ∈ V.initialDiagram (Fin.cast (YoungDiagram.card_ofPartition r).symm i) ↔
-        ∃ j < i, cell r V j = c := by
-    rw [mem_initialDiagram]
-    constructor
-    · rintro ⟨j, hj, h⟩
-      exact ⟨Fin.cast (YoungDiagram.card_ofPartition r) j, hj, by
-        simpa only [cell, Fin.cast_cast, Fin.cast_refl, id_eq] using h⟩
-    · rintro ⟨j, hj, h⟩
-      exact ⟨Fin.cast (YoungDiagram.card_ofPartition r).symm j, hj, h⟩
-  have hcell (i : Fin n) : cell p T i = cell q U i := by
-    induction i using WellFoundedLT.induction with
-    | _ i ih =>
-      have hprefix : T.initialDiagram (Fin.cast (YoungDiagram.card_ofPartition p).symm i) =
-          U.initialDiagram (Fin.cast (YoungDiagram.card_ofPartition q).symm i) := by
-        apply SetLike.ext
-        intro c
-        rw [hprefix_mem, hprefix_mem]
-        exact exists_congr fun j => and_congr_right fun hj => by rw [ih j hj]
-      exact hf _ (by simpa only [card_initialDiagram, Fin.val_cast] using i.isLt)
-        (T.isAddable_initialDiagram _) (hprefix ▸ U.isAddable_initialDiagram _)
-        (by simpa only [cell, YoungDiagram.cellContent_mk, labelContent_eq_colIndex_sub_rowIndex]
-          using congrFun hTU i)
+  have hcell (i : Fin n) : cell p T i = cell q U i :=
+    cell_eq_of_comp_labelContent_eq_prefix f hf T U
+      (YoungDiagram.card_ofPartition p).symm.le (YoungDiagram.card_ofPartition q).symm.le
+      (congrFun hTU) i
   have hmem {r : n.Partition} (V : StandardYoungTableau (YoungDiagram.ofPartition r))
       (c : ℕ × ℕ) : c ∈ YoungDiagram.ofPartition r ↔ ∃ i, cell r V i = c := by
     constructor
