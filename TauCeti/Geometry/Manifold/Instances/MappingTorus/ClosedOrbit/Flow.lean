@@ -53,8 +53,8 @@ sums `∑_N (1 / N) ∑_{φ^[N] x = x} ε(x) e^[γ_x]` of the iterates of its re
 
 A primitive closed orbit is determined by its image
 (`Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`). So the image `(ℝ / ℤ) × γ` of an orbit torus
-`(s, θ) ↦ (s, [θ, x])` in `(ℝ / ℤ) × Y_φ`, whatever its period, determines the primitive closed
-orbit `γ`: the closed orbit through `x` whose period is the least period of `x`
+`(s, θ) ↦ (s, [θ, x])` in `(ℝ / ℤ) × Y_φ`, of any positive period, determines the primitive
+closed orbit `γ`: the closed orbit through `x` whose period is the least period of `x`
 (`TauCeti.SmoothMappingTorus.existsUnique_isPrimitive_range_orbitTorus_eq_univ_prod_support`).
 
 ## Main definitions
@@ -80,8 +80,8 @@ orbit `γ`: the closed orbit through `x` whose period is the least period of `x`
 * `TauCeti.SmoothMappingTorus.exists_flowClosedOrbit_eq`: every closed orbit of the suspension
   flow is the closed orbit through a periodic point of `φ`.
 * `TauCeti.SmoothMappingTorus.existsUnique_isPrimitive_range_orbitTorus_eq_univ_prod_support`:
-  the image of an orbit torus `(s, θ) ↦ (s, [θ, x])` is `(ℝ / ℤ) × γ` for exactly one primitive
-  closed orbit `γ`.
+  the image of an orbit torus `(s, θ) ↦ (s, [θ, x])` of positive period is `(ℝ / ℤ) × γ` for
+  exactly one primitive closed orbit `γ`.
 * `TauCeti.SmoothMappingTorus.flowClosedOrbit_eq_flowClosedOrbit_iff`: when two of these closed
   orbits agree.
 * `TauCeti.SmoothMappingTorus.flowClosedOrbitOfFixedPt_surjective`,
