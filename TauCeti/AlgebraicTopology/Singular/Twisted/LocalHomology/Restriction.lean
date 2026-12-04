@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
+public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple
@@ -161,40 +162,6 @@ lemma twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_
 
 variable (N : ModuleCat.{max v w} R)
 
-/-- The chain-level form of
-`twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom`. -/
-private lemma twistedChainComplexTotalToOuter_comp_twistedChainComplexConstantIso_hom {S T : Set X}
-    (h : S ⊆ T) :
-    (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedChainComplexTotalToOuter
-        ((constantFunctor X).obj N) ≫
-        ((TopPair.ofSubset (Sᶜ : Set X)).twistedChainComplexConstantIso N).hom =
-      ((TopPair.ofSubset (Tᶜ : Set X)).twistedChainComplexConstantIso N).hom ≫
-        TopPair.singularChainComplexMap (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)) N := by
-  let T' := TopTriple.ofSubset (compl_subset_compl.2 h)
-  refine (@cancel_epi _ _ _ _ _ _ (TopPair.epi_twistedChainComplexπ
-    (P := TopTriple.totalPair.obj T') ((constantFunctor X).obj N))).1 ?_
-  have h₁ := T'.twistedChainComplexπ_comp_totalToOuter_assoc ((constantFunctor X).obj N)
-    ((TopPair.ofSubset (Sᶜ : Set X)).twistedChainComplexConstantIso N).hom
-  have h₂ :=
-    (TopPair.ofSubset (Sᶜ : Set X)).twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom N
-  have h₃ := TopPair.twistedChainComplexπ_comp_twistedChainComplexConstantIso_hom_assoc
-    (TopPair.ofSubset (Tᶜ : Set X)) N
-    (TopPair.singularChainComplexMap (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)) N)
-  have h₄ := TopPair.singularChainComplexπ_pair_naturality
-    (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)) N
-  have h₅ : SSet.chainComplexMap (TopCat.toSSet.map
-      (TopPair.Hom.fst (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)))) N = 𝟙 _ :=
-    (congrArg (fun f ↦ SSet.chainComplexMap (TopCat.toSSet.map f) N)
-      (TopPair.ofSubsetMap_fst _ _)).trans <|
-    (congrArg (SSet.chainComplexMap · N) (TopCat.toSSet.map_id X)).trans
-      (SSet.chainComplexMap_id _ N)
-  -- Both sides are the absolute comparison followed by the quotient map to `(X, X ∖ S)`; the
-  -- pairs of the triple agree with `TopPair.ofSubset` only up to unfolding, so the equalities are
-  -- composed as terms.
-  have h₆ := (Category.id_comp _).symm.trans ((congrArg (· ≫ _) h₅.symm).trans h₄)
-  exact h₁.trans (h₂.trans ((congrArg (_ ≫ ·) h₆).trans
-    ((Category.assoc _ _ _).symm.trans h₃.symm)))
-
 /-- **Restriction with constant coefficients is ordinary restriction.** Under the identification
 of twisted homology with constant coefficients `N` and ordinary singular homology
 (`TopPair.twistedHomologyConstantIso`), the restriction `Hₖ(X, X ∖ T; N) ⟶ Hₖ(X, X ∖ S; N)` is the
@@ -206,11 +173,35 @@ lemma twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom {S T :
         ((TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyConstantIso N k).hom =
       ((TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyConstantIso N k).hom ≫
         TopPair.singularHomologyMap (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)) N k := by
-  have := congrArg (HomologicalComplex.homologyMap · k)
-    (twistedChainComplexTotalToOuter_comp_twistedChainComplexConstantIso_hom N h)
-  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter,
-    TopPair.twistedHomologyConstantIso_hom, TopPair.twistedHomologyConstantIso_hom]
-  exact (HomologicalComplex.homologyMap_comp _ _ k).symm.trans
-    (this.trans (HomologicalComplex.homologyMap_comp _ _ k))
+  -- The restriction is defined through the map of pairs `(X, X ∖ T) ⟶ (X, X ∖ S)` written out,
+  -- whose ambient component is `𝟙 X` by definition.
+  have hf : (TopPair.ofHom (𝟙 X) (TopCat.ofHom ⟨MapsTo.restrict (𝟙 X : X ⟶ X) Tᶜ Sᶜ
+        (compl_subset_compl.2 h), (𝟙 X : X ⟶ X).hom.continuous.restrict (compl_subset_compl.2 h)⟩) :
+        TopPair.ofSubset Tᶜ ⟶ TopPair.ofSubset Sᶜ) =
+      TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h) :=
+    TopPair.hom_ext_of_fst _ (TopPair.ofSubsetMap_fst _ _).symm
+  have h₁ := TopPair.twistedHomologyConstantIso_hom_pair_naturality N
+    (TopPair.ofSubsetMap (𝟙 X) (compl_subset_compl.2 h)) k
+  rw [← hf] at h₁
+  -- The identification of `N` with its pullback along `𝟙 X` cancels the comparison of the
+  -- pullback of a constant system with the constant system.
+  have h₂ : (pullbackIdIso X).inv.app ((constantFunctor X).obj N) ≫
+      (pullbackConstantIso (𝟙 X : X ⟶ X).hom N).hom = 𝟙 _ := by
+    rw [pullbackIdIso_inv_app_eq_eqToHom]
+    ext x : 2
+    simp only [NatTrans.comp_app, eqToHom_app, pullbackConstantIso_hom_app, NatTrans.id_app]
+    rfl
+  have h₃ : (TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyCoefficientMap
+        ((pullbackIdIso X).inv.app ((constantFunctor X).obj N)) k ≫
+      (TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyCoefficientMap
+        (pullbackConstantIso (𝟙 X : X ⟶ X).hom N).hom k = 𝟙 _ :=
+    (TopPair.twistedHomologyCoefficientMap_comp _ _ _ _ k).symm.trans
+      ((congrArg (fun f ↦ TopPair.twistedHomologyCoefficientMap _ f k) h₂).trans
+        (TopPair.twistedHomologyCoefficientMap_id _ _ k))
+  -- The ambient space `(TopPair.ofSubset _).fst` is `X` only up to unfolding, so the equalities
+  -- are composed as terms.
+  rw [twistedHomologyComplRestriction_def, ← hf]
+  exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h₁).trans <|
+    (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h₃).trans (Category.id_comp _)
 
 end TauCeti.LocalCoefficientSystem
