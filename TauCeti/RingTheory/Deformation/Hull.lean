@@ -60,21 +60,39 @@ noncomputable def CompleteLocalAlg.truncationPoint (R : CompleteLocalAlg Λ k) (
     (prorep R.obj).obj.obj (R.truncation n) :=
   (R.toTruncation n).hom
 
+/-- The truncation point is the underlying morphism of the quotient map. -/
+theorem CompleteLocalAlg.truncationPoint_def (R : CompleteLocalAlg Λ k) (n : ℕ) :
+    R.truncationPoint n = (R.toTruncation n).hom :=
+  (rfl)
+
+/-- The algebra map of the truncation point sends an element to its quotient class. -/
+theorem CompleteLocalAlg.truncationPoint_left_hom_apply (R : CompleteLocalAlg Λ k)
+    (n : ℕ) (a : R.obj.left) :
+    (R.truncationPoint n).left.hom a = Ideal.Quotient.mk (IsLocalRing.maximalIdeal R.obj.left ^
+      (n + 1)) a := by
+  rw [R.truncationPoint_def]
+  -- The Artinian truncation and its image in the complete local category have the same carrier.
+  exact R.toTruncation_hom_left_hom_apply n a
+
+private theorem prorep_obj_map_truncationPoint {A : ArtinLocalAlg Λ k} {n : ℕ}
+    (g : R.truncation n ⟶ A) :
+    (prorep R.obj).obj.map g (R.truncationPoint n) =
+      (R.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g).hom := by
+  rw [prorep_obj_map_apply, R.truncationPoint_def]
+  have hg := ObjectProperty.FullSubcategory.comp_hom _ (R.toTruncation n)
+    ((toCompleteLocalAlg Λ k).map g)
+  simp only [toCompleteLocalAlg, ObjectProperty.ιOfLE_map, ObjectProperty.homMk_hom] at hg
+  -- The point of the prorepresentable functor is a morphism in the underlying over category.
+  exact hg.symm
+
 /-- Postcomposing the finer quotient point with the transition map gives the coarser point. -/
 @[simp]
 theorem CompleteLocalAlg.truncationPoint_comp_truncationMap (R : CompleteLocalAlg Λ k)
     {m n : ℕ} (h : m ≤ n) :
     (R.truncationPoint n : R.obj ⟶ (R.truncation n).obj) ≫ (R.truncationMap h).hom =
       R.truncationPoint m := by
-  rw [truncationPoint, truncationPoint]
-  exact congrArg InducedCategory.Hom.hom (R.toTruncation_comp_truncationMap h)
-
-private theorem homMk_prorep_obj_map_truncationPoint {A : ArtinLocalAlg Λ k} {n : ℕ}
-    (g : R.truncation n ⟶ A) :
-    (ObjectProperty.homMk ((prorep R.obj).obj.map g (R.truncationPoint n)) :
-      R ⟶ (toCompleteLocalAlg Λ k).obj A) = R.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g := by
-  -- Both sides bundle the same composite in the category of algebras over the residue field.
-  rfl
+  rw [← prorep_obj_map_apply, prorep_obj_map_truncationPoint, R.toTruncation_comp_truncationMap,
+    R.truncationPoint_def]
 
 /-- Every point of `h_R` on an Artinian algebra is the image of a truncation quotient point. -/
 theorem CompleteLocalAlg.exists_prorep_map_truncationPoint_eq (R : CompleteLocalAlg Λ k)
@@ -82,9 +100,10 @@ theorem CompleteLocalAlg.exists_prorep_map_truncationPoint_eq (R : CompleteLocal
     ∃ (n : ℕ) (g : R.truncation n ⟶ A), (prorep R.obj).obj.map g (R.truncationPoint n) = x := by
   obtain ⟨n, g, hg⟩ := R.exists_toTruncation_comp_eq
     (ObjectProperty.homMk x : R ⟶ (ArtinLocalAlg.toCompleteLocalAlg Λ k).obj A)
-  rw [← homMk_prorep_obj_map_truncationPoint] at hg
-  have hg' := congrArg (fun φ : R ⟶ (toCompleteLocalAlg Λ k).obj A ↦ φ.hom) hg
-  exact ⟨n, g, hg'⟩
+  refine ⟨n, g, ?_⟩
+  rw [prorep_obj_map_truncationPoint, hg]
+  -- The codomain of the underlying morphism is the same in both coefficient categories.
+  exact ObjectProperty.homMk_hom (X := R) (Y := (toCompleteLocalAlg Λ k).obj A) x
 
 namespace FormalElement
 
@@ -116,8 +135,10 @@ private theorem map_factorization_eq {A : ArtinLocalAlg Λ k} {m n : ℕ}
   have heq : R.truncationMap hn ≫ g = R.truncationMap hm ≫ f := by
     apply R.toTruncation_cancel
     simp only [Functor.map_comp, CompleteLocalAlg.toTruncation_comp_truncationMap_assoc]
-    have h' := congrArg (fun x ↦ (ObjectProperty.homMk x : R ⟶ (toCompleteLocalAlg Λ k).obj A)) h
-    rwa [homMk_prorep_obj_map_truncationPoint, homMk_prorep_obj_map_truncationPoint] at h'
+    apply ObjectProperty.hom_ext
+    rw [prorep_obj_map_truncationPoint, prorep_obj_map_truncationPoint] at h
+    -- Both sides are now underlying morphisms in the over category, as in the goal.
+    exact h
   simpa only [Functor.map_comp_apply, t.property] using
     congrArg (fun q ↦ F.obj.map q (t.val (max n m))) heq
 

@@ -309,7 +309,11 @@ theorem toTruncation_cancel {B : ArtinLocalAlg Λ k} {n : ℕ} {f g : A.truncati
       A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g) : f = g := by
   apply ArtinLocalAlg.hom_ext
   apply (AlgHom.cancel_right (A.toTruncation_surjective n)).mp
-  exact congrArg (fun φ ↦ φ.hom.left.hom) h
+  have h' := congrArg (fun φ ↦ φ.hom.left.hom) h
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, CommAlgCat.hom_comp,
+    toCompleteLocalAlg_map_hom_left_hom] at h'
+  -- The inclusion into complete local algebras preserves the carrier of the target.
+  exact h'
 
 variable {A} in
 /-- An element of an object of `\hat{C}_Λ` is determined by its images in all truncations. -/
