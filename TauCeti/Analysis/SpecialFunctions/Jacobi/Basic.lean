@@ -5,21 +5,20 @@ Authors: Tau Ceti
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
 # The Jacobi function
 
-`TauCeti.jacobiFunction` uses Pfaff’s transformation to evaluate the Gauss hypergeometric
+`Complex.jacobiFunction` uses Pfaff’s transformation to evaluate the Gauss hypergeometric
 expression on the nonpositive real axis using `Complex.regularizedGaussHGFun` inside the unit disc.
-`TauCeti.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
+`Complex.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
 poles.
 -/
 
 public section
 
-namespace TauCeti
+namespace Complex
 
 /-- The Jacobi function `φ_λ^{(α,β)}(t)` (DLMF 15.9.11). For `z = -sinh² t`, Pfaff’s
 transformation (DLMF 15.8.1) replaces `z` by `z / (z - 1) ∈ [0, 1)` and the second upper
@@ -35,15 +34,25 @@ noncomputable def jacobiFunction (α β lam : ℂ) (t : ℝ) : ℂ :=
   let z := -(Real.sinh t : ℂ) ^ 2
   (1 - z) ^ (-a) * (Complex.Gamma c * Complex.regularizedGaussHGFun a (c - b) c (z / (z - 1)))
 
+/-- The value of the Jacobi function at a real radius in the Pfaff-transformed form
+(DLMF 15.8.1 and 15.9.11). -/
+@[simp]
+theorem jacobiFunction_def (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β lam t =
+      (1 - (-(Real.sinh t : ℂ) ^ 2)) ^ (-((α + β + 1 + I * lam) / 2)) *
+        (Gamma (α + 1) * regularizedGaussHGFun
+          ((α + β + 1 + I * lam) / 2) (α + 1 - (α + β + 1 - I * lam) / 2)
+          (α + 1) ((-(Real.sinh t : ℂ) ^ 2) / ((-(Real.sinh t : ℂ) ^ 2) - 1))) :=
+  by rfl
+
 /-- The Jacobi function is normalized to `1` at the origin when `α + 1` is not a Gamma pole.
 The proof adapts lean-SFVK’s `SFVK.RankOne.jacobiFunction_zero`. -/
-@[simp]
 theorem jacobiFunction_zero (α β lam : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) :
     jacobiFunction α β lam 0 = 1 := by
   have hGamma : Complex.Gamma (α + 1) ≠ 0 := Complex.Gamma_ne_zero hα
-  rw [jacobiFunction]
+  rw [jacobiFunction_def]
   simp only [Real.sinh_zero, Complex.ofReal_zero, zero_pow (by decide : 2 ≠ 0),
     neg_zero, sub_zero, Complex.one_cpow, zero_div, Complex.regularizedGaussHGFun_zero,
     one_mul, mul_inv_cancel₀ hGamma]
 
-end TauCeti
+end Complex
