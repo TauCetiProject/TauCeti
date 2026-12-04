@@ -150,24 +150,28 @@ theorem exists_walkWeight_eq_addWeight (A : Matrix α α R) {i j : α} (p : Quiv
     · simp only [walkWeight_snoc, Quiver.Path.addWeight_cons, hweight, hlast]
 
 /-- A word whose consecutive vertices admit arrows can be read as a quiver path with the
-same length and matrix weight. -/
+same length, vertex list and matrix weight. -/
 theorem exists_path_length_eq_addWeight_eq_walkWeight (A : Matrix α α R) {k : ℕ}
     (w : Fin (k + 1) → α)
     (h : ∀ t : Fin k, Nonempty (w t.castSucc ⟶ w t.succ)) :
     ∃ (i j : α) (p : Quiver.Path i j), w 0 = i ∧ w (Fin.last k) = j ∧
-      p.length = k ∧ p.addWeight (fun {i j} _ ↦ A i j) = A.walkWeight w := by
+      p.length = k ∧ p.vertices = List.ofFn w ∧
+        p.addWeight (fun {i j} _ ↦ A i j) = A.walkWeight w := by
   induction k with
-  | zero => exact ⟨w 0, w 0, .nil, rfl, rfl, rfl, by simp⟩
+  | zero => exact ⟨w 0, w 0, .nil, rfl, rfl, rfl, by simp, by simp⟩
   | succ k ih =>
     cases w using Fin.snocCases with
     | snoc w j =>
-      obtain ⟨i, l, p, hfirst, hlast, hp, hw⟩ := ih w (fun t ↦ by
+      obtain ⟨i, l, p, hfirst, hlast, hp, hv, hw⟩ := ih w (fun t ↦ by
         simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using h t.castSucc)
       obtain ⟨e⟩ := h (Fin.last k)
       have he : l ⟶ j := by
         simpa only [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last, hlast] using e
-      refine ⟨i, j, p.cons he, ?_, by simp, by simp [hp], ?_⟩
+      refine ⟨i, j, p.cons he, ?_, by simp, by simp [hp], ?_, ?_⟩
       · exact (Fin.snoc_apply_zero (α := fun _ ↦ α) j w).trans hfirst
+      · rw [Quiver.Path.vertices_cons, hv]
+        conv_rhs => rw [List.ofFn_succ']
+        simp only [Fin.snoc_castSucc, Fin.snoc_last, List.concat_eq_append]
       · simp only [Quiver.Path.addWeight_cons, hw, walkWeight_snoc, hlast]
 
 end Quiver

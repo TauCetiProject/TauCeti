@@ -43,7 +43,7 @@ theorem exists_injective_cycleWeight_nonneg (A : Matrix n n (WithBot R)) {k : �
     (c : Fin (k + 1) → n) (hc : 0 ≤ A.cycleWeight c) :
     ∃ (l : ℕ) (d : Fin (l + 1) → n), Function.Injective d ∧ 0 ≤ A.cycleWeight d := by
   let : Quiver n := ⟨fun _ _ ↦ Unit⟩
-  obtain ⟨i, j, p, hfirst, hlast, hl, hw⟩ :=
+  obtain ⟨i, j, p, hfirst, hlast, hl, -, hw⟩ :=
     A.exists_path_length_eq_addWeight_eq_walkWeight (Fin.snoc c (c 0))
       (fun _ ↦ ⟨Unit.unit⟩)
   simp only [Fin.snoc_apply_zero (α := fun _ ↦ n), Fin.snoc_last] at hfirst hlast
@@ -52,7 +52,7 @@ theorem exists_injective_cycleWeight_nonneg (A : Matrix n n (WithBot R)) {k : �
   have hwp : 0 ≤ p.addWeight (fun {i j} _ ↦ A i j) := by
     rw [hw, ← cycleWeight_eq_walkWeight]
     exact hc
-  obtain ⟨b, e, q, a, hq, hweight⟩ :=
+  obtain ⟨b, e, q, a, hq, hweight, -⟩ :=
     TauCeti.ArrowWalk.exists_isPath_cons_walkWeight_nonneg (Q := fun _ _ : n ↦ Unit)
       (R := WithBot R)
       (fun {i j} _ ↦ A i j) p hp hwp

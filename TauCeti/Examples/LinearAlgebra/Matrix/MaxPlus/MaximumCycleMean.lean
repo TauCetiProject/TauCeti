@@ -25,7 +25,8 @@ namespace TauCeti.MaxPlus.Examples
 
 /-- The two-cycle, rather than the loop, attains the maximum cycle mean. -/
 example : let A : Matrix (Fin 2) (Fin 2) (WithBot ℚ) := !![0, 1; 1, ⊥]
-    ∃ c : Fin 2 → Fin 2, Function.Injective c ∧ A.cycleWeight c = 2 := by
+    IsGreatest A.cycleMeans (1 : ℚ) ∧
+      ∃ c : Fin 2 → Fin 2, Function.Injective c ∧ A.cycleWeight c = 2 := by
   intro A
   have hupper : (1 : ℚ) ∈ upperBounds A.cycleMeans := by
     apply (A.mem_upperBounds_cycleMeans_iff 1).mpr
@@ -47,6 +48,7 @@ example : let A : Matrix (Fin 2) (Fin 2) (WithBot ℚ) := !![0, 1; 1, ⊥]
   obtain ⟨μ, hμ, k, c, hcard, hinj, hc⟩ := A.exists_isGreatest_cycleMeans ⟨1, hmem⟩
   have hμ1 : μ = 1 := le_antisymm (hupper hμ.1) (hμ.2 hmem)
   subst μ
+  refine ⟨hμ, ?_⟩
   have hk : k ≤ 1 := by simp only [Fintype.card_fin] at hcard; omega
   interval_cases k
   · have hloop : A (c 0) (c 0) = 1 := by simpa using hc
