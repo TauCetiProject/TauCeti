@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralFamily
 public import Mathlib.MeasureTheory.Measure.Stieltjes
+import Mathlib.MeasureTheory.Measure.Real
 
 /-!
 # The diagonal Lebesgue–Stieltjes measures of a spectral family
@@ -20,7 +21,8 @@ Its Lebesgue–Stieltjes measure is the **diagonal measure** `μ_ξ` of `E`
 
 * `μ_ξ((a, b]) = ‖E(b) ξ‖² - ‖E(a) ξ‖²` (`TauCeti.SpectralFamily.diag_Ioc`),
 * `μ_ξ((-∞, t]) = ‖E(t) ξ‖²` (`TauCeti.SpectralFamily.diag_Iic`),
-* total mass `‖ξ‖²` (`TauCeti.SpectralFamily.diag_univ`, `TauCeti.SpectralFamily.diag_real_univ`).
+* total mass `‖ξ‖²` (`TauCeti.SpectralFamily.diag_univ`, `TauCeti.SpectralFamily.diag_real_univ`),
+* `μ_(c ξ) = |c|² μ_ξ` (`TauCeti.SpectralFamily.diag_smul`).
 
 For the spectral family `E(t) = P((-∞, t])` of a projection-valued measure `P` on `ℝ`
 (`TauCeti.ProjValMeasure.spectralFamily`) these are the diagonal measures of `P`
@@ -105,6 +107,29 @@ theorem diag_univ (ξ : H) : E.diag ξ univ = ‖ξ‖ₑ ^ 2 := by
 
 instance instIsFiniteMeasureDiag (ξ : H) : IsFiniteMeasure (E.diag ξ) :=
   ⟨by simp⟩
+
+/-- The diagonal measure at `t` as a real number: `μ_ξ((-∞, t]) = ‖E(t) ξ‖²`. -/
+theorem diag_real_Iic (ξ : H) (t : ℝ) : (E.diag ξ).real (Iic t) = ‖E t ξ‖ ^ 2 := by
+  rw [measureReal_def, diag_Iic, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ENNReal.toReal_ofReal (sq_nonneg _)]
+
+/-- The diagonal measures are at most the total mass: `μ_ξ(B) ≤ ‖ξ‖²`. -/
+theorem diag_real_le (ξ : H) (B : Set ℝ) : (E.diag ξ).real B ≤ ‖ξ‖ ^ 2 :=
+  (measureReal_mono (subset_univ B)).trans_eq (E.diag_real_univ ξ)
+
+/-- `μ_(c ξ) = |c|² μ_ξ`. -/
+theorem diag_smul (c : ℂ) (ξ : H) : E.diag (c • ξ) = (‖c‖ₑ ^ 2) • E.diag ξ := by
+  refine Measure.ext_of_Iic _ _ fun t ↦ ?_
+  rw [_root_.smul_apply, diag_Iic, diag_Iic, map_smul, eNorm_smul, mul_pow, smul_eq_mul]
+
+/-- `μ_(c ξ) = μ_ξ` for a unimodular scalar `c`. -/
+theorem diag_smul_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) (ξ : H) : E.diag (c • ξ) = E.diag ξ := by
+  rw [diag_smul, ← ofReal_norm, hc, ENNReal.ofReal_one, one_pow, one_smul]
+
+/-- `μ_(-ξ) = μ_ξ`. -/
+@[simp]
+theorem diag_neg (ξ : H) : E.diag (-ξ) = E.diag ξ := by
+  simpa using E.diag_smul_of_norm_eq_one (c := -1) (by simp) ξ
 
 end SpectralFamily
 
