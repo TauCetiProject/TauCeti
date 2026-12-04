@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Data.Matrix.Countable
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
@@ -142,8 +142,34 @@ theorem integral_mul_kernelTerm {μ : Measure (infiniteAdelicUnitaryGroup E s)}
   ring
 
 /-- If `k` is measurable, has finite integral for `μ`, and is idempotent under convolution, and
-the `enorm`-sum of the terms in `V.partialKernel k φ Z (g * ofInfinite h) x` is bounded uniformly
-in `h` by some `C ≠ ⊤`, then `V.partialKernel k φ Z · x` is fixed at `g` by right convolution
+the `enorm`-sum of the weighted kernel terms along `g * ofInfinite h` is bounded almost everywhere
+by some `C ≠ ⊤`, then `∑' γ, V.kernelTerm k φ a · γ x` is fixed at `g` by right convolution
+with `k`. -/
+theorem integral_mul_tsum_kernelTerm [MeasurableMul (infiniteAdelicUnitaryGroup E s)]
+    [MeasurableInv (infiniteAdelicUnitaryGroup E s)]
+    {μ : Measure (infiniteAdelicUnitaryGroup E s)} {k : infiniteAdelicUnitaryGroup E s → ℂ}
+    (hk_meas : Measurable k) (hk_int : HasFiniteIntegral k μ)
+    (hk_conv : ∀ y : infiniteAdelicUnitaryGroup E s, ∫ h, k h * k (h⁻¹ * y) ∂μ = k y)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (a : unitaryGroupOf V.gram → ℂ)
+    {g x : adelicUnitaryGroup E s} {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    (hbound : ∀ᵐ h ∂μ,
+      ∑' γ : unitaryGroupOf V.gram,
+        ‖V.kernelTerm k φ a (g * adelicUnitaryGroup.ofInfinite E s h) γ x‖ₑ ≤ C) :
+    ∫ h, k h * ∑' γ : unitaryGroupOf V.gram,
+        V.kernelTerm k φ a (g * adelicUnitaryGroup.ofInfinite E s h) γ x ∂μ =
+      ∑' γ : unitaryGroupOf V.gram, V.kernelTerm k φ a g γ x := by
+  have hmeas (γ : unitaryGroupOf V.gram) :
+      AEStronglyMeasurable
+        (fun h ↦ k h * V.kernelTerm k φ a (g * adelicUnitaryGroup.ofInfinite E s h) γ x) μ := by
+    simp_rw [V.mul_kernelTerm_mul_ofInfinite]
+    exact (measurable_const.mul (hk_meas.mul (hk_meas.comp (measurable_inv.mul_const _))))
+      |>.aestronglyMeasurable
+  rw [TauCeti.integral_mul_tsum hk_int hC hmeas hbound]
+  exact tsum_congr fun γ ↦ V.integral_mul_kernelTerm hk_conv φ a g γ x
+
+/-- If `k` is measurable, has finite integral for `μ`, and is idempotent under convolution, and
+the `enorm`-sum of the terms in `V.partialKernel k φ Z (g * ofInfinite h) x` is bounded almost
+everywhere by some `C ≠ ⊤`, then `V.partialKernel k φ Z · x` is fixed at `g` by right convolution
 with `k`. -/
 theorem integral_mul_partialKernel [MeasurableMul (infiniteAdelicUnitaryGroup E s)]
     [MeasurableInv (infiniteAdelicUnitaryGroup E s)]
@@ -152,27 +178,12 @@ theorem integral_mul_partialKernel [MeasurableMul (infiniteAdelicUnitaryGroup E 
     (hk_conv : ∀ y : infiniteAdelicUnitaryGroup E s, ∫ h, k h * k (h⁻¹ * y) ∂μ = k y)
     (φ : finiteAdelicUnitaryGroup E ι → ℂ) {Z : Set (unitaryGroupOf V.gram)}
     {g x : adelicUnitaryGroup E s} {C : ℝ≥0∞} (hC : C ≠ ⊤)
-    (hbound : ∀ h : infiniteAdelicUnitaryGroup E s,
+    (hbound : ∀ᵐ h ∂μ,
       ∑' γ : unitaryGroupOf V.gram,
         ‖V.kernelTerm k φ (Z.indicator 1) (g * adelicUnitaryGroup.ofInfinite E s h) γ x‖ₑ ≤ C) :
     ∫ h, k h * V.partialKernel k φ Z (g * adelicUnitaryGroup.ofInfinite E s h) x ∂μ =
-      V.partialKernel k φ Z g x := by
-  let term (γ : unitaryGroupOf V.gram) (h : infiniteAdelicUnitaryGroup E s) : ℂ :=
-    k h * V.kernelTerm k φ (Z.indicator 1) (g * adelicUnitaryGroup.ofInfinite E s h) γ x
-  have hmeas (γ : unitaryGroupOf V.gram) : Measurable (term γ) := by
-    simp_rw [term, V.mul_kernelTerm_mul_ofInfinite]
-    exact measurable_const.mul (hk_meas.mul (hk_meas.comp (measurable_inv.mul_const _)))
-  have hsum_ne_top : ∑' γ : unitaryGroupOf V.gram, ∫⁻ h, ‖term γ h‖ₑ ∂μ ≠ ⊤ := by
-    rw [← lintegral_tsum fun γ ↦ (hmeas γ).eNorm.aemeasurable]
-    refine ne_of_lt <| lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hk_int hC.lt_top)
-    calc ∫⁻ h, ∑' γ, ‖term γ h‖ₑ ∂μ
-        ≤ ∫⁻ h, ‖k h‖ₑ * C ∂μ := by
-          simp only [term, eNorm_mul, ENNReal.tsum_mul_left]
-          exact lintegral_mono fun h ↦ mul_le_mul_right (hbound h) _
-      _ = (∫⁻ h, ‖k h‖ₑ ∂μ) * C := lintegral_mul_const' _ _ hC
-  simp only [partialKernel, ← tsum_mul_left]
-  rw [integral_tsum (fun γ ↦ (hmeas γ).aestronglyMeasurable) hsum_ne_top]
-  exact tsum_congr fun γ ↦ V.integral_mul_kernelTerm hk_conv φ (Z.indicator 1) g γ x
+      V.partialKernel k φ Z g x :=
+  V.integral_mul_tsum_kernelTerm hk_meas hk_int hk_conv φ (Z.indicator 1) hC hbound
 
 end Convolution
 

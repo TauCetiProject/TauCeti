@@ -69,6 +69,8 @@ integrated norms are summable is integrable.
   functions whose integrated norms are summable is integrable.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
+* `TauCeti.integral_mul_tsum`: interchanging an integral with a countable series weighted by an
+  `L¹` function under an a.e. uniform `enorm`-sum bound.
 * `TendstoUniformlyOn.tendsto_intervalIntegral_comp`: if `F i → f` uniformly on `[[a, b]]`, then
   `∫ g(t, F i t) dt → ∫ g(t, f t) dt` over `a..b` for every jointly continuous `g`.
 -/
@@ -139,6 +141,28 @@ theorem hasSum_integral_of_dominated_partialSums {ι E : Type*} [Countable ι]
       (.of_forall fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun a _ ↦ hmeas a)
       (.of_forall hbound) hg hlim
   exact htend.congr fun s ↦ integral_finsetSum s fun a _ ↦ hint a
+
+/-- **Interchanging an integral with a countable series weighted by an `L¹` function.**
+If `ι` is countable, `k` has finite integral for `μ`, each `x ↦ k x * F i x` is a.e. strongly
+measurable, and `∑' i, ‖F i x‖ₑ ≤ C` for some `C ≠ ⊤` and almost every `x`, then
+`∫ x, k x * ∑' i, F i x ∂μ = ∑' i, ∫ x, k x * F i x ∂μ`. -/
+theorem integral_mul_tsum {ι 𝕜 : Type*} [Countable ι] [NormedDivisionRing 𝕜] [NormedSpace ℝ 𝕜]
+    {k : α → 𝕜} {F : ι → α → 𝕜} {C : ENNReal}
+    (hk : HasFiniteIntegral k μ) (hC : C ≠ ⊤)
+    (hmeas : ∀ i : ι, AEStronglyMeasurable (fun x ↦ k x * F i x) μ)
+    (hbound : ∀ᵐ x ∂μ, ∑' i : ι, ‖F i x‖ₑ ≤ C) :
+    ∫ x, k x * ∑' i : ι, F i x ∂μ = ∑' i : ι, ∫ x, k x * F i x ∂μ := by
+  have hsum_ne_top : ∑' i : ι, ∫⁻ x, ‖k x * F i x‖ₑ ∂μ ≠ ⊤ := by
+    rw [← lintegral_tsum fun i ↦ (hmeas i).eNorm]
+    refine ne_of_lt <| lt_of_le_of_lt ?_ (ENNReal.mul_lt_top hk hC.lt_top)
+    calc ∫⁻ x, ∑' i, ‖k x * F i x‖ₑ ∂μ
+        ≤ ∫⁻ x, ‖k x‖ₑ * C ∂μ := by
+          refine lintegral_mono_ae <| hbound.mono fun x hx ↦ ?_
+          simp only [eNorm_mul, ENNReal.tsum_mul_left]
+          exact mul_le_mul_right hx _
+      _ = (∫⁻ x, ‖k x‖ₑ ∂μ) * C := lintegral_mul_const' _ _ hC
+  simp_rw [← tsum_mul_left]
+  exact integral_tsum hmeas hsum_ne_top
 
 /-- **Dominated convergence away from one point.** Suppose `K i` is eventually a.e.-strongly
 measurable, and `K i` is eventually dominated by `K₀` and converges to it away from a point
