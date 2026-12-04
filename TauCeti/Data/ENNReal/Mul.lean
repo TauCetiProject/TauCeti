@@ -21,6 +21,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
 ## Main declarations
 
 * `ENNReal.lt_two_mul_of_le`: `a < 2 p` whenever `a ≤ p` with `p` finite and nonzero.
+* `ENNReal.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, for
+  exponents `p ∈ ℝ≥0`, so that `L^{2p}` and `W^{1,2p}` are normed spaces.
 * `ENNReal.le_mul_of_ne_top_imp_le`: the reduction of `L ≤ a * b` to finite `a` and `b`.
 * `ENNReal.le_mul_mul_of_ne_top_imp_le`: the reduction of `L ≤ c * a * b` to finite `c`, `a`
   and `b`.
@@ -57,6 +59,14 @@ theorem lt_two_mul_of_le {a p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞)
   h.trans_lt (by
     rw [two_mul]
     exact lt_add_right hp_top hp0)
+
+/-- The exponent `2 p` is at least `1` whenever `p` is: the instance that makes `L^{2p}` and
+`W^{1,2p}` normed spaces, for instance in the Sobolev embedding `W^{2,p} → W^{1,2p}`. -/
+instance fact_one_le_coe_two_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] :
+    Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) :=
+  ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
+    exact le_mul_of_one_le_left zero_le one_le_two)⟩
 
 /-- To bound `L` by `a * b`, it suffices to treat finite `a` and `b`, provided `L` vanishes when
 `a` or `b` does: otherwise the right side is infinite. -/

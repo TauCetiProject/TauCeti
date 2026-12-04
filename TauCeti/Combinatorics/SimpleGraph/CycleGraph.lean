@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Data.Fin.Basic
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Neighbours in a cycle graph
@@ -19,8 +20,9 @@ that an adjacent vertex is the successor or predecessor, and shows that there ar
 neighbours `v + 1` and `v - 1`; when `m ≥ 3`, they are distinct and really are neighbours. For
 arguments about positions along a cycle it restates adjacency through the values of the
 vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It also exhibits the
-rotations and reflections of `Fin m` as automorphisms of the cycle graph, and that a cycle graph on
-at least four vertices has no triangle.
+rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
+at least four vertices has no triangle, and that the pentagon has no independent set of three
+vertices.
 
 ## Main results
 
@@ -33,6 +35,8 @@ at least four vertices has no triangle.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
+* `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
+  vertices.
 -/
 
 public section
@@ -110,6 +114,11 @@ theorem cliqueFree_three_cycleGraph (hm : 4 ≤ m) : (cycleGraph m).CliqueFree 3
   have := b.isLt
   have := c.isLt
   omega
+
+/-- **The pentagon has no independent set of three vertices.** -/
+theorem indepSetFree_three_cycleGraph_five : (cycleGraph 5).IndepSetFree 3 := by
+  rw [← cliqueFree_compl]
+  exact cliqueFree_three_iff.2 (by decide)
 
 /-! ## Rotations and reflections of a cycle graph -/
 
