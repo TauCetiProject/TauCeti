@@ -120,19 +120,6 @@ theorem nonempty_retract_truncGEX (n i : ℤ) [IsSplitEpi (K.pOpcycles n)] :
       ⟨section_ (K.pOpcycles i), K.pOpcycles i, IsSplitEpi.id _⟩⟩
   · exact ⟨.ofIso (K.truncGEXIso n i hi)⟩
 
-/-- The first map of `K.shortComplexTruncLE n` is the inclusion `K.ιTruncLE n`, which is a
-quasi-isomorphism when `K` is exact in degrees `> n`. -/
-private instance quasiIso_shortComplexTruncLE_f (n : ℤ) [K.IsLE n] :
-    QuasiIso (K.shortComplexTruncLE n).f := by
-  dsimp [HomologicalComplex.shortComplexTruncLE]
-  exact (K.quasiIso_ιTruncLE_iff n).2 inferInstance
-
-/-- The cokernel of the inclusion `K.truncLE n ⟶ K` is a quotient of `K`, so it vanishes where `K`
-does. -/
-private instance isStrictlyLE_shortComplexTruncLE_X₃ (n b : ℤ) [K.IsStrictlyLE b] :
-    (K.shortComplexTruncLE n).X₃.IsStrictlyLE b :=
-  isStrictlyLE_of_epi (K := K) (K.shortComplexTruncLE n).g b
-
 /-- The cokernel of the inclusion `K.truncLE n ⟶ K` has projective terms when `K` is strictly
 bounded above, exact in degrees `> n` and projective in degrees `> n`. -/
 private lemma projective_shortComplexTruncLE_X₃_X (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
