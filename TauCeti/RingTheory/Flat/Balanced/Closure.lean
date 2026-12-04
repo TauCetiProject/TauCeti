@@ -196,16 +196,27 @@ private theorem Submodule.inf_smul_top_eq_smul_of_balancedFlat {A : Type u} [Rin
   have : (S.map E).X₃.Flat := balancedFlat_iff_flat_singleObj.1 inferInstance
   let J := LeftMorphismIdeal.singleObjOrderIso A I
   let X := Opposite.op (SingleObj.star Aᵐᵒᵖ)
-  -- The categorical statement, evaluated at the unique object.
+  -- The categorical statement, evaluated at the unique object `X`. There the values of `E` on
+  -- `M` and `K` are `M` and `K` by definition (`moduleCatEquivModCat_functor_obj_obj_obj`), so
+  -- elements of `M` and `K` are elements of these values.
   have hx : x ∈ (ModCat.Submodule.range (S.map E).f ⊓ J.smul (S.map E).X₂).carrier X := by
-    refine ⟨(ModCat.Submodule.mem_range _).2 ⟨⟨x, hxK⟩, rfl⟩, ?_⟩
+    refine ⟨(ModCat.Submodule.mem_range _).2 ⟨⟨x, hxK⟩, ?_⟩, ?_⟩
+    · -- At `X`, `E.map S.f` is the additive map underlying `K.subtype`.
+      rw [ShortComplex.map_f, moduleCatEquivModCat_functor_map_hom_app]
+      exact K.subtype_apply ⟨x, hxK⟩
+    -- `carrier_smul_singleObjOrderIso` pulls `I • ⊤` back along the `eqToIso` of the
+    -- definitional equality above, which is the identity of `M`.
     exact (Ideal.carrier_smul_singleObjOrderIso I (ModuleCat.of A M) X).ge hxI
   rw [hS.modCat_range_inf_smul_eq J] at hx
   obtain ⟨c, hc⟩ := (ModCat.Submodule.mem_range _).1 hx
+  rw [ModCat.Submodule.ι_comp_hom_app_apply, ShortComplex.map_f,
+    moduleCatEquivModCat_functor_map_hom_app] at hc
+  -- As for `M`, this pulls `I • ⊤` back along the identity of `K`.
   have hcI : (c.val : K) ∈ I • (⊤ : Submodule A K) :=
     (Ideal.carrier_smul_singleObjOrderIso I (ModuleCat.of A K) X).le c.property
   rw [← Submodule.map_subtype_top K, ← Submodule.map_smul'']
-  exact ⟨c.val, hcI, (ModCat.Submodule.ι_comp_hom_app_apply _ _ _ c).symm.trans hc⟩
+  -- `hc` says that the additive map underlying `K.subtype` sends `c.val` to `x`.
+  exact ⟨c.val, hcI, hc⟩
 
 /-- **Ideal multiples and flat quotients.** If `g : M →ₗ[A] N` is surjective and `N` is flat, then
 for every left ideal `I` of `A`, the elements of `ker g` lying in `I • M` are exactly those of
