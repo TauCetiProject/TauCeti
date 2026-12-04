@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Algebra.CharP.Algebra
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.PowerSeries.Log
 import TauCeti.RingTheory.PowerSeries.OpenDisc.AnalyticSubst
@@ -44,6 +43,7 @@ identity is trivial.
   `NormedSpace.log (1 + s)` at `s`.
 * `NormedSpace.log_mul_of_norm_sub_one_lt_one`: `log (x * y) = log x + log y` on principal units.
 * `NormedSpace.log_pow_of_norm_sub_one_lt_one`: `log (x ^ n) = n * log x` on principal units.
+* `TauCeti.norm_pow_sub_one_lt_one`: powers of principal units are principal units.
 
 ## References
 
@@ -88,6 +88,13 @@ private theorem subst_log_productPoly {R : Type*} [CommRing R] [Algebra ℚ R] (
       logOf (1 + (productPoly c : R⟦X⟧)) := by
     rw [logOf_eq, add_sub_cancel_left]
   rw [h2, h1, logOf_mul (by simp) (by simp), logOf_rescale c (by simp), logOf_one_add_X]
+
+/-- In an ultrametric seminormed ring with `‖1‖ = 1`, powers of a principal unit are principal
+units: `‖x - 1‖ < 1` implies `‖x ^ n - 1‖ < 1`. -/
+theorem TauCeti.norm_pow_sub_one_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [IsUltrametricDist R] {x : R} (hx : ‖x - 1‖ < 1) (n : ℕ) : ‖x ^ n - 1‖ < 1 :=
+  (TauCeti.norm_pow_sub_one_le_norm_sub_one
+    (TauCeti.norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])).le n).trans_lt hx
 
 variable {E : Type*} [NormedField E] [IsUltrametricDist E]
 
@@ -172,9 +179,7 @@ theorem log_pow_of_norm_sub_one_lt_one {x : E} (hx : ‖x - 1‖ < 1) (n : ℕ) 
   induction n with
   | zero => simp [log_one]
   | succ n ih =>
-    have hx1 : ‖x‖ = 1 := TauCeti.norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])
-    rw [pow_succ, log_mul_of_norm_sub_one_lt_one
-      ((TauCeti.norm_pow_sub_one_le_norm_sub_one hx1.le n).trans_lt hx) hx, ih]
+    rw [pow_succ, log_mul_of_norm_sub_one_lt_one (TauCeti.norm_pow_sub_one_lt_one hx n) hx, ih]
     push_cast
     ring
 
