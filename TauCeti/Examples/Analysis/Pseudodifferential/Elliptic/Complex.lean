@@ -22,7 +22,8 @@ nonzero covector it is invertible, so the symbol sequence `0 → ℂ → ℂ →
 (`bijective_coefficient_extDeriv_zero_real`). At `ξ = 0` it is the zero map, as every homogeneous
 symbol is (`TauCeti.HomogeneousSymbol.zero_covector`), and the sequence is not exact
 (`not_injective_coefficient_extDeriv_zero_real_zero`): exactness is asked of the symbol complex
-only at nonzero covectors.
+only at nonzero covectors. The middle map at `ξ = 1` is multiplication by `i`
+(`TauCeti.EllipticExample.coefficient_extDeriv_zero_real_one`).
 
 **The Green multiplier of the circle Laplacian.** On the circle of length `2π`, the Green
 operator of the self-adjoint Laplacian `-∂²` on `H⁰` with domain `H²`
