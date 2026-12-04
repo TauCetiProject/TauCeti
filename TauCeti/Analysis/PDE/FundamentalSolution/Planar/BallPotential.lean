@@ -13,7 +13,6 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
-import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Uniform.Ball.LogarithmicPotential
 
 /-!
@@ -133,19 +132,14 @@ end Circle
 
 section Disc
 
-/-- The Newtonian potential of a disc of radius `R > 0` is `-(2π)⁻¹ |B(c, R)|` times the
-logarithmic potential of the uniform law on the disc. -/
+/-- The Newtonian potential of a disc of radius `R` is `-(2π)⁻¹ π R²` times the logarithmic
+potential of the uniform law on the disc. -/
 private theorem setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential (x c : ℂ)
-    {R : ℝ} (hR : 0 < R) :
+    (R : ℝ) :
     ∫ y in ball c R, planarNewtonianKernel (x - y) =
       -(2 * π)⁻¹ * (π * R ^ 2) * (Probability.uniformBallMeasure c R).logarithmicPotential x := by
-  have hcond := volume.toNNReal_smul_integral_cond_eq_setIntegral (ball c R)
-    (fun y ↦ log ‖x - y‖) measure_ball_lt_top.ne
-  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def,
-    Complex.volume_real_ball c hR.le, smul_eq_mul] at hcond
   simp_rw [planarNewtonianKernel_def]
-  rw [integral_const_mul, ← hcond, Measure.logarithmicPotential_def,
-    Probability.uniformBallMeasure_of_ne_zero hR.ne']
+  rw [integral_const_mul, Probability.setIntegral_ball_log_norm_sub_eq_logarithmicPotential]
   ring
 
 /-- **The Newtonian potential of a disc, outside the disc.** At a point `x` with `R ≤ ‖x - c‖`,
@@ -157,7 +151,7 @@ theorem setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub {x c : ℂ} {R
       volume.real (ball c R) * planarNewtonianKernel (x - c) := by
   rcases le_or_gt R 0 with hR0 | hR0
   · simp [ball_eq_empty.2 hR0]
-  rw [setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential x c hR0,
+  rw [setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential x c R,
     Probability.logarithmicPotential_uniformBallMeasure_of_le_norm_sub c hR0.le hR,
     Complex.volume_real_ball c hR0.le, planarNewtonianKernel_def]
   ring
@@ -176,7 +170,7 @@ theorem setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le {x c : ℂ} {R
       (R ^ 2 - ‖x - c‖ ^ 2) / 4 - R ^ 2 * log R / 2 := by
   rcases hx.lt_or_eq with hlt | heq
   · have hR : 0 < R := (norm_nonneg _).trans_lt hlt
-    rw [setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential x c hR,
+    rw [setIntegral_ball_planarNewtonianKernel_sub_eq_logarithmicPotential x c R,
       Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt c hlt]
     field_simp
     ring
