@@ -253,6 +253,13 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
     coeff (pullback hf D) x = coeff D (f x) :=
   Finsupp.comapDomain_apply f D hf.injOn x
 
+/-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
+support of the divisor. -/
+@[simp high, grind =]
+lemma mem_support_pullback {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} {x : X} :
+    x ∈ (pullback hf D).support ↔ f x ∈ D.support := by
+  simp only [mem_support_iff, coeff_pullback]
+
 @[simp]
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
     pullback hf (pushforward f D) = D := by
@@ -310,22 +317,6 @@ lemma degree_apply (D : WeilDivisor X) : degree D = ∑ x ∈ D.support, D x :=
   rfl
 
 @[simp]
-lemma degree_zero : degree (0 : WeilDivisor X) = 0 :=
-  map_zero degree
-
-@[simp]
-lemma degree_add (D E : WeilDivisor X) : degree (D + E) = degree D + degree E :=
-  map_add degree D E
-
-@[simp]
-lemma degree_neg (D : WeilDivisor X) : degree (-D) = -degree D :=
-  map_neg degree D
-
-@[simp]
-lemma degree_sub (D E : WeilDivisor X) : degree (D - E) = degree D - degree E :=
-  map_sub degree D E
-
-@[simp]
 lemma degree_ofPoint (x : X) : degree (ofPoint x) = 1 := by
   simp [degree, ofPoint, Finsupp.degree_single]
 
@@ -359,25 +350,6 @@ lemma weightedDegree_eq_weight (w : X → ℤ) : weightedDegree w = Finsupp.weig
 lemma weightedDegree_apply (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D = D.sum fun x n => n * w x := by
   simp only [weightedDegree_eq_weight, Finsupp.weight_apply, smul_eq_mul]
-
-@[simp]
-lemma weightedDegree_zero (w : X → ℤ) : weightedDegree w (0 : WeilDivisor X) = 0 :=
-  map_zero (weightedDegree w)
-
-@[simp]
-lemma weightedDegree_add (w : X → ℤ) (D E : WeilDivisor X) :
-    weightedDegree w (D + E) = weightedDegree w D + weightedDegree w E :=
-  map_add (weightedDegree w) D E
-
-@[simp]
-lemma weightedDegree_neg (w : X → ℤ) (D : WeilDivisor X) :
-    weightedDegree w (-D) = -weightedDegree w D :=
-  map_neg (weightedDegree w) D
-
-@[simp]
-lemma weightedDegree_sub (w : X → ℤ) (D E : WeilDivisor X) :
-    weightedDegree w (D - E) = weightedDegree w D - weightedDegree w E :=
-  map_sub (weightedDegree w) D E
 
 @[simp]
 lemma weightedDegree_ofPoint (w : X → ℤ) (x : X) :
