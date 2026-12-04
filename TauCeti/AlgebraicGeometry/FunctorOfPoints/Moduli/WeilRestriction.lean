@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.Algebra.DualNumber.TensorProduct
 public import TauCeti.Algebra.MvPolynomial.Lift
-public import TauCeti.RingTheory.WeilRestriction.Basic
+public import TauCeti.RingTheory.WeilRestriction.Functor
 
 /-!
 # Weil restriction of presheaves on algebraic affine sites
@@ -34,9 +34,11 @@ property `TauCeti.Algebra.WeilRestriction.homEquiv`.
 * `TauCeti.FunctorOfPoints.weilRestrictionRepresentableByOfHomEquiv`: the Weil restriction of
   `h_C` is represented by an `A`-algebra `R` given bijections
   `(R →ₐ[A] T) ≃ (C →ₐ[B] B ⊗[A] T)` natural in `T`.
-* `TauCeti.FunctorOfPoints.weilRestrictionRepresentableBy`,
-  `TauCeti.FunctorOfPoints.weilRestrictionCorepresentableIso`: the Weil restriction of `h_C`
-  is represented by `TauCeti.Algebra.WeilRestriction A B C`.
+* `TauCeti.FunctorOfPoints.weilRestrictionYonedaIsoFunctor`: the Weil restriction of `h_C` is
+  Tau Ceti's point functor `TauCeti.Algebra.WeilRestriction.functor A B C`.
+* `TauCeti.FunctorOfPoints.weilRestrictionCorepresentableIso`: for `B` finite projective over
+  `A`, the Weil restriction of `h_C` is represented by `TauCeti.Algebra.WeilRestriction A B C`,
+  through `TauCeti.Algebra.WeilRestriction.coyonedaIsoFunctor`.
 * `TauCeti.FunctorOfPoints.weilRestrictionBasePointsEquiv`: the `A`-points of the Weil
   restriction of `F` are the `B`-points of `F`.
 * `TauCeti.FunctorOfPoints.weilRestrictionDualNumberAffineLineIso`: along `A → A[ε]`, the Weil
@@ -181,68 +183,79 @@ end RepresentableBy
 
 section Representable
 
+open TauCeti.Algebra
+
+section PointFunctor
+
+variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
+
+/-- The Weil restriction of `h_C` is Tau Ceti's point functor `WeilRestriction.functor A B C`
+of the coordinate algebra `C`, after `(CommAlgCat A)ᵒᵖᵒᵖ ≌ CommAlgCat A`: both send `T` to
+`C →ₐ[B] B ⊗[A] T`. -/
+noncomputable def weilRestrictionYonedaIsoFunctor (C : CommAlgCat.{u} B) :
+    weilRestriction A B (yoneda.obj (op C)) ≅
+      (opOpEquivalence (CommAlgCat.{u} A)).functor ⋙ WeilRestriction.functor A B C :=
+  NatIso.ofComponents
+    (fun _ => ((opEquiv _ _).trans
+      ((ConcreteCategory.homEquiv).trans (WeilRestriction.functorObjEquiv A B C).symm)).toIso)
+    fun f => ConcreteCategory.hom_ext _ _ fun x =>
+      (WeilRestriction.functorObjEquiv_symm_map A B C f.unop.unop x.unop.hom).symm
+
+/-- The point of `WeilRestriction.functor A B C` attached to a point `f` of the Weil restriction
+of `h_C` is `f` itself, read as a map `C →ₐ[B] B ⊗[A] T`. -/
+lemma weilRestrictionYonedaIsoFunctor_hom_app (C : CommAlgCat.{u} B) (T : (CommAlgCat.{u} A)ᵒᵖ)
+    (f : (weilRestriction A B (yoneda.obj (op C))).obj (op T)) :
+    WeilRestriction.functorObjEquiv A B C
+      ((weilRestrictionYonedaIsoFunctor A B C).hom.app (op T) f) = f.unop.hom :=
+  (WeilRestriction.functorObjEquiv A B C).apply_symm_apply f.unop.hom
+
+/-- Conversely, a point `x` of `WeilRestriction.functor A B C` is the point of the Weil
+restriction of `h_C` given by the map `C →ₐ[B] B ⊗[A] T` that `x` is. -/
+lemma weilRestrictionYonedaIsoFunctor_inv_app (C : CommAlgCat.{u} B) (T : (CommAlgCat.{u} A)ᵒᵖ)
+    (x : (WeilRestriction.functor A B C).obj T.unop) :
+    ((weilRestrictionYonedaIsoFunctor A B C).inv.app (op T) x).unop.hom =
+      WeilRestriction.functorObjEquiv A B C x :=
+  (rfl)
+
+end PointFunctor
+
 variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
   [Module.Finite A B] [Module.Projective A B]
 
-open TauCeti.Algebra in
-/-- For `B` finite projective over `A`, the Weil restriction of the representable presheaf
-`h_C` of a `B`-algebra `C` is represented by the algebraic Weil restriction
-`WeilRestriction A B C`, through its universal property `WeilRestriction.homEquiv`. -/
-noncomputable def weilRestrictionRepresentableBy (C : CommAlgCat.{u} B) :
-    (weilRestriction A B (yoneda.obj (op C))).RepresentableBy
-      (op (CommAlgCat.of A (WeilRestriction A B C))) :=
-  weilRestrictionRepresentableByOfHomEquiv (fun T => WeilRestriction.homEquiv A B C T)
-    fun g h => WeilRestriction.homEquiv_comp g h.hom
-
-open TauCeti.Algebra in
-/-- The point of the Weil restriction of `h_C` attached to `g : WeilRestriction A B C ⟶ T` is
-`WeilRestriction.homEquiv g`. -/
-@[simp]
-lemma weilRestrictionRepresentableBy_homEquiv_apply (C : CommAlgCat.{u} B)
-    {T : (CommAlgCat.{u} A)ᵒᵖ} (g : T ⟶ op (CommAlgCat.of A (WeilRestriction A B C))) :
-    ((weilRestrictionRepresentableBy A B C).homEquiv g).unop.hom =
-      WeilRestriction.homEquiv A B C T.unop g.unop.hom :=
-  (rfl)
-
-open TauCeti.Algebra in
-/-- The map out of `WeilRestriction A B C` attached to a point `f` of the Weil restriction of
-`h_C` is `(WeilRestriction.homEquiv A B C T).symm f`. -/
-@[simp]
-lemma weilRestrictionRepresentableBy_homEquiv_symm_apply (C : CommAlgCat.{u} B)
-    {T : (CommAlgCat.{u} A)ᵒᵖ} (f : (weilRestriction A B (yoneda.obj (op C))).obj (op T)) :
-    ((weilRestrictionRepresentableBy A B C).homEquiv.symm f).unop.hom =
-      (WeilRestriction.homEquiv A B C T.unop).symm f.unop.hom :=
-  (rfl)
-
 /-- For `B` finite projective over `A`, the Weil restriction of `h_C` is isomorphic to the
-representable presheaf of the algebraic Weil restriction `WeilRestriction A B C`. -/
+representable presheaf of the algebraic Weil restriction `WeilRestriction A B C`. It is
+`weilRestrictionYonedaIsoFunctor` followed by the corepresentability
+`WeilRestriction.coyonedaIsoFunctor` of the point functor. -/
 noncomputable def weilRestrictionCorepresentableIso (C : CommAlgCat.{u} B) :
     weilRestriction A B (yoneda.obj (op C)) ≅
-      yoneda.obj (op (CommAlgCat.of A (TauCeti.Algebra.WeilRestriction A B C))) :=
-  (weilRestrictionRepresentableBy A B C).toIso.symm
+      yoneda.obj (op (CommAlgCat.of A (WeilRestriction A B C))) :=
+  weilRestrictionYonedaIsoFunctor A B C ≪≫
+    Functor.isoWhiskerLeft _ (WeilRestriction.coyonedaIsoFunctor A B C).symm ≪≫
+      NatIso.ofComponents (fun _ => (opEquiv _ _).symm.toIso) fun _ => rfl
 
-open TauCeti.Algebra in
 /-- The forward map of `weilRestrictionCorepresentableIso` is the inverse of
 `WeilRestriction.homEquiv`. -/
 @[simp]
 lemma weilRestrictionCorepresentableIso_hom_app (C : CommAlgCat.{u} B)
     (T : (CommAlgCat.{u} A)ᵒᵖ) (f : (weilRestriction A B (yoneda.obj (op C))).obj (op T)) :
     ((weilRestrictionCorepresentableIso A B C).hom.app (op T) f).unop.hom =
-      (WeilRestriction.homEquiv A B C T.unop).symm f.unop.hom :=
-  (rfl)
+      (WeilRestriction.homEquiv A B C T.unop).symm f.unop.hom := by
+  change ((WeilRestriction.coyonedaIsoFunctor A B C).inv.app T.unop
+    ((weilRestrictionYonedaIsoFunctor A B C).hom.app (op T) f)).hom = _
+  rw [WeilRestriction.coyonedaIsoFunctor_inv_app_apply, CommAlgCat.hom_ofHom,
+    weilRestrictionYonedaIsoFunctor_hom_app]
 
-open TauCeti.Algebra in
 /-- The inverse map of `weilRestrictionCorepresentableIso` is `WeilRestriction.homEquiv`. -/
 @[simp]
 lemma weilRestrictionCorepresentableIso_inv_app (C : CommAlgCat.{u} B)
     (T : (CommAlgCat.{u} A)ᵒᵖ) (g : T ⟶ op (CommAlgCat.of A (WeilRestriction A B C))) :
     ((weilRestrictionCorepresentableIso A B C).inv.app (op T) g).unop.hom =
       WeilRestriction.homEquiv A B C T.unop g.unop.hom :=
-  (rfl)
+  WeilRestriction.coyonedaIsoFunctor_hom_app_apply A B C
 
 instance weilRestriction_isRepresentable (C : CommAlgCat.{u} B) :
     (weilRestriction A B (yoneda.obj (op C))).IsRepresentable :=
-  (weilRestrictionRepresentableBy A B C).isRepresentable
+  (Functor.representableByEquiv.symm (weilRestrictionCorepresentableIso A B C).symm).isRepresentable
 
 end Representable
 
