@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.AnalyticSubst
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
 
@@ -39,8 +40,6 @@ identity is trivial.
 
 ## Main results
 
-* `PowerSeries.evalAt_log`: in a topological `ℚ`-algebra, the series `log (1 + X)` evaluates to
-  `NormedSpace.log (1 + s)` at `s`.
 * `NormedSpace.log_mul_of_norm_sub_one_lt_one`: `log (x * y) = log x + log y` on principal units.
 * `NormedSpace.log_pow_of_norm_sub_one_lt_one`: `log (x ^ n) = n * log x` on principal units.
 
@@ -55,20 +54,6 @@ public section
 open PowerSeries TauCeti.PowerSeries
 
 attribute [local instance] TauCeti.PowerSeries.OnOpenDisc.radius_pos
-
-/-- **The logarithm series evaluates to the logarithm.** In a topological `ℚ`-algebra, the power
-series `log (1 + X)` evaluated at `s` is `NormedSpace.log (1 + s)`: both are the sum of the series
-`∑ (-1) ^ (n + 1) sⁿ / n`. -/
-@[simp]
-theorem PowerSeries.evalAt_log {A : Type*} [CommRing A] [Algebra ℚ A] [TopologicalSpace A]
-    [IsTopologicalRing A] (s : A) :
-    (PowerSeries.log A).evalAt s = NormedSpace.log (1 + s) := by
-  rw [evalAt_def, NormedSpace.log_eq_tsum ℚ]
-  simp only [add_sub_cancel_left]
-  congr with n
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · simp [coeff_log, hn, Algebra.smul_def]
 
 /-- The polynomial `(1 + X) (1 + c X) - 1 = (1 + c) X + c X²`, whose substitution into the logarithm
 series gives the product law. -/

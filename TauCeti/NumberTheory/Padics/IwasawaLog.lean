@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Algebra.GroupWithZero.MapMul
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
@@ -53,15 +54,13 @@ from `log_p` only through its value at `p`.
 
 ## Main results
 
-* `TauCeti.map_pow_of_map_mul`, `map_zpow_of_map_mul` and `map_inv_of_map_mul`: a function that
-  is additive on nonzero products and vanishes at `1` turns powers and inverses of nonzero elements
-  into multiples and negatives.
 * `TauCeti.IsIwasawaLog.map_pow`, `map_zpow`, `map_inv`, `map_div`, `map_prod`, `map_neg` and
   `eq_zero_of_pow_eq_one`: an Iwasawa logarithm is a homomorphism from `Kˣ` to `K` that vanishes
   on the roots of unity and is even.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
+* `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
 * `TauCeti.localIwasawaLog_eq`: the value of `log_p` through any admissible pair;
   `TauCeti.localIwasawaLog_of_not_exists`: the junk value without one.
 * `TauCeti.isIwasawaLog_localIwasawaLog` and `TauCeti.existsUnique_isIwasawaLog`: existence and
@@ -145,37 +144,6 @@ section Multiplicative
 
 variable {K : Type*} [NormedField K] {ℓ : K → K}
 
-/-- A function that is additive on nonzero products and vanishes at `1` turns powers of nonzero
-elements into multiples. -/
-theorem map_pow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
-    (hone : ℓ 1 = 0) {x : K} (hx : x ≠ 0) (n : ℕ) : ℓ (x ^ n) = n * ℓ x := by
-  induction n with
-  | zero => simp [hone]
-  | succ n ih =>
-    rw [pow_succ, hmul (pow_ne_zero n hx) hx, ih]
-    push_cast
-    ring
-
-/-- A function that is additive on nonzero products and vanishes at `1` turns inverses of nonzero
-elements into negatives. -/
-theorem map_inv_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
-    (hone : ℓ 1 = 0) {x : K} (hx : x ≠ 0) : ℓ x⁻¹ = -ℓ x := by
-  have h := hmul hx (inv_ne_zero hx)
-  rw [mul_inv_cancel₀ hx, hone] at h
-  linear_combination -h
-
-/-- A function that is additive on nonzero products and vanishes at `1` turns integer powers of
-nonzero elements into multiples. -/
-theorem map_zpow_of_map_mul (hmul : ∀ {x y : K}, x ≠ 0 → y ≠ 0 → ℓ (x * y) = ℓ x + ℓ y)
-    (hone : ℓ 1 = 0) {x : K} (hx : x ≠ 0) (n : ℤ) : ℓ (x ^ n) = n * ℓ x := by
-  rcases n.eq_nat_or_neg with ⟨n, rfl | rfl⟩
-  · rw [zpow_natCast, map_pow_of_map_mul hmul hone hx]
-    norm_cast
-  · rw [zpow_neg, zpow_natCast, map_inv_of_map_mul hmul hone (pow_ne_zero n hx),
-      map_pow_of_map_mul hmul hone hx]
-    push_cast
-    ring
-
 /-- For a function additive on nonzero products that agrees with the logarithm series on the
 open unit disc, an admissible pair `(N, m)` of `x` gives `N ℓ x - m ℓ p = log (x ^ N p ^ (-m))`. -/
 private theorem natCast_mul_sub_eq_log
@@ -188,7 +156,7 @@ private theorem natCast_mul_sub_eq_log
   rw [add_sub_cancel] at hu
   rcases eq_or_ne m 0 with rfl | hm
   · rw [neg_zero, zpow_zero, mul_one] at hu ⊢
-    rw [← hu, map_pow_of_map_mul hmul hone hx]
+    rw [← hu, map_pow_of_map_mul hmul hone hx, nsmul_eq_mul]
     simp
   -- A nonzero exponent forces `p ≠ 0`, since otherwise `x ^ N p ^ (-m) - 1 = -1`.
   have hp : (p : K) ≠ 0 := by
@@ -196,7 +164,7 @@ private theorem natCast_mul_sub_eq_log
     rw [hp, zero_zpow _ (neg_ne_zero.mpr hm), mul_zero, zero_sub, norm_neg, norm_one] at h
     exact lt_irrefl _ h
   rw [← hu, hmul (pow_ne_zero N hx) (zpow_ne_zero _ hp), map_pow_of_map_mul hmul hone hx,
-    map_zpow_of_map_mul hmul hone hp]
+    map_zpow_of_map_mul hmul hone hp, nsmul_eq_mul, zsmul_eq_mul]
   push_cast
   ring
 
@@ -216,12 +184,12 @@ theorem map_of_norm_sub_one_lt_one (hL : IsIwasawaLog p L) {x : K} (hx : ‖x - 
   simpa using hL.map_one_add hx
 
 /-- An Iwasawa logarithm turns powers of nonzero elements into multiples. -/
-theorem map_pow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℕ) : L (x ^ n) = n * L x :=
-  map_pow_of_map_mul hL.map_mul hL.map_one hx n
+theorem map_pow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℕ) : L (x ^ n) = n * L x := by
+  rw [map_pow_of_map_mul hL.map_mul hL.map_one hx n, nsmul_eq_mul]
 
 /-- An Iwasawa logarithm turns integer powers of nonzero elements into multiples. -/
-theorem map_zpow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℤ) : L (x ^ n) = n * L x :=
-  map_zpow_of_map_mul hL.map_mul hL.map_one hx n
+theorem map_zpow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℤ) : L (x ^ n) = n * L x := by
+  rw [map_zpow_of_map_mul hL.map_mul hL.map_one hx n, zsmul_eq_mul]
 
 /-- An Iwasawa logarithm turns inverses of nonzero elements into negatives. -/
 theorem map_inv (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) : L x⁻¹ = -L x :=
@@ -318,6 +286,17 @@ omit [Fact p.Prime] [NormedAlgebra ℚ_[p] K] in
 private theorem mul_zpow_neg_pow (x : K) (m : ℤ) (k : ℕ) :
     (x * (p : K) ^ (-m)) ^ k = x ^ k * (p : K) ^ (-(m * k)) := by
   rw [mul_pow, ← zpow_natCast ((p : K) ^ (-m)), ← zpow_mul, neg_mul]
+
+/-- The Iwasawa logarithm vanishes at `1`: an admissible pair `(N, m)` of `1` has `m = 0`. -/
+@[simp]
+theorem localIwasawaLog_one : localIwasawaLog p K 1 = 0 := by
+  unfold localIwasawaLog
+  split_ifs with h
+  · have hm := mul_eq_mul_of_admissible h.choose_spec.2.choose_spec
+      (by simp : ‖(1 : K) ^ 1 * (p : K) ^ (-(0 : ℤ)) - 1‖ < 1)
+    rw [Nat.cast_one, mul_one, zero_mul] at hm
+    rw [hm, one_pow, neg_zero, zpow_zero, mul_one, log_one, mul_zero]
+  · rfl
 
 variable [CompleteSpace K]
 
