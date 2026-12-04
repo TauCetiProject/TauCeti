@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
 
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapEquiv
+
 /-!
 # The trace and the normalised average of a Galois orbit of points
 
@@ -30,7 +32,6 @@ or with the average, which differ by the factor `h ^ 2` in every height.
 
 ## Main results
 
-* `WeierstrassCurve.Affine.Point.map_toAlgHom_mul`: `Gal(L/K)` acts on `W(L)`.
 * `WeierstrassCurve.Affine.Point.baseChange_trace`: the base change of `Tr_{L/K}(P)` to `L` is
   the sum of the conjugates of `P`.
 * `WeierstrassCurve.Affine.Point.trace_baseChange`: the trace of a point of `W(K)` is `h` times
@@ -56,14 +57,6 @@ variable {R : Type*} [CommRing R] {W : WeierstrassCurve R} (K L : Type*) [Field 
   [DecidableEq K] [DecidableEq L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
   [FiniteDimensional K L] [IsGalois K L]
 
-omit [DecidableEq K] [FiniteDimensional K L] [IsGalois K L] in
-/-- **`Gal(L/K)` acts on points**: the point map along a product of automorphisms is the
-composite of the point maps. -/
-theorem map_toAlgHom_mul (σ τ : Gal(L/K)) (P : (W⁄L).toAffine.Point) :
-    map (σ * τ).toAlgHom P = map σ.toAlgHom (map τ.toAlgHom P) := by
-  rw [map_map]
-  exact congrArg (map · P) (AlgHom.ext fun x ↦ by simp [AlgEquiv.mul_apply])
-
 omit [DecidableEq K] [IsGalois K L] in
 /-- Conjugating the sum of the conjugates of a point permutes its summands. -/
 private theorem map_sum_map (τ : Gal(L/K)) (P : (W⁄L).toAffine.Point) :
@@ -74,7 +67,7 @@ private theorem map_sum_map (τ : Gal(L/K)) (P : (W⁄L).toAffine.Point) :
 /-- The sum of the conjugates of a point is the base change of a point over `K`. -/
 private theorem sum_map_mem_range_baseChange (P : (W⁄L).toAffine.Point) :
     ∑ σ : Gal(L/K), map σ.toAlgHom P ∈ (baseChange (W' := W) K L).range :=
-  (mem_range_baseChange_iff_fixed _).2 fun τ ↦ map_sum_map K L τ P
+  AddMonoidHom.mem_range.2 ((mem_range_baseChange_iff_fixed _).2 fun τ ↦ map_sum_map K L τ P)
 
 /-- **The trace of a point** over a finite Galois extension `L/K`: the point of `W(K)` whose base
 change to `L` is the sum `∑_{σ ∈ Gal(L/K)} σ P` of the conjugates of `P`. -/
@@ -116,6 +109,11 @@ rational space `ℚ ⊗[ℤ] W(K)`. -/
 noncomputable def average : (W⁄L).toAffine.Point →+ ℚ ⊗[ℤ] (W⁄K).toAffine.Point :=
   (TensorProduct.mk ℤ ℚ _ (Module.finrank K L : ℚ)⁻¹).toAddMonoidHom.comp (trace K L)
 
+omit [DecidableEq K] [DecidableEq L] [IsGalois K L] in
+/-- The degree `[L : K]` is nonzero in `ℚ`. -/
+private theorem finrank_ne_zero : (Module.finrank K L : ℚ) ≠ 0 :=
+  Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
+
 /-- The average of `P` is `[L : K]⁻¹ ⊗ Tr_{L/K}(P)`. -/
 theorem average_apply (P : (W⁄L).toAffine.Point) :
     average K L P = (Module.finrank K L : ℚ)⁻¹ ⊗ₜ trace K L P := by
@@ -124,15 +122,13 @@ theorem average_apply (P : (W⁄L).toAffine.Point) :
 /-- **The average is the trace divided by the degree**: `[L : K] • Av(P) = 1 ⊗ Tr_{L/K}(P)`. -/
 theorem finrank_smul_average (P : (W⁄L).toAffine.Point) :
     (Module.finrank K L : ℚ) • average K L P = 1 ⊗ₜ trace K L P := by
-  rw [average_apply, TensorProduct.smul_tmul', smul_eq_mul,
-    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Module.finrank_pos.ne')]
+  simp [average_apply, TensorProduct.smul_tmul', finrank_ne_zero K L]
 
 /-- **The average of a point of `W(K)` is that point.** -/
 @[simp]
 theorem average_baseChange (Q : (W⁄K).toAffine.Point) :
     average K L (baseChange K L Q) = 1 ⊗ₜ Q := by
-  rw [average_apply, trace_baseChange, ← Nat.cast_smul_eq_nsmul ℤ, ← TensorProduct.smul_tmul,
-    zsmul_eq_mul, Int.cast_natCast, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Module.finrank_pos.ne')]
+  simp [average_apply, TensorProduct.smul_tmul', finrank_ne_zero K L]
 
 /-- **Conjugate points have the same average.** -/
 @[simp]
