@@ -33,7 +33,9 @@ homomorphism `K₀(A) → K₀(B)` through the unitization `Unitization.starMap 
 ## Main statements
 
 * `TauCeti.UnitizationKZero.map_id` and `TauCeti.UnitizationKZero.map_comp`: functoriality.
-* `TauCeti.UnitizationKZero.map_zero`: the zero homomorphism induces zero on `K₀`.
+* `TauCeti.UnitizationKZero.map_zero`: the zero homomorphism induces zero on `K₀`, and so
+  `TauCeti.UnitizationKZero.map_comp_map_eq_zero`: star homomorphisms composing to zero induce
+  homomorphisms composing to zero.
 * `TauCeti.UnitizationKZero.augmentation_comp_inl`: the scalar inclusion splits `K₀(ε)`.
 * `TauCeti.UnitizationKZero.augmentation_comp_map_starMap`: `K₀(ε)` is natural for unitized star
   homomorphisms.
@@ -243,6 +245,12 @@ theorem map_zero : map (0 : A →⋆ₙₐ[R] B) = 0 := by
   ext v
   rw [coe_map, h, ProjectionKZero.map_comp, ← augmentation_def, ← inl_def]
   simp [(mem_iff _).1 v.property]
+
+/-- **Complexes.** If `ψ ∘ φ = 0`, the composite `K₀(A) → K₀(B) → K₀(C)` of the induced
+homomorphisms is zero. -/
+theorem map_comp_map_eq_zero {ψ : B →⋆ₙₐ[R] C} {φ : A →⋆ₙₐ[R] B} (h : ψ.comp φ = 0) :
+    (map ψ).comp (map φ) = 0 := by
+  rw [← map_comp, h, map_zero]
 
 end map
 

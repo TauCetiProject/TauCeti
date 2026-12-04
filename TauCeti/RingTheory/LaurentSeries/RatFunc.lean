@@ -26,10 +26,11 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 
 ## Main results
 
-* `RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
-* `RatFunc.isScalarTower_laurentSeries_algebra`, `RatFunc.isScalarTower_laurentSeries`:
-  the scalar tower for the algebra-map and coefficientwise actions of `K` on `K⸨X⸩`.
-* `RatFunc.transcendental_coe`: the Laurent expansion of a nonconstant rational function is
+* `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
+* `TauCeti.RatFunc.isScalarTower_laurentSeries_algebra`,
+  `TauCeti.RatFunc.isScalarTower_laurentSeries`: the scalar tower for the algebra-map and
+  coefficientwise actions of `K` on `K⸨X⸩`.
+* `TauCeti.RatFunc.transcendental_coe`: the Laurent expansion of a nonconstant rational function is
   transcendental over the constants.
 * `LaurentSeries.expand_algebraMap_ratFunc` and `LaurentSeries.expand_comp_algebraMap_ratFunc`:
   evaluating `r(X ^ N)` in `K⸨X⸩` agrees with applying `LaurentSeries.expand K N` to `r`.
@@ -43,7 +44,9 @@ public section
 
 open scoped LaurentSeries
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*} [Field K]
 
@@ -76,7 +79,7 @@ theorem transcendental_coe {p : RatFunc K} (hp : ¬∃ c, p = C c) :
   (transcendental_algebraMap_iff (algebraMap (RatFunc K) K⸨X⸩).injective).mpr
     (p.transcendental_of_ne_C hp)
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace LaurentSeries
 
@@ -89,7 +92,7 @@ theorem expand_comp_algebraMap_ratFunc {K : Type*} [Field K] (N : ℕ+) :
   refine IsLocalization.ringHom_ext (K[X])⁰ (Polynomial.ringHom_ext' ?_ ?_)
   · refine RingHom.ext fun a ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      RatFunc.algebraMap_C, RatFunc.expand_C, RatFunc.coe_C, ← algebraMap_apply,
+      RatFunc.algebraMap_C, RatFunc.expand_C, TauCeti.RatFunc.coe_C, ← algebraMap_apply,
       AlgHom.commutes]
   · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       RatFunc.algebraMap_X, RatFunc.expand_X, map_pow, RatFunc.coe_X, expand_single,
@@ -149,7 +152,7 @@ theorem rescale_eq_self_iff_mem_range_C {q : Kˣ} (hq : ¬ IsOfFinOrder q) (f : 
   · intro hf
     obtain ⟨c, hc⟩ := (TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C hq
       (algebraMap (RatFunc K) K⸨X⸩ f)).mp (by simp [hf])
-    exact ⟨c, (algebraMap (RatFunc K) K⸨X⸩).injective ((coe_C c).trans hc)⟩
+    exact ⟨c, (algebraMap (RatFunc K) K⸨X⸩).injective ((TauCeti.RatFunc.coe_C c).trans hc)⟩
   · rintro ⟨c, rfl⟩
     simp
 

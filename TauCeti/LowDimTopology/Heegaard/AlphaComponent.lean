@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
 public import TauCeti.LowDimTopology.Heegaard.Swap
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Tactic.Ring
 
 /-!
@@ -223,6 +224,14 @@ theorem alphaComponentDomain_apply [Decidable (H.SameAlphaComponent r r₀)] :
   split_ifs with h
   exacts [alphaComponentDomain_of_sameAlphaComponent h,
     alphaComponentDomain_of_not_sameAlphaComponent h]
+
+/-- The domain of a component of `Σ - α` is nonnegative. -/
+theorem alphaComponentDomain_nonneg : 0 ≤ H.alphaComponentDomain r₀ :=
+  Set.indicator_nonneg fun _ _ => zero_le_one
+
+/-- The domain of a component of `Σ - α` has multiplicity at most one at every region. -/
+theorem alphaComponentDomain_le_one : H.alphaComponentDomain r₀ ≤ 1 :=
+  Set.indicator_le_self' fun _ _ => zero_le_one
 
 @[simp]
 theorem alphaComponentDomain_self (r₀ : Region) : H.alphaComponentDomain r₀ r₀ = 1 :=

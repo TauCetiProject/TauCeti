@@ -53,7 +53,12 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
 * `Matrix.GeneralLinearGroup.realImage_ofEuclideanCLE`: the image of `ℝⁿ` under the matrix of a
   continuous linear automorphism of `ℂⁿ` is its image under the automorphism.
 * `TauCeti.im_inner_eq_zero_of_mem_realImage`: the subspace `U ℝⁿ` is isotropic for
-  `Im ⟪·, ·⟫` when `U` is unitary.
+  `Im ⟪·, ·⟫` when `U` is unitary; in matrix form, the columns of a unitary `U` are orthonormal
+  for `Re ⟪·, ·⟫` and orthogonal for `Im ⟪·, ·⟫`
+  (`Matrix.map_re_conjTranspose_mul_self_of_mem_unitaryGroup`,
+  `Matrix.map_im_conjTranspose_mul_self_of_mem_unitaryGroup`).
+* `Matrix.det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero`: a frame whose columns are
+  real-linearly independent and orthogonal for `Im ⟪·, ·⟫` is invertible.
 * `Matrix.lagrangianChartFrame`: the complex matrix `S + i` of a real matrix `S`, invertible for
   symmetric `S` (`Matrix.det_lagrangianChartFrame_ne_zero`).
 * `Matrix.lagrangianChart`: the subspace `{S y + i y | y ∈ ℝⁿ}`, with its membership criterion
@@ -222,6 +227,60 @@ theorem isMaximalTotallyReal_realImage_iff {M : Matrix n n ℂ} :
   intro w
   obtain ⟨x, hx⟩ := hle (h.sup_eq_top ▸ Submodule.mem_top : WithLp.toLp 2 w ∈ _)
   exact ⟨x.ofLp, by simpa using congrArg WithLp.ofLp hx⟩
+
+/-- **A Lagrangian frame is invertible.** If the columns of `M` are pairwise orthogonal for the
+symplectic form `Im ⟪·, ·⟫`, so that `M ℝⁿ` is isotropic, and linearly independent over `ℝ`, then
+`M` is invertible: `M ℝⁿ` is then Lagrangian, hence totally real. -/
+theorem det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero {M : Matrix n n ℂ}
+    (hM : (Mᴴ * M).map Complex.im = 0)
+    (hinj : ∀ x : n → ℝ, M *ᵥ (fun k ↦ (x k : ℂ)) = 0 → x = 0) : M.det ≠ 0 := by
+  intro hdet
+  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
+  -- Write `v = x + i y` with `x`, `y` real, and `a = M x`, `b = M y`, so that `a = -i b`.
+  set x : n → ℝ := fun k ↦ (v k).re
+  set y : n → ℝ := fun k ↦ (v k).im
+  set a := M *ᵥ fun k ↦ (x k : ℂ)
+  set b := M *ᵥ fun k ↦ (y k : ℂ)
+  have hab : a = -(Complex.I • b) := by
+    have hv' : v = (fun k ↦ (x k : ℂ)) + Complex.I • fun k ↦ (y k : ℂ) := by
+      ext k; apply Complex.ext <;> simp [x, y]
+    rw [hv', mulVec_add, mulVec_smul] at hv
+    exact eq_neg_of_add_eq_zero_left hv
+  -- `⟪a, b⟫ = xᵀ (Mᴴ M) y` is real, since `x`, `y` and `Mᴴ M` are; but it is `i ‖b‖²`, so `b = 0`.
+  have him : (star a ⬝ᵥ b).im = 0 := by
+    have hM' (i j : n) : ((Mᴴ * M) i j).im = 0 := by simpa using congrFun (congrFun hM i) j
+    have : star a ⬝ᵥ b = (fun k ↦ (x k : ℂ)) ⬝ᵥ (Mᴴ * M) *ᵥ fun k ↦ (y k : ℂ) := by
+      simp only [a, b, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+      congr 1
+      ext k
+      simp
+    rw [this]
+    simp [dotProduct, mulVec, Complex.im_sum, hM']
+  have hb : b = 0 := by
+    open scoped ComplexOrder in
+    refine dotProduct_star_self_eq_zero.1 (Complex.ext ?_ ?_)
+    · simpa [hab, smul_dotProduct] using him
+    · exact (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg b)).2.symm
+  have hx := hinj x (by simp [a, hab, hb])
+  have hy := hinj y hb
+  exact hv0 (by
+    ext k
+    apply Complex.ext
+    · simpa [x] using congrFun hx k
+    · simpa [y] using congrFun hy k)
+
+/-- The columns of a unitary matrix are orthonormal for `Re ⟪·, ·⟫`. -/
+theorem map_re_conjTranspose_mul_self_of_mem_unitaryGroup {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) : (Uᴴ * U).map Complex.re = 1 := by
+  rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hU,
+    Matrix.map_one _ Complex.zero_re Complex.one_re]
+
+/-- The columns of a unitary matrix are orthogonal for the symplectic form `Im ⟪·, ·⟫`. -/
+theorem map_im_conjTranspose_mul_self_of_mem_unitaryGroup {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) : (Uᴴ * U).map Complex.im = 0 := by
+  rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hU]
+  ext i j
+  by_cases h : i = j <;> simp [h]
 
 /-- A real matrix maps `ℝⁿ` into itself. -/
 theorem realImage_map_ofReal_le (N : Matrix n n ℝ) :

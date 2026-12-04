@@ -8,13 +8,18 @@ module
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 
 /-!
 # Lagrange nodes on simplices
 
 Over a field of characteristic zero, the positive-degree Lagrange nodes have barycentric
-coordinates `α i / k`, where `α` is a nonnegative integer multi-index of sum `k`. Different
+coordinates `α i / k`, where `α` is a nonnegative integer multi-index of sum `k`; relative to a
+simplex spanning the space these are the coordinates of the node in the affine basis of its
+vertices (`Affine.Simplex.coord_affineBasis_node`). Of two distinct multi-indices of the same
+degree, each has an entry smaller than the corresponding entry of the other
+(`TauCeti.LatticeIndex.exists_lt_of_ne`). Different
 multi-indices give distinct nodes, and at positive degree the nodes commute with injective affine
 maps. Over an ordered field, positive-degree nodes lie in the closed simplex and belong to a face
 exactly when their coordinates outside that face vanish. These facts identify the degrees of
@@ -77,6 +82,14 @@ theorem entry_le (α : LatticeIndex d k) (i : Fin (d + 1)) : α.val i ≤ k := b
   calc
     α.val i ≤ ∑ j, α.val j := single_le_sum (fun j _ ↦ Nat.zero_le (α.val j)) (mem_univ i)
     _ = k := α.sum_eq
+
+/-- Of two distinct multi-indices of the same degree, the first has an entry smaller than the
+corresponding entry of the second. -/
+theorem exists_lt_of_ne {α β : LatticeIndex d k} (h : α ≠ β) : ∃ i, α.val i < β.val i := by
+  by_contra! hle
+  refine h (Subtype.ext (funext fun i ↦ ?_))
+  have heq := (sum_eq_sum_iff_of_le fun i _ ↦ hle i).mp (β.sum_eq.trans α.sum_eq.symm)
+  exact (heq i (mem_univ i)).symm
 
 /-- The normalized entries are barycentric weights when the degree is positive. -/
 theorem sum_div_eq_one {R : Type*} [Field R] [CharZero R] (α : LatticeIndex d k) (hk : 0 < k) :
@@ -185,6 +198,15 @@ theorem node_mem_closedInterior [LinearOrder R] [IsStrictOrderedRing R]
   rw [K.node_eq_affineCombination hk α,
     K.affineCombination_mem_closedInterior_iff (α.sum_div_eq_one (R := R) hk)]
   exact α.div_mem_Icc (R := R)
+
+/-- At positive degree, the barycentric coordinates of the node indexed by `α` relative to a
+spanning simplex are `α i / k`. -/
+@[simp]
+theorem coord_affineBasis_node [CharZero R] (K : Affine.Simplex R V d)
+    (hK : affineSpan R (Set.range K.points) = ⊤) (hk : 0 < k) (α : LatticeIndex d k)
+    (i : Fin (d + 1)) : (K.affineBasis hK).coord i (K.node k α) = (α.val i : R) / k := by
+  rw [K.node_eq_affineCombination hk α,
+    K.coord_affineBasis_affineCombination hK (α.sum_div_eq_one (R := R) hk)]
 
 /-- Lagrange nodes commute with injective affine maps at positive degree. -/
 @[simp]
