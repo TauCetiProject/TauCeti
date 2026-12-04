@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.IdealSheaf
+public import TauCeti.AlgebraicGeometry.Curves.Basic
+import TauCeti.AlgebraicGeometry.Curves.Degree.Normalization
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.Curves.Normalization
@@ -27,6 +29,9 @@ The comparison uses the twisted ideal sequence
 three on `X` and degree two on `D`. The vanishing of `H²(D, L|D)` makes the
 connecting map cut off by the degree-three truncation zero.
 
+When the divisor is an integral proper curve, possibly singular, its degree can be read on the
+normalization of the curve, which is regular.
+
 ## Main results
 
 * `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf`: the surface intersection of
@@ -39,6 +44,9 @@ connecting map cut off by the degree-three truncation zero.
 * `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum`: when a second effective
   Cartier divisor meets the curve properly, the pairing is the residue-degree-weighted sum of local
   intersection lengths.
+* `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_eulerDegree_pullback_fromNormalization`:
+  when `V(I)` is an integral proper curve, the pairing is the degree of the pullback to the
+  normalization of `V(I)`.
 
 ## References
 
@@ -170,5 +178,23 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum
   rw [classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim,
     LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_isClosedImmersion
       k I.subschemeι hJ hJI, I.ker_subschemeι]
+
+/-- **The surface pairing on the normalization of a Cartier curve.** For an effective Cartier
+divisor `C = V(I)` on a projective scheme over `k` which is an integral proper curve over `k`,
+possibly singular, the surface intersection of `𝒪_X(C)` with a line-bundle class is the degree of
+the class pulled back along the normalization `C' ⟶ C ⟶ X`. -/
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_eulerDegree_pullback_fromNormalization
+    [I.subscheme.IsCurveOver k]
+    [(I.subscheme.fromSpecStalk (genericPoint I.subscheme)).normalization.Over (Spec (.of k))]
+    [(I.subscheme.fromSpecStalk (genericPoint I.subscheme)).fromNormalization.IsOver
+      (Spec (.of k))]
+    (a : LineBundleClass X) :
+    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a =
+      LineBundleClass.eulerDegree k (LineBundleClass.pullback
+        ((I.subscheme.fromSpecStalk (genericPoint I.subscheme)).fromNormalization ≫
+          I.subschemeι) a) := by
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI
+    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le, LineBundleClass.intersectionNumber_def,
+    ← LineBundleClass.pullback_comp, LineBundleClass.eulerDegree_pullback_fromNormalization]
 
 end TauCeti.AlgebraicGeometry.Chow
