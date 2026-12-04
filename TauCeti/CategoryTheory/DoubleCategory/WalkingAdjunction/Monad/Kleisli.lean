@@ -43,7 +43,7 @@ open TauCeti.AugmentedSimplexCategory _root_.AugmentedSimplexCategory
 
 /-- Realization intertwines the bottom-vertex monad and the postcomposition
 monad. The comparison consists of the equalities of their free path boundaries. -/
-def simplexMonadComparison :
+def plusSimplexMonadComparison :
     (adjoinBotAdjunction.toMonad : AugmentedSimplexCategory ⥤ AugmentedSimplexCategory) ⋙
       plusSimplex ≅ plusSimplex ⋙
         ((adjunction.postcomp plus).toMonad : (plus ⟶ plus) ⥤ (plus ⟶ plus)) :=
@@ -52,33 +52,36 @@ def simplexMonadComparison :
 /-- The comparison at an ordinal identifies its realized extension with the
 realized path followed by `f,g`. -/
 @[simp]
-theorem simplexMonadComparison_hom_app (X : AugmentedSimplexCategory) :
-    simplexMonadComparison.hom.app X = eqToHom (plusSimplex_obj_adjoinBot X) := by
+theorem plusSimplexMonadComparison_hom_app (X : AugmentedSimplexCategory) :
+    plusSimplexMonadComparison.hom.app X = eqToHom (plusSimplex_obj_adjoinBot X) := by
   exact eqToHom_app adjoinBot_forgetBot_comp_plusSimplex X
 
 /-- The inverse comparison removes the same free path boundary transport. -/
 @[simp]
-theorem simplexMonadComparison_inv_app (X : AugmentedSimplexCategory) :
-    simplexMonadComparison.inv.app X = eqToHom (plusSimplex_obj_adjoinBot X).symm := by
+theorem plusSimplexMonadComparison_inv_app (X : AugmentedSimplexCategory) :
+    plusSimplexMonadComparison.inv.app X = eqToHom (plusSimplex_obj_adjoinBot X).symm := by
   exact eqToHom_app adjoinBot_forgetBot_comp_plusSimplex.symm X
 
 /-- The comparison respects insertion of the bottom vertex. -/
-theorem simplexMonadComparison_unit (X : AugmentedSimplexCategory) :
+theorem plusSimplexMonadComparison_unit (X : AugmentedSimplexCategory) :
     plusSimplex.map (adjoinBotAdjunction.toMonad.η.app X) ≫
-      simplexMonadComparison.hom.app X =
+      plusSimplexMonadComparison.hom.app X =
         (adjunction.postcomp plus).toMonad.η.app (plusSimplex.obj X) := by
-  rw [simplexMonadComparison_hom_app]
+  rw [plusSimplexMonadComparison_hom_app]
   exact (comp_eqToHom_iff (plusSimplex_obj_adjoinBot X) _ _).2
     (plusSimplex_map_adjoinBotAdjunction_unit_app X)
 
 /-- The comparison respects collapse of two successive bottom vertices. -/
-theorem simplexMonadComparison_mul (X : AugmentedSimplexCategory) :
+theorem plusSimplexMonadComparison_mul (X : AugmentedSimplexCategory) :
     plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app X) ≫
-      simplexMonadComparison.hom.app X =
-        simplexMonadComparison.hom.app (adjoinBotAdjunction.toMonad.obj X) ≫
-          (adjunction.postcomp plus).toMonad.map (simplexMonadComparison.hom.app X) ≫
+      plusSimplexMonadComparison.hom.app X =
+        plusSimplexMonadComparison.hom.app (adjoinBotAdjunction.toMonad.obj X) ≫
+          (adjunction.postcomp plus).toMonad.map (plusSimplexMonadComparison.hom.app X) ≫
             (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj X) := by
-  simp only [simplexMonadComparison_hom_app]
+  simp only [plusSimplexMonadComparison_hom_app]
+  -- The comparison components use concrete path boundaries: erw unfolds
+  -- adjoinBotAdjunction.toMonad.obj to (adjoinBot ⋙ forgetBot).obj and the
+  -- postcomposition monad's object map to p ↦ (p ≫ f) ≫ g.
   erw [eqToHom_map]
   apply (comp_eqToHom_iff (plusSimplex_obj_adjoinBot X) _ _).2
   -- Normalize the two monad endofunctors to their free path boundaries; otherwise
@@ -89,6 +92,8 @@ theorem simplexMonadComparison_mul (X : AugmentedSimplexCategory) :
         (plusSimplex_obj_adjoinBot X)) ≫
       (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj X)) ≫
         eqToHom (plusSimplex_obj_adjoinBot X).symm
+  -- erw reduces the source of the postcomposition monad multiplication from
+  -- its iterated object map to (((p ≫ f) ≫ g) ≫ f) ≫ g before composing transports.
   erw [eqToHom_trans_assoc, Category.assoc]
   exact plusSimplex_map_adjoinBotAdjunction_toMonad_μ_app X
 
@@ -96,51 +101,51 @@ theorem simplexMonadComparison_mul (X : AugmentedSimplexCategory) :
 identifying the target with the path followed by the generating adjoint pair.
 The object map computes to index the underlying arrow formulas. -/
 @[expose]
-def simplexKleisli : Kleisli adjoinBotAdjunction.toMonad ⥤
+def plusSimplexKleisli : Kleisli adjoinBotAdjunction.toMonad ⥤
     Kleisli (adjunction.postcomp plus).toMonad :=
-  plusSimplex.mapKleisli _ _ simplexMonadComparison.hom
-    simplexMonadComparison_unit simplexMonadComparison_mul
+  plusSimplex.mapKleisli _ _ plusSimplexMonadComparison.hom
+    plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul
 
 /-- Realization on the Kleisli categories is fully faithful and bijective on objects. -/
-instance : simplexKleisli.IsIso :=
-  inferInstanceAs (plusSimplex.mapKleisli _ _ simplexMonadComparison.hom
-    simplexMonadComparison_unit simplexMonadComparison_mul).IsIso
+instance : plusSimplexKleisli.IsIso :=
+  inferInstanceAs (plusSimplex.mapKleisli _ _ plusSimplexMonadComparison.hom
+    plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul).IsIso
 
 /-- The two monads have strictly isomorphic Kleisli categories. -/
-def simplexKleisliIso : IsoCat (Kleisli adjoinBotAdjunction.toMonad)
+def plusSimplexKleisliIso : IsoCat (Kleisli adjoinBotAdjunction.toMonad)
     (Kleisli (adjunction.postcomp plus).toMonad) :=
-  simplexKleisli.asIsomorphism
+  plusSimplexKleisli.asIsomorphism
 
 @[simp]
-theorem simplexKleisliIso_functor : simplexKleisliIso.functor = simplexKleisli := (rfl)
+theorem plusSimplexKleisliIso_functor : plusSimplexKleisliIso.functor = plusSimplexKleisli := (rfl)
 
 /-- The underlying object of a realized Kleisli object is its positive path. -/
 @[simp]
-theorem simplexKleisli_obj_of (X : Kleisli adjoinBotAdjunction.toMonad) :
-    (simplexKleisli.obj X).of = plusSimplex.obj X.of := (rfl)
+theorem plusSimplexKleisli_obj_of (X : Kleisli adjoinBotAdjunction.toMonad) :
+    (plusSimplexKleisli.obj X).of = plusSimplex.obj X.of := (rfl)
 
 /-- A realized Kleisli arrow has the explicit free path target transport. -/
 @[simp]
-theorem simplexKleisli_map_of {X Y : Kleisli adjoinBotAdjunction.toMonad} (α : X ⟶ Y) :
-    (simplexKleisli.map α).of =
+theorem plusSimplexKleisli_map_of {X Y : Kleisli adjoinBotAdjunction.toMonad} (α : X ⟶ Y) :
+    (plusSimplexKleisli.map α).of =
       plusSimplex.map α.of ≫ eqToHom (plusSimplex_obj_adjoinBot Y.of) := by
-  exact congrArg (plusSimplex.map α.of ≫ ·) (simplexMonadComparison_hom_app Y.of)
+  exact congrArg (plusSimplex.map α.of ≫ ·) (plusSimplexMonadComparison_hom_app Y.of)
 
 /-- The inverse recovers the ordinal of old vertices by interpreting the
 underlying positive path. In particular the empty path gives the empty ordinal. -/
 @[simp]
-theorem simplexKleisliIso_inverse_obj_of
+theorem plusSimplexKleisliIso_inverse_obj_of
     (X : Kleisli (adjunction.postcomp plus).toMonad) :
-    (simplexKleisliIso.inverse.obj X).of = plusOrdinal.obj X.of := by
+    (plusSimplexKleisliIso.inverse.obj X).of = plusOrdinal.obj X.of := by
   apply plusSimplex_obj_bijective.injective
-  exact (congrArg Kleisli.of (simplexKleisliIso.objEquiv.apply_symm_apply X)).trans
+  exact (congrArg Kleisli.of (plusSimplexKleisliIso.objEquiv.apply_symm_apply X)).trans
     (Functor.congr_obj plusOrdinal_comp_plusSimplex X.of).symm
 
 /-- Realizing free Kleisli arrows agrees with forming free arrows after realization. -/
-theorem toKleisli_comp_simplexKleisli :
-    Kleisli.Adjunction.toKleisli adjoinBotAdjunction.toMonad ⋙ simplexKleisli =
+theorem toKleisli_comp_plusSimplexKleisli :
+    Kleisli.Adjunction.toKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplexKleisli =
       plusSimplex ⋙ Kleisli.Adjunction.toKleisli (adjunction.postcomp plus).toMonad :=
-  plusSimplex.toKleisli_comp_mapKleisli _ _ simplexMonadComparison.hom
-    simplexMonadComparison_unit simplexMonadComparison_mul
+  plusSimplex.toKleisli_comp_mapKleisli _ _ plusSimplexMonadComparison.hom
+    plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul
 
 end TauCeti.WalkingAdjunction
