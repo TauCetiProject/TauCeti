@@ -98,6 +98,18 @@ theorem mem_symmetricPart_iff :
 theorem zero_mem_symmetricPart : (0 : V →L[ℝ] V) ∈ G.symmetricPart :=
   ⟨.zero _, zero_mem_linearLieAlgebra⟩
 
+/-- The exponential of an element of the symmetric part is an element of `G`. -/
+theorem exists_mem_eq_exp_of_mem_symmetricPart (hA : A ∈ G.symmetricPart) :
+    ∃ g ∈ G, (g : V →L[ℝ] V) = exp A := by
+  simpa using (mem_symmetricPart_iff.1 hA).2 1
+
+/-- `K exp 𝔭 ⊆ G`: the product of an element of `G` with the exponential of an element of the
+symmetric part is an element of `G`. -/
+theorem exists_mem_eq_mul_exp_of_mem_symmetricPart {k : (V →L[ℝ] V)ˣ} (hk : k ∈ G)
+    (hA : A ∈ G.symmetricPart) : ∃ g ∈ G, (g : V →L[ℝ] V) = k * exp A := by
+  obtain ⟨g, hg, hgA⟩ := exists_mem_eq_exp_of_mem_symmetricPart hA
+  exact ⟨k * g, mul_mem hk hg, by rw [Units.val_mul, hgA]⟩
+
 /-- The symmetric part is stable under real scalars. -/
 theorem smul_mem_symmetricPart (c : ℝ) (hA : A ∈ G.symmetricPart) : c • A ∈ G.symmetricPart :=
   ⟨(IsSelfAdjoint.all c).smul hA.1, smul_mem_linearLieAlgebra c hA.2⟩
@@ -180,6 +192,12 @@ closedness this is the definition of a real reductive linear group of Böhm–La
 def HasPolarDecomposition : Prop :=
   ∀ g ∈ G, ∃ k ∈ G, (∀ v : V, ‖(k : V →L[ℝ] V) v‖ = ‖v‖) ∧
     ∃ A ∈ G.symmetricPart, (g : V →L[ℝ] V) = k * exp A
+
+theorem hasPolarDecomposition_iff :
+    G.HasPolarDecomposition ↔
+      ∀ g ∈ G, ∃ k ∈ G, (∀ v : V, ‖(k : V →L[ℝ] V) v‖ = ‖v‖) ∧
+        ∃ A ∈ G.symmetricPart, (g : V →L[ℝ] V) = k * exp A :=
+  Iff.rfl
 
 /-- A group of isometries has the polar decomposition with trivial symmetric factor. -/
 theorem hasPolarDecomposition_of_forall_norm_apply_eq

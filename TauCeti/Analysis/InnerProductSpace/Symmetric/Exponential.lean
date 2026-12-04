@@ -67,14 +67,11 @@ theorem norm_sq_add_two_mul_inner_le_norm_exp_apply_sq (hA : (A : E →ₗ[ℝ] 
       ⟪b i, exp A v⟫_ℝ = Real.exp (μ i) * ⟪b i, v⟫_ℝ := by
     rw [← ContinuousLinearMap.coe_coe, ← hexp, ContinuousLinearMap.coe_coe,
       A.exp_apply_of_apply_eq_smul (hAb i), ← Real.exp_eq_exp_ℝ, real_inner_smul_left]
-  -- Parseval's identity in the eigenbasis
-  have hnorm (w : E) : ‖w‖ ^ 2 = ∑ i, ⟪b i, w⟫_ℝ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, ← b.sum_inner_mul_inner]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm, sq]
   have hinner : ⟪A v, v⟫_ℝ = ∑ i, μ i * ⟪b i, v⟫_ℝ ^ 2 := by
     rw [← b.sum_inner_mul_inner]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm, hcA]; ring
-  rw [hnorm v, hnorm (exp A v), hinner, Finset.mul_sum, ← Finset.sum_add_distrib]
+  rw [← b.sum_sq_inner_right v, ← b.sum_sq_inner_right (exp A v), hinner, Finset.mul_sum,
+    ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [hcexp, mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
   nlinarith [mul_le_mul_of_nonneg_right (Real.add_one_le_exp (2 * μ i)) (sq_nonneg ⟪b i, v⟫_ℝ)]
