@@ -13,11 +13,11 @@ import TauCeti.Algebra.Homology.Ext.Presentation
 /-!
 # Relations in a presentation of the regular head kernel
 
-A linear resolution of the regular head forces the
-relations of a degree-one presentation of the augmentation ideal to be generated in degree
-two. The presentation may use any graded module generated in degree one, provided its map
-onto the augmentation ideal is injective on the degree-one piece. The proof tests the quotient
-of the kernel by the submodule generated in degree two.
+A linear resolution of the regular head forces the relations of a degree-one presentation of the
+positive ideal `gradedPositiveMulIdeal 𝒜 1` to be generated in degree two. The presentation may use
+any graded module generated in degree one, provided its map onto the positive ideal is injective on
+the degree-one piece. The proof tests the quotient of the kernel by the submodule generated in
+degree two.
 
 ## References
 
@@ -59,7 +59,7 @@ private theorem presentationKernel_hom_eq_zero
   change kernelι f ≫ g = φ at hg
   simpa only [hom_eq_zero_of_isGeneratedInDegree hP h₁ g, Limits.comp_zero] using hg.symm
 
-/-- In a degree-one presentation of the augmentation ideal which is injective on
+/-- In a degree-one presentation of the positive ideal which is injective on
 degree one, the relations are generated in internal degree two if the regular head
 has a linear projective resolution. -/
 theorem GradedProjectiveResolution.IsLinear.isGeneratedInDegree_two_kernelObj

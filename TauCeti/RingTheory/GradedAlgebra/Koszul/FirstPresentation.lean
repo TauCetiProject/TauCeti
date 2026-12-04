@@ -248,18 +248,18 @@ private theorem wholeMulOp_mem (z : G.firstLetterModule) :
       (gradedPositiveMulIdeal G.opposite.piece 1).add_mem hx hy
 
 /-- The positive right ideal as the kernel of the projection to the regular head. -/
-abbrev rightAugmentationIdealModule :=
+abbrev rightPositiveIdealModule :=
   kernelObj (gradedPositiveMulQuotientπ (SetLike.one_mem_graded G.opposite.piece))
 
-local notation "K₁" => G.rightAugmentationIdealModule
+local notation "K₁" => G.rightPositiveIdealModule
 
-/-- An element of the augmentation kernel is determined by its value in the algebra. -/
+/-- An element of the positive right ideal is determined by its value in the algebra. -/
 @[ext]
-theorem rightAugmentationIdealModule.ext {t s : K₁}
+theorem rightPositiveIdealModule.ext {t s : K₁}
     (h : t.val.val.unop = s.val.val.unop) : t = s :=
   Subtype.ext (Subtype.ext (unop_injective h))
 
-/-- Multiplication into the augmentation kernel, with the right action encoded by the opposite. -/
+/-- Multiplication into the positive right ideal, with the right action encoded by the opposite. -/
 def firstPresentationMap : G.firstLetterModule ⟶ K₁ := by
   let f := (wholeMulOp G).codRestrict (Ideal.span {(1 : Aᵐᵒᵖ)}) (fun _ => by simp)
   let d := f.codRestrict (LinearMap.ker
@@ -302,7 +302,7 @@ private theorem firstPresentationMap_inclusion_eq_iff (p : ℤ) (z w : G.firstLe
     G.firstPresentationMap.hom (G.firstLetterInclusion p z) =
       G.firstPresentationMap.hom (G.firstLetterInclusion p w) ↔
     G.firstLetterMul p z = G.firstLetterMul p w := by
-  rw [rightAugmentationIdealModule.ext_iff (G := G), G.firstPresentationMap_inclusion,
+  rw [rightPositiveIdealModule.ext_iff (G := G), G.firstPresentationMap_inclusion,
     G.firstPresentationMap_inclusion]
   exact Subtype.val_injective.eq_iff
 
@@ -334,7 +334,7 @@ theorem epi_firstPresentationMap_of_eq_span
     rw [wholeMulOp_apply, wholeMul_tmul, mul_one]
     exact op_unop x
   obtain ⟨z, hz⟩ := hr ht
-  refine ⟨z, rightAugmentationIdealModule.ext G ?_⟩
+  refine ⟨z, rightPositiveIdealModule.ext G ?_⟩
   rw [firstPresentationMap_hom_apply]
   rw [wholeMulOp_apply G z] at hz
   exact congrArg unop hz
@@ -349,7 +349,7 @@ theorem firstLetterMul_surjective_of_epi (h : Epi G.firstPresentationMap) (p : �
     Function.Surjective (G.firstLetterMul p) := by
   intro a
   let π := gradedPositiveMulQuotientπ (SetLike.one_mem_graded G.opposite.piece)
-  let t : G.rightAugmentationIdealModule := ⟨⟨op a.val, by simp⟩, by
+  let t : G.rightPositiveIdealModule := ⟨⟨op a.val, by simp⟩, by
     rw [LinearMap.mem_ker, gradedPositiveMulQuotientπ_hom, gradedPositiveMulQuotientMk_eq_zero_iff]
     simpa using mul_mem_gradedPositiveMulIdeal G.opposite.piece (e := 1)
       (by positivity : (0 : ℤ) < (p : ℤ) + 1) ((G.op_mem_opposite_piece_iff _ _).2 a.prop)⟩
@@ -359,7 +359,7 @@ theorem firstLetterMul_surjective_of_epi (h : Epi G.firstPresentationMap) (p : �
     ((GradedModuleCat.epi_iff_surjective _).1 h) _ ht
   rw [G.firstLetterModule_piece] at hz
   obtain ⟨w, rfl⟩ := hz
-  have he' := rightAugmentationIdealModule.ext_iff.1 he
+  have he' := rightPositiveIdealModule.ext_iff.1 he
   rw [G.firstPresentationMap_inclusion] at he'
   exact ⟨w, Subtype.ext he'⟩
 

@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 
 /-!
-# The multiplication strands of the right augmentation presentation
+# The multiplication strands of the right positive-ideal presentation
 
 Multiplying the first letter of a word by its remaining letters gives a map from
 the degree-one bimodule tensored over degree zero with each homogeneous component.
