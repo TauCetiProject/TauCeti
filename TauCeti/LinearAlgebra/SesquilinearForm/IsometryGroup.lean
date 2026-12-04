@@ -146,9 +146,7 @@ variable {σ : R →+* R} (B : M →ₛₗ[σ] M →ₗ[R] N)
 theorem smulOfUnit_mem_isometryGroup {c : Rˣ} (hc : c ∈ TauCeti.normOneSubgroup σ) :
     LinearEquiv.smulOfUnit c ∈ B.isometryGroup :=
   mem_isometryGroup_iff.2 fun x y ↦ by
-    rw [LinearEquiv.smulOfUnit_apply, LinearEquiv.smulOfUnit_apply, map_smulₛₗ, map_smulₛₗ,
-      RingHom.id_apply, LinearMap.smul_apply, smul_smul, mul_comm,
-      TauCeti.mem_normOneSubgroup.1 hc, one_smul]
+    simp [smul_smul, mul_comm _ (σ _), TauCeti.mem_normOneSubgroup.1 hc]
 
 /-- Scalar multiplication by the units `c` with `σ c * c = 1`, as a homomorphism into the
 isometry group of a `σ`-sesquilinear form. -/
