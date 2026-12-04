@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Sum
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sum
@@ -241,45 +242,20 @@ theorem HasPositiveScalarCurvature.sumTangentSpace
     (g.sumTangentSpace g₂).HasPositiveScalarCurvature :=
   (hasPositiveScalarCurvature_sumTangentSpace_iff g g₂).2 ⟨h, h₂⟩
 
--- Not `@[simp]`: `hasPositiveScalarCurvature_sumTangentSpace_iff` simplifies an assembled
--- metric directly to its original summand metrics without introducing pullbacks.
+-- Not `@[simp]`: expanding into two pullbacks would compete with
+-- `hasPositiveScalarCurvature_sumTangentSpace_iff`, which simplifies directly to the summands.
 /-- A metric `G` on a disjoint sum has positive scalar curvature exactly when its pullbacks
 along `Sum.inl` and `Sum.inr` both have positive scalar curvature. -/
 theorem hasPositiveScalarCurvature_sum_iff
     (G : ContMDiffRiemannianMetric I ∞ E (fun z : M ⊕ M' ↦ TangentSpace I z)) :
     G.HasPositiveScalarCurvature ↔
-      (G.pullback Sum.inl ContMDiff.inl (by
-        intro x
-        rw [mfderiv_sumInl (p := Sum.inl x)]
-        exact Function.injective_id)).HasPositiveScalarCurvature ∧
-      (G.pullback Sum.inr ContMDiff.inr (by
-        intro y
-        rw [mfderiv_sumInr]
-        exact Function.injective_id)).HasPositiveScalarCurvature := by
-  have hinl (x : M) : (mfderiv I I (Sum.inl : M → M ⊕ M') x).IsInvertible := by
-    rw [mfderiv_sumInl (p := Sum.inl x)]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
-  have hinr (y : M') : (mfderiv I I (Sum.inr : M' → M ⊕ M') y).IsInvertible := by
-    rw [mfderiv_sumInr]
-    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+      HasPositiveScalarCurvature (G.pullback Sum.inl ContMDiff.inl
+        (fun x ↦ (TauCeti.isInvertible_mfderiv_sumInl x).injective)) ∧
+      HasPositiveScalarCurvature (G.pullback Sum.inr ContMDiff.inr
+        (fun y ↦ (TauCeti.isInvertible_mfderiv_sumInr y).injective)) := by
   simp only [hasPositiveScalarCurvature_iff, Sum.forall,
-    G.scalarCurvature_pullback_of_isInvertible ContMDiff.inl hinl,
-    G.scalarCurvature_pullback_of_isInvertible ContMDiff.inr hinr]
-
-/-- A metric `G` of positive scalar curvature on a disjoint sum restricts to metrics of positive
-scalar curvature along `Sum.inl` and `Sum.inr`. -/
-theorem HasPositiveScalarCurvature.sum
-    {G : ContMDiffRiemannianMetric I ∞ E (fun z : M ⊕ M' ↦ TangentSpace I z)}
-    (h : G.HasPositiveScalarCurvature) :
-    (G.pullback Sum.inl ContMDiff.inl (by
-      intro x
-      rw [mfderiv_sumInl (p := Sum.inl x)]
-      exact Function.injective_id)).HasPositiveScalarCurvature ∧
-    (G.pullback Sum.inr ContMDiff.inr (by
-      intro y
-      rw [mfderiv_sumInr]
-      exact Function.injective_id)).HasPositiveScalarCurvature :=
-  (hasPositiveScalarCurvature_sum_iff G).1 h
+    G.scalarCurvature_pullback_of_isInvertible ContMDiff.inl TauCeti.isInvertible_mfderiv_sumInl,
+    G.scalarCurvature_pullback_of_isInvertible ContMDiff.inr TauCeti.isInvertible_mfderiv_sumInr]
 
 end Sum
 
