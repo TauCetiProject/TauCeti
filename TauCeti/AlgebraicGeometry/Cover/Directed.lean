@@ -128,9 +128,9 @@ theorem colimitPresentationAffineOpens_ι_app_left (U : S.affineOpens) :
 theorem hom_ext_of_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z}
     (h : ∀ U : Y.affineOpens, U.property.fromSpec ≫ f = U.property.fromSpec ≫ g) : f = g := by
   refine Y.directedAffineCover.hom_ext _ _ fun U ↦ ?_
-  -- The index of `directedAffineCover` is an affine open `U`, and its map is `U.ι`
-  -- (`directedAffineCover_f`, true by `rfl`); the dependent source object blocks a rewrite.
-  change U.val.ι ≫ f = U.val.ι ≫ g
-  rw [← U.property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h U]
+  have hU : U.val.ι ≫ f = U.val.ι ≫ g := by
+    rw [← U.property.isoSpec_hom_fromSpec, Category.assoc, Category.assoc, h U]
+  -- The map of `directedAffineCover` at `U` is `U.ι`; the dependent source object blocks `rw`.
+  exact Scheme.directedAffineCover_f Y U ▸ hU
 
 end AlgebraicGeometry.Scheme

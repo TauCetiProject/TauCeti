@@ -107,9 +107,10 @@ morphism classifying `N_U`. -/
 theorem ι_ofCompatiblePoints (N : CompatiblePoints π M k) (U : Y.affineOpens) :
     letI := π.sectionsAlgebra U.val
     U.val.ι ≫ ofCompatiblePoints N = U.property.isoSpec.hom ≫ toSchemeHom (N.point U) := by
-  -- The map of `directedAffineCover` at `U` is `U.ι` (`directedAffineCover_f`, true by `rfl`).
-  exact Y.directedAffineCover.map_glueMorphismsOfLocallyDirected _
-    (fun hUV ↦ homOfLE_comp_isoSpec_hom_toSchemeHom N hUV.le) U
+  -- The map of `directedAffineCover` at `U` is `U.ι`.
+  exact Scheme.directedAffineCover_f Y U ▸
+    Y.directedAffineCover.map_glueMorphismsOfLocallyDirected _
+      (fun hUV ↦ homOfLE_comp_isoSpec_hom_toSchemeHom N hUV.le) U
 
 /-- On an affine open `U` of `Y`, the glued morphism is the morphism classifying `N_U`. -/
 @[reassoc (attr := simp)]
