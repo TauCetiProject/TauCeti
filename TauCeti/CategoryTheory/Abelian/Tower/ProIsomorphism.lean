@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Abelian.Tower.SixTerm
 public import TauCeti.CategoryTheory.Functor.ProZero
 
@@ -19,8 +20,10 @@ isomorphisms on `lim` and `lim¹`, the kernel and cokernel of the product–diff
 
 The proof factors `f` through its image `I` and applies the six-term exact sequence
 (`CategoryTheory.ShortComplex.ShortExact.towerLim_sixTerm_exact`) to the short exact sequences
-`0 ⟶ ker f ⟶ F ⟶ I ⟶ 0` and `0 ⟶ I ⟶ G ⟶ coker f ⟶ 0`, whose outer terms are pro-zero and so have
-`lim = lim¹ = 0` (`CategoryTheory.Functor.IsProZero.isZero_towerLim`,
+`0 ⟶ ker f ⟶ F ⟶ I ⟶ 0` and `0 ⟶ I ⟶ G ⟶ coker f ⟶ 0`
+(`CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`,
+`CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_π`), whose outer terms are pro-zero and
+so have `lim = lim¹ = 0` (`CategoryTheory.Functor.IsProZero.isZero_towerLim`,
 `CategoryTheory.Functor.IsProZero.isZero_towerLimOne`).
 
 ## Main declarations
@@ -50,61 +53,45 @@ open Limits
 variable {C : Type*} [Category* C] [Abelian C] [HasCountableProducts C] [CountableAB4Star C]
   {F G : ℕᵒᵖ ⥤ C} (f : F ⟶ G)
 
-omit [HasCountableProducts C] [CountableAB4Star C] in
-/-- The short exact sequence `0 ⟶ ker f ⟶ F ⟶ I ⟶ 0` of a morphism of towers and its image. -/
-private theorem shortExact_kernel_factorThruImage :
-    (ShortComplex.mk (Limits.kernel.ι f) (Abelian.factorThruImage f)
-      (by rw [← cancel_mono (Abelian.image.ι f), Category.assoc, Abelian.image.fac,
-        Limits.kernel.condition, zero_comp])).ShortExact :=
-  .mk' (ShortComplex.exact_of_f_is_kernel _
-    (isKernelOfComp (Abelian.image.ι f) f (kernelIsKernel f) _ (Abelian.image.fac f)))
-    inferInstance inferInstance
-
-omit [HasCountableProducts C] [CountableAB4Star C] in
-/-- The short exact sequence `0 ⟶ I ⟶ G ⟶ coker f ⟶ 0` of a morphism of towers and its image. -/
-private theorem shortExact_imageι_cokernel :
-    (ShortComplex.mk (Abelian.image.ι f) (cokernel.π f) (Limits.kernel.condition _)).ShortExact :=
-  .mk' (ShortComplex.exact_kernel (cokernel.π f)) inferInstance inferInstance
-
 /-- If the kernel of `f` is pro-zero, `f` induces an isomorphism from `lim F` to the `lim` of its
 image. -/
 theorem isIso_towerLimMap_factorThruImage (hK : (Limits.kernel f).IsProZero) :
-    IsIso (towerLimMap (Abelian.factorThruImage f)) := by
-  have hS := shortExact_kernel_factorThruImage f
-  have : Mono (towerLimMap (Abelian.factorThruImage f)) :=
+    IsIso (towerLimMap (factorThruImage f)) := by
+  have hS := (ShortComplex.exact_kernel f).shortExact_factorThruImage
+  have : Mono (towerLimMap (factorThruImage f)) :=
     hS.towerLim_exact.mono_g (hK.isZero_towerLim.eq_of_src _ _)
-  have : Epi (towerLimMap (Abelian.factorThruImage f)) :=
+  have : Epi (towerLimMap (factorThruImage f)) :=
     hS.epi_towerLimMap_of_isZero_towerLimOne hK.isZero_towerLimOne
   exact isIso_of_mono_of_epi _
 
 /-- If the kernel of `f` is pro-zero, `f` induces an isomorphism from `lim¹ F` to the `lim¹` of its
 image. -/
 theorem isIso_towerLimOneMap_factorThruImage (hK : (Limits.kernel f).IsProZero) :
-    IsIso (towerLimOneMap (Abelian.factorThruImage f)) := by
-  have hS := shortExact_kernel_factorThruImage f
-  have : Mono (towerLimOneMap (Abelian.factorThruImage f)) :=
+    IsIso (towerLimOneMap (factorThruImage f)) := by
+  have hS := (ShortComplex.exact_kernel f).shortExact_factorThruImage
+  have : Mono (towerLimOneMap (factorThruImage f)) :=
     hS.towerLimOne_exact.mono_g (hK.isZero_towerLimOne.eq_of_src _ _)
-  have : Epi (towerLimOneMap (Abelian.factorThruImage f)) := hS.epi_towerLimOneMap
+  have : Epi (towerLimOneMap (factorThruImage f)) := hS.epi_towerLimOneMap
   exact isIso_of_mono_of_epi _
 
 /-- If the cokernel of `f` is pro-zero, the inclusion of the image of `f` induces an isomorphism
 on `lim`. -/
 theorem isIso_towerLimMap_imageι (hQ : (cokernel f).IsProZero) :
-    IsIso (towerLimMap (Abelian.image.ι f)) := by
-  have hS := shortExact_imageι_cokernel f
-  have : Mono (towerLimMap (Abelian.image.ι f)) := hS.mono_towerLimMap
-  have : Epi (towerLimMap (Abelian.image.ι f)) :=
+    IsIso (towerLimMap (image.ι f)) := by
+  have hS := ShortComplex.shortExact_image_ι_cokernel_π f
+  have : Mono (towerLimMap (image.ι f)) := hS.mono_towerLimMap
+  have : Epi (towerLimMap (image.ι f)) :=
     hS.towerLim_exact.epi_f (hQ.isZero_towerLim.eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
 
 /-- If the cokernel of `f` is pro-zero, the inclusion of the image of `f` induces an isomorphism
 on `lim¹`. -/
 theorem isIso_towerLimOneMap_imageι (hQ : (cokernel f).IsProZero) :
-    IsIso (towerLimOneMap (Abelian.image.ι f)) := by
-  have hS := shortExact_imageι_cokernel f
-  have : Mono (towerLimOneMap (Abelian.image.ι f)) :=
+    IsIso (towerLimOneMap (image.ι f)) := by
+  have hS := ShortComplex.shortExact_image_ι_cokernel_π f
+  have : Mono (towerLimOneMap (image.ι f)) :=
     hS.mono_towerLimOneMap_of_isZero_towerLim hQ.isZero_towerLim
-  have : Epi (towerLimOneMap (Abelian.image.ι f)) :=
+  have : Epi (towerLimOneMap (image.ι f)) :=
     hS.towerLimOne_exact.epi_f (hQ.isZero_towerLimOne.eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
 
@@ -115,7 +102,7 @@ theorem isIso_towerLimMap_of_proIsomorphisms (hf : proIsomorphisms ℕᵒᵖ C f
   rw [proIsomorphisms_iff] at hf
   have := isIso_towerLimMap_factorThruImage f hf.1
   have := isIso_towerLimMap_imageι f hf.2
-  rw [← Abelian.image.fac f, towerLimMap_comp]
+  rw [← image.fac f, towerLimMap_comp]
   infer_instance
 
 /-- **Pro-isomorphisms induce isomorphisms on `lim¹`.** A morphism of towers with pro-zero kernel
@@ -125,7 +112,7 @@ theorem isIso_towerLimOneMap_of_proIsomorphisms (hf : proIsomorphisms ℕᵒᵖ 
   rw [proIsomorphisms_iff] at hf
   have := isIso_towerLimOneMap_factorThruImage f hf.1
   have := isIso_towerLimOneMap_imageι f hf.2
-  rw [← Abelian.image.fac f, towerLimOneMap_comp]
+  rw [← image.fac f, towerLimOneMap_comp]
   infer_instance
 
 end CategoryTheory.Functor
