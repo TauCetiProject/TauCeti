@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Convergence
-import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 import TauCeti.Probability.Gibbs.Tail
@@ -20,7 +19,8 @@ and a finite alphabet, and let `𝓣 = ⨅_Λ 𝓕_{Λᶜ}` be the tail σ-algeb
 Gibbs probability measure is a mixture of extreme ones, with one mixing kernel for all of them.
 
 * `TauCeti.Specification.IsGibbs.ae_isGibbs_condExpKernel`: for a finite Gibbs measure `μ`, the
-  regular conditional law `μ(· | 𝓣)(ω)` is Gibbs for `μ`-almost every `ω`.
+  regular conditional law `μ(· | 𝓣)(ω)` is Gibbs for `μ`-almost every `ω`. This holds more
+  generally for a countable discrete alphabet.
 * `TauCeti.Specification.exists_extremalDecomposition`: there is a kernel `Q`, measurable for the
   tail σ-algebra, such that for every Gibbs probability measure `μ`, the measure `Q ω` is an extreme
   point of the Gibbs probability measures `𝒢(γ)` for `μ`-almost every `ω`, and
@@ -64,6 +64,14 @@ namespace TauCeti.Specification
 variable {Γ I S : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S] [MeasurableSpace S]
   {X : Subshift Γ I S} {γ : Specification X} {μ : Measure X}
 
+/-- Along an increasing sequence of volumes, `γ_{Λ (n + k)} (A | ·)` is measurable for
+`𝓕_{Λ_kᶜ}`. -/
+private theorem measurable_kernel_apply_shift {Λ : ℕ → Finset I} (hmono : Monotone Λ)
+    {A : Set X} (hA : MeasurableSet A) (n k : ℕ) :
+    Measurable[X.exterior (Λ k : Set I)] fun ω => γ.kernel (Λ (n + k)) ω A :=
+  ((γ.kernel (Λ (n + k))).measurable_coe hA).mono
+    (X.exterior_anti (Finset.coe_subset.2 (hmono (Nat.le_add_left k n)))) le_rfl
+
 /-- Along an increasing sequence of volumes, the `limsup` of the masses `γ_{Λ n} (A | ω)` is
 measurable for the intersection of the exterior σ-algebras: dropping the first `k` volumes does not
 change it, and `γ_{Λ (n + k)} (A | ·)` is measurable for `𝓕_{Λ_kᶜ}`. -/
@@ -76,9 +84,8 @@ private theorem measurable_limsup_kernel_apply {Λ : ℕ → Finset I} (hmono : 
         fun ω => limsup (fun n => γ.kernel (Λ (n + k)) ω A) atTop :=
       funext fun ω => (limsup_nat_add (fun n => γ.kernel (Λ n) ω A) k).symm
     rw [h]
-    exact Measurable.limsup (mδ := X.exterior (Λ k : Set I)) (fun n =>
-      ((γ.kernel (Λ (n + k))).measurable_coe hA).mono
-        (X.exterior_anti (Finset.coe_subset.2 (hmono (Nat.le_add_left k n)))) le_rfl) hT
+    exact Measurable.limsup (mδ := X.exterior (Λ k : Set I))
+      (fun n => measurable_kernel_apply_shift hmono hA n k) hT
 
 /-- Along an increasing sequence of volumes, the set where the masses `γ_{Λ n} (A | ω)` converge
 is measurable for the intersection of the exterior σ-algebras. -/
@@ -88,50 +95,68 @@ private theorem measurableSet_exists_tendsto_kernel_apply {Λ : ℕ → Finset I
       {ω | ∃ c, Tendsto (fun n => γ.kernel (Λ n) ω A) atTop (𝓝 c)} :=
   MeasurableSpace.measurableSet_iInf.2 fun k => by
     simp_rw [← tendsto_add_atTop_iff_nat (f := fun n => γ.kernel (Λ n) _ A) k]
-    exact @StronglyMeasurable.measurableSet_exists_tendsto _ _ _ (X.exterior (Λ k : Set I))
-      _ _ _ _ _ _ fun n => (((γ.kernel (Λ (n + k))).measurable_coe hA).mono
-        (X.exterior_anti (Finset.coe_subset.2 (hmono (Nat.le_add_left k n)))) le_rfl
-        ).stronglyMeasurable
-
-variable [Countable I] [Finite S] [DiscreteTopology S] [DiscreteMeasurableSpace S]
+    -- Equip `X` with the σ-algebra `𝓕_{Λ_kᶜ}`, for which the shifted masses are measurable.
+    let := X.exterior (Λ k : Set I)
+    exact measurableSet_exists_tendsto fun n => measurable_kernel_apply_shift hmono hA n k
 
 /-- **The conditional laws given the tail are Gibbs.** For a finite Gibbs measure `μ` on a subshift
-over a countable index set and a finite alphabet, the regular conditional law of `μ` given the tail
-σ-algebra is a Gibbs measure at `μ`-almost every configuration. -/
-theorem IsGibbs.ae_isGibbs_condExpKernel [IsFiniteMeasure μ] (hμ : γ.IsGibbs μ) :
+over a countable index set and a countable discrete alphabet, the regular conditional law of `μ`
+given the tail σ-algebra is a Gibbs measure at `μ`-almost every configuration. -/
+theorem IsGibbs.ae_isGibbs_condExpKernel [IsFiniteMeasure μ]
+    [Countable I] [Countable S] [DiscreteTopology S] [DiscreteMeasurableSpace S]
+    (hμ : γ.IsGibbs μ) :
     ∀ᵐ ω ∂μ, γ.IsGibbs (condExpKernel μ (⨅ D : Finset I, X.exterior D) ω) := by
   have hle := X.iInf_exterior_le
-  -- The conditional law satisfies each of the countably many DLR equations on cylinder events.
-  have key (Λ s : Finset I) (t : Set (s → S)) : ∀ᵐ ω ∂μ,
-      ∫⁻ η, γ.kernel Λ η ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)
+  -- The conditional law satisfies each of the countably many DLR equations on the cylinder events
+  -- prescribing a single pattern.
+  have key (Λ s : Finset I) (η : s → S) : ∀ᵐ ω ∂μ,
+      ∫⁻ ζ, γ.kernel Λ ζ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η})
           ∂condExpKernel μ (⨅ D : Finset I, X.exterior D) ω =
         condExpKernel μ (⨅ D : Finset I, X.exterior D) ω
-          ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) := by
-    set C : Set X := (↑) ⁻¹' cylinder (α := fun _ : I => S) s t
-    have hC : MeasurableSet C := measurableSet_preimage_cylinder s t
-    have hg : Measurable fun η => γ.kernel Λ η C := γ.measurable_kernel_apply Λ hC
-    have hgi : Integrable (fun η => (γ.kernel Λ η).real C) μ :=
+          ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η}) := by
+    set C : Set X := (↑) ⁻¹' cylinder (α := fun _ : I => S) s {η}
+    have hC : MeasurableSet C := measurableSet_preimage_cylinder s {η}
+    have hg : Measurable fun ζ => γ.kernel Λ ζ C := γ.measurable_kernel_apply Λ hC
+    have hgi : Integrable (fun ζ => (γ.kernel Λ ζ).real C) μ :=
       (integrable_const (1 : ℝ)).mono' hg.ennreal_toReal.aestronglyMeasurable
-        (ae_of_all _ fun η => (abs_of_nonneg measureReal_nonneg).trans_le measureReal_le_one)
+        (ae_of_all _ fun ζ => (abs_of_nonneg measureReal_nonneg).trans_le measureReal_le_one)
     -- By the tower property, `μ[γ_Λ(C | ·) | 𝓣] = μ[μ[1_C | 𝓕_{Λᶜ}] | 𝓣] = μ[1_C | 𝓣]`.
-    have htower : μ[fun η => (γ.kernel Λ η).real C | ⨅ D : Finset I, X.exterior D] =ᵐ[μ]
-        μ[C.indicator 1 | ⨅ D : Finset I, X.exterior D] :=
+    have htower : μ[fun ζ => (γ.kernel Λ ζ).real C | ⨅ D : Finset I, X.exterior D] =ᵐ[μ]
+        μ⟦C | ⨅ D : Finset I, X.exterior D⟧ :=
       (condExp_congr_ae ((isGibbs_iff_ae_eq_condExp.1 hμ) Λ C hC)).trans
         (condExp_condExp_of_le (iInf_le _ Λ) (X.exterior_le Λ))
     filter_upwards [condExp_ae_eq_integral_condExpKernel hle hgi, htower,
       condExpKernel_ae_eq_condExp hle hC] with ω h₁ h₂ h₃
-    have h : ∫ η, (γ.kernel Λ η).real C ∂condExpKernel μ (⨅ D : Finset I, X.exterior D) ω =
+    have h : ∫ ζ, (γ.kernel Λ ζ).real C ∂condExpKernel μ (⨅ D : Finset I, X.exterior D) ω =
         (condExpKernel μ (⨅ D : Finset I, X.exterior D) ω).real C := by
       rw [← h₁, h₂, h₃]
-      rfl
     simp only [measureReal_def] at h
     rw [integral_toReal hg.aemeasurable (ae_of_all _ fun _ => measure_lt_top _ _)] at h
     refine (ENNReal.toReal_eq_toReal_iff' ?_ (measure_ne_top _ _)).1 h
     exact ((lintegral_mono fun _ => prob_le_one).trans_lt (by simp)).ne
   filter_upwards [ae_all_iff.2 fun Λ => ae_all_iff.2 fun s => ae_all_iff.2 (key Λ s)] with ω hω
+  set ν := condExpKernel μ (⨅ D : Finset I, X.exterior D) ω
   refine isGibbs_iff_forall_lintegral_eq.2 fun Λ A hA => ?_
   obtain ⟨s, t, -, rfl⟩ := (mem_measurableCylinders A).1 hA
-  exact hω Λ s t
+  -- A cylinder event is the countable disjoint union of its single-pattern cylinder events.
+  have hU : ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t : Set X) =
+      ⋃ η ∈ t, (↑) ⁻¹' cylinder (α := fun _ : I => S) s {η} := by
+    ext
+    simp
+  have hd : t.PairwiseDisjoint fun η => ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η} : Set X) :=
+    fun η₁ _ η₂ _ hne => disjoint_left.2 fun ζ h₁ h₂ => hne (by simp_all)
+  have hm (η : s → S) (_ : η ∈ t) :
+      MeasurableSet ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η} : Set X) :=
+    measurableSet_preimage_cylinder s {η}
+  have hbind {B : Set X} (hB : MeasurableSet B) : ∫⁻ ζ, γ.kernel Λ ζ B ∂ν = ν.bind (γ.kernel Λ) B :=
+    (Measure.bind_apply hB (γ.measurable_kernel Λ).aemeasurable).symm
+  have hcyl : ν.bind (γ.kernel Λ) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) =
+      ν ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) := by
+    rw [hU, measure_biUnion t.to_countable hd hm, measure_biUnion t.to_countable hd hm]
+    exact tsum_congr fun η => (hbind (hm η η.property)).symm.trans (hω Λ s η)
+  exact (hbind (measurableSet_preimage_cylinder s t)).trans hcyl
+
+variable [Countable I] [Finite S] [DiscreteTopology S] [DiscreteMeasurableSpace S]
 
 open Classical in
 /-- The weak limit of the finite-volume Gibbs measures `γ_{Λ n} (· | ω)` where it exists, and `0`
@@ -157,33 +182,6 @@ private theorem isFiniteMeasure_limitMeasure (Λ : ℕ → Finset I) (ω : X) :
     IsFiniteMeasure (limitMeasure γ Λ ω) := by
   unfold limitMeasure
   split <;> infer_instance
-
-/-- The finite-volume Gibbs measures converge weakly exactly when the masses of the cylinder events
-prescribing a single pattern converge. -/
-private theorem exists_tendsto_iff {Λ : ℕ → Finset I} {ω : X} :
-    (∃ ν : ProbabilityMeasure X,
-        Tendsto (fun n => (γ.kernel (Λ n) ω).toProbabilityMeasure) atTop (𝓝 ν)) ↔
-      ∀ (s : Finset I) (η : s → S), ∃ c, Tendsto
-        (fun n => γ.kernel (Λ n) ω ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η})) atTop (𝓝 c) := by
-  refine ⟨fun ⟨ν, hν⟩ s η => ⟨(ν : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η}), ?_⟩,
-    fun h => ?_⟩
-  · have hlim := ((continuous_measure_preimage_cylinder s {η}).tendsto ν).comp hν
-    simp only [Function.comp_def, Measure.coe_toProbabilityMeasure] at hlim
-    exact hlim
-  -- A weak cluster point has the limiting masses on cylinder events, so it is the weak limit.
-  obtain ⟨ν, hν⟩ := exists_clusterPt_of_compactSpace
-    (map (fun n => (γ.kernel (Λ n) ω).toProbabilityMeasure) atTop)
-  refine ⟨ν, tendsto_of_forall_tendsto_fullShift_cylinder fun s η => ?_⟩
-  obtain ⟨c, hc⟩ := h s (s.restrict η)
-  have hcl := MapClusterPt.tendsto_comp
-    ((continuous_measure_preimage_cylinder s {s.restrict η}).tendsto ν) hν
-  simp only [Function.comp_def, Measure.coe_toProbabilityMeasure] at hcl
-  have hνc := eq_of_nhds_neBot (ClusterPt.mono hcl hc)
-  simp only [SymbolicDynamics.FullShift.cylinder_eq_cylinder_singleton,
-    ProbabilityMeasure.coeFn_def, Measure.coe_toProbabilityMeasure]
-  rw [hνc]
-  exact (ENNReal.tendsto_toNNReal_iff (hνc ▸ measure_ne_top _ _)
-    (fun _ => measure_ne_top _ _)).2 hc
 
 /-- On a cylinder event, the weak limit of the finite-volume Gibbs measures is the `limsup` of
 their masses where the limit exists, and `0` elsewhere. -/
@@ -222,7 +220,17 @@ private theorem measurable_limitMeasure {Λ : ℕ → Finset I} (hmono : Monoton
   -- cylinder events prescribing a single pattern converge.
   have hE : MeasurableSet[⨅ n, X.exterior (Λ n : Set I)] {ω | ∃ ν : ProbabilityMeasure X,
       Tendsto (fun n => (γ.kernel (Λ n) ω).toProbabilityMeasure) atTop (𝓝 ν)} := by
-    simp only [exists_tendsto_iff, ofPred_forall]
+    have : CompactSpace (ProbabilityMeasure (X : Set (I → S))) :=
+      inferInstanceAs (CompactSpace (ProbabilityMeasure X))
+    have h : {ω | ∃ ν : ProbabilityMeasure X,
+        Tendsto (fun n => (γ.kernel (Λ n) ω).toProbabilityMeasure) atTop (𝓝 ν)} =
+        ⋂ (s : Finset I) (η : s → S), {ω | ∃ c, Tendsto
+          (fun n => γ.kernel (Λ n) ω ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η})) atTop
+            (𝓝 c)} := by
+      ext ω
+      simp only [mem_ofPred_eq, mem_iInter]
+      exact exists_tendsto_iff_forall_exists_tendsto_cylinder (X := (X : Set (I → S)))
+    rw [h]
     exact MeasurableSet.iInter fun s => MeasurableSet.iInter fun η =>
       measurableSet_exists_tendsto_kernel_apply hmono (measurableSet_preimage_cylinder s {η})
   have := isFiniteMeasure_limitMeasure (γ := γ) Λ
