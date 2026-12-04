@@ -21,7 +21,9 @@ infinitely many generators, are exhaustive but not finite. This file proves two 
 statements for the spectral sequence of an exhaustive filtration.
 
 * The filtration of the abutment `H^n(K)` is exhaustive: every class lies in some piece `F_q H^n`
-  (`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`). Here `F_q H^n` is the image
+  (`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`), so the decreasing filtration
+  of the abutment is exhaustive as a filtered object
+  (`CochainComplex.isExhaustive_filteredAbutment`). Here `F_q H^n` is the image
   of `H^n(F_q) ⟶ H^n(K)`
   (`CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom`), and its graded
   pieces are the limit objects `E∞` (`CategoryTheory.Abelian.SpectralObject.EInftyIsoCokernel`).
@@ -113,6 +115,25 @@ theorem exists_mem_range_filtrationAbutmentFiltrationι {n : ℤ}
   apply (ModuleCat.mono_iff_injective (filtrationAbutmentIso F hF n).hom).1 inferInstance
   rw [← hy, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
     toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom]
+
+/-- **The filtration of the abutment of an exhaustive filtration is exhaustive**, in the sense of
+filtered objects: a subobject of `H^n(K)` containing every piece `F^p H^n` is everything. -/
+theorem isExhaustive_filteredAbutment {n : ℤ}
+    (hex : ∀ x : K.X n, ∃ q, x ∈ LinearMap.range ((F q).arrow.f n).hom) :
+    ((spectralObject (filtrationFunctor F hF)).filteredAbutment n).IsExhaustive := by
+  refine (FilteredObject.isExhaustive_iff _).2 fun S hS ↦ ?_
+  have : Epi S.arrow := (ModuleCat.epi_iff_surjective _).2 fun x ↦ by
+    obtain ⟨q, hq⟩ := exists_mem_range_filtrationAbutmentFiltrationι F hF hex x
+    obtain ⟨p, rfl⟩ : ∃ p : ℤ, q = n - p + 1 := ⟨n - q + 1, by lia⟩
+    -- The piece `F^p H^n` is the image of `H^n(⊥ ≤ n - p + 1)`, which contains `x`.
+    have e := (spectralObject (filtrationFunctor F hF)).filteredAbutment_stepι n (Opposite.op p)
+    rw [← e] at hq
+    obtain ⟨y, rfl⟩ := hq
+    have h := hS (Opposite.op p)
+    rw [← FilteredObject.mk_stepι] at h
+    exact ⟨Subobject.ofMkLE _ S h y, (ConcreteCategory.comp_apply _ _ y).symm.trans
+      (ConcreteCategory.congr_hom (Subobject.ofMkLE_arrow h) y)⟩
+  exact (Subobject.isIso_arrow_iff_eq_top S).1 (isIso_of_mono_of_epi _)
 
 /-- **The quotient by a stage of an exhaustive filtration.** If every element of `K^m` lies in
 some `F_q` and the quotients `F_j/F_b` have vanishing `H^m` for all `j ≥ b`, then so does `K/F_b`.
