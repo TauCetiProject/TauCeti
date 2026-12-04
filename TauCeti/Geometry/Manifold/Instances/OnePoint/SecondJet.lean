@@ -526,12 +526,8 @@ private theorem continuous_secondJetGL : Continuous (secondJetGL (𝕜 := 𝕜))
     refine continuous_matrix fun i j ↦ ?_
     fin_cases i <;> fin_cases j
     exacts [hv.add (hp.mul hc), hp, hc, continuous_const]
-  -- The inverse matrix is continuous since the determinant stays a unit.
-  refine Units.continuous_iff.2 ⟨hval, continuous_iff_continuousAt.2 fun x ↦ ?_⟩
-  simp only [Matrix.coe_units_inv]
-  exact (continuousAt_matrix_inv _ <| by
-    simpa [Ring.inverse_eq_inv'] using continuousAt_inv₀ (secondJetGL x).det_ne_zero).comp
-    hval.continuousAt
+  refine Units.continuous_iff.2 ⟨hval, ?_⟩
+  simpa only [Matrix.coe_units_inv] using hval.matrix_inv fun x ↦ (secondJetGL x).det_ne_zero
 
 /-- The second jet at `0` of the matrix `OnePoint.secondJetGL x` is `x`. -/
 private theorem secondJet_of_forall_smul_eq_secondJetGL [NeZero (2 : 𝕜)] {g : PSL(2, 𝕜)}
