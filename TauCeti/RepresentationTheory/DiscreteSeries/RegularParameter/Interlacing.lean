@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Position
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Finset.Card
 
 /-!
 # Interlacing of doubled Harish-Chandra parameters and horizontal-strip branching
@@ -24,8 +25,7 @@ with `κ₀ q = κ₁ q + γ (q + 1)` and `e₀ = e + κ₁ n`
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), `grh/src/New/Determinant/AuxiliaryForms/LastPath.lean`
-(`section Interlacing`: `diagramWeight_eq_add_succ`, `diagramWeight_eq_zero_of_le_succ`,
-`add_diagramWeight_mem_Icc_of_interlace`, `boxes_le_boxes_of_interlace`,
+(`section Interlacing`: `add_diagramWeight_mem_Icc_of_interlace`, `boxes_le_boxes_of_interlace`,
 `exists_add_eq_of_interlace`), generalized to single-place `TauCeti.columnHighestWeight` and
 `TauCeti.IsDoubledHCParameter` over arbitrary finite index types `ι`, `ι'`, dropping the place
 index `Φ` and `DecidableEq` hypotheses, and covering `n = 0` in `boxesBelow` monotonicity.
@@ -36,21 +36,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-/-- Row `q` of `columnHighestWeight n κ e` exceeds row `q + 1` by `κ (q + 1)` for `q + 1 < n`. -/
-theorem columnHighestWeight_eq_columnHighestWeight_succ_add {n q : ℕ} (hq : q + 1 < n)
-    (κ : ℕ → ℕ) (e : ℤ) :
-    columnHighestWeight n κ e q = columnHighestWeight n κ e (q + 1) + κ (q + 1) := by
-  have hIoo : Ioo q n = insert (q + 1) (Ioo (q + 1) n) := by
-    ext h; simp only [mem_Ioo, mem_insert]; omega
-  rw [columnHighestWeight_def, columnHighestWeight_def, hIoo, sum_insert (by simp)]
-  omega
-
-/-- Whenever `n ≤ q + 1`, `Ioo q n` is empty and `columnHighestWeight n κ e q = e`. -/
-theorem columnHighestWeight_eq_of_le_succ {n q : ℕ} (hq : n ≤ q + 1) (κ : ℕ → ℕ) (e : ℤ) :
-    columnHighestWeight n κ e q = e := by
-  have hIoo : Ioo q n = ∅ := eq_empty_of_forall_notMem (by simp; omega)
-  rw [columnHighestWeight_def, hIoo, sum_empty, add_zero]
 
 /-- Interlacing of upper tail counts of doubled Harish-Chandra parameters `l` (rank `card ι`) and
 `l'` (rank `card ι + 1`) implies interlacing of their column highest weights. -/
@@ -71,16 +56,13 @@ theorem columnHighestWeight_mem_Icc_of_card_filter_lt {ι ι' : Type*} [Fintype 
   have hj'_pos : #{k : ι' | l' j' < l' k} = q + 1 := hl'.card_filter_lt_eq j' hj'_val
   have h_upper : l i ≤ l' j := by
     by_contra! h_lt
-    have h_many : q < #{k : ι | l' j < l k} := hi_pos ▸ card_lt_card (ssubset_iff_of_subset
-      (fun k hk ↦ by simp only [mem_filter, mem_univ, true_and] at hk ⊢; exact h_lt.trans hk)
-      |>.mpr ⟨i, by simp [h_lt], by simp⟩)
+    have h_many : q < #{k : ι | l' j < l k} := hi_pos ▸ card_filter_lt_lt_of_lt (mem_univ i) h_lt
     have h_bound := (h_interlace (l' j)).1
     rw [hj_pos] at h_bound; omega
   have h_lower : l' j' ≤ l i := by
     by_contra! h_lt
-    have h_many : q + 1 < #{k : ι' | l i < l' k} := hj'_pos ▸ card_lt_card (ssubset_iff_of_subset
-      (fun k hk ↦ by simp only [mem_filter, mem_univ, true_and] at hk ⊢; exact h_lt.trans hk)
-      |>.mpr ⟨j', by simp [h_lt], by simp⟩)
+    have h_many : q + 1 < #{k : ι' | l i < l' k} :=
+      hj'_pos ▸ card_filter_lt_lt_of_lt (mem_univ j') h_lt
     have h_bound := (h_interlace (l i)).2
     rw [hi_pos] at h_bound; omega
   rw [hi_val, hj_val, doubledHCParameter_def, doubledHCParameter_def] at h_upper
