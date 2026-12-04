@@ -163,9 +163,7 @@ private theorem pglSecondJetEquiv_symm_coe [NeZero (2 : 𝕜)] (x : 𝕜 × 𝕜
   · rw [Units.val_mk0, deriv_mk_smul (by simp [h11]), h11]
     simp [GeneralLinearGroup.mkOfDetNeZero, det_jetMatrix]
   · rw [iteratedDeriv_two_mk_smul (by simp [h11]), h11]
-    simp only [GeneralLinearGroup.mkOfDetNeZero, GeneralLinearGroup.val_mk', det_jetMatrix]
-    simp only [jetMatrix, of_apply, cons_val', cons_val_one, cons_val_zero, empty_val',
-      cons_val_fin_one, one_pow, div_one, Units.val_inv_eq_inv_val]
+    simp [GeneralLinearGroup.mkOfDetNeZero, jetMatrix]
     have h2 : (2 : 𝕜) ≠ 0 := two_ne_zero
     field_simp [x.2.1.ne_zero]
 
@@ -330,8 +328,10 @@ theorem pglSecondJetTrivialization_smul_zero (g : PGL(2, 𝕜)) :
   have hg := mem_chart_source 𝕜 (g • ((0 : 𝕜) : OnePoint 𝕜))
   have hw : writtenInExtChartAt 𝓘(𝕜) 𝓘(𝕜) ((0 : 𝕜) : OnePoint 𝕜) (fun y ↦ g • y) =
       fun z : 𝕜 ↦ chartAt 𝕜 (g • ((0 : 𝕜) : OnePoint 𝕜)) (g • (z : OnePoint 𝕜)) := by
-    funext z
-    simp [writtenInExtChartAt]
+    rcases eq_or_ne (g • ((0 : 𝕜) : OnePoint 𝕜)) ∞ with h | h
+    · rw [writtenInExtChartAt_coe_of_eq_infty h, h, chartAt_infty]
+    · obtain ⟨p, hp⟩ := ne_infty_iff_exists.1 h
+      rw [writtenInExtChartAt_coe_of_ne_infty h, ← hp, chartAt_coe]
   refine Prod.ext (by rw [Trivialization.coe_fst' _ hg, pglSecondJetEquiv_apply])
     (Prod.ext (Units.ext ?_) ?_)
   · rw [val_pglSecondJetTrivialization_apply_snd_fst hg, pglSecondJetEquiv_apply, Units.val_mk0,
