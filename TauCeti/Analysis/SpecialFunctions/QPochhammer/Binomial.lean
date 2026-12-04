@@ -19,8 +19,10 @@ formal q-binomial identity.
 
 ## Main results
 
-* `TauCeti.summable_norm_qBinomial`: absolute summability of the q-binomial terms.
-* `TauCeti.hasSum_qBinomial` and `TauCeti.qBinomial`: the general small-base identity.
+* `TauCeti.summable_norm_qPochhammer_mul_pow_div_qPochhammer`: absolute summability of the
+  q-binomial terms.
+* `TauCeti.hasSum_qPochhammer_mul_pow_div_qPochhammer` and
+  `TauCeti.tsum_qPochhammer_mul_pow_div_qPochhammer`: the general small-base identity.
 
 ## References
 
@@ -37,7 +39,8 @@ open Finset.HasAntidiagonal PowerSeries
 
 variable {𝕜 : Type*} [NormedField 𝕜]
 
-private theorem qBinomial_antidiagonal (a : 𝕜) {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) (n : ℕ) :
+private theorem sum_antidiagonal_eq_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q : 𝕜}
+    (hq : ‖q‖ < 1) (z : 𝕜) (n : ℕ) :
     (∑ p ∈ antidiagonal n,
       ((-1) ^ p.1 * q ^ p.1.choose 2 * (a * z) ^ p.1 / qPochhammer q q p.1) *
         (z ^ p.2 / qPochhammer q q p.2)) =
@@ -61,17 +64,19 @@ private theorem qBinomial_antidiagonal (a : 𝕜) {q : 𝕜} (hq : ‖q‖ < 1) 
       ring
 
 /-- The q-binomial series is absolutely summable for `‖q‖ < 1` and `‖z‖ < 1`. -/
-theorem summable_norm_qBinomial (a : 𝕜) {q z : 𝕜} (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
+theorem summable_norm_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
+    (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
     Summable fun n : ℕ => ‖qPochhammer a q n * z ^ n / qPochhammer q q n‖ := by
   exact (summable_norm_sum_mul_antidiagonal_of_summable_norm
     (summable_norm_euler_qPochhammer_term hq (a * z))
     (summable_norm_pow_div_qPochhammer hq hz)).congr fun n =>
-      congrArg norm (qBinomial_antidiagonal a hq z n)
+      congrArg norm (sum_antidiagonal_eq_qPochhammer_mul_pow_div_qPochhammer a hq z n)
 
 variable [CompleteSpace 𝕜]
 
 /-- The absolutely convergent q-binomial expansion of `(a z; q)_∞ / (z; q)_∞`. -/
-theorem hasSum_qBinomial (a : 𝕜) {q z : 𝕜} (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
+theorem hasSum_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
+    (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
     HasSum (fun n : ℕ => qPochhammer a q n * z ^ n / qPochhammer q q n)
       ((∏' n : ℕ, (1 - (a * z) * q ^ n)) / ∏' n : ℕ, (1 - z * q ^ n)) := by
   have h := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
@@ -79,14 +84,15 @@ theorem hasSum_qBinomial (a : 𝕜) {q z : 𝕜} (hq : ‖q‖ < 1) (hz : ‖z�
     (summable_norm_pow_div_qPochhammer hq hz)
   rw [(hasSum_tprod_one_sub_mul_pow hq (a * z)).tsum_eq,
     (hasSum_inv_tprod_one_sub_mul_pow hq hz).tsum_eq, ← div_eq_mul_inv] at h
-  simp_rw [qBinomial_antidiagonal a hq z] at h
+  simp_rw [sum_antidiagonal_eq_qPochhammer_mul_pow_div_qPochhammer a hq z] at h
   rw [h]
-  exact (summable_norm_qBinomial a hq hz).of_norm.hasSum
+  exact (summable_norm_qPochhammer_mul_pow_div_qPochhammer a hq hz).of_norm.hasSum
 
 /-- The analytic q-binomial theorem for `‖q‖ < 1` and `‖z‖ < 1`. -/
-theorem qBinomial (a : 𝕜) {q z : 𝕜} (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
+theorem tsum_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
+    (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
     (∑' n : ℕ, qPochhammer a q n * z ^ n / qPochhammer q q n) =
       (∏' n : ℕ, (1 - (a * z) * q ^ n)) / ∏' n : ℕ, (1 - z * q ^ n) :=
-  (hasSum_qBinomial a hq hz).tsum_eq
+  (hasSum_qPochhammer_mul_pow_div_qPochhammer a hq hz).tsum_eq
 
 end TauCeti
