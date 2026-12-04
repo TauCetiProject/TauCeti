@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Green.FiniteSum
 public import TauCeti.Analysis.Green.WindingWeight.Cycle
-public import TauCeti.Analysis.Contour.Cycle.Trace
 import TauCeti.Analysis.Green.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Convex.Segment
@@ -72,8 +71,8 @@ theorem _root_.TauCeti.Contour.Cycle.green_winding (C : Contour.Cycle) {U : Set 
     rw [Contour.Cycle.windingNumber_eq_sum_support] at hh
     convert hh using 1
     apply Finset.sum_congr rfl
-    intro γ hγ
-    rw [(hac γ).windingNumber_comp_lineMap (fun hm ↦ hz (htr γ hγ hm))]
+    intro γ _
+    rw [(hac γ).windingNumber_comp_lineMap]
   have hcl (γ : Contour.AbsolutelyContinuousClosedCurve) : η γ 0 = η γ 1 := by
     simpa only [η, Function.comp_apply, AffineMap.lineMap_apply_zero,
       AffineMap.lineMap_apply_one] using

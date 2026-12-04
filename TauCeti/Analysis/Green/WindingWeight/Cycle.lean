@@ -48,7 +48,7 @@ theorem sum_windingWeight_comp_lineMap_ae (C : Contour.Cycle) :
   have hzγ : z ∉ γ '' uIcc γ.a γ.b :=
     fun hm ↦ hz (Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, hm⟩)
   rw [windingWeight_eq_of_notMem (by rwa [Set.image_comp_lineMap_uIcc_zero_one]),
-    γ.absolutelyContinuousOnInterval.windingNumber_comp_lineMap hzγ]
+    γ.absolutelyContinuousOnInterval.windingNumber_comp_lineMap]
   simp
 
 /-- The trace-zero real winding weight of any contour cycle is integrable on `ℂ`. -/
