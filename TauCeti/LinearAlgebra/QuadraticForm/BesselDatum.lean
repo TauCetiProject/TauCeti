@@ -334,6 +334,7 @@ theorem finrank_besselSpace [IsDomain R] (hM : Module.rank R M < Cardinal.aleph0
       simp [φ, v, Pi.single_apply, eq_comm, associated_eq_self_apply]
   have hli : LinearIndependent R fun i ↦ (⟨φ (v i), φ.mem_range_self _⟩ : LinearMap.range φ) := by
     refine LinearIndependent.of_comp (LinearMap.range φ).subtype ?_
+    -- Composing with the range subtype map definitionally sends each lifted vector to `φ (v i)`.
     change LinearIndependent R fun i ↦ φ (v i)
     rw [hφ]
     exact Pi.linearIndependent_single_of_ne_zero (by rintro (_ | -) <;> simp [D.apply_w_ne_zero])
