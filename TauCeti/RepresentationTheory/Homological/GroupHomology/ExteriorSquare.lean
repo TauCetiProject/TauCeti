@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomologicalCommutator
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.InfiniteCyclic
+import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.LocallyFinite
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
@@ -45,11 +46,11 @@ degree-two Künneth formula `H₂(A × B) ≅ H₂(A) ⊕ H₂(B) ⊕ (A ⊗ B)`
   `TauCeti.groupHomology.exteriorSquareToH2_ιMulti_eq_H2π`: the value on `a ∧ b` is `⟨a, b⟩`, the
   class of the cycle `[a | b] - [b | a]`.
 * `TauCeti.groupHomology.map_exteriorSquareToH2`: naturality in the group.
-* `TauCeti.groupHomology.bijective_exteriorSquareToH2_of_directed` and
-  `TauCeti.groupHomology.bijective_exteriorSquareToH2_of_forall_fg`: bijectivity for a directed
+* `TauCeti.groupHomology.exteriorSquareToH2_bijective_of_directed` and
+  `TauCeti.groupHomology.exteriorSquareToH2_bijective_of_forall_fg`: bijectivity for a directed
   family of subgroups covering `A`, or for all finitely generated subgroups, gives bijectivity
   for `A`.
-* `TauCeti.groupHomology.bijective_exteriorSquareToH2_of_isCyclic`: the map is bijective for a
+* `TauCeti.groupHomology.exteriorSquareToH2_bijective_of_isCyclic`: the map is bijective for a
   cyclic group, using
   `TauCeti.groupHomology.subsingleton_groupHomology_trivial_int_of_isCyclic_of_even`.
 
@@ -151,36 +152,12 @@ private theorem map_inclusion_exteriorSquareToH2 {S T : Subgroup A} (h : S ≤ T
         (exteriorPower.map 2 (Subgroup.inclusion h).toAdditive.toIntLinearMap ω) :=
   map_exteriorSquareToH2 (Subgroup.inclusion h) _ (Rep.resInclusionHom_hom_apply _ h _) ω
 
-/-- As `ℤ`-linear maps of additive groups, the inclusion of `S` into `A` factors through `T` when
-`S ≤ T`. -/
-private theorem toIntLinearMap_subtype_comp_inclusion {S T : Subgroup A} (h : S ≤ T) :
-    T.subtype.toAdditive.toIntLinearMap ∘ₗ (Subgroup.inclusion h).toAdditive.toIntLinearMap =
-      S.subtype.toAdditive.toIntLinearMap :=
-  LinearMap.ext fun _ ↦ by simp
-
-/-- If `S` is a directed family of subgroups whose union is `A`, every element of `⋀²(A)` comes
-from `⋀²(S i)` for some `i`. -/
-private theorem exists_exteriorPowerMap_subtype_eq {ι : Type*} [Nonempty ι]
-    {S : ι → Subgroup A} (hS : Directed (· ≤ ·) S) (hA : ⨆ i, S i = ⊤)
-    (ω : ⋀[ℤ]^2 (Additive A)) :
-    ∃ i ω', exteriorPower.map 2 (S i).subtype.toAdditive.toIntLinearMap ω' = ω := by
-  have hmono {i j : ι} (hij : S i ≤ S j) :
-      LinearMap.range (S i).subtype.toAdditive.toIntLinearMap ≤
-        LinearMap.range (S j).subtype.toAdditive.toIntLinearMap := by
-    rw [← toIntLinearMap_subtype_comp_inclusion hij]
-    exact LinearMap.range_comp_le_range _ _
-  refine exists_mem_range_map_of_directed
-    (fun i j ↦ (hS i j).imp fun _ hk ↦ ⟨hmono hk.1, hmono hk.2⟩) (eq_top_iff.2 fun x _ ↦ ?_) ω
-  have hx : x.toMul ∈ ⨆ i, S i := hA ▸ Subgroup.mem_top x.toMul
-  obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hS).1 hx
-  exact Submodule.mem_iSup_of_mem i ⟨Additive.ofMul ⟨x.toMul, hi⟩, by simp⟩
-
 variable {ι : Type*} [Nonempty ι] {S : ι → Subgroup A}
 
 /-- **Surjectivity of the exterior-square comparison on a directed union.** If `S` is a directed
 family of subgroups whose union is `A`, and the comparison is onto for every `S i`, then it is
 onto for `A`. -/
-theorem surjective_exteriorSquareToH2_of_directed (hS : Directed (· ≤ ·) S)
+theorem exteriorSquareToH2_surjective_of_directed (hS : Directed (· ≤ ·) S)
     (hA : ⨆ i, S i = ⊤) (h : ∀ i, Function.Surjective (exteriorSquareToH2 (S i))) :
     Function.Surjective (exteriorSquareToH2 A) := by
   intro x
@@ -192,44 +169,44 @@ theorem surjective_exteriorSquareToH2_of_directed (hS : Directed (· ≤ ·) S)
 /-- **Injectivity of the exterior-square comparison on a directed union.** If `S` is a directed
 family of subgroups whose union is `A`, and the comparison is injective for every `S i`, then it
 is injective for `A`. -/
-theorem injective_exteriorSquareToH2_of_directed (hS : Directed (· ≤ ·) S)
+theorem exteriorSquareToH2_injective_of_directed (hS : Directed (· ≤ ·) S)
     (hA : ⨆ i, S i = ⊤) (h : ∀ i, Function.Injective (exteriorSquareToH2 (S i))) :
     Function.Injective (exteriorSquareToH2 A) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro ω hω
   -- `ω` comes from some `⋀²(S i)`; its image in `H₂(S i)` dies in `H₂(A)`, hence in some
   -- `H₂(S j)` with `S i ≤ S j`, and injectivity for `S j` kills its image in `⋀²(S j)`
-  obtain ⟨i, ω, rfl⟩ := exists_exteriorPowerMap_subtype_eq hS hA ω
+  obtain ⟨i, ω, rfl⟩ := exteriorPower.exists_map_subtype_eq_of_directed hS hA ω
   rw [← map_subtype_exteriorSquareToH2] at hω
   obtain ⟨j, hij, hj⟩ := exists_map_inclusion_eq_zero hS hA _ hω
   have hj' : exteriorSquareToH2 (S j)
       (exteriorPower.map 2 (Subgroup.inclusion hij).toAdditive.toIntLinearMap ω) = 0 :=
     (map_inclusion_exteriorSquareToH2 hij ω).symm.trans hj
-  rw [← toIntLinearMap_subtype_comp_inclusion hij, exteriorPower.map_comp, LinearMap.comp_apply,
-    h j (hj'.trans (map_zero _).symm), map_zero]
+  rw [← Subgroup.toIntLinearMap_subtype_comp_inclusion _ _ hij, exteriorPower.map_comp,
+    LinearMap.comp_apply, h j (hj'.trans (map_zero _).symm), map_zero]
 
 /-- **Bijectivity of the exterior-square comparison on a directed union.** If `S` is a directed
 family of subgroups whose union is `A`, and the comparison is bijective for every `S i`, then it
 is bijective for `A`. -/
-theorem bijective_exteriorSquareToH2_of_directed (hS : Directed (· ≤ ·) S)
+theorem exteriorSquareToH2_bijective_of_directed (hS : Directed (· ≤ ·) S)
     (hA : ⨆ i, S i = ⊤) (h : ∀ i, Function.Bijective (exteriorSquareToH2 (S i))) :
     Function.Bijective (exteriorSquareToH2 A) :=
-  ⟨injective_exteriorSquareToH2_of_directed hS hA fun i ↦ (h i).1,
-    surjective_exteriorSquareToH2_of_directed hS hA fun i ↦ (h i).2⟩
+  ⟨exteriorSquareToH2_injective_of_directed hS hA fun i ↦ (h i).1,
+    exteriorSquareToH2_surjective_of_directed hS hA fun i ↦ (h i).2⟩
 
 omit [Nonempty ι] in
 /-- **Reduction to finitely generated groups.** If the exterior-square comparison is bijective for
 every finitely generated subgroup of `A`, then it is bijective for `A`. -/
-theorem bijective_exteriorSquareToH2_of_forall_fg
+theorem exteriorSquareToH2_bijective_of_forall_fg
     (h : ∀ S : Subgroup A, S.FG → Function.Bijective (exteriorSquareToH2 S)) :
     Function.Bijective (exteriorSquareToH2 A) :=
-  bijective_exteriorSquareToH2_of_directed (TauCeti.Group.directed_closure_finset A)
+  exteriorSquareToH2_bijective_of_directed (TauCeti.Group.directed_closure_finset A)
     (TauCeti.Group.iSup_closure_finset A) fun s ↦
     h _ ((Subgroup.fg_iff _).2 ⟨s, rfl, s.finite_toSet⟩)
 
 /-- **The cyclic case.** For a cyclic group `A`, finite or infinite, both `⋀²(A)` and
 `H₂(A, ℤ)` vanish, so the exterior-square comparison is bijective. -/
-theorem bijective_exteriorSquareToH2_of_isCyclic [IsCyclic A] :
+theorem exteriorSquareToH2_bijective_of_isCyclic [IsCyclic A] :
     Function.Bijective (exteriorSquareToH2 A) := by
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := A)
   have hspan : Submodule.span ℤ (Set.range fun _ : Unit ↦ Additive.ofMul g) = ⊤ := by
