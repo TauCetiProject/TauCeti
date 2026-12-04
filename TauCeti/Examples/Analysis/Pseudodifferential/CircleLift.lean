@@ -102,8 +102,8 @@ theorem classicalPrincipalSymbol_circleD (z : sphere (0 : ℂ) 1)
     (vectorFieldDerivation circleRotationField).mem_differentialOperators_one z hξ
   rw [Nat.cast_one, smoothPrincipalSymbol_vectorFieldDerivation, pow_one] at h
   rw [circleD, classicalPrincipalSymbol_smul
-      complexifyLinearMap_mem_classicalPseudodifferentialOperators_one, h, ← mul_assoc, neg_mul,
-    Complex.I_mul_I, neg_neg, one_mul]
+      complexifyLinearMap_mem_classicalPseudodifferentialOperators_one, h]
+  simp [← mul_assoc]
 
 /-- **`D` is elliptic.** The rotation field spans every tangent line of the circle, so a covector
 vanishing on it is zero. -/
