@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
-import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -93,21 +93,6 @@ end Engine
 
 /-! ### The best constant of the engine -/
 
-/-- A negative exponent as an inverse: `x ^ (1 - p) = (x ^ (p - 1))⁻¹` for `0 ≤ x`. -/
-private theorem rpow_one_sub {x : ℝ} (hx : 0 ≤ x) : x ^ (1 - p) = (x ^ (p - 1))⁻¹ := by
-  rw [← Real.rpow_neg hx, neg_sub]
-
-/-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
-exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
-private theorem mul_rpow_sub_one_le (hp : 1 < p) {x : ℝ} (hx : 0 ≤ x) :
-    p * x ^ (p - 1) ≤ (p - 1) * x ^ p + 1 := by
-  have h := Real.young_inequality_of_nonneg zero_le_one (Real.rpow_nonneg hx (p - 1))
-    (Real.HolderConjugate.conjExponent hp)
-  rw [Real.one_rpow, one_mul, ← Real.rpow_mul hx, Real.conjExponent,
-    mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at h
-  calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
-    _ = (p - 1) * x ^ p + 1 := by field_simp; ring
-
 /-- **The best constant of the Marcinkiewicz theorem for the identity.** Over the splitting
 parameters `c, d > 0` with `c + d ≤ 1`, the constant `p c ^ (1 - p) / (p - 1) · d⁻¹` of
 `TauCeti.Examples.MarcinkiewiczIdentity.lintegral_eNorm_rpow_le_mul_lintegral_eNorm_rpow` has least
@@ -120,13 +105,13 @@ theorem isLeast_mul_rpow_one_sub_div_sub_one_mul_inv (hp : 1 < p) :
   have hq : 0 < p / (p - 1) := div_pos hp0 hp1
   refine ⟨⟨(p - 1) / p, 1 / p, div_pos hp1 hp0, one_div_pos.2 hp0, ?_, ?_⟩, ?_⟩
   · rw [← add_div, sub_add_cancel, div_self hp0.ne']
-  · rw [rpow_one_sub (div_pos hp1 hp0).le, ← Real.inv_rpow (div_pos hp1 hp0).le, inv_div,
-      Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne']
+  · rw [Real.rpow_one_sub_eq_inv_rpow_sub_one (div_pos hp1 hp0).le,
+      ← Real.inv_rpow (div_pos hp1 hp0).le, inv_div, Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne']
     field_simp
   · rintro _ ⟨c, d, hc, hd, hcd, rfl⟩
     -- Young's inequality at `x = p c / (p - 1)` gives `p A (1 - c) ≤ 1` for
     -- `A = (p / (p - 1)) ^ (p - 1) c ^ (p - 1)`, and `d ≤ 1 - c`.
-    have hx := mul_rpow_sub_one_le hp (mul_pos hq hc).le
+    have hx := Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one hp (mul_pos hq hc).le
     rw [Real.rpow_eq_rpow_sub_one_mul (mul_pos hq hc).le hp0.ne', Real.mul_rpow hq.le hc.le] at hx
     have hpq : (p - 1) * (p / (p - 1)) = p := mul_div_cancel₀ _ hp1.ne'
     have hle : p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d ≤ 1 := by
@@ -135,7 +120,8 @@ theorem isLeast_mul_rpow_one_sub_div_sub_one_mul_inv (hp : 1 < p) :
               (p - 1) * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * (p / (p - 1) * c)) := by
             linear_combination ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1) * c) * hpq
         _ ≤ 1 := by linarith
-    rw [rpow_one_sub hc.le, Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne', ← sub_nonneg]
+    rw [Real.rpow_one_sub_eq_inv_rpow_sub_one hc.le, Real.rpow_eq_rpow_sub_one_mul hq.le hp0.ne',
+      ← sub_nonneg]
     calc (0 : ℝ) ≤ p * (1 - p * ((p / (p - 1)) ^ (p - 1) * c ^ (p - 1)) * d) /
           ((p - 1) * c ^ (p - 1) * d) :=
           div_nonneg (mul_nonneg hp0.le (sub_nonneg.2 hle)) (by positivity)
