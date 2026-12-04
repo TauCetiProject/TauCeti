@@ -435,7 +435,7 @@ variable {F} {B}
 variable (B) in
 /-- The members of `B`, each as a member of `B` below `⊤`: the index category of the limit in
 `TopCat.Presheaf.IsAdapted` at `⊤`. -/
-@[expose] noncomputable def toStructuredArrowTop :
+noncomputable def toStructuredArrowTop :
     Bᵒᵖ ⥤ StructuredArrow (op (⊤ : Opens X)) (inducedFunctor (Subtype.val : B → Opens X)).op where
   -- `InducedCategory` is a type synonym without a constructor, so a member of `B` is an object
   -- of `InducedCategory (Opens X) Subtype.val` as it is.
@@ -470,7 +470,7 @@ theorem toStructuredArrowTop_obj_right (U : Bᵒᵖ) :
 
 variable (B) in
 /-- The members of `B` below `⊤` are the members of `B`. -/
-@[expose] noncomputable def structuredArrowTopEquiv :
+noncomputable def structuredArrowTopEquiv :
     Bᵒᵖ ≌ StructuredArrow (op (⊤ : Opens X)) (inducedFunctor (Subtype.val : B → Opens X)).op :=
   (toStructuredArrowTop B).asEquivalence
 
