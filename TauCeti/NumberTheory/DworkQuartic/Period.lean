@@ -40,6 +40,7 @@ This file works with the series and its sum only; the geometric family and the i
 * `TauCeti.quarticA_eq_ascPochhammer`: `Aₙ = 256ⁿ (1/4)ₙ (1/2)ₙ (3/4)ₙ / (n!)³`.
 * `TauCeti.quarticW0_eq_ordinaryHypergeometric_sq`: `w₀(z) = ₂F₁(1/8, 3/8; 1; 256 z)²` for
   `‖256 z‖ < 1`.
+* `TauCeti.analyticOnNhd_quarticW0`: `w₀` is analytic on the disc `‖z‖ < 1/256`.
 * `TauCeti.quarticW0_eq_regularizedHGFun`: `w₀(z) = ₃F₂(1/4, 1/2, 3/4; 1, 1; 256 z)` for
   `‖256 z‖ < 1`.
 
@@ -47,6 +48,8 @@ This file works with the series and its sum only; the geometric family and the i
 
 * B. H. Lian, S.-T. Yau, *Mirror maps, modular relations and hypergeometric series I*,
   arXiv:hep-th/9507151, Proposition 3.1.
+* H. Hartmann, *Period- and mirror-maps for the quartic K3*, Manuscripta Math. 141 (2013),
+  391–422, arXiv:1101.4601, §4.8.
 * T. Clausen, *Ueber die Fälle, wenn die Reihe von der Form … ein Quadrat von der Form … hat*,
   J. Reine Angew. Math. 3 (1828), 89–91.
 -/
@@ -107,9 +110,17 @@ theorem quarticA_eq_ascPochhammer {K : Type*} [Field K] [CharZero K] (n : ℕ) :
     ring
 
 /-- The holomorphic period `w₀(z) = ∑ (4n)! / (n!)⁴ zⁿ` of the Dwork quartic family, in the
-coordinate `z = (4t)⁻⁴`. The series converges for `‖256 z‖ < 1` (`TauCeti.hasSum_quarticW0`);
-outside this disc `w₀` takes the junk value of `tsum`. -/
+coordinate `z = (4t)⁻⁴`. The series converges absolutely for `‖256 z‖ ≤ 1`, since
+`Aₙ / 256ⁿ` decays like `n^(-3/2)`; the results here are proved on the open disc `‖256 z‖ < 1`
+(`TauCeti.hasSum_quarticW0`). For `‖256 z‖ > 1` the series diverges and `w₀` takes the junk value
+of `tsum`. -/
 noncomputable def quarticW0 (z : ℂ) : ℂ := ∑' n : ℕ, (quarticA n : ℂ) * z ^ n
+
+/-- `w₀(0) = A₀ = 1`. -/
+@[simp]
+theorem quarticW0_zero : quarticW0 0 = 1 := by
+  rw [quarticW0, tsum_eq_single 0 fun n hn ↦ by simp [zero_pow hn]]
+  simp
 
 /-- The parameters `a = 1/8`, `b = 3/8` satisfy the hypothesis of Clausen's formula: `2a + 2b = 1`
 is not a nonpositive integer. -/
@@ -143,6 +154,21 @@ theorem quarticW0_eq_ordinaryHypergeometric_sq {z : ℂ} (hz : ‖256 * z‖ < 1
     quarticW0 z = ₂F₁ (1 / 8 : ℂ) (3 / 8) 1 (256 * z) ^ 2 :=
   (hasSum_quarticA_mul_pow hz).tsum_eq
 
+/-- The holomorphic period `w₀` of the Dwork quartic family is analytic on the disc
+`‖z‖ < 1/256`, where it agrees with `₂F₁(1/8, 3/8; 1; 256 z)²`. -/
+theorem analyticOnNhd_quarticW0 : AnalyticOnNhd ℂ quarticW0 (Metric.ball 0 (1 / 256)) := by
+  have hball {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) (1 / 256)) : ‖256 * z‖ < 1 := by
+    rw [mem_ball_zero_iff] at hz
+    rw [norm_mul, Complex.norm_ofNat]
+    linarith
+  intro z hz
+  have hF : AnalyticAt ℂ (fun w : ℂ ↦ ₂F₁ (1 / 8 : ℂ) (3 / 8) 1 (256 * w) ^ 2) z :=
+    ((analyticOnNhd_ordinaryHypergeometric ℂ (1 / 8 : ℂ) (3 / 8) 1 (256 * z)
+      (mem_ball_zero_iff.2 (hball hz))).comp (analyticAt_const.mul analyticAt_id)).pow 2
+  refine hF.congr ?_
+  filter_upwards [Metric.isOpen_ball.mem_nhds hz] with w hw
+  exact (quarticW0_eq_ordinaryHypergeometric_sq (hball hw)).symm
+
 /-- On the disc `‖256 z‖ < 1`, the holomorphic period of the Dwork quartic family is the
 generalized hypergeometric function `w₀(z) = ₃F₂(1/4, 1/2, 3/4; 1, 1; 256 z)`. Both lower
 parameters are `1`, so the regularized function `Complex.regularizedHGFun` is the `₃F₂` itself. -/
@@ -150,9 +176,10 @@ theorem quarticW0_eq_regularizedHGFun {z : ℂ} (hz : ‖256 * z‖ < 1) :
     quarticW0 z = Complex.regularizedHGFun {1 / 4, 1 / 2, 3 / 4} {1, 1} (256 * z) := by
   have h := ordinaryHypergeometric_sq_eq_regularizedHGFun (1 / 8 : ℂ) (3 / 8)
     natCast_ne_neg_two_mul_add_two_mul hz
-  norm_num at h
+  rw [show (2 * (1 / 8) + 2 * (3 / 8) : ℂ) = 1 by norm_num,
+    show (1 / 8 + 3 / 8 + 1 / 2 : ℂ) = 1 by norm_num, show (2 * (1 / 8) : ℂ) = 1 / 4 by norm_num,
+    show (2 * (3 / 8) : ℂ) = 3 / 4 by norm_num, show (1 / 8 + 3 / 8 : ℂ) = 1 / 2 by norm_num,
+    Complex.Gamma_one, one_mul, one_mul, Multiset.pair_comm (3 / 4 : ℂ) (1 / 2)] at h
   rw [quarticW0_eq_ordinaryHypergeometric_sq hz, h]
-  congr 2
-  simpa only [Multiset.insert_eq_cons] using Multiset.pair_comm (3 / 4 : ℂ) (1 / 2)
 
 end TauCeti

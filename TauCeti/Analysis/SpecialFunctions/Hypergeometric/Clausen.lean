@@ -121,6 +121,12 @@ theorem sq_hypergeometricEquation_of_gaussEquation {a b c : K} (habc : a + b + 1
   linear_combination (2 * u) * hu' + (6 * v + 4 * (C a + C b + C (1 / 2) - 1) * u) * hu +
     (X * ((C a + C b) * u * v + u * w + C a * C b * u ^ 2)) * hhalf
 
+/-- If `2a + 2b` is not a nonpositive integer, neither is `a + b + 1/2`: an equation
+`k = -(a + b + 1/2)` would give `2k + 1 = -(2a + 2b)`. -/
+private theorem natCast_ne_neg_add_add_half [CharZero K] {a b : K}
+    (hab : ∀ k : ℕ, (k : K) ≠ -(2 * a + 2 * b)) (k : ℕ) : (k : K) ≠ -(a + b + 1 / 2) := fun h ↦
+  hab (2 * k + 1) (by push_cast; linear_combination 2 * h)
+
 /-- **Clausen's formula**, as an identity of formal power series: if `2a + 2b` is not a nonpositive
 integer, the square of the Gauss series `∑ (a)ₙ (b)ₙ / ((a + b + 1/2)ₙ n!) Xⁿ` is the series
 `∑ (2a)ₙ (2b)ₙ (a + b)ₙ / ((2a + 2b)ₙ (a + b + 1/2)ₙ n!) Xⁿ`. -/
@@ -130,8 +136,7 @@ theorem mk_ordinaryHypergeometricCoefficient_sq [CharZero K] (a b : K)
       mk fun n ↦ (ascPochhammer K n).eval (2 * a) * (ascPochhammer K n).eval (2 * b) *
         (ascPochhammer K n).eval (a + b) / ((ascPochhammer K n).eval (2 * a + 2 * b) *
           (ascPochhammer K n).eval (a + b + 1 / 2) * n.factorial) := by
-  have hc (k : ℕ) : (k : K) ≠ -(a + b + 1 / 2) := fun h ↦
-    hab (2 * k + 1) (by push_cast; linear_combination 2 * h)
+  have hc := natCast_ne_neg_add_add_half hab
   have hY := sq_hypergeometricEquation_of_gaussEquation rfl
     (mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator a b _ hc)
   -- The coefficients of the third-order equation give the recurrence
@@ -216,7 +221,7 @@ theorem ordinaryHypergeometric_sq_eq_regularizedHGFun (a b : ℂ)
         Complex.regularizedHGFun {2 * a, 2 * b, a + b} {2 * a + 2 * b, a + b + 1 / 2} z := by
   have hd (m : ℕ) : 2 * a + 2 * b ≠ -m := fun h ↦ hab m (by rw [h, neg_neg])
   have he (m : ℕ) : a + b + 1 / 2 ≠ -m := fun h ↦
-    hab (2 * m + 1) (by push_cast; linear_combination 2 * h)
+    natCast_ne_neg_add_add_half hab m (by rw [h, neg_neg])
   refine (hasSum_ordinaryHypergeometric_sq a b hab hz).unique ?_
   convert (Complex.hasSum_regularizedHGFun_of_card_eq_add_one
     (a := {2 * a, 2 * b, a + b}) (b := {2 * a + 2 * b, a + b + 1 / 2}) (by simp) hz).mul_left
