@@ -30,8 +30,8 @@ The proof separates the coefficients from the polynomials: over `U`, the set `s`
 points `(u, x)` with `(c u, x) ∈ S`, for finitely many analytic functions `c` and a semialgebraic
 set `S` (`TauCeti.IsAnalyticCoeffBooleanCombination.exists_eq_setOf_sumElim_mem`). A cylindrical
 algebraic decomposition of `S` that eliminates the fibre coordinates before the coefficient
-coordinates cuts `S` into cells `A`, and a cell stays connected when its base is pulled back along
-a continuous map on a preconnected set
+coordinates cuts `S` into cells `A`, and a cell stays preconnected when its base is pulled back
+along a continuous map on a preconnected set
 (`TauCeti.IsSemialgebraic.exists_finite_partition_isPreconnected_pullback`). The local normal
 decomposition of the base (`TauCeti.exists_isConnected_partition_subset_or_disjoint`) cuts a
 neighbourhood of `u` into connected pieces `B`, each mapped by `c` into the projection of a cell or

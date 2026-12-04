@@ -19,7 +19,7 @@ The projected cells are equal or disjoint at every lower dimension. In particula
 two cells have a point in common after projection, both cover the same entire lower cell.
 This is the cylindricity property used when eliminating successive blocks of variables.
 
-A cell also stays connected when its base is replaced by any preconnected set mapping
+A cell also stays preconnected when its base is replaced by any preconnected set mapping
 continuously into its projection: if `E` is a cell of a CAD of `ℝ ^ (n + k)`, `B` is a
 preconnected subset of a topological space and `a` is continuous on `B` with values in the
 projection of `E` to `ℝ ^ n`, then the pairs `(x, y)` with `x ∈ B`, `y ∈ E` and `y` lying over
