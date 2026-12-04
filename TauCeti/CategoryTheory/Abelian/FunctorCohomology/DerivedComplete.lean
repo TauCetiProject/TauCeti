@@ -268,11 +268,6 @@ private lemma bijective_telescope_extWithAction_zero {f : S} {I : Ideal S} (hf :
   have hE : ∀ (x : ℕ → ExtWithAction (moduleScalarAction Φ) N 0) (j : ℕ),
       E x j = Ext.addEquiv₀ (ExtWithAction.toExt (moduleScalarAction Φ) (x j)) :=
     fun _ _ ↦ rfl
-  have hadd (y : Ext N (moduleCoeff Φ) 0) (θ : moduleCoeff Φ ⟶ moduleCoeff Φ) :
-      Ext.addEquiv₀ (y.comp (Ext.mk₀ θ) (add_zero 0)) = Ext.addEquiv₀ y ≫ θ := by
-    apply Ext.addEquiv₀.symm.injective
-    rw [AddEquiv.symm_apply_apply, Ext.addEquiv₀_symm_apply, ← Ext.mk₀_comp_mk₀,
-      Ext.mk₀_addEquiv₀_apply]
   have hcomm : ∀ x : ℕ → ExtWithAction (moduleScalarAction Φ) N 0,
       E (telescope _ f x) = (fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
         g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom) (E x) := by
@@ -284,7 +279,7 @@ private lemma bijective_telescope_extWithAction_zero {f : S} {I : Ideal S} (hf :
     rw [hE, hE, hE, telescope_apply, _root_.map_sub, ExtWithAction.toExt_smul,
       _root_.map_sub]
     congr 1
-    exact hadd _ _
+    exact TauCeti.ext_addEquiv₀_comp_mk₀ _ _
   have hbij := bijective_telescope_hom hf hΦ N
   have hcomp : Bijective (E ∘ (telescope _ f)) := by
     have h1 : E ∘ (telescope _ f) = (fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
