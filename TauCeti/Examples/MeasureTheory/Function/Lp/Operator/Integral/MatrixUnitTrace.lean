@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Matrix
+public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.Integral.MatrixUnit
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Trace
 
 /-!
 # The trace formula for matrix units on a two-point space
 
 On `Fin 2` with counting measure, the kernel `1_{(i, j)}` is the matrix unit `E_{ij}`
-(`TauCeti.matrixUnitKernel`). These Checks test the conventions of the trace formula
+(`TauCeti.Examples.matrixUnitKernel`). These Checks test the conventions of the trace formula
 `Tr (T_{K₁} T_{K₂}) = ∫ K₁ (x, y) K₂ (y, x)` (`TauCeti.trace_integralOperatorL2_comp`) and of
 the adjoint kernel (`TauCeti.adjointKernel`):
 
@@ -46,8 +46,7 @@ theorem trace_integralOperatorL2_matrixUnitKernel_comp :
     (integralOperatorL2 Measure.count Measure.count (matrixUnitKernel 𝕜 0 1) ∘L
       integralOperatorL2 Measure.count Measure.count (matrixUnitKernel 𝕜 1 0)).trace = 1 := by
   rw [trace_integralOperatorL2_comp, integral_fintype .of_finite]
-  simp [matrixUnitKernel_apply, Measure.count_prod_count_real_singleton, Fintype.sum_prod_type,
-    Fin.sum_univ_two]
+  simp [Measure.count_prod_count_real_singleton, Fintype.sum_prod_type, Fin.sum_univ_two]
 
 /-- **Check: the adjoint kernel of a matrix unit.** The conjugate transpose of `1_{(0, 1)}` is
 `1_{(1, 0)}`. -/
@@ -67,14 +66,7 @@ theorem trace_adjoint_integralOperatorL2_matrixUnitKernel_comp :
         (integralOperatorL2 Measure.count Measure.count (matrixUnitKernel 𝕜 0 1)) ∘L
       integralOperatorL2 Measure.count Measure.count (matrixUnitKernel 𝕜 1 0)).trace = 0 := by
   rw [trace_adjoint_integralOperatorL2_comp, L2.inner_def, integral_fintype .of_finite]
-  simp [matrixUnitKernel_apply]
-
-/-- The kernel `c • 1_{(i, j)}` is `c` at `(i, j)` and `0` elsewhere. -/
-theorem smul_matrixUnitKernel_apply (c : 𝕜) (i j : Fin 2) (p : Fin 2 × Fin 2) :
-    (c • matrixUnitKernel 𝕜 i j) p = if p = (i, j) then c else 0 := by
-  rw [ae_iff_of_countable.1 (Lp.coeFn_smul c (matrixUnitKernel 𝕜 i j)) p (by simp),
-    Pi.smul_apply, matrixUnitKernel_apply]
-  split_ifs <;> simp
+  simp
 
 /-- **Check: the adjoint kernel conjugates scalars.** For `A = i E₀₁`, the conjugate transpose
 kernel is `-i 1_{(1, 0)}`; the general statement is `TauCeti.adjointKernel_smul`. -/
@@ -89,7 +81,6 @@ theorem trace_integralOperatorL2_I_smul_matrixUnitKernel_comp :
       integralOperatorL2 Measure.count Measure.count (matrixUnitKernel ℂ 1 0)).trace =
       Complex.I := by
   rw [trace_integralOperatorL2_comp, integral_fintype .of_finite]
-  simp [smul_matrixUnitKernel_apply, matrixUnitKernel_apply,
-    Measure.count_prod_count_real_singleton, Fintype.sum_prod_type, Fin.sum_univ_two]
+  simp [Measure.count_prod_count_real_singleton, Fintype.sum_prod_type, Fin.sum_univ_two]
 
 end TauCeti.Examples
