@@ -76,6 +76,8 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
   identifying those orbits with the cycle supports and the fixed points.
 * `Equiv.Perm.mem_fullCycleType_iff`: the parts of the full cycle type are exactly the lengths
   of the cycles, the minimal periods of the points.
+* `Equiv.Perm.cycleType_eq_replicate_of_forall_minimalPeriod_eq`: if every moved point has
+  minimal period `k`, the cycle type consists of `#σ.support / k` parts equal to `k`.
 * `Equiv.Perm.count_one_fullCycleType_eq_card_filter`: the parts equal to one in the full cycle
   type count the fixed points.
 
@@ -824,6 +826,30 @@ type of `σ`. -/
 theorem minimalPeriod_mem_fullCycleType (x : α) :
     Function.minimalPeriod σ x ∈ fullCycleType σ :=
   mem_fullCycleType_iff.mpr ⟨x, rfl⟩
+
+/-- If every point moved by `σ` has minimal period `k`, then every cycle of `σ` has length `k`:
+the cycle type of `σ` consists of `#σ.support / k` parts equal to `k`. -/
+theorem cycleType_eq_replicate_of_forall_minimalPeriod_eq {σ : Equiv.Perm α} {k : ℕ}
+    (h : ∀ x ∈ σ.support, Function.minimalPeriod σ x = k) :
+    σ.cycleType = Multiset.replicate (#σ.support / k) k := by
+  have hmem : ∀ n ∈ σ.cycleType, n = k := by
+    intro n hn
+    rw [← filter_fullCycleType_eq_cycleType, Multiset.mem_filter, mem_fullCycleType_iff] at hn
+    obtain ⟨⟨x, rfl⟩, h2⟩ := hn
+    refine h x (mem_support.mpr fun hx => ?_)
+    rw [Function.minimalPeriod_eq_one_iff_isFixedPt.mpr hx] at h2
+    omega
+  refine Multiset.eq_replicate.mpr ⟨?_, hmem⟩
+  have hsum := sum_cycleType σ
+  rw [Multiset.eq_replicate_card.mpr hmem, Multiset.sum_replicate, smul_eq_mul] at hsum
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- Cycle lengths are at least two, so no part equals `0`.
+    rw [Nat.div_zero, Multiset.card_eq_zero, Multiset.eq_zero_iff_forall_notMem]
+    intro n hn
+    have := two_le_of_mem_cycleType hn
+    rw [hmem n hn] at this
+    omega
+  · rw [← hsum, Nat.mul_div_cancel _ hk]
 
 end OrbitSizes
 
