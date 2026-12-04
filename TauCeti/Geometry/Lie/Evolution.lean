@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
-import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # The right evolution of a curve in the Lie algebra
