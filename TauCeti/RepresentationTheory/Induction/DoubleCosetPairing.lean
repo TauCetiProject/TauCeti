@@ -60,8 +60,8 @@ of `V` in the semisimple `k[X]` times `dim_k End_G(V)`, so it is the multiplicit
   pairing of a class function with a permutation character.
 * `TauCeti.characterPairing_ofMulAction_eq_sum_finrank_invariants`: its form for the character of
   a representation `V`, a sum of dimensions of stabilizer invariants.
-* `TauCeti.characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum` and
-  `TauCeti.characterPairing_ofMulAction_quotient_eq_finrank_invariants`: the same two statements on
+* `Subgroup.characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum` and
+  `Subgroup.characterPairing_ofMulAction_quotient_eq_finrank_invariants`: the same two statements on
   a coset space `G ⧸ H`, where the value is the average over `H` and `dim V^H`.
 
 ## Implementation notes
@@ -143,14 +143,6 @@ section Twisted
 
 variable {k} [Fintype G]
 
-omit [Fintype G] in
-/-- If the order of `G` is invertible in `k`, then `|G|⁻¹ * [G : S] = |S|⁻¹`. -/
-private theorem inv_natCard_mul_index (S : Subgroup G) (hG : IsUnit (Nat.card G : k)) :
-    (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
-  have h : IsUnit ((Nat.card S : k) * S.index) := by rwa [← Nat.cast_mul, S.card_mul_index]
-  rw [← S.card_mul_index, Nat.cast_mul, mul_inv, mul_assoc,
-    inv_mul_cancel₀ ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).2.ne_zero, mul_one]
-
 /-- The pairing of a class function with a permutation character is the normalized sum of the
 class function weighted by fixed-point counts. -/
 private theorem characterPairing_ofMulAction_eq_inv_card_mul_sum (X : Type w) [MulAction G X]
@@ -160,6 +152,8 @@ private theorem characterPairing_ofMulAction_eq_inv_card_mul_sum (X : Type w) [M
   rw [characterPairing_apply]
   refine congrArg _ (Finset.sum_congr rfl fun g _ ↦ ?_)
   rw [ofCharacter_apply, char_ofMulAction, nsmul_eq_mul, mul_comm, ← fixedBy_inv X g]
+  -- The set `fixedBy X g⁻¹`, coerced to a type, unfolds to the subtype `{x // g⁻¹ • x = x}` that
+  -- `char_ofMulAction` produces.
   rfl
 
 open scoped Classical in
@@ -206,41 +200,6 @@ theorem characterPairing_ofMulAction_eq_sum_finrank_invariants (X : Type w) [Mul
   simp only [ofCharacter_apply]
   exact Representation.card_inv_mul_sum_char_eq_finrank
     (ρ := ρ.comp (stabilizer G ω.out).subtype)
-
-open scoped Classical in
-/-- **The twisted Burnside lemma on a coset space.** For a finite group `G` whose order is
-invertible in `k` and a subgroup `H`, the pairing of a class function `f` with the permutation
-character of `G ⧸ H` is the average of `f` over `H`,
-
-`|G|⁻¹ ∑ g, f(g) · |(G ⧸ H)^g| = |H|⁻¹ ∑ h ∈ H, f(h)`.
-
-The permutation character of `G ⧸ H` is that of `Ind_H^G 1` (`TauCeti.char_ind_trivial`), so this is
-Frobenius reciprocity against the trivial character of `H`. -/
-theorem characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum (H : Subgroup G)
-    (hG : IsUnit (Nat.card G : k)) (f : ClassFunction k G) :
-    characterPairing f (ofCharacter (Representation.ofMulAction k G (G ⧸ H))) =
-      (Nat.card H : k)⁻¹ * ∑ h : H, f.val h := by
-  rw [characterPairing_ofMulAction_eq_inv_card_mul_sum,
-    sum_card_fixedBy_quotient_nsmul H (ClassFunction.mem_iff.mp f.property), nsmul_eq_mul,
-    ← mul_assoc, inv_natCard_mul_index H hG]
-
-/-- **Frobenius reciprocity for a coset permutation character.** For a finite group `G` whose
-order is invertible in `k`, a subgroup `H` and a finite-dimensional representation `V`, the pairing
-of the character of `V` with the permutation character of `G ⧸ H` is the dimension of the
-`H`-invariants of `V`, cast into `k`.
-
-For a simple `V` this is the multiplicity of `V` in `k[G ⧸ H]` times `dim_k End_G(V)`, cast into
-`k`; it is the multiplicity itself only when `End_G(V) = k`. -/
-theorem characterPairing_ofMulAction_quotient_eq_finrank_invariants (H : Subgroup G)
-    (hG : IsUnit (Nat.card G : k)) {V : Type*} [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] (ρ : Representation k G V) :
-    characterPairing (ofCharacter ρ) (ofCharacter (Representation.ofMulAction k G (G ⧸ H))) =
-      Module.finrank k (Representation.invariants (ρ.comp H.subtype)) := by
-  classical
-  let : Invertible (Nat.card H : k) := (isUnit_natCard_subgroup H hG).invertible
-  rw [characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum H hG]
-  simp only [ofCharacter_apply]
-  exact Representation.card_inv_mul_sum_char_eq_finrank (ρ := ρ.comp H.subtype)
 
 end Twisted
 
@@ -308,3 +267,46 @@ theorem characterPairing_ind_trivial_eq_card_doubleCosetQuotient (hG : IsUnit (N
 end Subgroups
 
 end TauCeti
+
+namespace Subgroup
+
+open TauCeti TauCeti.ClassFunction
+
+variable {k G : Type*} [Field k] [Group G] [Fintype G]
+
+open scoped Classical in
+/-- **The twisted Burnside lemma on a coset space.** For a finite group `G` whose order is
+invertible in `k` and a subgroup `H`, the pairing of a class function `f` with the permutation
+character of `G ⧸ H` is the average of `f` over `H`,
+
+`|G|⁻¹ ∑ g, f(g) · |(G ⧸ H)^g| = |H|⁻¹ ∑ h ∈ H, f(h)`.
+
+The permutation character of `G ⧸ H` is that of `Ind_H^G 1` (`TauCeti.char_ind_trivial`), so this is
+Frobenius reciprocity against the trivial character of `H`. -/
+theorem characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum (H : Subgroup G)
+    (hG : IsUnit (Nat.card G : k)) (f : ClassFunction k G) :
+    characterPairing f (ofCharacter (Representation.ofMulAction k G (G ⧸ H))) =
+      (Nat.card H : k)⁻¹ * ∑ h : H, f.val h := by
+  rw [characterPairing_ofMulAction_eq_inv_card_mul_sum,
+    H.sum_card_fixedBy_quotient_nsmul (ClassFunction.mem_iff.mp f.property), nsmul_eq_mul,
+    ← mul_assoc, H.inv_natCard_mul_index hG]
+
+/-- **Frobenius reciprocity for a coset permutation character.** For a finite group `G` whose
+order is invertible in `k`, a subgroup `H` and a finite-dimensional representation `V`, the pairing
+of the character of `V` with the permutation character of `G ⧸ H` is the dimension of the
+`H`-invariants of `V`, cast into `k`.
+
+For a simple `V` this is the multiplicity of `V` in `k[G ⧸ H]` times `dim_k End_G(V)`, cast into
+`k`; it is the multiplicity itself only when `End_G(V) = k`. -/
+theorem characterPairing_ofMulAction_quotient_eq_finrank_invariants (H : Subgroup G)
+    (hG : IsUnit (Nat.card G : k)) {V : Type*} [AddCommGroup V] [Module k V]
+    [FiniteDimensional k V] (ρ : Representation k G V) :
+    characterPairing (ofCharacter ρ) (ofCharacter (Representation.ofMulAction k G (G ⧸ H))) =
+      Module.finrank k (Representation.invariants (ρ.comp H.subtype)) := by
+  classical
+  let : Invertible (Nat.card H : k) := (isUnit_natCard_subgroup H hG).invertible
+  rw [H.characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum hG]
+  simp only [ofCharacter_apply]
+  exact Representation.card_inv_mul_sum_char_eq_finrank (ρ := ρ.comp H.subtype)
+
+end Subgroup

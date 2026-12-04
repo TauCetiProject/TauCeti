@@ -49,7 +49,7 @@ space `G ⧸ H`, where all stabilizers are conjugate to `H`, the right side is
 * `TauCeti.sum_card_fixedBy_nsmul`: the twisted double count, for any `f`.
 * `TauCeti.sum_stabilizer_smul`: for a conjugation-invariant `f`, the sum of `f` over a stabilizer
   depends only on the orbit.
-* `TauCeti.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
+* `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
 
 ## Implementation notes
 
@@ -171,6 +171,16 @@ theorem sum_stabilizer_smul {f : G → M} (hf : ∀ g h : G, f (h * g * h⁻¹) 
   (Fintype.sum_equiv (stabilizerEquivStabilizer rfl).toEquiv _ _ fun h ↦ by
     simp [stabilizerEquivStabilizer_apply, hf]).symm
 
+end Twisted
+
+end TauCeti
+
+namespace Subgroup
+
+open TauCeti
+
+variable {G : Type*} [Group G] [Fintype G] {M : Type*} [AddCommMonoid M]
+
 open scoped Classical in
 /-- **The twisted Burnside lemma on a coset space, without division.** For a subgroup `H` and a
 conjugation-invariant `f`, the sum of `f` weighted by the number of fixed cosets is `[G : H]`
@@ -190,6 +200,4 @@ theorem sum_card_fixedBy_quotient_nsmul (H : Subgroup G) {f : G → M}
     convert Fintype.sum_equiv (MulEquiv.subgroupCongr (stabilizer_quotient H)).toEquiv
       (fun h ↦ f h) (fun h ↦ f h) fun _ ↦ rfl
 
-end Twisted
-
-end TauCeti
+end Subgroup

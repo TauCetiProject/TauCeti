@@ -104,11 +104,7 @@ theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction
   simp only [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
     Nat.card_coe_set_eq]
   -- By orbit–stabilizer, the orbit has `[G : G_x] = |G| / |G_x|` points.
-  rw [← (stabilizer G ω.out).index_mul_card, Nat.cast_mul] at hG
-  rw [← index_stabilizer, ← (stabilizer G ω.out).index_mul_card, Nat.cast_mul]
-  have hI : ((stabilizer G ω.out).index : K) ≠ 0 :=
-    ((Nat.cast_commute _ _).isUnit_mul_iff.mp hG).1.ne_zero
-  simp [mul_assoc, hI]
+  rw [← index_stabilizer, ← mul_assoc, (stabilizer G ω.out).inv_natCard_mul_index hG]
 
 section OrbitFiniteness
 
