@@ -714,8 +714,7 @@ theorem isOperatorConvexOn_sq_and_not_isMatrixMonotoneOn :
         (t * (1 - t)) • (A - B) ^ 2 := by
       simp only [pow_two, add_mul, mul_add, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm]
       module
-    have hsq : 0 ≤ (A - B) ^ 2 := by
-      simpa only [pow_two, (hA.sub hB).isSelfAdjoint.star_eq] using star_mul_self_nonneg (A - B)
+    have hsq : 0 ≤ (A - B) ^ 2 := (hA.sub hB).isSelfAdjoint.sq_nonneg
     rw [cfc_pow_id _ _ hAB.isSelfAdjoint, cfc_pow_id _ _ hA.isSelfAdjoint,
       cfc_pow_id _ _ hB.isSelfAdjoint, ← sub_nonneg, hgap]
     exact smul_nonneg (mul_nonneg ht.1 (sub_nonneg.mpr ht.2)) hsq
