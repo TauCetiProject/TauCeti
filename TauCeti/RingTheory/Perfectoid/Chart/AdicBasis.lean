@@ -22,7 +22,7 @@ whenever c.uniformizer ≠ 0, deduces dvd_iff_coe_dvd, and proves p_dvd_of_foral
 
 ## Provenance
 
-Adapted from New.Lift.Chart.exists_adicBasis_coord_eq_self, dicBasis, oneIndex, coord₀,
+Adapted from New.Lift.Chart.exists_adicBasis_coord_eq_self, adicBasis, oneIndex, coord₀,
 coord₀_coe, and dvd_iff_coe_dvd (src/Lib/PadicHodge/Kisin/Charts.lean) and
 New.Lift.Chart.p_dvd_of_forall_coord_eq_zero (src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean)
 of grh-lean (https://github.com/lsernau/grh-lean at commit
@@ -137,14 +137,14 @@ theorem coord₀_coe (hϖ : c.uniformizer ≠ 0) (s : c.S) : c.coord₀ hϖ s = 
   (c.exists_adicBasis_coord_eq_self hϖ).choose_spec.choose_spec.choose_spec s
 
 /-- **Divisibility in c.S is detected in A_inf.** Since c.S is a direct summand of A_inf
-via c.coord₀,  ∣ b in c.S iff (a : A_inf) ∣ (b : A_inf). -/
+via c.coord₀, a ∣ b in c.S iff (a : A_inf) ∣ (b : A_inf). -/
 theorem dvd_iff_coe_dvd (hϖ : c.uniformizer ≠ 0) {a b : c.S} :
     a ∣ b ↔ (a : WittVector p (PreTilt A p)) ∣ (b : WittVector p (PreTilt A p)) := by
   refine ⟨map_dvd c.S.subtype, fun ⟨x, hx⟩ ↦ ⟨c.coord₀ hϖ x, ?_⟩⟩
   rw [← c.coord₀_coe hϖ b, hx]
   exact map_smul (c.coord₀ hϖ) a x
 
-/-- If every coordinate of  ∈ A_inf with respect to a (p, z)-adic topological basis over c.S
+/-- If every coordinate of a ∈ A_inf with respect to a (p, z)-adic topological basis over c.S
 vanishes modulo p, then p ∣ a in A_inf. -/
 theorem p_dvd_of_forall_coord_eq_zero {ι : Type*}
     (d : AdicBasis ι (maximalIdeal c.S) (WittVector p (PreTilt A p)))
