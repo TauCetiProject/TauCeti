@@ -50,6 +50,13 @@ generation passes to finite direct sums and quotients.
 * J. Bernstein, *Representations of p-adic groups*, Harvard lectures 1992, written by
   K. Rumelhart, Chapter I, §2.2, Theorem 3 and its proof, p. 13 (over `ℂ`, every smooth
   representation is a quotient of a direct sum of the modules `H(G) e_K ≅ ℂ[G ⧸ K]`).
+* J. Shotton, *The category of finitely presented smooth mod p representations of GL₂(F)*,
+  Documenta Mathematica 25 (2020), 143–157, Lemma 2.4 (the compact-induction quotient
+  construction in `OpenSubgroup.exists_compactInduction_surjective_of_finite`).
+* P. Colmez, G. Dospinescu, and W. Nizioł, *Factorisation de la cohomologie étale p-adique
+  de la tour de Drinfeld*, Forum of Mathematics, Pi 11 (2023), e16, §1.1.2, p. 10
+  (the finite-length coefficient version in
+  `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`).
 -/
 
 public section
@@ -101,7 +108,9 @@ variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
   [TopologicalSpace G] [SeparatelyContinuousMul G] {ρ : Representation A G V}
 
 /-- Given a compact open subgroup `U₀`, a finitely generated smooth representation is a
-quotient of compact induction from a subgroup of `U₀` acting trivially on a finite module. -/
+quotient of compact induction from a compact open subgroup of `U₀` acting trivially on a finite
+module. The construction uses the finite-generator argument of Shotton (2020), Lemma 2.4;
+see also Colmez–Dospinescu–Nizioł (2023), §1.1.2, p. 10. -/
 theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
     [IsSmooth ρ] [Module.Finite A[G] ρ.asModule]
     (U₀ : OpenSubgroup G) (hU₀ : IsCompact (U₀ : Set G)) :
@@ -137,7 +146,10 @@ theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
 
 /-- If `G` admits a compact open subgroup, a smooth torsion representation of finite type
 over the group algebra of a Noetherian ring of dimension at most one is a quotient of
-compact induction from a compact open subgroup acting trivially on a finite-length module. -/
+compact induction from a compact open subgroup acting trivially on a finite-length module.
+The construction starts with the quotient argument of Shotton (2020), Lemma 2.4.
+For the finite-length version over a ring of integers, see Colmez–Dospinescu–Nizioł (2023),
+§1.1.2, p. 10. -/
 theorem exists_compactInduction_surjective_isFiniteLength_of_isTorsion
     [IsNoetherianRing A]
     [Ring.KrullDimLE 1 A] [IsSmooth ρ] [Module.Finite A[G] ρ.asModule]
