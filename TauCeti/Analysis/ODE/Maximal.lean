@@ -235,7 +235,8 @@ theorem exists_odeMaximalSolution_eq (h : t ∈ odeMaximalInterval V U t₀ x₀
     ∃ z : ℝ → E, ∃ a b : ℝ, (∀ s ∈ Ioo a b, HasDerivAt z (V (s, z s)) s ∧ (s, z s) ∈ U) ∧
       z t₀ = x₀ ∧ t₀ ∈ Ioo a b ∧ t ∈ Ioo a b ∧ odeMaximalSolution V U t₀ x₀ t = z t := by
   obtain ⟨a, b, hz⟩ := h.choose_spec
-  exact ⟨_, a, b, hz.1, hz.2.1, hz.2.2.1, hz.2.2.2, dite_eq_left h⟩
+  refine ⟨h.choose, a, b, hz.1, hz.2.1, hz.2.2.1, hz.2.2.2, ?_⟩
+  rw [odeMaximalSolution, dite_eq_left h]
 
 /-- At the initial time, the maximal solution takes its prescribed initial value. -/
 @[simp]

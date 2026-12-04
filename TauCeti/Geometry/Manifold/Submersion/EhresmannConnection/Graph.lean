@@ -190,14 +190,19 @@ theorem graphLiftDomain_eq_inter_preimage :
   simp
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
+/-- Along a path continuous on a set `T` of times, the map `(t, y) ↦ (γ t, y)` is continuous on
+`T × F`. -/
+private theorem continuousOn_graphLiftDomain_map (hγ : ContinuousOn γ T) :
+    ContinuousOn (fun p : ℝ × F ↦ (γ p.1, p.2)) (T ×ˢ univ) :=
+  (hγ.comp continuousOn_fst fun _ (hp : _ ∈ T ×ˢ univ) ↦ hp.1).prodMk continuousOn_snd
+
+omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Along a path continuous on an open set of times, the domain of the horizontal-lift equation
 over an open set is open. -/
 theorem isOpen_graphLiftDomain (hU : IsOpen U) (hγ : ContinuousOn γ T) (hT : IsOpen T) :
     IsOpen (graphLiftDomain U γ T) := by
-  have hfst : MapsTo Prod.fst (T ×ˢ (univ : Set F)) T := fun _ hp ↦ hp.1
   rw [graphLiftDomain_eq_inter_preimage]
-  exact ((hγ.comp continuousOn_fst hfst).prodMk continuousOn_snd).isOpen_inter_preimage
-    (hT.prod isOpen_univ) hU
+  exact (continuousOn_graphLiftDomain_map hγ).isOpen_inter_preimage (hT.prod isOpen_univ) hU
 
 /-- **Horizontal curves over a path.** For a path `γ` differentiable at `t`, the curve
 `s ↦ (γ s, y s)` has at `t` the velocity `(γ' t, A (γ t, y t) (γ' t))`, the horizontal lift of
@@ -212,11 +217,10 @@ theorem hasDerivAt_graphLiftField_iff (hγ : DifferentiableAt ℝ γ t) :
 open set of times and fibre coordinates over `U`. -/
 theorem continuousOn_graphLiftField (hA : ContinuousOn A U) (hγ : ContDiffOn ℝ 1 γ T)
     (hT : IsOpen T) : ContinuousOn (graphLiftField A γ) (graphLiftDomain U γ T) := by
-  have hfst : MapsTo Prod.fst (graphLiftDomain U γ T) T := fun _ hp ↦ hp.1
   have hpt : ContinuousOn (fun p : ℝ × F ↦ (γ p.1, p.2)) (graphLiftDomain U γ T) :=
-    (hγ.continuousOn.comp continuousOn_fst hfst).prodMk continuousOn_snd
+    (continuousOn_graphLiftDomain_map hγ.continuousOn).mono fun _ hp ↦ ⟨hp.1, trivial⟩
   exact (hA.comp hpt fun _ hp ↦ hp.2).clm_apply
-    ((hγ.continuousOn_deriv_of_isOpen hT le_rfl).comp continuousOn_fst hfst)
+    ((hγ.continuousOn_deriv_of_isOpen hT le_rfl).comp continuousOn_fst fun _ hp ↦ hp.1)
 
 /-- **The horizontal-lift field is Lipschitz in the fibre coordinate, locally uniformly in time.**
 For `A` locally Lipschitz on an open set `U` and a `C¹` path `γ` on an open set `T` of times, near
@@ -291,11 +295,10 @@ omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 equation over a compact set `K` is compact. -/
 theorem isCompact_graphLiftDomain (hT : IsCompact T) (hγ : ContinuousOn γ T) {K : Set (E × F)}
     (hK : IsCompact K) : IsCompact (graphLiftDomain K γ T) := by
-  have hfst : MapsTo Prod.fst (T ×ˢ (univ : Set F)) T := fun _ hp ↦ hp.1
   refine (hT.prod (hK.image continuous_snd)).of_isClosed_subset ?_
     fun p hp ↦ ⟨hp.1, (γ p.1, p.2), hp.2, rfl⟩
   rw [graphLiftDomain_eq_inter_preimage]
-  exact ((hγ.comp continuousOn_fst hfst).prodMk continuousOn_snd).preimage_isClosed_of_isClosed
+  exact (continuousOn_graphLiftDomain_map hγ).preimage_isClosed_of_isClosed
     (hT.isClosed.prod isClosed_univ) hK.isClosed
 
 variable [CompleteSpace F]
