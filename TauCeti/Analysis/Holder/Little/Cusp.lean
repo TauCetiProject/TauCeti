@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Little.Basic
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import TauCeti.Analysis.Calculus.FDeriv.HolderQuotient
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -29,8 +29,8 @@ this gives `1 ≤ ‖f - g‖` in the Hölder norm `sup ‖·‖ + [·]_α` for 
 Hölder space `h^{0,α}` (`TauCeti.HolderSpace.one_le_norm_truncatedCusp_sub`), so its distance to
 that closed subspace is at least `1` (`TauCeti.HolderSpace.one_le_infDist_truncatedCusp`). In
 particular, for `α < 1`, the truncated cusp cannot be approximated in the Hölder norm by smooth
-functions, which lie in `h^{0,α}` (`TauCeti.HolderSpace.littleHolder_eq_closure`), nor by any
-Hölder function differentiable at `0`
+Lipschitz functions, which lie in `h^{0,α}` (`TauCeti.HolderSpace.littleHolder_eq_closure`), nor
+by any Hölder function differentiable at `0`
 (`TauCeti.HolderSpace.one_le_norm_truncatedCusp_sub_of_differentiableAt`). The bound `1` is the
 Hölder seminorm of the cusp itself near `0`, and it is attained by `g = 0` on a small enough
 neighbourhood (`TauCeti.holderOnWith_abs_rpow_Ioo_iff`).
@@ -61,44 +61,6 @@ open scoped NNReal Topology
 namespace TauCeti
 
 variable {α : ℝ≥0}
-
-/-! ### Hölder quotients at a point -/
-
-/-- The `α`-Hölder difference quotients of a little `α`-Hölder function at every point tend to
-`0`. -/
-theorem MemLittleHolder.tendsto_dist_div_rpow_nhdsNE {X Y : Type*} [MetricSpace X]
-    [PseudoMetricSpace Y] {f : X → Y} (hf : MemLittleHolder α f) (x₀ : X) :
-    Tendsto (fun x ↦ dist (f x) (f x₀) / dist x x₀ ^ (α : ℝ)) (𝓝[≠] x₀) (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, h⟩ := memLittleHolder_iff.1 hf (ε / 2) (half_pos hε)
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x₀ hδ)]
-    with x hx hxδ
-  have hpos : 0 < dist x x₀ ^ (α : ℝ) := Real.rpow_pos_of_pos (dist_pos.2 hx) _
-  rw [Real.dist_0_eq_abs, abs_of_nonneg (div_nonneg dist_nonneg hpos.le), div_lt_iff₀ hpos]
-  linarith [h x x₀ hxδ, mul_lt_mul_of_pos_right (half_lt_self hε) hpos]
-
-/-- For `α < 1`, the `α`-Hölder difference quotients at `x₀` of a function differentiable at `x₀`
-tend to `0`: they are `O(dist x x₀ ^ (1 - α))`. -/
-theorem _root_.DifferentiableAt.tendsto_dist_div_rpow_nhdsNE {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {x₀ : E}
-    (hf : DifferentiableAt ℝ f x₀) (hα : α < 1) :
-    Tendsto (fun x ↦ dist (f x) (f x₀) / dist x x₀ ^ (α : ℝ)) (𝓝[≠] x₀) (𝓝 0) := by
-  have hα' : (0 : ℝ) < 1 - α := sub_pos.2 (by exact_mod_cast hα)
-  obtain ⟨C, hC⟩ := hf.isBigO_sub.bound
-  -- The bound `C dist x x₀ ^ (1 - α)` tends to `0`.
-  have hlim : Tendsto (fun x ↦ C * dist x x₀ ^ (1 - (α : ℝ))) (𝓝[≠] x₀) (𝓝 0) := by
-    have hd : Tendsto (fun x ↦ dist x x₀) (𝓝 x₀) (𝓝 0) :=
-      (continuous_id.dist continuous_const).tendsto' x₀ 0 (dist_self x₀)
-    have h := ((Real.continuous_rpow_const hα'.le).tendsto 0).comp hd
-    rw [Real.zero_rpow hα'.ne'] at h
-    simpa using (h.const_mul C).mono_left nhdsWithin_le_nhds
-  refine squeeze_zero' (Eventually.of_forall fun x ↦ by positivity) ?_ hlim
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hC] with x hx hxC
-  have hd : 0 < dist x x₀ := dist_pos.2 hx
-  have hpos : 0 < dist x x₀ ^ (α : ℝ) := Real.rpow_pos_of_pos hd _
-  rw [div_le_iff₀ hpos, mul_assoc, ← Real.rpow_add hd, sub_add_cancel, Real.rpow_one,
-    dist_eq_norm, dist_eq_norm]
-  exact hxC
 
 /-- **Hölder quotients that tend to zero do not cancel a quotient one.** Let `f` have `α`-Hölder
 difference quotient `1` at `x₀`, `dist (f x) (f x₀) = dist x x₀ ^ α` for `x ≠ x₀` near `x₀`, as the
@@ -150,9 +112,9 @@ theorem one_le_norm_truncatedCusp_sub_of_tendsto {g : HolderSpace α E Y}
     (hg : Tendsto (fun x ↦ dist (g x) (g 0) / dist x 0 ^ (α : ℝ)) (𝓝[≠] (0 : E)) (𝓝 0)) :
     1 ≤ ‖truncatedCusp hα0 hα1 hv - g‖ := by
   set f : HolderSpace α E Y := truncatedCusp hα0 hα1 hv
-  -- The values of `f - g` are the differences of the values (`HolderSpace.sub_apply`).
-  have h : HolderOnWith ‖f - g‖₊ α (fun x ↦ f x - g x) univ :=
-    (f - g).holderWith_nnnorm.holderOnWith univ
+  have h : HolderOnWith ‖f - g‖₊ α (fun x ↦ f x - g x) univ := by
+    rw [← funext (HolderSpace.sub_apply f g)]
+    exact (f - g).holderWith_nnnorm.holderOnWith univ
   exact_mod_cast one_le_of_holderOnWith_sub univ_mem
     (eventually_dist_truncatedCusp hα0 hα1 hv) hg h
 

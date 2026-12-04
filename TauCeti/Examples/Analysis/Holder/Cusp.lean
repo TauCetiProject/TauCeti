@@ -42,13 +42,17 @@ open scoped NNReal Topology
 
 namespace TauCeti.Examples.HolderCusp
 
+/-- For `β > 0`, the distance between the values of `|x|^β` at `h` and at `0` is `|h| ^ β`. -/
+theorem dist_abs_rpow_abs_zero_rpow {β : ℝ} (hβ : 0 < β) (h : ℝ) :
+    dist (|h| ^ β) (|(0 : ℝ)| ^ β) = |h| ^ β := by
+  rw [abs_zero, Real.zero_rpow hβ.ne', Real.dist_eq, sub_zero,
+    abs_of_nonneg (Real.rpow_nonneg (abs_nonneg h) β)]
+
 /-- The `α`-Hölder difference quotient of `|x|^β`, `β > 0`, between `0` and `h ≠ 0` is
 `|h| ^ (β - α)`. -/
 theorem dist_abs_rpow_div_rpow {α β : ℝ} (hβ : 0 < β) {h : ℝ} (hh : h ≠ 0) :
     dist (|h| ^ β) (|(0 : ℝ)| ^ β) / dist h 0 ^ α = |h| ^ (β - α) := by
-  have hpos : 0 < |h| := abs_pos.2 hh
-  rw [abs_zero, Real.zero_rpow hβ.ne', Real.dist_eq, sub_zero,
-    abs_of_pos (Real.rpow_pos_of_pos hpos β), Real.dist_eq, sub_zero, Real.rpow_sub hpos]
+  rw [dist_abs_rpow_abs_zero_rpow hβ, Real.dist_eq, sub_zero, Real.rpow_sub (abs_pos.2 hh)]
 
 /-! ### Full Hölder spaces -/
 
@@ -113,8 +117,9 @@ theorem not_differentiableAt_abs_rpow {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     ¬ DifferentiableAt ℝ (fun x : ℝ ↦ |x| ^ β) 0 := by
   intro hd
   set α : ℝ≥0 := ⟨(β + 1) / 2, by positivity⟩
-  have hβα : β < α := show β < (β + 1) / 2 by linarith
-  have hα1 : α < 1 := show (β + 1) / 2 < 1 by linarith
+  have hα : (α : ℝ) = (β + 1) / 2 := NNReal.coe_mk _ _
+  have hβα : β < α := by rw [hα]; linarith
+  have hα1 : α < 1 := by rw [← NNReal.coe_lt_coe, hα, NNReal.coe_one]; linarith
   exact not_tendsto_atTop_of_tendsto_nhds (hd.tendsto_dist_div_rpow_nhdsNE hα1)
     (tendsto_dist_abs_rpow_div_rpow_atTop hβ0 hβα)
 
@@ -125,9 +130,7 @@ theorem one_le_of_holderOnWith_abs_rpow_sub {α : ℝ≥0} (hα0 : 0 < α) (hα1
     (h : HolderOnWith C α (fun x ↦ |x| ^ (α : ℝ) - g x) s) : 1 ≤ C := by
   refine one_le_of_holderOnWith_sub (f := fun x : ℝ ↦ |x| ^ (α : ℝ)) hs ?_
     (hg.tendsto_dist_div_rpow_nhdsNE hα1) h
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  have hpos : 0 < |x| := abs_pos.2 hx
-  rw [abs_zero, Real.zero_rpow (NNReal.coe_pos.2 hα0).ne', Real.dist_eq, sub_zero,
-    abs_of_pos (Real.rpow_pos_of_pos hpos _), Real.dist_eq, sub_zero]
+  refine Eventually.of_forall fun x ↦ ?_
+  rw [dist_abs_rpow_abs_zero_rpow (NNReal.coe_pos.2 hα0), Real.dist_eq, sub_zero]
 
 end TauCeti.Examples.HolderCusp

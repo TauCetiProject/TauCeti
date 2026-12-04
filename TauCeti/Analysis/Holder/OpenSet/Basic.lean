@@ -622,14 +622,11 @@ theorem norm_eq_norm_of_forall_apply_eq [Nonempty Ω] {f : CkHolderSpaceOn k α 
   have hconst (i : Fin (k + 1)) (x y : Ω) : f.iteratedFDeriv i x = f.iteratedFDeriv i y := by
     rw [hfield, hfield]
     rcases eq_or_ne (i : ℕ) 0 with hi | hi
-    · rw [hi, iteratedFDeriv_zero_eq_comp]
-      rfl
-    · rw [iteratedFDeriv_const_of_ne hi]
-      rfl
+    · rw [hi, iteratedFDeriv_zero_eq_comp, Function.comp_apply, Function.comp_apply]
+    · rw [iteratedFDeriv_const_of_ne hi, Pi.zero_apply, Pi.zero_apply]
   have hzero (i : Fin k) : f.iteratedFDeriv i.succ = 0 := by
     ext1 x
-    rw [hfield, iteratedFDeriv_const_of_ne (by simp)]
-    rfl
+    rw [hfield, iteratedFDeriv_const_of_ne (by simp), Pi.zero_apply, zero_apply]
   have h0 : ‖f.iteratedFDeriv 0‖ = ‖c‖ := by
     have hx (x : Ω) : ‖f.iteratedFDeriv 0 x‖ = ‖c‖ := by rw [norm_iteratedFDeriv_zero, hf]
     obtain ⟨x₀⟩ := ‹Nonempty Ω›
