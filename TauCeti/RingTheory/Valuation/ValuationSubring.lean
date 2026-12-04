@@ -369,6 +369,13 @@ theorem valuationSubring_ne_top_of_surjective [Nontrivial Γ₀ˣ] (v : Valuatio
     (hv : Function.Surjective v) : v.valuationSubring ≠ ⊤ :=
   fun h ↦ (valuationSubring_eq_top_iff v).mp h (isNontrivial_of_surjective hv)
 
+/-- The valuation subring of a valuation pulled back along a field homomorphism is the
+pullback of its valuation subring. -/
+@[simp]
+theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuation L Γ₀) :
+    (w.comap f).valuationSubring = w.valuationSubring.comap f :=
+  rfl
+
 /-- Two elements of the valuation subring of `v` have the same reduction in its residue field
 exactly when their difference has valuation `< 1`. -/
 theorem residue_eq_residue_iff_sub_lt_one (v : Valuation K Γ₀) {x y : v.valuationSubring} :

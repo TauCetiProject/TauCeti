@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 
 /-!
@@ -97,18 +98,10 @@ an element of `K` lies in `A`, is a unit of `A`, or lies in its maximal ideal ex
 does so at `v`. -/
 theorem LiesOver.isEquiv [NumberField K] (h : A.LiesOver v) :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
-  have hv : (v.valuation K).valuationSubring.IsCenteredAt v.asIdeal :=
-    ⟨v.valuation_le_one, fun b ↦ by
-      rw [ValuationSubring.mem_nonunits_iff,
-        ← (Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one]
-      exact v.valuation_lt_one_iff_mem b⟩
-  have hA : (A.valuation.comap (algebraMap K Ω)).valuationSubring = A.comap (algebraMap K Ω) := by
-    ext x
-    rw [Valuation.mem_valuationSubring_iff, Valuation.comap_apply,
-      ValuationSubring.valuation_le_one_iff, ValuationSubring.mem_comap]
-  rw [Valuation.isEquiv_iff_valuationSubring, hA]
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+    valuationSubring_valuation]
   -- Both are centred at `v`, and `𝓞 K` localized at `v` is a valuation ring.
-  exact h.comap.eq hv
+  exact h.comap.eq v.isCenteredAt_valuationSubring
 
 /-- **A valuation subring nontrivial on `K` lies over some prime of `K`**: the centre of its
 valuation on `𝓞 K` is a nonzero prime, bundled as a `HeightOneSpectrum`. -/
