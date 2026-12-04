@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Relative
 
 import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableIso
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 /-!
 # The boundary map `K₁ᴮ(D) → K₀(T)` of a summand-dense functor
@@ -137,6 +138,8 @@ private lemma autClass_biprod {W W' : D} {P P' : C} (e : W ≅ T.obj P) (e' : W'
     (β' := biprod.mapIso (e.symm ≪≫ β ≪≫ e) (e'.symm ≪≫ β' ≪≫ e')) (biprod.mapIso e e')
     (by ext <;> simp)]
   simp only [autClass, Iso.symm_symm_eq]
+  -- The triple on the left is the direct sum of the two triples on the right, by the definition
+  -- of `tripleBiprod`.
   exact of_tripleBiprod ⟨P, P, e.symm ≪≫ β ≪≫ e⟩ ⟨P', P', e'.symm ≪≫ β' ≪≫ e'⟩
 
 /-- The transported class of `α ⊞ 1` does not depend on the complement: two complements are
@@ -210,8 +213,7 @@ theorem boundary_of {X Y : D} {P : C} (e : X ⊞ Y ≅ T.obj P) (α : X ≅ X) :
 @[simp]
 theorem boundary_of_obj {P : C} (β : T.obj P ≅ T.obj P) :
     boundary.{w} T (BassK1.of β) = of ⟨P, P, β⟩ := by
-  rw [boundary_of (T.mapBiprod P P).symm, Iso.symm_symm_eq]
-  exact (of_tripleBiprod ⟨P, P, β⟩ ⟨P, P, Iso.refl _⟩).trans (by rw [of_refl, add_zero])
+  rw [boundary_of (T.mapBiprod P P).symm, Iso.symm_symm_eq, of_biprod_refl]
 
 variable (T)
 
@@ -249,8 +251,7 @@ theorem exact_boundary_toSplitK0 [HasZeroObject C] :
   -- After adding `(S, 1, S)` and composing with `T g⁻¹`, the triple is an automorphism triple.
   refine ⟨BassK1.of ((T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
     (T.mapBiprod Q S).symm) ≪≫ T.mapIso g.symm), ?_⟩
-  rw [boundary_of_obj, of_trans, of_mapIso, add_zero]
-  exact (of_tripleBiprod ⟨P, Q, α⟩ ⟨S, S, Iso.refl _⟩).trans (by rw [of_refl, add_zero])
+  rw [boundary_of_obj, of_trans, of_mapIso, add_zero, of_biprod_refl]
 
 end Boundary
 
@@ -276,15 +277,18 @@ theorem exact_bassK1Map_boundary : Function.Exact (BassK1.map T) (boundary.{w} T
   obtain ⟨Y, P, ⟨e⟩⟩ := Functor.IsSummandDense.exists_biprod_iso T X
   rw [boundary_of e, of_eq_zero_iff] at hz
   obtain ⟨S, S', ⟨φ⟩⟩ := hz
-  -- The components `f` and `g` of `φ` are isomorphisms `P ⊞ S ≅ S'`, and the compatibility
-  -- `φ.hom.w` says `T f = γ' ≫ T g`, where `γ'` is the isomorphism of the direct sum
-  -- `(P, γ, P) ⊞ (S, 1, S)` of triples and `γ = e⁻¹ (α ⊞ 1) e`.
-  let f : P ⊞ S ≅ S' := (π₁ T T).mapIso φ
-  let g : P ⊞ S ≅ S' := (π₂ T T).mapIso φ
+  -- The source of `φ` is the direct sum `(P, γ, P) ⊞ (S, 1, S)` of triples, where
+  -- `γ = e⁻¹ (α ⊞ 1) e`; unfolding `tripleBiprod` writes it as `(P ⊞ S, γ', P ⊞ S)`, where `γ'` is
+  -- `γ ⊞ 1` read through `T (P ⊞ S) ≅ T P ⊞ T S`.
+  dsimp only [tripleBiprod] at φ
+  -- The components `f` and `g` of `φ` are isomorphisms `P ⊞ S ≅ S'`, and the compatibility square
+  -- of `φ` says `T f = γ' ≫ T g`.
+  let f : P ⊞ S ≅ S' := asIso φ.hom.fst
+  let g : P ⊞ S ≅ S' := asIso φ.hom.snd
   let γ := e.symm ≪≫ biprod.mapIso α (Iso.refl Y) ≪≫ e
   have hφ : T.mapIso f = (T.mapBiprod P S ≪≫ biprod.mapIso γ (Iso.refl _) ≪≫
-      (T.mapBiprod P S).symm) ≪≫ T.mapIso g :=
-    Iso.ext ((Category.comp_id _).symm.trans φ.hom.w)
+      (T.mapBiprod P S).symm) ≪≫ T.mapIso g := by
+    simpa only [Iso.trans_refl] using mapIso_asIso_fst_trans_iso φ.hom
   refine ⟨BassK1.of (g.symm ≪≫ f), ?_⟩
   rw [BassK1.map_of, Functor.mapIso_trans, hφ, Functor.mapIso_symm, BassK1.of_conjugate]
   refine (BassK1.of_congr (T.mapBiprod P S) (b := biprod.mapIso γ (Iso.refl _))
@@ -321,10 +325,9 @@ theorem map_comp_boundary :
       (β := G.mapIso (ε.symm ≪≫ biprod.mapIso α (Iso.refl Y) ≪≫ ε))
       (β' := biprod.mapIso (G.mapIso α) (Iso.refl (G.obj Y)))
       (G.mapIso ε.symm ≪≫ G.mapBiprod X Y) (by ext <;> simp [← Functor.map_comp])
-    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, boundary_of ε, map_of, BassK1.map_of,
-      boundary_of.{w'} (T := T') ((G.mapBiprod X Y).symm ≪≫ G.mapIso ε ≪≫ e.app P)]
+    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, boundary_of ε, map_of_mk,
+      BassK1.map_of, boundary_of.{w'} (T := T') ((G.mapBiprod X Y).symm ≪≫ G.mapIso ε ≪≫ e.app P)]
     simp only [autClass] at h
-    dsimp only [tripleMap]
     exact h
 
 /-- The boundary maps are natural in commuting squares, evaluated at a class of `K₁ᴮ(D)`. -/
