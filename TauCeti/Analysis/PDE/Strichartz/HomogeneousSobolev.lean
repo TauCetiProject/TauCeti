@@ -476,8 +476,9 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_apply_block_of_le_tsum_sq_rpow {q
     ext b
     rw [Lp.eNorm_def]
     refine eLpNorm_congr_ae ?_
-    filter_upwards with a
-    simp
+    rw [Finset.sum_empty, map_zero]
+    filter_upwards [Lp.coeFn_zero F 2 (volume : Measure V)] with a ha
+    rw [Pi.sub_apply, ha, Pi.zero_apply, sub_zero]
   · exact ae_ae_eq_apply_of_forall_eLpNorm_eLpNorm_le hq hT hτ hU hfin (hL2 f hf)
 
 end ContDiffBump
