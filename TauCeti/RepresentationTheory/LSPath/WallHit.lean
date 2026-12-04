@@ -352,6 +352,11 @@ private theorem neg_one_lt_apply_zero (j : J) : (-1 : 𝕜) < F j 0 := by
 theorem wallHit_ofSegments (l : List V) : wallHit F (ofSegments 𝕜 l) = listWallHit F 0 l := by
   rw [wallHit, segments_ofSegments, listWallHit_normalize neg_one_lt_apply_zero]
 
+/-- The trivial path hits no wall. -/
+@[simp]
+theorem wallHit_one : wallHit F (1 : PLPath 𝕜 V) = none := by
+  rw [wallHit, segments_one, listWallHit_nil]
+
 /-- The first wall hit of a concatenation is that of its first factor, if any, and otherwise the
 first wall hit of its second factor started at the endpoint of the first. -/
 theorem wallHit_mul (π₁ π₂ : PLPath 𝕜 V) :
@@ -419,20 +424,13 @@ theorem wallHit_eq_none_iff {π : PLPath 𝕜 V} :
 
 variable {x : V} {i : J} {π π' : PLPath 𝕜 V}
 
-omit [Fintype J] in
-/-- A path whose heights along `f` stay at least `-1` and end at `-1` has minimal height `-1`. -/
-private theorem minHeight_eq_neg_one {f : Dual 𝕜 V} (hge : -1 ≤ π.minHeight f)
-    (he : f π.endpoint = -1) : π.minHeight f = -1 := by
-  refine le_antisymm ?_ hge
-  rw [← he]
-  exact minHeight_le_apply_endpoint π
-
 /-- **Lowering along a wall through the first wall hit keeps it**: by Kashiwara's tensor rule,
 it acts after the first wall hit. -/
 theorem wallHit_eq_of_lower_eq_some (hp : wallHit F π = some p) (hi : F i p = -1)
     (h : lower (F i) x π = some π') : wallHit F π' = some p := by
   obtain ⟨P, q, rfl, hPe, hP, hge, -⟩ := exists_mul_eq_of_wallHit_eq_some hp
-  have hmin : P.minHeight (F i) = -1 := minHeight_eq_neg_one (hge i) (by rw [hPe, hi])
+  have hmin : P.minHeight (F i) = -1 :=
+    minHeight_eq_of_le_of_apply_endpoint_eq (hge i) (by rw [hPe, hi])
   rw [lower_mul_of_le (by rw [hPe, hi, hmin]; linarith [minHeight_nonpos (f := F i) q])] at h
   obtain ⟨q', -, rfl⟩ := Option.map_eq_some_iff.mp h
   exact wallHit_mul_of_eq_some hP q'
@@ -442,7 +440,8 @@ along that wall is at most `-2`, so that raising acts after the first wall hit. 
 theorem wallHit_eq_of_raise_eq_some (hp : wallHit F π = some p) (hi : F i p = -1)
     (hmin : π.minHeight (F i) ≤ -2) (h : raise (F i) x π = some π') : wallHit F π' = some p := by
   obtain ⟨P, q, rfl, hPe, hP, hge, -⟩ := exists_mul_eq_of_wallHit_eq_some hp
-  have hPmin : P.minHeight (F i) = -1 := minHeight_eq_neg_one (hge i) (by rw [hPe, hi])
+  have hPmin : P.minHeight (F i) = -1 :=
+    minHeight_eq_of_le_of_apply_endpoint_eq (hge i) (by rw [hPe, hi])
   rw [minHeight_mul, hPmin, hPe, hi] at hmin
   have hq : q.minHeight (F i) ≤ -1 := by
     rcases min_le_iff.mp hmin with h | h <;> linarith
