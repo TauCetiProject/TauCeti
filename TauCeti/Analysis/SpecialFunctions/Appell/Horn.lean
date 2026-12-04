@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Data.Nat.Choose.Bounds
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Horn's series `G₂` and `G₃`
@@ -26,8 +27,9 @@ G₃(α, α′; x, y)        = ∑_{m,n} (α)₂ₙ₋ₘ (α′)₂ₘ₋ₙ x�
 ```
 
 involve the Pochhammer symbol at an integer index, `(a)ₖ = Γ(a + k) / Γ(a)` (`Complex.pochZ`),
-which for `k = −j < 0` is `(−1)ʲ / (1 − a)ⱼ`. The series are Horn's functions for nonintegral
-`β, β′`, resp. `α, α′`. We show that the series `G₂` converges absolutely on the bidisc
+which away from the nonpositive integers, for `k = −j < 0`, is `(−1)ʲ / (1 − a)ⱼ`. The series
+are Horn's functions for nonintegral `β, β′`, resp. `α, α′`. We show that the series `G₂`
+converges absolutely on the bidisc
 `max(‖x‖, ‖y‖) < 1`, and the series `G₃` on `‖x‖ + ‖y‖ < 1/4`, for all parameters (at integral
 ones only through the value `Γ(a + k) / Γ(a)`, which vanishes at the poles of `Γ`); both sums
 are analytic there.
@@ -50,9 +52,6 @@ Adapted from `lean-DLMF` (https://github.com/bjbraams/lean-DLMF),
 
 ## Main results
 
-* `Complex.exists_norm_ascPochhammer_eval_le`,
-  `Complex.exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval`: subexponential bounds for
-  `(a)ⱼ / j!` and its inverse.
 * `Complex.summable_hornG2`, `Complex.summable_hornG3`: absolute convergence.
 * `Complex.analyticOnNhd_hornG2`, `Complex.analyticOnNhd_hornG3`: analyticity.
 -/
@@ -64,77 +63,24 @@ noncomputable section
 open Filter Topology Asymptotics
 open scoped Nat
 
-/-- A single term of the binomial expansion: `(m+n choose m) uᵐ vⁿ ≤ (u + v)^(m+n)` for
-`u, v ≥ 0`. -/
-theorem choose_mul_pow_mul_pow_le_add_pow {R : Type*} [CommSemiring R] [PartialOrder R]
-    [IsOrderedRing R] {u v : R} (hu : 0 ≤ u) (hv : 0 ≤ v) (m n : ℕ) :
-    ((m + n).choose m : R) * u ^ m * v ^ n ≤ (u + v) ^ (m + n) := by
-  rw [add_pow]
-  refine le_of_eq_of_le ?_ (Finset.single_le_sum
-    (f := fun k => u ^ k * v ^ (m + n - k) * ((m + n).choose k : R))
-    (fun k _ => by positivity) (Finset.mem_range.2 (by omega : m < m + n + 1)))
-  rw [Nat.add_sub_cancel_left]
-  ring
-
 namespace Complex
-
-/-! ### Growth of the Pochhammer symbol -/
-
-/-- If `uₙ / n^w` converges, then `‖uₙ‖ ≤ C σⁿ` for every `σ > 1`. -/
-theorem exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow {u : ℕ → ℂ} {w L : ℂ}
-    (h : Tendsto (fun n : ℕ => u n / (n : ℂ) ^ w) atTop (𝓝 L)) {σ : ℝ} (hσ : 1 < σ) :
-    ∃ C, ∀ n, ‖u n‖ ≤ C * σ ^ n := by
-  have h₁ : u =O[atTop] fun n : ℕ => (n : ℂ) ^ w := by
-    refine ((h.isBigO_one ℂ).mul (isBigO_refl (fun n : ℕ => (n : ℂ) ^ w) atTop)).congr' ?_
-      (Eventually.of_forall fun n => one_mul _)
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    rw [div_mul_cancel₀ _ (cpow_ne_zero_iff.2 (Or.inl (Nat.cast_ne_zero.2 hn)))]
-  have h₂ : (fun n : ℕ => (n : ℂ) ^ w) =O[atTop] fun n : ℕ => σ ^ n := by
-    have h₃ := ((isLittleO_rpow_exp_pos_mul_atTop w.re (Real.log_pos hσ)).comp_tendsto
-      tendsto_natCast_atTop_atTop).isBigO
-    refine isBigO_norm_left.1 (h₃.congr' ?_ (Eventually.of_forall fun n => ?_))
-    · filter_upwards [eventually_gt_atTop 0] with n hn
-      simp [norm_natCast_cpow_of_pos hn]
-    · simp only [Function.comp_apply]
-      rw [← Real.rpow_def_of_pos (by linarith), Real.rpow_natCast]
-  obtain ⟨C, hC⟩ := (isBigO_cofinite_iff (f'' := u) (g'' := fun n : ℕ => σ ^ n) fun n hn =>
-    absurd hn (pow_ne_zero n (by linarith))).1 (by rw [Nat.cofinite_eq_atTop]; exact h₁.trans h₂)
-  exact ⟨C, fun n => by simpa [abs_of_pos (zero_lt_one.trans hσ)] using hC n⟩
-
-/-- For every `σ > 1`, `‖(s)ₙ‖ ≤ C σⁿ n!`. -/
-theorem exists_norm_ascPochhammer_eval_le (s : ℂ) {σ : ℝ} (hσ : 1 < σ) :
-    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖(ascPochhammer ℂ n).eval s‖ ≤ C * σ ^ n * n ! := by
-  obtain ⟨C, hC⟩ := exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow
-    (u := fun n => (ascPochhammer ℂ n).eval s / n !) (w := s - 1)
-    ((tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial s).congr fun n => by
-      rw [div_div, mul_comm (n ! : ℂ)]) hσ
-  have hC' : ∀ n : ℕ, ‖(ascPochhammer ℂ n).eval s‖ ≤ C * σ ^ n * n ! := fun n => by
-    have := hC n
-    rwa [norm_div, norm_natCast, div_le_iff₀ (by positivity)] at this
-  exact ⟨C, zero_le_one.trans (by simpa using hC' 0), hC'⟩
-
-/-- For every `σ > 1`, `n! ≤ C σⁿ ‖(s)ₙ‖`, if `s` is not a nonpositive integer. -/
-theorem exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval {s : ℂ}
-    (hs : ∀ m : ℕ, s ≠ -m) {σ : ℝ} (hσ : 1 < σ) :
-    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, (n ! : ℝ) ≤ C * σ ^ n * ‖(ascPochhammer ℂ n).eval s‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow
-    (u := fun n => (n ! : ℂ) / (ascPochhammer ℂ n).eval s) (w := 1 - s)
-    ((tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval s).congr fun n => by
-      rw [show (1 : ℂ) - s = -(s - 1) by ring, cpow_neg, div_inv_eq_mul]; ring) hσ
-  have hC' : ∀ n : ℕ, (n ! : ℝ) ≤ C * σ ^ n * ‖(ascPochhammer ℂ n).eval s‖ := fun n => by
-    have hne : (ascPochhammer ℂ n).eval s ≠ 0 := fun h0 => by
-      obtain ⟨k, -, hk⟩ := (ascPochhammer_eval_eq_zero_iff n s).1 h0
-      exact hs k (by rw [hk, neg_neg])
-    have := hC n
-    rwa [norm_div, norm_natCast, div_le_iff₀ (norm_pos_iff.2 hne)] at this
-  exact ⟨C, zero_le_one.trans (by simpa using hC' 0), hC'⟩
 
 /-! ### The Pochhammer symbol at an integer index -/
 
-/-- The Pochhammer symbol `(a)ₖ = Γ(a + k) / Γ(a)` at an integer index `k`, used where `a ∉ ℤ`. -/
-@[expose] def pochZ (a : ℂ) (k : ℤ) : ℂ := Gamma (a + k) / Gamma a
+/-- The Gamma quotient `Γ(a + k) / Γ(a)` for every complex `a` and integer `k`.
+It agrees with the integer-index Pochhammer symbol away from the nonpositive integers.
+At a nonpositive integer `a` it is `0`, since Mathlib assigns `Γ(a) = 0` there. -/
+def pochZ (a : ℂ) (k : ℤ) : ℂ := Gamma (a + k) / Gamma a
 
-theorem pochZ_def (a : ℂ) (k : ℤ) : pochZ a k = Gamma (a + k) / Gamma a := rfl
+theorem pochZ_def (a : ℂ) (k : ℤ) : pochZ a k = Gamma (a + k) / Gamma a := (rfl)
+
+/-- The integer-index Gamma quotient vanishes when its parameter is a nonpositive integer. -/
+@[simp] theorem pochZ_neg_natCast_left (m : ℕ) (k : ℤ) : pochZ (-m) k = 0 := by
+  simp [pochZ_def, Gamma_neg_nat_eq_zero]
+
+/-- At index zero the Gamma quotient is `1` away from the nonpositive integers. -/
+@[simp] theorem pochZ_zero {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) : pochZ a 0 = 1 := by
+  simp [pochZ_def, Gamma_ne_zero ha]
 
 /-- At a natural index, `pochZ a n` is the Pochhammer symbol `(a)ₙ`. -/
 theorem pochZ_natCast {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) :
@@ -183,13 +129,11 @@ theorem exists_norm_pochZ_neg_natCast_mul_factorial_le (a : ℂ) {σ : ℝ} (hσ
   · -- at a pole of `Γ`, `pochZ a` is the junk value `0`
     push Not at ha
     obtain ⟨m, rfl⟩ := ha
-    exact ⟨0, le_rfl, fun n => by simp [pochZ_def, Gamma_neg_nat_eq_zero]⟩
+    exact ⟨0, le_rfl, fun n => by simp⟩
   by_cases h1a : ∀ m : ℕ, 1 - a ≠ -m
   · obtain ⟨C, hC, h⟩ := exists_factorial_le_mul_pow_mul_norm_ascPochhammer_eval h1a hσ
     refine ⟨C, hC, fun n => ?_⟩
-    have hne : (ascPochhammer ℂ n).eval (1 - a) ≠ 0 := fun h0 => by
-      obtain ⟨k, -, hk⟩ := (ascPochhammer_eval_eq_zero_iff n (1 - a)).1 h0
-      exact h1a k (by rw [hk, neg_neg])
+    have hne := TauCeti.ascPochhammer_eval_ne_zero h1a n
     rw [pochZ_neg_natCast ha, norm_div, norm_pow, norm_neg, norm_one, one_pow, one_div,
       inv_mul_le_iff₀ (norm_pos_iff.2 hne)]
     nlinarith [h n, norm_nonneg ((ascPochhammer ℂ n).eval (1 - a))]
@@ -225,7 +169,7 @@ theorem exists_norm_pochZ_le (a : ℂ) {σ : ℝ} (hσ : 1 < σ) :
   · -- at a pole of `Γ`, `pochZ a` is the junk value `0`
     push Not at ha
     obtain ⟨m, rfl⟩ := ha
-    simpa [pochZ_def, Gamma_neg_nat_eq_zero] using (norm_nonneg _).trans ((h₁ n).trans hb)
+    simpa only [pochZ_neg_natCast_left, norm_zero] using (norm_nonneg _).trans ((h₁ n).trans hb)
 
 /-- For every `σ > 1`, `‖(b)ₖ (b′)₋ₖ‖ ≤ C σ^(2|k|)` for all `k ∈ ℤ`. -/
 theorem exists_norm_pochZ_mul_pochZ_neg_le (b b' : ℂ) {σ : ℝ} (hσ : 1 < σ) :
@@ -308,19 +252,10 @@ theorem exists_norm_pochZ_mul_pochZ_le (a a' : ℂ) {σ : ℝ} (hσ : 1 < σ) :
 
 /-! ### Domains -/
 
-/-- `max(‖x‖, ‖y‖) < 1`, the bidisc on which Appell's `F₁`, `F₃` and Horn's `G₂` converge. -/
-@[expose] def appellBidisc : Set (ℂ × ℂ) := {p | ‖p.1‖ < 1 ∧ ‖p.2‖ < 1}
+/-- `‖x‖ + ‖y‖ < 1/4`, a domain of absolute convergence of Horn's `G₃` in DLMF 16.14.6. -/
+def hornG3Domain : Set (ℂ × ℂ) := {p | ‖p.1‖ + ‖p.2‖ < 1 / 4}
 
-theorem mem_appellBidisc {p : ℂ × ℂ} : p ∈ appellBidisc ↔ ‖p.1‖ < 1 ∧ ‖p.2‖ < 1 := Iff.rfl
-
-theorem isOpen_appellBidisc : IsOpen appellBidisc :=
-  (isOpen_lt continuous_fst.norm continuous_const).inter
-    (isOpen_lt continuous_snd.norm continuous_const)
-
-/-- `‖x‖ + ‖y‖ < 1/4`, the domain of convergence of Horn's `G₃` in DLMF 16.14.6. -/
-@[expose] def hornG3Domain : Set (ℂ × ℂ) := {p | ‖p.1‖ + ‖p.2‖ < 1 / 4}
-
-theorem mem_hornG3Domain {p : ℂ × ℂ} : p ∈ hornG3Domain ↔ ‖p.1‖ + ‖p.2‖ < 1 / 4 := Iff.rfl
+@[simp] theorem mem_hornG3Domain {p : ℂ × ℂ} : p ∈ hornG3Domain ↔ ‖p.1‖ + ‖p.2‖ < 1 / 4 := (Iff.rfl)
 
 theorem isOpen_hornG3Domain : IsOpen hornG3Domain :=
   isOpen_lt (continuous_fst.norm.add continuous_snd.norm) continuous_const
@@ -328,7 +263,7 @@ theorem isOpen_hornG3Domain : IsOpen hornG3Domain :=
 /-! ### Horn's `G₂` -/
 
 /-- Horn's `G₂(α, α′; β, β′; x, y)` (DLMF 16.14.5), for `β, β′ ∉ ℤ`. -/
-@[expose] def hornG2 (a a' b b' x y : ℂ) : ℂ :=
+def hornG2 (a a' b b' x y : ℂ) : ℂ :=
   ∑' p : ℕ × ℕ, (ascPochhammer ℂ p.1).eval a * (ascPochhammer ℂ p.2).eval a' *
     pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 /
       (p.1 ! * p.2 ! : ℂ)
@@ -336,7 +271,7 @@ theorem isOpen_hornG3Domain : IsOpen hornG3Domain :=
 theorem hornG2_def (a a' b b' x y : ℂ) :
     hornG2 a a' b b' x y = ∑' p : ℕ × ℕ, (ascPochhammer ℂ p.1).eval a *
       (ascPochhammer ℂ p.2).eval a' * pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) *
-        x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ) := rfl
+        x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ) := (rfl)
 
 /-- DLMF 16.14.5: `G₂` converges absolutely on the bidisc. -/
 theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
@@ -379,7 +314,7 @@ theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
 theorem hornG2_zero_zero (a a' : ℂ) {b b' : ℂ} (hb : ∀ m : ℕ, b ≠ -m)
     (hb' : ∀ m : ℕ, b' ≠ -m) : hornG2 a a' b b' 0 0 = 1 := by
   rw [hornG2_def, tsum_eq_single (0, 0)]
-  · simp [pochZ_def, Gamma_ne_zero hb, Gamma_ne_zero hb']
+  · simp [pochZ_zero hb, pochZ_zero hb']
   · rintro ⟨m, n⟩ hp
     rcases Nat.eq_zero_or_pos m with rfl | hm
     · have hn : n ≠ 0 := fun hn => hp (by rw [hn])
@@ -417,13 +352,13 @@ theorem analyticOnNhd_hornG2 (a a' b b' : ℂ) :
 /-! ### Horn's `G₃` -/
 
 /-- Horn's `G₃(α, α′; x, y)` (DLMF 16.14.6), for `α, α′ ∉ ℤ`. -/
-@[expose] def hornG3 (a a' x y : ℂ) : ℂ :=
+def hornG3 (a a' x y : ℂ) : ℂ :=
   ∑' p : ℕ × ℕ, pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) *
     x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ)
 
 theorem hornG3_def (a a' x y : ℂ) :
     hornG3 a a' x y = ∑' p : ℕ × ℕ, pochZ a (2 * (p.2 : ℤ) - p.1) *
-      pochZ a' (2 * (p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ) := rfl
+      pochZ a' (2 * (p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ) := (rfl)
 
 /-- DLMF 16.14.6: `G₃` converges absolutely on `‖x‖ + ‖y‖ < 1/4`. -/
 theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
@@ -444,7 +379,7 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun ⟨m, n⟩ => ?_) (hg.mul_left C)
   have hf : ((m + n)! : ℝ) = (m + n).choose m * m ! * n ! := by
     rw [Nat.choose_symm_add]; exact_mod_cast (Nat.add_choose_mul_factorial_mul_factorial m n).symm
-  have hb := choose_mul_pow_mul_pow_le_add_pow (u := 4 * σ ^ 3 * ‖x‖) (v := 4 * σ ^ 3 * ‖y‖)
+  have hb := TauCeti.choose_mul_pow_mul_pow_le_add_pow (u := 4 * σ ^ 3 * ‖x‖) (v := 4 * σ ^ 3 * ‖y‖)
     (by positivity) (by positivity) m n
   calc _ = ‖pochZ a (2 * (n : ℤ) - m) * pochZ a' (2 * (m : ℤ) - n)‖ * ‖x‖ ^ m * ‖y‖ ^ n /
         (m ! * n !) := by
@@ -461,7 +396,7 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
 theorem hornG3_zero_zero {a a' : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (ha' : ∀ m : ℕ, a' ≠ -m) :
     hornG3 a a' 0 0 = 1 := by
   rw [hornG3_def, tsum_eq_single (0, 0)]
-  · simp [pochZ_def, Gamma_ne_zero ha, Gamma_ne_zero ha']
+  · simp [pochZ_zero ha, pochZ_zero ha']
   · rintro ⟨m, n⟩ hp
     rcases Nat.eq_zero_or_pos m with rfl | hm
     · have hn : n ≠ 0 := fun hn => hp (by rw [hn])

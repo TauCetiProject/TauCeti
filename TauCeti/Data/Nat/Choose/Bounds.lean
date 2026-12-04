@@ -80,6 +80,22 @@ theorem Nat.mul_succ_div_two_add_one_le_two_pow (n : ℕ) : n * (n + 1) / 2 + 1 
     rw [hsucc, pow_succ]
     omega
 
+namespace TauCeti
+
+/-- A single term of the binomial expansion: `(m+n choose m) uᵐ vⁿ ≤ (u + v)^(m+n)` for
+`u, v ≥ 0`. -/
+theorem choose_mul_pow_mul_pow_le_add_pow {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u v : R} (hu : 0 ≤ u) (hv : 0 ≤ v) (m n : ℕ) :
+    ((m + n).choose m : R) * u ^ m * v ^ n ≤ (u + v) ^ (m + n) := by
+  rw [add_pow]
+  refine le_of_eq_of_le ?_ (Finset.single_le_sum
+    (f := fun k => u ^ k * v ^ (m + n - k) * ((m + n).choose k : R))
+    (fun k _ => by positivity) (Finset.mem_range.2 (by omega : m < m + n + 1)))
+  rw [Nat.add_sub_cancel_left]
+  ring
+
+end TauCeti
+
 /-- The binomial-weighted power sum `∑_{j = k}^{d} choose j k · A ^ (j - k)` is at most
 `(d + 1) 2 ^ d max(1, A) ^ d` when `0 ≤ A`. -/
 theorem Nat.sum_Icc_choose_mul_pow_le {α : Type*} [Semiring α] [LinearOrder α]
