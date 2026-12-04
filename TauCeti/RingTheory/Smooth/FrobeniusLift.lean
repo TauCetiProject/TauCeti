@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 
 import Mathlib.NumberTheory.Multiplicity
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Frobenius-compatible lifts of residue points
@@ -56,11 +57,6 @@ open Function
 noncomputable section
 
 variable {R A : Type*} [CommRing R] [CommRing A] {p : ℕ}
-
-/-- Membership in the `n`-th power of the ideal `(p)` is divisibility by `p ^ n`. -/
-private theorem mem_span_pow_iff {x : R} {n : ℕ} :
-    x ∈ Ideal.span {(p : R)} ^ n ↔ (p : R) ^ n ∣ x := by
-  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
 
 namespace DeltaRing.IsFrobeniusLift
 
@@ -124,6 +120,12 @@ private theorem pow_succ_dvd_twist_sub_twist (hσ : IsFrobeniusLift p σ) {F : R
     (hσ.pow_succ_dvd_map_sub_map (Q := (Q₁ : A →+* R)) (Q' := Q₂) hm h x)
   simpa [twist_apply] using this
 
+/-- If `P₀ ∘ σ ≡ F ∘ P₀` modulo `p`, the Frobenius twist of `P₀` is congruent to `P₀` modulo `p`. -/
+private theorem dvd_twist_sub {F : R ≃+* R} (hσF : Semiconj (algebraMap R A) F σ)
+    {P₀ : A →ₐ[R] R} (h₀ : ∀ x, (p : R) ∣ P₀ (σ x) - F (P₀ x)) (x : A) :
+    (p : R) ∣ twist F σ hσF P₀ x - P₀ x := by
+  simpa [twist_apply] using map_dvd (F.symm : R →+* R) (h₀ x)
+
 /-- If `P₀ ∘ σ ≡ F ∘ P₀` modulo `p`, the iterated Frobenius twists of `P₀` form a `p`-adic Cauchy
 sequence: the `m`-th and `n`-th agree modulo `p ^ m` for `m ≤ n`. -/
 private theorem pow_dvd_iterate_twist_sub (hσ : IsFrobeniusLift p σ) {F : R ≃+* R}
@@ -133,7 +135,7 @@ private theorem pow_dvd_iterate_twist_sub (hσ : IsFrobeniusLift p σ) {F : R �
   set T := twist F σ hσF
   have hstep (n : ℕ) (x : A) : (p : R) ^ (n + 1) ∣ T^[n + 1] P₀ x - T^[n] P₀ x := by
     induction n generalizing x with
-    | zero => simpa [T, twist_apply] using map_dvd (F.symm : R →+* R) (h₀ x)
+    | zero => simpa [T] using dvd_twist_sub hσF h₀ x
     | succ n ih =>
       simp only [iterate_succ_apply' T (n + 1), iterate_succ_apply' T n] at ih ⊢
       exact pow_succ_dvd_twist_sub_twist hσ hσF n.succ_ne_zero ih x
@@ -159,17 +161,15 @@ theorem exists_dvd_sub_and_semiconj [IsAdicComplete (Ideal.span {(p : R)}) R]
   have hf {m n : ℕ} (hmn : m ≤ n) :
       (Ideal.Quotient.factorₐ R (Ideal.pow_le_pow_right hmn)).comp (f n) = f m := by
     ext x
-    simpa [f, Ideal.Quotient.eq, mem_span_pow_iff] using hle hmn x
+    simpa [f, Ideal.Quotient.eq, Ideal.mem_span_singleton_pow_iff] using hle hmn x
   set P := IsAdicComplete.liftAlgHom (Ideal.span {(p : R)}) f hf
   have hP (n : ℕ) (x : A) : (p : R) ^ n ∣ P x - T^[n] P₀ x := by
-    rw [← mem_span_pow_iff, ← Ideal.Quotient.eq]
+    rw [← Ideal.mem_span_singleton_pow_iff, ← Ideal.Quotient.eq]
     exact IsAdicComplete.mk_liftAlgHom _ f hf n x
   refine ⟨P, fun x ↦ ?_, fun x ↦
     sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd (p : R) fun n ↦ ?_)⟩
-  · have h₁ : (p : R) ∣ T^[1] P₀ x - P₀ x := by
-      simpa [T, twist_apply] using map_dvd (F.symm : R →+* R) (h₀ x)
-    have := dvd_add (pow_one (p : R) ▸ hP 1 x) h₁
-    rwa [sub_add_sub_cancel] at this
+  · have := dvd_add (pow_one (p : R) ▸ hP 1 x) (dvd_twist_sub hσF h₀ x)
+    rwa [iterate_one, sub_add_sub_cancel] at this
   · -- Modulo `p ^ (n + 2)`: `P (σ x) ≡ T^[n + 1] P₀ (σ x) = F (T^[n + 2] P₀ x) ≡ F (P x)`.
     have h₁ := hσ.pow_succ_dvd_map_sub_map (Q := (P : A →+* R)) (Q' := T^[n + 1] P₀)
       n.succ_ne_zero (hP (n + 1)) x

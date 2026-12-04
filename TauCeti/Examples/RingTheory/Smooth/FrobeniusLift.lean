@@ -118,34 +118,35 @@ theorem not_semiconj_aeval_p : ¬ Semiconj (aeval (p : ℤ_[p])) (σZ p (X ^ p))
   have hp2 : p - 1 ≠ 0 := by have := hp.out.two_le; omega
   exact PadicInt.not_isUnit_iff_dvd.mpr dvd_rfl (IsUnit.of_pow_eq_one hunit hp2)
 
-/-- With `σ (X) = X ^ p + p`, the compatible lift of the residue point `0` sends `X` to an
-element congruent to `p` modulo `p ^ 2`. -/
-theorem sq_dvd_frobeniusCompatibleLift_X_sub_p :
-    (p : ℤ_[p]) ^ 2 ∣ frobeniusCompatibleLift
-      (F := RingEquiv.refl ℤ_[p])
-      (isFrobeniusLift_id_padicInt.polynomial (g := X ^ p + C (p : ℤ_[p])) (by simp))
-      isFrobeniusLift_id_padicInt (semiconj_algebraMap_σZ p _)
-      ((Ideal.Quotient.mkₐ _ _).comp (aeval 0)) X - p := by
-  set P := frobeniusCompatibleLift
-      (F := RingEquiv.refl ℤ_[p])
-      (isFrobeniusLift_id_padicInt.polynomial (g := X ^ p + C (p : ℤ_[p])) (by simp))
-      isFrobeniusLift_id_padicInt (semiconj_algebraMap_σZ p _)
-      ((Ideal.Quotient.mkₐ _ _).comp (aeval 0))
+/-- `TauCeti.Examples.FrobeniusLift.σZ` is a Frobenius lift when `g ≡ X ^ p` modulo `p`. -/
+theorem isFrobeniusLift_σZ {g : ℤ_[p][X]} (hg : (p : ℤ_[p][X]) ∣ g - X ^ p) :
+    IsFrobeniusLift p (σZ p g) :=
+  isFrobeniusLift_id_padicInt.polynomial hg
+
+/-- With `σ (X) = X ^ p + p`, an `ℤ_p`-point lifting the residue point `0` and intertwining `σ`
+with the identity of `ℤ_p` sends `X` to an element congruent to `p` modulo `p ^ 2`. -/
+theorem sq_dvd_X_sub_p_of_semiconj {P : ℤ_[p][X] →ₐ[ℤ_[p]] ℤ_[p]}
+    (hPa : (Ideal.Quotient.mkₐ ℤ_[p] _).comp P =
+      (Ideal.Quotient.mkₐ ℤ_[p] (Ideal.span {(p : ℤ_[p])})).comp (aeval 0))
+    (hP : Semiconj P (σZ p (X ^ p + C (p : ℤ_[p]))) (RingEquiv.refl ℤ_[p])) :
+    (p : ℤ_[p]) ^ 2 ∣ P X - p := by
   -- `y = P X` reduces to `0` modulo `p` and satisfies `y = y ^ p + p`.
   have hred : (p : ℤ_[p]) ∣ P X := by
-    have := mk_frobeniusCompatibleLift
-      (F := RingEquiv.refl ℤ_[p])
-      (isFrobeniusLift_id_padicInt.polynomial (g := X ^ p + C (p : ℤ_[p])) (by simp))
-      isFrobeniusLift_id_padicInt (semiconj_algebraMap_σZ p _)
-      ((Ideal.Quotient.mkₐ _ _).comp (aeval 0)) X
-    rw [AlgHom.comp_apply, aeval_X, Ideal.Quotient.mkₐ_eq_mk, map_zero,
-      Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at this
-    exact this
-  have hfix : P (σZ p (X ^ p + C (p : ℤ_[p])) X) = P X :=
-    semiconj_frobeniusCompatibleLift _ _ _ _ X
+    simpa [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] using congr($hPa X)
+  have hfix : P (σZ p (X ^ p + C (p : ℤ_[p])) X) = P X := hP X
   simp only [coe_eval₂RingHom, eval₂_X, map_add, map_pow, map_natCast] at hfix
   rw [← hfix, add_sub_cancel_right]
   exact (pow_dvd_pow _ hp.out.two_le).trans (pow_dvd_pow_of_dvd hred p)
+
+/-- With `σ (X) = X ^ p + p`, the compatible lift of the residue point `0` sends `X` to an
+element congruent to `p` modulo `p ^ 2`. -/
+theorem sq_dvd_frobeniusCompatibleLift_X_sub_p :
+    (p : ℤ_[p]) ^ 2 ∣ frobeniusCompatibleLift (F := RingEquiv.refl ℤ_[p])
+      (isFrobeniusLift_σZ p (g := X ^ p + C (p : ℤ_[p])) (by simp)) isFrobeniusLift_id_padicInt
+      (semiconj_algebraMap_σZ p _)
+      ((Ideal.Quotient.mkₐ _ _).comp (aeval 0)) X - p :=
+  sq_dvd_X_sub_p_of_semiconj p (mkₐ_comp_frobeniusCompatibleLift _ _ _ _)
+    (semiconj_frobeniusCompatibleLift _ _ _ _)
 
 end PadicInt
 
