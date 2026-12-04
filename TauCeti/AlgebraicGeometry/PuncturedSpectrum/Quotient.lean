@@ -11,12 +11,13 @@ public import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Regular.Flat
-import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.AlgebraicGeometry.Scheme.SpecMapAppTop
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.Depth.Basic
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.Regular.Monomial
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Sections over the punctured spectrum of a quotient
@@ -138,14 +139,9 @@ theorem appTop_pullback_fst_puncturedSpectrum_quotient_surjective [IsNoetherianR
   obtain ⟨σ, _, h⟩ := exists_isIso_comp_appTop_pullback_fst_eq I B hdepth κ hκ
   let r : B →+* (A ⧸ I) ⊗[A] B := Algebra.TensorProduct.includeRight.toRingHom
   -- Functions on `Spec B` restrict onto functions on `Spec ((A ⧸ I) ⊗[A] B)`.
-  have hj : Function.Surjective (Spec.map (CommRingCat.ofHom r)).appTop := by
-    intro y
-    obtain ⟨b, hb⟩ := Algebra.TensorProduct.includeRight_surjective B
-      (Ideal.Quotient.mk_surjective (I := I)) ((Scheme.ΓSpecIso _).hom y)
-    refine ⟨(Scheme.ΓSpecIso _).inv b, ?_⟩
-    apply (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of ((A ⧸ I) ⊗[A] B))).hom).1
-    rw [← CommRingCat.comp_apply, Scheme.ΓSpecIso_naturality]
-    simpa [r] using hb
+  have hj : Function.Surjective (Spec.map (CommRingCat.ofHom r)).appTop :=
+    (Spec.map_appTop_surjective_iff _).mpr <|
+      Algebra.TensorProduct.includeRight_surjective B Ideal.Quotient.mk_surjective
   intro y
   obtain ⟨z, hz⟩ := hj ((inv σ) y)
   refine ⟨(pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
@@ -175,27 +171,12 @@ theorem ker_appTop_pullback_fst_puncturedSpectrum_quotient [IsNoetherianRing A]
   have : IsIso α := isIso_appTop_pullback_fst_puncturedSpectrum_of_flat A hdepth
   have hα := ConcreteCategory.bijective_of_isIso α
   have hσ := ConcreteCategory.bijective_of_isIso σ
-  -- The kernel of `B → (A ⧸ I) ⊗[A] B` is `I B`.
-  have hr : RingHom.ker r = I.map (algebraMap A B) := by
-    have : r = (Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I).toRingEquiv.toRingHom.comp
-        (Ideal.Quotient.mk (I.map (algebraMap A B))) := by
-      ext b
-      simp [r]
-    rw [this, RingHom.ker_comp_of_injective _ (RingEquiv.injective _), Ideal.mk_ker]
+  -- Up to `ΓSpecIso`, restriction to `Spec ((A ⧸ I) ⊗[A] B)` is `B → (A ⧸ I) ⊗[A] B`, with
+  -- kernel `I B`.
   have hj : RingHom.ker (Spec.map (CommRingCat.ofHom r)).appTop.hom =
       (I.map (algebraMap A B)).map (Scheme.ΓSpecIso (.of B)).inv.hom := by
-    have : (Spec.map (CommRingCat.ofHom r)).appTop =
-        (Scheme.ΓSpecIso (.of B)).hom ≫ CommRingCat.ofHom r ≫ (Scheme.ΓSpecIso _).inv := by
-      rw [← Scheme.ΓSpecIso_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
-    -- Up to the isomorphisms `ΓSpecIso`, this is the kernel of `r`.
-    have hinj :=
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of ((A ⧸ I) ⊗[A] B))).inv).1
-    have hcomap : RingHom.ker (Spec.map (CommRingCat.ofHom r)).appTop.hom =
-        (RingHom.ker r).comap (Scheme.ΓSpecIso (.of B)).hom.hom := by
-      rw [this, CommRingCat.hom_comp, CommRingCat.hom_comp, ← RingHom.comap_ker,
-        RingHom.ker_comp_of_injective _ hinj, CommRingCat.hom_ofHom]
-    rw [hcomap, hr]
-    exact (Ideal.map_comap_of_equiv (Scheme.ΓSpecIso (.of B)).commRingCatIsoToRingEquiv.symm).symm
+    rw [Spec.ker_map_appTop, CommRingCat.hom_ofHom]
+    exact congr(Ideal.map _ $(Algebra.TensorProduct.ker_includeRight_quotient I))
   -- Transport the kernel along the isomorphism `α`; there it is the kernel of `Spec.map r` on
   -- functions followed by the isomorphism `σ`.
   have hker : RingHom.ker (pullback.fst (pullback.snd g (puncturedSpectrum A).ι) κ).appTop.hom =

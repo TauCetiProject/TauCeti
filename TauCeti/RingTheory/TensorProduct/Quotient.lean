@@ -22,7 +22,8 @@ tensor products involving quotient algebras:
 * **Ideals killed under base change** (`Algebra.TensorProduct.tensorQuotientEquivOfLeKer`,
   `Algebra.TensorProduct.tensorQuotientEquivOfLeMap`): when an ideal `J` of an `R`-algebra `T` lies
   in the kernel of `Algebra.TensorProduct.includeRight : T →ₐ[R] A ⊗[R] T` (in particular, when
-  `A = R ⧸ I` and `J ≤ I.map (algebraMap R T)`), its extended ideal in `A ⊗[R] T` is `⊥`, so
+  `A = R ⧸ I` and `J ≤ I.map (algebraMap R T)`, the kernel in that case by
+  `Algebra.TensorProduct.ker_includeRight_quotient`), its extended ideal in `A ⊗[R] T` is `⊥`, so
   `Algebra.TensorProduct.tensorQuotientEquiv` collapses to an equivalence `A ⊗[R] (T ⧸ J) ≃ₐ[S]
   A ⊗[R] T`.
 * **Quotients of multivariate polynomials** (`MvPolynomial.quotientTensorQuotientEquivSum`):
@@ -128,14 +129,19 @@ section Map
 
 variable {R T : Type*} [CommRing R] [CommRing T] [Algebra R T]
 
+/-- The kernel of `includeRight : T →ₐ[R] (R ⧸ I) ⊗[R] T` is the extended ideal `I T`. -/
+theorem ker_includeRight_quotient (I : Ideal R) :
+    RingHom.ker (includeRight (R := R) (A := R ⧸ I) (B := T)) = I.map (algebraMap R T) := by
+  ext t
+  rw [RingHom.mem_ker, includeRight_apply, ← quotIdealMapEquivQuotTensor_mk T I t,
+    map_eq_zero_iff _ (quotIdealMapEquivQuotTensor T I).injective, Ideal.Quotient.eq_zero_iff_mem]
+
 /-- Quotienting `T` by an ideal contained in `IT` leaves `(R ⧸ I) ⊗[R] T` unchanged as an
 `(R ⧸ I)`-algebra. -/
 noncomputable def tensorQuotientEquivOfLeMap (I : Ideal R) {J : Ideal T}
     (hJ : J ≤ I.map (algebraMap R T)) :
     (R ⧸ I) ⊗[R] (T ⧸ J) ≃ₐ[R ⧸ I] (R ⧸ I) ⊗[R] T :=
-  tensorQuotientEquivOfLeKer (R ⧸ I) fun x hx ↦ by
-    rw [RingHom.mem_ker, includeRight_apply, ← quotIdealMapEquivQuotTensor_mk T I x,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (hJ hx), map_zero]
+  tensorQuotientEquivOfLeKer (R ⧸ I) (hJ.trans (ker_includeRight_quotient I).ge)
 
 /-- `tensorQuotientEquivOfLeMap` acts on pure tensors by dropping the quotient map in the right
 factor. -/

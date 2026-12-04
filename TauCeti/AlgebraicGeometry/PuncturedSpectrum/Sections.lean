@@ -261,7 +261,7 @@ functions on the restriction of `Spec B` to the punctured spectrum of `A`, an `A
 the projection to the punctured spectrum, is isomorphic to `B` as an `A`-algebra, by restriction of
 functions from `Spec B`. The definition allows any `A`-algebra structure on the ring of functions
 that agrees with this one. -/
-@[expose] noncomputable def algEquivAppTopPullbackPuncturedSpectrum
+noncomputable def algEquivAppTopPullbackPuncturedSpectrum
     (hdepth : 2 ≤ depth (ModuleCat.of A A)) (B : Type u) [CommRing B] [Algebra A B]
     [Module.Flat A B]
     [Algebra A Γ(pullback (Spec.map (CommRingCat.ofHom (algebraMap A B)))
@@ -293,6 +293,6 @@ theorem algEquivAppTopPullbackPuncturedSpectrum_apply
     algEquivAppTopPullbackPuncturedSpectrum A hdepth B hφ b =
       (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap A B)))
         (puncturedSpectrum A).ι).appTop ((Scheme.ΓSpecIso (.of B)).inv b) :=
-  rfl
+  (rfl)
 
 end TauCeti.IsLocalRing
