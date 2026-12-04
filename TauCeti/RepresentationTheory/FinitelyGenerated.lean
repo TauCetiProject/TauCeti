@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 
@@ -101,9 +102,9 @@ instance finite_asModule_ofMulAction_quotient {G : Type*} [Group G] (U : Subgrou
 theorem IntertwiningMap.surjective_of_span_eq_top {ι : Type*} (f : IntertwiningMap σ ρ)
     {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
     (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
-  refine (equivLinearMapAsModule_surjective_iff f).1 ?_
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← hs, Submodule.span_le]
-  rintro _ ⟨i, rfl⟩
+  refine (equivLinearMapAsModule_surjective_iff f).1 <|
+    LinearMap.surjective_of_span_range_eq_top (equivLinearMapAsModule σ ρ f) hs ?_
+  intro i
   obtain ⟨v, hv⟩ := hf i
   refine ⟨σ.asModuleEquiv.symm v, ρ.asModuleEquiv.injective ?_⟩
   rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply]
