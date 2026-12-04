@@ -255,6 +255,7 @@ theorem topInterval_obj (X : TopPreserving) (Y : EndpointPreserving) :
     topInterval.obj (X, Y) = TopPreserving.mk (X.obj.len + Y.obj.len) := (rfl)
 
 /-- The bottom-preserving gluing has the same underlying map as endpoint gluing. -/
+@[simp]
 theorem intervalBot_map_hom {X X' : EndpointPreserving} {Y Y' : BotPreserving}
     (f : X ⟶ X') (g : Y ⟶ Y') :
     (intervalBot.map (X := (X, Y)) (Y := (X', Y')) (f, g)).hom =
@@ -262,6 +263,7 @@ theorem intervalBot_map_hom {X X' : EndpointPreserving} {Y Y' : BotPreserving}
         ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g := (rfl)
 
 /-- The top-preserving gluing has the same underlying map as endpoint gluing. -/
+@[simp]
 theorem topInterval_map_hom {X X' : TopPreserving} {Y Y' : EndpointPreserving}
     (f : X ⟶ X') (g : Y ⟶ Y') :
     (topInterval.map (X := (X, Y)) (Y := (X', Y')) (f, g)).hom =
@@ -321,20 +323,15 @@ map, as an equality of functors. -/
 theorem intervalBot_zero :
     ((Functor.const BotPreserving).obj (EndpointPreserving.mk 0)).prod'
       (𝟭 BotPreserving) ⋙ intervalBot = 𝟭 BotPreserving := by
-  refine Functor.hext intervalBot_obj_zero fun X Y f ↦ ?_
+  refine CategoryTheory.Functor.ext intervalBot_obj_zero fun X Y f ↦ ?_
+  apply (wideSubcategoryInclusion preservesBot).map_injective
+  -- Transport through the inclusion before reducing its map to the underlying morphism.
+  simp only [Functor.map_comp, eqToHom_map]
+  simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
+    wideSubcategoryInclusion.map, intervalBot_map_hom]
   have h := gluingInr_map (𝟙 (TopPreserving.mk 0)) f
-  simp only [gluingInr_zero] at h
-  have hh : HEq (map (𝟙 (TopPreserving.mk 0)) f) f.hom := by
-    exact (eqToHom_comp_heq _ _).symm.trans
-      ((heq_of_eq h).trans (comp_eqToHom_heq _ _))
-  -- Functor composition and the product with a constant functor supply
-  -- exactly this gluing map; hom extensionality retains its endpoint transports.
-  dsimp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map]
-  have hExt {X' Y' : BotPreserving} (α : X' ⟶ Y') (hX : X' = X) (hY : Y' = Y)
-      (hα : HEq α.hom f.hom) : HEq α f := by
-    subst X' Y'
-    exact heq_of_eq (WideSubcategory.hom_ext _ (eq_of_heq hα))
-  exact hExt _ (intervalBot_obj_zero X) (intervalBot_obj_zero Y) hh
+  simp only [gluingInr_mk_zero_left, eqToHom_comp_iff] at h
+  exact h
 
 /-- Gluing the singleton interval on the right fixes every top-preserving
 map, as an equality of functors. -/
@@ -342,20 +339,14 @@ theorem topInterval_zero :
     (𝟭 TopPreserving).prod'
       ((Functor.const TopPreserving).obj (EndpointPreserving.mk 0)) ⋙ topInterval =
         𝟭 TopPreserving := by
-  refine Functor.hext topInterval_obj_zero fun X Y f ↦ ?_
+  refine CategoryTheory.Functor.ext topInterval_obj_zero fun X Y f ↦ ?_
+  apply (wideSubcategoryInclusion preservesTop).map_injective
+  -- Transport through the inclusion before reducing its map to the underlying morphism.
+  simp only [Functor.map_comp, eqToHom_map]
+  simp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map,
+    wideSubcategoryInclusion.map, topInterval_map_hom]
   have h := gluingInl_map f (𝟙 (BotPreserving.mk 0))
-  simp only [gluingInl_zero] at h
-  have hh : HEq (map f (𝟙 (BotPreserving.mk 0))) f.hom := by
-    exact (eqToHom_comp_heq _ _).symm.trans
-      ((heq_of_eq h).trans (comp_eqToHom_heq _ _))
-  -- Functor composition and the product with a constant functor supply
-  -- exactly this gluing map; hom extensionality retains its endpoint transports.
-  dsimp only [Functor.comp_map, Functor.prod'_map, Functor.const_obj_map, Functor.id_map]
-  obtain ⟨⟨n⟩⟩ := X
-  obtain ⟨⟨m⟩⟩ := Y
-  simp only [topInterval, TopPreserving.mk, EndpointPreserving.mk]
-  apply heq_of_eq
-  apply WideSubcategory.hom_ext
-  exact eq_of_heq hh
+  simp only [gluingInl_mk_zero_right, eqToHom_comp_iff] at h
+  exact h
 
 end TauCeti.SimplexCategory.EndpointGluing

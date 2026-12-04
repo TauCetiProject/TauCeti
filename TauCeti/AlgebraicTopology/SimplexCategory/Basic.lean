@@ -66,7 +66,7 @@ theorem gluingInr_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (Y.
 
 /-- Gluing a singleton on the right leaves the first inclusion an equality map. -/
 @[simp]
-theorem gluingInl_zero (X : SimplexCategory) :
+theorem gluingInl_mk_zero_right (X : SimplexCategory) :
     gluingInl X ⦋0⦌ = eqToHom (by cases X; simp) := by
   apply Hom.ext
   ext i : 2
@@ -74,7 +74,7 @@ theorem gluingInl_zero (X : SimplexCategory) :
 
 /-- Gluing a singleton on the left leaves the second inclusion an equality map. -/
 @[simp]
-theorem gluingInr_zero (Y : SimplexCategory) :
+theorem gluingInr_mk_zero_left (Y : SimplexCategory) :
     gluingInr ⦋0⦌ Y = eqToHom (by cases Y; simp) := by
   apply Hom.ext
   ext i : 2
