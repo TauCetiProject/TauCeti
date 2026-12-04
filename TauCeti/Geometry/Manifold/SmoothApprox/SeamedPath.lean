@@ -415,11 +415,6 @@ private theorem homotopic_seamModel (hc : ∀ s, c s = (P s).val 0) {p q : Path 
     (fun s t ↦ (hq s t).symm) (fun a t ↦ by simpa using (seamModel_zero a t).trans (hγ t).symm)
     (fun a t ↦ by simpa using (seamModel_one a t).trans (hγ₀ t).symm)
 
-/-- A path extended to the line reads the path at the projection onto `[0, 1]`. -/
-private theorem pathExtend_eq_apply_projIcc {x y : M} (δ : Path x y) (v : ℝ) :
-    δ.extend v = δ (projIcc 0 1 zero_le_one v) :=
-  IccExtend_apply zero_le_one δ v
-
 include hγ hγ₀ in
 /-- Near the seam `t = 0` of the strip `1/4 < s < 3/4`, the model with full tracks is the smooth
 seam curve `c'` at `3 s - 1`. -/
@@ -431,7 +426,8 @@ private theorem seamModel_one_eq_extend {z : ℝ × ℝ} (hz₁ : 1 / 4 < z.1) (
       ← Icc.coe_zero, ← hγ]
   rcases le_or_gt z.1 (2 / 3) with hs' | hs'
   · rw [seamModel_of_mem hs hs', seamMid_of_le (by linarith), one_mul, seamCut_of_le ht,
-      H.apply_one, Path.coe_toContinuousMap, pathExtend_eq_apply_projIcc]
+      H.apply_one, Path.coe_toContinuousMap]
+    exact (IccExtend_apply zero_le_one c' _).symm
   · rw [seamModel_of_gt hs', seamRamp_of_ge (by linarith), collaredSmoothTransitionLineMap_one_left,
       collaredSmoothTransition_eq_zero_of_le (by linarith), c'.extend_of_one_le (by linarith),
       ← Icc.coe_zero, ← hγ₀]
@@ -447,8 +443,8 @@ private theorem seamModel_one_eq_extend' {z : ℝ × ℝ} (hz₁ : 1 / 4 < z.1) 
       ← zero_add (1 : ℝ), hgψ, ← Icc.coe_zero, ← hγ]
   rcases le_or_gt z.1 (2 / 3) with hs' | hs'
   · rw [seamModel_of_mem hs hs', seamMid_of_ge (by linarith), one_mul,
-      seamCut_of_le (by linarith), H.apply_one, Path.coe_toContinuousMap,
-      pathExtend_eq_apply_projIcc]
+      seamCut_of_le (by linarith), H.apply_one, Path.coe_toContinuousMap]
+    exact congrArg ψ (IccExtend_apply zero_le_one c' _).symm
   · rw [seamModel_of_gt hs', seamRamp_of_ge (by linarith), collaredSmoothTransitionLineMap_one_left,
       collaredSmoothTransition_eq_one_of_ge (by linarith), c'.extend_of_one_le (by linarith),
       ← zero_add (1 : ℝ), hg₀ψ, ← Icc.coe_zero, ← hγ₀]
@@ -534,19 +530,6 @@ private theorem seamFixedSet_subset :
   by_contra h
   simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at h
   exact hz ⟨⟨by linarith, by linarith⟩, ⟨by linarith [h.1], by linarith [h.2]⟩⟩
-
-/-- Clamping `t` to `[-1/4, 5/4]`. -/
-private def seamClamp (t : ℝ) : ℝ :=
-  max (-1 / 4) (min t (5 / 4))
-
-private theorem seamClamp_mem (t : ℝ) : seamClamp t ∈ Icc (-1 / 4 : ℝ) (5 / 4) :=
-  ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
-
-private theorem seamClamp_of_mem {t : ℝ} (ht : t ∈ Icc (-1 / 4 : ℝ) (5 / 4)) : seamClamp t = t := by
-  rw [seamClamp, min_eq_left ht.2, max_eq_right ht.1]
-
-private theorem continuous_seamClamp : Continuous seamClamp :=
-  continuous_const.max (continuous_id.min continuous_const)
 
 variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
   {J : ModelWithCorners ℝ F G} [TopologicalSpace M] [ChartedSpace G M] {ψ : M ≃ₜ M}
@@ -664,11 +647,15 @@ private theorem exists_seamSmoothing (hψ : ContMDiff J J n ψ) (hg : ContMDiff 
       (∀ s t : I, K (0, (s, t)) = seamModel P g g₀ H 1 (s, t)) ∧
       ∀ a, ∀ z ∈ seamFixedSet, K (a, z) = seamModel P g g₀ H 1 z := by
   have hm := continuous_seamModel (P := P) (H := H) hg.continuous hg₀.continuous hγ hγ₀ hc
-  let f : C(ℝ × ℝ, M) := ⟨fun z ↦ seamModel P g g₀ H 1 (z.1, seamClamp z.2),
-    hm.comp (continuous_const.prodMk (continuous_fst.prodMk (continuous_seamClamp.comp
-      continuous_snd)))⟩
+  -- `t` is clamped to `[-1/4, 5/4]`.
+  have hle : (-1 / 4 : ℝ) ≤ 5 / 4 := by norm_num
+  let f : C(ℝ × ℝ, M) :=
+    ⟨fun z ↦ seamModel P g g₀ H 1 (z.1, projIcc (-1 / 4) (5 / 4) hle z.2),
+      hm.comp (continuous_const.prodMk (continuous_fst.prodMk
+        (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_snd))))⟩
   have hf {z : ℝ × ℝ} (hz : z.2 ∈ Icc (-1 / 4 : ℝ) (5 / 4)) : f z = seamModel P g g₀ H 1 z :=
-    congrArg (fun t ↦ seamModel P g g₀ H 1 (z.1, t)) (seamClamp_of_mem hz)
+    congrArg (fun t : Icc (-1 / 4 : ℝ) (5 / 4) ↦ seamModel P g g₀ H 1 (z.1, t))
+      (projIcc_of_mem _ hz)
   have hK : IsCompact (closure (range f)) := by
     have hIcc : IsCompact (Icc (-1 / 4 : ℝ) (5 / 4)) := isCompact_Icc
     have hHc : IsCompact (range H) := isCompact_range H.continuous
@@ -678,7 +665,7 @@ private theorem exists_seamSmoothing (hψ : ContMDiff J J n ψ) (hg : ContMDiff 
     refine ((((hIcc.image hg.continuous).union (hIcc.image hg₀.continuous)).union hHc).union
       (hHc.image ψ.continuous) |>.union hPc).closure_of_subset ?_
     rintro _ ⟨z, rfl⟩
-    exact seamModel_mem (seamClamp_mem z.2)
+    exact seamModel_mem (projIcc _ _ hle z.2).property
   have hU : IsOpen (seamSmoothSet ∩ {z : ℝ × ℝ | -1 / 4 < z.2} ∩ {z | z.2 < 5 / 4}) :=
     (isOpen_seamSmoothSet.inter (isOpen_lt continuous_const continuous_snd)).inter
       (isOpen_lt continuous_snd continuous_const)

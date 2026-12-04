@@ -199,25 +199,21 @@ private theorem continuous_uncurry (hu : IsSmoothReferenceCylinder I ψ γ γ₀
     Continuous fun p : unitInterval × unitInterval ↦ u (p.1, p.2) :=
   hu.contMDiff.continuous.comp (by fun_prop)
 
-/-- The seamed path `u (s, ·)` of a reference cylinder. -/
-private def slice (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s : unitInterval) : SeamedPath ψ :=
-  ⟨⟨fun t ↦ u (s, t), hu.continuous_uncurry.comp (continuous_const.prodMk continuous_id)⟩,
-    hu.seam s⟩
-
 /-- **The path of seamed paths of a reference cylinder**: the seamed paths `u (s, ·)`, for
 `s ∈ [0, 1]`, form a path from `γ` to `γ₀` in the space of `ψ`-seamed paths. -/
 def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ where
-  toFun := hu.slice
-  continuous_toFun :=
-    (ContinuousMap.continuous_of_continuous_uncurry _ hu.continuous_uncurry).subtype_mk _
-  source' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_zero t
-  target' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_one t
+  toContinuousMap :=
+    SeamedPath.continuousFamily (fun p ↦ u (p.1, p.2)) hu.continuous_uncurry fun s ↦ hu.seam s
+  source' := Subtype.ext <| ContinuousMap.ext fun t ↦
+    (SeamedPath.continuousFamily_apply _ _ _ 0 t).trans (hu.apply_zero t)
+  target' := Subtype.ext <| ContinuousMap.ext fun t ↦
+    (SeamedPath.continuousFamily_apply _ _ _ 1 t).trans (hu.apply_one t)
 
 /-- At time `s`, the path of seamed paths of a reference cylinder is `u (s, ·)`. -/
 @[simp]
 theorem seamedPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s t : unitInterval) :
     (hu.seamedPath s).val t = u (s, t) :=
-  (rfl)
+  SeamedPath.continuousFamily_apply _ _ _ s t
 
 /-- The initial path of a reference cylinder lies in the path component of the final one. -/
 theorem mem_pathComponent (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : γ ∈ pathComponent γ₀ :=

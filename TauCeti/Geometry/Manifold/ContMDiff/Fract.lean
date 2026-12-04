@@ -42,18 +42,16 @@ theorem ContMDiff.zpow_floor_comp_fract_snd {ψ : M ≃ₜ M} (hψ : ContMDiff I
     (hψ' : ContMDiff I I n ψ.symm) (hG : ContMDiff (J.prod 𝓘(ℝ, ℝ)) I n G) (hε : 0 < ε)
     (hper : ∀ y {t : ℝ}, -ε < t → t < 0 → G (y, t + 1) = ψ (G (y, t))) :
     ContMDiff (J.prod 𝓘(ℝ, ℝ)) I n fun w : X × ℝ ↦ (ψ ^ ⌊w.2⌋) (G (w.1, Int.fract w.2)) := by
-  -- The powers of `ψ` are those of the self-diffeomorphism `f` and of the permutation `ψ`.
+  -- The powers of `ψ` are those of the self-diffeomorphism `f`, whose homeomorphism is `ψ`.
   let f : M ≃ₘ^n⟮I, I⟯ M := ⟨ψ.toEquiv, hψ, hψ'⟩
-  have hf (k : ℤ) : ⇑(ψ ^ k) = ⇑(f ^ k) := by
-    rw [← Diffeomorph.coe_toHomeomorph, Diffeomorph.toHomeomorph_zpow]
-    rfl
-  have hf' (k : ℤ) : ⇑(ψ.toEquiv ^ k) = ⇑(f ^ k) := by
-    rw [show ψ.toEquiv = Diffeomorph.toPerm f from (Diffeomorph.toPerm_apply f).symm, ← map_zpow,
-      Diffeomorph.toPerm_apply, Diffeomorph.coe_toEquiv]
+  have hfψ : f.toHomeomorph = ψ := Homeomorph.ext fun _ ↦ rfl
+  have hf (x : M) : f x = ψ x := by rw [← Diffeomorph.coe_toHomeomorph, hfψ]
   have hloc (z : X × ℝ) := TauCeti.apply_zpow_floor_fract_snd_eventuallyEq
-    (ψ := ψ.toEquiv) hε hper z
-  simp only [hf]
-  simp only [hf'] at hloc
+    (ψ := Diffeomorph.toPerm f) hε (fun y _ h₁ h₂ ↦ by
+      rw [Diffeomorph.toPerm_apply, Diffeomorph.coe_toEquiv, hf]
+      exact hper y h₁ h₂) z
+  simp_rw [← map_zpow, Diffeomorph.toPerm_apply, Diffeomorph.coe_toEquiv] at hloc
+  simp only [← hfψ, ← Diffeomorph.toHomeomorph_zpow, Diffeomorph.coe_toHomeomorph]
   exact fun z ↦ (((f ^ ⌊z.2⌋).contMDiff.comp (hG.comp (contMDiff_fst.prodMk
     ((contDiff_id.sub contDiff_const).contMDiff.comp contMDiff_snd)))) z).congr_of_eventuallyEq
     (hloc z)
