@@ -37,20 +37,17 @@ abbrev ex : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
 /-- The unit vector `(0, 1)` of `ℝ²`. -/
 abbrev ey : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 1
 
-theorem norm_smul_ex (r : ℝ) : ‖r • ex‖ = |r| := by
-  simp [norm_smul]
-
 /-- Two spheres at `0` and `(r, 0)`, at rest. -/
 def pairAt (r : ℝ) : Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
   ![(0, 0), (r • ex, 0)]
 
 theorem norm_sub_pairAt (r : ℝ) {i j : Fin 2} (hij : i ≠ j) :
     ‖(pairAt r i).1 - (pairAt r j).1‖ = |r| := by
-  fin_cases i <;> fin_cases j <;> simp_all [pairAt, norm_smul_ex]
+  fin_cases i <;> fin_cases j <;> simp_all [pairAt, norm_smul]
 
 /-- **Check: touching spheres.** Positions `0`, `(1, 0)` lie in the closed hard-core set at
 `ε = 1` but not in the open one. -/
-theorem pairAt_one_mem_hardCoreSet :
+theorem pairAt_one_mem_hardCoreSet_and_notMem_openHardCoreSet :
     pairAt 1 ∈ hardCoreSet 1 2 ∧ pairAt 1 ∉ openHardCoreSet 1 2 := by
   refine ⟨mem_hardCoreSet_iff_norm.2 fun i j hij ↦ by simp [norm_sub_pairAt 1 hij], fun h ↦ ?_⟩
   have := mem_openHardCoreSet_iff_norm.1 h (show (0 : Fin 2) ≠ 1 by decide)
@@ -58,7 +55,7 @@ theorem pairAt_one_mem_hardCoreSet :
 
 /-- **Check: overlapping spheres.** Positions `0`, `(1/2, 0)` lie in neither hard-core set at
 `ε = 1`. -/
-theorem pairAt_half_notMem_hardCoreSet :
+theorem pairAt_half_notMem_hardCoreSet_and_notMem_openHardCoreSet :
     pairAt (1 / 2) ∉ hardCoreSet 1 2 ∧ pairAt (1 / 2) ∉ openHardCoreSet 1 2 := by
   have h01 : (0 : Fin 2) ≠ 1 := by decide
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -113,17 +110,15 @@ theorem normalVelocity_touching (v : EuclideanSpace ℝ (Fin 2)) :
 
 /-- **Check: an outgoing state.** For `v₀ = (1, 0)` the state lies in `∂⁺(0, 1)` and, the
 same piece, in `∂⁺(1, 0)`, and not in `∂⁻(0, 1)`. -/
-theorem touching_ex_mem_signedContact :
+theorem touching_ex_mem_signedContact_and_mem_swap_and_notMem_neg :
     touching ex ∈ signedContact (X := EuclideanSpace ℝ (Fin 2)) 2 1 1 0 1 ∧
       touching ex ∈ signedContact (X := EuclideanSpace ℝ (Fin 2)) 2 1 1 1 0 ∧
       touching ex ∉ signedContact (X := EuclideanSpace ℝ (Fin 2)) 2 1 (-1) 0 1 := by
   have hpos : touching ex ∈ signedContact (X := EuclideanSpace ℝ (Fin 2)) 2 1 1 0 1 :=
     mem_signedContact_iff.2 ⟨touching_mem_hardCoreSet ex, contactPairs_touching ex,
       by simp [normalVelocity_touching]⟩
-  refine ⟨hpos, by rw [signedContact_swap]; exact hpos, fun h ↦ ?_⟩
-  have := (mem_signedContact_iff.1 h).2.2
-  simp only [normalVelocity_touching] at this
-  norm_num at this
+  exact ⟨hpos, by rw [signedContact_swap]; exact hpos,
+    Set.disjoint_left.1 (disjoint_signedContact_neg 1 1 0 1) hpos⟩
 
 /-- **Check: an incoming state.** For `v₀ = (−1, 0)` the state lies in `∂⁻(0, 1)`. -/
 theorem touching_neg_ex_mem_signedContact :
