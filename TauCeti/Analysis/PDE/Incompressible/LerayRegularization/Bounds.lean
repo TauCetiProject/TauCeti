@@ -82,6 +82,14 @@ section Energy
 variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {ρ : Lp ℝ 2 μ} {f : ℝ → Lp E 2 μ}
   {u : ℝ → SolenoidalW1p E 2 μ} {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
 
+/-- The force term `⟪f, u⟫` of a weak solution of Leray's regularized equations is integrable on
+`(a, b)` for `f ∈ L²(a, b; L²)`. -/
+private theorem integrableOn_inner (h : IsLerayRegularizedSolution ν ρ f a b u)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
+    IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
+  memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
+    ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
+
 /-- **The a priori energy bound at every time.** Let `ν ≥ 0` and `f ∈ L²(a, b; L²)`, and let `w`
 be the continuous representative of a weak solution `u` of Leray's regularized equations. Then
 `‖w t‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ (‖w a‖ + ∫ₐᵗ ‖f‖)²` for every `t ∈ [a, b]`, where `‖∇u‖²` is
@@ -92,26 +100,10 @@ theorem norm_sq_add_two_mul_integral_le_sq (h : IsLerayRegularizedSolution ν ρ
     (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {t : ℝ}
     (ht : t ∈ Icc a b) :
     ‖w t‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
-      (‖w a‖ + ∫ s in a..t, ‖f s‖) ^ 2 := by
-  have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
-  have hfu : IntegrableOn (fun r ↦ ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) (Ioo a b) :=
-    memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hf
-      ((Submodule.subtypeL _ ∘L toLpL E 2 μ).comp_memLp' h.memLp))
-  have hae' : (fun s ↦ toLpL E 2 μ (u s)) =ᵐ[volume.restrict (Ioc a t)] w := by
-    refine ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) ?_
-    rwa [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-  -- The force term is bounded by `‖f‖ ‖w‖`, so Ou-Iang's inequality applies to `‖w‖`.
-  refine sq_add_le_add_integral_sq_of_sq_add_le (φ := fun s ↦ ‖w s‖)
-    (ψ := fun s ↦ 2 * ν * ∫ r in a..s, gradientForm μ (u r) (u r)) ht.1 (norm_nonneg _)
-    (fun s hs ↦ mul_nonneg (mul_nonneg zero_le_two hν)
-      (intervalIntegral.integral_nonneg hs.1 fun r _ ↦ gradientForm_self_nonneg (u r)))
-    (IntegrableOn.intervalIntegrable_of_mem_Icc (hf.integrable one_le_two).norm ha ht)
-    (.of_forall fun _ ↦ norm_nonneg _) (hfu.intervalIntegrable_of_mem_Icc ha ht) ?_
-    fun s hs ↦ (h.norm_sq_add_two_mul_integral_eq hf hw hae ha
-      (Icc_subset_Icc_right ht.2 hs)).le
-  filter_upwards [hae'] with r hr
-  rw [hr, ← Submodule.norm_coe]
-  exact real_inner_le_norm _ _
+      (‖w a‖ + ∫ s in a..t, ‖f s‖) ^ 2 :=
+  norm_sq_add_two_mul_integral_le_sq_of_forall_le hν (hf.integrable one_le_two)
+    (h.integrableOn_inner hf) hae ht fun _ hs ↦ (h.norm_sq_add_two_mul_integral_eq hf hw hae
+      (left_mem_Icc.2 (ht.1.trans ht.2)) (Icc_subset_Icc_right ht.2 hs)).le
 
 /-- **The a priori bound.** Let `ν ≥ 0` and `f ∈ L²(a, b; L²)`. The continuous representative `w`
 of a weak solution of Leray's regularized equations satisfies `‖w t‖ ≤ ‖w a‖ + ∫ₐᵗ ‖f‖` for every
@@ -120,14 +112,10 @@ theorem norm_le_add_integral (h : IsLerayRegularizedSolution ν ρ f a b u) (hν
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {t : ℝ}
     (ht : t ∈ Icc a b) :
-    ‖w t‖ ≤ ‖w a‖ + ∫ s in a..t, ‖f s‖ := by
-  have hE := h.norm_sq_add_two_mul_integral_le_sq hν hf hw hae ht
-  have hD : 0 ≤ 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) := mul_nonneg
-    (mul_nonneg zero_le_two hν)
-    (intervalIntegral.integral_nonneg ht.1 fun r _ ↦ gradientForm_self_nonneg (u r))
-  have hF : 0 ≤ ∫ s in a..t, ‖f s‖ :=
-    intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ norm_nonneg _
-  exact (abs_le_of_sq_le_sq' (by linarith) (add_nonneg (norm_nonneg _) hF)).2
+    ‖w t‖ ≤ ‖w a‖ + ∫ s in a..t, ‖f s‖ :=
+  norm_le_add_integral_of_forall_le hν (hf.integrable one_le_two) (h.integrableOn_inner hf) hae
+    ht fun _ hs ↦ (h.norm_sq_add_two_mul_integral_eq hf hw hae (left_mem_Icc.2 (ht.1.trans ht.2))
+      (Icc_subset_Icc_right ht.2 hs)).le
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The integral of `‖f‖` over `[a, t]` is at most its integral over `[a, b]`. -/
@@ -137,6 +125,28 @@ private theorem integral_norm_le (hf : MemLp f 2 (volume.restrict (Ioo a b))) {t
     (.of_forall fun _ ↦ norm_nonneg _)
     (IntegrableOn.intervalIntegrable_of_mem_Icc (hf.integrable one_le_two).norm
       (left_mem_Icc.2 (ht.1.trans ht.2)) (right_mem_Icc.2 (ht.1.trans ht.2)))
+
+/-- The bound `‖w a‖ + ∫ₐᵇ ‖f‖` is nonnegative. -/
+private theorem norm_add_integral_nonneg (hab : a ≤ b) : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
+  add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
+
+/-- Gårding's inequality with `ν = 1`: `‖∇v‖²_{L²} ≤ ∫ ‖∇v‖²_{HS}`. -/
+private theorem norm_weakFDerivL_sq_le (v : SolenoidalW1p E 2 μ) :
+    ‖weakFDerivL E 2 μ v‖ ^ 2 ≤ gradientForm μ v v := by
+  have hG := mul_norm_sq_sub_le_smul_gradientForm zero_le_one v
+  rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, one_smul] at hG
+  linarith
+
+/-- If `∫ ‖g‖² ≤ M² c` with `0 ≤ M`, then `‖g‖_{L²} ≤ M √c`. -/
+private theorem eLpNorm_two_le_ofReal_mul_sqrt {α F : Type*} {_ : MeasurableSpace α}
+    {m : Measure α} [NormedAddCommGroup F] {g : α → F} (hg : MemLp g 2 m) {M c : ℝ}
+    (hM : 0 ≤ M) (hle : ∫ x, ‖g x‖ ^ 2 ∂m ≤ M ^ 2 * c) :
+    eLpNorm g 2 m ≤ ENNReal.ofReal (M * √c) := by
+  rw [hg.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
+    ← one_div (2 : ℝ), ← Real.sqrt_eq_rpow]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [← Real.sqrt_sq hM, ← Real.sqrt_mul (sq_nonneg _)]
+  exact Real.sqrt_le_sqrt (by simpa only [Real.rpow_two] using hle)
 
 /-- The dissipation `t ↦ ‖∇u(t)‖²` of a weak solution of Leray's regularized equations is
 integrable on `(a, b)`. -/
@@ -183,22 +193,12 @@ theorem eLpNorm_weakFDerivL_comp_le (h : IsLerayRegularizedSolution ν ρ f a b 
       ENNReal.ofReal ((‖w a‖ + ∫ s in a..b, ‖f s‖) / √(2 * ν)) := by
   rcases lt_or_ge b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba.le]
-  have hM : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
-    add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
-  have hm : MemLp (fun t ↦ weakFDerivL E 2 μ (u t)) 2 (volume.restrict (Ioo a b)) :=
-    (weakFDerivL E 2 μ).comp_memLp' h.memLp
-  rw [hm.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
-    ← one_div (2 : ℝ), ← Real.sqrt_eq_rpow]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [← Real.sqrt_sq hM, ← Real.sqrt_div (sq_nonneg _)]
-  refine Real.sqrt_le_sqrt ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-    h.integrable_gradientForm (.of_forall fun t ↦ ?_)).trans
-    (h.integral_gradientForm_le hν hf hw hae hab))
-  -- Gårding's inequality with `ν = 1` is `‖∇u‖² ≤ ∫ ‖∇u‖²_{HS}`.
-  have hG := mul_norm_sq_sub_le_smul_gradientForm zero_le_one (u t)
-  rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, one_smul] at hG
-  rw [Real.rpow_two]
-  linarith
+  rw [div_eq_mul_inv, ← Real.sqrt_inv]
+  refine eLpNorm_two_le_ofReal_mul_sqrt ((weakFDerivL E 2 μ).comp_memLp' h.memLp)
+    (norm_add_integral_nonneg hab) ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
+      h.integrable_gradientForm (.of_forall fun t ↦ norm_weakFDerivL_sq_le (u t))).trans ?_)
+  rw [← div_eq_mul_inv]
+  exact h.integral_gradientForm_le hν hf hw hae hab
 
 /-- **The bound in `L²(H¹_σ)`.** Let `ν > 0` and `f ∈ L²(a, b; L²)`. A weak solution of Leray's
 regularized equations with continuous representative `w` satisfies
@@ -211,15 +211,10 @@ theorem eLpNorm_two_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hν : 0 <
   rcases lt_or_ge b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba.le]
   set M := ‖w a‖ + ∫ s in a..b, ‖f s‖ with hMdef
-  have hM : 0 ≤ M :=
-    add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
   have hG := h.integrable_gradientForm
-  rw [h.memLp.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    ENNReal.toReal_ofNat, ← one_div (2 : ℝ), ← Real.sqrt_eq_rpow]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [← Real.sqrt_sq hM, ← Real.sqrt_mul (sq_nonneg _)]
-  refine Real.sqrt_le_sqrt ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-    ((integrable_const (M ^ 2)).add hG) ?_).trans ?_)
+  refine eLpNorm_two_le_ofReal_mul_sqrt h.memLp (norm_add_integral_nonneg hab)
+    ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
+      ((integrable_const (M ^ 2)).add hG) ?_).trans ?_)
   -- Pointwise, `‖u‖²_{H¹} = ‖u‖²_{L²} + ‖∇u‖²_{L²} ≤ M² + ‖∇u‖²`.
   · filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with t hwt ht
     have hL := h.norm_le_add_integral hν.le hf hw hae (Ioo_subset_Icc_self ht)
@@ -227,9 +222,8 @@ theorem eLpNorm_two_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hν : 0 <
     rw [← hwt] at hL
     have hL2 : ‖toLpL E 2 μ (u t)‖ ^ 2 ≤ M ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) (by linarith) 2
-    have hG := mul_norm_sq_sub_le_smul_gradientForm zero_le_one (u t)
-    rw [one_smul] at hG
-    simp only [Real.rpow_two, Pi.add_apply]
+    have hG := norm_weakFDerivL_sq_le (u t)
+    rw [Pi.add_apply, norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq]
     linarith
   -- Integrated, the dissipation is at most `M² / (2ν)`.
   · simp only [Pi.add_apply]

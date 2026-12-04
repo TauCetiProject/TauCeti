@@ -85,6 +85,11 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.IsLinearStokesSolution.norm_add_sqrt_le`: the estimate
   `‖w t‖ + √ν ‖∇u‖_{L²(a, t; L²)} ≤ 3 (‖w a‖ + ‖f‖_{L¹(a, t; L²)} + ν^{-1/2} ‖F‖_{L²(a, t; L²)})`,
   in which the constant depends neither on `ν` nor on the dimension or the length of the interval.
+* `TauCeti.norm_sq_add_two_mul_integral_le_sq_of_forall_le` and
+  `TauCeti.norm_le_add_integral_of_forall_le`: the a priori bounds
+  `‖w t‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ (‖w a‖ + ∫ₐᵗ ‖f‖)²` and `‖w t‖ ≤ ‖w a‖ + ∫ₐᵗ ‖f‖` from the energy
+  inequality, whatever equation `u` solves. They give the energy bounds for Leray–Hopf solutions
+  and for Leray's regularized solutions.
 * `TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`: the weak Stokes
   operator `-ℙΔ` is `-Δ`, so for `ν > 0` the generator `νΔ` of `S_ν` is `ν` times the Laplacian.
   If `u ∈ H¹_σ(E)` and `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, then
@@ -327,6 +332,64 @@ theorem norm_gelfandDual_toLpL_solenoidalProjection_le (f : Lp E 2 μ) :
 end SolenoidalW1p
 
 open SolenoidalW1p
+
+/-! ### A priori bounds from the energy inequality -/
+
+section EnergyInequality
+
+variable {ν a b t : ℝ} {f : ℝ → Lp E 2 μ} {u : ℝ → SolenoidalW1p E 2 μ}
+  {w : ℝ → (solenoidalLp E 2 μ).toSubmodule}
+
+/-- For `ν ≥ 0`, the dissipation `2ν ∫ₐᵗ ‖∇u‖²` is nonnegative. -/
+private theorem two_mul_integral_gradientForm_nonneg (hν : 0 ≤ ν) (hat : a ≤ t) :
+    0 ≤ 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) :=
+  mul_nonneg (mul_nonneg zero_le_two hν)
+    (intervalIntegral.integral_nonneg hat fun s _ ↦ gradientForm_self_nonneg (u s))
+
+/-- **The a priori energy bound from the energy inequality.** Let `ν ≥ 0`, `f ∈ L¹(a, b; L²)`, and
+let `w` agree almost everywhere on `(a, b)` with `u ∈ H¹_σ(E)` in `L²_σ(E)`, with `⟪f, u⟫`
+integrable. If the energy inequality
+`‖w s‖² + 2ν ∫ₐˢ ‖∇u‖² ≤ ‖w a‖² + 2 ∫ₐˢ ⟪f, u⟫` holds for every `s ∈ [a, t]`, then
+`‖w t‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ (‖w a‖ + ∫ₐᵗ ‖f‖)²`, where `‖∇u‖²` is
+`TauCeti.SolenoidalW1p.gradientForm` on the diagonal. Nothing else about the equation `u` solves
+is used. -/
+theorem norm_sq_add_two_mul_integral_le_sq_of_forall_le (hν : 0 ≤ ν)
+    (hf : IntegrableOn f (Ioo a b))
+    (hfu : IntegrableOn (fun s ↦ ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) (Ioo a b))
+    (hwu : (fun s ↦ toLpL E 2 μ (u s)) =ᵐ[volume.restrict (Ioo a b)] w) (ht : t ∈ Icc a b)
+    (hE : ∀ s ∈ Icc a t, ‖w s‖ ^ 2 + 2 * ν * ∫ r in a..s, gradientForm μ (u r) (u r) ≤
+      ‖w a‖ ^ 2 + 2 * ∫ r in a..s, ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) :
+    ‖w t‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
+      (‖w a‖ + ∫ s in a..t, ‖f s‖) ^ 2 := by
+  have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
+  have hwu' : (fun s ↦ toLpL E 2 μ (u s)) =ᵐ[volume.restrict (Ioc a t)] w := by
+    refine ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) ?_
+    rwa [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  -- The force term is bounded by `‖f‖ ‖w‖`, so Ou-Iang's inequality applies to `‖w‖`.
+  refine sq_add_le_add_integral_sq_of_sq_add_le (φ := fun s ↦ ‖w s‖)
+    (ψ := fun s ↦ 2 * ν * ∫ r in a..s, gradientForm μ (u r) (u r)) ht.1 (norm_nonneg _)
+    (fun s hs ↦ two_mul_integral_gradientForm_nonneg hν hs.1)
+    (IntegrableOn.intervalIntegrable_of_mem_Icc hf.norm ha ht) (.of_forall fun _ ↦ norm_nonneg _)
+    (hfu.intervalIntegrable_of_mem_Icc ha ht) ?_ hE
+  filter_upwards [hwu'] with r hr
+  rw [hr, ← Submodule.norm_coe]
+  exact real_inner_le_norm _ _
+
+/-- **The a priori bound from the energy inequality.** Under the hypotheses of
+`TauCeti.norm_sq_add_two_mul_integral_le_sq_of_forall_le`, `‖w t‖ ≤ ‖w a‖ + ∫ₐᵗ ‖f‖`. -/
+theorem norm_le_add_integral_of_forall_le (hν : 0 ≤ ν) (hf : IntegrableOn f (Ioo a b))
+    (hfu : IntegrableOn (fun s ↦ ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) (Ioo a b))
+    (hwu : (fun s ↦ toLpL E 2 μ (u s)) =ᵐ[volume.restrict (Ioo a b)] w) (ht : t ∈ Icc a b)
+    (hE : ∀ s ∈ Icc a t, ‖w s‖ ^ 2 + 2 * ν * ∫ r in a..s, gradientForm μ (u r) (u r) ≤
+      ‖w a‖ ^ 2 + 2 * ∫ r in a..s, ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) :
+    ‖w t‖ ≤ ‖w a‖ + ∫ s in a..t, ‖f s‖ := by
+  have hE' := norm_sq_add_two_mul_integral_le_sq_of_forall_le hν hf hfu hwu ht hE
+  have hD := two_mul_integral_gradientForm_nonneg (μ := μ) (u := u) hν ht.1
+  have hF : 0 ≤ ∫ s in a..t, ‖f s‖ :=
+    intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ norm_nonneg _
+  exact (abs_le_of_sq_le_sq' (by linarith) (add_nonneg (norm_nonneg _) hF)).2
+
+end EnergyInequality
 
 section Haar
 
