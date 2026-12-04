@@ -39,8 +39,8 @@ theorem map_apply_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ 
     map σ x = map α x * map β x := by
   obtain ⟨n, u, hu, hx⟩ := exists_mk_eq x.property
   apply Subtype.ext
-  rw [Subgroup.coe_mul, coe_map, coe_map, coe_map, ← hx, StableComponentGroup.map_mk,
-    StableComponentGroup.map_mk, StableComponentGroup.map_mk, ← map_mul]
+  rw [Subgroup.coe_mul, coe_map_of_mk_eq σ hx, coe_map_of_mk_eq α hx, coe_map_of_mk_eq β hx,
+    ← map_mul]
   congr 1
   apply Units.ext
   have hfst : (u : Matrix (Fin n) (Fin n) (Unitization ℂ A)).map (fun y ↦ y.fst) = 1 := by
@@ -51,9 +51,8 @@ theorem map_apply_eq_mul_of_mul_eq_zero {σ α β : A →⋆ₙₐ[ℂ] B} (hσ 
   have h0 : X.map α * X.map β = 0 := by
     ext i j
     simp [Matrix.mul_apply, hαβ]
-  rw [Units.val_mul, Units.coe_map, Units.coe_map, Units.coe_map]
-  simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply,
-    RingHom.coe_coe]
+  simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    RingHom.mapMatrix_apply, RingHom.coe_coe]
   rw [← hu', Matrix.map_starMap_one_add_map_inr, Matrix.map_starMap_one_add_map_inr,
     Matrix.map_starMap_one_add_map_inr, Matrix.one_add_map_inr_mul_one_add_map_inr, h0, add_zero]
   congr 2

@@ -140,8 +140,8 @@ private theorem homotopyLeft_curry_one : homotopyLeft.curry 1 = .id I := by
 
 private theorem homotopyRight_curry_one : homotopyRight.curry 1 = ⟨σ, continuous_symm⟩ := by
   ext t : 1
-  rw [ContinuousMap.curry_apply, homotopyRight_apply, ContinuousMap.coe_mk, Icc.coe_one,
-    show (2 : ℝ) - 1 = 1 by norm_num, one_mul, ← coe_symm_eq, clamp_coe]
+  rw [ContinuousMap.curry_apply, homotopyRight_apply, ContinuousMap.coe_mk]
+  norm_num [← coe_symm_eq, clamp_coe]
 
 private theorem homotopyTent_curry_one : homotopyTent.curry 1 = 0 := by
   ext t : 1
