@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Data.Fin.Tuple.Embedding
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -148,7 +149,7 @@ theorem paleyGraph_eq_top (h : ¬IsSquare (-1 : F)) : paleyGraph F = ⊤ := by
   rw [← quadraticChar_neg_one_iff_not_isSquare] at h
   have hne : x - y ≠ 0 := sub_ne_zero.mpr hxy
   have hneg : quadraticChar F (y - x) = -quadraticChar F (x - y) := by
-    rw [quadraticChar_sub_comm, h, neg_one_mul]
+    rw [MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub, h, neg_one_mul]
   rcases quadraticChar_dichotomy hne with h1 | h1
   · exact .inl ((quadraticChar_one_iff_isSquare hne).mp h1)
   · refine .inr ((quadraticChar_one_iff_isSquare (sub_ne_zero.mpr hxy.symm)).mp ?_)
@@ -223,11 +224,11 @@ private theorem two_mul_card_neighbors (hsq : IsSquare (-1 : F)) (hF2 : ringChar
   -- Twice the indicator of `x ~ z` is `1 + η(z - x) - [z = x]`.
   have hterm (z : F) : 2 * (if (paleyGraph F).Adj x z then 1 else 0 : ℤ) =
       1 + quadraticChar F (z - x) - if z = x then 1 else 0 := by
-    simp only [paleyGraph_adj_iff_quadraticChar_eq_one hsq,
-      quadraticChar_sub_comm_of_isSquare_neg_one hsq x z, two_mul_ite_quadraticChar_eq_one,
-      sub_eq_zero]
+    simp only [paleyGraph_adj_iff_quadraticChar_eq_one hsq, quadraticChar_sub_comm hsq x z,
+      two_mul_ite_quadraticChar_eq_one, sub_eq_zero]
   push_cast [card_filter, mul_sum, hterm]
-  simp only [sum_sub_distrib, sum_add_distrib, sum_quadraticChar_sub hF2, sum_ite_eq', mem_univ,
+  simp only [sum_sub_distrib, sum_add_distrib,
+    MulChar.sum_apply_sub_eq_zero_of_ne_one (quadraticChar_ne_one hF2), sum_ite_eq', mem_univ,
     ite_true]
   simp
 
@@ -241,7 +242,7 @@ private theorem four_mul_ite_adj_and_adj (hsq : IsSquare (-1 : F)) {x y : F} (hx
         quadraticChar F (z - x) * quadraticChar F (z - y) -
         (if z = x then 1 + quadraticChar F (x - y) else 0) -
         (if z = y then 1 + quadraticChar F (x - y) else 0) := by
-  have hsymm := quadraticChar_sub_comm_of_isSquare_neg_one hsq
+  have hsymm := quadraticChar_sub_comm hsq
   simp only [paleyGraph_adj_iff_quadraticChar_eq_one hsq, hsymm x z, hsymm y z]
   rcases eq_or_ne z x with rfl | hzx
   · simp [hxy]
@@ -264,7 +265,8 @@ private theorem four_mul_card_commonNeighbors (hsq : IsSquare (-1 : F)) (hF2 : r
   have hcorr : ∑ z : F, quadraticChar F (z - x) * quadraticChar F (z - y) = -1 := by
     simpa [sub_eq_add_neg, hxy] using sum_quadraticChar_add_mul_add hF2 (-x) (-y)
   push_cast [card_filter, mul_sum, four_mul_ite_adj_and_adj hsq hxy]
-  simp only [sum_sub_distrib, sum_add_distrib, sum_quadraticChar_sub hF2, hcorr, sum_ite_eq',
+  simp only [sum_sub_distrib, sum_add_distrib,
+    MulChar.sum_apply_sub_eq_zero_of_ne_one (quadraticChar_ne_one hF2), hcorr, sum_ite_eq',
     mem_univ, ite_true, sum_const, card_univ, nsmul_eq_mul, mul_one, Nat.card_eq_fintype_card]
   ring
 

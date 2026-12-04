@@ -30,9 +30,7 @@ character also sums to zero against any dilation or translation, since it is non
 * `TauCeti.sum_quadraticChar_add_mul_add`: the autocorrelation `∑ᵤ χ(u + b) χ(u + c)` is `q - 1`
   for `b = c` and `-1` otherwise.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
-* `TauCeti.quadraticChar_sub_comm`: `χ(a - b) = χ(-1) χ(b - a)`; when `-1` is a square,
-  `χ(a - b) = χ(b - a)` (`TauCeti.quadraticChar_sub_comm_of_isSquare_neg_one`).
-* `TauCeti.sum_quadraticChar_sub`: `∑ᵤ χ(u - a) = 0`.
+* `TauCeti.quadraticChar_sub_comm`: when `-1` is a square, `χ(a - b) = χ(b - a)`.
 * `TauCeti.two_mul_ite_quadraticChar_eq_one`: the indicator of `χ(a) = 1` is
   `(1 + χ(a) - [a = 0]) / 2`.
 * `TauCeti.FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one`: `-1` is a square in a finite
@@ -125,23 +123,11 @@ theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) 
   rw [h, sum_quadraticChar_mul_sub hF c]
   simp [hc]
 
-/-- The quadratic character of `a - b` is `χ(-1)` times that of `b - a`. -/
-theorem quadraticChar_sub_comm (a b : F) :
-    quadraticChar F (a - b) = quadraticChar F (-1) * quadraticChar F (b - a) := by
-  rw [← map_mul, neg_one_mul, neg_sub]
-
 /-- When `-1` is a square, the quadratic character takes the same value at `a - b` and `b - a`. -/
-theorem quadraticChar_sub_comm_of_isSquare_neg_one (h : IsSquare (-1 : F)) (a b : F) :
+theorem quadraticChar_sub_comm (h : IsSquare (-1 : F)) (a b : F) :
     quadraticChar F (a - b) = quadraticChar F (b - a) := by
-  rw [quadraticChar_sub_comm,
+  rw [MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub,
     (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr h, one_mul]
-
-/-- In odd characteristic, the quadratic character sums to zero against any translation:
-`∑ᵤ χ(u - a) = 0`. -/
-theorem sum_quadraticChar_sub (hF : ringChar F ≠ 2) (a : F) :
-    ∑ u : F, quadraticChar F (u - a) = 0 := by
-  simpa [sub_eq_add_neg] using
-    MulChar.sum_apply_add_eq_zero_of_ne_one (quadraticChar_ne_one hF) (-a)
 
 /-- The indicator of `χ(a) = 1` is `(1 + χ(a) - [a = 0]) / 2`, since `χ` takes the values `±1` away
 from `0`. -/
