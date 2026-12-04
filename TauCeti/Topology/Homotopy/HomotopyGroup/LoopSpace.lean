@@ -522,6 +522,7 @@ theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_surjective :
 `π₁(Ω X x, refl x)` by reversing loops, `Path.symm`, which fixes the constant loop, corresponds
 under `fundamentalGroupLoopSpaceMulEquiv` to inversion in `π₂(X, x)`: it reverses the second
 coordinate of the square `(s, t) ↦ β s t`. -/
+@[simp]
 theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_mapOfEq_symm
     (a : FundamentalGroup (Ω X x) (Path.refl x)) :
     fundamentalGroupLoopSpaceMulEquiv
