@@ -191,6 +191,58 @@ lemma descentToCoalgebraEquivalence_counitIso_hom_app_hom (K : F.DescentDataAsCo
 theorem descentToCoalgebra_isEquivalence : (descentToCoalgebra F hBC f).IsEquivalence :=
   (descentToCoalgebraEquivalence F hBC f).isEquivalence_functor
 
+/-- `coalgebraToDescent` is left inverse to `descentToCoalgebra`: the inverse of the unit of
+`descentToCoalgebraEquivalence`, whose components are identities. -/
+@[expose] noncomputable def descentToCoalgebraCompCoalgebraToDescentIso :
+    descentToCoalgebra F hBC f ⋙ coalgebraToDescent F f ≅ 𝟭 _ :=
+  (descentToCoalgebraEquivalence F hBC f).unitIso.symm
+
+/-- The components of `descentToCoalgebraCompCoalgebraToDescentIso` are identities. -/
+@[simp]
+lemma descentToCoalgebraCompCoalgebraToDescentIso_hom_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraCompCoalgebraToDescentIso F hBC f).hom.app D).hom i = 𝟙 _ := (rfl)
+
+/-- The components of the inverse of `descentToCoalgebraCompCoalgebraToDescentIso` are
+identities. -/
+@[simp]
+lemma descentToCoalgebraCompCoalgebraToDescentIso_inv_app_hom
+    (D : (F.comp Adj.forget₁).DescentData f) (i : ι) :
+    ((descentToCoalgebraCompCoalgebraToDescentIso F hBC f).inv.app D).hom i = 𝟙 _ := (rfl)
+
+/-- An isomorphism `e` from a descent datum `D` to the descent datum of a coalgebra `K` gives an
+isomorphism from the coalgebra of `D` to `K` with the same components. -/
+@[expose] noncomputable def descentToCoalgebraObjIsoOfIso {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) :
+    (descentToCoalgebra F hBC f₀).obj D ≅ K :=
+  DescentDataAsCoalgebra.isoMk (fun i ↦
+    { hom := e.hom.hom i
+      inv := e.inv.hom i
+      hom_inv_id := by
+        have h := congrArg (fun φ ↦ DescentData.Hom.hom φ i) e.hom_inv_id
+        simp only [DescentData.comp_hom, DescentData.id_hom] at h
+        exact h
+      inv_hom_id := by
+        have h := congrArg (fun φ ↦ DescentData.Hom.hom φ i) e.inv_hom_id
+        simp only [DescentData.comp_hom, DescentData.id_hom] at h
+        exact h }) fun i j ↦ by
+    have h := descentCoalgebraHom_naturality F hBC f₀ e.hom i j
+    rw [descentCoalgebraHom_coalgebraToDescent_obj] at h
+    exact h
+
+@[simp]
+lemma descentToCoalgebraObjIsoOfIso_hom_hom {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) (i : ι₀) :
+    (descentToCoalgebraObjIsoOfIso F hBC e).hom.hom i = e.hom.hom i := (rfl)
+
+@[simp]
+lemma descentToCoalgebraObjIsoOfIso_inv_hom {ι₀ : Type*} {S₀ : C}
+    {X₀ : ι₀ → C} {f₀ : ∀ i, X₀ i ⟶ S₀} {D : (F.comp Adj.forget₁).DescentData f₀}
+    {K : F.DescentDataAsCoalgebra f₀} (e : D ≅ (coalgebraToDescent F f₀).obj K) (i : ι₀) :
+    (descentToCoalgebraObjIsoOfIso F hBC e).inv.hom i = e.inv.hom i := (rfl)
+
 /-- The coaction `i → j` of the descent datum of `M` is `f_i^*` applied to the unit of
 `f_j^* ⊣ (f_j)_*` at `M`, i.e. the coaction of `toDescentDataAsCoalgebra`. -/
 @[simp]
