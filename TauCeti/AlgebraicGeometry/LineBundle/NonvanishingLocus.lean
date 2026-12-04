@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.ResidueField
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # The nonvanishing locus of a section of an invertible sheaf
@@ -619,6 +620,22 @@ theorem nonvanishingLocus_tensorPowSection {U : X.Opens} (s : Γ(M, U)) {k : ℕ
 end TensorPow
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.LineBundleClass
+
+variable {X : Scheme.{u}}
+
+/-- A global section with full nonvanishing locus trivializes a line bundle. -/
+theorem mk_eq_one_of_top_le_nonvanishingLocus {L : InvertibleSheaf X}
+    (s : Γ(L.obj, ⊤)) (h : ⊤ ≤ L.obj.nonvanishingLocus s) : mk L = 1 := by
+  have := TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (L.obj.sectionsEquivTop.symm s)
+    fun W ↦ by
+      rw [PresheafOfModules.sections.eval, Scheme.Modules.sectionsEquivTop_symm_val]
+      exact (Scheme.Modules.le_nonvanishingLocus_iff s (𝟙 ⊤)).mp h W.unop W.unop.leTop
+  exact mk_eq_one_iff.mpr
+    ⟨(asIso (L.obj.unitHomEquiv.symm (L.obj.sectionsEquivTop.symm s))).symm⟩
+
+end TauCeti.AlgebraicGeometry.LineBundleClass
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
