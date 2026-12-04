@@ -127,7 +127,6 @@ variable [DiscreteTopology L]
 (`ZLattice.mem_torsionPoints_of_map_mem`). -/
 private theorem mem_torsionPoints_of_map_mem (hc : Injective (F c)) {x : V}
     (hx : F c x ∈ L.torsionPoints) : x ∈ L.torsionPoints :=
-  have : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
   ZLattice.mem_torsionPoints_of_map_mem L (f := (F c : V →ₗ[ℂ] V).restrictScalars ℝ)
     (fun _ hl ↦ h.map_mem c hl) hc hx
 

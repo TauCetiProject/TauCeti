@@ -23,10 +23,11 @@ is discrete its defining series converges to `K (x, y)`
 law and `TauCeti.AppellHumbertData.poincareSeries_add` cancel on the two sides, so
 `x ↦ K (F (star a) x, F a x)` is `L`-periodic (`TauCeti.IsHermitianAction.poincareKernel_map_add`).
 
-When `V` is finite-dimensional, `L` is discrete, and `c ∈ R` has `κ = c - star c` acting
-injectively on `V`, the quadratic Gauss factor `exp (B (x, F (κ (star β · κ - c)) x))` descends to
-`κ⁻¹ L ⧸ L` (`TauCeti.IsHermitianAction.exp_apply_map_eq_of_sub_mem`), and reindexing the series
-by `l = F κ (m + z)` with `m ∈ L` and `z ∈ κ⁻¹ L ⧸ L` (`ZLattice.comapProdEquiv`) unfolds
+When `R` is commutative and `c ∈ R` with `κ = c - star c`, the quadratic Gauss factor
+`exp (B (x, F (κ (star β · κ - c)) x))` descends to `κ⁻¹ L ⧸ L`
+(`TauCeti.IsHermitianAction.exp_apply_map_eq_of_sub_mem`). When moreover `V` is
+finite-dimensional, `L` is discrete, and `F κ` is injective, reindexing the series by
+`l = F κ (m + z)` with `m ∈ L` and `z ∈ κ⁻¹ L ⧸ L` (`ZLattice.comapProdEquiv`) unfolds
 `K (F (star c) x, F c x)` into a sum over `L` of finite sums over `κ⁻¹ L ⧸ L`
 (`TauCeti.IsHermitianAction.hasSum_poincareKernel_map`).
 
@@ -125,6 +126,15 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
 
 include h
 
+/-- The additive map `r ↦ B u (F r v)` associated to a Hermitian action. -/
+private noncomputable def pairingHom (u v : V) : R →+ ℂ :=
+  have _ := h
+  (B u).toAddMonoidHom.comp
+    ((ContinuousLinearMap.apply ℂ V v).toAddMonoidHom.comp F.toAddMonoidHom)
+
+private theorem pairingHom_apply (u v : V) (r : R) : h.pairingHom u v r = B u (F r v) := by
+  simp [pairingHom]
+
 /-- For a commutative Hermitian action, the function `x ↦ K (F (star a) x, F a x)` is
 `L`-periodic. -/
 theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
@@ -169,14 +179,13 @@ theorem exp_apply_map_eq_of_sub_mem (c : R) {x y : V}
   set α := star β * κ - c
   have hstarκ : star κ = -κ := by simp [κ]
   have hstarα : star α = β * (-κ) - star c := by simp [α, hstarκ]
-  let φ (u v : V) : R →+ ℂ := (B u).toAddMonoidHom.comp
-    ((ContinuousLinearMap.apply ℂ V v).toAddMonoidHom.comp F.toAddMonoidHom)
-  have hφ (u v : V) (r : R) : B u (F r v) = φ u v r := rfl
-  have h1 : φ y z (κ * α) = -φ y z (star (α * κ)) := by
+  have h1 : h.pairingHom y z (κ * α) = -h.pairingHom y z (star (α * κ)) := by
     rw [← map_neg]; congr 1
     rw [star_mul, hstarκ, hstarα]; simp only [κ, α, h.star_eq]; ring
-  have h2 : φ z y (κ * α) = φ z y (α * κ) := by rw [mul_comm]
-  have h3 : φ z z (κ * α) = φ z z (α * κ - α * (β * κ)) - φ z z (star (α * κ - α * (β * κ))) := by
+  have h2 : h.pairingHom z y (κ * α) = h.pairingHom z y (α * κ) := by rw [mul_comm]
+  have h3 : h.pairingHom z z (κ * α) =
+      h.pairingHom z z (α * κ - α * (β * κ)) -
+        h.pairingHom z z (star (α * κ - α * (β * κ))) := by
     rw [← map_sub]; congr 1
     rw [star_sub, star_mul, star_mul, star_mul, hstarκ, hstarα, h.star_eq]
     simp only [κ, α, h.star_eq]; ring
@@ -184,7 +193,7 @@ theorem exp_apply_map_eq_of_sub_mem (c : R) {x y : V}
     rw [(F κ).map_add, add_sub_assoc, (F α).map_add, (F α).map_sub]
     simp only [← mul_apply_eq_comp, ← map_mul, ← sub_apply, ← map_sub]
   rw [hxy', hRHS]
-  simp only [map_add, add_apply, h.apply_map, hφ]
+  simp only [map_add, add_apply, h.apply_map, ← h.pairingHom_apply]
   linear_combination h1 + h2 + h3
 
 /-- Unfolding the Poincaré kernel `K (F (star c) x, F c x)` by `l = F (c - star c) (m + z)` with
@@ -220,16 +229,14 @@ theorem hasSum_poincareKernel_map [FiniteDimensional ℂ V] [DiscreteTopology L]
   have hw : (m : V) + x + z.out = w + x := by simp [w]; abel
   rw [hw]
   have hstarκ : star κ = -κ := by simp [κ]
-  let φ (u v : V) : R →+ ℂ := (B u).toAddMonoidHom.comp
-    ((ContinuousLinearMap.apply ℂ V v).toAddMonoidHom.comp F.toAddMonoidHom)
-  have hφ (u v : V) (r : R) : B u (F r v) = φ u v r := rfl
   simp only [map_add, add_apply, h.apply_map, hstarκ, star_star, ← mul_apply_eq_comp, ← map_mul,
-    neg_mul, neg_apply, map_neg, h.star_eq, hφ]
-  have h1 : φ w w ((c - star c) * ((1 - β) * (c - star c) - c)) =
-      -φ w w (κ * β * κ) + φ w w (κ * κ) - φ w w (κ * c) := by
+    neg_mul, neg_apply, map_neg, h.star_eq, ← h.pairingHom_apply]
+  have h1 : h.pairingHom w w ((c - star c) * ((1 - β) * (c - star c) - c)) =
+      -h.pairingHom w w (κ * β * κ) + h.pairingHom w w (κ * κ) -
+        h.pairingHom w w (κ * c) := by
     rw [← map_neg, ← map_add, ← map_sub]; congr 1; simp only [κ]; ring
-  have h2 : φ x w (c * κ) = φ x w (κ * c) := by rw [mul_comm c κ]
-  have h3 : φ x x (c * κ) = φ x x (κ * c) := by rw [mul_comm c κ]
+  have h2 : h.pairingHom x w (c * κ) = h.pairingHom x w (κ * c) := by rw [mul_comm c κ]
+  have h3 : h.pairingHom x x (c * κ) = h.pairingHom x x (κ * c) := by rw [mul_comm c κ]
   rw [h1, h2, h3, mul_assoc κ β κ]
   ring
 

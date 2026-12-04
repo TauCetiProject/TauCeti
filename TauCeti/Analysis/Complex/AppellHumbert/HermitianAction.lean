@@ -43,8 +43,8 @@ twisted by `ψ` (`TauCeti.IsHermitianAction.mem_thetaSpace_add_ofAddChar`). For 
   `Nat.card (a⁻¹ L ⧸ L) = |det F (a)|² = det F (a) · conj (det F (a))`: this is
   `ZLattice.natCard_quotient_comap_eq_normSq_det L (fun l hl ↦ h.map_mem a hl)` together with
   `Complex.mul_conj`. It is the index of `L` in `a⁻¹ L` when `F (a)` is invertible
-  (`ZLattice.finite_quotient_comap_complex_of_det_ne_zero`); otherwise the quotient is infinite
-  and both sides are `0`;
+  (`ZLattice.finite_quotient_comap_of_injective` / `TauCeti.IsHermitianAction.finite_quotient`);
+  otherwise the quotient is infinite and both sides are `0`;
 * for `f` fixed by the `N_{F (a) l}`, `l ∈ L`, and a character `ξ` of `a⁻¹ L ⧸ L`, the
   character-weighted `finsum` `s = ∑ᶠ_{k ∈ a⁻¹ L ⧸ L} ξ (-k) N_{F (a) k} f` satisfies
   `N_{F (a) y} s = ξ (y) s` for `y ∈ a⁻¹ L`, so it is an eigenvector when it is nonzero
@@ -301,9 +301,8 @@ theorem exp_eq_of_mem_lattice {x y : V} {s t : ℂ} (hx : x ∈ L) (hy : y ∈ L
 /-- For an injective multiplication `F c`, the quotient `c⁻¹ L ⧸ L` is finite. -/
 theorem finite_quotient [Module.Finite ℤ L] {c : R} (hc : Function.Injective (F c)) :
     Finite (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) := by
-  have := Module.IsTorsionFree.trans_faithfulSMul ℤ ℂ V
-  exact ZLattice.finite_quotient_comap_of_injective ℂ L (fun _ hl ↦ h.map_mem c hl) hc
+      L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
+  ZLattice.finite_quotient_comap_of_injective ℂ L (fun _ hl ↦ h.map_mem c hl) hc
 
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/
