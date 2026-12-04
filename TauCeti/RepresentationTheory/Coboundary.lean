@@ -67,7 +67,8 @@ theorem ker_coboundary {R Γ T : Type*} [CommRing R] [Group Γ] [AddCommGroup T]
 
 /-- For a group representation over a commutative ring, `ρ.coboundary` agrees pointwise with
 Mathlib's `groupCohomology.d₀₁ (Rep.of ρ)`. -/
-theorem coboundary_eq_d₀₁.{u} {R Γ T : Type u} [CommRing R] [Group Γ] [AddCommGroup T]
+theorem coboundary_apply_eq_d₀₁_hom_apply.{u} {R Γ T : Type u} [CommRing R] [Group Γ]
+    [AddCommGroup T]
     [Module R T] (ρ : Representation R Γ T) (x : T) (g : Γ) :
     ρ.coboundary x g = (groupCohomology.d₀₁ (Rep.of ρ)).hom x g := by
   rw [coboundary_apply, groupCohomology.d₀₁_hom_apply, Rep.of_ρ]

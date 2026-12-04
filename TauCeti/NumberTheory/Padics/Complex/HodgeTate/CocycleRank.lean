@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import TauCeti.RepresentationTheory.Coboundary
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
 
 /-!
 # Coboundary injectivity and cyclotomic vanishing for Hodge–Tate representations
@@ -20,12 +21,12 @@ vanishing of submodules of `Γ → T` for Hodge–Tate representations without j
 
 ## Main results
 
-* `PadicComplex.coboundary_injective_of_hodgeTateJump_zero`: when `hodgeTateJump j ρ γ 0 = 0`,
+* `PadicComplex.coboundary_injective_of_hodgeTateJump_eq_zero`: when `hodgeTateJump j ρ γ 0 = 0`,
   `ρ.coboundary` is injective (`T^Γ = 0`).
-* `PadicComplex.apply_eq_zero_of_cyclotomic_of_ne_zero`: conditional vanishing for an arbitrary
-  full-rank submodule `Z ≤ (Γ → T)` (`finrank R Z = finrank R T`) when `Γ` acts via `χ ^ (-a)` near
-  `1` with `a ≠ 0` (in the crystalline-cocycle application, this full-rank equality holds when
-  `a > 0`, i.e., when there are no negative Hodge–Tate jumps).
+* `PadicComplex.apply_eq_zero_of_eventually_twist_of_finrank_eq`: conditional vanishing for an
+  arbitrary full-rank submodule `Z ≤ (Γ → T)` (`finrank R Z = finrank R T`) when `Γ` acts via
+  `twist (-a)` near `1` with `a ≠ 0` (in the crystalline-cocycle application, this full-rank
+  equality holds when `a > 0`, i.e., when there are no negative Hodge–Tate jumps).
 
 ## Provenance
 
@@ -46,13 +47,14 @@ namespace PadicComplex
 section HodgeTateCoboundary
 
 variable {p : ℕ} [Fact p.Prime] {Γ R T : Type*} [Monoid Γ] [CommRing R]
-  [AddCommGroup T] [Module R T] [Module.Free R T]
+  [AddCommGroup T] [Module R T]
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T} {γ : R →+* ℂ_[p]}
 
 /-- If `Set.range j ∈ 𝓝 1`, `γ : R →+* ℂ_[p]` is injective, `T →ₛₗ[γ] ℂ_[p]` is spanned by
 Hodge–Tate maps, and `hodgeTateJump j ρ γ 0 = 0`, then `ρ.coboundary` is injective (equivalently,
 `T^Γ = 0`). -/
-theorem coboundary_injective_of_hodgeTateJump_zero [Module.Finite R T] {m : Type*}
+theorem coboundary_injective_of_hodgeTateJump_eq_zero [Module.Free R T] [Module.Finite R T]
+    {m : Type*}
     (hj : Set.range j ∈ 𝓝 1) (hγ : Injective γ)
     {k : m → ℤ} {b : m → (T →ₛₗ[γ] ℂ_[p])} (hb : ∀ y, b y ∈ hodgeTateMaps j ρ γ (k y))
     (hb_span : ⊤ ≤ Submodule.span ℂ_[p] (Set.range b))
@@ -62,16 +64,8 @@ theorem coboundary_injective_of_hodgeTateJump_zero [Module.Finite R T] {m : Type
   let e := Module.Free.chooseBasis R T
   have : Module.Finite ℂ_[p] (T →ₛₗ[γ] ℂ_[p]) :=
     Module.Finite.equiv (e.semilinearMapEquivFun ℂ_[p] γ).symm
-  have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ 0) := by
-    let B := Module.Basis.ofVectorSpace (PadicAlgCl p) (hodgeTateMaps j ρ γ 0)
-    have hli : LinearIndependent ℂ_[p] (fun i ↦ (B i : T →ₛₗ[γ] ℂ_[p])) :=
-      linearIndependent_of_hodgeTateMaps hj (fun i ↦ (B i).property)
-        (B.linearIndependent.map' (hodgeTateMaps j ρ γ 0).subtype (Submodule.ker_subtype _))
-    have : Finite (Module.Basis.ofVectorSpaceIndex (PadicAlgCl p) (hodgeTateMaps j ρ γ 0)) :=
-      Cardinal.lt_aleph0_iff_finite.mp (Cardinal.lift_lt_aleph0.mp
-        (hli.cardinal_lift_le_rank.trans_lt
-          (Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 ℂ_[p] (T →ₛₗ[γ] ℂ_[p])))))
-    exact Module.Finite.of_basis B
+  have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ 0) :=
+    finite_hodgeTateMaps (ρ := ρ) (γ := γ) hj 0
   have hbot : hodgeTateMaps j ρ γ 0 = ⊥ :=
     (hodgeTateJump_eq_zero_iff (j := j) (ρ := ρ) (γ := γ) 0).mp h0
   refine (injective_iff_map_eq_zero ρ.coboundary).mpr fun x hx ↦ ?_
@@ -99,7 +93,8 @@ theorem coboundary_injective_of_hodgeTateJump_zero [Module.Finite R T] {m : Type
 `R`-submodule containing all coboundaries with `finrank R Z = finrank R T`, then every `c ∈ Z`
 vanishes at every `s : Γ` with `ρ s = 1`. In the crystalline-cocycle application, the full-rank
 hypothesis `hrank` holds when there are no negative Hodge–Tate jumps (i.e. `a > 0`). -/
-theorem apply_eq_zero_of_cyclotomic_of_ne_zero (hj : Set.range j ∈ 𝓝 1) (hγ : Injective γ)
+theorem apply_eq_zero_of_eventually_twist_of_finrank_eq [Module.IsTorsionFree R T]
+    (hj : Set.range j ∈ 𝓝 1) (hγ : Injective γ)
     (a_char : Γ → R) {a : ℤ} (ha : a ≠ 0)
     (h_char : ∀ᶠ g in comap j (𝓝 1), γ (a_char g) = twist (-a) (j g).toRingEquiv)
     (h_act : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), ρ g x = a_char g • x)

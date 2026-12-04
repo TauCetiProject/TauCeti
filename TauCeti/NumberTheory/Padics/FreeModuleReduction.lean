@@ -39,6 +39,9 @@ onto `ℤ_p[X] / p ℤ_p[X]`, and it is `p`-saturated in `ℤ_p[X]`. So the coke
   `ℤ[X]` modulo `p`.
 * `TauCeti.PadicInt.mem_range_finsupp_mapRange_intCast_of_smul_mem`: an element of `ℤ_p[X]`
   whose `p`-fold lies in `ℤ[X]` lies in `ℤ[X]`.
+* `TauCeti.PadicInt.free_and_finite_and_finrank_eq_of_rank_eq_submodule_pi`: an `R`-submodule
+  `Z ≤ (Γ → T)` (with `T` free over `ℤ_[p]`) of finite `ℤ_[p]`-rank `m` is free and finite over
+  `ℤ_[p]`, finite over `R`, and has `finrank ℤ_[p] Z = m`.
 -/
 
 public section
@@ -108,13 +111,9 @@ theorem mem_range_finsupp_mapRange_intCast_of_smul_mem {v : X →₀ ℤ_[p]}
 
 end PadicInt
 
-end TauCeti
-
-namespace Submodule
-
 section PadicSubmodule
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p}
 
 /-- Over `ℤ_[p]`, a submodule `Z` of `Γ → T` (for a free `ℤ_[p]`-module `T` with a
 compatible `R`-module structure) of finite `ℤ_[p]`-rank `m` is free and finitely generated over
@@ -124,16 +123,16 @@ Adapted and generalized from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/BlochKato.lean`
 (`New.Period.crysCocycles.finite_and_finrank_eq_of_rank_eq`). -/
-theorem free_finite_finrank_eq_of_rank_eq {Γ R T : Type*} [CommRing R] [Algebra ℤ_[p] R]
-    [AddCommGroup T] [Module R T] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
-    [Module.Free ℤ_[p] T] (Z : Submodule R (Γ → T)) {m : ℕ}
+theorem PadicInt.free_and_finite_and_finrank_eq_of_rank_eq_submodule_pi {Γ R T : Type*}
+    [CommRing R] [Algebra ℤ_[p] R] [AddCommGroup T] [Module R T] [Module ℤ_[p] T]
+    [IsScalarTower ℤ_[p] R T] [Module.Free ℤ_[p] T] (Z : Submodule R (Γ → T)) {m : ℕ}
     (h_rank : Module.rank ℤ_[p] Z = m) :
     Module.Free ℤ_[p] Z ∧ Module.Finite ℤ_[p] Z ∧ Module.Finite R Z ∧
       Module.finrank ℤ_[p] Z = m := by
   let I : Ideal ℤ_[p] := IsLocalRing.maximalIdeal ℤ_[p]
   have hI : I = Ideal.span {(0 : ℤ_[p]), (p : ℤ_[p])} := by
     rw [Ideal.span_insert_zero]
-    exact PadicInt.maximalIdeal_eq_span_p
+    exact _root_.PadicInt.maximalIdeal_eq_span_p
   have := IsHausdorff.of_free I T
   have : IsHausdorff I Z :=
     .of_injective I (Z.restrictScalars ℤ_[p]).subtype Subtype.val_injective
@@ -150,4 +149,4 @@ theorem free_finite_finrank_eq_of_rank_eq {Γ R T : Type*} [CommRing R] [Algebra
 
 end PadicSubmodule
 
-end Submodule
+end TauCeti
