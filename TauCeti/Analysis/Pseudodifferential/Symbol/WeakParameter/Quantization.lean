@@ -402,22 +402,13 @@ theorem quantizeSobolev_balakrishnanIntegral (hm' : m < m') (hmd : m - d ≤ m')
       (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) •
         (Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
           ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s := by
-  have hint := integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 ha hm' hmd K haK s
-  refine BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦ ?_
-  refine BesselPotentialSpace.ext ?_
-  ext φ
-  -- Pairing with `φ` after evaluating at `u` is a continuous linear functional of the operator.
-  set L := (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) W φ ∘L
-    BesselPotentialSpace.toDistrCLM (CoordinateSpace n) W (s - m') 2) ∘L
-      ContinuousLinearMap.apply ℂ _ (SchwartzMap.toBesselPotentialSpaceCLM s 2 u)
-  have hL (T : H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s - m'}(CoordinateSpace n, W)) :
-      L T = (T (SchwartzMap.toBesselPotentialSpaceCLM s 2 u)).toDistr φ := by
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-      BesselPotentialSpace.evalCLM_comp_toDistrCLM_apply]
-  rw [← hL, ← hL, L.map_smul_of_tower, ← L.integral_comp_comm hint]
-  simp only [L.map_smul_of_tower]
-  simp only [hL, Symbol.toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply,
-    Symbol.coefficient_inclusion]
+  rw [← integral_smul]
+  refine BesselPotentialSpace.continuousLinearMap_eq_integral ENNReal.ofNat_ne_top
+    ((integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 ha hm' hmd K haK s).smul
+      (Real.sin (Real.pi * σ) / Real.pi)) fun u φ ↦ ?_
+  simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), smul_apply, BesselPotentialSpace.toDistr_smul,
+    Symbol.toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply, Symbol.coefficient_inclusion,
+    integral_smul]
   exact integral_smul_quantizeSchwartzValue_balakrishnanIntegral hR hσ0 hσ1 ha u K.isCompact haK
     φ.integrable
 

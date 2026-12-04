@@ -31,10 +31,12 @@ inductive limit, over pairs `L₂ ⊆ L₁` of compact open subgroups of `𝔸_f
 with the functions on `L₁ / L₂`, as `adeleSchwartzBruhat` is for one coordinate
 (`adeleSchwartzBruhat_eq_span`).
 
-The space is stable under every `𝔸_K`-linear automorphism `T` of `𝔸_K^ι`
-(`comp_linearEquiv_mem_adelePiSchwartzBruhat`): since `T` commutes with the idempotents
-`(1, 0)` and `(0, 1)` of `𝔸_K`, it is a product of an `ℝ`-linear automorphism of `K_∞^ι` and a
-homeomorphism of `𝔸_f^ι`. In particular it is stable under `GL_ι(K)`.
+The space is stable under pullback along every `𝔸_K`-linear map `T : 𝔸_K^ι → 𝔸_K^κ` with an
+`𝔸_K`-linear left inverse (`comp_linearMap_mem_adelePiSchwartzBruhat`): since `T` commutes with the
+idempotents `(1, 0)` and `(0, 1)` of `𝔸_K`, it is a product of an injective `ℝ`-linear map of the
+infinite parts and a closed embedding of the finite parts. In particular it is stable under every
+`𝔸_K`-linear automorphism of `𝔸_K^ι` (`comp_linearEquiv_mem_adelePiSchwartzBruhat`), hence under
+`GL_ι(K)`.
 
 The Fourier transform is `𝓕 f (y) = ∫ ψ (-∑ᵢ xᵢ yᵢ) f (x) dx` (`adelePiFourier`), for the standard
 character `ψ` and the product `dx` of the self-dual measures `adeleSelfDualHaar K`. A test function
@@ -65,8 +67,10 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adelePiSchwartzBruhat`: functions in `S(𝔸_K^ι)`
   are continuous and integrable for the product of the self-dual measures.
-* `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adelePiSchwartzBruhat`: `S(𝔸_K^ι)` is stable
-  under `𝔸_K`-linear isomorphisms `𝔸_K^ι ≃ 𝔸_K^κ`.
+* `TauCeti.GlobalNumberFields.comp_linearMap_mem_adelePiSchwartzBruhat`,
+  `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adelePiSchwartzBruhat`: `S(𝔸_K^κ)` pulls back
+  into `S(𝔸_K^ι)` along `𝔸_K`-linear maps `𝔸_K^ι → 𝔸_K^κ` with a linear left inverse, in particular
+  along `𝔸_K`-linear isomorphisms.
 * `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
   its transform are `S(𝔸_K)` and `adeleSelfDualFourier` read at that coordinate.
@@ -262,7 +266,7 @@ theorem continuous_of_mem_adelePiSchwartzBruhat {f : (ι → 𝔸[K]) → ℂ}
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.const_smul c
 
-/-! ### Invariance under `𝔸_K`-linear isomorphisms -/
+/-! ### Pullback along `𝔸_K`-linear split injections -/
 
 /-- The point of `𝔸_K^ι` with infinite components `u`, read through the mixed space, and finite
 components `0`. -/
@@ -361,25 +365,24 @@ private theorem continuous_infPart [Finite ι] (T : (ι → 𝔸[K]) →ₗ[𝔸
       continuous_infLift)))
 
 omit [Fintype ι] [Fintype κ] in
-private theorem infPart_symm_infPart (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K]))
-    (u : ι → mixedSpace K) : infPart T.symm.toLinearMap (infPart T.toLinearMap u) = u := by
+private theorem infPart_infPart {L : (κ → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K])}
+    {T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K])} (hLT : LeftInverse L T) (u : ι → mixedSpace K) :
+    infPart L (infPart T u) = u := by
   have hu : (fun i ↦ eMixed (infLift (K := K) u i).1) = u :=
     funext fun i ↦ (eMixed).apply_symm_apply (u i)
   conv_lhs => rw [← hu, infPart_apply, infPart_apply]
-  simpa using hu
+  simpa [hLT _] using hu
 
-/-- The infinite part of an `𝔸_K`-linear isomorphism `𝔸_K^ι ≃ 𝔸_K^κ`, as a real linear
-isomorphism of the mixed spaces. -/
-private def infEquiv (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K])) :
-    (ι → mixedSpace K) ≃L[ℝ] (κ → mixedSpace K) :=
-  .ofContinuousLinearMap ((infPart T.toLinearMap).toRealLinearMap (continuous_infPart _))
-    ((infPart T.symm.toLinearMap).toRealLinearMap (continuous_infPart _))
-    (ContinuousLinearMap.ext fun u ↦ by simpa using infPart_symm_infPart T.symm u)
-    (ContinuousLinearMap.ext fun u ↦ infPart_symm_infPart T u)
+/-- The infinite part of an `𝔸_K`-linear map `𝔸_K^ι → 𝔸_K^κ`, as a continuous real linear map of
+the mixed spaces. -/
+private def infCLM (T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K])) :
+    (ι → mixedSpace K) →L[ℝ] (κ → mixedSpace K) :=
+  (infPart T).toRealLinearMap (continuous_infPart _)
 
-private theorem infEquiv_apply (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K])) (x : ι → 𝔸[K]) :
-    infEquiv T (fun i ↦ eMixed (x i).1) = fun k ↦ eMixed (T x k).1 :=
-  infPart_apply T.toLinearMap x
+omit [Fintype κ] in
+private theorem infCLM_apply (T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K])) (x : ι → 𝔸[K]) :
+    infCLM T (fun i ↦ eMixed (x i).1) = fun k ↦ eMixed (T x k).1 :=
+  infPart_apply T x
 
 /-- The finite part of an `𝔸_K`-linear map `𝔸_K^ι → 𝔸_K^κ`. -/
 private def finPart (T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K])) (v : ι → 𝔸f) : κ → 𝔸f :=
@@ -400,47 +403,49 @@ private theorem continuous_finPart [Finite ι] (T : (ι → 𝔸[K]) →ₗ[𝔸
     ((IsModuleTopology.continuous_of_linearMap T).comp continuous_finLift))
 
 omit [Fintype ι] [Fintype κ] in
-private theorem finPart_symm_finPart (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K]))
-    (v : ι → 𝔸f) : finPart T.symm.toLinearMap (finPart T.toLinearMap v) = v := by
+private theorem finPart_finPart {L : (κ → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K])}
+    {T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K])} (hLT : LeftInverse L T) (v : ι → 𝔸f) :
+    finPart L (finPart T v) = v := by
   have hv : (fun i ↦ (finLift (K := K) v i).2) = v := rfl
   conv_lhs => rw [← hv, finPart_apply, finPart_apply]
-  simp [finLift]
-
-/-- The finite part of an `𝔸_K`-linear isomorphism `𝔸_K^ι ≃ 𝔸_K^κ`, as a homeomorphism. -/
-private def finHomeomorph (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K])) : (ι → 𝔸f) ≃ₜ (κ → 𝔸f) where
-  toFun := finPart T.toLinearMap
-  invFun := finPart T.symm.toLinearMap
-  left_inv := finPart_symm_finPart T
-  right_inv v := by simpa using finPart_symm_finPart T.symm v
-  continuous_toFun := continuous_finPart _
-  continuous_invFun := continuous_finPart _
-
-private theorem finHomeomorph_apply (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K])) (v : ι → 𝔸f) :
-    finHomeomorph T v = finPart T.toLinearMap v :=
-  rfl
+  simp [hLT _, finLift]
 
 open scoped Classical in
-/-- **`S(𝔸_K^ι)` is stable under `𝔸_K`-linear isomorphisms**: for `T : 𝔸_K^ι ≃ 𝔸_K^κ` and
-`f ∈ S(𝔸_K^κ)`, `f ∘ T ∈ S(𝔸_K^ι)`. The map `T` is the product of a real linear isomorphism of
-the infinite parts and a homeomorphism of the finite parts, so it carries `φ ⊗ g` to
-`(φ ∘ T_∞) ⊗ (g ∘ T_f)`. In particular `S(𝔸_K^ι)` is stable under `GL_ι(K)`. -/
-theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K]))
+/-- **`S(𝔸_K^ι)` is stable under pullback along split injections**: for `𝔸_K`-linear maps
+`T : 𝔸_K^ι → 𝔸_K^κ` and `L : 𝔸_K^κ → 𝔸_K^ι` with `L ∘ T = id` and `f ∈ S(𝔸_K^κ)`,
+`f ∘ T ∈ S(𝔸_K^ι)`. The left inverse cannot be dropped: multiplication by the adele with
+component `p` at every finite place above the rational prime `p` and `1` at the infinite places is
+injective, but its finite part pulls the indicator of the integral finite adeles back to a function
+without compact support. -/
+theorem comp_linearMap_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) →ₗ[𝔸[K]] (κ → 𝔸[K]))
+    (L : (κ → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K])) (hLT : LeftInverse L T)
     {f : (κ → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K κ) :
     f ∘ T ∈ adelePiSchwartzBruhat K ι := by
+  have hinf : LeftInverse (infCLM L) (infCLM T) := infPart_infPart hLT
+  have hfin : Topology.IsClosedEmbedding (finPart T) :=
+    LeftInverse.isClosedEmbedding (finPart_finPart hLT) (continuous_finPart L)
+      (continuous_finPart T)
   rw [adelePiSchwartzBruhat] at hf
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨φ, g, hg, hgc, rfl⟩ := hf
-    convert adelePiTensor_mem_adelePiSchwartzBruhat (compCLMOfContinuousLinearEquiv ℂ
-      (infEquiv T) φ) (hg.comp_continuous (finHomeomorph T).continuous)
-      (hgc.comp_homeomorph (finHomeomorph T)) using 1
+    convert adelePiTensor_mem_adelePiSchwartzBruhat (compCLMOfAntilipschitz ℂ
+      (infCLM T).hasTemperateGrowth ((infCLM L).lipschitzWith.to_rightInverse hinf) φ)
+      (hg.comp_continuous hfin.continuous) (hgc.comp_isClosedEmbedding hfin) using 1
     funext x
-    simp only [comp_apply, adelePiTensor_apply, compCLMOfContinuousLinearEquiv_apply,
-      infEquiv_apply, finHomeomorph_apply]
-    exact congrArg _ (congrArg g (finPart_apply T.toLinearMap x).symm)
+    simp only [comp_apply, adelePiTensor_apply, compCLMOfAntilipschitz_apply, infCLM_apply]
+    exact congrArg _ (congrArg g (finPart_apply T x).symm)
   | zero => exact zero_mem _
   | add f g _ _ hf hg => exact add_mem hf hg
   | smul c f _ hf => exact Submodule.smul_mem _ c hf
+
+/-- **`S(𝔸_K^ι)` is stable under `𝔸_K`-linear isomorphisms**: for `T : 𝔸_K^ι ≃ 𝔸_K^κ` and
+`f ∈ S(𝔸_K^κ)`, `f ∘ T ∈ S(𝔸_K^ι)`. This is `comp_linearMap_mem_adelePiSchwartzBruhat` with the
+left inverse `T⁻¹`. In particular `S(𝔸_K^ι)` is stable under `GL_ι(K)`. -/
+theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K]))
+    {f : (κ → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K κ) :
+    f ∘ T ∈ adelePiSchwartzBruhat K ι :=
+  comp_linearMap_mem_adelePiSchwartzBruhat T.toLinearMap T.symm.toLinearMap T.symm_apply_apply hf
 
 /-! ### The transform on `𝔸_K^ι` -/
 
