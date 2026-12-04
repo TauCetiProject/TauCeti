@@ -26,7 +26,7 @@ weak eigenspaces and its energy form `q(f, g) = ∫ ⟪grad f, grad g⟫`
   the energy of `cos (2x)` is `4` times its squared `L²` norm
   (`dirichletForm_ofSmooth_circleFourierMode_re_two`). In particular `1` is an eigenvalue of `Δ⁺`
   on the circle while `-1` is not (`one_mem_spectrum_negLaplacian_circle`,
-  `neg_one_not_mem_spectrum_negLaplacian_circle`).
+  `neg_one_notMem_spectrum_negLaplacian_circle`).
 * **Invariant modes on the cyclic quotient.** The mode `z ^ k` descends to the quotient by the
   rotations by `d`-th roots of unity exactly when `d ∣ k`
   (`TauCeti.CircleQuotient.exists_comp_mk_eq_zpow_iff`), so `k = d j`; the first mode `z` does not
@@ -77,7 +77,7 @@ theorem one_mem_spectrum_negLaplacian_circle :
 
 /-- `-1` does not lie in the spectrum of the self-adjoint Laplacian `Δ⁺` of the circle: the
 realization is the nonnegative Laplacian `-div grad`, not `div grad`. -/
-theorem neg_one_not_mem_spectrum_negLaplacian_circle :
+theorem neg_one_notMem_spectrum_negLaplacian_circle :
     (-1 : ℝ) ∉ (SobolevH1.negLaplacian (𝓡 1) Circle).spectrum := fun h ↦ by
   have := SobolevH1.spectrum_negLaplacian_subset_Ici h
   norm_num at this

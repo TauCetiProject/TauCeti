@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Circle.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenspace
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Spectrum
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Circle
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.Quotient.Covering
 
 /-!
 # Fourier modes as eigenfunctions of the Laplacian of the circle and its cyclic quotients
@@ -69,7 +69,7 @@ public section
 
 noncomputable section
 
-open Bundle Function Module TauCeti.Manifold
+open Bundle Module TauCeti.Manifold
 open scoped ContDiff Manifold TauCeti.RoundCircle
 
 namespace TauCeti
@@ -124,12 +124,11 @@ theorem toLp_ofSmooth_circleFourierMode_mem_ker_subScalar_negLaplacian (L : ℂ 
 spectrum of the self-adjoint Laplacian `Δ⁺`, with eigenfunction `cos (kx)`, the real part of
 `z ^ k`. -/
 theorem sq_mem_spectrum_negLaplacian_circle (k : ℤ) :
-    (k ^ 2 : ℝ) ∈ (SobolevH1.negLaplacian (𝓡 1) Circle).spectrum := by
-  refine SobolevH1.mem_spectrum_negLaplacian_iff.2 <| (Submodule.ne_bot_iff _).2
-    ⟨_, ofSmooth_circleFourierMode_mem_weakEigenspace Complex.reCLM k, fun h ↦ ?_⟩
-  -- The mode `cos (kx)` takes the value `1` at `z = 1`.
-  have h1 := congrArg (· 1) (SobolevH1.ofSmooth_eq_zero_iff.1 h)
-  simp at h1
+    (k ^ 2 : ℝ) ∈ (SobolevH1.negLaplacian (𝓡 1) Circle).spectrum :=
+  SobolevH1.mem_spectrum_negLaplacian_of_smoothLaplaceBeltrami_eq
+    (End.mem_eigenspace_iff.1 (circleFourierMode_mem_eigenspace Complex.reCLM k)) fun h ↦ by
+      -- The mode `cos (kx)` takes the value `1` at `z = 1`.
+      simpa using congrArg (· 1) h
 
 /-! ### Invariant Fourier modes on the cyclic quotients of the circle -/
 
@@ -137,34 +136,27 @@ namespace CircleQuotient
 
 variable (d : ℕ) [NeZero d]
 
-/-- The Fourier mode `L (z ^ (d j))` takes the same value at two points of the circle with the same
-image in the quotient by the rotations by `d`-th roots of unity. -/
-private theorem factorsThrough_clm_zpow_mul_coe (L : ℂ →L[ℝ] ℝ) (j : ℤ) :
-    FactorsThrough (fun z : Circle ↦ L ((z : ℂ) ^ (d * j))) (mk d) := by
-  intro z w hzw
-  obtain ⟨a, rfl⟩ := (mk_eq_mk_iff d).1 hzw
-  simp only [(forall_coe_smul_zpow_eq_iff d (d * j)).2 (dvd_mul_right _ _) a w]
-
-/-- The function on the quotient whose pullback to the circle is the Fourier mode `L (z ^ (d j))`
-exists, is unique, and is smooth. -/
-private theorem existsUnique_contMDiff_comp_mk_eq (L : ℂ →L[ℝ] ℝ) (j : ℤ) :
-    ∃! u : CircleQuotient d → ℝ, ContMDiff (𝓡 1) 𝓘(ℝ) ∞ u ∧
+/-- The invariant Fourier mode `L (z ^ (d j))` descends to a smooth function on the quotient by the
+rotations by `d`-th roots of unity (`IsQuotientCoveringMap.exists_contMDiff_comp_eq`). -/
+private theorem exists_contMDiff_comp_mk_eq (L : ℂ →L[ℝ] ℝ) (j : ℤ) :
+    ∃ u : CircleQuotient d → ℝ, ContMDiff (𝓡 1) 𝓘(ℝ) ∞ u ∧
       u ∘ mk d = fun z : Circle ↦ L ((z : ℂ) ^ (d * j)) :=
-  (isLocalDiffeomorph_mk d).existsUnique_contMDiff_comp_eq (mk_surjective d) le_rfl
-    (contMDiff_clm_zpow_coe_circle L (d * j)) (factorsThrough_clm_zpow_mul_coe d L j)
+  (isQuotientCoveringMap_mk d).exists_contMDiff_comp_eq (isLocalDiffeomorph_mk d) le_rfl
+    (contMDiff_clm_zpow_coe_circle L (d * j)) fun a z ↦ by
+      simp only [(forall_coe_smul_zpow_eq_iff d (d * j)).2 (dvd_mul_right _ _) a z]
 
 /-- The **descended Fourier mode** of frequency `d j`: the smooth function on the quotient of the
 circle by the rotations by `d`-th roots of unity whose pullback to the circle is the Fourier mode
 `z ↦ L (z ^ (d j))` (`TauCeti.CircleQuotient.fourierMode_mk`). -/
 def fourierMode (L : ℂ →L[ℝ] ℝ) (j : ℤ) : C^∞⟮𝓡 1, CircleQuotient d; ℝ⟯ :=
-  ⟨(existsUnique_contMDiff_comp_mk_eq d L j).exists.choose,
-    (existsUnique_contMDiff_comp_mk_eq d L j).exists.choose_spec.1⟩
+  ⟨(exists_contMDiff_comp_mk_eq d L j).choose,
+    (exists_contMDiff_comp_mk_eq d L j).choose_spec.1⟩
 
 /-- The descended Fourier mode pulls back to the Fourier mode `L (z ^ (d j))` on the circle. -/
 @[simp]
 theorem fourierMode_mk (L : ℂ →L[ℝ] ℝ) (j : ℤ) (z : Circle) :
     fourierMode d L j (mk d z) = L ((z : ℂ) ^ (d * j)) :=
-  congrFun (existsUnique_contMDiff_comp_mk_eq d L j).exists.choose_spec.2 z
+  congrFun (exists_contMDiff_comp_mk_eq d L j).choose_spec.2 z
 
 /-- **The descended Fourier mode is an eigenfunction of the Laplacian of the quotient**, with the
 eigenvalue `-d² j²` of the mode `L (z ^ (d j))` on the circle
@@ -188,12 +180,11 @@ theorem ofSmooth_fourierMode_mem_weakEigenspace (L : ℂ →L[ℝ] ℝ) (j : ℤ
 `d`-th roots of unity, for every `j : ℤ`: it lies in the spectrum of the self-adjoint Laplacian
 `Δ⁺`, with eigenfunction the descended mode `cos (d j x)`. -/
 theorem sq_mul_sq_mem_spectrum_negLaplacian (j : ℤ) :
-    ((d : ℝ) ^ 2 * j ^ 2) ∈ (SobolevH1.negLaplacian (𝓡 1) (CircleQuotient d)).spectrum := by
-  refine SobolevH1.mem_spectrum_negLaplacian_iff.2 <| (Submodule.ne_bot_iff _).2
-    ⟨_, ofSmooth_fourierMode_mem_weakEigenspace d Complex.reCLM j, fun h ↦ ?_⟩
-  -- The descended mode takes the value `1` at the image of `z = 1`.
-  have h1 := congrArg (· (mk d 1)) (SobolevH1.ofSmooth_eq_zero_iff.1 h)
-  simp at h1
+    ((d : ℝ) ^ 2 * j ^ 2) ∈ (SobolevH1.negLaplacian (𝓡 1) (CircleQuotient d)).spectrum :=
+  SobolevH1.mem_spectrum_negLaplacian_of_smoothLaplaceBeltrami_eq
+    (End.mem_eigenspace_iff.1 (fourierMode_mem_eigenspace d Complex.reCLM j)) fun h ↦ by
+      -- The descended mode takes the value `1` at the image of `z = 1`.
+      simpa using congrArg (· (mk d 1)) h
 
 end CircleQuotient
 
