@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.D4.Tripled.Generated.Positive.Basic
 public import TauCeti.Algebra.Lie.D4.Tripled.Generated.Specialization
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Free base change of the generated positive tripled D₄ subgroup
