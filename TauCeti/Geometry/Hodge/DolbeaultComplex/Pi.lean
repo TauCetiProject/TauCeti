@@ -30,6 +30,9 @@ finitely many factors give the type decomposition of their product
 
 * `TauCeti.Hodge.DolbeaultComplex.Hom.proj_comp_pi`: the components of the morphism into the
   product are the given morphisms.
+* `TauCeti.Hodge.DolbeaultComplex.Hom.ext_pi` and
+  `TauCeti.Hodge.DolbeaultComplex.Hom.pi_proj_comp`: a morphism into the product is determined by
+  its components, so it is the morphism with those components.
 * `TauCeti.Hodge.DolbeaultComplex.Hom.proj_comp_single`: the projection onto a factor after its
   inclusion is the identity.
 -/
@@ -128,6 +131,19 @@ corresponding component. -/
 theorem proj_comp_pi (f : ∀ i, Hom Y (X i)) (i : ι) : (proj X i).comp (Hom.pi f) = f i := by
   ext y
   simp
+
+/-- Morphisms into the product of a family of real Dolbeault complexes are determined by their
+components. -/
+theorem ext_pi {f g : Hom Y (DolbeaultComplex.pi X)}
+    (h : ∀ i, (proj X i).comp f = (proj X i).comp g) : f = g := by
+  ext y i
+  simpa using DFunLike.congr_fun (h i) y
+
+/-- A morphism into the product of a family of real Dolbeault complexes is the morphism with its
+components. -/
+@[simp]
+theorem pi_proj_comp (g : Hom Y (DolbeaultComplex.pi X)) : Hom.pi (fun i ↦ (proj X i).comp g) = g :=
+  ext_pi fun i ↦ proj_comp_pi _ i
 
 end Pi
 

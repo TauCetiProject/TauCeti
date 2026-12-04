@@ -74,9 +74,11 @@ noncomputable def deligneComplexBicone (p : ℤ) : Bicone fun i ↦ (X i).delign
     · subst h
       rw [← deligneMap_comp, Hom.proj_comp_single, deligneMap_id, eqToHom_refl]
     · ext n x
-      -- `simp` leaves `0 = ↑0`; the zero of a term of a Deligne complex is the zero vector by
-      -- definition.
-      exact Subtype.ext (by simp [Pi.single_eq_of_ne' h]; rfl)
+      refine Subtype.ext ?_
+      simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
+        Function.comp_apply, deligneMap_f_apply, Hom.single_apply, Hom.proj_apply,
+        Pi.single_eq_of_ne' h, HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
+      exact (Submodule.coe_zero (p := (X j).delignePiece p n)).symm
 
 /-- The apex of the bicone of Deligne complexes is the Deligne complex of the direct sum. -/
 @[simp]
@@ -103,17 +105,15 @@ their Deligne complexes. -/
 noncomputable def deligneComplexBiconeIsBilimit (p : ℤ) :
     (deligneComplexBicone X p).IsBilimit :=
   letI := Fintype.ofFinite ι
-  isBilimitOfTotal _ <| by
-    -- Restate the identity on the Deligne complex of the direct sum: typed by the apex of the
-    -- bicone, its elements are not matched by the `simp` lemmas of `deligneMap`.
-    change ∑ i, deligneMap (Hom.proj X i) p ≫ deligneMap (Hom.single X i) p =
-      𝟙 ((pi X).deligneComplex p)
+  have total : ∑ i, deligneMap (Hom.proj X i) p ≫ deligneMap (Hom.single X i) p =
+      𝟙 ((pi X).deligneComplex p) := by
     ext n x
     rw [← HomologicalComplex.Hom.fAddMonoidHom_apply, map_sum]
     simp only [HomologicalComplex.Hom.fAddMonoidHom_apply, ModuleCat.hom_sum,
       LinearMap.sum_apply]
     refine Subtype.ext ((Submodule.coe_sum (p := (pi X).delignePiece p n) _ _).trans ?_)
     simp [Finset.univ_sum_single]
+  isBilimitOfTotal _ total
 
 end Complex
 
@@ -134,9 +134,12 @@ noncomputable def deligneConeBicone (p : ℤ) : Bicone fun i ↦ (X i).deligneCo
     · subst h
       rw [← deligneConeMap_comp, Hom.proj_comp_single, deligneConeMap_id, eqToHom_refl]
     · ext n x
-      -- `simp` leaves `0 = ↑0`; the zero of a term of a Deligne cone is the zero vector by
-      -- definition.
-      exact Subtype.ext (by simp [Pi.single_eq_of_ne' h]; rfl)
+      refine Subtype.ext ?_
+      simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.coe_comp,
+        Function.comp_apply, deligneConeMap_f_apply, Hom.single_apply, Hom.proj_apply,
+        Pi.single_eq_of_ne' h, Prod.mk_zero_zero, HomologicalComplex.zero_f, ModuleCat.hom_zero,
+        LinearMap.zero_apply]
+      exact (Submodule.coe_zero (p := (X j).deligneConePiece p n)).symm
 
 /-- The apex of the bicone of Deligne cones is the Deligne cone of the direct sum. -/
 @[simp]
@@ -162,17 +165,15 @@ variable [Finite ι] in
 Deligne cones. -/
 noncomputable def deligneConeBiconeIsBilimit (p : ℤ) : (deligneConeBicone X p).IsBilimit :=
   letI := Fintype.ofFinite ι
-  isBilimitOfTotal _ <| by
-    -- Restate the identity on the Deligne cone of the direct sum: typed by the apex of the bicone,
-    -- its elements are not matched by the `simp` lemmas of `deligneConeMap`.
-    change ∑ i, deligneConeMap (Hom.proj X i) p ≫ deligneConeMap (Hom.single X i) p =
-      𝟙 ((pi X).deligneCone p)
+  have total : ∑ i, deligneConeMap (Hom.proj X i) p ≫ deligneConeMap (Hom.single X i) p =
+      𝟙 ((pi X).deligneCone p) := by
     ext n x
     rw [← HomologicalComplex.Hom.fAddMonoidHom_apply, map_sum]
     simp only [HomologicalComplex.Hom.fAddMonoidHom_apply, ModuleCat.hom_sum,
       LinearMap.sum_apply]
     refine Subtype.ext ((Submodule.coe_sum (p := (pi X).deligneConePiece p n) _ _).trans ?_)
     simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum, Finset.univ_sum_single]
+  isBilimitOfTotal _ total
 
 end Cone
 
