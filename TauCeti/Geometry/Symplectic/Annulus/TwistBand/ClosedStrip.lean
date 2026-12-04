@@ -314,7 +314,7 @@ theorem deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_of_me
   have hXY := fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one hd hface
     (hdet _ (mem_preimage.2 hc))
   have hcl : c ∈ closure (interior (Icc (0 : ℝ) 1)) := by
-    rwa [interior_Icc, closure_Ioo zero_ne_one]
+    rwa [closure_interior_Icc zero_ne_one]
   have htw := htwist _ hq
   rw [(hasDerivAt_fst_slice_left hd).deriv,
     fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure hJ hJc h01 ordConnected_Icc

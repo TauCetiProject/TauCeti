@@ -116,7 +116,7 @@ private theorem fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zer
     fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction f J (stripGeneratingFunction f)))
       (stripTwistCoord f q) (0, 1) (1, 0) = -(fderiv ℝ f q (0, 1)).1⁻¹ := by
   have hcl : q.2 ∈ closure (interior (Icc (0 : ℝ) 1)) := by
-    rwa [interior_Icc, closure_Ioo zero_ne_one]
+    rwa [closure_interior_Icc zero_ne_one]
   rw [fderiv_fderiv_stripBandGeneratingFunction_apply_of_mem_closure hJ hJc h01 ordConnected_Icc
     (left_mem_Icc.2 zero_le_one) hf hY₀ hdet htwist (h01 hq) hcl]
   simp [neg_div]
@@ -202,6 +202,13 @@ theorem exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one (hJ : IsOpe
   choose U hU hWU hSU hband using fun k : ZMod n ↦
     exists_isOpen_contDiffOn_stripBandGeneratingFunction hJ hJc h01 (hF k.val k.val_lt)
       (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt)
+  -- the mixed second derivatives of the band generating functions on the closed bands
+  have hmix (k : ZMod n) {q : ℝ × ℝ} (hq : q ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1) :
+      fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction (F k.val) J
+        (stripGeneratingFunction (F k.val)))) (stripTwistCoord (F k.val) q) (0, 1) (1, 0) =
+        -(fderiv ℝ (F k.val) q (0, 1)).1⁻¹ :=
+    fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero hJ hJc h01
+      (hF k.val k.val_lt) (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt) hq
   refine exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo (P := P)
     (S := fun k ↦ stripBandGeneratingFunction (F k.val) J (stripGeneratingFunction (F k.val)))
     (fun k hk q hq ↦ (hF k hk q (h01 hq.2)).continuousAt.fst.continuousWithinAt)
@@ -223,12 +230,10 @@ theorem exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one (hJ : IsOpe
       (left_mem_Icc.2 zero_le_one) (fun q hq ↦ (hF k.val k.val_lt q (h01 hq)).of_le (by norm_num))
       (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt)
   · rintro _ ⟨q, hq, rfl⟩ -
-    rw [fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero hJ hJc h01
-      (hF k.val k.val_lt) (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt) hq]
+    rw [hmix k hq]
     exact neg_neg_of_pos (inv_pos.2 (hpos k.val k.val_lt hkP q (h01 hq)))
   · rintro _ ⟨q, hq, rfl⟩ -
-    rw [fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_one_zero hJ hJc h01
-      (hF k.val k.val_lt) (hline₀ k.val k.val_lt) (hdet k.val k.val_lt) (htwist k.val k.val_lt) hq]
+    rw [hmix k hq]
     exact neg_pos.2 (inv_lt_zero.2 (hneg k.val k.val_lt hkP q (h01 hq)))
 
 end TauCeti
