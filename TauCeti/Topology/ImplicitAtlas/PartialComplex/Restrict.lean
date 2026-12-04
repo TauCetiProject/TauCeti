@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Restrict
-public import TauCeti.Topology.ImplicitAtlas.Trace
+public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Pullback
 
 /-!
@@ -40,13 +40,15 @@ passes it to the deformation pairs and to the partial virtual complexes
   partialVirtualComplexMap`, `TauCeti.ImplicitAtlas.Core.partialVirtualComplexInclusion_comp_
   pullback_map_partialVirtualComplexArrow`), with the same weights `|Γ_(J ∖ J')|⁻¹`, since the
   groups of `𝒞` are those of `𝒜`.
-* **The traces.** On the deformation pairs of the whole compact spaces `Y` and `X`, the inclusion
-  keeps the obstruction coordinate, so it commutes with the projections `(e, t, x) ↦ e` to the
-  obstruction pair `(E_B, E_B ∖ 0)`
-  (`TauCeti.ImplicitAtlas.Core.deformationPairInclusion_comp_deformationPairToObstructionPair`), and
-  with the partial traces `|Γ_J|⁻¹ · pr_e*` (`TauCeti.ImplicitAtlas.Core.invariantChainsFunctor_
-  map_deformationPairInclusion_comp_partialVirtualTrace`), which have the same weights and the same
-  target for `𝒞` and for `𝒜`.
+* **The whole spaces.** For compact `X` and `Y`, the inclusion of deformation pairs of the whole
+  spaces induces a map `R^𝒞_IJ(Y) ⟶ R^𝒜_IJ(X)`
+  (`TauCeti.ImplicitAtlas.Core.partialVirtualComplexInclusionTop`), the map at which the traces are
+  compared. Followed by the restriction of `R^𝒜_IJ` from `X` to `Y`, it is the component at `Y` of
+  the inclusion of partial virtual complexes
+  (`TauCeti.ImplicitAtlas.Core.partialVirtualComplexInclusionTop_comp_map`), and it commutes with
+  the interval arrows at the whole spaces (`TauCeti.ImplicitAtlas.Core.
+  partialVirtualComplexInclusionTop_comp_partialVirtualComplexArrow_app`). Its commutation with the
+  traces is in `TauCeti.Topology.ImplicitAtlas.Trace.Restrict`.
 
 Both partial complexes are formed with the same virtual dimension `d`: this is Pardon's raw
 reindexing, a chain map with the unshifted boundary. For a fiber product of virtual dimension
@@ -132,16 +134,11 @@ theorem deformationPairRestriction_comp_deformationPairInclusion (I : Finset A) 
     ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).deformationPairRestriction I hJB h' ≫
         deformationPairInclusion hR I hJB hK₁ =
       deformationPairInclusion hR I hJB hK₂ ≫ 𝒜.deformationPairRestriction I hJB h := by
+  refine NatTrans.ext (funext fun _ ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, deformationPairRestriction_app,
+    deformationPairRestriction_app]
   -- Both composites have ambient map `deformationInclusion`, since the restrictions are identities.
-  refine NatTrans.ext (funext fun y ↦ TopPair.hom_ext_of_fst _
-    (ConcreteCategory.hom_ext _ _ fun p ↦ ?_))
-  have h₁ := deformationPairRestriction_app_fst_apply
-    ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR) I hJB h' y p
-  have h₂ := deformationPairInclusion_app_fst_apply hR I hJB hK₂ y p
-  have h₃ := deformationPairInclusion_app_fst_apply hR I hJB hK₁ y p
-  have h₄ := deformationPairRestriction_app_fst_apply 𝒜 I hJB h y (deformationInclusion hR I hJB p)
-  rw [NatTrans.comp_app, NatTrans.comp_app, TopPair.Hom.fst_comp, TopPair.Hom.fst_comp,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h₁, h₂, h₃, h₄]
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)
 
 /-- **The inclusion of deformation pairs commutes with the comparisons** of deformation pairs
 `D_(I,J,B) → D_(I',J',B)` (`TauCeti.ImplicitAtlas.Core.deformationPairArrow`), for
@@ -153,20 +150,10 @@ theorem deformationPairInclusion_comp_deformationPairArrow {I I' J J' B : Finset
     deformationPairInclusion hR I hJB hK ≫ 𝒜.deformationPairArrow hII' hI'J' hJ'J hJB K =
       ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).deformationPairArrow hII' hI'J' hJ'J
           hJB K' ≫ deformationPairInclusion hR I' (hJ'J.trans hJB) hK := by
-  refine NatTrans.ext (funext fun y ↦ TopPair.hom_ext_of_fst _
-    (ConcreteCategory.hom_ext _ _ fun p ↦ ?_))
-  have h₁ := deformationPairInclusion_app_fst_apply hR I hJB hK y p
-  have h₂ := deformationPairArrow_app_fst_apply
-    ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR) hII' hI'J' hJ'J hJB K' y p
-  have h₃ := deformationPairArrow_app_fst_apply 𝒜 hII' hI'J' hJ'J hJB K y
-    (deformationInclusion hR I hJB p)
-  have h₄ := deformationPairInclusion_app_fst_apply hR I' (hJ'J.trans hJB) hK y
-    (((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).deformationMap hII' (hII'.trans hI'J')
-      hJ'J hJB subset_rfl p 0)
-  rw [NatTrans.comp_app, NatTrans.comp_app, TopPair.Hom.fst_comp, TopPair.Hom.fst_comp,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h₁, h₂, h₃, h₄]
-  exact (deformationInclusion_deformationMap hR hII' (hII'.trans hI'J') hJ'J hJB subset_rfl p
-    0).symm
+  refine NatTrans.ext (funext fun _ ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, deformationPairArrow_app, deformationPairArrow_app]
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ (ConcreteCategory.hom_ext _ _ fun p ↦
+    (deformationInclusion_deformationMap hR hII' (hII'.trans hI'J') hJ'J hJB subset_rfl p 0).symm)
 
 /-! ### The partial virtual complexes -/
 
@@ -238,66 +225,69 @@ theorem partialVirtualComplexInclusion_comp_pullback_map_partialVirtualComplexAr
           (𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB) =
       ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).partialVirtualComplexArrow k hΓ d hII'
           hI'J' hJ'J hJB ≫ partialVirtualComplexInclusion hR k d I' (hJ'J.trans hJB) := by
-  -- Pulling back along `Y → X` commutes with scalar multiplication of maps of K-presheaves.
-  have hsmul (r : k) (φ : 𝒜.partialVirtualComplex k d I hJB ⟶
-      𝒜.partialVirtualComplex k d I' (hJ'J.trans hJB)) :
-      (TopCat.KPresheaf.pullback (TopCat.ofHom (ContinuousMap.subtypeVal Y))).map (r • φ) =
-        r • (TopCat.KPresheaf.pullback (TopCat.ofHom (ContinuousMap.subtypeVal Y))).map φ :=
-    NatTrans.ext (funext fun _ ↦ rfl)
-  rw [partialVirtualComplexArrow_def, partialVirtualComplexArrow_def, hsmul, Linear.comp_smul,
+  rw [partialVirtualComplexArrow_def, partialVirtualComplexArrow_def,
+    TopCat.KPresheaf.pullback_map_smul, Linear.comp_smul,
     Linear.smul_comp, partialVirtualComplexInclusion_comp_pullback_map_partialVirtualComplexMap]
 
-end Complexes
+/-! ### The whole spaces -/
 
-/-! ### The traces -/
+variable [CompactSpace X] [CompactSpace Y] (k d)
 
-section Traces
+/-- **The inclusion of the partial virtual complexes of the whole spaces** `R^𝒞_IJ(Y) ⟶ R^𝒜_IJ(X)`,
+for compact `X` and `Y`: the map of invariant relative chains induced by the inclusion of the
+deformation pairs of the whole spaces. Followed by the restriction of `R^𝒜_IJ` from `X` to `Y`, it
+is the component at `Y` of the inclusion of partial virtual complexes
+(`TauCeti.ImplicitAtlas.Core.partialVirtualComplexInclusionTop_comp_map`). -/
+def partialVirtualComplexInclusionTop (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
+    (((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).partialVirtualComplex k d I hJB).obj
+        (Opposite.op ⊤) ⟶
+      (𝒜.partialVirtualComplex k d I hJB).obj (Opposite.op ⊤) :=
+  (invariantChainsFunctor ρ k B _).map (deformationPairInclusion hR I hJB (by simp))
 
-variable [CompactSpace X] [CompactSpace Y]
+variable {k d}
 
-/-- **The inclusion of deformation pairs commutes with the projections to the obstruction pair**
-`(e, t, x) ↦ e` (`TauCeti.ImplicitAtlas.Core.deformationPairToObstructionPair`), on the deformation
-pairs of the whole spaces `Y` and `X`: the inclusion does not change the obstruction
-coordinate. -/
+/-- The inclusion of the partial virtual complexes of the whole spaces is the map of invariant
+relative chains induced by the inclusion of the deformation pairs of the whole spaces. -/
+theorem partialVirtualComplexInclusionTop_def (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
+    partialVirtualComplexInclusionTop hR k d I hJB =
+      (invariantChainsFunctor ρ k B _).map (deformationPairInclusion hR I hJB (by simp)) :=
+  (rfl)
+
+/-- The inclusion of the partial virtual complexes of the whole spaces, followed by the restriction
+of `R^𝒜_IJ` from `X` to the image of `Y`, is the component at `Y` of the inclusion of partial
+virtual complexes: both are induced by the inclusion of deformation spaces. -/
+theorem partialVirtualComplexInclusionTop_comp_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
+    partialVirtualComplexInclusionTop hR k d I hJB ≫
+        (𝒜.partialVirtualComplex k d I hJB).map (opHomOfLE le_top) =
+      (partialVirtualComplexInclusion hR k d I hJB).app (Opposite.op ⊤) := by
+  rw [partialVirtualComplexInclusionTop_def, partialVirtualComplex_map,
+    partialVirtualComplexInclusion_app]
+  let F := invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+  refine (F.map_comp _ _).symm.trans (F.congr_map (NatTrans.ext (funext fun _ ↦ ?_)))
+  rw [NatTrans.comp_app, deformationPairRestriction_app]
+  exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _
+    (ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)
+
+/-- **The inclusion of the partial virtual complexes of the whole spaces commutes with the interval
+arrows** (`TauCeti.ImplicitAtlas.Core.partialVirtualComplexArrow`) at the whole spaces. -/
 @[reassoc]
-theorem deformationPairInclusion_comp_deformationPairToObstructionPair (I : Finset A)
-    {J B : Finset A} (hJB : J ⊆ B)
-    (hK : Subtype.val ⁻¹' ((⊤ : Compacts (TopCat.of X)) : Set X) ⊆
-      ((⊤ : Compacts (TopCat.of Y)) : Set Y)) :
-    deformationPairInclusion hR I hJB hK ≫ 𝒜.deformationPairToObstructionPair I hJB =
-      ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).deformationPairToObstructionPair I
-        hJB := by
-  refine NatTrans.ext (funext fun y ↦ TopPair.hom_ext_of_fst _
-    (ConcreteCategory.hom_ext _ _ fun p ↦ ?_))
-  have h₁ := deformationPairInclusion_app_fst_apply hR I hJB hK y p
-  have h₂ := deformationPairToObstructionPair_app_fst_apply I hJB y
-    (deformationInclusion hR I hJB p)
-  have h₃ := deformationPairToObstructionPair_app_fst_apply
-    (𝒜 := (𝒜.restrictThickening hC Y hY).restrictRegLocus hR) I hJB y p
-  rw [NatTrans.comp_app, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, h₁, h₂, h₃]
-  exact congrArg Prod.fst (val_deformationInclusion_apply hR p)
+theorem partialVirtualComplexInclusionTop_comp_partialVirtualComplexArrow_app
+    (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k)) {I I' J J' B : Finset A} (hII' : I ⊆ I')
+    (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
+    partialVirtualComplexInclusionTop hR k d I hJB ≫
+        (𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB).app (Opposite.op ⊤) =
+      (((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).partialVirtualComplexArrow k hΓ d hII'
+          hI'J' hJ'J hJB).app (Opposite.op ⊤) ≫
+        partialVirtualComplexInclusionTop hR k d I' (hJ'J.trans hJB) := by
+  rw [partialVirtualComplexArrow_def, partialVirtualComplexArrow_def, NatTrans.app_smul,
+    NatTrans.app_smul, Linear.comp_smul, Linear.smul_comp, partialVirtualComplexMap_app,
+    partialVirtualComplexMap_app, partialVirtualComplexInclusionTop_def,
+    partialVirtualComplexInclusionTop_def]
+  let F := invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+  refine congrArg _ ((F.map_comp _ _).symm.trans (Eq.trans ?_ (F.map_comp _ _)))
+  exact F.congr_map (deformationPairInclusion_comp_deformationPairArrow hR hII' hI'J' hJ'J hJB _)
 
-variable (k : Type u) [CommRing k] (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k)) (d : ℤ)
-
-/-- **The inclusion of partial virtual complexes commutes with the traces**
-(`TauCeti.ImplicitAtlas.Core.partialVirtualTrace`): on the partial virtual complexes of the whole
-spaces, the trace `|Γ_J|⁻¹ · pr_e*` of `𝒜` after the inclusion is the trace of the restriction.
-Both land in the invariant chains of the same obstruction pair `(E_B, E_B ∖ 0)`, with the same
-weight, since the groups and obstruction spaces of the restriction are those of `𝒜`. -/
-theorem invariantChainsFunctor_map_deformationPairInclusion_comp_partialVirtualTrace
-    (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    (hK : Subtype.val ⁻¹' ((⊤ : Compacts (TopCat.of X)) : Set X) ⊆
-      ((⊤ : Compacts (TopCat.of Y)) : Set Y)) :
-    (invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).map
-        (deformationPairInclusion hR I hJB hK) ≫ 𝒜.partialVirtualTrace k hΓ d I hJB =
-      ((𝒜.restrictThickening hC Y hY).restrictRegLocus hR).partialVirtualTrace k hΓ d I hJB := by
-  have h := congrArg (invariantChainsFunctor ρ k B (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).map
-    (deformationPairInclusion_comp_deformationPairToObstructionPair hR I hJB hK)
-  rw [Functor.map_comp] at h
-  rw [partialVirtualTrace_def, partialVirtualTrace_def, ← h]
-  exact Linear.comp_smul _ _ _ _ _ _
-
-end Traces
+end Complexes
 
 end Core
 
