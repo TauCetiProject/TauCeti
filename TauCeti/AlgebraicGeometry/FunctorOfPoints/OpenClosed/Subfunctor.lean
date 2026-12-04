@@ -37,6 +37,10 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   point lies in some member after passing to a Zariski cover of its test algebra.
 * Checks on the functor `A ↦ A` (`TauCeti.FunctorOfPoints.affineLine`): the units form an open
   subfunctor, `{0}` a closed one, and for nonzero `R` the nilpotents form neither.
+* `TauCeti.FunctorOfPoints.idempotentComponent`: on `h_(R × R)`, the two components where the
+  idempotent `(1, 0)` takes the values `0` and `1` are both open and closed
+  (`isOpenSubfunctor_idempotentComponent`, `isClosedSubfunctor_idempotentComponent`) and
+  Zariski-jointly surjective (`jointlySurjectiveZariski_idempotentComponent`).
 
 ## References
 
@@ -361,5 +365,93 @@ theorem not_isOpenSubfunctor_nilpotentSubfunctor [Nontrivial R] :
   have := congrArg (Polynomial.eval 0) (Polynomial.mul_X_pow_eq_zero hm)
   rw [Polynomial.eval_pow, ha0, one_pow, Polynomial.eval_zero] at this
   exact one_ne_zero this
+
+/-! ### Idempotent components of `h_(R × R)` -/
+
+section Idempotent
+
+variable (R) in
+/-- The components of `h_(R × R)` where the idempotent `(1, 0)` takes the value `0` (for
+`b = false`, the closed subfunctor `V((1, 0))`) or `1` (for `b = true`, `V((0, 1))`). -/
+def idempotentComponent (b : Bool) : Subfunctor (yoneda.obj (op (of R (R × R)))) :=
+  closedSubfunctor (of R (R × R))
+    (Ideal.span {if b then ((0 : R), (1 : R)) else ((1 : R), (0 : R))})
+
+/-- A point `φ : R × R ⟶ B` lies in the component `b` iff it kills `(1, 0)` (for `b = false`) or
+`(0, 1)` (for `b = true`). -/
+@[simp]
+theorem mem_idempotentComponent_iff (b : Bool) {B : CommAlgCat.{u} R} (φ : of R (R × R) ⟶ B) :
+    φ.op ∈ (idempotentComponent R b).obj (op (op B)) ↔
+      φ.hom (if b then ((0 : R), (1 : R)) else ((1 : R), (0 : R))) = 0 :=
+  mem_closedSubfunctor_span_singleton_iff φ
+
+/-- For a map `φ : R × R ⟶ B`, the images of the idempotents `(1, 0)` and `(0, 1)` sum to `1`
+and multiply to `0`. -/
+private theorem prod_idempotents {B : CommAlgCat.{u} R} (φ : of R (R × R) ⟶ B) :
+    φ.hom ((1 : R), (0 : R)) + φ.hom ((0 : R), (1 : R)) = 1 ∧
+      φ.hom ((1 : R), (0 : R)) * φ.hom ((0 : R), (1 : R)) = 0 := by
+  simp [← map_add, ← map_mul, Prod.mk_one_one, Prod.mk_zero_zero]
+
+/-- Each idempotent component of `h_(R × R)` is also an affine open: `V((1, 0)) = D((0, 1))` and
+`V((0, 1)) = D((1, 0))`. -/
+theorem idempotentComponent_eq_openSubfunctor (b : Bool) :
+    idempotentComponent R b = openSubfunctor (of R (R × R))
+      (Ideal.span {if b then ((1 : R), (0 : R)) else ((0 : R), (1 : R))}) := by
+  refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
+  rw [mem_idempotentComponent_iff, mem_openSubfunctor_span_singleton_iff]
+  obtain ⟨hsum, hmul⟩ := prod_idempotents φ
+  -- In both cases `e` and `1 - e` are the two images; `e = 0` iff `1 - e` is a unit.
+  have key (e e' : B) (hs : e + e' = 1) (hm : e * e' = 0) : e = 0 ↔ IsUnit e' := by
+    refine ⟨fun he ↦ ?_, fun he' ↦ ?_⟩
+    · rw [he, zero_add] at hs
+      rw [hs]
+      exact isUnit_one
+    · simpa using (he'.mul_left_eq_zero).1 hm
+  cases b
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    exact key _ _ hsum hmul
+  · simp only [↓reduceIte]
+    exact key _ _ (by rw [add_comm, hsum]) (by rw [mul_comm, hmul])
+
+/-- Each idempotent component of `h_(R × R)` is open. -/
+theorem isOpenSubfunctor_idempotentComponent (b : Bool) :
+    IsOpenSubfunctor (idempotentComponent R b) := by
+  rw [idempotentComponent_eq_openSubfunctor]
+  exact isOpenSubfunctor_openSubfunctor _ _
+
+/-- Each idempotent component of `h_(R × R)` is closed. -/
+theorem isClosedSubfunctor_idempotentComponent (b : Bool) :
+    IsClosedSubfunctor (idempotentComponent R b) :=
+  isClosedSubfunctor_closedSubfunctor (of R (R × R)) _
+
+/-- The two idempotent components of `h_(R × R)` are Zariski-jointly surjective: a point
+`φ : R × R ⟶ B` lies in the component `V((0, 1))` over `B[1/φ (1, 0)]` and in `V((1, 0))` over
+`B[1/φ (0, 1)]`. -/
+theorem jointlySurjectiveZariski_idempotentComponent :
+    JointlySurjectiveZariski (idempotentComponent R) := by
+  rw [jointlySurjectiveZariski_iff]
+  intro B x
+  obtain ⟨φ, rfl⟩ : ∃ φ : of R (R × R) ⟶ B, φ.op = x := ⟨x.unop, Quiver.Hom.op_unop x⟩
+  obtain ⟨hsum, hmul⟩ := prod_idempotents φ
+  refine ⟨2, ![φ.hom ((0 : R), (1 : R)), φ.hom ((1 : R), (0 : R))], ?_, fun k ↦ ?_⟩
+  · rw [Ideal.eq_top_iff_one, ← hsum, add_comm]
+    exact add_mem (Ideal.subset_span ⟨0, rfl⟩) (Ideal.subset_span ⟨1, rfl⟩)
+  -- Over `B[1/e]` the complementary idempotent `e'` with `e e' = 0` becomes `0`.
+  have kill (e e' : B) (hm : e * e' = 0) :
+      principalLocalizationMap B e e' = 0 := by
+    rw [principalLocalizationMap_apply]
+    have hu := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away e) e
+    rw [← hu.mul_right_eq_zero, ← map_mul, hm, map_zero]
+  fin_cases k
+  · refine ⟨false, ?_⟩
+    rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    exact kill _ _ (by rw [mul_comm]; exact hmul)
+  · refine ⟨true, ?_⟩
+    rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
+    simp only [↓reduceIte]
+    exact kill _ _ hmul
+
+end Idempotent
 
 end TauCeti.FunctorOfPoints
