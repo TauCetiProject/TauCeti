@@ -208,16 +208,14 @@ theorem pettisIntegrable_iff_forall_linftySigma [CompleteSpace X] :
     .of_forall_integrable hw.integrable_apply fun A hA ↦
       exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma hw.integrable_apply hg hA⟩
   -- a Pettis integrable function has a Pettis integral against every `g ∈ L∞(μ)`
-  exact ⟨pettisLinftyCLM f h.weaklyIntegrable.integrable_apply
-    (fun A hA ↦ h.exists_strongDual_apply_eq_setIntegral hA) g,
-    strongDual_apply_pettisLinftyCLM g⟩
+  exact ⟨pettisLinftyCLM f h g, strongDual_apply_pettisLinftyCLM g⟩
 
-/-- **The support-restricted adjoint test.** Let `f` have integrable scalar evaluations. The
+/-- **The support-restricted adjoint test.** Let `f` be weakly integrable. The
 bidual functionals `ℓ ↦ ∫ s, g s * ℓ (f s) ∂μ` all lie in the canonical image of `X` for `g` in
 the native `L∞(μ)` exactly when they do for `g` in the support-restricted space
 `TauCeti.linftySigma 𝕜 𝕜 μ`. The measure is arbitrary and `X` need not be complete. -/
 theorem range_dunfordLinftyCLM_subset_iff_forall_linftySigma
-    {hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun s ↦ ℓ (f s)) μ} :
+    {hf : WeaklyIntegrable 𝕜 f μ} :
     range (dunfordLinftyCLM f hf) ⊆ range (inclusionInDoubleDual 𝕜 X) ↔
       ∀ g ∈ linftySigma 𝕜 𝕜 μ, dunfordLinftyCLM f hf g ∈ range (inclusionInDoubleDual 𝕜 X) := by
   refine ⟨fun h g _ ↦ h (mem_range_self g), fun h ↦ range_subset_iff.2 fun g ↦ ?_⟩
@@ -227,8 +225,10 @@ theorem range_dunfordLinftyCLM_subset_iff_forall_linftySigma
     exact ⟨x, fun ℓ ↦ by rw [← dual_def 𝕜 X x ℓ, hx, dunfordLinftyCLM_apply]⟩
   -- every scalar evaluation of `f` vanishes almost everywhere off one set `C` on which `μ` is
   -- σ-finite, so the functional of `g` is that of `𝟙_C g`, which lies in `L∞_σ`
-  obtain ⟨C, -, hCm, hCσ, hC⟩ := exists_sigmaFinite_forall_ae_restrict_strongDual_apply_eq_zero hf
-    (fun A hA _ ↦ exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma hf hg hA)
+  obtain ⟨C, -, hCm, hCσ, hC⟩ := exists_sigmaFinite_forall_ae_restrict_strongDual_apply_eq_zero
+    hf.integrable_apply
+    (fun A hA _ ↦ exists_forall_strongDual_apply_eq_setIntegral_of_linftySigma hf.integrable_apply
+      hg hA)
     MeasurableSet.univ
   have hgC : MemLp (C.indicator g) ∞ μ := (Lp.memLp g).indicator hCm.nullMeasurableSet
   have heq : dunfordLinftyCLM f hf g = dunfordLinftyCLM f hf (hgC.toLp _) := by
