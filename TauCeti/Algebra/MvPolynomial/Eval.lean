@@ -35,6 +35,9 @@ positive on the domain (`MvPolynomial.exists_pos_eval_eq_mul_eval_div`).
 When the coordinates of an evaluation lie in the base semiring of an algebra, applying a
 base-linear functional to the resulting value is again polynomial in those coordinates.
 
+Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target, such
+as the `MvPolynomial` one on a polynomial ring over `ℤ` next to `algebraInt`.
+
 For a predicate on variables, `MvPolynomial.specializeExcept` keeps the variables satisfying it
 as polynomial variables and specializes the other variables and coefficients along a ring
 homomorphism.
@@ -46,6 +49,8 @@ isomorphisms and by reindexing.
 ## Main results
 
 * `MvPolynomial.exists_eval_eq_linearMap`: a base-linear image of an evaluation at base points.
+* `MvPolynomial.aeval_eq_eval₂_intCastRingHom`: evaluating an integer polynomial along any
+  `ℤ`-algebra structure is evaluation along `Int.castRingHom`.
 * `MvPolynomial.specializeExcept` keeps selected variables and specializes the rest;
   `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
@@ -88,6 +93,12 @@ theorem exists_eval_eq_linearMap {R S : Type*} [CommSemiring R] [CommSemiring S]
     refine ⟨p' * X i, fun x ↦ ?_⟩
     simp only [map_mul, eval_X, Function.comp_apply, hp']
     rw [mul_comm (eval _ p), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+
+/-- Evaluating an integer polynomial does not depend on the `ℤ`-algebra structure of the target:
+it is evaluation along `Int.castRingHom`. -/
+theorem aeval_eq_eval₂_intCastRingHom {A : Type*} [CommRing A] [Algebra ℤ A] (f : σ → A)
+    (p : MvPolynomial σ ℤ) : aeval f p = eval₂ (Int.castRingHom A) f p := by
+  rw [aeval_def, RingHom.ext_int (algebraMap ℤ A) (Int.castRingHom A)]
 
 variable {S subS : Type*} [CommSemiring S] [SetLike subS S] [SubsemiringClass subS S]
 
