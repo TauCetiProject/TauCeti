@@ -114,10 +114,11 @@ variable {K V L : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensio
   [Algebra K L]
 
 /-- **Every root of the characteristic polynomial is a root of the minimal polynomial.** If `z`
-lies in a field extension `L` of `K` and is integral over `K`, and `z` is a root of the
-characteristic polynomial of `f`, then it is a root of the minimal polynomial of `f`. -/
+lies in a field extension `L` of `K` and is a root of the characteristic polynomial of `f`, then
+it is a root of the minimal polynomial of `f`. -/
 theorem aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero {f : Module.End K V} {z : L}
-    (hz : IsIntegral K z) (h : aeval z f.charpoly = 0) : aeval z (minpoly K f) = 0 := by
+    (h : aeval z f.charpoly = 0) : aeval z (minpoly K f) = 0 := by
+  have hz : IsIntegral K z := ⟨f.charpoly, f.charpoly_monic, by rwa [← aeval_def]⟩
   -- The minimal polynomial `q` of `z` divides the characteristic polynomial, so `q(f)` is not
   -- invertible, so the irreducible `q` is not coprime to the minimal polynomial of `f`, and
   -- divides it.

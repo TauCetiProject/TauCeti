@@ -162,8 +162,7 @@ theorem re_ne_zero_of_aeval_charpoly_eq_zero {f : End ℝ E}
     (hf : ∀ (ω : ℝ) (v w : E), f v = -ω • w → f w = ω • v → v = 0 ∧ w = 0) {z : ℂ}
     (hz : aeval z f.charpoly = 0) : z.re ≠ 0 :=
   re_ne_zero_of_aeval_minpoly_eq_zero hf
-    (LinearMap.aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero (Algebra.IsIntegral.isIntegral z)
-      hz)
+    (LinearMap.aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero hz)
 
 end Module.End
 

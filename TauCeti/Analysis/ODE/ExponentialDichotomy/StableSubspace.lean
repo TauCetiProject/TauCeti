@@ -66,6 +66,8 @@ In the namespace `ContinuousLinearMap`:
   into its stable and unstable subspaces.
 * `finrank_stableSubspace_eq_card_filter_aroots`, `finrank_unstableSubspace_eq_card_filter_aroots`:
   their dimensions count the eigenvalues of negative and of positive real part.
+* `HasLyapunovForm.isCompl_stableSubspace_unstableSubspace`: an operator with a Lyapunov form
+  splits `E` into its stable and unstable subspaces.
 * `HasLyapunovForm.finrank_stableSubspace_eq_card_filter_aroots`,
   `HasLyapunovForm.finrank_unstableSubspace_eq_card_filter_aroots`: the same counts for an operator
   with a Lyapunov form.
@@ -171,6 +173,15 @@ section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {A S : E →L[ℝ] E} {c : ℝ}
+
+/-- **An operator with a Lyapunov form splits the space into its stable and unstable
+subspaces.** In finite dimensions, if `A` has a Lyapunov form, then every vector is uniquely the
+sum of a vector `v` with `exp (t • A) v → 0` as `t → ∞` and one with `exp (t • A) v → 0` as
+`t → -∞`. -/
+theorem HasLyapunovForm.isCompl_stableSubspace_unstableSubspace (h : A.HasLyapunovForm) :
+    IsCompl A.stableSubspace A.unstableSubspace :=
+  isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero A.aeval_self_charpoly fun _ ↦
+    h.re_ne_zero_of_aeval_charpoly_eq_zero
 
 /-- If `A` has a Lyapunov form, the dimension of its stable subspace is the number of eigenvalues
 of `A` with negative real part, counted with multiplicity. -/
