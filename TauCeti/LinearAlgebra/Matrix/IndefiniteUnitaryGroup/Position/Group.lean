@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The flag-lowering subgroup of a unitary position
@@ -97,8 +96,9 @@ flag with sum `σ₁ + σ₂`. -/
 theorem LowersFlag.mul_sub_one {g h : Matrix n n K} {σ₁ σ₂ : K}
     (hg : LowersFlag v (g - 1) σ₁) (hh : LowersFlag v (h - 1) σ₂) :
     LowersFlag v (g * h - 1) (σ₁ + σ₂) := by
-  simpa [show g * h - 1 = (g - 1) * (h - 1) + ((g - 1) + (h - 1)) by noncomm_ring] using
-    (hg.mul hh).add (hg.add hh)
+  have hmul : g * h - 1 = (g - 1) * (h - 1) + ((g - 1) + (h - 1)) := by noncomm_ring
+  rw [hmul]
+  simpa using (hg.mul hh).add (hg.add hh)
 
 /-- Any power `Y ^ k` (`k ≥ 2`) of a flag-lowering matrix lowers the flag with sum `0`. -/
 theorem LowersFlag.pow {Y : Matrix n n K} {σ : K} (h : LowersFlag v Y σ) {k : ℕ}
@@ -138,9 +138,9 @@ theorem LowersFlag.inv_sub_one {g : GL n K} {σ : K}
   set Y : Matrix n n K := (g : Matrix n n K) - 1
   set S : Matrix n n K := ∑ k ∈ range (d + 1), (-Y) ^ k
   have hgeom : (g : Matrix n n K) * S * v = v := by
-    rw [show (g : Matrix n n K) * S = 1 - (-Y) ^ (d + 1) by
-        simpa [Y, S, sub_neg_eq_add] using mul_neg_geom_sum (-Y) (d + 1),
-      Matrix.sub_mul, Matrix.one_mul, hg.neg.pow_mul_eq_zero, sub_zero]
+    have hmul : (g : Matrix n n K) * S = 1 - (-Y) ^ (d + 1) := by
+      simpa [Y, S, sub_neg_eq_add] using mul_neg_geom_sum (-Y) (d + 1)
+    rw [hmul, Matrix.sub_mul, Matrix.one_mul, hg.neg.pow_mul_eq_zero, sub_zero]
   have hS : ((g⁻¹ : GL n K) : Matrix n n K) * v = S * v := by
     conv_lhs => rw [← hgeom, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
     simp
