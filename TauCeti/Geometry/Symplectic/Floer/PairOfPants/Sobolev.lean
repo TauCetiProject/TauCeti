@@ -224,6 +224,13 @@ theorem inv_sqrt_cylindricalWeight_le_norm_sub_endCenter (q : Puncture) {z : ℝ
   Real.inv_sqrt_le_of_inv_sq_le (norm_pos_iff.2 (sub_ne_zero.2 hz))
     (inv_norm_sub_endCenter_sq_le_cylindricalWeight q z)
 
+/-- The inverse distance `|z - c_q|⁻¹` to the center `c_q` of an end is at most the square root of
+the cylindrical weight. -/
+theorem inv_norm_sub_endCenter_le_sqrt_cylindricalWeight (q : Puncture) (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖⁻¹ ≤ √(cylindricalWeight z) :=
+  (le_abs_self _).trans (Real.abs_le_sqrt (by
+    rw [inv_pow]; exact inv_norm_sub_endCenter_sq_le_cylindricalWeight q z))
+
 /-- The cylindrical weight is positive at every point `φ'_q(ζ)` of an end chart, which is not the
 center of the end. -/
 theorem sqrt_cylindricalWeight_positiveEndChart_pos (q : Puncture) (ζ : ℝ × ℝ) :

@@ -249,6 +249,10 @@ theorem mem_span_range_fin_two_sq_iff (v : Fin 2 → R) {x : R} :
   rw [Fin.range_fin_two, mem_span_pair_sq]
   simp only [eq_comm]
 
+/-- Membership in the `n`-th power of the principal ideal `(π)` is divisibility by `π ^ n`. -/
+theorem mem_span_singleton_pow_iff (π x : R) (n : ℕ) : x ∈ span {π} ^ n ↔ π ^ n ∣ x := by
+  rw [span_singleton_pow, mem_span_singleton]
+
 /-- On the ring itself, membership in `(π)^n • ⊤` is divisibility by `π ^ n`. -/
 theorem mem_span_singleton_pow_smul_top_iff (π x : R) (n : ℕ) :
     x ∈ (span {π} ^ n • ⊤ : Submodule R R) ↔ π ^ n ∣ x := by

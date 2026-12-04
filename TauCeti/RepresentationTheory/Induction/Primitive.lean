@@ -17,14 +17,22 @@ import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.CharP.LinearMaps
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.Comap
 import TauCeti.GroupTheory.Index.CommutePow
+import TauCeti.GroupTheory.PGroup.Coset
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
+import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Imprimitivity
+import TauCeti.RepresentationTheory.Induction.Mackey.Supplement
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Semisimple.Induction
+import TauCeti.RepresentationTheory.Unipotent.Semisimple
 
 /-!
 # Weakly and strongly primitive representations
@@ -59,6 +67,18 @@ induction from `H` restricts to one from `H ⊓ Γ₁`, and an induction from `H
 from `H₁ · ker ρ`. The image hypothesis cannot be dropped: over `ℂ` the standard two-dimensional
 representation of `S₃` is induced from `A₃`, while its restriction to `A₃`, which has no subgroup
 of index two, is weakly primitive.
+
+In characteristic `p`, when `p` does not divide the dimension of `ρ`, strong primitivity depends
+only on the image of `ρ`: for an open subgroup `G₁` with `ρ(G₁) = ρ(G)`, the restriction of `ρ` to
+`G₁` is strongly primitive exactly when `ρ` is
+(`Representation.isStronglyPrimitive_comp_subtype_iff`). If `ρ` is the semisimplification of
+`Ind_H^G σ`, then `[G : H]` divides `dim ρ`, so is prime to `p`, and the kernel of `ρ`, which acts
+unipotently on `Ind_H^G σ`, lies in `H` (`Representation.ker_le_of_equiv_semisimplification_ind`).
+So `G = G₁ H` and the restriction of `ρ` to `G₁` is the semisimplification of the representation
+induced from `H ∩ G₁`. Conversely, a representation `τ` of `H₁ ≤ G₁` with
+`ρ|_{G₁} ≅ (Ind_{H₁}^{G₁} τ)^ss` has a semisimplification trivial on `H₁ ∩ ker ρ`, so it extends to
+`(ker ρ) H₁`, and Brauer–Nesbitt identifies `ρ` with the semisimplification of the induced
+representation. The rank-two example over `𝔽₂` above has `p ∣ n` and lies outside this statement.
 
 For a compact group, such as a profinite Galois group, every open subgroup has finite index, so
 the finite-index condition only matters for non-compact groups. No continuity is imposed on `σ`:
@@ -104,12 +124,17 @@ universe).
   `Representation.isWeaklyPrimitive_comp_subtype_iff`: a nonzero finite-dimensional
   representation and its restriction to an open subgroup `Γ₁` with `ρ(Γ₁) = ρ(G)` are weakly
   primitive together.
+* `Representation.ker_le_of_equiv_semisimplification_ind`: in characteristic `p`, if
+  `ρ ≅ (Ind_H^G σ)^ss` with `σ` nonzero and `p ∤ [G : H]`, the kernel of `ρ` lies in `H`.
+* `Representation.isStronglyPrimitive_comp_subtype_iff`: in characteristic `p ∤ dim ρ`, the
+  restriction of `ρ` to an open subgroup with the same image is strongly primitive exactly when
+  `ρ` is.
 
 ## References
 
 * J. A. Thorne, *Automorphy lifting for residually reducible l-adic Galois representations*,
-  J. Amer. Math. Soc. 28 (2015), Theorem 7.1(5); the proof of Theorem 7.1 uses the invariance of
-  primitivity under image-preserving restriction.
+  J. Amer. Math. Soc. 28 (2015), Theorem 7.1(5); the proof of Theorem 7.1 (p. 67) uses the
+  invariance of primitivity under image-preserving restriction.
 * P. B. Allen, J. Newton, J. A. Thorne, *Automorphy lifting for residually reducible l-adic Galois
   representations, II*, Compos. Math. 156 (2020), Theorem 1.1(7), and Lemma 5.2, whose proof
   uses the same invariance.
@@ -495,5 +520,180 @@ theorem isWeaklyPrimitive_comp_subtype_iff [SeparatelyContinuousMul G] [FiniteDi
   ⟨.of_comp_subtype him, .comp_subtype hΓ₁ him⟩
 
 end Field
+
+
+section Image
+
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V} (p : ℕ) [Fact p.Prime] [CharP k p]
+
+/-- An element of the kernel of `ρ ≅ (Ind_H^G σ)^ss` acts unipotently on `Ind_H^G σ`, since it
+acts trivially on the semisimplification. -/
+private theorem isNilpotent_ind_apply_sub_one_of_mem_ker {H : Subgroup G} [H.FiniteIndex]
+    {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    {σ : Representation k H W} (e : ρ.Equiv (ind H.subtype σ).semisimplification) {g : G}
+    (hg : g ∈ ρ.ker) : IsNilpotent (ind H.subtype σ g - 1) := by
+  rw [← isNilpotent_semisimplification_apply_sub_one_iff, MonoidHom.mem_ker.mp (e.ker_eq ▸ hg),
+    sub_self]
+  exact IsNilpotent.zero
+
+/-- **The kernel of `ρ ≅ (Ind_H^G σ)^ss` lies in `H` when `p ∤ [G : H]`.** Over a field of prime
+characteristic `p`, let `ρ` be equivalent to the semisimplification of the representation induced
+from a nonzero finite-dimensional representation `σ` of a subgroup `H` of index prime to `p`. Then
+every element acting trivially through `ρ` lies in `H`. -/
+theorem ker_le_of_equiv_semisimplification_ind {H : Subgroup G} [H.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W] [Nontrivial W]
+    {σ : Representation k H W} (hp : ¬ p ∣ H.index)
+    (e : ρ.Equiv (ind H.subtype σ).semisimplification) : ρ.ker ≤ H := by
+  -- An element of `ker ρ` acts unipotently on `Ind_H^G σ`, so some `p`-power of it acts trivially
+  -- there, and the kernel of `Ind_H^G σ` is a normal subgroup contained in `H`.
+  refine Subgroup.le_of_not_dvd_index_of_forall_pow_mem (C := (ind H.subtype σ).ker)
+    (by simpa using ker_ind_le_range H.subtype_injective σ) hp fun g hg ↦ ?_
+  obtain ⟨n, hn⟩ := Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one (p := p)
+    (isNilpotent_ind_apply_sub_one_of_mem_ker e hg)
+  exact ⟨n, by rw [MonoidHom.mem_ker, map_pow, hn]⟩
+
+omit [Fact p.Prime] [CharP k p] in
+/-- If `ρ ≅ (Ind_H^G σ)^ss` and `p` does not divide the dimension of `ρ`, then `p ∤ [G : H]` and
+`σ` is nonzero. -/
+private theorem not_dvd_index_and_nontrivial_of_equiv
+    (hn : ¬ p ∣ Module.finrank k V) {H : Subgroup G} [H.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] [FiniteDimensional k W] {σ : Representation k H W}
+    (e : ρ.Equiv (ind H.subtype σ).semisimplification) : ¬ p ∣ H.index ∧ Nontrivial W := by
+  rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification, finrank_indV] at hn
+  refine ⟨fun h ↦ hn (dvd_mul_of_dvd_left h _), Module.nontrivial_of_finrank_pos (R := k) ?_⟩
+  exact Nat.pos_of_ne_zero fun h ↦ hn (by rw [h, mul_zero]; exact dvd_zero p)
+
+include p in
+/-- If `ρ ≅ (Ind_H^G σ)^ss`, the semisimplification of `σ` is trivial on `H ∩ ker ρ`. Every such
+element acts unipotently on `σ`, which embeds in the restriction of `Ind_H^G σ` through
+`w ↦ ⟦1 ⊗ w⟧`, hence on `σ^ss`. As `H ∩ ker ρ` is normal in `H`, the restriction of `σ^ss` to it is
+semisimple, and a semisimple representation by unipotent operators is trivial. -/
+private theorem semisimplification_apply_eq_one_of_mem_ker {H : Subgroup G} [H.FiniteIndex]
+    {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    {σ : Representation k H W} (e : ρ.Equiv (ind H.subtype σ).semisimplification) (h : H)
+    (hh : (h : G) ∈ ρ.ker) : σ.semisimplification h = 1 := by
+  let N := ρ.ker.subgroupOf H
+  -- `σ` embeds `H`-equivariantly in `Ind_H^G σ` through `w ↦ ⟦1 ⊗ w⟧`.
+  have hunip (n : N) : IsNilpotent (σ (N.subtype n) - 1) :=
+    Module.End.isNilpotent_of_comp_eq_comp (IndV.mk_one_injective H.subtype_injective σ)
+      (by
+        simp only [LinearMap.comp_sub, LinearMap.sub_comp, Module.End.one_eq_id, LinearMap.comp_id,
+          LinearMap.id_comp]
+        exact congrArg (· - _) (LinearMap.ext fun w ↦ (ind_apply_map_mk_one H.subtype σ _ w).symm))
+      (isNilpotent_ind_apply_sub_one_of_mem_ker e (g := H.subtype (N.subtype n)) n.property)
+  have := isSemisimpleRepresentation_comp_subtype σ.semisimplification N
+  have htriv := IsSemisimpleRepresentation.eq_trivial_of_forall_pow_expChar_pow_eq_one this
+    fun n ↦ Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one (p := p)
+      ((isNilpotent_semisimplification_apply_sub_one_iff σ _).mpr (hunip n))
+  exact congrArg (· ⟨h, hh⟩) htriv
+
+omit [Fact p.Prime] [CharP k p] in
+/-- If every `ρ g` is some `ρ g₁` with `g₁ ∈ G₁`, the restriction of `ρ` to `G₁` has the image
+of `ρ`. -/
+private theorem range_subset_range_comp_subtype {G₁ : Subgroup G}
+    (himage : ∀ g, ∃ g₁ ∈ G₁, ρ g₁ = ρ g) : Set.range ρ ⊆ Set.range (ρ.comp G₁.subtype) := by
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨g₁, hg₁, hg⟩ := himage g
+  exact ⟨⟨g₁, hg₁⟩, hg⟩
+
+/-- One direction of `Representation.isStronglyPrimitive_comp_subtype_iff`: if `ρ` is the
+semisimplification of `Ind_H^G σ`, then `ker ρ ≤ H`, so `G = G₁ H` and, by Brauer–Nesbitt, the
+restriction of `ρ` to `G₁` is the semisimplification of the representation induced from
+`H ∩ G₁`. -/
+private theorem isStronglyPrimitive_of_comp_subtype [TopologicalSpace G] [FiniteDimensional k V]
+    (hn : ¬ p ∣ Module.finrank k V) {G₁ : Subgroup G} (himage : ∀ g, ∃ g₁ ∈ G₁, ρ g₁ = ρ g)
+    (h : IsStronglyPrimitive (ρ.comp G₁.subtype)) : ρ.IsStronglyPrimitive := by
+  have hss : IsSemisimpleRepresentation (ρ.comp G₁.subtype) := h.1
+  refine ⟨(G₁.subtype.isSemisimpleRepresentation_comp_iff_of_range_subset ρ
+    (range_subset_range_comp_subtype himage)).mp hss, fun H hH hne _ W _ _ _ σ ↦ ⟨fun e ↦ ?_⟩⟩
+  obtain ⟨hp, hW⟩ := not_dvd_index_and_nontrivial_of_equiv p hn e
+  have hG :=
+    Subgroup.mul_eq_univ_of_ker_le himage (ker_le_of_equiv_semisimplification_ind p hp e)
+  -- `H₁ = H ∩ G₁` is a proper open subgroup of `G₁` of finite index.
+  let H₁ := H.subgroupOf G₁
+  have hidx : H₁.index = H.index := Subgroup.relIndex_eq_index_of_mul_eq_univ hG
+  have : H₁.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+  have hH₁ : IsOpen (H₁ : Set G₁) := hH.preimage continuous_subtypeVal
+  have hne₁ : H₁ ≠ ⊤ := fun htop ↦
+    hne (Subgroup.index_eq_one.mp (hidx ▸ Subgroup.index_eq_one.mpr htop))
+  -- By Brauer–Nesbitt, the restriction of `ρ` to `G₁` is `(Ind_{H₁}^{G₁} σ)^ss`.
+  let σ₁ : Representation k H₁ W := σ.comp ((G₁.subtype.comp H₁.subtype).codRestrict H
+    fun x ↦ Subgroup.mem_subgroupOf.mp x.property)
+  obtain ⟨f⟩ := nonempty_equiv_ind_comp_subtype_of_mul_eq_univ hG
+    (fun _ ↦ Subgroup.mem_subgroupOf) σ σ₁ fun _ ↦ rfl
+  obtain ⟨e₁⟩ := (nonempty_equiv_semisimplification_iff_charpoly_eq (ρ.comp G₁.subtype)
+    (ind H₁.subtype σ₁)).mpr fun g₁ ↦ by
+      rw [MonoidHom.comp_apply, e.charpoly_apply_eq, charpoly_semisimplification_apply,
+        f.charpoly_apply_eq, MonoidHom.comp_apply]
+  obtain ⟨e₂⟩ := (nonempty_equiv_semisimplification_iff (ρ.comp G₁.subtype)).mpr hss
+  exact (h.2 hH₁ hne₁ W σ₁).false (e₂.symm.trans e₁)
+
+/-- The other direction of `Representation.isStronglyPrimitive_comp_subtype_iff`: if the restriction
+of `ρ` to `G₁` is the semisimplification of `Ind_{H₁}^{G₁} τ`, then `G₁ ∩ ker ρ ≤ H₁`, and `τ^ss`
+extends to a representation `τ'` of `H = (ker ρ) H₁` trivial on `ker ρ`. By Brauer–Nesbitt `ρ` is
+the semisimplification of `Ind_H^G τ'`. -/
+private theorem IsStronglyPrimitive.comp_subtype_of_forall_exists [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [FiniteDimensional k V] (hn : ¬ p ∣ Module.finrank k V)
+    {G₁ : Subgroup G} (hG₁ : IsOpen (G₁ : Set G)) (himage : ∀ g, ∃ g₁ ∈ G₁, ρ g₁ = ρ g)
+    (h : ρ.IsStronglyPrimitive) : IsStronglyPrimitive (ρ.comp G₁.subtype) := by
+  refine ⟨(G₁.subtype.isSemisimpleRepresentation_comp_iff_of_range_subset ρ
+    (range_subset_range_comp_subtype himage)).mpr h.1, fun H₁ hH₁ hne₁ _ W _ _ _ τ ↦
+      ⟨fun e₁ ↦ ?_⟩⟩
+  obtain ⟨hp, hW⟩ := not_dvd_index_and_nontrivial_of_equiv p hn e₁
+  have hN₁ := ker_le_of_equiv_semisimplification_ind p hp e₁
+  -- Extend `τ^ss` across `ker ρ`.
+  obtain ⟨H, hH₁H, hNH, τ', hτ', hτ'N⟩ := exists_extension_of_forall_mem_trivial
+    (N := ρ.ker) (fun g₁ hg₁ ↦ hN₁ <| by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply]; exact MonoidHom.mem_ker.mp hg₁)
+    τ.semisimplification fun h hh ↦ semisimplification_apply_eq_one_of_mem_ker p e₁ h <| by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply]; exact MonoidHom.mem_ker.mp hh
+  have hG := Subgroup.mul_eq_univ_of_ker_le himage hNH
+  -- `H` is a proper open subgroup of `G` of finite index.
+  have hidx : H₁.index = H.index := Subgroup.index_eq_index_of_mul_eq_univ hG hH₁H
+  have : H.FiniteIndex := ⟨hidx ▸ Subgroup.FiniteIndex.index_ne_zero⟩
+  have hHopen : IsOpen (H : Set G) := Subgroup.isOpen_mono (H₁ := H₁.map G₁.subtype)
+    (fun _ ⟨h, hh, hgh⟩ ↦ hgh ▸ (hH₁H h).mp hh)
+    (by rw [Subgroup.coe_map]; exact hG₁.isOpenMap_subtypeVal _ hH₁)
+  have hHne : H ≠ ⊤ := fun htop ↦
+    hne₁ (Subgroup.index_eq_one.mp (hidx.trans (Subgroup.index_eq_one.mpr htop)))
+  -- `Ind_H^G τ'` restricts on `G₁` to `Ind_{H₁}^{G₁} τ^ss` and is trivial on `ker ρ`, so by
+  -- Brauer–Nesbitt `ρ ≅ (Ind_H^G τ')^ss`, against the strong primitivity of `ρ`.
+  obtain ⟨f⟩ := nonempty_equiv_ind_comp_subtype_of_mul_eq_univ hG hH₁H τ' τ.semisimplification hτ'
+  obtain ⟨f'⟩ := nonempty_equiv_semisimplification_ind_semisimplification τ
+  have hker := le_ker_ind hNH hτ'N
+  obtain ⟨e₂⟩ := (nonempty_equiv_semisimplification_iff_charpoly_eq ρ (ind H.subtype τ')).mpr
+    fun g ↦ by
+      obtain ⟨g₁, hg₁, hg⟩ := himage g
+      rw [← hg, ← mul_inv_cancel_left g₁ g, map_mul (ind H.subtype τ'),
+        MonoidHom.mem_ker.mp (hker ((ρ.eq_iff).mp hg.symm)), mul_one]
+      calc (ρ g₁).charpoly = ((ind H₁.subtype τ).semisimplification ⟨g₁, hg₁⟩).charpoly :=
+            e₁.charpoly_apply_eq ⟨g₁, hg₁⟩
+        _ = ((ind H₁.subtype τ.semisimplification) ⟨g₁, hg₁⟩).charpoly := by
+            rw [f'.charpoly_apply_eq, charpoly_semisimplification_apply]
+        _ = ((ind H.subtype τ') g₁).charpoly := f.charpoly_apply_eq ⟨g₁, hg₁⟩
+  obtain ⟨e₃⟩ := ρ.nonempty_equiv_semisimplification_iff.mpr h.1
+  exact not_isStronglyPrimitive_of_equiv_semisimplification_ind hHopen hHne (e₃.symm.trans e₂) h
+
+/-- **Strong primitivity depends only on the image, in rank prime to the characteristic.** Let `ρ`
+be a finite-dimensional representation of a topological group `G` over a field of prime
+characteristic `p` not dividing its dimension, and let `G₁` be an open subgroup with
+`ρ(G₁) = ρ(G)`. Then the restriction of `ρ` to `G₁` is strongly primitive if and only if `ρ` is.
+
+Whether `ρ` is the semisimplification of a representation induced from a subgroup `H` of index
+dividing `dim ρ` is decided in the image of `ρ`: as `p ∤ [G : H]`, the kernel of `ρ`, which acts
+unipotently on the induced representation, lies in `H`
+(`Representation.ker_le_of_equiv_semisimplification_ind`). -/
+theorem isStronglyPrimitive_comp_subtype_iff [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [FiniteDimensional k V] (hn : ¬ p ∣ Module.finrank k V) {G₁ : Subgroup G}
+    (hG₁ : IsOpen (G₁ : Set G)) (himage : ρ '' G₁ = Set.range ρ) :
+    IsStronglyPrimitive (ρ.comp G₁.subtype) ↔ ρ.IsStronglyPrimitive := by
+  have himage' (g : G) : ∃ g₁ ∈ G₁, ρ g₁ = ρ g := by
+    obtain ⟨g₁, hg₁, hg⟩ : ρ g ∈ ρ '' G₁ := himage ▸ Set.mem_range_self g
+    exact ⟨g₁, hg₁, hg⟩
+  exact ⟨isStronglyPrimitive_of_comp_subtype p hn himage',
+    IsStronglyPrimitive.comp_subtype_of_forall_exists p hn hG₁ himage'⟩
+
+end Image
 
 end Representation

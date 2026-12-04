@@ -50,7 +50,7 @@ The main results are:
 * `TauCeti.IsProfiniteRing.of_compactSpace`: a compact topological ring in which the ideals `M R`,
   `M ≠ 0`, are neighbourhoods of `0` and have intersection `0` is profinite. Finite rings and the
   `p`-adic integers `ℤ_[p]` are profinite, the latter in
-  `TauCeti.NumberTheory.Padics.PadicIntegers`.
+  `TauCeti.NumberTheory.Padics.PadicInt.Basic`.
 * `TauCeti.IsProfiniteRing.of_retract`: being profinite depends only on the additive group, and
   passes to additive retracts. Hence finite products of profinite rings are profinite
   (`TauCeti.IsProfiniteRing.pi`), and so is every commutative ring that is a finite free module

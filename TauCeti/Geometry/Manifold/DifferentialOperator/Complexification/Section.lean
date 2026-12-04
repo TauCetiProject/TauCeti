@@ -112,6 +112,17 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
 
+/-- Complexification commutes with composition of section operators. -/
+theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    {U : M → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
+    [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace K U)]
+    [FiberBundle K U] [VectorBundle ℝ K U]
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] U x)] [∀ x, TauCeti.IsComplexificationTopology (U x)]
+    (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) (D' : Cₛ^r'⟮I; G, W⟯ →ₗ[ℝ] Cₛ^r''⟮I; K, U⟯) :
+    complexifyLinearMap (D' ∘ₗ D) = complexifyLinearMap D' ∘ₗ complexifyLinearMap D := by
+  refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I K r'' U).injective ?_
+  apply Prod.ext <;> simp
+
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/
 @[simp]
