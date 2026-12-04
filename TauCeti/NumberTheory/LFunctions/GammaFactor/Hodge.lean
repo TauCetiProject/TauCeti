@@ -30,11 +30,17 @@ formulas are, at a complex place with embeddings `τ, τ'`,
 `ε_v = i^{Σ_{h ∈ H_τ} |h - w/2| + Σ_{h ∈ H_τ'} |h - w/2|}`,
 
 and at a real place, with multiplicities `d_± = n/2` for even `n` and
-`d_± = (n ± (-1)^{w/2} det ℛ(c_v)) / 2` for odd `n` (then `w` is even),
+`d_± = (n ± (-1)^{w/2 + (n-1)/2} det ℛ(c_v)) / 2` for odd `n` (then `w` is even),
 
 `L_v(s) = Γ_ℝ(s - w/2)^{d_+} Γ_ℝ(s + 1 - w/2)^{d_-}`
 `         ∏_{h ∈ H_τ, h < w/2} Γ_ℂ(s - h) / Γ_ℂ(s - w/2)`,
 `ε_v = i^{d_- + Σ_{h ∈ H_τ} |h - w/2|}`.
+
+For odd `n`, `(-1)^{w/2} (d_+ - d_-)` is the eigenvalue of `c_v` on the line of Hodge–Tate
+number `w/2`, which is `tr ℛ(c_v)`. Each of the `(n-1)/2` pairs `{h, w - h}` with `h ≠ w/2` spans
+a plane whose two lines `c_v` swaps, contributing `-1` to `det ℛ(c_v)`; whence the factor
+`(-1)^{(n-1)/2}`. For the adjoint of a weight-two newform (`n = 3`, `w = 0`, `det = 1`) this gives
+`Γ_ℝ(s + 1) Γ_ℂ(s + 1)` and `ε_∞ = 1`.
 
 These quotients are meromorphic expressions: the powers of `Γ_ℂ(s - w/2)` cancel. Mathlib's
 `Gammaℂ` takes the junk value `0` at its poles, so evaluating the displayed quotient literally is
@@ -103,39 +109,44 @@ namespace TauCeti.LFunctions
 /-! ### Multiplicities at a real place -/
 
 /-- The multiplicity `d_+` at a real place of a system of rank `n` and weight `w` whose complex
-conjugation has determinant `δ`: `n / 2` for even `n`, and `(n + (-1)^{w/2} δ) / 2` for odd `n`.
-It is meaningful only for even `w` when `n` is odd; this holds for pure data at a real place, whose
-Hodge multiset, symmetric under `h ↦ w - h` and of odd cardinality, contains `w / 2`. Otherwise
-`w / 2` is integer division. -/
+conjugation has determinant `δ`: `n / 2` for even `n`, and `(n + (-1)^{w/2 + (n-1)/2} δ) / 2` for
+odd `n`. Here `(-1)^{(n-1)/2} δ` is the trace of complex conjugation, its eigenvalue on the line of
+Hodge–Tate number `w / 2`. It is meaningful only for even `w` when `n` is odd; this holds for pure
+data at a real place, whose Hodge multiset, symmetric under `h ↦ w - h` and of odd cardinality,
+contains `w / 2`. Otherwise `w / 2` is integer division. -/
 def realPlaceMultiplicityPos (n : ℕ) (w : ℤ) (δ : ℤˣ) : ℕ :=
-  n / 2 + if Odd n ∧ (-1) ^ (w / 2) * δ = 1 then 1 else 0
+  n / 2 + if Odd n ∧ (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ = 1 then 1 else 0
 
 /-- The multiplicity `d_-` at a real place of a system of rank `n` and weight `w` whose complex
-conjugation has determinant `δ`: `n / 2` for even `n`, and `(n - (-1)^{w/2} δ) / 2` for odd `n`.
-It is meaningful only for even `w` when `n` is odd, as for `realPlaceMultiplicityPos`. -/
+conjugation has determinant `δ`: `n / 2` for even `n`, and `(n - (-1)^{w/2 + (n-1)/2} δ) / 2` for
+odd `n`. It is meaningful only for even `w` when `n` is odd, as for `realPlaceMultiplicityPos`. -/
 def realPlaceMultiplicityNeg (n : ℕ) (w : ℤ) (δ : ℤˣ) : ℕ :=
-  n / 2 + if Odd n ∧ (-1) ^ (w / 2) * δ ≠ 1 then 1 else 0
+  n / 2 + if Odd n ∧ (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ ≠ 1 then 1 else 0
 
 section Multiplicity
 
 variable {n : ℕ}
 
 theorem realPlaceMultiplicityPos_def (n : ℕ) (w : ℤ) (δ : ℤˣ) :
-    realPlaceMultiplicityPos n w δ = n / 2 + if Odd n ∧ (-1) ^ (w / 2) * δ = 1 then 1 else 0 :=
+    realPlaceMultiplicityPos n w δ =
+      n / 2 + if Odd n ∧ (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ = 1 then 1 else 0 :=
   (rfl)
 
 theorem realPlaceMultiplicityNeg_def (n : ℕ) (w : ℤ) (δ : ℤˣ) :
-    realPlaceMultiplicityNeg n w δ = n / 2 + if Odd n ∧ (-1) ^ (w / 2) * δ ≠ 1 then 1 else 0 :=
+    realPlaceMultiplicityNeg n w δ =
+      n / 2 + if Odd n ∧ (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ ≠ 1 then 1 else 0 :=
   (rfl)
 
 @[simp]
 theorem realPlaceMultiplicityPos_add_realPlaceMultiplicityNeg (n : ℕ) (w : ℤ) (δ : ℤˣ) :
     realPlaceMultiplicityPos n w δ + realPlaceMultiplicityNeg n w δ = n := by
   rw [realPlaceMultiplicityPos_def, realPlaceMultiplicityNeg_def]
-  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
+  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | hn
   · simp only [Nat.not_odd_iff_even.2 ⟨k, rfl⟩, false_and, ite_false]
     omega
-  · by_cases h : (-1) ^ (w / 2) * δ = 1 <;> simp [h] <;> omega
+  · generalize (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ = ε
+    obtain ⟨k, rfl⟩ := hn
+    by_cases h : ε = 1 <;> simp [h] <;> omega
 
 theorem realPlaceMultiplicityPos_of_even (hn : Even n) (w : ℤ) (δ : ℤˣ) :
     realPlaceMultiplicityPos n w δ = n / 2 := by
@@ -145,19 +156,23 @@ theorem realPlaceMultiplicityNeg_of_even (hn : Even n) (w : ℤ) (δ : ℤˣ) :
     realPlaceMultiplicityNeg n w δ = n / 2 := by
   simp [realPlaceMultiplicityNeg_def, Nat.not_odd_iff_even.2 hn]
 
-/-- For odd `n`, `2 d_+ = n + (-1)^{w/2} δ`. -/
+/-- For odd `n`, `2 d_+ = n + (-1)^{w/2 + (n-1)/2} δ`. -/
 theorem two_mul_realPlaceMultiplicityPos_of_odd (hn : Odd n) (w : ℤ) (δ : ℤˣ) :
-    (2 * realPlaceMultiplicityPos n w δ : ℤ) = n + (((-1) ^ (w / 2) * δ : ℤˣ) : ℤ) := by
-  obtain ⟨k, rfl⟩ := hn
+    (2 * realPlaceMultiplicityPos n w δ : ℤ) =
+      n + (((-1) ^ (w / 2 + (n / 2 : ℕ)) * δ : ℤˣ) : ℤ) := by
   rw [realPlaceMultiplicityPos_def]
-  rcases Int.units_eq_one_or ((-1) ^ (w / 2) * δ) with h | h <;> simp [h] <;> omega
-
-/-- For odd `n`, `2 d_- = n - (-1)^{w/2} δ`. -/
-theorem two_mul_realPlaceMultiplicityNeg_of_odd (hn : Odd n) (w : ℤ) (δ : ℤˣ) :
-    (2 * realPlaceMultiplicityNeg n w δ : ℤ) = n - (((-1) ^ (w / 2) * δ : ℤˣ) : ℤ) := by
+  generalize (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ = ε
   obtain ⟨k, rfl⟩ := hn
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp <;> omega
+
+/-- For odd `n`, `2 d_- = n - (-1)^{w/2 + (n-1)/2} δ`. -/
+theorem two_mul_realPlaceMultiplicityNeg_of_odd (hn : Odd n) (w : ℤ) (δ : ℤˣ) :
+    (2 * realPlaceMultiplicityNeg n w δ : ℤ) =
+      n - (((-1) ^ (w / 2 + (n / 2 : ℕ)) * δ : ℤˣ) : ℤ) := by
   rw [realPlaceMultiplicityNeg_def]
-  rcases Int.units_eq_one_or ((-1) ^ (w / 2) * δ) with h | h <;> simp [h] <;> omega
+  generalize (-1) ^ (w / 2 + (n / 2 : ℕ)) * δ = ε
+  obtain ⟨k, rfl⟩ := hn
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp <;> omega
 
 theorem div_two_le_realPlaceMultiplicityPos (n : ℕ) (w : ℤ) (δ : ℤˣ) :
     n / 2 ≤ realPlaceMultiplicityPos n w δ :=
@@ -618,6 +633,18 @@ example : realPlaceMultiplicityPos 1 0 (-1) = 0 ∧ realPlaceMultiplicityNeg 1 0
       realPlaceMultiplicityPos_def, realPlaceMultiplicityNeg_def]
   · simp [realPlaceRootNumber_def, realPlaceRootExponent_def, Multiset.filter_singleton,
       realPlaceMultiplicityNeg_def]
+
+/-- The adjoint of a weight-two newform: rank `3`, weight `0`, `H = {-1, 0, 1}` and complex
+conjugation of determinant `1` (its trace is `-1`). Then `(d_+, d_-) = (1, 2)`,
+`L_∞(s) = Γ_ℝ(s + 1) Γ_ℂ(s + 1)` and `ε_∞ = i ^ (2 + 1 + 1) = 1`. -/
+example : realPlaceMultiplicityPos 3 0 1 = 1 ∧ realPlaceMultiplicityNeg 3 0 1 = 2 ∧
+    realPlaceGammaFactor 0 1 {-1, 0, 1} = (fun s ↦ Gammaℝ (s + 1) * Gammaℂ (s + 1)) ∧
+    realPlaceRootNumber 0 1 {-1, 0, 1} = 1 := by
+  refine ⟨by decide, by decide, funext fun s ↦ ?_, ?_⟩
+  · simp [realPlaceGammaFactor_def, Multiset.filter_singleton, Multiset.countP_eq_card_filter,
+      realPlaceMultiplicityPos_def, realPlaceMultiplicityNeg_def, Nat.odd_iff]
+  · simp [realPlaceRootNumber_def, realPlaceRootExponent_def, Multiset.filter_singleton,
+      realPlaceMultiplicityNeg_def, Nat.odd_iff]
 
 /-- `H¹` of an elliptic curve over `ℚ`: weight `1` and `H = {0, 1}`. Then `d_± = 1`,
 `L_∞ = Γ_ℂ` and `ε_∞ = i ^ (1 + 1/2 + 1/2) = -1`. -/
