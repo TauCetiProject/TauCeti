@@ -82,7 +82,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A leafwise path of the foliation `F`: a curve `γ`, `C¹` on `[0, 1]`, whose velocity within
 `[0, 1]` lies in the tangent space of `F` at every parameter of `[0, 1]`. Its values outside
 `[0, 1]` play no role. -/
-@[expose]
 def IsLeafwisePath (γ : ℝ → M) : Prop :=
   ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc 0 1) ∧
     ∀ t ∈ Icc (0 : ℝ) 1, curveVelocityWithin I γ (Icc 0 1) t ∈ F.distribution (γ t)
@@ -110,6 +109,13 @@ theorem isLeafwisePath_iff {γ : ℝ → M} : F.IsLeafwisePath γ ↔
     ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc 0 1) ∧
       ∀ t ∈ Icc (0 : ℝ) 1, curveVelocityWithin I γ (Icc 0 1) t ∈ F.distribution (γ t) :=
   Iff.rfl
+
+/-- A curve that is `C¹` on `[0, 1]`, with velocity within `[0, 1]` in the tangent space of `F`
+throughout, is a leafwise path of `F`. -/
+theorem IsLeafwisePath.of_contMDiffOn {γ : ℝ → M} (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc 0 1))
+    (htan : ∀ t ∈ Icc (0 : ℝ) 1, curveVelocityWithin I γ (Icc 0 1) t ∈ F.distribution (γ t)) :
+    F.IsLeafwisePath γ :=
+  ⟨hγ, htan⟩
 
 /-- The points `x` and `y` are the ends of a curve tangent to `F` exactly when a leafwise path of
 `F` runs from `γ 0 = x` to `γ 1 = y`. -/

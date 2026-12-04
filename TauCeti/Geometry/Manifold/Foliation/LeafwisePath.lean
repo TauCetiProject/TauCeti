@@ -58,16 +58,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A leafwise path is `C¹` on `[0, 1]`. -/
 theorem IsLeafwisePath.contMDiffOn (hγ : F.IsLeafwisePath γ) :
     ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Icc 0 1) :=
-  hγ.1
+  (isLeafwisePath_iff.1 hγ).1
 
 /-- A leafwise path is continuous on `[0, 1]`. -/
 theorem IsLeafwisePath.continuousOn (hγ : F.IsLeafwisePath γ) : ContinuousOn γ (Icc 0 1) :=
-  hγ.1.continuousOn
+  hγ.contMDiffOn.continuousOn
 
 /-- The velocity of a leafwise path within `[0, 1]` is tangent to `F`. -/
 theorem IsLeafwisePath.curveVelocityWithin_mem (hγ : F.IsLeafwisePath γ) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) : curveVelocityWithin I γ (Icc 0 1) t ∈ F.distribution (γ t) :=
-  hγ.2 t ht
+  (isLeafwisePath_iff.1 hγ).2 t ht
 
 /-- A leafwise path joins its ends by a curve tangent to `F`. -/
 theorem IsLeafwisePath.joinedByTangentCurve (hγ : F.IsLeafwisePath γ) :
@@ -77,7 +77,7 @@ theorem IsLeafwisePath.joinedByTangentCurve (hγ : F.IsLeafwisePath γ) :
 /-- Any two points of a leafwise path on `[0, 1]` lie on the same leaf. -/
 theorem IsLeafwisePath.sameLeaf (hγ : F.IsLeafwisePath γ) {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1)
     (ht : t ∈ Icc (0 : ℝ) 1) : F.SameLeaf (γ s) (γ t) :=
-  sameLeaf_of_contMDiffOn_of_tangent hγ.1 hγ.2 hs ht
+  sameLeaf_of_contMDiffOn_of_tangent hγ.contMDiffOn (fun _ ↦ hγ.curveVelocityWithin_mem) hs ht
 
 /-- A leafwise path on `[0, 1]` lies in the leaf through its starting point. -/
 theorem IsLeafwisePath.mapsTo_leaf (hγ : F.IsLeafwisePath γ) :
@@ -87,20 +87,20 @@ theorem IsLeafwisePath.mapsTo_leaf (hγ : F.IsLeafwisePath γ) :
 /-- Leafwise paths depend only on their values on `[0, 1]`. -/
 theorem IsLeafwisePath.congr (hγ : F.IsLeafwisePath γ) {γ' : ℝ → M}
     (hγγ' : EqOn γ' γ (Icc 0 1)) : F.IsLeafwisePath γ' := by
-  refine ⟨hγ.1.congr hγγ', fun t ht ↦ ?_⟩
+  refine .of_contMDiffOn (hγ.contMDiffOn.congr hγγ') fun t ht ↦ ?_
   have hv : curveVelocityWithin I γ' (Icc 0 1) t = curveVelocityWithin I γ (Icc 0 1) t := by
     rw [curveVelocityWithin_apply, curveVelocityWithin_apply,
       mfderivWithin_congr hγγ' (hγγ' ht)]
     -- Both velocities live in the tangent space at `γ' t = γ t`.
     rfl
   rw [hv, hγγ' ht]
-  exact hγ.2 t ht
+  exact hγ.curveVelocityWithin_mem ht
 
 variable (F) in
 /-- A constant path is leafwise. -/
 @[simp]
 theorem isLeafwisePath_const (x : M) : F.IsLeafwisePath fun _ : ℝ ↦ x := by
-  refine ⟨contMDiffOn_const, fun t _ ↦ ?_⟩
+  refine .of_contMDiffOn contMDiffOn_const fun t _ ↦ ?_
   rw [curveVelocityWithin_const]
   exact zero_mem _
 
@@ -109,15 +109,17 @@ theorem IsLeafwisePath.reverse (hγ : F.IsLeafwisePath γ) :
     F.IsLeafwisePath fun t ↦ γ (1 - t) := by
   have hmaps : MapsTo (fun t : ℝ ↦ 1 - t) (Icc 0 1) (Icc 0 1) := fun t ht ↦
     ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
-  refine ⟨hγ.1.comp (contDiff_const.sub contDiff_id).contMDiff.contMDiffOn hmaps,
-    fun t ht ↦ ?_⟩
+  refine .of_contMDiffOn
+    (hγ.contMDiffOn.comp (contDiff_const.sub contDiff_id).contMDiff.contMDiffOn hmaps)
+    fun t ht ↦ ?_
   have hderiv : HasDerivWithinAt (fun t : ℝ ↦ 1 - t) (-1) (Icc 0 1) t :=
     ((hasDerivAt_id t).const_sub 1).hasDerivWithinAt
   have hv := curveVelocityWithin_comp (γ := γ) hderiv hmaps
-    ((hγ.1.mdifferentiableOn one_ne_zero) _ (hmaps ht)) (uniqueDiffOn_Icc zero_lt_one t ht)
+    (hγ.contMDiffOn.mdifferentiableOn one_ne_zero _ (hmaps ht))
+    (uniqueDiffOn_Icc zero_lt_one t ht)
   rw [Function.comp_def] at hv
   rw [hv]
-  exact Submodule.smul_mem _ _ (hγ.2 _ (hmaps ht))
+  exact Submodule.smul_mem _ _ (hγ.curveVelocityWithin_mem (hmaps ht))
 
 /-- The reverse `t ↦ γ (1 - t)` of a curve is a leafwise path exactly when the curve is. -/
 @[simp]
