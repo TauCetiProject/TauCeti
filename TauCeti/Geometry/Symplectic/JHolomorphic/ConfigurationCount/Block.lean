@@ -58,8 +58,6 @@ supplies them is separate.
   the convolution of their counts.
 * `TauCeti.configurationCountSeries_union`: the generating series over two mutually compatible
   blocks is the product of their generating series.
-* `TauCeti.configurationCountSeries_singleton`: the generating series of a single candidate is its
-  local series.
 * `TauCeti.configurationCountSeries_biUnion`: the generating series over finitely many mutually
   compatible blocks is the product of their generating series.
 * `TauCeti.hasProd_configurationCountSeries_iUnion`: the generating series over any family of
@@ -117,15 +115,15 @@ theorem configurationCount_union_eq_finsum (hst : Disjoint s t)
   have hs : ∀ c ∈ s, 0 < ω (cls c) := fun c hc ↦ hpos c (Or.inl hc)
   have hT := finite_setOf_configurationCount_ne_zero_and_ne_zero (r := r) (w := w) hs
     (fun c hc ↦ (hpos c (Or.inr hc)).le) (hfin.subset fun c hc ↦ ⟨Or.inl hc.1, hc.2⟩)
-  have hsupp : (Function.support fun B ↦
-      configurationCount r cls w s B * configurationCount r cls w t (A - B)).Finite :=
+  have hsupp : Function.HasFiniteSupport fun B ↦
+      configurationCount r cls w s B * configurationCount r cls w t (A - B) :=
     hT.subset fun B hB ↦ ⟨left_ne_zero_of_mul hB, right_ne_zero_of_mul hB⟩
   -- The cluster expansion with `K = s` and `U = t`, and the term `B = 0` split off the sum.
   rw [configurationCount_union hst subset_rfl
       (fun k hk d hd ↦ ⟨fun _ ↦ hd, fun _ ↦ hcomp k hk d hd⟩)
       (finite_compatibleConfigurations hpos hfin),
     ← add_finsum_cond_ne (0 : H) hsupp, configurationCount_zero hs, sub_zero, one_mul]
-  rfl
+  simp only [Set.mem_ofPred_eq]
 
 end Count
 

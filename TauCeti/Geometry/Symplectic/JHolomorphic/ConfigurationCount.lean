@@ -139,6 +139,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
   `TauCeti.mk_configurationCount_eq_tprod`: the ray count is computed by the ray series.
 * `TauCeti.configurationCountSeries`: the generating series of the counts of all classes, as a
   Novikov series.
+* `TauCeti.configurationCountSeries_empty`, `TauCeti.configurationCountSeries_singleton`: with no
+  candidates the generating series is `1`; for a single candidate it is its local series.
 * `TauCeti.configurationCount_eq_coeff_prod_ofPowerSeries`,
   `TauCeti.hasProd_ofPowerSeries_configurationCountSeries`: for pairwise compatible candidates,
   the generating series is the product of the local series.
@@ -907,7 +909,6 @@ theorem configurationCountSeries_singleton {c : ι} {f : PowerSeries R}
     Finset.prod_singleton] at h
   rw [coeff_configurationCountSeries, h]
   simp only [Set.default_coe_singleton]
-
 
 end CommSemiring
 
