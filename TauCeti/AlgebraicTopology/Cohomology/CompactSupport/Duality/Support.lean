@@ -30,8 +30,7 @@ disjoint sets have vanishing cup pairing: disjoint cycles have intersection numb
   (`TauCeti.HomologicalOrientation.singularCohomologyMap_eq_zero_of_singularCapAddHom_mem_range`).
   The same holds for integral classes in the convention of the cup pairing
   (`TopCat.singularCapLinearMap`, `TopCat.singularCupPairing`), reached from the convention of
-  fundamental classes by
-  `TopCat.bijective_singularCohomologyChainCoefficientMap_uliftIntIso_eqToHom`
+  fundamental classes by the linear equivalence `TopCat.integralCohomologyEquiv`
   (`TauCeti.HomologicalOrientation.`
   `singularCohomologyMap_eq_zero_of_singularCapLinearMap_mem_range`).
 * **Disjoint cycles.** Since `⟨α ⌣ β, [M]_ℤ⟩ = ⟨β, [M]_ℤ ⌢ α⟩`, the cup pairing of `α` and `β`
@@ -133,19 +132,10 @@ theorem singularCohomologyMap_eq_zero_of_singularCapLinearMap_mem_range {p q : �
         (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of V ⟶ TopCat.of M)).hom)
     {Y : TopCat.{0}} (f : Y ⟶ TopCat.of M) (hf : Disjoint (Set.range f) V) :
     TopCat.singularCohomologyMap f p α = 0 := by
-  obtain ⟨α', rfl⟩ :=
-    (TopCat.bijective_singularCohomologyChainCoefficientMap_uliftIntIso_eqToHom (TopCat.of M) p).2 α
-  rw [o.singularCapLinearMap_intFundamentalClass_singularCohomologyChainCoefficientMap hn h α']
-    at hα
-  have h0 := o.singularCohomologyMap_eq_zero_of_singularCapAddHom_mem_range hn _ h V α' hα f hf
-  have hc' := ConcreteCategory.congr_hom (TopCat.singularCohomologyChainCoefficientMap_naturality f
-    ℤ (𝟙_ (ModuleCat.{0} ℤ)) uliftIntIso.inv p)
-  have he' := ConcreteCategory.congr_hom (TopCat.singularCohomologyMap_comp_eqToHom
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (M := 𝟙_ (ModuleCat.{0} ℤ)) Linear.preadditiveIntLinear
-      ModuleCat.instLinear (Subsingleton.elim _ _) f p) α'
-  simp only [ConcreteCategory.comp_apply] at hc' he'
-  refine (hc' _).symm.trans ?_
-  rw [← he', h0, map_zero, map_zero]
+  obtain ⟨α', rfl⟩ := ((TopCat.of M).integralCohomologyEquiv p).surjective α
+  rw [o.singularCapLinearMap_intFundamentalClass_integralCohomologyEquiv hn h α'] at hα
+  rw [← TopCat.integralCohomologyEquiv_naturality,
+    o.singularCohomologyMap_eq_zero_of_singularCapAddHom_mem_range hn _ h V α' hα f hf, map_zero]
 
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- **Disjoint cycles have intersection number zero.** On a closed oriented manifold `M`, let
