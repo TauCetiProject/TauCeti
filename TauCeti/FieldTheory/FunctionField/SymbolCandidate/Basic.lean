@@ -44,7 +44,8 @@ every place.
   `TauCeti.SymbolCandidate.toK2_single_one_sub`: Steinberg candidates have zero class.
 * `TauCeti.SymbolCandidate.toK2_surjective`: every element of `K₂ᴹ(K)` is the class of a candidate.
 * `TauCeti.SymbolCandidate.map_milnorResidue_toK2`: the residue of the class of `α` at `P` is the
-  tame value of `α` at `P`.
+  tame value of `α` at `P`; in particular it vanishes exactly when that tame value is one
+  (`TauCeti.SymbolCandidate.milnorResidue_toK2_eq_zero_iff`).
 
 ## References
 
@@ -191,6 +192,18 @@ theorem map_milnorResidue_toK2 (P : Place k K) {t : Kˣ} (ht : P.ord (t : K) = 1
     congr 2
     ext
     simp [P.tameValue_def]
+
+/-- **The residue of the class of a candidate vanishes exactly where its tame value is one.** For
+a place `P` and `t` of order one at `P`, the residue `∂_P : K₂ᴹ(K) → K₁ᴹ(K_P)` kills the class of
+`α` if and only if `tame P α = 1`. -/
+theorem milnorResidue_toK2_eq_zero_iff (P : Place k K) {t : Kˣ} (ht : P.ord (t : K) = 1)
+    (α : SymbolCandidate K) :
+    P.valuation.milnorResidue t (by rwa [Place.ord_valuation]) (toK2 α) = 0 ↔ tame P α = 1 := by
+  rw [← ofUnit_eq_zero, ← map_milnorResidue_toK2 P ht α]
+  refine ⟨fun h ↦ by rw [h, map_zero], fun h ↦ ?_⟩
+  -- `MilnorK.map` along the identification of the two residue fields is undone by its inverse
+  simpa [RingEquiv.comp_symm] using
+    congrArg (MilnorK.map P.residueFieldEquivValuationSubring.toRingHom) h
 
 end SymbolCandidate
 
