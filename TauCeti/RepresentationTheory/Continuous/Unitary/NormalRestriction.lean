@@ -131,8 +131,8 @@ theorem isUnitary_iff_forall_norm_det_eq_one {π : ContRepresentation 𝕜 G V} 
   have := hirr.nontrivial
   have hc1 : c = 1 := (pow_eq_one_iff_of_nonneg hc0 finrank_pos.ne').1 (by exact_mod_cast hd)
   intro x y
-  change ⟪B x, B y⟫_𝕜 = _
-  rw [← LinearMap.adjoint_inner_left, ← LinearMap.comp_apply, hT, hc1]
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.adjoint_inner_left, ← LinearMap.comp_apply, hT,
+    hc1]
   simp
 
 end ContRepresentation
