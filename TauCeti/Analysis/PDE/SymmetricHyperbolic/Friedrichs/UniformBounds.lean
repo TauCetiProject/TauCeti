@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.DifferenceQuotient
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Energy
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Analysis.ODE.DiscreteGronwall
-import Mathlib.Tactic.Linarith
 
 /-!
 # Uniform bounds for the difference quotients of Friedrichs' scheme
@@ -28,7 +26,7 @@ quotient of order at most `r` of the coefficients `aᵢ` and `b` is bounded by `
   operator `P^{(α)}` satisfies the one-step inequality of order `0`, and every term of the
   remainder `R_α` is bounded by `E_r(v)` (`gridNorm_friedrichsRemainder_le`,
   `gridNorm_ctrQuot_le`), since `β < α` gives `|β| + 1 ≤ |α|`;
-* `higherGridNorm_friedrichsIter_le`, the **uniform bound**: by Mathlib's `discrete_gronwall`,
+* `higherGridNorm_friedrichsIter_le`, the **uniform bound**: by `apply_friedrichsIter_le`,
   `E_r(u^m) ≤ e^{(nL/2 + C) m k} (E_r(u⁰) + k Σ_{l < m} E_r(g l))`; on a time interval
   `m k ≤ T` with `E_r(u⁰) ≤ U` and `E_r(g l) ≤ G` this is
   `E_r(u^m) ≤ e^{(nL/2 + C) T} (U + T G)` (`higherGridNorm_friedrichsIter_le_of_le`).
@@ -60,11 +58,6 @@ def multiIndicesLE (n r : ℕ) : Finset (Fin n → ℕ) :=
 /-- The zero multi-index has order `0`. -/
 theorem zero_mem_multiIndicesLE (r : ℕ) : (0 : Fin n → ℕ) ∈ multiIndicesLE n r := by
   simp
-
-/-- A multi-index strictly below `α` has strictly smaller order. -/
-theorem sum_lt_sum_of_lt {α β : Fin n → ℕ} (hβ : β < α) : ∑ i, β i < ∑ i, α i := by
-  obtain ⟨hle, i, hi⟩ := Pi.lt_def.1 hβ
-  exact Finset.sum_lt_sum (fun l _ ↦ hle l) ⟨i, Finset.mem_univ i, hi⟩
 
 /-! ### The discrete norm of order `r` -/
 
@@ -129,18 +122,13 @@ private theorem gridNorm_friedrichsOp_translate_le {h k L : ℝ} (hh : 0 < h) (h
       ξ ⬝ᵥ ((a i (j + Pi.single i 1) - a i (j - Pi.single i 1)) *ᵥ ξ) ≤ 2 * h * L * (ξ ⬝ᵥ ξ))
     (d : Fin n → ℤ) (w : State n N) :
     gridNorm h (friedrichsOp h k (fun i ↦ translate d (a i)) w) ≤
-      (1 + k * (n * L / 2)) * gridNorm h w := by
-  have hstep := gridNorm_friedrichsStep_le hh hk hn (a := fun i ↦ translate d (a i))
+      (1 + k * (n * L / 2)) * gridNorm h w :=
+  gridNorm_friedrichsOp_le hh hk hn (a := fun i ↦ translate d (a i))
     (fun i j ↦ by rw [translate_apply]; exact hsymm i _)
     (fun i j ξ ↦ by rw [translate_apply]; exact hcfl i _ ξ) hL0
     (fun i j ξ ↦ by
       rw [translate_apply, translate_apply, add_right_comm j, sub_add_eq_add_sub]
-      exact hL i (j + d) ξ)
-    le_rfl (b := fun _ ↦ 0) (fun _ ξ ↦ by simp) 0 w
-  have h0 : fieldMulVec (fun _ ↦ (0 : Matrix (Fin N) (Fin N) ℝ)) w = 0 := by
-    ext j : 1
-    simp [fieldMulVec_apply]
-  simpa [friedrichsStep_def, h0] using hstep
+      exact hL i (j + d) ξ) w
 
 /-- The remainder `R_α` of the differentiated scheme is bounded by the discrete norm of order
 `r ≥ |α|`: `‖R_α‖_h ≤ Λ ((n + 1) Σ_{β < α} (α choose β) + 1) E_r(v) + ‖D₊^α g‖_h`. -/
@@ -164,7 +152,7 @@ theorem gridNorm_friedrichsRemainder_le_higherGridNorm {h Λ : ℝ} (hh : 0 ≤ 
   have hβ (β : Fin n → ℕ) (hβ : β ∈ Finset.Iio α) :
       ∑ i, Λ * gridNorm h (ctrQuot h (Pi.single i 1) (fwdQuotPow h β v)) +
           Λ * gridNorm h (fwdQuotPow h β v) ≤ (n + 1) * Λ * E := by
-    have hlt := sum_lt_sum_of_lt (Finset.mem_Iio.1 hβ)
+    have hlt : ∑ i, β i < ∑ i, α i := Fintype.sum_strictMono (Finset.mem_Iio.1 hβ)
     have hβE : gridNorm h (fwdQuotPow h β v) ≤ E :=
       gridNorm_fwdQuotPow_le_higherGridNorm h (hlt.le.trans hα) v
     have hiE (i : Fin n) : gridNorm h (ctrQuot h (Pi.single i 1) (fwdQuotPow h β v)) ≤ E := by
@@ -251,22 +239,11 @@ theorem higherGridNorm_friedrichsIter_le {h k L Λ : ℝ} (hh : 0 < h) (hk : 0 �
     (g : ℕ → State n N) (u₀ : State n N) (m : ℕ) :
     higherGridNorm h r (friedrichsIter h k a b g u₀ m) ≤
       Real.exp ((n * L / 2 + friedrichsOrderConst n r Λ) * (m * k)) *
-        (higherGridNorm h r u₀ + k * ∑ l ∈ Finset.range m, higherGridNorm h r (g l)) := by
-  have hC := friedrichsOrderConst_nonneg n r hΛ
-  have hc : 0 ≤ k * (n * L / 2 + friedrichsOrderConst n r Λ) := by positivity
-  have key := discrete_gronwall (u := fun m ↦ higherGridNorm h r (friedrichsIter h k a b g u₀ m))
-    (c := fun _ ↦ k * (n * L / 2 + friedrichsOrderConst n r Λ))
-    (b := fun l ↦ k * higherGridNorm h r (g l)) (n₀ := 0)
-    (higherGridNorm_nonneg h r _) (fun l _ ↦ by
-      simpa only [friedrichsIter_succ] using higherGridNorm_friedrichsStep_le hh hk hn (hsymm l)
-        (hcfl l) hL0 (hL l) hΛ (hA l) (hB l) (g l) _)
-    (fun _ _ ↦ hc) (fun l _ ↦ mul_nonneg hk (higherGridNorm_nonneg h r _)) (Nat.zero_le m)
-  simp only [friedrichsIter_zero, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum,
-    ← Finset.range_eq_Ico, Finset.card_range] at key
-  refine key.trans_eq ?_
-  rw [mul_comm]
-  congr 2
-  ring
+        (higherGridNorm h r u₀ + k * ∑ l ∈ Finset.range m, higherGridNorm h r (g l)) :=
+  apply_friedrichsIter_le (higherGridNorm_nonneg h r) hk
+    (add_nonneg (by positivity) (friedrichsOrderConst_nonneg n r hΛ))
+    (fun l ↦ higherGridNorm_friedrichsStep_le hh hk hn (hsymm l) (hcfl l) hL0 (hL l) hΛ (hA l)
+      (hB l) (g l)) u₀ m
 
 /-- **The uniform bound on a time interval.** Under the hypotheses of
 `higherGridNorm_friedrichsIter_le`, if `E_r(u⁰) ≤ U`, `E_r(g l) ≤ G` for `l < m` with `G ≥ 0`, and
@@ -288,19 +265,10 @@ theorem higherGridNorm_friedrichsIter_le_of_le {h k L Λ U G T : ℝ} (hh : 0 < 
     {g : ℕ → State n N} {u₀ : State n N} {m : ℕ} (hu₀ : higherGridNorm h r u₀ ≤ U)
     (hG : 0 ≤ G) (hg : ∀ l < m, higherGridNorm h r (g l) ≤ G) (hT : m * k ≤ T) :
     higherGridNorm h r (friedrichsIter h k a b g u₀ m) ≤
-      Real.exp ((n * L / 2 + friedrichsOrderConst n r Λ) * T) * (U + T * G) := by
-  have hc : 0 ≤ n * L / 2 + friedrichsOrderConst n r Λ :=
-    add_nonneg (by positivity) (friedrichsOrderConst_nonneg n r hΛ)
-  have hsum : k * ∑ l ∈ Finset.range m, higherGridNorm h r (g l) ≤ T * G :=
-    calc k * ∑ l ∈ Finset.range m, higherGridNorm h r (g l) ≤ k * (m * G) := by
-          gcongr
-          simpa using Finset.sum_le_card_nsmul _ _ _ fun l hl ↦ hg l (Finset.mem_range.1 hl)
-      _ = (m * k) * G := by ring
-      _ ≤ T * G := by gcongr
-  refine (higherGridNorm_friedrichsIter_le hh hk hn hsymm hcfl hL0 hL hΛ hA hB g u₀ m).trans
-    (mul_le_mul (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hT hc)) (by linarith)
-      (add_nonneg (higherGridNorm_nonneg h r u₀)
-        (mul_nonneg hk (Finset.sum_nonneg fun l _ ↦ higherGridNorm_nonneg h r (g l))))
-      (Real.exp_pos _).le)
+      Real.exp ((n * L / 2 + friedrichsOrderConst n r Λ) * T) * (U + T * G) :=
+  apply_friedrichsIter_le_of_le (higherGridNorm_nonneg h r) hk
+    (add_nonneg (by positivity) (friedrichsOrderConst_nonneg n r hΛ))
+    (fun l ↦ higherGridNorm_friedrichsStep_le hh hk hn (hsymm l) (hcfl l) hL0 (hL l) hΛ (hA l)
+      (hB l) (g l)) hu₀ hG hg hT
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid
