@@ -164,12 +164,6 @@ section Integral
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
   {f : α → E}
 
-/-- Averaging an a.e. strongly measurable function against a kernel gives an a.e. strongly
-measurable function, for an invariant measure of the kernel. -/
-theorem Invariant.aestronglyMeasurable_integral (h : κ.Invariant μ)
-    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (fun x ↦ ∫ y, f y ∂κ x) μ :=
-  Measure.aestronglyMeasurable_integral_bind κ.measurable.aemeasurable (by rwa [h.def])
-
 /-- Averaging against a kernel preserves the integral with respect to an invariant measure. -/
 theorem Invariant.integral_integral (h : κ.Invariant μ) (hf : Integrable f μ) :
     ∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ := by
