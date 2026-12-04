@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import Mathlib.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Sobolev.BesselPotential.Conj
 
 /-!
@@ -32,7 +33,9 @@ embedding `BesselPotentialSpace.toZeroAtInfty` into continuous functions. It lie
 (`BesselPotentialSpace.continuousRep_injective`). Convergence in `H^s` makes the continuous
 representatives converge uniformly (`BesselPotentialSpace.tendstoUniformly_continuousRep`). Above
 `s > n + dim E / 2` the continuous representative is a `Cⁿ` function
-(`BesselPotentialSpace.contDiff_continuousRep`).
+(`BesselPotentialSpace.contDiff_continuousRep`), whose derivatives of order at most `n` are
+bounded by a constant times `‖F‖_{H^s}`
+(`BesselPotentialSpace.exists_norm_iteratedFDeriv_continuousRep_le`).
 
 Complex conjugation of the `L²` function is a real-linear isometric involution
 `BesselPotentialSpace.conjCLM` of `H^s(E)` (`BesselPotentialSpace.norm_conjCLM`,
@@ -206,6 +209,34 @@ theorem contDiff_continuousRep {n : ℕ} (hs : finrank ℝ E + 2 * n < 2 * s)
     linarith [show (0 : ℝ) ≤ 2 * n by positivity]
   exact contDiff_of_mem_realSobolevFunctions hs (continuousRep_mem_realSobolevFunctions hs' F)
     (continuous_continuousRep hs' F)
+
+/-- **The quantitative Sobolev embedding of real elements into `Cᵏ`.** Above the threshold
+`s > k + dim E / 2` there is a constant `C` such that the derivatives of order at most `k` of the
+continuous representative of every real element `F ∈ H^s(E)` are bounded by `C ‖F‖_{H^s}`. -/
+theorem exists_norm_iteratedFDeriv_continuousRep_le {k : ℕ}
+    (hs : finrank ℝ E + 2 * k < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ (F : realSubmodule E h) (j : ℕ), j ≤ k → ∀ x,
+      ‖iteratedFDeriv ℝ j (continuousRep F) x‖ ≤ C * ‖F‖ := by
+  have hs' : (finrank ℝ E : ℝ) < 2 * s := by
+    linarith [show (0 : ℝ) ≤ 2 * k by positivity]
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le (F := ℂ) hs
+  refine ⟨C, hC, fun F j hj x ↦ ?_⟩
+  -- The continuous representative is the real part of the Sobolev embedding.
+  have hre : continuousRep F = Complex.reCLM ∘ toZeroAtInfty hs' (F : H^{s}(E)) := by
+    ext z
+    simp only [continuousRep, hs', ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk,
+      Function.comp_apply, Complex.reCLM_apply]
+  rw [hre, Complex.reCLM.iteratedFDeriv_comp_left
+    (contDiff_toZeroAtInfty hs (F : H^{s}(E))).contDiffAt (by exact_mod_cast hj)]
+  calc ‖Complex.reCLM.compContinuousMultilinearMap
+          (iteratedFDeriv ℝ j (toZeroAtInfty hs' (F : H^{s}(E))) x)‖
+      ≤ ‖Complex.reCLM‖ * ‖iteratedFDeriv ℝ j (toZeroAtInfty hs' (F : H^{s}(E))) x‖ :=
+        ContinuousLinearMap.norm_compContinuousMultilinearMap_le _ _
+    _ ≤ 1 * (C * ‖(F : H^{s}(E))‖) := by
+        gcongr
+        · exact Complex.reCLM_norm.le
+        · exact hbound _ j hj x
+    _ = C * ‖F‖ := by rw [one_mul, Submodule.norm_coe]
 
 /-! ### Complex conjugation and the real part -/
 
