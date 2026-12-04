@@ -66,8 +66,6 @@ variable {G : Type*} [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [S
   (hφ'E : ∀ e : E, φ' (algebraMap E B e) = algebraMap E B e)
   (hf : ∀ v₁ v₂, Φ (f₁ v₁) (f₂ v₂) = f₃ (Φ v₁ v₂))
   (hφ_comp : φ.comp φ' = AlgHom.id F B) (hf₁_comp : f₁ ∘ₗ f₁' = LinearMap.id)
-  (hmem₁ : ∀ x ∈ ρ₁.periodInvariants B E,
-    TensorProduct.map φ.toLinearMap f₁ x ∈ ρ₁.periodInvariants B E)
   (hmem₁' : ∀ x ∈ ρ₁.periodInvariants B E,
     TensorProduct.map φ'.toLinearMap f₁' x ∈ ρ₁.periodInvariants B E)
   (hmem₂ : ∀ x ∈ ρ₂.periodInvariants B E,
@@ -76,7 +74,7 @@ variable {G : Type*} [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [S
     TensorProduct.map φ.toLinearMap f₃ x ∈ ρ₃.periodInvariants B E)
   (hβ₃ : ρ₃.periodLinearExt B E hbij₃ (ρ₃.periodInvariantsEnd B E φ f₃ hφE hmem₃) = 1)
 
-include hΦ hf hφ_comp hf₁_comp hmem₁ hβ₃ in
+include hΦ hf hφ_comp hf₁_comp hβ₃ in
 /-- If a `G`-equivariant pairing `Φ` intertwines `(f₁, f₂, f₃)`, `(φ', f₁')` is a right inverse to
 `(φ, f₁)`, and the `B`-linear extension of `(φ, f₃)` on `B ⊗[F] V₃` is `1`, then the `B`-linear
 extensions of `(φ', f₁')` and `(φ, f₂)` are adjoint under the scalar extension of `Φ`. -/
@@ -85,23 +83,36 @@ theorem liftBaseChange_periodLinearExt_adjoint (x : B ⊗[F] V₁) (y : B ⊗[F]
         (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁') x) y =
       (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B x
         (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂) y) := by
-  have hcomp := Φ.liftBaseChange_comp_periodLinearExt hΦ hbij₁ hbij₂ hbij₃
-    φ f₁ f₂ f₃ hφE hf hmem₁ hmem₂ hmem₃
-  have hinv : ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ f₁ hφE hmem₁) *
-      ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁') = 1 := by
-    rw [← ρ₁.periodLinearExt_periodInvariantsEnd_comp hbij₁ φ φ' f₁ f₁' hφE hφ'E hmem₁ hmem₁']
-    refine ((ρ₁.eq_periodLinearExt_iff hbij₁ _ 1).mpr fun z ↦ ?_).symm
-    simp only [periodInvariantsEnd_apply_coe, hφ_comp, hf₁_comp, one_apply_eq_self,
-      AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
-  have happly := congrArg (fun M ↦
-    M (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁') x) y) hcomp
-  simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, hβ₃, one_apply_eq_self] at happly
-  have hcancel : ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ f₁ hφE hmem₁)
-      (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁') x) = x := by
-    rw [← mul_apply_eq_comp, hinv, one_apply_eq_self]
-  rw [hcancel] at happly; exact happly.symm
+  suffices h :
+      ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂
+          (ρ₁.periodLinearExt B E hbij₁ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁'))
+          LinearMap.id =
+        ((LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B).compl₁₂ LinearMap.id
+          (ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E φ f₂ hφE hmem₂)) from
+    congrArg (fun M ↦ M x y) h
+  refine ρ₁.ext_of_periodComparison_surjective hbij₁.surjective fun x₁ ↦ ?_
+  refine ρ₂.ext_of_periodComparison_surjective hbij₂.surjective fun x₂ ↦ ?_
+  simp only [LinearMap.compl₁₂_apply, LinearMap.id_apply, periodLinearExt_apply_coe]
+  have hβ₃_apply := congrArg (fun M ↦ M
+    ((periodInvariants.bilinearMap B E Φ hΦ (ρ₁.periodInvariantsEnd B E φ' f₁' hφ'E hmem₁' x₁) x₂ :
+      ρ₃.periodInvariants B E) : B ⊗[F] V₃)) hβ₃
+  simp only [periodLinearExt_apply_coe, periodInvariantsEnd_apply_coe,
+    one_apply_eq_self] at hβ₃_apply
+  rw [← periodInvariants.coe_bilinearMap Φ hΦ _ x₂, ← hβ₃_apply,
+    periodInvariants.coe_bilinearMap, periodInvariantsEnd_apply_coe, periodInvariantsEnd_apply_coe]
+  induction (x₁ : B ⊗[F] V₁) using TensorProduct.inductionOn with
+  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  | tmul b₁ v₁ =>
+    induction (x₂ : B ⊗[F] V₂) using TensorProduct.inductionOn with
+    | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+    | tmul b₂ v₂ =>
+      have hφb : φ (φ' b₁) = b₁ := AlgHom.congr_fun hφ_comp b₁
+      have hfv : f₁ (f₁' v₁) = v₁ := LinearMap.congr_fun hf₁_comp v₁
+      simp only [TensorProduct.map_tmul, AlgHom.toLinearMap_apply, LinearMap.liftBaseChange_tmul,
+        LinearMap.comp_apply, LinearMap.baseChangeHom_apply, LinearMap.smul_apply,
+        LinearMap.baseChange_tmul, smul_tmul', smul_eq_mul, map_mul, ← hf, hφb, hfv]
 
-include hΦ hf hφ_comp hf₁_comp hmem₁ hβ₃ in
+include hΦ hf hφ_comp hf₁_comp hβ₃ in
 /-- Annihilating-polynomial transfer across a left-nondegenerate `G`-equivariant pairing `Φ` that
 intertwines `(f₁, f₂, f₃)`: when `(φ', f₁')` is a right inverse to `(φ, f₁)` and the `B`-linear
 extension of `(φ, f₃)` on `B ⊗[F] V₃` is `1`, any polynomial `Q : Polynomial R` (acting via adjoint
@@ -132,7 +143,7 @@ theorem eval₂_periodLinearExt_eq_zero_of_pairing {R : Type*} [Semiring R]
       ⟨c₂ r, fun g ↦ LinearMap.ext (hc₂G r g)⟩ hφE hmem₂ (hc₂f₂ r)
   rw [eval₂_adjoint_of_pairing _ _ _ _ _ hc_adj
     (Φ.liftBaseChange_periodLinearExt_adjoint hΦ hbij₁ hbij₂ hbij₃
-      φ φ' f₁ f₁' f₂ f₃ hφE hφ'E hf hφ_comp hf₁_comp hmem₁ hmem₁' hmem₂ hmem₃ hβ₃)
+      φ φ' f₁ f₁' f₂ f₃ hφE hφ'E hf hφ_comp hf₁_comp hmem₁' hmem₂ hmem₃ hβ₃)
     hcomm Q x (1 ⊗ₜ[F] v₂), hQ, LinearMap.zero_apply, map_zero]
 
 end Monoid
@@ -179,7 +190,6 @@ theorem eval₂_periodLinearExt_inv_eq_zero_of_pairing {Γ R : Type*} [Group Γ]
     _
     (hΦ s) (by ext b; simp)
     (by rw [← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel, map_one, Module.End.one_eq_id])
-    (fun _ hx ↦ ρ₁.tensorMap_mem_periodInvariants_of_normal H s hx)
     (fun _ hx ↦ ρ₁.tensorMap_mem_periodInvariants_of_normal H s⁻¹ hx)
     (fun _ hx ↦ ρ₂.tensorMap_mem_periodInvariants_of_normal H s hx)
     (fun _ hx ↦ ρ₃.tensorMap_mem_periodInvariants_of_normal H s hx) hβ₃
