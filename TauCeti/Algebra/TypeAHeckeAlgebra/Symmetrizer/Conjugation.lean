@@ -54,7 +54,7 @@ theorem Tw_mul_parabolicEigenSum_of_conj (hd : cs.IsMinimalCosetRep J d)
   have hd' := hd.inv_of_conj cs hconj
   rw [parabolicEigenSum_eq_sum, parabolicEigenSum_eq_sum, Finset.mul_sum, Finset.sum_mul]
   refine Fintype.sum_equiv e _ _ fun w ↦ ?_
-  have he : (e w : W) = d * w * d⁻¹ := rfl
+  have he : (e w : W) = d * w * d⁻¹ := by simp [e, MulAut.conj_apply]
   have hlen := cs.length_conj_of_isMinimalCosetRep hd hd' w.property ((hconj w).mpr w.property)
   have hright : cs.length ((e w : W) * d) = cs.length (e w) + cs.length d := by
     rw [he, inv_mul_cancel_right, hlen, cs.length_mul_of_isMinimalCosetRep hd w.property,
@@ -64,7 +64,7 @@ theorem Tw_mul_parabolicEigenSum_of_conj (hd : cs.IsMinimalCosetRep J d)
     Tw_mul_Tw cs hright, he, inv_mul_cancel_right, hlen]
 
 /-- Weighted symmetrizers for conjugate standard parabolics belong to exactly the
-same two-sided ideals. This implication uses no invertibility of their normalization. -/
+same two-sided ideals, for every weight and any conjugator, with no minimality assumption. -/
 theorem parabolicEigenSum_mem_iff_of_conj
     (hconj : ∀ w, d * w * d⁻¹ ∈ cs.parabolic K ↔ w ∈ cs.parabolic J) (a : R)
     (I : TwoSidedIdeal (TypeAHeckeAlgebra R q n)) :
