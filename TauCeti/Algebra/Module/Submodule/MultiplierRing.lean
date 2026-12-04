@@ -92,16 +92,6 @@ theorem smul_subset_coe_map_pow {M : Submodule R B} {I : Ideal R} {j : ℕ}
 
 end Semiring
 
-/-- Every scalar acts by a left multiplier on a submodule even after restricting scalars. -/
-theorem algebraMap_mem_multiplierRing_restrictScalars {R B : Type*} [CommSemiring R] [Ring B]
-    [Algebra R B] (W : Submodule R B) (S : Type*) [Ring S] [Module S B] [SMul S R]
-    [IsScalarTower S R B] (r : R) :
-    algebraMap R B r ∈ (W.restrictScalars S).toAddSubgroup.multiplierRing B := by
-  rw [AddSubgroup.mem_multiplierRing]
-  intro x hx
-  simp only [mem_toAddSubgroup, restrictScalars_mem, smul_eq_mul] at hx ⊢
-  simpa only [Algebra.smul_def] using W.smul_mem r hx
-
 section Ring
 
 variable {R : Type*} [CommRing R] {B : Type*} [Ring B] [Algebra R B]
