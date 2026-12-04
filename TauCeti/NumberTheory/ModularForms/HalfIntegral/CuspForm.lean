@@ -245,18 +245,21 @@ theorem IsCuspForm.exists_bound [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf
   obtain ⟨F, hF⟩ := hf.mul_right f
   obtain ⟨C, hC⟩ := CuspFormClass.exists_bound F
   refine ⟨√C, fun z ↦ ?_⟩
-  have hz : 0 < z.im ^ ((2 * k + 1 : ℝ) / 4) := Real.rpow_pos_of_pos z.im_pos _
-  have hsq : (z.im ^ ((2 * k + 1 : ℝ) / 4)) ^ 2 = z.im ^ (((k + k + 1 : ℕ) : ℤ) / 2 : ℝ) := by
+  have hsq : (z.im ^ ((2 * k + 1 : ℝ) / 4)) ^ 2 = z.im ^ ((k + k + 1 : ℤ) / 2 : ℝ) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul z.im_pos.le]
     congr 1
     push_cast
     ring
   have hFz : F z = f z * f z := by
     rw [← CuspForm.toModularFormₗ_apply, hF, mul_apply]
-  rw [le_div_iff₀ hz]
-  refine Real.le_sqrt_of_sq_le ?_
-  rw [mul_pow, hsq, ← le_div_iff₀ (by rw [← hsq]; positivity), sq, ← norm_mul, ← hFz]
-  exact hC z
+  -- the squared bound `‖f z‖² Im(z)^{(2k+1)/2} ≤ C` is the bound on `F = f²`
+  have hbd : (‖f z‖ * z.im ^ ((2 * k + 1 : ℝ) / 4)) ^ 2 ≤ C := by
+    have hpos : 0 < z.im ^ ((k + k + 1 : ℤ) / 2 : ℝ) := Real.rpow_pos_of_pos z.im_pos _
+    have h := hC z
+    rw [hFz, norm_mul, le_div_iff₀ hpos] at h
+    simpa only [mul_pow, hsq, ← sq] using h
+  rw [le_div_iff₀ (Real.rpow_pos_of_pos z.im_pos _)]
+  exact Real.le_sqrt_of_sq_le hbd
 
 /-- **The trivial bound for the coefficients of a cusp form.** On a subgroup `Γ` of finite index
 in `SL(2, ℤ)` containing `T`, the Fourier coefficients of a cusp form of weight `k + 1/2` satisfy
@@ -271,15 +274,14 @@ theorem IsCuspForm.coeff_isBigO [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf
   have ht : (0 : ℝ) < (n : ℝ)⁻¹ := inv_pos.mpr hn'
   -- the coefficient is the integral over the horizontal line at height `1/n`
   rw [coeff_natCast_eq_qExpansion_coeff f hT, qExpansion_coeff_eq_intervalIntegral one_pos
-    (f.periodic_comp_ofComplex hT) f.holo f.isBoundedAtImInfty n ht, ofReal_one, div_one, one_mul,
-    Real.norm_of_nonneg (by positivity)]
+    (f.periodic_comp_ofComplex hT) f.holo f.isBoundedAtImInfty n ht]
+  simp only [ofReal_one, div_one, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg hn'.le _)]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const fun u _ ↦ ?_).trans_eq
     (by rw [sub_zero, abs_one, mul_one])
   have him : ((u : ℂ) + (n : ℝ)⁻¹ * I).im = (n : ℝ)⁻¹ := by simp
   have hq :
       ‖1 / Function.Periodic.qParam 1 ((u : ℂ) + (n : ℝ)⁻¹ * I) ^ n‖ = Real.exp (2 * π) := by
-    rw [norm_div, norm_one, norm_pow, Function.Periodic.norm_qParam, him, div_one,
-      ← Real.exp_natCast_mul, one_div, ← Real.exp_neg]
+    simp [Function.Periodic.norm_qParam, ← Real.exp_natCast_mul, ← Real.exp_neg]
     field_simp
   have hbd (w : ℍ) (hw : (w : ℂ) = (u : ℂ) + (n : ℝ)⁻¹ * I) :
       ‖f w‖ ≤ C * (n : ℝ) ^ ((2 * k + 1 : ℝ) / 4) := by
