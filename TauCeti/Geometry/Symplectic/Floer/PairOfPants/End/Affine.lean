@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 
 /-!
 # Ends of the pair of pants read through affine maps
@@ -31,6 +33,10 @@ the asymptotic analysis of their ends.
   `s > T` of the end of `q` is differentiable on that image, so are the components of a datum `K`
   read as `H_q(t) dt` there, and the reading `u ∘ A` is `Cⁿ` on the part `s > T` of the end
   (`TauCeti.Floer.mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul`).
+* If the datum `w ↦ K(A w) ∘ (a ·)` is `H_q(t) dt` far out on the end `q`, a solution `u` of the
+  Floer equation for `K` there reads in the moved end chart `A ∘ φ'_q` as a solution of the
+  cylindrical equation of the end
+  (`TauCeti.SymplecticForm.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero`).
 -/
 
 public section
@@ -179,3 +185,58 @@ theorem mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul
     hu.comp (TauCeti.Complex.contDiff_realChart (by fun_prop)).contMDiff.contMDiffOn hmaps⟩
 
 end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **A solution read in a moved end chart.** Let `A(w) = c + a w`, `a ≠ 0`, and let the datum
+`w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T₀` on the end `q`, for a period-one Hamiltonian `H_q`
+differentiable in the target point. If `u` solves the Floer equation `(du - X_K)^{0,1} = 0` at the
+image under the moved end chart `A ∘ φ'_q` of a point `ζ` with `s ≥ T₀`, for an almost complex
+structure equal to `J_q(t)` there, then `u ∘ A ∘ φ'_q` solves the Floer equation of the end data
+`(J_q(t), 0, H'_q(t))` at `ζ`. -/
+theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero
+    (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {q : Puncture}
+    {c a : ℂ} (ha : a ≠ 0) {T₀ : ℝ}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
+    {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
+    (hJq : J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) = Jq ζ.2)
+    (hu : DifferentiableAt ℝ u (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)))
+    (hfloer : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))
+        (u (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))))
+      (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) : ℝ × ℝ →ₗ[ℝ] V)) :
+    ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ positiveEndHamiltonian H q p.2)
+      (u ∘ realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ = 0 := by
+  set p := positiveEndChart q ζ
+  -- At `p`, the datum read through `A` is `H_q(t)` times the angular form of `q`, so the
+  -- components of `K` at `A p` are differentiable in the target point.
+  have hKp (x : V) := hKH (Complex.equivRealProdCLM.symm p) x (by
+    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    exact hζ)
+  have hA : DifferentiableAt ℝ (realChart fun w ↦ c + a * w) p :=
+    (TauCeti.Complex.contDiff_realChart (n := 1) (by fun_prop)).differentiable one_ne_zero p
+  -- Read through `A`, `u` solves the Floer equation for `w ↦ K(A w) ∘ (a ·)` at `p`.
+  have h₁ := SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul
+    (ω := ω.constSmooth) (K := K) hu.mdifferentiableAt
+    (mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _).mdifferentiable hKp 1 _)
+    (mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _).mdifferentiable hKp Complex.I _)
+    (by rw [toLinearMap_perturbedMFDeriv_constSmooth]; exact hfloer)
+  -- In the positive end chart of `q`, this is the cylindrical equation of the end.
+  have h₂ := (SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff
+    (ω := ω.constSmooth) (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a))
+    hKH hH (fun t ↦ (hHd t).mdifferentiable) hζ (hu.comp p hA).mdifferentiableAt).2 h₁
+  rw [toLinearMap_perturbedMFDeriv_constSmooth, hJq] at h₂
+  exact (ω.floerOperator_eq_zero_iff (fun p y ↦ Jq p.2 y) _ _ _ ζ).2 h₂
+
+end TauCeti.SymplecticForm
