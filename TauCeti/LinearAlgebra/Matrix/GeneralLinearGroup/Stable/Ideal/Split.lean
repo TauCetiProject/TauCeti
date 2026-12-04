@@ -98,12 +98,6 @@ namespace AlgebraicK1
 variable {f : R →+* S} {s : S →+* R} (hs : f.comp s = RingHom.id S)
 
 include hs in
-/-- If `s` is a section of `f`, the map `K₁(S) → K₁(R)` induced by `s` is a section of the map
-`K₁(R) → K₁(S)` induced by `f`. -/
-theorem map_map_of_comp_eq_id (y : AlgebraicK1 S) : map f (map s y) = y := by
-  rw [map_map, hs, map_id, MonoidHom.id_apply]
-
-include hs in
 /-- The homomorphism `K₁(S) × K₁(R, ker f) →* K₁(R)`, `(y, z) ↦ s(y) · z`, is bijective when `s` is
 a section of `f`. -/
 private theorem bijective_coprod_map_toAlgebraicK1 :

@@ -150,10 +150,8 @@ theorem of_reindexGL_mem_congruenceSubgroup_iff {m n : ℕ} (e : Fin m ≃ Fin n
 theorem of_blockSumGL_mem_congruenceSubgroup {m n : ℕ} {u : GL (Fin m) R} {v : GL (Fin n) R}
     (hu : of R m u ∈ congruenceSubgroup I) (hv : of R n v ∈ congruenceSubgroup I) :
     of R (m + n) (blockSumGL R (u, v)) ∈ congruenceSubgroup I := by
-  rw [← Prod.fst_mul_snd (u, v), map_mul, map_mul, blockSumGL_one_right, blockSumGL_one_left,
-    of_stabilizeGL]
-  refine mul_mem hu ((of_reindexGL_mem_congruenceSubgroup_iff _).2 ?_)
-  rwa [of_stabilizeGL]
+  rw [of_blockSumGL]
+  exact mul_mem hu ((of_reindexGL_mem_congruenceSubgroup_iff _).2 (by rwa [of_stabilizeGL]))
 
 /-- The kernel of the homomorphism `GL_∞(R) → GL_∞(S)` induced by a ring homomorphism `f` is the
 congruence subgroup of the kernel of `f`. -/
@@ -523,16 +521,9 @@ theorem mk_blockSumGL {m n : ℕ} {u : GL (Fin m) R} {v : GL (Fin n) R}
     mk I ⟨of R (m + n) (blockSumGL R (u, v)), of_blockSumGL_mem_congruenceSubgroup hu hv⟩ =
       mk I ⟨of R m u, hu⟩ * mk I ⟨of R n v, hv⟩ := by
   -- `u ⊞ v = (u ⊞ 1)(1 ⊞ v)`, where `1 ⊞ v` relabels the stabilization of `v`.
-  have hv' : of R (n + m) (stabilizeGL R (Nat.le_add_right n m) v) ∈ congruenceSubgroup I := by
-    rwa [of_stabilizeGL]
-  have h := mk_reindexGL (finAddFlip : Fin (n + m) ≃ Fin (m + n)) hv'
-  simp only [of_stabilizeGL] at h
-  rw [← h, ← map_mul]
-  congr 1
-  ext : 1
-  dsimp only [Subgroup.coe_mul]
-  rw [← Prod.fst_mul_snd (u, v), map_mul, map_mul, blockSumGL_one_right, blockSumGL_one_left,
-    of_stabilizeGL]
+  simp only [← of_stabilizeGL (Nat.le_add_right n m) v]
+  rw [← mk_reindexGL (finAddFlip : Fin (n + m) ≃ Fin (m + n)), ← map_mul]
+  exact congrArg (mk I) (Subtype.ext (of_blockSumGL u v))
 
 /-- Two homomorphisms out of `K₁(R, I)` agree when they agree on the classes of `GL_∞(R, I)`. -/
 @[ext 1200]
