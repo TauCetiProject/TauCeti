@@ -44,16 +44,16 @@ Consequently the limits of these expected traces are the same for every pseudo-v
 the concentration of normalized resolvent traces
 (`TauCeti.Probability.ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_tendsto_integral_sub`),
 the almost-sure weak limits of the spectral measures of these dilations, that is of the
-symmetrized singular-value laws of `D + Y / √N`, are the same as well. This removes the hypothesis
-`E w² = 0` from the Gaussian identification of the singular-value limits in Girko's
-hermitization of the circular law.
+symmetrized singular-value laws of `D + Y / √N`, are the same as well. Consequently the Gaussian
+identification of the singular-value limits in Girko's hermitization of the circular law holds
+for every pseudo-variance `E w²`.
 
 ## Main results
 
 * `norm_integral_normalizedResolventTrace_fromBlocks_complexGaussianScalar_sub_le`: the bound
   `4 ‖σ‖ / (N |Im z|³)` on the difference of the expected normalized resolvent traces.
-* `ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_complexGaussianScalar_of_ae_tendsto`: an
-  almost-sure weak limit of the dilation spectral measures for standard proper complex Gaussian
+* `ae_tendsto_spectralMeasure_fromBlocks_complexGaussianScalar_of_properComplexGaussianScalar`:
+  an almost-sure weak limit of the dilation spectral measures for standard proper complex Gaussian
   arrays is also the almost-sure weak limit for arrays with any pseudo-variance `σ`, `‖σ‖ ≤ 1`.
 
 ## References
@@ -294,11 +294,9 @@ private theorem abs_integral_comp_complexGaussianScalar_sub_le (L : ℂ →L[ℝ
   let κ : ℂ := (Fintype.card (n ⊕ n) : ℂ)⁻¹
   let L' : ℂ →L[ℝ] ℝ := L.comp (ContinuousLinearMap.mul ℝ ℂ κ)
   have hf : Continuous fun y ↦ L ((fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
-      (D.addInvSqrtCardSmulEntries y)ᴴ 0).normalizedResolventTrace z) := by
-    have hZ := continuous_addInvSqrtCardSmulEntries D
-    exact L.continuous.comp ((continuous_const.matrix_fromBlocks hZ hZ.matrix_conjTranspose
-      continuous_const).matrix_normalizedResolventTrace_of_isHermitian
-        (fun _ ↦ IsHermitian.fromBlocks isHermitian_zero rfl isHermitian_zero) hz')
+      (D.addInvSqrtCardSmulEntries y)ᴴ 0).normalizedResolventTrace z) :=
+    L.continuous.comp
+      (continuous_normalizedResolventTrace_fromBlocks_addInvSqrtCardSmulEntries D hz)
   -- Both laws are images of diagonal Gaussians under `entries ω`.
   have hint {S : Matrix ((n × n) ⊕ (n × n)) ((n × n) ⊕ (n × n)) ℝ} :
       ∫ y, L ((fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
@@ -335,10 +333,7 @@ theorem norm_integral_normalizedResolventTrace_fromBlocks_complexGaussianScalar_
           ∂Measure.pi (fun _ ↦ properComplexGaussianScalar)‖ ≤
       4 * ‖σ‖ / (Fintype.card n * |z.im| ^ 3) := by
   have hz' : RCLike.im z ≠ 0 := by simpa using hz
-  have hZ := continuous_addInvSqrtCardSmulEntries D
-  have hc : Continuous fun y ↦ fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
-      (D.addInvSqrtCardSmulEntries y)ᴴ 0 :=
-    continuous_const.matrix_fromBlocks hZ hZ.matrix_conjTranspose continuous_const
+  have hc := continuous_fromBlocks_addInvSqrtCardSmulEntries D
   have hH (y : n × n → ℂ) : (fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
       (D.addInvSqrtCardSmulEntries y)ᴴ 0).IsHermitian :=
     IsHermitian.fromBlocks isHermitian_zero rfl isHermitian_zero
@@ -352,12 +347,13 @@ theorem norm_integral_normalizedResolventTrace_fromBlocks_complexGaussianScalar_
     reCLM_norm, one_mul] at hre
   rw [imCLM.integral_comp_comm hi₁, imCLM.integral_comp_comm hi₂, ← map_sub, imCLM_apply,
     imCLM_norm, one_mul] at him
-  linarith [norm_le_abs_re_add_abs_im (∫ y, (fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
+  set Δ := (∫ y, (fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
           (D.addInvSqrtCardSmulEntries y)ᴴ 0).normalizedResolventTrace z
-          ∂Measure.pi (fun _ ↦ complexGaussianScalar 1 σ) -
+          ∂Measure.pi (fun _ ↦ complexGaussianScalar 1 σ)) -
         ∫ y, (fromBlocks 0 (D.addInvSqrtCardSmulEntries y)
           (D.addInvSqrtCardSmulEntries y)ᴴ 0).normalizedResolventTrace z
-          ∂Measure.pi (fun _ ↦ properComplexGaussianScalar))]
+          ∂Measure.pi (fun _ ↦ properComplexGaussianScalar)
+  linarith [norm_le_abs_re_add_abs_im Δ]
 
 /-- **Almost-sure limits do not depend on the pseudo-variance.** Almost-sure weak convergence of
 the spectral measures of shifted Hermitian dilations transfers from arrays of standard proper
@@ -366,7 +362,7 @@ pseudo-variance `σ`, `‖σ‖ ≤ 1`. For each array of size `k + 1`, the i.i.
 by `1 / √(k + 1)` before adding the shared deterministic shift. The arrays may be realized on
 different spaces, with arbitrary coupling across dimensions. The limiting probability measure is
 deterministic. -/
-theorem ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_complexGaussianScalar_of_ae_tendsto
+theorem ae_tendsto_spectralMeasure_fromBlocks_complexGaussianScalar_of_properComplexGaussianScalar
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
     {σ : ℂ} (hσ : ‖σ‖ ≤ 1) {X : (k : ℕ) → Ω → (Fin (k + 1) × Fin (k + 1) → ℂ)}
     {Y : (k : ℕ) → Ω' → (Fin (k + 1) × Fin (k + 1) → ℂ)}
@@ -381,13 +377,8 @@ theorem ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_complexGaussianScalar_of
   intro _ _
   refine ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_tendsto_integral_sub hX hY D
     fun z hz ↦ ?_
-  have hz' : RCLike.im z ≠ 0 := by simpa using hz.ne'
-  have hc (k : ℕ) : Continuous fun x ↦ (fromBlocks 0 ((D k).addInvSqrtCardSmulEntries x)
-      ((D k).addInvSqrtCardSmulEntries x)ᴴ 0).normalizedResolventTrace z := by
-    have hZ := continuous_addInvSqrtCardSmulEntries (D k)
-    exact (continuous_const.matrix_fromBlocks hZ hZ.matrix_conjTranspose
-      continuous_const).matrix_normalizedResolventTrace_of_isHermitian
-        (fun _ ↦ IsHermitian.fromBlocks isHermitian_zero rfl isHermitian_zero) hz'
+  have hc (k : ℕ) :=
+    continuous_normalizedResolventTrace_fromBlocks_addInvSqrtCardSmulEntries (D k) hz.ne'
   have hx (k : ℕ) :
       ∫ ω, (fromBlocks 0 ((D k).addInvSqrtCardSmulEntries (X k ω))
         ((D k).addInvSqrtCardSmulEntries (X k ω))ᴴ 0).normalizedResolventTrace z ∂P =

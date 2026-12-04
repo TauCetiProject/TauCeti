@@ -33,9 +33,9 @@ For standard proper complex Gaussian entries, the almost-sure limits of the reso
 fixed heights hold simultaneously on a countable dense set of heights. The uniform Lipschitz
 bound of resolvent transforms extends them to every positive height, and tightness together with
 analytic uniqueness gives a weak limit, the same for almost every sample. Gaussian interpolation
-(`ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_complexGaussianScalar_of_ae_tendsto`) transfers
-this limit to complex Gaussian entries of variance `1` and any pseudo-variance `E w²`. The
-replacement theorem
+(`ae_tendsto_spectralMeasure_fromBlocks_complexGaussianScalar_of_properComplexGaussianScalar`)
+transfers this limit to complex Gaussian entries of variance `1` and any pseudo-variance `E w²`.
+The replacement theorem
 `ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto_complexGaussianScalar` then
 transfers it to every entry law with mean `0` and `E |w|² = 1`, through the Gaussian law with the
 same pseudo-variance.
@@ -167,8 +167,8 @@ theorem exists_ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw
   refine ⟨ρ, hρ,
     ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_of_ae_tendsto_complexGaussianScalar hX
       (by rw [hv]; exact hW) hμ hmean (fun k ↦ -(z • 1)) ?_⟩
-  exact ae_tendsto_spectralMeasure_fromBlocks_of_hasLaw_complexGaussianScalar_of_ae_tendsto hσ hW
-    hY (fun k ↦ -(z • 1)) hlim
+  exact ae_tendsto_spectralMeasure_fromBlocks_complexGaussianScalar_of_properComplexGaussianScalar
+    hσ hW hY (fun k ↦ -(z • 1)) hlim
 
 /-- Let the entries of each array be independent with a common law `μ` of mean `0` and
 `E |w|² = 1`; the pseudo-variance `E w²` is arbitrary. Scaled by `1 / √(k + 1)` and shifted by
