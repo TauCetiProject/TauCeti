@@ -713,8 +713,7 @@ theorem mgradient_dist_riemannianExp (h : IsNormalDomain I M p U)
     exact mgradient_dist_self p
   have hq : riemannianExp I M p v ∈ Metric.ball p r :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hv
-  have hne : riemannianExp I M p v ≠ p := by
-    simpa only [riemannianExp_zero] using (h.injOn.ne_iff (hU hv) h.zero_mem).2 hv0
+  have hne : riemannianExp I M p v ≠ p := h.riemannianExp_ne (hU hv) hv0
   have hd := (h.contMDiffAt_dist hU hq hne).mdifferentiableAt (by simp)
   symm
   apply eq_mgradient_iff.2
