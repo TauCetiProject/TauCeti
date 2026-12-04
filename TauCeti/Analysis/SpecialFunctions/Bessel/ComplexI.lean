@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -34,6 +33,8 @@ integer orders.
 * `Complex.besselI_ofReal`: `I_ν(x)` is Tau Ceti's `Real.besselI ν x` for real `ν` and `x ≥ 0`;
 * `Complex.besselI_zero`: `I_ν(0)` is `1` for `ν = 0` and `0` otherwise;
 * `Complex.hasSum_besselI`: the power series of `I_ν(z)`, for every `z`;
+* `Complex.besselI_one_half_eq_sinh_div`: the order-`1/2` formula in terms of `sinh` divided by
+  a principal square root, valid on all of `ℂ`;
 * `Complex.besselI_one_half`, `Real.besselI_one_half`: the order-`1/2` formula in terms of `sinh`
   (DLMF 10.39.1), on the complex slit plane and on the whole real line, respectively;
 * `Complex.analyticOnNhd_besselI`: `I_ν` is holomorphic on the slit plane;
@@ -120,27 +121,18 @@ theorem hasSum_besselI (ν z : ℂ) :
   rw [div_eq_mul_inv]
   ring
 
-/-- On the slit plane, the order-`1/2` modified Bessel function satisfies
-`I_{1/2}(z) = (2/(πz))^{1/2} sinh z` with the principal power (DLMF 10.39.1). -/
-theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
-    besselI (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sinh z := by
-  have hz₀ : z ≠ 0 := slitPlane_ne_zero hz
-  have hw : z / 2 ≠ 0 := div_ne_zero hz₀ (by norm_num)
-  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz
+/-- At every complex argument, the order-`1/2` modified Bessel function is
+`sinh z / (√π * (z / 2)^{1/2})`, with the principal power (DLMF 10.39.1).
+The quotient is totalized to zero at `z = 0`. -/
+theorem besselI_one_half_eq_sinh_div (z : ℂ) :
+    besselI (1 / 2) z = sinh z / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · norm_num [besselI_zero]
   have hs : ((√π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ne_of_gt (Real.sqrt_pos.mpr Real.pi_pos))
   have hp : (z / 2) ^ (1 / 2 : ℂ) * (z / 2) ^ (1 / 2 : ℂ) = z / 2 := by
     simpa only [one_div, Nat.cast_ofNat, pow_two] using
       cpow_nat_inv_pow (z / 2) (n := 2) (by decide)
-  have hc : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
-      push_cast
-      field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (inv_nonneg.mpr Real.pi_pos.le) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv] at h
-    norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
-    rw [hbase, ← h]
-    simp only [one_div, ← mul_inv, mul_comm]
-  refine (hasSum_besselI (1 / 2) z).unique ((z.hasSum_sinh.mul_left _).congr_fun ?_)
+  refine (hasSum_besselI (1 / 2) z).unique ((z.hasSum_sinh.div_const _).congr_fun ?_)
   intro j
   have hg : (1 / 2 : ℂ) + 1 + j = ((j + 1 : ℕ) : ℂ) + 1 / 2 := by push_cast; ring
   have hn : 2 * (j + 1) = (2 * j + 1) + 1 := by omega
@@ -150,16 +142,32 @@ theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
     push_cast
     field
   have hpow : ((z / 2) ^ 2) ^ j = z ^ (2 * j) / (4 : ℂ) ^ j := by
-    rw [div_pow, div_pow, ← pow_mul]
-    norm_num
+    norm_num [div_pow, ← pow_mul]
   have hf : (↑(j !) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j)
-  have hf₂ : (↑((2 * j + 1) !) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hw)
+  have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl (div_ne_zero hz₀ (by norm_num)))
   have hodd : z ^ (2 * j + 1) = z ^ (2 * j) * (2 * ((z / 2) ^ (1 / 2 : ℂ) *
       (z / 2) ^ (1 / 2 : ℂ))) := by
     rw [pow_succ, hp, mul_div_cancel₀ _ (by norm_num : (2 : ℂ) ≠ 0)]
-  rw [hc, hΓ, hpow, hodd]
+  rw [hΓ, hpow, hodd]
   field
+
+/-- On the slit plane, the order-`1/2` modified Bessel function satisfies
+`I_{1/2}(z) = (2/(πz))^{1/2} sinh z` with the principal power (DLMF 10.39.1). -/
+theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+    besselI (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sinh z := by
+  have hz₀ : z ≠ 0 := slitPlane_ne_zero hz
+  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz
+  have hc : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+    have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
+      push_cast
+      field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
+    have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (inv_nonneg.mpr Real.pi_pos.le) (1 / 2)
+    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv] at h
+    norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
+    rw [hbase, ← h]
+    simp only [one_div, ← mul_inv, mul_comm]
+  rw [hc, besselI_one_half_eq_sinh_div, div_eq_mul_one_div, mul_comm]
 
 /-! ### Analyticity -/
 
