@@ -1,0 +1,79 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
+
+/-!
+# The Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)`
+
+Let `σ` be a symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
+Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
+over a compact base, with period lattice `Λ_b ⊆ T*_b B`, and let `[t] ∈ H¹(B; Z¹/Λ)` be its
+Lagrangian class (`IsLagrangianTorusFibration.lagrangianClass`), the class of the torsor cocycle
+`s_j = s_i + t_ij` of local Lagrangian sections. The short exact sequence of sheaves
+`0 → Λ → Z¹ → Z¹/Λ → 0` (`TauCeti.closedFormModSequence_shortExact`) has a connecting map
+`δ : H¹(B; Z¹/Λ) → H²(B; Λ)`, and `δ[t]` is the class with coefficients in the period lattice
+attached to `π` through this sequence.
+
+If `π` has a smooth section `s₀`, then `δ[t] = 0`
+(`IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`): the Lagrangian
+class is then the class `[s₀^* σ]_Λ` of a closed two-form
+(`IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`), and the connecting map kills
+the classes of closed two-forms (`TauCeti.cechCohomologyδ_primitiveCechClass`).
+
+The comparison of `δ[t]` with the topological Chern class of `π` in `H²(B; Λ)`, defined through the
+classification of affine torus bundles, is not treated here.
+
+The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
+universe of the space, so for these sheaves of `ℤ`-modules `B` and its model space live in `Type`.
+
+## Main results
+
+* `IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`: `δ[t] = 0` when
+  `π` has a smooth section.
+
+## References
+
+* J. J. Duistermaat, *On global action-angle coordinates*, Comm. Pure Appl. Math. 33 (1980),
+  687–706, Section 2.
+* N. T. Zung, *Symplectic topology of integrable Hamiltonian systems, II: Topological
+  classification*, Compositio Math. 138 (2003), 125–156, Section 2.3.
+* R. Sjamaar, *Hans Duistermaat's contributions to Poisson geometry*, Bull. Braz. Math. Soc. 42
+  (2011), 783–803, Section 2.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory
+open scoped ContDiff Manifold
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
+
+variable {E H M H' : Type*} {F : Type} {B : Type}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
+  {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
+  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B] [BoundarylessManifold J B]
+  [CompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
+
+/-- **The connecting map kills the Lagrangian class of a fibration with a section.** If a regular
+Lagrangian torus fibration `π` over a compact base has a smooth section `s₀`, the image of its
+Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanishes: the Lagrangian class
+is the class of the closed two-form `s₀^* σ`. -/
+theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
+    (hs₀m : ContMDiff J I ∞ s₀) :
+    (closedFormModSequence_shortExact J (h.periodLatticeFamily hσc)).cechCohomologyδ 1
+      (h.lagrangianClass hσc) = 0 :=
+  (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
+    cechCohomologyδ_primitiveCechClass J _ (hσc.mpullback s₀ hs₀m)
+
+end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

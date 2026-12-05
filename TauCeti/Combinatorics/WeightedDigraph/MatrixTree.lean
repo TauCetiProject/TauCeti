@@ -31,6 +31,9 @@ identity behind the Markov chain tree theorem.
 * `TauCeti.det_submatrix_outLaplacian`: the directed matrix-tree theorem (Tutte), for the
   principal minors of the out-degree Laplacian.
 * `TauCeti.adjugate_outLaplacian`: the adjugate form, `adj L i j = arborescenceSum w j`.
+* `TauCeti.det_submatrix_diagonal_sub_of`: the principal minors of the in-degree Laplacian
+  `diagonal (fun v ↦ ∑ u, w u v) - of w` are the arborescence sums of the transposed weights
+  `fun u v ↦ w v u`, which count the spanning arborescences in which the root reaches every vertex.
 * `TauCeti.arborescenceSum_vecMul_outLaplacian_eq_zero`: `τ L = 0` for the row vector `τ` of
   arborescence sums.
 * `TauCeti.arborescenceSum_vecMul_of_mem_rowStochastic`: `τ P = τ` for a row-stochastic matrix
@@ -214,6 +217,17 @@ theorem adjugate_outLaplacian (w : V → V → R) (i j : V) :
     (outLaplacian w).adjugate i j = arborescenceSum w j := by
   rw [adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero _ (fun k _ ↦ sum_outLaplacian_apply w k),
     adjugate_apply_self_eq_det_submatrix, det_submatrix_outLaplacian]
+
+/-- **The directed matrix-tree theorem for diverging arborescences.** Over a commutative ring,
+the determinant of the in-degree Laplacian `diagonal (fun v ↦ ∑ u, w u v) - of w` with the row
+and the column of `r` deleted is the arborescence sum of the transposed weights
+`fun u v ↦ w v u` at `r`: the weighted sum of the spanning arborescences in which `r` reaches
+every vertex, an arc from `p v` to `v` having the weight `w (p v) v`. -/
+theorem det_submatrix_diagonal_sub_of (w : V → V → R) (r : V) :
+    ((diagonal (fun v ↦ ∑ u, w u v) - of w).submatrix ((↑) : {v // v ≠ r} → V) (↑)).det =
+      arborescenceSum (fun u v ↦ w v u) r := by
+  rw [← transpose_outLaplacian_swap, ← transpose_submatrix, det_transpose,
+    det_submatrix_outLaplacian]
 
 /-- The row vector of arborescence sums is a left null vector of the out-degree Laplacian:
 `∑ u, τ u * L u v = 0` for every `v`, where `τ r = arborescenceSum w r`. -/

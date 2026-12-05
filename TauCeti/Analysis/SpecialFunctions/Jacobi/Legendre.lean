@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
+import TauCeti.RingTheory.Polynomial.Jacobi.Recurrence
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
@@ -24,10 +25,14 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 ## Main results
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
+* `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
+* `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
+  polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
+  recurrence of the Jacobi polynomials.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, Table 18.3.1 and equation 18.5.5.
+* NIST Digital Library of Mathematical Functions, Table 18.3.1 and equations 18.5.5, 18.9.1, 18.9.2.
 -/
 
 public section
@@ -62,5 +67,38 @@ theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
   generalize ((shiftedLegendre n).map (Int.castRingHom ℝ)).comp (C (1 / 2) * (1 - X)) = P
   field_simp
   linear_combination P.eval x * h1
+
+/-- The shifted Legendre polynomial is the Jacobi polynomial with parameters `0, 0`,
+composed with `1 - 2X`. -/
+theorem shiftedLegendre_map_eq_jacobi_comp (n : ℕ) :
+    (shiftedLegendre n).map (Int.castRingHom ℝ) =
+      (jacobi (0 : ℝ) 0 n).comp (1 - 2 * X) := by
+  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, comp_assoc]
+  have hcomp : (C (1 / 2 : ℝ) * (1 - X)).comp (1 - 2 * X) = X := by
+    simp only [mul_comp, C_comp, sub_comp, one_comp, X_comp]
+    have hsub : (1 : ℝ[X]) - (1 - 2 * X) = C 2 * X := by simp only [map_ofNat]; ring
+    rw [hsub, ← mul_assoc, ← C_mul]
+    norm_num
+  rw [hcomp, comp_X]
+
+/-- **Bonnet's recurrence** for the shifted Legendre polynomials
+(DLMF 18.9.1, 18.9.2 at `α = β = 0`, in the variable `(1 - x)/2`):
+`(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`. -/
+theorem shiftedLegendre_succ_succ (n : ℕ) :
+    ((n : ℤ[X]) + 2) * shiftedLegendre (n + 2) =
+      (2 * (n : ℤ[X]) + 3) * (1 - 2 * X) * shiftedLegendre (n + 1) -
+        ((n : ℤ[X]) + 1) * shiftedLegendre n := by
+  refine map_injective (Int.castRingHom ℝ) Int.cast_injective ?_
+  have hJ := congrArg (fun p => p.comp (1 - 2 * X)) (jacobi_succ_succ (0 : ℝ) 0 n)
+  simp only [sub_comp, mul_comp, add_comp, C_comp, X_comp,
+    ← shiftedLegendre_map_eq_jacobi_comp] at hJ
+  simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast,
+    Polynomial.map_ofNat, Polynomial.map_one, Polynomial.map_X]
+  simp only [map_mul, map_add, map_natCast, map_ofNat, map_zero, map_one, add_zero,
+    zero_pow two_ne_zero, sub_zero] at hJ
+  have hne : (4 * ((n : ℝ[X]) + 1) * ((n : ℝ[X]) + 2)) ≠ 0 := by
+    exact_mod_cast (by positivity : (4 * (n + 1) * (n + 2) : ℕ) ≠ 0)
+  refine mul_left_cancel₀ hne ?_
+  linear_combination hJ
 
 end Polynomial
