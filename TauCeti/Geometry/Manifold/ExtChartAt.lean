@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Sets.Compacts
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -110,7 +111,8 @@ applies even when the manifold has boundary.
   sets, subordinate to any given open cover.
 * `TauCeti.CompactChartAtlas`: a finite family of compact coordinate sets whose relative interiors
   cover `M`; `TauCeti.CompactChartAtlas.instNonempty` provides one on a compact manifold modelled
-  on a locally compact space.
+  on a locally compact space, and conversely a nonempty manifold with one is modelled on a locally
+  compact vector space (`TauCeti.CompactChartAtlas.locallyCompactSpace`).
 * `TauCeti.exists_locallyFinite_compact_extChartAt_cover`: a locally finite compact coordinate
   cover of a locally compact, sigma-compact Hausdorff manifold.
 * `Topology.IsInducing.exists_isOpen_extChartAt_prodMk_mem`: along an inducing map out of a
@@ -1032,6 +1034,14 @@ theorem CompactChartAtlas.piece_cover (A : CompactChartAtlas I M) (y : M) :
       (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
         (extChartAt I (A.center i)).target) ∈ A.piece i :=
   (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩
+
+/-- The model vector space of a nonempty manifold with a compact chart atlas is locally compact: a
+piece of the atlas is a compact neighbourhood in it. -/
+theorem CompactChartAtlas.locallyCompactSpace [Nonempty M] (A : CompactChartAtlas I M) :
+    LocallyCompactSpace E := by
+  obtain ⟨y⟩ := ‹Nonempty M›
+  obtain ⟨i, _, hy⟩ := A.interior_cover y
+  exact I.locallyCompactSpace_of_nonempty_interior_extChartAt_target (A.piece i).isCompact ⟨_, hy⟩
 
 /-- **Existence of compact chart atlases.** A compact manifold modelled on a locally compact space
 has a compact chart atlas. -/

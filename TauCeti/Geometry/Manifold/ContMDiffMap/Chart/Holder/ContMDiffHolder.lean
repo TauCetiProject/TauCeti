@@ -99,14 +99,10 @@ theorem forall_memChartHolder_iff_contMDiffHolder (A : CompactChartAtlas I M) (h
   constructor
   · intro h
     refine contMDiffHolder_iff.2 fun x ↦ ?_
-    -- A piece is a compact neighbourhood in `E`, so `E` is finite-dimensional by Riesz's theorem.
-    have : FiniteDimensional ℝ E := by
-      obtain ⟨i, _, hxi⟩ := A.interior_cover x
-      have hval := (isOpen_extChartAt_target (I := I) (A.center i)).isOpenEmbedding_subtypeVal
-      have := ((A.piece i).isCompact.image continuous_subtypeVal)
-        |>.locallyCompactSpace_of_mem_nhds_of_addGroup
-          (hval.isOpenMap.image_mem_nhds (mem_interior_iff_mem_nhds.1 hxi))
-      exact .of_locallyCompactSpace ℝ
+    -- `E` is locally compact, hence finite-dimensional by Riesz's theorem.
+    have : Nonempty M := ⟨x⟩
+    have := A.locallyCompactSpace
+    have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
     set z₀ := extChartAt I x x
     obtain ⟨ε, hε, hεT⟩ := Metric.mem_nhdsWithin_iff.1 (extChartAt_target_mem_nhdsWithin (I := I) x)
     have hsub : range I ∩ Metric.closedBall z₀ (ε / 2) ⊆ (extChartAt I x).target :=
