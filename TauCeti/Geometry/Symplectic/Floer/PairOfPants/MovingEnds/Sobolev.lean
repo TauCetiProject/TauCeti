@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Topology.Separation.Basic
 
@@ -396,14 +397,14 @@ private theorem lintegral_ends_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
       (fun s hs ↦ by linarith [mem_Ioi.1 hs]) fun ζ _ ↦ hd _).trans ?_
     rw [ENNReal.ofReal_mul (hM0 i)]
     gcongr
-    exact setLIntegral_Ioi_prod_Ico_le (integrableOn_sobolevDensity_comp_realChart_of_movingEnds ha
-      hξ hξc hξU i T) fun ζ ↦ sobolevDensity_nonneg _ ζ
+    exact setLIntegral_Ioi_prod_Ico_le (integrableOn_sobolevDensity_comp_realChart_of_movingEnds hξ
+      hξc hξU i T) fun ζ ↦ sobolevDensity_nonneg _ ζ
   · refine (lintegral_image_positiveEndChart_inf_le hc measurableSet_Ioi
       (fun s hs ↦ by linarith [mem_Ioi.1 hs]) fun ζ _ ↦ hd _).trans ?_
     rw [ENNReal.ofReal_mul (p := (4 * Fintype.card ι + 1) * (20 * π ^ 2)) (by positivity)]
     gcongr
     exact setLIntegral_Ioi_prod_Ico_le
-      (integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds ha hξ hξc hξU T)
+      (integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hξ hξc T)
       fun ζ ↦ sobolevDensity_nonneg _ ζ
 
 /-- **The weighted energy, from the energy of the semi-Fredholm estimate.** Let the discs

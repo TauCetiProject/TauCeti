@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -186,9 +187,9 @@ private theorem setIntegral_norm_sq_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
     · exact (injOn_realChart_add_mul_cylindricalEndLift (ha i)).mono
         (prod_mono subset_rfl (by rw [zero_add]))
   · rcases o with _ | i
-    · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds ha hJ hu
+    · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds hJ hu
         hg hgc hgU T).const_mul _
-    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds ha hJ hu hg hgc
+    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds hJ hu hg hgc
         hgU i T).const_mul _
   · simp only [Fintype.sum_option, integral_const_mul, ← Finset.mul_sum, Φ, Option.elim]
     ring
