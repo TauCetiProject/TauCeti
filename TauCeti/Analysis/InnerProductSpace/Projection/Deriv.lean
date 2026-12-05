@@ -74,10 +74,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 namespace TauCeti
 
+/-- For `a ⊥ v`, the operator `‖v‖⁻² (a ⊗ v* + v ⊗ a*)` has norm `‖a‖ / ‖v‖`. -/
+private theorem norm_inv_norm_sq_smul_rankOne_add_rankOne {a v : E} (h : ⟪a, v⟫ = 0) :
+    ‖(‖v‖ ^ 2)⁻¹ • (rankOne ℝ a v + rankOne ℝ v a)‖ = ‖a‖ / ‖v‖ := by
+  rw [norm_smul, norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow, norm_norm]
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  field_simp
+
 /-- **The derivative of the projection onto the line `ℝ ∙ v`** in the direction `w`:
 `ξ ↦ ‖v‖⁻² (⟪v, ξ⟫ a + ⟪a, ξ⟫ v)`, where `a` is the part of `w` orthogonal to `v`. It is the
 derivative of `u ↦ (ℝ ∙ u).starProjection` at every `v ≠ 0`
-(`TauCeti.hasFDerivAt_starProjection_span_singleton`), and it is zero at `v = 0`. -/
+(`TauCeti.hasFDerivAt_starProjection_span_singleton`), and it is zero at `v = 0`
+(`TauCeti.starProjectionSpanSingletonFDeriv_zero`). -/
 def starProjectionSpanSingletonFDeriv (v : E) : E →L[ℝ] E →L[ℝ] E :=
   LinearMap.mkContinuous
     { toFun := fun w ↦ (‖v‖ ^ 2)⁻¹ • (rankOne ℝ ((ℝ ∙ v)ᗮ.starProjection w) v +
@@ -91,16 +100,10 @@ def starProjectionSpanSingletonFDeriv (v : E) : E →L[ℝ] E →L[ℝ] E :=
         simp only [map_smul, add_apply, smul_apply, rankOne_apply, RingHom.id_apply]
         module }
     ‖v‖⁻¹ fun w ↦ by
-      have h := inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, norm_smul,
-        norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow, Real.norm_eq_abs,
-        abs_norm]
-      rcases eq_or_ne v 0 with rfl | hv
-      · simp
-      have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-      calc (‖v‖ ^ 2)⁻¹ * (‖(ℝ ∙ v)ᗮ.starProjection w‖ * ‖v‖)
-          = ‖v‖⁻¹ * ‖(ℝ ∙ v)ᗮ.starProjection w‖ := by field_simp
-        _ ≤ ‖v‖⁻¹ * ‖w‖ := by gcongr; exact (ℝ ∙ v)ᗮ.norm_starProjection_apply_le w
+      rw [LinearMap.coe_mk, AddHom.coe_mk, norm_inv_norm_sq_smul_rankOne_add_rankOne
+        (inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w), div_eq_inv_mul]
+      gcongr
+      exact (ℝ ∙ v)ᗮ.norm_starProjection_apply_le w
 
 /-- The value of `TauCeti.starProjectionSpanSingletonFDeriv`: the derivative of the projection
 onto `ℝ ∙ v` in the direction `w` is `‖v‖⁻² (a ⊗ v* + v ⊗ a*)` for the part `a` of `w`
@@ -122,30 +125,30 @@ theorem starProjectionSpanSingletonFDeriv_apply_apply (v w ξ : E) :
 projection onto `ℝ ∙ v` in the direction `w` sends `v` to the part of `w` orthogonal to `v`. -/
 theorem starProjectionSpanSingletonFDeriv_apply_self {v : E} (hv : v ≠ 0) (w : E) :
     starProjectionSpanSingletonFDeriv v w v = (ℝ ∙ v)ᗮ.starProjection w := by
-  have h := inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w
-  have hv' : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hv)
-  rw [starProjectionSpanSingletonFDeriv_apply_apply, h, zero_smul, add_zero,
-    real_inner_self_eq_norm_sq, smul_smul, inv_mul_cancel₀ hv', one_smul]
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  simp [smul_smul, hv']
 
 /-- **Moving `v` along its own line does not move the line**: the derivative of the projection
 onto `ℝ ∙ v` in the direction `v` vanishes. -/
+@[simp]
 theorem starProjectionSpanSingletonFDeriv_apply_self_left (v : E) :
     starProjectionSpanSingletonFDeriv v v = 0 := by
-  rw [starProjectionSpanSingletonFDeriv_apply,
-    Submodule.starProjection_orthogonal_val, Submodule.starProjection_eq_self_iff.2
-      (Submodule.mem_span_singleton_self v), sub_self, map_zero, map_zero,
-    zero_apply, add_zero, smul_zero]
+  simp [starProjectionSpanSingletonFDeriv_apply, Submodule.starProjection_orthogonal_val,
+    Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self v)]
+
+/-- The derivative of the projection onto the line spanned by `0` is zero. -/
+@[simp]
+theorem starProjectionSpanSingletonFDeriv_zero :
+    starProjectionSpanSingletonFDeriv (0 : E) = 0 := by
+  ext w ξ
+  simp
 
 /-- **The norm of the derivative of the projection onto a moving line**: the derivative in the
 direction `w` has operator norm `‖a‖ / ‖v‖`, where `a` is the part of `w` orthogonal to `v`. -/
 theorem norm_starProjectionSpanSingletonFDeriv_apply (v w : E) :
-    ‖starProjectionSpanSingletonFDeriv v w‖ = ‖(ℝ ∙ v)ᗮ.starProjection w‖ / ‖v‖ := by
-  have h := inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w
-  rw [starProjectionSpanSingletonFDeriv_apply, norm_smul,
-    norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow, Real.norm_eq_abs, abs_norm]
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  field_simp
+    ‖starProjectionSpanSingletonFDeriv v w‖ = ‖(ℝ ∙ v)ᗮ.starProjection w‖ / ‖v‖ :=
+  norm_inv_norm_sq_smul_rankOne_add_rankOne
+    (inner_starProjection_orthogonal_singleton_eq_zero (𝕜 := ℝ) v w)
 
 /-- The derivative of the projection onto `ℝ ∙ v` in the direction `w` has norm at most
 `‖w‖ / ‖v‖`. -/
@@ -186,16 +189,9 @@ theorem hasFDerivAt_starProjection_span_singleton {v : E} (hv : v ≠ 0) :
   ext w ξ
   -- `innerSL_apply_apply` for the real-bilinear reading of `innerSL ℝ`.
   have hinner_apply (a b : E) : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) a b = ⟪a, b⟫ := rfl
-  simp only [starProjectionSpanSingletonFDeriv_apply_apply,
-    Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton]
-  simp only [RCLike.ofReal_real_eq_id, id_eq, inner_sub_left, real_inner_smul_left, smul_add,
-    comp_smul, add_apply, smul_apply, comp_apply, compL_apply, ContinuousLinearEquiv.coe_coe,
-    flip_apply, smulRight_apply, hinner_apply, toSpanSingleton_apply, smul_eq_mul, mul_neg,
-    smul_neg, nsmul_eq_mul, Nat.cast_ofNat, neg_smul, toSpanSingletonCLE_apply_apply, neg_apply]
-  match_scalars
-  · field_simp
-  · field_simp
-    ring
+  simp [Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton,
+    inner_sub_left, real_inner_smul_left, hinner_apply]
+  module
 
 /-- **The projection onto the hyperplane `(ℝ ∙ u)ᗮ` is differentiable in `u ≠ 0`**, with
 derivative the negative of that of the projection onto `ℝ ∙ u`. -/

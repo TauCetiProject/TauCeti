@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 
@@ -106,14 +106,9 @@ theorem isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv_sqrt {γ γ' : �
   refine (isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv hγ hγ').trans ?_
   have hsq : (fun s : ℝ ↦ s ^ 2) =O[atTop] fun s ↦ ‖γ s‖⁻¹ := by
     simpa using hγ₂.inv_rev hγ.eq_zero_imp
-  obtain ⟨c, hc⟩ := hsq.bound
-  refine IsBigO.of_bound √c ?_
-  filter_upwards [hc, eventually_ge_atTop 0] with s hs hs0
-  rw [Real.norm_eq_abs, abs_of_nonneg hs0, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
-  calc s = √(s * s) := (Real.sqrt_mul_self hs0).symm
-    _ ≤ √(c * ‖γ s‖⁻¹) := Real.sqrt_le_sqrt (by
-        simpa [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg s), sq] using hs)
-    _ = √c * √‖γ s‖⁻¹ := Real.sqrt_mul' _ (inv_nonneg.2 (norm_nonneg _))
+  exact ((isBigO_abs_right.2 (isBigO_refl _ _)).congr_right
+    fun s ↦ (Real.sqrt_sq_eq_abs s).symm).trans
+      (hsq.sqrt (Eventually.of_forall fun _ ↦ inv_nonneg.2 (norm_nonneg _)))
 
 /-- **The weighted longitudinal derivative, up to `σ Π ξ'`, is controlled by `σ^{1/2}`.** If
 `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, there is a constant `C` such that eventually, for
