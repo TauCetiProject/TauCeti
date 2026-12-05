@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.MarkedModel.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Localization
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
@@ -160,21 +161,12 @@ theorem isIntegral_generic : IsIntegral C :=
 include F in
 /-- The generic curve of a genus-one fibration is proper over the function field of the base. -/
 theorem isProper_generic : IsProper (C ↘ Spec (.of B.functionField)) :=
-  MorphismProperty.of_isPullback (P := @IsProper) F.isPullback F.isProper_toBase
+  F.toMarkedModel.isProper_toK
 
 /-- The structure morphism of a genus-one fibration is surjective. -/
-instance surjective_toBase : Surjective F.toBase := by
-  -- The range contains the generic point of the base, since the generic curve is nonempty, and
-  -- it is closed, since the fibration is proper.
+instance surjective_toBase : Surjective F.toBase :=
   have := F.isIntegral_generic
-  obtain ⟨c⟩ : Nonempty C := inferInstance
-  have hη : F.toBase (F.genericι c) = genericPoint B := by
-    rw [← Scheme.Hom.comp_apply, F.genericι_toBase, Scheme.Hom.comp_apply,
-      Subsingleton.elim ((C ↘ Spec (.of B.functionField)) c) (IsLocalRing.closedPoint _),
-      Scheme.fromSpecStalk_closedPoint]
-  have : IsDominant F.toBase := ⟨Dense.mono (Set.singleton_subset_iff.mpr ⟨_, hη⟩)
-    (dense_iff_closure_eq.mpr (genericPoint_spec B).def)⟩
-  exact surjective_of_isDominant_of_isClosed_range _ F.toBase.isClosedMap.isClosed_range
+  F.toMarkedModel.surjective_toBase
 
 /-! ### Localization at a point of the base -/
 
@@ -220,27 +212,30 @@ smooth over the function field of the base. -/
 def IsElliptic : Prop :=
   Smooth (pullback.snd F.toBase (B.fromSpecStalk (genericPoint B)))
 
+/-- Ellipticity is smoothness of the generic fibre projection. -/
+theorem isElliptic_def :
+    F.IsElliptic ↔ Smooth (pullback.snd F.toBase (B.fromSpecStalk (genericPoint B))) :=
+  Iff.rfl
+
 /-- A genus-one fibration is elliptic exactly when its generic curve is smooth over the function
 field of the base. -/
-theorem isElliptic_iff : F.IsElliptic ↔ Smooth (C ↘ Spec (.of B.functionField)) := by
-  rw [IsElliptic, ← F.genericFiberIso_hom_toK]
-  constructor
-  · intro h
-    rw [← Iso.inv_hom_id_assoc F.genericFiberIso (C ↘ Spec (.of B.functionField))]
-    infer_instance
-  · intro h
-    infer_instance
+theorem isElliptic_iff : F.IsElliptic ↔ Smooth (C ↘ Spec (.of B.functionField)) :=
+  F.isElliptic_def.trans (F.toMarkedModel.genericFiber_property_iff @Smooth)
 
 /-- A genus-one fibration is **quasielliptic** when it is not elliptic, that is, when its generic
 curve is regular but not smooth. -/
 def IsQuasielliptic : Prop :=
   ¬ F.IsElliptic
 
+/-- A genus-one fibration is quasielliptic exactly when it is not elliptic. -/
+theorem isQuasielliptic_iff_not_isElliptic : F.IsQuasielliptic ↔ ¬ F.IsElliptic :=
+  Iff.rfl
+
 /-- A genus-one fibration is quasielliptic exactly when its generic curve is not smooth over the
 function field of the base. -/
 theorem isQuasielliptic_iff :
     F.IsQuasielliptic ↔ ¬ Smooth (C ↘ Spec (.of B.functionField)) :=
-  F.isElliptic_iff.not
+  F.isQuasielliptic_iff_not_isElliptic.trans F.isElliptic_iff.not
 
 /-! ### Relative minimality -/
 
@@ -249,6 +244,12 @@ its total space is vertical, that is, contained in a fibre of the structure morp
 def IsRelativelyMinimal : Prop :=
   ∀ E : F.total.IdealSheafData, E.IsExceptionalCurveOfFirstKind →
     ∀ b : B, ¬ (E.support : Set F.total) ⊆ F.toBase ⁻¹' {b}
+
+/-- Relative minimality excludes exceptional curves of the first kind in each fibre. -/
+theorem isRelativelyMinimal_iff : F.IsRelativelyMinimal ↔
+    ∀ E : F.total.IdealSheafData, E.IsExceptionalCurveOfFirstKind →
+      ∀ b : B, ¬ (E.support : Set F.total) ⊆ F.toBase ⁻¹' {b} :=
+  Iff.rfl
 
 /-- An exceptional curve of the first kind on the total space of a genus-one fibration does not lie
 in the generic fibre: if it lies in the fibre over `b`, then `b` is not the generic point of the
