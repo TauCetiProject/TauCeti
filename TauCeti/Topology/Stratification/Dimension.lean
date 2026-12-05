@@ -178,7 +178,7 @@ theorem exists_isOpen_continuousOn_injOn_of_mem (h : IsManifoldBoundaryPair Y B 
   rcases (isManifoldBoundaryPair_iff.1 h).2 x hx with
     ⟨m, -, e, hxe, heB⟩ | ⟨m, hm, e, hxe, heB⟩
   · exact (heB _ hxe hxB).elim
-  obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
+  obtain ⟨O, hO, φ, hφc, hφ, hφinj⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
   -- The coordinates along the hyperplane `x₀ = 0` of the half-space.
   refine ⟨m, hm, O, hO, (hφ x hx).2.1 hxe, fun y ↦ EuclideanHalfSpace.boundaryProj m (φ y),
     EuclideanHalfSpace.continuous_boundaryProj.comp_continuousOn hφc, ?_⟩
@@ -193,7 +193,8 @@ theorem exists_isOpen_continuousOn_injOn_of_mem (h : IsManifoldBoundaryPair Y B 
     rw [← EuclideanHalfSpace.boundaryParam_boundaryProj hy0,
       ← EuclideanHalfSpace.boundaryParam_boundaryProj hz0]
     simpa using congrArg (EuclideanHalfSpace.boundaryParam m) hyz
-  exact congrArg Subtype.val (e.injOn hys hzs heq)
+  rw [← (hφ y (h.subset hy.2)).1, ← (hφ z (h.subset hz.2)).1] at heq
+  exact hφinj e.injOn ⟨hy.1, h.subset hy.2⟩ ⟨hz.1, h.subset hz.2⟩ heq
 
 /-- Let `(Y₁, B₁)` and `(Y₂, B₂)` be manifolds with boundary of dimensions `n₁` and `n₂` whose
 interior `Y₁ \ B₁` lies in the boundary `B₂`, and let `x ∈ Y₁ \ B₁`. Near `x` the boundary
@@ -280,18 +281,15 @@ private theorem exists_isOpen_continuousOn_injOn_notMem_interior
         ∀ y ∈ O ∩ B, G y ∉ interior (G '' (O ∩ Y)) := by
   rcases (isManifoldBoundaryPair_iff.1 h).2 x hx with
     ⟨m, hm, e, hxe, heB⟩ | ⟨m, hm, e, hxe, heB⟩
-  · obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
-    refine ⟨m, hm, O, hO, (hφ x hx).2.1 hxe, φ, hφc, fun y hy z hz hyz ↦ ?_,
+  · obtain ⟨O, hO, φ, hφc, hφ, hφinj⟩ :=
+      e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
+    exact ⟨m, hm, O, hO, (hφ x hx).2.1 hxe, φ, hφc, hφinj e.injOn,
       fun y hy ↦ (heB _ ((hφ y (h.subset hy.2)).2.2 hy.1) hy.2).elim⟩
-    rw [(hφ y hy.2).1, (hφ z hz.2).1] at hyz
-    exact congrArg Subtype.val (e.injOn ((hφ y hy.2).2.2 hy.1) ((hφ z hz.2).2.2 hz.1) hyz)
-  · obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
+  · obtain ⟨O, hO, φ, hφc, hφ, hφinj⟩ :=
+      e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
     refine ⟨m + 1, by omega, O, hO, (hφ x hx).2.1 hxe, fun y ↦ (φ y).val,
-      continuous_subtypeVal.comp_continuousOn hφc, fun y hy z hz hyz ↦ ?_, ?_⟩
-    · dsimp only at hyz
-      rw [(hφ y hy.2).1, (hφ z hz.2).1] at hyz
-      exact congrArg Subtype.val
-        (e.injOn ((hφ y hy.2).2.2 hy.1) ((hφ z hz.2).2.2 hz.1) (Subtype.ext hyz))
+      continuous_subtypeVal.comp_continuousOn hφc,
+      Subtype.val_injective.comp_injOn (hφinj e.injOn), ?_⟩
     · rintro y ⟨hyO, hyB⟩ hint
       have hy := h.subset hyB
       -- The image lies in the closed half-space, whose interior is the open half `0 < x₀`.
@@ -407,7 +405,7 @@ private theorem exists_boundaryCoord (h : IsManifoldBoundaryPair Y B n) {x : X} 
   rcases (isManifoldBoundaryPair_iff.1 h).2 x hxY with
     ⟨m, -, e, hxe, heB⟩ | ⟨m, hm, e, hxe, heB⟩
   · exact (heB _ hxe hx).elim
-  obtain ⟨O, hO, φ, hφc, hφ⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
+  obtain ⟨O, hO, φ, hφc, hφ, -⟩ := e.continuousOn.exists_isOpen_continuousOn_eq e.open_source
   -- `q (u, a)` is the point of the half-space with coordinates `u` along the hyperplane and normal
   -- coordinate `max a 0`.
   let q : EuclideanSpace ℝ (Fin m) × ℝ → EuclideanHalfSpace (m + 1) :=
@@ -782,13 +780,22 @@ theorem dim_eq_of_lt [Preorder S] (h : IsCellLikeOn σ U dim) (hU : IsManifoldBo
   le_antisymm (h.dim_le_of_isManifoldBoundaryPair hU hx ht.le)
     (hdim ▸ h.dim_lt_of_lt hx ht)
 
+/-- In a cell-like stratification on a manifold with boundary `(U, B)` of dimension `n`, let the
+stratum of `x ∈ U` have dimension `n`. Then its closed stratum is a manifold of dimension `n` in `U`
+with `x` interior to it: `x ∉ B`, and the points of `U` in the stratum of `x` form a neighbourhood
+of `x` in `U`. -/
+private theorem notMem_and_diff_mem_nhdsWithin_of_dim_eq [Preorder S] (h : IsCellLikeOn σ U dim)
+    (hU : IsManifoldBoundaryPair U B n) (hx : x ∈ U) (hdim : dim (σ x) = n) :
+    x ∉ B ∧ (U ∩ σ ⁻¹' Iic (σ x)) \ (U ∩ σ ⁻¹' Iio (σ x)) ∈ 𝓝[U] x :=
+  (hdim ▸ isCellLikeOn_iff.1 h (σ x)).notMem_and_diff_mem_nhdsWithin hU ⟨hx, le_rfl⟩
+    (fun hx' ↦ lt_irrefl _ hx'.2)
+    (Filter.mem_of_superset self_mem_nhdsWithin inter_subset_left)
+
 /-- **Top strata miss the boundary.** In a cell-like stratification on a manifold with boundary
 `(U, B)` of dimension `n`, a point of `U` whose stratum has dimension `n` does not lie in `B`. -/
 theorem notMem_of_dim_eq [Preorder S] (h : IsCellLikeOn σ U dim) (hU : IsManifoldBoundaryPair U B n)
     (hx : x ∈ U) (hdim : dim (σ x) = n) : x ∉ B :=
-  ((hdim ▸ isCellLikeOn_iff.1 h (σ x)).notMem_and_diff_mem_nhdsWithin hU ⟨hx, le_rfl⟩
-    (fun hx' ↦ lt_irrefl _ hx'.2)
-    (Filter.mem_of_superset self_mem_nhdsWithin inter_subset_left)).1
+  (h.notMem_and_diff_mem_nhdsWithin_of_dim_eq hU hx hdim).1
 
 variable [PartialOrder S]
 
@@ -802,10 +809,8 @@ theorem dim_eq_iff_preimage_singleton_mem_nhdsWithin (h : IsCellLikeOn σ U dim)
     (hU.le_of_mem_nhdsWithin (isCellLikeOn_iff.1 h (σ x)) hx (Filter.inter_mem
       self_mem_nhdsWithin (Filter.mem_of_superset hnhds fun _ hy ↦ (mem_singleton_iff.1 hy).le)))⟩
   -- The closed stratum of `x` is a manifold of dimension `n` in `U`, and `x` is interior to it.
-  obtain ⟨-, hnhds⟩ := (hdim ▸ isCellLikeOn_iff.1 h (σ x)).notMem_and_diff_mem_nhdsWithin hU
-    ⟨hx, le_rfl⟩ (fun hx' ↦ lt_irrefl _ hx'.2)
-    (Filter.mem_of_superset self_mem_nhdsWithin inter_subset_left)
-  exact Filter.mem_of_superset hnhds fun _ hy ↦ eq_of_mem_diff hy
+  exact Filter.mem_of_superset (h.notMem_and_diff_mem_nhdsWithin_of_dim_eq hU hx hdim).2
+    fun _ hy ↦ eq_of_mem_diff hy
 
 /-- **Top strata are open.** In a cell-like stratification on a manifold with boundary `(U, B)` of
 dimension `n`, every stratum of dimension `n` is open in `U`. -/
