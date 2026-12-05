@@ -234,8 +234,9 @@ private theorem memLp_gradient_and_integral_inner_gradient_eq_zero
 /-- **The energy identity for a difference at one time.** Let `w₁, w₂ ∈ Hˢ`, `s > d / 2 + 1`,
 represent divergence-free real fields `U₁, U₂`, and let `w₁', w₂' ∈ H^{s-1}` represent
 `-((Uᵢ·∇)Uᵢ + ∇qᵢ)` for differentiable `qᵢ`. Then, with `W = U₁ - U₂`, the `L²` inner product of
-`w₁ - w₂` and `w₁' - w₂'` is `-∫ ⟪W, (W·∇)U₂⟫`. -/
-private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
+`w₁ - w₂` and `w₁' - w₂'` is `-∫ ⟪W, (W·∇)U₂⟫`, and its real part is at most
+`‖∇U₂‖_∞ ‖w₁ - w₂‖²`. -/
+private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
     {w₁ w₂ : H^{s}(E, WithLp 2 (Complexification E))}
     {w₁' w₂' : H^{s - 1}(E, WithLp 2 (Complexification E))} {U₁ U₂ : E → E} {q₁ q₂ : E → ℝ}
     (hw₁ : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₁ x =
@@ -253,10 +254,17 @@ private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s
         (by linarith)) (w₁ - w₂),
       BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
         (by linarith)) (w₁' - w₂')⟫_ℂ =
-      ((-∫ x, ⟪U₁ x - U₂ x, fderiv ℝ U₂ x (U₁ x - U₂ x)⟫_ℝ : ℝ) : ℂ) := by
+      ((-∫ x, ⟪U₁ x - U₂ x, fderiv ℝ U₂ x (U₁ x - U₂ x)⟫_ℝ : ℝ) : ℂ) ∧
+    (⟪BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
+        (by linarith)) (w₁ - w₂),
+      BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
+        (by linarith)) (w₁' - w₂')⟫_ℂ).re ≤
+      lpNorm (fderiv ℝ U₂) ∞ volume * ‖BesselPotentialSpace.inclusionLp (p := 2)
+        (nonneg_of_finrank_lt_two_mul (E := E) (by linarith)) (w₁ - w₂)‖ ^ 2 := by
   -- Write `(U₁·∇)U₁ - (U₂·∇)U₂ = (U₁·∇)W + (W·∇)U₂`. The transport term `⟪W, (U₁·∇)W⟫`
   -- integrates to zero because `U₁` is bounded and divergence-free, and the pressure term because
-  -- `∇(q₁ - q₂)` is a square integrable gradient and `W` is divergence-free.
+  -- `∇(q₁ - q₂)` is a square integrable gradient and `W` is divergence-free. The remaining term
+  -- `-∫ ⟪W, (W·∇)U₂⟫` is then bounded pointwise, using the same integrability facts.
   have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
   have hU₁ : ContDiff ℝ 1 U₁ :=
     contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw₁
@@ -309,69 +317,21 @@ private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s
   rw [inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by linarith) hwW hwΦ,
     integral_congr_ae (.of_forall hΦ), integral_sub hf₁ (hi hB₂), integral_sub hf₂ (hi hB₁),
     integral_neg, hpres, htrans, neg_zero, sub_zero, zero_sub]
-  rfl
-
-/-- **The energy inequality for a difference at one time.** In the setting of
-`inner_inclusionLp_sub_eq`, `Re ⟪w₁ - w₂, w₁' - w₂'⟫ ≤ ‖∇U₂‖_∞ ‖w₁ - w₂‖²` in `L²`. -/
-private theorem re_inner_inclusionLp_sub_le (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
-    {w₁ w₂ : H^{s}(E, WithLp 2 (Complexification E))}
-    {w₁' w₂' : H^{s - 1}(E, WithLp 2 (Complexification E))} {U₁ U₂ : E → E} {q₁ q₂ : E → ℝ}
-    (hw₁ : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₁ x =
-      complexificationOfRealₗᵢ E (U₁ x))
-    (hw₂ : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₂ x =
-      complexificationOfRealₗᵢ E (U₂ x))
-    (hw₁' : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₁' x =
-      complexificationOfRealₗᵢ E (-(fderiv ℝ U₁ x (U₁ x) + ∇ q₁ x)))
-    (hw₂' : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₂' x =
-      complexificationOfRealₗᵢ E (-(fderiv ℝ U₂ x (U₂ x) + ∇ q₂ x)))
-    (hdiv₁ : ∀ x, LinearMap.trace ℝ E (fderiv ℝ U₁ x) = 0)
-    (hdiv₂ : ∀ x, LinearMap.trace ℝ E (fderiv ℝ U₂ x) = 0)
-    (hq₁ : Differentiable ℝ q₁) (hq₂ : Differentiable ℝ q₂) :
-    (⟪BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
-        (by linarith)) (w₁ - w₂),
-      BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
-        (by linarith)) (w₁' - w₂')⟫_ℂ).re ≤
-      lpNorm (fderiv ℝ U₂) ∞ volume * ‖BesselPotentialSpace.inclusionLp (p := 2)
-        (nonneg_of_finrank_lt_two_mul (E := E) (by linarith)) (w₁ - w₂)‖ ^ 2 := by
-  have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
-  have hU₁ : ContDiff ℝ 1 U₁ :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw₁
-  have hU₂ : ContDiff ℝ 1 U₂ :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw₂
-  set W : E → E := U₁ - U₂
-  have hwW (x : E) : BesselPotentialSpace.toZeroAtInfty hs₀ (w₁ - w₂) x =
-      complexificationOfRealₗᵢ E (W x) := by
-    rw [map_sub, sub_apply, hw₁, hw₂, ← map_sub]
-    rfl
-  have hW2 : MemLp W 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hwW
-  -- `∇U₂` is bounded, so `(W·∇)U₂` is square integrable.
-  obtain ⟨C, -, hC⟩ :=
-    exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E) (s := s)
-      (by linarith)
+  refine ⟨rfl, ?_⟩
+  -- Both sides are integrals over `E`: `-∫ ⟪W, (W·∇)U₂⟫ ≤ ‖∇U₂‖_∞ ∫ ‖W‖²`.
   have hD := ae_le_lpNorm_exponent_top (memLp_top_of_bound (μ := volume)
     (hU₂.continuous_fderiv one_ne_zero).aestronglyMeasurable _ (.of_forall (hC hw₂)))
-  have hDW : MemLp (fun x ↦ fderiv ℝ U₂ x (W x)) 2 volume :=
-    hW2.of_le_mul ((hU₂.continuous_fderiv one_ne_zero).clm_apply
-      (hU₁.continuous.sub hU₂.continuous)).aestronglyMeasurable <|
-        hD.mono fun x hx ↦ ((fderiv ℝ U₂ x).le_opNorm _).trans (by gcongr)
-  have hi {f : E → E} (hf : MemLp f 2 volume) : Integrable (fun x ↦ ⟪W x, f x⟫_ℝ) volume :=
-    (memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hW2 hf)).congr
-      (.of_forall fun x ↦ innerSL_apply_apply (𝕜 := ℝ) _ _)
-  -- Both sides are integrals over `E`: `-∫ ⟪W, (W·∇)U₂⟫ ≤ ‖∇U₂‖_∞ ∫ ‖W‖²`.
-  rw [inner_inclusionLp_sub_eq hs hw₁ hw₂ hw₁' hw₂' hdiv₁ hdiv₂ hq₁ hq₂, Complex.ofReal_re,
-    ← inner_self_eq_norm_sq (𝕜 := ℂ),
+  rw [Complex.ofReal_re, ← inner_self_eq_norm_sq (𝕜 := ℂ),
     inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hs₀ hwW hwW,
     RCLike.re_to_complex, Complex.ofReal_re, ← integral_neg, ← integral_const_mul]
-  refine integral_mono_ae (hi hDW).neg ((hi hW2).const_mul _) ?_
+  refine integral_mono_ae (hi hB₂).neg ((hi hW2).const_mul _) ?_
   filter_upwards [hD] with x hx
   rw [real_inner_self_eq_norm_sq]
-  calc -⟪U₁ x - U₂ x, fderiv ℝ U₂ x (U₁ x - U₂ x)⟫_ℝ
-      ≤ ‖U₁ x - U₂ x‖ * ‖fderiv ℝ U₂ x (U₁ x - U₂ x)‖ :=
-        (neg_le_abs _).trans (abs_real_inner_le_norm _ _)
-    _ ≤ ‖U₁ x - U₂ x‖ * (lpNorm (fderiv ℝ U₂) ∞ volume * ‖U₁ x - U₂ x‖) := by
+  calc -⟪W x, fderiv ℝ U₂ x (W x)⟫_ℝ ≤ ‖W x‖ * (lpNorm (fderiv ℝ U₂) ∞ volume * ‖W x‖) :=
+      (neg_le_abs _).trans <| (abs_real_inner_le_norm _ _).trans <| by
         gcongr
         exact ((fderiv ℝ U₂ x).le_opNorm _).trans (by gcongr)
-    _ = lpNorm (fderiv ℝ U₂) ∞ volume * ‖U₁ x - U₂ x‖ ^ 2 := by ring
+    _ = lpNorm (fderiv ℝ U₂) ∞ volume * ‖W x‖ ^ 2 := by ring
 
 namespace IsEulerHsSolution
 
@@ -438,10 +398,10 @@ theorem eLpNorm_eq (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc 
   have hφ (τ : ℝ) (hτ : τ ∈ Icc a b) :
       HasDerivWithinAt (fun τ ↦ ⟪g τ, g τ⟫_ℂ) 0 (Icc a b) τ := by
     have h0 : ⟪g τ, BesselPotentialSpace.inclusionLp h₀ (w' τ)⟫_ℂ = 0 := by
-      simpa using inner_inclusionLp_sub_eq hs (w₂ := 0) (w₂' := 0) (U₂ := fun _ ↦ 0)
+      simpa using (inner_inclusionLp_sub_eq_and_re_le hs (w₂ := 0) (w₂' := 0) (U₂ := fun _ ↦ 0)
         (q₂ := fun _ ↦ 0) (hu τ hτ) (fun x ↦ by simp) (heq τ hτ) (fun x ↦ by simp)
         (h.trace_fderiv_eq_zero τ hτ) (fun x ↦ by simp) (h.differentiable τ hτ)
-        (differentiable_const 0)
+        (differentiable_const 0)).1
     simpa [h0, inner_eq_zero_symm.1 h0] using (hg τ hτ).inner ℂ (hg τ hτ)
   have hconst := constant_of_has_deriv_right_zero (fun τ hτ ↦ (hφ τ hτ).continuousWithinAt)
     (fun τ hτ ↦ (hφ τ (Ico_subset_Icc_self hτ)).mono_of_mem_nhdsWithin
@@ -540,9 +500,9 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
       ring
   have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
       2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * K τ * ‖g τ‖ ^ 2 := by
-    have := re_inner_inclusionLp_sub_le hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
+    have := (inner_inclusionLp_sub_eq_and_re_le hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
       (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ) (hu.differentiable τ hτ)
-      (hv.differentiable τ hτ)
+      (hv.differentiable τ hτ)).2
     simp only [g, g', K] at this ⊢
     linarith
   -- Grönwall's inequality: `‖g t‖² ≤ ‖g a‖² exp (2 ∫ₐᵗ ‖∇v‖_∞)`.
