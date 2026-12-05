@@ -219,6 +219,15 @@ theorem mapCoeff_comp (L' : G →L[ℝ] G') (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (L'.comp L) = (mapCoeff L').comp (mapCoeff L) :=
   (rfl)
 
+/-- Applying two coefficient maps in turn is applying their composite. Unlike
+`TauCeti.RoughForm.mapCoeff_mapCoeff` this is not a simp lemma: simp keeps the real and imaginary
+parts `mapCoeff Complex.reCLM ω` and `mapCoeff Complex.imCLM ω` of a complex-valued smooth form
+intact under the inclusion `mapCoeff Complex.ofRealCLM`
+(`TauCeti.SmoothForm.ofReal_realPart_add_I_smul_ofReal_imaginaryPart`). -/
+theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
+    mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
+  (rfl)
+
 /-- Coefficient maps of smooth forms commute with transport of the degree. -/
 theorem mapCoeff_cast {l : ℕ} (h : k = l) (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
     mapCoeff L (LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm I M F n) h φ) =
