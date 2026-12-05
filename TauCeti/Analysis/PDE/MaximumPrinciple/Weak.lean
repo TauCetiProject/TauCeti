@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 
 /-!

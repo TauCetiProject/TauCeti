@@ -57,10 +57,7 @@ the interior estimates do not see the boundary.
 ## Main declarations
 
 * `TauCeti.PDE.energyFormH1_poincare_constant_pos`: the smallness condition `βP < λ` under which
-  the Poincaré lower-bound constant is positive, together with the nonnegative-part wrappers
-  `TauCeti.PDE.max_mul_max_lt_of_mul_lt` and `TauCeti.PDE.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
-* `TauCeti.PDE.mul_norm_sq_le_of_gradient_sub_value_bound`: a Poincaré inequality turns a
-  lower bound `A ‖∇u‖² - B ‖u‖² ≤ q` into `(A - BP²)/(P² + 1) · ‖u‖²_{H¹} ≤ q`.
+  the Poincaré lower-bound constant is positive.
 * `TauCeti.PDE.mul_norm_gradient_sq_le_energyFormH1_self`: `λ‖∇u‖² ≤ a(u, u)` if `b = 0` a.e., and
   `TauCeti.PDE.garding_energyFormH1_self_of_mass_lower_bound_with_parameter`: the Gårding bound
   `(λ - ε)‖∇u‖² + (δ - β²/(4ε))‖u‖² ≤ a(u, u)`, `ε > 0`, from a.e. bounds `λ‖ξ‖² ≤ ξ ⬝ a ξ`,
@@ -124,43 +121,6 @@ theorem energyFormH1_poincare_constant_pos (hbeta : 0 ≤ beta) (hP : 0 ≤ P)
   have hD : 0 < 2 * lam * (P ^ 2 + 1) := by positivity
   refine div_pos ?_ hD
   nlinarith [mul_nonneg hbeta hP]
-
-/-- The smallness condition `βP < λ` survives replacing the drift bound `β` and the Poincaré
-constant `P` by their nonnegative parts, so the hypotheses `0 ≤ β` and `0 ≤ P` of
-`TauCeti.PDE.energyFormH1_poincare_constant_pos` may be dropped from its users. -/
-theorem max_mul_max_lt_of_mul_lt (hlam : 0 < lam) (hsmall : beta * P < lam) :
-    max beta 0 * max P 0 < lam := by
-  rcases max_choice beta 0 with hb | hb <;> rcases max_choice P 0 with hP | hP <;>
-    rw [hb, hP] <;> linarith
-
-/-- The ball form of `TauCeti.PDE.max_mul_max_lt_of_mul_lt`: `β(2R) < λ` gives
-`max β 0 * (2 * max R 0) < λ`. -/
-theorem max_mul_two_mul_max_lt_of_mul_two_mul_lt {R : ℝ} (hlam : 0 < lam)
-    (hsmall : beta * (2 * R) < lam) : max beta 0 * (2 * max R 0) < lam := by
-  have := max_mul_max_lt_of_mul_lt hlam hsmall
-  rwa [show max (2 * R) 0 = 2 * max R 0 by
-    rw [mul_max_of_nonneg _ _ zero_le_two, mul_zero]] at this
-
-/-- **From a gradient-minus-value lower bound to an `H¹`-norm lower bound.** If
-`A ‖∇u‖²_{L²} - B ‖u‖²_{L²} ≤ q` with `0 ≤ A + B` and `u` satisfies the Poincaré inequality
-`‖u‖_{L²} ≤ P ‖∇u‖_{L²}`, then
-
-`(A - B P²)/(P² + 1) · ‖u‖²_{H¹} ≤ q`.
-
-This is the `H¹` algebra shared by the Poincaré lower bounds for the energy form. -/
-theorem mul_norm_sq_le_of_gradient_sub_value_bound {A B q : ℝ}
-    {u : W1p mu Omega 2} (hAB : 0 ≤ A + B)
-    (hlower : A * ‖W1p.gradient u‖ ^ 2 - B * ‖W1p.value u‖ ^ 2 ≤ q)
-    (hu : ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) :
-    (A - B * P ^ 2) / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ q := by
-  have hP : 0 < P ^ 2 + 1 := by positivity
-  have hnorm := W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u
-  have hsq : ‖W1p.value u‖ ^ 2 ≤ P ^ 2 * ‖W1p.gradient u‖ ^ 2 := by
-    have := mul_self_le_mul_self (norm_nonneg (W1p.value u)) hu
-    nlinarith [this]
-  refine le_trans ?_ hlower
-  rw [div_mul_eq_mul_div, div_le_iff₀ hP, hnorm]
-  nlinarith [mul_nonneg hAB (sub_nonneg.2 hsq)]
 
 /-- **The drift-free energy dominates the Dirichlet energy.** If the drift vanishes almost
 everywhere on `Ω`, the principal coefficient satisfies `λ‖ξ‖² ≤ ξ ⬝ a(x) ξ` and the mass
@@ -348,7 +308,7 @@ theorem mul_norm_sq_le_energyFormH1_self_of_poincare
       ≤ energyFormH1 a b c u u := by
   have hlam : 0 < lam := h.pos
   have hAB : 0 ≤ lam / 2 + beta ^ 2 / (2 * lam) := by positivity
-  have key := mul_norm_sq_le_of_gradient_sub_value_bound (P := P) hAB
+  have key := W1p.mul_norm_sq_le_of_gradient_sub_value_bound (P := P) hAB
     (garding_energyFormH1_self h ha hb hc hb_bound hc_bound hc_nonneg u) hu
   convert key using 1
   field_simp
@@ -395,7 +355,7 @@ theorem div_mul_norm_sq_le_energyFormH1_self_of_zero_drift
     lam / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ energyFormH1 a b c u u := by
   have key := mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift h ha hc hb_zero
     hc_bound hc_nonneg u
-  simpa using mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
+  simpa using W1p.mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
     (A := lam) (B := 0) (by simpa using key) hu
 
 end UniformlyEllipticOn
