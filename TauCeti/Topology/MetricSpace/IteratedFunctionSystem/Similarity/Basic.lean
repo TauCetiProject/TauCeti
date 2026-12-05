@@ -67,19 +67,23 @@ namespace IsSimilarity
 variable (hF : F.IsSimilarity)
 include hF
 
+@[simp]
 theorem nnDist_image (i : ι) (x y : X) : nnDist (F i x) (F i y) = F.ratio i * nnDist x y :=
   NNReal.eq <| by simpa using hF.dist_image i x y
 
+@[simp]
 theorem edist_image (i : ι) (x y : X) : edist (F i x) (F i y) = F.ratio i * edist x y := by
   rw [eDist_nnDist, eDist_nnDist, hF.nnDist_image, ENNReal.coe_mul]
 
 /-- The composite of the maps along a word multiplies all distances by the ratio of the word. -/
+@[simp]
 theorem dist_wordMap (w : List ι) (x y : X) :
     dist (F.wordMap w x) (F.wordMap w y) = F.wordRatio w * dist x y := by
   induction w with
   | nil => simp
   | cons i w ih => simp [hF.dist_image, ih, mul_assoc]
 
+@[simp]
 theorem edist_wordMap (w : List ι) (x y : X) :
     edist (F.wordMap w x) (F.wordMap w y) = F.wordRatio w * edist x y := by
   induction w with
