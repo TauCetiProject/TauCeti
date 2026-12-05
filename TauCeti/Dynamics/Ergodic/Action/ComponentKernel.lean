@@ -135,7 +135,7 @@ theorem _root_.ErgodicSMul.ae_actionComponentKernel_eq {μ : Measure X} [IsProba
   exact Probability.ae_condExpKernel_eq_of_forall_zero_or_one
     (aeSMulInvariants_le (M := M) (μ := μ)) htriv
 
-variable [MeasurableSpace M] [MeasurableSMul M X] [SMulInvariantMeasure M X μ]
+variable [MeasurableConstSMul M X] [SMulInvariantMeasure M X μ]
 
 /-- **The components are invariant.** For a countable measurable action preserving `μ`, almost
 every component law is preserved by every `m • ·`. -/
