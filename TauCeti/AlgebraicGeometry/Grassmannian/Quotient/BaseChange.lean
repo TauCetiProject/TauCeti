@@ -7,9 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Bundle
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Base change of classified quotients
@@ -96,6 +93,15 @@ def pullbackClassifiedQuotientπ :
   (Scheme.Modules.pullbackCongr hπ.symm).hom.app _ ≫
     (Scheme.Modules.pullbackComp g π).inv.app _ ≫
     (Scheme.Modules.pullback g).map (classifiedQuotientπ f hf)
+
+/-- The pulled-back projection is the pullback along `g` of `classifiedQuotientπ f hf`, read on
+`π'^* M~` through `π'^* M~ ≅ (g ≫ π)^* M~ ≅ g^* π^* M~`. -/
+theorem pullbackClassifiedQuotientπ_def :
+    pullbackClassifiedQuotientπ g hπ f hf =
+      (Scheme.Modules.pullbackCongr hπ.symm).hom.app _ ≫
+        (Scheme.Modules.pullbackComp g π).inv.app _ ≫
+        (Scheme.Modules.pullback g).map (classifiedQuotientπ f hf) := by
+  rw [pullbackClassifiedQuotientπ]
 
 instance : Epi (pullbackClassifiedQuotientπ g hπ f hf) := by
   rw [pullbackClassifiedQuotientπ]
@@ -197,19 +203,12 @@ theorem pullbackClassifiedQuotientπ_app_eq_zero_iff (h : g ≫ f = f') {U : Y.O
 
 /-- **The pulled-back projection kills the classified kernel of `g ≫ f`.** -/
 theorem classifiedKernelι_pullbackClassifiedQuotientπ (h : g ≫ f = f') :
-    classifiedKernelι f' hf' ≫ pullbackClassifiedQuotientπ g hπ f hf = 0 := by
-  refine Scheme.Modules.hom_ext _ _ fun W ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun s ↦ ?_)
-  refine Scheme.Modules.sections_ext_of_le_preimage g fun V hV U hU hVU hVW ↦ ?_
-  -- over such a `V`, the sections of the classified kernel are killed
-  have hzero (t : Γ(classifiedKernel f' hf', V)) :
-      (pullbackClassifiedQuotientπ g hπ f hf).app V ((classifiedKernelι f' hf').app V t) = 0 := by
-    refine (pullbackClassifiedQuotientπ_app_eq_zero_iff g hπ f hf hf' h hU hV hVU _).2 ?_
-    rw [← range_sectionsFunctor_map_classifiedKernelι]
-    exact ⟨t, rfl⟩
-  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    Scheme.Modules.Hom.zero_app]
-  rw [← Scheme.Modules.Hom.naturality_apply, ← Scheme.Modules.Hom.naturality_apply, hzero]
-  simp
+    classifiedKernelι f' hf' ≫ pullbackClassifiedQuotientπ g hπ f hf = 0 :=
+  classifiedKernelι_comp_eq_zero_of_app_eq_zero f' hf' _
+    (U := fun V : {V : Y'.affineOpens // ∃ U : Y.affineOpens, V.val ≤ g ⁻¹ᵁ U.val} ↦ V.val.val)
+    (fun V ↦ V.val.property) g.iSup_affineOpens_le_preimage_eq_top fun ⟨V, U, hVU⟩ s hs ↦
+      (pullbackClassifiedQuotientπ_app_eq_zero_iff g hπ f hf hf' h U.property V.property hVU
+        s).2 hs
 
 /-- The morphism from the quotient classified by `g ≫ f` to the pullback along `g` of the quotient
 classified by `f`, induced by the pulled-back projection. -/
@@ -225,26 +224,11 @@ theorem classifiedQuotientπ_classifiedQuotientPullbackHom (h : g ≫ f = f') :
   classifiedQuotientπ_classifiedQuotientDesc _ _ _ _
 
 instance isIso_classifiedQuotientPullbackHom (h : g ≫ f = f') :
-    IsIso (classifiedQuotientPullbackHom g hπ f hf hf' h) := by
-  refine Scheme.Modules.Hom.isIso_of_bijective_app _
+    IsIso (classifiedQuotientPullbackHom g hπ f hf hf' h) :=
+  isIso_classifiedQuotientDesc f' hf' _ _
     (U := fun V : {V : Y'.affineOpens // ∃ U : Y.affineOpens, V.val ≤ g ⁻¹ᵁ U.val} ↦ V.val.val)
-    (fun V ↦ V.val.property) g.iSup_affineOpens_le_preimage_eq_top fun ⟨V, U, hVU⟩ ↦ ?_
-  have hcomp := congr($(classifiedQuotientπ_classifiedQuotientPullbackHom g hπ f hf hf' h).app V)
-  rw [Scheme.Modules.Hom.comp_app] at hcomp
-  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
-  · -- `a` is the image of a section of `π'^* M~`, which the pulled-back projection kills
-    obtain ⟨s, rfl⟩ := (classifiedQuotientπ f' hf').app_surjective_of_epi_of_isAffineOpen V
-      V.property a
-    have hs : (pullbackClassifiedQuotientπ g hπ f hf).app V s = 0 := by
-      rw [← hcomp, ConcreteCategory.comp_apply, ha]
-    obtain ⟨c, hc⟩ := (range_sectionsFunctor_map_classifiedKernelι f' hf' V).ge
-      ((pullbackClassifiedQuotientπ_app_eq_zero_iff g hπ f hf hf' h U.property V.property hVU
-        s).1 hs)
-    rw [← (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc]
-    exact classifiedQuotientπ_app_classifiedKernelι_app f' hf' V c
-  · obtain ⟨s, rfl⟩ :=
-      (pullbackClassifiedQuotientπ g hπ f hf).app_surjective_of_epi_of_isAffineOpen V V.property b
-    exact ⟨_, congr($hcomp s)⟩
+    (fun V ↦ V.val.property) g.iSup_affineOpens_le_preimage_eq_top fun ⟨V, U, hVU⟩ s ↦
+      (pullbackClassifiedQuotientπ_app_eq_zero_iff g hπ f hf hf' h U.property V.property hVU s).1
 
 /-- **Base change of classified quotients.** For a morphism `g : Y' ⟶ Y` and `f : Y ⟶ G(k, M)`
 over `Spec R`, the quotient of `π'^* M~` classified by `g ≫ f` is the pullback along `g` of the

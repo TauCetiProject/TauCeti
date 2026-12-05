@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.CompatiblePoints
 public import TauCeti.AlgebraicGeometry.Grassmannian.Quotient.Bundle
-import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -203,17 +202,11 @@ theorem app_eq_zero_iff_exists_classifiedKernelι_ofQuotient_app [Epi q] (U : Y.
 
 /-- The classified kernel of the classifying morphism is killed by `q`. -/
 theorem classifiedKernelι_ofQuotient_comp_eq_zero [Epi q] :
-    classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk) ≫ q = 0 := by
-  refine Scheme.Modules.hom_ext _ _ fun W ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun s ↦ ?_)
-  refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV hVW ↦ ?_
-  -- Over the affine open `V`, the sections of the classified kernel land in the kernel of `q`.
-  have hzero (t : Γ(classifiedKernel (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk), V)) :
-      q.app V ((classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app V t) =
-        0 :=
-    (app_eq_zero_iff_exists_classifiedKernelι_ofQuotient_app q hQ hk ⟨V, hV⟩ _).2 ⟨t, rfl⟩
-  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.zero_app]
-  rw [← Scheme.Modules.Hom.naturality_apply, ← Scheme.Modules.Hom.naturality_apply, hzero]
-  simp
+    classifiedKernelι (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk) ≫ q = 0 :=
+  classifiedKernelι_comp_eq_zero_of_app_eq_zero _ _ q (U := fun U : Y.affineOpens ↦ U.val)
+    (fun U ↦ U.property) (iSup_affineOpens_eq_top Y) fun U s hs ↦
+      (Scheme.Modules.sectionsFunctor_map_hom_apply _ q s).symm.trans
+        (LinearMap.mem_ker.1 ((classifiedSectionsKernel_ofQuotient q hQ hk U).le hs))
 
 /-- The morphism from the quotient classified by `ofQuotient q hQ hk` to `Q` induced by `q`. -/
 def ofQuotientQuotientHom [Epi q] :
@@ -226,28 +219,12 @@ theorem classifiedQuotientπ_ofQuotientQuotientHom [Epi q] :
       ofQuotientQuotientHom q hQ hk = q :=
   classifiedQuotientπ_classifiedQuotientDesc _ _ _ _
 
-instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ hk) := by
+instance isIso_ofQuotientQuotientHom [Epi q] : IsIso (ofQuotientQuotientHom q hQ hk) :=
   have : Q.IsQuasicoherent := Q.isQuasicoherent_of_isFiniteLocallyFree hQ
-  refine Scheme.Modules.Hom.isIso_of_bijective_app _ (U := fun U : Y.affineOpens ↦ U.val)
-    (fun U ↦ U.property) (iSup_affineOpens_eq_top Y) fun U ↦ ?_
-  -- `q` factors as the surjection `classifiedQuotientπ` followed by the morphism, and the kernel
-  -- of `q` over `U` is the image of the classified kernel, which `classifiedQuotientπ` kills.
-  have hπ := (classifiedQuotientπ (ofQuotient q hQ hk)
-    (ofQuotient_toSpec q hQ hk)).app_surjective_of_epi_of_isAffineOpen U.val U.property
-  have hcomp (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U)) :
-      (ofQuotientQuotientHom q hQ hk).app U
-        ((classifiedQuotientπ (ofQuotient q hQ hk) (ofQuotient_toSpec q hQ hk)).app U s) =
-        q.app U s := by
-    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
-      classifiedQuotientπ_ofQuotientQuotientHom]
-  refine ⟨fun a b hab ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨s, rfl⟩ := hπ a
-    obtain ⟨t, rfl⟩ := hπ b
-    rw [hcomp, hcomp, ← sub_eq_zero, ← map_sub] at hab
-    obtain ⟨c, hc⟩ := (app_eq_zero_iff_exists_classifiedKernelι_ofQuotient_app q hQ hk U _).1 hab
-    rw [← sub_eq_zero, ← map_sub, ← hc, classifiedQuotientπ_app_classifiedKernelι_app]
-  · obtain ⟨s, hs⟩ := q.app_surjective_of_epi_of_isAffineOpen U.val U.property y
-    exact ⟨_, (hcomp s).trans hs⟩
+  isIso_classifiedQuotientDesc _ _ q _ (U := fun U : Y.affineOpens ↦ U.val) (fun U ↦ U.property)
+    (iSup_affineOpens_eq_top Y) fun U s hs ↦ (classifiedSectionsKernel_ofQuotient q hQ hk U).ge
+      ((LinearMap.mem_ker (f := ((Scheme.Modules.sectionsFunctor (U : Y.Opens)).map q).hom)).2
+        ((Scheme.Modules.sectionsFunctor_map_hom_apply _ q s).trans hs))
 
 /-- **The quotient classified by `ofQuotient q hQ hk` is `Q`.** -/
 def ofQuotientQuotientIso [Epi q] :

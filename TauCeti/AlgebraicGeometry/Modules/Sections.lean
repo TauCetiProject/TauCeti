@@ -40,9 +40,9 @@ containing the pairwise intersections (`Scheme.Modules.sectionsDiffPiBaseLinear`
 By the sheaf condition the first is injective and its image is the kernel of the second
 (`Scheme.Modules.sectionsRestrictPiBaseLinear_injective`,
 `Scheme.Modules.exact_sectionsRestrictPiBaseLinear`). In particular, sections are determined by
-their restrictions to affine opens (`Scheme.Modules.sections_ext_of_isAffineOpen`), and, for a
-morphism `g : X ⟶ Y`, to the affine opens mapped by `g` into affine opens of `Y`
-(`Scheme.Modules.sections_ext_of_le_preimage`).
+their restrictions to affine opens (`Scheme.Modules.sections_ext_of_isAffineOpen`), and even to
+the affine opens contained in a member of a given open cover
+(`Scheme.Modules.sections_ext_of_iSup_eq_top`).
 
 Compatible families of sections of `M` are its global sections (`Scheme.Modules.sectionsEquivTop`),
 and so are the morphisms `𝒪_X ⟶ M` out of the structure sheaf (`Scheme.Modules.unitHomEquivTop`).
@@ -440,27 +440,24 @@ lemma sections_ext_of_isAffineOpen {M : X.Modules} {V : X.Opens} {s t : Γ(M, V)
       exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨⟨U, hU⟩, hUV⟩, hxU⟩)
     s t fun U ↦ h _ U.val.property U.property
 
-/-- For a morphism of schemes `g : X ⟶ Y`, sections of an `𝒪_X`-module over `W` agree if their
-restrictions agree on every affine open `V ≤ W` contained in the inverse image of an affine open of
-`Y`. -/
-theorem sections_ext_of_le_preimage {Y : Scheme.{u}} (g : X ⟶ Y) {M : X.Modules} {W : X.Opens}
-    {s t : Γ(M, W)}
-    (hst : ∀ (V : X.Opens), IsAffineOpen V → ∀ (U : Y.Opens), IsAffineOpen U → V ≤ g ⁻¹ᵁ U →
-      ∀ hVW : V ≤ W, M.presheaf.map (homOfLE hVW).op s = M.presheaf.map (homOfLE hVW).op t) :
+/-- For an open cover `U` of `X`, sections of an `𝒪_X`-module over `W` agree if their
+restrictions agree on every affine open `V ≤ W` contained in a member of the cover. -/
+theorem sections_ext_of_iSup_eq_top {ι : Type*} {U : ι → X.Opens} (hU : ⨆ i, U i = ⊤)
+    {M : X.Modules} {W : X.Opens} {s t : Γ(M, W)}
+    (hst : ∀ (V : X.Opens), IsAffineOpen V → ∀ i, V ≤ U i → ∀ hVW : V ≤ W,
+      M.presheaf.map (homOfLE hVW).op s = M.presheaf.map (homOfLE hVW).op t) :
     s = t :=
   TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-    (fun V : {V : X.Opens //
-      IsAffineOpen V ∧ (∃ U : Y.Opens, IsAffineOpen U ∧ V ≤ g ⁻¹ᵁ U) ∧ V ≤ W} ↦ V.val) W
+    (fun V : {V : X.Opens // IsAffineOpen V ∧ (∃ i, V ≤ U i) ∧ V ≤ W} ↦ V.val) W
     (fun V ↦ homOfLE V.property.2.2)
     (fun x hx ↦ by
-      obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-        Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g x)) isOpen_univ
+      obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 (hU.ge (Set.mem_univ x))
       obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW⟩ :=
         X.isBasis_affineOpens.exists_subset_of_mem_open
-          (TopologicalSpace.Opens.mem_inf.2 ⟨hx, hxU⟩) (W ⊓ g ⁻¹ᵁ U).is_open'
+          (TopologicalSpace.Opens.mem_inf.2 ⟨hx, hi⟩) (W ⊓ U i).is_open'
       exact TopologicalSpace.Opens.mem_iSup.2
-        ⟨⟨V, hV, ⟨U, hU, hVW.trans inf_le_right⟩, hVW.trans inf_le_left⟩, hxV⟩)
-    s t fun ⟨V, hV, ⟨U, hU, hVU⟩, hVW⟩ ↦ hst V hV U hU hVU hVW
+        ⟨⟨V, hV, ⟨i, hVW.trans inf_le_right⟩, hVW.trans inf_le_left⟩, hxV⟩)
+    s t fun ⟨V, hV, ⟨i, hVi⟩, hVW⟩ ↦ hst V hV i hVi hVW
 
 /-- A morphism of `𝒪_X`-modules on an irreducible scheme which is injective on sections over every
 open contained in a neighbourhood `U` of the generic point is a monomorphism, provided the
