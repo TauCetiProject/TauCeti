@@ -90,7 +90,7 @@ theorem additiveJucysMurphy_eq_smul_sum_Tw_swap (k : Fin n) :
             (↑q⁻¹ : R) • T (n := n + 1) q i := additiveJucysMurphy_succ i.val i.succ.isLt
       rw [hrec, ih, mul_smul_comm,
         smul_mul_assoc, ← smul_add]
-      simp only [Fin.val_succ, Fin.val_castSucc] at *
+      simp only [Fin.val_succ, Fin.val_castSucc]
       rw [Fin.sum_univ_castSucc, Finset.mul_sum, Finset.sum_mul]
       congr 2
       · apply Finset.sum_congr rfl
@@ -98,14 +98,15 @@ theorem additiveJucysMurphy_eq_smul_sum_Tw_swap (k : Fin n) :
         have hs : strand (n := n + 1) i = i.castSucc := Fin.ext (by simp)
         have ht : strandSucc (n := n + 1) i = i.succ := Fin.ext (by simp)
         have hjcast : j.castLE (Nat.le_of_lt i.castSucc.isLt) =
-            j.castSucc.castLE (Nat.le_of_lt i.succ.isLt) := Fin.ext rfl
+            j.castSucc.castLE (Nat.le_of_lt i.succ.isLt) := Fin.ext (by simp)
         simpa only [hs, ht, hjcast] using
           T_mul_Tw_swap_mul_T (q := q) (n := n + 1) i
             (j.castLE (Nat.le_of_lt i.castSucc.isLt))
             (by simpa only [Fin.lt_def, val_strand, Fin.val_castLE] using j.isLt)
-      · rw [← Tw_simple (permCoxeterSystem (n + 1)) i, permCoxeterSystem_simple,
-          transposition_eq_swap_castSucc_succ]
-        rfl
+      · have hlast : (Fin.last i.val).castLE (Nat.le_of_lt i.succ.isLt) = i.castSucc :=
+          Fin.ext (by simp)
+        rw [← Tw_simple (permCoxeterSystem (n + 1)) i, permCoxeterSystem_simple,
+          transposition_eq_swap_castSucc_succ, hlast]
 
 /-- The normalized Jucys–Murphy element has identity term `1` and coefficient
 `q - q⁻¹` on each transposition joining its strand to an earlier strand. -/
