@@ -13,14 +13,14 @@ public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CWComplex
 
 A **reduced cohomology theory** on pointed CW complexes, valued in a category `C` with zero
 morphisms (`TauCeti.ReducedCohomologyTheory`), consists of contravariant functors
-`Ẽⁿ : TauCeti.PointedCWHomotopyCat ⥤ C` for every integer `n`, defined on the pointed homotopy
+`Eⁿ : TauCeti.PointedCWHomotopyCatᵒᵖ ⥤ C` for every integer `n`, defined on the pointed homotopy
 category of pointed CW complexes, together with
 
-* natural **suspension isomorphisms** `Ẽⁿ(X) ≅ Ẽⁿ⁺¹(ΣX)`;
+* natural **suspension isomorphisms** `Eⁿ(X) ≅ Eⁿ⁺¹(ΣX)`;
 * **exactness**: for every CW pair `(X, A)` whose subcomplex contains the basepoint, the sequence
-  `Ẽⁿ(X/A) → Ẽⁿ(X) → Ẽⁿ(A)` induced by the cofiber sequence `A → X → X/A` is exact;
+  `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` induced by the cofiber sequence `A → X → X/A` is exact;
 * the **wedge axiom**: for every family of pointed CW complexes, the restrictions to the summands
-  exhibit `Ẽⁿ(⋁ᵢ Xᵢ)` as the product of the `Ẽⁿ(Xᵢ)`.
+  exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product of the `Eⁿ(Xᵢ)`.
 
 Since the functors are defined on the homotopy category, pointed-homotopic maps induce the same
 morphism (`TauCeti.ReducedCohomologyTheory.map_homMk_eq_of_homotopicRel`). No dimension axiom is
@@ -60,23 +60,23 @@ namespace TauCeti
 open PointedCWHomotopyCat
 
 /-- A **reduced cohomology theory** on pointed CW complexes with values in `C`: contravariant
-functors `Ẽⁿ` on the pointed homotopy category of pointed CW complexes, one for every integer `n`,
-with natural suspension isomorphisms `Ẽⁿ(X) ≅ Ẽⁿ⁺¹(ΣX)`, exact on the cofiber sequence
+functors `Eⁿ` on the pointed homotopy category of pointed CW complexes, one for every integer `n`,
+with natural suspension isomorphisms `Eⁿ(X) ≅ Eⁿ⁺¹(ΣX)`, exact on the cofiber sequence
 `A → X → X/A` of every CW pair, and taking wedge sums to products. -/
 structure ReducedCohomologyTheory (C : Type*) [Category* C] [HasZeroMorphisms C] where
-  /-- The functor `X ↦ Ẽⁿ(X)` in degree `n`. -/
+  /-- The functor `X ↦ Eⁿ(X)` in degree `n`. -/
   E (n : ℤ) : PointedCWHomotopyCat.{u}ᵒᵖ ⥤ C
-  /-- The natural suspension isomorphism `Ẽⁿ(X) ≅ Ẽⁿ⁺¹(ΣX)`. -/
+  /-- The natural suspension isomorphism `Eⁿ(X) ≅ Eⁿ⁺¹(ΣX)`. -/
   suspensionIso (n : ℤ) : E n ≅ PointedCWHomotopyCat.reducedSuspension.op ⋙ E (n + 1)
   /-- **Exactness.** For a CW pair `(X, A)` whose subcomplex `A` contains the basepoint, the
-  sequence `Ẽⁿ(X/A) → Ẽⁿ(X) → Ẽⁿ(A)` is exact. -/
+  sequence `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` is exact. -/
   exact_pairQuotient (n : ℤ) (X : BasedTopologicalSpace.{u}) [T2Space X.carrier]
     [CWComplex (univ : Set X.carrier)] [Fact (X.basepoint ∈ skeletonLT (univ : Set X.carrier) 1)]
     (A : CWComplex.Subcomplex (univ : Set X.carrier)) (hA : X.basepoint ∈ A) :
     (ComposableArrows.mk₂ ((E n).map (pairQuotientπ X A hA).op)
       ((E n).map (ofSubcomplexι X A hA).op)).Exact
-  /-- **The wedge axiom.** The restrictions to the summands exhibit `Ẽⁿ(⋁ᵢ Xᵢ)` as the product
-  of the `Ẽⁿ(Xᵢ)`. -/
+  /-- **The wedge axiom.** The restrictions to the summands exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product
+  of the `Eⁿ(Xᵢ)`. -/
   wedgeIsLimit (n : ℤ) {ι : Type u} (X : ι → PointedCWHomotopyCat.{u}) :
     IsLimit (Fan.mk ((E n).obj (op (wedge X))) fun i ↦ (E n).map (wedgeι X i).op)
 
@@ -84,7 +84,7 @@ namespace ReducedCohomologyTheory
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C]
 
-/-- A **morphism of reduced cohomology theories**: natural transformations `Ẽⁿ ⟶ F̃ⁿ` in every
+/-- A **morphism of reduced cohomology theories**: natural transformations `Eⁿ ⟶ Fⁿ` in every
 degree, commuting with the suspension isomorphisms. -/
 @[ext]
 structure Hom (E F : ReducedCohomologyTheory.{u} C) where
@@ -151,7 +151,7 @@ lemma map_homMk_eq_zero_of_forall_eq_basepoint (n : ℤ) {X Y : BasedTopological
   rw [← hgh, homMk_comp (hY := W.property), op_comp, Functor.map_comp]
   exact (congrArg ((E.E n).map (homMk h).op ≫ ·) (hW.eq_of_src _ 0)).trans comp_zero
 
-/-- **The value of a reduced cohomology theory on a point vanishes**: `Ẽⁿ(*) = 0` in every
+/-- **The value of a reduced cohomology theory on a point vanishes**: `Eⁿ(*) = 0` in every
 degree. -/
 lemma isZero_obj_of_subsingleton (n : ℤ) (X : BasedTopologicalSpace.{u})
     (hX : BasedTopologicalSpace.isPointedCW X) [Subsingleton X.carrier] :
