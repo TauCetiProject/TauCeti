@@ -129,8 +129,7 @@ theorem commute_baseChange_periodLinearExt (ρ : Representation F G V)
     Commute (g.toLinearMap.baseChange B)
       (ρ.periodLinearExt B E hbij (ρ.periodInvariantsEnd B E φ f hφE hmem)) := by
   rw [Commute, SemiconjBy, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
-  refine ρ.comp_periodLinearExt_eq hbij hbij
-    (fun x ↦ periodInvariants.coe_map g x ▸ (periodInvariants.map B E g x).property) fun x ↦ ?_
+  refine ρ.comp_periodLinearExt_eq hbij hbij (periodInvariants.baseChange_mem g) fun x ↦ ?_
   simp only [periodInvariantsEnd_apply_coe]
   rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor,
     ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, hcomm.eq]

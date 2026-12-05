@@ -175,12 +175,19 @@ variable {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module F V₁] [AddCommGr
   [AddCommGroup V₃] [Module F V₃] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
   {ρ₃ : Representation F G V₃}
 
+variable {B E} in
+/-- Base change along an intertwining map `f : ρ₁ → ρ₂` sends `D_B(V₁)` into `D_B(V₂)`. -/
+theorem periodInvariants.baseChange_mem (f : ρ₁.IntertwiningMap ρ₂)
+    (x : ρ₁.periodInvariants B E) :
+    f.toLinearMap.baseChange B x ∈ ρ₂.periodInvariants B E :=
+  (mem_periodInvariants_iff ρ₂).mpr fun g ↦ by
+    rw [periodAction_baseChange f, (mem_periodInvariants_iff ρ₁).mp x.prop g]
+
 /-- An intertwining map `f : ρ₁ → ρ₂` induces an `E`-linear map on period invariants
 `D_B(V₁) →ₗ[E] D_B(V₂)` by restricting `f.toLinearMap.baseChange B`. -/
 def periodInvariants.map (f : ρ₁.IntertwiningMap ρ₂) :
     ρ₁.periodInvariants B E →ₗ[E] ρ₂.periodInvariants B E where
-  toFun x := ⟨f.toLinearMap.baseChange B x, (mem_periodInvariants_iff ρ₂).mpr fun g ↦ by
-    rw [periodAction_baseChange f, (mem_periodInvariants_iff ρ₁).mp x.prop g]⟩
+  toFun x := ⟨f.toLinearMap.baseChange B x, periodInvariants.baseChange_mem f x⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' e _ := Subtype.ext (by
     simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, ← algebraMap_smul B e, map_smul])
