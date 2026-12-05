@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
+import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 
 /-!
@@ -44,6 +46,11 @@ at the identity matrix is the parabolic index `[GL n k : P_b]`
   the induced representation from `blockTriangularGroup k b`.
 * `TauCeti.HallAlgebra.toClassFunction_prod_rankPart_detChar_one`: evaluation at `1 ∈ GL n k` gives
   the parabolic index `(blockTriangularGroup k b).index`.
+* `TauCeti.HallAlgebra.toClassFunction_prod_rankPart_detChar_eq_indClassFun`:
+  pointwise identification of the determinant-character product with `Subgroup.indClassFun` of
+  `BlockTriangularGroup.detProdChar`.
+* `TauCeti.HallAlgebra.star_toClassFunction_prod_rankPart_detChar`: complex conjugation of the
+  determinant-character product equals `Subgroup.indClassFun` of the inverse `detProdChar`.
 
 ## References
 
@@ -130,5 +137,37 @@ theorem toClassFunction_prod_rankPart_detChar_one {n : Type*} [Fintype n] [Decid
   rw [toClassFunction_prod_rankPart_detChar_eq_character_indFDRep b χ hs,
     character_indFDRep_sum_quotient]
   simp [Subgroup.index, ← Nat.card_eq_fintype_card]
+
+/-- On `GL n k`, the Hall-algebra product of `(χ a).detChar` in the block sizes of `b : n → ι`
+equals `(blockTriangularGroup k b).indClassFun` of `BlockTriangularGroup.detProdChar`. -/
+theorem toClassFunction_prod_rankPart_detChar_eq_indClassFun [Fintype ι] {n : Type*} [Fintype n]
+    [DecidableEq n] (b : n → ι) (χ : ι → MulChar k ℂ) :
+    ((∏ a : ι, rankPart (Fintype.card {i // b i = a}) (χ a).detChar).toClassFunction n).val =
+      (blockTriangularGroup k b).indClassFun
+        (fun p ↦ (BlockTriangularGroup.detProdChar b (fun a ↦ (χ a).toUnitHom) p : ℂ)) := by
+  rw [toClassFunction_prod_rankPart_eq_indClassFun b (fun a ↦ (χ a).detChar)
+    (fun _ ↦ Finset.mem_univ _)]
+  congr 1; funext p
+  simp [BlockTriangularGroup.detProdChar_apply, Units.coe_prod,
+    Matrix.GeneralLinearGroup.val_det_apply]
+
+/-- Complex conjugation of the Hall-algebra determinant-character product on `GL n k` equals the
+induced class function of the inverse determinant-product character on `blockTriangularGroup k b`.
+-/
+theorem star_toClassFunction_prod_rankPart_detChar [Fintype ι] {n : Type*} [Fintype n]
+    [DecidableEq n] (b : n → ι) (χ : ι → MulChar k ℂ) (g : GL n k) :
+    star (((∏ a : ι, rankPart (Fintype.card {i // b i = a}) (χ a).detChar).toClassFunction
+        n).val g) =
+      (blockTriangularGroup k b).indClassFun
+        (fun p ↦ ((BlockTriangularGroup.detProdChar b (fun a ↦ (χ a).toUnitHom) p⁻¹ : ℂˣ) : ℂ))
+        g := by
+  rw [toClassFunction_prod_rankPart_detChar_eq_indClassFun]
+  have hcomp := congrFun (Subgroup.indClassFun_comp (blockTriangularGroup k b)
+    (starRingEnd ℂ).toAddMonoidHom
+    (fun p ↦ (BlockTriangularGroup.detProdChar b (fun a ↦ (χ a).toUnitHom) p : ℂ))) g
+  refine hcomp.symm.trans (congrFun (congrArg (blockTriangularGroup k b).indClassFun ?_) g)
+  funext p
+  simp [BlockTriangularGroup.detProdChar_apply, ← Complex.star_def, -RCLike.star_def,
+    MulChar.star_apply', MulChar.inv_apply_eq_inv']
 
 end TauCeti.HallAlgebra
