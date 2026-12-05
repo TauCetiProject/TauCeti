@@ -27,6 +27,13 @@ coordinatewise error bounds to spectral error bounds for random matrices.
 The first and last sorted eigenvalues bound the quadratic form after scaling by the
 squared norm. Equality at a uniform upper or lower bound characterizes the corresponding
 eigenspace.
+For a real positive-semidefinite matrix of size `n ≥ 2` with a nonzero vector `v` in its
+kernel, the second smallest sorted eigenvalue `λ_{n-2}` is the least Rayleigh quotient over the
+nonzero vectors orthogonal to `v`:
+`Matrix.PosSemidef.eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero` gives the lower bound,
+and `Matrix.IsHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul` a vector attaining it.
+The eigenvalues of the linear map `Matrix.toLin' A` of a real symmetric matrix are its sorted
+eigenvalues (`Matrix.IsHermitian.hasEigenvalue_toLin'_iff`).
 
 A perturbation smaller than the distance of a sorted eigenvalue from a real threshold
 preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectral gap
@@ -581,6 +588,101 @@ theorem IsHermitian.posSemidef_smul_one_sub_iff (hA : A.IsHermitian) (c : ℝ) :
   rw [← neg_add_eq_sub, hB.posSemidef_iff_eigenvalues₀_nonneg]
   simp only [hA.eigenvalues₀_neg_add_smul_one c hB, sub_nonneg]
   exact (Fin.rev_surjective.forall (p := fun i ↦ hA.eigenvalues₀ i ≤ c)).symm
+
+open scoped InnerProductSpace in
+/-- **The second smallest eigenvalue bounds the quadratic form below off a kernel vector.** For a
+positive-semidefinite real matrix `A` of size `n ≥ 2` with a nonzero vector `v` in its kernel,
+`λ_{n-2} xᵀx ≤ xᵀAx` for every `x` orthogonal to `v`, where `λ_{n-2}` is the second smallest
+sorted eigenvalue. -/
+theorem PosSemidef.eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero {A : Matrix ι ι ℝ}
+    (hA : A.PosSemidef) (hn : 2 ≤ Fintype.card ι) {v : ι → ℝ} (hv : v ≠ 0) (hAv : A *ᵥ v = 0)
+    {x : ι → ℝ} (hx : x ⬝ᵥ v = 0) :
+    hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 2, by omega⟩ * (x ⬝ᵥ x) ≤ x ⬝ᵥ (A *ᵥ x) := by
+  have hT := isSymmetric_toEuclideanLin_iff.mpr hA.isHermitian
+  set c := hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 2, by omega⟩ with hc_def
+  have hnorm (y : ι → ℝ) : ‖WithLp.toLp 2 y‖ ^ 2 = y ⬝ᵥ y := by
+    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_toLp_toLp, star_trivial]
+  -- `b` is the eigenvector of the smallest eigenvalue in the sorted eigenbasis.
+  let l : Fin (Fintype.card ι) := ⟨Fintype.card ι - 1, by omega⟩
+  set b := hT.eigenvectorBasis finrank_euclideanSpace l
+  have key (y : ι → ℝ) (hy : ⟪b, WithLp.toLp 2 y⟫_ℝ = 0) : c * (y ⬝ᵥ y) ≤ y ⬝ᵥ (A *ᵥ y) := by
+    have hmem :
+        WithLp.toLp 2 y ∈ (hT.eigenvectorBasis finrank_euclideanSpace).spanIndices {l}ᶜ := by
+      rw [OrthonormalBasis.mem_spanIndices_iff]
+      intro i hi
+      rw [Set.notMem_compl_iff, Set.mem_singleton_iff] at hi
+      rw [OrthonormalBasis.repr_apply_apply, hi, hy]
+    have h := hT.le_re_inner_apply_self_of_mem_spanIndices finrank_euclideanSpace
+      (c := c) (fun i hi ↦ ?_) hmem
+    · rwa [hnorm, RCLike.re_to_real, inner_toEuclideanLin_toLp_eq_dotProduct_mulVec] at h
+    · -- Every index but the last is at most `n - 2`.
+      rw [hc_def, hA.isHermitian.eigenvalues₀_eq_eigenvalues]
+      refine hT.eigenvalues_antitone finrank_euclideanSpace ?_
+      simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Fin.ext_iff, l] at hi
+      simp only [Fin.le_def]
+      omega
+  have hc : 0 ≤ c := hA.eigenvalues₀_nonneg _
+  have hvv : 0 < v ⬝ᵥ v := by simpa using dotProduct_star_self_pos_iff.mpr hv
+  set α := ⟪b, WithLp.toLp 2 v⟫_ℝ
+  set β := ⟪b, WithLp.toLp 2 x⟫_ℝ
+  by_cases hα : α = 0
+  · -- `v` itself is orthogonal to `b`, which forces `c = 0`.
+    have h := key v hα
+    rw [hAv, dotProduct_zero] at h
+    rw [le_antisymm (nonpos_of_mul_nonpos_left h hvv) hc, zero_mul]
+    simpa using hA.dotProduct_mulVec_nonneg x
+  · -- Otherwise `y = α x - β v` is orthogonal to `b`, and `A y = α A x`.
+    have hvAx : v ⬝ᵥ (A *ᵥ x) = 0 := by
+      rw [dotProduct_mulVec, ← mulVec_transpose, ← conjTranspose_eq_transpose_of_trivial,
+        hA.isHermitian.eq, hAv, zero_dotProduct]
+    have h := key (α • x - β • v) (by
+      simp only [WithLp.toLp_sub, WithLp.toLp_smul, inner_sub_right, real_inner_smul_right, α, β]
+      ring)
+    simp only [mulVec_sub, mulVec_smul, hAv, smul_zero, sub_zero, dotProduct_smul,
+      sub_dotProduct, smul_dotProduct, dotProduct_sub, smul_eq_mul, hx, hvAx,
+      dotProduct_comm v x] at h
+    have hβ : 0 ≤ c * (β ^ 2 * (v ⬝ᵥ v)) := by positivity
+    have hα2 : 0 < α ^ 2 := by positivity
+    nlinarith
+
+open scoped InnerProductSpace in
+/-- **The second smallest eigenvalue is attained off any vector.** For a real symmetric matrix `A`
+of size `n ≥ 2` and any vector `v`, some nonzero `x` orthogonal to `v` has
+`xᵀAx ≤ λ_{n-2} xᵀx`, where `λ_{n-2}` is the second smallest sorted eigenvalue. -/
+theorem IsHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul {A : Matrix ι ι ℝ}
+    (hA : A.IsHermitian) (hn : 2 ≤ Fintype.card ι) (v : ι → ℝ) :
+    ∃ x : ι → ℝ, x ≠ 0 ∧ x ⬝ᵥ v = 0 ∧
+      x ⬝ᵥ (A *ᵥ x) ≤ hA.eigenvalues₀ ⟨Fintype.card ι - 2, by omega⟩ * (x ⬝ᵥ x) := by
+  have hT := isSymmetric_toEuclideanLin_iff.mpr hA
+  let k : Fin (Fintype.card ι) := ⟨Fintype.card ι - 2, by omega⟩
+  have hdim : (k : ℕ) + 1 ≤ Module.finrank ℝ (ℝ ∙ WithLp.toLp 2 v)ᗮ := by
+    have h := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ WithLp.toLp 2 v)
+    have h1 : Module.finrank ℝ (ℝ ∙ WithLp.toLp 2 v) ≤ 1 :=
+      (finrank_span_le_card ({WithLp.toLp 2 v} : Set (EuclideanSpace ℝ ι))).trans (by simp)
+    rw [finrank_euclideanSpace] at h
+    simp only [k]
+    omega
+  obtain ⟨y, hy, hy1, hle⟩ := hT.exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank
+    finrank_euclideanSpace k _ hdim
+  obtain ⟨x, rfl⟩ : ∃ x, y = WithLp.toLp 2 x := ⟨_, (WithLp.toLp_ofLp 2 y).symm⟩
+  have hxx : x ⬝ᵥ x = 1 := by
+    rw [← star_trivial x, ← EuclideanSpace.inner_toLp_toLp, star_trivial,
+      real_inner_self_eq_norm_sq, hy1, one_pow]
+  refine ⟨x, ?_, ?_, ?_⟩
+  · rintro rfl
+    simp at hxx
+  · rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hy
+    simpa [EuclideanSpace.inner_toLp_toLp, dotProduct, mul_comm] using hy
+  · rw [hxx, mul_one, hA.eigenvalues₀_eq_eigenvalues]
+    rwa [RCLike.re_to_real, inner_toEuclideanLin_toLp_eq_dotProduct_mulVec] at hle
+
+/-- The eigenvalues of the linear map of a real symmetric matrix are its sorted eigenvalues. -/
+theorem IsHermitian.hasEigenvalue_toLin'_iff {A : Matrix ι ι ℝ} (hA : A.IsHermitian) {μ : ℝ} :
+    Module.End.HasEigenvalue (Matrix.toLin' A) μ ↔ ∃ i, hA.eigenvalues₀ i = μ := by
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, toLin'_apply', spectrum_mulVecLin,
+    hA.spectrum_real_eq_range_eigenvalues,
+    ← (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).surjective.range_comp]
+  simp only [Set.mem_range, Function.comp_apply, hA.eigenvalues_apply_equivOfCardEq]
 
 /-! ### Weyl's additive inequalities and rank perturbations -/
 
