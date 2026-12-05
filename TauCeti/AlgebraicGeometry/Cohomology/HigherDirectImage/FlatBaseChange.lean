@@ -59,6 +59,10 @@ which is the flat base change isomorphism `B ⊗_A H^q(X_U, M|_{X_U}) ≅ H^q(W,
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition III.9.3.
 * [The Stacks Project, Lemma 30.5.2](https://stacks.math.columbia.edu/tag/02KH).
+* The base change map over an arbitrary base, on which the statement here rests, follows the
+  approach of the Tau Ceti pull request
+  [#45755](https://github.com/TauCetiProject/TauCeti/pull/45755) by Axel Delaval, Jie Xu and
+  Shitan Xu (see `TauCeti.AlgebraicGeometry.higherDirectImageBaseChange`).
 -/
 
 public section
@@ -75,91 +79,6 @@ open Scheme.Modules Scheme.Hom
 
 variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
 
-section Transport
-
-variable (g : X' ⟶ X) (M : X.Modules) (q : ℕ) {U : X.Opens} {U' : X'.Opens} (hle : U' ≤ g ⁻¹ᵁ U)
-
-/-- The identification of the cohomology of the open subscheme `U'` with coefficients in
-`(g.resLE U U' hle)^* (M|_U)` with that with coefficients in `(g^* M)|_{U'}`, along the
-isomorphism of coefficients induced by `g.resLE U U' hle ≫ U.ι = U'.ι ≫ g`. -/
-private def cohomologyResLETransport :
-    cohomologyOn ((pullback (g.resLE U U' hle)).obj ((pullback U.ι).obj M)) q
-        ((g.resLE U U' hle) ⁻¹ᵁ ⊤) →+
-      cohomologyOn ((pullback U'.ι).obj ((pullback g).obj M)) q ⊤ :=
-  (cohomologyOnRes _ q (g.resLE U U' hle).preimage_top.ge).hom.comp
-    (cohomologyOnMap ((pullbackComp (g.resLE U U' hle) U.ι).hom.app M ≫
-      (pullbackCongr (g.resLE_comp_ι hle)).hom.app M ≫ (pullbackComp U'.ι g).inv.app M) q
-        ((g.resLE U U' hle) ⁻¹ᵁ ⊤)).hom
-
-/-- `cohomologyResLETransport` is bijective: it is induced by an isomorphism of coefficients and
-the restriction between the equal opens `(g.resLE U U' hle)⁻¹ ⊤ = ⊤`. -/
-private lemma bijective_cohomologyResLETransport :
-    Function.Bijective (cohomologyResLETransport g M q hle) := by
-  have : IsIso (cohomologyOnRes ((pullback U'.ι).obj ((pullback g).obj M)) q
-      (g.resLE U U' hle).preimage_top.ge) :=
-    ⟨cohomologyOnRes _ q le_top, by rw [cohomologyOnRes_comp, cohomologyOnRes_refl],
-      by rw [cohomologyOnRes_comp, cohomologyOnRes_refl]⟩
-  rw [cohomologyResLETransport, AddMonoidHom.coe_comp]
-  exact (ConcreteCategory.bijective_of_isIso _).comp (ConcreteCategory.bijective_of_isIso
-    ((cohomologyOnFunctor _ q _).mapIso ((pullbackComp (g.resLE U U' hle) U.ι).app M ≪≫
-      (pullbackCongr (g.resLE_comp_ι hle)).app M ≪≫ ((pullbackComp U'.ι g).app M).symm)).hom)
-
-/-- `cohomologyResLETransport` is linear over the base ring of `U'`. -/
-private lemma cohomologyResLETransport_smul {R : Type u} [CommRing R]
-    [U'.toScheme.Over (Spec (.of R))] (r : R)
-    (z : cohomologyOn ((pullback (g.resLE U U' hle)).obj ((pullback U.ι).obj M)) q
-      ((g.resLE U U' hle) ⁻¹ᵁ ⊤)) :
-    cohomologyResLETransport g M q hle (r • z) = r • cohomologyResLETransport g M q hle z := by
-  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, cohomologyResLETransport,
-    AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-    ← cohomologyOnMapLinear_apply, LinearMap.map_smul, cohomologyOnMapLinear_apply,
-    ← cohomologyOnResLinear_apply, LinearMap.map_smul, cohomologyOnResLinear_apply]
-
-/-- Pulling back a class on `U` along `g`, restricting to `U'` and passing to the open subscheme
-`U'` is passing to the open subscheme `U`, pulling back along `g.resLE U U' hle` and transporting
-the coefficients. -/
-private lemma cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback
-    (c : cohomologyOn M q U) :
-    U'.cohomologyOnPullbackι _ q (cohomologyOnRes _ q hle (g.cohomologyOnPullback M q U c)) =
-      cohomologyResLETransport g M q hle
-        ((g.resLE U U' hle).cohomologyOnPullback _ q ⊤ (U.cohomologyOnPullbackι M q c)) := by
-  have hsq := ConcreteCategory.congr_hom
-    (g.cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι M q U U' hle) c
-  simp only [ConcreteCategory.comp_apply, ← Scheme.Opens.cohomologyOnPullbackι_apply] at hsq
-  exact hsq
-
-end Transport
-
-section SectionsEquiv
-
-variable (q : ℕ) {Z S : Scheme.{u}} (k : Z ⟶ S) [QuasiCompact k] [QuasiSeparated k] (N : Z.Modules)
-  [N.IsQuasicoherent] {V : S.Opens} (hV : IsAffineOpen V)
-
-/-- The sections of `R^q k_* N` over an affine open `V` of the base, read `Γ(S, V)`-linearly in the
-cohomology of the open subscheme `k⁻¹ V` with coefficients in the restriction of `N`, on which
-`Γ(S, V)` acts through `k⁻¹ V ⟶ V ≅ Spec Γ(S, V)`. -/
-private def sectionsLinearEquivCohomologyPreimage :
-    letI : (k ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(S, V))) :=
-      ⟨k.resLE V (k ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
-    Γ((k.higherDirectImage q).obj N, V) ≃ₗ[Γ(S, V)]
-      cohomologyOn ((pullback (k ⁻¹ᵁ V).ι).obj N) q ⊤ :=
-  letI : (k ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(S, V))) :=
-    ⟨k.resLE V (k ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
-  ((k.higherDirectImageSectionsAddEquiv N q hV).symm.trans
-    (AddEquiv.ofBijective ((k ⁻¹ᵁ V).cohomologyOnPullbackι N q).hom
-      ((k ⁻¹ᵁ V).cohomologyOnPullbackι_bijective N q))).toLinearEquiv fun a y ↦ by
-    -- Unfold the composite of additive equivalences to its two component maps.
-    change (k ⁻¹ᵁ V).cohomologyOnPullbackι N q _ = a • (k ⁻¹ᵁ V).cohomologyOnPullbackι N q _
-    rw [base_smul_cohomologyOn, baseRingToGlobalSections_preimage]
-    exact cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul k N q hV a y
-
-private lemma sectionsLinearEquivCohomologyPreimage_apply (c : cohomologyOn N q (k ⁻¹ᵁ V)) :
-    sectionsLinearEquivCohomologyPreimage q k N hV (k.higherDirectImageSectionsAddEquiv N q hV c) =
-      (k ⁻¹ᵁ V).cohomologyOnPullbackι N q c :=
-  congrArg _ (AddEquiv.symm_apply_apply _ c)
-
-end SectionsEquiv
-
 section FlatBaseChange
 
 variable (H : IsPullback g' f' f g) (q : ℕ) [Flat g] [QuasiCompact f] [QuasiSeparated f]
@@ -167,20 +86,21 @@ variable (H : IsPullback g' f' f g) (q : ℕ) [Flat g] [QuasiCompact f] [QuasiSe
 
 omit [Flat g] in
 /-- For affine opens `U` of `Y` and `V ≤ g⁻¹ U` of `Y'` and a class `c ∈ H^q(f⁻¹ U, M)`,
-`sectionsLinearEquivCohomologyPreimage` sends the image under the base change map of the pullback
-of the section defined by `c` to the pullback of `c` along `f'⁻¹ V ⟶ f⁻¹ U`, read in the
+`Scheme.Hom.higherDirectImageSectionsLinearEquiv` sends the image under the base change map of the
+pullback of the section defined by `c` to the pullback of `c` along `f'⁻¹ V ⟶ f⁻¹ U`, read in the
 cohomology of the open subschemes. -/
-private lemma sectionsLinearEquivCohomologyPreimage_higherDirectImageBaseChange_app_app
+private lemma higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app
     (h : g' ≫ f = f' ≫ g) [QuasiCompact f'] [QuasiSeparated f'] {U : Y.Opens}
     (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
     (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) (c : cohomologyOn M q (f ⁻¹ᵁ U)) :
-    sectionsLinearEquivCohomologyPreimage q f' _ hV (((higherDirectImageBaseChange h q).app M).app
+    f'.higherDirectImageSectionsLinearEquiv _ q hV (((higherDirectImageBaseChange h q).app M).app
         V (g.pullbackSectionsLE _ U V hVU (f.higherDirectImageSectionsAddEquiv M q hU c))) =
-      cohomologyResLETransport g' M q hle ((g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle).cohomologyOnPullback
-        _ q ⊤ ((f ⁻¹ᵁ U).cohomologyOnPullbackι M q c)) := by
+      g'.cohomologyResLETransport M q hle
+        ((g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle).cohomologyOnPullback _ q ⊤
+          ((f ⁻¹ᵁ U).cohomologyOnPullbackι M q c)) := by
   rw [← cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback,
     higherDirectImageBaseChange_app_app_pullbackSectionsLE_sectionsAddEquiv h q M hU hV hVU]
-  exact sectionsLinearEquivCohomologyPreimage_apply q f' _ hV _
+  exact f'.higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv _ q hV _
 
 /-- On every affine open `V` of `Y'` lying over an affine open `U` of `Y`, the flat base change map
 is bijective on sections. -/
@@ -226,13 +146,13 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
       Γ((f'.higherDirectImage q).obj ((pullback g').obj M), V) :=
     φ.appₗ V
   -- Sections of higher direct images over `U` and `V` are cohomology of the open subschemes.
-  let e := sectionsLinearEquivCohomologyPreimage q f M hU
-  let κ := sectionsLinearEquivCohomologyPreimage q f' ((pullback g').obj M) hV
+  let e := f.higherDirectImageSectionsLinearEquiv M q hU
+  let κ := f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV
   -- Through `e` and `κ`, the base change map is the flat base change map on the cohomology of
   -- `f⁻¹ U`, up to the bijective `Γ(Y', V)`-linear transport of coefficients.
   have hcomm (z : Γ(Y', V) ⊗[Γ(Y, U)] Γ(N, U)) :
       κ (φV (hψ₀.equiv z)) =
-        cohomologyResLETransport g' M q hle (cohomologyOnBaseChange H₀ _ q ⊤
+        g'.cohomologyResLETransport M q hle (cohomologyOnBaseChange H₀ _ q ⊤
           (LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _ e z)) := by
     induction z using TensorProduct.inductionOn with
     | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂]
@@ -240,15 +160,15 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
       obtain ⟨c, rfl⟩ := (f.higherDirectImageSectionsAddEquiv M q hU).surjective s
       rw [IsBaseChange.equiv_tmul, LinearMap.map_smul, LinearEquiv.map_smul,
         LinearEquiv.baseChange_tmul, cohomologyOnBaseChange_tmul, cohomologyResLETransport_smul,
-        sectionsLinearEquivCohomologyPreimage_apply]
+        higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv]
       exact congrArg (a • ·) ((congrArg κ (φ.appₗ_apply V _)).trans
-        (sectionsLinearEquivCohomologyPreimage_higherDirectImageBaseChange_app_app q M H.w hU hV hVU
+        (higherDirectImageSectionsLinearEquiv_higherDirectImageBaseChange_app_app q M H.w hU hV hVU
           hle c))
   have hb : Function.Bijective (κ ∘ φV ∘ hψ₀.equiv) := by
     rw [show κ ∘ φV ∘ hψ₀.equiv =
-      cohomologyResLETransport g' M q hle ∘ cohomologyOnBaseChange H₀ _ q ⊤ ∘
+      g'.cohomologyResLETransport M q hle ∘ cohomologyOnBaseChange H₀ _ q ⊤ ∘
         LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _ e from funext hcomm]
-    exact (bijective_cohomologyResLETransport g' M q hle).comp
+    exact (g'.bijective_cohomologyResLETransport M q hle).comp
       ((bijective_cohomologyOnBaseChange H₀ _ isCompact_univ isQuasiSeparated_univ q).comp
         (LinearEquiv.bijective _))
   rw [← φ.coe_appₗ V]

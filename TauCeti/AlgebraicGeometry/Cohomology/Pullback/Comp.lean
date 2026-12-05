@@ -34,6 +34,11 @@ and the functoriality of pullback of cohomology over objects of a site
 * `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι`:
   the case of the square `g.resLE U U' hle ≫ U.ι = U'.ι ≫ g` of open subschemes, comparing
   pullback along `g` with pullback along its restriction `U' ⟶ U`;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyResLETransport`: the bijective identification
+  (`AlgebraicGeometry.Scheme.Hom.bijective_cohomologyResLETransport`) of the cohomology of the open
+  subscheme `U'` with coefficients in `(g.resLE U U' hle)^* (M|_U)` and in `(g^* M)|_{U'}`, and
+  `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback`, the
+  previous square read elementwise through it;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullbackι_cohomologyOnPullback_smul`: consequently,
   pullback along `g` respects the action of functions on `U`, which act on `Hⁿ(U, M)` through the
   open subscheme `U` (`AlgebraicGeometry.Scheme.Opens.cohomologyOnPullbackι`) and on
@@ -177,6 +182,64 @@ theorem cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι {X' : Schem
   rw [cohomologyOnRes_comp_cohomologyOnMap_assoc]
   simp only [cohomologyOnRes_comp, Functor.comp_obj]
 
+section Transport
+
+variable {X' : Scheme.{u}} (g : X' ⟶ X) (M : X.Modules) (n : ℕ) {U : X.Opens} {U' : X'.Opens}
+  (hle : U' ≤ g ⁻¹ᵁ U)
+
+/-- The identification of the cohomology of the open subscheme `U'` with coefficients in
+`(g.resLE U U' hle)^* (M|_U)` with that with coefficients in `(g^* M)|_{U'}`, along the
+isomorphism of coefficients induced by `g.resLE U U' hle ≫ U.ι = U'.ι ≫ g`. -/
+def cohomologyResLETransport :
+    cohomologyOn ((Scheme.Modules.pullback (g.resLE U U' hle)).obj
+        ((Scheme.Modules.pullback U.ι).obj M)) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤) →+
+      cohomologyOn ((Scheme.Modules.pullback U'.ι).obj ((Scheme.Modules.pullback g).obj M)) n ⊤ :=
+  (cohomologyOnRes _ n (g.resLE U U' hle).preimage_top.ge).hom.comp
+    (cohomologyOnMap ((Scheme.Modules.pullbackComp (g.resLE U U' hle) U.ι).hom.app M ≫
+      (Scheme.Modules.pullbackCongr (g.resLE_comp_ι hle)).hom.app M ≫
+        (Scheme.Modules.pullbackComp U'.ι g).inv.app M) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤)).hom
+
+/-- `cohomologyResLETransport` is bijective: it is induced by an isomorphism of coefficients and
+the restriction between the equal opens `(g.resLE U U' hle)⁻¹ ⊤ = ⊤`. -/
+lemma bijective_cohomologyResLETransport :
+    Function.Bijective (g.cohomologyResLETransport M n hle) := by
+  have : IsIso (cohomologyOnRes ((Scheme.Modules.pullback U'.ι).obj
+      ((Scheme.Modules.pullback g).obj M)) n (g.resLE U U' hle).preimage_top.ge) :=
+    ⟨cohomologyOnRes _ n le_top, by rw [cohomologyOnRes_comp, cohomologyOnRes_refl],
+      by rw [cohomologyOnRes_comp, cohomologyOnRes_refl]⟩
+  rw [cohomologyResLETransport, AddMonoidHom.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso _).comp (ConcreteCategory.bijective_of_isIso
+    ((cohomologyOnFunctor _ n _).mapIso
+      ((Scheme.Modules.pullbackComp (g.resLE U U' hle) U.ι).app M ≪≫
+        (Scheme.Modules.pullbackCongr (g.resLE_comp_ι hle)).app M ≪≫
+          ((Scheme.Modules.pullbackComp U'.ι g).app M).symm)).hom)
+
+/-- `cohomologyResLETransport` is linear over the base ring of `U'`. -/
+lemma cohomologyResLETransport_smul {R : Type u} [CommRing R]
+    [U'.toScheme.Over (Spec (.of R))] (r : R)
+    (z : cohomologyOn ((Scheme.Modules.pullback (g.resLE U U' hle)).obj
+      ((Scheme.Modules.pullback U.ι).obj M)) n ((g.resLE U U' hle) ⁻¹ᵁ ⊤)) :
+    g.cohomologyResLETransport M n hle (r • z) = r • g.cohomologyResLETransport M n hle z := by
+  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, cohomologyResLETransport,
+    AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
+    ← cohomologyOnMapLinear_apply, LinearMap.map_smul, cohomologyOnMapLinear_apply,
+    ← cohomologyOnResLinear_apply, LinearMap.map_smul, cohomologyOnResLinear_apply]
+
+/-- The elementwise form of `cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι`:
+pulling back a class on `U` along `g`, restricting to `U'` and passing to the open subscheme `U'`
+is passing to the open subscheme `U`, pulling back along `g.resLE U U' hle` and transporting the
+coefficients. -/
+lemma cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback (c : cohomologyOn M n U) :
+    U'.cohomologyOnPullbackι _ n (cohomologyOnRes _ n hle (g.cohomologyOnPullback M n U c)) =
+      g.cohomologyResLETransport M n hle
+        ((g.resLE U U' hle).cohomologyOnPullback _ n ⊤ (U.cohomologyOnPullbackι M n c)) := by
+  have hsq := ConcreteCategory.congr_hom
+    (g.cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι M n U U' hle) c
+  simp only [ConcreteCategory.comp_apply, ← Scheme.Opens.cohomologyOnPullbackι_apply] at hsq
+  exact hsq
+
+end Transport
+
 /-- **Pullback on cohomology respects functions on opens.** Functions on an open `U` of `X` act on
 `Hⁿ(U, M)` through the cohomology of the open subscheme `U`
 (`AlgebraicGeometry.Scheme.Opens.cohomologyOnPullbackι`). If `x` is `r` times `y` in this sense,
@@ -191,11 +254,9 @@ theorem cohomologyOnPullbackι_cohomologyOnPullback_smul {X' : Scheme.{u}} (g : 
       (g.resLE U U' hle).appTop r •
         U'.cohomologyOnPullbackι ((Scheme.Modules.pullback g).obj M) n
           (cohomologyOnRes _ n hle (g.cohomologyOnPullback M n U y)) := by
-  have hsq (z : cohomologyOn M n U) := ConcreteCategory.congr_hom
-    (g.cohomologyOnPullback_cohomologyOnRes_cohomologyOnPullback_ι M n U U' hle) z
-  simp only [ConcreteCategory.comp_apply, ← Scheme.Opens.cohomologyOnPullbackι_apply] at hsq
-  rw [hsq, hsq, hxy, cohomologyOnPullback_smul, ← cohomologyOnMapLinear_apply, LinearMap.map_smul,
-    cohomologyOnMapLinear_apply, ← cohomologyOnResLinear_apply, LinearMap.map_smul,
-    cohomologyOnResLinear_apply]
+  simp only [cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback, hxy,
+    cohomologyOnPullback_smul, cohomologyResLETransport, AddMonoidHom.comp_apply]
+  rw [← cohomologyOnMapLinear_apply, LinearMap.map_smul, cohomologyOnMapLinear_apply,
+    ← cohomologyOnResLinear_apply, LinearMap.map_smul, cohomologyOnResLinear_apply]
 
 end AlgebraicGeometry.Scheme.Hom

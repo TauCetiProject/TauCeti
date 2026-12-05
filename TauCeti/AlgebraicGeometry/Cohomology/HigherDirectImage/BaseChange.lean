@@ -82,6 +82,10 @@ defined by its pullback to `H^q(f'⁻¹ V', g'^* M)`
 
 * [The Stacks Project, Lemma 30.5.2](https://stacks.math.columbia.edu/tag/02KH), flat base
   change, for which this is the comparison map.
+* The construction over an arbitrary base, with linearity proved over the functions on each open of
+  `Y` rather than over the functions of an affine `Y`, follows the approach of the Tau Ceti pull
+  request [#45755](https://github.com/TauCetiProject/TauCeti/pull/45755) by Axel Delaval, Jie Xu
+  and Shitan Xu; the proofs here were written independently.
 -/
 
 public section
