@@ -43,6 +43,7 @@ coefficient maps from the rational and `p`-adic integral series.
 public noncomputable section
 
 open UpperHalfPlane ModularForm PowerSeries
+open scoped ArithmeticFunction.sigma
 
 namespace TauCeti.ModularForm
 
@@ -88,6 +89,19 @@ def eisensteinMultiplierPadic (hp₂ : p ≠ 2) : ℤ_[p] :=
 theorem coe_eisensteinMultiplierPadic (hp₂ : p ≠ 2) :
     (eisensteinMultiplierPadic hp₂ : ℚ_[p]) = (eisensteinMultiplier (p - 1) : ℚ_[p]) := (rfl)
 
+/-- The integral Eisenstein multiplier has norm strictly less than one. -/
+theorem norm_eisensteinMultiplierPadic_lt_one (hp₂ : p ≠ 2) :
+    ‖eisensteinMultiplierPadic hp₂‖ < 1 := by
+  simpa only [PadicInt.norm_def, coe_eisensteinMultiplierPadic] using
+    norm_eisensteinMultiplier_lt_one hp₂
+
+/-- The integral Eisenstein multiplier reduces to zero modulo `p`. -/
+@[simp]
+theorem toZMod_eisensteinMultiplierPadic (hp₂ : p ≠ 2) :
+    PadicInt.toZMod (eisensteinMultiplierPadic hp₂) = 0 :=
+  (PadicInt.toZMod_eq_zero_iff_dvd _).mpr
+    ((PadicInt.norm_lt_one_iff_dvd _).mp (norm_eisensteinMultiplierPadic_lt_one hp₂))
+
 /-- The integral `p`-adic lift of the rational Eisenstein series of weight `p-1`.
 For `p ≥ 5` this represents the analytic `q`-expansion. -/
 def eisensteinQExpansionPadic (hp₂ : p ≠ 2) : ℤ_[p]⟦X⟧ :=
@@ -98,14 +112,21 @@ theorem eisensteinQExpansionPadic_def (hp₂ : p ≠ 2) :
     eisensteinQExpansionPadic hp₂ =
       1 + C (eisensteinMultiplierPadic hp₂) * divisorSumSeries (p - 1 - 1) := (rfl)
 
+/-- The integral Eisenstein series has constant coefficient one and positive coefficients
+given by the integral multiplier times the corresponding divisor sums. -/
+@[simp]
+theorem coeff_eisensteinQExpansionPadic (hp₂ : p ≠ 2) (n : ℕ) :
+    (eisensteinQExpansionPadic hp₂).coeff n =
+      if n = 0 then 1 else eisensteinMultiplierPadic hp₂ * σ (p - 1 - 1) n := by
+  by_cases hn : n = 0 <;> simp [eisensteinQExpansionPadic_def, hn]
+
 /-- The lift has the same coefficients as the rational series after embedding both into
 `ℚ_[p]`. -/
 theorem map_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
     (eisensteinQExpansionPadic hp₂).map (algebraMap ℤ_[p] ℚ_[p]) =
       (eisensteinQExpansionRat (p - 1)).map (Rat.castHom ℚ_[p]) := by
   ext n
-  simp only [coeff_map, eisensteinQExpansionPadic_def, map_add, coeff_one, coeff_C_mul,
-    coeff_divisorSumSeries, eisensteinQExpansionRat_coeff]
+  simp only [coeff_map, coeff_eisensteinQExpansionPadic, eisensteinQExpansionRat_coeff]
   by_cases hn : n = 0 <;> simp [hn, PadicInt.algebraMap_apply]
 
 /-- For a prime `p ≥ 5`, a common rational series gives the analytic expansion of `E_{p-1}`
@@ -119,8 +140,9 @@ theorem exists_rat_lift_qExpansion_E_and_eisensteinQExpansionPadic (hp₅ : 5 �
       ((Fact.out : p.Prime).even_sub_one (by omega)),
     (map_eisensteinQExpansionPadic (by omega : p ≠ 2)).symm⟩
 
-/-- The rational coefficient gives the corresponding coefficient of the integral lift. -/
-@[simp]
+/-- The rational coefficient gives the corresponding coefficient of the integral lift.
+`simp↓` rewrites the coercion before expanding the integral coefficient. -/
+@[simp↓]
 theorem eisensteinQExpansionPadic_coeff (hp₂ : p ≠ 2) (n : ℕ) :
     ((eisensteinQExpansionPadic hp₂).coeff n : ℚ_[p]) =
       ((eisensteinQExpansionRat (p - 1)).coeff n : ℚ_[p]) := by
@@ -142,11 +164,9 @@ theorem norm_coeff_eisensteinQExpansionRat_le_one (hp₂ : p ≠ 2) (n : ℕ) :
 
 /-- Coefficientwise reduction of the integral series modulo `p` is the constant series
 `1`. -/
+@[simp]
 theorem map_toZMod_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
     (eisensteinQExpansionPadic hp₂).map PadicInt.toZMod = 1 := by
-  have hzero : PadicInt.toZMod (eisensteinMultiplierPadic hp₂) = 0 :=
-    (PadicInt.toZMod_eq_zero_iff_dvd _).mpr
-      ((PadicInt.norm_lt_one_iff_dvd _).mp (norm_eisensteinMultiplier_lt_one hp₂))
-  simp [eisensteinQExpansionPadic_def, hzero]
+  simp [eisensteinQExpansionPadic_def]
 
 end TauCeti.ModularForm
