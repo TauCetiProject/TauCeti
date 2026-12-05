@@ -33,14 +33,14 @@ summing its `r`-th power over the translates `ξ = t + m` gives `H_r(t)`.
 * `TauCeti.two_div_pi_rpow_le_sincPeriodicSum`, `TauCeti.sincPeriodicSum_le_one`: for `r > 1` the
   term with `|t + m| ≤ 1 / 2` gives `(2 / π) ^ r ≤ H_r(t)` by Jordan's inequality
   (`Real.two_div_pi_le_sinc`), and for `r ≥ 2` the bound `|sinc| ≤ 1` gives `H_r(t) ≤ H₂(t) = 1`.
-* `TauCeti.sincPeriodicSum_zero`: `H_r(0) = 1` for every `r ≠ 0`, since `sinc` vanishes at the
+* `TauCeti.sincPeriodicSum_zero_right`: `H_r(0) = 1` for every `r ≠ 0`, since `sinc` vanishes at the
   nonzero multiples of `π`.
 * `TauCeti.two_div_pi_rpow_le_sincLower`, `TauCeti.sincLower_le_one`: hence
   `(2 / π) ^ r ≤ C_r ≤ 1` for every `r > 1`, so `C_r > 0` (`TauCeti.sincLower_pos`), and
   `C₂ = 1` (`TauCeti.sincLower_two`).
-* `TauCeti.sincPeriodicSum_periodic`, `TauCeti.sincPeriodicSum_neg`: `H_r` is `1`-periodic and
+* `TauCeti.sincPeriodicSum_periodic`, `TauCeti.sincPeriodicSum_neg_right`: `H_r` is `1`-periodic and
   even, so `C_r` is also the infimum of `H_r` over all of `ℝ` (`TauCeti.sincLower_eq_iInf`).
-* `TauCeti.sincPeriodicSum_one_half`: at the half period,
+* `TauCeti.sincPeriodicSum_one_half_right`: at the half period,
   `H_r(1 / 2) = 2 (2 / π) ^ r ∑_{n ≥ 0} (2 n + 1) ^ (-r)`.
 
 ## References
@@ -61,19 +61,20 @@ theorem integral_exp_two_mul_mul_I (θ : ℝ) :
     ∫ x in (0 : ℝ)..1, Complex.exp (2 * θ * I * x) = Complex.exp (θ * I) * sinc θ := by
   rcases eq_or_ne θ 0 with rfl | hθ
   · simp
-  have hc : (2 * θ * I : ℂ) ≠ 0 := by simp [hθ]
-  rw [integral_exp_mul_complex hc, sinc_of_ne_zero hθ]
-  have h2 : Complex.exp (2 * θ * I * 1) = Complex.exp (θ * I) * Complex.exp (θ * I) := by
-    rw [← Complex.exp_add]; ring_nf
-  have hneg : Complex.exp (θ * I) * Complex.exp (-θ * I) = 1 := by
-    rw [← Complex.exp_add]; simp
-  rw [Complex.ofReal_one, Complex.ofReal_zero, h2, Complex.ofReal_div, Complex.ofReal_sin,
-    Complex.sin, mul_zero, Complex.exp_zero]
+  have hsplit (x : ℝ) : Complex.exp (2 * θ * I * x) =
+      Complex.exp (θ * I) * Complex.exp (((2 * θ * x - θ : ℝ) : ℂ) * I) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  simp_rw [hsplit]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_sub
+      (fun x : ℝ ↦ Complex.exp (x * I)) (mul_ne_zero two_ne_zero hθ) θ,
+    mul_zero, zero_sub, mul_one, show 2 * θ - θ = θ by ring, integral_exp_mul_I_eq_sinc,
+    Complex.real_smul]
   have hθ' : (θ : ℂ) ≠ 0 := by exact_mod_cast hθ
+  push_cast
   field_simp
-  simp only [neg_mul] at hneg ⊢
-  linear_combination hneg +
-    (Complex.exp (θ * I) ^ 2 - Complex.exp (θ * I) * Complex.exp (-(θ * I))) * I_sq
 
 /-- The Fourier coefficients on `[0, 1]` of `s ↦ exp (2π i t s)`: the `m`-th one is
 `exp (π i (t - m)) sinc (π (t - m))`. -/
@@ -148,6 +149,10 @@ theorem hasSum_sincPeriodicSum {r : ℝ} (hr : 1 < r) (t : ℝ) :
 theorem sincPeriodicSum_nonneg (r t : ℝ) : 0 ≤ sincPeriodicSum r t :=
   tsum_nonneg fun _ ↦ by positivity
 
+/-- `H_r` is bounded below, by `0`. -/
+theorem bddBelow_range_sincPeriodicSum (r : ℝ) : BddBelow (range (sincPeriodicSum r)) :=
+  ⟨0, by rintro _ ⟨t, rfl⟩; exact sincPeriodicSum_nonneg r t⟩
+
 /-- `H₂ = 1`: this is Parseval's identity for `s ↦ exp (2π i t s)` on `[0, 1]`. -/
 @[simp]
 theorem sincPeriodicSum_two (t : ℝ) : sincPeriodicSum 2 t = 1 := by
@@ -163,7 +168,8 @@ theorem sincPeriodicSum_periodic (r : ℝ) : Periodic (sincPeriodicSum r) 1 := b
   ring_nf
 
 /-- `H_r` is even. -/
-theorem sincPeriodicSum_neg (r t : ℝ) : sincPeriodicSum r (-t) = sincPeriodicSum r t := by
+@[simp]
+theorem sincPeriodicSum_neg_right (r t : ℝ) : sincPeriodicSum r (-t) = sincPeriodicSum r t := by
   rw [sincPeriodicSum_def, sincPeriodicSum_def,
     ← (Equiv.neg ℤ).tsum_eq (fun m : ℤ ↦ |sinc (π * (t + m))| ^ r)]
   congr! 3 with m
@@ -181,7 +187,7 @@ theorem sincPeriodicSum_le_one {r : ℝ} (hr : 2 ≤ r) (t : ℝ) : sincPeriodic
 
 /-- `H_r(0) = 1` for every `r ≠ 0`: the term `m = 0` is `sinc 0 = 1` and every other term
 vanishes, since `sinc` is zero at the nonzero multiples of `π`. -/
-theorem sincPeriodicSum_zero {r : ℝ} (hr : r ≠ 0) : sincPeriodicSum r 0 = 1 := by
+theorem sincPeriodicSum_zero_right {r : ℝ} (hr : r ≠ 0) : sincPeriodicSum r 0 = 1 := by
   rw [sincPeriodicSum_def, tsum_eq_single 0 fun m hm ↦ ?_]
   · simp
   · rw [zero_add, sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm,
@@ -202,25 +208,14 @@ theorem two_div_pi_rpow_le_sincPeriodicSum {r : ℝ} (hr : 1 < r) (t : ℝ) :
     _ ≤ sincPeriodicSum r t :=
         (summable_abs_sinc_pi_mul_add_intCast_rpow hr t).le_tsum _ fun _ _ ↦ by positivity
 
-/-- At the half period, `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹`. -/
-private theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
-    |sinc (π * (1 / 2 + m))| = 2 / π * |2 * (m : ℝ) + 1|⁻¹ := by
-  have h2m : 2 * (m : ℝ) + 1 ≠ 0 := by
-    have : 2 * m + 1 ≠ 0 := by omega
-    exact_mod_cast this
-  rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero fun h ↦ h2m (by linarith)),
-    show π * (1 / 2 + m) = π / 2 + m * π by ring, sin_add_int_mul_pi, Real.sin_pi_div_two,
-    show π / 2 + m * π = π / 2 * (2 * m + 1) by ring]
-  simp [abs_mul, abs_of_pos pi_pos, div_eq_mul_inv, mul_comm]
-
 /-- The value at the half period: `H_r(1 / 2) = 2 (2 / π) ^ r ∑_{n ≥ 0} (2 n + 1) ^ (-r)`. Both
 sides vanish when the series diverge, so this holds for every real `r`. -/
-theorem sincPeriodicSum_one_half (r : ℝ) :
+theorem sincPeriodicSum_one_half_right (r : ℝ) :
     sincPeriodicSum r (1 / 2) = 2 * (2 / π) ^ r * ∑' n : ℕ, ((2 * n + 1 : ℝ) ^ r)⁻¹ := by
   have hpos : (2 / π) ^ r ≠ 0 := (rpow_pos_of_pos (div_pos two_pos pi_pos) r).ne'
   have hterm (m : ℤ) :
       |sinc (π * (1 / 2 + m))| ^ r = (2 / π) ^ r * (|2 * (m : ℝ) + 1| ^ r)⁻¹ := by
-    rw [abs_sinc_pi_mul_one_half_add_intCast,
+    rw [Real.abs_sinc_pi_mul_one_half_add_intCast,
       mul_rpow (div_pos two_pos pi_pos).le (inv_nonneg.mpr (abs_nonneg _)),
       inv_rpow (abs_nonneg _)]
   have hnat (n : ℕ) : |sinc (π * (1 / 2 + ((n : ℤ) : ℝ)))| ^ r =
@@ -256,25 +251,26 @@ theorem sincLower_def (r : ℝ) : sincLower r = ⨅ t : Icc (0 : ℝ) 1, sincPer
 
 /-- `C_r ≤ H_r(t)` for every real `t`, by periodicity. -/
 theorem sincLower_le_sincPeriodicSum (r t : ℝ) : sincLower r ≤ sincPeriodicSum r t := by
-  have hfract : sincPeriodicSum r (Int.fract t) = sincPeriodicSum r t := by
-    rw [Int.fract, ← mul_one (⌊t⌋ : ℝ)]
-    exact (sincPeriodicSum_periodic r).sub_int_mul_eq _
-  rw [← hfract, sincLower_def]
-  exact ciInf_le ⟨0, by rintro _ ⟨s, rfl⟩; exact sincPeriodicSum_nonneg r s⟩
-    (⟨Int.fract t, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩ : Icc (0 : ℝ) 1)
+  obtain ⟨y, hy, hty⟩ := (sincPeriodicSum_periodic r).exists_mem_Ico₀ one_pos t
+  rw [hty, sincLower_def]
+  exact ciInf_le ((bddBelow_range_sincPeriodicSum r).mono (range_comp_subset_range _ _))
+    (⟨y, Ico_subset_Icc_self hy⟩ : Icc (0 : ℝ) 1)
 
 /-- `C_r` is the infimum of `H_r` over all of `ℝ`. -/
 theorem sincLower_eq_iInf (r : ℝ) : sincLower r = ⨅ t : ℝ, sincPeriodicSum r t := by
   have : Nonempty (Icc (0 : ℝ) 1) := ⟨⟨0, le_rfl, zero_le_one⟩⟩
   refine le_antisymm (le_ciInf (sincLower_le_sincPeriodicSum r)) ?_
   rw [sincLower_def]
-  exact le_ciInf fun t ↦
-    ciInf_le ⟨0, by rintro _ ⟨s, rfl⟩; exact sincPeriodicSum_nonneg r s⟩ (t : ℝ)
+  exact le_ciInf fun t ↦ ciInf_le (bddBelow_range_sincPeriodicSum r) (t : ℝ)
+
+/-- `c ≤ C_r` if and only if `c ≤ H_r(t)` for every real `t`. -/
+theorem le_sincLower_iff {r c : ℝ} : c ≤ sincLower r ↔ ∀ t, c ≤ sincPeriodicSum r t := by
+  rw [sincLower_eq_iInf]
+  exact le_ciInf_iff (bddBelow_range_sincPeriodicSum r)
 
 /-- For `r > 1`, `(2 / π) ^ r ≤ C_r`. -/
-theorem two_div_pi_rpow_le_sincLower {r : ℝ} (hr : 1 < r) : (2 / π) ^ r ≤ sincLower r := by
-  rw [sincLower_eq_iInf]
-  exact le_ciInf (two_div_pi_rpow_le_sincPeriodicSum hr)
+theorem two_div_pi_rpow_le_sincLower {r : ℝ} (hr : 1 < r) : (2 / π) ^ r ≤ sincLower r :=
+  le_sincLower_iff.2 (two_div_pi_rpow_le_sincPeriodicSum hr)
 
 /-- For `r > 1`, `C_r` is positive. -/
 theorem sincLower_pos {r : ℝ} (hr : 1 < r) : 0 < sincLower r :=
@@ -282,7 +278,7 @@ theorem sincLower_pos {r : ℝ} (hr : 1 < r) : 0 < sincLower r :=
 
 /-- For `r ≠ 0`, `C_r ≤ H_r(0) = 1`. -/
 theorem sincLower_le_one {r : ℝ} (hr : r ≠ 0) : sincLower r ≤ 1 :=
-  (sincLower_le_sincPeriodicSum r 0).trans (sincPeriodicSum_zero hr).le
+  (sincLower_le_sincPeriodicSum r 0).trans (sincPeriodicSum_zero_right hr).le
 
 /-- `C₂ = 1`, since `H₂` is identically one. -/
 @[simp]

@@ -24,7 +24,8 @@ least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_l
 square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one_add_sq`). Near
 zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
 the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
-while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`).
+while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
+`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`).
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -171,6 +172,17 @@ theorem one_sub_cos_eq_sq_div_two_mul_sinc_sq (x : ℝ) :
   have h₂ := sin_sq_add_cos_sq (x / 2)
   rw [← mul_sinc (x / 2)] at h₂
   linear_combination -h₁ - 2 * h₂
+
+/-- At the half-integer points, `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹`. -/
+theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
+    |sinc (π * (1 / 2 + m))| = 2 / π * |2 * (m : ℝ) + 1|⁻¹ := by
+  have h2m : 2 * (m : ℝ) + 1 ≠ 0 := by
+    have : 2 * m + 1 ≠ 0 := by omega
+    exact_mod_cast this
+  rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero fun h ↦ h2m (by linarith)),
+    show π * (1 / 2 + m) = π / 2 + m * π by ring, sin_add_int_mul_pi, Real.sin_pi_div_two,
+    show π / 2 + m * π = π / 2 * (2 * m + 1) by ring]
+  simp [abs_mul, abs_of_pos pi_pos, div_eq_mul_inv, mul_comm]
 
 end Real
 
