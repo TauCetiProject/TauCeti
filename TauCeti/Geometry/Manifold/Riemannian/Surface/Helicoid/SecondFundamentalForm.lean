@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Surface.Helicoid.Basic
 public import TauCeti.Analysis.InnerProductSpace.SecondFundamentalForm
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
 
 /-!
@@ -91,8 +92,8 @@ theorem fderiv_fderiv_parametrization (a : ℝ) (p w z : E₂) :
         p 1 * w 0 * z 0 * Real.cos (p 0)) • EuclideanSpace.basisFun (Fin 3) ℝ 0 +
       ((w 0 * z 1 + w 1 * z 0) * Real.cos (p 0) -
         p 1 * w 0 * z 0 * Real.sin (p 0)) • EuclideanSpace.basisFun (Fin 3) ℝ 1 := by
-  have hang := (PiLp.proj 2 (fun _ : Fin 2 ↦ ℝ) (0 : Fin 2) : E₂ →L[ℝ] ℝ).hasFDerivAt (x := p)
-  have hrad := (PiLp.proj 2 (fun _ : Fin 2 ↦ ℝ) (1 : Fin 2) : E₂ →L[ℝ] ℝ).hasFDerivAt (x := p)
+  have hang := PiLp.hasFDerivAt_apply 2 (𝕜 := ℝ) p 0
+  have hrad := PiLp.hasFDerivAt_apply 2 (𝕜 := ℝ) p 1
   have hcos := (Real.hasDerivAt_cos (p 0)).hasFDerivAt.comp p hang
   have hsin := (Real.hasDerivAt_sin (p 0)).hasFDerivAt.comp p hang
   have hderiv :=

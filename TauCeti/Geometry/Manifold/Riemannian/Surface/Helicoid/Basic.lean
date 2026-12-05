@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Surface.Revolution.Basic
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -49,28 +51,32 @@ theorem parametrization_apply (a : ℝ) (p : E₂) :
 
 /-- The helicoid parametrization is `C^n` for every order, including analytic, and every pitch. -/
 theorem contDiff_parametrization (a : ℝ) {n : ℕ∞ω} : ContDiff ℝ n (parametrization a) := by
-  let angular : E₂ →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 ↦ ℝ) 0
   unfold parametrization
   exact ((SurfaceOfRevolution.contDiff_parametrization contDiff_id contDiff_const).comp
-    euclideanPlaneEquivProdL.toContinuousLinearMap.contDiff).add
-      ((contDiff_const.mul angular.contDiff).smul contDiff_const)
+    euclideanPlaneEquivProdL.contDiff).add
+      ((contDiff_const.mul (contDiff_piLp_apply 2 (𝕜 := ℝ) (E := fun _ : Fin 2 ↦ ℝ)
+        (i := 0))).smul contDiff_const)
 
 /-- The helicoid differential is the planar polar differential plus the height differential. -/
 private theorem fderiv_parametrization_apply_eq_add (a : ℝ) (p w : E₂) :
     fderiv ℝ (parametrization a) p w =
       fderiv ℝ (SurfaceOfRevolution.parametrization id (fun _ ↦ 0)) (p 0, p 1) (w 0, w 1) +
       (a * w 0) • EuclideanSpace.basisFun (Fin 3) ℝ 2 := by
-  let angular : E₂ →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 ↦ ℝ) 0
   have hb := SurfaceOfRevolution.differentiableAt_parametrization
     (p := euclideanPlaneEquivProdL p) differentiableAt_id (differentiableAt_const 0)
-  have hh := ((angular.hasFDerivAt (x := p)).const_mul a).smul_const
+  have hh := ((PiLp.hasFDerivAt_apply 2 (𝕜 := ℝ) p 0).const_mul a).smul_const
     (EuclideanSpace.basisFun (Fin 3) ℝ 2)
-  have h : HasFDerivAt (parametrization a) _ p :=
-    (hb.hasFDerivAt.comp p euclideanPlaneEquivProdL.toContinuousLinearMap.hasFDerivAt).add hh
+  have h : HasFDerivAt (parametrization a)
+      ((fderiv ℝ (SurfaceOfRevolution.parametrization id (fun _ ↦ 0))
+        (euclideanPlaneEquivProdL p)).comp euclideanPlaneEquivProdL.toContinuousLinearMap +
+        (a • PiLp.proj 2 (fun _ : Fin 2 ↦ ℝ) 0).smulRight
+          (EuclideanSpace.basisFun (Fin 3) ℝ 2)) p := by
+    unfold parametrization
+    exact (hb.hasFDerivAt.comp p euclideanPlaneEquivProdL.hasFDerivAt).add hh
   rw [h.fderiv]
   simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
     smul_apply, smul_eq_mul, ContinuousLinearEquiv.coe_coe, euclideanPlaneEquivProdL_apply,
-    angular, PiLp.proj_apply]
+    PiLp.proj_apply]
 
 /-- The differential in the angular and signed radial parameter. -/
 theorem fderiv_parametrization (a : ℝ) (p w : E₂) :
