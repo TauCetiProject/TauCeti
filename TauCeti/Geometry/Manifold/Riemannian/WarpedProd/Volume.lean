@@ -46,21 +46,27 @@ theorem relativeVolumeDensity_warpedProdTangentSpace
   let e := (tangentSpaceProdEquiv (I := I) (J := J) p).toLinearEquiv
   let A := (g₁.inner p.1).toBilinForm
   let B := (g₂.inner p.2).toBilinForm
-  have h_congr (f : M → ℝ) (b : TangentSpace (I.prod J) p →L[ℝ] TangentSpace (I.prod J) p →L[ℝ] ℝ)
-      (hb : b = warpedProdTangentSpaceBilinear g₁.inner f g₂.inner p) :
-      BilinForm.congr e b.toBilinForm = A.prod (f p.1 ^ 2 • B) := by
-    rw [hb, toBilinForm_warpedProdTangentSpaceBilinear]
+  have h_congr (f : M → ℝ) :
+      BilinForm.congr e (warpedProdTangentSpaceBilinear g₁.inner f g₂.inner p).toBilinForm =
+        A.prod (f p.1 ^ 2 • B) := by
+    rw [toBilinForm_warpedProdTangentSpaceBilinear]
     exact (BilinForm.congr e).apply_symm_apply _
-  have h_prod : BilinForm.congr e ((g₁.prodTangentSpace g₂).inner p).toBilinForm = A.prod B := by
-    simpa using h_congr (fun _ ↦ 1) _ (by ext v z; simp [warpedProdTangentSpaceBilinear_apply])
+  have h_prod : (g₁.prodTangentSpace g₂).inner p =
+      warpedProdTangentSpaceBilinear g₁.inner (fun _ ↦ 1) g₂.inner p := by
+    ext v z
+    rw [prodTangentSpace_inner, warpedProdTangentSpaceBilinear_apply, one_pow, one_mul]
+  have h_warp : (g₁.warpedProdTangentSpace w hw hw₀ g₂).inner p =
+      warpedProdTangentSpaceBilinear g₁.inner w g₂.inner p := by
+    ext v z
+    rw [warpedProdTangentSpace_inner, warpedProdTangentSpaceBilinear_apply]
   have hA : A.Nondegenerate := (BilinForm.nondegenerate_iff_det_ne_zero
     (finBasis ℝ (TangentSpace I p.1))).mpr
       ((finBasis ℝ (TangentSpace I p.1)).det_bilinFormToMatrix_pos (g₁.symm p.1) (g₁.pos p.1)).ne'
   have hB : B.Nondegenerate := (BilinForm.nondegenerate_iff_det_ne_zero
     (finBasis ℝ (TangentSpace J p.2))).mpr
       ((finBasis ℝ (TangentSpace J p.2)).det_bilinFormToMatrix_pos (g₂.symm p.2) (g₂.pos p.2)).ne'
-  rw [relativeVolumeDensity_def, ← BilinForm.detRatio_congr _ _ e, h_prod,
-    h_congr w _ (by ext v z; simp [warpedProdTangentSpaceBilinear_apply]),
+  rw [relativeVolumeDensity_def, ← BilinForm.detRatio_congr _ _ e, h_prod, h_warp,
+    h_congr, h_congr, one_pow, one_smul,
     BilinForm.detRatio_prod_smul_right _ _ hA hB, TauCeti.finrank_tangentSpace,
     pow_right_comm (w p.1) 2, Real.sqrt_sq_eq_abs, abs_pow]
 
