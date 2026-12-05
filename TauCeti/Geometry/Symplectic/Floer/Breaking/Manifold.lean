@@ -521,6 +521,32 @@ theorem IsNondegenerate.eq_of_tendsto_mfderiv_comp_add (hω : ω.IsNondegenerate
   -- The `ds` component of `K` vanishes, and so does its Hamiltonian vector field.
   rwa [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at h
 
+omit [FiniteDimensional ℝ E] in
+/-- **A Floer cylinder that does not move in `s` moves along the Hamiltonian vector field.** Let
+`v` be differentiable at `(a, t)` and solve the Floer equation
+`∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` there. If `v (r, t) = v (a, t)` for every
+`r`, then both components of the perturbed derivative vanish at `(a, t)`: `∂_s v = 0` and
+`∂_t v = X_{H_t}(v)`. -/
+theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq {a t : ℝ}
+    (hv : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (a, t))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J t (v (a, t)))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v (a, t)).toLinearMap)
+    (hst : ∀ r, v (r, t) = v (a, t)) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 ∧
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineImag =
+        ω.hamiltonianVectorField (H t) (v (a, t)) := by
+  have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 := by
+    rw [stdComplexLineReal_eq]
+    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq hv hst
+  refine ⟨hs0, ?_⟩
+  -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
+  -- an almost complex structure is injective, since `J (J w) = -w`.
+  have hF := (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ v (a, t) _).1 hfl
+  rw [hs0, hamiltonianVectorField_const, Pi.zero_apply, sub_zero, zero_add] at hF
+  have h' := congrArg (J t (v (a, t))) hF
+  rw [AlmostComplexStructure.apply_apply, map_zero, neg_eq_zero] at h'
+  exact sub_eq_zero.1 h'
+
 /-- Both components of the perturbed derivative of the limit vanish on the strip: `∂_s v = 0` and
 `∂_t v = X_{H_t}(v)`. -/
 private theorem IsNondegenerate.mfderiv_eq_of_tendsto_mfderiv_comp_add (hω : ω.IsNondegenerate)
@@ -544,21 +570,12 @@ private theorem IsNondegenerate.mfderiv_eq_of_tendsto_mfderiv_comp_add (hω : ω
     mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineReal = 0 ∧
       mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineImag = ω.hamiltonianVectorField (H z.2) (v z) := by
   have hstat := hω.eq_of_tendsto_mfderiv_comp_add hH hU hu hDU hfloer hfin hs hW hv hdu hJ hJt
-  have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineReal = 0 := by
-    rw [stdComplexLineReal_eq]
-    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq
-      ((hv z).mdifferentiableAt one_ne_zero) fun q ↦ hstat q z.2 hz.2
-  refine ⟨hs0, ?_⟩
-  -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
-  -- an almost complex structure is injective, since `J (J w) = -w`.
-  have hF := (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ v z _).1
+  obtain ⟨a, t⟩ := z
+  exact mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+    ((hv _).mdifferentiableAt one_ne_zero)
     (isComplexLinearMap_perturbedMFDeriv_of_tendsto_mfderiv_comp_add hω hH hfloer
-      (eventually_add_mem_of_eventually_Icc_prod_subset hW)
-      hdu hJ z hz)
-  rw [hs0, hamiltonianVectorField_const, Pi.zero_apply, sub_zero, zero_add] at hF
-  have h' := congrArg (J z.2 (v z)) hF
-  rw [AlmostComplexStructure.apply_apply, map_zero, neg_eq_zero] at h'
-  exact sub_eq_zero.1 h'
+      (eventually_add_mem_of_eventually_Icc_prod_subset hW) hdu hJ _ hz)
+    fun r ↦ (hstat r t hz.2).trans (hstat a t hz.2).symm
 
 /-- **The limit of translated Floer cylinders is a Hamiltonian orbit segment.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_tendsto_mfderiv_comp_add`, the curve
