@@ -34,8 +34,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `Matrix.compactPart_mul_of_compactPart_eq_right`,
   `Matrix.noncompactPart_mul_of_compactPart_eq_right`: left and right equivariance of
   `compactPart` and `noncompactPart` under multiplication by block-diagonal matrices
-  (`compactPart ε K = K`), used to show that translation by the maximal compact subgroup
-  commutes with the compact/noncompact decomposition.
+  (`compactPart ε K = K`): multiplying on either side by such a `K` (for instance an element
+  of the maximal compact subgroup) commutes with `compactPart` and `noncompactPart`.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -45,7 +45,11 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): `Matrix.noncompactPart` is adapted from
   `New.DiscreteSeries.noncompactPart` in `src/New/Appendix/DiscreteSeries/Localization.lean`,
-  generalized to arbitrary sign types and star-rings.
+  generalized to arbitrary sign types and star-rings. The four
+  `*_mul_of_compactPart_eq_left/right` lemmas are adapted from
+  `New.DiscreteSeries.blockDiagPart_mul_left` and
+  `New.DiscreteSeries.norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file,
+  generalized to left and right multiplication over any `NonUnitalNonAssocSemiring`.
 -/
 
 public section
