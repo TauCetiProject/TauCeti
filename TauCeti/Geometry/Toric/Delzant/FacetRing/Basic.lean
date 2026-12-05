@@ -191,6 +191,11 @@ theorem linearRelation_mem_linearRelationIdeal (φ : N →+ k) :
     linearRelation u k φ ∈ linearRelationIdeal u k :=
   Ideal.subset_span ⟨φ, rfl⟩
 
+/-- A linear relation has no constant term. -/
+@[simp]
+theorem constantCoeff_linearRelation (φ : N →+ k) : constantCoeff (linearRelation u k φ) = 0 := by
+  simp [linearRelation_def]
+
 theorem linearRelationIdeal_le_facetIdeal : linearRelationIdeal u k ≤ facetIdeal i u c k :=
   le_sup_right
 
