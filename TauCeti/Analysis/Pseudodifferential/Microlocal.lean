@@ -434,7 +434,8 @@ private theorem HasCompactSpatialSupport.memLp_smul_fourier_toLp_quantizeSobolev
       (𝓕 (a.quantizeSobolev ha t u).toLp : Lp W 2 _) ξ) :=
     (contDiff_ofReal_one_add_norm_sq_rpow (n := 0) _).continuous.aestronglyMeasurable.smul
       (Lp.aestronglyMeasurable _)
-  refine lt_of_le_of_lt ?_ (eLpNorm_lintegral_ofReal_mul_lt_top hB hr hg)
+  refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    (lt_of_le_of_lt ?_ (eLpNorm_lintegral_ofReal_mul_lt_top hB hr hg))
   refine (eLpNorm_mono_eNorm_ae (ε' := ℝ≥0∞) hfm.restrict ?_).trans
     (eLpNorm_mono_measure _ Measure.restrict_le_self)
   filter_upwards [ae_restrict_of_ae (ha.fourier_toLp_quantizeSobolev_ae_eq t u),
