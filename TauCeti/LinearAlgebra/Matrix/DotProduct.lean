@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
@@ -171,6 +172,47 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
 theorem Matrix.dotProduct_self_nonneg {n R : Type*} [Fintype n] [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+/-- **Cauchy–Schwarz** for the dot product over an ordered commutative semiring:
+`(u ⬝ᵥ v)² ≤ (u ⬝ᵥ u) (v ⬝ᵥ v)`. -/
+theorem Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self {n R : Type*} [Fintype n]
+    [CommSemiring R] [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R] (u v : n → R) :
+    (u ⬝ᵥ v) ^ 2 ≤ (u ⬝ᵥ u) * (v ⬝ᵥ v) := by
+  simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
+
+/-- If `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `Λ ≥ 0`, then `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`. -/
+theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R : Type*}
+    [Fintype n] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {u v : n → R} {Λ : R}
+    (hΛ : 0 ≤ Λ) (huv : u ⬝ᵥ u ≤ Λ ^ 2 * (v ⬝ᵥ v)) : |v ⬝ᵥ u| ≤ Λ * (v ⬝ᵥ v) := by
+  have hv := dotProduct_self_nonneg v
+  refine abs_le_of_sq_le_sq ?_ (mul_nonneg hΛ hv)
+  calc (v ⬝ᵥ u) ^ 2 ≤ (v ⬝ᵥ v) * (u ⬝ᵥ u) :=
+        dotProduct_sq_le_dotProduct_self_mul_dotProduct_self v u
+    _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
+    _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
+
+/-- A matrix whose entries are bounded by `M` in absolute value satisfies
+`|B ξ|² ≤ #m #n M² |ξ|²`. -/
+theorem Matrix.dotProduct_self_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [Fintype n]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {M : R} {B : Matrix m n R}
+    (hB : ∀ p q, |B p q| ≤ M) (ξ : n → R) :
+    (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+  have hrow (p : m) : (B *ᵥ ξ) p * (B *ᵥ ξ) p ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+    have hsq : B p ⬝ᵥ B p ≤ Fintype.card n * M ^ 2 := by
+      calc B p ⬝ᵥ B p ≤ ∑ _q : n, M ^ 2 := Finset.sum_le_sum fun q _ ↦ by
+            rw [← sq, ← sq_abs]
+            exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
+        _ = Fintype.card n * M ^ 2 := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    calc (B *ᵥ ξ) p * (B *ᵥ ξ) p = (B p ⬝ᵥ ξ) ^ 2 := by rw [mulVec_apply, row_apply', sq]
+      _ ≤ (B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+      _ ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) :=
+        mul_le_mul_of_nonneg_right hsq (dotProduct_self_nonneg ξ)
+  calc (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) = ∑ p, (B *ᵥ ξ) p * (B *ᵥ ξ) p := by rw [dotProduct]
+    _ ≤ ∑ _p : m, Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := Finset.sum_le_sum fun p _ ↦ hrow p
+    _ = Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      ring
 
 namespace TauCeti
 
