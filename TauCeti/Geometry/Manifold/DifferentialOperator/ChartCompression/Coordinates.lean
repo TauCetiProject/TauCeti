@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
@@ -47,8 +46,10 @@ coefficients are unique.
   vanishing `m`-jet at `e x`
   (`OpenPartialHomeomorph.iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow`), and
   `D` has order at most `m` exactly when `(D f)(x) = 0` for such `f`
-  (`TauCeti.mem_differentialOperators_iff_forall_apply_eq_zero`). The coefficients need not be
-  smooth for this direction.
+  (`TauCeti.mem_differentialOperators_iff_forall_apply_eq_zero`). These facts only involve the
+  vanishing ideals and the atlas and are proved in
+  `TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow`. The coefficients need not be smooth for
+  this direction.
 * The values `c_α(e x)`, `|α| ≤ m`, are determined by the values `(D f)(x)`
   (`OpenPartialHomeomorph.eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq`): the chart pullback
   of the monomial `∏ⱼ (uⱼ - uⱼ(e x)) ^ βⱼ` in the coordinates `uⱼ` of `b`, cut off near `e x`, has
@@ -62,8 +63,6 @@ On `E` itself this is `Module.Basis.mem_differentialOperators_iff_exists_eq_coor
   at most `m` is a coordinate expression of order `m` with smooth coefficients in every chart.
 * `OpenPartialHomeomorph.eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq`: uniqueness of the
   coefficients.
-* `TauCeti.mem_differentialOperators_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero`: an
-  operator whose values only depend on chart jets of order `m` has order at most `m`.
 * `TauCeti.mem_differentialOperators_iff_forall_exists_contDiffOn_apply_eq_sum`: the differential
   operators of order at most `m` on `C^∞(M)` are exactly the operators which are coordinate
   expressions of order `m` with smooth coefficients in every chart.
@@ -89,17 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {e : OpenPartialHomeomorph M E} (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
 
 include he
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] in
-/-- A function in `I_x ^ (m + 1)` has a chart expression whose derivatives of order at most `m`
-vanish at `e x`, in every chart `e` of the maximal atlas whose source contains `x`. -/
-theorem iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow {x : M}
-    (hx : x ∈ e.source) {m : ℕ} {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
-    (hf : f ∈ smoothVanishingIdeal 𝓘(ℝ, E) x ^ (m + 1)) {k : ℕ} (hk : k ≤ m) :
-    iteratedFDeriv ℝ k ((f : M → ℝ) ∘ e.symm) (e x) = 0 :=
-  iteratedFDeriv_comp_eq_zero_of_mem_smoothVanishingIdeal_pow (e.left_inv hx)
-    (fun g ↦ ContMDiffAt.contDiffAt_comp_symm_of_mem_maximalAtlas g.contMDiff.contMDiffAt he hx)
-    hf hk
 
 /-! ### Compressions of local operators by cutoffs equal to `1` near a point -/
 
@@ -265,21 +253,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
   {D : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), M; ℝ⟯} {m : ℕ}
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] in
-/-- **Operators depending on chart jets are differential operators.** If every point `x` lies in
-the source of a chart `e` of the maximal atlas such that `(D f)(x) = 0` whenever the chart
-expression `f ∘ e⁻¹` has vanishing derivatives of order at most `m` at `e x`, then `D` is a
-differential operator of order at most `m` in Grothendieck's sense. -/
-theorem mem_differentialOperators_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero
-    (h : ∀ x : M, ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M, x ∈ e.source ∧
-      ∀ f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯,
-        (∀ k ≤ m, iteratedFDeriv ℝ k ((f : M → ℝ) ∘ e.symm) (e x) = 0) → D f x = 0) :
-    D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m := by
-  refine mem_differentialOperators_iff_forall_apply_eq_zero.2 fun x f hf ↦ ?_
-  obtain ⟨e, he, hx, hD⟩ := h x
-  exact hD f fun k hk ↦
-    e.iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow he hx hf hk
 
 /-- **Differential operators in local coordinates.** A linear endomorphism `D` of `C^∞(M)` is a
 differential operator of order at most `m`, in the sense of iterated commutators with

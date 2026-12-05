@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -60,6 +61,11 @@ target, which lets one chart serve all nearby points. The converse is Hadamard's
 * `TauCeti.mem_differentialOperators_iff_forall_apply_eq_zero`: conversely, a linear endomorphism
   of `C^∞(M)` vanishing at every `x` on `I_x ^ (m + 1)` is a differential operator of order at
   most `m`.
+* `TauCeti.mem_differentialOperators_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero`: on a
+  manifold modelled on `E`, an operator whose value at each `x` vanishes on the functions with
+  vanishing `m`-jet in some chart of the maximal atlas around `x` has order at most `m`. It rests on
+  `OpenPartialHomeomorph.iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow`, the
+  jet inclusion in any chart of the maximal atlas.
 * `TauCeti.differentialOperators_apply_eq_of_iteratedFDeriv_eq`: a differential operator of order
   at most `m` on `C^∞(M)` takes the same value at `x` on two functions with the same `m`-jet at
   `x`.
@@ -305,5 +311,47 @@ theorem _root_.HasCompactSupport.differentialOperators_apply {m : ℕ}
     (hD : D ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m)
     {f : C^∞⟮I, M; ℝ⟯} (hf : HasCompactSupport f) : HasCompactSupport (D f) :=
   hf.mono' (subset_tsupport _ |>.trans (tsupport_differentialOperators_apply_subset hD f))
+
+end TauCeti
+
+/-! ### Jets in the charts of the maximal atlas -/
+
+namespace OpenPartialHomeomorph
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+
+/-- A function in `I_x ^ (m + 1)` has a chart expression whose derivatives of order at most `m`
+vanish at `e x`, in every chart `e` of the maximal atlas whose source contains `x`. -/
+theorem iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow
+    {e : OpenPartialHomeomorph M E} (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) {x : M}
+    (hx : x ∈ e.source) {m : ℕ} {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
+    (hf : f ∈ TauCeti.smoothVanishingIdeal 𝓘(ℝ, E) x ^ (m + 1)) {k : ℕ} (hk : k ≤ m) :
+    iteratedFDeriv ℝ k ((f : M → ℝ) ∘ e.symm) (e x) = 0 :=
+  TauCeti.iteratedFDeriv_comp_eq_zero_of_mem_smoothVanishingIdeal_pow (e.left_inv hx)
+    (fun g ↦ ContMDiffAt.contDiffAt_comp_symm_of_mem_maximalAtlas g.contMDiff.contMDiffAt he hx)
+    hf hk
+
+end OpenPartialHomeomorph
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+
+/-- **Operators depending on chart jets are differential operators.** If every point `x` lies in
+the source of a chart `e` of the maximal atlas such that `(D f)(x) = 0` whenever the chart
+expression `f ∘ e⁻¹` has vanishing derivatives of order at most `m` at `e x`, then `D` is a
+differential operator of order at most `m` in Grothendieck's sense. -/
+theorem mem_differentialOperators_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero {m : ℕ}
+    {D : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), M; ℝ⟯}
+    (h : ∀ x : M, ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M, x ∈ e.source ∧
+      ∀ f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯,
+        (∀ k ≤ m, iteratedFDeriv ℝ k ((f : M → ℝ) ∘ e.symm) (e x) = 0) → D f x = 0) :
+    D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ m := by
+  refine mem_differentialOperators_iff_forall_apply_eq_zero.2 fun x f hf ↦ ?_
+  obtain ⟨e, he, hx, hD⟩ := h x
+  exact hD f fun k hk ↦
+    e.iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow he hx hf hk
 
 end TauCeti
