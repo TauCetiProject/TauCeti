@@ -62,16 +62,6 @@ theorem span_rTensor_periodInvariants_eq_top {F G B B' V : Type*} (E : Type*)
     simpa only [hz, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using hmem z
   simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem S b' hv
 
-/-- If Fontaine's comparison map `ρ.periodComparison B E` is surjective, then `D_B(V)` spans
-`B ⊗[F] V` over `B`. -/
-theorem span_periodInvariants_eq_top {F G B E V : Type*}
-    [Field F] [CommRing B] [Algebra F B]
-    [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
-    [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-    {ρ : Representation F G V} (hsurj : Function.Surjective (ρ.periodComparison B E)) :
-    Submodule.span B (Set.range (Subtype.val : ρ.periodInvariants B E → B ⊗[F] V)) = ⊤ := by
-  simpa using span_rTensor_periodInvariants_eq_top E ρ (AlgHom.id F B) hsurj
-
 /-- For a `G`-equivariant `f : A →ₐ[R] B`, `f ⊗ id : A ⊗[R] T → B ⊗[R] T` intertwines the
 diagonal `G`-actions. -/
 theorem rTensor_map_toAlgHom_comm {R G A B T : Type*} [CommSemiring R] [Monoid G]
