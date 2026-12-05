@@ -37,7 +37,9 @@ derivatives. No completeness assumption on the codomain is needed.
 `ContDiffOn.isBounded_image_deriv` bounds the derivative of a `C¹` function on a closed interval:
 it agrees with the continuous within-interval derivative away from the two endpoints.
 `ContDiffOn.union_Icc_of_derivWithin_eq` glues `C¹` smoothness across an interior point when the
-two one-sided within-interval derivatives agree there.
+two one-sided within-interval derivatives agree there. At the ends of a nondegenerate closed
+interval, the derivative of a `C¹` function tends from inside to the within-interval derivative
+(`ContDiffOn.tendsto_deriv_nhdsGT`, `ContDiffOn.tendsto_deriv_nhdsLT`).
 
 ## `C²` extension from a closed interval
 
@@ -285,3 +287,25 @@ theorem ContDiffOn.isBounded_image_deriv {F : Type*} [NormedAddCommGroup F] [Nor
   · simp
   exact Or.inl ⟨t, ht, derivWithin_of_mem_nhds (Icc_mem_nhds (ht.1.lt_of_ne' hta)
     (ht.2.lt_of_ne htb))⟩
+
+/-- The derivative of a function that is `C¹` on `[a, b]`, `a < b`, tends from the right at `a` to
+the derivative within the interval there. -/
+theorem ContDiffOn.tendsto_deriv_nhdsGT {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (Icc a b)) (hn : 1 ≤ n) (hab : a < b) :
+    Tendsto (deriv f) (𝓝[>] a) (𝓝 (derivWithin f (Icc a b) a)) := by
+  rw [← nhdsWithin_Ioo_eq_nhdsGT hab]
+  refine (((hf.continuousOn_derivWithin (uniqueDiffOn_Icc hab) hn) a
+    (left_mem_Icc.2 hab.le)).tendsto.mono_left (nhdsWithin_mono _ Ioo_subset_Icc_self)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
+
+/-- The derivative of a function that is `C¹` on `[a, b]`, `a < b`, tends from the left at `b` to
+the derivative within the interval there. -/
+theorem ContDiffOn.tendsto_deriv_nhdsLT {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (Icc a b)) (hn : 1 ≤ n) (hab : a < b) :
+    Tendsto (deriv f) (𝓝[<] b) (𝓝 (derivWithin f (Icc a b) b)) := by
+  rw [← nhdsWithin_Ioo_eq_nhdsLT hab]
+  refine (((hf.continuousOn_derivWithin (uniqueDiffOn_Icc hab) hn) b
+    (right_mem_Icc.2 hab.le)).tendsto.mono_left (nhdsWithin_mono _ Ioo_subset_Icc_self)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
