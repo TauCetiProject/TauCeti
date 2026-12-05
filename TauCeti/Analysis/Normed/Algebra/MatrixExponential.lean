@@ -83,6 +83,10 @@ matrix is fixed by its exponential.
   the trace of the exponential of a Hermitian matrix and of the functional `x ↦ Tr (exp K * x)`.
 * `Matrix.IsHermitian.det_exp_eq_one_iff`: the exponential of a Hermitian matrix has determinant
   one exactly when the matrix is trace-free.
+* `Matrix.exp_apply_eq_one_apply_of_apply_eq_zero_of_le` and
+  `Matrix.det_exp_of_apply_eq_zero_of_le`: the exponential of a strictly block-triangular matrix
+  (vanishing wherever `b j ≤ b i`) agrees with the identity wherever `b j ≤ b i` and has
+  determinant one.
 
 ## References
 
@@ -91,6 +95,13 @@ matrix is fixed by its exponential.
 * B. C. Hall, *Lie Groups, Lie Algebras, and Representations*, 2nd ed., Springer GTM 222 (2015),
   Chapter 2, where the identity is proved by triangularizing `A`; the differential argument used
   here avoids any normal form.
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): `exp_apply_eq_one_apply_of_apply_eq_zero_of_le`
+  and `det_exp_of_apply_eq_zero_of_le` are adapted from
+  `New.DiscreteSeries.exp_apply_eq_one_apply_of_le` and
+  `New.DiscreteSeries.isBorelMatrix_exp_neg_lowerMask` in
+  `src/New/Appendix/DiscreteSeries/OneMinor.lean`.
 -/
 
 public section
@@ -388,5 +399,66 @@ theorem trace_exp_pos (hK : K.IsHermitian) :
   exact h.trace_pos
 
 end IsHermitian
+
+end Matrix
+
+namespace Matrix
+
+/-- If `M` is strictly block triangular for a ranking `b : n → α` (vanishing whenever `b j ≤ b i`),
+then `exp M` agrees with the identity matrix wherever `b j ≤ b i`. In particular, `exp M` is
+block triangular for `b` and has diagonal entries equal to `1`. -/
+theorem exp_apply_eq_one_apply_of_apply_eq_zero_of_le {n R α : Type*}
+    [Fintype n] [DecidableEq n] [LinearOrder α]
+    [Ring R] [Algebra ℚ R] [TopologicalSpace (Matrix n n R)]
+    [IsTopologicalRing (Matrix n n R)]
+    {b : n → α} {M : Matrix n n R} (hM : ∀ i j, b j ≤ b i → M i j = 0)
+    {i j : n} (hij : b j ≤ b i) :
+    NormedSpace.exp M i j = (1 : Matrix n n R) i j := by
+  have hnil : M ^ Fintype.card n = 0 := pow_card_eq_zero_of_apply_eq_zero_of_le hM
+  -- Every positive power of `M` still vanishes wherever `b j ≤ b i`.
+  have hpow (m : ℕ) : ∀ a c : n, b c ≤ b a → (M ^ (m + 1)) a c = 0 := by
+    induction m with
+    | zero => simpa only [zero_add, pow_one] using hM
+    | succ m ih =>
+      intro a c hac
+      rw [pow_succ, Matrix.mul_apply]
+      refine Finset.sum_eq_zero fun l _ ↦ ?_
+      rcases le_total (b l) (b a) with hla | hal
+      · rw [ih a l hla, zero_mul]
+      · rw [hM l c (hac.trans hal), mul_zero]
+  have hexp : NormedSpace.exp M =
+      ∑ k ∈ Finset.range (Fintype.card n), (k.factorial⁻¹ : ℚ) • M ^ k := by
+    rw [NormedSpace.exp_eq_tsum_rat]
+    refine tsum_eq_sum fun k hk ↦ ?_
+    have hle : Fintype.card n ≤ k := not_lt.mp (Finset.mem_range.not.mp hk)
+    rw [← Nat.add_sub_of_le hle, pow_add, hnil, Matrix.zero_mul, smul_zero]
+  rw [hexp, Matrix.sum_apply]
+  have h0 : 0 ∈ Finset.range (Fintype.card n) :=
+    Finset.mem_range.mpr (Fintype.card_pos_iff.mpr ⟨i⟩)
+  rw [Finset.sum_eq_single 0]
+  · simp only [Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul]
+  · intro k _ hk0
+    rcases Nat.exists_eq_succ_of_ne_zero hk0 with ⟨m, rfl⟩
+    simp only [Matrix.smul_apply, hpow m i j hij, smul_zero]
+  · exact fun h ↦ absurd h0 h
+
+/-- The exponential of a strictly block-triangular matrix over a commutative `ℚ`-algebra has
+determinant one: it is block triangular with identity diagonal blocks. -/
+theorem det_exp_of_apply_eq_zero_of_le {n R α : Type*}
+    [Fintype n] [DecidableEq n] [LinearOrder α]
+    [CommRing R] [Algebra ℚ R] [TopologicalSpace (Matrix n n R)]
+    [IsTopologicalRing (Matrix n n R)]
+    {b : n → α} {M : Matrix n n R} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
+    (NormedSpace.exp M).det = 1 := by
+  have hbt : (NormedSpace.exp M).BlockTriangular b := fun i j hij ↦ by
+    rw [exp_apply_eq_one_apply_of_apply_eq_zero_of_le hM hij.le,
+      Matrix.one_apply_ne (fun h ↦ hij.ne (congrArg b h).symm)]
+  rw [hbt.det]
+  refine Finset.prod_eq_one fun a _ ↦ ?_
+  have hdiag : (NormedSpace.exp M).toSquareBlock b a = 1 := by
+    ext ⟨i, hi⟩ ⟨j, hj⟩
+    simpa only [toSquareBlock_def, toBlock_apply, Matrix.one_apply, Subtype.mk.injEq] using
+      exp_apply_eq_one_apply_of_apply_eq_zero_of_le hM (le_of_eq (hj.trans hi.symm))
+  rw [hdiag, det_one]
 
 end Matrix
