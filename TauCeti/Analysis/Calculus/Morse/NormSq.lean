@@ -74,8 +74,9 @@ exactly when `a = 0` or `u = 0`, and `b = 0` or `v = 0`.
   nondegeneracy at the origin, in terms of the partial derivatives of `g`.
 * `TauCeti.fderiv_comp_norm_sq_prod_apply` and `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff`: its
   derivative and its critical points at an arbitrary point.
-* `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero`: the origin is its only critical point
-  when the partial derivatives of `g` vanish nowhere else.
+* `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero`: a point `(u, v)` is critical only when
+  it is the origin, provided the partial derivatives `a` and `b` of `g` at `(‖u‖ ^ 2, ‖v‖ ^ 2)` do
+  not both vanish, `a ≠ 0` when `v = 0`, and `b ≠ 0` when `u = 0`.
 -/
 
 public section

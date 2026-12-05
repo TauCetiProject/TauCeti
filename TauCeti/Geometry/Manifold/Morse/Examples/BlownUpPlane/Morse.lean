@@ -549,9 +549,8 @@ theorem nonempty_singularHomology_iso_sigma_projectiveBlownUpPlaneHeight (hε : 
   (isMorse_projectiveBlownUpPlaneHeight hε).nonempty_singularHomology_iso_sigma_of_even
     (fun _ ↦ even_manifoldMorseIndex_projectiveBlownUpPlaneHeight hε) R n
 
-/-- **The second Betti number of the blown-up plane is `2`**, for every division ring of
-coefficients: the two poles of the exceptional sphere are the critical points of index `2` of the
-perfect Morse function `TauCeti.projectiveBlownUpPlaneHeight 1`. -/
+/-- **The second Betti number of the blown-up plane is `2`**, over every division ring of
+coefficients, one more than that of `ℂP²`. -/
 theorem bettiNumber_projectiveBlownUpPlane_two (k : Type) [DivisionRing k] :
     bettiNumber k projectiveBlownUpPlane 2 = 2 := by
   have hset : {x ∈ criticalPoints 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight 1) |
