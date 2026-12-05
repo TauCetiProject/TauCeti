@@ -8,13 +8,13 @@ module
 public import TauCeti.Topology.Surgery.Basic
 
 /-!
-# Changing the ambient source of a framed-sphere surgery
+# Changing the exterior of a framed-sphere surgery
 
-An ambient homeomorphism sends the entire framing into the new ambient space. The surgery
-result and its whole replacement piece remain unchanged; every new exterior point is pulled
-back through the inverse ambient homeomorphism. This differs from transporting the surgery
-result, which postcomposes both embeddings. The framing is a raw injective map: no continuity,
-PL structure, ambient isotopy or trace is asserted by this construction.
+An exterior homeomorphism that preserves every parametrized boundary point transports a surgery
+record while retaining its result and replacement piece. An ambient homeomorphism supplies such
+an exterior map by pulling points back through its inverse. This differs from transporting the
+surgery result, which postcomposes both embeddings. The framing is a raw injective map: no
+continuity, PL structure, ambient isotopy or trace is asserted by this construction.
 -/
 
 public section
@@ -30,18 +30,12 @@ variable {E F M M' : Type*} [SeminormedAddCommGroup E] [SeminormedAddCommGroup F
   {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
   {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
 
-/-- Change the framing's ambient source, retaining the surgery result and replacement piece. -/
-def transAmbientHomeomorph (S : SphereSurgery hφ Y) (e : M ≃ₜ M') :
-    SphereSurgery (e.injective.comp hφ) Y := by
-  have hset : sphereExterior (e ∘ φ) = e '' sphereExterior φ := by
-    rw [show sphereExterior (e ∘ φ) = ((e ∘ φ) '' {p | ‖(p.2 : F)‖ < 1})ᶜ from
-          Set.ext fun _ => mem_sphereExterior,
-        show sphereExterior φ = (φ '' {p | ‖(p.2 : F)‖ < 1})ᶜ from
-          Set.ext fun _ => mem_sphereExterior,
-        Set.image_comp, e.image_compl]
-  let H : sphereExterior (e ∘ φ) ≃ₜ sphereExterior φ := e.symm.sets (by
-    rw [e.preimage_symm]
-    exact hset)
+/-- Change the exterior along a homeomorphism preserving the whole parametrized seam. -/
+def transExterior (S : SphereSurgery hφ Y)
+    {φ' : sphere (0 : E) 1 × closedBall (0 : F) 1 → M'}
+    (hφ' : Function.Injective φ') (H : sphereExterior φ' ≃ₜ sphereExterior φ)
+    (hH : ∀ q, H (sphereExteriorBoundaryInclusion hφ' q) =
+      sphereExteriorBoundaryInclusion hφ q) : SphereSurgery hφ' Y := by
   refine
     { exteriorEmbedding := S.exteriorEmbedding ∘ H
       isClosedEmbedding_exteriorEmbedding :=
@@ -52,33 +46,76 @@ def transAmbientHomeomorph (S : SphereSurgery hφ Y) (e : M ≃ₜ M') :
       range_union_range := ?_
       range_inter_range_subset := ?_ }
   · intro q
-    have hx : H (sphereExteriorBoundaryInclusion (e.injective.comp hφ) q) =
-        sphereExteriorBoundaryInclusion hφ q := by
-      apply Subtype.ext
-      change e.symm (sphereExteriorBoundaryInclusion (e.injective.comp hφ) q : M') =
-        (sphereExteriorBoundaryInclusion hφ q : M)
-      rw [coe_sphereExteriorBoundaryInclusion_apply,
-        coe_sphereExteriorBoundaryInclusion_apply, Function.comp_apply]
-      exact e.symm_apply_apply _
-    rw [Function.comp_apply, hx, S.exteriorEmbedding_sphereExteriorBoundaryInclusion]
+    rw [Function.comp_apply, hH, S.exteriorEmbedding_sphereExteriorBoundaryInclusion]
   · rw [range_comp, H.range_coe, image_univ, S.range_union_range]
   · rintro y ⟨⟨x, hx⟩, ⟨p, hp⟩⟩
     exact S.range_inter_range_subset ⟨⟨H x, hx⟩, ⟨p, hp⟩⟩
 
-/-- Every new exterior point uses its exact inverse ambient coordinate. The set restriction's
-underlying function is definitionally the ambient inverse. -/
+/-- Every exterior point is evaluated through the specified exterior homeomorphism. -/
+@[simp]
+theorem transExterior_exteriorEmbedding (S : SphereSurgery hφ Y)
+    {φ' : sphere (0 : E) 1 × closedBall (0 : F) 1 → M'}
+    (hφ' : Function.Injective φ') (H : sphereExterior φ' ≃ₜ sphereExterior φ)
+    (hH : ∀ q, H (sphereExteriorBoundaryInclusion hφ' q) =
+      sphereExteriorBoundaryInclusion hφ q) (x : sphereExterior φ') :
+    (S.transExterior hφ' H hH).exteriorEmbedding x = S.exteriorEmbedding (H x) := (rfl)
+
+/-- Exterior transport retains the entire replacement piece. -/
+@[simp]
+theorem transExterior_ballSphereEmbedding (S : SphereSurgery hφ Y)
+    {φ' : sphere (0 : E) 1 × closedBall (0 : F) 1 → M'}
+    (hφ' : Function.Injective φ') (H : sphereExterior φ' ≃ₜ sphereExterior φ)
+    (hH : ∀ q, H (sphereExteriorBoundaryInclusion hφ' q) =
+      sphereExteriorBoundaryInclusion hφ q) (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    (S.transExterior hφ' H hH).ballSphereEmbedding p = S.ballSphereEmbedding p := (rfl)
+
+/-- Identity exterior transport restores the whole surgery record. -/
+@[simp]
+theorem transExterior_refl (S : SphereSurgery hφ Y) :
+    S.transExterior hφ (Homeomorph.refl (sphereExterior φ)) (fun _ => rfl) = S := by
+  ext <;> rfl
+
+/-- Successive exterior transports compose on the whole surgery record. -/
+@[simp]
+theorem transExterior_trans (S : SphereSurgery hφ Y)
+    {φ' : sphere (0 : E) 1 × closedBall (0 : F) 1 → M'}
+    (hφ' : Function.Injective φ') (H : sphereExterior φ' ≃ₜ sphereExterior φ)
+    (hH : ∀ q, H (sphereExteriorBoundaryInclusion hφ' q) =
+      sphereExteriorBoundaryInclusion hφ q)
+    {M'' : Type*} [TopologicalSpace M'']
+    {φ'' : sphere (0 : E) 1 × closedBall (0 : F) 1 → M''}
+    (hφ'' : Function.Injective φ'') (H' : sphereExterior φ'' ≃ₜ sphereExterior φ')
+    (hH' : ∀ q, H' (sphereExteriorBoundaryInclusion hφ'' q) =
+      sphereExteriorBoundaryInclusion hφ' q) :
+    (S.transExterior hφ' H hH).transExterior hφ'' H' hH' =
+      S.transExterior hφ'' (H'.trans H) (fun q => (congrArg H (hH' q)).trans (hH q)) := by
+  ext <;> rfl
+
+/-- Change the framing's ambient source, retaining the surgery result and replacement piece. -/
+def transAmbientHomeomorph (S : SphereSurgery hφ Y) (e : M ≃ₜ M') :
+    SphereSurgery (e.injective.comp hφ) Y := by
+  let H : sphereExterior (e ∘ φ) ≃ₜ sphereExterior φ :=
+    e.symm.sets (e.toEquiv.sphereExterior_comp (φ := φ))
+  refine S.transExterior (e.injective.comp hφ) H ?_
+  intro q
+  apply Subtype.ext
+  -- The restricted homeomorphism has underlying function `e.symm`; the public boundary
+  -- coercion lemmas then expose the two framing values without unfolding Basic's definitions.
+  change e.symm (sphereExteriorBoundaryInclusion (e.injective.comp hφ) q : M') =
+    (sphereExteriorBoundaryInclusion hφ q : M)
+  rw [coe_sphereExteriorBoundaryInclusion_apply,
+    coe_sphereExteriorBoundaryInclusion_apply, Function.comp_apply]
+  exact e.symm_apply_apply _
+
+/-- Every new exterior point is sent to its inverse ambient point in the original exterior. -/
 @[simp]
 theorem transAmbientHomeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (e : M ≃ₜ M')
     (x : sphereExterior (e ∘ φ)) :
     (S.transAmbientHomeomorph e).exteriorEmbedding x =
-      S.exteriorEmbedding ((e.symm.sets (s := sphereExterior (e ∘ φ))
-        (t := sphereExterior φ) (by
-          rw [e.preimage_symm]
-          rw [show sphereExterior (e ∘ φ) = ((e ∘ φ) '' {p | ‖(p.2 : F)‖ < 1})ᶜ from
-                Set.ext fun _ => mem_sphereExterior,
-              show sphereExterior φ = (φ '' {p | ‖(p.2 : F)‖ < 1})ᶜ from
-                Set.ext fun _ => mem_sphereExterior,
-              Set.image_comp, e.image_compl])) x) := (rfl)
+      S.exteriorEmbedding ⟨e.symm x, e.toEquiv.sphereExterior_comp (φ := φ) ▸ x.property⟩ := by
+  apply congrArg S.exteriorEmbedding
+  apply Subtype.ext
+  rfl
 
 /-- Every replacement point retains its original image, including its entire boundary. -/
 @[simp]
@@ -92,8 +129,7 @@ theorem transAmbientHomeomorph_refl (S : SphereSurgery hφ Y) :
     S.transAmbientHomeomorph (Homeomorph.refl M) = S := by
   ext <;> rfl
 
-/-- Successive ambient transports equal transport through the composite on the whole record.
-Both framing functions and inverse ambient coordinates are definitionally the same. -/
+/-- Successive ambient transports equal transport through the composite on the whole record. -/
 @[simp]
 theorem transAmbientHomeomorph_trans (S : SphereSurgery hφ Y)
     {M'' : Type*} [TopologicalSpace M''] (e : M ≃ₜ M') (f : M' ≃ₜ M'') :

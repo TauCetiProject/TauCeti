@@ -178,6 +178,18 @@ theorem mem_sphereExterior {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
     x ∈ sphereExterior φ ↔ x ∉ φ '' {p | ‖(p.2 : F)‖ < 1} :=
   Iff.rfl
 
+/-- An equivalence carries the exterior of any framed-sphere map to the exterior of its
+composite, without any topological or injectivity assumption on the map. -/
+theorem _root_.Equiv.sphereExterior_comp {M' : Type*} (e : M ≃ M')
+    {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} :
+    sphereExterior (e ∘ φ) = e.symm ⁻¹' sphereExterior φ := by
+  rw [← e.image_eq_preimage_symm (sphereExterior φ),
+    show sphereExterior (e ∘ φ) = ((e ∘ φ) '' {p | ‖(p.2 : F)‖ < 1})ᶜ from
+      Set.ext fun _ => mem_sphereExterior,
+    show sphereExterior φ = (φ '' {p | ‖(p.2 : F)‖ < 1})ᶜ from
+      Set.ext fun _ => mem_sphereExterior,
+    Set.image_comp, e.image_compl]
+
 variable {φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
 
 /-- The boundary `φ (Sᵏ × ∂D^q)` of the tube of an injective framed sphere lies in its

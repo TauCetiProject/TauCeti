@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.LowDimTopology.DehnSurgery.Filling
 public import TauCeti.Topology.Surgery.Basic
+public import TauCeti.Topology.Surgery.AmbientHomeomorph
 
 /-!
 # Surgery on a framed knot is a Dehn filling
@@ -164,6 +165,47 @@ theorem toDehnFilling_gluing (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y) :
     (S.toDehnFilling h).gluing = Homeomorph.prodComm Circle Circle :=
   (rfl)
+
+section Ambient
+
+variable {X' : Type} [TopologicalSpace X'] [T2Space X']
+  {h : IsSolidTorusNeighborhood f Φ}
+
+/-- Read a framed-circle surgery in a homeomorphic ambient presentation as a Dehn filling.
+The transported solid torus neighbourhood is derived from the original one, with the same
+meridian and longitude parameters. The surgery result is retained. -/
+def transAmbientHomeomorph_toDehnFilling
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
+    (e : X ≃ₜ X') :
+    DehnFilling (h.comp e.isOpenEmbedding) (h.comp e.isOpenEmbedding).framedBoundaryTorus.longitude
+      Y :=
+  (S.transAmbientHomeomorph e).toDehnFilling (h.comp e.isOpenEmbedding)
+
+/-- The Dehn filling in a new ambient presentation sends every exterior point through the
+inverse ambient map to the original framed-sphere exterior. -/
+@[simp]
+theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
+    (e : X ≃ₜ X') (x : knotExterior (Φ := e ∘ Φ)) :
+    (S.transAmbientHomeomorph_toDehnFilling (h := h) e).exteriorEmbedding x =
+      S.exteriorEmbedding ⟨e.symm x,
+        e.toEquiv.sphereExterior_comp (φ := solidTorusFramedSphere Φ) ▸
+          ((sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ)).symm ▸ x.property)⟩ := by
+  rw [transAmbientHomeomorph_toDehnFilling, toDehnFilling_exteriorEmbedding_apply,
+    transAmbientHomeomorph_exteriorEmbedding]
+
+/-- Changing the ambient presentation of a framed knot retains every point of the filling
+solid torus in the surgery result. -/
+@[simp]
+theorem transAmbientHomeomorph_toDehnFilling_solidTorusEmbedding
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
+    (e : X ≃ₜ X') (p : SolidTorus) :
+    (S.transAmbientHomeomorph_toDehnFilling (h := h) e).solidTorusEmbedding p =
+      S.ballSphereEmbedding (p.1, Circle.homeomorphSphere p.2) := by
+  simp only [transAmbientHomeomorph_toDehnFilling, toDehnFilling_solidTorusEmbedding_apply,
+    transAmbientHomeomorph_ballSphereEmbedding]
+
+end Ambient
 
 end SphereSurgery
 
