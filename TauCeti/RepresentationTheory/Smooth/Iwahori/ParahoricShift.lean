@@ -21,17 +21,17 @@ For a smooth `R`-linear representation `ρ` of `GL_m(K)` and a pro-`p` Iwahori e
 `Representation.IsExponent.map_apply_diagGL_mul_permutationGL` evaluates single-coordinate shifts
 by `ϖ⁻¹` and `ϖ` on vectors fixed by congruence-`1` elements of `TauCeti.parahoricSubgroup τ 𝔪`:
 
-* `Representation.IsExponent.map_apply_permutationGL_diagGL_mulSingle_inv`: if `τ m₀ ≤ τ a`
+* `Representation.IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle_inv`: if `τ m₀ ≤ τ a`
   whenever `σ m₀ < σ a` (e.g. `P'_{m₀}` where `τ m₀ = ⊥`), then `permutationGL σ` applied to
   `diagGL (Pi.mulSingle m₀ ϖ⁻¹) z` scales `ℓ (ρ (permutationGL σ) z)` by
   `ξ' (Pi.mulSingle (σ m₀) ϖ⁻¹)`.
-* `Representation.IsExponent.map_apply_permutationGL_diagGL_mulSingle`: if `τ b ≤ τ r` whenever
-  `σ b < σ r`, then `permutationGL σ` applied to `diagGL (Pi.mulSingle r ϖ) z` scales
+* `Representation.IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle`: if `τ b ≤ τ r`
+  whenever `σ b < σ r`, then `permutationGL σ` applied to `diagGL (Pi.mulSingle r ϖ) z` scales
   `ℓ (ρ (permutationGL σ) z)` by `ξ' (Pi.mulSingle (σ r) ϖ)`.
 * `Representation.IsExponent.map_apply_diagGL_mulSingle`: the `σ = 1` case (e.g. `P_{r+1}` with
   `τ a = OrderDual.toDual (max a r)`).
-* `Representation.IsExponent.map_apply_permutationGL_diagGL_mulSingle_inv_normalizedTorusChar` and
-  `Representation.IsExponent.map_apply_diagGL_mulSingle_normalizedTorusChar`: explicit formulas
+* `Representation.IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle_inv_normalizedTorusChar`
+  and `Representation.IsExponent.map_apply_diagGL_mulSingle_normalizedTorusChar`: explicit formulas
   when `ξ'` is `TauCeti.normalizedTorusChar δ θ`.
 
 ## References
@@ -89,57 +89,49 @@ variable {ξ' : (m → Kˣ) →* R}
 
 include hξ
 
-/-- Evaluating a pro-`p` Iwahori exponent on `permutationGL σ * diagGL (Pi.mulSingle m₀ ϖ⁻¹)`
-applied to `z` fixed by congruence-`1` elements of `parahoricSubgroup τ 𝔪`, when `𝒪.valuation ϖ ≤ 1`
-is maximal among valuations `< 1` and `τ m₀ ≤ τ a` whenever `σ m₀ < σ a`. -/
-theorem IsExponent.map_apply_permutationGL_diagGL_mulSingle_inv
+/-- Evaluating a pro-`p` Iwahori exponent on `ρ (permutationGL σ)` applied after
+`ρ (diagGL (Pi.mulSingle m₀ ϖ⁻¹))` on `z` fixed by congruence-`1` elements of
+`parahoricSubgroup τ 𝔪`, when `𝒪.valuation ϖ ≤ 1` is maximal among valuations `< 1` and
+`τ m₀ ≤ τ a` whenever `σ m₀ < σ a`. -/
+theorem IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle_inv
     (σ : Equiv.Perm m) (m₀ : m) (hτ : ∀ a : m, σ m₀ < σ a → τ m₀ ≤ τ a) :
     ℓ (ρ (TauCeti.permutationGL σ) (ρ (TauCeti.diagGL (Pi.mulSingle m₀ ϖ⁻¹)) z)) =
       ξ' (Pi.mulSingle (σ m₀) ϖ⁻¹) • ℓ (ρ (TauCeti.permutationGL σ) z) := by
-  have hprod : TauCeti.permutationGL (k := K) σ * TauCeti.diagGL (Pi.mulSingle m₀ ϖ⁻¹) =
-      TauCeti.diagGL (Pi.mulSingle (σ m₀) ϖ⁻¹) * TauCeti.permutationGL (k := K) σ := by
-    rw [TauCeti.permutationGL_mul_diagGL]; congr 2; funext a
-    simp [Pi.mulSingle_apply, Equiv.Perm.inv_def, Equiv.symm_apply_eq]
-  rw [← mul_apply_eq_comp, ← map_mul, hprod]
+  rw [← mul_apply_eq_comp, ← map_mul, TauCeti.permutationGL_mul_diagGL_mulSingle]
   refine hℓ.map_apply_diagGL_mul_permutationGL hξ hz σ (Pi.mulSingle (σ m₀) ϖ⁻¹) fun a b hlt ↦ ?_
+  have hϖ_pos : 0 < (Valued.v (R := K)).valuationSubring.valuation (ϖ : K) :=
+    pos_iff_ne_zero.mpr (by simp)
   by_cases hb : b = m₀
   · subst hb; refine Or.inr ⟨hτ a hlt, fun x hx ↦ ?_⟩
-    simp only [Pi.mulSingle_eq_same, Pi.mulSingle_eq_of_ne hlt.ne', Units.val_one, map_one,
-      Units.val_inv_eq_inv_val, map_inv₀]
-    rw [mul_inv_le_iff₀ (pos_iff_ne_zero.mpr (by simp)), one_mul]; exact hϖ_max x hx
-  · left; rw [Pi.mulSingle_eq_of_ne (fun h ↦ hb (σ.injective h)), Units.val_one, map_one]
-    by_cases ha : a = m₀
-    · subst ha; rw [Pi.mulSingle_eq_same, Units.val_inv_eq_inv_val, map_inv₀]
-      exact (one_le_inv₀ (pos_iff_ne_zero.mpr (by simp))).mpr hϖ
-    · rw [Pi.mulSingle_eq_of_ne (fun h ↦ ha (σ.injective h)), Units.val_one, map_one]
+    simpa [Pi.mulSingle_apply, hlt.ne', mul_inv_le_iff₀ hϖ_pos] using hϖ_max x hx
+  · left; by_cases ha : a = m₀
+    · subst ha
+      simp [σ.injective.eq_iff, hb, (one_le_inv₀ hϖ_pos).mpr hϖ]
+    · simp [σ.injective.eq_iff, ha, hb]
 
-/-- Evaluating a pro-`p` Iwahori exponent on `permutationGL σ * diagGL (Pi.mulSingle r ϖ)` applied
-to `z` fixed by congruence-`1` elements of `parahoricSubgroup τ 𝔪`, when `𝒪.valuation ϖ ≤ 1` is
-maximal among valuations `< 1` and `τ b ≤ τ r` whenever `σ b < σ r`. -/
-theorem IsExponent.map_apply_permutationGL_diagGL_mulSingle
+/-- Evaluating a pro-`p` Iwahori exponent on `ρ (permutationGL σ)` applied after
+`ρ (diagGL (Pi.mulSingle r ϖ))` on `z` fixed by congruence-`1` elements of `parahoricSubgroup τ 𝔪`,
+when `𝒪.valuation ϖ ≤ 1` is maximal among valuations `< 1` and `τ b ≤ τ r` whenever `σ b < σ r`. -/
+theorem IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle
     (σ : Equiv.Perm m) (r : m) (hτ : ∀ b : m, σ b < σ r → τ b ≤ τ r) :
     ℓ (ρ (TauCeti.permutationGL σ) (ρ (TauCeti.diagGL (Pi.mulSingle r ϖ)) z)) =
       ξ' (Pi.mulSingle (σ r) ϖ) • ℓ (ρ (TauCeti.permutationGL σ) z) := by
-  have hprod : TauCeti.permutationGL (k := K) σ * TauCeti.diagGL (Pi.mulSingle r ϖ) =
-      TauCeti.diagGL (Pi.mulSingle (σ r) ϖ) * TauCeti.permutationGL (k := K) σ := by
-    rw [TauCeti.permutationGL_mul_diagGL]; congr 2; funext a
-    simp [Pi.mulSingle_apply, Equiv.Perm.inv_def, Equiv.symm_apply_eq]
-  rw [← mul_apply_eq_comp, ← map_mul, hprod]
+  rw [← mul_apply_eq_comp, ← map_mul, TauCeti.permutationGL_mul_diagGL_mulSingle]
   refine hℓ.map_apply_diagGL_mul_permutationGL hξ hz σ (Pi.mulSingle (σ r) ϖ) fun a b hlt ↦ ?_
   by_cases ha : a = r
   · subst ha; refine Or.inr ⟨hτ b hlt, fun x hx ↦ ?_⟩
-    simpa [Pi.mulSingle_eq_of_ne hlt.ne, Pi.mulSingle_eq_same] using hϖ_max x hx
-  · left; rw [Pi.mulSingle_eq_of_ne (fun h ↦ ha (σ.injective h)), Units.val_one, map_one]
-    by_cases hb : b = r
-    · subst hb; simpa [Pi.mulSingle_eq_same] using hϖ
-    · rw [Pi.mulSingle_eq_of_ne (fun h ↦ hb (σ.injective h)), Units.val_one, map_one]
+    simpa [Pi.mulSingle_apply, hlt.ne] using hϖ_max x hx
+  · left; by_cases hb : b = r
+    · subst hb
+      simpa [Pi.mulSingle_apply, σ.injective.eq_iff, ha] using hϖ
+    · simp [σ.injective.eq_iff, ha, hb]
 
 /-- Evaluating a pro-`p` Iwahori exponent on `diagGL (Pi.mulSingle r ϖ)` applied to `z` fixed by
 congruence-`1` elements of `parahoricSubgroup τ 𝔪`, when `𝒪.valuation ϖ ≤ 1` is maximal among
 valuations `< 1` and `τ b ≤ τ r` for all `b < r`. -/
 theorem IsExponent.map_apply_diagGL_mulSingle (r : m) (hτ : ∀ b : m, b < r → τ b ≤ τ r) :
     ℓ (ρ (TauCeti.diagGL (Pi.mulSingle r ϖ)) z) = ξ' (Pi.mulSingle r ϖ) • ℓ z := by
-  simpa using hℓ.map_apply_permutationGL_diagGL_mulSingle hz hϖ hϖ_max hξ 1 r hτ
+  simpa using hℓ.map_apply_permutationGL_apply_diagGL_mulSingle hz hϖ hϖ_max hξ 1 r hτ
 
 end General
 
@@ -153,14 +145,14 @@ variable (δ : Kˣ →* Rˣ) (θ : m → Kˣ →* Rˣ)
 
 include hξ
 
-/-- Specialization of `IsExponent.map_apply_permutationGL_diagGL_mulSingle_inv` to a
+/-- Specialization of `IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle_inv` to a
 modulus-normalized torus character `TauCeti.normalizedTorusChar δ θ`. -/
-theorem IsExponent.map_apply_permutationGL_diagGL_mulSingle_inv_normalizedTorusChar
+theorem IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle_inv_normalizedTorusChar
     (σ : Equiv.Perm m) (m₀ : m) (hτ : ∀ a : m, σ m₀ < σ a → τ m₀ ≤ τ a) :
     ℓ (ρ (TauCeti.permutationGL σ) (ρ (TauCeti.diagGL (Pi.mulSingle m₀ ϖ⁻¹)) z)) =
       ((θ (σ m₀) ϖ⁻¹ * δ ϖ⁻¹ ^ #(Finset.univ.filter (σ m₀ < ·)) : Rˣ) : R) •
         ℓ (ρ (TauCeti.permutationGL σ) z) := by
-  rw [hℓ.map_apply_permutationGL_diagGL_mulSingle_inv hz hϖ hϖ_max
+  rw [hℓ.map_apply_permutationGL_apply_diagGL_mulSingle_inv hz hϖ hϖ_max
       (ξ' := (Units.coeHom R).comp (TauCeti.normalizedTorusChar δ θ)) hξ σ m₀ hτ,
     MonoidHom.comp_apply, Units.coeHom_apply, TauCeti.normalizedTorusChar_mulSingle]
 
