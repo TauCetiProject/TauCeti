@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.GroupTheory.SpecificGroups.Oscillator
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
 # The matrix realization of the oscillator group
@@ -37,8 +37,10 @@ proofs here are adapted from there to the coordinates and group law of `TauCeti.
 
 * W. Miller, Jr., *Lie Theory and Special Functions*, Academic Press, 1968, §4-11, (4.95)–(4.97),
   p. 113.
-* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
-  Chapter 1, §1.6, (14)–(15), p. 160.
+* A. U. Klimyk and N. Ya. Vilenkin, *Representations of Lie Groups and Special Functions*, in
+  A. A. Kirillov (ed.), *Representation Theory and Noncommutative Harmonic Analysis II*,
+  Encyclopaedia of Mathematical Sciences 59, Springer, 1995, Part II, Chapter 1, §1.6,
+  (14)–(15), p. 160.
 -/
 
 public section
@@ -70,9 +72,9 @@ theorem toMatrix_mul (g h : Oscillator) : toMatrix (g * h) = toMatrix g * toMatr
   have hnorm (z : ℂ) : (normSq z : ℂ) = z * conj z := (mul_conj z).symm
   have him (z : ℂ) : (z.im : ℂ) * I = (z - conj z) / 2 := by
     apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
-  rw [toMatrix_def, toMatrix_def, toMatrix_def, mul_w, mul_angle, mul_delta, neg_add,
-    Circle.exp_add, Circle.coe_mul, ofReal_sub, ofReal_add, sub_mul, ofReal_div,
-    div_mul_eq_mul_div, him, hnorm, hnorm, hnorm]
+  simp only [toMatrix_def, mul_w, mul_angle, mul_delta, neg_add, Circle.exp_add, Circle.coe_mul]
+  push_cast [-Circle.coe_exp]
+  simp only [sub_mul, div_mul_eq_mul_div, him, hnorm]
   generalize (Circle.exp (-g.angle) : ℂ) = u at hu ⊢
   generalize (Circle.exp (-h.angle) : ℂ) = v
   ext i j : 2
@@ -87,18 +89,12 @@ angle is an integer multiple of `2π`. -/
 theorem toMatrix_eq_one_iff (g : Oscillator) :
     toMatrix g = 1 ↔ g.w = 0 ∧ g.delta = 0 ∧ ∃ k : ℤ, g.angle = 2 * Real.pi * k := by
   have hexp : (Circle.exp (-g.angle) : ℂ) = 1 ↔ ∃ k : ℤ, g.angle = 2 * Real.pi * k := by
-    rw [Circle.coe_exp, Complex.exp_eq_one_iff]
+    rw [Circle.coe_eq_one, Circle.exp_eq_one]
     refine ⟨fun ⟨n, hn⟩ ↦ ⟨-n, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨-k, ?_⟩⟩
-    · have h : ((-g.angle : ℝ) : ℂ) = ((n * (2 * Real.pi) : ℝ) : ℂ) := by
-        apply mul_right_cancel₀ I_ne_zero
-        push_cast at hn ⊢
-        linear_combination hn
-      have h' := ofReal_injective h
-      push_cast
+    · push_cast
       linarith
-    · rw [hk]
-      push_cast
-      ring
+    · push_cast
+      linarith
   rw [toMatrix_def, ← hexp]
   constructor
   · intro h
@@ -111,5 +107,9 @@ theorem toMatrix_eq_one_iff (g : Oscillator) :
   · rintro ⟨hw, hd, he⟩
     ext i j : 2
     fin_cases i <;> fin_cases j <;> simp [hw, hd, he, -Circle.coe_exp, -Circle.exp_neg]
+
+/-- The matrix realization sends the identity oscillator to the identity matrix. -/
+@[simp] theorem toMatrix_one : toMatrix 1 = 1 :=
+  (toMatrix_eq_one_iff 1).2 ⟨one_w, one_delta, 0, by simp⟩
 
 end TauCeti.Oscillator
