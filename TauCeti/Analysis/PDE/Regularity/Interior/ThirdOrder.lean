@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.HigherOrder
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+import TauCeti.Analysis.Calculus.LineDeriv.Measurable
+import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.BoundedFactor
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -89,74 +93,15 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 local notation "E" => EuclideanSpace ℝ ι
 local notation "eb" => EuclideanSpace.basisFun ι ℝ
 
-/-! ### Square-integrable products -/
-
 omit [mu.IsAddHaarMeasure] in
-/-- The line derivative of a function Lipschitz on an open set `V` is a.e.-strongly measurable on
-`V`. -/
-private theorem aestronglyMeasurable_lineDeriv_of_lipschitzOnWith {V : Set E} (hV : IsOpen V)
-    {ψ : E → ℝ} {K : ℝ≥0} (hψ : LipschitzOnWith K ψ V) (v : E) :
-    AEStronglyMeasurable (fun x => lineDeriv ℝ ψ x v) (mu.restrict V) := by
-  obtain ⟨g, hg, hgψ⟩ := hψ.extend_real
-  refine (aestronglyMeasurable_lineDeriv (𝕜 := ℝ) (v := v) hg.continuous mu).restrict.congr ?_
-  filter_upwards [ae_restrict_mem hV.measurableSet] with x hx
-  have hnear : g =ᶠ[nhds x] ψ :=
-    Filter.eventually_of_mem (hV.mem_nhds hx) fun y hy => (hgψ hy).symm
-  exact hnear.lineDeriv_eq
-
-omit [Fintype ι] [mu.IsAddHaarMeasure] in
-/-- A function bounded by `B` on `V`, times a square integrable function on `V`, is the
-representative of an element of `L²(V)` of norm at most `B` times that of the second factor. -/
-private theorem exists_lp_eq_mul_le {V : Set E} (hV : MeasurableSet V) {β h : E → ℝ} {B : ℝ}
-    (hB0 : 0 ≤ B) (hβ : AEStronglyMeasurable β (mu.restrict V)) (hB : ∀ x ∈ V, |β x| ≤ B)
-    (hh : MemLp h 2 (mu.restrict V)) :
-    ∃ P : Lp ℝ 2 (mu.restrict V), ⇑P =ᵐ[mu.restrict V] (fun x => β x * h x) ∧
-      ‖P‖ ≤ B * (eLpNorm h 2 (mu.restrict V)).toReal := by
-  have hle : ∀ᵐ x ∂mu.restrict V, ‖β x * h x‖ ≤ B * ‖h x‖ := by
-    filter_upwards [ae_restrict_mem hV] with x hx
-    rw [norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right (hB x hx) (norm_nonneg _)
-  have hm : MemLp (fun x => β x * h x) 2 (mu.restrict V) :=
-    hh.of_le_mul (hβ.mul hh.aestronglyMeasurable) hle
-  refine ⟨hm.toLp _, hm.coeFn_toLp, ?_⟩
-  rw [Lp.norm_toLp]
-  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hh.eLpNorm_ne_top)
-    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hm.aestronglyMeasurable hle 2)).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hB0]
-
-/-- A coordinate `⟪g, y⟫` of a square integrable field `g` is square integrable, with `L²` norm at
-most `‖y‖` times that of `g`. -/
-private theorem memLp_inner_const_and_toReal_eLpNorm_le {ν : Measure E} {g : E → E}
-    (hg : MemLp g 2 ν) (y : E) :
-    MemLp (fun x => ⟪g x, y⟫_ℝ) 2 ν ∧
-      (eLpNorm (fun x => ⟪g x, y⟫_ℝ) 2 ν).toReal ≤ ‖y‖ * (eLpNorm g 2 ν).toReal := by
-  have hle : ∀ x, ‖⟪g x, y⟫_ℝ‖ ≤ ‖y‖ * ‖g x‖ := fun x => by
-    rw [mul_comm]; exact norm_inner_le_norm _ _
-  refine ⟨hg.inner_const y, ?_⟩
-  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hg.eLpNorm_ne_top)
-    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hg.inner_const y).aestronglyMeasurable
-      (.of_forall hle) 2)).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (norm_nonneg _)]
-
-omit [Fintype ι] in
-/-- The representative of a finite sum in `L²` is the sum of the given representatives. -/
-private theorem coeFn_sum_ae_eq {ν : Measure E} {κ : Type*} [Fintype κ] {Q : κ → Lp ℝ 2 ν}
-    {q : κ → E → ℝ} (h : ∀ k, ⇑(Q k) =ᵐ[ν] q k) :
-    ⇑(∑ k, Q k) =ᵐ[ν] fun x => ∑ k, q k x := by
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ Q, ae_all_iff.2 h] with x h₁ h₂
-  rw [h₁, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun k _ => h₂ k
+/-- A matrix field whose entries are `C¹` on an open set `U` is a.e.-strongly measurable on `U`. -/
+private theorem aestronglyMeasurable_of_contDiffOn_entries {U : Set E} (hU : IsOpen U)
+    {a : E → Matrix ι ι ℝ} (ha₁ : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) U) :
+    AEStronglyMeasurable a (mu.restrict U) :=
+  (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
+    (ha₁ i j).continuousOn).aestronglyMeasurable hU.measurableSet
 
 /-! ### The differentiated equation -/
-
-/-- The coordinate `⟪b, eⱼ⟫` of a `K`-Lipschitz field is `K`-Lipschitz. -/
-private theorem lipschitzOnWith_inner_basisFun {V : Set E} {b : E → E} {K : ℝ≥0}
-    (hb : LipschitzOnWith K b V) (j : ι) :
-    LipschitzOnWith K (fun x => ⟪b x, eb j⟫_ℝ) V := by
-  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy => ?_
-  rw [Real.dist_eq, ← inner_sub_left]
-  refine (abs_real_inner_le_norm _ _).trans ?_
-  simpa [dist_eq_norm] using hb.dist_le_mul x hx y hy
 
 /-- **The derivative of the forcing of the principal equation.** On an open set `V`, let `f` have
 the weak derivative `Df` in the direction `e`, let `w` have the weak derivative `⟪g, e⟫`, and let
@@ -181,8 +126,7 @@ private theorem hasWeakLineDerivOn_sub_inner_sub_mul {V : Opens E} {f Df w : E �
     rw [← (EuclideanSpace.basisFun ι ℝ).sum_inner_mul_inner (b x) (g x)]
     simp only [real_inner_comm (g x)]
   have hsum := HasWeakLineDerivOn.sum (μ := mu) (Ω := V) (v := e) Finset.univ fun j _ =>
-    (hG j).locallyLipschitzOn_smul
-      fun _ _ => ⟨_, _, self_mem_nhdsWithin, lipschitzOnWith_inner_basisFun hb j⟩
+    (hG j).locallyLipschitzOn_smul fun _ _ => ⟨_, _, self_mem_nhdsWithin, hb.inner_const (eb j)⟩
   have hcw := hw.locallyLipschitzOn_smul fun _ _ => ⟨_, _, self_mem_nhdsWithin, hc⟩
   simp only [smul_eq_mul] at hsum hcw
   rw [← hbg] at hsum
@@ -271,42 +215,45 @@ private theorem exists_lp_sub_sum_sub_le {V : Opens E} {e : E} {b g : E → E}
           γ' * (eLpNorm w 2 (mu.restrict V)).toReal) := by
   have hV := V.isOpen
   have hVm := hV.measurableSet
-  have hgy := memLp_inner_const_and_toReal_eLpNorm_le hg
-  have hebn : ∀ i, ‖eb i‖ = 1 := fun i => (EuclideanSpace.basisFun ι ℝ).orthonormal.1 i
+  have hgy : ∀ y, (eLpNorm (fun x => ⟪g x, y⟫_ℝ) 2 (mu.restrict V)).toReal ≤
+      ‖y‖ * (eLpNorm g 2 (mu.restrict V)).toReal := fun y => by
+    simpa using ENNReal.toReal_mono (by finiteness) (eLpNorm_inner_const_le (𝕜 := ℝ) g y 2)
+  have hbj : ∀ j, LipschitzOnWith β' (fun x => ⟪b x, eb j⟫_ℝ) V := fun j => by
+    simpa [← NNReal.coe_eq_one, OrthonormalBasis.norm_eq_one] using hb'.inner_const (𝕜 := ℝ) (eb j)
   -- The four kinds of products, each a bounded factor times a square integrable one.
-  choose P₁ hP₁ hP₁n using fun j => exists_lp_eq_mul_le hVm hβ₀
-    ((lipschitzOnWith_inner_basisFun hb' j).continuousOn.aestronglyMeasurable hVm)
-    (fun x hx => (abs_real_inner_le_norm _ _).trans (by rw [hebn, mul_one]; exact hb x hx))
-    (Lp.memLp (G j))
-  choose P₂ hP₂ hP₂n using fun j => exists_lp_eq_mul_le hVm (by positivity)
-    (aestronglyMeasurable_lineDeriv_of_lipschitzOnWith hV (lipschitzOnWith_inner_basisFun hb' j) e)
-    (fun x hx => (Real.norm_eq_abs _).symm.le.trans
-      (norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (lipschitzOnWith_inner_basisFun hb' j)))
-    (hgy (eb j)).1
-  obtain ⟨P₃, hP₃, hP₃n⟩ := exists_lp_eq_mul_le hVm hγ
-    (hc'.continuousOn.aestronglyMeasurable hVm) hc (hgy e).1
-  obtain ⟨P₄, hP₄, hP₄n⟩ := exists_lp_eq_mul_le hVm (by positivity)
-    (aestronglyMeasurable_lineDeriv_of_lipschitzOnWith hV hc' e)
-    (fun x hx => (Real.norm_eq_abs _).symm.le.trans
-      (norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) hc')) hw
+  choose P₁ hP₁ hP₁n using fun j => (Lp.memLp (G j)).exists_Lp_ae_eq_smul_and_norm_le
+    ((hbj j).continuousOn.aestronglyMeasurable hVm) (ae_restrict_of_forall_mem hVm fun x hx =>
+      (norm_inner_le_norm _ _).trans (by rw [OrthonormalBasis.norm_eq_one, mul_one]; exact hb x hx))
+  choose P₂ hP₂ hP₂n using fun j =>
+    (hg.inner_const (𝕜 := ℝ) (eb j)).exists_Lp_ae_eq_smul_and_norm_le
+    ((hbj j).aestronglyMeasurable_lineDeriv hV e mu)
+    (ae_restrict_of_forall_mem hVm fun x hx =>
+      norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hbj j))
+  obtain ⟨P₃, hP₃, hP₃n⟩ := (hg.inner_const (𝕜 := ℝ) e).exists_Lp_ae_eq_smul_and_norm_le
+    (hc'.continuousOn.aestronglyMeasurable hVm)
+    (ae_restrict_of_forall_mem hVm fun x hx => (Real.norm_eq_abs _).trans_le (hc x hx))
+  obtain ⟨P₄, hP₄, hP₄n⟩ := hw.exists_Lp_ae_eq_smul_and_norm_le
+    (hc'.aestronglyMeasurable_lineDeriv hV e mu) (ae_restrict_of_forall_mem hVm fun x hx =>
+      norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) hc')
   refine ⟨hDf.toLp Df - ∑ j, (P₁ j + P₂ j) - (P₃ + P₄), ?_, ?_⟩
   · filter_upwards [Lp.coeFn_sub (hDf.toLp Df - ∑ j, (P₁ j + P₂ j)) (P₃ + P₄),
       Lp.coeFn_sub (hDf.toLp Df) (∑ j, (P₁ j + P₂ j)), hDf.coeFn_toLp,
-      coeFn_sum_ae_eq fun j => (Lp.coeFn_add (P₁ j) (P₂ j)).trans ((hP₁ j).add (hP₂ j)),
+      (Lp.coeFn_finsetSum Finset.univ _).trans (eventuallyEq_sum fun j _ =>
+        (Lp.coeFn_add (P₁ j) (P₂ j)).trans ((hP₁ j).add (hP₂ j))),
       (Lp.coeFn_add P₃ P₄).trans (hP₃.add hP₄)] with x hx₁ hx₂ hx₃ hx₄ hx₅
-    simp only [hx₁, hx₂, hx₃, hx₄, hx₅, Pi.add_apply, Pi.sub_apply]
+    simp only [hx₁, hx₂, hx₃, hx₄, hx₅, Finset.sum_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul]
   · have h₁ : ∀ j, ‖P₁ j + P₂ j‖ ≤ β₀ * (S * ‖e‖) + β' * ‖e‖ *
         (eLpNorm g 2 (mu.restrict V)).toReal := fun j => by
       refine (norm_add_le _ _).trans (add_le_add ((hP₁n j).trans ?_) ((hP₂n j).trans ?_))
       · rw [← Lp.norm_def]; exact mul_le_mul_of_nonneg_left (hG j) hβ₀
-      · refine (mul_le_mul_of_nonneg_left (hgy (eb j)).2 (by positivity)).trans_eq ?_
-        rw [hebn, one_mul]
+      · refine (mul_le_mul_of_nonneg_left (hgy (eb j)) (by positivity)).trans_eq ?_
+        rw [OrthonormalBasis.norm_eq_one, one_mul]
     have h₂ : ‖∑ j, (P₁ j + P₂ j)‖ ≤ Fintype.card ι * (β₀ * (S * ‖e‖) + β' * ‖e‖ *
         (eLpNorm g 2 (mu.restrict V)).toReal) := by
       refine ((norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => h₁ j)).trans_eq ?_
       simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     have h₃ := (norm_add_le P₃ P₄).trans (add_le_add (hP₃n.trans
-      (mul_le_mul_of_nonneg_left (hgy e).2 hγ)) hP₄n)
+      (mul_le_mul_of_nonneg_left (hgy e) hγ)) hP₄n)
     rw [← Lp.norm_toLp Df hDf]
     refine ((norm_sub_le _ _).trans (add_le_add (norm_sub_le _ _) h₃)).trans ?_
     linear_combination h₂
@@ -326,24 +273,30 @@ private theorem exists_lp_sum_sum_le {V : Opens E} {e : E} {g : E → E} {β : �
         Fintype.card ι ^ 2 * K' * (eLpNorm g 2 (mu.restrict V)).toReal) := by
   have hV := V.isOpen
   have hVm := hV.measurableSet
-  have hgy := memLp_inner_const_and_toReal_eLpNorm_le hg
-  have hebn : ∀ i, ‖eb i‖ = 1 := fun i => (EuclideanSpace.basisFun ι ℝ).orthonormal.1 i
-  choose P₅ hP₅ hP₅n using fun i j => exists_lp_eq_mul_le hVm (by positivity)
-    ((hβ' i j).continuousOn.aestronglyMeasurable hVm) (hβ i j) (Lp.memLp (G j i))
-  choose P₆ hP₆ hP₆n using fun i j => exists_lp_eq_mul_le hVm (by positivity)
-    (aestronglyMeasurable_lineDeriv_of_lipschitzOnWith hV (hβ' i j) (eb i))
-    (fun x hx => (Real.norm_eq_abs _).symm.le.trans
-      (norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hβ' i j))) (hgy (eb j)).1
-  refine ⟨∑ i, ∑ j, (P₅ i j + P₆ i j), coeFn_sum_ae_eq fun i => coeFn_sum_ae_eq fun j =>
-    (Lp.coeFn_add (P₅ i j) (P₆ i j)).trans ((hP₅ i j).add (hP₆ i j)), ?_⟩
+  have hgy : ∀ j, (eLpNorm (fun x => ⟪g x, eb j⟫_ℝ) 2 (mu.restrict V)).toReal ≤
+      (eLpNorm g 2 (mu.restrict V)).toReal := fun j => by
+    simpa [OrthonormalBasis.norm_eq_one] using
+      ENNReal.toReal_mono (by finiteness) (eLpNorm_inner_const_le (𝕜 := ℝ) g (eb j) 2)
+  choose P₅ hP₅ hP₅n using fun i j => (Lp.memLp (G j i)).exists_Lp_ae_eq_smul_and_norm_le
+    ((hβ' i j).continuousOn.aestronglyMeasurable hVm)
+    (ae_restrict_of_forall_mem hVm fun x hx => (Real.norm_eq_abs _).trans_le (hβ i j x hx))
+  choose P₆ hP₆ hP₆n using fun i j =>
+    (hg.inner_const (𝕜 := ℝ) (eb j)).exists_Lp_ae_eq_smul_and_norm_le
+    ((hβ' i j).aestronglyMeasurable_lineDeriv hV (eb i) mu)
+    (ae_restrict_of_forall_mem hVm fun x hx =>
+      norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hβ' i j))
+  refine ⟨∑ i, ∑ j, (P₅ i j + P₆ i j), ?_, ?_⟩
+  · filter_upwards [(Lp.coeFn_finsetSum Finset.univ _).trans (eventuallyEq_sum fun i _ =>
+      (Lp.coeFn_finsetSum Finset.univ _).trans (eventuallyEq_sum fun j _ =>
+        (Lp.coeFn_add (P₅ i j) (P₆ i j)).trans ((hP₅ i j).add (hP₆ i j))))] with x hx
+    simp only [hx, Finset.sum_apply, Pi.add_apply, smul_eq_mul]
   have h : ∀ i j, ‖P₅ i j + P₆ i j‖ ≤ ‖e‖ * (K * S + K' * (eLpNorm g 2 (mu.restrict V)).toReal) :=
     fun i j => by
       have h₅ : ‖P₅ i j‖ ≤ K * ‖e‖ * S := (hP₅n i j).trans (by
         rw [← Lp.norm_def]; exact mul_le_mul_of_nonneg_left (hG j i) (by positivity))
       have h₆ : ‖P₆ i j‖ ≤ K' * ‖e‖ * (eLpNorm g 2 (mu.restrict V)).toReal := by
-        refine ((hP₆n i j).trans (mul_le_mul_of_nonneg_left (hgy (eb j)).2
-          (by positivity))).trans_eq ?_
-        simp only [hebn, NNReal.coe_mul, coe_nnNorm, mul_one, one_mul]
+        refine ((hP₆n i j).trans (mul_le_mul_of_nonneg_left (hgy j) (by positivity))).trans_eq ?_
+        simp only [OrthonormalBasis.norm_eq_one, NNReal.coe_mul, coe_nnNorm, mul_one]
       refine (norm_add_le _ _).trans ((add_le_add h₅ h₆).trans_eq ?_)
       ring
   refine ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => (norm_sum_le _ _).trans
@@ -352,9 +305,9 @@ private theorem exists_lp_sum_sum_le {V : Opens E} {e : E} {g : E → E} {β : �
   ring
 
 /-- **The forcing of the differentiated equation.** On an open set `V`, in the setting of
-`TauCeti.PDE.exists_lp_forcing_lineDeriv_le`, let moreover `f` have the weak derivative `Df` along
-`e`, `w` the weak derivative `⟪g, e⟫` along `e`, and each `⟪g, eⱼ⟫` the weak derivative `G j y`
-along every `y`. Then the right-hand side of the differentiated equation,
+`exists_lp_sub_sum_sub_le` and `exists_lp_sum_sum_le`, let moreover `f` have the weak derivative
+`Df` along `e`, `w` the weak derivative `⟪g, e⟫` along `e`, and each `⟪g, eⱼ⟫` the weak derivative
+`G j y` along every `y`. Then the right-hand side of the differentiated equation,
 
 `φ ↦ -∫_V (f - ⟪b, g⟫ - c w) ∂ₑφ - ∫_V ∇φᵀ β g`,
 
@@ -379,11 +332,10 @@ private theorem exists_lp_forcing_lineDeriv {V : Opens E} {e : E} {b g : E → E
       ‖h‖ ≤ (eLpNorm Df 2 (mu.restrict V)).toReal + ‖e‖ * ((Fintype.card ι * β₀ +
         Fintype.card ι ^ 2 * K) * S + (Fintype.card ι * β' + γ + Fintype.card ι ^ 2 * K') *
           (eLpNorm g 2 (mu.restrict V)).toReal + γ' * (eLpNorm w 2 (mu.restrict V)).toReal) := by
-  have hebn : ∀ i, ‖eb i‖ = 1 := fun i => (EuclideanSpace.basisFun ι ℝ).orthonormal.1 i
   obtain ⟨P, hP, hPn⟩ := exists_lp_sub_sum_sub_le (e := e) (G := fun j => G j e) hβ₀ hγ hb hb'
     hc hc' hDf hg hw fun j => hG j e
   obtain ⟨Q, hQ, hQn⟩ := exists_lp_sum_sum_le (G := fun j i => G j (eb i)) hK hβ hβ' hg
-    fun j i => (hG j (eb i)).trans_eq (by rw [hebn, mul_one])
+    fun j i => (hG j (eb i)).trans_eq (by rw [OrthonormalBasis.norm_eq_one, mul_one])
   have hh := (Lp.coeFn_add P Q).trans (hP.add hQ)
   refine ⟨P + Q, fun φ => ?_, (norm_add_le P Q).trans ((add_le_add hPn hQn).trans_eq (by ring))⟩
   have hβl : ∀ i j, LocallyLipschitzOn (V : Set E) (β i j) := fun i j _ _ =>
@@ -449,8 +401,7 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_neg_sub [Decidable
   obtain ⟨f', hf', -, hu₁⟩ := exists_forcing_restrictL_and_norm_le_of_eqOn hBΩ
     (fun _ _ => rfl : EqOn a a B) hu
   have ham : AEStronglyMeasurable a (mu.restrict B) :=
-    (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-      (ha₁ i j).continuousOn).aestronglyMeasurable B.isOpen.measurableSet
+    aestronglyMeasurable_of_contDiffOn_entries B.isOpen ha₁
   have hbB : MemLp b ⊤ (mu.restrict B) := hb.mono_measure hrB
   have hcB : MemLp c ⊤ (mu.restrict B) := hc.mono_measure hrB
   have hprin := energyFormH1_principal_eq_setIntegral_sub
@@ -528,8 +479,11 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le [Decid
     have h := ((W1p.hasWeakFDerivOn f₁).hasWeakLineDerivOn e).mono hVB'
     simp only [innerSL_apply_apply] at h
     exact h.congr_ae (ae_mono hrV hf₁)
-  have hDf := memLp_inner_const_and_toReal_eLpNorm_le
-    ((Lp.memLp (W1p.gradient f₁)).mono_measure hrV) e
+  have hgf₁ := (Lp.memLp (W1p.gradient f₁)).mono_measure hrV
+  have hDf : (eLpNorm (fun x => ⟪W1p.gradient f₁ x, e⟫_ℝ) 2 (mu.restrict V)).toReal ≤
+      ‖e‖ * (eLpNorm (W1p.gradient f₁) 2 (mu.restrict V)).toReal := by
+    simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top hgf₁.eLpNorm_ne_top)
+      (eLpNorm_inner_const_le (𝕜 := ℝ) (W1p.gradient f₁) e 2)
   have hwd : HasWeakLineDerivOn mu V (W1p.value u) (fun x => ⟪W1p.gradient u x, e⟫_ℝ) e := by
     have h := ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn e).mono (hVB'.trans hBΩ)
     simpa only [innerSL_apply_apply] using h
@@ -547,19 +501,18 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le [Decid
   obtain ⟨h, hid, hn⟩ := exists_lp_forcing_lineDeriv (V := V) (e := e)
     (β := fun i j x => fderiv ℝ (fun y => a y i j) x e) (β₀ := β) (γ := γ) (K := K)
     hβ0 hγ0 K.coe_nonneg (fun x hx => hβ x (hVBs hx)) (hb'.mono hVBs)
-    (fun x hx => hγ x (hVBs hx)) (hc'.mono hVBs) hent hent' hf₁d hDf.1
+    (fun x hx => hγ x (hVBs hx)) (hc'.mono hVBs) hent hent' hf₁d (hgf₁.inner_const (𝕜 := ℝ) e)
     ((Lp.memLp (W1p.gradient u)).mono_measure hrΩ) ((Lp.memLp (W1p.value u)).mono_measure hrΩ)
     hwd hG hGd
   refine ⟨d, h, hd, ?_, ?_⟩
   · -- The differentiated equation holds against test functions, hence against `H¹₀(V)`.
     have ham : AEStronglyMeasurable a (mu.restrict V) :=
-      (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-        ((ha₁ i j).mono hVBs).continuousOn).aestronglyMeasurable V.isOpen.measurableSet
+      aestronglyMeasurable_of_contDiffOn_entries V.isOpen fun i j => (ha₁ i j).mono hVBs
     have hcoeffV : MemLp (fun x => energyIntegrand (a x) ((0 : E → E) x) ((0 : E → ℝ) x)) ⊤
         (mu.restrict V) := (ha.mono_set hVBs).memLp_energyIntegrand_zero_zero (mu := mu) ham
     refine (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction hcoeffV h d).2 fun φ => ?_
     rw [hdeq φ, hid φ]
-  · refine hn.trans (add_le_add (hDf.2.trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg e))) le_rfl)
+  · refine hn.trans (add_le_add (hDf.trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg e))) le_rfl)
     rw [Lp.norm_def]
     exact Lp.toReal_eLpNorm_restrict_mono _ hVBs le_rfl
 
@@ -639,8 +592,9 @@ private theorem toReal_eLpNorm_value_le_of_hasWeakLineDerivOn {Omega V : Opens E
     simpa only [innerSL_apply_apply] using ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn y).mono
       (SetLike.coe_subset_coe.mp hVΩ)
   rw [eLpNorm_congr_ae (hd.ae_eq hwd)]
-  simpa only [hy, one_mul] using (memLp_inner_const_and_toReal_eLpNorm_le
-    ((Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hVΩ le_rfl)) y).2
+  have hgu := (Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hVΩ le_rfl)
+  simpa [hy] using ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top hgu.eLpNorm_ne_top)
+    (eLpNorm_inner_const_le (𝕜 := ℝ) (W1p.gradient u) y 2)
 
 /-- **Assembling `H³` from second derivatives of first derivatives.** Let `W ⊆ V ⊆ Ω` be open,
 let `u ∈ H¹(Ω)` have, along each `eₗ`, a weak derivative `d l ∈ H¹(V)` on `V`, and let each
@@ -734,14 +688,12 @@ private theorem exists_hasWeakLineDerivOn_inner_gradient_and_toReal_eLpNorm_grad
   have hγ' : (2 * r) ^ 2 * γ ≤ 4 * M * lam := by nlinarith
   have ham : AEStronglyMeasurable a (mu.restrict (Metric.thickening (2 * r) (V : Set E))) := by
     rw [hT]
-    exact (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-      (ha₁ i j).continuousOn).aestronglyMeasurable Metric.isOpen_ball.measurableSet
+    exact aestronglyMeasurable_of_contDiffOn_entries Metric.isOpen_ball ha₁
   have hsec := hsecond mu (V := V) (δ := 2 * r) (by positivity) (hT ▸ hΩ) (hT ▸ ha) (hT ▸ hK) hb
     hc hβae hγae hΛ' hβ' hK₂ hγ' hu
-  have hebn : ∀ i, ‖eb i‖ = 1 := fun i => (EuclideanSpace.basisFun ι ℝ).orthonormal.1 i
   choose G hGn hGd using fun j y => hsec (eb j) y
   refine ⟨⟨G, fun j y => (hGn j y).trans_eq ?_, hGd⟩, ?_⟩
-  · simp only [hT, hebn, mul_one]
+  · simp only [hT, OrthonormalBasis.norm_eq_one, mul_one]
     ring
   · have h := hgrad mu (V := V) (δ := 2 * r) (by positivity) (hT ▸ hΩ) (hT ▸ ha) ham
       ((hb.aestronglyMeasurable).mono_measure (Measure.restrict_mono (hT ▸ hΩ) le_rfl))
@@ -778,13 +730,12 @@ private theorem exists_hasWeakLineDerivOn_inner_gradient_restrictL_le [Decidable
   refine ⟨C₀, hC₀, ?_⟩
   intro mu _ V a x₀ r lam Lam H Γ K h d hrV hr h4V ha hK hMΛ hMK hd hH hΓ i j
   have hM : 0 ≤ M * lam := ha.upper_nonneg.trans hMΛ
-  have hebn : ∀ i, ‖eb i‖ = 1 := fun i => (EuclideanSpace.basisFun ι ℝ).orthonormal.1 i
   obtain ⟨G, hGn, hGd⟩ := hball mu (Omega := V) (b := 0) (c := 0) (β := 0) (γ := 0) (f := h)
     (u := d) hr h4V ha hK MemLp.zero MemLp.zero (ae_of_all _ fun x => by simp)
     (ae_of_all _ fun x => by simp) hMΛ (by simpa using hM) hMK (by simpa using hM) hd (eb j) (eb i)
   refine ⟨G, hGn.trans ?_, hGd.congr_ae ((W1p.gradient_restrictL_ae hrV d).mono fun x hx => by
     simp only [hx])⟩
-  rw [hebn, hebn, mul_one, mul_one]
+  rw [OrthonormalBasis.norm_eq_one, OrthonormalBasis.norm_eq_one, mul_one, mul_one]
   have hlam := ha.pos
   gcongr
 

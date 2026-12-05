@@ -33,7 +33,9 @@ functions (Rademacher's theorem) enter the theory of weak derivatives.
 
 Finally, over a locally compact field `𝕜`, multiplying an integrable function by the line
 derivative of a Lipschitz function `E → 𝕜` keeps it integrable
-(`LipschitzWith.integrable_lineDeriv_smul`).
+(`LipschitzWith.integrable_lineDeriv_smul`), and the line derivative of a real function Lipschitz
+on an open set `s` is a.e.-strongly measurable on `s`
+(`LipschitzOnWith.aestronglyMeasurable_lineDeriv`).
 -/
 
 public section
@@ -113,3 +115,16 @@ theorem LipschitzWith.integrable_lineDeriv_smul
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
   exact hg.bdd_smul (K * ‖v‖) (aestronglyMeasurable_lineDeriv hψ.continuous μ)
     (Eventually.of_forall fun _ => norm_lineDeriv_le_of_lipschitz 𝕜 hψ)
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [OpensMeasurableSpace E] {ψ : E → ℝ}
+  {K : ℝ≥0} in
+/-- The line derivative of a real function Lipschitz on an open set `s` is a.e.-strongly measurable
+on `s`: it agrees there with the line derivative of a global Lipschitz extension. -/
+theorem LipschitzOnWith.aestronglyMeasurable_lineDeriv (hψ : LipschitzOnWith K ψ s)
+    (hs : IsOpen s) (v : E) (μ : Measure E) :
+    AEStronglyMeasurable (fun x => lineDeriv ℝ ψ x v) (μ.restrict s) := by
+  obtain ⟨g, hg, hgψ⟩ := hψ.extend_real
+  refine (_root_.aestronglyMeasurable_lineDeriv (𝕜 := ℝ) (v := v) hg.continuous μ).restrict.congr ?_
+  filter_upwards [ae_restrict_mem hs.measurableSet] with x hx
+  have hnear : g =ᶠ[𝓝 x] ψ := eventually_of_mem (hs.mem_nhds hx) fun y hy => (hgψ hy).symm
+  exact hnear.lineDeriv_eq
