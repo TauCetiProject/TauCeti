@@ -50,8 +50,10 @@ affine opens by
 * `AlgebraicGeometry.Scheme.IdealSheafData.isoModSerre_wittIdealSheafInclusion_iff`: `WI ⟶ WJ`
   is an isomorphism up to bounded torsion iff a uniform `p`-power of every section of `J` lies
   in `I`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.isoModSerre_wittIdealSheafInclusion_pow`: for `n ≠ 0`,
-  `W(Iⁿ) ⟶ WI` is an isomorphism up to bounded torsion.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isoModSerre_wittIdealSheafInclusion_of_pow_le`: for
+  `I ≤ J` with `J ^ n ≤ I`, `WI ⟶ WJ` is an isomorphism up to bounded torsion; in particular
+  (`AlgebraicGeometry.Scheme.IdealSheafData.isoModSerre_wittIdealSheafInclusion_pow`), for `n ≠ 0`,
+  `W(Iⁿ) ⟶ WI` is.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isKilledBy_wittIdealSheaf_iff`,
   `AlgebraicGeometry.Scheme.IdealSheafData.isBoundedTorsion_wittIdealSheaf_iff`: `e` kills `WJ`
   iff `a ^ p ^ k = 0` for all affine `U` and `a ∈ J(U)`; `WJ` has bounded torsion iff `J` is nil
@@ -162,15 +164,29 @@ theorem isoModSerre_wittIdealSheafInclusion_iff (hX : (p : Γ(X, ⊤)) = 0)
   rwa [isKilledBy_cokernel_wittIdealSheafInclusion_iff p hX h (pow_ne_zero c hp.out.ne_zero),
     Nat.factorization_pow_self hp.out]
 
+/-- If `J ^ n ≤ I`, then `a ^ p ^ n ∈ I(U)` for every affine open `U` and every `a ∈ J(U)`. -/
+private theorem pow_pow_mem_ideal_of_pow_le {I J : X.IdealSheafData} {n : ℕ} (hn : J ^ n ≤ I)
+    (U : X.affineOpens) {a : Γ(X, U)} (ha : a ∈ J.ideal U) : a ^ p ^ n ∈ I.ideal U := by
+  -- `a ^ p ^ n ∈ J(U) ^ n`, since `n ≤ p ^ n`.
+  refine hn U ?_
+  rw [ideal_pow, Pi.pow_apply]
+  exact Ideal.pow_le_pow_right (Nat.lt_pow_self hp.out.one_lt).le (Ideal.pow_mem_pow ha _)
+
+/-- **Witt ideal sheaves agree up to bounded torsion along a power.** If `p` vanishes on `X` and
+`I ≤ J` are ideal sheaves with `J ^ n ≤ I` for some `n`, then the inclusion `WI ⟶ WJ` is an
+isomorphism modulo the sheaves of bounded torsion. -/
+theorem isoModSerre_wittIdealSheafInclusion_of_pow_le (hX : (p : Γ(X, ⊤)) = 0)
+    {I J : X.IdealSheafData} (h : I ≤ J) {n : ℕ} (hn : J ^ n ≤ I) :
+    (isBoundedTorsion _).isoModSerre (wittIdealSheafInclusion p h) :=
+  (isoModSerre_wittIdealSheafInclusion_iff p hX h).2
+    ⟨n, fun U _ ha ↦ pow_pow_mem_ideal_of_pow_le p hn U ha⟩
+
 /-- **Witt ideal sheaves of powers.** If `p` vanishes on `X`, then for `n ≠ 0` the inclusion
 `W(Iⁿ) ⟶ WI` is an isomorphism modulo the sheaves of bounded torsion. -/
 theorem isoModSerre_wittIdealSheafInclusion_pow (hX : (p : Γ(X, ⊤)) = 0) (I : X.IdealSheafData)
     {n : ℕ} (hn : n ≠ 0) :
-    (isBoundedTorsion _).isoModSerre (wittIdealSheafInclusion p (I.pow_le_self hn)) := by
-  -- Every `a ∈ I(U)` has `a ^ p ^ n ∈ I(U) ^ n`, since `n ≤ p ^ n`.
-  refine (isoModSerre_wittIdealSheafInclusion_iff p hX _).2 ⟨n, fun U a ha ↦ ?_⟩
-  rw [ideal_pow, Pi.pow_apply]
-  exact Ideal.pow_le_pow_right (Nat.lt_pow_self hp.out.one_lt).le (Ideal.pow_mem_pow ha _)
+    (isBoundedTorsion _).isoModSerre (wittIdealSheafInclusion p (I.pow_le_self hn)) :=
+  isoModSerre_wittIdealSheafInclusion_of_pow_le p hX _ le_rfl
 
 /-- **Witt ideal sheaves of nil ideal sheaves.** Let `p` vanish on `X`. A nonzero natural number
 `e` kills the Witt ideal sheaf `WJ` exactly when `a ^ p ^ k = 0` for every affine open `U` and every
@@ -217,11 +233,8 @@ theorem isoModSerre_wittVectorSheafRestrict_of_isNilpotent (hX : (p : Γ(X, ⊤)
     (isBoundedTorsion _).isoModSerre (J.wittVectorSheafRestrict p) := by
   obtain ⟨n, hn⟩ := hJ
   refine (isoModSerre_wittVectorSheafRestrict_iff p hX J).2 ⟨n, fun U a ha ↦ ?_⟩
-  -- `a ^ n` is a section of `J ^ n = 0`, and `n ≤ p ^ n`.
-  have han : a ^ n ∈ (J ^ n).ideal U := by
-    rw [ideal_pow, Pi.pow_apply]
-    exact Ideal.pow_mem_pow ha n
-  rw [hn, zero_eq_bot, ideal_bot, Pi.bot_apply, Ideal.mem_bot] at han
-  exact pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le han
+  -- `J ^ n = 0`, so `a ^ p ^ n` is a section of the zero ideal sheaf.
+  have han := pow_pow_mem_ideal_of_pow_le p (hn.trans zero_eq_bot).le U ha
+  rwa [ideal_bot, Pi.bot_apply, Ideal.mem_bot] at han
 
 end AlgebraicGeometry.Scheme.IdealSheafData

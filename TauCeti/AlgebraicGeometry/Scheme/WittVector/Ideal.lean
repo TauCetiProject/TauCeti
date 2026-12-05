@@ -262,7 +262,9 @@ noncomputable def wittIdealSheafInclusion {I J : X.IdealSheafData} (h : I ≤ J)
     (J.comp_wittVectorSheafRestrict_eq_zero_iff p _).2 fun U y hy ↦
       (J.mem_range_wittIdealSheafι_app_iff p U y).2 <| WittVector.ideal_mono
         (by
-          -- `V(J) ⟶ X` factors through `V(I) ⟶ X`
+          -- `V(J) ⟶ X` factors through `V(I) ⟶ X`, so on sections over `U` it is
+          -- `I.subschemeι.app U` followed by `(inclusion h).app _` (`Scheme.Hom.comp_app`, which
+          -- holds by `rfl`), and it kills every section that `I.subschemeι.app U` kills
           rw [← inclusion_subschemeι h]
           exact fun a ha ↦ (congrArg ((inclusion h).app _).hom ha).trans (map_zero _))
         ((I.mem_range_wittIdealSheafι_app_iff p U y).1 hy)).val
