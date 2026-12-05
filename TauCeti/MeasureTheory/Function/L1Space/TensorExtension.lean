@@ -60,24 +60,6 @@ open scoped ENNReal TensorProduct
 
 namespace ContinuousLinearMap
 
-section ElementaryTensor
-
-variable {α 𝕜 E : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] {μ : Measure α} {p : ℝ≥0∞}
-
-/-- The `Lᵖ` norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`, is `‖φ‖ ‖x‖`. -/
-theorem norm_toSpanSingleton_compLp (φ : Lp 𝕜 p μ) (x : E) :
-    ‖(toSpanSingleton 𝕜 x).compLp φ‖ = ‖φ‖ * ‖x‖ := by
-  have hφ := Lp.aestronglyMeasurable φ
-  have h : eLpNorm (fun s ↦ toSpanSingleton 𝕜 x (φ s)) p μ = ‖x‖ₑ * eLpNorm φ p μ := by
-    rw [← eNorm_norm x, ← eLpNorm_norm _ hφ, ← eLpNorm_const_smul]
-    exact eLpNorm_congr_norm_ae ((toSpanSingleton 𝕜 x).continuous.comp_aestronglyMeasurable hφ)
-      (hφ.norm.const_smul _) (.of_forall fun s ↦ by simp [norm_smul, mul_comm])
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae ((toSpanSingleton 𝕜 x).coeFn_compLp φ), h,
-    ENNReal.toReal_mul, toReal_eNorm, mul_comm]
-
-end ElementaryTensor
-
 variable {𝕜 S R X Y : Type*} [RCLike 𝕜] [MeasurableSpace S] [MeasurableSpace R]
   {μ : Measure S} {ν : Measure R}
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
@@ -103,12 +85,12 @@ theorem lpOneTensorExtension_toSpanSingleton_compLp (T : Lp 𝕜 1 μ →L[𝕜]
     (φ : Lp 𝕜 1 μ) (x : X) :
     T.lpOneTensorExtension X ((toSpanSingleton 𝕜 x).compLp φ) =
       (toSpanSingleton 𝕜 x).compLp (T φ) := by
-  rw [lpOneTensorExtension, comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ← lpOneTensorEquiv_coe_tmul,
-    LinearIsometryEquiv.symm_apply_apply, CompletedProjectiveTensor.liftIsometry_coe]
-  simp [ProjectiveTensor.liftIsometry_apply_tmul]
+  rw [← lpOneTensorEquiv_coe_tmul]
+  simp [lpOneTensorExtension, -lpOneTensorEquiv_coe_tmul,
+    CompletedProjectiveTensor.liftIsometry_coe, ProjectiveTensor.liftIsometry_apply_tmul]
 
 /-- The extension sends the indicator class `𝟙_A x` to the class of `t ↦ (T 𝟙_A)(t) x`. -/
+@[simp]
 theorem lpOneTensorExtension_indicatorConstLp (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) {A : Set S}
     (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
     T.lpOneTensorExtension X (indicatorConstLp 1 hA hμA x) =
@@ -131,28 +113,21 @@ theorem eq_lpOneTensorExtension_iff (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν)
 /-- The extension of `T` has norm at most `‖T‖`. -/
 theorem norm_lpOneTensorExtension_le (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) :
     ‖T.lpOneTensorExtension X‖ ≤ ‖T‖ := by
-  have he : ‖((lpOneTensorEquiv 𝕜 X μ).symm.toContinuousLinearEquiv :
-      Lp X 1 μ →L[𝕜] CompletedProjectiveTensor 𝕜 (Lp 𝕜 1 μ) X)‖ ≤ 1 :=
-    opNorm_le_bound _ zero_le_one fun f ↦ by simp
-  let B : Lp 𝕜 q ν →L[𝕜] X →L[𝕜] Lp X q ν := ((lsmul 𝕜 𝕜).flip.compLpL₂ q ν).flip
-  have hB : ‖B ∘L T‖ ≤ ‖T‖ := by
-    refine (opNorm_comp_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
-    rw [opNorm_flip]
-    exact (norm_compLpL₂_le _).trans ((opNorm_flip _).trans_le opNorm_lsmul_le)
-  rw [lpOneTensorExtension]
-  refine (opNorm_comp_le _ _).trans ?_
-  rw [LinearIsometryEquiv.norm_map]
-  exact (mul_le_of_le_one_right (norm_nonneg (B ∘L T)) he).trans hB
+  rw [lpOneTensorExtension, opNorm_comp_linearIsometryEquiv, LinearIsometryEquiv.norm_map]
+  refine (opNorm_comp_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
+  rw [opNorm_flip]
+  exact (norm_compLpL₂_le _).trans ((opNorm_flip _).trans_le opNorm_lsmul_le)
 
 /-- **The extension is isometric** on a nonzero fibre: `‖T_X‖ = ‖T‖`. -/
+@[simp]
 theorem norm_lpOneTensorExtension [Nontrivial X] (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) :
     ‖T.lpOneTensorExtension X‖ = ‖T‖ := by
   refine le_antisymm (norm_lpOneTensorExtension_le T) (opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_)
   obtain ⟨x, hx⟩ := exists_ne (0 : X)
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   refine le_of_mul_le_mul_right ?_ hx'
-  rw [← norm_toSpanSingleton_compLp, ← lpOneTensorExtension_toSpanSingleton_compLp, mul_assoc,
-    ← norm_toSpanSingleton_compLp]
+  rw [← Lp.norm_toSpanSingleton_compLp, ← lpOneTensorExtension_toSpanSingleton_compLp, mul_assoc,
+    ← Lp.norm_toSpanSingleton_compLp]
   exact le_opNorm _ _
 
 /-- **Naturality in the fibre.** Extending `T` commutes with every bounded operator `L : X → Y`
