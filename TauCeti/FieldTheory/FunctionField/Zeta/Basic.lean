@@ -185,8 +185,6 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
     (hs : ∀ P : Place k F, P.degree ≤ n → P ∈ s) :
     effectiveDivisorCount k F n = (s.weightedFinsuppAntidiag (degreePNat hF) n).card := by
   classical
-  have hf : Function.Injective (WeilDivisor.ofFinsupp : (Place k F →₀ ℕ) → Divisor k F) :=
-    fun l₁ l₂ h ↦ Finsupp.ext fun P ↦ by simpa using congrArg (WeilDivisor.coeff · P) h
   have himage : {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D = (n : ℤ)} =
       WeilDivisor.ofFinsupp ''
         (s.weightedFinsuppAntidiag (degreePNat hF) n : Set (Place k F →₀ ℕ)) := by
@@ -195,15 +193,12 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
       Finset.mem_weightedFinsuppAntidiag]
     constructor
     · rintro ⟨hD, hdeg⟩
-      set l : Place k F →₀ ℕ := D.mapRange Int.toNat (by simp)
+      set l : Place k F →₀ ℕ := D.mapRange Int.toNat Int.toNat_zero
       have hsupp : l.support ⊆ s := fun P hP ↦ by
         have hP' : D.coeff P ≠ 0 := fun h ↦
           Finsupp.mem_support_iff.mp hP (by simp [l, ← WeilDivisor.coeff_eq_apply, h])
         exact hs P (by exact_mod_cast hdeg ▸ Divisor.degree_le_degree_of_coeff_ne_zero hD hP')
-      have hfl : WeilDivisor.ofFinsupp l = D := WeilDivisor.ext fun P ↦ by
-        rw [WeilDivisor.coeff_ofFinsupp]
-        simpa [l, WeilDivisor.coeff_eq_apply] using
-          Int.toNat_of_nonneg (WeilDivisor.coeff_nonneg hD P)
+      have hfl : WeilDivisor.ofFinsupp l = D := WeilDivisor.ofFinsupp_mapRange_toNat_of_nonneg hD
       refine ⟨l, ⟨hsupp, ?_⟩, hfl⟩
       have h := degree_ofFinsupp_of_support_subset (k := k) hsupp
       rw [hfl, hdeg] at h
@@ -212,7 +207,8 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
       refine ⟨WeilDivisor.ofFinsupp_nonneg l, ?_⟩
       rw [degree_ofFinsupp_of_support_subset hsupp, ← hsum]
       simp
-  rw [effectiveDivisorCount_def, himage, Set.ncard_image_of_injective _ hf, Set.ncard_coe_finset]
+  rw [effectiveDivisorCount_def, himage,
+    Set.ncard_image_of_injective _ WeilDivisor.ofFinsupp_injective, Set.ncard_coe_finset]
 
 /-- **The Euler product of the zeta series**: `Z_F(T) = ∏_P (1 - T ^ deg P)⁻¹` over all places
 `P`, converging coefficientwise. The factor at `P` is the geometric series `(1 - X)⁻¹` expanded
@@ -270,9 +266,11 @@ theorem mul_effectiveDivisorCount_eq_sum (hF : IsFunctionField k F) [Finite k] (
   rw [mul_comm (zetaSeries k F), coeff_succ_X_mul, coeff_derivative, coeff_mul,
     Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ coeff i (mk _) * coeff j (zetaSeries k F),
     sum_range_succ'] at h
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+  simp only [coeff_mk, coeff_zetaSeries, pointCount_zero, Nat.cast_zero, zero_mul, add_zero] at h
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
   zify
-  simpa [add_comm 1, mul_comm] using h
+  rw [mul_comm, h]
+  exact sum_congr rfl fun i _ ↦ by rw [add_comm 1 i]
 
 /-! ### Möbius inversion -/
 
