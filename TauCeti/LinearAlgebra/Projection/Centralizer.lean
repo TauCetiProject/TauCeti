@@ -23,7 +23,7 @@ an algebra, with the product `End(range f) × End(ker f)`: an endomorphism commu
 corresponds to its pair of restrictions.
 
 The trace of an endomorphism commuting with `f` is the sum of the traces of its two blocks, and
-when both summands are free of finite ranks `a` and `b`, the centralizer is free of rank
+when both summands are free of finite ranks `a` and `b`, the centralizer has finrank
 `a ^ 2 + b ^ 2`. Applied to the idempotent `½ (1 + c)` of an involution `c`, this is the
 dimension count for the centralizer of an involution with eigenspaces of dimensions `a` and `b`.
 
@@ -44,6 +44,9 @@ dimension count for the centralizer of an involution with eigenspaces of dimensi
   commuting with `f` is the sum of the traces of its restrictions.
 * `LinearMap.IsIdempotentElem.finrank_centralizer`: the centralizer has rank
   `rank (range f) ^ 2 + rank (ker f) ^ 2`.
+* `LinearMap.IsIdempotentElem.finrank_centralizer_inf_ker_trace`: over a field, the trace-zero part
+  of the centralizer has dimension `a ^ 2 + b ^ 2 - 1`, where `a` and `b` are the dimensions of
+  `range f` and `ker f`.
 -/
 
 public section
@@ -60,6 +63,15 @@ private noncomputable def blockDiag (hf : IsIdempotentElem f) :
   ((prodEquivOfIsCompl _ _ (LinearMap.IsIdempotentElem.isCompl hf)).conjAlgEquiv R).toAlgHom.comp
     (LinearMap.prodMapAlgHom R _ _)
 
+/-- `blockDiag` conjugates the product map of the blocks by the decomposition
+`range f × ker f ≃ M`. -/
+private theorem blockDiag_eq_conj (hf : IsIdempotentElem f)
+    (p : Module.End R (range f) × Module.End R (ker f)) :
+    blockDiag hf p = (prodEquivOfIsCompl _ _ (LinearMap.IsIdempotentElem.isCompl hf)).conj
+      (prodMap p.1 p.2) := by
+  rw [LinearEquiv.conj_apply]
+  exact LinearEquiv.conjAlgEquiv_apply (R := R) _ (prodMap p.1 p.2)
+
 private theorem blockDiag_apply_of_mem_range (hf : IsIdempotentElem f)
     (A : Module.End R (range f)) (B : Module.End R (ker f)) (x : range f) :
     blockDiag hf (A, B) x = A x := by
@@ -70,16 +82,13 @@ private theorem blockDiag_apply_of_mem_ker (hf : IsIdempotentElem f)
     blockDiag hf (A, B) x = B x := by
   simp [blockDiag, LinearEquiv.conjAlgEquiv_apply]
 
-/-- `x - f x` lies in the kernel of an idempotent `f`. -/
-theorem sub_apply_mem_ker (hf : IsIdempotentElem f) (x : M) : x - f x ∈ ker f := by
-  rw [mem_ker, map_sub, ← mul_apply_eq_comp, hf.eq, sub_self]
-
 private theorem blockDiag_apply (hf : IsIdempotentElem f) (A : Module.End R (range f))
     (B : Module.End R (ker f)) (x : M) :
-    blockDiag hf (A, B) x = A ⟨f x, mem_range_self f x⟩ + B ⟨x - f x, sub_apply_mem_ker hf x⟩ := by
+    blockDiag hf (A, B) x =
+      A ⟨f x, mem_range_self f x⟩ + B ⟨x - f x, ker_eq_range hf ▸ ⟨x, rfl⟩⟩ := by
   conv_lhs => rw [← add_sub_cancel (f x) x]
   rw [map_add, ← blockDiag_apply_of_mem_range hf A B ⟨f x, mem_range_self f x⟩,
-    ← blockDiag_apply_of_mem_ker hf A B ⟨x - f x, sub_apply_mem_ker hf x⟩]
+    ← blockDiag_apply_of_mem_ker hf A B ⟨x - f x, ker_eq_range hf ▸ ⟨x, rfl⟩⟩]
 
 private theorem blockDiag_injective (hf : IsIdempotentElem f) :
     Function.Injective (blockDiag hf) := by
@@ -87,11 +96,6 @@ private theorem blockDiag_injective (hf : IsIdempotentElem f) :
   refine Prod.ext (LinearMap.ext fun x ↦ Subtype.ext ?_) (LinearMap.ext fun x ↦ Subtype.ext ?_)
   · rw [← blockDiag_apply_of_mem_range hf, ← blockDiag_apply_of_mem_range hf, h]
   · rw [← blockDiag_apply_of_mem_ker hf, ← blockDiag_apply_of_mem_ker hf, h]
-
-private theorem blockDiag_one_zero (hf : IsIdempotentElem f) : blockDiag hf (1, 0) = f := by
-  ext x
-  rw [blockDiag_apply]
-  simp
 
 private theorem range_blockDiag (hf : IsIdempotentElem f) :
     (blockDiag hf).range = Subalgebra.centralizer R {f} := by
@@ -101,7 +105,8 @@ private theorem range_blockDiag (hf : IsIdempotentElem f) :
   · rintro ⟨⟨A, B⟩, rfl⟩
     have h := congrArg (blockDiag hf) (show ((1, 0) : _ × Module.End R (ker f)) * (A, B) =
       (A, B) * (1, 0) by simp)
-    rwa [map_mul, map_mul, blockDiag_one_zero hf] at h
+    rwa [map_mul, map_mul, blockDiag_eq_conj hf (1, 0), Module.End.one_eq_id,
+      ← (isProj_range f hf).eq_conj_prodMap] at h
   · intro hT
     obtain ⟨hr, hk⟩ := (commute_iff hf).1 hT
     rw [Module.End.mem_invtSubmodule] at hr hk
@@ -128,7 +133,7 @@ endomorphism `x ↦ A (f x) + B (x - f x)`, which is `A` on `range f` and `B` on
 theorem centralizerAlgEquiv_symm_apply_apply (hf : IsIdempotentElem f)
     (A : Module.End R (range f)) (B : Module.End R (ker f)) (x : M) :
     ((centralizerAlgEquiv hf).symm (A, B) : Module.End R M) x =
-      A ⟨f x, mem_range_self f x⟩ + B ⟨x - f x, sub_apply_mem_ker hf x⟩ := by
+      A ⟨f x, mem_range_self f x⟩ + B ⟨x - f x, ker_eq_range hf ▸ ⟨x, rfl⟩⟩ := by
   rw [coe_centralizerAlgEquiv_symm, blockDiag_apply]
 
 /-- On `range f`, the endomorphism with blocks `A` and `B` acts by `A`. -/
@@ -173,9 +178,7 @@ variable [Module.Free R (range f)] [Module.Finite R (range f)] [Module.Free R (k
 theorem trace_centralizerAlgEquiv_symm_apply (hf : IsIdempotentElem f)
     (A : Module.End R (range f)) (B : Module.End R (ker f)) :
     trace R M ((centralizerAlgEquiv hf).symm (A, B)) = trace R _ A + trace R _ B := by
-  rw [coe_centralizerAlgEquiv_symm, ← trace_prodMap', ← trace_conj' _
-    (prodEquivOfIsCompl _ _ (LinearMap.IsIdempotentElem.isCompl hf))]
-  rfl
+  rw [coe_centralizerAlgEquiv_symm, blockDiag_eq_conj, trace_conj', trace_prodMap']
 
 /-- **The trace of an endomorphism commuting with an idempotent `f`** is the sum of the traces of
 its restrictions to `range f` and to `ker f`. -/
@@ -186,7 +189,7 @@ theorem trace_eq_trace_fst_add_trace_snd (hf : IsIdempotentElem f)
   rw [← trace_centralizerAlgEquiv_symm_apply hf, Prod.mk.eta, AlgEquiv.symm_apply_apply]
 
 /-- **The rank of the centralizer of an idempotent.** If `range f` and `ker f` are free of finite
-ranks `a` and `b`, the centralizer of `f` is free of rank `a ^ 2 + b ^ 2`. -/
+ranks `a` and `b`, the centralizer of `f` has finrank `a ^ 2 + b ^ 2`. -/
 theorem finrank_centralizer [StrongRankCondition R] (hf : IsIdempotentElem f) :
     finrank R (Subalgebra.centralizer R {f}) = finrank R (range f) ^ 2 + finrank R (ker f) ^ 2 := by
   rw [(centralizerAlgEquiv hf).toLinearEquiv.finrank_eq, finrank_prod, finrank_linearMap,

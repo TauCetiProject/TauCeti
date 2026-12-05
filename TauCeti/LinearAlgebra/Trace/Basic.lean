@@ -117,11 +117,11 @@ end LinearMap
 
 namespace LinearMap
 
-/-- **The trace is surjective on a nontrivial free module of finite rank**: `r` is the trace of
-`x ↦ φ x • r • v` for a basis vector `v` with coordinate form `φ`. -/
+/-- **The trace is surjective on a nontrivial free module of finite rank.** -/
 theorem trace_surjective {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [Module.Free R M] [Module.Finite R M] [Nontrivial M] :
     Function.Surjective (LinearMap.trace R M) := fun r ↦ by
+  -- `r` is the trace of `x ↦ φ x • r • v` for a basis vector `v` with coordinate form `φ`.
   let b := Module.Free.chooseBasis R M
   obtain ⟨i⟩ := b.index_nonempty
   exact ⟨(b.coord i).smulRight (r • b i), by simp⟩

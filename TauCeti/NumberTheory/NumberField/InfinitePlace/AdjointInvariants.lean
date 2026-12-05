@@ -25,9 +25,9 @@ by a complex conjugation `c_v`, and if the `±1`-eigenspaces of `ρ(c_v)` have d
 `∑_{v ∣ ∞} h⁰(G_v, ad⁰ ρ) = [F : ℚ] n (n - 1) / 2 + l₀`, with `l₀ = r₁ ⌊(n - 1) / 2⌋ + r₂ (n - 1)`,
 
 when `ρ` is balanced at every real place. This is the archimedean term of the Greenberg–Wiles
-formula in the numerical coincidence of Calegari and Geraghty: `l₀` is the number of degrees in
-which the localized cohomology of the arithmetic quotients of `Res_{F/ℚ} PGL_n` is expected to be
-nonzero, and the Taylor–Wiles method needs `l₀ = 0`.
+formula in the numerical coincidence of Calegari and Geraghty: the localized cohomology of the
+arithmetic quotients of `Res_{F/ℚ} PGL_n` is expected to be concentrated in the range of degrees
+`[q₀, q₀ + l₀]`, and the Taylor–Wiles method needs `l₀ = 0`.
 
 The representation is modelled by a homomorphism `ρ : G →* GL_n(K)` from any group `G` with
 elements `c v` indexed by the real places of `F`, acting by involutions. The trace of `ρ(c_v)` is
@@ -109,7 +109,10 @@ theorem sum_sq_add_sq_sub_one_add_nrComplexPlaces_mul
   simp_rw [fun v ↦ sq_add_sq_sub_one_of_abs_sub_le_one (hab v) (h v)]
   rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, sq_sub_one_eq_two_mul_add,
     ← card_add_two_mul_card_eq_rank]
-  have : Fintype.card {w : InfinitePlace F // w.IsReal} = nrRealPlaces F := by convert rfl
+  -- `nrRealPlaces F` counts with Mathlib's classical `Fintype` instance rather than the one in
+  -- context; both counts equal `Nat.card`, which needs no instance.
+  have : Fintype.card {w : InfinitePlace F // w.IsReal} = nrRealPlaces F := by
+    simp only [nrRealPlaces, Fintype.card_eq_nat_card]
   rw [this]
   ring
 

@@ -187,13 +187,17 @@ section Centralizer
 variable {k Y : Type*} [CommRing k] [Invertible (2 : k)] [AddCommGroup Y] [Module k Y]
   {g : Module.End k Y}
 
+private theorem isIdempotentElem_halfOneAdd_of_involutive (hg : Function.Involutive g) :
+    IsIdempotentElem (halfOneAdd k g) :=
+  isIdempotentElem_halfOneAdd k (LinearMap.ext fun y ↦ hg y)
+
 /-- The range of `½ (1 + g)` is the `1`-eigenspace of the involution `g`. -/
 theorem range_halfOneAdd_of_involutive (hg : Function.Involutive g) :
     LinearMap.range (halfOneAdd k g) = g.eigenspace 1 := by
   ext y
-  rw [LinearMap.IsIdempotentElem.mem_range_iff
-      (isIdempotentElem_halfOneAdd k (LinearMap.ext fun y ↦ hg y)), mem_eigenspace_iff, one_smul,
-    ← Module.End.smul_def, halfOneAdd_smul_eq_self_iff, Module.End.smul_def]
+  rw [LinearMap.IsIdempotentElem.mem_range_iff (isIdempotentElem_halfOneAdd_of_involutive hg),
+    mem_eigenspace_iff, one_smul, ← Module.End.smul_def, halfOneAdd_smul_eq_self_iff,
+    Module.End.smul_def]
 
 /-- The kernel of `½ (1 + g)` is the `-1`-eigenspace of `g`. -/
 theorem ker_halfOneAdd : LinearMap.ker (halfOneAdd k g) = g.eigenspace (-1) := by
@@ -222,7 +226,7 @@ theorem finrank_centralizer_of_involutive (hg : Function.Involutive g) :
       finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 := by
   rw [← centralizer_halfOneAdd (k := K), ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
   exact LinearMap.IsIdempotentElem.finrank_centralizer
-    (isIdempotentElem_halfOneAdd K (LinearMap.ext fun y ↦ hg y))
+    (isIdempotentElem_halfOneAdd_of_involutive hg)
 
 /-- **The trace-zero centralizer of an involution.** If the `1`- and `-1`-eigenspaces of an
 involution `g` of a finite-dimensional vector space over a field of characteristic not `2` have
@@ -235,7 +239,7 @@ theorem finrank_centralizer_inf_ker_trace_of_involutive (hg : Function.Involutiv
       finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 - 1 := by
   rw [← centralizer_halfOneAdd (k := K), ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
   exact LinearMap.IsIdempotentElem.finrank_centralizer_inf_ker_trace
-    (isIdempotentElem_halfOneAdd K (LinearMap.ext fun y ↦ hg y))
+    (isIdempotentElem_halfOneAdd_of_involutive hg)
 
 end Centralizer
 
