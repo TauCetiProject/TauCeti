@@ -57,8 +57,10 @@ periodic orbit of the inner Hamiltonian `G_q` at each end `q`. Both are in the n
   `s_n → ∞` such that the end loops `t ↦ v(φ_q(±s_n, t))` converge to `y_q`. This is the theorem
 `exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_pantsContinuation_pairOfPants`.
 
-These orbits are the asymptotic orbits at which the pair-of-pants level of the broken limit meets
-the levels that break off along the necks. Convergence along each whole end to a single orbit, the
+These are periodic orbits of `G_q` that the end loops of `v` approach along some sequence of
+heights; nothing here makes them unique or links them to the necks. Identifying them with the
+orbits at which the pair-of-pants level of the broken limit meets the levels that break off along
+the necks needs convergence along each whole end to a single orbit. That convergence, the
 continuation cylinders on the whole necks, the Floer cylinders of the inner Hamiltonians that break
 off between the pair of pants and the necks, and the bubbles at the points of `Z` are not treated
 here.
@@ -347,9 +349,7 @@ and for `e` with injective differential into a finite-dimensional normed space, 
 threshold `δ > 0` such that every sequence of solutions as there has a subsequence with all the
 conclusions of that theorem, whose limit `v` on `S \ Z` also breaks off a `1`-periodic orbit of the
 inner Hamiltonian `G_q` at each end `q`: there are heights `s_n → ∞` such that the loops
-`t ↦ v(φ_q(±s_n, t))` converge to the orbit, pointwise in `M` and uniformly after applying `e`.
-These are the orbits at which the pair-of-pants level of the broken limit meets the levels that
-break off along the necks. -/
+`t ↦ v(φ_q(±s_n, t))` converge to the orbit, pointwise in `M` and uniformly after applying `e`. -/
 theorem
     exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_pantsContinuation_pairOfPants
     [FiniteDimensional ℝ F]
