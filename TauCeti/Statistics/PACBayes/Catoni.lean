@@ -51,13 +51,6 @@ namespace TauCeti.PACBayes
 variable {Θ Z : Type*} [MeasurableSpace Θ] [MeasurableSpace Z] (P : Measure Z)
   [IsProbabilityMeasure P] (π : Measure Θ) [IsProbabilityMeasure π] {ℓ : Θ → Z → ℝ} {n : ℕ}
 
-omit [MeasurableSpace Θ] [MeasurableSpace Z] in
-/-- A loss with values in `[0, 1]` is bounded in norm by `1`. -/
-private lemma norm_le_one_of_mem_Icc (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (θ : Θ) (z : Z) :
-    ‖ℓ θ z‖ ≤ 1 := by
-  rw [Real.norm_eq_abs, abs_le]
-  exact ⟨by linarith [(hb θ z).1], (hb θ z).2⟩
-
 /-- The sub-Gaussian parameter `1 / (4n)` of Hoeffding's lemma at inverse temperature `β` gives the
 slack `β / (8n)` of Catoni's bound. -/
 private lemma inv_four_mul_mul_div_two (β : ℝ) :
