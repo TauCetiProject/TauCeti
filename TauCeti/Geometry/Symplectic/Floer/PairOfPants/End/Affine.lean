@@ -38,6 +38,9 @@ the asymptotic analysis of their ends.
   Jacobian `4π² |z - (c + a c_q)|²` at the point `z` it reaches, where `c_q` is the centre of `q`
   (`TauCeti.Floer.det_fderiv_realChart_add_mul_comp_positiveEndChart`): the Jacobian of `φ'_q`
   times `|a|²`.
+* The pullback of a datum `K` along `A ∘ φ'_q` is the pullback along `φ'_q` of the datum
+  `w ↦ K(A w) ∘ (a ·)`
+  (`TauCeti.Floer.perturbationPullback_realChart_add_mul_comp_positiveEndChart`).
 * If the datum `w ↦ K(A w) ∘ (a ·)` is `H_q(t) dt` beyond `T₀` on the end `q`, the pullback of `K`
   along `A ∘ φ'_q` is the cylindrical datum `H'_q(t) dt` of the positive end there
   (`perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexLineReal_of_le` and
@@ -215,6 +218,23 @@ theorem comp_mul_eq_smul_endAngularForm {K : ℂ → M → ℂ →L[ℝ] ℝ} {q
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', hK,
     smul_apply, smul_eq_mul, hA, mul_comm]
 
+/-- The pullback of a datum `K` on `ℂ` along the positive end chart of `q` moved by
+`w ↦ c + a w` is the pullback along the positive end chart of the datum `w ↦ K(c + a w) ∘ (a ·)`. -/
+theorem perturbationPullback_realChart_add_mul_comp_positiveEndChart (K : ℂ → M → ℂ →L[ℝ] ℝ)
+    (q : Puncture) (c a : ℂ) (v ζ : ℝ × ℝ) :
+    perturbationPullback (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v ζ =
+      perturbationPullback (positiveEndChart q)
+        (fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp (ContinuousLinearMap.mul ℝ ℂ a) 1)
+        (fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp
+          (ContinuousLinearMap.mul ℝ ℂ a) Complex.I) v ζ := by
+  rw [perturbationPullback_comp _ _
+    (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
+    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ),
+    perturbationPullback_realChart_add_mul_stdComplexLineReal,
+    perturbationPullback_realChart_add_mul_stdComplexLineImag]
+
 /-- Where the datum `w ↦ K(c + a w) ∘ (a ·)` is `H_q(t) dt` on the end `q`, the pullback of `K`
 along the positive end chart moved by `w ↦ c + a w` sends `∂_s` to `0`. -/
 theorem perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexLineReal_of_le
@@ -226,11 +246,7 @@ theorem perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexL
     perturbationPullback (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
         (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal ζ = 0 := by
-  rw [perturbationPullback_comp _ _
-    (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
-    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ),
-    perturbationPullback_realChart_add_mul_stdComplexLineReal,
-    perturbationPullback_realChart_add_mul_stdComplexLineImag]
+  rw [perturbationPullback_realChart_add_mul_comp_positiveEndChart]
   funext x
   exact perturbationPullback_positiveEndChart_stdComplexLineReal_of_le
     (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a)) hKH hζ x
@@ -248,11 +264,7 @@ theorem perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexL
         (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag ζ =
       positiveEndHamiltonian H q ζ.2 := by
-  rw [perturbationPullback_comp _ _
-    (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
-    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ),
-    perturbationPullback_realChart_add_mul_stdComplexLineReal,
-    perturbationPullback_realChart_add_mul_stdComplexLineImag]
+  rw [perturbationPullback_realChart_add_mul_comp_positiveEndChart]
   funext x
   exact perturbationPullback_positiveEndChart_stdComplexLineImag_of_le
     (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a)) hKH hH hζ x
