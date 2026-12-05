@@ -625,6 +625,7 @@ private theorem blockSection_add_smul_add_smul {v : TangentSpace (𝓘(ℝ).prod
   exact blockEndomorphism_add_smul_add_smul q (S q) hv a b
 
 /-- **The block section acts as `S` on the vertical bundle.** -/
+@[simp]
 theorem blockSection_apply_of_mem {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
     (hξ : ξ ∈ suspensionVerticalSubspace φ q) :
     blockSection φ S q ξ = (S q ⟨ξ, hξ⟩ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) := by
