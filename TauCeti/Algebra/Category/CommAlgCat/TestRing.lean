@@ -26,9 +26,10 @@ colimits computed in `CommAlgCat A`.
 
 * `CommAlgCat.isTestRing A`, `CommAlgCat.isTestRing_iff`, and `TauCeti.TestRingOver A`: the object
   property and category of test `A`-algebras, with `HasFilteredColimits` and
-  `TestRingOver.toTestRingCat`.
+  `TestRingOver.toTestRingCat` (`toTestRingCat_obj_obj`, `toTestRingCat_comp_ι`).
 * `TauCeti.TestRingOver.restrictScalars`: restriction of scalars `TestRingOver B ⥤ TestRingOver A`
-  along `f : A →+* B`.
+  along `f : A →+* B` (`restrictScalars_obj_obj`, `restrictScalars_map_hom`,
+  `restrictScalars_comp_ι`).
 * `TauCeti.TestRingOver.ofAlg` and `TauCeti.TestRingOver.isInitialOfSelf`: a test ring `A` is
   initial in `TestRingOver A`.
 * `TauCeti.TestRingOver.structureHom`, `TauCeti.TestRingOver.structureHom_comp`,
@@ -88,11 +89,49 @@ def toTestRingCat (A : Type u) [CommRing A] : TestRingOver.{v} A ⥤ TestRingCat
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v})
     fun B ↦ (CommRingCat.isTestRing_iff _).mpr ((CommAlgCat.isTestRing_iff A B.obj).mp B.property)
 
+/-- The underlying commutative ring of `(toTestRingCat A).obj B` is `B.obj` with its `A`-algebra
+structure forgotten. -/
+@[simp]
+theorem toTestRingCat_obj_obj (B : TestRingOver.{v} A) :
+    ((toTestRingCat A).obj B).obj = (forget₂ (CommAlgCat.{v} A) CommRingCat.{v}).obj B.obj := by
+  rfl
+
+/-- Composing `toTestRingCat A` with the inclusion `TestRingCat ⥤ CommRingCat` agrees with
+forgetting the `A`-algebra structure along `forget₂`. -/
+@[simp]
+theorem toTestRingCat_comp_ι :
+    toTestRingCat.{v} A ⋙ ObjectProperty.ι _ =
+      ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v} := by
+  rfl
+
 /-- Restriction of scalars `TestRingOver B ⥤ TestRingOver A` along `f : A →+* B`. -/
 @[expose] noncomputable def restrictScalars {B : Type w} [CommRing B] (f : A →+* B) :
     TestRingOver.{v} B ⥤ TestRingOver.{v} A :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars.{v} f)
     fun C ↦ (CommAlgCat.isTestRing_iff A _).mpr ((CommAlgCat.isTestRing_iff B C.obj).mp C.property)
+
+/-- The underlying `A`-algebra of `(restrictScalars f).obj C` is
+`CommAlgCat.restrictScalarsObj f C.obj`. -/
+@[simp]
+theorem restrictScalars_obj_obj {B : Type w} [CommRing B] (f : A →+* B) (C : TestRingOver.{v} B) :
+    ((restrictScalars f).obj C).obj = CommAlgCat.restrictScalarsObj f C.obj :=
+  rfl
+
+/-- The underlying `A`-algebra morphism of `(restrictScalars f).map g` is
+`CommAlgCat.restrictScalarsMap f g.hom`. -/
+@[simp]
+theorem restrictScalars_map_hom {B : Type w} [CommRing B] (f : A →+* B)
+    {C D : TestRingOver.{v} B} (g : C ⟶ D) :
+    ((restrictScalars f).map g).hom = CommAlgCat.restrictScalarsMap f g.hom :=
+  rfl
+
+/-- Composing `restrictScalars f` with the inclusion `TestRingOver A ⥤ CommAlgCat A` agrees with
+`CommAlgCat.restrictScalars f`. -/
+@[simp]
+theorem restrictScalars_comp_ι {B : Type w} [CommRing B] (f : A →+* B) :
+    restrictScalars.{v} f ⋙ ObjectProperty.ι _ =
+      ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars.{v} f :=
+  rfl
 
 /-- A test `A`-algebra `B` viewed as an object of `TestRingOver A`. -/
 abbrev ofAlg (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B] [IsTestRing B] :

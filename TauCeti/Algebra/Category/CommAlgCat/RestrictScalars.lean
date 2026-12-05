@@ -106,17 +106,11 @@ lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B
 restriction of scalars along `f` of `C` equipped with the `K`-algebra structure `φ.toAlgebra`. -/
 noncomputable def isoRestrictScalarsObjOfHom (f : k →+* K) (C : CommAlgCat.{x} k)
     (φ : K →+* C) (hφ : φ.comp f = algebraMap k C) :
-    C ≅ restrictScalarsObj f (letI : Algebra K C := φ.toAlgebra; of K C) where
-  hom := (homEquivCommRingCat C _).symm ⟨𝟙 (CommRingCat.of C), by
-    ext r
-    simpa [algebraMap_restrictScalarsObj, RingHom.algebraMap_toAlgebra] using
-      (RingHom.congr_fun hφ r).symm⟩
-  inv := (homEquivCommRingCat _ C).symm ⟨𝟙 (CommRingCat.of C), by
-    ext r
-    simpa [algebraMap_restrictScalarsObj, RingHom.algebraMap_toAlgebra] using
-      RingHom.congr_fun hφ r⟩
-  hom_inv_id := (homEquivCommRingCat _ _).injective <| Subtype.ext <| by ext; simp
-  inv_hom_id := (homEquivCommRingCat _ _).injective <| Subtype.ext <| by ext; simp
+    C ≅ restrictScalarsObj f (letI : Algebra K C := φ.toAlgebra; of K C) :=
+  CommAlgCat.isoMk <|
+    @AlgEquiv.ofCommutes k C C _ _ _ C.algebra (@Algebra.compHom K k C _ _ _ φ.toAlgebra f)
+      (RingEquiv.refl C) fun r ↦ by
+        simpa [RingHom.algebraMap_toAlgebra] using (RingHom.congr_fun hφ r).symm
 
 @[simp]
 lemma isoRestrictScalarsObjOfHom_hom_hom_apply (f : k →+* K) (C : CommAlgCat.{x} k)
