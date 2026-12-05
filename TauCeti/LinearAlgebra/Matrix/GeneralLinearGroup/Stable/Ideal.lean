@@ -26,7 +26,9 @@ The **relative Whitehead lemma** identifies `E_∞(R, I)` with the commutator su
 `u` with `v` is then the commutator of `u ⊕ u⁻¹` with `v ⊕ 1`. Conversely
 `e_{ij}(a) = ⁅e_{ik}(a), e_{kj}(1)⁆` for a third index `k`.
 
-Consequently the **relative `K₁`**, `K₁(R, I) = GL_∞(R, I) / E_∞(R, I)`, is an abelian group. It
+Consequently the **relative `K₁`**, `K₁(R, I) = GL_∞(R, I) / E_∞(R, I)`, is an abelian group, and
+conjugation in `GL_∞(R)` fixes its classes: relabelling the indices does not change a class, and
+the class of a block sum `u ⊞ v` is the product of the classes of `u` and `v`. It
 is functorial in morphisms of pairs `(R, I) → (S, J)`, that is ring homomorphisms `f` with
 `f(I) ⊆ J`, and maps to `K₁(R)`. The sequence `K₁(R, I) → K₁(R) → K₁(R ⧸ I)` is exact at `K₁(R)`:
 a class killed in `K₁(R ⧸ I)` has an elementary image, which lifts to an elementary matrix over
@@ -53,10 +55,15 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
   `GL_∞(R, I)` exactly when it is entrywise congruent to the identity modulo `I`.
 * `TauCeti.StableGeneralLinearGroup.ker_map`: the kernel of `GL_∞(R) → GL_∞(S)` along any ring
   homomorphism `f` is `GL_∞(R, ker f)`.
+* `TauCeti.StableGeneralLinearGroup.inv_map_mul_map_mem_relativeElementarySubgroup`: ring
+  homomorphisms which agree modulo `J` agree on `E_∞` modulo `E_∞(·, J)`.
 * `TauCeti.StableGeneralLinearGroup.relativeElementarySubgroup_eq_map_normalClosure`: `E_∞(R, I)`
   is also the normal closure in `E_∞(R)`.
 * `StableGeneralLinearGroup.commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup`:
   the relative Whitehead lemma `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
+* `TauCeti.idealAlgebraicK1.mk_mul_mul_inv`, `TauCeti.idealAlgebraicK1.mk_reindexGL`,
+  `TauCeti.idealAlgebraicK1.mk_blockSumGL`: conjugation and relabelling fix the classes of
+  `K₁(R, I)`, and block sum is multiplication.
 * `TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map`: exactness of
   `K₁(R, ker f) → K₁(R) → K₁(S)` at `K₁(R)` for a surjective ring homomorphism `f`, and
   `TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map_mk'` for the quotient map `R → R ⧸ I`.
@@ -120,6 +127,31 @@ theorem of_mem_congruenceSubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ congruenceSubgroup I ↔
       ∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ I := by
   rw [congruenceSubgroup, of_mem_ker_map_iff, ker_ringCon_mk']
+
+/-- An invertible matrix indexed by a finite type, enumerated along `e`, lies in `GL_∞(R, I)`
+exactly when it is entrywise congruent to the identity modulo `I`. -/
+theorem ofEquiv_mem_congruenceSubgroup_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
+    (e : ι ≃ Fin k) {u : GL ι R} :
+    ofEquiv R e u ∈ congruenceSubgroup I ↔
+      ∀ i j, (u : Matrix ι ι R) i j - (1 : Matrix ι ι R) i j ∈ I := by
+  rw [ofEquiv_apply, of_mem_congruenceSubgroup_iff]
+  exact ⟨fun h i j ↦ by simpa [Matrix.one_apply] using h (e i) (e j),
+    fun h i j ↦ by simpa [Matrix.one_apply] using h (e.symm i) (e.symm j)⟩
+
+/-- Relabelling the indices along `e : Fin m ≃ Fin n` does not change whether an invertible
+matrix lies in `GL_∞(R, I)`. -/
+theorem of_reindexGL_mem_congruenceSubgroup_iff {m n : ℕ} (e : Fin m ≃ Fin n)
+    {u : GL (Fin m) R} :
+    of R n (e.reindexGL R u) ∈ congruenceSubgroup I ↔ of R m u ∈ congruenceSubgroup I := by
+  rw [← ofEquiv_apply, ofEquiv_mem_congruenceSubgroup_iff, of_mem_congruenceSubgroup_iff]
+
+/-- The block sum `u ⊞ v` of invertible matrices congruent to the identity modulo `I` lies in
+`GL_∞(R, I)`. -/
+theorem of_blockSumGL_mem_congruenceSubgroup {m n : ℕ} {u : GL (Fin m) R} {v : GL (Fin n) R}
+    (hu : of R m u ∈ congruenceSubgroup I) (hv : of R n v ∈ congruenceSubgroup I) :
+    of R (m + n) (blockSumGL R (u, v)) ∈ congruenceSubgroup I := by
+  rw [of_blockSumGL]
+  exact mul_mem hu ((of_reindexGL_mem_congruenceSubgroup_iff _).2 (by rwa [of_stabilizeGL]))
 
 /-- The kernel of the homomorphism `GL_∞(R) → GL_∞(S)` induced by a ring homomorphism `f` is the
 congruence subgroup of the kernel of `f`. -/
@@ -243,6 +275,29 @@ theorem map_relativeElementarySubgroup_le {J : TwoSidedIdeal S} (f : R →+* S)
   refine Subgroup.map_le_iff_le_comap.2 (relativeElementarySubgroup_le_iff.2 fun p a ha ↦ ?_)
   rw [Subgroup.mem_comap, map_stableTransvection]
   exact stableTransvection_mem_relativeElementarySubgroup p ((mem_comap f).1 (h ha))
+
+/-- **Ring homomorphisms which agree modulo an ideal agree on `E_∞` modulo the relative elementary
+subgroup.** If `φ a - ψ a ∈ J` for every `a`, then for every stably elementary `x`, the quotient
+`φ(x)⁻¹ ψ(x)` lies in `E_∞(S, J)`. -/
+theorem inv_map_mul_map_mem_relativeElementarySubgroup {φ ψ : R →+* S} {J : TwoSidedIdeal S}
+    (h : ∀ a, φ a - ψ a ∈ J) {x : StableGeneralLinearGroup R} (hx : x ∈ elementarySubgroup R) :
+    (map φ x)⁻¹ * map ψ x ∈ relativeElementarySubgroup J := by
+  -- The elements `y` with `φ(y) ≡ ψ(y)` modulo `E_∞(S, J)` form the subgroup `H`, whose
+  -- membership is by definition the equality of the two classes in `GL_∞(S) ⧸ E_∞(S, J)`.
+  let q := QuotientGroup.mk' (relativeElementarySubgroup J)
+  let H := MonoidHom.eqLocus (q.comp (map φ)) (q.comp (map ψ))
+  have hH (y : StableGeneralLinearGroup R) :
+      y ∈ H ↔ (map φ y)⁻¹ * map ψ y ∈ relativeElementarySubgroup J :=
+    QuotientGroup.eq
+  obtain ⟨n, u, hu, rfl⟩ := mem_elementarySubgroup_iff.1 hx
+  refine (hH _).1 <|
+    (TauCeti.elementarySubgroup_le_iff (H := H.comap (of R n))).2 (fun i j hij a ↦ ?_) hu
+  -- On the stable transvection `e_{ij}(a)`, the quotient is `e_{ij}(ψ a - φ a)`.
+  rw [Subgroup.mem_comap, hH, ← stableTransvection_eq_of ⟨(i, j), Fin.val_injective.ne hij⟩ a
+    i.isLt j.isLt, map_stableTransvection, map_stableTransvection, stableTransvection_inv,
+    ← stableTransvection_add]
+  exact stableTransvection_mem_relativeElementarySubgroup _
+    (by rw [neg_add_eq_sub, ← neg_sub]; exact neg_mem (h a))
 
 /-- The normal closure defining `E_∞(R, I)` may be taken in `E_∞(R)` instead of `GL_∞(R)`: on
 each finite stage, conjugation by an element of `GL_∞(R)` is conjugation by an element of
@@ -435,6 +490,40 @@ theorem exists_mk_of (x : idealAlgebraicK1 I) :
   obtain ⟨⟨g, hg⟩, rfl⟩ := mk_surjective x
   obtain ⟨n, u, rfl⟩ := exists_of g
   exact ⟨n, u, hg, rfl⟩
+
+/-- **Conjugation invariance**: conjugation in `GL_∞(R)` does not change the class in `K₁(R, I)`
+of an element of `GL_∞(R, I)`. -/
+theorem mk_mul_mul_inv {g : StableGeneralLinearGroup R} (hg : g ∈ congruenceSubgroup I)
+    (h : StableGeneralLinearGroup R) :
+    mk I ⟨h * g * h⁻¹, (inferInstance : (congruenceSubgroup I).Normal).conj_mem g hg h⟩ =
+      mk I ⟨g, hg⟩ := by
+  -- `(h g h⁻¹)⁻¹ g` is the inverse of the commutator of `g⁻¹ ∈ GL_∞(R, I)` and `h`.
+  rw [mk_eq_mk_iff]
+  simpa only [commutatorElement_def, _root_.mul_inv_rev, inv_inv, mul_assoc] using
+    inv_mem (commutatorElement_mem_relativeElementarySubgroup (inv_mem hg) h)
+
+/-- **Relabelling the indices does not change the class in `K₁(R, I)`**: for `e : Fin m ≃ Fin n`,
+the reindexed matrix is conjugate to the original one by a permutation matrix. -/
+theorem mk_reindexGL {m n : ℕ} (e : Fin m ≃ Fin n) {u : GL (Fin m) R}
+    (hu : of R m u ∈ congruenceSubgroup I) :
+    mk I ⟨of R n (e.reindexGL R u), (of_reindexGL_mem_congruenceSubgroup_iff e).2 hu⟩ =
+      mk I ⟨of R m u, hu⟩ := by
+  obtain rfl : m = n := by simpa using Fintype.card_congr e
+  rw [← mk_mul_mul_inv hu (of R m (permutationGL e))]
+  congr 2
+  rw [← map_inv, ← map_mul, ← map_mul, permutationGL_mul_mul_inv]
+
+/-- **Block sum is multiplication in `K₁(R, I)`**: the class of `u ⊞ v` is the product of the
+classes of `u` and `v`. -/
+@[simp]
+theorem mk_blockSumGL {m n : ℕ} {u : GL (Fin m) R} {v : GL (Fin n) R}
+    (hu : of R m u ∈ congruenceSubgroup I) (hv : of R n v ∈ congruenceSubgroup I) :
+    mk I ⟨of R (m + n) (blockSumGL R (u, v)), of_blockSumGL_mem_congruenceSubgroup hu hv⟩ =
+      mk I ⟨of R m u, hu⟩ * mk I ⟨of R n v, hv⟩ := by
+  -- `u ⊞ v = (u ⊞ 1)(1 ⊞ v)`, where `1 ⊞ v` relabels the stabilization of `v`.
+  simp only [← of_stabilizeGL (Nat.le_add_right n m) v]
+  rw [← mk_reindexGL (finAddFlip : Fin (n + m) ≃ Fin (m + n)), ← map_mul]
+  exact congrArg (mk I) (Subtype.ext (of_blockSumGL u v))
 
 /-- Two homomorphisms out of `K₁(R, I)` agree when they agree on the classes of `GL_∞(R, I)`. -/
 @[ext 1200]

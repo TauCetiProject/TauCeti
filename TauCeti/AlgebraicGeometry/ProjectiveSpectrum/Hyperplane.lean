@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.Hom
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.SumExtend
@@ -241,26 +242,6 @@ section Basis
 
 variable {κ : Type*} (b : Module.Basis κ k V)
 
-/-- The ring of functions on the standard chart `D₊(b j)` is the polynomial ring on the other
-basis vectors. -/
-private def chartRingEquiv (j : κ) :
-    Γ(ℙ, basicOpen 𝒮 (ιₖ (b j))) ≃+* MvPolynomial {l // l ≠ j} k :=
-  (basicOpenIsoAway 𝒮 (ιₖ (b j)) (ι_mem_homogeneousSubmodule k V (b j))
-    one_pos).commRingCatIsoToRingEquiv.symm.trans (b.symmetricAlgebraAwayEquiv j).toRingEquiv
-
-private theorem chartRingEquiv_awayToSection (j : κ) (a : Away 𝒮 (ιₖ (b j))) :
-    chartRingEquiv b j (awayToSection 𝒮 (ιₖ (b j)) a) = b.symmetricAlgebraAwayEquiv j a := by
-  rw [chartRingEquiv, RingEquiv.trans_apply]
-  exact congrArg _ ((basicOpenIsoAway 𝒮 (ιₖ (b j)) (ι_mem_homogeneousSubmodule k V (b j))
-    one_pos).commRingCatIsoToRingEquiv.symm_apply_apply a)
-
-/-- The function `b l / b j` on the chart `D₊(b j)` is the coordinate `X_l` for `l ≠ j`. -/
-private theorem chartRingEquiv_awayLinearMap {j l : κ} (h : l ≠ j) :
-    chartRingEquiv b j (awayToSection 𝒮 (ιₖ (b j)) (awayLinearMap k (b j) (b l))) =
-      MvPolynomial.X ⟨l, h⟩ := by
-  rw [chartRingEquiv_awayToSection, ← b.symmetricAlgebraAwayEquiv_symm_X j ⟨l, h⟩,
-    AlgEquiv.apply_symm_apply]
-
 /-- The hyperplane of a basis vector is reduced: on each standard chart `D₊(b j)` its local
 equation is a coordinate of the polynomial ring of the chart, or a unit. -/
 private theorem isReduced_subscheme_hyperplaneIdeal_basis (i : κ) :
@@ -280,18 +261,12 @@ private theorem isReduced_subscheme_hyperplaneIdeal_basis (i : κ) :
         Ideal (MvPolynomial {l // l ≠ j} k)).IsPrime := by
       simpa only [Set.image_singleton] using
         MvPolynomial.span_X_image_isPrime (R := k) ({⟨i, h⟩} : Set {l // l ≠ j})
-    have he : (Ideal.span {MvPolynomial.X ⟨i, h⟩}).comap (chartRingEquiv b j) =
+    -- on the chart `D₊(b j)`, whose functions are `k[Xₗ : l ≠ j]`, the local equation is `Xᵢ`
+    have he : (Ideal.span {MvPolynomial.X ⟨i, h⟩}).map (b.mvPolynomialEquivBasicOpen j) =
         Ideal.span {awayToSection 𝒮 (ιₖ (b j)) (awayLinearMap k (b j) (b i))} := by
-      rw [← chartRingEquiv_awayLinearMap b h, ← Set.image_singleton, ← Ideal.map_span,
-        Ideal.comap_map_of_bijective _ (chartRingEquiv b j).bijective]
+      rw [Ideal.map_span, Set.image_singleton, Module.Basis.mvPolynomialEquivBasicOpen_X]
     rw [← he]
-    exact (hprime.comap (chartRingEquiv b j)).isRadical
-
-private theorem ι_basis_notMem_span_singleton {i j : κ} (hij : i ≠ j) :
-    ιₖ (b i) ∉ (Ideal.span {ιₖ (b j)} : Ideal (_root_.SymmetricAlgebra k V)) := by
-  rw [Ideal.mem_span_singleton, _root_.SymmetricAlgebra.ι_dvd_ι_iff]
-  have hi : i ∉ ({j} : Set κ) := hij
-  simpa only [Set.image_singleton] using b.linearIndependent.notMem_span_image hi
+    exact (Ideal.map_isPrime_of_equiv (b.mvPolynomialEquivBasicOpen j)).isRadical
 
 variable [Nontrivial κ]
 
@@ -308,9 +283,11 @@ private def hyperplanePoint (i : κ) : ℙ :=
     not_irrelevant_le := by
       intro h
       obtain ⟨j, hj⟩ := exists_ne i
-      exact ι_basis_notMem_span_singleton b hj
-        (h (HomogeneousIdeal.mem_irrelevant_of_mem 𝒮 one_pos
-          (ι_mem_homogeneousSubmodule k V (b j)))) }
+      have hmem := h (HomogeneousIdeal.mem_irrelevant_of_mem 𝒮 one_pos
+        (ι_mem_homogeneousSubmodule k V (b j)))
+      apply b.linearIndependent.notMem_span_image (s := {i}) hj
+      simpa only [Set.image_singleton] using
+        _root_.SymmetricAlgebra.ι_mem_span_singleton_ι_iff.mp hmem }
 
 private theorem coe_support_hyperplaneIdeal_eq_closure (i : κ) :
     ((hyperplaneIdeal k (b i)).support : Set ℙ) = closure {hyperplanePoint b i} := by
@@ -351,7 +328,9 @@ private theorem isEffectiveCartier_comap_subschemeι_hyperplaneIdeal_basis {i j 
   rw [← SetLike.mem_coe, coe_support_hyperplaneIdeal, Set.mem_compl_iff, SetLike.mem_coe,
     Proj.mem_basicOpen, not_not] at hmem
   -- The homogeneous ideal of `hyperplanePoint b j` is the span of `ιₖ (b j)` by definition.
-  exact ι_basis_notMem_span_singleton b hij hmem
+  apply b.linearIndependent.notMem_span_image (s := {j}) hij
+  simpa only [Set.image_singleton] using
+    _root_.SymmetricAlgebra.ι_mem_span_singleton_ι_iff.mp hmem
 
 end Basis
 

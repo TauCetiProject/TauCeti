@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis
@@ -58,6 +59,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   parts do not have the same strict sign have arguments adding up to a value in `(-π, π)`.
 * `Complex.arg_sub_one_add_arg_add_one_mem_Ioc`: for `0 < re z`,
   `arg (z - 1) + arg (z + 1) ∈ (-π, π]`.
+* `Complex.arg_eq_arctan_of_re_pos`: `arg w = arctan (im w / re w)` in the open right half-plane.
+* `Complex.norm_mul_exp_arctan_mul_I`: the corresponding polar form in the right half-plane.
+* `Complex.norm_mul_exp_arctan_natCast_add_one_add_mul_I`: the polar form of `n + 1 + iη`.
 * `Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos`: in the open upper half-plane,
   `arg w = π / 2 - arctan (re w / im w)`.
 * `Complex.pi_div_two_sub_arg_le_div`: for `0 ≤ z.re` and `0 < z.im`,
@@ -94,6 +98,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `Complex.lt_norm_ofReal_add_mul_exp_iff`: for real `x`, `y`,
   `‖x + y e^{iθ}‖² = x² + y² + 2 x y cos θ`, so for `x, y, r > 0` which of `‖x + y e^{iθ}‖` and
   `r` is larger is decided by comparing `cos θ` with `(r² − y² − x²) / (2 y x)`.
+* `Complex.hasDerivAt_norm_ofReal_add_mul_exp`: away from its zero, `‖x + y e^{iθ}‖` has
+  derivative `-x y sin θ / ‖x + y e^{iθ}‖` in `θ`.
 * `Complex.re_mul_exp_ofReal_mul_I_eq_norm_mul_cos`,
   `Complex.re_mul_exp_neg_arg_div_two_mul_I_pos`,
   `Complex.abs_arg_add_lt_pi_div_two_of_abs_le_of_re_mul_exp_mul_I_pos`,
@@ -203,6 +209,25 @@ theorem abs_arg_sub_pi_div_two_lt_iff {w : ℂ} : |w.arg - π / 2| < π / 2 ↔ 
       (arg_nonneg_iff.2 hw.le).lt_of_ne' fun h ↦ hw.ne' (arg_eq_zero_iff.1 h).2
     have hπ := arg_lt_pi_iff.2 (Or.inr hw.ne')
     constructor <;> linarith
+
+/-- On the right half-plane the principal argument is an arctangent:
+`arg w = arctan (im w / re w)` for `re w > 0`. -/
+theorem arg_eq_arctan_of_re_pos {w : ℂ} (hw : 0 < w.re) : arg w = Real.arctan (w.im / w.re) := by
+  have h := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hw))
+  rw [← tan_arg, Real.arctan_tan h.1 h.2]
+
+/-- The polar form on the right half-plane: `w = |w| e^{i arctan(im w / re w)}` for
+`re w > 0`. -/
+theorem norm_mul_exp_arctan_mul_I {w : ℂ} (hw : 0 < w.re) :
+    (‖w‖ : ℂ) * exp ((Real.arctan (w.im / w.re) : ℂ) * I) = w := by
+  rw [← arg_eq_arctan_of_re_pos hw]
+  exact norm_mul_exp_arg_mul_I w
+
+/-- The polar form of a positive shifted natural number plus a purely imaginary number. -/
+theorem norm_mul_exp_arctan_natCast_add_one_add_mul_I (n : ℕ) (η : ℝ) :
+    (‖(n : ℂ) + 1 + η * I‖ : ℂ) * exp ((Real.arctan (η / ((n : ℝ) + 1)) : ℂ) * I) =
+      (n : ℂ) + 1 + η * I := by
+  simpa using norm_mul_exp_arctan_mul_I (re_natCast_add_one_add_mul_I_pos n η)
 
 /-- In the open upper half-plane the argument is measured from the imaginary axis by an arctangent:
 `arg w = π / 2 - arctan (re w / im w)`. -/
@@ -510,6 +535,26 @@ theorem lt_norm_ofReal_add_mul_exp_iff {x y r : ℝ} (hx : 0 < x) (hy : 0 < y) (
   rw [← pow_lt_pow_iff_left₀ hr.le (norm_nonneg _) two_ne_zero, sq_norm_ofReal_add_mul_exp,
     div_lt_iff₀ (by positivity)]
   constructor <;> intro h <;> linarith
+
+/-- The radius `‖x + y e^{iθ}‖` of the circle `θ ↦ x + y e^{iθ}`, for real `x`, `y`, has
+derivative `-x y sin θ / ‖x + y e^{iθ}‖` in `θ` wherever `x + y e^{iθ} ≠ 0`. -/
+theorem hasDerivAt_norm_ofReal_add_mul_exp {x y θ : ℝ} (h : (x : ℂ) + y * exp (θ * I) ≠ 0) :
+    HasDerivAt (fun θ : ℝ => ‖(x : ℂ) + y * exp (θ * I)‖)
+      (-(x * y * Real.sin θ) / ‖(x : ℂ) + y * exp (θ * I)‖) θ := by
+  have hs : HasDerivAt (fun θ => x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ)
+      (-(2 * x * y * Real.sin θ)) θ := by
+    convert ((Real.hasDerivAt_cos θ).const_mul (2 * x * y)).const_add (x ^ 2 + y ^ 2) using 1
+    ring
+  have hsq (θ : ℝ) : Real.sqrt (x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ) =
+      ‖(x : ℂ) + y * exp (θ * I)‖ := by
+    rw [← sq_norm_ofReal_add_mul_exp, Real.sqrt_sq (norm_nonneg _)]
+  have hne : x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ ≠ 0 := by
+    rw [← sq_norm_ofReal_add_mul_exp]
+    exact pow_ne_zero _ (norm_ne_zero_iff.mpr h)
+  have hd := (Real.hasDerivAt_sqrt hne).comp θ hs
+  simp only [Function.comp_def, hsq] at hd
+  convert hd using 1
+  field_simp
 
 /-- Along any ray avoiding the negative real axis (`|θ| < π`, `0 ≤ r`), `1 + r * exp (θ * I)` lies
 in the slit plane. -/

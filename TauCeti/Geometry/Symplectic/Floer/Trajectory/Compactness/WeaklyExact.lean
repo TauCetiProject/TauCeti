@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
-import TauCeti.Geometry.Symplectic.Floer.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 
 /-!
@@ -138,37 +136,13 @@ theorem not_forall_eventually_le_setIntegral_ball_of_isWeaklyExact (hω : ω.IsN
     hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_cylindrical hH hJ hJt hJ₀
       he he_inj
   obtain ⟨_, _, _, w, -, -, -, -, -, hw, hwhol, hκw, hwE⟩ := hbub hδ hu (hfl ·) hconc
-  obtain ⟨J₀, hJJ₀⟩ := hJ₀ z₀.2
-  have hJ₀eq (x : M) : J z₀.2 x = J₀.almostComplexStructureAt x :=
-    AlmostComplexStructure.ext fun v ↦ (hJJ₀ x v).trans (J₀.almostComplexStructureAt_apply x v).symm
-  have hJ₀t (x : M) : (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x) :=
-    hJ₀eq x ▸ hJt z₀.2 x
-  have hwhol' (y : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
-      J₀ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal) := (hwhol y).trans (hJJ₀ _ _)
   -- The area of the bubble is finite: at most twice the energy bound.
-  have hA0 (y : ℝ × ℝ) : 0 ≤ SmoothBundleForm.eval₂ ω (w y)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) := by
-    have h := floerEnergyDensity_nonneg hω (hJ₀t (w y))
-      ((ω.isComplexLinearMap_perturbedMFDeriv_zero_iff w y _).2
-        ((hwhol' y).trans (J₀.almostComplexStructureAt_apply _ _).symm))
-    rwa [floerEnergyDensity_zero] at h
   have hAfin := ((hwE 1 one_pos).trans (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
     setLIntegral_ball_floerEnergyDensity_le hω hHper hJt (hper _) (hfl _) (hint _) (hE _)
       z₀))).trans_lt ENNReal.ofReal_lt_top
-  -- In a weakly exact manifold the bubble is constant, so its area vanishes.
-  obtain ⟨x, hx⟩ := hω.exists_forall_eq_of_isWeaklyExact hW hJ₀t (hw.of_le (by simp)) hwhol'
-    ⟨(ω.continuous_eval₂_mfderiv (hw.of_le (by simp))).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal (Eventually.of_forall hA0)).2 hAfin⟩
-  obtain rfl : w = fun _ ↦ x := funext hx
-  have h0 (y : ℝ × ℝ) : SmoothBundleForm.eval₂ ω x
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun _ ↦ x) y stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun _ ↦ x) y stdComplexLineImag) = 0 := by
-    have hd (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun _ ↦ x) y v = 0 := by
-      rw [mfderiv_const]; exact zero_apply v
-    rw [hd, hd, SmoothBundleForm.eval₂_self]
-  simp only [h0, ENNReal.ofReal_zero, lintegral_zero, nonpos_iff_eq_zero,
-    ENNReal.ofReal_eq_zero] at hκw
+  -- In a weakly exact manifold the bubble has area zero, below the quantum `κ z₀`.
+  rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z₀.2) (hJ₀ z₀.2) (hw.of_le (by simp))
+    hwhol hAfin.ne, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
   exact (hκ z₀).not_ge hκw
 
 /-- **Compactness of Floer cylinders in a closed weakly exact manifold.** Let `ω` be a

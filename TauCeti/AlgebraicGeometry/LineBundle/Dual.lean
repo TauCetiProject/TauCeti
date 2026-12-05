@@ -108,6 +108,29 @@ lemma dualCongr_inv_hom {L K : InvertibleSheaf X} (e : L ≅ K) :
     (dualCongr e).inv.hom = (dualCongrIso e).inv :=
   (rfl)
 
+/-- Transport through duality preserves identity isomorphisms. -/
+@[simp]
+lemma dualCongr_refl (L : InvertibleSheaf X) :
+    dualCongr (Iso.refl L) = Iso.refl L.dual := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp only [dualCongr_hom_hom, dualCongrIso_hom]
+  -- The two sheaf presentations of `X.Modules` agree only after unfolding.
+  erw [_root_.SheafOfModules.dualIso_refl (R := X.sheaf)]
+  rfl
+
+/-- Transport through duality preserves composition of isomorphisms. -/
+@[simp]
+lemma dualCongr_trans {L K M : InvertibleSheaf X} (e : L ≅ K) (e' : K ≅ M) :
+    dualCongr (e ≪≫ e') = dualCongr e ≪≫ dualCongr e' := by
+  apply Iso.ext
+  apply ObjectProperty.hom_ext
+  simp only [dualCongr_hom_hom, dualCongrIso_hom, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom]
+  -- First compose isomorphisms in the sheaf presentation, before forgetting their types.
+  erw [Functor.mapIso_trans, _root_.SheafOfModules.dualIso_trans (R := X.sheaf)]
+  rfl
+
 /-- Evaluation of a line bundle against its internal-Hom dual, as an isomorphism of sheaves. -/
 def evaluationDualIsoSheaf (L : InvertibleSheaf X) :
     L.obj ⊗ L.obj.dual ≅ SheafOfModules.unit X.ringCatSheaf :=

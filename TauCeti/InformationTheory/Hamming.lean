@@ -62,8 +62,9 @@ ordered pairs of words plus `∑_i ∑_a m_{i,a}²` is `n |C|²`, where `m_{i,a}
 with letter `a` at `i` and `a` ranges over any finite set of letters that contains the letters of
 `C` at `i` (`Finset.sum_sum_hammingDist_add_sum_sum_sq`); the Plotkin bound uses it.
 
-This file also proves that changing one coordinate moves a word by distance at most one, that two
-words with a subsingleton index type are at distance at most one, and that two words at distance
+This file also proves that changing one coordinate moves a word by distance at most one (exactly
+one when the value changes), that two words with a subsingleton index type are at distance at
+most one, and that two words at distance
 at most `k + 1` are joined through a word at distance at most `1` from the first and `k` from the
 second (`TauCeti.exists_hammingDist_le_one_and_hammingDist_le`), the step of an induction along a
 path of single-coordinate changes.
@@ -324,6 +325,14 @@ theorem hammingDist_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Decidable
   simp only [hammingDist, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   by_cases h : a = b <;> simp [h, add_comm]
 
+/-- The Hamming distance between two words is the distance between their tails, plus one if
+their first letters differ. -/
+theorem hammingDist_eq_hammingDist_tail_add {n : ℕ} {X : Fin (n + 1) → Type*}
+    [∀ i, DecidableEq (X i)] (x y : ∀ i, X i) :
+    hammingDist x y = hammingDist (Fin.tail x) (Fin.tail y) + if x 0 = y 0 then 0 else 1 := by
+  simpa only [Fin.cons_self_tail] using
+    hammingDist_cons (x 0) (y 0) (Fin.tail x) (Fin.tail y)
+
 /-- The Hamming weight of a word on `Fin (n + 1)` is the weight of its tail, plus one if its first
 letter is nonzero. -/
 theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i)]
@@ -440,6 +449,13 @@ theorem hammingDist_update_le_one (x : ∀ i, β i) (i : ι) (b : β i) :
   rcases eq_or_ne j i with rfl | hj'
   · exact hk (Function.update_of_ne (Ne.symm hjk) b x).symm
   · exact hj (Function.update_of_ne hj' b x).symm
+
+/-- Replacing one coordinate by a different value moves a word by Hamming distance exactly `1`. -/
+@[simp]
+theorem hammingDist_update_eq_one (x : ∀ i, β i) (i : ι) {b : β i} (h : x i ≠ b) :
+    hammingDist x (Function.update x i b) = 1 := by
+  apply Nat.le_antisymm (hammingDist_update_le_one x i b)
+  exact hammingDist_pos.2 (Function.ne_update_self_iff.2 h)
 
 /-- Copying into `x` a coordinate at which `x` and `y` differ lowers their Hamming distance by
 exactly one. -/
