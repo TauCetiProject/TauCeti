@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.PropagatorFamily
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
 # Checks for evolution families
@@ -63,11 +64,7 @@ theorem hasGrowthBound_exp_smul_neg_smul_one {K : ℝ} (hK : 0 ≤ K) :
   -- Specialize the scalar growth bound to the constant coefficient `p = -K ≤ 0`.
   refine ((continuous_const (y := -K)).locallyIntegrable.hasGrowthBound_exp_integral_smul_one
     (.of_forall fun _ ↦ neg_nonpos.2 hK)).congr fun s t _ ↦ ?_
-  -- `exp` commutes with the scalar embedding `c ↦ c • 1` of `ℝ` into `E →L[ℝ] E`.
-  have hexp (c : ℝ) : exp (c • (1 : E →L[ℝ] E)) = Real.exp c • 1 := by
-    simpa only [Algebra.algebraMap_eq_smul_one, Real.exp_eq_exp_ℝ] using
-      (algebraMap_exp_comm c).symm
-  simp only [intervalIntegral.integral_const, smul_eq_mul, smul_smul, hexp]
+  simp only [intervalIntegral.integral_const, smul_eq_mul, smul_smul, exp_real_smul_one]
 
 /-- The scalar family of the oscillating coefficient `p t = -20 (1 + sin (5 t)) + 1 / 2`, which
 reaches `-39.5`, has the growth bound `(1, 1 / 2)`. -/
