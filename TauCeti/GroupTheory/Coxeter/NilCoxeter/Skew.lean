@@ -66,7 +66,7 @@ theorem skewNilCoxeterOperator_single (v w : W) (a : A) :
         single (v * w) (ρ v a) else 0 := by
   classical
   simp only [skewNilCoxeterOperator, lsum_single]
-  split_ifs <;> rfl
+  split_ifs <;> simp
 
 /-- The identity gives the identity regular operator. -/
 @[simp]
@@ -291,7 +291,9 @@ instance [Finite W] : Module.Finite A (cs.skewNilCoxeterAlgebra ρ) :=
 /-- The coefficient ring embeds as multiplication operators. -/
 def skewNilCoxeterCoeff : A →ₐ[R] cs.skewNilCoxeterAlgebra ρ :=
   (Algebra.lsmul R R (W →₀ A)).codRestrict (cs.skewNilCoxeterAlgebra ρ) fun a => by
-    exact (skewSpan cs ρ).smul_mem a (skewSpan_one cs ρ)
+    rw [Algebra.lsmul_eq_smul_one]
+    exact (cs.mem_skewNilCoxeterAlgebra_iff ρ).mpr
+      (Submodule.smul_mem _ a (skewSpan_one cs ρ))
 
 /-- Embedded coefficients act by pointwise scalar multiplication. -/
 @[simp]
