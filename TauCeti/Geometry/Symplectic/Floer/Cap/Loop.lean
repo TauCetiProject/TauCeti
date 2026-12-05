@@ -104,6 +104,8 @@ cap classes of actual loops.
   loops commutes with gluing spheres and preserves differences of caps.
 * `TauCeti.Floer.SphericalCapClass.mk_eq_mk_iff`: two raw caps have the same class exactly when
   the sphere by which they differ has zero area and zero first Chern number.
+* `TauCeti.Floer.RawCap.bijective_of_vadd`, `TauCeti.Floer.SphericalCapClass.bijective_of_vsub`:
+  maps of raw caps and of cap classes compatible with the torsor structures are bijections.
 * `TauCeti.Floer.SphericalCapClass.ofHomotopyGroup_vadd_mk`,
   `TauCeti.Floer.SphericalCapClass.mk_vsub_mk`: the torsor structure on cap classes is computed on
   raw caps.
@@ -207,6 +209,27 @@ instance instAddTorsor [Nonempty (RawCap γ)] : AddTorsor (Additive (π_ 2 X x))
     rw [vadd_def, vsub_def, toMul_ofMul, MulEquiv.symm_apply_apply, ← End.smul_right, sdiv_smul]
   vadd_vsub' a D := by
     rw [vadd_def, vsub_def, ← End.smul_right, smul_sdiv, MulEquiv.apply_symm_apply, ofMul_toMul]
+
+/-- **An equivariant map of raw caps is a bijection.** A map `f` from the raw caps of `γ` to those
+of a loop `γ'` that moves glued spheres along a bijection `φ` of the second homotopy groups is a
+bijection, provided `γ` has a raw cap whenever `γ'` does. -/
+theorem bijective_of_vadd {Y : Type*} [TopologicalSpace Y] {y : Y} {γ' : Ω Y y}
+    {f : RawCap γ → RawCap γ'} {φ : Additive (π_ 2 X x) → Additive (π_ 2 Y y)}
+    (hφ : Function.Bijective φ) (hf : ∀ a D, f (a +ᵥ D) = φ a +ᵥ f D)
+    (hne : Nonempty (RawCap γ') → Nonempty (RawCap γ)) : Function.Bijective f := by
+  refine ⟨fun D D' h => ?_, fun D' => ?_⟩
+  · have : Nonempty (RawCap γ) := ⟨D⟩
+    have : Nonempty (RawCap γ') := ⟨f D⟩
+    -- `φ` sends the difference `D -ᵥ D'` to `f D -ᵥ f D' = 0`, and `0` to `0`
+    have hvsub (D₁ D₂ : RawCap γ) : φ (D₁ -ᵥ D₂) = f D₁ -ᵥ f D₂ := by
+      rw [← vadd_vsub (φ (D₁ -ᵥ D₂)) (f D₂), ← hf, vsub_vadd]
+    refine eq_of_vsub_eq_zero (hφ.1 ?_)
+    rw [hvsub, h, vsub_self, ← vsub_self D', hvsub, vsub_self]
+  · obtain ⟨D₀⟩ := hne ⟨D'⟩
+    have : Nonempty (RawCap γ) := ⟨D₀⟩
+    have : Nonempty (RawCap γ') := ⟨D'⟩
+    obtain ⟨a, ha⟩ := hφ.2 (D' -ᵥ f D₀)
+    exact ⟨a +ᵥ D₀, by rw [hf, ha, vsub_vadd]⟩
 
 /-- **If `π₂(X, x)` is trivial, a loop has at most one raw cap**: two discs bounding it differ by a
 sphere, which is null-homotopic. This holds on aspherical spaces such as tori. -/
@@ -412,6 +435,20 @@ protected theorem vsub_eq_zero_iff_eq {q' q : SphericalCapClass ω c γ} : q' -�
   induction q using induction_on with
   | h D => rw [mk_vsub_mk, mk_eq_mk_iff, PeriodGroup.ext_iff, map_zero, map_zero,
       SphericalPeriodGroup.area_ofHomotopyGroup, SphericalPeriodGroup.chern_ofHomotopyGroup]
+
+/-- **A map of cap classes covering a surjection of raw caps is a bijection** when it changes the
+class by which two cap classes differ by a map `φ` of the period group vanishing only at zero. -/
+theorem bijective_of_vsub {y : X} {γ' : Ω X y} {f : RawCap γ → RawCap γ'}
+    {F : SphericalCapClass ω c γ → SphericalCapClass ω c γ'}
+    (hF : ∀ D, F (mk ω c D) = mk ω c (f D)) (hf : Function.Surjective f)
+    {φ : SphericalPeriodGroup ω c → SphericalPeriodGroup ω c} (hφ : ∀ B, φ B = 0 → B = 0)
+    (hvsub : ∀ q' q, F q' -ᵥ F q = φ (q' -ᵥ q)) : Function.Bijective F := by
+  refine ⟨fun q q' h => ?_, fun q' => ?_⟩
+  · rw [← SphericalCapClass.vsub_eq_zero_iff_eq]
+    exact hφ _ (by rw [← hvsub, h, SphericalCapClass.vsub_eq_zero_iff_eq])
+  · induction q' using induction_on with | h D' =>
+    obtain ⟨D, rfl⟩ := hf D'
+    exact ⟨mk ω c D, hF D⟩
 
 variable {A : Type*} [AddMonoid A]
 
