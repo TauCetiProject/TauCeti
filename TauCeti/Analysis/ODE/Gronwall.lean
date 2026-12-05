@@ -25,10 +25,7 @@ in `TauCeti.Analysis.ODE.Gronwall.Integrable`.
 For a monotone `g` the differential form needs neither continuity nor differentiability: if
 `k g ≤ g'` at almost every point of `[s, t]` and `g s ≥ 0`, then `g s exp (∫ₛᵗ k) ≤ g t`
 (`TauCeti.mul_exp_integral_le_of_mul_le_deriv`), because the derivative of the monotone function
-`log g` integrates to at most its increment. Conversely, if `g` is differentiable within `[a, b]`
-with `g' ≤ k g` for a continuous rate `k`, then `g t ≤ g a exp (∫ₐᵗ k)`
-(`TauCeti.le_mul_exp_integral_of_hasDerivWithinAt_le_mul`), because `g exp (-∫ₐ k)` is
-antitone.
+`log g` integrates to at most its increment.
 
 It also writes Mathlib's `gronwallBound` with a negative rate `-λ` in terms of the exponential
 integral `E_λ(T) = ∫₀ᵀ e^{λr} dr` (`TauCeti.exp_mul_gronwallBound_neg`). Elementary bounds on
@@ -110,43 +107,6 @@ theorem mul_exp_integral_le_of_mul_le_deriv {g k : ℝ → ℝ} {s t : ℝ} (hst
         rw [Real.exp_sub, Real.exp_log (hpos s ⟨le_rfl, hst⟩),
           Real.exp_log (hpos t ⟨hst, le_rfl⟩)]
         field_simp
-
-/-- **Grönwall's inequality with a continuous rate, differential form.** Let `g` have derivative
-`g' t` within `[a, b]` at every `t ∈ [a, b]`, with `g' ≤ k g` there for a rate `k` continuous on
-`[a, b]`. Then `g t ≤ g a · exp (∫ₐᵗ k)` for every `t ∈ [a, b]`. Neither `k` nor `g` need have a
-sign. -/
-theorem le_mul_exp_integral_of_hasDerivWithinAt_le_mul {g g' k : ℝ → ℝ} {a b : ℝ}
-    (hk : ContinuousOn k (Icc a b)) (hg : ∀ t ∈ Icc a b, HasDerivWithinAt g (g' t) (Icc a b) t)
-    (h : ∀ t ∈ Icc a b, g' t ≤ k t * g t) {t : ℝ} (ht : t ∈ Icc a b) :
-    g t ≤ g a * Real.exp (∫ σ in a..t, k σ) := by
-  have hab : a ≤ b := ht.1.trans ht.2
-  -- The primitive `B` of `k` is continuous on `[a, b]` with derivative `k` inside.
-  set B : ℝ → ℝ := fun σ ↦ ∫ τ in a..σ, k τ
-  have hBc : ContinuousOn B (Icc a b) := by
-    simpa [uIcc_of_le hab] using intervalIntegral.continuousOn_primitive_interval (μ := volume)
-      (a := a) (b := b) (by simpa [uIcc_of_le hab] using hk.integrableOn_Icc)
-  have hB (σ : ℝ) (hσ : σ ∈ Ioo a b) : HasDerivAt B (k σ) σ :=
-    intervalIntegral.integral_hasDerivAt_right
-      (ContinuousOn.intervalIntegrable_of_Icc hσ.1.le (hk.mono (Icc_subset_Icc_right hσ.2.le)))
-      ((hk.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo σ hσ)
-      (hk.continuousAt (Icc_mem_nhds hσ.1 hσ.2))
-  -- `g exp (-B)` has derivative `(g' - k g) exp (-B) ≤ 0` inside `[a, b]`, so it is antitone.
-  have hd (σ : ℝ) (hσ : σ ∈ Ioo a b) : HasDerivAt (fun τ ↦ g τ * Real.exp (-B τ))
-      (g' σ * Real.exp (-B σ) + g σ * (Real.exp (-B σ) * -k σ)) σ :=
-    ((hg σ (Ioo_subset_Icc_self hσ)).hasDerivAt (Icc_mem_nhds hσ.1 hσ.2)).mul
-      (hB σ hσ).neg.exp
-  have hanti : AntitoneOn (fun τ ↦ g τ * Real.exp (-B τ)) (Icc a b) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Icc a b)
-      (ContinuousOn.mul (fun τ hτ ↦ (hg τ hτ).continuousWithinAt) hBc.neg.rexp) ?_ ?_ <;>
-      rw [interior_Icc]
-    · exact fun σ hσ ↦ (hd σ hσ).differentiableAt.differentiableWithinAt
-    · intro σ hσ
-      rw [(hd σ hσ).deriv]
-      nlinarith [h σ (Ioo_subset_Icc_self hσ), Real.exp_pos (-B σ)]
-  have h₁ := hanti (left_mem_Icc.2 hab) ht ht.1
-  simp only [B, intervalIntegral.integral_same, neg_zero, Real.exp_zero, mul_one,
-    Real.exp_neg] at h₁
-  rwa [← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at h₁
 
 /-- The closed form of `e^{λT}` times the Grönwall bound with rate `-λ`:
 `e^{λT} gronwallBound δ (-λ) c T = δ + E_λ(T) c`, where `E_λ(T) = ∫₀ᵀ e^{λr} dr`. -/

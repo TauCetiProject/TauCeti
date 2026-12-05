@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 import TauCeti.Analysis.PDE.Incompressible.LogGradientEstimate
@@ -53,8 +53,9 @@ The same computation for the difference `w = u - v` of two `Hˢ` solutions gives
 Grönwall's inequality then gives the `L²` stability estimate
 `‖u(t) - v(t)‖₂ ≤ ‖u(a) - v(a)‖₂ exp (∫ₐᵗ ‖∇v‖_∞)`
 (`TauCeti.IsEulerHsSolution.eLpNorm_sub_le`), so an `Hˢ` solution is determined by its initial
-velocity (`TauCeti.IsEulerHsSolution.eqOn`), and so is its pressure gradient. Here `‖∇v(t)‖_∞`
-is finite and continuous in `t` by the embedding of `Hˢ` into `C¹`.
+velocity (`TauCeti.IsEulerHsSolution.eqOn`), and on a nondegenerate interval `a < b` so is its
+pressure gradient (`TauCeti.IsEulerHsSolution.eqOn_gradient`). Here `‖∇v(t)‖_∞` is finite and
+continuous in `t` by the embedding of `Hˢ` into `C¹`.
 
 ## Main declarations
 
@@ -69,7 +70,7 @@ is finite and continuous in `t` by the embedding of `Hˢ` into `C¹`.
 * `TauCeti.IsEulerHsSolution.eLpNorm_sub_le`: **`L²` stability**,
   `‖u t - v t‖₂ ≤ ‖u a - v a‖₂ exp (∫ₐᵗ ‖∇v‖_∞)`.
 * `TauCeti.IsEulerHsSolution.eqOn`, `TauCeti.IsEulerHsSolution.eqOn_gradient`: **uniqueness** of
-  the velocity and of the pressure gradient given the velocity at time `a`.
+  the velocity, and for `a < b` of the pressure gradient, given the velocity at time `a`.
 
 ## References
 
@@ -505,13 +506,16 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
     (hv : IsEulerHsSolution hs a b v q) {t : ℝ} (ht : t ∈ Icc a b) :
     eLpNorm (u t - v t) 2 volume ≤ eLpNorm (u a - v a) 2 volume *
       ENNReal.ofReal (Real.exp (∫ τ in a..t, lpNorm (fderiv ℝ (v τ)) ∞ volume)) := by
+  -- It suffices to argue on `[a, t]`.
+  replace hu := hu.mono le_rfl ht.2
+  replace hv := hv.mono le_rfl ht.2
   obtain ⟨w₁, w₁', -, -, hd₁, hu₁, heq₁⟩ := hu.exists_hasDerivWithinAt
   obtain ⟨w₂, w₂', -, -, hd₂, hv₂, heq₂⟩ := hv.exists_hasDerivWithinAt
   have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
   have h₀ : (0 : ℝ) ≤ s - 1 := by linarith
-  have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
+  obtain ⟨ha, ht⟩ : a ∈ Icc a t ∧ t ∈ Icc a t := ⟨left_mem_Icc.2 ht.1, right_mem_Icc.2 ht.1⟩
   set K : ℝ → ℝ := fun τ ↦ lpNorm (fderiv ℝ (v τ)) ∞ volume
-  have hrep (τ : ℝ) (hτ : τ ∈ Icc a b) (x : E) :
+  have hrep (τ : ℝ) (hτ : τ ∈ Icc a t) (x : E) :
       BesselPotentialSpace.toZeroAtInfty hs₀ (w₁ τ - w₂ τ) x =
         complexificationOfRealₗᵢ E ((u τ - v τ) x) := by
     rw [map_sub, sub_apply, hu₁ τ hτ, hv₂ τ hτ, ← map_sub]
@@ -521,21 +525,20 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
     BesselPotentialSpace.inclusionLp (h₀.trans (sub_le_self s zero_le_one)) (w₁ τ - w₂ τ)
   set g' : ℝ → Lp (WithLp 2 (Complexification E)) 2 volume := fun τ ↦
     BesselPotentialSpace.inclusionLp h₀ (w₁' τ - w₂' τ)
-  have hg (τ : ℝ) (hτ : τ ∈ Icc a b) : HasDerivWithinAt g (g' τ) (Icc a b) τ := by
+  have hg (τ : ℝ) (hτ : τ ∈ Icc a t) : HasDerivWithinAt g (g' τ) (Icc a t) τ := by
     have := ((BesselPotentialSpace.inclusionLp (E := E) (G := WithLp 2 (Complexification E))
       (p := 2) h₀).restrictScalars ℝ).hasFDerivAt.comp_hasDerivWithinAt τ
         ((hd₁ τ hτ).sub (hd₂ τ hτ))
     simpa [g, g', Function.comp_def, BesselPotentialSpace.inclusionLp_inclusion] using this
   -- `‖g‖²` has derivative `2 Re ⟪g, g'⟫ ≤ 2 ‖∇v‖_∞ ‖g‖²`.
-  have hφ (τ : ℝ) (hτ : τ ∈ Icc a b) :
-      HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a b) τ := by
+  have hφ (τ : ℝ) (hτ : τ ∈ Icc a t) :
+      HasDerivWithinAt (fun τ ↦ ‖g τ‖ ^ 2) (2 * (⟪g τ, g' τ⟫_ℂ).re) (Icc a t) τ := by
     have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt τ ((hg τ hτ).inner ℂ (hg τ hτ))
     convert this using 1
-    · ext σ
-      exact (inner_self_eq_norm_sq (𝕜 := ℂ) (g σ)).symm
+    · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (g σ)).symm
     · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (g' τ) (g τ), Complex.conj_re]
       ring
-  have hle (τ : ℝ) (hτ : τ ∈ Icc a b) :
+  have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
       2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * K τ * ‖g τ‖ ^ 2 := by
     have := re_inner_inclusionLp_sub_le hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
       (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ) (hu.differentiable τ hτ)
@@ -543,18 +546,18 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
     simp only [g, g', K] at this ⊢
     linarith
   -- Grönwall's inequality: `‖g t‖² ≤ ‖g a‖² exp (2 ∫ₐᵗ ‖∇v‖_∞)`.
-  have hgron := le_mul_exp_integral_of_hasDerivWithinAt_le_mul (k := fun τ ↦ 2 * K τ)
-    (continuousOn_const.mul hv.continuousOn_lpNorm_fderiv) hφ hle ht
-  have hexp : Real.exp (∫ τ in a..t, 2 * K τ) = Real.exp (∫ τ in a..t, K τ) ^ 2 := by
-    rw [intervalIntegral.integral_const_mul, ← Real.exp_natCast_mul]
-    norm_num
-  rw [hexp, ← mul_pow] at hgron
-  have hfin : ‖g t‖ ≤ ‖g a‖ * Real.exp (∫ τ in a..t, K τ) :=
-    (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hgron
+  have hK : ContinuousOn (fun τ ↦ 2 * K τ) (Icc a t) :=
+    continuousOn_const.mul hv.continuousOn_lpNorm_fderiv
+  have hgron := le_mul_exp_integral_of_deriv_le_mul ht.1 (fun τ hτ ↦ (hφ τ hτ).continuousWithinAt)
+    (hK.mono Ioo_subset_Icc_self) (hK.intervalIntegrable_of_Icc ht.1)
+    (fun τ hτ ↦ (hφ τ (Ioo_subset_Icc_self hτ)).hasDerivAt (Icc_mem_nhds hτ.1 hτ.2))
+    (fun τ hτ ↦ hle τ (Ioo_subset_Icc_self hτ))
   rw [eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (hrep t ht),
     eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (hrep a ha),
     ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal hfin
+  refine ENNReal.ofReal_le_ofReal <|
+    (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rwa [mul_pow, sq (Real.exp _), ← Real.exp_add, ← two_mul, ← intervalIntegral.integral_const_mul]
 
 /-- **Uniqueness of `Hˢ` solutions.** Two `Hˢ` solutions of the Euler equations on `[a, b]` with
 the same velocity at time `a` have the same velocity at every time of `[a, b]`. -/
