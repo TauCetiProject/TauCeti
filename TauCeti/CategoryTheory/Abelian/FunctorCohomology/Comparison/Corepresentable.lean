@@ -108,8 +108,7 @@ lemma extComparison_zero_mk₀_freeHomAddEquiv_symm
           (Functor.associator φ Y AddCommGrpCat.free).hom) 0
         (Ext.mk₀ ((e.freeHomAddEquiv F).symm x)) =
       Ext.mk₀ (e.extComparisonValueHom φ β u x) := by
-  simp [extComparison_apply, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀,
-    extComparisonValueHom_apply, Category.assoc]
+  simp [extComparison_zero_mk₀, extComparisonValueHom_apply, Category.assoc]
 
 /-- For a corepresentable functor `Y` (via `e : Y.CorepresentableBy A`) and `u : Y' ⟶ φ ⋙ Y`, the
 comparison `Extⁿ(ℤ[Y], F) ⟶ Extⁿ(ℤ[Y'], F')` is bijective in all degrees if and only if
@@ -124,22 +123,14 @@ lemma isExtComparisonBijective_iff [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
       Function.Bijective (e.extComparisonValueHom φ β u) ∧
         ∀ n : ℕ, Subsingleton (Ext.{t'} (Y' ⋙ AddCommGrpCat.free) F' (n + 1)) := by
   have : Y.IsCorepresentable := e.isCorepresentable
-  rw [Functor.isExtComparisonBijective_iff]
-  refine Nat.and_forall_add_one.symm.trans (and_congr ?_ (forall_congr' fun n ↦ ?_))
-  · let e₀ : Ext.{t} (Y ⋙ AddCommGrpCat.free) F 0 ≃ F.obj A :=
-      Ext.homEquiv₀.trans (e.freeHomAddEquiv F).toEquiv
-    have hsq :
-        extComparison.{t, t'} φ β (Functor.whiskerRight u AddCommGrpCat.free ≫
-            (Functor.associator φ Y AddCommGrpCat.free).hom) 0 ∘ e₀.symm =
-          Ext.mk₀ ∘ e.extComparisonValueHom φ β u :=
-      funext fun x ↦ e.extComparison_zero_mk₀_freeHomAddEquiv_symm φ β u x
-    have hmk₀ : Function.Bijective
-        (Ext.mk₀ : (Y' ⋙ AddCommGrpCat.free ⟶ F') → Ext.{t'} (Y' ⋙ AddCommGrpCat.free) F' 0) :=
-      Ext.homEquiv₀.symm.bijective
-    rw [← e₀.symm.bijective.of_comp_iff, hsq, hmk₀.of_comp_iff']
-  · have : Subsingleton (Ext.{t} (Y ⋙ AddCommGrpCat.free) F (n + 1)) :=
-      Ext.subsingleton_of_projective _ _ n
-    exact ⟨fun h ↦ h.surjective.subsingleton, fun _ ↦ Function.bijective_of_subsingleton' _⟩
+  have hcomp :
+      (fun f : Y ⋙ AddCommGrpCat.free ⟶ F ↦
+        (Functor.whiskerRight u AddCommGrpCat.free ≫
+          (Functor.associator φ Y AddCommGrpCat.free).hom) ≫ φ.whiskerLeft f ≫ β) ∘
+        (e.freeHomAddEquiv F).symm = e.extComparisonValueHom φ β u :=
+    funext fun x ↦ by simp [extComparisonValueHom_apply, Category.assoc]
+  rw [Functor.isExtComparisonBijective_iff_of_projective,
+    ← (e.freeHomAddEquiv F).symm.bijective.of_comp_iff, hcomp]
 
 /-- If `Y` is corepresented by `A` and `Y'` is corepresented by `B`, then the comparison along
 `ℤ[u]` is bijective in all degrees if and only if the induced map `F(A) → F'(B)` on values is
