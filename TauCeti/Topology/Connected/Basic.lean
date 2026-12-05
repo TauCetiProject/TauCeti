@@ -21,10 +21,12 @@ contained in a union of disjoint open cells lies in a single cell.
 Dually, when a preconnected set is the union of a locally finite family of closed sets, any two
 nonempty members are joined by a chain of members in which consecutive sets meet
 (`IsPreconnected.transGen_of_iUnion_of_isClosed`). For instance, the irreducible components of a
-connected Noetherian space form a connected intersection graph. Likewise, open sets covering a
-preconnected set and each meeting it are joined by chains of members overlapping inside the set
-(`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of the range
-of a closed continuous map with preconnected fibres is connected
+connected Noetherian space form a connected intersection graph. Conversely, for nonempty closed
+preconnected members, the union is preconnected exactly when the members form a connected
+intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise, open sets
+covering a preconnected set and each meeting it are joined by chains of members overlapping inside
+the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
+the range of a closed continuous map with preconnected fibres is connected
 (`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
 `V` are all preconnected once those over points of `f '' V` are, the others being empty
 (`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
@@ -124,6 +126,24 @@ theorem IsPreconnected.transGen_of_iUnion_of_isClosed {s : ι → Set α} (hf : 
   obtain ⟨k, hk, hxk⟩ := mem_iUnion₂.1 hxU
   obtain ⟨l, hl, hxl⟩ := mem_iUnion₂.1 hxV
   exact hl (hk.tail ⟨x, hxk, hxl⟩)
+
+/-- **A union of closed preconnected sets is preconnected exactly when its intersection graph is
+connected.** Let `s i` be a locally finite family of nonempty, closed, preconnected sets and `R` a
+relation that holds between distinct indices `i ≠ j` exactly when `s i` and `s j` meet. Then
+`⋃ i, s i` is preconnected if and only if any two indices are joined by a chain of indices in which
+consecutive indices are distinct and related by `R`. -/
+theorem TauCeti.isPreconnected_iUnion_iff_reflTransGen {s : ι → Set α} {R : ι → ι → Prop}
+    (hf : LocallyFinite s) (hs : ∀ i, IsClosed (s i)) (hc : ∀ i, IsPreconnected (s i))
+    (hne : ∀ i, (s i).Nonempty) (hR : ∀ i j, i ≠ j → (R i j ↔ (s i ∩ s j).Nonempty)) :
+    IsPreconnected (⋃ i, s i) ↔ ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ R i j) i j := by
+  refine ⟨fun hconn i j ↦ ?_, fun h ↦ ?_⟩
+  · refine Relation.reflTransGen_closed (fun a b hab ↦ ?_) i j
+      (hconn.transGen_of_iUnion_of_isClosed hf hs i j (hne i) (hne j)).to_reflTransGen
+    by_cases hab' : a = b
+    · exact hab' ▸ .refl
+    · exact .single ⟨hab', (hR a b hab').mpr hab⟩
+  · exact IsPreconnected.iUnion_of_reflTransGen hc
+      fun i j ↦ Relation.ReflTransGen.mono (fun a b hab ↦ (hR a b hab.1).mp hab.2) _ _ (h i j)
 
 /-- **Local constancy at a value spreads over a preconnected set.** Let `f` be continuous at each
 point of a preconnected set `U` and `z ∈ U`. If `f` is identically `f z` near every point of `U`

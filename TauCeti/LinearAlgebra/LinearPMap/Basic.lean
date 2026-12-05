@@ -32,6 +32,9 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   `(x, y)` lies in the graph.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
   domains.
+* `LinearPMap.apply_mem_domain_of_anticommute`, `LinearPMap.apply_apply_eq_neg_apply_apply` and
+  `LinearPMap.apply_mem_ker_of_anticommute`: an operator anticommuting with `Γ` has `Γ`-invariant
+  domain and kernel, and `D (Γ x) = -Γ (D x)`.
 -/
 
 public section
@@ -153,6 +156,28 @@ theorem mem_graph_add_iff {M : Type*} [AddCommGroup M] [Module R M] (f g : E →
     exact ⟨_, _, ⟨hx.1, rfl⟩, ⟨hx.2, rfl⟩, (add_apply f g ⟨x, hx⟩).symm⟩
   · rintro ⟨_, _, ⟨hf, rfl⟩, ⟨hg, rfl⟩, rfl⟩
     exact ⟨⟨hf, hg⟩, add_apply f g ⟨x, _⟩⟩
+
+/-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
+`D` whenever `(x, y)` does, has `Γ`-invariant domain. -/
+theorem apply_mem_domain_of_anticommute {G : Type*} [FunLike G E E] {D : E →ₗ.[R] E} {Γ : G}
+    (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph) {x : E} (hx : x ∈ D.domain) :
+    Γ x ∈ D.domain :=
+  mem_domain_of_mem_graph (hΓ x (D ⟨x, hx⟩) (D.mem_graph ⟨x, hx⟩))
+
+/-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
+`D` whenever `(x, y)` does, satisfies `D (Γ x) = -Γ (D x)` on its domain. -/
+theorem apply_apply_eq_neg_apply_apply {G : Type*} [FunLike G E E]
+    {D : E →ₗ.[R] E} {Γ : G} (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph)
+    (x : D.domain) : D ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩ = -Γ (D x) :=
+  ((image_iff _).2 (hΓ x (D x) (D.mem_graph x))).symm
+
+/-- An operator `D` anticommuting with `Γ`, in the sense that `(Γ x, -Γ y)` lies on the graph of
+`D` whenever `(x, y)` does, has `Γ`-invariant kernel. -/
+theorem apply_mem_ker_of_anticommute {G : Type*} [FunLike G E E] [LinearMapClass G R E E]
+    {D : E →ₗ.[R] E} {Γ : G} (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph) {x : E}
+    (hx : x ∈ D.ker) : Γ x ∈ D.ker := by
+  rw [mem_ker_iff_mem_graph] at hx ⊢
+  simpa using hΓ x 0 hx
 
 end LinearPMap
 

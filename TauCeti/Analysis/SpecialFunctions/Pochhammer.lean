@@ -35,6 +35,16 @@ complex vertical line by the evaluated ascending Pochhammer polynomial.
 * `TauCeti.norm_endpoints_le_norm_ascPochhammer_eval`: the first and last factor norms are
   bounded by the polynomial norm when every intermediate real factor has absolute value at
   least one.
+* `TauCeti.pow_le_norm_ascPochhammer_eval`: in a ring with multiplicative norm, if every factor
+  `x + k` of `(x)ₙ` has norm at least `d ≥ 0`, then `dⁿ ≤ ‖(ascPochhammer R n).eval x‖`.
+* `TauCeti.mul_factorial_le_ascPochhammer_eval`: for real `a ≥ 1`,
+  `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
+* `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
+  mapping to a normed real algebra with `‖1‖ = 1`.
+
+The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
+bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/Struve/RelativeBounds.lean`.
 -/
 
 public section
@@ -119,5 +129,45 @@ theorem norm_endpoints_le_norm_ascPochhammer_eval (j : ℕ) (hj : 1 ≤ j) (c t 
     ring
   rw [heq]
   exact mul_le_mul_of_nonneg_right (hprefix j hj le_rfl) (norm_nonneg _)
+
+/-- In a seminormed ring with multiplicative norm and `‖1‖ = 1`, if every factor `x + k`, `k < n`,
+of the evaluated ascending Pochhammer polynomial `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` has norm at
+least `d ≥ 0`, then `dⁿ ≤ ‖(x)ₙ‖`. -/
+theorem pow_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [NormMulClass R] {x : R} {d : ℝ} (hd : 0 ≤ d) {n : ℕ} (hx : ∀ k < n, d ≤ ‖x + k‖) :
+    d ^ n ≤ ‖(ascPochhammer R n).eval x‖ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [ascPochhammer_succ_eval, norm_mul, pow_succ]
+    exact mul_le_mul (ih fun k hk => hx k (Nat.lt_succ_of_lt hk)) (hx n n.lt_succ_self) hd
+      (norm_nonneg _)
+
+/-- For real `a ≥ 1`, the evaluated ascending Pochhammer polynomial
+`(a)ₙ₊₁ = a (a + 1) ⋯ (a + n)` satisfies `a (n + 1)! ≤ (a)ₙ₊₁`. -/
+theorem mul_factorial_le_ascPochhammer_eval {a : ℝ} (ha : 1 ≤ a) (n : ℕ) :
+    a * ((n + 1)! : ℝ) ≤ (ascPochhammer ℝ (n + 1)).eval a := by
+  have ha₀ : 0 ≤ a := zero_le_one.trans ha
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [ascPochhammer_succ_eval (n + 1), Nat.factorial_succ, Nat.cast_mul]
+    have hf : (0 : ℝ) ≤ ((n + 1)! : ℝ) := Nat.cast_nonneg _
+    calc a * (((n + 1 + 1 : ℕ) : ℝ) * ((n + 1)! : ℝ))
+        ≤ a * ((n + 1)! : ℝ) * (a + (n + 1 : ℝ)) := by
+          push_cast
+          nlinarith [mul_nonneg ha₀ hf]
+      _ ≤ _ := by
+        simpa only [Nat.cast_add, Nat.cast_one] using
+          mul_le_mul_of_nonneg_right ih (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+
+/-- For real `a ≥ 1`, the norm of the ascending Pochhammer polynomial evaluated at the image of
+`a` in a normed real algebra with `‖1‖ = 1` is at least `a (n + 1)!`. -/
+theorem mul_factorial_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R]
+    [NormedAlgebra ℝ R] [NormOneClass R] {a : ℝ} (ha : 1 ≤ a) (n : ℕ) :
+    a * ((n + 1)! : ℝ) ≤ ‖(ascPochhammer R (n + 1)).eval (algebraMap ℝ R a)‖ := by
+  rw [ascPochhammer_eval₂ (algebraMap ℝ R), Polynomial.eval₂_at_apply, norm_algebraMap',
+    Real.norm_eq_abs, abs_of_nonneg (ascPochhammer_pos _ _ (zero_lt_one.trans_le ha)).le]
+  exact mul_factorial_le_ascPochhammer_eval ha n
 
 end TauCeti

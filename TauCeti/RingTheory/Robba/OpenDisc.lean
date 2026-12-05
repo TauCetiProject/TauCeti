@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 public import TauCeti.RingTheory.Robba.Basic
 
+import Mathlib.RingTheory.PowerSeries.WellKnown
+
 /-!
 # Power series on the open unit disc in the Robba ring
 
@@ -48,6 +50,8 @@ converges on an annulus `r < |t| < 1` converges on the whole disc `|t| < 1`.
 * `TauCeti.RobbaRing.ofOnOpenDisc_polynomialHom`: a polynomial `P` maps to `P(t)`.
 * `TauCeti.RobbaRing.coe_one_add_monomial_pow_natCast`: the binomial theorem, the coefficient of
   `tⁿ` in `(1 + t) ^ N` is `C(N, n)`.
+* `TauCeti.RobbaRing.isUnit_one_add_monomial`: `1 + t` is a unit, with inverse the geometric
+  series `∑_{n ≥ 0} (-t)ⁿ`.
 -/
 
 public section
@@ -231,6 +235,22 @@ theorem coe_one_add_monomial_pow_natCast (N n : ℕ) :
 theorem coe_one_add_monomial_pow_of_neg (N : ℕ) {n : ℤ} (hn : n < 0) :
     (((1 + monomial 1 1 : RobbaRing R) ^ N : RobbaRing R) : ℤ → R) n = 0 := by
   rw [one_add_monomial_pow, coe_ofOnOpenDisc_of_neg R _ hn]
+
+/-- `1 + t` is the image of the polynomial `1 + X`. -/
+theorem one_add_monomial_eq_ofOnOpenDisc : (1 + monomial 1 1 : RobbaRing R) =
+    ofOnOpenDisc R (PowerSeries.OnOpenDisc.polynomialHom (1 + Polynomial.X)) := by
+  simp
+
+/-- `1 + t` is a unit of the Robba ring: its inverse is the geometric series `∑_{n ≥ 0} (-t)ⁿ`,
+which converges on the open unit disc. -/
+theorem isUnit_one_add_monomial : IsUnit (1 + monomial 1 1 : RobbaRing R) := by
+  have hg : (PowerSeries.mk fun n ↦ (-1 : R) ^ n).OnOpenDisc 1 :=
+    PowerSeries.onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, Set.forall_mem_range.2 fun n ↦ by
+      rcases neg_one_pow_eq_or R n with h | h <;> simp [h]⟩
+  refine IsUnit.of_mul_eq_one (ofOnOpenDisc R ⟨_, PowerSeries.OnOpenDisc.mem_subring.2 hg⟩) ?_
+  rw [one_add_monomial_eq_ofOnOpenDisc, ← map_one (ofOnOpenDisc R), ← map_mul]
+  congr 1
+  exact Subtype.ext <| by simpa [mul_comm] using PowerSeries.mk_neg_one_pow_mul_one_add_eq_one R
 
 /-- **The inclusion preserves Gauss norms**: at every radius `ρ`, the Gauss norm of the image of a
 power series `f` is the Gauss norm `PowerSeries.gaussNorm` of `f`. -/

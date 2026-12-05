@@ -232,6 +232,17 @@ theorem HasWeakLineDerivOn.norm_sq_of_gelfandDual {H : Type*} [NormedAddCommGrou
   simpa using HasWeakLineDerivOn.bilin_self (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp h hu hu'
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace V] in
+/-- A weak derivative of the image of `f` in `V*` under `ι.gelfandDual` is one of its image under
+`(ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual`. This is the form in which the case `V₀ = V`
+of the statements with derivatives tested on a subspace `V₀ → V` takes its hypothesis. -/
+theorem HasWeakLineDerivOn.gelfandDual_comp_id {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {f : E → H} {u' : E → StrongDual ℝ V}
+    (h : HasWeakLineDerivOn μ Ω (fun x ↦ ι.gelfandDual (f x)) u' v) :
+    HasWeakLineDerivOn μ Ω
+      (fun x ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (f x)) u' v := by
+  simpa only [ContinuousLinearMap.comp_id] using h
+
 /-- The factor `1 / √(1 + ‖q‖²)` makes the product of an integrable `z` and an arbitrary measurable
 `q` integrable, since `‖q‖ ≤ √(1 + ‖q‖²)`. This is the integrability of the weak derivative in
 `TauCeti.HasWeakLineDerivOn.sqrt_one_add_norm_sq_of_gelfandDual_add`. -/

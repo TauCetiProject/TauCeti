@@ -58,7 +58,7 @@ theorem botOrdinal_obj_comp_minus (r : plus ⟶ minus) (p : minus ⟶ minus) :
     card_minusOrdinal_obj]
   have hr := length_mod_two_of_ne (by rintro ⟨⟩) r
   have hp := length_mod_two_self p
-  simp
+  erw [length_comp]
   omega
 
 private lemma hobj_f (p : minus ⟶ minus) :
@@ -384,7 +384,7 @@ private lemma botOrdinal_map_whiskerLeft_f_unit (l : minus ⟶ plus) (r : plus �
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   refine (whiskerLeft_f_unit_LHS_heq l r).trans ?_
   refine (inclusion.map_heq ?_ ?_ (whiskerLeft_f_unit_RHS_heq l r)).symm <;>
-    · ext; simp; omega
+    · ext; simp [length_comp, length_f, length_g]; omega
 
 private lemma whiskerLeft_f_counit_reassoc_heq (l r : minus ⟶ minus) :
     HEq ((f ◁ ((l ◁ counit) ▷ r)) ▷ g)
@@ -567,7 +567,7 @@ private lemma botOrdinal_map_whiskerLeft_f_counit (l : minus ⟶ minus) (r : min
       heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
     refine (whiskerLeft_f_counit_LHS_heq l r).trans ?_
     refine (inclusion.map_heq ?_ ?_ (whiskerLeft_f_counit_RHS_heq l r hpos)).symm
-    · ext; simp; omega
+    · ext; simp [length_comp, length_f, length_g]; omega
     · ext; simp
 
 private theorem precomp_f_comp_botOrdinal :
