@@ -17,7 +17,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.TFAE
 import Mathlib.Topology.Order.Compact
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Vector partition functions

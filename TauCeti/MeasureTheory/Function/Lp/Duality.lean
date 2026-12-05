@@ -120,6 +120,9 @@ is `∞` outside the almost everywhere strongly measurable functions.
   bound for `q = ∞` and for every `1 ≤ q ≤ ∞`, on a σ-finite measure space, for inner product
   space valued functions, against bounded test functions of finite-measure support, without
   assuming `h ∈ L^q`.
+* `AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le`: on a σ-finite measure space, an
+  `ℝ≥0∞`-valued `U` with `∫⁻ U f ≤ K ‖f‖_p` for every `f` of finite `L^p` norm has
+  `‖U‖_{p'} ≤ K`.
 * `MeasureTheory.MemLp.innerLpCLM`: integration against `G ∈ L^q`, `f ↦ ∫ ⟪G, f⟫`, as a
   continuous linear functional on `L^{q'}` of norm at most `‖G‖_q`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top`,
@@ -697,6 +700,58 @@ theorem MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le [SigmaFinite μ] {q q' 
   · obtain rfl : q' = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ q').1 rfl
     exact hh.aestronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le hC
   · exact hh.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top hq hC
+
+/-- If `∫ U f ≤ K ‖f‖_p` for every `f` of finite `L^p` norm, with `K < ∞`, then `U < ∞` almost
+everywhere. -/
+private theorem ae_lt_top_of_forall_lintegral_mul_le [SigmaFinite μ] {p : ℝ≥0∞}
+    {U : α → ℝ≥0∞} (hU : AEMeasurable U μ) {K : ℝ≥0∞} (hK : K ≠ ∞)
+    (h : ∀ f : α → ℝ≥0∞, AEMeasurable f μ → eLpNorm f p μ ≠ ∞ →
+      ∫⁻ x, U x * f x ∂μ ≤ K * eLpNorm f p μ) :
+    ∀ᵐ x ∂μ, U x < ∞ := by
+  refine ae_of_forall_measure_lt_top_ae_restrict _ fun E hE hEfin ↦ ae_lt_top' hU.restrict ?_
+  have hUE : (fun x ↦ U x * E.indicator (fun _ ↦ (1 : ℝ≥0∞)) x) = E.indicator U := by
+    ext x
+    by_cases hx : x ∈ E <;> simp [hx]
+  have h1 : eLpNorm (E.indicator fun _ ↦ (1 : ℝ≥0∞)) p μ ≠ ∞ := by
+    refine ne_top_of_le_ne_top ?_ (eLpNorm_indicator_const_le (1 : ℝ≥0∞) p hE.nullMeasurableSet)
+    exact ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_nonneg (by positivity) hEfin.ne)
+  have hE1 := h _ (aemeasurable_const.indicator hE) h1
+  rw [hUE, lintegral_indicator hE] at hE1
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hK h1) hE1
+
+/-- **Norming of a nonnegative function.** On a σ-finite measure space, let `p` and `p'` be
+Hölder conjugate. If an almost everywhere measurable `U : α → ℝ≥0∞` satisfies
+`∫ U f ≤ K ‖f‖_p` for every almost everywhere measurable `f : α → ℝ≥0∞` with `‖f‖_p < ∞`, then
+`‖U‖_{p'} ≤ K`. -/
+theorem _root_.AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le [SigmaFinite μ]
+    {p p' : ℝ≥0∞} [hpp : p.HolderConjugate p'] {U : α → ℝ≥0∞} (hU : AEMeasurable U μ)
+    {K : ℝ≥0∞}
+    (h : ∀ f : α → ℝ≥0∞, AEMeasurable f μ → eLpNorm f p μ ≠ ∞ →
+      ∫⁻ x, U x * f x ∂μ ≤ K * eLpNorm f p μ) :
+    eLpNorm U p' μ ≤ K := by
+  rcases eq_or_ne K ∞ with rfl | hK
+  · exact le_top
+  have : p'.HolderConjugate p := hpp.symm
+  -- `U` is finite almost everywhere, so it has the norm of the real function `U.toReal`.
+  have hfin := ae_lt_top_of_forall_lintegral_mul_le hU hK h
+  have hUh : eLpNorm U p' μ = eLpNorm (fun x ↦ (U x).toReal) p' μ := by
+    refine eLpNorm_congr_eNorm_ae hU.aestronglyMeasurable
+      hU.ennreal_toReal.aestronglyMeasurable (hfin.mono fun x hx ↦ ?_)
+    rw [eNorm_eq_self, Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
+  rw [hUh]
+  refine hU.ennreal_toReal.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le
+    (𝕜 := ℝ) (q' := p) fun w s hs hws hw ↦ ?_
+  have hwp : eLpNorm w p μ ≠ ∞ :=
+    (hw.mono_exponent_of_measure_support_ne_top hws hs le_top).eLpNorm_ne_top
+  -- The one real step: `|⟪U.toReal, w⟫| = U.toReal |w| ≤ U |w|`.
+  have hpt : ∀ x, ‖⟪(U x).toReal, w x⟫_ℝ‖ₑ ≤ U x * ‖w x‖ₑ := fun x ↦ by
+    calc ‖⟪(U x).toReal, w x⟫_ℝ‖ₑ = ENNReal.ofReal (U x).toReal * ‖w x‖ₑ := by
+          simp [eNorm_mul, Real.eNorm_of_nonneg ENNReal.toReal_nonneg, mul_comm]
+      _ ≤ U x * ‖w x‖ₑ := by gcongr; exact ENNReal.ofReal_toReal_le
+  have hw' := h (fun x ↦ ‖w x‖ₑ) hw.aestronglyMeasurable.eNorm
+    (by rwa [eLpNorm_eNorm w hw.aestronglyMeasurable])
+  rw [eLpNorm_eNorm w hw.aestronglyMeasurable] at hw'
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono hpt).trans hw')
 
 section NormingSubspace
 

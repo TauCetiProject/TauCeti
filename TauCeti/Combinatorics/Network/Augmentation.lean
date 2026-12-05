@@ -266,6 +266,18 @@ theorem sum_walkAssignment_le_of_pairwise_disjoint
 
 end Preorder
 
+/-- A path weighted by `w` brings the weight `w` into every vertex `v ≠ s` it visits. -/
+theorem arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices [Fintype V]
+    [∀ x y, Fintype (Q x y)] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) {w : K} {v : V}
+    (hv : v ≠ s) (hvp : v ∈ p.vertices) : arrowSum (walkAssignment p w) univ {v} = w := by
+  classical
+  rw [arrowSum_walkAssignment_univ_singleton, ← ArrowWalk.map_target_arrows,
+    List.count_eq_one_of_mem, one_nsmul]
+  · rw [ArrowWalk.map_target_arrows]
+    exact ((ArrowWalk.isPath_def _).1 hp).tail
+  · rw [ArrowWalk.vertices_eq_cons_map_target_arrows, List.mem_cons] at hvp
+    exact hvp.resolve_left hv
+
 end AddCommMonoid
 
 section AddCommGroup

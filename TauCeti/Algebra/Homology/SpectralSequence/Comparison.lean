@@ -30,6 +30,8 @@ page, and, by induction, on every object of every page `r' ≥ r`.
   preserve the lines `a + 2b = const`.
 * `ComplexShape.snd_eq_of_up'_rel`: the differentials of the page `r` of a cohomological spectral
   sequence shift the second coordinate `b` by `±(r - 1)`.
+* `ComplexShape.up'_rel_two`: the differentials of the page `2` of a cohomological spectral
+  sequence go from `(p, q)` to `(p + 2, q - 1)`.
 
 An isomorphism of spectral sequences is an isomorphism on every page (an instance on `f.hom r`).
 
@@ -64,6 +66,14 @@ lemma snd_eq_of_up'_rel {r : ℤ} {pq pq' : ℤ × ℤ}
     (h : (up' ((r, 1 - r) : ℤ × ℤ)).Rel pq pq' ∨ (up' ((r, 1 - r) : ℤ × ℤ)).Rel pq' pq) :
     pq'.2 = pq.2 + 1 - r ∨ pq'.2 = pq.2 - 1 + r := by
   rcases h with h | h <;> have := congrArg Prod.snd h <;> simp only [Prod.snd_add] at this <;> lia
+
+/-- The differential of the page `2` of a cohomological spectral sequence goes from `(p, q)` to
+`(p', q') = (p + 2, q - 1)`. -/
+lemma up'_rel_two {p q p' q' : ℤ} (hp : p + 2 = p') (hq : q = q' + 1) :
+    (up' ((2, 1 - 2) : ℤ × ℤ)).Rel (p, q) (p', q') := by
+  subst hp hq
+  simp only [up', Prod.mk_add_mk, Prod.mk.injEq]
+  lia
 
 end ComplexShape
 

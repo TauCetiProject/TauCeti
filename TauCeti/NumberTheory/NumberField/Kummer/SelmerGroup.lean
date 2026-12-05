@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DedekindDomain.Kummer.SelmerGroup
 public import TauCeti.RingTheory.DedekindDomain.SInteger.SelmerGroup.NumberField
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Finiteness of the Kummer classes unramified outside `S`
@@ -55,9 +56,7 @@ theorem finite_unramifiedOutsideKummerCohomology (hSf : S.Finite) (hn : IsUnit (
   have : NeZero n := ⟨fun h ↦ by simp [h] at hn⟩
   let T := S ∪ {v : HeightOneSpectrum (𝓞 K) | (n : 𝓞 K) ∈ v.asIdeal}
   have hdiv : {v : HeightOneSpectrum (𝓞 K) | (n : 𝓞 K) ∈ v.asIdeal}.Finite :=
-    (HeightOneSpectrum.finite_setOfPred_valuation_ne_one (R := 𝓞 K) hn.ne_zero).subset <| by
-      intro v hv
-      exact ne_of_lt ((v.valuation_lt_one_iff_mem (K := K) (n : 𝓞 K)).2 hv)
+    finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 (NeZero.ne n))
   have hTf : T.Finite := hSf.union hdiv
   have hT : ∀ v ∉ T, (n : 𝓞 K) ∉ v.asIdeal := by
     intro v hvT hvn

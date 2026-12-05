@@ -9,7 +9,6 @@ public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.ExtendFrom
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.MetricSpace.Bounded
-public import TauCeti.Topology.Continuum
 public import TauCeti.Topology.MapClusterPt
 
 /-!
@@ -135,12 +134,8 @@ lemma mem_clusterSetOn_iff_frequently :
     v ∈ clusterSetOn f U w ↔ ∀ s ∈ 𝓝 v, ∃ᶠ z in 𝓝[U] w, f z ∈ s :=
   mapClusterPt_iff_frequently
 
-/-- **The cluster set as a nested intersection**, the form in which it is usually defined: the
-values that cannot be separated from `f` on any approach region.
-
-Since `closure (f '' ·)` is monotone, `Filter.HasBasis.biInter_mem` cuts the intersection down to
-any basis of `𝓝[U] w`; that is how the cluster set is exhibited as a *directed* intersection in
-`TauCeti.isPreconnected_clusterSetOn`, a basis being directed by design. -/
+/-- The cluster set of `f` along `U` at `w` is the intersection of the closures of the images
+under `f` of all sets in the neighbourhood filter `𝓝[U] w`. -/
 lemma clusterSetOn_eq_iInter : clusterSetOn f U w = ⋂ s ∈ 𝓝[U] w, closure (f '' s) := by
   ext v
   rw [mem_clusterSetOn_iff, MapClusterPt, clusterPt_iff_forall_mem_closure, mem_iInter₂]
@@ -645,6 +640,26 @@ section Continuum
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {U : Set X}
   {K : Set Y} {f : X → Y} {w : X}
 
+/-- The cluster set of a map into a Hausdorff space is connected if the approach regions in
+`U` at `w` are preconnected, `w ∈ closure U`, and `f` is continuous on `U` and maps it into a
+compact set. The closure hypothesis ensures the cluster set is nonempty. Together with
+`TauCeti.isCompact_clusterSetOn` this gives the classical continuum statement of
+Collingwood–Lohwater. -/
+theorem isConnected_clusterSetOn (hK : IsCompact K) (hfK : MapsTo f U K) (hfc : ContinuousOn f U)
+    (hw : w ∈ closure U)
+    (hconn : IsPreconnectedApproachAt U w) :
+    IsConnected (clusterSetOn f U w) := by
+  have hp : ∀ s ∈ 𝓝 w, ∃ t, (t ∈ 𝓝 w ∧ IsPreconnected (t ∩ U)) ∧ t ⊆ s := by
+    intro s hs
+    obtain ⟨t, htw, hts, htp⟩ := hconn s hs
+    exact ⟨t, ⟨htw, by rwa [inter_comm]⟩, hts⟩
+  have hbasis : (𝓝 w).HasBasis (fun t => t ∈ 𝓝 w ∧ IsPreconnected (t ∩ U)) (fun t => t) :=
+    ⟨fun s => ⟨hp s, fun ⟨t, ht, hts⟩ => mem_of_superset ht.1 hts⟩⟩
+  have : (𝓝[U] w).NeBot := mem_closure_iff_nhdsWithin_neBot.mp hw
+  exact (nhdsWithin_hasBasis hbasis U).isConnected_setOf_mapClusterPt
+    (fun _ ht ↦ ht.2) (fun _ _ ↦ hfc.mono inter_subset_right) hK
+    (eventually_mem_nhdsWithin.mono hfK)
+
 /-- **The cluster set is preconnected when the approach regions are.** If `f` is continuous on `U`
 with values in a compact set, and `w` has a neighbourhood basis of sets `t` whose trace `U ∩ t` on
 `U` is preconnected, then the cluster set of `f` on `U` at `w` is preconnected.
@@ -652,51 +667,15 @@ with values in a compact set, and `w` has a neighbourhood basis of sets `t` whos
 The basis hypothesis is what a domain contributes: it holds at every point of the closure of a
 convex `U`, and more generally whenever `U` is locally connected along its boundary. It cannot be
 dropped — the cluster set of a map on a disconnected `U` is a union of the cluster sets along the
-pieces, which have no reason to meet.
-
-The proof writes the cluster set as `⋂ t, closure (f '' (U ∩ t))` over such a basis, by
-`TauCeti.clusterSetOn_eq_iInter` and `Filter.HasBasis.biInter_mem`, whose monotonicity hypothesis
-is met by `closure (f '' ·)`. Each member is a compact preconnected set — the continuous image of a
-preconnected set, closed up, inside the compact `K` — and the family is directed downwards because
-the basis is. So `TauCeti.isPreconnected_iInter_of_directed` applies. -/
+pieces, which have no reason to meet. -/
 theorem isPreconnected_clusterSetOn (hK : IsCompact K) (hfK : MapsTo f U K)
     (hfc : ContinuousOn f U)
     (hconn : IsPreconnectedApproachAt U w) :
     IsPreconnected (clusterSetOn f U w) := by
-  have hp : ∀ s ∈ 𝓝 w, ∃ t, (t ∈ 𝓝 w ∧ IsPreconnected (t ∩ U)) ∧ t ⊆ s := by
-    intro s hs
-    obtain ⟨t, htw, hts, htp⟩ := hconn s hs
-    exact ⟨t, ⟨htw, by rwa [inter_comm]⟩, hts⟩
-  have hbasis : (𝓝 w).HasBasis (fun t => t ∈ 𝓝 w ∧ IsPreconnected (t ∩ U)) (fun t => t) :=
-    ⟨fun s => ⟨hp s, fun ⟨t, ht, hts⟩ => mem_of_superset ht.1 hts⟩⟩
-  have hEq : clusterSetOn f U w =
-      ⋂ t : {t : Set X // t ∈ 𝓝 w ∧ IsPreconnected (t ∩ U)}, closure (f '' (t.val ∩ U)) := by
-    rw [clusterSetOn_eq_iInter, (nhdsWithin_hasBasis hbasis U).biInter_mem
-      (fun _ _ hst => closure_mono (image_mono hst)), iInter_subtype]
-  have : Nonempty {t : Set X // t ∈ 𝓝 w ∧ IsPreconnected (t ∩ U)} := by
-    obtain ⟨t, ht, -⟩ := hp univ univ_mem
-    exact ⟨⟨t, ht⟩⟩
-  rw [hEq]
-  refine isPreconnected_iInter_of_directed (fun t₁ t₂ => ?_) (fun t => ?_) (fun t => ?_)
-  · obtain ⟨t₃, ht₃, hsub⟩ := hp (t₁.val ∩ t₂.val) (inter_mem t₁.property.1 t₂.property.1)
-    exact ⟨⟨t₃, ht₃⟩,
-      closure_mono (image_mono (inter_subset_inter_left U (hsub.trans inter_subset_left))),
-      closure_mono (image_mono (inter_subset_inter_left U (hsub.trans inter_subset_right)))⟩
-  · exact hK.of_isClosed_subset isClosed_closure
-      (closure_minimal ((image_mono inter_subset_right).trans hfK.image_subset) hK.isClosed)
-  · exact (t.property.2.image f (hfc.mono inter_subset_right)).closure
-
-/-- **The cluster set is a continuum**: nonempty, compact and connected. This is the classical
-statement of Collingwood–Lohwater, under the hypotheses of
-`TauCeti.isPreconnected_clusterSetOn` together with `w ∈ closure U`, which is what makes the
-approach filter `𝓝[U] w` nontrivial and hence the cluster set nonempty.
-
-Compactness is `TauCeti.isCompact_clusterSetOn` and is not repeated here. -/
-theorem isConnected_clusterSetOn (hK : IsCompact K) (hfK : MapsTo f U K) (hfc : ContinuousOn f U)
-    (hw : w ∈ closure U)
-    (hconn : IsPreconnectedApproachAt U w) :
-    IsConnected (clusterSetOn f U w) :=
-  ⟨clusterSetOn_nonempty hK hfK hw, isPreconnected_clusterSetOn hK hfK hfc hconn⟩
+  by_cases hw : w ∈ closure U
+  · exact (isConnected_clusterSetOn hK hfK hfc hw hconn).isPreconnected
+  · rw [clusterSetOn_eq_empty_of_notMem_closure hw]
+    exact isPreconnected_empty
 
 end Continuum
 

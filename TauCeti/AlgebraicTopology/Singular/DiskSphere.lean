@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Sphere
-public import TauCeti.Topology.Homotopy.PuncturedStarConvex
+public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The relative homology of a disk and its boundary

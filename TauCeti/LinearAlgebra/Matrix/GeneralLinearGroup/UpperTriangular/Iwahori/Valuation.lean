@@ -50,11 +50,6 @@ transvection membership properties:
   entries share a common valuation.
 * `ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne`: for a uniformizer `ϖ` and
   `a : Fin N`, `permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` conjugates `I₁` into `I₁`.
-* `TauCeti.mem_map_parahoricSubgroup_iff`: valuation criterion for membership in the image
-  of `parahoricSubgroup τ (maximalIdeal A)` in `GL_m(K)`.
-* `ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup`: conjugating an element of the
-  line-stabilizer parahoric subgroup at an index `b` whose `b`-row vanishes off `(b, b)` by
-  `diagGL (Pi.mulSingle b ϖ)` (`v ϖ ≤ 1`) keeps it in the line-stabilizer parahoric subgroup.
 * `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne`: over a field `K` with a
   multiplicatively Archimedean valuation subring `A` and `s : m → Kˣ` with strictly increasing
   entry valuations, conjugating an upper-triangular `u : GL m K` with diagonal entries congruent
@@ -70,12 +65,6 @@ transvection membership properties:
   `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.conj_finCycle_inv_mul_diagGL_mem_proIwahori`.
-* `ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup` is adapted from
-  `New.Patching.conj_diagGL_mulSingle_zero_mem_blockParahoric` in
-  `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
-  any valuation subring `A` of a field `K`, any finite index type `m` with a chosen index `b`, and
-  any `ϖ : Kˣ` with `A.valuation ϖ ≤ 1`.
 * `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne` is adapted from the
   pro-`p` Iwahori contraction step of `New.IsExponent.eventually_apply_diagGL_pow_eq_zero` in
   `src/Lib/LocalGL/Iwahori/SortedExponents.lean` of grh-lean
@@ -375,10 +364,8 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
   have hentry (i j : Fin N) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
-    have h1 : n⁻¹ * k * n = diagGL s⁻¹ * (permutationGL π * k * (permutationGL π)⁻¹) *
-        (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
-    rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
-      Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
+    simpa [n, π, sub_eq_add_neg] using
+      TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply π⁻¹ s k i j
   have hsame {i j : Fin N} (h : a ≤ i ↔ a ≤ j) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
         (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
@@ -406,85 +393,6 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
     · rw [hsame h]; exact hklow (hsub_lt (.inr ⟨h, hji⟩))
     · have hi : a ≤ i := by by_contra hi; exact hji.not_gt ((not_le.mp hi).trans_le (by tauto))
       exact hhi_nhj hi (fun hj ↦ h ⟨fun _ ↦ hj, fun _ ↦ hi⟩)
-
-/-- **Valuation criterion for membership in a parahoric subgroup of `GL_m(K)`.** An invertible
-matrix `g : GL m K` lies in the image of `parahoricSubgroup τ (maximalIdeal A)` if and only if all
-of its entries have valuation at most `1`, its entries `(i, j)` with `τ i < τ j` have valuation
-strictly less than `1`, and its determinant has valuation `1`. -/
-theorem mem_map_parahoricSubgroup_iff {m α : Type*} [Fintype m] [DecidableEq m]
-    [LinearOrder α] {τ : m → α} {g : GL m K} :
-    g ∈ (parahoricSubgroup τ (IsLocalRing.maximalIdeal A)).map
-      (GeneralLinearGroup.map (algebraMap A K)) ↔
-      (∀ i j : m, A.valuation ((g : Matrix m m K) i j) ≤ 1) ∧
-      (∀ i j : m, τ i < τ j → A.valuation ((g : Matrix m m K) i j) < 1) ∧
-      A.valuation (g : Matrix m m K).det = 1 := by
-  refine ⟨?_, fun ⟨h1, hlow, hdet⟩ ↦ ?_⟩
-  · rintro ⟨k, hk, rfl⟩
-    refine ⟨fun i j ↦ A.valuation_le_one _,
-      fun i j hij ↦ (A.valuation_lt_one_iff _).mp ((mem_parahoricSubgroup _ _).mp hk i j hij), ?_⟩
-    have hdet : ((GeneralLinearGroup.map (algebraMap A K) k : Matrix m m K)).det =
-        algebraMap A K (k : Matrix m m A).det := by
-      simp [RingHom.map_det]
-    rw [hdet, ValuationSubring.algebraMap_apply]
-    exact A.valuation_unit (GeneralLinearGroup.det k)
-  · let M : Matrix m m A :=
-      Matrix.of fun i j ↦ ⟨(g : Matrix m m K) i j, (A.valuation_le_one_iff _).mp (h1 i j)⟩
-    have hM_map : (algebraMap A K).mapMatrix M = (g : Matrix m m K) := by ext i j; simp [M]
-    have hdet_unit : IsUnit M.det :=
-      (A.valuation_eq_one_iff _).mpr <| by
-        rw [← ValuationSubring.algebraMap_apply, RingHom.map_det, hM_map, hdet]
-    exact Subgroup.mem_map.mpr ⟨GeneralLinearGroup.mk'' M hdet_unit,
-      (mem_parahoricSubgroup _ _).mpr fun i j hij ↦ (A.valuation_lt_one_iff _).mpr (hlow i j hij),
-      by ext i j; simpa using congr_fun₂ hM_map i j⟩
-
-/-- **Conjugation in the line-stabilizer parahoric.** Let `A` be a valuation subring of `K`, `m` a
-finite index type with decidable equality, `b : m`, and `ϖ : Kˣ` with `A.valuation ϖ ≤ 1`. If `g`
-lies in the image in `GL m K` of the line-stabilizer parahoric subgroup
-`parahoricSubgroup (fun i ↦ decide (i = b)) (maximalIdeal A)` and its `b`-row vanishes off `(b, b)`,
-then `(diagGL (Pi.mulSingle b ϖ))⁻¹ * g * diagGL (Pi.mulSingle b ϖ)` again lies in that parahoric
-subgroup. -/
-theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
-    {m : Type*} [Fintype m] [DecidableEq m] (b : m)
-    {ϖ : Kˣ} (hϖ : A.valuation (ϖ : K) ≤ 1) {g : GL m K}
-    (hg : g ∈ (parahoricSubgroup (fun i : m ↦ decide (i = b)) (IsLocalRing.maximalIdeal A)).map
-      (GeneralLinearGroup.map (algebraMap A K)))
-    (hrow : ∀ j ≠ b, (g : Matrix m m K) b j = 0) :
-    (diagGL (Pi.mulSingle b ϖ))⁻¹ * g * diagGL (Pi.mulSingle b ϖ) ∈
-      (parahoricSubgroup (fun i : m ↦ decide (i = b)) (IsLocalRing.maximalIdeal A)).map
-        (GeneralLinearGroup.map (algebraMap A K)) := by
-  obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.mp hg
-  rw [mem_parahoricSubgroup] at hk
-  let d : m → Kˣ := Pi.mulSingle b ϖ
-  let c : GL m K := (diagGL d)⁻¹ * GeneralLinearGroup.map (algebraMap A K) k * diagGL d
-  have hc_entry (i j : m) : (c : Matrix m m K) i j =
-      ((d i)⁻¹ : Kˣ) * ((k : Matrix m m A) i j : K) * (d j : Kˣ) := by
-    simpa [c] using diagGL_inv_mul_mul_apply d (GeneralLinearGroup.map (algebraMap A K) k) i j
-  have hc_mem (i j : m) : (c : Matrix m m K) i j ∈ A := by
-    rw [hc_entry]
-    rcases eq_or_ne b i with rfl | hi <;> rcases eq_or_ne b j with rfl | hj
-    · simp [d, mul_comm]
-    · have h0 : ((k : Matrix m m A) b j : K) = 0 := by simpa using hrow j hj.symm
-      simp [h0]
-    · have hval : A.valuation (((k : Matrix m m A) i b : K) * (ϖ : K)) ≤ 1 := by
-        rw [map_mul]
-        exact mul_le_one' ((A.valuation_lt_one_iff _).mp (hk i b (by simp [hi.symm]))).le hϖ
-      simpa [d, hi.symm] using (A.valuation_le_one_iff _).mp hval
-    · simp [d, hi.symm, hj.symm]
-  have hdet_eq : (c : Matrix m m K).det = algebraMap A K (k : Matrix m m A).det := by
-    have hdet : GeneralLinearGroup.det c =
-        GeneralLinearGroup.det (GeneralLinearGroup.map (algebraMap A K) k) := by
-      simp [c, mul_comm]
-    simpa [RingHom.map_det] using congrArg Units.val hdet
-  have hdet : A.valuation (c : Matrix m m K).det = 1 := by
-    rw [hdet_eq, ValuationSubring.algebraMap_apply]
-    exact A.valuation_unit (GeneralLinearGroup.det k)
-  refine (mem_map_parahoricSubgroup_iff (g := c) A).mpr
-    ⟨fun i j ↦ (A.valuation_le_one_iff _).mpr (hc_mem i j), fun i j hij ↦ ?_, hdet⟩
-  have hi : i ≠ b := by contrapose! hij; simp [hij]
-  have hj : j = b := by by_contra hne; simp [hi, hne] at hij
-  subst j
-  simpa [hc_entry, d, hi, map_mul] using
-    (mul_le_of_le_one_right' hϖ).trans_lt ((A.valuation_lt_one_iff _).mp (hk i b hij))
 
 /-- Conjugating an upper-triangular `u : GL m K` whose diagonal entries are congruent to `1` modulo
 the maximal ideal of a valuation subring `A` with `[MulArchimedean A.ValueGroupˣ]` by powers

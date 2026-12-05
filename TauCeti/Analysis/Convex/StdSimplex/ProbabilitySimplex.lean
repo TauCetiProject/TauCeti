@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import TauCeti.Analysis.Convex.StdSimplex.Faces
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
 
@@ -23,7 +24,8 @@ probability distributions, or mixed strategies, over `ι`.
 * `TauCeti.mem_simplex_iff`: the simplex consists of the nonnegative vectors of sum `1`.
 * `TauCeti.convex_simplex`, `TauCeti.isCompact_simplex`: the simplex is convex, and compact over
   a finite type.
-* `TauCeti.single_mem_simplex`: the vertices `Pi.single i 1` lie in the simplex.
+* `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
+  and the uniform strategy lie in the simplex.
 * `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
   total puts them in the simplex.
 * `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
@@ -54,6 +56,11 @@ theorem simplex_def : simplex ι = Set.range fun p : StdSimplex ℝ ι ↦ ⇑p.
 theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
     p ∈ simplex ι ↔ (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 :=
   StdSimplex.mem_range_toFun_comp_weights_iff
+
+/-- The uniform vector is a mixed strategy on a finite nonempty action type. -/
+theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
+    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι :=
+  ⟨StdSimplex.barycenter, funext StdSimplex.weights_barycenter_apply⟩
 
 /-- Divide each weight by the total, returning zero weights when the total is zero. -/
 noncomputable def normalizeWeights [Fintype ι] (x : ι → ℝ) : ι → ℝ :=

@@ -135,6 +135,8 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   of the reversed loop.
 * `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_comp_prodMap_neg`: the raw cap of the reflected cap
   is the reflected raw cap.
+* `TauCeti.Floer.RawCap.reflect_eq_vadd_homotopyClass`: the reflection of a raw cap, written
+  against the raw cap of a smooth based cap.
 * `TauCeti.Floer.RawCap.area_reflect`, `TauCeti.Floer.SphericalCapClass.area_reflect`: reflection
   negates the area.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleTrans`,
@@ -315,6 +317,17 @@ theorem toPath_comp_prodMap_neg_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ 
   Path.ext <| funext fun t ↦ by
     simp only [toPath_apply, Path.symm_apply, Function.comp_apply, Prod.map_apply, id_eq,
       hw.apply_neg, unitInterval.coe_symm_eq]
+
+/-- **Reversing the loop direction negates the integral.** Reversing the loop direction of a
+smooth based homotopy `w` changes the sign of the integral of a two-form over the unit square. -/
+theorem rectangleIntegral_comp_prodMap_neg (φ : RoughForm I M F 2)
+    (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) :
+    rectangleIntegral φ (w ∘ Prod.map id Neg.neg) (0, 0) (1, 1) =
+      -rectangleIntegral φ w (0, 0) (1, 1) := by
+  -- By periodicity, `w (s, -t) = w (s, 1 - t)`.
+  have h : w ∘ Prod.map id Neg.neg = w ∘ Prod.map id (fun t ↦ 1 - t) :=
+    funext fun z ↦ hw.apply_neg z.1 z.2
+  rw [h, rectangleIntegral_comp_prodMap_id_one_sub φ (hw.contMDiff.mdifferentiable (by simp))]
 
 /-- The concatenation of the paths in the loop space of two smooth based homotopies `w` and `v`,
 reparametrized by `concatReparamI`, is the path of their concatenation `rectangleTrans w v`. -/
@@ -507,6 +520,20 @@ theorem sphereIntegral_homotopyClass_vsub_homotopyClass [FiniteDimensional ℝ E
 
 end IsSmoothBasedCap
 
+section Reflect
+
+variable {u : ℝ × ℝ → M}
+
+/-- **Reflecting against a smooth cap.** Writing a raw cap `D` as the sphere `D -ᵥ hu.homotopyClass`
+glued to the raw cap of a smooth based cap `u`, its reflection is the reversed sphere glued to the
+raw cap of the reflected cap `(s, t) ↦ u (s, -t)`. -/
+theorem RawCap.reflect_eq_vadd_homotopyClass (D : RawCap γ) (hu : IsSmoothBasedCap I γ u) :
+    RawCap.reflect D = -(D -ᵥ hu.homotopyClass) +ᵥ hu.comp_prodMap_neg.homotopyClass := by
+  have : Nonempty (RawCap γ) := ⟨D⟩
+  rw [hu.homotopyClass_comp_prodMap_neg, ← RawCap.reflect_vadd, vsub_vadd]
+
+end Reflect
+
 /-! ### Gluing smooth based homotopies to smooth based caps -/
 
 namespace IsSmoothBasedHomotopy
@@ -563,22 +590,9 @@ private theorem loopwiseTrans_apply (hw₁ : IsSmoothBasedHomotopy I γ₁ γ₁
     TauCeti.loopwiseTrans (w₁ ∘ Prod.map Real.smoothTransition id)
         (w₂ ∘ Prod.map Real.smoothTransition id) (s, t) =
       (hw₁.toPath (unitInterval.smoothTransition s)).collaredTrans
-        (hw₂.toPath (unitInterval.smoothTransition s)) t := by
-  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
-  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      toPath_apply, Function.comp_apply, Prod.map_apply, id_eq, unitInterval.coe_smoothTransition]
-  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
-  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
-      Path.extend_apply _ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-      toPath_apply, Function.comp_apply, Prod.map_apply, id_eq, unitInterval.coe_smoothTransition]
-  · -- At `t = 1` both rest at the base point.
-    have h := loopwiseTrans_apply_add_one (w₁ ∘ Prod.map Real.smoothTransition id)
-      (w₂ ∘ Prod.map Real.smoothTransition id) s 0
-    simp only [zero_add] at h
-    rw [ht₁, h, loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
-      Real.smoothTransition.zero_of_nonpos (by norm_num), apply_smoothTransition_seam hw₁,
-      show t = 1 from Subtype.ext ht₁, Path.target]
+        (hw₂.toPath (unitInterval.smoothTransition s)) t :=
+  loopwiseTrans_eq_collaredTrans (fun _ ↦ by simp [unitInterval.coe_smoothTransition])
+    (fun _ ↦ by simp [unitInterval.coe_smoothTransition]) t
 
 /-- **Placing smooth based homotopies side by side.** For smooth based homotopies `w₁` from `γ₁`
 to `γ₁'` and `w₂` from `γ₂` to `γ₂'`, their loopwise concatenation, read along

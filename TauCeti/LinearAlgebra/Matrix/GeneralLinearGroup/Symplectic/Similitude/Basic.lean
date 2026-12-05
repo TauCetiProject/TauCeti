@@ -93,18 +93,7 @@ def GSp : Subgroup (GL (l ⊕ l) R) where
   one_mem' := ⟨1, by simp⟩
   inv_mem' := by
     rintro M ⟨c, hc⟩
-    refine ⟨c⁻¹, ?_⟩
-    set N : Matrix (l ⊕ l) (l ⊕ l) R := ((M⁻¹ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)
-    have hNM : N * (M : Matrix (l ⊕ l) (l ⊕ l) R) = 1 := Units.inv_mul M
-    calc N * J l R * Nᵀ = ((c⁻¹ : Rˣ) : R) • (N * ((c : R) • J l R) * Nᵀ) := by
-          rw [Matrix.mul_smul, Matrix.smul_mul, smul_smul, Units.inv_mul, one_smul]
-      _ = ((c⁻¹ : Rˣ) : R) •
-            ((N * (M : Matrix (l ⊕ l) (l ⊕ l) R)) * J l R *
-              (N * (M : Matrix (l ⊕ l) (l ⊕ l) R))ᵀ) := by
-          rw [← hc]
-          simp only [transpose_mul, Matrix.mul_assoc]
-      _ = ((c⁻¹ : Rˣ) : R) • J l R := by
-          rw [hNM, Matrix.one_mul, transpose_one, Matrix.mul_one]
+    exact ⟨c⁻¹, mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one (Units.inv_mul M) hc⟩
 
 namespace GSp
 

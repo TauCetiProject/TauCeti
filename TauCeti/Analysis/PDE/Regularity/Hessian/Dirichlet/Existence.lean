@@ -63,7 +63,8 @@ In particular, on a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph bou
   (`TauCeti.prodEuclideanIsometry`) carries `Ω` to an open set whose boundary charts
   (`Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`) are those above, and transporting the
   solution back along `g` keeps the trace of the Hessian
-  (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage`).
+  (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage` at
+  `c = 0`).
 
 ## References
 
@@ -169,12 +170,13 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
       simpa using hR (g.symm y) (by simpa [Ω'] using hy)⟩
   -- The carrier of `Ω'` is `g⁻¹⁻¹(Ω)` by definition, so the charts of `Ω` transport to `Ω'`; the
   -- solutions on `Ω'` transport back to `Ω` along `g`.
-  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage
-    g.measurePreserving hΩΩ' (fun f' => ?_) f
+  refine (exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage
+    g.measurePreserving hΩΩ' 0 (fun f' => ?_) f).imp fun u hu =>
+      ⟨hu.1, hu.2.mono fun x hx => by rwa [zero_mul, sub_zero] at hx⟩
   obtain ⟨w, hw0, hw⟩ :=
     exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_euclidean hΩ'b
       (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm) hbdry hy) f'
-  exact ⟨w, by rwa [firstOrder_one], hw⟩
+  exact ⟨w, by rwa [firstOrder_one], hw.mono fun y hy => by rwa [zero_mul, sub_zero]⟩
 
 /-- The Dirichlet problem for the Laplacian in `W^{2,p}`, `2 ≤ p < ∞`: for every `f ∈ Lᵖ(Ω)` the
 solution in `W^{2,2}(Ω) ∩ W^{1,2}_0(Ω)` of `Δu = f` lies in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, by
@@ -399,8 +401,9 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_
     rwa [LinearIsometryEquiv.image_eq_preimage_symm] at h
   -- Solve `Δu' = f'` on `Ω'` by the theory for continuous coefficients, and transport back to `Ω`
   -- along `g`.
-  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage
-    g.measurePreserving hΩΩ' (fun f' => ?_) f
+  refine (exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage
+    g.measurePreserving hΩΩ' 0 (fun f' => ?_) f).imp fun u hu =>
+      ⟨hu.1, hu.2.mono fun x hx => by rwa [zero_mul, sub_zero] at hx⟩
   obtain ⟨u', ⟨hu'0, hu'⟩, -⟩ :=
     existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
       hΩ' (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm)

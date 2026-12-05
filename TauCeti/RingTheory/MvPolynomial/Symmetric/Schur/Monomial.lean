@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Monomial
+public import TauCeti.Algebra.MvPolynomial.Rename
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
@@ -68,6 +69,12 @@ exactly as the Schur polynomial itself vanishes for such a shape
   degree `n` and shape that partition, so `m_ν` is the indicator of its own sorted monomial.  This
   is what makes the monomial symmetric polynomials independent.
 * `TauCeti.isHomogeneous_msymm`: a monomial symmetric polynomial is homogeneous.
+* `TauCeti.weightPartition_mapDomain`, `TauCeti.weightPartition_rowLenWeight`: renaming the letters
+  injectively keeps the partition of the exponents, and the exponents of `x₀^{ν₀} x₁^{ν₁} ⋯` have
+  partition `ν`.
+* `TauCeti.aeval_snoc_zero_msymm`: **stability**, setting the last variable to zero turns `m_ν` in
+  `d + 1` variables into `m_ν` in `d` variables.
+* `MvPolynomial.map_msymm`: changing the coefficients fixes `m_ν`.
 
 ## Implementation notes
 
@@ -147,6 +154,18 @@ theorem card_parts_weightPartition_le (d : σ →₀ ℕ) (h : d.degree = n) :
     (weightPartition d h).parts.card ≤ Fintype.card σ := by
   rw [weightPartition_parts, Multiset.card_map]
   exact Finset.card_le_univ d.support
+
+omit [Fintype σ] in
+/-- **Renaming the letters injectively does not change the partition of the exponents** of a
+monomial: the nonzero exponents are carried along with their letters. -/
+theorem weightPartition_mapDomain {τ : Type*} [DecidableEq τ] {f : σ → τ}
+    (hf : Function.Injective f) (d : σ →₀ ℕ) (h : (d.mapDomain f).degree = n) :
+    weightPartition (d.mapDomain f) h =
+      weightPartition d ((Finsupp.degree_mapDomain f d).symm.trans h) := by
+  refine Nat.Partition.ext ?_
+  rw [weightPartition_parts, weightPartition_parts, Finsupp.mapDomain_support_of_injective hf,
+    Finset.image_val_of_injOn hf.injOn, Multiset.map_map]
+  exact Multiset.map_congr rfl fun a _ => Finsupp.mapDomain_apply_of_injective hf d a
 
 /-! ### Sorting the exponents of a monomial -/
 
@@ -344,6 +363,60 @@ theorem msymm_eq_zero_iff [Nontrivial R] (ν : n.Partition) :
   rw [hzero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
   exact zero_ne_one hcoeff
 
+omit [Fintype σ] [DecidableEq σ] in
+/-- **The monomial `x₀^{ν₀} x₁^{ν₁} ⋯` has total degree `n`** in an alphabet `Fin N` with at least
+as many letters as the partition `ν` of `n` has parts. -/
+theorem degree_rowLenWeight_ofPartition {N : ℕ} (ν : n.Partition) (hν : ν.parts.card ≤ N) :
+    (rowLenWeight N (YoungDiagram.ofPartition ν)).degree = n := by
+  rw [degree_rowLenWeight (by rwa [YoungDiagram.colLen_zero_ofPartition]),
+    YoungDiagram.card_ofPartition]
+
+/-- **The partition of the exponents of `x₀^{ν₀} x₁^{ν₁} ⋯` is `ν`**: in an alphabet `Fin N` with
+at least as many letters as `ν` has parts, the exponent vector `TauCeti.rowLenWeight` of the
+diagram of `ν` lists the parts of `ν` in decreasing order. -/
+theorem weightPartition_rowLenWeight {N : ℕ} (ν : n.Partition) (hν : ν.parts.card ≤ N)
+    (h : (rowLenWeight N (YoungDiagram.ofPartition ν)).degree = n) :
+    weightPartition (rowLenWeight N (YoungDiagram.ofPartition ν)) h = ν := by
+  -- Read along `Fin.val`, both `rowLenWeight N` and the sorted monomial `partWeight (Fin N) ν` are
+  -- the row lengths of the diagram of `ν`.
+  have hlen : ∀ M, ν.parts.card ≤ M → (YoungDiagram.ofPartition ν).colLen 0 ≤ M := fun M hM => by
+    rwa [YoungDiagram.colLen_zero_ofPartition]
+  have key : (partWeight (Fin N) ν).mapDomain (Fin.val ∘ Fintype.equivFin (Fin N)) =
+      (rowLenWeight N (YoungDiagram.ofPartition ν)).mapDomain Fin.val := by
+    refine DFunLike.coe_injective ?_
+    rw [mapDomain_rowLenWeight (hlen N hν), partWeight_eq_mapDomain, ← Finsupp.mapDomain_comp,
+      Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
+      mapDomain_rowLenWeight (hlen _ (by simpa using hν))]
+  have hdeg : (partWeight (Fin N) ν).degree = n := degree_partWeight ν (by simpa using hν)
+  calc weightPartition (rowLenWeight N (YoungDiagram.ofPartition ν)) h
+      = weightPartition ((rowLenWeight N (YoungDiagram.ofPartition ν)).mapDomain Fin.val)
+          ((Finsupp.degree_mapDomain _ _).trans h) :=
+        (weightPartition_mapDomain Fin.val_injective _ _).symm
+    _ = weightPartition ((partWeight (Fin N) ν).mapDomain (Fin.val ∘ Fintype.equivFin (Fin N)))
+          ((Finsupp.degree_mapDomain _ _).trans hdeg) := by
+        congr 1
+        exact key.symm
+    _ = ν := by
+      rw [weightPartition_mapDomain (Fin.val_injective.comp (Fintype.equivFin (Fin N)).injective),
+        weightPartition_partWeight]
+
+/-! ### Stability -/
+
+/-- **Stability of the monomial symmetric polynomials**: setting the last of `d + 1` variables to
+`0` turns `m_ν` in `d + 1` variables into `m_ν` in `d` variables.
+
+Not a `simp` lemma, for the reason recorded at `TauCeti.aeval_snoc_zero_diagramSchurPoly`. -/
+theorem aeval_snoc_zero_msymm (d : ℕ) (ν : n.Partition) :
+    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (msymm (Fin (d + 1)) R ν) =
+      msymm (Fin d) R ν := by
+  ext e
+  rw [aeval_snoc_X_zero_eq_killCompl, coeff_killCompl]
+  by_cases he : e.degree = n
+  · rw [coeff_msymm R ν ((Finsupp.degree_mapDomain _ e).trans he), coeff_msymm R ν he,
+      weightPartition_mapDomain (Fin.castSucc_injective d)]
+  · rw [coeff_msymm_eq_zero_of_degree_ne R ν he, coeff_msymm_eq_zero_of_degree_ne R ν
+      (by rwa [Finsupp.degree_mapDomain])]
+
 /-! ### The monomial expansion -/
 
 variable (μ : n.Partition)
@@ -383,3 +456,13 @@ theorem schurPoly_eq_sum_kostkaNumber_smul_msymm :
       rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, mul_zero]).symm
 
 end TauCeti
+
+namespace MvPolynomial
+
+/-- **Changing the coefficients fixes the monomial symmetric polynomials.** -/
+@[simp]
+theorem map_msymm {σ R S : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R] [CommSemiring S]
+    {n : ℕ} (μ : n.Partition) (f : R →+* S) : map f (msymm σ R μ) = msymm σ S μ := by
+  simp [msymm, map_multiset_prod]
+
+end MvPolynomial

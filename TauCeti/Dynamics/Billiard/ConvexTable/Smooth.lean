@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import Mathlib.Algebra.Order.Interval.Set.Group
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Dynamics.Billiard.Smooth
@@ -31,6 +32,12 @@ inverse `(s, δ) ↦ (s₁ − ℓ, π − δ₁)` with `(s₁, δ₁) = F(s, π
 the lift is a `C^(k−1)` diffeomorphism of the open strip onto itself
 (`TauCeti.ConvexTable.billiardLiftPartialDiffeomorph`). For `k = ∞` it is smooth.
 
+For `k ≥ 2` the exit parameter has, besides `∂s₁/∂δ = L / sin δ₁`
+(`TauCeti.ConvexTable.hasDerivAt_exitParam`), the derivative
+`∂s₁/∂s = (κ(s) L − sin δ) / sin δ₁` in the base point
+(`TauCeti.ConvexTable.hasDerivAt_exitParam_left`), where `κ` is the curvature and
+`L = |γ(s₁) − γ(s)|`.
+
 ## References
 
 * A. Katok and B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*, Cambridge
@@ -41,7 +48,8 @@ public section
 
 noncomputable section
 
-open Function Set
+open Function Set Complex
+open scoped ComplexConjugate
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -148,6 +156,79 @@ theorem billiardLiftPartialDiffeomorph_source {n : WithTop ℕ∞} (hn : n + 1 �
 theorem billiardLiftPartialDiffeomorph_target {n : WithTop ℕ∞} (hn : n + 1 ≤ k) :
     (T.billiardLiftPartialDiffeomorph hn).target = univ ×ˢ Ioo 0 Real.pi :=
   (rfl)
+
+/-! ### The derivative of the exit parameter in the base point -/
+
+/-- If the table is `C²`, the exit parameter `s₁ = F₁(s, δ)` is differentiable in the base
+point `s` for every angle `δ` of the open strip. -/
+theorem differentiableAt_exitParam_left (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    DifferentiableAt ℝ (fun s' => T.exitParam s' δ) s := by
+  have hF : DifferentiableAt ℝ T.billiardLift (s, δ) :=
+    ((T.contDiffOn_billiardLift (n := 1)
+      (by rw [one_add_one_eq_two]; exact WithTop.coe_le_coe.2 hk)).differentiableOn
+        one_ne_zero).differentiableAt ((isOpen_univ.prod isOpen_Ioo).mem_nhds ⟨mem_univ _, hδ⟩)
+  have h : DifferentiableAt ℝ (fun s' => (T.billiardLift (s', δ)).1) s :=
+    differentiableAt_fst.comp s (hF.comp s (differentiableAt_id.prodMk
+      (differentiableAt_const δ)))
+  exact h.congr_of_eventuallyEq (.of_forall fun s' => (T.billiardLift_fst hδ).symm)
+
+/-- The derivative in `s` of `conj(e(s)) (γ(s₁) − γ(s))`, `e(s) = exp(iδ) τ(s)`, along the exit
+parameter `s₁`, given its derivative `d`: it is `−iκL + d exp(iδ₁) − exp(−iδ)`. -/
+private theorem hasDerivAt_conj_mul_apply_exitParam_sub (hk : 2 ≤ k) {s δ d : ℝ}
+    (hδ : δ ∈ Ioo 0 Real.pi) (hd : HasDerivAt (fun s' => T.exitParam s' δ) d s) :
+    HasDerivAt (fun s' => conj (exp (δ * I) * deriv T s') * (T (T.exitParam s' δ) - T s'))
+      (-I * T.curvature s * ‖T (T.billiardLift (s, δ)).1 - T s‖ +
+        d * exp ((T.billiardLift (s, δ)).2 * I) - conj (exp (δ * I))) s := by
+  have hτ : HasDerivAt (deriv T) (I * T.curvature s * deriv T s) s := by
+    rw [← T.deriv_deriv]
+    exact (T.differentiable_deriv hk s).hasDerivAt
+  have hE : HasDerivAt (fun s' => conj (exp (δ * I) * deriv T s'))
+      (conj (exp (δ * I) * (I * T.curvature s * deriv T s))) s :=
+    HasDerivAt.star (hτ.const_mul (exp (δ * I)))
+  have hP : HasDerivAt (fun s' => T (T.exitParam s' δ) - T s')
+      (d • deriv T (T.exitParam s δ) - deriv T s) s :=
+    ((T.hasDerivAt (T.exitParam s δ)).scomp s hd).sub (T.hasDerivAt s)
+  refine (hE.fun_mul hP).congr_deriv ?_
+  -- Evaluate with the chord `γ(s₁) − γ(s) = L e` and the reflection law `τ(s₁) = exp(iδ₁) e`.
+  have hchord := T.apply_exitParam_sub_eq_norm_smul (s := s) hδ
+  have hτ₁ := T.deriv_billiardLift_fst (s := s) hδ
+  rw [real_smul] at hchord
+  rw [T.billiardLift_fst hδ] at hτ₁ ⊢
+  have he := T.conj_exp_mul_deriv_mul_self s δ
+  have ht := T.conj_deriv_mul_deriv s
+  set L := ‖T (T.exitParam s δ) - T s‖
+  set w := exp ((T.billiardLift (s, δ)).2 * I)
+  rw [hchord, hτ₁]
+  simp only [map_mul, conj_I, conj_ofReal, real_smul] at he ⊢
+  linear_combination (-I * T.curvature s * L + d * w) * he - conj (exp (δ * I)) * ht
+
+/-- **The derivative of the exit parameter in the base point.** If the table is `C²`, then on
+the open strip `∂s₁/∂s = (κ(s) L − sin δ) / sin δ₁`, where `κ` is the curvature,
+`L = |γ(s₁) − γ(s)|` the length of the chord and `(s₁, δ₁)` the billiard lift of `(s, δ)`. -/
+theorem hasDerivAt_exitParam_left (hk : 2 ≤ k) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    HasDerivAt (fun s' => T.exitParam s' δ)
+      ((T.curvature s * ‖T (T.billiardLift (s, δ)).1 - T s‖ - Real.sin δ) /
+        Real.sin (T.billiardLift (s, δ)).2) s := by
+  -- The exit point satisfies `e(s) × (γ(s₁) − γ(s)) = 0` with `e(s) = exp(iδ) τ(s)`;
+  -- differentiating in `s` with `e' = iκe` (`deriv_deriv`) and the reflection law
+  -- `τ(s₁) = exp(iδ₁) e` gives `−κL + sin δ₁ ∂s₁/∂s + sin δ = 0`.
+  have hd := (T.differentiableAt_exitParam_left (s := s) hk hδ).hasDerivAt
+  have hδ₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
+  have hsin₁ := (Real.sin_pos_of_pos_of_lt_pi hδ₁.1 hδ₁.2).ne'
+  -- `conj(e) (γ(s₁) − γ(s))` is the real number `L`, so its imaginary part is constant.
+  have hzero : (fun s' => (conj (exp (δ * I) * deriv T s') *
+      (T (T.exitParam s' δ) - T s')).im) = fun _ => (0 : ℝ) :=
+    funext fun _ => T.im_conj_exp_mul_deriv_mul_apply_exitParam_sub hδ
+  have hIm := imCLM.hasFDerivAt.comp_hasDerivAt s
+    (T.hasDerivAt_conj_mul_apply_exitParam_sub hk hδ hd)
+  simp only [comp_def, imCLM_apply] at hIm
+  rw [hzero] at hIm
+  have h0 := (hasDerivAt_const s (0 : ℝ)).unique hIm
+  simp only [sub_im, add_im, mul_im, neg_re, neg_im, I_re, I_im, ofReal_re, ofReal_im, conj_im,
+    exp_ofReal_mul_I_re, exp_ofReal_mul_I_im] at h0
+  convert hd using 1
+  field_simp
+  linarith
 
 end ConvexTable
 

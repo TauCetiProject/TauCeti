@@ -48,7 +48,7 @@ space by them.
 * `ConnectedComponents.clopensEquiv`: the clopen subsets of the space of connected components
   correspond to the clopen subsets of the space, by taking preimages.
 * `ConnectedComponents.opens`: in a locally connected space, the connected component indexed by a
-  point of the quotient, as an open set; these open sets partition the space.
+  point of the quotient, as an open set; these open sets are connected and partition the space.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
   the connected component of the image point.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
@@ -382,6 +382,14 @@ theorem coe_opens_mk (x : X) :
 /-- Each connected component of a locally connected space is clopen. -/
 theorem isClopen_opens (C : ConnectedComponents X) : IsClopen (C.opens : Set X) :=
   (isClopen_discrete {C}).preimage continuous_coe
+
+/-- A connected component of a locally connected space, as an open subspace, is connected. -/
+instance connectedSpace_opens (C : ConnectedComponents X) : ConnectedSpace C.opens := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
+  have h : IsConnected ((mk x : ConnectedComponents X).opens : Set X) := by
+    rw [coe_opens_mk]
+    exact isConnected_connectedComponent
+  exact isConnected_iff_connectedSpace.1 h
 
 /-- Distinct connected components are disjoint. -/
 theorem pairwise_disjoint_opens :

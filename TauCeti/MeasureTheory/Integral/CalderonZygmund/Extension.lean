@@ -59,8 +59,8 @@ theorem exists_strongTypeExtension_of_setLIntegral_compl_closedBall_le
     (K := K) 2 (M := ‖T‖ₑ) eNorm_ne_top hB hB' hp hp_top
   have hC' : ∀ f : Lp H 2 (volume : Measure (ι → ℝ)), MemLp f p volume →
       eLpNorm (T f) p volume ≤ C * eLpNorm f p volume := fun f _ => hC T le_rfl hT hT' f
-  exact ⟨C, strongTypeExtension T C hC' hp_top,
-    norm_strongTypeExtension_le T C hC' hp_top,
-    fun f hf => strongTypeExtension_apply_of_memLp T C hC' hp_top f hf⟩
+  exact ⟨C, T.toLinearMap.strongTypeExtension C hC',
+    T.toLinearMap.norm_strongTypeExtension_le C hC',
+    fun f hf => T.toLinearMap.strongTypeExtension_apply_of_memLp C hC' hp_top f hf⟩
 
 end ContinuousLinearMap

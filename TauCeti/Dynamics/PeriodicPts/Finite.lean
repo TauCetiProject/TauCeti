@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Group.Action.End
 
 /-!
 # Finiteness and periodic points
@@ -41,10 +43,17 @@ most `Nat.card α`, so it is fixed by `f^[m !]` (`Function.isPeriodicPt_factoria
 
 Consequently the factorial iterates `f^[n !]` are constant from `n = Nat.card α` on
 (`Function.iterate_factorial_eq_of_card_le`): `f^[m !]` is the retraction of `α` onto the periodic
-points of `f`, on which `f` is a bijection with inverse `f^[m ! - 1]`
+points of `f` and in particular is idempotent whenever `Nat.card α ≤ m`
+(`Function.isIdempotentElem_iterate_factorial_of_card_le`). On the periodic points, `f` is a
+bijection with inverse `f^[m ! - 1]`
 (`Function.invOn_iterate_factorial_pred`). No division by `m !` and no algebraic structure is
 used. Applied to a linear endomorphism of a finite module, this gives Hida's ordinary projector
 `lim U^{n!}`.
+
+The same argument applies to a single point `x` whose forward orbit is finite: if the orbit has at
+most `m` points and at most `k` points, then `f^[k] x` is fixed by `f^[m !]`
+(`Function.isPeriodicPt_factorial_iterate_of_card_le`). This is the form used for endomorphisms
+whose orbits are finite modulo each power of an ideal, although the quotients themselves are not.
 
 ## References
 
@@ -209,6 +218,16 @@ theorem iterate_factorial_eq_of_card_le (hm : Nat.card α ≤ m) (hmn : m ≤ n)
       (isPeriodicPt_factorial_of_card_le hm hx)
   rw [← Nat.sub_add_cancel (Nat.factorial_le hmn), iterate_add_apply, hsub.eq]
 
+/-- For a self-map `f` of a finite type, `f^[m !]` is idempotent under composition whenever
+`Nat.card α ≤ m`. -/
+theorem isIdempotentElem_iterate_factorial_of_card_le (hm : Nat.card α ≤ m) :
+    IsIdempotentElem (M := Function.End α) f^[m !] := by
+  refine isIdempotentElem_iff.mpr ((End.mul_def _ _).trans ?_)
+  funext x
+  have hx : f^[m !] x ∈ periodicPts f :=
+    iterate_mem_periodicPts_of_card_le (hm.trans (Nat.self_le_factorial m)) x
+  exact (isPeriodicPt_factorial_of_card_le hm hx).eq
+
 /-- If `Nat.card α ≤ m`, then on the periodic points of `f` the inverse of `f` is
 `f^[m ! - 1]`. -/
 theorem invOn_iterate_factorial_pred (hm : Nat.card α ≤ m) :
@@ -221,5 +240,29 @@ theorem invOn_iterate_factorial_pred (hm : Nat.card α ≤ m) :
     exact isPeriodicPt_factorial_of_card_le hm hx
 
 end Finite
+
+section FiniteOrbit
+
+open Nat
+
+variable {α : Type*} {f : α → α} {x : α} {m k : ℕ}
+
+/-- If the forward orbit of `x` under `f` is finite, with at most `m` and at most `k` points, then
+`f^[k] x` is a periodic point of `f` fixed by `f^[m !]`. This is the factorial-iterate statement
+for a single orbit, without finiteness of the whole type. -/
+theorem isPeriodicPt_factorial_iterate_of_card_le (hfin : (Set.range fun j ↦ f^[j] x).Finite)
+    (hm : Nat.card (Set.range fun j ↦ f^[j] x) ≤ m)
+    (hk : Nat.card (Set.range fun j ↦ f^[j] x) ≤ k) : IsPeriodicPt f (m !) (f^[k] x) := by
+  have hO : Set.MapsTo f (Set.range fun j ↦ f^[j] x) (Set.range fun j ↦ f^[j] x) := by
+    rintro _ ⟨j, rfl⟩
+    exact ⟨j + 1, iterate_succ_apply' f j x⟩
+  have : Finite (Set.range fun j ↦ f^[j] x) := hfin.to_subtype
+  -- restrict `f` to the finite orbit and apply the finite-type statements there
+  have h := (isPeriodicPt_factorial_of_card_le hm
+    (iterate_mem_periodicPts_of_card_le (f := hO.restrict) hk ⟨x, 0, rfl⟩)).eq
+  rw [Subtype.ext_iff, hO.coe_iterate_restrict, hO.coe_iterate_restrict] at h
+  exact h
+
+end FiniteOrbit
 
 end Function

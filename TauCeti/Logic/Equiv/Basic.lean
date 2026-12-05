@@ -36,7 +36,8 @@ of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposit
 (`Equiv.swap_apply_lt_swap_apply`), that an equivalence and an injective map
 intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
 and that an equivalence intertwining two endomaps transports involutivity
-(`Equiv.involutive_iff_of_intertwine`).
+(`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
+retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`).
 -/
 
 public section
@@ -228,5 +229,13 @@ theorem involutive_iff_of_intertwine {α β : Sort*} (e : α ≃ β) {f : α →
   · intro hf y
     obtain ⟨x, rfl⟩ := e.surjective y
     rw [h, h, hf x]
+
+/-- A commuting square with equivalences on its parallel sides remains commutative after
+inverting both equivalences. The other two maps are arbitrary functions. -/
+theorem comp_eq_comp_iff_symm_comp_eq_comp_symm {α β γ δ : Sort*}
+    (eA : α ≃ β) (eB : γ ≃ δ) (f : α → γ) (g : β → δ) :
+    eB ∘ f = g ∘ eA ↔ eB.symm ∘ g = f ∘ eA.symm := by
+  rw [eB.symm_comp_eq, ← Function.comp_assoc, eA.eq_comp_symm]
+  exact eq_comm
 
 end Equiv
