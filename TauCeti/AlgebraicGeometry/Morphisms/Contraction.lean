@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Epi
@@ -17,8 +18,8 @@ A contraction is a proper morphism `f : X ⟶ Y` whose canonical map
 `𝒪_Y ⟶ f_*𝒪_X` is an isomorphism. We express this on sections over every open of `Y`.
 In particular this is not a condition only on global functions or on the underlying fibres.
 
-Contractions are surjective epimorphisms, compose, and remain contractions upon restriction
-to an open of the target. An affine contraction is an isomorphism. No Noetherianity,
+Contractions are surjective epimorphisms, compose, and remain contractions after flat base change.
+An affine contraction is an isomorphism. No Noetherianity,
 reducedness or connectedness assumptions on either scheme are needed for these results.
 These elementary properties provide the cancellation and locality needed when descending maps
 along contractions. Descent of a map constant on fibres can use
@@ -33,7 +34,8 @@ along contractions. Descent of a map constant on fibres can use
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry MonoidalCategory
+  CartesianMonoidalCategory
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -86,6 +88,12 @@ instance morphismRestrict (f : X ⟶ Y) [IsContraction f] (U : Y.Opens) :
     rw [morphismRestrict_app]
     refine IsIso.comp_isIso' (isIso_app (f := f) (U.ι ''ᵁ V)) ?_
     apply Functor.map_isIso
+
+/-- A flat base change of a contraction is a contraction. -/
+instance pullback_snd (f : X ⟶ Y) (g : Z ⟶ Y) [IsContraction f] [Flat g] :
+    IsContraction (pullback.snd f g) where
+  toIsProper := inferInstance
+  isIso_app U := isIso_app_pullback_snd_of_flat f g (fun V ↦ isIso_app V.val) U
 
 end IsContraction
 

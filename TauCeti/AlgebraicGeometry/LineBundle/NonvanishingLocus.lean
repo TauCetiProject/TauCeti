@@ -654,6 +654,30 @@ end TensorPow
 
 end AlgebraicGeometry.Scheme.Modules
 
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}}
+
+/-- If global sections pull back surjectively, any nonvanishing locus of a global section of
+the pullback lies over the nonvanishing locus of a global section of the original bundle. -/
+theorem exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
+    (g : Y ⟶ X) (L : InvertibleSheaf X)
+    (hsurj : Function.Surjective (g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge))
+    (t : Γ(((InvertibleSheaf.pullback g).obj L).obj, ⊤)) :
+    ∃ s : Γ(L.obj, ⊤), ∀ y : Y,
+      y ∈ ((InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus t →
+        g y ∈ L.obj.nonvanishingLocus s := by
+  let c := eqToIso (InvertibleSheaf.pullback_obj_obj g L)
+  obtain ⟨s, hs⟩ := hsurj (c.hom.app ⊤ t)
+  refine ⟨s, fun y hy ↦ ?_⟩
+  rw [← Scheme.Modules.nonvanishingLocus_hom_app c, ← hs,
+    g.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] at hy
+  exact hy
+
+end AlgebraicGeometry.Scheme.Hom
+
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {X : Scheme.{u}}

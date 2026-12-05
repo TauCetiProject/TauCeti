@@ -26,15 +26,20 @@ The file also describes two maps between submodule lattices: the inverse of the 
 isomorphism `Submodule.mapIic` is the inverse image along the inclusion, and an injective map
 restricted to `B` carries the trace `A.comap B.subtype` of `A` in `B` onto the trace of `A.map f`
 in `B.map f`. The subquotient identifications in `TauCeti/Algebra/Module/Submodule/Quotient.lean`
-use both. For a surjective semilinear map, inverse image identifies the target's submodules
-with the source's submodules containing the kernel, including when the scalar homomorphism
-is a surjection rather than an isomorphism. For a scalar tower `k`-`A`-`M` and any `k`-submodule `I`
-of `A`, every `A`-linear map sends the scalar product `I • ⊤` into `I • ⊤`
-(`Submodule.map_mem_smul_top`).
+use both. An element of `q` lies in the trace `p.submoduleOf q` exactly when its underlying vector
+lies in `p` (`Submodule.mem_submoduleOf`). For a surjective semilinear map, inverse image
+identifies the target's submodules with the source's submodules containing the kernel, including
+when the scalar homomorphism is a surjection rather than an isomorphism. For a scalar tower
+`k`-`A`-`M` and any `k`-submodule `I` of `A`, every `A`-linear map sends the scalar product `I • ⊤`
+into `I • ⊤` (`Submodule.map_mem_smul_top`).
 
 ## Main results
 
 * `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
+* `Submodule.comap_sup_eq_of_le_range`, `Submodule.comap_sup_of_surjective`: inverse image
+  preserves binary suprema when one submodule lies in the range, in particular along a surjection.
+* `Submodule.comap_sup_eq_top_iff_of_surjective`: along a surjection, two inverse images span the
+  source exactly when the two submodules span the target.
 * `LinearMap.sup_image_map_eq_range_of_sup_eq_top`: a finite family of submodules spanning the
   whole module is carried to one spanning the range of the map.
 * `LinearMap.supIndep_image_map`: an injective linear map carries an independent finite
@@ -46,6 +51,8 @@ of `A`, every `A`-linear map sends the scalar product `I • ⊤` into `I • �
   submodule `N` maps `N` onto itself.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
+* `Submodule.mem_submoduleOf`: membership in the trace `p.submoduleOf q` is membership of the
+  underlying vector in `p`.
 * `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
   maps a vector into `q` precisely when the vector lies in `p`.
 * `LinearEquiv.map_comap_subtype_ofSubmodules`: a semilinear equivalence restricted to `p` and
@@ -98,6 +105,12 @@ isomorphism's round-trip laws. -/
 theorem mapIic_symm_apply (p : Submodule R M) (N : Set.Iic p) :
     p.mapIic.symm N = (N : Submodule R M).comap p.subtype :=
   rfl
+
+/-- Membership in the trace `p.submoduleOf q` of `p` in `q` is membership of the underlying vector
+in `p`. Mathlib's `Submodule.submoduleOf` is a comap along `q.subtype`, so this holds by
+definition. -/
+theorem mem_submoduleOf {p q : Submodule R M} {x : q} : x ∈ p.submoduleOf q ↔ (x : M) ∈ p :=
+  Iff.rfl
 
 section Equiv
 
@@ -184,6 +197,34 @@ theorem submoduleComapOrderIsoOfSurjective_symm_apply (f : V →ₛₗ[σ] W) (h
     (P : Set.Ici (LinearMap.ker f)) :
     (submoduleComapOrderIsoOfSurjective f hf).symm P = P.val.map f :=
   (rfl)
+
+/-- Inverse image along a semilinear map preserves the binary supremum of two submodules, provided
+one of them lies in its range. This is the submodule form of `Subgroup.comap_sup_eq_of_le_range`,
+which needs both in the range. -/
+theorem _root_.Submodule.comap_sup_eq_of_le_range {f : V →ₛₗ[σ] W} {p : Submodule B W}
+    (hp : p ≤ LinearMap.range f) (q : Submodule B W) :
+    (p ⊔ q).comap f = p.comap f ⊔ q.comap f := by
+  refine le_antisymm (fun x hx ↦ ?_) (sup_le (Submodule.comap_mono le_sup_left)
+    (Submodule.comap_mono le_sup_right))
+  -- Write `f x = a + b` and lift `a` to `y`; then `x = y + (x - y)` with `f (x - y) = b`.
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 (Submodule.mem_comap.1 hx)
+  obtain ⟨y, rfl⟩ := hp ha
+  refine Submodule.mem_sup.2 ⟨y, ha, x - y, ?_, add_sub_cancel _ _⟩
+  rwa [Submodule.mem_comap, map_sub, ← hab, add_sub_cancel_left]
+
+/-- Inverse image along a surjective semilinear map preserves binary suprema. This is the
+surjective counterpart of `Submodule.comap_sup_of_injective`. -/
+theorem _root_.Submodule.comap_sup_of_surjective {f : V →ₛₗ[σ] W} (hf : Function.Surjective f)
+    (p q : Submodule B W) : (p ⊔ q).comap f = p.comap f ⊔ q.comap f :=
+  Submodule.comap_sup_eq_of_le_range (range_eq_top.2 hf ▸ le_top) q
+
+/-- Along a surjective semilinear map, the inverse images of two submodules span the source exactly
+when the two submodules span the target. -/
+theorem _root_.Submodule.comap_sup_eq_top_iff_of_surjective {f : V →ₛₗ[σ] W}
+    (hf : Function.Surjective f) (p q : Submodule B W) :
+    p.comap f ⊔ q.comap f = ⊤ ↔ p ⊔ q = ⊤ := by
+  rw [← Submodule.comap_sup_of_surjective hf, ← Submodule.comap_top f,
+    (Submodule.comap_injective_of_surjective hf).eq_iff]
 
 end Correspondence
 
