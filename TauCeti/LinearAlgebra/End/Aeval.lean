@@ -166,3 +166,31 @@ theorem eq_zero_of_comp_eq_of_isCoprime_minpoly {f : M →ₗ[R] M₂} {g : End 
 end CommRing
 
 end Module.End
+
+namespace LinearMap
+
+/-- If a linear map `ψ : M →ₗ[A] M'` intertwines endomorphisms `α` and `β` and intertwines
+coefficient ring homomorphisms `c` and `c'` along `φ : R →+* R'`, then `ψ` intertwines
+`Polynomial.eval₂ c α Q` and `Polynomial.eval₂ c' β (Q.map φ)`. -/
+theorem comp_eval₂_eq_eval₂_map_comp {A M M' R R' : Type*} [Semiring A]
+    [AddCommMonoid M] [Module A M] [AddCommMonoid M'] [Module A M']
+    [Semiring R] [Semiring R'] (ψ : M →ₗ[A] M') {α : Module.End A M} {β : Module.End A M'}
+    (h : ψ ∘ₗ α = β ∘ₗ ψ) {φ : R →+* R'} {c : R →+* Module.End A M}
+    {c' : R' →+* Module.End A M'} (hc : ∀ r : R, ψ ∘ₗ c r = c' (φ r) ∘ₗ ψ)
+    (Q : Polynomial R) :
+    ψ ∘ₗ Polynomial.eval₂ c α Q = Polynomial.eval₂ c' β (Q.map φ) ∘ₗ ψ := by
+  induction Q using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp [hp, hq, LinearMap.comp_add, LinearMap.add_comp]
+  | monomial n r =>
+    calc
+      ψ ∘ₗ Polynomial.eval₂ c α (Polynomial.monomial n r)
+        = (ψ ∘ₗ c r) ∘ₗ (α ^ n) := by
+            simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+      _ = c' (φ r) ∘ₗ (ψ ∘ₗ (α ^ n)) := by rw [hc r, LinearMap.comp_assoc]
+      _ = c' (φ r) ∘ₗ ((β ^ n) ∘ₗ ψ) := by
+            rw [(Module.End.commute_pow_left_of_commute h.symm n).symm]
+      _ = Polynomial.eval₂ c' β ((Polynomial.monomial n r).map φ) ∘ₗ ψ := by
+            simp [Polynomial.eval₂_monomial, Module.End.mul_eq_comp, LinearMap.comp_assoc]
+
+end LinearMap
