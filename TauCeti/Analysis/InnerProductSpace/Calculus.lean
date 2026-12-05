@@ -301,22 +301,23 @@ namespace TauCeti
 
 open Filter Topology
 
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
 /-- **Differentiating the pullback identity.** If `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`
 for all `y` near `x`, then
 `⟪DG₁(x) a b, c⟫ = ⟪DG₂(ψ x)(Dψ a)(Dψ b), Dψ c⟫ + ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫
   + ⟪G₂(ψ x)(Dψ b), D²ψ(a, c)⟫`. -/
-theorem inner_fderiv_apply_eq_of_pullback {G₁ G₂ : E → E →L[ℝ] E} {ψ : E → E} {x : E}
-    (hG₁ : DifferentiableAt ℝ G₁ x) (hG₂ : DifferentiableAt ℝ G₂ (ψ x)) (hψ : ContDiffAt ℝ 2 ψ x)
+theorem inner_fderiv_apply_eq_of_pullback {G₁ : E → E →L[ℝ] E} {G₂ : F → F →L[ℝ] F} {ψ : E → F}
+    {x : E} (hG₁ : DifferentiableAt ℝ G₁ x) (hG₂ : DifferentiableAt ℝ G₂ (ψ x))
+    (hψ : DifferentiableAt ℝ ψ x) (hDψ : DifferentiableAt ℝ (fderiv ℝ ψ) x)
     (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (fderiv ℝ ψ y u), fderiv ℝ ψ y v⟫)
     (a b c : E) :
     ⟪fderiv ℝ G₁ x a b, c⟫ =
       ⟪fderiv ℝ G₂ (ψ x) (fderiv ℝ ψ x a) (fderiv ℝ ψ x b), fderiv ℝ ψ x c⟫ +
         ⟪G₂ (ψ x) (fderiv ℝ (fderiv ℝ ψ) x a b), fderiv ℝ ψ x c⟫ +
         ⟪G₂ (ψ x) (fderiv ℝ ψ x b), fderiv ℝ (fderiv ℝ ψ) x a c⟫ := by
-  have hψ1 : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
-  have hDψ : HasFDerivAt (fderiv ℝ ψ) (fderiv ℝ (fderiv ℝ ψ) x) x :=
-    ((hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
-  have hG₂ψ := hG₂.hasFDerivAt.comp x hψ1.hasFDerivAt
+  replace hDψ := hDψ.hasFDerivAt
+  have hG₂ψ := hG₂.hasFDerivAt.comp x hψ.hasFDerivAt
   -- The two sides of the pullback identity, evaluated at `b` and `c`, have the same derivative.
   have hleft := (hG₁.hasFDerivAt.clm_apply (hasFDerivAt_const b x)).inner ℝ (hasFDerivAt_const c x)
   have hright := (hG₂ψ.clm_apply (hDψ.clm_apply (hasFDerivAt_const b x))).inner ℝ

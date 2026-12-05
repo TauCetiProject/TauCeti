@@ -967,13 +967,6 @@ theorem exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank 
     rw [inner_smul_right, hy u hu, mul_zero]⟩
   rw [smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hy₀)), one_smul]
 
-/-- In dimension at least two, the orthogonal complement of any vector contains a unit vector. -/
-theorem exists_norm_eq_one_mem_orthogonal_singleton (e : E) (hE : 2 ≤ Module.finrank 𝕜 E) :
-    ∃ w : (𝕜 ∙ e)ᗮ, ‖(w : E)‖ = 1 := by
-  obtain ⟨w, hw, horth⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank
-    (𝕜 := 𝕜) ({e} : Finset E) (by simp; omega)
-  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 (horth e (by simp))⟩, hw⟩
-
 /-- In rank at least two, possibly infinite, every vector has an orthogonal unit vector: the
 orthogonal complement of the line `𝕜 ∙ v` is not trivial, since the line is not the whole space. -/
 theorem exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (hE : 1 < Module.rank 𝕜 E) (v : E) :
@@ -985,6 +978,13 @@ theorem exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (hE : 1 < Module.rank �
     exact hE.not_ge this
   exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, by
     rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 he, mul_zero]⟩
+
+/-- In dimension at least two, the orthogonal complement of any vector contains a unit vector. -/
+theorem exists_norm_eq_one_mem_orthogonal_singleton (e : E) (hE : 2 ≤ Module.finrank 𝕜 E) :
+    ∃ w : (𝕜 ∙ e)ᗮ, ‖(w : E)‖ = 1 := by
+  obtain ⟨w, hw, horth⟩ :=
+    exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (Module.one_lt_rank_of_one_lt_finrank hE) e
+  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 horth⟩, hw⟩
 
 section Real
 

@@ -36,6 +36,10 @@ from its derivative up to a constant.
 
 ## Main results
 
+* `TauCeti.exists_forall_norm_fderiv_le_of_isBigO`: differentiability near infinity and
+  `Df(x) = O(‖x‖ ^ β)` as explicit bounds `‖Df(z)‖ ≤ C ‖z‖ ^ β` outside a ball, the hypotheses of
+  the quantitative statements below.
+* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_ray`: the increment of `f` along a ray.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow`: the quantitative form of the first statement,
   `‖f x - f y‖ ≤ C (2 / τ + 2 ^ (3 + τ)) r ^ (-τ)` for `‖x‖, ‖y‖ ≥ r`.
 * `TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`: `f` converges at infinity at rate
@@ -95,6 +99,12 @@ theorem norm_image_sub_le_of_norm_fderiv_le_rpow_ray {f : E → F} {C R β : ℝ
     (right_mem_Icc.2 hab)
   simpa using this
 
+/-- The unit vector `‖z‖⁻¹ • z` along a nonzero vector `z` has norm one, and `‖z‖` times it is
+`z`. -/
+private theorem norm_inv_norm_smul_eq_one_and_smul_eq {z : E} (hz : z ≠ 0) :
+    ‖‖z‖⁻¹ • z‖ = 1 ∧ ‖z‖ • ‖z‖⁻¹ • z = z :=
+  ⟨by simpa using norm_smul_inv_norm (𝕜 := ℝ) hz, smul_inv_smul₀ (norm_ne_zero_iff.2 hz) z⟩
+
 /-- The increment of `f` along the ray from the sphere of radius `r` out to `z`: if
 `‖Df(z)‖ ≤ C ‖z‖ ^ (-τ - 1)` for `‖z‖ > R`, with `0 ≤ R < r`, then
 `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` for `‖z‖ ≥ r`. -/
@@ -104,12 +114,10 @@ private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (-τ - 1)) {r : ℝ} (hRr : R < r) {z : E}
     (hz : r ≤ ‖z‖) : ‖f z - f ((r / ‖z‖) • z)‖ ≤ C / τ * r ^ (-τ) := by
   have hz0 : 0 < ‖z‖ := (hR.trans_lt hRr).trans_le hz
+  obtain ⟨hθ, hzθ⟩ := norm_inv_norm_smul_eq_one_and_smul_eq (norm_pos_iff.1 hz0)
   set θ := ‖z‖⁻¹ • z
-  have hθ : ‖θ‖ = 1 := by
-    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hz0.ne']
   have h :=
     norm_image_sub_le_of_norm_fderiv_le_rpow_ray hR (by linarith : -τ - 1 ≠ -1) hf hC hθ hRr hz
-  have hzθ : ‖z‖ • θ = z := by simp [θ, smul_smul, mul_inv_cancel₀ hz0.ne']
   have hrθ : r • θ = (r / ‖z‖) • z := by simp [θ, smul_smul, div_eq_mul_inv]
   rw [hzθ, hrθ, show -τ - 1 + 1 = -τ by ring] at h
   refine h.trans ?_
@@ -119,10 +127,11 @@ private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
   rw [heq]
   linarith [mul_nonneg (div_nonneg hC0 hτ.le) (Real.rpow_nonneg hz0.le (-τ))]
 
-/-- Differentiability near infinity and `Df(x) = O(‖x‖ ^ β)`, as explicit bounds outside a ball:
+/-- **Explicit bounds from asymptotic ones.** Differentiability near infinity and
+`Df(x) = O(‖x‖ ^ β)`, as explicit bounds outside a ball:
 for some `R ≥ 0` and `C ≥ 0`, `f` is differentiable at every `z` with `‖z‖ > R`, and
 `‖Df(z)‖ ≤ C ‖z‖ ^ β` there. -/
-private theorem exists_forall_norm_fderiv_le_of_isBigO {f : E → F} {β : ℝ}
+theorem exists_forall_norm_fderiv_le_of_isBigO {f : E → F} {β : ℝ}
     (hf : ∀ᶠ x in cobounded E, DifferentiableAt ℝ f x)
     (hdf : fderiv ℝ f =O[cobounded E] fun x ↦ ‖x‖ ^ β) :
     ∃ R ≥ 0, ∃ C ≥ 0, ∀ z : E, R < ‖z‖ →
@@ -261,11 +270,10 @@ theorem isBigO_rpow_of_isBigO_fderiv [NormedSpace ℝ E] [ProperSpace E] {f : E 
   refine IsBigO.of_bound (M / R' ^ σ + C / σ) ?_
   filter_upwards [eventually_cobounded_le_norm R'] with x hx
   have hx0 : 0 < ‖x‖ := hR'.trans_le hx
+  obtain ⟨hθ, hxθ⟩ := norm_inv_norm_smul_eq_one_and_smul_eq (norm_pos_iff.1 hx0)
   set θ := ‖x‖⁻¹ • x
-  have hθ : ‖θ‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx0.ne']
   have h := norm_image_sub_le_of_norm_fderiv_le_rpow_ray hR0 (by linarith : σ - 1 ≠ -1) hf'
     (fun z hz ↦ (hRC z hz).2) hθ (by linarith : R < R') hx
-  have hxθ : ‖x‖ • θ = x := by simp [θ, smul_smul, mul_inv_cancel₀ hx0.ne']
   rw [hxθ, sub_add_cancel] at h
   have hMθ : ‖f (R' • θ)‖ ≤ M := hM _ (by simp [norm_smul, hθ, hR'.le])
   have hpow : R' ^ σ ≤ ‖x‖ ^ σ := Real.rpow_le_rpow hR'.le hx hσ.le

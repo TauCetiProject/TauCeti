@@ -18,7 +18,9 @@ of `TauCeti/Topology/Algebra/Module/Spaces/ContinuousLinearMap.lean`, this turns
 forms applies.
 
 An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C ‖ξ‖ ‖η‖` has norm at most `C`
-(`ContinuousLinearMap.opNorm_le_of_norm_inner_le`). An operator `D` with
+(`ContinuousLinearMap.opNorm_le_of_norm_inner_le`), and the coefficients of a bilinear map `T`
+into a real inner product space satisfy `|⟪T a b, c⟫| ≤ ‖T‖ ‖a‖ ‖b‖ ‖c‖`
+(`ContinuousLinearMap.abs_inner_apply₂_le`). An operator `D` with
 `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` has norm at most `‖T‖² ‖H‖ + ‖S‖ ‖w‖`
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_eq`); this is the pointwise bound for the Hessian
 of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`.
@@ -51,6 +53,14 @@ theorem opNorm_le_of_norm_inner_le {𝕜 G G' : Type*} [RCLike 𝕜] [NormedAddC
   opNorm_le_of_re_inner_le hC fun ξ η hξ hη ↦ by
     rw [← inner_conj_symm, RCLike.conj_re]
     simpa [hξ, hη] using (RCLike.re_le_norm _).trans (h ξ η)
+
+/-- The coefficients of a continuous bilinear map `T` into a real inner product space satisfy
+`|⟪T a b, c⟫| ≤ ‖T‖ ‖a‖ ‖b‖ ‖c‖`. -/
+theorem abs_inner_apply₂_le {E F G : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    (T : E →L[ℝ] F →L[ℝ] G) (a : E) (b : F) (c : G) :
+    |⟪T a b, c⟫_ℝ| ≤ ‖T‖ * ‖a‖ * ‖b‖ * ‖c‖ :=
+  (abs_real_inner_le_norm _ _).trans (by gcongr; exact T.le_opNorm₂ a b)
 
 /-- If `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` for all `f` and `g`, with `‖T‖ ≤ L` and
 `‖S‖ ≤ M`, then `‖D‖ ≤ L² ‖H‖ + M ‖w‖`. For `D` the Hessian of `u ∘ Φ`, `H` and `w` the Hessian

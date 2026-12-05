@@ -93,9 +93,10 @@ the continuous pull-back of `B`, read as a bilinear form, is the pull-back of th
 
 Koszul's formula bounds a symmetric bilinear map `S` through a coercive symmetric pairing `B`: if
 `D a b c = B (S a b) (L c) + B (L b) (S a c)` is bounded by `κ ‖a‖ ‖b‖ ‖c‖` and `L` has right
-inverses of norm at most `k`, then `‖S‖ ≤ 3 k κ / (2 m)` (`TauCeti.norm_le_of_koszul`). This is how
-the second derivative of an isometry between two metrics is bounded by the derivatives of the
-metrics, as the Christoffel symbols are recovered from the derivatives of a metric.
+inverses of norm at most `k`, then `‖S‖ ≤ 3 k κ / (2 m)`
+(`TauCeti.opNorm_le_of_abs_le_of_coercive`). This is how the second derivative of an isometry
+between two metrics is bounded by the derivatives of the metrics, as the Christoffel symbols are
+recovered from the derivatives of a metric.
 -/
 
 public section
@@ -588,7 +589,7 @@ inverses of norm at most `k`. If `D a b c = B (S a b) (L c) + B (L b) (S a c)` a
 `|D a b c| ≤ κ ‖a‖ ‖b‖ ‖c‖`, then `‖S‖ ≤ 3 k κ / (2 m)`. Indeed
 `2 B (S a b) (L c) = D a b c + D b a c - D c a b`, as for the Christoffel symbols of a metric in
 terms of its derivatives; take `c` with `L c = S a b`. -/
-theorem norm_le_of_koszul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+theorem opNorm_le_of_abs_le_of_coercive {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {L : E →L[ℝ] E} {S : E →L[ℝ] E →L[ℝ] E} {B : E → E → ℝ}
     {D : E → E → E → ℝ} {m k κ : ℝ} (hm : 0 < m) (hk : 0 ≤ k) (hκ : 0 ≤ κ)
     (hS : ∀ a b, S a b = S b a) (hB : ∀ u v, B u v = B v u)

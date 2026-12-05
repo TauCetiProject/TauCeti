@@ -18,6 +18,8 @@ import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Bounded
@@ -58,8 +60,8 @@ The proof has three steps.
   As `D²ψ` is symmetric, Koszul's formula recovers
   `2 ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫` from the left side and the first term with permuted arguments,
   as the Christoffel symbols are recovered from the derivatives of a metric
-  (`TauCeti.norm_le_of_koszul`). Near infinity both metrics are uniformly equivalent to the
-  Euclidean one, so `Dψ` and its inverse are bounded, and
+  (`TauCeti.opNorm_le_of_abs_le_of_coercive`). Near infinity both metrics are uniformly
+  equivalent to the Euclidean one, so `Dψ` and its inverse are bounded, and
   `D²ψ(x) = O(‖DG₁(x)‖ + ‖DG₂(ψ x)‖) = O(‖x‖ ^ (-t - 1))`
   (`TauCeti.isBigO_fderiv_fderiv_of_pullback`).
 * **The linear part.** A map whose derivative is `O(‖x‖ ^ (-t - 1))` converges at infinity at rate
@@ -91,31 +93,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 variable [FiniteDimensional ℝ E] {G₁ G₂ : E → E →L[ℝ] E} {ψ : E → E} {t : ℝ}
 
-omit [FiniteDimensional ℝ E] in
-/-- An operator within `1 / 2` of the identity has `|⟪B v, v⟫ - ‖v‖²| ≤ ‖v‖² / 2`. -/
-private theorem abs_inner_apply_sub_norm_sq_le {B : E →L[ℝ] E} (hB : ‖B - 1‖ ≤ 1 / 2) (v : E) :
-    |⟪B v, v⟫ - ‖v‖ ^ 2| ≤ 1 / 2 * ‖v‖ ^ 2 := by
-  have h : ⟪B v, v⟫ - ‖v‖ ^ 2 = ⟪(B - 1) v, v⟫ := by
-    rw [sub_apply, one_apply_eq_self, inner_sub_left, real_inner_self_eq_norm_sq]
-  rw [h]
-  calc |⟪(B - 1) v, v⟫| ≤ ‖(B - 1) v‖ * ‖v‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖B - 1‖ * ‖v‖ * ‖v‖ := by gcongr; exact (B - 1).le_opNorm v
-    _ ≤ 1 / 2 * ‖v‖ * ‖v‖ := by gcongr
-    _ = 1 / 2 * ‖v‖ ^ 2 := by ring
-
-omit [FiniteDimensional ℝ E] in
-/-- The derivative of an operator field differing from the identity by a symbol of order `-t` and
-regularity one is `O(‖x‖ ^ (-t - 1))`, and the field is differentiable near infinity. -/
-private theorem isBigO_fderiv_of_isSymbolAtInfinity {G : E → E →L[ℝ] E}
-    (hG : IsSymbolAtInfinity 1 (-t) fun x ↦ G x - 1) :
-    (fderiv ℝ G =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 1)) ∧
-      ∀ᶠ x in cobounded E, DifferentiableAt ℝ G x := by
-  refine ⟨?_, hG.eventually_contDiffAt.mono fun x hx ↦ ?_⟩
-  · exact (IsSymbolAtInfinity.fderiv (k := 0) hG).isBigO.congr_left fun x ↦ fderiv_sub_const 1
-  · have h := (hx.differentiableAt (by norm_num)).add_const 1
-    simp only [sub_add_cancel] at h
-    exact h
-
 /-- The common consequences of the hypotheses near infinity: `Dψ` is invertible, with
 `‖Dψ‖ ≤ 2` and right inverses of norm at most `2 ‖v‖`, and `G₂ (ψ x)` is coercive with constant
 `1 / 2`. -/
@@ -133,12 +110,15 @@ private theorem eventually_pullback_bounds (ht : 0 < t)
     have h := (hG.tendsto_zero (by linarith)).norm
     rw [norm_zero] at h
     exact (h.eventually (gt_mem_nhds one_half_pos)).mono fun _ hx ↦ hx.le
+  -- An operator `B` within `1 / 2` of the identity has `|⟪B v, v⟫ - ‖v‖²| ≤ ‖v‖² / 2`.
+  have hquad : ∀ {B : E →L[ℝ] E}, ‖B - 1‖ ≤ 1 / 2 → ∀ v, |⟪B v, v⟫ - ‖v‖ ^ 2| ≤ 1 / 2 * ‖v‖ ^ 2 :=
+    fun {B} hB v ↦ (B.abs_inner_apply_sub_norm_sq_le v).trans (by gcongr)
   filter_upwards [hnear hG₁, hψlim.eventually (hnear hG₂), hpull] with x h₁ h₂ hx
   -- `‖Dψ v‖² ≤ 2 G₂(Dψ v, Dψ v) = 2 G₁(v, v) ≤ 3 ‖v‖²`, and symmetrically `‖v‖² ≤ 3 ‖Dψ v‖²`.
   have hcomp : ∀ v, ‖fderiv ℝ ψ x v‖ ^ 2 ≤ 3 * ‖v‖ ^ 2 ∧ ‖v‖ ^ 2 ≤ 3 * ‖fderiv ℝ ψ x v‖ ^ 2 :=
     fun v ↦ by
-      have h₁' := abs_le.1 (abs_inner_apply_sub_norm_sq_le h₁ v)
-      have h₂' := abs_le.1 (abs_inner_apply_sub_norm_sq_le h₂ (fderiv ℝ ψ x v))
+      have h₁' := abs_le.1 (hquad h₁ v)
+      have h₂' := abs_le.1 (hquad h₂ (fderiv ℝ ψ x v))
       rw [hx v v] at h₁'
       constructor <;> linarith
   have hsq : ∀ {a b : ℝ}, 0 ≤ b → a ^ 2 ≤ 3 * b ^ 2 → a ≤ 2 * b := fun {a b} hb h ↦ by
@@ -154,13 +134,7 @@ private theorem eventually_pullback_bounds (ht : 0 < t)
     fun v ↦ ?_, fun v ↦ ?_⟩
   · obtain ⟨c, rfl⟩ := hsurj v
     exact ⟨c, rfl, hsq (norm_nonneg _) (hcomp c).2⟩
-  · linarith [abs_le.1 (abs_inner_apply_sub_norm_sq_le h₂ v)]
-
-omit [FiniteDimensional ℝ E] in
-/-- `|⟪T a b, c⟫| ≤ ‖T‖ ‖a‖ ‖b‖ ‖c‖`. -/
-private theorem abs_inner_apply_apply_le (T : E →L[ℝ] E →L[ℝ] E) (a b c : E) :
-    |⟪T a b, c⟫| ≤ ‖T‖ * ‖a‖ * ‖b‖ * ‖c‖ :=
-  (abs_real_inner_le_norm _ _).trans (by gcongr; exact T.le_opNorm₂ a b)
+  · linarith [abs_le.1 (hquad h₂ v)]
 
 /-- **The second derivative of a change of asymptotically Euclidean coordinates.** Let `G₁` and
 `G₂` be fields of operators differing from the identity by symbols of order `-t < 0` and regularity
@@ -175,25 +149,27 @@ theorem isBigO_fderiv_fderiv_of_pullback (ht : 0 < t)
     (hpull : ∀ᶠ x in cobounded E, ∀ u v,
       ⟪G₁ x u, v⟫ = ⟪G₂ (ψ x) (fderiv ℝ ψ x u), fderiv ℝ ψ x v⟫) :
     fderiv ℝ (fderiv ℝ ψ) =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 1) := by
-  have hψlim : Tendsto ψ (cobounded E) (cobounded E) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa using hψx.norm_norm.trans_tendsto_norm_atTop
-      (by simpa using tendsto_norm_cobounded_atTop (E := E))
-  obtain ⟨hDG₁, hd₁⟩ := isBigO_fderiv_of_isSymbolAtInfinity hG₁
-  obtain ⟨hDG₂, hd₂⟩ := isBigO_fderiv_of_isSymbolAtInfinity hG₂
+  have hψlim := tendsto_cobounded_of_isBigO_id hψx
+  -- The metrics are differentiable near infinity, with derivatives `O(‖x‖ ^ (-t - 1))`.
+  have hd : ∀ {G : E → E →L[ℝ] E}, (IsSymbolAtInfinity 1 (-t) fun x ↦ G x - 1) →
+      ∀ᶠ x in cobounded E, DifferentiableAt ℝ G x := fun hG ↦
+    (hG.eventually_differentiableAt le_rfl).mono fun _ hx ↦ by simpa using hx.add_const 1
+  have hDG₁ := (hG₁.fderiv_of_sub (k := 0)).isBigO
+  have hDG₂ := (hG₂.fderiv_of_sub (k := 0)).isBigO
   -- `‖DG₂(ψ x)‖ = O(‖ψ x‖ ^ (-t - 1)) = O(‖x‖ ^ (-t - 1))`, as `‖x‖ = O(‖ψ x‖)`.
   have hDG₂ψ : (fun x ↦ fderiv ℝ G₂ (ψ x)) =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 1) :=
     (hDG₂.comp_tendsto hψlim).trans (isBigO_norm_comp_rpow_norm_rpow_cobounded hψx (by linarith))
   obtain ⟨C₁, hC₁⟩ := hDG₁.bound
   obtain ⟨C₂, hC₂⟩ := hDG₂ψ.bound
   refine IsBigO.of_bound (6 * (C₁ + 8 * C₂)) ?_
-  filter_upwards [eventually_pullback_bounds ht hG₁ hG₂ hψlim hpull, hd₁, hψlim.eventually hd₂,
-    hψlim.eventually hG₂s, Metric.eventually_cobounded_eventually_nhds.2 hpull, hψ, hC₁, hC₂]
+  filter_upwards [eventually_pullback_bounds ht hG₁ hG₂ hψlim hpull, hd hG₁,
+    hψlim.eventually (hd hG₂), hψlim.eventually hG₂s,
+    Metric.eventually_cobounded_eventually_nhds.2 hpull, hψ, hC₁, hC₂]
     with x ⟨hL, hLinv, hm⟩ hd₁x hd₂x hsymm hnhds hψx2 hC₁x hC₂x
   set L := fderiv ℝ ψ x
   have hL' : ∀ v, ‖L v‖ ≤ 2 * ‖v‖ := fun v ↦ (L.le_opNorm v).trans (by gcongr)
   -- Koszul's formula bounds `D²ψ` by the derivatives of the metrics.
-  have hbound := norm_le_of_koszul (L := L) (S := fderiv ℝ (fderiv ℝ ψ) x)
+  have hbound := opNorm_le_of_abs_le_of_coercive (L := L) (S := fderiv ℝ (fderiv ℝ ψ) x)
     (B := fun u v ↦ ⟪G₂ (ψ x) u, v⟫)
     (D := fun a b c ↦ ⟪fderiv ℝ G₁ x a b, c⟫ - ⟪fderiv ℝ G₂ (ψ x) (L a) (L b), L c⟫)
     (κ := ‖fderiv ℝ G₁ x‖ + ‖fderiv ℝ G₂ (ψ x)‖ * 8) one_half_pos zero_le_two (by positivity)
@@ -202,11 +178,12 @@ theorem isBigO_fderiv_fderiv_of_pullback (ht : 0 < t)
       have h := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1 hsymm u v
       exact (by simpa using h : ⟪G₂ (ψ x) u, v⟫ = ⟪u, G₂ (ψ x) v⟫).trans (real_inner_comm _ _))
     (fun a b c ↦ by
-      rw [inner_fderiv_apply_eq_of_pullback hd₁x hd₂x hψx2 hnhds a b c]
+      rw [inner_fderiv_apply_eq_of_pullback hd₁x hd₂x (hψx2.differentiableAt (by norm_num))
+        ((hψx2.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) hnhds a b c]
       ring)
     (fun a b c ↦ by
       -- `|⟪DG₁ a b, c⟫ - ⟪DG₂(L a, L b), L c⟫| ≤ (‖DG₁‖ + 8 ‖DG₂‖) ‖a‖ ‖b‖ ‖c‖`, as `‖L‖ ≤ 2`.
-      have h₂ := abs_inner_apply_apply_le (fderiv ℝ G₂ (ψ x)) (L a) (L b) (L c)
+      have h₂ := (fderiv ℝ G₂ (ψ x)).abs_inner_apply₂_le (L a) (L b) (L c)
       have h₂' : ‖fderiv ℝ G₂ (ψ x)‖ * ‖L a‖ * ‖L b‖ * ‖L c‖ ≤
           ‖fderiv ℝ G₂ (ψ x)‖ * (2 * ‖a‖) * (2 * ‖b‖) * (2 * ‖c‖) := by
         gcongr <;> exact hL' _
@@ -214,7 +191,7 @@ theorem isBigO_fderiv_fderiv_of_pullback (ht : 0 < t)
           ≤ |⟪fderiv ℝ G₁ x a b, c⟫| + |⟪fderiv ℝ G₂ (ψ x) (L a) (L b), L c⟫| := abs_sub _ _
         _ ≤ ‖fderiv ℝ G₁ x‖ * ‖a‖ * ‖b‖ * ‖c‖ +
             ‖fderiv ℝ G₂ (ψ x)‖ * (2 * ‖a‖) * (2 * ‖b‖) * (2 * ‖c‖) :=
-          add_le_add (abs_inner_apply_apply_le _ a b c) (h₂.trans h₂')
+          add_le_add ((fderiv ℝ G₁ x).abs_inner_apply₂_le a b c) (h₂.trans h₂')
         _ = (‖fderiv ℝ G₁ x‖ + ‖fderiv ℝ G₂ (ψ x)‖ * 8) * ‖a‖ * ‖b‖ * ‖c‖ := by ring)
     hm hLinv
   calc ‖fderiv ℝ (fderiv ℝ ψ) x‖ ≤ 3 * 2 * (‖fderiv ℝ G₁ x‖ + ‖fderiv ℝ G₂ (ψ x)‖ * 8) /
@@ -239,10 +216,7 @@ theorem exists_isSymbolAtInfinity_fderiv_sub_of_pullback (hE : 1 < Module.finran
   have hdiff : ∀ᶠ x in cobounded E, DifferentiableAt ℝ (fderiv ℝ ψ) x :=
     hψ.mono fun x hx ↦ (hx.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hψlim : Tendsto ψ (cobounded E) (cobounded E) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa using hψx.norm_norm.trans_tendsto_norm_atTop
-      (by simpa using tendsto_norm_cobounded_atTop (E := E))
+  have hψlim := tendsto_cobounded_of_isBigO_id hψx
   -- `Dψ` converges to some `A₀` at rate `‖x‖ ^ (-t)`.
   obtain ⟨A₀, hA₀⟩ :=
     exists_isBigO_sub_rpow_of_isBigO_fderiv (Module.one_lt_rank_of_one_lt_finrank hE) ht hdiff hD2

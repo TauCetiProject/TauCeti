@@ -35,8 +35,10 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
 
 * passage to larger orders (`IsSymbolAtInfinity.mono`), limits of maps of negative order
   (`IsSymbolAtInfinity.tendsto_zero`, `IsSymbolAtInfinity.tendsto_of_sub`), and differentiation
-  with the regularity counted in `ℕ` (`IsSymbolAtInfinity.fderiv`, and its converse
-  `TauCeti.isSymbolAtInfinity_add_one_iff`);
+  with the regularity counted in `ℕ` (`IsSymbolAtInfinity.fderiv`, its form
+  `IsSymbolAtInfinity.fderiv_of_sub` for `f - c`, and its converse
+  `TauCeti.isSymbolAtInfinity_add_one_iff`), and differentiability near infinity
+  (`IsSymbolAtInfinity.eventually_differentiableAt`);
 * on a proper space, global bounds by powers of `1 + ‖x‖` on the derivatives of a symbol that is
   `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`);
 * **composition with a map smooth at the limit**: if `f - c` has negative order `ℓ` and `G` is
@@ -141,6 +143,19 @@ one. -/
 protected theorem fderiv (hf : IsSymbolAtInfinity (k + 1) ℓ f) :
     IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) :=
   IsSymbolAlong.fderiv (by exact_mod_cast hf)
+
+/-- If `f - c` is a symbol of order `ℓ` and regularity `k + 1` at infinity, then the derivative of
+`f` is a symbol of order `ℓ - 1` and regularity `k`. -/
+theorem fderiv_of_sub {c : F} (hf : IsSymbolAtInfinity (k + 1) ℓ fun x ↦ f x - c) :
+    IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) := by
+  rw [show fderiv ℝ f = fderiv ℝ fun x ↦ f x - c from funext fun _ ↦ (fderiv_sub_const c).symm]
+  exact hf.fderiv
+
+/-- A symbol of regularity at least one at infinity is differentiable near infinity. -/
+theorem eventually_differentiableAt (hf : IsSymbolAtInfinity k ℓ f) (hk : 1 ≤ k) :
+    ∀ᶠ x in cobounded E, DifferentiableAt ℝ f x :=
+  hf.eventually_contDiffAt.mono fun _ hx ↦
+    hx.differentiableAt (by exact_mod_cast Nat.one_le_iff_ne_zero.1 hk)
 
 /-- **Global bounds on a symbol at infinity.** On a proper space, the derivatives of a symbol of
 order `ℓ` at infinity that is `Cᵏ` everywhere satisfy `‖D^j f(x)‖ ≤ C (1 + ‖x‖) ^ (ℓ - j)` at every
