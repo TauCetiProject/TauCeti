@@ -12,7 +12,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 
 /-!
 # Integral operators with continuous kernels on spaces of continuous functions
@@ -175,8 +175,7 @@ private theorem integral_norm_le_norm_kernelOperator (k : C(G × G, 𝕜)) (x : 
       rw [kernelOperator_apply, ← integral_ofReal]
       simp_rw [hkψ]
     _ ≤ ‖kernelOperator μ k ψ‖ := ContinuousMap.norm_coe_le_norm _ x
-    _ ≤ ‖kernelOperator μ k‖ * ‖ψ‖ := (kernelOperator μ k).le_opNorm ψ
-    _ ≤ ‖kernelOperator μ k‖ := mul_le_of_le_one_right (norm_nonneg _) hψ
+    _ ≤ ‖kernelOperator μ k‖ := (kernelOperator μ k).unit_le_opNorm ψ hψ
   have hεδ : ε * μ.real univ ≤ δ := by
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith [measureReal_nonneg (μ := μ) (s := univ)]
@@ -219,11 +218,16 @@ theorem isCompactOperator_of_continuousKernel (k : C(G × G, 𝕜)) {A : C(G, �
     (hA : IsKernelOperator μ (fun x y ↦ k (x, y)) A) : IsCompactOperator A := by
   obtain rfl := (isKernelOperator_iff_eq_kernelOperator μ).1 hA
   set A := kernelOperator μ k
-  let f : closedBall (0 : C(G, 𝕜)) 1 → C(G, 𝕜) := fun φ ↦ A φ
-  refine (isCompactOperator_iff_image_closedBall_subset_compact
-    (A : C(G, 𝕜) →ₗ[𝕜] C(G, 𝕜)) zero_lt_one).2
-    ⟨closure (range f), ArzelaAscoli.isCompact_closure_range_of_equicontinuous ?_ fun x ↦
-      ⟨closedBall 0 ‖A‖, isCompact_closedBall _ _, fun φ ↦ ?_⟩, ?_⟩
+  -- Arzelà–Ascoli: the image of the unit ball, seen in `G →ᵇ 𝕜`, is pointwise bounded and
+  -- equicontinuous.
+  have hT := isCompactOperator_of_equicontinuous
+    (T := fun φ ↦ BoundedContinuousFunction.mkOfCompact (A φ)) (closedBall_mem_nhds 0 one_pos)
+    (fun x ↦ ⟨closedBall 0 ‖A‖, isCompact_closedBall _ _, fun φ hφ ↦ ?_⟩) ?_
+  · exact hT.continuous_comp (ContinuousMap.isometryEquivBoundedOfCompact G 𝕜).symm.continuous
+  · -- The values at a point lie in the ball of radius `‖A‖`.
+    rw [mem_closedBall_zero_iff, BoundedContinuousFunction.mkOfCompact_apply]
+    exact (ContinuousMap.norm_coe_le_norm _ x).trans (A.unit_le_opNorm φ
+      (mem_closedBall_zero_iff.1 hφ))
   · -- Equicontinuity: `|A φ x₀ - A φ x| ≤ μ(G) ‖k(x₀, ·) - k(x, ·)‖` for `‖φ‖ ≤ 1`, since
     -- `A φ x = ∫ (k(x, ·) * φ)` and integration on `C(G, 𝕜)` is `μ(G)`-Lipschitz.
     refine fun x₀ ↦ Metric.equicontinuousAt_of_continuity_modulus
@@ -232,19 +236,12 @@ theorem isCompactOperator_of_continuousKernel (k : C(G × G, 𝕜)) {A : C(G, �
     · simpa using ((tendsto_const_nhds (x := k.curry x₀)).dist
         (k.curry.continuous.tendsto x₀)).const_mul ((μ univ).toNNReal : ℝ)
     have hφ : ‖(φ : C(G, 𝕜))‖ ≤ 1 := mem_closedBall_zero_iff.1 φ.property
-    have hf : ∀ x, f φ x = ∫ y, (k.curry x * φ) y ∂μ := fun x ↦ by simp [f, A]
+    have hf : ∀ x, BoundedContinuousFunction.mkOfCompact (A φ) x = ∫ y, (k.curry x * φ) y ∂μ :=
+      fun x ↦ by simp [A]
     rw [hf, hf]
     refine (μ.lipschitzWith_integral_continuousMap.dist_le_mul _ _).trans ?_
     gcongr
     rw [dist_eq_norm, ← sub_mul, dist_eq_norm (k.curry x₀)]
     exact (norm_mul_le _ _).trans (mul_le_of_le_one_right dist_nonneg hφ)
-  · -- The values at a point lie in the ball of radius `‖A‖`.
-    have hφ : ‖(φ : C(G, 𝕜))‖ ≤ 1 := mem_closedBall_zero_iff.1 φ.property
-    rw [mem_closedBall_zero_iff]
-    calc ‖A φ x‖ ≤ ‖A φ‖ := ContinuousMap.norm_coe_le_norm _ x
-      _ ≤ ‖A‖ * ‖(φ : C(G, 𝕜))‖ := A.le_opNorm φ
-      _ ≤ ‖A‖ := mul_le_of_le_one_right (norm_nonneg _) hφ
-  · rintro _ ⟨φ, hφ, rfl⟩
-    exact subset_closure ⟨⟨φ, hφ⟩, rfl⟩
 
 end TauCeti
