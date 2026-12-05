@@ -226,10 +226,10 @@ theorem bijective_smulLeft_sub_one_of_isIrrZ_of_surjective (a : R) (ha : a ∈ S
     exact hy (hTbij.1 (by rw [h0]; simp))
   · exact hbij
 
-/-- **The action of `a - 1` on a finite-length indecomposable module covering a simple
-module outside `Irr_z` is nilpotent.** -/
+/-- **The action of `a - 1` on a finite-length indecomposable module surjecting onto a
+nontrivial module outside `Irr_z` is nilpotent.** -/
 theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective (a : R)
-    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M] [IsSimpleModule R T]
+    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M] [Nontrivial T]
     (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
     (hT : ¬ IsIrrZ a T) :
     IsNilpotent (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
@@ -248,7 +248,6 @@ theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective (a : R)
       have h := LinearMap.congr_fun (LinearMap.comp_smulLeft_sub_one f a ha) x
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hT0] at h
       simpa using h
-    have : Nontrivial T := IsSimpleModule.nontrivial R _
     obtain ⟨y, hy⟩ : ∃ y : T, y ≠ 0 := exists_ne (0 : T)
     obtain ⟨x, hx⟩ := hf y
     obtain ⟨x', hx'⟩ := hbij.2 x
@@ -277,10 +276,9 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
   exact hi ((LinearEquiv.isIrrZ_iff e).mp hF)
 
 /-- **No composition factor of a finite-length indecomposable module lies in `Irr_z` when
-the simple module it covers does not.** -/
+it surjects onto a nontrivial module outside `Irr_z`.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
-    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
-    [IsSimpleModule R T]
+    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M] [Nontrivial T]
     (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
     (hi : IsIrrZ a T') (hj : ¬ IsIrrZ a T) :
     jordanHolderMultiplicity R M T' = 0 := by
@@ -324,6 +322,7 @@ include hind hπ in
 theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ (j : I) (hj : ¬ IsIrrZ a (S j).obj) :
     IsNilpotent (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
       Module.End R (P j).obj) :=
+  have := IsSimpleModule.nontrivial R (S j)
   isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective a ha (hind j) (π j) (hπ j) hj
 
 /-! ### Composition factors of projective covers -/
@@ -351,6 +350,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ (i j : I)
       (S i) = 0 :=
   -- The bundled `FGModuleCat` multiplicity is definitionally the multiplicity of the
   -- underlying module, which is the single-module statement applied at index `j`.
+  have := IsSimpleModule.nontrivial R (S j)
   jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
     ha (hind j) (π j) (hπ j) hi hj
 
