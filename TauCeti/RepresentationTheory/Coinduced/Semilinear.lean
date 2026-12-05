@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Submonoid.MulAction
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Ring.Action.Subobjects
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Submonoid.MulAction
 
 /-!
@@ -205,18 +206,11 @@ section Tower
 
 variable {R : Type*} [SMul R L] [SMul R D] [IsScalarTower R L D] [SMulCommClass G R L]
 
-variable (L) in
-include L in
-/-- The semilinear action of `H` on `D` commutes with scalars on which `G` acts trivially. -/
-private theorem smul_comm_of_tower (h : H) (r : R) (x : D) : h • r • x = r • h • x := by
-  calc h • r • x = h • (r • (1 : L)) • x := by simp
-    _ = (h • r • (1 : L)) • h • x := smul_distrib_smul h _ x
-    _ = (r • (1 : L)) • h • x := by simp [setLike_smul_def H h, smul_comm _ r (1 : L)]
-    _ = r • h • x := by simp
-
 /-- Scalars on which `G` acts trivially act pointwise on the coinduced module. -/
 instance : SMul R (SemilinearCoind L H D) :=
-  ⟨fun r ψ ↦ ⟨fun g ↦ r • ψ g, fun h g ↦ by rw [map_mul_left, smul_comm_of_tower L]⟩⟩
+  ⟨fun r ψ ↦ ⟨fun g ↦ r • ψ g, fun h g ↦ by
+    have := MulSemiringAction.smulCommClass_of_smulDistribClass R L H D
+    rw [map_mul_left, smul_comm h r]⟩⟩
 
 @[simp]
 theorem smul_apply_of_tower (r : R) (ψ : SemilinearCoind L H D) (g : G) : (r • ψ) g = r • ψ g :=
