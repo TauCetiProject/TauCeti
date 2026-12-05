@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Fredholm.Involution
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 public import TauCeti.LinearAlgebra.Eigenspace.Smul
 public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
 
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Submodule
 
 /-!
@@ -92,16 +92,6 @@ theorem graphSnd_graphSpaceGrading (z : D.graphSpace) :
     D.graphSnd (graphSpaceGrading hΓ z) = -Γ (D.graphSnd z) := by
   simp [graphSnd_apply, coe_graphSpaceGrading]
 
-include hΓ in
-/-- An operator anticommuting with `Γ` has `Γ`-invariant domain. -/
-theorem apply_mem_domain_of_anticommute {x : E} (hx : x ∈ D.domain) : Γ x ∈ D.domain :=
-  mem_domain_of_mem_graph (hΓ x (D ⟨x, hx⟩) (D.mem_graph ⟨x, hx⟩))
-
-/-- An operator anticommuting with `Γ` satisfies `D (Γ x) = -Γ (D x)` on its domain. -/
-theorem apply_apply_eq_neg_apply_apply (x : D.domain) :
-    D ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩ = -Γ (D x) :=
-  ((image_iff _).2 (hΓ x (D x) (D.mem_graph x))).symm
-
 /-- The graph-space grading sends `(x, D x)` to `(Γ x, D (Γ x))`. -/
 @[simp]
 theorem graphSpaceGrading_toGraphSpace (x : D.domain) :
@@ -122,12 +112,6 @@ theorem graphSnd_comp_graphSpaceGrading :
   ContinuousLinearMap.ext fun z ↦ by
     simp only [ContinuousLinearMap.comp_apply, graphSnd_graphSpaceGrading,
       _root_.neg_apply]
-
-include hΓ in
-/-- An operator anticommuting with `Γ` has `Γ`-invariant kernel. -/
-theorem apply_mem_ker_of_anticommute {x : E} (hx : x ∈ D.ker) : Γ x ∈ D.ker := by
-  rw [mem_ker_iff_mem_graph] at hx ⊢
-  simpa using hΓ x 0 hx
 
 /-! ### The even-to-odd part -/
 
