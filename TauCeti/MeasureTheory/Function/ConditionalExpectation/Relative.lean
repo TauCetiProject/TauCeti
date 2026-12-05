@@ -65,8 +65,9 @@ nonnegative as soon as its integrals over the `m`-measurable subsets of the piec
   (`TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`).
 
 When `μ.trim hm` is σ-finite, conditional Jensen holds for convex lower semicontinuous functions
-(`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, both
-sides are Mathlib's conditional expectations for the restricted measure.
+(`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, `g` and
+`k` agree with Mathlib's conditional expectations of `f` and `φ ∘ f` for the restricted measure,
+and Mathlib's conditional Jensen inequality compares `φ ∘ g` with `k`.
 
 ## Main definitions
 
@@ -84,8 +85,6 @@ sides are Mathlib's conditional expectations for the restricted measure.
 * `TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`, `TauCeti.IsRelativeCondExp.integrableOn`:
   inheritance of integrability.
 * `TauCeti.IsRelativeCondExp.ae_eq`: uniqueness.
-* `TauCeti.ae_le_of_forall_subset_setIntegral_le`: comparison of real functions from their set
-  integrals on the measurable subsets of the pieces of a cover.
 * `TauCeti.IsRelativeCondExp.ae_le`, `TauCeti.IsRelativeCondExp.ae_norm_le`: order preservation
   and the norm inequality.
 * `TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`: conditional monotone
@@ -408,42 +407,8 @@ end IsRelativeCondExp
 
 section Order
 
-variable {m m0 : MeasurableSpace α} {μ : Measure α}
-
-/-- **Positivity from set integrals on a cover.** Let `g` be a real function that is almost
-everywhere equal to a strongly `m`-measurable function and integrable on each set of a countable
-`m`-measurable cover `A` of the space. If `∫_s g ≥ 0` for every `m`-measurable subset `s` of a set
-of the cover, then `g ≥ 0` almost everywhere. The trimmed measure `μ.trim hm` need not be
-σ-finite. -/
-theorem ae_nonneg_of_forall_subset_setIntegral_nonneg (hm : m ≤ m0) {g : α → ℝ}
-    (hgm : AEStronglyMeasurable[m] g μ) {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n))
-    (hAU : ⋃ n, A n = univ) (hgA : ∀ n, IntegrableOn g (A n) μ)
-    (hg : ∀ n s, MeasurableSet[m] s → s ⊆ A n → 0 ≤ ∫ x in s, g x ∂μ) : 0 ≤ᵐ[μ] g := by
-  rw [← Measure.restrict_univ (μ := μ), ← hAU, EventuallyLE, ae_restrict_iUnion_iff]
-  -- On `A n`, apply the criterion for integrable functions to the restriction of `μ` to `A n`.
-  refine fun n ↦ ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable hm (hgA n)
-    hgm.restrict fun s hs _ ↦ ?_
-  rw [Measure.restrict_restrict (hm _ hs)]
-  exact hg n _ (hs.inter (hA n)) inter_subset_right
-
-/-- **Comparison from set integrals on a cover.** Let `g` and `k` be real functions that are almost
-everywhere equal to strongly `m`-measurable functions and integrable on each set of a countable
-`m`-measurable cover `A` of the space. If `∫_s g ≤ ∫_s k` for every `m`-measurable subset `s` of a
-set of the cover, then `g ≤ k` almost everywhere. The trimmed measure `μ.trim hm` need not be
-σ-finite. -/
-theorem ae_le_of_forall_subset_setIntegral_le (hm : m ≤ m0) {g k : α → ℝ}
-    (hgm : AEStronglyMeasurable[m] g μ) (hkm : AEStronglyMeasurable[m] k μ) {A : ℕ → Set α}
-    (hA : ∀ n, MeasurableSet[m] (A n)) (hAU : ⋃ n, A n = univ)
-    (hgA : ∀ n, IntegrableOn g (A n) μ) (hkA : ∀ n, IntegrableOn k (A n) μ)
-    (hgk : ∀ n s, MeasurableSet[m] s → s ⊆ A n → ∫ x in s, g x ∂μ ≤ ∫ x in s, k x ∂μ) :
-    g ≤ᵐ[μ] k := by
-  rw [← eventually_sub_nonneg]
-  refine ae_nonneg_of_forall_subset_setIntegral_nonneg hm (hkm.sub hgm) hA hAU
-    (fun n ↦ (hkA n).sub (hgA n)) fun n s hs hsA ↦ ?_
-  rw [Pi.sub_def, integral_sub ((hkA n).mono_set hsA) ((hgA n).mono_set hsA), sub_nonneg]
-  exact hgk n s hs hsA
-
-variable [NormedSpace ℝ E] [CompleteSpace E] {hm : m ≤ m0}
+variable {m m0 : MeasurableSpace α} {μ : Measure α} [NormedSpace ℝ E] [CompleteSpace E]
+  {hm : m ≤ m0}
 
 namespace IsRelativeCondExp
 
@@ -553,9 +518,7 @@ theorem ae_monotone_and_tendsto_of_monotone {f g : ℕ → α → ℝ} {F G : α
       rw [hfg, hG.setIntegral_eq_of_integrableOn (hC j) (hC0 j).2]
       exact integral_tendsto_of_tendsto_of_monotone (fun n ↦ hfC n j) (hC0 j).2
         (ae_restrict_of_ae hmono) (ae_restrict_of_ae hlim)
-    have h0 := (integral_eq_zero_iff_of_nonneg_ae (eventually_sub_nonneg.2 (ae_restrict_of_ae hLG))
-      (hGC.sub hLC)).1 (by rw [Pi.sub_def, integral_sub hGC hLC, hint, sub_self])
-    filter_upwards [h0] with x hx using sub_eq_zero.1 hx
+    exact ((integral_eq_iff_of_ae_le hLC hGC (ae_restrict_of_ae hLG)).1 hint).symm
   have hGL' : G =ᵐ[μ] L := by
     rw [← Measure.restrict_univ (μ := μ), ← hCU]
     exact (ae_restrict_iUnion_iff _ _).2 hGL
