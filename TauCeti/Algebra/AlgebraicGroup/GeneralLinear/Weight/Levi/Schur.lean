@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Dual
 
@@ -22,6 +23,7 @@ mapping the matrices to another coefficient ring.
 This is the block-diagonal version of the spanning argument in Benson and Doty,
 *Schur–Weyl duality over finite fields*, and corresponds to
 `New.Average.eq_top_of_schurMap_eq_leviMonomialValues` in lsernau/grh-lean at `72fead1`.
+The column map corresponds to `New.Average.tensorOrbit` in the same source.
 -/
 
 public noncomputable section
@@ -63,6 +65,17 @@ theorem blockSchurMap_apply (w : n → α)
       ⟨rename Subtype.val ((weightLeviPolynomialGenericMatrix R w).kroneckerPower (Fin d) a b),
         by exact rename_kroneckerPower_mem_homogeneousSubmodule w a b⟩ := (rfl)
 
+/-- Extract a column of the Schur map as a linear function of its input. -/
+def blockSchurColumn (w : n → α) (a : Fin d → n) :
+    Module.Dual R (homogeneousSubmodule (n × n) R d) →ₗ[R] ((Fin d → n) → R) :=
+  (LinearMap.proj a ∘ₗ (Matrix.colLinearEquiv (Fin d → n) (Fin d → n) R R).toLinearMap) ∘ₗ
+    blockSchurMap w d
+
+/-- Evaluate a Schur column by taking the corresponding column of the Schur matrix. -/
+@[simp] theorem blockSchurColumn_apply (w : n → α) (a : Fin d → n)
+    (l : Module.Dual R (homogeneousSubmodule (n × n) R d)) :
+    blockSchurColumn w a l = (blockSchurMap w d l).col a := (rfl)
+
 /-- The Schur map sends evaluation at ambient coordinates to the Kronecker power of the
 block-diagonal matrix specified by those coordinates. -/
 @[simp]
@@ -81,9 +94,9 @@ private theorem range_blockSchurMap_aeval (w : n → α) (ι : W →+* R) (d : �
       blockSchurMap w d ((aeval (ι ∘ y.val)).toLinearMap.comp
         (homogeneousSubmodule (n × n) R d).subtype)) =
     Set.range (fun g : TauCeti.leviSubgroup w W ↦
-      ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d)) := by
+      leviKroneckerPower w ι d g) := by
   ext A
-  simp only [Set.mem_range, blockSchurMap_aeval, Function.comp_assoc,
+  simp only [Set.mem_range, blockSchurMap_aeval, leviKroneckerPower_apply, Function.comp_assoc,
     weightLeviPolynomialGenericMatrix_map_eval_comp]
   constructor
   · rintro ⟨y, rfl⟩
@@ -112,7 +125,7 @@ theorem eq_top_of_blockSchurMap_eq_kroneckerPower_leviSubgroup [IsLocalRing W]
     (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W))
     (S : Submodule R (Module.Dual R (homogeneousSubmodule (n × n) R d)))
     (hS : ∀ l (g : TauCeti.leviSubgroup w W), blockSchurMap w d l =
-      ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d) → l ∈ S) : S = ⊤ := by
+      leviKroneckerPower w ι d g → l ∈ S) : S = ⊤ := by
   have hdet : (rename Subtype.val (weightLeviPolynomialGenericMatrix W w).det).IsHomogeneous
       (Fintype.card n) := by
     apply IsHomogeneous.rename_isHomogeneous
@@ -120,7 +133,7 @@ theorem eq_top_of_blockSchurMap_eq_kroneckerPower_leviSubgroup [IsLocalRing W]
       (isHomogeneous_weightLeviPolynomialGenericMatrix w)
   have hrange := range_blockSchurMap_aeval w ι d
   have hn := Set.range_nonempty (fun g : TauCeti.leviSubgroup w W ↦
-    ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d))
+    leviKroneckerPower w ι d g)
   rw [← hrange, Set.range_nonempty_iff_nonempty] at hn
   obtain ⟨y₀⟩ := hn
   apply top_le_iff.mp
@@ -136,7 +149,7 @@ theorem span_kroneckerPower_leviSubgroup_eq_range [IsLocalRing W]
     (w : n → α) (ι : W →+* R)
     (hcard : ((d + Fintype.card n : ℕ) : Cardinal) ≤ Cardinal.mk (IsLocalRing.ResidueField W)) :
     Submodule.span R (Set.range fun g : TauCeti.leviSubgroup w W ↦
-      ((g.val : Matrix n n W).map ι).kroneckerPower (Fin d)) =
+      leviKroneckerPower w ι d g) =
       LinearMap.range (blockSchurMap w d) := by
   apply le_antisymm
   · rw [← range_blockSchurMap_aeval]
