@@ -16,12 +16,17 @@ import TauCeti.MeasureTheory.Integral.Pi
 On a finite product of probability spaces, an a.e. nonnegative, a.e. strongly measurable
 function with integrable `x log x` transform has entropy at most the sum of the mean entropies
 of its coordinate sections. Each section fixes the other coordinates using `Function.update`.
+In the entropy method for product concentration, this reduces a bound on the entropy of an
+exponential moment's integrand `exp (t * f)` to bounds on its one-coordinate sections.
 
 ## Main results
 
 * `TauCeti.entropyAlong`: entropy of the section in one coordinate.
 * `TauCeti.integrable_entropyAlong`: integrability of the section entropies.
-* `TauCeti.ae_entropyAlong_nonneg`: nonnegativity of the section entropies.
+* `TauCeti.ae_entropyAlong_nonneg`: almost-everywhere nonnegativity of the section entropies
+  under the product measure.
+* `TauCeti.integral_entropyAlong`: the mean section entropy as a difference of joint and
+  marginal `x log x` integrals, as used in Han's inequality.
 * `TauCeti.entropy_pi_le_sum_integral` and `TauCeti.entropy_pi_le`:
   finite-product subadditivity, in real and extended nonnegative form.
 
@@ -68,7 +73,25 @@ theorem entropyAlong_def (μ : ∀ i, Measure (α i)) (f : (∀ i, α i) → ℝ
     entropyAlong μ f i (Function.update x i y) = entropyAlong μ f i x := by
   simp only [entropyAlong_def, Function.update_idem]
 
+/-- A constant function has zero section entropy along a probability factor. -/
+@[simp] theorem entropyAlong_const (μ : ∀ i, Measure (α i)) (i : ι) [IsProbabilityMeasure (μ i)]
+    (c : ℝ) (x : ∀ i, α i) : entropyAlong μ (fun _ ↦ c) i x = 0 := by
+  rw [entropyAlong_def, entropy_const_of_isProbabilityMeasure]
+
 variable [Fintype ι]
+
+/-- Almost-everywhere equal functions under the product measure have almost-everywhere equal
+coordinate section entropies under that measure. -/
+theorem entropyAlong_congr_ae (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
+    {f g : (∀ i, α i) → ℝ} (h : f =ᵐ[Measure.pi μ] g) :
+    entropyAlong μ f i =ᵐ[Measure.pi μ] entropyAlong μ g i := by
+  have hupdate : QuasiMeasurePreserving (fun p : (∀ j, α j) × α i ↦ Function.update p.1 i p.2)
+      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) := by
+    refine ⟨measurable_update'.aemeasurable, ?_⟩
+    rw [map_update_prod_pi]
+    exact Measure.smul_absolutelyContinuous
+  filter_upwards [ae_ae_of_ae_prod (hupdate.ae h)] with x hx
+  simp only [entropyAlong_def, entropy_congr_ae (μ i) hx]
 
 /-- The coordinate section entropy of a possibly signed, a.e. strongly measurable function is
 integrable when its `x log x` transform is integrable under the finite product measure. -/
@@ -82,18 +105,35 @@ theorem integrable_entropyAlong (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMea
   exact integrable_entropy_prod_left _ _ _ hgl
     (integrable_marginal_mul_log_left _ _ hg hgl)
 
-omit [Fintype ι] in
-/-- The entropy along a probability factor is a.e. nonnegative if the refreshed function is
-nonnegative and a.e. strongly measurable, with integrable `x log x` transform. -/
-theorem ae_entropyAlong_nonneg (μ : ∀ i, Measure (α i)) (i : ι)
-    [IsProbabilityMeasure (μ i)] {P : Measure (∀ i, α i)} {f : (∀ i, α i) → ℝ}
-    (hnonneg : ∀ᵐ p ∂P.prod (μ i), 0 ≤ f (Function.update p.1 i p.2))
-    (hf : AEStronglyMeasurable (fun p ↦ f (Function.update p.1 i p.2)) (P.prod (μ i)))
-    (hlog : Integrable (fun p ↦ f (Function.update p.1 i p.2) *
-      Real.log (f (Function.update p.1 i p.2))) (P.prod (μ i))) :
-    0 ≤ᵐ[P] entropyAlong μ f i := by
-  have hsectionLog := ((integrable_prod_iff hlog.aestronglyMeasurable).mp hlog).1
-  filter_upwards [ae_ae_of_ae_prod hnonneg, hf.prodMk_left, hsectionLog] with x hx hxi hli
+/-- The mean entropy of sections along a probability factor equals the integral of `f log f`
+minus the integral of the same transform of the marginal obtained by averaging over that factor.
+Both integrals are under the product measure. -/
+theorem integral_entropyAlong (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (μ i)]
+    (i : ι) [IsProbabilityMeasure (μ i)] {f : (∀ i, α i) → ℝ}
+    (hf : AEStronglyMeasurable f (Measure.pi μ))
+    (hlog : Integrable (fun x ↦ f x * Real.log (f x)) (Measure.pi μ)) :
+    (∫ x, entropyAlong μ f i x ∂Measure.pi μ) =
+      (∫ x, f x * Real.log (f x) ∂Measure.pi μ) -
+        ∫ x, (∫ y, f (Function.update x i y) ∂μ i) *
+          Real.log (∫ y, f (Function.update x i y) ∂μ i) ∂Measure.pi μ := by
+  have hg := integrable_comp_update_prod μ i (hf.integrable_of_integrable_mul_log hlog)
+  have hgl := integrable_comp_update_prod μ i hlog
+  have hmarg := integrable_marginal_mul_log_left _ _ hg hgl
+  simp only [entropyAlong_def, entropy_def]
+  rw [integral_sub hgl.integral_prod_left hmarg, integral_integral_update_pi μ i hlog]
+
+/-- Along a probability factor, the section entropy is nonnegative almost everywhere under
+the product measure if `f` is nonnegative and strongly measurable almost everywhere and its
+`x log x` transform is integrable under that same measure. -/
+theorem ae_entropyAlong_nonneg (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) [IsProbabilityMeasure (μ i)] {f : (∀ i, α i) → ℝ}
+    (hnonneg : 0 ≤ᵐ[Measure.pi μ] f) (hf : AEStronglyMeasurable f (Measure.pi μ))
+    (hlog : Integrable (fun x ↦ f x * Real.log (f x)) (Measure.pi μ)) :
+    0 ≤ᵐ[Measure.pi μ] entropyAlong μ f i := by
+  have hupdate := (measurePreserving_update_prod_pi μ i).quasiMeasurePreserving
+  have hsectionLog := (integrable_comp_update_prod μ i hlog).prod_right_ae
+  filter_upwards [ae_ae_of_ae_prod (hupdate.ae hnonneg),
+    (hf.comp_quasiMeasurePreserving hupdate).prodMk_left, hsectionLog] with x hx hxi hli
   have hsection := hxi.integrable_of_integrable_mul_log hli
   exact entropy_nonneg (μ i) hx hsection hli
 
@@ -214,11 +254,7 @@ theorem entropy_pi_le (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure 
     (hlog : Integrable (fun x ↦ f x * Real.log (f x)) (Measure.pi μ)) :
     ENNReal.ofReal (entropy (Measure.pi μ) f) ≤
       ∑ i, ∫⁻ x, ENNReal.ofReal (entropyAlong μ f i x) ∂Measure.pi μ := by
-  have hpos i : 0 ≤ᵐ[Measure.pi μ] entropyAlong μ f i := by
-    have hrefresh := TauCeti.measurePreserving_update_prod_pi μ i
-    exact ae_entropyAlong_nonneg μ i (hrefresh.quasiMeasurePreserving.ae hnonneg)
-      (hf.comp_quasiMeasurePreserving hrefresh.quasiMeasurePreserving)
-      (hrefresh.integrable_comp_of_integrable hlog)
+  have hpos i := ae_entropyAlong_nonneg μ i hnonneg hf hlog
   simp_rw [← ofReal_integral_eq_lintegral_ofReal (integrable_entropyAlong μ hf hlog _) (hpos _)]
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg_of_ae (hpos i)]
   exact ENNReal.ofReal_le_ofReal (entropy_pi_le_sum_integral μ hnonneg hf hlog)
