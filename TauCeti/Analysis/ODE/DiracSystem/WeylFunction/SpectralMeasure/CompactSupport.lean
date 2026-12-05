@@ -54,25 +54,14 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {t : ℝ}
 
-/-- If `f` is continuous and `‖f x‖ ≥ e^{-c}` on the real axis, then `dx / |f(x)|²` is
-Poisson-finite. -/
-private theorem isPoissonFinite_withDensity_inv_norm_sq_of_le {f : ℂ → ℂ} (hf : Continuous f)
-    {c : ℝ} (h : ∀ x : ℝ, Real.exp (-c) ≤ ‖f x‖) :
-    IsPoissonFinite (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖f x‖ ^ 2)⁻¹) := by
-  refine isPoissonFinite_withDensity_ofReal <| Integrable.of_bound
-    ((hf.comp continuous_ofReal).norm.pow 2).measurable.inv.aestronglyMeasurable
-    (Real.exp (2 * c)) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
-  calc (‖f x‖ ^ 2)⁻¹ ≤ (Real.exp (-c) ^ 2)⁻¹ := by gcongr; exact h x
-    _ = Real.exp (2 * c) := by rw [← Real.exp_natCast_mul, ← Real.exp_neg]; ring_nf
-
 /-- The measure `dx / |E(t, x)|²` is Poisson-finite. -/
 theorem isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehler
     (hq : IntegrableOn q (uIcc 0 t)) :
     IsPoissonFinite
       (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹) :=
-  isPoissonFinite_withDensity_inv_norm_sq_of_le (differentiable_diracHermiteBiehler hq).continuous
-    (exp_neg_le_norm_diracHermiteBiehler_ofReal hq)
+  isPoissonFinite_withDensity_inv_norm_sq_of_le
+    ((differentiable_diracHermiteBiehler hq).continuous.comp continuous_ofReal).aestronglyMeasurable
+    (Real.exp_pos _) (exp_neg_le_norm_diracHermiteBiehler_ofReal hq)
 
 /-- The measure `dx / |E~(t, x)|²` is Poisson-finite. -/
 theorem isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehlerDirichlet
@@ -80,8 +69,9 @@ theorem isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehlerDirichlet
     IsPoissonFinite (volume.withDensity fun x : ℝ ↦
       ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹) :=
   isPoissonFinite_withDensity_inv_norm_sq_of_le
-    (differentiable_diracHermiteBiehlerDirichlet hq).continuous
-    (exp_neg_le_norm_diracHermiteBiehlerDirichlet_ofReal hq)
+    ((differentiable_diracHermiteBiehlerDirichlet hq).continuous.comp
+      continuous_ofReal).aestronglyMeasurable
+    (Real.exp_pos _) (exp_neg_le_norm_diracHermiteBiehlerDirichlet_ofReal hq)
 
 /-- **The Neumann spectral measure of a compactly supported potential.** If `q` is locally
 integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)` for some `T ≥ 0`, then
@@ -106,7 +96,7 @@ theorem im_diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0
       (fun w hw ↦ (hd w hw).continuousAt.continuousWithinAt)
       (fun w hw ↦ by
         rw [neg_div, norm_neg]
-        exact norm_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_le hqT hT hw)
+        exact norm_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_le hqT hT (le_of_lt hw))
       (fun x ↦ (him x).symm ▸ by positivity) hz]
   simp_rw [him]
 

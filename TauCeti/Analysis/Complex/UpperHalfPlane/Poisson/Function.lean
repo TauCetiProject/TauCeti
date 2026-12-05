@@ -42,6 +42,8 @@ times the density of the Poisson measure:
 * `TauCeti.upperHalfPlanePoissonIntegralFun_const`: `P[c] = c` on the upper half-plane.
 * `TauCeti.lpPairing_upperHalfPlanePoissonKernel`: on `L^p` with `1 ≤ p`, `P[h](z)` is the Hölder
   pairing of `h` with the Poisson kernel, so it is a continuous linear functional of `h`.
+* `TauCeti.isPoissonFinite_withDensity_inv_norm_sq_of_le`: if `‖h‖ ≥ δ > 0` on `ℝ`, then
+  `dx / |h(x)|²` is Poisson-finite.
 * `TauCeti.enorm_upperHalfPlanePoissonIntegralFun_le`: `P[h]` is dominated by the Poisson integral
   of the measure `|h| dx`.
 * `TauCeti.integrable_upperHalfPlanePoissonKernel_smul`: for `h ∈ L¹(Π)` the integrand of `P[h]` is
@@ -146,6 +148,19 @@ theorem isPoissonFinite_withDensity_ofReal {f : ℝ → ℝ}
     IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) :=
   (isPoissonFinite_withDensity_enorm hf).mono
     (withDensity_mono (.of_forall fun x ↦ Real.ofReal_le_eNorm (f x)))
+
+/-- If `h` is measurable and `‖h x‖ ≥ δ > 0` on the real axis, then the measure `dx / |h(x)|²` is
+Poisson-finite. -/
+theorem isPoissonFinite_withDensity_inv_norm_sq_of_le {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} (hh : AEStronglyMeasurable h upperHalfPlanePoissonMeasure) {δ : ℝ} (hδ : 0 < δ)
+    (hle : ∀ x, δ ≤ ‖h x‖) :
+    IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (‖h x‖ ^ 2)⁻¹) := by
+  refine isPoissonFinite_withDensity_ofReal <| Integrable.of_bound
+    (hh.norm.aemeasurable.pow_const 2).inv.aestronglyMeasurable (δ ^ 2)⁻¹
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exact hle x
 
 /-- **`P[h]` is dominated by the Poisson integral of `|h| dx`.** On the open upper half-plane,
 `‖P[h](z)‖ₑ ≤ ∫ P(z, x) |h(x)| dx`. -/

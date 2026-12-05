@@ -12,10 +12,10 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 /-!
 # Bounded holomorphic functions continuous up to the boundary
 
-Let `G` be bounded on the closed upper half-plane, holomorphic on the open one and continuous on
-the closed one, with `Im G ≥ 0` on the real axis. Then `Im G` is the Poisson integral of the
-measure `Im G(x) dx`. This identifies the measure of the Poisson representation of `Im G` when the
-boundary values are attained continuously.
+Let `G` be bounded and holomorphic on the open upper half-plane and continuous on the closed one,
+with `Im G ≥ 0` on the real axis. Then `Im G` is the Poisson integral of the measure `Im G(x) dx`.
+This identifies the measure of the Poisson representation of `Im G` when the boundary values are
+attained continuously.
 
 ## Main results
 
@@ -37,21 +37,19 @@ private theorem continuous_comp_ofReal_of_continuousOn (hc : ContinuousOn G {z :
     Continuous fun x : ℝ ↦ G x :=
   hc.comp_continuous continuous_ofReal fun _ ↦ by simp
 
-/-- **Poisson representation with continuous boundary values.** If `G` is bounded on the closed
-upper half-plane, holomorphic on the open one and continuous on the closed one, with `Im G ≥ 0`
-on the real axis, then `Im G(z) = P[Im G(x) dx](z)` on the upper half-plane. -/
+/-- **Poisson representation with continuous boundary values.** If `G` is bounded and holomorphic
+on the open upper half-plane and continuous on the closed one, with `Im G ≥ 0` on the real axis,
+then `Im G(z) = P[Im G(x) dx](z)` on the upper half-plane. -/
 theorem im_eq_upperHalfPlanePoissonIntegral_withDensity_of_continuousOn
     (hG : DifferentiableOn ℂ G upperHalfPlaneSet) (hc : ContinuousOn G {z : ℂ | 0 ≤ z.im})
-    (hS : ∀ z : ℂ, 0 ≤ z.im → ‖G z‖ ≤ S) (hpos : ∀ x : ℝ, 0 ≤ (G x).im) {z : ℂ}
+    (hS : ∀ z ∈ upperHalfPlaneSet, ‖G z‖ ≤ S) (hpos : ∀ x : ℝ, 0 ≤ (G x).im) {z : ℂ}
     (hz : z ∈ upperHalfPlaneSet) :
     (G z).im =
       upperHalfPlanePoissonIntegral (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (G x).im) z := by
   have hb : upperHalfPlaneBoundaryFun G = fun x : ℝ ↦ G x :=
     funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hc)
-  have hrep := eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun hG
-    (fun w hw ↦ hS w (le_of_lt hw)) hz
-  have hint := integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hG
-    (fun w hw ↦ hS w (le_of_lt hw))
+  have hrep := eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun hG hS hz
+  have hint := integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hG hS
   rw [hb] at hrep hint
   have hm : AEMeasurable fun x : ℝ ↦ (G x).im :=
     (continuous_im.comp (continuous_comp_ofReal_of_continuousOn hc)).aemeasurable
