@@ -189,14 +189,13 @@ theorem galoisEquiv_symm_sub_pow_mem_maximalIdeal {σ : PadicAlgCl p ≃ₐ[K] P
       have hx' : x ∈ (NormedField.valuation (K := PadicAlgCl p)).valuationSubring :=
         Valued.integer.mem_iff_norm_le_one.mpr
           (by rwa [← UniformSpace.Completion.norm_coe])
-      obtain ⟨_, hmax⟩ := ValuationSubring.mem_nonunits_iff_exists_mem_maximalIdeal.mp
-        (ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx')
+      have hnu := ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx'
       have hv : ‖σ⁻¹ x - x ^ p ^ n‖ < 1 := by
         have hlt :=
           (Valuation.valuationSubring.integers NormedField.valuation).norm_algebraMap_lt_one_iff.mpr
-            (mem_nonunits_iff.mp ((IsLocalRing.mem_maximalIdeal _).mp hmax))
-        rw [ValuationSubring.algebraMap_apply, Subtype.coe_mk, AlgEquiv.smul_def] at hlt
-        exact hlt
+            ((ValuationSubring.coe_mem_nonunits_iff
+              (a := ⟨_, ValuationSubring.nonunits_subset hnu⟩)).mp hnu)
+        simpa [AlgEquiv.smul_def] using hlt
       have hcoe : σ⁻¹ • (x : ℂ_[p]) - (x : ℂ_[p]) ^ p ^ n =
           ((σ⁻¹ x - x ^ p ^ n : PadicAlgCl p) : ℂ_[p]) := by
         rw [UniformSpace.Completion.algEquiv_smul_coe]
