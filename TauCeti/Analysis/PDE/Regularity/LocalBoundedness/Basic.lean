@@ -92,23 +92,6 @@ namespace PDE
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
 
-private theorem value_restrictL_ae_ball_half_and_setIntegral_comp_eq
-    {Omega : Opens (EuclideanSpace ℝ ι)} (u : W1p mu Omega 2) {x₀ : EuclideanSpace ℝ ι} {R : ℝ}
-    (hball : Metric.ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (f : ℝ → ℝ) :
-    let U : Opens (EuclideanSpace ℝ ι) := ⟨Metric.ball x₀ R, Metric.isOpen_ball⟩
-    (W1p.value (W1p.restrictL (U := U) hball u) =ᵐ[mu.restrict (Metric.ball x₀ (R / 2))]
-      W1p.value u) ∧
-      ∫ x in Metric.ball x₀ R, f (W1p.value (W1p.restrictL (U := U) hball u) x) ∂mu =
-        ∫ x in Metric.ball x₀ R, f (W1p.value u x) ∂mu := by
-  let U : Opens (EuclideanSpace ℝ ι) := ⟨Metric.ball x₀ R, Metric.isOpen_ball⟩
-  have hw : W1p.value (W1p.restrictL (U := U) hball u) =ᵐ[mu.restrict (Metric.ball x₀ R)]
-      W1p.value u :=
-    W1p.value_restrictL_ae (U := U) hball u
-  have hhalf : Metric.ball x₀ (R / 2) ⊆ Metric.ball x₀ R := fun x hx =>
-    Metric.mem_ball.2 (by linarith [Metric.mem_ball.1 hx, @dist_nonneg _ _ x x₀])
-  exact ⟨ae_restrict_of_ae_restrict_of_subset hhalf hw,
-    integral_congr_ae (hw.mono fun _ hx => congrArg f hx)⟩
-
 /-! ### Local boundedness of weak subsolutions and solutions in `L²` -/
 
 section L2
