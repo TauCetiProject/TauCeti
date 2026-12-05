@@ -6,28 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
 # Elliptic functions
 
 `PeriodPair.IsEllipticFunction` expresses meromorphy on `ℂ` and periodicity under every vector
 of a period lattice. `PeriodPair.IsEllipticFunction.deriv` shows that differentiation preserves
-ellipticity, using `Meromorphic.deriv` and the derivative rule for translations.
+ellipticity, using `Meromorphic.deriv` and `Function.Periodic.deriv`.
 -/
 
 public section
-
-namespace Function.Periodic
-
-/-- The derivative of a periodic function is periodic with the same period. -/
-theorem deriv {f : ℂ → ℂ} {a : ℂ} (hf : Function.Periodic f a) :
-    Function.Periodic (deriv f) a := by
-  intro z
-  have htranslate : (fun w ↦ f (w + a)) = f := funext hf
-  rw [← deriv_comp_add_const, htranslate]
-
-end Function.Periodic
 
 namespace PeriodPair
 
@@ -46,7 +35,7 @@ protected theorem IsEllipticFunction.deriv {L : PeriodPair} {f : ℂ → ℂ}
   exact fun l hl => (hf.periodic l hl).deriv
 
 /-- Ellipticity is equivalent to meromorphy and periodicity under every lattice vector. -/
-theorem isEllipticFunction_iff {L : PeriodPair} {f : ℂ → ℂ} :
+@[simp] theorem isEllipticFunction_iff {L : PeriodPair} {f : ℂ → ℂ} :
     L.IsEllipticFunction f ↔ Meromorphic f ∧ ∀ l ∈ L.lattice, Function.Periodic f l :=
   ⟨fun hf => ⟨hf.meromorphic, hf.periodic⟩, fun h => ⟨h.1, h.2⟩⟩
 
