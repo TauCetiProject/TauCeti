@@ -67,7 +67,7 @@ theorem summable_norm_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜
     (hq : ‖q‖ < 1) (hz : ‖z‖ < 1) :
     Summable fun n : ℕ => ‖qPochhammer a q n * z ^ n / qPochhammer q q n‖ := by
   exact (summable_norm_sum_mul_antidiagonal_of_summable_norm
-    (summable_norm_euler_qPochhammer_term hq (a * z))
+    (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq (a * z))
     (summable_norm_pow_div_qPochhammer hq hz)).congr fun n =>
       congrArg norm (sum_antidiagonal_eq_qPochhammer_mul_pow_div_qPochhammer a hq z n)
 
@@ -79,7 +79,7 @@ theorem hasSum_qPochhammer_mul_pow_div_qPochhammer (a : 𝕜) {q z : 𝕜}
     HasSum (fun n : ℕ => qPochhammer a q n * z ^ n / qPochhammer q q n)
       ((∏' n : ℕ, (1 - (a * z) * q ^ n)) / ∏' n : ℕ, (1 - z * q ^ n)) := by
   have h := hasSum_sum_range_mul_of_summable_norm
-    (summable_norm_euler_qPochhammer_term hq (a * z))
+    (summable_norm_neg_one_pow_mul_pow_choose_two_mul_pow_div_qPochhammer hq (a * z))
     (summable_norm_pow_div_qPochhammer hq hz)
   rw [(hasSum_tprod_one_sub_mul_pow hq (a * z)).tsum_eq,
     (hasSum_inv_tprod_one_sub_mul_pow hq hz).tsum_eq, ← div_eq_mul_inv] at h
