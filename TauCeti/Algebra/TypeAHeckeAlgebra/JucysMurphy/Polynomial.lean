@@ -10,7 +10,8 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.StandardTableau.Content
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
-import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.FieldTheory.Minpoly.Field
 
@@ -92,6 +93,20 @@ theorem eval_jucysMurphyContentPolynomial_eq_zero_iff [IsDomain R]
   classical
   simp [jucysMurphyContentPolynomial, Polynomial.eval_prod, Finset.prod_eq_zero_iff, sub_eq_zero]
 
+private theorem map_aeval_jucysMurphyContentPolynomial {S : Type*} [CommRing S]
+    [Algebra R S] {q : Rˣ} {q' : Sˣ} (h : algebraMap R S q = q') (i : Fin n) :
+    map n h (aeval (jucysMurphy q i) (jucysMurphyContentPolynomial q i)) =
+      aeval (jucysMurphy q' i) (jucysMurphyContentPolynomial q' i) := by
+  have ht := map_aeval_eq_aeval_map (φ := algebraMap R S)
+    (ψ := (map n h).toRingHom) (by
+      apply RingHom.ext
+      intro a
+      exact ((map n h).commutes a).symm)
+    (jucysMurphyContentPolynomial q i) (jucysMurphy q i)
+  have hq : Units.map (algebraMap R S : R →* S) q = q' := Units.ext h
+  simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_jucysMurphy,
+    map_jucysMurphyContentPolynomial, hq] using ht
+
 private theorem aeval_jucysMurphyContentPolynomial_of_separated {K : Type*} [Field K]
     (q : Kˣ) (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
     (i : Fin n) :
@@ -99,53 +114,21 @@ private theorem aeval_jucysMurphyContentPolynomial_of_separated {K : Type*} [Fie
   classical
   apply (seminormalPiEquiv hn).injective
   rw [map_zero, ← aeval_algHom_apply]
-  ext μ s t
-  have hdiag := aeval_algHom_apply (Matrix.diagonalAlgHom K)
-    (fun t : StandardYoungTableau (YoungDiagram.ofPartition μ) =>
-      ((q ^ (2 * labelContent t.toTableau
-        (Fin.cast (YoungDiagram.card_ofPartition μ).symm i)) : Kˣ) : K))
-    (jucysMurphyContentPolynomial q i)
+  funext μ
+  let d := fun t : StandardYoungTableau (YoungDiagram.ofPartition μ) =>
+    ((q ^ (2 * labelContent t.toTableau
+      (Fin.cast (YoungDiagram.card_ofPartition μ).symm i)) : Kˣ) : K)
   have hμ := aeval_algHom_apply
     (Pi.evalAlgHom K (fun μ : n.Partition => Matrix
       (StandardYoungTableau (YoungDiagram.ofPartition μ))
       (StandardYoungTableau (YoungDiagram.ofPartition μ)) K) μ)
     (seminormalPiEquiv hn (jucysMurphy q i)) (jucysMurphyContentPolynomial q i)
   simp only [Pi.evalAlgHom_apply] at hμ
-  simp only [Matrix.diagonalAlgHom_apply] at hdiag
-  rw [seminormalPiEquiv_jucysMurphy, hdiag] at hμ
-  have hzero : (aeval (fun t : StandardYoungTableau (YoungDiagram.ofPartition μ) =>
-      ((q ^ (2 * labelContent t.toTableau
-        (Fin.cast (YoungDiagram.card_ofPartition μ).symm i)) : Kˣ) : K))
-      (jucysMurphyContentPolynomial q i)) = 0 := by
+  rw [← hμ, seminormalPiEquiv_jucysMurphy, Matrix.aeval_diagonal]
+  have hzero : (fun t => (jucysMurphyContentPolynomial q i).eval (d t)) = 0 := by
     funext t
-    rw [aeval_pi]
     exact (eval_jucysMurphyContentPolynomial_eq_zero_iff q i _).mpr ⟨μ, t, rfl⟩
-  simp only [hzero, Pi.zero_def, Matrix.diagonal_zero] at hμ
-  exact congrFun (congrFun hμ.symm s) t
-
-private theorem generic_quantumIntegers_ne_zero (d : ℕ) (hd : 0 < d) :
-    additiveContent
-      (((Units.map
-        (algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ))).toMonoidHom
-        (LaurentPolynomial.genericUnit ℤ) : (FractionRing (LaurentPolynomial ℤ))ˣ) :
-          FractionRing (LaurentPolynomial ℤ)) ^ 2) d ≠ 0 := by
-  let A := LaurentPolynomial ℤ
-  let F := FractionRing A
-  let u := LaurentPolynomial.genericUnit ℤ
-  let v := Units.map (algebraMap A F).toMonoidHom u
-  intro hz
-  have heq := sub_one_mul_additiveContent (pow_ne_zero 2 v.ne_zero) (d : ℤ)
-  rw [hz, mul_zero, zpow_natCast, ← pow_mul] at heq
-  have heq' : (v : F) ^ (2 * d) = 1 := sub_eq_zero.mp heq.symm
-  have hpow : (algebraMap A F) (LaurentPolynomial.T ((2 * d : ℕ) : ℤ)) = (v : F) ^ (2 * d) := by
-    have hv : (v : F) = (algebraMap A F) (LaurentPolynomial.T 1) := by simp [v, u]
-    rw [hv, ← map_pow]
-    exact congrArg (algebraMap A F) (by rw [LaurentPolynomial.T_pow, mul_one])
-  have hne := LaurentPolynomial.T_sub_T_ne_zero (R := ℤ) (m := (2 * d : ℕ))
-    (n := 0) (by omega)
-  apply hne
-  apply IsFractionRing.injective A F
-  rw [map_sub, hpow, LaurentPolynomial.T_zero, map_one, heq', sub_self, map_zero]
+  exact (congrArg Matrix.diagonal hzero).trans Matrix.diagonal_zero
 
 private theorem aeval_jucysMurphyContentPolynomial_generic (i : Fin n) :
     aeval (jucysMurphy (LaurentPolynomial.genericUnit ℤ) i)
@@ -154,19 +137,18 @@ private theorem aeval_jucysMurphyContentPolynomial_generic (i : Fin n) :
   let F := FractionRing A
   let u := LaurentPolynomial.genericUnit ℤ
   let v := Units.map (algebraMap A F).toMonoidHom u
-  have hv : algebraMap A F (u : A) = (v : F) := rfl
+  have hv : algebraMap A F (u : A) = (v : F) := by simp [v]
   apply map_injective hv (IsFractionRing.injective A F)
-  rw [map_zero]
-  have ht := map_aeval_eq_aeval_map (φ := algebraMap A F)
-    (ψ := (map n hv).toRingHom) (by
-      apply RingHom.ext
-      intro a
-      exact ((map n hv).commutes a).symm)
-    (jucysMurphyContentPolynomial u i) (jucysMurphy u i)
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at ht
-  rw [map_jucysMurphy, map_jucysMurphyContentPolynomial] at ht
-  exact ht.trans (aeval_jucysMurphyContentPolynomial_of_separated v
-    (fun d hd _ => generic_quantumIntegers_ne_zero d hd) i)
+  rw [map_zero, map_aeval_jucysMurphyContentPolynomial]
+  apply aeval_jucysMurphyContentPolynomial_of_separated v
+  have hv' : (v : F) = laurentParameter F := by
+    simp only [v, u, A, F, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      LaurentPolynomial.genericUnit_val, laurentParameter_def]
+  have hg : IsGenericQuantumParameter (v : F) := by
+    rw [hv']
+    exact isGenericQuantumParameter_laurentParameter F
+  exact fun d hd _ => additiveContent_ne_zero_of_isGenericQuantumParameter
+    (hg.pow (by decide : 0 < 2)) hd
 
 /-- The content polynomial annihilates the actual Jucys–Murphy element over every
 commutative ring and unit parameter. No semisimplicity or separated-root assumption is needed. -/
@@ -185,16 +167,8 @@ theorem aeval_jucysMurphyContentPolynomial (q : Rˣ) (i : Fin n) :
     rw [RingHom.algebraMap_toAlgebra]
     exact congrArg Units.val hu
   have h := congrArg (map n hv) (aeval_jucysMurphyContentPolynomial_generic i)
-  have ht := map_aeval_eq_aeval_map (φ := algebraMap A R)
-    (ψ := (map n hv).toRingHom) (by
-      apply RingHom.ext
-      intro a
-      exact ((map n hv).commutes a).symm)
-    (jucysMurphyContentPolynomial u i) (jucysMurphy u i)
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at ht
-  rw [map_jucysMurphy, map_jucysMurphyContentPolynomial,
-    RingHom.algebraMap_toAlgebra, hu] at ht
-  exact ht.symm.trans (h.trans (map_zero _))
+  rw [map_aeval_jucysMurphyContentPolynomial, map_zero] at h
+  exact h
 
 /-- Every eigenvalue of `J_i` in any Hecke representation is a tableau content value,
 including in modular characteristic and at roots of unity. No finite-dimensionality or
