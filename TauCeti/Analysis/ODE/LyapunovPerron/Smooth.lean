@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Calculus.ContDiff.UniformOn
 public import TauCeti.Analysis.ODE.LyapunovPerron.Graph
 public import TauCeti.Analysis.ODE.LyapunovPerron.Linear
-import Mathlib.Analysis.Calculus.ImplicitContDiff
-import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
+import TauCeti.Analysis.Calculus.ImplicitFunction.FixedPoint
 
 /-!
 # Smooth dependence of Lyapunov--Perron solutions on the parameter
@@ -191,32 +191,26 @@ private theorem contDiffAt_of_eq_add_lyapunovPerronIntegralCLM {Q : Type*}
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have hn0 : ((m + 1 : ℕ) : WithTop ℕ∞) ≠ 0 := Nat.cast_ne_zero.2 m.succ_ne_zero
   set I := lyapunovPerronIntegralCLM A P hs hu hα
-  -- The equation `γ - (H q + I (Θ (q, γ))) = 0`, whose zeros are the solutions.
-  set F : Q × (ℝ≥0 →ᵇ X) → ℝ≥0 →ᵇ X := fun p ↦ p.2 - (H p.1 + I (Θ p))
-  have hF : ContDiffAt ℝ (m + 1 : ℕ) F (q₀, γ₀) :=
-    contDiffAt_snd.sub ((hH.contDiffAt.comp (q₀, γ₀) contDiffAt_fst).add
-      (I.contDiff.contDiffAt.comp (q₀, γ₀) hΘ))
+  -- The solutions are the fixed points of `Φ (q, ·)`, where `Φ (q, γ) = H q + I (Θ (q, γ))`.
+  set Φ : Q × (ℝ≥0 →ᵇ X) → ℝ≥0 →ᵇ X := fun p ↦ H p.1 + I (Θ p)
+  have hΦ : ContDiffAt ℝ (m + 1 : ℕ) Φ (q₀, γ₀) :=
+    (hH.contDiffAt.comp (q₀, γ₀) contDiffAt_fst).add (I.contDiff.contDiffAt.comp (q₀, γ₀) hΘ)
   have hΘd : HasFDerivAt Θ (fderiv ℝ Θ (q₀, γ₀)) (q₀, γ₀) :=
     (hΘ.differentiableAt hn0).hasFDerivAt
-  have hF' : HasFDerivAt F (snd ℝ Q (ℝ≥0 →ᵇ X) -
-      (fderiv ℝ H q₀ ∘L fst ℝ Q (ℝ≥0 →ᵇ X) + I ∘L fderiv ℝ Θ (q₀, γ₀))) (q₀, γ₀) :=
-    hasFDerivAt_snd.sub ((((hH.differentiable hn0) q₀).hasFDerivAt.comp (q₀, γ₀)
-      hasFDerivAt_fst).add (I.hasFDerivAt.comp (q₀, γ₀) hΘd))
+  have hΦ' : HasFDerivAt Φ (fderiv ℝ H q₀ ∘L fst ℝ Q (ℝ≥0 →ᵇ X) + I ∘L fderiv ℝ Θ (q₀, γ₀))
+      (q₀, γ₀) :=
+    (((hH.differentiable hn0) q₀).hasFDerivAt.comp (q₀, γ₀) hasFDerivAt_fst).add
+      (I.hasFDerivAt.comp (q₀, γ₀) hΘd)
   -- The partial derivative of `Θ` in `γ` has norm at most the Lipschitz constant `ε`.
   set D := fderiv ℝ Θ (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X)
   have hD : ‖D‖ ≤ ε := (hΘd.comp γ₀ (hasFDerivAt_prodMk_right q₀ γ₀)).le_of_lipschitz hΘε
-  have hinv : (fderiv ℝ F (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X)).IsInvertible := by
-    have hpartial : fderiv ℝ F (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X) = 1 - I ∘L D := by
-      rw [hF'.fderiv]
-      ext h : 1
-      simp [D]
-    rw [hpartial]
-    exact ⟨ContinuousLinearEquiv.ofUnit (isUnit_one_sub_of_norm_lt_one
-      (norm_lyapunovPerronIntegralCLM_comp_lt_one hs hu hα hsmall hD)).unit, rfl⟩
-  have hF0 : F (q₀, γ₀) = 0 := sub_eq_zero.2 hγ₀
-  refine (hF.contDiffAt_implicitFunction hn0 hinv).congr_of_eventuallyEq ?_
-  filter_upwards [hF.eventually_apply_implicitFunction hn0 hinv] with q hq
-  exact (hS q _ (sub_eq_zero.1 (hq.trans hF0))).symm
+  have hpartial : fderiv ℝ Φ (q₀, γ₀) ∘L inr ℝ Q (ℝ≥0 →ᵇ X) = I ∘L D := by
+    rw [hΦ'.fderiv]
+    ext h : 1
+    simp [D]
+  refine hΦ.contDiffAt_of_isFixedPt_of_norm_lt_one hn0 hγ₀.symm
+    (hpartial ▸ norm_lyapunovPerronIntegralCLM_comp_lt_one hs hu hα hsmall hD)
+    (Filter.Eventually.of_forall fun p hp ↦ (hS p.1 p.2 hp.symm).symm)
 
 variable {N' : X → X →L[ℝ] X} {s : Set X} {δ : ℝ} {ξ₀ : X}
 

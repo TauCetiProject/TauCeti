@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
+public import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Analysis.Normed.Ring.Units
 
 /-!
@@ -24,7 +25,10 @@ spaces may be infinite dimensional, as for fixed-point formulations of nonlinear
 The hypothesis holds when `‖∂₂Φ(u)‖ < 1`, since then `1 - ∂₂Φ(u)` is inverted by its Neumann series
 (`ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`). This is the case of a
 family of contractions with constant `c < 1`, whose fixed points are therefore not only unique
-but depend on the parameter as smoothly as the family does.
+but depend on the parameter as smoothly as the family does. In particular any map `S` that picks
+out the fixed points of `Φ (x, ·)` near `u` agrees near `x₀` with the continuation, and is `C^n` at
+`x₀` (`ContDiffAt.contDiffAt_of_isFixedPt_of_norm_lt_one`): this is the form in which a fixed point
+found by the contraction principle, unique in a ball, is shown to depend smoothly on the parameter.
 
 ## Main results
 
@@ -32,10 +36,13 @@ but depend on the parameter as smoothly as the family does.
   `C^n` family continues to a `C^n` family of fixed points, which are all the fixed points nearby.
 * `ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`: the same when the
   partial derivative in the fixed-point variable has norm less than one.
+* `ContDiffAt.contDiffAt_of_isFixedPt_of_norm_lt_one`: a selector of the fixed points near a fixed
+  point at which the partial derivative has norm less than one is `C^n`.
 -/
 
 public section
 
+open Filter Function
 open scoped ContDiff Topology
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -84,5 +91,23 @@ theorem exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one (hΦ : Cont
     rw [Units.val_oneSub, ContinuousLinearMap.one_def]
   rw [← hw]
   exact .of_inverse (g := ↑w⁻¹) w.mul_inv w.inv_mul
+
+/-- **Smooth dependence of a fixed point on a parameter.** Let `Φ : E₁ × E₂ → E₂` be `C^n`,
+`n ≠ 0`, at `(x₀, y₀)`, where `y₀` is a fixed point of `Φ (x₀, ·)` at which the partial
+derivative of `Φ` in the second variable has norm less than `1`. If `S x` is the only fixed point
+of `Φ (x, ·)` near `y₀`, for `x` near `x₀`, then `S` is `C^n` at `x₀`. -/
+theorem contDiffAt_of_isFixedPt_of_norm_lt_one {x₀ : E₁} {y₀ : E₂} {S : E₁ → E₂}
+    (hΦ : ContDiffAt 𝕜 n Φ (x₀, y₀)) (hn : n ≠ 0) (hy₀ : IsFixedPt (fun y ↦ Φ (x₀, y)) y₀)
+    (hlt : ‖fderiv 𝕜 Φ (x₀, y₀) ∘L .inr 𝕜 E₁ E₂‖ < 1)
+    (hS : ∀ᶠ v in 𝓝 (x₀, y₀), IsFixedPt (fun y ↦ Φ (v.1, y)) v.2 → S v.1 = v.2) :
+    ContDiffAt 𝕜 n S x₀ := by
+  obtain ⟨ψ, hψ₀, hψ, hψeq⟩ :=
+    hΦ.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one hn hy₀ hlt
+  -- Near `x₀` the continuation `ψ` takes values near `y₀`, where `S` picks the fixed point.
+  have hψt : Tendsto (fun x ↦ (x, ψ x)) (𝓝 x₀) (𝓝 (x₀, y₀)) := by
+    simpa [hψ₀] using (continuousAt_id.prodMk (hψ.continuousAt (n := n))).tendsto
+  refine hψ.congr_of_eventuallyEq ?_
+  filter_upwards [hψt.eventually hψeq, hψt.eventually hS] with x hx hSx
+  exact hSx (hx.2 rfl)
 
 end ContDiffAt
