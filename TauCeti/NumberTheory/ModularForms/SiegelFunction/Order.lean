@@ -36,20 +36,6 @@ open scoped Real Topology MatrixGroups
 
 namespace TauCeti.ModularForm
 
-/-- Right multiplication by `γ ∈ SL(2, ℤ)` keeps a real row vector outside `ℤ²`:
-multiplying back by `γ⁻¹` would otherwise put the original vector in `ℤ²`. -/
-private lemma vecMul_map_ne_intCast {r : Fin 2 → ℝ}
-    (hr : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ)) (γ : SL(2, ℤ)) (s : Fin 2 → ℤ) :
-    r ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) ≠ fun i ↦ (s i : ℝ) := by
-  intro hs
-  apply hr (s ᵥ* ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ))
-  have h := congrArg
-    (fun v ↦ v ᵥ* ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ)) hs
-  have hcancel := SpecialLinearGroup.vecMul_map_inv_vecMul_map (Int.castRingHom ℝ) r γ⁻¹
-  rw [inv_inv] at hcancel
-  rw [hcancel] at h
-  exact h.trans (funext fun j ↦ ((Int.castRingHom ℝ).map_vecMul _ s j).symm)
-
 /-- The logarithmic q-order at the cusp `γ ∞` is `B₂({(r γ)₁})/2`.
 The root of unity in the transformation law has norm one and contributes no order. -/
 theorem tendsto_log_norm_siegelFunction_smul_div_log_norm_q {r : Fin 2 → ℝ}
@@ -60,7 +46,7 @@ theorem tendsto_log_norm_siegelFunction_smul_div_log_norm_q {r : Fin 2 → ℝ}
         (Int.fract ((r ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ)) 0)) / 2)) := by
   obtain ⟨ε, hε, htrans⟩ := exists_siegelFunction_smul_eq_mul γ
   have hnorm := Complex.norm_eq_one_of_pow_eq_one hε (by norm_num)
-  apply (tendsto_log_norm_siegelFunction_div_log_norm_q_fract (vecMul_map_ne_intCast hr γ)).congr
+  apply (tendsto_log_norm_siegelFunction_div_log_norm_q_fract (γ.vecMul_map_ne_intCast hr)).congr
   exact fun τ ↦ by rw [htrans, norm_mul, hnorm, one_mul]
 
 /-- Logarithmic q-orders add for finite products of integral powers, at every cusp.
