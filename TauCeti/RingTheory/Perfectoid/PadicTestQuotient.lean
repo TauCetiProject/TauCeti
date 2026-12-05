@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Regular.Pi
 public import TauCeti.RingTheory.Perfectoid.PadicTest
 
 /-!
@@ -13,31 +14,20 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest
 Let `c` be a `p`-adic test over a commutative ring `R` (see
 `TauCeti.RingTheory.Perfectoid.PadicTest`), with ring `S = ∏ i, Cell i`.
 
-This file proves statements about `p`-adic tests that are specializations
-of the general integral-perfectoid theory already in the library:
+This file proves that `p` is a non-zero-divisor on the ring of a test and
+constructs the quotient of a test by an idempotent:
 
 * `p` is a non-zero-divisor on `S`
   (`TauCeti.PadicTest.isLeftRegular_p`): each cell is a domain and `p ≠ 0` in it.
   That `S` is a test ring is `TauCeti.PadicTest.isTestRing_prodRing`.
 * For an idempotent `e ≠ 1` of `S` there is a map of
   `p`-adic tests `c ⟶ d` that is the quotient by the ideal `(e)` and is universal
-  among maps of tests killing `e` (`TauCeti.PadicTest.exists_isQuotientByElem`).
+  among maps of tests killing `e` (`TauCeti.PadicTest.exists_quotient`).
   The quotient test keeps exactly the cells at which `e` is not `1`; at such a
   cell the idempotent `e` is `0`, since a cell is a domain.
 
-Related statements are already in the library in general form, for arbitrary
-integral perfectoid rings: the analogous tensor-product isomorphism is
-`TauCeti.PreTilt.tensorWittVectorEquiv` (over a general base `R`, with
-`A_inf = W(R♭)`), the analogous bijection on algebra maps is
-`TauCeti.PreTilt.wittVectorAlgHomEquiv` together with
-`TauCeti.WittVector.adicLiftEquiv`, and full faithfulness of tilting for
-integral perfectoid rings is in
-`TauCeti.RingTheory.Perfectoid.Integral.FullyFaithful`.
-
 ## References
 
-* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Publ. Math.
-  IHÉS 128 (2018), Lemma 3.10.
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/Lib/PadicComparison/Descent/TestCovers.lean` (declarations
   `New.Variety.PadicTest.isLeftRegular_p`,
@@ -62,25 +52,22 @@ attribute [instance] nonempty commRing isCell
 
 /-- Multiplication by `p` is injective on the ring of a `p`-adic test: each cell
 is a domain in which `p ≠ 0`. -/
-theorem isLeftRegular_p : IsLeftRegular (p : c.ProdRing) := by
-  intro b c' h
-  funext i
-  have hi := congrFun h i
-  simp only [Pi.mul_apply, Pi.natCast_apply] at hi
-  exact mul_left_cancel₀ (IsCell.p_ne_zero (p := p) (V := c.Cell i)) hi
+theorem isLeftRegular_p : IsLeftRegular (p : c.ProdRing) :=
+  Pi.isLeftRegular_iff.mpr fun i ↦
+    (IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))).left
 
 /-! ### The quotient of a test by an idempotent -/
 
-/-- The index type of the quotient of a `p`-adic test by an idempotent `e`:
-the indices at which `e` is not `1`. -/
+/-- The index type of the restriction of a `p`-adic test to the cells at which
+an element `e` is not `1`: the indices at which `e` is not `1`. -/
 abbrev QuotientIndex (e : c.ProdRing) : Type u := { i // e i ≠ 1 }
 
-/-- The quotient of a `p`-adic test `c` by an element `e ≠ 1` of its ring:
-the `p`-adic test whose cells are the cells of `c` at which `e` is not `1`.
-When `e` is idempotent, its ring is the quotient of the ring of `c` by
-the ideal `(e)`, by `TauCeti.PadicTest.exists_isQuotientByElem`. -/
+/-- The restriction of a `p`-adic test `c` to the cells at which an element
+`e ≠ 1` of its ring is not `1`: the `p`-adic test whose cells are the cells of
+`c` at which `e` is not `1`. When `e` is idempotent, its ring is the quotient
+of the ring of `c` by the ideal `(e)`, by `TauCeti.PadicTest.exists_quotient`. -/
 @[expose]
-def quotientByIdempotent (e : c.ProdRing) (he_ne : e ≠ 1) :
+def restrictNeOne (e : c.ProdRing) (he_ne : e ≠ 1) :
     PadicTest p R where
   Index := c.QuotientIndex e
   Cell i := c.Cell i.val
@@ -93,54 +80,53 @@ def quotientByIdempotent (e : c.ProdRing) (he_ne : e ≠ 1) :
     (RingHom.pi fun i : c.QuotientIndex e ↦ Pi.evalRingHom c.Cell i.val).comp
       c.structureMap
 
-/-- The quotient map from the ring of a `p`-adic test to the ring of its
-quotient by an element `e ≠ 1`, as an `R`-algebra map: the projection onto the
-cells at which `e` is not `1`. -/
+/-- The restriction map from the ring of a `p`-adic test to the ring of its
+restriction to the cells at which an element `e ≠ 1` is not `1`, as an
+`R`-algebra map: the projection onto those cells. -/
 @[expose]
-def quotientByIdempotentHom (e : c.ProdRing) (he_ne : e ≠ 1) :
-    c.ProdRing →ₐ[R] (c.quotientByIdempotent e he_ne).ProdRing where
+def restrictNeOneHom (e : c.ProdRing) (he_ne : e ≠ 1) :
+    c.ProdRing →ₐ[R] (c.restrictNeOne e he_ne).ProdRing where
   toRingHom := RingHom.pi fun i : c.QuotientIndex e ↦ Pi.evalRingHom c.Cell i.val
   commutes' _r := rfl
 
 @[simp]
-theorem quotientByIdempotentHom_apply (e : c.ProdRing)
+theorem restrictNeOneHom_apply (e : c.ProdRing)
     (he_ne : e ≠ 1) (x : c.ProdRing) (i : c.QuotientIndex e) :
-    c.quotientByIdempotentHom e he_ne x i = x i.val :=
+    c.restrictNeOneHom e he_ne x i = x i.val :=
   rfl
 
-/-- The quotient map by an idempotent kills the idempotent: at every cell of
-the quotient test, the idempotent is `0`. -/
-theorem quotientByIdempotentHom_apply_e (e : c.ProdRing) (he : IsIdempotentElem e)
-    (he_ne : e ≠ 1) : c.quotientByIdempotentHom e he_ne e = 0 :=
+/-- The restriction map kills an idempotent `e`: at every cell of the
+restriction, the idempotent is `0`. -/
+theorem restrictNeOneHom_self (e : c.ProdRing) (he : IsIdempotentElem e)
+    (he_ne : e ≠ 1) : c.restrictNeOneHom e he_ne e = 0 :=
   funext fun i ↦
     eq_zero_of_mul_eq_self_left i.property (congrFun he.eq i.val)
 
-/-- The quotient map by an idempotent is surjective: a family on the cells of
-the quotient test extends by `0` to the whole product. -/
-theorem quotientByIdempotentHom_surjective (e : c.ProdRing)
+/-- The restriction map is surjective: a family on the cells of the
+restriction extends by `0` to the whole product. -/
+theorem restrictNeOneHom_surjective (e : c.ProdRing)
     (he_ne : e ≠ 1) :
-    Function.Surjective (c.quotientByIdempotentHom e he_ne) := by
+    Function.Surjective (c.restrictNeOneHom e he_ne) := by
   classical
   intro y
   refine ⟨fun i ↦ if hi : e i ≠ 1 then y (⟨i, hi⟩ : c.QuotientIndex e) else 0,
     funext fun j ↦ ?_⟩
-  let j' : c.QuotientIndex e := j
-  -- The goal is the value of the quotient map at the cell `j`; rewriting with
-  -- `quotientByIdempotentHom_apply` reduces it to the extension-by-`0`
-  -- definition, where the `if` resolves by `j'`s defining property. The final
-  -- `rfl` closes the resulting definitional equality of the two `if` branches.
-  change c.quotientByIdempotentHom e he_ne
-      (fun i ↦ if hi : e i ≠ 1 then y (⟨i, hi⟩ : c.QuotientIndex e) else 0) j' = y j'
-  rw [quotientByIdempotentHom_apply]
-  simp [j'.property]
-  rfl
+  -- The `change` re-types the index `j` from `(c.restrictNeOne e he_ne).Index`
+  -- to `c.QuotientIndex e`: without it, `rw [restrictNeOneHom_apply]` finds no
+  -- occurrence of its pattern in the goal, since the two index types are only
+  -- definitionally equal.
+  change c.restrictNeOneHom e he_ne
+      (fun i ↦ if hi : e i ≠ 1 then y (⟨i, hi⟩ : c.QuotientIndex e) else 0)
+      (⟨j.val, j.property⟩ : c.QuotientIndex e) = y (⟨j.val, j.property⟩ : c.QuotientIndex e)
+  rw [restrictNeOneHom_apply]
+  exact dite_eq_left j.property
 
-/-- The kernel of the quotient map by an element `e ≠ 1` is contained in the
+/-- The kernel of the restriction map by an element `e ≠ 1` is contained in the
 ideal `(e)`: an element vanishing at every cell where `e` is not `1` is a
 multiple of `e`. -/
-theorem ker_quotientByIdempotentHom_le (e : c.ProdRing)
+theorem ker_restrictNeOneHom_le (e : c.ProdRing)
     (he_ne : e ≠ 1) :
-    RingHom.ker (c.quotientByIdempotentHom e he_ne).toRingHom ≤ Ideal.span {e} := by
+    RingHom.ker (c.restrictNeOneHom e he_ne).toRingHom ≤ Ideal.span {e} := by
   intro x hx
   rw [RingHom.mem_ker] at hx
   refine mem_span_singleton'.mpr ⟨x, funext fun i ↦ ?_⟩
@@ -148,6 +134,33 @@ theorem ker_quotientByIdempotentHom_le (e : c.ProdRing)
   · rw [Pi.mul_apply, hi, mul_one]
   · have hxi : x i = 0 := congrFun hx (⟨i, hi⟩ : c.QuotientIndex e)
     rw [Pi.mul_apply, hxi, zero_mul]
+
+/-- For an idempotent `e`, the kernel of the restriction map is exactly the
+ideal `(e)`: the restriction map is the quotient by `(e)`. -/
+theorem ker_restrictNeOneHom (e : c.ProdRing) (he : IsIdempotentElem e)
+    (he_ne : e ≠ 1) :
+    RingHom.ker (c.restrictNeOneHom e he_ne).toRingHom = Ideal.span {e} :=
+  le_antisymm (c.ker_restrictNeOneHom_le e he_ne)
+    ((span_singleton_le_iff_mem _).mpr
+      (RingHom.mem_ker.mpr (c.restrictNeOneHom_self e he he_ne)))
+
+/-- The universal property of the restriction map: every `R`-algebra map out of
+the ring of `c` that kills `e` factors through the restriction map uniquely. -/
+theorem exists_unique_comp_restrictNeOneHom (e : c.ProdRing) (he_ne : e ≠ 1)
+    {d' : PadicTest p R} (g : c.ProdRing →ₐ[R] d'.ProdRing) (hg : g e = 0) :
+    ∃! g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] d'.ProdRing,
+      g₀.comp (c.restrictNeOneHom e he_ne) = g := by
+  have hker : RingHom.ker (c.restrictNeOneHom e he_ne).toRingHom ≤
+      RingHom.ker g.toRingHom :=
+    (c.ker_restrictNeOneHom_le e he_ne).trans
+      ((span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hg))
+  obtain ⟨g₀, h_fac⟩ :
+      ∃ g₀ : (c.restrictNeOne e he_ne).ProdRing →ₐ[R] d'.ProdRing,
+        g₀.comp (c.restrictNeOneHom e he_ne) = g :=
+    ⟨_, AlgHom.liftOfSurjective_comp _ (c.restrictNeOneHom_surjective e he_ne) g hker⟩
+  exact ⟨g₀, h_fac, fun g' hg' ↦
+    (AlgHom.cancel_right (c.restrictNeOneHom_surjective e he_ne)).mp
+      (hg'.trans h_fac.symm)⟩
 
 /-- **The quotient of a `p`-adic test by an idempotent.** For
 an idempotent `e ≠ 1` of the ring of a `p`-adic test `c`, there is a map of
@@ -158,26 +171,16 @@ universal among maps of tests killing `e`: every such map factors through it
 uniquely. This is the `exists_quotient` clause of
 `CategoryTheory.HasPartitions` for the category of `p`-adic tests with its
 ring functor `TauCeti.PadicTest.ringFunctor`. -/
-theorem exists_isQuotientByElem (e : c.ProdRing) (he : IsIdempotentElem e) (he_ne : e ≠ 1) :
+theorem exists_quotient (e : c.ProdRing) (he : IsIdempotentElem e) (he_ne : e ≠ 1) :
     ∃ (d : PadicTest p R) (f : c.ProdRing →ₐ[R] d.ProdRing),
       f e = 0 ∧ Function.Surjective f ∧ RingHom.ker f.toRingHom ≤ Ideal.span {e} ∧
         ∀ (d' : PadicTest p R) (g : c.ProdRing →ₐ[R] d'.ProdRing), g e = 0 →
-          ∃! g₀ : d.ProdRing →ₐ[R] d'.ProdRing, g₀.comp f = g := by
-  refine ⟨c.quotientByIdempotent e he_ne, c.quotientByIdempotentHom e he_ne,
-    c.quotientByIdempotentHom_apply_e e he he_ne,
-    c.quotientByIdempotentHom_surjective e he_ne,
-    c.ker_quotientByIdempotentHom_le e he_ne, fun d' g hg ↦ ?_⟩
-  have hker : RingHom.ker (c.quotientByIdempotentHom e he_ne).toRingHom ≤
-      RingHom.ker g.toRingHom :=
-    (c.ker_quotientByIdempotentHom_le e he_ne).trans
-      ((span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hg))
-  obtain ⟨g₀, h_fac⟩ :
-      ∃ g₀ : (c.quotientByIdempotent e he_ne).ProdRing →ₐ[R] d'.ProdRing,
-        g₀.comp (c.quotientByIdempotentHom e he_ne) = g :=
-    ⟨_, AlgHom.liftOfSurjective_comp _ (c.quotientByIdempotentHom_surjective e he_ne) g hker⟩
-  exact ⟨g₀, h_fac, fun g' hg' ↦
-    (AlgHom.cancel_right (c.quotientByIdempotentHom_surjective e he_ne)).mp
-      (hg'.trans h_fac.symm)⟩
+          ∃! g₀ : d.ProdRing →ₐ[R] d'.ProdRing, g₀.comp f = g :=
+  ⟨c.restrictNeOne e he_ne, c.restrictNeOneHom e he_ne,
+    c.restrictNeOneHom_self e he he_ne,
+    c.restrictNeOneHom_surjective e he_ne,
+    c.ker_restrictNeOneHom_le e he_ne,
+    fun _d' g hg ↦ c.exists_unique_comp_restrictNeOneHom e he_ne g hg⟩
 
 end PadicTest
 
