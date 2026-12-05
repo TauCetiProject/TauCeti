@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.CharP.Basic
+public import Mathlib.Algebra.CharP.Subring
 public import Mathlib.Algebra.Field.Equiv
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.LittleWedderburn
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -24,16 +24,10 @@ field* of `S`. It has characteristic `ℓ`, since `ℓ` kills `S`. Equivalently,
 `R` is a finite field of characteristic `ℓ` through which the scalar action on `S` factors:
 every element of the kernel of the action map annihilates `S`.
 
-Specialised to `A = R[Δ]`, the group algebra of a group `Δ`, this is the coefficient-field
-identification for the composition factors of a finite module killed by `ℓ`: each such simple
-module is acted on through a finite quotient field of `R` of characteristic `ℓ`, and an element
-of `Δ` that acts nontrivially on it keeps doing so.
-
-The application to central group elements occurs in the finite-module dévissage of
-[ShortProof], `grh/src/Lib/General/Algebra/CartanMap` in
+The motivating finite-module application is in [ShortProof],
+`grh/src/Lib/General/Algebra/CartanMap` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision
-`72fead102f663d5c7a407964a13dc0cf9d977207`, whose motivating role is that of a comparison
-statement; no code is taken from it.
+`72fead102f663d5c7a407964a13dc0cf9d977207`.
 
 ## Main results
 
@@ -41,12 +35,10 @@ statement; no code is taken from it.
   algebra, as a ring homomorphism into the endomorphism ring.
 * `TauCeti.exists_isField_quotient_forall_algebraMap_smul_eq_zero`: the coefficient field of a
   finite simple module over an algebra, as a quotient of the base ring.
-* `TauCeti.exists_isField_quotient_forall_algebraMap_smul_eq_zero_monoidAlgebra`: the group
-  algebra form, carrying a nontrivially acting group element along.
 
 ## References
 
-* J.-P. Serre, *Linear Representations of Finite Groups*, Part III, §12 (the coefficient field
+* J.-P. Serre, *Linear Representations of Finite Groups*, Part III (the coefficient field
   of a simple module in characteristic `ℓ`).
 * [ShortProof], `grh/src/Lib/General/Algebra/CartanMap` in
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision
@@ -84,29 +76,36 @@ theorem centralScalarRingHom_apply (R A S : Type*) [CommRing R] [Ring A] [Algebr
     centralScalarRingHom R A S r s = (algebraMap R A r) • s := by
   rfl
 
+/-- A scalar `r` lies in the kernel of the scalar action of `R` on `S` if and only if it
+annihilates every element of `S` through the algebra map. -/
+@[simp]
+theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommRing R] [Ring A] [Algebra R A]
+    [AddCommGroup S] [Module A S] (r : R) :
+    r ∈ RingHom.ker (centralScalarRingHom R A S) ↔ ∀ s : S, (algebraMap R A r) • s = 0 := by
+  rw [RingHom.mem_ker]
+  constructor
+  · intro h s
+    rw [← centralScalarRingHom_apply, h]
+    exact LinearMap.zero_apply s
+  · intro h
+    ext s
+    rw [centralScalarRingHom_apply, LinearMap.zero_apply]
+    exact h s
+
 /-- The range of the scalar action of `R` on a module `S` over an `R`-algebra `A` has
 characteristic `ℓ`, for a prime `ℓ` killing the nontrivial module `S`. -/
 theorem charP_range_centralScalarRingHom {R A S : Type*} [CommRing R] [Ring A] [Algebra R A]
     [AddCommGroup S] [Module A S] [Nontrivial S] {ℓ : ℕ} (hℓ : ℓ.Prime)
     (hkill : ∀ s : S, ℓ • s = 0) :
     CharP (centralScalarRingHom R A S).range ℓ := by
-  classical
   have hℓφ : centralScalarRingHom R A S (ℓ : R) = 0 := by
     ext s
     rw [centralScalarRingHom_apply, map_natCast, Nat.cast_smul_eq_nsmul]
     exact hkill s
-  have hℓK : (ℓ : (centralScalarRingHom R A S).range) = 0 := by
-    have hcast : (ℓ : (centralScalarRingHom R A S).range) =
-        ⟨centralScalarRingHom R A S (ℓ : R), (centralScalarRingHom R A S).mem_range_self _⟩ := by
-      apply Subtype.ext
-      -- The coercion of the cast to the endomorphism ring is the cast there.
-      change ((ℓ : (centralScalarRingHom R A S).range) : Module.End A S) =
-        centralScalarRingHom R A S (ℓ : R)
-      rw [map_natCast]
-      rfl
-    rw [hcast]
-    exact Subtype.ext (by simpa using hℓφ)
-  exact (CharP.charP_iff_prime_eq_zero hℓ).mpr hℓK
+  have hEnd : CharP (Module.End A S) ℓ := by
+    rw [CharP.charP_iff_prime_eq_zero hℓ, ← map_natCast (centralScalarRingHom R A S)]
+    exact hℓφ
+  exact SubsemiringClass.charP_iff.2 hEnd
 
 /-- **The coefficient field of a finite simple module.** Let `S` be a finite simple module over
 an `R`-algebra `A`, killed by a prime `ℓ`. Then some ideal `I` of `R` has `R ⧸ I` a finite
@@ -129,29 +128,9 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
   -- isomorphism theorem.
   let e : R ⧸ RingHom.ker (centralScalarRingHom R A S) ≃+* (centralScalarRingHom R A S).range :=
     RingHom.quotientKerEquivRange _
-  refine ⟨RingHom.ker (centralScalarRingHom R A S), MulEquiv.isField hKfield e.toMulEquiv,
+  exact ⟨RingHom.ker (centralScalarRingHom R A S), MulEquiv.isField hKfield e.toMulEquiv,
     e.toEquiv.finite_iff.mpr hfinK,
     charP_of_injective_ringHom (f := e.symm.toRingHom) (fun a b h ↦ e.symm.injective h) ℓ,
-    fun r hr s ↦ ?_⟩
-  rw [RingHom.mem_ker] at hr
-  rw [← centralScalarRingHom_apply, hr]
-  rfl
-
-/-- **The coefficient field of a finite simple group-algebra module.** Let `S` be a finite
-simple module over the group algebra `R[Δ]`, killed by a prime `ℓ`, and suppose `z : Δ` does
-not act as the identity on `S`. Then some ideal `I` of `R` has `R ⧸ I` a finite field of
-characteristic `ℓ`, every element of `I` annihilates `S` through the algebra map, and `z`
-still does not act as the identity. -/
-theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero_monoidAlgebra {R Δ S : Type*}
-    [CommRing R] [Monoid Δ] [AddCommGroup S] [Module (MonoidAlgebra R Δ) S]
-    [IsSimpleModule (MonoidAlgebra R Δ) S] [Finite S] {ℓ : ℕ} (hℓ : ℓ.Prime)
-    (hkill : ∀ s : S, ℓ • s = 0) {z : Δ} (hz : ∃ s : S, MonoidAlgebra.of R Δ z • s ≠ s) :
-    ∃ I : Ideal R, IsField (R ⧸ I) ∧ Finite (R ⧸ I) ∧ CharP (R ⧸ I) ℓ ∧
-      (∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) ∧
-      ∃ s : S, MonoidAlgebra.of R Δ z • s ≠ s := by
-  obtain ⟨I, hI, hfin, hchar, hann⟩ :=
-    exists_isField_quotient_forall_algebraMap_smul_eq_zero (R := R) (A := MonoidAlgebra R Δ)
-      (S := S) hℓ hkill
-  exact ⟨I, hI, hfin, hchar, hann, hz⟩
+    fun r hr s ↦ (mem_ker_centralScalarRingHom_iff R A S r).mp hr s⟩
 
 end TauCeti
