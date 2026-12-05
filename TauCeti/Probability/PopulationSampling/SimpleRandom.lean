@@ -28,9 +28,9 @@ measure, expectation of a finset, covariance, and variance.
 ## Main results
 
 * `TauCeti.Probability.map_sampleImage_sampleWithoutReplacement_dirac_id`: the image-set law.
-* `TauCeti.Probability.integral_expect_uniformOn_powersetCard`: sample-mean unbiasedness.
-* `TauCeti.Probability.covariance_expect_uniformOn_powersetCard` and
-  `TauCeti.Probability.variance_expect_uniformOn_powersetCard`: exact moments.
+* `Finset.integral_expect_uniformOn_powersetCard`: sample-mean unbiasedness.
+* `Finset.covariance_expect_uniformOn_powersetCard` and
+  `Finset.variance_expect_uniformOn_powersetCard`: exact moments.
 
 ## References
 
@@ -153,37 +153,38 @@ theorem map_sampleImage_sampleWithoutReplacement_dirac_id {ι κ : Type*} [Finty
       rw [sampleWithoutReplacement_def, uniformOn_eq_zero.mpr (Or.inl hs),
         samplePopulation_zero_left, Measure.map_zero, uniformOn_eq_zero.mpr (Or.inl ht)]
 
+end TauCeti.Probability
+
+namespace Finset
+
 variable {α : Type*}
 
 open scoped BigOperators
 
 open Classical in
-private theorem normalized_card_filter_powersetCard_subset {s t : Finset α}
-    (ht : t ⊆ s) {n : ℕ} (hn : n ≤ s.card) :
-    (#((s.powersetCard n).filter (t ⊆ ·)) : ℝ) / s.card.choose n =
-      (n.choose t.card : ℝ) / s.card.choose t.card := by
-  let : MeasurableSpace (Finset α) := ⊤
-  let : MeasurableSingletonClass (Finset α) := ⟨fun _ ↦ trivial⟩
-  have hprob := uniformOn_powersetCard_subset_eq_choose_div ht hn
-  have hset : (↑(s.powersetCard n) : Set (Finset α)) ∩ {u | t ⊆ u} =
-      ↑((s.powersetCard n).filter (t ⊆ ·)) := by
+open scoped ENNReal in
+private theorem normalized_card_filter_mem_mem
+    [MeasurableSpace (Finset α)] [MeasurableSingletonClass (Finset α)]
+    {s : Finset α} {i j : α}
+    (hi : i ∈ s) (hj : j ∈ s) {n : ℕ} (hn : n ≤ s.card) :
+    (#((s.powersetCard n).filter (fun t ↦ i ∈ t ∧ j ∈ t)) : ℝ) / s.card.choose n =
+      if i = j then (n : ℝ) / s.card else (n.choose 2 : ℝ) / s.card.choose 2 := by
+  have hprob : uniformOn (s.powersetCard n : Set (Finset α)) {u | i ∈ u ∧ j ∈ u} =
+      if i = j then (n : ℝ≥0∞) / s.card else (n.choose 2 : ℝ≥0∞) / s.card.choose 2 := by
+    by_cases hij : i = j
+    · subst j
+      simpa using TauCeti.Probability.uniformOn_powersetCard_mem hi hn
+    · have hpair : ({i, j} : Finset α) ⊆ s := insert_subset hi (singleton_subset_iff.mpr hj)
+      simpa [hij, insert_subset_iff] using
+        TauCeti.Probability.uniformOn_powersetCard_subset_eq_choose_div hpair hn
+  have hset : (↑(s.powersetCard n) : Set (Finset α)) ∩ {u | i ∈ u ∧ j ∈ u} =
+      ↑((s.powersetCard n).filter (fun t ↦ i ∈ t ∧ j ∈ t)) := by
     ext u
     simp
   rw [← uniformOn_inter_self (s.powersetCard n).finite_toSet, hset, uniformOn_apply_finset,
     inter_eq_right.mpr (filter_subset _ _), card_powersetCard] at hprob
-  simpa only [ENNReal.toReal_div, ENNReal.toReal_natCast] using congrArg ENNReal.toReal hprob
-
-open Classical in
-private theorem normalized_card_filter_mem_mem {s : Finset α} {i j : α}
-    (hi : i ∈ s) (hj : j ∈ s) {n : ℕ} (hn : n ≤ s.card) :
-    (#((s.powersetCard n).filter (fun t ↦ i ∈ t ∧ j ∈ t)) : ℝ) / s.card.choose n =
-      if i = j then (n : ℝ) / s.card else (n.choose 2 : ℝ) / s.card.choose 2 := by
-  by_cases hij : i = j
-  · subst j
-    simpa using
-      (normalized_card_filter_powersetCard_subset (t := {i}) (singleton_subset_iff.mpr hi) hn)
-  · have hpair : ({i, j} : Finset α) ⊆ s := insert_subset hi (singleton_subset_iff.mpr hj)
-    simpa [hij, insert_subset_iff] using normalized_card_filter_powersetCard_subset hpair hn
+  simpa only [apply_ite, ENNReal.toReal_div, ENNReal.toReal_natCast] using
+    congrArg ENNReal.toReal hprob
 
 open Classical in
 private theorem sum_mul_sums_over_subset {s t : Finset α} (ht : t ⊆ s) (w z : α → ℝ) :
@@ -266,15 +267,15 @@ theorem integral_sum_uniformOn_powersetCard (s : Finset α) (w : α → ℝ)
   have hchoose : s.card * (s.card - 1).choose (n - 1) = s.card.choose n * n := by
     simpa only [Nat.sub_add_cancel hs, Nat.sub_add_cancel h0] using
       Nat.add_one_mul_choose_eq (s.card - 1) (n - 1)
-  have hratio : ((s.card - 1).choose (n - 1) : ℝ) / s.card.choose n = (n : ℝ) / s.card := by
-    have hc : (s.card.choose n : ℝ) ≠ 0 := by exact_mod_cast Nat.choose_ne_zero hn
-    have hs' : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
-    apply (div_eq_div_iff hc hs').2
-    rw [mul_comm _ (s.card : ℝ), mul_comm (n : ℝ)]
+  have hc : (s.card.choose n : ℝ) ≠ 0 := by exact_mod_cast Nat.choose_ne_zero hn
+  have hs' : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
+  have hchoose' : (s.card : ℝ) * (s.card - 1).choose (n - 1) = (s.card.choose n : ℝ) * n := by
     exact_mod_cast hchoose
-  rw [Finset.integral_uniformOn_finset, card_powersetCard, sum_powersetCard_sum h0, smul_eq_mul,
-    nsmul_eq_mul, ← mul_assoc, ← div_eq_inv_mul, hratio, Finset.expect_eq_sum_div_card]
-  ring
+  rw [Finset.integral_uniformOn_finset, card_powersetCard, sum_powersetCard_sum h0,
+    Finset.expect_eq_sum_div_card]
+  simp only [smul_eq_mul, nsmul_eq_mul]
+  field_simp [hc, hs']
+  linear_combination (∑ i ∈ s, w i) * hchoose'
 
 /-- Under simple random sampling with a positive attainable size, the sample mean is
 unbiased for the population mean. -/
@@ -314,8 +315,8 @@ private theorem integral_mul_sums_uniformOn_powersetCard
   refine sum_congr rfl fun i hi ↦ ?_
   rw [mul_sum]
   refine sum_congr rfl fun j hj ↦ ?_
-  rw [← sum_filter, sum_const, nsmul_eq_mul, ← mul_assoc, ← div_eq_inv_mul,
-    normalized_card_filter_mem_mem hi hj hn, mul_comm]
+  rw [← sum_filter, sum_const, nsmul_eq_mul, ← normalized_card_filter_mem_mem hi hj hn]
+  ring
 
 /-- The covariance of two sample means has the finite-population correction. Natural
 subtraction and total division give zero covariance for empty, full, and oversized samples. -/
@@ -346,12 +347,10 @@ theorem covariance_expect_uniformOn_powersetCard (s : Finset α) (w z : α → �
         expect_sub_expect_eq_sum_centered_div z hcard h0, div_mul_div_comm]
     rw [he, hμ, integral_mul_sums_uniformOn_powersetCard s w' z' hlt.le]
     have hx : ∑ i ∈ s, w' i = 0 := by
-      rw [← sum_coe_sort s w']
-      simpa only [w', Fintype.balance_apply, Fintype.expect_eq_sum_div_card,
-        Finset.expect_eq_sum_div_card, card_univ, Fintype.card_coe, sum_coe_sort] using
-        Fintype.sum_balance (fun i : s ↦ w i)
-    rw [hx, mul_zero, zero_mul, zero_add, mul_div_right_comm,
-      finite_population_correction hlt.le (by omega), div_mul_eq_mul_div, mul_div_assoc]
+      simp only [w', sum_sub_distrib, sum_const, card_smul_expect, sub_self]
+    simp only [hx, mul_zero, zero_mul, zero_add]
+    rw [mul_div_right_comm, finite_population_correction hlt.le (by omega)]
+    ring
   · subst n
     simp [covariance, Finset.integral_uniformOn_finset, -Finset.coe_singleton]
   · have hs := powersetCard_eq_empty.mpr hgt
@@ -369,4 +368,4 @@ theorem variance_expect_uniformOn_powersetCard (s : Finset α) (w : α → ℝ) 
 
 end Moments
 
-end TauCeti.Probability
+end Finset
