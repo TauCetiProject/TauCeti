@@ -74,7 +74,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`: over an algebraically closed field
   every element of `PSL(2, K)` has a fixed point.
 * `Matrix.ProjectiveSpecialLinearGroup.IsParabolic.smul_eq_self_iff`: a parabolic element fixes
-  a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two).
+  a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two), and
+  `IsParabolic.parabolicFixedPoint_zpow`: its nonzero powers have the same fixed point.
 * `Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom`: an element
   fixing `∞` is parabolic exactly when it is a nonzero translation.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_conj_upperRightHom_of_smul_infty`: conjugation by
@@ -466,6 +467,12 @@ theorem IsParabolic.parabolicFixedPoint_conj [NeZero (2 : K)] {g : PSL(2, K)}
     parabolicFixedPoint (σ * g * σ⁻¹) = σ • parabolicFixedPoint g := by
   refine (((isParabolic_conj_iff σ g).mpr hg).smul_eq_self_iff.mp ?_).symm
   rw [mul_smul, mul_smul, inv_smul_smul, hg.smul_parabolicFixedPoint]
+
+/-- A nonzero integer power of a parabolic element has the same fixed point. -/
+theorem IsParabolic.parabolicFixedPoint_zpow [CharZero K] {g : PSL(2, K)} (hg : IsParabolic g)
+    {n : ℤ} (hn : n ≠ 0) : parabolicFixedPoint (g ^ n) = parabolicFixedPoint g :=
+  ((hg.zpow hn).smul_eq_self_iff.mp (MulAction.mem_stabilizer_iff.mp
+    (zpow_mem (MulAction.mem_stabilizer_iff.mpr hg.smul_parabolicFixedPoint) n))).symm
 
 /-- An element of `PSL(2, K)` fixing `∞` is parabolic exactly when it is a nonzero translation. -/
 theorem isParabolic_iff_exists_eq_upperRightHom {g : PSL(2, K)}

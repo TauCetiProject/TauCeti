@@ -83,7 +83,8 @@ private theorem laurentEval_pow_toralBinomialPolynomial_zero
     laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
         (toralBinomialPolynomial (laurentParameter K) 0 m) =
       algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
-  have h := laurentEval_zpow_toralBinomialPolynomial (k : ℤ) 0 (quantumFactorial_ne_zero hv m)
+  have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0
+    (quantumFactorial_ne_zero hv m)
   rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
 
 end Values
