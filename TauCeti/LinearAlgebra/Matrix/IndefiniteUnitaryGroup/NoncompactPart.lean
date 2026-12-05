@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Algebra.Ring.Int.Units
-import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -32,8 +31,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
-* `Matrix.mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq`: over a commutative ring with a
-  `Star` operation, if `K * K = 1` and `Aᴴ * K * A = K`, then `A * K * Aᴴ = K`.
+* `Matrix.mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq`: over a stably finite semiring
+  with a `Star` operation, if `K * K = 1` and `Aᴴ * K * A = K`, then `A * K * Aᴴ = K`.
 
 ## References
 
@@ -185,10 +184,11 @@ theorem conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_
         (Int.units_ne_iff_eq_neg.1 hkj))) hij
     simp only [Matrix.add_apply, Matrix.one_apply, hne, ↓reduceIte, zero_add, hL, hR]
 
-/-- Over a commutative ring with a `Star` operation, if `K` is an involution (`K * K = 1`) and
-`Aᴴ * K * A = K`, then also `A * K * Aᴴ = K`. -/
+/-- Over a stably finite semiring (for example any commutative semiring) with a `Star` operation,
+if `K` is an involution (`K * K = 1`) and `Aᴴ * K * A = K`, then also `A * K * Aᴴ = K`. -/
 theorem mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq
-    [Fintype n] [DecidableEq n] [CommRing R] [Star R] {K A : Matrix n n R}
+    [Fintype n] [DecidableEq n] [Semiring R] [IsStablyFiniteRing R] [Star R]
+    {K A : Matrix n n R}
     (hK : K * K = 1) (hA : Aᴴ * K * A = K) : A * K * Aᴴ = K := by
   -- `K * Aᴴ * K` is a left inverse of `A`, hence also a right inverse.
   have h : A * (K * Aᴴ * K) = 1 := mul_eq_one_comm.mp <| by
