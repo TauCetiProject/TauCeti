@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.FiniteType
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
+import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
+import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
 
 /-!
 # Finite-type ideal sheaves and constructible closed subsets
@@ -35,51 +36,15 @@ open CategoryTheory TopologicalSpace
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.Modules.Hom
-
-variable {X : Scheme.{u}} {M : X.Modules} [M.IsQuasicoherent]
-
-/-- The image ideal of a functional on a finite-type quasi-coherent module has finitely
-generated ideals on affine opens. -/
-theorem fg_imageIdealSheaf [M.IsFiniteType]
-    (φ : M ⟶ SheafOfModules.unit X.ringCatSheaf) (U : X.affineOpens) :
-    (φ.imageIdealSheaf.ideal U).FG := by
-  have := M.finite_sections_of_isAffineOpen U.val U.property
-  let f : Γ(M, U.val) →ₗ[Γ(X, U.val)] Γ(X, U.val) := (φ.val.app (.op U.val)).hom
-  have h : φ.imageIdeal U.val = f.range := by
-    ext s
-    exact φ.mem_imageIdeal
-  rw [φ.imageIdealSheaf_ideal, h]
-  exact Submodule.fg_range f
-
-end AlgebraicGeometry.Scheme.Modules.Hom
-
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 open Scheme.Modules
 
 variable {X Y : Scheme.{u}}
 
-/-- An ideal sheaf is a finite-type module exactly when its ideals on affine opens are
-finitely generated. -/
-theorem isFiniteType_sheaf_iff (I : X.IdealSheafData) :
-    I.sheaf.IsFiniteType ↔ ∀ U : X.affineOpens, (I.ideal U).FG := by
-  constructor
-  · intro h U
-    have := I.sheaf.finite_sections_of_isAffineOpen U.val U.property
-    rw [← I.sections_eq_ideal U]
-    have := Module.Finite.equiv (I.sheafSectionsEquiv U.val)
-    exact Module.Finite.iff_fg.mp this
-  · intro h
-    apply isFiniteType_of_finite_sections
-    intro U hU
-    have : Module.Finite Γ(X, U) (I.sections U) := by
-      rw [I.sections_eq_ideal ⟨U, hU⟩]
-      exact Module.Finite.of_fg (h ⟨U, hU⟩)
-    exact Module.Finite.equiv (I.sheafSectionsEquiv U).symm
-
 /-- An ideal sheaf on a qcqs scheme that is of finite type on a quasi-compact open contains
-a finite-type subideal agreeing with it on that open. -/
+a finite-type subideal agreeing with it on that open. This applies
+`Scheme.Modules.exists_isFiniteType_mono_restrict_iso` to its inclusion. -/
 theorem exists_fg_le_comap_eq [CompactSpace Y] [QuasiSeparatedSpace Y]
     (K : Y.IdealSheafData) (j : X ⟶ Y) [IsOpenImmersion j] [QuasiCompact j]
     (hK : ∀ U : X.affineOpens, ((K.comap j).ideal U).FG) :
@@ -88,34 +53,37 @@ theorem exists_fg_le_comap_eq [CompactSpace Y] [QuasiSeparatedSpace Y]
   have : (K.comap j).sheaf.IsFiniteType := ((K.comap j).isFiniteType_sheaf_iff).2 hK
   obtain ⟨N, _, _, i, _, e', hi⟩ :=
     exists_isFiniteType_mono_restrict_iso j (K.restrictSheafIso j).inv
-  have : IsIso ((Scheme.Modules.restrictFunctor j).map i) := by
-    rw [hi]
-    infer_instance
-  let φ := i ≫ K.sheafι
-  refine ⟨φ.imageIdealSheaf, φ.fg_imageIdealSheaf,
+  -- The unit is presented as a scheme module so functorial rewriting preserves its type.
+  let φ : N ⟶ (show Y.Modules from SheafOfModules.unit Y.ringCatSheaf) := i ≫ K.sheafι
+  refine ⟨φ.imageIdealSheaf, φ.fg_imageIdealSheaf_ideal,
     φ.imageIdealSheaf_le_of_factor K i rfl, ?_⟩
+  let e := Scheme.Modules.restrictFunctorIsoPullback j
+  let ψ := (Scheme.Modules.pullback j).map φ ≫
+    (Scheme.Modules.pullbackObjUnitIso j).hom
+  have hψ : (e.app N).hom ≫ ψ = e'.hom ≫ (K.comap j).sheafι := by
+    -- Elaborated rewriting identifies the structure-sheaf and module presentations of the unit.
+    calc
+      _ = (Scheme.Modules.restrictFunctor j).map φ ≫
+          (Scheme.Modules.restrictUnitIso j).hom := by
+        dsimp only [ψ]
+        erw [← Category.assoc, ← e.hom.naturality φ, Category.assoc,
+          restrictFunctorIsoPullback_unit]
+      _ = e'.hom ≫ (K.comap j).sheafι := by
+        dsimp only [φ]
+        erw [Functor.map_comp, Category.assoc, ← K.restrictSheafIso_hom_sheafι j,
+          ← Category.assoc, hi]
+        simp
+  -- Image ideals use the sheaf unit presentation; elaborated rewriting matches the module unit.
+  erw [← φ.imageIdealSheaf_pullback j, ← ψ.imageIdealSheaf_comp_iso (e.app N), hψ,
+    Modules.Hom.imageIdealSheaf_comp_iso]
   ext U s
-  rw [ideal_comap_of_isOpenImmersion, Modules.Hom.imageIdealSheaf_ideal,
-    Ideal.mem_comap, Modules.Hom.mem_imageIdeal,
-    ideal_comap_of_isOpenImmersion, Ideal.mem_comap, ← sections_eq_ideal]
-  constructor
-  · rintro ⟨t, ht⟩
-    exact ht ▸ K.sheafι_app_mem _ (i.app _ t)
-  · intro hs
-    have hsurj := ConcreteCategory.bijective_of_isIso
-      (((Scheme.Modules.restrictFunctor j).map i).app U.val)
-    let t := (K.sheaf.restrictAppIso j U.val).inv (K.sectionMk _ hs)
-    obtain ⟨n, hn⟩ := hsurj.2 t
-    refine ⟨(N.restrictAppIso j U.val).hom n, ?_⟩
-    have he := ConcreteCategory.congr_hom
-      (restrictFunctor_map_app_restrictAppIso_hom j i U.val) n
-    simp only [ConcreteCategory.comp_apply] at he
-    rw [hn] at he
-    simp only [t, Iso.inv_hom_id_apply] at he
-    exact (congrArg (K.sheafι.app _) he.symm).trans (K.sheafι_app_sectionMk _ hs)
+  erw [Modules.Hom.imageIdealSheaf_ideal, Modules.Hom.mem_imageIdeal,
+    ← Set.mem_range, range_sheafι_app, SetLike.mem_coe, sections_eq_ideal]
+  rfl
 
 /-- A finite-type ideal sheaf on a quasi-compact open of a qcqs scheme extends to a
-finite-type ideal sheaf on the whole scheme. -/
+finite-type ideal sheaf on the whole scheme, using the ambient ideal supplied by
+`Scheme.IdealSheafData.comap_map_of_isOpenImmersion`. -/
 theorem exists_fg_comap_eq [CompactSpace Y] [QuasiSeparatedSpace Y]
     (I : X.IdealSheafData) (j : X ⟶ Y) [IsOpenImmersion j] [QuasiCompact j]
     (hI : ∀ U : X.affineOpens, (I.ideal U).FG) :
@@ -144,18 +112,16 @@ theorem exists_idealSheafData_fg_support_eq {X : Scheme.{u}}
   have hKV : K.comap V.ι = ⊤ := by
     apply (comap_eq_top_iff _ _).2
     rw [hK]
-    ext x
-    exact iff_true_intro x.property
+    exact V.ι_preimage_self
   obtain ⟨I, hI, hIK, hIV⟩ := K.exists_fg_le_comap_eq V.ι
     (by intro U; simpa only [hKV, ideal_top, Pi.top_apply] using
       (Ideal.fg_top Γ(V.toScheme, U.val)))
   refine ⟨I, hI, le_antisymm ?_ (hK ▸ support_antitone hIK)⟩
-  have hpre : I.support.compl ≥ Z.compl := by
-    have h := (comap_eq_top_iff I V.ι).1 (hIV.trans hKV)
-    intro x hx
-    exact h.ge (TopologicalSpace.Opens.mem_top ⟨x, hx⟩)
-  intro x hx
-  by_contra hxZ
-  exact hpre hxZ hx
+  apply (Closeds.complOrderIso X).le_iff_le.mp
+  have h := (comap_eq_top_iff I V.ι).1 (hIV.trans hKV)
+  have hrange := Set.preimage_eq_univ_iff.mp
+    (congrArg (fun W : V.toScheme.Opens ↦ (W : Set V.toScheme)) h)
+  rw [Scheme.Opens.range_ι] at hrange
+  exact hrange
 
 end TopologicalSpace.Closeds
