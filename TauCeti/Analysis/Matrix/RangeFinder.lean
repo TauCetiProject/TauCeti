@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EckartYoung
-import TauCeti.Analysis.InnerProductSpace.BasisSpan
+public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The deterministic range-finder bound
@@ -15,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.B
 The randomized range finder approximates a matrix `A` by `P A`, where `P = Matrix.rangeProj Y`
 is the orthogonal projector onto the range of the sample matrix `Y = A Ω` for a test matrix `Ω`.
 Its error is controlled by the truncated singular value expansion `A_k = Matrix.truncSVD A k`:
-for any `R` with `A_k Ω R = A_k`,
+for any `R` with `A_k Ω R = A_k`, and singular values indexed from zero,
 
 * `‖A - P A‖² ≤ ‖A - A_k‖² + ‖(A - A_k) Ω R‖²` in the spectral norm
   (`Matrix.rangeFinder_error_le`), and so `‖A - P A‖ ≤ σ_k + ‖(A - A_k) Ω R‖`
@@ -28,9 +29,9 @@ When the first `k` right singular coordinates `Ω₁ = V₁ᴴ Ω` of `Ω` have 
 bound of Halko, Martinsson and Tropp.
 
 The proof compares `P A` with `A Ω R Q`, where `Q` is the orthogonal projection onto the span of
-the first `k` right singular vectors. Since `P` projects onto the range of `A Ω`, the columns of
-`A - P A` are no longer than those of `A - A Ω R Q`
-(`Matrix.norm_toEuclideanLin_sub_rangeProj_mul_apply_le`). By the hypothesis on `R`,
+the first `k` right singular vectors. Since `P` projects onto the range of `A Ω`, applying
+`A - P A` to any vector gives a result no longer than applying `A - A Ω R Q` to that vector.
+By the hypothesis on `R`,
 `A - A Ω R Q = (A - A_k)(1 - Q) - (A - A_k) Ω R Q`, a sum of two matrices whose row spaces are
 orthogonal; this gives the Pythagorean bounds in both norms, and `‖X Q‖ ≤ ‖X‖`.
 
@@ -44,7 +45,7 @@ orthogonal; this gives the Pythagorean bounds in both norms, and `‖X Q‖ ≤ 
 The statement in this form follows B. Braams, `lean-NASC`
 (<https://github.com/bjbraams/lean-NASC>), `NASC/LowRankApproximation/Matrices.lean`
 (`rangeFinder_error_le`), where it is proved for square real matrices in block coordinates; the
-proofs here are written for main's truncated singular value expansion.
+proofs here use `Matrix.truncSVD`.
 -/
 
 public section
@@ -56,29 +57,7 @@ namespace Matrix
 variable {𝕜 : Type*} [RCLike 𝕜] {m n l : Type*} [Fintype m] [Fintype n] [Fintype l]
   [DecidableEq m] [DecidableEq n] [DecidableEq l]
 
-/-- The orthogonal projector onto the range of `Y`, as a matrix. -/
-noncomputable def rangeProj (Y : Matrix m l 𝕜) : Matrix m m 𝕜 :=
-  toEuclideanLin.symm ((LinearMap.range (toEuclideanLin Y)).starProjection : _ →ₗ[𝕜] _)
-
-/-- The operator of `rangeProj Y` is the orthogonal projection onto the range of `Y`. -/
-theorem toEuclideanLin_rangeProj (Y : Matrix m l 𝕜) :
-    toEuclideanLin (rangeProj Y) =
-      ((LinearMap.range (toEuclideanLin Y)).starProjection : _ →ₗ[𝕜] _) :=
-  LinearEquiv.apply_symm_apply _ _
-
-/-- **Best approximation by the range projector.** The column `(A - P A) x` of the residual is no
-longer than `A x - Y z` for any `z`, where `P = rangeProj Y`. -/
-theorem norm_toEuclideanLin_sub_rangeProj_mul_apply_le (A : Matrix m n 𝕜) (Y : Matrix m l 𝕜)
-    (x : EuclideanSpace 𝕜 n) (z : EuclideanSpace 𝕜 l) :
-    ‖toEuclideanLin (A - rangeProj Y * A) x‖ ≤ ‖toEuclideanLin A x - toEuclideanLin Y z‖ := by
-  rw [map_sub, toLpLin_mul_same, toEuclideanLin_rangeProj, LinearMap.sub_apply,
-    LinearMap.comp_apply, ContinuousLinearMap.coe_coe, Submodule.starProjection_minimal]
-  exact ciInf_le (f := fun w : LinearMap.range (toEuclideanLin Y) ↦
-      ‖toEuclideanLin A x - (w : EuclideanSpace 𝕜 m)‖)
-    ⟨0, by rintro _ ⟨w, rfl⟩; exact norm_nonneg _⟩
-    ⟨toEuclideanLin Y z, LinearMap.mem_range_self _ z⟩
-
-/-- Under `A_k Ω R = A_k`, the column `(A - P A) x` of the range-finder residual is no longer than
+/-- Under `A_k Ω R = A_k`, the range-finder residual applied to any vector `x` is no longer than
 `(A - A_k)(x - Q x) - (A - A_k) Ω R Q x`, for `Q` the orthogonal projection onto the span of the
 first `k` right singular vectors. -/
 private theorem norm_toEuclideanLin_sub_rangeProj_mul_apply_le_of_truncSVD (A : Matrix m n 𝕜)
@@ -92,24 +71,24 @@ private theorem norm_toEuclideanLin_sub_rangeProj_mul_apply_le_of_truncSVD (A : 
           (((toEuclideanLin A).rightSingularBasis.spanIndices
             {i | (i : ℕ) < k}).starProjection x)‖ := by
   set Q := ((toEuclideanLin A).rightSingularBasis.spanIndices {i | (i : ℕ) < k}).starProjection
-  refine (norm_toEuclideanLin_sub_rangeProj_mul_apply_le A (A * Ω) x
-    (toEuclideanLin R (Q x))).trans (le_of_eq (congrArg norm ?_))
-  have hQ : Q (Q x) = Q x := congrFun (congrArg DFunLike.coe
-    (Submodule.isIdempotentElem_starProjection _).eq) x
+  have hbest : ‖toEuclideanLin (A - rangeProj (A * Ω) * A) x‖ ≤
+      ‖toEuclideanLin A x - toEuclideanLin (A * Ω) (toEuclideanLin R (Q x))‖ := by
+    simp only [map_sub, toLpLin_mul_same, toEuclideanLin_rangeProj, LinearMap.sub_apply,
+      LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+    rw [← dist_eq_norm, Submodule.dist_starProjection_eq_infDist, ← dist_eq_norm]
+    exact Metric.infDist_le_dist_of_mem (LinearMap.mem_range_self _ _)
+  refine hbest.trans (le_of_eq (congrArg norm ?_))
+  have hQ : Q (Q x) = Q x :=
+    Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)
   have hk (y : EuclideanSpace 𝕜 n) : toEuclideanLin (truncSVD A k) y = toEuclideanLin A (Q y) := by
-    rw [toEuclideanLin_truncSVD]
-    rfl
+    simp only [toEuclideanLin_truncSVD, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, Q]
   have hsplit : A * Ω * R = truncSVD A k * Ω * R + (A - truncSVD A k) * Ω * R := by
     rw [← Matrix.add_mul, ← Matrix.add_mul, add_sub_cancel]
   have hmul : toEuclideanLin (A * Ω) (toEuclideanLin R (Q x)) =
       toEuclideanLin (A * Ω * R) (Q x) := by
-    rw [toLpLin_mul_same (A := A * Ω) (B := R)]
-    rfl
-  have h₁ : toEuclideanLin (A - truncSVD A k) (x - Q x) =
-      toEuclideanLin A x - toEuclideanLin A (Q x) := by
-    rw [map_sub toEuclideanLin A, LinearMap.sub_apply, hk, map_sub Q, hQ, sub_self, map_zero,
-      sub_zero, map_sub]
-  rw [hmul, hsplit, hR, map_add, LinearMap.add_apply, hk, hQ, h₁, sub_sub]
+    simp only [toLpLin_mul_same, LinearMap.comp_apply]
+  rw [hmul, hsplit, hR]
+  simp [hk, hQ, sub_sub]
 
 section L2
 
@@ -125,39 +104,37 @@ theorem rangeFinder_error_le (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l �
   set K := (toEuclideanLin A).rightSingularBasis.spanIndices {i | (i : ℕ) < k}
   set E := A - truncSVD A k
   set F := (A - truncSVD A k) * Ω * R
-  have hop (M : Matrix m n 𝕜) (y : EuclideanSpace 𝕜 n) : ‖toEuclideanLin M y‖ ≤ ‖M‖ * ‖y‖ :=
-    ((toEuclideanLin.trans LinearMap.toContinuousLinearMap) M).le_opNorm y
   have hc : 0 ≤ ‖E‖ ^ 2 + ‖F‖ ^ 2 := by positivity
   suffices h : ‖A - rangeProj (A * Ω) * A‖ ≤ √(‖E‖ ^ 2 + ‖F‖ ^ 2) by
     simpa [Real.sq_sqrt hc] using pow_le_pow_left₀ (norm_nonneg _) h 2
+  rw [l2_opNorm_def, LinearEquiv.trans_apply]
   refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
   have hx : ‖x‖ ^ 2 = ‖x - K.starProjection x‖ ^ 2 + ‖K.starProjection x‖ ^ 2 := by
-    rw [K.norm_sq_eq_add_norm_sq_starProjection x, Submodule.starProjection_orthogonal',
-      sub_apply, one_apply_eq_self, add_comm]
-  have h₁ := hop E (x - K.starProjection x)
-  have h₂ := hop F (K.starProjection x)
+    simpa only [Submodule.starProjection_orthogonal_val, add_comm] using
+      K.norm_sq_eq_add_norm_sq_starProjection x
+  simp only [LinearMap.coe_toContinuousLinearMap']
+  have h₁ := l2_opNorm_mulVec E (x - K.starProjection x)
+  have h₂ := l2_opNorm_mulVec F (K.starProjection x)
   have h₃ := norm_sub_le (toEuclideanLin E (x - K.starProjection x))
     (toEuclideanLin F (K.starProjection x))
   have h₄ := norm_toEuclideanLin_sub_rangeProj_mul_apply_le_of_truncSVD A k Ω R hR x
-  -- Cauchy–Schwarz in `ℝ²` for `(‖E‖, ‖F‖)` and `(‖x - K x‖, ‖K x‖)`.
-  have h₅ : (‖E‖ * ‖x - K.starProjection x‖ + ‖F‖ * ‖K.starProjection x‖) ^ 2 ≤
-      (‖E‖ ^ 2 + ‖F‖ ^ 2) * ‖x‖ ^ 2 := by
-    rw [hx]
-    nlinarith [sq_nonneg (‖E‖ * ‖K.starProjection x‖ - ‖F‖ * ‖x - K.starProjection x‖)]
-  have h₆ := Real.abs_le_sqrt h₅
-  rw [Real.sqrt_mul hc, Real.sqrt_sq (norm_nonneg _)] at h₆
-  exact h₄.trans (h₃.trans ((add_le_add h₁ h₂).trans ((le_abs_self _).trans h₆)))
+  have hCS := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ
+    ![‖E‖, ‖F‖] ![‖x - K.starProjection x‖, ‖K.starProjection x‖]
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hCS
+  rw [← hx, Real.sqrt_sq (norm_nonneg _)] at hCS
+  exact h₄.trans (h₃.trans ((add_le_add h₁ h₂).trans hCS))
 
 /-- The unsquared deterministic range-finder bound: if `A_k Ω R = A_k`, then
-`‖A - P A‖ ≤ σ_k + ‖(A - A_k) Ω R‖`. -/
+`‖A - P A‖ ≤ σ_k + ‖(A - A_k) Ω R‖`, where `A_k = truncSVD A k`,
+`P = rangeProj (A * Ω)`, and `σ_k` is the singular value indexed from zero. -/
 theorem rangeFinder_error_le_add (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l 𝕜)
     (R : Matrix l n 𝕜) (hR : truncSVD A k * Ω * R = truncSVD A k) :
     ‖A - rangeProj (A * Ω) * A‖ ≤
       (toEuclideanLin A).singularValues k + ‖(A - truncSVD A k) * Ω * R‖ := by
   rw [← l2_opNorm_sub_truncSVD]
-  refine pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero |>.1 ?_
-  nlinarith [rangeFinder_error_le A k Ω R hR, norm_nonneg (A - truncSVD A k),
-    norm_nonneg ((A - truncSVD A k) * Ω * R)]
+  simpa only [Real.sqrt_sq (norm_nonneg _)] using
+    (Real.le_sqrt_of_sq_le (rangeFinder_error_le A k Ω R hR)).trans
+      (Real.sqrt_add_le_add_sqrt _ _)
 
 end L2
 
@@ -167,7 +144,7 @@ open scoped Matrix.Norms.Frobenius
 
 /-- **The deterministic range-finder bound** in the Frobenius norm: if `A_k Ω R = A_k` for
 `A_k = truncSVD A k`, then `‖A - P A‖_F² ≤ ∑_{i ≥ k} σᵢ² + ‖(A - A_k) Ω R‖_F²`, where `P` is the
-orthogonal projector onto the range of `A Ω`. -/
+orthogonal projector onto the range of `A Ω` and the singular values are indexed from zero. -/
 theorem rangeFinder_error_le_frobenius (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l 𝕜)
     (R : Matrix l n 𝕜) (hR : truncSVD A k * Ω * R = truncSVD A k) :
     ‖A - rangeProj (A * Ω) * A‖ ^ 2 ≤ tailSq A k + ‖(A - truncSVD A k) * Ω * R‖ ^ 2 := by
