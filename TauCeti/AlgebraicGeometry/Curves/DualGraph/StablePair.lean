@@ -74,7 +74,7 @@ lemma StablePairPrecedes.three_mul_add_lt {p q : ℕ × ℕ} (h : StablePairPrec
   omega
 
 /-- No pair precedes itself. -/
-lemma not_stablePairPrecedes_self (p : ℕ × ℕ) : ¬StablePairPrecedes p p :=
+@[simp] lemma not_stablePairPrecedes_self (p : ℕ × ℕ) : ¬StablePairPrecedes p p :=
   fun h ↦ h.2.2 rfl
 
 /-- The stable-pair order is transitive. -/
