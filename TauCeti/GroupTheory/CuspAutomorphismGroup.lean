@@ -301,11 +301,11 @@ theorem cuspTwistPeriod_zpow_mul (j : ℤ) :
   refine Nat.dvd_right_iff_eq.mp fun k => ?_
   simp only [← exists_conj_eq_pow_mul_iff_cuspTwistPeriod_dvd]
   refine exists_congr fun g => and_congr_right fun hgu => ?_
-  have hgj : g * u ^ j * g⁻¹ = u ^ j := by
-    rw [← MulAut.conj_apply, map_zpow, MulAut.conj_apply, hgu]
-  rw [show g * (u ^ j * h) * g⁻¹ = (g * u ^ j * g⁻¹) * (g * h * g⁻¹) by group, hgj,
-    show u ^ k * (u ^ j * h) = u ^ j * (u ^ k * h) by
-      rw [← mul_assoc, ← mul_assoc, ← zpow_natCast, zpow_mul_comm], mul_right_inj]
+  -- `g` commutes with `u`, hence with `u ^ j`; and `u ^ k` commutes with `u ^ j`. Moving `u ^ j`
+  -- to the front on both sides and cancelling it leaves the twist condition for `(u, h)`.
+  have hgj : Commute g (u ^ j) := Commute.zpow_right (mul_inv_eq_iff_eq_mul.mp hgu) j
+  rw [← mul_assoc, hgj.eq, mul_assoc, mul_assoc,
+    (((Commute.refl u).pow_left k).zpow_right j).left_comm, mul_right_inj, mul_assoc]
 
 /-- The twist period is unchanged by the twist `(u, h) ↦ (u, u ^ n * h)`. -/
 @[simp]
