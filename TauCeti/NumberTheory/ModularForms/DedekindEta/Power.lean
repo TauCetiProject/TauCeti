@@ -169,7 +169,7 @@ theorem etaMultiplier_mul_sq (γ δ : SL(2, ℤ)) :
 
 /-- The character `γ ↦ ε(γ)²` of `SL(2, ℤ)`, with values in `ℂˣ`
 (`TauCeti.ModularForm.etaMultiplier_mul_sq`). -/
-@[expose] noncomputable def etaMultiplierSqHom : SL(2, ℤ) →* ℂˣ where
+noncomputable def etaMultiplierSqHom : SL(2, ℤ) →* ℂˣ where
   toFun γ := Units.mk0 (etaMultiplier γ ^ 2) (pow_ne_zero _ (etaMultiplier_ne_zero γ))
   map_one' := Units.ext (by simp)
   map_mul' γ δ := Units.ext (by simp [etaMultiplier_mul_sq])
@@ -178,7 +178,7 @@ theorem etaMultiplier_mul_sq (γ δ : SL(2, ℤ)) :
 @[simp]
 theorem coe_etaMultiplierSqHom (γ : SL(2, ℤ)) :
     (etaMultiplierSqHom γ : ℂ) = etaMultiplier γ ^ 2 :=
-  rfl
+  (rfl)
 
 /-- `ε(-γ)² = -ε(γ)²`: negating `γ` multiplies `ε` by `±i`. -/
 theorem etaMultiplier_neg_sq (γ : SL(2, ℤ)) : etaMultiplier (-γ) ^ 2 = -etaMultiplier γ ^ 2 := by
