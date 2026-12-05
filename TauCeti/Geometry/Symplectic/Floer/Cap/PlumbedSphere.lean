@@ -283,7 +283,7 @@ theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L)
   have hcr := norm_endCenter_sub_endCenter hq hr hrq
   have hd : ‖r.cylindricalEndLift (Complex.equivRealProdCLM.symm z) - r.endCenter‖ =
       r.endRadius (Complex.equivRealProdCLM.symm z).re :=
-    norm_cylindricalEndLift_sub_endCenter r _
+    norm_cylindricalEndLift_sub_endCenter_eq_endRadius r _
   have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
   have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
   have := norm_sub_le_norm_sub_add_norm_sub q.endCenter
@@ -313,7 +313,7 @@ theorem tendsto_plumbedReceivingMap_endChart_inf (hL : 2 < L) {y : X}
       nlinarith [Real.pi_pos])
   -- The circle `s_q = L/2 - 1` has radius at most `‖b_q‖`, and `‖b_q‖ + ‖c_q‖ ≤ 2`.
   have h₂ : q.endRadius (L / 2 - 1) ≤ ‖q.endScale‖ :=
-    ((q.endRadius_le_endRadius_iff (y := 0)).2 (by linarith)).trans_eq (by simp [endRadius])
+    ((q.endRadius_le_endRadius_iff (y := 0)).2 (by linarith)).trans_eq q.endRadius_zero
   have h₃ := norm_sub_norm_le (inf.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
     q.endCenter
   have h₄ : ‖q.endScale‖ + ‖q.endCenter‖ ≤ 2 := by cases q <;> norm_num

@@ -289,7 +289,20 @@ theorem norm_cylindricalEndLift_sub_endCenter (q : Puncture) (z : ℂ) :
 /-- The radius `‖b_q‖ exp (-2πx)` of the circle `s = x` of the end `q` about the center of the end:
 the end lift at every point of real part `x` lies at this distance from the center
 (`TauCeti.ThricePuncturedSphere.Puncture.norm_cylindricalEndLift_sub_endCenter`). -/
-@[expose] def endRadius (q : Puncture) (x : ℝ) : ℝ := ‖q.endScale‖ * Real.exp (-(2 * π * x))
+def endRadius (q : Puncture) (x : ℝ) : ℝ := ‖q.endScale‖ * Real.exp (-(2 * π * x))
+
+theorem endRadius_def (q : Puncture) (x : ℝ) :
+    q.endRadius x = ‖q.endScale‖ * Real.exp (-(2 * π * x)) :=
+  (rfl)
+
+/-- The circle `s = 0` of an end has radius `‖b_q‖`. -/
+@[simp] theorem endRadius_zero (q : Puncture) : q.endRadius 0 = ‖q.endScale‖ := by
+  simp [endRadius_def]
+
+/-- An end lift at `z` lies on the circle `s = Re z` of its end. -/
+theorem norm_cylindricalEndLift_sub_endCenter_eq_endRadius (q : Puncture) (z : ℂ) :
+    ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re :=
+  q.norm_cylindricalEndLift_sub_endCenter z
 
 theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < q.endRadius x :=
   mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
@@ -299,18 +312,18 @@ theorem strictAnti_endRadius (q : Puncture) : StrictAnti q.endRadius := fun _ _ 
   mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (by nlinarith [pi_pos]))
     (norm_pos_iff.2 q.endScale_ne_zero)
 
-theorem endRadius_le_endRadius_iff (q : Puncture) {x y : ℝ} :
+@[simp] theorem endRadius_le_endRadius_iff (q : Puncture) {x y : ℝ} :
     q.endRadius x ≤ q.endRadius y ↔ y ≤ x :=
   q.strictAnti_endRadius.le_iff_ge
 
-theorem endRadius_lt_endRadius_iff (q : Puncture) {x y : ℝ} :
+@[simp] theorem endRadius_lt_endRadius_iff (q : Puncture) {x y : ℝ} :
     q.endRadius x < q.endRadius y ↔ y < x :=
   q.strictAnti_endRadius.lt_iff_gt
 
 /-- The circle `s = x` of a finite end has radius `exp (-2πx) / 2`. -/
 theorem endRadius_of_ne_inf {q : Puncture} (hq : q ≠ inf) (x : ℝ) :
     q.endRadius x = Real.exp (-(2 * π * x)) / 2 := by
-  rw [endRadius, norm_endScale hq]
+  rw [endRadius_def, norm_endScale hq]
   ring
 
 /-- On the part `s ≥ 0` of a finite end, the circles have radius at most `1 / 2`. -/

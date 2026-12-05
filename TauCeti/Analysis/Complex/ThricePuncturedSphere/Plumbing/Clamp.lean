@@ -47,10 +47,10 @@ theorem radialClamp_cylindricalEndLift {h b : ℝ} {z : ℂ}
     radialClamp q.endCenter (q.endRadius h) b (q.cylindricalEndLift z) =
       q.cylindricalEndLift (h + z.im * Complex.I) := by
   have hr : q.endRadius h / q.endRadius z.re = Real.exp (2 * π * (z.re - h)) := by
-    rw [div_eq_iff (q.endRadius_pos _).ne', endRadius, endRadius, mul_left_comm,
+    rw [div_eq_iff (q.endRadius_pos _).ne', endRadius_def, endRadius_def, mul_left_comm,
       ← Real.exp_add]
     ring_nf
-  rw [radialClamp_def, radialRescale_apply, norm_cylindricalEndLift_sub_endCenter, ← endRadius,
+  rw [radialClamp_def, radialRescale_apply, norm_cylindricalEndLift_sub_endCenter_eq_endRadius,
     smoothLowerTruncation_of_div_nonpos hz, hr]
   simp only [cylindricalEndLift_eq, add_sub_cancel_left, Complex.real_smul, Complex.ofReal_exp,
     mul_left_comm _ q.endScale, ← Complex.exp_add]
