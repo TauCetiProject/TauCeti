@@ -604,7 +604,7 @@ private theorem apply_of_mem_rankOneSp {X : quaternionicUnitaryLieAlgebra Unit (
 private theorem apply_inl_inl_inr_inr_none_of_mem_rankOneSp
     (X : quaternionicUnitaryLieAlgebra Unit (Option r)) :
     X.val (.inl (.inl ())) (.inr (.inr none)) = X.val (.inl (.inr none)) (.inr (.inl ())) :=
-  (mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property).2.1 (.inl ()) (.inr none)
+  (mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property).1 (.inl ()) (.inr none)
 
 section Eigen
 
@@ -764,7 +764,7 @@ theorem eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : 
       rankOneSpDoubleRootMap r (d / 2)
         ((X.val (.inl (.inl ())) (.inl (.inl ()))).im,
           X.val (.inl (.inl ())) (.inr (.inl ()))) := by
-  obtain ⟨hS1, hS2, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
+  obtain ⟨hS2, hS1, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
   obtain ⟨ha, u2, u3, u4, u5, u6, u7, u8, u9, u10⟩ := apply_of_mem_rankOneSp (X := X)
   have s1 := apply_inl_inl_inr_inr_none_of_mem_rankOneSp X
   obtain ⟨hf, he, hb, hm, hn⟩ := block_of_lie_rankOneSpElement_eq_smul hd hX
@@ -991,7 +991,7 @@ private theorem mem_rankOneSpCartan_of_lie_eq_zero
       ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)) ℂ)ᴴ = X) : X ∈ rankOneSpCartan r := by
   have herm (α β) : star (X.val β α) = X.val α β := by simpa using congrFun (congrFun hXp α) β
   have hz := apply_eq_zero_of_conjTranspose_eq hXp
-  obtain ⟨-, hS2, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
+  obtain ⟨hS2, -, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
   have s1 := apply_inl_inl_inr_inr_none_of_mem_rankOneSp X
   have hX0 : ⁅rankOneSpElement r, X⁆ = (0 : ℝ) • X := hX.trans (zero_smul ℝ X).symm
   have b1 := eigen_inl_inl_inl_inl hX0

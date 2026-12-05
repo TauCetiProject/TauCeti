@@ -230,27 +230,15 @@ matrix `K`. -/
 theorem mem_quaternionicUnitaryLieAlgebra_iff_forall
     {X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ} :
     X ∈ quaternionicUnitaryLieAlgebra p q ↔
-      (∀ a b, X (.inr a) (.inl b) = X (.inr b) (.inl a)) ∧
       (∀ a b, X (.inl a) (.inr b) = X (.inl b) (.inr a)) ∧
+      (∀ a b, X (.inr a) (.inl b) = X (.inr b) (.inl a)) ∧
       (∀ a b, X (.inr a) (.inr b) = -X (.inl b) (.inl a)) ∧
       ∀ α β, star (X α β) * quaternionicUnitaryWeight α =
         -(quaternionicUnitaryWeight β * X β α) := by
-  rw [mem_quaternionicUnitaryLieAlgebra_iff, mem_sp, quaternionicUnitaryGram_eq_diagonal,
-    ← fromBlocks_toBlocks X, fromBlocks_transpose, J, fromBlocks_multiply, fromBlocks_multiply,
-    fromBlocks_neg, fromBlocks_inj, fromBlocks_toBlocks]
-  simp only [Matrix.mul_zero, Matrix.mul_neg, Matrix.mul_one, add_zero, zero_add, Matrix.zero_mul,
-    Matrix.neg_mul, Matrix.one_mul, neg_neg]
-  simp only [← Matrix.ext_iff, Matrix.neg_apply, transpose_apply, toBlocks₁₁, toBlocks₁₂,
-    toBlocks₂₁, toBlocks₂₂, of_apply, conjTranspose_apply, mul_diagonal, diagonal_mul]
-  constructor
-  · rintro ⟨⟨h1, h2, -, h4⟩, h⟩
-    refine ⟨fun a b ↦ h1 b a, fun a b ↦ by simpa using h4 b a, fun a b ↦ ?_, fun α β ↦ h β α⟩
-    simpa [neg_eq_iff_eq_neg, eq_comm] using h2 a b
-  · rintro ⟨h1, h2, h3, h⟩
-    refine ⟨⟨fun a b ↦ h1 b a, fun a b ↦ ?_, fun a b ↦ ?_, fun a b ↦ by simpa using h2 b a⟩,
-      fun β α ↦ h α β⟩
-    · rw [h3 a b]
-    · rw [h3 b a]
+  rw [mem_quaternionicUnitaryLieAlgebra_iff, mem_symplecticLieAlgebra_iff, and_assoc, and_assoc,
+    quaternionicUnitaryGram_eq_diagonal]
+  simp only [← Matrix.ext_iff, Matrix.neg_apply, conjTranspose_apply, mul_diagonal, diagonal_mul]
+  exact Iff.rfl.and (Iff.rfl.and (Iff.rfl.and ⟨fun h α β ↦ h β α, fun h β α ↦ h α β⟩))
 
 /-- A matrix commuting with every element of `𝔰𝔭(p, q)` commutes with every element of the
 complex symplectic Lie algebra `𝔰𝔭_{2(p+q)}(ℂ)`. -/
