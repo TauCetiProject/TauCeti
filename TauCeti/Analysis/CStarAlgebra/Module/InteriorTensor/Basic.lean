@@ -39,6 +39,8 @@ identified in the completion, which is Hausdorff.
   tensor product, respectively on the elementary tensors.
 * `TauCeti.InteriorTensorProduct.liftCLM`: the universal property of the completion, extending a
   continuous (semi)linear map on `Pre E φ` to `E ⊗_B F`.
+* `TauCeti.InteriorTensorProduct.mapCLM`: a continuous linear map `Pre E φ →L[ℂ] Pre E' ψ`
+  extended to `E ⊗_B F →L[ℂ] E' ⊗_B' F'`.
 
 ## References
 
@@ -420,6 +422,28 @@ theorem liftCLM_unique (f : Pre E φ →SL[σ] G) (g : InteriorTensorProduct E �
   f.fromCompletion_unique g fun t ↦ (h t.toTensor).symm
 
 end Lift
+
+section Map
+
+variable {B' E' F' : Type*} [NonUnitalCStarAlgebra B'] [PartialOrder B'] [StarOrderedRing B']
+  [NormedAddCommGroup E'] [NormedSpace ℂ E'] [SMul B'ᵐᵒᵖ E'] [CStarModule B'ᵐᵒᵖ E']
+  [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul A F'] [CStarModule A F']
+  {ψ : B' →⋆ₙₐ[ℂ] AdjointableMap A F' F'}
+
+/-- A continuous linear map of algebraic interior tensor products, extended to the interior
+tensor products (`ContinuousLinearMap.completion`). -/
+noncomputable def mapCLM (f : Pre E φ →L[ℂ] Pre E' ψ) :
+    InteriorTensorProduct E φ →L[ℂ] InteriorTensorProduct E' ψ :=
+  -- `InteriorTensorProduct E φ` is `Completion (Pre E φ)`, with its instances.
+  f.completion
+
+/-- `TauCeti.InteriorTensorProduct.mapCLM f` extends `f`. -/
+@[simp] theorem mapCLM_ofTensor (f : Pre E φ →L[ℂ] Pre E' ψ) (t : E ⊗[ℂ] F) :
+    mapCLM f (ofTensor E φ t) = ofTensor E' ψ (f (Pre.ofTensor t)).toTensor := by
+  rw [ofTensor_apply, ofTensor_apply]
+  exact f.completion_apply_coe _
+
+end Map
 
 end InteriorTensorProduct
 
