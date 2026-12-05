@@ -25,8 +25,8 @@ Thus this criterion works over arbitrary commutative rings, including rings with
 It identifies the polynomial scalars in the commutant of the coloured polynomial action,
 without assuming faithfulness of a presented algebra.
 
-Families here are products over all sequences. For finitely many colours these products are
-finite, and hence are also the direct sums used in the polynomial representation. The
+Families here are products over all sequences. For finitely many colours and strands these
+products are finite, and hence are also the direct sums used in the polynomial representation. The
 invariance and intertwining criteria are stated componentwise and need no finiteness of the
 colour type.
 
@@ -98,8 +98,8 @@ theorem mem_invariantPolynomialFamilies_iff_adjacent {n : ℕ}
     | one => intro i; simp
     | mul u v hu hv =>
       intro i
-      rw [mul_inv_rev, Equiv.Perm.coe_mul, ← Function.comp_assoc, hu, hv, rename_rename]
-      rfl
+      rw [mul_inv_rev, Equiv.Perm.coe_mul, ← Function.comp_assoc, hu, hv, rename_rename,
+        Equiv.Perm.coe_mul]
 
 end Semiring
 
