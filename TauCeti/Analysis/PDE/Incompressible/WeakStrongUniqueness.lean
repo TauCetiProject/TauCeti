@@ -40,9 +40,10 @@ in the class `(q, r) = (4, 6)`, so it is the only Leray–Hopf solution with its
 Write `z = u - v`. The weak solution `v` satisfies the energy equality
 (`TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp`) and `u` the energy
 inequality, and `‖z‖² = ‖u‖² - ‖v‖² - 2 ⟪z, v⟫`. The cross term `⟪z, v⟫` is where the classes of `u`
-and `v` meet: the time derivative of `z` is `-ν A z + B(v, v) - B(u, u)`, and the convective term
-`B(u, u)` of the Leray–Hopf solution lies only in `L^{4/d}((H¹_σ)*)`. Paired with `v`, however, it
-is controlled through the `Lʳ` norm of `v`,
+and `v` meet: the time derivative of `z` is `-ν A z + B(v, v) - B(u, u)`, and the energy bounds
+control the convective term `B(u, u)` of the Leray–Hopf solution only in `L^{4/d}((H¹_σ)*)`, which
+in dimension three does not give `L²((H¹_σ)*)`. Paired with `v`, however, it is controlled through
+the `Lʳ` norm of `v`,
 
 `|B(u, u) v| = |b(u, v, u)| ≤ C ‖v‖_r ‖u‖₂^{1 - d/r} ‖∇u‖₂^{1 + d/r}`,
 
@@ -118,25 +119,6 @@ end SameField
 /-! ### The convective term against a field in `Lʳ` -/
 
 section Bounds
-
-/-- The Prodi–Serrin exponents: if `d < r` and `2 / q + d / r = 1`, then `0 ≤ d / r < 1` and
-`2 ≤ q`. -/
-private theorem prodiSerrin_exponents {d : ℕ} {r : ℝ≥0∞} {q : ℝ≥0} (hd : 2 ≤ d)
-    (hr : (d : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + d / r.toReal = 1) :
-    0 ≤ (d : ℝ) / r.toReal ∧ (d : ℝ) / r.toReal < 1 ∧ (2 : ℝ) ≤ q := by
-  have hθ1 : (d : ℝ) / r.toReal < 1 := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp
-    · have hd0 : (0 : ℝ) < d := by exact_mod_cast zero_lt_two.trans_le hd
-      refine (div_lt_one (hd0.trans ?_)).2 ?_ <;>
-        simpa using (ENNReal.toReal_lt_toReal (ENNReal.natCast_ne_top _) hr').2 hr
-  have hq : (q : ℝ) ≠ 0 := by
-    rintro h
-    rw [h, div_zero, zero_add] at hqr
-    exact hθ1.ne hqr
-  have hq0 : 0 < (q : ℝ) := lt_of_le_of_ne q.coe_nonneg (Ne.symm hq)
-  have hθ0 : 0 ≤ (d : ℝ) / r.toReal := by positivity
-  exact ⟨hθ0, hθ1, (div_le_one hq0).1 (by linarith)⟩
 
 variable {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0}
 
@@ -252,7 +234,7 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
         (fun t ↦ ⟪toLpL E 2 volume (u t - v t), toLpL E 2 volume (v t)⟫_ℝ)
         (fun t ↦ crossDeriv hd ν (u t) (v t) (f t)) 1 ∧
       IntegrableOn (fun t ↦ crossDeriv hd ν (u t) (v t) (f t)) (Ioo a b) := by
-  obtain ⟨hθ0, hθ1, hq2⟩ := prodiSerrin_exponents hd.1 hr hqr
+  obtain ⟨hθ0, hθ1, hq2⟩ := prodiSerrin_exponents hr hqr
   set θ : ℝ := finrank ℝ E / r.toReal
   have hq : q ≠ 0 := by
     rintro rfl
@@ -445,14 +427,12 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
   -- The terms of the energy balances are integrable.
   have h₁ : IntegrableOn
       (fun s ↦ ⟪f s, (toLpL E 2 volume (u s) : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
-    memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 (memLp_one_iff_integrable.2 hf)
-      hu.memLp_top)
+    (memLp_one_iff_integrable.2 hf).integrable_inner_of_holderConjugate (𝕜 := ℝ) hu.memLp_top
   have h₂ : IntegrableOn (fun s ↦ gradientForm volume (u s) (u s)) (Ioo a b) :=
     ((gradientForm volume).comp_memLp' hu.memLp).integrable_apply hu.memLp
   have h₃ : IntegrableOn
       (fun s ↦ ⟪f s, (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
-    memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 (memLp_one_iff_integrable.2 hf)
-      hv.memLp_top)
+    (memLp_one_iff_integrable.2 hf).integrable_inner_of_holderConjugate (𝕜 := ℝ) hv.memLp_top
   have h₄ : IntegrableOn (fun s ↦ gradientForm volume (v s) (v s)) (Ioo a b) :=
     ((gradientForm volume).comp_memLp' hv.memLp).integrable_apply hv.memLp
   have i₁ := h₁.intervalIntegrable_of_mem_Icc hat htI
@@ -546,7 +526,7 @@ theorem exists_ae_norm_sub_sq_le_mul_exp_of_memLp (hd : finrank ℝ E ∈ Icc 2 
   rcases le_or_gt b a with hba | hab
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
     exact absurd (ht.1.trans ht.2) (not_lt.2 hba)
-  obtain ⟨-, -, hq2⟩ := prodiSerrin_exponents hd.1 hr hqr
+  obtain ⟨-, -, hq2⟩ := prodiSerrin_exponents hr hqr
   have hq : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 fun h ↦ by norm_num [h] at hq2
   -- The rate `β = 2C ν^{1-q} ‖w‖^q` is integrable, and `‖u - v‖²` is essentially bounded.
   have hβ : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ)) (Icc a b) := by

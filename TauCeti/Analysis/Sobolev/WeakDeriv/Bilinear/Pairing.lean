@@ -11,13 +11,16 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.OperatorFactor
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # A weak product rule in a Gelfand triple with a rough derivative
@@ -57,9 +60,10 @@ closure of `C`, where the bound on `k` still holds by continuity, and
 (`TauCeti.hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub`) then gives the rule.
 
 For the Navier–Stokes equations, `V = H¹_σ`, `X = Lʳ`, and `C` is the set of pairs given by the
-same field; `u` is the difference of a Leray–Hopf solution and a weak solution `w` in the
-Prodi–Serrin class `L^q(Lʳ)`, and `k = -B(u, u)` is the convective term of the Leray–Hopf solution,
-which is not in `L²((H¹_σ)*)` in dimension three.
+same field. With a Leray–Hopf solution `U` and a weak solution `w` in the Prodi–Serrin class
+`L^q(Lʳ)`, one takes `u = U - w` and `k = -B(U, U)`, the convective term of the Leray–Hopf
+solution. The energy bounds control `B(U, U)` only in `L^{4/d}((H¹_σ)*)`, which in dimension three
+does not give `L²((H¹_σ)*)`.
 
 ## References
 
@@ -75,29 +79,6 @@ open MeasureTheory Filter Set TopologicalSpace ContinuousLinearMap
 open scoped Convolution ENNReal Topology InnerProductSpace
 
 namespace TauCeti
-
-/-- The Bochner integral of a function with values almost everywhere in a closed subspace lies in
-that subspace. -/
-private theorem integral_mem_of_ae_mem {α F : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {S : Submodule ℝ F}
-    (hS : IsClosed (S : Set F)) {g : α → F} (hg : ∀ᵐ x ∂μ, g x ∈ S) : ∫ x, g x ∂μ ∈ S := by
-  classical
-  have : CompleteSpace S := hS.completeSpace_coe
-  set g' : α → S := fun x ↦ if h : g x ∈ S then ⟨g x, h⟩ else 0
-  have hg' : (fun x ↦ S.subtypeₗᵢ (g' x)) =ᵐ[μ] g := by
-    filter_upwards [hg] with x hx
-    simp [g', hx]
-  rw [← integral_congr_ae hg', S.subtypeₗᵢ.integral_comp_comm]
-  exact (∫ x, g' x ∂μ).property
-
-/-- A mollification commutes with a continuous linear map. -/
-private theorem convolution_clm_apply {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-    (L : F →L[ℝ] G) {ρ : ℝ → ℝ} {f : ℝ → F} {t : ℝ}
-    (h : ConvolutionExistsAt ρ f t (lsmul ℝ ℝ) volume) :
-    (ρ ⋆[lsmul ℝ ℝ, volume] fun s ↦ L (f s)) t = L ((ρ ⋆[lsmul ℝ ℝ, volume] f) t) := by
-  simp only [convolution_def, lsmul_apply, ← L.map_smul]
-  exact L.integral_comp_comm h
 
 /-- If `F n ≤ a n + (b n + (c n + e n))` almost everywhere and the integrals of `a n`, `b n`, `c n`
 and `e n` tend to `0`, then so does the integral of `F n`. -/
@@ -168,10 +149,10 @@ private theorem convolution_mem [CompleteSpace V] [CompleteSpace X] {C : Submodu
     (hW : LocallyIntegrable W) (hY : LocallyIntegrable Y) {ρ : ℝ → ℝ} (hρ : Continuous ρ)
     (hρc : HasCompactSupport ρ) (t : ℝ) :
     ((ρ ⋆[lsmul ℝ ℝ, volume] W) t, (ρ ⋆[lsmul ℝ ℝ, volume] Y) t) ∈ C := by
-  rw [convolution_def, convolution_def,
-    ← integral_pair (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hW t)
-      (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hY t)]
-  refine integral_mem_of_ae_mem hC ?_
+  have hWY' := (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hW t).integrable.prodMk
+    (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hY t).integrable
+  rw [convolution_def, convolution_def, ← integral_pair hWY'.fst hWY'.snd]
+  refine integral_mem_of_isClosed (𝕜 := ℝ) hC hWY' ?_
   filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant volume t).ae hWY] with s hs
   simpa only [lsmul_apply, Prod.smul_mk] using C.smul_mem (ρ s) hs
 
@@ -220,8 +201,7 @@ theorem integrableOn_apply_add_of_le_mul
     (hwx : ∀ᵐ t ∂volume.restrict Ω, (w t, x t) ∈ C)
     (hk : ∀ᵐ t ∂volume.restrict Ω, ∀ z ∈ C, ‖k t z.1‖ ≤ κ t * ‖z.2‖) :
     IntegrableOn (fun t ↦ (d t + k t) (w t) + (d' t (u t) + ⟪g t, ι (u t)⟫_ℝ)) Ω := by
-  have hdw : IntegrableOn (fun t ↦ d t (w t)) Ω :=
-    memLp_one_iff_integrable.1 ((ContinuousLinearMap.id ℝ (StrongDual ℝ V)).memLp_of_bilin 1 hd hwL)
+  have hdw : IntegrableOn (fun t ↦ d t (w t)) Ω := hd.integrable_apply hwL
   have hκx : Integrable (fun t ↦ κ t • x t) (volume.restrict Ω) :=
     memLp_one_iff_integrable.1 ((lsmul ℝ ℝ : ℝ →L[ℝ] X →L[ℝ] X).memLp_of_bilin 1 hκ hx)
   have hkw : IntegrableOn (fun t ↦ k t (w t)) Ω := by
@@ -232,12 +212,9 @@ theorem integrableOn_apply_add_of_le_mul
     rw [norm_smul, Real.norm_eq_abs]
     gcongr
     exact le_abs_self _
-  have hd'u : IntegrableOn (fun t ↦ d' t (u t)) Ω :=
-    memLp_one_iff_integrable.1
-      ((ContinuousLinearMap.id ℝ (StrongDual ℝ V)).memLp_of_bilin 1 hd' huL)
+  have hd'u : IntegrableOn (fun t ↦ d' t (u t)) Ω := hd'.integrable_apply huL
   have hgu : IntegrableOn (fun t ↦ ⟪g t, ι (u t)⟫_ℝ) Ω :=
-    memLp_one_iff_integrable.1
-      ((innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).memLp_of_bilin 1 (memLp_one_iff_integrable.2 hg) hιu)
+    (memLp_one_iff_integrable.2 hg).integrable_inner_of_holderConjugate (𝕜 := ℝ) hιu
   exact ((hdw.add hkw).add (hd'u.add hgu)).congr (.of_forall fun t ↦ by simp)
 
 /-- The Leibniz step for one mollification. If `W` has the weak derivative
@@ -287,7 +264,7 @@ private theorem hasWeakLineDerivOn_inner_convolution [CompleteSpace V] [Complete
     rw [ConvolutionExistsAt.distrib_add
       (φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hD' t)
       (φ.hasCompactSupport_normed.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hjG t),
-      convolution_clm_apply _ (φ.hasCompactSupport_normed.convolutionExists_left
+      ι.gelfandDual.convolution_lsmul_comp_comm (φ.hasCompactSupport_normed.convolutionExists_left
         (lsmul ℝ ℝ) φ.continuous_normed hG t)]
   have hkey := congrArg (fun L : StrongDual ℝ V ↦ L (u t)) (hsplit.symm.trans hconv)
   simp only [add_apply, gelfandDual_apply, comp_apply] at hkey

@@ -108,6 +108,22 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0}
 
+/-- The Prodi–Serrin exponents: if `d < r` and `2 / q + d / r = 1`, then `0 ≤ d / r < 1` and
+`2 ≤ q`. -/
+theorem prodiSerrin_exponents {d : ℕ} {r : ℝ≥0∞} {q : ℝ≥0} (hr : (d : ℝ≥0∞) < r)
+    (hqr : 2 / (q : ℝ) + d / r.toReal = 1) :
+    0 ≤ (d : ℝ) / r.toReal ∧ (d : ℝ) / r.toReal < 1 ∧ (2 : ℝ) ≤ q := by
+  have hθ1 : (d : ℝ) / r.toReal < 1 := by
+    simpa [div_eq_mul_inv] using
+      (ENNReal.natCast_lt_natCast_mul_iff (k := 1) (bot_le.trans_lt hr).ne').1 (by simpa using hr)
+  have hq : (q : ℝ) ≠ 0 := by
+    rintro h
+    rw [h, div_zero, zero_add] at hqr
+    exact hθ1.ne hqr
+  have hq0 : 0 < (q : ℝ) := lt_of_le_of_ne q.coe_nonneg (Ne.symm hq)
+  have hθ0 : 0 ≤ (d : ℝ) / r.toReal := by positivity
+  exact ⟨hθ0, hθ1, (div_le_one hq0).1 (by linarith)⟩
+
 variable (hd : finrank ℝ E ∈ Icc 2 4)
   (w v : WeakDerivStep volume ⊤ 2
     (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))))
@@ -387,18 +403,9 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
     {v : α → Lp E r (volume : Measure E)} (hv : MemLp v q ν)
     (huv : ∀ᵐ t ∂ν, ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] v t) :
     MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) 2 ν := by
-  set θ : ℝ := finrank ℝ E / r.toReal with hθ_def
-  have hθ : 0 ≤ θ := by positivity
-  have hθ1 : θ < 1 := by
-    rcases eq_or_ne r ∞ with rfl | hr'
-    · simp [θ]
-    · have hd0 : (0 : ℝ) < finrank ℝ E := by exact_mod_cast (zero_lt_two.trans_le hd.1)
-      refine (div_lt_one (hd0.trans ?_)).2 ?_ <;>
-        simpa using (ENNReal.toReal_lt_toReal (ENNReal.natCast_ne_top _) hr').2 hr
-  have hq : (q : ℝ) ≠ 0 := by
-    rintro h
-    rw [h, div_zero, zero_add] at hqr
-    exact hθ1.ne hqr
+  obtain ⟨hθ, hθ1, hq2⟩ := prodiSerrin_exponents hr hqr
+  set θ : ℝ := finrank ℝ E / r.toReal
+  have hq : (q : ℝ) ≠ 0 := (zero_lt_two.trans_le hq2).ne'
   -- Hölder's inequality in time: `‖v‖ ∈ L^q` and `‖∇u‖ ^ θ ∈ L^{2 / θ}`, and
   -- `1 / q + θ / 2 = 1 / 2` since `2 / q + θ = 1`.
   have hT : ENNReal.HolderTriple q (2 / ENNReal.ofReal θ) 2 :=
