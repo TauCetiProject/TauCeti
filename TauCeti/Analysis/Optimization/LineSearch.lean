@@ -284,9 +284,9 @@ section QuasiNewton
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- **The angle of a quasi-Newton direction.** If `B p = -g` and `m ‖p‖² ≤ ⟪B p, p⟫` with
-`m ≥ 0`, then `(m / ‖B‖) ‖g‖ ‖p‖ ≤ -⟪g, p⟫`. For `B` symmetric positive definite,
-`m = ‖B⁻¹‖⁻¹` is admissible, and this bounds the cosine of the angle between `p` and `-g` below by
-`1 / (‖B‖ ‖B⁻¹‖)`.
+`m ≥ 0`, then `(m / ‖B‖) ‖g‖ ‖p‖ ≤ -⟪g, p⟫`. For `B` symmetric positive definite with a
+bounded inverse, `m = ‖B⁻¹‖⁻¹` is admissible, and for `p ≠ 0` this bounds the cosine of the
+angle between `p` and `-g` below by `1 / (‖B‖ ‖B⁻¹‖)`.
 See Nocedal and Wright, *Numerical Optimization*, 2nd ed., (3.19). -/
 theorem div_opNorm_mul_le_neg_inner {B : F →L[ℝ] F} {g p : F} {m : ℝ} (hm : 0 ≤ m)
     (hBm : m * ‖p‖ ^ 2 ≤ ⟪B p, p⟫_ℝ) (hBp : B p = -g) :
