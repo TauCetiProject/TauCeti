@@ -43,7 +43,8 @@ is horizontal along `v` exactly when `dg v = 0`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution_iff_of_mem`).
 Two maps `p` and `q` over the same map to the base differ by a family `k` of elements of `G`,
 `q = p · k`, given by the division map of the bundle (`TauCeti.PrincipalBundle.division`) and
-therefore differentiable (`MDifferentiableAt.division`). If both are
+therefore differentiable
+(`TauCeti.PrincipalBundle.exists_mdifferentiableOn_eqOn_op_smul_of_proj_eq`). If both are
 horizontal, then `dk = 0`, and on a preconnected open set `k` is constant. Hence `q = p · g` for a
 single `g` as soon as this holds at one point
 (`TauCeti.PrincipalBundle.IsConnectionForm.eqOn_op_smul_of_mfderiv_mem_horizontalDistribution`),
@@ -207,29 +208,12 @@ theorem eqOn_op_smul_of_mfderiv_mem_horizontalDistribution (hA : IsConnectionFor
     (hqh : ∀ x ∈ s, ∀ v, mfderiv IM (IB.prod IG) q x v ∈ horizontalDistribution A (q x))
     {x₀ : M} (hx₀ : x₀ ∈ s) {g : G} (hg : q x₀ = op g • p x₀) :
     EqOn q (fun x ↦ op g • p x) s := by
-  classical
-  -- Read `p x` and, on `s`, `q x` as points `p' x` and `q' x` of the fibre over `f x`.
-  let f : M → B := fun x ↦ proj G P (p x)
-  let p' (x : M) : P (f x) := ((homeomorph G P).symm (p x)).snd
-  let q' (x : M) : P (f x) := if h : proj G P (q x) = f x then
-    cast (congrArg P h) ((homeomorph G P).symm (q x)).snd else p' x
-  have hp' (x : M) : homeomorph G P ⟨f x, p' x⟩ = p x := Homeomorph.apply_symm_apply _ _
-  have hq' (x : M) (hx : x ∈ s) : homeomorph G P ⟨f x, q' x⟩ = q x := by
-    simp only [q']
-    split
-    · exact (congrArg (homeomorph G P) (TotalSpace.mk_cast ‹_› _)).trans
-        (Homeomorph.apply_symm_apply _ _)
-    · exact absurd (hpq x hx).symm ‹_›
-  -- On `s`, `q = p · k` for the division map `k` of `p` and `q`, which is differentiable.
-  let k : M → G := fun x ↦ division G (p' x) (q' x)
-  have hqk (x : M) (hx : x ∈ s) : q x = op (k x) • p x := by
-    rw [← hp', ← hq' x hx, smul_homeomorph, smul_division]
+  -- On `s`, `q = p · k` for a differentiable family `k`, the division map of `p` and `q`.
+  obtain ⟨k, hk, hqk⟩ := exists_mdifferentiableOn_eqOn_op_smul_of_proj_eq hs hp hq hpq
   have hpd (x : M) (hx : x ∈ s) : MDifferentiableAt IM (IB.prod IG) p x :=
     (hp x hx).mdifferentiableAt (hs.mem_nhds hx)
   have hkd (x : M) (hx : x ∈ s) : MDifferentiableAt IM IG k x :=
-    MDifferentiableAt.division (by simpa only [hp'] using hpd x hx)
-      (((hq x hx).mdifferentiableAt (hs.mem_nhds hx)).congr_of_eventuallyEq
-        (eventually_of_mem (hs.mem_nhds hx) hq'))
+    (hk x hx).mdifferentiableAt (hs.mem_nhds hx)
   -- Both `p` and `q = p · k` are horizontal on `s`, so `dk = 0` there.
   have hk0 (x : M) (hx : x ∈ s) : mfderiv IM IG k x = 0 := by
     have heq : q =ᶠ[𝓝 x] fun y ↦ op (k y) • p y := eventually_of_mem (hs.mem_nhds hx) hqk
@@ -241,12 +225,16 @@ theorem eqOn_op_smul_of_mfderiv_mem_horizontalDistribution (hA : IsConnectionFor
     rw [zero_apply]
     exact (hA.mfderiv_op_smul_mem_horizontalDistribution_iff_of_mem (hpd x hx) (hkd x hx)
       (hph x hx v)).1 (mem_horizontalDistribution.2 hqv)
-  -- Hence `k` is constant on the preconnected set `s`, with value `g` at `x₀`.
-  have hkg : k x₀ = g := division_eq_iff.2 <| TotalSpace.mk_injective _ <|
-    (homeomorph G P).injective <| by rw [← smul_homeomorph, hp', hq' x₀ hx₀, hg]
-  intro x hx
-  rw [hqk x hx, MDifferentiableOn.apply_eq_of_mfderiv_eq_zero
-    (fun y hy ↦ (hkd y hy).mdifferentiableWithinAt) hs hs' hk0 hx hx₀, hkg]
+  -- Hence `k` is constant on the preconnected set `s`, with value `g` at `x₀` since
+  -- the action on the fibre of `p x₀` is free.
+  have hkg : k x₀ = g := by
+    obtain ⟨⟨b, r⟩, hr⟩ := (homeomorph G P).surjective (p x₀)
+    have h : op (k x₀) • p x₀ = op g • p x₀ := (hqk hx₀).symm.trans hg
+    rw [← hr, smul_homeomorph, smul_homeomorph] at h
+    exact smul_eq_smul_iff.1 (TotalSpace.mk_injective _ ((homeomorph G P).injective h))
+  refine fun x hx ↦ (hqk hx).trans ?_
+  beta_reduce
+  rw [MDifferentiableOn.apply_eq_of_mfderiv_eq_zero hk hs hs' hk0 hx hx₀, hkg]
 
 /-- **Uniqueness of horizontal maps.** Two maps into the total space, differentiable and horizontal
 on a preconnected open set `s` and lying over the same points of the base, which agree at one
