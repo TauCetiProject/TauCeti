@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
 /-!

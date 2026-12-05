@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ModelSpace
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Prod
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ExtendedPhaseSpace.Manifold
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The extended phase space as the cotangent bundle of `Q × ℝ`
