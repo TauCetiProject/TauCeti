@@ -65,7 +65,8 @@ the matrices of the actions of the classes of the entries
 `TauCeti.ContinuationCocycle.indexClassicalComplexIso_hom_comp_indexCohomologyMap`), and the
 classical homology functor is isomorphic to their homology
 (`TauCeti.ContinuationSystem.indexCohomologyHomologyNatIso`). The convergence of the colimit
-(Theorem 3.49(ii)) is not treated.
+(Theorem 3.49(ii)) is treated only in its vanishing case, for coefficients whose cohomology is
+bounded below, in `TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.BoundedBelow`.
 
 For a constant continuation system both functors have identity maps
 (`TauCeti.ContinuationSystem.indexSpectralSequenceFunctor_const_map`,

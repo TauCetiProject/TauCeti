@@ -124,7 +124,7 @@ def isometryEquivWedgeTensor {p q n : ℕ} (hp : Module.finrank (𝓞 K) E = p)
       ((h.prod h').exteriorPower n) where
   toLinearEquiv := exteriorPower.wedgeTensorEquivOfFinrank (𝓞 K) E F hp hq hpq
   form_tmul σ := form_tmul_map_eq_of_tmul_tmul _ σ fun x x' y y' ↦ by
-    simp only [LinearEquiv.coe_coe, exteriorPower.wedgeTensorEquivOfFinrank_apply,
+    simp only [LinearEquiv.coe_toLinearMap, exteriorPower.wedgeTensorEquivOfFinrank_apply,
       exteriorPower_prod_form_wedgeTensor, tmul_form_tmul_tmul]
 
 @[simp]

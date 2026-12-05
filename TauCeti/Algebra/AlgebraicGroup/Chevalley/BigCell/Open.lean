@@ -138,9 +138,10 @@ end Denominator
 
 /-- Each leading weight-block minor of the universal matrix is a unit. -/
 theorem isUnit_det_toSquareBlockProp_blockBigCellMatrix (i : Fin D.dim) :
-    IsUnit ((D.blockBigCellMatrix r).toSquareBlockProp
-      fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
-        r ⟨D.weight i, Set.mem_range_self i⟩).det := by
+    IsUnit ((D.blockBigCellMatrix r).toBlock
+      (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ r ⟨D.weight i, Set.mem_range_self i⟩)
+      (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
+        r ⟨D.weight i, Set.mem_range_self i⟩)).det := by
   apply (Matrix.isUnit_leadingBlockMinorProduct_iff _ _).mp _ i
   rw [blockBigCellMatrix_def, ← D.map_blockBigCellDenominator r (algebraMap _ _)]
   exact IsLocalization.Away.algebraMap_isUnit _
@@ -163,9 +164,10 @@ points with unit leading weight-block minors. -/
 def blockBigCellPointsEquiv :
     (D.BlockBigCellCoordinateAlgebra r →ₐ[ℤ] A) ≃
       {g : D.points A // ∀ i,
-        IsUnit ((g.val : Matrix (Fin D.dim) (Fin D.dim) A).toSquareBlockProp
-          fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
-            r ⟨D.weight i, Set.mem_range_self i⟩).det} where
+        IsUnit ((g.val : Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+          (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ r ⟨D.weight i, Set.mem_range_self i⟩)
+          (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
+            r ⟨D.weight i, Set.mem_range_self i⟩)).det} where
   toFun f :=
     ⟨(D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
         (toConv (f.comp (IsScalarTower.toAlgHom ℤ D.coordinateHopfAlgebra _))), by
@@ -209,8 +211,10 @@ algebra. This is the characteristic equation of the unique lift to the open. -/
 @[simp]
 theorem blockBigCellPointsEquiv_symm_algebraMap
     (g : {g : D.points A // ∀ i,
-      IsUnit ((g.val : Matrix (Fin D.dim) (Fin D.dim) A).toSquareBlockProp
-        fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ r ⟨D.weight i, Set.mem_range_self i⟩).det})
+      IsUnit ((g.val : Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+        (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ r ⟨D.weight i, Set.mem_range_self i⟩)
+        (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
+          r ⟨D.weight i, Set.mem_range_self i⟩)).det})
     (x : D.coordinateHopfAlgebra) :
     (D.blockBigCellPointsEquiv r).symm g (algebraMap _ _ x) =
       (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g.val).ofConv x := by
@@ -221,9 +225,10 @@ theorem blockBigCellPointsEquiv_symm_algebraMap
 @[simp]
 theorem blockBigCellPointsEquiv_symm_comp_toAlgHom
     (g : {g : D.points A // ∀ i,
-      IsUnit ((g.val : Matrix (Fin D.dim) (Fin D.dim) A).toSquareBlockProp
-        fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
-          r ⟨D.weight i, Set.mem_range_self i⟩).det}) :
+      IsUnit ((g.val : Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+        (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤ r ⟨D.weight i, Set.mem_range_self i⟩)
+        (fun j => r ⟨D.weight j, Set.mem_range_self j⟩ ≤
+          r ⟨D.weight i, Set.mem_range_self i⟩)).det}) :
     ((D.blockBigCellPointsEquiv r).symm g).comp
         (IsScalarTower.toAlgHom ℤ D.coordinateHopfAlgebra (D.BlockBigCellCoordinateAlgebra r)) =
       (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g.val).ofConv := by

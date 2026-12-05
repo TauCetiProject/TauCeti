@@ -273,7 +273,7 @@ theorem _root_.Orientation.stiefelOrientation_neg
     (fun _ ↦ neg_neg_of_pos hr) fun v ↦ ?_
   -- The top form of `-O` is `-r` times that of `O`.
   ext t
-  rw [ContinuousAlternatingMap.smul_apply, stiefelTopForm_apply, stiefelTopForm_apply, hO,
+  rw [_root_.smul_apply, stiefelTopForm_apply, stiefelTopForm_apply, hO,
     smul_apply, neg_apply, smul_eq_mul, smul_eq_mul, mul_neg, neg_mul]
 
 /-! ### Orthonormal two-frames -/
@@ -491,7 +491,7 @@ private theorem mpullback_stiefelTwoReflection_stiefelTopForm
   classical
   ext t
   rw [mpullback_apply, stiefelTopForm_stiefelTwoNormalOrder_apply,
-    ContinuousAlternatingMap.smul_apply, stiefelTopForm_stiefelTwoNormalOrder_apply]
+    _root_.smul_apply, stiefelTopForm_stiefelTwoNormalOrder_apply]
   simp only [mfderiv_coe_mfderiv_stiefelTwoReflection]
   set f := Module.Ray.someVector O
   set τ := fun i ↦ mfderiv 𝓢 𝓘(ℝ, Fin 2 → E) ((↑) : stiefel E 2 → Fin 2 → E) w (t i)

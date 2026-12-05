@@ -36,6 +36,6 @@ theorem _root_.DifferentiableAt.extDeriv_oneForm_eq_smul_volumeFormL {P Q : ℂ 
     simpa [curl] using extDeriv_apply_pair_of_differentiableAt hω (1 : ℂ) I
   ext v
   rw [ContinuousAlternatingMap.apply_eq_apply_one_I_mul_im, hcurl,
-    ContinuousAlternatingMap.smul_apply, Complex.orientation_volumeFormL_apply, smul_eq_mul]
+    smul_apply, Complex.orientation_volumeFormL_apply, smul_eq_mul]
 
 end TauCeti.Green

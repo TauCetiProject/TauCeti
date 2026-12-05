@@ -22,11 +22,10 @@ the main ref. On pushes to main matching its path filters, or on `workflow_dispa
 `workflow_dispatch` with a `pr` input, it publishes a snapshot for that PR's candidate pins after
 the bump validator accepts them, keyed to the candidate's `lean-toolchain` and
 `lake-manifest.json`. PR and merge-group jobs in
-`pr-build.yml` may restore this trusted snapshot but never publish one. `pages.yml` and
-`pr-profile.yml` are intentionally outside this initial rollout; `pr-build.yml` is the
-highest-volume consumer. `pr-profile.yml` has comparable per-PR fetch volume but remains outside
-as a rollout control. Both excluded workflows continue fetching into Mathlib's default cache
-directory.
+`pr-build.yml` may restore this trusted snapshot but never publish one. `pr-profile.yml` is
+intentionally outside this initial rollout; `pr-build.yml` is the highest-volume consumer.
+`pr-profile.yml` has comparable per-PR fetch volume but remains outside as a rollout control, and
+continues fetching into Mathlib's default cache directory.
 
 Keys have the shape
 `mathlib-ltar-v1-<os>-<arch>-<lean-toolchain hash>-<lake-manifest hash>`. An exact match reuses the
@@ -46,7 +45,7 @@ incompatible, bump `mathlib-ltar-v1` in both copies of `restore-mathlib-ltars/ac
 
 Downloads go to the cache tool's default read endpoint. The escape hatch is a repository
 variable. Every workflow that runs `lake exe cache get` (`ci.yml`, `pr-build.yml`,
-`pr-profile.yml`, `pages.yml`, and TauCetiTools' `nightly-verify.yml`, which
+`pr-profile.yml`, and TauCetiTools' `nightly-verify.yml`, which
 `nightly-verify-schedule.yml` calls) exports
 `MATHLIB_CACHE_DEBUG_USE_LEGACY` from `vars.MATHLIB_CACHE_DEBUG_USE_LEGACY`. An operator
 sets the variable to `1` to send reads back to the legacy storage endpoint, and clears it

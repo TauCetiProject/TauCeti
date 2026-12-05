@@ -37,6 +37,8 @@ faithful flatness of its finite-type stages.
 * `Ideal.faithfullyFlat_baseChange_iff_map_eq_top`: the spectral-complement criterion for
   faithful flatness after base change.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
+* `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
+  flat if the composite is surjective on prime spectra.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
@@ -85,6 +87,14 @@ theorem comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   exact (iff_flat_and_comap_surjective.mp hf).2.comp
     (iff_flat_and_comap_surjective.mp hg).2
 
+/-- A flat ring homomorphism `f` is faithfully flat if it admits a composite `g.comp f`
+that is surjective on prime spectra. -/
+theorem of_flat_of_comap_comp_surjective {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    {f : R →+* S} {g : S →+* T} (hf : f.Flat)
+    (h : Function.Surjective (PrimeSpectrum.comap (g.comp f))) : f.FaithfullyFlat := by
+  rw [PrimeSpectrum.comap_comp] at h
+  exact iff_flat_and_comap_surjective.mpr ⟨hf, h.of_comp⟩
+
 section lTensor
 
 variable {R S : Type*} (A : Type*) {B D : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
@@ -97,8 +107,8 @@ theorem lTensor {f : B →ₐ[R] D} (hf : f.FaithfullyFlat) :
     (Algebra.TensorProduct.lTensor (S := S) A f).FaithfullyFlat := by
   algebraize [f.toRingHom, (Algebra.TensorProduct.lTensor (S := A) A f).toRingHom]
   let e : A ⊗[R] D ≃ₐ[A ⊗[R] B] (A ⊗[R] B) ⊗[B] D :=
-    { __ := (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm,
-      commutes' x := congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x) }
+    .ofCommutes (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm.toRingEquiv fun x ↦
+      congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x)
   exact Module.FaithfullyFlat.of_linearEquiv _ _ e.toLinearEquiv
 
 end lTensor

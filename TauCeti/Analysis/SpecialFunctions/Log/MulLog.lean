@@ -46,6 +46,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m * (log p - log q) ^ 2 ≤ (p - q) * (log p - log q)`, the strong monotonicity of the
   exponential on `[log m, ∞)`.
 * `Real.abs_mul_log_le_one_add_sq`: `|x * log x| ≤ 1 + x ^ 2` for every real `x`.
+* `Real.abs_mul_log_max_le`: for `0 ≤ x` and `ε ≤ 1`, `|x * log (max x ε)| ≤ |x * log x|`.
 * `Real.abs_add_mul_log_add_add_sub_mul_log_sub_sub_two_mul_mul_log_le`: Zygmund's condition
   `|(x + h) log (x + h) + (x - h) log (x - h) - 2 x log x| ≤ 30 |h|`.
 * `Real.ofReal_negMulLog`: for `0 ≤ x`, `ofReal (negMulLog x) = ofReal x * ofReal (-log x)`, the
@@ -56,6 +57,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m ≤ (a - b) / (log a - log b)`, the difference quotient form of the preceding estimate.
 * `Real.mul_abs_log_sub_log_le`, `Real.abs_log_sub_log_le`: Lipschitz bounds
   `m * |log a - log b| ≤ |a - b|` for `m ≤ a, b` and `|log a - log b| ≤ |a - b|` on `[1, ∞)`.
+* `Real.monotoneOn_mul_one_sub_log`: `r ↦ r * (1 - log r)` is nondecreasing on `[0, 1]`.
 * `Real.tendsto_negMulLog_div_atTop_atBot`: `negMulLog x / x` tends to `-∞` as `x → ∞`.
 
 `Real.mul_log_sub_mul_log_ge` is the tangent line at `a`, whose slope `log a + 1` is the
@@ -298,6 +300,18 @@ theorem abs_mul_log_le_one_add_sq (x : ℝ) : |x * log x| ≤ 1 + x ^ 2 := by
     rw [abs_of_nonneg hlog, ← sq_abs x, sq]
     nlinarith [abs_nonneg x]
 
+/-- For `0 ≤ x` and `ε ≤ 1`, raising `x` to at least `ε` inside the logarithm does not increase
+`|x log x|`: below `ε`, `|log ε| ≤ |log x|`. -/
+theorem abs_mul_log_max_le {x ε : ℝ} (hx : 0 ≤ x) (hε : ε ≤ 1) :
+    |x * log (max x ε)| ≤ |x * log x| := by
+  rcases le_total ε x with hεx | hxε
+  · rw [max_eq_left hεx]
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  rw [max_eq_right hxε, abs_mul, abs_mul, abs_of_nonpos (log_nonpos (hx.le.trans hxε) hε),
+    abs_of_nonpos (log_nonpos hx.le (hxε.trans hε))]
+  exact mul_le_mul_of_nonneg_left (neg_le_neg (log_le_log hx hxε)) (abs_nonneg x)
+
 /-- For `t ≥ 2` the second difference of `x ↦ x * log x` with step `1` is at most `2` in absolute
 value. -/
 private theorem abs_add_one_mul_log_add_add_sub_one_mul_log_sub_sub_two_mul_mul_log_le_two
@@ -420,6 +434,17 @@ theorem negMulLog_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     rw [negMulLog]
     ring
   rw [e, negMulLog, negMulLog]
+  linarith
+
+/-- The log-Lipschitz modulus `r ↦ r * (1 - log r)` is nondecreasing on `[0, 1]`. -/
+theorem monotoneOn_mul_one_sub_log :
+    MonotoneOn (fun r : ℝ ↦ r * (1 - log r)) (Set.Icc 0 1) := by
+  intro x hx y hy hxy
+  rcases hy.1.eq_or_lt with rfl | hy0
+  · rw [le_antisymm hxy hx.1]
+  -- The supporting line of `u ↦ u * log u` at `y` has slope `log y + 1 ≤ 1`.
+  have h := mul_log_sub_mul_log_ge hy0 hx.1
+  have hlog := mul_nonneg (sub_nonneg.2 hxy) (neg_nonneg.2 (log_nonpos hy.1 hy.2))
   linarith
 
 /-- `negMulLog x / x` tends to `-∞` as `x → ∞`. -/

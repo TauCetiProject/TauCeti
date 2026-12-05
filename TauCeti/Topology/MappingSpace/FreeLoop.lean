@@ -53,6 +53,11 @@ ones: a free loop is contractible exactly when its loop coordinate at `1` is
 path component of the constant loop in `Ω G 1` (`TauCeti.contractibleLoopsGroupHomeomorph`). When
 `Ω₀G` is contractible, as for a torus, evaluation `𝓛₀G → G` is therefore a homotopy equivalence
 with homotopy inverse the constant loops (`TauCeti.contractibleLoopsGroupHomotopyEquiv`).
+Left multiplication by a free loop `f` carries the contractible free loops onto the path component
+of `f` when `G` is path connected. So then every path component of the free loop space is homotopy
+equivalent to `G`, again through evaluation at `1`
+(`TauCeti.pathComponentGroupHomotopyEquiv`). For the circle, every path component of `C(S¹, S¹)`
+is homotopy equivalent to `S¹`.
 
 ## Main declarations
 
@@ -80,6 +85,8 @@ with homotopy inverse the constant loops (`TauCeti.contractibleLoopsGroupHomotop
 * `TauCeti.contractibleLoopsGroupHomeomorph`: `G × Ω₀G ≃ₜ 𝓛₀G` for a topological group `G`.
 * `TauCeti.contractibleLoopsGroupHomotopyEquiv`: evaluation `𝓛₀G ≃ₕ G` when `Ω₀G` is
   contractible, with homotopy inverse the constant loops.
+* `TauCeti.pathComponentGroupHomotopyEquiv`: evaluation on any path component of `C(S¹, G)` is a
+  homotopy equivalence onto `G` when `G` is path connected and `Ω₀G` is contractible.
 -/
 
 public section
@@ -554,6 +561,80 @@ theorem contractibleLoopsGroupHomotopyEquiv_symm_apply
     (contractibleLoopsGroupHomotopyEquiv G).symm g = constContractibleLoop g := by
   simp [contractibleLoopsGroupHomotopyEquiv]
 
+section PathComponent
+
+variable [PathConnectedSpace G]
+
+/-- Left multiplication by `f⁻¹` carries the path component of a free loop `f` in a path-connected
+topological group onto the contractible free loops. -/
+private def pathComponentGroupHomeomorph (f : C(Circle, G)) :
+    pathComponent f ≃ₜ contractibleLoops G :=
+  ((Homeomorph.mulLeft f⁻¹).pathComponent (inv_mul_cancel f)).trans <| Homeomorph.setCongr <| by
+    rw [contractibleLoops_eq_pathComponent (1 : G), ContinuousMap.const_one]
+
+private theorem coe_pathComponentGroupHomeomorph_apply (f : C(Circle, G)) (δ : pathComponent f) :
+    (pathComponentGroupHomeomorph f δ : C(Circle, G)) = f⁻¹ * δ :=
+  Homeomorph.coe_pathComponent_apply _ _ δ
+
+private theorem coe_pathComponentGroupHomeomorph_symm_apply (f : C(Circle, G))
+    (γ : contractibleLoops G) :
+    ((pathComponentGroupHomeomorph f).symm γ : C(Circle, G)) = f * γ :=
+  (Homeomorph.coe_pathComponent_symm_apply _ _ _).trans <| by
+    simp [Homeomorph.setCongr, Homeomorph.mulLeft_symm]
+
+variable [ContractibleSpace (pathComponent (Path.refl (1 : G)))]
+
+/-- Evaluation at `1 ∈ S¹` on the path component of a free loop `f`, translated by `(f 1)⁻¹`, as a
+homotopy equivalence onto `G`. -/
+private def pathComponentGroupHomotopyEquivAux (f : C(Circle, G)) :
+    ContinuousMap.HomotopyEquiv (pathComponent f) G :=
+  (pathComponentGroupHomeomorph f).toHomotopyEquiv.trans (contractibleLoopsGroupHomotopyEquiv G)
+
+private theorem pathComponentGroupHomotopyEquivAux_apply (f : C(Circle, G))
+    (δ : pathComponent f) :
+    pathComponentGroupHomotopyEquivAux f δ = (f 1)⁻¹ * (δ : C(Circle, G)) 1 := by
+  simp [pathComponentGroupHomotopyEquivAux, coe_pathComponentGroupHomeomorph_apply]
+
+/-- Evaluation at `1 ∈ S¹` is homotopic to its translate by `(f 1)⁻¹`, along a path from `1` to
+`(f 1)⁻¹` in the path-connected group `G`. -/
+private theorem homotopic_evalOne (f : C(Circle, G)) :
+    ContinuousMap.Homotopic (⟨fun δ ↦ (δ : C(Circle, G)) 1, by fun_prop⟩ : C(pathComponent f, G))
+      (pathComponentGroupHomotopyEquivAux f).toFun :=
+  ⟨{ toFun q := PathConnectedSpace.somePath (1 : G) (f 1)⁻¹ q.1 * (q.2 : C(Circle, G)) 1
+     continuous_toFun := by fun_prop
+     map_zero_left δ := by simp
+     map_one_left δ := by simp [← pathComponentGroupHomotopyEquivAux_apply] }⟩
+
+/-- **Every path component of the free loop space of a path-connected topological group `G` is
+homotopy equivalent to `G` when `Ω₀G` is contractible.** On the path component of a free loop `f`,
+evaluation at `1 ∈ S¹` is a homotopy equivalence onto `G`, with homotopy inverse `g ↦ f · g`, the
+loop `t ↦ f(t) g`. Left multiplication by `f⁻¹` identifies the component of `f` with the
+contractible free loops, where evaluation is a homotopy equivalence
+(`TauCeti.contractibleLoopsGroupHomotopyEquiv`). For the circle, every path component of `𝓛S¹` is
+homotopy equivalent to `S¹`. -/
+def pathComponentGroupHomotopyEquiv (f : C(Circle, G)) :
+    ContinuousMap.HomotopyEquiv (pathComponent f) G :=
+  (pathComponentGroupHomotopyEquivAux f).ofHomotopic
+    ⟨fun δ ↦ (δ : C(Circle, G)) 1, by fun_prop⟩ (homotopic_evalOne f)
+
+/-- `TauCeti.pathComponentGroupHomotopyEquiv` is evaluation at `1 ∈ S¹`. -/
+@[simp]
+theorem pathComponentGroupHomotopyEquiv_apply (f : C(Circle, G)) (δ : pathComponent f) :
+    pathComponentGroupHomotopyEquiv f δ = (δ : C(Circle, G)) 1 := by
+  rw [pathComponentGroupHomotopyEquiv, ContinuousMap.HomotopyEquiv.ofHomotopic_toFun,
+    ContinuousMap.coe_mk]
+
+/-- The homotopy inverse of `TauCeti.pathComponentGroupHomotopyEquiv` sends `g` to the free loop
+`t ↦ f(t) g`. -/
+@[simp]
+theorem coe_pathComponentGroupHomotopyEquiv_symm_apply (f : C(Circle, G)) (g : G) :
+    ((pathComponentGroupHomotopyEquiv f).symm g : C(Circle, G)) =
+      f * ContinuousMap.const Circle g := by
+  simp [pathComponentGroupHomotopyEquiv, pathComponentGroupHomotopyEquivAux,
+    ← Homeomorph.symm_toHomotopyEquiv, coe_pathComponentGroupHomeomorph_symm_apply]
+
+end PathComponent
+
 end TopologicalGroup
 
 end TauCeti
@@ -578,9 +659,9 @@ points, are joined by a path in `C(S¹, X)` exactly when they are homotopic as m
 maps taking the same value at `0` and at `1`. -/
 theorem joined_toCircle_iff_homotopicWith (γ : Path x x) (γ' : Path y y) :
     Joined γ.toCircle γ'.toCircle ↔
-      (γ : C(I, X)).HomotopicWith (γ' : C(I, X)) fun p ↦ p 0 = p 1 := by
+      γ.toContinuousMap.HomotopicWith γ'.toContinuousMap fun p ↦ p 0 = p 1 := by
   have h {z : X} (ω : Path z z) : TauCeti.circleMapHomeomorphClosedUnitPath ω.toCircle =
-      ⟨ω, by simp⟩ := by
+      ⟨ω.toContinuousMap, by simp⟩ := by
     ext t
     simp
   rw [← (TauCeti.circleMapHomeomorphClosedUnitPath (Q := X)).joined_iff, h, h,

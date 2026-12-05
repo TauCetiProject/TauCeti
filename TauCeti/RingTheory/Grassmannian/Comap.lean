@@ -182,13 +182,13 @@ theorem stableLocus_comap (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
     · rintro _ ⟨x, hx, rfl⟩
       refine ⟨f.baseChange A x, ?_, ?_⟩
       · simpa [C] using hx
-      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, he] using
+      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he] using
           (congrArg N.toSubmodule.mkQ (LinearMap.congr_fun ht x)).symm
     · rintro _ ⟨y, hy, rfl⟩
       obtain ⟨x, rfl⟩ := f.baseChange_surjective A hf y
       refine ⟨x, ?_, ?_⟩
       · simpa [C] using hy
-      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, he] using
+      · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he] using
           congrArg N.toSubmodule.mkQ (LinearMap.congr_fun ht x)
   rw [stableLocus_def, ← Submodule.minorsIdeal_map_equiv e, himage, stableLocus_def]
 

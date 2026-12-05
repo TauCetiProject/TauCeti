@@ -154,13 +154,8 @@ theorem finrank_add_one (hD : IsContactDistribution I n D) (x : M) :
 
 /-- The contact line `T_x M ⧸ D x` of a contact distribution is one-dimensional. -/
 theorem finrank_quotient (hD : IsContactDistribution I n D) (x : M) :
-    finrank ℝ (TangentSpace I x ⧸ D x) = 1 := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have h := Submodule.finrank_quotient_add_finrank (D x)
-  -- The tangent space at `x` is the model space `E`.
-  have hT : finrank ℝ (TangentSpace I x) = finrank ℝ E := rfl
-  have h' := hD.finrank_add_one x
-  omega
+    finrank ℝ (TangentSpace I x ⧸ D x) = 1 :=
+  hD.isContMDiffDistribution.finrank_quotient (by have := hD.finrank_add_one x; omega) x
 
 /-- On a nonempty manifold, the rank `dim M - 1` of a contact structure and the rank `1` of its
 contact line add up to the dimension of `M`. -/
