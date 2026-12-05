@@ -40,9 +40,10 @@ coordinate expressions converge uniformly near that point together with their de
 ## Main results
 
 * `TauCeti.Manifold.chart_closedBall_properties`: compactness, membership and interior criteria.
-* `TauCeti.Manifold.exists_euclidean_coordinates`: a globally smooth map into a Euclidean space
-  with the germ of a chart at a point, a closed ball about its value on which a continuous inverse
-  chart is defined, and no critical points of the squared Euclidean distances near the point.
+* `TauCeti.Manifold.exists_euclidean_coordinates`: a `C²` map `G` into a Euclidean space and an
+  open neighbourhood `W` of a point on which the squared distances `‖G - a‖²` have no critical
+  points off `G ⁻¹' {a}`, together with a continuous inverse of `G` with values in `W` on a closed
+  ball about the value of `G` at the point.
 * `IsCompact.exists_closedBall_forall_mem_extChartAt_source`: maps into a compact set converging
   locally uniformly through a continuous injection are eventually in a closed coordinate ball
   near each point.
@@ -303,7 +304,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-- **Euclidean coordinates around a point.** There are a smooth map `G` from `M` to a Euclidean
+/-- **Euclidean coordinates around a point.** There are a `C²` map `G` from `M` to a Euclidean
 space, an open neighbourhood `W` of `p`, and a closed ball about `G p` on which a continuous `Φ`
 inverts `G` with values in `W`. On `W` the squared distances `‖G - a‖²` have no critical points
 off `G ⁻¹' {a}`. -/

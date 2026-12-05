@@ -82,9 +82,9 @@ part of the curvature of large-parameter Seiberg–Witten solutions.
 * `TauCeti.Manifold.exists_mem_sdiff_interior_isMinOn_of_laplaceBeltrami_neg`: a function with
   negative Laplacian on the interior of a nonempty compact set `K` attains its minimum over `K`
   on `K \ interior K`.
-* `TauCeti.Manifold.nonpos_of_forall_mem_interior_of_laplaceBeltrami_nonpos`: a function on a
-  compact set `K` which is nonpositive on `K \ interior K`, and negative at every interior point
-  where its Laplacian is nonpositive, is nonpositive on `K`.
+* `TauCeti.Manifold.nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg`:
+  a function on a compact set `K` which is nonpositive on `K \ interior K`, and negative at every
+  interior point where its Laplacian is nonpositive, is nonpositive on `K`.
 * `TauCeti.Manifold.le_of_laplaceBeltrami_nonneg_of_forall_mem_sdiff_interior_le`:
   the weak maximum principle for subharmonic functions, in the presence of a strict subsolution.
 * `TauCeti.Manifold.ge_of_laplaceBeltrami_nonpos_of_forall_mem_sdiff_interior_ge`:
@@ -387,8 +387,9 @@ theorem exists_mem_sdiff_interior_isMinOn_of_laplaceBeltrami_neg (hK : IsCompact
 /-- **Weak maximum principle with a strict interior condition.** Let `w` be continuous on a compact
 set `K` and `C²` on its interior. If `w ≤ 0` on `K \ interior K`, and `w < 0` at every interior
 point where `Δ w ≤ 0`, then `w ≤ 0` on `K`. -/
-theorem nonpos_of_forall_mem_interior_of_laplaceBeltrami_nonpos (hK : IsCompact K) {w : M → ℝ}
-    (hcont : ContinuousOn w K) (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
+theorem nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg
+    (hK : IsCompact K) {w : M → ℝ} (hcont : ContinuousOn w K)
+    (hw : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ) 2 w x)
     (hint : ∀ x ∈ interior K, laplaceBeltrami I w x ≤ 0 → w x < 0)
     (hbdry : ∀ x ∈ K \ interior K, w x ≤ 0) {z : M} (hz : z ∈ K) : w z ≤ 0 := by
   obtain ⟨x₀, hx₀, hmax⟩ := hK.exists_isMaxOn ⟨z, hz⟩ hcont
