@@ -40,8 +40,8 @@ only lowering strict ranks, and exactly `k` for distinct scores.
 * `TauCeti.div_le_measureReal_le_conformalThreshold`: coverage at least `k / (n + 1)`.
 * `TauCeti.measureReal_le_conformalThreshold_eq_div`: coverage exactly `k / (n + 1)` for almost
   surely distinct scores.
-* `TauCeti.splitConformal_coverage`: coverage between `1 - α` and `1 - α + 1 / (n + 1)` at
-  `k = ⌈(n + 1)(1 - α)⌉`.
+* `TauCeti.splitConformal_coverage`: coverage at least `1 - α` at `k = ⌈(n + 1)(1 - α)⌉`,
+  and at most `1 - α + 1 / (n + 1)` for almost surely distinct scores.
 
 The rank argument is adapted from `CKSD/Learning/Generalization/Conformal.lean` in the lean-CKSD
 project, https://github.com/bjbraams/lean-CKSD.
