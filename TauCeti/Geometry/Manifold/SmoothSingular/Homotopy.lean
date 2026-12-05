@@ -224,7 +224,7 @@ theorem toContinuousMap_smoothSingularSubcomplexHomotopy_h_app {n : ℕ} (σ : S
 
 /-- Two maps of simplicial sets into a smooth singular subcomplex are equal if they send every
 `n`-simplex to smooth simplices agreeing on `Δⁿ`. -/
-private theorem hom_ext_smoothSingularSubcomplex {X : SSet.{u}}
+theorem smoothSingularSubcomplex_hom_ext {X : SSet.{u}}
     {a b : X ⟶ (smoothSingularSubcomplex J N : SSet.{u})}
     (h : ∀ (n : ℕ) (x : X _⦋n⦌) (y : fullSimplex n),
       SmoothSimplex.toContinuousMap (a.app _ x) y = SmoothSimplex.toContinuousMap (b.app _ x) y) :
@@ -244,7 +244,7 @@ theorem smoothSingularSubcomplexHomotopy_h_comp {E'' H'' : Type*} [NormedAddComm
     (hFH' : ∀ p : unitInterval × M, φ (F (p.1, p.2)) = H' p) :
     (smoothSingularSubcomplexHomotopy (hφ.comp hf) (hφ.comp hg) H' (hφ.comp hF) hFH').h =
       (smoothSingularSubcomplexHomotopy hf hg H hF hFH).h ≫ smoothSingularSubcomplexMap φ hφ := by
-  refine hom_ext_smoothSingularSubcomplex fun n ⟨σ, α⟩ y ↦ ?_
+  refine smoothSingularSubcomplex_hom_ext fun n ⟨σ, α⟩ y ↦ ?_
   -- Both prism simplices are `y ↦ φ (F (t_α y, σ y))` on `Δⁿ`.
   rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
     toContinuousMap_smoothSingularSubcomplexHomotopy_h_app,
@@ -258,7 +258,7 @@ constant one: it sends the pair of a smooth simplex `σ` and a vertex map `α` t
 theorem smoothSingularSubcomplexHomotopy_h_eq_fst_comp (hFf : ∀ p, F p = f p.2) :
     (smoothSingularSubcomplexHomotopy hf hg H hF hFH).h =
       SemiCartesianMonoidalCategory.fst _ _ ≫ smoothSingularSubcomplexMap f hf := by
-  refine hom_ext_smoothSingularSubcomplex fun n ⟨σ, α⟩ y ↦ ?_
+  refine smoothSingularSubcomplex_hom_ext fun n ⟨σ, α⟩ y ↦ ?_
   -- Both simplices are `y ↦ f (σ y)` on `Δⁿ`.
   rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
     toContinuousMap_smoothSingularSubcomplexHomotopy_h_app,

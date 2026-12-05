@@ -666,6 +666,17 @@ theorem mextDeriv_homotopyOperator [IsManifold I 2 M] [CompleteSpace F]
   rw [← mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv hφ x, hclosed,
     homotopyOperator_zero, Pi.zero_apply, add_zero]
 
+/-- The slice at time `c` of the pullback of a form `θ` along a differentiable map
+`Φ : M × [0, 1] → N` is the pullback of `θ` along the map `Φ (·, c)` at that time. -/
+theorem mpullback_slice_mpullback {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ)
+    {m : ℕ} (θ : RoughForm I' N F m) (c : Icc (0 : ℝ) 1) :
+    mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, c)) (mpullback (I.prod (𝓡∂ 1)) I' Φ θ) =
+      mpullback I I' (fun x ↦ Φ (x, c)) θ :=
+  -- `fun x ↦ Φ (x, c)` is `Φ ∘ fun x ↦ (x, c)` by definition of composition.
+  (mpullback_comp (mdifferentiable_id.prodMk mdifferentiable_const) hΦ θ).symm
+
 /-- **The homotopy formula.** Let `Φ : M × [0, 1] → N` be a `C²` map, a homotopy from
 `Φ (·, 0)` to `Φ (·, 1)`, between `C²` manifolds possibly with boundary or corners. For a `C¹`
 form `θ` on `N` with values in a Banach space, the operator `θ ↦ h (Φ^* θ)` is a cochain homotopy
@@ -680,19 +691,14 @@ theorem mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mext
     mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) +
         homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ (mextDeriv θ)) =
       mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
-  have hslice (c : Icc (0 : ℝ) 1) :
-      MDifferentiable I (I.prod (𝓡∂ 1)) fun x : M ↦ (x, c) :=
-    mdifferentiable_id.prodMk mdifferentiable_const
-  have hΦd : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ := hΦ.mdifferentiable two_ne_zero
   -- Pullback along `Φ` commutes with `d`, and the slices of `Φ^* θ` are the pullbacks along the
   -- ends of `Φ`; the cochain-homotopy identity for `Φ^* θ` concludes.
   rw [mpullback_mextDeriv hΦ ((isSmoothBundleForm_def 1 θ).mpr hθ.contMDiff)]
   funext x
   rw [Pi.add_apply, mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv
     (hθ.mpullback (hΦ.of_le (by norm_num))) x, Pi.sub_apply,
-    ← mpullback_comp (hslice 1) hΦd, ← mpullback_comp (hslice 0) hΦd]
-  -- `Φ ∘ fun x ↦ (x, c)` is `fun x ↦ Φ (x, c)` by definition of composition.
-  rfl
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero),
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero)]
 
 /-- **The homotopy formula in degree zero.** Let `Φ : M × [0, 1] → N` be a `C²` map between `C²`
 manifolds possibly with boundary or corners. For a `C¹` function `θ` on `N`, viewed as a `0`-form
@@ -704,18 +710,13 @@ theorem homotopyOperator_mpullback_mextDeriv_eq_sub {E' H' N : Type*} [NormedAdd
     {θ : RoughForm I' N F 0} (hθ : IsSmoothForm I' 1 θ) :
     homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ (mextDeriv θ)) =
       mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
-  have hslice (c : Icc (0 : ℝ) 1) :
-      MDifferentiable I (I.prod (𝓡∂ 1)) fun x : M ↦ (x, c) :=
-    mdifferentiable_id.prodMk mdifferentiable_const
-  have hΦd : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ := hΦ.mdifferentiable two_ne_zero
   -- Pullback along `Φ` commutes with `d`, and the slices of `Φ^* θ` are the pullbacks along the
   -- ends of `Φ`; the degree-zero identity for `Φ^* θ` concludes.
   rw [mpullback_mextDeriv hΦ ((isSmoothBundleForm_def 1 θ).mpr hθ.contMDiff)]
   funext x
   rw [homotopyOperator_mextDeriv_eq_sub (hθ.mpullback (hΦ.of_le (by norm_num))) x, Pi.sub_apply,
-    ← mpullback_comp (hslice 1) hΦd, ← mpullback_comp (hslice 0) hΦd]
-  -- `Φ ∘ fun x ↦ (x, c)` is `fun x ↦ Φ (x, c)` by definition of composition.
-  rfl
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero),
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero)]
 
 /-- **The homotopy formula for closed forms.** Let `Φ : M × [0, 1] → N` be a `C²` map between
 `C²` manifolds possibly with boundary or corners. For a closed `C¹` form `θ` on `N` with values in a
