@@ -14,9 +14,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 The left quantization on the torus `𝕋ᵈ = ℝᵈ / ℤᵈ` (`UnitAddTorus d`) of a symbol `a(x, k)`,
 continuous in `x ∈ 𝕋ᵈ` and indexed by the frequency `k ∈ ℤᵈ`, acts on trigonometric polynomials
 `∑ₖ u(k) e_k`, with finitely supported coefficients `u` and the Fourier modes
-`e_k = UnitAddTorus.mFourier k`, by `Op(a) e_k = a(·, k) e_k`. When `a` does not depend on `x`
-this is the Fourier multiplier `TauCeti.UnitAddTorus.fourierMultiplier` restricted to
-trigonometric polynomials; here the symbol may depend on `x` and need not be bounded in `k`.
+`e_k = UnitAddTorus.mFourier k`, by `Op(a) e_k = a(·, k) e_k`. Informally, for a bounded symbol
+`a` that does not depend on `x` this agrees on trigonometric polynomials with the Fourier
+multiplier `TauCeti.UnitAddTorus.fourierMultiplier` (no lemma here proves this); here the symbol
+may depend on `x` and need not be bounded in `k`.
 
 For a symbol `b(k) e_ν(x)` with one spatial frequency `ν`, the formal adjoint of `Op(a)` for the
 `L²` pairing is the quantization of `conj (b (k - ν)) e_{-ν}(x)`: the frequency at which `b` is
@@ -82,7 +83,7 @@ theorem quantize_single (a : (d → ℤ) → C(UnitAddTorus d, ℂ)) (k : d → 
     quantize a (Finsupp.single k c) = c • (a k * mFourier k) :=
   Finsupp.linearCombination_single ..
 
-/-- `Op(1)` sends finitely supported coefficients to their trigonometric polynomial. -/
+/-- `Op(1)` sends the multiple `c e_k` of a Fourier mode to `c e_k`. -/
 theorem quantize_one_single (k : d → ℤ) (c : ℂ) :
     quantize 1 (Finsupp.single k c) = c • mFourier k := by
   rw [quantize_single, Pi.one_apply, one_mul]
