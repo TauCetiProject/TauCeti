@@ -12,6 +12,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import Mathlib.RingTheory.Valuation.Quotient
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
@@ -20,13 +21,16 @@ import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 Let `p` be a prime and `ζ` a primitive `p ^ (k + 1)`-th root of unity in a domain `A`.
 Evaluating the cyclotomic polynomial `Φ_{p ^ (k + 1)} = ∏ (X - η)`, the product over the primitive
 `p ^ (k + 1)`-th roots `η`, at `1` gives `p = ∏ (1 - η)`, and each `1 - η` is associated to
-`ζ - 1`. Hence `p` is associated to `(ζ - 1) ^ φ(p ^ (k + 1))`, and `ζ - 1` is a unit exactly
-when `p` is; in a domain of characteristic zero integral over `ℤ`, such as a ring of integers, it
-is therefore not a unit. When `ζ` has order `p` the exponent is `p - 1`, and every valuation of
-`A` takes the value `v(ζ - 1) ^ (p - 1)` at `p`, which is how the valuation normalised by
-`v(p) = 1` is read off from one normalised by `v(ζ - 1) = 1`. The same identity holds for an
-element `ζ` with `ζ ^ p = 1` of an arbitrary commutative ring and a valuation `v` with
-`v(ζ - 1) ≠ 0`, since `v` factors through the domain `A ⧸ supp v`.
+`ζ - 1`. Hence `p` is associated to `(ζ - 1) ^ φ(p ^ (k + 1))`. That `ζ - 1` divides `p` and is a
+unit exactly when `p` is holds more generally at any root of `Φ_{p ^ (k + 1)}` in a commutative
+ring (`Polynomial.sub_one_dvd_natCast_of_isRoot_cyclotomic`,
+`Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic`); in a domain of characteristic zero
+integral over `ℤ`, such as a ring of integers, `ζ - 1` is therefore not a unit. When `ζ` has order
+`p` the exponent is `p - 1`, and every valuation of `A` takes the value `v(ζ - 1) ^ (p - 1)` at
+`p`, which is how the valuation normalised by `v(p) = 1` is read off from one normalised by
+`v(ζ - 1) = 1`. The same identity holds for an element `ζ` with `ζ ^ p = 1` of an arbitrary
+commutative ring and a valuation `v` with `v(ζ - 1) ≠ 0`, since `v` factors through the domain
+`A ⧸ supp v`.
 
 Mathlib proves the prime-level case for the ring of integers of a `p`-th cyclotomic field
 (`IsCyclotomicExtension.Rat.associated_zeta_sub_one_pow_prime`); here it is proved at prime-power
@@ -42,9 +46,6 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
 
 * `IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow`: for a primitive `p ^ (k + 1)`-th
   root of unity, `(ζ - 1) ^ φ(p ^ (k + 1))` is associated to `p`.
-* `IsPrimitiveRoot.sub_one_dvd_natCast_of_prime_pow`: for such a root, `ζ - 1` divides `p`.
-* `IsPrimitiveRoot.isUnit_sub_one_iff_isUnit_natCast`: for a primitive `p ^ (k + 1)`-th root of
-  unity, `ζ - 1` is a unit exactly when `p` is.
 * `IsPrimitiveRoot.not_isUnit_sub_one`: for a primitive `p ^ (k + 1)`-th root of unity in a
   domain of characteristic zero integral over `ℤ`, `ζ - 1` is not a unit.
 * `IsPrimitiveRoot.associated_sub_one_pow_prime`: `(ζ - 1) ^ (p - 1)` is associated to `p`.
@@ -79,22 +80,6 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow {A : Type*} [Co
   obtain ⟨i, -, hi, rfl⟩ := hζ.isPrimitiveRoot_iff.mp (isPrimitiveRoot_of_mem_primitiveRoots hη)
   simpa using (hζ.associated_sub_one_pow_sub_one_of_coprime hi).neg_right
 
-/-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity and `p` is prime, then `ζ - 1` divides
-`p` in the ambient domain. -/
-theorem IsPrimitiveRoot.sub_one_dvd_natCast_of_prime_pow {A : Type*} [CommRing A] [IsDomain A]
-    {p k : ℕ} [hp : Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
-    ζ - 1 ∣ (p : A) :=
-  (dvd_pow_self _ (Nat.totient_pos.mpr (pow_pos hp.out.pos _)).ne').trans
-    hζ.associated_sub_one_pow_totient_prime_pow.dvd
-
-/-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity in a domain `A` and `p` is prime, then
-`ζ - 1` is a unit exactly when `p` is. -/
-theorem IsPrimitiveRoot.isUnit_sub_one_iff_isUnit_natCast {A : Type*} [CommRing A] [IsDomain A]
-    {p k : ℕ} [hp : Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
-    IsUnit (ζ - 1) ↔ IsUnit (p : A) := by
-  rw [← hζ.associated_sub_one_pow_totient_prime_pow.isUnit_iff,
-    isUnit_pow_iff (Nat.totient_pos.2 (pow_pos hp.out.pos _)).ne']
-
 /-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity in a domain `A` of characteristic zero
 that is integral over `ℤ`, such as the ring of integers of a field of characteristic zero, and `p`
 is prime, then `ζ - 1` is not a unit, because `p` is not a unit of `ℤ`. -/
@@ -102,8 +87,9 @@ theorem IsPrimitiveRoot.not_isUnit_sub_one {A : Type*} [CommRing A] [IsDomain A]
     [Algebra.IsIntegral ℤ A] {p k : ℕ} [hp : Fact p.Prime] {ζ : A}
     (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) : ¬IsUnit (ζ - 1) := by
   -- `ℤ → A` is injective and integral, so it reflects units.
-  rw [hζ.isUnit_sub_one_iff_isUnit_natCast, ← map_natCast (algebraMap ℤ A), isUnit_map_iff,
-    Int.isUnit_iff_natAbs_eq, Int.natAbs_natCast]
+  rw [Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic
+      (hζ.isRoot_cyclotomic (pow_pos hp.out.pos _)), ← map_natCast (algebraMap ℤ A),
+    isUnit_map_iff, Int.isUnit_iff_natAbs_eq, Int.natAbs_natCast]
   exact hp.out.ne_one
 
 /-- If `ζ` is a primitive `p`-th root of unity in a domain `A` and `p` is prime, then
