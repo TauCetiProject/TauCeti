@@ -49,6 +49,11 @@ space obtained by gluing.
 
 ## Main results
 
+* `TauCeti.isClosedEmbedding_ballSphereBoundaryInclusion`: the entire replacement boundary
+  inclusion is a closed embedding.
+* `TauCeti.SphereSurgery.isClosedEmbedding_sphereExteriorBoundaryInclusion`: every surgery
+  record forces its original exterior boundary inclusion to be a closed embedding.
+
 * `TauCeti.SphereSurgery.range_inter_range`: the two pieces meet exactly in the boundary of
   `D^(k+1) × S^(q-1)`.
 * `TauCeti.SphereSurgery.hom_ext` and `TauCeti.SphereSurgery.desc_unique`: a continuous map on the
@@ -133,6 +138,23 @@ theorem range_ballSphereBoundaryInclusion :
   · intro hp
     exact ⟨(⟨p.1, mem_sphere_zero_iff_norm.mpr hp⟩, p.2), rfl⟩
 
+/-- The full boundary inclusion into the replacement piece is a closed embedding. -/
+theorem isClosedEmbedding_ballSphereBoundaryInclusion :
+    IsClosedEmbedding (ballSphereBoundaryInclusion (E := E) (F := F)) := by
+  have hi : IsClosedEmbedding
+      (inclusion (sphere_subset_closedBall :
+        sphere (0 : E) 1 ⊆ closedBall (0 : E) 1)) :=
+    .inclusion _ (isClosed_sphere.preimage continuous_subtypeVal)
+  have hmap : ballSphereBoundaryInclusion (E := E) (F := F) =
+      Prod.map (inclusion sphere_subset_closedBall) id := by
+    funext q
+    apply Prod.ext
+    · apply Subtype.ext
+      exact coe_ballSphereBoundaryInclusion_fst q
+    · exact ballSphereBoundaryInclusion_snd q
+  rw [hmap]
+  exact hi.prodMap (IsClosedEmbedding.id (X := sphere (0 : F) 1))
+
 /-- The exterior of a framed sphere `φ : Sᵏ × D^q → M`: the complement of the image of the open
 tube `Sᵏ × int D^q`, the points whose disc coordinate has norm less than `1`. -/
 def sphereExterior (φ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M) : Set M :=
@@ -214,6 +236,17 @@ theorem range_inter_range (S : SphereSurgery hφ Y) :
   refine S.range_inter_range_subset.antisymm ?_
   rintro _ ⟨q, rfl⟩
   exact ⟨⟨_, S.exteriorEmbedding_sphereExteriorBoundaryInclusion q⟩, mem_range_self _⟩
+
+/-- The closed-piece axioms of any surgery force its original exterior boundary inclusion to be
+a closed embedding. -/
+theorem isClosedEmbedding_sphereExteriorBoundaryInclusion (S : SphereSurgery hφ Y) :
+    IsClosedEmbedding (sphereExteriorBoundaryInclusion hφ) := by
+  refine IsClosedEmbedding.of_comp S.isClosedEmbedding_exteriorEmbedding.isEmbedding ?_
+  have h : S.exteriorEmbedding ∘ sphereExteriorBoundaryInclusion hφ =
+      S.ballSphereEmbedding ∘ ballSphereBoundaryInclusion :=
+    funext S.exteriorEmbedding_sphereExteriorBoundaryInclusion
+  rw [h]
+  exact S.isClosedEmbedding_ballSphereEmbedding.comp isClosedEmbedding_ballSphereBoundaryInclusion
 
 /-- A point of the exterior is sent into `D^(k+1) × S^(q-1)` only on the boundary, where the two
 are identified through the framing. -/
