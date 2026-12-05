@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Ideal.Operations
 
 Collects ring-theoretic structures inherited by germs along filters and ultrafilters:
 * along a nontrivial filter, divisibility of constant germs agrees with divisibility in the
-  base magma;
+  base semigroup;
 * the germ magma of a `PreValuationRing` along an ultrafilter is a `PreValuationRing`;
 * the germ ring of an absolutely integrally closed commutative ring along any filter is
   absolutely integrally closed;

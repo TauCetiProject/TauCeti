@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.RingTheory.AdicCompletion.AlgHom
 
 /-!
 # Adic completions of pre-valuation rings
@@ -52,14 +53,6 @@ theorem isDomain_of_preValuationRing [PreValuationRing R] {a : R}
   have : Nontrivial (R ⧸ I) :=
     Ideal.Quotient.nontrivial_iff.mpr (Ideal.span_singleton_ne_top (mt isUnit_iff_dvd_one.mp hnu))
   have : Nontrivial (AdicCompletion I R) := (evalOneₐ I).toRingHom.domain_nontrivial
-  have hlift {m₁ m₂ : ℕ} (h : m₁ ≤ m₂) (z : AdicCompletion I R) (z₀ : R)
-      (hz : Ideal.Quotient.mk (I ^ m₂) z₀ = evalₐ I m₂ z) :
-      evalₐ I m₁ z = Ideal.Quotient.mk (I ^ m₁) z₀ := by
-    have h₁ : eval I R m₂ z = Ideal.Quotient.mk (I ^ m₂ • ⊤ : Ideal R) z₀ := by
-      rw [← factor_evalₐ_eq_eval I z (by simp), ← hz, Ideal.Quotient.factor_mk]
-    have h₂ : eval I R m₁ z = Ideal.Quotient.mk (I ^ m₁ • ⊤ : Ideal R) z₀ := by
-      rw [eval_apply, ← z.property h, ← eval_apply, h₁, transitionMap_ideal_mk]
-    rw [← factor_eval_eq_evalₐ I z (by simp), h₂]; exact Submodule.factor_mk _ z₀
   have : NoZeroDivisors (AdicCompletion I R) := by
     refine ⟨fun {x y} hxy ↦ or_iff_not_imp_right.mpr fun hy ↦ ?_⟩
     obtain ⟨k, hk⟩ : ∃ k, evalₐ I k y ≠ 0 :=
@@ -68,7 +61,8 @@ theorem isDomain_of_preValuationRing [PreValuationRing R] {a : R}
     obtain ⟨x₀, hx₀⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + k) x)
     obtain ⟨y₀, hy₀⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + k) y)
     obtain ⟨d, hd | hd⟩ := PreValuationRing.cond (a ^ n) x₀
-    · rw [hlift (Nat.le_add_right n k) x x₀ hx₀, map_zero, Ideal.Quotient.eq_zero_iff_mem,
+    · rw [evalₐ_eq_mk_of_le (Nat.le_add_right n k) hx₀.symm, map_zero,
+        Ideal.Quotient.eq_zero_iff_mem,
         Ideal.span_singleton_pow, Ideal.mem_span_singleton]
       exact ⟨d, hd.symm⟩
     · exfalso
@@ -85,7 +79,8 @@ theorem isDomain_of_preValuationRing [PreValuationRing R] {a : R}
         rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
         exact ⟨z * d, (hreg.pow n) hy_eq⟩
       exact hk (by
-        rw [hlift (Nat.le_add_left k n) y y₀ hy₀, Ideal.Quotient.eq_zero_iff_mem]; exact hy_mem)
+        rw [evalₐ_eq_mk_of_le (Nat.le_add_left k n) hy₀.symm, Ideal.Quotient.eq_zero_iff_mem]
+        exact hy_mem)
   exact NoZeroDivisors.to_isDomain _
 
 end AdicCompletion
