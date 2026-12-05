@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
 # Local lengths of proper intersections on surfaces
@@ -33,7 +34,10 @@ on a locally factorial surface meet properly. Then the surface intersection numb
   (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree_mul_length`);
 * where `C` and `D` meet transversally, that is `I_P + J_P` is the maximal ideal at each common
   point `P`, `C · D = Σ_{P ∈ C ∩ D} [κ(P) : k]`
-  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`);
+  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal`).
+  Every common point is closed (`Chow.isClosed_singleton_of_mem_support_sup`), so over an
+  algebraically closed field this counts the common points
+  (`classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_sup_eq_maximalIdeal`);
 * in particular `C · D > 0` exactly when `C` and `D` meet
   (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_nonempty`).
 
@@ -160,6 +164,39 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal
       exact hx (SetLike.mem_coe.mpr (((I ⊔ J).mem_support_iff_stalkIdeal_ne_top x).mpr hne))
     rw [htop]
     simp only [hx, ↓reduceIte, Module.length_eq_zero, ENat.toNat_zero, Nat.cast_zero, mul_zero]
+
+/-- Every common point of properly meeting divisors is closed: if `I` restricts to an effective
+Cartier divisor on the closed subscheme `V(J)` of a locally Noetherian scheme, with `V(J)` of
+dimension at most one, then every point of `V(I + J)` is a closed point. -/
+theorem isClosed_singleton_of_mem_support_sup [IsLocallyNoetherian X]
+    (hJdim : topologicalKrullDim J.subscheme ≤ 1) (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
+    {x : X} (hx : x ∈ (I ⊔ J).support) : IsClosed ({x} : Set X) := by
+  let ι := (I.comap J.subschemeι).subschemeι ≫ J.subschemeι
+  have : IsLocallyNoetherian J.subscheme := LocallyOfFiniteType.isLocallyNoetherian J.subschemeι
+  have := hIJ.isLocallyArtinian_subscheme hJdim
+  have hker : ι.ker = I ⊔ J := by
+    rw [← map, map_comap_of_isClosedImmersion, J.ker_subschemeι]
+  have hrange : Set.range ι = ((I ⊔ J).support : Set X) := by
+    rw [← hker, Scheme.Hom.support_ker, ι.isClosedEmbedding.isClosed_range.closure_eq]
+  obtain ⟨z, rfl⟩ := hrange.ge hx
+  rw [← Set.image_singleton]
+  exact ι.isClosedMap _ (isClosed_discrete _)
+
+/-- Over an algebraically closed field, the intersection number of two properly meeting effective
+Cartier divisors that cut out the maximal ideal at each common point counts those points. -/
+theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_ncard_of_stalkIdeal_sup_eq_maximalIdeal
+    [IsAlgClosed k] (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier)
+    (hJdim : topologicalKrullDim J.subscheme ≤ 1) (hIJ : (I.comap J.subschemeι).IsEffectiveCartier)
+    (h : ∀ x ∈ (I ⊔ J).support,
+      I.stalkIdeal x ⊔ J.stalkIdeal x = IsLocalRing.maximalIdeal (X.presheaf.stalk x)) :
+    classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
+        (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
+      (((I ⊔ J).support : Set X).ncard : ℤ) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_stalkIdeal_sup_eq_maximalIdeal
+    k hI hJ hJdim hIJ h]
+  exact (X ↘ Spec (.of k)).finsum_mem_natCast_residueDegree_eq_ncard fun _ hx ↦
+    isClosed_singleton_of_mem_support_sup hJdim hIJ hx
 
 /-- Properly meeting effective Cartier divisors on a projective scheme over a field, one of
 dimension at most one, have positive intersection number exactly when they meet. -/

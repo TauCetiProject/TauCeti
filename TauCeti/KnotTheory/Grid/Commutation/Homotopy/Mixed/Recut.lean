@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Decomposition
 public import TauCeti.KnotTheory.Grid.Differential.Square.Recut.Geometry
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Hexagon shapes in a mixed-side recut
