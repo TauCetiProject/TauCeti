@@ -160,7 +160,7 @@ private theorem exists_holderOnWith_value_of_quasilinear_eq
     (by rw [sub_zero]; exact u.property)
     (energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner hAΩ hAm hAc
       ((hGtop.sub (memLp_const c)).mono_exponent le_top) (hf.mono_exponent hq) hu)
-    (by rw [W1p.value_zero]; exact Lp.coeFn_zero _ _ _) (LipschitzWith.const 0).lipschitzOnWith
+    (by rw [map_zero]; exact Lp.coeFn_zero _ _ _) (LipschitzWith.const 0).lipschitzOnWith
     (fun _ _ => by simp)
   refine ⟨v, huv, hv.mono_const (Real.toNNReal_le_toNNReal ?_)⟩
   -- The data norms are bounded in terms of `D`.

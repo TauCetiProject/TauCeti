@@ -106,10 +106,10 @@ def W1p.ofTestFunctionₗ (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens 
     (hasWeakFDerivOn_testFunctionLp phi)
   map_add' phi psi := by
     apply W1p.ext <;>
-      simp only [← W1p.valueL_apply, ← W1p.gradientL_apply, map_add] <;> simp
+      simp only [map_add] <;> simp
   map_smul' c phi := by
     apply W1p.ext <;>
-      simp only [← W1p.valueL_apply, ← W1p.gradientL_apply, map_smul] <;> simp
+      simp only [map_smul] <;> simp
 
 @[simp]
 theorem W1p.value_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
@@ -259,7 +259,7 @@ instance W1p0.instNonempty : Nonempty (w1p0Submodule mu Omega p) := ⟨0⟩
 /-- **The canonical value map of `W^{1,p}_0(Ω)`**, the value component of the Sobolev jet read
 off a zero-boundary function, as a continuous linear map into `Lᵖ(Ω)`. -/
 def W1p0.valueL : W1p0 mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
-  W1p.valueL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL
+  W1p.value.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL
 
 @[simp]
 theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
@@ -269,7 +269,7 @@ theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
 /-- The value map of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)` restricted to the subspace. -/
 theorem W1p0.valueL_eq_comp :
     W1p0.valueL (mu := mu) (Omega := Omega) (p := p) =
-      W1p.valueL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
+      W1p.value.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
   ext1 u
   simp
 
@@ -290,8 +290,8 @@ almost everywhere strongly measurable family in `Lᵖ(Ω)`. -/
 theorem W1p0.aestronglyMeasurable_gradient {α : Type*} [MeasurableSpace α] {ν : Measure α}
     {u : α → W1p0 mu Omega p} (hu : AEStronglyMeasurable u ν) :
     AEStronglyMeasurable (fun t => W1p.gradient (u t : W1p mu Omega p)) ν := by
-  simpa only [Function.comp_apply, W1p.gradientL_apply] using
-    (W1p.gradientL.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
+  simpa only [Function.comp_apply] using
+    (W1p.gradient.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
 
 /-- The value map `W^{1,2}_0(Ω) → L²(Ω)` has dense range.  Indeed, its range contains
 all test functions, and an `L²` function orthogonal to every test function vanishes almost
