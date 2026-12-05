@@ -63,6 +63,8 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   inverse `g` of a one-variable family `A` near the base point.
 * `HasDerivAt.clm_inverse_apply_of_completeSpace`: the Banach-space specialization acting on a
   vector curve.
+* `DifferentiableAt.of_clm_apply_of_isInvertible`: recover a differentiable vector curve from its
+  image under a differentiable family of operators invertible at the evaluation point.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
   is `C^n`; `ContinuousAt.ringInverse` is the continuous version, on any topological domain.
 * `TauCeti.iteratedDeriv_ringInverse_add_smul`: all derivatives of the ring inverse of an
@@ -358,6 +360,16 @@ theorem TauCeti.contDiffOn_of_comp_eq_id [CompleteSpace G] {g : E → H →L[�
 end ScalarTower
 
 variable {t₀ : 𝕜} {A : 𝕜 → E →L[𝕜] F} {A' : E →L[𝕜] F} {w : 𝕜 → F} {w' : F}
+
+/-- A vector curve is differentiable if its image under a differentiable operator family is
+differentiable and the operator at the evaluation point is invertible. -/
+theorem DifferentiableAt.of_clm_apply_of_isInvertible [CompleteSpace E] {u : 𝕜 → E}
+    (hA : DifferentiableAt 𝕜 A t₀) (hAu : DifferentiableAt 𝕜 (fun s ↦ A s (u s)) t₀)
+    (hInv : (A t₀).IsInvertible) : DifferentiableAt 𝕜 u t₀ := by
+  have hInverse := hA.clm_inverse_of_completeSpace hInv
+  exact (hInverse.clm_apply hAu).congr_of_eventuallyEq
+    ((hInv.eventually_of_tendsto_inverse hInverse.continuousAt).mono fun s hs ↦
+      (hs.inverse_apply_self (u s)).symm)
 
 /-- The derivative of an inverse family of continuous linear maps, assuming the family is
 invertible at the base point and the inverse family is differentiable there. -/

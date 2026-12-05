@@ -107,7 +107,8 @@ theorem hasDerivAt_curvatureOperator_of_isLeviCivitaConnection
     ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp hZ).mono fun y hy ↦
       hy.mdifferentiableAt (by simp)
   exact hasDerivAt_curvatureOperator_of_hasDerivAt_difference
-    (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection hc hcov))
+    (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection
+      (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov)))
     (congrFun (hcov t).torsion x) (hX.mdifferentiableAt (by simp))
     (hY.mdifferentiableAt (by simp)) hZ'
     (g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov hX hZ)
@@ -138,7 +139,8 @@ theorem hasDerivAt_curvatureTensor_of_isLeviCivitaConnection
         (cov t).hom ((cov t).hom (cov t))
           (fun y ↦ deriv (fun s ↦ (cov s).difference (cov t) y) t) x v w u) t :=
   hasDerivAt_curvatureTensor_of_hasDerivAt_difference
-    (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection hc hcov))
+    (Eventually.of_forall (g.hasDerivAt_difference_of_isLeviCivitaConnection
+      (hc.mdifferentiableAt (by norm_num)) (Eventually.of_forall hcov)))
     (congrFun (hcov t).torsion x)
     (fun _ _ hX hZ ↦ g.contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection hc hcov
       ((hX x).of_le (by simp)) ((hZ x).of_le (by simp)))
