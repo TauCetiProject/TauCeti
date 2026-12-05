@@ -78,12 +78,7 @@ theorem exists_isLeastSquares_toEuclideanLin (A : Matrix m n 𝕜) (b : Euclidea
         A.rank = Fintype.card n) := by
   obtain ⟨x₀, hx₀⟩ := (toEuclideanLin A).exists_isLeastSquares b
   refine ⟨⟨x₀, hx₀⟩, fun x y hx hy ↦ hx.apply_eq hy, ?_⟩
-  -- `toEuclideanLin A` is `A.mulVec` between the Euclidean copies of `n → 𝕜` and `m → 𝕜`.
-  have hinj : Function.Injective (toEuclideanLin A) ↔ Function.Injective A.mulVec := by
-    refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
-    · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
-    · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
-  rw [rank_eq_card_iff_mulVec_injective, ← hinj,
+  rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff,
     ← existsUnique_isLeastSquares_iff_injective (toEuclideanLin A) b]
   exact ⟨fun h ↦ ⟨x₀, hx₀, fun y hy ↦ h y x₀ hy hx₀⟩,
     fun ⟨_, _, h⟩ x y hx hy ↦ (h x hx).trans (h y hy).symm⟩
