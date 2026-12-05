@@ -196,13 +196,22 @@ theorem liftTorsorMap_hom_comp_liftTorsorToPoints
     {a b : (actionQuotient G X J).obj (.mk (op T))} (e : a ≅ b) :
     (liftTorsorMap J e).hom ≫ liftTorsorToPoints J b = liftTorsorToPoints J a := by
   ext U l
-  exact congrArg ULift.up (Lift.map_x _ _)
+  apply (J.uliftYonedaOverObjEquiv X U).injective
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, TypeCat.Fun.toFun_apply,
+    comp_apply]
+  -- Rewrite the outer application first: once the inner one is rewritten to a `Lift.map`, its
+  -- argument is a section of the torsor only by definition, and the outer lemma no longer matches.
+  rw [uliftYonedaOverObjEquiv_liftTorsorToPoints_hom_app,
+    uliftYonedaOverObjEquiv_liftTorsorToPoints_hom_app, liftTorsorMap_hom_hom_app]
+  exact Lift.map_x _ _
 
 /-- The torsor of lifts sends identities to identities. -/
 @[simp]
 theorem liftTorsorMap_refl (a : (actionQuotient G X J).obj (.mk (op T))) :
     liftTorsorMap J (Iso.refl a) = 𝟙 (liftTorsor J a) := by
   ext U l
+  simp only [TypeCat.Fun.toFun_apply, liftTorsorMap_hom_hom_app, Sheaf.Torsor.id_hom,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, id_apply]
   exact (Lift.map_congr (Functor.mapIso_refl _ _) _).trans (Lift.map_refl _)
 
 /-- The torsor of lifts sends composites to composites. -/
@@ -210,6 +219,11 @@ theorem liftTorsorMap_refl (a : (actionQuotient G X J).obj (.mk (op T))) :
 theorem liftTorsorMap_trans {a b c : (actionQuotient G X J).obj (.mk (op T))} (e : a ≅ b)
     (e' : b ≅ c) : liftTorsorMap J (e ≪≫ e') = liftTorsorMap J e ≫ liftTorsorMap J e' := by
   ext U l
+  simp only [TypeCat.Fun.toFun_apply, Sheaf.Torsor.comp_hom,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, comp_apply]
+  -- Outer application first, as in `liftTorsorMap_hom_comp_liftTorsorToPoints`.
+  rw [liftTorsorMap_hom_hom_app J e', liftTorsorMap_hom_hom_app J e,
+    liftTorsorMap_hom_hom_app J (e ≪≫ e')]
   exact (Lift.map_congr (Functor.mapIso_trans _ _ _) _).trans (Lift.map_map _ _ _).symm
 
 end CategoryTheory.ModObj.actionQuotient

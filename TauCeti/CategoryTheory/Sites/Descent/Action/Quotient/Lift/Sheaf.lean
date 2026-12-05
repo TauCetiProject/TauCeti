@@ -184,6 +184,8 @@ theorem isSheaf_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
     (fun _ g hg ↦ (x (Over.homMk g : Over.mk (g ≫ U.hom) ⟶ U) (hS' g hg)).map (e g))
     (fun V g hg W h ↦ (map_pullback_map_mapComp' J a U g h _).trans (congrArg (Lift.map _) (by
       rw [← hx.to_sieveCompatible]
+      -- `Over.homMk h ≫ Over.homMk g` is `Over.homMk (h ≫ g)` by `rfl` (`Over.homMk_comp`), and
+      -- `rw` cannot rewrite it under `x` because the membership proof depends on the arrow.
       congr 1)))
   have hLx : ∀ ⦃V : C⦄ (g : V ⟶ U.left) (hg : R g),
       (liftPresheaf J a).map (Over.homMk g : Over.mk (g ≫ U.hom) ⟶ U).op L =
