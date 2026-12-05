@@ -145,14 +145,6 @@ theorem smulLeft_sub_one_eq_zero_of_not_isIrrZ (ha : a ∈ Set.center R)
 variable {M : Type v} [AddCommGroup M] [Module R M]
 variable {N : Type v} [AddCommGroup N] [Module R N]
 
-/-- Powers of a scalar endomorphism are scalar multiplications by the powers. -/
-theorem smulLeft_pow_apply (c : R) (hc : c ∈ Set.center R) (n : ℕ) (x : M) :
-    ((Module.End.smulLeft c hc) ^ n) x = (c ^ n) • x := by
-  have hfun : ⇑(Module.End.smulLeft c hc) = ((c • ·) : M → M) :=
-    funext fun x ↦ Module.End.smulLeft_apply c hc x
-  rw [pow_apply_eq_iterate, hfun]
-  exact smul_iterate_apply c n x
-
 /-- A linear map intertwines the scalar endomorphisms of a central element: both composites
 are multiplication by the central scalar `a - 1`. -/
 theorem _root_.LinearMap.comp_smulLeft_sub_one (f : M →ₗ[R] N) (a : R)
@@ -162,17 +154,9 @@ theorem _root_.LinearMap.comp_smulLeft_sub_one (f : M →ₗ[R] N) (a : R)
   ext x
   simp [Module.End.smulLeft_apply, map_smul]
 
-/-- Iterating the intertwining of a linear map with the scalar endomorphism `a - 1`. -/
-theorem _root_.LinearMap.smulLeft_sub_one_pow_apply (f : M →ₗ[R] N) (a : R)
-    (ha : a ∈ Set.center R) (n : ℕ) (x : M) :
-    ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) : Module.End R N) ^ n) (f x) =
-      f (((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) : Module.End R M) ^ n) x) :=
-  LinearMap.congr_fun (Module.End.commute_pow_left_of_commute
-    (LinearMap.comp_smulLeft_sub_one f a ha).symm n) x
-
-/-- A nilpotent scalar action kills every simple subquotient: the induced scalar on the
-subquotient is nilpotent there, and a nilpotent endomorphism of a simple module is zero. -/
-theorem not_isIrrZ_of_isNilpotent_smulLeft_subquotient (ha : a ∈ Set.center R)
+/-- A nilpotent scalar action of `a - 1` on `M` forces `a` to act as the identity on
+every simple subquotient of `M`. -/
+theorem not_isIrrZ_subquotient_of_isNilpotent_smulLeft_sub_one (ha : a ∈ Set.center R)
     (hnil : IsNilpotent (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
       Module.End R M))
     (N : Submodule R M) (P : Submodule R N) [IsSimpleModule R (N ⧸ P)] :
@@ -192,7 +176,7 @@ theorem not_isIrrZ_of_isNilpotent_smulLeft_subquotient (ha : a ∈ Set.center R)
           Module.End R M) ^ n) (y : M) = 0 := by
         rw [hn]
         rfl
-      rwa [smulLeft_pow_apply] at h1
+      rwa [Module.End.pow_apply_eq_pow_smul _ (Module.End.smulLeft_apply _ _)] at h1
     have hz : ((a - 1) ^ n) • y = 0 :=
       Subtype.ext (by simpa using h0)
     rw [hz]
@@ -200,26 +184,118 @@ theorem not_isIrrZ_of_isNilpotent_smulLeft_subquotient (ha : a ∈ Set.center R)
   obtain ⟨x, hx⟩ : ∃ x : N ⧸ P, x ≠ 0 := exists_ne (0 : N ⧸ P)
   have hψn : ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
       Module.End R (N ⧸ P)) ^ n) x = 0 := by
-    rw [smulLeft_pow_apply]
+    rw [Module.End.pow_apply_eq_pow_smul _ (Module.End.smulLeft_apply _ _)]
     exact hpow x
-  rcases Nat.eq_zero_or_pos n with hn0 | _hn0
-  · subst hn0
-    exact hx (by simpa using hψn)
-  · have hbijpow : Function.Bijective ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (N ⧸ P)) ^ n) :=
-      Module.End.iterate_bijective hbij n
-    exact hx (hbijpow.1 (by rw [hψn]; simp))
+  exact hx ((Module.End.iterate_bijective hbij n).1 (by rw [hψn]; simp))
 
-/-- A regular scalar action stays nonzero on every simple subquotient of an Artinian module:
-this is the simple-subquotient criterion for regularity of a central element. Only regularity
-(injectivity) of the scalar action is needed, not bijectivity. -/
-theorem isIrrZ_of_isSMulRegular_smulLeft_subquotient (ha : a ∈ Set.center R) [IsArtinian R M]
+/-- A regular scalar action of `a - 1` on an Artinian module stays nonzero on every
+simple subquotient: some vector of the subquotient is moved by `a`. -/
+theorem isIrrZ_subquotient_of_isSMulRegular_sub_one (ha : a ∈ Set.center R) [IsArtinian R M]
     (hreg : IsSMulRegular M (a - 1))
     (N : Submodule R M) (P : Submodule R N) [IsSimpleModule R (N ⧸ P)] :
     IsIrrZ a (N ⧸ P) := by
   obtain ⟨x, hx⟩ := ((TauCeti.isSMulRegular_iff_forall_simple_subquotient
     (sub_one_mem_center ha)).mp hreg) N P inferInstance
   exact ⟨x, fun hax ↦ hx (by rw [sub_smul, one_smul, hax, sub_self])⟩
+
+
+/-- **The action of `a - 1` on a finite-length indecomposable module covering a simple
+module in `Irr_z` is bijective.** -/
+theorem bijective_smulLeft_sub_one_of_isIrrZ_of_surjective (a : R) (ha : a ∈ Set.center R)
+    [IsNoetherian R M] [IsArtinian R M] [IsSimpleModule R T]
+    (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
+    (hT : IsIrrZ a T) :
+    Function.Bijective (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
+      Module.End R M) := by
+  rcases hM.isNilpotent_or_bijective
+      (Module.End.smulLeft (a - 1) (sub_one_mem_center ha)) with hnil | hbij
+  · exfalso
+    obtain ⟨n, hn⟩ := hnil
+    have hTbij : Function.Bijective ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
+        Module.End R T) ^ n) :=
+      Module.End.iterate_bijective
+        ((isIrrZ_iff_bijective_smulLeft_sub_one ha).mp hT) n
+    have : Nontrivial T := IsSimpleModule.nontrivial R _
+    obtain ⟨y, hy⟩ : ∃ y : T, y ≠ 0 := exists_ne (0 : T)
+    obtain ⟨x, hx⟩ := hf y
+    have h0 : ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
+        Module.End R T) ^ n) y = 0 := by
+      rw [← hx, Module.End.pow_apply_of_comp_eq
+        (LinearMap.comp_smulLeft_sub_one f a ha) n x, hn]
+      simp
+    exact hy (hTbij.1 (by rw [h0]; simp))
+  · exact hbij
+
+/-- **The action of `a - 1` on a finite-length indecomposable module covering a simple
+module outside `Irr_z` is nilpotent.** -/
+theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective (a : R)
+    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M] [IsSimpleModule R T]
+    (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
+    (hT : ¬ IsIrrZ a T) :
+    IsNilpotent (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
+      Module.End R M) := by
+  rcases hM.isNilpotent_or_bijective
+      (Module.End.smulLeft (a - 1) (sub_one_mem_center ha)) with hnil | hbij
+  · exact hnil
+  · exfalso
+    have hT0 : (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
+        Module.End R T) = 0 :=
+      smulLeft_sub_one_eq_zero_of_not_isIrrZ ha hT
+    have hcomp0 : ∀ x : M, f
+        ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
+          Module.End R M) x) = 0 := by
+      intro x
+      have h := LinearMap.congr_fun (LinearMap.comp_smulLeft_sub_one f a ha) x
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, hT0] at h
+      simpa using h
+    have : Nontrivial T := IsSimpleModule.nontrivial R _
+    obtain ⟨y, hy⟩ : ∃ y : T, y ≠ 0 := exists_ne (0 : T)
+    obtain ⟨x, hx⟩ := hf y
+    obtain ⟨x', hx'⟩ := hbij.2 x
+    exact hy (by rw [← hx, ← hx']; exact hcomp0 x')
+
+/-- **Composition factors of a finite-length indecomposable module lie in `Irr_z` when the
+simple module it covers does.** -/
+theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
+    (a : R) (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
+    [IsSimpleModule R T] [IsSimpleModule R T']
+    (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
+    (hi : ¬ IsIrrZ a T') (hj : IsIrrZ a T) :
+    jordanHolderMultiplicity R M T' = 0 := by
+  by_contra hne
+  have hne' : jordanHolderMultiplicity R M T' ≠ 0 := hne
+  obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R M
+  rw [jordanHolderMultiplicity_ne_zero_iff s hbot htop] at hne'
+  obtain ⟨idx, hidx⟩ := hne'
+  have := hidx.isSimpleModule
+  have hbij := bijective_smulLeft_sub_one_of_isIrrZ_of_surjective a ha hM f hf hj
+  have hF : IsIrrZ a (↥(s idx.succ) ⧸
+      Submodule.comap (s idx.succ).subtype (s idx.castSucc)) :=
+    isIrrZ_subquotient_of_isSMulRegular_sub_one ha
+      (fun _ _ h ↦ hbij.1 (by simpa [Module.End.smulLeft_apply] using h)) _ _
+  obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
+  exact hi ((LinearEquiv.isIrrZ_iff e).mp hF)
+
+/-- **No composition factor of a finite-length indecomposable module lies in `Irr_z` when
+the simple module it covers does not.** -/
+theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
+    (a : R) (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
+    [IsSimpleModule R T] [IsSimpleModule R T']
+    (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
+    (hi : IsIrrZ a T') (hj : ¬ IsIrrZ a T) :
+    jordanHolderMultiplicity R M T' = 0 := by
+  by_contra hne
+  have hne' : jordanHolderMultiplicity R M T' ≠ 0 := hne
+  obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R M
+  rw [jordanHolderMultiplicity_ne_zero_iff s hbot htop] at hne'
+  obtain ⟨idx, hidx⟩ := hne'
+  have := hidx.isSimpleModule
+  have hF : ¬ IsIrrZ a (↥(s idx.succ) ⧸
+      Submodule.comap (s idx.succ).subtype (s idx.castSucc)) :=
+    not_isIrrZ_subquotient_of_isNilpotent_smulLeft_sub_one ha
+      (isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective a ha hM f hf hj) _ _
+  obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
+  exact hF ((LinearEquiv.isIrrZ_iff e).mpr hi)
 
 /-! ### The action on covers -/
 
@@ -240,51 +316,15 @@ include hind hπ in
 /-- **The action of `a - 1` on a cover of a simple module in `Irr_z` is bijective.** -/
 theorem bijective_smulLeft_sub_one_of_isIrrZ (j : I) (hj : IsIrrZ a (S j).obj) :
     Function.Bijective (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-      Module.End R (P j).obj) := by
-  rcases (hind j).isNilpotent_or_bijective
-      (Module.End.smulLeft (a - 1) (sub_one_mem_center ha)) with hnil | hbij
-  · exfalso
-    obtain ⟨n, hn⟩ := hnil
-    have hT : Function.Bijective (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) :=
-      (isIrrZ_iff_bijective_smulLeft_sub_one ha).mp hj
-    have hTbij : Function.Bijective ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) ^ n) :=
-      Module.End.iterate_bijective hT n
-    have : Nontrivial (S j).obj := IsSimpleModule.nontrivial R _
-    obtain ⟨y, hy⟩ : ∃ y : (S j).obj, y ≠ 0 := exists_ne (0 : (S j).obj)
-    obtain ⟨x, hx⟩ := (hπ j) y
-    have h0 : ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) ^ n) y = 0 := by
-      rw [← hx, LinearMap.smulLeft_sub_one_pow_apply (π j) a ha n x, hn]
-      simp
-    exact hy (hTbij.1 (by rw [h0]; simp))
-  · exact hbij
+      Module.End R (P j).obj) :=
+  bijective_smulLeft_sub_one_of_isIrrZ_of_surjective a ha (hind j) (π j) (hπ j) hj
 
 include hind hπ in
 /-- **The action of `a - 1` on a cover of a simple module outside `Irr_z` is nilpotent.** -/
 theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ (j : I) (hj : ¬ IsIrrZ a (S j).obj) :
     IsNilpotent (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-      Module.End R (P j).obj) := by
-  rcases (hind j).isNilpotent_or_bijective
-      (Module.End.smulLeft (a - 1) (sub_one_mem_center ha)) with hnil | hbij
-  · exact hnil
-  · exfalso
-    have hT : (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) = 0 :=
-      smulLeft_sub_one_eq_zero_of_not_isIrrZ ha hj
-    have hcomp0 : ∀ x : (P j).obj, (π j)
-        ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-          Module.End R (P j).obj) x) = 0 := by
-      intro x
-      have h := LinearMap.congr_fun (LinearMap.comp_smulLeft_sub_one (π j) a ha) x
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hT] at h
-      simpa using h
-    have : Nontrivial (S j).obj := IsSimpleModule.nontrivial R _
-    obtain ⟨y, hy⟩ : ∃ y : (S j).obj, y ≠ 0 := exists_ne (0 : (S j).obj)
-    obtain ⟨x, hx⟩ := (hπ j) y
-    obtain ⟨x', hx'⟩ := hbij.2 x
-    exact hy (by rw [← hx, ← hx']; exact hcomp0 x')
+      Module.End R (P j).obj) :=
+  isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective a ha (hind j) (π j) (hπ j) hj
 
 /-! ### Composition factors of projective covers -/
 
@@ -295,19 +335,11 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
     jordanHolderMultiplicity R
       (⟨(P j).obj, (ModuleCat.isFG_iff (P j).obj).mpr
         (finiteProjectiveModules_iff.mp (P j).property).1⟩ : FGModuleCat.{u} R)
-      (S i) = 0 := by
-  by_contra hne
-  have hne' : jordanHolderMultiplicity R (P j).obj (S i).obj ≠ 0 := hne
-  obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R (P j).obj
-  rw [jordanHolderMultiplicity_ne_zero_iff s hbot htop] at hne'
-  obtain ⟨idx, hidx⟩ := hne'
-  have := hidx.isSimpleModule
-  have hF : IsIrrZ a (↥(s idx.succ) ⧸
-      Submodule.comap (s idx.succ).subtype (s idx.castSucc)) :=
-    isIrrZ_of_isSMulRegular_smulLeft_subquotient ha
-      (bijective_smulLeft_sub_one_of_isIrrZ a P S hind π hπ ha j hj).1 _ _
-  obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
-  exact hi ((LinearEquiv.isIrrZ_iff e).mp hF)
+      (S i) = 0 :=
+  -- The bundled `FGModuleCat` multiplicity is definitionally the multiplicity of the
+  -- underlying module, which is the single-module statement applied at index `j`.
+  jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
+    a ha (hind j) (π j) (hπ j) hi hj
 
 include hind π hπ ha in
 /-- **No composition factor of `P j` lies in `Irr_z` when `S j` does not.** -/
@@ -316,19 +348,11 @@ theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ (i j : I)
     jordanHolderMultiplicity R
       (⟨(P j).obj, (ModuleCat.isFG_iff (P j).obj).mpr
         (finiteProjectiveModules_iff.mp (P j).property).1⟩ : FGModuleCat.{u} R)
-      (S i) = 0 := by
-  by_contra hne
-  have hne' : jordanHolderMultiplicity R (P j).obj (S i).obj ≠ 0 := hne
-  obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R (P j).obj
-  rw [jordanHolderMultiplicity_ne_zero_iff s hbot htop] at hne'
-  obtain ⟨idx, hidx⟩ := hne'
-  have := hidx.isSimpleModule
-  have hF : ¬ IsIrrZ a (↥(s idx.succ) ⧸
-      Submodule.comap (s idx.succ).subtype (s idx.castSucc)) :=
-    not_isIrrZ_of_isNilpotent_smulLeft_subquotient ha
-      (isNilpotent_smulLeft_sub_one_of_not_isIrrZ a P S hind π hπ ha j hj) _ _
-  obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
-  exact hF ((LinearEquiv.isIrrZ_iff e).mpr hi)
+      (S i) = 0 :=
+  -- The bundled `FGModuleCat` multiplicity is definitionally the multiplicity of the
+  -- underlying module, which is the single-module statement applied at index `j`.
+  jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
+    a ha (hind j) (π j) (hπ j) hi hj
 
 /-! ### The block factorisation of the Cartan determinant -/
 
