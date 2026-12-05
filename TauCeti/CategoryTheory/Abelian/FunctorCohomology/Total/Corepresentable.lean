@@ -58,42 +58,31 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 /-- **Total-Ext Yoneda isomorphism.** If `Y : C ⥤ Type w` is corepresented by `A`, then
 `TotalExt (Y ⋙ AddCommGrpCat.free) G` is concentrated in degree zero and is canonically isomorphic
 to `G.obj A`. -/
-noncomputable def totalExtAddEquiv : G.obj A ≃+ TotalExt.{t} (Y ⋙ AddCommGrpCat.free) G where
-  toFun g := TotalExt.mk₀ ((e.freeHomAddEquiv G).symm g)
-  invFun x := e.freeHomAddEquiv G (Ext.addEquiv₀ (x 0))
-  left_inv g := by
-    dsimp only
-    rw [DirectSum.of_eq_same, (Ext.mk₀_bijective _ _).injective (Ext.mk₀_addEquiv₀_apply _),
-      AddEquiv.apply_symm_apply]
-  right_inv x := by
-    have : Y.IsCorepresentable := e.isCorepresentable
-    ext n
-    cases n with
-    | zero => rw [DirectSum.of_eq_same, AddEquiv.symm_apply_apply, Ext.mk₀_addEquiv₀_apply]
-    | succ n =>
-      rw [DirectSum.of_eq_of_ne 0 (n + 1) _ (Nat.succ_ne_zero n)]
-      exact (Ext.eq_zero_of_projective (x (n + 1))).symm
-  map_add' g₁ g₂ := by
-    simp only [TotalExt.mk₀]
-    rw [AddEquiv.map_add, Ext.mk₀_add, AddMonoidHom.map_add]
+noncomputable def totalExtAddEquiv : G.obj A ≃+ TotalExt.{t} (Y ⋙ AddCommGrpCat.free) G :=
+  have : Y.IsCorepresentable := e.isCorepresentable
+  (e.freeHomAddEquiv G).symm.trans TotalExt.addEquivOfProjective
 
 /-- `totalExtAddEquiv` sends `g ∈ G(A)` to the degree-zero class of its Yoneda morphism. -/
 @[simp]
 lemma totalExtAddEquiv_apply (g : G.obj A) :
-    e.totalExtAddEquiv G g = TotalExt.mk₀ ((e.freeHomAddEquiv G).symm g) := by rfl
+    e.totalExtAddEquiv G g = TotalExt.mk₀ ((e.freeHomAddEquiv G).symm g) := by
+  have : Y.IsCorepresentable := e.isCorepresentable
+  simp [totalExtAddEquiv]
 
 /-- The inverse of `totalExtAddEquiv` evaluates the degree-zero component at the universal
 element. -/
 lemma totalExtAddEquiv_symm_apply (x : TotalExt.{t} (Y ⋙ AddCommGrpCat.free) G) :
-    (e.totalExtAddEquiv G).symm x = e.freeHomAddEquiv G (Ext.addEquiv₀ (x 0)) := by rfl
+    (e.totalExtAddEquiv G).symm x = e.freeHomAddEquiv G (Ext.addEquiv₀ (x 0)) := by
+  have : Y.IsCorepresentable := e.isCorepresentable
+  simp [totalExtAddEquiv, TotalExt.addEquivOfProjective_symm_apply]
 
 /-- On the degree-zero class of `f : Y ⋙ AddCommGrpCat.free ⟶ G`, `(totalExtAddEquiv).symm`
 recovers `e.freeHomAddEquiv G f`. -/
 @[simp]
 lemma totalExtAddEquiv_symm_mk₀ (f : Y ⋙ AddCommGrpCat.free ⟶ G) :
     (e.totalExtAddEquiv G).symm (TotalExt.mk₀ f) = e.freeHomAddEquiv G f := by
-  rw [totalExtAddEquiv_symm_apply, DirectSum.of_eq_same,
-    (Ext.mk₀_bijective _ _).injective (Ext.mk₀_addEquiv₀_apply _)]
+  have : Y.IsCorepresentable := e.isCorepresentable
+  simp [totalExtAddEquiv]
 
 /-- Naturality of `totalExtAddEquiv` in the coefficient functor `G`. -/
 lemma totalExtAddEquiv_comp_mk₀ {G' : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ G') (g : G.obj A) :
@@ -105,6 +94,7 @@ lemma totalExtAddEquiv_comp_mk₀ {G' : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ G')
   rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- Naturality of `(totalExtAddEquiv).symm` in the coefficient functor `G`. -/
+@[simp]
 lemma totalExtAddEquiv_symm_comp_mk₀ {G' : C ⥤ AddCommGrpCat.{w}} (α : G ⟶ G')
     (x : TotalExt.{t} (Y ⋙ AddCommGrpCat.free) G) :
     (e.totalExtAddEquiv G').symm (TotalExt.comp x (TotalExt.mk₀ α)) =
