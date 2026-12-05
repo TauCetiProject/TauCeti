@@ -260,17 +260,12 @@ theorem integer.map_residue_eq_zero_iff {K Γ₀ : Type*} [Field K]
   simp only [Prod.ext_iff, Prod.map_fst, Prod.map_snd, Prod.fst_zero, Prod.snd_zero,
     integer.residue_eq_zero_iff_valuation_lt_one, max_lt_iff]
 
-/-- A pair in `v.integer × v.integer`, viewed in `K × K`, has maximum valuation `1` iff its
-reduction in the residue field is nonzero. -/
-theorem integer.max_valuation_map_subtype_eq_one_iff {K Γ₀ : Type*} [Field K]
+/-- A pair in `v.integer × v.integer` has maximum valuation `1` iff its reduction in the residue
+field is nonzero. -/
+theorem integer.max_valuation_eq_one_iff_map_residue_ne_zero {K Γ₀ : Type*} [Field K]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {u : v.integer × v.integer} :
-    max (v (Prod.map v.integer.subtype v.integer.subtype u).1)
-        (v (Prod.map v.integer.subtype v.integer.subtype u).2) = 1 ↔
+    max (v (u.1 : K)) (v (u.2 : K)) = 1 ↔
       Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u ≠ 0 := by
-  have hle : max (v u.1) (v u.2) ≤ 1 := max_le u.1.property u.2.property
-  have h : max (v u.1) (v u.2) = 1 ↔
-      Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u ≠ 0 := by
-    rw [Ne, integer.map_residue_eq_zero_iff, hle.lt_iff_ne, not_not]
-  simpa only [Prod.map_fst, Prod.map_snd, Subring.subtype_apply] using h
+  rw [Ne, integer.map_residue_eq_zero_iff, (max_le u.1.property u.2.property).lt_iff_ne, not_not]
 
 end Valuation

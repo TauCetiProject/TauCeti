@@ -55,9 +55,11 @@ private theorem max_valuation_orderTwoFormDoubling_eq_one {c : K} (hdisc : v (c 
   let u : v.integer × v.integer :=
     (⟨w.1, (le_max_left _ _).trans hw.le⟩, ⟨w.2, (le_max_right _ _).trans hw.le⟩)
   have hw_eq : w = Prod.map v.integer.subtype v.integer.subtype u := rfl
-  rw [hw_eq, Valuation.integer.max_valuation_map_subtype_eq_one_iff] at hw
-  rw [hw_eq, ← Subring.subtype_apply c, ← map_orderTwoFormDoubling,
-    Valuation.integer.max_valuation_map_subtype_eq_one_iff, map_orderTwoFormDoubling]
+  replace hw : max (v (u.1 : K)) (v (u.2 : K)) = 1 := hw
+  rw [Valuation.integer.max_valuation_eq_one_iff_map_residue_ne_zero] at hw
+  rw [hw_eq, ← Subring.subtype_apply c, ← map_orderTwoFormDoubling]
+  simp only [Prod.map_fst, Prod.map_snd, Subring.subtype_apply]
+  rw [Valuation.integer.max_valuation_eq_one_iff_map_residue_ne_zero, map_orderTwoFormDoubling]
   exact mt (eq_zero_of_orderTwoFormDoubling_eq_zero hres) hw
 
 /-- If `c⁴ - 64` is a unit for a valuation `v`, then `orderTwoFormDoubling c` raises the maximum
