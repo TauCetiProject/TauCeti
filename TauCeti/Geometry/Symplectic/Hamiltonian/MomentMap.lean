@@ -238,9 +238,8 @@ theorem smul (h : σ.IsMomentMap a μ) (c : ℝ) : (c • σ).IsMomentMap a fun 
     exact contMDiff_const.mul (h.contMDiff Z)
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
     simp only [LinearMap.smul_apply]
-    rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, _root_.smul_apply,
-      ← h.eval₂_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply]
-    rfl
+    rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, SmoothForm.eval₂_smul, h.eval₂_apply,
+      _root_.smul_apply]
 
 /-- **Restriction of moment maps.** Along a Lie algebra homomorphism `f : 𝔥 → 𝔤`, for instance the
 inclusion of a Lie subalgebra, a moment map `μ` of `a` gives the moment map `x ↦ μ x ∘ f` of the
