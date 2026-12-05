@@ -260,7 +260,8 @@ local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat) (holomorphicSt
 
 variable {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
 
-private theorem map_precompTop_id_le (h : J ≤ K) :
+/-- Pulling an ideal back along the ambient identity preserves its containment in `K`. -/
+theorem map_precompTop_id_le (h : J ≤ K) :
     J.map (holomorphicStructureSheaf.precompTop I X id contMDiff_id) ≤ K := by
   simpa only [holomorphicStructureSheaf.precompTop_id, Ideal.map_id] using h
 
@@ -272,8 +273,7 @@ def inclusion (h : J ≤ K) : toOver.{u} K ⟶ toOver.{u} J :=
 @[simp]
 theorem inclusion_left (h : J ≤ K) :
     (inclusion.{u} h).left = LocallyRingedSpace.uliftMap.{u}
-      (map contMDiff_id (by simpa only [holomorphicStructureSheaf.precompTop_id, Ideal.map_id]
-        using h)) :=
+      (map contMDiff_id (map_precompTop_id_le h)) :=
   mapOver_left _ _
 
 /-- The inclusion of local models acts by subset inclusion on the zero loci. -/
@@ -313,12 +313,11 @@ private theorem quotientMap_stalkPrecomp_id_eq_factor (h : J ≤ K) (z : zeroLoc
 /-- In the canonical stalk coordinates, the underlying morphism of the inclusion of local models
 sends a class of germs to its class modulo the larger germ ideal. The morphism is written in
 the form given by `inclusion_left` so that the source stalk is indexed by the subset inclusion. -/
-theorem inclusion_stalkMap (h : J ≤ K) (z : zeroLocus K)
+theorem toOverStalkEquiv_stalkMap_inclusion (h : J ≤ K) (z : zeroLocus K)
     (s : (toOver.{u} J).left.presheaf.stalk (ULift.up (Set.inclusion (zeroLocus_anti_mono h) z))) :
     toOverStalkEquiv K z
       (((LocallyRingedSpace.uliftMap.{u}
-        (map contMDiff_id (by simpa only [holomorphicStructureSheaf.precompTop_id, Ideal.map_id]
-          using h))).stalkMap (ULift.up z)).hom s) =
+        (map contMDiff_id (map_precompTop_id_le h))).stalkMap (ULift.up z)).hom s) =
     Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val)
       (toOverStalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s) := by
   let m := map contMDiff_id (map_precompTop_id_le h)
@@ -342,7 +341,8 @@ theorem inclusion_stalkMap_surjective (h : J ≤ K) (z : (toOver.{u} K).left) :
   obtain ⟨s, hs⟩ := eJ.surjective g
   refine ⟨s, eK.injective ?_⟩
   calc
-    eK _ = Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (eJ s) := inclusion_stalkMap h z s
+    eK _ = Ideal.Quotient.factor ((𝒪).stalkIdeal_mono h z.val) (eJ s) :=
+      toOverStalkEquiv_stalkMap_inclusion h z s
     _ = eK t := by rw [hs, hg]
 
 end closedAnalyticSubspace
