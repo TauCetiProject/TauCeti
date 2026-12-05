@@ -16,18 +16,15 @@ import TauCeti.LinearAlgebra.TensorProduct.Pi
 
 Let `R₀` be a commutative semiring, `B` a flat `R₀`-algebra, and `T`, `S i` (`i : κ`, `κ` finite)
 `R₀`-modules. This file shows that base change along `B` preserves injectivity of the product map
-`LinearMap.pi f : T →ₗ[R₀] ∀ i, S i`, derives the kernel form for `AddCommGroup` domains, and
-combines this with `Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect polynomial
-annihilation of
-base-changed endomorphisms:
+`LinearMap.pi f : T →ₗ[R₀] ∀ i, S i` and combines this with
+`Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect polynomial annihilation of base-changed
+endomorphisms:
 
 * `LinearMap.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
   is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
 * `LinearMap.eq_zero_of_baseChange_eq_zero_of_flat`: pointwise-vanishing consequence of
   `LinearMap.pi_baseChange_injective_of_flat`.
-* `LinearMap.baseChange_jointly_injective_of_flat`: kernel-form corollary over a commutative
-  semiring `R₀` with an `AddCommGroup` domain `T` and `AddCommMonoid` codomains `S i`.
 * `Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective`: if a finite family of `φ`-semilinear
   maps `f i : T →ₗ[R₀] S i` with injective `LinearMap.pi f` base-changes to maps intertwining `β`
   with `β' i`, and `Q.map φ` annihilates `β' i` for every `i`, then `Q` annihilates `β`.
@@ -108,21 +105,3 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
 end FlatBaseChange
-
-section FlatBaseChangeGroup
-
-variable {R₀ B T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [Semiring B] [Algebra R₀ B]
-  [Module.Flat R₀ B] [AddCommGroup T] [Module R₀ T] [Finite κ]
-  [∀ i, AddCommMonoid (S i)] [∀ i, Module R₀ (S i)]
-
-/-- Over a flat `R₀`-algebra `B` of a commutative semiring `R₀`, base change preserves kernel-form
-joint injectivity of any finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i` out of an
-`AddCommGroup` `R₀`-module `T`. -/
-theorem LinearMap.baseChange_jointly_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
-    (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
-    {x : B ⊗[R₀] T} (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
-  LinearMap.eq_zero_of_baseChange_eq_zero_of_flat f
-    ((injective_iff_map_eq_zero (LinearMap.pi f)).2 fun t ht ↦ hinj t fun i ↦ congrFun ht i)
-    hx
-
-end FlatBaseChangeGroup
