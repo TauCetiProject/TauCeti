@@ -206,8 +206,9 @@ noncomputable def typeAABoxModule (N : TypeDStructure dA ι X)
 @[simp]
 theorem typeAABoxModule_act (N : TypeDStructure dA ι X) (Mm : UngradedAInfinityBimodule dB dA M)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (N.typeAABoxModule Mm h).act n c = N.typeAABoxAct Mm n fun l => unop (c (Fin.rev l)) :=
-  (Mm.matrix X).twistedLeftModule_act _ _ _ _ n c
+    (N.typeAABoxModule Mm h).act n c = N.typeAABoxAct Mm n fun l => unop (c (Fin.rev l)) := by
+  rw [typeAABoxAct_def]
+  exact (Mm.matrix X).twistedLeftModule_act _ _ _ _ n c
 
 /-- **Forgetting the left action.** The operation `m₁` of `M ⊠ N`, with no left input, is the box
 tensor differential of the underlying right module of `M` with `N`. No boundedness is needed: the
