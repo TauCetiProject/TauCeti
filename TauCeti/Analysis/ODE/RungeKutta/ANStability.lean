@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # AN- and BN-stability of Runge–Kutta methods
@@ -188,12 +189,8 @@ private theorem tendsto_one_sub_mul_diagonal_inv_mulVec (ζ : Fin s → ℂ) :
   have hN0 : N 0 = 1 := by simp [N]
   have hdet : ContinuousAt (fun ε ↦ (N ε).det) 0 := hN.matrix_det.continuousAt
   refine ⟨hdet.eventually_ne (by simp [hN0]), ?_⟩
-  have hinv : ContinuousAt Inv.inv (N 0) := by
-    refine continuousAt_matrix_inv _ ?_
-    rw [Ring.inverse_eq_inv']
-    exact continuousAt_inv₀ (by simp [hN0])
   have h1 : Tendsto (fun ε ↦ (N ε)⁻¹) (𝓝 0) (𝓝 1) := by
-    simpa [hN0, Function.comp_def] using (hinv.comp hN.continuousAt).tendsto
+    simpa [hN0] using ((hN.continuousAt (x := 0)).matrix_inv (by simp [hN0])).tendsto
   have h2 := ((continuous_id.matrix_mulVec
     (continuous_const (y := fun _ : Fin s ↦ (1 : ℂ)))).tendsto 1).comp h1
   simpa [N, Function.comp_def] using h2
