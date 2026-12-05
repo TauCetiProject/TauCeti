@@ -171,14 +171,14 @@ theorem rightTranslationAlgAut_symm_connectedComponentIdempotent_eq_self
     _ = PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H) :=
       connectedComponentIdempotent_kernelPoint_eq_augmentationPoint g hg
 
-/-- The coordinate-algebra automorphism of translation by an identity-component point fixes the
-idempotent selecting the identity component. -/
+/-- Translation by an identity-component point fixes the idempotent selecting the identity
+component. -/
 @[simp]
-theorem rightTranslationAlgAut_connectedComponentIdempotent_eq_self
+theorem rightTranslationAlgHom_connectedComponentIdempotent_eq_self
     (g : WithConv (H →ₐ[k] k))
     (hg : AlgHom.kernelPoint g.ofConv ∈
       connectedComponent (Bialgebra.augmentationPoint k H)) :
-    rightTranslationAlgAut g
+    rightTranslationAlgHom g
         (PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H) := by
   have h := congrArg (rightTranslationAlgAut g)
