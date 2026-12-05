@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
@@ -22,6 +23,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -1098,3 +1100,27 @@ noncomputable abbrev toOver : Over (Spec (.of R)) :=
 lemma toOver_hom : (toOver R).hom = (projectiveLine R ↘ Spec (.of R)) := (rfl)
 
 end TauCeti.AlgebraicGeometry.projectiveLine
+
+namespace CategoryTheory.Iso
+
+open TauCeti.AlgebraicGeometry (projectiveLine)
+
+variable {R : Type u} [CommRing R] {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+
+/-- A scheme isomorphic to the projective line over `R` is smooth of relative dimension one. -/
+lemma smoothOfRelativeDimension_one_of_projectiveLine (e : Y ≅ projectiveLine R)
+    [e.hom.IsOver (Spec (.of R))] : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of R)) := by
+  rw [← comp_over e.hom (Spec (.of R))]
+  -- The isomorphism contributes relative dimension zero.
+  exact inferInstanceAs (SmoothOfRelativeDimension (0 + 1) _)
+
+/-- A scheme isomorphic to the projective line over `R` is geometrically connected over `R`. -/
+lemma geometricallyConnected_of_projectiveLine (e : Y ≅ projectiveLine R)
+    [e.hom.IsOver (Spec (.of R))] : GeometricallyConnected (Y ↘ Spec (.of R)) := by
+  have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
+    rw [← comp_over e.hom (Spec (.of R)),
+      MorphismProperty.cancel_left_of_respectsIso @GeometricallyIntegral]
+    infer_instance
+  infer_instance
+
+end CategoryTheory.Iso
