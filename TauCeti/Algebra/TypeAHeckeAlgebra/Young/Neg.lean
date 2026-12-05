@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Neg
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Polytabloid
 
 /-!
@@ -43,19 +42,6 @@ theorem negEquiv_youngRowSymmetrizer {n : ℕ} (ν : n.Partition) :
     negEquiv R q n (youngRowSymmetrizer q ν) = youngRowSymmetrizer (-q) ν := by
   simp only [youngRowSymmetrizer_def, negEquiv_parabolicEigenSum, Units.val_neg]
 
-/-- Membership in the row permutation ideal is preserved by parameter sign change. -/
-@[simp]
-theorem negEquiv_mem_youngPermutationModule_iff {n : ℕ} (ν : n.Partition)
-    (x : TypeAHeckeAlgebra R q n) :
-    negEquiv R q n x ∈ youngPermutationModule (-q) ν ↔ x ∈ youngPermutationModule q ν := by
-  simp only [mem_youngPermutationModule_iff]
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨z, rfl⟩ := (negEquiv R q n).surjective y
-    exact ⟨z, (negEquiv R q n).injective (by simpa using hy)⟩
-  · rintro ⟨y, rfl⟩
-    exact ⟨negEquiv R q n y, by simp⟩
-
 /-- The parameter sign change on Young permutation modules, linear over the coefficient ring
 and intertwining the Hecke actions along `negEquiv`. -/
 noncomputable def youngPermutationModuleNegEquiv {n : ℕ} (ν : n.Partition) :
@@ -66,8 +52,9 @@ noncomputable def youngPermutationModuleNegEquiv {n : ℕ} (ν : n.Partition) :
   ext y
   rw [Submodule.mem_map_equiv]
   simpa only [AlgEquiv.coe_symm_toLinearEquiv, AlgEquiv.apply_symm_apply,
-    Submodule.restrictScalars_mem] using
-    (negEquiv_mem_youngPermutationModule_iff q ν ((negEquiv R q n).symm y)).symm
+    Submodule.restrictScalars_mem, youngPermutationModule_def] using
+    (negEquiv_mem_permutationModule_iff (permCoxeterSystem n) (youngParabolicSet ν)
+      ((negEquiv R q n).symm y)).symm
 
 /-- The permutation-module comparison is the ambient algebra sign change. -/
 @[simp]
