@@ -30,9 +30,10 @@ norm (`TauCeti.exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual`)
 and the same isometry give the lifting used for saddle-point problems: if the transpose of a
 bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies the inf-sup condition
 `β ‖q‖ ≤ ‖B.flip q‖`, then `B` is onto `F⋆` with `β ‖u‖ ≤ ‖B u‖` for a suitable preimage `u`
-(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`). Conversely, when `B` is
-onto and `F` is reflexive, the closed-range theorem shows that every functional on `E` vanishing on
-`ker B` is `B (·) q` for some `q ∈ F` (`ContinuousLinearMap.exists_flip_eq_of_surjective`).
+(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`). Conversely, when `E` is
+complete, `B` is onto and `F` is reflexive, the closed-range theorem shows that every functional
+on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`
+(`ContinuousLinearMap.exists_flip_eq_of_surjective`).
 
 Finally, `LinearIsometry.surjective_of_surjective_inclusionInDoubleDual` is the standard
 surjectivity criterion for representing the dual of a reflexive space: a linear isometry from a
@@ -288,8 +289,8 @@ theorem exists_flip_eq_of_surjective [CompleteSpace E]
     exact isClosed_univ
   have hmem : ℓ ∈ (ContinuousLinearMap.precomp 𝕜 B :
       StrongDual 𝕜 (StrongDual 𝕜 F) →L[𝕜] StrongDual 𝕜 E).range := by
-    rw [B.range_precomp_eq_orthogonalBilin_ker hclosed]
-    exact hℓ
+    rw [B.range_precomp_eq_orthogonalBilin_ker hclosed, Submodule.mem_orthogonalBilin]
+    exact fun v hv ↦ by simpa using hℓ v hv
   obtain ⟨ψ, rfl⟩ := hmem
   obtain ⟨q, rfl⟩ := hF ψ
   exact ⟨q, ContinuousLinearMap.ext fun v ↦ by simp⟩

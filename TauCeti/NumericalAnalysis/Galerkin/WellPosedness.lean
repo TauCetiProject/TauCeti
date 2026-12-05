@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.Normed.Operator.Banach
-import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Variational.QuadraticEnergy
 
 /-!
 # Well-posedness of linear problems: the Banach–Nečas–Babuška theorem
@@ -37,11 +37,8 @@ infimum or supremum of a ratio appears in the statements.
   both conditions of the theorem with the same constant `α`. The underlying estimate is
   `ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le` from the dual-space library:
   `α ‖v‖ ^ 2 ≤ f v` gives `α ‖v‖ ≤ ‖f‖`.
-* `ContinuousLinearMap.bijective_of_coercive`: the **Lax–Milgram lemma** on a reflexive space, the
-  combination of the two previous results. Unlike Mathlib's
-  `IsCoercive.continuousLinearEquivOfBilin` it needs no inner product, only reflexivity.
-* `ContinuousLinearMap.exists_forall_energy_le_of_coercive`: the Dirichlet principle on a real
-  Banach space.
+* `ContinuousLinearMap.bijective_of_coercive`: the **Lax–Milgram lemma** on a real Banach
+  space. Unlike Mathlib's `IsCoercive.continuousLinearEquivOfBilin` it needs no inner product.
 * `ContinuousLinearMap.surjective_inclusionInDoubleDual_of_coercive`: a real Banach space with a
   bounded coercive form is reflexive.
 
@@ -133,97 +130,37 @@ theorem infSup_of_coercive (B : V →L[ℝ] StrongDual ℝ V) {α : ℝ} (hα : 
   exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 <|
     le_antisymm (nonpos_of_mul_nonpos_right h hα) (sq_nonneg _))
 
-/-- **The Lax–Milgram lemma.** On a reflexive real normed space `V`, a bounded coercive form
-`α ‖v‖ ^ 2 ≤ B v v` with `α > 0` is a bijection `V → V⋆`: for every `ℓ ∈ V⋆` there is exactly
-one `u` with `B u v = ℓ v` for all `v`. Completeness of `V` follows from reflexivity. -/
-theorem bijective_of_coercive (B : V →L[ℝ] StrongDual ℝ V)
-    (hV : Surjective (inclusionInDoubleDual ℝ V)) {α : ℝ} (hα : 0 < α)
-    (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) : Bijective B :=
-  have : CompleteSpace V := TauCeti.completeSpace_of_surjective_inclusionInDoubleDual hV
-  have h := B.infSup_of_coercive hα hB
-  (B.bijective_iff_infSup hV).2 ⟨⟨α, hα, h.1⟩, h.2⟩
-
-/-- **The Dirichlet principle.** On a real Banach space, for a bounded form with
-`α ‖v‖ ^ 2 ≤ B v v` and `α > 0` and for `f ∈ V⋆`, the energy `B v v / 2 - f v` attains its
-minimum: a minimizing sequence is Cauchy by the parallelogram identity for `B`. -/
-theorem exists_forall_energy_le_of_coercive [CompleteSpace V] (B : V →L[ℝ] StrongDual ℝ V)
-    {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v)
-    (f : StrongDual ℝ V) : ∃ u, ∀ v, B u u / 2 - f u ≤ B v v / 2 - f v := by
-  let φ (x : V) := B x x / 2 - f x
-  have hφ : Continuous φ := ((B.continuous.clm_apply continuous_id).div_const _).sub f.continuous
-  have hbdd : BddBelow (Set.range φ) := by
-    refine ⟨-(‖f‖ ^ 2 / (2 * α)), ?_⟩
-    rintro _ ⟨x, rfl⟩
-    have hf : f x ≤ ‖f‖ * ‖x‖ := (le_abs_self _).trans (f.le_opNorm x)
-    rw [← neg_div, div_le_iff₀ (mul_pos two_pos hα)]
-    dsimp only [φ]
-    nlinarith only [mul_le_mul_of_nonneg_left (hB x) hα.le,
-      mul_le_mul_of_nonneg_left hf hα.le, sq_nonneg (α * ‖x‖ - ‖f‖)]
-  let m := sInf (Set.range φ)
-  have hle (x : V) : m ≤ φ x := csInf_le hbdd (Set.mem_range_self x)
-  -- The parallelogram identity: `φ x + φ y - 2 φ ((x + y) / 2) = B (x - y) (x - y) / 4`.
-  have hgap (x y : V) : α / 4 * ‖x - y‖ ^ 2 ≤ φ x + φ y - 2 * m := by
-    have hmid : φ x + φ y - 2 * φ ((1 / 2 : ℝ) • (x + y)) = B (x - y) (x - y) / 4 := by
-      simp only [φ, map_smul, map_add, map_sub, add_apply, sub_apply, smul_apply, smul_eq_mul]
-      ring
-    linarith only [hmid, hle ((1 / 2 : ℝ) • (x + y)), hB (x - y)]
-  obtain ⟨s, -, hs, hsR⟩ := exists_seq_tendsto_sInf (Set.range_nonempty φ) hbdd
-  choose x hx using hsR
-  have hxlim : Filter.Tendsto (φ ∘ x) Filter.atTop (nhds m) := hs.congr fun i ↦ (hx i).symm
-  have hcau : CauchySeq x := by
-    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-      (hxlim.eventually_lt_const (lt_add_of_pos_right m (by positivity : 0 < α * ε ^ 2 / 8)))
-    refine ⟨N, fun i hi j hj ↦ ?_⟩
-    rw [dist_eq_norm]
-    by_contra! hij
-    have hpow := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hε.le hij 2)
-      (by positivity : 0 ≤ α / 4)
-    have hi' : φ (x i) < m + α * ε ^ 2 / 8 := hN i hi
-    have hj' : φ (x j) < m + α * ε ^ 2 / 8 := hN j hj
-    linarith only [hgap (x i) (x j), hpow, hi', hj']
-  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcau
-  have he := tendsto_nhds_unique ((hφ.tendsto y).comp hy) hxlim
-  exact ⟨y, fun x ↦ he.trans_le (hle x)⟩
-
 /-- **Coercive forms force reflexivity.** A real Banach space carrying a bounded form with
-`α ‖v‖ ^ 2 ≤ B v v` and `α > 0` is reflexive. The symmetric part `C` of `B` is onto `V⋆`: the
-minimizer `u` of `C v v / 2 - f v` solves `C u = f`. A bidual functional `Φ` is then evaluation
-at the solution `x` of `C x = Φ ∘ C`. -/
+`α ‖v‖ ^ 2 ≤ B v v` and `α > 0` is reflexive. -/
 theorem surjective_inclusionInDoubleDual_of_coercive [CompleteSpace V]
     (B : V →L[ℝ] StrongDual ℝ V) {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) :
     Surjective (inclusionInDoubleDual ℝ V) := by
+  -- The symmetric part is onto by the Dirichlet principle. Every bidual functional `Φ`
+  -- is then evaluation at the solution of `C x = Φ ∘ C`.
   let C := (1 / 2 : ℝ) • (B + B.flip)
   have hC (x y : V) : C x y = (B x y + B y x) / 2 := by
     simp only [C, smul_apply, add_apply, flip_apply, smul_eq_mul]
     ring
   have hCc (v : V) : α * ‖v‖ ^ 2 ≤ C v v := by simpa only [hC, add_self_div_two] using hB v
   have hsur : Surjective C := fun f ↦ by
-    obtain ⟨u, hu⟩ := C.exists_forall_energy_le_of_coercive hα hCc f
-    refine ⟨u, ContinuousLinearMap.ext fun v ↦ sub_eq_zero.1 ?_⟩
-    -- The quadratic `t ↦ t r + t ^ 2 c / 2` is nonnegative, so its linear coefficient vanishes.
-    set r := C u v - f v
-    set c := C v v
-    have hc : 0 ≤ c := (mul_nonneg hα.le (sq_nonneg _)).trans (hCc v)
-    have hsym : C v u = C u v := by rw [hC, hC, add_comm]
-    have h := hu (u + (-r / (c + 1)) • v)
-    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hsym] at h
-    have : 0 < c + 1 := by linarith only [hc]
-    have key : 0 ≤ -(r ^ 2 * (c + 2)) / (2 * (c + 1) ^ 2) := by
-      rw [show -(r ^ 2 * (c + 2)) / (2 * (c + 1) ^ 2) =
-        -r / (c + 1) * r + (-r / (c + 1)) ^ 2 * (c / 2) by field_simp; ring]
-      linarith only [h]
-    have : r ^ 2 * (c + 2) ≤ 0 := by
-      rcases div_nonneg_iff.1 key with h' | h'
-      · linarith only [h'.1]
-      · exact absurd h'.2 (not_le.2 (by positivity))
-    exact pow_eq_zero_iff two_ne_zero |>.1 <| le_antisymm
-      (nonpos_of_mul_nonpos_left this (by linarith only [hc])) (sq_nonneg r)
+    obtain ⟨u, hu⟩ := C.exists_isMinOn_quadraticEnergy_univ_of_coercive hα hCc f
+    exact ⟨u, (C.isMinOn_quadraticEnergy_iff f
+      (fun x y ↦ by simp only [hC, star_trivial]; rw [add_comm])
+      (fun v ↦ (mul_nonneg hα.le (sq_nonneg _)).trans (hCc v))).1 hu⟩
   intro Φ
   obtain ⟨x, hx⟩ := hsur (Φ.comp C)
   refine ⟨x, ContinuousLinearMap.ext fun l ↦ ?_⟩
   obtain ⟨y, rfl⟩ := hsur l
   rw [dual_def, hC y x, add_comm, ← hC, hx, comp_apply]
+
+/-- **The Lax–Milgram lemma.** On a real Banach space `V`, a bounded coercive form
+`α ‖v‖ ^ 2 ≤ B v v` with `α > 0` is a bijection `V → V⋆`: for every `ℓ ∈ V⋆` there is exactly
+one `u` with `B u v = ℓ v` for all `v`. -/
+theorem bijective_of_coercive [CompleteSpace V] (B : V →L[ℝ] StrongDual ℝ V)
+    {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) : Bijective B := by
+  have h := B.infSup_of_coercive hα hB
+  exact (B.bijective_iff_infSup (B.surjective_inclusionInDoubleDual_of_coercive hα hB)).2
+    ⟨⟨α, hα, h.1⟩, h.2⟩
 
 end Real
 

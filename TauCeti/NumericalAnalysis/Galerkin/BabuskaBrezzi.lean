@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.Galerkin.SaddlePoint
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
 
 /-!
@@ -32,8 +33,8 @@ The forward implication uses the open mapping theorem for the operator
 `(u, p) ↦ (a(u, ·) + b(·, p), b(u, ·))` of `V × Q` onto `V⋆ × Q⋆`, Hahn–Banach on `ker B`, and
 the closed-range theorem, which identifies the functionals vanishing on `ker B` with the
 `b(·, q)` (`ContinuousLinearMap.exists_flip_eq_of_surjective`). The reverse implication needs
-only `V` complete and `ker B` reflexive: it lifts `g` through `B`, which is onto because its
-transpose restricted to the reflexive `Q` is the bounded-below `B.flip`
+only `V` complete, `ker B` reflexive and `Q` reflexive: it lifts `g` through `B`, which is onto
+because its transpose restricted to the reflexive `Q` is the bounded-below `B.flip`
 (`ContinuousLinearMap.surjective_of_norm_le_norm_comp`), solves on `ker B` by the
 Banach–Nečas–Babuška theorem (`ContinuousLinearMap.bijective_iff_infSup`), and recovers `p` from
 the closed-range theorem. For reflexive `V` the closed subspace `ker B` is reflexive
@@ -44,8 +45,8 @@ the closed-range theorem. For reflexive `V` the closed subspace `ker B` is refle
 
 * `TauCeti.infSup_of_forall_existsUnique_mixedSolution`: unique solvability for all data gives
   the kernel conditions on `a` and the inf-sup condition on `b`.
-* `TauCeti.existsUnique_mixedSolution_of_infSup_ker`: the converse, for `V` complete and
-  `ker B` reflexive.
+* `TauCeti.existsUnique_mixedSolution_of_infSup_ker`: the converse, for `V` complete,
+  `ker B` reflexive and `Q` reflexive.
 * `TauCeti.existsUnique_mixedSolution_iff`: the Babuška–Brezzi theorem.
 * `TauCeti.existsUnique_mixedSolution_of_infSup`: coercivity on `ker B` and the inf-sup
   condition on `b` give unique solvability.
@@ -167,15 +168,13 @@ theorem existsUnique_mixedSolution_of_infSup_ker [CompleteSpace V]
   have hz0 : B z = 0 := z.property
   refine ⟨(w + z, p), ⟨by rw [hp]; abel, by simp [hw, hz0]⟩, fun up hup ↦ ?_⟩
   -- Uniqueness: the kernel inf-sup condition makes `a` injective on `ker B`.
+  have hAi : Injective A₀ := LinearMap.ker_eq_bot.1
+    (ker_eq_bot_of_forall_mul_norm_le hα hA)
   have hAk : ∀ u ∈ B.ker, (∀ v ∈ B.ker, A u v = 0) → u = 0 := fun u hu hAu ↦ by
-    have h0 : (A u).comp B.ker.subtypeL = 0 := ContinuousLinearMap.ext fun v ↦ hAu v v.property
-    have := hA ⟨u, hu⟩
-    rw [h0, norm_zero] at this
-    exact congr_arg Subtype.val (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right this hα))
-  have hBi : Injective B.flip := (injective_iff_map_eq_zero _).2 fun q hq ↦ by
-    have := hB q
-    rw [hq, norm_zero] at this
-    exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right this hβ)
+    have h0 : A₀ ⟨u, hu⟩ = 0 := ContinuousLinearMap.ext fun v ↦ hAu v v.property
+    exact congr_arg Subtype.val (hAi (h0.trans A₀.map_zero.symm))
+  have hBi : Injective B.flip := LinearMap.ker_eq_bot.1
+    (ker_eq_bot_of_forall_mul_norm_le hβ hB)
   obtain ⟨h1, h2⟩ := IsMixedSolution.unique hAk hBi hup
     ⟨by rw [hp]; abel, by simp [hw, hz0]⟩
   exact Prod.ext h1 h2
