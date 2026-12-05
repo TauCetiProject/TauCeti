@@ -36,11 +36,10 @@ A Hecke function at the level `U` is sent by
 `Subgroup.HeckeFunctionAlgebra.toCompactlySupported` to a test function: a Hecke function is
 invariant under right translation by `U` and supported on finitely many cosets, so the
 correspondence between right `U`-invariant test functions and finitely supported functions
-on `G ⧸ U` sends it to a locally constant function with compact support. The map preserves
-zero, addition and scalar multiplication, is injective, and sends `1` to the indicator of
-`U`; it sends Hecke convolution to `μ(U)` times convolution against `μ`, and the Hecke
-operator to `μ(U)` times the integrated action, with the plain convolution and integrated
-action at volume one.
+on `G ⧸ U` sends it to a locally constant function with compact support. The map is bundled
+as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it sends Hecke
+convolution to `μ(U)` times convolution against `μ`, and the Hecke operator to `μ(U)` times
+the integrated action, with the plain convolution and integrated action at volume one.
 
 ## References
 
@@ -85,9 +84,8 @@ theorem convolution_apply_eq_heckeConv
         (compactlySupported.sliceRight A A x (convolutionKernel f₁ f₂) : LocallyConstant G A)
           y := by
     intro u hu y
-    rw [compactlySupported.sliceRight_apply, compactlySupported.sliceRight_apply,
-      convolutionKernel_apply, convolutionKernel_apply, hf₁ u hu y, mul_inv_rev,
-      mul_assoc, hf₂ u⁻¹ (U.inv_mem hu) (y⁻¹ * x)]
+    simp only [compactlySupported.sliceRight_apply, convolutionKernel_apply, mul_inv_rev,
+      mul_assoc, hf₁ u hu, hf₂ u⁻¹ (U.inv_mem hu)]
   rw [convolution_apply, μ.integral_eq_finsum_of_mul_right_invariant U hU _ hslice,
     Subgroup.heckeConv_def, smul_eq_mul]
   congr 1
@@ -140,33 +138,58 @@ open LocallyConstant
 variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [T2Space G] [ContinuousConstSMul G G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
 
-/-- The test function of a Hecke function at a compact open level `U`: a Hecke function is
-invariant under right translation by `U` and supported on finitely many cosets, so the
-correspondence between right `U`-invariant test functions and finitely supported functions on
-`G ⧸ U` sends it to a locally constant function with compact support. -/
-noncomputable def toCompactlySupported (f : (U : Subgroup G).HeckeFunctionAlgebra A) :
-    LocallyConstant.compactlySupported A G A :=
-  ⟨(LocallyConstant.compactlySupportedRightInvariantEquiv U hU).symm
-      (Finsupp.ofSupportFinite (fun q ↦ f q.out) (by
-      simpa only [Function.support] using f.isHeckeFunction.finite_support)),
-    LocallyConstant.compactlySupportedRightInvariant_le_compactlySupported _
-      ((LocallyConstant.compactlySupportedRightInvariantEquiv U hU).symm _).property⟩
+/- The finitely supported function on `G ⧸ U` attached to a Hecke function at level `U`,
+as an `A`-linear map: it sends `f` to `q ↦ f q.out`. -/
+
+/-- The test function of a Hecke function at a compact open level `U`, as an `A`-linear map:
+a Hecke function is invariant under right translation by `U` and supported on finitely many
+cosets, so the correspondence between right `U`-invariant test functions and finitely
+supported functions on `G ⧸ U` sends it to a locally constant function with compact support.
+The map is the finitely supported function `q ↦ f q.out` on `G ⧸ U`, transported back along
+`LocallyConstant.compactlySupportedRightInvariantEquiv` and included into the test
+functions. -/
+private noncomputable def toFinsupp :
+    (U : Subgroup G).HeckeFunctionAlgebra A →ₗ[A] (G ⧸ (U : Subgroup G) →₀ A) where
+  toFun f := Finsupp.ofSupportFinite (fun q ↦ f q.out) (by
+    simpa only [Function.support] using f.isHeckeFunction.finite_support)
+  map_add' f f' := by
+    ext q
+    simp only [Finsupp.ofSupportFinite_coe, Finsupp.add_apply, coe_add, Pi.add_apply]
+  map_smul' c f := by
+    ext q
+    simp only [Finsupp.ofSupportFinite_coe, Finsupp.smul_apply, coe_smul, Pi.smul_apply,
+      RingHom.id_apply]
+
+noncomputable def toCompactlySupported :
+    (U : Subgroup G).HeckeFunctionAlgebra A →ₗ[A] LocallyConstant.compactlySupported A G A :=
+  (Submodule.inclusion (LocallyConstant.compactlySupportedRightInvariant_le_compactlySupported
+    (U : Subgroup G))).comp
+    ((LocallyConstant.compactlySupportedRightInvariantEquiv U hU).symm.toLinearMap.comp
+      (toFinsupp U))
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- The test function of a Hecke function takes the same values as the Hecke function. -/
 @[simp]
 theorem toCompactlySupported_apply (f : (U : Subgroup G).HeckeFunctionAlgebra A) (x : G) :
-    (f.toCompactlySupported U hU : LocallyConstant G A) x = f x := by
-  rw [toCompactlySupported, LocallyConstant.compactlySupportedRightInvariantEquiv_symm_apply,
-    Finsupp.ofSupportFinite_coe]
+    (toCompactlySupported U hU f : LocallyConstant G A) x = f x := by
+  unfold toCompactlySupported
+  simp only [LinearMap.comp_apply, Submodule.coe_inclusion, LinearEquiv.coe_toLinearMap,
+    toFinsupp, LinearMap.coe_mk, LocallyConstant.compactlySupportedRightInvariantEquiv_symm_apply]
   exact apply_out f x
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+/-- The test function of a Hecke function is the Hecke function, as a function. -/
+@[simp]
+theorem coe_toCompactlySupported (f : (U : Subgroup G).HeckeFunctionAlgebra A) :
+    ⇑(toCompactlySupported U hU f : LocallyConstant G A) = ⇑f :=
+  funext fun x ↦ toCompactlySupported_apply U hU f x
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- The test function of a Hecke function is invariant under right translation by `U`. -/
 theorem toCompactlySupported_mul_right (f : (U : Subgroup G).HeckeFunctionAlgebra A)
     {u : G} (hu : u ∈ U) (y : G) :
-    (f.toCompactlySupported U hU : LocallyConstant G A) (y * u) =
-      (f.toCompactlySupported U hU : LocallyConstant G A) y := by
+    (toCompactlySupported U hU f : LocallyConstant G A) (y * u) =
+      (toCompactlySupported U hU f : LocallyConstant G A) y := by
   rw [toCompactlySupported_apply, toCompactlySupported_apply]
   exact f.isHeckeFunction.mul_right y hu
 
@@ -174,36 +197,10 @@ omit [T2Space G] [ContinuousConstSMul G G] in
 /-- The test function of a Hecke function is invariant under left translation by `U`. -/
 theorem toCompactlySupported_mul_left (f : (U : Subgroup G).HeckeFunctionAlgebra A)
     {u : G} (hu : u ∈ U) (y : G) :
-    (f.toCompactlySupported U hU : LocallyConstant G A) (u * y) =
-      (f.toCompactlySupported U hU : LocallyConstant G A) y := by
+    (toCompactlySupported U hU f : LocallyConstant G A) (u * y) =
+      (toCompactlySupported U hU f : LocallyConstant G A) y := by
   rw [toCompactlySupported_apply, toCompactlySupported_apply]
   exact f.isHeckeFunction.mul_left y hu
-
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- The test function of the zero Hecke function is zero. -/
-@[simp]
-theorem toCompactlySupported_zero :
-    (0 : (U : Subgroup G).HeckeFunctionAlgebra A).toCompactlySupported U hU = 0 := by
-  ext x
-  simp [toCompactlySupported_apply]
-
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- The test function of a sum of Hecke functions is the sum of their test functions. -/
-@[simp]
-theorem toCompactlySupported_add (f f' : (U : Subgroup G).HeckeFunctionAlgebra A) :
-    (f + f').toCompactlySupported U hU =
-      f.toCompactlySupported U hU + f'.toCompactlySupported U hU := by
-  ext x
-  simp [toCompactlySupported_apply]
-
-omit [T2Space G] [ContinuousConstSMul G G] in
-/-- The test function of a scalar multiple of a Hecke function is the scalar multiple of its
-test function. -/
-@[simp]
-theorem toCompactlySupported_smul (c : A) (f : (U : Subgroup G).HeckeFunctionAlgebra A) :
-    (c • f).toCompactlySupported U hU = c • f.toCompactlySupported U hU := by
-  ext x
-  simp [toCompactlySupported_apply]
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- A Hecke function is determined by its test function. -/
@@ -211,14 +208,14 @@ theorem toCompactlySupported_injective :
     Function.Injective (toCompactlySupported (A := A) U hU) := by
   intro f f' h
   ext x
-  have hx : (f.toCompactlySupported U hU : LocallyConstant G A) x =
-      (f'.toCompactlySupported U hU : LocallyConstant G A) x := by rw [h]
+  have hx : (toCompactlySupported U hU f : LocallyConstant G A) x =
+      (toCompactlySupported U hU f' : LocallyConstant G A) x := by rw [h]
   rwa [toCompactlySupported_apply, toCompactlySupported_apply] at hx
 
 omit [ContinuousConstSMul G G] in
 /-- The test function of the unit Hecke function is the indicator of `U`. -/
 theorem toCompactlySupported_one :
-    (1 : (U : Subgroup G).HeckeFunctionAlgebra A).toCompactlySupported U hU =
+    toCompactlySupported U hU (1 : (U : Subgroup G).HeckeFunctionAlgebra A) =
       (⟨compactOpenIndicator (U.toCompactOpens hU) (1 : A),
         compactOpenIndicator_mem_compactlySupported _ 1⟩ :
         LocallyConstant.compactlySupported A G A) := by
@@ -235,22 +232,19 @@ convolution against `μ` of the test functions of two Hecke functions at level `
 times the test function of their product in the Hecke function algebra. -/
 theorem convolution_toCompactlySupported (μ : TauCeti.HaarMeasureWithValues A G)
     (f f' : (U : Subgroup G).HeckeFunctionAlgebra A) :
-    μ.convolution (f.toCompactlySupported U hU) (f'.toCompactlySupported U hU) =
-      μ (U.toCompactOpens hU) • (f * f').toCompactlySupported U hU := by
+    μ.convolution (toCompactlySupported U hU f) (toCompactlySupported U hU f') =
+      μ (U.toCompactOpens hU) • toCompactlySupported U hU (f * f') := by
   classical
-  have hRHS : ∀ x : G, ((μ (U.toCompactOpens hU) • (f * f').toCompactlySupported U hU :
+  have hRHS : ∀ x : G, ((μ (U.toCompactOpens hU) • toCompactlySupported U hU (f * f') :
         LocallyConstant.compactlySupported A G A) : LocallyConstant G A) x =
-      μ (U.toCompactOpens hU) * ∑ᶠ q : G ⧸ (U : Subgroup G), f q.out * f' (q.out⁻¹ * x) :=
-    fun x ↦ by
+      μ (U.toCompactOpens hU) * ((f * f') x) := fun x ↦ by
       rw [SetLike.val_smul, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul,
-        toCompactlySupported_apply, mul_apply]
+        toCompactlySupported_apply]
   ext x
   rw [hRHS, μ.convolution_apply_eq_heckeConv U hU _ _
     (fun u hu y ↦ toCompactlySupported_mul_right U hU f hu y)
-    (fun u hu y ↦ toCompactlySupported_mul_left U hU f' hu y), Subgroup.heckeConv_def]
-  congr 1
-  exact finsum_congr fun q ↦ by
-    rw [toCompactlySupported_apply, toCompactlySupported_apply]
+    (fun u hu y ↦ toCompactlySupported_mul_left U hU f' hu y)]
+  simp only [mul_apply, Subgroup.heckeConv_def, coe_toCompactlySupported]
 
 /-- **Hecke convolution is convolution at volume one.** For a compact open subgroup `U` with
 `μ(U) = 1`, convolution against `μ` of the test functions of two Hecke functions at level `U`
@@ -258,8 +252,8 @@ is the test function of their product in the Hecke function algebra. -/
 theorem convolution_toCompactlySupported_of_volume_one
     (μ : TauCeti.HaarMeasureWithValues A G) (hμ : μ (U.toCompactOpens hU) = 1)
     (f f' : (U : Subgroup G).HeckeFunctionAlgebra A) :
-    μ.convolution (f.toCompactlySupported U hU) (f'.toCompactlySupported U hU) =
-      (f * f').toCompactlySupported U hU := by
+    μ.convolution (toCompactlySupported U hU f) (toCompactlySupported U hU f') =
+      toCompactlySupported U hU (f * f') := by
   rw [convolution_toCompactlySupported U hU μ f f', hμ, one_smul]
 
 omit [T2Space G] in
@@ -271,14 +265,12 @@ theorem integratedAction_toCompactlySupported (μ : TauCeti.HaarMeasureWithValue
     {V : Type*} [AddCommMonoid V] [Module A V]
     (ρ : Representation A G V) [ρ.IsSmooth] (f : (U : Subgroup G).HeckeFunctionAlgebra A)
     {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
-    μ.integratedAction ρ (f.toCompactlySupported U hU) v =
+    μ.integratedAction ρ (toCompactlySupported U hU f) v =
       μ (U.toCompactOpens hU) • ρ.heckeOp (U : Subgroup G) f v := by
   classical
   rw [μ.integratedAction_eq_heckeOp U hU ρ _
-    (fun u hu y ↦ toCompactlySupported_mul_right U hU f hu y) hv, Representation.heckeOp_def,
-    Representation.heckeOp_def]
-  congr 1
-  exact finsum_congr fun q ↦ by rw [toCompactlySupported_apply]
+    (fun u hu y ↦ toCompactlySupported_mul_right U hU f hu y) hv]
+  simp only [coe_toCompactlySupported]
 
 omit [T2Space G] in
 /-- **The Hecke operator is the integrated action at volume one.** For a compact open
@@ -290,7 +282,7 @@ theorem integratedAction_toCompactlySupported_of_volume_one
     {V : Type*} [AddCommMonoid V] [Module A V]
     (ρ : Representation A G V) [ρ.IsSmooth] (f : (U : Subgroup G).HeckeFunctionAlgebra A)
     {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
-    μ.integratedAction ρ (f.toCompactlySupported U hU) v =
+    μ.integratedAction ρ (toCompactlySupported U hU f) v =
       ρ.heckeOp (U : Subgroup G) f v := by
   rw [integratedAction_toCompactlySupported U hU μ ρ f hv, hμ, one_smul]
 
