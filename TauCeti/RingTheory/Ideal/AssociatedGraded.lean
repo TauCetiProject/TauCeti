@@ -49,6 +49,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.mk_eq_zero_iff`: the class of `x ∈ I ^ n` in degree `n` vanishes exactly
   when `x ∈ I ^ (n + 1)`.
 * `Ideal.AssociatedGraded.mk_mul_mk`: the product rule `[x]_m * [y]_n = [x * y]_(m + n)`.
+* `Ideal.AssociatedGraded.mem_pow_of_mul_mem_pow_add`: when `gr_I R` has no zero divisors,
+  cancelling a factor of exact `I`-adic degree `d` lowers an order bound by `d`.
 * `Ideal.AssociatedGraded.ker_algebraMap`: the kernel of `R → gr_I R` is `I`, so
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
@@ -403,6 +405,28 @@ theorem mul_notMem_pow_succ [NoZeroDivisors I.AssociatedGraded] {x y : R} {r s :
   have h := mul_ne_zero ((mk_eq_zero_iff ⟨x, hx⟩).not.mpr hx')
     ((mk_eq_zero_iff ⟨y, hy⟩).not.mpr hy')
   rwa [mk_mul_mk, Ne, mk_eq_zero_iff] at h
+
+/-- If the associated graded ring has no zero divisors, cancelling a factor of exact `I`-adic
+degree `d` lowers an `I`-adic order bound by `d`. -/
+theorem mem_pow_of_mul_mem_pow_add [NoZeroDivisors I.AssociatedGraded] {x y : R} {d r : ℕ}
+    (hx : x ∈ I ^ d) (hx' : x ∉ I ^ (d + 1)) (h : x * y ∈ I ^ (d + r)) : y ∈ I ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    have hy : y ∈ I ^ r := ih (Ideal.pow_le_pow_right (Nat.add_le_add_left r.le_succ d) h)
+    by_contra hy'
+    exact mul_notMem_pow_succ hx hx' hy hy' h
+
+/-- If the associated graded ring has no zero divisors, cancelling the `k`th power of a factor
+of exact `I`-adic degree `d` lowers an `I`-adic order bound by `d * k`. -/
+theorem mem_pow_of_pow_mul_mem_pow_add [NoZeroDivisors I.AssociatedGraded] {x y : R}
+    {d k r : ℕ} (hx : x ∈ I ^ d) (hx' : x ∉ I ^ (d + 1)) (h : x ^ k * y ∈ I ^ (d * k + r)) :
+    y ∈ I ^ r := by
+  induction k generalizing y r with
+  | zero => simpa using h
+  | succ k ih =>
+    rw [pow_succ, mul_assoc, Nat.mul_succ, Nat.add_assoc] at h
+    exact mem_pow_of_mul_mem_pow_add hx hx' (ih h)
 
 /-- An element of `R` maps to zero in the associated graded ring exactly when it lies in `I`. -/
 @[simp]

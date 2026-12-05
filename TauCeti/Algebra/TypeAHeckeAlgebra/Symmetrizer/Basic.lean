@@ -189,6 +189,24 @@ theorem Tw_mul_parabolicEigenSum {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a
     rw [ih (fun j hj ↦ hJ j (by simp [hj])), mul_smul_comm,
       T_mul_parabolicEigenSum cs J ha (hJ i (by simp)), smul_smul, pow_succ]
 
+/-- An arbitrary PBW translate of a parabolic eigen-sum reduces to its minimal coset
+representative. The removed parabolic factor contributes exactly the indicated power of the
+eigenvalue. No quantum factorial or difference of eigenvalues is inverted. -/
+theorem Tw_mul_parabolicEigenSum_eq_smul_minimalCosetRep {a : R}
+    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) (w : W) :
+    Tw q cs w * parabolicEigenSum cs J a =
+      a ^ (cs.length w - cs.length (cs.minimalCosetRep J w)) •
+        (Tw q cs (cs.minimalCosetRep J w) * parabolicEigenSum cs J a) := by
+  obtain ⟨⟨d, v⟩, rfl⟩ := (cs.minimalCosetRepProdParabolicEquiv J).surjective w
+  rw [CoxeterSystem.minimalCosetRepProdParabolicEquiv_apply]
+  have hd : cs.minimalCosetRep J ((d : W) * v) = d := by
+    apply (cs.eq_minimalCosetRep_iff.mpr ⟨d.property, ?_⟩).symm
+    simp
+  rw [hd, cs.length_mul_of_isMinimalCosetRep d.property v.property,
+    Nat.add_sub_cancel_left,
+    ← Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep d.property v.property),
+    mul_assoc, Tw_mul_parabolicEigenSum cs J ha v.property, mul_smul_comm]
+
 /-- A parabolic PBW element acts on the weighted sum on the right by `a ^ length w`. -/
 theorem parabolicEigenSum_mul_Tw {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
     {w : W} (hw : w ∈ cs.parabolic J) :
