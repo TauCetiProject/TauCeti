@@ -23,9 +23,10 @@ x-norm of `ν` (`TauCeti.Probability.xNorm`). Hence `P_μ(v)` is at most the Gau
 Splitting this integrand at a level `s`, and controlling the Gaussian average by the integrals over
 closed unit discs, bounds `P_μ(v)` by the largest volume of the part of a closed unit disc on which
 `μ ∑ᵢ ‖ξ vᵢ‖ₓ² ≤ s`, plus an error `exp (-4 s)`. This is how Tao and Vu reduce their forward
-Littlewood–Offord theorem (Theorem 6.6) to the level set estimate (Lemma 6.7). For a weight
-`vᵢ` repeated `Lᵢ²` times, the condition `μ ∑ ‖ξ vᵢ‖ₓ² ≤ s` forces `‖ξ vᵢ‖ₓ ≤ √s / (√μ Lᵢ)` for
-every `i`, which is the level set of Lemma 6.7.
+Littlewood–Offord theorem (Theorem 6.6) to the level set estimate (Lemma 6.7). For `μ > 0`,
+`s ≥ 0` and each weight `vᵢ` repeated `Lᵢ²` times with `Lᵢ > 0`, the condition
+`μ ∑ᵢ Lᵢ² ‖ξ vᵢ‖ₓ² ≤ s` forces `‖ξ vᵢ‖ₓ ≤ √s / (√μ Lᵢ)` for every `i`, which is the level set of
+Lemma 6.7.
 
 ## Main results
 
@@ -121,8 +122,9 @@ theorem ofReal_concentrationProb_le_mul_iSup_volume_add (ν : Measure ℂ) [IsPr
 /-- **Level sets for repeated weights.** If the weight `vᵢ` is repeated once for every element of
 a finite type `η i`, then for `μ ≤ 2` and every level `s`, `P_μ(v ∘ Sigma.fst)` is at most
 `(2 e^π / π) (m + π e^{-4 s})`, where `m` is the supremum over `ξ₀ ∈ ℂ` of the volume of the set of
-`ξ` with `|ξ - ξ₀| ≤ 1` and `μ #(η i) ‖ξ vᵢ‖ₓ² ≤ s` for every `i`. With `#(η i) = Lᵢ²` and
-`s = t²` this is the set of `ξ` with `‖ξ vᵢ‖ₓ ≤ t / (√μ Lᵢ)` for every `i`. -/
+`ξ` with `|ξ - ξ₀| ≤ 1` and `μ #(η i) ‖ξ vᵢ‖ₓ² ≤ s` for every `i`. When `μ > 0`, `#(η i) = Lᵢ²`
+with `Lᵢ > 0` and `s = t²` with `t ≥ 0`, this is the set of `ξ` with `‖ξ vᵢ‖ₓ ≤ t / (√μ Lᵢ)` for
+every `i`. -/
 theorem ofReal_concentrationProb_comp_sigmaFst_le_mul_iSup_volume_add (ν : Measure ℂ)
     [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) {η : ι → Type*} [∀ i, Fintype (η i)]
     (v : ι → ℂ) (s : ℝ) :
