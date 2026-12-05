@@ -139,6 +139,13 @@ def HasTensorExtension (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) : Prop :=
   ∃ U : Lp X p μ →L[𝕜] Lp X q ν, ∀ (φ : Lp 𝕜 p μ) (x : X),
     U ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ)
 
+/-- A bounded operator satisfying the tensor identity witnesses a tensor extension. -/
+theorem HasTensorExtension.intro {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (U : Lp X p μ →L[𝕜] Lp X q ν)
+    (hU : ∀ (φ : Lp 𝕜 p μ) (x : X),
+      U ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ)) :
+    T.HasTensorExtension X :=
+  ⟨U, hU⟩
+
 variable (X) in
 /-- The extension `T_X : Lᵖ(μ; X) → L^q(ν; X)` of a bounded operator `T : Lᵖ(μ) → L^q(ν)`,
 sending the class of `s ↦ φ(s) x` to the class of `t ↦ (T φ)(t) x`, when `T` has a tensor
@@ -166,7 +173,7 @@ theorem hasTensorExtension_iff {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} :
     T.HasTensorExtension X ↔ ∀ (φ : Lp 𝕜 p μ) (x : X),
       T.tensorExtension X ((toSpanSingleton 𝕜 x).compLp φ) =
         (toSpanSingleton 𝕜 x).compLp (T φ) :=
-  ⟨fun h ↦ h.tensorExtension_toSpanSingleton_compLp, fun h ↦ ⟨_, h⟩⟩
+  ⟨fun h ↦ h.tensorExtension_toSpanSingleton_compLp, HasTensorExtension.intro _⟩
 
 /-- The extension sends the indicator class `𝟙_A x` to the class of `t ↦ (T 𝟙_A)(t) x`. -/
 theorem HasTensorExtension.tensorExtension_indicatorConstLp {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
@@ -183,7 +190,7 @@ theorem eq_tensorExtension_of_forall (hp : p ≠ ∞) {T : Lp 𝕜 p μ →L[�
     (hU : ∀ (φ : Lp 𝕜 p μ) (x : X),
       U ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ)) :
     U = T.tensorExtension X := by
-  have h : T.HasTensorExtension X := ⟨U, hU⟩
+  have h : T.HasTensorExtension X := .intro U hU
   refine ext_indicatorConstLp hp fun A hA hμA x ↦ ?_
   rw [h.tensorExtension_indicatorConstLp, ← hU, compLp_indicatorConstLp, toSpanSingleton_apply,
     one_smul]
@@ -210,7 +217,7 @@ theorem HasTensorExtension.compLpL_comp_tensorExtension (hp : p ≠ ∞)
 variable (X) in
 /-- The identity of `Lᵖ(μ)` has a tensor extension, the identity of `Lᵖ(μ; X)`. -/
 theorem hasTensorExtension_id : (ContinuousLinearMap.id 𝕜 (Lp 𝕜 p μ)).HasTensorExtension X :=
-  ⟨.id 𝕜 _, fun _ _ ↦ rfl⟩
+  .intro (.id 𝕜 _) fun _ _ ↦ rfl
 
 variable (X) in
 /-- For `p < ∞`, the extension of the identity of `Lᵖ(μ)` is the identity of `Lᵖ(μ; X)`. -/
@@ -235,7 +242,7 @@ private theorem HasTensorExtension.comp_tensorExtension_toSpanSingleton_compLp
 /-- A composite of operators with tensor extensions has a tensor extension. -/
 theorem HasTensorExtension.comp (h : T.HasTensorExtension X) (h₁ : T₁.HasTensorExtension X) :
     (T ∘L T₁).HasTensorExtension X :=
-  ⟨_, h.comp_tensorExtension_toSpanSingleton_compLp h₁⟩
+  .intro _ (h.comp_tensorExtension_toSpanSingleton_compLp h₁)
 
 /-- **Functoriality.** For `p' < ∞`, the extension of a composite `T ∘ T₁` is the composite of
 the extensions. -/
@@ -303,10 +310,22 @@ def IsPositiveOnLp (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) : Prop :=
 
 variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
 
+/-- An operator is positive exactly when it sends almost everywhere nonnegative classes to almost
+everywhere nonnegative classes. -/
+theorem isPositiveOnLp_iff :
+    T.IsPositiveOnLp ↔ ∀ φ : Lp 𝕜 p μ, (∀ᵐ s ∂μ, 0 ≤ φ s) → ∀ᵐ t ∂ν, 0 ≤ T φ t :=
+  Iff.rfl
+
+/-- A positive operator sends an almost everywhere nonnegative class to an almost everywhere
+nonnegative class. -/
+theorem IsPositiveOnLp.ae_nonneg (hT : T.IsPositiveOnLp) {φ : Lp 𝕜 p μ}
+    (hφ : ∀ᵐ s ∂μ, 0 ≤ φ s) : ∀ᵐ t ∂ν, 0 ≤ T φ t :=
+  hT φ hφ
+
 /-- A positive operator is monotone for the almost everywhere order of `RCLike`. -/
 theorem IsPositiveOnLp.ae_le_of_ae_le (hT : T.IsPositiveOnLp) {φ ψ : Lp 𝕜 p μ}
     (h : ∀ᵐ s ∂μ, φ s ≤ ψ s) : ∀ᵐ t ∂ν, T φ t ≤ T ψ t := by
-  have hd := hT (ψ - φ) (by
+  have hd := hT.ae_nonneg (φ := ψ - φ) (by
     filter_upwards [h, Lp.coeFn_sub ψ φ] with s hs hs'
     rw [hs', Pi.sub_apply, sub_nonneg]
     exact hs)
@@ -342,7 +361,7 @@ theorem IsPositiveOnLp.ae_abs_re_le_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F :
   have h₂ := hle (-a) (fun z ↦ -re z) (fun z ↦ (abs_neg _).trans_le (abs_re_le_norm z))
     (hnegc a _ ha)
   have h₃ := hle b _ abs_im_le_norm hb
-  have hF₀ : ∀ᵐ t ∂ν, 0 ≤ T F t := hT F (by
+  have hF₀ : ∀ᵐ t ∂ν, 0 ≤ T F t := hT.ae_nonneg (by
     filter_upwards [hF] with s hs
     exact (ofReal_nonneg.2 (norm_nonneg _)).trans hs)
   have hTh : T h = T a + (I : 𝕜) • T b := by
@@ -386,9 +405,8 @@ private theorem ae_norm_tensorToLp_rTensor_le (hT : T.IsPositiveOnLp) (t : Lp �
     have hφ : ‖φ‖ ≤ 1 := (StrongDual.norm_extendRCLike ψ).trans_le (hD₁ ψ hψ)
     have hre := hT.ae_abs_re_le_of_ae_norm_le (h := φ.compLp f)
       (F := Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) (by
-        filter_upwards [φ.coeFn_compLp f, Lp.coeFn_ofRealLI (𝕜 := 𝕜) (Lp.normLp f),
-          Lp.coeFn_normLp f] with s hs hs' hs''
-        rw [hs, hs', hs'', ofReal_le_ofReal]
+        filter_upwards [φ.coeFn_compLp f, Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) f] with s hs hs'
+        rw [hs, hs', ofReal_le_ofReal]
         exact (φ.le_of_opNorm_le hφ (f s)).trans_eq (one_mul _))
     rw [← key] at hre
     filter_upwards [hre, φ.coeFn_compLp g] with r hr hr'
@@ -401,9 +419,9 @@ omit [NormedSpace 𝕜 X] in
 class. -/
 private theorem ae_nonneg_ofRealLI_normLp (hT : T.IsPositiveOnLp) (f : Lp X p μ) :
     ∀ᵐ t ∂ν, 0 ≤ T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) t :=
-  hT _ (by
-    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) (Lp.normLp f), Lp.coeFn_normLp f] with s hs hs'
-    rw [hs, hs']
+  hT.ae_nonneg (by
+    filter_upwards [Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) f] with s hs
+    rw [hs]
     exact ofReal_nonneg.2 (norm_nonneg _))
 
 omit [NormedSpace 𝕜 X] in
@@ -433,7 +451,7 @@ theorem IsPositiveOnLp.hasTensorExtension [CompleteSpace X] (hp : p ≠ ∞)
   have hU (t : Lp 𝕜 p μ ⊗[𝕜] X) : U (Lp.tensorToLp 𝕜 X p μ t) =
       Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t) :=
     LinearMap.extendOfBound_apply _ _ _ hL (Lp.denseRange_tensorToLp hp) t
-  refine ⟨U, fun φ x ↦ ?_⟩
+  refine .intro U fun φ x ↦ ?_
   simpa only [LinearMap.rTensor_tmul, Lp.tensorToLp_tmul, coe_coe] using hU (φ ⊗ₜ x)
 
 /-- The extension of a positive operator is dominated by `T ‖f‖`, with real parts. -/
@@ -473,9 +491,8 @@ theorem IsPositiveOnLp.ae_norm_tensorExtension_le (hp : p ≠ ∞) (hT : T.IsPos
     {f : Lp X p μ} {F : Lp 𝕜 p μ} (hF : ∀ᵐ s ∂μ, (‖f s‖ : 𝕜) ≤ F s) :
     ∀ᵐ t ∂ν, (‖T.tensorExtension X f t‖ : 𝕜) ≤ T F t := by
   have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) (ψ := F) (by
-    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) (Lp.normLp f), Lp.coeFn_normLp f, hF]
-      with s hs hs' hs''
-    rwa [hs, hs'])
+    filter_upwards [Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) f, hF] with s hs hs'
+    rwa [hs])
   filter_upwards [ae_norm_tensorExtension_le_re hp hT f, hle, ae_nonneg_ofRealLI_normLp hT f]
     with t ht hle hnonneg
   refine le_trans ?_ hle

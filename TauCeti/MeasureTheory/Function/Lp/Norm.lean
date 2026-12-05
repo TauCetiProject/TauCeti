@@ -230,6 +230,12 @@ theorem normLp_ofRealLI {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ p)] (f : Lp �
     Lp.coeFn_abs f] with x h₁ h₂ h₃
   simp [h₁, h₂, h₃]
 
+/-- `Lp.ofRealLI` of `Lp.normLp f` is almost everywhere `x ↦ (‖f x‖ : 𝕜)`. -/
+theorem coeFn_ofRealLI_normLp {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ p)] [NormedAddCommGroup E]
+    (f : Lp E p μ) : ofRealLI 𝕜 p μ (normLp f) =ᵐ[μ] fun x ↦ (‖f x‖ : 𝕜) := by
+  filter_upwards [coeFn_ofRealLI (𝕜 := 𝕜) (normLp f), coeFn_normLp f] with x h₁ h₂
+  rw [h₁, h₂]
+
 /-- `Lp.normLp` pulls scalar multiplication out as multiplication by `‖c‖`. -/
 @[simp]
 theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
@@ -240,16 +246,20 @@ theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Mod
     Lp.coeFn_smul ‖c‖ (normLp f), coeFn_normLp f] with x h₁ h₂ h₃ h₄
   simp [h₁, h₂, h₃, h₄, norm_smul]
 
+/-- `Lp.normLp` is the composition with the `1`-Lipschitz map `‖·‖`
+(`LipschitzWith.compLp`). -/
+theorem normLp_eq_compLp [NormedAddCommGroup E] (f : Lp E p μ) :
+    normLp f = (lipschitzWith_one_norm (E := E)).compLp _root_.norm_zero f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_normLp f, lipschitzWith_one_norm.coeFn_compLp _root_.norm_zero f]
+    with x h₁ h₂
+  rw [h₁, h₂, Function.comp_apply]
+
 /-- `Lp.normLp` is `1`-Lipschitz: `‖‖f‖ - ‖g‖‖_p ≤ ‖f - g‖_p`. -/
 theorem lipschitzWith_normLp [NormedAddCommGroup E] [Fact (1 ≤ p)] :
     LipschitzWith 1 (normLp : Lp E p μ → Lp ℝ p μ) := by
-  refine LipschitzWith.of_dist_le_mul fun f g ↦ ?_
-  rw [dist_eq_norm_sub (normLp f), dist_eq_norm_sub f, NNReal.coe_one, one_mul]
-  refine Lp.norm_le_norm_of_ae_le ?_
-  filter_upwards [Lp.coeFn_sub (normLp f) (normLp g), coeFn_normLp f, coeFn_normLp g,
-    Lp.coeFn_sub f g] with x h₁ h₂ h₃ h₄
-  rw [h₁, Pi.sub_apply, h₂, h₃, h₄, Pi.sub_apply, Real.norm_eq_abs]
-  exact abs_norm_sub_norm_le _ _
+  rw [funext normLp_eq_compLp]
+  exact lipschitzWith_one_norm.lipschitzWith_compLp _root_.norm_zero
 
 /-- `Lp.normLp` is continuous. -/
 theorem continuous_normLp [NormedAddCommGroup E] [Fact (1 ≤ p)] :
