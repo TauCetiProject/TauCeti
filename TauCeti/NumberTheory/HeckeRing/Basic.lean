@@ -997,8 +997,10 @@ lemma degree_eq_natCard_decompQuotient (D : HeckeCoset Δ H₁ H₂) :
 /-- The degree at an explicit representative counts its decomposition quotient:
 `deg(H₁gH₂) = #(H₁ ⧸ (H₁ ∩ gH₂g⁻¹))` for any `g`, not only the chosen `rep`. -/
 lemma degree_mk_eq_natCard_decompQuotient (g : Δ) :
-    (HeckeCoset.mk H₁ H₂ g).degree = Nat.card (DecompQuotient H₁ H₂ (g : G)) :=
-  degree_mk g
+    (HeckeCoset.mk H₁ H₂ g).degree = Nat.card (DecompQuotient H₁ H₂ (g : G)) := by
+  -- `relIndex` is the `index` of a `subgroupOf`, i.e. the `Nat.card` of the quotient that the
+  -- reducible abbreviation `DecompQuotient` names; `rw` closes the goal by unfolding it.
+  rw [degree_mk, Subgroup.relIndex, Subgroup.index_eq_card]
 
 variable [IsHeckeTriple Δ H₁ H₂]
 
