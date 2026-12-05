@@ -93,6 +93,13 @@ private theorem integrableOn_rpow_mul_exp_neg_cube_div_three {q : ℝ} (hq : -1 
   simp only [Real.rpow_ofNat]
   ring_nf
 
+/-- The zeroth moment of `exp(-t³/3)`: `∫₀^∞ exp(-t³/3) dt = 3^{-2/3} Γ(1/3)`. -/
+private theorem integral_exp_neg_cube_div_three :
+    ∫ t in Ioi (0 : ℝ), Real.exp (-(t ^ 3 / 3)) = 3 ^ (-2 / 3 : ℝ) * Real.Gamma (1 / 3) := by
+  have h0 := integral_rpow_mul_exp_neg_cube_div_three (q := 0) (by norm_num)
+  norm_num at h0
+  norm_num [h0]
+
 /-- `3^{-2/3} = (3^{2/3})⁻¹`. -/
 private theorem three_rpow_neg_two_thirds : (3 : ℝ) ^ (-2 / 3 : ℝ) = (3 ^ (2 / 3 : ℝ))⁻¹ := by
   rw [← Real.rpow_neg (by norm_num)]
@@ -162,12 +169,9 @@ theorem _root_.Real.airyAi_eq_cubic_integral {x : ℝ} (hx : 0 ≤ x) :
       ∫ t in Ioi (0 : ℝ), Real.exp (-(t ^ 3 / 3) - x ^ 3 / (3 * t ^ 3)) := by
   rcases hx.eq_or_lt with rfl | hx
   · -- At `x = 0` the integral is `3^{-2/3} Γ(1/3)`.
-    have h0 := integral_rpow_mul_exp_neg_cube_div_three (q := 0) (by norm_num)
-    rw [show ((0 : ℝ) - 2) / 3 = -2 / 3 by norm_num, show ((0 : ℝ) + 1) / 3 = 1 / 3 by norm_num]
-      at h0
-    simp only [Real.rpow_zero, one_mul] at h0
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, sub_zero]
-    rw [h0, realAiryAi_zero, div_eq_iff (Real.Gamma_pos_of_pos (by norm_num)).ne',
+    rw [integral_exp_neg_cube_div_three, realAiryAi_zero,
+      div_eq_iff (Real.Gamma_pos_of_pos (by norm_num)).ne',
       show √3 / (2 * π) * (3 ^ (-2 / 3 : ℝ) * Real.Gamma (1 / 3)) * Real.Gamma (2 / 3) =
         √3 / (2 * π) * 3 ^ (-2 / 3 : ℝ) * (Real.Gamma (1 / 3) * Real.Gamma (2 / 3)) by ring,
       Real.Gamma_one_third_mul_Gamma_two_thirds]
@@ -285,12 +289,8 @@ private theorem integral_exp_cubic_left {t : ℝ} (ht : 0 < t) :
   have hint := (integrableOn_Ioi_comp_mul_left_iff (fun u : ℝ => Real.exp (-(u ^ 3 / 3))) 0
     (inv_pos.2 ht)).2 (by simpa using integrableOn_exp_neg_cube_div_three)
   refine ⟨hint.const_mul _, ?_⟩
-  have h0 := integral_rpow_mul_exp_neg_cube_div_three (q := 0) (by norm_num)
-  rw [show ((0 : ℝ) - 2) / 3 = -2 / 3 by norm_num, show ((0 : ℝ) + 1) / 3 = 1 / 3 by norm_num]
-    at h0
-  simp only [Real.rpow_zero, one_mul] at h0
   rw [integral_const_mul, integral_comp_mul_left_Ioi (fun u : ℝ => Real.exp (-(u ^ 3 / 3))) 0
-    (inv_pos.2 ht), mul_zero, inv_inv, smul_eq_mul, h0]
+    (inv_pos.2 ht), mul_zero, inv_inv, smul_eq_mul, integral_exp_neg_cube_div_three]
   ring
 
 /-- The cubic integrand as a function on `(0, ∞) × (0, ∞)`, in the variables `(x, t)`, is
