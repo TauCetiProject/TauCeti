@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Disk.LinearIsometry
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Topology.Order.Sublevel
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Characteristic and attaching maps of Morse cells
@@ -19,8 +20,9 @@ Let `ψ` be a chart of `M` with values in `ℝⁿ` in which a function `f` has t
 
 `f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²`,
 
-and suppose the target of `ψ` contains the closed ball of radius `√ε` about `0`, for some
-`0 < ε`. When the centre of `ψ` is the only critical point of `f` in the compact region
+and suppose the target of `ψ` contains the closed disc `{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}` of radius
+`√ε` in the negative coordinates, for some `0 < ε`; it need not contain the whole closed ball of
+radius `√ε`. When the centre of `ψ` is the only critical point of `f` in the compact region
 `f⁻¹[c - ε, c + ε]` and `ε` is small, Milnor's *Morse Theory*, Theorem 3.2, shows that passing
 the level `c` attaches, up to homotopy, the cell `{‖y‖² ≤ ε, yⱼ = 0 for j ≥ k}` of the negative
 coordinates, read in `M` through `ψ`. The constructions here use only the chart hypotheses. This
@@ -172,14 +174,35 @@ private theorem smul_piLpExtendByZero_apply_of_le (hk : k ≤ n) (a : ℝ)
     (a • piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) w) j = 0 := by
   rw [PiLp.smul_apply, piLpExtendByZero_castLEEmb_apply, dite_eq_right (not_lt.2 hj), smul_zero]
 
-variable (hball : closedBall 0 √ε ⊆ ψ.target)
+/-- If the target of `ψ` contains the closed negative-coordinate disc of radius `√ε₁`, then it
+contains the one of radius `√ε₀` for every `ε₀ ≤ ε₁`. -/
+theorem closedBall_inter_subset_target_of_le {ε₀ ε₁ : ℝ} (hε : ε₀ ≤ ε₁)
+    (hball : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target) :
+    closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+  (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball
+
+/-- If the target of `ψ` contains the closed ball of radius `√(2ε)`, then it contains the closed
+negative-coordinate disc of radius `√ε`. -/
+theorem closedBall_inter_subset_target_of_closedBall_two_mul
+    (hball : closedBall 0 √(2 * ε) ⊆ ψ.target) :
+    closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+  (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))).trans
+    hball
+
+variable (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
 include hball
+
+/-- If the target of `ψ` contains the closed negative-coordinate disc of radius `√ε`, then it
+contains the centre `0` of that disc. -/
+theorem zero_mem_target_of_closedBall_inter_subset : (0 : EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
+  hball ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩
 
 private theorem smul_piLpExtendByZero_mem_target (hk : k ≤ n) (hw : ‖w‖ ≤ 1) :
     √ε • piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) w ∈ ψ.target :=
-  hball <| mem_closedBall_zero_iff.2 <| by
+  hball ⟨mem_closedBall_zero_iff.2 <| by
     rw [norm_smul_piLpExtendByZero]
-    exact mul_le_of_le_one_right (Real.sqrt_nonneg _) hw
+    exact mul_le_of_le_one_right (Real.sqrt_nonneg _) hw,
+    fun _ hj ↦ smul_piLpExtendByZero_apply_of_le hk _ w hj⟩
 
 /-- A point of the unit disc is sent into the source of the chart. -/
 theorem morseCellMap_mem_source (hk : k ≤ n) (hw : ‖w‖ ≤ 1) : morseCellMap ψ hk ε w ∈ ψ.source :=
@@ -270,8 +293,7 @@ theorem apply_morseCellMap_le (hk : k ≤ n) (hw : ‖w‖ ≤ 1) :
   by_cases hε : 0 ≤ ε
   · rw [apply_morseCellMap_eq_sub_mul_norm_sq hball hf hk hε hw]
     exact sub_le_self _ (by positivity)
-  · have h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
-      hball (mem_closedBall_self (Real.sqrt_nonneg _))
+  · have h0 := zero_mem_target_of_closedBall_inter_subset hball
     rw [morseCellMap_def, Real.sqrt_eq_zero_of_nonpos (not_le.1 hε).le, zero_smul,
       hf _ (ψ.map_target h0), ψ.right_inv h0]
     simp
@@ -297,10 +319,12 @@ theorem closedBall_inter_preimage_morseCellMap_sublevel (hk : k ≤ n) (hε : 0 
       (apply_morseCellMap_of_norm_eq_one hball hf hk hε.le hw).le⟩
 
 /-- The characteristic map `(D^k, ∂D^k) → (M_{c+ε}, M_{c-ε})` of the cell of a chart `ψ` in which
-`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²` and whose target contains the closed ball of radius `√ε`:
-the map `w ↦ ψ⁻¹(√ε • (w, 0))` from the unit disc into the sublevel `{f ≤ c + ε}`. -/
+`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²` and whose target contains the closed disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}` of the negative coordinates: the map `w ↦ ψ⁻¹(√ε • (w, 0))` from
+the unit disc into the sublevel `{f ≤ c + ε}`. -/
 def morseCharacteristicMap (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε)
+    (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2) :
     TopCat.disk.{u} k ⟶ TopCat.of {x | f x ≤ c + ε} :=
   TopCat.ofHom
@@ -310,11 +334,12 @@ def morseCharacteristicMap (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fi
         (continuous_subtypeVal.comp continuous_uliftDown) fun w ↦ w.down.property).subtype_mk _ }
 
 /-- The attaching map `∂D^k → M_{c-ε}` of the cell of a chart `ψ` in which
-`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²` and whose target contains the closed ball of radius `√ε`:
-the restriction of `w ↦ ψ⁻¹(√ε • (w, 0))` to the unit sphere, which it maps into the level
-`f⁻¹(c - ε)`. -/
+`f = c - Σ_{j < k} yⱼ² + Σ_{j ≥ k} yⱼ²` and whose target contains the closed disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}` of the negative coordinates: the restriction of
+`w ↦ ψ⁻¹(√ε • (w, 0))` to the unit sphere, which it maps into the level `f⁻¹(c - ε)`. -/
 def morseAttachingMap (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε)
+    (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2) :
     TopCat.diskBoundary.{u} k ⟶ TopCat.of {x | f x ≤ c - ε} :=
   TopCat.ofHom
@@ -421,7 +446,7 @@ theorem mem_range_diskBoundaryInclusion_of_morseCharacteristicMap (hk : k ≤ n)
 /-- The cells of two charts with disjoint sources are disjoint. -/
 theorem disjoint_range_morseCharacteristicMap {k' : ℕ}
     {ψ' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hψ : Disjoint ψ.source ψ'.source)
-    (hball' : closedBall 0 √ε ⊆ ψ'.target)
+    (hball' : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k' ≤ j.val → y j = 0} ⊆ ψ'.target)
     (hf' : ∀ y ∈ ψ'.source, f y = c + ∑ j, (if j.val < k' then -1 else 1) * ψ' y j ^ 2)
     (hk : k ≤ n) (hk' : k' ≤ n) (hε : 0 ≤ ε) :
     Disjoint (range (morseCharacteristicMap ψ hk hε hball hf))
@@ -453,21 +478,21 @@ section Family
 variable {M : Type u} [TopologicalSpace M] {n k : ℕ} {ε : ℝ} {P : Type*} [TopologicalSpace P]
 
 /-- The cells `(p, w) ↦ (ψ p)⁻¹(√ε • (w, 0))` of a family of charts whose inverses are jointly
-continuous on the closed ball of radius `√ε` depend continuously on the parameter and the point of
-the unit disc. -/
+continuous on the closed disc `{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k}` of the negative coordinates depend
+continuously on the parameter and the point of the unit disc. -/
 theorem continuousOn_morseCellMap_family
     {ψ : P → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hk : k ≤ n)
     (hs : ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ q.1).symm q.2)
-      (univ ×ˢ closedBall 0 √ε)) :
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0}))) :
     ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin k) ↦ (ψ q.1).morseCellMap hk ε q.2)
       (univ ×ˢ closedBall 0 1) :=
   (hs.comp (s := univ ×ˢ closedBall 0 1) (Continuous.continuousOn
       (f := fun q : P × EuclideanSpace ℝ (Fin k) ↦
         (q.1, √ε • piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) q.2)) (by fun_prop))
-    fun q hq ↦ ⟨mem_univ _, by
-      rw [mem_closedBall_zero_iff, norm_smul, LinearIsometry.norm_map,
-        Real.norm_of_nonneg (Real.sqrt_nonneg ε)]
-      exact mul_le_of_le_one_right (Real.sqrt_nonneg ε) (mem_closedBall_zero_iff.1 hq.2)⟩).congr
+    fun q hq ↦ ⟨mem_univ _, mem_closedBall_zero_iff.2 <| by
+      rw [OpenPartialHomeomorph.norm_smul_piLpExtendByZero]
+      exact mul_le_of_le_one_right (Real.sqrt_nonneg ε) (mem_closedBall_zero_iff.1 hq.2),
+      fun _ hj ↦ OpenPartialHomeomorph.smul_piLpExtendByZero_apply_of_le hk _ _ hj⟩).congr
     fun q _ ↦ OpenPartialHomeomorph.morseCellMap_def hk q.2
 
 end Family
@@ -476,11 +501,24 @@ section Sublevel
 
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ} {c ε : ℝ}
 
+/-- If the target of each chart `φ i` contains the closed negative-coordinate disc of radius `√ε`
+in its first `k i` coordinates, then for a chart `φ i` with `k i = m` this is the disc in its
+first `m` coordinates. This is the hypothesis on the cells of index `m`, indexed by
+`{i // k i = m}`. -/
+theorem closedBall_inter_subset_target_of_eq
+    {φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} {k : ι → ℕ}
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
+    {m : ℕ} (i : {i // k i = m}) :
+    closedBall 0 √ε ∩ {y | ∀ j : Fin n, m ≤ j.val → y j = 0} ⊆ (φ i.val).target := by
+  obtain ⟨i, rfl⟩ := i
+  exact hball i
+
 /-- The lower sublevel `{f ≤ c - ε}` with the cells of normal-form charts attached lies in the
 sublevel `{f ≤ c + ε}`: on the cell of `φ i`, `f = c - ε ‖w‖² ≤ c`. -/
 theorem sublevel_union_cells_subset_sublevel
     (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) {k : ι → ℕ}
-    (hk : ∀ i, k i ≤ n) (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (hk : ∀ i, k i ≤ n) (hε : 0 < ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
     {x | f x ≤ c - ε} ∪
         ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
@@ -501,7 +539,7 @@ section Boundary
 
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {f : M → ℝ} {c ε : ℝ}
   {ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} {k : ℕ} (hk : k ≤ n)
-  (hε : 0 < ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+  (hε : 0 < ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
   (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
   {h : TopCat.disk.{u} k ⟶ TopCat.disk.{u} k}
 
@@ -553,18 +591,21 @@ targets contain the closed ball of radius `√ε` and whose inverses are jointly
 and the point of that ball. Over each `p` it is
 `OpenPartialHomeomorph.morseCharacteristicMap` of `ψ p i`. -/
 def morseFamilyCharacteristicMap (i : ι) : C(P × TopCat.disk.{u} (k i), {x | f x ≤ c + ε}) where
-  toFun q := (ψ q.1 i).morseCharacteristicMap (hk i) hε (hball q.1 i) (hf q.1 i) q.2
+  toFun q := (ψ q.1 i).morseCharacteristicMap (hk i) hε (inter_subset_left.trans (hball q.1 i))
+    (hf q.1 i) q.2
   continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-    ((continuousOn_morseCellMap_family (ψ := fun p ↦ ψ p i) (hk i) (hs i)).comp_continuous
+    ((continuousOn_morseCellMap_family (ψ := fun p ↦ ψ p i) (hk i)
+      ((hs i).mono (prod_mono subset_rfl inter_subset_left))).comp_continuous
       (continuous_fst.prodMk (continuous_subtypeVal.comp (continuous_uliftDown.comp
         continuous_snd))) fun q ↦ ⟨mem_univ _, q.2.down.property⟩).congr fun q ↦
-      (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hball q.1 i) (hf q.1 i) (hk i) hε
-        q.2).symm
+      (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply
+        (inter_subset_left.trans (hball q.1 i)) (hf q.1 i) (hk i) hε q.2).symm
 
 @[simp]
 theorem morseFamilyCharacteristicMap_apply (i : ι) (q : P × TopCat.disk.{u} (k i)) :
     morseFamilyCharacteristicMap ψ k hk hε hball hf hs i q =
-      (ψ q.1 i).morseCharacteristicMap (hk i) hε (hball q.1 i) (hf q.1 i) q.2 :=
+      (ψ q.1 i).morseCharacteristicMap (hk i) hε (inter_subset_left.trans (hball q.1 i)) (hf q.1 i)
+        q.2 :=
   (rfl)
 
 include hs in
@@ -577,8 +618,9 @@ def morseFamilyAttachingMap (i : ι) :
   toFun q := ⟨morseFamilyCharacteristicMap ψ k hk hε hball hf hs i
       (q.1, TopCat.diskBoundaryInclusion (k i) q.2),
     (congrArg f (OpenPartialHomeomorph.coe_morseCharacteristicMap_diskBoundaryInclusion
-      (hball q.1 i) (hf q.1 i) (hk i) hε q.2)).trans_le
-        ((ψ q.1 i).morseAttachingMap (hk i) hε (hball q.1 i) (hf q.1 i) q.2).property⟩
+      (inter_subset_left.trans (hball q.1 i)) (hf q.1 i) (hk i) hε q.2)).trans_le
+        ((ψ q.1 i).morseAttachingMap (hk i) hε (inter_subset_left.trans (hball q.1 i)) (hf q.1 i)
+          q.2).property⟩
   continuous_toFun := ((morseFamilyCharacteristicMap ψ k hk hε hball hf hs i).continuous.comp
     (continuous_fst.prodMk ((TopCat.diskBoundaryInclusion (k i)).hom.continuous.comp
       continuous_snd))).subtype_mk _
@@ -594,9 +636,10 @@ theorem morseFamilyCharacteristicMap_diskBoundaryInclusion (i : ι) (p : P)
 @[simp]
 theorem coe_morseFamilyAttachingMap_apply (i : ι) (q : P × TopCat.diskBoundary.{u} (k i)) :
     ((morseFamilyAttachingMap ψ k hk hε hball hf hs i q : {x | f x ≤ c + ε}) : M) =
-      (ψ q.1 i).morseAttachingMap (hk i) hε (hball q.1 i) (hf q.1 i) q.2 :=
-  OpenPartialHomeomorph.coe_morseCharacteristicMap_diskBoundaryInclusion (hball q.1 i)
-    (hf q.1 i) (hk i) hε q.2
+      (ψ q.1 i).morseAttachingMap (hk i) hε (inter_subset_left.trans (hball q.1 i)) (hf q.1 i)
+        q.2 :=
+  OpenPartialHomeomorph.coe_morseCharacteristicMap_diskBoundaryInclusion
+    (inter_subset_left.trans (hball q.1 i)) (hf q.1 i) (hk i) hε q.2
 
 variable {P' : Type*} [TopologicalSpace P'] (g : P' → P)
   (hs' : ∀ i, ContinuousOn (fun q : P' × EuclideanSpace ℝ (Fin n) ↦ (ψ (g q.1) i).symm q.2)
@@ -635,8 +678,8 @@ theorem mapsTo_range_diskBoundaryInclusion_of_homotopy_morseFamilyCharacteristic
     MapsTo (fun w ↦ h (p, w)) (range (TopCat.diskBoundaryInclusion (k i)))
       (range (TopCat.diskBoundaryInclusion (k i))) := by
   rintro _ ⟨s, rfl⟩
-  rw [← OpenPartialHomeomorph.preimage_morseCharacteristicMap_sublevel (hball p i) (hf p i)
-    (hk i) hε]
+  rw [← OpenPartialHomeomorph.preimage_morseCharacteristicMap_sublevel
+    (inter_subset_left.trans (hball p i)) (hf p i) (hk i) hε]
   simpa using hK 1 s
 
 end CellFamily
@@ -665,7 +708,7 @@ theorem morseFamilyAttachingMap_const_apply (i : ι) (p : P) (s : TopCat.diskBou
     morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball) (fun _ ↦ hf)
         (continuousOn_symm_const φ hball) i (p, s) =
       sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)
-        ((φ i).morseAttachingMap (hk i) hε (hball i) (hf i) s) :=
+        ((φ i).morseAttachingMap (hk i) hε (inter_subset_left.trans (hball i)) (hf i) s) :=
   Subtype.ext (Subtype.ext ((coe_morseFamilyAttachingMap_apply (fun _ : P ↦ φ) k hk hε
     (fun _ ↦ hball) (fun _ ↦ hf) (continuousOn_symm_const φ hball) i (p, s)).trans
       (coe_coe_sublevelInclusionHomeomorph_apply f _ _).symm))
@@ -676,7 +719,8 @@ section Orientation
 
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {f : M → ℝ} {c ε : ℝ}
   {ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} {k : ℕ} (hk : k ≤ n)
-  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ⊆ ψ₀.target) (hball₁ : closedBall 0 √ε ⊆ ψ₁.target)
+  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target)
+  (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target)
   (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₀ y j ^ 2)
   (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ₁ y j ^ 2)
   {g : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin k)}
@@ -752,7 +796,8 @@ section IndexOne
 
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {f : M → ℝ} {c ε : ℝ}
   {ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hk : 1 ≤ n)
-  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ⊆ ψ₀.target) (hball₁ : closedBall 0 √ε ⊆ ψ₁.target)
+  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, 1 ≤ j.val → y j = 0} ⊆ ψ₀.target)
+  (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, 1 ≤ j.val → y j = 0} ⊆ ψ₁.target)
   (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < 1 then -1 else 1) * ψ₀ y j ^ 2)
   (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < 1 then -1 else 1) * ψ₁ y j ^ 2)
   {g : EuclideanSpace ℝ (Fin 1) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1)}

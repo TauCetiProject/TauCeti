@@ -39,6 +39,10 @@ exponent: for `0 < s ≤ p`, Hölder's inequality gives
 `∫ |u| ^ s dμ ≤ (∫ |u| ^ p dμ) ^ (s / p) μ(X) ^ (1 - s / p)`
 (`MeasureTheory.MemLp.integral_abs_rpow_le_mul_measureReal_univ_rpow`), and `s ↦ ∫ |u| ^ s dμ` is
 continuous on `(0, p]` (`MeasureTheory.MemLp.continuousOn_integral_abs_rpow`).
+
+For any real-valued function `f`, the `q`-th moment scales as
+`∫ |c • f| ^ q dμ = |c| ^ q ∫ |f| ^ q dμ` (`MeasureTheory.integral_abs_smul_rpow`), so a
+positive moment can be normalized to one (`MeasureTheory.integral_abs_rpow_neg_inv_smul_eq_one`).
 -/
 
 public section
@@ -162,6 +166,27 @@ theorem continuousOn_integral_abs_rpow [IsFiniteMeasure μ] {u : X → ℝ} {p :
   · linarith [Real.rpow_le_rpow_of_exponent_le hx hs.2]
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- **Scaling the `q`-th moment.** For a real-valued function `f` and a constant `c`, the moment
+`∫ |c • f| ^ q dμ` is `|c| ^ q` times `∫ |f| ^ q dμ`. -/
+theorem integral_abs_smul_rpow (q c : ℝ) (f : X → ℝ) :
+    ∫ x, |(c • f) x| ^ q ∂μ = |c| ^ q * ∫ x, |f x| ^ q ∂μ := by
+  simp only [Pi.smul_apply, smul_eq_mul, abs_mul,
+    Real.mul_rpow (abs_nonneg _) (abs_nonneg _), integral_const_mul]
+
+/-- **Normalizing the `q`-th moment.** For `q ≠ 0` and a real-valued function `f`, if
+`N_q(f) = ∫ |f| ^ q dμ` is positive, then `N_q(f) ^ (-1 / q) • f` has unit `q`-th moment. -/
+theorem integral_abs_rpow_neg_inv_smul_eq_one {q : ℝ} (hq : q ≠ 0) {f : X → ℝ}
+    (hN : 0 < ∫ x, |f x| ^ q ∂μ) :
+    ∫ x, |((∫ x, |f x| ^ q ∂μ) ^ (-q⁻¹) • f) x| ^ q ∂μ = 1 := by
+  rw [integral_abs_smul_rpow, abs_of_pos (Real.rpow_pos_of_pos hN _), ← Real.rpow_mul hN.le,
+    neg_mul, inv_mul_cancel₀ hq, Real.rpow_neg_one, inv_mul_cancel₀ hN.ne']
+
+end MeasureTheory
 
 namespace TauCeti
 

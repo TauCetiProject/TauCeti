@@ -313,8 +313,9 @@ theorem concentrationProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] {�
 
 /-- Each factor `1 - μ/2 + μ/2 ‖charFun ν t‖²` of the Fourier representation lies in `[0, 1]`
 when `μ ≤ 2`. -/
-private theorem factor_mem_Icc (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2)
-    (t : ℂ) : 1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 ∈ Set.Icc (0 : ℝ) 1 := by
+theorem one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc (ν : Measure ℂ)
+    [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) (t : ℂ) :
+    1 - μ / 2 + μ / 2 * ‖charFun ν t‖ ^ 2 ∈ Set.Icc (0 : ℝ) 1 := by
   have h1 : ‖charFun ν t‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one t)
   have hμ' : (μ : ℝ) ≤ 2 := by exact_mod_cast hμ
   have hμ0 : (0 : ℝ) ≤ μ := μ.property
@@ -326,8 +327,8 @@ private theorem prod_factor_mem_Icc (ν : Measure ℂ) [IsProbabilityMeasure ν]
     (hμ : μ ≤ 2) (v : ι → ℂ) (s : Finset ι) (ξ : ℂ) :
     ∏ i ∈ s, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2) ∈
       Set.Icc (0 : ℝ) 1 :=
-  ⟨Finset.prod_nonneg fun _ _ ↦ (factor_mem_Icc ν hμ _).1,
-    Finset.prod_le_one₀ (fun _ _ ↦ (factor_mem_Icc ν hμ _).1) fun _ _ ↦ (factor_mem_Icc ν hμ _).2⟩
+  have h := one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ
+  ⟨Finset.prod_nonneg fun _ _ ↦ (h _).1, Finset.prod_le_one₀ (fun _ _ ↦ (h _).1) fun _ _ ↦ (h _).2⟩
 
 /-- The integrand of the Fourier representation is integrable. -/
 private theorem integrable_prod_factor_mul (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0}
@@ -429,7 +430,8 @@ theorem antitoneOn_concentrationProb (ν : Measure ℂ) [IsProbabilityMeasure ν
   intro μ₁ hμ₁ μ₂ hμ₂ h
   rw [Set.mem_Iic] at hμ₁ hμ₂
   refine concentrationProb_le_of_prod_factor_le ν hμ₂ hμ₁ v v fun ξ ↦
-    Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ₂ _).1) fun i _ ↦ ?_
+    Finset.prod_le_prod₀
+      (fun i _ ↦ (one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ₂ _).1) fun i _ ↦ ?_
   have h1 : ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2 ≤ 1 :=
     pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)
   have h' : (μ₁ : ℝ) ≤ μ₂ := NNReal.coe_le_coe.2 h
@@ -462,11 +464,13 @@ theorem concentrationProb_le_div_card_comp_snd (ν : Measure ℂ) [IsProbability
       _ = (1 - μ / k / 2 + μ / k / 2 * f) ^ k := by ring
   simp only [Fintype.prod_prod_type_right, Function.comp_apply, Finset.prod_const,
     Finset.card_univ, NNReal.coe_div, NNReal.coe_natCast]
-  exact Finset.prod_le_prod₀ (fun i _ ↦ (factor_mem_Icc ν hμ _).1) fun i _ ↦
-    hfactor (by positivity) (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)) _
+  exact Finset.prod_le_prod₀
+    (fun i _ ↦ (one_sub_div_two_add_div_two_mul_norm_charFun_sq_mem_Icc ν hμ _).1) fun i _ ↦
+      hfactor (by positivity) (pow_le_one₀ (norm_nonneg _) (norm_charFun_le_one _)) _
 
-/-- The concentration probability as the lower Lebesgue integral of its Fourier integrand. -/
-private theorem ofReal_concentrationProb_eq_lintegral (ν : Measure ℂ) [IsProbabilityMeasure ν]
+/-- For `μ ≤ 2`, the concentration probability is the lower Lebesgue integral of the integrand of
+its Fourier representation `TauCeti.Probability.concentrationProb_eq_integral`. -/
+theorem ofReal_concentrationProb_eq_lintegral (ν : Measure ℂ) [IsProbabilityMeasure ν]
     {μ : ℝ≥0} (hμ : μ ≤ 2) (v : ι → ℂ) :
     ENNReal.ofReal (concentrationProb ν μ v) = ∫⁻ ξ : ℂ, ENNReal.ofReal
       ((∏ i, (1 - μ / 2 + μ / 2 * ‖charFun ν (2 * π * conj (v i) * ξ)‖ ^ 2)) *

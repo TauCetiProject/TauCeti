@@ -262,9 +262,8 @@ theorem contDiffOn_preglueComposition_comp_positiveEndChart {n : ℕ∞} (hx : C
   refine ((contDiffAt_preglue hx.contDiffAt ?_ ?_).comp ζ
     (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
   · rw [sub_add_cancel]
-    exact (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal h₀))).comp ζ
-        (contDiff_positiveEndChart q n).contDiffAt
+    exact (contDiffAt_positiveEndChart_of_contDiffOn hu h₀).comp ζ
+      (contDiff_positiveEndChart q n).contDiffAt
   · -- The point read off by `u' ∘ φ_∞` lies at the height `s - 2R < 0` of the end at `∞`.
     have hS : endChart inf (id ζ - (R, 0) - (R, 0)) ∈ thricePuncturedSphereReal :=
       endChart_mem_thricePuncturedSphereReal

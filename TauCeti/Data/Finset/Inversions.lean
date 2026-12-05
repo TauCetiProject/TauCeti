@@ -41,6 +41,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   double product over all pairs `(i, j)` of the factors at the inversions, and `1` elsewhere.
 * `Finset.card_inversions_comp_swap_add_one`: exchanging the values at an inversion `(i, j)` with
   `i ⋖ j` removes exactly one inversion.
+* `Finset.sum_lt_comp_swap`: exchanging adjacent indices in a weighted sum over ordered pairs
+  replaces only their mutual contribution.
 * `Finset.notMem_inversions_iff`: for an injective map, a pair `i < j` of elements of `s` is not an
   inversion exactly when `f i < f j`.
 * `Finset.card_inversions_insert`: adjoining a new element `a` to `s` adds the inversions
@@ -195,6 +197,34 @@ theorem card_inversions_comp_swap_add_one {f : α → β} {s : Finset α} {i j :
   · obtain ⟨hne, hp⟩ := mem_erase.1 hp
     obtain ⟨ha, hb, hab, hf⟩ := mem_inversions.1 hp
     exact mem_inversions.2 ⟨hτ ha, hτ hb, key hab hne, by simpa [τ] using hf⟩
+
+/-- Swapping adjacent indices in a sum over ordered pairs replaces only their mutual term. -/
+theorem sum_lt_comp_swap [Fintype α] {M : Type*} [AddCommGroup M]
+    (f : α → α → M) {i j : α} (hij : i ⋖ j) :
+    (∑ a, ∑ b, if a < b then f (Equiv.swap i j a) (Equiv.swap i j b) else 0) =
+      (∑ a, ∑ b, if a < b then f a b else 0) + f j i - f i j := by
+  classical
+  let τ := Equiv.swap i j
+  have key (a b : α) :
+      (if τ a < τ b then f a b else 0) = (if a < b then f a b else 0) +
+        (if a = j ∧ b = i then f j i else 0) -
+        (if a = i ∧ b = j then f i j else 0) := by
+    have ha : ¬(i < a ∧ a < j) := fun h ↦ hij.2 h.1 h.2
+    have hb : ¬(i < b ∧ b < j) := fun h ↦ hij.2 h.1 h.2
+    have := hij.lt
+    simp only [τ, Equiv.swap_apply_def]
+    split_ifs <;> grind
+  have hreindex :
+      (∑ a, ∑ b, if a < b then f (τ a) (τ b) else 0) =
+        ∑ a, ∑ b, if τ a < τ b then f a b else 0 := by
+    apply Fintype.sum_equiv τ
+    intro a
+    apply Fintype.sum_equiv τ
+    intro b
+    simp [τ]
+  rw [hreindex]
+  simp_rw [key, sum_sub_distrib, sum_add_distrib]
+  simp [ite_and]
 
 /-- A monotone permutation of a finite linear order is the identity. -/
 theorem _root_.Equiv.Perm.eq_one_of_monotone [Finite α] {π : Equiv.Perm α} (h : Monotone π) :

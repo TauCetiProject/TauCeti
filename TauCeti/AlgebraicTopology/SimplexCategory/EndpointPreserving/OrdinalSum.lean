@@ -173,6 +173,15 @@ lemma ordinalSum_map_hom {X Y : TopPreserving} {A B : AugmentedSimplexCategory}
     (p : (A, X) ⟶ (B, Y)) :
     (ordinalSum.map p).hom = ordinalSumLeft.map (p.1 ×ₘ p.2.hom) := (rfl)
 
+/-- Including top-preserving ordinal sum into `AugmentedSimplexCategory` gives the
+augmented tensor product of maps, up to the object boundary identifications. -/
+lemma inclusion_map_ordinalSum_heq {A B : AugmentedSimplexCategory} {X Y : TopPreserving}
+    (f : A ⟶ B) (g : X ⟶ Y) :
+    (wideSubcategoryInclusion preservesTop ⋙ inclusion).map (ordinalSum.map (f ×ₘ g)) ≍
+      f ⊗ₘ inclusion.map g.hom :=
+  (conj_eqToHom_iff_heq _ _ (inclusion_obj_ordinalSumLeftObj X.obj A)
+    (inclusion_obj_ordinalSumLeftObj Y.obj B)).mp (inclusion_map_ordinalSumLeft g.hom f)
+
 @[simp]
 lemma ordinalSum_star (X : TopPreserving) : ordinalSum.obj (.star, X) = X := by
   cases X

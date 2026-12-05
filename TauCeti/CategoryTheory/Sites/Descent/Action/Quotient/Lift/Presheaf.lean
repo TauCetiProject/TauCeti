@@ -5,21 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Torsor
+public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Lift.Basic
 
 /-!
 # The presheaf of lifts along the projection to a quotient
 
 Let a group object `G` act on `X` in a cartesian monoidal category with a topology `J`, let
 `π : X ⟶ [X/G]` be the projection to the quotient, and let `a` be an object of `[X/G]` over `T`.
-`Torsor.lean` defines the lifts of `a` along `π` (`ModObj.actionQuotient.Lift`), the action of
+`Lift/Basic.lean` defines the lifts of `a` along `π` (`ModObj.actionQuotient.Lift`), the action of
 the sections of `G` on them and their restriction `Lift.pullback` along a single map. This file
 proves that restriction is functorial, up to the unit and composition isomorphisms of `[X/G]`,
 and assembles the lifts into a presheaf of sets on the slice over `T`, with the sections of `G`
 acting compatibly with restriction. This is the presheaf whose torsor property under `G`
 expresses that `π` is a `G`-torsor (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the
 action). Its sheaf property is proved in `Lift/Sheaf.lean` (`isSheaf_liftPresheaf`,
-`liftSheaf`); its packaging as a torsor under the sheaf of points of `G` is not done here.
+`liftSheaf`), and its packaging as a torsor under the sheaf of points of `G` in
+`Lift/Torsor.lean` (`liftTorsor`).
 
 The functoriality rests on the coherence of the identifications `pointPullbackIso` with the
 unit and composition isomorphisms of `[X/G]` (`pointPullbackIso_inv_comp_mapId` and
@@ -84,6 +85,14 @@ theorem map_map (e : a ≅ b) (e' : b ≅ c) (l : Lift J a) :
 theorem map_congr {e e' : a ≅ b} (h : e = e') (l : Lift J a) : l.map e = l.map e' := by
   rw [h]
 
+/-- Transporting a lift along `e` and then back along `e.symm` gives the original lift. -/
+theorem map_map_symm (e : a ≅ b) (l : Lift J a) : (l.map e).map e.symm = l := by
+  simp
+
+/-- Transporting a lift along `e.symm` and then back along `e` gives the original lift. -/
+theorem map_symm_map (e : a ≅ b) (l : Lift J b) : (l.map e.symm).map e = l := by
+  simp
+
 /-- Transport of lifts is equivariant. -/
 @[simp]
 theorem map_smul (e : a ≅ b) (g : T ⟶ G) (l : Lift J a) : (g • l).map e = g • l.map e := by
@@ -103,6 +112,17 @@ theorem pullback_map (f : V ⟶ T) (e : a ≅ b) (l : Lift J a) :
   -- `((pullback f l).map _).x`, both `f ≫ l.x` only after unfolding, so it is restated as `𝟙`.
   change _ = 𝟙 _ ≫ _
   simp [pullback, map]
+
+/-- Restricting a transported lift and transporting it again agrees with restricting first and
+then transporting twice, as soon as the two composite isomorphisms agree. -/
+theorem map_pullback_map {d d' : (actionQuotient G X J).obj (.mk (op V))} (f : V ⟶ T)
+    (e₁ : a ≅ b) (e₂ : ((actionQuotient G X J).map f.op.toLoc).toFunctor.obj b ≅ d)
+    (e₃ : ((actionQuotient G X J).map f.op.toLoc).toFunctor.obj a ≅ d') (e₄ : d' ≅ d)
+    (h : ((actionQuotient G X J).map f.op.toLoc).toFunctor.map e₁.hom ≫ e₂.hom = e₃.hom ≫ e₄.hom)
+    (l : Lift J a) :
+    (pullback f (l.map e₁)).map e₂ = ((pullback f l).map e₃).map e₄ := by
+  rw [pullback_map, map_map, map_map]
+  exact map_congr (Iso.ext h) _
 
 /-- Restriction of lifts along an identity is transport along the unit isomorphism of
 `[X/G]`. -/

@@ -10,7 +10,7 @@ import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.Quasilinear.CoefficientExtension
 import TauCeti.Analysis.PDE.Quasilinear.GlobalSchauder
-import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives
+import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith

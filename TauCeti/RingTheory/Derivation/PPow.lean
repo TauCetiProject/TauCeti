@@ -43,7 +43,11 @@ prime characteristic `p` over any commutative semiring `A` (no additive inverses
 multiplication by `a : A` satisfies **Hochschild's formula** (`Derivation.pPow_smul`):
 `(a • D).pPow p = a ^ p • D.pPow p + ((a • D)^[p - 1] a) • D`, which follows from the vanishing
 of the middle coefficients `smulIterCoeff D a p k`, `2 ≤ k < p`, of the expansion
-`(a • D)^[p] = ∑ smulIterCoeff D a p k * D^[k]` (`smulIterCoeff_eq_zero_of_mem_Ico`). For
+`(a • D)^[p] = ∑ smulIterCoeff D a p k * D^[k]` (`smulIterCoeff_eq_zero_of_mem_Ico`). The
+same expansion holds for every operator `X` on an `A`-module with the Leibniz rule along `D`, and
+gives Deligne's identity `(a • X) ^ p = a ^ p • X ^ p + ((a • D)^[p - 1] a) • X`
+(`Derivation.smul_pow_char_of_leibniz`); Hochschild's formula is its case `X = D`, and for the
+covariant derivatives of a connection it makes the `p`-curvature `p`-linear in `D`. For
 `p = 1`, the scaling identity `(a • D).pPow 1 = a ^ 1 • D.pPow 1` holds directly from
 `pPow 1 = D`; for any exponential characteristic `p`, `Derivation.pPow_smul_of_apply_eq_zero` gives
 `(a • D).pPow p = a ^ p • D.pPow p` whenever `D a = 0`.
@@ -80,6 +84,9 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_const_smul`: `(c • D)^[p] = c ^ p • D^[p]` for `c : R`.
 * `Derivation.smulIterCoeff_eq_zero_of_mem_Ico`: the middle coefficients of the expansion of
   `(a • D)^[p]` vanish in prime characteristic `p` over any commutative semiring `A`.
+* `Derivation.smul_pow_char_of_leibniz`: Deligne's identity
+  `(a • X) ^ p = a ^ p • X ^ p + ((a • D)^[p - 1] a) • X` for an operator `X` on an `A`-module with
+  the Leibniz rule along `D`, such as a covariant derivative.
 * `Derivation.pPow_smul`: Hochschild's formula for `(a • D)^[p]`, `a : A`.
 * `Derivation.pPow_smul_of_apply_eq_zero`: `(a • D).pPow p = a ^ p • D.pPow p` when `D a = 0`.
 * `Derivation.ad_pPow`: `ad (D^[p]) = (ad D) ^ p` in the Lie algebra `Derivation R A A` (for
@@ -266,19 +273,35 @@ theorem smulIterCoeff_eq_zero_of_mem_Ico (p : ℕ) [Fact p.Prime] [CharP A p]
   exact (TauCeti.isUnit_natCast_factorial_of_lt p hkp).mul_left_inj.mp
     (by rw [hrhs.symm.trans hlhs, zero_mul])
 
+/-- **Deligne's identity** (Katz, Proposition 5.3): in prime characteristic `p`, if an
+operator `X` on an `A`-module satisfies the Leibniz rule `X (c • m) = c • X m + D c • m` along a
+derivation `D`, then `(a • X) ^ p = a ^ p • X ^ p + ((a • D)^[p - 1] a) • X`. The middle
+coefficients `smulIterCoeff D a p k`, `2 ≤ k < p`, of the expansion of `(a • X) ^ p` vanish. -/
+theorem smul_pow_char_of_leibniz {M : Type*} [AddCommMonoid M] [Module A M] [Module R M]
+    [SMulCommClass R A M] (D : Derivation R A A) (p : ℕ) [Fact p.Prime] [CharP A p]
+    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (a : A) :
+    (a • X) ^ p = a ^ p • X ^ p + ((a • D)^[p - 1] a) • X := by
+  have hp : p.Prime := Fact.out
+  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hp.ne_zero
+  rw [D.smul_pow_eq_sum_of_leibniz hX, Finset.sum_eq_add_of_mem (q + 1) 1 (by simp) (by simp)
+    (by have := hp.two_le; omega), smulIterCoeff_self, smulIterCoeff_succ_one, pow_one,
+    Nat.add_sub_cancel]
+  intro k hk hk'
+  rcases Nat.lt_or_ge k 2 with h | h
+  · obtain rfl : k = 0 := by omega
+    simp
+  · rw [smulIterCoeff_eq_zero_of_mem_Ico (q + 1) D a
+      (Finset.mem_Ico.mpr ⟨h, by simp at hk; omega⟩), zero_smul]
+
 /-- **Hochschild's formula** (Hochschild 1955; Katz, Proposition 5.3, due to Deligne): for an
 algebra element `a : A` and a derivation `D : Derivation R A A` in prime characteristic `p` over any
-commutative semiring `A`, `(a • D).pPow p = a ^ p • D.pPow p + ((a • D)^[p - 1] a) • D`. -/
+commutative semiring `A`, `(a • D).pPow p = a ^ p • D.pPow p + ((a • D)^[p - 1] a) • D`. This is
+`Derivation.smul_pow_char_of_leibniz` for the operator `D` on `A`. -/
 theorem pPow_smul (p : ℕ) [Fact p.Prime] [CharP A p] (a : A) (D : Derivation R A A) :
     (a • D).pPow p = a ^ p • D.pPow p + ((a • D)^[p - 1] a) • D := by
-  have hp : p.Prime := Fact.out
-  have h₁ : smulIterCoeff D a p 1 = (a • D)^[p - 1] a := by
-    obtain ⟨q, hq⟩ := Nat.exists_eq_add_one_of_ne_zero hp.ne_zero
-    rw [hq, smulIterCoeff_succ_one, Nat.add_sub_cancel]
   ext y
-  rw [pPow_apply, iterate_smul_apply_eq_add_sum D a y hp.two_le,
-    Finset.sum_eq_zero fun k hk ↦ by rw [smulIterCoeff_eq_zero_of_mem_Ico p D a hk, zero_mul], h₁]
-  simp [pPow_apply]
+  simpa [_root_.pow_apply_eq_iterate, coe_smul_linearMap, pPow_apply] using LinearMap.congr_fun
+    (D.smul_pow_char_of_leibniz p (X := D.toLinearMap) (fun c m ↦ by simp [mul_comm]) a) y
 
 /-- In exponential characteristic `p`, if `D a = 0`, then `(a • D).pPow p = a ^ p • D.pPow p`:
 in prime characteristic `p`, Hochschild's correction term vanishes; at `p = 1`, this follows from

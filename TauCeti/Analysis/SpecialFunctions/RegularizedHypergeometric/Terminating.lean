@@ -35,6 +35,12 @@ that restriction a factor `Γ(bᵢ)` may be the junk value `0` while the finite 
 `m = 1`, `a = []`, `b = [-2]` and `z = 1` the sum is `3/2`). The hypothesis on `1 − m − a` is
 equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator nonzero.
 
+## Main definitions
+
+* `List.terminatingSum a b n`: the finite sum `∑_{k ≤ n} (a)ₖ/((b)ₖ k!)`. When `−n` is among
+  the upper parameters `a` and the lower Pochhammer factors are nonzero, it is the value at `1`
+  of the terminating series.
+
 ## Main results
 
 * `List.terminatingSum_reverse_16_2_3`: DLMF 16.2.3.
@@ -162,5 +168,40 @@ theorem partialSum_reverse_16_2_4 (a b : List K) (m : ℕ)
     simp only [mul_assoc]
     field_simp
     ring
+
+end List
+
+namespace List
+
+/-! ### Terminating sums as finite sums -/
+
+variable {K : Type*} [DivisionRing K]
+
+/-- The terminating sum `∑_{k ≤ n} (a)ₖ/((b)ₖ k!)` for lists `a` and `b` of parameters, where
+`(a)ₖ` is the product of the rising factorials `(aᵢ)ₖ` over the list. When one upper parameter is
+`−n`, this is the value at `1` of the terminating generalized hypergeometric series; the sum is
+cut off at `n` in every case, and a term whose denominator vanishes has the value `0`. -/
+def terminatingSum (a b : List K) (n : ℕ) : K :=
+  ∑ k ∈ Finset.range (n + 1),
+    (a.map fun x => (ascPochhammer K k).eval x).prod /
+      ((b.map fun x => (ascPochhammer K k).eval x).prod * (k ! : K))
+
+/-- The defining formula of `List.terminatingSum`. -/
+theorem terminatingSum_def (a b : List K) (n : ℕ) :
+    terminatingSum a b n = ∑ k ∈ Finset.range (n + 1),
+      (a.map fun x => (ascPochhammer K k).eval x).prod /
+        ((b.map fun x => (ascPochhammer K k).eval x).prod * (k ! : K)) := (rfl)
+
+/-- The terminating sum cut off at `0` is its constant term `1`. -/
+@[simp]
+theorem terminatingSum_zero (a b : List K) : terminatingSum a b 0 = 1 := by
+  simp [terminatingSum]
+
+/-- The terminating sum cut off at `n + 1` adds the term of index `n + 1`. -/
+theorem terminatingSum_succ (a b : List K) (n : ℕ) :
+    terminatingSum a b (n + 1) = terminatingSum a b n +
+      (a.map fun x => (ascPochhammer K (n + 1)).eval x).prod /
+        ((b.map fun x => (ascPochhammer K (n + 1)).eval x).prod * ((n + 1)! : K)) :=
+  Finset.sum_range_succ _ _
 
 end List
