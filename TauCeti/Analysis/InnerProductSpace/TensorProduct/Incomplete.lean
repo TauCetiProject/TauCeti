@@ -222,7 +222,7 @@ end IncompleteTensorProduct
 
 /-- The incomplete Hilbert tensor product relative to the specified unit reference vectors.
 It is the completion of the algebraic direct limit of its finite tensor prefixes. -/
-abbrev IncompleteTensorProduct (𝕜 : Type u) [RCLike 𝕜] (H : ℕ → Type v)
+def IncompleteTensorProduct (𝕜 : Type u) [RCLike 𝕜] (H : ℕ → Type v)
     [∀ n, NormedAddCommGroup (H n)] [∀ n, InnerProductSpace 𝕜 (H n)]
     (ξ : ∀ n, Metric.sphere (0 : H n) 1) :=
   HilbertDirectLimit (IncompleteTensorProduct.Prefix 𝕜 H)
@@ -234,14 +234,26 @@ variable (𝕜 : Type u) [RCLike 𝕜] (H : ℕ → Type v)
   [∀ n, NormedAddCommGroup (H n)] [∀ n, InnerProductSpace 𝕜 (H n)]
   (ξ : ∀ n, Metric.sphere (0 : H n) 1)
 
+/-- The norm and additive group inherited from the Hilbert direct limit of prefixes. -/
+@[no_expose]
+instance : NormedAddCommGroup (IncompleteTensorProduct 𝕜 H ξ) :=
+  inferInstanceAs (NormedAddCommGroup (HilbertDirectLimit (Prefix 𝕜 H)
+    (fun _ _ h ↦ Prefix.transition 𝕜 H ξ h)))
+
+/-- The inner product inherited from the Hilbert direct limit of prefixes. -/
+@[no_expose]
+instance : InnerProductSpace 𝕜 (IncompleteTensorProduct 𝕜 H ξ) :=
+  inferInstanceAs (InnerProductSpace 𝕜 (HilbertDirectLimit (Prefix 𝕜 H)
+    (fun _ _ h ↦ Prefix.transition 𝕜 H ξ h)))
+
+/-- The incomplete tensor product is complete by construction. -/
+instance : CompleteSpace (IncompleteTensorProduct 𝕜 H ξ) :=
+  inferInstanceAs (CompleteSpace (HilbertDirectLimit (Prefix 𝕜 H)
+    (fun _ _ h ↦ Prefix.transition 𝕜 H ξ h)))
+
 /-- The canonical isometry of a finite prefix into the incomplete tensor product. -/
 def ofPrefix (n : ℕ) : Prefix 𝕜 H n →ₗᵢ[𝕜] IncompleteTensorProduct 𝕜 H ξ :=
   HilbertDirectLimit.of _ _ n
-
-/-- The prefix embedding is the stage embedding of the underlying Hilbert direct limit. -/
-theorem ofPrefix_eq (n : ℕ) :
-    ofPrefix 𝕜 H ξ n = HilbertDirectLimit.of (Prefix 𝕜 H)
-      (fun _ _ h ↦ Prefix.transition 𝕜 H ξ h) n := (rfl)
 
 /-- Appending reference vectors does not change the represented infinite tensor. -/
 @[simp]
@@ -263,8 +275,8 @@ theorem dense_iUnion_range_ofPrefix : Dense (⋃ n, Set.range (ofPrefix 𝕜 H �
 theorem continuous_ext {F : Type*} [TopologicalSpace F] [T2Space F]
     {u v : IncompleteTensorProduct 𝕜 H ξ → F} (hu : Continuous u) (hv : Continuous v)
     (h : ∀ n x, u (ofPrefix 𝕜 H ξ n x) = v (ofPrefix 𝕜 H ξ n x)) : u = v :=
-  HilbertDirectLimit.continuous_ext _ _ hu hv (fun n x ↦ by
-    simpa only [ofPrefix_eq] using h n x)
+  HilbertDirectLimit.continuous_ext (Prefix 𝕜 H)
+    (fun _ _ h ↦ Prefix.transition 𝕜 H ξ h) hu hv h
 
 /-- The infinite tensor of the reference vectors. -/
 def reference : IncompleteTensorProduct 𝕜 H ξ := ofPrefix 𝕜 H ξ 0 (Prefix.reference 𝕜 H ξ 0)
