@@ -49,7 +49,7 @@ Morse-side algebraic input to the reference's naturality of the shriek map of th
 point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
 on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. They give these
 statements only once the component at the maximum is identified with the shriek map, which is
-still open.
+not done here.
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
