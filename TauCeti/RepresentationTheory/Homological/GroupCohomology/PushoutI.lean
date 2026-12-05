@@ -44,8 +44,9 @@ gives the classical sequence
 `0 → A^G → A^{G₁} × A^{G₂} → A^H → H¹(G, A) → H¹(G₁, A) × H¹(G₂, A)`, with middle map
 `(a, b) ↦ a - b`; its connecting map is `u ↦ pushoutIδ (u, 0)`.
 
-When `H¹` of the base and of every factor vanishes, for instance for finite groups whose orders
-are invertible in `k` (`groupCohomology.subsingleton_of_isUnit_natCard`), the sequence computes
+When there is at least one factor and `H¹` of every factor vanishes, for instance for finite
+groups whose orders are invertible in `k` (`groupCohomology.subsingleton_of_isUnit_natCard`), the
+restriction to the base, which factors through any `G i`, vanishes too, and the sequence computes
 `H¹(G, A)` as the cokernel of `pushoutIDiff₀`. Over a field, with finitely many factors and `A`
 finite-dimensional, this gives
 `dim H¹(G, A) + dim A^H + ∑ᵢ dim A^(G i) = |ι| dim A^H + dim A^G`
@@ -174,22 +175,19 @@ private def pushoutIPerm (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i)
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h) :
     PushoutI φ →* Equiv.Perm A :=
   PushoutI.lift (fun i ↦ cocycles₁.affinePerm (f i)) (cocycles₁.affinePerm c)
-    fun i ↦ MonoidHom.ext fun h ↦ Equiv.ext fun v ↦ by
-      rw [MonoidHom.comp_apply, cocycles₁.affinePerm_apply, cocycles₁.affinePerm_apply, hf,
-        res_obj_ρ, res_obj_ρ, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        PushoutI.of_apply_eq_base]
+    fun i ↦ MonoidHom.ext fun h ↦ Equiv.ext fun v ↦ by simp [hf, PushoutI.of_apply_eq_base]
 
 private theorem pushoutIPerm_of (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h) (i : ι)
     (g : G i) (v : A) : pushoutIPerm f c hf (PushoutI.of i g : PushoutI φ) v =
       A.ρ (PushoutI.of i g : PushoutI φ) v + f i g := by
-  rw [pushoutIPerm, PushoutI.lift_of, cocycles₁.affinePerm_apply, res_obj_ρ, MonoidHom.comp_apply]
+  simp [pushoutIPerm]
 
 private theorem pushoutIPerm_base (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h) (h : H)
     (v : A) : pushoutIPerm f c hf (PushoutI.base φ h) v = A.ρ (PushoutI.base φ h) v + c h := by
-  rw [pushoutIPerm, PushoutI.lift_base, cocycles₁.affinePerm_apply, res_obj_ρ,
-    MonoidHom.comp_apply]
+  simp [pushoutIPerm]
+
 private theorem pushoutIPerm_apply (f : ∀ i, cocycles₁ (res (PushoutI.of (φ := φ) i) A))
     (c : cocycles₁ (res (PushoutI.base φ) A)) (hf : ∀ i h, f i (φ i h) = c h)
     (x : PushoutI φ) (v : A) :
@@ -198,8 +196,9 @@ private theorem pushoutIPerm_apply (f : ∀ i, cocycles₁ (res (PushoutI.of (φ
   | of i g => rw [pushoutIPerm_of, pushoutIPerm_of, map_zero, zero_add]
   | base h => rw [pushoutIPerm_base, pushoutIPerm_base, map_zero, zero_add]
   | mul x y hx hy =>
-    rw [map_mul, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hy, hx, hx (pushoutIPerm f c hf y 0),
-      map_add, map_mul, mul_apply_eq_comp, add_assoc]
+    -- Apply the induction hypotheses, then expand `ρ (x * y)` and reassociate.
+    rw [map_mul, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hy, hx, hx (pushoutIPerm f c hf y 0)]
+    simp [add_assoc]
 
 /-- **Gluing one-cocycles on an amalgamated product.** One-cocycles `f i` on the factors `G i`
 and `c` on the base `H` of `PushoutI φ` which agree on `H`, `f i (φ i h) = c h`, are the
@@ -330,6 +329,16 @@ theorem exact_pushoutIDiff₀_pushoutIδ :
         simp [hw]
     exact ⟨-w, by rw [hF, coe_d₀₁ToCocycles₁]⟩
 
+/-- If the restriction along `f` of a one-cocycle `F` is the coboundary of `x`, then
+`ρ (f g) x - x = F (f g)`. -/
+private theorem apply_sub_eq_of_d₀₁_eq_mapCocycles₁ {K L : Type u} [Group K] [Group L]
+    {B : Rep.{u} k L} (f : K →* L) {F : cocycles₁ B} {x : B}
+    (hx : (d₀₁ (res f B)).hom x = mapCocycles₁ f (𝟙 _) F) (g : K) :
+    B.ρ (f g) x - x = F (f g) := by
+  have := congrFun hx g
+  rw [coe_mapCocycles₁] at this
+  simpa using this
+
 /-- **Exactness at `H¹(PushoutI φ, A)`.** A class restricts to zero on the base and on every
 factor exactly when it is in the image of the connecting map. -/
 theorem exact_pushoutIδ_pushoutIRes₁ : Function.Exact (pushoutIδ A) (pushoutIRes₁ A) := by
@@ -342,14 +351,8 @@ theorem exact_pushoutIδ_pushoutIRes₁ : Function.Exact (pushoutIδ A) (pushout
     rintro ⟨hb, ha⟩
     obtain ⟨b, hb⟩ := (H1π_eq_zero_iff _).1 hb
     choose a ha using fun i ↦ (H1π_eq_zero_iff _).1 (ha i)
-    have hb' (h : H) : A.ρ (PushoutI.base φ h) b - b = F (PushoutI.base φ h) := by
-      have := congrFun hb h
-      rw [coe_mapCocycles₁] at this
-      simpa using this
-    have ha' (i : ι) (g : G i) : A.ρ (PushoutI.of i g) (a i) - a i = F (PushoutI.of i g) := by
-      have := congrFun (ha i) g
-      rw [coe_mapCocycles₁] at this
-      simpa using this
+    have hb' := apply_sub_eq_of_d₀₁_eq_mapCocycles₁ _ hb
+    have ha' (i : ι) := apply_sub_eq_of_d₀₁_eq_mapCocycles₁ _ (ha i)
     have hu (i : ι) : a i - b ∈ Representation.invariants (A.ρ.comp (PushoutI.base φ)) :=
       (Representation.sub_mem_invariants_iff _).2 fun h ↦ by
         rw [MonoidHom.comp_apply, ← PushoutI.of_apply_eq_base φ i h, ha',
@@ -375,11 +378,10 @@ variable [Field k] {A : Rep.{u} k (PushoutI φ)}
 
 open Module in
 /-- **The dimension of `H¹` of an amalgamated product.** Over a field, for a finite-dimensional
-representation `A` of `PushoutI φ` with finitely many factors, if `H¹` of the base and of every
+representation `A` of `PushoutI φ` with a finite nonempty family of factors, if `H¹` of every
 factor vanishes then
 `dim H¹(G, A) + dim A^H + ∑ᵢ dim A^(G i) = |ι| dim A^H + dim A^G`. -/
-theorem finrank_H1_pushoutI_add [Fintype ι] [Module.Finite k A]
-    (hH : Subsingleton (H1 (res (PushoutI.base φ) A)))
+theorem finrank_H1_pushoutI_add [Fintype ι] [Nonempty ι] [Module.Finite k A]
     (hG : ∀ i, Subsingleton (H1 (res (PushoutI.of (φ := φ) i) A))) :
     finrank k (H1 A) + finrank k (Representation.invariants (A.ρ.comp (PushoutI.base φ))) +
         ∑ i, finrank k (Representation.invariants (A.ρ.comp (PushoutI.of (φ := φ) i))) =
@@ -388,7 +390,15 @@ theorem finrank_H1_pushoutI_add [Fintype ι] [Module.Finite k A]
   have hδ : LinearMap.range (pushoutIδ A) = ⊤ := by
     rw [← exact_pushoutIδ_pushoutIRes₁.linearMap_ker_eq, LinearMap.ker_eq_top]
     ext x
-    · exact Subsingleton.elim (α := H1 (res (PushoutI.base φ) A)) _ _
+    · -- The restriction to the base factors through a factor `G i`, where `H¹` vanishes.
+      obtain ⟨i⟩ := ‹Nonempty ι›
+      induction x using H1_induction_on with | h F => ?_
+      obtain ⟨a, ha⟩ := (H1π_eq_zero_iff _).1 <| (H1π_comp_map_apply (PushoutI.of (φ := φ) i)
+        (𝟙 _) F).symm.trans (Subsingleton.elim (α := H1 (res (PushoutI.of (φ := φ) i) A)) _ 0)
+      refine (H1π_comp_map_apply _ _ F).trans <| (H1π_eq_zero_iff _).2 ⟨a, funext fun h ↦ ?_⟩
+      rw [coe_mapCocycles₁, d₀₁_hom_apply]
+      simpa [← PushoutI.of_apply_eq_base φ i h] using
+        apply_sub_eq_of_d₀₁_eq_mapCocycles₁ _ ha (φ i h)
     · exact Subsingleton.elim (α := H1 (res (PushoutI.of (φ := φ) _) A)) _ _
   have h₁ := LinearMap.finrank_range_add_finrank_ker (pushoutIδ A)
   have h₂ := LinearMap.finrank_range_add_finrank_ker (Representation.pushoutIDiff₀ A.ρ)
