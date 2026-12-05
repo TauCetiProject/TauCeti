@@ -41,6 +41,8 @@ are local diffeomorphisms; along them the isomorphism is the real-linear identif
 * `TauCeti.rectangularLatticeQuotientAddEquiv_mk`,
   `TauCeti.rectangularLatticeQuotientAddEquiv_symm_mk`: the isomorphism and its inverse on
   representatives.
+* `TauCeti.mfderiv_rectangularLatticeQuotientAddEquiv`: its differential is the identification
+  `z ↦ (Re z, Im z)` of `ℂ` with `ℝ × ℝ`.
 
 ## References
 
@@ -226,5 +228,40 @@ theorem coe_rectangularLatticeQuotientDiffeomorph_symm (n : ℕ∞ω) :
     ⇑(rectangularLatticeQuotientDiffeomorph p q n).symm =
       (rectangularLatticeQuotientAddEquiv p q).symm :=
   (rfl)
+
+/-- The isomorphism `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ` is continuous. -/
+@[fun_prop]
+theorem continuous_rectangularLatticeQuotientAddEquiv :
+    Continuous (rectangularLatticeQuotientAddEquiv p q) := by
+  rw [← coe_rectangularLatticeQuotientDiffeomorph p q 0]
+  exact Diffeomorph.continuous _
+
+/-- The differential of `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ` at every point is the real-linear
+identification `z ↦ (Re z, Im z)` of the model `ℂ` with `ℝ × ℝ`, the tangent spaces of both sides
+being read in their quotient charts. -/
+@[simp]
+theorem mfderiv_rectangularLatticeQuotientAddEquiv (z : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ)) (rectangularLatticeQuotientAddEquiv p q)
+        (z : ℂ ⧸ rectangularLattice p q) =
+      (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) := by
+  -- Both sides of `rectangularLatticeQuotientAddEquiv_comp_mk` are differentiable at `z`, and the
+  -- covering maps have derivative the identity.
+  have hmk : HasMFDerivAt 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ))
+      (rectangularLatticeQuotientAddEquiv p q ∘ ((↑) : ℂ → ℂ ⧸ rectangularLattice p q)) z
+      (mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ)) (rectangularLatticeQuotientAddEquiv p q)
+        (z : ℂ ⧸ rectangularLattice p q) ∘L ContinuousLinearMap.id ℝ ℂ) := by
+    refine HasMFDerivAt.comp z ?_ ((rectangularLattice p q).hasMFDerivAt_quotientMk z)
+    rw [← coe_rectangularLatticeQuotientDiffeomorph p q 1]
+    exact ((rectangularLatticeQuotientDiffeomorph p q 1).mdifferentiable one_ne_zero
+      _).hasMFDerivAt
+  have hre : HasMFDerivAt 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ))
+      (Prod.map ((↑) : ℝ → AddCircle p) ((↑) : ℝ → AddCircle q) ∘ Complex.equivRealProdCLM) z
+      (ContinuousLinearMap.id ℝ (ℝ × ℝ) ∘L (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) :=
+    (AddCircle.hasMFDerivAt_prodMap_coe p q _).comp z
+      Complex.equivRealProdCLM.hasFDerivAt.hasMFDerivAt
+  rw [rectangularLatticeQuotientAddEquiv_comp_mk] at hmk
+  have h := hmk.mfderiv.symm.trans hre.mfderiv
+  -- The two composites with identities differ from the two sides only by the identity factors.
+  exact ContinuousLinearMap.ext fun v ↦ congr($h v)
 
 end TauCeti
