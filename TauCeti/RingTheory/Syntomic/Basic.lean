@@ -146,23 +146,11 @@ over `R` and `T` is syntomic over `S`, then `T` is syntomic over `R`. -/
 theorem trans {R S T : Type u} [CommRing R] [CommRing S] [CommRing T] [Algebra R S]
     [Algebra S T] [Algebra R T] [IsScalarTower R S T] [hS : IsSyntomic R S] [hT : IsSyntomic S T] :
     IsSyntomic R T := by
-  let P : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop :=
-    fun f ↦ ∃ n, TauCeti.IsStandardSyntomicOfRelativeDimension n f
-  have hPi : RingHom.RespectsIso P := by
-    constructor
-    · intro _ _ _ _ _ _ f e ⟨n, hn⟩
-      exact ⟨n, (isStandardSyntomicOfRelativeDimension_respectsIso n).left f e hn⟩
-    · intro _ _ _ _ _ _ f e ⟨n, hn⟩
-      exact ⟨n, (isStandardSyntomicOfRelativeDimension_respectsIso n).right f e hn⟩
-  have hPl : RingHom.LocalizationPreserves P := by
-    intro _ _ _ _ f M R' S' _ _ _ _ _ _ ⟨n, hn⟩
-    exact ⟨n, (isStandardSyntomicOfRelativeDimension_isStableUnderBaseChange
-      n).localizationPreserves f M R' S' hn⟩
-  have hPc : RingHom.StableUnderComposition P := by
-    intro _ _ _ _ _ _ f g ⟨n, hf⟩ ⟨m, hg⟩
-    exact ⟨m + n, hg.comp hf⟩
   rw [isSyntomic_iff_locally, IsScalarTower.algebraMap_eq R S T]
-  exact RingHom.locally_stableUnderComposition hPi hPl hPc _ _
+  exact RingHom.locally_stableUnderComposition
+    exists_isStandardSyntomicOfRelativeDimension_respectsIso
+    exists_isStandardSyntomicOfRelativeDimension_isStableUnderBaseChange.localizationPreserves
+    exists_isStandardSyntomicOfRelativeDimension_stableUnderComposition _ _
     (isSyntomic_iff_locally.mp hS) (isSyntomic_iff_locally.mp hT)
 
 end IsSyntomic

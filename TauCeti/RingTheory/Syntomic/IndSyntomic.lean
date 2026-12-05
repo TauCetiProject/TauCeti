@@ -100,10 +100,8 @@ instance flat [IsIndSyntomic R S] : Module.Flat R S := by
   -- Mapping a trivialization in `T` to `S` along `h` trivializes the relation in `S`.
   refine ⟨k, a, h ∘ z, fun i ↦ ?_, ha⟩
   have hx : x i = h (y i) := by
-    rw [← MvPolynomial.aeval_X (R := R) x i,
-      ← Ideal.Quotient.liftₐ_comp (Ideal.span {r}) (MvPolynomial.aeval x) hker, AlgHom.comp_apply]
-    simp only [y]
-    rw [← AlgHom.comp_apply h g, hgh]
+    rw [show h (y i) = φ (π (MvPolynomial.X i)) from DFunLike.congr_fun hgh _]
+    exact (MvPolynomial.aeval_X x i).symm
   simp [hx, hyz i]
 
 end IsIndSyntomic
