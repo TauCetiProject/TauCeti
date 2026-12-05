@@ -35,8 +35,8 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
 * `MeasureTheory.Lp.l2Transpose_multiplicationOperator`: a multiplication operator is its own
   transpose, `D_fᵀ = D_f`, while its adjoint is `D_{conj f}`.
 * `TauCeti.l2Transpose_integralOperatorL2`: the transpose of the integral operator of
-  `K ∈ L²(μ ⊗ ν)` is the integral operator of the flipped kernel `TauCeti.swapKernel K`,
-  `(y, x) ↦ K (x, y)`.
+  `K ∈ L²(μ ⊗ ν)` is the integral operator of the flipped kernel
+  `MeasureTheory.Lp.swapKernel K`, `(y, x) ↦ K (x, y)`.
 
 ## References
 

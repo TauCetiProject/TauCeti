@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.L2.Product
 public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.CompLp
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -53,11 +54,12 @@ The Hilbert–Schmidt norm of `T_K` is computed in
   `InnerProductSpace.rankOne 𝕜 w u = ⟪u, ·⟫ • w`.
 * `TauCeti.star_integralOperatorL2_star`: conjugating `T_K` by pointwise conjugation gives
   `T_{star K}`.
-* `TauCeti.swapKernel`: the flipped kernel `(y, x) ↦ K (x, y)` of a class in `Lᵖ(μ ⊗ ν)`
-  (`TauCeti.swapKernel_eq_compMeasurePreserving`, `TauCeti.coeFn_swapKernel`), a linear
-  (`TauCeti.swapKernel_add`, `TauCeti.swapKernel_smul`) involution
-  (`TauCeti.swapKernel_swapKernel`) commuting with conjugation (`TauCeti.swapKernel_star`) and
-  preserving norms (`TauCeti.norm_swapKernel`).
+* `MeasureTheory.Lp.swapKernel`: the flipped kernel `(y, x) ↦ K (x, y)` of a class in
+  `Lᵖ(μ ⊗ ν)` (`MeasureTheory.Lp.swapKernel_eq_compMeasurePreserving`,
+  `MeasureTheory.Lp.coeFn_swapKernel`), a linear (`MeasureTheory.Lp.swapKernel_add`,
+  `MeasureTheory.Lp.swapKernel_smul`) involution (`MeasureTheory.Lp.swapKernel_swapKernel`)
+  commuting with conjugation (`MeasureTheory.Lp.swapKernel_star`) and preserving norms
+  (`MeasureTheory.Lp.norm_swapKernel`).
 * `TauCeti.adjointKernel`, `TauCeti.adjoint_integralOperatorL2`: the conjugate transpose
   `K⋆ (x, y) = conj (K (y, x))` of a class in `Lᵖ(ν ⊗ μ)`, for any exponent `p`
   (`TauCeti.adjointKernel_eq_star_swapKernel`, `TauCeti.coeFn_adjointKernel`,
@@ -89,6 +91,83 @@ open scoped ENNReal NNReal InnerProductSpace ComplexConjugate
 
 variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β}
+
+/-! ### The flipped kernel -/
+
+namespace MeasureTheory.Lp
+
+variable [SFinite μ] [SFinite ν] {p : ℝ≥0∞}
+
+/-- The flipped kernel `(y, x) ↦ K (x, y)` of a class `K ∈ Lᵖ(μ ⊗ ν)`, an element of
+`Lᵖ(ν ⊗ μ)`. The conjugate transpose `TauCeti.adjointKernel` is its pointwise conjugate. -/
+def swapKernel (K : Lp 𝕜 p (μ.prod ν)) : Lp 𝕜 p (ν.prod μ) :=
+  Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K
+
+/-- The flipped kernel is the composition with the swap `Prod.swap`. -/
+theorem swapKernel_eq_compMeasurePreserving (K : Lp 𝕜 p (μ.prod ν)) :
+    swapKernel K = Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K :=
+  (rfl)
+
+/-- The flipped kernel computes `q ↦ K q.swap` almost everywhere. -/
+theorem coeFn_swapKernel (K : Lp 𝕜 p (μ.prod ν)) :
+    swapKernel K =ᵐ[ν.prod μ] fun q ↦ K q.swap :=
+  coeFn_compMeasurePreserving K Measure.measurePreserving_swap
+
+/-- Flipping a kernel preserves the `Lᵖ` norm. -/
+@[simp]
+theorem norm_swapKernel (K : Lp 𝕜 p (μ.prod ν)) : ‖swapKernel K‖ = ‖K‖ :=
+  norm_compMeasurePreserving K Measure.measurePreserving_swap
+
+/-- Flipping a kernel twice gives it back. -/
+@[simp]
+theorem swapKernel_swapKernel (K : Lp 𝕜 p (μ.prod ν)) : swapKernel (swapKernel K) = K := by
+  simp only [swapKernel, ← compMeasurePreserving_comp_apply, Prod.swap_swap_eq,
+    compMeasurePreserving_id_apply]
+
+/-- Flipping a kernel commutes with pointwise conjugation. -/
+@[simp]
+theorem swapKernel_star (K : Lp 𝕜 p (μ.prod ν)) : swapKernel (star K) = star (swapKernel K) := by
+  simpa only [swapKernel, starL_compLp] using
+    ((starL 𝕜 : 𝕜 ≃L⋆[𝕜] 𝕜).toContinuousLinearMap.compLp_compMeasurePreserving
+      Measure.measurePreserving_swap K).symm
+
+/-- The flipped kernel bundled as a linear map, `MeasureTheory.Lp.compMeasurePreservingₗ` for the
+swap. Its algebra lemmas below are instances of `map_*`. -/
+private def swapKernelₗ : Lp 𝕜 p (μ.prod ν) →ₗ[𝕜] Lp 𝕜 p (ν.prod μ) :=
+  Lp.compMeasurePreservingₗ 𝕜 Prod.swap Measure.measurePreserving_swap
+
+private theorem swapKernelₗ_apply (K : Lp 𝕜 p (μ.prod ν)) : swapKernelₗ K = swapKernel K :=
+  rfl
+
+/-- The flipped kernel of zero is zero. -/
+@[simp]
+theorem swapKernel_zero : swapKernel (0 : Lp 𝕜 p (μ.prod ν)) = 0 := by
+  rw [← swapKernelₗ_apply, map_zero]
+
+/-- Flipping a kernel is additive. -/
+@[simp]
+theorem swapKernel_add (K L : Lp 𝕜 p (μ.prod ν)) :
+    swapKernel (K + L) = swapKernel K + swapKernel L := by
+  simp only [← swapKernelₗ_apply, map_add]
+
+/-- Flipping a kernel commutes with negation. -/
+@[simp]
+theorem swapKernel_neg (K : Lp 𝕜 p (μ.prod ν)) : swapKernel (-K) = -swapKernel K := by
+  simp only [← swapKernelₗ_apply, map_neg]
+
+/-- Flipping a kernel commutes with subtraction. -/
+@[simp]
+theorem swapKernel_sub (K L : Lp 𝕜 p (μ.prod ν)) :
+    swapKernel (K - L) = swapKernel K - swapKernel L := by
+  simp only [← swapKernelₗ_apply, map_sub]
+
+/-- Flipping a kernel is linear: `swapKernel (c • K) = c • swapKernel K`. -/
+@[simp]
+theorem swapKernel_smul (c : 𝕜) (K : Lp 𝕜 p (μ.prod ν)) :
+    swapKernel (c • K) = c • swapKernel K := by
+  simp only [← swapKernelₗ_apply, map_smul]
+
+end MeasureTheory.Lp
 
 namespace TauCeti
 
@@ -298,82 +377,10 @@ section Exponent
 
 variable {p : ℝ≥0∞}
 
-/-- The flipped kernel `(y, x) ↦ K (x, y)` of a class `K ∈ Lᵖ(μ ⊗ ν)`, an element of
-`Lᵖ(ν ⊗ μ)`. The conjugate transpose `TauCeti.adjointKernel` is its pointwise conjugate. -/
-def swapKernel (K : Lp 𝕜 p (μ.prod ν)) : Lp 𝕜 p (ν.prod μ) :=
-  Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K
-
-/-- The flipped kernel is the composition with the swap `Prod.swap`. -/
-theorem swapKernel_eq_compMeasurePreserving (K : Lp 𝕜 p (μ.prod ν)) :
-    swapKernel K = Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K :=
-  (rfl)
-
-/-- The flipped kernel computes `q ↦ K q.swap` almost everywhere. -/
-theorem coeFn_swapKernel (K : Lp 𝕜 p (μ.prod ν)) :
-    swapKernel K =ᵐ[ν.prod μ] fun q ↦ K q.swap :=
-  coeFn_compMeasurePreserving K Measure.measurePreserving_swap
-
-/-- Flipping a kernel preserves the `Lᵖ` norm. -/
-@[simp]
-theorem norm_swapKernel (K : Lp 𝕜 p (μ.prod ν)) : ‖swapKernel K‖ = ‖K‖ :=
-  norm_compMeasurePreserving K Measure.measurePreserving_swap
-
-/-- Flipping a kernel twice gives it back. -/
-@[simp]
-theorem swapKernel_swapKernel (K : Lp 𝕜 p (μ.prod ν)) : swapKernel (swapKernel K) = K := by
-  simp only [swapKernel, ← compMeasurePreserving_comp_apply, Prod.swap_swap_eq,
-    compMeasurePreserving_id_apply]
-
-/-- Flipping a kernel commutes with pointwise conjugation. -/
-@[simp]
-theorem swapKernel_star (K : Lp 𝕜 p (μ.prod ν)) : swapKernel (star K) = star (swapKernel K) := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_swapKernel (star K), coeFn_star (swapKernel K), coeFn_swapKernel K,
-    Measure.measurePreserving_swap.quasiMeasurePreserving.ae_eq_comp (coeFn_star K)]
-    with q h₁ h₂ h₃ h₄
-  simp only [Function.comp_apply] at h₄
-  rw [h₁, h₂, Pi.star_apply, h₃, h₄, Pi.star_apply]
-
-/-- The flipped kernel bundled as a linear map, `Lp.compMeasurePreservingₗ` for the swap. Its
-algebra lemmas below are instances of `map_*`. -/
-private def swapKernelₗ : Lp 𝕜 p (μ.prod ν) →ₗ[𝕜] Lp 𝕜 p (ν.prod μ) :=
-  Lp.compMeasurePreservingₗ 𝕜 Prod.swap Measure.measurePreserving_swap
-
-private theorem swapKernelₗ_apply (K : Lp 𝕜 p (μ.prod ν)) : swapKernelₗ K = swapKernel K :=
-  rfl
-
-/-- The flipped kernel of zero is zero. -/
-@[simp]
-theorem swapKernel_zero : swapKernel (0 : Lp 𝕜 p (μ.prod ν)) = 0 := by
-  rw [← swapKernelₗ_apply, map_zero]
-
-/-- Flipping a kernel is additive. -/
-@[simp]
-theorem swapKernel_add (K L : Lp 𝕜 p (μ.prod ν)) :
-    swapKernel (K + L) = swapKernel K + swapKernel L := by
-  simp only [← swapKernelₗ_apply, map_add]
-
-/-- Flipping a kernel commutes with negation. -/
-@[simp]
-theorem swapKernel_neg (K : Lp 𝕜 p (μ.prod ν)) : swapKernel (-K) = -swapKernel K := by
-  simp only [← swapKernelₗ_apply, map_neg]
-
-/-- Flipping a kernel commutes with subtraction. -/
-@[simp]
-theorem swapKernel_sub (K L : Lp 𝕜 p (μ.prod ν)) :
-    swapKernel (K - L) = swapKernel K - swapKernel L := by
-  simp only [← swapKernelₗ_apply, map_sub]
-
-/-- Flipping a kernel is linear: `swapKernel (c • K) = c • swapKernel K`. -/
-@[simp]
-theorem swapKernel_smul (c : 𝕜) (K : Lp 𝕜 p (μ.prod ν)) :
-    swapKernel (c • K) = c • swapKernel K := by
-  simp only [← swapKernelₗ_apply, map_smul]
-
 /-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a class `K ∈ Lᵖ(ν ⊗ μ)`, an element
-of `Lᵖ(μ ⊗ ν)`: the pointwise conjugate of the flipped kernel `TauCeti.swapKernel K`. For `p = 2`
-it is the kernel of the adjoint integral operator (`TauCeti.adjoint_integralOperatorL2`); for
-`p = ∞` it transposes Schur multiplier symbols. -/
+of `Lᵖ(μ ⊗ ν)`: the pointwise conjugate of the flipped kernel `MeasureTheory.Lp.swapKernel K`.
+For `p = 2` it is the kernel of the adjoint integral operator
+(`TauCeti.adjoint_integralOperatorL2`); for `p = ∞` it transposes Schur multiplier symbols. -/
 def adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : Lp 𝕜 p (μ.prod ν) :=
   star (swapKernel K)
 
@@ -382,7 +389,7 @@ def adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : Lp 𝕜 p (μ.prod ν) :=
 theorem star_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : star (adjointKernel K) = swapKernel K := by
   rw [adjointKernel, star_star]
 
-/-- The conjugate transpose is `star` after the flipped kernel `TauCeti.swapKernel`. -/
+/-- The conjugate transpose is `star` after the flipped kernel `MeasureTheory.Lp.swapKernel`. -/
 theorem adjointKernel_eq_star_swapKernel (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel K = star (swapKernel K) :=
   (rfl)
