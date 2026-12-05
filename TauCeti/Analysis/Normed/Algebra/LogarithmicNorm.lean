@@ -35,7 +35,8 @@ On a normed algebra with `‖1‖ = 1` we prove:
   (`TauCeti.abs_logNorm_sub_le`);
 * the lower bound `‖T v‖ ≥ -μ(T) ‖v‖` for a bounded operator `T`
   (`ContinuousLinearMap.neg_logNorm_mul_norm_le`);
-* in a Banach algebra, every point of the spectrum has real part at most `μ(a)`
+* in a Banach algebra, or more generally when geometric series are summable, every point of the
+  spectrum has real part at most `μ(a)`
   (`TauCeti.re_le_logNorm_of_mem_spectrum`), since `1 + τ z` lies in the spectrum of `1 + τ a`.
 
 ## References
@@ -63,7 +64,30 @@ algebra over `𝕜 = ℝ` or `ℂ`. On an algebra with `‖1‖ = 1` it is the l
 noncomputable def logNorm (a : A) : ℝ :=
   ⨅ τ : Ioi (0 : ℝ), (‖1 + ((τ : ℝ) : 𝕜) • a‖ - 1) / τ
 
-variable {𝕜} [NormOneClass A]
+/-- The definition of the logarithmic norm as an infimum, valid without `‖1‖ = 1`. -/
+theorem logNorm_eq_iInf (a : A) :
+    logNorm 𝕜 a = ⨅ τ : Ioi (0 : ℝ), (‖1 + ((τ : ℝ) : 𝕜) • a‖ - 1) / τ := by
+  rw [logNorm]
+
+end Seminormed
+
+section NormSMul
+
+variable {𝕜} {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {τ : ℝ}
+
+private lemma norm_ofReal_smul (hτ : 0 ≤ τ) (x : E) : ‖(τ : 𝕜) • x‖ = τ * ‖x‖ := by
+  rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg hτ]
+
+private lemma norm_sub_mul_le_norm_add_smul (hτ : 0 ≤ τ) (x y : E) :
+    ‖x‖ - τ * ‖y‖ ≤ ‖x + (τ : 𝕜) • y‖ := by
+  have h := norm_sub_norm_le x (-((τ : 𝕜) • y))
+  rwa [norm_neg, norm_ofReal_smul hτ, sub_neg_eq_add] at h
+
+end NormSMul
+
+section Seminormed
+
+variable {𝕜} {A : Type*} [SeminormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A]
 
 section Quotient
 
@@ -71,11 +95,10 @@ variable (a : A) {τ : ℝ}
 
 private lemma norm_one_add_smul_le (hτ : 0 ≤ τ) : ‖1 + (τ : 𝕜) • a‖ ≤ 1 + τ * ‖a‖ := by
   calc ‖1 + (τ : 𝕜) • a‖ ≤ ‖(1 : A)‖ + ‖(τ : 𝕜) • a‖ := norm_add_le _ _
-    _ = 1 + τ * ‖a‖ := by rw [norm_one, norm_smul, RCLike.norm_ofReal, abs_of_nonneg hτ]
+    _ = 1 + τ * ‖a‖ := by rw [norm_one, norm_ofReal_smul hτ]
 
 private lemma one_sub_le_norm_one_add_smul (hτ : 0 ≤ τ) : 1 - τ * ‖a‖ ≤ ‖1 + (τ : 𝕜) • a‖ := by
-  have h := norm_sub_norm_le (1 : A) (-((τ : 𝕜) • a))
-  rwa [norm_one, norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_nonneg hτ, sub_neg_eq_add] at h
+  simpa using norm_sub_mul_le_norm_add_smul hτ (1 : A) a
 
 private lemma neg_norm_le_div (hτ : 0 < τ) : -‖a‖ ≤ (‖1 + (τ : 𝕜) • a‖ - 1) / τ := by
   rw [le_div_iff₀ hτ]
@@ -110,12 +133,11 @@ theorem monotoneOn_norm_one_add_smul_sub_one_div :
     module
   have hle : τ * ‖1 + (σ : 𝕜) • a‖ ≤ (τ - σ) + σ * ‖1 + (τ : 𝕜) • a‖ := by
     calc τ * ‖1 + (σ : 𝕜) • a‖ = ‖(τ : 𝕜) • (1 + (σ : 𝕜) • a)‖ := by
-          rw [norm_smul, RCLike.norm_ofReal, abs_of_pos hτ]
+          rw [norm_ofReal_smul hτ.le]
       _ ≤ ‖((τ - σ : ℝ) : 𝕜) • (1 : A)‖ + ‖(σ : 𝕜) • (1 + (τ : 𝕜) • a)‖ := by
           rw [hid]; exact norm_add_le _ _
       _ = (τ - σ) + σ * ‖1 + (τ : 𝕜) • a‖ := by
-          rw [norm_smul, norm_smul, RCLike.norm_ofReal, RCLike.norm_ofReal, norm_one,
-            abs_of_nonneg (sub_nonneg.2 hστ), abs_of_pos hσ, mul_one]
+          rw [norm_ofReal_smul (sub_nonneg.2 hστ), norm_ofReal_smul hσ.le, norm_one, mul_one]
   simp only
   rw [div_le_div_iff₀ hσ hτ]
   nlinarith
@@ -125,7 +147,7 @@ theorem tendsto_logNorm :
     Tendsto (fun τ : ℝ => (‖1 + (τ : 𝕜) • a‖ - 1) / τ) (𝓝[>] 0) (𝓝 (logNorm 𝕜 a)) := by
   have h := (monotoneOn_norm_one_add_smul_sub_one_div (𝕜 := 𝕜) a).tendsto_nhdsGT
     ⟨-‖a‖, by rintro _ ⟨τ, hτ, rfl⟩; exact neg_norm_le_div a hτ⟩
-  rwa [sInf_image'] at h
+  rwa [sInf_image', ← logNorm_eq_iInf] at h
 
 /-- The logarithmic norm is bounded below by `-‖a‖`. -/
 theorem neg_norm_le_logNorm : -‖a‖ ≤ logNorm 𝕜 a :=
@@ -162,7 +184,7 @@ theorem logNorm_ofReal_smul_one_add_ofReal_smul (a : A) (s : ℝ) {t : ℝ} (ht 
       simp only [b, smul_add, smul_smul, hmul']
       push_cast
       module
-    rw [hid, norm_smul, RCLike.norm_ofReal, abs_of_pos hs]
+    rw [hid, norm_ofReal_smul hs.le]
     rcases ht.eq_or_lt with rfl | ht'
     · simp [τ', hτ.ne']
     · have hτ' : τ' τ ≠ 0 := by simp only [τ']; positivity
@@ -208,6 +230,7 @@ theorem logNorm_ofReal_smul (a : A) {t : ℝ} (ht : 0 ≤ t) :
   simpa using logNorm_ofReal_smul_one_add_ofReal_smul (𝕜 := 𝕜) a 0 ht
 
 /-- Adding a real multiple of the identity shifts the logarithmic norm: `μ(a + s) = μ(a) + s`. -/
+@[simp]
 theorem logNorm_add_ofReal_smul_one (a : A) (s : ℝ) :
     logNorm 𝕜 (a + (s : 𝕜) • (1 : A)) = logNorm 𝕜 a + s := by
   simpa [add_comm] using logNorm_ofReal_smul_one_add_ofReal_smul (𝕜 := 𝕜) a s zero_le_one
@@ -246,10 +269,12 @@ end Seminormed
 
 section Spectrum
 
-variable {𝕜} {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A] [CompleteSpace A]
+variable {𝕜} {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A]
+  [HasSummableGeomSeries A]
 
-/-- **Spectral abscissa.** In a Banach algebra every point `z` of the spectrum has real part at
-most the logarithmic norm: `1 + τ z` lies in the spectrum of `1 + τ a`, so
+/-- **Spectral abscissa.** In a normed algebra in which geometric series are summable (for
+instance a Banach algebra), every point `z` of the spectrum has real part at most the logarithmic
+norm: `1 + τ z` lies in the spectrum of `1 + τ a`, so
 `1 + τ re z ≤ ‖1 + τ z‖ ≤ ‖1 + τ a‖`. -/
 theorem re_le_logNorm_of_mem_spectrum {a : A} {z : 𝕜}
     (hz : z ∈ spectrum 𝕜 a) : RCLike.re z ≤ logNorm 𝕜 a := by
@@ -286,9 +311,7 @@ theorem neg_logNorm_mul_norm_le (T : E →L[𝕜] E) (v : E) : -logNorm 𝕜 T *
   suffices h : -(‖T v‖ / ‖v‖) ≤ logNorm 𝕜 T from (le_div_iff₀ hv').1 (neg_le.1 h)
   refine (le_logNorm_iff T).2 fun τ hτ => ?_
   have h1 : ‖v‖ - τ * ‖T v‖ ≤ ‖(1 + (τ : 𝕜) • T) v‖ := by
-    have h := norm_sub_norm_le v (-((τ : 𝕜) • T v))
-    rw [norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_pos hτ, sub_neg_eq_add] at h
-    simpa using h
+    simpa using norm_sub_mul_le_norm_add_smul hτ.le v (T v)
   have h2 := (1 + (τ : 𝕜) • T).le_opNorm v
   rw [le_div_iff₀ hτ, show -(‖T v‖ / ‖v‖) * τ = -(τ * ‖T v‖) / ‖v‖ by ring, div_le_iff₀ hv']
   nlinarith
