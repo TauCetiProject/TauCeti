@@ -27,7 +27,16 @@ hence an isomorphism of Banach spaces with inverse the pullback along `φ⁻¹`
 (`TauCeti.SobolevSection.compDiffeomorphEquiv`). An involutive diffeomorphism, such as the deck
 translation of a double cover of a torus `ℂ ⧸ Λ'`, gives a continuous involution of the Sobolev
 space (`TauCeti.SobolevSection.compDiffeomorphL_comp_self`). In this way the deck group of a
-covering surface acts on its Sobolev spaces of functions. For the trivial bundles with a complex
+covering surface acts on its Sobolev spaces of functions. For a normal covering, whose deck
+transformations act transitively on the fibres, the invariant sections are exactly the pullbacks
+from the base: if a countable family of diffeomorphisms `g j` of `M` with
+`f ∘ g j = f` acts transitively on the fibres of a surjective local diffeomorphism `f : M → N`, an
+element of `W^{k,p}(M × F)` is a pullback along `f` exactly when every `g j` fixes it
+(`TauCeti.SobolevSection.mem_range_compLocalDiffeomorphL_iff`), and these pullbacks form a closed
+subspace (`TauCeti.SobolevSection.isClosed_range_compLocalDiffeomorphL`). For a double cover with
+deck involution `τ` they are the `1`-eigenspace of the pullback along `τ`
+(`TauCeti.SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace`), which the injective pullback
+identifies with `W^{k,p}(N × F)`. For the trivial bundles with a complex
 fibre `F` over manifolds modelled on `ℂ`, the pullback along any diffeomorphism is complex linear
 (`TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`).
 
@@ -54,6 +63,13 @@ pullback along `φ⁻¹` inverts it.
   involution.
 * `TauCeti.SobolevSection.compDiffeomorphL_comp_compLocalDiffeomorphL_of_comp_eq`: sections
   pulled back along a covering map are invariant under its deck transformations.
+* `TauCeti.SobolevSection.exists_compLocalDiffeomorphL_eq_of_forall_compDiffeomorphL_eq`,
+  `TauCeti.SobolevSection.mem_range_compLocalDiffeomorphL_iff`: conversely, sections invariant
+  under a family of diffeomorphisms acting transitively on the fibres are pullbacks.
+* `TauCeti.SobolevSection.isClosed_range_compLocalDiffeomorphL`: the pullbacks form a closed
+  subspace.
+* `TauCeti.SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace`: for a double cover, the
+  pullbacks are the `1`-eigenspace of the deck involution.
 * `TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`: the pullback commutes with
   multiplication by `i`.
 * `TauCeti.SobolevSection.compDiffeomorphL_refl_eq_changeAtlas`,
@@ -198,6 +214,88 @@ theorem compDiffeomorphL_comp_compLocalDiffeomorphL_of_comp_eq {f : M → N}
   have h := Represents.compDiffeomorphL (A := A) (φ := φ) (Represents.compLocalDiffeomorphL
     (A := A) (f := f) (hf := hf) (hfs := hfs) hs)
   rwa [show (s ∘ f) ∘ φ = s ∘ f from funext fun x ↦ congrArg s (hφ x)] at h
+
+/-- **Sections invariant under a family transitive on the fibres descend.** Let `f : M → N` be a
+surjective local diffeomorphism and `g` a countable family of diffeomorphisms of `M` acting
+transitively on the fibres of `f`: any two points with the same image are related by some `g j`.
+Then every element of `W^{k,p}(M × F)` invariant under precomposition with every `g j` is the
+pullback of an element of `W^{k,p}(N × F)`. For a normal covering map `f`, such as a finite cover
+of a torus, the deck transformations form such a family. -/
+theorem exists_compLocalDiffeomorphL_eq_of_forall_compDiffeomorphL_eq {ι : Type*} [Countable ι]
+    {f : M → N} (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfs : Function.Surjective f)
+    {g : ι → M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} (hg : ∀ x x', f x = f x' → ∃ j, g j x = x')
+    {w : SobolevSection A μ p k} (hw : ∀ j, compDiffeomorphL A A (g j) μ p k w = w) :
+    ∃ v, compLocalDiffeomorphL A B f hf hfs μ p k v = w := by
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  -- Every translate `s ∘ g j` represents `w`.
+  have hsg (j : ι) : w.Represents (s ∘ g j) := by
+    have h := Represents.compDiffeomorphL (A := A) (φ := g j) hs
+    rwa [hw j] at h
+  -- Read `s` on `N` at a chosen preimage: its pullback agrees with some `s ∘ g j` at each point.
+  have hsf : w.Represents ((s ∘ Function.surjInv hfs) ∘ f) := fun i ↦ by
+    filter_upwards [ae_all_iff.2 fun j ↦ hsg j i,
+      ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
+    obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hyi
+    obtain ⟨j, hj⟩ := hg x _ (Function.surjInv_eq hfs (f x)).symm
+    rw [hy j, A.coord_chart _ hx, A.coord_chart _ hx]
+    simpa using congrArg s hj
+  obtain ⟨v, hv⟩ := exists_represents_of_represents_comp B hf hfs hsf
+  exact ⟨v, (compLocalDiffeomorphL_apply_eq_iff hv).2 hsf⟩
+
+/-- **The pullbacks along a normal covering map are the deck-invariant sections.** Let
+`f : M → N` be a surjective local diffeomorphism and `g` a countable family of diffeomorphisms of
+`M` with `f ∘ g j = f`, acting transitively on the fibres of `f`. An element of `W^{k,p}(M × F)`
+is the pullback of an element of `W^{k,p}(N × F)` exactly when it is invariant under
+precomposition with every `g j`. -/
+theorem mem_range_compLocalDiffeomorphL_iff {ι : Type*} [Countable ι] {f : M → N}
+    (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfs : Function.Surjective f)
+    {g : ι → M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} (hgf : ∀ j x, f (g j x) = f x)
+    (hg : ∀ x x', f x = f x' → ∃ j, g j x = x') {w : SobolevSection A μ p k} :
+    w ∈ LinearMap.range (compLocalDiffeomorphL A B f hf hfs μ p k :
+      SobolevSection B μ p k →ₗ[ℝ] SobolevSection A μ p k) ↔
+      ∀ j, compDiffeomorphL A A (g j) μ p k w = w := by
+  refine ⟨?_, exists_compLocalDiffeomorphL_eq_of_forall_compDiffeomorphL_eq hf hfs hg⟩
+  rintro ⟨v, rfl⟩ j
+  exact congr($(compDiffeomorphL_comp_compLocalDiffeomorphL_of_comp_eq (A := A) (B := B)
+    (μ := μ) (p := p) (k := k) (hf := hf) (hfs := hfs) (hgf j)) v)
+
+/-- **The pullbacks along a normal covering map form a closed subspace**, the deck-invariant
+sections (`TauCeti.SobolevSection.mem_range_compLocalDiffeomorphL_iff`). With the injectivity of the
+pullback (`TauCeti.SobolevSection.compLocalDiffeomorphL_injective`), the Banach open mapping
+theorem then identifies `W^{k,p}(N × F)` with this subspace
+(`ContinuousLinearMap.equivRange`). -/
+theorem isClosed_range_compLocalDiffeomorphL {ι : Type*} [Countable ι] {f : M → N}
+    (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfs : Function.Surjective f)
+    {g : ι → M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} (hgf : ∀ j x, f (g j x) = f x)
+    (hg : ∀ x x', f x = f x' → ∃ j, g j x = x') :
+    IsClosed (range (compLocalDiffeomorphL A B f hf hfs μ p k)) := by
+  have h : range (compLocalDiffeomorphL A B f hf hfs μ p k) =
+      ⋂ j, {w | compDiffeomorphL A A (g j) μ p k w = w} := by
+    ext w
+    simpa only [mem_iInter, mem_ofPred_eq, mem_range, LinearMap.mem_range,
+      ContinuousLinearMap.coe_coe]
+      using mem_range_compLocalDiffeomorphL_iff (B := B) hf hfs hgf hg
+  rw [h]
+  exact isClosed_iInter fun j ↦ isClosed_eq (map_continuous _) continuous_id
+
+/-- **Double covers.** If every fibre of a surjective local diffeomorphism `f : M → N` is
+`{x, τ x}` for a diffeomorphism `τ` of `M` with `f ∘ τ = f`, as for the deck translation of a
+double cover of a torus, the pullbacks along `f` form the `1`-eigenspace of precomposition with
+`τ` on `W^{k,p}(M × F)`. -/
+theorem range_compLocalDiffeomorphL_eq_eigenspace {f : M → N}
+    (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfs : Function.Surjective f)
+    {τ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} (hτf : ∀ x, f (τ x) = f x)
+    (hτ : ∀ x x', f x = f x' → x' = x ∨ x' = τ x) :
+    LinearMap.range (compLocalDiffeomorphL A B f hf hfs μ p k :
+      SobolevSection B μ p k →ₗ[ℝ] SobolevSection A μ p k) =
+      Module.End.eigenspace (compDiffeomorphL A A τ μ p k : Module.End ℝ (SobolevSection A μ p k))
+        1 := by
+  ext w
+  rw [mem_range_compLocalDiffeomorphL_iff hf hfs (g := ![Diffeomorph.refl 𝓘(ℝ, E) M ∞, τ])
+      (fun j x ↦ by fin_cases j <;> simp [hτf])
+      (fun x x' h ↦ (hτ x x' h).elim (fun h' ↦ ⟨0, by simp [h']⟩) fun h' ↦ ⟨1, by simp [h']⟩),
+    Module.End.mem_eigenspace_iff, one_smul, Fin.forall_fin_two]
+  simp
 
 variable (A B φ μ p k) in
 /-- **Precomposition with a diffeomorphism as an isomorphism** of the Sobolev spaces of sections
