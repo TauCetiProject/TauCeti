@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
+import TauCeti.MeasureTheory.Function.Lp.Const
 
 /-!
 # Check: bounded sequences of `ℓ²`-valued Sobolev functions need not have convergent subsequences
@@ -24,7 +24,8 @@ functions `uⱼ(x) = eⱼ` on `E`:
 * are pairwise at distance `√2` at every point, `‖eⱼ - eₖ‖ = √2` for `j ≠ k`
   (`lp.dist_single_one_eq_sqrt_two`);
 * hence have no subsequence converging in `Lᵖ` on a set of positive measure, for `p ≠ 0`
-  (`TauCeti.Examples.not_tendsto_eLpNorm_ellTwoConst_sub`), and no subsequence converging uniformly
+  (`TauCeti.Examples.not_tendsto_eLpNorm_ellTwoConst_sub`, from
+  `TauCeti.not_exists_tendsto_eLpNorm_const_sub`), and no subsequence converging uniformly
   on a nonempty set (`TauCeti.Examples.not_tendstoUniformlyOn_ellTwoConst`). These two statements
   and the `Lᵖ` norms hold on every measure space.
 
@@ -71,19 +72,11 @@ subsequence of `x ↦ eⱼ` converges in `Lᵖ(B)` to any function. -/
 theorem not_tendsto_eLpNorm_ellTwoConst_sub {ν : Measure X} {p : ℝ≥0∞} (hp : p ≠ 0) {B : Set X}
     (hB : ν B ≠ 0) (φ : ℕ → ℕ) (hφ : StrictMono φ) (v : X → lp (fun _ : ℕ ↦ ℝ) 2) :
     ¬ Tendsto (fun i ↦ eLpNorm (ellTwoConst X (φ i) - v) p (ν.restrict B)) atTop (𝓝 0) := by
-  -- Two distinct terms differ by the constant `√2` in norm, whose `Lᵖ(B)` norm is nonzero.
-  have hμB : ν.restrict B ≠ 0 := by rwa [Ne, Measure.restrict_eq_zero]
-  have hc : 0 < eLpNorm (fun _ : X ↦ √2) p (ν.restrict B) := by
-    refine pos_iff_ne_zero.2 fun h0 ↦ ?_
-    have := ae_neBot.2 hμB
-    obtain ⟨_, hx⟩ := ((eLpNorm_eq_zero_iff hp).1 h0).exists
-    simp at hx
-  refine TauCeti.not_tendsto_eLpNorm_sub_of_separated (f := ellTwoConst X) hc
-    (Eventually.of_forall fun m ↦ (eventually_ne_atTop m).mono fun n hmn ↦ ?_) hφ
-  refine (eLpNorm_congr_norm_ae aestronglyMeasurable_const (by fun_prop)
-    (ae_of_all _ fun _ ↦ ?_)).le
-  rw [Pi.sub_apply, ← dist_eq_norm, lp.dist_single_one_eq_sqrt_two hmn.symm,
-    Real.norm_of_nonneg (by positivity)]
+  have : NeZero (ν.restrict B) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
+  exact fun h ↦ not_exists_tendsto_eLpNorm_const_sub (x := fun n ↦ lp.single 2 n 1) hp
+    (Real.sqrt_pos.2 two_pos)
+    (fun _ _ hmn ↦ ((dist_eq_norm _ _).symm.trans (lp.dist_single_one_eq_sqrt_two hmn)).ge)
+    ⟨φ, hφ, v, h⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
