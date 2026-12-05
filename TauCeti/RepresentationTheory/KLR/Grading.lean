@@ -426,17 +426,6 @@ private theorem liftGen_dot_succ_mul_crossing_mul (r : Fin (n - 1)) (i : Fin n �
   · simpa only [map_mul, map_add, coeAlgHom_liftGen, mkAlgHom_dot, mkAlgHom_crossing,
       mkAlgHom_idempotent, apply_ite, map_one, map_zero] using y_mul_psi r i
 
-private theorem vec2_liftGen_dot (a b : Fin n) :
-    ![liftGen P n (.dot a), liftGen P n (.dot b)] = fun t => liftGen P n (.dot (![a, b] t)) := by
-  funext t
-  fin_cases t <;> rfl
-
-private theorem vec3_liftGen_dot (a b c : Fin n) :
-    ![liftGen P n (.dot a), liftGen P n (.dot b), liftGen P n (.dot c)] =
-      fun t => liftGen P n (.dot (![a, b, c] t)) := by
-  funext t
-  fin_cases t <;> rfl
-
 /-- For homogeneous parameters, the quadratic relation polynomial at two lifted dots, followed by
 a lifted idempotent, has twice the crossing degree of the colours of the two strands. -/
 private theorem orderedProdEval_Q_mul_mem (hP : P.IsHomogeneous) (x : Fin 2 → Fin n)
@@ -490,7 +479,8 @@ private theorem liftGen_crossing_mul_crossing_mul (hP : P.IsHomogeneous) (r : Fi
   have hL := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
     (.crossing r)
   refine eq_of_mem_summand (by rw [mul_assoc]; exact hL.mem) ?_ rfl ?_
-  · rw [vec2_liftGen_dot]
+  · rw [show ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1, by omega⟩)] = _ from
+      FinVec.map_eq (fun a => liftGen P n (.dot a)) ![_, _]]
     refine mem_summand_of_eq (orderedProdEval_Q_mul_mem hP _ i) ?_
     simp [target, A.crossingDegree_comm (i ⟨r + 1, by omega⟩)]
     ring
@@ -535,7 +525,9 @@ private theorem liftGen_braid_mul (hP : P.IsHomogeneous) {r s : Fin (n - 1)}
       Equiv.swap_apply_left, Equiv.swap_apply_right, e₁, e₂]
     ring
   · split_ifs with hac
-    · rw [vec3_liftGen_dot]
+    · rw [show ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1 + 1, by omega⟩),
+          liftGen P n (.dot ⟨r + 1, by omega⟩)] = _ from
+        FinVec.map_eq (fun a => liftGen P n (.dot a)) ![_, _, _]]
       refine mem_summand_of_eq (orderedProdEval_braidPolynomial_mul_mem hP _ i hac.symm) ?_
       simp [target, e₁, e₂, ← hac, A.crossingDegree_comm (i ⟨r + 1, by omega⟩)]
       ring
@@ -589,16 +581,8 @@ theorem isInternal_gradedPiece (hP : P.IsHomogeneous) :
     rw [mkAlgHom_idempotent] at h
     rw [colouredGenerator, map_mul, decomposeAlgHom_mkAlgHom, h]
     exact liftGen_mul_mem g i
-  let := _root_.GradedAlgebra.ofAlgHom (gradedPiece P n) (decomposeAlgHom hP)
-    (coeAlgHom_comp_decomposeAlgHom hP) fun d a =>
-      TauCeti.GradedAlgebra.algHom_apply_of_mem_wordSpan (decomposeAlgHom hP)
-        (AlgHom.congr_fun (coeAlgHom_comp_decomposeAlgHom hP)) hf a.property
-  exact DirectSum.Decomposition.isInternal _
-
-/-- The parameter family obtained by deleting coefficients of the wrong weight is homogeneous,
-so its quiver Hecke algebra carries the grading instance. -/
-instance : Fact P.homogeneousPart.IsHomogeneous :=
-  ⟨P.isHomogeneous_homogeneousPart⟩
+  exact TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom _ _ (decomposeAlgHom hP)
+    (coeAlgHom_comp_decomposeAlgHom hP) hf
 
 variable [Fact P.IsHomogeneous]
 
