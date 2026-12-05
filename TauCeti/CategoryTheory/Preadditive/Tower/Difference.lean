@@ -236,7 +236,7 @@ lemma towerSum_sub_towerSum_comp {n a b : ℕ} (hna : n ≤ a) (hab : a ≤ b)
 variable {F} in
 /-- `towerSum` is natural in morphisms of towers. -/
 @[reassoc]
-lemma map_comp_towerSum {G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ G.obj (op n)]
+lemma towerSum_naturality {G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ G.obj (op n)]
     (α : F ⟶ G) (n a b : ℕ) :
     Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerSum n a b =
       F.towerSum n a b ≫ α.app (op n) := by
