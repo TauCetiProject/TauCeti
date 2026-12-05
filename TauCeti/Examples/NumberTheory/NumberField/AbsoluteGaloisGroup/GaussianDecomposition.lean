@@ -42,16 +42,10 @@ variable {ι : AlgebraicClosure ℚ} (hι : ι ^ 2 = -1) {v : HeightOneSpectrum 
   {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
 
 include hι in
-/-- A square root of `-1` is integral. -/
-theorem isIntegral : IsIntegral (𝓞 ℚ) ι :=
-  IsIntegral.of_pow four_pos
-    ((TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one hι).pow_eq_one ▸ isIntegral_one)
-
-include hι in
 /-- `ι` lies in the integral closure `O` of `𝓞 ℚ` in `ℚ^alg`. -/
 private theorem exists_coe_eq :
     ∃ x : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ), (x : AlgebraicClosure ℚ) = ι :=
-  ⟨⟨ι, isIntegral hι⟩, rfl⟩
+  ⟨⟨ι, TauCeti.isIntegral_of_sq_eq_neg_one hι⟩, rfl⟩
 
 include hQv in
 /-- Above a prime `p ≠ 2`, no power of `2` lies in `Q`. -/
@@ -95,12 +89,6 @@ theorem apply_eq_pow_of_isArithFrobAtIntegralPrime (hp : Ideal.absNorm v.asIdeal
   rw [hQv, ← Ideal.absNorm_eq_natCard] at hσx
   simpa [hxι] using hσx
 
-include hι in
-/-- `ι ^ p = ι` exactly when `p ≡ 1 mod 4`. -/
-theorem pow_eq_self_iff (p : ℕ) : ι ^ p = ι ↔ p % 4 = 1 := by
-  have h := TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one hι
-  simpa [← h.eq_orderOf] using (h.isOfFinOrder four_ne_zero).pow_inj_mod (n := p) (m := 1)
-
 include hι hQv in
 /-- **The decomposition group fixes `√-1` exactly above the primes `p ≡ 1 mod 4`**, for `p` odd. -/
 theorem forall_mem_decompositionGroup_apply_eq_iff [Q.IsPrime]
@@ -110,7 +98,8 @@ theorem forall_mem_decompositionGroup_apply_eq_iff [Q.IsPrime]
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   obtain ⟨σ₀, hσ₀⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  rw [← pow_eq_self_iff hι, ← apply_eq_pow_of_isArithFrobAtIntegralPrime hι hQv hp hσ₀]
+  rw [← TauCeti.pow_eq_self_iff_of_sq_eq_neg_one hι,
+    ← apply_eq_pow_of_isArithFrobAtIntegralPrime hι hQv hp hσ₀]
   refine ⟨fun h ↦ h σ₀ (IsArithFrobAt.mem_stabilizer hσ₀), fun h σ hσ ↦ ?_⟩
   -- The stabilizer of `ι` is an open, hence closed, subgroup containing `σ₀` and `I_Q`.
   let H : Subgroup (Field.absoluteGaloisGroup ℚ) := MulAction.stabilizer Γ ι
