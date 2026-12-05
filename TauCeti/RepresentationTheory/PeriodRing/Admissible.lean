@@ -121,14 +121,6 @@ theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
       TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g) x :=
   (rfl)
 
-/-- The diagonal action `ρ.periodAction B g` factors as `(ρ g).baseChange B` after acting on the
-left tensor factor by `g`. -/
-theorem periodAction_apply_eq_baseChange_rTensor (g : G) (x : B ⊗[F] V) :
-    ρ.periodAction B g x =
-      (ρ g).baseChange B ((MulSemiringAction.toAlgHom F B g).toLinearMap.rTensor V x) := by
-  rw [periodAction_apply, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-    ← LinearMap.baseChange_eq_lTensor]
-
 /-- The identity acts trivially on `B ⊗[F] V`. -/
 @[simp]
 theorem periodAction_one_apply (x : B ⊗[F] V) : ρ.periodAction B 1 x = x := by
