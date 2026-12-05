@@ -53,6 +53,8 @@ comparison with `IsAlteration` requires an irreducible source.
 * `AlgebraicGeometry.Scheme.Hom.isFiniteOverGenericPoints_iff_forall_finite_preimage_singleton`:
   for morphisms locally of finite type, it says that the fibres over the component-generic
   points are finite sets.
+* `Scheme.Hom.IsFiniteOverGenericPoints.pullback_fst_comp_comp`: finiteness over the generic
+  points passes to fibre products `X ×_Z Y` of morphisms over the base, whatever `Z` is.
 * `Scheme.Hom.isFiniteOverGenericPoints_of_isFinite_morphismRestrict`: a morphism finite over an
   open subscheme containing the component-generic points is finite over the generic points.
 * `Scheme.Hom.isFiniteOverGenericPoints_iff_exists_isFinite_morphismRestrict`:
@@ -187,6 +189,42 @@ theorem IsFiniteOverGenericPoints.of_comp_of_isMaximallyDominating
   have := ((f ≫ g).isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField.mp
     hfg) (g y) (g.isMaximallyDominating_iff.mp hg y hy)
   exact f.isFinite_fiberToSpecResidueField_of_comp g y
+
+/-- An immersion is finite over the generic points of its target: being injective, it has at
+most one point over each point of its target. -/
+theorem isFiniteOverGenericPoints_of_isImmersion (f : X ⟶ Y) [IsImmersion f] :
+    f.IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff_forall_finite_preimage_singleton]
+  exact fun y _ ↦ (Set.subsingleton_singleton.preimage f.isEmbedding.injective).finite
+
+/-- **Fibre products.** If `f : X ⟶ Z` and `g : Y ⟶ Z` are finite over the generic points of
+`Z`, so is the fibre product `X ×_Z Y ⟶ Z`. -/
+theorem IsFiniteOverGenericPoints.pullback_fst_comp {f : X ⟶ Z} {g : Y ⟶ Z}
+    (hf : f.IsFiniteOverGenericPoints) (hg : g.IsFiniteOverGenericPoints) :
+    (pullback.fst f g ≫ f).IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff] at hf hg ⊢
+  have hX := IsPullback.of_hasPullback f Z.fromGenericPointScheme
+  -- Over the generic points, `X ×_S Y` maps to the base change of `X` by the base change of `g`.
+  have hM := (IsPullback.of_bot'
+    (IsPullback.of_hasPullback (pullback.fst f g ≫ f) Z.fromGenericPointScheme) hX).paste_horiz
+    (IsPullback.of_hasPullback f g).flip
+  rw [hX.w] at hM
+  have hu := MorphismProperty.of_isPullback
+    (IsPullback.of_right' hM (IsPullback.of_hasPullback g Z.fromGenericPointScheme)) hg
+  have h := MorphismProperty.comp_mem _ _ _ hu hf
+  rwa [IsPullback.lift_snd] at h
+
+/-- **Relative fibre products.** Let `f : X ⟶ Z` and `g : Y ⟶ Z` be morphisms over `c : Z ⟶ W`
+such that `f ≫ c` and `g ≫ c` are locally of finite type and finite over the generic points of
+`W`. Then the fibre product `X ×_Z Y ⟶ W` is finite over the generic points of `W`. No condition
+on `c` is needed, since `X ×_Z Y ⟶ X ×_W Y` is an immersion. -/
+theorem IsFiniteOverGenericPoints.pullback_fst_comp_comp {W : Scheme.{u}} {f : X ⟶ Z}
+    {g : Y ⟶ Z} {c : Z ⟶ W} [LocallyOfFiniteType (f ≫ c)] [LocallyOfFiniteType (g ≫ c)]
+    (hf : (f ≫ c).IsFiniteOverGenericPoints) (hg : (g ≫ c).IsFiniteOverGenericPoints) :
+    (pullback.fst f g ≫ f ≫ c).IsFiniteOverGenericPoints := by
+  have h := (hf.pullback_fst_comp hg).comp
+    (pullback.mapDesc f g c).isFiniteOverGenericPoints_of_isImmersion
+  rwa [pullback.mapDesc, pullback.lift_fst_assoc, Category.comp_id] at h
 
 /-- A morphism that is finite over an open subscheme of its target containing every
 component-generic point is finite over the generic points of its target. -/
