@@ -55,12 +55,14 @@ theorem mk_mem_iff_lt_durfeeSize (μ : YoungDiagram) (i : ℕ) :
   refine ⟨fun hi ↦ lt_of_not_ge fun h ↦ ?_, fun hi ↦ not_not.mp (Nat.find_min _ hi)⟩
   exact Nat.find_spec (exists_notMem_diag μ) (μ.up_left_mem h h hi)
 
-private theorem mem_of_lt_durfeeSize {μ : YoungDiagram} {i j : ℕ}
+/-- Every cell in the Durfee square belongs to the diagram. -/
+theorem mk_mem_of_lt_durfeeSize {μ : YoungDiagram} {i j : ℕ}
     (hi : i < μ.durfeeSize) (hj : j < μ.durfeeSize) : (i, j) ∈ μ := by
   have hmax := (μ.mk_mem_iff_lt_durfeeSize (max i j)).mpr (max_lt hi hj)
   exact μ.up_left_mem (le_max_left _ _) (le_max_right _ _) hmax
 
-private theorem notMem_of_durfeeSize_le {μ : YoungDiagram} {i j : ℕ}
+/-- A cell weakly southeast of the first missing diagonal cell is outside the diagram. -/
+theorem mk_notMem_of_durfeeSize_le {μ : YoungDiagram} {i j : ℕ}
     (hi : μ.durfeeSize ≤ i) (hj : μ.durfeeSize ≤ j) : (i, j) ∉ μ := by
   intro hij
   exact (lt_irrefl _) ((μ.mk_mem_iff_lt_durfeeSize _).mp (μ.up_left_mem hi hj hij))
@@ -76,14 +78,40 @@ private def rightShift (d : ℕ) : (ℕ × ℕ) ↪ (ℕ × ℕ) :=
 private theorem rowShift_apply (d : ℕ) (c : ℕ × ℕ) :
     rowShift d c = (d + c.1, c.2) := rfl
 
-private theorem rightShift_apply (d : ℕ) (c : ℕ × ℕ) :
-    rightShift d c = (c.2, d + c.1) := rfl
+private theorem mem_map_rowShift {s : Finset (ℕ × ℕ)} {d i j : ℕ} :
+    (i, j) ∈ s.map (rowShift d) ↔ d ≤ i ∧ (i - d, j) ∈ s := by
+  rw [mem_map]
+  constructor
+  · rintro ⟨⟨k, l⟩, hkl, h⟩
+    rw [rowShift_apply] at h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    exact ⟨Nat.le_add_right _ _, by simpa only [Nat.add_sub_cancel_left] using hkl⟩
+  · rintro ⟨hi, h⟩
+    exact ⟨(i - d, j), h, by simp only [rowShift_apply, Nat.add_sub_of_le hi]⟩
 
-private theorem dropRows_width_le {μ : YoungDiagram} {d : ℕ} (h : (d, d) ∉ μ) :
-    (μ.dropRows d).rowLen 0 ≤ d := by
-  apply Nat.le_of_not_gt
-  intro hd
-  exact h (by simpa only [Nat.add_zero] using mem_dropRows.mp (mem_iff_lt_rowLen.mpr hd))
+private theorem mem_map_rightShift {s : Finset (ℕ × ℕ)} {d i j : ℕ} :
+    (i, j) ∈ s.map (rightShift d) ↔ d ≤ j ∧ (j - d, i) ∈ s := by
+  rw [rightShift, ← map_map, mem_map_equiv]
+  exact mem_map_rowShift
+
+private def durfeeTail (μ : YoungDiagram) (d : ℕ) (h : (d, d) ∉ μ) :
+    {a : YoungDiagram // a.rowLen 0 ≤ d} :=
+  ⟨ofRowLens (μ.rowLens.drop d) ((List.sortedGE_iff_pairwise.mp μ.rowLens_sorted).drop.sortedGE), by
+    refine le_of_not_gt fun hd ↦ h ?_
+    obtain ⟨_, hd'⟩ := mem_ofRowLens.mp (mem_iff_lt_rowLen.mpr hd)
+    exact mem_iff_lt_rowLen.mpr (by
+      simpa only [List.getElem_drop, Nat.add_zero, get_rowLens] using hd')⟩
+
+private theorem mem_durfeeTail {μ : YoungDiagram} {d i j : ℕ} {h : (d, d) ∉ μ} :
+    (i, j) ∈ (durfeeTail μ d h).val ↔ (d + i, j) ∈ μ := by
+  rw [durfeeTail, mem_ofRowLens]
+  simp only [List.length_drop, length_rowLens, List.getElem_drop, get_rowLens]
+  constructor
+  · rintro ⟨_, hj⟩
+    exact mem_iff_lt_rowLen.mpr hj
+  · intro hm
+    have hi := lt_colLen_zero_of_mem hm
+    exact ⟨by omega, mem_iff_lt_rowLen.mp hm⟩
 
 private theorem snd_lt_of_mem_of_width_le {μ : YoungDiagram} {d : ℕ}
     (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
@@ -95,24 +123,7 @@ private def glueCells (d : ℕ) (a b : YoungDiagram) : Finset (ℕ × ℕ) :=
 private theorem mem_glueCells {d : ℕ} {a b : YoungDiagram} {i j : ℕ} :
     (i, j) ∈ glueCells d a b ↔
       (i < d ∧ j < d) ∨ (d ≤ j ∧ (j - d, i) ∈ a) ∨ (d ≤ i ∧ (i - d, j) ∈ b) := by
-  simp only [glueCells, mem_union, mem_cells, mem_rect, mem_map]
-  refine or_congr Iff.rfl (or_congr ?_ ?_)
-  · constructor
-    · rintro ⟨⟨k, l⟩, hkl, h⟩
-      rw [rightShift_apply] at h
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-      exact ⟨Nat.le_add_right _ _, by simpa only [Nat.add_sub_cancel_left] using hkl⟩
-    · rintro ⟨hj, h⟩
-      refine ⟨(j - d, i), h, ?_⟩
-      rw [rightShift_apply, Prod.fst, Prod.snd, Nat.add_sub_of_le hj]
-  · constructor
-    · rintro ⟨⟨k, l⟩, hkl, h⟩
-      rw [rowShift_apply] at h
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-      exact ⟨Nat.le_add_right _ _, by simpa only [Nat.add_sub_cancel_left] using hkl⟩
-    · rintro ⟨hi, h⟩
-      refine ⟨(i - d, j), h, ?_⟩
-      rw [rowShift_apply, Prod.fst, Prod.snd, Nat.add_sub_of_le hi]
+  simp only [glueCells, mem_union, mem_map_rightShift, mem_map_rowShift, mem_cells, mem_rect]
 
 private theorem isLowerSet_glueCells {d : ℕ} {a b : YoungDiagram}
     (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) : IsLowerSet (glueCells d a b : Set (ℕ × ℕ)) := by
@@ -156,12 +167,10 @@ private theorem durfeeSize_glue {d : ℕ} {a b : YoungDiagram}
   exact eq_of_forall_lt_iff fun k ↦
     ((durfeeGlue d a b ha hb).mk_mem_iff_lt_durfeeSize k).symm.trans (he k)
 
-private theorem dropRows_durfeeGlue {d : ℕ} {a b : YoungDiagram}
-    (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) :
-    (durfeeGlue d a b ha hb).dropRows d = b := by
-  apply SetLike.ext
-  rintro ⟨i, j⟩
-  rw [mem_dropRows, mem_durfeeGlue]
+private theorem add_mem_durfeeGlue_iff {d : ℕ} {a b : YoungDiagram}
+    (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) {i j : ℕ} :
+    (d + i, j) ∈ durfeeGlue d a b ha hb ↔ (i, j) ∈ b := by
+  rw [mem_durfeeGlue]
   refine ⟨fun h ↦ ?_, fun h ↦ Or.inr (Or.inr ⟨Nat.le_add_right _ _, by simpa using h⟩)⟩
   rcases h with ⟨h, _⟩ | ⟨_, h⟩ | ⟨_, h⟩
   · omega
@@ -169,12 +178,10 @@ private theorem dropRows_durfeeGlue {d : ℕ} {a b : YoungDiagram}
     omega
   · simpa using h
 
-private theorem dropRows_transpose_durfeeGlue {d : ℕ} {a b : YoungDiagram}
-    (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) :
-    (durfeeGlue d a b ha hb).transpose.dropRows d = a := by
-  apply SetLike.ext
-  rintro ⟨i, j⟩
-  rw [mem_dropRows, mem_transpose, Prod.swap_prod_mk, mem_durfeeGlue]
+private theorem mem_add_durfeeGlue_iff {d : ℕ} {a b : YoungDiagram}
+    (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) {i j : ℕ} :
+    (j, d + i) ∈ durfeeGlue d a b ha hb ↔ (i, j) ∈ a := by
+  rw [mem_durfeeGlue]
   refine ⟨fun h ↦ ?_, fun h ↦ Or.inr (Or.inl ⟨Nat.le_add_right _ _, by simpa using h⟩)⟩
   rcases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩
   · omega
@@ -182,38 +189,40 @@ private theorem dropRows_transpose_durfeeGlue {d : ℕ} {a b : YoungDiagram}
   · have := snd_lt_of_mem_of_width_le hb h
     omega
 
-private def durfeeSplit (μ : YoungDiagram) :
-    Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d} :=
+/-- A square size together with two diagrams whose row lengths are bounded by that size. -/
+abbrev DurfeeDiagramData :=
+  Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d}
+
+private def durfeeSplit (μ : YoungDiagram) : DurfeeDiagramData :=
   let d := μ.durfeeSize
-  have h : (d, d) ∉ μ := notMem_of_durfeeSize_le le_rfl le_rfl
+  have h : (d, d) ∉ μ := mk_notMem_of_durfeeSize_le le_rfl le_rfl
   have ht : (d, d) ∉ μ.transpose := by
     simpa only [mem_transpose, Prod.swap_prod_mk] using h
-  ⟨d, ⟨⟨μ.transpose.dropRows d, dropRows_width_le ht⟩,
-    ⟨μ.dropRows d, dropRows_width_le h⟩⟩⟩
+  ⟨d, durfeeTail μ.transpose d ht, durfeeTail μ d h⟩
 
 private theorem durfeeSplit_fst (μ : YoungDiagram) :
     (durfeeSplit μ).1 = μ.durfeeSize := rfl
 
-private theorem durfeeSplit_left_val (μ : YoungDiagram) :
-    (durfeeSplit μ).2.1.val = μ.transpose.dropRows μ.durfeeSize := rfl
+private theorem durfeeSplit_mem_right_iff (μ : YoungDiagram) (i j : ℕ) :
+    (i, j) ∈ (durfeeSplit μ).2.1.val ↔ (j, μ.durfeeSize + i) ∈ μ := by
+  simp only [durfeeSplit, mem_durfeeTail, mem_transpose, Prod.swap_prod_mk]
 
-private theorem durfeeSplit_right_val (μ : YoungDiagram) :
-    (durfeeSplit μ).2.2.val = μ.dropRows μ.durfeeSize := rfl
+private theorem durfeeSplit_mem_below_iff (μ : YoungDiagram) (i j : ℕ) :
+    (i, j) ∈ (durfeeSplit μ).2.2.val ↔ (μ.durfeeSize + i, j) ∈ μ := by
+  simp only [durfeeSplit, mem_durfeeTail]
 
-private def durfeeJoin
-    (p : Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d}) :
-    YoungDiagram :=
+private def durfeeJoin (p : DurfeeDiagramData) : YoungDiagram :=
   durfeeGlue p.1 p.2.1.val p.2.2.val p.2.1.property p.2.2.property
 
 private theorem durfeeJoin_split (μ : YoungDiagram) : durfeeJoin (durfeeSplit μ) = μ := by
   let d := μ.durfeeSize
   apply SetLike.ext
   rintro ⟨i, j⟩
-  dsimp only [durfeeJoin, durfeeSplit]
-  simp only [mem_durfeeGlue, mem_dropRows, mem_transpose, Prod.swap_prod_mk]
+  simp only [durfeeJoin, mem_durfeeGlue, durfeeSplit_fst,
+    durfeeSplit_mem_right_iff, durfeeSplit_mem_below_iff]
   constructor
   · rintro (⟨hi, hj⟩ | ⟨hj, h⟩ | ⟨hi, h⟩)
-    · exact mem_of_lt_durfeeSize hi hj
+    · exact mk_mem_of_lt_durfeeSize hi hj
     · rwa [Nat.add_sub_of_le hj] at h
     · rwa [Nat.add_sub_of_le hi] at h
   · intro h
@@ -225,10 +234,9 @@ private theorem durfeeJoin_split (μ : YoungDiagram) : durfeeJoin (durfeeSplit �
     · have hi' : d ≤ i := Nat.le_of_not_gt hi
       by_cases hj : j < d
       · exact Or.inr (Or.inr ⟨hi', by rwa [Nat.add_sub_of_le hi']⟩)
-      · exact (notMem_of_durfeeSize_le hi' (Nat.le_of_not_gt hj) h).elim
+      · exact (mk_notMem_of_durfeeSize_le hi' (Nat.le_of_not_gt hj) h).elim
 
-private theorem durfeeData_ext
-    {p q : Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d}}
+private theorem durfeeData_ext {p q : DurfeeDiagramData}
     (hd : p.1 = q.1) (ha : p.2.1.val = q.2.1.val) (hb : p.2.2.val = q.2.2.val) :
     p = q := by
   rcases p with ⟨d, a, b⟩
@@ -237,22 +245,19 @@ private theorem durfeeData_ext
   congr 1
   exact Prod.ext (Subtype.ext ha) (Subtype.ext hb)
 
-private theorem durfeeSplit_join
-    (p : Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d}) :
+private theorem durfeeSplit_join (p : DurfeeDiagramData) :
     durfeeSplit (durfeeJoin p) = p := by
   have hd : (durfeeJoin p).durfeeSize = p.1 := durfeeSize_glue _ _
   refine durfeeData_ext ((durfeeSplit_fst _).trans hd) ?_ ?_
-  · rw [durfeeSplit_left_val, hd]
-    exact dropRows_transpose_durfeeGlue _ _
-  · rw [durfeeSplit_right_val, hd]
-    exact dropRows_durfeeGlue _ _
+  · exact SetLike.ext fun ⟨i, j⟩ ↦ by
+      rw [durfeeSplit_mem_right_iff, hd, durfeeJoin, mem_add_durfeeGlue_iff]
+  · exact SetLike.ext fun ⟨i, j⟩ ↦ by
+      rw [durfeeSplit_mem_below_iff, hd, durfeeJoin, add_mem_durfeeGlue_iff]
 
 /-- Cut a Young diagram into its Durfee square, the transposed diagram to its right, and
 the diagram below it. Each of the latter two diagrams has first row of length at most the
 side of the square. -/
-def durfeeDissection :
-    YoungDiagram ≃
-      Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d} where
+def durfeeDissection : YoungDiagram ≃ DurfeeDiagramData where
   toFun := durfeeSplit
   invFun := durfeeJoin
   left_inv := durfeeJoin_split
@@ -261,8 +266,7 @@ def durfeeDissection :
 private theorem durfeeDissection_apply (μ : YoungDiagram) :
     durfeeDissection μ = durfeeSplit μ := rfl
 
-private theorem durfeeDissection_symm_apply
-    (p : Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d}) :
+private theorem durfeeDissection_symm_apply (p : DurfeeDiagramData) :
     durfeeDissection.symm p = durfeeGlue p.1 p.2.1.val p.2.2.val p.2.1.property p.2.2.property :=
   rfl
 
@@ -275,20 +279,19 @@ theorem durfeeDissection_fst (μ : YoungDiagram) : (durfeeDissection μ).1 = μ.
 @[simp]
 theorem durfeeDissection_mem_right_iff (μ : YoungDiagram) (i j : ℕ) :
     (i, j) ∈ (durfeeDissection μ).2.1.val ↔ (j, μ.durfeeSize + i) ∈ μ := by
-  rw [durfeeDissection_apply, durfeeSplit_left_val, mem_dropRows, mem_transpose, Prod.swap_prod_mk]
+  rw [durfeeDissection_apply, durfeeSplit_mem_right_iff]
 
 /-- A cell of the lower part corresponds to a cell below the square. -/
 @[simp]
 theorem durfeeDissection_mem_below_iff (μ : YoungDiagram) (i j : ℕ) :
     (i, j) ∈ (durfeeDissection μ).2.2.val ↔ (μ.durfeeSize + i, j) ∈ μ := by
-  rw [durfeeDissection_apply, durfeeSplit_right_val, mem_dropRows]
+  rw [durfeeDissection_apply, durfeeSplit_mem_below_iff]
 
 /-- The cells of the reconstructed diagram are exactly the cells of the square and of
 the two shifted pieces. -/
 @[simp]
-theorem durfeeDissection_symm_mem_iff
-    (p : Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d})
-    (i j : ℕ) : (i, j) ∈ durfeeDissection.symm p ↔
+theorem durfeeDissection_symm_mem_iff (p : DurfeeDiagramData) (i j : ℕ) :
+    (i, j) ∈ durfeeDissection.symm p ↔
       (i < p.1 ∧ j < p.1) ∨ (p.1 ≤ j ∧ (j - p.1, i) ∈ p.2.1.val) ∨
         (p.1 ≤ i ∧ (i - p.1, j) ∈ p.2.2.val) := by
   rw [durfeeDissection_symm_apply, mem_durfeeGlue]
@@ -297,22 +300,16 @@ private theorem card_durfeeGlue {d : ℕ} {a b : YoungDiagram}
     (ha : a.rowLen 0 ≤ d) (hb : b.rowLen 0 ≤ d) :
     (durfeeGlue d a b ha hb).cells.card = d ^ 2 + a.cells.card + b.cells.card := by
   have h₁ : Disjoint (rect d d).cells (a.cells.map (rightShift d)) := by
-    refine Finset.disjoint_left.mpr fun _ hSq hRight ↦ ?_
-    obtain ⟨⟨i, j⟩, _, rfl⟩ := mem_map.mp hRight
-    have hlt : d + i < d := (mem_rect.mp ((mem_cells _).mp hSq)).2
-    exact Nat.not_lt_of_ge (Nat.le_add_right _ _) hlt
+    refine Finset.disjoint_left.mpr fun ⟨i, j⟩ hSq hRight ↦ ?_
+    exact (not_lt_of_ge (mem_map_rightShift.mp hRight).1) (mem_rect.mp ((mem_cells _).mp hSq)).2
   have h₂ : Disjoint (rect d d).cells (b.cells.map (rowShift d)) := by
-    refine Finset.disjoint_left.mpr fun _ hSq hBelow ↦ ?_
-    obtain ⟨⟨i, j⟩, _, rfl⟩ := mem_map.mp hBelow
-    have hlt : d + i < d := (mem_rect.mp ((mem_cells _).mp hSq)).1
-    exact Nat.not_lt_of_ge (Nat.le_add_right _ _) hlt
+    refine Finset.disjoint_left.mpr fun ⟨i, j⟩ hSq hBelow ↦ ?_
+    exact (not_lt_of_ge (mem_map_rowShift.mp hBelow).1) (mem_rect.mp ((mem_cells _).mp hSq)).1
   have h₃ : Disjoint (a.cells.map (rightShift d)) (b.cells.map (rowShift d)) := by
-    refine Finset.disjoint_left.mpr fun _ hRight hBelow ↦ ?_
-    obtain ⟨⟨i, j⟩, haMem, rfl⟩ := mem_map.mp hRight
-    obtain ⟨⟨k, l⟩, _, he⟩ := mem_map.mp hBelow
-    have hj : j < d := snd_lt_of_mem_of_width_le ha ((mem_cells _).mp haMem)
-    have hEq : d + k = j := congrArg Prod.fst he
-    omega
+    refine Finset.disjoint_left.mpr fun ⟨i, j⟩ hRight hBelow ↦ ?_
+    have haMem := (mem_cells _).mp (mem_map_rightShift.mp hRight).2
+    have hi : i < d := snd_lt_of_mem_of_width_le ha haMem
+    exact (not_lt_of_ge (mem_map_rowShift.mp hBelow).1) hi
   rw [cells_durfeeGlue, glueCells, card_union_of_disjoint (disjoint_union_right.mpr ⟨h₁, h₂⟩),
     card_union_of_disjoint h₃, card_map, card_map, cells_rect, card_product, card_range,
     pow_two, Nat.add_assoc]
@@ -356,13 +353,26 @@ private theorem colLen_zero_durfeeGlue {d : ℕ} {a b : YoungDiagram}
     (durfeeGlue d a b ha hb).colLen 0 = d + b.colLen 0 := by
   rw [← rowLen_transpose, durfeeGlue_transpose, rowLen_zero_durfeeGlue]
 
+/-- The first row extends past the square by one cell per row of the transposed right part. -/
+theorem rowLen_zero_eq_durfeeSize_add (μ : YoungDiagram) :
+    μ.rowLen 0 = μ.durfeeSize + (durfeeDissection μ).2.1.val.colLen 0 := by
+  conv_lhs => rw [← durfeeDissection.symm_apply_apply μ, durfeeDissection_symm_apply]
+  rw [rowLen_zero_durfeeGlue]
+  exact congrArg (· + _) (durfeeDissection_fst μ)
+
+/-- The first column extends past the square by one cell per row of the lower part. -/
+theorem colLen_zero_eq_durfeeSize_add (μ : YoungDiagram) :
+    μ.colLen 0 = μ.durfeeSize + (durfeeDissection μ).2.2.val.colLen 0 := by
+  conv_lhs => rw [← durfeeDissection.symm_apply_apply μ, durfeeDissection_symm_apply]
+  rw [colLen_zero_durfeeGlue]
+  exact congrArg (· + _) (durfeeDissection_fst μ)
+
 /-- The rank, the first row length minus the first column length, is the difference of the
 first column lengths of the transposed right part and the lower part. -/
 theorem rowLen_zero_sub_colLen_zero_eq_durfeeDissection (μ : YoungDiagram) :
     (μ.rowLen 0 : ℤ) - μ.colLen 0 =
       ((durfeeDissection μ).2.1.val.colLen 0 : ℤ) - (durfeeDissection μ).2.2.val.colLen 0 := by
-  conv_lhs => rw [← durfeeDissection.symm_apply_apply μ, durfeeDissection_symm_apply]
-  rw [rowLen_zero_durfeeGlue, colLen_zero_durfeeGlue]
+  rw [rowLen_zero_eq_durfeeSize_add μ, colLen_zero_eq_durfeeSize_add μ]
   push_cast
   omega
 

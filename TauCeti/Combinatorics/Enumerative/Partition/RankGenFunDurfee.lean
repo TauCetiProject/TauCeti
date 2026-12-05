@@ -40,9 +40,6 @@ open YoungDiagram
 
 namespace Nat.Partition
 
-private abbrev DurfeeDiagramData :=
-  Σ d : ℕ, {a : YoungDiagram // a.rowLen 0 ≤ d} × {b : YoungDiagram // b.rowLen 0 ≤ d}
-
 private abbrev DurfeePartitionData :=
   Σ _ : ℕ, Σ k : ℕ × ℕ, k.1.Partition × k.2.Partition
 
@@ -151,24 +148,9 @@ private theorem coeff_rankGenFun_eq_durfeePartitionIndex {R : Type*} [Semiring R
     rw [erase_durfeePartitionData, ofPartition_toPartition, hμ]
     simp only [eraseDurfeeDiagramData, eraseDurfeePartitionData, z]
   · intro p _
-    simp only [durfeePartitionWeight, durfeePartitionData, rank_def,
-      ← rowLen_zero_ofPartition p, ← colLen_zero_ofPartition p, hrank,
-      ← colLen_zero_ofPartition ((e (ofPartition p)).2.1.val.toPartition rfl),
-      ← colLen_zero_ofPartition ((e (ofPartition p)).2.2.val.toPartition rfl),
-      ofPartition_toPartition]
-
-private theorem coeff_rankGenFun_eq_dissection {R : Type*} [Semiring R] (n : ℕ) :
-    coeff n (rankGenFun R) =
-      ∑ d ∈ range (n + 1), if d ^ 2 ≤ n then
-        ∑ k ∈ antidiagonal (n - d ^ 2),
-          ∑ a ∈ restricted k.1 (· ≤ d), ∑ b ∈ restricted k.2 (· ≤ d),
-            (T ((a.parts.card : ℤ) - b.parts.card) : R[T;T⁻¹])
-        else 0 := by
-  calc
-    coeff n (rankGenFun R) = ∑ z ∈ durfeePartitionIndex n,
-        (durfeePartitionWeight z : R[T;T⁻¹]) :=
-      coeff_rankGenFun_eq_durfeePartitionIndex n
-    _ = _ := sum_durfeePartitionIndex n
+    simp only [durfeePartitionWeight, durfeePartitionData, toPartition_parts, Multiset.coe_card,
+      length_rowLens, rank_def]
+    rw [← rowLen_zero_ofPartition p, ← colLen_zero_ofPartition p, hrank]
 
 /-- The coefficient of the rank series splits over the Durfee-square size. The two bounded
 partitions carry weights `z` and `z⁻¹` per part, respectively. -/
@@ -177,7 +159,7 @@ theorem coeff_rankGenFun_eq_sum_boundedPartGenFun {R : Type*} [Semiring R] (n : 
       ∑ d ∈ range (n + 1),
         coeff n (X ^ (d ^ 2) * (boundedPartGenFun (T 1 : R[T;T⁻¹]) d *
           boundedPartGenFun (T (-1) : R[T;T⁻¹]) d)) := by
-  rw [coeff_rankGenFun_eq_dissection]
+  rw [coeff_rankGenFun_eq_durfeePartitionIndex, sum_durfeePartitionIndex]
   refine sum_congr rfl fun d _ ↦ ?_
   rw [coeff_X_pow_mul']
   by_cases hd : d ^ 2 ≤ n

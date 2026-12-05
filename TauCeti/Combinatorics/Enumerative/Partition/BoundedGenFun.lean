@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.Data.Finset.Finsupp
 import TauCeti.RingTheory.PowerSeries.Expand
 import Mathlib.Data.Finsupp.Multiset
 
@@ -66,7 +67,9 @@ private theorem parts_ofWeightedFinsuppAntidiag {k n : ℕ} {l : ℕ →₀ ℕ}
   have hi' := (mem_weightedFinsuppAntidiag.1 hl).1 ((Finsupp.mem_toMultiset _ _).1 hi)
   exact Nat.ne_of_gt (mem_Icc.1 hi').1
 
-private theorem sum_restricted_eq_sum_weightedFinsuppAntidiag {A : Type*} [AddCommMonoid A]
+/-- A sum weighted by the number of parts of bounded partitions can be indexed by their
+multiplicity functions, with total multiplicity equal to the number of parts. -/
+theorem sum_restricted_eq_sum_weightedFinsuppAntidiag {A : Type*} [AddCommMonoid A]
     (weight : ℕ → A) (k n : ℕ) :
     (∑ p ∈ restricted n (· ≤ k), weight p.parts.card) =
       ∑ l ∈ (Icc 1 k).weightedFinsuppAntidiag Nat.toPNat' n, weight (∑ i ∈ Icc 1 k, l i) := by
