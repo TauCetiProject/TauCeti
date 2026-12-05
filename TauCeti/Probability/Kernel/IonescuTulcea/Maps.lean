@@ -28,6 +28,12 @@ coordinate. -/
 def IicProdSucc (n : ℕ) : ((i : Iic n) → X i) × X (n + 1) ≃ᵐ ((i : Iic (n + 1)) → X i) :=
   (prodCongr (refl _) (piSingleton n)).trans (IicProdIoc n.le_succ)
 
+/-- `MeasurableEquiv.IicProdSucc` glues a prefix through time `n` and a last coordinate into a
+prefix through time `n + 1`. -/
+theorem coe_IicProdSucc (n : ℕ) :
+    ⇑(IicProdSucc (X := X) n) = fun p ↦ _root_.IicProdIoc n (n + 1) (p.1, piSingleton n p.2) :=
+  (rfl)
+
 /-- The inverse of `MeasurableEquiv.IicProdSucc` splits off the last coordinate. -/
 theorem coe_IicProdSucc_symm (n : ℕ) :
     ⇑(IicProdSucc (X := X) n).symm =
