@@ -23,9 +23,10 @@ manifolds. The opposite function `-f`, with the pseudo-gradient `-X` and the dua
 identity of boundary maps into an identification of complexes and of their (co)homology.
 
 The integral Morse cochain complex of `f`, and with it every complex and duality statement below,
-is built under the hypothesis `hsq` that the integral Morse boundary of `f` squares to zero. That
-hypothesis, which needs the orientations of the compactified spaces of index-two trajectories, is
-not proved in the library yet, so the results here are conditional on it.
+is built under the hypothesis `hsq` that the integral Morse boundary of `f` squares to zero. For a
+Morse–Smale pseudo-gradient that hypothesis holds: it is discharged by
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`.
 
 * **`∂² = 0` for `-f`.** The Morse boundary of `-f` squares to zero exactly when that of `f` does
   (`IsMorseSmale.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff`, in
@@ -292,8 +293,8 @@ theorem IsMorseSmale.signedMorseCochainComplex_d_comp_ofHom_signedCochainToNegCh
 for `i + k = n`, reading integral cochains of `f` as chains of `-f` identifies the Morse cohomology
 of `f` with coefficients in `R` in degree `i` with the Morse homology of `-f`, for the
 pseudo-gradient `-X` and the dual orientation data, with coefficients in `R` in degree `k`.
-This is conditional on the hypothesis `hsq` that the integral Morse boundary of `f` squares to
-zero, which builds both complexes and is not proved in the library yet. -/
+Both complexes are built from the hypothesis `hsq` that the integral Morse boundary of `f` squares
+to zero, which `IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary` provides. -/
 noncomputable def IsMorseSmale.signedMorseCohomologyEquivNegHomology {i k : ℕ}
     (hik : i + k = finrank ℝ E) :
     (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology i ≃ₗ[R]

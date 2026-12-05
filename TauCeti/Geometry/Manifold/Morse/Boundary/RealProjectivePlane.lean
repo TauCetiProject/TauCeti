@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.Signs
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
@@ -281,10 +282,8 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) (R : Type*) [Ring R] :
     hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 :=
-  have hw := isMorse_projectiveMomentFunction_iff.1 hf
-  IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_two
-    (hX.isMorseSmale_projectiveMomentFunction_real hw) (Module.finrank_fin_fun ℝ).le
-    (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0)
+  (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf))
+    |>.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
