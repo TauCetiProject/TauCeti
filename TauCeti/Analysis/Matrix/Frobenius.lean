@@ -104,15 +104,18 @@ and the inner product together.
   part `(X, Y) ↦ Re tr(X Yᴴ)` of the trace pairing as a symmetric positive-definite real bilinear
   form, equal to the real Frobenius inner product (`TauCeti.reTraceForm_eq_frobenius_real_inner`)
   and to a sum over the entries (`TauCeti.reTraceForm_eq_sum`).
-* `Matrix.norm_le_norm_one_add_mul_of_posSemidef_add_conjTranspose` and
-  `Matrix.PosSemidef.norm_sub_one_le_norm_mul_self_sub_one` — left multiplication by `1 + z` with
-  positive-semidefinite Hermitian part `z + zᴴ` does not decrease the Frobenius norm
-  (`‖X‖ ≤ ‖(1 + z) * X‖`), so in particular Frobenius closeness to the identity passes to the
-  positive-semidefinite square root with the same bound (`‖z - 1‖ ≤ ‖z * z - 1‖`).
+* `Matrix.frobenius_norm_le_norm_mul_of_posSemidef_conjTranspose_mul_sub_one`,
+  `Matrix.frobenius_norm_le_norm_one_add_mul_of_posSemidef_add_conjTranspose`, and
+  `Matrix.PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one` — left multiplication by a
+  rectangular matrix `A` does not decrease the Frobenius norm when `Aᴴ * A - 1` is positive
+  semidefinite (`‖X‖ ≤ ‖A * X‖`); in particular, left multiplication by `1 + z` does not decrease
+  the Frobenius norm when `z + zᴴ` is positive semidefinite (`‖X‖ ≤ ‖(1 + z) * X‖`), so Frobenius
+  closeness to the identity passes to the positive-semidefinite square root with the same bound
+  (`‖z - 1‖ ≤ ‖z * z - 1‖`).
   (Adapted from `New.DiscreteSeries.norm_sub_one_le_norm_mul_self_sub_one` in
   `src/New/Appendix/DiscreteSeries/Localization.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC, generalized from `ℂ` and `z - 1` to any `[RCLike 𝕜]`,
-  rectangular `X`, and `(z + zᴴ).PosSemidef`.)
+  rectangular `A`, `X`, and `(Aᴴ * A - 1).PosSemidef`.)
 
 ## The skew-Hermitian trace metric
 
@@ -687,34 +690,44 @@ namespace Matrix
 
 open scoped ComplexOrder Matrix.Norms.Frobenius
 
-/-- Left multiplication by `1 + z` does not decrease the Frobenius norm when `z + zᴴ` is positive
-semidefinite: `‖X‖ ≤ ‖(1 + z) * X‖` for any rectangular matrix `X`. -/
-theorem norm_le_norm_one_add_mul_of_posSemidef_add_conjTranspose {n m 𝕜 : Type*} [Fintype n]
-    [Fintype m] [DecidableEq n] [RCLike 𝕜] {z : Matrix n n 𝕜} (hz : (z + zᴴ).PosSemidef)
-    (X : Matrix n m 𝕜) : ‖X‖ ≤ ‖(1 + z) * X‖ := by
-  have h_pos : (Xᴴ * (zᴴ * z + (z + zᴴ)) * X).PosSemidef :=
-    ((posSemidef_conjTranspose_mul_self z).add hz).conjTranspose_mul_mul_same X
-  have h_diff : Xᴴ * (zᴴ * z + (z + zᴴ)) * X =
-      ((1 + z) * X)ᴴ * ((1 + z) * X) - Xᴴ * X := by
-    simp only [conjTranspose_mul, conjTranspose_add, Matrix.add_mul, Matrix.mul_add,
-      Matrix.one_mul, Matrix.mul_assoc]
-    abel
-  have h_trace : 0 ≤ ‖(1 + z) * X‖ ^ 2 - ‖X‖ ^ 2 := by
+/-- Left multiplication by `A` does not decrease the Frobenius norm when `Aᴴ * A - 1` is positive
+semidefinite: `‖X‖ ≤ ‖A * X‖` for any rectangular matrix `X`. -/
+theorem frobenius_norm_le_norm_mul_of_posSemidef_conjTranspose_mul_sub_one
+    {p n m 𝕜 : Type*} [Fintype p] [Fintype n] [Fintype m] [DecidableEq n] [RCLike 𝕜]
+    (X : Matrix n m 𝕜) {A : Matrix p n 𝕜} (hA : (Aᴴ * A - 1).PosSemidef) :
+    ‖X‖ ≤ ‖A * X‖ := by
+  have h_pos : (Xᴴ * (Aᴴ * A - 1) * X).PosSemidef := hA.conjTranspose_mul_mul_same X
+  have h_diff : Xᴴ * (Aᴴ * A - 1) * X = (A * X)ᴴ * (A * X) - Xᴴ * X := by
+    simp only [conjTranspose_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
+      Matrix.mul_assoc]
+  have h_trace : 0 ≤ ‖A * X‖ ^ 2 - ‖X‖ ^ 2 := by
     simpa only [h_diff, trace_sub, map_sub, re_trace_conjTranspose_mul_self] using
       (RCLike.nonneg_iff.mp h_pos.trace_nonneg).1
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (sub_nonneg.mp h_trace)
 
+/-- Left multiplication by `1 + z` does not decrease the Frobenius norm when `z + zᴴ` is positive
+semidefinite: `‖X‖ ≤ ‖(1 + z) * X‖` for any rectangular matrix `X`. -/
+theorem frobenius_norm_le_norm_one_add_mul_of_posSemidef_add_conjTranspose
+    {n m 𝕜 : Type*} [Fintype n] [Fintype m] [DecidableEq n] [RCLike 𝕜]
+    (X : Matrix n m 𝕜) {z : Matrix n n 𝕜} (hz : (z + zᴴ).PosSemidef) :
+    ‖X‖ ≤ ‖(1 + z) * X‖ := by
+  have h_gram : (1 + z)ᴴ * (1 + z) - 1 = zᴴ * z + (z + zᴴ) := by
+    simp only [conjTranspose_add, conjTranspose_one]
+    noncomm_ring
+  exact X.frobenius_norm_le_norm_mul_of_posSemidef_conjTranspose_mul_sub_one <| by
+    rw [h_gram]
+    exact (posSemidef_conjTranspose_mul_self z).add hz
+
 /-- A positive-semidefinite matrix `z` over an `RCLike` field is at least as close to `1` as
 `z * z` in Frobenius norm: `‖z - 1‖ ≤ ‖z * z - 1‖`. Thus Frobenius closeness to the identity
 passes to the positive-semidefinite square root with the same bound. -/
-theorem PosSemidef.norm_sub_one_le_norm_mul_self_sub_one {n 𝕜 : Type*} [Fintype n]
+theorem PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one {n 𝕜 : Type*} [Fintype n]
     [DecidableEq n] [RCLike 𝕜] {z : Matrix n n 𝕜} (hz : z.PosSemidef) :
     ‖z - 1‖ ≤ ‖z * z - 1‖ := by
   have h_add : (z + zᴴ).PosSemidef := by
     rw [hz.isHermitian.eq]
     exact hz.add hz
-  have h_fac : (1 + z) * (z - 1) = z * z - 1 := by noncomm_ring
-  rw [← h_fac]
-  exact norm_le_norm_one_add_mul_of_posSemidef_add_conjTranspose h_add (z - 1)
+  rw [mul_self_sub_one z, add_comm z 1]
+  exact (z - 1).frobenius_norm_le_norm_one_add_mul_of_posSemidef_add_conjTranspose h_add
 
 end Matrix
