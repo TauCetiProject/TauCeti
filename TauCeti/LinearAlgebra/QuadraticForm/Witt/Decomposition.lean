@@ -54,10 +54,14 @@ decomposition follows from the regular one.
   rank two is the hyperbolic class exactly when it is isotropic.
 * `TauCeti.RegularFormClass.Anisotropic.of_add`: the orthogonal summands of an anisotropic class
   are anisotropic.
-* `TauCeti.RegularFormClass.wittIndex_mk_rankOne_add`,
-  `TauCeti.RegularFormClass.wittIndex_mk_rankOne_add_eq_wittIndex_iff`: adjoining a line raises
-  the Witt index by at most one, and leaves it unchanged exactly when the anisotropic part of the
-  result represents the value of the line.
+* `TauCeti.RegularFormClass.wittIndex_mk_rankOne_add`: the Witt index of `⟨a⟩ + c` is that of
+  `c` plus that of `⟨a⟩ + anisotropicPart c`.
+* `TauCeti.RegularFormClass.wittIndex_le_wittIndex_mk_rankOne_add`,
+  `TauCeti.RegularFormClass.wittIndex_mk_rankOne_add_le_add_one`: adjoining a line raises the
+  Witt index by at most one.
+* `TauCeti.RegularFormClass.wittIndex_mk_rankOne_add_eq_wittIndex_iff`: adjoining a line leaves
+  the Witt index unchanged exactly when the anisotropic part of the result represents the value
+  of the line.
 * `TauCeti.RegularFormClass.wittIndex_mk_binary_of_isSquare`,
   `TauCeti.RegularFormClass.anisotropicPart_mk_binary_of_isSquare`: the Witt index and the
   anisotropic part of `⟨a, b⟩` when it is hyperbolic.
@@ -445,8 +449,9 @@ theorem RegularFormClass.Anisotropic.wittIndex_mk_rankOne_add_le_one {c : Regula
       succ_nsmul' (hyperbolicClass K) (m + 1), add_assoc]
   exact not_anisotropic_succ_nsmul_hyperbolicClass_add m b (hc' ▸ hc).of_add.2
 
-/-- Adjoining a line `⟨a⟩` to a class `c` raises its Witt index by the Witt index of `⟨a⟩` plus
-the anisotropic part of `c`, which is `0` or `1`. -/
+/-- Adjoining a line `⟨a⟩` to a class `c` raises its Witt index by the Witt index of the class
+`⟨a⟩ + anisotropicPart c`. This increment is at most one, by
+`RegularFormClass.wittIndex_mk_rankOne_add_le_add_one`. -/
 theorem RegularFormClass.wittIndex_mk_rankOne_add (a : Kˣ) (c : RegularFormClass K) :
     RegularFormClass.wittIndex (Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ + c) =
       RegularFormClass.wittIndex c + RegularFormClass.wittIndex
