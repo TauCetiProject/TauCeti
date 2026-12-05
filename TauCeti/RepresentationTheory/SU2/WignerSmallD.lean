@@ -113,16 +113,12 @@ private theorem entrySum_coeff_eq {d i k s : ℕ}
         ℝ) =
       √((i ! * (d - i)! : ℕ) / (k ! * (d - k)! : ℕ) : ℝ) *
         (k.choose (d - i - s) * (d - k).choose s : ℕ) := by
-  have hv : √(k ! * (d - k)! : ℝ) ^ 2 = k ! * (d - k)! := Real.sq_sqrt (by positivity)
-  have hv0 : √(k ! * (d - k)! : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-  have hsub : k - (d - i - s) = s + i + k - d := by omega
-  simp only [Nat.cast_mul]
-  rw [Nat.cast_choose ℝ (by omega : d - i - s ≤ k),
-    Nat.cast_choose ℝ (by omega : s ≤ d - k), hsub,
-    show (i ! * (d - i)! * k ! * (d - k)! : ℝ) = (i ! * (d - i)!) * (k ! * (d - k)!) by ring,
-    Real.sqrt_mul (by positivity), Real.sqrt_div (by positivity)]
-  field_simp
-  rw [hv]
+  rw [entrySum_coeff_eq_choose d h, Real.sqrt_div (by positivity),
+    ← Nat.choose_symm (by omega : s + i + k - d ≤ k),
+    ← Nat.choose_symm (Nat.sub_le (d - k) s)]
+  have hp : k - (s + i + k - d) = d - i - s := by omega
+  have hr : d - k - (d - k - s) = s := by omega
+  simp only [Nat.cast_mul, hp, hr]
 
 /-- **The middle Euler factor**: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`. -/
 @[simp]
