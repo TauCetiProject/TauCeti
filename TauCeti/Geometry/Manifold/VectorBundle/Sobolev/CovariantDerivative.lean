@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.FirstOrder
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Covariant derivatives on Sobolev sections and the connection norm
@@ -35,36 +34,61 @@ construction is shared with the realization of real Cauchy–Riemann operators o
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevL`), whose leading part is the complex antilinear part
 `∂bar` of the derivative rather than the whole derivative.
 
-**The connection norm.** The finite-chart norm of `W^{1,p}(V)` controls the weak derivatives of
-the chart data. Measuring the derivative through `∇` instead gives an equivalent norm: there is `C`
-with
+**Higher orders.** The same formula realizes `∇` as a bounded operator
 
-`‖u‖_{W^{1,p}} ≤ C (‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ})`
+`∇ : W^{k+1,p}(V) → W^{k,p}(T*M ⊗ V)`
 
-for every `u ∈ W^{1,p}(V)`
-(`IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL`), while
-`‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C' ‖u‖_{W^{1,p}}` holds because both maps are bounded
-(`IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevL_le`). Here `‖u‖_{Lᵖ}`
-is the norm of `u` in `W^{0,p}(V)` and `‖∇u‖_{Lᵖ}` that of `∇u` in `W^{0,p}(T*M ⊗ V)`, both
-measured in the charts of `A`. Indeed, in chart `i` the weak derivative of `uᵢ` is
-`(∇u)ᵢ - Zᵢ uᵢ`, and the connection form `Zᵢ` is bounded on the chart image.
+for every natural number `k` (`IsCovariantDerivativeOn.sobolevSuccL`), the realization
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL` with the identity as leading part. At `k = 0`
+it is `IsCovariantDerivativeOn.sobolevL` (`IsCovariantDerivativeOn.sobolevSuccL_zero`), and it
+commutes with forgetting any number of weak derivatives
+(`IsCovariantDerivativeOn.lowerOrdersL_sobolevSuccL_add`, and
+`IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL` for the highest one).
+
+**The connection norm.** The finite-chart norm of `W^{k+1,p}(V)` controls the weak derivatives of
+the chart data. Measuring the highest derivative through `∇` instead gives an equivalent norm: there
+is `C` with
+
+`‖u‖_{W^{k+1,p}} ≤ C (‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}})`
+
+for every `u ∈ W^{k+1,p}(V)`
+(`IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevSuccL`), while
+`‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}} ≤ C' ‖u‖_{W^{k+1,p}}` holds because both maps are bounded
+(`IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevSuccL_le`). Here `‖u‖_{W^{k,p}}`
+is the norm of `u` regarded as a section of order `k`, and `‖∇u‖_{W^{k,p}}` that of `∇u` in
+`W^{k,p}(T*M ⊗ V)`, both measured in the charts of `A`. At `k = 0` this is the connection norm
+`‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ}` of `W^{1,p}(V)`. Indeed, in chart `i` the weak derivative of `uᵢ` is
+`(∇u)ᵢ - Zᵢ uᵢ`; multiplication by the smooth connection form `Zᵢ` is bounded on Sobolev functions
+of order `k`, and the `W^{k+1,p}` norm of a function is controlled by its `W^{k,p}` norm and the
+`W^{k,p}` norms of its weak first derivatives
+(`TauCeti.SectionChartData.exists_norm_le_norm_lowerOrder_add_mul_norm_chartDerivDataL`).
 
 ## Main definitions
 
 * `IsCovariantDerivativeOn.sobolevL`: the bounded realization of a smooth covariant derivative
   from `W^{1,p}` sections to `Lᵖ` one-forms.
+* `IsCovariantDerivativeOn.sobolevSuccL`: the bounded realization from `W^{k+1,p}` sections to
+  `W^{k,p}` one-forms.
 
 ## Main results
 
-* `IsCovariantDerivativeOn.chartValueL_sobolevL_ae`: in chart `i` the realization is
+* `IsCovariantDerivativeOn.chartValueL_sobolevL_ae`,
+  `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ae`: in chart `i` the realization is
   `Duᵢ + Zᵢ uᵢ`, for any weak derivative `Duᵢ` of the chart data `uᵢ`.
+* `IsCovariantDerivativeOn.sobolevSuccL_apply`: the components of the realization at order
+  `k + 1` are those of the weak derivative of the chart data plus those of the connection form
+  applied to them.
+* `IsCovariantDerivativeOn.lowerOrdersL_sobolevSuccL_add`,
+  `IsCovariantDerivativeOn.lowerOrderL_sobolevSuccL`: the realizations at different orders commute
+  with forgetting weak derivatives.
 * `IsCovariantDerivativeOn.chartValueL_sobolevL_ofContMDiffSection_ae`,
-  `IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`: on `C¹` sections the realization is
-  `∇`.
-* `IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL`: the
-  finite-chart norm of `W^{1,p}(V)` is bounded by the connection norm `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ}`.
-* `IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevL_le`: the connection norm is
-  bounded by the finite-chart norm, so the two norms are equivalent.
+  `IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`,
+  `IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ofContMDiffSection_ae`: on `C^{k+1}` sections
+  the realization is `∇`.
+* `IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevSuccL`: the
+  finite-chart norm of `W^{k+1,p}(V)` is bounded by `‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}}`.
+* `IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevSuccL_le`: conversely, so the
+  two norms are equivalent.
 
 ## References
 
@@ -147,120 +171,165 @@ theorem coe_sobolevL_ofContMDiffSection {s : Cₛ^1⟮𝓘(ℝ, E); F, V⟯}
     (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
       ((s.contMDiff _).mdifferentiableAt one_ne_zero)) h
 
+/-! ### The realization at higher order -/
+
+include hcov hs in
+/-- **The realization of a smooth covariant derivative at order `k + 1`** `∇` as a bounded operator
+`W^{k+1,p}(V) → W^{k,p}(T*M ⊗ V)`, for `1 ≤ p ≤ ∞`: the realization
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevSuccL` with leading part the identity. In chart `i` it
+sends a Sobolev section with chart data `uᵢ` to `Duᵢ + Zᵢ uᵢ`, for the weak derivative `Duᵢ` of `uᵢ`
+and the connection form `Zᵢ` of `∇` in chart `i`
+(`IsCovariantDerivativeOn.chartValueL_sobolevSuccL_ae`). At `k = 0` it is
+`IsCovariantDerivativeOn.sobolevL` (`IsCovariantDerivativeOn.sobolevSuccL_zero`). -/
+def sobolevSuccL (k : ℕ) : SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection A.tangentHom μ p k :=
+  A.firstOrderSobolevSuccL μ p k (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
+    (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
+    fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v
+
+/-- **The chart formula of the realization.** In chart `i`, the realization at order `k + 1` of a
+Sobolev section with chart data `uᵢ` is `Duᵢ + Zᵢ uᵢ` almost everywhere on the image of the chart,
+where `Duᵢ` is any weak derivative of `uᵢ` and `Zᵢ` is the connection form of `∇` in chart `i`. -/
+theorem chartValueL_sobolevSuccL_ae (k : ℕ) (w : SobolevSection A μ p (k + 1)) {i : Fin A.n}
+    {Du : E → E →L[ℝ] F}
+    (hDu : HasWeakFDerivOn μ (A.image i) (A.sectionChartData.chartValueL μ p (k + 1) i w) Du) :
+    A.tangentHom.sectionChartData.chartValueL μ p k i
+        (hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k)
+      =ᵐ[μ.restrict (A.image i)] fun y ↦
+        Du y + A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p (k + 1) i w y) :=
+  A.chartValueL_firstOrderSobolevSuccL_ae μ p k _ _ _ _ w hDu
+
+/-- **The components of the realization.** The `a`th component in chart `i` of the realization at
+order `k + 1` of a Sobolev section `w` is the restriction to the chart image of the atlas of
+one-forms of the `a`th component `chartDerivDataL` of the weak derivative of the chart data of `w`,
+plus that of the connection form applied to `w`. -/
+theorem sobolevSuccL_apply (k : ℕ) (w : SobolevSection A μ p (k + 1)) (i : Fin A.n)
+    (a : Fin (finrank ℝ (E →L[ℝ] F))) :
+    (hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k) i a =
+      Wkp.restrictL (sectionChartData_image_tangentHom A i).le k
+        (A.sectionChartData.chartDerivDataL μ p k i w a +
+          A.zeroOrderL μ p k ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) w a) := by
+  -- the identity acts on the components as the identity
+  have hid (U : TopologicalSpace.Opens E) (d : Fin (finrank ℝ (E →L[ℝ] F)) → Wkp μ U p k) :
+      SectionChartData.fiberMap μ p k (ContinuousLinearMap.id ℝ (E →L[ℝ] F)) le_rfl d a = d a := by
+    rw [SectionChartData.fiberMap_apply]
+    simp [Matrix.one_apply]
+  refine (A.firstOrderSobolevSuccL_apply μ p k _ _ _ _ w i a).trans ?_
+  rw [hid]
+  -- the two sides differ only in the chart index type, `Fin A.n` or
+  -- `Fin A.tangentHom.sectionChartData.n`
+  rfl
+
+/-- **Agreement at order one.** The realization from `W^{1,p}` (the case `k = 0`) is
+`IsCovariantDerivativeOn.sobolevL`. -/
+@[simp]
+theorem sobolevSuccL_zero : hcov.sobolevSuccL hs A μ p 0 = hcov.sobolevL hs A μ p :=
+  A.firstOrderSobolevSuccL_zero μ p _ _ _ _
+
+/-- **Compatibility with the order.** Forgetting the `d` highest weak derivatives of the covariant
+derivative of a Sobolev section of order `k + d + 1` gives the covariant derivative of the section
+regarded as one of order `k + 1`. -/
+theorem lowerOrdersL_sobolevSuccL_add (k d : ℕ) (w : SobolevSection A μ p (k + d + 1)) :
+    A.tangentHom.sectionChartData.lowerOrdersL μ p k d (hcov.sobolevSuccL hs A μ p (k + d) w) =
+      hcov.sobolevSuccL hs A μ p k
+        (A.sectionChartData.lowerOrdersL μ p (k + 1) d ((Nat.add_right_comm k d 1) ▸ w)) :=
+  A.lowerOrdersL_firstOrderSobolevSuccL_add μ p k _ _ _ _ d w
+
+/-- **Compatibility with the order.** Forgetting the highest weak derivative of the covariant
+derivative of a Sobolev section of order `k + 2` gives the covariant derivative of the section
+regarded as one of order `k + 1`. -/
+@[simp]
+theorem lowerOrderL_sobolevSuccL (k : ℕ) (w : SobolevSection A μ p (k + 1 + 1)) :
+    A.tangentHom.sectionChartData.lowerOrderL μ p k (hcov.sobolevSuccL hs A μ p (k + 1) w) =
+      hcov.sobolevSuccL hs A μ p k (A.sectionChartData.lowerOrderL μ p (k + 1) w) :=
+  A.lowerOrderL_firstOrderSobolevSuccL μ p k _ _ _ _ w
+
+/-- **Agreement on smooth sections.** The realization of `∇` at order `k + 1` sends the Sobolev
+section of a `C^{k+1}` section `s` to the one-form whose chart data are the readings of `∇ s`. -/
+theorem chartValueL_sobolevSuccL_ofContMDiffSection_ae (k : ℕ)
+    (s : Cₛ^((k + 1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, E); F, V⟯) (i : Fin A.n) :
+    A.tangentHom.sectionChartData.chartValueL μ p k i
+        (hcov.sobolevSuccL hs A μ p k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) :
+          A.tangentHom.sectionChartData.SobolevData μ p k)
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (cov s) :=
+  chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae (fun s _ _ hz ↦
+    (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
+      ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
+
 /-! ### The connection norm -/
 
-/-- In chart `i`, the weak derivative of the chart data of an order-one Sobolev section is
-controlled by the chart data of its covariant derivative and by its own chart data: the weak
-derivative is `(∇u)ᵢ - Zᵢ uᵢ`. -/
-private theorem exists_norm_chartDerivL_le (i : Fin A.n) :
-    ∃ C, 0 ≤ C ∧ ∀ w : SobolevSection A μ p 1,
-      ‖A.sectionChartData.chartDerivL μ p i w‖ ≤
-        ‖A.tangentHom.sectionChartData.chartValueL μ p 0 i
-          (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0)‖ +
-        C * ‖A.sectionChartData.chartValueL μ p 1 i w‖ := by
-  obtain ⟨C, hC⟩ := A.exists_norm_chartZeroOrder_apply_le_of_continuousOn
-    ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder (A := A) (i := i) hs).continuousOn
-  refine ⟨max C 0, le_max_right _ _, fun w ↦ ?_⟩
-  -- Read `∇u` in chart `i` as an `Lᵖ` function on the chart image of `A`, rather than on that of
-  -- the atlas of one-forms; the two images are the same set.
-  have hν : μ.restrict (A.tangentHom.sectionChartData.image i : Set E) =
-      μ.restrict (A.sectionChartData.image i : Set E) := by
-    rw [sectionChartData_image_tangentHom, A.sectionChartData_image]
-  have hG : MemLp (⇑(A.tangentHom.sectionChartData.chartValueL μ p 0 i
-      (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0))) p
-      (μ.restrict (A.sectionChartData.image i : Set E)) := by
-    rw [← hν]
-    exact Lp.memLp _
-  have hnorm : ‖hG.toLp‖ = ‖(A.tangentHom.sectionChartData.chartValueL μ p 0 i
-      (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0))‖ := by
-    rw [Lp.norm_toLp, Lp.norm_def]
-    exact congrArg (fun ν ↦ (eLpNorm (⇑(A.tangentHom.sectionChartData.chartValueL μ p 0 i
-      (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0))) p ν).toReal)
-      hν.symm
-  rw [← hnorm]
-  have key := Lp.norm_le_add_of_ae_norm_le (f := A.sectionChartData.chartDerivL μ p i w)
-    (g := hG.toLp) (h := A.sectionChartData.chartValueL μ p 1 i w) zero_le_one (le_max_right C 0)
-    ?_
-  · rwa [one_mul] at key
-  have himage : (A.sectionChartData.image i : Set E) = A.image i := by
-    rw [A.sectionChartData_image]
-  have hD := chartValueL_sobolevL_ae hcov hs A μ p w
-    (A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w)
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset himage.subset hD, hG.coeFn_toLp,
-    ae_restrict_mem (A.sectionChartData.image i).isOpen.measurableSet] with y h₁ h₂ hy
-  rw [one_mul, h₂, h₁]
-  have hZ := hC y (subset_closure (himage.subset hy)) (A.sectionChartData.chartValueL μ p 1 i w y)
-  generalize A.sectionChartData.chartDerivL μ p i w y = d
-  generalize A.sectionChartData.chartValueL μ p 1 i w y = u at hZ ⊢
-  calc ‖d‖ = ‖(d + A.chartZeroOrder cov i y u) - A.chartZeroOrder cov i y u‖ := by
-        rw [add_sub_cancel_right]
-    _ ≤ ‖d + A.chartZeroOrder cov i y u‖ + ‖A.chartZeroOrder cov i y u‖ := norm_sub_le _ _
-    _ ≤ ‖d + A.chartZeroOrder cov i y u‖ + max C 0 * ‖u‖ := by
-        linarith [mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg u)]
+/-- In chart `i`, the components of the weak derivative of the chart data of a Sobolev section of
+order `k + 1` are those of its covariant derivative, read on the chart image of `A`, minus those
+of the connection form applied to the section. -/
+private theorem chartDerivDataL_eq_sub (k : ℕ) (w : SobolevSection A μ p (k + 1)) (i : Fin A.n)
+    (a : Fin (finrank ℝ (E →L[ℝ] F))) :
+    A.sectionChartData.chartDerivDataL μ p k i w a =
+      Wkp.restrictL (U := A.sectionChartData.image i)
+          (Omega := A.tangentHom.sectionChartData.image i)
+          (sectionChartData_image_tangentHom A i).ge k
+          ((hcov.sobolevSuccL hs A μ p k w : A.tangentHom.sectionChartData.SobolevData μ p k) i a) -
+        A.zeroOrderL μ p k ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) w a := by
+  -- restricting the components of `∇w` back to the chart image of `A` undoes `restrictL`
+  have h := congrArg (Wkp.restrictL (U := A.sectionChartData.image i)
+    (Omega := A.tangentHom.sectionChartData.image i) (sectionChartData_image_tangentHom A i).ge k)
+    (hcov.sobolevSuccL_apply hs A μ p k w i a)
+  exact eq_sub_of_add_eq (Eq.symm (h.trans ((Wkp.restrictL_restrictL _ _ k _).trans
+    (Wkp.restrictL_self k _))))
 
 include hcov hs in
 /-- **The finite-chart norm is bounded by the connection norm.** For a smooth covariant derivative
 `∇` on a vector bundle with a finite bundle atlas, there is `C` with
-`‖u‖_{W^{1,p}} ≤ C (‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ})` for every `u ∈ W^{1,p}(V)`, where `‖u‖_{Lᵖ}` is the norm
-of `u` in `W^{0,p}(V)` and `‖∇u‖_{Lᵖ}` that of its covariant derivative in `W^{0,p}(T*M ⊗ V)`. -/
-theorem exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL :
-    ∃ C, ∀ w : SobolevSection A μ p 1,
-      ‖w‖ ≤ C * (‖A.sectionChartData.lowerOrderL μ p 0 w‖ + ‖hcov.sobolevL hs A μ p w‖) := by
-  choose C hC0 hC using exists_norm_chartDerivL_le hcov hs A μ p
-  -- The constant collects, chart by chart and component by component, the norms of the coordinate
-  -- functional, of the chart-value maps and of the connection form.
-  set c : Fin (finrank ℝ F) → ℝ := fun j ↦
-    ‖LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)‖ with hc
-  set K : Fin A.n → ℝ := fun i ↦ ‖A.sectionChartData.chartValueL μ p 0 i‖ with hK
-  set K' : Fin A.n → ℝ := fun i ↦ ‖A.tangentHom.sectionChartData.chartValueL μ p 0 i‖ with hK'
-  refine ⟨∑ i, ∑ j, c j * ((1 + C i) * K i + K' i), fun w ↦ ?_⟩
-  set a := ‖A.sectionChartData.lowerOrderL μ p 0 w‖ with ha
-  set b := ‖hcov.sobolevL hs A μ p w‖ with hb
-  have key (i : Fin A.n) (j : Fin (finrank ℝ F)) :
-      ‖(w : A.sectionChartData.SobolevData μ p 1) i j‖ ≤
-        c j * ((1 + C i) * K i + K' i) * (a + b) := by
-    -- the chart data of `u` are those of `u` in `W^{0,p}`
-    have hu : ‖A.sectionChartData.chartValueL μ p 1 i w‖ ≤ K i * a :=
-      (congrArg norm (A.sectionChartData.chartValueL_coe_lowerOrderL μ p 0 w i)).symm.trans_le
-        ((A.sectionChartData.chartValueL μ p 0 i).le_opNorm
-          (A.sectionChartData.lowerOrderL μ p 0 w))
-    have hG : ‖A.tangentHom.sectionChartData.chartValueL μ p 0 i
-        (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0)‖ ≤
-          K' i * b :=
-      (A.tangentHom.sectionChartData.chartValueL μ p 0 i).le_opNorm _
-    have hCu := mul_le_mul_of_nonneg_left hu (hC0 i)
-    have hpos : 0 ≤ (1 + C i) * K i * b + K' i * a := by
-      have : 0 ≤ K i := by simp only [hK]; exact norm_nonneg _
-      have : 0 ≤ K' i := by
-        simp only [hK']; exact norm_nonneg (A.tangentHom.sectionChartData.chartValueL μ p 0 i)
-      have : 0 ≤ a := by rw [ha]; exact norm_nonneg _
-      have : 0 ≤ b := by rw [hb]; exact norm_nonneg _
-      have : 0 ≤ 1 + C i := by linarith [hC0 i]
-      positivity
-    calc ‖(w : A.sectionChartData.SobolevData μ p 1) i j‖
-        ≤ c j * (‖A.sectionChartData.chartValueL μ p 1 i w‖ +
-            ‖A.sectionChartData.chartDerivL μ p i w‖) :=
-          A.sectionChartData.norm_le_mul_norm_chartValueL_add_norm_chartDerivL μ p i w j
-      _ ≤ c j * (((1 + C i) * K i + K' i) * (a + b)) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by simp only [hc]; exact norm_nonneg _)
-          linarith [hC i w]
-      _ = c j * ((1 + C i) * K i + K' i) * (a + b) := (mul_assoc _ _ _).symm
-  calc ‖w‖ ≤ ∑ i, ∑ j, c j * ((1 + C i) * K i + K' i) * (a + b) :=
-        A.sectionChartData.norm_le_sum_of_norm_le μ p 1 key
+`‖u‖_{W^{k+1,p}} ≤ C (‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}})` for every `u ∈ W^{k+1,p}(V)`, where
+`‖∇u‖_{W^{k,p}}` is the norm of the covariant derivative in `W^{k,p}(T*M ⊗ V)`. At `k = 0` the
+right-hand side is the connection norm `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ}`. -/
+theorem exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevSuccL (k : ℕ) :
+    ∃ C, ∀ w : SobolevSection A μ p (k + 1),
+      ‖w‖ ≤ C * (‖A.sectionChartData.lowerOrderL μ p k w‖ + ‖hcov.sobolevSuccL hs A μ p k w‖) := by
+  obtain ⟨K, hK0, hK⟩ :=
+    A.sectionChartData.exists_norm_le_norm_lowerOrder_add_mul_norm_chartDerivDataL μ p k
+  choose Z hZ0 hZ using fun i : Fin A.n ↦ A.exists_norm_zeroOrderL_le_norm_lowerOrderL μ p k
+    ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder (i := i) hs)
+  refine ⟨∑ i : Fin A.n, ∑ _j : Fin (finrank ℝ F), (1 + K * Z i + K), fun w ↦ ?_⟩
+  set a := ‖A.sectionChartData.lowerOrderL μ p k w‖
+  set b := ‖hcov.sobolevSuccL hs A μ p k w‖
+  have ha0 : 0 ≤ a := norm_nonneg _
+  have hb0 : 0 ≤ b := norm_nonneg _
+  -- In chart `i`, the weak derivative of the chart data is `(∇u)ᵢ - Zᵢ uᵢ`, and multiplication by
+  -- the connection form `Zᵢ` only needs the lower-order part of `u`.
+  have hd (i : Fin A.n) : ‖A.sectionChartData.chartDerivDataL μ p k i w‖ ≤ b + Z i * a := by
+    refine (pi_norm_le_iff_of_nonneg (add_nonneg hb0 (mul_nonneg (hZ0 i) ha0))).2 fun c ↦ ?_
+    refine (congrArg norm (chartDerivDataL_eq_sub hcov hs A μ p k w i c)).trans_le
+      ((norm_sub_le _ _).trans (add_le_add ?_ ?_))
+    · exact (Wkp.norm_restrictL_le _ k _).trans
+        (SectionChartData.norm_component_le (hcov.sobolevSuccL hs A μ p k w) i c)
+    · exact (norm_le_pi_norm _ c).trans (hZ i w)
+  have hcomp (i : Fin A.n) (j : Fin (finrank ℝ F)) :
+      ‖(w : A.sectionChartData.SobolevData μ p (k + 1)) i j‖ ≤ (1 + K * Z i + K) * (a + b) := by
+    have hlow : ‖Wkp.lowerOrder k ((w : A.sectionChartData.SobolevData μ p (k + 1)) i j)‖ ≤ a :=
+      (congrArg norm (A.sectionChartData.lowerOrderL_apply μ p k w i j)).symm.trans_le
+        (SectionChartData.norm_component_le (A.sectionChartData.lowerOrderL μ p k w) i j)
+    calc ‖(w : A.sectionChartData.SobolevData μ p (k + 1)) i j‖
+        ≤ a + K * (b + Z i * a) :=
+          (hK i w j).trans (add_le_add hlow (mul_le_mul_of_nonneg_left (hd i) hK0))
+      _ ≤ (a + K * (b + Z i * a)) + (K * a + (1 + K * Z i) * b) :=
+          le_add_of_nonneg_right (add_nonneg (mul_nonneg hK0 ha0)
+            (mul_nonneg (add_nonneg zero_le_one (mul_nonneg hK0 (hZ0 i))) hb0))
+      _ = (1 + K * Z i + K) * (a + b) := by ring
+  calc ‖w‖ ≤ ∑ i, ∑ _j : Fin (finrank ℝ F), (1 + K * Z i + K) * (a + b) :=
+        A.sectionChartData.norm_le_sum_of_norm_le μ p (k + 1) hcomp
     _ = _ := by simp only [Finset.sum_mul]
 
 include hcov hs in
 /-- **The connection norm is bounded by the finite-chart norm.** For a smooth covariant derivative
 `∇` on a vector bundle with a finite bundle atlas, there is `C` with
-`‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C ‖u‖_{W^{1,p}}` for every `u ∈ W^{1,p}(V)`. Together with
-`IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevL`, the finite-chart
-and connection norms of `W^{1,p}(V)` are equivalent. -/
-theorem exists_norm_lowerOrderL_add_norm_sobolevL_le :
-    ∃ C, ∀ w : SobolevSection A μ p 1,
-      ‖A.sectionChartData.lowerOrderL μ p 0 w‖ + ‖hcov.sobolevL hs A μ p w‖ ≤ C * ‖w‖ :=
-  ⟨‖A.sectionChartData.lowerOrderL μ p 0‖ + ‖hcov.sobolevL hs A μ p‖, fun w ↦ by
+`‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}} ≤ C ‖u‖_{W^{k+1,p}}` for every `u ∈ W^{k+1,p}(V)`. Together with
+`IsCovariantDerivativeOn.exists_norm_le_mul_norm_lowerOrderL_add_norm_sobolevSuccL`, the
+finite-chart norm of `W^{k+1,p}(V)` is equivalent to `‖u‖_{W^{k,p}} + ‖∇u‖_{W^{k,p}}`. -/
+theorem exists_norm_lowerOrderL_add_norm_sobolevSuccL_le (k : ℕ) :
+    ∃ C, ∀ w : SobolevSection A μ p (k + 1),
+      ‖A.sectionChartData.lowerOrderL μ p k w‖ + ‖hcov.sobolevSuccL hs A μ p k w‖ ≤ C * ‖w‖ :=
+  ⟨‖A.sectionChartData.lowerOrderL μ p k‖ + ‖hcov.sobolevSuccL hs A μ p k‖, fun w ↦ by
     rw [add_mul]
-    exact add_le_add ((A.sectionChartData.lowerOrderL μ p 0).le_opNorm _)
-      ((hcov.sobolevL hs A μ p).le_opNorm w)⟩
+    exact add_le_add ((A.sectionChartData.lowerOrderL μ p k).le_opNorm _)
+      ((hcov.sobolevSuccL hs A μ p k).le_opNorm w)⟩
 
 end IsCovariantDerivativeOn
