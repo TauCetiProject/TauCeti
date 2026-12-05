@@ -474,11 +474,7 @@ theorem mvfderiv_cutoffPullback {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     mvfderiv 𝓘(ℝ, E) (e.cutoffPullback he χ g) (e.symm x) =
       (mvfderiv 𝓘(ℝ, E) g x).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (e.symm x)) := by
   have hxs : e.symm x ∈ e.source := e.map_target hx
-  have hχ' : ∀ᶠ z in 𝓝 (e.symm x), χ (e z) = 1 :=
-    (e.continuousAt hxs).eventually (by rwa [e.right_inv hx])
-  have hev : (e.cutoffPullback he χ g : M → ℝ) =ᶠ[𝓝 (e.symm x)] g ∘ e := by
-    filter_upwards [e.open_source.mem_nhds hxs, hχ'] with z hz hχz
-    rw [cutoffPullback_apply_of_mem he _ _ hz, hχz, one_mul, Function.comp_apply]
+  have hev := e.cutoffPullback_eventuallyEq he hxs (by rwa [e.right_inv hx]) g
   ext v
   rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_eq _
     (g.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
