@@ -362,7 +362,8 @@ private theorem norm_coprod_endCut_snd_le {q : Puncture} {R ε d B T : ℝ} (hR 
       ContinuousLinearMap.comp_apply]
     -- Wherever `β_R ≠ 0`, the height is at least `2`, where the transfer inverts the restriction.
     have hinv (h2 : 2 ≤ ζ.1) :=
-      endTransferCoeff_endCutoff_one_endRestrictCoeff_of_two_le (q := q) h2 (X ζ)
+      endTransferCoeff_endCutoff_endRestrictCoeff_of_add_one_le (q := q) (T := 1)
+        (by linarith) (X ζ)
     have hk' : M' (positiveEndChart q ζ) (X ζ) =
         -((positiveEndChartLp q).symm (ι₁ σ.1) ζ + translateLp (-(2 * R)) (ι₂ σ.2) ζ) :=
       eq_neg_of_add_eq_zero_left (by rwa [← add_assoc])

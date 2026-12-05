@@ -248,14 +248,13 @@ theorem endTransferCoeff_one_endRestrictCoeff_apply (q : Puncture) (ζ : ℝ × 
     endTransferCoeff q (fun _ ↦ 1) ζ (endRestrictCoeff q ζ v) = v :=
   congr($(endTransferCoeff_one_comp_endRestrictCoeff q ζ) v)
 
-/-- **The far-end transfer inverts the restriction on jets.** Beyond the height `2`, a conformal
-jet read along the end chart and transferred back with the end cutoff at the height `1` is the jet
-itself. -/
-theorem endTransferCoeff_endCutoff_one_endRestrictCoeff_of_two_le {q : Puncture} {ζ : ℝ × ℝ}
-    (hζ : 2 ≤ ζ.1) (v : V × V × V) :
-    endTransferCoeff q (endCutoff q 1) ζ (endRestrictCoeff q ζ v) = v := by
-  rw [endTransferCoeff_endCutoff_of_add_one_le (by linarith),
-    endTransferCoeff_one_endRestrictCoeff_apply]
+/-- **The far-end transfer inverts the restriction on jets.** Beyond the height `T + 1`, a
+conformal jet read along the end chart and transferred back with the end cutoff at the height `T`
+is the jet itself. -/
+theorem endTransferCoeff_endCutoff_endRestrictCoeff_of_add_one_le {q : Puncture} {T : ℝ}
+    {ζ : ℝ × ℝ} (hζ : T + 1 ≤ ζ.1) (v : V × V × V) :
+    endTransferCoeff q (endCutoff q T) ζ (endRestrictCoeff q ζ v) = v := by
+  rw [endTransferCoeff_endCutoff_of_add_one_le hζ, endTransferCoeff_one_endRestrictCoeff_apply]
 
 end Coeff
 
