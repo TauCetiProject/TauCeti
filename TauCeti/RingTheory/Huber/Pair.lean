@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Ring.Subring
 
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.Quotient
 
 /-!
 # Huber pairs
@@ -545,23 +546,13 @@ theorem comap_quotient_plus (S : Pair A) {J : Ideal A} (hJ : (J : Set A) ⊆ S.p
   rw [Subring.mem_comap, quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
   have := S.isRingOfIntegralElements.isIntegrallyClosedIn
   refine Subring.isIntegrallyClosedIn_iff.mp this ?_
-  -- lift a monic equation `p(mk x) = 0` over the image of `A⁺` to a monic `q` over `A⁺`
-  let R' := S.plus.map (Ideal.Quotient.mk J)
-  let ψ : S.plus →+* R' := ((Ideal.Quotient.mk J).comp S.plus.subtype).codRestrict R'
-    fun y ↦ Subring.mem_map.mpr ⟨y, y.property, rfl⟩
-  have hψ : Function.Surjective ψ := by
-    rintro ⟨_, ⟨y, hy, rfl⟩⟩
-    exact ⟨⟨y, hy⟩, rfl⟩
+  -- a monic `q` over `A⁺` sends `mk x` to `0`, so `y = q(x)` lies in `J ⊆ A⁺`
   have : Nontrivial A := (Ideal.Quotient.mk J).domain_nontrivial
-  obtain ⟨p, hpm, hp⟩ := hx
-  obtain ⟨q, hqp, -, hqm⟩ :=
-    Polynomial.lifts_and_natDegree_eq_and_monic (Polynomial.mem_lifts_of_surjective hψ p) hpm
-  -- `y = q(x)` maps to `p(mk x) = 0`, so it lies in `J ⊆ A⁺`
+  obtain ⟨q, hqm, hq⟩ := isIntegral_of_isIntegral_map S.plus x J hx
   set y := q.eval₂ S.plus.subtype x with hy_def
   have hmk : Ideal.Quotient.mk J y = 0 := by
-    have hcomp : (algebraMap R' (A ⧸ J)).comp ψ = (Ideal.Quotient.mk J).comp S.plus.subtype :=
-      RingHom.ext fun _ ↦ rfl
-    rw [hy_def, Polynomial.hom_eval₂, ← hcomp, ← Polynomial.eval₂_map, hqp, hp]
+    rw [hy_def, Polynomial.hom_eval₂]
+    exact hq
   have hyJ : y ∈ S.plus := hJ (Ideal.Quotient.eq_zero_iff_mem.mp hmk)
   have hq0 : q.natDegree ≠ 0 := by
     intro h0
