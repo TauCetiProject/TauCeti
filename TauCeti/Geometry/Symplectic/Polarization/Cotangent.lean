@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Polarization.Basic
 public import TauCeti.Geometry.Symplectic.Polarization.Section
 import TauCeti.Geometry.Manifold.Distribution.Kernel
 import TauCeti.Geometry.Manifold.Distribution.Submersion
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 
 /-!
 # The vertical polarization of a cotangent bundle
@@ -30,8 +31,8 @@ polarized sections are exactly the functions constant on the fibres:
 
 * a differentiable function on `T*M` whose derivative vanishes on vertical vectors takes at every
   covector its value at the zero covector of the same fibre
-  (`TauCeti.CotangentBundle.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`, in the cotangent
-  bundle API);
+  (`TauCeti.Manifold.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`, stated for any vector
+  bundle);
 * a differentiable section of the prequantum line is polarized exactly when it is the pullback
   `φ ∘ π` of a function `φ` on the base
   (`TauCeti.CotangentBundle.isPolarizedSection_iff_exists_comp_proj`), and then `φ` is its
@@ -124,7 +125,7 @@ theorem apply_eq_apply_zeroSection_of_isPolarizedSection [FiniteDimensional ℝ 
         (TotalSpace.proj : CotangentBundle I M → M) z).ker) s)
     (z : CotangentBundle I M) :
     s z = s (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj) := by
-  refine apply_eq_apply_zeroSection_of_mvfderiv_eq_zero hs (fun z v hv ↦ ?_) z
+  refine Manifold.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero hs (fun z v hv ↦ ?_) z
   rw [← exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ s hv]
   exact hP.apply_eq_zero_of_mem
     isRealPolarization_ker_mfderiv_proj.isContMDiffDistribution hv
