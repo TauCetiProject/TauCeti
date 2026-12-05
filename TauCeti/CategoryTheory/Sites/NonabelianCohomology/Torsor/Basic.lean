@@ -16,6 +16,7 @@ public import Mathlib.CategoryTheory.Sites.LocalProperties
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
+public import TauCeti.CategoryTheory.Sites.CoversTop
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -547,29 +548,20 @@ private lemma map_glueApp {U V : C} (x : P.sheaf.obj.obj (op U)) (g : V ⟶ U) {
     Q.sheaf.obj.map g.op (glueApp h hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
   (Presieve.IsSheafFor.valid_glue _ _ g ⟨i, ⟨b⟩⟩).trans (glueFamily_apply h x g b)
 
-include hY in
-/-- Sections of `Q` over `U` agreeing after restriction to every object mapping to some `Y i`
-are equal. -/
-private lemma ext_of_coversTop {U : C} {y y' : Q.sheaf.obj.obj (op U)}
-    (hyy' : ∀ ⦃V : C⦄ (g : V ⟶ U) (i : I) (_ : V ⟶ Y i),
-      Q.sheaf.obj.map g.op y = Q.sheaf.obj.map g.op y') : y = y' :=
-  (((isSheaf_iff_isSheaf_of_type J _).1 Q.sheaf.property).isSeparated _ (hY U)).ext
-    fun _ g ⟨i, ⟨b⟩⟩ ↦ hyy' g i b
-
 private lemma map_glueApp_map {U U' : C} (f : U' ⟶ U) (x : P.sheaf.obj.obj (op U)) :
     Q.sheaf.obj.map f.op (glueApp h hY x) = glueApp h hY (P.sheaf.obj.map f.op x) :=
-  ext_of_coversTop hY fun _ g _ b ↦ by
+  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
     rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hY x _ b, map_glueApp h hY _ g b,
       ← Functor.map_comp_apply, ← op_comp]
 
 private lemma glueApp_smul {U : C} (g : G.obj.obj (op U)) (x : P.sheaf.obj.obj (op U)) :
     glueApp h hY (g • x) = g • glueApp h hY x :=
-  ext_of_coversTop hY fun _ k _ b ↦ by
+  hY.ext_of_sheaf Q.sheaf fun _ k _ b ↦ by
     rw [map_glueApp h hY _ k b, Q.map_smul, map_glueApp h hY x k b, P.map_smul, glueValue,
       glueValue, P.smul_sdiv_assoc, mul_smul]
 
 private lemma glueApp_apply (i : I) : glueApp h hY (p i) = q i :=
-  ext_of_coversTop hY fun _ g _ b ↦ by
+  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
     rw [map_glueApp h hY _ g b, glueValue, h g b, Q.sdiv_smul]
 
 end Glue

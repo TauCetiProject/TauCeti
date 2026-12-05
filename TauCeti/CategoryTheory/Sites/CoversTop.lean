@@ -36,6 +36,8 @@ glue as sections of `sheafHom`.
   of sheaves is local over a covering family.
 * `CategoryTheory.GrothendieckTopology.CoversTop.of_isCocontinuous`: local nonemptiness of a
   presheaf of types is preserved by precomposition with a cocontinuous functor.
+* `CategoryTheory.GrothendieckTopology.CoversTop.ext_of_sheaf`: two sections of a sheaf of types
+  over any object are equal once they agree on all objects mapping to a member of the family.
 -/
 
 public section
@@ -159,5 +161,16 @@ theorem of_isCocontinuous {D : Type*} [Category* D] {J : GrothendieckTopology C}
   refine K.superset_covering ?_ (u.cover_lift K J (h (u.obj Z)))
   rintro Z' - ⟨⟨_, ⟨x⟩⟩, ⟨b⟩⟩
   exact ⟨⟨Z', ⟨F.map b.op x⟩⟩, ⟨𝟙 Z'⟩⟩
+
+/-- If `Y : I → C` covers the terminal object for `J`, two sections of a sheaf of types `F` over
+any object `U` are equal as soon as their restrictions along every `g : V ⟶ U` with `V` mapping to
+some `Y i` agree. This is the version over an arbitrary object of Mathlib's `CoversTop.sections_ext`
+for global sections. -/
+theorem ext_of_sheaf {I : Type*} {Y : I → C} {J : GrothendieckTopology C} (hY : J.CoversTop Y)
+    (F : Sheaf J (Type*)) {U : C} {x y : F.obj.obj (Opposite.op U)}
+    (h : ∀ ⦃V : C⦄ (g : V ⟶ U) (i : I) (_ : V ⟶ Y i),
+      F.obj.map g.op x = F.obj.map g.op y) : x = y :=
+  (((isSheaf_iff_isSheaf_of_type J _).1 F.property).isSeparated _ (hY U)).ext
+    fun _ g ⟨i, ⟨b⟩⟩ ↦ h g i b
 
 end CategoryTheory.GrothendieckTopology.CoversTop
