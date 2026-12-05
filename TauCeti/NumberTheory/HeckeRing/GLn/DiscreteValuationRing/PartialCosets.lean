@@ -137,11 +137,8 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag {R : Type*} [Com
   have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
       ϖ • (minusculeDiag π n j)⁻¹.val := by
     simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
-  have hmap : ∀ W : GL (Fin n) R,
-      W.val.map (algebraMap R K) = (GeneralLinearGroup.map (algebraMap R K) W).val := fun W ↦ by
-    ext a b; simp [GeneralLinearGroup.map_apply]
   simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, hmap]
+    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, GeneralLinearGroup.val_map_apply]
 
 section DiscreteValuationRing
 
