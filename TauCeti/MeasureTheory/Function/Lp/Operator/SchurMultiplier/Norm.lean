@@ -23,14 +23,15 @@ unchanged when `M` is changed on a null set.
 * `‖S_M(A)‖_p ≤ ‖S_M‖_p ‖A‖_p` for `A` of finite `p`-gauge
   (`TauCeti.schattenGauge_schurMultiplierOperator_le`), and `‖S_M‖_p ≤ c` once
   `‖S_M(A)‖_p ≤ c` whenever `‖A‖_p ≤ 1` (`TauCeti.schurMultiplierNorm_le`).
-* `M ↦ ‖S_M‖_p` is a seminorm with values in `[0, ∞]` (`TauCeti.schurMultiplierNorm_zero`,
-  `TauCeti.schurMultiplierNorm_smul`, `TauCeti.schurMultiplierNorm_add_le`), and
+* `M ↦ ‖S_M‖_p` is a norm with values in `[0, ∞]` (`TauCeti.schurMultiplierNorm_zero`,
+  `TauCeti.schurMultiplierNorm_smul`, `TauCeti.schurMultiplierNorm_add_le`,
+  `TauCeti.schurMultiplierNorm_eq_zero_iff`), and
   `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p` in `[0, ∞]` with no exception
   (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`.
 * At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
   (`TauCeti.schurMultiplierNorm_two`).
 * When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
-  `p` (`TauCeti.schurMultiplierNorm_const`); in particular `‖S_1‖_p = 1`
+  `p` (`TauCeti.schurMultiplierNorm_smul_one`); in particular `‖S_1‖_p = 1`
   (`TauCeti.schurMultiplierNorm_one`). On the zero space every norm is `0`
   (`TauCeti.schurMultiplierNorm_of_subsingleton`).
 
@@ -103,6 +104,14 @@ theorem schurMultiplierNorm_add_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
   rw [schurMultiplierNorm_def, schurMultiplierOperator_add, ContinuousLinearMap.toLinearMap_add]
   exact schattenMapNorm_add_le _ _
 
+/-- **Definiteness.** `‖S_M‖_p = 0` only for `M = 0`: `S_M` is bounded on `S₂`, and `M ↦ S_M` is
+injective. -/
+@[simp]
+theorem schurMultiplierNorm_eq_zero_iff {M : Lp 𝕜 ∞ (μ.prod ν)} :
+    schurMultiplierNorm p M = 0 ↔ M = 0 := by
+  refine ⟨fun h ↦ schurMultiplierOperator_injective ?_, fun h ↦ h ▸ schurMultiplierNorm_zero⟩
+  rw [eq_zero_of_schattenMapNorm_eq_zero h, schurMultiplierOperator_zero]
+
 /-- **Products of symbols.** `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p`, read in `[0, ∞]` with no
 exception: `S_M` is bounded on `S₂`, so `‖S_M‖_p = 0` forces `S_M = 0`. -/
 theorem schurMultiplierNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
@@ -124,7 +133,7 @@ theorem schurMultiplierNorm_of_subsingleton
 
 /-- **The constant symbol.** When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the Schur multiplier with the
 constant symbol `c` has `‖S_c‖_p = |c|` for every `p`. -/
-theorem schurMultiplierNorm_const [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] (c : 𝕜) :
+theorem schurMultiplierNorm_smul_one [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] (c : 𝕜) :
     schurMultiplierNorm p (c • (1 : Lp 𝕜 ∞ (μ.prod ν))) = ‖c‖ₑ := by
   rw [schurMultiplierNorm_smul, schurMultiplierNorm_def, schurMultiplierOperator_one,
     ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id, schattenMapNorm_id, mul_one]
@@ -133,6 +142,6 @@ theorem schurMultiplierNorm_const [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp �
 @[simp]
 theorem schurMultiplierNorm_one [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] :
     schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod ν)) = 1 := by
-  simpa using schurMultiplierNorm_const (p := p) (μ := μ) (ν := ν) (1 : 𝕜)
+  simpa using schurMultiplierNorm_smul_one (p := p) (μ := μ) (ν := ν) (1 : 𝕜)
 
 end TauCeti

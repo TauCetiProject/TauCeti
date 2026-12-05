@@ -219,6 +219,7 @@ theorem schattenMapNorm_id [Nontrivial E] [Nontrivial F] :
 
 /-- **The Hilbert–Schmidt endpoint.** At `p = 2` the `S_p` norm of a bounded operator on `S₂` is
 its operator norm. -/
+@[simp]
 theorem schattenMapNorm_two (T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F') :
     schattenMapNorm 2 (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') = ‖T‖ₑ := by
   refine le_antisymm (schattenMapNorm_le fun A hA ↦ ?_) (T.opENorm_le_bound fun A ↦ ?_)

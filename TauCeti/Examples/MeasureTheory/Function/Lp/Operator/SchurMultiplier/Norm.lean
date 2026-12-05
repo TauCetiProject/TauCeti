@@ -16,7 +16,7 @@ import TauCeti.Analysis.RCLike.Basic
 
 **One point.** On a one-point space of mass `w > 0`, the Schur multiplier with the constant
 symbol `c` has `‖S_c‖_p = |c|` for every `p`, whatever `w`
-(`TauCeti.Examples.SchurMultiplierNorm.schurMultiplierNorm_const_unit`).
+(`TauCeti.Examples.SchurMultiplierNorm.schurMultiplierNorm_smul_one_unit`).
 
 **The supremum is over `‖A‖_p ≤ 1`.** On `{1, 2}` with counting measure, the identity
 multiplier `S_1 = id` has `‖S_1‖₁ = 1`
@@ -40,13 +40,13 @@ variable {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- **Check: the constant symbol on a one-point space.** For the point mass of weight `w > 0`,
 `‖S_c‖_p = |c|` for every `p`, whatever `w`. -/
-theorem schurMultiplierNorm_const_unit {w : ℝ≥0} (hw : w ≠ 0) (c : 𝕜) :
+theorem schurMultiplierNorm_smul_one_unit {w : ℝ≥0} (hw : w ≠ 0) (c : 𝕜) :
     schurMultiplierNorm p
       (c • (1 : Lp 𝕜 ∞ ((w • Measure.dirac ()).prod (w • Measure.dirac ())))) = ‖c‖ₑ := by
   have : Nontrivial (Lp 𝕜 2 (w • Measure.dirac ())) :=
     (nontrivial_Lp_iff two_ne_zero ENNReal.ofNat_ne_top).2
       ⟨inferInstance, Set.univ, .univ, by simp [hw], by simp⟩
-  exact schurMultiplierNorm_const c
+  exact schurMultiplierNorm_smul_one c
 
 /-- **Check: the identity multiplier on `{1, 2}`** has `‖S_1‖₁ = 1`. -/
 theorem schurMultiplierNorm_one_count :
@@ -74,8 +74,10 @@ theorem schattenGauge_two_invSqrtTwoIdentity :
     schattenGauge 2 (invSqrtTwoIdentity (𝕜 := 𝕜)) = 1 := by
   rw [schattenGauge_invSqrtTwoIdentity (q := 2) ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
     ← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_rpow_of_nonneg (by norm_num) (by norm_num),
-    ← ENNReal.ofReal_mul (by positivity), ← Real.sqrt_eq_rpow, inv_mul_cancel₀ (by positivity),
-    ENNReal.ofReal_one]
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one]
+  congr 1
+  rw [← Real.sqrt_eq_rpow]
+  field_simp
 
 /-- **Check: `‖I/√2‖₁ = √2`.** -/
 theorem schattenGauge_one_invSqrtTwoIdentity :
