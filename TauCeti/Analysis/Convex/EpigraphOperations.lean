@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Convex.EffectiveDomain
+
+import TauCeti.Data.EReal.Operations
+
+/-!
+# Operations preserving convexity of extended-real functions
+
+A function `f : E → EReal` is convex when its real epigraph `{p : E × ℝ | f p.1 ≤ p.2}` is convex.
+This file shows that this convexity is preserved by sums in which one summand is never `⊥`, by
+precomposition with a linear map, and by partial minimization `y ↦ ⨅ x, h (x, y)`.
+
+## Main results
+
+* `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
+  convex.
+* `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
+  convexity.
+* `TauCeti.convex_epigraph_iInf_prod`: partial minimization of a jointly convex function is
+  convex.
+
+## References
+
+* R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Theorems 5.2
+  and 5.7.
+-/
+
+public section
+
+namespace TauCeti
+
+open Set
+
+variable {E F : Type*}
+
+/-- The sum of two functions with convex real epigraphs, one of which never takes the value `⊥`,
+has convex real epigraph. -/
+theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2}) (hgb : ∀ x, g x ≠ ⊥) :
+    Convex ℝ {p : E × ℝ | f p.1 + g p.1 ≤ p.2} := by
+  rintro ⟨x₁, r₁⟩ h₁ ⟨x₂, r₂⟩ h₂ a b ha hb hab
+  simp only [mem_ofPred_eq, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd,
+    smul_eq_mul] at h₁ h₂ ⊢
+  have hft {x : E} {r : ℝ} (h : f x + g x ≤ r) : f x ≠ ⊤ := fun h' ↦ by
+    rw [h', EReal.top_add_of_ne_bot (hgb x)] at h
+    exact EReal.coe_ne_top r (top_le_iff.1 h)
+  -- If `f` is `⊥` at an endpoint with positive weight, it is `⊥` at the combination.
+  rcases eq_or_ne (f x₁) ⊥ with hb₁ | hb₁
+  · rcases ha.eq_or_lt with rfl | ha'
+    · obtain rfl : b = 1 := by linarith
+      simpa using h₂
+    rw [hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hb₁ (hft h₂) ha' hb hab, EReal.bot_add]
+    exact bot_le
+  rcases eq_or_ne (f x₂) ⊥ with hb₂ | hb₂
+  · rcases hb.eq_or_lt with rfl | hb'
+    · obtain rfl : a = 1 := by linarith
+      simpa using h₁
+    rw [add_comm (a • x₁), hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hb₂ (hft h₁) hb' ha
+      (by linarith), EReal.bot_add]
+    exact bot_le
+  have hgt {x : E} {r : ℝ} (hfb : f x ≠ ⊥) (h : f x + g x ≤ r) : g x ≠ ⊤ := fun h' ↦ by
+    rw [h', EReal.add_top_of_ne_bot hfb] at h
+    exact EReal.coe_ne_top r (top_le_iff.1 h)
+  have hreal {x : E} {r : ℝ} (hfb : f x ≠ ⊥) (h : f x + g x ≤ r) :
+      (f x).toReal + (g x).toReal ≤ r := by
+    have hf' := hft h
+    have hg' := hgt hfb h
+    lift f x to ℝ using ⟨hf', hfb⟩ with u hu
+    lift g x to ℝ using ⟨hg', hgb x⟩ with v hv
+    norm_cast at h ⊢
+  have h₁' := hreal hb₁ h₁
+  have h₂' := hreal hb₂ h₂
+  calc f (a • x₁ + b • x₂) + g (a • x₁ + b • x₂)
+      ≤ ((a * (f x₁).toReal + b * (f x₂).toReal : ℝ) : EReal) +
+          ((a * (g x₁).toReal + b * (g x₂).toReal : ℝ) : EReal) :=
+        add_le_add (le_coe_of_convex_epigraph hf (hft h₁) (hft h₂) ha hb hab)
+          (le_coe_of_convex_epigraph hg (hgt hb₁ h₁) (hgt hb₂ h₂) ha hb hab)
+    _ ≤ ((a * r₁ + b * r₂ : ℝ) : EReal) := by
+      norm_cast
+      nlinarith
+
+variable [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
+
+/-- Precomposing a function with convex real epigraph with a linear map gives a function with
+convex real epigraph. -/
+theorem convex_epigraph_comp_linearMap {g : F → EReal} (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
+    (L : E →ₗ[ℝ] F) : Convex ℝ {p : E × ℝ | g (L p.1) ≤ p.2} :=
+  hg.linear_preimage (L.prodMap LinearMap.id)
+
+/-- **Partial minimization.** If `h : E × F → EReal` has convex real epigraph, then so does
+`y ↦ ⨅ x, h (x, y)`. -/
+theorem convex_epigraph_iInf_prod {h : E × F → EReal}
+    (hh : Convex ℝ {p : (E × F) × ℝ | h p.1 ≤ p.2}) :
+    Convex ℝ {p : F × ℝ | ⨅ x, h (x, p.1) ≤ p.2} := by
+  rintro ⟨y₁, r₁⟩ h₁ ⟨y₂, r₂⟩ h₂ a b ha hb hab
+  simp only [mem_ofPred_eq, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd,
+    smul_eq_mul] at h₁ h₂ ⊢
+  refine EReal.le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨x₁, hx₁⟩ :=
+    iInf_lt_iff.1 (h₁.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right r₁ hε)))
+  obtain ⟨x₂, hx₂⟩ :=
+    iInf_lt_iff.1 (h₂.trans_lt (EReal.coe_lt_coe_iff.2 (lt_add_of_pos_right r₂ hε)))
+  have hmem := hh (x := ((x₁, y₁), r₁ + ε)) (y := ((x₂, y₂), r₂ + ε)) hx₁.le hx₂.le ha hb hab
+  simp only [mem_ofPred_eq, Prod.mk_add_mk, Prod.smul_mk, smul_eq_mul] at hmem
+  calc ⨅ x, h (x, a • y₁ + b • y₂) ≤ h (a • x₁ + b • x₂, a • y₁ + b • y₂) := iInf_le _ _
+    _ ≤ ((a * (r₁ + ε) + b * (r₂ + ε) : ℝ) : EReal) := hmem
+    _ = ((a * r₁ + b * r₂ : ℝ) : EReal) + ε := by
+      rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
+      linear_combination ε * hab
+
+end TauCeti

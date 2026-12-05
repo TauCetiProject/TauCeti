@@ -82,6 +82,9 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   the image of a point is the image of the value.
 * `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
   `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
+* `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
+  `interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - p`, so interpolating `x ↦ x ^ #s` at the nodes
+  errs by exactly the nodal polynomial.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
@@ -435,7 +438,7 @@ theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι →
 
 end Map
 
-section CauchyKernel
+section Interpolate
 
 variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
 
@@ -462,7 +465,16 @@ theorem X_sub_C_mul_interpolate_inv_sub (hv : Set.InjOn v s) {z : F} (hz : ∀ i
       sub_zero] at h
     exact eq_inv_of_mul_eq_one_right h
 
-end CauchyKernel
+/-- The interpolant of `x ↦ x ^ #s` at `#s` distinct nodes is `X ^ #s - nodal s v`: interpolating
+the monomial of degree `#s` errs by exactly the node polynomial. -/
+theorem interpolate_pow_card (hv : Set.InjOn v s) :
+    interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - nodal s v := by
+  refine (eq_interpolate_of_eval_eq _ hv ?_ fun i hi ↦ ?_).symm
+  · refine (degree_sub_lt_left (by simp) (pow_ne_zero _ X_ne_zero) ?_).trans_eq (degree_X_pow _)
+    rw [leadingCoeff_X_pow, nodal_monic.leadingCoeff]
+  · simp [eval_nodal_at_node hi]
+
+end Interpolate
 
 section Aeval
 

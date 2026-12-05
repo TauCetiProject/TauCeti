@@ -49,6 +49,8 @@ Distinguished polynomials at `I` are closed under finite products, including the
 * `Polynomial.isDistinguishedAt_one`, `Polynomial.IsDistinguishedAt.pow`,
   `Polynomial.isDistinguishedAt_prod`: `1`, powers and finite products of distinguished
   polynomials are distinguished.
+* `Polynomial.IsWeaklyEisensteinAt.isDistinguishedAt_C_mul`: a weakly Eisenstein polynomial
+  scaled by an inverse of its leading coefficient is distinguished.
 * `Polynomial.isDistinguishedAt_ker_iff_monic_and_map_eq_X_pow`: a polynomial is distinguished
   at the kernel of a ring homomorphism `φ` if and only if it is monic and `φ` maps it to
   `X ^ natDegree`; for instance, over a local ring, distinguished at the maximal ideal means monic
@@ -134,6 +136,16 @@ theorem isDistinguishedAt_prod {ι : Type*} {s : Finset ι} {f : ι → R[X]}
     (hf : ∀ i ∈ s, (f i).IsDistinguishedAt I) : (∏ i ∈ s, f i).IsDistinguishedAt I :=
   Finset.prod_induction f (·.IsDistinguishedAt I) (fun _ _ ↦ IsDistinguishedAt.mul)
     isDistinguishedAt_one hf
+
+/-- Scaling a weakly Eisenstein polynomial at `I` by an inverse `u` of its leading coefficient
+gives a polynomial distinguished at `I`. For instance, over a local ring every Eisenstein
+polynomial at the maximal ideal becomes distinguished after scaling. -/
+theorem IsWeaklyEisensteinAt.isDistinguishedAt_C_mul {f : R[X]} (hf : f.IsWeaklyEisensteinAt I)
+    {u : R} (hu : u * f.leadingCoeff = 1) : (C u * f).IsDistinguishedAt I :=
+  ⟨⟨fun {n} hn ↦ by
+      rw [coeff_C_mul]
+      exact I.mul_mem_left _ (hf.mem (natDegree_C_mul_eq_of_mul_eq_one (mul_comm u _ ▸ hu) ▸ hn))⟩,
+    monic_C_mul_of_mul_leadingCoeff_eq_one hu⟩
 
 /-- A polynomial is distinguished at the kernel of a ring homomorphism `φ` exactly when it is monic
 and `φ` maps it to `X ^ natDegree`. For the quotient map by an ideal `I`, whose kernel is `I`, the

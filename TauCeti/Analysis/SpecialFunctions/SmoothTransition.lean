@@ -139,6 +139,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `TauCeti.neckCutoff`: the cutoff `s ↦ ψ (1 + a s)`, equal to `1` where `0 ≤ a s` and to `0` where
   `1 + a s ≤ 0`, with derivative at most `|a|` times a bound for `ψ'`. These cutoffs splice
   right inverses along a neck of length `2 R`, with slope `O(1 / R)`.
+* `TauCeti.abs_neckCutoff_le_add` and `TauCeti.abs_deriv_neckCutoff_le_add`: the neck cutoff and
+  its derivative are at most `1 + |a| L`, for the supremum `L` of `ψ'`.
 * `TauCeti.abs_one_sub_neckCutoff_le_one` and `TauCeti.abs_deriv_one_sub_neckCutoff`: the
   complementary cutoff `1 - neckCutoff a` is bounded by `1`, and its derivative is that of the neck
   cutoff up to sign.
@@ -985,6 +987,21 @@ theorem abs_deriv_neckCutoff_le {L : ℝ}
     |deriv (neckCutoff a) s| ≤ |a| * L := by
   rw [(hasDerivAt_neckCutoff a s).deriv, abs_mul, mul_comm]
   exact mul_le_mul_of_nonneg_left (hL _) (abs_nonneg a)
+
+/-- The neck cutoff is at most `1 + |a| L`, for the supremum `L` of the derivative of the smooth
+transition. -/
+theorem abs_neckCutoff_le_add (a s : ℝ) :
+    |neckCutoff a s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
+  (abs_neckCutoff_le_one a s).trans
+    (le_add_of_nonneg_right (mul_nonneg (abs_nonneg a) Real.smoothTransition.iSup_deriv_nonneg))
+
+/-- The derivative of the neck cutoff is at most `1 + |a| L`. -/
+theorem abs_deriv_neckCutoff_le_add (a s : ℝ) :
+    |deriv (neckCutoff a) s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
+  (abs_deriv_neckCutoff_le (fun t ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.deriv_nonneg t)]
+      exact Real.smoothTransition.deriv_le_iSup t) a s).trans
+    (le_add_of_nonneg_left zero_le_one)
 
 /-- The complementary neck cutoff `1 - neckCutoff a` takes values in `[-1, 1]`. -/
 theorem abs_one_sub_neckCutoff_le_one (a s : ℝ) : |1 - neckCutoff a s| ≤ 1 :=

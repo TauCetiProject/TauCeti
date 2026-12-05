@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -45,7 +46,9 @@ of `|x| ^ p` is `γ`-Hölder near the origin for no `γ > p - k`
 no `γ > β`.
 
 The odd power `|x| ^ p x` has derivative `(p + 1) |x| ^ p` for `p ≥ 0`
-(`TauCeti.hasDerivAt_abs_rpow_mul_self`).
+(`TauCeti.hasDerivAt_abs_rpow_mul_self`). In particular `x ↦ x |x|` is `C^1` with `2`-Lipschitz
+derivative `2 |x|` (`TauCeti.contDiff_mul_abs`, `TauCeti.holderWith_iteratedFDeriv_one_mul_abs`),
+and it is not `C^2` at the origin (`TauCeti.not_contDiffAt_mul_abs_zero`).
 -/
 
 public section
@@ -130,6 +133,34 @@ theorem hasDerivAt_abs_rpow_mul_self {p : ℝ} (hp : 0 ≤ p) (x : ℝ) :
       one_mul]
     linear_combination p * h
 
+/-- The function `x ↦ x |x|` has derivative `2 |x|` everywhere. -/
+theorem hasDerivAt_mul_abs (x : ℝ) : HasDerivAt (fun y : ℝ ↦ y * |y|) (2 * |x|) x := by
+  have h := hasDerivAt_abs_rpow_mul_self (zero_le_one' ℝ) x
+  simp only [Real.rpow_one] at h
+  convert h using 1
+  · ext y
+    ring
+  · ring
+
+/-- The derivative of `x ↦ x |x|` is `x ↦ 2 |x|`. -/
+theorem deriv_mul_abs : deriv (fun y : ℝ ↦ y * |y|) = fun x ↦ 2 * |x| :=
+  funext fun x ↦ (hasDerivAt_mul_abs x).deriv
+
+/-- The function `x ↦ x |x|` is `C^1`. -/
+theorem contDiff_mul_abs : ContDiff ℝ 1 fun y : ℝ ↦ y * |y| := by
+  rw [contDiff_one_iff_deriv, deriv_mul_abs]
+  exact ⟨fun x ↦ (hasDerivAt_mul_abs x).differentiableAt, by fun_prop⟩
+
+/-- The first derivative of `x ↦ x |x|` is `2`-Lipschitz. -/
+theorem holderWith_iteratedFDeriv_one_mul_abs :
+    HolderWith 2 1 (iteratedFDeriv ℝ 1 fun y : ℝ ↦ y * |y|) := by
+  rw [iteratedFDeriv_eq_equiv_comp, iteratedDeriv_one, deriv_mul_abs]
+  refine (LinearIsometryEquiv.isometry _).comp_holderWith (holderWith_one.2 ?_)
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul, abs_two]
+  push_cast
+  linarith [abs_abs_sub_abs_le_abs_sub x y]
+
 /-! ### The obstruction at the next order -/
 
 /-- A nonintegral absolute power fails to have the next order of continuous differentiability
@@ -163,6 +194,24 @@ theorem not_contDiffAt_abs_rpow {k : ℕ} {p : ℝ} (hkp : (k : ℝ) < p)
     (tendsto_rpow_neg_nhdsGT_zero (by linarith)).const_mul_atTop hpos
   apply not_tendsto_nhds_of_tendsto_atTop htop _
   exact hlim.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦ heq x hx)
+
+/-- The function `x ↦ x |x|` is not `C^2` at the origin: its derivative `2 |x|` is not
+differentiable there. -/
+theorem not_contDiffAt_mul_abs_zero : ¬ ContDiffAt ℝ 2 (fun x : ℝ ↦ x * |x|) 0 := by
+  intro hF
+  rw [show (2 : WithTop ℕ∞) = ((1 : ℕ) : WithTop ℕ∞) + 1 by norm_num] at hF
+  obtain ⟨f', ⟨u, hu, hf'⟩, hc⟩ := contDiffAt_succ_iff_hasFDerivAt.1 hF
+  have hd : DifferentiableAt ℝ (fun x ↦ f' x 1) 0 :=
+    (hc.differentiableAt one_ne_zero).clm_apply (differentiableAt_const 1)
+  have heq : (fun x ↦ f' x 1) =ᶠ[𝓝 0] fun x ↦ 2 * |x| := by
+    filter_upwards [hu] with x hx
+    rw [(hf' x hx).unique (hasDerivAt_mul_abs x).hasFDerivAt]
+    simp
+  have habs : DifferentiableAt ℝ (fun x : ℝ ↦ |x|) 0 := by
+    convert (hd.congr_of_eventuallyEq heq.symm).const_mul (1 / 2 : ℝ) using 1
+    funext x
+    ring
+  exact not_differentiableAt_abs_zero habs
 
 /-- For `p > k` and `γ > p - k`, the `k`-th derivative of `x ↦ |x| ^ p` is not `γ`-Hölder on any
 neighbourhood of the origin, whatever the constant: it vanishes at the origin and equals
