@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Calculus.Morse.MorseSmale.Fredholm
 import TauCeti.Analysis.Calculus.Morse.SumAddProd
 
@@ -71,15 +72,8 @@ private theorem cosAddHalfSq_eq_sumAddProd :
   funext z
   simp
 
-private theorem contDiff_half_sq {n : WithTop ℕ∞} : ContDiff ℝ n fun y : ℝ ↦ y ^ 2 / 2 :=
-  (contDiff_id.pow 2).div_const 2
-
-private theorem deriv_half_sq : deriv (fun y : ℝ ↦ y ^ 2 / 2) = fun y ↦ y :=
-  funext fun y ↦ (((hasDerivAt_id y).pow 2).div_const 2).deriv.trans (by simp)
-
-private theorem deriv_deriv_half_sq : deriv (deriv fun y : ℝ ↦ y ^ 2 / 2) = fun _ ↦ 1 := by
-  rw [deriv_half_sq]
-  exact deriv_id'
+private theorem contDiff_half_sq {n : WithTop ℕ∞} : ContDiff ℝ n fun y : ℝ ↦ y ^ 2 / 2 := by
+  fun_prop
 
 /-- The first coordinate of the gradient is `-sin x`. -/
 @[simp]
@@ -94,7 +88,7 @@ theorem gradient_cosAddHalfSq_apply_zero (z : EuclideanSpace ℝ (Fin 2)) :
 theorem gradient_cosAddHalfSq_apply_one (z : EuclideanSpace ℝ (Fin 2)) :
     ∇ cosAddHalfSq z 1 = z 1 := by
   rw [cosAddHalfSq_eq_sumAddProd, gradient_sumAddProd_apply_one Real.differentiable_cos
-    (by fun_prop) (by fun_prop) (by fun_prop), deriv_half_sq]
+    (by fun_prop) (by fun_prop) (by fun_prop), funext deriv_sq_div_two]
   simp
 
 /-- **The gradient is `1`-Lipschitz.** -/
@@ -103,21 +97,21 @@ theorem lipschitzWith_gradient_cosAddHalfSq : LipschitzWith 1 (∇ cosAddHalfSq)
   simpa using lipschitzWith_gradient_sumAddProd (Ma := 1) (Mb := 0) (Md := 1) Real.contDiff_cos
     contDiff_half_sq contDiff_const contDiff_const
     (fun x _ ↦ by simpa using Real.abs_cos_le_one x) (fun _ _ ↦ by simp)
-    (fun _ _ ↦ by simp [deriv_deriv_half_sq])
+    (fun _ _ ↦ by simp [deriv_deriv_sq_div_two])
 
 /-- The value of the Hessian quadratic form: `-cos x · u₀² + u₁²`. -/
 theorem hessianQuadraticForm_cosAddHalfSq (z u : EuclideanSpace ℝ (Fin 2)) :
     hessianQuadraticForm cosAddHalfSq z u = -Real.cos (z 0) * u 0 ^ 2 + u 1 ^ 2 := by
   rw [cosAddHalfSq_eq_sumAddProd, hessianQuadraticForm_sumAddProd Real.contDiff_cos
     contDiff_half_sq contDiff_const contDiff_const]
-  simp [deriv_deriv_half_sq]
+  simp [deriv_deriv_sq_div_two]
 
 /-- The critical points of `cos x + y² / 2` are the points with `sin x = 0` and `y = 0`. -/
 @[simp]
 theorem fderiv_cosAddHalfSq_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} :
     fderiv ℝ cosAddHalfSq z = 0 ↔ Real.sin (z 0) = 0 ∧ z 1 = 0 := by
   rw [cosAddHalfSq_eq_sumAddProd, fderiv_sumAddProd_eq_zero_iff Real.differentiable_cos
-    (by fun_prop) (by fun_prop) (by fun_prop), deriv_half_sq]
+    (by fun_prop) (by fun_prop) (by fun_prop), funext deriv_sq_div_two]
   simp
 
 /-- **The critical points are nondegenerate.** -/
@@ -129,54 +123,26 @@ theorem isNondegenerateCriticalPoint_cosAddHalfSq {z : EuclideanSpace ℝ (Fin 2
   rw [cosAddHalfSq_eq_sumAddProd] at hz ⊢
   exact isNondegenerateCriticalPoint_sumAddProd Real.contDiff_cos contDiff_half_sq contDiff_const
     contDiff_const hz (by simp) (by simpa using hc)
-    (by simp [deriv_deriv_half_sq])
+    (by simp [deriv_deriv_sq_div_two])
 
 /-- **`cos x + y² / 2` is a Morse function**: every critical point is nondegenerate. -/
 theorem hasNondegenerateCriticalPointsOn_cosAddHalfSq :
     HasNondegenerateCriticalPointsOn cosAddHalfSq univ :=
   hasNondegenerateCriticalPointsOn_iff.2 fun _ _ hz ↦ isNondegenerateCriticalPoint_cosAddHalfSq hz
 
-/-- At a critical point with `cos x = 1`, the Morse index is `1`. -/
-private theorem morseIndex_cosAddHalfSq_of_isCritical_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}
-    (hz : fderiv ℝ cosAddHalfSq z = 0) (hc : Real.cos (z 0) = 1) :
-    morseIndex cosAddHalfSq z = 1 := by
-  rw [cosAddHalfSq_eq_sumAddProd] at hz ⊢
-  exact morseIndex_sumAddProd_eq_one Real.contDiff_cos contDiff_half_sq contDiff_const
-    contDiff_const hz (by simp) (by simp [deriv_deriv_half_sq, hc])
-
-/-- The Morse index of `cos x + y² / 2` at a point depends only on `cos` of its first coordinate,
-because so does the Hessian quadratic form; criticality in the second coordinate plays no role. -/
-private theorem morseIndex_cosAddHalfSq_congr {z w : EuclideanSpace ℝ (Fin 2)}
-    (h : Real.cos (z 0) = Real.cos (w 0)) :
-    morseIndex cosAddHalfSq z = morseIndex cosAddHalfSq w := by
-  rw [morseIndex_def, morseIndex_def]
-  congr 1
-  exact QuadraticMap.ext fun u ↦ by
-    rw [hessianQuadraticForm_cosAddHalfSq, hessianQuadraticForm_cosAddHalfSq, h]
-
-/-- The projection `(z 0, 0)` of `z` to the `x`-axis; it is critical when `sin (z 0) = 0`. -/
-private noncomputable abbrev onAxis (z : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
-  EuclideanSpace.single 0 (z 0)
-
-private theorem fderiv_cosAddHalfSq_onAxis {z : EuclideanSpace ℝ (Fin 2)}
-    (h : Real.cos (z 0) = 1) : fderiv ℝ cosAddHalfSq (onAxis z) = 0 := by
-  refine fderiv_cosAddHalfSq_eq_zero_iff.2 ⟨?_, by simp⟩
-  simpa using Real.sin_eq_zero_iff_cos_eq.2 (Or.inl h)
-
 /-- At a point with `cos x = -1`, a minimum when it is critical, the Morse index is `0`. -/
 theorem morseIndex_cosAddHalfSq_of_cos_eq_neg_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = -1) : morseIndex cosAddHalfSq z = 0 := by
   rw [cosAddHalfSq_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_zero Real.contDiff_cos contDiff_half_sq contDiff_const
-    contDiff_const (by simp) (by simp [hc]) (by simp [deriv_deriv_half_sq])
+    contDiff_const (by simp) (by simp [hc]) (by simp [deriv_deriv_sq_div_two])
 
 /-- At a point with `cos x = 1`, a saddle when it is critical, the Morse index is `1`. -/
 theorem morseIndex_cosAddHalfSq_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = 1) : morseIndex cosAddHalfSq z = 1 := by
-  have hw : Real.cos (onAxis z 0) = 1 := by simpa using hc
-  rw [morseIndex_cosAddHalfSq_congr (w := onAxis z) (by rw [hc, hw]),
-    morseIndex_cosAddHalfSq_of_isCritical_of_cos_eq_one
-      (fderiv_cosAddHalfSq_onAxis hc) hw]
+  rw [cosAddHalfSq_eq_sumAddProd]
+  exact morseIndex_sumAddProd_eq_one Real.contDiff_cos contDiff_half_sq contDiff_const
+    contDiff_const (by simp) (by simp [deriv_deriv_sq_div_two, hc])
 
 /-- The negative-gradient flow of `cos x + y² / 2`. -/
 local notation "Φ" => negativeGradientFlow cosAddHalfSq lipschitzWith_gradient_cosAddHalfSq

@@ -39,9 +39,11 @@ gradient and their Morse indices reduce to one-variable calculus.
   `(max Ma Md + Mb)`-Lipschitz.
 * `TauCeti.isNondegenerateCriticalPoint_sumAddProd`: a critical point where the off-diagonal entry
   vanishes and the diagonal entries do not is nondegenerate.
-* `TauCeti.morseIndex_sumAddProd_eq_zero`, `TauCeti.morseIndex_sumAddProd_eq_one`,
-  `TauCeti.morseIndex_sumAddProd_eq_two`: at such a point the Morse index is `0`, `1` or `2`
-  according to whether the diagonal entries are both positive, of opposite signs, or both negative.
+* `TauCeti.morseIndex_sumAddProd`: at a point where the off-diagonal entry vanishes, the Morse
+  index is the number of negative diagonal entries (Sylvester's count); its cases
+  `TauCeti.morseIndex_sumAddProd_eq_zero`, `TauCeti.morseIndex_sumAddProd_eq_one` and
+  `TauCeti.morseIndex_sumAddProd_eq_two` for diagonal entries both positive, of opposite signs, or
+  both negative.
 -/
 
 public section
@@ -287,16 +289,18 @@ private theorem hessianQuadraticForm_sumAddProd_of_mul_eq_zero (hA : ContDiff �
     Matrix.cons_val_one, Matrix.cons_val_zero]
   ring
 
-/-- The negated Hessian quadratic form at such a critical point. -/
-private theorem neg_hessianQuadraticForm_sumAddProd_of_mul_eq_zero (hA : ContDiff ℝ 2 A)
+/-- At a point where the off-diagonal entry vanishes, the Hessian quadratic form is the weighted sum
+of squares with the two diagonal entries as weights, read through the coordinates of the plane. -/
+private theorem hessianQuadraticForm_sumAddProd_eq_comp (hA : ContDiff ℝ 2 A)
     (hB : ContDiff ℝ 2 B) (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D)
-    {z : EuclideanSpace ℝ (Fin 2)} (hb : deriv C (z 0) * deriv D (z 1) = 0)
-    (u : EuclideanSpace ℝ (Fin 2)) :
-    (-hessianQuadraticForm (sumAddProd A B C D) z) u =
-      ∑ i, -![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1),
-        deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)] i * u i ^ 2 := by
-  simp only [neg_apply, hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb, neg_mul,
-    Finset.sum_neg_distrib]
+    {z : EuclideanSpace ℝ (Fin 2)} (hb : deriv C (z 0) * deriv D (z 1) = 0) :
+    hessianQuadraticForm (sumAddProd A B C D) z =
+      (QuadraticMap.weightedSumSquares ℝ ![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1),
+        deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)]).comp
+        (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).toLinearMap := by
+  ext u
+  rw [hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb u]
+  simp [QuadraticMap.weightedSumSquares_apply, sq]
 
 /-- **Nondegenerate critical points of `A x + B y + C x * D y`.** A critical point at which the
 off-diagonal entry `C' x * D' y` of the Hessian matrix vanishes and the diagonal entries
@@ -325,65 +329,56 @@ theorem isNondegenerateCriticalPoint_sumAddProd (hA : ContDiff ℝ 2 A) (hB : Co
   simp only [hessField_apply, hb] at h0 h1
   exact PiLp.ext <| Fin.forall_fin_two.2 ⟨by simpa [ha] using h0, by simpa [hd] using h1⟩
 
-/-- **Saddles of `A x + B y + C x * D y`.** A critical point at which the off-diagonal entry of the
-Hessian matrix vanishes and the diagonal entries have opposite signs has Morse index `1`. -/
-theorem morseIndex_sumAddProd_eq_one (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
+/-- **The Morse index of `A x + B y + C x * D y`** at a point where the off-diagonal entry
+`C' x * D' y` of the Hessian matrix vanishes is the number of negative diagonal entries
+`A'' x + C'' x * D y` and `B'' y + C x * D'' y`. -/
+theorem morseIndex_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
     (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
-    (hz : fderiv ℝ (sumAddProd A B C D) z = 0) (hb : deriv C (z 0) * deriv D (z 1) = 0)
-    (had : (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
-      (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) < 0) :
-    morseIndex (sumAddProd A B C D) z = 1 := by
-  have ha : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) ≠ 0 := fun h ↦ by
-    rw [h, zero_mul] at had
-    exact lt_irrefl _ had
-  have hd : deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) ≠ 0 := fun h ↦ by
-    rw [h, mul_zero] at had
-    exact lt_irrefl _ had
-  have hnd := isNondegenerateCriticalPoint_sumAddProd hA hB hC hD hz hb ha hd
-  have h0 : morseIndex (sumAddProd A B C D) z ≠ 0 := fun h ↦ by
-    obtain ⟨ha, hd⟩ : 0 < deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) ∧
-        0 < deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) := by
-      simpa [Fin.forall_fin_two] using (EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-        (hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb)).1
-          (hnd.hessianQuadraticForm_posDef_iff_morseIndex_eq_zero.2 h)
-    linarith [mul_pos ha hd]
-  have h2 : morseIndex (sumAddProd A B C D) z ≠ 2 := fun h ↦ by
-    obtain ⟨ha, hd⟩ : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) < 0 ∧
-        deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) < 0 := by
-      simpa [Fin.forall_fin_two] using (EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-        (neg_hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb)).1
-          ((neg_hessianQuadraticForm_posDef_iff_morseIndex_eq_finrank
-            (f := sumAddProd A B C D) (x := z)).2 (by rw [h, finrank_euclideanSpace_fin]))
-    linarith [mul_pos_of_neg_of_neg ha hd]
-  have hle : morseIndex (sumAddProd A B C D) z ≤ 2 := by
-    simpa using morseIndex_le_finrank (f := sumAddProd A B C D) (x := z)
-  omega
+    (hb : deriv C (z 0) * deriv D (z 1) = 0) :
+    morseIndex (sumAddProd A B C D) z =
+      {i | ![deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1),
+        deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)] i < 0}.ncard := by
+  rw [morseIndex_def, hessianQuadraticForm_sumAddProd_eq_comp hA hB hC hD hb,
+    QuadraticForm.sigNeg_comp_of_surjective _ (LinearEquiv.surjective _),
+    QuadraticForm.sigNeg_weightedSumSquares]
 
-/-- **Minima of `A x + B y + C x * D y`.** A critical point at which the off-diagonal entry of the
-Hessian matrix vanishes and the diagonal entries are positive has Morse index `0`. -/
+/-- **Minima of `A x + B y + C x * D y`.** At a point where the off-diagonal entry of the Hessian
+matrix vanishes and the diagonal entries are positive, the Morse index is `0`. -/
 theorem morseIndex_sumAddProd_eq_zero (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
     (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
     (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (ha : 0 < deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1))
     (hd : 0 < deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) :
-    morseIndex (sumAddProd A B C D) z = 0 :=
-  morseIndex_eq_zero_of_posDef
-    ((EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-      (hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb)).2
-        (by simp [Fin.forall_fin_two, ha, hd]))
+    morseIndex (sumAddProd A B C D) z = 0 := by
+  rw [morseIndex_sumAddProd hA hB hC hD hb, Set.ncard_eq_zero]
+  ext i
+  fin_cases i <;> simp [ha.le, hd.le, not_lt]
 
-/-- **Maxima of `A x + B y + C x * D y`.** A critical point at which the off-diagonal entry of the
-Hessian matrix vanishes and the diagonal entries are negative has Morse index `2`. -/
+/-- **Saddles of `A x + B y + C x * D y`.** At a point where the off-diagonal entry of the Hessian
+matrix vanishes and the diagonal entries have opposite signs, the Morse index is `1`. -/
+theorem morseIndex_sumAddProd_eq_one (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
+    (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
+    (hb : deriv C (z 0) * deriv D (z 1) = 0)
+    (had : (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
+      (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) < 0) :
+    morseIndex (sumAddProd A B C D) z = 1 := by
+  rw [morseIndex_sumAddProd hA hB hC hD hb, Set.ncard_eq_one]
+  rcases mul_neg_iff.1 had with ⟨ha, hd⟩ | ⟨ha, hd⟩
+  · exact ⟨1, by ext i; fin_cases i <;> simp [ha.le, hd, not_lt]⟩
+  · exact ⟨0, by ext i; fin_cases i <;> simp [ha, hd.le, not_lt]⟩
+
+/-- **Maxima of `A x + B y + C x * D y`.** At a point where the off-diagonal entry of the Hessian
+matrix vanishes and the diagonal entries are negative, the Morse index is `2`. -/
 theorem morseIndex_sumAddProd_eq_two (hA : ContDiff ℝ 2 A) (hB : ContDiff ℝ 2 B)
     (hC : ContDiff ℝ 2 C) (hD : ContDiff ℝ 2 D) {z : EuclideanSpace ℝ (Fin 2)}
     (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (ha : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) < 0)
     (hd : deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) < 0) :
     morseIndex (sumAddProd A B C D) z = 2 := by
-  have hpd : (-hessianQuadraticForm (sumAddProd A B C D) z).PosDef :=
-    (EuclideanSpace.posDef_iff_of_forall_eq_sum_mul_sq
-      (neg_hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb)).2
-        (by simp [Fin.forall_fin_two, ha, hd])
-  simpa using neg_hessianQuadraticForm_posDef_iff_morseIndex_eq_finrank.1 hpd
+  rw [morseIndex_sumAddProd hA hB hC hD hb]
+  convert Set.ncard_univ (Fin 2) using 2
+  · ext i
+    fin_cases i <;> simp [ha, hd]
+  · simp
 
 end TauCeti

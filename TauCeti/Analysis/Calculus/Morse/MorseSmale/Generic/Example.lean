@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Basic
 public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Perturbation
-import TauCeti.Analysis.Calculus.Morse.MorseSmale.Generic
+import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
+import TauCeti.Analysis.Calculus.Morse.MorseSmale.Generic.Basic
 import TauCeti.Analysis.Calculus.Morse.SumAddProd
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -43,7 +44,8 @@ indices of its critical points are computed by `TauCeti.sumAddProd`.
 * `TauCeti.fderiv_saddlePairPotential_eq_zero_iff`,
   `TauCeti.isNondegenerateCriticalPoint_saddlePairPotential`,
   `TauCeti.finite_setOf_fderiv_saddlePairPotential_eq_zero`,
-  `TauCeti.morseIndex_saddlePairPotential_zero`, `TauCeti.morseIndex_saddlePairPotential_one`: the
+  `TauCeti.morseIndex_saddlePairPotential_zero_zero`,
+  `TauCeti.morseIndex_saddlePairPotential_one_zero`: the
   five critical points, their nondegeneracy, and the two saddles.
 * `TauCeti.isCompact_sublevel_saddlePairPotential`: the sublevel sets are compact.
 * `TauCeti.mem_unstableSet_inter_stableSet_saddlePairPotential`: the saddle connection.
@@ -80,9 +82,19 @@ private theorem one_add_sq_pos (x : ℝ) : 0 < 1 + x ^ 2 := by positivity
 
 private theorem one_add_four_mul_sq_pos (x : ℝ) : 0 < 1 + 4 * (x - 1) ^ 2 := by positivity
 
+private theorem hasDerivAt_one_add_sq (x : ℝ) :
+    HasDerivAt (fun x : ℝ ↦ 1 + x ^ 2) (2 * x) x := by
+  simpa using (hasDerivAt_pow 2 x).const_add 1
+
+private theorem hasDerivAt_one_add_four_mul_sq (x : ℝ) :
+    HasDerivAt (fun x : ℝ ↦ 1 + 4 * (x - 1) ^ 2) (8 * (x - 1)) x := by
+  have := ((((hasDerivAt_id x).sub_const 1).pow 2).const_mul 4).const_add 1
+  refine this.congr_deriv ?_
+  simp only [id_eq, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
+  ring
+
 private theorem hasDerivAt_potA (x : ℝ) : HasDerivAt potA (x - 2 * x / (1 + x ^ 2)) x := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ 1 + x ^ 2) (2 * x) x := by
-    simpa using (hasDerivAt_pow 2 x).const_add 1
+  have h1 := hasDerivAt_one_add_sq x
   have h := ((hasDerivAt_pow 2 x).div_const 2).sub (h1.log (one_add_sq_pos x).ne')
   refine h.congr_deriv ?_
   simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
@@ -91,8 +103,7 @@ private theorem hasDerivAt_potA (x : ℝ) : HasDerivAt potA (x - 2 * x / (1 + x 
 private theorem hasDerivAt_deriv_potA (x : ℝ) :
     HasDerivAt (fun x : ℝ ↦ x - 2 * x / (1 + x ^ 2))
       (1 - 2 * (1 - x ^ 2) / (1 + x ^ 2) ^ 2) x := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ 1 + x ^ 2) (2 * x) x := by
-    simpa using (hasDerivAt_pow 2 x).const_add 1
+  have h1 := hasDerivAt_one_add_sq x
   have h := (hasDerivAt_id x).sub
     (((hasDerivAt_id x).const_mul 2).div h1 (one_add_sq_pos x).ne')
   refine h.congr_deriv ?_
@@ -103,11 +114,7 @@ private theorem hasDerivAt_deriv_potA (x : ℝ) :
 
 private theorem hasDerivAt_potC (x : ℝ) :
     HasDerivAt potC (16 * (x - 1) / (1 + 4 * (x - 1) ^ 2) ^ 2) x := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ 1 + 4 * (x - 1) ^ 2) (8 * (x - 1)) x := by
-    have := ((((hasDerivAt_id x).sub_const 1).pow 2).const_mul 4).const_add 1
-    refine this.congr_deriv ?_
-    simp only [id_eq, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
-    ring
+  have h1 := hasDerivAt_one_add_four_mul_sq x
   have h := (hasDerivAt_const x (-2 : ℝ)).div h1 (one_add_four_mul_sq_pos x).ne'
   refine h.congr_deriv ?_
   have := (one_add_four_mul_sq_pos x).ne'
@@ -117,11 +124,7 @@ private theorem hasDerivAt_potC (x : ℝ) :
 private theorem hasDerivAt_deriv_potC (x : ℝ) :
     HasDerivAt (fun x : ℝ ↦ 16 * (x - 1) / (1 + 4 * (x - 1) ^ 2) ^ 2)
       (16 * (1 - 12 * (x - 1) ^ 2) / (1 + 4 * (x - 1) ^ 2) ^ 3) x := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ 1 + 4 * (x - 1) ^ 2) (8 * (x - 1)) x := by
-    have := ((((hasDerivAt_id x).sub_const 1).pow 2).const_mul 4).const_add 1
-    refine this.congr_deriv ?_
-    simp only [id_eq, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
-    ring
+  have h1 := hasDerivAt_one_add_four_mul_sq x
   have h := (((hasDerivAt_id x).sub_const 1).const_mul 16).div (h1.pow 2)
     (pow_ne_zero 2 (one_add_four_mul_sq_pos x).ne')
   refine h.congr_deriv ?_
@@ -131,8 +134,7 @@ private theorem hasDerivAt_deriv_potC (x : ℝ) :
   ring
 
 private theorem hasDerivAt_potD (y : ℝ) : HasDerivAt potD (2 * y / (1 + y ^ 2) ^ 2) y := by
-  have h1 : HasDerivAt (fun y : ℝ ↦ 1 + y ^ 2) (2 * y) y := by
-    simpa using (hasDerivAt_pow 2 y).const_add 1
+  have h1 := hasDerivAt_one_add_sq y
   have h := (hasDerivAt_pow 2 y).div h1 (one_add_sq_pos y).ne'
   refine h.congr_deriv ?_
   have := (one_add_sq_pos y).ne'
@@ -143,8 +145,7 @@ private theorem hasDerivAt_potD (y : ℝ) : HasDerivAt potD (2 * y / (1 + y ^ 2)
 private theorem hasDerivAt_deriv_potD (y : ℝ) :
     HasDerivAt (fun y : ℝ ↦ 2 * y / (1 + y ^ 2) ^ 2)
       (2 * (1 - 3 * y ^ 2) / (1 + y ^ 2) ^ 3) y := by
-  have h1 : HasDerivAt (fun y : ℝ ↦ 1 + y ^ 2) (2 * y) y := by
-    simpa using (hasDerivAt_pow 2 y).const_add 1
+  have h1 := hasDerivAt_one_add_sq y
   have h := ((hasDerivAt_id y).const_mul 2).div (h1.pow 2)
     (pow_ne_zero 2 (one_add_sq_pos y).ne')
   refine h.congr_deriv ?_
@@ -153,9 +154,6 @@ private theorem hasDerivAt_deriv_potD (y : ℝ) :
   field_simp
   ring
 
-/-- `B y = y² / 2`. -/
-private noncomputable def potB (y : ℝ) : ℝ := y ^ 2 / 2
-
 private theorem deriv_potA : deriv potA = fun x ↦ x - 2 * x / (1 + x ^ 2) :=
   funext fun x ↦ (hasDerivAt_potA x).deriv
 
@@ -163,16 +161,6 @@ private theorem deriv_deriv_potA :
     deriv (deriv potA) = fun x ↦ 1 - 2 * (1 - x ^ 2) / (1 + x ^ 2) ^ 2 := by
   rw [deriv_potA]
   exact funext fun x ↦ (hasDerivAt_deriv_potA x).deriv
-
-private theorem deriv_potB : deriv potB = fun y ↦ y := by
-  funext y
-  have h := (hasDerivAt_pow 2 y).div_const 2
-  refine (h.congr_deriv ?_).deriv
-  simp
-
-private theorem deriv_deriv_potB : deriv (deriv potB) = fun _ ↦ 1 := by
-  rw [deriv_potB]
-  exact funext fun y ↦ (hasDerivAt_id y).deriv
 
 private theorem deriv_potC : deriv potC = fun x ↦ 16 * (x - 1) / (1 + 4 * (x - 1) ^ 2) ^ 2 :=
   funext fun x ↦ (hasDerivAt_potC x).deriv
@@ -193,9 +181,6 @@ private theorem deriv_deriv_potD :
 private theorem contDiff_potA {n : WithTop ℕ∞} : ContDiff ℝ n potA :=
   ((contDiff_id.pow 2).div_const 2).sub
     ((contDiff_const.add (contDiff_id.pow 2)).log fun x ↦ (one_add_sq_pos x).ne')
-
-private theorem contDiff_potB {n : WithTop ℕ∞} : ContDiff ℝ n potB :=
-  (contDiff_id.pow 2).div_const 2
 
 private theorem contDiff_potC {n : WithTop ℕ∞} : ContDiff ℝ n potC :=
   contDiff_const.div
@@ -219,18 +204,19 @@ theorem saddlePairPotential_apply (z : EuclideanSpace ℝ (Fin 2)) :
       2 * z 1 ^ 2 / ((1 + z 1 ^ 2) * (1 + 4 * (z 0 - 1) ^ 2)) :=
   (rfl)
 
-private theorem saddlePairPotential_eq : saddlePairPotential = sumAddProd potA potB potC potD := by
+private theorem saddlePairPotential_eq :
+    saddlePairPotential = sumAddProd potA (fun y ↦ y ^ 2 / 2) potC potD := by
   funext z
   have h1 := (one_add_sq_pos (z 1)).ne'
   have h2 := (one_add_four_mul_sq_pos (z 0)).ne'
-  simp only [saddlePairPotential_apply, sumAddProd_apply, potA, potB, potC, potD]
+  simp only [saddlePairPotential_apply, sumAddProd_apply, potA, potC, potD]
   field_simp
   ring
 
 /-- The function is smooth. -/
 theorem contDiff_saddlePairPotential {n : WithTop ℕ∞} : ContDiff ℝ n saddlePairPotential := by
   rw [saddlePairPotential_eq]
-  exact contDiff_sumAddProd contDiff_potA contDiff_potB contDiff_potC contDiff_potD
+  exact contDiff_sumAddProd contDiff_potA (by fun_prop) contDiff_potC contDiff_potD
 
 /-- The critical points off the axis `y = 0`, from the two critical point equations cleared of
 denominators: `(1 + y²)² (1 + 4 (x - 1)²) = 4` forces `x > 0`, then `x = 1` and `y = ±1`. -/
@@ -271,9 +257,9 @@ theorem fderiv_saddlePairPotential_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} 
       (z 0 = 0 ∧ z 1 = 0) ∨ (z 0 = 1 ∧ z 1 = 0) ∨ (z 0 = -1 ∧ z 1 = 0) ∨
         (z 0 = 1 ∧ z 1 = 1) ∨ (z 0 = 1 ∧ z 1 = -1) := by
   rw [saddlePairPotential_eq, fderiv_sumAddProd_eq_zero_iff
-    (contDiff_potA.differentiable one_ne_zero) (contDiff_potB.differentiable one_ne_zero)
+    (contDiff_potA.differentiable one_ne_zero) (by fun_prop)
     (contDiff_potC.differentiable one_ne_zero) (contDiff_potD.differentiable one_ne_zero),
-    deriv_potA, deriv_potB, deriv_potC, deriv_potD]
+    deriv_potA, funext deriv_sq_div_two, deriv_potC, deriv_potD]
   generalize z 0 = x
   generalize z 1 = y
   simp only [potC, potD]
@@ -375,7 +361,7 @@ theorem lipschitzWith_gradient_saddlePairPotential :
     LipschitzWith (2 * 51) (∇ saddlePairPotential) := by
   rw [saddlePairPotential_eq]
   refine (lipschitzWith_gradient_sumAddProd (Ma := 51) (Mb := 51) (Md := 51) contDiff_potA
-    contDiff_potB contDiff_potC contDiff_potD (fun x y ↦ ?_) (fun x y ↦ ?_) fun x y ↦ ?_).weaken
+    (by fun_prop) contDiff_potC contDiff_potD (fun x y ↦ ?_) (fun x y ↦ ?_) fun x y ↦ ?_).weaken
     (by rw [max_self, two_mul])
   · rw [deriv_deriv_potA, deriv_deriv_potC]
     exact (abs_add_mul_le (abs_deriv_deriv_potA_le x) (abs_deriv_deriv_potC_le x)
@@ -383,7 +369,7 @@ theorem lipschitzWith_gradient_saddlePairPotential :
   · rw [deriv_potC, deriv_potD, ← zero_add (_ * _)]
     exact (abs_add_mul_le (abs_zero.le) (abs_deriv_potC_le x)
       (abs_deriv_potD_le y)).trans (by norm_num)
-  · rw [deriv_deriv_potB, deriv_deriv_potD]
+  · rw [deriv_deriv_sq_div_two, deriv_deriv_potD]
     exact (abs_add_mul_le (abs_one.le) (abs_potC_le x)
       (abs_deriv_deriv_potD_le y)).trans (by norm_num)
 
@@ -393,19 +379,14 @@ theorem lipschitzWith_gradient_saddlePairPotential :
 theorem isNondegenerateCriticalPoint_saddlePairPotential {z : EuclideanSpace ℝ (Fin 2)}
     (hz : fderiv ℝ saddlePairPotential z = 0) :
     IsNondegenerateCriticalPoint saddlePairPotential z := by
-  have hcases := fderiv_saddlePairPotential_eq_zero_iff.1 hz
-  rw [saddlePairPotential_eq] at hz ⊢
-  refine isNondegenerateCriticalPoint_sumAddProd contDiff_potA contDiff_potB contDiff_potC
-    contDiff_potD hz ?_ ?_ ?_
-  · simp only [deriv_potC, deriv_potD]
-    rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
-      rw [h0, h1] <;> norm_num
-  · simp only [deriv_deriv_potA, deriv_deriv_potC, potD]
-    rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
-      rw [h0, h1] <;> norm_num
-  · simp only [deriv_deriv_potB, deriv_deriv_potD, potC]
-    rcases hcases with ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
-      rw [h0, h1] <;> norm_num
+  rcases fderiv_saddlePairPotential_eq_zero_iff.1 hz with
+    ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
+  · rw [saddlePairPotential_eq] at hz ⊢
+    refine isNondegenerateCriticalPoint_sumAddProd contDiff_potA (by fun_prop) contDiff_potC
+      contDiff_potD hz ?_ ?_ ?_ <;>
+    simp only [deriv_deriv_potA, deriv_deriv_potC, deriv_deriv_sq_div_two, deriv_deriv_potD] <;>
+    simp only [deriv_potC, deriv_potD, potC, potD] <;>
+    rw [h0, h1] <;> norm_num
 
 /-- **The function is a Morse function**: every critical point is nondegenerate. -/
 theorem hasNondegenerateCriticalPointsOn_saddlePairPotential :
@@ -424,25 +405,34 @@ theorem finite_setOf_fderiv_saddlePairPotential_eq_zero :
     ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
     rw [key _ _ h0 h1] <;> simp
 
+private theorem fderiv_saddlePairPotential_zero_zero :
+    fderiv ℝ saddlePairPotential !₂[0, 0] = 0 :=
+  fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inl ⟨by simp, by simp⟩)
+
+private theorem fderiv_saddlePairPotential_one_zero :
+    fderiv ℝ saddlePairPotential !₂[1, 0] = 0 :=
+  fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inr (Or.inl ⟨by simp, by simp⟩))
+
+private theorem zero_zero_ne_one_zero : (!₂[0, 0] : EuclideanSpace ℝ (Fin 2)) ≠ !₂[1, 0] :=
+  fun he ↦ by simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) he
+
 /-- The critical point `(0, 0)` is a saddle. -/
-theorem morseIndex_saddlePairPotential_zero : morseIndex saddlePairPotential !₂[0, 0] = 1 := by
-  have hz : fderiv ℝ saddlePairPotential !₂[0, 0] = 0 :=
-    fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inl ⟨by simp, by simp⟩)
-  rw [saddlePairPotential_eq] at hz ⊢
-  refine morseIndex_sumAddProd_eq_one contDiff_potA contDiff_potB contDiff_potC contDiff_potD hz
-    ?_ ?_
+theorem morseIndex_saddlePairPotential_zero_zero :
+    morseIndex saddlePairPotential !₂[0, 0] = 1 := by
+  rw [saddlePairPotential_eq]
+  refine morseIndex_sumAddProd_eq_one contDiff_potA (by fun_prop) contDiff_potC contDiff_potD ?_ ?_
   · norm_num [deriv_potC, deriv_potD]
-  · norm_num [deriv_deriv_potA, deriv_deriv_potB, deriv_deriv_potC, deriv_deriv_potD, potC, potD]
+  · norm_num [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD, potC,
+      potD]
 
 /-- The critical point `(1, 0)` is a saddle. -/
-theorem morseIndex_saddlePairPotential_one : morseIndex saddlePairPotential !₂[1, 0] = 1 := by
-  have hz : fderiv ℝ saddlePairPotential !₂[1, 0] = 0 :=
-    fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inr (Or.inl ⟨by simp, by simp⟩))
-  rw [saddlePairPotential_eq] at hz ⊢
-  refine morseIndex_sumAddProd_eq_one contDiff_potA contDiff_potB contDiff_potC contDiff_potD hz
-    ?_ ?_
+theorem morseIndex_saddlePairPotential_one_zero :
+    morseIndex saddlePairPotential !₂[1, 0] = 1 := by
+  rw [saddlePairPotential_eq]
+  refine morseIndex_sumAddProd_eq_one contDiff_potA (by fun_prop) contDiff_potC contDiff_potD ?_ ?_
   · norm_num [deriv_potC, deriv_potD]
-  · norm_num [deriv_deriv_potA, deriv_deriv_potB, deriv_deriv_potC, deriv_deriv_potD, potC, potD]
+  · norm_num [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD, potC,
+      potD]
 
 /-- **The sublevel sets are compact.** The function is at least `(x² + y²) / 4 - 5 / 4 - log 4`. -/
 theorem isCompact_sublevel_saddlePairPotential (c : ℝ) :
@@ -505,14 +495,14 @@ private theorem isIntegralCurve_saddleConnection :
   intro t
   refine ((hasDerivAt_connX t).smul_const (EuclideanSpace.single 0 1)).congr_deriv ?_
   have hA := contDiff_potA.differentiable (n := 1) one_ne_zero
-  have hB := contDiff_potB.differentiable (n := 1) one_ne_zero
+  have hB : Differentiable ℝ fun y : ℝ ↦ y ^ 2 / 2 := by fun_prop
   have hC := contDiff_potC.differentiable (n := 1) one_ne_zero
   have hD := contDiff_potD.differentiable (n := 1) one_ne_zero
   refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
   · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_zero hA hB hC hD]
     simp [saddleConnection, deriv_potA, potD]
   · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_one hA hB hC hD]
-    simp [saddleConnection, deriv_potB, deriv_potD]
+    simp [saddleConnection, deriv_potD]
 
 private theorem tendsto_connX_atBot : Tendsto connX atBot (𝓝 0) := by
   have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-t)) atBot atTop :=
@@ -570,20 +560,15 @@ saddles `(0, 0)` and `(1, 0)`, both of Morse index `1`. -/
 theorem not_isMorseSmale_saddlePairPotential :
     ¬IsMorseSmale saddlePairPotential lipschitzWith_gradient_saddlePairPotential := by
   intro h
-  have hp : fderiv ℝ saddlePairPotential !₂[0, 0] = 0 :=
-    fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inl ⟨by simp, by simp⟩)
-  have hq : fderiv ℝ saddlePairPotential !₂[1, 0] = 0 :=
-    fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inr (Or.inl ⟨by simp, by simp⟩))
+  have hp := fderiv_saddlePairPotential_zero_zero
+  have hq := fderiv_saddlePairPotential_one_zero
   have hind : morseIndex saddlePairPotential !₂[0, 0] ≤
       morseIndex saddlePairPotential !₂[1, 0] := by
-    rw [morseIndex_saddlePairPotential_zero, morseIndex_saddlePairPotential_one]
-  have hpq : (!₂[0, 0] : EuclideanSpace ℝ (Fin 2)) ≠ !₂[1, 0] := fun he ↦ by
-    have := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) he
-    simp only [Matrix.cons_val_zero] at this
-    exact zero_ne_one this
+    rw [morseIndex_saddlePairPotential_zero_zero, morseIndex_saddlePairPotential_one_zero]
   have := h.unstableSet_inter_stableSet_eq_empty
     (isNondegenerateCriticalPoint_saddlePairPotential hp)
-    (isNondegenerateCriticalPoint_saddlePairPotential hq) contDiff_saddlePairPotential hpq hind
+    (isNondegenerateCriticalPoint_saddlePairPotential hq) contDiff_saddlePairPotential
+    zero_zero_ne_one_zero hind
   rw [Set.eq_empty_iff_forall_notMem] at this
   exact this _ mem_unstableSet_inter_stableSet_saddlePairPotential
 
@@ -616,24 +601,19 @@ theorem exists_isMorseSmale_perturb_saddlePairPotential :
   refine ⟨ι, inferInstance, h, hha, hhr, fun ε hε ↦ ?_⟩
   obtain ⟨s, hs, hcrit, hiff, hMS⟩ := hsmall ε hε
   refine ⟨s, hs, hcrit, hiff, fun K' hf' ↦ ⟨hMS hf', ?_⟩⟩
-  have hp : fderiv ℝ saddlePairPotential !₂[0, 0] = 0 :=
-    fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inl ⟨by simp, by simp⟩)
-  have hq : fderiv ℝ saddlePairPotential !₂[1, 0] = 0 :=
-    fderiv_saddlePairPotential_eq_zero_iff.2 (Or.inr (Or.inl ⟨by simp, by simp⟩))
+  have hp := fderiv_saddlePairPotential_zero_zero
+  have hq := fderiv_saddlePairPotential_one_zero
   -- Near the critical points the perturbation agrees with the function, so the indices agree.
   have hind : morseIndex (perturb saddlePairPotential h s) !₂[0, 0] ≤
       morseIndex (perturb saddlePairPotential h s) !₂[1, 0] := by
     rw [morseIndex_congr_of_eventuallyEq (perturb_eventuallyEq_of_fderiv_eq_zero hha s hp),
       morseIndex_congr_of_eventuallyEq (perturb_eventuallyEq_of_fderiv_eq_zero hha s hq),
-      morseIndex_saddlePairPotential_zero, morseIndex_saddlePairPotential_one]
-  have hpq : (!₂[0, 0] : EuclideanSpace ℝ (Fin 2)) ≠ !₂[1, 0] := fun he ↦ by
-    have := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) he
-    simp only [Matrix.cons_val_zero] at this
-    exact zero_ne_one this
+      morseIndex_saddlePairPotential_zero_zero, morseIndex_saddlePairPotential_one_zero]
   exact (hMS hf').unstableSet_inter_stableSet_eq_empty
     ((hiff _).2 (isNondegenerateCriticalPoint_saddlePairPotential hp))
     ((hiff _).2 (isNondegenerateCriticalPoint_saddlePairPotential hq))
     (contDiff_perturb contDiff_saddlePairPotential
-      (fun i ↦ (hhr i).of_le (WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))) s) hpq hind
+      (fun i ↦ (hhr i).of_le (WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))) s)
+    zero_zero_ne_one_zero hind
 
 end TauCeti

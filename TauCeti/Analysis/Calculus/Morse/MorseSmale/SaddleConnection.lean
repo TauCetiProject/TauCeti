@@ -301,9 +301,9 @@ theorem morseIndex_tiltedTorusHeight_of_cos_lt_zero (hz : fderiv ℝ (tiltedToru
     rw [heq]
     exact hprod
   have hb := (hess_of_fderiv_eq_zero hz).2.1
-  rw [tiltedTorusHeight_eq_sumAddProd] at hz ⊢
+  rw [tiltedTorusHeight_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_one contDiff_two_mul_cos (contDiff_mul_sin ε)
-    Real.contDiff_cos Real.contDiff_cos hz ((hessB_eq z).trans hb)
+    Real.contDiff_cos Real.contDiff_cos ((hessB_eq z).trans hb)
     (by rwa [hessA_eq, hessD_eq])
 
 /-- **The maxima.** A critical point with `cos x = 1` and `cos y > 0` has Morse index `2`. -/
