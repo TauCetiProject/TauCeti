@@ -56,8 +56,9 @@ open scoped Classical in
 /-- The action of a regular nilCoxeter operator on a basis vector. -/
 theorem nilCoxeterOperator_single (v w : W) (r : R) :
     cs.nilCoxeterOperator R v (single w r) =
-      if cs.length (v * w) = cs.length v + cs.length w then single (v * w) r else 0 :=
-  cs.skewNilCoxeterOperator_single (1 : W →* (R ≃ₐ[R] R)) v w r
+      if cs.length (v * w) = cs.length v + cs.length w then single (v * w) r else 0 := by
+  simpa [nilCoxeterOperator, MonoidHom.one_apply, AlgEquiv.one_apply] using
+    cs.skewNilCoxeterOperator_single (1 : W →* (R ≃ₐ[R] R)) v w r
 
 /-- The operator of the identity is the identity. -/
 @[simp]
@@ -67,8 +68,8 @@ theorem nilCoxeterOperator_one : cs.nilCoxeterOperator R (1 : W) = 1 :=
 /-- Evaluation at the identity recovers the label of a regular operator. -/
 @[simp]
 theorem nilCoxeterOperator_single_one (w : W) :
-    cs.nilCoxeterOperator R w (single 1 1) = single w 1 :=
-  cs.skewNilCoxeterOperator_single_one (1 : W →* (R ≃ₐ[R] R)) w
+    cs.nilCoxeterOperator R w (single 1 1) = single w 1 := by
+  simp [nilCoxeterOperator]
 
 open scoped Classical in
 /-- Regular nilCoxeter operators multiply by the length-additivity rule. -/
@@ -83,8 +84,15 @@ theorem linearIndependent_nilCoxeterOperator : LinearIndependent R (cs.nilCoxete
   cs.linearIndependent_skewNilCoxeterOperator (1 : W →* (R ≃ₐ[R] R))
 
 /-- The nilCoxeter algebra, realized faithfully as the span of its regular operators. -/
-noncomputable abbrev nilCoxeterAlgebra : Subalgebra R (Module.End R (W →₀ R)) :=
+noncomputable def nilCoxeterAlgebra : Subalgebra R (Module.End R (W →₀ R)) :=
   cs.skewNilCoxeterAlgebra (1 : W →* (R ≃ₐ[R] R))
+
+/-- Membership is membership in the span of the regular nilCoxeter operators. -/
+@[simp]
+theorem mem_nilCoxeterAlgebra_iff {f : Module.End R (W →₀ R)} :
+    f ∈ cs.nilCoxeterAlgebra R ↔
+      f ∈ Submodule.span R (Set.range (cs.nilCoxeterOperator R)) := by
+  simp only [nilCoxeterAlgebra, mem_skewNilCoxeterAlgebra_iff, Set.range, nilCoxeterOperator]
 
 /-- The standard element `T_w` of the nilCoxeter algebra. -/
 noncomputable def nilCoxeterT (w : W) : cs.nilCoxeterAlgebra R :=
@@ -154,14 +162,23 @@ noncomputable def nilCoxeterBasis : Module.Basis W R (cs.nilCoxeterAlgebra R) :=
 
 /-- The basis vectors are the elements `T_w`. -/
 @[simp]
-theorem nilCoxeterBasis_apply (w : W) : cs.nilCoxeterBasis R w = cs.nilCoxeterT R w :=
-  cs.skewNilCoxeterBasis_apply (1 : W →* (R ≃ₐ[R] R)) w
+theorem nilCoxeterBasis_apply (w : W) : cs.nilCoxeterBasis R w = cs.nilCoxeterT R w := by
+  apply Subtype.ext
+  exact congrArg Subtype.val (cs.skewNilCoxeterBasis_apply (1 : W →* (R ≃ₐ[R] R)) w)
 
 /-- Basis coordinates can be read off by applying an element to the identity basis vector. -/
 @[simp]
 theorem nilCoxeterBasis_repr (x : cs.nilCoxeterAlgebra R) :
     (cs.nilCoxeterBasis R).repr x = (x : Module.End R (W →₀ R)) (single 1 1) :=
   cs.skewNilCoxeterBasis_repr (1 : W →* (R ≃ₐ[R] R)) x
+
+/-- The nilCoxeter algebra is free over the coefficient semiring. -/
+noncomputable instance : Module.Free R (cs.nilCoxeterAlgebra R) :=
+  .of_basis (cs.nilCoxeterBasis R)
+
+/-- A finite Coxeter group gives a finite nilCoxeter module. -/
+noncomputable instance [Finite W] : Module.Finite R (cs.nilCoxeterAlgebra R) :=
+  .of_basis (cs.nilCoxeterBasis R)
 
 /-- The rank of the nilCoxeter algebra is the order of the Coxeter group.
 For an infinite group, both natural-number values are zero. -/
@@ -201,7 +218,7 @@ theorem nilCoxeterAlgebra_eq_adjoin :
       Algebra.adjoin R (Set.range fun i => cs.nilCoxeterOperator R (cs.simple i)) := by
   apply le_antisymm
   · intro x hx
-    rw [mem_skewNilCoxeterAlgebra_iff] at hx
+    rw [mem_nilCoxeterAlgebra_iff] at hx
     suffices h : Submodule.span R (Set.range (cs.nilCoxeterOperator R)) ≤
         (Algebra.adjoin R (Set.range fun i => cs.nilCoxeterOperator R (cs.simple i))).toSubmodule
         from h hx
@@ -258,13 +275,10 @@ theorem nilCoxeterLift_nilCoxeterT (F : W → A) (h_one) (h_mul) (w : W) :
 
 /-- Algebra maps from the nilCoxeter algebra are determined by the standard basis. -/
 theorem nilCoxeterAlgebra_hom_ext {f g : cs.nilCoxeterAlgebra R →ₐ[R] A}
-    (h : ∀ w, f (cs.nilCoxeterT R w) = g (cs.nilCoxeterT R w)) : f = g :=
-  cs.skewNilCoxeterAlgebra_hom_ext (1 : W →* (R ≃ₐ[R] R))
-    (fun a => by
-      have hc : cs.skewNilCoxeterCoeff (1 : W →* (R ≃ₐ[R] R)) a =
-          algebraMap R (cs.nilCoxeterAlgebra R) a := by
-        simpa using (cs.skewNilCoxeterCoeff (1 : W →* (R ≃ₐ[R] R))).commutes a
-      rw [hc, AlgHom.commutes, AlgHom.commutes]) h
+    (h : ∀ w, f (cs.nilCoxeterT R w) = g (cs.nilCoxeterT R w)) : f = g := by
+  apply AlgHom.toLinearMap_injective
+  apply (cs.nilCoxeterBasis R).ext
+  simpa only [AlgHom.toLinearMap_apply, nilCoxeterBasis_apply] using h
 
 /-- Algebra maps from the nilCoxeter algebra are determined by the simple generators. -/
 @[ext]

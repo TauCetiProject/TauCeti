@@ -49,23 +49,13 @@ def sequencePolynomialAction : Equiv.Perm (Fin n) →*
     (((Fin n → I) → MvPolynomial (Fin n) R) ≃ₐ[R]
       ((Fin n → I) → MvPolynomial (Fin n) R)) where
   toFun w :=
-    { toFun := fun p i => rename w (p (i ∘ w))
-      invFun := fun p i => rename (w⁻¹ : Equiv.Perm (Fin n)) (p (i ∘ (w⁻¹ : Equiv.Perm (Fin n))))
-      left_inv := fun p => by
-        have hw : Equiv.symm w * w = (1 : Equiv.Perm (Fin n)) := inv_mul_cancel w
-        funext i
-        simp [rename_rename, Function.comp_assoc, ← Equiv.Perm.coe_mul, hw]
-      right_inv := fun p => by
-        have hw : w * Equiv.symm w = (1 : Equiv.Perm (Fin n)) := mul_inv_cancel w
-        funext i
-        simp [rename_rename, Function.comp_assoc, ← Equiv.Perm.coe_mul, hw]
-      map_mul' := fun p q => by ext i; simp
-      map_add' := fun p q => by ext i; simp
-      map_smul' := fun r p => by ext i; simp }
-  map_one' := by ext p i; simp
+    (AlgEquiv.piCongrRight fun _ : Fin n → I => MvPolynomial.renameEquiv R w).trans
+      (AlgEquiv.piCongrLeft' R (fun _ : Fin n → I => MvPolynomial (Fin n) R)
+        (Equiv.arrowCongr w (Equiv.refl I)))
+  map_one' := by ext p i; simp [Equiv.arrowCongr, Function.comp_def]
   map_mul' w v := by
     ext p i
-    simp [rename_rename, Function.comp_def, Equiv.Perm.coe_mul]
+    simp [rename_rename, Equiv.arrowCongr, Function.comp_def, Equiv.Perm.coe_mul]
 
 /-- The simultaneous action on a polynomial family. -/
 @[simp]
@@ -113,12 +103,12 @@ theorem polynomialNilCoxeterTerm_apply [DecidableEq I] (i : Fin n → I) (w : Eq
     polynomialNilCoxeterTerm R I n i w p =
       (Pi.single i p : (Fin n → I) → MvPolynomial (Fin n) R) •
         (permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w := by
+  -- The definition chooses classical equality; Pi.single is independent of that choice.
   classical
   simp only [polynomialNilCoxeterTerm, LinearMap.coe_mk, AddHom.coe_mk]
   congr 1
-  ext j
-  simp only [Pi.single_apply]
-  split_ifs <;> rfl
+  congr
+  exact Subsingleton.elim _ _
 
 /-- The full product rule: intermediate colour labels must match and lengths must add. -/
 theorem polynomialNilCoxeterTerm_mul [DecidableEq I] (i j : Fin n → I) (u v : Equiv.Perm (Fin n))

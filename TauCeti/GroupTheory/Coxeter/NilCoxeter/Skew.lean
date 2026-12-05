@@ -168,31 +168,26 @@ theorem mem_skewNilCoxeterAlgebra_iff {f : Module.End R (W →₀ A)} :
       f ∈ Submodule.span A (Set.range (cs.skewNilCoxeterOperator ρ)) := Iff.rfl
 
 /-- Coefficients act on the left, without a centrality assertion. -/
-instance : Module A (cs.skewNilCoxeterAlgebra ρ) where
-  smul a x := ⟨a • x.val, (cs.mem_skewNilCoxeterAlgebra_iff ρ).mpr
-    (Submodule.smul_mem _ a ((cs.mem_skewNilCoxeterAlgebra_iff ρ).mp x.property))⟩
-  one_smul x := Subtype.ext (one_smul A x.val)
-  mul_smul a b x := Subtype.ext (mul_smul a b x.val)
-  smul_zero a := Subtype.ext (smul_zero a)
-  smul_add a x y := Subtype.ext (smul_add a x.val y.val)
-  zero_smul x := Subtype.ext (zero_smul A x.val)
-  add_smul a b x := Subtype.ext (add_smul a b x.val)
+instance : Module A (cs.skewNilCoxeterAlgebra ρ) :=
+  letI : SMul A (cs.skewNilCoxeterAlgebra ρ) :=
+    ⟨fun a x => ⟨a • x.val, (cs.mem_skewNilCoxeterAlgebra_iff ρ).mpr
+      (Submodule.smul_mem _ a ((cs.mem_skewNilCoxeterAlgebra_iff ρ).mp x.property))⟩⟩
+  Subtype.val_injective.module A (cs.skewNilCoxeterAlgebra ρ).val.toAddMonoidHom
+    (fun _ _ => rfl)
 
+-- The transfer keeps the pointwise scalar action. When A = R, this agrees by
+-- construction with the subalgebra's canonical R-module structure.
 instance : IsScalarTower R A (cs.skewNilCoxeterAlgebra ρ) where
   smul_assoc r a x := Subtype.ext (smul_assoc r a x.val)
+
+/-- Left coefficient multiplication commutes with multiplying on the right. -/
+instance : IsScalarTower A (cs.skewNilCoxeterAlgebra ρ) (cs.skewNilCoxeterAlgebra ρ) where
+  smul_assoc a x y := Subtype.ext (smul_mul_assoc a x.val y.val)
 
 /-- The coefficient action is the pointwise coefficient action on regular operators. -/
 @[simp]
 theorem coe_smul_skewNilCoxeterAlgebra (a : A) (x : cs.skewNilCoxeterAlgebra ρ) :
     (↑(a • x) : Module.End R (W →₀ A)) = a • (x : Module.End R (W →₀ A)) := (rfl)
-
-private def skewSpanEquiv : skewSpan cs ρ ≃ₗ[A] cs.skewNilCoxeterAlgebra ρ where
-  toFun x := ⟨x.val, x.property⟩
-  invFun x := ⟨x.val, x.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
 
 /-- The standard skew nilCoxeter element indexed by `w`. -/
 def skewNilCoxeterT (w : W) : cs.skewNilCoxeterAlgebra ρ :=
@@ -211,7 +206,7 @@ theorem skewNilCoxeterT_one : cs.skewNilCoxeterT ρ (1 : W) = 1 :=
 
 /-- The standard basis over the moving coefficient algebra. -/
 def skewNilCoxeterBasis : Module.Basis W A (cs.skewNilCoxeterAlgebra ρ) :=
-  (Module.Basis.span (cs.linearIndependent_skewNilCoxeterOperator ρ)).map (skewSpanEquiv cs ρ)
+  Module.Basis.span (cs.linearIndependent_skewNilCoxeterOperator ρ)
 
 /-- The basis consists of the standard elements. -/
 @[simp]
