@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Isotopy
-import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 
 /-!
 # Orbit zeta functions of perturbations within a homotopy class
@@ -51,8 +50,6 @@ functions of all perturbations of `φ` in one completed group ring.
 * `TauCeti.SmoothMappingTorus.`
   `mapRingHom_orbitZeta_eq_ofPowerSeries_reverse_charpoly_mul_inv_iff_of_homotopic`: the surface
   form, with the homology determinant formula of the homotopic map.
-* `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq`: a map
-  of mapping tori over the circle transports orbit zeta functions.
 * `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_symm_congrDiffeotopy`: the orbit zeta function
   of an isotopic perturbation `ψ` of `φ`, transported to `H₁(Y_φ; ℤ)`.
 
@@ -155,45 +152,6 @@ section Isotopy
 variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] {φ ψ : M ≃ₘ⟮I, I⟯ M}
-
-/-- A continuous map `F : Y_ψ → Y_φ` of mapping tori lying over the circle preserves time
-periods, so it is an exponent map for the Novikov completions along the time periods. -/
-theorem exists_period_rescale_singularHomologyMap_of_forall_proj_eq
-    (F : C(SmoothMappingTorus ψ, SmoothMappingTorus φ)) (hF : ∀ z, proj φ (F z) = proj ψ z) :
-    ∃ c > 0, ∀ h, timePeriodHom φ ((ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom h) =
-      c * timePeriodHom ψ h :=
-  ⟨1, one_pos, fun h ↦ by
-    rw [one_mul, LinearMap.toAddMonoidHom_coe,
-      timePeriodHom_singularHomologyMap_of_forall_proj_eq F hF]⟩
-
-section OrbitZeta
-
-variable {ι : Type*} {x : ι → M} {d : ι → ℕ}
-  (hfin : ∀ n, 0 < n → (ptsOfPeriod ψ n).Finite) (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i))
-  (hd : ∀ i, 0 < d i) (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)
-  (K : Type*) [CommRing K] [Algebra ℚ K]
-
-include hfin hd hrep in
-/-- **Maps over the circle transport orbit zeta functions.** Let `F : Y_ψ → Y_φ` be a continuous
-map of mapping tori lying over the circle, and let the points `x i`, one on each periodic orbit
-of `ψ`, have positive periods `d i`, the positive iterates of `ψ` having finitely many fixed
-points. The pushforward along `F` of the orbit zeta function of the closed orbits of `ψ`, with
-any signs `ε`, is the orbit zeta function of the transported classes `F_* [γ_(x i)] ∈ H₁(Y_φ; ℤ)`
-in the Novikov completion along the time period of `φ`. -/
-theorem mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq
-    (F : C(SmoothMappingTorus ψ, SmoothMappingTorus φ)) (hF : ∀ z, proj φ (F z) = proj ψ z)
-    (ε : ι → ℕ → ℤ) :
-    mapRingHom (RingHom.id K) (ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom
-        (exists_period_rescale_singularHomologyMap_of_forall_proj_eq F hF)
-        (orbitZeta K (timePeriodHom ψ) (fun i ↦ closedOrbitHomologyClass (hxd i)) ε) =
-      orbitZeta K (timePeriodHom φ) (fun i ↦ ContinuousMap.singularHomologyMap ℤ 1 F
-        (closedOrbitHomologyClass (hxd i))) ε :=
-  mapRingHom_orbitZeta _ _ _ (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
-    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin
-      (injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd)
-    ε
-
-end OrbitZeta
 
 variable (Φ : Diffeotopy I ∞ M) (hΦ : ψ * Φ.final = φ)
 

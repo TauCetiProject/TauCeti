@@ -70,6 +70,8 @@ to `dt`; its period homomorphism is `-N`
 * `TauCeti.SmoothMappingTorus.exists_timePeriodHom_eq_intCast`: `N` takes integer values.
 * `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_of_forall_proj_eq`: continuous maps
   of mapping tori over the circle preserve time periods.
+* `TauCeti.SmoothMappingTorus.exists_period_rescale_singularHomologyMap_of_forall_proj_eq`: so
+  they are exponent maps for the Novikov completions along the time periods.
 * `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_map`,
   `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_iterateMap`: naturality under
   semiconjugacies, a corollary of the previous result, and the iterate law.
@@ -269,6 +271,17 @@ theorem intTimePeriodHom_singularHomologyMap_of_forall_proj_eq
   Int.cast_injective (α := ℝ) <| by
     rw [intCast_intTimePeriodHom, intCast_intTimePeriodHom,
       timePeriodHom_singularHomologyMap_of_forall_proj_eq F hF]
+
+variable {φ ψ} in
+/-- A continuous map `F : Y_φ → Y_ψ` of mapping tori lying over the circle preserves time
+periods, so it is an exponent map for the Novikov completions along the time periods. -/
+theorem exists_period_rescale_singularHomologyMap_of_forall_proj_eq
+    (F : C(SmoothMappingTorus φ, SmoothMappingTorus ψ)) (hF : ∀ z, proj ψ (F z) = proj φ z) :
+    ∃ c > 0, ∀ h, timePeriodHom ψ ((ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom h) =
+      c * timePeriodHom φ h :=
+  ⟨1, one_pos, fun h ↦ by
+    rw [one_mul, LinearMap.toAddMonoidHom_coe,
+      timePeriodHom_singularHomologyMap_of_forall_proj_eq F hF]⟩
 
 /-- **Naturality of the time period.** The map `[t, x] ↦ [t, g x]` of mapping tori induced by a
 smooth semiconjugacy `g ∘ φ = ψ ∘ g` preserves time periods, since it lies over the circle. -/
