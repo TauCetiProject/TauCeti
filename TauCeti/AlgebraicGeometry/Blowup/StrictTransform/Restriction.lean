@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
@@ -14,7 +16,9 @@ import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 The strict-transform ideal of a closed subscheme is the schematic image of its total transform
 restricted to the exceptional complement. This description gives the comparison with the total
-transform off the exceptional divisor and the behavior under flat base change.
+transform off the exceptional divisor and the behavior under flat base change. It also shows that
+the strict-transform ideal `S` is saturated with respect to the locally principal ideal `E` of
+the exceptional divisor: `S ⊓ E = S * E`.
 
 The description via restriction of the total transform adapts
 `QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Basic.lean` from
@@ -47,6 +51,30 @@ theorem ker_blowupMap_subschemeι_eq_map_comap (J : X.IdealSheafData) :
       (IsPullback.of_hasPullback J.subschemeι I.blowupToBase).flip)
   rw [I.ker_blowupMap, ← hW, ← morphismRestrict_ι, Scheme.Hom.ker_comp]
   rw [ker_eq_comap_of_isPullback f (isPullback_morphismRestrict f W), hTotal]
+
+/-- The intersection of the strict transform of a closed subscheme with the exceptional divisor
+is their product: the strict-transform ideal is saturated with respect to the locally principal
+exceptional ideal. -/
+theorem ker_blowupMap_subschemeι_inf_comap_blowupToBase (D : X.IdealSheafData) :
+    (I.blowupMap D.subschemeι).ker ⊓ I.comap I.blowupToBase =
+      (I.blowupMap D.subschemeι).ker * I.comap I.blowupToBase := by
+  set S := (I.blowupMap D.subschemeι).ker
+  set E := I.comap I.blowupToBase
+  let j := Scheme.Opens.ι E.support.compl
+  have hS : S = ((D.comap I.blowupToBase).comap j).map j :=
+    I.ker_blowupMap_subschemeι_eq_map_comap D
+  have hEj : E.comap j = ⊤ := (comap_eq_top_iff _ _).mpr (Scheme.Opens.ι_preimage_self _)
+  rw [inf_eq_colon_mul _ _ I.isEffectiveCartier_comap_blowupToBase.locallyPrincipal]
+  congr 1
+  refine le_antisymm ?_ (le_colon _ _)
+  -- Off the exceptional divisor `E` becomes the unit ideal, so `S : E` agrees with `S` there,
+  -- and `S` is the schematic image of its restriction to that open.
+  have hcomap : ((S.colon E) * E).comap j ≤ S.comap j := comap_mono j (colon_mul_le S E)
+  rw [comap_mul, hEj, ← one_eq_top, mul_one] at hcomap
+  have ht : S.comap j ≤ (D.comap I.blowupToBase).comap j := by
+    rw [hS]
+    exact comap_map_le _ _
+  exact ((le_map_iff_comap_le).mpr (hcomap.trans ht)).trans_eq hS.symm
 
 /-- Pulling the strict transform back along a flat morphism into the blowup computes the
 schematic closure of the inverse image of the total transform off the exceptional divisor. -/
