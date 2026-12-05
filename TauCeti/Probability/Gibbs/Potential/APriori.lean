@@ -197,8 +197,7 @@ theorem measurable_ofReal_exp_neg_hamiltonian [Countable I] (hΦ : Φ.IsAdmissib
   (Real.measurable_exp.comp (hΦ.measurable_hamiltonian Λ).neg).ennreal_ofReal
 
 /-- For a σ-finite nonzero a priori measure, the partition functions of an admissible potential
-on countably many sites are nonzero: the Boltzmann weight is positive everywhere and the product
-measure `ρ^Λ` is nonzero. -/
+on countably many sites are nonzero. -/
 theorem partitionFunctionWith_ne_zero [Countable I] [SigmaFinite ρ] [NeZero ρ]
     (hΦ : Φ.IsAdmissible ρ) (Λ : Finset I) (ω : I → E) :
     Φ.partitionFunctionWith ρ Λ ω ≠ 0 := by
@@ -380,8 +379,7 @@ theorem lintegral_gibbsDistributionWith_gibbsDistributionWith [Countable I] [Sig
 
 variable {ρ} in
 /-- **Absolutely summable potentials are admissible.** For a finite a priori measure, an
-absolutely summable potential with bounded measurable energies is admissible: its Hamiltonian
-series converge, and `Z_Λ(ω) ≤ exp (∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞) ρ(E)^{|Λ|}`. -/
+absolutely summable potential with bounded measurable energies is admissible. -/
 theorem IsAbsSummable.isAdmissible [IsFiniteMeasure ρ] {Φ : Potential I E}
     (hΦ : Φ.IsAbsSummable) (hm : ∀ B, Measurable (Φ B))
     (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) : Φ.IsAdmissible ρ where
@@ -437,8 +435,7 @@ theorem IsAbsSummable.isAdmissible_count {Φ : Potential I E} (hΦ : Φ.IsAbsSum
 
 end Count
 
-/-- In the empty volume the partition function is `1`: the product measure over no sites is a
-point mass and `H_∅ = 0`. -/
+/-- In the empty volume the partition function is `1`. -/
 @[simp]
 theorem partitionFunctionWith_empty (ω : I → E) : Φ.partitionFunctionWith ρ ∅ ω = 1 := by
   simp [partitionFunctionWith_eq_lmarginal]
@@ -482,6 +479,12 @@ theorem gibbsKernelWith_apply_preimage (hΦ : Φ.IsAdmissible ρ) (Λ : Finset I
     gibbsKernelWith Γ hΦ Λ ω (Subtype.val ⁻¹' A) = Φ.gibbsDistributionWith ρ Λ ω.val A := by
   rw [gibbsKernelWith_apply, image_preimage_eq_inter_range, Subtype.range_coe_subtype]
   simp
+
+/-- Pushing `γ_Λ(· | ω)` forward along the inclusion of the full shift into the configurations
+gives the Gibbs distribution. -/
+theorem map_val_gibbsKernelWith (hΦ : Φ.IsAdmissible ρ) (Λ : Finset I) (ω : (⊤ : Subshift Γ I E)) :
+    (gibbsKernelWith Γ hΦ Λ ω).map Subtype.val = Φ.gibbsDistributionWith ρ Λ ω.val :=
+  Subshift.map_val_comapValKernel (ae_of_all _ Subshift.mem_top)
 
 /-- Integrating against `γ_Λ(· | ω)` on the full shift is integrating against the Gibbs
 distribution. -/
