@@ -12,19 +12,20 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 # Frobenius-norm identities for compact and noncompact block parts
 
 Over any seminormed additive commutative group, the compact and noncompact block parts
-`TauCeti.Matrix.compactPart ε A` and `TauCeti.Matrix.noncompactPart ε A` are orthogonal in
+`Matrix.compactPart ε A` and `Matrix.noncompactPart ε A` are orthogonal in
 Frobenius norm (`‖A‖ ^ 2 = ‖compactPart ε A‖ ^ 2 + ‖noncompactPart ε A‖ ^ 2`). For a matrix `A`
 over an `RCLike` field `𝕜` preserving `J = diagonal (fun i ↦ (ε i : 𝕜))` (`Aᴴ * J * A = J`),
 combining Frobenius Pythagoras with the algebraic block identity
-`TauCeti.Matrix.conjTranspose_compactPart_mul_compactPart` gives
+`Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`
+gives
 `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`, which governs the localization of
 discrete-series matrix coefficients near the maximal compact subgroup.
 
 ## Main results
 
-* `TauCeti.Matrix.frobenius_norm_sq_eq_norm_compactPart_sq_add_norm_noncompactPart_sq`:
+* `Matrix.frobenius_norm_sq_eq_norm_compactPart_sq_add_norm_noncompactPart_sq`:
   `‖A‖ ^ 2 = ‖compactPart ε A‖ ^ 2 + ‖noncompactPart ε A‖ ^ 2`.
-* `TauCeti.Matrix.frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq`:
+* `frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq_of_conjTranspose_mul_mul_eq`:
   `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`.
 
 ## References
@@ -41,7 +42,7 @@ public section
 open Matrix
 open scoped Matrix.Norms.Frobenius
 
-namespace TauCeti.Matrix
+namespace Matrix
 
 /-- Frobenius-norm Pythagoras for the compact and noncompact parts. -/
 theorem frobenius_norm_sq_eq_norm_compactPart_sq_add_norm_noncompactPart_sq {n α E : Type*}
@@ -53,12 +54,13 @@ theorem frobenius_norm_sq_eq_norm_compactPart_sq_add_norm_noncompactPart_sq {n �
 
 /-- For `A` over an `RCLike` field `𝕜` preserving `J = diagonal (fun i ↦ (ε i : 𝕜))`
 (`Aᴴ * J * A = J`), `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`. -/
-theorem frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq {n 𝕜 : Type*} [Fintype n]
-    [DecidableEq n] [RCLike 𝕜] (ε : n → ℤˣ) {A : Matrix n n 𝕜}
+theorem frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq_of_conjTranspose_mul_mul_eq
+    {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] (ε : n → ℤˣ) {A : Matrix n n 𝕜}
     (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜))) :
     ‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2 := by
   rw [frobenius_norm_sq_eq_norm_compactPart_sq_add_norm_noncompactPart_sq ε A,
     Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq
-      (conjTranspose_compactPart_mul_compactPart ε hA), two_mul, add_assoc]
+      (conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hA),
+    two_mul, add_assoc]
 
-end TauCeti.Matrix
+end Matrix
