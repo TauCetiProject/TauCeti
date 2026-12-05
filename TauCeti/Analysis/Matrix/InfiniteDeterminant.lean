@@ -11,6 +11,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Filter.AtTopBot.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Matrix.FiniteCompression
 import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
@@ -27,10 +28,11 @@ minor counting `1`. In particular, for `ι = ℤ`, the determinants of `1 + B` o
 converge as `N → ∞` (Whittaker–Watson §§2.8–2.82; the infinite determinants of Hill's method).
 
 The proof bounds each nonempty principal minor by the product of the row sums
-`r i = ∑_j ‖B i j‖` (Hadamard's bound `Matrix.norm_det_le_prod_sum_norm_of_nonempty`), and the
-sum of these products over the subsets of a finite set by `exp (∑_i r i)`. The finite expansion
-of `det (1 + B_S)` into the principal minors supported in `S` is read off from the coefficients
-of `det (1 - X B_S)` (`TauCeti.coeff_charpolyRev_finiteCompression`).
+`r i = ∑_j ‖B i j‖` (Hadamard's bound `Matrix.norm_det_le_prod_sum_norm_of_nonempty`); these
+products are summable over the finite sets of indices
+(`summable_finsetProd_of_summable_nonneg`). The finite expansion of `det (1 + B_S)` into the
+principal minors supported in `S` is read off from the coefficients of `det (1 - X B_S)`
+(`TauCeti.coeff_charpolyRev_finiteCompression`).
 
 ## Main results
 
@@ -79,23 +81,10 @@ theorem summable_principalMinor_of_summable_norm [SeminormedCommRing R] [Complet
     simp only [submatrix_apply]
     rw [sum_coe_sort s fun j ↦ ‖A i j‖]
     exact (hrow i).sum_le_tsum s fun _ _ ↦ norm_nonneg _
-  -- The products of row sums over the subsets of a finite set sum to at most `exp (∑ r)`.
-  have hprod : Summable fun s : Finset ι ↦ ∏ i ∈ s, r i := by
-    refine summable_of_sum_le (fun s ↦ prod_nonneg fun i _ ↦ hr₀ i)
-      (c := Real.exp (∑' i, r i)) fun U ↦ ?_
-    calc ∑ s ∈ U, ∏ i ∈ s, r i ≤ ∑ s ∈ (U.biUnion id).powerset, ∏ i ∈ s, r i :=
-          sum_le_sum_of_subset_of_nonneg
-            (fun s hs ↦ mem_powerset.mpr fun i hi ↦ mem_biUnion.mpr ⟨s, hs, hi⟩)
-            fun s _ _ ↦ prod_nonneg fun i _ ↦ hr₀ i
-      _ = ∏ i ∈ U.biUnion id, (1 + r i) := (prod_one_add _).symm
-      _ ≤ ∏ i ∈ U.biUnion id, Real.exp (r i) :=
-          prod_le_prod₀ (fun i _ ↦ by linarith [hr₀ i])
-            fun i _ ↦ by linarith [Real.add_one_le_exp (r i)]
-      _ = Real.exp (∑ i ∈ U.biUnion id, r i) := (Real.exp_sum _ r).symm
-      _ ≤ Real.exp (∑' i, r i) := Real.exp_le_exp.mpr (hr.sum_le_tsum _ fun _ _ ↦ hr₀ _)
-  -- The bound fails at most for the empty minor.
-  refine hprod.of_norm_bounded_eventually <| eventually_cofinite.2 <|
-    (Set.finite_singleton ∅).subset fun s hs ↦ ?_
+  -- The products of row sums are summable over the finite sets of indices, and they bound
+  -- every principal minor except possibly the empty one.
+  refine (summable_finsetProd_of_summable_nonneg hr₀ hr).of_norm_bounded_eventually <|
+    eventually_cofinite.2 <| (Set.finite_singleton ∅).subset fun s hs ↦ ?_
   by_contra h
   exact hs (hbound s (ne_empty_iff_nonempty.1 h))
 
@@ -115,8 +104,8 @@ theorem det_one_add_submatrix_eq_sum_principalMinor [CommRing R] (A : Matrix ι 
         Polynomial.eval_eq_sum_range' hdeg (-1)
     _ = ∑ k ∈ range (S.card + 1), ∑ s ∈ S.powersetCard k, A.principalMinor s :=
         sum_congr rfl fun k _ ↦ by
-          rw [TauCeti.coeff_charpolyRev_finiteCompression, mul_right_comm, ← mul_pow,
-            neg_one_mul, neg_neg, one_pow, one_mul]
+          rw [TauCeti.coeff_charpolyRev_finiteCompression, mul_right_comm, ← mul_pow]
+          simp
     _ = ∑ s ∈ S.powerset, A.principalMinor s := (sum_powerset S _).symm
 
 /-- **Infinite determinants.** Over a complete seminormed commutative ring, if the entries of `A`
@@ -147,13 +136,14 @@ theorem tendsto_det_one_add_of_summable {R : Type*} [SeminormedCommRing R] [Comp
   have hminor (s : Finset ℤ) :
       (Matrix.of B).principalMinor s = Matrix.det (Matrix.of fun i j : s ↦ B i j) := by
     rw [Matrix.principalMinor_def]
-    -- The restriction `(of B).submatrix val val` is `of fun i j ↦ B i j` by definition.
-    congr 1
+    refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+    simp only [Matrix.submatrix_apply, Matrix.of_apply]
   refine ⟨∑' s : Finset ℤ, (Matrix.of B).principalMinor s, ?_, ?_⟩
   · convert (Matrix.tendsto_det_one_add_submatrix_of_summable_norm (Matrix.of B) hB).comp
       Finset.tendsto_Icc_neg using 2 with N
-    -- `1 + (of B)_S` has the entries `(if i = j then 1 else 0) + B i j` by definition.
-    congr 1
+    refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+    simp only [Matrix.add_apply, Matrix.one_apply, Matrix.submatrix_apply, Matrix.of_apply,
+      Subtype.ext_iff]
   · simpa only [hminor] using
       (Matrix.summable_principalMinor_of_summable_norm (Matrix.of B) hB).hasSum
 
