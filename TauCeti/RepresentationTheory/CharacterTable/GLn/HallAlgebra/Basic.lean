@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Basic.Complex.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import Mathlib.Algebra.Ring.GeomSum
@@ -250,6 +251,14 @@ theorem toClassFunction_rankPart (F : HallAlgebra k) (ι : Type*) [Fintype ι] [
   ext g
   simp [toClassFunction_apply, rankPart_apply, dim_ofEnd, Module.finrank_fintype_fun_eq_card]
 
+/-- Reindexing along `e : n ≃ m` identifies the class functions of `F` on `GL n k` and
+`GL m k`. -/
+theorem toClassFunction_reindexGL (F : HallAlgebra k) {n m : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] (e : n ≃ m) (g : GL n k) :
+    (F.toClassFunction n).val g = (F.toClassFunction m).val (e.reindexGL k g) := by
+  rw [toClassFunction_apply, toClassFunction_apply, Equiv.coe_reindexGL,
+    ofEnd_toLin'_submatrix e.symm (g : Matrix n n k)]
+
 /-! ### The product -/
 
 section Mul
@@ -347,6 +356,32 @@ theorem rankPart_mul_rankPart (m n : ℕ) (F H : HallAlgebra k) :
       (fun d hd ↦ by simp [hd.ne]) (fun d hd ↦ by simp [hd.ne]) c h_lt
   · exact mul_apply_eq_zero_of_lt_dim
       (fun d hd ↦ by simp [hd.ne']) (fun d hd ↦ by simp [hd.ne']) c h_gt
+
+/-- The rank-`m` part of a Hall-algebra product decomposes over complementary rank parts. -/
+theorem rankPart_mul [Finite k] (m : ℕ) (F H : HallAlgebra k) :
+    rankPart m (F * H) = ∑ r ∈ Finset.range (m + 1), rankPart r F * rankPart (m - r) H := by
+  classical
+  let _ := Fintype.ofFinite k
+  refine ext_ofEnd fun n g ↦ ?_
+  rw [rankPart_apply, dim_ofEnd, Module.finrank_fin_fun, finset_sum_apply]
+  by_cases hnm : n = m
+  · subst hnm
+    simp only [↓reduceIte, mul_ofEnd_eq_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun W _ ↦ ?_
+    have hadd := Submodule.finrank_quotient_add_finrank (W : Submodule k (Fin n → k))
+    rw [Module.finrank_fin_fun] at hadd
+    have hquot : Module.finrank k ((Fin n → k) ⧸ (W : Submodule k (Fin n → k))) =
+        n - Module.finrank k W := by omega
+    rw [Finset.sum_eq_single (Module.finrank k (W : Submodule k (Fin n → k)))]
+    · simp only [rankPart_apply, dim_ofEnd, ↓reduceIte, hquot]
+    · intro r _ hr; simp [rankPart_apply, dim_ofEnd, Ne.symm hr]
+    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+  · simp only [hnm, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun r hr ↦ ?_).symm
+    have hsupp := rankPart_mul_rankPart r (m - r) F H
+    rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))] at hsupp
+    rw [← hsupp, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]; simp [hnm]
 
 /-- The value of `A ∗ A′` at a class `c` only depends on the values of `A′` at classes of size at
 most `c.dim`. -/
@@ -549,6 +584,24 @@ theorem constOne_mul_moebius : (constOne : HallAlgebra k) * moebius = 1 :=
 @[simp]
 theorem moebius_mul_constOne : (moebius : HallAlgebra k) * constOne = 1 :=
   Ring.inverse_mul_cancel _ isUnit_constOne
+
+/-- Finite geometric-series formula for `moebius = constOne⁻¹` at a similarity class `c`. -/
+theorem moebius_apply_eq_sum (c : SimilarityClass k) :
+    moebius c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
+  let E : HallAlgebra k := 1 - constOne
+  let S : HallAlgebra k := ∑ i ∈ Finset.range (c.dim + 1), E ^ i
+  have hS : S = moebius - moebius * E ^ (c.dim + 1) := by
+    have h1 : (constOne : HallAlgebra k) = 1 - E := by simp [E]
+    calc S = moebius * (constOne * S) := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
+      _ = moebius * (1 - E ^ (c.dim + 1)) := by rw [h1, mul_neg_geom_sum]
+      _ = moebius - moebius * E ^ (c.dim + 1) := by rw [mul_sub, mul_one]
+  have hzero : ((moebius : HallAlgebra k) * E ^ (c.dim + 1)) c = 0 :=
+    mul_apply_eq_zero_of_dim_lt (m := 0) (n := c.dim + 1) (fun _ h ↦ absurd h (Nat.not_lt_zero _))
+      (fun c' hc' ↦ one_sub_constOne_pow_apply_eq_zero (c.dim + 1) c' hc') c (by omega)
+  have hval := congrArg (fun X : HallAlgebra k ↦ X c) hS
+  dsimp only [S] at hval
+  rw [finset_sum_apply, sub_apply, hzero, sub_zero] at hval
+  exact hval.symm
 
 open scoped Classical in
 /-- For a `g`-invariant subspace `W`, the values of `μ` at the restrictions of `g` to the

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist.Basic
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.ParabolicInduction
@@ -27,18 +26,16 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
 
 ## Main results
 
-* `TauCeti.HallAlgebra.toClassFunction_reindexGL`, `TauCeti.HallAlgebra.rankPart_mul`,
-  `TauCeti.HallAlgebra.moebius_apply_eq_sum`: reindexing, graded product, and Möbius series.
 * `TauCeti.HallAlgebra.mem_virtualCharSubring_iff`,
   `TauCeti.HallAlgebra.toClassFunction_mem_virtualCharacters`,
   `TauCeti.HallAlgebra.rankPart_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.pointwiseMul_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.constOne_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.moebius_mem_virtualCharSubring`,
-  `TauCeti.HallAlgebra.detChar_mem_virtualCharSubring`,
-  `TauCeti.HallAlgebra.detTwist_mem_virtualCharSubring`,
   `TauCeti.HallAlgebra.greenCuspidal_mem_virtualCharSubring`,
-  `TauCeti.HallAlgebra.labelChar_mem_virtualCharSubring`: generators and closure properties.
+  `MulChar.detChar_mem_virtualCharSubring`,
+  `MulChar.detTwist_mem_virtualCharSubring`,
+  `MulChar.labelChar_mem_virtualCharSubring`: generators and closure properties.
 
 ## References
 
@@ -56,58 +53,7 @@ open scoped BigOperators Polynomial
 
 namespace TauCeti.HallAlgebra
 
-variable {k : Type*} [Field k]
-
-/-- Reindexing along `e : n ≃ m` identifies the class functions of `F` on `GL n k` and `GL m k`. -/
-theorem toClassFunction_reindexGL (F : HallAlgebra k) {n m : Type*} [Fintype n] [DecidableEq n]
-    [Fintype m] [DecidableEq m] (e : n ≃ m) (g : GL n k) :
-    (F.toClassFunction n).val g = (F.toClassFunction m).val (e.reindexGL k g) := by
-  rw [toClassFunction_apply, toClassFunction_apply, Equiv.coe_reindexGL,
-    ofEnd_toLin'_submatrix e.symm (g : Matrix n n k)]
-
-variable [Finite k]
-
-/-- The rank-`m` part of a Hall-algebra product decomposes over complementary rank parts. -/
-theorem rankPart_mul (m : ℕ) (F H : HallAlgebra k) :
-    rankPart m (F * H) = ∑ r ∈ Finset.range (m + 1), rankPart r F * rankPart (m - r) H := by
-  classical
-  let _ := Fintype.ofFinite k
-  refine ext_ofEnd fun n g ↦ ?_
-  rw [rankPart_apply, dim_ofEnd, Module.finrank_fin_fun, finset_sum_apply]
-  by_cases hnm : n = m
-  · subst hnm
-    simp only [↓reduceIte, mul_ofEnd_eq_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun W _ ↦ ?_
-    have hadd := Submodule.finrank_quotient_add_finrank (W : Submodule k (Fin n → k))
-    rw [Module.finrank_fin_fun] at hadd
-    have hquot : Module.finrank k ((Fin n → k) ⧸ (W : Submodule k (Fin n → k))) =
-        n - Module.finrank k W := by omega
-    rw [Finset.sum_eq_single (Module.finrank k (W : Submodule k (Fin n → k)))]
-    · simp only [rankPart_apply, dim_ofEnd, ↓reduceIte, hquot]
-    · intro r _ hr; simp [rankPart_apply, dim_ofEnd, Ne.symm hr]
-    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-  · simp only [hnm, ↓reduceIte]
-    refine (Finset.sum_eq_zero fun r hr ↦ ?_).symm
-    have hsupp := rankPart_mul_rankPart r (m - r) F H
-    rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))] at hsupp
-    rw [← hsupp, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]; simp [hnm]
-
-/-- Finite geometric-series formula for `moebius = constOne⁻¹` at a similarity class `c`. -/
-theorem moebius_apply_eq_sum (c : SimilarityClass k) :
-    moebius c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
-  let E : HallAlgebra k := 1 - constOne
-  let S : HallAlgebra k := ∑ i ∈ Finset.range (c.dim + 1), E ^ i
-  have hS : S = moebius - moebius * E ^ (c.dim + 1) := by
-    have h1 : (constOne : HallAlgebra k) = 1 - E := by simp [E]
-    calc S = moebius * (constOne * S) := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
-      _ = moebius * (1 - E ^ (c.dim + 1)) := by rw [h1, mul_neg_geom_sum]
-      _ = moebius - moebius * E ^ (c.dim + 1) := by rw [mul_sub, mul_one]
-  have hzero : ((moebius : HallAlgebra k) * E ^ (c.dim + 1)) c = 0 :=
-    mul_apply_eq_zero_of_dim_lt (m := 0) (n := c.dim + 1) (fun _ h ↦ absurd h (Nat.not_lt_zero _))
-      (fun c' hc' ↦ one_sub_constOne_pow_apply_eq_zero (c.dim + 1) c' hc') c (by omega)
-  have hval := congrArg (fun X : HallAlgebra k ↦ X c) hS
-  dsimp only [S] at hval; rw [finset_sum_apply, sub_apply, hzero, sub_zero] at hval; exact hval.symm
+variable {k : Type*} [Field k] [Finite k]
 
 variable (k) in
 /-- The subring of `HallAlgebra k` of elements restricting to virtual characters on `GL (Fin m) k`
@@ -142,18 +88,13 @@ noncomputable def virtualCharSubring : Subring (HallAlgebra k) where
     refine AddSubgroup.sum_mem _ fun r hr ↦ ?_
     have hrm : r ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
     let b : Fin m → Fin 2 := fun i ↦ if i.val < r then 0 else 1
-    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r :=
-      (Fintype.card_congr ⟨fun i ↦ ⟨i.val.val, by simpa [b] using i.property⟩,
-        fun j ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hrm⟩, by simp [b, j.isLt]⟩,
-        fun _ ↦ Subtype.ext (Fin.ext rfl), fun _ ↦ Fin.ext rfl⟩).trans (Fintype.card_fin r)
-    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r :=
-      (Fintype.card_congr ⟨fun i ↦ ⟨i.val.val - r, by
-          have hi : ¬ i.val.val < r := by simpa [b] using i.property
-          omega⟩,
-        fun j ↦ ⟨⟨r + j.val, by omega⟩, by simp [b]⟩,
-        fun i ↦ Subtype.ext (Fin.ext (Nat.add_sub_of_le
-          (Nat.not_lt.mp (by simpa [b] using i.property)))),
-        fun j ↦ Fin.ext (Nat.add_sub_cancel_left r j.val)⟩).trans (Fintype.card_fin _)
+    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r := by
+      simp only [b, ite_eq_left_iff, Fin.one_eq_zero_iff, Nat.reduceEqDiff, imp_false, not_not,
+        Fintype.card_subtype, Fin.card_filter_val_lt, Nat.min_eq_right hrm]
+    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r := by
+      have hpred : ∀ i : Fin m, (b i = 1) ↔ ¬ b i = 0 := fun i ↦ by
+        dsimp only [b]; split_ifs <;> simp
+      simp only [hpred, Fintype.card_subtype_compl, Fintype.card_fin, hcard0]
     have hind := toClassFunction_prod_rankPart_eq_indClassFun b
       (fun a : Fin 2 ↦ if a = 0 then F else H) (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
     simp only [Fin.prod_univ_two, ↓reduceIte, Fin.one_eq_zero_iff, Nat.reduceEqDiff,
@@ -199,11 +140,13 @@ theorem pointwiseMul_mem_virtualCharSubring {F H : HallAlgebra k}
   funext g; simp [toClassFunction_apply]
 
 /-- The constant function `constOne` lies in `virtualCharSubring k`. -/
+@[simp]
 theorem constOne_mem_virtualCharSubring : (constOne : HallAlgebra k) ∈ virtualCharSubring k := by
   intro m; convert one_mem_virtualCharacters (k := ℂ) (G := GL (Fin m) k) using 1
   funext g; simp [toClassFunction_apply, constOne_apply]
 
 /-- The Möbius function `moebius = constOne⁻¹` lies in `virtualCharSubring k`. -/
+@[simp]
 theorem moebius_mem_virtualCharSubring : (moebius : HallAlgebra k) ∈ virtualCharSubring k := by
   intro m
   have hS : (∑ i ∈ Finset.range (m + 1), (1 - constOne : HallAlgebra k) ^ i) ∈
@@ -213,10 +156,29 @@ theorem moebius_mem_virtualCharSubring : (moebius : HallAlgebra k) ∈ virtualCh
   rw [toClassFunction_apply, toClassFunction_apply, moebius_apply_eq_sum, finset_sum_apply,
     dim_ofEnd, Module.finrank_fin_fun]
 
+/-- If `eigenvalueSum K η` lies in `virtualCharSubring k`, then so does `greenCuspidal K η`. -/
+theorem greenCuspidal_mem_virtualCharSubring {K : Type*} [Field K] [Algebra k K] {η : K → ℂ}
+    (hη : (eigenvalueSum K η : HallAlgebra k) ∈ virtualCharSubring k) :
+    (greenCuspidal K η : HallAlgebra k) ∈ virtualCharSubring k := by
+  rw [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
+    (fun _ ↦ rfl)]
+  exact mul_mem (pointwiseMul_mem_virtualCharSubring hη moebius_mem_virtualCharSubring)
+    constOne_mem_virtualCharSubring
+
+end TauCeti.HallAlgebra
+
+namespace MulChar
+
+open TauCeti TauCeti.HallAlgebra
+open scoped Polynomial
+
+variable {k : Type*} [Field k] [Finite k]
+
 /-- Every determinant character `χ.detChar` lies in `virtualCharSubring k`. -/
+@[simp]
 theorem detChar_mem_virtualCharSubring (χ : MulChar k ℂ) : χ.detChar ∈ virtualCharSubring k := by
   intro m
-  convert character_mem_virtualCharacters
+  convert TauCeti.character_mem_virtualCharacters
     (FDRep.ofLinearCharacter (χ.toUnitHom.comp (Matrix.GeneralLinearGroup.det (n := Fin m))))
     using 1
   funext g
@@ -227,16 +189,7 @@ theorem detChar_mem_virtualCharSubring (χ : MulChar k ℂ) : χ.detChar ∈ vir
 theorem detTwist_mem_virtualCharSubring (χ : MulChar k ℂ) {F : HallAlgebra k}
     (hF : F ∈ virtualCharSubring k) : χ.detTwist F ∈ virtualCharSubring k := by
   have heq : χ.detTwist F = (fun c ↦ χ.detChar c * F c) := funext fun c ↦ χ.detTwist_apply F c
-  exact heq ▸ pointwiseMul_mem_virtualCharSubring (detChar_mem_virtualCharSubring χ) hF
-
-/-- If `eigenvalueSum K η` lies in `virtualCharSubring k`, then so does `greenCuspidal K η`. -/
-theorem greenCuspidal_mem_virtualCharSubring {K : Type*} [Field K] [Algebra k K] {η : K → ℂ}
-    (hη : (eigenvalueSum K η : HallAlgebra k) ∈ virtualCharSubring k) :
-    (greenCuspidal K η : HallAlgebra k) ∈ virtualCharSubring k := by
-  rw [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
-    (fun _ ↦ rfl)]
-  exact mul_mem (pointwiseMul_mem_virtualCharSubring hη moebius_mem_virtualCharSubring)
-    constOne_mem_virtualCharSubring
+  exact heq ▸ pointwiseMul_mem_virtualCharSubring χ.detChar_mem_virtualCharSubring hF
 
 /-- If `greenTau T P ∈ virtualCharSubring k` for every monic irreducible `P : k[X]`, then
 `labelChar T c ∈ virtualCharSubring k` for every `c : k[X]`. -/
@@ -252,4 +205,4 @@ theorem labelChar_mem_virtualCharSubring {K : Type*} [Field K] [Algebra k K] (T 
     obtain ⟨hP_irred, hP_monic, -⟩ := (Polynomial.mem_normalizedFactors_iff hc).mp hP
     exact hT P hP_monic hP_irred
 
-end TauCeti.HallAlgebra
+end MulChar
