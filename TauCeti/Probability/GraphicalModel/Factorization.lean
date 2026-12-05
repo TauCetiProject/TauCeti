@@ -159,10 +159,8 @@ vertices. -/
 @[simp]
 theorem factorizes_top : (⊤ : SimpleGraph V).Factorizes p := by
   classical
-  have htop : ∀ C : Finset V, (⊤ : SimpleGraph V).IsClique (C : Set V) :=
-    fun _ _ _ _ _ h => (top_adj _ _).2 h
   refine factorizes_iff_exists_prod_univ.2 ⟨fun C => if C = univ then p else 1, fun C => ?_,
-    fun C hC => absurd (htop C) hC, fun x => ?_⟩
+    fun _ hC => absurd (IsClique.top _) hC, fun x => ?_⟩
   · dsimp only
     split_ifs with h
     · rw [h, coe_univ]
