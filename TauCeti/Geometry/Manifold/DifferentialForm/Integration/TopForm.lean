@@ -452,6 +452,13 @@ public theorem IntegrableTopForm.sum {ι : Type*} (b : Module.Basis (Fin k) ℝ 
     exact (hφ i (Finset.mem_insert_self i s)).add
       (ih (fun j hj ↦ hφ j (Finset.mem_insert_of_mem hj)))
 
+/-- Transporting a top form along an equality of degrees preserves and reflects integrability. -/
+public theorem integrableTopForm_cast_iff {m : ℕ} (h : k = m) (φ : RoughForm I M ℝ k) :
+    IntegrableTopForm (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h φ) ↔
+      IntegrableTopForm φ := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
 variable [FiniteDimensional ℝ E]
 
 /-- The total integral of a rough top form against a manifold orientation. It is zero unless
@@ -691,5 +698,14 @@ public theorem integralTopForm_eq_chartIntegral [IsManifold I 1 M]
   apply (isNullSet_boundary (I := I)).mono
   intro x hx
   exact False.elim (hx.2 (hs (_root_.subset_tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ hx.1)))
+
+/-- Integrating a top form against an orientation reindexed along `Fin k ≃ Fin m` is integrating
+the form, transported to degree `k`, against the original orientation. -/
+public theorem integralTopForm_reindex_finCongr {m : ℕ} (h : k = m)
+    (o : Manifold.Orientation I M (Fin k)) (φ : RoughForm I M ℝ m) :
+    integralTopForm (o.reindex (finCongr h)) φ =
+      integralTopForm o (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h.symm φ) := by
+  subst h
+  simp only [finCongr_refl, Manifold.Orientation.reindex_refl, LinearEquiv.cast_apply, cast_eq]
 
 end TauCeti

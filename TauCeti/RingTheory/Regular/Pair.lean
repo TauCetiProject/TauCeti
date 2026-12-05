@@ -21,7 +21,9 @@ For a weakly regular pair `(a, b)` on a module `M`, powers `bʲ` remain regular 
 regular on `M`. Their powered scalar images intersect in `(aʳ bˢ)M`, without a flatness
 assumption. For `M = R`, this gives the corresponding powered principal-ideal intersection.
 These results supply torsion-freeness of principal-adic completions, patching over
-`D(a) ∪ D(b)`, and powered principal intersections.
+`D(a) ∪ D(b)`, and powered principal intersections. Over a Noetherian local ring, a pair `a, b`
+extending `f` to a weakly regular sequence `f, a, b` stays weakly regular modulo every power of `f`
+(`RingTheory.Sequence.IsWeaklyRegular.isWeaklyRegular_quotSMulTop_pow`).
 
 This file also records `TauCeti.eq_zero_or_isSMulRegular_quotSMulTop_pow` (extending regularity
 of `p` on `M ⧸ zⁿ M` to include the degenerate case `p = 0`) and
@@ -131,6 +133,30 @@ theorem span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul
   simpa only [← Submodule.ideal_span_singleton_smul, Ideal.smul_eq_mul, Ideal.mul_top,
     Ideal.span_singleton_mul_span_singleton] using
       h.pow_smul_top_inf_pow_smul_top_eq_mul_smul_top r s
+
+/-- Over a Noetherian local ring, if `f, a, b` in the maximal ideal is a weakly regular sequence
+on a Noetherian module `M`, then `a, b` stays weakly regular on every `M ⧸ fⁿ⁺¹ M`. -/
+theorem isWeaklyRegular_quotSMulTop_pow [IsLocalRing R] [IsNoetherian R M] {f a b : R}
+    (h : IsWeaklyRegular M [f, a, b]) (hf : f ∈ IsLocalRing.maximalIdeal R)
+    (ha : a ∈ IsLocalRing.maximalIdeal R) (hb : b ∈ IsLocalRing.maximalIdeal R) (n : ℕ) :
+    IsWeaklyRegular (QuotSMulTop (f ^ (n + 1)) M) [a, b] := by
+  have hmem {g : R} (hg : g ∈ IsLocalRing.maximalIdeal R) :
+      ∀ r ∈ [g, a, b], r ∈ IsLocalRing.maximalIdeal R := by
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;> assumption
+  -- In a local ring weakly regular sequences may be permuted: move `f` to the end, where it may
+  -- be replaced by its power, and move the power back to the front.
+  have h' := IsLocalRing.isWeaklyRegular_of_perm_of_subset_maximalIdeal h
+    (List.perm_append_singleton f [a, b]).symm (hmem hf)
+  rw [isWeaklyRegular_append_iff, isWeaklyRegular_singleton_iff] at h'
+  have h'' : IsWeaklyRegular M ([a, b] ++ [f ^ (n + 1)]) := by
+    rw [isWeaklyRegular_append_iff, isWeaklyRegular_singleton_iff]
+    exact ⟨h'.1, h'.2.pow _⟩
+  exact ((isWeaklyRegular_cons_iff M _ _).mp
+    (IsLocalRing.isWeaklyRegular_of_perm_of_subset_maximalIdeal h''
+      (List.perm_append_singleton _ _) fun r hr ↦ hmem (Ideal.pow_mem_of_mem _ hf _ n.succ_pos) r
+        ((List.perm_append_singleton _ _).subset hr))).2
 
 end RingTheory.Sequence.IsWeaklyRegular
 

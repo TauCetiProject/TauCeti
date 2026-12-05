@@ -66,7 +66,10 @@ recapping law
 `A(g +ᵥ e) = A(e) - I_ω(g)`,
 
 that is, it is an equivariant potential for the Novikov valuation `ν = -I_ω` of the period group.
-That every point of a fibre is the point of a smooth reference cylinder is not treated here.
+That every point of a fibre is the point of a smooth reference cylinder is shown in
+`TauCeti/Geometry/Symplectic/Floer/Seamed/Smoothing.lean`
+(`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toTorusClassCover_eq`,
+`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toReferenceCylinderCover_eq`).
 
 For a symplectic vector field `X_t` that need not be Hamiltonian, the Hamiltonian term gives way to
 a flux term. Let `θ_t` be a family of closed one-forms, jointly `C¹` in the time and the point, such
@@ -199,25 +202,17 @@ private theorem continuous_uncurry (hu : IsSmoothReferenceCylinder I ψ γ γ₀
     Continuous fun p : unitInterval × unitInterval ↦ u (p.1, p.2) :=
   hu.contMDiff.continuous.comp (by fun_prop)
 
-/-- The seamed path `u (s, ·)` of a reference cylinder. -/
-private def slice (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s : unitInterval) : SeamedPath ψ :=
-  ⟨⟨fun t ↦ u (s, t), hu.continuous_uncurry.comp (continuous_const.prodMk continuous_id)⟩,
-    hu.seam s⟩
-
 /-- **The path of seamed paths of a reference cylinder**: the seamed paths `u (s, ·)`, for
 `s ∈ [0, 1]`, form a path from `γ` to `γ₀` in the space of `ψ`-seamed paths. -/
-def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ where
-  toFun := hu.slice
-  continuous_toFun :=
-    (ContinuousMap.continuous_of_continuous_uncurry _ hu.continuous_uncurry).subtype_mk _
-  source' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_zero t
-  target' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_one t
+def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ :=
+  SeamedPath.ofContinuousFamily (fun p ↦ u (p.1, p.2)) hu.continuous_uncurry (fun s ↦ hu.seam s)
+    hu.apply_zero hu.apply_one
 
 /-- At time `s`, the path of seamed paths of a reference cylinder is `u (s, ·)`. -/
 @[simp]
 theorem seamedPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s t : unitInterval) :
     (hu.seamedPath s).val t = u (s, t) :=
-  (rfl)
+  SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t
 
 /-- The initial path of a reference cylinder lies in the path component of the final one. -/
 theorem mem_pathComponent (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : γ ∈ pathComponent γ₀ :=
@@ -798,19 +793,10 @@ theorem periodCharacter_seamedTorusClassHom [I.Boundaryless]
             (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))))) =
       cylinderFluxAction σ.val θ u' - cylinderFluxAction σ.val θ u := by
   have hθ₀ (x : M) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := (hθ x t ht).of_le zero_le_one
-  have hθt (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : IsSmoothForm I 0 (θ t) :=
-    (isSmoothForm_def _ _).mpr fun x ↦ (hθ₀ x t ht).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+  have hθ₀' (x : M) (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :=
+    hθ₀ x t (by rwa [uIcc_of_le zero_le_one] at ht)
   have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := hu.contMDiff.of_le (by simp)
   have hu'₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u' := hu'.contMDiff.of_le (by simp)
-  -- The flux term of a `C¹` map is integrable in the time.
-  have hint {v : ℝ × ℝ → M} (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) :
-      IntervalIntegrable (fun t ↦ pathIntegral (θ t) (fun s ↦ v (s, t)) 0 1)
-        MeasureTheory.volume 0 1 := by
-    refine ContinuousOn.intervalIntegrable ?_
-    rw [uIcc_of_le zero_le_one]
-    exact continuousOn_pathIntegral_family (γ := fun t s ↦ v (s, t)) hθ₀
-      (contMDiff_prod_modelWithCornersSelf_iff.2
-        (hv.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) 0 1
   rw [seamedTorusClassHom_eq_torusClassHom_glueLoop,
     SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom hσ hσc
       (contMDiff_glueTorus hu hu')
@@ -822,8 +808,10 @@ theorem periodCharacter_seamedTorusClassHom [I.Boundaryless]
   rw [intervalIntegral.integral_congr (g := fun t ↦ pathIntegral (θ t) (fun s ↦ u' (s, t)) 0 1 -
       pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1) fun t ht ↦ by
         rw [uIcc_of_le zero_le_one] at ht
-        exact pathIntegral_glueTorus hu hu' (hθt t ht) t,
-    intervalIntegral.integral_sub (hint hu'₁) (hint hu₁), cylinderFluxAction_def,
+        exact pathIntegral_glueTorus hu hu' (isSmoothForm_of_contMDiffAt_family fun x ↦
+          hθ₀ x t ht) t,
+    intervalIntegral.integral_sub (intervalIntegrable_pathIntegral_family hθ₀' hu'₁ 0 1)
+      (intervalIntegrable_pathIntegral_family hθ₀' hu₁ 0 1), cylinderFluxAction_def,
     cylinderFluxAction_def]
   ring
 

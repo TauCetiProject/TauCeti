@@ -43,9 +43,10 @@ vector space target, compactness of continuation cylinders on compact windows of
 one is in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness`.
 
 Energy may escape along the cylinder as `s → ±∞`, which is how broken configurations of a
-continuation cylinder and Floer cylinders arise; that and the bubbles at the points of `Z` are not
-treated here. The `C¹` regularity of the limit and the energy at the bubbling points are in
-`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Regularity`.
+continuation cylinder and Floer cylinders arise; that is not treated here. The `C¹` regularity of
+the limit and the energy at the bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Regularity`, and the bubbles at the
+points of `Z` are in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Bubble`.
 
 ## References
 

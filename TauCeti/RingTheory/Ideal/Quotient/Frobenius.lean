@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Perfection
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.PRootClosure
 
@@ -49,6 +50,8 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
   monoid, and on ring maps out of a perfect ring of characteristic `p`.
 * `TauCeti.frobeniusModPow_surjective_iff`, `TauCeti.frobeniusModPow_injective_iff`: the same for
   `frobeniusModPow`, as divisibility conditions.
+* `TauCeti.frobeniusModPow_comp_quotientMap`: `frobeniusModPow` is natural in ring homomorphisms
+  `f : A →+* B`, for `ϖ` and its image `f ϖ`.
 * `TauCeti.frobeniusModPow_injective`: `frobeniusModPow` is injective when `A` is integrally closed
   in an algebra in which `ϖ` is a unit.
 * `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`: for a nonzerodivisor `ϖ`,
@@ -61,11 +64,16 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
 * `TauCeti.surjective_pow_modP_iff`, `TauCeti.surjective_frobenius_modP_iff`: the `p`-th power map
   (Frobenius) on `ModP A p = A ⧸ p` is surjective exactly when every element of `A` is a `p`-th
   power modulo `p`.
+* `TauCeti.exists_natCast_sq_dvd_sub_pow_add_natCast_mul_pow`,
+  `TauCeti.exists_mul_natCast_dvd_sub_pow`: if every element is a `p`-th power modulo `p`, then
+  every element is `a ^ p + p b ^ p` modulo `p ^ 2`, and a `p`-th power modulo `π p` whenever
+  `π ^ p ∣ p`.
 
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, Definition 3.1 and Remark 3.2.
 * K. Česnavičius, P. Scholze, *Purity for flat cohomology*, §2.1.7 and (2.1.7.1).
+* K. Česnavičius, *Purity for the Brauer group*, Remark 4.5.
 
 ## Provenance
 
@@ -201,8 +209,20 @@ variable {p} (h : ϖ ^ p ∣ (p : A))
 /-- `frobeniusModPow` sends the class of `x` to the class of `x ^ p`. -/
 @[simp]
 theorem frobeniusModPow_mk (x : A) :
-    frobeniusModPow p h (Quotient.mk _ x) = Quotient.mk _ (x ^ p) :=
+    frobeniusModPow p h (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (x ^ p) :=
   frobeniusQuot_mk _ _ x
+
+/-- **Naturality of `frobeniusModPow`.** A ring homomorphism `f : A →+* B` induces maps
+`A ⧸ (ϖ) → B ⧸ (f ϖ)` and `A ⧸ (ϖ ^ p) → B ⧸ (f ϖ ^ p)`, and these commute with the two maps
+`[x] ↦ [x ^ p]`. -/
+theorem frobeniusModPow_comp_quotientMap {B : Type*} [CommRing B] (f : A →+* B)
+    (h' : f ϖ ^ p ∣ (p : B)) :
+    (frobeniusModPow p h').comp
+        (quotientMap (span {f ϖ}) f (span_singleton_le_comap_span_singleton f ϖ)) =
+      (quotientMap (span {f ϖ ^ p}) f
+        (map_pow f ϖ p ▸ span_singleton_le_comap_span_singleton f (ϖ ^ p))).comp
+        (frobeniusModPow p h) :=
+  Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp
 
 /-- Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` is surjective exactly when every element is a `p`-th power
 modulo `ϖ ^ p`. -/
@@ -290,6 +310,44 @@ power modulo `p`. -/
 theorem surjective_frobenius_modP_iff [ExpChar (ModP A p) p] :
     Function.Surjective (frobenius (ModP A p) p) ↔ ∀ x : A, ∃ y, (p : A) ∣ x - y ^ p := by
   simpa only [← frobenius_def] using surjective_pow_modP_iff (A := A) (p := p)
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### `p`-th powers modulo `p ^ 2` and `π p` -/
+
+variable {A : Type*} [CommRing A] {p : ℕ}
+
+/-- If every element of `A` is a `p`-th power modulo `p`, then every element is `a ^ p + p b ^ p`
+modulo `p ^ 2`. -/
+theorem exists_natCast_sq_dvd_sub_pow_add_natCast_mul_pow
+    (hs : ∀ x : A, ∃ y, (p : A) ∣ x - y ^ p) (x : A) :
+    ∃ a b : A, (p : A) ^ 2 ∣ x - (a ^ p + p * b ^ p) := by
+  obtain ⟨a, c, hc⟩ := hs x
+  obtain ⟨b, d, hd⟩ := hs c
+  exact ⟨a, b, d, by linear_combination hc + (p : A) * hd⟩
+
+/-- **`p`-th powers modulo `π p`** (Česnavičius, *Purity for the Brauer group*, Remark 4.5). If
+every element of `A` is a `p`-th power modulo `p`, then for every `π` with `π ^ p ∣ p` every
+element is a `p`-th power modulo `π p`. Unlike `TauCeti.exists_mul_dvd_sub_pow`, this asks for no
+`π`-adic completeness. -/
+theorem exists_mul_natCast_dvd_sub_pow [hp : Fact p.Prime]
+    (hs : ∀ x : A, ∃ y, (p : A) ∣ x - y ^ p) {π : A} (h : π ^ p ∣ (p : A)) (x : A) :
+    ∃ y, π * p ∣ x - y ^ p := by
+  -- Write `x ≡ a ^ p + p b ^ p` modulo `p ^ 2`, `p = π ^ p e` and `e ≡ d ^ p` modulo `p`. Then
+  -- `p b ^ p ≡ (d π b) ^ p` modulo `π ^ p p`, and `(a + d π b) ^ p ≡ a ^ p + (d π b) ^ p` modulo
+  -- `π p`.
+  obtain ⟨a, b, c, hc⟩ := exists_natCast_sq_dvd_sub_pow_add_natCast_mul_pow hs x
+  obtain ⟨g, hg⟩ := (dvd_pow_self π hp.out.ne_zero).trans h
+  obtain ⟨e, he⟩ := h
+  obtain ⟨d, f, hf⟩ := hs e
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out a (d * π * b)
+  have hpow : π ^ p = π * π ^ (p - 1) := by
+    rw [← pow_succ', Nat.sub_add_cancel hp.out.one_lt.le]
+  exact ⟨a + d * π * b, g * c + f * π ^ (p - 1) * b ^ p - a * d * b * r, by
+    linear_combination hc - hr + ((p : A) * c) * hg + ((p : A) * f * b ^ p) * hpow +
+      b ^ p * he + b ^ p * π ^ p * hf⟩
 
 end TauCeti
 
