@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Exact.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Folded
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HermitianSum
 import TauCeti.Algebra.Exact.Basic
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # The Euler characteristic of elliptic complexes of length two and three
@@ -154,22 +155,6 @@ variable {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁]
   {d₂ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₂, E₂⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₃, E₃⟯}
   {d₂' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₃, E₃⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₂, E₂⟯}
 
-/-- If `φ : K → A × B` is surjective with kernel `S`, and `K ⧸ S` is finite dimensional, then
-`dim (K ⧸ S) = dim A + dim B`. This computes the cohomology groups of the folded complexes below
-from a surjection onto a product of cohomology groups of the original complex. -/
-private theorem finrank_quotient_eq_finrank_add_finrank_of_surjective {k K A B : Type*}
-    [DivisionRing k] [AddCommGroup K] [Module k K] [AddCommGroup A] [Module k A] [AddCommGroup B]
-    [Module k B] {S : Submodule k K} [FiniteDimensional k (K ⧸ S)] (φ : K →ₗ[k] A × B)
-    (hφ : Function.Surjective φ) (hker : LinearMap.ker φ = S) :
-    Module.finrank k (K ⧸ S) = Module.finrank k A + Module.finrank k B := by
-  have e := (Submodule.quotEquivOfEq _ _ hker.symm).trans (φ.quotKerEquivOfSurjective hφ)
-  have : FiniteDimensional k (A × B) := e.finiteDimensional
-  have : FiniteDimensional k A :=
-    Module.Finite.of_surjective (LinearMap.fst k A B) LinearMap.fst_surjective
-  have : FiniteDimensional k B :=
-    Module.Finite.of_surjective (LinearMap.snd k A B) LinearMap.snd_surjective
-  rw [e.finrank_eq, Module.finrank_prod]
-
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V₀]
   [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ V₂]
   [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n)]
@@ -226,7 +211,7 @@ private theorem finrank_foldedKerQuotientRange
       rw [LinearMap.codRestrict_apply]
       simp [← hv]
     · simp [φ, ← hv]
-  exact finrank_quotient_eq_finrank_add_finrank_of_surjective φ hφ hker
+  exact φ.finrank_quotient_eq_finrank_add_finrank_of_surjective hφ hker
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V₀]
   [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ V₂]
@@ -358,7 +343,7 @@ private theorem finrank_ker_prodMap_quotient_range
       simp [h₁, hv]
     · simp [← hv]
     · simp [← hv]
-  exact finrank_quotient_eq_finrank_add_finrank_of_surjective φ hφ hker
+  exact φ.finrank_quotient_eq_finrank_add_finrank_of_surjective hφ hker
 
 /-- The cohomology `ker Q ⧸ range P` of the folded complex at `Γ(E₁ ⊕ E₃)` is
 `(ker d₁ ⧸ range d₀) × (Γ(E₃) ⧸ range d₂)`, through `v ↦ ([pr₁ v], [pr₂ v])`. -/
@@ -403,7 +388,7 @@ private theorem finrank_ker_inrLinearMap_comp_comp_fstLinearMap_quotient_range
       simp [ha, hc]
     · simp [← hu]
     · simp [← hu]
-  exact finrank_quotient_eq_finrank_add_finrank_of_surjective φ hφ hker
+  exact φ.finrank_quotient_eq_finrank_add_finrank_of_surjective hφ hker
 
 /-- The two-periodic complex folded from a complex of length three is a complex at
 `Γ(E₀ ⊕ E₂)`: `Q ∘ P = 0`. -/
