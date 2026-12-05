@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.ForgetGrading
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Equation
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 import TauCeti.Algebra.CharP.NegOnePow
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.Flip
 import TauCeti.LinearAlgebra.Multilinear.Homogeneous
 

@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Kummer.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
-import TauCeti.RingTheory.Ideal.Height
 
 /-!
 # Ramification of standard covers in codimension one
@@ -85,10 +84,7 @@ private theorem isTamelyRamifiedWRT_iff_and_isUnramifiedWRT_iff [IsNoetherianRin
   let : Algebra A R := StructureSheaf.stalkAlgebra A ξ.val
   have : (ξ : Spec (.of A)).asIdeal.IsPrime := ξ.val.isPrime
   have : IsLocalization.AtPrime R ξ.val.asIdeal := StructureSheaf.IsLocalization.to_stalk A ξ.val
-  have hmin : ξ.val.asIdeal ∈ (Ideal.span {f}).minimalPrimes :=
-    Ideal.mem_minimalPrimes_of_height_le ((Ideal.span_singleton_le_iff_mem _).2 (not_not.mp hξ))
-      (by rw [(idealHeight_eq_coheight (.of A) ξ).trans ξ.property]
-          exact Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors hf)
+  have hmin := ξ.mem_minimalPrimes_of_notMem_basicOpen hf hξ
   have : IsRegularLocalRing R := isRegularLocalRing_of_mem_minimalPrimes R hf hmin
   have : IsDiscreteValuationRing R := CodimensionOnePoint.isDiscreteValuationRing_stalk ξ
   -- Specialization gives the fraction field `K` of `R` and its extension to `L`.
@@ -156,12 +152,8 @@ theorem standardTameCover_isUnramifiedInCodimOne_iff [IsNoetherianRing A]
   obtain ⟨𝔪, h𝔪⟩ := (Ideal.span {f}).nonempty_minimalPrimes
     (by rwa [Ne, Ideal.span_singleton_eq_top])
   have : 𝔪.IsPrime := h𝔪.1.1
-  have hht : 𝔪.height = 1 := Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton
-    (fun _ hq h ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes h hq hf) h𝔪
-  let ξ : CodimensionOnePoint (Spec (.of A)) :=
-    ⟨⟨𝔪, this⟩, (idealHeight_eq_coheight (.of A) ⟨𝔪, this⟩).symm.trans hht⟩
-  have hξ : (ξ : Spec (.of A)) ∉ PrimeSpectrum.basicOpen f := fun h ↦
-    h ((Ideal.span_singleton_le_iff_mem _).mp h𝔪.1.2)
+  let ξ := CodimensionOnePoint.ofMemMinimalPrimes hf h𝔪
+  have hξ := CodimensionOnePoint.ofMemMinimalPrimes_notMem_basicOpen hf h𝔪
   -- A minimal prime `𝔭 ⊆ 𝔪` of `A` avoids the nonzerodivisor `f`, so lies in `D(f)`.
   obtain ⟨𝔭, h𝔭, h𝔭𝔪⟩ := Ideal.exists_minimalPrimes_le (bot_le : ⊥ ≤ 𝔪)
   have h𝔭p : 𝔭.IsPrime := h𝔭.1.1
@@ -184,7 +176,8 @@ theorem standardTameCover_isUnramifiedInCodimOne_iff [IsNoetherianRing A]
   have hgy : ((p ⁻¹ᵁ U).ι ≫ p) ⟨y, hyU⟩ = ⟨𝔭, h𝔭p⟩ := (Scheme.Hom.comp_apply _ _ _).trans hpy
   have sp : (p ∣_ U ≫ U.ι) ⟨y, hyU⟩ ⤳ (ξ : Spec (.of A)) := by
     rw [morphismRestrict_ι, hgy]
-    exact (PrimeSpectrum.le_iff_specializes _ _).mp h𝔭𝔪
+    exact (PrimeSpectrum.le_iff_specializes _ _).mp <| (PrimeSpectrum.asIdeal_le_asIdeal _ _).mp <|
+      (CodimensionOnePoint.asIdeal_ofMemMinimalPrimes hf h𝔪).symm ▸ h𝔭𝔪
   exact (isTamelyRamifiedWRT_iff_and_isUnramifiedWRT_iff hf rfl rfl ξ hξ ⟨y, hyU⟩ sp).2.mp
     (h ξ hξ _ sp)
 

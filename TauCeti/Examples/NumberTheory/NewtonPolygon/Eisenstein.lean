@@ -78,7 +78,7 @@ theorem dvd_of_pow_eq (hw : ∀ x, w (algebraMap ℚ_[p] L x) = padicRealValuati
     rw [zero_pow hp, eq_comm, map_eq_zero_iff _ (algebraMap ℚ_[p] L).injective] at hα
     exact hp (by exact_mod_cast hα)
   have hden : (-(p : ℚ)⁻¹).den = p := by
-    rw [Rat.den_neg_eq_den, Rat.inv_natCast_den_of_pos (Nat.pos_of_ne_zero hp)]
+    rw [Rat.neg_den, Rat.inv_natCast_den_of_pos (Nat.pos_of_ne_zero hp)]
   rw [← hden]
   refine den_dvd_of_forall_mem_newtonSlopes_eq hw hL
     (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hp) (p : ℚ_[p])) (fun m hm => ?_) hα₀ (by simp [hα])

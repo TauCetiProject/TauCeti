@@ -143,7 +143,6 @@ theorem pointMulEquiv_mapDomain_coordinateInl
         (CommHopfAlgCat.grpObjPointsMulEquiv H (op L)).symm g ≫ A.inl.hom.hom := by
     rw [grpObjPointsMulEquiv_symm_mapDomain]
     rw [A.grpObjMap_coordinateInl]
-    rfl
   rw [hcat, A.pointMulEquiv_comp_inl]
 
 /-- Under the point equivalence for a semidirect product, precomposition with `coordinateInr`
@@ -167,7 +166,6 @@ theorem pointMulEquiv_mapDomain_coordinateInr
         (CommHopfAlgCat.grpObjPointsMulEquiv K (op L)).symm g ≫ A.inr.hom.hom := by
     rw [grpObjPointsMulEquiv_symm_mapDomain]
     rw [A.grpObjMap_coordinateInr]
-    rfl
   rw [hcat, A.pointMulEquiv_comp_inr]
 
 end

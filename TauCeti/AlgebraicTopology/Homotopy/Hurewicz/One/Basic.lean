@@ -86,7 +86,7 @@ universe u
 namespace TauCeti.HurewiczOne
 
 /-- The parametrization of the standard `1`-simplex by the unit interval, as a continuous map. -/
-local notation "toI" => (StdSimplex.homeomorphI : C(StdSimplex ℝ (Fin 2), I))
+local notation "toI" => (StdSimplex.homeomorphI.toContinuousMap : C(StdSimplex ℝ (Fin 2), I))
 
 variable {R : Type u} [Ring R] {X : TopCat.{u}}
 

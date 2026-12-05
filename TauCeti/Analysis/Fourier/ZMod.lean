@@ -69,8 +69,9 @@ variable {v N : ℕ} [NeZero v] [NeZero N] {E : Type*} [AddCommGroup E] [Module 
 /-- The Fourier mode `n` at the residue representative `j.val / N` of the circle is the standard
 additive character at `j * n`. -/
 theorem fourier_val_div_eq_stdAddChar (j : ZMod N) (n : ℤ) :
-    fourier n ((j.val / (N : ℝ) : ℝ) : UnitAddCircle) = stdAddChar (j * (n : ZMod N)) := by
-  rw [fourier_coe_apply, stdAddChar_apply]
+    AddCircle.fourier n ((j.val / (N : ℝ) : ℝ) : UnitAddCircle) =
+      stdAddChar (j * (n : ZMod N)) := by
+  rw [AddCircle.fourier_coe_apply, stdAddChar_apply]
   have h := toCircle_intCast (N := N) (n * j.val)
   rw [Int.cast_mul, Int.cast_natCast, natCast_zmod_val, mul_comm] at h
   rw [h]
@@ -84,7 +85,7 @@ is `fourier_val_div_eq_stdAddChar` with the Fourier mode written as a value of
 `Real.fourierChar`. -/
 theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
     stdAddChar (j * (n : ZMod N)) = (Real.fourierChar ((n : ℝ) * ((j.val : ℝ) / N)) : ℂ) := by
-  rw [← fourier_val_div_eq_stdAddChar, fourier_coe_apply, Real.fourierChar_apply]
+  rw [← fourier_val_div_eq_stdAddChar, AddCircle.fourier_coe_apply, Real.fourierChar_apply]
   congr 1
   push_cast
   ring

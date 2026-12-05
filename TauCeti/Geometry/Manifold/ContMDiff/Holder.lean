@@ -26,9 +26,11 @@ A map is `C^{k,α}` at a point when its preferred coordinate representative is `
 relative ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder.
 The setwise and global predicates require this local condition at each point in the set or
 manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
-For maps into a normed space the class is closed under sums, differences, negation, constant
-multiples and continuous linear maps of the values (`TauCeti.ContMDiffHolderAt.add`,
-`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their `On` and global versions). For
+A continuous `α`-Hölder map between normed spaces is `C^{0,α}`
+(`HolderWith.contMDiffHolder_zero`). For maps into a normed space the class is closed under sums,
+differences, negation, constant multiples and continuous linear maps of the values
+(`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their
+`On` and global versions). For
 `α ≤ 1` it is also closed under continuous bilinear maps of the values
 (`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real functions
 (`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
@@ -250,11 +252,11 @@ theorem contMDiffHolderAt_zero_iff :
   obtain ⟨r, hr, hrD⟩ := Metric.mem_nhdsWithin_iff.1 hnear
   let u := range I ∩ Metric.ball z (min r R)
   have hus : u ⊆ s := inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
-  obtain ⟨C, hC⟩ := Metric.isBounded_iff_nndist.1 (Metric.isBounded_ball (x := D z) (r := 1))
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff_nnDist.1 (Metric.isBounded_ball (x := D z) (r := 1))
   have hm (a : E) (ha : a ∈ u) : D a ∈ Metric.ball (D z) 1 :=
     hrD ⟨Metric.ball_subset_ball (min_le_left _ _) ha.2, ha.1⟩
   have hbound : HolderOnWith C 0 D u := fun y hy w hw ↦ by
-    simpa only [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe]
+    simpa only [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, eDist_nnDist, ENNReal.coe_le_coe]
       using hC (hm y hy) (hm w hw)
   exact ⟨hf.continuousAt, min r R, lt_min hr hR, C, hus.trans hdom, hs.mono hus,
     holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _) hs hbound⟩
@@ -270,10 +272,10 @@ theorem ContMDiffHolderAt.of_exponent_le {β : ℝ≥0}
     (hf : ContMDiffHolderAt I J k α f x) (hβα : β ≤ α) :
     ContMDiffHolderAt I J k β f x := by
   obtain ⟨hc, r, hr, C, hdom, hd, hH⟩ := hf
-  obtain ⟨D, hD⟩ := Metric.isBounded_iff_nndist.1
+  obtain ⟨D, hD⟩ := Metric.isBounded_iff_nnDist.1
     (Metric.isBounded_ball (x := extChartAt I x x) (r := r))
   exact ⟨hc, r, hr, _, hdom, hd, HolderOnWith.of_le
-    (fun y hy w hw ↦ by simpa only [edist_nndist, ENNReal.coe_le_coe] using hD hy.2 hw.2) hH hβα⟩
+    (fun y hy w hw ↦ by simpa only [eDist_nnDist, ENNReal.coe_le_coe] using hD hy.2 hw.2) hH hβα⟩
 
 /-- Lowering the order and exponent preserves local Hölder regularity when the new exponent
 is at most one and the combined order does not increase. -/
@@ -293,6 +295,12 @@ theorem ContMDiffHolder.of_le {j : ℕ} {β : ℝ≥0}
     (horder : (j : ℝ≥0) + β ≤ (k : ℝ≥0) + α) :
     ContMDiffHolder I J j β f :=
   fun x ↦ (hf x).of_le hj hβ horder
+
+/-- The local Hölder class at exponent `α` is contained in the one at any smaller exponent. -/
+theorem ContMDiffHolder.of_exponent_le {β : ℝ≥0}
+    (hf : ContMDiffHolder I J k α f) (hβα : β ≤ α) :
+    ContMDiffHolder I J k β f :=
+  fun x ↦ (hf x).of_exponent_le hβα
 
 /-- Smooth maps are locally Hölder in every finite order for exponents at most one. -/
 theorem _root_.ContMDiff.contMDiffHolder_of_top (hf : ContMDiff I J ∞ f) (hα : α ≤ 1) :
@@ -317,7 +325,7 @@ theorem contMDiffHolder_const (c : N) :
   rw [hrep]
   by_cases hk : k = 0
   · subst k
-    rw [iteratedFDerivWithin_zero_eq_comp]
+    rw [holderOnWith_iteratedFDerivWithin_zero_iff]
     exact HolderWith.const.holderOnWith s
   · rw [iteratedFDerivWithin_const_of_ne hk]
     exact HolderWith.zero.holderOnWith s
@@ -406,6 +414,16 @@ linear maps of the values. -/
 
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {u v : M → F}
+
+/-- A continuous `α`-Hölder map between normed spaces is `C^{0,α}` in the model charts. -/
+theorem _root_.HolderWith.contMDiffHolder_zero {C : ℝ≥0} {g : E → F} (hg : HolderWith C α g)
+    (hc : Continuous g) : ContMDiffHolder 𝓘(ℝ, E) 𝓘(ℝ, F) 0 α g := by
+  refine contMDiffHolder_iff.2 fun y ↦ contMDiffHolderAt_iff.2 ?_
+  have hw : writtenInExtChartAt 𝓘(ℝ, E) 𝓘(ℝ, F) y g = g := by simp
+  refine ⟨hc.continuousAt, 1, one_pos, C, by simp, ?_, ?_⟩
+  · simpa [hw] using hc.continuousOn
+  · rw [hw, holderOnWith_iteratedFDerivWithin_zero_iff]
+    exact hg.holderOnWith _
 
 /-- The sum of two maps into a normed space that are `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)

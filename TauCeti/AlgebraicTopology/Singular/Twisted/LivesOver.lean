@@ -56,6 +56,9 @@ the definition because it does not depend on a chart at `b`.
 ## Main definitions
 
 * `TauCeti.LocalCoefficientSystem.fiberLocalization`: the map `Hₖ(E; K) → Hₖ(E, E ∖ p⁻¹(b); K)`.
+* `TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction`: the restriction
+  `Hₖ(E, E ∖ T; K) → Hₖ(E, E ∖ S; K)` for `S ⊆ T`, compatible with localization at the fibre
+  (`TauCeti.LocalCoefficientSystem.fiberLocalization_comp_twistedHomologyComplRestriction`).
 * `TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap`: the map
   `Hₖ(E, E ∖ p⁻¹(b); p*L) → Hₖ(E', E' ∖ p'⁻¹(b); p'*L)` induced by a map over the base.
 * `TauCeti.LocalCoefficientSystem.LivesOverFundamentalClass`: its value at `α` is nonzero.
@@ -139,6 +142,103 @@ theorem twistedHomologyMap_comp_fiberLocalization (σ : E ⟶ E') {p : E → M} 
       ((pullback σ.hom).obj K').fiberLocalization p b k ≫
         TopPair.twistedHomologyMap (fiberComplPairMap σ h b) K' k :=
   TopPair.twistedHomologyπ_naturality (fiberComplPairMap σ h b) K' k
+
+/-- The **restriction of twisted local homology** along an inclusion `S ⊆ T` of subsets of `E`: the
+map `Hₖ(E, E ∖ T; K) → Hₖ(E, E ∖ S; K)` induced by the map of pairs `(E, E ∖ T) ⟶ (E, E ∖ S)`. That
+map of pairs has the identity of `E` as ambient component by definition, so its twisted homology
+map has source coefficients the pullback of `K` along the identity, identified with `K` first. This
+is the twisted counterpart of `TauCeti.localHomologyRestriction`. The map of pairs is
+`TopPair.ofSubsetMap (𝟙 E)` written out, as for
+`TauCeti.LocalCoefficientSystem.fiberComplPairMap`, so that its ambient component is `𝟙 E` by
+definition and the pullback of `K` along it can be identified with `K`. -/
+noncomputable def twistedHomologyComplRestriction {S T : Set E} (h : S ⊆ T) (k : ℕ) :
+    (TopPair.ofSubset Tᶜ).twistedHomology K k ⟶ (TopPair.ofSubset Sᶜ).twistedHomology K k :=
+  have hσ : MapsTo (𝟙 E : E ⟶ E) Tᶜ Sᶜ := fun _ hx hxS ↦ hx (h hxS)
+  (TopPair.ofSubset Tᶜ).twistedHomologyCoefficientMap ((pullbackIdIso E).inv.app K) k ≫
+    TopPair.twistedHomologyMap
+      (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict, (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩)
+        : TopPair.ofSubset Tᶜ ⟶ TopPair.ofSubset Sᶜ) K k
+
+/-- `TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction` is the identification of `K`
+with its pullback along the identity of `E`, followed by the map of pairs `(E, E ∖ T) ⟶ (E, E ∖ S)`
+whose ambient component is the identity of `E`. -/
+theorem twistedHomologyComplRestriction_def {S T : Set E} (h : S ⊆ T) (k : ℕ) :
+    K.twistedHomologyComplRestriction h k =
+      (TopPair.ofSubset Tᶜ).twistedHomologyCoefficientMap ((pullbackIdIso E).inv.app K) k ≫
+        TopPair.twistedHomologyMap
+          (TopPair.ofHom (𝟙 E)
+              (TopCat.ofHom ⟨MapsTo.restrict (𝟙 E : E ⟶ E) Tᶜ Sᶜ (compl_subset_compl.2 h),
+                (𝟙 E : E ⟶ E).hom.continuous.restrict (compl_subset_compl.2 h)⟩)
+            : TopPair.ofSubset Tᶜ ⟶ TopPair.ofSubset Sᶜ) K k :=
+  (rfl)
+
+/-- Restricting twisted local homology along `S ⊆ S` is the identity. -/
+@[simp]
+theorem twistedHomologyComplRestriction_refl (S : Set E) (k : ℕ) :
+    K.twistedHomologyComplRestriction (subset_refl S) k = 𝟙 _ := by
+  have hσ : MapsTo (𝟙 E : E ⟶ E) Sᶜ Sᶜ := fun _ hx ↦ hx
+  rw [twistedHomologyComplRestriction_def K _ k, pullbackIdIso_inv_app_eq_eqToHom]
+  have hg : (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict,
+      (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩) : TopPair.ofSubset Sᶜ ⟶ TopPair.ofSubset Sᶜ) =
+      𝟙 _ := by
+    ext x : 3 <;> rfl
+  -- The coefficient systems are matched along equalities, since the ambient space
+  -- `(TopPair.ofSubset _).fst` is `E` only up to unfolding.
+  exact (TopPair.twistedHomologyCoefficientMap_comp_twistedHomologyMap_of_eq_id _ hg
+    (N := K) (S := K) (pullback_obj_id E K).symm rfl k).trans
+      (TopPair.twistedHomologyCoefficientMap_id _ _ _)
+
+/-- Restricting twisted local homology along `T ⊆ W` and then along `S ⊆ T` is restricting along
+`S ⊆ W`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem twistedHomologyComplRestriction_comp {S T W : Set E} (h₁ : S ⊆ T) (h₂ : T ⊆ W) (k : ℕ) :
+    K.twistedHomologyComplRestriction h₂ k ≫ K.twistedHomologyComplRestriction h₁ k =
+      K.twistedHomologyComplRestriction (h₁.trans h₂) k := by
+  have hσ₁ : MapsTo (𝟙 E : E ⟶ E) Tᶜ Sᶜ := fun _ hx hxS ↦ hx (h₁ hxS)
+  have hσ₂ : MapsTo (𝟙 E : E ⟶ E) Wᶜ Tᶜ := fun _ hx hxS ↦ hx (h₂ hxS)
+  have hσ : MapsTo (𝟙 E : E ⟶ E) Wᶜ Sᶜ := fun _ hx hxS ↦ hx (h₂ (h₁ hxS))
+  rw [twistedHomologyComplRestriction_def K h₂ k,
+    twistedHomologyComplRestriction_def K h₁ k,
+    twistedHomologyComplRestriction_def K (h₁.trans h₂) k,
+    pullbackIdIso_inv_app_eq_eqToHom]
+  have hw : (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict,
+      (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩) : TopPair.ofSubset Wᶜ ⟶ TopPair.ofSubset Sᶜ) =
+      (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ₂.restrict,
+        (𝟙 E : E ⟶ E).hom.continuous.restrict hσ₂⟩) : TopPair.ofSubset Wᶜ ⟶ TopPair.ofSubset Tᶜ) ≫
+      (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ₁.restrict,
+        (𝟙 E : E ⟶ E).hom.continuous.restrict hσ₁⟩) :
+        TopPair.ofSubset Tᶜ ⟶ TopPair.ofSubset Sᶜ) := by
+    ext x : 3 <;> rfl
+  -- As in `twistedHomologyComplRestriction_refl`, the coefficient systems are matched along
+  -- equalities.
+  exact (TopPair.twistedHomologyCoefficientMap_comp_twistedHomologyMap_of_eq_comp _ _ _ hw
+    (N := K) (M := K) (S := K) rfl (pullback_obj_id E K).symm (pullback_obj_id E K).symm
+    (pullback_obj_id E K).symm k).symm.trans
+      ((TopPair.twistedHomologyCoefficientMap_id _ _ _ =≫ _).trans (Category.id_comp _))
+
+/-- **Restriction of twisted local homology commutes with the passage from absolute homology**: for
+`S ⊆ T`, the image of a class in `Hₖ(E, E ∖ T; K)` restricts to its image in `Hₖ(E, E ∖ S; K)`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem twistedHomologyπ_comp_twistedHomologyComplRestriction {S T : Set E} (h : S ⊆ T) (k : ℕ) :
+    (TopPair.ofSubset Tᶜ).twistedHomologyπ K k ≫ K.twistedHomologyComplRestriction h k =
+      (TopPair.ofSubset Sᶜ).twistedHomologyπ K k := by
+  -- The ambient space `(TopPair.ofSubset _).fst` of the pairs is `E` only up to unfolding, so the
+  -- rewrites are `erw`.
+  erw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap_assoc,
+    ← TopPair.twistedHomologyπ_naturality, twistedHomologyMap_id]
+  erw [← twistedHomologyCoefficientMap_comp_assoc, Iso.inv_hom_id_app,
+    twistedHomologyCoefficientMap_id, Category.id_comp]
+
+/-- **Localization at a fibre restricts to localization at a smaller fibre**: if the fibre of
+`q : E → M'` over `c` lies in the fibre of `p : E → M` over `b`, for instance a point of the fibre
+of `p` with `q` the identity, then the localization at the fibre of `p` followed by the restriction
+`Hₖ(E, E ∖ p⁻¹(b); K) → Hₖ(E, E ∖ q⁻¹(c); K)` is the localization at the fibre of `q`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem fiberLocalization_comp_twistedHomologyComplRestriction {M' : Type*} {p : E → M}
+    {q : E → M'} {b : M} {c : M'} (h : q ⁻¹' {c} ⊆ p ⁻¹' {b}) (k : ℕ) :
+    K.fiberLocalization p b k ≫ K.twistedHomologyComplRestriction h k =
+      K.fiberLocalization q c k :=
+  K.twistedHomologyπ_comp_twistedHomologyComplRestriction h k
 
 end Localization
 

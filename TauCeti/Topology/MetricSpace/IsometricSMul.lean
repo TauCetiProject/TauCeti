@@ -15,10 +15,11 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 /-!
 # Isometric actions: subgroups, completions, continuity and displacement estimates
 
-A submonoid or subgroup of a monoid acting by isometries acts by isometries through the
-restricted action. Mathlib registers the restricted action itself, but not this property of it;
-these instances let theorems about isometric actions apply directly to a subgroup, for example to
-a discrete subgroup of `PSL(2, ℝ)` acting on the upper half-plane.
+A subobject of a type `M` acting by isometries (a submonoid, subgroup, subsemigroup, subring, ...)
+acts by isometries through the restricted action. Mathlib registers the restricted action itself,
+for any `SetLike` subobject, but not this property of it; this instance lets theorems about
+isometric actions apply directly to a subgroup, for example to a discrete subgroup of
+`PSL(2, ℝ)` acting on the upper half-plane.
 
 An isometric action fixing `0` of a seminormed group preserves the norm. An isometric action is
 uniformly continuous in the point, so it extends to the completion
@@ -48,19 +49,13 @@ instance (priority := 100) IsIsometricSMul.to_uniformContinuousConstSMul [SMul M
     [IsIsometricSMul M X] : UniformContinuousConstSMul M X :=
   ⟨fun c ↦ (isometry_smul X c).uniformContinuous⟩
 
-/-- A submonoid of a monoid acting by isometries acts by isometries. -/
-@[to_additive /-- An additive submonoid of an additive monoid acting by isometries acts by
-isometries. -/]
-instance Submonoid.isIsometricSMul [MulOneClass M] [SMul M X] [IsIsometricSMul M X]
-    (S : Submonoid M) : IsIsometricSMul S X :=
-  ⟨fun s ↦ isometry_smul X (s : M)⟩
-
-/-- A subgroup of a group acting by isometries acts by isometries. -/
-@[to_additive /-- An additive subgroup of an additive group acting by isometries acts by
-isometries. -/]
-instance Subgroup.isIsometricSMul [Group M] [SMul M X] [IsIsometricSMul M X]
-    (S : Subgroup M) : IsIsometricSMul S X :=
-  ⟨fun s ↦ isometry_smul X (s : M)⟩
+/-- A subobject `s` of `M` (a submonoid, subgroup, subsemigroup, subring, ...) acts by isometries
+through the restricted action `(m : s) • x = (m : M) • x` when `M` does. -/
+@[to_additive /-- A subobject `s` of `M` acts by isometries through the restricted additive action
+`(m : s) +ᵥ x = (m : M) +ᵥ x` when `M` does. -/]
+instance SetLike.isIsometricSMul {S : Type*} [SetLike S M] [SMul M X] [IsIsometricSMul M X]
+    (s : S) : IsIsometricSMul s X :=
+  ⟨fun m ↦ isometry_smul X (m : M)⟩
 
 /-- An isometric action fixing `0` preserves the norm. -/
 @[simp]
@@ -127,7 +122,7 @@ theorem dist_conj_smul {G Y : Type*} [Group G] [PseudoMetricSpace Y] [MulAction 
   rw [← dist_smul σ⁻¹, mul_smul, mul_smul, inv_smul_smul]
 
 /-- The displacement by a product is at most the sum of the two displacements. -/
-theorem dist_mul_smul_le {G Y : Type*} [Monoid G] [PseudoMetricSpace Y] [MulAction G Y]
+theorem dist_mul_smul_le {G Y : Type*} [Semigroup G] [PseudoMetricSpace Y] [SemigroupAction G Y]
     [IsIsometricSMul G Y] (g h : G) (y : Y) :
     dist ((g * h) • y) y ≤ dist (g • y) y + dist (h • y) y := by
   simpa only [mul_smul, dist_smul, add_comm] using
@@ -137,15 +132,12 @@ theorem dist_mul_smul_le {G Y : Type*} [Monoid G] [PseudoMetricSpace Y] [MulActi
 theorem dist_commutatorElement_smul_le {G Y : Type*} [Group G] [PseudoMetricSpace Y]
     [MulAction G Y] [IsIsometricSMul G Y] (g h : G) (y : Y) :
     dist (⁅g, h⁆ • y) y ≤ 2 * (dist (g • y) y + dist (h • y) y) := by
-  have hg : dist (g⁻¹ • y) y = dist (g • y) y := by
-    rw [← dist_smul g, smul_inv_smul, dist_comm]
-  have hh : dist (h⁻¹ • y) y = dist (h • y) y := by
-    rw [← dist_smul h, smul_inv_smul, dist_comm]
+  have dist_inv (k : G) : dist (k⁻¹ • y) y = dist (k • y) y := by
+    rw [← dist_smul k, smul_inv_smul, dist_comm]
   have h₁ := dist_mul_smul_le (g * h * g⁻¹) h⁻¹ y
   have h₂ := dist_mul_smul_le (g * h) g⁻¹ y
   have h₃ := dist_mul_smul_le g h y
-  rw [hg] at h₂
-  rw [hh] at h₁
+  rw [dist_inv] at h₁ h₂
   rw [commutatorElement_def]
   linarith
 

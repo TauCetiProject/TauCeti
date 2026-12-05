@@ -146,7 +146,7 @@ theorem _root_.Matrix.schurLowerCommutator_apply (T : Matrix ι ι S)
     schurLowerCommutator T x ij =
       (schurMatrixEquiv (0, x) * T - T * schurMatrixEquiv (0, x)) ij.val.2 ij.val.1 := by
   simp only [schurLowerCommutator, LinearMap.comp_apply, LinearMap.snd_apply,
-    LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.inr_apply, LinearMap.mulRight_apply,
+    LinearMap.sub_apply, LinearEquiv.coe_toLinearMap, LinearMap.inr_apply, LinearMap.mulRight_apply,
     LinearMap.mulLeft_apply, schurMatrixEquiv_symm_snd]
 
 private theorem toMatrix'_schurLowerCommutator (T : Matrix ι ι S)

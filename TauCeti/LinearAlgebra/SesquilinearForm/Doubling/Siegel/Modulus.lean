@@ -106,7 +106,7 @@ def siegelLeviConj (a d : V ≃ₗ[E] V) (c : Fˣ) (h : ∀ x y, H.form (a x) (d
     rw [mem_skewAdjointSubmodule_iff, LinearMap.mem_skewAdjointAddSubgroup_iff] at hX ⊢
     intro x y
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
-      mul_apply_eq_comp, LinearEquiv.coe_coe]
+      mul_apply_eq_comp, LinearEquiv.coe_toLinearMap]
     calc H.form (d (X (a.symm x))) y = H.form (d (X (a.symm x))) (a (a.symm y)) := by
           rw [a.apply_symm_apply]
       _ = c • H.form (X (a.symm x)) (a.symm y) := form_apply_apply_swap H h _ _
@@ -168,7 +168,7 @@ private theorem det_siegelLeviConj_of_basis
       (e.symm : _ →ₗ[F] _) ∘ₗ ((c : F)⁻¹ • skewAdjointConjugate F C) ∘ₗ
         (e.symm.symm : _ →ₗ[F] _) := by
     refine LinearMap.ext fun X ↦ e.injective (Subtype.ext ?_)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_symm,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
       LinearEquiv.apply_symm_apply, LinearMap.smul_apply, Submodule.coe_smul,
       coe_skewAdjointConjugate_apply, he, coe_siegelLeviConj_apply]
     rw [LinearMap.toMatrix_comp b b b, LinearMap.toMatrix_comp b b b,

@@ -35,6 +35,8 @@ rank.
 * `TauCeti.SeibergWitten.quadraticTwoForm o ρ hkl ψ`: the self-dual form `q(ψ) = τ(Q₀(ψ)) / 4`.
 * `TauCeti.SeibergWitten.quadraticTwoFormPolar o ρ hkl`: its real polarization
   `q'(ψ, φ) = τ(B(ψ, φ)) / 4`, as a continuous real-bilinear map.
+* `TauCeti.SeibergWitten.quadraticTwoFormPolarL o ρ hkl`: the same polarization with values in
+  the two-vectors.
 
 ## Main results
 
@@ -55,14 +57,17 @@ rank.
   two-form `x`.
 * `quadraticTwoFormPolar_smul_self`: `q'(ψ, c ψ) = 2 Re(c) q(ψ)`, so the derivative of `q` kills
   the infinitesimal gauge directions `ξ ψ` with `ξ` imaginary.
+* `quadraticTwoFormPolar_I_smul_left`: `q'(i ψ, φ) = -q'(ψ, i φ)`.
 * `norm_quadraticTwoFormPolar_le`: `‖q'(ψ, φ)‖ ≤ ‖ψ‖ ‖φ‖ / √2`.
 * `abs_re_inner_cliffordRestriction_apply_le`, `abs_re_inner_cliffordRestriction_apply_self_le`:
   `|Re⟪φ, C(iμ) ψ⟫| ≤ √2 ‖μ‖ ‖ψ‖ ‖φ‖`, in particular `|Re⟪ψ, C(iμ) ψ⟫| ≤ √2 ‖μ‖ ‖ψ‖²`, for every
   two-form `μ`.
+* `norm_cliffordRestriction_apply_le`: `‖C(iμ) ψ‖ ≤ √2 ‖μ‖ ‖ψ‖` for every two-form `μ`.
 * `norm_quadraticTwoForm_sub_le`: `q` is locally Lipschitz,
   `‖q(ψ) - q(φ)‖ ≤ ‖ψ - φ‖ (‖ψ‖ + ‖φ‖) / (2 √2)`.
 * `hasFDerivAt_quadraticTwoForm`, `contDiff_quadraticTwoForm`: `q` is smooth, with real Fréchet
   derivative `q'(ψ, ·)` at `ψ`.
+* `contDiffAt_quadraticTwoForm_comp`: `y ↦ q(Ψ y)` is as smooth at `x` as the spinor field `Ψ`.
 
 ## References
 
@@ -262,6 +267,18 @@ theorem quadraticTwoFormPolar_apply (ψ φ : positiveHalfSpinors o ρ) :
       (4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl (quadraticEndPolar ψ φ) :=
   (rfl)
 
+/-- The polarization `q'` of the quadratic two-form with values in the two-vectors, as a
+continuous real-bilinear map. -/
+def quadraticTwoFormPolarL :
+    positiveHalfSpinors o ρ →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] ⋀[ℝ]^2 V :=
+  (ContinuousLinearMap.compL ℝ _ _ _ (Submodule.subtypeL _)).comp (quadraticTwoFormPolar o ρ hkl)
+
+/-- `quadraticTwoFormPolarL` is the polarization `q'` read as a two-vector. -/
+@[simp]
+theorem quadraticTwoFormPolarL_apply (ψ φ : positiveHalfSpinors o ρ) :
+    quadraticTwoFormPolarL o ρ hkl ψ φ = (quadraticTwoFormPolar o ρ hkl ψ φ : ⋀[ℝ]^2 V) :=
+  (rfl)
+
 include hQ in
 variable {ρ} in
 /-- `C(i q'(ψ, φ)) = B(ψ, φ) = φψ* + ψφ* - Re⟪ψ, φ⟫ Id`. -/
@@ -331,6 +348,13 @@ theorem quadraticTwoFormPolar_I_smul_self (ψ : positiveHalfSpinors o ρ) :
     quadraticTwoFormPolar o ρ hkl ψ (Complex.I • ψ) = 0 := by
   simp [quadraticTwoFormPolar_apply]
 
+/-- `q'(i ψ, φ) = -q'(ψ, i φ)`: multiplication by `i` is skew for the polarization of `q`. -/
+theorem quadraticTwoFormPolar_I_smul_left (ψ φ : positiveHalfSpinors o ρ) :
+    quadraticTwoFormPolar o ρ hkl (Complex.I • ψ) φ =
+      -quadraticTwoFormPolar o ρ hkl ψ (Complex.I • φ) := by
+  rw [quadraticTwoFormPolar_apply, quadraticTwoFormPolar_apply, quadraticEndPolar_I_smul_left,
+    map_neg, smul_neg]
+
 include hQ in
 variable {ρ} in
 /-- The polarization of `q` satisfies `‖q'(ψ, φ)‖ ≤ ‖ψ‖ ‖φ‖ / √2`. -/
@@ -385,6 +409,25 @@ theorem abs_re_inner_cliffordRestriction_apply_self_le
     |(⟪ψ, cliffordRestriction o ρ μ ψ⟫_ℂ).re| ≤ √2 * ‖μ‖ * ‖ψ‖ ^ 2 := by
   rw [sq, ← mul_assoc]
   exact abs_re_inner_cliffordRestriction_apply_le o hQ hρ μ ψ ψ
+
+include hQ in
+variable {ρ} in
+/-- The Clifford action of a two-form is bounded on positive spinors:
+`‖C(iμ) ψ‖ ≤ √2 ‖μ‖ ‖ψ‖`. For self-dual `μ` this is an equality
+(`TauCeti.SeibergWitten.norm_cliffordRestriction_apply_of_hodgeStar_eq_self`). -/
+theorem norm_cliffordRestriction_apply_le
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (μ : ⋀[ℝ]^2 V) (ψ : positiveHalfSpinors o ρ) :
+    ‖cliffordRestriction o ρ μ ψ‖ ≤ √2 * ‖μ‖ * ‖ψ‖ := by
+  set φ := cliffordRestriction o ρ μ ψ
+  have h := le_of_abs_le (abs_re_inner_cliffordRestriction_apply_le o hQ hρ μ ψ φ)
+  rw [inner_self_eq_norm_sq_to_K] at h
+  norm_cast at h
+  rw [sq] at h
+  rcases (norm_nonneg φ).eq_or_lt with hφ | hφ
+  · rw [← hφ]
+    positivity
+  · exact le_of_mul_le_mul_right h hφ
 
 /-- `q'(ψ - φ, ψ + φ) = 2 (q(ψ) - q(φ))`. -/
 theorem quadraticTwoFormPolar_sub_add (ψ φ : positiveHalfSpinors o ρ) :
@@ -443,5 +486,13 @@ theorem contDiff_quadraticTwoForm {n : WithTop ℕ∞} :
     ContDiff ℝ n (quadraticTwoForm o ρ hkl) := by
   rw [quadraticTwoForm_eq_comp]
   exact ((4 : ℝ)⁻¹ • cliffordRestrictionAdjoint o ρ hkl).contDiff.comp contDiff_quadraticEnd
+
+variable {o ρ} in
+/-- The two-form field `y ↦ q(Ψ y)` is as smooth at `x` as the spinor field `Ψ`. -/
+theorem contDiffAt_quadraticTwoForm_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {Ψ : E → positiveHalfSpinors o ρ} {x : E} (hΨ : ContDiffAt ℝ n Ψ x) :
+    ContDiffAt ℝ n (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
+  (Submodule.subtypeL (Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1)
+    ).contDiff.contDiffAt.comp x ((contDiff_quadraticTwoForm o ρ hkl).contDiffAt.comp x hΨ)
 
 end TauCeti.SeibergWitten

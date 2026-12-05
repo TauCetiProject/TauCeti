@@ -14,6 +14,9 @@ import TauCeti.Analysis.Complex.UniformLimit
 
 On each smaller concentric disc, the coefficients of a holomorphic function satisfy a uniform
 geometric upper bound, which can be compared with the contribution of an isolated pole.
+If the function is bounded on the entire open disc, then
+`DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le` gives the Cauchy estimate
+at the full radius without assuming continuity at the boundary.
 
 In several variables, `TauCeti.exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball` gives Cauchy
 estimates for all iterated derivatives at once: on concentric balls `closedBall c r ⊆ ball c R`
@@ -26,7 +29,27 @@ step.
 
 public section
 
-open Metric
+open Filter Metric Set
+open scoped Topology
+
+/-- **Cauchy’s estimate on an open disc.** If `f` is holomorphic on `ball c R` with `R > 0` and
+`‖f z‖ ≤ C` throughout that disc, then `‖iteratedDeriv n f c‖ ≤ n.factorial * C / R ^ n`. -/
+theorem DifferentiableOn.norm_iteratedDeriv_le_of_forall_mem_ball_norm_le
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    {f : ℂ → F} {c : ℂ} {R C : ℝ} (hf : DifferentiableOn ℂ f (ball c R)) (hR : 0 < R)
+    (hC : ∀ z ∈ ball c R, ‖f z‖ ≤ C) (n : ℕ) :
+    ‖iteratedDeriv n f c‖ ≤ n.factorial * C / R ^ n := by
+  apply (le_div_iff₀ (pow_pos hR n)).mpr
+  have hcont : Continuous (fun r : ℝ ↦ ‖iteratedDeriv n f c‖ * r ^ n) := by fun_prop
+  apply le_of_tendsto ((hcont.tendsto R).mono_left nhdsWithin_le_nhds :
+    Tendsto (fun r : ℝ ↦ ‖iteratedDeriv n f c‖ * r ^ n) (𝓝[<] R) _)
+  filter_upwards [Ioo_mem_nhdsLT hR] with r hr
+  have hd : DiffContOnCl ℂ f (ball c r) :=
+    hf.diffContOnCl_ball (closedBall_subset_ball hr.2)
+  have hbound (z : ℂ) (hz : z ∈ sphere c r) : ‖f z‖ ≤ C :=
+    hC z (sphere_subset_ball hr.2 hz)
+  exact (le_div_iff₀ (pow_pos hr.1 n)).mp
+    (Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hr.1 hd hbound)
 
 /-- The norm of the `k`-th Taylor coefficient at the centre of a holomorphic disc is bounded by
 `M / r ^ k` at every strictly smaller positive radius `r`, with one `M` for all `k`. -/

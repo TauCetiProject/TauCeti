@@ -296,7 +296,7 @@ private theorem IsMAnalyticSubmanifold.exists_linearSliceCharts {e : E ≃L[𝕜
     have hstep : ContMDiffOn I 𝓘(𝕜, Fin n → 𝕜) ω
         (φ x ∘ (chartAt H (x : M)).extendTrans I e.toHomeomorph) (c x).source :=
       (hφ x).contMDiffOn.comp (((chartAt H (x : M)).contMDiffOn_extendTrans
-        (chart_mem_maximalAtlas (x : M)) e.contDiff).mono hsub) fun _ hz ↦ hz.2
+        (chart_mem_maximalAtlas (x : M)) e.contDiff.contDiffOn).mono hsub) fun _ hz ↦ hz.2
     exact (A.contDiff.contMDiff.comp_contMDiffOn hstep).congr fun _ _ ↦ rfl
   have hci (x : s) :
       ContMDiffOn 𝓘(𝕜, (Fin d → 𝕜) × (Fin (n - d) → 𝕜)) I ω (c x).symm (c x).target := by
@@ -305,7 +305,7 @@ private theorem IsMAnalyticSubmanifold.exists_linearSliceCharts {e : E ≃L[𝕜
       (hφ x).contMDiffOn_symm.comp A.symm.contDiff.contMDiff.contMDiffOn (s := (c x).target)
         fun v hv ↦ by simpa [c] using hv.1
     exact (((chartAt H (x : M)).contMDiffOn_extendTrans_symm
-      (chart_mem_maximalAtlas (x : M)) e.symm.contDiff).comp hstep
+      (chart_mem_maximalAtlas (x : M)) e.symm.contDiff.contDiffOn).comp hstep
       fun v hv ↦ by simpa [c] using hv.2).congr fun _ _ ↦ rfl
   exact ⟨c, hc, hcover, hcs, hci⟩
 

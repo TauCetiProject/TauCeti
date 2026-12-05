@@ -129,6 +129,12 @@ theorem eq_zero_iff (hX : IsAdaptedPseudoGradient f X) {x : M} :
     X x = 0 ↔ mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 :=
   hX.isBottAdaptedPseudoGradient.eq_zero_iff
 
+/-- **`f` is smooth at its critical points**, being smooth on the Morse chart at each of them. -/
+theorem contMDiffAt_of_mfderiv_eq_zero (hX : IsAdaptedPseudoGradient f X) {x : M}
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) ∞ f x :=
+  let ⟨φ, _⟩ := hX.exists_morseChart x hx
+  φ.contMDiffAt φ.mem_source
+
 /-- **`f` is strictly antitone along an integral curve of an adapted pseudo-gradient** that never
 meets a critical point. Differentiability of `f` along the curve is automatic, since `mfderiv`
 vanishes where `f` is not differentiable. -/

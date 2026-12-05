@@ -185,6 +185,10 @@ theorem slash_apply (γ : M) (f : IsRestricted.subring (R := R) fun _ : Fin k �
     A.slash (op γ) f = A.factor γ * restrictedAnalyticSubst (A.subst γ) (A.norm_subst_le γ) f := by
   rw [slash_op, restrictedWeightedSubstCLM_apply]
 
+/-- Slashing the constant function `1` gives the factor: `1|γ = j γ`. -/
+theorem slash_apply_one (γ : M) : A.slash (op γ) 1 = A.factor γ := by
+  rw [slash_apply, map_one, mul_one]
+
 /-- The identity acts trivially: `f|1 = f`. -/
 theorem slash_one_apply (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
     A.slash (op 1) f = f := by

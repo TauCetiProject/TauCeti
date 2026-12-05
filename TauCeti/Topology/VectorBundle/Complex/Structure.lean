@@ -268,6 +268,16 @@ theorem transport_almostComplexStructureAt_apply {b₀ b : B}
   rw [AlmostComplexStructure.transport_apply, LinearEquiv.symm_apply_apply,
     almostComplexStructureAt_apply, he, he, coord_apply J hb]
 
+/-- Conjugating the value of `J` at `b` by an identification `K` of the fibre with a space `E`
+gives the almost complex structure of `J` at `b` transported along `K`. -/
+theorem toLinearMap_conjContinuousAlgEquiv {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul ℝ E] {b : B}
+    (K : V b ≃L[ℝ] E) :
+    (K.conjContinuousAlgEquiv (J b)).toLinearMap =
+      ((J.almostComplexStructureAt b).transport K.toLinearEquiv).toLinearMap := by
+  ext v
+  simp
+
 /-- The complex linear part `(1 - J' b ∘ J' b₀) / 2` of the identity of `F`, from the complex
 structure `J' b₀ = J.coord b₀ b₀` to the complex structure `J' b = J.coord b₀ b`: as a linear
 map, it is `TauCeti.complexLinearPart (J' b₀) (J' b) LinearMap.id`. -/

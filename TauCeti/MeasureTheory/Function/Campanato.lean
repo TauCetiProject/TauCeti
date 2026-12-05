@@ -650,7 +650,7 @@ theorem setAverage_closedBall_restrict_norm_sub_le_sqrt_of_setIntegral_le {t X :
   set S := ball z t ∩ Ω
   have hS : μ S ≠ ⊤ := measure_ball_inter_ne_top
   have hdS : (c : ℝ) * μ.real (ball z t) ≤ μ.real S :=
-    μ.mul_measureReal_ball_le_measureReal_ball_inter hd
+    μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd
   have hcB : 0 < (c : ℝ) * μ.real (ball z t) := mul_pos hc (measureReal_ball_pos μ z ht)
   -- Jensen's inequality.
   have hJ := sq_setAverage_norm_le_setAverage_norm_sq
@@ -710,7 +710,7 @@ theorem norm_setAverage_closedBall_restrict_le_sqrt {S : Set E} {t Φ : ℝ} (hc
   have h0 : 0 < (c : ℝ) * μ.real (ball z t) := mul_pos hc (measureReal_ball_pos μ z ht)
   have hΦ0 : 0 ≤ Φ := (integral_nonneg fun _ => by positivity).trans hΦ
   rw [Real.le_sqrt (norm_nonneg _) (div_nonneg hΦ0 h0.le), le_div_iff₀ h0, mul_comm]
-  exact (mul_le_mul_of_nonneg_right (μ.mul_measureReal_ball_le_measureReal_ball_inter hd)
+  exact (mul_le_mul_of_nonneg_right (μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd)
     (sq_nonneg _)).trans (h1.trans h2)
 
 /-- **The average over a ball inside a dense set.** If `Ω` has density at least `c` in
@@ -728,7 +728,7 @@ theorem mul_sq_norm_setAverage_ball_inter_le {s R V : ℝ} (hs : 0 < s) (hsR : s
       measure_ball_inter_ne_top 0).congr
       (ae_of_all _ fun _ => by simp only [sub_zero])) (ae_of_all _ fun _ => by positivity)
       hsub.eventuallySubset).trans hΦR)
-  have h2 := μ.mul_measureReal_ball_le_measureReal_ball_inter hd
+  have h2 := μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd
   rw [(div_eq_iff (measureReal_ball_pos μ z hR).ne').1
     (μ.addHaar_real_ball_div_addHaar_real_ball z z hR hs)] at h2
   exact (mul_le_mul_of_nonneg_right h2 (sq_nonneg _)).trans h1
@@ -1059,6 +1059,23 @@ theorem le_campanatoSeminormPow (hx : x ∈ Ω) (hr : 0 < r) :
         campanatoSeminormPow μ Ω p lam f :=
   campanatoSeminormPow_le_iff.1 le_rfl x hx r hr
 
+/-- The multiplied-out form of `le_campanatoSeminormPow`: for a point `x ∈ Ω` and a radius
+`r > 0`, the integral over `B(x, r) ∩ Ω` of `‖f - f_{x,r}‖^p`, where `f_{x,r}` is the average of
+`f` over `B(x, r) ∩ Ω`, is at most `r^λ [f]_{p,λ}^p`. -/
+theorem setLIntegral_enorm_sub_setAverage_rpow_le_mul_campanatoSeminormPow (hx : x ∈ Ω)
+    (hr : 0 < r) :
+    ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ^ p ∂μ.restrict Ω ≤
+      ENNReal.ofReal (r ^ lam) * campanatoSeminormPow μ Ω p lam f := by
+  calc ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ^ p
+        ∂μ.restrict Ω
+      = ENNReal.ofReal (r ^ lam) * (ENNReal.ofReal (r ^ (-lam)) * ∫⁻ y in closedBall x r,
+          ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ^ p ∂μ.restrict Ω) := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
+          add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+    _ ≤ ENNReal.ofReal (r ^ lam) * campanatoSeminormPow μ Ω p lam f := by
+        gcongr
+        exact le_campanatoSeminormPow hx hr
+
 /-- The Campanato seminorm only depends on the almost-everywhere class of `f` on `Ω`. -/
 theorem campanatoSeminormPow_congr_ae (h : f =ᵐ[μ.restrict Ω] g) :
     campanatoSeminormPow μ Ω p lam f = campanatoSeminormPow μ Ω p lam g := by
@@ -1204,14 +1221,8 @@ theorem setAverage_norm_sub_le_of_campanatoSeminormPow_le {M : ℝ≥0} {α r : 
     simpa [Real.eNorm_of_nonneg hA, eNorm_norm] using h
   -- The Campanato seminorm bounds the integral.
   have h₂ : ∫⁻ y in closedBall x r, ‖f y - a‖ₑ ^ p ∂μ.restrict Ω ≤
-      ENNReal.ofReal (r ^ (n + p * α)) * M := by
-    have h := (le_campanatoSeminormPow hx hr).trans hM
-    calc ∫⁻ y in closedBall x r, ‖f y - a‖ₑ ^ p ∂μ.restrict Ω
-        = ENNReal.ofReal (r ^ (n + p * α)) * (ENNReal.ofReal (r ^ (-(n + p * α))) *
-            ∫⁻ y in closedBall x r, ‖f y - a‖ₑ ^ p ∂μ.restrict Ω) := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hr,
-            add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
-      _ ≤ ENNReal.ofReal (r ^ (n + p * α)) * M := by gcongr
+      ENNReal.ofReal (r ^ (n + p * α)) * M :=
+    (setLIntegral_enorm_sub_setAverage_rpow_le_mul_campanatoSeminormPow hx hr).trans (by gcongr)
   -- The density of `Ω` bounds the measure of the ball from below.
   have h₃ : ENNReal.ofReal (c * r ^ n * ω) ≤ μ.restrict Ω (closedBall x r) :=
     μ.ofReal_mul_rpow_mul_le_addHaar_restrict_closedBall x hr hd

@@ -146,14 +146,14 @@ focus–focus value `(1, 0)`: the point `((h - 1) + j i) / |(h - 1) + j i|` of t
 `ℂ`, that is `Complex.directionFrom 1` read through `h + j i`. The degree of its composite with a
 loop of regular values is the winding number of the loop around `(1, 0)`. -/
 noncomputable def sphericalPendulumDirection : C(sphericalPendulumRegularValues, Circle) :=
-  (Complex.directionFrom 1 regularValuesComplex).comp regularValuesHomeomorph
+  (Complex.directionFrom 1 regularValuesComplex).comp regularValuesHomeomorph.toContinuousMap
 
 @[simp]
 theorem coe_sphericalPendulumDirection_apply (c : sphericalPendulumRegularValues) :
     (sphericalPendulumDirection c : ℂ) =
       (((c : Fin 2 → ℝ) 0 : ℂ) - 1 + ((c : Fin 2 → ℝ) 1 : ℂ) * Complex.I) /
         ‖((c : Fin 2 → ℝ) 0 : ℂ) - 1 + ((c : Fin 2 → ℝ) 1 : ℂ) * Complex.I‖ := by
-  simp only [sphericalPendulumDirection, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+  simp only [sphericalPendulumDirection, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
     Complex.coe_directionFrom_apply, coe_regularValuesHomeomorph_apply, periodCoordEquiv_apply]
   ring_nf
 

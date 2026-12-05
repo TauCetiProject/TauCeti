@@ -20,7 +20,8 @@ rational function field.
 ## Main results
 
 * `TauCeti.Place.ord_adicOfIrreducible_algebraMap`: the order of a polynomial at `P_q`
-  is its multiplicity of `q`.
+  is its multiplicity of `q`; in particular it is zero when `q` does not divide the polynomial
+  (`TauCeti.Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd`).
 * `TauCeti.Place.ord_adicOfIrreducible`: the order of a rational function at `P_q` is the
   difference of the multiplicities in its numerator and denominator.
 * `TauCeti.Place.ord_adicOfIrreducible_pos_iff`,
@@ -73,6 +74,11 @@ theorem ord_adicOfIrreducible_algebraMap {q r : k[X]} (hq : Irreducible q) :
   rw [adicOfIrreducible_def, ord_ofPrime_algebraMap _ _ _,
     HeightOneSpectrum.ofIrreducible_asIdeal]
   exact_mod_cast multiplicity_eq_of_emultiplicity_eq Ideal.emultiplicity_span_eq_emultiplicity
+
+/-- A polynomial not divisible by `q` has order zero at the finite place associated to `q`. -/
+theorem ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd {q r : k[X]} (hq : Irreducible q)
+    (h : ¬q ∣ r) : (adicOfIrreducible hq).ord (algebraMap k[X] (RatFunc k) r) = 0 := by
+  rw [ord_adicOfIrreducible_algebraMap hq, multiplicity_eq_zero_of_not_dvd h, Nat.cast_zero]
 
 open scoped Classical in
 /-- An irreducible polynomial has order one at the finite place defined by an associated
@@ -213,7 +219,8 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = a := by
   have h : ¬Associated (X : k[X]) (X - C 1) := fun h ↦ by
-    simpa using congrArg (eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
+    simpa using
+      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
   have h1 := ord_adicOfIrreducible_X_sub_C_of_not_associated (irreducible_X (R := k)) h
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]
@@ -225,7 +232,8 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
     (adicOfIrreducible (irreducible_X_sub_C (1 : k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = b := by
   have h : ¬Associated (X - C 1 : k[X]) X := fun h ↦ by
-    simpa using congrArg (eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
+    simpa using
+      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
   have h1 := ord_adicOfIrreducible_X_sub_C_self (1 : k)
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc,

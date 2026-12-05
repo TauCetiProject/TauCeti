@@ -601,7 +601,7 @@ complexified sections. Its inverse is the already defined real-part map. -/
 def realPointsConjEquiv : Cₛ^n⟮IB; F, E⟯ ≃ₗ[ℝ]
     realPoints (conjEquiv IB F n E).toLinearMap where
   toFun s := ⟨oneTmulLinearMap IB F n E s, by
-    simpa only [mem_realPoints, LinearEquiv.coe_coe] using conjEquiv_oneTmulLinearMap s⟩
+    simpa only [mem_realPoints, LinearEquiv.coe_toLinearMap] using conjEquiv_oneTmulLinearMap s⟩
   invFun σ := realPartLinearMap IB F n E σ.val
   map_add' s t := Subtype.ext ((oneTmulLinearMap IB F n E).map_add s t)
   map_smul' r s := by

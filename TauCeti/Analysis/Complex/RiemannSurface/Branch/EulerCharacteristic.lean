@@ -51,6 +51,8 @@ for every finite subset `S ⊆ Y`, whether or not `S` contains the branch values
 * `FiniteHolomorphicMap.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree`:
   `χ(X) = degree f · χ(Y) - ramificationDegree f` unconditionally for every finite holomorphic map
   `f : X → Y` from a compact Riemann surface to a preconnected Riemann surface.
+* `FiniteHolomorphicMap.two_mul_genus_sub_two_eq_of_eulerChar_eq`: Riemann–Hurwitz in genus form,
+  for surfaces satisfying `χ = 2 - 2 · genus`.
 * `FiniteHolomorphicMap.eulerChar_compl_preimage_add_ncard_add_ramificationDegree`: the punctured
   branched-cover formula for any finite set `S` of punctures.
 
@@ -157,6 +159,20 @@ theorem eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree :
   have hX := ComplexManifold.eulerChar_compl (f ⁻¹' f.branchValues)
   have hY := ComplexManifold.eulerChar_compl f.branchValues
   linear_combination f.eulerChar_compl_preimage Subset.rfl + hcount - hX + degree f * hY
+
+/-- **Riemann--Hurwitz in genus form**, for compact Riemann surfaces whose Euler numbers are
+`2 - 2 · genus`: if `χ(X) = 2 - 2 · genus X` and `χ(Y) = 2 - 2 · genus Y`, then
+`2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`, where `R(f)` is the ramification degree. The
+two Euler-number hypotheses hold for every compact connected Riemann surface
+(`TauCeti.RiemannSurface.eulerChar_eq_two_sub_two_mul_genus`), so Riemann–Hurwitz holds
+unconditionally there (`TauCeti.RiemannSurface.riemannHurwitz`); here `X` need not be
+connected. -/
+theorem two_mul_genus_sub_two_eq_of_eulerChar_eq (hX : eulerChar X = 2 - 2 * genus X)
+    (hY : @eulerChar Y _ f.finiteCWType_codomain = 2 - 2 * @genus Y _ f.finiteCWType_codomain) :
+    2 * (genus X : ℤ) - 2 =
+      degree f * (2 * (@genus Y _ f.finiteCWType_codomain : ℤ) - 2) + ramificationDegree f := by
+  linear_combination -f.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree + hX -
+    (degree f : ℤ) * hY
 
 /-- **The punctured branched-cover formula.** For any finite set `S ⊆ Y`,
 `(χ(X \ f⁻¹(S)) + #f⁻¹(S)) + ramificationDegree f = degree f · (χ(Y \ S) + #S)`.

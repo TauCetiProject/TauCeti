@@ -160,7 +160,7 @@ private lemma trace_fderiv_fluxField (hF : DifferentiableAt ℝ F x) (hdF : extD
       ((((h 1 2 1).add (h 0 2 0)).add (h 0 1 3)).smul_const (e 3))).const_smul (2 : ℝ)⁻¹
   have hd : ∀ i j k, fderiv ℝ F x (e i) ![e j, e k] - fderiv ℝ F x (e j) ![e i, e k] +
       fderiv ℝ F x (e k) ![e i, e j] = 0 := fun i j k ↦ by
-    rw [← extDeriv_apply_triple, hdF, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← extDeriv_apply_triple, hdF, FunLike.coe_zero, Pi.zero_apply]
   rw [hV.fderiv]
   simp only [ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_add,
     ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.coe_smulRight, map_smul, map_add,

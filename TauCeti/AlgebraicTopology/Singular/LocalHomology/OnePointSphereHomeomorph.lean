@@ -54,7 +54,7 @@ variable {k : ℕ}
 `sign (det A)`**, for any orientation of `Sᵏ` used on both sides. -/
 theorem degree_onePointSphereHomeomorph (A : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ))
     (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
-    o.degree o finrank_euclideanSpace_fin (A.onePointSphereHomeomorph s₀ : C(_, _)) =
+    o.degree o finrank_euclideanSpace_fin (A.onePointSphereHomeomorph s₀).toContinuousMap =
       SignType.sign (A : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)).det := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · have : Nonempty (sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1) := ⟨s₀⟩
@@ -74,16 +74,16 @@ theorem degree_onePointSphereHomeomorph (A : (Fin k → ℝ) ≃L[ℝ] (Fin k �
     simp [j, B]
   -- The only point sent to `j 0` is `j 0` itself.
   have hj0 : A.onePointSphereHomeomorph s₀ (j 0) = j 0 := by rw [hBj, map_zero]
-  have hfib : (A.onePointSphereHomeomorph s₀ : C(_, _)) ⁻¹' {j 0} = {j 0} := by
+  have hfib : (A.onePointSphereHomeomorph s₀).toContinuousMap ⁻¹' {j 0} = {j 0} := by
     ext y
-    simp only [mem_preimage, mem_singleton_iff, ContinuousMap.coe_ofClass]
+    simp only [mem_preimage, mem_singleton_iff, Homeomorph.coe_toContinuousMap]
     rw [← hj0, (A.onePointSphereHomeomorph s₀).injective.eq_iff, hj0]
   -- The degree is the local index at `j 0`, which is computed in the chart `j`.
   rw [← o.localDegree_eq_degree o _ finrank_euclideanSpace_fin
       (A.onePointSphereHomeomorph s₀).isProperMap (j 0),
     o.localDegree_eq_localIndex o _ finrank_euclideanSpace_fin _ hfib,
     ← o.localIndex_comap o finrank_euclideanSpace_fin hj hj
-      (f := (B : C(EuclideanSpace ℝ (Fin k), EuclideanSpace ℝ (Fin k)))) (x := 0)
+      (f := (ContinuousMap.ofClass B)) (x := 0)
       (Filter.Eventually.of_forall hBj)]
   -- In the chart, the map is the linear automorphism `B`, conjugate to `A`.
   have hdet : (B : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k)).det =
@@ -103,7 +103,7 @@ theorem degree_onePointSphereHomeomorph_comp {M E : Type} [TopologicalSpace M] [
     (o₀ : TauCeti.HomologicalOrientation M E k) (hE : Module.finrank ℝ E = k)
     (A : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ)) (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
     {g : C(M, sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)} (hg : IsProperMap g) :
-    o₀.degree o hE ((A.onePointSphereHomeomorph s₀ : C(_, _)).comp g) =
+    o₀.degree o hE ((A.onePointSphereHomeomorph s₀).toContinuousMap.comp g) =
       SignType.sign (A : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)).det * o₀.degree o hE g := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [onePointSphereHomeomorph_of_fin_zero, LinearMap.det_eq_one_of_subsingleton]

@@ -129,7 +129,7 @@ theorem normalCouplingPrimitive_apply (A : E → E [⋀^Fin 1]→L[ℝ] ℝ) (z 
     normalCouplingPrimitive A (z, w) (fun _ ↦ (v, n)) =
       (conj w * (n + I * A z (fun _ ↦ v) * w)).im / 2 := by
   rw [normalCouplingPrimitive_eq_smul_cutoffPhaseForm, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, cutoffPhaseForm_id_apply_eq_im, covariantDeriv_apply,
+    _root_.smul_apply, cutoffPhaseForm_id_apply_eq_im, covariantDeriv_apply,
     fderiv_snd]
   simp only [compContinuousLinearMap_apply, Function.comp_def, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.coe_snd', smul_eq_mul, Complex.real_smul]
@@ -401,7 +401,7 @@ theorem exists_forall_div_two_mul_norm_sq_le_normalCouplingForm
   refine ⟨K₀, fun K hK z hz w hw u ↦ ?_⟩
   have h := hK₀ K hK z hz w hw u
   rw [normalCouplingForm_apply, Matrix.comp_vec2, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
   simpa [hσ] using h
 
 end TauCeti

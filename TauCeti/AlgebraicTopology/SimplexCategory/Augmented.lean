@@ -65,6 +65,14 @@ lemma toOrderHom_id (X : AugmentedSimplexCategory) : toOrderHom (𝟙 X) = Order
   | of x => exact id_toOrderHom x
   | star => ext a; exact a.elim0
 
+/-- Transport between equal augmented ordinals preserves each numerical vertex index. -/
+@[simp]
+lemma toOrderHom_eqToHom (X : AugmentedSimplexCategory) {Y : AugmentedSimplexCategory}
+    (h : X = Y) (i : Fin X.card) :
+    toOrderHom (eqToHom h) i = Fin.cast (congrArg card h) i := by
+  subst h
+  simp
+
 @[simp]
 lemma toOrderHom_comp {X Y Z : AugmentedSimplexCategory} (f : X ⟶ Y) (g : Y ⟶ Z) :
     toOrderHom (f ≫ g) = (toOrderHom g).comp (toOrderHom f) :=

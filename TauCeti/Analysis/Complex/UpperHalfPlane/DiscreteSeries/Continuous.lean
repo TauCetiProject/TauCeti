@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
+public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 
@@ -36,6 +37,8 @@ coefficients against a set with dense span
   `TauCeti.continuous_holomorphicDiscreteSeriesPSLStrongUnitary`).
 * `TauCeti.continuous_inner_holomorphicDiscreteSeries`: the matrix coefficients are continuous.
 * `TauCeti.continuous_holomorphicDiscreteSeries_apply`: the orbits `g ↦ π_n(g) u` are continuous.
+* `TauCeti.holomorphicDiscreteSeriesContRepresentation n`: `π_n` as a `ContRepresentation`, which
+  is unitary (`TauCeti.isUnitary_holomorphicDiscreteSeriesContRepresentation`).
 
 ## References
 
@@ -121,6 +124,26 @@ theorem continuous_holomorphicDiscreteSeries_apply (u : discreteSeriesSpace n) :
   simpa using
     (StrongUnitary.continuous_iff_forall_continuous.1
       (continuous_holomorphicDiscreteSeriesStrongUnitary n)) u
+
+/-- **The holomorphic discrete series as a continuous representation**: the weight-`n` action of
+`SL(2, ℝ)` on `A²_n` by continuous linear maps, obtained from
+`TauCeti.holomorphicDiscreteSeriesStrongUnitary n`. -/
+def holomorphicDiscreteSeriesContRepresentation (n : ℕ) :
+    ContRepresentation ℂ SL(2, ℝ) (discreteSeriesSpace n) :=
+  StrongUnitary.toContRepresentation (holomorphicDiscreteSeriesStrongUnitary n)
+
+/-- `TauCeti.holomorphicDiscreteSeriesContRepresentation n g` acts as `π_n(g)`. -/
+@[simp]
+theorem holomorphicDiscreteSeriesContRepresentation_apply (g : SL(2, ℝ))
+    (u : discreteSeriesSpace n) :
+    holomorphicDiscreteSeriesContRepresentation n g u = holomorphicDiscreteSeries n g u := by
+  rw [holomorphicDiscreteSeriesContRepresentation, StrongUnitary.toContRepresentation_apply_apply,
+    holomorphicDiscreteSeriesStrongUnitary_apply]
+
+/-- `TauCeti.holomorphicDiscreteSeriesContRepresentation n` is unitary. -/
+theorem isUnitary_holomorphicDiscreteSeriesContRepresentation :
+    (holomorphicDiscreteSeriesContRepresentation n).IsUnitary :=
+  StrongUnitary.isUnitary_toContRepresentation _
 
 /-- **The weight-`n` action of `PSL(2, ℝ)` on `A²_n`** for even `n`, as a homomorphism to the
 unitary group of `A²_n` with its strong operator topology. For `n ≥ 2` this is the holomorphic

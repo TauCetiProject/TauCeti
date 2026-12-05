@@ -21,7 +21,9 @@ numbers tending to zero, and `‖Y‖ = a₀(Y) ≤ c a₀(X) = c‖X‖`.
 Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the adjoint invariance
 `aₙ(X†) = aₙ(X)`, this gives, for bounded operators between Hilbert spaces in any universes:
 
-* `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` (`TauCeti.schattenGauge_comp_comp_le`);
+* `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` (`TauCeti.schattenGauge_comp_comp_le`), and its one-sided forms
+  `‖V X‖_p ≤ ‖V‖ ‖X‖_p` (`TauCeti.schattenGauge_comp_le_left`) and `‖X W‖_p ≤ ‖X‖_p ‖W‖`
+  (`TauCeti.schattenGauge_comp_le_right`);
 * `‖A X B‖_p ≤ ‖X‖_p` for contractions `A`, `B`
   (`TauCeti.schattenGauge_comp_comp_le_of_norm_le_one`);
 * `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
@@ -33,7 +35,10 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 The corresponding statements for the Schatten classes are
 `TauCeti.comp_comp_mem_finiteSubmodule_schattenOperatorGauge`,
 `TauCeti.adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff` and
-`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_rank_le`.
+`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_rank_le`. The ideal property packages as
+the two-sided multiplication `A ↦ V A W : S_p(E, F) → S_p(E', F')`
+(`TauCeti.SchattenClass.compCompₗ`); for isometries `U`, `U'` the map `A ↦ U A U'†` has the
+contraction `B ↦ U† B U'` as a left inverse (`TauCeti.SchattenClass.compCompₗ_adjoint_compCompₗ`).
 
 ## References
 
@@ -110,6 +115,19 @@ theorem schattenGauge_comp_comp_le (V : F →L[𝕜] F') (X : E →L[𝕜] F) (W
   calc _ ≤ _ := this
     _ = _ := by push_cast; ring
 
+/-- **Left ideal property.** `‖V X‖_p ≤ ‖V‖ ‖X‖_p` for bounded `V`. -/
+theorem schattenGauge_comp_le_left (V : F →L[𝕜] F') (X : E →L[𝕜] F) :
+    schattenGauge p (V ∘L X) ≤ ‖V‖ₑ * schattenGauge p X := by
+  rw [eNorm_eq_nnNorm]
+  exact schattenGauge_le_of_singularValue_le p (V.singularValue_comp_le_left X)
+
+/-- **Right ideal property.** `‖X W‖_p ≤ ‖X‖_p ‖W‖` for bounded `W`. -/
+theorem schattenGauge_comp_le_right (X : E →L[𝕜] F) (W : E' →L[𝕜] E) :
+    schattenGauge p (X ∘L W) ≤ schattenGauge p X * ‖W‖ₑ := by
+  rw [eNorm_eq_nnNorm, mul_comm]
+  exact schattenGauge_le_of_singularValue_le p fun n ↦
+    (X.singularValue_comp_le_right W n).trans_eq (mul_comm _ _)
+
 /-- **Adjoint invariance.** `‖X†‖_p = ‖X‖_p`. -/
 @[simp]
 theorem schattenGauge_adjoint (X : E →L[𝕜] F) : schattenGauge p (X†) = schattenGauge p X :=
@@ -185,5 +203,43 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
       X ∈ (schattenOperatorGauge p E F).finiteSubmodule := by
   simp only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
     schattenGauge_adjoint]
+
+/-! ### Two-sided multiplication on a Schatten class -/
+
+namespace SchattenClass
+
+variable {p}
+
+/-- Two-sided multiplication `A ↦ V A W : S_p(E, F) → S_p(E', F')` by bounded operators
+`V : F → F'` and `W : E' → E`. -/
+def compCompₗ (V : F →L[𝕜] F') (W : E' →L[𝕜] E) :
+    SchattenClass 𝕜 p E F →ₗ[𝕜] SchattenClass 𝕜 p E' F' where
+  toFun A := ⟨V ∘L A.toContinuousLinearMap ∘L W,
+    comp_comp_mem_finiteSubmodule_schattenOperatorGauge p V A.mem_finiteSubmodule W⟩
+  map_add' A B := OperatorGauge.Carrier.ext <| by
+    simp [OperatorGauge.Carrier.toContinuousLinearMap_add, comp_add, add_comp]
+  map_smul' c A := OperatorGauge.Carrier.ext <| by
+    simp [OperatorGauge.Carrier.toContinuousLinearMap_smul]
+
+@[simp]
+theorem toContinuousLinearMap_compCompₗ (V : F →L[𝕜] F') (W : E' →L[𝕜] E)
+    (A : SchattenClass 𝕜 p E F) :
+    (compCompₗ V W A).toContinuousLinearMap = V ∘L A.toContinuousLinearMap ∘L W :=
+  (rfl)
+
+/-- For isometries `U : F → F'` and `U' : E → E'`, `B ↦ U† B U'` is a left inverse of
+`A ↦ U A U'†`. -/
+@[simp]
+theorem compCompₗ_adjoint_compCompₗ (U : F →ₗᵢ[𝕜] F') (U' : E →ₗᵢ[𝕜] E')
+    (A : SchattenClass 𝕜 p E F) :
+    compCompₗ (U.toContinuousLinearMap†) U'.toContinuousLinearMap
+        (compCompₗ U.toContinuousLinearMap (U'.toContinuousLinearMap†) A) = A := by
+  have hU := (norm_map_iff_adjoint_comp_self U.toContinuousLinearMap).1 U.norm_map
+  have hU' := (norm_map_iff_adjoint_comp_self U'.toContinuousLinearMap).1 U'.norm_map
+  refine OperatorGauge.Carrier.ext ?_
+  simp only [toContinuousLinearMap_compCompₗ, ← comp_assoc, hU]
+  simp [comp_assoc, hU', one_def]
+
+end SchattenClass
 
 end TauCeti
