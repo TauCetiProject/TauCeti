@@ -114,26 +114,22 @@ include hd hx
 private theorem unop_apply_mem_span (P : Λ → Prop) {z : A}
     (hz : z ∈ span R (sandwich ι x d '' {i | P i.1})) :
     (ι z).unop ∈ span R (sandwich ι x d '' {i | P i.1}) := by
-  induction hz using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨⟨ν, s, t⟩, hν, rfl⟩ := hy
-    rw [unop_apply_sandwich hd hx]
-    exact subset_span ⟨⟨ν, t, s⟩, hν, rfl⟩
-  | zero => simp
-  | add y z _ _ hy hz => simpa using add_mem hy hz
-  | smul r y _ hy => simpa using smul_mem _ r hy
+  refine (image_span_subset ((MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ ι.toLinearMap)
+    _ _).2 ?_ ⟨z, hz, rfl⟩
+  rintro _ ⟨⟨ν, s, t⟩, hν, rfl⟩
+  change (ι _).unop ∈ _
+  rw [unop_apply_sandwich hd hx]
+  exact subset_span ⟨⟨ν, t, s⟩, hν, rfl⟩
 
 /-- On the span of the sandwich elements, the anti-involution squares to the identity. -/
 private theorem unop_apply_unop_apply_of_mem_span (P : Λ → Prop) {z : A}
     (hz : z ∈ span R (sandwich ι x d '' {i | P i.1})) :
     (ι (ι z).unop).unop = z := by
-  induction hz using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨⟨ν, s, t⟩, -, rfl⟩ := hy
-    rw [unop_apply_sandwich hd hx, unop_apply_sandwich hd hx]
-  | zero => simp
-  | add y z _ _ hy hz => simp [hy, hz]
-  | smul r y _ hy => simp [hy]
+  let f := (MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ ι.toLinearMap
+  refine LinearMap.eqOn_span (f := f ∘ₗ f) (g := LinearMap.id) ?_ hz
+  rintro _ ⟨⟨ν, s, t⟩, -, rfl⟩
+  change (ι (ι _).unop).unop = sandwich ι x d _
+  rw [unop_apply_sandwich hd hx, unop_apply_sandwich hd hx]
 
 /-- A span of sandwich elements that is a left ideal is also a right ideal. -/
 private theorem mul_mem_span_of_forall_mul_mem (P : Λ → Prop)
@@ -154,7 +150,7 @@ variable [Preorder Λ] [∀ μ, Fintype (M μ)]
 
 /-- **Straightening gives the cellular axiom**, provided `A(<μ)` is a right ideal: modulo
 `A(<μ)`, `a * C μ s t` is a combination of the `C μ u t` with coefficients independent of `t`. -/
-private theorem exists_mul_sandwich_sub_sum_mem {μ : Λ}
+private theorem mul_sandwich_sub_sum_mem {μ : Λ}
     (hright : ∀ z ∈ span R (sandwich ι x d '' {i | i.1 < μ}), ∀ b : A,
       z * b ∈ span R (sandwich ι x d '' {i | i.1 < μ}))
     {a : A} {s : M μ} {r : M μ → R}
@@ -183,7 +179,7 @@ private theorem mul_mem_span_sandwich_lt (μ : Λ) (a : A) {z : A}
     | mem y hy =>
       obtain ⟨⟨ν, u, v⟩, hν : ν < μ, rfl⟩ := hy
       obtain ⟨r, hr⟩ := hstraight a ν u
-      have hlow := exists_mul_sandwich_sub_sum_mem
+      have hlow := mul_sandwich_sub_sum_mem
         (fun _ hw b ↦ mul_mem_span_of_forall_mul_mem hd hx (· < ν)
           (fun a _ hz ↦ ih ν hν a hz) hw b) hr v
       have hle : span R (sandwich ι x d '' {i | i.1 < ν}) ≤
@@ -211,7 +207,7 @@ private theorem mul_mem_span_range_sandwich (a : A) {z : A}
   | mem y hy =>
     obtain ⟨⟨μ, s, t⟩, rfl⟩ := hy
     obtain ⟨r, hr⟩ := hstraight a μ s
-    have hlow := exists_mul_sandwich_sub_sum_mem
+    have hlow := mul_sandwich_sub_sum_mem
       (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr t
     have hle : span R (sandwich ι x d '' {i | i.1 < μ}) ≤
         span R (Set.range (sandwich ι x d)) :=
@@ -258,7 +254,7 @@ noncomputable def ofStraightening (hd : ∀ μ t, (ι (ι (d μ t)).unop).unop =
   exists_mul_basis a μ s := by
     obtain ⟨r, hr⟩ := hstraight a μ s
     simp only [coe_basisOfTopLeSpanOfCardEqFinrank]
-    exact ⟨r, exists_mul_sandwich_sub_sum_mem
+    exact ⟨r, mul_sandwich_sub_sum_mem
       (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr⟩
 
 section OfStraightening
@@ -308,7 +304,7 @@ theorem cellRep_ofStraightening_of_sub_mem {a : A} {μ : Λ} {s : M μ} {r : M �
       ∑ w, r w • (ofStraightening hd hx hone hcard hstraight).basis ⟨μ, w, s⟩ ∈
         (ofStraightening hd hx hone hcard hstraight).lowerSpan μ := by
     rw [lowerSpan_ofStraightening, ofStraightening_basis]
-    exact exists_mul_sandwich_sub_sum_mem
+    exact mul_sandwich_sub_sum_mem
       (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr s
   classical
   rw [cellRep_apply, (ofStraightening hd hx hone hcard hstraight).repr_eq_of_sub_mem_lowerSpan h]
