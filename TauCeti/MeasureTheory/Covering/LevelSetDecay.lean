@@ -42,6 +42,12 @@ then
 
 `∫_S fᵖ ≤ μ S + Nᵖ (1 - θ)⁻¹ (μ S + θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ)`.
 
+When the level sets spread at every height `t`, not only at the powers of `N`, the same bound holds
+for `f / t₀` and `g / t₀` at every finite height `t₀ > 0` with `μ (S ∩ {N t₀ < f}) < ε μ(B(0, R))`,
+and multiplying out gives the homogeneous form
+`∫_S fᵖ ≤ t₀ᵖ (μ S + Nᵖ (1 - θ)⁻¹ μ S) + Nᵖ (1 - θ)⁻¹ θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ`
+(`TauCeti.setLIntegral_rpow_le_rpow_mul_add_of_forall_ball`).
+
 In the applications `f` and `g` are the maximal functions of `|∇u|²` and of a multiple of the
 square of the datum, and the spreading of the level sets is the comparison of `u` with the solution
 of a nearby constant-coefficient problem on each ball. The covering lemma turns the spreading into
@@ -289,6 +295,58 @@ theorem setLIntegral_rpow_le_of_forall_ball {S : Set E} {R : ℝ} {c ε N : ℝ�
         · exact inter_subset_left
         · exact tsum_mul_measure_inter_le_setLIntegral_rpow hg hp hN
     _ = _ := by ring
+
+/-- **The `Lᵖ` bound from spreading at every height.** Let `N > 1`, `p > 0` and
+`f, g : E → ℝ≥0∞`. Suppose `S` has density at least `c` below the scale `R` at each of its points,
+and the level sets of `f` spread at every height `t`: if a ball `B(x, r)`, `x ∈ S`, `0 < r ≤ R`,
+contains a point `y ∈ S` with `f y ≤ t` and `g y ≤ t`, then `S ∩ {N t < f}` fills less than a
+fraction `ε` of it. If `θ = 4ⁿ ε c⁻¹ Nᵖ < 1`, then for every height `0 < t₀ < ∞` with
+`μ (S ∩ {N t₀ < f}) < ε μ(B(0, R))`,
+
+`∫_S fᵖ ≤ t₀ᵖ (μ S + Nᵖ (1 - θ)⁻¹ μ S) + Nᵖ (1 - θ)⁻¹ θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ`.
+
+This is `TauCeti.setLIntegral_rpow_le_of_forall_ball` for `f / t₀` and `g / t₀`. The hypothesis
+on the heights is invariant under scaling `f` and `g` by a common factor, and the bound is
+homogeneous of degree `p` in `(f, g, t₀)`. -/
+theorem setLIntegral_rpow_le_rpow_mul_add_of_forall_ball {S : Set E} {R : ℝ} {c ε N t₀ : ℝ≥0∞}
+    {p : ℝ} {f g : E → ℝ≥0∞} (hf : AEMeasurable f (μ.restrict S))
+    (hg : AEMeasurable g (μ.restrict S)) (hp : 0 < p) (hN : 1 < N)
+    (hθ : 4 ^ finrank ℝ E * ε / c * N ^ p < 1)
+    (hS : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, c * μ (ball x r) ≤ μ (ball x r ∩ S)) (ht₀ : t₀ ≠ 0)
+    (ht₀_top : t₀ ≠ ∞) (hsmall : μ (S ∩ {x | N * t₀ < f x}) < ε * μ (ball 0 R))
+    (hspread : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, ∀ y ∈ ball x r ∩ S, ∀ t, f y ≤ t → g y ≤ t →
+      μ (S ∩ {z | N * t < f z} ∩ ball x r) < ε * μ (ball x r)) :
+    ∫⁻ x in S, f x ^ p ∂μ ≤ t₀ ^ p * (μ S + N ^ p * (1 - 4 ^ finrank ℝ E * ε / c * N ^ p)⁻¹ * μ S) +
+      N ^ p * (1 - 4 ^ finrank ℝ E * ε / c * N ^ p)⁻¹ * (4 ^ finrank ℝ E * ε / c * N ^ p) *
+        (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, g x ^ p ∂μ := by
+  have hlt (a : ℝ≥0∞) (x : E) : a < f x / t₀ ↔ a * t₀ < f x :=
+    ENNReal.lt_div_iff_mul_lt (Or.inl ht₀) (Or.inl ht₀_top)
+  -- The scaled functions `f / t₀` and `g / t₀` satisfy the hypotheses of the `Lᵖ` bound.
+  have key := setLIntegral_rpow_le_of_forall_ball (hf.div_const t₀) (hg.div_const t₀) hp hN hθ
+    hS (by simpa only [hlt, mul_comm N] using hsmall) fun k x hx _ r hr hfill y hy => by
+      by_contra hy'
+      simp only [mem_union, mem_ofPred_eq, not_or, not_lt,
+        ENNReal.div_le_iff ht₀ ht₀_top] at hy'
+      have hlt' := hspread x hx r hr y hy _ hy'.1 hy'.2
+      have hpow : N ^ (k + 1) * t₀ = N * (N ^ k * t₀) := by rw [pow_succ']; ring
+      simp only [hlt, hpow] at hfill
+      exact hfill.not_gt hlt'
+  -- Undo the scaling: `∫_S (h / t₀)ᵖ = t₀⁻ᵖ ∫_S hᵖ`.
+  have hscale (h : E → ℝ≥0∞) :
+      ∫⁻ x in S, (h x / t₀) ^ p ∂μ = (t₀ ^ p)⁻¹ * ∫⁻ x in S, h x ^ p ∂μ := by
+    simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.inv_rpow]
+    rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
+  have htp : t₀ ^ p * (t₀ ^ p)⁻¹ = 1 := ENNReal.mul_inv_cancel (by positivity) (by finiteness)
+  rw [hscale, hscale] at key
+  set θ := 4 ^ finrank ℝ E * ε / c * N ^ p
+  calc ∫⁻ x in S, f x ^ p ∂μ = t₀ ^ p * ((t₀ ^ p)⁻¹ * ∫⁻ x in S, f x ^ p ∂μ) := by
+        rw [← mul_assoc, htp, one_mul]
+    _ ≤ t₀ ^ p * (μ S + N ^ p * (1 - θ)⁻¹ *
+          (μ S + θ * (1 - (N ^ p)⁻¹)⁻¹ * ((t₀ ^ p)⁻¹ * ∫⁻ x in S, g x ^ p ∂μ))) := by
+        gcongr
+    _ = t₀ ^ p * (μ S + N ^ p * (1 - θ)⁻¹ * μ S) + N ^ p * (1 - θ)⁻¹ * θ * (1 - (N ^ p)⁻¹)⁻¹ *
+          (t₀ ^ p * (t₀ ^ p)⁻¹) * ∫⁻ x in S, g x ^ p ∂μ := by ring
+    _ = _ := by rw [htp, mul_one]
 
 end Decay
 
