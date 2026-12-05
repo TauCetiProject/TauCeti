@@ -188,9 +188,15 @@ theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (e : X ≃ₜ X') (x : knotExterior (Φ := e ∘ Φ)) :
     (S.transAmbientHomeomorph_toDehnFilling (h := h) e).exteriorEmbedding x =
-      S.exteriorEmbedding ⟨e.symm x,
-        e.toEquiv.sphereExterior_comp (φ := solidTorusFramedSphere Φ) ▸
-          ((sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ)).symm ▸ x.property)⟩ := by
+      S.exteriorEmbedding ⟨e.symm x, by
+        have hx : (x : X') ∈ knotExterior (Φ := e ∘ Φ) := x.property
+        rw [← sphereExterior_solidTorusFramedSphere (Φ := e ∘ Φ)] at hx
+        have framing : solidTorusFramedSphere (e ∘ Φ) =
+            e ∘ solidTorusFramedSphere Φ := by
+          funext p
+          simp only [Function.comp_apply, solidTorusFramedSphere_apply]
+        rw [framing, e.toEquiv.sphereExterior_comp (φ := solidTorusFramedSphere Φ)] at hx
+        exact hx⟩ := by
   rw [transAmbientHomeomorph_toDehnFilling, toDehnFilling_exteriorEmbedding_apply,
     transAmbientHomeomorph_exteriorEmbedding]
 
