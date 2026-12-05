@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Bounded
@@ -148,8 +149,7 @@ protected theorem fderiv (hf : IsSymbolAtInfinity (k + 1) ℓ f) :
 `f` is a symbol of order `ℓ - 1` and regularity `k`. -/
 theorem fderiv_of_sub {c : F} (hf : IsSymbolAtInfinity (k + 1) ℓ fun x ↦ f x - c) :
     IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) := by
-  rw [show fderiv ℝ f = fderiv ℝ fun x ↦ f x - c from funext fun _ ↦ (fderiv_sub_const c).symm]
-  exact hf.fderiv
+  simpa only [fderiv_sub_const_fun] using hf.fderiv
 
 /-- A symbol of regularity at least one at infinity is differentiable near infinity. -/
 theorem eventually_differentiableAt (hf : IsSymbolAtInfinity k ℓ f) (hk : 1 ≤ k) :

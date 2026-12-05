@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -243,8 +244,7 @@ theorem exists_isSymbolAtInfinity_fderiv_sub_of_pullback (hE : 1 < Module.finran
   rw [hA]
   refine (isSymbolAtInfinity_add_one_iff (k := 0)).2 ⟨?_, hA₀, ?_⟩
   · exact hψ.mono fun x hx ↦ (hx.fderiv_right (m := 1) (by norm_num)).sub contDiffAt_const
-  · rw [show fderiv ℝ (fun x ↦ fderiv ℝ ψ x - A₀) = fderiv ℝ (fderiv ℝ ψ) from
-      funext fun x ↦ fderiv_sub_const A₀]
+  · rw [fderiv_sub_const_fun]
     refine isSymbolAtInfinity_iff.2 ⟨hψ.mono fun x hx ↦
       ((hx.fderiv_right (m := 1) (by norm_num)).fderiv_right (m := 0) (by norm_num)), ?_⟩
     intro j hj
@@ -294,7 +294,7 @@ theorem exists_forall_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finran
       exact ⟨0, by simpa using h⟩
   refine ⟨c, (isSymbolAtInfinity_add_one_iff (k := 1)).2 ⟨?_, hc, ?_⟩⟩
   · exact hψ.mono fun x hx ↦ (hx.sub (A : E →L[ℝ] E).contDiff.contDiffAt).sub contDiffAt_const
-  · rw [show fderiv ℝ (fun x ↦ e x - c) = fderiv ℝ e from funext fun x ↦ fderiv_sub_const c]
+  · rw [fderiv_sub_const_fun]
     exact hDe.mono (by linarith)
 
 /-- **Changes of asymptotically Euclidean coordinates are rigid motions at infinity.** Under the

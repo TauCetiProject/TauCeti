@@ -40,6 +40,10 @@ from its derivative up to a constant.
   `Df(x) = O(‖x‖ ^ β)` as explicit bounds `‖Df(z)‖ ≤ C ‖z‖ ^ β` outside a ball, the hypotheses of
   the quantitative statements below.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_ray`: the increment of `f` along a ray.
+* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_radial`: for `Df = O(‖x‖ ^ (-τ - 1))`, the
+  increment `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` from the sphere of radius `r` out to `z`.
+* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow_chord`: the increment of `f` along a nonacute
+  chord of the sphere of radius `r`, in an inner product space.
 * `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow`: the quantitative form of the first statement,
   `‖f x - f y‖ ≤ C (2 / τ + 2 ^ (3 + τ)) r ^ (-τ)` for `‖x‖, ‖y‖ ≥ r`.
 * `TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`: `f` converges at infinity at rate
@@ -108,7 +112,7 @@ private theorem norm_inv_norm_smul_eq_one_and_smul_eq {z : E} (hz : z ≠ 0) :
 /-- The increment of `f` along the ray from the sphere of radius `r` out to `z`: if
 `‖Df(z)‖ ≤ C ‖z‖ ^ (-τ - 1)` for `‖z‖ > R`, with `0 ≤ R < r`, then
 `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` for `‖z‖ ≥ r`. -/
-private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
+theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
     {C R τ : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) (hC0 : 0 ≤ C)
     (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (-τ - 1)) {r : ℝ} (hRr : R < r) {z : E}
@@ -119,7 +123,7 @@ private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
   have h :=
     norm_image_sub_le_of_norm_fderiv_le_rpow_ray hR (by linarith : -τ - 1 ≠ -1) hf hC hθ hRr hz
   have hrθ : r • θ = (r / ‖z‖) • z := by simp [θ, smul_smul, div_eq_mul_inv]
-  rw [hzθ, hrθ, show -τ - 1 + 1 = -τ by ring] at h
+  rw [hzθ, hrθ, sub_add_cancel] at h
   refine h.trans ?_
   have heq : C * (‖z‖ ^ (-τ) - r ^ (-τ)) / -τ = C / τ * r ^ (-τ) - C / τ * ‖z‖ ^ (-τ) := by
     field_simp
@@ -153,7 +157,7 @@ variable [InnerProductSpace ℝ E]
 /-- The increment of `f` along a nonacute chord of the sphere of radius `r`: if
 `‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R` with `β ≤ 0`, and `2 R < r`, then
 `‖f w - f a‖ ≤ 2 r C (r / 2) ^ β`. -/
-private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β : ℝ}
+theorem norm_image_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β : ℝ}
     (hβ : β ≤ 0) (hC0 : 0 ≤ C) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ β) {a w : E} {r : ℝ} (hRr : 2 * R < r)
     (hR : 0 ≤ R) (ha : ‖a‖ = r) (hw : ‖w‖ = r) (haw : 0 ≤ ⟪a, w⟫) :
@@ -200,7 +204,9 @@ theorem norm_image_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.rank ℝ E) {f
       Real.rpow_neg hr.le, Real.rpow_neg zero_le_two, Real.rpow_add two_pos, Real.rpow_two]
     field_simp
   have h2 : (2 : ℝ) ^ (3 + τ) = 2 * 2 ^ (2 + τ) := by
-    rw [show (3 : ℝ) + τ = 1 + (2 + τ) by ring, Real.rpow_add two_pos, Real.rpow_one]
+    rw [Real.rpow_add two_pos, Real.rpow_add two_pos]
+    norm_num
+    ring
   calc ‖f x - f y‖ = ‖(f x - f x') - (f w - f x') + (f w - f y') + (f y' - f y)‖ := by
         congr 1; abel
     _ ≤ ‖f x - f x'‖ + ‖f w - f x'‖ + ‖f w - f y'‖ + ‖f y' - f y‖ := by
