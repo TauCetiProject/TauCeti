@@ -10,7 +10,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Block
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.CycleWord
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Positive
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Cocenter.Limit
-import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.LinearCombination
@@ -125,21 +124,7 @@ namespace TypeAHeckeAlgebra
 
 section TwoSign
 
-variable {R : Type*} [CommRing R] {N : ℕ}
-
-/-- A product over the alphabet of `N` positive letters followed by `N` negative letters, with
-weights `Fin.append u v`, splits into the products over the two signs. -/
-private theorem prod_append {α M : Type*} [CommMonoid M] (f g : α → M) (u v : Fin N → α) :
-    ∏ a : Fin (N + N), (if (a : ℕ) < N then f (Fin.append u v a) else g (Fin.append u v a)) =
-      (∏ i, f (u i)) * ∏ i, g (v i) := by
-  rw [Fin.prod_univ_add]
-  congr 1 <;> refine Finset.prod_congr rfl fun i _ ↦ ?_
-  · rw [Fin.val_castAdd, Fin.append_left]
-    simp [i.is_lt]
-  · rw [Fin.val_natAdd, Fin.append_right]
-    simp
-
-variable (q : Rˣ) (u v : Fin N → R)
+variable {R : Type*} [CommRing R] {N : ℕ} (q : Rˣ) (u v : Fin N → R)
 
 /-- The cycle-trace generating identity for the alphabet of `N` positive letters with weights `u`
 followed by `N` negative letters with weights `v`. -/
@@ -150,8 +135,8 @@ private theorem generating_function_append :
       (∏ i, (1 - C (u i) * X)) * ∏ i, (1 + C ((q : R) ^ 2 * v i) * X) := by
   have h := atomicTrace_cycleWord_generating_function (fun a : Fin (N + N) ↦ (a : ℕ) < N) q
     (Fin.append u v)
-  rwa [prod_append (fun r ↦ 1 - C ((q : R) ^ 2 * r) * X) (fun r ↦ 1 + C r * X),
-    prod_append (fun r ↦ 1 - C r * X) (fun r ↦ 1 + C ((q : R) ^ 2 * r) * X)] at h
+  simpa only [Fin.prod_univ_add, Fin.val_castAdd, Fin.is_lt, ↓reduceIte, Fin.append_left,
+    Fin.val_natAdd, add_lt_iff_neg_left, not_lt_zero, Fin.append_right] using h
 
 /-- **Telescoping of the truncated geometric products.** If the denominator and the numerator of
 the cycle-trace generating identity of a model are the products of the factors `1 - s * t ^ i * X`
@@ -180,22 +165,6 @@ private theorem mul_eq_of_telescope {G : R⟦X⟧} {s c t : R}
     G * B * (1 + C (c * t ^ N) * X) * hA + G * (∏ i ∈ Finset.range N, (1 - C (s * t ^ i) * X)) *
       (1 - C (s * t ^ N) * X) * hB
 
-/-- The coefficients of a power series times a polynomial `1 + a * X + b * X ^ 2`. -/
-private theorem coeff_add_two_mul_quadratic (φ : R⟦X⟧) (a b : R) (k : ℕ) :
-    coeff (k + 2) (φ * (1 + C a * X + C b * X ^ 2)) =
-      coeff (k + 2) φ + a * coeff (k + 1) φ + b * coeff k φ := by
-  have h : φ * (1 + C a * X + C b * X ^ 2) = φ + C a * (φ * X) + C b * (φ * X ^ 2) := by ring
-  rw [h, map_add, map_add, coeff_C_mul, coeff_C_mul, coeff_mul_X_pow,
-    show k + 2 = k + 1 + 1 from rfl, coeff_succ_mul_X]
-
-/-- The first coefficient of a power series times a polynomial `1 + a * X + b * X ^ 2`. -/
-private theorem coeff_one_mul_quadratic (φ : R⟦X⟧) (a b : R) :
-    coeff 1 (φ * (1 + C a * X + C b * X ^ 2)) = coeff 1 φ + a * coeff 0 φ := by
-  have h : φ * (1 + C a * X + C b * X ^ 2) = φ + C a * (φ * X) + C b * (φ * X ^ 2) := by ring
-  rw [h, map_add, map_add, coeff_C_mul, coeff_C_mul, coeff_mul_X_pow',
-    show (1 : ℕ) = 0 + 1 from rfl, coeff_succ_mul_X]
-  simp
-
 variable [TopologicalSpace R] [IsTopologicalRing R]
 
 /-- **Cycle values of the truncations.** Let the series `mk (g N)`, with constant coefficient `1`,
@@ -207,12 +176,11 @@ private theorem tendsto_coeff_of_mul_eq {s c : R} {ε : ℕ → R} {g : ℕ → 
     (hg : ∀ N, PowerSeries.mk (g N) * ((1 - C s * X) * (1 + C (c * ε N) * X)) =
       (1 - C (s * ε N) * X) * (1 + C c * X)) (m : ℕ) :
     Tendsto (fun N ↦ g N (m + 1)) atTop (𝓝 ((s + c) * s ^ m)) := by
-  -- Both sides are written as `φ * (1 + a * X + b * X ^ 2)`.
-  have hq (N : ℕ) : PowerSeries.mk (g N) *
-      (1 + C (c * ε N - s) * X + C (-(s * (c * ε N))) * X ^ 2) =
-      1 * (1 + C (c - s * ε N) * X + C (-(s * ε N * c)) * X ^ 2) := by
+  -- Both sides are expanded in powers of `X`.
+  have hq (N : ℕ) : PowerSeries.mk (g N) + C (c * ε N - s) * (PowerSeries.mk (g N) * X) +
+      C (-(s * (c * ε N))) * (PowerSeries.mk (g N) * X ^ 2) =
+      1 + C (c - s * ε N) * X + C (-(s * ε N * c)) * X ^ 2 := by
     calc _ = PowerSeries.mk (g N) * ((1 - C s * X) * (1 + C (c * ε N) * X)) := by
-          congr 1
           simp only [map_sub, map_neg, map_mul]
           ring
       _ = (1 - C (s * ε N) * X) * (1 + C c * X) := hg N
@@ -230,19 +198,22 @@ private theorem tendsto_coeff_of_mul_eq {s c : R} {ε : ℕ → R} {g : ℕ → 
     | 1 =>
       have h1 (N : ℕ) : g N 1 = (c - s * ε N) - (c * ε N - s) := by
         have := congrArg (coeff 1) (hq N)
-        rw [coeff_one_mul_quadratic, coeff_one_mul_quadratic] at this
-        simpa [hg₀] using eq_sub_of_add_eq this
+        simp only [map_add, coeff_C_mul, coeff_mk, hg₀, coeff_succ_mul_X, coeff_mul_X_pow',
+          Nat.not_ofNat_le_one, ↓reduceIte, coeff_one, one_ne_zero, coeff_C] at this
+        linear_combination this
       simp only [h1]
       convert (tendsto_const_nhds.sub (hε.const_mul s)).sub
         ((hε.const_mul c).sub (tendsto_const_nhds (x := s))) using 2
-      simp [L]
+      simp only [one_ne_zero, ↓reduceIte, tsub_self, pow_zero, mul_one, L]
       ring
     | k + 2 =>
       have h2 (N : ℕ) : g N (k + 2) = (if k = 0 then -(s * ε N * c) else 0) -
           (c * ε N - s) * g N (k + 1) - -(s * (c * ε N)) * g N k := by
         have := congrArg (coeff (k + 2)) (hq N)
-        rw [coeff_add_two_mul_quadratic, coeff_add_two_mul_quadratic] at this
-        rcases k with _ | k <;> simp at this ⊢ <;> linear_combination this
+        simp only [map_add, coeff_C_mul, coeff_mk, coeff_succ_mul_X, coeff_mul_X_pow, coeff_one,
+          coeff_C, coeff_X_pow, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, one_ne_zero, and_false,
+          Nat.reduceEqDiff, ↓reduceIte, mul_ite, mul_one, mul_zero] at this
+        linear_combination this
       simp only [h2]
       have hr : Tendsto (fun N ↦ if k = 0 then -(s * ε N * c) else 0) atTop (𝓝 0) := by
         split_ifs
@@ -251,7 +222,9 @@ private theorem tendsto_coeff_of_mul_eq {s c : R} {ε : ℕ → R} {g : ℕ → 
       convert (hr.sub (((hε.const_mul c).sub (tendsto_const_nhds (x := s))).mul
         (ih (k + 1) (by omega)))).sub
         (((hε.const_mul c).const_mul s).neg.mul (ih k (by omega))) using 2
-      rcases k with _ | k <;> simp [L, pow_succ] <;> ring
+      rcases k with _ | k <;>
+        simp only [L, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, one_ne_zero, and_false, ↓reduceIte,
+          Nat.add_one_sub_one, add_tsub_cancel_right, tsub_self, pow_succ, pow_zero] <;> ring
 
 end TwoSign
 

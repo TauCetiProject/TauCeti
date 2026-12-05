@@ -97,6 +97,9 @@ strands past the next `b` strands.
 * `TauCeti.TypeAHeckeAlgebra.apply_stageEquiv_symm_cycleBlock`: a family of functionals on the
   finite Hecke algebras, multiplicative along the block maps, takes the value
   `φ 0 1 * ∏ᵢ φ (ζ_(λᵢ))` on `ζ_λ`.
+* `TauCeti.TypeAHeckeAlgebra.exists_sub_sum_mem_commutatorSubmodule`: every element of the Hecke
+  algebra on `n` strands is a combination of the preimages of the elements `ζ_λ` modulo
+  commutators.
 * `TauCeti.TypeAHeckeAlgebra.trace_eq_of_cycleWord_values`: on the finite Hecke algebras, two
   families of trace functionals which are multiplicative along the block maps
   `TauCeti.TypeAHeckeAlgebra.castAdd` and `TauCeti.TypeAHeckeAlgebra.natAdd` and agree on all
@@ -771,6 +774,24 @@ theorem apply_stageEquiv_symm_cycleBlock {φ : ∀ n, TypeAHeckeAlgebra R q n �
         rw [toInfinite_stageEquiv_symm_apply]
         exact InfiniteTypeAHeckeAlgebra.cycleBlock_def μ),
     ← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq]
+
+/-- **The elements `ζ_λ` span the cocenter of the finite Hecke algebra.** Every element of the
+Hecke algebra on `n` strands is congruent, modulo its commutator submodule, to a combination of the
+preimages of the elements `ζ_λ`, for `λ` a partition of `n`. -/
+theorem exists_sub_sum_mem_commutatorSubmodule {n : ℕ} (x : TypeAHeckeAlgebra R q n) :
+    ∃ c : n.Partition → R, x - ∑ μ, c μ •
+        (stageEquiv R q n).symm ⟨cycleBlock q μ, cycleBlock_mem_stage μ⟩ ∈
+      commutatorSubmodule R (TypeAHeckeAlgebra R q n) := by
+  have hx : stageEquiv R q n x ∈ Submodule.span R (Set.range fun μ : n.Partition ↦
+      (⟨cycleBlock q μ, cycleBlock_mem_stage μ⟩ : InfiniteTypeAHeckeAlgebra.stage R q n)) ⊔
+        commutatorSubmodule R (InfiniteTypeAHeckeAlgebra.stage R q n) := by
+    rw [InfiniteTypeAHeckeAlgebra.span_cycleBlock_sup_commutatorSubmodule]
+    trivial
+  obtain ⟨y, hy, k, hk, hyk⟩ := Submodule.mem_sup.1 hx
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_range_iff_exists_fun R |>.1 hy
+  refine ⟨c, ?_⟩
+  rw [← algEquiv_apply_mem_commutatorSubmodule_iff (stageEquiv R q n), map_sub, map_sum]
+  simpa only [map_smul, AlgEquiv.apply_symm_apply, ← hyk, add_sub_cancel_left] using hk
 
 /-- **Cycle words determine block-multiplicative traces on the finite Hecke algebras.** Two
 families of trace functionals on the Hecke algebras on `n` strands, both multiplicative along the

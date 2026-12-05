@@ -14,8 +14,9 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Cocenter.Basic
 The elements `ζ_λ` (`TauCeti.InfiniteTypeAHeckeAlgebra.cycleBlock`), for `λ` a partition of `n`,
 span the cocenter of the Hecke algebra `Hₙ` on `n` strands. So every `x : Hₙ` is congruent modulo
 commutators to a combination `∑ λ, c λ • ζ_λ`, with coefficients that do not depend on any trace
-(`TauCeti.TypeAHeckeAlgebra.exists_sub_sum_mem_commutatorSubmodule`). A trace `τ` then takes the
-value `∑ λ, c λ • τ ζ_λ` on `x`.
+(`TauCeti.TypeAHeckeAlgebra.exists_sub_sum_mem_commutatorSubmodule`, in
+`TauCeti.Algebra.TypeAHeckeAlgebra.Cocenter.Basic`). A trace `τ` then takes the value
+`∑ λ, c λ • τ ζ_λ` on `x`.
 
 For a family of traces multiplicative on disjoint blocks of strands, the value on `ζ_λ` is the
 product of the values on the cycle words `ζ_(λᵢ)`. Hence convergence on the cycle words implies
@@ -29,8 +30,6 @@ asymptotically correct, as for truncations of infinite product models.
 
 ## Main results
 
-* `TauCeti.TypeAHeckeAlgebra.exists_sub_sum_mem_commutatorSubmodule`: every element of the Hecke
-  algebra on `n` strands is a combination of the elements `ζ_λ` modulo commutators.
 * `TauCeti.TypeAHeckeAlgebra.tendsto_apply_of_tendsto_cycleWord`: convergence of
   block-multiplicative traces on the cycle words implies convergence on every element.
 
@@ -49,24 +48,6 @@ namespace TauCeti.TypeAHeckeAlgebra
 open InfiniteTypeAHeckeAlgebra (cycleBlock cycleBlock_mem_stage)
 
 variable {R : Type*} [CommRing R] {q : Rˣ}
-
-/-- **The elements `ζ_λ` span the cocenter of the finite Hecke algebra.** Every element of the
-Hecke algebra on `n` strands is congruent, modulo its commutator submodule, to a combination of the
-preimages of the elements `ζ_λ`, for `λ` a partition of `n`. -/
-theorem exists_sub_sum_mem_commutatorSubmodule {n : ℕ} (x : TypeAHeckeAlgebra R q n) :
-    ∃ c : n.Partition → R, x - ∑ μ, c μ •
-        (stageEquiv R q n).symm ⟨cycleBlock q μ, cycleBlock_mem_stage μ⟩ ∈
-      commutatorSubmodule R (TypeAHeckeAlgebra R q n) := by
-  have hx : stageEquiv R q n x ∈ Submodule.span R (Set.range fun μ : n.Partition ↦
-      (⟨cycleBlock q μ, cycleBlock_mem_stage μ⟩ : InfiniteTypeAHeckeAlgebra.stage R q n)) ⊔
-        commutatorSubmodule R (InfiniteTypeAHeckeAlgebra.stage R q n) := by
-    rw [InfiniteTypeAHeckeAlgebra.span_cycleBlock_sup_commutatorSubmodule]
-    trivial
-  obtain ⟨y, hy, k, hk, hyk⟩ := Submodule.mem_sup.1 hx
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_range_iff_exists_fun R |>.1 hy
-  refine ⟨c, ?_⟩
-  rw [← algEquiv_apply_mem_commutatorSubmodule_iff (stageEquiv R q n), map_sub, map_sum]
-  simpa only [map_smul, AlgEquiv.apply_symm_apply, ← hyk, add_sub_cancel_left] using hk
 
 /-- **Convergence of block-multiplicative traces is detected on the cycle words.** Let `φ a` be
 families of trace functionals on the finite Hecke algebras, multiplicative along the block maps
