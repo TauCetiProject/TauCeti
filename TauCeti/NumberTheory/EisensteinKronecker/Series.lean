@@ -136,13 +136,13 @@ theorem exists_pos_mul_norm_sq_le_re_hermitianPairing_self (hh : ∀ i, 0 < h i)
     have := single_le_sum (fun j _ ↦ (inv_pos.2 (hh j)).le) (mem_univ i)
     linarith
   refine ⟨c, hc, fun z ↦ ?_⟩
-  set N := (hermitianPairing h z z).re
+  set N := (hermitianPairing h z z).re with hN_def
   have hN : 0 ≤ N := re_hermitianPairing_self_nonneg (fun i ↦ (hh i).le) z
   have hzi (i : ι) : ‖z i‖ ≤ √(N / c) := by
     refine Real.le_sqrt_of_sq_le ((le_div_iff₀' hc).2 ?_)
     calc c * ‖z i‖ ^ 2 ≤ h i * ‖z i‖ ^ 2 := by gcongr; exact hci i
       _ ≤ N := by
-        rw [show N = _ from re_hermitianPairing_self h z]
+        rw [hN_def, re_hermitianPairing_self]
         exact single_le_sum (f := fun j ↦ h j * ‖z j‖ ^ 2)
           (fun j _ ↦ mul_nonneg (hh j).le (by positivity)) (mem_univ i)
   have hz : ‖z‖ ≤ √(N / c) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 hzi
@@ -202,7 +202,7 @@ theorem kroneckerTerm_eq_cpow {h : ι → ℝ} (hh : ∀ i, 0 < h i) {l : ι →
     kroneckerTerm h ν z w s l =
       (∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im) /
         hermitianPairing h (z + l) (z + l) ^ s := by
-  have hzl : z + l ≠ 0 := fun h0 ↦ hl (eq_neg_of_add_eq_zero_right h0)
+  have hzl : z + l ≠ 0 := add_eq_zero_iff_eq_neg'.not.2 hl
   have hpos := re_hermitianPairing_self_pos hh hzl
   have hreal : hermitianPairing h (z + l) (z + l) =
       ((hermitianPairing h (z + l) (z + l)).re : ℂ) := by
@@ -241,7 +241,7 @@ private theorem exists_norm_kroneckerTerm_le {h : ι → ℝ} (hh : ∀ i, 0 < h
   rw [norm_kroneckerTerm]
   split_ifs with hl
   · positivity
-  have hzl : z + l ≠ 0 := fun h0 ↦ hl (eq_neg_of_add_eq_zero_right h0)
+  have hzl : z + l ≠ 0 := add_eq_zero_iff_eq_neg'.not.2 hl
   have hx : 0 < ‖z + l‖ := norm_pos_iff.2 hzl
   set N := (hermitianPairing h (z + l) (z + l)).re
   have hN : c * ‖z + l‖ ^ 2 ≤ N := hle _
@@ -282,6 +282,13 @@ continuation of the series. -/
 def kroneckerSeries (h : ι → ℝ) (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ)
     (s : ℂ) : ℂ :=
   ∑' l : Λ, kroneckerTerm h ν z w s l
+
+/-- `kroneckerSeries` is the total sum of the summands over `Λ` at every `s`; it is their sum in
+the sense of `HasSum` only in the half-plane of convergence (`hasSum_kroneckerSeries`). -/
+theorem kroneckerSeries_eq_tsum (h : ι → ℝ) (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ)
+    (z w : ι → ℂ) (s : ℂ) :
+    kroneckerSeries h Λ ν z w s = ∑' l : Λ, kroneckerTerm h ν z w s l :=
+  (rfl)
 
 variable {h : ι → ℝ} (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ)
 
@@ -359,9 +366,7 @@ theorem kroneckerSeries_add_left (s : ℂ) {a : ι → ℂ} (ha : a ∈ Λ) :
         kroneckerTerm h ν z w s (l + a) := by
     unfold kroneckerTerm
     have hiff : l = -(z + a) ↔ l + a = -z := by
-      constructor <;> intro e
-      · rw [e]; abel
-      · rw [← add_neg_cancel_right l a, e]; abel
+      rw [eq_neg_iff_add_eq_zero, eq_neg_iff_add_eq_zero, add_assoc, add_comm z a]
     have hzl : z + a + l = z + (l + a) := by abel
     simp only [hiff, hzl]
     split_ifs
@@ -369,10 +374,9 @@ theorem kroneckerSeries_add_left (s : ℂ) {a : ι → ℂ} (ha : a ∈ Λ) :
     have hprod : ∏ i, conj ((z + a) i + l i) ^ ν i = ∏ i, conj (z i + (l + a) i) ^ ν i := by
       simp only [Pi.add_apply, add_assoc, add_comm (a _)]
     rw [hprod, map_add (hermitianPairing h) l a, LinearMap.add_apply, add_im, ofReal_add, mul_add,
-      exp_add]
+      exp_add, exp_neg]
     field_simp
-    rw [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
-  simp only [kroneckerSeries, hterm, tsum_mul_left]
+  simp only [kroneckerSeries_eq_tsum, hterm, tsum_mul_left]
   congr 1
   exact (Equiv.addRight (⟨a, ha⟩ : Λ)).tsum_eq fun l : Λ ↦ kroneckerTerm h ν z w s l
 
@@ -381,6 +385,7 @@ theorem kroneckerSeries_add_left (s : ℂ) {a : ι → ℂ} (ha : a ∈ Λ) :
 theorem kroneckerSeries_add_right (s : ℂ) {b : ι → ℂ}
     (hb : ∀ m ∈ Λ, ∃ n : ℤ, (hermitianPairing h b m).im = n) :
     kroneckerSeries h Λ ν z (w + b) s = kroneckerSeries h Λ ν z w s := by
+  rw [kroneckerSeries_eq_tsum, kroneckerSeries_eq_tsum]
   refine tsum_congr fun l ↦ ?_
   obtain ⟨n, hn⟩ := hb l l.property
   unfold kroneckerTerm
