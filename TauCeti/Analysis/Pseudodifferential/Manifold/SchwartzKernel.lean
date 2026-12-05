@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.BundleTest
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Kernel
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.ContinuousMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
@@ -29,6 +30,22 @@ distribution kernel relative to `μ`: the continuous real-linear map `K_P` on th
 for all real scalar tests `φ` and `ψ` on `M` (`TauCeti.BundleTest.pseudodifferentialKernel_tensor`),
 and these values determine `K_P` (`TauCeti.BundleTest.eq_pseudodifferentialKernel_iff`). Formally
 `P u x = ∫ K_P(x, y) u(y) dμ(y)`.
+
+**Transposes and formal adjoints.** Transposing an operator swaps the two variables of its kernel.
+An operator `Q` is a transpose of `P` for `μ`, `∫ (P u) v dμ = ∫ u (Q v) dμ` for all complex smooth
+functions `u` and `v`, exactly when `K_Q Φ = K_P (Φ ∘ swap)`, where `swap (x, y) = (y, x)`
+(`TauCeti.BundleTest.pseudodifferentialKernel_eq_comp_swapCLM_iff`); formally
+`K_Q(x, y) = K_P(y, x)`. It is a formal adjoint of `P` for `μ`,
+`∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, exactly when `K_Q Φ = conj (K_P (Φ ∘ swap))`
+(`TauCeti.BundleTest.pseudodifferentialKernel_eq_conj_comp_swapCLM_iff`); formally
+`K_Q(x, y) = conj (K_P(y, x))`. Both sides of each identity are determined by their values on
+tensor products of real tests (`TauCeti.BundleTest.eq_comp_swapCLM_of_tensor`), and conversely
+both sides of the transpose and adjoint identities are complex-linear in `v` (in `u` after
+conjugation for the adjoint), so they are determined by their values on real functions, where
+they are values of the kernels. When `n ≠ 0` and `μ` has a smooth positive density, such
+transposes and adjoints exist
+(`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq`,
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq`).
 
 Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riemannian volume does.
 
@@ -61,6 +78,9 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
   determine it; it is linear in `P` (`TauCeti.BundleTest.pseudodifferentialKernel_add`,
   `TauCeti.BundleTest.pseudodifferentialKernel_zero`,
   `TauCeti.BundleTest.pseudodifferentialKernel_smul`).
+* `TauCeti.BundleTest.pseudodifferentialKernel_eq_comp_swapCLM_iff`,
+  `TauCeti.BundleTest.pseudodifferentialKernel_eq_conj_comp_swapCLM_iff`: transposes and formal
+  adjoints are the operators with the swapped, and the conjugate swapped, kernels.
 * `TauCeti.BundleTest.exists_contMDiff_pseudodifferentialKernel_eq_integral`: operators of order
   `-∞` have smooth kernels.
 * `TauCeti.BundleTest.exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne`: the kernel is
@@ -68,6 +88,9 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
 
 ## References
 
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
+  Springer, 1990, §5.2 (the kernel of the transpose of an operator is its kernel with the
+  variables swapped).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985,
   §18.1 (the kernel of a pseudodifferential operator is smooth off the diagonal; operators of order
   `-∞` are those with smooth kernels).
@@ -77,7 +100,7 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
 public noncomputable section
 
 open MeasureTheory Set Filter
-open scoped ContDiff Manifold Topology
+open scoped ComplexConjugate ContDiff Manifold Topology
 
 namespace TauCeti.BundleTest
 
@@ -154,6 +177,144 @@ theorem pseudodifferentialKernel_smul (c : ℂ) (hP : P ∈ classicalPseudodiffe
     rw [_root_.smul_apply, pseudodifferentialKernel_tensor, ← integral_smul]
     congr 1 with x
     simp [mul_left_comm c]).symm
+
+/-! ### Transposes and formal adjoints -/
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+variable (μ) in
+/-- Integration against a fixed complex smooth function `w`, `v ↦ ∫ w v dμ`, as a complex-linear
+functional on the complex smooth functions on a compact manifold. -/
+private def integralMulₗ (w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] ℂ where
+  toFun v := ∫ x, w x * v x ∂μ
+  map_add' v v' := by
+    simp only [ContMDiffMap.coe_add, Pi.add_apply, mul_add]
+    exact integral_add
+      ((w.contMDiff.continuous.mul v.contMDiff.continuous).integrable_of_hasCompactSupport
+        (.of_compactSpace _))
+      ((w.contMDiff.continuous.mul v'.contMDiff.continuous).integrable_of_hasCompactSupport
+        (.of_compactSpace _))
+  map_smul' c v := by
+    simp only [ContMDiffMap.complex_smul_apply, RingHom.id_apply, smul_eq_mul, mul_left_comm _ c,
+      integral_const_mul]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+private theorem integralMulₗ_apply (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    integralMulₗ μ w v = ∫ x, w x * v x ∂μ :=
+  rfl
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+private theorem integralMulₗ_comm (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    integralMulₗ μ w v = integralMulₗ μ v w := by
+  simp only [integralMulₗ_apply, mul_comm (w _)]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+private theorem conj_integralMulₗ (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    conj (integralMulₗ μ w v) = integralMulₗ μ (ContMDiffMap.conj w) (ContMDiffMap.conj v) := by
+  simp only [integralMulₗ_apply, ← integral_conj, map_mul, ContMDiffMap.conj_apply,
+    Complex.star_def]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+private theorem integral_inner_eq_integralMulₗ (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∫ x, inner ℂ (w x) (v x) ∂μ = integralMulₗ μ (ContMDiffMap.conj w) v := by
+  simp only [integralMulₗ_apply, RCLike.inner_apply, ContMDiffMap.conj_apply, Complex.star_def,
+    mul_comm (v _)]
+
+/-- On the tensor product `φ ⊗ ψ` of real tests, the kernel of `P` is `∫ φ (P ψ) dμ`, with `φ`
+and `ψ` read as complex smooth functions. -/
+private theorem pseudodifferentialKernel_tensor_eq_integral_mul
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (φ ψ : BundleTest 𝓘(ℝ, CoordinateSpace n) ℝ (Bundle.Trivial M ℝ)) :
+    pseudodifferentialKernel μ hP (φ.tensor ψ) =
+      ∫ x, ContMDiffMap.ofReal (contMDiffMapEquiv _ M ℝ φ) x *
+        P (ContMDiffMap.ofReal (contMDiffMapEquiv _ M ℝ ψ)) x ∂μ := by
+  simp [pseudodifferentialKernel_tensor, Complex.real_smul]
+
+/-- **The kernel of the transpose swaps the two variables.** On a compact manifold with a finite
+measure `μ`, the operator `Q` is a transpose of `P` for `μ`, `∫ (P u) v dμ = ∫ u (Q v) dμ` for all
+complex smooth functions `u` and `v`, exactly when the Schwartz kernel of `Q` is that of `P`
+composed with the swap `(x, y) ↦ (y, x)`: `K_Q Φ = K_P (Φ ∘ swap)`. -/
+theorem pseudodifferentialKernel_eq_comp_swapCLM_iff
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hQ : Q ∈ classicalPseudodifferentialOperators m') :
+    pseudodifferentialKernel μ hQ = (pseudodifferentialKernel μ hP).comp swapCLM ↔
+      ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        ∫ x, P u x * v x ∂μ = ∫ x, u x * Q v x ∂μ := by
+  refine ⟨fun h u v ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
+  · -- Both sides are complex-linear in `u` and in `v`, and agree on real functions.
+    have hr (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
+        integralMulₗ μ (ContMDiffMap.ofReal b) (P (ContMDiffMap.ofReal a)) =
+          integralMulₗ μ (ContMDiffMap.ofReal a) (Q (ContMDiffMap.ofReal b)) := by
+      have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
+        ((contMDiffMapEquiv _ M ℝ).symm b))
+      rw [ContinuousLinearMap.comp_apply, swapCLM_tensor,
+        pseudodifferentialKernel_tensor_eq_integral_mul,
+        pseudodifferentialKernel_tensor_eq_integral_mul] at this
+      simpa only [integralMulₗ_apply, LinearEquiv.apply_symm_apply] using this.symm
+    have hv (a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
+        integralMulₗ μ (P (ContMDiffMap.ofReal a)) = integralMulₗ μ (ContMDiffMap.ofReal a) ∘ₗ Q :=
+      ContMDiffMap.linearMap_ext_ofReal fun b ↦ by
+        rw [LinearMap.comp_apply, integralMulₗ_comm, hr]
+    have hu : integralMulₗ μ v ∘ₗ P = integralMulₗ μ (Q v) :=
+      ContMDiffMap.linearMap_ext_ofReal fun a ↦ by
+        rw [LinearMap.comp_apply, integralMulₗ_comm, DFunLike.congr_fun (hv a) v,
+          LinearMap.comp_apply, integralMulₗ_comm]
+    have := DFunLike.congr_fun hu u
+    rwa [LinearMap.comp_apply, integralMulₗ_comm, integralMulₗ_comm (Q v)] at this
+  · rw [pseudodifferentialKernel_tensor_eq_integral_mul,
+      pseudodifferentialKernel_tensor_eq_integral_mul, ← h]
+    exact integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
+
+/-- **The kernel of the formal adjoint is the conjugate of the swapped kernel.** On a compact
+manifold with a finite measure `μ`, the operator `Q` is a formal adjoint of `P` for `μ`,
+`∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all complex smooth functions `u` and `v`, exactly when the
+Schwartz kernel of `Q` is the complex conjugate of that of `P` composed with the swap
+`(x, y) ↦ (y, x)`: `K_Q Φ = conj (K_P (Φ ∘ swap))`. -/
+theorem pseudodifferentialKernel_eq_conj_comp_swapCLM_iff
+    (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hQ : Q ∈ classicalPseudodifferentialOperators m') :
+    pseudodifferentialKernel μ hQ =
+        ((Complex.conjCLE : ℂ →L[ℝ] ℂ).comp (pseudodifferentialKernel μ hP)).comp swapCLM ↔
+      ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ := by
+  simp only [integral_inner_eq_integralMulₗ]
+  refine ⟨fun h u v ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
+  · -- Both sides are complex-linear in `v`, and their conjugates are complex-linear in `u`; they
+    -- agree on real functions.
+    have hr (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
+        integralMulₗ μ (ContMDiffMap.conj (P (ContMDiffMap.ofReal a))) (ContMDiffMap.ofReal b) =
+          integralMulₗ μ (ContMDiffMap.ofReal a) (Q (ContMDiffMap.ofReal b)) := by
+      have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
+        ((contMDiffMapEquiv _ M ℝ).symm b))
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, swapCLM_tensor,
+        pseudodifferentialKernel_tensor_eq_integral_mul,
+        pseudodifferentialKernel_tensor_eq_integral_mul] at this
+      simp only [LinearEquiv.apply_symm_apply, ContinuousLinearEquiv.coe_coe,
+        Complex.conjCLE_apply] at this
+      rw [← integralMulₗ_apply, ← integralMulₗ_apply, conj_integralMulₗ,
+        ContMDiffMap.conj_ofReal] at this
+      rw [this, integralMulₗ_comm]
+    have hv (a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
+        integralMulₗ μ (ContMDiffMap.conj (P (ContMDiffMap.ofReal a))) =
+          integralMulₗ μ (ContMDiffMap.ofReal a) ∘ₗ Q :=
+      ContMDiffMap.linearMap_ext_ofReal fun b ↦ by rw [LinearMap.comp_apply, hr]
+    have hu : integralMulₗ μ (ContMDiffMap.conj v) ∘ₗ P =
+        integralMulₗ μ (ContMDiffMap.conj (Q v)) :=
+      ContMDiffMap.linearMap_ext_ofReal fun a ↦ by
+        have := congrArg conj (DFunLike.congr_fun (hv a) v)
+        rw [LinearMap.comp_apply, conj_integralMulₗ, conj_integralMulₗ, ContMDiffMap.conj_conj,
+          ContMDiffMap.conj_ofReal] at this
+        rw [LinearMap.comp_apply, integralMulₗ_comm, this, integralMulₗ_comm]
+    have := congrArg conj (DFunLike.congr_fun hu u)
+    rwa [LinearMap.comp_apply, integralMulₗ_comm, conj_integralMulₗ, conj_integralMulₗ,
+      ContMDiffMap.conj_conj, ContMDiffMap.conj_conj, integralMulₗ_comm (Q v)] at this
+  · rw [ContinuousLinearMap.comp_apply, pseudodifferentialKernel_tensor_eq_integral_mul,
+      pseudodifferentialKernel_tensor_eq_integral_mul, ← integralMulₗ_apply, ← integralMulₗ_apply,
+      ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, conj_integralMulₗ,
+      ContMDiffMap.conj_ofReal, integralMulₗ_comm _ (ContMDiffMap.conj _), h,
+      ContMDiffMap.conj_ofReal]
+
+/-! ### Smooth kernels -/
 
 /-- **Operators of order `-∞` have smooth kernels.** Let `μ` be a finite measure on a compact
 manifold modelled on `ℝⁿ`, `n ≠ 0`, with a smooth nonvanishing density `ρ` in every chart `e` of
