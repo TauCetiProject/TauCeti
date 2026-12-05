@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.Module.Projective
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -183,26 +184,26 @@ theorem exists_index_eq_mul_of_exact (hi : Function.Injective i) (hp : Function.
   let e := LinearEquiv.piFinAppend R R a b
   have hpg₀ (x : (Fin a → R) × (Fin b → R)) : p (g₀ x) = f₂ x.2 := by
     simp [g₀, hph, hexact.apply_apply_eq_zero]
+  -- A value of `g₀` lying in the image of `i` comes from `R^a` alone.
+  have hker (x : (Fin a → R) × (Fin b → R)) (y : N) (hx : g₀ x = i y) :
+      x.2 = 0 ∧ f₁ x.1 = y := by
+    have h₂ : x.2 = 0 := hf₂ (by rw [← hpg₀, hx, hexact.apply_apply_eq_zero, map_zero])
+    exact ⟨h₂, hi (by simpa [g₀, h₂] using hx)⟩
   have hg₀ : Function.Injective g₀ := by
     refine (injective_iff_map_eq_zero g₀).2 fun x hx => ?_
-    have h₂ : x.2 = 0 := hf₂ (by rw [← hpg₀, hx, map_zero, map_zero])
-    have h₁ : x.1 = 0 := hf₁ (hi (by simpa [g₀, h₂] using hx))
-    exact Prod.ext h₁ h₂
+    obtain ⟨h₂, h₁⟩ := hker x 0 (by rw [hx, map_zero])
+    exact Prod.ext (hf₁ (h₁.trans (map_zero f₁).symm)) h₂
   refine ⟨g₀ ∘ₗ e.toLinearMap, hg₀.comp e.injective, ?_⟩
   rw [LinearEquiv.range_comp]
   set H := (LinearMap.range g₀).toAddSubgroup
-  set K := (LinearMap.range i).toAddSubgroup
-  have hK : p.toAddMonoidHom.ker = K := by
-    rw [← LinearMap.ker_toAddSubgroup, LinearMap.exact_iff.1 hexact]
-  -- The part of `H` in the kernel `K` is the image of `f₁`.
+  -- The part of `H` in the kernel of `p`, the image of `i`, is the image of `f₁`.
   have hcomap : H.comap i.toAddMonoidHom = (LinearMap.range f₁).toAddSubgroup := by
     ext y
     simp only [H, AddSubgroup.mem_comap, Submodule.mem_toAddSubgroup, LinearMap.mem_range,
       LinearMap.toAddMonoidHom_coe]
     constructor
     · rintro ⟨x, hx⟩
-      have h₂ : x.2 = 0 := hf₂ (by rw [← hpg₀, hx, hexact.apply_apply_eq_zero, map_zero])
-      exact ⟨x.1, hi (by simpa [g₀, h₂] using hx)⟩
+      exact ⟨x.1, (hker x y hx).2⟩
     · rintro ⟨u, rfl⟩
       exact ⟨(u, 0), by simp [g₀]⟩
   -- The image of `H` in the cokernel `P` is the image of `f₂`.
@@ -215,11 +216,9 @@ theorem exists_index_eq_mul_of_exact (hi : Function.Injective i) (hp : Function.
       exact ⟨x.2, (hpg₀ x).symm⟩
     · rintro ⟨w, rfl⟩
       exact ⟨g₀ (0, w), ⟨(0, w), rfl⟩, hpg₀ (0, w)⟩
-  have hrange : p.toAddMonoidHom.range = ⊤ :=
-    AddMonoidHom.range_eq_top_of_surjective _ hp
   rw [← hcomap, ← hmap, AddSubgroup.index_comap, ← LinearMap.range_toAddSubgroup,
-    AddSubgroup.index_map, hrange, AddSubgroup.index_top, mul_one, hK,
-    ← AddSubgroup.relIndex_sup_left K H, AddSubgroup.relIndex_mul_index le_sup_left]
+    ← LinearMap.exact_iff.1 hexact, LinearMap.ker_toAddSubgroup, mul_comm]
+  exact (H.index_map_mul_relIndex_ker p.toAddMonoidHom hp).symm
 
 /-- The least free index of the middle term of a short exact sequence `0 → N → M → P → 0` is at
 most the product of the least free indices of its outer terms, in the added rank. -/

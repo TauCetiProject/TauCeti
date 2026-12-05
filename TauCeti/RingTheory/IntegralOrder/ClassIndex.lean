@@ -110,10 +110,10 @@ theorem classIndex_add_le_mul (a b : ℕ) :
   have hexact : Function.Exact i p := fun y => by
     refine ⟨fun hy => ?_, fun ⟨x, hx⟩ => hx ▸ Subtype.ext (by simp [p, i, π, ι])⟩
     -- An element with vanishing last coordinates is the image of its first coordinates.
+    have h₂ : (eO y).2 = 0 := by simpa [p, π] using congrArg Subtype.val hy
     have hι : ι (eO y).1 = y := by
       simp only [ι, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-        LinearMap.inl_apply, ← show (eO y).2 = 0 from congrArg Subtype.val hy, Prod.mk.eta,
-        LinearEquiv.symm_apply_apply]
+        LinearMap.inl_apply, ← h₂, Prod.mk.eta, LinearEquiv.symm_apply_apply]
     exact ⟨⟨(eO y).1, by simp only [Submodule.mem_comap, hι, SetLike.coe_mem]⟩, Subtype.ext hι⟩
   -- `M.comap ι` and `M.map π` are full lattices: over `ℤ` they are the pullback and image of
   -- the full lattice `M` under the corresponding `ℚ`-linear maps.
