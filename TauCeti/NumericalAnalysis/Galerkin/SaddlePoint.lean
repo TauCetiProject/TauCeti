@@ -229,7 +229,7 @@ private theorem bijective_kerRestrict_of_existsUnique [CompleteSpace Q]
     Bijective (kerRestrict A B) ∧ ∃ β > 0, ∀ q, β * ‖q‖ ≤ ‖B.flip q‖ := by
   have : CompleteSpace V := completeSpace_of_surjective_inclusionInDoubleDual hV
   -- `B` is onto, since the problem with data `(0, g)` is solvable.
-  obtain ⟨β, hβ, hB⟩ := exists_pos_mul_norm_le_norm_flip_of_surjective B fun g ↦ by
+  obtain ⟨β, hβ, hB⟩ := B.exists_pos_mul_norm_le_norm_flip_of_surjective fun g ↦ by
     obtain ⟨⟨u, _⟩, h, -⟩ := hsol 0 g
     exact ⟨u, h.second⟩
   refine ⟨⟨(injective_iff_map_eq_zero _).2 fun w hw ↦ ?_, fun φ ↦ ?_⟩, β, hβ, hB⟩

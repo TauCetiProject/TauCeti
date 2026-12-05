@@ -34,7 +34,7 @@ bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies
 `β ‖q‖ ≤ ‖B.flip q‖`, then `B` is onto `F⋆` with `β ‖u‖ ≤ ‖B u‖` for a suitable preimage `u`
 (`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`); conversely, by the open
 mapping theorem, a form on a Banach space that is onto `F⋆` satisfies an inf-sup condition
-(`TauCeti.exists_pos_mul_norm_le_norm_flip_of_surjective`). Dually, when that
+(`ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective`). Dually, when that
 transpose has closed range, its range is exactly the annihilator of `ker B`
 (`TauCeti.range_flip_eq_orthogonalBilin_ker`).
 
@@ -195,7 +195,7 @@ theorem exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip
 Banach space `E` is onto `F⋆`, then its transpose is bounded below: `β ‖q‖ ≤ ‖B.flip q‖` for some
 `β > 0`. This is the converse of
 `TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`, and needs no reflexivity. -/
-theorem exists_pos_mul_norm_le_norm_flip_of_surjective [CompleteSpace E]
+theorem _root_.ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective [CompleteSpace E]
     (B : E →L[𝕜] StrongDual 𝕜 F) (hB : Surjective B) :
     ∃ β > 0, ∀ q, β * ‖q‖ ≤ ‖B.flip q‖ := by
   -- The open mapping theorem gives preimages `u` of `g` with `‖u‖ ≤ C ‖g‖`, and then
