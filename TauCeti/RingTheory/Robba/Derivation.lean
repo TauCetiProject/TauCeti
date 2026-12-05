@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.PowerSeries.MahlerDerivation
 public import TauCeti.RingTheory.Robba.Log
 public import TauCeti.RingTheory.Robba.Primitive
-import Mathlib.RingTheory.PowerSeries.WellKnown
 
 /-!
 # The derivations `d/dt` and `(1 + t) d/dt` of the Robba ring
@@ -28,7 +27,8 @@ and a series is a derivative exactly when its residue, its coefficient of `t⁻�
 termwise primitive of a residue-free series converges on the same open annulus
 (`TauCeti.exists_laurentDerivative_eq_iff`). So `t⁻¹` spans the cokernel of `d/dt`.
 
-The element `1 + t` is a unit of the Robba ring, with inverse the geometric series
+The element `1 + t` is a unit of the Robba ring (`TauCeti.RobbaRing.isUnit_one_add_monomial`), with
+inverse the geometric series
 `∑_{n ≥ 0} (-t)ⁿ`. The derivation `∂ = (1 + t) d/dt` (`TauCeti.RobbaRing.mahlerDerivation`), the
 Robba-ring form of `PowerSeries.mahlerDerivation`, is the derivation `Y d/dY` in `Y = 1 + t`. With
 the cyclotomic variable `π` in place of `t`, it is the derivation `∂ = (1 + π) d/dπ` of p-adic
@@ -43,8 +43,6 @@ is a unit, `∂` has the same kernel as `d/dt`, and its cokernel is spanned by t
 
 ## Main results
 
-* `TauCeti.laurentDerivative_addRingConvolution`: the Leibniz rule for the termwise derivative of
-  a convolution.
 * `TauCeti.RobbaRing.derivative_monomial`: `d(c tⁿ) = n c tⁿ⁻¹`.
 * `TauCeti.RobbaRing.derivative_ofOnOpenDisc`: on the power series on the open unit disc, `d/dt` is
   the derivative of power series.
@@ -54,7 +52,6 @@ is a unit, `∂` has the same kernel as `d/dt`, and its cokernel is spanned by t
   `TauCeti.RobbaRing.existsUnique_eq_smul_add_derivative`: over a field of characteristic zero, a
   series is a derivative exactly when its residue vanishes, and every series is uniquely a multiple
   of `t⁻¹` plus a derivative.
-* `TauCeti.RobbaRing.isUnit_one_add_monomial`: `1 + t` is a unit.
 * `TauCeti.RobbaRing.mahlerDerivation_ofOnOpenDisc`: on the power series on the open unit disc,
   `∂` is `PowerSeries.mahlerDerivation`.
 * `TauCeti.RobbaRing.mahlerDerivation_log`: `∂ log (1 + t) = 1`.
@@ -72,64 +69,9 @@ is a unit, `∂` has the same kernel as `d/dt`, and its cokernel is spanned by t
 
 public section
 
-open scoped DiscreteConvolution PowerSeries
-
-open DiscreteConvolution
+open scoped PowerSeries
 
 namespace TauCeti
-
-/-! ### The Leibniz rule for the termwise derivative -/
-
-section Leibniz
-
-variable {S R : Type*} [Semiring S] [Ring R] [Module S R] [TopologicalSpace R]
-  [IsTopologicalAddGroup R] [T2Space R]
-
-/-- **The Leibniz rule for the termwise derivative**: if the three convolutions `a ⋆ b`, `a' ⋆ b`
-and `a ⋆ b'` exist, then `(a ⋆ b)' = a' ⋆ b + a ⋆ b'`. -/
-theorem laurentDerivative_addRingConvolution {a b : ℤ → R}
-    (hab : AddConvolutionExists (.mul ℕ R) a b)
-    (ha : AddConvolutionExists (.mul ℕ R) (laurentDerivative S a) b)
-    (hb : AddConvolutionExists (.mul ℕ R) a (laurentDerivative S b)) :
-    laurentDerivative S (a ⋆ᵣ₊ b) =
-      laurentDerivative S a ⋆ᵣ₊ b + a ⋆ᵣ₊ laurentDerivative S b := by
-  ext n
-  -- Reindex the series for `(a ⋆ b')ₙ` by `y ↦ y - 1`, so that both series have the terms
-  -- `aₙ₊₁₋ᵧ b_y` up to an integer factor.
-  have h₂ : HasSum (fun y ↦ a (n + 1 - y) * laurentDerivative S b (y - 1))
-      ((a ⋆ᵣ₊ laurentDerivative S b) n) := by
-    have h := (Equiv.subRight (1 : ℤ)).hasSum_iff.2 (hb n).hasSum_sub
-    simp only [Function.comp_def, Equiv.subRight_apply, sub_sub_eq_add_sub] at h
-    exact h
-  have h₃ := ((hab (n + 1)).hasSum_sub).const_smul (n + 1)
-  rw [laurentDerivative_apply, Pi.add_apply]
-  refine h₃.unique (((ha n).hasSum_sub.add h₂).congr_fun fun y ↦ ?_)
-  simp only [LinearMap.mul_apply', laurentDerivative_apply, sub_add_cancel, smul_mul_assoc,
-    mul_smul_comm, ← add_smul, sub_add_eq_add_sub]
-
-end Leibniz
-
-/-! ### Convergence of the derivative -/
-
-section Convergence
-
-variable {S R : Type*} [Semiring S] [SeminormedRing R] [IsUltrametricDist R] [Module S R]
-
-/-- Over an ultrametric ring, the derivative of a series converging on an annulus converges on the
-same annulus. -/
-theorem laurentDerivative_mem_annularCoeff {r : ℝ} {a : ℤ → R} (ha : a ∈ annularCoeff R r) :
-    laurentDerivative S a ∈ annularCoeff R r :=
-  mem_annularCoeff.2 fun ρ hρ₀ hr hρ₁ ↦
-    (mem_annularCoeff.1 ha ρ hρ₀ hr hρ₁).laurentDerivative hρ₀
-
-/-- Over an ultrametric ring, the derivative of an element of the Robba ring is in the Robba
-ring. -/
-theorem laurentDerivative_mem_robbaCoeff {a : ℤ → R} (ha : a ∈ robbaCoeff R) :
-    laurentDerivative S a ∈ robbaCoeff R :=
-  let ⟨r, hr, ha⟩ := mem_robbaCoeff.1 ha
-  mem_robbaCoeff.2 ⟨r, hr, laurentDerivative_mem_annularCoeff ha⟩
-
-end Convergence
 
 namespace RobbaRing
 
@@ -153,7 +95,7 @@ noncomputable def derivative : Derivation R (RobbaRing R) (RobbaRing R) :=
         (addConvolutionExists f.property (laurentDerivative_mem_robbaCoeff g.property))) n
       simp only [LinearMap.restrict_apply, coe_mul, Submodule.coe_add, smul_eq_mul,
         Pi.add_apply] at h ⊢
-      rw [h, add_comm, addRingConvolution_comm (g : ℤ → R)]
+      rw [h, add_comm, DiscreteConvolution.addRingConvolution_comm (g : ℤ → R)]
 
 variable {R}
 
@@ -256,22 +198,6 @@ end Cokernel
 section MahlerDerivation
 
 variable (R : Type*) [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R]
-
-/-- `1 + t` is the image of the polynomial `1 + X`. -/
-private theorem one_add_monomial_eq_ofOnOpenDisc : (1 + monomial 1 1 : RobbaRing R) =
-    ofOnOpenDisc R (PowerSeries.OnOpenDisc.polynomialHom (1 + Polynomial.X)) := by
-  simp
-
-/-- `1 + t` is a unit of the Robba ring: its inverse is the geometric series `∑_{n ≥ 0} (-t)ⁿ`,
-which converges on the open unit disc. -/
-theorem isUnit_one_add_monomial : IsUnit (1 + monomial 1 1 : RobbaRing R) := by
-  have hg : (PowerSeries.mk fun n ↦ (-1 : R) ^ n).OnOpenDisc 1 :=
-    PowerSeries.onOpenDisc_of_bddAbove_norm_coeff ⟨‖(1 : R)‖, Set.forall_mem_range.2 fun n ↦ by
-      rcases neg_one_pow_eq_or R n with h | h <;> simp [h]⟩
-  refine IsUnit.of_mul_eq_one (ofOnOpenDisc R ⟨_, PowerSeries.OnOpenDisc.mem_subring.2 hg⟩) ?_
-  rw [one_add_monomial_eq_ofOnOpenDisc, ← map_one (ofOnOpenDisc R), ← map_mul]
-  congr 1
-  exact Subtype.ext <| by simpa [mul_comm] using PowerSeries.mk_neg_one_pow_mul_one_add_eq_one R
 
 /-- **The derivation `∂ = (1 + t) d/dt` of the Robba ring**, the analogue of
 `PowerSeries.mahlerDerivation`. In the variable `Y = 1 + t` it is `Y d/dY`. With the cyclotomic
