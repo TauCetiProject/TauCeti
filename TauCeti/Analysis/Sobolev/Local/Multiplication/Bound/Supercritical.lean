@@ -78,8 +78,8 @@ private theorem exists_eLpNorm_bilin_le_of_holderTriple {p : ℝ≥0} (hp : 1 �
   calc
     _ ≤ ‖B‖ₑ * eLpNorm f s (volume.restrict U) * eLpNorm g t (volume.restrict U) :=
       eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B
-        ((memLp_of_eLpNormWkp_ne_top hf).aestronglyMeasurable.mono_measure hUm)
-        ((memLp_of_eLpNormWkp_ne_top hg).aestronglyMeasurable.mono_measure hUm)
+        ((memLp_of_eLpNormWkp_ne_top hp0 hf).aestronglyMeasurable.mono_measure hUm)
+        ((memLp_of_eLpNormWkp_ne_top hp0 hg).aestronglyMeasurable.mono_measure hUm)
     _ ≤ ‖B‖ₑ * (Cf * eLpNormWkp p Ω a f) * (Cg * eLpNormWkp p Ω b g) := by
       gcongr
       exacts [hCf f, hCg g]
