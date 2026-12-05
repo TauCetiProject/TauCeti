@@ -92,7 +92,7 @@ theorem maximalIdeal_monoidAlgebra_two_eq_span :
           single (-1) 1 - 1} := by
   have hg : Subgroup.zpowers (-1 : (ZMod (2 ^ padicUnitsDepth 2))ˣ) = ⊤ :=
     eq_top_iff.2 fun δ _ ↦ by
-      rcases eq_one_or_eq_neg_one_of_zmodUnits_two δ with rfl | rfl
+      rcases δ.eq_one_or_eq_neg_one_of_zmodUnits_two with rfl | rfl
       exacts [one_mem _, Subgroup.mem_zpowers _]
   rw [TauCeti.MonoidAlgebra.maximalIdeal_eq_map_sup_ker_augmentation, maximalIdeal_eq_span_T_U,
     TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one _ hg, Ideal.map_span,

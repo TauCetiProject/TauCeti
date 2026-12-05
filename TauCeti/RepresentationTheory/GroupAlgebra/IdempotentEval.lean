@@ -92,21 +92,7 @@ section BaseChange
 
 open MonoidAlgebra
 
-variable {O A H : Type*} [CommRing O] [CommRing A] [Algebra O A] [CommGroup H]
-
-/-- Evaluation commutes with base change of the coefficients: evaluating the image of `x ∈ O[H]`
-in `A[H]` at a character `χ : H →* Oˣ`, pushed into `Aˣ`, is the image in `A` of `χ(x)`. -/
-@[simp]
-theorem charEval_mapAlgHom (χ : H →* Oˣ) (x : MonoidAlgebra O H) :
-    ((Units.map (algebraMap O A : O →* A)).comp χ).charEval
-        (mapAlgHom H (Algebra.ofId O A) x) =
-      algebraMap O A (χ.charEval x) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | single h a => simp
-
-variable [Fintype H]
+variable {O A H : Type*} [CommRing O] [CommRing A] [Algebra O A] [CommGroup H] [Fintype H]
 
 /-- Multiplying the image in `A[H]` of a character idempotent `e_χ` by `x` scales it by the value
 of `x` at `χ`. -/

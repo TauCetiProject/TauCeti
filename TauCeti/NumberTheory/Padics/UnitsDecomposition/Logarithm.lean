@@ -478,8 +478,8 @@ theorem natCard_zmodUnits_two : Nat.card (ZMod (2 ^ padicUnitsDepth 2))ˣ = 2 :=
   decide
 
 /-- At `p = 2`, every element of the finite factor `Δ = (ℤ/4ℤ)ˣ` is `1` or `-1`. -/
-theorem eq_one_or_eq_neg_one_of_zmodUnits_two (δ : (ZMod (2 ^ padicUnitsDepth 2))ˣ) :
-    δ = 1 ∨ δ = -1 := by
+theorem _root_.Units.eq_one_or_eq_neg_one_of_zmodUnits_two
+    (δ : (ZMod (2 ^ padicUnitsDepth 2))ˣ) : δ = 1 ∨ δ = -1 := by
   revert δ
   rw [padicUnitsDepth_two]
   decide
