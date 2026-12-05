@@ -177,17 +177,13 @@ namespace Current
 
 open TestForm
 
-/-- A zero-current evaluates a test zero-form through its function. -/
-theorem apply_eq_apply_ofFunction (T : Current I M 0) (s : TestForm I M 0) :
-    T s = T (ofFunction (toFunction s) (hasCompactSupport_toFunction s)) := by
-  rw [ofFunction_toFunction]
-
 /-- **Zero-currents are determined by their values on compactly supported smooth functions.** -/
 theorem ext_ofFunction {T S : Current I M 0}
     (h : ∀ (χ : C^∞⟮I, M; ℝ⟯) (hχ : HasCompactSupport χ),
       T (ofFunction χ hχ) = S (ofFunction χ hχ)) : T = S := by
   ext s
-  rw [apply_eq_apply_ofFunction T, apply_eq_apply_ofFunction S, h]
+  rw [← ofFunction_toFunction s]
+  exact h _ _
 
 end Current
 
