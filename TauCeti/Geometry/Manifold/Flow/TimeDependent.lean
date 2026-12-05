@@ -231,6 +231,9 @@ theorem isMIntegralCurve_timeDependentSuspensionField {γ : ℝ → M}
     (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I γ t ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (γ t)))) :
     IsMIntegralCurve (fun t ↦ (t, γ t)) (timeDependentSuspensionField X) := fun t ↦ by
   have h := hasMFDerivAt_lift (s := 0) (τ := t) (by rw [zero_add]; exact hγ t)
+  -- `simp` cannot remove the clock shift `0 + r` inside `h`: the derivative's type is the tangent
+  -- space at the curve's value, so rewriting under the binder is ill-typed. Rewrite the whole
+  -- curve at once instead.
   rwa [zero_add, show (fun r : ℝ ↦ (0 + r, γ (0 + r))) = fun r ↦ (r, γ r) from
     funext fun r ↦ by rw [zero_add]] at h
 
