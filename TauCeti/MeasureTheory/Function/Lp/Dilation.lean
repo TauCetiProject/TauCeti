@@ -67,6 +67,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
+* `MeasureTheory.MemLp.restrict_Ici_comp_mul`: the dilation `f(c ·)`, for `c > 0`, of a function
+  in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on `[0, ∞)`.
 -/
 
 public section
@@ -423,5 +425,18 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
   have hs' : t < c * |c⁻¹ * s| := by rwa [habs]
   simp only [smul_eq_mul] at hs
   simp only [hs hs', smul_zero]
+
+/-- If `f` is in `Lᵖ` on `[0, ∞)` and `c > 0`, then so is the dilated function `f(c ·)`. -/
+theorem MemLp.restrict_Ici_comp_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
+    {p : ℝ≥0∞} {f : ℝ → G} (hf : MemLp f p (volume.restrict (Set.Ici 0))) {c : ℝ} (hc : 0 < c) :
+    MemLp (fun u ↦ f (c * u)) p (volume.restrict (Set.Ici 0)) := by
+  have hpre : ⇑(ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne') : ℝ ≃L[ℝ] ℝ) ⁻¹' Set.Ici 0 =
+      Set.Ici 0 := by
+    ext u
+    simp [mul_nonneg_iff_of_pos_left hc]
+  have h := hf.comp_continuousLinearEquiv_restrict_preimage
+    (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc.ne'))
+  rw [hpre] at h
+  simpa using h
 
 end MeasureTheory
