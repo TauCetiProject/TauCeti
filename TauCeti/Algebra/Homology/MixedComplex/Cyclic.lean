@@ -33,6 +33,7 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
 
 * `TauCeti.MixedComplex.cyclic`: the cyclic complex `CC(M)`, a chain complex indexed by `ℤ`, in a
   preadditive category with coproducts indexed by `ℕ`.
+* `TauCeti.MixedComplex.cyclicDesc`: the morphism out of `CC(M)_n` with given columns.
 * `TauCeti.MixedComplex.cyclicMap`: the chain map induced by a morphism of mixed complexes.
 * `TauCeti.MixedComplex.cyclicFunctor`: `CC` as a functor to chain complexes.
 * `TauCeti.MixedComplex.toCyclic`: the inclusion of the `u ^ 0`-column, `(M, b) ⟶ CC(M)`.
@@ -119,6 +120,17 @@ noncomputable def cyclicι (n : ℤ) (i : ℕ) : M.complex.X (n - 2 * i) ⟶ M.c
 lemma cyclic_hom_ext {n : ℤ} {Z : C} {f g : M.cyclic.X n ⟶ Z}
     (h : ∀ i, M.cyclicι n i ≫ f = M.cyclicι n i ≫ g) : f = g :=
   Sigma.hom_ext _ _ h
+
+/-- The morphism out of `CC(M)_n` given by `φ i` on the column of `u ^ (-i)`. -/
+noncomputable def cyclicDesc (n : ℤ) {Z : C} (φ : ∀ i : ℕ, M.complex.X (n - 2 * i) ⟶ Z) :
+    M.cyclic.X n ⟶ Z :=
+  Sigma.desc φ
+
+/-- On the column of `u ^ (-i)`, `cyclicDesc n φ` is `φ i`. -/
+@[simp, reassoc]
+lemma cyclicι_cyclicDesc (n : ℤ) {Z : C} (φ : ∀ i : ℕ, M.complex.X (n - 2 * i) ⟶ Z) (i : ℕ) :
+    M.cyclicι n i ≫ M.cyclicDesc n φ = φ i :=
+  Sigma.ι_comp_desc _ _
 
 /-- On the `u ^ 0`-column the differential of `CC(M)` is `b`. -/
 @[simp, reassoc]
