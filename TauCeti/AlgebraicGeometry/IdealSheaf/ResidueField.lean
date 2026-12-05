@@ -18,9 +18,12 @@ import TauCeti.AlgebraicGeometry.ResidueField
 
 The scheme-theoretic image of a residue-field point is its reduced closure. For a closed point
 this gives the ideal of a reduced point, and its pullback along a closed subscheme containing
-the point is the corresponding residue-field ideal on that subscheme.
+the point is the corresponding residue-field ideal on that subscheme. At a closed point, the
+order of an ideal sheaf is at least `n` exactly when the ideal lies in the `n`th power of the
+point ideal.
 
 Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean)
+and [QPainleve, IdealSheaf/PointOrder](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/PointOrder.lean)
 (Apache-2.0).
 -/
 
@@ -71,5 +74,21 @@ theorem stalkIdeal_ker_fromSpecResidueField (p : X) :
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ p hp,
     IdealSheafData.map_ideal_vanishingIdeal_closure_singleton_of_specializes hp specializes_rfl,
     TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
+
+/-- At a closed point `p`, an ideal sheaf has order at least `n` exactly when it is contained in
+the `n`th power of the ideal of the reduced point. -/
+theorem IdealSheafData.natCast_le_stalkOrder_iff_le_pow_ker_fromSpecResidueField
+    (J : X.IdealSheafData) {p : X} (hp : IsClosed ({p} : Set X)) (n : ℕ) :
+    (n : ℕ∞) ≤ J.stalkOrder p ↔ J ≤ (X.fromSpecResidueField p).ker ^ n := by
+  rw [IdealSheafData.natCast_le_stalkOrder_iff, IdealSheafData.le_iff_forall_stalkIdeal_le]
+  refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
+  · rw [IdealSheafData.stalkIdeal_pow]
+    by_cases hx : x = p
+    · subst hx
+      rwa [stalkIdeal_ker_fromSpecResidueField]
+    · rw [(X.fromSpecResidueField p).ker.stalkIdeal_eq_top_of_notMem_support (by
+        rwa [← SetLike.mem_coe, support_ker_fromSpecResidueField_of_isClosed hp]), Ideal.top_pow]
+      exact le_top
+  · simpa only [IdealSheafData.stalkIdeal_pow, stalkIdeal_ker_fromSpecResidueField] using h p
 
 end AlgebraicGeometry.Scheme
