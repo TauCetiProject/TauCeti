@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Tangent
 import Mathlib.Analysis.Complex.Conformal
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 import TauCeti.Topology.Algebra.Support
 
 /-!
