@@ -183,7 +183,7 @@ theorem manifoldMorseIndex_continuationPotential_one [FiniteDimensional ℝ E] {
     (hq : ContDiffAt ℝ 2 ((fun x ↦ f (x, 1)) ∘ (extChartAt I q).symm) (extChartAt I q q)) :
     manifoldMorseIndex (I.prod 𝓘(ℝ)) (continuationPotential C f) (q, 1) =
       manifoldMorseIndex I (fun x ↦ f (x, 1)) q := by
-  rw [manifoldMorseIndex_continuationPotential hf hq, morseIndex_intervalBasePotential_one hC,
+  rw [manifoldMorseIndex_continuationPotential hf hq, morseIndex_intervalBasePotential_one hC.le,
     add_zero]
 
 variable [I.Boundaryless]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.Morse.Fredholm
 public import TauCeti.Analysis.Calculus.Morse.IntervalBase
 public import TauCeti.Analysis.Calculus.Morse.Prod
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -284,13 +285,13 @@ theorem morseIndex_triangleBasePotential_toLp_zero_zero (hC : 0 < C) :
 @[simp]
 theorem morseIndex_triangleBasePotential_toLp_one_zero (hC : 0 < C) :
     morseIndex (triangleBasePotential C) (WithLp.toLp 2 (1, 0)) = 1 := by
-  simp [morseIndex_triangleBasePotential, hC]
+  simp [morseIndex_triangleBasePotential, hC, hC.le]
 
 /-- For `C > 0` the sink `(1, 1)` is a local minimum: its Morse index is `0`. -/
 @[simp]
 theorem morseIndex_triangleBasePotential_toLp_one_one (hC : 0 < C) :
     morseIndex (triangleBasePotential C) (WithLp.toLp 2 (1, 1)) = 0 := by
-  simp [morseIndex_triangleBasePotential, hC]
+  simp [morseIndex_triangleBasePotential, hC.le]
 
 /-! ### The flow -/
 

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.Fredholm
-public import TauCeti.Analysis.Calculus.Morse.OneDimensional
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Potential
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.ODE.ExistUnique
@@ -15,17 +14,10 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
-# The interval base of a continuation: its flow and the regularity of its scalar operators
+# The flow of the interval base of a Morse continuation
 
-A continuation between two Morse functions `f₀` and `f₁` on `X` can be realized as a Morse
-function on the product `X × ℝ`, of the form `F(x, t) = C h(t) + f_t(x)` with the double-well
-`h(t) = (t² - 1)² / 4` and a large constant `C > 0`. This file studies its base factor, the
-function `C h` of the parameter `t` alone (`TauCeti.intervalBasePotential`).
-
-Its negative gradient is the field `a(t) = C t (1 - t²)`. The critical point `0` is a local
-maximum, of Morse index `1`, and `1` is a local minimum, of Morse index `0`; the Hessians there
-are `-C` and `2 C`. So `0 → 1` is the source-to-sink flow of the parameter, and the endpoint index
-shifts of a continuation are `1` at `t = 0` and `0` at `t = 1`. One trajectory from `0` to `1` is
+For the potential `TauCeti.intervalBasePotential C`, the negative gradient field is
+`a(t) = C t (1 - t²)`. For `C > 0`, one trajectory from the source `0` to the sink `1` is
 
 `q(s) = 1 / √(1 + e^{-2 C s})` (`TauCeti.intervalBaseOrbit`),
 
@@ -45,21 +37,11 @@ inward, and inside it the trajectories are the flow lines. The flow of the base 
 coordinatewise on the ordered-triangle base `TauCeti.Analysis.Calculus.Morse.TriangleBase` of a
 composition of two continuations.
 
-The main results verify that this base is regular, in the sense needed to glue continuation
-moduli spaces over it. Along every trajectory `γ` from `0` to `1`, the linearized operator
-`ξ ↦ ξ' - a'(γ) ξ` from `W^{1,2}(ℝ, ℝ)` to `L²(ℝ, ℝ)` is Fredholm of index `1`; its kernel is the
-line spanned by the velocity `γ'`; it is surjective; and its formal adjoint `-d/ds - a'(γ)` is
-injective. At the constant trajectories the linearized operators `d/ds - C` and `d/ds + 2 C` are
-bijective.
+The linearized operators along these trajectories are studied in
+`TauCeti.Analysis.Calculus.Morse.IntervalBase.Fredholm`.
 
 ## Main declarations
 
-* `TauCeti.intervalBasePotential`: the function `C (t² - 1)² / 4`.
-* `TauCeti.isNondegenerateCriticalPoint_intervalBasePotential_zero`,
-  `TauCeti.morseIndex_intervalBasePotential_zero` and their analogues at `1`: the two critical
-  points and their Morse indices.
-* `TauCeti.isNondegenerateCriticalPoint_intervalBasePotential_iff` and
-  `TauCeti.morseIndex_intervalBasePotential_neg_one`: the critical points are `-1`, `0` and `1`.
 * `TauCeti.intervalBaseOrbit` and `TauCeti.isIntegralCurve_intervalBaseOrbit`: a trajectory from
   `0` to `1`, the flow line through `1 / √2` (`TauCeti.intervalBaseOrbit_eq_intervalBaseFlow`).
 * `TauCeti.intervalBaseTimeCoordinate` and
@@ -118,138 +100,21 @@ bijective.
   constant.
 * `TauCeti.exists_eq_intervalBaseOrbit_of_hasDerivAt`: for `C ≠ 0`, every solution meeting
   `(0, 1)` is a translate of `q`, using the equation only inside `(0, 1)`.
-* `TauCeti.index_trajectoryOperator_intervalBasePotential`,
-  `TauCeti.exists_ker_trajectoryOperator_intervalBasePotential_eq_span`,
-  `TauCeti.surjective_trajectoryOperator_intervalBasePotential` and
-  `TauCeti.ker_trajectoryOperator_neg_intervalBasePotential_eq_bot`: the operator along a
-  trajectory from `0` to `1`.
-* `TauCeti.bijective_trajectoryOperator_intervalBasePotential_zero` and
-  `TauCeti.bijective_trajectoryOperator_intervalBasePotential_one`: the operators at the constant
-  trajectories.
 
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §4 (continuation maps).
-* M. Schwarz, *Morse Homology*, Progress in Mathematics **111**, Birkhäuser, 1993, Chapter 2
-  (the linearized trajectory operator).
 -/
 
 public section
 
-open Filter MeasureTheory Set TopologicalSpace
-open scoped ENNReal Gradient Topology
+open Filter Set
+open scoped Gradient Topology
 
 namespace TauCeti
 
 variable {C : ℝ}
-
-/-! ### The potential -/
-
-/-- The base potential `C h(t)` of a continuation, with `h(t) = (t² - 1)² / 4`. Its negative
-gradient is `C t (1 - t²)`. -/
-noncomputable def intervalBasePotential (C : ℝ) (t : ℝ) : ℝ :=
-  C * ((t ^ 2 - 1) ^ 2 / 4)
-
-theorem intervalBasePotential_apply (C t : ℝ) :
-    intervalBasePotential C t = C * ((t ^ 2 - 1) ^ 2 / 4) := (rfl)
-
-/-- The base potential is a polynomial, hence smooth. -/
-theorem contDiff_intervalBasePotential (C : ℝ) {n : WithTop ℕ∞} :
-    ContDiff ℝ n (intervalBasePotential C) := by
-  unfold intervalBasePotential
-  fun_prop
-
-/-- The derivative of the base potential is `C t (t² - 1)`. -/
-theorem hasDerivAt_intervalBasePotential (C t : ℝ) :
-    HasDerivAt (intervalBasePotential C) (C * t * (t ^ 2 - 1)) t := by
-  refine (((((hasDerivAt_pow 2 t).sub_const 1).pow 2).div_const 4).const_mul C).congr_deriv ?_
-  norm_num
-  ring
-
-@[simp]
-theorem deriv_intervalBasePotential (C : ℝ) :
-    deriv (intervalBasePotential C) = fun t ↦ C * t * (t ^ 2 - 1) :=
-  funext fun t ↦ (hasDerivAt_intervalBasePotential C t).deriv
-
-/-- The gradient of the base potential is `C t (t² - 1)`, so its negative gradient is the field
-`C t (1 - t²)`. -/
-@[simp]
-theorem gradient_intervalBasePotential (C t : ℝ) :
-    ∇ (intervalBasePotential C) t = C * t * (t ^ 2 - 1) := by
-  rw [gradient_eq_deriv', deriv_intervalBasePotential]
-
-/-- The second derivative of the base potential is `C (3 t² - 1)`: it is `-C` at `0` and `2 C` at
-`1`. -/
-@[simp]
-theorem iteratedDeriv_two_intervalBasePotential (C t : ℝ) :
-    iteratedDeriv 2 (intervalBasePotential C) t = C * (3 * t ^ 2 - 1) := by
-  rw [iteratedDeriv_succ, iteratedDeriv_one, deriv_intervalBasePotential]
-  refine (((hasDerivAt_id t).const_mul C).mul ((hasDerivAt_pow 2 t).sub_const 1)).congr_deriv
-    ?_ |>.deriv
-  simp only [id, Nat.cast_ofNat]
-  ring
-
-/-- The Hessian operator of the base potential at `t` is multiplication by `C (3 t² - 1)`. -/
-@[simp]
-theorem hessianOperator_intervalBasePotential (C t : ℝ) :
-    hessianOperator (intervalBasePotential C) t =
-      (C * (3 * t ^ 2 - 1)) • ContinuousLinearMap.id ℝ ℝ := by
-  rw [hessianOperator_real, iteratedDeriv_two_intervalBasePotential]
-
-/-! ### The critical points -/
-
-/-- For `C ≠ 0`, `0` is a nondegenerate critical point of the base potential, with Hessian `-C`. -/
-theorem isNondegenerateCriticalPoint_intervalBasePotential_zero (hC : C ≠ 0) :
-    IsNondegenerateCriticalPoint (intervalBasePotential C) 0 := by
-  rw [isNondegenerateCriticalPoint_real_iff (contDiff_intervalBasePotential C).contDiffAt,
-    iteratedDeriv_two_intervalBasePotential, deriv_intervalBasePotential]
-  simpa using hC
-
-/-- For `C ≠ 0`, `1` is a nondegenerate critical point of the base potential, with Hessian `2 C`.
--/
-theorem isNondegenerateCriticalPoint_intervalBasePotential_one (hC : C ≠ 0) :
-    IsNondegenerateCriticalPoint (intervalBasePotential C) 1 := by
-  rw [isNondegenerateCriticalPoint_real_iff (contDiff_intervalBasePotential C).contDiffAt,
-    iteratedDeriv_two_intervalBasePotential, deriv_intervalBasePotential]
-  norm_num [hC]
-
-/-- For `C > 0` the critical point `0` of the base potential is a local maximum: its Morse index
-is `1`. -/
-@[simp]
-theorem morseIndex_intervalBasePotential_zero (hC : 0 < C) :
-    morseIndex (intervalBasePotential C) 0 = 1 :=
-  morseIndex_real_of_neg
-    (by rw [iteratedDeriv_two_intervalBasePotential]; linarith)
-
-/-- For `C > 0` the critical point `1` of the base potential is a local minimum: its Morse index
-is `0`. -/
-@[simp]
-theorem morseIndex_intervalBasePotential_one (hC : 0 < C) :
-    morseIndex (intervalBasePotential C) 1 = 0 :=
-  morseIndex_real_of_pos
-    (by rw [iteratedDeriv_two_intervalBasePotential]; linarith)
-
-/-- **The base potential is a Morse function**: for `C ≠ 0` its critical points are `-1`, `0` and
-`1`, all nondegenerate. -/
-@[simp]
-theorem isNondegenerateCriticalPoint_intervalBasePotential_iff (hC : C ≠ 0) {t : ℝ} :
-    IsNondegenerateCriticalPoint (intervalBasePotential C) t ↔ t = -1 ∨ t = 0 ∨ t = 1 := by
-  rw [isNondegenerateCriticalPoint_real_iff (contDiff_intervalBasePotential C).contDiffAt,
-    iteratedDeriv_two_intervalBasePotential, deriv_intervalBasePotential]
-  beta_reduce
-  have hfac : C * t * (t ^ 2 - 1) = C * (t * (t + 1) * (t - 1)) := by ring
-  rw [hfac]
-  simp only [mul_eq_zero, hC, false_or, add_eq_zero_iff_eq_neg, sub_eq_zero]
-  refine ⟨fun h ↦ by tauto, fun h ↦ ⟨by tauto, ?_⟩⟩
-  rcases h with rfl | rfl | rfl <;> norm_num [hC]
-
-/-- For `C > 0` the critical point `-1` of the base potential is a local minimum: its Morse index
-is `0`. -/
-@[simp]
-theorem morseIndex_intervalBasePotential_neg_one (hC : 0 < C) :
-    morseIndex (intervalBasePotential C) (-1) = 0 :=
-  morseIndex_real_of_pos (by rw [iteratedDeriv_two_intervalBasePotential]; norm_num; linarith)
 
 /-! ### The flow of the base -/
 
@@ -1335,114 +1200,6 @@ theorem eq_const_of_isIntegralCurve_intervalBasePotential (hC : 0 < C) {γ : ℝ
     have h : γ 0 ∈ Icc (-1) 1 \ Ioo (-1) 1 := ⟨hmem 0, hI⟩
     rw [Icc_sdiff_Ioo_same (by norm_num), mem_insert_iff, mem_singleton_iff] at h
     rcases h with h | h <;> simp [h]
-
-/-! ### Regularity of the linearized operators -/
-
-section Operator
-
-open TauCeti.WeakDerivStep
-
-variable {γ : ℝ → ℝ}
-  {AL : Lp (ℝ →L[ℝ] ℝ) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
-
-/-- Along a trajectory of the base flow from `0` to `1`, the linearized operator
-`ξ ↦ ξ' - a'(γ) ξ`, with `a(t) = C t (1 - t²)`, is Fredholm. -/
-theorem isFredholm_trajectoryOperator_intervalBasePotential (hC : C ≠ 0)
-    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
-    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
-    (trajectoryOperator (p := 2) AL).IsFredholm :=
-  hγ.isFredholm_trajectoryOperator_hessianOperator (contDiff_intervalBasePotential C)
-    (isNondegenerateCriticalPoint_intervalBasePotential_zero hC)
-    (isNondegenerateCriticalPoint_intervalBasePotential_one hC) hbot htop hAL
-
-/-- **The base operator has index one.** For `C > 0`, along a trajectory of the base flow from
-`0` to `1`, the linearized operator `ξ ↦ ξ' - a'(γ) ξ` has index `1`, the drop of the Morse index
-from the maximum `0` to the minimum `1`. -/
-theorem index_trajectoryOperator_intervalBasePotential (hC : 0 < C)
-    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
-    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
-    (trajectoryOperator (p := 2) AL).index = 1 := by
-  rw [hγ.index_trajectoryOperator_hessianOperator (contDiff_intervalBasePotential C)
-    (isNondegenerateCriticalPoint_intervalBasePotential_zero hC.ne')
-    (isNondegenerateCriticalPoint_intervalBasePotential_one hC.ne') hbot htop hAL,
-    morseIndex_intervalBasePotential_zero hC, morseIndex_intervalBasePotential_one hC]
-  simp
-
-/-- **The kernel of the base operator is spanned by the velocity.** Along a trajectory `γ` of
-the base flow from `0` to `1`, the kernel of `ξ ↦ ξ' - a'(γ) ξ` on `W^{1,2}(ℝ, ℝ)` is the line
-through the element whose value is `γ'`. -/
-theorem exists_ker_trajectoryOperator_intervalBasePotential_eq_span
-    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
-    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
-    ∃ u : WeakDerivStep volume ⊤ 2
-        (ContinuousLinearMap.id ℝ (Lp ℝ 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
-      ⇑(prev (ContinuousLinearMap.id ℝ (Lp ℝ 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) u)
-          =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] deriv γ ∧
-        (trajectoryOperator (p := 2) AL).ker = ℝ ∙ u :=
-  hγ.exists_ker_trajectoryOperator_hessianOperator_eq_span (Module.finrank_self ℝ)
-    (contDiff_intervalBasePotential C) hbot htop zero_ne_one hAL
-
-/-- **The base operator is onto.** For `C > 0`, along a trajectory of the base flow from `0` to
-`1`, the linearized operator `ξ ↦ ξ' - a'(γ) ξ` from `W^{1,2}(ℝ, ℝ)` to `L²(ℝ, ℝ)` is
-surjective. -/
-theorem surjective_trajectoryOperator_intervalBasePotential (hC : 0 < C)
-    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
-    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
-    Function.Surjective (trajectoryOperator (p := 2) AL) :=
-  (hγ.surjective_trajectoryOperator_hessianOperator_iff (Module.finrank_self ℝ)
-    (contDiff_intervalBasePotential C)
-    (isNondegenerateCriticalPoint_intervalBasePotential_zero hC.ne')
-    (isNondegenerateCriticalPoint_intervalBasePotential_one hC.ne') hbot htop zero_ne_one hAL).2
-    (by rw [morseIndex_intervalBasePotential_zero hC, morseIndex_intervalBasePotential_one hC])
-
-/-- **The adjoint of the base operator is injective.** For `C > 0`, along a trajectory of the
-base flow from `0` to `1`, the formal adjoint `-d/ds - a'(γ)` of the linearized operator has
-trivial kernel on `W^{1,2}(ℝ, ℝ)`: the kernel of `ξ ↦ ξ' + a'(γ) ξ` vanishes. -/
-theorem ker_trajectoryOperator_neg_intervalBasePotential_eq_bot (hC : 0 < C)
-    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
-    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
-    (trajectoryOperator (p := 2) (-AL)).ker = ⊥ := by
-  have hadj : ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
-      AL s = ContinuousLinearMap.adjoint (AL s) := by
-    filter_upwards [hAL] with s hs
-    rw [hs]
-    exact (contDiff_intervalBasePotential C).contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric
-      |>.clm_adjoint_eq.symm
-  exact (surjective_trajectoryOperator_iff_ker_neg_eq_bot hadj
-    (isFredholm_trajectoryOperator_intervalBasePotential hC.ne' hγ hbot htop hAL).isClosed_range).1
-    (surjective_trajectoryOperator_intervalBasePotential hC hγ hbot htop hAL)
-
-/-- **The base operator at `0` is invertible.** For `C ≠ 0`, the linearized operator at
-the constant trajectory at `0`, which is `ξ ↦ ξ' - C ξ`, is a bijection from `W^{1,2}(ℝ, ℝ)` onto
-`L²(ℝ, ℝ)`. -/
-theorem bijective_trajectoryOperator_intervalBasePotential_zero (hC : C ≠ 0)
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun _ ↦ hessianOperator (intervalBasePotential C) 0) :
-    Function.Bijective (trajectoryOperator (p := 2) AL) :=
-  IsNondegenerateCriticalPoint.bijective_trajectoryOperator_hessianOperator
-    (isNondegenerateCriticalPoint_intervalBasePotential_zero hC) hAL
-
-/-- **The base operator at `1` is invertible.** For `C ≠ 0`, the linearized operator at
-the constant trajectory at `1`, which is `ξ ↦ ξ' + 2 C ξ`, is a bijection from `W^{1,2}(ℝ, ℝ)`
-onto `L²(ℝ, ℝ)`. -/
-theorem bijective_trajectoryOperator_intervalBasePotential_one (hC : C ≠ 0)
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
-      fun _ ↦ hessianOperator (intervalBasePotential C) 1) :
-    Function.Bijective (trajectoryOperator (p := 2) AL) :=
-  IsNondegenerateCriticalPoint.bijective_trajectoryOperator_hessianOperator
-    (isNondegenerateCriticalPoint_intervalBasePotential_one hC) hAL
-
-end Operator
 
 end TauCeti
 
