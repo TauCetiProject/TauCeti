@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Torus
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
+import TauCeti.GroupTheory.Subgroup.NormalizingClosure
 
 /-!
 # The Weyl subgroup of Steinberg's presented group
@@ -19,7 +20,7 @@ that the relations of `St` already force on `N̂` the structure of the Weyl subg
 simply connected Chevalley group `G_sc(t)`:
 
 * `W_{αᵢ}(1)` normalizes the torus, `W_{αᵢ}(1) T(s) W_{αᵢ}(1)⁻¹ = T(s')` with `s'` the simple
-  reflection of `s`, and `W_γ(1)² = H_γ(-1)` for every root `γ`;
+  reflection of `s`;
 * every element of `N̂` is a word in the `W_{αᵢ}(1)` followed by a point of the torus;
 * a word in the `W_{αᵢ}(1)` that spells `1` in the Weyl group lies in the torus;
 * so, over a nontrivial ring, an element of `N̂` whose image in `G_sc(t)` lies in the torus lies in
@@ -49,7 +50,6 @@ All declarations are in the namespace `TauCeti.DynkinType`.
 ## Main results
 
 * `steinbergWeylElement_simpleIndex_conj_steinbergTorus`: the action of `W_{αᵢ}(1)` on the torus.
-* `steinbergWeylElement_mul_self`: `W_γ(1)² = H_γ(-1)`.
 * `steinbergWeylSubgroup_le_normalizer_range_steinbergTorus`: `N̂` normalizes the torus.
 * `mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus`: the normal form of `N̂`.
 * `list_prod_mem_range_steinbergTorus_of_simplyConnectedWeylWordProd_eq_one`: a word spelling `1`
@@ -77,15 +77,6 @@ variable {t : DynkinType} {ht : t.Valid} {A : Type u} [CommRing A]
 
 /-! ## Simple Weyl elements and the torus -/
 
-/-- **The square of Steinberg's Weyl element** is a coroot word: `W_γ(1)² = H_γ(-1)`. -/
-@[simp]
-theorem steinbergWeylElement_mul_self (γ : Fin t.numRoots) :
-    t.steinbergWeylElement ht A γ 1 * t.steinbergWeylElement ht A γ 1 =
-      t.steinbergCoroot ht A γ (-1) := by
-  have h : t.steinbergCoroot ht A γ (-1) = (t.steinbergCoroot ht A γ (-1))⁻¹ := by
-    rw [← map_inv, inv_neg, inv_one]
-  rw [h, steinbergCoroot_apply, ← steinbergWeylElement_inv, mul_inv_rev, inv_inv]
-
 /-- **The action of a simple Weyl element on the torus.** For a simple root `αᵢ` and every `s`,
 `W_{αᵢ}(1) T(s) W_{αᵢ}(1)⁻¹ = T(s')`, where `s'` is `s` with its `i`-th coordinate divided by
 `αᵢ(s)`; this is the simple reflection `sᵢ` acting on the torus. -/
@@ -109,8 +100,7 @@ private theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
     (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ =
       t.steinbergTorus ht A (Pi.mulSingle i (-1)) *
         t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
-  rw [steinbergTorus_mulSingle, steinbergCoroot_apply, inv_mul_cancel_right,
-    steinbergWeylElement_inv]
+  rw [← steinbergWeylElement_simpleIndex_eq_steinbergTorus_mul, steinbergWeylElement_inv]
 
 /-! ## Conjugating Weyl elements by simple Weyl elements -/
 
@@ -149,7 +139,7 @@ private theorem exists_steinbergWeylElement_simpleIndex_conj_steinbergWeylElemen
   have h₂' : P.reflectionPerm γ γ ≠ P.reflectionPerm (t.simpleIndex ht i) (t.simpleIndex ht i) :=
     fun h => h₁ (by rw [← RootPairing.reflectionPerm_reflectionPerm_self P γ, h,
       RootPairing.reflectionPerm_reflectionPerm_self])
-  let ε := t.chevalleyWeylSign ht (t.simpleIndex ht i) γ
+  set ε := t.chevalleyWeylSign ht (t.simpleIndex ht i) γ with hε
   refine ⟨Units.map (Int.castRingHom A).toMonoidHom ε * s, ?_⟩
   have hval_pos : ((Units.map (Int.castRingHom A).toMonoidHom ε * s : Aˣ) : A) =
       ((ε : ℤ) : A) * (s : A) := by
@@ -164,8 +154,7 @@ private theorem exists_steinbergWeylElement_simpleIndex_conj_steinbergWeylElemen
       h₁ h₂, steinbergWeylElement_simpleIndex_conj_steinbergRootSubgroup i h₁' h₂',
     chevalleyWeylSign_reflectionPerm_self, RootPairing.reflectionPerm_reflectionPerm_self_right,
     steinbergWeylElement_eq]
-  simp only [one_zpow, Units.val_one, one_mul, hval_pos, hval_neg]
-  rfl
+  simp only [one_zpow, Units.val_one, one_mul, hval_pos, hval_neg, ← hε]
 
 /-! ## The Weyl subgroup -/
 
@@ -199,11 +188,7 @@ theorem range_steinbergTorus_le_steinbergWeylSubgroup :
 `W_{αᵢ}(s) = H_{αᵢ}(s) W_{αᵢ}(1)`. -/
 theorem steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup (i : Fin t.rank) (s : Aˣ) :
     t.steinbergWeylElement ht A (t.simpleIndex ht i) s ∈ t.steinbergWeylSubgroup ht A := by
-  have h : t.steinbergWeylElement ht A (t.simpleIndex ht i) s =
-      t.steinbergTorus ht A (Pi.mulSingle i s) *
-        t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
-    rw [steinbergTorus_mulSingle, steinbergCoroot_apply, inv_mul_cancel_right]
-  rw [h]
+  rw [steinbergWeylElement_simpleIndex_eq_steinbergTorus_mul]
   exact mul_mem (steinbergTorus_mem_steinbergWeylSubgroup _)
     (Subgroup.subset_closure (Or.inr ⟨i, rfl⟩))
 
@@ -267,44 +252,12 @@ theorem mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus
       ∃ (l : List (Fin t.rank)) (s : Fin t.rank → Aˣ),
         (l.map fun i => t.steinbergWeylElement ht A (t.simpleIndex ht i) 1).prod *
           t.steinbergTorus ht A s = g := by
-  have htorus_mul (s₀ : Fin t.rank → Aˣ) (l : List (Fin t.rank)) (s : Fin t.rank → Aˣ) :
-      ∃ s' : Fin t.rank → Aˣ,
-        t.steinbergTorus ht A s₀ *
-            ((l.map fun i => t.steinbergWeylElement ht A (t.simpleIndex ht i) 1).prod *
-              t.steinbergTorus ht A s) =
-          (l.map fun i => t.steinbergWeylElement ht A (t.simpleIndex ht i) 1).prod *
-            t.steinbergTorus ht A s' := by
-    obtain ⟨s₁, hs₁⟩ := (Subgroup.mem_normalizer_iff.mp
-      (steinbergWeylSubgroup_le_normalizer_range_steinbergTorus t ht A
-        (inv_mem (list_prod_mem_steinbergWeylSubgroup l))) (t.steinbergTorus ht A s₀)).mp
-      ⟨s₀, rfl⟩
-    refine ⟨s₁ * s, ?_⟩
-    rw [map_mul, hs₁]
-    group
-  constructor
-  · intro hg
-    rw [steinbergWeylSubgroup_def] at hg
-    induction hg using Subgroup.closure_induction_left with
-    | one => exact ⟨[], 1, by simp⟩
-    | mul_left x hx y _ ih =>
-      obtain ⟨l, s, rfl⟩ := ih
-      rcases hx with ⟨s₀, rfl⟩ | ⟨i, rfl⟩
-      · obtain ⟨s', hs'⟩ := htorus_mul s₀ l s
-        exact ⟨l, s', hs'.symm⟩
-      · exact ⟨i :: l, s, by simp [mul_assoc]⟩
-    | inv_mul_cancel x hx y _ ih =>
-      obtain ⟨l, s, rfl⟩ := ih
-      rcases hx with ⟨s₀, rfl⟩ | ⟨i, rfl⟩
-      · rw [← map_inv]
-        obtain ⟨s', hs'⟩ := htorus_mul s₀⁻¹ l s
-        exact ⟨l, s', hs'.symm⟩
-      · obtain ⟨s', hs'⟩ := htorus_mul (Pi.mulSingle i (-1)) (i :: l) s
-        refine ⟨i :: l, s', ?_⟩
-        rw [← hs', steinbergWeylElement_simpleIndex_one_inv]
-        simp [mul_assoc]
-  · rintro ⟨l, s, rfl⟩
-    exact mul_mem (list_prod_mem_steinbergWeylSubgroup l)
-      (steinbergTorus_mem_steinbergWeylSubgroup s)
+  rw [steinbergWeylSubgroup_def, ← MonoidHom.coe_range,
+    Subgroup.mem_closure_union_range_iff_exists_list_prod_mul
+      steinbergWeylElement_simpleIndex_mem_normalizer_range_steinbergTorus fun i => by
+        rw [steinbergWeylElement_mul_self, ← steinbergTorus_mulSingle]
+        exact ⟨_, rfl⟩]
+  simp only [MonoidHom.mem_range, exists_exists_eq_and]
 
 /-! ## Words spelling the identity -/
 
@@ -321,7 +274,7 @@ private theorem steinbergWeylElement_simpleIndex_mul_mem_range_steinbergTorus (i
           (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ *
         (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 *
           t.steinbergWeylElement ht A (t.simpleIndex ht i) 1) := by
-    rw [steinbergTorus_mulSingle, steinbergCoroot_apply]
+    rw [steinbergWeylElement_simpleIndex_eq_steinbergTorus_mul i s]
     group
   rw [h, steinbergWeylElement_simpleIndex_conj_steinbergTorus, steinbergWeylElement_mul_self,
     ← steinbergTorus_mulSingle, ← map_mul]
