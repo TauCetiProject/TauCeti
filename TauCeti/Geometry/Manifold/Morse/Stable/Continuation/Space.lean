@@ -454,7 +454,7 @@ end Boundary
 /-- **The continuation spaces of Morse–Smale pseudo-gradients are compact.** If `X₀` and `X₁` are
 Morse–Smale and the countably many levels `c₀` and `c₁` contain no critical point of `f₀` and of
 `f₁` respectively, every continuation space is compact: it is the closed subset of the product of
-two compact Latour cells where the ends agree. -/
+two compact Latour cells where `φ` sends the end of the first to the end of the second. -/
 theorem IsMorseSmale.compactSpace_morseContinuationSpace [Countable ι]
     {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (φ : C(M, M'))
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
