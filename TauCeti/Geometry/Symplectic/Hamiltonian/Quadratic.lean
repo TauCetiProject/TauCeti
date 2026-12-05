@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.Calculus.FDeriv.QuadraticMap
 public import TauCeti.Analysis.Calculus.Morse.Index
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 
