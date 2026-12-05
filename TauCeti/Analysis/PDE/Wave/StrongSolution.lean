@@ -81,13 +81,11 @@ theorem hasDerivAt_integral_waveSinPropagator_sub (hG : Continuous G) (t : ℝ) 
   have h := intervalIntegral.hasDerivAt_parametric_primitive_comp
     (f := fun x s ↦ waveSinPropagator F (x - s) (G s))
     (f' := fun x s ↦ waveCosPropagator F (x - s) (G s)) (c := id) (x₀ := t) 0
-    (continuous_waveSinPropagator_uncurry.comp
-      ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd)))
+    (continuous_waveSinPropagator_sub_prod hG)
     (fun x s ↦ by
       simpa [Function.comp_def] using (hasDerivAt_waveSinPropagator_apply (G s) (x - s)).scomp x
         ((hasDerivAt_id x).sub_const s))
-    (continuous_waveCosPropagator_uncurry.comp
-      ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd)))
+    (continuous_waveCosPropagator_sub_prod hG)
     (hasDerivAt_id t)
   simpa using h
 
@@ -101,14 +99,12 @@ theorem hasDerivAt_integral_waveCosPropagator_sub (hG : Continuous G) (hH : Cont
   have h := intervalIntegral.hasDerivAt_parametric_primitive_comp
     (f := fun x s ↦ waveCosPropagator F (x - s) (G s))
     (f' := fun x s ↦ waveSinPropagator F (x - s) (H s)) (c := id) (x₀ := t) 0
-    (continuous_waveCosPropagator_uncurry.comp
-      ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd)))
+    (continuous_waveCosPropagator_sub_prod hG)
     (fun x s ↦ by
       simpa [Function.comp_def] using
         (hasDerivAt_waveCosPropagator_apply (hGH s) (x - s)).scomp x
         ((hasDerivAt_id x).sub_const s))
-    (continuous_waveSinPropagator_uncurry.comp
-      ((continuous_fst.sub continuous_snd).prodMk (hH.comp continuous_snd)))
+    (continuous_waveSinPropagator_sub_prod hH)
     (hasDerivAt_id t)
   simpa using h
 
