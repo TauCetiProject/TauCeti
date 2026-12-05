@@ -124,7 +124,8 @@ theorem iteratedFDeriv_sectionCutoffPushforward {φ : 𝓓(⟨e.target, e.open_t
         (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) y) := by
   rw [((e.sectionCutoffPushforward_eventuallyEq he tV hV hφ ℓ s).iteratedFDeriv ℝ k).eq_of_nhds]
   exact ℓ.iteratedFDeriv_comp_left
-    (e.contDiffAt_continuousLinearMapAt_symm_apply he tV s hy (hV (e.map_target hy)))
+    (e.contDiffAt_continuousLinearMapAt_symm_apply tV (contMDiffOn_symm_of_mem_maximalAtlas he) s
+      hy (hV (e.map_target hy)))
     (by exact_mod_cast le_top)
 
 omit [T2Space M] in
@@ -140,8 +141,8 @@ theorem iteratedFDeriv_continuousLinearMapAt_eq_zero_of_mem_smoothVanishingIdeal
     iteratedFDeriv ℝ k (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) =
       0 := by
   have hy : e.symm (e x) ∈ tV.baseSet := by rwa [e.left_inv hx]
-  have hG (t : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) := e.contDiffAt_continuousLinearMapAt_symm_apply he tV t
-    (e.map_source hx) hy
+  have hG (t : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) := e.contDiffAt_continuousLinearMapAt_symm_apply tV
+    (contMDiffOn_symm_of_mem_maximalAtlas he) t (e.map_source hx) hy
   refine Submodule.smul_induction_on (p := fun s ↦ ∀ k ≤ m,
     iteratedFDeriv ℝ k (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) = 0)
     hs (fun f hf t _ k hk ↦ ?_) (fun a b ha hb k hk ↦ ?_) k hk

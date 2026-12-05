@@ -145,22 +145,6 @@ theorem sectionCutoffPullback_eventuallyEq {ψ : 𝓓(⟨e.target, e.open_target
   filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hψ] with x' hx' hψx'
   rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ hx', hψx', Pi.one_apply, one_mul]
 
-include he in
-omit [T2Space M] in
-/-- **Sections read in a chart and a frame are smooth.** The frame coefficients
-`y ↦ tV (s (e⁻¹ y))` of a smooth section `s` of `V`, read through the inverse of the chart `e`, are
-smooth at every point `y` of the chart target with `e⁻¹ y` in the base set of the frame `tV`. -/
-theorem contDiffAt_continuousLinearMapAt_symm_apply (s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) {y : E}
-    (hy : y ∈ e.target) (hys : e.symm y ∈ tV.baseSet) :
-    ContDiffAt ℝ ∞ (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) y := by
-  have hcy : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ e.symm y :=
-    (contMDiffOn_symm_of_mem_maximalAtlas he).contMDiffAt (e.open_target.mem_nhds hy)
-  have hsy := ((tV.contMDiffAt_section_iff hys).1 (s.contMDiff _)).comp y hcy
-  refine (contMDiffAt_iff_contDiffAt.1 hsy).congr_of_eventuallyEq ?_
-  filter_upwards [(e.continuousAt_symm hy).preimage_mem_nhds (tV.open_baseSet.mem_nhds hys)]
-    with z hz
-  exact tV.continuousLinearMapAt_apply_of_mem (R := ℝ) hz _
-
 omit [T2Space M] in
 include he hW in
 /-- The frame coefficients `ℓ (tW (h (e⁻¹ y)))` of a smooth section `h` of `W`, cut off by `φ`, are
@@ -170,8 +154,9 @@ private theorem contMDiff_cutoffPushforwardFun (φ : 𝓓(⟨e.target, e.open_ta
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞
       fun y ↦ φ y * ℓ (tW.continuousLinearMapAt ℝ (e.symm y) (h (e.symm y))) :=
   ContMDiffOn.contMDiff_smul_of_tsupport_subset (fun y hy ↦
-    (ℓ.contDiff.contDiffAt.comp y (e.contDiffAt_continuousLinearMapAt_symm_apply he tW h hy
-      (hW (e.map_target hy)))).contMDiffAt.contMDiffWithinAt)
+    (ℓ.contDiff.contDiffAt.comp y (e.contDiffAt_continuousLinearMapAt_symm_apply tW
+      (contMDiffOn_symm_of_mem_maximalAtlas he) h hy
+        (hW (e.map_target hy)))).contMDiffAt.contMDiffWithinAt)
     e.open_target φ.contDiff.contMDiff.contMDiffOn φ.tsupport_subset
 
 include he hW in
