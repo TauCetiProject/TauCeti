@@ -30,7 +30,9 @@ Morse–Bott example: half its negative gradient is a pseudo-gradient adapted to
 transversally.
 
 * **The critical circles.** A point of `𝕋` is critical for `f` exactly when `f = ±1`
-  (`TauCeti.mfderiv_angleTorusHeight_eq_zero_iff`), that is, when it lies on `C₁` or `C₀`.
+  (`TauCeti.mfderiv_angleTorusHeight_eq_zero_iff`, in
+  `TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.Gradient`), that is, when it lies
+  on `C₁` or `C₀`.
 * **The pseudo-gradient.** Take for `h` the coefficient `TauCeti.shearedTorusCoeff` and for `a` any
   smooth `2π`-periodic shear vanishing where `|cos θ| ≥ 9/10`, such as `a = 0` or the shear
   `TauCeti.shearedTorusShear A` of total twist `A`. Then `(1/2) (-grad f)` is a pseudo-gradient
@@ -59,7 +61,6 @@ transversally.
 
 ## Main results
 
-* `TauCeti.mfderiv_angleTorusHeight_eq_zero_iff`: the critical points of `cos θ`.
 * `TauCeti.isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_angleTorusHeight`: half the
   negative gradient of `cos θ` for the sheared metric is adapted in the Morse–Bott sense.
 * `TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage_one_angleTorusHeight`,
@@ -87,37 +88,6 @@ open TauCeti.Manifold
 
 local notation "𝕋" => AddAction.orbitRel.Quotient angleTorusLattice (ℝ × ℝ)
 local notation "q" => _root_.Quotient.mk (AddAction.orbitRel angleTorusLattice (ℝ × ℝ))
-
-/-! ### The critical circles -/
-
-/-- The height `cos θ` takes its values in `[-1, 1]`. -/
-theorem angleTorusHeight_mem_Icc (y : 𝕋) : angleTorusHeight y ∈ Icc (-1) 1 := by
-  obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
-  rw [angleTorusHeight_mk]
-  exact ⟨neg_one_le_cos x.1, cos_le_one x.1⟩
-
-/-- The image of `(θ, φ)` is a critical point of the height `cos θ` exactly when `sin θ = 0`. -/
-theorem mfderiv_angleTorusHeight_mk_eq_zero_iff (x : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) angleTorusHeight (q x) = 0 ↔ sin x.1 = 0 := by
-  have hd (v : ℝ × ℝ) : mvfderiv 𝓘(ℝ, ℝ × ℝ) angleTorusHeight (q x) v = -sin x.1 * v.1 := by
-    rw [mvfderiv_angleTorusHeight_mk, ((hasFDerivAt_fst (p := x)).cos).fderiv]
-    simp
-  rw [← mvfderiv_eq_zero_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ContinuousLinearMap.ext fun v ↦ (hd v).trans ?_⟩
-  · -- The zero map vanishes on `(1, 0)`; its tangent-space typing defeats `zero_apply`.
-    have h1 : mvfderiv 𝓘(ℝ, ℝ × ℝ) angleTorusHeight (q x) (1, 0) = 0 := by rw [h]; rfl
-    simpa [hd] using h1
-  · -- As above, `0 v = 0` holds by definition of the zero map on the tangent space.
-    rw [h, neg_zero, zero_mul]
-    rfl
-
-/-- **The critical circles.** The critical points of the height `cos θ` on the torus are the points
-of the maximum circle `cos θ = 1` and of the minimum circle `cos θ = -1`. -/
-theorem mfderiv_angleTorusHeight_eq_zero_iff (y : 𝕋) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) angleTorusHeight y = 0 ↔
-      angleTorusHeight y = 1 ∨ angleTorusHeight y = -1 := by
-  obtain ⟨x, rfl⟩ := _root_.Quotient.mk_surjective y
-  rw [mfderiv_angleTorusHeight_mk_eq_zero_iff, angleTorusHeight_mk, sin_eq_zero_iff_cos_eq]
 
 /-! ### The unstable and stable manifolds of the critical circles -/
 
