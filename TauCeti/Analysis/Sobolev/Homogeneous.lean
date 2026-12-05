@@ -16,7 +16,7 @@ public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.FourierCharDeriv
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution

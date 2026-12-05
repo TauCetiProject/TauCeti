@@ -32,6 +32,8 @@ multiplication-operator identities in `TauCeti/Analysis/Normed/Operator/Mul.lean
 
 * `TauCeti.Lie.exp_continuousCommutator_apply`: its operator exponential acts by conjugation.
 * `TauCeti.Lie.exp_continuousCommutator`: the corresponding equality of bounded operators.
+* `TauCeti.Lie.hasSum_iterate_continuousCommutator`: the adjoint series
+  `∑ₙ (n!)⁻¹ • (ad x)ⁿ y` sums to `exp x * y * exp (-x)`.
 * `TauCeti.Lie.continuousCommutator_toLinearMap`: its underlying linear map is Mathlib's
   `LieAlgebra.ad`.
 -/
@@ -43,6 +45,7 @@ noncomputable section
 namespace TauCeti.Lie
 
 open NormedSpace
+open scoped Nat
 
 section NonUnital
 
@@ -110,6 +113,16 @@ theorem exp_continuousCommutator (x : R) :
       ContinuousLinearMap.mulLeftRight ℝ R (exp x) (exp (-x)) := by
   ext y
   simp
+
+/-- **The adjoint series**: `exp x * y * exp (-x)` is the sum of the series
+`∑ₙ (n!)⁻¹ • (ad x)ⁿ y`, where `ad x` is the commutator operator `z ↦ x * z - z * x`. -/
+theorem hasSum_iterate_continuousCommutator (x y : R) :
+    HasSum (fun n ↦ (n !⁻¹ : ℝ) • (continuousCommutator ℝ x)^[n] y) (exp x * y * exp (-x)) := by
+  have h := (ContinuousLinearMap.apply ℝ R y).hasSum
+    (exp_series_hasSum_exp' (𝕂 := ℝ) (continuousCommutator ℝ x))
+  rw [ContinuousLinearMap.apply_apply, exp_continuousCommutator_apply] at h
+  convert h using 2 with n
+  rw [ContinuousLinearMap.apply_apply, smul_apply, FunLike.coe_pow_eq_iterate]
 
 end Complete
 

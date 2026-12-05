@@ -915,6 +915,27 @@ theorem cutoffPushforwardCLM_smulLeftDualCLM (ψ : C^∞⟮I, X; ℝ⟯) (χ : C
   ext x
   simp [smul_smul]
 
+/-- **The pushforward is additive in the cutoff**: pushing `T` forward with the cutoff
+`(ψ₁ + ψ₂) χ` is the sum of its pushforwards with the cutoffs `ψ₁ χ` and `ψ₂ χ`. -/
+theorem cutoffPushforwardCLM_add_mul (ψ₁ ψ₂ : C^∞⟮I, X; ℝ⟯) {χ : C^∞⟮I, X; ℝ⟯}
+    (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I G (Bundle.Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM ((ψ₁ + ψ₂) * χ) hχ.mul_left f T =
+      cutoffPushforwardCLM (ψ₁ * χ) hχ.mul_left f T +
+        cutoffPushforwardCLM (ψ₂ * χ) hχ.mul_left f T := by
+  rw [← cutoffPushforwardCLM_smulLeftDualCLM _ _ hχ, smulLeftDualCLM_add, _root_.add_apply, map_add,
+    cutoffPushforwardCLM_smulLeftDualCLM, cutoffPushforwardCLM_smulLeftDualCLM]
+
+/-- **The pushforward is additive in the cutoff**: pushing `T` forward with the cutoff
+`(∑ i ∈ s, ψ i) χ` is the sum of its pushforwards with the cutoffs `ψ i χ`. -/
+theorem cutoffPushforwardCLM_sum_mul {ι : Type*} (s : Finset ι) (ψ : ι → C^∞⟮I, X; ℝ⟯)
+    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
+    (T : BundleTest I G (Bundle.Trivial X G) →L_c[ℝ] W) :
+    cutoffPushforwardCLM ((∑ i ∈ s, ψ i) * χ) hχ.mul_left f T =
+      ∑ i ∈ s, cutoffPushforwardCLM (ψ i * χ) hχ.mul_left f T := by
+  rw [← cutoffPushforwardCLM_smulLeftDualCLM _ _ hχ, smulLeftDualCLM_sum, _root_.sum_apply, map_sum]
+  simp only [cutoffPushforwardCLM_smulLeftDualCLM]
+
 /-- **The projection formula**: multiplying the pushforward `f_* (χ T)` by a smooth function `g`
 on `Y` is pushing `T` forward with the cutoff `χ · (g ∘ f)`. -/
 theorem smulLeftDualCLM_cutoffPushforwardCLM (g : C^∞⟮J, Y; ℝ⟯) (χ : C^∞⟮I, X; ℝ⟯)
