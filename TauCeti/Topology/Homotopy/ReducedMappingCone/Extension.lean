@@ -119,8 +119,10 @@ theorem extensionTrack_incl (y : Y.carrier) (t : I) :
 @[simp]
 theorem extensionTrack_line (p : I × X.carrier) (t : I) :
     extensionTrack f h K (line f p) t = joinedLine f h K ((p.1 : ℝ) - t * (1 - p.1), p.2) := by
-  rw [extensionTrack, desc_line]
-  exact coneTrack_apply f h K p.1 p.2 t
+  -- `desc_line` leaves the cone homotopy applied to `p`; the underlying continuous map of that
+  -- homotopy is the projection `coneTrack f h K` of its structure literal.
+  rw [extensionTrack, desc_line, ← ContinuousMap.HomotopyWith.coe_toContinuousMap,
+    coneTrack_apply]
 
 /-- At time `0` the extension track of every point starts at its image under `h`. -/
 @[simp]
