@@ -23,7 +23,7 @@ linearized operators, from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` for 
 `1 ≤ q`, are onto with index one. For nonstationary `C³` trajectories of period one in `t` with
 essentially bounded coefficients, whose translation jets lie in `L^q`, the kernel of each is then
 the line spanned by its infinitesimal translation `∂s u` or `∂s v`
-(`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one`).
+(`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`).
 
 The gluing theorem parametrizes the Floer cylinders near the pre-glued map
 `w_R = TauCeti.Floer.preglue x u v R` by the kernel of `D_{w_R}`
@@ -149,12 +149,13 @@ private theorem exists_ne_zero_coprod_zero_apply_eq_zero (hq : q ≠ ∞)
           (W1p V q).subtypeL).coprod (0 : Unit →L[ℝ] Lp V q stripMeasure)) (ξ, ()) = 0 ∧
       FiniteDimensional ℝ ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) w).coprod (0 : Unit →L[ℝ] Lp V q stripMeasure)).ker := by
+  have hf := finrank_ker_floerSobolevOperator_eq_one hQ hi
   obtain ⟨ξ, hξ0, hξ, hspan⟩ :=
-    exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one ω hq hH hJ hw hper hF hM hj
-      hne (surjective_of_comp_eq_id hQ) hi
+    exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one ω hq hH hJ hw hper hF hM hj
+      hne hf
   have : FiniteDimensional ℝ
       (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).ker :=
-    .of_finrank_eq_succ (finrank_ker_floerSobolevOperator_eq_one hQ hi)
+    .of_finrank_eq_succ hf
   -- `ξ` spans the one-dimensional kernel, so it lies in it.
   refine ⟨ξ, hξ0, hξ, ?_, finiteDimensional_ker_coprod _ _⟩
   · have h : ξ ∈ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)

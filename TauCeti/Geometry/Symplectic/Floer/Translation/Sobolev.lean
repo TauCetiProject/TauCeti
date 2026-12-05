@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Translation.Kernel
-public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 
 /-!
@@ -40,9 +39,10 @@ On `W^{1,q}` for a finite exponent `1 ≤ q`, as used by the gluing theorem for 
 of the jet of `∂s u` lies in the kernel of `D_u : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` as soon as
 that jet lies in `L^q` on the strip and the coefficients of `D_u` are essentially bounded
 (`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`). If moreover `u` is
-not stationary and `D_u` is onto with index one, as for the trajectories counted by the Floer
-differential, the kernel of `D_u` is the line spanned by this class
-(`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one`).
+not stationary and the kernel of `D_u` is one-dimensional, as when `D_u` is onto with index one
+along the trajectories counted by the Floer differential, that kernel is the line spanned by this
+class
+(`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one`).
 
 This is the linear shadow of the translation action on Floer trajectories: the tangent line to the
 orbit of `u` under translation lies in the kernel of `D_u`, and for a regular index-one trajectory
@@ -210,14 +210,15 @@ theorem exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet (ω : SymplecticForm
   rw [h₁, h₃, Pi.zero_apply, h₂]
   exact floerJetCoeff_jet_fderiv_eq_zero ω hH hJ hu hF z
 
-/-- **The kernel along a regular index-one trajectory is the translation line.** Under the
-hypotheses of `TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`,
-suppose that `u` is not stationary, `∂s u ≠ 0` somewhere, and that the realization
-`D_u : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` is onto with index one. Then its kernel is the line
-spanned by the class of the jet of the infinitesimal translation `∂s u`. These are the
+/-- **A one-dimensional kernel is the translation line.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_coe_eq_toLp_jet`, suppose that `u` is
+not stationary, `∂s u ≠ 0` somewhere, and that the kernel of the realization
+`D_u : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` has dimension one. Then that kernel is the line
+spanned by the nonzero class of the jet of the infinitesimal translation `∂s u`. This applies when
+`D_u` is onto with index one (`ContinuousLinearMap.finrank_ker_eq_iff_index_eq`), as for the
 trajectories counted by the Floer differential: their moduli spaces are one-dimensional, and the
 translation action of `ℝ` accounts for the whole tangent space. -/
-theorem exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one (ω : SymplecticForm V)
+theorem exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one (ω : SymplecticForm V)
     {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) {H : ℝ → V → ℝ}
     (hH : ContDiff ℝ 2 (Function.uncurry H)) {J : ℝ → V → V →L[ℝ] V}
     (hJ : ContDiff ℝ 1 (Function.uncurry J)) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 3 u)
@@ -227,9 +228,8 @@ theorem exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one (ω : 
       stripMeasure)
     (hj : MemLp (jet fun z ↦ fderiv ℝ u z (1, 0)) q stripMeasure)
     (hne : ∃ z, fderiv ℝ u z (1, 0) ≠ 0)
-    (hsurj : Function.Surjective
-      (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
-    (hind : (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).index = 1) :
+    (hdim : Module.finrank ℝ
+      (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker = 1) :
     ∃ ξ : W1p V q, ξ ≠ 0 ∧ (ξ : Lp (V × V × V) q stripMeasure) =
         hj.toLp (jet fun z ↦ fderiv ℝ u z (1, 0)) ∧
       (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker =
@@ -246,8 +246,6 @@ theorem exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one (ω : 
     simpa only [StripSobolev.jet_apply, Pi.zero_apply, Prod.fst_zero] using
       congrArg Prod.fst h₁.symm
   -- The kernel has dimension one, so the line through `ξ` is all of it.
-  exact ⟨ξ, hξ0, hval, eq_span_singleton_of_mem_of_finrank_eq_one
-    ((ContinuousLinearMap.finrank_ker_eq_iff_index_eq (n := 1) _ hsurj).2
-      (by exact_mod_cast hind)) hξ hξ0⟩
+  exact ⟨ξ, hξ0, hval, eq_span_singleton_of_mem_of_finrank_eq_one hdim hξ hξ0⟩
 
 end TauCeti.SymplecticForm
