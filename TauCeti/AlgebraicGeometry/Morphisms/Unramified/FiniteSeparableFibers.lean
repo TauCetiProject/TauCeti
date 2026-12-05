@@ -129,7 +129,7 @@ theorem Scheme.Hom.isCoproductOfFiniteSeparableSpectra_of_formallyUnramified (f 
   simpa [Spec.algebraMap, hAlg, RingHom.algebraMap_toAlgebra] using (hφ x).symm
 
 /-- The spectrum map of a finite separable field extension satisfies the coproduct criterion. -/
-theorem IsCoproductOfFiniteSeparableSpectra.spec_algebraMap (K : Type u) [Field K] [Algebra k K]
+theorem IsCoproductOfFiniteSeparableSpectra.Spec_algebraMap (K : Type u) [Field K] [Algebra k K]
     [Module.Finite k K] [Algebra.IsSeparable k K] :
     IsCoproductOfFiniteSeparableSpectra (Spec.algebraMap k K) := by
   have h := (Spec.locallyOfFiniteType_and_formallyUnramified_algebraMap_iff k K).mpr
