@@ -298,9 +298,10 @@ end Torus
 
 section ToroidalQuantization
 
--- Opening `TauCeti.UnitAddTorus` also activates its scoped measure instances, the Haar probability
--- measure on each circle factor, for which the `L²` statements of the quantization hold.
 open MeasureTheory _root_.UnitAddTorus TauCeti.UnitAddTorus
+-- The scope `TauCeti.UnitAddTorus.Haar` makes the volume the Haar probability measure on each
+-- circle factor, for which the `L²` statements of the quantization hold.
+open scoped TauCeti.UnitAddTorus.Haar
 
 /-- The inclusion `C(𝕋ᵈ, ℂ) → L²(𝕋ᵈ)`. -/
 local notation "ι" => ContinuousMap.toLp (E := ℂ) 2 volume ℂ

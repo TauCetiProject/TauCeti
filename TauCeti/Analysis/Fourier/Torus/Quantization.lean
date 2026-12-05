@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Left quantization on the torus
@@ -19,7 +20,9 @@ trigonometric polynomials; here the symbol may depend on `x` and need not be bou
 
 For a symbol `b(k) e_ν(x)` with one spatial frequency `ν`, the formal adjoint of `Op(a)` for the
 `L²` pairing is the quantization of `conj (b (k - ν)) e_{-ν}(x)`: the frequency at which `b` is
-evaluated is shifted by `ν` (`TauCeti.UnitAddTorus.inner_quantize_smul_mFourier`).
+evaluated is shifted by `ν` (`TauCeti.UnitAddTorus.inner_quantize_smul_mFourier`). The `L²`
+statements use the product of the Haar probability measures on the circle factors as the volume,
+which `open scoped TauCeti.UnitAddTorus.Haar` provides.
 
 ## Main declarations
 
@@ -41,20 +44,12 @@ public section
 noncomputable section
 
 open MeasureTheory _root_.UnitAddTorus
-open scoped InnerProductSpace
+-- Mathlib states the orthonormality of the Fourier modes `UnitAddTorus.orthonormal_mFourier` for
+-- the product of the Haar probability measures on the circle factors, which this scope makes the
+-- volume. Users of the `L²` statements below open it too.
+open scoped InnerProductSpace TauCeti.UnitAddTorus.Haar
 
 namespace TauCeti.UnitAddTorus
-
--- Mathlib states the orthonormality of the Fourier modes `UnitAddTorus.orthonormal_mFourier` for
--- the product of the Haar probability measures on the circle factors, given by this instance.
--- It is scoped, together with the next instance, so that users of the `L²` statements below get
--- the same measure with `open scoped TauCeti.UnitAddTorus`.
-attribute [scoped instance 2000] instMeasureSpaceUnitAddCircle
-
--- Mathlib records that this measure is a probability measure only with a file-local instance.
-scoped instance torusQuantizationIsProbabilityMeasureVolume :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
 /-- The inclusion `C(𝕋ᵈ, ℂ) → L²(𝕋ᵈ)`. -/
 local notation "ι" => ContinuousMap.toLp (E := ℂ) 2 volume ℂ
