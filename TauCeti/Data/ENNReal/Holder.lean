@@ -22,8 +22,10 @@ supercritical exponents of planar Sobolev and Cauchy-transform estimates, while 
 conjugate to `p ≥ 2` is at most `2` and the exponent conjugate to `p < 2` is greater than `2`. An
 exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
 The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a
-Leibniz expansion of order `k` form a Hölder triple with `p`. For `p > 2`, the exponents `p` and
-`2p / (p - 2)` form a Hölder triple with `2`, and for `2 / q + θ = 1` so do `q` and `2 / θ`.
+Leibniz expansion of order `k` form a Hölder triple with `p`, and more generally the exponents
+`(a / (k p))⁻¹` and `((i - a) / (k p))⁻¹` form one with `(i / (k p))⁻¹`. For `p > 2`, the
+exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`, and for `2 / q + θ = 1` so do `q`
+and `2 / θ`.
 
 ## Main declarations
 
@@ -45,9 +47,13 @@ Leibniz expansion of order `k` form a Hölder triple with `p`. For `p > 2`, the 
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
+* `ENNReal.HolderTriple.natCast_mul_inv_div_of_le`: for `a ≤ i`, the triple
+  `((a / (k p))⁻¹, ((i - a) / (k p))⁻¹, (i / (k p))⁻¹)`.
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
   `q = (i / (k p))⁻¹` satisfies `k / q = i / p`, and equals the finite exponent `k p / i` for
   `i ≠ 0`.
+* `ENNReal.one_le_inv_natCast_mul_inv_div`: the exponent `(i / (k p))⁻¹` is at least `1` for
+  `i ≤ k` and `1 ≤ p`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
 * `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
@@ -98,6 +104,14 @@ theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} {j : ℕ} (hj : j ≠ 0) {i
   rw [h, ← ENNReal.coe_inv hij]
   congr 1
   field_simp
+
+/-- The exponent `(i / (k p))⁻¹` is at least `1` for `i ≤ k` and `1 ≤ p`. -/
+theorem one_le_inv_natCast_mul_inv_div {p : ℝ≥0∞} (hp : 1 ≤ p) {k i : ℕ} (hik : i ≤ k) :
+    1 ≤ ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := by
+  rw [ENNReal.one_le_inv]
+  refine ENNReal.div_le_of_le_mul ?_
+  rw [one_mul, ← mul_one (k : ℝ≥0∞)]
+  exact mul_le_mul' (by exact_mod_cast hik) (ENNReal.inv_le_one.2 hp)
 
 end ENNReal
 
@@ -174,6 +188,15 @@ theorem natCast_mul_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ} 
   rw [inv_inv, inv_inv, ENNReal.div_add_div_same, ← add_mul, ← Nat.cast_add,
     Nat.add_sub_cancel' hi, mul_comm, ENNReal.mul_div_cancel_right (by exact_mod_cast hk)
     (by simp)]
+
+/-- The exponents `(a / (k p))⁻¹` and `((i - a) / (k p))⁻¹`, `a ≤ i`, form a Hölder triple with
+`(i / (k p))⁻¹`: their reciprocals add up to `i / (k p)`. -/
+theorem natCast_mul_inv_div_of_le {p : ℝ≥0∞} {k a i : ℕ} (hai : a ≤ i) :
+    HolderTriple ((a : ℝ≥0∞) * p⁻¹ / k)⁻¹ (((i - a : ℕ) : ℝ≥0∞) * p⁻¹ / k)⁻¹
+      ((i : ℝ≥0∞) * p⁻¹ / k)⁻¹ := by
+  constructor
+  rw [inv_inv, inv_inv, inv_inv, ENNReal.div_add_div_same, ← add_mul, ← Nat.cast_add,
+    Nat.add_sub_cancel' hai]
 
 /-- For `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`: their
 reciprocals add up to `1 / 2`. -/
