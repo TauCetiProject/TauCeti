@@ -16,7 +16,6 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Update
 import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 import TauCeti.Topology.Homotopy.DeformationRetract
 
@@ -140,21 +139,19 @@ theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X [Finite ι]
     {L : ℙ ℂ (Fin (n + 1) → ℂ)} (hL : L ∈ complexProjectiveZeroLocus p) :
     Surjective (jacobiMatrixAt p L.rep).mulVec := by
   cases nonempty_fintype ι
-  by_cases hi : L ∈ Projectivization.affineOpen i
-  · -- Off the hyperplane, read the rank in the affine chart `i`.
-    have ha := (mem_complexProjectiveZeroLocus_iff_eval_affineChart hp hi).1 hL
-    have h := hrank _ (mem_affineZeroLocus.2 ha)
-    rw [Matrix.mulVec_surjective_iff_rank_eq_card, rank_jacobiMatrixAt_dehomogenize i hp ha,
-      ← Matrix.mulVec_surjective_iff_rank_eq_card] at h
-    refine (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp L.rep_ne_zero
-      (Fin.insertNth_one_ne_zero i _) ?_).2 h
-    rw [Projectivization.mk_rep, ← Projectivization.affineChart_symm_apply,
-      (Projectivization.affineChart i).left_inv
-        (by rwa [Projectivization.affineChart_source])]
-  · -- On the hyperplane, the rows of `p` are among the rows of the enlarged family.
-    refine mulVec_surjective_jacobiMatrixAt_of_sumElim (htrans L ?_)
-    rw [complexProjectiveZeroLocus_sumElim, complexProjectiveZeroLocus_X]
-    exact ⟨hL, hi⟩
+  refine mulVec_surjective_jacobiMatrixAt_rep_of_sumElim (fun L hL hq ↦ ?_) htrans hL
+  -- Off the hyperplane, read the rank in the affine chart `i`.
+  have hi : L ∈ Projectivization.affineOpen i := by
+    rwa [complexProjectiveZeroLocus_X, Set.mem_compl_iff, not_not] at hq
+  have ha := (mem_complexProjectiveZeroLocus_iff_eval_affineChart hp hi).1 hL
+  have h := hrank _ (mem_affineZeroLocus.2 ha)
+  rw [Matrix.mulVec_surjective_iff_rank_eq_card, rank_jacobiMatrixAt_dehomogenize i hp ha,
+    ← Matrix.mulVec_surjective_iff_rank_eq_card] at h
+  refine (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp L.rep_ne_zero
+    (Fin.insertNth_one_ne_zero i _) ?_).2 h
+  rw [Projectivization.mk_rep, ← Projectivization.affineChart_symm_apply,
+    (Projectivization.affineChart i).left_inv
+      (by rwa [Projectivization.affineChart_source])]
 
 /-- Joining two homogeneous families gives a homogeneous family. -/
 private theorem isHomogeneous_sumElim (hp : ∀ m, (p m).IsHomogeneous (d m))
@@ -279,26 +276,6 @@ theorem exists_isOpen_homotopyEquiv_complexProjectiveZeroLocus_notMem_affineOpen
 section LinearHyperplane
 
 variable {ℓ : Fin (n + 1) → ℂ}
-
-/-- **A hyperplane is a coordinate hyperplane after a linear change of coordinates.** For a
-nonzero linear form `ℓ`, some linear automorphism `φ` of `ℂⁿ⁺¹` maps the hyperplane `{ℓ = 0}` onto
-a coordinate hyperplane `{x_i = 0}`, the complement of the standard affine open `U_i`: replace the
-coordinate `i`, where `ℓ i ≠ 0`, by `ℓ`. -/
-private theorem exists_mapProjectivization_notMem_affineOpen_iff (hℓ : ℓ ≠ 0) :
-    ∃ (i : Fin (n + 1)) (φ : (Fin (n + 1) → ℂ) ≃L[ℂ] Fin (n + 1) → ℂ),
-      ∀ L : ℙ ℂ (Fin (n + 1) → ℂ), φ.mapProjectivization L ∉ Projectivization.affineOpen i ↔
-        L ∈ complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hℓ
-  obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_pi_update_equiv
-    (LinearMap.toContinuousLinearMap (dotProductBilin ℂ ℂ ℓ)) i
-    (by simpa using hi.isUnit) (continuous_id.mul continuous_const)
-  have hφi (v : Fin (n + 1) → ℂ) : φ v i = ℓ ⬝ᵥ v := by
-    rw [← ContinuousLinearEquiv.coe_coe, hφ]
-    simp
-  refine ⟨i, φ, fun L ↦ ?_⟩
-  rw [mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff, ← hφi]
-  conv_lhs => rw [← L.mk_rep, φ.mapProjectivization_mk, Projectivization.mk_mem_affineOpen_iff,
-    not_not]
 
 /-- **A high-index Morse function off a hyperplane section.** Let `X` be the zero locus of a
 homogeneous family `p` whose cone Jacobian is onto at every point, and let `ℓ ≠ 0` be a linear

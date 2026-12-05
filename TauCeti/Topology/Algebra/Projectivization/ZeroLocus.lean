@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 public import TauCeti.Topology.Algebra.MvPolynomial.HomogeneousSubmodule
 public import TauCeti.Topology.Algebra.Projectivization
 
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Update
+
 /-!
 # Projective zero loci and their incidence variety are closed
 
@@ -42,6 +44,8 @@ families of zero loci cut out by equations of full Jacobian rank everywhere.
 For homogeneous equations, the standard affine chart where coordinate `i` is nonzero restricts to
 a homeomorphism from the part of the zero locus outside the hyperplane `{x_i = 0}` onto the
 affine zero locus of the dehomogenized equations.
+If the zero locus is smooth, so is its affine part. Any hyperplane `{ℓ = 0}` is carried onto a
+coordinate hyperplane by a linear automorphism of `ℂⁿ⁺¹`.
 
 ## Main definitions
 
@@ -69,6 +73,10 @@ affine zero locus of the dehomogenized equations.
 * `TauCeti.complexProjectiveZeroLocusAffineOpenHomeomorph`: the affine chart identifies the part
   of a homogeneous zero locus outside a coordinate hyperplane with the affine zero locus of the
   dehomogenized equations.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_dehomogenize`: the affine part of a smooth projective
+  zero locus in each standard chart is a smooth affine complete intersection.
+* `TauCeti.exists_mapProjectivization_notMem_affineOpen_iff`: a linear automorphism carries any
+  hyperplane `{ℓ = 0}` onto a coordinate hyperplane.
 
 ## References
 
@@ -337,6 +345,53 @@ theorem coe_complexProjectiveZeroLocusAffineOpenHomeomorph_symm_apply
     ((complexProjectiveZeroLocusAffineOpenHomeomorph hp i).symm z : ℙ ℂ (Fin (n + 1) → ℂ)) =
       (Projectivization.affineChart i).symm z := by
   simp [complexProjectiveZeroLocusAffineOpenHomeomorph]
+
+/-- In the standard affine chart `i`, the cone Jacobian of a smooth projective zero locus is onto
+at the chart representative `insertNth i 1 a` of each point. -/
+private theorem mulVec_surjective_jacobiMatrixAt_insertNth (hp : ∀ k, (p k).IsHomogeneous (d k))
+    (hrank : ∀ L ∈ complexProjectiveZeroLocus p, (jacobiMatrixAt p L.rep).mulVec.Surjective)
+    (i : Fin (n + 1)) {a : Fin n → ℂ} (ha : a ∈ affineZeroLocus fun k ↦ dehomogenize i (p k)) :
+    (jacobiMatrixAt p (i.insertNth 1 a)).mulVec.Surjective := by
+  have hmem : Projectivization.mk ℂ _ (Fin.insertNth_one_ne_zero i a) ∈
+      complexProjectiveZeroLocus p :=
+    (complexProjectiveZeroLocus_mk_insertNth_iff hp i a).2 (mem_affineZeroLocus.1 ha)
+  exact (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp (Projectivization.rep_ne_zero _)
+    (Fin.insertNth_one_ne_zero i a) (Projectivization.mk_rep _)).1 (hrank _ hmem)
+
+/-- **The affine part of a smooth projective zero locus is smooth.** If the cone Jacobian of a
+homogeneous family `p` is onto at every point of its projective zero locus, then in each standard
+affine chart `i` the Jacobian of the dehomogenized equations is onto at every point of their affine
+zero locus. -/
+theorem mulVec_surjective_jacobiMatrixAt_dehomogenize [Finite ι]
+    (hp : ∀ k, (p k).IsHomogeneous (d k))
+    (hrank : ∀ L ∈ complexProjectiveZeroLocus p, (jacobiMatrixAt p L.rep).mulVec.Surjective)
+    (i : Fin (n + 1)) {a : Fin n → ℂ} (ha : a ∈ affineZeroLocus fun k ↦ dehomogenize i (p k)) :
+    (jacobiMatrixAt (fun k ↦ dehomogenize i (p k)) a).mulVec.Surjective := by
+  have := Fintype.ofFinite ι
+  rw [Matrix.mulVec_surjective_iff_rank_eq_card,
+    rank_jacobiMatrixAt_dehomogenize i hp (mem_affineZeroLocus.1 ha),
+    ← Matrix.mulVec_surjective_iff_rank_eq_card]
+  exact mulVec_surjective_jacobiMatrixAt_insertNth hp hrank i ha
+
+/-- **A hyperplane is a coordinate hyperplane after a linear change of coordinates.** For a
+nonzero linear form `ℓ`, some linear automorphism `φ` of `ℂⁿ⁺¹` maps the hyperplane `{ℓ = 0}` onto
+a coordinate hyperplane `{x_i = 0}`, the complement of the standard affine open `U_i`: replace the
+coordinate `i`, where `ℓ i ≠ 0`, by `ℓ`. -/
+theorem exists_mapProjectivization_notMem_affineOpen_iff {ℓ : Fin (n + 1) → ℂ} (hℓ : ℓ ≠ 0) :
+    ∃ (i : Fin (n + 1)) (φ : (Fin (n + 1) → ℂ) ≃L[ℂ] Fin (n + 1) → ℂ),
+      ∀ L : ℙ ℂ (Fin (n + 1) → ℂ), φ.mapProjectivization L ∉ Projectivization.affineOpen i ↔
+        L ∈ complexProjectiveZeroLocus (Matrix.replicateRow Unit ℓ).toMvPolynomial := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hℓ
+  obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_pi_update_equiv
+    (LinearMap.toContinuousLinearMap (dotProductBilin ℂ ℂ ℓ)) i
+    (by simpa using hi.isUnit) (continuous_id.mul continuous_const)
+  have hφi (v : Fin (n + 1) → ℂ) : φ v i = ℓ ⬝ᵥ v := by
+    rw [← ContinuousLinearEquiv.coe_coe, hφ]
+    simp
+  refine ⟨i, φ, fun L ↦ ?_⟩
+  rw [mem_complexProjectiveZeroLocus_replicateRow_toMvPolynomial_iff, ← hφi]
+  conv_lhs => rw [← L.mk_rep, φ.mapProjectivization_mk, Projectivization.mk_mem_affineOpen_iff,
+    not_not]
 
 end AffineChart
 

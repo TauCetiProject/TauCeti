@@ -8,13 +8,13 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
-public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.RegularValue.Polynomial
 import TauCeti.Geometry.Manifold.Sard.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Differentiable
+import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 
 /-!
 # Generic hyperplanes are transverse to a smooth projective zero locus
@@ -49,8 +49,6 @@ the scaling map `(t, a) ↦ t • insertNth i 1 a` gives the null exceptional se
 
 ## Main results
 
-* `TauCeti.mulVec_surjective_jacobiMatrixAt_dehomogenize`: the affine part of `X` in each standard
-  chart is a smooth affine complete intersection.
 * `TauCeti.forall_mem_mulVec_surjective_jacobiMatrixAt_sumElim_iff`: `H_ℓ` is transverse to `X`
   exactly when `ℓ` is not a combination of the gradients of the equations at any point of
   `X ∩ H_ℓ`.
@@ -79,33 +77,6 @@ open scoped LinearAlgebra.Projectivization Manifold ContDiff Matrix
 namespace TauCeti
 
 variable {n : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin (n + 1)) ℂ} {d : ι → ℕ}
-
-/-- In the standard affine chart `i`, the cone Jacobian of a smooth projective zero locus is onto
-at the chart representative `insertNth i 1 a` of each point. -/
-private theorem mulVec_surjective_jacobiMatrixAt_insertNth (hp : ∀ k, (p k).IsHomogeneous (d k))
-    (hrank : ∀ L ∈ complexProjectiveZeroLocus p, (jacobiMatrixAt p L.rep).mulVec.Surjective)
-    (i : Fin (n + 1)) {a : Fin n → ℂ} (ha : a ∈ affineZeroLocus fun k ↦ dehomogenize i (p k)) :
-    (jacobiMatrixAt p (i.insertNth 1 a)).mulVec.Surjective := by
-  have hmem : Projectivization.mk ℂ _ (Fin.insertNth_one_ne_zero i a) ∈
-      complexProjectiveZeroLocus p :=
-    (complexProjectiveZeroLocus_mk_insertNth_iff hp i a).2 (mem_affineZeroLocus.1 ha)
-  exact (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp (Projectivization.rep_ne_zero _)
-    (Fin.insertNth_one_ne_zero i a) (Projectivization.mk_rep _)).1 (hrank _ hmem)
-
-/-- **The affine part of a smooth projective zero locus is smooth.** If the cone Jacobian of a
-homogeneous family `p` is onto at every point of its projective zero locus, then in each standard
-affine chart `i` the Jacobian of the dehomogenized equations is onto at every point of their affine
-zero locus. -/
-theorem mulVec_surjective_jacobiMatrixAt_dehomogenize [Finite ι]
-    (hp : ∀ k, (p k).IsHomogeneous (d k))
-    (hrank : ∀ L ∈ complexProjectiveZeroLocus p, (jacobiMatrixAt p L.rep).mulVec.Surjective)
-    (i : Fin (n + 1)) {a : Fin n → ℂ} (ha : a ∈ affineZeroLocus fun k ↦ dehomogenize i (p k)) :
-    (jacobiMatrixAt (fun k ↦ dehomogenize i (p k)) a).mulVec.Surjective := by
-  have := Fintype.ofFinite ι
-  rw [Matrix.mulVec_surjective_iff_rank_eq_card,
-    rank_jacobiMatrixAt_dehomogenize i hp (mem_affineZeroLocus.1 ha),
-    ← Matrix.mulVec_surjective_iff_rank_eq_card]
-  exact mulVec_surjective_jacobiMatrixAt_insertNth hp hrank i ha
 
 /-- The combinations `c ᵥ* J_p(insertNth i 1 a)` of the gradients depend holomorphically on the
 chart coordinate `a` and the coefficients `c`. -/
@@ -137,17 +108,15 @@ private theorem volume_setOf_exists_vecMul_jacobiMatrixAt_insertNth_eq_zero [Fin
     volume {ℓ : Fin (n + 1) → ℂ | ∃ a ∈ affineZeroLocus fun k ↦ dehomogenize i (p k),
       ∃ c : ι → ℂ, c ᵥ* jacobiMatrixAt p (i.insertNth 1 a) = ℓ} = 0 := by
   set Z := affineZeroLocus fun k ↦ dehomogenize i (p k)
-  have hsurj (a : Fin n → ℂ) (ha : a ∈ Z) :=
-    mulVec_surjective_jacobiMatrixAt_insertNth hp hrank i ha
   have hZ : ∀ a ∈ Z, (jacobiMatrixAt (fun k ↦ dehomogenize i (p k)) a).mulVec.Surjective :=
     fun _ ha ↦ mulVec_surjective_jacobiMatrixAt_dehomogenize hp hrank i ha
   rcases Z.eq_empty_or_nonempty with hZe | ⟨a₀, ha₀⟩
   · simp [hZe]
   -- A nonempty smooth zero locus has fewer equations than variables.
   have hcard : Fintype.card ι ≤ n := by
-    have := card_lt_card_of_mulVec_surjective_jacobiMatrixAt hp (Fin.insertNth_one_ne_zero i a₀)
-      (fun k ↦ by rw [← eval_dehomogenize]; exact mem_affineZeroLocus.1 ha₀ k) (hsurj a₀ ha₀)
-    simpa [Nat.lt_succ_iff] using this
+    have := (Matrix.mulVec_surjective_iff_rank_eq_card.1 (hZ a₀ ha₀)).symm.trans_le
+      (Matrix.rank_le_card_width _)
+    simpa using this
   let := affineZeroLocusChartedSpace hZ
   have := isManifold_affineZeroLocus hZ ∞
   have : IsManifold 𝓘(ℝ, Fin (Fintype.card (Fin n) - Fintype.card ι) → ℂ) 1 Z :=
