@@ -312,6 +312,15 @@ theorem exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction
   have hss : s' = -s := by omega
   exact ⟨y, s, hs, fun e r ↦ by rw [h, hss, smul_sub, neg_smul, sub_eq_add_neg]⟩
 
+/-- Evaluating an integer multiple of a dual map at a vector that the map sends to a multiple of
+`u`. The fibres of the dual system below are the dual modules only after unfolding the permutation
+system, so this computation is stated for abstract modules and applied by unification. -/
+private lemma eval_zsmul_dualMap_of_eq_zsmul {S M N : Type} [CommRing S] [AddCommGroup M]
+    [Module S M] [AddCommGroup N] [Module S N] (z s : ℤ) (A : M →ₗ[S] N) (φ : Module.Dual S N)
+    {a : M} {u : N} (hA : A a = s • u) :
+    Module.Dual.eval S M a (z • A.dualMap φ) = (z * s) • φ u := by
+  simp [hA, mul_smul]
+
 section OrientationTwist
 
 variable (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
@@ -382,14 +391,8 @@ theorem exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_one_projectiveMomentF
     rcases hs with rfl | rfl <;> simp
   · rw [IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual 𝔬 hf o' _
       (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf))]
-    -- The fibres of the dual system are the dual modules only after unfolding the permutation
-    -- system, so the computation is done for an abstract dual map and applied by unification.
-    have key {M N : Type} [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N] (z : ℤ)
-        (A : M →ₗ[S] N) (φ : Module.Dual S N) {a : M} {u v : N} (hA : A a = s • (u - v)) :
-        Module.Dual.eval S M a (z • A.dualMap φ) =
-          (z * s) • (Module.Dual.eval S N u φ - Module.Dual.eval S N v φ) := by
-      simp [hA, mul_smul]
-    exact key _ _ _ (h e r)
+    exact (eval_zsmul_dualMap_of_eq_zsmul _ _ _ _ (h e r)).trans
+      (congrArg _ (map_sub _ _ _))
 
 include hXε in
 /-- **The differential from the saddle of `-f` on `ℝℙ²`, twisted by the orientation system, is
@@ -447,14 +450,8 @@ theorem exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_two_projectiveMomentF
     rcases hs with rfl | rfl <;> simp
   · rw [IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg_dual 𝔬 hf o' _
       (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf))]
-    -- The fibres of the dual system are the dual modules only after unfolding the permutation
-    -- system, so the computation is done for an abstract dual map and applied by unification.
-    have key {M N : Type} [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N] (z : ℤ)
-        (A : M →ₗ[S] N) (φ : Module.Dual S N) {a : M} {u v : N} (hA : A a = s • (u + v)) :
-        Module.Dual.eval S M a (z • A.dualMap φ) =
-          (z * s) • (Module.Dual.eval S N u φ + Module.Dual.eval S N v φ) := by
-      simp [hA, mul_smul]
-    exact key _ _ _ (h e r)
+    exact (eval_zsmul_dualMap_of_eq_zsmul _ _ _ _ (h e r)).trans
+      (congrArg _ (map_add _ _ _))
 
 include hXε in
 /-- **The forms killed by the twisted differential from the maximum of `-f`.** With `p`, `q` the
@@ -514,7 +511,7 @@ theorem twistedMorseBoundaryMap_neg_dual_eq_zero_iff_projectiveMomentFunction_re
     refine Finsupp.lhom_ext fun e r ↦ (h c e r).trans ?_
     -- The right side is the zero form evaluated at `[e]`.
     rw [hinv, sub_self, smul_zero]
-    rfl
+    exact (map_zero (Module.Dual.eval S _ (Finsupp.single e r))).symm
 
 include hXε in
 /-- **The class `(1 + t)e₂` of the twisted complex.** With `p`, `q` the saddle and the minimum of
