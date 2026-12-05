@@ -8,6 +8,7 @@ module
 public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.Quotients
 public import TauCeti.Order.PrimeIdeal
+public import TauCeti.SetTheory.Forcing.BName.Mixing
 public import TauCeti.SetTheory.Forcing.BName.Truth
 
 /-!
@@ -33,6 +34,11 @@ Fullness is what makes the quantifier step work: an ultrafilter that contains a 
 `⨆ d, b d` need not contain any of the `b d`, because nothing forces it to select a witness from an
 infinite join, but if the supremum equals one of its terms `b d₀` then `b d₀` is in the filter.
 
+Fullness is supplied by the maximum principle (`TauCeti.Forcing.BName.exists_mem_eq_biSup`): when
+`B` is no larger than the child-index universe, every domain of names closed under mixtures along
+disjoint coefficients is full, the witness of an existential formula being constructed as a
+mixture. In particular the universe of all names is full.
+
 For an ultrafilter and a full domain, the filter quotient turns a Boolean-valued model of set
 theory into an ordinary structure satisfying exactly the sentences whose Boolean values lie in the
 ultrafilter. For a filter that is not prime, only the quotient structure and the atomic case
@@ -50,6 +56,9 @@ ultrafilter. For a filter that is not prime, only the quotient structure and the
 * `TauCeti.Forcing.BName.IsFull D`: fullness of a domain of names, with
   `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iSup` and
   `TauCeti.Forcing.BName.IsFull.exists_truth_eq_iInf` for formulas with arbitrary free variables.
+* `TauCeti.Forcing.BName.isFull_of_forall_mix_mem`: over a small complete Boolean algebra, a
+  domain closed under mixtures along disjoint coefficients is full, by the maximum principle; in
+  particular the universe of all names is full (`TauCeti.Forcing.BName.isFull_univ`).
 * `TauCeti.Forcing.BName.FilterQuotient.realize_mk_iff_truth_mem`: **Łoś's theorem**, for a full
   domain and a prime filter of a complete Boolean algebra, formula by formula; its forms for
   formulas and sentences are `TauCeti.Forcing.BName.FilterQuotient.realize_formula_mk_iff` and
@@ -239,6 +248,28 @@ theorem IsFull.exists_truth_eq_iInf (hD : IsFull D) (φ : Language.set.BoundedFo
   obtain ⟨d, hd⟩ := hD.exists_truth_eq_iSup φ.not v xs
   refine ⟨d, compl_injective ?_⟩
   simpa only [truth_not, compl_iInf] using hd
+
+open Function in
+/-- **Fullness from the maximum principle.** Over a `w`-small complete Boolean algebra, a set `D`
+of names that contains the mixtures of its members along pairwise disjoint coefficients is full:
+it attains the Boolean value of each existential formula with parameters from `D`. -/
+theorem isFull_of_forall_mix_mem [Small.{w} B]
+    (hD : ∀ (ι : Type w) (b : ι → B) (x : ι → BName.{v, w} B),
+      Pairwise (Disjoint on b) → (∀ i, x i ∈ D) → mix b x ∈ D) : IsFull D := by
+  intro n φ xs
+  -- The Boolean value of `φ(xs, x)` for `x ∈ D`, extended by `⊥` off `D`.
+  let ψ : BName.{v, w} B → B := fun x ↦ ⨆ hx : x ∈ D, truth D φ id (Fin.snoc xs ⟨x, hx⟩)
+  have hψ (x : D) : ψ x = truth D φ id (Fin.snoc xs x) := iSup_pos x.property
+  obtain ⟨x, hx, hmax⟩ := exists_mem_eq_biSup hD (φ := ψ) fun x hx y hy ↦ by
+    rw [hψ ⟨x, hx⟩, hψ ⟨y, hy⟩]
+    exact inf_truth_le_truth φ (fun _ ↦ by simp) fun i ↦ by cases i using Fin.lastCases <;> simp
+  refine ⟨⟨x, hx⟩, ?_⟩
+  rw [← hψ, hmax, iSup_subtype']
+  exact iSup_congr hψ
+
+/-- Over a `w`-small complete Boolean algebra, the universe of all names is full. -/
+theorem isFull_univ [Small.{w} B] : IsFull (Set.univ : Set (BName.{v, w} B)) :=
+  isFull_of_forall_mix_mem fun _ _ _ _ _ ↦ Set.mem_univ _
 
 namespace FilterQuotient
 
