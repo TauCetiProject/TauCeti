@@ -15,9 +15,9 @@ Over a nontrivially normed field, the Kronecker product `ContinuousLinearMap.kro
 operators on finite coordinates is bounded by `‖f‖ * ‖g‖` for the supremum norms
 (`ContinuousLinearMap.norm_kronecker_le`). Hence it is the continuous bilinear map
 `ContinuousLinearMap.kroneckerL`, and continuous families of operators have continuous
-Kronecker products (`Continuous.clm_kronecker`, `ContinuousOn.clm_kronecker`). The field need
-not be complete. This continuity makes Kronecker products of continuous transition maps the
-transition maps of a vector-bundle core.
+Kronecker products (`Continuous.clm_kronecker`, `ContinuousOn.clm_kronecker`,
+`ContinuousAt.clm_kronecker`). The field need not be complete. This continuity makes Kronecker
+products of continuous transition maps the transition maps of a vector-bundle core.
 
 Over any normed field `𝕜` (without assuming nontriviality of the norm or completeness),
 `ContinuousLinearEquiv.finProdCLM` identifies `Fin (m * n) → 𝕜` with
@@ -78,6 +78,13 @@ set. -/
 theorem ContinuousOn.clm_kronecker {s : Set X} (hf : ContinuousOn f s)
     (hg : ContinuousOn g s) : ContinuousOn (fun x ↦ (f x).kronecker (g x)) s :=
   (ContinuousLinearMap.kroneckerL 𝕜 m n m' n').continuous₂.comp_continuousOn (hf.prodMk hg)
+
+/-- The Kronecker product of two operator families continuous at a point is continuous at that
+point. -/
+@[fun_prop]
+theorem ContinuousAt.clm_kronecker {x : X} (hf : ContinuousAt f x) (hg : ContinuousAt g x) :
+    ContinuousAt (fun y ↦ (f y).kronecker (g y)) x :=
+  (ContinuousLinearMap.kroneckerL 𝕜 m n m' n').continuous₂.continuousAt.comp (hf.prodMk hg)
 
 /-- The Kronecker product of two continuous operator families is continuous. -/
 @[fun_prop]

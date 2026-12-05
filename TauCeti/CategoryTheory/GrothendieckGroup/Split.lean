@@ -316,6 +316,11 @@ lemma liftEquiv_apply (a : AdditiveInvariant C G) : liftEquiv a = lift a := (rfl
 lemma liftEquiv_symm_apply_obj (f : SplitK0 C →+ G) (X : C) :
     ((liftEquiv (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
 
+/-- Lifting the invariant `X ↦ f [X]` of an additive homomorphism `f` gives back `f`. -/
+@[simp]
+lemma lift_liftEquiv_symm (f : SplitK0 C →+ G) : lift (liftEquiv.symm f) = f :=
+  liftEquiv.apply_symm_apply f
+
 variable (C) in
 /-- The class map `X ↦ [X]`, as a biproduct-additive invariant valued in split `K₀` itself. -/
 noncomputable def ofInvariant : AdditiveInvariant C (SplitK0 C) where
