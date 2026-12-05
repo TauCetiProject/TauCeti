@@ -74,6 +74,14 @@ theorem coe_smul (g : G) (K : CompactOpens α) :
 theorem mem_smul_iff_inv_smul_mem {g : G} {K : CompactOpens α} {x : α} : x ∈ g • K ↔ g⁻¹ • x ∈ K :=
   Set.mem_smul_set_iff_inv_smul_mem
 
+@[simp]
+theorem smul_bot (g : G) : g • (⊥ : CompactOpens α) = ⊥ :=
+  SetLike.coe_injective (by simp)
+
+@[simp]
+theorem smul_sup (g : G) (K L : CompactOpens α) : g • (K ⊔ L) = g • K ⊔ g • L :=
+  SetLike.coe_injective (by simp [Set.smul_set_union])
+
 /-- Exchanging the factors of a translate of a compact open set in a product of groups:
 `(x • K).swap = x.swap • K.swap`. -/
 @[simp]
