@@ -15,9 +15,6 @@ import TauCeti.GroupTheory.Index.Two
 import TauCeti.RingTheory.Henselian.Basic
 -- Proof-only: units and the maximal ideal of a local ring with principal maximal ideal.
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
--- Proof-only: a root of a quadratic with unit discriminant is simple.
--- Proof-only: simplicity of a residue root from the quadratic discriminant.
-import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!
 # Points with singular reduction: the index four case `Iₙ*`
@@ -272,42 +269,17 @@ private theorem exists_mem_farPoints_even [HenselianLocalRing v.valuationSubring
   set Wo := integralModel v.valuationSubring W
   obtain ⟨hp, -⟩ := stage_data v hϖ (h.isTateOddStage_zero_of_IStar)
   obtain ⟨-, hdisc⟩ := h.isTateEvenStage_of_IStar_two_mul_add_two
-  -- the discriminant `A₄² − 4 A₂ A₆` is a unit, so `2 A₂ z + A₄` is a unit at a root `z`
-  have hD : ¬ ϖ ∣ discrim A₂ A₄ A₆ := by
-    rw [discrim]
+  -- the discriminant `A₄² − 4 A₂ A₆` is `(a₄² − 4 a₂ a₆) / ϖ^(2k+6)`, a unit
+  have hD : ¬ ϖ ∣ A₄ ^ 2 - 4 * A₂ * A₆ := by
     rintro ⟨e, he⟩
     exact hdisc ⟨e, by rw [discrim, h₂, h₄, h₆]; linear_combination ϖ ^ (2 * k + 6) * he⟩
-  have hsimple (z : v.valuationSubring) (hz : ϖ ∣ A₂ * z ^ 2 + A₄ * z + A₆) :
-      IsUnit (2 * A₂ * z + A₄) :=
-    (isUnit_iff_not_dvd hϖ).2
-      (TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim hD (by rwa [← sq]))
-  -- the cubic `ϖ^(k+1) T³ + A₂ T² + A₄ T + A₆` and its derivative
-  set f : v.valuationSubring[X] := C (ϖ ^ (k + 1)) * X ^ 3 + C A₂ * X ^ 2 + C A₄ * X + C A₆ with hf
-  have heval (z : v.valuationSubring) :
-      f.eval z = ϖ * (ϖ ^ k * z ^ 3) + (A₂ * z ^ 2 + A₄ * z + A₆) := by
-    simp only [hf, eval_add, eval_mul, eval_pow, eval_C, eval_X]
-    ring
-  have hder (z : v.valuationSubring) :
-      f.derivative.eval z = 2 * A₂ * z + A₄ + ϖ * (3 * ϖ ^ k * z ^ 2) := by
-    simp only [hf, derivative_add, derivative_C_mul_X_pow, derivative_C_mul_X, derivative_C,
-      eval_add, eval_mul, eval_C, eval_pow, eval_X, eval_zero]
-    push_cast
-    ring
   obtain ⟨X₀, rfl⟩ := residue_surjective t
   have hX₀ : ϖ ∣ A₂ * X₀ ^ 2 + A₄ * X₀ + A₆ := by
     rw [← mem_maximalIdeal_iff_dvd hϖ, ← residue_eq_zero_iff]
     simpa using ht
-  have hderUnit : IsUnit (f.derivative.eval X₀) := by
-    rw [hder]
-    exact isUnit_add_of_dvd hϖ (hsimple X₀ hX₀) (dvd_mul_right _ _)
-  obtain ⟨X, hX, -⟩ := Polynomial.exists_isRoot_sub_mem f
-    (a₀ := X₀) (by rw [heval, mem_maximalIdeal_iff_dvd hϖ]; exact dvd_add (dvd_mul_right _ _) hX₀)
-    (hderUnit.map _)
-  have hroot := hX.eq_zero
-  rw [heval] at hroot
-  have hu : IsUnit (2 * A₂ * X + A₄ + ϖ * (3 * ϖ ^ k * X ^ 2)) :=
-    isUnit_add_of_dvd hϖ (hsimple X ⟨-(ϖ ^ k * X ^ 3), by linear_combination hroot⟩)
-      (dvd_mul_right _ _)
+  -- lift `X₀` to a root `X` of `ϖ^(k+1) T³ + A₂ T² + A₄ T + A₆`
+  obtain ⟨X, hroot, -, hu⟩ :=
+    TauCeti.HenselianLocalRing.exists_cubic_root_of_not_dvd_discrim hϖ (ϖ ^ k) hD hX₀
   -- the point `(ϖ^(k+2) X, 0)`
   have hns : Wo.toAffine.Nonsingular (ϖ ^ (k + 2) * X) 0 := by
     rw [nonsingular_iff']
