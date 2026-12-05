@@ -10,8 +10,6 @@ public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
