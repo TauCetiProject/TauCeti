@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 import Mathlib.NumberTheory.Cyclotomic.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -24,9 +25,6 @@ The field `E = ℚ(ι)` is the cyclotomic field of level `4`, in which `2` ramif
 `Q ∩ 𝓞 E` is ramified, so `I_Q` does not fix `E` pointwise
 (`TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup_iff`), and an element of `I_Q` moving `E`
 moves its generator `ι`.
-
-This is the ramified case of the first Check of `ArithmeticGaloisRepresentations` §2.1: in `ℚ(i)`,
-the inertia group of a prime above `p` acts nontrivially on `i` iff `p = 2`.
 -/
 
 public section
@@ -59,20 +57,15 @@ theorem exists_mem_inertiaGroup_apply_eq_neg (hι : ι ^ 2 = -1) [Q.IsPrime]
     rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, hp]
     norm_num
   -- so the prime `P = Q ∩ 𝓞 E` above it is ramified, as `E / ℚ` is Galois
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  have : (Q.comap (ringOfIntegersToIntegralClosure E)).LiesOver v.asIdeal :=
+    Ideal.comap_liesOver Q v.asIdeal _
   let P : HeightOneSpectrum (𝓞 E) :=
     { asIdeal := Q.comap (ringOfIntegersToIntegralClosure E)
       isPrime := Ideal.comap_isPrime _ Q
-      ne_bot := by
-        have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-        have : (Q.comap (ringOfIntegersToIntegralClosure E)).LiesOver v.asIdeal :=
-          Ideal.comap_liesOver Q v.asIdeal _
-        exact Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot _ }
-  have hPv : P.under (𝓞 ℚ) = v := by
-    ext1
-    have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-    have : P.asIdeal.LiesOver v.asIdeal :=
-      Ideal.comap_liesOver Q v.asIdeal (ringOfIntegersToIntegralClosure E)
-    exact (Ideal.over_def P.asIdeal v.asIdeal).symm
+      ne_bot := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot _ }
+  have hPv : P.under (𝓞 ℚ) = v :=
+    HeightOneSpectrum.ext (Ideal.over_def P.asIdeal v.asIdeal).symm
   have hram : ¬ Algebra.IsUnramifiedAt (𝓞 ℚ) P.asIdeal := by
     rw [← Chebotarev.under_notMem_ramifiedPrimes_iff_isUnramifiedAt, hPv, not_not]
     exact hv
@@ -80,26 +73,18 @@ theorem exists_mem_inertiaGroup_apply_eq_neg (hι : ι ^ 2 = -1) [Q.IsPrime]
   rw [← inertiaGroup_le_fixingSubgroup_iff E Q] at hram
   obtain ⟨σ, hσ, hσE⟩ := not_le_iff_exists_mem_notMem.mp hram
   refine ⟨σ, hσ, ?_⟩
-  -- `G_ℚ` is defined as `Gal(ℚ^alg/ℚ)`
+  -- `G_ℚ` is defined as `Gal(ℚ^alg/ℚ)`; fixing `E = ℚ(ι)` means fixing its generator `ι`
   let τ : Γ := σ
+  have hτ : τ ι ≠ ι := by
+    have hτE : τ ∉ E.fixingSubgroup := hσE
+    rwa [IntermediateField.fixingSubgroup_adjoin_simple, MulAction.mem_stabilizer_iff,
+      AlgEquiv.smul_def] at hτE
   have h2 : (τ ι) ^ 2 = ι ^ 2 := by
     rw [← map_pow, hι, map_neg, map_one]
-  refine (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_left fun hfix ↦ hσE ?_
-  change τ ∈ E.fixingSubgroup
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
-  -- `τ` fixes `ι`, hence the field `ℚ(ι)` that it generates
-  have hle : E ≤ IntermediateField.fixedField (Subgroup.zpowers τ) := by
-    rw [IntermediateField.adjoin_simple_le_iff]
-    rintro ⟨ρ, hρ⟩
-    obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hρ
-    have hs : τ ∈ MulAction.stabilizer Γ ι := hfix
-    exact (MulAction.stabilizer Γ ι).zpow_mem hs n
-  exact hle hx ⟨τ, Subgroup.mem_zpowers _⟩
+  exact (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_left hτ
 
 /-- **The decomposition group above `2` moves `√-1`.** If `Q` is a prime of `O` above the rational
-prime `2`, the decomposition group `D_Q` does not fix the square root `ι` of `-1`, since it
-contains the inertia group. -/
+prime `2`, the decomposition group `D_Q` does not fix the square root `ι` of `-1`. -/
 theorem not_forall_mem_decompositionGroup_apply_eq (hι : ι ^ 2 = -1) [Q.IsPrime]
     (hQv : Q.under (𝓞 ℚ) = v.asIdeal) (hp : Ideal.absNorm v.asIdeal = 2) :
     ¬ ∀ σ ∈ decompositionGroup ℚ Q, DFunLike.coe (F := Γ) σ ι = ι := by
@@ -108,6 +93,7 @@ theorem not_forall_mem_decompositionGroup_apply_eq (hι : ι ^ 2 = -1) [Q.IsPrim
   have hι0 : ι ≠ 0 := by
     rintro rfl
     norm_num at hι
+  -- `D_Q` contains the inertia group `I_Q`
   have := h σ (Ideal.inertia_le_stabilizer Q hσ)
   rw [hσι, neg_eq_iff_add_eq_zero, ← two_mul] at this
   exact hι0 ((mul_eq_zero.mp this).resolve_left two_ne_zero)
