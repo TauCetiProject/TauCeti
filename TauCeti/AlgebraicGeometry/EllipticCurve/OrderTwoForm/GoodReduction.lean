@@ -24,7 +24,7 @@ norm) of a pair to the fourth power (`WeierstrassCurve.max_valuation_orderTwoFor
 `WeierstrassCurve.norm_orderTwoFormDoubling`). Moreover, if `c` is integral and `j` iterates of
 `orderTwoFormDoubling c` send two integral pairs `w, w'` (with `w'` primitive) to `(0, *)` of
 valuation `1` and `(*, 0)` respectively, then their determinant `w.1 * w'.2 - w.2 * w'.1` is a unit
-(`WeierstrassCurve.valuation_det_eq_one_of_iterate_orderTwoFormDoubling`,
+(`Valuation.det_eq_one_of_iterate_orderTwoFormDoubling`,
 `WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling`).
 
 ## Provenance
@@ -97,7 +97,7 @@ theorem max_valuation_orderTwoFormDoubling {c : K} (hdisc : v (c ^ 4 - 64) = 1) 
 `w'` are `v`-integral pairs with `w'` primitive (`max (v w'.1) (v w'.2) = 1`), and `j` iterates of
 `orderTwoFormDoubling c` send `w` to a primitive pair `(0, *)` and `w'` to a pair `(*, 0)`, then
 the determinant `w.1 * w'.2 - w.2 * w'.1` is a `v`-unit. -/
-theorem valuation_det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc : v c ≤ 1)
+theorem _root_.Valuation.det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc : v c ≤ 1)
     {w w' : K × K} (hw : max (v w.1) (v w.2) ≤ 1) (hw' : max (v w'.1) (v w'.2) = 1) {j : ℕ}
     (hval : max (v ((orderTwoFormDoubling c)^[j] w).1)
       (v ((orderTwoFormDoubling c)^[j] w).2) = 1)
@@ -167,14 +167,14 @@ theorem norm_det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc : ‖c‖ �
     (hfst : ((orderTwoFormDoubling c)^[j] w).1 = 0)
     (hsnd : ((orderTwoFormDoubling c)^[j] w').2 = 0) :
     ‖w.1 * w'.2 - w.2 * w'.1‖ = 1 := by
-  have hmax (x : K × K) :
-      max (NormedField.valuation x.1) (NormedField.valuation x.2) = ‖x‖₊ := by
-    simp only [NormedField.valuation_apply, Prod.nnNorm_def]
-  have h := valuation_det_eq_one_of_iterate_orderTwoFormDoubling (NormedField.valuation (K := K))
+  have h := (NormedField.valuation (K := K)).det_eq_one_of_iterate_orderTwoFormDoubling
     (by rwa [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
-    (by rwa [hmax, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
-    (by rwa [hmax, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
-    (by rwa [hmax, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
+    (by rwa [NormedField.valuation_apply, NormedField.valuation_apply, ← Prod.nnNorm_def,
+      ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
+    (by rwa [NormedField.valuation_apply, NormedField.valuation_apply, ← Prod.nnNorm_def,
+      ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
+    (by rwa [NormedField.valuation_apply, NormedField.valuation_apply, ← Prod.nnNorm_def,
+      ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
     hfst hsnd
   simpa only [NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one] using
     congrArg NNReal.toReal h
