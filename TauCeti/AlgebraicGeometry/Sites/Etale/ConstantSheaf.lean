@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.AlgebraicGeometry.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
+public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Small
+public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.Topology.LocallyConstant.Basic
 
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
@@ -38,10 +41,19 @@ underlying space of `U`, and its global sections are the locally constant functi
 is the concrete description used to recognise constant and locally constant étale sheaves, for
 example the sheaves of sections of split finite étale covers.
 
+For a group `M`, the locally constant functions `U → M` form a sheaf of groups
+(`AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf S M`), with the pointwise group law. Its
+underlying presheaf of sets is that of `etaleLocallyConstantSheaf S` at `M`
+(`AlgebraicGeometry.Scheme.etaleLocallyConstantGrpPresheafCompForgetIso`), hence that of the
+constant étale sheaf with value `M`. It is the coefficient sheaf of étale torsors under a constant
+group, for instance `ℤ/2`-torsors.
+
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.etaleLocallyConstantSheaf S`: the étale sheaf of locally constant
   functions `U ↦ LocallyConstant U M`, as a functor of `M`.
+* `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf S M`: for a group `M`, the étale sheaf of
+  groups `U ↦ LocallyConstant U M`.
 * `AlgebraicGeometry.Scheme.constToEtaleLocallyConstantPresheaf S`: the map from the constant
   presheaf sending `m` to the constant function `m`.
 * `AlgebraicGeometry.Scheme.constantSheafIsoEtaleLocallyConstantSheaf S`: the constant étale sheaf
@@ -108,6 +120,65 @@ as a functor of `M`. It is the constant étale sheaf, by
 def etaleLocallyConstantSheaf : Type u ⥤ Sheaf (smallEtaleTopology S) (Type u) :=
   ObjectProperty.lift _ (etaleLocallyConstantPresheaf S)
     (isSheaf_etaleLocallyConstantPresheaf S)
+
+section Grp
+
+variable (M : Type u) [Group M]
+
+/-- The presheaf of groups on the small étale site of `S` of locally constant functions with values
+in the group `M`, `U ↦ LocallyConstant U M` with the pointwise group law. Restriction is
+composition with the underlying continuous map. -/
+@[expose, implicit_reducible, simps]
+def etaleLocallyConstantGrpPresheaf : S.Etaleᵒᵖ ⥤ GrpCat.{u} where
+  obj U := GrpCat.of (LocallyConstant U.unop.left M)
+  map f := GrpCat.ofHom (LocallyConstant.comapMonoidHom f.unop.left.base.hom)
+
+/-- The underlying presheaf of sets of `etaleLocallyConstantGrpPresheaf S M` is the presheaf of
+locally constant functions with values in `M`. -/
+def etaleLocallyConstantGrpPresheafCompForgetIso :
+    etaleLocallyConstantGrpPresheaf S M ⋙ CategoryTheory.forget GrpCat.{u} ≅
+      (etaleLocallyConstantPresheaf S).obj M :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
+/-- `etaleLocallyConstantGrpPresheafCompForgetIso S M` is the identity on each locally constant
+function. Not a `simp` lemma: `simp` first unfolds the type of `z`. -/
+theorem etaleLocallyConstantGrpPresheafCompForgetIso_hom_app_apply (U : S.Etaleᵒᵖ)
+    (z : (etaleLocallyConstantGrpPresheaf S M ⋙ CategoryTheory.forget GrpCat.{u}).obj U) :
+    (etaleLocallyConstantGrpPresheafCompForgetIso S M).hom.app U z = z :=
+  (rfl)
+
+/-- **Locally constant functions form an étale sheaf of groups.** -/
+theorem isSheaf_etaleLocallyConstantGrpPresheaf :
+    Presheaf.IsSheaf (smallEtaleTopology S) (etaleLocallyConstantGrpPresheaf S M) :=
+  Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget GrpCat.{u})
+    ((Presheaf.isSheaf_of_iso_iff (etaleLocallyConstantGrpPresheafCompForgetIso S M)).2
+      (isSheaf_etaleLocallyConstantPresheaf S M))
+
+/-- The constant étale sheaf of groups with value `M`: the sheaf of locally constant functions
+`U ↦ LocallyConstant U M` on the small étale site of `S`, with the pointwise group law. Its
+underlying presheaf of sets is that of `etaleLocallyConstantSheaf S` at `M`
+(`etaleLocallyConstantGrpPresheafCompForgetIso`), the constant sheaf by
+`constantSheafIsoEtaleLocallyConstantSheaf`. -/
+@[expose, implicit_reducible]
+def etaleLocallyConstantGrpSheaf : Sheaf (smallEtaleTopology S) GrpCat.{u} :=
+  ⟨etaleLocallyConstantGrpPresheaf S M, isSheaf_etaleLocallyConstantGrpPresheaf S M⟩
+
+/-- The sections of `etaleLocallyConstantGrpSheaf S M` over `U` are the locally constant
+functions `U → M`. -/
+@[simp]
+theorem etaleLocallyConstantGrpSheaf_obj_obj (U : S.Etaleᵒᵖ) :
+    (etaleLocallyConstantGrpSheaf S M).obj.obj U = GrpCat.of (LocallyConstant U.unop.left M) :=
+  (rfl)
+
+/-- Restriction in `etaleLocallyConstantGrpSheaf S M` is composition with the underlying
+continuous map. -/
+@[simp]
+theorem etaleLocallyConstantGrpSheaf_obj_map_apply {U V : S.Etaleᵒᵖ} (f : U ⟶ V)
+    (z : LocallyConstant U.unop.left M) :
+    (etaleLocallyConstantGrpSheaf S M).obj.map f z = z.comap f.unop.left.base.hom :=
+  (rfl)
+
+end Grp
 
 /-- The map from the constant presheaf with value `M` to the locally constant functions, sending
 `m` to the constant function `m`, naturally in `M`. -/
@@ -190,13 +261,8 @@ theorem constantSheafToEtaleLocallyConstantSheaf_naturality {M M' : Type u} (φ 
   exact (constToEtaleLocallyConstantPresheaf S).naturality φ
 
 instance (M : Type u) : IsIso (constantSheafToEtaleLocallyConstantSheaf S M) :=
-  -- On presheaves, the map precomposed with `toSheafify` is the locally bijective
-  -- `constToEtaleLocallyConstantPresheaf`, so it is a weak equivalence by two-out-of-three.
-  ((smallEtaleTopology S).W_sheafToPresheaf_map_iff_isIso _).1 <|
-    (smallEtaleTopology S).W.of_precomp _ _ ((smallEtaleTopology S).W_toSheafify _) <| by
-      rw [ObjectProperty.ι_map, toSheafify_comp_constantSheafToEtaleLocallyConstantSheaf_hom]
-      exact (smallEtaleTopology S).W_of_isLocallyBijective
-        ((constToEtaleLocallyConstantPresheaf S).app M)
+  isIso_homMk_sheafifyLift (F := (etaleLocallyConstantSheaf S).obj M) _
+    ((constToEtaleLocallyConstantPresheaf S).app M)
 
 /-- The constant function `m` is sent back to the class of `m` in the constant sheaf. -/
 @[reassoc (attr := simp)]

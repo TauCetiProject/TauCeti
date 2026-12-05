@@ -63,11 +63,8 @@ theorem exists_norm_sub_le_mul_norm_sub_of_contDiffOn
       (isCompact_range
         (Convexity.StdSimplex.isClosedEmbedding_toFun_comp_weights (R := ℝ) σ.val).continuous)
     refine ⟨L, fun x y => ?_⟩
-    have hmem (z : StandardSimplex σ.val) :
-        (fun a : σ.val => z.val a) ∈ range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights := by
-      rw [← Finset.range_standardSimplex_coordinates]
-      exact mem_range_self z
-    have hxy := hL.dist_le_mul _ (hmem x) _ (hmem y)
+    have hxy := hL.dist_le_mul _ (Finset.standardSimplex_coordinates_mem_range_weights x) _
+      (Finset.standardSimplex_coordinates_mem_range_weights y)
     rw [dist_eq_norm, dist_eq_norm, hFf, hFf] at hxy
     refine hxy.trans (mul_le_mul_of_nonneg_left ?_ L.property)
     refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_

@@ -282,14 +282,8 @@ theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ 
     ENat.toENNReal_ne_top.1 <| ne_top_of_le_ne_top
       (ENNReal.pow_ne_top (by simp [ENNReal.div_eq_top_iff, ENNReal.mul_eq_top, hε]))
       (packingNumber_le_of_subset_closedBall hA)
-  have hNf : (maximalSeparatedSet ε A).Finite := by
-    rw [← Set.encard_ne_top_iff, encard_maximalSeparatedSet hA_top]
-    exact hA_top
-  refine ⟨hNf.toFinset, by simpa using maximalSeparatedSet_subset, by
-    simpa using isCover_maximalSeparatedSet hA_top, ?_⟩
-  exact card_le_of_isSeparated_of_subset_closedBall hε
-    (by simpa using isSeparated_maximalSeparatedSet)
-    (by simpa using maximalSeparatedSet_subset.trans hA)
+  obtain ⟨N, hNA, hN, hsep, -⟩ := exists_finset_isCover_isSeparated_card_eq_packingNumber hA_top
+  exact ⟨N, hNA, hN, card_le_of_isSeparated_of_subset_closedBall hε hsep (hNA.trans hA)⟩
 
 /-- The unit sphere of a finite-dimensional real seminormed space `E` has an `η`-net, for `η > 0`,
 consisting of at most `(1 + 2 / η) ^ dim E` points of the sphere. -/

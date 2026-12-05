@@ -67,6 +67,8 @@ makes its section an epimorphism as well (`CategoryTheory.IsIso.of_epi_section`)
   closed under composition and contain the isomorphisms.
 * `TauCeti.IsEssentialEpi.of_comp`: the first factor of an essential epimorphism is essential as
   soon as it is an epimorphism.
+* `TauCeti.HasProjectiveCover.of_isEssentialEpi`: a projective cover of `N` lifts along an
+  essential epimorphism `M ⟶ N` to a projective cover of `M`.
 
 ## Implementation notes
 
@@ -200,6 +202,18 @@ theorem exists_comp_eq_and_isSplitEpi {P M : C} [Projective P] {π : P ⟶ M}
   exact ⟨_, hcomp, .mk' ⟨Projective.factorThru (𝟙 P) _, Projective.factorThru_comp _ _⟩⟩
 
 end IsEssentialEpi
+
+/-- **Projective covers lift along essential epimorphisms.** If `π : M ⟶ N` is an essential
+epimorphism and `N` has a projective cover, then `M` has a projective cover: a lift
+`P ⟶ M` along `π` of a projective cover `p : P ⟶ N` is one. -/
+theorem HasProjectiveCover.of_isEssentialEpi {M N : C} {π : M ⟶ N} (hπ : IsEssentialEpi π)
+    (h : HasProjectiveCover N) : HasProjectiveCover M := by
+  obtain ⟨P, p, hP, hp⟩ := h
+  have := hπ.epi
+  have hf := Projective.factorThru_comp p π
+  refine ⟨P, Projective.factorThru p π, hP, hπ.epi_of_epi_comp _ (by rw [hf]; exact hp.epi),
+    fun g hg ↦ ?_⟩
+  exact hp.epi_of_epi_comp g (by rw [← hf, ← Category.assoc]; exact epi_comp' hg hπ.epi)
 
 /-- An epimorphism from a projective object is essential precisely when it is right minimal:
 every endomorphism of its source that fixes it is invertible. -/

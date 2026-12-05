@@ -198,6 +198,11 @@ theorem schattenOperatorGauge_apply (X : E →L[𝕜] F) :
     schattenOperatorGauge p E F X = schattenGauge p X :=
   (rfl)
 
+/-- The extended Schatten gauge vanishes only at `0`. -/
+@[simp]
+theorem schattenGauge_eq_zero_iff {X : E →L[𝕜] F} : schattenGauge p X = 0 ↔ X = 0 := by
+  rw [← schattenOperatorGauge_apply, OperatorGauge.map_eq_zero_iff]
+
 variable (E F) in
 /-- For a finite exponent, the extended Schatten operator gauge is the operator gauge of the
 Schatten family. -/

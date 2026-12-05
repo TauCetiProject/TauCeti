@@ -109,8 +109,9 @@ given by bijectivity multiply
   sequences is the product of the four-term isomorphisms, up to a Koszul sign.
 * `LinearMap.detLineProdMapEquiv_detLineCongr_prodCongr`: naturality under products of commuting
   squares.
-* `LinearMap.detLineProdMapEquiv_detLineCongrOfEq`: compatibility with the identifications of the
-  determinant lines of equal maps.
+* `LinearMap.detLineProdMapEquiv_detLineCongrOfEq`,
+  `LinearMap.detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul`: compatibility with
+  the identifications of the determinant lines of equal maps.
 * `LinearMap.detLineEquivOfBijective_detLineProdMapEquiv_symm_tmul`: for bijective maps the
   trivializations given by bijectivity multiply.
 
@@ -1393,6 +1394,22 @@ theorem detLineProdMapEquiv_detLineCongrOfEq (hf : f = f₁) (hg : g = g₁)
     detLineProdMapEquiv f₁ g₁ (detLineCongrOfEq (congrArg₂ prodMap hf hg) x) =
       TensorProduct.congr (detLineCongrOfEq hf) (detLineCongrOfEq hg)
         (detLineProdMapEquiv f g x) := by
+  subst hf hg
+  simp
+
+variable {f g} in
+/-- **The normalized direct sum of equal maps.** For `f = f₁` and `g = g₁`, the identification of
+the determinant lines of the equal direct sums carries the direct sum of `x` and `y`, normalized by
+the sign `(-1) ^ (dim (coker f) * dim (coker g))`, to the normalized direct sum of the
+identifications of `x` and `y`. Families of direct sums of Fredholm operators are oriented through
+this normalization, which absorbs the jumps of the cokernel dimensions. -/
+theorem detLineCongrOfEq_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul (hf : f = f₁)
+    (hg : g = g₁) (x : f.detLine) (y : g.detLine) :
+    detLineCongrOfEq (congrArg₂ prodMap hf hg)
+        ((-1 : K) ^ (finrank K (N ⧸ range f) * finrank K (N' ⧸ range g)) •
+          (detLineProdMapEquiv f g).symm (x ⊗ₜ y)) =
+      (-1 : K) ^ (finrank K (N ⧸ range f₁) * finrank K (N' ⧸ range g₁)) •
+        (detLineProdMapEquiv f₁ g₁).symm (detLineCongrOfEq hf x ⊗ₜ detLineCongrOfEq hg y) := by
   subst hf hg
   simp
 

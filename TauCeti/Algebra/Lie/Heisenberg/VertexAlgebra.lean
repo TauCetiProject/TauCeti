@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Fock
+public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import TauCeti.Algebra.Vertex.Reconstruction
 public import TauCeti.Algebra.Vertex.Subalgebra
 

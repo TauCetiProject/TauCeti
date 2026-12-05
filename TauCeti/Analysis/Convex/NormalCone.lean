@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Analysis.LocallyConvex.Separation
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Order.OrderClosed
 
 /-!

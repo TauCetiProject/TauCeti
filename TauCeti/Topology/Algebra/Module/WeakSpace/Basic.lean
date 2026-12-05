@@ -20,7 +20,9 @@ A family converges in `WeakSpace 𝕜 E` exactly when its values under every con
 functional converge (`TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto`); over `RCLike`
 scalars the real parts of these values suffice
 (`TauCeti.tendsto_toWeakSpace_iff_forall_re_eval_tendsto`). This lets
-weak convergence be used without unfolding the definition of `WeakSpace` as a `WeakBilin` space.
+weak convergence be used without unfolding the definition of `WeakSpace` as a `WeakBilin` space;
+for instance, continuous linear maps preserve weak convergence
+(`ContinuousLinearMap.tendsto_toWeakSpace_comp`).
 No injectivity of the duality pairing is needed, since the weak topology is induced by the
 evaluations. Sequential closedness of an image `toWeakSpace 𝕜 E '' s` likewise translates directly
 to closure of `s` under limits of weakly convergent sequences
@@ -56,6 +58,15 @@ theorem tendsto_toWeakSpace_iff_forall_eval_tendsto {α : Type*} {l : Filter α}
     Tendsto (fun n ↦ toWeakSpace 𝕜 E (u n)) l (𝓝 (toWeakSpace 𝕜 E x)) ↔
       ∀ f : StrongDual 𝕜 E, Tendsto (fun n ↦ f (u n)) l (𝓝 (f x)) :=
   (IsInducing.induced _).tendsto_nhds_iff.trans tendsto_pi_nhds
+
+/-- A continuous linear map preserves weak convergence: if `u n → x` weakly, then
+`L (u n) → L x` weakly. -/
+theorem _root_.ContinuousLinearMap.tendsto_toWeakSpace_comp {F : Type*} [AddCommMonoid F]
+    [Module 𝕜 F] [TopologicalSpace F] (L : E →L[𝕜] F) {α : Type*} {l : Filter α} {u : α → E}
+    {x : E} (h : Tendsto (fun n ↦ toWeakSpace 𝕜 E (u n)) l (𝓝 (toWeakSpace 𝕜 E x))) :
+    Tendsto (fun n ↦ toWeakSpace 𝕜 F (L (u n))) l (𝓝 (toWeakSpace 𝕜 F (L x))) :=
+  tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun ℓ ↦
+    tendsto_toWeakSpace_iff_forall_eval_tendsto.1 h (ℓ.comp L)
 
 /-- Weak convergence in a product of topological modules implies coordinatewise weak convergence. -/
 theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}

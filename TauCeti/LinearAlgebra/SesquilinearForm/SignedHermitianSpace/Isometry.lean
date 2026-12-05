@@ -30,6 +30,8 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
   submodule `W` on which the restricted form is left-separating.
 * `TauCeti.SignedHermitianSpace.IsometryEquiv.ofSurjective`: a surjective form-preserving linear
   map, as an isometric equivalence.
+* `TauCeti.SignedHermitianSpace.isometryEquivStandard H b hb`: over a field, an orthonormal basis
+  `b` of a hermitian space `H` gives an isometry with the standard hermitian space.
 
 ## Main statements
 
@@ -415,5 +417,48 @@ theorem SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_sym
     simpa using h.symm
 
 end Adjoint
+
+/-! ### Orthonormal bases and the standard space -/
+
+namespace SignedHermitianSpace
+
+section Standard
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+
+variable (H : SignedHermitianSpace K V σ 1) [RingHomInvPair σ σ] {n : Type*} [Fintype n]
+  [DecidableEq n]
+
+/-- An **orthonormal basis** `bᵢ`, `h(bᵢ, bⱼ) = δᵢⱼ`, identifies a hermitian space with the
+standard space `∑ σ (xᵢ) yᵢ` through the coordinates in `b`. -/
+noncomputable def isometryEquivStandard (b : Basis n K V)
+    (hb : ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0) :
+    IsometryEquiv H (standard σ n) where
+  toLinearEquiv := b.equivFun
+  map_app' x y := by
+    have key : H.form x y = ∑ i, σ (b.equivFun x i) * b.equivFun y i := by
+      conv_lhs => rw [← b.sum_equivFun x, ← b.sum_equivFun y]
+      simp only [map_sum, LinearMap.sum_apply, form_smul_smul, hb, mul_ite, mul_one, mul_zero,
+        Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [key]
+    simp
+
+/-- The isometry `isometryEquivStandard` sends a vector to its coordinates in the basis. -/
+@[simp]
+theorem isometryEquivStandard_apply (b : Basis n K V)
+    (hb : ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0) (x : V) :
+    H.isometryEquivStandard b hb x = b.equivFun x := by
+  simp [← IsometryEquiv.coe_toLinearEquiv, isometryEquivStandard]
+
+/-- The inverse of `isometryEquivStandard` sends coordinates `c` to the vector `∑ cᵢ bᵢ`. -/
+@[simp]
+theorem isometryEquivStandard_symm_apply (b : Basis n K V)
+    (hb : ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0) (c : n → K) :
+    (H.isometryEquivStandard b hb).symm c = ∑ i, c i • b i := by
+  simp [← IsometryEquiv.coe_symm_toLinearEquiv, isometryEquivStandard]
+
+end Standard
+
+end SignedHermitianSpace
 
 end TauCeti

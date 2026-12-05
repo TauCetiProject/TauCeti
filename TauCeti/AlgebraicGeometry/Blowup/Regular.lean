@@ -128,11 +128,8 @@ theorem isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton {x : X}
     IsLocalization.flat B (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
   -- There the centre becomes the closed point of `Spec 𝒪_{X,x}`, so the blowup is regular.
   have hJ : (I.ideal ⟨U, hU⟩).map (algebraMap Γ(X, U) B) = maximalIdeal B := by
-    have h := map_ideal_vanishingIdeal_closure_singleton_of_specializes (U := ⟨U, hU⟩) hxU
-      (specializes_refl x)
-    rw [TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id] at h
     rw [← hI]
-    exact h
+    exact map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal (U := ⟨U, hU⟩) hxU
   have : IsRegular (Proj (grade ((I.ideal ⟨U, hU⟩).map (algebraMap Γ(X, U) B)))) :=
     hJ ▸ isRegular_proj_grade_maximalIdeal hdim
   -- A point of the base-changed blowup over `z` and the closed point of `Spec 𝒪_{X,x}`.
