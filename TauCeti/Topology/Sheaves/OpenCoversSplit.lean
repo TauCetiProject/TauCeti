@@ -39,7 +39,8 @@ space `X`, the following are equivalent.
 5. Every sheaf of abelian groups on `X` has vanishing first cohomology.
 
 For a spectral space these are also equivalent to every connected component having a unique closed
-point (`TauCeti.openCoversSplit_iff`).
+point (`TauCeti.openCoversSplit_iff`); the six conditions together are
+`TauCeti.openCoversSplit_tfae_of_spectralSpace`.
 
 A global section of the target of a locally surjective map of sheaves, for instance of an
 epimorphism, lifts on the members of an open cover. If the cover splits, the lifts restrict to the
@@ -66,6 +67,8 @@ the surjectivity of global sections by the long exact cohomology sequence.
 * `TauCeti.OpenCoversSplit.subsingleton_H_succ`: if the open covers of `X` split, every sheaf of
   abelian groups on `X` has vanishing cohomology in positive degrees.
 * `TauCeti.openCoversSplit_tfae`: Fargues' characterisation.
+* `TauCeti.openCoversSplit_tfae_of_spectralSpace`: Fargues' characterisation on a spectral space,
+  adding that every connected component has a unique closed point.
 
 ## References
 
@@ -163,7 +166,8 @@ private def coverChoiceSheaf (𝒰 : Set (Set X)) : TopCat.Sheaf (Type u) X :=
 /-- The constant choice of a member `U ∈ 𝒰` on an open contained in `U`. -/
 private def coverChoiceSheaf.const {𝒰 : Set (Set X)} {U : Set X} (hU : U ∈ 𝒰) {V : Opens X}
     (hV : (V : Set X) ⊆ U) : (coverChoiceSheaf 𝒰).obj.obj (op V) :=
-  ⟨fun x ↦ ⟨U, hU, hV x.property⟩, IsLocallyConstant.const U⟩
+  ⟨fun x ↦ ⟨U, hU, hV x.property⟩,
+    (TopCat.isLocallyConstantLocalPredicate_pred _ _).2 (IsLocallyConstant.const U)⟩
 
 /-- The map from the sheaf of choices of members of `𝒰` to the sheaf of choices of `Set.univ`,
 which has a single section over every open. -/
@@ -189,7 +193,8 @@ theorem openCoversSplit_iff_surjective_app_top_of_epi_types :
       Subtype.ext <| funext fun x ↦ Subtype.ext (t.val x).property.1.symm⟩
   obtain ⟨f, -⟩ := h (coverChoiceSheaf.toUniv 𝒰) (coverChoiceSheaf.const rfl (Set.subset_univ _))
   exact ⟨fun x ↦ (f.val ⟨x, trivial⟩).val, fun x ↦ (f.val ⟨x, trivial⟩).property,
-    f.property.comp_continuous (by fun_prop)⟩
+    ((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 f.property).comp_continuous
+      (by fun_prop)⟩
 
 /-! ### Sheaves of integer combinations of members of an open cover -/
 
@@ -208,9 +213,14 @@ of all functions on `V`. -/
 private def coverCombinationSubgroup (𝒰 : Set (Set X)) (V : Opens X) :
     AddSubgroup (∀ x : V, CoverCombination 𝒰 x) where
   carrier := {f | (coverCombinationPredicate 𝒰).pred f}
-  add_mem' {f g} hf hg := (hf.add hg : IsLocallyConstant fun x ↦ (f x : Set X →₀ ℤ) + g x)
-  zero_mem' := IsLocallyConstant.const 0
-  neg_mem' {f} hf := (hf.neg : IsLocallyConstant fun x ↦ -(f x : Set X →₀ ℤ))
+  add_mem' {f g} hf hg := (TopCat.isLocallyConstantLocalPredicate_pred _ _).2
+    (((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 hf).add
+        ((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 hg) :
+      IsLocallyConstant fun x ↦ (f x : Set X →₀ ℤ) + g x)
+  zero_mem' := (TopCat.isLocallyConstantLocalPredicate_pred _ _).2 (IsLocallyConstant.const 0)
+  neg_mem' {f} hf := (TopCat.isLocallyConstantLocalPredicate_pred _ _).2
+    (((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 hf).neg :
+      IsLocallyConstant fun x ↦ -(f x : Set X →₀ ℤ))
 
 /-- The presheaf of abelian groups of locally constant integer combinations of members of `𝒰`
 containing the point. -/
@@ -242,7 +252,8 @@ private noncomputable def coverCombinationSheaf.single {𝒰 : Set (Set X)} {U :
     (hU : U ∈ 𝒰) {V : Opens X} (hV : (V : Set X) ⊆ U) (n : V → ℤ) (hn : IsLocallyConstant n) :
     ToType ((coverCombinationSheaf 𝒰).obj.obj (op V)) :=
   ⟨fun x ↦ ⟨Finsupp.single U (n x), Finsupp.single_mem_supported ℤ _ ⟨hU, hV x.property⟩⟩,
-    (hn.comp (Finsupp.single U) : IsLocallyConstant fun x ↦ Finsupp.single U (n x))⟩
+    (TopCat.isLocallyConstantLocalPredicate_pred _ _).2
+      (hn.comp (Finsupp.single U) : IsLocallyConstant fun x ↦ Finsupp.single U (n x))⟩
 
 /-- The values of `coverCombinationSheaf.single`. -/
 private lemma coverCombinationSheaf.coe_single_apply {𝒰 : Set (Set X)} {U : Set X}
@@ -259,7 +270,7 @@ private noncomputable def coverCombinationSheaf.sum (𝒰 : Set (Set X)) :
     { app _ := AddCommGrpCat.ofHom
         { toFun f := coverCombinationSheaf.single rfl (Set.subset_univ _)
             (fun x ↦ Finsupp.liftAddHom (fun _ ↦ AddMonoidHom.id ℤ) (f.val x : Set X →₀ ℤ))
-            (f.property.comp _)
+            (((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 f.property).comp _)
           map_zero' := Subtype.ext <| funext fun _ ↦ Subtype.ext <| by
             simp [coverCombinationSheaf.single]
           map_add' _ _ := Subtype.ext <| funext fun _ ↦ Subtype.ext <| by
@@ -287,7 +298,8 @@ theorem openCoversSplit_iff_surjective_app_top_of_epi_addCommGrp :
     refine TopCat.Sheaf.epi_of_isBasis (Opens.isBasis_setOf_exists_mem_subset h𝒰o h𝒰c) _
       fun _ ⟨U, hU, hVU⟩ t ↦ ?_
     refine ⟨coverCombinationSheaf.single hU hVU (fun x ↦ (t.val x : Set X →₀ ℤ) Set.univ)
-      (t.property.comp fun a : Set X →₀ ℤ ↦ a Set.univ),
+      (((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 t.property).comp
+        fun a : Set X →₀ ℤ ↦ a Set.univ),
       Subtype.ext <| funext fun x ↦ Subtype.ext ?_⟩
     -- every value of `t` is supported on `{Set.univ}`
     have ht : (t.val x : Set X →₀ ℤ).support ⊆ {Set.univ} := fun W hW ↦
@@ -306,7 +318,8 @@ theorem openCoversSplit_iff_surjective_app_top_of_epi_addCommGrp :
   -- choose a member of the support, as a function of the value of `f` only
   let c : (Set X →₀ ℤ) → Set X := fun a ↦ if ha : a.support.Nonempty then ha.choose else ∅
   refine ⟨fun x ↦ c (f.val ⟨x, trivial⟩), fun x ↦ ?_,
-    (f.property.comp c).comp_continuous (by fun_prop)⟩
+    (((TopCat.isLocallyConstantLocalPredicate_pred _ _).1 f.property).comp c).comp_continuous
+      (by fun_prop)⟩
   have hc : c (f.val ⟨x, trivial⟩) ∈ (f.val ⟨x, trivial⟩ : Set X →₀ ℤ).support := by
     simp only [c, hne x, ↓reduceDIte]
     exact (hne x).choose_spec
@@ -341,7 +354,7 @@ following are equivalent for a topological space `X`.
 5. Every sheaf of abelian groups on `X` has vanishing first cohomology.
 
 On a spectral space, these are also equivalent to every connected component containing a unique
-closed point (`TauCeti.openCoversSplit_iff`). -/
+closed point (`TauCeti.openCoversSplit_tfae_of_spectralSpace`). -/
 theorem openCoversSplit_tfae : List.TFAE
     [OpenCoversSplit X,
       ∀ ⦃F G : TopCat.Sheaf (Type u) X⦄ (π : F ⟶ G) [Epi π],
@@ -357,6 +370,34 @@ theorem openCoversSplit_tfae : List.TFAE
   tfae_have 5 → 3 := fun h F G π _ ↦
     Sheaf.H'.g_hom_app_surjective (kernelSequence_shortExact π) ⊤
       ((Sheaf.subsingleton_H_iff_subsingleton_H' _ 1 isTerminalTop).1 (h _))
+  tfae_finish
+
+/-- **Fargues' characterisation** of the spectral spaces whose open covers split: the following
+are equivalent for a spectral space `X`.
+1. Every open cover of `X` splits.
+2. Every connected component of `X` contains a unique closed point.
+3. Every epimorphism of sheaves of sets on `X` is surjective on global sections.
+4. Every epimorphism of sheaves of abelian groups on `X` is surjective on global sections.
+5. Every sheaf of abelian groups on `X` has vanishing cohomology in positive degrees.
+6. Every sheaf of abelian groups on `X` has vanishing first cohomology.
+
+Conditions 1 and 2 are equivalent by `TauCeti.openCoversSplit_iff`, and the others by
+`TauCeti.openCoversSplit_tfae`, which holds on any topological space. -/
+theorem openCoversSplit_tfae_of_spectralSpace [SpectralSpace X] : List.TFAE
+    [OpenCoversSplit X,
+      ∀ x : X, ∃! y : X, y ∈ connectedComponent x ∧ IsClosed {y},
+      ∀ ⦃F G : TopCat.Sheaf (Type u) X⦄ (π : F ⟶ G) [Epi π],
+        Function.Surjective (π.hom.app (op ⊤)),
+      ∀ ⦃F G : TopCat.Sheaf AddCommGrpCat.{u} X⦄ (π : F ⟶ G) [Epi π],
+        Function.Surjective (π.hom.app (op ⊤)),
+      ∀ (F : TopCat.Sheaf AddCommGrpCat.{u} X) (n : ℕ), Subsingleton (F.H.{u} (n + 1)),
+      ∀ F : TopCat.Sheaf AddCommGrpCat.{u} X, Subsingleton (F.H.{u} 1)] := by
+  have h := openCoversSplit_tfae (X := X)
+  tfae_have 1 ↔ 2 := openCoversSplit_iff X
+  tfae_have 1 ↔ 3 := h.out 1 2
+  tfae_have 1 ↔ 4 := h.out 1 3
+  tfae_have 1 ↔ 5 := h.out 1 4
+  tfae_have 1 ↔ 6 := h.out 1 5
   tfae_finish
 
 end TauCeti

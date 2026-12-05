@@ -585,7 +585,7 @@ variable {X : TopCat.{u}}
 
 /-- Dependent functions `f`, with `f x : T x`, whose values become locally constant after applying
 `v x : T x → α`. -/
-@[expose] def isLocallyConstantLocalPredicate {T : X → Type*} {α : Type*} (v : ∀ x, T x → α) :
+def isLocallyConstantLocalPredicate {T : X → Type*} {α : Type*} (v : ∀ x, T x → α) :
     LocalPredicate T where
   pred {U} f := IsLocallyConstant fun x : U ↦ v x (f x)
   res {U V} i f hf := hf.comp_continuous (Opens.isOpenEmbedding_of_le i.le).continuous
