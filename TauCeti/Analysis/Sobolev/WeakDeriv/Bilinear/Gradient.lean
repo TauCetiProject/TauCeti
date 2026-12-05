@@ -56,10 +56,7 @@ theorem HasWeakFDerivOn.mul_innerSL_of_memLp {p p' q q' : ℝ≥0∞} [Fact (1 �
   simp only [ContinuousLinearMap.mul_apply'] at h
   refine h.congr_ae_deriv (Filter.Eventually.of_forall fun x ↦ ?_)
   ext y
-  simp only [ContinuousLinearMap.precompR_apply, ContinuousLinearMap.compL_apply,
-    add_apply, ContinuousLinearMap.precompL_apply, coe_innerSL_apply,
-    ContinuousLinearMap.mul_apply', ContinuousLinearMap.comp_apply, inner_add_left,
-    inner_smul_left, RCLike.conj_to_real]
+  simp
   ring
 
 end TauCeti

@@ -80,9 +80,8 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_mul_eq {μ : Measure E} [μ.IsAd
     ext y
     simp [rankOne_apply]
   rw [hfg.integral_laplacian_smul_eq_integral_smul_trace hgrad φ]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
-    map_smul, InnerProductSpace.trace_rankOne, smul_eq_mul, real_inner_comm (a x)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ congrArg _ ?_)
+  simp [InnerProductSpace.trace_rankOne, real_inner_comm (a x)]
   ring
 
 end TauCeti
