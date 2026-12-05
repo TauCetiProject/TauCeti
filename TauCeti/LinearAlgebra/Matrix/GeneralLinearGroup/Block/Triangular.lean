@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 
@@ -37,6 +38,10 @@ standard subgroups of `GL n R` cut out by entry conditions.
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
   upper unitriangular subgroup.
+* `TauCeti.comap_generalLinearGroupMap_blockTriangularGroup` and
+  `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: preimage of the block lower
+  triangular subgroup under `GeneralLinearGroup.map f` (and under `IsLocalRing.residue R`) is the
+  parahoric subgroup modulo `RingHom.ker f` (resp. `IsLocalRing.maximalIdeal R`).
 * `TauCeti.leviSubgroup_le_parahoricSubgroup`: the Levi subgroup is contained in the parahoric
   subgroup for any ideal `I`.
 * `TauCeti.parahoricSubgroup_le_of_lt_imp_lt`: monotonicity of `parahoricSubgroup` under
@@ -46,6 +51,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
+* `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: over a local ring `R`,
+  `parahoricSubgroup τ (IsLocalRing.maximalIdeal R)` is the preimage of the block-triangular
+  subgroup of `GL n (IsLocalRing.ResidueField R)`.
 
 ## References
 
@@ -170,6 +178,25 @@ def parahoricSubgroup [LinearOrder α] (I : Ideal R) : Subgroup (GL n R) :=
 @[simp] theorem mem_parahoricSubgroup [LinearOrder α] (I : Ideal R) {g : GL n R} :
     g ∈ parahoricSubgroup τ I ↔ ∀ i j : n, τ i < τ j → (g : Matrix n n R) i j ∈ I := by
   simp [parahoricSubgroup, BlockTriangular, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- For any ring homomorphism `f : R →+* S`, the preimage of the block lower triangular subgroup
+over `S` under `GeneralLinearGroup.map f` is the parahoric subgroup modulo `RingHom.ker f`. -/
+theorem comap_generalLinearGroupMap_blockTriangularGroup {S : Type*} [CommRing S] [LinearOrder α]
+    (f : R →+* S) :
+    (blockTriangularGroup S (OrderDual.toDual ∘ τ)).comap (GeneralLinearGroup.map f) =
+      parahoricSubgroup τ (RingHom.ker f) := by
+  ext g
+  simp [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
+    RingHom.mem_ker]
+
+/-- Over a local ring `R`, the preimage of the block-triangular subgroup of `GL n` over
+`IsLocalRing.ResidueField R` under the residue map is the parahoric subgroup modulo
+`IsLocalRing.maximalIdeal R`. -/
+theorem comap_generalLinearGroupMap_residue_blockTriangularGroup [IsLocalRing R] [LinearOrder α] :
+    (blockTriangularGroup (IsLocalRing.ResidueField R) (OrderDual.toDual ∘ τ)).comap
+        (GeneralLinearGroup.map (IsLocalRing.residue R)) =
+      parahoricSubgroup τ (IsLocalRing.maximalIdeal R) := by
+  rw [comap_generalLinearGroupMap_blockTriangularGroup, IsLocalRing.ker_residue]
 
 /-- If every strict inequality `τ i < τ j` implies `τ' i < τ' j`, then
 `parahoricSubgroup τ' I ≤ parahoricSubgroup τ I`. -/
