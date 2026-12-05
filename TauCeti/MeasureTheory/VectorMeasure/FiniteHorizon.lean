@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Topology.Order.ProjIcc
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Finite-horizon Stieltjes vector measures
@@ -67,9 +68,7 @@ theorem MeasureTheory.VectorMeasure.ext_of_restrict_Ioc
         exact h b (right_mem_Icc.mpr hab)
       · rw [Iic_inter_Ioc_of_le (le_of_not_ge hbx)]
         exact h x ⟨le_of_not_ge hxa, le_of_not_ge hbx⟩
-  apply VectorMeasure.ext_of_generateFrom (range Iic)
-    (fun s hs ↦ by obtain ⟨x, rfl⟩ := hs; exact heval x)
-    (borel_eq_generateFrom_Iic (α := α)) isPiSystem_Iic
+  refine VectorMeasure.ext_of_Iic heval ?_
   rw [← hμ, ← hν, VectorMeasure.restrict_apply_univ, VectorMeasure.restrict_apply_univ]
   exact h b (right_mem_Icc.mpr hab)
 

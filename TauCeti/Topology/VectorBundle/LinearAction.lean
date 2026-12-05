@@ -34,6 +34,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 ## Main results
 
+* `TauCeti.LinearBundleAction.map_map_inv`, `TauCeti.LinearBundleAction.map_inv_map`: moving a
+  section by `g` and by `g⁻¹` gives it back.
 * `TauCeti.LinearBundleAction.totalSpaceMk_symm_mul`: the inverse fibre maps of `g * h` are those
   of `g` followed by those of `h`, as points of the total space.
 * `TauCeti.LinearBundleAction.apply_mul_of_totalSpaceMk_eq`: the fibre map of `g * h` is that of
@@ -108,6 +110,22 @@ theorem map_one (s : ∀ x, E x) (y : M) : Φ 1 y (s (1⁻¹ • y)) = s y :=
 theorem map_mul (g h : G) (s : ∀ x, E x) (y : M) :
     Φ (g * h) y (s ((g * h)⁻¹ • y)) = Φ g y (Φ h (g⁻¹ • y) (s (h⁻¹ • g⁻¹ • y))) :=
   Φ.map_mul' g h s y
+
+/-- Moving a section by `g⁻¹` and then by `g` gives it back. -/
+theorem map_map_inv (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g y (Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y))) = s y := by
+  rw [← Φ.map_mul, mul_inv_cancel, Φ.map_one]
+
+/-- Moving a section by `g` and then by `g⁻¹` gives it back. -/
+theorem map_inv_map (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g⁻¹ y (Φ g (g⁻¹⁻¹ • y) (s (g⁻¹ • g⁻¹⁻¹ • y))) = s y := by
+  rw [← Φ.map_mul, inv_mul_cancel, Φ.map_one]
+
+/-- On the values of a section, the fibre map of `g⁻¹` at `g⁻¹ • y` is the inverse of the fibre
+map of `g` at `y`. -/
+theorem map_inv_eq_symm (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y)) = (Φ g y).symm (s y) := by
+  rw [ContinuousLinearEquiv.eq_symm_apply, Φ.map_map_inv]
 
 /-- **Continuity of the action on the total space.** The map `(g, v) ↦ g⁻¹ • v`, sending a vector
 `v` over `y` to `(Φ g y)⁻¹ v` over `g⁻¹ • y`, is continuous. -/

@@ -37,7 +37,9 @@ measurable whenever the binary minimum and maximum operations are measurable.
   are the minimum and the maximum;
 * `TauCeti.le_card_strictRank_lt`, `TauCeti.card_strictRank_lt_of_injective` — lower-rank
   counts, with equality for distinct entries;
-* `TauCeti.measurable_orderStatistic`, `TauCeti.measurableSet_strictRank_lt` — measurability.
+* `TauCeti.measurable_orderStatistic`, `TauCeti.measurable_orderStatistics`,
+  `TauCeti.measurableSet_strictRank_lt` — measurability of each order statistic, of the vector
+  of order statistics, and of the strict-rank events.
 
 The strict-rank counting argument is adapted from
 `CKSD/Learning/Generalization/Conformal.lean` in the lean-CKSD project,
@@ -250,5 +252,11 @@ theorem measurable_orderStatistic (k : Fin n) :
   rw [hrepr]
   exact Finset.inf'_induction hpa _ (p := Measurable) (fun _ hf _ hg => hf.inf hg)
     fun s _ => Finset.measurable_sup' (hs s) fun i _ => measurable_pi_apply i
+
+/-- The vector of order statistics, the increasing rearrangement of the tuple, is a measurable
+function of the tuple. -/
+theorem measurable_orderStatistics :
+    Measurable fun (x : Fin n → α) (k : Fin n) ↦ orderStatistic k x :=
+  Measurable.of_eval measurable_orderStatistic
 
 end TauCeti

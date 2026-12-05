@@ -206,6 +206,16 @@ theorem coe_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram) (t : RowSt
   rw [youngPermutationModuleBasis_eq_cosetBasis, coe_youngPermutationModuleCosetBasis,
     RowStandardTableau.minimalCosetRepEquiv_apply_coe]
 
+/-- Reversal of the Dipper–James basis vector `T_(d(t)) x_μ` is
+`x_μ T_(d(t)⁻¹)`. -/
+@[simp↓]
+theorem reverse_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram)
+    (t : RowStandardTableau μ) :
+    reverse q (youngPermutationModuleBasis (R := R) q μ t : TypeAHeckeAlgebra R q μ.card) =
+      youngRowSymmetrizer q (shapePartition μ) *
+        Tw q (permCoxeterSystem μ.card) (YoungTableau.rowYoungConjugator t.toTableau)⁻¹ := by
+  rw [coe_youngPermutationModuleBasis, reverse_mul, reverse_Tw, reverse_youngRowSymmetrizer]
+
 /-- **Dipper–James / Mathas Lemma 3.4 (same-row case):** if strands `i` and `i + 1` lie in the same
 row of `t`, then `T q i` scales `m_t` by `q`. -/
 theorem T_smul_youngPermutationModuleBasis_of_rowIndex_eq (q : Rˣ) {μ : YoungDiagram}
@@ -393,6 +403,22 @@ theorem youngPermutationModuleEquiv_Tw_smul (μ : YoungDiagram) (σ : Equiv.Perm
         ← RowStandardTableau.tabloidEquiv_apply, RowStandardTableau.tabloidEquiv_smul,
         RowStandardTableau.tabloidEquiv_apply]
   exact LinearMap.congr_fun heq v
+
+/-- The permutation-module equivalence at parameter one intertwines the whole Hecke algebra
+with its canonical group-algebra specialization. -/
+theorem youngPermutationModuleEquiv_smul (μ : YoungDiagram)
+    (a : TypeAHeckeAlgebra R (1 : Rˣ) μ.card)
+    (v : youngPermutationModule (R := R) (1 : Rˣ) (shapePartition μ)) :
+    youngPermutationModuleEquiv μ (a • v) =
+      (TauCeti.permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
+        (groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm a)
+        (youngPermutationModuleEquiv μ v) := by
+  classical
+  conv_lhs => rw [← (basisTw (1 : Rˣ) (permCoxeterSystem μ.card)).sum_repr a]
+  conv_rhs => rw [← (basisTw (1 : Rˣ) (permCoxeterSystem μ.card)).sum_repr a]
+  simp only [Finset.sum_smul, smul_assoc, map_sum, map_smul, coe_basisTw,
+    youngPermutationModuleEquiv_Tw_smul (R := R) μ, groupAlgebraEquiv_Tw,
+    Representation.asAlgebraHom_single_one, LinearMap.sum_apply, LinearMap.smul_apply]
 
 end CommRing
 
