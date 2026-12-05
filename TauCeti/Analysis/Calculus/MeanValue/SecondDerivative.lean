@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.Holder.Interpolation
 
 /-!
-# Second-order bounds from the second derivative
+# Growth of functions with a bounded second derivative
 
 Let `f` be a `C²` map on a real normed space whose second derivative is bounded by `C`. By the
 mean value inequality its derivative grows at most linearly,
@@ -23,10 +21,6 @@ mean value inequality its derivative grows at most linearly,
 compositions with linear maps against measures with finite second moments, for instance Gaussian
 measures.
 
-If instead the second derivative is `α`-Hölder with constant `H` near `x`, the symmetric second
-difference `f (x + h) + f (x - h) - 2 f x` equals `D²f(x)(h, h)` up to `2 H ‖h‖^(2 + α)`. Comparing
-second differences at two scales then bounds Hölder constants of Hessians from below.
-
 ## Main results
 
 * `ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`: linear growth of the derivative.
@@ -34,11 +28,6 @@ second differences at two scales then bounds Hölder constants of Hessians from 
 * `ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`: for a real function, the
   symmetric second difference `f (x + h) + f (x - h) - 2 f x` is at most `C ‖h‖²` in absolute
   value, by the descent lemma `TauCeti.le_add_fderiv_add_of_lipschitz` at `±h`.
-* `ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le`: if the second derivative is
-  `α`-Hölder with constant `H` on the closed ball of radius `‖h‖` about `x`, the symmetric second
-  difference differs from `D²f(x)(h, h)` by at most `2 H ‖h‖^(2 + α)`. This adds the second-order
-  Taylor bounds `HolderOnWith.norm_image_sub_sub_sub_le_of_hasFDerivWithinAt` at `±h`, whose
-  first-order terms cancel.
 -/
 
 public section
@@ -98,45 +87,5 @@ theorem _root_.ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le {f 
     (fun y ↦ by rw [iteratedFDeriv_neg_apply, norm_neg]; exact hf₂ y) x h
   simp only [Pi.neg_apply] at h₂
   exact abs_le.2 ⟨by linarith, h₁⟩
-
-section HolderSecondDerivative
-
-open NNReal
-
-variable {H α : ℝ≥0} {x h : E}
-
-/-- **Second-order Taylor bound for a Hölder second derivative.** If `f` is `C²` and its second
-derivative is `α`-Hölder with constant `H` on the closed ball of radius `‖h‖` about `x`, then the
-symmetric second difference `f (x + h) + f (x - h) - 2 f x` differs from `D²f(x)(h, h)` by at most
-`2 H ‖h‖^(2 + α)`. -/
-theorem _root_.ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le (hf : ContDiff ℝ 2 f)
-    (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 f) (Metric.closedBall x ‖h‖)) :
-    ‖f (x + h) + f (x - h) - (2 : ℝ) • f x - iteratedFDeriv ℝ 2 f x ![h, h]‖ ≤
-      2 * H * ‖h‖ ^ (2 + (α : ℝ)) := by
-  have hd₁ : Differentiable ℝ f := hf.differentiable (by norm_num)
-  have hd₂ : Differentiable ℝ (fderiv ℝ f) :=
-    (hf.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)
-  -- The second-order Taylor bound at `x` along `w = ±h`.
-  have hT (w : E) (hw : ‖w‖ ≤ ‖h‖) := HolderOnWith.norm_image_sub_sub_sub_le_of_hasFDerivWithinAt
-    ((holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two f).2 hH)
-    (fun y _ ↦ (hd₁ y).hasFDerivAt.hasFDerivWithinAt)
-    (fun y _ ↦ (hd₂ y).hasFDerivAt.hasFDerivWithinAt)
-    ((convex_closedBall x ‖h‖).segment_subset (Metric.mem_closedBall_self (norm_nonneg h))
-      (by simpa using hw))
-  have h₁ := hT h le_rfl
-  have h₂ := hT (-h) (norm_neg h).le
-  rw [norm_neg] at h₂
-  -- Adding the two expansions, the first-order terms cancel and the second-order terms add up.
-  have heq : f (x + h) + f (x - h) - (2 : ℝ) • f x - iteratedFDeriv ℝ 2 f x ![h, h] =
-      (f (x + h) - f x - fderiv ℝ f x h - (2 : ℝ)⁻¹ • fderiv ℝ (fderiv ℝ f) x h h) +
-        (f (x + -h) - f x - fderiv ℝ f x (-h) -
-          (2 : ℝ)⁻¹ • fderiv ℝ (fderiv ℝ f) x (-h) (-h)) := by
-    simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, map_neg,
-      neg_apply, neg_neg, ← sub_eq_add_neg]
-    module
-  rw [heq, two_mul, add_mul]
-  exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
-
-end HolderSecondDerivative
 
 end TauCeti

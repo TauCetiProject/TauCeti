@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Basic.Real.Sign
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
+import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
