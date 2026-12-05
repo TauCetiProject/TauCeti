@@ -10,9 +10,9 @@ public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Basic
 /-!
 # The stable-pair order
 
-The moduli stack `M̄_{g,n}` of stable `n`-pointed curves of genus `g` is indexed by a pair
-`(g, n)` of natural numbers, and the normalization of a boundary stratum of `M̄_{g,n}` is a
-product of stacks `M̄_{g_v,n_v}`, one for each vertex `v` of a stable graph, where `g_v` is the
+The moduli stack `Mbar_{g,n}` of stable `n`-pointed curves of genus `g` is indexed by a pair
+`(g, n)` of natural numbers, and the normalization of a boundary stratum of `Mbar_{g,n}` is a
+product of stacks `Mbar_{g_v,n_v}`, one for each vertex `v` of a stable graph, where `g_v` is the
 genus of the vertex and `n_v` the number of its special points: the branches of nodes and the
 markings lying on the component. Inductive arguments on the cohomology of these stacks, such as
 the boundary exact sequences and the stable-graph transform, run over the order
@@ -38,7 +38,7 @@ which this file defines as `TauCeti.StablePairPrecedes` on all pairs of natural 
 * J. Bergström, C. Faber and S. Payne, *Polynomial point counts and odd cohomology vanishing on
   moduli spaces of stable curves*, Ann. of Math. 199 (2024), Notation 4.1.
 * S. Canning, H. Larson and S. Payne, *Extensions of tautological rings and motivic structures in
-  the cohomology of `M̄_{g,n}`*, Forum Math. Pi 12 (2024), §2.1.
+  the cohomology of `Mbar_{g,n}`*, Forum Math. Pi 12 (2024), §2.1.
 -/
 
 public section
