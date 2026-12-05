@@ -118,18 +118,6 @@ theorem absNorm_finitePart_ofTuple (x : ι → K) (hx : x ≠ 0) :
       ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
   simp [inv_eq_of_mul_eq_one_right (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)]
 
-omit [Fintype ι] in
-private theorem finprod_finitePlace_iSup_ne_zero [Finite ι] {x : ι → K} (hx : x ≠ 0) :
-    ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) ≠ 0 :=
-  have := Fintype.ofFinite ι
-  right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)
-
-omit [NumberField K] in
-private theorem sum_norm_embedding_sq_pos {x : ι → K} (hx : x ≠ 0) (v : InfinitePlace K) :
-    0 < ∑ i, ‖v.embedding (x i)‖ ^ 2 :=
-  Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) <| by
-    simpa [sq_pos_iff, norm_pos_iff] using Function.ne_iff.mp hx
-
 /-- **Rescaling a tuple subtracts a principal divisor**: `D_{c x} = D_x - (c)` for `c ∈ Kˣ`. -/
 theorem ofTuple_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) :
     ofTuple ((c : K) • x) (smul_ne_zero c.ne_zero hx) =
@@ -175,7 +163,7 @@ theorem degree_ofTuple (x : ι → K) (hx : x ≠ 0) :
   have hpos (v : InfinitePlace K) : (⨆ i, v (x i)) ^ v.mult ≠ 0 :=
     pow_ne_zero _ (Height.iSup_apply_pos_iff.mpr hx).ne'
   simp [Real.log_mul, Real.log_prod, Finset.prod_ne_zero_iff, hpos,
-    finprod_finitePlace_iSup_ne_zero hx, add_comm]
+    FinitePlace.finprod_iSup_ne_zero hx, add_comm]
 
 /-- **The Arakelov degree of `D_x^{FS}` is the Euclidean height of `x`**:
 `deg^(D_x^{FS}) = TauCeti.arakelovLogHeight x`. -/
@@ -190,7 +178,7 @@ theorem degree_ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) :
   have hne (v : InfinitePlace K) : (∑ i, ‖v.embedding (x i)‖ ^ 2) ^ ((v.mult : ℝ) / 2) ≠ 0 :=
     (Real.rpow_pos_of_pos (hpos v) _).ne'
   simp [Real.log_mul, Real.log_prod, Real.log_rpow, Finset.prod_ne_zero_iff, hpos, hne,
-    finprod_finitePlace_iSup_ne_zero hx, add_comm]
+    FinitePlace.finprod_iSup_ne_zero hx, add_comm]
 
 end TauCeti.ArakelovDivisor
 

@@ -54,6 +54,8 @@ places and the infinite places contribute more than one.
 * `NumberField.absNorm_spanFinset_mul_finprod_finitePlace_eq_one`: for a nonzero tuple `x`, the
   finite places contribute the inverse norm `N(𝔟)⁻¹` of the fractional ideal `𝔟` spanned by its
   coordinates.
+* `NumberField.FinitePlace.finprod_iSup_ne_zero`: for a nonzero tuple, the finite part of the
+  height is nonzero.
 * `NumberField.mulHeight_le_pow_finrank_of_forall_le`: a nonzero tuple of algebraic integers
   whose coordinates are at most `c` at every infinite place has height at most `c ^ [K : ℚ]`.
 * `NumberField.mulHeight_le_prod_of_forall_le_one`: the height of a nonzero tuple with absolute
@@ -160,6 +162,14 @@ theorem absNorm_spanFinset_mul_finprod_finitePlace_eq_one [Fintype ι] {x : ι �
   rw [hnorm, hfin, Rat.cast_inv] at key
   rw [← key]
   field_simp
+
+variable [Finite ι] in
+/-- The finite part `∏_{v finite} max_i |x_i|_v` of the height of a nonzero tuple over `K` is
+nonzero: it is the inverse norm of the fractional ideal spanned by the coordinates. -/
+theorem FinitePlace.finprod_iSup_ne_zero {x : ι → K} (hx : x ≠ 0) :
+    ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) ≠ 0 :=
+  have := Fintype.ofFinite ι
+  right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)
 
 /-- A nonzero tuple of algebraic integers whose coordinates have absolute value at most `c` at
 every infinite place has multiplicative height at most `c ^ [K : ℚ]`. -/
