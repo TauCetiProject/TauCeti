@@ -52,8 +52,8 @@ theorem dilationChart_mem_maximalAtlas : dilationChart ∈ IsManifold.maximalAtl
 /-- In the chart `x ↦ 2x`, the inverse chart is `y ↦ y / 2`. -/
 theorem coe_dilationChart_extend_symm :
     ⇑(dilationChart.extend 𝓘(ℝ)).symm = fun y ↦ 2⁻¹ * y := by
-  rw [OpenPartialHomeomorph.extend_coe_symm, coe_dilationChart_symm]
-  rfl
+  rw [OpenPartialHomeomorph.extend_coe_symm, coe_dilationChart_symm, modelWithCornersSelf_coe_symm,
+    Function.comp_id]
 
 /-- The chart `x ↦ 2x` has the whole line as its target. -/
 theorem dilationChart_extend_target : (dilationChart.extend 𝓘(ℝ)).target = univ := by
@@ -64,13 +64,14 @@ is `1/2` at every point. -/
 theorem chartWeakMFDeriv_dilationChart_mfderiv_id (y : ℝ) :
     chartWeakMFDeriv 𝓘(ℝ) dilationChart (fun x ↦ mfderiv 𝓘(ℝ) 𝓘(ℝ) (id : ℝ → ℝ) x) y =
       (2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ ℝ := by
-  have hd : HasFDerivAt (fun y : ℝ ↦ 2⁻¹ * y) ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ ℝ) y := by
-    simpa using (hasFDerivAt_id y).const_mul (2⁻¹ : ℝ)
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  change mfderiv 𝓘(ℝ) 𝓘(ℝ) (id : ℝ → ℝ) _
-    (mfderiv 𝓘(ℝ) 𝓘(ℝ) (dilationChart.extend 𝓘(ℝ)).symm y v) = _
-  rw [mfderiv_id, coe_dilationChart_extend_symm, mfderiv_eq_fderiv, hd.fderiv]
-  rfl
+  -- `dilationChart` is the chart `Homeomorph.mulLeft₀ (algebraMap ℝ ℝ 2)` of
+  -- `chartTangentHom_mulLeft₀` up to `algebraMap ℝ ℝ 2 = 2`, which holds by definition.
+  refine ((chartWeakMFDeriv_eq_chartTangentHom id dilationChart y).trans
+    (chartTangentHom_mulLeft₀ (OpenPartialHomeomorph.refl ℝ) id _ (c := (2 : ℝ)) two_ne_zero
+      y)).trans ?_
+  rw [chartTangentHom_refl, mfderiv_id]
+  ext
+  simp
 
 /-- **The `φ(x) = 2x` Check.** Read in the chart `x ↦ 2x`, the weak differential `id` of `u(x) = x`
 gives the weak derivative `1/2` of the representative `y ↦ y / 2`. -/
@@ -87,8 +88,9 @@ theorem hasWeakFDerivOn_half :
   rw [hΩ, coe_dilationChart_extend_symm] at h
   exact h.congr_ae_deriv (.of_forall chartWeakMFDeriv_dilationChart_mfderiv_id)
 
-/-- Without the factor `dφ⁻¹_y`, the chart `x ↦ 2x` would give `u(x) = x` the derivative `1`, and
-`1` is not a weak derivative of the representative `y ↦ y / 2`. -/
+/-- Without the factor `dφ⁻¹_y`, the value `1` of the weak differential `du = id` of `u(x) = x`
+would have to be a weak derivative of the representative `y ↦ y / 2` in the chart `x ↦ 2x`, and it
+is not. -/
 theorem not_hasWeakFDerivOn_half_one :
     ¬ HasWeakFDerivOn volume ⊤ (fun y : ℝ ↦ 2⁻¹ * y) (fun _ ↦ ContinuousLinearMap.id ℝ ℝ) := by
   intro h

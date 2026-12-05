@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Sobolev.FirstOrder
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -28,8 +29,8 @@ that every member of `W^{1,p}_loc(M; F)` (`TauCeti.MemW1pLocM I p u`) has a weak
   (`TauCeti.hasWeakFDerivOn_iff_locally`).
 * `TauCeti.hasWeakMFDerivFun_iff_of_iUnion_source_eq_univ`: it suffices to test the charts of any
   atlas.
-* `TauCeti.MemW1pLocM.memLpLoc_extend`: for a member of `W^{1,p}_loc(M; F)`, the chart expressions
-  of a weak differential are locally `Lᵖ`.
+* `TauCeti.MemW1pLocM.memLpLoc_chartWeakMFDeriv`: for a member of `W^{1,p}_loc(M; F)`, the chart
+  expressions of a weak differential are locally `Lᵖ`.
 * `TauCeti.MemW1pLocM.exists_hasWeakMFDerivFun`: on a second-countable manifold, a member of
   `W^{1,p}_loc(M; F)` has a weak differential. The weak derivatives of the chart representatives
   over a countable atlas are read back on `M` through the chart derivatives, one chart at each
@@ -61,7 +62,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasureSp
 variable (I) in
 /-- The expression of a family `Du x : T_xM →L[ℝ] F` in a chart `e`: the map
 `y ↦ Du (e⁻¹ y) ∘ de⁻¹_y` on the model. -/
-@[expose] noncomputable def chartWeakMFDeriv (e : OpenPartialHomeomorph M H)
+noncomputable def chartWeakMFDeriv (e : OpenPartialHomeomorph M H)
     (Du : (x : M) → TangentSpace I x →L[ℝ] F) (y : E) : E →L[ℝ] F :=
   (Du ((e.extend I).symm y)).comp (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y)
 
@@ -69,11 +70,27 @@ omit [MeasureSpace E] in
 /-- Unfolding lemma for `chartWeakMFDeriv`. -/
 theorem chartWeakMFDeriv_apply (e : OpenPartialHomeomorph M H) (y : E) :
     chartWeakMFDeriv I e Du y =
-      (Du ((e.extend I).symm y)).comp (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y) := by
-  unfold chartWeakMFDeriv
-  exact rfl
+      (Du ((e.extend I).symm y)).comp (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y) :=
+  (rfl)
 
 variable [I.Boundaryless] {e e' : OpenPartialHomeomorph M H}
+
+omit [MeasureSpace E] in
+/-- On a manifold without boundary, the chart expression of `Du` in `e` is its coordinate
+expression `TauCeti.chartTangentHom` in the chart `e` and the identity chart of `F`, along any
+`u : M → F`. -/
+theorem chartWeakMFDeriv_eq_chartTangentHom (u : M → F) (e : OpenPartialHomeomorph M H) (y : E) :
+    chartWeakMFDeriv I e Du y =
+      chartTangentHom I 𝓘(ℝ, F) e (OpenPartialHomeomorph.refl F) u Du y := by
+  have hexF : ⇑((OpenPartialHomeomorph.refl F).extend 𝓘(ℝ, F)) = fun z : F ↦ z := by ext; simp
+  refine (chartWeakMFDeriv_apply e y).trans (Eq.trans ?_ (chartTangentHom_apply (J := I)
+    (I := 𝓘(ℝ, F)) e (OpenPartialHomeomorph.refl F) u Du y).symm)
+  rw [hexF, I.range_eq_univ, mfderivWithin_univ, mvfderiv_eq_fderiv, fderiv_fun_id]
+  -- What remains are the identity and the `NormedSpace.fromTangentSpace` casts, which are the
+  -- identity by definition. `chartTangentHom` expects `Du` to land in the tangent space
+  -- `TangentSpace 𝓘(ℝ, F) (u x)`, which is `F` only after unfolding, so `simp` cannot rewrite
+  -- inside it and `rfl` closes the goal.
+  rfl
 
 omit [MeasureSpace E] in
 /-- In the chart `e` of the `C¹` maximal atlas, the family `x ↦ D (e x) ∘ de_x` has the chart
@@ -89,6 +106,8 @@ theorem chartWeakMFDeriv_comp_mfderiv_extend (he : e ∈ IsManifold.maximalAtlas
       (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y v) = v :=
     congrArg (· v) h
   simp only [chartWeakMFDeriv_apply, (e.extend I).right_inv hy]
+  -- `ContinuousLinearMap.comp_apply` does not fire here: the middle map lands in the tangent space
+  -- `TangentSpace I _`, while `D y` is typed on `E`, so the application is unfolded by `change`.
   change D y (mvfderiv I (e.extend I) ((e.extend I).symm y)
     (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y v)) = D y v
   rw [hv]
@@ -136,23 +155,10 @@ theorem hasWeakFDerivOn_extend_target_inter_of_mem_maximalAtlas
   refine (hcomp.congr_ae ((ae_restrict_iff' hΩ.measurableSet).2 (.of_forall fun y hy ↦ ?_))
     ).congr_ae_deriv ((ae_restrict_iff' hΩ.measurableSet).2 (.of_forall fun y hy ↦ ?_))
   · exact congrArg u (hleft y hy)
-  -- The derivative of `e'⁻¹ = e⁻¹ ∘ Φ` at `y` is `de⁻¹_{Φ y} ∘ dΦ_y`.
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (e.extend I).symm
-      ((e.extend I ∘ (e'.extend I).symm) y) :=
-    e.mdifferentiableAt_extend_symm_of_mem_interior one_ne_zero he
-      ((e.isOpen_extend_target (I := I)).interior_eq.symm ▸ hmaps hy)
-  have hdiff : DifferentiableAt ℝ (e.extend I ∘ (e'.extend I).symm) y :=
-    (hΦ.differentiableOn one_ne_zero y hy).differentiableAt (hΩ.mem_nhds hy)
-  have heq : (e'.extend I).symm =ᶠ[𝓝 y] (e.extend I).symm ∘ (e.extend I ∘ (e'.extend I).symm) :=
-    Filter.eventuallyEq_of_mem (hΩ.mem_nhds hy) fun z hz ↦ (hleft z hz).symm
-  have hd := ((hsymm.hasMFDerivAt.comp y hdiff.hasFDerivAt.hasMFDerivAt).congr_of_eventuallyEq
-    heq).mfderiv
-  have key : ∀ q, q = (e'.extend I).symm y → ∀ w : E, Du q w = Du ((e'.extend I).symm y) w := by
-    rintro _ rfl w
-    rfl
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [chartWeakMFDeriv_apply, hd]
-  exact key _ (hleft y hy) _
+  -- The source-chart transition law for coordinate expressions.
+  dsimp only
+  rw [chartWeakMFDeriv_eq_chartTangentHom u, chartWeakMFDeriv_eq_chartTangentHom u]
+  exact chartTangentHom_comp_fderiv_transition he he' _ Du (hΩ.interior_eq.symm ▸ hy)
 
 /-- **Locality in charts.** If every point of the source of a chart `e'` of the `C¹` maximal atlas
 lies in the source of a chart `e` of the maximal atlas in which the chart expression of `Du` is a
@@ -210,23 +216,23 @@ theorem hasWeakMFDerivFun_iff_of_iUnion_source_eq_univ {ι : Sort*}
 
 /-- For a member of `W^{1,p}_loc(M; F)`, the chart expression of a weak differential in every chart
 of the `C¹` maximal atlas is locally `Lᵖ` on the chart target. -/
-theorem MemW1pLocM.memLpLoc_extend (hu : MemW1pLocM I p u)
+theorem MemW1pLocM.memLpLoc_chartWeakMFDeriv (hu : MemW1pLocM I p u)
     (hDu : HasWeakMFDerivFun I u Du) (he : e ∈ IsManifold.maximalAtlas I 1 M) :
     MemLpLoc p (e.extend I).target (chartWeakMFDeriv I e Du) volume := by
   obtain ⟨-, g, hg, hgLp⟩ := (memW1pLoc_iff (μ := volume)).1 (hu.memW1pLoc_extend he)
   exact hgLp.congr_ae (hg.ae_eq (hDu.hasWeakFDerivOn_extend he))
 
 /-- **Existence of the weak differential.** On a second-countable boundaryless `C¹` manifold, a
-member of `W^{1,p}_loc(M; F)` has a weak differential.
-
-Over a countable family of preferred charts covering `M`, the weak derivative `g c` of each chart
-representative is read back on `M` as `x ↦ g c (φ_c x) ∘ dφ_c x`, using at each point one chart of
-the family. In a preferred chart `φ_x`, the chart expression of the result agrees, over the part
-corresponding to the source of `φ_c`, with that of the reading of `g c`, which is a weak derivative
-of the representative there (change of charts) and so agrees almost everywhere with the weak
-derivative of the representative on the chart target (uniqueness). There are countably many `c`. -/
+member of `W^{1,p}_loc(M; F)` has a weak differential. -/
 theorem MemW1pLocM.exists_hasWeakMFDerivFun [SecondCountableTopology M] (hu : MemW1pLocM I p u) :
     ∃ Du : (x : M) → TangentSpace I x →L[ℝ] F, HasWeakMFDerivFun I u Du := by
+  -- Over a countable family of preferred charts covering `M`, the weak derivative `g c` of each
+  -- chart representative is read back on `M` as `x ↦ g c (φ_c x) ∘ dφ_c x`, using at each point
+  -- one chart of the family. In a preferred chart `φ_x`, the chart expression of the result
+  -- agrees, over the part corresponding to the source of `φ_c`, with that of the reading of `g c`,
+  -- which is a weak derivative of the representative there (change of charts) and so agrees
+  -- almost everywhere with the weak derivative of the representative on the chart target
+  -- (uniqueness). There are countably many `c`.
   -- A weak derivative of the representative in each preferred chart.
   have hW (c : M) := ((memW1pLoc_iff (μ := volume)).1
     (hu.memW1pLoc_extend (IsManifold.chart_mem_maximalAtlas (I := I) c))).2
@@ -275,7 +281,7 @@ theorem memW1pLocM_iff_exists_hasWeakMFDerivFun [SecondCountableTopology M] :
     (memW1pLoc_iff (μ := volume)).2 ⟨memLpLocM_iff.1 hLp x, _,
       hasWeakMFDerivFun_iff_of_boundaryless.1 hDu x, hDuLp x⟩⟩
   obtain ⟨Du, hDu⟩ := hu.exists_hasWeakMFDerivFun
-  exact ⟨hu.memLpLocM, Du, hDu, fun x ↦ hu.memLpLoc_extend hDu
+  exact ⟨hu.memLpLocM, Du, hDu, fun x ↦ hu.memLpLoc_chartWeakMFDeriv hDu
     (IsManifold.chart_mem_maximalAtlas x)⟩
 
 end TauCeti
