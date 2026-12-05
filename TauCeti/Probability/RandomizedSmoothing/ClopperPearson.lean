@@ -39,8 +39,8 @@ underlying probability of a hit.
 
 ## Main results
 
-* `TauCeti.Probability.RandomizedSmoothing.tail_cpLower`: for `1 ≤ k ≤ N` the tail at the bound
-  is `α`.
+* `TauCeti.Probability.RandomizedSmoothing.tail_cpLowerUnitInterval`: for `1 ≤ k ≤ N` the tail at
+  the bound is `α`.
 * `TauCeti.Probability.RandomizedSmoothing.monotone_cpLower`: monotonicity in the count.
 * `TauCeti.Probability.RandomizedSmoothing.binomial_real_lt_cpLower_le`: coverage.
 * `TauCeti.Probability.RandomizedSmoothing.hasConfidenceCoverage_cpLower`: coverage, as a
@@ -169,7 +169,8 @@ theorem cpLower_eq_zero_of_lt_tail (h : α < tail N k 0) : cpLower α N k = 0 :=
 
 /-- When the tail at success probability zero is at most `α`, the supremum defining the
 Clopper–Pearson bound is attained. -/
-theorem tail_cpLower_le (h : tail N k 0 ≤ α) : tail N k (cpLowerUnitInterval α N k) ≤ α := by
+theorem tail_cpLowerUnitInterval_le (h : tail N k 0 ≤ α) :
+    tail N k (cpLowerUnitInterval α N k) ≤ α := by
   have hc : IsCompact (Subtype.val '' {q : I | tail N k q ≤ α}) :=
     ((isClosed_le (continuous_tail N k) continuous_const).isCompact).image
       continuous_subtypeVal
@@ -182,7 +183,7 @@ theorem tail_cpLower_le (h : tail N k 0 ≤ α) : tail N k (cpLowerUnitInterval 
 the Clopper–Pearson bound are exactly those whose tail is at most `α`. -/
 theorem le_cpLower_iff (h : tail N k 0 ≤ α) : (q : ℝ) ≤ cpLower α N k ↔ tail N k q ≤ α :=
   ⟨fun hq => (monotone_tail N k (le_cpLowerUnitInterval_iff.2 hq)).trans
-    (tail_cpLower_le h), le_cpLower_of_tail_le⟩
+    (tail_cpLowerUnitInterval_le h), le_cpLower_of_tail_le⟩
 
 /-- The Clopper–Pearson bound is monotone in the number of successes. -/
 theorem monotone_cpLower (α : ℝ) (N : ℕ) : Monotone (cpLower α N) := fun _ _ h =>
@@ -221,11 +222,11 @@ theorem cpLower_eq_zero_of_nonpos (hα : α ≤ 0) (hkN : k ≤ N) : cpLower α 
   exact absurd (hq.trans hα) (not_le.2 hlt)
 
 /-- For `1 ≤ k ≤ N` and `α ∈ [0, 1]` the tail at the Clopper–Pearson bound is exactly `α`. -/
-theorem tail_cpLower (hk : 1 ≤ k) (hkN : k ≤ N) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
+theorem tail_cpLowerUnitInterval (hk : 1 ≤ k) (hkN : k ≤ N) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
     tail N k (cpLowerUnitInterval α N k) = α := by
   have h0 : tail N k 0 ≤ α :=
     ((tail_def N k 0).trans (binomial_tail_prob_zero N hk)).trans_le hα₀
-  refine le_antisymm (tail_cpLower_le h0) ?_
+  refine le_antisymm (tail_cpLowerUnitInterval_le h0) ?_
   have hα : α ∈ Icc (tail N k 0) (tail N k 1) := by
     simp only [tail_def, binomial_tail_prob_zero N hk, binomial_tail_prob_one hkN]
     exact ⟨hα₀, hα₁⟩
@@ -240,7 +241,7 @@ theorem cpLower_lt_one (hα : α < 1) (hkN : k ≤ N) : cpLower α N k < 1 := by
   · refine lt_of_le_of_ne (cpLower_le_one α N k) fun he => ?_
     have he' : cpLowerUnitInterval α N k = 1 :=
       Set.Icc.coe_eq_one.1 ((coe_cpLowerUnitInterval α N k).trans he)
-    have := tail_cpLower_le h
+    have := tail_cpLowerUnitInterval_le h
     rw [he', tail_def, binomial_tail_prob_one hkN] at this
     linarith
   · rw [cpLower_eq_zero_of_lt_tail h]
@@ -299,9 +300,10 @@ theorem cpLower_eq_quantile_betaMeasure (hα : α ∈ Ioo 0 1) (hk : 1 ≤ k) (h
   refine le_antisymm ?_ (le_cpLower_of_tail_le hxα.le)
   refine (cpLowerUnitInterval_le_iff (q := ⟨x, hx.1.le, hx.2.le⟩)).1
     ((strictMono_tail hk hkN).le_iff_le.1 ?_)
-  exact ((tail_cpLower hk hkN hα.1.le hα.2.le).trans hxα.symm).le
+  exact ((tail_cpLowerUnitInterval hk hkN hα.1.le hα.2.le).trans hxα.symm).le
 
-/-- **All successes.** After `N ≥ 1` successes in `N` trials the bound is `α ^ (1 / N)`. -/
+/-- **All successes.** For `α ∈ [0, 1]`, after `N ≥ 1` successes in `N` trials the bound is
+`α ^ (1 / N)`. -/
 theorem cpLower_self (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) (hN : 1 ≤ N) :
     cpLower α N N = α ^ ((1 : ℝ) / N) := by
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
@@ -312,7 +314,8 @@ theorem cpLower_self (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) (hN : 1 ≤ N) :
   rw [cpLower_eq_quantile_betaMeasure ⟨hα₀, hα₁⟩ hN le_rfl, sub_self, zero_add,
     quantile_betaMeasure_one_right hN0 ⟨hα₀, hα₁⟩, one_div]
 
-/-- For `k ≤ N` the bound is at most `α ^ (1 / N)`, its value after `N` successes. -/
+/-- For `k ≤ N` the bound is at most `α ^ (1 / N)`, its value after `N` successes (for `N ≥ 1`
+and `α ≤ 1`). -/
 theorem cpLower_le_rpow (hα : 0 ≤ α) (hkN : k ≤ N) : cpLower α N k ≤ α ^ ((1 : ℝ) / N) := by
   rcases le_or_gt 1 α with h1 | h1
   · rw [cpLower_eq_one_of_one_le h1]
