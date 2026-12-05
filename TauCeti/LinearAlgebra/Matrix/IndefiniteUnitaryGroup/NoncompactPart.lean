@@ -29,6 +29,13 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_add`, `Matrix.compactPart_smul`,
   `Matrix.compactPart_compactPart`, `Matrix.compactPart_noncompactPart` and their
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
+* `Matrix.compactPart_mul_of_compactPart_eq_left`,
+  `Matrix.noncompactPart_mul_of_compactPart_eq_left`,
+  `Matrix.compactPart_mul_of_compactPart_eq_right`,
+  `Matrix.noncompactPart_mul_of_compactPart_eq_right`: left and right equivariance of
+  `compactPart` and `noncompactPart` under multiplication by block-diagonal matrices
+  (`compactPart ε K = K`), used to show that translation by the maximal compact subgroup
+  commutes with the compact/noncompact decomposition.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -138,6 +145,74 @@ theorem noncompactPart_smul {S : Type*} [Zero R] [SMulZeroClass S R] (ε : n →
 @[simp] theorem noncompactPart_compactPart [Zero R] (ε : n → α) (A : Matrix n n R) :
     noncompactPart ε (compactPart ε A) = 0 := by
   ext i j; by_cases h : ε i = ε j <;> simp [h]
+
+/-- Left multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
+`compactPart ε`. -/
+theorem compactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssocSemiring R]
+    {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
+    compactPart ε (K * A) = K * compactPart ε A := by
+  ext i j
+  rw [compactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
+  by_cases hij : ε i = ε j
+  · simp only [hij, ↓reduceIte]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    by_cases hik : ε i = ε k
+    · simp [← hik, hij]
+    · simp [hik]
+  · simp only [hij, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
+    by_cases hik : ε i = ε k
+    · simp [← hik, hij]
+    · simp [hik]
+
+/-- Left multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
+`noncompactPart ε`. -/
+theorem noncompactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssocSemiring R]
+    {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
+    noncompactPart ε (K * A) = K * noncompactPart ε A := by
+  ext i j
+  rw [noncompactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
+  by_cases hij : ε i = ε j
+  · simp only [hij, ne_eq, not_true_eq_false, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
+    by_cases hik : ε i = ε k
+    · simp [← hik, hij]
+    · simp [hik]
+  · simp only [hij, ne_eq, not_false_eq_true, ↓reduceIte]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    by_cases hik : ε i = ε k
+    · simp [← hik, hij]
+    · simp [hik]
+
+/-- Right multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
+`compactPart ε`. -/
+theorem compactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAssocSemiring R]
+    {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
+    compactPart ε (A * K) = compactPart ε A * K := by
+  ext i j
+  rw [compactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
+  by_cases hij : ε i = ε j
+  · simp only [hij, ↓reduceIte]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+  · simp only [hij, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
+    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+
+/-- Right multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
+`noncompactPart ε`. -/
+theorem noncompactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAssocSemiring R]
+    {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
+    noncompactPart ε (A * K) = noncompactPart ε A * K := by
+  ext i j
+  rw [noncompactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
+  by_cases hij : ε i = ε j
+  · simp only [hij, ne_eq, not_true_eq_false, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
+    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+  · simp only [hij, ne_eq, not_false_eq_true, ↓reduceIte]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
 
 /-- For `A` preserving `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`),
 `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`. -/
