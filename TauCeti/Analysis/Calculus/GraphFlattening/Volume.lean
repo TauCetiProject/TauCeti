@@ -216,10 +216,10 @@ theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ ≤ 1) {
       right_inv := shearAlong_shearAlong_neg hγν
       continuous_toFun := (lipschitzWith_shearAlong hν hγ).continuous
       continuous_invFun := (lipschitzWith_shearAlong hν hγ.neg).continuous }
+  have hmp0 := measurePreserving_shearAlong μ hγ.continuous.measurable hγν
   have hmp : MeasurePreserving (shearAlong γ ν) (μ.restrict (shearAlong γ ν ⁻¹' S'))
       (μ.restrict S') :=
-    (measurePreserving_shearAlong μ hγ.continuous.measurable hγν).restrict_preimage_emb
-      e.measurableEmbedding S'
+    hmp0.restrict_preimage_emb e.measurableEmbedding S'
   have hfΦ : IntegrableOn (fun y => f (shearAlong γ ν y)) (shearAlong γ ν ⁻¹' S') μ :=
     hmp.integrable_comp_of_integrable hfi
   refine ⟨hfΦ.mono_set hmaps, ?_⟩
@@ -227,11 +227,7 @@ theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ ≤ 1) {
         ≤ ∫ y in shearAlong γ ν ⁻¹' S', f (shearAlong γ ν y) ∂μ :=
         setIntegral_mono_set hfΦ (hmp.quasiMeasurePreserving.ae hf0)
           (Filter.Eventually.of_forall hmaps)
-    _ = ∫ x in S', f x ∂μ := by
-        have h := integral_map hmp.measurable.aemeasurable (f := f)
-          (by rw [hmp.map_eq]; exact hfi.aestronglyMeasurable)
-        rw [hmp.map_eq] at h
-        exact h.symm
+    _ = ∫ x in S', f x ∂μ := hmp0.setIntegral_preimage_emb e.measurableEmbedding f S'
 
 /-- **Averages through the shear.** Let the shear `Φ = shearAlong γ ν`, for a `K`-Lipschitz height
 `γ` invariant along `ν` with `‖ν‖ ≤ 1`, carry `H` into `Ω`, and let `B(c, r) ∩ H` have at least
