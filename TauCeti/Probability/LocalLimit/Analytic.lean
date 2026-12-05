@@ -149,11 +149,11 @@ private theorem norm_indicator_Ioc_pow_sub_le (hδT : δ < T)
     rw [Set.indicator_of_notMem hT, Set.indicator_of_notMem hS, Set.indicator_of_notMem hT,
       add_zero]
 
-/-- **Dominated convergence on a lattice window.** Let `χ` be continuous with
+/-- **Dominated convergence on a lattice window.** Let `χ` be measurable with
 `χ(u / √n)ⁿ → g(u)` pointwise, for an integrable `g`, with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`,
 and `‖χ(v)‖ ≤ η < 1` for `δ ≤ |v| ≤ T`, where `0 < δ < T` and `c > 0`. Then
 `∫ ‖1_{|u| ≤ T√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
-theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Continuous χ)
+theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Measurable χ)
     (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
     (hδ : 0 < δ) (hδT : δ < T) (hc : 0 < c)
     (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη₀ : 0 ≤ η) (hη : η < 1)
@@ -170,11 +170,11 @@ theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Continuous χ)
     · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
   have hlim₀ : Tendsto (fun n : ℕ ↦ (∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
       (fun u ↦ χ (u / √n) ^ n) u - g u‖) + 2 * T * (√n * η ^ n)) atTop (𝓝 0) := by
-    simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ.measurable hg hlim hδ hc
+    simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ hg hlim hδ hc
       hsmall).add (hsqrt.const_mul (2 * T))
   refine squeeze_zero' (.of_forall fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)
     ((eventually_ne_atTop 0).mono fun n hn ↦ ?_) hlim₀
-  have hA := integrable_norm_indicator_Icc_pow_sub hχ.measurable hg hc hsmall n
+  have hA := integrable_norm_indicator_Icc_pow_sub hχ hg hc hsmall n
   have hB : Integrable ((Set.Ioc (-(T * √n)) (T * √n)).indicator fun _ ↦ η ^ n) :=
     (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioc
   calc _ ≤ ∫ u, (‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ +

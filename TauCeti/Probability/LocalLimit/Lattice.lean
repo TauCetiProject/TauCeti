@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
+import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
@@ -123,11 +124,8 @@ private theorem abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le [IsFiniteMea
   set T := Set.Ioc (-(π * √n)) (π * √n)
   have hT : IntegrableOn (fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n) T :=
     (by fun_prop : Continuous fun u : ℝ ↦ cexp (-(u * x * I)) * χ (u / √n) ^ n).integrableOn_Ioc
-  have hG : Integrable fun u : ℝ ↦ cexp (-(u * x * I)) * charFun (gaussianReal 0 v) u :=
-    (integrable_charFun_gaussianReal 0 hv).norm.mono'
-      ((by fun_prop : Continuous fun u : ℝ ↦ cexp (-(u * x * I))).aestronglyMeasurable.mul
-        stronglyMeasurable_charFun.aestronglyMeasurable)
-      (.of_forall fun u ↦ by simp [Complex.norm_exp])
+  have hG := (Measure.integrable_cexp_mul_charFun_iff (μ := gaussianReal 0 v) x).2
+    (integrable_charFun_gaussianReal 0 hv)
   have h := sqrt_mul_measureReal_sum_eq_integral hindep hident hφ hn k
   rw [intervalIntegral.integral_of_le (neg_le_self (by positivity)),
     ← integral_indicator measurableSet_Ioc] at h
@@ -191,7 +189,7 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   have hfar' (v : ℝ) (h₁ : δ ≤ |v|) (h₂ : |v| ≤ π) : ‖χ v‖ ≤ max η 0 := by
     refine le_max_of_le_left ((hfar v h₁ h₂).trans_eq' ?_)
     rw [hφ, norm_mul, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hχ
+  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hχ.measurable
     (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity) hsmall (le_max_right _ _)
     (max_lt hη one_pos) hfar'
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
