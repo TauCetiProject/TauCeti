@@ -273,7 +273,7 @@ private theorem minusculeDiag_mul_map_mul_minusculeDiag_mem_sq (hn : 1 ≤ n) (s
     minusculeDiag π n 1 * GeneralLinearGroup.map (algebraMap R K) s * minusculeDiag π n 1 ∈
       doubleCoset (minusculeDiag (π ^ 2) n 1) (integralGL R K (Fin n))
         (integralGL R K (Fin n)) := by
-  obtain ⟨α, β, rfl, hα, hβ⟩ := exists_eq_mul_of_isUnit_inv_apply s h0
+  obtain ⟨α, β, rfl, hα, hβ⟩ := s.exists_eq_mul_of_isUnit_inv_apply h0
   have hβ' := (map_mem_conjAct_minusculeDiag_iff (K := K) hϖ hπ 1 β).mpr fun a b ha hb ↦ by
     rw [eq_mk_zero_of_val_lt_one ha,
       hβ b fun h ↦ by rw [h] at hb; exact absurd hb (by simp)]

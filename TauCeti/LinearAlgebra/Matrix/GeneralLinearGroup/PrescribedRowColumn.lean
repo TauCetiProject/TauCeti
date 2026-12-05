@@ -28,8 +28,8 @@ invertible matrix whose row `i` is `c eᵀ` has `c` as a factor of its determina
 
 * `TauCeti.exists_col_eq_and_row_eq_of_isUnit`: a column `u` and a row `v` through a common unit
   entry are the column and the row of an invertible matrix.
-* `TauCeti.exists_eq_mul_of_isUnit_inv_apply`: if the entry `(g⁻¹)ᵢᵢ` is a unit, then `g = α β`
-  with column `i` of `α` and row `i` of `β` vanishing off the diagonal.
+* `Matrix.GeneralLinearGroup.exists_eq_mul_of_isUnit_inv_apply`: if the entry `(g⁻¹)ᵢᵢ` is a
+  unit, then `g = α β` with column `i` of `α` and row `i` of `β` vanishing off the diagonal.
 -/
 
 public section
@@ -70,6 +70,12 @@ theorem exists_col_eq_and_row_eq_of_isUnit {u v : n → R} {i : n} (huv : u i = 
       sub_dotProduct, smul_dotProduct, dotProduct_smul, smul_eq_mul, mul_one, smul_sub, smul_smul]
     linear_combination (norm := module) hcinv • (v - (c : R) • e)
 
+end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
 /-- **Splitting off a unit diagonal entry of the inverse.** If the entry `(g⁻¹)ᵢᵢ` of
 `g ∈ GL_n(R)` is a unit, then `g = α β` with `α, β ∈ GL_n(R)` such that column `i` of `α` and
 row `i` of `β` vanish off the diagonal. Take `β⁻¹` with column `i` that of `g⁻¹` and row `i` equal
@@ -79,7 +85,7 @@ theorem exists_eq_mul_of_isUnit_inv_apply (g : GL n R) {i : n}
     ∃ α β : GL n R, g = α * β ∧ (∀ a, a ≠ i → (α : Matrix n n R) a i = 0) ∧
       ∀ b, b ≠ i → (β : Matrix n n R) i b = 0 := by
   set t : Matrix n n R := ((g⁻¹ : GL n R) : Matrix n n R)
-  obtain ⟨M, hcol, hrow⟩ := exists_col_eq_and_row_eq_of_isUnit (u := t.col i)
+  obtain ⟨M, hcol, hrow⟩ := TauCeti.exists_col_eq_and_row_eq_of_isUnit (u := t.col i)
     (v := (Pi.single i (t i i) : n → R)) (by simp) hg
   have hMcol (a : n) : (M : Matrix n n R) a i = t a i := congrFun hcol a
   have hMrow (b : n) : (M : Matrix n n R) i b = (Pi.single i (t i i) : n → R) b :=
@@ -99,4 +105,4 @@ theorem exists_eq_mul_of_isUnit_inv_apply (g : GL n R) {i : n}
         (by simp), hMrow, Pi.single_eq_same] at h
     exact hg.mul_right_eq_zero.mp h
 
-end TauCeti
+end Matrix.GeneralLinearGroup
