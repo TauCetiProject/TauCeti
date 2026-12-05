@@ -164,10 +164,12 @@ private theorem finsum_le_ite_mul_eq {n : ℕ} (hn : 0 < n) (hnC : n ≤ C) :
       rw [det_id_sub_fixedPointDerivative_apply_iterate ((hxd i).mul_const (k + 1))
         (fun _ ↦ φ.contMDiff.mdifferentiable (by simp) _) j]).symm
   simp only [nsmul_eq_mul]
-  -- An orbit whose period divides `n` has period at most `n ≤ C`.
-  conv_rhs => rw [← TauCeti.finsum_comp_eq_of_injective
-    (Subtype.val_injective (p := fun i ↦ d i ≤ C)) _ fun i hi ↦ ite_eq_right
-      fun hdvd ↦ hi ⟨⟨i, (Nat.le_of_dvd hn hdvd).trans hnC⟩, rfl⟩]
+  -- Reindex the sum over `{i // d i ≤ C}` as a sum over `ι`: an orbit whose period divides `n`
+  -- has period at most `n ≤ C`, so every term outside `{i // d i ≤ C}` vanishes.
+  -- The rewrite matches only the sum over `ι` on the right; afterwards both sides agree
+  -- syntactically, and `rw` closes the goal with `rfl`.
+  rw [← TauCeti.finsum_comp_eq_of_injective (Subtype.val_injective (p := fun i ↦ d i ≤ C)) _
+    fun i hi ↦ ite_eq_right fun hdvd ↦ hi ⟨⟨i, (Nat.le_of_dvd hn hdvd).trans hnC⟩, rfl⟩]
 
 include hfin hxd hd hmin hrep in
 /-- **The univariate orbit zeta function and the Lefschetz zeta function below a cutoff.** Let `φ`
