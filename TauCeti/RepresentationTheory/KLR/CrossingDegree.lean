@@ -42,10 +42,14 @@ variable {I : Type*} {n : ℕ} (A : SymmetrizableDatum I)
 /-- The degree of a crossing with the specified source colours. -/
 def crossingDegree (i j : I) : ℤ := -A.symmetrizedMatrix i j
 
+/-- A crossing has degree minus the symmetrized Cartan entry. -/
+theorem crossingDegree_def (i j : I) :
+    A.crossingDegree i j = -A.symmetrizedMatrix i j := (rfl)
+
 /-- The local crossing degree in terms of the Cartan matrix and its symmetrizer. -/
 theorem crossingDegree_eq_neg_symmetrizer_mul_cartan (i j : I) :
     A.crossingDegree i j = -((A.symmetrizer i : ℤ) * A.cartan i j) := by
-  simp only [crossingDegree, symmetrizedMatrix_apply]
+  simp only [crossingDegree_def, symmetrizedMatrix_apply]
 
 /-- Crossing degrees are symmetric in the two colours. -/
 theorem crossingDegree_comm (i j : I) : A.crossingDegree i j = A.crossingDegree j i := by
@@ -60,11 +64,16 @@ local degrees at the pairs of source positions reversed by the permutation. -/
 def permutationDegree (w : Equiv.Perm (Fin n)) (i : Fin n → I) : ℤ :=
   ∑ p ∈ univ.inversions w, A.crossingDegree (i p.1) (i p.2)
 
+/-- The permutation degree is the sum of local crossing degrees over its inversions. -/
+theorem permutationDegree_def (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    A.permutationDegree w i =
+      ∑ p ∈ univ.inversions w, A.crossingDegree (i p.1) (i p.2) := (rfl)
+
 /-- The inversion-sum formula for the permutation degree. -/
 theorem permutationDegree_eq_sum_symmetrizer_mul_cartan (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
     A.permutationDegree w i = ∑ p ∈ univ.inversions w,
       -((A.symmetrizer (i p.1) : ℤ) * A.cartan (i p.1) (i p.2)) := by
-  simp only [permutationDegree, crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  simp only [permutationDegree_def, crossingDegree_eq_neg_symmetrizer_mul_cartan]
 
 @[simp]
 theorem permutationDegree_one (i : Fin n → I) : A.permutationDegree 1 i = 0 := by
