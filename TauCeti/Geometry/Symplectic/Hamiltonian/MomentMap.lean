@@ -230,6 +230,18 @@ theorem neg (h : σ.IsMomentMap a μ) : (-σ).IsMomentMap a fun x ↦ -μ x wher
     simp only [LinearMap.neg_apply]
     rw [mvfderiv_fun_neg, SmoothBundleForm.eval₂_neg, h.eval₂_apply, _root_.neg_apply]
 
+/-- A real multiple `c • μ` of a moment map for `σ` is a moment map of the same action for the
+form `c • σ`. -/
+theorem smul (h : σ.IsMomentMap a μ) (c : ℝ) : (c • σ).IsMomentMap a fun x ↦ c • μ x where
+  contMDiff Z := by
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    exact contMDiff_const.mul (h.contMDiff Z)
+  isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
+    simp only [LinearMap.smul_apply]
+    rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, _root_.smul_apply,
+      ← h.eval₂_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply]
+    rfl
+
 /-- **Restriction of moment maps.** Along a Lie algebra homomorphism `f : 𝔥 → 𝔤`, for instance the
 inclusion of a Lie subalgebra, a moment map `μ` of `a` gives the moment map `x ↦ μ x ∘ f` of the
 restricted action `Z ↦ (f Z)_M`. -/
