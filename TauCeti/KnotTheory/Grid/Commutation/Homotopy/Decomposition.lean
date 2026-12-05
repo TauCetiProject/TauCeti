@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Basic
 public import TauCeti.KnotTheory.Grid.Differential.Square.Repartition
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Composite domains in the grid-commutation homotopy equation

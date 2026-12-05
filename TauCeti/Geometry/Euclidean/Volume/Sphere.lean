@@ -58,7 +58,10 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   a regular injective parametrization of a piece of the unit sphere.
 * `TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure`: Mathlib's surface measure on the
   unit sphere is normalized `(n - 1)`-dimensional Hausdorff measure.
-* `TauCeti.euclideanHausdorffMeasure_restrict_sphere`: the same comparison as measures on `E`.
+* `TauCeti.euclideanHausdorffMeasure_restrict_sphere`: the same comparison as measures on `E`,
+  with its almost-everywhere, lower-integral and integrability forms
+  `TauCeti.ae_toSphere_volume_iff`, `TauCeti.lintegral_toSphere_volume` and
+  `TauCeti.integrable_toSphere_volume_iff`.
 * `TauCeti.euclideanHausdorffMeasure_sphere_zero_one_eq_ofReal`: the unit sphere has
   `(n - 1)`-dimensional Hausdorff measure `2 π ^ (n / 2) / Γ(n / 2)`.
 * `TauCeti.toSphere_volume_apply_univ`: the same value `2 π ^ (n / 2) / Γ(n / 2)` for the total
@@ -382,6 +385,33 @@ theorem euclideanHausdorffMeasure_restrict_sphere :
       (volume : Measure E).toSphere.map (↑) := by
   rw [toSphere_volume_eq_comap_euclideanHausdorffMeasure,
     (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).map_comap, Subtype.range_coe]
+
+/-- A property holds almost everywhere on the unit sphere for Mathlib's surface measure
+`Measure.toSphere volume` exactly when it holds almost everywhere on the sphere for normalized
+`(n - 1)`-dimensional Hausdorff measure. -/
+theorem ae_toSphere_volume_iff {p : E → Prop} :
+    (∀ᵐ y : sphere (0 : E) 1 ∂(volume : Measure E).toSphere, p y) ↔
+      ∀ᵐ y ∂(μHE[finrank ℝ E - 1] : Measure E).restrict (sphere 0 1), p y := by
+  rw [euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).ae_map_iff]
+
+/-- Lower integrals over the unit sphere for Mathlib's surface measure `Measure.toSphere volume`
+are lower integrals for normalized `(n - 1)`-dimensional Hausdorff measure. -/
+theorem lintegral_toSphere_volume (g : E → ℝ≥0∞) :
+    ∫⁻ y : sphere (0 : E) 1, g y ∂(volume : Measure E).toSphere =
+      ∫⁻ y in sphere 0 1, g y ∂(μHE[finrank ℝ E - 1] : Measure E) := by
+  rw [euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).lintegral_map]
+
+/-- A function is integrable on the unit sphere for Mathlib's surface measure
+`Measure.toSphere volume` exactly when it is integrable on the sphere for normalized
+`(n - 1)`-dimensional Hausdorff measure. -/
+theorem integrable_toSphere_volume_iff {F : Type*} [NormedAddCommGroup F] {g : E → F} :
+    Integrable (fun y : sphere (0 : E) 1 ↦ g y) (volume : Measure E).toSphere ↔
+      IntegrableOn g (sphere 0 1) (μHE[finrank ℝ E - 1] : Measure E) := by
+  rw [IntegrableOn, euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff,
+    Function.comp_def]
 
 /-- The unit sphere of an `n`-dimensional real inner product space has `(n - 1)`-dimensional
 Hausdorff measure `n ω_n`, where `ω_n` is the volume of the unit ball. -/
