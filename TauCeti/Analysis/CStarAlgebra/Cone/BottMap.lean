@@ -96,7 +96,7 @@ private theorem continuous_loopAt :
   have hs : Continuous fun x : Matrix n n (Unitization ℂ A) ↦
       x.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) :=
     continuous_id.matrix_map (by
-      simp only [funext (Unitization.starMap_zero_apply (B := A))]
+      simp only [funext (Unitization.starMap_zero_apply (A := A) (B := A))]
       fun_prop)
   simp only [loopAt, bottLoop_def]
   fun_prop

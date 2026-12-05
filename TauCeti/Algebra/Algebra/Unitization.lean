@@ -560,8 +560,8 @@ theorem mem_range_starMap_iff {φ : A →⋆ₙₐ[R] B} {x : Unitization R B} :
   exact ⟨inl x.fst + (a : Unitization R A), Unitization.ext (by simp) (by simp [ha])⟩
 
 /-- The map of unitizations induced by the zero star homomorphism keeps only the scalar part:
-it sends `(r, b)` to `(r, 0)`. -/
-theorem starMap_zero_apply (x : Unitization R B) : starMap (0 : B →⋆ₙₐ[R] B) x = inl x.fst := by
+it sends `(r, a)` to `(r, 0)`. -/
+theorem starMap_zero_apply (x : Unitization R A) : starMap (0 : A →⋆ₙₐ[R] B) x = inl x.fst := by
   ext <;> simp
 
 end Unitization
