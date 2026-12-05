@@ -20,7 +20,7 @@ this becomes (DLMF 20.13.1)
 
 The functions `θ₁` and `θ₂` carry the multiplier `e^{iz + iπτ/4}` and the shift `τ/2` in the
 argument; both are instances of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`, which satisfies the same
-equation for all complex `b` and `c`.
+equation for all complex `b` and `c` (`TauCeti.hasDerivAt_cexp_mul_jacobiTheta₂_snd`).
 
 The equations are stated for `τ.im ≠ 0`: for `τ.im < 0` all these functions are Mathlib's junk
 value `0` near `τ`, so both sides vanish, while on the real axis `σ ↦ θ(0, σ)` is not even
@@ -28,8 +28,6 @@ continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
 ## Main results
 
-* `TauCeti.hasDerivAt_cexp_mul_jacobiTheta₂_snd`: the heat equation for
-  `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`.
 * `TauCeti.hasDerivAt_jacobiThetaOne_snd`, …, `TauCeti.hasDerivAt_jacobiThetaFour_snd`: the heat
   equation for `θ₁, …, θ₄` (DLMF 20.13.1).
 
@@ -46,69 +44,6 @@ open Complex
 open scoped Real
 
 namespace TauCeti
-
-/-- The second `z`-derivative of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`. -/
-private theorem iterate_deriv_two_cexp_mul_jacobiTheta₂ (b c z τ : ℂ) :
-    deriv^[2] (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
-        jacobiTheta₂ (w / π + c + b * τ) τ) z =
-      cexp (2 * I * b * z + π * I * b ^ 2 * τ) *
-        ((2 * I * b) ^ 2 * jacobiTheta₂ (z / π + c + b * τ) τ +
-          4 * I * b * (π : ℂ)⁻¹ * jacobiTheta₂' (z / π + c + b * τ) τ +
-            (π : ℂ)⁻¹ ^ 2 * deriv (jacobiTheta₂' · τ) (z / π + c + b * τ)) := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [jacobiTheta₂_undef _ hτ, jacobiTheta₂'_undef _ hτ]
-  have hE (w : ℂ) : HasDerivAt (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ))
-      (2 * I * b * cexp (2 * I * b * w + π * I * b ^ 2 * τ)) w := by
-    refine (((hasDerivAt_id w).const_mul (2 * I * b)).add_const (π * I * b ^ 2 * τ)).cexp
-      |>.congr_deriv ?_
-    simp only [id_eq, mul_one]
-    ring
-  have hu (w : ℂ) : HasDerivAt (fun w => w / π + c + b * τ) (π : ℂ)⁻¹ w := by
-    simpa [one_div] using (((hasDerivAt_id w).div_const (π : ℂ)).add_const c).add_const (b * τ)
-  have hθ (w : ℂ) : HasDerivAt (fun w => jacobiTheta₂ (w / π + c + b * τ) τ)
-      (jacobiTheta₂' (w / π + c + b * τ) τ * (π : ℂ)⁻¹) w :=
-    (hasDerivAt_jacobiTheta₂_fst _ hτ).comp w (hu w)
-  have hθ' (w : ℂ) : HasDerivAt (fun w => jacobiTheta₂' (w / π + c + b * τ) τ)
-      (deriv (jacobiTheta₂' · τ) (w / π + c + b * τ) * (π : ℂ)⁻¹) w :=
-    (differentiableAt_jacobiTheta₂'_fst _ τ).hasDerivAt.comp w (hu w)
-  have hD : deriv (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
-      jacobiTheta₂ (w / π + c + b * τ) τ) = fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
-        (2 * I * b * jacobiTheta₂ (w / π + c + b * τ) τ +
-          (π : ℂ)⁻¹ * jacobiTheta₂' (w / π + c + b * τ) τ) :=
-    funext fun w => by
-      refine ((hE w).mul (hθ w)).deriv.trans ?_
-      ring
-  have hD2 : HasDerivAt (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
-      (2 * I * b * jacobiTheta₂ (w / π + c + b * τ) τ +
-        (π : ℂ)⁻¹ * jacobiTheta₂' (w / π + c + b * τ) τ)) _ z :=
-    (hE z).mul (((hθ z).const_mul (2 * I * b)).add ((hθ' z).const_mul (π : ℂ)⁻¹))
-  rw [Function.iterate_succ_apply', Function.iterate_one, hD, hD2.deriv]
-  ring
-
-/-- **The heat equation for shifted theta functions.** For complex `b`, `c` and `τ.im ≠ 0`, the
-function `F(z, τ) = e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`, with `θ = jacobiTheta₂`, satisfies
-`∂F/∂τ = -(iπ/4) ∂²F/∂z²`; for `τ.im < 0` both sides are `0`. -/
-theorem hasDerivAt_cexp_mul_jacobiTheta₂_snd (b c z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
-    HasDerivAt (fun σ => cexp (2 * I * b * z + π * I * b ^ 2 * σ) *
-        jacobiTheta₂ (z / π + c + b * σ) σ)
-      (-(I * π / 4) * deriv^[2] (fun w => cexp (2 * I * b * w + π * I * b ^ 2 * τ) *
-        jacobiTheta₂ (w / π + c + b * τ) τ) z) τ := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hEτ : HasDerivAt (fun σ => cexp (2 * I * b * z + π * I * b ^ 2 * σ))
-      (π * I * b ^ 2 * cexp (2 * I * b * z + π * I * b ^ 2 * τ)) τ := by
-    refine (((hasDerivAt_id τ).const_mul (π * I * b ^ 2)).const_add (2 * I * b * z)).cexp
-      |>.congr_deriv ?_
-    simp only [id_eq, mul_one]
-    ring
-  rw [iterate_deriv_two_cexp_mul_jacobiTheta₂ b c z τ]
-  refine (hEτ.mul (hasDerivAt_jacobiTheta₂_add_mul_snd (z / π + c) b hτ)).congr_deriv ?_
-  generalize jacobiTheta₂ (z / π + c + b * τ) τ = A
-  generalize jacobiTheta₂' (z / π + c + b * τ) τ = B
-  generalize deriv (jacobiTheta₂' · τ) (z / π + c + b * τ) = C
-  generalize cexp (2 * I * b * z + π * I * b ^ 2 * τ) = E
-  -- after clearing the denominators `π` and `I`, the identity reduces to `I ^ 2 = -1`
-  field_simp
-  linear_combination E * (4 * π * I * b * (π * I * b * A + B) + C) * I_sq
 
 /-- **The heat equation for `θ₃`** (DLMF 20.13.1): for `τ.im ≠ 0`,
 `∂θ₃/∂τ (z|τ) = -(iπ/4) ∂²θ₃/∂z² (z|τ)`. -/
