@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Curved.Module.Right.Acyclic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Coinduced
 public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Localization
 
@@ -41,6 +40,9 @@ curved homotopy category onto the coderived category
 (`CoderivedCategory.gradedInjectiveEquivalence`). No coproduct totalization is needed in this
 case. Under Positselski's condition `(*)` alone, a curved module need not have finite graded
 injective dimension, and the first step is still required.
+
+Both the replacement induction and the equivalence construction are formal duals of the
+graded-projective model in `TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Projective.Model`.
 
 ## Main results
 
@@ -90,7 +92,7 @@ private theorem exists_gradedInjective_absolutelyAcyclic_trW_of_succ :
       exact injective_iff_hasInjectiveDimensionLT_one.mpr hM,
     MorphismProperty.id_mem _ _⟩
   | m + 1, M, hM => by
-    -- Dimension shifting along a contractible graded-injective envelope `M ⟶ J`.
+    -- Dimension shifting along a monomorphism `M ⟶ J` into a contractible graded-injective module.
     obtain ⟨J, C, f, g, hfg, hS, hJ0, -, hCdim⟩ :=
       exists_shortExact_contractible_of_hasInjectiveDimensionLT (R := R) M hM
     obtain ⟨I, s, hI, hs⟩ := exists_gradedInjective_absolutelyAcyclic_trW_of_succ m C hCdim

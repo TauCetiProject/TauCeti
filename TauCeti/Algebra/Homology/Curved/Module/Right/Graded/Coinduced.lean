@@ -535,11 +535,11 @@ theorem exists_mono_to_coinducedObj_injective {h : IsCurvedDGAlgebra 𝒜 d w}
   exact ⟨I.J, inferInstance, (forgetDifferentialCoinducedAdj h).homEquiv
     (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) I.J I.f, inferInstance⟩
 
-/-- **Dimension shifting along a contractible graded-injective envelope.** If the underlying
-graded module of a curved right module `M` has injective dimension `< m + 2`, then `M` is the
-kernel of a short exact sequence `M ⟶ J ⟶ C` of curved modules whose middle term `J` is zero in
-the curved homotopy category and graded-injective, and whose cokernel `C` has underlying graded
-module of injective dimension `< m + 1`. -/
+/-- **Dimension shifting along a monomorphism into a contractible graded-injective module.** If
+the underlying graded module of a curved right module `M` has injective dimension `< m + 2`, then
+`M` is the kernel of a short exact sequence `M ⟶ J ⟶ C` of curved modules whose middle term `J` is
+zero in the curved homotopy category and graded-injective, and whose cokernel `C` has underlying
+graded module of injective dimension `< m + 1`. -/
 theorem exists_shortExact_contractible_of_hasInjectiveDimensionLT {h : IsCurvedDGAlgebra 𝒜 d w}
     {m : ℕ} (M : CurvedDGRightModuleCat.{u, u, u} h)
     (hM : HasInjectiveDimensionLT (toGradedModuleCat M) (m + 2)) :
@@ -555,13 +555,14 @@ theorem exists_shortExact_contractible_of_hasInjectiveDimensionLT {h : IsCurvedD
   obtain ⟨I, _, f, _⟩ := exists_mono_to_coinducedObj_injective (R := R) M
   have hS : (ShortComplex.mk f (cokernel.π f) (cokernel.condition f)).ShortExact :=
     { exact := ShortComplex.exact_cokernel f }
-  have hJ : Injective ((forgetDifferential (h := h)).obj
-      (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (coinducedObj h I))) := by
-    rw [forgetDifferential_obj_of]
-    infer_instance
+  have hJ : Injective (toGradedModuleCat (coinducedObj h I)) := inferInstance
+  have hdim := (hS.map_of_exact (forgetDifferential (h := h))).hasInjectiveDimensionLT_X₃_iff m
+    (by simpa only [ShortComplex.map_X₂, forgetDifferential_obj_of] using hJ)
+  simp only [ShortComplex.map_X₁, ShortComplex.map_X₃, forgetDifferential_obj_of] at hdim
+  rw [← ForgetEnrichment.of_to (W := CochainComplex (ModuleCat R) ℤ) (cokernel f),
+    forgetDifferential_obj_of] at hdim
   exact ⟨coinducedObj h I, ForgetEnrichment.to _ (cokernel f), f, cokernel.π f,
-    cokernel.condition f, hS, isZero_homotopy_coinducedObj h I, hJ,
-    ((hS.map_of_exact (forgetDifferential (h := h))).hasInjectiveDimensionLT_X₃_iff m hJ).2 hM⟩
+    cokernel.condition f, hS, isZero_homotopy_coinducedObj h I, hJ, hdim.2 hM⟩
 
 end Functor
 
