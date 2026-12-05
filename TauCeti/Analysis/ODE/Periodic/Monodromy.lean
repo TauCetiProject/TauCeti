@@ -59,7 +59,7 @@ exactly when `det (Q - Ψ(d)) ≠ 0` (`TauCeti.bijective_monodromyLinearOperator
 The two identifications identify the determinant line `det L = det (ker L) ⊗ (det (coker L))^*`
 with that of `Q - Ψ(d)` (`TauCeti.detLineMonodromyLinearOperatorEquiv`), with no assumption on the
 kernel: when `Q - Ψ(d)` is not invertible, the whole determinant line of its kernel and cokernel is
-kept, generalized eigenvectors included. When `L` is bijective, the canonical trivialization of
+kept, with no choice of complement. When `L` is bijective, the canonical trivialization of
 the determinant line of the endomorphism `Q - Ψ(d)` and the trivialization of `det L` given by
 bijectivity differ by `det (Q - Ψ(d))`
 (`TauCeti.detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`), so the two orientations differ by

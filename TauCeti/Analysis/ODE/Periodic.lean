@@ -29,7 +29,9 @@ bundle with monodromy `ε • 1`, and the operator theory below is the specializ
 monodromy of `TauCeti.Analysis.ODE.Periodic.Monodromy`. The results about the operator are the
 monodromy results for `Q = ε • 1`, applied with `TauCeti.apply_add_smul_one_apply` (a `d`-periodic
 `M` is compatible with `ε • 1`) and `TauCeti.bijective_smul_one` (`ε • 1` is bijective for
-`ε ≠ 0`); this file restates only those used in the scalar form.
+`ε ≠ 0`); this file restates only those used in the scalar form. The scalar definitions are
+exposed and unfold to their monodromy counterparts, so the remaining monodromy results apply to
+them directly.
 
 By variation of constants (`TauCeti.eq_dysonSeriesLeft_apply_add_integral`), a solution of
 `w' = M w + f` satisfies `w d = P (w 0) + E f`, where
@@ -143,13 +145,13 @@ variable (X) in
 `f (t + d) = ε • f t`: the continuous sections with monodromy `ε • 1`
 (`TauCeti.monodromyContinuous`). For `ε = 1` these are the continuous `d`-periodic maps, for
 `ε = -1` the continuous `d`-antiperiodic maps. -/
-def twistedContinuous (d ε : ℝ) : Submodule ℝ (ℝ → X) :=
+@[expose] def twistedContinuous (d ε : ℝ) : Submodule ℝ (ℝ → X) :=
   monodromyContinuous X d (ε • 1)
 
 variable (X) in
 /-- The `C¹` maps `w : ℝ → X` twisted by `ε` along `d`, that is, with `w (t + d) = ε • w t`: the
 `C¹` sections with monodromy `ε • 1` (`TauCeti.monodromyContDiff`). -/
-def twistedContDiff (d ε : ℝ) : Submodule ℝ (ℝ → X) :=
+@[expose] def twistedContDiff (d ε : ℝ) : Submodule ℝ (ℝ → X) :=
   monodromyContDiff X d (ε • 1)
 
 variable {d ε : ℝ}
@@ -251,7 +253,7 @@ section Operator
 /-- The operator `L w = w' - M w` from the `C¹` maps twisted by `ε` along `d` to the continuous
 maps twisted by `ε` along `d`, for a continuous path `M` of bounded operators of period `d`: the
 operator `TauCeti.monodromyLinearOperator` for the monodromy `ε • 1`. -/
-def twistedLinearOperator (hM : Continuous M) (hper : Function.Periodic M d) (ε : ℝ) :
+@[expose] def twistedLinearOperator (hM : Continuous M) (hper : Function.Periodic M d) (ε : ℝ) :
     twistedContDiff X d ε →ₗ[ℝ] twistedContinuous X d ε :=
   monodromyLinearOperator hM (apply_add_smul_one_apply hper ε)
 
@@ -326,7 +328,7 @@ section Endpoint
 /-- The endpoint map `E f = Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)` on continuous maps twisted by `ε`, where
 `Ψ = dysonSeriesLeft M` and `Ψ(s)⁻¹ = dysonSeries (-M) s`: the value at time `d` of the solution
 of `w' = M w + f` with `w 0 = 0` (`TauCeti.apply_eq_dysonSeriesLeft_apply_add`). -/
-def twistedEndpoint (hM : Continuous M) (d ε : ℝ) : twistedContinuous X d ε →ₗ[ℝ] X :=
+@[expose] def twistedEndpoint (hM : Continuous M) (d ε : ℝ) : twistedContinuous X d ε →ₗ[ℝ] X :=
   monodromyEndpoint hM d (ε • 1)
 
 @[simp]
@@ -355,7 +357,8 @@ definitions reuse the monodromy equivalences through this definitional equality,
 /-- **The kernel of `L` is the kernel of `ε - Ψ(d)`.** Evaluation at `0` is a linear equivalence
 from the twisted solutions of `w' = M w` onto the vectors `x` with `Ψ(d) x = ε • x`; the inverse
 sends `x` to `t ↦ Ψ t x`. -/
-def kerTwistedLinearOperatorEquiv (hM : Continuous M) (hper : Function.Periodic M d) (ε : ℝ) :
+@[expose] def kerTwistedLinearOperatorEquiv (hM : Continuous M) (hper : Function.Periodic M d)
+    (ε : ℝ) :
     LinearMap.ker (twistedLinearOperator hM hper ε) ≃ₗ[ℝ]
       LinearMap.ker (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
   kerMonodromyLinearOperatorEquiv hM _
@@ -376,8 +379,8 @@ theorem kerTwistedLinearOperatorEquiv_symm_apply (hM : Continuous M)
 /-- **The cokernel of `L` is the cokernel of `ε - Ψ(d)`.** For `d > 0` and `ε ≠ 0` the endpoint
 map induces a linear equivalence from the cokernel of `L = d/dt - M` on maps twisted by `ε` onto
 the cokernel of `ε - Ψ(d)`. -/
-def quotientRangeTwistedLinearOperatorEquiv (hM : Continuous M) (hper : Function.Periodic M d)
-    (hd : 0 < d) (hε : ε ≠ 0) :
+@[expose] def quotientRangeTwistedLinearOperatorEquiv (hM : Continuous M)
+    (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
     (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) ≃ₗ[ℝ]
       X ⧸ LinearMap.range (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
   quotientRangeMonodromyLinearOperatorEquiv hM _ hd (bijective_smul_one hε)
@@ -420,7 +423,7 @@ section DeterminantLine
 (`TauCeti.quotientRangeTwistedLinearOperatorEquiv`) identify the determinant line
 `det (ker L) ⊗ (det (coker L))^*` of `L = d/dt - M` on maps twisted by `ε` with the determinant
 line of the operator `ε - Ψ(d)` on `X`. -/
-def detLineTwistedLinearOperatorEquiv (hM : Continuous M) (hper : Function.Periodic M d)
+@[expose] def detLineTwistedLinearOperatorEquiv (hM : Continuous M) (hper : Function.Periodic M d)
     (hd : 0 < d) (hε : ε ≠ 0) :
     (twistedLinearOperator hM hper ε).detLine ≃ₗ[ℝ]
       (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLine :=
