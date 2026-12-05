@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.KleinBottle.Trajectory
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # The product metric on the Klein bottle and the negative gradient flow of `cos θ`
@@ -29,10 +28,10 @@ flow of the height for `g` on `K` with the flow of the field `(sin θ / h θ) �
 angular coordinates, whose trajectories are described in
 `TauCeti.Geometry.Manifold.Morse.Bott.Examples.KleinBottle.Trajectory`.
 
-* **The angular cover.** The map `(θ, t) ↦ [t, e^{iθ}]` (`TauCeti.KleinBottle.angleCover`) is a
-  surjective smooth local diffeomorphism from the plane onto `K`
-  (`TauCeti.KleinBottle.isLocalDiffeomorph_angleCover`). Its fibres are the orbits of the
-  deck transformations `(θ, t) ↦ ((-1) ^ k (θ + 2πm), t + k)`, `k m : ℤ`
+* **The angular cover.** The map `(θ, t) ↦ [t, e^{iθ}]` (`TauCeti.KleinBottle.angleCover`, in
+  `TauCeti.Geometry.Manifold.Instances.KleinBottle`) is a surjective smooth local diffeomorphism
+  from the plane onto `K` (`TauCeti.KleinBottle.isLocalDiffeomorph_angleCover`). Its fibres are
+  the orbits of the deck transformations `(θ, t) ↦ ((-1) ^ k (θ + 2πm), t + k)`, `k m : ℤ`
   (`TauCeti.KleinBottle.angleCover_eq_angleCover_iff`): moving `t` across the seam
   `[t + 1, θ] = [t, -θ]` reflects the angle.
 * **The metric.** On the plane, `g` is the sheared metric of the torus without shear
@@ -52,9 +51,11 @@ angular coordinates, whose trajectories are described in
   the projection of `K` to its base circle is constant along each of them
   (`TauCeti.KleinBottle.proj_eq_of_isMIntegralCurve`). A trajectory through a point off the
   critical circles runs from `[t, 0] ∈ C₁` to `[t, π] ∈ C₀` over a single base point `[t]`
-  (`TauCeti.KleinBottle.exists_tendsto_of_isMIntegralCurve_of_height_mem_Ioo`), so both endpoint
-  maps of the trajectory space are the double cover `ℝ / 2ℤ → ℝ / ℤ` of
-  `TauCeti.KleinBottle.existsUnique_mkAngle_eq_of_height_mem_Ioo`.
+  (`TauCeti.KleinBottle.exists_tendsto_of_isMIntegralCurve_of_height_mem_Ioo`): both of its
+  endpoints lie over the same base point as the trajectory. On the plane, these trajectories are
+  parametrized by `ℝ / 2ℤ` (`TauCeti.KleinBottle.existsUnique_mkAngle_eq_of_height_mem_Ioo`); the
+  space of trajectories on `K` and its endpoint maps, as a double cover of the base circle, are
+  not formalized here.
 
 The coefficient `TauCeti.shearedTorusCoeff` is smooth, positive, even and `2π`-periodic, and for
 it `g` is the Euclidean metric in the signed Morse coordinates of the two critical circles
@@ -65,13 +66,10 @@ and the signs of the trajectory correspondence, are not treated here.
 
 ## Main definitions
 
-* `TauCeti.KleinBottle.angleCover`: the angular cover `(θ, t) ↦ [t, e^{iθ}]`.
 * `TauCeti.KleinBottle.productRiemannianMetric`: the product metric `h(θ) dθ² + dt²` on `K`.
 
 ## Main results
 
-* `TauCeti.KleinBottle.isLocalDiffeomorph_angleCover`,
-  `TauCeti.KleinBottle.angleCover_eq_angleCover_iff`: the angular cover and its fibres.
 * `TauCeti.KleinBottle.mgradient_height_angleCover`: the gradient of the height.
 * `TauCeti.KleinBottle.exists_isMIntegralCurve_neg_mgradient_height`: the flow is complete.
 * `TauCeti.KleinBottle.proj_eq_of_isMIntegralCurve`: trajectories keep `t` constant.
@@ -101,104 +99,6 @@ namespace KleinBottle
 
 attribute [local instance] finrank_real_complex_fact'
 
-/-! ### The angular cover -/
-
-/-- **The angular cover of the Klein bottle**: the map `(θ, t) ↦ [t, e^{iθ}]` from the plane of
-angular coordinates. -/
-def angleCover (x : ℝ × ℝ) : KleinBottle :=
-  mkAngle x.2 x.1
-
-@[simp]
-theorem angleCover_apply (x : ℝ × ℝ) : angleCover x = mkAngle x.2 x.1 :=
-  (rfl)
-
-/-- The angular cover is a smooth local diffeomorphism: it is the swap `(θ, t) ↦ (t, θ)`, followed
-by `Circle.exp` on the second factor and the quotient map of the mapping torus. -/
-theorem isLocalDiffeomorph_angleCover :
-    IsLocalDiffeomorph 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) ∞ angleCover := by
-  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-  intro x
-  -- `Circle.homeomorphSphere` is the identity on underlying complex numbers, and the circle is a
-  -- manifold through the charts of the unit sphere of `ℂ`.
-  have hexp : IsLocalDiffeomorphAt 𝓘(ℝ, ℝ) (𝓡 1) ∞
-      (fun θ ↦ Circle.homeomorphSphere (Circle.exp θ)) x.1 := by
-    rw [show (fun θ ↦ Circle.homeomorphSphere (Circle.exp θ)) =
-        fun θ ↦ (⟨Circle.exp θ, (Circle.exp θ).property⟩ : sphere (0 : ℂ) 1) from
-      funext fun θ ↦ Subtype.ext (Circle.coe_homeomorphSphere_apply _)]
-    exact isLocalDiffeomorphAt_circleExp x.1
-  have h₁ := (Diffeomorph.prodComm 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ ∞).isLocalDiffeomorph x
-  have h₂ := ((Diffeomorph.refl 𝓘(ℝ) ℝ ∞).isLocalDiffeomorph x.2).prodMap hexp
-  have h₃ := SmoothMappingTorus.isLocalDiffeomorph_uncurry_mk (n := ∞) conjCircleDiffeomorph
-    (x.2, Circle.homeomorphSphere (Circle.exp x.1))
-  have hp : angleCover = uncurry (SmoothMappingTorus.mk conjCircleDiffeomorph) ∘
-      (Prod.map (Diffeomorph.refl 𝓘(ℝ) ℝ ∞) fun θ ↦ Circle.homeomorphSphere (Circle.exp θ)) ∘
-        Diffeomorph.prodComm 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ ∞ :=
-    funext fun y ↦ mkAngle_def y.2 y.1
-  rw [hp]
-  exact IsLocalDiffeomorphAt.comp (hf := IsLocalDiffeomorphAt.comp (hf := h₁) (hg := h₂))
-    (hg := h₃)
-
-/-- Every point of the Klein bottle is in the image of the angular cover. -/
-theorem angleCover_surjective : Surjective angleCover := fun y ↦ by
-  obtain ⟨t, θ, -, rfl⟩ := exists_mkAngle_eq y
-  exact ⟨(θ, t), rfl⟩
-
-/-- The deck transformations of the angular cover: `(θ, t) ↦ ((-1) ^ k (θ + 2πm), t + k)` for
-integers `k` and `m`. -/
-theorem angleCover_deck (k m : ℤ) (x : ℝ × ℝ) :
-    angleCover ((-1) ^ k * (x.1 + m * (2 * π)), x.2 + k) = angleCover x := by
-  rw [angleCover_apply, angleCover_apply, mkAngle_add_intCast, ← mul_assoc, ← zpow_add₀ (by simp),
-    Even.neg_one_zpow ⟨k, rfl⟩, one_mul, mkAngle_add_intCast_mul_two_pi]
-
-/-- **The fibres of the angular cover** are the orbits of its deck transformations:
-`[t, θ] = [t', θ']` exactly when `(θ', t') = ((-1) ^ k (θ + 2πm), t + k)` for some integers `k` and
-`m`. -/
-theorem angleCover_eq_angleCover_iff {x y : ℝ × ℝ} :
-    angleCover x = angleCover y ↔
-      ∃ k m : ℤ, y = ((-1) ^ k * (x.1 + m * (2 * π)), x.2 + k) := by
-  refine ⟨fun hxy ↦ ?_, ?_⟩
-  · have hproj := congrArg (SmoothMappingTorus.proj conjCircleDiffeomorph) hxy
-    simp only [angleCover_apply, proj_mkAngle] at hproj
-    obtain ⟨k, hk⟩ :=
-      AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 hproj.symm)
-    rw [zsmul_eq_mul, mul_one] at hk
-    have hy : y.2 = x.2 + k := by linarith
-    rw [angleCover_apply, angleCover_apply, hy, mkAngle_add_intCast, mkAngle_def,
-      mkAngle_def] at hxy
-    have hexp := Circle.homeomorphSphere.injective
-      (SmoothMappingTorus.mk_injective conjCircleDiffeomorph x.2 hxy)
-    obtain ⟨m, hm⟩ := Circle.exp_eq_exp.1 hexp.symm
-    refine ⟨k, m, Prod.ext ?_ hy⟩
-    calc y.1 = (-1) ^ k * ((-1) ^ k * y.1) := by
-          rw [← mul_assoc, ← zpow_add₀ (by simp), Even.neg_one_zpow ⟨k, rfl⟩, one_mul]
-      _ = (-1) ^ k * (x.1 + m * (2 * π)) := by rw [hm]
-  · rintro ⟨k, m, rfl⟩
-    exact (angleCover_deck k m x).symm
-
-/-- The differential of the angular cover is invariant under maps `σ` of the plane that commute
-with it: at `σ x`, precomposed with the derivative of `σ` at `x`, it is the differential at `x`.
--/
-private theorem mfderiv_angleCover_of_comp_eq {σ : ℝ × ℝ → ℝ × ℝ} {L : ℝ × ℝ →L[ℝ] ℝ × ℝ}
-    {x : ℝ × ℝ} (hσ : HasFDerivAt σ L x) (hpσ : ∀ z, angleCover (σ z) = angleCover z)
-    (v : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover (σ x) (L v) =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover x v := by
-  have hp := (isLocalDiffeomorph_angleCover (σ x)).mdifferentiableAt (by simp)
-  have h := mfderiv_comp x hp hσ.differentiableAt.mdifferentiableAt
-  rw [show angleCover ∘ σ = angleCover from funext hpσ, mfderiv_eq_fderiv, hσ.fderiv] at h
-  exact (DFunLike.congr_fun h v).symm
-
-/-- A deck transformation `(θ, t) ↦ ((-1) ^ k (θ + 2πm), t + k)` of the angular cover has
-derivative `(v_θ, v_t) ↦ ((-1) ^ k v_θ, v_t)`. -/
-private theorem hasFDerivAt_deck (k m : ℤ) (x : ℝ × ℝ) :
-    HasFDerivAt (fun y : ℝ × ℝ ↦ ((-1) ^ k * (y.1 + m * (2 * π)), y.2 + k))
-      (((-1 : ℝ) ^ k • ContinuousLinearMap.fst ℝ ℝ ℝ).prod (ContinuousLinearMap.snd ℝ ℝ ℝ)) x := by
-  have h := (((-1 : ℝ) ^ k • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-    (ContinuousLinearMap.snd ℝ ℝ ℝ)).hasFDerivAt (x := x) |>.add_const
-      ((-1) ^ k * (m * (2 * π)), (k : ℝ))
-  convert h using 1
-  ext y <;> simp; ring
-
 /-! ### The product metric -/
 
 variable {n : ℕ∞} {h : ℝ → ℝ} (hh : ContDiff ℝ n h) (hpos : ∀ θ, 0 < h θ) (heven : h.Even)
@@ -219,8 +119,7 @@ private theorem shearedTorusMetric_zero_deck (k m : ℤ) (θ : ℝ) (v w : ℝ �
   simp only [ContinuousLinearMap.prod_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul, Pi.zero_apply,
     zero_mul, sub_zero]
-  have hsq : ((-1 : ℝ) ^ k) * (-1) ^ k = 1 := by
-    rw [← zpow_add₀ (by simp), Even.neg_one_zpow ⟨k, rfl⟩]
+  have hsq : ((-1 : ℝ) ^ k) * (-1) ^ k = 1 := by simp [← mul_zpow]
   linear_combination (h θ * v.1 * w.1) * hsq
 
 include heven hhp in
@@ -244,8 +143,10 @@ private theorem shearedPlaneRiemannianMetric_compatible (x x' : ℝ × ℝ)
   have hL (u : ℝ × ℝ) (u' : TangentSpace 𝓘(ℝ, ℝ × ℝ) x')
       (hu : mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover x u =
         mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod (𝓡 1)) angleCover x' u') : u' = L u := by
-    have h := mfderiv_angleCover_of_comp_eq (hasFDerivAt_deck k m x) (angleCover_deck k m) u
-    rw [← hx'] at h
+    have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp (.of_eq (funext (angleCover_deck k m)))
+      ((isLocalDiffeomorph_angleCover _).mdifferentiableAt (by simp))
+      (hasFDerivAt_deck k m x).differentiableAt.mdifferentiableAt u
+    rw [mfderiv_eq_fderiv, (hasFDerivAt_deck k m x).fderiv, ← hx'] at h
     exact hinj (hu.symm.trans h.symm)
   calc (shearedPlaneRiemannianMetric hh contDiff_zero_fun hpos).inner x v w
         = shearedTorusMetric h 0 x.1 v w := shearedPlaneRiemannianMetric_inner _ _ _ x v w
@@ -299,7 +200,7 @@ abbrev productRiemannianBundle :
 
 /-- The height function read on the plane of angular coordinates is `cos θ`. -/
 theorem height_comp_angleCover : height ∘ angleCover = fun x : ℝ × ℝ ↦ cos x.1 :=
-  funext fun x ↦ height_mkAngle x.2 x.1
+  funext fun x ↦ by rw [comp_apply, angleCover_apply, height_mkAngle]
 
 /-- **The negative gradient of the height.** For the product metric `h(θ) dθ² + dt²`, the
 negative gradient of `cos θ` at `[t, e^{iθ}]` is the image under the angular cover of the field
@@ -429,7 +330,9 @@ theorem tendsto_of_isMIntegralCurve_of_mem_Ioo_zero_pi (hn : 1 ≤ n) {γ : ℝ 
       Tendsto γ atTop (𝓝 (criticalCircle (-1) (.inr rfl) t)) := by
   have hh1 : ContDiff ℝ 1 h := hh.of_le (by exact_mod_cast hn)
   obtain ⟨γ', hγ'0, hγ'⟩ := exists_hasDerivAt_shearedTorusField hh1 hhp hpos continuous_const (θ, t)
-  rw [eq_angleCover_comp_of_isMIntegralCurve hh hpos heven hhp hn hγ hγ' (by rw [hγ'0, h0]; rfl)]
+  rw [eq_angleCover_comp_of_isMIntegralCurve hh hpos heven hhp hn hγ hγ'
+    (by rw [hγ'0, h0, angleCover_apply]), show angleCover ∘ γ' = fun s ↦ mkAngle (γ' s).2 (γ' s).1
+      from funext fun s ↦ angleCover_apply (γ' s)]
   have hmem : (γ' 0).1 ∈ Ioo 0 π := by rw [hγ'0]; exact hθ
   have h1 := tendsto_atBot_mkAngle_of_mem_Ioo_zero_pi hh1 hhp hpos hγ' hmem
   have h2 := tendsto_atTop_mkAngle_of_mem_Ioo_zero_pi hh1 hhp hpos hγ' hmem
