@@ -82,7 +82,7 @@ separate ModularCharactersAndBlocks §2.3 step and is not claimed here.
 The remaining axioms of a modular system are instances for the completion: `O` is a
 complete discrete valuation ring (`IsDiscreteValuationRing` and `IsAdicComplete`
 instances), its fraction field is `K`, and `K` has characteristic zero. -/
-structure IsSplittingModularSystem (ℓ : ℕ) [Fact ℓ.Prime] : Prop where
+structure IsSplittingModularSystem (ℓ : ℕ) : Prop where
   /-- The residue field `k₀` of the system has characteristic `ℓ`. -/
   charP_residueField : CharP (ResidueField O) ℓ
   /-- The completion `K` contains the primitive `e`-th root of unity `complexRoot e`. -/
@@ -128,15 +128,5 @@ theorem isSplittingModularSystem {ℓ : ℕ} [Fact ℓ.Prime]
       (isUnit_natCast_ordCompl_adicCompletionIntegers v ℓ hℓ)
   · intro G _ _ hG L _ _ _ W _
     exact exists_simple_nonempty_iso_baseChange_adicCompletion v hG W
-
-/-- **The splitting `ℓ`-modular system of a finite group `Δ` at a place over `ℓ`**: the
-package `IsSplittingModularSystem` at the exponent `e = Monoid.exponent Δ`, at a place of
-`ℚ(ζ_e)`. The `NeZero (Monoid.exponent Δ)` instance is supplied by Mathlib's
-`Monoid.neZero_exponent_of_finite` for the finite group `Δ`. -/
-theorem isSplittingModularSystem_exponent {Δ : Type*} [Group Δ] [Finite Δ] {ℓ : ℕ}
-    [Fact ℓ.Prime] (w : HeightOneSpectrum (𝓞 (complexField (Monoid.exponent Δ))))
-    (hℓ : (ℓ : 𝓞 (complexField (Monoid.exponent Δ))) ∈ w.asIdeal) :
-    IsSplittingModularSystem w ℓ :=
-  isSplittingModularSystem w hℓ
 
 end TauCeti.Cyclotomic
