@@ -240,7 +240,7 @@ end KTimesK
 
 section Zero
 
-variable {C : Type*} [Category* C] [Preadditive C] [HasFiniteBiproducts C]
+variable {C : Type*} [Category* C] [Preadditive C]
 
 /-- The full subcategory `{0}` of zero objects is closed under isomorphisms, finite biproducts and
 direct summands. -/
@@ -251,7 +251,8 @@ example : ObjectProperty.IsClosedUnderIsomorphisms (IsZero : ObjectProperty C) �
 
 /-- The full subcategory `{0}` is Krull-Schmidt, and the empty decomposition is its only one: the
 endomorphism ring of a zero object is not local. -/
-example : IsKrullSchmidt (ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) ∧
+example [HasFiniteBiproducts C] :
+    IsKrullSchmidt (ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) ∧
     ∀ (X : ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) (n : ℕ)
       (Q : Fin n → ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)),
       (∀ i, IsLocalRing (End (Q i))) → Nonempty (X ≅ ⨁ Q) → n = 0 := by
