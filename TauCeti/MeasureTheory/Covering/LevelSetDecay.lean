@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.MeasureTheory.Covering.Vitali
+public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -47,6 +49,15 @@ for `f / t₀` and `g / t₀` at every finite height `t₀ > 0` with `μ (S ∩ 
 and multiplying out gives the homogeneous form
 `∫_S fᵖ ≤ t₀ᵖ (μ S + Nᵖ (1 - θ)⁻¹ μ S) + Nᵖ (1 - θ)⁻¹ θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ`
 (`TauCeti.setLIntegral_rpow_le_rpow_mul_add_of_forall_ball`).
+
+**The assembly of Byun and Wang**
+(`TauCeti.setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball`) applies the homogeneous
+form to `f = M(‖1_S h‖²)` and `g = M(‖1_S G‖²) / κ`, for `G ∈ Lᵖ(S)` with `2 < p < ∞`, at the
+height `t₀ = ‖G‖²_{Lᵖ(S)} / (N η)`. If `∫ ‖1_S h‖² ≤ L ‖G‖²_{Lᵖ(S)}` with
+`η 4ⁿ L < ε μ(B(0, R))`, the weak type `(1, 1)` maximal inequality makes `{f > N t₀}` small
+enough. With `‖h‖ᵖ ≤ f^{p/2}` almost everywhere on `S` and the strong type `(p/2, p/2)` maximal
+inequality for `g`, this gives `∫_S ‖h‖ᵖ ≤ D ‖G‖ᵖ_{Lᵖ(S)}`, with `D` depending only on `μ S`,
+`p`, `N`, `θ`, `κ`, `η` and `n`.
 
 In the applications `f` and `g` are the maximal functions of `|∇u|²` and of a multiple of the
 square of the datum, and the spreading of the level sets is the comparison of `u` with the solution
@@ -296,6 +307,14 @@ theorem setLIntegral_rpow_le_of_forall_ball {S : Set E} {R : ℝ} {c ε N : ℝ�
         · exact tsum_mul_measure_inter_le_setLIntegral_rpow hg hp hN
     _ = _ := by ring
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [μ.IsAddHaarMeasure] in
+/-- Dividing by a constant: `∫_S (h / t)ᵖ = t⁻ᵖ ∫_S hᵖ` for `t ≠ 0` and `p ≥ 0`. -/
+private theorem setLIntegral_div_rpow (S : Set E) (h : E → ℝ≥0∞) {t : ℝ≥0∞} (ht : t ≠ 0) {p : ℝ}
+    (hp : 0 ≤ p) : ∫⁻ x in S, (h x / t) ^ p ∂μ = (t ^ p)⁻¹ * ∫⁻ x in S, h x ^ p ∂μ := by
+  simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.inv_rpow]
+  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
+
 /-- **The `Lᵖ` bound from spreading at every height.** Let `N > 1`, `p > 0` and
 `f, g : E → ℝ≥0∞`. Suppose `S` has density at least `c` below the scale `R` at each of its points,
 and the level sets of `f` spread at every height `t`: if a ball `B(x, r)`, `x ∈ S`, `0 < r ≤ R`,
@@ -332,12 +351,8 @@ theorem setLIntegral_rpow_le_rpow_mul_add_of_forall_ball {S : Set E} {R : ℝ} {
       simp only [hlt, hpow] at hfill
       exact hfill.not_gt hlt'
   -- Undo the scaling: `∫_S (h / t₀)ᵖ = t₀⁻ᵖ ∫_S hᵖ`.
-  have hscale (h : E → ℝ≥0∞) :
-      ∫⁻ x in S, (h x / t₀) ^ p ∂μ = (t₀ ^ p)⁻¹ * ∫⁻ x in S, h x ^ p ∂μ := by
-    simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.inv_rpow]
-    rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
   have htp : t₀ ^ p * (t₀ ^ p)⁻¹ = 1 := ENNReal.mul_inv_cancel (by positivity) (by finiteness)
-  rw [hscale, hscale] at key
+  rw [setLIntegral_div_rpow S f ht₀ hp.le, setLIntegral_div_rpow S g ht₀ hp.le] at key
   set θ := 4 ^ finrank ℝ E * ε / c * N ^ p
   calc ∫⁻ x in S, f x ^ p ∂μ = t₀ ^ p * ((t₀ ^ p)⁻¹ * ∫⁻ x in S, f x ^ p ∂μ) := by
         rw [← mul_assoc, htp, one_mul]
@@ -349,5 +364,116 @@ theorem setLIntegral_rpow_le_rpow_mul_add_of_forall_ball {S : Set E} {R : ℝ} {
     _ = _ := by rw [htp, mul_one]
 
 end Decay
+
+/-! ### The assembly of Byun and Wang -/
+
+section MaximalFunction
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {F F' : Type*} [TopologicalSpace F] [ESeminormedAddMonoid F] [TopologicalSpace F']
+  [ESeminormedAddMonoid F']
+
+/-- **The weak type `(1, 1)` maximal inequality at the normalizing height.** If
+`∫ ‖1_S h‖² ≤ L e²` with `0 < e < ∞` and `η 4ⁿ L < T`, then the set where `M(‖1_S h‖²)` exceeds
+`e² / η` has measure less than `T`. -/
+private theorem measure_setOf_div_lt_maximalFunction_lt {S : Set E} {h : E → F} {e η L T : ℝ≥0∞}
+    (he : e ≠ 0) (he_top : e ≠ ∞) (hη : η ≠ 0) (hη_top : η ≠ ∞)
+    (hL : ∫⁻ x, ‖S.indicator h x‖ₑ ^ (2 : ℝ) ∂μ ≤ L * e ^ (2 : ℝ))
+    (hηL : η * (4 ^ finrank ℝ E * L) < T) :
+    μ {x | e ^ (2 : ℝ) / η < maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x} < T := by
+  have hw := mul_measure_lt_maximalFunction_le μ
+    (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) (e ^ (2 : ℝ) / η)
+  simp only [eNorm_eq_self] at hw
+  have hne : e ^ (2 : ℝ) / η ≠ 0 := (ENNReal.div_pos (by positivity) hη_top).ne'
+  refine lt_of_le_of_lt ((ENNReal.mul_le_mul_iff_right hne
+    (ENNReal.div_ne_top (by finiteness) hη)).1 ?_) hηL
+  calc e ^ (2 : ℝ) / η * μ {x | e ^ (2 : ℝ) / η <
+        maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x}
+      ≤ 4 ^ finrank ℝ E * (L * e ^ (2 : ℝ)) := hw.trans (by gcongr)
+    _ = e ^ (2 : ℝ) / η * (η * (4 ^ finrank ℝ E * L)) := by
+        rw [mul_comm (e ^ (2 : ℝ) / η), mul_comm η, mul_assoc, ENNReal.mul_div_cancel hη hη_top,
+          mul_assoc]
+
+/-- **The assembly of Byun and Wang.** Let `h, G` be functions on a measurable set `S`, with
+`G ∈ Lᵖ(S)`, `2 < p < ∞`, and write `f = M(‖1_S h‖²)`, `g = M(‖1_S G‖²)`. Suppose that `S` has
+density at least `c` at its points below the scale `R`, that the level sets of `f` spread at every
+ball centred in `S` of radius at most `R` (a ball containing a point with `f ≤ t` and `g ≤ κ t` is
+filled by `{f > N t}` to a fraction less than `ε`), with `θ = 4ⁿ ε c⁻¹ N^{p/2} < 1`, and that
+`∫ ‖1_S h‖² ≤ L ‖G‖²_{Lᵖ(S)}` with `η 4ⁿ L < ε μ(B(0, R))`. Then `∫_S ‖h‖ᵖ ≤ D ‖G‖ᵖ_{Lᵖ(S)}`, with
+`D` depending only on `μ S`, `p`, `N`, `θ`, `κ`, `η` and the dimension `n`. -/
+theorem setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball {S : Set E}
+    (hS : MeasurableSet S) {h : E → F} {G : E → F'} (hh : AEStronglyMeasurable h (μ.restrict S))
+    {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ∞) (hG : MemLp G p (μ.restrict S)) {R : ℝ}
+    {N c ε κ η L : ℝ≥0∞} (hN : 1 < N) (hθ : 4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2) < 1)
+    (hc : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, c * μ (ball x r) ≤ μ (ball x r ∩ S))
+    (hκ : κ ≠ 0) (hκ_top : κ ≠ ∞) (hη : η ≠ 0) (hη_top : η ≠ ∞) (hN_top : N ≠ ∞)
+    (hL : ∫⁻ x, ‖S.indicator h x‖ₑ ^ (2 : ℝ) ∂μ ≤ L * eLpNorm G p (μ.restrict S) ^ (2 : ℝ))
+    (hηL : η * (4 ^ finrank ℝ E * L) < ε * μ (ball (0 : E) R))
+    (hspread : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, ∀ y ∈ ball x r, ∀ t,
+      maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) y ≤ t →
+      maximalFunction μ (fun z => ‖S.indicator G z‖ₑ ^ (2 : ℝ)) y ≤ κ * t →
+      μ ({z | N * t < maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) z} ∩
+        ball x r) < ε * μ (ball x r)) :
+    ∫⁻ x in S, ‖h x‖ₑ ^ p.toReal ∂μ ≤
+      (((N * η) ^ (p.toReal / 2))⁻¹ * (μ S + N ^ (p.toReal / 2) *
+          (1 - 4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2))⁻¹ * μ S) +
+        N ^ (p.toReal / 2) * (1 - 4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2))⁻¹ *
+          (4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2)) * (1 - (N ^ (p.toReal / 2))⁻¹)⁻¹ *
+            ((κ ^ (p.toReal / 2))⁻¹ * maximalFunctionConst (finrank ℝ E) (p.toReal / 2))) *
+        eLpNorm G p (μ.restrict S) ^ p.toReal := by
+  have h2P : 2 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp
+  set P := p.toReal
+  have hP0 : 0 < P := two_pos.trans h2P
+  set θ := 4 ^ finrank ℝ E * ε / c * N ^ (P / 2)
+  set e := eLpNorm G p (μ.restrict S)
+  rcases eq_or_ne e 0 with he | he
+  · -- If `G = 0`, then `1_S h = 0` in `L²`, so the maximal function of `‖1_S h‖²` vanishes.
+    have hM (x : E) : maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x = 0 := by
+      refine le_antisymm (maximalFunction_le fun r _ => ?_) bot_le
+      have h0 : ∫⁻ z, ‖‖S.indicator h z‖ₑ ^ (2 : ℝ)‖ₑ ∂μ = 0 := by
+        simpa only [eNorm_eq_self] using nonpos_iff_eq_zero.1 (hL.trans_eq (by simp [he]))
+      rw [setLAverage_eq]
+      exact (ENNReal.div_le_div_right (setLIntegral_le_lintegral _ _) _).trans_eq
+        (by rw [h0, ENNReal.zero_div])
+    rw [he, ENNReal.zero_rpow_of_pos hP0, mul_zero]
+    refine (setLIntegral_enorm_rpow_le_setLIntegral_maximalFunction_rpow hS hh hP0).trans ?_
+    simp only [hM, ENNReal.zero_rpow_of_pos (half_pos hP0), lintegral_zero, le_refl]
+  -- Otherwise apply the covering lemma at the height `t₀ = ‖G‖²_{Lᵖ} / (N η)`, at which the
+  -- superlevel set `{f > N t₀}` is small by the weak type `(1, 1)` maximal inequality.
+  set t₀ := e ^ (2 : ℝ) / (N * η)
+  have hNt₀ : N * t₀ = e ^ (2 : ℝ) / η := by
+    rw [← mul_div_assoc, ENNReal.mul_div_mul_left _ _ (zero_lt_one.trans hN).ne' hN_top]
+  have hcov := setLIntegral_rpow_le_rpow_mul_add_of_forall_ball (μ := μ) (t₀ := t₀)
+    (g := fun x => maximalFunction μ (fun z => ‖S.indicator G z‖ₑ ^ (2 : ℝ)) x / κ)
+    (measurable_maximalFunction _ _).aemeasurable
+    ((measurable_maximalFunction _ _).div_const κ).aemeasurable (by positivity) hN hθ hc
+    (ENNReal.div_pos (by positivity) (by finiteness)).ne'
+    (ENNReal.div_ne_top (by finiteness) (mul_ne_zero (zero_lt_one.trans hN).ne' hη))
+    ((measure_mono inter_subset_right).trans_lt (hNt₀ ▸ measure_setOf_div_lt_maximalFunction_lt he
+      hG.eLpNorm_ne_top hη hη_top hL hηL))
+    fun x hx r hr y hy t hft hgt => (measure_mono (inter_subset_inter_left _
+      inter_subset_right)).trans_lt (hspread x hx r hr y hy.1 t hft
+        (by rwa [ENNReal.div_le_iff hκ hκ_top, mul_comm] at hgt))
+  -- Combine with Lebesgue's differentiation theorem and the strong type maximal inequality.
+  have ht₀P : t₀ ^ (P / 2) = e ^ P * ((N * η) ^ (P / 2))⁻¹ := by
+    rw [ENNReal.div_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+      mul_div_cancel₀ P two_ne_zero, div_eq_mul_inv]
+  calc ∫⁻ x in S, ‖h x‖ₑ ^ P ∂μ
+      ≤ ∫⁻ x in S, maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) ∂μ :=
+        setLIntegral_enorm_rpow_le_setLIntegral_maximalFunction_rpow hS hh hP0
+    _ ≤ t₀ ^ (P / 2) * (μ S + N ^ (P / 2) * (1 - θ)⁻¹ * μ S) +
+          N ^ (P / 2) * (1 - θ)⁻¹ * θ * (1 - (N ^ (P / 2))⁻¹)⁻¹ * ((κ ^ (P / 2))⁻¹ *
+            (maximalFunctionConst (finrank ℝ E) (P / 2) * ∫⁻ x in S, ‖G x‖ₑ ^ P ∂μ)) :=
+        hcov.trans (by
+          rw [setLIntegral_div_rpow S _ hκ (by positivity)]
+          gcongr
+          exact setLIntegral_maximalFunction_rpow_le hS hG.aestronglyMeasurable h2P)
+    _ = _ := by
+        rw [lintegral_rpow_enorm_eq_eLpNorm_rpow (by positivity) hp_top hG.aestronglyMeasurable,
+          ht₀P]
+        ring
+
+end MaximalFunction
 
 end TauCeti

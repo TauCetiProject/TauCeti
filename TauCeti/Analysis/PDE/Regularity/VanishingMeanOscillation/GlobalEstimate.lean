@@ -97,159 +97,13 @@ private theorem lintegral_enorm_indicator_gradient_sq_le {p : ℝ≥0∞} (hp : 
   rw [lintegral_indicator Omega.isOpen.measurableSet, lintegral_rpow_eNorm_eq_rpow_eLpNorm' two_pos]
   gcongr
 
-/-- `‖h‖ₑ ^ P ≤ M(‖1_S h‖ₑ²) ^ (P / 2)` almost everywhere on `S`, by Lebesgue's differentiation
-theorem, so `∫_S ‖h‖ₑ ^ P ≤ ∫_S M(‖1_S h‖ₑ²) ^ (P / 2)`. -/
-private theorem setLIntegral_enorm_rpow_le_setLIntegral_maximalFunction_rpow {S : Set E}
-    (hS : MeasurableSet S) {h : E → E} (hh : AEStronglyMeasurable h (volume.restrict S)) {P : ℝ}
-    (hP : 0 < P) :
-    ∫⁻ x in S, ‖h x‖ₑ ^ P ≤
-      ∫⁻ x in S, maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) := by
-  have hm : AEMeasurable (fun z => ‖‖S.indicator h z‖ₑ ^ (2 : ℝ)‖ₑ) volume := by
-    simpa only [eNorm_eq_self] using
-      ((aestronglyMeasurable_indicator_iff hS).2 hh).eNorm.pow_const (2 : ℝ)
-  refine lintegral_mono_ae ?_
-  filter_upwards [ae_restrict_of_ae (ae_enorm_le_maximalFunction hm), ae_restrict_mem hS]
-    with x hx hxS
-  rw [eNorm_eq_self, indicator_of_mem hxS] at hx
-  calc ‖h x‖ₑ ^ P = (‖h x‖ₑ ^ (2 : ℝ)) ^ (P / 2) := by
-        rw [← ENNReal.rpow_mul, mul_div_cancel₀ P two_ne_zero]
-    _ ≤ _ := ENNReal.rpow_le_rpow hx (by positivity)
-
-/-- The strong type `(P/2, P/2)` maximal inequality for the square of a function on `S`: for
-`P > 2`, `∫_S (M(‖1_S h‖ₑ²) / κ) ^ (P / 2) ≤ κ^{-P/2} C ∫_S ‖h‖ₑ ^ P`. -/
-private theorem setLIntegral_maximalFunction_div_rpow_le {S : Set E} (hS : MeasurableSet S)
-    {h : E → E} (hh : AEStronglyMeasurable h (volume.restrict S)) {P : ℝ} (hP : 2 < P)
-    (κ : ℝ≥0∞) (hκ : κ ≠ 0) :
-    ∫⁻ x in S, (maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x / κ) ^ (P / 2) ≤
-      (κ ^ (P / 2))⁻¹ * maximalFunctionConst (finrank ℝ E) (P / 2) * ∫⁻ x in S, ‖h x‖ₑ ^ P := by
-  have hm : AEMeasurable (fun z => ‖‖S.indicator h z‖ₑ ^ (2 : ℝ)‖ₑ) volume := by
-    simpa only [eNorm_eq_self] using
-      ((aestronglyMeasurable_indicator_iff hS).2 hh).eNorm.pow_const (2 : ℝ)
-  have hP0 : 0 < P := two_pos.trans hP
-  simp_rw [div_eq_mul_inv _ κ, ENNReal.mul_rpow_of_nonneg _ _ (by positivity : 0 ≤ P / 2),
-    ENNReal.inv_rpow]
-  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm, mul_assoc]
-  gcongr
-  calc _ ≤ ∫⁻ x, maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) :=
-        setLIntegral_le_lintegral _ _
-    _ ≤ maximalFunctionConst (finrank ℝ E) (P / 2) *
-          ∫⁻ x, ‖‖S.indicator h x‖ₑ ^ (2 : ℝ)‖ₑ ^ (P / 2) :=
-        lintegral_rpow_maximalFunction_le volume hm (by linarith)
-    _ = _ := by
-        simp_rw [eNorm_eq_self, ← ENNReal.rpow_mul, mul_div_cancel₀ P two_ne_zero]
-        simp_rw [eNorm_indicator_rpow _ _ hP0]
-        rw [lintegral_indicator hS]
-
-/-- If `1_S h` vanishes in `L²`, then `∫_S ‖h‖ₑ ^ P = 0` for every `P > 0`. -/
-private theorem setLIntegral_enorm_rpow_eq_zero {S : Set E} (hS : MeasurableSet S) {h : E → E}
-    (hh : AEStronglyMeasurable h (volume.restrict S)) {P : ℝ} (hP : 0 < P)
-    (h0 : ∫⁻ x, ‖S.indicator h x‖ₑ ^ (2 : ℝ) = 0) : ∫⁻ x in S, ‖h x‖ₑ ^ P = 0 := by
-  rw [← lintegral_indicator hS]
-  simp_rw [← eNorm_indicator_rpow _ _ hP]
-  refine (lintegral_congr_ae ?_).trans lintegral_zero
-  filter_upwards [(lintegral_eq_zero_iff'
-    (((aestronglyMeasurable_indicator_iff hS).2 hh).eNorm.pow_const (2 : ℝ))).1 h0] with x hx
-  simp_all
-
-/-- **The weak type `(1, 1)` maximal inequality at the normalizing height.** If
-`∫ ‖1_S h‖² ≤ L e²` with `0 < e < ∞` and `η 4ⁿ L < T`, then the set where `M(‖1_S h‖²)` exceeds
-`e² / η` has measure less than `T`. -/
-private theorem volume_setOf_div_lt_maximalFunction_lt {S : Set E} {h : E → E} {e η L T : ℝ≥0∞}
-    (he : e ≠ 0) (he_top : e ≠ ⊤) (hη : η ≠ 0) (hη_top : η ≠ ⊤)
-    (hL : ∫⁻ x, ‖S.indicator h x‖ₑ ^ (2 : ℝ) ≤ L * e ^ (2 : ℝ))
-    (hηL : η * (4 ^ finrank ℝ E * L) < T) :
-    volume {x | e ^ (2 : ℝ) / η <
-      maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x} < T := by
-  have hw := mul_measure_lt_maximalFunction_le volume
-    (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) (e ^ (2 : ℝ) / η)
-  simp only [eNorm_eq_self] at hw
-  have hne : e ^ (2 : ℝ) / η ≠ 0 := (ENNReal.div_pos (by positivity) hη_top).ne'
-  refine lt_of_le_of_lt ((ENNReal.mul_le_mul_iff_right hne
-    (ENNReal.div_ne_top (by finiteness) hη)).1 ?_) hηL
-  calc e ^ (2 : ℝ) / η * volume {x | e ^ (2 : ℝ) / η <
-        maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x}
-      ≤ 4 ^ finrank ℝ E * (L * e ^ (2 : ℝ)) := hw.trans (by gcongr)
-    _ = e ^ (2 : ℝ) / η * (η * (4 ^ finrank ℝ E * L)) := by
-        rw [mul_comm (e ^ (2 : ℝ) / η), mul_comm η, mul_assoc, ENNReal.mul_div_cancel hη hη_top,
-          mul_assoc]
-
-/-- **The assembly of Byun and Wang.** Let `h, G` be functions on a measurable set `S`, with
-`G ∈ Lᵖ(S)`, `2 < p < ∞`, and write `f = M(‖1_S h‖²)`, `g = M(‖1_S G‖²)`. Suppose that `S` has
-density at least `c` at its points below the scale `R`, that the level sets of `f` spread at every
-ball centred in `S` of radius at most `R` (a ball containing a point with `f ≤ t` and `g ≤ κ t` is
-filled by `{f > N t}` to a fraction less than `ε`), with `θ = 4ⁿ ε c⁻¹ N^{p/2} < 1`, and that
-`∫ ‖1_S h‖² ≤ L ‖G‖²_{Lᵖ(S)}` with `η 4ⁿ L < ε |B(0, R)|`. Then `∫_S ‖h‖ᵖ ≤ D ‖G‖ᵖ_{Lᵖ(S)}`, with
-`D` depending only on `|S|`, `p`, `N`, `θ`, `κ`, `η` and the dimension. -/
-private theorem setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball {S : Set E}
-    (hS : MeasurableSet S) {h G : E → E} (hh : AEStronglyMeasurable h (volume.restrict S))
-    {p : ℝ≥0∞} (hp : 2 < p) (hp_top : p ≠ ⊤) (hG : MemLp G p (volume.restrict S)) {R : ℝ}
-    {N c ε κ η L : ℝ≥0∞} (hN : 1 < N) (hθ : 4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2) < 1)
-    (hc : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, c * volume (ball x r) ≤ volume (ball x r ∩ S))
-    (hκ : κ ≠ 0) (hκ_top : κ ≠ ⊤) (hη : η ≠ 0) (hη_top : η ≠ ⊤) (hN_top : N ≠ ⊤)
-    (hL : ∫⁻ x, ‖S.indicator h x‖ₑ ^ (2 : ℝ) ≤ L * eLpNorm G p (volume.restrict S) ^ (2 : ℝ))
-    (hηL : η * (4 ^ finrank ℝ E * L) < ε * volume (ball (0 : E) R))
-    (hspread : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, ∀ y ∈ ball x r, ∀ t,
-      maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) y ≤ t →
-      maximalFunction volume (fun z => ‖S.indicator G z‖ₑ ^ (2 : ℝ)) y ≤ κ * t →
-      volume ({z | N * t < maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) z} ∩
-        ball x r) < ε * volume (ball x r)) :
-    ∫⁻ x in S, ‖h x‖ₑ ^ p.toReal ≤
-      (((N * η) ^ (p.toReal / 2))⁻¹ * (volume S + N ^ (p.toReal / 2) *
-          (1 - 4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2))⁻¹ * volume S) +
-        N ^ (p.toReal / 2) * (1 - 4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2))⁻¹ *
-          (4 ^ finrank ℝ E * ε / c * N ^ (p.toReal / 2)) * (1 - (N ^ (p.toReal / 2))⁻¹)⁻¹ *
-            ((κ ^ (p.toReal / 2))⁻¹ * maximalFunctionConst (finrank ℝ E) (p.toReal / 2))) *
-        eLpNorm G p (volume.restrict S) ^ p.toReal := by
-  have h2P : 2 < p.toReal := by simpa using ENNReal.toReal_strict_mono hp_top hp
-  set P := p.toReal
-  have hP0 : 0 < P := two_pos.trans h2P
-  set θ := 4 ^ finrank ℝ E * ε / c * N ^ (P / 2)
-  set e := eLpNorm G p (volume.restrict S)
-  rcases eq_or_ne e 0 with he | he
-  · -- If `G = 0`, then `h = 0` almost everywhere on `S`.
-    rw [he, ENNReal.zero_rpow_of_pos hP0, mul_zero, nonpos_iff_eq_zero]
-    exact setLIntegral_enorm_rpow_eq_zero hS hh hP0
-      (le_antisymm (hL.trans_eq (by simp [he])) bot_le)
-  -- Otherwise apply the covering lemma at the height `t₀ = ‖G‖²_{Lᵖ} / (N η)`, at which the
-  -- superlevel set `{f > N t₀}` is small by the weak type `(1, 1)` maximal inequality.
-  set t₀ := e ^ (2 : ℝ) / (N * η)
-  have hNt₀ : N * t₀ = e ^ (2 : ℝ) / η := by
-    rw [← mul_div_assoc, ENNReal.mul_div_mul_left _ _ (zero_lt_one.trans hN).ne' hN_top]
-  have hcov := setLIntegral_rpow_le_rpow_mul_add_of_forall_ball (μ := volume) (t₀ := t₀)
-    (g := fun x => maximalFunction volume (fun z => ‖S.indicator G z‖ₑ ^ (2 : ℝ)) x / κ)
-    (measurable_maximalFunction _ _).aemeasurable
-    ((measurable_maximalFunction _ _).div_const κ).aemeasurable (by positivity) hN hθ hc
-    (ENNReal.div_pos (by positivity) (by finiteness)).ne'
-    (ENNReal.div_ne_top (by finiteness) (mul_ne_zero (zero_lt_one.trans hN).ne' hη))
-    ((measure_mono inter_subset_right).trans_lt (hNt₀ ▸ volume_setOf_div_lt_maximalFunction_lt he
-      hG.eLpNorm_ne_top hη hη_top hL hηL))
-    fun x hx r hr y hy t hft hgt => (measure_mono (inter_subset_inter_left _
-      inter_subset_right)).trans_lt (hspread x hx r hr y hy.1 t hft
-        (by rwa [ENNReal.div_le_iff hκ hκ_top, mul_comm] at hgt))
-  -- Combine with Lebesgue's differentiation theorem and the strong type maximal inequality.
-  have ht₀P : t₀ ^ (P / 2) = e ^ P * ((N * η) ^ (P / 2))⁻¹ := by
-    rw [ENNReal.div_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-      mul_div_cancel₀ P two_ne_zero, div_eq_mul_inv]
-  calc ∫⁻ x in S, ‖h x‖ₑ ^ P
-      ≤ ∫⁻ x in S, maximalFunction volume (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) :=
-        setLIntegral_enorm_rpow_le_setLIntegral_maximalFunction_rpow hS hh hP0
-    _ ≤ t₀ ^ (P / 2) * (volume S + N ^ (P / 2) * (1 - θ)⁻¹ * volume S) +
-          N ^ (P / 2) * (1 - θ)⁻¹ * θ * (1 - (N ^ (P / 2))⁻¹)⁻¹ * ((κ ^ (P / 2))⁻¹ *
-            maximalFunctionConst (finrank ℝ E) (P / 2) * ∫⁻ x in S, ‖G x‖ₑ ^ P) :=
-        hcov.trans (by
-          gcongr
-          exact setLIntegral_maximalFunction_div_rpow_le hS hG.aestronglyMeasurable h2P κ hκ)
-    _ = _ := by
-        rw [lintegral_rpow_enorm_eq_eLpNorm_rpow (by positivity) hp_top hG.aestronglyMeasurable,
-          ht₀P]
-        ring
-
 /-- **The global estimate for given constants.** On a `(δ, R₀)`-Reifenberg-flat `Ω` with
 `0 < δ ≤ 1/2` and `|Ω| ≤ V < ∞`, if the level sets of `M(‖1_Ω ∇u‖²)` spread at every ball centred
 in `Ω` of radius at most `R₀ / 80`, with constants `N`, `ε` and `κ = δ λ²` such that
-`θ = 4ⁿ ε 8ⁿ N^{p/2} < 1`, and `η > 0` normalizes the energy estimate against `ε |B(0, R₀ / 80)|`,
-then `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}` with `C` depending only on these constants, `p`, `λ` and
-`V`. -/
+`θ = 4^{n+1} ε 8^{n+1} N^{p/2} < 1`, and `η > 0` normalizes the energy estimate against
+`ε |B(0, R₀ / 80)|`, then `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}` with `C` depending only on these
+constants, `p`, `λ` and `V`. This is
+`TauCeti.setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball` for `h = ∇u` on `S = Ω`. -/
 private theorem memLp_gradient_and_eLpNorm_le_of_forall_ball {p : ℝ≥0∞} (hp : 2 < p)
     (hp_top : p ≠ ⊤) {lam Lam δ R₀ : ℝ} (hlam : 0 < lam) (hδ : 0 < δ) (hδ₁ : δ ≤ 1 / 2)
     {N ε η V : ℝ≥0∞} (hN : 1 < N) (hN_top : N ≠ ⊤) (hη : η ≠ 0) (hη_top : η ≠ ⊤) (hV : V ≠ ⊤)
@@ -297,20 +151,6 @@ private theorem memLp_gradient_and_eLpNorm_le_of_forall_ball {p : ℝ≥0∞} (h
     hκ ENNReal.ofReal_ne_top hη hη_top hN_top
     (hL2.trans (by gcongr; exact sub_nonneg.2 (inv_anti₀ two_pos h2P.le))) hηL hspread
   -- Take `p`-th roots, for a finite constant.
-  have key (D : ℝ≥0∞) (hD : D ≠ ⊤)
-      (hle : ∫⁻ x in Omega, ‖W1p.gradient (u : W1p volume Omega 2) x‖ₑ ^ p.toReal ≤
-        D * eLpNorm G p (volume.restrict Omega) ^ p.toReal) :
-      MemLp (W1p.gradient (u : W1p volume Omega 2)) p (volume.restrict Omega) ∧
-        eLpNorm (W1p.gradient (u : W1p volume Omega 2)) p (volume.restrict Omega) ≤
-          ((D ^ p.toReal⁻¹).toNNReal : ℝ≥0∞) * eLpNorm G p (volume.restrict Omega) := by
-    have hD' : D ^ p.toReal⁻¹ ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hD
-    rw [ENNReal.coe_toNNReal hD']
-    have h := eLpNorm_le_of_lintegral_rpow_le (t := D ^ p.toReal⁻¹ * eLpNorm G p
-      (volume.restrict Omega)) (by positivity) hp_top (Lp.aestronglyMeasurable _)
-      (hle.trans_eq (by rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-        ENNReal.rpow_inv_rpow (by positivity)]))
-    exact ⟨h.trans_lt (ENNReal.mul_lt_top hD'.lt_top hG.eLpNorm_lt_top), h⟩
-  refine key _ ?_ (hbound.trans (by gcongr))
   set θ := 4 ^ finrank ℝ E * ε / ENNReal.ofReal ((1 / 8) ^ finrank ℝ E) * N ^ (p.toReal / 2)
   set κ := ENNReal.ofReal (δ * lam ^ 2)
   have hN1 : (N ^ (p.toReal / 2))⁻¹ < 1 :=
@@ -318,8 +158,14 @@ private theorem memLp_gradient_and_eLpNorm_le_of_forall_ball {p : ℝ≥0∞} (h
   have hNη : (N * η) ^ (p.toReal / 2) ≠ 0 := (ENNReal.rpow_pos (by positivity) (by finiteness)).ne'
   have hNq : N ^ (p.toReal / 2) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hN_top
   have hκq : κ ^ (p.toReal / 2) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hκ) (by finiteness)).ne'
-  simp [ENNReal.mul_eq_top, tsub_eq_zero_iff_le, not_le.2 hθ, not_le.2 hN1, hNη, hV, hNq, hκq,
-    ne_top_of_lt hθ]
+  have hD : ((N * η) ^ (p.toReal / 2))⁻¹ * (V + N ^ (p.toReal / 2) * (1 - θ)⁻¹ * V) +
+      N ^ (p.toReal / 2) * (1 - θ)⁻¹ * θ * (1 - (N ^ (p.toReal / 2))⁻¹)⁻¹ *
+        ((κ ^ (p.toReal / 2))⁻¹ * maximalFunctionConst (finrank ℝ E) (p.toReal / 2)) ≠ ⊤ := by
+    simp [ENNReal.mul_eq_top, tsub_eq_zero_iff_le, not_le.2 hθ, not_le.2 hN1, hNη, hV, hNq, hκq,
+      ne_top_of_lt hθ]
+  rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_nonneg (by positivity) hD)]
+  exact memLp_and_eLpNorm_le_of_lintegral_rpow_le_mul (zero_lt_two.trans hp).ne' hp_top
+    (Lp.aestronglyMeasurable _) hD hG.eLpNorm_ne_top (hbound.trans (by gcongr))
 
 /-- **The global `W^{1,p}` estimate on Reifenberg-flat domains** (Byun and Wang). Let `2 < p < ∞`
 and `0 < λ`. There is `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following

@@ -45,6 +45,10 @@ import TauCeti.MeasureTheory.Covering.DensityTheorem
 -- used only inside the proof of `TauCeti.setLIntegral_ball_enorm_comp_homothety_le`.
 import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Indicator` is imported privately: it supplies
+-- `TauCeti.eNorm_indicator_rpow`, used only inside the proof of
+-- `TauCeti.setLIntegral_maximalFunction_rpow_le`.
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # The Hardy–Littlewood maximal function
@@ -151,6 +155,10 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   inequalities cannot depend on position or scale.
 * `TauCeti.ae_enorm_le_maximalFunction`: `‖f‖ₑ ≤ M f` almost everywhere, by Lebesgue's
   differentiation theorem.
+* `TauCeti.setLIntegral_enorm_rpow_le_setLIntegral_maximalFunction_rpow`,
+  `TauCeti.setLIntegral_maximalFunction_rpow_le`: on a measurable set `S`, the integrals of
+  `‖h‖ₑ ^ P` and of `M(‖1_S h‖ₑ²) ^ (P / 2)` over `S` are comparable for `P > 2`, the form in
+  which the `W^{1,p}` estimates of Caffarelli and Peral use the maximal function of `‖∇u‖²`.
 * `TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero`: `M f` vanishes nowhere unless `f = 0`
   almost everywhere.
 * `TauCeti.lowerSemicontinuous_maximalFunction`, `TauCeti.measurable_maximalFunction`: the
@@ -985,6 +993,57 @@ theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => �
   by_contra! hlt
   obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
   exact (lt_min hlt hk).not_ge (hx k)
+
+section Square
+
+variable {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G] {S : Set E} {h : E → G}
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimensional ℝ E]
+  [μ.IsAddHaarMeasure] in
+/-- The square `‖1_S h‖ₑ²` of a function `h` that is almost everywhere strongly measurable on a
+measurable set `S` is almost everywhere measurable. -/
+private theorem aemeasurable_enorm_enorm_indicator_rpow_two (hS : MeasurableSet S)
+    (hh : AEStronglyMeasurable h (μ.restrict S)) :
+    AEMeasurable (fun z => ‖‖S.indicator h z‖ₑ ^ (2 : ℝ)‖ₑ) μ := by
+  simpa only [eNorm_eq_self] using
+    ((aestronglyMeasurable_indicator_iff hS).2 hh).eNorm.pow_const (2 : ℝ)
+
+/-- **The maximal function of the square dominates on `S`.** For `P > 0`,
+`‖h‖ₑ ^ P ≤ M(‖1_S h‖ₑ²) ^ (P / 2)` almost everywhere on `S`, by Lebesgue's differentiation
+theorem (`TauCeti.ae_enorm_le_maximalFunction`), so
+`∫_S ‖h‖ₑ ^ P ≤ ∫_S M(‖1_S h‖ₑ²) ^ (P / 2)`. -/
+theorem setLIntegral_enorm_rpow_le_setLIntegral_maximalFunction_rpow (hS : MeasurableSet S)
+    (hh : AEStronglyMeasurable h (μ.restrict S)) {P : ℝ} (hP : 0 < P) :
+    ∫⁻ x in S, ‖h x‖ₑ ^ P ∂μ ≤
+      ∫⁻ x in S, maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) ∂μ := by
+  refine lintegral_mono_ae ?_
+  filter_upwards [ae_restrict_of_ae (ae_enorm_le_maximalFunction
+    (aemeasurable_enorm_enorm_indicator_rpow_two hS hh)), ae_restrict_mem hS] with x hx hxS
+  rw [eNorm_eq_self, indicator_of_mem hxS] at hx
+  calc ‖h x‖ₑ ^ P = (‖h x‖ₑ ^ (2 : ℝ)) ^ (P / 2) := by
+        rw [← ENNReal.rpow_mul, mul_div_cancel₀ P two_ne_zero]
+    _ ≤ _ := ENNReal.rpow_le_rpow hx (by positivity)
+
+/-- **The strong type `(P / 2, P / 2)` maximal inequality for the square on `S`.** For `P > 2`,
+`∫_S M(‖1_S h‖ₑ²) ^ (P / 2) ≤ C(n, P / 2) ∫_S ‖h‖ₑ ^ P`, with
+`C(n, P / 2) = TauCeti.maximalFunctionConst n (P / 2)` the constant of
+`TauCeti.lintegral_rpow_maximalFunction_le`. -/
+theorem setLIntegral_maximalFunction_rpow_le (hS : MeasurableSet S)
+    (hh : AEStronglyMeasurable h (μ.restrict S)) {P : ℝ} (hP : 2 < P) :
+    ∫⁻ x in S, maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) ∂μ ≤
+      maximalFunctionConst (finrank ℝ E) (P / 2) * ∫⁻ x in S, ‖h x‖ₑ ^ P ∂μ := by
+  calc _ ≤ ∫⁻ x, maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) x ^ (P / 2) ∂μ :=
+        setLIntegral_le_lintegral _ _
+    _ ≤ maximalFunctionConst (finrank ℝ E) (P / 2) *
+          ∫⁻ x, ‖‖S.indicator h x‖ₑ ^ (2 : ℝ)‖ₑ ^ (P / 2) ∂μ :=
+        lintegral_rpow_maximalFunction_le μ (aemeasurable_enorm_enorm_indicator_rpow_two hS hh)
+          (by linarith)
+    _ = _ := by
+        simp_rw [eNorm_eq_self, ← ENNReal.rpow_mul, mul_div_cancel₀ P two_ne_zero,
+          eNorm_indicator_rpow _ _ (two_pos.trans hP)]
+        rw [lintegral_indicator hS]
+
+end Square
 
 section Weighted
 
