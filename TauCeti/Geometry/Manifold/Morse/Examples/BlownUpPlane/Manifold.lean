@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints
+import TauCeti.Geometry.Manifold.Complex.Immersion
 import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.Projectivization.AffineChart
@@ -71,7 +72,8 @@ with image `E` (`TauCeti.isClosedEmbedding_blownUpPlaneExceptionalSphereEmbeddin
   compact space. `TauCeti.instIsManifoldRealProjectiveBlownUpPlane` is the underlying real-analytic
   structure.
 * `TauCeti.isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane`: `B` is an embedded complex
-  submanifold of `ℂP² × ℂP¹`.
+  submanifold of `ℂP² × ℂP¹`; `TauCeti.isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real`
+  is the corresponding embedding of the underlying real manifolds.
 * `TauCeti.coe_chartAt_blownUpPlaneLowerPole_symm` and its three analogues: the charts of `B` at
   the four fixed points of the circle action.
 * `TauCeti.blownUpPlaneBlowDown`: the projection to `ℂP²` as a biholomorphism off `E`.
@@ -448,6 +450,17 @@ theorem isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane (r : ℕ∞ω) :
       (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm)
     (fun x ↦ contMDiffOn_chartOf x r) (fun x ↦ (contMDiff_chartOf_symm x r).contMDiffOn)
     (fun x ↦ mem_chartOf_source x.property)
+
+/-- The inclusion of the blown-up plane in `ℂP² × ℂP¹` is a `C^r` embedding of the underlying
+real manifolds, for every `r ≠ 0`. -/
+theorem isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real {r : ℕ∞ω} (hr : r ≠ 0) :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, ℂ × ℂ) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) r
+      (Subtype.val : projectiveBlownUpPlane → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) := by
+  have h := ((isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable hr).1
+    (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r)).1
+  rw [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars,
+    modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
+  exact h
 
 /-! ### The charts at the fixed points of the circle action -/
 
