@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Ungraded
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Opposite
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Twisting the right action of an ungraded `A∞` bimodule
@@ -38,28 +38,17 @@ left over `A(Z₁)ᵐᵒᵖ`, and its box tensor product with a type `D` structu
 `A` module over `A(Z₁)`.
 
 For the box tensor product, the twisting element is the coefficient matrix of a type `D`
-structure in the matrix algebra `Matrix X X A`, and the bimodule is the **matrix bimodule** of row
-vectors `X → M` (`TauCeti.UngradedAInfinityBimodule.matrix`), whose operations sum the operations of
-`M` along the paths `x₀ → ⋯ → xⱼ` in `X`, as for the matrix module of a right module
-(`TauCeti.UngradedAInfinityRightModule.matrix`). Its relations are those of `M` along each path.
+structure in the matrix algebra `Matrix X X A`, and the bimodule is the matrix bimodule of row
+vectors `X → M` (`TauCeti.UngradedAInfinityBimodule.matrix`).
 
 ## Main definitions
 
-* `TauCeti.UngradedAInfinityBimodule.matrixAct` and `TauCeti.UngradedAInfinityBimodule.matrix`: the
-  bimodule of row vectors over `B` and the matrix algebra `Matrix X X A`.
-* `TauCeti.UngradedAInfinityRightModule.ofLeft`: a left `A∞` module over `B` as a right `A∞`
-  module over `Bᵐᵒᵖ`.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct`: the operations twisted by `β`.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftModule`: under the boundedness hypothesis, the
   twisted operations as an `A∞` right module over `Bᵐᵒᵖ`.
 
 ## Main results
 
-* `TauCeti.UngradedAInfinityBimodule.matrixAct_apply`: the operations of the matrix bimodule as
-  sums over paths.
-* `TauCeti.ungradedStasheffComp_op`, `TauCeti.ungradedStasheffDiff_op` and
-  `TauCeti.ungradedStasheffMul_op`: the terms of the relations of a right module over `Bᵐᵒᵖ` are
-  those of a left module over `B` on the reversed tuple.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum`: the twisted operations as
   finite sums.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff`: the twisted operations satisfy the
@@ -84,234 +73,9 @@ namespace TauCeti
 variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
   [AddCommGroup M] [Module R M]
 
-/-! ### Left modules as right modules over the opposite algebra -/
-
-section Opposite
-
-variable (L : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M))
-  (L' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => Bᵐᵒᵖ) (M →ₗ[R] M))
-  (hL : ∀ n c, L' n c = L n fun l => unop (c (Fin.rev l)))
-
-section Reversal
-
-include hL
-
-/-- The composite terms of the relations of a right module over `Bᵐᵒᵖ` are those of a left
-module over `B` on the reversed tuple. -/
-theorem ungradedStasheffComp_op (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (m : M) :
-    ungradedStasheffComp L' n c m =
-      ∑ p : Fin (n + 1), L p (fun l => unop (c (Fin.rev ⟨l, by omega⟩)))
-        (L (n - p) (fun l => unop (c (Fin.rev ⟨p + l, by omega⟩))) m) := by
-  rw [ungradedStasheffComp_def]
-  refine Fintype.sum_equiv Fin.revPerm _ _ fun k => ?_
-  have hk := k.isLt
-  simp only [hL, Fin.revPerm_apply]
-  refine (LinearMap.congr_fun (multilinearFamily_congr L (by simp) fun l => ?_) _).trans
-    (congrArg _ (LinearMap.congr_fun (multilinearFamily_congr L (by simp; omega) fun l => ?_) m))
-  · exact congrArg (fun k => unop (c k)) (Fin.ext (by simp; omega))
-  · exact congrArg (fun k => unop (c k)) (Fin.ext (by simp; omega))
-
-/-- The differential terms of the relations of a right module over `Bᵐᵒᵖ` are those of a left
-module over `B` on the reversed tuple. -/
-theorem ungradedStasheffDiff_op (dB : B →ₗ[R] B) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (m : M) :
-    ungradedStasheffDiff L' ((opLinearEquiv R).conj dB) n c m =
-      ungradedStasheffDiff L dB n (fun l => unop (c (Fin.rev l))) m := by
-  rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply]
-  refine Fintype.sum_equiv Fin.revPerm _ _ fun l => ?_
-  rw [hL, Fin.revPerm_apply]
-  congr 2
-  funext t
-  simp only [Function.update_apply, Fin.rev_eq_iff, Fin.rev_rev, LinearEquiv.conj_apply_apply,
-    coe_opLinearEquiv_symm, coe_opLinearEquiv, apply_ite unop, unop_op]
-
-/-- The product terms of the relations of a right module over `Bᵐᵒᵖ` are those of a left module
-over `B` on the reversed tuple. -/
-theorem ungradedStasheffMul_op (n : ℕ) (c : Fin n → Bᵐᵒᵖ) (m : M) :
-    ungradedStasheffMul L' n c m = ungradedStasheffMul L n (fun l => unop (c (Fin.rev l))) m := by
-  cases n with
-  | zero => simp
-  | succ n =>
-    rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply]
-    refine Fintype.sum_equiv Fin.revPerm _ _ fun l => ?_
-    rw [hL, Fin.revPerm_apply]
-    -- Reversing the tuple reverses the product, which `unop` turns back into that of `B`.
-    have h := congrArg (unop ∘ ·) (Fin.contractNth_castSucc_comp_rev (· * ·) l c)
-    rw [Fin.comp_contractNth _ (· * ·) (fun x y => unop_mul y x)] at h
-    exact congrArg (fun b => L n b m) h
-
-end Reversal
-
-/-- **A left `A∞` module over `B` as a right `A∞` module over `Bᵐᵒᵖ`.** If operations
-`m_{n+1} : B^{⊗ n} ⊗ M → M` satisfy the relations of a left `A∞` module over `B` (the composites
-`m_{p+1}(b₁, …, b_p, m_{n-p+1}(b_{p+1}, …, bₙ, m))`, the differential terms and the product terms
-sum to zero), then `m_{n+1}(m, c₁, …, cₙ) = m_{n+1}(unop cₙ, …, unop c₁, m)` makes `M` an `A∞` right
-module over `Bᵐᵒᵖ`, with the differential `op ∘ d ∘ unop`. -/
-noncomputable def UngradedAInfinityRightModule.ofLeft {dB : B →ₗ[R] B}
-    (hstasheff : ∀ (n : ℕ) (b : Fin n → B) (m : M),
-      ∑ p : Fin (n + 1), L p (fun l => b ⟨l, by omega⟩)
-          (L (n - p) (fun l => b ⟨p + l, by omega⟩) m) +
-        ungradedStasheffDiff L dB n b m + ungradedStasheffMul L n b m = 0) :
-    UngradedAInfinityRightModule ((opLinearEquiv R).conj dB) M where
-  act n := ((L n).compLinearMap fun _ =>
-    (opLinearEquiv R (M := B)).symm.toLinearMap).domDomCongr Fin.revPerm
-  stasheff n c m := by
-    have hL (k : ℕ) (c' : Fin k → Bᵐᵒᵖ) :
-        ((L k).compLinearMap fun _ =>
-          (opLinearEquiv R (M := B)).symm.toLinearMap).domDomCongr Fin.revPerm c' =
-        L k fun l => unop (c' (Fin.rev l)) := by
-      simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
-        Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm]
-    rw [ungradedStasheffComp_op _ _ hL, ungradedStasheffDiff_op _ _ hL,
-      ungradedStasheffMul_op _ _ hL]
-    exact hstasheff n (fun l => unop (c (Fin.rev l))) m
-
-/-- The operation `m_{n+1}(·, c₁, …, cₙ)` of a left module over `B` seen as a right module over
-`Bᵐᵒᵖ` is the operation `m_{n+1}(unop cₙ, …, unop c₁, ·)` of the left module. -/
-@[simp]
-theorem UngradedAInfinityRightModule.ofLeft_act {dB : B →ₗ[R] B}
-    (hstasheff : ∀ (n : ℕ) (b : Fin n → B) (m : M),
-      ∑ p : Fin (n + 1), L p (fun l => b ⟨l, by omega⟩)
-          (L (n - p) (fun l => b ⟨p + l, by omega⟩) m) +
-        ungradedStasheffDiff L dB n b m + ungradedStasheffMul L n b m = 0)
-    (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
-    (UngradedAInfinityRightModule.ofLeft L hstasheff).act n c =
-      L n fun l => unop (c (Fin.rev l)) :=
-  (rfl)
-
-end Opposite
-
 namespace UngradedAInfinityBimodule
 
 variable {dB : B →ₗ[R] B} {dA : A →ₗ[R] A} (Mm : UngradedAInfinityBimodule dB dA M)
-
-/-! ### The bimodule of row vectors over the matrix algebra -/
-
-section Matrix
-
-variable (X : Type*) [Fintype X] [DecidableEq X]
-
-/-- The operations of the **matrix bimodule**: `m_{i,1,j}(b, φ, F₁, …, Fⱼ)` sends a row vector
-`φ : X → M` to the row vector whose `z`-component is the sum, over the paths
-`x₀ → x₁ → ⋯ → xⱼ = z` in `X`, of `m_{i,1,j}(b, φ x₀, F₁ x₀ x₁, …, Fⱼ xⱼ₋₁ xⱼ)`
-(`TauCeti.UngradedAInfinityBimodule.matrixAct_apply`): for fixed left inputs, the path sums
-`TauCeti.ungradedMatrixAct` of the operations of `M`. -/
-noncomputable def matrixAct (i j : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M)) :=
-  (ungradedMatrixAct X j).compMultilinearMap (Mm.act i j)
-
-/-- For fixed left inputs `b`, the operation `m_{i,1,j}(b, ·, ·)` of the matrix bimodule is the
-path sum of the operation `m_{i,1,j}(b, ·, ·)` of `M`. -/
-theorem matrixAct_apply_eq (i j : ℕ) (b : Fin i → B) :
-    Mm.matrixAct X i j b = ungradedMatrixAct X j (Mm.act i j b) :=
-  (rfl)
-
-/-- The `z`-component of `m_{i,1,j}(b, φ, F₁, …, Fⱼ)` in the matrix bimodule is the sum over the
-paths `x₀ → ⋯ → xⱼ = z` of `m_{i,1,j}(b, φ x₀, F₁ x₀ x₁, …, Fⱼ xⱼ₋₁ xⱼ)`. -/
-theorem matrixAct_apply (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A) (φ : X → M)
-    (z : X) :
-    Mm.matrixAct X i j b F φ z = ∑ x : Fin (j + 1) → X,
-      if x (Fin.last j) = z then Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
-      else 0 := by
-  rw [matrixAct_apply_eq, ungradedMatrixAct_apply]
-
-/-- The composite terms of the matrix bimodule are sums over paths. -/
-private theorem stasheffComp_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
-    (φ : X → M) (z : X) :
-    ungradedBimoduleStasheffComp (Mm.matrixAct X) i j b F φ z = ∑ x : Fin (j + 1) → X,
-      if x (Fin.last j) = z then
-        ungradedBimoduleStasheffComp Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ))
-          (φ (x 0))
-      else 0 := by
-  simp only [ungradedBimoduleStasheffComp_def, Finset.sum_apply, matrixAct_apply_eq]
-  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => ungradedMatrixAct_ungradedMatrixAct_apply X
-    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp q.isLt)) _ _ _ _ φ z]
-  simp only [ite_sum_zero]
-  conv_rhs => rw [sum_comm]
-  refine sum_congr rfl fun p _ => ?_
-  conv_rhs => rw [sum_comm]
-  -- The two sides differ only in writing the vertex `w ⟨q + l, _⟩` of a path as
-  -- `w ⟨q + l, _⟩.castSucc`, and `w ⟨q + l + 1, _⟩` as `w ⟨q + l, _⟩.succ`.
-  rfl
-
-/-- The differential terms of the relations of the matrix bimodule in its left inputs are sums
-over paths. -/
-private theorem stasheffDiff_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
-    (φ : X → M) (z : X) :
-    ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) dB i b φ z =
-      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act j
-          (fun l => F l (x l.castSucc) (x l.succ))) dB i b (φ (x 0))
-      else 0 := by
-  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
-    matrixAct_apply]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs <;> simp
-
-/-- The product terms of the relations of the matrix bimodule in its left inputs are sums over
-paths. -/
-private theorem stasheffMul_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
-    (φ : X → M) (z : X) :
-    ungradedStasheffMul (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) i b φ z =
-      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
-        ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act j
-          (fun l => F l (x l.castSucc) (x l.succ))) i b (φ (x 0))
-      else 0 := by
-  cases i with
-  | zero => simp
-  | succ i =>
-    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
-      matrixAct_apply]
-    rw [sum_comm]
-    refine sum_congr rfl fun x _ => ?_
-    split_ifs <;> simp
-
-/-- The **matrix bimodule**: the row vectors `X → M` form an ungraded `A∞` bimodule over `B` and
-the matrix algebra `Matrix X X A`, with the entrywise differential and the operations
-`TauCeti.UngradedAInfinityBimodule.matrixAct`. Its relations are those of `M` along each path. -/
-noncomputable def matrix :
-    UngradedAInfinityBimodule dB (dA.mapMatrix : Matrix X X A →ₗ[R] Matrix X X A) (X → M) where
-  act := Mm.matrixAct X
-  stasheff i j b F φ := by
-    funext z
-    simp only [Pi.add_apply, Pi.zero_apply]
-    rw [stasheffComp_matrixAct, stasheffDiff_left_matrixAct, stasheffMul_left_matrixAct,
-      funext fun n => Mm.matrixAct_apply_eq X i n b, ungradedStasheffDiff_ungradedMatrixAct,
-      ungradedStasheffMul_ungradedMatrixAct, ← sum_add_distrib, ← sum_add_distrib,
-      ← sum_add_distrib, ← sum_add_distrib]
-    refine sum_eq_zero fun x _ => ?_
-    split_ifs
-    · exact Mm.stasheff i j b _ _
-    · simp
-
-@[simp]
-theorem matrix_act : (Mm.matrix X).act = Mm.matrixAct X :=
-  (rfl)
-
-/-- If the operations `m_{i,1,j}` of `M` vanish, so do those of the matrix bimodule. -/
-theorem matrixAct_eq_zero_of_act_eq_zero {i j : ℕ} (h : Mm.act i j = 0) :
-    Mm.matrixAct X i j = 0 := by
-  refine MultilinearMap.ext fun b => MultilinearMap.ext fun F => LinearMap.ext fun φ =>
-    funext fun z => ?_
-  simp [matrixAct_apply, h]
-
-/-- With no left inputs, the matrix bimodule has the operations of the matrix module of the
-underlying right module. -/
-theorem matrixAct_zero_left (j : ℕ) (b : Fin 0 → B) :
-    Mm.matrixAct X 0 j b = Mm.toRightModule.matrixAct X j := by
-  refine MultilinearMap.ext fun F => LinearMap.ext fun φ => funext fun z => ?_
-  rw [matrixAct_apply, UngradedAInfinityRightModule.matrixAct_apply]
-  simp only [toRightModule_act, Subsingleton.elim b Fin.elim0]
-
-/-- The right module underlying the matrix bimodule is the matrix module of the underlying right
-module. -/
-@[simp]
-theorem toRightModule_matrix : (Mm.matrix X).toRightModule = Mm.toRightModule.matrix X :=
-  UngradedAInfinityRightModule.ext <| funext fun j => MultilinearMap.ext fun F => by
-    rw [toRightModule_act, matrix_act, matrixAct_zero_left, UngradedAInfinityRightModule.matrix_act]
-
-end Matrix
 
 /-! ### Twisting the right action by a Maurer–Cartan element -/
 
@@ -487,8 +251,8 @@ theorem twistedLeftModule_act (hβ : dA β + β * β = 0) {U : Set A} (hβU : β
     (hU : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
       Mm.act i n b u = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
     (Mm.twistedLeftModule β hβ hβU hdβU hU).act n c =
-      Mm.twistedLeftAct β n fun l => unop (c (Fin.rev l)) :=
-  (rfl)
+      Mm.twistedLeftAct β n fun l => unop (c (Fin.rev l)) := by
+  rw [twistedLeftModule, UngradedAInfinityRightModule.ofLeft_act]
 
 end Twisted
 
