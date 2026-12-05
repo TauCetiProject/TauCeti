@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Finite
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
-import TauCeti.FieldTheory.Finite.Polynomial
+import TauCeti.FieldTheory.Finite.Polynomial.Basic
 
 /-!
 # Counting rational points by closed-point degree

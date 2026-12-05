@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.SplittingField.Construction
@@ -163,3 +164,44 @@ theorem finrank_splittingField_X_pow_card_pow_sub_X {K : Type*} [Field K] [Finit
   exact e.symm.toLinearEquiv.finrank_eq.trans (FiniteField.finrank_extension K (ringChar K) n)
 
 end TauCeti
+
+namespace TauCeti.FiniteField
+
+section SquarefreeDivisibility
+
+open Polynomial
+
+variable {k : Type*} [Field k] [Finite k]
+
+/-- A squarefree polynomial `p : k[X]` divides `X ^ q ^ n - X` if and only if every irreducible
+factor of `p` has degree dividing `n`. -/
+theorem dvd_X_pow_card_pow_sub_X_iff_of_squarefree {p : k[X]} (hp : Squarefree p) {n : ℕ} :
+    p ∣ X ^ Nat.card k ^ n - X ↔ ∀ f : k[X], Irreducible f → f ∣ p → f.natDegree ∣ n := by
+  refine ⟨fun hdvd f hf hfp ↦
+    hf.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr (hfp.trans hdvd), fun hdeg ↦ ?_⟩
+  induction p using UniqueFactorizationMonoid.induction_on_prime with
+  | h₁ => exact absurd rfl hp.ne_zero
+  | h₂ u hu => exact hu.dvd
+  | h₃ a q _ hq ih =>
+    have hcop : IsCoprime q a :=
+      hq.irreducible.coprime_iff_not_dvd.mpr fun hqa ↦
+        hq.not_isUnit (hp q (mul_dvd_mul dvd_rfl hqa))
+    exact hcop.mul_dvd (hq.irreducible.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp
+        (hdeg q hq.irreducible (dvd_mul_right q a)))
+      (ih hp.of_mul_right fun f hf hfa ↦ hdeg f hf (dvd_mul_of_dvd_right hfa q))
+
+/-- A squarefree polynomial `p : k[X]` with `p.coeff 0 ≠ 0` divides `X ^ (q ^ n - 1) - 1` if and
+only if every irreducible factor of `p` has degree dividing `n`. -/
+theorem dvd_X_pow_card_pow_sub_one_sub_one_iff_of_squarefree {p : k[X]} (hp : Squarefree p)
+    (hp0 : p.coeff 0 ≠ 0) {n : ℕ} :
+    p ∣ X ^ (Nat.card k ^ n - 1) - 1 ↔ ∀ f : k[X], Irreducible f → f ∣ p → f.natDegree ∣ n := by
+  have hmul : X * (X ^ (Nat.card k ^ n - 1) - 1) = (X ^ Nat.card k ^ n - X : k[X]) := by
+    rw [mul_sub, mul_one, ← pow_succ', Nat.sub_add_cancel (pow_pos Nat.card_pos n)]
+  have hcop : IsCoprime p X :=
+    (irreducible_X.coprime_iff_not_dvd.mpr (mt X_dvd_iff.mp hp0)).symm
+  rw [← dvd_X_pow_card_pow_sub_X_iff_of_squarefree hp, ← hmul]
+  exact ⟨fun h ↦ dvd_mul_of_dvd_right h X, hcop.dvd_of_dvd_mul_left⟩
+
+end SquarefreeDivisibility
+
+end TauCeti.FiniteField

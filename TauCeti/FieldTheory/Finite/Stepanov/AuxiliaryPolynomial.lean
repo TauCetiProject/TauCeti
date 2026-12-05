@@ -12,7 +12,7 @@ import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
-import TauCeti.FieldTheory.Finite.Polynomial
+import TauCeti.FieldTheory.Finite.Polynomial.Basic
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.FieldTheory.Kummer.RationalFunction
 import TauCeti.RingTheory.RootsOfUnity.PolynomialNorm
