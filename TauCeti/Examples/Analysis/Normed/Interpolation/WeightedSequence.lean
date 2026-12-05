@@ -57,7 +57,7 @@ private theorem ofReal_smul_eq_mul (w a : ℕ → ℝ) :
 
 /-- In `ℓ^q_s`, the sequence with the single coefficient `1` at `j` has norm `2 ^ (s j)`: it is the
 element `lp.single q j (2 ^ (s j))` of the first endpoint of a weighted couple. -/
-theorem embed₀_single_and_norm_single (j : ℕ) :
+example (j : ℕ) :
     (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).embed₀ (lp.single (E := fun _ : ℕ ↦ ℝ) q₀ j ((2 : ℝ) ^ (s₀ * j))) =
         Pi.single j 1 ∧
       ‖lp.single (E := fun _ : ℕ ↦ ℝ) q₀ j ((2 : ℝ) ^ (s₀ * j))‖ = 2 ^ (s₀ * j) := by
@@ -69,8 +69,8 @@ theorem embed₀_single_and_norm_single (j : ℕ) :
 /-- At `j = 2`, the unit block has norm `1` in `ℓ^q_0` and `4` in `ℓ^q_1`. -/
 example : ‖lp.single (E := fun _ : ℕ ↦ ℝ) q₀ 2 ((2 : ℝ) ^ ((0 : ℝ) * (2 : ℕ)))‖ = 1 ∧
     ‖lp.single (E := fun _ : ℕ ↦ ℝ) q₀ 2 ((2 : ℝ) ^ ((1 : ℝ) * (2 : ℕ)))‖ = 4 := by
-  rw [(embed₀_single_and_norm_single (q₁ := q₁) (s₁ := 0) 2).2,
-    (embed₀_single_and_norm_single (q₁ := q₁) (s₁ := 0) 2).2]
+  rw [lp.norm_single (zero_lt_one.trans_le Fact.out),
+    lp.norm_single (zero_lt_one.trans_le Fact.out)]
   norm_num
 
 /-- With `q = ∞` the interpolation norm of the unit block at `j` is `2 ^ (s_θ j)`, for every
