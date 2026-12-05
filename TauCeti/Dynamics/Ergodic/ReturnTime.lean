@@ -161,7 +161,7 @@ after any time `n`, is measurable as an `ℕ∞`-valued map. It is a stopping ti
 filtration. -/
 theorem measurable_hittingAfter_iterate {f : X → X} (hf : Measurable f) {A : Set X}
     (hA : MeasurableSet A) (n : ℕ) :
-    Measurable (β := ℕ∞) (hittingAfter (fun k x ↦ f^[k] x) A n) :=
+    Measurable (β := ℕ∞) (fun x ↦ Function.hittingAfter (fun k ↦ f^[k] x) A n) :=
   -- `ℕ∞` carries the discrete measurable structure and `WithTop ℕ` the Borel one; the identity
   -- from the countable type `WithTop ℕ` to `ℕ∞` is measurable.
   (measurable_of_countable (α := WithTop ℕ) (β := ℕ∞) id).comp
