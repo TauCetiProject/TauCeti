@@ -48,10 +48,10 @@ exactly when the `h`-coefficients of `x` and `y` are opposite.
 * `TauCeti.NovikovSeries.mem_periodIdeal_two_mul_of_support_subset_zmultiples` and
   `TauCeti.NovikovSeries.sub_one_mem_periodIdeal_two_mul_of_support_subset_zmultiples`:
   the resulting filtration bounds for positive series and principal units.
-* `TauCeti.NovikovSeries.coeff_mul_of_support_subset_zmultiples`,
-  `TauCeti.NovikovSeries.support_coe_inv_subset` and
-  `TauCeti.NovikovSeries.coeff_coe_inv_of_support_subset_zmultiples`: principal units supported
-  on the multiples of `h` are closed under products and inverses, and their `h`-coefficients add.
+* `TauCeti.NovikovSeries.coeff_mul_of_support_subset_zmultiples` and
+  `TauCeti.NovikovSeries.coeff_coe_inv_of_support_subset_zmultiples`: the `h`-coefficients of
+  principal units supported on the multiples of `h` add under products and change sign under
+  inverses.
 * `TauCeti.NovikovSeries.coeff_log_algebraNorm_ker_castZMod`: the logarithmic coefficient
   formula for a surjective cyclic coordinate.
 * `TauCeti.NovikovSeries.eq_zero_of_forall_algebraNorm_exp_sub_one_mem_periodFiltration`:
@@ -78,6 +78,16 @@ section Ring
 
 variable {R H : Type*} [Ring R] [AddGroup H] {N : H →+ ℝ} {h : H}
 
+/-- An integer multiple `z • h` of a positive-period class `h` in the support of a positive series
+has a positive index `z`. -/
+theorem pos_of_zsmul_mem_support_of_mem_posIdeal (hpos : 0 < N h) {a : nonnegSubring R N}
+    (ha : a ∈ posIdeal R N) {z : ℤ} (hz : z • h ∈ (a : NovikovSeries R H N).support) : 0 < z := by
+  by_contra hz'
+  apply mem_support.1 hz
+  apply mem_posIdeal.1 ha
+  rw [map_zsmul, zsmul_eq_mul]
+  exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (not_lt.1 hz')) hpos.le
+
 /-- A positive series supported on the integer multiples of a positive-period class, with
 zero coefficient at that class, is supported on its natural multiples of index at least two. -/
 theorem support_subset_setOf_exists_two_le_and_eq_nsmul_of_mem_posIdeal
@@ -88,12 +98,7 @@ theorem support_subset_setOf_exists_two_le_and_eq_nsmul_of_mem_posIdeal
   intro g hg
   obtain ⟨z, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp (hsupp hg)
   have hgcoeff := mem_support.1 hg
-  have hzpos : 0 < z := by
-    by_contra hz
-    apply hgcoeff
-    apply mem_posIdeal.1 ha
-    rw [map_zsmul, zsmul_eq_mul]
-    exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (not_lt.1 hz)) hpos.le
+  have hzpos := pos_of_zsmul_mem_support_of_mem_posIdeal hpos ha hg
   obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hzpos.le
   have hk : 2 ≤ k := by
     have hkpos : 0 < k := by exact_mod_cast hzpos
@@ -129,14 +134,7 @@ theorem sub_one_mem_periodIdeal_two_mul_of_support_subset_zmultiples
     u - 1 ∈ periodIdeal R N (2 * N h) := by
   have hhne : h ≠ 0 := by rintro rfl; simp at hpos
   apply mem_periodIdeal_two_mul_of_support_subset_zmultiples hpos hu
-  · intro g hg
-    have hsub := support_sub_subset (u : NovikovSeries R H N) 1 hg
-    rcases hsub with hgu | hg1
-    · exact hsupp hgu
-    · have hgzero : g = 0 := by
-        by_contra hne
-        exact (mem_support.1 hg1) (by rw [one_def, coeff_single_of_ne hne])
-      simpa only [hgzero, SetLike.mem_coe] using (AddSubgroup.zmultiples h).zero_mem
+  · simpa only [AddSubgroupClass.coe_sub, OneMemClass.coe_one] using support_sub_one_subset hsupp
   · rw [AddSubgroupClass.coe_sub, Subring.coe_one, coeff_sub, hfirst,
       one_def, coeff_single_of_ne hhne, sub_zero]
 
@@ -151,21 +149,9 @@ theorem mem_periodIdeal_of_support_subset_zmultiples
   by_contra hcoeff
   obtain ⟨z, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp (hsupp (mem_support.2 hcoeff))
   rw [map_zsmul, zsmul_eq_mul] at hg
-  have hz : 0 < z := by
-    by_contra hz
-    apply hcoeff
-    apply mem_posIdeal.1 ha
-    rw [map_zsmul, zsmul_eq_mul]
-    exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (not_lt.1 hz)) hpos.le
+  have hz := pos_of_zsmul_mem_support_of_mem_posIdeal hpos ha (mem_support.2 hcoeff)
   have hz' : (1 : ℝ) ≤ z := by exact_mod_cast hz
   nlinarith
-
-/-- Subtracting `1` from a series supported in an additive submonoid or subgroup `S` keeps it
-supported in `S`. -/
-theorem support_sub_one_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
-    {u : NovikovSeries R H N} (hsupp : u.support ⊆ S) : (u - 1).support ⊆ S :=
-  (mem_supportedSubalgebra ℤ R N).1 (sub_mem ((mem_supportedSubalgebra ℤ R N).2 hsupp)
-    (one_mem (supportedSubalgebra ℤ R N S)))
 
 /-- For principal units supported on the integer multiples of a positive-period class `h`, the
 coefficient of a product at `h` is the sum of the coefficients at `h`: the product of their
@@ -194,26 +180,6 @@ theorem coeff_mul_of_support_subset_zmultiples (hpos : 0 < N h) {x y : nonnegSub
   rw [Subring.coe_mul, hxy, coeff_add, coeff_add, coeff_add, hprod, coeff_sub, coeff_sub, hone]
   abel
 
-/-- The inverse of a principal unit supported in an additive submonoid or subgroup `S` is
-supported in `S`: it is the geometric series of a positive series supported in `S`. -/
-theorem support_coe_inv_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
-    {u : (nonnegSubring R N)ˣ} (hu : (u : nonnegSubring R N) - 1 ∈ posIdeal R N)
-    (hsupp : ((u : nonnegSubring R N) : NovikovSeries R H N).support ⊆ S) :
-    ((↑u⁻¹ : nonnegSubring R N) : NovikovSeries R H N).support ⊆ S := by
-  have ha : 1 - (u : nonnegSubring R N) ∈ posIdeal R N := by
-    simpa only [neg_sub] using neg_mem hu
-  have hinv : (↑(unitsOneSub ha)⁻¹ : nonnegSubring R N) = ↑u⁻¹ :=
-    Units.inv_eq_of_mul_eq_one_right (by rw [val_unitsOneSub, sub_sub_cancel, Units.mul_inv])
-  have hmem : ((1 - (u : nonnegSubring R N) : nonnegSubring R N) : NovikovSeries R H N) ∈
-      supportedSubalgebra ℤ R N S := by
-    rw [AddSubgroupClass.coe_sub, OneMemClass.coe_one]
-    exact sub_mem (one_mem _) ((mem_supportedSubalgebra ℤ R N).2 hsupp)
-  rw [← hinv, coe_inv_unitsOneSub]
-  exact (mem_supportedSubalgebra ℤ R N).1 (tsum_mem
-    (s := supportedSubalgebra ℤ R N S)
-    (by simpa only [coe_supportedSubalgebra] using isClosed_setOf_support_subset (S : Set H))
-    fun n => pow_mem hmem n)
-
 /-- For a principal unit supported on the integer multiples of a positive-period class `h`, the
 coefficient of its inverse at `h` is the negative of its coefficient at `h`. -/
 theorem coeff_coe_inv_of_support_subset_zmultiples (hpos : 0 < N h)
@@ -223,11 +189,11 @@ theorem coeff_coe_inv_of_support_subset_zmultiples (hpos : 0 < N h)
     ((↑u⁻¹ : nonnegSubring R N) : NovikovSeries R H N).coeff h =
       -((u : nonnegSubring R N) : NovikovSeries R H N).coeff h := by
   have hhne : h ≠ 0 := by rintro rfl; simp at hpos
-  have h := coeff_mul_of_support_subset_zmultiples hpos hu
+  have hcoeff := coeff_mul_of_support_subset_zmultiples hpos hu
     (Ideal.mem_principalUnitGroup.1 (inv_mem (Ideal.mem_principalUnitGroup.2 hu))) hsupp
     (support_coe_inv_subset hu hsupp)
-  rw [Units.mul_inv, OneMemClass.coe_one, one_def, coeff_single_of_ne hhne] at h
-  exact eq_neg_of_add_eq_zero_right h.symm
+  rw [Units.mul_inv, OneMemClass.coe_one, one_def, coeff_single_of_ne hhne] at hcoeff
+  exact eq_neg_of_add_eq_zero_right hcoeff.symm
 
 end Ring
 

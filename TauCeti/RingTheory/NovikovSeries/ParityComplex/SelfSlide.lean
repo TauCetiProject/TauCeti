@@ -70,6 +70,15 @@ namespace TauCeti.NovikovSeries
 
 open Matrix
 
+/-- If the torsion after an event is the torsion before it times a change factor `u`, and `y`
+is inverse to `u`, then the torsion after the event times `y` is the torsion before it. -/
+private theorem mul_algebraMap_eq_of_eq_mul_algebraMap {R K : Type*} [CommRing R]
+    [AddCommMonoid K] {N : K →+ ℝ} {Q : Type*} [CommRing Q] [Algebra (NovikovSeries R K N) Q]
+    {τ τ' : Q} {u y : nonnegSubring R N} (hτ : τ' = τ * algebraMap _ Q (u : NovikovSeries R K N))
+    (huy : u * y = 1) : τ' * algebraMap _ Q (y : NovikovSeries R K N) = τ := by
+  rw [hτ, mul_assoc, ← _root_.map_mul, ← Subring.coe_mul, huy, OneMemClass.coe_one,
+    _root_.map_one, mul_one]
+
 universe v
 
 variable {R H : Type*} [CommRing R] [Algebra ℚ R] [AddCommGroup H] {N : H →+ ℝ} (ψ : H →+ ℤ)
@@ -137,10 +146,9 @@ theorem parityComplexTorsion_diagonal_mulSingle_mul_algebraMap_of_even (ha : Eve
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
   have hxy := mul_eq_one_of_forall_algebraNorm_mul_sub_one_mem_periodFiltration hh hpos hx hy
     hxs hys hfirst hcut
-  rw [parityComplexTorsion_diagonal_mulSingle_of_even ψ hg hψ hD hDD Q
-    (by rw [← Subring.coe_mul, Units.mul_inv, OneMemClass.coe_one]) ha, mul_assoc,
-    ← _root_.map_mul, ← Subring.coe_mul, hxy,
-    OneMemClass.coe_one, _root_.map_one, mul_one]
+  exact mul_algebraMap_eq_of_eq_mul_algebraMap
+    (parityComplexTorsion_diagonal_mulSingle_of_even ψ hg hψ hD hDD Q (by simp [← Subring.coe_mul])
+      ha) hxy
 
 /-- **Self-slides at a generator of odd degree.** Multiplying a generator `a` of odd degree by a
 principal unit `x` of the Novikov series on `ker ψ` supported on the multiples of a class `h` of
@@ -181,9 +189,8 @@ theorem parityComplexTorsion_diagonal_mulSingle_mul_algebraMap_of_odd (ha : Odd 
     (Ideal.mem_principalUnitGroup.1 (inv_mem (Ideal.mem_principalUnitGroup.2 hx))) hy
     (support_coe_inv_subset hx hxs) hys
     (by rw [coeff_coe_inv_of_support_subset_zmultiples hpos' hx hxs, neg_neg, hfirst]) hcut
-  rw [parityComplexTorsion_diagonal_mulSingle_of_odd ψ hg hψ hD hDD Q
-    (by rw [← Subring.coe_mul, Units.mul_inv, OneMemClass.coe_one]) ha, mul_assoc,
-    ← _root_.map_mul, ← Subring.coe_mul, hxy,
-    OneMemClass.coe_one, _root_.map_one, mul_one]
+  exact mul_algebraMap_eq_of_eq_mul_algebraMap
+    (parityComplexTorsion_diagonal_mulSingle_of_odd ψ hg hψ hD hDD Q (by simp [← Subring.coe_mul])
+      ha) hxy
 
 end TauCeti.NovikovSeries
