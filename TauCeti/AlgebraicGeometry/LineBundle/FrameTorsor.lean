@@ -470,63 +470,6 @@ end Trivial
 
 section Surjective
 
--- Stated for an arbitrary pseudofunctor `F` and endomorphisms `σ`, `σ'`: for
--- `qcohPseudofunctor`, the kernel takes tens of seconds to unfold the gluing morphisms of
--- `DescentData.ofObj`, which the proof below does.
-private lemma pullHom_eq_comp_pullHom {C : Type*} [Category* C]
-    {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat} {S : C} {ι : Type*} {X : ι → C}
-    {f : ∀ i, X i ⟶ S} {N M : F.obj (.mk (op S))}
-    (ψ : ∀ i, ((F.toDescentData f).obj N).obj i ⟶ ((F.toDescentData f).obj M).obj i)
-    {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
-    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
-    (σ : (F.map f₁.op.toLoc).toFunctor.obj ((F.map (f i₁).op.toLoc).toFunctor.obj N) ⟶
-      (F.map f₁.op.toLoc).toFunctor.obj ((F.map (f i₁).op.toLoc).toFunctor.obj N))
-    (σ' : (F.map q.op.toLoc).toFunctor.obj N ⟶ (F.map q.op.toLoc).toFunctor.obj N)
-    (hσ : σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N =
-      (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫ σ')
-    (hψ : (F.map f₁.op.toLoc).toFunctor.map (ψ i₁) ≫
-        ((F.toDescentData f).obj M).hom q f₁ f₂ hf₁ hf₂ =
-      (σ ≫ ((F.toDescentData f).obj N).hom q f₁ f₂ hf₁ hf₂) ≫
-        (F.map f₂.op.toLoc).toFunctor.map (ψ i₂)) :
-    pullHom (M₁ := N) (M₂ := M) (ψ i₁) f₁ q q hf₁ hf₁ =
-      σ' ≫ pullHom (M₁ := N) (M₂ := M) (ψ i₂) f₂ q q hf₂ hf₂ := by
-  -- Retype the components of `ψ` as morphisms of pullbacks.
-  obtain ⟨ψ', rfl⟩ : ∃ ψ' : ∀ i, (F.map (f i).op.toLoc).toFunctor.obj N ⟶
-      (F.map (f i).op.toLoc).toFunctor.obj M, ψ' = ψ := ⟨ψ, rfl⟩
-  -- The gluing morphisms of `M|_f` and `N|_f` are composites of composition isomorphisms.
-  have hψ' : (F.map f₁.op.toLoc).toFunctor.map (ψ' i₁) ≫
-        (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app M ≫
-      (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app M =
-      (σ ≫ (F.mapComp' (f i₁).op.toLoc f₁.op.toLoc q.op.toLoc (by grind)).inv.toNatTrans.app N ≫
-      (F.mapComp' (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc (by grind)).hom.toNatTrans.app N) ≫
-        (F.map f₂.op.toLoc).toFunctor.map (ψ' i₂) := hψ
-  rw [map_eq_pullHom (ψ' i₁) f₁ q q hf₁ hf₁, map_eq_pullHom (ψ' i₂) f₂ q q hf₂ hf₂] at hψ'
-  simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, Category.assoc,
-    Cat.Hom.hom_inv_id_toNatTrans_app_assoc] at hψ'
-  rwa [reassoc_of% hσ, cancel_epi, ← Category.assoc, cancel_mono] at hψ'
-
-variable {ι : Type*} {X : ι → Scheme.{u}} {f : ∀ i, X i ⟶ S}
-
-/-- The components `ψ i` of a morphism from a twisted descent datum `c.twist (N|_f)` to `M|_f`
-satisfy `ψ i₁ = c(f₁, f₂) · ψ i₂` over every `Y` with maps `f₁`, `f₂` to the family, as
-morphisms of modules `q^* N ⟶ q^* M` restricted by `pullHom`. -/
-private lemma pullHom_hom_eq_globalSectionsSmul_comp (c : UnitCocycle f)
-    (N M : qcohPseudofunctor.obj (.mk (op S)))
-    (ψ : c.twist ((qcohPseudofunctor.toDescentData f).obj N) ⟶
-      (qcohPseudofunctor.toDescentData f).obj M)
-    {Y : Scheme.{u}} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂)
-    (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
-    pullHom (F := modulesPseudofunctor) (ψ.hom i₁).hom f₁ q q hf₁ hf₁ =
-      globalSectionsSmul _ (c.val f₁ f₂ (hf₁.trans hf₂.symm)) ≫
-        pullHom (F := modulesPseudofunctor) (ψ.hom i₂).hom f₂ q q hf₂ hf₂ := by
-  have hcomm := ψ.comm q f₁ f₂ hf₁ hf₂
-  rw [UnitCocycle.twist_hom] at hcomm
-  have h := congrArg InducedCategory.Hom.hom (pullHom_eq_comp_pullHom (F := qcohPseudofunctor)
-    ψ.hom q f₁ f₂ hf₁ hf₂ _ _ (qcohSmul_naturality _ (c.val f₁ f₂ (hf₁.trans hf₂.symm))) hcomm)
-  exact (qcohPseudofunctor_pullHom_hom (M₁ := N) (M₂ := M) (ψ.hom i₁) f₁ q q hf₁ hf₁).symm.trans
-    (h.trans (congrArg (globalSectionsSmul _ _ ≫ ·)
-      (qcohPseudofunctor_pullHom_hom (M₁ := N) (M₂ := M) (ψ.hom i₂) f₂ q q hf₂ hf₂)))
-
 variable {hJ : J ≤ fpqcTopology} (P : Sheaf.Torsor (GmGrp S J hJ))
 
 /-- The unit by which the chosen sections of `P` over `i` and `j` differ over `Z`. -/
@@ -611,7 +554,7 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
   refine (Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq (Q := frameTorsor N hJ hZ)
     P.coversTop (fun i ↦ i.property.some) φ fun Z i j a b ↦ ?_).elim
     fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
-  have key := pullHom_hom_eq_globalSectionsSmul_comp (torsorCocycle P) _ _ e.inv Z.hom b.left
+  have key := (torsorCocycle P).pullHom_hom_eq_globalSectionsSmul_comp _ _ e.inv Z.hom b.left
     a.left (Over.w b) (Over.w a)
   have hc : (torsorCocycle P).val b.left a.left ((Over.w b).trans (Over.w a).symm) =
       (torsorUnit P b a).val := by
