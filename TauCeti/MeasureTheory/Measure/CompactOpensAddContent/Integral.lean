@@ -255,7 +255,7 @@ theorem integral_eq_sum (f : compactlySupported A X M) {ι : Type*} {s : Finset 
 
 /-- Every test function has an expansion by pairwise disjoint compact open sets adapted to it, as in
 `TauCeti.CompactOpensAddContent.integral_eq_sum`: its nonzero fibres. -/
-private theorem exists_adapted (f : compactlySupported A X M) :
+theorem exists_adapted (f : compactlySupported A X M) :
     ∃ (s : Finset M) (K : M → CompactOpens X),
       (s : Set M).PairwiseDisjoint (fun p ↦ (K p : Set X)) ∧
       (∀ p ∈ s, ∀ x ∈ K p, (f : LocallyConstant X M) x = p) ∧

@@ -135,11 +135,9 @@ theorem equivDual_compactOpensAddContentRep [T2Space X] (g : G)
     (μ : CompactOpensAddContent R X) :
     CompactOpensAddContent.equivDual R X (compactOpensAddContentRep R G R X g μ) =
       (compactlySupportedRep R G X R).dual g (CompactOpensAddContent.equivDual R X μ) := by
-  rw [compactOpensAddContentRep_apply_eq_pushforward, CompactOpensAddContent.equivDual_pushforward,
-    Representation.dual_apply, Module.Dual.transpose_apply]
-  refine LinearMap.ext fun h ↦ ?_
-  rw [LinearMap.dualMap_apply, LinearMap.comp_apply]
-  congr 1
+  rw [compactOpensAddContentRep_apply_eq_pushforward, CompactOpensAddContent.equivDual_pushforward]
+  -- Both sides evaluate `μ` on a test function: `h ∘ (g • ·)`, written in two ways.
+  refine LinearMap.ext fun h ↦ congrArg (CompactOpensAddContent.equivDual R X μ) ?_
   ext x
   simp
 

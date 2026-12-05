@@ -267,9 +267,7 @@ theorem HasCompactMulSupport.comp_cocompactMap {X Y M : Type*} [TopologicalSpace
     [TopologicalSpace Y] [One M] {g : Y → M} (hg : HasCompactMulSupport g) (f : CocompactMap X Y) :
     HasCompactMulSupport (g ∘ f) :=
   (f.isCompact_preimage_of_isClosed hg (isClosed_mulTSupport g)).of_isClosed_subset
-    (isClosed_mulTSupport _) <| closure_minimal
-      (by rw [Function.mulSupport_comp_eq_preimage]; exact Set.preimage_mono subset_closure)
-      ((isClosed_mulTSupport g).preimage (map_continuous f))
+    (isClosed_mulTSupport _) (mulTSupport_comp_subset_preimage g (map_continuous f))
 
 /-- A slice `y ↦ f (x, y)` of a function with compact multiplicative support on a product has
 compact multiplicative support. -/

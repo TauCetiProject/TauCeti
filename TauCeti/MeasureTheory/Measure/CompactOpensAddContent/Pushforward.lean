@@ -138,15 +138,7 @@ theorem integral_pushforward (f : CocompactMap X Y) (μ : CompactOpensAddContent
     (g : compactlySupported A Y M) :
     (pushforward f μ).integral g = μ.integral (compactlySupported.comapₗ A M f g) := by
   -- Expand `g` by its nonzero fibres `K p`; then `g ∘ f` is expanded by their preimages.
-  obtain ⟨s, K, -, hfib, hd, hsum⟩ :=
-    exists_pairwiseDisjoint_sum_indicator (mem_compactlySupported.1 g.property)
-  have hv (p : M) (hp : p ∈ s) (y : Y) (hy : y ∈ K p) : (g : LocallyConstant Y M) y = p := by
-    rwa [← SetLike.mem_coe, hfib p hp] at hy
-  have hcov (y : Y) (hy : (g : LocallyConstant Y M) y ≠ 0) : ∃ p ∈ s, y ∈ K p := by
-    by_contra! h
-    refine hy ?_
-    rw [hsum, Finset.sum_apply]
-    exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (h p hp) _
+  obtain ⟨s, K, hd, hv, hcov⟩ := exists_adapted g
   rw [integral_eq_sum _ g hd hv hcov, integral_eq_sum μ _ (s := s)
     (K := fun p ↦ CompactOpens.comap f (K p)) (v := fun p ↦ p)
     (fun p hp q hq hpq ↦ by simpa [Function.onFun] using (hd hp hq hpq).preimage f)
