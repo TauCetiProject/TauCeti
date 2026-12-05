@@ -69,6 +69,14 @@ def logCanonicalObjIso {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) :
   eqToIso (congrArg (·.obj) (logCanonical_def R X hE)) ≪≫
     InvertibleSheaf.tensorProductObjIso _ _
 
+/-- The canonical-line tensor comparison uses the defining pole twist followed by the
+tensor-product comparison of invertible sheaves. -/
+lemma logCanonicalObjIso_def {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) :
+    logCanonicalObjIso R X hE =
+      eqToIso (congrArg (·.obj) (logCanonical_def R X hE)) ≪≫
+        InvertibleSheaf.tensorProductObjIso _ _ :=
+  (rfl)
+
 /-- A twisted canonical form is equivalently a homomorphism from the boundary ideal to the
 ordinary determinant line. Evaluation on a boundary equation clears its allowed pole. -/
 def logCanonicalIhomIso {E : X.IdealSheafData} (hE : E.IsEffectiveCartier) :
@@ -125,7 +133,6 @@ def logCanonicalTopIso :
 
 /-- On underlying sheaves, the empty-boundary comparison is induced by the internal-Hom
 comparison and the unit-ideal identification. -/
-@[simp]
 lemma logCanonicalTopIso_hom_hom :
     (logCanonicalTopIso R X).hom.hom =
       (logCanonicalIhomIso R X _).hom ≫
