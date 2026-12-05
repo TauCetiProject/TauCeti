@@ -28,7 +28,7 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
   `0 < x ≤ x′`.
 * `Real.norm_Gamma_mul_I_sq`: `|Γ(iy)|² = π / (y sinh(πy))` (DLMF 5.4.3).
 * `TauCeti.norm_Gamma_one_add_mul_I_sq`: `|Γ(1 + iy)|² = πy / sinh(πy)` for `y ≠ 0`.
-* `TauCeti.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
+* `Nat.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
 
 ## Implementation notes
 
@@ -165,7 +165,7 @@ theorem norm_Gamma_one_add_mul_I_sq {y : ℝ} (hy : y ≠ 0) :
   field_simp
 
 /-- `|Γ(ℓ + 1 + iη)|² = |Γ(1 + iη)|² ∏_{k=1}^{ℓ} (η² + k²)`. -/
-theorem norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
+theorem _root_.Nat.norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
     ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
       ‖Gamma (1 + η * I)‖ ^ 2 * ∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2) := by
   have hp (n : ℕ) : ‖(ascPochhammer ℂ n).eval (1 + η * I)‖ ^ 2 =

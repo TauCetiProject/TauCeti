@@ -160,7 +160,7 @@ theorem Gamma_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (η : ℝ) :
       (((continuous_exp.comp (continuous_ofReal.mul continuous_const)).tendsto _).comp
         (tendsto_mul_log_sub_sum_arctan η))
   exact tendsto_nhds_unique hlim
-    (h2.congr fun n => (GammaSeq_one_add_mul_I_eq_norm_mul_exp η n).symm)
+    (h2.congr fun n => (Real.GammaSeq_one_add_mul_I_eq_norm_mul_exp η n).symm)
 
 /-- **DLMF 33.2.10**: `Γ(ℓ + 1 + iη) = |Γ(ℓ + 1 + iη)| e^{iσ_ℓ(η)}`. -/
 theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (ℓ : ℕ) (η : ℝ) :
@@ -171,7 +171,7 @@ theorem Gamma_natCast_add_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I (ℓ 
     simp only [Nat.cast_zero, zero_add]
     exact Gamma_one_add_mul_I_eq_norm_mul_exp_coulombPhase_mul_I η
   | succ n ih =>
-    rw [Gamma_natCast_succ_add_one_add_mul_I, norm_mul, coulombPhase_succ]
+    rw [Nat.Gamma_natCast_succ_add_one_add_mul_I, norm_mul, coulombPhase_succ]
     push_cast
     rw [add_mul (coulombPhase n η : ℂ), exp_add]
     generalize Gamma ((n : ℂ) + 1 + η * I) = g at ih ⊢
@@ -253,7 +253,7 @@ theorem coulombC_sq (ℓ : ℕ) {η : ℝ} (hη : η ≠ 0) :
     norm_num
   rw [coulombC_def]
   simp only [div_pow, mul_pow]
-  rw [norm_Gamma_natCast_add_one_add_mul_I_sq, norm_Gamma_one_add_mul_I_sq hη, h4, ← hkey]
+  rw [Nat.norm_Gamma_natCast_add_one_add_mul_I_sq, norm_Gamma_one_add_mul_I_sq hη, h4, ← hkey]
   ring
 
 /-- **The ratio of successive normalising constants** (DLMF 33.4.1 with 33.13.2):
@@ -270,7 +270,7 @@ theorem coulombC_succ (ℓ : ℕ) (η : ℝ) :
     rw [hindex, Nat.factorial_succ, Nat.factorial_succ]
     push_cast
     ring
-  rw [coulombC_def, coulombC_def, hfac, Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
+  rw [coulombC_def, coulombC_def, hfac, Nat.Gamma_natCast_succ_add_one_add_mul_I, norm_mul, hn]
   field_simp
   ring
 

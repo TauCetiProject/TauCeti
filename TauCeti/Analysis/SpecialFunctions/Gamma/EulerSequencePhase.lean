@@ -20,7 +20,7 @@ lies in the right half-plane, with phase `arctan(η/(j + 1))`, and `n ^ (1 + iη
 
 ## Main results
 
-* `TauCeti.GammaSeq_one_add_mul_I_eq_norm_mul_exp`: the polar form of Euler's sequence at
+* `Real.GammaSeq_one_add_mul_I_eq_norm_mul_exp`: the polar form of Euler's sequence at
   `1 + iη`, with phase `η log n − ∑_{j ≤ n} arctan(η/(j + 1))`.
 
 The proof is adapted from `DLMF/Coulomb/RhoEtaEquation.lean` (`GammaSeq_one_add_I_mul_eq_polar`)
@@ -39,7 +39,7 @@ open Complex
 
 /-- The polar form of Euler's sequence at `1 + iη`: `GammaSeq (1 + iη) n` has the phase
 `η log n − ∑_{j ≤ n} arctan(η/(j + 1))` (at `n = 0` the sequence vanishes). -/
-theorem GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
+theorem _root_.Real.GammaSeq_one_add_mul_I_eq_norm_mul_exp (η : ℝ) (n : ℕ) :
     GammaSeq (1 + η * I) n = ‖GammaSeq (1 + η * I) n‖ * exp ((η * Real.log n -
       ∑ j ∈ Finset.range (n + 1), Real.arctan (η / ((j : ℝ) + 1)) : ℝ) * I) := by
   rcases eq_or_ne n 0 with rfl | hn

@@ -74,7 +74,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
-* `TauCeti.Gamma_natCast_succ_add_one_add_mul_I` — the Gamma recurrence on positive
+* `Nat.Gamma_natCast_succ_add_one_add_mul_I` — the Gamma recurrence on positive
   natural vertical lines.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
@@ -199,7 +199,7 @@ theorem _root_.Real.exists_abs_inv_Gamma_le (a : ℝ) :
 
 open Complex in
 /-- The Gamma recurrence along the vertical lines through positive natural numbers. -/
-theorem Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
+theorem _root_.Nat.Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
     Gamma (((ℓ + 1 : ℕ) : ℂ) + 1 + η * I) =
       ((ℓ : ℂ) + 1 + η * I) * Gamma ((ℓ : ℂ) + 1 + η * I) := by
   -- Align the cast successor with the argument of the Gamma recurrence.
