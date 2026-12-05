@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -46,7 +47,8 @@ no `γ > β`.
 
 The odd power `|x| ^ p x` has derivative `(p + 1) |x| ^ p` for `p ≥ 0`
 (`TauCeti.hasDerivAt_abs_rpow_mul_self`). In particular `x ↦ x |x|` is `C^1` with `2`-Lipschitz
-derivative `2 |x|` (`TauCeti.contDiff_mul_abs`, `TauCeti.holderWith_iteratedFDeriv_one_mul_abs`).
+derivative `2 |x|` (`TauCeti.contDiff_mul_abs`, `TauCeti.holderWith_iteratedFDeriv_one_mul_abs`),
+and it is not `C^2` at the origin (`TauCeti.not_contDiffAt_two_mul_abs_zero`).
 -/
 
 public section
@@ -192,6 +194,24 @@ theorem not_contDiffAt_abs_rpow {k : ℕ} {p : ℝ} (hkp : (k : ℝ) < p)
     (tendsto_rpow_neg_nhdsGT_zero (by linarith)).const_mul_atTop hpos
   apply not_tendsto_nhds_of_tendsto_atTop htop _
   exact hlim.congr' (eventually_mem_nhdsWithin.mono fun x hx ↦ heq x hx)
+
+/-- The function `x ↦ x |x|` is not `C^2` at the origin: its derivative `2 |x|` is not
+differentiable there. -/
+theorem not_contDiffAt_two_mul_abs_zero : ¬ ContDiffAt ℝ 2 (fun x : ℝ ↦ x * |x|) 0 := by
+  intro hF
+  rw [show (2 : WithTop ℕ∞) = ((1 : ℕ) : WithTop ℕ∞) + 1 by norm_num] at hF
+  obtain ⟨f', ⟨u, hu, hf'⟩, hc⟩ := contDiffAt_succ_iff_hasFDerivAt.1 hF
+  have hd : DifferentiableAt ℝ (fun x ↦ f' x 1) 0 :=
+    (hc.differentiableAt one_ne_zero).clm_apply (differentiableAt_const 1)
+  have heq : (fun x ↦ f' x 1) =ᶠ[𝓝 0] fun x ↦ 2 * |x| := by
+    filter_upwards [hu] with x hx
+    rw [(hf' x hx).unique (hasDerivAt_mul_abs x).hasFDerivAt]
+    simp
+  have habs : DifferentiableAt ℝ (fun x : ℝ ↦ |x|) 0 := by
+    convert (hd.congr_of_eventuallyEq heq.symm).const_mul (1 / 2 : ℝ) using 1
+    funext x
+    ring
+  exact not_differentiableAt_abs_zero habs
 
 /-- For `p > k` and `γ > p - k`, the `k`-th derivative of `x ↦ |x| ^ p` is not `γ`-Hölder on any
 neighbourhood of the origin, whatever the constant: it vanishes at the origin and equals

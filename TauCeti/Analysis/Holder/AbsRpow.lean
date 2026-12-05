@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Holder.CompLinear
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
@@ -21,12 +20,11 @@ is `c · sgn(x)^k |x|^β` with `c = (k + β)(k + β - 1) ⋯ (β + 1)`. This fil
 exactly in the bounded Hölder space `C_b^{k,β}` near the origin and in no smaller one:
 
 * **Membership** (`TauCeti.exists_ckHolderSpace_coe_eq_mul_abs_rpow`). For a compactly supported
-  `C^{k+1}` cutoff `χ`, the function `χ(x) |x|^(k + β)` lies in `C_b^{k,β}(ℝ)`, as does `χ f` for
-  any `C^k` function `f` with `β`-Hölder `k`-th derivative
-  (`TauCeti.exists_ckHolderSpace_coe_eq_mul`). Taking for `χ` a
-  bump equal to one on `[-1, 1]` gives a compactly supported element of `C_b^{k,β}(ℝ)` equal to
-  `|x|^(k + β)` on `(-1, 1)` (`TauCeti.exists_ckHolderSpace_eqOn_abs_rpow`). Likewise
-  `χ(x) x |x|` lies in `C_b^{1,1}(ℝ)` (`TauCeti.exists_ckHolderSpace_coe_eq_mul_mul_abs`).
+  `C^{k+1}` cutoff `χ`, the function `χ(x) |x|^(k + β)` lies in `C_b^{k,β}(ℝ)`, an instance of
+  `TauCeti.CkHolderSpace.exists_coe_eq_smul`. Taking for `χ` a bump equal to one on `[-1, 1]`
+  gives a compactly supported element of `C_b^{k,β}(ℝ)` equal to `|x|^(k + β)` on `(-1, 1)`
+  (`TauCeti.exists_ckHolderSpace_eqOn_abs_rpow`). Likewise `χ(x) x |x|` lies in
+  `C_b^{1,1}(ℝ)` (`TauCeti.exists_ckHolderSpace_coe_eq_mul_mul_abs`).
 * **Sharpness** (`TauCeti.not_exists_ckHolderSpace_coe_eq_of_eventuallyEq_abs_rpow`). For `α > β`
   no element of `C_b^{k,α}(ℝ)` agrees with `|x|^(k + β)` near the origin: its `k`-th derivative
   would be `α`-Hölder near `0`, while that of `|x|^(k + β)` is not
@@ -51,25 +49,6 @@ namespace TauCeti
 
 /-! ### `|x|^(k + β)` in `C_b^{k,β}` and not in `C_b^{k,α}` -/
 
-/-- **A cutoff times a `C^{k,β}` function lies in `C_b^{k,β}`.** For `β ≤ 1`, a `C^k` function
-`f` on the line whose `k`-th derivative is `β`-Hölder, and a compactly supported `C^{k+1}` function
-`χ`, the map `x ↦ χ(x) f(x)` lies in `C_b^{k,β}(ℝ)`. -/
-theorem exists_ckHolderSpace_coe_eq_mul (k : ℕ) {C β : ℝ≥0} (hβ : β ≤ 1) {f χ : ℝ → ℝ}
-    (hf : ContDiff ℝ k f) (hD : HolderWith C β (iteratedFDeriv ℝ k f))
-    (hχ : ContDiff ℝ (k + 1) χ) (hχc : HasCompactSupport χ) :
-    ∃ g : CkHolderSpace k β ℝ ℝ, ⇑g = fun x ↦ χ x * f x := by
-  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball (0 : ℝ)
-  obtain ⟨M, -, hM⟩ := hf.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
-    isOpen_univ (isCompact_closedBall (0 : ℝ) R) (subset_univ _)
-  obtain ⟨N, -, hN⟩ := hχc.exists_bound_iteratedFDeriv_of_contDiff (n := k + 1)
-    (by exact_mod_cast hχ)
-  refine ⟨CkHolderSpace.cutoff (M := M.toNNReal) (N := N.toNNReal) hf.contDiffOn
-    hχ isOpen_ball (convex_ball 0 R) hR hβ
-    (fun i hi x hx ↦ (hM i hi x (ball_subset_closedBall hx)).trans (Real.le_coe_toNNReal M))
-    (fun i hi x ↦ (hN i hi x).trans (Real.le_coe_toNNReal N)) (hD.holderOnWith _), ?_⟩
-  rw [CkHolderSpace.coe_cutoff]
-  simp only [smul_eq_mul]
-
 /-- **`χ |x|^(k + β)` lies in `C_b^{k,β}`.** For `0 < β ≤ 1` and a compactly supported `C^{k+1}`
 function `χ` on the line, the map `x ↦ χ(x) |x|^(k + β)` lies in `C_b^{k,β}(ℝ)`. -/
 theorem exists_ckHolderSpace_coe_eq_mul_abs_rpow (k : ℕ) {β : ℝ≥0} (hβ₀ : 0 < β) (hβ₁ : β ≤ 1)
@@ -78,16 +57,17 @@ theorem exists_ckHolderSpace_coe_eq_mul_abs_rpow (k : ℕ) {β : ℝ≥0} (hβ�
   have hkp : (k : ℝ) < k + β := lt_add_of_pos_right _ hβ₀
   have hf : ContDiff ℝ k fun x : ℝ ↦ |x| ^ ((k : ℝ) + β) := by
     simpa only [Real.norm_eq_abs] using contDiff_norm_rpow_of_lt (E := ℝ) hkp
-  exact exists_ckHolderSpace_coe_eq_mul k hβ₁ hf (holderWith_iteratedFDeriv_abs_rpow k hβ₀ hβ₁)
-    hχ hχc
+  simpa only [smul_eq_mul] using CkHolderSpace.exists_coe_eq_smul k hβ₁ hf
+    (holderWith_iteratedFDeriv_abs_rpow k hβ₀ hβ₁) hχ hχc
 
 /-- **`χ x |x|` lies in `C_b^{1,1}`.** For a compactly supported `C^2` function `χ` on the line,
 the map `x ↦ χ(x) (x |x|)` lies in `C_b^{1,1}(ℝ)`. -/
 theorem exists_ckHolderSpace_coe_eq_mul_mul_abs {χ : ℝ → ℝ} (hχ : ContDiff ℝ 2 χ)
     (hχc : HasCompactSupport χ) :
-    ∃ g : CkHolderSpace 1 1 ℝ ℝ, ⇑g = fun x ↦ χ x * (x * |x|) :=
-  exists_ckHolderSpace_coe_eq_mul 1 le_rfl (by simpa using contDiff_mul_abs)
-    holderWith_iteratedFDeriv_one_mul_abs (by simpa [one_add_one_eq_two] using hχ) hχc
+    ∃ g : CkHolderSpace 1 1 ℝ ℝ, ⇑g = fun x ↦ χ x * (x * |x|) := by
+  simpa only [smul_eq_mul] using CkHolderSpace.exists_coe_eq_smul 1 le_rfl
+    (by simpa using contDiff_mul_abs) holderWith_iteratedFDeriv_one_mul_abs
+    (by simpa [one_add_one_eq_two] using hχ) hχc
 
 /-- **`|x|^(k + β)` is `C^{k,β}` near the origin.** For `0 < β ≤ 1`, some compactly supported
 element of `C_b^{k,β}(ℝ)` equals `|x|^(k + β)` on `(-1, 1)`: the power multiplied by a smooth

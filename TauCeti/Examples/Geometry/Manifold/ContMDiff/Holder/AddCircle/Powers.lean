@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Holder.AddCircle
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp
 public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import TauCeti.Analysis.Holder.Iterated
-import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.Holder.AbsRpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.CompPositiveOrder
@@ -39,8 +38,9 @@ elsewhere separate the classes `C^{k,α}`:
 The functions are `AddCircle.liftIco` of the power multiplied by a bump equal to one on
 `[-p/8, p/8]` and supported in `(-p/4, p/4)`, so `AddCircle.contMDiffHolder_liftIco` gives their
 Hölder class. All negative statements precompose with the quotient map `ℝ → AddCircle p`. The
-`x |x|` one then reduces to `|x|`, twice the derivative of `x |x|`, not being differentiable at
-`0`; the `|x|^(k + β)` and composition ones use `TauCeti.not_holderOnWith_iteratedFDeriv_abs_rpow`.
+`x |x|` one then reduces to `x |x|` not being `C^2` at `0`
+(`TauCeti.not_contDiffAt_two_mul_abs_zero`); the `|x|^(k + β)` and composition ones use
+`TauCeti.not_holderOnWith_iteratedFDeriv_abs_rpow`.
 -/
 
 public section
@@ -152,22 +152,8 @@ theorem not_contMDiffAt_mulAbs_zero : ¬ ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulA
   rw [← AddCircle.coe_zero] at h
   have hcomp : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) 2 (mulAbs p ∘ ((↑) : ℝ → AddCircle p)) 0 :=
     h.comp 0 (AddCircle.contMDiff_coe p 2 0)
-  have hF : ContDiffAt ℝ 2 (fun x : ℝ ↦ x * |x|) 0 :=
-    (contMDiffAt_iff_contDiffAt.1 hcomp).congr_of_eventuallyEq
-      mulAbs_comp_coe_eventuallyEq.symm
-  rw [show (2 : WithTop ℕ∞) = ((1 : ℕ) : WithTop ℕ∞) + 1 by norm_num] at hF
-  obtain ⟨f', ⟨u, hu, hf'⟩, hc⟩ := contDiffAt_succ_iff_hasFDerivAt.1 hF
-  have hd : DifferentiableAt ℝ (fun x ↦ f' x 1) 0 :=
-    (hc.differentiableAt one_ne_zero).clm_apply (differentiableAt_const 1)
-  have heq : (fun x ↦ f' x 1) =ᶠ[𝓝 0] fun x ↦ 2 * |x| := by
-    filter_upwards [hu] with x hx
-    rw [(hf' x hx).unique (hasDerivAt_mul_abs x).hasFDerivAt]
-    simp
-  have habs : DifferentiableAt ℝ (fun x : ℝ ↦ |x|) 0 := by
-    convert (hd.congr_of_eventuallyEq heq.symm).const_mul (1 / 2 : ℝ) using 1
-    funext x
-    ring
-  exact not_differentiableAt_abs_zero habs
+  exact not_contDiffAt_two_mul_abs_zero <|
+    (contMDiffAt_iff_contDiffAt.1 hcomp).congr_of_eventuallyEq mulAbs_comp_coe_eventuallyEq.symm
 
 /-! ### `|x|^(k + β)` -/
 
