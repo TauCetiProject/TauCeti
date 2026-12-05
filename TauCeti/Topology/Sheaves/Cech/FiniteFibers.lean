@@ -141,22 +141,6 @@ namespace TopCat.Hom
 
 variable {f : X ⟶ Y}
 
-/-- **Refinements commute with pullback on cohomology.** Let `r` refine a family `U₂` of opens of
-`Y` to a family `U₁`, and let `a` and `b` refine `f⁻¹ U₁` and `f⁻¹ U₂` by the same family `W`. Then
-pulling back along `f` and refining by `a` agrees on cohomology with refining by `r`, pulling back
-and refining by `b`, since `a` and `b ≫ f⁻¹ r` are homotopic refinements. -/
-private theorem homologyMap_cechComplexPullback_comp_cechComplexMap [CategoryWithHomology A]
-    (n : ℕ) {P : Y.Presheaf A} {Q : X.Presheaf A}
-    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) {ν₁ ν₂ κ : Type u} {U₁ : ν₁ → Opens Y}
-    {U₂ : ν₂ → Opens Y} {W : κ → Opens X} (r : FormalCoproduct.mk _ U₂ ⟶ FormalCoproduct.mk _ U₁)
-    (a : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U₁ i))
-    (b : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U₂ i)) :
-    HomologicalComplex.homologyMap (cechComplexPullback f U₁ α ≫ cechComplexMap Q a) n =
-      HomologicalComplex.homologyMap
-        (cechComplexMap P r ≫ cechComplexPullback f U₂ α ≫ cechComplexMap Q b) n := by
-  rw [cechComplexMap_comp_cechComplexPullback_assoc, ← cechComplexMap_comp]
-  exact ((cechComplexMapHomotopy Q a (b ≫ comapRefinement f r)).compLeft _).homologyMap_eq n
-
 /-- A splitting of the inverse image of an open cover of `Y`, refining a family `T` of opens of
 `X`: a family `W` refining `T`, together with a refinement of `f⁻¹ U` by `W` whose members over
 each `f⁻¹(U i)` are pairwise disjoint and cover it. -/
@@ -326,7 +310,7 @@ private theorem leg_eq_of_hom (D D' : FiberSplitting f T)
         HomologicalComplex.homologyMap (D'.comparison α) n := by
     simp only [comparison, ← HomologicalComplex.homologyMap_comp, Category.assoc,
       ← cechComplexMap_comp]
-    exact homologyMap_cechComplexPullback_comp_cechComplexMap n α r (t ≫ D.split) D'.split
+    exact homologyMap_cechComplexPullback_comp_cechComplexMap f n α r (t ≫ D.split) D'.split
   have key' : inv (HomologicalComplex.homologyMap (D.comparison α) n) ≫
       HomologicalComplex.homologyMap (cechComplexMap P r) n =
       HomologicalComplex.homologyMap (cechComplexMap Q t) n ≫
@@ -369,7 +353,7 @@ private theorem homologyMap_cechComplexPullback_comp_leg (D : FiberSplitting f T
       HomologicalComplex.homologyMap (cechComplexMap P r) n ≫
         HomologicalComplex.homologyMap (D.comparison α) n := by
     simp only [comparison, ← HomologicalComplex.homologyMap_comp, ← cechComplexMap_comp]
-    exact homologyMap_cechComplexPullback_comp_cechComplexMap n α r (D.toFamily ≫ ψ) D.split
+    exact homologyMap_cechComplexPullback_comp_cechComplexMap f n α r (D.toFamily ≫ ψ) D.split
   rw [leg, ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n r hU' D.isOpenCover P,
     reassoc_of% key, IsIso.hom_inv_id_assoc]
 
