@@ -18,6 +18,10 @@ of variables are estimated by a full Fréchet derivative.
 Evaluation at a fixed `m`, as a continuous linear map on continuous multilinear maps, has
 operator norm at most `∏ i, ‖m i‖`.
 
+A continuous multilinear map of operator norm at most one has norm at most one on vectors of norm
+at most one, and if the value has norm one, every vector is a unit vector. These are the
+equality-case inputs for calibrations.
+
 Postcomposition with a continuous linear map `g` is Lipschitz on continuous multilinear maps,
 with constant `‖g‖`, and as a continuous linear map it has operator norm at most `‖g‖`.
 
@@ -27,6 +31,10 @@ with constant `‖g‖`, and as a continuous linear map it has operator norm at 
   `Fin.append (fun i ↦ (u i, 0)) (fun i ↦ (0, w i))`.
 * `ContinuousMultilinearMap.norm_apply_le_prod`: evaluation at `m`, as a continuous linear map on
   continuous multilinear maps, has operator norm at most `∏ i, ‖m i‖`.
+* `ContinuousMultilinearMap.norm_apply_le_one_of_norm_le_one`: an operator norm at most one
+  bounds the values on vectors of norm at most one by one.
+* `ContinuousMultilinearMap.norm_eq_one_of_norm_apply_eq_one`: a value of norm one forces every
+  vector to be a unit vector.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMap_sub_le`: the Lipschitz bound for
   postcomposition with a continuous linear map.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMapL_le`: the operator-norm bound for
@@ -61,6 +69,24 @@ at most `∏ i, ‖m i‖`. -/
 theorem norm_apply_le_prod (m : ∀ i, E i) : ‖apply 𝕜 E G' m‖ ≤ ∏ i, ‖m i‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (Finset.prod_nonneg fun i _ ↦ norm_nonneg (m i))
     fun f ↦ (f.le_opNorm m).trans_eq (mul_comm _ _)
+
+/-- A continuous multilinear map of operator norm at most one has norm at most one on vectors of
+norm at most one. -/
+theorem norm_apply_le_one_of_norm_le_one {f : ContinuousMultilinearMap 𝕜 E G'} (hf : ‖f‖ ≤ 1)
+    {v : ∀ i, E i} (hv : ∀ i, ‖v i‖ ≤ 1) : ‖f v‖ ≤ 1 :=
+  (f.le_of_opNorm_le hf v).trans <| by
+    simpa using Finset.prod_le_one₀ (fun i _ ↦ norm_nonneg (v i)) fun i _ ↦ hv i
+
+/-- If a continuous multilinear map of operator norm at most one takes a value of norm one on
+vectors of norm at most one, they are all unit vectors. -/
+theorem norm_eq_one_of_norm_apply_eq_one {f : ContinuousMultilinearMap 𝕜 E G'} (hf : ‖f‖ ≤ 1)
+    {v : ∀ i, E i} (hv : ∀ i, ‖v i‖ ≤ 1) (h : ‖f v‖ = 1) (i : ι) : ‖v i‖ = 1 := by
+  refine le_antisymm (hv i) ?_
+  calc 1 = ‖f v‖ := h.symm
+    _ ≤ ∏ i, ‖v i‖ := by simpa using f.le_of_opNorm_le hf v
+    _ ≤ ‖v i‖ := by
+      simpa using Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {i})
+        (fun i' _ ↦ norm_nonneg (v i')) fun i' _ _ ↦ hv i'
 
 end Apply
 

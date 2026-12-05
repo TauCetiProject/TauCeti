@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.GroupTheory.GroupAlgGeom.Abelian
-import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Solutions
 
 /-!
 # The quadratic embedding theorem over an abelian group

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 
 import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization

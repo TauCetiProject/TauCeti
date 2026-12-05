@@ -43,11 +43,11 @@ discrete valuation ring.
 * `Scheme.IdealSheafData.vanishingIdeal_le_ker_of_range_subset`: a morphism from a reduced scheme
   with image in `Z` kills the vanishing ideal of `Z`, so it factors through the reduced induced
   closed subscheme.
+* `Scheme.IdealSheafData.vanishingIdeal_le_map_vanishingIdeal`: a morphism mapping `Z` into a
+  closed subset `W` restricts to a morphism of the reduced induced closed subschemes.
 * `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
   scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
   reduced induced closed subscheme on that closure.
-* `Scheme.support_ker_fromSpecResidueField_of_isClosed`: the kernel of `Spec κ(x) ⟶ X` at a
-  closed point `x` is supported exactly at `x`.
 * `Scheme.IdealSheafData.existsUnique_comp_subschemeι_vanishingIdeal_iff`: universal property of
   the reduced induced closed subscheme on `Z` for morphisms from reduced schemes.
 * `Scheme.Hom.isIso_lift_subschemeι_vanishingIdeal`: a reduced closed subscheme
@@ -144,6 +144,14 @@ theorem vanishingIdeal_le_ker_of_range_subset {Y : Scheme.{u}} [IsReduced Y] (f 
       exact h ⟨y, rfl⟩
   exact (X.mem_zeroLocus_iff _ _).mp hZ s hs hy
 
+/-- If a morphism `f : Y ⟶ X` maps a closed subset `Z` of `Y` into a closed subset `W` of `X`,
+then the vanishing ideal of `W` is contained in the pushforward along `f` of the vanishing ideal of
+`Z`, so `f` restricts to a morphism `subschemeMap` of the reduced induced closed subschemes. -/
+theorem vanishingIdeal_le_map_vanishingIdeal {Y : Scheme.{u}} (f : Y ⟶ X) {Z : Closeds Y}
+    {W : Closeds X} (h : Set.MapsTo f Z W) : vanishingIdeal W ≤ (vanishingIdeal Z).map f := by
+  rw [map_vanishingIdeal]
+  exact vanishingIdeal_antimono (Closeds.closure_le.mpr h.image_subset)
+
 /-- The kernel of a morphism from a reduced scheme is the vanishing ideal of the closure of its
 topological image, so its scheme-theoretic image is the reduced induced closed subscheme on that
 closure. No quasi-compactness is needed. -/
@@ -155,13 +163,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_eq_vanishingIdeal_closure_range 
     _ = (vanishingIdeal ⊤).map f := by rw [vanishingIdeal_top, Y.nilradical_eq_bot]
     _ = vanishingIdeal (.closure (f '' (⊤ : Closeds Y))) := map_vanishingIdeal f ⊤
     _ = vanishingIdeal (.closure (Set.range f)) := by rw [Closeds.coe_top, Set.image_univ]
-
-/-- The ideal of a closed point, the kernel of `Spec κ(x) ⟶ X`, is supported exactly at that
-point. -/
-theorem _root_.AlgebraicGeometry.Scheme.support_ker_fromSpecResidueField_of_isClosed {x : X}
-    (hx : IsClosed ({x} : Set X)) : ((X.fromSpecResidueField x).ker.support : Set X) = {x} := by
-  rw [Hom.ker_eq_vanishingIdeal_closure_range, coe_support_vanishingIdeal, Closeds.coe_closure,
-    range_fromSpecResidueField, hx.closure_eq]
 
 /-- A morphism `f : Y ⟶ X` from a reduced scheme factors uniquely through the reduced induced
 closed subscheme `(vanishingIdeal Z).subschemeι` on a closed subset `Z` if and only if its

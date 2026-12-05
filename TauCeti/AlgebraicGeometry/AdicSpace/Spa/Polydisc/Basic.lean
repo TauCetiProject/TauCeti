@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
 public import TauCeti.RingTheory.Huber.WeightedEval.Continuous
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 
 import TauCeti.RingTheory.Huber.WeightedEval.Perturbation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Complete

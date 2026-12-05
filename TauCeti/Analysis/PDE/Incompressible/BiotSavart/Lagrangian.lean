@@ -14,7 +14,7 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.PosLog
 
