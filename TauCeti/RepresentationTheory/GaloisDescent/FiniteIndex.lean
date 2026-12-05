@@ -28,7 +28,7 @@ with `G` finite and acting faithfully, is `TauCeti.GaloisDescent.span_invariants
 
 * `TauCeti.GaloisDescent.mem_span_invariants_of_finiteIndex`: a vector fixed by `j⁻¹(U)` lies in
   the `F`-span of the `Γ`-invariant vectors.
-* `TauCeti.GaloisDescent.apply_eq_self_of_mem_sup_of_normal`: a vector fixed by `j⁻¹(I)` (`I ◁ G`)
+* `TauCeti.GaloisDescent.smul_eq_self_of_mem_sup_of_normal`: a point fixed by `j⁻¹(I)` (`I ◁ G`)
   and by lifts of every element of `V' ≤ G` is fixed by `j⁻¹(I ⊔ V')`.
 
 ## Proof
@@ -129,16 +129,15 @@ end
 
 /-- If `I ◁ G` is normal, `x` is fixed by `j⁻¹(I)`, and every element of `V' ≤ G` lifts along `j`
 to an element of `Γ` fixing `x`, then `x` is fixed by `j⁻¹(I ⊔ V')`. -/
-theorem apply_eq_self_of_mem_sup_of_normal {k Γ G V : Type*} [Semiring k] [Monoid Γ] [Group G]
-    [AddCommMonoid V] [Module k V] (j : Γ →* G) (τ : Representation k Γ V) {I V' : Subgroup G}
-    [I.Normal] {x : V} (hI : ∀ g : Γ, j g ∈ I → τ g x = x)
-    (hV : ∀ v ∈ V', ∃ t : Γ, τ t x = x ∧ j t = v) {g : Γ} (hg : j g ∈ I ⊔ V') :
-    τ g x = x := by
+theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G] [MulAction Γ X]
+    (j : Γ →* G) {I V' : Subgroup G} [I.Normal] {x : X} (hI : ∀ g : Γ, j g ∈ I → g • x = x)
+    (hV : ∀ v ∈ V', ∃ t : Γ, t • x = x ∧ j t = v) {g : Γ} (hg : j g ∈ I ⊔ V') :
+    g • x = x := by
   obtain ⟨i, hi, v, hv, h_eq⟩ := Subgroup.mem_sup_of_normal_left.mp hg
   obtain ⟨t, ht, hjt⟩ := hV v⁻¹ (V'.inv_mem hv)
   have hgt : j (g * t) ∈ I := by simpa [map_mul, ← h_eq, hjt] using hi
-  calc τ g x = τ g (τ t x) := by rw [ht]
-    _ = τ (g * t) x := by rw [← mul_apply_eq_comp, ← map_mul]
+  calc g • x = g • (t • x) := by rw [ht]
+    _ = (g * t) • x := (mul_smul g t x).symm
     _ = x := hI _ hgt
 
 end TauCeti.GaloisDescent
