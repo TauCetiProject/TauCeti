@@ -9,12 +9,16 @@ public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.Homology
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 
 /-!
-# The cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` with cells in non-adjacent dimensions
+# The cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` with a top cell not adjacent to the sphere
 
 Let `f : Sᵏ → Sⁿ⁺¹` with `n + 1 < k`, and let `X = Sⁿ⁺¹ ∪_f Dᵏ⁺¹` (`TauCeti.sphereMappingCone f`).
-Its cells lie in the dimensions `0`, `n + 1` and `k + 1`, no two of them adjacent, so with
-coefficients in a commutative ring `R` its singular homology is `R` in these three degrees and `0`
-in every other degree (`TauCeti.sphereMappingConeSingularHomologySphereLinearEquiv`,
+Its cells lie in the dimensions `0`, `n + 1` and `k + 1`. The `(k + 1)`-cell is not adjacent in
+dimension to the other two, so the cellular differentials into and out of degree `k + 1` vanish,
+and so does the differential into degree `n + 1`. The differential out of degree `n + 1` vanishes
+too: for `n ≥ 1` there is no `n`-cell, and for `n = 0` both ends of the `1`-cell lie at the single
+`0`-cell. So with coefficients in a commutative ring `R` its singular homology is `R` in these
+three degrees and `0` in every other degree
+(`TauCeti.sphereMappingConeSingularHomologySphereLinearEquiv`,
 `TauCeti.sphereMappingConeSingularHomologyTopCellLinearEquiv`). In particular it is projective in
 every degree (`TauCeti.projective_singularHomology_sphereMappingCone`), and the universal
 coefficient theorem with projective homology identifies `Hʲ(X; M)` with `Hom(Hⱼ(X; R), M)` for

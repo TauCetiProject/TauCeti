@@ -92,15 +92,14 @@ theorem hopfInvariant_eq_iff (c : ℤ) :
           (sphereMappingConeSphereClass h (by omega) f ℤ)
           (sphereMappingConeSphereClass h (by omega) f ℤ) =
         c • sphereMappingConeTopCellClass h (by omega) f ℤ := by
-  rw [singularCup_sphereMappingConeSphereClass_self]
-  refine ⟨fun hc ↦ hc ▸ rfl, fun hc ↦ ?_⟩
-  have := congrArg (sphereMappingConeSingularCohomologyTopCellLinearEquiv h (by omega) f ℤ
-    (𝟙_ (ModuleCat.{0} ℤ))) hc
-  simp only [map_zsmul,
-    sphereMappingConeSingularCohomologyTopCellLinearEquiv_sphereMappingConeTopCellClass,
-    zsmul_eq_mul, mul_one] at this
-  -- The coefficient module `𝟙_ (ModuleCat ℤ)` is `ℤ`, where the cast is the identity.
-  exact this
+  -- Turn the additive `ℤ`-actions into the module action of
+  -- `sphereMappingConeSingularCohomologyTopCellLinearEquiv_symm_eq_smul`, under which `c • v` is
+  -- the class corresponding to `c`.
+  rw [singularCup_sphereMappingConeSphereClass_self, ← Int.cast_smul_eq_zsmul ℤ,
+    ← Int.cast_smul_eq_zsmul ℤ c, Int.cast_id, Int.cast_id,
+    ← sphereMappingConeSingularCohomologyTopCellLinearEquiv_symm_eq_smul,
+    ← sphereMappingConeSingularCohomologyTopCellLinearEquiv_symm_eq_smul]
+  exact (LinearEquiv.injective _).eq_iff.symm
 
 /-- **The Hopf invariant vanishes in odd dimensions.** For `f : S²ᵈ⁻¹ → Sᵈ` with `d = n + 2` odd,
 graded commutativity gives `u ⌣ u = -(u ⌣ u)`, and `H²ᵈ(Sᵈ ∪_f D²ᵈ; ℤ) ≅ ℤ` has no `2`-torsion, so
@@ -111,13 +110,11 @@ theorem hopfInvariant_eq_zero_of_odd (hd : Odd (n + 1 + 1)) : hopfInvariant h f 
     (by rw [braiding_leftUnitor, unitors_equal]) hd
     (show n + 1 + 1 + (n + 1 + 1) = 2 * n + 3 + 1 by omega)
     (sphereMappingConeSphereClass h (by omega) f ℤ)
-  rw [singularCup_sphereMappingConeSphereClass_self] at htwo
-  have := congrArg (sphereMappingConeSingularCohomologyTopCellLinearEquiv h (by omega) f ℤ
-    (𝟙_ (ModuleCat.{0} ℤ))) htwo
-  simp only [map_smul, map_zsmul, map_zero, smul_eq_mul, mul_one,
-    sphereMappingConeSingularCohomologyTopCellLinearEquiv_sphereMappingConeTopCellClass] at this
-  -- The coefficient module `𝟙_ (ModuleCat ℤ)` is `ℤ`.
-  have h2 : (2 : ℤ) * hopfInvariant h f = 0 := this
+  rw [two_smul, ← eq_neg_iff_add_eq_zero] at htwo
+  -- So `u ⌣ u = (-H(f)) • v`, and `H(f) = -H(f)` by uniqueness of the coefficient.
+  have := (hopfInvariant_eq_iff h f (-hopfInvariant h f)).2 (by
+    rw [neg_zsmul, ← singularCup_sphereMappingConeSphereClass_self]
+    exact htwo)
   omega
 
 end TauCeti
