@@ -27,6 +27,8 @@ where `x` is monic.
 
 ## Main results
 
+* `TauCeti.XYQuotient.lift` and `TauCeti.XYQuotient.ringHom_ext`: the universal property, with
+  the defining relation `TauCeti.XYQuotient.x_mul_y`.
 * `TauCeti.XYQuotient.not_fg_torsionBy_x`: the `x`-torsion submodule is not finitely generated.
 * `TauCeti.XYQuotient.not_fg_ker_mulLeft_x`: so neither is the kernel of multiplication by `x`.
 -/
@@ -53,17 +55,49 @@ namespace XYQuotient
 /-- The class of `x` in `R[x, y₀, y₁, …]/(x yᵢ)ᵢ`. -/
 noncomputable abbrev x : XYQuotient R := Ideal.Quotient.mk (xyRelations R) (X none)
 
-/-- A ring hom from `R[x, y₀, y₁, …]` with `x yᵢ ↦ 0` descends to the quotient by the `x yᵢ`. -/
-private noncomputable def lift {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
+/-- The class of `yᵢ` in `R[x, y₀, y₁, …]/(x yᵢ)ᵢ`. -/
+noncomputable abbrev y (i : ℕ) : XYQuotient R := Ideal.Quotient.mk (xyRelations R) (X (some i))
+
+/-- The defining relation `x yᵢ = 0`. -/
+theorem x_mul_y (i : ℕ) : x R * y R i = 0 := by
+  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.subset_span ⟨i, rfl⟩
+
+/-- **The universal property**: values of `x` and the `yᵢ` in an `R`-algebra `S` with
+`x yᵢ = 0` define a ring hom from `R[x, y₀, y₁, …]/(x yᵢ)ᵢ`, evaluating polynomials there. -/
+noncomputable def lift {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
     (hf : ∀ i, f none * f (some i) = 0) : XYQuotient R →+* S :=
   Ideal.Quotient.lift _ (eval₂Hom (algebraMap R S) f) fun _ hg ↦ RingHom.mem_ker.1 <|
     (Ideal.span_le (I := RingHom.ker _)).2 (by rintro _ ⟨i, rfl⟩; simp [hf]) hg
 
 @[simp]
-private theorem lift_mk {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
+theorem lift_mk {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
     (hf : ∀ i, f none * f (some i) = 0) (p : MvPolynomial (Option ℕ) R) :
     lift R f hf (Ideal.Quotient.mk _ p) = eval₂Hom (algebraMap R S) f p :=
   Ideal.Quotient.lift_mk _ _ _
+
+theorem lift_x {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
+    (hf : ∀ i, f none * f (some i) = 0) : lift R f hf (x R) = f none := by
+  simp
+
+theorem lift_y {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
+    (hf : ∀ i, f none * f (some i) = 0) (i : ℕ) : lift R f hf (y R i) = f (some i) := by
+  simp
+
+theorem lift_algebraMap {S : Type*} [CommRing S] [Algebra R S] (f : Option ℕ → S)
+    (hf : ∀ i, f none * f (some i) = 0) (r : R) :
+    lift R f hf (algebraMap R (XYQuotient R) r) = algebraMap R S r :=
+  (lift_mk R f hf (C r)).trans (eval₂Hom_C _ _ r)
+
+variable {R} in
+/-- Ring homs out of `R[x, y₀, y₁, …]/(x yᵢ)ᵢ` agreeing on `R`, on `x` and on every `yᵢ` are
+equal. -/
+theorem ringHom_ext {S : Type*} [Semiring S] {f g : XYQuotient R →+* S}
+    (hC : ∀ r, f (algebraMap R _ r) = g (algebraMap R _ r)) (hx : f (x R) = g (x R))
+    (hy : ∀ i, f (y R i) = g (y R i)) : f = g :=
+  Ideal.Quotient.ringHom_ext <| MvPolynomial.ringHom_ext hC fun v ↦ by
+    cases v
+    exacts [hx, hy _]
 
 /-- The constant term, sending `x` and every `yᵢ` to `0`. -/
 private noncomputable abbrev constantCoeff : XYQuotient R →+* R :=
@@ -113,9 +147,7 @@ theorem not_fg_torsionBy_x : ¬ (Submodule.torsionBy (XYQuotient R) (XYQuotient 
     simp only [V, Finset.mem_insert, Finset.mem_biUnion]
     simp [hv']
   -- But `yₙ` is killed by `x`, and `ψ yₙ = 1`.
-  have hy : Ideal.Quotient.mk (xyRelations R) (X (some n)) ∈ K := by
-    rw [hK, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.subset_span ⟨n, rfl⟩
+  have hy : y R n ∈ K := (hK _).2 (x_mul_y R n)
   have := RingHom.mem_ker.1 (hle hy)
   exact hn (Finset.mem_preimage.2 (by simpa [ψ] using this))
 
