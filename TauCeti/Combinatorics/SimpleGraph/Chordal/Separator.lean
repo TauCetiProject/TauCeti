@@ -9,8 +9,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-
 /-!
 # Dirac's separator theorem
 
@@ -109,14 +107,6 @@ theorem IsChordal.isClique_of_isMinimalSeparator (hG : G.IsChordal)
     exact hsep.not_reachable_of_reachable hv ha hb
   · rintro u ⟨hu, ha⟩ w ⟨hw, hb⟩
     exact hsep.not_adj_of_reachable hu hw ha hb
-
-/-- Adjacency between the vertices of an induced cycle on `m + 4` vertices, by position. -/
-private theorem adj_cycleGraph_embedding_iff {m : ℕ} (f : cycleGraph (m + 4) ↪g G) {i j : ℕ}
-    (hi : i < m + 4) (hj : j < m + 4) :
-    G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
-      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = m + 3) ∨ (j = 0 ∧ i = m + 3) := by
-  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val (by lia)]
-  lia
 
 /-- On an induced cycle on `m + 4` vertices, a separator of the vertices at positions `0` and `2`
 consisting of neighbours of the first contains the vertex at position `m + 3`: otherwise the long

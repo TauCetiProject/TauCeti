@@ -124,11 +124,7 @@ theorem IsPerfectEliminationOrder.isChordal (hσ : G.IsPerfectEliminationOrder �
   have hmin (j : Fin (m + 4)) : σ (g ⟨1, by lia⟩) ≤ σ (g j) := by
     rw [hg, hg, add_sub_cancel]
     exact hi _
-  have hadj {j k : ℕ} (hj : j < m + 4) (hk : k < m + 4) :
-      G.Adj (g ⟨j, hj⟩) (g ⟨k, hk⟩) ↔
-        k = j + 1 ∨ j = k + 1 ∨ (j = 0 ∧ k = m + 3) ∨ (k = 0 ∧ j = m + 3) := by
-    rw [g.map_adj_iff, TauCeti.cycleGraph_adj_iff_val (by lia)]
-    lia
+  have hadj {j k : ℕ} (hj : j < m + 4) (hk : k < m + 4) := adj_cycleGraph_embedding_iff g hj hk
   -- the vertices at positions `0` and `2` come after the one at position `1`, so they are adjacent
   have hlt {j : ℕ} (hj : j < m + 4) (hj1 : j ≠ 1) : σ (g ⟨1, by lia⟩) < σ (g ⟨j, hj⟩) :=
     (hmin _).lt_of_ne (σ.injective.ne (g.injective.ne (Fin.ne_of_val_ne (Ne.symm hj1))))
