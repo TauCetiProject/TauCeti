@@ -199,11 +199,10 @@ private theorem range_fderiv_comp_le_span_tangentConeAt_unstableSet_perturb
   obtain ⟨A, hA⟩ := e.exists_hasFDerivAt_of_chart hxe he hes
   have hAs : fderiv ℝ e.symm (e x) = (A.symm : E →L[ℝ] E) :=
     (e.hasFDerivAt_symm (e.map_source hxe) (by rwa [e.left_inv hxe])).fderiv
-  have hN := hO'.mem_nhds hx
   rw [Flow.span_tangentConeAt_apply (Flow.isInvariant_unstableSet _ p)
     (differentiable_negativeGradientFlow_apply _ hf' hφs (-T) _)
     (differentiable_negativeGradientFlow_apply _ hf' hφs T x),
-    ← tangentConeAt_inter_nhds hN, hUO, tangentConeAt_inter_nhds hN,
+    tangentConeAt_eq_of_inter_eq (hO'.mem_nhds hx) hUO,
     hS.span_tangentConeAt_eq_comap (Submodule.isClosed_of_finiteDimensional _) hxe hxu hA, hAs]
   rintro _ ⟨w, rfl⟩
   exact ⟨A.symm (w : E), by simp, by simp⟩
@@ -335,10 +334,8 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
   set Φ := perturbedFlow f h hf hh hc
   set S := Flow.stableSet (negativeGradientFlow f hf) q
   set G : Lu × EuclideanSpace ℝ ι → E := fun z ↦ (Φ T (e.symm (z.1 : E), z.2)).1
-  have hΦ : ContDiff ℝ (m + 1 : ℕ) (Function.uncurry Φ) := by
-    exact_mod_cast contDiff_perturbedFlow_of_contDiff m hfs hf hh hc hhs
-  have hΦT : ContDiff ℝ (m + 1 : ℕ) (Φ T) :=
-    hΦ.comp (contDiff_const.prodMk contDiff_id)
+  have hΦT : Differentiable ℝ (Φ T) := ((contDiff_perturbedFlow hfs2 hf hh hc).comp
+    (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero
   filter_upwards [hae] with s hs hsδ K' hf' x hxC hxe hyO hys
   -- Read the conclusion at `v = e x`.
   set φ := negativeGradientFlow (perturb f h s) hf'
@@ -362,21 +359,19 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
     have hD : (fderiv ℝ G (v, s)).comp (ContinuousLinearMap.inl ℝ Lu (EuclideanSpace ℝ ι)) =
         (fderiv ℝ (φ T) x).comp ((fderiv ℝ e.symm (e x)).comp Lu.subtypeL) := by
       rw [fderiv_fst_apply_symm_comp_inl ((hes _ hU.1).differentiableAt hm0)
-        (hΦT.differentiable hm0 _), fderiv_negativeGradientFlow_perturb hfs2 hf hh hc
+        (hΦT _), fderiv_negativeGradientFlow_perturb hfs2 hf hh hc
         (hsδ.le.trans hδ) hf', hxv]
     rw [hD]
     exact range_fderiv_comp_le_span_tangentConeAt_unstableSet_perturb hfs2 hf hh
       (isSliceChart_iff.2 heS) hxe (hCu hxC) ((he x hxe).differentiableAt hm0)
       ((hes _ (e.map_source hxe)).differentiableAt hm0) s hf' hO' (hCO' hxC) (hUO s hsδ hf') T
-  · have hN := hO.mem_nhds hyO
-    have ht : tangentConeAt ℝ (Flow.stableSet φ q) (φ T x) = tangentConeAt ℝ S (φ T x) := by
-      rw [← tangentConeAt_inter_nhds hN, hSO s hsδ hf', tangentConeAt_inter_nhds hN]
-    exact (congrArg (Submodule.span ℝ) ht).ge
+  · exact (congrArg (Submodule.span ℝ)
+      (tangentConeAt_eq_of_inter_eq (𝕜 := ℝ) (hO.mem_nhds hyO) (hSO s hsδ hf'))).ge
 
 /-- **Transversality for one pair of critical points, for almost every small perturbation.** Let
 `f` be a `C^r` function with Lipschitz gradient, `p` and `q` nondegenerate critical points with
 `max (ind p - ind q) 0 + 2 ≤ r` (truncated subtraction in the statement), and `h` a family of
-`C^r` compactly supported functions. Let `C` be a compact set of points of the unstable set of `p`,
+`C^r` compactly supported functions. Let `C` be a set of points of the unstable set of `p`,
 `O'` an open set containing `C` and `O` an open set disjoint from the supports of the family, and
 `δ ≤ 1`. Suppose that for every parameter `s` with `‖s‖ < δ` the unstable set of `p` for `f_s`
 agrees with that for `f` on `O'`, the stable set of `q` for `f_s` agrees with that for `f` on `O`,
@@ -390,7 +385,7 @@ theorem ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_pertu
     (hhs : ∀ i, ContDiff ℝ r (h i)) {p q : E}
     (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
     (hr : ((morseIndex f p - morseIndex f q : ℕ) : WithTop ℕ∞) + 2 ≤ r)
-    {C : Set E} (hC : IsCompact C) (hCu : C ⊆ Flow.unstableSet (negativeGradientFlow f hf) p)
+    {C : Set E} (hCu : C ⊆ Flow.unstableSet (negativeGradientFlow f hf) p)
     {O O' : Set E} (hO : IsOpen O) (hO' : IsOpen O') (hCO' : C ⊆ O')
     (hhO : ∀ i, Disjoint (tsupport (h i)) O) {T δ : ℝ} (hδ : δ ≤ 1)
     (hSO : ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ ⦃K' : ℝ≥0⦄
@@ -431,14 +426,16 @@ theorem ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_pertu
         e z ∈ hp.contDiffAt.unstableLinearSubspace := fun x ↦
     hp.exists_unstableSet_chart hfs' hf (hCu x.property)
   choose e hxe he hes heS using key
-  obtain ⟨t, ht⟩ := hC.elim_finite_subcover (fun x : C ↦ (e x).source)
-    (fun x ↦ (e x).open_source) fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxe _⟩
-  have hall := (Filter.eventually_all_finset t).2 fun i _ ↦
+  obtain ⟨t, htc, ht⟩ := TopologicalSpace.isOpen_iUnion_countable (fun x : C ↦ (e x).source)
+    fun x ↦ (e x).open_source
+  have : Countable t := htc.to_subtype
+  have hall := ae_all_iff.2 fun i : t ↦
     ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_unstableSet_chart ν hfs hf
       hc hhs hp hq (by omega) hCu hO hO' hCO' hhO hδ hSO hUO hspan (he i) (hes i) (heS i)
   filter_upwards [hall] with s hs hsδ K' hf' x hx hO hys
-  obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (ht hx)
-  exact hs i hi hsδ hf' x hx hxi hO hys
+  obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (ht.symm ▸ mem_iUnion.2 ⟨⟨x, hx⟩, hxe _⟩ :
+    x ∈ ⋃ i ∈ t, (e i).source)
+  exact hs ⟨i, hi⟩ hsδ hf' x hx hxi hO hys
 
 /-- **Transversality for one pair of critical points, by perturbation on a slab.** Let `f` be a
 `C^r` function with Lipschitz gradient, `p` and `q` nondegenerate critical points with
@@ -479,17 +476,18 @@ theorem exists_pos_ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stab
   have hfc : Continuous f := hfs2.continuous
   obtain ⟨δ₀, hδ₀, hδspan⟩ := exists_pos_forall_range_fderiv_perturbedFlow_sup_span_eq_top hfs2 hf
     (fun i ↦ (hhs i).of_le (le_add_self.trans hr)) hc hC hspan
+  -- Sets that agree on `U` agree on every `V ⊆ U`.
+  have hshrink {A B U V : Set E} (h : A ∩ U = B ∩ U) (hVU : V ⊆ U) : A ∩ V = B ∩ V := by
+    rw [← inter_eq_right.2 hVU, ← inter_assoc, h, inter_assoc]
   refine ⟨min δ₀ 1, lt_min hδ₀ one_pos, ?_⟩
   filter_upwards [ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top
-    ν hfs hf hc hhs hp hq hr hC hCu (O := f ⁻¹' Iio c₁) (O' := f ⁻¹' Ioi c₂)
+    ν hfs hf hc hhs hp hq hr hCu (O := f ⁻¹' Iio c₁) (O' := f ⁻¹' Ioi c₂)
     (hfc.isOpen_preimage _ isOpen_Iio) (hfc.isOpen_preimage _ isOpen_Ioi) hCc
     (fun i ↦ disjoint_left.2 fun z hz hz' ↦ lt_asymm (hc₁ i hz) hz') (min_le_right _ _)
-    (fun s _ K' hf' ↦ by
-      rw [← inter_eq_right.2 (preimage_mono Iio_subset_Iic_self), ← inter_assoc,
-        stableSet_perturb_inter_preimage_Iic hf hf' hc₁ q, inter_assoc])
-    (fun s _ K' hf' ↦ by
-      rw [← inter_eq_right.2 (preimage_mono Ioi_subset_Ici_self), ← inter_assoc,
-        unstableSet_perturb_inter_preimage_Ici hf hf' hc₂ p, inter_assoc])
+    (fun s _ K' hf' ↦ hshrink (stableSet_perturb_inter_preimage_Iic hf hf' hc₁ q)
+      (preimage_mono Iio_subset_Iic_self))
+    (fun s _ K' hf' ↦ hshrink (unstableSet_perturb_inter_preimage_Ici hf hf' hc₂ p)
+      (preimage_mono Ioi_subset_Ici_self))
     fun s hs ↦ hδspan s (hs.trans_le (min_le_left _ _))] with s hs hsδ K' hf' x hx hlt hys
   exact hs hsδ hf' x hx hlt hys
 
