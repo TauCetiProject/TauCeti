@@ -14,7 +14,6 @@ import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
 /-!
 # The weighted geometric mean of matrices
@@ -38,20 +37,6 @@ namespace Matrix
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {A B : Matrix n n 𝕜}
 
 open Module.End
-
-private theorem weighted_det_scalar (t : ℝ) {a b : ℝ} (ha : 0 < a) :
-    a * (a⁻¹ * b) ^ t = a ^ (1 - t) * b ^ t := by
-  simpa only [mul_one, Real.one_rpow, one_mul, mul_inv_cancel_left₀ ha.ne'] using
-    (Real.mul_rpow_mul_mul_rpow_of_add_eq_one (x := 1) (y := a⁻¹ * b)
-      (a := 1 - t) (b := t) ha.le (sub_add_cancel 1 t)).symm
-
-private theorem rpow_sandwich (t : ℝ) {a b : ℝ} (ha : 0 < a) :
-    a ^ (1 / 2 : ℝ) * (a ^ (-(1 / 2) : ℝ) * b * a ^ (-(1 / 2) : ℝ)) ^ t *
-      a ^ (1 / 2 : ℝ) = a ^ (1 - t) * b ^ t := by
-  have hn : a ^ (-(1 / 2) + -(1 / 2) : ℝ) = a⁻¹ := by norm_num [Real.rpow_neg_one]
-  have hp : a ^ (1 / 2 + 1 / 2 : ℝ) = a := by norm_num
-  rw [mul_right_comm (a ^ _ : ℝ) b, ← Real.rpow_add ha, hn,
-    mul_right_comm, ← Real.rpow_add ha, hp, weighted_det_scalar t ha]
 
 /-- On commuting matrices the weighted mean is the product of the two real powers.
 The second matrix may be singular, including at a negative weight. -/
@@ -91,7 +76,12 @@ theorem PosDef.wgm_eq_rpow_mul_rpow (hA : A.PosDef) (hB : B.PosSemidef)
     toEuclideanLin_rpow_apply_of_apply_eq_smul hXnonneg hxe,
     toEuclideanLin_rpow_apply_of_apply_eq_smul hA.posSemidef.nonneg (heA i),
     toEuclideanLin_rpow_apply_of_apply_eq_smul hB.nonneg (heB i), smul_smul, ← RCLike.ofReal_mul]
-  rw [← mul_assoc, rpow_sandwich t ha, mul_comm (a i ^ (1 - t))]
+  -- Combine the two inverse square roots and the two square roots in the scalar coefficient.
+  have hinv : a i ^ (-(1 / 2) + -(1 / 2) : ℝ) = (a i)⁻¹ := by norm_num [Real.rpow_neg_one]
+  have hroot : a i ^ (1 / 2 + 1 / 2 : ℝ) = a i := by norm_num
+  rw [mul_right_comm (a i ^ _ : ℝ) (b i), ← Real.rpow_add ha, hinv,
+    ← mul_assoc, mul_right_comm, ← Real.rpow_add ha, hroot,
+    Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t ha, mul_comm (a i ^ (1 - t))]
 
 /-- The determinant of the weighted geometric mean is the weighted geometric product of the
 determinants. The power is the real power of a nonnegative real number. -/
@@ -113,6 +103,6 @@ theorem PosDef.det_wgm (hA : A.PosDef) (hB : B.PosSemidef) (t : ℝ) :
   rw [wgm_def, opMean_def, ← hX, ← CFC.rpow_eq_cfc_real hXpos.nonneg, CFC.conjSqrt_apply,
     hA.posSemidef.det_sqrt_mul_mul_sqrt, hXpos.det_rpow, hXr, ← hAr, ← RCLike.ofReal_mul]
   simp only [RCLike.ofReal_re]
-  exact_mod_cast weighted_det_scalar t hAd
+  exact_mod_cast Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow t hAd
 
 end Matrix
