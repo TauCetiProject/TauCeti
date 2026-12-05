@@ -64,7 +64,7 @@ noncomputable def localize : IntegralQuadraticLattice Rₛ Q :=
   { carrier := L.carrier.localized' Rₛ S LinearMap.id
     isFullLattice := by
       simpa [Submodule.localized'_eq_span] using
-        (IsBaseChange.ofEquiv (LinearEquiv.refl K V)).isFullLattice_span_image (S := Rₛ) L.carrier
+        Submodule.isFullLattice_span_of_isFractionRing (S := Rₛ) L.carrier
     integral := by
       intro x hx
       obtain ⟨s, hs⟩ := (L.carrier.map_mem_localized'_iff Rₛ S LinearMap.id x).mp hx
