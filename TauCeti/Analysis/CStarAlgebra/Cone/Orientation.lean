@@ -164,7 +164,7 @@ private theorem homotopyRight_curry_one : homotopyRight.curry 1 = ⟨σ, continu
 
 private theorem homotopyTent_curry_one : homotopyTent.curry 1 = 0 := by
   ext t : 1
-  rw [ContinuousMap.curry_apply, homotopyTent_apply, ContinuousMap.zero_apply]
+  rw [ContinuousMap.curry_apply, homotopyTent_apply, zero_apply]
   exact projIcc_of_le_left _ (by norm_num)
 
 /-- At `s = 0`, at every time one of the reparametrizations along `homotopyLeft` and
@@ -191,13 +191,13 @@ theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension 
   set τ := reparam A (homotopyTent.curry 0) (homotopyTent_zero 0) (homotopyTent_one 0)
   have hτ : ∀ f, τ f = α f + β f := fun f ↦ toUnitIntervalMap_injective <| by
     ext t : 1
-    simp only [α, β, τ, toUnitIntervalMap_reparam, map_add, ContinuousMap.add_apply,
+    simp only [α, β, τ, toUnitIntervalMap_reparam, map_add, add_apply,
       ContinuousMap.comp_apply, ContinuousMap.curry_apply]
     rcases left_right_tent t with ⟨h, ht⟩ | ⟨h, ht⟩ <;> simp [h, ht]
   have hαβ : ∀ f g, α f * β g = 0 := fun f g ↦ toUnitIntervalMap_injective <| by
     ext t : 1
-    simp only [α, β, toUnitIntervalMap_reparam, map_mul, map_zero, ContinuousMap.mul_apply,
-      ContinuousMap.comp_apply, ContinuousMap.curry_apply, ContinuousMap.zero_apply]
+    simp only [α, β, toUnitIntervalMap_reparam, map_mul, map_zero, mul_apply,
+      ContinuousMap.comp_apply, ContinuousMap.curry_apply, zero_apply]
     rcases left_right_tent t with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
   have hα : UnitizationKOne.map α = MonoidHom.id _ := by
     rw [NonUnitalStarAlgHom.Homotopic.unitizationKOne_map_eq
