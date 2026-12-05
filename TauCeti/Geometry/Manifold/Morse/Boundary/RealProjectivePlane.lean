@@ -401,18 +401,17 @@ theorem exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real (hw : 
     rw [h] at hpq
     omega
   -- The reflection fixes both critical points, so it permutes the trajectories between them.
-  have hσp : reflection b (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) =
-      Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp) := by
+  have hσ (c : Fin 3) : reflection b (Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp)) =
+      Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp) := by
     rw [Diffeomorph.constSmul_apply, signs_smul_mk_single]
-  have hσq : reflection b q = q := by
-    rw [Diffeomorph.constSmul_apply, signs_smul_mk_single]
+  have hσq : reflection b q = q := hσ b
   have hcard := hX.ncard_morseTrajectorySlice_projectiveMomentFunction_real hw hp hq hpq
   obtain ⟨y, hy⟩ := Set.nonempty_of_ncard_ne_zero
     (s := hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) q)
     (by omega)
   have hσy : reflection b y ∈ hX.morseTrajectorySlice
       (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) q := by
-    rw [← hσp, ← hσq, ← image_morseTrajectorySlice_diffeomorph (comp_reflection b) hX hX
+    rw [← hσ a, ← hσq, ← image_morseTrajectorySlice_diffeomorph (comp_reflection b) hX hX
       (mfderiv_reflection hXε b)]
     exact Set.mem_image_of_mem _ hy
   have hne : reflection b y ≠ y := reflection_ne_of_mem_morseTrajectorySlice hX hXε hpb hy

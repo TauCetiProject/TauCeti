@@ -112,11 +112,8 @@ theorem monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real {a b : 
       mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) σ z (X z) = X (σ z) := by
     rw [Diffeomorph.coe_constSmul]
     exact hXε _ z
-  have hσa : σc (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) =
-      Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp) := by
-    rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply, signs_smul_mk_single]
-  have hσb : σc (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) =
-      Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp) := by
+  have hσc (c : Fin 3) : σc (Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp)) =
+      Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp) := by
     rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply, signs_smul_mk_single]
   -- `σ_b` lifts to the sphere reflection and conjugates the flow to itself.
   have hgf : sphereProjectivizationCover 2 ∘ sphereReflection b =
@@ -146,42 +143,9 @@ theorem monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real {a b : 
     exact hc.coe_monodromy_map hc hgf _ e e' he
   refine Subtype.ext ?_
   rw [trajectoryPathClass_def (y := ⟨_, hy⟩),
-    key hσa hσb (by rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]) _ _ e
+    key (hσc a) (hσc b) (by rw [ContinuousMap.coe_mk, Diffeomorph.constSmul_apply]) _ _ e
       (sphereReflection_eq_self_of_ne hab e.property), coe_fiberNeg]
   exact sphereReflection_eq_neg (hc.monodromy (hX.trajectoryPathClass y) e).property
-
-/-- The component of the Morse boundary between critical points whose middle-level slice of
-trajectories is a pair `{y, z}` is the signed sum of the transports along the two trajectories. -/
-private theorem twistedMorseBoundaryMap_apply_eq_add_of_eq_pair
-    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) {R : Type*} [Ring R]
-    (L : LocalCoefficientSystem R (TopCat.of (ℙ ℝ (Fin 3 → ℝ))))
-    {p q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p =
-      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q + 1)
-    {y z : ℙ ℝ (Fin 3 → ℝ)} (hslice : hX.morseTrajectorySlice p q = {y, z}) (hne : y ≠ z)
-    (v : L.obj (FundamentalGroupoid.mk (p : ℙ ℝ (Fin 3 → ℝ)))) :
-    hX.twistedMorseBoundaryMap 𝔬 L p q v =
-      hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
-          LocalCoefficientSystem.transport L
-            (hX.trajectoryPathClass ⟨y, hslice ▸ mem_insert _ _⟩) v +
-        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq z •
-          LocalCoefficientSystem.transport L
-            (hX.trajectoryPathClass ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩) v := by
-  let φ : Fin 2 ≃ hX.morseTrajectorySlice p q := Equiv.ofBijective
-    ![⟨y, hslice ▸ mem_insert _ _⟩, ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩] (by
-    refine ⟨fun i j hij ↦ ?_, fun u ↦ ?_⟩
-    · fin_cases i <;> fin_cases j
-      · rfl
-      · exact (hne (congrArg Subtype.val hij)).elim
-      · exact (hne (congrArg Subtype.val hij).symm).elim
-      · rfl
-    · have hu : (u : ℙ ℝ (Fin 3 → ℝ)) ∈ ({y, z} : Set (ℙ ℝ (Fin 3 → ℝ))) := hslice ▸ u.property
-      rcases hu with hu | hu
-      · exact ⟨0, Subtype.ext hu.symm⟩
-      · exact ⟨1, Subtype.ext (mem_singleton_iff.1 hu).symm⟩)
-  have hφ0 : φ 0 = ⟨y, hslice ▸ mem_insert _ _⟩ := rfl
-  have hφ1 : φ 1 = ⟨z, hslice ▸ mem_insert_of_mem _ (mem_singleton _)⟩ := rfl
-  rw [twistedMorseBoundaryMap_apply_eq_sum_of_equiv hpq φ, Fin.sum_univ_two, hφ0, hφ1]
 
 include hXε in
 /-- **Each component of the Morse boundary of `ℝℙ²` with coefficients in its double cover.**
@@ -223,29 +187,21 @@ theorem exists_twistedMorseBoundaryMap_single_projectiveMomentFunction_real
   have hy : y ∈ hX.morseTrajectorySlice _ _ := hslice ▸ mem_insert _ _
   have hσy : (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y ∈ hX.morseTrajectorySlice _ _ :=
     hslice ▸ mem_insert_of_mem _ (mem_singleton _)
+  have hsign {z : ℙ ℝ (Fin 3 → ℝ)} (hz : z ∈ hX.morseTrajectorySlice _ _) :
+      hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _) hpq z = 1 ∨
+        hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _) hpq z =
+          -1 :=
+    trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart _) (𝔬.coord_mfderiv_chart _)
+      (hX.isMorseSmale_projectiveMomentFunction_real hw) hf
+      ⟨(hX.mem_morseTrajectorySlice.1 hz).1, (hX.mem_morseTrajectorySlice.1 hz).2.1⟩
   refine ⟨⟨y, hy⟩, hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _)
     hpq y, hX.trajectorySign (𝔬.chart _) (𝔬.chart _) (𝔬.orientation _) (𝔬.orientation _) hpq
-    ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y), ?_, trajectorySign_eq_one_or_eq_neg_one
-    (𝔬.coord_mfderiv_chart _) (𝔬.coord_mfderiv_chart _)
-    (hX.isMorseSmale_projectiveMomentFunction_real hw) hf
-    ⟨(hX.mem_morseTrajectorySlice.1 hy).1, (hX.mem_morseTrajectorySlice.1 hy).2.1⟩,
-    trajectorySign_eq_one_or_eq_neg_one
-    (𝔬.coord_mfderiv_chart _) (𝔬.coord_mfderiv_chart _)
-    (hX.isMorseSmale_projectiveMomentFunction_real hw) hf
-    ⟨(hX.mem_morseTrajectorySlice.1 hσy).1, (hX.mem_morseTrajectorySlice.1 hσy).2.1⟩,
-    fun e r ↦ ?_⟩
+    ((Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y), ?_, hsign hy, hsign hσy, fun e r ↦ ?_⟩
   · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
       finsum_mem_pair hne.symm]
-  · have ht {p' q' : ℙ ℝ (Fin 3 → ℝ)} (z : hX.morseTrajectorySlice p' q')
-        (e' : sphereProjectivizationCover 2 ⁻¹' {p'}) :
-        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).transport
-            (hX.trajectoryPathClass z) (Finsupp.single e' r) =
-          Finsupp.single ((isCoveringMap_sphereProjectivizationCover 2).monodromy
-            (hX.trajectoryPathClass z) e') r :=
-      (LocalCoefficientSystem.transport_apply _ _ _).trans
-        (IsCoveringMap.permutationLocalSystem_map_single _ _ _ _ _)
-    refine (twistedMorseBoundaryMap_apply_eq_add_of_eq_pair hX 𝔬 _ hpq hslice hne.symm _).trans ?_
-    rw [ht, ht,
+  · refine (twistedMorseBoundaryMap_apply_eq_add_of_eq_pair hpq hslice hne.symm _).trans ?_
+    rw [IsCoveringMap.permutationLocalSystem_transport_single,
+      IsCoveringMap.permutationLocalSystem_transport_single,
       ← monodromy_trajectoryPathClass_smul_projectiveMomentFunction_real hX hXε hab ⟨y, hy⟩ hσy e]
     -- The two sides now differ only by the projections `↑⟨y, hy⟩ = y` and
     -- `↑⟨Projectivization.mk ℝ (Pi.single a 1) _, hp⟩ = Projectivization.mk ℝ (Pi.single a 1) _`

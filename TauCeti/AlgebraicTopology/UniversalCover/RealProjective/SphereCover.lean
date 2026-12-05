@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.LinearAlgebra.Projectivization.Signs
-public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
 # The double cover of the real projectivization by the sphere
@@ -16,8 +16,9 @@ The unit sphere double covers the projectivization, `Sⁿ → ℙ(ℝⁿ⁺¹)`,
 (`TauCeti.RealProjectiveSpace.sphereProjectivizationCover`): it is the antipodal quotient
 `TauCeti.RealProjectiveSpace.mk` followed by the identification
 `TauCeti.RealProjectiveSpace.homeomorphProjectivization`. Its fibre over a line is the pair of unit
-vectors spanning it, swapped by the antipode `TauCeti.RealProjectiveSpace.fiberNeg`, and
-monodromy commutes with the antipode (`TauCeti.RealProjectiveSpace.monodromy_fiberNeg`).
+vectors spanning it, swapped by the antipode `TauCeti.RealProjectiveSpace.fiberNeg`. It is the
+quotient covering of the action of `ℤˣ`, the antipode is the action of `-1`, and so monodromy
+commutes with the antipode (`TauCeti.RealProjectiveSpace.monodromy_fiberNeg`).
 
 Negating a coordinate of the unit vectors (`TauCeti.RealProjectiveSpace.sphereReflection`) lifts
 the reflection of the projectivization negating that homogeneous coordinate
@@ -32,7 +33,8 @@ vectors on the other coordinate lines and negates those on its own.
 
 ## Main results
 
-* `TauCeti.RealProjectiveSpace.isCoveringMap_sphereProjectivizationCover`: it is a covering map.
+* `TauCeti.RealProjectiveSpace.isQuotientCoveringMap_sphereProjectivizationCover`: it is the
+  quotient covering of the antipodal action of `ℤˣ`.
 * `TauCeti.RealProjectiveSpace.monodromy_fiberNeg`: its monodromy commutes with the antipode.
 * `TauCeti.RealProjectiveSpace.sphereReflection_eq_self_of_ne`,
   `TauCeti.RealProjectiveSpace.sphereReflection_eq_neg`: the sphere reflection on the unit vectors
@@ -75,11 +77,16 @@ theorem sphereProjectivizationCover_apply (v : sphere (0 : EuclideanSpace ℝ (F
         simpa using (ne_zero_of_mem_unit_sphere v : (v : EuclideanSpace ℝ (Fin (n + 1))) ≠ 0)) :=
   homeomorphProjectivization_mk n v
 
+/-- The double cover is the quotient covering of the antipodal action of `ℤˣ` on the sphere. -/
+theorem isQuotientCoveringMap_sphereProjectivizationCover :
+    IsQuotientCoveringMap (sphereProjectivizationCover n) ℤˣ := by
+  rw [coe_sphereProjectivizationCover]
+  exact (isQuotientCoveringMap_mk n).homeomorph_comp (homeomorphProjectivization n)
+
 /-- The sphere is a covering space of the projectivization. -/
 theorem isCoveringMap_sphereProjectivizationCover :
-    IsCoveringMap (sphereProjectivizationCover n) := by
-  rw [coe_sphereProjectivizationCover]
-  exact ((isQuotientCoveringMap_mk n).homeomorph_comp (homeomorphProjectivization n)).isCoveringMap
+    IsCoveringMap (sphereProjectivizationCover n) :=
+  (isQuotientCoveringMap_sphereProjectivizationCover n).isCoveringMap
 
 /-- Antipodal unit vectors span the same line. -/
 @[simp]
@@ -104,23 +111,22 @@ theorem fiberNeg_fiberNeg {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProject
     fiberNeg (fiberNeg e) = e :=
   Subtype.ext (neg_neg _)
 
+/-- The antipode of the fibres is the action of `-1 : ℤˣ` on the fibres of the quotient
+covering. -/
+theorem fiberNeg_eq_neg_one_smul {x : ℙ ℝ (Fin (n + 1) → ℝ)}
+    (e : sphereProjectivizationCover n ⁻¹' {x}) :
+    letI := (isQuotientCoveringMap_sphereProjectivizationCover n).mulActionFiber x
+    fiberNeg e = (-1 : ℤˣ) • e :=
+  Subtype.ext (by simp)
+
 /-- **Monodromy of the double cover commutes with the antipode**: the lift of a path from `-v` is
-the negative of its lift from `v`. This is `IsCoveringMap.fiberMap_monodromy` for the antipode,
-a map of covering spaces. -/
+the negative of its lift from `v`. This is `IsQuotientCoveringMap.monodromy_smul` for `-1 : ℤˣ`. -/
 theorem monodromy_fiberNeg {x y : ℙ ℝ (Fin (n + 1) → ℝ)} (γ : Path.Homotopic.Quotient x y)
     (e : sphereProjectivizationCover n ⁻¹' {x}) :
     (isCoveringMap_sphereProjectivizationCover n).monodromy γ (fiberNeg e) =
       fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy γ e) := by
-  set hc := isCoveringMap_sphereProjectivizationCover n
-  have hf : sphereProjectivizationCover n ∘
-      (⟨Neg.neg, continuous_neg⟩ : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, _)) =
-      sphereProjectivizationCover n :=
-    funext (sphereProjectivizationCover_neg n)
-  have hfib (z : ℙ ℝ (Fin (n + 1) → ℝ)) (e' : sphereProjectivizationCover n ⁻¹' {z}) :
-      fiberMap _ hf z e' = fiberNeg e' :=
-    Subtype.ext (fiberMap_apply_coe _ hf z e')
-  rw [← hfib, ← hfib]
-  exact (hc.fiberMap_monodromy hc _ hf γ e).symm
+  rw [fiberNeg_eq_neg_one_smul, fiberNeg_eq_neg_one_smul]
+  exact (isQuotientCoveringMap_sphereProjectivizationCover n).monodromy_smul γ (-1) e
 
 /-- Changing the signs of the coordinates of a unit vector gives a unit vector. -/
 private theorem toLp_signs_smul_mem_sphere (ε : Fin (n + 1) → ℤˣ)
