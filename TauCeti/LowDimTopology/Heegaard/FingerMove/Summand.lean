@@ -180,24 +180,14 @@ theorem subdivideChain_mem_arcRelations_fingerMove_iff {c : (Point → ℤ) × (
     -- The boundary of `D` has no corner at the new points, since the subdivided chain has none.
     have hα : (H.fingerMove hP).alphaArcBoundary ((H.fingerMove hP).alphaBoundary D)
         (Sum.inr 1) = 0 := by
-      have h := congrFun hDα (Sum.inr 1)
-      simp only [domainBoundary_apply, Prod.fst_sub, FingerPath.subdivideChain_fst, Fin.isValue,
-        alphaArcBoundary_apply, fingerMove_alphaNext, fingerMoveAlphaNext_symm_inr_one,
-        Pi.sub_apply, Sum.elim_inr, alphaBoundary_apply, fingerMove_alphaLeft,
-        fingerMoveAlphaLeft_inr_zero, fingerMove_alphaRight, fingerMoveAlphaRight_inr_zero,
-        fingerMoveAlphaLeft_inr_one, fingerMoveAlphaRight_inr_one, sub_sub_sub_cancel_left,
-        Pi.zero_apply] at h ⊢
-      linarith
+      simpa only [Prod.fst_sub, map_sub, FingerPath.subdivideChain_fst,
+        H.alphaArcBoundary_fingerMove_sumElim hP, domainBoundary_apply, Pi.sub_apply,
+        Sum.elim_inr, Pi.zero_apply, zero_sub, neg_eq_zero] using congrFun hDα (Sum.inr 1)
     have hβ : (H.fingerMove hP).betaArcBoundary ((H.fingerMove hP).betaBoundary D)
         (Sum.inr 0) = 0 := by
-      have h := congrFun hDβ (Sum.inr 0)
-      simp only [domainBoundary_apply, Prod.snd_sub, FingerPath.subdivideChain_snd, Fin.isValue,
-        betaArcBoundary_apply, fingerMove_betaNext, fingerMoveBetaNext_symm_inr_zero,
-        Pi.sub_apply, Sum.elim_inl, betaBoundary_apply, fingerMove_betaLeft,
-        fingerMoveBetaLeft_inl, fingerMove_betaRight, fingerMoveBetaRight_inl, Sum.elim_inr,
-        fingerMoveBetaLeft_inr_zero, fingerMoveBetaRight_inr_zero, sub_sub_sub_cancel_left,
-        Pi.zero_apply] at h ⊢
-      linarith
+      simpa only [Prod.snd_sub, map_sub, FingerPath.subdivideChain_snd,
+        H.betaArcBoundary_fingerMove_sumElim hP, domainBoundary_apply, Pi.sub_apply,
+        Sum.elim_inr, Pi.zero_apply, zero_sub, neg_eq_zero] using congrFun hDβ (Sum.inr 0)
     rw [H.eq_fingerMoveDomain_of_arcBoundary hP hα hβ,
       H.domainBoundary_fingerMove_fingerMoveDomain hP, ← map_sub,
       subdivideChain_mem_curveCycles_fingerMove_iff] at hD
@@ -219,8 +209,8 @@ of the old diagram in which the classes `ε` live to that of the new diagram. -/
 def fingerMoveCurveHomology : H.CurveHomology →+ (H.fingerMove hP).CurveHomology :=
   CurveHomology.lift H ((CurveHomology.mk (H.fingerMove hP)).comp
     ((P.subdivideChain.comp H.arcCycles.subtype).codRestrict _ fun c =>
-      (H.subdivideChain_mem_arcCycles_fingerMove_iff).mpr c.property)) fun c hc => by
-    simpa using hc
+      (H.subdivideChain_mem_arcCycles_fingerMove_iff).mpr c.property)) fun _ hc =>
+    (CurveHomology.mk_eq_zero_iff _).mpr ((H.subdivideChain_mem_arcRelations_fingerMove_iff).mpr hc)
 
 /-- The homomorphism sends the class of a cycle to the class of its subdivision. -/
 @[simp]

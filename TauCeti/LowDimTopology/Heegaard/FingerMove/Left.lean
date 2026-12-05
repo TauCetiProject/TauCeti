@@ -470,8 +470,19 @@ theorem coe_relativeGrading_leftFingerMove
     exact hself x₁ E (H.isDomainBetween_reverseBeta.mp hE)
   have h := H.reverseBeta.coe_relativeGrading_fingerMove hP (e := e) hself'
     (H.reverseBetaGeneratorEquiv x) (H.reverseBetaGeneratorEquiv y)
-  rwa [fingerMoveEuler_reverseBeta, relativeGrading_reverseBeta, periodicMaslovIndices_reverseBeta,
-    ← relativeGrading_reverseBeta] at h
+  rw [fingerMoveEuler_reverseBeta, relativeGrading_reverseBeta,
+    periodicMaslovIndices_reverseBeta] at h
+  -- By definition, `H.leftFingerMove hP` is `(H.reverseBeta.fingerMove hP).reverseBeta`
+  -- (`leftFingerMove_def`) and `H.leftFingerMoveGenerator hP x` is the image under
+  -- `reverseBetaGeneratorEquiv` of the finger-move generator of the reversed diagram, so the new
+  -- grading is that of the finger move of the reversed diagram.
+  have hrev : (H.leftFingerMove hP).relativeGrading (H.fingerMoveEuler P χ e)
+      (H.leftFingerMoveGenerator hP x) (H.leftFingerMoveGenerator hP y) =
+        (H.reverseBeta.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e)
+          (H.reverseBeta.fingerMoveGenerator hP (H.reverseBetaGeneratorEquiv x))
+          (H.reverseBeta.fingerMoveGenerator hP (H.reverseBetaGeneratorEquiv y)) :=
+    (H.reverseBeta.fingerMove hP).relativeGrading_reverseBeta _ _ _
+  rwa [hrev]
 
 /-- Under the normalization of
 `TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_eq` in the old diagram, a finger
