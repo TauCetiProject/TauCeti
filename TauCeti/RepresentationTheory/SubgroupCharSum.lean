@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.AsAlgebraHom
 
 The character sum `∑_{h ∈ H} χ(h) h` of `TauCeti.subgroupCharSum` lives in the group algebra
 `k[G]`, so it acts on any representation of `G` through `Representation.asAlgebraHom`.  This file
-records the two facts every computation with that operator starts from.
+records the basic facts about that operator.
 
 Expanding it is immediate from the definition: it acts as the `χ`-weighted sum of the operators
 `ρ h` over `h ∈ H` (`TauCeti.asAlgebraHom_subgroupCharSum_apply`).  Its vanishing is the
@@ -23,7 +23,11 @@ absorbs `p` at the cost of a sign, so its value on a vector `p` fixes is its own
 doubling being injective forces that value to be zero
 (`TauCeti.asAlgebraHom_subgroupCharSum_apply_eq_zero`).  Injective doubling is the hypothesis of
 `Representation.asAlgebraHom_eq_zero_of_mul_single_eq_neg`, taken as an assumption rather than
-read off the scalars, so no invertibility of `2` in `k` is needed.
+read off the scalars, so no invertibility of `2` in `k` is needed.  Over a field, the trace of the
+operator is the `χ`-twisted restricted character sum (`TauCeti.trace_asAlgebraHom_subgroupCharSum`),
+and in characteristic zero for finite-dimensional `ρ`, the rescaled operator is idempotent, so its
+trace vanishes if and only if the operator does
+(`TauCeti.asAlgebraHom_subgroupCharSum_eq_zero_iff`).
 
 ## Main results
 
