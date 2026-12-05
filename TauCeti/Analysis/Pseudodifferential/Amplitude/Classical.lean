@@ -810,6 +810,25 @@ variable (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff ℝ ∞ M) (hg : ContDiff �
   (hgc : HasCompactSupport g) (hgM : ∀ w ∈ tsupport g, IsUnit (M w))
 
 include hκ hM hg hgM in
+/-- The terms `g(x, y, p) • a(κ(x, p), M(x, y, p) ξ)` of a homogeneous symbol `a`, as one
+homogeneous symbol with the parameter `p` among the positions. -/
+private def HomogeneousSymbol.compAmplitudeFamilyUncurry {m' : ℝ}
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m') :
+    HomogeneousSymbol ((CoordinateSpace n × CoordinateSpace n) × P) (CoordinateSpace n) V W m' where
+  coefficient q := g q.1 • a.coefficient (κ (q.1.1.1, q.1.2), M q.1 q.2)
+  zero_covector w := by simp
+  contDiffOn_coefficient q hq :=
+    (contDiffAt_smul_coefficient_clm_apply a
+      (Z := ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n)
+      (G := fun q ↦ g q.1) (pos := fun q ↦ κ (q.1.1.1, q.1.2)) (L := fun q ↦ M q.1)
+      (ξ := Prod.snd) (hg.comp contDiff_fst) (hκ.comp (by fun_prop)) (hM.comp contDiff_fst)
+      contDiff_snd hq
+      fun hw ↦ hgM _ (tsupport_comp_subset_preimage g continuous_fst hw)).contDiffWithinAt
+  homogeneous q ξ t ht := by
+    simp only [map_smul, a.homogeneous _ _ t ht]
+    exact smul_comm _ _ _
+
+include hκ hM hg hgM in
 /-- The cut-off terms `χ(ξ) g(x, y, p) • a(κ(x, p), M(x, y, p) ξ)` of a homogeneous symbol `a` are
 smooth in `(x, y, ξ)` and `p` together: near the zero frequency the cutoff vanishes. -/
 private theorem contDiff_cutoff_smul_coefficient_family {m' : ℝ}
@@ -817,94 +836,10 @@ private theorem contDiff_cutoff_smul_coefficient_family {m' : ℝ}
     (χ : FrequencyCutoff (CoordinateSpace n)) :
     ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
       χ s.1.2.2 • (g ((s.1.1, s.1.2.1), s.2) •
-        a.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2)) := by
-  refine contDiff_iff_contDiffAt.2 fun s ↦ ?_
-  rcases eq_or_ne s.1.2.2 0 with hs | hs
-  · have h0 : (fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
-        χ s.1.2.2 • (g ((s.1.1, s.1.2.1), s.2) •
-          a.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2))) =ᶠ[𝓝 s] 0 := by
-      have hlt : ∀ᶠ s' in 𝓝 s,
-          ‖(s' : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P).1.2.2‖ < 1 :=
-        (continuous_snd.comp (continuous_snd.comp continuous_fst)).norm.continuousAt.eventually_lt
-          continuousAt_const (by simp [hs])
-      filter_upwards [hlt] with s' hs'
-      simp [χ.apply_eq_zero_of_norm_le_one hs'.le]
-    exact contDiffAt_const.congr_of_eventuallyEq h0
-  · exact (χ.contDiff.comp (by fun_prop)).contDiffAt.smul
-      (contDiffAt_smul_coefficient_clm_apply a
-        (G := fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
-          g ((s.1.1, s.1.2.1), s.2))
-        (pos := fun s ↦ κ (s.1.1, s.2)) (L := fun s ↦ M ((s.1.1, s.1.2.1), s.2))
-        (ξ := fun s ↦ s.1.2.2) (hg.comp (by fun_prop)) (hκ.comp (by fun_prop))
-        (hM.comp (by fun_prop)) (by fun_prop) hs fun hw ↦
-          hgM _ (tsupport_comp_subset_preimage g
-            (f := fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
-              ((s.1.1, s.1.2.1), s.2)) (by fun_prop) hw))
-
-include hκ hM hg in
-/-- The amplitudes `g(x, y, p) • a(κ(x, p), M(x, y, p) ξ)` of a symbol `a` are smooth in
-`(x, y, ξ)` and `p` together. -/
-private theorem contDiff_smul_coefficient_family {m' : ℝ} (a : Symbol n V W m') :
-    ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
-      g ((s.1.1, s.1.2.1), s.2) •
-        a.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2) :=
-  (hg.comp (by fun_prop)).smul (a.contDiff_coefficient.comp ((hκ.comp (by fun_prop)).prodMk
-    ((hM.comp (by fun_prop)).clm_apply (by fun_prop))))
-
-/-- A family of coefficients `f p`, smooth in `(x, y, ξ)` and `p` together, that vanishes at
-`(x, y, ξ)` whenever `((x, y), p)` lies outside a compact set `S` or `‖ξ‖ ≥ R`, satisfies the
-amplitude estimates of every order `s`, with constants independent of `p` and of the positions. -/
-private theorem exists_bound_of_family_eq_zero
-    {f : P → CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
-    (hf : ContDiff ℝ ∞
-      fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦ f s.2 s.1)
-    {S : Set ((CoordinateSpace n × CoordinateSpace n) × P)} (hS : IsCompact S) (R : ℝ)
-    (hR : ∀ p x y ξ, ((x, y), p) ∉ S ∨ R ≤ ‖ξ‖ → f p (x, y, ξ) = 0) (s : ℝ)
-    (ds : List (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ p x y ξ,
-      ‖iteratedFDerivAlong ℝ ds (f p) (x, y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (s / 2) := by
-  -- On `S × closedBall 0 R` the continuous quotient of the derivative by the weight is bounded;
-  -- elsewhere `f p` vanishes on a neighbourhood, and so do its derivatives.
-  have hfp (p : P) : ContDiff ℝ ∞ (f p) := hf.comp (contDiff_prodMk_left p)
-  have e (p : P) (q : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) :
-      iteratedFDerivAlong ℝ ds (f p) q = iteratedFDeriv ℝ ds.length (f p) q ds.get := by
-    simpa only [List.ofFn_get] using
-      iteratedFDerivAlong_ofFn_eq_iteratedFDeriv ((hfp p).of_le (by simp)) ds.get q
-  have hD : Continuous fun t : ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n ↦
-      ‖iteratedFDerivAlong ℝ ds (f t.1.2) (t.1.1.1, t.1.1.2, t.2)‖ := by
-    have h := (hf.contDiffOn (s := Set.univ)).continuousOn_iteratedFDeriv_partial isOpen_univ
-      (k := ds.length) (by exact_mod_cast le_top)
-    have hc : Continuous fun t : ((CoordinateSpace n × CoordinateSpace n) × P) ×
-        CoordinateSpace n ↦ iteratedFDeriv ℝ ds.length (f t.1.2) (t.1.1.1, t.1.1.2, t.2) :=
-      (continuousOn_univ.1 h).comp
-        (f := fun t : ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n ↦
-          ((t.1.1.1, t.1.1.2, t.2), t.1.2)) (by fun_prop)
-    simp only [e]
-    exact (hc.eval_const ds.get).norm
-  have hw : Continuous fun t : ((CoordinateSpace n × CoordinateSpace n) × P) × CoordinateSpace n ↦
-      (1 + ‖t.2‖ ^ 2) ^ (s / 2) :=
-    (continuous_const.add (continuous_snd.norm.pow 2)).rpow_const fun t ↦
-      Or.inl (by positivity : (0 : ℝ) < 1 + ‖t.2‖ ^ 2).ne'
-  obtain ⟨B, hB⟩ := (hS.prod (isCompact_closedBall (0 : CoordinateSpace n) R))
-    |>.exists_bound_of_continuousOn (hD.div hw fun t ↦ (rpow_weight_pos t.2 _).ne').continuousOn
-  refine ⟨max B 0, le_max_right _ _, fun p x y ξ ↦ ?_⟩
-  by_cases hin : ((x, y), p) ∈ S ∧ ‖ξ‖ ≤ R
-  · have h := hB (((x, y), p), ξ) ⟨hin.1, mem_closedBall_zero_iff.2 hin.2⟩
-    rw [Real.norm_eq_abs] at h
-    rw [← div_le_iff₀ (rpow_weight_pos ξ _)]
-    exact (le_abs_self _).trans (h.trans (le_max_left B 0))
-  · have hzero : f p =ᶠ[𝓝 (x, y, ξ)] 0 := by
-      rcases not_and_or.1 hin with hS' | hξ
-      · filter_upwards [(hS.isClosed.isOpen_compl.preimage (by fun_prop :
-          Continuous fun q : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
-            ((q.1, q.2.1), p))).mem_nhds hS'] with ⟨x', y', ξ'⟩ hq
-        exact hR p x' y' ξ' (Or.inl hq)
-      · filter_upwards [(isOpen_lt continuous_const
-          (continuous_norm.comp (continuous_snd.comp continuous_snd))).mem_nhds
-            (not_le.1 hξ)] with ⟨x', y', ξ'⟩ hq
-        exact hR p x' y' ξ' (Or.inr hq.le)
-    rw [iteratedFDerivAlong_eq_zero_of_eventuallyEq_zero hzero, norm_zero]
-    exact mul_nonneg (le_max_right _ _) (rpow_weight_pos ξ _).le
+        a.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2)) :=
+  ((HomogeneousSymbol.compAmplitudeFamilyUncurry hκ hM hg hgM a).contDiff_smul_coefficient χ).comp
+    (f := fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      (((s.1.1, s.1.2.1), s.2), s.1.2.2)) (by fun_prop)
 
 variable (b : ClassicalSymbol n V W m)
 
@@ -925,8 +860,8 @@ the full symbol. -/
 theorem ClassicalSymbol.toAmplitude_compAmplitudeFamily (p : P) :
     (b.compAmplitudeFamily hκ hM hg hgc hgM p).toAmplitude =
       b.toSymbol.compAmplitudeFamily hκ hM hg hgc hgM p := by
-  rw [Symbol.compAmplitudeFamily_eq_compAmplitude]
-  rfl
+  rw [Symbol.compAmplitudeFamily_eq_compAmplitude,
+    ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude, ClassicalSymbol.toAmplitude_compAmplitude]
 
 /-- Each classical amplitude `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` of the family has proper
 input support. -/
@@ -940,8 +875,9 @@ theorem ClassicalSymbol.hasProperInputSupport_compAmplitudeFamily (p : P) :
 theorem ClassicalSymbol.coefficient_term_compAmplitudeFamily (p : P) (j : ℕ)
     (q : (CoordinateSpace n × CoordinateSpace n) × CoordinateSpace n) :
     ((b.compAmplitudeFamily hκ hM hg hgc hgM p).term j).coefficient q =
-      g (q.1, p) • (b.term j).coefficient (κ (q.1.1, p), M (q.1, p) q.2) :=
-  (rfl)
+      g (q.1, p) • (b.term j).coefficient (κ (q.1.1, p), M (q.1, p) q.2) := by
+  rw [ClassicalSymbol.compAmplitudeFamily_eq_compAmplitude, ClassicalSymbol.term_compAmplitude,
+    HomogeneousSymbol.coefficient_compAmplitude]
 
 /-- **Joint continuity of the jets of the homogeneous terms.** Away from the zero frequency, every
 iterated derivative of the term `g(x, y, p) • b_{m-j}(κ(x, p), M(x, y, p) ξ)` in `((x, y), ξ)` is
@@ -981,21 +917,18 @@ private theorem ClassicalSymbol.contDiff_coefficient_remainder_compAmplitudeFami
     ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
       ((b.compAmplitudeFamily hκ hM hg hgc hgM s.2).remainder χ N).coefficient s.1 -
         ((b.remainder χ N).compAmplitudeFamily hκ hM hg hgc hgM s.2).coefficient s.1 := by
+  refine ContDiff.sub ?_
+    ((b.remainder χ N).contDiff_coefficient_compAmplitudeFamily_uncurry hκ hM hg hgc hgM)
   have e : (fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
-      ((b.compAmplitudeFamily hκ hM hg hgc hgM s.2).remainder χ N).coefficient s.1 -
-        ((b.remainder χ N).compAmplitudeFamily hκ hM hg hgc hgM s.2).coefficient s.1) = fun s ↦
-        g ((s.1.1, s.1.2.1), s.2) •
-          b.toSymbol.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2) -
+      ((b.compAmplitudeFamily hκ hM hg hgc hgM s.2).remainder χ N).coefficient s.1) = fun s ↦
+        (b.toSymbol.compAmplitudeFamily hκ hM hg hgc hgM s.2).coefficient s.1 -
         ∑ j ∈ range N, χ s.1.2.2 • (g ((s.1.1, s.1.2.1), s.2) •
-          (b.term j).coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2)) -
-        g ((s.1.1, s.1.2.1), s.2) •
-          (b.remainder χ N).coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2) := by
+          (b.term j).coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2)) := by
     funext s
     simp
   rw [e]
-  exact ((contDiff_smul_coefficient_family hκ hM hg b.toSymbol).sub (ContDiff.sum fun j _ ↦
-    contDiff_cutoff_smul_coefficient_family hκ hM hg hgM (b.term j) χ)).sub
-      (contDiff_smul_coefficient_family hκ hM hg (b.remainder χ N))
+  exact (b.toSymbol.contDiff_coefficient_compAmplitudeFamily_uncurry hκ hM hg hgc hgM).sub
+    (ContDiff.sum fun j _ ↦ contDiff_cutoff_smul_coefficient_family hκ hM hg hgM (b.term j) χ)
 
 /-- **Uniform remainder estimates.** For every frequency cutoff `χ` and every `N`, the remainders
 after `N` terms of the classical amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` satisfy the
@@ -1033,8 +966,8 @@ theorem ClassicalSymbol.exists_bound_remainder_compAmplitudeFamily
         smul_sub, Finset.smul_sum]
     · simp [hf_def, image_eq_zero_of_notMem_tsupport hw]
   obtain ⟨C₁, hC₁, h₁⟩ := (b.remainder χ N).exists_bound_compAmplitudeFamily hκ hM hg hgc hgM α γ β
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_bound_of_family_eq_zero hf hgc.isCompact (2 * c) hfz
-    (m - N - β.length) (amplitudeDirections α γ β)
+  obtain ⟨C₂, hC₂, h₂⟩ := Amplitude.exists_bound_of_forall_notMem_or_le_norm_eq_zero hf
+    hgc.isCompact (2 * c) hfz (m - N - β.length) (amplitudeDirections α γ β)
   refine ⟨C₁ + C₂, add_nonneg hC₁ hC₂, fun p x y ξ ↦ ?_⟩
   have e : ((b.compAmplitudeFamily hκ hM hg hgc hgM p).remainder χ N).coefficient =
       ((b.remainder χ N).compAmplitudeFamily hκ hM hg hgc hgM p).coefficient + f p := by
