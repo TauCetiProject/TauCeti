@@ -49,7 +49,7 @@ variable {C : Type u} [Category.{v} C] (X : C ⥤ Type w)
 
 open Classical in
 /-- Auxiliary morphism on direct sums induced by `f : c ⟶ c'` for `elementsLeftKan`. -/
-noncomputable def elementsLeftKanObjMap (M : X.Elements ⥤ AddCommGrpCat.{w}) {c c' : C}
+private noncomputable def elementsLeftKanObjMap (M : X.Elements ⥤ AddCommGrpCat.{w}) {c c' : C}
     (f : c ⟶ c') :
     AddCommGrpCat.of (DirectSum (X.obj c) fun x : X.obj c ↦ M.obj (X.elementsMk c x)) ⟶
       AddCommGrpCat.of (DirectSum (X.obj c') fun y : X.obj c' ↦ M.obj (X.elementsMk c' y)) :=
@@ -58,7 +58,7 @@ noncomputable def elementsLeftKanObjMap (M : X.Elements ⥤ AddCommGrpCat.{w}) {
       (M.map ⟨f, rfl⟩).hom
 
 open Classical in
-lemma elementsLeftKanObjMap_id (M : X.Elements ⥤ AddCommGrpCat.{w}) (c : C) :
+private lemma elementsLeftKanObjMap_id (M : X.Elements ⥤ AddCommGrpCat.{w}) (c : C) :
     elementsLeftKanObjMap X M (𝟙 c) = 𝟙 _ := by
   apply AddCommGrpCat.hom_ext
   apply DirectSum.addHom_ext
@@ -74,7 +74,7 @@ lemma elementsLeftKanObjMap_id (M : X.Elements ⥤ AddCommGrpCat.{w}) (c : C) :
   exact aux _ rfl (X.map_id_apply c x)
 
 open Classical in
-lemma elementsLeftKanObjMap_comp (M : X.Elements ⥤ AddCommGrpCat.{w}) {c₁ c₂ c₃ : C}
+private lemma elementsLeftKanObjMap_comp (M : X.Elements ⥤ AddCommGrpCat.{w}) {c₁ c₂ c₃ : C}
     (f : c₁ ⟶ c₂) (g : c₂ ⟶ c₃) :
     elementsLeftKanObjMap X M (f ≫ g) =
       elementsLeftKanObjMap X M f ≫ elementsLeftKanObjMap X M g := by
