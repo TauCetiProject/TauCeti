@@ -39,7 +39,9 @@ Followed by the projection `E' → E`, a homotopy inverse of the inclusion
 `E` itself (`TauCeti.BrownModel.projFibrationComparisonCochainMap`). This form is natural in maps
 `h : E → E''` over `B`: on coefficients `h` acts through the map of DG local systems
 `TauCeti.fibrationLocalSystemMap`, and on chains by push-forward
-(`TauCeti.BrownModel.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap`). In
+(`TauCeti.BrownModel.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap`).
+Applied to the inclusion `E → E'`, it factors the comparison of `p` through that of the endpoint
+map `E' → B` (`TauCeti.BrownModel.projFibrationComparisonCochainMap_eq_comp_endpoint`). In
 homology it gives the fibration theorem of Barraud, Damian, Humilière and Oancea for a Brown model,
 
 `H^{-n}(C_*(F'_b) ⊗_{C_*(Ω_b B)} K_m) ≅ H_n(E)`
@@ -222,6 +224,22 @@ theorem coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap
   exact ((reassoc_of% key) _).trans ((congrArg (_ ≫ ·)
     (cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom h)).trans
       (Category.assoc _ _ _).symm)
+
+/-- **The fibration comparison of a map through that of its Moore-path replacement.** For every map
+`p : E → B` and Brown model `M`, the fibration comparison of `p` to the chains on `E` is the map of
+twisted complexes induced by the inclusion `E → E'` into the Moore-path replacement, followed by the
+fibration comparison of the endpoint map `p' : E' → B` and the projection `E' → E`. -/
+theorem projFibrationComparisonCochainMap_eq_comp_endpoint (M : BrownModel B b H R P ind)
+    (p : C(E, B)) :
+    M.projFibrationComparisonCochainMap p =
+      M.cocycle.coefficientCochainComplexMap _ _
+          (fibrationLocalSystemMap R (b := b) (incl p) (endpoint_comp_incl p)) ≫
+        M.projFibrationComparisonCochainMap (endpoint p) ≫
+          extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (proj p)))
+            ComplexShape.embeddingDownNat := by
+  rw [reassoc_of% M.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap
+    (incl p) (endpoint_comp_incl p)]
+  simp [← extendMap_comp, ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, proj_comp_incl]
 
 /-- **Brown's theorem in homology**, the fibration theorem of Barraud, Damian, Humilière and
 Oancea for a Brown model. Let `p : E → B` be a map and `M` a Brown model at `b` whose fibration

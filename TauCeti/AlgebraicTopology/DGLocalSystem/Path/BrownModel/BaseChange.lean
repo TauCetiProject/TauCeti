@@ -388,23 +388,6 @@ theorem quasiIso_fibrationComparisonCochainMap_of_isHurewiczFibration
     M.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHurewiczFibration hp
       u w hu hw
 
-omit [PathConnectedSpace B] in
-/-- **The fibration comparison of a map through that of its Moore-path replacement.** For every map
-`p : E → B` and Brown model `M`, the fibration comparison of `p` to the chains on `E` is the map of
-twisted complexes induced by the inclusion `E → E'` into the Moore-path replacement, followed by the
-fibration comparison of the endpoint map `p' : E' → B` and the projection `E' → E`. -/
-theorem projFibrationComparisonCochainMap_eq_comp_endpoint (M : BrownModel B b H R P ind)
-    (p : C(E, B)) :
-    M.projFibrationComparisonCochainMap p =
-      M.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemMap R (b := b) (incl p) (endpoint_comp_incl p)) ≫
-        M.projFibrationComparisonCochainMap (endpoint p) ≫
-          extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom (proj p)))
-            ComplexShape.embeddingDownNat := by
-  rw [reassoc_of% M.coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap
-    (incl p) (endpoint_comp_incl p)]
-  simp [← extendMap_comp, ← CategoryTheory.Functor.map_comp, ← TopCat.ofHom_comp, proj_comp_incl]
-
 /-- **Brown's theorem over a path-connected base, to the chains on `E`.** For every map
 `p : E → B` to a path-connected space and every Brown model `M` at `b`, the fibration comparison
 followed by the projection `E' → E` is a quasi-isomorphism from the twisted complex of `M` with
