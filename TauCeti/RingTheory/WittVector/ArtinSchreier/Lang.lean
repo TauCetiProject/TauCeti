@@ -55,6 +55,12 @@ with the Weil-pair action.
 * `TauCeti.WittVector.exists_unramified_period`: existence of an unramified period unit in
   `W(k) ⊗[ℤ_[p]] T` with line stability and Weil-pair action.
 
+## References
+
+* B. Conrad, *Lifting global representations with local properties*, 2011, Appendix B.
+* J.-P. Serre, *Abelian `ℓ`-adic Representations and Elliptic Curves*, Benjamin, 1968, Chapter III,
+  Appendix.
+
 ## Provenance
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
