@@ -27,8 +27,9 @@ Bernoulli variable. Combined with the PAC-Bayesian change of measure inequality,
 Catoni's bound for Bernoulli exponential moments (`TauCeti.PACBayes.catoni_bernoulli_bound`).
 
 The proof compares the loss with a Bernoulli variable of the same mean. By convexity of the
-exponential, `exp (−a x) ≤ 1 − x (1 − exp (−a))` for `x ∈ [0, 1]`, with equality at `0` and `1`,
-so `E exp (−a ℓ) ≤ 1 − risk · (1 − exp (−a))`. The moment generating function of the empirical risk
+exponential, `exp (−a x) ≤ 1 − x (1 − exp (−a))` for `x ∈ [0, 1]`
+(`Real.exp_mul_le_one_sub_mul`), with equality at `0` and `1`, so
+`E exp (−a ℓ) ≤ 1 − risk · (1 − exp (−a))`. The moment generating function of the empirical risk
 is the `n`-th power of that of one data point, because the coordinates of the sample are independent
 (`TauCeti.mgf_sum_pi`), and `exp (−β Φ_{β/n}(p))` is exactly
 `(1 − p (1 − exp (−β/n)))ⁿ`.
@@ -98,15 +99,11 @@ theorem measurable_catoniPhi (a : ℝ) : Measurable (catoniPhi a) := by
   rw [funext (catoniPhi_def a)]
   fun_prop
 
-/-- For `a > 0`, the factor `1 − exp (−a)` in Catoni's function is positive. -/
-private lemma one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
-  sub_pos.2 (Real.exp_lt_one_iff.2 (neg_neg_of_pos ha))
-
 /-- For `a > 0` and `p ≤ 1`, the argument `1 − p (1 − exp (−a))` of the logarithm in `Φₐ(p)` is
 positive. -/
 private lemma one_sub_mul_one_sub_exp_neg_pos {a p : ℝ} (ha : 0 < a) (hp : p ≤ 1) :
     0 < 1 - p * (1 - exp (-a)) := by
-  nlinarith [one_sub_exp_neg_pos ha, Real.exp_pos (-a)]
+  nlinarith [Real.one_sub_exp_neg_pos ha, Real.exp_pos (-a)]
 
 /-- **The inverse of Catoni's function.** For `a > 0` and `p ≤ 1`, `Φₐ(p) ≤ q` exactly when
 `p ≤ (1 − exp (−a q)) / (1 − exp (−a))`. -/
@@ -114,12 +111,12 @@ theorem catoniPhi_le_iff {a p q : ℝ} (ha : 0 < a) (hp : p ≤ 1) :
     catoniPhi a p ≤ q ↔ p ≤ (1 - exp (-(a * q))) / (1 - exp (-a)) := by
   rw [catoniPhi_def, div_le_iff₀ ha, neg_le,
     Real.le_log_iff_exp_le (one_sub_mul_one_sub_exp_neg_pos ha hp),
-    le_div_iff₀ (one_sub_exp_neg_pos ha), mul_comm q a]
+    le_div_iff₀ (Real.one_sub_exp_neg_pos ha), mul_comm q a]
   constructor <;> intro h <;> linarith
 
 /-- For `a > 0`, Catoni's function is at most `1` on `(-∞, 1]`. -/
 theorem catoniPhi_le_one {a p : ℝ} (ha : 0 < a) (hp : p ≤ 1) : catoniPhi a p ≤ 1 := by
-  rwa [catoniPhi_le_iff ha hp, mul_one, div_self (one_sub_exp_neg_pos ha).ne']
+  rwa [catoniPhi_le_iff ha hp, mul_one, div_self (Real.one_sub_exp_neg_pos ha).ne']
 
 /-- Catoni's function is nonnegative on `[0, 1]`, for every parameter. -/
 theorem catoniPhi_nonneg {a p : ℝ} (hp : p ∈ Icc 0 1) : 0 ≤ catoniPhi a p := by
@@ -132,7 +129,7 @@ theorem catoniPhi_nonneg {a p : ℝ} (hp : p ∈ Icc 0 1) : 0 ≤ catoniPhi a p 
   · rw [catoniPhi_def]
     refine div_nonneg (neg_nonneg.2 (Real.log_nonpos
       (one_sub_mul_one_sub_exp_neg_pos ha hp.2).le ?_)) ha.le
-    nlinarith [hp.1, one_sub_exp_neg_pos ha]
+    nlinarith [hp.1, Real.one_sub_exp_neg_pos ha]
 
 /-- For `a > 0`, Catoni's function is continuous on `(-∞, 1]`, where its logarithm has a positive
 argument. -/
@@ -154,11 +151,9 @@ theorem convexOn_catoniPhi {a : ℝ} (ha : 0 < a) : ConvexOn ℝ (Iic 1) (catoni
     show ∀ u v : ℝ, s * (-u / a) + t * (-v / a) = -(s * u + t * v) / a by intros; ring]
   exact div_le_div_of_nonneg_right (neg_le_neg h) ha.le
 
-/-- The chord bound for the exponential on `[0, 1]`: `exp (t x) ≤ 1 − x (1 − exp t)`. -/
-private lemma exp_mul_le_one_sub_mul {x : ℝ} (hx : x ∈ Icc 0 1) (t : ℝ) :
-    exp (t * x) ≤ 1 - x * (1 - exp t) := by
-  simpa [mul_comm, sub_eq_add_neg, mul_add, add_comm, add_left_comm, add_assoc] using
-    Real.exp_mul_le_add_mul zero_lt_one hx t
+/-- A value in `{0, 1}` lies in `[0, 1]`. -/
+private lemma mem_Icc_of_eq_zero_or_eq_one {x : ℝ} (hx : x = 0 ∨ x = 1) : x ∈ Icc 0 1 := by
+  rcases hx with rfl | rfl <;> simp
 
 variable {Θ Z : Type*} [MeasurableSpace Z] {P : Measure Z} {ℓ : Θ → Z → ℝ} {θ : Θ} {n : ℕ}
 
@@ -173,7 +168,25 @@ theorem mgf_empiricalRisk [SigmaFinite P] (t : ℝ) :
     ring
   simpa [mgf, h] using mgf_sum_pi (μ := fun _ : Fin n ↦ P) (fun _ ↦ ℓ θ) (t / n)
 
+/-- The exponential moment `E exp (β (c − empirical risk))` factors as
+`exp (β c) (E exp (−(β / n) ℓ θ))ⁿ`, by `mgf_empiricalRisk`. -/
+private lemma integral_exp_mul_sub_empiricalRisk [SigmaFinite P] (β c : ℝ) :
+    ∫ S, exp (β * (c - empiricalRisk ℓ S θ)) ∂(Measure.pi fun _ : Fin n ↦ P) =
+      exp (β * c) * (∫ z, exp (-(β / n) * ℓ θ z) ∂P) ^ n := by
+  have hmgf := mgf_empiricalRisk (P := P) (ℓ := ℓ) (θ := θ) (n := n) (-β)
+  rw [mgf, mgf] at hmgf
+  simp_rw [mul_sub, sub_eq_add_neg, Real.exp_add, integral_const_mul, ← neg_mul, hmgf, neg_div]
+
 variable [IsProbabilityMeasure P]
+
+/-- For a loss with values in `[0, 1]` at `θ`, `E (1 − ℓ θ (1 − exp t)) = 1 − risk · (1 − exp t)`:
+the moment generating function at `t` of a Bernoulli variable with the same mean. -/
+private lemma integral_one_sub_mul_one_sub_exp (hm : AEMeasurable (ℓ θ) P)
+    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (t : ℝ) :
+    ∫ z, 1 - ℓ θ z * (1 - exp t) ∂P = 1 - risk P ℓ θ * (1 - exp t) := by
+  have hint : Integrable (ℓ θ) P := .of_mem_Icc 0 1 hm hb
+  rw [integral_sub (integrable_const 1) (hint.mul_const _), integral_mul_const, risk_def]
+  simp
 
 /-- **Comparison with a Bernoulli law.** For a loss with values in `[0, 1]` at `θ`, the moment
 generating function of `ℓ θ` is at most that of a Bernoulli variable with the same mean:
@@ -185,22 +198,17 @@ theorem integral_exp_mul_le_one_sub_risk_mul (hm : AEMeasurable (ℓ θ) P)
   calc ∫ z, exp (t * ℓ θ z) ∂P ≤ ∫ z, 1 - ℓ θ z * (1 - exp t) ∂P :=
         integral_mono_ae (integrable_exp_mul_of_mem_Icc hm hb)
           ((integrable_const 1).sub (hint.mul_const _))
-          (hb.mono fun z hz ↦ exp_mul_le_one_sub_mul hz t)
-    _ = 1 - risk P ℓ θ * (1 - exp t) := by
-        rw [integral_sub (integrable_const 1) (hint.mul_const _), integral_mul_const, risk_def]
-        simp
+          (hb.mono fun z hz ↦ Real.exp_mul_le_one_sub_mul hz t)
+    _ = 1 - risk P ℓ θ * (1 - exp t) := integral_one_sub_mul_one_sub_exp hm hb t
 
 /-- **Bernoulli losses.** For a loss with values in `{0, 1}` at `θ`,
 `E exp (t ℓ θ) = 1 − risk · (1 − exp t)` for every real `t`. -/
 theorem integral_exp_mul_eq_one_sub_risk_mul (hm : AEMeasurable (ℓ θ) P)
     (hb : ∀ᵐ z ∂P, ℓ θ z = 0 ∨ ℓ θ z = 1) (t : ℝ) :
     ∫ z, exp (t * ℓ θ z) ∂P = 1 - risk P ℓ θ * (1 - exp t) := by
-  have hint : Integrable (ℓ θ) P :=
-    .of_mem_Icc 0 1 hm (hb.mono fun z hz ↦ by rcases hz with h | h <;> simp [h])
   rw [integral_congr_ae (g := fun z ↦ 1 - ℓ θ z * (1 - exp t))
       (hb.mono fun z hz ↦ by rcases hz with h | h <;> simp [h]),
-    integral_sub (integrable_const 1) (hint.mul_const _), integral_mul_const, risk_def]
-  simp
+    integral_one_sub_mul_one_sub_exp hm (hb.mono fun _ ↦ mem_Icc_of_eq_zero_or_eq_one) t]
 
 /-- The value `Φ_{β/n}(p)` at which Catoni's exponential moment balances: for `n ≠ 0` and
 `p ∈ [0, 1]`, `exp (β Φ_{β/n}(p)) (1 − p (1 − exp (−β/n)))ⁿ = 1`. -/
@@ -224,17 +232,13 @@ theorem integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le (hm : AEMeasurable 
       ∂(Measure.pi fun _ : Fin n ↦ P) ≤ 1 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have hr : risk P ℓ θ ∈ Icc 0 1 :=
-    ⟨risk_nonneg (hb.mono fun _ hz ↦ hz.1), risk_le_one (hb.mono fun _ hz ↦ hz.2)⟩
-  have hmgf := mgf_empiricalRisk (P := P) (ℓ := ℓ) (θ := θ) (n := n) (-β)
-  rw [mgf, mgf] at hmgf
-  simp_rw [mul_sub, sub_eq_add_neg, Real.exp_add, integral_const_mul, ← neg_mul, hmgf, neg_div]
+  rw [integral_exp_mul_sub_empiricalRisk]
   calc exp (β * catoniPhi (β / n) (risk P ℓ θ)) * (∫ z, exp (-(β / n) * ℓ θ z) ∂P) ^ n
       ≤ exp (β * catoniPhi (β / n) (risk P ℓ θ)) *
           (1 - risk P ℓ θ * (1 - exp (-(β / n)))) ^ n := by
         gcongr
         exact integral_exp_mul_le_one_sub_risk_mul hm hb _
-    _ = 1 := by simpa [sub_eq_add_neg] using exp_mul_catoniPhi_mul_pow hn β hr
+    _ = 1 := by simpa [sub_eq_add_neg] using exp_mul_catoniPhi_mul_pow hn β (risk_mem_Icc hb)
 
 /-- **Catoni's exponential moment identity for Bernoulli losses.** For a loss with values in
 `{0, 1}` at `θ`, a sample of size `n` drawn from the product of `P` and every real `β`,
@@ -245,13 +249,8 @@ theorem integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_eq_one (hm : AEMeasura
       ∂(Measure.pi fun _ : Fin n ↦ P) = 1 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have hb' : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1 := hb.mono fun z hz ↦ by rcases hz with h | h <;> simp [h]
-  have hr : risk P ℓ θ ∈ Icc 0 1 :=
-    ⟨risk_nonneg (hb'.mono fun _ hz ↦ hz.1), risk_le_one (hb'.mono fun _ hz ↦ hz.2)⟩
-  have hmgf := mgf_empiricalRisk (P := P) (ℓ := ℓ) (θ := θ) (n := n) (-β)
-  rw [mgf, mgf] at hmgf
-  simp_rw [mul_sub, sub_eq_add_neg, Real.exp_add, integral_const_mul, ← neg_mul, hmgf, neg_div,
-    integral_exp_mul_eq_one_sub_risk_mul hm hb]
-  simpa [sub_eq_add_neg] using exp_mul_catoniPhi_mul_pow hn β hr
+  rw [integral_exp_mul_sub_empiricalRisk, integral_exp_mul_eq_one_sub_risk_mul hm hb]
+  simpa [sub_eq_add_neg] using exp_mul_catoniPhi_mul_pow hn β
+    (risk_mem_Icc (hb.mono fun _ ↦ mem_Icc_of_eq_zero_or_eq_one))
 
 end TauCeti.PACBayes

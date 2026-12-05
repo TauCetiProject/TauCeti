@@ -159,8 +159,7 @@ theorem catoni_bernoulli_bound (hn : n ≠ 0) (hℓ : Measurable (uncurry ℓ))
           ∫ θ, risk P ℓ θ ∂ρ} ≤ ENNReal.ofReal δ := by
   set a := β / n with ha_def
   have ha : 0 < a := div_pos hβ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn))
-  have hrisk (θ : Θ) : risk P ℓ θ ∈ Icc 0 1 :=
-    ⟨risk_nonneg (ae_of_all _ fun z ↦ (hb θ z).1), risk_le_one (ae_of_all _ fun z ↦ (hb θ z).2)⟩
+  have hrisk (θ : Θ) : risk P ℓ θ ∈ Icc 0 1 := risk_mem_Icc (ae_of_all _ (hb θ))
   have hΦ : Measurable fun θ ↦ catoniPhi a (risk P ℓ θ) :=
     (measurable_catoniPhi a).comp (measurable_risk hℓ)
   refine (measure_mono ?_).trans (measure_exists_integral_gt_klDiv_add_log_le _ π
