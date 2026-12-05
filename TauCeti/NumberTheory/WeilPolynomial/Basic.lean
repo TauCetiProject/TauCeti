@@ -14,9 +14,9 @@ import TauCeti.NumberTheory.WeilNumber.Embedding
 
 An `IsWeilPolynomial q P` is a monic integer polynomial whose complex roots have modulus
 `Real.sqrt q`. Monicity gives nonvanishing via `Polynomial.Monic.ne_zero` and integrality
-of the roots, since `P` itself witnesses `IsIntegral ℤ z` for each root `z`.
-Over `ℂ` the polynomial splits, and
-`IsAlgClosed.card_roots_map_eq_natDegree_of_isUnit_leadingCoeff` counts its roots with multiplicity.
+of the roots via `IsWeilPolynomial.isIntegral_of_mem_aroots`. For `1 ≤ q`, the roots
+are nonzero by `IsWeilPolynomial.ne_zero_of_mem_aroots`. Over `ℂ` the polynomial splits, and
+`IsAlgClosed.card_aroots_eq_natDegree` counts its roots with multiplicity.
 
 For `1 < q`, `isWeilPolynomial_iff_isWeilNumber_of_one_lt` expresses the modulus condition
 in terms of the weight-one case of `IsWeilNumber`.
@@ -36,9 +36,9 @@ structure IsWeilPolynomial (q : ℕ) (P : ℤ[X]) : Prop where
   /-- All complex roots of a Weil `q`-polynomial have modulus `Real.sqrt q`. -/
   norm_eq_of_mem_aroots ⦃z : ℂ⦄ : z ∈ P.aroots ℂ → ‖z‖ = Real.sqrt q
 
+-- Intentionally not `@[simp]`: preserve the named predicate for use with its API.
 /-- A polynomial is a Weil `q`-polynomial exactly when it is monic and its complex roots
 all have modulus `Real.sqrt q`. -/
-@[simp]
 theorem isWeilPolynomial_iff {q : ℕ} {P : ℤ[X]} :
     IsWeilPolynomial q P ↔ P.Monic ∧ ∀ z ∈ P.aroots ℂ, ‖z‖ = Real.sqrt q := by
   constructor
@@ -46,6 +46,19 @@ theorem isWeilPolynomial_iff {q : ℕ} {P : ℤ[X]} :
     exact ⟨h.monic, h.norm_eq_of_mem_aroots⟩
   · rintro ⟨hmonic, hnorm⟩
     exact ⟨hmonic, hnorm⟩
+
+/-- Every complex root of a Weil polynomial is integral over `ℤ`. -/
+theorem IsWeilPolynomial.isIntegral_of_mem_aroots {q : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) : IsIntegral ℤ z :=
+  ⟨P, hP.monic, (mem_aroots.mp hz).2⟩
+
+/-- If `1 ≤ q`, every complex root of a Weil `q`-polynomial is nonzero. -/
+theorem IsWeilPolynomial.ne_zero_of_mem_aroots {q : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) (hq : 1 ≤ q) {z : ℂ} (hz : z ∈ P.aroots ℂ) : z ≠ 0 := by
+  have hqReal : (0 : ℝ) < q := by exact_mod_cast Nat.succ_le_iff.mp hq
+  apply norm_pos_iff.mp
+  rw [hP.norm_eq_of_mem_aroots hz]
+  exact Real.sqrt_pos.mpr hqReal
 
 /-- For `1 < q`, a polynomial over `ℤ` is a Weil `q`-polynomial if and only if it is
 monic and all its complex roots are Weil numbers of weight `1`. -/
