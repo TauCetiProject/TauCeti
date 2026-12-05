@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Automorphism.IntLattice
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.GroupTheory.Perm.Centralizer.Basic
 public import TauCeti.GroupTheory.Perm.Fin
 public import Mathlib.Data.ZMod.Aut
