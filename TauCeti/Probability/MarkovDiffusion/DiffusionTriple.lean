@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.Algebra.Order.Archimedean
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 
 /-!
 # Diffusion triples
@@ -339,19 +340,13 @@ private theorem sum_fn_mem {ι : Type*} [Fintype ι] {a : ι → E → ℝ} (ha 
 /-! `comp_mul_mem` and `Γ_comp_mul` write `φ(f) h` as `ψ(h, f₁, …, f_k)` for
 `ψ z = φ(z₁, …, z_k) z₀`, which is smooth and vanishes at the origin even when `φ 0 ≠ 0`. -/
 
-/-- The bundled continuous linear map `Pi.compRightL ℝ _ Fin.succ` is `Fin.tail`. -/
-private theorem coe_compRightL_succ {k : ℕ} :
-    ⇑(Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ) = Fin.tail := by
-  ext z i
-  simp [Fin.tail_def]
-
 /-- `z ↦ φ(z₁, …, z_k) z₀` is smooth when `φ` is. -/
 private theorem contDiff_comp_finTail_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ}
     (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) :
     ContDiff ℝ (⊤ : ℕ∞) fun z : Fin (k + 1) → ℝ ↦
       φ (Fin.tail z) * z 0 := by
   have hτ := (Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ).contDiff (n := (⊤ : ℕ∞))
-  rw [coe_compRightL_succ] at hτ
+  rw [Fin.coe_compRightL_succ] at hτ
   exact (hφ.comp hτ).mul (contDiff_apply ℝ _ 0)
 
 /-- The tuple `(h, f₁, …, f_k)` consists of test functions. -/
@@ -375,7 +370,7 @@ theorem Γ_comp_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ
       φ (fun i ↦ f i x) * T.Γ h g x +
         h x * ∑ i, fderiv ℝ φ (fun j ↦ f j x) (Pi.single i 1) * T.Γ (f i) g x := by
   let τ := Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ
-  have hτ : ⇑τ = Fin.tail := coe_compRightL_succ
+  have hτ : ⇑τ = Fin.tail := Fin.coe_compRightL_succ
   have hd (z : Fin (k + 1) → ℝ) : HasFDerivAt (fun z ↦ φ (Fin.tail z) * z 0)
       (φ (Fin.tail z) • ContinuousLinearMap.proj 0 + z 0 • (fderiv ℝ φ (Fin.tail z)).comp τ) z := by
     have hτd := τ.hasFDerivAt (x := z)
