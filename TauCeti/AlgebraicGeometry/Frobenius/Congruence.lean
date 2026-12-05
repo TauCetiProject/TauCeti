@@ -24,9 +24,10 @@ characteristic `p` and point `x : Spec k ⟶ W` annihilating `𝔴`, the formal 
 `∑ i, m i • [Spec (Frob^{a i}) ≫ x ≫ u i]` vanishes (`AlgebraicGeometry.FrobeniusCongruence`).
 
 When `Y ⟶ Spec R` is separated, this field-level relation propagates to every prime quotient
-`T ⧸ 𝔭` of characteristic `p` containing the image of `𝔴` (`cancels_quotient`), via dominance of
-`Spec κ(𝔭) ⟶ Spec (T ⧸ 𝔭)` and `ext_of_isDominant_of_isSeparated`, and then pulls back to any
-characteristic-`p` ring `D` along a map annihilating `𝔭` (`cancels_of_spec_map_comp_eq`).
+`T ⧸ 𝔭` of characteristic `p` containing the image of `𝔴`
+(`FrobeniusCongruence.fiberCancels_quotient`), via dominance of `Spec κ(𝔭) ⟶ Spec (T ⧸ 𝔭)` and
+`ext_of_isDominant_of_isSeparated`, and then pulls back to any characteristic-`p` ring `D` along a
+map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`).
 
 ## Main definitions and results
 
@@ -34,8 +35,8 @@ characteristic-`p` ring `D` along a map annihilating `𝔭` (`cancels_of_spec_ma
   `AlgebraicGeometry.FrobeniusCongruence.postcomp`,
   `AlgebraicGeometry.FrobeniusCongruence.precomp`: Frobenius congruence relations modulo `𝔴 ⊆ R`,
   their defining equivalence, and functoriality in `W` and `Y`.
-* `AlgebraicGeometry.FrobeniusCongruence.cancels_quotient`,
-  `AlgebraicGeometry.FrobeniusCongruence.cancels_of_spec_map_comp_eq`: propagation to prime
+* `AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
+  `AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`: propagation to prime
   quotients `T ⧸ 𝔭` and pullback to characteristic-`p` rings `D` for separated `Y ⟶ Spec R`.
 
 ## References
@@ -51,7 +52,7 @@ characteristic-`p` ring `D` along a map annihilating `𝔭` (`cancels_of_spec_ma
 
 public section
 
-open CategoryTheory AlgebraicGeometry FreeAddCommGroup
+open CategoryTheory AlgebraicGeometry TauCeti
 
 universe u
 
@@ -97,7 +98,7 @@ theorem precomp {W' : Over (Spec R)} {m : I → ℤ} {𝔴 : Set R} {p : ℕ} [F
 /-- **Propagation to prime quotients.** Over a separated `R`-scheme `Y`, a Frobenius congruence
 relation modulo `𝔴` holds already over `T ⧸ 𝔭` for every prime `𝔭` of characteristic `p`
 containing the image of `𝔴`. -/
-theorem cancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ} {u : I → (W ⟶ Y)}
+theorem fiberCancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ} {u : I → (W ⟶ Y)}
     [IsSeparated Y.hom] {𝔴 : Ideal R} (h : FrobeniusCongruence m (𝔴 : Set R) p a u)
     {T : CommRingCat.{u}} (t : Spec T ⟶ W.left) (𝔭 : Ideal T) [𝔭.IsPrime]
     (h𝔴 : 𝔴.map (Spec.preimage (t ≫ W.hom)).hom ≤ 𝔭) [CharP (T ⧸ 𝔭) p] :
@@ -112,10 +113,7 @@ theorem cancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ
     ⟨RingHom.denseRange_comap_of_injective _ 𝔭.injective_algebraMap_quotient_residueField⟩
   have h_kills (r : R) (hr : r ∈ 𝔴) :
       (Spec.preimage ((Spec.map (CommRingCat.ofHom (algebraMap T K)) ≫ t) ≫ W.hom)).hom r = 0 := by
-    have hcomp : Spec.preimage ((Spec.map (CommRingCat.ofHom (algebraMap T K)) ≫ t) ≫ W.hom) =
-        Spec.preimage (t ≫ W.hom) ≫ CommRingCat.ofHom (algebraMap T K) :=
-      Spec.map_injective (by simp [Category.assoc])
-    rw [hcomp]
+    rw [Category.assoc, Spec.preimage_comp, Spec.preimage_map]
     exact (congrArg (algebraMap (T ⧸ 𝔭) K)
       (Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.le_comap_of_map_le h𝔴 hr))).trans (map_zero _)
   let q (l : I) : Spec (CommRingCat.of (T ⧸ 𝔭)) ⟶ Y.left :=
@@ -132,14 +130,13 @@ theorem cancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ
   have h_pull : ι ≫ q i = ι ≫ q i' := by
     simpa only [q, Category.assoc, reassoc_of% frob_comm] using heq
   have h_base : q i ≫ Y.hom = q i' ≫ Y.hom :=
-    ext_of_isDominant_of_isSeparated (Limits.terminal.from (Spec R)) (Limits.terminal.hom_ext _ _)
-      ι (by simpa only [Category.assoc] using congrArg (· ≫ Y.hom) h_pull)
+    ext_of_isDominant ι (by simpa only [Category.assoc] using congrArg (· ≫ Y.hom) h_pull)
   exact ext_of_isDominant_of_isSeparated Y.hom h_base ι h_pull
 
-/-- **Pullback to characteristic-`p` rings.** Under the hypotheses of `cancels_quotient`, if
+/-- **Pullback to characteristic-`p` rings.** Under the hypotheses of `fiberCancels_quotient`, if
 `Spec β ≫ t = x` and `ρ : S →+* D` maps into a characteristic-`p` ring `D` killing `β(𝔮)`, then
 the Frobenius-twisted `D`-points `Spec (Frob^{a i} ∘ ρ) ≫ x ≫ u i` cancel with weights `m`. -/
-theorem cancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ}
+theorem fiberCancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ}
     {u : I → (W ⟶ Y)} [IsSeparated Y.hom] {𝔴 : Ideal R}
     (h : FrobeniusCongruence m (𝔴 : Set R) p a u) {T S : CommRingCat.{u}}
     (t : Spec T ⟶ W.left) (𝔮 : Ideal T) [𝔮.IsPrime]
@@ -160,7 +157,7 @@ theorem cancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a 
       ext r; simp [lift, iterateFrobenius_def, map_pow]
     rw [← hβ]; simp only [Category.assoc, ← Spec.map_comp_assoc, h_ring]
   simp_rw [h_point]
-  exact (h.cancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
+  exact (h.fiberCancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
 
 end FrobeniusCongruence
 
