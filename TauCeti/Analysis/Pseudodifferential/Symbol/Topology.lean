@@ -36,6 +36,8 @@ The main results are:
   the family `TauCeti.Symbol.seminormFamily` of all these seminorms;
 * `TauCeti.Symbol.seminorm_le_of_coefficient_eq_zero`: a symbol vanishing at large frequencies
   has, in every order, seminorms bounded by those in its own order;
+* `TauCeti.Symbol.continuous_of_coefficient_eq_zero`: hence re-reading the values of a continuous
+  linear map, all vanishing at large frequencies, in another order keeps it continuous;
 * `TauCeti.Symbol.continuous_inclusion`, `TauCeti.Symbol.continuous_frequencyDeriv`,
   `TauCeti.Symbol.continuous_spatialDeriv`: order inclusions and derivatives are continuous, with
   the exact seminorm identities `TauCeti.Symbol.seminorm_frequencyDeriv` and
@@ -425,6 +427,21 @@ symbol `a`; in particular so is the value `a(x, ξ)`. -/
 theorem continuous_mixedDeriv (α β : List (Fin n)) (x ξ : CoordinateSpace n) :
     Continuous fun a : Symbol n V W m => mixedDeriv α β a.coefficient x ξ :=
   (mixedDerivCLM n V W m α β x ξ).continuous
+
+/-- **Continuity in a different order.** A linear map `g` into the symbols of order `m'` is
+continuous if each `g e` has the coefficient of `L e`, for a continuous linear map `L` into the
+symbols of order `m` whose values all vanish at frequencies of norm at least `R`. -/
+theorem continuous_of_coefficient_eq_zero {E : Type*} [AddCommGroup E] [Module ℂ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] (L : E →L[ℂ] Symbol n V W m)
+    (g : E →ₗ[ℂ] Symbol n V W m') (hg : ∀ e, (g e).coefficient = (L e).coefficient) {R : ℝ}
+    (hL : ∀ e x ξ, R ≤ ‖ξ‖ → (L e).coefficient (x, ξ) = 0) : Continuous g := by
+  refine WithSeminorms.continuous_of_continuous_comp withSeminorms g fun ⟨K, α, β⟩ => ?_
+  refine Seminorm.continuous_of_le (q := ((1 + R ^ 2) ^ (max (m - m') 0 / 2)).toNNReal •
+    (Symbol.seminorm K α β).comp L.toLinearMap) ?_ fun e => ?_
+  · simpa [Seminorm.coe_comp] using
+      ((withSeminorms.continuous_seminorm (K, α, β)).comp L.continuous).const_smul _
+  · have hC : (0 : ℝ) ≤ (1 + R ^ 2) ^ (max (m - m') 0 / 2) := by positivity
+    simpa [NNReal.smul_def, hC] using seminorm_le_of_coefficient_eq_zero (hg e) (hL e) K α β
 
 open Filter Topology in
 /-- A family `t ↦ F t` of symbols is continuous if every seminorm of `F t - F t₀` is at most a

@@ -170,6 +170,7 @@ variable {m' : ℝ} (k : ℕ) (hk : m' = m - k) (b : ClassicalSymbol n V W m')
 
 /-- After `k + M` terms, the remainder of the inclusion of a classical symbol `b` of order
 `m - k` is the remainder of `b` after `M` terms. -/
+@[simp]
 theorem remainder_inclusion_add (M : ℕ) :
     (inclusion k hk b).remainder χ (k + M) =
       Symbol.inclusion (le_of_eq (by rw [hk]; push_cast; ring)) (b.remainder χ M) :=
@@ -182,6 +183,7 @@ theorem remainder_inclusion_add (M : ℕ) :
 
 /-- Before `k` terms, the remainder of the inclusion of a classical symbol `b` of order `m - k` is
 the full symbol of `b`. -/
+@[simp]
 theorem remainder_inclusion_of_lt {N : ℕ} (hN : N < k) :
     (inclusion k hk b).remainder χ N =
       Symbol.inclusion (by rw [hk]; gcongr) b.toSymbol :=
@@ -192,6 +194,7 @@ theorem remainder_inclusion_of_lt {N : ℕ} (hN : N < k) :
 
 /-- The remainders of the tail `a - χ(ξ) a_m` for the same cutoff are those of `a` after one
 more term. -/
+@[simp]
 theorem remainder_tail (a : ClassicalSymbol n V W m) (N : ℕ) :
     (a.tail χ).remainder χ N =
       Symbol.inclusion (le_of_eq (by push_cast; ring)) (a.remainder χ (N + 1)) :=

@@ -523,29 +523,9 @@ is a symbol of every order `m'`. As such it depends continuously on `a`. -/
 def cutoffSymbolSubCLM :
     HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →L[ℂ] Symbol n V W m' where
   toLinearMap := cutoffSymbolSub m' χ χ'
-  cont := by
-    refine WithSeminorms.continuous_of_continuous_comp Symbol.withSeminorms _
-      fun ⟨K, α, β⟩ => ?_
-    -- The seminorms of order `m'` are bounded by those of order `m` of the same coefficient,
-    -- which are continuous in `a` because the cut-off terms are.
-    let C : NNReal := ⟨(1 + 2 ^ 2) ^ (max (m - m') 0 / 2), by positivity⟩
-    let L : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →L[ℂ]
-      Symbol n V W m := cutoffSymbolCLM χ - cutoffSymbolCLM χ'
-    refine Seminorm.continuous_of_le (q := C • (Symbol.seminorm K α β).comp L.toLinearMap) ?_
-      fun a => ?_
-    · have h := (Symbol.withSeminorms (n := n) (V := V) (W := W) (m := m)).continuous_seminorm
-        (K, α, β)
-      rw [Symbol.seminormFamily_apply] at h
-      rw [FunLike.coe_smul, Seminorm.coe_comp]
-      exact (h.comp L.continuous).const_smul C
-    · rw [Seminorm.comp_apply, Symbol.seminormFamily_apply, smul_apply, Seminorm.comp_apply,
-        NNReal.smul_def, smul_eq_mul]
-      -- Unfolding `C` reduces its coercion to the real constant of the bound below.
-      simp only [C]
-      exact Symbol.seminorm_le_of_coefficient_eq_zero (a := L a) (b := cutoffSymbolSub m' χ χ' a)
-        (by simp [cutoffSymbolSub, L])
-        (fun _ _ hξ => by simpa [L] using
-          coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero χ χ' a hξ) K α β
+  cont := Symbol.continuous_of_coefficient_eq_zero (cutoffSymbolCLM χ - cutoffSymbolCLM χ')
+    (cutoffSymbolSub m' χ χ') (fun a => by simp [cutoffSymbolSub])
+    fun a _ _ hξ => by simpa using coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero χ χ' a hξ
 
 @[simp]
 theorem coefficient_cutoffSymbolSubCLM
