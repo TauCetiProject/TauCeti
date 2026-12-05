@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.BoundaryValue.WeightCrossing
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
+import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic
 
 /-!
 # Free endpoint variables on the trivial strip over a chord
@@ -59,6 +60,18 @@ declarations named below are in the namespace `TauCeti.PathSobolev`.
   of constant strips at the points of the clean intersection: the constant strip at `v ∈ ker B` is
   the free variable `v` at both ends with the zero weighted path, which then lies in the kernel of
   the extended operator (`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`).
+* **The constant strips are the whole kernel, and the extended strip is onto.** Take a `C¹` decay
+  weight `w` whose slope `w'` tends to `∓δ` at `∓∞`, so `λ = w'`, a cutoff `χ 0` equal to `1` near
+  `-∞` and `0` near `+∞`, and `χ 1 = 1 - χ 0`. Then `(ξ, v)` lies in the kernel of the extended
+  trivial strip exactly when `ξ = 0` and `v 0 = v 1`
+  (`familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_zero_iff`): the kernel is
+  the family of constant strips, of dimension `dim (Ψ(1) F₀ ∩ F₁)`
+  (`finrank_ker_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL`). As this is also
+  the index, the extended strip is onto
+  (`surjective_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL`): the trivial strip
+  over a clean intersection is regular in the Morse–Bott sense. These are the strip cases of
+  `TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul` and
+  `TauCeti.WeakDerivStep.surjective_coprod_endTailL_of_forall_isInvertible_sub_smul`.
 
 ## References
 
@@ -216,6 +229,102 @@ theorem index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker
   ring
 
 end Degenerate
+
+section ConstantStrips
+
+variable {δ : ℝ} (hδ : 0 < δ)
+  (hgap : ∀ c ∈ Icc (-δ) δ, c ≠ 0 →
+    Disjoint (F₀.map (↑(dysonSeriesLeft (fun t ↦ S t + c • J.inverse) 1) : X →ₗ[ℝ] X)) F₁)
+  (hw : ContDiff ℝ 1 w) (hbot : Tendsto (deriv w) atBot (𝓝 (-δ)))
+  (htop : Tendsto (deriv w) atTop (𝓝 δ)) {AL : Lp (H1 F₀ F₁ →L[ℝ] Lp X 2 μ₁) ∞ μ₀}
+  (hAL : AL =ᵐ[μ₀] fun s ↦
+    (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) - deriv w s • valueL F₀ F₁)
+  {χ : Fin 2 → ℝ → ℝ} (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hsum : ∀ s, χ 0 s + χ 1 s = 1)
+  (hχbot : ∀ᶠ s in atBot, χ 0 s = 1) (hχtop : ∀ᶠ s in atTop, χ 0 s = 0)
+include hδ hgap hw hbot htop hAL hχ hsum hχbot hχtop
+
+/-- **The kernel of the extended trivial strip at a degenerate chord is the constant strips.** Let
+`B = J (d/dt - A)` be the asymptotic operator of a chord, and let `δ > 0` be smaller than every
+nonzero exceptional weight. Give the trivial strip a decay weight `exp w` with slopes `-δ` at
+`-∞` and `δ` at `∞`, and adjoin the free variables `ker B` at the two ends, through a cutoff `χ 0`
+equal to `1` near `-∞` and `0` near `+∞` and its complement `χ 1 = 1 - χ 0`. Then `(ξ, v)` lies
+in the kernel of the extended operator exactly when `ξ = 0` and `v 0 = v 1`: the kernel is the
+family of constant strips at the points of `ker B`, the clean intersection `Ψ(1) F₀ ∩ F₁`. -/
+theorem familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_zero_iff
+    (hmem : ∀ i, ∀ v ∈ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker,
+      MemLp (endTail w (χ i) (valueL F₀ F₁)
+        (fun _ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) v) 2)
+    (ξ : ↥(WeakDerivStep volume ⊤ 2 ((valueL F₀ F₁).compLpL 2 μ₀)))
+    (v : Fin 2 → ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker) :
+    haveI := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+      hSymm
+    (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).coprod
+        (WeakDerivStep.endTailL w χ (valueL F₀ F₁)
+          (fun _ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) hmem) (ξ, v) = 0 ↔
+      ξ = 0 ∧ v 0 = v 1 :=
+  haveI := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+    hSymm
+  WeakDerivStep.coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul
+    (inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ hSymm) hδ
+    (fun c hc hc0 ↦ (isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff hJinv hdim hA
+      hS c).2 (hgap c hc hc0)) hw hbot htop hAL hχ hsum hχbot
+    hχtop hmem ξ v
+
+/-- **The constant strips at a degenerate chord form the whole kernel.** Under the hypotheses of
+`TauCeti.PathSobolev.familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_zero_iff`,
+the kernel of the extended trivial strip has the dimension of the clean intersection
+`Ψ(1) F₀ ∩ F₁`. -/
+theorem finrank_ker_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL
+    (hmem : ∀ i, ∀ v ∈ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker,
+      MemLp (endTail w (χ i) (valueL F₀ F₁)
+        (fun _ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) v) 2) :
+    haveI := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+      hSymm
+    finrank ℝ ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).coprod
+        (WeakDerivStep.endTailL w χ (valueL F₀ F₁)
+          (fun _ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) hmem)).ker =
+      finrank ℝ ↥(F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X) ⊓ F₁) := by
+  have := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+    hSymm
+  rw [WeakDerivStep.finrank_ker_coprod_endTailL_eq_finrank_ker
+    (inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ hSymm) hδ
+    (fun c hc hc0 ↦ (isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff hJinv hdim hA
+      hS c).2 (hgap c hc hc0)) hw hbot htop hAL hχ hsum hχbot
+    hχtop hmem]
+  -- The kernel of `B = B - 0 ι` has the dimension of `Ψ(1) F₀ ∩ F₁`.
+  have hker := finrank_ker_compLpL_comp_boundaryValueOperator_sub_smul_eq_finrank_map_inf hJ hJinv
+    hF₀ hF₁ hdim hA hS hSymm 0
+  have h0 : (fun t ↦ S t + (0 : ℝ) • J.inverse) = S := funext fun t ↦ by simp
+  have hB : (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) - (0 : ℝ) • valueL F₀ F₁ =
+      (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A) := by
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    rw [sub_apply, smul_apply, zero_smul, sub_zero]
+  rwa [h0, hB] at hker
+
+/-- **The extended trivial strip at a degenerate chord is onto.** Under the hypotheses of
+`TauCeti.PathSobolev.familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_eq_zero_iff`,
+the extended operator is surjective: its index `dim (Ψ(1) F₀ ∩ F₁)`
+(`TauCeti.PathSobolev.index_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL_ker`)
+is the dimension of its kernel, the constant strips, so its cokernel vanishes. The trivial strip
+over a clean intersection is cut out transversally in the Morse–Bott sense. -/
+theorem surjective_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTailL
+    (hmem : ∀ i, ∀ v ∈ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker,
+      MemLp (endTail w (χ i) (valueL F₀ F₁)
+        (fun _ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) v) 2) :
+    haveI := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+      hSymm
+    Function.Surjective ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁)
+      AL).coprod (WeakDerivStep.endTailL w χ (valueL F₀ F₁)
+        (fun _ ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)) hmem)) :=
+  haveI := finiteDimensional_ker_compLpL_comp_boundaryValueOperator hJ hJinv hF₀ hF₁ hdim hA hS
+    hSymm
+  WeakDerivStep.surjective_coprod_endTailL_of_forall_isInvertible_sub_smul
+    (inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ hSymm) hδ
+    (fun c hc hc0 ↦ (isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff hJinv hdim hA
+      hS c).2 (hgap c hc hc0)) hw hbot htop hAL hχ hsum hχbot
+    hχtop hmem isCompactOperator_valueL
+
+end ConstantStrips
 
 end PathSobolev
 
