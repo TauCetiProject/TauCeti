@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Embedding
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BaseChange
 
 /-!
 # Jucys–Murphy elements in the finite Hecke tower
@@ -92,6 +93,19 @@ theorem jucysMurphy_succ (k : ℕ) (hk : k + 1 < n) :
   apply toInfinite_injective R q n
   simp only [map_mul, toInfinite_jucysMurphy, toInfinite_T,
     InfiniteTypeAHeckeAlgebra.jucysMurphy_succ]
+
+/-- Coefficient change preserves the normalized Jucys–Murphy elements, including at
+singular parameters. -/
+@[simp]
+theorem map_jucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ}
+    (h : algebraMap R S q = q') (i : Fin n) :
+    map n h (jucysMurphy q i) = jucysMurphy q' i := by
+  obtain ⟨i, hi⟩ := i
+  induction i with
+  | zero =>
+    let : NeZero n := ⟨by omega⟩
+    simp
+  | succ i ih => simp only [jucysMurphy_succ i hi, map_mul, map_T, ih]
 
 /-- Every finite normalized Jucys–Murphy element is a unit. -/
 theorem isUnit_jucysMurphy (i : Fin n) : IsUnit (jucysMurphy q i) := by
