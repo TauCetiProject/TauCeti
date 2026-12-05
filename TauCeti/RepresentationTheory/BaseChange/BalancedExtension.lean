@@ -308,8 +308,8 @@ theorem balancedExtensionMonoidAlgebraEquiv_tmul (s : K[G]) (p : M) :
 omit [Finite G] in
 /-- The identification of extension of scalars with scalar extension of the
 representation, on the pure tensor `1 ⊗ p`: the balanced tensor `1 ⊗ p` maps to
-`1 ⊗ₜ p`. -/
-@[simp]
+`1 ⊗ₜ p`. This is the `s = 1` case of `balancedExtensionMonoidAlgebraEquiv_tmul`; it is
+deliberately not `@[simp]`, since that rule already rewrites its left-hand side. -/
 theorem balancedExtensionMonoidAlgebraEquiv_one_tmul (p : M) :
     balancedExtensionMonoidAlgebraEquiv K
         (BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K)) (1 : K[G]) p) =
