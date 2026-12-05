@@ -55,6 +55,39 @@ variable {R : Type u} [Ring R] {X Y : TopCat.{v}}
 
 section Constant
 
+-- The degreewise comparison maps are kept as separate definitions so that the identification of
+-- `((constantFunctor X).obj M).obj _` with `M` stays hidden from the proofs of `hom_inv_id`,
+-- `inv_hom_id`, and `naturality` below.
+private def twistedChainsConstantTo (X : TopCat.{v}) (M : ModuleCat.{max v w} R)
+    (n : SimplexCategoryᵒᵖ) :
+    (twistedChains ((constantFunctor X).obj M)).obj n ⟶
+      (TopCat.toSSet.obj X ⋙ (sigmaConst.{v}).obj M).obj n :=
+  twistedChainsDesc ((constantFunctor X).obj M)
+    (fun σ : (TopCat.toSSet.obj X).obj n ↦ Sigma.ι (fun _ ↦ M) σ)
+
+private def twistedChainsConstantFrom (X : TopCat.{v}) (M : ModuleCat.{max v w} R)
+    (n : SimplexCategoryᵒᵖ) :
+    (TopCat.toSSet.obj X ⋙ (sigmaConst.{v}).obj M).obj n ⟶
+      (twistedChains ((constantFunctor X).obj M)).obj n :=
+  Sigma.desc (fun σ : (TopCat.toSSet.obj X).obj n ↦
+    ιTwistedChains ((constantFunctor X).obj M) σ)
+
+@[reassoc]
+private lemma ιTwistedChains_twistedChainsConstantTo (X : TopCat.{v}) (M : ModuleCat.{max v w} R)
+    (n : SimplexCategoryᵒᵖ) (σ : (TopCat.toSSet.obj X).obj n) :
+    ιTwistedChains ((constantFunctor X).obj M) σ ≫ twistedChainsConstantTo X M n =
+      Sigma.ι (fun _ : (TopCat.toSSet.obj X).obj n ↦ M) σ :=
+  ιTwistedChains_twistedChainsDesc ((constantFunctor X).obj M)
+    (fun τ : (TopCat.toSSet.obj X).obj n ↦ Sigma.ι (fun _ ↦ M) τ) σ
+
+@[reassoc]
+private lemma ι_twistedChainsConstantFrom (X : TopCat.{v}) (M : ModuleCat.{max v w} R)
+    (n : SimplexCategoryᵒᵖ) (σ : (TopCat.toSSet.obj X).obj n) :
+    Sigma.ι (fun _ : (TopCat.toSSet.obj X).obj n ↦ M) σ ≫ twistedChainsConstantFrom X M n =
+      ιTwistedChains ((constantFunctor X).obj M) σ :=
+  Sigma.ι_comp_desc
+    (fun τ : (TopCat.toSSet.obj X).obj n ↦ ιTwistedChains ((constantFunctor X).obj M) τ) σ
+
 variable (X) in
 /-- For a constant local coefficient system, twisted chains are the ordinary singular chains. -/
 def twistedChainsConstantIso (M : ModuleCat.{max v w} R) :
@@ -62,20 +95,18 @@ def twistedChainsConstantIso (M : ModuleCat.{max v w} R) :
       TopCat.toSSet.obj X ⋙ (sigmaConst.{v}).obj M :=
   NatIso.ofComponents
     (fun n ↦
-      { hom := twistedChainsDesc ((constantFunctor X).obj M)
-          (fun σ : (TopCat.toSSet.obj X).obj n ↦ Sigma.ι (fun _ ↦ M) σ)
-        inv := Sigma.desc (fun σ : (TopCat.toSSet.obj X).obj n ↦
-          ιTwistedChains ((constantFunctor X).obj M) σ)
+      { hom := twistedChainsConstantTo X M n
+        inv := twistedChainsConstantFrom X M n
         hom_inv_id := twistedChains_hom_ext _ fun σ ↦ by
-          rw [← Category.assoc]
-          erw [ιTwistedChains_twistedChainsDesc, Sigma.ι_comp_desc, Category.comp_id]
+          rw [ιTwistedChains_twistedChainsConstantTo_assoc, Category.comp_id]
+          exact ι_twistedChainsConstantFrom X M n σ
         inv_hom_id := Sigma.hom_ext _ _ fun σ ↦ by
-          erw [← Category.assoc, Sigma.ι_comp_desc, ιTwistedChains_twistedChainsDesc,
-            Category.comp_id] })
+          rw [ι_twistedChainsConstantFrom_assoc]
+          exact (ιTwistedChains_twistedChainsConstantTo X M n σ).trans (Category.comp_id _).symm })
     (fun {m n} α ↦ twistedChains_hom_ext _ fun σ ↦ by
-      dsimp only [Functor.comp_obj, Functor.comp_map, sigmaConst_obj_obj, sigmaConst_obj_map]
-      erw [ιTwistedChains_map_assoc, Category.id_comp, ιTwistedChains_twistedChainsDesc,
-        ← Category.assoc, ιTwistedChains_twistedChainsDesc, Sigma.ι_comp_map', Category.id_comp])
+      rw [ιTwistedChains_map_assoc, ιTwistedChains_twistedChainsConstantTo,
+        ιTwistedChains_twistedChainsConstantTo_assoc]
+      simp [Functor.comp_map, sigmaConst_obj_map, Sigma.ι_comp_map'])
 
 variable (X) in
 /-- In each degree, the comparison of twisted chains with ordinary singular chains carries the
@@ -87,8 +118,7 @@ lemma ιTwistedChains_twistedChainsConstantIso_hom_app (M : ModuleCat.{max v w} 
     (n : SimplexCategoryᵒᵖ) (σ : (TopCat.toSSet.obj X).obj n) :
     ιTwistedChains ((constantFunctor X).obj M) σ ≫ (twistedChainsConstantIso X M).hom.app n =
       Sigma.ι (fun _ : (TopCat.toSSet.obj X).obj n ↦ M) σ :=
-  ιTwistedChains_twistedChainsDesc ((constantFunctor X).obj M)
-    (fun τ : (TopCat.toSSet.obj X).obj n ↦ Sigma.ι (fun _ ↦ M) τ) σ
+  ιTwistedChains_twistedChainsConstantTo X M n σ
 
 variable (X) in
 /-- In each degree, the inverse of the comparison of twisted chains with ordinary singular chains
@@ -99,8 +129,7 @@ lemma ι_twistedChainsConstantIso_inv_app (M : ModuleCat.{max v w} R)
     Sigma.ι (fun _ : (TopCat.toSSet.obj X).obj n ↦ M) σ ≫
         (twistedChainsConstantIso X M).inv.app n =
       ιTwistedChains ((constantFunctor X).obj M) σ :=
-  Sigma.ι_comp_desc
-    (fun τ : (TopCat.toSSet.obj X).obj n ↦ ιTwistedChains ((constantFunctor X).obj M) τ) σ
+  ι_twistedChainsConstantFrom X M n σ
 
 variable (X) in
 /-- The comparison of twisted chains with ordinary singular chains is natural in the coefficient
