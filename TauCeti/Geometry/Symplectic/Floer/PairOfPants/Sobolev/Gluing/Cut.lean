@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
-import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
@@ -526,7 +526,7 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small {q : Pun
       CylinderSobolev.H1 V :=
     (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ).comp
       ((endRestrictL q).comp (ContinuousLinearMap.fst ℝ _ (S₁ × S₂))) with hydef
-  refine ContinuousLinearMap.finiteDimensional_and_finrank_ker_le_of_cut _ _ _
+  refine LinearMap.finiteDimensional_and_finrank_ker_le_of_cut _ _ _
     ((ContinuousLinearMap.fst ℝ _ _ - (farEndTransfer q).comp y).prod
       ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)))
     (((translate 2 (CylinderSobolev.testSection V)

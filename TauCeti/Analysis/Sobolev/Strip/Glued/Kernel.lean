@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.Glued.GluingMap
 
-import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
 # The stabilized kernel of glued operators over the strip
@@ -460,8 +460,10 @@ private theorem finiteDimensional_and_finrank_ker_le {M₁ M₂ : ℝ × ℝ →
   have hr₂ := ContinuousLinearMap.rightInverse_of_comp hQ₂
   clear_value A₁ A₂ A c₁ c₂
   -- Projecting the cut pieces to the kernels of the pieces is injective on the kernel of `A`.
-  exact ContinuousLinearMap.finiteDimensional_and_finrank_ker_le_of_cut A A₁ A₂ c₁ c₂ hr₁ hr₂
-    fun v hv h₁ h₂ ↦ hzero v hv (by rwa [hc₁] at h₁) (by rwa [hc₂] at h₂)
+  refine LinearMap.finiteDimensional_and_finrank_ker_le_of_cut A.toLinearMap A₁.toLinearMap
+    A₂.toLinearMap c₁ c₂ (Q₁ := Q₁) (Q₂ := Q₂) hr₁ hr₂ fun v hv h₁ h₂ ↦ hzero v hv ?_ ?_
+  · rwa [ContinuousLinearMap.coe_coe, hc₁] at h₁
+  · rwa [ContinuousLinearMap.coe_coe, hc₂] at h₂
 
 /-- The pregluing `β f₁(· + R, ·) + (1 - β) f₂(· - R, ·)` controls `f₁` up to its part on
 `s ≥ R` and `f₂` up to its part on `s ≤ -R / 2`, the parts that the cutoffs move beyond the neck. -/
