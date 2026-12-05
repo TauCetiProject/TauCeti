@@ -32,11 +32,6 @@ namespace TauCeti
 
 variable {G : ℂ → ℂ} {S : ℝ}
 
-/-- A function continuous on the closed upper half-plane is continuous on the real axis. -/
-private theorem continuous_comp_ofReal_of_continuousOn (hc : ContinuousOn G {z : ℂ | 0 ≤ z.im}) :
-    Continuous fun x : ℝ ↦ G x :=
-  hc.comp_continuous continuous_ofReal fun _ ↦ by simp
-
 /-- **Poisson representation with continuous boundary values.** If `G` is bounded and holomorphic
 on the open upper half-plane and continuous on the closed one, with `Im G ≥ 0` on the real axis,
 then `Im G(z) = P[Im G(x) dx](z)` on the upper half-plane. -/
@@ -52,7 +47,7 @@ theorem im_eq_upperHalfPlanePoissonIntegral_withDensity_of_continuousOn
   have hint := integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun hG hS
   rw [hb] at hrep hint
   have hm : AEMeasurable fun x : ℝ ↦ (G x).im :=
-    (continuous_im.comp (continuous_comp_ofReal_of_continuousOn hc)).aemeasurable
+    (continuous_im.comp (hc.comp_continuous continuous_ofReal fun _ ↦ by simp)).aemeasurable
   rw [hrep, im_upperHalfPlanePoissonIntegralFun hint, upperHalfPlanePoissonIntegral_def,
     TauCeti.MeasureTheory.integral_withDensity_ofReal hm (.of_forall hpos)]
   simp_rw [smul_eq_mul, mul_comm]

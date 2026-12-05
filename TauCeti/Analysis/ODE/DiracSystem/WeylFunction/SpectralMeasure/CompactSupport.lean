@@ -100,17 +100,6 @@ theorem im_diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0
       (fun x ↦ (him x).symm ▸ by positivity) hz]
   simp_rw [him]
 
-/-- If `q` vanishes almost everywhere on `(T, ∞)`, so does `-q`. -/
-private theorem ae_neg_eq_zero_of_ae_eq_zero {T : ℝ} (h : ∀ᵐ u, u ∈ Ioi T → q u = 0) :
-    ∀ᵐ u, u ∈ Ioi T → (-q) u = 0 :=
-  h.mono fun u hu hu' ↦ by simp [hu hu']
-
-/-- On the real axis, `‖E_{-q}(t, x)‖ = ‖E~_q(t, x)‖`. -/
-private theorem norm_diracHermiteBiehler_neg_potential (hq : LocallyIntegrableOn q (Ici 0))
-    (ht : 0 ≤ t) (x : ℝ) :
-    ‖diracHermiteBiehler (-q) t x‖ = ‖diracHermiteBiehlerDirichlet q t x‖ := by
-  rw [diracHermiteBiehler_neg_potential hq ht, norm_mul, norm_I, one_mul]
-
 /-- **The Dirichlet spectral measure of a compactly supported potential.** If `q` is locally
 integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)` for some `T ≥ 0`, then
 `Im(-1 / m) = P[dx / |E~(T, x)|²]` on the upper half-plane. -/
@@ -120,7 +109,7 @@ theorem im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn 
       (volume.withDensity fun x : ℝ ↦
         ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹) z := by
   rw [← diracWeylFunction_neg_potential hq hz,
-    im_diracWeylFunction_eq_of_ae_eq_zero hq.neg hT (ae_neg_eq_zero_of_ae_eq_zero h) hz]
+    im_diracWeylFunction_eq_of_ae_eq_zero hq.neg hT (h.mono fun u hu hu' ↦ by simp [hu hu']) hz]
   simp_rw [norm_diracHermiteBiehler_neg_potential hq hT]
 
 /-- **`μ_q = dx / |E(T, x)|²` for a compactly supported potential.** If `q` is locally integrable
@@ -144,7 +133,8 @@ theorem diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
       volume.withDensity fun x : ℝ ↦
         ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
   rw [← diracSpectralMeasure_neg_potential hq,
-    diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hq.neg hT (ae_neg_eq_zero_of_ae_eq_zero h)]
+    diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hq.neg hT
+      (h.mono fun u hu hu' ↦ by simp [hu hu'])]
   simp_rw [norm_diracHermiteBiehler_neg_potential hq hT]
 
 end TauCeti
