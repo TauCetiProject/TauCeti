@@ -64,6 +64,15 @@ private theorem pow_dvd_iff_of_affineBlowup_fraction [NoZeroDivisors I.Associate
       Subalgebra.coe_algebraMap]
     exact hv.symm
 
+/-- On the blowup chart of an order-one nonzerodivisor, the image of an element of `R` is
+divisible by the `m`th power of the exceptional parameter exactly when the element lies in
+`I ^ m`, provided the associated graded ring of the center has no zero divisors. -/
+theorem pow_dvd_algebraMap_affineBlowup_iff [NoZeroDivisors I.AssociatedGraded]
+    (ha : a ∈ I) (ha₂ : a ∉ I ^ 2) (haReg : IsLeftRegular a) (m : ℕ) (f : R) :
+    e ^ m ∣ algebraMap R B f ↔ f ∈ I ^ m := by
+  simpa using pow_dvd_iff_of_affineBlowup_fraction (S := S) ha ha₂ haReg
+    (m := m) (n := 0) (z := algebraMap R B f) (by simp)
+
 /-- On the blowup chart of an order-one nonzerodivisor, the exceptional parameter is prime
 when the associated graded ring of the center has no zero divisors. -/
 theorem prime_algebraMap_affineBlowup [NoZeroDivisors I.AssociatedGraded]
