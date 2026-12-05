@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Descent.Affine
 public import TauCeti.AlgebraicGeometry.Descent.Gluing
-public import TauCeti.AlgebraicGeometry.Descent.Open
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 
 /-!
