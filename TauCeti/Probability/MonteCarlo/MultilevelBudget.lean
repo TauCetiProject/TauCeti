@@ -165,30 +165,26 @@ theorem multilevel_cost_ge_and_optimal {ι : Type*} (V C : ι → ℝ) {s : Fins
     let N (l : ι) := (ε ^ 2)⁻¹ * √(V l / C l) * S
     have hN (l) (hl : l ∈ s) : 0 < N l :=
       mul_pos (mul_pos (inv_pos.2 he) (sqrt_pos.2 (div_pos (hV l hl) (hC l hl)))) hS
+    have hscale (l) (hl : l ∈ s) : √(V l / C l) * C l = √(V l * C l) := by
+      rw [sqrt_div (hV l hl).le, sqrt_mul (hV l hl).le]
+      field_simp [(sqrt_pos.2 (hC l hl)).ne'];
+        linear_combination -√(V l) * sq_sqrt (hC l hl).le
     refine ⟨N, fun _ _ => rfl, hN, ?_, ?_⟩
     · calc
         ∑ l ∈ s, V l / N l = ∑ l ∈ s, (ε ^ 2 / S) * √(V l * C l) := by
           refine sum_congr rfl fun l hl => (div_eq_iff (hN l hl).ne').2 ?_
           have hprod : √(V l / C l) * √(V l * C l) = V l := by
-            rw [sqrt_div (hV l hl).le, sqrt_mul (hV l hl).le]
-            calc
-              _ = (√(V l) * √(V l)) * (√(C l) / √(C l)) := by ring
-              _ = V l := by rw [div_self (sqrt_pos.2 (hC l hl)).ne', mul_one,
-                mul_self_sqrt (hV l hl).le]
-          calc
-            V l = (ε ^ 2 / S * S * (ε ^ 2)⁻¹) * (√(V l / C l) * √(V l * C l)) := by
-              rw [div_mul_cancel₀ _ hS.ne', mul_inv_cancel₀ he.ne', one_mul, hprod]
-            _ = (ε ^ 2 / S * √(V l * C l)) * N l := by dsimp [N]; ring
+            rw [← hscale l hl, ← mul_assoc, mul_self_sqrt (div_pos (hV l hl) (hC l hl)).le]
+            field_simp [(hC l hl).ne']
+          simp only [N]
+          field_simp [hS.ne', hε]; linear_combination -hprod
         _ = ε ^ 2 := by rw [← mul_sum, ← hSdef, div_mul_cancel₀ _ hS.ne']
     · calc
         ∑ l ∈ s, N l * C l = ∑ l ∈ s, ((ε ^ 2)⁻¹ * S) * √(V l * C l) := by
           refine sum_congr rfl fun l hl => ?_
-          have hscale : √(V l / C l) * C l = √(V l * C l) := by
-            rw [sqrt_div (hV l hl).le, sqrt_mul (hV l hl).le, div_mul_eq_mul_div,
-              mul_div_assoc, div_sqrt]
-          calc
-            N l * C l = ((ε ^ 2)⁻¹ * S) * (√(V l / C l) * C l) := by dsimp [N]; ring
-            _ = _ := by rw [hscale]
+          rw [← hscale l hl]
+          simp only [N]
+          ring
         _ = (ε ^ 2)⁻¹ * S ^ 2 := by rw [← mul_sum, ← hSdef]; ring
 
 /-- **Multilevel sample sizes.** Let `ε > 0`, let `L` be a finest level, and let the level
