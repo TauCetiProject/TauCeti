@@ -42,7 +42,9 @@ Combining those general results with Čech comparison along the affine morphism 
   (`AlgebraicGeometry.Scheme.IsCurveOver.of_isModification`). By Japanese finiteness over fields,
   the normalization of `X` in `k(X)` is finite over `X`, regular
   (`AlgebraicGeometry.Scheme.IsCurveOver.isRegular_normalization`), and a curve over `k`
-  (`AlgebraicGeometry.Scheme.IsCurveOver.isCurveOver_normalization`).
+  (`AlgebraicGeometry.Scheme.IsCurveOver.isCurveOver_normalization`); so every curve over `k` is
+  a finite scheme-theoretically dominant modification of a regular curve
+  (`AlgebraicGeometry.Scheme.exists_isRegular_isModification_of_isCurveOver`).
 * **Unconditional vanishing and finiteness of structure-sheaf cohomology on singular curves**:
   transferring Grothendieck vanishing and finiteness from the regular normalization `X^ν` along the
   long exact sequence shows that `Hⁿ(X, 𝒪_X) = 0` for `n ≥ 2` and `dim_k Hⁿ(X, 𝒪_X) < ∞` for all
@@ -130,7 +132,7 @@ end ResolutionOfCurves
 
 /-- Every curve `X` over a field `k` admits a finite, scheme-theoretically dominant `k`-modification
 from a regular curve over `k`, namely its normalization in `k(X)`. -/
-private theorem exists_isRegular_isModification_of_isCurveOver (k : Type u) [Field k]
+theorem exists_isRegular_isModification_of_isCurveOver (k : Type u) [Field k]
     {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k] :
     ∃ (Y : Scheme.{u}) (_ : Y.Over (Spec (.of k))) (_ : Y.IsCurveOver k) (_ : IsRegular Y)
       (ν : Y ⟶ X), ν.IsOver (Spec (.of k)) ∧ IsFinite ν ∧ IsModification ν ∧

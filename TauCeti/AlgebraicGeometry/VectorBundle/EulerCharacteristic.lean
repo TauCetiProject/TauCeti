@@ -37,6 +37,7 @@ change in the degree of `E`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardIsoBiproduct`: `E ⊗ f_* G ≅ (f_* G)^{⊕r}`.
 * `AlgebraicGeometry.Scheme.Hom.eulerCharBelow_tensor_pushforward`:
   `χ(X, E ⊗ f_* G) = r · χ(X, f_* G)` for every truncation degree, with no finiteness hypothesis.
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`:
@@ -61,20 +62,20 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Z : Scheme.{u}} (f : Z ⟶ X) [IsAffine Z] [Finite (MaximalSpectrum Γ(Z, ⊤))]
 
-/-- **Twisting by a vector bundle multiplies the Euler characteristic by the rank.** Let `Z` be
-an affine scheme with finitely many closed points, `f : Z ⟶ X` a morphism and `E` a vector bundle
-of constant rank `r` on `X`. For every sheaf of modules `G` on `Z`, the truncated Euler
-characteristic over `k` satisfies `χ(X, E ⊗ f_* G) = r · χ(X, f_* G)`: the pullback of `E` to the
-semilocal scheme `Z` is trivial, so `E ⊗ f_* G ≅ (f_* G)^r` by the projection formula. -/
-theorem eulerCharBelow_tensor_pushforward (k : Type u) [Field k] [X.Over (Spec (.of k))] {r : ℕ}
-    (E : FiniteLocallyFreeSheaf.FixedRank X r) (G : Z.Modules) (n : ℕ) :
-    eulerCharBelow k X (E.obj.obj ⊗ (pushforward f).obj G) n =
-      r * eulerCharBelow k X ((pushforward f).obj G) n := by
+/-- **Twisting a direct image from a semilocal affine scheme by a vector bundle.** Let `Z` be an
+affine scheme with finitely many closed points, `f : Z ⟶ X` a morphism and `E` a vector bundle of
+constant rank `r` on `X`. For every sheaf of modules `G` on `Z`, `E ⊗ f_* G ≅ (f_* G)^{⊕r}`,
+through the projection formula `E ⊗ f_* G ≅ f_* (f^* E ⊗ G)` and a chosen trivialization
+`f^* E ≅ 𝒪_Z^r` of the pullback of `E` to the semilocal scheme `Z`; the isomorphism depends on that
+choice. -/
+noncomputable def tensorPushforwardIsoBiproduct {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank X r)
+    (G : Z.Modules) :
+    E.obj.obj ⊗ (pushforward f).obj G ≅ ⨁ fun _ : Fin r ↦ (pushforward f).obj G :=
   have : HasBiproduct (C := Z.Modules) fun _ : ULift.{u} (Fin r) ↦ G :=
     HasBiproduct.of_hasCoproduct _
   -- `f^* E ≅ 𝒪_Z^r`, so `f^* E ⊗ G ≅ G ⊗ 𝒪_Z^r ≅ G^{⊕r}`.
-  obtain ⟨e⟩ := FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine
-    ((FiniteLocallyFreeSheaf.FixedRank.pullback f).obj E)
+  let e := (FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine
+    ((FiniteLocallyFreeSheaf.FixedRank.pullback f).obj E)).some
   let e₁ : ((FiniteLocallyFreeSheaf.pullback f).obj E.obj).obj ≅
       SheafOfModules.free (R := Z.ringCatSheaf) (ULift.{u} (Fin r)) :=
     eqToIso (congrArg (·.obj) (FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj f E).symm) ≪≫
@@ -92,11 +93,20 @@ theorem eulerCharBelow_tensor_pushforward (k : Type u) [Field k] [X.Over (Spec (
       biproduct.whiskerEquiv (f := fun _ : ULift.{u} (Fin r) ↦ G)
         (g := fun _ : Fin r ↦ G) Equiv.ulift fun _ ↦ Iso.refl _
   -- The projection formula, then `f_*` preserving the finite biproduct.
-  let e₃ : E.obj.obj ⊗ (pushforward f).obj G ≅ ⨁ fun _ : Fin r ↦ (pushforward f).obj G :=
-    (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E.obj).app G ≪≫
-      (pushforward f).mapIso e₂ ≪≫
-      (pushforward f).mapBiproduct _
-  rw [eulerCharBelow_congr k e₃, eulerCharBelow_biproduct_const, Fintype.card_fin]
+  (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E.obj).app G ≪≫
+    (pushforward f).mapIso e₂ ≪≫ (pushforward f).mapBiproduct _
+
+/-- **Twisting by a vector bundle multiplies the Euler characteristic by the rank.** Let `Z` be
+an affine scheme with finitely many closed points, `f : Z ⟶ X` a morphism and `E` a vector bundle
+of constant rank `r` on `X`. For every sheaf of modules `G` on `Z`, the truncated Euler
+characteristic over `k` satisfies `χ(X, E ⊗ f_* G) = r · χ(X, f_* G)`: the pullback of `E` to the
+semilocal scheme `Z` is trivial, so `E ⊗ f_* G ≅ (f_* G)^r` by the projection formula. -/
+theorem eulerCharBelow_tensor_pushforward (k : Type u) [Field k] [X.Over (Spec (.of k))] {r : ℕ}
+    (E : FiniteLocallyFreeSheaf.FixedRank X r) (G : Z.Modules) (n : ℕ) :
+    eulerCharBelow k X (E.obj.obj ⊗ (pushforward f).obj G) n =
+      r * eulerCharBelow k X ((pushforward f).obj G) n := by
+  rw [eulerCharBelow_congr k (f.tensorPushforwardIsoBiproduct E G),
+    eulerCharBelow_biproduct_const, Fintype.card_fin]
 
 end AlgebraicGeometry.Scheme.Hom
 
