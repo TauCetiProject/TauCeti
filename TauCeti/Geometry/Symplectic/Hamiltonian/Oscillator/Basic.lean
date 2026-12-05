@@ -55,6 +55,7 @@ theorem oscillatorEvolution_zero (x : ℝ × ℝ) : oscillatorEvolution 0 x = x 
   simp [oscillatorEvolution_apply]
 
 /-- Evolution for a quarter period is the quarter turn `(q, p) ↦ (p, -q)`. -/
+@[simp]
 theorem oscillatorEvolution_pi_div_two_apply (x : ℝ × ℝ) :
     oscillatorEvolution (Real.pi / 2) x = (x.2, -x.1) := by
   simp [oscillatorEvolution_apply]

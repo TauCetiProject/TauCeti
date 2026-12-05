@@ -90,7 +90,7 @@ theorem quarterTurn_snd_apply_one (z : CotangentBundle 𝓘(ℝ) ℝ) :
 /-- The quarter turn is the evolution of the harmonic oscillator for a quarter period. -/
 theorem lineDiffeomorph_quarterTurn_eq_oscillatorEvolution (z : CotangentBundle 𝓘(ℝ) ℝ) :
     lineDiffeomorph ℝ (quarterTurn z) = oscillatorEvolution (π / 2) (lineDiffeomorph ℝ z) := by
-  simp [oscillatorEvolution_pi_div_two_apply]
+  simp
 
 /-- The square of the quarter turn is `-id`: it sends the covector with coordinates `(q, p)` to the
 one with coordinates `(-q, -p)`. -/
@@ -110,7 +110,7 @@ theorem lineDiffeomorph_quarterTurn_iterate (n : ℕ) (z : CotangentBundle 𝓘(
 theorem quarterTurn_iterate_four : quarterTurn^[4] = id := by
   funext z
   rw [← EmbeddingLike.apply_eq_iff_eq (lineDiffeomorph ℝ), lineDiffeomorph_quarterTurn_iterate, id]
-  simp [iterate_succ_apply', oscillatorEvolution_pi_div_two_apply]
+  simp [iterate_succ_apply']
 
 /-- The only fixed point of the quarter turn is the origin of `T*ℝ`. -/
 theorem isFixedPt_quarterTurn_iff {z : CotangentBundle 𝓘(ℝ) ℝ} :
