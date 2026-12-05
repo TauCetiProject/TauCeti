@@ -11,8 +11,8 @@ public import TauCeti.Combinatorics.Additive.GeneralizedProgression
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Ring.GeomSum
-import Mathlib.Analysis.Complex.Basic
 import Mathlib.Data.Fintype.Lattice
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Lacunary sequences and symmetric progressions
