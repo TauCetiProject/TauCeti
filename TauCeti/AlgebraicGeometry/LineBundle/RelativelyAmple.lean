@@ -190,8 +190,7 @@ private theorem isAmple_pullback_morphismRestrict_preimage_ι_iff {f : X ⟶ S}
     (LineBundleClass.pullback ((f ∣_ U) ⁻¹ᵁ V).ι
         (LineBundleClass.pullback (f ⁻¹ᵁ U).ι a)).IsAmple ↔
       (LineBundleClass.pullback (f ⁻¹ᵁ (U.ι ''ᵁ V)).ι a).IsAmple := by
-  rw [pullback_comp, isAmple_pullback_iff_of_isOpenImmersion, Scheme.Hom.opensRange_comp,
-    Scheme.Opens.opensRange_ι, image_morphismRestrict_preimage]
+  rw [isAmple_pullback_ι_pullback_ι_iff, image_morphismRestrict_preimage]
 
 /-- **Relative ampleness can be checked on one affine open cover of the base.** If the affine opens
 `V i` cover `S`, then `a` is relatively ample for `f` exactly when its restriction to every
@@ -200,31 +199,25 @@ theorem isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen {f : X ⟶ S} {a : 
     {ι : Type*} (V : ι → S.Opens) (hV : ⨆ i, V i = ⊤) (hVa : ∀ i, IsAffineOpen (V i)) :
     a.IsRelativelyAmple f ↔ ∀ i, (pullback (f ⁻¹ᵁ V i).ι a).IsAmple := by
   refine ⟨fun h i ↦ h.isAmple_pullback (V i) (hVa i), fun h ↦ ⟨fun W hW ↦ ?_⟩⟩
-  -- Cover `f⁻¹ W` by finitely many basic opens of pulled-back functions on each of which `a` is
-  -- ample, and glue by `IsAmple.of_iSup_basicOpen_eq_top`.
-  -- Every point of `W` lies in a basic open of `W` that is also a basic open of some `V i`.
-  have hpt (s : W) : ∃ (r : Γ(S, W)) (i : ι) (r' : Γ(S, V i)),
-      S.basicOpen r = S.basicOpen r' ∧ (s : S) ∈ S.basicOpen r := by
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hV.symm ▸ Opens.mem_top (s : S) : (s : S) ∈ ⨆ i, V i)
-    obtain ⟨r, r', e, hs⟩ := exists_basicOpen_le_affine_inter hW (hVa i) s ⟨s.property, hi⟩
-    exact ⟨r, i, r', e, hs⟩
-  choose r i r' hrr' hr using hpt
-  -- Finitely many of these basic opens cover `W`.
-  obtain ⟨t, ht⟩ := hW.isCompact.elim_finite_subcover (fun s : W ↦ (S.basicOpen (r s) : Set S))
-    (fun s ↦ (S.basicOpen (r s)).isOpen) fun s hs ↦ Set.mem_iUnion.mpr ⟨⟨s, hs⟩, hr ⟨s, hs⟩⟩
-  -- Their preimages in `f⁻¹ W` are the basic opens of the pulled-back functions.
-  let G : t → Γ(f ⁻¹ᵁ W, ⊤) := fun s ↦ (f ⁻¹ᵁ W).topIso.inv (f.app W (r s))
-  have himage (s : t) : (f ⁻¹ᵁ W).ι ''ᵁ (f ⁻¹ᵁ W).toScheme.basicOpen (G s) =
-      f ⁻¹ᵁ S.basicOpen (r s) := by
-    rw [Scheme.Opens.ι_image_basicOpen_topIso_inv, Scheme.preimage_basicOpen]
-  refine IsAmple.of_iSup_basicOpen_eq_top G (top_unique fun y _ ↦ ?_) fun s ↦ ?_
-  · obtain ⟨s, hs, hy⟩ := Set.mem_iUnion₂.mp (ht (show f y.val ∈ (W : Set S) from y.property))
-    refine Opens.mem_iSup.mpr ⟨⟨s, hs⟩, ?_⟩
-    rw [← (f ⁻¹ᵁ W).ι.preimage_image_eq ((f ⁻¹ᵁ W).toScheme.basicOpen _), himage]
-    exact hy
-  · rw [pullback_comp, isAmple_pullback_iff_of_isOpenImmersion, Scheme.Hom.opensRange_comp,
-      Scheme.Opens.opensRange_ι, himage, hrr', Scheme.preimage_basicOpen]
-    exact (h (i s)).pullback_basicOpen_ι (f.app (V (i s)) (r' s))
+  refine of_affine_open_cover (P := fun W ↦ (pullback (f ⁻¹ᵁ W.val).ι a).IsAmple)
+    (fun i ↦ ⟨V i, hVa i⟩) hV ⟨W, hW⟩ ?_ ?_ h
+  · intro U r hU
+    rw [Scheme.affineBasicOpen_coe, Scheme.preimage_basicOpen]
+    exact hU.pullback_basicOpen_ι (f.app U r)
+  · intro U s hs h
+    let G : s → Γ(f ⁻¹ᵁ U.val, ⊤) := fun r ↦ (f ⁻¹ᵁ U.val).topIso.inv (f.app U r)
+    have himage (r : s) : (f ⁻¹ᵁ U.val).ι ''ᵁ (f ⁻¹ᵁ U.val).toScheme.basicOpen (G r) =
+        f ⁻¹ᵁ S.basicOpen r.val := by
+      rw [Scheme.Opens.ι_image_basicOpen_topIso_inv, Scheme.preimage_basicOpen]
+    refine IsAmple.of_iSup_basicOpen_eq_top G ?_ fun r ↦ ?_
+    · apply (f ⁻¹ᵁ U.val).ι.image_injective
+      dsimp only
+      rw [Scheme.Hom.image_iSup, Scheme.Opens.ι_image_top]
+      simp_rw [himage]
+      rw [← Scheme.Hom.preimage_iSup]
+      exact congrArg (f ⁻¹ᵁ ·) (U.property.iSup_basicOpen_eq_self_iff.mpr hs)
+    · rw [isAmple_pullback_ι_pullback_ι_iff, himage]
+      exact h r
 
 /-- **Relative ampleness restricts to open subschemes of the base.** If `a` is relatively ample
 for `f`, then for every open `U` of `S` the restriction of `a` to `f⁻¹ U` is relatively ample for
@@ -244,14 +237,17 @@ theorem isRelativelyAmple_iff_of_iSup_eq_top {f : X ⟶ S} {a : LineBundleClass 
   refine ⟨fun h i ↦ h.morphismRestrict (U i), fun h ↦ ?_⟩
   -- The images in `S` of the affine opens of the `U i` form an affine open cover of `S`.
   let V : (Σ i, (U i).toScheme.affineOpens) → S.Opens := fun p ↦ (U p.1).ι ''ᵁ p.2
-  refine (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen V (top_unique fun s _ ↦ ?_)
+  have hV : ⨆ p, V p = ⊤ := by
+    simp only [V, iSup_sigma]
+    calc
+      _ = ⨆ i, U i := iSup_congr fun i ↦ by
+        rw [← (U i).ι.image_iSup (fun W : (U i).toScheme.affineOpens ↦ W.val),
+          iSup_affineOpens_eq_top, Scheme.Opens.ι_image_top]
+      _ = ⊤ := hU
+  exact (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen V hV
     fun p ↦ p.2.property.image_of_isOpenImmersion _).mpr fun p ↦
       isAmple_pullback_morphismRestrict_preimage_ι_iff _ _ |>.mp
         ((h p.1).isAmple_pullback p.2 p.2.property)
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU.symm ▸ Opens.mem_top s : s ∈ ⨆ i, U i)
-  obtain ⟨W, hW, hsW, -⟩ := Opens.isBasis_iff_nbhd.mp
-    (U i).toScheme.isBasis_affineOpens (Opens.mem_top (⟨s, hi⟩ : U i))
-  exact Opens.mem_iSup.mpr ⟨⟨i, ⟨W, hW⟩⟩, ⟨s, hi⟩, hsW, rfl⟩
 
 /-- **Relative ampleness is stable under base change.** Given a pullback square of schemes with
 `f' : X' ⟶ S'` the base change of `f : X ⟶ S` along `g : S' ⟶ S` and `g' : X' ⟶ X` the projection,
@@ -266,7 +262,7 @@ theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : 
       fun ⟨V, W, hWV⟩ ↦ ?_
   · obtain ⟨V, hV, hsV, -⟩ := Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens (Opens.mem_top (g s))
     obtain ⟨W, hW, hsW, hWV⟩ := Opens.isBasis_iff_nbhd.mp S'.isBasis_affineOpens
-      (show s ∈ g ⁻¹ᵁ V from hsV)
+      (g.mem_preimage.mpr hsV)
     exact Opens.mem_iSup.mpr ⟨⟨⟨V, hV⟩, ⟨W, hW⟩, hWV⟩, hsW⟩
   -- The preimage of `W` in `X'` maps to the preimage of `V` in `X` by the base change of the
   -- morphism `W ⟶ V` of affine schemes, an affine morphism, along which ampleness pulls back.

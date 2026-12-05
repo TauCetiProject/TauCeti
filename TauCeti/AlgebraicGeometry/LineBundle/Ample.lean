@@ -383,14 +383,22 @@ theorem isAmple_pullback_iff_of_isOpenImmersion {Y : Scheme.{u}} (j : Y ⟶ X) [
   rw [← isAmple_pullback_iff_of_isIso (IsOpenImmersion.isoOfRangeEq j _ e).hom
     (pullback j.opensRange.ι a), pullback_comp, IsOpenImmersion.isoOfRangeEq_hom_fac]
 
+/-- Restricting a line-bundle class to an open `U` and then to an open `V` of `U` is ample
+exactly when its restriction to the image of `V` in the ambient scheme is ample. -/
+theorem isAmple_pullback_ι_pullback_ι_iff {a : LineBundleClass X}
+    (U : X.Opens) (V : U.toScheme.Opens) :
+    (pullback V.ι (pullback U.ι a)).IsAmple ↔
+      (pullback (U.ι ''ᵁ V).ι a).IsAmple := by
+  rw [pullback_comp, isAmple_pullback_iff_of_isOpenImmersion, Scheme.Hom.opensRange_comp,
+    Scheme.Opens.opensRange_ι]
+
 /-- **Ampleness restricts to basic opens.** If `a` is ample on an open subscheme `U` of `X`, then
 it is ample on the basic open `X_r` of every regular function `r` on `U`. -/
 theorem IsAmple.pullback_basicOpen_ι {U : X.Opens} {a : LineBundleClass X}
     (h : (LineBundleClass.pullback U.ι a).IsAmple) (r : Γ(X, U)) :
     (LineBundleClass.pullback (X.basicOpen r).ι a).IsAmple := by
   have h' := h.pullback (U.toScheme.basicOpen (U.topIso.inv r)).ι
-  rwa [pullback_comp, isAmple_pullback_iff_of_isOpenImmersion, Scheme.Hom.opensRange_comp,
-    Scheme.Opens.opensRange_ι, Scheme.Opens.ι_image_basicOpen_topIso_inv] at h'
+  rwa [isAmple_pullback_ι_pullback_ι_iff, Scheme.Opens.ι_image_basicOpen_topIso_inv] at h'
 
 /-- On a quasi-compact quasi-separated scheme `X`, if `a` is ample on the basic open `X_g` of a
 global function `g`, then every point of `X_g` lies in an affine nonvanishing locus of a global
