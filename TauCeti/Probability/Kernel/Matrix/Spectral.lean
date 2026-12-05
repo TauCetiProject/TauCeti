@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 
 /-!
 # The spectral decomposition of a reversible transition matrix
@@ -34,6 +35,10 @@ for all times `t`. One of the eigenfunctions is the constant function `1`, with 
 This expansion is the source of the spectral bounds on the distance to stationarity and the
 mixing time of reversible chains: the term of index `j` is governed by `(l j)^t`, so it decays
 when `|l j| < 1`.
+
+Without reversibility, every complex eigenvalue of the transition matrix of a Markov kernel has
+modulus at most `1` (`Kernel.norm_le_one_of_mem_spectrum`), by the Perron–Frobenius comparison
+with the positive eigenvector `1`.
 
 ## References
 
@@ -204,5 +209,14 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
           simp only [hpow, Pi.smul_apply, smul_eq_mul]
   · funext x
     simp [hf, hφj₀, ha x]
+
+/-- Every complex eigenvalue of the transition matrix of a Markov kernel has modulus at most
+`1`. -/
+theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ] {z : ℂ}
+    (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 := by
+  obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
+  rw [Complex.coe_algebraMap] at hzv
+  exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
+    (fun _ ↦ one_pos) (by simp) hv hzv
 
 end ProbabilityTheory.Kernel

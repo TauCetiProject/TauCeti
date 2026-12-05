@@ -13,6 +13,7 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
+import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
@@ -24,9 +25,11 @@ matrix. Write `λ⋆` for the largest modulus of a complex eigenvalue of `P` oth
 inverse is the relaxation time of the chain, which controls the rate of convergence to
 equilibrium.
 
-For a Markov kernel every eigenvalue has modulus at most `1`, so `0 ≤ γ⋆ ≤ 1`, and an
-eigenfunction for an eigenvalue other than `1` has mean zero under every stationary law. On a
-single state the only eigenvalue is `1` and `γ⋆ = 1`.
+For a Markov kernel every eigenvalue has modulus at most `1`
+(`ProbabilityTheory.Kernel.norm_le_one_of_mem_spectrum`), so `0 ≤ γ⋆ ≤ 1`, and an eigenfunction
+for an eigenvalue other than `1` has mean zero under every stationary law
+(`ProbabilityTheory.Kernel.Invariant.integral_eq_zero_of_mulVec_eq_smul`). On a single state the
+only eigenvalue is `1` and `γ⋆ = 1`.
 
 For an irreducible chain, `γ⋆ > 0` exactly when the chain is aperiodic. If `κ` has period `m`,
 every state `y` is reached from a fixed state in a number of steps that is well defined modulo
@@ -42,8 +45,6 @@ modulus `1` is `1`.
 * `ProbabilityTheory.Kernel.norm_le_one_sub_absSpectralGap`: every eigenvalue other than `1` has
   modulus at most `1 - γ⋆`, and `exists_norm_eq_one_sub_absSpectralGap` attains this bound.
 * `ProbabilityTheory.Kernel.absSpectralGap_nonneg`, `absSpectralGap_le_one`: `0 ≤ γ⋆ ≤ 1`.
-* `ProbabilityTheory.Kernel.Invariant.integral_eq_zero_of_mulVec_eq_smul`: an eigenfunction for
-  an eigenvalue other than `1` has mean zero under a stationary law.
 * `ProbabilityTheory.Kernel.mem_spectrum_of_pow_period_eq_one`: for an irreducible chain, every
   root of unity whose order divides the period is an eigenvalue.
 * `ProbabilityTheory.Kernel.IsAperiodic.eq_one_of_mem_spectrum_of_norm_eq_one`: for an irreducible
@@ -118,15 +119,6 @@ section Markov
 
 variable [MeasurableSingletonClass S] [IsMarkovKernel κ]
 
-/-- Every complex eigenvalue of the transition matrix of a Markov kernel has modulus at most
-`1`. -/
-theorem norm_le_one_of_mem_spectrum {z : ℂ}
-    (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 := by
-  obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  rw [Complex.coe_algebraMap] at hzv
-  exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
-    (fun _ ↦ one_pos) (by simp) hv hzv
-
 /-- The absolute spectral gap of a Markov kernel is nonnegative. -/
 theorem absSpectralGap_nonneg : 0 ≤ κ.absSpectralGap := by
   rw [absSpectralGap_def, sub_nonneg]
@@ -141,27 +133,6 @@ theorem absSpectralGap_of_subsingleton [Subsingleton S] : κ.absSpectralGap = 1 
       hzv fun x y ↦ by rw [Subsingleton.elim x y]
 
 end Markov
-
-omit [DecidableEq S] in
-/-- An eigenfunction of the transition matrix for an eigenvalue other than `1` has mean zero under
-every finite stationary measure. -/
-theorem Invariant.integral_eq_zero_of_mulVec_eq_smul [MeasurableSingletonClass S]
-    [IsFiniteKernel κ] {π : Measure S} [IsFiniteMeasure π] (hπ : κ.Invariant π) {v : S → ℂ}
-    {z : ℂ} (hzv : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z • v) (hz1 : z ≠ 1) :
-    ∫ x, v x ∂π = 0 := by
-  set u : S → ℂ := fun x ↦ algebraMap ℝ ℂ (π.real {x})
-  -- Stationarity is the row-vector identity `u ᵥ* P = u`.
-  have hu : u ᵥ* κ.transitionMatrix.map (algebraMap ℝ ℂ) = u := by
-    funext y
-    have h := RingHom.map_vecMul (algebraMap ℝ ℂ) κ.transitionMatrix (fun x ↦ π.real {x}) y
-    rw [(invariant_iff_vecMul_transitionMatrix κ π).1 hπ] at h
-    exact h.symm
-  have hmean : ∫ x, v x ∂π = u ⬝ᵥ v := by
-    simp [integral_fintype Integrable.of_finite, u, dotProduct, Complex.real_smul]
-  have h : z * (u ⬝ᵥ v) = u ⬝ᵥ v := by
-    rw [← smul_eq_mul, ← dotProduct_smul, ← hzv, Matrix.dotProduct_mulVec, hu]
-  rw [hmean]
-  exact (mul_eq_zero.1 (by linear_combination h)).resolve_left (sub_ne_zero.2 hz1)
 
 section Irreducible
 
