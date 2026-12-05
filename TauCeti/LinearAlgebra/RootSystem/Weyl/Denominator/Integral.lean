@@ -64,6 +64,8 @@ term there (`TauCeti.coeff_weylDenominator_of_mem_dominantChamber`).
   `g`.
 * `RootPairing.dotAlternatization_single_neg_root_mul`: `J(e^{-αᵢ} sᵢ(f)) = -J(f)` for a simple
   root `αᵢ`.
+* `RootPairing.dotAlternatization_single_reflection_sub_root`: `J(e^{sᵢ x - αᵢ}) = -J(e^x)` for a
+  simple root `αᵢ`.
 * `RootPairing.dotAlternatization_one`: **the Weyl denominator identity** `J(1) = Δ`.
 
 ## References
@@ -260,6 +262,15 @@ theorem dotAlternatization_single_neg_root_mul {i : ι} (hi : i ∈ b.support)
         (single (-P.root i) 1 * mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv f) =
       -dotAlternatization P b f := by
   rw [← dotReindex_ofIdx P b hi, dotAlternatization_dotReindex, weylSign_ofIdx]
+  simp
+
+/-- **The dot alternatization changes sign under the dot action of a simple reflection**:
+`J(e^{sᵢ ⬝ x}) = -J(e^x)` for the dot action `sᵢ ⬝ x = sᵢ x - αᵢ`. -/
+theorem dotAlternatization_single_reflection_sub_root {i : ι} (hi : i ∈ b.support) (x : M) :
+    dotAlternatization P b (single (P.reflection i x - P.root i) 1) =
+      -dotAlternatization P b (single x 1) := by
+  rw [← dotAlternatization_single_neg_root_mul P b hi (single x 1), mapDomainRingEquiv_single,
+    single_mul_single, mul_one, neg_add_eq_sub]
   simp
 
 /-- On the dominant chamber, `J(1) = ∑_w sgn(w) e^{-(ρ - w ρ)}` has only its constant term `1`: a

@@ -73,7 +73,11 @@ it to the coordinate group `Spinᶜ(4)` of the positive-definite form `realCliff
 `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure` builds from an almost complex rank-four
 bundle and the chosen frame `e`. Read on a four-space `V` through an orthonormal basis `b`, it is
 the lift `spinCUnitary` of the transported frame `e.map b.repr.symm`
-(`TauCeti.realSpinCGroupHom_unitarySpinCLift`), by uniqueness. Continuity of these lifts is in
+(`TauCeti.realSpinCGroupHom_unitarySpinCLift`), by uniqueness. It is the only lift of the inclusion
+whose determinant character is the complex determinant (`TauCeti.eq_unitarySpinCLift`). The
+complex determinant is the same in every unitary frame
+(`OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`), so the lift does not depend on the
+frame `e` (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`). Continuity of these lifts is in
 `TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitaryLift`.
 
 ## Construction
@@ -529,6 +533,42 @@ theorem toSpecialOrthogonal_comp_unitarySpinCLift :
   MonoidHom.ext fun g ↦ LinearEquiv.ext fun v ↦ by
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, euclideanLinearEquivHom_apply]
     exact toSpecialOrthogonal_unitarySpinCLift_apply hJ₀ e h₀ h₂ g v
+
+/-- **Uniqueness of the lift of the unitary group of `ℝ⁴`.** A homomorphism
+`U(ℝ⁴, J₀) → Spinᶜ(4)` that lifts the inclusion of `U(ℝ⁴, J₀)` into the linear automorphisms of
+`ℝ⁴` along the rotation homomorphism, and whose determinant character is the complex determinant,
+is `TauCeti.unitarySpinCLift`. Two such lifts differ by a homomorphism into the kernel
+`{1, [1, -1]}` of `Spinᶜ(4) → SO(4) × U(1)`, and every element of `U(ℝ⁴, J₀) ≅ U(2)` is a square. -/
+theorem eq_unitarySpinCLift {φ : Subgroup.centralizer {J₀} →*
+      spinCGroup (realCliffordForm 4 0) (nondegenerate_realCliffordForm 4 0).ne_zero}
+    (hrot : ((QuadraticMap.specialOrthogonalGroup (realCliffordForm 4 0)).subtype.comp
+        (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) _)).comp φ =
+      (euclideanLinearEquivHom ℝ (Fin 4)).comp (Subgroup.centralizer {J₀}).subtype)
+    (hdet : ∀ g, spinCGroup.det _ _ (φ g) =
+      Matrix.UnitaryGroup.detCircle (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g)) :
+    φ = unitarySpinCLift hJ₀ e h₀ h₂ := by
+  refine spinCGroup.hom_ext_of_isSquare _ _ (nondegenerate_realCliffordForm 4 0) (fun g ↦ ?_)
+    (MonoidHom.ext fun g ↦ Prod.ext (Subtype.ext ?_) ?_)
+  · -- `U(ℝ⁴, J₀)` is isomorphic to `U(2)`, in which every element is a square.
+    simpa using (Matrix.UnitaryGroup.isSquare (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g)).map
+      (e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂).symm
+  · exact DFunLike.congr_fun
+      (hrot.trans (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂).symm) g
+  · simp [hdet]
+
+/-- **The lift of the unitary group of `ℝ⁴` does not depend on the unitary frame.** For two unitary
+frames `e` and `e'` of the orthogonal complex structure `J₀`, the lifts `TauCeti.unitarySpinCLift`
+they define are equal: both lift the inclusion into `SO(4)`, and their determinant characters are
+the complex determinant, which is the same in both frames
+(`OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`). -/
+theorem unitarySpinCLift_eq_unitarySpinCLift
+    (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+    (h₀' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
+    (h₂' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 2) = e' 3) :
+    unitarySpinCLift hJ₀ e h₀ h₂ = unitarySpinCLift hJ₀ e' h₀' h₂' :=
+  eq_unitarySpinCLift hJ₀ e' h₀' h₂' (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
+    fun g ↦ by
+      rw [det_unitarySpinCLift, e.detCircle_centralizerToUnitaryGroup_eq hJ₀ h₀ h₂ e' h₀' h₂' g]
 
 /-- **The lift of the unitary group of `ℝ⁴`, read on `V` through the frame `b`, is the
 quaternionic lift of the transported frame.** The coordinate lift `TauCeti.unitarySpinCLift` of

@@ -51,6 +51,11 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
 * `TauCeti.UnitAddTorus.norm_sum_smul_mFourierLp_add`: multiplying a trigonometric polynomial by
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.mFourierCoeff_zero_eq_integral`,
+  `TauCeti.UnitAddTorus.mFourierCoeff_const`: the zeroth coefficient is the integral, and a
+  constant function has only its zeroth coefficient.
+* `TauCeti.UnitAddTorus.hasSum_sq_mFourierCoeff_of_memLp`: Parseval's identity for a
+  square-integrable function.
 -/
 
 public section
@@ -357,5 +362,28 @@ theorem norm_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : d → ℤ) :
   simp
 
 end Lp
+
+omit [CompleteSpace E] in
+/-- The zeroth Fourier coefficient of a function is its integral for the Haar probability. -/
+theorem mFourierCoeff_zero_eq_integral (f : UnitAddTorus d → E) :
+    mFourierCoeff f 0 = ∫ x, f x := by
+  simp [mFourierCoeff_eq_integral_volume, mFourier_zero]
+
+/-- The Fourier coefficients of a constant function `c` are `c` at `0` and zero elsewhere. -/
+@[simp]
+theorem mFourierCoeff_const (c : E) :
+    mFourierCoeff (fun _ : UnitAddTorus d ↦ c) = Pi.single 0 c := by
+  ext n
+  simpa [mFourier_zero, Pi.single_apply] using mFourierCoeff_sum_mFourier_smul {0} (fun _ ↦ c) n
+
+/-- **Parseval for square-integrable functions.** The squared norms of the Fourier coefficients
+of a square-integrable function `f` on the torus sum to `∫ ‖f‖²`. -/
+theorem hasSum_sq_mFourierCoeff_of_memLp {f : UnitAddTorus d → ℂ} (hf : MemLp f 2 volume) :
+    HasSum (fun n ↦ ‖mFourierCoeff f n‖ ^ 2) (∫ x, ‖f x‖ ^ 2) := by
+  rw [volume_eq_pi_haarAddCircle] at hf ⊢
+  have h := hasSum_sq_mFourierCoeff (d := d) (hf.toLp f)
+  rw [mFourierCoeff_congr_ae hf.coeFn_toLp] at h
+  convert h using 1
+  exact integral_congr_ae (by filter_upwards [hf.coeFn_toLp] with x hx; rw [hx])
 
 end TauCeti.UnitAddTorus

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Polynomial.RealClosed.Sign
 public import TauCeti.Data.Finset.Max
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 public import TauCeti.ModelTheory.OMinimal.Basic
+import Mathlib.FieldTheory.IsRealClosed.Real
+import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 
 /-!
 # The semialgebraic o-minimal structure
@@ -33,6 +35,8 @@ rational.
 * `TauCeti.OMinimalStructure.semialgebraic`: the o-minimal structure of semialgebraic sets.
 * `TauCeti.OMinimalStructure.definable_semialgebraic_iff`: its definable sets are the semialgebraic
   sets.
+* `TauCeti.exists_oMinimalStructure_isSemialgebraic`: over `ℝ`, Tarski–Seidenberg gives an
+  o-minimal structure whose definable sets are exactly the semialgebraic sets.
 
 ## References
 
@@ -149,5 +153,14 @@ theorem definable_semialgebraic_iff {n : ℕ} {s : Set (Fin n → R)} :
   (semialgebraic R).definable_def
 
 end OMinimalStructure
+
+/-- The semialgebraic sets in every finite power of `ℝ` are exactly the definable sets of
+an o-minimal structure on `ℝ` (van den Dries, Chapter 2). -/
+theorem exists_oMinimalStructure_isSemialgebraic :
+    ∃ S : OMinimalStructure ℝ, ∀ (n : ℕ) (s : Set (Fin n → ℝ)),
+      S.Definable n s ↔ IsSemialgebraic s := by
+  refine ⟨OMinimalStructure.semialgebraic ℝ, ?_⟩
+  intro n s
+  exact OMinimalStructure.definable_semialgebraic_iff
 
 end TauCeti

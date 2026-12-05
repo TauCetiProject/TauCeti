@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Hessian.ShiftedSolvability
+public import TauCeti.Analysis.PDE.Regularity.Hessian.Shifted.Solvability
 public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff

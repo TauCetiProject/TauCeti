@@ -512,6 +512,13 @@ theorem extensionEmbedding_comp_evalRingHom_comp_algebraMap {K : Type*} [Field K
   rw [RingHom.comp_apply, RingHom.comp_apply, Pi.evalRingHom_apply, algebraMap_apply,
     InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
+/-- Pointwise form of `extensionEmbedding_comp_evalRingHom_comp_algebraMap`: evaluating the
+diagonal embedding of `x : K` at an infinite place `w` and reading in `ℂ` gives `w.embedding x`. -/
+theorem extensionEmbedding_algebraMap_apply {K : Type*} [Field K] (w : InfinitePlace K) (x : K) :
+    InfinitePlace.Completion.extensionEmbedding w ((algebraMap K (InfiniteAdeleRing K) x) w) =
+      w.embedding x :=
+  RingHom.congr_fun (extensionEmbedding_comp_evalRingHom_comp_algebraMap w) x
+
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
 
 /-- The diagonal embedding of a CM field in its infinite adeles commutes with conjugation. As

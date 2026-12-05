@@ -46,7 +46,9 @@ pairing for the evaluation pairing of `t*` with `t`
 The roots span the annihilator of the centre in `t*`
 (`TauCeti.IsRootPlaneDecomposition.rootSpan_rootPairing`), not all of `t*` when `L` has a centre,
 so this is a root pairing on `(t*, t)` and not a root system there. Reducedness, that `2γ` is never
-a root, needs the one-dimensionality of the complex root spaces and is not proved here.
+a root, needs an `𝔰𝔩₂` argument in the complexification and is proved in
+`TauCeti.Algebra.Lie.InvariantForm.RootPlane.Reduced`
+(`TauCeti.IsRootPlaneDecomposition.isReduced_rootPairing`).
 
 ## Main definitions
 

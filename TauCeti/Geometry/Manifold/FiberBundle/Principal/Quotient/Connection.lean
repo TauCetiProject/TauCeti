@@ -39,10 +39,12 @@ the left-action form of the two laws `A(ξ♯) = ξ` and `R_g^* A = Ad(g⁻¹) �
 
 Pairing with a covector `ν ∈ 𝔤*` gives the real one-form `⟨ν, A_M⟩`
 (`TauCeti.SmoothForm.mapCoeff`), with `⟨ν, A_M⟩(ξ_M) = -ν(ξ)`
-(`ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField`). It is invariant under
-every `g` with `Ad*_g ν = ν`, that is `ν ∘ Ad(g) = ν`
-(`ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`); so for `ν` fixed by the coadjoint
-action it is `G`-invariant. These are the two properties asked of the one-form that shifts the
+(`ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField`). The action of `g` pulls
+it back to the pairing `⟨Ad*_(g⁻¹) ν, A_M⟩` with the moved covector
+(`ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm_eq_coadjointRepresentation`), so it is
+invariant under every `g` with `Ad*_g ν = ν`
+(`ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`); for `ν` fixed by the coadjoint action
+it is `G`-invariant. These are the two properties asked of the one-form that shifts the
 level `μ⁻¹(ν)` of the cotangent moment map to its zero level in magnetic cotangent reduction at a
 coadjoint-fixed value. Since connection forms exist when `M` is σ-compact, so does, for every `ν`,
 a one-form invariant under the coadjoint stabilizer of `ν` and pairing every `ξ_M` with `-ν(ξ)`
@@ -72,6 +74,8 @@ magnetic term of cotangent reduction at `ν` for the connection `A`.
 * `ProperSMul.mpullback_smul_orbitConnectionForm`: `(g • ·)^* A_M = Ad(g) ∘ A_M`.
 * `ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField`:
   `⟨ν, A_M⟩(ξ_M) = -ν(ξ)`.
+* `ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm_eq_coadjointRepresentation`:
+  `(g • ·)^* ⟨ν, A_M⟩ = ⟨Ad*_(g⁻¹) ν, A_M⟩`.
 * `ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`: the one-form `⟨ν, A_M⟩` is invariant
   under every `g` fixing `ν`.
 * `ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`: on a σ-compact
@@ -271,6 +275,33 @@ theorem mapCoeff_orbitConnectionForm_apply_fundamentalVectorField
     RoughForm.mapCoeff_apply, orbitConnectionForm_apply_fundamentalVectorField hA]
   exact map_neg ν ξ
 
+/-- **The action moves the covector paired with a connection form read on `M`.** Since
+`(g • ·)^* A_M = Ad(g) ∘ A_M`, the action of `g` pulls the real one-form `⟨ν, A_M⟩` back to
+`⟨ν ∘ Ad(g), A_M⟩ = ⟨Ad*_(g⁻¹) ν, A_M⟩`. -/
+theorem mpullback_smul_mapCoeff_orbitConnectionForm_eq_coadjointRepresentation
+    (hA : letI := orbitRelQuotientChartedSpace I G I' M
+      letI := orbitRelFiberBundle I G I' M
+      haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+      PrincipalBundle.IsConnectionForm A)
+    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) (g : G) :
+    SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+        (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+          (orbitConnectionForm A)) =
+      SmoothForm.mapCoeff (F := E)
+        (LinearMap.toContinuousLinearMap (Lie.coadjointRepresentation ℝ I G g⁻¹ ν))
+        (orbitConnectionForm A) := by
+  -- `ν ∘ Ad(g) = Ad*_(g⁻¹) ν`, read as continuous linear maps of the model space.
+  have hνg : (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ).comp
+      (Lie.adjointContinuousLinearMap (I := I) g) =
+        LinearMap.toContinuousLinearMap (Lie.coadjointRepresentation ℝ I G g⁻¹ ν) :=
+    ContinuousLinearMap.ext fun ξ ↦
+      (congrArg (fun k : G ↦ ν (Lie.adjointContinuousLinearMap (I := I) k ξ))
+        (inv_inv g)).symm.trans (Lie.coadjointRepresentation_apply g⁻¹ ν ξ).symm
+  rw [SmoothForm.mpullback_mapCoeff, mpullback_smul_orbitConnectionForm hA,
+    ← LinearMap.comp_apply, ← SmoothForm.mapCoeff_comp (F := E) (G := E)
+      (LinearMap.toContinuousLinearMap ν) (Lie.adjointContinuousLinearMap (I := I) g)]
+  exact congrArg (fun L : E →L[ℝ] ℝ ↦ SmoothForm.mapCoeff L (orbitConnectionForm A)) hνg
+
 /-- **The pairing `⟨ν, A_M⟩` is invariant under every `g` fixing the covector `ν`.** Since
 `(g • ·)^* A_M = Ad(g) ∘ A_M` and `ν ∘ Ad(g) = ν` when `Ad*_g ν = ν`, the action of `g` preserves
 the real one-form `⟨ν, A_M⟩`. In particular, for a coadjoint-fixed `ν` this one-form is
@@ -286,15 +317,8 @@ theorem mpullback_smul_mapCoeff_orbitConnectionForm
         (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
           (orbitConnectionForm A)) =
       SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (orbitConnectionForm A) := by
-  -- `ν ∘ Ad(g) = Ad*_(g⁻¹) ν = ν`, read as continuous linear maps of the model space.
-  have hνg : (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ).comp
-      (Lie.adjointContinuousLinearMap (I := I) g) = LinearMap.toContinuousLinearMap ν :=
-    ContinuousLinearMap.ext
-      (Lie.mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 hν))
-  rw [SmoothForm.mpullback_mapCoeff, mpullback_smul_orbitConnectionForm hA,
-    ← LinearMap.comp_apply, ← SmoothForm.mapCoeff_comp (F := E) (G := E)
-      (LinearMap.toContinuousLinearMap ν) (Lie.adjointContinuousLinearMap (I := I) g)]
-  exact congrArg (fun L : E →L[ℝ] ℝ ↦ SmoothForm.mapCoeff L (orbitConnectionForm A)) hνg
+  rw [mpullback_smul_mapCoeff_orbitConnectionForm_eq_coadjointRepresentation hA, ← hν,
+    Representation.inv_self_apply, hν]
 
 /-- **A stabilizer-invariant one-form pairing the fundamental vector fields with `-ν` exists.** On
 a σ-compact manifold `M` and for any `ν ∈ 𝔤*`, some one-form `α` on `M` is invariant under the

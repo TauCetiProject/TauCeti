@@ -47,7 +47,6 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
 * `Complex.hasDerivAt_exp_mul_cpow_mul` — the derivative of `e^{-w/2} w^p f(w)` on the slit
   plane, the reduction step from Kummer's equation to Whittaker's equation.
 * `Complex.hasDerivAt_whittakerM` — the derivative of `M_{κ,μ}` on the slit plane.
-* `Complex.whittakerM_ode` — Whittaker's equation (DLMF 13.14.1).
 * `Complex.whittakerM_zero_half`, `Complex.whittakerM_one_half` — the elementary values
   `M_{0,1/2}(z) = 2 sinh (z / 2)` and `M_{1,1/2}(z) = z e^{-z/2}`.
 
@@ -173,50 +172,6 @@ theorem hasDerivAt_whittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
 theorem differentiableAt_whittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     DifferentiableAt ℂ (whittakerM κ μ) z :=
   (hasDerivAt_whittakerM κ μ hz).differentiableAt
-
-/-- **Whittaker's equation** (DLMF 13.14.1): on the slit plane, `w = M_{κ,μ}` satisfies
-`w'' + (-1/4 + κ / z + (1/4 - μ²) / z²) w = 0`, for all complex `κ` and `μ`. -/
-theorem whittakerM_ode (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    deriv^[2] (whittakerM κ μ) z +
-      (-1 / 4 + κ / z + (1 / 4 - μ ^ 2) / z ^ 2) * whittakerM κ μ z = 0 := by
-  have hz0 := slitPlane_ne_zero hz
-  set F := regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} with hFdef
-  have hF : Differentiable ℂ F := differentiable_regularizedHGFun_of_card_le (by simp)
-  have hF' : Differentiable ℂ (deriv F) := by
-    rw [hFdef, deriv_regularizedHGFun_singleton]
-    exact (differentiable_regularizedHGFun_of_card_le (by simp)).const_mul _
-  have hM : whittakerM κ μ =
-      fun w => Gamma (1 + 2 * μ) * (exp (-(w / 2)) * w ^ (1 / 2 + μ) * F w) := by
-    funext w
-    rw [whittakerM_def]
-    ring
-  -- `M = Γ(1 + 2μ) e^{-w/2} w^{1/2 + μ} H₀` and `M' = Γ(1 + 2μ) e^{-w/2} w^{1/2 + μ} H₁`.
-  have hD : deriv (whittakerM κ μ) =ᶠ[𝓝 z] fun w => Gamma (1 + 2 * μ) *
-      (exp (-(w / 2)) * w ^ (1 / 2 + μ) * (((1 / 2 + μ) / w - 1 / 2) * F w + deriv F w)) := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    rw [hM]
-    exact ((hasDerivAt_exp_mul_cpow_mul (hF w).hasDerivAt hw).const_mul _).deriv
-  have hH : HasDerivAt (fun w => ((1 / 2 + μ) / w - 1 / 2) * F w + deriv F w)
-      (-((1 / 2 + μ) / z ^ 2) * F z + ((1 / 2 + μ) / z - 1 / 2) * deriv F z +
-        deriv (deriv F) z) z := by
-    have hinv : HasDerivAt (fun w : ℂ => (1 / 2 + μ) / w - 1 / 2) (-((1 / 2 + μ) / z ^ 2)) z := by
-      simpa [div_eq_mul_inv] using ((hasDerivAt_inv hz0).const_mul (1 / 2 + μ)).sub_const (1 / 2)
-    exact (hinv.mul (hF z).hasDerivAt).add (hF' z).hasDerivAt
-  have h2 : deriv^[2] (whittakerM κ μ) z = Gamma (1 + 2 * μ) *
-      (exp (-(z / 2)) * z ^ (1 / 2 + μ) *
-        (((1 / 2 + μ) / z - 1 / 2) * (((1 / 2 + μ) / z - 1 / 2) * F z + deriv F z) +
-          (-((1 / 2 + μ) / z ^ 2) * F z + ((1 / 2 + μ) / z - 1 / 2) * deriv F z +
-            deriv (deriv F) z))) := by
-    rw [Function.iterate_succ_apply', Function.iterate_one, hD.deriv_eq]
-    exact ((hasDerivAt_exp_mul_cpow_mul hH hz).const_mul _).deriv
-  -- Whittaker's equation for `M` is `Γ(1 + 2μ) e^{-z/2} z^{1/2 + μ} / z` times Kummer's equation.
-  have hK := regularizedHGFun_singleton_ode (1 / 2 + μ - κ) (1 + 2 * μ) z
-  rw [Function.iterate_succ_apply', Function.iterate_one, ← hFdef] at hK
-  rw [h2]
-  simp only [hM]
-  linear_combination (Gamma (1 + 2 * μ) * exp (-(z / 2)) * z ^ (1 / 2 + μ) * z⁻¹) * hK +
-    Gamma (1 + 2 * μ) * exp (-(z / 2)) * z ^ (1 / 2 + μ) * (deriv F z - deriv (deriv F) z) *
-      mul_inv_cancel₀ hz0
 
 /-- `M_{0,1/2}(z) = 2 sinh (z / 2)` for every `z : ℂ`. -/
 theorem whittakerM_zero_half (z : ℂ) : whittakerM 0 (1 / 2) z = 2 * sinh (z / 2) := by
