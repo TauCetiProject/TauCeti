@@ -34,6 +34,9 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 
 * `TauCeti.youngIntegral`: the Young integral `∫_s^t Y dX`; `TauCeti.youngIntegral_self`: it
   vanishes on degenerate intervals.
+* `TauCeti.youngIntegral_add` and `TauCeti.youngIntegral_smul`: linearity in the integrand
+  when the dyadic sums converge. Under Young’s Hölder hypotheses this follows from
+  `TauCeti.tendsto_dyadicSum_sewing` and `TauCeti.norm_youngIncrement_defect_le`.
 * `TauCeti.norm_youngIncrement_defect_le`: the defect bound for Hölder paths.
 * `TauCeti.youngIntegral_holder`: Young's theorem in Hölder form, additivity and the error bound.
 * `TauCeti.norm_apply_sub_sub_intervalIntegral_le` and
@@ -85,6 +88,34 @@ theorem youngIntegral_self (X : ℝ → E) (Y : ℝ → E →L[𝕜] F) (s : ℝ
     youngIntegral X Y s s = 0 := by
   rw [youngIntegral_def, sewing_def]
   exact (tendsto_const_nhds.congr fun n ↦ by simp [dyadicSum_def]).limUnder_eq
+
+/-- The Young integral of `Y + Z` is the sum of the Young integrals of `Y` and `Z`
+when both dyadic Riemann–Stieltjes sums converge on the given endpoints. -/
+theorem youngIntegral_add {X : ℝ → E} {Y Z : ℝ → E →L[𝕜] F} {s t : ℝ}
+    (hY : Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Y s t)))
+    (hZ : Tendsto (dyadicSum (fun u v ↦ Z u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Z s t))) :
+    youngIntegral X (Y + Z) s t = youngIntegral X Y s t + youngIntegral X Z s t := by
+  have hsum : Tendsto (dyadicSum (fun u v ↦ (Y + Z) u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Y s t + youngIntegral X Z s t)) := by
+    refine (hY.add hZ).congr fun n ↦ ?_
+    simp only [dyadicSum_def, Pi.add_apply, add_apply, sum_add_distrib]
+  rw [youngIntegral_def, sewing_def]
+  exact hsum.limUnder_eq
+
+/-- The Young integral of `c • Y` is `c` times the Young integral of `Y` when the dyadic
+Riemann–Stieltjes sums of `Y` converge on the given endpoints. -/
+theorem youngIntegral_smul {X : ℝ → E} {Y : ℝ → E →L[𝕜] F} {s t : ℝ} (c : 𝕜)
+    (hY : Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop
+      (𝓝 (youngIntegral X Y s t))) :
+    youngIntegral X (c • Y) s t = c • youngIntegral X Y s t := by
+  have hsum : Tendsto (dyadicSum (fun u v ↦ (c • Y) u (X v - X u)) s t) atTop
+      (𝓝 (c • youngIntegral X Y s t)) := by
+    refine (hY.const_smul c).congr fun n ↦ ?_
+    simp only [dyadicSum_def, Pi.smul_apply, smul_apply, smul_sum]
+  rw [youngIntegral_def, sewing_def]
+  exact hsum.limUnder_eq
 
 /-- The defect of the Young increments of an `α`-Hölder `X` and a `β`-Hölder `Y` on `[a, b]` is
 at most `Cx Cy (t - s) ^ (α + β)`. -/
