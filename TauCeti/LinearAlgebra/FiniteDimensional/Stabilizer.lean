@@ -42,14 +42,21 @@ variable {α K V : Type*} [Group α] [DivisionRing K] [AddCommGroup V] [Module K
 
 /-- A group element mapping a finite-dimensional subspace into itself maps it onto itself: the
 image has the same dimension. -/
-theorem pointwise_smul_eq_of_le [FiniteDimensional K S] (h : g • S ≤ S) : g • S = S :=
-  eq_of_le_of_finrank_eq h ((DistribMulAction.toLinearEquiv K V g).finrank_map_eq S)
+theorem pointwise_smul_eq_of_le [FiniteDimensional K S] (h : g • S ≤ S) : g • S = S := by
+  have he : (DistribMulAction.toLinearEquiv K V g : V →ₗ[K] V) = DistribSMul.toLinearMap K V g :=
+    LinearMap.ext fun x ↦ by
+      rw [LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply,
+        DistribSMul.toLinearMap_apply]
+  refine eq_of_le_of_finrank_eq h ?_
+  rw [pointwise_smul_def, ← he]
+  exact (DistribMulAction.toLinearEquiv K V g).finrank_map_eq S
 
 /-- A group element stabilizes a finite-dimensional subspace exactly when it maps the subspace
 into itself. -/
 theorem mem_stabilizer_iff_pointwise_smul_le [FiniteDimensional K S] :
-    g ∈ MulAction.stabilizer α S ↔ g • S ≤ S :=
-  ⟨fun h ↦ (MulAction.mem_stabilizer_iff.1 h).le, fun h ↦ pointwise_smul_eq_of_le h⟩
+    g ∈ MulAction.stabilizer α S ↔ g • S ≤ S := by
+  rw [MulAction.mem_stabilizer_iff]
+  exact ⟨le_of_eq, pointwise_smul_eq_of_le⟩
 
 /-- A group element stabilizes a finite-dimensional subspace exactly when it maps every vector of
 the subspace into the subspace. -/
