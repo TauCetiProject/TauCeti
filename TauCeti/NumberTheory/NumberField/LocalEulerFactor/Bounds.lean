@@ -88,21 +88,15 @@ theorem localEulerFactorAtOne_le :
   have hp1 : 1 < (p : ℝ) := by exact_mod_cast hp.out.one_lt
   refine (localEulerFactorAtOne_le_pow_card K).trans
     (pow_le_pow_right₀ ((le_div_iff₀ (by linarith : 0 < (p : ℝ) - 1)).mpr
-      (by linarith)) ?_)
-  have hcard := congrArg Finset.card (map_asIdeal_heightOneSpectrumPrimesOverFinset (K := K)
-    (p := p))
-  rw [Finset.card_map] at hcard
-  exact hcard.trans_le card_primesOverFinset_le_finrank
+      (by linarith)) card_heightOneSpectrumPrimesOverFinset_le_finrank)
 
 /-- At a completely split prime, every local norm is `p` and there are `[K : ℚ]` factors. -/
 theorem localEulerFactorAtOne_eq_of_ncard_primesOver_eq_finrank
     (hsplit : ((span {(p : ℤ)}).primesOver (𝓞 K)).ncard = finrank ℚ K) :
     localEulerFactorAtOne K p = ((p : ℝ) / (p - 1)) ^ finrank ℚ K := by
   classical
-  have hp0 : (span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by simpa using hp.out.ne_zero
   have hcard : (heightOneSpectrumPrimesOverFinset K p).card = finrank ℚ K := by
-    rw [← hsplit, ← coe_primesOverFinset hp0, Set.ncard_coe_finset,
-      ← map_asIdeal_heightOneSpectrumPrimesOverFinset, Finset.card_map]
+    exact card_heightOneSpectrumPrimesOverFinset_eq_ncard.trans hsplit
   rw [localEulerFactorAtOne_eq_prod, ← hcard, ← Finset.prod_const]
   refine Finset.prod_congr rfl fun P hP ↦ ?_
   have := liesOver_of_mem_heightOneSpectrumPrimesOverFinset hP
@@ -122,14 +116,8 @@ theorem localEulerFactorAtOne_eq_pow_iff :
     (lt_div_iff₀ (by linarith)).mpr (by linarith)
   have hle := localEulerFactorAtOne_le_pow_card K (p := p)
   rw [h, pow_le_pow_iff_right₀ hb] at hle
-  have hp0 : (span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by simpa using hp.out.ne_zero
-  rw [← coe_primesOverFinset hp0, Set.ncard_coe_finset,
-    ← map_asIdeal_heightOneSpectrumPrimesOverFinset, Finset.card_map]
-  apply le_antisymm _ hle
-  have hcard := congrArg Finset.card (map_asIdeal_heightOneSpectrumPrimesOverFinset (K := K)
-    (p := p))
-  rw [Finset.card_map] at hcard
-  exact hcard.trans_le card_primesOverFinset_le_finrank
+  rw [← card_heightOneSpectrumPrimesOverFinset_eq_ncard]
+  exact le_antisymm card_heightOneSpectrumPrimesOverFinset_le_finrank hle
 
 /-- The local Euler factor for the rational field is `p / (p - 1)`. -/
 @[simp]
@@ -155,14 +143,14 @@ theorem localEulerFactorAtOne_eq_of_primesOver_eq_singleton (P : HeightOneSpectr
   have hprime := isPrime_of_liesOver P.asIdeal (span {(p : ℤ)})
   have : Fact p.Prime := ⟨Nat.prime_iff_prime_int.mpr
     ((span_singleton_prime (by exact_mod_cast hp0)).mp hprime)⟩
+  have := hmem.1
   have hset : {Q : HeightOneSpectrum (𝓞 K) | (p : 𝓞 K) ∈ Q.asIdeal} = {P} := by
     ext Q
     constructor
     · intro hQ
-      have hQmem : Q.asIdeal ∈ (span {(p : ℤ)}).primesOver (𝓞 K) :=
-        ⟨Q.isPrime, (liesOver_span_natCast_iff Q.isPrime.ne_top).mpr hQ⟩
-      exact Set.mem_singleton_iff.mpr (HeightOneSpectrum.ext
-        (Set.mem_singleton_iff.mp (hP ▸ hQmem)))
+      exact Set.mem_singleton_iff.mpr
+        ((eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton P.asIdeal hP Q hQ).trans
+          (HeightOneSpectrum.ext (heightOneSpectrumOfLiesOver_asIdeal p P.asIdeal)))
     · intro hQ
       simpa only [Set.mem_singleton_iff.mp hQ, Set.mem_ofPred_eq] using
         (liesOver_span_natCast_iff P.isPrime.ne_top).mp hmem.2
