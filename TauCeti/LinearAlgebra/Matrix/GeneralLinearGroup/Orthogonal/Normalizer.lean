@@ -42,10 +42,11 @@ The point of the normalizer is that a one-sided condition suffices: an orthogona
 finite-dimensional. So `N_K(𝔞)` acts on `𝔞` by the linear automorphisms `H ↦ k * H * kᵀ`
 (`Subgroup.orthogonalNormalizerRepresentation`). The kernel of this action is `M`
 (`Subgroup.ker_orthogonalNormalizerRepresentation`), so `M` is normal in `N_K(𝔞)` and the
-quotient `N_K(𝔞) / M`, which is Knapp's `W(G, A)` when `G` is self-adjoint and `𝔞` is maximal
-abelian in its symmetric part, acts faithfully on `𝔞`
-(`Subgroup.orthogonalWeylRepresentation_injective`). When `G` is closed both groups are compact,
-being closed in the compact orthogonal group.
+quotient `N_K(𝔞) / M` acts faithfully on `𝔞` (`Subgroup.orthogonalWeylRepresentation_injective`).
+When `G` is a closed self-adjoint linear group with finitely many components and `𝔞` is maximal
+abelian in the symmetric part of its Lie algebra, this quotient is Knapp's `W(G, A)`; that
+identification is not proved here. When `G` is closed both groups are compact, being closed in
+the compact orthogonal group.
 
 For example, for `G = GL₂(ℝ)` and diagonal `𝔞`, `M` is the four diagonal sign matrices and
 `N_K(𝔞)` the eight signed permutation matrices; for `G = SL₂(ℝ)` and `𝔞 = ℝ • diag(1, -1)`,
@@ -218,8 +219,9 @@ instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
   ker_orthogonalNormalizerRepresentation G 𝔞 ▸ MonoidHom.normal_ker _
 
 variable (G 𝔞) in
-/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`** (the restricted Weyl group when `G` is
-self-adjoint and `𝔞` is maximal abelian in its symmetric part), induced by
+/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`** (the restricted Weyl group when `G` is a
+closed self-adjoint linear group with finitely many components and `𝔞` is maximal abelian in the
+symmetric part of its Lie algebra), induced by
 `Subgroup.orthogonalNormalizerRepresentation`; it is faithful
 (`Subgroup.orthogonalWeylRepresentation_injective`). -/
 def orthogonalWeylRepresentation :
