@@ -11,7 +11,10 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.UniformOn
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
+public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Function.L1Space.SigmaFinite
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
 /-!
@@ -40,6 +43,10 @@ the average of the translates of `g` by the sample points. The finite-population
 quantitative sampling arguments and, applied to eigenvalues, defines empirical spectral measures of
 matrices. The sequence form is the process-level input to the empirical-measure form of de
 Finetti's theorem.
+
+Under a product measure `μ ^ κ`, the exponential moment of `card κ` times the empirical average of
+`f` is `(∫ exp f dμ) ^ card κ`, which gives the Chernoff bound for empirical averages
+(`TauCeti.Probability.measure_pi_le_integral_empiricalMeasureOfFintype_le`).
 -/
 
 public section
@@ -402,6 +409,73 @@ theorem lintegral_empiricalMeasureOfFintype {x : κ → α} {f : α → ℝ≥0�
   rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype, lintegral_empiricalFiniteMeasure hf]
 
+/-- The exponential of `card κ` times the integral of a real function against a finite empirical
+population is the product of the exponentials of its values. -/
+theorem exp_card_mul_integral_empiricalMeasureOfFintype {x : κ → α} {f : α → ℝ}
+    (hf : StronglyMeasurable f) :
+    Real.exp (Fintype.card κ * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)) =
+      ∏ i, Real.exp (f (x i)) := by
+  rw [integral_empiricalMeasureOfFintype hf, smul_eq_mul, ← mul_assoc,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), one_mul, Real.exp_sum]
+
+/-- If `exp ∘ f` is integrable, the exponential of `card κ` times the empirical average of `f` is
+integrable for the product measure `μ ^ κ`. -/
+theorem integrable_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure α}
+    {f : α → ℝ} (hf : StronglyMeasurable f) (hexp : Integrable (fun y ↦ Real.exp (f y)) μ) :
+    Integrable (fun x : κ → α ↦
+      Real.exp (Fintype.card κ * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)))
+      (Measure.pi fun _ ↦ μ) := by
+  have : SigmaFinite μ :=
+    hexp.sigmaFinite_of_ae_ne_zero (.of_forall fun y ↦ (Real.exp_pos (f y)).ne')
+  simp_rw [exp_card_mul_integral_empiricalMeasureOfFintype hf]
+  exact .fintype_prod fun _ ↦ hexp
+
+/-- The exponential moment of `card κ` times the empirical average of `f` under the product
+measure `μ ^ κ` is `(∫ exp f dμ) ^ card κ`. -/
+theorem integral_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure α} [SigmaFinite μ]
+    {f : α → ℝ} (hf : StronglyMeasurable f) :
+    ∫ x : κ → α, Real.exp (Fintype.card κ * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α))
+        ∂(Measure.pi fun _ ↦ μ) =
+      (∫ y, Real.exp (f y) ∂μ) ^ Fintype.card κ := by
+  simp_rw [exp_card_mul_integral_empiricalMeasureOfFintype hf]
+  exact integral_fintype_prod_eq_pow (μ := μ) fun y ↦ Real.exp (f y)
+
+/-- **Chernoff bound for empirical averages.** Let `f` be measurable with `exp ∘ f` integrable
+and `∫ exp f dμ ≤ exp L`. Then the samples `x : κ → α` whose empirical average of `f` is at least
+`b` have `μ ^ κ`-measure at most `exp (card κ (L - b))`. -/
+theorem measure_pi_le_integral_empiricalMeasureOfFintype_le (μ : Measure α) {f : α → ℝ}
+    (hf : Measurable f) (hexp : Integrable (fun y ↦ Real.exp (f y)) μ) {L : ℝ}
+    (hL : ∫ y, Real.exp (f y) ∂μ ≤ Real.exp L) (b : ℝ) :
+    Measure.pi (fun _ : κ ↦ μ) {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)} ≤
+      ENNReal.ofReal (Real.exp (Fintype.card κ * (L - b))) := by
+  have : SigmaFinite μ :=
+    hexp.sigmaFinite_of_ae_ne_zero (.of_forall fun y ↦ (Real.exp_pos (f y)).ne')
+  set P := Measure.pi fun _ : κ ↦ μ
+  set N : ℝ := (Fintype.card κ : ℝ)
+  set g : (κ → α) → ℝ := fun x ↦
+    Real.exp (N * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α))
+  have hsub : {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)} ⊆
+      {x | Real.exp (N * b) ≤ g x} := fun x hx ↦
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hx (Nat.cast_nonneg _))
+  have hgint : ∫ x, g x ∂P ≤ Real.exp (N * L) := by
+    rw [integral_exp_card_mul_integral_empiricalMeasureOfFintype hf.stronglyMeasurable,
+      Real.exp_natCast_mul]
+    exact pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) hL _
+  have hg : Integrable g P :=
+    integrable_exp_card_mul_integral_empiricalMeasureOfFintype hf.stronglyMeasurable hexp
+  -- Markov's inequality for `g`.
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x ↦ (Real.exp_pos _).le) hg
+    (Real.exp (N * b))
+  have hfin : P {x | Real.exp (N * b) ≤ g x} ≠ ∞ := by
+    have hnorm (x : κ → α) : ‖g x‖ = g x := Real.norm_of_nonneg (Real.exp_pos _).le
+    simpa only [hnorm] using (hg.measure_norm_ge_lt_top (Real.exp_pos (N * b))).ne
+  have hreal : P.real {x | Real.exp (N * b) ≤ g x} ≤ Real.exp (N * (L - b)) := by
+    rw [mul_sub, Real.exp_sub, le_div_iff₀ (Real.exp_pos _), mul_comm]
+    exact hmarkov.trans hgint
+  exact (measure_mono hsub).trans (by
+    rw [← ENNReal.ofReal_toReal hfin]
+    exact ENNReal.ofReal_le_ofReal hreal)
+
 /-- Finite empirical probability measures depend continuously on the population for the weak
 topology. Colliding values retain their multiplicities. -/
 @[fun_prop]
@@ -434,6 +508,12 @@ This is the `κ := Fin (n + 1)` case of `empiricalMeasureOfFintype`; the success
 supplies the `Nonempty` instance, so no side condition is needed. -/
 def empiricalMeasure (x : ℕ → α) (n : ℕ) : ProbabilityMeasure α :=
   empiricalMeasureOfFintype (fun i : Fin (n + 1) => x i)
+
+/-- The empirical measure of the first `n + 1` terms of a sequence is the finite empirical
+measure of the family indexed by `Fin (n + 1)`. -/
+theorem empiricalMeasure_def (x : ℕ → α) (n : ℕ) :
+    empiricalMeasure x n = empiricalMeasureOfFintype (fun i : Fin (n + 1) => x i) :=
+  (rfl)
 
 /-- The finite measure underlying the empirical measure of the first `n + 1` terms of a sequence is
 the empirical finite measure of those terms. -/

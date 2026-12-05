@@ -18,7 +18,9 @@ weak convergence.
 
 The mass of a clopen set is weakly continuous in the probability measure, with values in `ℝ≥0∞`
 (`MeasureTheory.ProbabilityMeasure.continuous_measure_of_isClopen`) and in `ℝ`
-(`MeasureTheory.ProbabilityMeasure.continuous_measureReal_of_isClopen`).
+(`MeasureTheory.ProbabilityMeasure.continuous_measureReal_of_isClopen`). The mass of an open set
+is weakly lower semicontinuous
+(`MeasureTheory.ProbabilityMeasure.lowerSemicontinuous_measure_of_isOpen`).
 -/
 
 public section
@@ -56,5 +58,12 @@ theorem continuous_measureReal_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [M
     Continuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E :=
   ENNReal.continuousOn_toReal.comp_continuous (continuous_measure_of_isClopen hE) fun _ =>
     measure_ne_top _ E
+
+/-- The mass of an open set, as a value in `ℝ≥0∞`, is weakly lower semicontinuous in the
+probability measure. -/
+theorem lowerSemicontinuous_measure_of_isOpen {Ω : Type*} [TopologicalSpace Ω]
+    [MeasurableSpace Ω] [OpensMeasurableSpace Ω] [HasOuterApproxClosed Ω] {G : Set Ω}
+    (hG : IsOpen G) : LowerSemicontinuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω) G :=
+  lowerSemicontinuous_iff_le_liminf.2 fun _ => le_liminf_measure_open_of_tendsto tendsto_id hG
 
 end MeasureTheory.ProbabilityMeasure

@@ -54,6 +54,12 @@ theorem coe_mul_log_ofReal_exp_div_mul {e : ℝ≥0} (he : 0 < e) (r : ℝ) (x :
     EReal.left_distrib_of_nonneg_of_ne_top (by exact_mod_cast e.coe_nonneg) (EReal.coe_ne_top _),
     ← EReal.coe_mul, mul_div_cancel₀ r (NNReal.coe_ne_zero.2 he.ne')]
 
+/-- At a positive multiplier `e`, the scaled logarithm of `exp (r / e)` is `r`. -/
+theorem coe_mul_log_ofReal_exp_div {e : ℝ≥0} (he : 0 < e) (r : ℝ) :
+    ((e : ℝ) : EReal) * ENNReal.log (ENNReal.ofReal (Real.exp (r / e))) = (r : EReal) := by
+  simpa only [mul_one, ENNReal.log_one, mul_zero, add_zero] using
+    coe_mul_log_ofReal_exp_div_mul he r 1
+
 variable {ι : Type*} {l : Filter ι} {ε : ι → ℝ≥0}
 
 /-- The upper limit of `ε i * log (u i)` is the logarithm of the upper limit of `u i ^ ε i`. -/
