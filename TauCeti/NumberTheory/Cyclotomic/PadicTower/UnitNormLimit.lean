@@ -28,9 +28,9 @@ norm-compatible exactly when `p` is odd, the norm of `-1` being `(-1) ^ p`.
 
 The relative norm preserves reduction to `ZMod p`, so all coordinates of a norm-compatible system
 have the same reduction. Its reduction is the residue map `unitNormLimitResidue p Ω` to
-`(ZMod p)ˣ`, whose kernel is the subgroup `principalUnitNormLimit p Ω` of norm-compatible principal
-units, those whose coordinates all reduce to `1`. For `p = 2` every norm-compatible system is
-principal, while for odd `p` the constant family `-1` is not.
+`(ZMod p)ˣ`, whose kernel is the subgroup `principalNormCompatibleUnits p Ω` of norm-compatible
+principal units, those whose coordinates all reduce to `1`. For `p = 2` every norm-compatible
+system is principal, while for odd `p` the constant family `-1` is not.
 
 When `Ω` is a normed field over `ℚ_p`, for instance `ℂ_p`, each `O n` carries the norm topology
 inherited from `Ω`, and `∏ n, (O n)ˣ` the product of the unit-group topologies. The relative norms
@@ -45,18 +45,19 @@ hence compact as well. Everything here holds for every prime `p`, including `p =
 * `TauCeti.padicCyclotomicField.unitNormLimitResidue p Ω`: the common residue in `(ZMod p)ˣ` of the
   coordinates of a norm-compatible system, and its bundled continuous version
   `TauCeti.padicCyclotomicField.continuousUnitNormLimitResidue p Ω`.
-* `TauCeti.padicCyclotomicField.principalUnitNormLimit p Ω`: the norm-compatible systems of
+* `TauCeti.padicCyclotomicField.principalNormCompatibleUnits p Ω`: the norm-compatible systems of
   principal units.
 
 ## Main results
 
 * `TauCeti.padicCyclotomicField.reduction_coe_unitNormLimit`: all coordinates of a norm-compatible
   system have the same reduction.
-* `TauCeti.padicCyclotomicField.mem_principalUnitNormLimit`: a norm-compatible system is principal
-  exactly when every coordinate reduces to `1`.
-* `TauCeti.padicCyclotomicField.principalUnitNormLimit_eq_top_iff`: every norm-compatible system is
-  principal exactly when `p = 2`.
-* The instances `CompactSpace (unitNormLimit p Ω)` and `CompactSpace (principalUnitNormLimit p Ω)`.
+* `TauCeti.padicCyclotomicField.mem_principalNormCompatibleUnits`: a norm-compatible system is
+  principal exactly when every coordinate reduces to `1`.
+* `TauCeti.padicCyclotomicField.principalNormCompatibleUnits_eq_top_iff`: every norm-compatible
+  system is principal exactly when `p = 2`.
+* The instances `CompactSpace (unitNormLimit p Ω)` and
+  `CompactSpace (principalNormCompatibleUnits p Ω)`.
 
 ## References
 
@@ -113,7 +114,7 @@ theorem integralNorm_coe_unitNormLimit (u : unitNormLimit p Ω) (n : ℕ) :
 omit [IsAlgClosed Ω] in
 /-- The integers of a level of the cyclotomic tower have characteristic zero, so `-1 ≠ 1` in
 them. -/
-theorem neg_one_ne_one (n : ℕ) :
+private theorem neg_one_ne_one (n : ℕ) :
     (-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ≠ 1 := by
   norm_num
 
@@ -203,25 +204,35 @@ theorem unitNormLimitResidue_eq_unitsMap (u : unitNormLimit p Ω) (n : ℕ) :
   simp [reduction_coe_unitNormLimit]
 
 /-- The group of norm-compatible systems of principal units: the kernel of the residue map. -/
-noncomputable def principalUnitNormLimit : Subgroup (unitNormLimit p Ω) :=
+noncomputable def principalNormCompatibleUnits : Subgroup (unitNormLimit p Ω) :=
   (unitNormLimitResidue p Ω).ker
 
-theorem principalUnitNormLimit_def :
-    principalUnitNormLimit p Ω = (unitNormLimitResidue p Ω).ker :=
+theorem principalNormCompatibleUnits_def :
+    principalNormCompatibleUnits p Ω = (unitNormLimitResidue p Ω).ker :=
   (rfl)
+
+/-- Two norm-compatible systems of principal units are equal when all their unit coordinates
+agree. -/
+@[ext]
+theorem principalNormCompatibleUnits.ext {u v : principalNormCompatibleUnits p Ω}
+    (h : ∀ n, ((u : unitNormLimit p Ω) :
+        ∀ n, (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))ˣ) n =
+      ((v : unitNormLimit p Ω) : ∀ n, (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))ˣ) n) :
+    u = v :=
+  Subtype.ext (Subtype.ext (funext h))
 
 /-- A norm-compatible system of units is principal exactly when each of its coordinates reduces
 to `1`. -/
-theorem mem_principalUnitNormLimit {u : unitNormLimit p Ω} :
-    u ∈ principalUnitNormLimit p Ω ↔
+theorem mem_principalNormCompatibleUnits {u : unitNormLimit p Ω} :
+    u ∈ principalNormCompatibleUnits p Ω ↔
       ∀ n, reduction p Ω n ((u : ∀ n, (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))ˣ) n) =
         1 := by
-  simp [principalUnitNormLimit_def, Units.ext_iff, reduction_coe_unitNormLimit]
+  simp [principalNormCompatibleUnits_def, Units.ext_iff, reduction_coe_unitNormLimit]
 
 /-- The signed roots form a norm-compatible system of principal units. -/
-theorem signedRoot_mem_principalUnitNormLimit :
-    signedRoot p Ω ∈ principalUnitNormLimit p Ω := by
-  refine (mem_principalUnitNormLimit p Ω).mpr fun n ↦ ?_
+theorem signedRoot_mem_principalNormCompatibleUnits :
+    signedRoot p Ω ∈ principalNormCompatibleUnits p Ω := by
+  refine (mem_principalNormCompatibleUnits p Ω).mpr fun n ↦ ?_
   simp only [coe_signedRoot_apply, map_mul, map_pow, map_neg, map_one, reduction_integralRoot,
     mul_one]
   obtain rfl | hp := (Fact.out : p.Prime).eq_two_or_odd'
@@ -230,11 +241,12 @@ theorem signedRoot_mem_principalUnitNormLimit :
 
 /-- Every norm-compatible system of units is principal exactly when `p = 2`. For odd `p` the
 constant system `-1` is not principal. -/
-theorem principalUnitNormLimit_eq_top_iff : principalUnitNormLimit p Ω = ⊤ ↔ p = 2 := by
+theorem principalNormCompatibleUnits_eq_top_iff :
+    principalNormCompatibleUnits p Ω = ⊤ ↔ p = 2 := by
   refine ⟨fun h ↦ by_contra fun hp2 ↦ ?_, fun hp ↦ ?_⟩
   · have hp := (Fact.out : p.Prime).odd_of_ne_two hp2
     have : Fact (2 < p) := ⟨(Fact.out : p.Prime).two_le.lt_of_ne' hp2⟩
-    have hmem := (mem_principalUnitNormLimit p Ω).mp
+    have hmem := (mem_principalNormCompatibleUnits p Ω).mp
       (h ▸ Subgroup.mem_top (⟨-1, (neg_one_mem_unitNormLimit_iff p Ω).mpr hp⟩ :
         unitNormLimit p Ω)) 0
     simp only [Pi.neg_apply, Pi.one_apply, Units.val_neg, Units.val_one, map_neg,
@@ -242,7 +254,7 @@ theorem principalUnitNormLimit_eq_top_iff : principalUnitNormLimit p Ω = ⊤ �
     exact ZMod.neg_one_ne_one hmem
   · subst hp
     -- The residue takes values in the trivial group `(ZMod 2)ˣ`.
-    rw [principalUnitNormLimit_def, MonoidHom.ker_eq_top_iff]
+    rw [principalNormCompatibleUnits_def, MonoidHom.ker_eq_top_iff]
     exact MonoidHom.ext fun _ ↦ Subsingleton.elim _ _
 
 end Algebraic
@@ -289,14 +301,15 @@ theorem toMonoidHom_continuousUnitNormLimitResidue :
   (rfl)
 
 /-- The norm-compatible systems of principal units form a closed subgroup. -/
-theorem isClosed_principalUnitNormLimit :
-    IsClosed (principalUnitNormLimit p Ω : Set (unitNormLimit p Ω)) := by
-  rw [principalUnitNormLimit_def, MonoidHom.coe_ker]
+theorem isClosed_principalNormCompatibleUnits :
+    IsClosed (principalNormCompatibleUnits p Ω : Set (unitNormLimit p Ω)) := by
+  rw [principalNormCompatibleUnits_def, MonoidHom.coe_ker]
   exact isClosed_singleton.preimage (continuous_unitNormLimitResidue p Ω)
 
 /-- The group of norm-compatible systems of principal units is compact. -/
-instance compactSpace_principalUnitNormLimit : CompactSpace (principalUnitNormLimit p Ω) :=
-  isCompact_iff_compactSpace.mp (isClosed_principalUnitNormLimit p Ω).isCompact
+instance compactSpace_principalNormCompatibleUnits :
+    CompactSpace (principalNormCompatibleUnits p Ω) :=
+  isCompact_iff_compactSpace.mp (isClosed_principalNormCompatibleUnits p Ω).isCompact
 
 end Topology
 
