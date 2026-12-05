@@ -72,9 +72,7 @@ theorem linearIndependent_dPerm :
 /-- Dot-polynomial multiples of reduced crossing products span the presented algebra. -/
 theorem span_range_dPerm_polynomial :
     Submodule.span (MvPolynomial (Fin n) R) (Set.range (dPerm (R := R) (n := n))) = ⊤ := by
-  apply top_unique
-  intro a ha_top
-  clear ha_top
+  refine Submodule.eq_top_iff'.mpr fun a => ?_
   have ha : a ∈ Submodule.span (Algebra.adjoin R (Set.range (x (R := R) (n := n))))
       (Set.range dPerm) := by rw [span_range_dPerm]; trivial
   induction ha using Submodule.span_induction with
@@ -85,9 +83,8 @@ theorem span_range_dPerm_polynomial :
     have hc : c.val ∈ (polynomialMap R n).range := by
       rw [range_polynomialMap]
       exact c.property
-    obtain ⟨p, hp⟩ := hc
-    have hp' : polynomialMap R n p = c.val := hp
-    simpa only [polynomial_smul_def, Subalgebra.smul_def, smul_eq_mul, hp'] using
+    obtain ⟨p, hp⟩ := (AlgHom.mem_range (polynomialMap R n)).mp hc
+    simpa only [polynomial_smul_def, Subalgebra.smul_def, smul_eq_mul, hp] using
       (Submodule.span (MvPolynomial (Fin n) R) (Set.range (dPerm (R := R) (n := n)))).smul_mem p ha
 
 /-- The polynomial-module nilHecke basis consists of the reduced crossing products. -/
@@ -130,6 +127,7 @@ theorem polynomialRepresentation_injective : Function.Injective (polynomialRepre
       (linearIndependent_polynomialActionLinear_dPerm (R := R) (n := n))
   have hinj := LinearMap.injective_of_linearIndependent polynomialBasis.span_eq hli
   intro a b hab
-  exact hinj (by funext f; exact congrArg (fun T => T f) hab)
+  exact hinj (by simpa only [polynomialActionLinear, LinearMap.coe_mk, AddHom.coe_mk]
+    using congrArg DFunLike.coe hab)
 
 end TauCeti.NilHeckeAlgebra

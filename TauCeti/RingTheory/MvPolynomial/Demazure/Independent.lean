@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.RingTheory.MvPolynomial.IndependentRenaming
 
+import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.Data.Finset.Max
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -67,6 +68,19 @@ private theorem expansion_step (r : Fin (n - 1))
     rename (transposition r) D * hT f - D * hswap +
     D * rename (transposition r) D * hd
 
+private theorem expansion_coeff_eq_zero (ω : List (Fin (n - 1)))
+    (hω : (permCoxeterSystem n).IsReduced ω)
+    (a : Equiv.Perm (Fin n) → MvPolynomial (Fin n) R)
+    (hzero : ∀ v, (permCoxeterSystem n).length v ≥ ω.length →
+      v ≠ (permCoxeterSystem n).wordProd ω → a v = 0)
+    (v : Equiv.Perm (Fin n)) (hv : ω.length < (permCoxeterSystem n).length v) :
+    a v = 0 := by
+  apply hzero v (by omega)
+  intro he
+  have := congrArg (permCoxeterSystem n).length he
+  rw [hω.eq] at this
+  omega
+
 private theorem expansion_step_support (ω : List (Fin (n - 1))) (r : Fin (n - 1))
     (hω : (permCoxeterSystem n).IsReduced ω) (D : MvPolynomial (Fin n) R)
     (a : Equiv.Perm (Fin n) → MvPolynomial (Fin n) R)
@@ -76,25 +90,16 @@ private theorem expansion_step_support (ω : List (Fin (n - 1))) (r : Fin (n - 1
     (hne : v ≠ transposition r * (permCoxeterSystem n).wordProd ω) :
     rename (transposition r) D * a v -
       D * rename (transposition r) (a (transposition r * v)) = 0 := by
-  have hs (u) : transposition r * (transposition r * u) = u := by
-    simp [← mul_assoc]
-  have hav : a v = 0 := hzero v (by omega) (by
-    intro he
-    have := congrArg (permCoxeterSystem n).length he
-    rw [hω.eq] at this
-    omega)
+  have hav : a v = 0 := expansion_coeff_eq_zero ω hω a hzero v (by omega)
   have hasv : a (transposition r * v) = 0 := by
     apply hzero
-    · have hl := (permCoxeterSystem n).length_mul_le
-        ((permCoxeterSystem n).simple r) (transposition r * v)
-      rw [permCoxeterSystem_simple, hs] at hl
-      have hls : (permCoxeterSystem n).length (transposition r) = 1 := by
-        simpa using (permCoxeterSystem n).length_simple r
-      rw [hls] at hl
+    · have hl := (permCoxeterSystem n).length_simple_mul v r
+      rw [permCoxeterSystem_simple] at hl
       omega
     · intro he
       apply hne
-      rw [← he, hs]
+      simpa only [← mul_assoc, transposition_mul_self, one_mul] using
+        congrArg (transposition r * ·) he
   simp [hav, hasv]
 
 private theorem reducedWord_expansion (ω : List (Fin (n - 1)))
@@ -127,14 +132,8 @@ private theorem reducedWord_expansion (ω : List (Fin (n - 1)))
     have hprod : (permCoxeterSystem n).wordProd (r :: ω) =
         s * (permCoxeterSystem n).wordProd ω := by
       simp [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple, s]
-    have hs (v) : s * (s * v) = v := by simp [s, ← mul_assoc]
-    have htop : a (s * (permCoxeterSystem n).wordProd ω) = 0 := by
-      apply hzero
-      · rw [← hprod, hlen]; omega
-      · intro he
-        have := congrArg (permCoxeterSystem n).length he
-        rw [← hprod, hlen, hω'.eq] at this
-        omega
+    have htop : a (s * (permCoxeterSystem n).wordProd ω) = 0 :=
+      expansion_coeff_eq_zero ω hω' a hzero _ (by rw [← hprod, hlen]; omega)
     refine ⟨D * rename s D * (X (strand r) - X (strandSucc r)), b,
       (hD.mul (hD.rename_equiv s)).mul (isRegular_X_sub_X (strand_ne_strandSucc r)), ?_, ?_, ?_⟩
     · intro f
@@ -144,7 +143,7 @@ private theorem reducedWord_expansion (ω : List (Fin (n - 1)))
       apply expansion_step_support ω r hω' D a hzero v (by simpa using hv)
       simpa only [hprod] using hne
     · rw [hprod]
-      simp only [b, htop, mul_zero, zero_sub, hs]
+      simp only [b, htop, mul_zero, zero_sub, s, ← mul_assoc, transposition_mul_self, one_mul]
       simpa only [neg_one_mul] using
         (IsUnit.isRegular isUnit_neg_one).mul (hD.mul (hlead.rename_equiv s))
 
