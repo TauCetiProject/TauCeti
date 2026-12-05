@@ -57,6 +57,7 @@ theorem isLocallyArtinian_subscheme_blowupTransform :
   classical
   let P := vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
+  have := LocallyOfFiniteType.isLocallyNoetherian (P.blowupTransform I r).subschemeι
   apply isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top
   intro z hz
   have hzp : P.blowupToBase z = p := hI ((P.support_blowupTransform_le I r) hz)

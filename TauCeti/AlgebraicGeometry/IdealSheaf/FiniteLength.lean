@@ -12,10 +12,10 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Ideal sheaves with finite colength at every stalk
 
-On a locally Noetherian scheme, an ideal sheaf whose stalk quotients have finite length cuts out
-a locally Artinian closed subscheme. Its support consists of closed points, and if the support is
-quasi-compact it is finite. These criteria turn local colength bounds into finiteness of the
-centres needed for successive point blowups.
+An ideal sheaf whose stalk quotients have finite length and whose closed subscheme is locally
+Noetherian cuts out a locally Artinian closed subscheme. Its support consists of closed points,
+and if the support is quasi-compact it is finite. These criteria turn local colength bounds into
+finiteness of the centres needed for successive point blowups.
 -/
 
 public section
@@ -28,11 +28,10 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData)
 
 /-- Finite colength at every point of the support makes the closed subscheme locally Artinian. -/
 theorem isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top
-    [IsLocallyNoetherian X]
+    [IsLocallyNoetherian I.subscheme]
     (h : ∀ x ∈ I.support,
       Module.length (X.presheaf.stalk x) (X.presheaf.stalk x ⧸ I.stalkIdeal x) < ⊤) :
     IsLocallyArtinian I.subscheme := by
-  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
   apply IsLocallyArtinian.of_topologicalKrullDim_le_zero
   rw [TauCeti.topologicalKrullDim_eq_iSup_coheight]
   refine iSup_le fun z ↦ ?_
