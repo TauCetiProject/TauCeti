@@ -52,7 +52,8 @@ theorem norm_smul_le_of_norm_le_one {α β : Type*} [SeminormedRing α] [Seminor
   (norm_smul_le r x).trans (mul_le_of_le_one_left (norm_nonneg x) hr)
 
 /-- A bounded scalar action by an element of norm at most `Δ / ‖x‖`, for `0 ≤ Δ`, sends `x` to a
-vector of norm at most `Δ`. When `‖x‖ = 0` the hypothesis on `r` is vacuous. -/
+vector of norm at most `Δ`. When `‖x‖ = 0` the conclusion holds for every `r`; with the
+convention `Δ / 0 = 0` the hypothesis then reads `‖r‖ ≤ 0`. -/
 theorem norm_smul_le_of_norm_le_div {α β : Type*} [SeminormedRing α] [SeminormedAddGroup β]
     [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} {x : β} {Δ : ℝ} (hΔ : 0 ≤ Δ)
     (hr : ‖r‖ ≤ Δ / ‖x‖) : ‖r • x‖ ≤ Δ := by
