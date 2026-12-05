@@ -138,13 +138,20 @@ def orthogonalLeftInverse (f : E →ₗᵢ[𝕜] F) : F →L[𝕜] E :=
   f.equivRange.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
     (LinearMap.range f.toLinearMap).orthogonalProjectionOnto
 
+/-- The orthogonal left inverse applies the inverse range isometry to the orthogonal projection.
+-/
+theorem orthogonalLeftInverse_apply (f : E →ₗᵢ[𝕜] F) (v : F) :
+    f.orthogonalLeftInverse v =
+      f.equivRange.symm ((LinearMap.range f.toLinearMap).orthogonalProjectionOnto v) := by
+  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+
 /-- The orthogonal left inverse recovers the source coordinate of an isometric image. -/
 @[simp]
 theorem orthogonalLeftInverse_apply_self (f : E →ₗᵢ[𝕜] F) (x : E) :
     f.orthogonalLeftInverse (f x) = x := by
-  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    ← f.equivRange_apply_coe x, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
+  rw [orthogonalLeftInverse_apply, ← f.equivRange_apply_coe x,
+    Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
     LinearIsometryEquiv.symm_apply_apply]
 
 /-- Composing the orthogonal left inverse with the isometry is the identity operator. -/
@@ -160,22 +167,19 @@ onto its range. -/
 theorem apply_orthogonalLeftInverse (f : E →ₗᵢ[𝕜] F) (v : F) :
     f (f.orthogonalLeftInverse v) =
       ((LinearMap.range f.toLinearMap).orthogonalProjectionOnto v : F) := by
-  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ← f.equivRange_apply_coe,
+  rw [orthogonalLeftInverse_apply, ← f.equivRange_apply_coe,
     LinearIsometryEquiv.apply_symm_apply]
 
 /-- The orthogonal left inverse vanishes on vectors orthogonal to the range. -/
 theorem orthogonalLeftInverse_apply_of_mem_orthogonal (f : E →ₗᵢ[𝕜] F) {v : F}
     (hv : v ∈ (LinearMap.range f.toLinearMap)ᗮ) : f.orthogonalLeftInverse v = 0 := by
-  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
+  simp only [orthogonalLeftInverse_apply,
     Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal hv, map_zero]
 
 /-- The orthogonal left inverse of a linear isometry is contractive. -/
 theorem norm_orthogonalLeftInverse_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
     ‖f.orthogonalLeftInverse v‖ ≤ ‖v‖ := by
-  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    LinearIsometryEquiv.norm_map]
+  rw [orthogonalLeftInverse_apply, LinearIsometryEquiv.norm_map]
   exact (LinearMap.range f.toLinearMap).norm_orthogonalProjectionOnto_apply_le v
 
 /-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
