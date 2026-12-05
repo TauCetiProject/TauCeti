@@ -25,8 +25,11 @@ the vanishing of the coordinates at the vertices outside the face
 the closed and open simplex and closed facets are characterized by coordinate signs
 (`Affine.Simplex.mem_closedInterior_iff_forall_coord_nonneg`,
 `Affine.Simplex.mem_interior_iff_forall_coord_pos`,
-`Affine.Simplex.mem_closedInterior_faceOpposite_iff`), and
-`Affine.Simplex.coord_faceOppositeCentroid_eq` computes the coordinates of the facet centroid.
+`Affine.Simplex.mem_closedInterior_faceOpposite_iff`),
+`Affine.Simplex.coord_affineBasis_points_self` and `Affine.Simplex.coord_affineBasis_points_of_ne`
+evaluate barycentric coordinates at vertices, and `Affine.Simplex.coord_faceOppositeCentroid_eq`,
+`Affine.Simplex.coord_faceOppositeCentroid_pos`, and
+`Affine.Simplex.faceOppositeCentroid_mem_closedInterior_faceOpposite` treat the facet centroid.
 -/
 
 public section
@@ -46,6 +49,19 @@ def affineBasis : AffineBasis (Fin (n + 1)) k P :=
 @[simp]
 theorem coe_affineBasis : ⇑(s.affineBasis hs) = s.points :=
   (rfl)
+
+/-- The `i`-th barycentric coordinate at the `i`-th vertex is `1`. -/
+@[simp]
+theorem coord_affineBasis_points_self (i : Fin (n + 1)) :
+    (s.affineBasis hs).coord i (s.points i) = 1 := by
+  rw [← s.coe_affineBasis hs]
+  exact (s.affineBasis hs).coord_apply_eq i
+
+/-- The `i`-th barycentric coordinate at a distinct vertex `j ≠ i` is `0`. -/
+theorem coord_affineBasis_points_of_ne {i j : Fin (n + 1)} (hij : i ≠ j) :
+    (s.affineBasis hs).coord i (s.points j) = 0 := by
+  rw [← s.coe_affineBasis hs]
+  exact (s.affineBasis hs).coord_apply_ne hij
 
 /-- The barycentric coordinates of an affine combination of the vertices are its weights. -/
 theorem coord_affineBasis_affineCombination {w : Fin (n + 1) → k} (hw : ∑ i, w i = 1)
@@ -126,5 +142,29 @@ theorem coord_faceOppositeCentroid_eq {k V P : Type*} [DivisionRing k] [CharZero
     exact (s.affineBasis hs).coord_apply_combination_of_notMem (by simp) hsum
   · simp only [hi, ↓reduceIte]
     exact (s.affineBasis hs).coord_apply_combination_of_mem (by simp [hi]) hsum
+
+/-- The barycentric coordinates of the facet centroid away from the opposite vertex `r` are
+positive. -/
+theorem coord_faceOppositeCentroid_pos {k V P : Type*} [DivisionRing k] [LinearOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    (s : Simplex k P n) (hs : affineSpan k (Set.range s.points) = ⊤) (r : Fin (n + 1))
+    {i : Fin (n + 1)} (hir : i ≠ r) :
+    0 < (s.affineBasis hs).coord i (s.faceOppositeCentroid r) := by
+  simp only [s.coord_faceOppositeCentroid_eq, hir, ↓reduceIte]
+  exact inv_pos.2 (Nat.cast_pos.2 (NeZero.pos n))
+
+/-- The centroid of the facet opposite vertex `r` lies in the closed facet. -/
+theorem faceOppositeCentroid_mem_closedInterior_faceOpposite {k V P : Type*} [DivisionRing k]
+    [LinearOrder k] [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P]
+    {n : ℕ} [NeZero n] (s : Simplex k P n) (r : Fin (n + 1)) :
+    s.faceOppositeCentroid r ∈ (s.faceOpposite r).closedInterior := by
+  rw [Simplex.faceOppositeCentroid, Simplex.centroid_eq_affineCombination,
+    (s.faceOpposite r).affineCombination_mem_closedInterior_iff
+      (Finset.sum_centroidWeights_eq_one_of_nonempty k Finset.univ Finset.univ_nonempty)]
+  intro i
+  rw [Finset.centroidWeights_apply]
+  have hcard : (1 : k) ≤ ((Finset.univ : Finset (Fin ((n - 1) + 1))).card : k) := by
+    exact_mod_cast Finset.univ_nonempty.card_pos
+  exact ⟨inv_nonneg.2 (zero_le_one.trans hcard), inv_le_one_of_one_le₀ hcard⟩
 
 end Affine.Simplex

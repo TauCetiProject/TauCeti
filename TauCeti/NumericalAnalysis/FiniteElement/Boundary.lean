@@ -5,21 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.Zero
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Affine.Simplex
-import TauCeti.Analysis.Sobolev.Trace.FlatBoundary
-import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Geometry.Euclidean.Simplex
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
-# Boundary facets and boundary vanishing on simplicial meshes
+# Boundary facets of simplicial meshes
 
 For a conforming simplicial mesh `M` in positive dimension `d`, a **boundary facet** of `M` is a
 facet `K.faceOpposite r` of a cell `K = M.cell i` whose vertices are not all vertices of any
@@ -28,18 +26,15 @@ open cells:
 
 * a point of an open facet (barycentric coordinate `r` equal to `0` and all others positive) lies in
   `interior M.domain` when the facet is shared with another cell, and lies on `frontier M.domain`
-  with an explicit flat-boundary ball neighbourhood when it is a boundary facet;
+  with an explicit flat-boundary ball neighbourhood when it is a boundary facet
+  (`TauCeti.SimplicialMesh.exists_ball_flat_boundary_of_isBoundaryFacet`);
 * consequently a facet is a boundary facet if and only if its closed simplex is contained in
   `frontier M.domain` (`TauCeti.SimplicialMesh.closedInterior_faceOpposite_subset_frontier_iff`),
   and `frontier M.domain` is the union of the closed boundary facets
   (`TauCeti.SimplicialMesh.frontier_domain_eq_biUnion_isBoundaryFacet`).
 
-Combining the flat-boundary balls on open boundary facets with
-`TauCeti.W1p.eq_zero_of_mem_w1p0Submodule_of_inner_lt` and density of open facets yields the
-boundary-vanishing converse for zero-boundary Sobolev functions: any function `f` continuous on
-`M.domain` that agrees almost everywhere on `M.domainOpens` with an element of
-`W^{1,p}_0(M.domainOpens)` (`1 ≤ p ≤ ∞`) vanishes everywhere on `frontier M.domain`
-(`TauCeti.SimplicialMesh.eq_zero_of_mem_frontier_of_mem_w1p0Submodule`).
+We also provide `TauCeti.SimplicialMesh.interior_cell_subset_domainOpens`, showing that the open
+simplex of every cell lies in `M.domainOpens`.
 
 ## References
 
@@ -56,7 +51,7 @@ noncomputable section
 namespace TauCeti.SimplicialMesh
 
 open Affine Metric MeasureTheory Set Filter TopologicalSpace
-open scoped ENNReal InnerProductSpace Topology
+open scoped InnerProductSpace Topology
 
 section Barycentric
 
@@ -71,15 +66,16 @@ private abbrev cellBasis (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) :
     AffineBasis (Fin (d + 1)) ℝ (EuclideanSpace ℝ (Fin d)) :=
   K.affineBasis (cellSpan K)
 
-private theorem coord_cellBasis_points_self (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    (r : Fin (d + 1)) : (cellBasis K).coord r (K.points r) = 1 := by
-  rw [← K.coe_affineBasis (cellSpan K)]
-  exact (cellBasis K).coord_apply_eq r
-
-private theorem coord_cellBasis_points_of_ne (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    {r s : Fin (d + 1)} (h : r ≠ s) : (cellBasis K).coord r (K.points s) = 0 := by
-  rw [← K.coe_affineBasis (cellSpan K)]
-  exact (cellBasis K).coord_apply_ne h
+/-- The open simplex of any cell is contained in `M.domainOpens`. -/
+theorem interior_cell_subset_domainOpens (M : SimplicialMesh d) (i : Fin M.numCells) :
+    (M.cell i).interior ⊆ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rintro x ⟨w, hw, hwI, -⟩
+    have h1 : w 0 = 1 := by simpa using hw
+    exact ((hwI 0).2.ne h1).elim
+  · have : NeZero d := ⟨hd.ne'⟩
+    rw [← (M.cell i).interior_closedInterior (cellSpan (M.cell i))]
+    exact M.interior_closedInterior_subset_domainOpens i
 
 end Barycentric
 
@@ -134,14 +130,11 @@ theorem isBoundaryFacet_iff_forall_not_subset_closedInterior (i : Fin M.numCells
   · intro h j hij hsub
     let c := (M.cell i).faceOppositeCentroid r
     have hc_mem : c ∈ ((M.cell i).faceOpposite r).closedInterior :=
-      ((M.cell i).mem_closedInterior_faceOpposite_iff (cellSpan _) r).2
-        ⟨by simp [c], fun s _ => by
-          rw [Simplex.coord_faceOppositeCentroid_eq]
-          split_ifs <;> positivity⟩
+      (M.cell i).faceOppositeCentroid_mem_closedInterior_faceOpposite r
     have hc_cell : c ∈ (M.cell i).closedInterior :=
       (M.cell i).closedInterior_faceOpposite_subset_closedInterior r hc_mem
-    have hc_pos : ∀ s ≠ r, 0 < (cellBasis (M.cell i)).coord s c := fun s hs => by
-      simp [c, hs, Nat.cast_pos.2 (NeZero.pos d)]
+    have hc_pos : ∀ s ≠ r, 0 < (cellBasis (M.cell i)).coord s c := fun s hs =>
+      (M.cell i).coord_faceOppositeCentroid_pos (cellSpan _) r hs
     exact h j hij
       (subset_range_points_of_mem_closedInterior_of_coord_pos M hc_cell (hsub hc_mem) hc_pos)
   · intro h j hij hsub
@@ -206,12 +199,10 @@ private theorem coord_eq_mul_coord_of_faceOpposite_eq {i j : Fin M.numCells} {r 
   simp only [Function.comp_apply, smul_eq_mul] at h1
   have hzero : ∀ t ∈ Finset.univ, t ≠ r' → bj.coord t z * bi.coord r (bj t) = 0 := by
     intro t _ ht
-    have hcoe_j : bj t = (M.cell j).points t := congrFun ((M.cell j).coe_affineBasis
-      ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin)) t
+    have hcoe_j : bj t = (M.cell j).points t := congrFun ((M.cell j).coe_affineBasis (cellSpan _)) t
     have hmem : bj t ∈ range ((M.cell i).faceOpposite r).points :=
       hcoe_j ▸ heq ▸ ⟨t, ht, rfl⟩
-    rw [Simplex.range_faceOpposite_points, ← (M.cell i).coe_affineBasis
-      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)] at hmem
+    rw [Simplex.range_faceOpposite_points, ← (M.cell i).coe_affineBasis (cellSpan _)] at hmem
     have hspan : bj t ∈ affineSpan ℝ ((cellBasis (M.cell i)) '' {r}ᶜ) :=
       subset_affineSpan ℝ _ hmem
     rw [AffineBasis.mem_affineSpan_image_iff] at hspan
@@ -219,8 +210,7 @@ private theorem coord_eq_mul_coord_of_faceOpposite_eq {i j : Fin M.numCells} {r 
   rw [← h1, ← Finset.add_sum_erase _ _ (Finset.mem_univ r')]
   have hrest : ∑ t ∈ Finset.univ.erase r', bj.coord t z * bi.coord r (bj t) = 0 :=
     Finset.sum_eq_zero fun t ht => hzero t (Finset.mem_univ t) (Finset.ne_of_mem_erase ht)
-  rw [hrest, add_zero, mul_comm, ← congrFun ((M.cell j).coe_affineBasis
-    ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin)) r']
+  rw [hrest, add_zero, mul_comm, ← congrFun ((M.cell j).coe_affineBasis (cellSpan _)) r']
 
 omit [NeZero d] in
 /-- On a shared facet between cells `i` and `j`, the opposite coordinate vanishes at an open-facet
@@ -237,7 +227,7 @@ private theorem sharedFacet_opposite_coord_eq_zero {i j : Fin M.numCells} {r r' 
     intro h0
     have h1 : (cellBasis (M.cell i)).coord r ((M.cell i).points r) = 0 := by
       rw [hrel _, h0, zero_mul]
-    have h2 := coord_cellBasis_points_self (M.cell i) r
+    have h2 := (M.cell i).coord_affineBasis_points_self (cellSpan _) r
     linarith
   have hyj_r' : (cellBasis (M.cell j)).coord r' y = 0 := by
     have h := hrel y
@@ -324,10 +314,10 @@ private theorem sharedFacet_coord_opposite_neg {i j : Fin M.numCells} (hij : j �
     rw [((cellBasis (M.cell j)).coord u).apply_lineMap]
     by_cases hur' : u = r'
     · subst hur'
-      have h1u := coord_cellBasis_points_self (M.cell j) u
+      have h1u := (M.cell j).coord_affineBasis_points_self (cellSpan _) u
       rw [hyj_r', h1u, AffineMap.lineMap_apply_ring']
       linarith
-    · have h0u := coord_cellBasis_points_of_ne (M.cell j) hur'
+    · have h0u := (M.cell j).coord_affineBasis_points_of_ne (cellSpan _) hur'
       rw [h0u, AffineMap.lineMap_apply_ring']
       have := hyj_pos u hur'
       nlinarith
@@ -388,16 +378,19 @@ private theorem exists_ball_disjoint_other_cells {i : Fin M.numCells} {r : Fin (
 radius `δ > 0` such that `B(y, δ) ∩ {⟪ν, z - y⟫ ≥ 0}` lies in the cell,
 `B(y, δ) ∩ {⟪ν, z - y⟫ > 0}` lies in `M.domainOpens`, and `B(y, δ) ∩ {⟪ν, z - y⟫ < 0}` misses
 `M.domain`. -/
-private theorem exists_ball_flat_boundary_of_isBoundaryFacet {i : Fin M.numCells} {r : Fin (d + 1)}
+theorem exists_ball_flat_boundary_of_isBoundaryFacet {i : Fin M.numCells} {r : Fin (d + 1)}
     (hbf : M.IsBoundaryFacet i r) {y : EuclideanSpace ℝ (Fin d)}
-    (hyr : (cellBasis (M.cell i)).coord r y = 0)
-    (hypos : ∀ s ≠ r, 0 < (cellBasis (M.cell i)).coord s y) :
+    (hyr : ((M.cell i).affineBasis
+      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)).coord r y = 0)
+    (hypos : ∀ s ≠ r, 0 < ((M.cell i).affineBasis
+      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)).coord s y) :
     ∃ (ν : EuclideanSpace ℝ (Fin d)) (δ : ℝ), ν ≠ 0 ∧ 0 < δ ∧
       (ball y δ ∩ {z | 0 ≤ ⟪ν, z - y⟫_ℝ} ⊆ (M.cell i).closedInterior) ∧
       (ball y δ ∩ {z | 0 < ⟪ν, z - y⟫_ℝ} ⊆
         (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) ∧
       (ball y δ ∩ {z | ⟪ν, z - y⟫_ℝ < 0} ⊆ M.domainᶜ) := by
   obtain ⟨ν, hν, hcoord_eq⟩ := (M.cell i).exists_inward_normal_coord _ hyr
+  simp_rw [vsub_eq_sub] at hcoord_eq
   have hyi : y ∈ (M.cell i).closedInterior :=
     ((M.cell i).mem_closedInterior_iff_forall_coord_nonneg _).2 fun s =>
       if hs : s = r then hs ▸ hyr.ge else (hypos s hs).le
@@ -409,9 +402,7 @@ private theorem exists_ball_flat_boundary_of_isBoundaryFacet {i : Fin M.numCells
     exact if hs : s = r then hs ▸ (hcoord_eq z).symm ▸ hz0
       else (hball₀ z (ball_subset_ball (min_le_left _ _) hzB) s hs).le
   · rintro z ⟨hzB, hz0⟩
-    refine M.interior_closedInterior_subset_domainOpens i ?_
-    rw [(M.cell i).interior_closedInterior
-      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
+    refine M.interior_cell_subset_domainOpens i ?_
     exact ((M.cell i).mem_interior_iff_forall_coord_pos _).2 fun s =>
       if hs : s = r then hs ▸ (hcoord_eq z).symm ▸ hz0
       else hball₀ z (ball_subset_ball (min_le_left _ _) hzB) s hs
@@ -434,13 +425,10 @@ theorem closedInterior_faceOpposite_subset_frontier_iff (i : Fin M.numCells) (r 
     by_contra hnot
     let c := (M.cell i).faceOppositeCentroid r
     have hc_mem : c ∈ ((M.cell i).faceOpposite r).closedInterior :=
-      ((M.cell i).mem_closedInterior_faceOpposite_iff (cellSpan _) r).2
-        ⟨by simp [c], fun s _ => by
-          rw [Simplex.coord_faceOppositeCentroid_eq]
-          split_ifs <;> positivity⟩
+      (M.cell i).faceOppositeCentroid_mem_closedInterior_faceOpposite r
     have hc_int : c ∈ interior M.domain :=
       mem_interior_domain_of_not_isBoundaryFacet M hnot (by simp [c])
-        fun s hs => by simp [c, hs, Nat.cast_pos.2 (NeZero.pos d)]
+        fun s hs => (M.cell i).coord_faceOppositeCentroid_pos (cellSpan _) r hs
     exact (hsub hc_mem).2 hc_int
   · intro hbf x hx
     obtain ⟨y, -, hyr, hypos, htend⟩ := (M.cell i).exists_tendsto_openFacet _ hx
@@ -527,18 +515,17 @@ private theorem exists_interior_point_avoiding_codim2 {x : EuclideanSpace ℝ (F
       Set (EuclideanSpace ℝ (Fin d)))
   let V : Set (EuclideanSpace ℝ (Fin d)) := ball x r₀ ∩ (M.cell i₀).interior
   have hV_open : IsOpen V := isOpen_ball.inter
-    ((M.cell i₀).interior_closedInterior ((M.cell i₀).affineSpan_eq_top finrank_euclideanSpace_fin)
-      ▸ isOpen_interior)
+    ((M.cell i₀).interior_closedInterior (cellSpan (M.cell i₀)) ▸ isOpen_interior)
   have hV_ne : V.Nonempty := by
     have hconv : Convex ℝ (M.cell i₀).closedInterior :=
       (M.cell i₀).convexHull_eq_closedInterior ▸ convex_convexHull ℝ _
     have hne_int : (interior (M.cell i₀).closedInterior).Nonempty :=
       hconv.interior_nonempty_iff_affineSpan_eq_top.2 <| by
         rw [← (M.cell i₀).convexHull_eq_closedInterior, affineSpan_convexHull]
-        exact (M.cell i₀).affineSpan_eq_top finrank_euclideanSpace_fin
+        exact cellSpan (M.cell i₀)
     have hcl := hconv.closure_interior_eq_closure_of_nonempty_interior hne_int
-    rw [(M.cell i₀).isClosed_closedInterior.closure_eq, (M.cell i₀).interior_closedInterior
-      ((M.cell i₀).affineSpan_eq_top finrank_euclideanSpace_fin)] at hcl
+    rw [(M.cell i₀).isClosed_closedInterior.closure_eq,
+      (M.cell i₀).interior_closedInterior (cellSpan (M.cell i₀))] at hcl
     obtain ⟨q₀, hq₀_int, hq₀_dist⟩ := Metric.mem_closure_iff.1 (hcl ▸ hi₀) r₀ hr₀
     exact ⟨q₀, by simpa [mem_ball, dist_comm] using hq₀_dist, hq₀_int⟩
   have hq_ex : ∃ q ∈ V, q ∉ bad := by
@@ -606,16 +593,17 @@ private theorem ray_exit_has_exact_facet_support {q p : EuclideanSpace ℝ (Fin 
   let y := AffineMap.lineMap q p t
   obtain ⟨i, hyi⟩ := M.mem_domain.1 hy_dom
   let S : Finset (Fin (d + 1)) := Finset.univ.filter fun s => 0 < (cellBasis (M.cell i)).coord s y
+  have hcoord_zero : ∀ s ∉ S, (cellBasis (M.cell i)).coord s y = 0 := fun s hs =>
+    le_antisymm
+      (not_lt.1 fun hp => hs (Finset.mem_filter.2 ⟨Finset.mem_univ s, hp⟩))
+      (((M.cell i).mem_closedInterior_iff_forall_coord_nonneg (cellSpan _)).1 hyi s)
   have hS_ne_top : S.card ≠ d + 1 := fun hcard => by
     have hS_univ : S = Finset.univ := Finset.eq_univ_of_card S (by simp [hcard])
     have hy_int : y ∈ (M.cell i).interior :=
       ((M.cell i).mem_interior_iff_forall_coord_pos _).2 fun s => by
         have hs_mem : s ∈ S := by rw [hS_univ]; exact Finset.mem_univ s
         exact (Finset.mem_filter.1 hs_mem).2
-    exact hy_not_int <| M.coe_domainOpens ▸ M.interior_closedInterior_subset_domainOpens i <| by
-      rw [(M.cell i).interior_closedInterior
-        ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
-      exact hy_int
+    exact hy_not_int (M.coe_domainOpens ▸ M.interior_cell_subset_domainOpens i hy_int)
   have hS_ge_d : d ≤ S.card := by
     by_contra hlt
     push Not at hlt
@@ -624,11 +612,7 @@ private theorem ray_exit_has_exact_facet_support {q p : EuclideanSpace ℝ (Fin 
     have hyT : y ∈ T := by
       have hy_span : y ∈ affineSpan ℝ ((cellBasis (M.cell i)) '' (S : Set (Fin (d + 1)))) := by
         rw [AffineBasis.mem_affineSpan_image_iff]
-        intro s hs
-        have hle : ¬ 0 < (cellBasis (M.cell i)).coord s y := fun hp =>
-          hs (Finset.mem_filter.2 ⟨Finset.mem_univ s, hp⟩)
-        exact le_antisymm (not_lt.1 hle)
-          (((M.cell i).mem_closedInterior_iff_forall_coord_nonneg _).1 hyi s)
+        exact hcoord_zero
       simpa only [T, Simplex.coe_affineBasis] using hy_span
     have hq_not_mem : q ∉ affineSpan ℝ (insert p (T : Set (EuclideanSpace ℝ (Fin d)))) := by
       simpa only [T, affineSpan_insert_affineSpan] using hq_not i S hlt
@@ -641,11 +625,7 @@ private theorem ray_exit_has_exact_facet_support {q p : EuclideanSpace ℝ (Fin 
   obtain ⟨r, hr⟩ := Finset.card_eq_one.1
     (by rw [Finset.card_compl, Fintype.card_fin, hS_card, add_tsub_cancel_left] : Sᶜ.card = 1)
   refine ⟨i, r, ?_, fun s hs => ?_⟩
-  · have hr_not : r ∉ S := by rw [← Finset.mem_compl, hr]; exact Finset.mem_singleton_self r
-    have hle : ¬ 0 < (cellBasis (M.cell i)).coord r y := fun hp =>
-      hr_not (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp⟩)
-    exact le_antisymm (not_lt.1 hle)
-      (((M.cell i).mem_closedInterior_iff_forall_coord_nonneg _).1 hyi r)
+  · exact hcoord_zero r (by rw [← Finset.mem_compl, hr]; exact Finset.mem_singleton_self r)
   · have hs_mem : s ∈ S := by rw [← Finset.notMem_compl, hr, Finset.mem_singleton]; exact hs
     exact (Finset.mem_filter.1 hs_mem).2
 
@@ -692,65 +672,5 @@ theorem frontier_domain_eq_biUnion_isBoundaryFacet :
   exact (M.closedInterior_faceOpposite_subset_frontier_iff i r).2 hbf hx
 
 end BoundaryFacet
-
-section Converse
-
-/-- **Boundary-vanishing converse for globally extended Sobolev functions.** If `w ∈ W^{1,p}(⊤)`
-(`1 ≤ p ≤ ∞`) vanishes almost everywhere outside `M.domain` and agrees almost everywhere on
-`M.domainOpens` with a function `f` continuous on `M.domain`, then `f` vanishes everywhere on
-`frontier M.domain`. -/
-theorem eq_zero_of_mem_frontier_of_ae_eq_zero_compl {d : ℕ} (M : SimplicialMesh d)
-    {mu : Measure (EuclideanSpace ℝ (Fin d))} [mu.IsAddHaarMeasure]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] {w : W1p mu ⊤ p}
-    (hwc : W1p.value w =ᵐ[mu.restrict M.domainᶜ] 0) {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : ContinuousOn f M.domain) (hwf : W1p.value w =ᵐ[mu.restrict M.domainOpens] f)
-    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ frontier M.domain) : f x = 0 := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · exfalso
-    rcases (M.domain : Set (EuclideanSpace ℝ (Fin 0))).eq_empty_or_nonempty with h0 | ⟨y, hy⟩
-    · simp [h0] at hx
-    · have huniv : M.domain = univ := Set.eq_univ_iff_forall.2 fun z => Subsingleton.elim z y ▸ hy
-      simp [huniv] at hx
-  · have : NeZero d := ⟨hd.ne'⟩
-    obtain ⟨i, r, hbf, hx_facet⟩ := M.exists_isBoundaryFacet_mem hx
-    obtain ⟨y, hy_mem, hyr, hypos, htend⟩ := (M.cell i).exists_tendsto_openFacet _ hx_facet
-    have hy_zero (n : ℕ) : f (y n) = 0 := by
-      obtain ⟨ν, δ, hν, hδ, hcell, hpos, hcompl⟩ :=
-        exists_ball_flat_boundary_of_isBoundaryFacet M hbf (hyr n) (hypos n)
-      exact W1p.eq_zero_of_ae_eq_zero_of_inner_lt hν hδ (subset_univ _)
-        (hf.mono (hcell.trans (M.closedInterior_subset_domain i)))
-        (ae_restrict_of_ae_restrict_of_subset hcompl hwc)
-        (ae_restrict_of_ae_restrict_of_subset hpos hwf)
-    have hcont_seq : Tendsto (fun n => f (y n)) atTop (𝓝 (f x)) := by
-      refine (hf x (M.isClosed_domain.closure_subset hx.1)).tendsto.comp ?_
-      refine tendsto_nhdsWithin_iff.2 ⟨htend, Eventually.of_forall fun n => ?_⟩
-      exact M.closedInterior_subset_domain i
-        ((M.cell i).closedInterior_faceOpposite_subset_closedInterior r (hy_mem n))
-    exact tendsto_nhds_unique hcont_seq (by simp [hy_zero])
-
-/-- **Boundary-vanishing converse on a simplicial mesh.** For any dimension `d`, any additive Haar
-measure `mu`, and any `1 ≤ p ≤ ∞`, if `u ∈ W^{1,p}_0(M.domainOpens)` agrees almost everywhere on
-`M.domainOpens` with a function `f` continuous on `M.domain`, then `f` vanishes at every point of
-`frontier M.domain`. -/
-theorem eq_zero_of_mem_frontier_of_mem_w1p0Submodule {d : ℕ} (M : SimplicialMesh d)
-    {mu : Measure (EuclideanSpace ℝ (Fin d))} [mu.IsAddHaarMeasure]
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p mu M.domainOpens p}
-    (hu0 : u ∈ w1p0Submodule mu M.domainOpens p) {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : ContinuousOn f M.domain) (huf : W1p.value u =ᵐ[mu.restrict M.domainOpens] f)
-    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ frontier M.domain) : f x = 0 := by
-  let w : W1p mu ⊤ p := (W1p0.extendByZeroL le_top ⟨u, hu0⟩ : W1p mu ⊤ p)
-  have hw_ae := W1p0.value_extendByZeroL_top_ae (⟨u, hu0⟩ : W1p0 mu M.domainOpens p)
-  have hwc : W1p.value w =ᵐ[mu.restrict M.domainᶜ] 0 := by
-    filter_upwards [ae_restrict_of_ae hw_ae,
-      ae_restrict_mem M.isClosed_domain.isOpen_compl.measurableSet] with z hz hzc
-    rw [hz, indicator_of_notMem fun hzO => hzc (interior_subset (M.coe_domainOpens ▸ hzO)),
-      Pi.zero_apply]
-  have hwf : W1p.value w =ᵐ[mu.restrict M.domainOpens] f := by
-    filter_upwards [ae_restrict_of_ae hw_ae, huf,
-      ae_restrict_mem M.domainOpens.isOpen.measurableSet] with z hz hzf hzO
-    rw [hz, indicator_of_mem hzO, hzf]
-  exact M.eq_zero_of_mem_frontier_of_ae_eq_zero_compl hwc hf hwf hx
-
-end Converse
 
 end TauCeti.SimplicialMesh

@@ -200,10 +200,34 @@ private def flatBoundaryCutExt {y : E} {δ : ℝ}
     {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
     (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ) :
     W1p volume (⊤ : Opens E) 1 :=
-  let vB := W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁
-  let hvB := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.one_ne_top
-    hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) hχc hχts u₁
-  (W1p0.extendByZeroL le_top ⟨vB, hvB⟩ : W1p volume ⊤ 1)
+  (W1p0.extendByZeroL le_top
+    ⟨W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁,
+      W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.one_ne_top
+        hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) hχc hχts u₁⟩ :
+    W1p volume ⊤ 1)
+
+private theorem value_flatBoundaryCutExt_ae {y : E} {δ : ℝ}
+    (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
+    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
+    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ) :
+    ∀ᵐ z ∂(volume : Measure E),
+      W1p.value (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts) z =
+        (ball y δ).indicator (fun z => χ z * W1p.value u₁ z) z := by
+  have hB_ae : ∀ᵐ z ∂(volume : Measure E),
+      z ∈ ball y δ →
+        W1p.value (W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁) z =
+          χ z * W1p.value u₁ z :=
+    (ae_restrict_iff' isOpen_ball.measurableSet).1 (W1p.value_contDiffSMul_ae hχ hM0 _ _ u₁)
+  have hw_ind := W1p0.value_extendByZeroL_top_ae
+    (⟨W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁,
+      W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.one_ne_top
+        hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) hχc hχts u₁⟩ :
+      W1p0 volume ⟨ball y δ, isOpen_ball⟩ 1)
+  filter_upwards [hw_ind, hB_ae] with z hz hB
+  rw [flatBoundaryCutExt, hz]
+  by_cases hzB : z ∈ ball y δ
+  · rw [indicator_of_mem (by rwa [Opens.coe_mk]), hB hzB, indicator_of_mem hzB]
+  · rw [indicator_of_notMem (by rwa [Opens.coe_mk]), indicator_of_notMem hzB]
 
 /-- Cut off `u₁ ∈ W^{1,1}(B(y, δ))` by `χ`, extend by zero, and pull back to `ℝ × (ℝ ∙ e)ᗮ`. -/
 private def flatBoundaryPullback {y e : E} (he : ‖e‖ = 1) {δ : ℝ}
@@ -221,30 +245,18 @@ private theorem value_flatBoundaryPullback_ae {y e : E} (he : ‖e‖ = 1) {δ :
     ∀ᵐ x ∂(volume : Measure (WithLp 2 (ℝ × (ℝ ∙ e)ᗮ))),
       W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts) x =
         (ball y δ).indicator (fun z => χ z * W1p.value u₁ z) (flatBoundaryEquiv y e he x) := by
-  let vB := W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁
-  let hvB := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.one_ne_top
-    hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) hχc hχts u₁
-  let g := flatBoundaryEquiv y e he
-  have hB_ae : ∀ᵐ z ∂(volume : Measure E), z ∈ ball y δ → W1p.value vB z = χ z * W1p.value u₁ z :=
-    (ae_restrict_iff' isOpen_ball.measurableSet).1 (W1p.value_contDiffSMul_ae hχ hM0 _ _ u₁)
-  have hval : ∀ᵐ x ∂(volume : Measure (WithLp 2 (ℝ × (ℝ ∙ e)ᗮ))),
-      W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts) x =
-        W1p.value (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts)
+  have hval : (W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts) :
+      WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) → ℝ) =ᵐ[volume]
+        fun x => W1p.value (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts)
           (flatBoundaryEquiv y e he x) := by
-    unfold flatBoundaryPullback
+    rw [flatBoundaryPullback]
     have hcomp := W1p.value_compAffineIsometryEquivL_ae (flatBoundaryEquiv y e he) (U := ⊤)
       (by simp) (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts)
-    simpa only [Opens.coe_top, Measure.restrict_univ] using hcomp.mono fun x hx => hx
-  have hw_ind := W1p0.value_extendByZeroL_top_ae
-    (⟨vB, hvB⟩ : W1p0 volume ⟨ball y δ, isOpen_ball⟩ 1)
-  filter_upwards [hval, g.measurePreserving.quasiMeasurePreserving.ae hw_ind,
-    g.measurePreserving.quasiMeasurePreserving.ae hB_ae] with x h1 h2 h3
-  rw [h1]
-  dsimp only [flatBoundaryCutExt]
-  rw [h2]
-  by_cases hgB : g x ∈ ball y δ
-  · rw [indicator_of_mem (by rwa [Opens.coe_mk]), h3 hgB, indicator_of_mem hgB]
-  · rw [indicator_of_notMem (by rwa [Opens.coe_mk]), indicator_of_notMem hgB]
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hcomp
+  have hcut := (flatBoundaryEquiv y e he).measurePreserving.quasiMeasurePreserving.ae
+    (value_flatBoundaryCutExt_ae u₁ hχ hM0 hχM hgradM hχc hχts)
+  filter_upwards [hval, hcut] with x h1 h2
+  exact h1.trans h2
 
 private theorem flatBoundaryPullback_neg_ae {y e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
@@ -370,10 +382,7 @@ theorem W1p.eq_zero_of_ae_eq_zero_of_inner_lt {y ν : E} (hν : ν ≠ 0) {δ : 
   have hset_gt : {z | 0 < ⟪e, z - y⟫_ℝ} = {z | 0 < ⟪ν, z - y⟫_ℝ} := by
     ext z; simp [hsign, mul_pos_iff_of_pos_left hinv_pos]
   let B : Opens E := ⟨ball y δ, isOpen_ball⟩
-  have hBU' : B ≤ U := by
-    change (B : Set E) ⊆ (U : Set E)
-    rw [Opens.coe_mk]
-    exact hBU
+  have hBU' : B ≤ U := SetLike.coe_subset_coe.1 (by simpa only [B, Opens.coe_mk] using hBU)
   have : IsFiniteMeasure (volume.restrict (B : Set E)) :=
     isFiniteMeasure_restrict.2 isBounded_ball.measure_lt_top.ne
   let u₁ : W1p volume B 1 :=
@@ -408,22 +417,13 @@ theorem W1p.eq_zero_of_mem_w1p0Submodule_of_inner_lt {Omega : Opens E} {u : W1p 
     (hneg : ball y δ ∩ {z | ⟪ν, z - y⟫_ℝ < 0} ⊆ (Omega : Set E)ᶜ)
     (hpos : ball y δ ∩ {z | 0 < ⟪ν, z - y⟫_ℝ} ⊆ (Omega : Set E))
     {f : E → ℝ} (hf : ContinuousOn f (ball y δ ∩ {z | 0 ≤ ⟪ν, z - y⟫_ℝ}))
-    (huf : W1p.value u =ᵐ[mu.restrict Omega] f) : f y = 0 := by
-  let w : W1p mu ⊤ p := (W1p0.extendByZeroL le_top ⟨u, hu0⟩ : W1p mu ⊤ p)
-  have hw_ae := W1p0.value_extendByZeroL_top_ae (⟨u, hu0⟩ : W1p0 mu Omega p)
-  have hw_neg : W1p.value w =ᵐ[mu.restrict (ball y δ ∩ {z | ⟪ν, z - y⟫_ℝ < 0})] 0 := by
-    filter_upwards [ae_restrict_of_ae hw_ae,
-      ae_restrict_mem
-        (isOpen_ball.inter (isOpen_lt (by fun_prop) continuous_const)).measurableSet]
-      with z hz hzm
-    rw [hz, indicator_of_notMem (hneg hzm), Pi.zero_apply]
-  have hw_pos : W1p.value w =ᵐ[mu.restrict (ball y δ ∩ {z | 0 < ⟪ν, z - y⟫_ℝ})] f := by
-    filter_upwards [ae_restrict_of_ae hw_ae, ae_restrict_of_ae_restrict_of_subset hpos huf,
-      ae_restrict_mem
-        (isOpen_ball.inter (isOpen_lt continuous_const (by fun_prop))).measurableSet]
-      with z hz hzf hzm
-    rw [hz, indicator_of_mem (hpos hzm), hzf]
-  exact W1p.eq_zero_of_ae_eq_zero_of_inner_lt hν hδ (subset_univ _) hf hw_neg hw_pos
+    (huf : W1p.value u =ᵐ[mu.restrict Omega] f) : f y = 0 :=
+  W1p.eq_zero_of_ae_eq_zero_of_inner_lt
+    (u := (W1p0.extendByZeroL le_top ⟨u, hu0⟩ : W1p mu ⊤ p)) hν hδ (subset_univ _) hf
+    (ae_restrict_of_ae_restrict_of_subset hneg
+      (W1p0.value_extendByZeroL_top_ae_restrict_compl ⟨u, hu0⟩))
+    (ae_restrict_of_ae_restrict_of_subset hpos
+      ((W1p0.value_extendByZeroL_top_ae_restrict ⟨u, hu0⟩).trans huf))
 
 end PublicAPI
 

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
-import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
@@ -31,11 +29,9 @@ basis formed by the vertices, and the statement is the torsor form of Mathlib's
 `AffineBasis.interior_convexHull`. It identifies the open cells of a simplicial mesh, defined
 topologically, with Mathlib's barycentric `Affine.Simplex.interior`.
 
-We also provide metric and inner-product utilities for open facets: positivity of the remaining
-barycentric coordinates on a small ball (`Affine.Simplex.exists_ball_coord_pos`), approximation of
-closed-facet points by open-facet sequences (`Affine.Simplex.exists_tendsto_openFacet`), and
-inward normal representation of a barycentric coordinate
-(`Affine.Simplex.exists_inward_normal_coord`).
+We also provide metric utilities for open facets: positivity of the remaining barycentric
+coordinates on a small ball (`Affine.Simplex.exists_ball_coord_pos`) and approximation of
+closed-facet points by open-facet sequences (`Affine.Simplex.exists_tendsto_openFacet`).
 
 ## Main results
 
@@ -47,8 +43,6 @@ inward normal representation of a barycentric coordinate
   barycentric coordinates stay positive.
 * `Affine.Simplex.exists_tendsto_openFacet`: approximation of any closed-facet point by a sequence
   of open-facet points.
-* `Affine.Simplex.exists_inward_normal_coord`: inner-product representation of a barycentric
-  coordinate around a facet point.
 -/
 
 public section
@@ -79,7 +73,7 @@ end Affine.Triangle
 namespace Affine.Simplex
 
 open Set Filter
-open scoped Topology InnerProductSpace
+open scoped Topology
 
 variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P]
   [NormedAddTorsor V P]
@@ -157,38 +151,5 @@ theorem exists_tendsto_openFacet {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
       ring
     exact h0 ▸ (hcont.tendsto 0).comp hinv
   exact ⟨y, hy_mem, hyr, hypos, htend⟩
-
-section InnerProduct
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Represent the `r`-th barycentric coordinate around a facet point `y` as `z ↦ ⟪ν, z - y⟫`
-for a nonzero inward normal vector `ν`. -/
-theorem exists_inward_normal_coord {n : ℕ} (s : Simplex ℝ E n)
-    (hs : affineSpan ℝ (range s.points) = ⊤) {r : Fin (n + 1)} {y : E}
-    (hyr : (s.affineBasis hs).coord r y = 0) :
-    ∃ ν : E, ν ≠ 0 ∧ ∀ z, (s.affineBasis hs).coord r z = ⟪ν, z - y⟫_ℝ := by
-  have : FiniteDimensional ℝ E := (s.affineBasis hs).finiteDimensional
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  let b := s.affineBasis hs
-  let L : StrongDual ℝ E := (b.coord r).linear.toContinuousLinearMap
-  let ν : E := (InnerProductSpace.toDual ℝ E).symm L
-  have hcoord_eq (z : E) : b.coord r z = ⟪ν, z - y⟫_ℝ := by
-    have hL : ⟪ν, z - y⟫_ℝ = L (z - y) := InnerProductSpace.toDual_symm_apply
-    have haff : (b.coord r).linear (z - y) = b.coord r z - b.coord r y :=
-      (b.coord r).linear_apply_vsub z y
-    rw [hyr, sub_zero] at haff
-    rw [hL]
-    exact haff.symm
-  have hν : ν ≠ 0 := by
-    intro h0
-    have h1 := hcoord_eq (s.points r)
-    rw [h0, inner_zero_left] at h1
-    have h2 : b.coord r (s.points r) = 1 := by
-      simpa only [← s.coe_affineBasis hs] using b.coord_apply_eq r
-    linarith
-  exact ⟨ν, hν, hcoord_eq⟩
-
-end InnerProduct
 
 end Affine.Simplex
