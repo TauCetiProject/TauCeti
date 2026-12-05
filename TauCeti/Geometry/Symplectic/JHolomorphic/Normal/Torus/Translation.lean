@@ -56,7 +56,9 @@ translation is a continuous involution of both spaces that commutes with multipl
 and with the realization of the normal operator. These are the hypotheses on the involutions under
 which canonical determinant signs multiply along eigenspaces
 (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`). The identification
-of the `±1`-eigenspaces with the realizations twisted by sign characters is not made here.
+of the `±1`-eigenspaces with the realizations twisted by sign characters, and the resulting
+determinant signs of the double cover, are
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`.
 
 ## Main definitions
 
@@ -170,11 +172,54 @@ private theorem contMDiff_torusOneFormEquiv :
 
 variable (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F)) (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
 
-/-- Sobolev one-forms on `ℂ ⧸ Λ` as Sobolev sections of the trivial bundle with fibre `Fin 2 → F`
-(`TauCeti.SobolevSection.bundleEquivL`). -/
-private def torusOneFormSobolevEquiv := SobolevSection.bundleEquivL A.tangentHom
-  (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)) volume p k
-  contMDiff_torusOneFormEquiv
+/-- **Sobolev one-forms as sections of a trivial bundle.** The isomorphism from the Sobolev
+one-forms `W^{k,p}(ℂ ⧸ Λ, T^*C ⊗ F)` to the Sobolev sections of the trivial bundle with fibre
+`Fin 2 → F` (`TauCeti.SobolevSection.bundleEquivL`) reading a one-form `θ` through its values
+`(θ 1, θ i)` on the basis `1`, `i` of the tangent spaces `ℂ`
+(`TauCeti.SobolevSection.represents_torusOneFormSobolevEquiv_iff`). -/
+def torusOneFormSobolevEquiv :
+    SobolevSection A.tangentHom volume p k ≃L[ℝ]
+      SobolevSection (A.tangentHom.ofBaseSet
+        (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F))) volume p k :=
+  SobolevSection.bundleEquivL A.tangentHom
+    (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)) volume p k
+    contMDiff_torusOneFormEquiv
+
+omit [FiniteDimensional ℂ F] in
+/-- `torusOneFormEquiv` reads a one-form through its values on the basis `1`, `i` of `ℂ`. -/
+private theorem torusOneFormEquiv_apply (x : ℂ ⧸ Λ) (θ : ℂ →L[ℝ] F) :
+    torusOneFormEquiv Λ F x θ = ![θ 1, θ Complex.I] := by
+  have h (j : Fin 2) :
+      Complex.basisOneI.equivFunL.symm (Pi.single j 1) = Complex.basisOneI j := by
+    rw [ContinuousLinearEquiv.symm_apply_eq]
+    ext k
+    fin_cases j <;> fin_cases k <;> simp [Module.Basis.equivFunL]
+  change oneFormModelEquiv F θ = _
+  funext i
+  fin_cases i <;> simp [oneFormModelEquiv, ContinuousLinearEquiv.piRing,
+    LinearMap.toContinuousLinearMap, LinearEquiv.piRing, LinearMap.lsum, h]
+
+variable {A p k} in
+/-- **Representatives of one-forms as sections of a trivial bundle.** A one-form `θ` represents a
+Sobolev one-form `w` exactly when `x ↦ (θ x 1, θ x i)` represents its image under
+`TauCeti.torusOneFormSobolevEquiv`. -/
+theorem SobolevSection.represents_torusOneFormSobolevEquiv_iff
+    {w : SobolevSection A.tangentHom volume p k} {θ : ℂ ⧸ Λ → ℂ →L[ℝ] F} :
+    (torusOneFormSobolevEquiv A p k w).Represents (fun x ↦ ![θ x 1, θ x Complex.I]) ↔
+      w.Represents θ := by
+  have hθ : (fun x ↦ ![θ x 1, θ x Complex.I]) = fun x ↦ torusOneFormEquiv Λ F x (θ x) :=
+    funext fun x ↦ (torusOneFormEquiv_apply x (θ x)).symm
+  rw [hθ]
+  refine ⟨fun h i ↦ ?_, fun hθ i ↦ ?_⟩
+  · have h' := chartValueL_bundleEquivL_symm_ae_coord (Φ := torusOneFormEquiv Λ F)
+      (hΦ := contMDiff_torusOneFormEquiv) h i
+    have hs : (fun x ↦ (torusOneFormEquiv Λ F x).symm (torusOneFormEquiv Λ F x (θ x))) = θ :=
+      funext fun x ↦ (torusOneFormEquiv Λ F x).symm_apply_apply (θ x)
+    rwa [torusOneFormSobolevEquiv, ContinuousLinearEquiv.symm_apply_apply, hs] at h'
+  · have h := chartValueL_bundleMapL_ae_coord
+      (h := A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F))
+      (hΦ := contMDiff_torusOneFormEquiv) hθ i
+    rwa [← bundleEquivL_apply] at h
 
 /-! ### Translations of one-forms -/
 
@@ -189,6 +234,16 @@ def torusOneFormTranslateL (a : ℂ ⧸ Λ) :
       (torusOneFormSobolevEquiv A p k).toContinuousLinearMap)
 
 variable {A p k}
+
+/-- Read as sections of the trivial bundle with fibre `Fin 2 → F`
+(`TauCeti.torusOneFormSobolevEquiv`), the translation of one-forms is the pullback of sections
+along `τ_a`. -/
+theorem torusOneFormSobolevEquiv_torusOneFormTranslateL (a : ℂ ⧸ Λ)
+    (w : SobolevSection A.tangentHom volume p k) :
+    torusOneFormSobolevEquiv A p k (torusOneFormTranslateL A p k a w) =
+      SobolevSection.compDiffeomorphL _ _ (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p k
+        (torusOneFormSobolevEquiv A p k w) := by
+  simp [torusOneFormTranslateL]
 
 /-- **Translation of a representative.** If the one-form `θ` represents `w`, then
 `x ↦ θ (a + x)` represents the translate of `w` by `a`. -/

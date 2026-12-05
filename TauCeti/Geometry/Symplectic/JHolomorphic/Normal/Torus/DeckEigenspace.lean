@@ -44,12 +44,14 @@ Multiplication by `e` commutes with multiplication by `i` and conjugates the com
 `∂bar + ν'` and `∂bar + ν` too. These supply the hypotheses of
 `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`,
 which identifies the sign of `D₋` with the sign of the restriction `D'₊` of `D'` to the
-`1`-eigenspaces. Instantiating that theorem on the torus realizations is not stated here.
+`1`-eigenspaces.
 
 On the double cover, with `e` the phase frame of a lift of `ι`, the `1`-eigenspaces consist of the
 sections and forms pulled back from `C`, and `D'` is the pullback of the operator on `C` twisted by
 `ι` in its phase frame. The comparison of `D'₊` with the twisted operator on `C`, and of `D₊` with
-`D`, through the pullback along the covering map, is not made here.
+`D`, through the pullback along the covering map, and the resulting determinant signs of the double
+cover, are in `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`).
 
 ## Main results
 
