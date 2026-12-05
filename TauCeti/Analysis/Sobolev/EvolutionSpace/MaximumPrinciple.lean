@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.EvolutionSpace.PositivePart
 import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Order
 

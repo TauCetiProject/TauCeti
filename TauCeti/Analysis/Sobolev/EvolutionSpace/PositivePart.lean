@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.UnifTight
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 
@@ -315,16 +316,6 @@ theorem HasWeakLineDerivOn.norm_posPartAbove_sq_of_gelfandDual_comp (hk : 0 ≤ 
     hind hUj hWc hWΩ).congr_ae ?_).congr_ae_deriv ?_ <;>
   · filter_upwards [ae_restrict_mem W.isOpen.measurableSet] with x hx
     simp [U, U', subset_closure.trans hWΩ hx]
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace V] in
-/-- A weak derivative of the image of `f` in `V*` under `ι.gelfandDual` is one of its image under
-`(ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual`. This is the form in which the case `V₀ = V`
-of the statements with derivatives tested on a subspace takes its hypothesis. -/
-theorem HasWeakLineDerivOn.gelfandDual_comp_id {f : E → Lp ℝ 2 ν} {u' : E → StrongDual ℝ V}
-    (h : HasWeakLineDerivOn μ Ω (fun x ↦ ι.gelfandDual (f x)) u' v) :
-    HasWeakLineDerivOn μ Ω
-      (fun x ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (f x)) u' v := by
-  simpa only [ContinuousLinearMap.comp_id] using h
 
 /-- **The weak chain rule for truncation in a Gelfand triple over `L²`.** Let
 `ι : V →L[ℝ] L²(ν)`, let `k ≥ 0`, and let `P : V → V` be continuous with `‖P w‖ ≤ ‖w‖` and
