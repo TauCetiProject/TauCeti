@@ -197,7 +197,7 @@ variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k :
 /-- The attaching maps of the cells of `φ`, as a constant family over `P`. -/
 private abbrev constAttachingMap :=
   morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-    (continuousOn_symm_const φ k hdisc)
+    (continuousOn_symm_const φ hdisc)
 
 /-- The map sending a point `x` of the lower sublevel to `p ↦ (p, x)`. -/
 private def constInclFamily : TopCat.of {x : M | f x ≤ c - ε} ⟶
@@ -260,7 +260,7 @@ comparison map `Φ` of `φ`. -/
 private theorem fiberwiseCellComparison_morseCellAttachmentToConst
     (z : morseCellAttachment φ k hk hε hdisc hf) (p : P) :
     fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc)
-        (fun _ ↦ hf) (continuousOn_symm_const φ k hdisc))
+        (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))
         (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)
         (morseCellAttachmentToConst φ k hk hε hdisc hf z p) =
       (p, morseCellComparison φ k hk hε hdisc hf z) := by
@@ -285,7 +285,7 @@ private def constLeftInverse [LocallyCompactSpace P]
     (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf)) :
     C(P × {x : M | f x ≤ c + ε}, fiberwiseCellAttachment
       (morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-        (continuousOn_symm_const φ k hdisc))) :=
+        (continuousOn_symm_const φ hdisc))) :=
   (ContinuousMap.uncurry ((morseCellAttachmentToConst φ k hk hε hdisc hf).hom.comp g)).comp
     ContinuousMap.prodSwap
 
@@ -302,10 +302,10 @@ private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
     {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf)}
     (hg : LeftInverse g (morseCellComparison φ k hk hε hdisc hf))
     (z : fiberwiseCellAttachment (morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc)
-      (fun _ ↦ hf) (continuousOn_symm_const φ k hdisc))) :
+      (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))) :
     constLeftInverse φ k hk hε hdisc hf g (fiberwiseCellComparison _
         (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-          (continuousOn_symm_const φ k hdisc))
+          (continuousOn_symm_const φ hdisc))
         (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _) z) = z := by
   refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
   · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply]
@@ -319,7 +319,7 @@ private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
       (coe_coe_sublevelInclusionHomeomorph_apply f _ _))))
   · rw [fiberwiseCellComparison_fiberwiseCellAttachmentCell, constLeftInverse_apply]
     have hx : morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-        (continuousOn_symm_const φ k hdisc) i x =
+        (continuousOn_symm_const φ hdisc) i x =
           morseCellComparison φ k hk hε hdisc hf
             (morseCellAttachmentCell φ k hk hε hdisc hf i x.2) :=
       (morseFamilyCharacteristicMap_apply ..).trans (ConcreteCategory.congr_hom
@@ -332,7 +332,7 @@ private theorem fiberwiseCellAttachmentProj_constLeftInverse [LocallyCompactSpac
     (y : P × {x : M | f x ≤ c + ε}) :
     fiberwiseCellAttachmentProj _ (constLeftInverse φ k hk hε hdisc hf g y) = y.1 := by
   rw [← fst_fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
-    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ k hdisc))
+    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))
     (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _), constLeftInverse_apply,
     fiberwiseCellComparison_morseCellAttachmentToConst]
 
@@ -355,7 +355,7 @@ private theorem exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse
     (H : (ContinuousMap.id _).HomotopyRel ((morseCellComparison φ k hk hε hdisc hf).hom.comp g)
       (range (morseCellComparison φ k hk hε hdisc hf))) :
     ∃ G : ((fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
-          (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ k hdisc))
+          (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))
           (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)).hom.comp
           (constLeftInverse φ k hk hε hdisc hf g)).HomotopyRel (ContinuousMap.id _)
         {y : P × {x : M | f x ≤ c + ε} | f y.2 ≤ c - ε},
@@ -381,6 +381,20 @@ end Reference
 section FiberHomotopyEquiv
 
 open unitInterval
+
+/-- Positive radii `r i` shrink to positive radii `r' i` whose open balls about the origin lie in
+the balls of radius `r i` and in sets `t i` containing the closed ball of radius `√(2ε)`, namely
+`r' i = min (r i) √(2ε)`. This fits the reference charts of Milnor's comparison over `P`, whose
+targets contain the closed ball of radius `√(2ε)`, to the common balls of radius `r i` of
+`TauCeti.exists_homotopy_morseFamilyCharacteristicMap_polarFactor`. -/
+theorem exists_pos_ball_subset_ball_and_subset (hε : 0 < ε) {r : ι → ℝ} (hr : ∀ i, 0 < r i)
+    {t : ι → Set (EuclideanSpace ℝ (Fin n))} (ht : ∀ i, closedBall 0 √(2 * ε) ⊆ t i) :
+    ∃ r' : ι → ℝ, (∀ i, 0 < r' i) ∧
+      (∀ i, ball (0 : EuclideanSpace ℝ (Fin n)) (r' i) ⊆ ball 0 (r i)) ∧
+      ∀ i, ball (0 : EuclideanSpace ℝ (Fin n)) (r' i) ⊆ t i :=
+  ⟨fun i ↦ min (r i) √(2 * ε), fun i ↦ lt_min (hr i) (Real.sqrt_pos.2 (by positivity)),
+    fun i ↦ ball_subset_ball (min_le_left _ _), fun i ↦
+      (ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))).trans (ht i)⟩
 
 /-- **Milnor's cell attachment theorem over a compact parameter space.** Let `f` be smooth, and let
 `φ i` be normal-form charts with disjoint sources around the critical points of a compact band
@@ -435,15 +449,9 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
   set φ' := fun i ↦ (φ i).toOpenPartialHomeomorph
   have hdiscφ' (i : ι) :
       closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ' i).target :=
-    (hballφ i).trans' (inter_subset_left.trans
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+    closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
   -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  have hr' (i : ι) : 0 < min (r i) √(2 * ε) := lt_min (hr i) (Real.sqrt_pos.2 (by positivity))
-  have hsub (i : ι) : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √(2 * ε)) ⊆ ball 0 (r i) :=
-    ball_subset_ball (min_le_left _ _)
-  have hsubφ (i : ι) : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √(2 * ε)) ⊆ (φ' i).target :=
-    (ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))).trans
-      (hballφ i)
+  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hε hr hballφ
   -- Milnor's left inverse `g` of the comparison map of `φ`.
   obtain ⟨g, hg, ⟨H⟩⟩ :=
     exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
@@ -458,7 +466,7 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
   -- isometries `e i p` of the discs and homotopies `K i : χφ i ≃ χ i ∘ e i` of characteristic maps.
   obtain ⟨e, -, he, K, hK⟩ :=
     exists_homotopy_morseFamilyCharacteristicMap_polarFactor hfs ψ (fun _ ↦ φ') k hk hε hdisc
-      (fun _ ↦ hdiscφ') hf (fun _ ↦ hfφ) hs (continuousOn_symm_const φ' k hdiscφ') hp hr'
+      (fun _ ↦ hdiscφ') hf (fun _ ↦ hfφ) hs (continuousOn_symm_const φ' hdiscφ') hp hr'
       (fun p i ↦ (hsub i).trans (hrt p i)) (fun _ ↦ hsubφ)
       (fun i ↦ (hrs i).mono (prod_mono subset_rfl (hsub i))) (fun p i ↦ (hsub i).trans (htr p i))
       (fun p i y hy ↦ hT p i y (hsub i hy)) (fun i ↦ (hD i).mono (prod_mono subset_rfl (hsub i)))
@@ -472,7 +480,7 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
   exact exists_fiberHomotopyEquiv_fiberwiseCellComparison_of_homotopy
     (hχ₀ := morseFamilyCharacteristicMap_diskBoundaryInclusion ψ k hk hε.le hdisc hf hs)
     (hχ₁ := morseFamilyCharacteristicMap_diskBoundaryInclusion (fun _ : P ↦ φ') k hk hε.le
-      (fun _ ↦ hdiscφ') (fun _ ↦ hfφ) (continuousOn_symm_const φ' k hdiscφ'))
+      (fun _ ↦ hdiscφ') (fun _ ↦ hfφ) (continuousOn_symm_const φ' hdiscφ'))
     (g := e) (hg := he) (K := K) (hK := hK)
     (g₁ := constLeftInverse φ' k hk hε.le hdiscφ' hfφ g)
     (hg₁P := fiberwiseCellAttachmentProj_constLeftInverse φ' k hk hε.le hdiscφ' hfφ g)
@@ -644,15 +652,9 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpac
       ∀ t y, fiberwiseCellAttachmentProj _ (G (t, y)) = fiberwiseCellAttachmentProj _ y := by
   have hdisc' (i : ι) :
       closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target :=
-    (hballφ i).trans' (inter_subset_left.trans
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+    closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
   -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  have hr' (i : ι) : 0 < min (r i) √(2 * ε) := lt_min (hr i) (Real.sqrt_pos.2 (by positivity))
-  have hsub (i : ι) : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √(2 * ε)) ⊆ ball 0 (r i) :=
-    ball_subset_ball (min_le_left _ _)
-  have hsubφ (i : ι) : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √(2 * ε)) ⊆ (φ i).target :=
-    (ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))).trans
-      (hballφ i)
+  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hε hr hballφ
   -- The critical points in the band are centres of the charts `φ i`, at the level `c`.
   have hreg (x : M) (hx₁ : c - ε ≤ f x) (hx₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
     have hx := mem_criticalPoints_iff_mfderiv_eq_zero.2 h0
@@ -670,10 +672,9 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpac
   obtain ⟨Ψ, -, -, ⟨G₁, hG₁⟩, ⟨G₂, hG₂⟩, -⟩ :=
     exists_fiberHomotopyEquiv_fiberwiseCellAttachment_morseFamilyAttachingMap hfs
       (fun _ i ↦ (φ i).toOpenPartialHomeomorph) ψ k hk hε (fun _ ↦ hdisc') hdisc (fun _ ↦ hfφ) hf
-      (continuousOn_symm_const _ k hdisc') hs hp hr' (fun _ ↦ hsubφ)
+      (continuousOn_symm_const _ hdisc') hs hp hr' (fun _ ↦ hsubφ)
       (fun p i ↦ (hsub i).trans (hrt p i))
-      (fun i ↦ ((φ i).toOpenPartialHomeomorph.continuousOn_symm.mono (hsubφ i)).comp
-        continuousOn_snd fun _ hq ↦ hq.2)
+      (continuousOn_symm_const (fun i ↦ (φ i).toOpenPartialHomeomorph) hsubφ)
       (fun p i ↦ (hsub i).trans (htr p i)) (fun p i y hy ↦ hT p i y (hsub i hy))
       (fun i ↦ (hD i).mono (prod_mono subset_rfl (hsub i)))
       (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
@@ -684,7 +685,7 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpac
   -- `g ∘ Φ ≃ Ψ⁻¹ ∘ g₀ ∘ Φ_φ ∘ Ψ = Ψ⁻¹ ∘ Ψ ≃ id`.
   have heq : (Ψ.invFun.comp g₀).comp ((fiberwiseCellComparison _ _
       (morseFamilyCharacteristicMap_diskBoundaryInclusion (fun _ i ↦ (φ i).toOpenPartialHomeomorph)
-        k hk hε.le (fun _ ↦ hdisc') (fun _ ↦ hfφ) (continuousOn_symm_const _ k hdisc'))).hom.comp
+        k hk hε.le (fun _ ↦ hdisc') (fun _ ↦ hfφ) (continuousOn_symm_const _ hdisc'))).hom.comp
           Ψ.toFun) = Ψ.invFun.comp Ψ.toFun :=
     ContinuousMap.ext fun y ↦ congrArg Ψ.invFun
       (constLeftInverse_fiberwiseCellComparison _ k hk hε.le hdisc' hfφ hg _)

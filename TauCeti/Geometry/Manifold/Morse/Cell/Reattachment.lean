@@ -148,13 +148,13 @@ private theorem coe_morseFiberwiseBaseInv (p : PUnit.{u + 1})
 viewed as a constant family of charts. -/
 private abbrev morseFiberwiseAttachingMap :=
   morseFamilyAttachingMap (fun (_ : PUnit.{u + 1}) ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-    (continuousOn_symm_const φ k hdisc)
+    (continuousOn_symm_const φ hdisc)
 
 /-- The characteristic maps of the cells of `φ`, as families over a point: the characteristic
 family of `φ` viewed as a constant family of charts. -/
 private abbrev morseFiberwiseCharacteristicMap :=
   morseFamilyCharacteristicMap (fun (_ : PUnit.{u + 1}) ↦ φ) k hk hε (fun _ ↦ hdisc)
-    (fun _ ↦ hf) (continuousOn_symm_const φ k hdisc)
+    (fun _ ↦ hf) (continuousOn_symm_const φ hdisc)
 
 private theorem morseFiberwiseBaseInv_morseFiberwiseAttachingMap (i : ι) (p q : PUnit.{u + 1})
     (s : TopCat.diskBoundary.{u} (k i)) :
@@ -313,9 +313,9 @@ private def morseFiberwiseHomotopy (i : ι) :
         (ContinuousMap.fst.prodMk ((h i).hom.comp ContinuousMap.snd))) :=
   ((K i).compContinuousMap ContinuousMap.snd).cast
     (ContinuousMap.ext fun q ↦ (morseFamilyCharacteristicMap_apply (fun _ ↦ φ₁) k hk hε
-      (fun _ ↦ hdisc₁) (fun _ ↦ hf₁) (continuousOn_symm_const φ₁ k hdisc₁) i q).symm)
+      (fun _ ↦ hdisc₁) (fun _ ↦ hf₁) (continuousOn_symm_const φ₁ hdisc₁) i q).symm)
     (ContinuousMap.ext fun q ↦ (morseFamilyCharacteristicMap_apply (fun _ ↦ φ₀) k hk hε
-      (fun _ ↦ hdisc₀) (fun _ ↦ hf₀) (continuousOn_symm_const φ₀ k hdisc₀) i (q.1, h i q.2)).symm)
+      (fun _ ↦ hdisc₀) (fun _ ↦ hf₀) (continuousOn_symm_const φ₀ hdisc₀) i (q.1, h i q.2)).symm)
 
 private theorem morseFiberwiseHomotopy_apply (i : ι) (t : I)
     (x : PUnit.{u + 1} × TopCat.disk.{u} (k i)) :
@@ -778,62 +778,48 @@ theorem exists_homotopicRel_morseCellReattachment_comp [Finite ι] (hfs : ContMD
     (hcrit₁ : criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ i, (ψ₁ i).source)
     (h : ∀ i, TopCat.disk.{u} (k i) ⟶ TopCat.disk.{u} (k i))
     (K : ∀ i, ((ψ₁ i).toOpenPartialHomeomorph.morseCharacteristicMap (hk i) hε.le
-        ((hball₁ i).trans'
-          (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
         (hf₁ i)).hom.Homotopy
       (h i ≫ (ψ₀ i).toOpenPartialHomeomorph.morseCharacteristicMap (hk i) hε.le
-        ((hball₀ i).trans'
-          (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
         (hf₀ i)).hom)
     (hK : ∀ i t (s : TopCat.diskBoundary.{u} (k i)),
       f (K i (t, TopCat.diskBoundaryInclusion (k i) s)) ≤ c - ε) :
     ∃ E' : morseCellAttachment (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph) k hk hε.le
-        (fun i ↦ (hball₀ i).trans'
-          (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+        (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
         hf₀ ⟶
       morseCellAttachment (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-        (fun i ↦ (hball₁ i).trans'
-          (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+        (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
         hf₁,
       morseCellAttachmentIncl (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball₀ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
           hf₀ ≫ E' =
         morseCellAttachmentIncl (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball₁ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
           hf₁ ∧
       (morseCellReattachment (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph)
           (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball₀ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
-          (fun i ↦ (hball₁ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
           hf₀ hf₁ h
           (fun i ↦ mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap (hk i) hε
-            ((hball₀ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+            (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
             (hf₀ i) (K i) (hK i))
           K hK ≫ E').hom.HomotopicRel (ContinuousMap.id _)
         (range (morseCellAttachmentIncl (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball₁ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
           hf₁)) ∧
       (E' ≫ morseCellReattachment (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph)
           (fun i ↦ (ψ₁ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball₀ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
-          (fun i ↦ (hball₁ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₁ i))
           hf₀ hf₁ h
           (fun i ↦ mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap (hk i) hε
-            ((hball₀ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+            (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
             (hf₀ i) (K i) (hK i))
           K hK).hom.HomotopicRel (ContinuousMap.id _)
         (range (morseCellAttachmentIncl (fun i ↦ (ψ₀ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball₀ i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball₀ i))
           hf₀)) := by
   obtain ⟨g₀, hg₀, -⟩ :=
     exists_morseCellAttachment_deformation hfs ψ₀ hψ₀ k hk hε hball₀ hf₀ hcompact hcrit₀

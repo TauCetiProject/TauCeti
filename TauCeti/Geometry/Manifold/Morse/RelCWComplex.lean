@@ -34,7 +34,8 @@ norm, which is carried onto the Euclidean disc by the radial homeomorphism
 
 The construction is purely topological: it uses only charts `φ i` that are open partial
 homeomorphisms to `ℝⁿ` with pairwise disjoint sources, the normal form of a continuous `f` in
-them, and the containment of the closed ball of radius `√ε` in their targets.
+them, and the containment of the closed negative-coordinate disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k i}` in their targets.
 
 ## Main definitions
 
@@ -192,11 +193,12 @@ section RelCWComplex
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type u} [Finite ι] {f : M → ℝ} {c ε : ℝ}
 
 /-- **The cells of a critical level form a relative CW complex.** Let `φ i` be charts of `M` into
-`ℝⁿ` with pairwise disjoint sources, each containing the closed ball of radius `√ε` in its target,
-in which a continuous `f` has the normal form `c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`. Then the
-lower sublevel `{f ≤ c - ε}` with the discs `{‖y‖² ≤ ε, yⱼ = 0 for j ≥ k i}` of the charts
-attached is a finite CW complex relative to `{f ≤ c - ε}`, with one `k i`-cell for each `i`
-(`TauCeti.morseRelCWComplexCellEquiv`), whose characteristic map is
+`ℝⁿ` with pairwise disjoint sources, each containing the closed negative-coordinate disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k i}` in its target, in which a continuous `f` has the normal form
+`c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`. Then the lower sublevel `{f ≤ c - ε}` with the discs
+`{‖y‖² ≤ ε, yⱼ = 0 for j ≥ k i}` of the charts attached is a finite CW complex relative to
+`{f ≤ c - ε}`, with one `k i`-cell for each `i` (`TauCeti.morseRelCWComplexCellEquiv`), whose
+characteristic map is
 `OpenPartialHomeomorph.morseCellMap` (`TauCeti.coe_map_morseRelCWComplex`). -/
 @[instance_reducible]
 def morseRelCWComplex (hfc : Continuous f)

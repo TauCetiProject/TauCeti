@@ -324,8 +324,7 @@ theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap
     {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (m : ℕ) :
     IsIso (Sigma.desc fun i : {i // k i = m} ↦ (diskBoundaryPair.{u} m).singularHomologyMap
       ((ψ i.val).toOpenPartialHomeomorph.morseCharacteristicPairMap (k := m)
-        (inter_subset_left.trans
-          ((hball i.val).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+        (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i.val))
         (i.property ▸ hf i.val) (i.property ▸ hk i.val) hε.le) R m) := by
   obtain ⟨r, -, ⟨G⟩⟩ := exists_sublevel_union_cells_deformation hfs ψ hψ k hball hf hcompact hcrit
   exact isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_of_homotopyRel

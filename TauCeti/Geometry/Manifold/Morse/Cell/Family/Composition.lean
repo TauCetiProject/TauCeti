@@ -194,18 +194,12 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_id_morseFamily [CompactS
     fun _ i ↦ (φ i).toOpenPartialHomeomorph
   have hdiscφ' (i : ι) :
       closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target :=
-    (hballφ i).trans' (inter_subset_left.trans
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+    closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
   have hsφ (i : ι) : ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (φ' q.1 i).symm q.2)
       (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})) :=
-    continuousOn_symm_const (fun i ↦ (φ i).toOpenPartialHomeomorph) k hdiscφ' i
+    continuousOn_symm_const (fun i ↦ (φ i).toOpenPartialHomeomorph) hdiscφ' i
   -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  have hr' (i : ι) : 0 < min (r i) √(2 * ε) := lt_min (hr i) (Real.sqrt_pos.2 (by positivity))
-  have hsub (i : ι) : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √(2 * ε)) ⊆ ball 0 (r i) :=
-    ball_subset_ball (min_le_left _ _)
-  have hsubφ (i : ι) : ball (0 : EuclideanSpace ℝ (Fin n)) (min (r i) √(2 * ε)) ⊆ (φ i).target :=
-    (ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))).trans
-      (hballφ i)
+  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hε hr hballφ
   -- No critical point lies below the level `c` in the band, since the critical points of the band
   -- lie in the reference charts, where they have value `c`.
   have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
@@ -220,8 +214,7 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_id_morseFamily [CompactS
     exists_fiberHomotopyEquiv_fiberwiseCellAttachment_morseFamilyAttachingMap hfs φ' ψ k hk hε
       (fun _ ↦ hdiscφ') hdisc (fun _ ↦ hfφ) hf hsφ hs hp hr' (fun _ ↦ hsubφ)
       (fun p i ↦ (hsub i).trans (hrt p i))
-      (fun i ↦ ((φ i).toOpenPartialHomeomorph.continuousOn_symm.mono (hsubφ i)).comp
-        continuousOn_snd fun _ hq ↦ hq.2)
+      (continuousOn_symm_const (fun i ↦ (φ i).toOpenPartialHomeomorph) hsubφ)
       (fun p i ↦ (hsub i).trans (htr p i)) (fun p i y hy ↦ hT p i y (hsub i hy))
       (fun i ↦ (hD i).mono (prod_mono subset_rfl (hsub i))) hcompact' hreg
   -- The constant family `φ` has a left inverse over `P` of its comparison map.

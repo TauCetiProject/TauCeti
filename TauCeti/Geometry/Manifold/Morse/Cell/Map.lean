@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Disk.LinearIsometry
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Topology.Order.Sublevel
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Characteristic and attaching maps of Morse cells
@@ -78,6 +79,10 @@ charts `φ i` not depending on `p` has jointly continuous inverses
 
 ## Main results
 
+* `TauCeti.closedBall_sqrt_inter_subset_of_le`,
+  `TauCeti.closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul`: the negative-coordinate disc
+  hypothesis on a chart passes to smaller widths, and follows from the closed ball of radius
+  `√(2ε)` in the target.
 * `OpenPartialHomeomorph.morseCellMap_image_closedBall`: the image of the unit disc is the cell
   `{‖ψ x‖² ≤ ε, (ψ x)ⱼ = 0 for j ≥ k}`.
 * `OpenPartialHomeomorph.closedBall_inter_preimage_morseCellMap_sublevel`: a point of the disc
@@ -125,6 +130,32 @@ open LinearIsometry (piLpExtendByZero piLpExtendByZero_castLEEmb_apply
   range_piLpExtendByZero_castLEEmb)
 
 universe u
+
+namespace TauCeti
+
+section NegativeDisc
+
+variable {E : Type*} [SeminormedAddCommGroup E] {x : E} {s t : Set E}
+
+/-- If the part in `s` of the closed ball of radius `√ε₁` lies in `t`, so does the part in `s` of
+the closed ball of radius `√ε₀` for every `ε₀ ≤ ε₁`. For `s` the vanishing locus of the last
+coordinates, this moves the negative-coordinate disc hypothesis on the target of a chart to a
+smaller width. -/
+theorem closedBall_sqrt_inter_subset_of_le {ε₀ ε₁ : ℝ} (hε : ε₀ ≤ ε₁)
+    (h : closedBall x √ε₁ ∩ s ⊆ t) : closedBall x √ε₀ ∩ s ⊆ t :=
+  (inter_subset_inter_left s (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans h
+
+/-- A set containing the closed ball of radius `√(2ε)` contains the part in any `s` of the closed
+ball of radius `√ε`. For `s` the vanishing locus of the last coordinates, this gives the
+negative-coordinate disc of radius `√ε` in the target of a chart containing the closed ball of
+radius `√(2ε)`. -/
+theorem closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul {ε : ℝ}
+    (h : closedBall x √(2 * ε) ⊆ t) : closedBall x √ε ∩ s ⊆ t :=
+  (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))).trans h
+
+end NegativeDisc
+
+end TauCeti
 
 namespace OpenPartialHomeomorph
 
@@ -663,26 +694,24 @@ variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ
   (hdisc : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
   (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
 
-include hdisc in
 /-- The inverses of a family of charts `φ i` not depending on a parameter in `P` are jointly
-continuous in the parameter and the point of the closed negative-coordinate disc of radius
-`√ε`. This is the joint
-continuity hypothesis of `TauCeti.morseFamilyCharacteristicMap` for the constant family
-`fun _ : P ↦ φ`. -/
-theorem continuousOn_symm_const (i : ι) :
-    ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (φ i).symm q.2)
-      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})) :=
-  ((φ i).continuousOn_symm.mono (hdisc i)).comp continuousOn_snd fun _ hq ↦ hq.2
+continuous in the parameter and the point of subsets `s i` of their targets. For `s i` the closed
+negative-coordinate discs of radius `√ε`, this is the joint continuity hypothesis of
+`TauCeti.morseFamilyCharacteristicMap` for the constant family `fun _ : P ↦ φ`. -/
+theorem continuousOn_symm_const {s : ι → Set (EuclideanSpace ℝ (Fin n))}
+    (hs : ∀ i, s i ⊆ (φ i).target) (i : ι) :
+    ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (φ i).symm q.2) (univ ×ˢ s i) :=
+  ((φ i).continuousOn_symm.mono (hs i)).comp continuousOn_snd fun _ hq ↦ hq.2
 
 /-- Over each `p`, the attaching maps of the constant family `fun _ : P ↦ φ` are the attaching maps
 of `φ`, with the lower sublevel `M_{c-ε}` viewed inside `M_{c+ε}`. -/
 theorem morseFamilyAttachingMap_const_apply (i : ι) (p : P) (s : TopCat.diskBoundary.{u} (k i)) :
     morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-        (continuousOn_symm_const φ k hdisc) i (p, s) =
+        (continuousOn_symm_const φ hdisc) i (p, s) =
       sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)
         ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) s) :=
   Subtype.ext (Subtype.ext ((coe_morseFamilyAttachingMap_apply (fun _ : P ↦ φ) k hk hε
-    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ k hdisc) i (p, s)).trans
+    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc) i (p, s)).trans
       (coe_coe_sublevelInclusionHomeomorph_apply f _ _).symm))
 
 end ConstFamily

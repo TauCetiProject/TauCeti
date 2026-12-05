@@ -547,25 +547,20 @@ theorem exists_morseCellAttachment_deformation [Finite ι] (hfs : ContMDiff I �
     (hcrit : criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ i, (ψ i).source) :
     ∃ g : C({x | f x ≤ c + ε}, morseCellAttachment (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk
         hε.le
-        (fun i ↦ (hball i).trans' (inter_subset_left.trans
-          (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))) hf),
+        (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i)) hf),
       LeftInverse g (morseCellComparison (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk hε.le
-        (fun i ↦ (hball i).trans' (inter_subset_left.trans
-          (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+        (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i))
         hf) ∧
       (ContinuousMap.id _).HomotopicRel
         ((morseCellComparison (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball i).trans' (inter_subset_left.trans
-          (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i))
           hf).hom.comp g)
         (range (morseCellComparison (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball i).trans' (inter_subset_left.trans
-          (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (fun i ↦ closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i))
           hf)) := by
   have hdisc' (i : ι) :
       closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ i).target :=
-    (hball i).trans' (inter_subset_left.trans
-      (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+    closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i)
   set φ := fun i ↦ (ψ i).toOpenPartialHomeomorph
   set Φ := morseCellComparison φ k hk hε.le hdisc' hf
   obtain ⟨r, hr, ⟨G⟩⟩ :=

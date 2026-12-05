@@ -285,8 +285,7 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
       (∀ x, (∀ i, x ∉ range (α i)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
       ∀ i s, α i (s, diskCenter _) =
         (ψ i).toOpenPartialHomeomorph.morseAttachingMap (hk i) hε.le
-          ((hball i).trans'
-            (inter_subset_left.trans (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))))
+          (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i))
           (hf i) s := by
   obtain ⟨H, e, Φ, hH, hge, he, -, hcore, hΦ, hΦtop⟩ :=
     exists_diffeomorph_sublevel_eq_union_handles hfs ψ hψ k hε hball hf hcompact hcrit

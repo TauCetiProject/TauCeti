@@ -430,7 +430,7 @@ theorem exists_homotopic_morseAttachingMap_retraction_comp_polarFactor
       (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hdisc₁ hf₁).hom.Homotopic
         (r.comp (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk h₀.le hdisc₀ hf₀).hom) := by
   have hdisc₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hdisc₁
+    closedBall_sqrt_inter_subset_of_le hε hdisc₁
   -- Compare the two charts at the common width `ε₀`, then widen `ψ₁` to `ε₁`.
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk h₀
     hdisc₀ hdisc₁' hf₀ hf₁ hp hT hcompact hreg
@@ -469,7 +469,7 @@ theorem exists_homotopic_retraction_comp_morseAttachingMap_polarFactor
       (r.comp (ψ₁.morseAttachingMap hk h₁.le hdisc₁ hf₁).hom).Homotopic
         (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk (h₁.le.trans hε) hdisc₀ hf₀).hom := by
   have hdisc₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hdisc₀
+    closedBall_sqrt_inter_subset_of_le hε hdisc₀
   -- Compare the two charts at the common width `ε₁`, then widen `ψ₀` to `ε₀`.
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk h₁
     hdisc₀' hdisc₁ hf₀ hf₁ hp hT hcompact hreg
@@ -507,7 +507,7 @@ theorem homotopic_morseAttachingMap_retraction_comp_of_det_pos (hf : ContMDiff I
     (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hdisc₁ hf₁).hom.Homotopic
       (r.comp (ψ₀.morseAttachingMap hk h₀.le hdisc₀ hf₀).hom) := by
   have hdisc₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hdisc₁
+    closedBall_sqrt_inter_subset_of_le hε hdisc₁
   exact (ψ₁.homotopic_morseAttachingMap_comp_retraction hk h₀.le hε hdisc₁ hf₁ r hr).symm.trans
     ((ContinuousMap.Homotopic.refl r).comp (homotopic_morseAttachingMap_of_det_pos hf ψ₀ ψ₁ hk h₀
       hdisc₀ hdisc₁' hf₀ hf₁ hp hT hcompact hreg hdet))
@@ -537,7 +537,7 @@ theorem homotopic_retraction_comp_morseAttachingMap_of_det_pos (hf : ContMDiff I
     (r.comp (ψ₁.morseAttachingMap hk h₁.le hdisc₁ hf₁).hom).Homotopic
       (ψ₀.morseAttachingMap hk (h₁.le.trans hε) hdisc₀ hf₀).hom := by
   have hdisc₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hdisc₀
+    closedBall_sqrt_inter_subset_of_le hε hdisc₀
   exact ((ContinuousMap.Homotopic.refl r).comp (homotopic_morseAttachingMap_of_det_pos hf ψ₀ ψ₁ hk
     h₁ hdisc₀' hdisc₁ hf₀ hf₁ hp hT hcompact hreg hdet)).trans
     (ψ₀.homotopic_morseAttachingMap_comp_retraction hk h₁.le hε hdisc₀ hf₀ r hr)
