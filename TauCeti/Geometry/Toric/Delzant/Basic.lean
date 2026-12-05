@@ -186,6 +186,11 @@ theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
     x ∈ facetPolyhedron i u c ↔ ∀ j, c j ≤ x (i (u j)) := by
   simp [facetPolyhedron]
 
+/-- The point `x` lies on the facet `j` exactly when `⟨x, u j⟩ = c j`. -/
+theorem mem_activeSet_facetPairing {x : StrongDual ℝ V} {j : ι} :
+    j ∈ activeSet (facetPairing i u) c x ↔ x (i (u j)) = c j := by
+  rw [mem_activeSet, facetPairing_apply]
+
 /-- The pairing with the `j`-th facet normal vanishes exactly when that normal maps to zero in
 `V`. -/
 @[simp]
@@ -221,6 +226,13 @@ def IsSmoothVertex.basis {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x) :
 theorem IsSmoothVertex.basis_apply {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
     (j : activeSet (facetPairing i u) c x) : hx.basis j = u j :=
   Classical.choose_spec (isSmoothVertex_def.1 hx) j
+
+/-- In the basis of active normals at a smooth vertex, an active normal has a single coordinate,
+equal to `1`. -/
+@[simp]
+theorem IsSmoothVertex.basis_repr_self {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    (j : activeSet (facetPairing i u) c x) : hx.basis.repr (u j) = Finsupp.single j 1 := by
+  rw [← hx.basis_apply, Module.Basis.repr_self]
 
 /-- A point is a smooth vertex exactly when the active normals are linearly independent and
 generate the lattice. -/
