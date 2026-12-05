@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Coho
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.GradedSections
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.LocalRing
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
-import TauCeti.AlgebraicGeometry.Blowup.Ample
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
@@ -19,7 +18,6 @@ import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.IdealSheaf.Localization
 import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Localization
-import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.AdicCompletion.IdealFiltration
@@ -71,35 +69,6 @@ open TauCeti.AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurveOfFirstKind
-
-section Ample
-
-variable {X Y : Scheme.{u}} {E : X.IdealSheafData} {I : Y.IdealSheafData}
-
-/-- **The ideal of a contracted exceptional curve is ample.** Let `f : X ⟶ Y` be a proper
-morphism to an affine locally Noetherian scheme which is an isomorphism off `V(I)`, and such that
-the inverse image of `I` is an exceptional curve of the first kind `E`. Then the ideal sheaf
-`𝒪_X(-E)` is ample on `X`. -/
-theorem isAmple_of_support_compl_le_isoLocus [IsAffine Y] [IsLocallyNoetherian Y]
-    (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Y) [IsProper f] (hI : I.comap f = E)
-    (hU : I.support.compl ≤ f.isoLocus) :
-    (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf).IsAmple := by
-  let H : (I.comap f).IsEffectiveCartier := hI.symm ▸ hE.isEffectiveCartier
-  let g := I.blowupLift f H
-  have : IsFinite g := hE.isFinite_blowupLift f hI hU
-  -- The exceptional ideal of the blowup of the affine scheme `Y` is ample.
-  have hA : (LineBundleClass.mk
-      I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf).IsAmple :=
-    (LineBundleClass.isRelativelyAmple_iff_isAmple I.blowupToBase _).mp
-      (I.isRelativelyAmple_comap_blowupToBase_iff.mpr inferInstance)
-  have hcomap : (I.comap I.blowupToBase).comap g = E := by
-    rw [← comap_comp, I.blowupLift_blowupToBase, hI]
-  have hg := I.isEffectiveCartier_comap_blowupToBase.pullback_mk_toInvertibleSheaf
-    (hcomap.symm ▸ hE.isEffectiveCartier)
-  rw [LineBundleClass.mk_toInvertibleSheaf_congr _ hE.isEffectiveCartier hcomap] at hg
-  exact hg ▸ hA.pullback g
-
-end Ample
 
 section Local
 
