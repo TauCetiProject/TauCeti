@@ -66,7 +66,7 @@ theorem collisionMap_def (ε : ℝ) (p : E × E) :
 
 /-- The position coordinate of the collision map is `q + (−τ) R_q u`: the free motion from the
 contact point `q` with velocity `R_q u`, run back for time `τ`. -/
-theorem collisionMap_fst (ε : ℝ) (p : E × E) :
+@[simp] theorem collisionMap_fst (ε : ℝ) (p : E × E) :
     (collisionMap ε p).1 = collisionPoint ε p.1 p.2 +
       (-collisionTime ε p.1 p.2) • (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection p.2 := by
   rw [collisionMap_def, collisionPoint_def]
