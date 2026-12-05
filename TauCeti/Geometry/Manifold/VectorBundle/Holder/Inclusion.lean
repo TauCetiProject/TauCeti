@@ -133,32 +133,21 @@ theorem _root_.TauCeti.FiniteBundleAtlas.MemHolderSection.mono_exponent (hβα :
     ⟨inclusionL A hβα (ofSection s hs), by rw [toSection_inclusionL, toSection_ofSection]⟩
 
 variable (A) in
-/-- The chart components of an element of `C^{k+1,α}(V)`, included into the spaces `C^{k,α}` of the
-convex chart images. -/
-private def componentsInclusionSuccL (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1) :
-    HolderSection A (k + 1) α →L[ℝ] ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F :=
-  ContinuousLinearMap.pi fun i ↦
-    (CkHolderSpaceOn.inclusionSuccL (hconv i) hα :
-      CkHolderSpaceOn (k + 1) α (A.image i) F →L[ℝ] CkHolderSpaceOn k α (A.image i) F) ∘L
-    (ContinuousLinearMap.proj i : (∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) →L[ℝ]
-      CkHolderSpaceOn (k + 1) α (A.image i) F) ∘L
-    (A.holderSections (k + 1) α).subtypeL
-
-variable (A) in
 /-- The inclusion `C^{k+1,α}(V) → C^{k,α}(V)` of the Hölder spaces of sections, for an atlas whose
 chart images are convex and `α ≤ 1`: the chart components of an element are included
 componentwise, and the underlying section does not change
 (`TauCeti.HolderSection.toSection_inclusionSuccL`). -/
 def inclusionSuccL (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1) :
     HolderSection A (k + 1) α →L[ℝ] HolderSection A k α :=
-  (componentsInclusionSuccL A hconv hα).codRestrict (A.holderSections k α) fun w ↦
+  ((ContinuousLinearMap.piMap fun i ↦ CkHolderSpaceOn.inclusionSuccL (hconv i) hα).comp
+    (A.holderSections (k + 1) α).subtypeL).codRestrict (A.holderSections k α) fun w ↦
     FiniteBundleAtlas.mem_holderSections_iff.2 ⟨toSection w, fun i y ↦ by
-      rw [componentsInclusionSuccL, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.comp_apply, CkHolderSpaceOn.inclusionSuccL_apply,
-        ContinuousLinearMap.proj_apply, Submodule.subtypeL_apply, coord_toSection]⟩
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_piMap', Pi.map_apply,
+        CkHolderSpaceOn.inclusionSuccL_apply, Submodule.subtypeL_apply, coord_toSection]⟩
 
 /-- The chart components of the inclusion `C^{k+1,α}(V) → C^{k,α}(V)` are the inclusions of the
 chart components. -/
+@[simp]
 theorem coe_inclusionSuccL (hconv : ∀ i, Convex ℝ (A.image i : Set E)) (hα : α ≤ 1)
     (w : HolderSection A (k + 1) α) (i : Fin A.n) :
     (inclusionSuccL A hconv hα w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) i =

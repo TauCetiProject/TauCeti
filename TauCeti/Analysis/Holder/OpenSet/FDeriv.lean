@@ -24,8 +24,8 @@ Conversely the `C^{k+1,α}(Ω)` norm is recovered from the derivative:
 
 (`TauCeti.CkHolderSpaceOn.norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL`), since the
 norm is the sum of the supremum norms of the derivative fields and the Hölder seminorm of the top
-one. So a first-order operator `f ↦ L (Df) + Z f` controls the `C^{k+1,α}` norm once its lower
-order part is controlled.
+one. So for a coefficient `Z` the operator `f ↦ Df + Z f`, such as a connection read in a chart,
+controls the `C^{k+1,α}` norm once its lower order part is controlled.
 
 ## Main declarations
 

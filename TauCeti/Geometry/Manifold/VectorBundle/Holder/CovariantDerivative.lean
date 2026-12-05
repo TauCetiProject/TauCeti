@@ -17,8 +17,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Inclusion
 Let `M` be a smooth manifold without boundary modelled on a finite-dimensional real normed space
 `E`, and `V → M` a smooth real vector bundle with finite-dimensional model fibre `F` and a finite
 bundle atlas `A` (so `M` is compact) whose chart images are convex, for instance balls
-(`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`). For `α ≤ 1`, a smooth covariant derivative `∇`
-on `V` is a bounded operator
+(`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`). For `α ≤ 1`, a `C^{k+1}` covariant derivative
+`∇` on `V` is a bounded operator
 
 `∇ : C^{k+1,α}(V) → C^{k,α}(T*M ⊗ V)`
 
@@ -28,7 +28,7 @@ from the Hölder space `TauCeti.HolderSection A (k + 1) α` of sections to the H
 underlying section (`IsCovariantDerivativeOn.toSection_holderL`): in chart `i` a section with
 reading `sᵢ` is sent to `d sᵢ + Zᵢ sᵢ`, where `Zᵢ` is the connection form of `∇` in the frame of
 chart `i` (`IsCovariantDerivativeOn.coord_tangentHom_eq_fderiv_add_chartZeroOrder`). The derivative
-loses one order, `TauCeti.CkHolderSpaceOn.fderivL`, and the connection form is smooth on a
+loses one order, `TauCeti.CkHolderSpaceOn.fderivL`, and the connection form is `C^{k+1}` on a
 neighbourhood of the compact closure of the chart image, so it is a bounded coefficient in
 `C^{k,α}` of the convex chart image (`ContinuousLinearMap.compCkHolderOn₂`). In particular `∇`
 maps sections with `C^{k+1,α}` readings to one-forms with `C^{k,α}` readings
@@ -51,7 +51,7 @@ the `C^{k+1,α}` norm of `uᵢ` is its supremum norm plus the `C^{k,α}` norm of
 
 ## Main definitions
 
-* `IsCovariantDerivativeOn.holderL`: a smooth covariant derivative as a bounded operator from
+* `IsCovariantDerivativeOn.holderL`: a `C^{k+1}` covariant derivative as a bounded operator from
   `C^{k+1,α}` sections to `C^{k,α}` one-forms.
 
 ## Main results
@@ -89,22 +89,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  {cov : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
-  (hcov : IsCovariantDerivativeOn F cov) (hs : ContMDiffCovariantDerivativeOn F ∞ cov univ)
+  {cov : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x} {k : ℕ}
+  (hcov : IsCovariantDerivativeOn F cov) (hs : ContMDiffCovariantDerivativeOn F (k + 1) cov univ)
   (A : FiniteBundleAtlas E M F V) (hconv : ∀ i, Convex ℝ (A.image i : Set E))
-  {k : ℕ} {α : ℝ≥0} (hα : α ≤ 1)
+  {α : ℝ≥0} (hα : α ≤ 1)
 
 /-! ### The connection forms as Hölder coefficients -/
 
 include hcov hs hα in
-/-- The connection form `Zᵢ` of `∇` in chart `i` is smooth on a neighbourhood of the compact
+/-- The connection form `Zᵢ` of `∇` in chart `i` is `C^{k+1}` on a neighbourhood of the compact
 closure of the chart image, so it agrees there with an element of `C^{k,α}` of the chart image. -/
 private theorem exists_chartZeroOrder_eq (i : Fin A.n) :
     ∃ Z : CkHolderSpaceOn k α (A.image i) (F →L[ℝ] E →L[ℝ] F),
       ∀ y : A.image i, Z y = A.chartZeroOrder cov i y :=
+  -- `contDiffOn_chartZeroOrder` asks for the order `k + 1` to be at most `∞` as an instance.
+  have : ENat.LEInfty ((k : ℕ∞ω) + 1) := ⟨mod_cast le_top⟩
   CkHolderSpaceOn.exists_apply_eq_of_contDiffOn_of_isCompact
     ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet)
-    (((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs).of_le (by exact_mod_cast le_top))
+    ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs)
     (A.isCompact_closure_image i) (A.closure_image_subset_target_inter_preimage_baseSet i)
     subset_closure hα
 
@@ -158,17 +160,6 @@ private theorem dataL_apply_eq_componentL
     dataL hcov hs A hconv hα u i = componentL hcov hs A hconv hα i (u i) :=
   (rfl)
 
-omit [FiniteDimensional ℝ E] [T2Space M] [FiniteDimensional ℝ F]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
-/-- The underlying section of an element of `C^{k+1,α}(V)` is differentiable. -/
-private theorem mdifferentiableAt_toSection (w : HolderSection A (k + 1) α) (x : M) :
-    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F))
-      (fun x ↦ TotalSpace.mk' F x (HolderSection.toSection w x)) x :=
-  (contMDiff_of_forall_contDiffOn_coord (n := 1) (A := A) (fun i ↦
-    ((((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i).contDiffOn
-      fun y ↦ HolderSection.coord_toSection w i y).of_le (by norm_cast; omega))) x)
-    |>.mdifferentiableAt one_ne_zero
-
 include hcov in
 /-- In chart `i`, the chart components of the realization of an element of `C^{k+1,α}(V)` are the
 readings of the covariant derivative of its underlying section. -/
@@ -179,7 +170,7 @@ private theorem dataL_apply (w : HolderSection A (k + 1) α) (i : Fin A.n)
   have hy : (y : E) ∈ A.image i := (A.image_tangentHom i).le y.property
   rw [dataL_apply_eq_componentL, componentL_apply,
     (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hy
-      (mdifferentiableAt_toSection A w _),
+      (HolderSection.mdifferentiableAt_toSection w _),
     CkHolderSpaceOn.fderivL_apply_eq_fderiv _ (HolderSection.coord_toSection w i),
     ← HolderSection.coord_toSection w i ⟨y, hy⟩]
 
@@ -191,7 +182,7 @@ private theorem dataL_mem (w : HolderSection A (k + 1) α) :
       A.tangentHom.holderSections k α :=
   mem_holderSections_iff.2 ⟨cov (HolderSection.toSection w), dataL_apply hcov hs A hconv hα w⟩
 
-/-- **The realization of a smooth covariant derivative** `∇` as a bounded operator
+/-- **The realization of a `C^{k+1}` covariant derivative** `∇` as a bounded operator
 `C^{k+1,α}(V) → C^{k,α}(T*M ⊗ V)`, for an atlas with convex chart images and `α ≤ 1`. It sends an
 element to the covariant derivative of its underlying section
 (`IsCovariantDerivativeOn.toSection_holderL`); in chart `i` a section with reading `sᵢ` is sent to
@@ -225,11 +216,11 @@ theorem coord_toSection_holderL (w : HolderSection A (k + 1) α) {i : Fin A.n} {
         A.chartZeroOrder cov i y (A.coord i (HolderSection.toSection w) y) := by
   rw [toSection_holderL]
   exact (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hy
-    (mdifferentiableAt_toSection A w _)
+    (HolderSection.mdifferentiableAt_toSection w _)
 
 include hcov hs hconv hα in
 /-- **Hölder regularity of covariant derivatives.** For an atlas with convex chart images and
-`α ≤ 1`, a smooth covariant derivative maps sections with `C^{k+1,α}` readings to one-forms with
+`α ≤ 1`, a `C^{k+1}` covariant derivative maps sections with `C^{k+1,α}` readings to one-forms with
 `C^{k,α}` readings. -/
 theorem memHolderSection_tangentHom {s : ∀ x, V x} (hsec : A.MemHolderSection (k + 1) α s) :
     A.tangentHom.MemHolderSection k α (cov s) :=
@@ -260,11 +251,11 @@ private theorem fderivL_component_eq (w : HolderSection A (k + 1) α) (i : Fin A
       chartZeroOrderHolder_apply, add_sub_cancel_right]
 
 include hcov hs hconv hα in
-/-- **The finite-chart norm is bounded by the connection norm.** For a smooth covariant derivative
-`∇` on a vector bundle with a finite bundle atlas whose chart images are convex, and `α ≤ 1`, there
-is `C` with `‖u‖_{C^{k+1,α}} ≤ C (‖u‖_{C^{k,α}} + ‖∇u‖_{C^{k,α}})` for every `u ∈ C^{k+1,α}(V)`,
-where `‖u‖_{C^{k,α}}` is the norm of `u` in `C^{k,α}(V)` and `‖∇u‖_{C^{k,α}}` that of its
-covariant derivative in `C^{k,α}(T*M ⊗ V)`. -/
+/-- **The finite-chart norm is bounded by the connection norm.** For a `C^{k+1}` covariant
+derivative `∇` on a vector bundle with a finite bundle atlas whose chart images are convex, and
+`α ≤ 1`, there is `C` with `‖u‖_{C^{k+1,α}} ≤ C (‖u‖_{C^{k,α}} + ‖∇u‖_{C^{k,α}})` for every
+`u ∈ C^{k+1,α}(V)`, where `‖u‖_{C^{k,α}}` is the norm of `u` in `C^{k,α}(V)` and
+`‖∇u‖_{C^{k,α}}` that of its covariant derivative in `C^{k,α}(T*M ⊗ V)`. -/
 theorem exists_norm_le_mul_norm_inclusionSuccL_add_norm_holderL :
     ∃ C, ∀ w : HolderSection A (k + 1) α,
       ‖w‖ ≤ C * (‖HolderSection.inclusionSuccL A hconv hα w‖ +
@@ -308,9 +299,10 @@ theorem exists_norm_le_mul_norm_inclusionSuccL_add_norm_holderL :
     mul_nonneg hS (norm_nonneg (hcov.holderL hs A hconv hα w))]
 
 include hcov hs hconv hα in
-/-- **The connection norm is bounded by the finite-chart norm.** For a smooth covariant derivative
-`∇` on a vector bundle with a finite bundle atlas whose chart images are convex, and `α ≤ 1`, there
-is `C` with `‖u‖_{C^{k,α}} + ‖∇u‖_{C^{k,α}} ≤ C ‖u‖_{C^{k+1,α}}` for every `u ∈ C^{k+1,α}(V)`.
+/-- **The connection norm is bounded by the finite-chart norm.** For a `C^{k+1}` covariant
+derivative `∇` on a vector bundle with a finite bundle atlas whose chart images are convex, and
+`α ≤ 1`, there is `C` with `‖u‖_{C^{k,α}} + ‖∇u‖_{C^{k,α}} ≤ C ‖u‖_{C^{k+1,α}}` for every
+`u ∈ C^{k+1,α}(V)`.
 Together with `IsCovariantDerivativeOn.exists_norm_le_mul_norm_inclusionSuccL_add_norm_holderL`,
 the finite-chart and connection norms of `C^{k+1,α}(V)` are equivalent. -/
 theorem exists_norm_inclusionSuccL_add_norm_holderL_le :
