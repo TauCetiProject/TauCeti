@@ -197,6 +197,20 @@ theorem phase_eq_phase_iff_of_shortExact (Z : StabilityFunction C) {S : ShortCom
   · exact le_antisymm (hle.1 h.le) (not_lt.1 fun h' => (hlt.2 h').ne h)
   · exact le_antisymm (hle.2 h.le) (not_lt.1 fun h' => (hlt.1 h').ne h)
 
+/-- In a short exact sequence whose quotient is zero, the middle term has the phase of the
+subobject. -/
+theorem phase_X₂_eq_phase_X₁_of_isZero_X₃ (Z : StabilityFunction C) {S : ShortComplex C}
+    (hS : S.ShortExact) (h₃ : IsZero S.X₃) : Z.phase S.X₂ = Z.phase S.X₁ := by
+  have : IsIso S.f := hS.isIso_f_iff.2 h₃
+  exact (Z.phase_eq_of_iso (asIso S.f)).symm
+
+/-- In a short exact sequence whose subobject is zero, the middle term has the phase of the
+quotient. -/
+theorem phase_X₂_eq_phase_X₃_of_isZero_X₁ (Z : StabilityFunction C) {S : ShortComplex C}
+    (hS : S.ShortExact) (h₁ : IsZero S.X₁) : Z.phase S.X₂ = Z.phase S.X₃ := by
+  have : IsIso S.g := hS.isIso_g_iff.2 h₁
+  exact Z.phase_eq_of_iso (asIso S.g)
+
 /-- The middle term of a short exact sequence has phase at most `φ` when each nonzero outer term
 does. -/
 theorem phase_le_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}
@@ -204,12 +218,10 @@ theorem phase_le_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}
     (h₁ : ¬ IsZero S.X₁ → Z.phase S.X₁ ≤ φ) (h₃ : ¬ IsZero S.X₃ → Z.phase S.X₃ ≤ φ) :
     Z.phase S.X₂ ≤ φ := by
   by_cases hz₃ : IsZero S.X₃
-  · have : IsIso S.f := hS.isIso_f_iff.2 hz₃
-    rw [← Z.phase_eq_of_iso (asIso S.f)]
-    exact h₁ fun hz₁ => h₂ (hz₁.of_iso (asIso S.f).symm)
+  · rw [Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ hS hz₃]
+    exact h₁ fun hz₁ => h₂ (hS.exact.isZero_X₂ (hz₁.eq_of_src _ _) (hz₃.eq_of_tgt _ _))
   by_cases hz₁ : IsZero S.X₁
-  · have : IsIso S.g := hS.isIso_g_iff.2 hz₁
-    rw [Z.phase_eq_of_iso (asIso S.g)]
+  · rw [Z.phase_X₂_eq_phase_X₃_of_isZero_X₁ hS hz₁]
     exact h₃ hz₃
   by_contra! hlt
   exact hlt.not_ge (((Z.phase_le_phase_iff_of_shortExact hS hz₃).1
@@ -222,16 +234,15 @@ theorem le_phase_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}
     (h₁ : ¬ IsZero S.X₁ → φ ≤ Z.phase S.X₁) (h₃ : ¬ IsZero S.X₃ → φ ≤ Z.phase S.X₃) :
     φ ≤ Z.phase S.X₂ := by
   by_cases hz₃ : IsZero S.X₃
-  · have : IsIso S.f := hS.isIso_f_iff.2 hz₃
-    rw [← Z.phase_eq_of_iso (asIso S.f)]
-    exact h₁ fun hz₁ => h₂ (hz₁.of_iso (asIso S.f).symm)
+  · rw [Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ hS hz₃]
+    exact h₁ fun hz₁ => h₂ (hS.exact.isZero_X₂ (hz₁.eq_of_src _ _) (hz₃.eq_of_tgt _ _))
   by_cases hz₁ : IsZero S.X₁
-  · have : IsIso S.g := hS.isIso_g_iff.2 hz₁
-    rw [Z.phase_eq_of_iso (asIso S.g)]
+  · rw [Z.phase_X₂_eq_phase_X₃_of_isZero_X₁ hS hz₁]
     exact h₃ hz₃
   by_contra! hlt
-  exact hlt.not_ge ((h₃ hz₃).trans (not_lt.1 fun h => ((Z.phase_lt_phase_iff_of_shortExact
-    hS hz₁ hz₃).2 h).not_ge (hlt.le.trans (h₁ hz₁))))
+  have : Z.phase S.X₂ < Z.phase S.X₃ := hlt.trans_le (h₃ hz₃)
+  have := (Z.phase_lt_phase_iff_of_shortExact hS hz₁ hz₃).2 this
+  linarith [h₁ hz₁]
 
 /-- A nonzero morphism between semistable objects does not decrease the phase. -/
 theorem IsSemistable.phase_le_of_ne_zero {Z : StabilityFunction C} {X Y : C}
@@ -273,12 +284,6 @@ theorem IsSemistable.slice_phase {X : C} (hX : Z.IsSemistable X) : Z.slice (Z.ph
 instance : (Z.slice φ).ContainsZero :=
   ⟨⟨_, isZero_zero C, Or.inl (isZero_zero C)⟩⟩
 
-instance : (Z.slice φ).IsClosedUnderIsomorphisms where
-  of_iso e := by
-    rintro (h | ⟨hs, hp⟩)
-    · exact Or.inl (h.of_iso e.symm)
-    · exact Or.inr ⟨(Z.isSemistable_iff_of_iso e).1 hs, (Z.phase_eq_of_iso e) ▸ hp⟩
-
 /-- A nonzero subobject of an object of the slice of phase `φ` has phase at most `φ`. -/
 private theorem phase_le_of_mono_of_slice {X Y : C} (hX : Z.slice φ X) (i : Y ⟶ X) [Mono i]
     (hY : ¬ IsZero Y) : Z.phase Y ≤ φ := by
@@ -312,6 +317,9 @@ instance : (Z.slice φ).IsClosedUnderExtensions where
       (phase_le_of_mono_of_slice h₁ k)
       (phase_le_of_mono_of_slice h₃ (Abelian.factorThruCoimage (i ≫ S.g)))
 
+instance : (Z.slice φ).IsClosedUnderIsomorphisms :=
+  (Z.slice φ).isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+
 /-- The kernel of a morphism between objects of the slice of phase `φ` lies in that slice. -/
 private theorem slice_kernel {X Y : C} (f : X ⟶ Y) (hX : Z.slice φ X) (hY : Z.slice φ Y) :
     Z.slice φ (kernel f) := by
@@ -322,8 +330,7 @@ private theorem slice_kernel {X Y : C} (f : X ⟶ Y) (hX : Z.slice φ X) (hY : Z
     { exact := ShortComplex.exact_cokernel _ }
   have hφ : Z.phase (kernel f) = Z.phase X := by
     by_cases hI : IsZero (Abelian.coimage f)
-    · have : IsIso (kernel.ι f) := hS.isIso_f_iff.2 hI
-      exact Z.phase_eq_of_iso (asIso (kernel.ι f))
+    · exact (Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ hS hI).symm
     · exact (Z.phase_eq_phase_iff_of_shortExact hS hK hI).2 (le_antisymm
         (le_phase_of_epi_of_slice hX (Abelian.coimage.π f) hI)
         (phase_le_of_mono_of_slice hY (Abelian.factorThruCoimage f) hI))
@@ -339,8 +346,7 @@ private theorem slice_cokernel {X Y : C} (f : X ⟶ Y) (hX : Z.slice φ X) (hY :
     { exact := ShortComplex.exact_kernel _ }
   have hφ : Z.phase (cokernel f) = Z.phase Y := by
     by_cases hI : IsZero (Abelian.image f)
-    · have : IsIso (cokernel.π f) := hS.isIso_g_iff.2 hI
-      exact (Z.phase_eq_of_iso (asIso (cokernel.π f))).symm
+    · exact (Z.phase_X₂_eq_phase_X₃_of_isZero_X₁ hS hI).symm
     · exact ((Z.phase_eq_phase_iff_of_shortExact hS hI hQ).1 (le_antisymm
         (phase_le_of_mono_of_slice hY (Abelian.image.ι f) hI)
         (le_phase_of_epi_of_slice hX (Abelian.factorThruImage f) hI))).symm
