@@ -31,12 +31,11 @@ induced by a stabilizer inclusion when its coefficient map sends the chosen basi
 chosen basis vector and the corresponding stabilizers are nested, as above. General boundaries
 can involve sums and conjugations.
 
+The maps `r ↦ r • [x]` and `m ↦ [x] ⊗ m` are `TauCeti.stabilizerSingleHom` and
+`TauCeti.stabilizerSingleTensorHom`, defined with the permutation representations.
+
 ## Main definitions
 
-* `TauCeti.stabilizerSingleHom k G x`: the morphism `k ⟶ Res_{Stab x} k[X]`, `r ↦ r • [x]`, of
-  representations of the stabilizer of `x`.
-* `TauCeti.stabilizerSingleTensorHom x M`: the morphism
-  `Res_{Stab x} M ⟶ Res_{Stab x} (k[X] ⊗ M)`, `m ↦ [x] ⊗ m`.
 * `TauCeti.groupHomology.ofMulActionStabilizerIso`: for a transitive action,
   `Hₙ(G, k[X]) ≅ Hₙ(Stab x, k)`.
 * `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`: for a transitive action,
@@ -72,55 +71,6 @@ namespace TauCeti
 universe u
 
 variable {k G : Type u} [CommRing k] [Group G] {X : Type u} [MulAction G X]
-
-section Hom
-
-variable (k G) in
-/-- For a point `x` of a `G`-set `X`, the morphism of representations of the stabilizer of `x`
-from the trivial representation `k` to the permutation representation `k[X]`, sending `r` to
-`r • [x]`. -/
-def stabilizerSingleHom (x : X) :
-    Rep.trivial k (stabilizer G x) k ⟶ res (stabilizer G x).subtype (Rep.ofMulAction k G X) :=
-  Rep.ofHom
-    { toLinearMap := MonoidAlgebra.lsingle x
-      isIntertwining' g := by
-        ext
-        simp [Representation.ofMulAction_single, mem_stabilizer_iff.mp g.prop] }
-
-@[simp]
-theorem stabilizerSingleHom_hom_toLinearMap (x : X) :
-    (stabilizerSingleHom k G x).hom.toLinearMap = MonoidAlgebra.lsingle x := by
-  simp [stabilizerSingleHom]
-
-@[simp]
-theorem stabilizerSingleHom_hom_apply (x : X) (r : k) :
-    (stabilizerSingleHom k G x).hom r = MonoidAlgebra.single x r := by
-  simp [stabilizerSingleHom]
-
-/-- For a point `x` of a `G`-set `X` and a representation `M` of `G`, the morphism of
-representations of the stabilizer of `x` from `M` to `k[X] ⊗ M`, sending `m` to `[x] ⊗ m`. -/
-def stabilizerSingleTensorHom (x : X) (M : Rep.{u} k G) :
-    res (stabilizer G x).subtype M ⟶
-      res (stabilizer G x).subtype (Rep.ofMulAction k G X ⊗ M) :=
-  Rep.ofHom
-    { toLinearMap := TensorProduct.mk k _ _ (MonoidAlgebra.single x 1)
-      isIntertwining' g := by
-        ext
-        simp [Representation.ofMulAction_single, mem_stabilizer_iff.mp g.prop] }
-
-@[simp]
-theorem stabilizerSingleTensorHom_hom_toLinearMap (x : X) (M : Rep.{u} k G) :
-    (stabilizerSingleTensorHom x M).hom.toLinearMap =
-      TensorProduct.mk k _ _ (MonoidAlgebra.single x (1 : k)) := by
-  simp [stabilizerSingleTensorHom]
-
--- Not `@[simp]`: `simp` rewrites the carrier and action of `k[X] ⊗ M` in the implicit type of the
--- coercion on the left-hand side; `stabilizerSingleTensorHom_hom_toLinearMap` is the `simp` form.
-theorem stabilizerSingleTensorHom_hom_apply (x : X) (M : Rep.{u} k G) (m : M) :
-    (stabilizerSingleTensorHom x M).hom m = MonoidAlgebra.single x (1 : k) ⊗ₜ[k] m := by
-  simp [stabilizerSingleTensorHom]
-
-end Hom
 
 namespace groupHomology
 
