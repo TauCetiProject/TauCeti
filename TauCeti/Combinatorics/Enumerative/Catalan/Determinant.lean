@@ -10,7 +10,6 @@ public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Nat.Choose.Central
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Catalan
 import TauCeti.Data.Nat.Factorial.BigOperators
