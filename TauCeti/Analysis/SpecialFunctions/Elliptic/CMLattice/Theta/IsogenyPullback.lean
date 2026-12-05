@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 
 /-!
 # Isogeny pullback of CM theta sections
@@ -20,8 +20,6 @@ This file computes the semicharacter of `D_θ` on `Λ` and proves that pulling b
 theta section along a multiplication map `z ↦ a z` carrying `Λ` into `Λ'` with covolume ratio
 `‖a‖² area(Λ) = N area(Λ')` produces a degree-`(k * N)` theta section for `D_θ`:
 
-* `PeriodPair.twistedTranslate_comp_mul_of_covolume_eq`: twisted translation commutes with
-  pullback `z ↦ g (a * z)` under `‖a‖² area(Λ) = N area(Λ')`.
 * `PeriodPair.IsCMPoint.semichar_translatedTheta_cmOmega_mul`: for `d ≡ 7 mod 8` and
   `a ∈ {ω, conj(ω)}`, the semicharacter of `D_θ` equals `1` on `a * l` for every `l ∈ Λ`.
 * `PeriodPair.IsCMPoint.exists_int_semichar_translatedTheta_eq_neg_one_zpow`: for `d ≡ 7 mod 8`
@@ -33,13 +31,15 @@ theta section along a multiplication map `z ↦ a z` carrying `Λ` into `Λ'` wi
 
 ## Provenance
 
-Adapted from `New.CMLattice.twistedTranslate_comp_isogeny`, `New.CMLattice.multiplier_quadGen_mul`,
+Adapted from `New.CMLattice.multiplier_quadGen_mul`,
 `New.CMLattice.multiplier_eq_canonicalMultiplier`,
 `New.CMLattice.exists_int_twistedTranslate_theta_eq_neg_one_zpow`,
 `New.CMLattice.multiplier_mul_of_isIsogeny`, and `New.CMLattice.comp_mul_mem_sections` in
 `grh/src/Lib/CM/Sigma/ThetaSections.lean` of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `CMLattice d` to
-`PeriodPair` and `PeriodPair.IsCMPoint`.
+`PeriodPair` and `PeriodPair.IsCMPoint`. The general pullback of twisted translations
+(`New.CMLattice.twistedTranslate_comp_isogeny`) is
+`ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq`.
 -/
 
 public section
@@ -48,35 +48,6 @@ open Complex TauCeti
 open scoped Real ComplexConjugate
 
 namespace PeriodPair
-
-private theorem form_sigmaSignData_pullback {L L' : PeriodPair} {a : ℂ} {N : ℕ}
-    (hcov : ‖a‖ ^ 2 * ZLattice.covolume L.lattice = N * ZLattice.covolume L'.lattice)
-    (n : ℕ) (v w : ℂ) :
-    ((n * N) • ZLattice.sigmaSignData L.lattice).form v w =
-      (n • ZLattice.sigmaSignData L'.lattice).form (a * v) (a * w) := by
-  have hA : (ZLattice.covolume L.lattice MeasureTheory.volume : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne'
-  have hA' : (ZLattice.covolume L'.lattice MeasureTheory.volume : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (ZLattice.covolume_pos L'.lattice MeasureTheory.volume).ne'
-  have hcovC : conj a * a * (ZLattice.covolume L.lattice MeasureTheory.volume : ℂ) =
-      (N : ℂ) * (ZLattice.covolume L'.lattice MeasureTheory.volume : ℂ) := by
-    have h := congrArg ((↑) : ℝ → ℂ) hcov
-    simpa [← Complex.conj_mul'] using h
-  simp only [AppellHumbertData.form_nsmul, FunLike.coe_smul, Pi.smul_apply,
-    ZLattice.form_sigmaSignData_apply, map_mul]
-  simp only [nsmul_eq_mul, Nat.cast_mul]
-  field_simp [hA, hA']
-  linear_combination -(n : ℂ) * conj v * w * hcovC
-
-/-- Twisted translation commutes with pullback `z ↦ g (a * z)` when
-`‖a‖² * covolume L = N * covolume L'`. -/
-theorem twistedTranslate_comp_mul_of_covolume_eq {L L' : PeriodPair} {a : ℂ} {N : ℕ}
-    (hcov : ‖a‖ ^ 2 * ZLattice.covolume L.lattice = N * ZLattice.covolume L'.lattice)
-    (n : ℕ) (g : ℂ → ℂ) (u : ℂ) :
-    ((n * N) • ZLattice.sigmaSignData L.lattice).twistedTranslate u (fun z ↦ g (a * z)) =
-      fun z ↦ (n • ZLattice.sigmaSignData L'.lattice).twistedTranslate (a * u) g (a * z) := by
-  funext z
-  simp only [AppellHumbertData.twistedTranslate_apply, form_sigmaSignData_pullback hcov, mul_add]
 
 namespace IsCMPoint
 
@@ -129,7 +100,6 @@ theorem semichar_translatedTheta_cmOmega_mul (h : L.IsCMPoint d t) (hd : d % 8 =
     simp only [x, two_mul, map_add, LinearMap.add_apply]
     ring
   rw [hsignx, hsignxy, hexp] at hcoc
-  change (D + AppellHumbertData.ofAddChar (D.riemannChar t)).semichar y = 1
   rw [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply]
   apply mul_left_cancel (a := (-1 : Circle))
   rw [mul_one]
@@ -151,10 +121,6 @@ theorem exists_int_semichar_translatedTheta_eq_neg_one_zpow (h : L.IsCMPoint d t
   have hsum : l₁ + l₂ = l := Subtype.ext <| by
     simp only [Submodule.coe_add, l₁, l₂]
     linear_combination (l : ℂ) * cmOmega_add_conj (d := d)
-  have hcoc := Dθ.semichar_add_eq_circleExp_mul l₁ l₂
-  rw [hsum,
-    h.semichar_translatedTheta_cmOmega_mul hd (.inl rfl) l.property,
-    h.semichar_translatedTheta_cmOmega_mul hd (.inr rfl) l.property, mul_one, mul_one] at hcoc
   have hEeq : Dθ.riemannForm l₁ l₂ = D.riemannForm l₁ l := by
     have hDθ : Dθ.riemannForm = D.riemannForm := by
       ext u v; simp [Dθ]
@@ -166,9 +132,10 @@ theorem exists_int_semichar_translatedTheta_eq_neg_one_zpow (h : L.IsCMPoint d t
       im_cmOmega]
     ring
   refine ⟨n, hval, ?_⟩
-  rw [hcoc, hEeq, hn, Circle.coe_exp]
-  push_cast
-  rw [show (π : ℂ) * (n : ℂ) * I = (n : ℂ) * (π * I) by ring, exp_intCast_mul, exp_pi_mul_I]
+  have hcoc := Dθ.semichar_add_eq_neg_one_zpow_mul l₁ l₂ (hEeq.trans hn)
+  rwa [hsum, h.semichar_translatedTheta_cmOmega_mul hd (.inl rfl) l.property,
+    h.semichar_translatedTheta_cmOmega_mul hd (.inr rfl) l.property, Circle.coe_one, mul_one,
+    mul_one] at hcoc
 
 /-- Under a CM isogeny `a : ℂ` of degree `N` between two CM points for `d ≡ 7 mod 8`, the
 translated-theta semicharacters satisfy `χ'_{θ'}(a * l) = χ_θ(l) ^ N`. -/
@@ -224,7 +191,7 @@ theorem comp_mul_mem_thetaSpace_of_covolume_eq (h : L.IsCMPoint d t) (h' : L'.Is
     have hDθ : Dθ.form = (ZLattice.sigmaSignData L.lattice).form := by simp [Dθ]
     have hDθ' : Dθ'.form = (ZLattice.sigmaSignData L'.lattice).form := by simp [Dθ']
     simpa only [AppellHumbertData.form_nsmul, hDθ, hDθ'] using
-      form_sigmaSignData_pullback hcov k v w
+      ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq hcov k v w
   rw [mul_add, hlaw]
   congr 1
   simp only [AppellHumbertData.factor_def, AppellHumbertData.semichar_nsmul, Pi.pow_apply, hform]
