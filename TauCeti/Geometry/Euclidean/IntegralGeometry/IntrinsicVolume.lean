@@ -39,7 +39,7 @@ volume, without Steiner's formula:
 * `TauCeti.steinerPolynomial_image_affineIsometryEquiv`,
   `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
   invariant under affine isometries, for every set;
-* `TauCeti.intrinsicVolume_ball`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
+* `TauCeti.intrinsicVolume_closedBall`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
 * `TauCeti.IsConvexValuation`, `TauCeti.IsMotionInvariant`: additivity on convex bodies and
   invariance under proper rigid motions;
 * `TauCeti.isConvexValuation_intrinsicVolume`, `TauCeti.isMotionInvariant_intrinsicVolume`:
@@ -64,7 +64,7 @@ the step from the polynomiality of the parallel volume to Steiner's formula.
 * The interpolation definition and the volume, invariance and additivity statements were
   previously formalized in the lean-MSSS project (`github.com/bjbraams/lean-MSSS`, file
   `MSSS/StochasticGeometry/IntegralGeometry.lean`). The proofs of
-  `steinerPolynomial_closedBall` and `intrinsicVolume_ball` below are adapted from that file
+  `steinerPolynomial_closedBall` and `intrinsicVolume_closedBall` below are adapted from that file
   (`intrinsicVolume_ball`), as are the valuation and motion-invariance corollaries.
 -/
 
@@ -264,7 +264,7 @@ theorem steinerPolynomial_closedBall :
 
 /-- The intrinsic volumes of the closed unit ball: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`,
 where `d = finrank ℝ E`. For `j > d` both sides are `0`. -/
-theorem intrinsicVolume_ball (j : ℕ) :
+theorem intrinsicVolume_closedBall (j : ℕ) :
     intrinsicVolume j (closedBall (0 : E) 1) =
       (finrank ℝ E).choose j * (unitBallVolume (finrank ℝ E)).toReal /
         (unitBallVolume (finrank ℝ E - j)).toReal := by
