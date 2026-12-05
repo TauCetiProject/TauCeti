@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.Germ.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.Order.Filter.Germ
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Data.List.Intervals
@@ -18,8 +19,6 @@ import TauCeti.RingTheory.Ideal.Operations
 # Ring-theoretic properties of germs
 
 Collects ring-theoretic structures inherited by germs along filters and ultrafilters:
-* along a nontrivial filter, divisibility of constant germs agrees with divisibility in the
-  base semigroup;
 * the germ magma of a `PreValuationRing` along an ultrafilter is a `PreValuationRing`;
 * the germ ring of an absolutely integrally closed commutative ring along any filter is
   absolutely integrally closed;
@@ -40,32 +39,6 @@ public section
 open Filter Ideal
 
 namespace Filter.Germ
-
-/-- The constant germ of `1` equals `1`. -/
-@[simp]
-theorem const_one {α U : Type*} [One U] {l : Filter α} :
-    (const (1 : U) : l.Germ U) = 1 :=
-  -- `const` is definitionally the germ of the constant function, and `1` is pointwise.
-  Germ.coe_one
-
-/-- The constant germ of a product equals the product of the constant germs. -/
-@[simp]
-theorem const_mul {α U : Type*} [Mul U] {l : Filter α} (a b : U) :
-    (const (a * b) : l.Germ U) = const a * const b :=
-  -- `const` is definitionally the germ of the constant function, and `Mul` is pointwise.
-  (Germ.coe_mul (fun _ ↦ a) (fun _ ↦ b)).symm
-
-/-- Along a nontrivial filter `l`, divisibility of constant germs agrees with divisibility
-in `U`. -/
-@[simp]
-theorem const_dvd_const_iff {α U : Type*} [Semigroup U] {l : Filter α} [l.NeBot] {a b : U} :
-    (const a : l.Germ U) ∣ const b ↔ a ∣ b :=
-  ⟨fun ⟨g, hg⟩ ↦ Germ.inductionOn g (fun f hf ↦ by
-      -- `const` is definitionally the germ of the constant function.
-      have h : ∀ᶠ k in l, b = a * f k := Germ.coe_eq.mp (hf.trans (Germ.coe_mul (fun _ ↦ a) f))
-      obtain ⟨k, hk⟩ := h.exists
-      exact ⟨f k, hk⟩) hg,
-    fun ⟨c, hc⟩ ↦ ⟨const c, by rw [hc, const_mul]⟩⟩
 
 /-- The germ magma of a `PreValuationRing` along an ultrafilter is a `PreValuationRing`. -/
 instance instPreValuationRing {α U : Type*} [Mul U] [PreValuationRing U]

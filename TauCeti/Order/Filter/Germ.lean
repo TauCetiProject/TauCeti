@@ -16,8 +16,8 @@ Composition along a map or germ tending to a filter is a ring or algebra homomor
 Germs of algebra-valued functions inherit the pointwise scalar algebra structure.
 The projection from functions to germs is an algebra homomorphism. This lets subalgebras
 of germs retain the same scalars as their representatives. Along a nontrivial filter the
-canonical map into germs is a local homomorphism, and constant germs of regular elements remain
-regular.
+canonical map into germs is a local homomorphism, constant germs of regular elements remain
+regular, and divisibility of constant germs agrees with divisibility in the base semigroup.
 -/
 
 public section
@@ -86,6 +86,32 @@ def compTendsto'AlgHom {β : Type*} {l' : Filter β} (g : Germ l β) (hg : g.Ten
 theorem compTendsto'AlgHom_apply {β : Type*} {l' : Filter β} (g : Germ l β)
     (hg : g.Tendsto l') (f : Germ l' A) :
     compTendsto'AlgHom (R := R) g hg f = f.compTendsto' g hg := (rfl)
+
+/-- The constant germ of `1` equals `1`. -/
+@[simp]
+theorem const_one {α U : Type*} [One U] {l : Filter α} :
+    (const (1 : U) : l.Germ U) = 1 :=
+  -- `const` is definitionally the germ of the constant function, and `1` is pointwise.
+  Germ.coe_one
+
+/-- The constant germ of a product equals the product of the constant germs. -/
+@[simp]
+theorem const_mul {α U : Type*} [Mul U] {l : Filter α} (a b : U) :
+    (const (a * b) : l.Germ U) = const a * const b :=
+  -- `const` is definitionally the germ of the constant function, and `Mul` is pointwise.
+  (Germ.coe_mul (fun _ ↦ a) (fun _ ↦ b)).symm
+
+/-- Along a nontrivial filter `l`, divisibility of constant germs agrees with divisibility
+in `U`. -/
+@[simp]
+theorem const_dvd_const_iff {α U : Type*} [Semigroup U] {l : Filter α} [l.NeBot] {a b : U} :
+    (const a : l.Germ U) ∣ const b ↔ a ∣ b :=
+  ⟨fun ⟨g, hg⟩ ↦ Germ.inductionOn g (fun f hf ↦ by
+      -- `const` is definitionally the germ of the constant function.
+      have h : ∀ᶠ k in l, b = a * f k := Germ.coe_eq.mp (hf.trans (Germ.coe_mul (fun _ ↦ a) f))
+      obtain ⟨k, hk⟩ := h.exists
+      exact ⟨f k, hk⟩) hg,
+    fun ⟨c, hc⟩ ↦ ⟨const c, by rw [hc, const_mul]⟩⟩
 
 end Filter.Germ
 
