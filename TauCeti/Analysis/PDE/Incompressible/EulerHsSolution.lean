@@ -447,7 +447,6 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
   have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
   have h₀ : (0 : ℝ) ≤ s - 1 := by linarith
   obtain ⟨ha, ht⟩ : a ∈ Icc a t ∧ t ∈ Icc a t := ⟨left_mem_Icc.2 ht.1, right_mem_Icc.2 ht.1⟩
-  set K : ℝ → ℝ := fun τ ↦ lpNorm (fderiv ℝ (v τ)) ∞ volume
   have hrep (τ : ℝ) (hτ : τ ∈ Icc a t) (x : E) :
       BesselPotentialSpace.toZeroAtInfty hs₀ (w₁ τ - w₂ τ) x =
         complexificationOfRealₗᵢ E ((u τ - v τ) x) :=
@@ -471,7 +470,7 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
     · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (g' τ) (g τ), Complex.conj_re]
       ring
   have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
-      2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * K τ * ‖g τ‖ ^ 2 := by
+      2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * lpNorm (fderiv ℝ (v τ)) ∞ volume * ‖g τ‖ ^ 2 := by
     rw [inner_inclusionLp_sub_eq hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
       (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ) (hu.differentiable τ hτ)
       (hv.differentiable τ hτ), Complex.ofReal_re, ← inner_self_eq_norm_sq (𝕜 := ℂ),
@@ -481,8 +480,7 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
       abs_integral_inner_apply_le (W := fun x ↦ u τ x - v τ x)
         ((hu.memLp_two hτ).sub (hv.memLp_two hτ)) (hv.memLp_top_fderiv hτ)]
   -- Grönwall's inequality: `‖g t‖² ≤ ‖g a‖² exp (2 ∫ₐᵗ ‖∇v‖_∞)`.
-  have hK : ContinuousOn (fun τ ↦ 2 * K τ) (Icc a t) :=
-    continuousOn_const.mul hv.continuousOn_lpNorm_fderiv
+  have hK := hv.continuousOn_lpNorm_fderiv.const_mul 2
   have hgron := le_mul_exp_integral_of_deriv_le_mul ht.1 (fun τ hτ ↦ (hφ τ hτ).continuousWithinAt)
     (hK.mono Ioo_subset_Icc_self) (hK.intervalIntegrable_of_Icc ht.1)
     (fun τ hτ ↦ (hφ τ (Ioo_subset_Icc_self hτ)).hasDerivAt (Icc_mem_nhds hτ.1 hτ.2))
