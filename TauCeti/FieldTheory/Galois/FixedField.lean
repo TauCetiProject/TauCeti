@@ -140,19 +140,6 @@ public section
 
 open IntermediateField
 
-namespace AlgEquiv
-
-variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- An element fixed by `σ` is fixed by every element of the cyclic subgroup `σ` generates. -/
-theorem apply_eq_self_of_mem_zpowers {σ τ : A ≃ₐ[R] A}
-    (hτ : τ ∈ Subgroup.zpowers σ) {x : A} (h : σ x = x) : τ x = x := by
-  obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 hτ
-  rw [← AlgEquiv.smul_def, ← MulAction.mem_fixedBy] at h ⊢
-  exact MulAction.mem_fixedBy_zpow h k
-
-end AlgEquiv
-
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]

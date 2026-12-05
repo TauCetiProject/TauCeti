@@ -76,7 +76,8 @@ theorem mem_range_map_algebraMap_iff_map_eq_self (hσ : ∀ τ, τ ∈ Subgroup.
   rw [mem_range_map_algebraMap_iff]
   refine ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
   ext i
-  simpa using AlgEquiv.apply_eq_self_of_mem_zpowers (hσ τ) (by simpa using congrArg (coeff · i) h)
+  simpa using (mem_fixedField_iff _ _).1
+    ((mem_fixedField_zpowers_iff σ _).2 (by simpa using congrArg (coeff · i) h)) τ (hσ τ)
 
 /-- If `σ` generates `Gal(L/K)` and the Witt trace of `x` vanishes below index `n`, then `x`
 agrees with `σ y - y` below index `n` for some `y`. -/
@@ -130,7 +131,8 @@ theorem mem_range_map_algebraMap_iff_map_eq_self (hσ : ∀ τ, τ ∈ Subgroup.
   rw [mem_range_map_algebraMap_iff]
   refine ⟨fun h ↦ h σ, fun h τ ↦ ?_⟩
   ext i
-  simpa using AlgEquiv.apply_eq_self_of_mem_zpowers (hσ τ) (by simpa using congrArg (coeff i) h)
+  simpa using (mem_fixedField_iff _ _).1
+    ((mem_fixedField_zpowers_iff σ _).2 (by simpa using congrArg (coeff i) h)) τ (hσ τ)
 
 /-- **Additive Hilbert 90 for Witt vectors.** If `σ` generates `Gal(L/K)`, a Witt vector of
 length `n` over `L` has Witt trace zero exactly when it is `σ y - y` for some `y`. -/
