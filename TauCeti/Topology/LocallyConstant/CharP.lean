@@ -16,10 +16,10 @@ import Mathlib.FieldTheory.Finite.Basic
 # Characteristic `p` and perfection for locally constant functions
 
 Locally constant functions on a nonempty topological space with values in a characteristic-`p`
-additive monoid with `1` have characteristic `p` (`LocallyConstant.instCharP`). For a prime `p`,
-every `ZMod p`-valued locally constant function satisfies `f ^ p = f`
-(`LocallyConstant.pow_prime_eq_self`), so `LocallyConstant X (ZMod p)` is a perfect ring of
-characteristic `p` (`LocallyConstant.instPerfectRingZMod`).
+additive monoid with `1` have characteristic `p` (`LocallyConstant.instCharP`). Locally constant
+functions with values in a `p`-perfect commutative monoid form a `p`-perfect monoid
+(`LocallyConstant.instPerfectRing`), and for a prime `p`, every `ZMod p`-valued locally constant
+function satisfies `f ^ p = f` (`LocallyConstant.pow_prime_eq_self`).
 -/
 
 public section
@@ -42,12 +42,16 @@ theorem pow_prime_eq_self {X : Type*} [TopologicalSpace X] {p : ℕ} [Fact p.Pri
   ext x
   exact ZMod.pow_card (f x)
 
-/-- For a prime `p`, the ring `LocallyConstant X (ZMod p)` is perfect: its `p`-th power Frobenius
-is the identity. -/
-instance instPerfectRingZMod {X : Type*} [TopologicalSpace X] (p : ℕ) [Fact p.Prime] :
-    PerfectRing (LocallyConstant X (ZMod p)) p where
+/-- Locally constant functions with values in a `p`-perfect commutative monoid form a `p`-perfect
+monoid. -/
+instance instPerfectRing {X : Type*} [TopologicalSpace X] {R : Type*} [CommMonoid R]
+    (p : ℕ) [PerfectRing R p] : PerfectRing (LocallyConstant X R) p where
   bijective_frobenius := by
-    have h : (fun f : LocallyConstant X (ZMod p) ↦ f ^ p) = id := funext pow_prime_eq_self
-    simpa only [h] using Function.bijective_id
+    refine ⟨fun f g h ↦ ?_, fun f ↦ ?_⟩
+    · ext x
+      exact PerfectRing.bijective_frobenius.injective (DFunLike.congr_fun h x)
+    · refine ⟨f.map (powMulEquiv R p).symm, ?_⟩
+      ext x
+      exact powMulEquiv_symm_pow_p R p (f x)
 
 end LocallyConstant
