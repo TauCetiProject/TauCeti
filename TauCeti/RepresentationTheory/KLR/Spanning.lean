@@ -265,15 +265,6 @@ private theorem one_mem_normalSpan : (1 : QuiverHeckeAlgebra P n) ∈ normalSpan
 
 /-! ### Moving idempotents and dots to the right of crossings -/
 
-private theorem commute_e_orderedProdEval_y (j : Fin n → I) (p : MvPolynomial (Fin n) k) :
-    Commute (e (P := P) j) (orderedProdEval y p) := by
-  have hmem : orderedProdEval (y (P := P)) p ∈ Subalgebra.centralizer k {e (P := P) j} :=
-    Subalgebra.orderedProdEval_mem _
-      (fun r => Subalgebra.mem_centralizer_iff k |>.mpr fun g hg => by
-        rw [Set.mem_singleton_iff.mp hg]
-        exact (commute_y_e r j).eq.symm) p
-  exact (Subalgebra.mem_centralizer_iff k |>.mp hmem (e j) rfl)
-
 open scoped IsMulCommutative in
 private theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
     orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q := by
@@ -284,7 +275,8 @@ private theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
   let yS : Fin n → S := fun i => ⟨y i, Algebra.subset_adjoin (Set.mem_range_self i)⟩
   have h (p : MvPolynomial (Fin n) k) : orderedProdEval (y (P := P)) p = S.val (aeval yS p) := by
     rw [← orderedProdEval_eq_aeval, AlgHom.map_orderedProdEval]
-    rfl
+    -- `S.val` sends each `yS i` back to the dot `y i`.
+    simp [Function.comp_def, yS]
   rw [h, h, h, map_mul, map_mul]
 
 private theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ) :
@@ -292,40 +284,6 @@ private theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ
       orderedProdEval y (monomial (Finsupp.single s 1 + a) (1 : k)) := by
   rw [← orderedProdEval_X (R := k) (y (P := P)) s, ← orderedProdEval_y_mul, X,
     monomial_mul_monomial, one_mul]
-
-variable (P) in
-/-- The sum of the sequence idempotents whose colours at strands `r` and `r + 1` agree. -/
-private def sameColourIdempotent (r : Fin (n - 1)) : QuiverHeckeAlgebra P n :=
-  ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0
-
-private theorem y_succ_mul_psi (r : Fin (n - 1)) :
-    y (P := P) ⟨r + 1, by omega⟩ * psi r =
-      psi r * y ⟨r, by omega⟩ + sameColourIdempotent P r := by
-  calc y (P := P) ⟨r + 1, by omega⟩ * psi r
-      = ∑ i : Fin n → I, y (P := P) ⟨r + 1, by omega⟩ * psi r * e i := by
-        rw [← Finset.mul_sum, sum_e, mul_one]
-    _ = ∑ i : Fin n → I, (psi r * y ⟨r, by omega⟩ * e i +
-          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [y_mul_psi, add_mul]
-        split_ifs <;> simp
-    _ = psi r * y ⟨r, by omega⟩ + sameColourIdempotent P r := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColourIdempotent]
-
-private theorem y_mul_psi_eq_sub (r : Fin (n - 1)) :
-    y (P := P) ⟨r, by omega⟩ * psi r =
-      psi r * y ⟨r + 1, by omega⟩ - sameColourIdempotent P r := by
-  refine eq_sub_of_add_eq ?_
-  calc y (P := P) ⟨r, by omega⟩ * psi r + sameColourIdempotent P r
-      = ∑ i : Fin n → I, (y (P := P) ⟨r, by omega⟩ * psi r * e i +
-          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColourIdempotent]
-    _ = ∑ i : Fin n → I, psi (P := P) r * y ⟨r + 1, by omega⟩ * e i := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [psi_mul_y, add_mul]
-        split_ifs <;> simp
-    _ = psi r * y ⟨r + 1, by omega⟩ := by
-        rw [← Finset.mul_sum, sum_e, mul_one]
 
 /-! ### Elements preserving every normal-form span -/
 
@@ -342,10 +300,11 @@ private def stabilizer : Subalgebra k (QuiverHeckeAlgebra P n) where
 private theorem e_mem_stabilizer (j : Fin n → I) : e (P := P) j ∈ stabilizer P n := by
   intro m z hz
   refine mul_mem_of_forall_word (fun ω hω b i => ?_) hz
-  obtain ⟨j', hj'⟩ := exists_e_mul_psi_prod (P := P) ω j
+  set j' := j ∘ ⇑(ω.map fun r : Fin (n - 1) =>
+    Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod
   have h : e (P := P) j * ((ω.map psi).prod * orderedProdEval y (monomial b (1 : k)) * e i) =
       (ω.map psi).prod * orderedProdEval y (monomial b (1 : k)) * (e j' * e i) := by
-    rw [← mul_assoc, ← mul_assoc, hj', mul_assoc _ (e j'),
+    rw [← mul_assoc, ← mul_assoc, e_mul_psi_prod, mul_assoc _ (e j'),
       (commute_e_orderedProdEval_y j' _).eq]
     simp only [mul_assoc]
   rw [h, e_mul_e]
@@ -357,6 +316,7 @@ private theorem e_mem_stabilizer (j : Fin n → I) : e (P := P) j ∈ stabilizer
 
 private theorem sameColourIdempotent_mem_stabilizer (r : Fin (n - 1)) :
     sameColourIdempotent P r ∈ stabilizer P n := by
+  rw [sameColourIdempotent_def]
   refine Subalgebra.sum_mem _ fun i _ => ?_
   split_ifs
   · exact e_mem_stabilizer i
@@ -394,22 +354,13 @@ private theorem y_mem_stabilizer (s : Fin n) : y (P := P) s ∈ stabilizer P n :
   exact mul_mem_of_forall_word
     (fun ω hω b i => normalSpan_mono hω (y_mul_word_mem s ω b i)) hz
 
-private theorem orderedProdEval_y_mem_stabilizer {m : ℕ} (x : Fin m → Fin n)
-    (p : MvPolynomial (Fin m) k) :
-    orderedProdEval (fun j => y (P := P) (x j)) p ∈ stabilizer P n :=
-  Subalgebra.orderedProdEval_mem _ (fun j => y_mem_stabilizer (x j)) p
-
 private theorem psi_mul_psi_mem_stabilizer (r : Fin (n - 1)) :
     psi (P := P) r * psi r ∈ stabilizer P n := by
   rw [← mul_one (psi (P := P) (n := n) r * psi r), ← sum_e, Finset.mul_sum]
   refine Subalgebra.sum_mem _ fun i _ => ?_
   rw [psi_mul_self_mul_e]
   refine Subalgebra.mul_mem _ ?_ (e_mem_stabilizer i)
-  convert orderedProdEval_y_mem_stabilizer (P := P)
-    ![(⟨r, by omega⟩ : Fin n), ⟨r + 1, by omega⟩] _ using 2
-  congr 1
-  funext j
-  fin_cases j <;> rfl
+  exact Subalgebra.orderedProdEval_mem _ (fun j => by fin_cases j <;> exact y_mem_stabilizer _) _
 
 private theorem braid_sub_mem_stabilizer {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) :
     psi (P := P) s * psi r * psi s - psi r * psi s * psi r ∈ stabilizer P n := by
@@ -419,11 +370,8 @@ private theorem braid_sub_mem_stabilizer {r s : Fin (n - 1)} (h : (r : ℕ) + 1 
   rw [psi_braid h]
   split_ifs
   · refine Subalgebra.mul_mem _ ?_ (e_mem_stabilizer i)
-    convert orderedProdEval_y_mem_stabilizer (P := P)
-      ![(⟨r, by omega⟩ : Fin n), ⟨s + 1, by omega⟩, ⟨s, by omega⟩] _ using 2
-    congr 1
-    funext j
-    fin_cases j <;> rfl
+    exact Subalgebra.orderedProdEval_mem _
+      (fun j => by fin_cases j <;> exact y_mem_stabilizer _) _
   · exact Subalgebra.zero_mem _
 
 /-! ### The associated graded of the normal-form filtration

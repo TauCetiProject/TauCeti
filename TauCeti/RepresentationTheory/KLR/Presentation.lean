@@ -192,6 +192,16 @@ theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
   Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton k _)
     (commute_y_e r i).symm
 
+/-- Sequence idempotents commute with ordered polynomials in the dots. -/
+theorem commute_e_orderedProdEval_y (j : Fin n → I) (p : MvPolynomial (Fin n) k) :
+    Commute (e (P := P) j) (orderedProdEval y p) := by
+  have hmem : orderedProdEval (y (P := P)) p ∈ Subalgebra.centralizer k {e (P := P) j} :=
+    Subalgebra.orderedProdEval_mem _
+      (fun r => Subalgebra.mem_centralizer_iff k |>.mpr fun g hg => by
+        rw [Set.mem_singleton_iff.mp hg]
+        exact (commute_y_e r j).eq.symm) p
+  exact (Subalgebra.mem_centralizer_iff k |>.mp hmem (e j) rfl)
+
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * e (P := P) i =
@@ -208,17 +218,19 @@ theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
   ext t
   simp
 
-/-- A sequence idempotent moves to the right of a product of crossings, as another sequence
-idempotent. -/
-theorem exists_e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
-    ∃ j' : Fin n → I, e (P := P) j * (ω.map psi).prod = (ω.map psi).prod * e j' := by
+/-- A sequence idempotent moves to the right of a product of crossings, with its colours
+permuted by the corresponding product of adjacent transpositions. -/
+theorem e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
+    e (P := P) j * (ω.map psi).prod =
+      (ω.map psi).prod *
+        e (j ∘ ⇑(ω.map fun r : Fin (n - 1) =>
+          Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod) := by
   induction ω generalizing j with
-  | nil => exact ⟨j, by simp⟩
+  | nil => simp
   | cons r ω ih =>
-    obtain ⟨j', hj'⟩ := ih (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)
-    refine ⟨j', ?_⟩
     simp only [List.map_cons, List.prod_cons]
-    rw [← mul_assoc, e_mul_psi, mul_assoc, hj', mul_assoc]
+    rw [← mul_assoc, e_mul_psi, mul_assoc, ih, ← mul_assoc, Equiv.Perm.coe_mul,
+      Function.comp_assoc]
 
 /-- Dot generators commute. -/
 theorem commute_y (r s : Fin n) :
@@ -255,6 +267,47 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
       (psi (P := P) r * y (P := P) ⟨r, by omega⟩ +
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e (P := P) i := by
   simpa using mkAlgHom_rel (Rel.y_mul_psi (P := P) r i)
+
+variable (P) in
+/-- The sum of the sequence idempotents whose colours at strands `r` and `r + 1` agree. -/
+def sameColourIdempotent (r : Fin (n - 1)) : QuiverHeckeAlgebra P n :=
+  ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0
+
+/-- Unfolds the equal-colour idempotent to its defining sum. -/
+theorem sameColourIdempotent_def (r : Fin (n - 1)) :
+    sameColourIdempotent P r =
+      ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := (rfl)
+
+/-- Moving the right dot of a crossing to the left contributes the equal-colour idempotent. -/
+theorem y_succ_mul_psi (r : Fin (n - 1)) :
+    y (P := P) ⟨r + 1, by omega⟩ * psi r =
+      psi r * y ⟨r, by omega⟩ + sameColourIdempotent P r := by
+  calc y (P := P) ⟨r + 1, by omega⟩ * psi r
+      = ∑ i : Fin n → I, y (P := P) ⟨r + 1, by omega⟩ * psi r * e i := by
+        rw [← Finset.mul_sum, sum_e, mul_one]
+    _ = ∑ i : Fin n → I, (psi r * y ⟨r, by omega⟩ * e i +
+          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [y_mul_psi, add_mul]
+        split_ifs <;> simp
+    _ = psi r * y ⟨r, by omega⟩ + sameColourIdempotent P r := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColourIdempotent_def]
+
+/-- Moving the left dot of a crossing to the right subtracts the equal-colour idempotent. -/
+theorem y_mul_psi_eq_sub (r : Fin (n - 1)) :
+    y (P := P) ⟨r, by omega⟩ * psi r =
+      psi r * y ⟨r + 1, by omega⟩ - sameColourIdempotent P r := by
+  refine eq_sub_of_add_eq ?_
+  calc y (P := P) ⟨r, by omega⟩ * psi r + sameColourIdempotent P r
+      = ∑ i : Fin n → I, (y (P := P) ⟨r, by omega⟩ * psi r * e i +
+          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColourIdempotent_def]
+    _ = ∑ i : Fin n → I, psi (P := P) r * y ⟨r + 1, by omega⟩ * e i := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [psi_mul_y, add_mul]
+        split_ifs <;> simp
+    _ = psi r * y ⟨r + 1, by omega⟩ := by
+        rw [← Finset.mul_sum, sum_e, mul_one]
 
 /-- A crossing squared is the parameter polynomial on each colour sequence. -/
 theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
