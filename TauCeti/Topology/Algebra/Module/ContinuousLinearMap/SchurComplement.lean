@@ -283,8 +283,10 @@ theorem coprod_prod_coprod_comp_shearEquiv_symm :
 /-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
 `ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`, for the underlying linear maps:
 the form in which transport of determinant lines along squares (`LinearMap.detLineCongr`) is
-stated. Applying `LinearMap.ext` to the continuous square in place gives a proof whose type
-matches only after unfolding coercions, which breaks rewriting in the statements that use it. -/
+stated. -/
+-- Stated separately because applying `LinearMap.ext` to the continuous square in place gives a
+-- proof whose type matches only after unfolding coercions, which breaks rewriting in the
+-- statements that use it.
 theorem coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap :
     ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[R] F₁ × F₂) :
         E₁ × E₂ →ₗ[R] F₁ × F₂) ∘ₗ
