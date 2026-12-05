@@ -22,7 +22,7 @@ variable {α : Type*} [CommMonoidWithZero α] [NormalizedGCDMonoid α] {p : α}
 
 /-- A prime divides the least common multiple of a multiset if and only if it divides one of
 its elements. -/
-theorem dvd_multiset_lcm_iff (hp : Prime p) {s : Multiset α} : p ∣ s.lcm ↔ ∃ a ∈ s, p ∣ a := by
+theorem dvd_multisetLcm_iff (hp : Prime p) {s : Multiset α} : p ∣ s.lcm ↔ ∃ a ∈ s, p ∣ a := by
   induction s using Multiset.induction_on with
   | empty => simp [hp.not_dvd_one]
   | cons a s ih => simp [hp.dvd_lcm, ih]

@@ -77,7 +77,7 @@ theorem wildPrimes_default : (default : CyclotomicData).wildPrimes = ∅ := by
 
 /-- For a prime, wildness is divisibility of the lcm of the cyclotomic indices. -/
 theorem isWild_iff_dvd_lcm (hp : p.Prime) : D.IsWild p ↔ p ∣ (D.A + D.B).lcm := by
-  rw [isWild_iff, and_iff_right hp, hp.prime.dvd_multiset_lcm_iff]
+  rw [isWild_iff, and_iff_right hp, hp.prime.dvd_multisetLcm_iff]
 
 /-- For a prime, wildness is divisibility of the common parameter denominator. -/
 theorem isWild_iff_dvd_denominator (hp : p.Prime) :
@@ -102,7 +102,7 @@ theorem isWild_iff_exists_dvd_gamma_ne_zero (hp : p.Prime) :
 theorem isWild_iff_exists_dvd_addOrderOf (hp : p.Prime) :
     D.IsWild p ↔ ∃ x ∈ D.toParameters.α + D.toParameters.β, p ∣ addOrderOf x := by
   rw [D.isWild_iff_dvd_denominator hp, Parameters.denominator_eq_lcm,
-    hp.prime.dvd_multiset_lcm_iff]
+    hp.prime.dvd_multisetLcm_iff]
   simp only [Multiset.mem_map, exists_exists_and_eq_and]
 
 /-- A non-wild prime is coprime to each cyclotomic index. -/
