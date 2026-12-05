@@ -8,6 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+
 /-!
 # Partial minuscule cosets for `GL_n` over a discrete valuation ring
 
@@ -77,13 +81,12 @@ theorem partialMinusculeCosets_zero_left (R : Type*) [CommRing R] {K : Type*} [F
 theorem partialMinusculeCosets_zero_right (R : Type*) [CommRing R] {K : Type*} [Field K]
     [Algebra R K] (π : Kˣ) (n m : ℕ) :
     partialMinusculeCosets R π n m 0 = (integralGL R K (Fin n) : Set (GL (Fin n) K)) := by
-  have h1 : minusculeDiag π n 0 = 1 := by ext i j; simp [minusculeDiag_def]
   ext g
-  simp only [mem_partialMinusculeCosets, h1, SetLike.mem_coe]
-  refine ⟨fun ⟨hg, _⟩ ↦ ?_, fun hg ↦ ⟨mem_doubleCoset.mpr ⟨g, hg, 1, one_mem _, by simp⟩,
-    fun a b _ ↦ by obtain ⟨U, hU⟩ := inv_mem hg; exact ⟨U.val a b, by rw [← hU]; rfl⟩⟩⟩
-  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hg
-  simpa using mul_mem ha hb
+  simp only [mem_partialMinusculeCosets, minusculeDiag_zero, TauCeti.doubleCoset_one_self,
+    SetLike.mem_coe, and_iff_left_iff_imp]
+  intro hg a b _
+  obtain ⟨U, hU⟩ := inv_mem hg
+  exact ⟨U.val a b, by rw [← hU]; rfl⟩
 
 /-- `partialMinusculeCosets R π n m j` is invariant under right multiplication by `GL_n(R)`. -/
 theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : Type*} [Field K]
@@ -92,9 +95,8 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
   have hstep : ∀ (x y : GL (Fin n) K), y ∈ integralGL R K (Fin n) →
       x ∈ partialMinusculeCosets R π n m j → x * y ∈ partialMinusculeCosets R π n m j := by
     rintro x y ⟨U, rfl⟩ ⟨hxD, hxcols⟩
-    obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.mp hxD
-    refine ⟨mem_doubleCoset.mpr ⟨a, ha, b * GeneralLinearGroup.map (algebraMap R K) U,
-      mul_mem hb ⟨U, rfl⟩, by group⟩, fun i c hc ↦ ?_⟩
+    have hU : GeneralLinearGroup.map (algebraMap R K) U ∈ integralGL R K (Fin n) := ⟨U, rfl⟩
+    refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff_right hU).mpr hxD, fun i c hc ↦ ?_⟩
     rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply, ← map_inv]
     exact Subring.sum_mem (algebraMap R K).range fun k _ ↦
       Subring.mul_mem _ ⟨U⁻¹.val i k, rfl⟩ (hxcols k c hc)
@@ -108,8 +110,10 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 /-- No lattice of positive colength `j ≤ n` contains all `n` standard basis vectors, so
 `partialMinusculeCosets R π n m j` is empty whenever `n ≤ m` and `0 < j ≤ n`. -/
 theorem partialMinusculeCosets_eq_empty_of_le (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hinj : Function.Injective (algebraMap R K)) (hm : n ≤ m) (hj0 : 0 < j) (hjn : j ≤ n) :
+    (hm : n ≤ m) (hj0 : 0 < j) (hjn : j ≤ n) :
     partialMinusculeCosets R π n m j = ∅ := by
+  have hinj : Function.Injective (algebraMap R K) :=
+    TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
   ext g
   simp only [Set.mem_empty_iff_false, iff_false]
   rintro ⟨hgD, hgcols⟩
@@ -119,14 +123,13 @@ theorem partialMinusculeCosets_eq_empty_of_le (hϖ : Irreducible ϖ) (hπ : alge
     apply Matrix.map_injective hinj
     have hCmap : (Matrix.of C).map (algebraMap R K) = g⁻¹.val := by ext a b; exact hC a b
     simp [Matrix.map_mul, hA, hCmap]
-  have hunit : IsUnit A.det := isUnit_iff_exists_inv.mpr ⟨(Matrix.of C).det, by
-    rw [← Matrix.det_mul, hAC, Matrix.det_one]⟩
+  have hunit : IsUnit A.det := Matrix.isUnit_det_of_right_inverse hAC
   exact hϖ.not_isUnit (isUnit_of_dvd_unit ((dvd_pow_self ϖ hj0.ne').trans hdet.symm.dvd) hunit)
 
 /-- `partialMinusculeCosets R π n m j` is invariant under left multiplication by the parahoric
 subgroup whose first block has size `m` and all subsequent blocks have size `1`. -/
 theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hjn : j ≤ n) {g : GL (Fin n) K} {k : GL (Fin n) R}
+    {g : GL (Fin n) K} {k : GL (Fin n) R}
     (hk : k ∈ parahoricSubgroup (fun i : Fin n ↦ OrderDual.toDual ((i : ℕ) + 1 - m))
       (maximalIdeal R)) :
     GeneralLinearGroup.map (algebraMap R K) k * g ∈ partialMinusculeCosets R π n m j ↔
@@ -136,14 +139,18 @@ theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : al
       x ∈ partialMinusculeCosets R π n m j →
       GeneralLinearGroup.map (algebraMap R K) u * x ∈ partialMinusculeCosets R π n m j := by
     intro x u hu ⟨hxD, hxcols⟩
-    obtain ⟨p, hp, q, hq, hxq⟩ := mem_doubleCoset.mp hxD
-    refine ⟨mem_doubleCoset.mpr ⟨GeneralLinearGroup.map (algebraMap R K) u * p,
-      mul_mem ⟨u, rfl⟩ hp, q, hq, by rw [hxq]; group⟩, fun a b hb ↦ ?_⟩
-    obtain ⟨A, B, hA, hAB, -⟩ := (mem_doubleCoset_minusculeDiag_iff hϖ hπ hjn x).mp hxD
+    have hu' : GeneralLinearGroup.map (algebraMap R K) u ∈ integralGL R K (Fin n) := ⟨u, rfl⟩
+    refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff hu').mpr hxD, fun a b hb ↦ ?_⟩
+    have hdiag : minusculeDiag π n j = minusculeDiag π n (min j n) := by
+      simp only [minusculeDiag_def]
+      congr 1; ext i; simp [i.isLt]
+    rw [hdiag] at hxD
+    obtain ⟨A, B, hA, hAB, -⟩ :=
+      (mem_doubleCoset_minusculeDiag_iff hϖ hπ (min_le_right j n) x).mp hxD
     have hB : B.map (algebraMap R K) = ϖ • x⁻¹.val := by
       have hAB' : x.val * B.map (algebraMap R K) = ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-        rw [← hA, ← Matrix.map_mul, hAB]; ext i k
-        by_cases hik : i = k <;> simp [hik, Algebra.smul_def, Matrix.algebraMap_eq_diagonal]
+        rw [← hA, ← Matrix.map_mul, hAB]; ext i l
+        by_cases hil : i = l <;> simp [hil, Algebra.smul_def, Matrix.algebraMap_eq_diagonal]
       simpa [Matrix.mul_assoc] using congrArg (x⁻¹.val * ·) hAB'
     rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply, ← map_inv]
     refine Subring.sum_mem (algebraMap R K).range fun c _ ↦ ?_
