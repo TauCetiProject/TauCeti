@@ -18,8 +18,8 @@ At an odd prime `p` the ring `ℤ_p` is Henselian with residue field `ℤ/p` and
 unit of `ℤ_p` is a square exactly when its reduction modulo `p` is a square
 (`PadicInt.isSquare_iff_isSquare_toZMod`). Hence the square classes of `ℤ_pˣ` are read off the
 Legendre symbol of an integer congruent to the unit modulo `p`: two products of `p`-adic integers
-whose representatives modulo `p` have Legendre symbols with equal products differ by a square
-(`PadicInt.isSquare_prod_mul_prod_of_prod_legendreSym_eq`).
+whose representatives modulo `p` (those of the second product prime to `p`) have Legendre symbols
+with equal products multiply to a square (`PadicInt.isSquare_prod_mul_prod_of_prod_legendreSym_eq`).
 
 At every prime, a unit `a` of `ℤ_p` whose product `a pⁿ` with a power of `p` is a square is itself
 a square (`PadicInt.isSquare_of_isUnit_of_mul_pow_eq_sq`): a square has even valuation, so
