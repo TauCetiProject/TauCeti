@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Data.Nat.Factorial.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors
 
