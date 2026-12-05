@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Bundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Product
 import TauCeti.Geometry.Manifold.BumpFunction
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ReproducingFamily
 
 /-!
 # Continuity of the product of distributional sections in the normal topology
@@ -60,8 +59,6 @@ the scalar statements, and multiplication by a smooth function, continuous by
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset_productCone`: the wave front set
-  of `S T` lies in `Γ₁ + Γ₂`.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.bundleProductRightCLM`,
   `TauCeti.BundleDistribution.BundleWaveFrontSpace.bundleProductLeftCLM`: the product as a
   continuous linear map in each factor, with `toBundleDistribution_bundleProductRightCLM`,
@@ -107,74 +104,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [MeasurableSpace E] [BorelSpace E]
   {S : BundleDistribution I M F V} {T : BundleDistribution I M F' W}
   {Γ₁ Γ₂ : Set (CotangentBundle I M)}
-
-/-- **The wave front set of a product in a fixed cone.** If `WF(S) ⊆ Γ₁` and `WF(T) ⊆ Γ₂`, then
-the wave front set of the product `S T` of distributional sections lies in the cone
-`productCone Γ₁ Γ₂`, which does not depend on `S` and `T`. -/
-theorem waveFrontSet_bundleProduct_subset_productCone (h : NoOppositeCovectors S T)
-    (hS : BundleTest.waveFrontSet I S ⊆ Γ₁) (hT : BundleTest.waveFrontSet I T ⊆ Γ₂) :
-    BundleTest.waveFrontSet I (S.bundleProduct T h) ⊆ productCone Γ₁ Γ₂ := by
-  intro p hp
-  obtain ⟨ξ, hξ, η, hη, hξη⟩ := waveFrontSet_bundleProduct_subset h hp
-  exact mem_productCone.2 ⟨(BundleTest.mem_waveFrontSet_iff.1 hp).1, ξ, η,
-    (mem_insert_iff.1 hξ).imp_right fun h ↦ hS h, (mem_insert_iff.1 hη).imp_right fun h ↦ hT h,
-    hξη⟩
-
-omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace M]
-  [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-/-- **A covector field of `V ⊗ W` in a pair of cut-off frames.** Where the cutoffs of a pair of
-cut-off frames `eᵢ` of `V` and `fⱼ` of `W` are both `1`, a covector field `γ` of `V ⊗ W` is
-`∑ᵢⱼ γ(eᵢ ⊗ fⱼ) εⁱ ⊗ φʲ`, for the dual frames `εⁱ` and `φʲ`. -/
-private theorem sum_contractSection_smul_bundleTensorCovector
-    (d : FrameCutoff I F V × FrameCutoff I F' W)
-    {γ : ∀ x, V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x}
-    (hγ : ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
-        (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (γ x)))
-    {x : M} (hx : d.1.cutoff x = 1 ∧ d.2.cutoff x = 1) :
-    ∑ ij : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F'),
-        contractSection hγ (ContMDiffSection.tmul (d.1.frame ij.1) (d.2.frame ij.2)) x •
-          bundleTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) x = γ x := by
-  simp only [contractSection_apply, ContMDiffSection.tmul_apply]
-  refine ContinuousLinearMap.sum_apply_smul_eq_of_forall_sum_smul_eq (γ x)
-    (e := fun ij : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F') ↦
-      d.1.frame ij.1 x ⊗ₜ[ℝ] d.2.frame ij.2 x)
-    (δ := fun ij ↦ bundleTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) x)
-    (fun u ↦ ?_)
-  rw [Fintype.sum_prod_type, sum_sum_bundleTensorCovector_smul_tmul d x u, hx.1, hx.2, one_pow,
-    one_mul, one_smul]
-
-/-- **The contraction of a product in a pair of cut-off frames.** Let `eᵢ` and `fⱼ` be cut-off
-frames of `V` and `W`, with dual frames `εⁱ` and `φʲ`, and `ρ` a smooth function supported where
-both cutoffs are `1`. For every smooth section `γ` of `(V ⊗ W)*`,
-`ρ ⟨S T, γ⟩ = ∑ᵢⱼ ρ γ(eᵢ ⊗ fⱼ) ⟨S, εⁱ⟩ ⟨T, φʲ⟩`. -/
-private theorem smulLeftDualCLM_mapCLM_bundleProduct (h : NoOppositeCovectors S T)
-    (d : FrameCutoff I F V × FrameCutoff I F' W) {ρ : C^∞⟮I, M; ℝ⟯}
-    (hρ : ∀ x, ρ x ≠ 0 → d.1.cutoff x = 1 ∧ d.2.cutoff x = 1)
-    {γ : ∀ x, V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x}
-    (hγ : ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
-        (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (γ x))) :
-    BundleTest.smulLeftDualCLM ρ (mapCLM hγ (S.bundleProduct T h)) =
-      ∑ i, ∑ j, BundleTest.smulLeftDualCLM
-        (ρ * contractSection hγ (ContMDiffSection.tmul (d.1.frame i) (d.2.frame j)))
-        ((mapCLM (d.1.contMDiff_dualFrame i) S).product (mapCLM (d.2.contMDiff_dualFrame j) T)
-          (h.mapCLM_mapCLM _ _)) := by
-  let ι := Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F')
-  -- Where `ρ ≠ 0`, both cutoffs are `1` and the cut-off frames reproduce `γ`.
-  have hAB (x : M) : ρ x • γ x = ∑ ij : ι,
-      (ρ * contractSection hγ (ContMDiffSection.tmul (d.1.frame ij.1) (d.2.frame ij.2))) x •
-        bundleTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) x := by
-    rcases eq_or_ne (ρ x) 0 with hx | hx
-    · simp [hx]
-    · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, mul_smul, ← Finset.smul_sum]
-      rw [sum_contractSection_smul_bundleTensorCovector d hγ (hρ x hx)]
-  rw [← mapCLM_eq_smulLeftDualCLM (ρ.contMDiff.smul_section hγ) ρ hγ fun _ ↦ rfl,
-    mapCLM_eq_sum_smulLeftDualCLM (ρ.contMDiff.smul_section hγ) Finset.univ _
-      (fun ij : ι ↦ contMDiff_bundleTensorCovector (d.1.contMDiff_dualFrame ij.1)
-        (d.2.contMDiff_dualFrame ij.2)) hAB, Fintype.sum_prod_type]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-    rw [mapCLM_bundleTensorCovector_bundleProduct]
 
 omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace M]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
@@ -229,23 +158,26 @@ private def bundleProductMk (u : BundleWaveFrontSpace F V Γ₁) (v : BundleWave
       v.waveFrontSet_toBundleDistribution_subset)
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
-/-- **The product in a pair of cut-off frames**, on Hörmander's spaces: with `ρ` supported where
-the cutoffs of the cut-off frames `eᵢ`, `fⱼ` are `1`, the contraction of `u v` with `γ`,
-multiplied by `ρ`, is `∑ᵢⱼ ρ γ(eᵢ ⊗ fⱼ) ⟨u, εⁱ⟩ ⟨v, φʲ⟩`. -/
-private theorem smulLeftCLM_contractCLM_bundleProduct (d : FrameCutoff I F V × FrameCutoff I F' W)
-    {ρ : C^∞⟮I, M; ℝ⟯} (hρ : ∀ x, ρ x ≠ 0 → d.1.cutoff x = 1 ∧ d.2.cutoff x = 1)
+/-- **The product in a pair of cut-off frames**, on Hörmander's spaces: near every point `x₀` there
+are cut-off frames `eᵢ`, `fⱼ` and a smooth function `ρ`, equal to `1` near `x₀`, such that the
+contraction of `u v` with `γ`, multiplied by `ρ`, is `∑ᵢⱼ ρ γ(eᵢ ⊗ fⱼ) ⟨u, εⁱ⟩ ⟨v, φʲ⟩`. -/
+private theorem exists_smulLeftCLM_contractCLM_bundleProduct
     {γ : ∀ x, V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x}
     (hγ : ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
         (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (γ x)))
-    (u : BundleWaveFrontSpace F V Γ₁) (v : BundleWaveFrontSpace F' W Γ₂) :
-    ScalarWaveFrontSpace.smulLeftCLM ρ (contractCLM hγ (bundleProductMk hopp u v)) =
-      ∑ i, ∑ j, ScalarWaveFrontSpace.smulLeftCLM
-        (ρ * contractSection hγ (ContMDiffSection.tmul (d.1.frame i) (d.2.frame j)))
-        (ScalarWaveFrontSpace.productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
-          (contractCLM (d.2.contMDiff_dualFrame j) v)
-          (contractCLM (d.1.contMDiff_dualFrame i) u)) := by
-  refine BundleTest.ChartWaveFrontSpace.ext ?_
+    (x₀ : M) :
+    ∃ (d : FrameCutoff I F V × FrameCutoff I F' W) (ρ : C^∞⟮I, M; ℝ⟯), ρ =ᶠ[𝓝 x₀] 1 ∧
+      ∀ (u : BundleWaveFrontSpace F V Γ₁) (v : BundleWaveFrontSpace F' W Γ₂),
+        ScalarWaveFrontSpace.smulLeftCLM ρ (contractCLM hγ (bundleProductMk hopp u v)) =
+          ∑ i, ∑ j, ScalarWaveFrontSpace.smulLeftCLM
+            (ρ * contractSection hγ (ContMDiffSection.tmul (d.1.frame i) (d.2.frame j)))
+            (ScalarWaveFrontSpace.productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
+              (contractCLM (d.2.contMDiff_dualFrame j) v)
+              (contractCLM (d.1.contMDiff_dualFrame i) u)) := by
+  obtain ⟨d, ρ, hρ1, hρ⟩ := exists_frameCutoff_eventuallyEq_one (I := I) (F := F) (V := V)
+    (F' := F') (W := W) x₀
+  refine ⟨d, ρ, hρ1, fun u v ↦ BundleTest.ChartWaveFrontSpace.ext ?_⟩
   simp only [BundleTest.ChartWaveFrontSpace.toFunctional_sum,
     ScalarWaveFrontSpace.toFunctional_smulLeftCLM, toFunctional_contractCLM,
     ScalarWaveFrontSpace.toFunctional_productRightCLM, bundleProductMk, toBundleDistribution_mk]
@@ -273,8 +205,8 @@ def bundleProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂) :
     exact bundleProduct_smul_left _ a)
   cont := continuous_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun x₀ ↦ by
-      obtain ⟨d, ρ, hρ1, hρ⟩ := exists_frameCutoff_eventuallyEq_one (I := I) (F := F) (V := V)
-        (F' := F') (W := W) x₀
+      obtain ⟨d, ρ, hρ1, hρ⟩ :=
+        exists_smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp hγ x₀
       refine ⟨ρ, hρ1, (continuous_finsetSum Finset.univ fun i _ ↦
         continuous_finsetSum Finset.univ fun j _ ↦
         (ScalarWaveFrontSpace.smulLeftCLM
@@ -282,8 +214,7 @@ def bundleProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂) :
           ScalarWaveFrontSpace.productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp
             (contractCLM (d.2.contMDiff_dualFrame j) v) ∘L
           contractCLM (d.1.contMDiff_dualFrame i)).continuous).congr fun u ↦ ?_⟩
-      exact (smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp d hρ hγ
-        u v).symm
+      exact (hρ u v).symm
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
 @[simp]
@@ -312,8 +243,8 @@ def bundleProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁) :
     exact bundleProduct_smul_right _ a)
   cont := continuous_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun x₀ ↦ by
-      obtain ⟨d, ρ, hρ1, hρ⟩ := exists_frameCutoff_eventuallyEq_one (I := I) (F := F) (V := V)
-        (F' := F') (W := W) x₀
+      obtain ⟨d, ρ, hρ1, hρ⟩ :=
+        exists_smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp hγ x₀
       refine ⟨ρ, hρ1, (continuous_finsetSum Finset.univ fun i _ ↦
         continuous_finsetSum Finset.univ fun j _ ↦
         (ScalarWaveFrontSpace.smulLeftCLM
@@ -323,8 +254,7 @@ def bundleProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁) :
           contractCLM (d.2.contMDiff_dualFrame j)).continuous).congr fun v ↦ ?_⟩
       simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
         ScalarWaveFrontSpace.productLeftCLM_apply]
-      exact (smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp d hρ hγ
-        u v).symm
+      exact (hρ u v).symm
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
 @[simp]
@@ -358,8 +288,8 @@ theorem continuous_bundleProductRightCLM :
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
   refine continuous_clm_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_clm_of_forall_continuous_smulLeftCLM fun x₀ ↦ ?_
-  obtain ⟨d, ρ, hρ1, hρ⟩ := exists_frameCutoff_eventuallyEq_one (I := I) (F := F) (V := V)
-    (F' := F') (W := W) x₀
+  obtain ⟨d, ρ, hρ1, hρ⟩ :=
+    exists_smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp hγ x₀
   refine ⟨ρ, hρ1, ?_⟩
   -- In the frames, `v ↦ ρ ⟨(· v), γ⟩` is a finite sum of scalar products with the contractions of
   -- `v`, which depend continuously on `v` by hypocontinuity of the scalar product.
@@ -372,8 +302,7 @@ theorem continuous_bundleProductRightCLM :
           hopp).comp (contractCLM (d.2.contMDiff_dualFrame j)).continuous)))).congr fun v ↦ ?_
   ext1 u
   simp only [_root_.sum_apply, ContinuousLinearMap.coe_comp, Function.comp_apply]
-  exact (smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp d hρ hγ
-    u v).symm
+  exact (hρ u v).symm
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
 /-- **Hypocontinuity of the product of distributional sections, first factor.** Under the
@@ -390,8 +319,8 @@ theorem continuous_bundleProductLeftCLM :
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
   refine continuous_clm_iff.2 fun γ hγ ↦
     ScalarWaveFrontSpace.continuous_clm_of_forall_continuous_smulLeftCLM fun x₀ ↦ ?_
-  obtain ⟨d, ρ, hρ1, hρ⟩ := exists_frameCutoff_eventuallyEq_one (I := I) (F := F) (V := V)
-    (F' := F') (W := W) x₀
+  obtain ⟨d, ρ, hρ1, hρ⟩ :=
+    exists_smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp hγ x₀
   refine ⟨ρ, hρ1, ?_⟩
   -- In the frames, `u ↦ ρ ⟨(u ·), γ⟩` is a finite sum of scalar products with the contractions of
   -- `u`, which depend continuously on `u` by hypocontinuity of the scalar product.
@@ -404,8 +333,7 @@ theorem continuous_bundleProductLeftCLM :
           hopp).comp (contractCLM (d.1.contMDiff_dualFrame i)).continuous)))).congr fun u ↦ ?_
   ext1 v
   simp only [_root_.sum_apply]
-  refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans
-    (smulLeftCLM_contractCLM_bundleProduct hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp d hρ hγ u v).symm
+  refine (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_).trans (hρ u v).symm
   exact congrArg (ScalarWaveFrontSpace.smulLeftCLM _)
     (ScalarWaveFrontSpace.productLeftCLM_apply hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp _ _)
 

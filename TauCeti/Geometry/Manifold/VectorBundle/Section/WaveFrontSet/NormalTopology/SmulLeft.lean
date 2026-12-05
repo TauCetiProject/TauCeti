@@ -132,7 +132,7 @@ theorem toFunctional_smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) (u : ScalarWaveFront
 /-- **Continuity into `𝓓'_Γ(M)` is local on `M`.** A map `f` into `𝓓'_Γ(M)` is continuous when
 every point of `M` has a smooth function `ρ`, equal to `1` near it, such that `a ↦ ρ f(a)` is
 continuous. -/
-theorem continuous_of_forall_continuous_smulLeftCLM {X : Type*} [TopologicalSpace X]
+theorem continuous_of_forall_continuous_smulLeftCLM {X : Type*} [tX : TopologicalSpace X]
     {f : X → ScalarWaveFrontSpace Γ}
     (h : ∀ x : M, ∃ ρ : C^∞⟮I, M; ℝ⟯, ρ =ᶠ[𝓝 x] 1 ∧ Continuous fun a ↦ smulLeftCLM ρ (f a)) :
     Continuous f := by
@@ -168,14 +168,13 @@ theorem isInducing_smulLeftCLM {ρ : M → C^∞⟮I, M; ℝ⟯} (hρ : ∀ x, �
   refine ⟨le_antisymm (continuous_iff_le_induced.1
     (continuous_pi fun x ↦ (smulLeftCLM (ρ x)).continuous)) ?_⟩
   -- The identity is continuous from the topology induced by the multiplications, by locality.
-  -- The induced topology is passed explicitly, since the domain and the codomain of the identity
+  -- The induced topology is passed by name, since the domain and the codomain of the identity
   -- are the same type with different topologies.
   let Φ : ScalarWaveFrontSpace Γ → M → ScalarWaveFrontSpace Γ := fun u x ↦ smulLeftCLM (ρ x) u
-  exact continuous_id_iff_le.1
-    (@continuous_of_forall_continuous_smulLeftCLM _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-      (.induced Φ inferInstance) id fun x ↦ ⟨ρ x, hρ x,
-        @Continuous.comp _ _ _ (.induced Φ inferInstance) _ _ Φ (fun p ↦ p x)
-          (continuous_apply x) continuous_induced_dom⟩)
+  exact continuous_id_iff_le.1 (continuous_of_forall_continuous_smulLeftCLM
+    (tX := .induced Φ inferInstance) (f := id) fun x ↦ ⟨ρ x, hρ x,
+      continuous_iff_le_induced.2 (induced_compose (f := Φ) (g := fun p ↦ p x) ▸
+        induced_mono (continuous_apply x).le_induced)⟩)
 
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M)` is local on `M`.** A family
 `Φ` of continuous linear maps into `𝓓'_Γ(M)` is continuous, for the topology of uniform convergence

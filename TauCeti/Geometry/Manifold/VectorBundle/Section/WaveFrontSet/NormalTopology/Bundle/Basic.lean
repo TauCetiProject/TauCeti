@@ -251,8 +251,7 @@ theorem isInducing_contractCLM :
       contractCLM ε.property u := by
   refine ⟨?_⟩
   simp only [instTopologicalSpace, Pi.topologicalSpace, induced_iInf, induced_compose,
-    iInf_subtype]
-  rfl
+    iInf_subtype, coe_contractCLM, Function.comp_def]
 
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M; V)`**, for the topology of
 uniform convergence on bounded sets, is continuity of their compositions with all the contractions
