@@ -7,47 +7,22 @@ module
 
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 
 /-!
-# `Lᵖ` norms of the iterated derivatives of a map and of its coordinates
+# `Lᵖ` norms of the iterated derivatives of a map and of its coordinates in a basis
 
-These are the `Lᵖ` forms of the pointwise bounds of
-`TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic`, against any measure.
-
-* The `Lᵖ` norm of the derivative of order `n ≤ N` of a coordinate of a `C^N` map
-  `g : E → PiLp q β` is at most that of `g` (`PiLp.lpNorm_iteratedFDeriv_apply_le`).
-* Conversely, if the coordinates of a `Cⁱ` map `f` into a finite-dimensional space in a basis `b`
-  have `Lᵖ` derivatives of order `i`, so does `f`
-  (`Module.Basis.memLp_iteratedFDeriv_of_memLp_coord`), and for `1 ≤ p` its `Lᵖ` norm is at most
-  `∑ₗ ‖b l‖ ‖D^i (b.coord l ∘ f)‖_p` (`Module.Basis.lpNorm_iteratedFDeriv_le_sum`).
+This is the `Lᵖ` form of the pointwise bound `Module.Basis.norm_iteratedFDeriv_le_sum`, against
+any measure. If the coordinates of a `Cⁱ` map `f` into a finite-dimensional space in a basis `b`
+have `Lᵖ` derivatives of order `i`, so does `f`
+(`Module.Basis.memLp_iteratedFDeriv_of_memLp_coord`), and for `1 ≤ p` its `Lᵖ` norm is at most
+`∑ₗ ‖b l‖ ‖D^i (b.coord l ∘ f)‖_p` (`Module.Basis.lpNorm_iteratedFDeriv_le_sum`).
 -/
 
 public section
 
 open MeasureTheory
-
-namespace PiLp
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [MeasurableSpace E] {ι : Type*} [Fintype ι] {β : ι → Type*}
-  [∀ j, NormedAddCommGroup (β j)] [∀ j, NormedSpace 𝕜 (β j)] {q : ENNReal} [Fact (1 ≤ q)]
-  {g : E → PiLp q β} {N : WithTop ℕ∞} {n : ℕ} {p : ENNReal} {μ : Measure E}
-
-/-- The `Lᵖ` norm of the `n`-th derivative of a coordinate of a `C^N` map into `PiLp q β`,
-`n ≤ N`, is at most that of the map, when the latter is finite. -/
-theorem lpNorm_iteratedFDeriv_apply_le (hg : ContDiff 𝕜 N g) (hn : n ≤ N)
-    (hmem : MemLp (iteratedFDeriv 𝕜 n g) p μ) (j : ι) :
-    lpNorm (iteratedFDeriv 𝕜 n fun y ↦ g y j) p μ ≤ lpNorm (iteratedFDeriv 𝕜 n g) p μ :=
-  ENNReal.toReal_mono hmem.eLpNorm_ne_top <|
-    eLpNorm_mono ((PiLp.proj (𝕜 := 𝕜) q β j).memLp_iteratedFDeriv_comp_left hg hn
-      hmem).aestronglyMeasurable fun _ ↦
-      norm_iteratedFDeriv_apply_le hg.contDiffAt hn j
-
-end PiLp
 
 namespace Module.Basis
 
