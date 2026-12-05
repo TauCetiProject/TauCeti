@@ -61,10 +61,10 @@ the full comparison is `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`.
 
 ## The construction
 
-For a fixed smooth section `t` of `W`, the bound `‖s ⊗ t‖_{H¹} ≤ ‖t‖_{H¹} ‖s‖_{H¹}` on smooth
-sections `s` of `V` extends `s ↦ s ⊗ t` to a continuous linear map on `H¹(V)` of norm at most
-`‖t‖_{H¹}` (`LinearMap.extendOfNorm`). These maps depend linearly on `t`, by uniqueness of the
-extension, so the same bound extends `t ↦ (· ⊗ t)` to `H¹(W)`.
+For a fixed smooth section `s` of `V`, the bound `‖s ⊗ t‖_{H¹} ≤ ‖s‖_{H¹} ‖t‖_{H¹}` on smooth
+sections `t` of `W` extends `t ↦ s ⊗ t` to a continuous linear map on `H¹(W)` of norm at most
+`‖s‖_{H¹}` (`LinearMap.extendOfNorm`). These maps depend linearly on `s`, by uniqueness of the
+extension, so the same bound extends `s ↦ (s ⊗ ·)` to `H¹(V)`.
 
 ## References
 
