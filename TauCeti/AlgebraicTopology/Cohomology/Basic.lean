@@ -163,6 +163,12 @@ lemma singularCohomologyMap_comp {X Y Z : TopCat.{w}} (f : X ⟶ Y) (g : Y ⟶ Z
   simp [TopCat.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
 
+/-- A homeomorphism induces an isomorphism on singular cohomology. -/
+instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [IsIso f] (n : ℕ) :
+    IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
+  ⟨TopCat.singularCohomologyMap (inv f) n, by
+    simp [← singularCohomologyMap_comp]⟩
+
 omit [Linear k C] in
 variable (R M) in
 /-- Singular cohomology does not depend on how the `k`-linear structure of `C` is presented: along

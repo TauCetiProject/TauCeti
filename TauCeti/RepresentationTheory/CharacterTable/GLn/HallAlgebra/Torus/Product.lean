@@ -165,8 +165,7 @@ theorem rankInner_labelChar_prod_fun_mul_moebius (hP : ∀ j, Irreducible (P j))
           B (ofEnd (LinearMap.mulLeft k fun j : Fin b ↦ (u j : L j))) := by
   have hnorm (j : Fin b) : labelChar T (P j) = greenTau T (normalize (P j)) := by
     rw [← labelChar_normalize,
-      labelChar_eq_greenTau T ((associated_normalize (P j)).irreducible (hP j))
-        (monic_normalize (hP j).ne_zero)]
+      labelChar_eq_greenTau T ((associated_normalize (P j)).irreducible (hP j))]
   have hx_norm (j : Fin b) : aeval (x j) (normalize (P j)) = 0 := by
     rw [normalize_apply, map_mul, hx j, zero_mul]
   rw [map_prod, Finset.prod_congr rfl fun j _ ↦ hnorm j]

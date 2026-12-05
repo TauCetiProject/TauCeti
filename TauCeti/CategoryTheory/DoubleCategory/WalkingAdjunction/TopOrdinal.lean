@@ -113,6 +113,24 @@ theorem topOrdinal_obj_g : topOrdinal.obj g = TopPreserving.mk 0 := by
   erw [Quiver.Path.loopPow_zero, Category.id_comp] at h
   exact h
 
+/-- A right adjoint followed by a positive endopath has the ordinal of cuts
+of the positive ordinal: one more vertex, including for an empty endopath. -/
+@[simp]
+theorem topOrdinal_obj_g_comp (r : plus ⟶ plus) :
+    topOrdinal.obj (g ≫ r) = TopPreserving.mk (plusOrdinal.obj r).card := by
+  have hr : (f ≫ g).loopPow (plusOrdinal.obj r).card = r := by
+    rw [← plusSimplex_obj_ofCard, AugmentedSimplexCategory.ofCard_card,
+      plusSimplex_obj_plusOrdinal_obj]
+  have he : g ≫ (f ≫ g).loopPow (plusOrdinal.obj r).card =
+      (g ≫ f).loopPow (plusOrdinal.obj r).card ≫ g := by
+    apply WalkingAdjunctionQuiver.length_injective
+    -- Named endpoints hide the free-path composition in the length rules.
+    erw [length_loopPow_comp_g, Quiver.Path.length_comp, length_g,
+      Quiver.Path.length_loopPow, Quiver.Path.length_comp, length_f]
+    omega
+  conv_lhs => rw [← hr]
+  rw [he, topOrdinal_obj_loopPow_comp_g]
+
 /-- Interpreting the alternating path indexed by a top ordinal recovers that ordinal. -/
 theorem topOrdinal_obj_loopPow_comp_g_obj (X : TopPreserving) :
     topOrdinal.obj ((g ≫ f).loopPow X.obj.len ≫ g) = X := by

@@ -64,8 +64,9 @@ theorem mul_mul_apply_eq_sum_kronecker_transpose {R m₁ m₂ n₁ n₂ : Type*}
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ mul_right_comm _ _ _
 
 /-- Pairing two vectors against `1 ⊗ₖ A` sums the pairings against `A` on the blocks. -/
-theorem dotProduct_one_kronecker_mulVec {R m n : Type*} [NonAssocSemiring R]
-    [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix n n R) (x y : m × n → R) :
+theorem dotProduct_one_kronecker_mulVec {R m n n' : Type*} [NonAssocSemiring R]
+    [Fintype m] [DecidableEq m] [Fintype n] [Fintype n'] (A : Matrix n n' R)
+    (x : m × n → R) (y : m × n' → R) :
     x ⬝ᵥ (((1 : Matrix m m R) ⊗ₖ A) *ᵥ y) =
       ∑ i, (fun j ↦ x (i, j)) ⬝ᵥ (A *ᵥ fun j ↦ y (i, j)) := by
   simp [dotProduct, mulVec, Fintype.sum_prod_type, Matrix.one_apply, ite_mul, Finset.sum_ite_eq]

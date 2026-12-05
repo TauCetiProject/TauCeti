@@ -53,7 +53,7 @@ the integers.
   leaves `ω`, that is, `t ↦ ω * Circle.exp t` maps punctured neighbourhoods of `0` into punctured
   neighbourhoods of `ω`.
 * `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
-  exactly at the integers.
+  exactly at the integers; `Real.preimage_fourierChar_one` is the same fact as a preimage.
 
 ## References
 
@@ -226,5 +226,12 @@ theorem fourierChar_eq_one_iff {x : ℝ} : fourierChar x = 1 ↔ ∃ n : ℤ, x 
   constructor <;> intro h
   · nlinarith [pi_pos]
   · rw [h]; ring
+
+/-- The preimage of `1` under the real Fourier character `x ↦ e^{2πi x}` is `ℤ`. -/
+theorem preimage_fourierChar_one :
+    (fourierChar : ℝ → Circle) ⁻¹' {1} = Set.range ((↑) : ℤ → ℝ) := by
+  ext t
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, fourierChar_eq_one_iff, Set.mem_range]
+  exact exists_congr fun _ ↦ eq_comm
 
 end Real
