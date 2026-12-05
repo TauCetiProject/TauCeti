@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The orthogonal group scheme of a quadratic form

@@ -52,6 +52,10 @@ of the real deformation operator, by this sign. This application to charge conju
 Seiberg–Witten theory follows [Taubes, *SW ⇒ Gr*] and [Morgan, *The Seiberg–Witten equations*];
 the linear algebra itself is standard.
 
+An isomorphism between modules with bases `b` and `b'` sends the exterior product of `b` to the
+determinant of its matrix in these bases times the exterior product of `b'`
+(`LinearEquiv.detLineCongr_eq_det_toMatrix_smul`).
+
 ## Main definitions
 
 * `TauCeti.detLine R V`: the top exterior power `⋀[R]^(finrank R V) V`.
@@ -87,6 +91,9 @@ the linear algebra itself is standard.
   `LinearEquiv.detLineCongr_symm`: the induced isomorphisms are functorial.
 * `LinearEquiv.detLineCongr_apply_eq_det_smul`: an automorphism acts on the determinant line by
   its determinant.
+* `LinearEquiv.rTensor_detLineCongr_apply_eq_det_smul`: two isomorphisms `V ≃ W` induce
+  isomorphisms of determinant lines, tensored with any module, differing by the determinant of the
+  change.
 * `LinearEquiv.detLineCongr_neg_apply`: negation acts on the determinant line by
   `(-1) ^ finrank R V`.
 * `LinearEquiv.detLineCongr_symm_dualMap_apply_eq_det_symm_smul`,
@@ -225,6 +232,20 @@ theorem coe_detLineCongr_of_coe_eq_ιMulti (e : V ≃ₗ[R] W) {x : detLine R V}
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n (e ∘ v) := by
   rw [coe_detLineCongr, hx, ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_toLinearMap]
 
+/-- An isomorphism `e : V ≃ W` sends the exterior product of a basis `b` of `V` to the determinant
+of the matrix of `e` in the bases `b` and `b'`, times the exterior product of the basis `b'` of
+`W`. -/
+theorem detLineCongr_eq_det_toMatrix_smul {n : ℕ} (e : V ≃ₗ[R] W) (b : Basis (Fin n) R V)
+    (b' : Basis (Fin n) R W) {x : detLine R V}
+    (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n b) {y : detLine R W}
+    (hy : (y : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n b') :
+    detLineCongr e x = (LinearMap.toMatrix b b' e).det • y := by
+  refine Subtype.ext ?_
+  have h := congrArg Subtype.val (b'.exteriorPower_ιMulti_eq_det_smul (e ∘ b))
+  simp only [Submodule.coe_smul, exteriorPower.ιMulti_apply_coe] at h
+  rw [coe_detLineCongr_of_coe_eq_ιMulti e hx, Submodule.coe_smul, hy, h, ← Basis.coe_map,
+    Basis.det_map_eq_det_toMatrix]
+
 @[simp]
 theorem detLineCongr_refl : detLineCongr (LinearEquiv.refl R V) = LinearEquiv.refl R _ := by
   ext x
@@ -249,6 +270,22 @@ theorem detLineCongr_apply_eq_det_smul [Module.Free R V] (e : V ≃ₗ[R] V) (x 
   refine Subtype.ext ?_
   rw [coe_detLineCongr, ← exteriorPower.coe_map, LinearMap.map_exteriorPower_finrank_eq_det_smul]
   simp
+
+/-- **Changing an isomorphism of determinant lines.** Two isomorphisms `e e' : V ≃ W` out of a free
+module induce isomorphisms of determinant lines, tensored on the right with any module `X`, which
+differ by the determinant of the automorphism `e⁻¹ ∘ e'` of `V`. -/
+theorem rTensor_detLineCongr_apply_eq_det_smul [Module.Free R V] {X : Type*} [AddCommGroup X]
+    [Module R X] (e e' : V ≃ₗ[R] W) (y : detLine R V ⊗[R] X) :
+    LinearEquiv.rTensor X (detLineCongr e') y =
+      LinearMap.det (e'.trans e.symm : V →ₗ[R] V) • LinearEquiv.rTensor X (detLineCongr e) y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a φ =>
+    -- `e' = e ∘ (e⁻¹ ∘ e')`, and the automorphism `e⁻¹ ∘ e'` acts on `det V` by its determinant.
+    have ha := congrArg (detLineCongr e) (detLineCongr_apply_eq_det_smul (e'.trans e.symm) a)
+    rw [detLineCongr_trans, LinearEquiv.trans_apply, map_smul, ← detLineCongr_symm,
+      LinearEquiv.apply_symm_apply] at ha
+    rw [LinearEquiv.rTensor_tmul, LinearEquiv.rTensor_tmul, ha, TensorProduct.smul_tmul']
+  | add y y' hy hy' => rw [map_add, map_add, hy, hy', smul_add]
 
 /-- Negation of a free module acts on its determinant line by `(-1) ^ finrank R V`. -/
 theorem detLineCongr_neg_apply [Module.Free R V] (x : detLine R V) :

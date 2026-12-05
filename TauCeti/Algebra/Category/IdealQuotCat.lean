@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.LinearAlgebra.Quotient.ScalarMap
+public import TauCeti.RepresentationTheory.QuotSMulTop
 
 /-!
 # The category of quotients of a module by ideals
@@ -144,7 +145,7 @@ variable {G : Type*} [Monoid G] (ρ : Representation R G M)
 `M ⧸ I M` induced by `ρ`. That it is a functor says that the morphisms of `Quot_R(M)` are
 `G`-equivariant. -/
 @[expose] def toRep : IdealQuotCat R M ⥤ Rep.{v} R G where
-  obj X := Rep.of (ρ.quotient (X.ideal • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top _ (ρ g))
+  obj X := Rep.of (ρ.quotientSMulTop X.ideal)
   map {X Y} f := Rep.ofHom <| f.hom.intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦ by
     obtain ⟨r, h, hf⟩ := f.exists_eq_smulMapQ'
     induction x using Submodule.Quotient.induction_on with | H x => ?_
@@ -153,7 +154,7 @@ variable {G : Type*} [Monoid G] (ρ : Representation R G M)
 @[simp]
 theorem toRep_obj_ρ_apply_mk (X : IdealQuotCat R M) (g : G) (x : M) :
     ((toRep ρ).obj X).ρ g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
-  (rfl)
+  ρ.quotientSMulTop_apply_mk X.ideal g x
 
 @[simp]
 theorem toRep_map_hom_apply (f : X ⟶ Y) (x : M ⧸ X.ideal • (⊤ : Submodule R M)) :

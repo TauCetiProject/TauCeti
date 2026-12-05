@@ -48,6 +48,7 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   `n < k`, and `[n n]_t = 1`.
 * `TauCeti.gaussianBinomial_one`: `[n k]_1 = n.choose k`.
 * `TauCeti.gaussianBinomial_symm`: `[n n-k]_t = [n k]_t` for `k ≤ n`.
+* `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
@@ -301,6 +302,30 @@ theorem gaussianBinomial_succ_succ' {R : Type*} [Semiring R] (t : R) (n k : ℕ)
     ← gaussianBinomial_symm t (by omega : k + 1 ≤ k + (m + 1)),
     show k + (m + 1) + 1 - (k + 1) = m + 1 by omega, show k + (m + 1) - k = m + 1 by omega,
     show k + (m + 1) - (k + 1) = m by omega, gaussianBinomial_succ_succ, add_comm]
+
+/-- **The square of `[n 1]_t`**: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`. At `t = q`,
+together with the quadratic relation `(T^(1))² = [K diag(ϖ², 1, …, 1) K] + (q + 1) T^(2)` of the
+Hecke operators of `GL_(n+1)` over a local field, it shows that `K diag(ϖ², 1, …, 1) K` is the
+union of `q^n [n+1 1]_q` left cosets (`HeckeRing.GLn.degree_minusculeCoset_sq`). -/
+theorem gaussianBinomial_one_sq {R : Type*} [CommSemiring R] (t : R) (n : ℕ) :
+    gaussianBinomial t (n + 1) 1 ^ 2 =
+      t ^ n * gaussianBinomial t (n + 1) 1 + (t + 1) * gaussianBinomial t (n + 1) 2 := by
+  induction n with
+  | zero => simp [gaussianBinomial_self, gaussianBinomial_eq_zero_of_lt]
+  | succ n ih =>
+    set a := gaussianBinomial t (n + 1) 1
+    set b := gaussianBinomial t (n + 1) 2
+    -- the two recursions for `[n+2 1]_t`, and the recursion for `[n+2 2]_t`
+    have h₁ : gaussianBinomial t (n + 1 + 1) 1 = 1 + t * a := by
+      rw [gaussianBinomial_succ_succ, gaussianBinomial_zero_right, pow_one]
+    have h₂ : gaussianBinomial t (n + 1 + 1) 1 = t ^ (n + 1) + a := by
+      rw [gaussianBinomial_succ_succ', gaussianBinomial_zero_right, mul_one, Nat.sub_zero]
+    have hb : gaussianBinomial t (n + 1 + 1) 2 = a + t ^ 2 * b := gaussianBinomial_succ_succ t _ 1
+    calc gaussianBinomial t (n + 1 + 1) 1 ^ 2
+        = (1 + t * a) + t * a + t ^ 2 * a ^ 2 := by rw [h₁]; ring
+      _ = (t ^ (n + 1) + a) + t * a + t ^ 2 * (t ^ n * a + (t + 1) * b) := by rw [← h₁, h₂, ih]
+      _ = t ^ (n + 1) * (1 + t * a) + (t + 1) * (a + t ^ 2 * b) := by ring
+      _ = _ := by rw [h₁, hb]
 
 /-- The mirrored successor recursion `[n+1 k+1] = t^(n-k) [n k] + [n k+1]`. -/
 theorem gaussianPoly_succ_succ' (n k : ℕ) :

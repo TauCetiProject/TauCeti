@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Orthogonal
 public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
 
 /-!
@@ -45,6 +46,8 @@ general: for the bounded operators on an infinite-dimensional separable Hilbert 
 * `TauCeti.ProjectionMonoid.mk_fromBlocks`: the class of a block sum is the sum of the classes.
 * `TauCeti.ProjectionMonoid.mk_add_of_mul_eq_zero`: `[p + q] = [p] + [q]` for orthogonal
   projections `p` and `q`.
+* `TauCeti.ProjectionMonoid.mk_sum_of_pairwise_isStarOrtho`: the same for a finite family of
+  pairwise star-orthogonal projections.
 * `TauCeti.ProjectionMonoid.mk_eq_zero_iff`: a projection has class zero exactly when it is zero.
 * `TauCeti.ProjectionMonoid.mk_one`: over a unital star ring, the identity matrix of size `n` has
   class `n • [1]`.
@@ -63,6 +66,7 @@ general: for the bounded operators on an infinite-dimensional separable Hilbert 
 public section
 
 open Matrix
+open scoped Function StarRing
 
 namespace TauCeti
 
@@ -298,6 +302,28 @@ noncomputable instance : AddCommMonoid (ProjectionMonoid R) where
     rw [← mk_fromBlocks, ← mk_fromBlocks, mk_eq_mk_iff]
     exact isMurrayVonNeumannEquivalent_fromBlocks_comm hp hq
   nsmul := nsmulRec
+
+/-- **Finite orthogonal sums.** The class of a finite sum of pairwise star-orthogonal projections
+is the sum of their classes. -/
+theorem mk_sum_of_pairwise_isStarOrtho {ι : Type*} {s : Finset ι} {p : ι → Matrix m m R}
+    (hp : ∀ i, IsStarProjection (p i)) (h : (s : Set ι).Pairwise ((· ⋆⟂ ·) on p)) :
+    mk (∑ i ∈ s, p i) (IsStarProjection.sum (fun i _ ↦ hp i) h) = ∑ i ∈ s, mk (p i) (hp i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact mk_zero
+  | insert a s ha ih =>
+    have hs : (s : Set ι).Pairwise ((· ⋆⟂ ·) on p) :=
+      h.mono (by simp only [Finset.coe_insert, Set.subset_insert])
+    have hsum : IsStarProjection (∑ i ∈ s, p i) := IsStarProjection.sum (fun i _ ↦ hp i) hs
+    have horth : p a * ∑ i ∈ s, p i = 0 := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_eq_zero fun i hi ↦ ?_
+      exact (h (by simp) (by simp [hi]) (by rintro rfl; exact ha hi)).mul_eq_zero'
+        (hp i).isSelfAdjoint
+    calc mk (∑ i ∈ insert a s, p i) _ = mk (p a + ∑ i ∈ s, p i) ((hp a).add hsum horth) := by
+          congr 1
+          exact Finset.sum_insert ha
+      _ = _ := by rw [mk_add_of_mul_eq_zero (hp a) hsum horth, ih hs, Finset.sum_insert ha]
 
 /-- Over a unital star ring, the identity matrix indexed by `m` has class `card m • [1]`, where
 `[1]` is the class of the identity matrix of size one. -/

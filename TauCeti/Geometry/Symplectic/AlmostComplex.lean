@@ -1179,6 +1179,11 @@ theorem mem_compatibleTangentSpace :
 theorem compatibleTangentSpace_le_tangentSpace : ω.compatibleTangentSpace J ≤ J.tangentSpace :=
   inf_le_left
 
+/-- The compatible tangent condition is stronger than `ω`-skew-adjointness. -/
+theorem compatibleTangentSpace_le_skewAdjointSubmodule :
+    ω.compatibleTangentSpace J ≤ ω.toBilinForm.skewAdjointSubmodule :=
+  inf_le_right
+
 /-- Among endomorphisms anticommuting with `J`, skew-adjointness for `ω` is self-adjointness for
 the associated form `g = ω(·, J ·)`. No compatibility of `J` is needed. -/
 theorem mem_compatibleTangentSpace_iff_isSelfAdjoint (hY : Y ∈ J.tangentSpace) :

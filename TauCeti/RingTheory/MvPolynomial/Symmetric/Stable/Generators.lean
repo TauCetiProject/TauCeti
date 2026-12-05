@@ -38,6 +38,10 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.stableSchur_ones`, `TauCeti.stableSchur_indiscrete`: `s_{(1ⁿ)} = e_n` and
   `s_{(n)} = h_n`.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
+* `TauCeti.SymmetricFunction.aeval_esymmAlgEquiv_symm`,
+  `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
+  functions of `d` values into the polynomial representing a symmetric function `x` evaluates the
+  specialization of `x` to `d` variables.
 * `TauCeti.SymmetricFunction.algHom_ext`: algebra homomorphisms out of `Λ_R` are determined by
   their values on the elementary symmetric functions.
 
@@ -289,6 +293,29 @@ theorem esymmAlgEquiv_apply (p : MvPolynomial ℕ R) : esymmAlgEquiv R p = esymm
 theorem esymmAlgEquiv_symm_of_stableEsymm (r : ℕ) :
     (esymmAlgEquiv R).symm (DirectSum.of _ (r + 1) (stableEsymm R (r + 1))) = X r := by
   rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_X]
+
+/-- In `d` variables, the polynomial in the elementary symmetric functions representing a symmetric
+function `x` becomes the specialization of `x` when the elementary symmetric polynomials are
+substituted. -/
+theorem aeval_esymmAlgEquiv_symm (d : ℕ) (x : SymmetricFunction R) :
+    aeval (fun r => esymm (Fin d) R (r + 1)) ((esymmAlgEquiv R).symm x) = specialization R d x := by
+  rw [← specialization_esymmAlgHom, ← esymmAlgEquiv_apply, AlgEquiv.apply_symm_apply]
+
+variable {R} in
+/-- **Evaluating the polynomial representing a symmetric function**: at the elementary symmetric
+functions `e₁(f), e₂(f), …` of values `f₁, …, f_d` in a commutative ring, the polynomial in the
+elementary symmetric functions representing `x` takes the value of the specialization of `x` to
+`d` variables at `f`. -/
+theorem eval₂_esymmAlgEquiv_symm {S : Type*} [CommRing S] (φ : R →+* S) {d : ℕ} (f : Fin d → S)
+    (x : SymmetricFunction R) :
+    eval₂ φ (fun r => (Finset.univ.val.map f).esymm (r + 1)) ((esymmAlgEquiv R).symm x) =
+      eval₂ φ f (specialization R d x) := by
+  rw [← aeval_esymmAlgEquiv_symm, ← coe_eval₂Hom φ f, map_aeval, algebraMap_eq,
+    show (eval₂Hom φ f).comp C = φ from RingHom.ext (eval₂Hom_C φ f), coe_eval₂Hom]
+  congr 1
+  funext r
+  rw [Finset.esymm_map_val, esymm, map_sum]
+  simp [map_prod]
 
 variable {R} in
 /-- **Algebra homomorphisms out of the symmetric functions are determined by their values on the
