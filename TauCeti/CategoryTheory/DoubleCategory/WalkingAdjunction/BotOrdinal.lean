@@ -196,11 +196,7 @@ as the corresponding bottom-preserving coface map. -/
 theorem botOrdinal_map_unit_whiskered (a b : ℕ) :
     botOrdinal.map (((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
       BotPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
-  have hr : ((f ≫ g).loopPow b ≫ f) ≫ g = (f ≫ g).loopPow (b + 1) := by
-    apply WalkingAdjunctionQuiver.length_injective
-    simp only [length_comp, length_fg_loopPow, length_f, length_g]
-    omega
-  refine botOrdinal_map_whiskerRight_heq _ hr ?_ ?_ ?_
+  refine botOrdinal_map_whiskerRight_heq _ (fg_loopPow_comp_f_comp_g b) ?_ ?_ ?_
   · rw [botOrdinal_obj_eq]; congr 1
     simp only [length_comp, length_id, length_fg_loopPow, length_f]
     omega
@@ -208,19 +204,14 @@ theorem botOrdinal_map_unit_whiskered (a b : ℕ) :
     simp only [length_comp, length_fg_loopPow, length_f, length_g]
     omega
   · refine (plusOrdinal_map_unit_whiskered (n := a) (m := b + 1) (k := a + b) (by omega)).trans ?_
-    simp only [forgetBot, Functor.comp_map, wideSubcategoryInclusion.map, BotPreserving.δ_hom]
-    rfl
+    exact heq_of_eq (by rw [forgetBot_map_δ, Fin.succ_mk])
 
 /-- Any doubly whiskered generating counit into `plus ⟶ minus` acts under `botOrdinal`
 as the corresponding bottom-preserving codegeneracy map. -/
 theorem botOrdinal_map_counit_whiskered (a b : ℕ) :
     botOrdinal.map ((((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
       BotPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
-  have hr : (g ≫ f).loopPow b ≫ g = g ≫ (f ≫ g).loopPow b := by
-    apply WalkingAdjunctionQuiver.length_injective
-    simp only [length_comp, length_gf_loopPow, length_fg_loopPow, length_g]
-    omega
-  refine botOrdinal_map_whiskerRight_heq _ hr ?_ ?_ ?_
+  refine botOrdinal_map_whiskerRight_heq _ (gf_loopPow_comp_g b) ?_ ?_ ?_
   · rw [botOrdinal_obj_eq]; congr 1
     simp only [length_comp, length_fg_loopPow, length_gf_loopPow, length_f, length_g]
     omega
@@ -228,7 +219,6 @@ theorem botOrdinal_map_counit_whiskered (a b : ℕ) :
     simp only [length_comp, length_id, length_fg_loopPow, length_gf_loopPow, length_f]
     omega
   · refine (plusOrdinal_map_counit_whiskered a b).trans ?_
-    simp only [forgetBot, Functor.comp_map, wideSubcategoryInclusion.map, BotPreserving.σ_hom]
-    rfl
+    exact heq_of_eq (forgetBot_map_σ ⟨b, by omega⟩).symm
 
 end TauCeti.WalkingAdjunction
