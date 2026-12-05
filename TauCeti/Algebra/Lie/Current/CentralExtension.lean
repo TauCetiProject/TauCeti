@@ -41,7 +41,7 @@ polynomial current of negative order, as a Lie subalgebra of the extension
 `x ↦ (tᵐ ⊗ x, 0)` (`TauCeti.CurrentAlgebra.negativeSingle`): the residue cocycle vanishes on them.
 A coefficient basis gives a basis indexed by label and natural mode number
 (`TauCeti.CurrentAlgebra.negativeModeBasis`), with vector `(i,n)` the mode
-`t^(-n-1) b i`; its ordered PBW monomials provide explicit vacuum words.
+`t^(-n-1) b i`, providing creation-operator labels for ordered PBW bases.
 Over a field the vacuum module is free of rank one over its enveloping algebra
 (`TauCeti.CurrentAlgebra.vacuumPBWEquiv`).
 
@@ -57,6 +57,9 @@ form `κ` is the case `Φ = -κ`, and `-(r • κ) = r • (-κ)`, so rescaling 
 
 * V. G. Kac, *Infinite-Dimensional Lie Algebras*, 3rd ed., Chapter 7, for the affine central
   extension of a loop algebra and its normalisation by the level.
+* F. K. Popov, [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA),
+  `VOA/Foundations/PBWTheorem/VacuumBasis.lean`, `yMode_linearIndependent` and `negBasis`,
+  revision faedf8eb9e3fe275d3ac09e645aac694e496e965; L. Rastelli for informal VOA background.
 -/
 
 public section
@@ -279,8 +282,7 @@ section NegativeBasis
 The coefficient-extraction proof adapts Popov’s `yMode_linearIndependent` and negative
 complement basis at faedf8eb9e3fe275d3ac09e645aac694e496e965,
 `VOA/Foundations/PBWTheorem/VacuumBasis.lean`. Fedor K. Popov is the formal source;
-Leonardo Rastelli is acknowledged for informal VOA background. The destination retains its
-canonical residue extension and `negativeSingle`; no new affine carrier is introduced.
+Leonardo Rastelli is acknowledged for informal VOA background.
 -/
 
 variable {ι : Type*}
@@ -300,6 +302,7 @@ private theorem negativeCoefficients_negativeMode (p : ι ×ₗ ℕ) :
     negativeCoefficients Φ hΦ hΦs (negativeMode Φ hΦ hΦs b p) =
       Finsupp.single (-((ofLex p).2 : ℤ) - 1) (b (ofLex p).1) := by
   ext m
+  -- Unfold the coefficient-extraction composite and the negative-subalgebra inclusion.
   change TensorProduct.equivFinsuppOfBasisLeft (AddMonoidAlgebra.basis ℤ R)
     (trunc R L 0 (LieAlgebra.ofTwoCocycle.proj (twoCocycleOfBilinear R L Φ hΦ hΦs)
       (negativeMode Φ hΦ hΦs b p))) m = _
@@ -331,14 +334,11 @@ private theorem negativeSingle_mem_span_negativeMode {m : ℤ} (hm : m < 0) (x :
     negativeSingle Φ hΦ hΦs hm x ∈
       Submodule.span R (Set.range (negativeMode Φ hΦ hΦs b)) := by
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -(n : ℤ) - 1 := ⟨(-m - 1).toNat, by omega⟩
-  have hx : x ∈ Submodule.span R (Set.range b) := by rw [b.span_eq]; trivial
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    exact Submodule.subset_span ⟨toLex (i, n), rfl⟩
-  | zero => simpa only [map_zero] using Submodule.zero_mem _
-  | add x y _ _ hx hy => simpa only [map_add] using Submodule.add_mem _ hx hy
-  | smul r x _ hx => simpa only [map_smul] using Submodule.smul_mem _ r hx
+  exact Submodule.span_mono (by
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    exact ⟨toLex (i, n), rfl⟩)
+    (Submodule.apply_mem_span_image_of_mem_span
+      (negativeSingle Φ hΦ hΦs hm) (b.mem_span x))
 
 /-- All negative polynomial currents are spanned by the negative modes of a coefficient basis. -/
 private theorem span_negativeMode_eq_top :
@@ -355,34 +355,27 @@ private theorem span_negativeMode_eq_top :
     rintro _ ⟨m, hm, x, rfl⟩
     refine ⟨negativeSingle Φ hΦ hΦs hm x,
       negativeSingle_mem_span_negativeMode Φ hΦ hΦs b hm x, ?_⟩
+    -- The inclusion `q` of the negative subalgebra is the subtype coercion.
     change (negativeSingle Φ hΦ hΦs hm x : LieAlgebra.ofTwoCocycle c) = _
     rw [coe_negativeSingle_apply]
     simp only [f, c, LinearMap.comp_apply, LinearMap.inl_apply,
       LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv]
   apply eq_top_iff.mpr
   intro z _
-  have hz := (mem_negativeLieSubalgebra (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs)).mp z.property
-  let u := ((LieAlgebra.ofProd c).symm (z : LieAlgebra.ofTwoCocycle c)).1
-  have hfu : f u = (z : LieAlgebra.ofTwoCocycle c) := by
-    simp only [f, LinearMap.comp_apply, LinearMap.inl_apply,
-      LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv]
-    calc
-      LieAlgebra.ofProd c (u, 0) =
-          LieAlgebra.ofProd c ((LieAlgebra.ofProd c).symm (z : LieAlgebra.ofTwoCocycle c)) :=
-        congrArg (LieAlgebra.ofProd c) (Prod.ext rfl hz.2.symm)
-      _ = (z : LieAlgebra.ofTwoCocycle c) := Equiv.apply_symm_apply _ _
-  have hzmap : (z : LieAlgebra.ofTwoCocycle c) ∈ S.map q := hfu ▸ hle hz.1
-  obtain ⟨v, hv, hvz⟩ := hzmap
-  have hvz' : v = z := Subtype.ext hvz
-  exact hvz' ▸ hv
+  obtain ⟨u, hu, hfu⟩ := (LieSubalgebra.mem_toSubmodule _).2 z.property
+  obtain ⟨v, hv, hvu⟩ := hle hu
+  have hvz : v = z := Subtype.ext (hvu.trans hfu)
+  exact hvz ▸ hv
 
-/-- The canonical negative-current basis indexed by coefficient label and natural mode number. -/
+/-- The negative-current basis with vector `(i, n)` equal to `negativeSingle` at mode
+`-(n+1)` applied to `b i`. The lexicographic index orders the coefficient label first,
+then the natural mode number, for ordered PBW monomials. -/
 def negativeModeBasis :
     Module.Basis (ι ×ₗ ℕ) R (negativeLieSubalgebra Φ hΦ hΦs) :=
   Module.Basis.mk (linearIndependent_negativeMode Φ hΦ hΦs b)
     (span_negativeMode_eq_top Φ hΦ hΦs b).ge
 
-/-- The basis vector at label i and mode number n is the actual negative mode of b i. -/
+/-- The basis vector at label `i` and mode number `n` is the negative mode `-(n+1)` of `b i`. -/
 @[simp]
 theorem negativeModeBasis_apply (p : ι ×ₗ ℕ) :
     negativeModeBasis Φ hΦ hΦs b p =
