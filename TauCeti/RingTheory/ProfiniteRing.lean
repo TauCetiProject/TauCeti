@@ -18,6 +18,7 @@ import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
+import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
 # Profinite rings, through ultralimits of sequences
@@ -53,6 +54,10 @@ The main results are:
   `M ≠ 0`, are neighbourhoods of `0` and have intersection `0` is profinite. Finite rings and the
   `p`-adic integers `ℤ_[p]` are profinite, the latter in
   `TauCeti.NumberTheory.Padics.PadicInt.Basic`.
+* `TauCeti.IsProfiniteRing.tendsto_ultralim` and `TauCeti.IsProfiniteRing.ultralim_eq_lim`: when
+  the ideals `M R` (`M ≠ 0`) form a basis of neighbourhoods of `0` in a profinite topological
+  additive group, every sequence converges along `Filter.hyperfilter ℕ` to its algebraic
+  ultralimit (matching `lim`).
 * `TauCeti.IsProfiniteRing.of_retract`: being profinite depends only on the additive group, and
   passes to additive retracts. Hence finite products of profinite rings are profinite
   (`TauCeti.IsProfiniteRing.pi`), and so is every commutative ring that is a finite free module
@@ -349,6 +354,31 @@ theorem of_compactSpace [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace
       simpa using (continuous_sub_right L).tendsto L
     exact mem_of_superset (h_tendsto (h_nhds M hM)) fun y hy ↦ Ideal.mem_span_singleton.mp hy
   exact Filter.mem_map.mp (hL h_mem)
+
+/-- In a profinite topological additive group where the ideals `M R` (`M ≠ 0`) form a basis of
+neighbourhoods of `0`, every sequence converges along `Filter.hyperfilter ℕ` to its algebraic
+ultralimit `ultralim x`. -/
+theorem tendsto_ultralim [TopologicalSpace R] [IsTopologicalAddGroup R] [IsProfiniteRing R]
+    (h : (𝓝 (0 : R)).HasBasis (fun M : ℕ ↦ M ≠ 0) fun M ↦ (Ideal.span {(M : R)} : Set R))
+    (x : ℕ → R) :
+    Tendsto x (hyperfilter ℕ) (𝓝 (ultralim x)) := by
+  rw [← tendsto_sub_nhds_zero_iff]
+  refine h.tendsto_right_iff.mpr fun M hM ↦ ?_
+  filter_upwards [dvd_sub_ultralim x hM] with N hN
+  exact Ideal.mem_span_singleton.mpr hN
+
+/-- In a profinite topological additive group where the ideals `M R` (`M ≠ 0`) form a basis of
+neighbourhoods of `0`, the algebraic ultrafilter limit `ultralim x` coincides with the topological
+limit `lim ((hyperfilter ℕ).map x)`. -/
+theorem ultralim_eq_lim [TopologicalSpace R] [IsTopologicalAddGroup R] [IsProfiniteRing R]
+    (h : (𝓝 (0 : R)).HasBasis (fun M : ℕ ↦ M ≠ 0) fun M ↦ (Ideal.span {(M : R)} : Set R))
+    (x : ℕ → R) :
+    ultralim x = lim ((hyperfilter ℕ : Filter ℕ).map x) := by
+  have : T2Space R := IsTopologicalAddGroup.t2Space_of_zero_sep fun z hz ↦ by
+    by_contra! hmem
+    exact hz (eq_zero_of_forall_dvd fun M hM ↦
+      Ideal.mem_span_singleton.mp (hmem _ (h.mem_of_mem hM)))
+  exact (lim_eq (tendsto_ultralim h x)).symm
 
 /-- Every finite commutative ring is profinite. -/
 instance of_finite [Finite R] : IsProfiniteRing R := by
