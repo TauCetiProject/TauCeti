@@ -807,8 +807,7 @@ theorem image_endChart_prod_Ico {q : Puncture} {P : Set ℝ} (hP : ∀ s ∈ P, 
     endChart q '' (P ×ˢ Ico 0 1) =
       {z | z ∈ thricePuncturedSphereReal ∧
         (q.endCoord (Complex.equivRealProdCLM.symm z)).re ∈ P} := by
-  ext z
-  constructor
+  refine Set.ext fun z ↦ ⟨?_, ?_⟩
   · rintro ⟨ζ, ⟨hζ, -⟩, rfl⟩
     exact ⟨endChart_mem_thricePuncturedSphereReal (hP _ hζ).le, by rwa [re_endCoord_endChart]⟩
   · rintro ⟨hz, hzP⟩
@@ -1168,6 +1167,13 @@ theorem positiveEndChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ �
     (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
   endChart_mem_thricePuncturedSphereReal (by simpa [← mul_assoc] using hz.le)
 
+/-- A map `Cⁿ` on `S` is `Cⁿ` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
+theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ × ℝ → V} {q : Puncture}
+    {ζ : ℝ × ℝ} (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hζ : 0 < ζ.1) :
+    ContDiffAt ℝ n u (positiveEndChart q ζ) :=
+  hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+    (positiveEndChart_mem_thricePuncturedSphereReal hζ))
+
 /-- The positive end chart inverts the signed end coordinates `(±Re ζ_q, ±Im ζ_q)` at every point
 `z` other than the center of the end `q`. -/
 theorem positiveEndChart_endSign_mul_endCoord {q : Puncture} {z : ℝ × ℝ}
@@ -1189,8 +1195,7 @@ theorem exists_endCoord_positiveEndChart (q : Puncture) (y : ℝ × ℝ) :
     q.exists_endCoord_cylindricalEndLift (↑(q.endSign * s) + ↑(q.endSign * t) * Complex.I)
   rw [positiveEndChart_mk, endChart_mk, ContinuousLinearEquiv.symm_apply_apply, hk]
   rcases q.endSign_eq_one_or_eq_neg_one with h | h
-  · exact ⟨k, by simp [h]⟩
-  · exact ⟨-k, by simp [h, add_comm]⟩
+  exacts [⟨k, by simp [h]⟩, ⟨-k, by simp [h, add_comm]⟩]
 
 /-- The positive end chart is an open map. -/
 theorem isOpenMap_positiveEndChart (q : Puncture) : IsOpenMap (positiveEndChart q) := by
@@ -1213,17 +1218,13 @@ theorem injOn_positiveEndChart (q : Puncture) (t₀ : ℝ) :
   intro a ha b hb hab
   -- The reflection `v ↦ ±v` keeps the angular coordinates within distance one of each other, so
   -- both reflected points lie in the band of width one starting at the smaller of them.
-  have hd : |q.endSign * a.2 - q.endSign * b.2| < 1 := by
+  obtain ⟨hab₁, hab₂⟩ := abs_sub_lt_iff.1 (show |q.endSign * a.2 - q.endSign * b.2| < 1 by
     rw [← mul_sub, abs_mul, abs_endSign, one_mul, abs_sub_lt_iff]
-    constructor <;> linarith [ha.2.1, ha.2.2, hb.2.1, hb.2.2]
-  obtain ⟨hab₁, hab₂⟩ := abs_sub_lt_iff.1 hd
+    constructor <;> linarith [ha.2.1, ha.2.2, hb.2.1, hb.2.2])
   refine smul_right_injective _ q.endSign_ne_zero (injOn_endChart_univ_prod_Ico q
     (min (q.endSign * a.2) (q.endSign * b.2)) ⟨mem_univ _, ?_, ?_⟩ ⟨mem_univ _, ?_, ?_⟩ hab) <;>
-    simp only [Prod.smul_snd, smul_eq_mul]
-  · exact min_le_left _ _
-  · rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1]
-  · exact min_le_right _ _
-  · rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1]
+    simp only [Prod.smul_snd, smul_eq_mul] <;>
+    rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1, h.2]
 
 /-! ### The positive end coordinates invert the positive end chart -/
 
