@@ -123,11 +123,13 @@ theorem postcomp_id : postcomp E s p (ContinuousLinearMap.id ℂ F) = Continuous
   ContinuousLinearMap.ext fun f ↦ ext <| by ext φ; simp
 
 /-- `L` commutes with the inclusion `H^{s,p} ⊆ H^{r,p}`. -/
+@[simp]
 theorem inclusion_postcomp {r : ℝ} (h : r ≤ s) (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
     inclusion h (postcomp E s p L f) = postcomp E r p L (inclusion h f) :=
   ext <| by ext φ; simp
 
 /-- The `Lᵖ` function of `L f` is `L` applied to the values of the `Lᵖ` function of `f`. -/
+@[simp]
 theorem inclusionLp_postcomp (hs : 0 ≤ s) (L : F →L[ℂ] G) (f : H^{s, p}(E, F)) :
     inclusionLp hs (postcomp E s p L f) = L.compLp (inclusionLp hs f) := by
   rw [← toLp_inclusion, inclusion_postcomp, toLp_postcomp, toLp_inclusion]
@@ -137,6 +139,7 @@ theorem norm_postcomp_le (L : F →L[ℂ] G) : ‖postcomp E s p L‖ ≤ ‖L�
   LinearMap.mkContinuous_norm_le _ (norm_nonneg L) _
 
 /-- The operator induced by `L` commutes with the directional derivative `∂_v`. -/
+@[simp]
 theorem lineDerivCLM_postcomp {F' G' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℂ F']
     [CompleteSpace F'] [NormedAddCommGroup G'] [InnerProductSpace ℂ G'] [CompleteSpace G']
     (hp : 1 < p) (hp_top : p ≠ ∞) (v : E) (L : F' →L[ℂ] G') (f : H^{s + 1, p}(E, F')) :

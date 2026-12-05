@@ -35,6 +35,8 @@ is a bounded operator into `L²`.
 
 ## Main declarations
 
+* `TauCeti.eq_sum_euclideanCrossProduct_single_fderiv_of_vorticity_apply_eq`: the vorticity vector
+  is the curl `∑ⱼ eⱼ × ∂ⱼu`.
 * `TauCeti.isSolenoidalOn_of_vorticity_apply_eq`: the vorticity vector of a `C¹` field on `ℝ³` is
   weakly divergence-free, `div curl = 0`.
 * `TauCeti.IsEulerHsSolution.integral_inner_eq_of_vorticity_eq`: **conservation of helicity**,
@@ -61,6 +63,15 @@ local notation "ℂ³" => WithLp 2 (TauCeti.Complexification (EuclideanSpace ℝ
 namespace TauCeti
 
 /-! ### The vorticity is solenoidal -/
+
+/-- **The vorticity vector is the curl.** If the vorticity tensor of `u` at `x` is the cross
+product with `ω`, then `ω = ∑ⱼ eⱼ × ∂ⱼu(x)`. -/
+theorem eq_sum_euclideanCrossProduct_single_fderiv_of_vorticity_apply_eq {u : ℝ³ → ℝ³} {x ω : ℝ³}
+    (hω : ∀ h, vorticity u x h = euclideanCrossProduct ω h) :
+    ω = ∑ j, euclideanCrossProduct (EuclideanSpace.single j 1)
+      (fderiv ℝ u x (EuclideanSpace.single j 1)) :=
+  eq_sum_euclideanCrossProduct_single_of_sub_adjoint_apply_eq fun v ↦ by
+    rw [← vorticity_eq_fderiv_sub_adjoint, hω]
 
 /-- Integration by parts of `Dφ(v × ∂ᵥu)` against the test function `φ`. -/
 private theorem integral_fderiv_apply_euclideanCrossProduct_eq_neg {μ : Measure ℝ³}
@@ -89,8 +100,7 @@ theorem isSolenoidalOn_of_vorticity_apply_eq {μ : Measure ℝ³} [μ.IsAddHaarM
     IsSolenoidalOn μ ⊤ ω := by
   set e : Fin 3 → ℝ³ := fun j ↦ EuclideanSpace.single j 1
   have hωx (x : ℝ³) : ω x = ∑ j, euclideanCrossProduct (e j) (fderiv ℝ u x (e j)) :=
-    eq_sum_euclideanCrossProduct_single_of_sub_adjoint_apply_eq fun v ↦ by
-      rw [← vorticity_eq_fderiv_sub_adjoint, hω]
+    eq_sum_euclideanCrossProduct_single_fderiv_of_vorticity_apply_eq (hω x)
   have hX (j : Fin 3) : Continuous (euclideanCrossProduct (e j)) :=
     LinearMap.continuous_of_finiteDimensional _
   have hDu : Continuous (fderiv ℝ u) := hu.continuous_fderiv one_ne_zero
@@ -168,11 +178,8 @@ private theorem coeFn_sum_compLp_inclusionLp_lineDerivCLM {r : ℝ} (hr : 0 ≤ 
   filter_upwards [Lp.coeFn_finsetSum Finset.univ fun j ↦ (crossSingle j).complexifyL2.compLp (D j),
     ae_all_iff.2 fun j ↦ (crossSingle j).complexifyL2.coeFn_compLp' (D j),
     ae_all_iff.2 hD] with x hsum hC hDx
-  have hωx : ω x = ∑ j, euclideanCrossProduct (EuclideanSpace.single j 1)
-      (fderiv ℝ U x (EuclideanSpace.single j 1)) :=
-    eq_sum_euclideanCrossProduct_single_of_sub_adjoint_apply_eq fun h ↦ by
-      rw [← vorticity_eq_fderiv_sub_adjoint, hω]
-  rw [hsum, Finset.sum_apply, hωx, map_sum]
+  rw [hsum, Finset.sum_apply, eq_sum_euclideanCrossProduct_single_fderiv_of_vorticity_apply_eq
+    (hω x), map_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [hC, hDx, (L.hasFDerivAt.comp x (hU.differentiable one_ne_zero x).hasFDerivAt).fderiv]
   simp [L, complexificationOfRealₗᵢ_apply, crossSingle_apply]
