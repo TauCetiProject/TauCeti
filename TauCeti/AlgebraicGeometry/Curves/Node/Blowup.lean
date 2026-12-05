@@ -86,14 +86,44 @@ namespace TauCeti.AlgebraicGeometry
 
 section Node
 
-variable {K : Type u} [Field K] {X : Scheme.{u}} [X.Over (Spec (.of K))]
+variable {K : Type u} [Field K]
 
-/-- **The singular ideal at a node.** Let `W` be a standard syntomic affine chart of a nodal curve
-`X` over `K`, and `q` a prime of `Γ(X, W)` containing the ideal `J` of the singular subscheme.
-Then `J` generates the maximal ideal of the localization `A` at `q`, it is generated there by two
-elements `a, b` with `b² ∈ a (J A)`, and the closed fibre of the chart `Spec A[J A/a]` of the
-blowup is an étale algebra of dimension two over the residue field. -/
-private theorem exists_etale_tensor_affineBlowup_singularLocus_ideal
+/-- At a prime containing the singular ideal of a nodal curve, the singular ideal generates the
+maximal ideal of the local ring: the singular subscheme is unramified over the field. -/
+theorem _root_.AlgebraicGeometry.Scheme.map_singularLocus_ideal_eq_maximalIdeal
+    (X : Scheme.{u}) [X.Over (Spec (.of K))]
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) (U : X.affineOpens)
+    (q : Ideal Γ(X, U)) [q.IsPrime]
+    (hq : letI := hnodal.syntomic; (X.singularLocus K).ideal U ≤ q) :
+    letI := hnodal.syntomic
+    ((X.singularLocus K).ideal U).map (algebraMap Γ(X, U) (Localization.AtPrime q)) =
+      maximalIdeal (Localization.AtPrime q) := by
+  let := hnodal.syntomic
+  let A := Γ(X, U)
+  let : Algebra K A := ((X.baseRingToStructurePresheaf K).app (op U.val)).hom.toAlgebra
+  let R := Localization.AtPrime q
+  have : Algebra.FiniteType K A := finiteType_sections_of_locallyOfFiniteType K X U
+  have : Algebra.EssFiniteType A R := .of_isLocalization R q.primeCompl
+  have : Algebra.EssFiniteType K R := .comp K A R
+  have hfit := X.singularLocus_ideal (R := K) U
+  have : Algebra.FormallyUnramified K (A ⧸ fittingIdeal A Ω[A⁄K] 1) :=
+    hfit ▸ X.formallyUnramified_quotient_singularLocus_ideal hnodal U
+  have : Algebra.FormallyUnramified K (R ⧸ fittingIdeal R Ω[R⁄K] 1) :=
+    formallyUnramified_localization_quotient_fittingIdeal q.primeCompl
+  have hloc := (KaehlerDifferential.isBaseChange_of_formallyEtale K A R).fittingIdeal_eq_map 1
+  rw [hfit, ← hloc]
+  apply Ideal.eq_maximalIdeal_of_formallyUnramified_quotient K
+  rw [hloc, ← hfit]
+  exact ne_top_of_le_ne_top (maximalIdeal.isMaximal _).ne_top
+    ((Ideal.map_mono hq).trans Localization.AtPrime.map_eq_maximalIdeal.le)
+
+variable {X : Scheme.{u}} [X.Over (Spec (.of K))]
+
+/-- On a standard syntomic affine chart `W` of a nodal curve over `K`, let `q` contain the
+singular ideal `J`, and let `A` be the localization of `Γ(X, W)` at `q`. Then `J A` is generated
+by two elements `a, b` with `b² ∈ a (J A)`, and the closed fibre of the blowup chart
+`Spec A[J A/a]` is an étale algebra of dimension two over the residue field. -/
+theorem exists_etale_tensor_affineBlowup_singularLocus_ideal
     (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) (W : X.affineOpens)
     (hstd : IsStandardSyntomicOfRelativeDimension 1
       ((X ↘ Spec (.of K)).appLE ⊤ W (by simp)).hom)
@@ -134,23 +164,8 @@ private theorem exists_etale_tensor_affineBlowup_singularLocus_ideal
   have hJ := X.singularLocus_ideal (R := K) W
   have : Algebra.FormallyUnramified K (Γ(X, W) ⧸ fittingIdeal Γ(X, W) Ω[Γ(X, W)⁄K] 1) :=
     hJ ▸ X.formallyUnramified_quotient_singularLocus_ideal hnodal W
-  rw [hJ] at hq ⊢
-  -- The singular ideal generates the maximal ideal of `A`, since the singular subscheme is
-  -- unramified over `K`.
-  let A := Localization.AtPrime q
-  have : Algebra.EssFiniteType Γ(X, W) A := .of_isLocalization A q.primeCompl
-  have : Algebra.EssFiniteType K A := .comp K Γ(X, W) A
-  have hfit : fittingIdeal A Ω[A⁄K] 1 =
-      (fittingIdeal Γ(X, W) Ω[Γ(X, W)⁄K] 1).map (algebraMap Γ(X, W) A) :=
-    (KaehlerDifferential.isBaseChange_of_formallyEtale K Γ(X, W) A).fittingIdeal_eq_map 1
-  have : Algebra.FormallyUnramified K (A ⧸ fittingIdeal A Ω[A⁄K] 1) :=
-    formallyUnramified_localization_quotient_fittingIdeal q.primeCompl
-  have hne : fittingIdeal A Ω[A⁄K] 1 ≠ ⊤ := by
-    rw [hfit]
-    exact ne_top_of_le_ne_top (maximalIdeal.isMaximal A).ne_top
-      ((Ideal.map_mono hq).trans Localization.AtPrime.map_eq_maximalIdeal.le)
-  rw [← hfit, Ideal.eq_maximalIdeal_of_formallyUnramified_quotient K hne]
-  exact P.exists_etale_tensor_affineBlowup_of_formallyUnramified hP q hq
+  rw [X.map_singularLocus_ideal_eq_maximalIdeal hnodal W q hq]
+  exact P.exists_etale_tensor_affineBlowup_of_formallyUnramified hP q (hJ ▸ hq)
 
 /-- **The blowup of a nodal curve along its singular subscheme, over a field-valued point of
 the singular subscheme.** Let `X` be a nodal curve over a field `K`, and `t` a field-valued point

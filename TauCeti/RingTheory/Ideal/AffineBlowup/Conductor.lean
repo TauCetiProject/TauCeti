@@ -123,12 +123,12 @@ theorem le_conductor_affineBlowup_of_sq_le (ha : a ∈ I) (hI : I ^ 2 ≤ span {
 local ring `R` with `b² ∈ a𝔪`. If the closed fibre `κ ⊗ R[𝔪/a]` of the chart has rank greater
 than one over the residue field `κ`, then the conductor of `R → R[𝔪/a]` is `𝔪`. -/
 theorem conductor_affineBlowup_eq_maximalIdeal {R : Type*} [CommRing R] [IsLocalRing R]
-    {a b : R} (hI : span {a, b} = maximalIdeal R)
+    {a b : R} {T : Type*} [CommRing T] [Algebra R T] [IsLocalization.Away a T]
+    (hI : span {a, b} = maximalIdeal R)
     (hb : b ^ 2 ∈ span {a} * maximalIdeal R)
     (hr : 1 < Module.finrank (IsLocalRing.ResidueField R)
-      (IsLocalRing.ResidueField R ⊗[R] (maximalIdeal R).affineBlowup a (Localization.Away a))) :
-    TauCeti.Algebra.conductor R ((maximalIdeal R).affineBlowup a (Localization.Away a)) =
-      maximalIdeal R := by
+      (IsLocalRing.ResidueField R ⊗[R] (maximalIdeal R).affineBlowup a T)) :
+    TauCeti.Algebra.conductor R ((maximalIdeal R).affineBlowup a T) = maximalIdeal R := by
   have ha : a ∈ maximalIdeal R := hI ▸ subset_span (Set.mem_insert a _)
   have hsq : maximalIdeal R ^ 2 ≤ span {a} * maximalIdeal R := by
     rw [pow_two, ← hI, span_mul_span, span_le]

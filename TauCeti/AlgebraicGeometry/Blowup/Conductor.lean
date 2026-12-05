@@ -26,7 +26,7 @@ Since conductors commute with flat base change, the same computation applies to 
 scheme `X` along an ideal sheaf `J`, pulled back to a flat algebra `A` over the sections on an
 affine open `U`: if `J(U) A = (a, b)` with `b² ∈ a J(U) A`, the conductor of the blowup pulled
 back to `Spec A` is the conductor of the chart `A[J(U)A/a]`, by
-`AlgebraicGeometry.Scheme.IdealSheafData.conductor_comap_Spec_algebraMap_fromSpec_eq_of_span_pair`.
+`IdealSheafData.blowupToBase_conductor_comap_Spec_algebraMap_fromSpec_eq_of_span_pair`.
 With `A` a local ring of `X`, this computes the conductor of a finite blowup stalk by stalk.
 
 The results are adapted from [QPainleve (Apache-2.0)][QPainleve].
@@ -65,7 +65,7 @@ theorem conductor_toSpecCoeff_eq_of_span_pair {R : Type u} [CommRing R]
   rw [Scheme.IdealSheafData.comap_id] at h
   rw [← h]
   unfold Spec.algebraMap
-  rw [Scheme.Hom.conductor_Spec_map, CommRingCat.hom_ofHom, toAlgebra_algebraMap]
+  rw [Scheme.Hom.conductor_SpecMap, CommRingCat.hom_ofHom, toAlgebra_algebraMap]
 
 end Ideal
 
@@ -75,7 +75,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 `Γ(X, U)`-algebra. If the extension of `J(U)` to `A` is `(a, b)` with `b² ∈ a J(U) A`, then the
 conductor of the blowup along `J`, pulled back to `Spec A`, is the ideal sheaf of the conductor of
 the chart `A[J(U)A/a]` over `A`. -/
-theorem conductor_comap_Spec_algebraMap_fromSpec_eq_of_span_pair
+theorem blowupToBase_conductor_comap_Spec_algebraMap_fromSpec_eq_of_span_pair
     {X : Scheme.{u}} (J : X.IdealSheafData) [IsFinite J.blowupToBase] (U : X.affineOpens)
     {A : Type u} [CommRing A] [Algebra Γ(X, U) A] [Module.Flat Γ(X, U) A] {a b : A}
     (hI : Ideal.span {a, b} = (J.ideal U).map (algebraMap Γ(X, U) A))

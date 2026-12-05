@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.Topology.KrullDimension.Irreducible
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 
 /-!
 # The conductor as the annihilator of the structure-sheaf cokernel
@@ -160,6 +161,14 @@ conductor of `f`. -/
 theorem notMem_support_conductor_of_isIso_morphismRestrict {U : Y.Opens} [IsIso (f ∣_ U)]
     {y : Y} (hy : y ∈ U) : y ∉ f.conductor.support := fun hyc ↦
   (f.mem_centre_iff.mp (f.support_conductor_subset_centre hyc)) U hy inferInstance
+
+/-- The conductor pulls back to the unit ideal sheaf along any morphism landing in an open on
+which the finite morphism is an isomorphism. -/
+theorem conductor_comap_eq_top_of_isIso_morphismRestrict {Z : Scheme.{u}} (g : Z ⟶ Y)
+    {U : Y.Opens} [IsIso (f ∣_ U)] (hg : Set.range g ⊆ U) : f.conductor.comap g = ⊤ := by
+  rw [IdealSheafData.comap_eq_top_iff, eq_top_iff]
+  intro z _
+  exact f.notMem_support_conductor_of_isIso_morphismRestrict (hg ⟨z, rfl⟩)
 
 /-- **The support of the conductor is the centre.** For a finite scheme-theoretically dominant
 morphism `f : X ⟶ Y`, the support of `f.conductor` is precisely `f.centre`, the set of points over

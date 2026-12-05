@@ -367,6 +367,15 @@ theorem le_of_comap_Spec_isLocalRing {I J : X.IdealSheafData}
     (CommRingCat.ofHom (algebraMap Γ(X, U) (Localization.AtPrime P)))).mp
     (h (Localization.AtPrime P) _)
 
+/-- Two ideal sheaves are equal if their pullbacks to the spectra of all stalks are equal. -/
+theorem eq_of_comap_fromSpecStalk_eq {I J : X.IdealSheafData}
+    (h : ∀ x, I.comap (X.fromSpecStalk x) = J.comap (X.fromSpecStalk x)) : I = J := by
+  have hlocal (R : Type u) [CommRing R] [IsLocalRing R] (g : Spec (.of R) ⟶ X) :
+      I.comap g = J.comap g := by
+    rw [← Scheme.Spec_stalkClosedPointTo_fromSpecStalk g, comap_comp, comap_comp, h]
+  exact le_antisymm (le_of_comap_Spec_isLocalRing fun R _ _ g ↦ (hlocal R g).le)
+    (le_of_comap_Spec_isLocalRing fun R _ _ g ↦ (hlocal R g).ge)
+
 /-- **Vanishing of an ideal sheaf is local on spectra of local rings.** An ideal sheaf `I` on `X`
 is `⊥` if `I ≤ φ.ker` for every morphism `φ : Spec R ⟶ X` from the spectrum of a local ring `R`. -/
 theorem eq_bot_of_le_ker_Spec_isLocalRing {I : X.IdealSheafData}

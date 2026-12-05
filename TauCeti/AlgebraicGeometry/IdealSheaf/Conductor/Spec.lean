@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Basic
 
 For a ring map `f : A ⟶ B` with `Spec B ⟶ Spec A` finite, the conductor ideal sheaf of
 `Spec.map f` is the ideal sheaf on `Spec A` of the conductor of `A → B`
-(`AlgebraicGeometry.Scheme.Hom.conductor_Spec_map`). This is
+(`AlgebraicGeometry.Scheme.Hom.conductor_SpecMap`). This is
 `AlgebraicGeometry.Scheme.Hom.conductor_of_isAffine` read through the identifications
 `Γ(Spec A, ⊤) ≅ A` and `Γ(Spec B, ⊤) ≅ B`. It turns conductor calculations for blowup charts
 and other affine models into ring-level conductor calculations.
@@ -32,7 +32,7 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 /-- The conductor ideal sheaf of a finite morphism of spectra `Spec.map f` is the ideal sheaf
 of the conductor of the ring map `f`. -/
-theorem conductor_Spec_map {A B : CommRingCat.{u}} (f : A ⟶ B) [IsFinite (Spec.map f)] :
+theorem conductor_SpecMap {A B : CommRingCat.{u}} (f : A ⟶ B) [IsFinite (Spec.map f)] :
     (Spec.map f).conductor = IdealSheafData.ofIdealTop
       (letI := f.hom.toAlgebra
        (TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso A).inv.hom) := by
