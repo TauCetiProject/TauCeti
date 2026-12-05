@@ -60,7 +60,9 @@ local data on the preimage cover.
   of the pullback pseudofunctor, on components;
 * `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq`: the comparison `t^* r^* ≅ l^* b^*`
   of composite pullbacks around a commutative square, and
-  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId`: `f^* g^* ≅ 𝟭` for a section `f` of `g`;
+  `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId`: `f^* g^* ≅ 𝟭` for a section `f` of `g`,
+  with `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoId_inv_app_comp_pullback_map_eq`
+  computing the pullback of a morphism along a composite section in two steps;
 * `AlgebraicGeometry.Scheme.Hom.pullbackIsoPushforwardInv`: along an isomorphism of schemes,
   pullback is direct image along the inverse, and
   `AlgebraicGeometry.Scheme.Modules.isEquivalence_pullback` shows it is an equivalence;
@@ -309,6 +311,43 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
     (pullbackCompIsoId h).inv.app M =
       (pullbackId X).inv.app M ≫ (pullbackCongr h).inv.app M ≫ (pullbackComp f g).inv.app M :=
   (rfl)
+
+/-- For equal sections `s = s'` of `p`, the identifications `M ≅ s^* p^* M` and `M ≅ s'^* p^* M`
+agree through `s^* = s'^*`. -/
+@[reassoc]
+lemma pullbackCompIsoId_inv_app_pullbackCongr_hom_app {s s' : X ⟶ Y} {p : Y ⟶ X} (h : s = s')
+    (hs : s ≫ p = 𝟙 X) (hs' : s' ≫ p = 𝟙 X) (M : X.Modules) :
+    (pullbackCompIsoId hs).inv.app M ≫ (pullbackCongr h).hom.app ((pullback p).obj M) =
+      (pullbackCompIsoId hs').inv.app M := by
+  subst h
+  simp [pullbackCongr]
+
+/-- **Pulling a morphism back along a composite section.** Let `m : P ⟶ Q` be a morphism over `T`,
+with structure morphisms `p : Q ⟶ T` and `p' = m ≫ p`, and let `r` be a section of `p'`, so that
+`r ≫ m` is a section of `p`. Suppose that the pullback along `m` of `u : p^* M ⟶ O`, followed by
+`ψ`, is `p'^* φ` followed by an isomorphism `u'`, for a morphism `φ : M ⟶ N`. Then pulling `u`
+back along `r ≫ m` and following it by `r^* (ψ ≫ u'⁻¹)` gives `φ`, through the identifications
+`M ≅ (r ≫ m)^* p^* M` and `r^* p'^* N ≅ N`. -/
+lemma pullbackCompIsoId_inv_app_comp_pullback_map_eq {T P Q : Scheme.{u}} {r : T ⟶ P}
+    {m : P ⟶ Q} {p : Q ⟶ T} {p' : P ⟶ T} (hm : m ≫ p = p') (hr : r ≫ p' = 𝟙 T)
+    (hs : (r ≫ m) ≫ p = 𝟙 T) {M N : T.Modules} {O : Q.Modules} {O' : P.Modules} (φ : M ⟶ N)
+    (u : (pullback p).obj M ⟶ O) (ψ : (pullback m).obj O ⟶ O') (u' : (pullback p').obj N ⟶ O')
+    [IsIso u']
+    (hM : (pullbackComp m p).inv.app M ≫ (pullback m).map u ≫ ψ =
+      (pullbackCongr hm).hom.app M ≫ (pullback p').map φ ≫ u') :
+    (pullbackCompIsoId hs).inv.app M ≫ (pullback (r ≫ m)).map u ≫
+        (pullbackComp r m).inv.app O ≫ (pullback r).map (ψ ≫ inv u') ≫
+          (pullbackCompIsoId hr).hom.app N = φ := by
+  have h2 : (pullback m).map u ≫ ψ =
+      (pullbackComp m p).hom.app M ≫ (pullbackCongr hm).hom.app M ≫ (pullback p').map φ ≫ u' := by
+    rw [← hM, Iso.hom_inv_id_app_assoc]
+  have h1 := (pullbackComp r m).inv.naturality u
+  have h3 := (pullbackCompIsoId hr).hom.naturality φ
+  dsimp only [Functor.comp_map, Functor.id_map] at h1 h3
+  rw [reassoc_of% h1, ← Functor.map_comp_assoc, reassoc_of% h2, IsIso.hom_inv_id,
+    Category.comp_id, Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc, h3]
+  subst hm
+  simp [pullbackCongr, pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc]
 
 end Coherence
 
