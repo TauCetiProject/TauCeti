@@ -52,8 +52,6 @@ theorems (see the implementation notes).
   `p ↦ p + α ∂p/∂zⱼ + β ∂p/∂zₖ` for `α, β ≥ 0`.
 * `MvPolynomial.IsRealStable.splits_map_eval`: a real stable polynomial monic in `x` specialises
   at real values of the other variables to a real-rooted polynomial in `x`.
-* `Polynomial.eval_add_derivative_ne_zero`: if a complex polynomial `h` has no root in the closed
-  upper half-plane, neither has `h + h'`.
 
 ## Implementation notes
 
@@ -76,36 +74,6 @@ theorems (see the implementation notes).
 public section
 
 open Complex ComplexConjugate
-
-namespace Polynomial
-
-/-- If a complex polynomial `h` has no root in the closed upper half-plane, then neither has
-`h + h'`. -/
-theorem eval_add_derivative_ne_zero {h : ℂ[X]} (hh : ∀ u : ℂ, 0 ≤ u.im → h.eval u ≠ 0) {u : ℂ}
-    (hu : 0 ≤ u.im) : (h + derivative h).eval u ≠ 0 := by
-  have h0 := hh u hu
-  rw [eval_add, (IsAlgClosed.splits h).eval_derivative_eq_eval_mul_sum h0, ← mul_one_add]
-  refine mul_ne_zero h0 fun hS ↦ ?_
-  have him : ∀ r ∈ h.roots, (1 / (u - r)).im < 0 := by
-    intro r hr
-    have hr : r.im < 0 := by
-      by_contra! hr'
-      exact hh r hr' (isRoot_of_mem_roots hr)
-    have hur : 0 < (u - r).im := by rw [sub_im]; linarith
-    rw [one_div, inv_im, neg_div, neg_lt_zero]
-    exact div_pos hur (normSq_pos.2 fun h' ↦ by simp [h'] at hur)
-  rcases eq_or_ne h.roots 0 with hr | hr
-  · simp [hr] at hS
-  · have hlt : (h.roots.map fun z ↦ 1 / (u - z)).sum.im < 0 := by
-      have := map_multiset_sum imAddGroupHom (h.roots.map fun z ↦ 1 / (u - z))
-      simp only [coe_imAddGroupHom, Multiset.map_map, Function.comp_def] at this
-      rw [this]
-      exact (Multiset.sum_lt_sum_of_nonempty hr him).trans_eq (by simp)
-    have := congrArg im hS
-    simp only [add_im, one_im, zero_im, zero_add] at this
-    linarith
-
-end Polynomial
 
 namespace MvPolynomial
 
@@ -165,7 +133,7 @@ theorem IsRealStable.add_pderiv (hp : p.IsRealStable) (j k : σ) {α β : ℝ} (
     rw [heval]
     refine hp _ fun i ↦ ?_
     simpa using add_pos_of_pos_of_nonneg (hz i) (mul_nonneg (hv i) hu)) (by simp)
-  have hderiv := derivative_aeval_line z v _ hL p
+  have hderiv := derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation z v _ hL p
   simp only [Complex.coe_algebraMap] at hderiv
   rw [hderiv, ← map_add, heval] at key
   simpa [add_assoc, smul_eq_C_mul] using key
@@ -193,7 +161,8 @@ theorem IsRealStable.splits_map_eval {τ : Type*} {p : MvPolynomial (Option τ) 
       have hQ : (P.map φ).Monic := hmon.map φ
       have hev (y : ℂ) : aeval (w y ε) p = (P.map φ).eval y := optionEquivLeft_elim_aeval _ _ p
       rw [hev, ← hmon.natDegree_map φ]
-      refine Polynomial.pow_natDegree_le_norm_eval_of_roots_im_nonpos hQ (fun r hr ↦ ?_) hx.le
+      refine Polynomial.im_pow_natDegree_le_norm_eval_of_roots_im_nonpos hQ
+        (fun r hr ↦ ?_) hx.le
       by_contra! h
       exact hp _ (hw r h) ((hev r).trans ((Polynomial.mem_roots hQ.ne_zero).1 hr))
     have hcont : Continuous fun ε : ℝ ↦ aeval (w x ε) p := by

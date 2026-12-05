@@ -23,8 +23,8 @@ For a polynomial homogeneous of degree `m`, the restriction to the line through 
 direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so it has degree
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
 the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
-The derivation form `derivative_aeval_line` also allows algebra-valued base points and an
-arbitrary variable type.
+The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
+algebra-valued base points and an arbitrary variable type.
 -/
 
 public section
@@ -192,7 +192,8 @@ theorem eval_map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x 
 /-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
 Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of
 the restriction of `p` is the restriction of `L p`. No finiteness of the variable type is needed. -/
-theorem derivative_aeval_line {A : Type*} [CommSemiring A] [Algebra R A]
+theorem derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation
+    {A : Type*} [CommSemiring A] [Algebra R A]
     (z : σ → A) (v : σ → R)
     (L : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) (hL : ∀ i, L (X i) = C (v i))
     (p : MvPolynomial σ R) :
