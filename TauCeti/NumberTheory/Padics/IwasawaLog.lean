@@ -398,13 +398,13 @@ element `x ^ (p - 1) p ^ (-v (p - 1))` is the principal unit `u ^ (p - 1)`, wher
 theorem hasIwasawaDecomposition_padic : HasIwasawaDecomposition p ℚ_[p] := by
   refine hasIwasawaDecomposition_iff.mpr fun x hx ↦ ?_
   -- The unit part `u = x p ^ (-v)` has norm one.
-  set u : ℚ_[p] := x * (p : ℚ_[p]) ^ (-x.valuation)
+  set u : ℚ_[p] := x * (p : ℚ_[p]) ^ (-x.valuation) with hu_def
   have hu : ‖u‖ = 1 := by
     rw [norm_mul, norm_zpow, Padic.norm_eq_zpow_neg_valuation hx, Padic.norm_p, ← zpow_neg_one,
       ← zpow_mul, ← zpow_add₀ (by simpa using (Fact.out : p.Prime).ne_zero)]
     simp
   refine ⟨p - 1, Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt, x.valuation * (p - 1 : ℕ), ?_⟩
-  rw [← mul_zpow_neg_pow]
+  rw [← mul_zpow_neg_pow, ← hu_def]
   -- By Fermat's little theorem `‖u ^ p - u‖ < 1`, and `u ^ (p - 1) - 1 = (u ^ p - u) u⁻¹`.
   have hu0 : u ≠ 0 := by
     rintro h
