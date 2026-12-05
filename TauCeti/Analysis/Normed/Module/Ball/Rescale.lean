@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Normed.Module.Basic
 
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`).
+for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); in a normed space it maps the
+ball of radius `r` about `z` onto the ball of radius `ε r` about `c + ε • z`
+(`TauCeti.image_add_smul_ball`).
 
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
@@ -45,6 +47,27 @@ theorem add_smul_mem_closedBall (hε : 0 ≤ ε) (hw : w ∈ closedBall 0 r) :
   exact mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) hε
 
 end Seminormed
+
+/-- The rescaling `w ↦ c + ε • w`, `ε > 0`, maps the ball of radius `r` about `z` onto the ball of
+radius `ε r` about `c + ε • z`. -/
+theorem image_add_smul_ball {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {c : E} {ε : ℝ}
+    (hε : 0 < ε) (z : E) (r : ℝ) :
+    (fun w ↦ c + ε • w) '' ball z r = ball (c + ε • z) (ε * r) := by
+  ext y
+  simp only [mem_image, mem_ball, dist_eq_norm]
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg hε.le]
+    exact mul_lt_mul_of_pos_left hw hε
+  · intro hy
+    refine ⟨ε⁻¹ • (y - c), ?_, by rw [smul_inv_smul₀ hε.ne', add_sub_cancel]⟩
+    have h : ε • (ε⁻¹ • (y - c) - z) = y - (c + ε • z) := by
+      rw [smul_sub, smul_inv_smul₀ hε.ne', sub_sub]
+    rw [← mul_lt_mul_iff_of_pos_left hε]
+    calc ε * ‖ε⁻¹ • (y - c) - z‖ = ‖ε • (ε⁻¹ • (y - c) - z)‖ := by
+          rw [norm_smul, Real.norm_of_nonneg hε.le]
+      _ = ‖y - (c + ε • z)‖ := by rw [h]
+      _ < ε * r := hy
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
