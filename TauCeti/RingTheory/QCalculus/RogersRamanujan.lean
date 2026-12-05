@@ -23,8 +23,11 @@ power series over a commutative ring.
 
 ## Main results
 
-* `TauCeti.coeff_rogersRamanujanSeries_eq_sum` and
-  `TauCeti.coeff_rogersRamanujanSeriesTwo_eq_sum`: the unilateral coefficient cutoffs.
+* `TauCeti.coeff_rogersRamanujanSeries_eq_coeff_rogersRamanujanSum` and
+  `TauCeti.coeff_rogersRamanujanSeriesTwo_eq_coeff_rogersRamanujanSumTwo`: the unilateral
+  coefficient cutoffs.
+* `TauCeti.rogersRamanujanSeries_mul_pentagonalSeries` and
+  `TauCeti.rogersRamanujanSeriesTwo_mul_pentagonalSeries`: the two division-free limits.
 * `TauCeti.rogersRamanujanSeries_eq_theta_mul_invOfUnit` and
   `TauCeti.rogersRamanujanSeriesTwo_eq_theta_mul_invOfUnit`: the two formal limits.
 
@@ -115,23 +118,6 @@ theorem coeff_rogersRamanujanSeriesTwo (d : ℕ) :
         (X ^ (j ^ 2 + j) * invOfUnit (qPochhammer X X j) 1 : R⟦X⟧) := by
   simp [rogersRamanujanSeriesTwo, unilateralSchurSeries]
 
-private theorem constantCoeff_qPochhammer_X (k : ℕ) :
-    constantCoeff (qPochhammer X X k : R⟦X⟧) = 1 := by
-  rw [qPochhammer_self, map_prod]
-  exact prod_eq_one fun i _ ↦ by simp
-
-private theorem jet_gaussianBinomial_eq_invOfUnit {D m k : ℕ} (hD : D ≤ m + 1) :
-    jet R D (gaussianBinomial X (k + m) k) =
-      jet R D (invOfUnit (qPochhammer X X k) 1) := by
-  have hG := jet_gaussianBinomial_add_mul_qPochhammer (R := R) (d := 1)
-    (k := k) (m := m) (D := D) (by simpa using hD)
-  have hP := congrArg (jet R D)
-    (mul_invOfUnit (qPochhammer X X k : R⟦X⟧) 1 (constantCoeff_qPochhammer_X R k))
-  simp only [pow_one] at hG
-  simp only [map_mul, map_one] at hP
-  rw [← mul_one (jet R D (gaussianBinomial X (k + m) k)), ← hP,
-    ← mul_assoc, hG, one_mul]
-
 private theorem coeff_unilateralSchurSeries_eq_sum {l d n : ℕ}
     (hcut : ∀ j ≤ d, j ^ 2 + l * j ≤ d → d + 2 * j ≤ n + (j ^ 2 + l * j)) :
     coeff d (unilateralSchurSeries R l) =
@@ -160,7 +146,8 @@ private theorem coeff_unilateralSchurSeries_eq_sum {l d n : ℕ}
 
 /-- The first unilateral Schur sum stabilizes to the first formal series in degree `d`
 once `n ≥ d + 1`. Its constant coefficient is already stable at `n = 0`. -/
-theorem coeff_rogersRamanujanSeries_eq_sum {d n : ℕ} (hn : d + min d 1 ≤ n) :
+theorem coeff_rogersRamanujanSeries_eq_coeff_rogersRamanujanSum {d n : ℕ}
+    (hn : d + min d 1 ≤ n) :
     coeff d (rogersRamanujanSeries R) = coeff d (rogersRamanujanSum X n) := by
   have hcut (j : ℕ) (hj : j ≤ d) : d + 2 * j ≤ n + (j ^ 2 + 0 * j) := by
     by_cases hz : d = 0
@@ -176,7 +163,7 @@ theorem coeff_rogersRamanujanSeries_eq_sum {d n : ℕ} (hn : d + min d 1 ≤ n) 
 
 /-- The second unilateral Schur sum stabilizes to the second formal series in degree `d`
 once `n ≥ d`. -/
-theorem coeff_rogersRamanujanSeriesTwo_eq_sum {d n : ℕ} (hn : d ≤ n) :
+theorem coeff_rogersRamanujanSeriesTwo_eq_coeff_rogersRamanujanSumTwo {d n : ℕ} (hn : d ≤ n) :
     coeff d (rogersRamanujanSeriesTwo R) = coeff d (rogersRamanujanSumTwo X n) := by
   have hcut (j : ℕ) : d + 2 * j ≤ n + (j ^ 2 + 1 * j) := by
     have hquad : j ≤ j ^ 2 := by cases j <;> nlinarith
@@ -199,6 +186,12 @@ private theorem natAbs_le_schurCharge {c : ℤ} (hc₁ : -3 ≤ c) (hc₂ : c �
   unfold schurCharge
   omega
 
+private theorem lt_schurCharge_of_notMem_Icc {c h : ℤ} {d : ℕ}
+    (hc₁ : -3 ≤ c) (hc₂ : c ≤ 3) (hh : h ∉ Icc (-(d : ℤ)) d) :
+    d < schurCharge c h := by
+  rw [mem_Icc, ← abs_le, ← Int.natCast_natAbs] at hh
+  exact (Int.ofNat_lt.mp (lt_of_not_ge hh)).trans_le (natAbs_le_schurCharge hc₁ hc₂ h)
+
 private theorem jet_schurThetaSeries_eq_sum {c : ℤ} (hc₁ : -3 ≤ c) (hc₂ : c ≤ 3) (D : ℕ) :
     jet R D (schurThetaSeries R c) =
       ∑ h ∈ Icc (-(D : ℤ)) D, jet R D (schurThetaTerm R c h) := by
@@ -210,19 +203,7 @@ private theorem jet_schurThetaSeries_eq_sum {c : ℤ} (hc₁ : -3 ≤ c) (hc₂ 
     simp only [mem_Icc] at hh ⊢
     omega
   refine sum_subset hsubset fun h _ hh ↦ ?_
-  have hlarge : (d : ℤ) < |h| := by
-    rw [mem_Icc, ← abs_le] at hh
-    exact lt_of_not_ge hh
-  have hlarge' : d < h.natAbs := by
-    exact_mod_cast (show (d : ℤ) < (h.natAbs : ℤ) by rwa [Int.natCast_natAbs])
-  exact coeff_schurThetaTerm_eq_zero R (hlarge'.trans_le (natAbs_le_schurCharge hc₁ hc₂ h)).ne
-
-private theorem jet_pentagonalSeries_eq_self_qPochhammer (D : ℕ) :
-    jet R D (pentagonalSeries R) = jet R D (qPochhammer X X D) := by
-  apply jet_eq_jet_iff.mpr
-  intro d hd
-  rw [← formalQPochhammerTail_one]
-  simpa only [map_one, one_mul] using coeff_formalQPochhammerTail_of_le (1 : R) hd.le
+  exact coeff_schurThetaTerm_eq_zero R (lt_schurCharge_of_notMem_Icc hc₁ hc₂ hh).ne
 
 private theorem support_schurGaussianTerm_subset {c : ℤ} (m n D : ℕ) :
     Function.support (fun h : ℤ ↦
@@ -231,8 +212,8 @@ private theorem support_schurGaussianTerm_subset {c : ℤ} (m n D : ℕ) :
   intro h hh
   by_contra hmem
   simp only [coe_Icc, Set.mem_Icc, Nat.cast_add, Nat.cast_one, not_and_or] at hmem
+  simp only [Function.mem_support] at hh
   apply hh
-  change schurThetaTerm R c h * gaussianBinomialInt X m (((n : ℤ) - 5 * h) / 2) = 0
   rcases hmem with hlo | hhi
   · rw [gaussianBinomialInt_eq_zero_of_lt _ (by omega), mul_zero]
   · rw [gaussianBinomialInt_of_neg _ _ (by omega), mul_zero]
@@ -245,7 +226,7 @@ private theorem jet_schurGaussianSum_mul_pentagonal {c : ℤ}
       jet R D (schurThetaSeries R c) := by
   rw [finsum_eq_sum_of_support_subset _ (support_schurGaussianTerm_subset R m n D),
     map_mul, map_sum, sum_mul, jet_schurThetaSeries_eq_sum R hc₁ hc₂,
-    jet_pentagonalSeries_eq_self_qPochhammer R]
+    jet_pentagonalSeries_eq_self_qPochhammer]
   have hsubset : Icc (-(D : ℤ)) D ⊆ Icc (-((m + n + D + 1 : ℕ) : ℤ)) (↑(m + n + D + 1 : ℕ)) := by
     intro h hh
     simp only [mem_Icc, Nat.cast_add, Nat.cast_one] at hh ⊢
@@ -253,32 +234,28 @@ private theorem jet_schurGaussianSum_mul_pentagonal {c : ℤ}
   rw [← sum_subset hsubset]
   · refine sum_congr rfl fun h hh ↦ ?_
     have hb := mem_Icc.mp hh
-    let r : ℤ := ((n : ℤ) - 5 * h) / 2
-    have hD₁ : (D : ℤ) ≤ r := by dsimp [r]; omega
-    have hD₂ : r ≤ (m : ℤ) - D := by dsimp [r]; omega
+    set r : ℤ := ((n : ℤ) - 5 * h) / 2 with hr_def
+    have hD₁ : (D : ℤ) ≤ r := by rw [hr_def]; omega
+    have hD₂ : r ≤ (m : ℤ) - D := by rw [hr_def]; omega
     have hr : 0 ≤ r := by omega
     have hjet := jet_gaussianBinomial_mul_qPochhammer (R := R) (d := 1)
       (D := D) (m := m) (r := r.toNat) (by decide) (by omega) (by omega) (by omega)
     simp only [pow_one] at hjet
-    change jet R D (schurThetaTerm R c h * gaussianBinomialInt X m r) *
-      jet R D (qPochhammer X X D) = _
     rw [gaussianBinomialInt_of_nonneg _ _ hr, map_mul, mul_assoc, hjet, mul_one]
   · intro h _ hh
-    have hlarge : (D : ℤ) < |h| := by
-      rw [mem_Icc, ← abs_le] at hh
-      exact lt_of_not_ge hh
-    have hlarge' : D ≤ h.natAbs := by
-      exact_mod_cast (show (D : ℤ) ≤ (h.natAbs : ℤ) by rw [Int.natCast_natAbs]; exact hlarge.le)
     have hzero := jet_X_pow_eq_zero_of_le (R := R)
-      (hlarge'.trans (natAbs_le_schurCharge hc₁ hc₂ h))
+      (lt_schurCharge_of_notMem_Icc hc₁ hc₂ hh).le
     simp only [schurThetaTerm, map_mul, hzero, mul_zero, zero_mul]
 
-private theorem rogersRamanujanSeries_mul_pentagonalSeries :
+/-- Multiplying the first Rogers–Ramanujan series by Euler's pentagonal series gives
+the first Schur theta series. -/
+theorem rogersRamanujanSeries_mul_pentagonalSeries :
     rogersRamanujanSeries R * pentagonalSeries R = rogersRamanujanTheta R := by
   refine eq_of_forall_jet_eq fun D ↦ ?_
   let n := 7 * D
   have hs : jet R D (rogersRamanujanSeries R) = jet R D (rogersRamanujanSum X n) := by
-    refine jet_eq_jet_iff.mpr fun d hd ↦ coeff_rogersRamanujanSeries_eq_sum R ?_
+    refine jet_eq_jet_iff.mpr fun d hd ↦
+      coeff_rogersRamanujanSeries_eq_coeff_rogersRamanujanSum R ?_
     omega
   rw [map_mul, hs, ← map_mul, rogersRamanujanSum_eq_schurAlternatingSum]
   simpa only [schurAlternatingSum_def, schurThetaTerm, schurCharge, rogersRamanujanTheta,
@@ -286,12 +263,15 @@ private theorem rogersRamanujanSeries_mul_pentagonalSeries :
     jet_schurGaussianSum_mul_pentagonal (R := R) (c := 1) (m := n) (n := n) (D := D)
       (by decide) (by decide) le_rfl (by dsimp [n]; omega)
 
-private theorem rogersRamanujanSeriesTwo_mul_pentagonalSeries :
+/-- Multiplying the second Rogers–Ramanujan series by Euler's pentagonal series gives
+the second Schur theta series. -/
+theorem rogersRamanujanSeriesTwo_mul_pentagonalSeries :
     rogersRamanujanSeriesTwo R * pentagonalSeries R = rogersRamanujanThetaTwo R := by
   refine eq_of_forall_jet_eq fun D ↦ ?_
   let n := 7 * D
   have hs : jet R D (rogersRamanujanSeriesTwo R) = jet R D (rogersRamanujanSumTwo X n) := by
-    refine jet_eq_jet_iff.mpr fun d hd ↦ coeff_rogersRamanujanSeriesTwo_eq_sum R ?_
+    refine jet_eq_jet_iff.mpr fun d hd ↦
+      coeff_rogersRamanujanSeriesTwo_eq_coeff_rogersRamanujanSumTwo R ?_
     omega
   rw [map_mul, hs, ← map_mul, rogersRamanujanSumTwo_eq_schurAlternatingSumTwo]
   simpa only [schurAlternatingSumTwo_def, schurThetaTerm, schurCharge, rogersRamanujanThetaTwo,
