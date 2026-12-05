@@ -130,8 +130,9 @@ noncomputable def IsometryEquiv.baseChange (f : IsometryEquiv H₁ H₂) :
 
 @[simp]
 theorem IsometryEquiv.baseChange_tmul (f : IsometryEquiv H₁ H₂) (a : K') (x : V₁) :
-    f.baseChange (K' := K') (σ' := σ') (hσ := hσ) (a ⊗ₜ x) = a ⊗ₜ f x :=
-  LinearEquiv.baseChange_tmul (e := f.toLinearEquiv) (a := a) (m := x)
+    f.baseChange (K' := K') (σ' := σ') (hσ := hσ) (a ⊗ₜ x) = a ⊗ₜ f x := by
+  rw [← coe_toLinearEquiv, ← coe_toLinearEquiv]
+  exact LinearEquiv.baseChange_tmul ..
 
 /-- **Base change preserves isometry.** -/
 theorem Equivalent.baseChange (h : Equivalent H₁ H₂) :
