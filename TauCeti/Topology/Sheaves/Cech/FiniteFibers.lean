@@ -33,7 +33,7 @@ since a member `f⁻¹(U y)` contains the whole fibre over `y`. It does so after
 * **Disjoint splittings do not change the Čech complex.** If a family `W` refines a family `U`
   through a map whose members over each `U i` are pairwise disjoint and cover it, then for a sheaf
   the refinement map of Čech complexes is an isomorphism
-  (`TauCeti.Topology.isIso_cechComplexMap_of_pairwise_disjoint`): every finite intersection of
+  (`TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint`): every finite intersection of
   members of `U` is the disjoint union of the corresponding intersections of members of `W`, so its
   sections are their product (`TopCat.Sheaf.isIso_pi_lift_map_of_pairwise_disjoint`).
 
@@ -53,7 +53,7 @@ different degree zero Čech cohomology.
 
 ## Main results
 
-* `TauCeti.Topology.isIso_cechComplexMap_of_pairwise_disjoint`: a refinement which splits each
+* `TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint`: a refinement which splits each
   member into pairwise disjoint pieces induces an isomorphism of Čech complexes of a sheaf.
 * `TopCat.Hom.isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers`: for a closed map with
   finite fibres from a Hausdorff space, a sheaf `Q` and an isomorphism `P ≅ f_* Q`, the pullback
@@ -82,7 +82,7 @@ universe u v w
 
 variable {A : Type v} [Category.{w} A] [Preadditive A] [HasProducts.{u} A] {X Y : TopCat.{u}}
 
-namespace TauCeti.Topology
+namespace TopCat.Sheaf
 
 /-- **Disjoint splittings induce isomorphisms of Čech complexes.** Let `φ` be a morphism from a
 family of opens `W` to a family `U` such that, over each `U i`, the members `W k` with
@@ -117,7 +117,7 @@ theorem isIso_cechComplexMap_of_pairwise_disjoint (F : X.Sheaf A) {ι κ : Type 
       -- any two inclusions of opens agree
       exact congrArg (fun g ↦ F.obj.map (Quiver.Hom.op g)) (Subsingleton.elim _ _)
     rw [e']
-    refine TopCat.Sheaf.isIso_pi_lift_map_of_pairwise_disjoint F ?_ hle ?_
+    refine isIso_pi_lift_map_of_pairwise_disjoint F ?_ hle ?_
     · -- two tuples over `b` differ in some coordinate, where their members are disjoint
       rintro ⟨a, ha⟩ ⟨a', ha'⟩ hne
       obtain ⟨j, hj⟩ := Function.ne_iff.1 fun h ↦ hne (Subtype.ext h)
@@ -135,7 +135,7 @@ theorem isIso_cechComplexMap_of_pairwise_disjoint (F : X.Sheaf A) {ι κ : Type 
       exact Set.mem_iInter.2 hk
   exact HomologicalComplex.Hom.isIso_of_components _
 
-end TauCeti.Topology
+end TopCat.Sheaf
 
 namespace TopCat.Hom
 
@@ -194,7 +194,7 @@ private def comparison (D : FiberSplitting f T) {P : Y.Presheaf A} {Q : X.Preshe
 private theorem isIso_comparison (D : FiberSplitting f T) {P : Y.Presheaf A} {Q : X.Presheaf A}
     (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] (hQ : Q.IsSheaf) :
     IsIso (D.comparison α) := by
-  have := isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ D.split D.disjoint D.cover
+  have := TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ D.split D.disjoint D.cover
   rw [comparison]
   infer_instance
 
