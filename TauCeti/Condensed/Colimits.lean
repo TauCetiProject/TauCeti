@@ -51,12 +51,26 @@ instance preservesColimitsOfShape_sheafToPresheaf {J : Type (u + 1)} [SmallCateg
 coproduct of finitely many of the summands. -/
 theorem exists_sigmaDesc_app_eq {ι : Type (u + 1)} (Y : ι → CondensedSet.{u}) (S : CompHaus.{u})
     (z : (∐ Y).obj.obj (op S)) :
-    ∃ (s : Finset (Discrete ι)) (w : (∐ fun i : s ↦ Y i.val.as).obj.obj (op S)),
-      (Sigma.desc fun i : s ↦ Sigma.ι Y i.val.as).hom.app (op S) w = z := by
-  -- The coproduct is the filtered colimit of its finite subcoproducts, and evaluation at `S`
-  -- preserves this colimit.
+    ∃ (s : Finset ι) (w : (∐ fun i : s ↦ Y i).obj.obj (op S)),
+      (Sigma.desc fun i : s ↦ Sigma.ι Y i).hom.app (op S) w = z := by
+  classical
+  -- The coproduct is the filtered colimit of its finite subcoproducts, indexed by finite sets of
+  -- `Discrete ι`, and evaluation at `S` preserves this colimit.
   have hc := isColimitOfPreserves (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj (op S))
     (isColimitFiniteSubproductsCocone Y)
-  exact Types.jointly_surjective_of_isColimit hc z
+  obtain ⟨s, w, rfl⟩ : ∃ (s : Finset (Discrete ι)) (w : (∐ fun i : s ↦ Y i.val.as).obj.obj (op S)),
+      (Sigma.desc fun i : s ↦ Sigma.ι Y i.val.as).hom.app (op S) w = z :=
+    Types.jointly_surjective_of_isColimit hc z
+  -- Pass from the finite set `s` of `Discrete ι` to its image in `ι`.
+  let r : (∐ fun i : s ↦ Y i.val.as) ⟶ ∐ fun i : s.image Discrete.as ↦ Y i :=
+    Sigma.desc fun i ↦ Sigma.ι (fun i : s.image Discrete.as ↦ Y i)
+      ⟨i.val.as, Finset.mem_image_of_mem _ i.property⟩
+  have h : r ≫ (Sigma.desc fun i : s.image Discrete.as ↦ Sigma.ι Y i) =
+      Sigma.desc fun i : s ↦ Sigma.ι Y i.val.as := by
+    ext
+    simp [r]
+  refine ⟨s.image Discrete.as, r.hom.app (op S) w, ?_⟩
+  rw [← h, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
 
 end CondensedSet

@@ -65,27 +65,25 @@ private noncomputable def effectiveEpiFamilyStructUliftYonedaEquivSymm
     (F : Sheaf J (Type (max v w))) :
     EffectiveEpiFamilyStruct (fun a : Σ U : C, F.obj.obj (op U) ↦ J.uliftYoneda.{w}.obj a.fst)
       (fun a ↦ J.uliftYonedaEquiv.symm a.snd) where
-  desc {W} e h := (fullyFaithfulSheafToPresheaf J _).preimage
+  desc {W} e h := ObjectProperty.homMk
     { app U := TypeCat.ofHom fun x ↦ J.uliftYonedaEquiv (e ⟨U.unop, x⟩)
       naturality U V f := by
         ext x
-        dsimp
-        rw [uliftYonedaEquiv_naturality']
         -- The element `F.map f x` restricts `x` along `f`, so the two maps out of the
         -- representable on `V` are identified by the family.
-        congr 1
-        exact (h ⟨V.unop, F.obj.map f x⟩ ⟨U.unop, x⟩ (𝟙 _) (J.uliftYoneda.map f.unop)
-          (by rw [Category.id_comp, uliftYonedaEquiv_symm_naturality_left]; rfl)).symm.trans
-            (Category.id_comp _) |>.symm }
+        have hx := h ⟨V.unop, F.obj.map f x⟩ ⟨U.unop, x⟩ (𝟙 _) (J.uliftYoneda.map f.unop)
+          (by rw [Category.id_comp, uliftYonedaEquiv_symm_map])
+        rw [Category.id_comp] at hx
+        dsimp
+        rw [hx, uliftYonedaEquiv_naturality'] }
   fac {W} e h a := by
     apply J.uliftYonedaEquiv.injective
-    rw [uliftYonedaEquiv_comp, Equiv.apply_symm_apply]
-    rfl
+    simp [uliftYonedaEquiv_comp]
   uniq {W} e h m hm := by
     ext U x
-    have := congrArg J.uliftYonedaEquiv (hm ⟨U.unop, x⟩)
-    rw [uliftYonedaEquiv_comp, Equiv.apply_symm_apply] at this
-    exact this
+    have hx := congrArg J.uliftYonedaEquiv (hm ⟨U.unop, x⟩)
+    rw [uliftYonedaEquiv_comp, Equiv.apply_symm_apply] at hx
+    simpa using hx
 
 /-- In a subcanonical site, every sheaf of types `F` is covered by representable sheaves: the
 family of the morphisms `J.uliftYoneda.obj U ⟶ F` corresponding to the sections of `F` is an

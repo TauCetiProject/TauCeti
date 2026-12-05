@@ -66,7 +66,7 @@ namespace CondensedSet
 
 /-- A condensed set admitting an epimorphism from a compact Hausdorff space is quasicompact. -/
 private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : CompHaus.{u}}
-    (p : S.toCondensed ⟶ X) [Epi p] : IsQuasicompact X := by
+    (p : S.toCondensed ⟶ X) [hp : Epi p] : IsQuasicompact X := by
   classical
   rw [isQuasicompact_iff]
   intro ι Y π _
@@ -74,24 +74,19 @@ private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : Co
   -- there to the coproduct of finitely many `Y i`.
   obtain ⟨S', φ, hφ, z, hz⟩ := (epi_iff_locallySurjective_on_compHaus (Sigma.desc π)).1
     inferInstance S ((coherentTopology CompHaus).uliftYonedaEquiv.{u + 1} p)
-  obtain ⟨s, w, rfl⟩ := exists_sigmaDesc_app_eq Y S' z
-  let t : Finset ι := s.image Discrete.as
+  obtain ⟨t, w, rfl⟩ := exists_sigmaDesc_app_eq Y S' z
   refine ⟨t, (effectiveEpiFamily_iff_epi_sigmaDesc _ _).2 ?_⟩
-  let r : (∐ fun i : s ↦ Y i.val.as) ⟶ ∐ fun i : t ↦ Y i :=
-    Sigma.desc fun i ↦ Sigma.ι (fun i : t ↦ Y i) ⟨i.val.as, Finset.mem_image_of_mem _ i.property⟩
   -- The epimorphism `S' ⟶ S ⟶ X` factors through the map out of `∐_{i ∈ t} Y i`.
   have key : compHausToCondensed.map φ ≫ p =
-      (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}.symm (r.hom.app _ w) ≫
+      (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}.symm w ≫
         Sigma.desc fun i : t ↦ π i := by
     apply (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}.injective
     refine (GrothendieckTopology.uliftYonedaEquiv_naturality _ p φ).symm.trans (hz.symm.trans ?_)
-    rw [GrothendieckTopology.uliftYonedaEquiv_comp, Equiv.apply_symm_apply]
-    have h : (Sigma.desc fun i : s ↦ Sigma.ι Y i.val.as) ≫ Sigma.desc π =
-        r ≫ Sigma.desc fun i : t ↦ π i := by
+    have h : (Sigma.desc fun i : t ↦ Sigma.ι Y i) ≫ Sigma.desc π = Sigma.desc fun i : t ↦ π i := by
       ext
-      simp [r]
-    simpa using ConcreteCategory.congr_hom
-      (NatTrans.congr_app (congrArg (fun f ↦ f.hom) h) (op S')) w
+      simp
+    rw [GrothendieckTopology.uliftYonedaEquiv_comp, Equiv.apply_symm_apply, ← h,
+      ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
   have : Epi φ := (CompHaus.epi_iff_surjective φ).2 hφ
   have : Epi (compHausToCondensed.map φ ≫ p) := epi_comp _ _
   -- The instance is passed explicitly: `this` and the right side of `key.symm` agree only up to
@@ -119,24 +114,31 @@ private theorem exists_epi_of_isQuasicompact {X : CondensedSet.{u}} (hX : IsQuas
     -- As above, instance search does not match `this`, stated with the sheaf Yoneda functor,
     -- against the summands `(T k).toCondensed`.
     exact @epi_comp _ _ _ _ _ _ inferInstance _ this
-  -- Finally `∐ T` is covered by an extremally disconnected, in particular profinite, space.
+  -- Finally `∐ T` is covered by an extremally disconnected, in particular profinite, space. The
+  -- instance `this` is passed explicitly: it is stated for `(∐ T).toCondensed`, which instance
+  -- search does not match against the target of `compHausToCondensed.map _`.
   exact ⟨Stonean.toProfinite.obj (∐ T).presentation, _,
     @epi_comp _ _ _ _ _ (compHausToCondensed.map (CompHaus.presentation.π (∐ T))) inferInstance g
       this⟩
+
+/-- A condensed set admitting an epimorphism from a profinite set is quasicompact. -/
+private theorem isQuasicompact_of_epi_profinite_toCondensed {X : CondensedSet.{u}}
+    {S : Profinite.{u}} (p : S.toCondensed ⟶ X) [hp : Epi p] : IsQuasicompact X :=
+  -- `S.toCondensed` is by definition the condensed set of the compact Hausdorff space underlying
+  -- `S`; the instance is passed explicitly because instance search does not unfold this.
+  isQuasicompact_of_epi_toCondensed (S := profiniteToCompHaus.obj S) p (hp := hp)
 
 /-- A condensed set is quasicompact if and only if some profinite set maps epimorphically onto
 it. -/
 theorem isQuasicompact_iff_exists_epi (X : CondensedSet.{u}) :
     IsQuasicompact X ↔ ∃ (S : Profinite.{u}) (p : S.toCondensed ⟶ X), Epi p :=
-  ⟨exists_epi_of_isQuasicompact, fun ⟨S, p, hp⟩ ↦
-    @isQuasicompact_of_epi_toCondensed _ (profiniteToCompHaus.obj S) p hp⟩
+  ⟨exists_epi_of_isQuasicompact, fun ⟨_, p, _⟩ ↦ isQuasicompact_of_epi_profinite_toCondensed p⟩
 
 /-- The image of a quasicompact condensed set under an epimorphism is quasicompact. -/
 theorem isQuasicompact_of_epi {X Y : CondensedSet.{u}} (hY : IsQuasicompact Y) (f : Y ⟶ X)
     [Epi f] : IsQuasicompact X := by
   obtain ⟨S, p, hp⟩ := exists_epi_of_isQuasicompact hY
-  exact @isQuasicompact_of_epi_toCondensed _ (profiniteToCompHaus.obj S) (p ≫ f)
-    (@epi_comp _ _ _ _ _ _ hp _ _)
+  exact isQuasicompact_of_epi_profinite_toCondensed (p ≫ f)
 
 end CondensedSet
 
@@ -149,7 +151,7 @@ theorem CompHaus.isQuasicompact_toCondensed (S : CompHaus.{u}) : IsQuasicompact 
 @[simp]
 theorem Profinite.isQuasicompact_toCondensed (S : Profinite.{u}) :
     IsQuasicompact S.toCondensed :=
-  (profiniteToCompHaus.obj S).isQuasicompact_toCondensed
+  CondensedSet.isQuasicompact_of_epi_profinite_toCondensed (𝟙 _)
 
 namespace CondensedSet
 
