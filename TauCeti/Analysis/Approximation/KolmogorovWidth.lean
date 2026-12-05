@@ -103,6 +103,9 @@ theorem isWeakGreedy_iff {K : Set V} {γ : ℝ} {g : ℕ → V} :
 
 /-! ### Kolmogorov widths -/
 
+private instance (n : ℕ) : Inhabited {W : Submodule ℝ V // Module.rank ℝ W ≤ n} :=
+  ⟨⟨⊥, by simp⟩⟩
+
 /-- The worst-case distances from `K` to the subspaces of rank at most `n` are bounded below
 by `0`. -/
 private theorem bddBelow_range_iSup_infDist (K : Set V) (n : ℕ) :
@@ -123,30 +126,27 @@ theorem kolmogorovWidth_le {K : Set V} {n : ℕ} {W : Submodule ℝ V} (hW : Mod
 /-- A lower bound for every admissible worst-case distance is a lower bound for the width. -/
 theorem le_kolmogorovWidth {K : Set V} {n : ℕ} {c : ℝ}
     (h : ∀ W : Submodule ℝ V, Module.rank ℝ W ≤ n →
-      c ≤ ⨆ v : K, infDist (v : V) (W : Set V)) : c ≤ kolmogorovWidth K n := by
-  have : Nonempty {W : Submodule ℝ V // Module.rank ℝ W ≤ n} := ⟨⟨⊥, by simp⟩⟩
-  exact le_ciInf fun W ↦ h W.val W.prop
+      c ≤ ⨆ v : K, infDist (v : V) (W : Set V)) : c ≤ kolmogorovWidth K n :=
+  le_ciInf fun W ↦ h W.val W.prop
 
 /-- If the width is less than `c`, some admissible subspace has worst-case distance less than
 `c`. -/
 theorem exists_lt_of_kolmogorovWidth_lt {K : Set V} {n : ℕ} {c : ℝ}
     (h : kolmogorovWidth K n < c) :
     ∃ W : Submodule ℝ V, Module.rank ℝ W ≤ n ∧ ⨆ v : K, infDist (v : V) (W : Set V) < c := by
-  have : Nonempty {W : Submodule ℝ V // Module.rank ℝ W ≤ n} := ⟨⟨⊥, by simp⟩⟩
   obtain ⟨W, hW⟩ := exists_lt_of_ciInf_lt h
   exact ⟨W.val, W.prop, hW⟩
 
 /-- The Kolmogorov widths are nonincreasing in `n`. -/
-theorem antitone_kolmogorovWidth (K : Set V) : Antitone (kolmogorovWidth K) := fun m n hmn ↦ by
-  have : Nonempty {W : Submodule ℝ V // Module.rank ℝ W ≤ m} := ⟨⟨⊥, by simp⟩⟩
-  exact le_ciInf fun W ↦ kolmogorovWidth_le (W.prop.trans (by exact_mod_cast hmn))
+theorem antitone_kolmogorovWidth (K : Set V) : Antitone (kolmogorovWidth K) := fun _ _ hmn ↦
+  le_kolmogorovWidth fun _ hW ↦ kolmogorovWidth_le (hW.trans (by exact_mod_cast hmn))
 
 /-- The `0`-width of `K` is the supremum of the norms on `K`. -/
 theorem kolmogorovWidth_zero (K : Set V) : kolmogorovWidth K 0 = ⨆ v : K, ‖(v : V)‖ := by
   have hW (W : {W : Submodule ℝ V // Module.rank ℝ W ≤ (0 : ℕ)}) : W.val = ⊥ :=
     Submodule.rank_eq_zero.1 (by simpa using W.prop)
   have : Unique {W : Submodule ℝ V // Module.rank ℝ W ≤ (0 : ℕ)} :=
-    ⟨⟨⟨⊥, by simp⟩⟩, fun W ↦ Subtype.ext (hW W)⟩
+    ⟨inferInstance, fun W ↦ Subtype.ext ((hW W).trans (hW default).symm)⟩
   rw [kolmogorovWidth_def, ciInf_unique]
   simp [hW]
 
@@ -199,9 +199,8 @@ theorem greedySpace_zero (g : ℕ → V) : greedySpace g 0 = ⊥ := by
 /-- The greedy space `V_(n+1)` is `V_n` with `g n` adjoined. -/
 theorem greedySpace_succ (g : ℕ → V) (n : ℕ) :
     greedySpace g (n + 1) = greedySpace g n ⊔ Submodule.span ℝ {g n} := by
-  rw [greedySpace_def, greedySpace_def, ← Order.succ_eq_add_one, Order.Iio_succ_eq_insert,
-    image_insert_eq,
-    Submodule.span_insert, sup_comm]
+  simp only [greedySpace_def, ← Order.succ_eq_add_one, Order.Iio_succ_eq_insert,
+    image_insert_eq, Submodule.span_insert, sup_comm]
 
 /-- The greedy space `V_n` has rank at most `n`. -/
 theorem rank_greedySpace_le (g : ℕ → V) (n : ℕ) : Module.rank ℝ (greedySpace g n) ≤ n := by
@@ -270,6 +269,6 @@ theorem exists_isWeakGreedy {K : Set V} (hK : IsCompact K) (hne : K.Nonempty) {�
     rw [greedyError_def, hW]
     exact ciSup_le fun v ↦ hnext (W n) v.prop
   rw [hW]
-  nlinarith [greedyError_nonneg K (fun k ↦ next (W k)) n]
+  exact (mul_le_of_le_one_left (greedyError_nonneg _ _ n) hγ1).trans hσ
 
 end TauCeti
