@@ -454,6 +454,19 @@ noncomputable def unitaryOfInner (f : Pre E φ →ₗ[ℂ] G)
     unitaryOfInner f hf hd (tmul E φ x y) = f (Pre.ofTensor (x ⊗ₜ y)) :=
   unitaryOfInner_ofTensor f hf hd _
 
+/-- The inverse of `TauCeti.InteriorTensorProduct.unitaryOfInner f` sends `f t` back to `t`. -/
+@[simp] theorem unitaryOfInner_symm_apply (f : Pre E φ →ₗ[ℂ] G)
+    (hf : ∀ t t', inner A (f t) (f t') = inner A t t') (hd : DenseRange f) (t : E ⊗[ℂ] F) :
+    (unitaryOfInner f hf hd).symm (f (Pre.ofTensor t)) = ofTensor E φ t :=
+  (unitaryOfInner f hf hd).symm_apply_eq.2 (unitaryOfInner_ofTensor f hf hd t).symm
+
+/-- The inverse of `TauCeti.InteriorTensorProduct.unitaryOfInner f` on images of elementary
+tensors. -/
+theorem unitaryOfInner_symm_tmul (f : Pre E φ →ₗ[ℂ] G)
+    (hf : ∀ t t', inner A (f t) (f t') = inner A t t') (hd : DenseRange f) (x : E) (y : F) :
+    (unitaryOfInner f hf hd).symm (f (Pre.ofTensor (x ⊗ₜ y))) = tmul E φ x y :=
+  unitaryOfInner_symm_apply f hf hd _
+
 end Unitary
 
 end InteriorTensorProduct
