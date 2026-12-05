@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Analysis.Complex.IntegerCompl
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
@@ -97,11 +97,10 @@ def besselY (ν z : ℂ) : ℂ :=
   else (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π)
 
 /-- Off the integers, `Y_ν(z) = (J_ν(z) cos νπ − J_{−ν}(z)) / sin νπ` (DLMF 10.2.3). -/
-theorem besselY_eq_div_sin {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (z : ℂ) :
+theorem besselY_eq_div_sin {ν : ℂ} (hν : ν ∈ integerComplement) (z : ℂ) :
     besselY ν z = (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π) := by
   rw [besselY, ite_eq_right]
-  rintro ⟨n, rfl⟩
-  exact hν n rfl
+  exact hν
 
 /-- At an integer order, `Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})`
 (DLMF 10.2.4). -/
@@ -125,7 +124,7 @@ theorem besselY_zero_right (ν : ℂ) : besselY ν 0 = 0 := by
     simp [besselY_intCast, deriv_besselJ_left_zero]
   · push Not at hν
     have h₀ : ν ≠ 0 := fun h => hν 0 (by simp [h])
-    simp [besselY_eq_div_sin (fun n h => hν n h.symm), besselJ_zero, h₀]
+    simp [besselY_eq_div_sin (not_exists.mpr hν), besselJ_zero, h₀]
 
 /-- The derivative of `μ ↦ sin μπ`, the denominator of DLMF 10.2.3. -/
 private theorem hasDerivAt_sin_mul_pi (x : ℂ) :
@@ -165,7 +164,8 @@ private theorem besselY_eventuallyEq_dslope_div_dslope {z : ℂ} (hz : z ≠ 0) 
     field_simp
     linear_combination (deriv J (-n)) * hcos
   · -- Away from `n`, the ball contains no integer, and the slopes cancel the factor `ν - n`.
-    rw [besselY_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne), dslope_of_ne _ hne,
+    rw [besselY_eq_div_sin (not_exists.mpr fun n h =>
+      TauCeti.ne_intCast_of_mem_ball hν hne n h.symm), dslope_of_ne _ hne,
       dslope_of_ne _ hne]
     simp only [slope_def_field, hfn, hsn, sub_zero]
     exact (div_div_div_cancel_right₀ (sub_ne_zero.mpr hne) _ _).symm
@@ -190,8 +190,8 @@ theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
     exact mul_ne_zero (zpow_ne_zero _ (by norm_num)) (ofReal_ne_zero.mpr Real.pi_ne_zero)
   · refine DifferentiableAt.congr_of_eventuallyEq ((hf ν₀).div (hs ν₀) hs₀) ?_
     filter_upwards [(hs ν₀).continuousAt.eventually_ne hs₀] with ν hν
-    refine besselY_eq_div_sin (fun m hm => hν ?_) z
-    rw [hm, sin_int_mul_pi]
+    refine besselY_eq_div_sin (not_exists.mpr fun m hm => hν ?_) z
+    rw [← hm, sin_int_mul_pi]
 
 /-- For `z ≠ 0`, the quotient DLMF 10.2.3 tends to `Y_n(z)` as the order tends to an integer
 `n`. -/
@@ -202,7 +202,8 @@ theorem tendsto_besselY_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
     nhdsWithin_le_nhds).congr' ?_
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
     self_mem_nhdsWithin] with ν hν hne
-  exact besselY_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne) z
+  exact besselY_eq_div_sin (not_exists.mpr fun n h =>
+    TauCeti.ne_intCast_of_mem_ball hν hne n h.symm) z
 
 /-- `Y_ν` is holomorphic on the slit plane, for every order `ν`. -/
 theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPlane := by
@@ -213,7 +214,7 @@ theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPl
     exact ((analyticOnNhd_deriv_besselJ_left _ z hz).add
       (analyticAt_const.mul (analyticOnNhd_deriv_besselJ_left _ z hz))).div_const
   · push Not at hν
-    rw [funext (besselY_eq_div_sin fun n h => hν n h.symm)]
+    rw [funext (besselY_eq_div_sin (not_exists.mpr hν))]
     intro z hz
     exact (((analyticAt_besselJ ν hz).mul analyticAt_const).sub
       (analyticAt_besselJ (-ν) hz)).div_const
@@ -232,16 +233,15 @@ theorem besselY_sub_one_add_besselY_add_one (ν z : ℂ) :
     dense_integerComplement
     ((hY.comp (continuous_sub_right 1)).add (hY.comp (continuous_id.add continuous_const)))
     (((continuous_const.mul continuous_id).div_const z).mul hY) fun ν hν' => ?_) ν
-  have hν : ∀ n : ℤ, ν ≠ n := fun n h => hν' ⟨n, h.symm⟩
-  have hνadd : ∀ n : ℤ, ν + 1 ≠ n := by
-    simpa [mem_integerComplement_iff, not_exists, ne_comm] using
+  have hνadd : ν + 1 ∈ integerComplement := by
+    simpa only [Int.cast_one] using
       (add_intCast_mem_integerComplement (x := ν) 1).mpr hν'
-  have hνsub : ∀ n : ℤ, ν - 1 ≠ n := by
-    simpa [mem_integerComplement_iff, not_exists, ne_comm, sub_eq_add_neg] using
+  have hνsub : ν - 1 ∈ integerComplement := by
+    simpa only [Int.cast_neg, Int.cast_one, sub_eq_add_neg] using
       (add_intCast_mem_integerComplement (x := ν) (-1)).mpr hν'
   have hJ₁ := besselJ_sub_one_add_besselJ_add_one ν hz
   have hJ₂ := besselJ_sub_one_add_besselJ_add_one (-ν) hz
-  simp only [besselY_eq_div_sin hν, besselY_eq_div_sin hνsub,
+  simp only [besselY_eq_div_sin hν', besselY_eq_div_sin hνsub,
     besselY_eq_div_sin hνadd, sub_mul, add_mul, one_mul, cos_sub_pi,
     cos_add_pi, sin_sub_pi, sin_add_pi, neg_sub', sub_neg_eq_add, neg_add']
   linear_combination (cos (ν * π) / sin (ν * π)) * hJ₁ + (1 / sin (ν * π)) * hJ₂
@@ -272,11 +272,9 @@ theorem hasDerivAt_besselY (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   · obtain ⟨n, rfl⟩ := hν
     exact hasDerivAt_besselY_intCast n hz
   · push Not at hν
-    have hν' : ∀ n : ℤ, ν ≠ n := fun n h => hν n h.symm
-    have hνadd : ∀ n : ℤ, ν + 1 ≠ n := by
-      simpa [mem_integerComplement_iff, not_exists, ne_comm] using
-        (add_intCast_mem_integerComplement (x := ν) 1).mpr
-          (by simpa only [mem_integerComplement_iff, not_exists] using hν)
+    have hν' : ν ∈ integerComplement := not_exists.mpr hν
+    have hνadd : ν + 1 ∈ integerComplement := by
+      simpa only [Int.cast_one] using (add_intCast_mem_integerComplement 1).mpr hν'
     refine ((((hasDerivAt_besselJ ν hz).mul_const (cos (ν * π))).sub
       (hasDerivAt_besselJ' (-ν) hz)).div_const (sin (ν * π))).congr_deriv ?_
       |>.congr_of_eventuallyEq (Eventually.of_forall (besselY_eq_div_sin hν'))
@@ -330,15 +328,14 @@ theorem besselJ_add_one_mul_besselY_sub (ν z : ℂ) :
     (((hJ.continuous.comp (continuous_id.add continuous_const)).mul hY.continuous).sub
       (hJ.continuous.mul (hY.continuous.comp (continuous_id.add continuous_const))))
     continuous_const fun ν hν' => ?_) ν
-  have hν : ∀ n : ℤ, ν ≠ n := fun n h => hν' ⟨n, h.symm⟩
-  have hνadd : ∀ n : ℤ, ν + 1 ≠ n := by
-    simpa [mem_integerComplement_iff, not_exists, ne_comm] using
+  have hνadd : ν + 1 ∈ integerComplement := by
+    simpa only [Int.cast_one] using
       (add_intCast_mem_integerComplement (x := ν) 1).mpr hν'
   have hs : sin (ν * π) ≠ 0 := by
     rw [mul_comm]
     exact sin_pi_mul_ne_zero hν'
   have h := besselJ_mul_besselJ_neg_sub_one_add ν z
-  simp only [besselY_eq_div_sin hν, besselY_eq_div_sin hνadd, add_mul,
+  simp only [besselY_eq_div_sin hν', besselY_eq_div_sin hνadd, add_mul,
     one_mul, cos_add_pi, sin_add_pi, neg_add']
   calc _ = -(besselJ ν z * besselJ (-ν - 1) z + besselJ (ν + 1) z * besselJ (-ν) z) /
         sin (ν * π) := by ring
