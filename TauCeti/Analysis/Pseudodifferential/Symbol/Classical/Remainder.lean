@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 
 /-!
-# Remainders of classical symbols with finitely many nonzero terms
+# Remainders of classical symbols
+
+The remainder `a - ∑_{j<N} χ(ξ) a_{m-j}` after `N` terms is linear in the classical symbol `a`
+(`TauCeti.ClassicalSymbol.remainderLinearMap`).
 
 If every homogeneous term of a classical symbol `a` from index `K` on vanishes, then its remainder
 `a - ∑_{j<N} χ(ξ) a_{m-j}` after `N ≥ K` terms equals its remainder after `K` terms
@@ -71,5 +74,65 @@ theorem coefficient_remainder_ofContDiffHomogeneous
   rcases eq_or_ne ξ 0 with rfl | hξ
   · simp
   · simp [← coefficient_principal, coefficient_mk'_of_ne_zero _ _ _ hξ, sub_smul]
+
+/-! ### The remainders as linear maps -/
+
+section Linear
+
+variable (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ) (a b : ClassicalSymbol n V W m)
+  (c : ℂ)
+
+@[simp]
+theorem remainder_zero : (0 : ClassicalSymbol n V W m).remainder χ N = 0 :=
+  Symbol.ext <| funext fun p => by simp
+
+@[simp]
+theorem remainder_add : (a + b).remainder χ N = a.remainder χ N + b.remainder χ N :=
+  Symbol.ext <| funext fun p => by
+    simp only [coefficient_remainder, toSymbol_add, Symbol.coefficient_add, Pi.add_apply,
+      term_add, HomogeneousSymbol.coefficient_add, smul_add, Finset.sum_add_distrib]
+    abel
+
+@[simp]
+theorem remainder_smul : (c • a).remainder χ N = c • a.remainder χ N :=
+  Symbol.ext <| funext fun p => by
+    simp only [coefficient_remainder, toSymbol_smul, Symbol.coefficient_smul, Pi.smul_apply,
+      term_smul, HomogeneousSymbol.coefficient_smul, smul_sub, Finset.smul_sum, smul_comm c]
+
+@[simp]
+theorem remainder_neg : (-a).remainder χ N = -a.remainder χ N := by
+  rw [← neg_one_smul ℂ a, remainder_smul, neg_one_smul]
+
+@[simp]
+theorem remainder_sub : (a - b).remainder χ N = a.remainder χ N - b.remainder χ N := by
+  rw [sub_eq_add_neg a b, remainder_add, remainder_neg, sub_eq_add_neg (a.remainder χ N)]
+
+@[simp]
+theorem remainder_nsmul (k : ℕ) : (k • a).remainder χ N = k • a.remainder χ N := by
+  rw [← Nat.cast_smul_eq_nsmul ℂ k a, remainder_smul, Nat.cast_smul_eq_nsmul]
+
+@[simp]
+theorem remainder_zsmul (k : ℤ) : (k • a).remainder χ N = k • a.remainder χ N := by
+  rw [← Int.cast_smul_eq_zsmul ℂ k a, remainder_smul, Int.cast_smul_eq_zsmul]
+
+@[simp]
+theorem remainder_sum {ι : Type*} (s : Finset ι) (a : ι → ClassicalSymbol n V W m) :
+    (∑ i ∈ s, a i).remainder χ N = ∑ i ∈ s, (a i).remainder χ N :=
+  map_sum (AddMonoidHom.mk' (fun a : ClassicalSymbol n V W m => a.remainder χ N)
+    fun a b => remainder_add χ N a b) a s
+
+variable (n V W m) in
+/-- The remainder `a ↦ a - ∑_{j<N} χ(ξ) a_{m-j}` after `N` terms, as a linear map to the symbols
+of order `m - N`. -/
+def remainderLinearMap : ClassicalSymbol n V W m →ₗ[ℂ] Symbol n V W (m - N) where
+  toFun a := a.remainder χ N
+  map_add' a b := remainder_add χ N a b
+  map_smul' c a := remainder_smul χ N a c
+
+@[simp]
+theorem remainderLinearMap_apply : remainderLinearMap n V W m χ N a = a.remainder χ N :=
+  (rfl)
+
+end Linear
 
 end TauCeti.ClassicalSymbol
