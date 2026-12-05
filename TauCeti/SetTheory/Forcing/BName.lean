@@ -45,6 +45,8 @@ Heyting-valued universe over a frame.
   `TauCeti.Forcing.BName.eqVal_trans`: reflexivity, symmetry and transitivity of equality.
 * `TauCeti.Forcing.BName.memVal_congr_left`, `TauCeti.Forcing.BName.memVal_congr_right`:
   substitution of equals in either argument of membership.
+* `TauCeti.Forcing.BName.eqVal_congr`, `TauCeti.Forcing.BName.memVal_congr`: substitution of
+  equals in both arguments of equality and of membership.
 
 ## References
 
@@ -280,6 +282,24 @@ theorem memVal_congr_left (x y z : BName.{v, w} B) : eqVal x y ⊓ memVal x z �
 /-- Membership respects equality in its right argument: `⟦y = z⟧ ⊓ ⟦x ∈ y⟧ ≤ ⟦x ∈ z⟧`. -/
 theorem memVal_congr_right (x y z : BName.{v, w} B) : eqVal y z ⊓ memVal x y ≤ memVal x z :=
   eqVal_inf_memVal_le_of_forall fun _ _ ↦ eqVal_trans _ _ _
+
+/-- Equality respects equality in both arguments:
+`⟦x = x'⟧ ⊓ ⟦y = y'⟧ ⊓ ⟦x = y⟧ ≤ ⟦x' = y'⟧`. -/
+theorem eqVal_congr (x x' y y' : BName.{v, w} B) :
+    eqVal x x' ⊓ eqVal y y' ⊓ eqVal x y ≤ eqVal x' y' :=
+  calc eqVal x x' ⊓ eqVal y y' ⊓ eqVal x y
+      _ = eqVal x' x ⊓ eqVal x y ⊓ eqVal y y' := by rw [eqVal_comm x x', inf_right_comm]
+      _ ≤ eqVal x' y ⊓ eqVal y y' := inf_le_inf_right _ (eqVal_trans _ _ _)
+      _ ≤ eqVal x' y' := eqVal_trans _ _ _
+
+/-- Membership respects equality in both arguments:
+`⟦x = x'⟧ ⊓ ⟦y = y'⟧ ⊓ ⟦x ∈ y⟧ ≤ ⟦x' ∈ y'⟧`. -/
+theorem memVal_congr (x x' y y' : BName.{v, w} B) :
+    eqVal x x' ⊓ eqVal y y' ⊓ memVal x y ≤ memVal x' y' :=
+  calc eqVal x x' ⊓ eqVal y y' ⊓ memVal x y
+      _ = eqVal y y' ⊓ (eqVal x x' ⊓ memVal x y) := by rw [inf_comm (eqVal x x'), inf_assoc]
+      _ ≤ eqVal y y' ⊓ memVal x' y := inf_le_inf_left _ (memVal_congr_left _ _ _)
+      _ ≤ memVal x' y' := memVal_congr_right _ _ _
 
 end Frame
 
