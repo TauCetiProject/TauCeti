@@ -25,6 +25,8 @@ connected base all fibres of a covering have the same size, and coverings compos
 ## Main definitions
 
 * `SimpleGraph.Hom.IsCovering`: `f : G →g H` is a covering.
+* `SimpleGraph.Hom.IsCovering.fiberMapOfAdj`: the map between the fibres of a covering over
+  adjacent vertices sending a vertex to its unique neighbour in the other fibre.
 * `SimpleGraph.Hom.IsCovering.fiberEquivOfAdj`: the bijection between the fibres of a covering
   over adjacent vertices.
 
@@ -36,6 +38,8 @@ connected base all fibres of a covering have the same size, and coverings compos
 * `SimpleGraph.Hom.IsCovering.charpoly_dvd`: the characteristic polynomial of `A_H` divides that
   of `A_G`, over every commutative ring.
 * `SimpleGraph.Hom.IsCovering.exists_adj_of_adj`: edges of the base lift to the cover.
+* `SimpleGraph.Hom.IsCovering.eq_of_adj_of_adj`: a vertex of the cover has at most one neighbour
+  over each vertex of the base.
 * `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a connected graph has fibres
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
@@ -109,8 +113,7 @@ theorem adjMatrix_mulVec_comp [Fintype V] [Fintype W] [DecidableRel G.Adj] [Deci
     {R : Type*} [NonAssocSemiring R] (hf : f.IsCovering) {θ : R} {u : W → R}
     (hu : H.adjMatrix R *ᵥ u = θ • u) :
     G.adjMatrix R *ᵥ (u ∘ f) = θ • (u ∘ f) := by
-  rw [hf.adjMatrix_mulVec_comp_eq, hu]
-  rfl
+  rw [hf.adjMatrix_mulVec_comp_eq, hu, Pi.smul_comp]
 
 /-- **Spectrum containment.** The characteristic polynomial of the adjacency matrix of the base
 of a covering divides that of the cover, over every commutative ring: the spectrum of the base is
@@ -136,40 +139,51 @@ theorem exists_adj_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : V
     ∃ b, G.Adj a b ∧ f b = y :=
   (hf.2 a).surjOn (by simpa only [mem_neighborSet, ha] using hxy)
 
+/-- In a covering `f`, a vertex has at most one neighbour over each vertex of the base. -/
+theorem eq_of_adj_of_adj (hf : f.IsCovering) {a b b' : V} (hb : G.Adj a b) (hb' : G.Adj a b')
+    (h : f b = f b') : b = b' :=
+  (hf.2 a).injOn ((G.mem_neighborSet a b).2 hb) ((G.mem_neighborSet a b').2 hb') h
+
+/-- For a covering `f` and adjacent vertices `x`, `y` of the base, the map from the fibre over `x`
+to the fibre over `y` sending a vertex to its unique neighbour over `y`. -/
+noncomputable def fiberMapOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
+    f ⁻¹' {x} → f ⁻¹' {y} := fun a ↦
+  have h := hf.exists_adj_of_adj hxy (Set.mem_singleton_iff.1 (Set.mem_preimage.1 a.property))
+  ⟨h.choose, Set.mem_preimage.2 (Set.mem_singleton_iff.2 h.choose_spec.2)⟩
+
+/-- `fiberMapOfAdj` sends a vertex `a` over `x` to a neighbour of `a`. -/
+theorem adj_fiberMapOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) (a : f ⁻¹' {x}) :
+    G.Adj a (hf.fiberMapOfAdj hxy a) :=
+  (hf.exists_adj_of_adj hxy (Set.mem_singleton_iff.1 (Set.mem_preimage.1 a.property))).choose_spec.1
+
+/-- **Characterization of `fiberMapOfAdj`.** It sends a vertex `a` over `x` to the vertex `b`
+over `y` exactly when `a` and `b` are adjacent. -/
+theorem fiberMapOfAdj_eq_iff (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : f ⁻¹' {x}}
+    {b : f ⁻¹' {y}} : hf.fiberMapOfAdj hxy a = b ↔ G.Adj a b := by
+  refine ⟨fun h ↦ h ▸ hf.adj_fiberMapOfAdj hxy a, fun h ↦ Subtype.ext ?_⟩
+  have hb := Set.mem_singleton_iff.1 (Set.mem_preimage.1 b.property)
+  have hb' := Set.mem_singleton_iff.1 (Set.mem_preimage.1 (hf.fiberMapOfAdj hxy a).property)
+  exact hf.eq_of_adj_of_adj (hf.adj_fiberMapOfAdj hxy a) h (hb'.trans hb.symm)
+
 /-- For a covering `f` and adjacent vertices `x`, `y` of the base, the bijection between the fibres
 over `x` and over `y` sending a vertex over `x` to its unique neighbour over `y`. -/
 noncomputable def fiberEquivOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
-    f ⁻¹' {x} ≃ f ⁻¹' {y} :=
-  Equiv.ofBijective
-    (fun a ↦ ⟨(hf.exists_adj_of_adj hxy a.property).choose,
-      (hf.exists_adj_of_adj hxy a.property).choose_spec.2⟩)
-    ⟨fun a a' he ↦ by
-      have h₁ := (hf.exists_adj_of_adj hxy a.property).choose_spec.1
-      have h₂ := (hf.exists_adj_of_adj hxy a'.property).choose_spec.1
-      -- `he` says that `a` and `a'` have the same chosen neighbour over `y`.
-      have he' := congrArg Subtype.val he
-      dsimp only at he'
-      rw [← he'] at h₂
-      exact Subtype.ext ((hf.2 _).injOn h₁.symm h₂.symm
-        ((a.property : f a = x).trans (a'.property : f a' = x).symm)),
-    fun b ↦ by
-      obtain ⟨a, ha, hax⟩ := hf.exists_adj_of_adj hxy.symm b.property
-      have he := (hf.exists_adj_of_adj hxy hax).choose_spec
-      exact ⟨⟨a, hax⟩, Subtype.ext ((hf.2 a).injOn he.1 ha.symm
-        (he.2.trans (b.property : f b = y).symm))⟩⟩
+    f ⁻¹' {x} ≃ f ⁻¹' {y} where
+  toFun := hf.fiberMapOfAdj hxy
+  invFun := hf.fiberMapOfAdj hxy.symm
+  left_inv a := (hf.fiberMapOfAdj_eq_iff hxy.symm).2 (hf.adj_fiberMapOfAdj hxy a).symm
+  right_inv b := (hf.fiberMapOfAdj_eq_iff hxy).2 (hf.adj_fiberMapOfAdj hxy.symm b).symm
 
 /-- `fiberEquivOfAdj` sends a vertex `a` over `x` to a neighbour of `a`. -/
 theorem adj_fiberEquivOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) (a : f ⁻¹' {x}) :
     G.Adj a (hf.fiberEquivOfAdj hxy a) :=
-  (hf.exists_adj_of_adj hxy a.property).choose_spec.1
+  hf.adj_fiberMapOfAdj hxy a
 
 /-- **Characterization of `fiberEquivOfAdj`.** It sends a vertex `a` over `x` to the vertex `b`
 over `y` exactly when `a` and `b` are adjacent. -/
 theorem fiberEquivOfAdj_eq_iff (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : f ⁻¹' {x}}
-    {b : f ⁻¹' {y}} : hf.fiberEquivOfAdj hxy a = b ↔ G.Adj a b := by
-  refine ⟨fun h ↦ h ▸ hf.adj_fiberEquivOfAdj hxy a, fun h ↦ Subtype.ext ?_⟩
-  exact (hf.2 a).injOn (hf.adj_fiberEquivOfAdj hxy a) h
-    (((hf.fiberEquivOfAdj hxy a).property : f _ = y).trans (b.property : f b = y).symm)
+    {b : f ⁻¹' {y}} : hf.fiberEquivOfAdj hxy a = b ↔ G.Adj a b :=
+  hf.fiberMapOfAdj_eq_iff hxy
 
 /-- The fibres of a covering over adjacent vertices have the same size. -/
 theorem card_fiber_eq_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
