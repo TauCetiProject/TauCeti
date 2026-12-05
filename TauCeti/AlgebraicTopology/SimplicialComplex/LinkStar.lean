@@ -436,6 +436,14 @@ theorem map_closedStar {κ : Type*} [DecidableEq κ] (f : ι → κ)
     exact (K.isRelLowerSet_faces hη).2 (Finset.union_subset hρη hση)
       (hρne.mono Finset.subset_union_left)
 
+/-- An injective relabeling commutes with taking the closed star. This specialization is
+registered for `simp`; the general separation theorem is used explicitly. -/
+@[simp]
+theorem map_closedStar_of_injective {κ : Type*} [DecidableEq κ] (f : ι → κ)
+    (hf : Function.Injective f) :
+    (closedStar K σ).map f = closedStar (K.map f) (σ.image f) :=
+  map_closedStar f (fun _ _ _ _ hxy => hf hxy)
+
 omit [DecidableEq ι] in
 /-- An injective relabeling commutes with taking the deletion: a face contains the image of `σ`
 exactly when its unique preimage face contains `σ`. -/
