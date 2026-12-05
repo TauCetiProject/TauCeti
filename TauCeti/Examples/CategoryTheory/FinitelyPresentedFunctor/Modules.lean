@@ -7,7 +7,7 @@ module
 
 import TauCeti.Algebra.Category.FGModuleCat.RestrictedYoneda
 import TauCeti.Algebra.Category.ModuleCat.CartanMap.FiniteBiproducts
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.PrincipalIdealRing
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Hereditary
 import TauCeti.CategoryTheory.FinitelyPresentedFunctor.ProjectiveDimension
 
 /-!
