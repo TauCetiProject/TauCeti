@@ -83,6 +83,23 @@ variable {α : ℝ} {N k : ℕ} {q : I}
 /-- The defining formula of `tail`. -/
 theorem tail_def (N k : ℕ) (q : I) : tail N k q = Bin(N, q).real {m | k ≤ m} := (rfl)
 
+/-- The tail is monotone in the success probability: `monotone_binomial_tail` for `tail`. -/
+theorem monotone_tail (N k : ℕ) : Monotone (tail N k) :=
+  monotone_binomial_tail N k
+
+/-- The tail is antitone in the threshold: `antitone_binomial_tail` for `tail`. -/
+theorem antitone_tail (N : ℕ) (q : I) : Antitone fun k => tail N k q :=
+  antitone_binomial_tail N q
+
+/-- The tail is continuous in the success probability: `continuous_binomial_tail` for `tail`. -/
+theorem continuous_tail (N k : ℕ) : Continuous (tail N k) :=
+  continuous_binomial_tail N k
+
+/-- For `1 ≤ k ≤ N` the tail is strictly increasing in the success probability:
+`strictMono_binomial_tail` for `tail`. -/
+theorem strictMono_tail (hk : 1 ≤ k) (hkN : k ≤ N) : StrictMono (tail N k) :=
+  strictMono_binomial_tail hk hkN
+
 /-! ### The Clopper–Pearson lower bound -/
 
 /-- The **Clopper–Pearson lower bound** at level `α` after `k` successes in `N` trials: the
@@ -142,19 +159,19 @@ theorem tail_le_of_lt_cpLower (h : (q : ℝ) < cpLower α N k) : tail N k q ≤ 
   · rw [cpLower_def, he, Real.sSup_empty] at h
     exact absurd (unitInterval.nonneg q) (not_le.2 h)
   · obtain ⟨_, ⟨r, hr, rfl⟩, hqr⟩ := exists_lt_of_lt_csSup hne h
-    exact (monotone_binomial_tail N k (Subtype.coe_le_coe.1 hqr.le)).trans hr
+    exact (monotone_tail N k (Subtype.coe_le_coe.1 hqr.le)).trans hr
 
 /-- If even success probability zero gives a tail above `α`, the bound is `0`. -/
 theorem cpLower_eq_zero_of_lt_tail (h : α < tail N k 0) : cpLower α N k = 0 := by
   refine le_antisymm (Real.sSup_nonpos ?_) (cpLower_nonneg α N k)
   rintro _ ⟨q, hq, rfl⟩
-  exact absurd ((monotone_binomial_tail N k unitInterval.nonneg').trans hq) (not_le.2 h)
+  exact absurd ((monotone_tail N k unitInterval.nonneg').trans hq) (not_le.2 h)
 
 /-- When the tail at success probability zero is at most `α`, the supremum defining the
 Clopper–Pearson bound is attained. -/
 theorem tail_cpLower_le (h : tail N k 0 ≤ α) : tail N k (cpLowerUnitInterval α N k) ≤ α := by
   have hc : IsCompact (Subtype.val '' {q : I | tail N k q ≤ α}) :=
-    ((isClosed_le (continuous_binomial_tail N k) continuous_const).isCompact).image
+    ((isClosed_le (continuous_tail N k) continuous_const).isCompact).image
       continuous_subtypeVal
   obtain ⟨r, hr, hre⟩ := hc.sSup_mem ⟨_, 0, h, rfl⟩
   have : cpLowerUnitInterval α N k = r :=
@@ -164,14 +181,14 @@ theorem tail_cpLower_le (h : tail N k 0 ≤ α) : tail N k (cpLowerUnitInterval 
 /-- When the tail at success probability zero is at most `α`, the success probabilities below
 the Clopper–Pearson bound are exactly those whose tail is at most `α`. -/
 theorem le_cpLower_iff (h : tail N k 0 ≤ α) : (q : ℝ) ≤ cpLower α N k ↔ tail N k q ≤ α :=
-  ⟨fun hq => (monotone_binomial_tail N k (le_cpLowerUnitInterval_iff.2 hq)).trans
+  ⟨fun hq => (monotone_tail N k (le_cpLowerUnitInterval_iff.2 hq)).trans
     (tail_cpLower_le h), le_cpLower_of_tail_le⟩
 
 /-- The Clopper–Pearson bound is monotone in the number of successes. -/
 theorem monotone_cpLower (α : ℝ) (N : ℕ) : Monotone (cpLower α N) := fun _ _ h =>
   Real.sSup_le (by
     rintro _ ⟨q, hq, rfl⟩
-    exact le_cpLower_of_tail_le ((antitone_binomial_tail N q h).trans hq)) (cpLower_nonneg _ _ _)
+    exact le_cpLower_of_tail_le ((antitone_tail N q h).trans hq)) (cpLower_nonneg _ _ _)
 
 /-- At level `α ≥ 1` every success probability is admissible, and the bound is `1`. -/
 theorem cpLower_eq_one_of_one_le (hα : 1 ≤ α) (N k : ℕ) : cpLower α N k = 1 :=
@@ -195,8 +212,8 @@ theorem cpLower_eq_zero_of_nonpos (hα : α ≤ 0) (hkN : k ≤ N) : cpLower α 
   refine le_antisymm (Real.sSup_nonpos ?_) (cpLower_nonneg α N k)
   rintro _ ⟨q, hq, rfl⟩
   by_contra hpos
-  have hlt := (binomial_tail_prob_zero N hk).symm.trans_lt
-    (strictMono_binomial_tail hk hkN (unitInterval.coe_pos.1 (not_le.1 hpos)))
+  have hlt := ((tail_def N k 0).trans (binomial_tail_prob_zero N hk)).symm.trans_lt
+    (strictMono_tail hk hkN (unitInterval.coe_pos.1 (not_le.1 hpos)))
   exact absurd (hq.trans hα) (not_le.2 hlt)
 
 /-- For `1 ≤ k ≤ N` and `α ∈ [0, 1]` the tail at the Clopper–Pearson bound is exactly `α`. -/
@@ -208,10 +225,10 @@ theorem tail_cpLower (hk : 1 ≤ k) (hkN : k ≤ N) (hα₀ : 0 ≤ α) (hα₁ 
   have hα : α ∈ Icc (tail N k 0) (tail N k 1) := by
     simp only [tail_def, binomial_tail_prob_zero N hk, binomial_tail_prob_one hkN]
     exact ⟨hα₀, hα₁⟩
-  obtain ⟨r, hr⟩ := intermediate_value_univ 0 1 (continuous_binomial_tail N k) hα
+  obtain ⟨r, hr⟩ := intermediate_value_univ 0 1 (continuous_tail N k) hα
   have hrc : r ≤ cpLowerUnitInterval α N k :=
     le_cpLowerUnitInterval_iff.2 (le_cpLower_of_tail_le hr.le)
-  exact hr.symm.trans_le (monotone_binomial_tail N k hrc)
+  exact hr.symm.trans_le (monotone_tail N k hrc)
 
 /-- With no more than `N` successes and level `α < 1`, the bound is below `1`. -/
 theorem cpLower_lt_one (hα : α < 1) (hkN : k ≤ N) : cpLower α N k < 1 := by
@@ -238,7 +255,7 @@ theorem binomial_real_lt_cpLower_le (hα : 0 ≤ α) (N : ℕ) (p : I) :
   have hS : {k | (p : ℝ) < cpLower α N k} = {k | Nat.find hne ≤ k} :=
     ext fun _ => ⟨fun hm => Nat.find_min' hne hm,
       fun hm => (Nat.find_spec hne).trans_le (monotone_cpLower α N hm)⟩
-  rw [hS]
+  rw [hS, ← tail_def]
   exact tail_le_of_lt_cpLower (Nat.find_spec hne)
 
 /-- The Clopper–Pearson confidence set `{p | cpLower α N k ≤ p}` has coverage `1 - α`. -/
@@ -280,7 +297,7 @@ theorem cpLower_eq_quantile_betaMeasure (hα : α ∈ Ioo 0 1) (hk : 1 ≤ k) (h
     exact regularizedIncompleteBeta_inverse ha hb hα.1 hα.2
   refine le_antisymm ?_ (le_cpLower_of_tail_le hxα.le)
   refine (cpLowerUnitInterval_le_iff (q := ⟨x, hx.1.le, hx.2.le⟩)).1
-    ((strictMono_binomial_tail hk hkN).le_iff_le.1 ?_)
+    ((strictMono_tail hk hkN).le_iff_le.1 ?_)
   exact ((tail_cpLower hk hkN hα.1.le hα.2.le).trans hxα.symm).le
 
 /-- **All successes.** After `N ≥ 1` successes in `N` trials the bound is `α ^ (1 / N)`. -/
