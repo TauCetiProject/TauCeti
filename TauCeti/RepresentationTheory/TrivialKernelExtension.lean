@@ -122,13 +122,14 @@ lemma ρ_apply_of_hom_apply_eq_zero (g : G) {v : E.left} (hv : E.hom.hom v = 0) 
     E.left.ρ g v = v :=
   E.prop.2 g v hv
 
-/-- The kernel `T = ker π` of an extension, a `k`-submodule of `V` on which `G` acts trivially. -/
+/-- The kernel `T = ker π` of an extension, a `k`-submodule of `V` on which `G` acts trivially:
+the underlying submodule of the kernel `Representation.IntertwiningMap.ker` of `π`. -/
 def ker : Submodule k E.left :=
-  LinearMap.ker E.hom.hom.toLinearMap
+  E.hom.hom.ker.toSubmodule
 
 @[simp]
 lemma mem_ker {v : E.left} : v ∈ E.ker ↔ E.hom.hom v = 0 :=
-  LinearMap.mem_ker
+  Representation.IntertwiningMap.mem_ker _ _ _ v
 
 -- The `simp` normal form writes the source and target of `E.hom` as `E.left` and `M`.
 @[simp]
@@ -427,14 +428,6 @@ lemma homEquiv_symm_apply
     (φ : {φ : ker E.toTrivialKernelExtension →ₗ[k] ker E'.toTrivialKernelExtension //
       ∀ g m, φ (E.cocycle g m) = E'.cocycle g m}) :
     (homEquiv E E').symm φ = homOfKerMap φ.val φ.property := (rfl)
-
-lemma coe_homEquiv_id (E : SectionedExtension k H M) :
-    (homEquiv E E (𝟙 E)).val = LinearMap.id := by
-  simp
-
-lemma coe_homEquiv_comp (f : E ⟶ E') (g : E' ⟶ E'') :
-    (homEquiv E E'' (f ≫ g)).val = (homEquiv E' E'' g).val ∘ₗ (homEquiv E E' f).val := by
-  simp
 
 variable (H M)
 
