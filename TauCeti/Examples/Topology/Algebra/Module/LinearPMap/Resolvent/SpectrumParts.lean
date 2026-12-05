@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Analysis.Normed.Operator.Resolvent.SpectrumParts
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
 
 /-!
 # The parts of the spectrum of the zero operator on `ℂ`

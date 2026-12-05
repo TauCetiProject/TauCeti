@@ -11,11 +11,13 @@ public import TauCeti.Analysis.Normed.Operator.Resolvent.SpectrumParts
 /-!
 # Residual spectrum and the adjoint
 
-For a densely defined partial linear map `A` on a Hilbert space, a point `z` of the residual
-spectrum gives an eigenvalue `conj z` of the adjoint `A†`
-(`LinearPMap.conj_mem_pointSpectrum_adjoint_of_mem_residualSpectrum`): a nonzero vector
-orthogonal to the range of the shift `z • I - A` is an eigenvector of `A†` for `conj z`
-(`LinearPMap.forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq`).
+For a densely defined partial linear map `A` on a Hilbert space, `conj z` is an eigenvalue of the
+adjoint `A†` exactly when the shift `z • I - A` does not have dense range
+(`LinearPMap.conj_mem_pointSpectrum_adjoint_iff_not_denseRange`): the eigenvectors of `A†` for
+`conj z` are the vectors orthogonal to the range of the shift
+(`LinearPMap.denseRange_smul_sub_iff`). In particular a point `z` of the residual spectrum gives
+an eigenvalue `conj z` of `A†`
+(`LinearPMap.conj_mem_pointSpectrum_adjoint_of_mem_residualSpectrum`).
 
 For a self-adjoint `A` the spectrum is real (`IsSelfAdjoint.spectrum_subset_im_eq_zero`), so a
 point of the residual spectrum would be an eigenvalue of `A` itself. Hence the residual spectrum
@@ -38,24 +40,20 @@ namespace LinearPMap
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
   {A : E →ₗ.[𝕜] E} {z : 𝕜}
 
+/-- **Eigenvalues of the adjoint and dense range.** If `A` is densely defined, then `conj z` is an
+eigenvalue of the adjoint `A†` exactly when the shift `z • I - A` does not have dense range. -/
+theorem conj_mem_pointSpectrum_adjoint_iff_not_denseRange (hdense : Dense (A.domain : Set E)) :
+    conj z ∈ A†.pointSpectrum ↔ ¬DenseRange fun x : A.domain ↦ z • (x : E) - A x := by
+  rw [denseRange_smul_sub_iff hdense, mem_pointSpectrum_iff_exists]
+  simp only [not_forall, exists_prop]
+  exact exists_congr fun _ ↦ and_comm
+
 /-- **Residual spectrum and the adjoint.** If `A` is densely defined and `z` is in its residual
 spectrum, then `conj z` is an eigenvalue of the adjoint `A†`. -/
 theorem conj_mem_pointSpectrum_adjoint_of_mem_residualSpectrum
     (hdense : Dense (A.domain : Set E)) (hz : z ∈ A.residualSpectrum) :
-    conj z ∈ A†.pointSpectrum := by
-  let L : A.domain →ₗ[𝕜] E := z • A.domain.subtype - A.toFun
-  have hL : ⇑L = fun x : A.domain ↦ z • (x : E) - A x := rfl
-  have hnd : (LinearMap.range L).topologicalClosure ≠ ⊤ := fun h ↦
-    (mem_residualSpectrum_iff.1 hz).2 <| by
-      rw [← hL, DenseRange, ← LinearMap.coe_range,
-        Submodule.dense_iff_topologicalClosure_eq_top]
-      exact h
-  rw [Ne, Submodule.topologicalClosure_eq_top_iff] at hnd
-  obtain ⟨y, hy, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hnd
-  have horth : ∀ x : A.domain, ⟪y, z • (x : E) - A x⟫_𝕜 = 0 := fun x ↦
-    Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self L x) hy
-  obtain ⟨hyd, hAy⟩ := (forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hdense).1 horth
-  exact mem_pointSpectrum_iff_exists.2 ⟨⟨y, hyd⟩, hy0, hAy⟩
+    conj z ∈ A†.pointSpectrum :=
+  (conj_mem_pointSpectrum_adjoint_iff_not_denseRange hdense).2 (mem_residualSpectrum_iff.1 hz).2
 
 end LinearPMap
 
