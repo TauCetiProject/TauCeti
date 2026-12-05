@@ -27,6 +27,7 @@ leading digit. Thus a significand `M` at exponent `e` denotes `M * β ^ (e - p +
 Using the binade bounds for `Int.log`, `isLeast_exponent` identifies the least
 valid exponent of a nonzero format number, and `abs_integralSignificand_lt_iff`
 characterizes subnormal magnitudes by a bound on the canonical significand.
+The IEEE 754 formats `binary32` and `binary64` are instances.
 
 ## References
 
@@ -34,6 +35,8 @@ characterizes subnormal magnitudes by a bound on the canonical significand.
   pp. 16–19 (formats, subnormal numbers, and extremal values).
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1996, §2.1, pp. 40–41.
   His exponent convention uses significands in `[1/β, 1)` instead.
+* J.-M. Muller et al., op. cit., p. 18 and Table 3.1, p. 49 (the binary32 and binary64
+  parameters).
 -/
 
 public section
@@ -508,6 +511,34 @@ whose canonical significands have magnitude below `F.radix ^ (F.precision - 1)`.
   · intro h
     rw [F.exponent_eq_emin_of_abs_lt_minNormal h0 h]
     exact h
+
+/-- The IEEE 754 binary32 format: radix `2`, precision `24`, exponents from `-126` to `127`. -/
+def binary32 : FloatingPointFormat :=
+  ⟨2, 24, -126, 127, le_rfl, by norm_num, by norm_num⟩
+
+/-- The IEEE 754 binary64 format: radix `2`, precision `53`, exponents from `-1022` to `1023`. -/
+def binary64 : FloatingPointFormat :=
+  ⟨2, 53, -1022, 1023, le_rfl, by norm_num, by norm_num⟩
+
+/-- The parameters of binary32. -/
+@[simp] theorem binary32_radix : binary32.radix = 2 := (rfl)
+@[simp, inherit_doc binary32_radix] theorem binary32_precision : binary32.precision = 24 := (rfl)
+@[simp, inherit_doc binary32_radix] theorem binary32_emin : binary32.emin = -126 := (rfl)
+@[simp, inherit_doc binary32_radix] theorem binary32_emax : binary32.emax = 127 := (rfl)
+
+/-- The parameters of binary64. -/
+@[simp] theorem binary64_radix : binary64.radix = 2 := (rfl)
+@[simp, inherit_doc binary64_radix] theorem binary64_precision : binary64.precision = 53 := (rfl)
+@[simp, inherit_doc binary64_radix] theorem binary64_emin : binary64.emin = -1022 := (rfl)
+@[simp, inherit_doc binary64_radix] theorem binary64_emax : binary64.emax = 1023 := (rfl)
+
+/-- The least positive subnormal number of binary64 is `2 ^ (-1074)`. -/
+theorem binary64_spacing : binary64.spacing = 2 ^ (-1074 : ℤ) := by
+  norm_num [spacing_def]
+
+/-- The least positive subnormal number of binary32 is `2 ^ (-149)`. -/
+theorem binary32_spacing : binary32.spacing = 2 ^ (-149 : ℤ) := by
+  norm_num [spacing_def]
 
 end FloatingPointFormat
 
