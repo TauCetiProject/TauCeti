@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 
 /-!
@@ -22,7 +23,10 @@ For an effective Cartier divisor `D = V(I)` on a proper scheme over a field and 
 characteristic of `L|D` as the difference between those of `L` and `L ⊗ I`. If `Hⁿ(D, L|D)`
 vanishes, the identity holds with the Euler characteristics on `X` truncated below `n + 1` and
 the one on `D` truncated below `n`. When `D` is projective, Grothendieck vanishing gives this for
-every `n` above the dimension of `D`.
+every `n` above the dimension of `D`; for the structure sheaf of a divisor on a projective scheme
+of dimension at most `n + 1` this gives `χ(D, 𝒪_D) = χ(𝒪_X) - χ(𝒪_X(-D))`. Alternatively,
+vanishing of `Hⁿ(X, L ⊗ I)` allows truncation at `n`; for `n = 1` this computes
+`dim H⁰(D, L|D)`.
 
 ## References
 
@@ -89,5 +93,50 @@ theorem eulerCharBelow_sub_eulerCharBelow_mul_mk [IsProper (X ↘ Spec (.of k))]
   exact hI.eulerCharBelow_sub_eulerCharBelow_mul_mk_of_subsingleton_cohomology_restriction k
     (Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k
       ((InvertibleSheaf.pullback I.subschemeι).obj L).obj hdim)
+
+/-- **The Euler characteristic of the structure sheaf of a divisor.** For an effective Cartier
+divisor `D = V(I)` on a projective scheme over a field of dimension at most `n + 1`, the Euler
+characteristic of `𝒪_D` is `χ(𝒪_X) - χ(𝒪_X(-D))`, the ideal class being that of `𝒪_X(-D)`. -/
+theorem eulerCharBelow_one_subscheme [X.IsProjectiveOver k] (hI : I.IsEffectiveCartier) {n : ℕ}
+    (hdim : topologicalKrullDim X ≤ (n + 1 : ℕ)) :
+    LineBundleClass.eulerCharBelow k (1 : LineBundleClass I.subscheme) (n + 1) =
+      LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) (n + 2) -
+        LineBundleClass.eulerCharBelow k (LineBundleClass.mk hI.toInvertibleSheaf) (n + 2) := by
+  have hC : topologicalKrullDim I.subscheme < (n + 1 : ℕ) :=
+    (hI.topologicalKrullDim_subscheme_le (d := n) hdim).trans_lt
+      (WithBot.coe_lt_coe.mpr (ENat.natCast_lt_natCast.mpr n.lt_succ_self))
+  have : I.subscheme.IsProjectiveOver k :=
+    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
+  have h := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hC 1
+  rwa [one_mul, LineBundleClass.pullback_one, eq_comm] at h
+
+/-- **Euler characteristics along an effective Cartier divisor, ambient vanishing.** For an
+effective Cartier divisor `D = V(I)` on a proper scheme over a field and line bundles `L` and
+`M` with `M` in the class of the twist `L(-D) = L ⊗ I`, the Euler characteristics of `L` and `M`
+truncated at `n` differ by that of the restriction of `L` to `D`, provided `Hⁿ(X, M)` vanishes.
+For `n = 1` this computes `dim H⁰(D, L|_D)` when `H¹(X, L(-D)) = 0`. -/
+theorem eulerCharBelow_sub_eulerCharBelow_of_subsingleton [IsProper (X ↘ Spec (.of k))]
+    (hI : I.IsEffectiveCartier) {n : ℕ} {L M : InvertibleSheaf X}
+    (hM : LineBundleClass.mk M = LineBundleClass.mk L * LineBundleClass.mk hI.toInvertibleSheaf)
+    (hvan : Subsingleton (Cohomology M.obj n)) :
+    LineBundleClass.eulerCharBelow k (LineBundleClass.mk L) n -
+        LineBundleClass.eulerCharBelow k (LineBundleClass.mk M) n =
+      LineBundleClass.eulerCharBelow k
+        (LineBundleClass.pullback I.subschemeι (LineBundleClass.mk L)) n := by
+  let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
+  obtain ⟨f⟩ :=
+    LineBundleClass.mk_eq_mk_iff.mp (hM.trans (LineBundleClass.mk_tensorProduct _ _).symm)
+  let e := f ≪≫ InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
+    whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
+  have h := I.eulerCharBelow_sub_tensor_sheaf_of_subsingleton k E n
+    (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp
+      (finite_cohomology_of_isProper k M.obj i))
+    (fun i _ ↦ finite_cohomology_of_isProper k L.obj i)
+    ((subsingleton_cohomology_congr e n).mp hvan)
+  rw [LineBundleClass.pullback_mk, LineBundleClass.eulerCharBelow_mk,
+    LineBundleClass.eulerCharBelow_mk, LineBundleClass.eulerCharBelow_mk,
+    eulerCharBelow_congr k e n]
+  rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
+  exact h
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier

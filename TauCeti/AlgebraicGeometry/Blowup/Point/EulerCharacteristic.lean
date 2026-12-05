@@ -115,7 +115,7 @@ private theorem eulerCharBelow_exceptional_twist_sub_pred_of_ker_eq
     simp only [Nat.zero_add, Nat.cast_one, Ring.choose_one_right, neg_add_eq_sub]
   have h := I.isEffectiveCartier_comap_blowupToBase
     |>.eulerCharBelow_sub_eulerCharBelow_mul_mk_of_subsingleton_cohomology_restriction k hvan
-  rw [hχE, hL, Scheme.finrank_residueField_eq_residueDegree] at h
+  rw [hχE, hL, ← Scheme.residueDegree_over_eq_finrank] at h
   have hpred : pullback I.blowupToBase a * J[I] ^ (1 - m) =
       pullback I.blowupToBase a * J[I] ^ (-m) * J[I] := by
     rw [mul_assoc, ← zpow_add_one, neg_add_eq_sub]

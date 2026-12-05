@@ -18,12 +18,14 @@ linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
 the characteristic functions. On a real inner product space whose open sets are measurable
 (`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
-(`TauCeti.continuous_charFun_of_opensMeasurableSpace`). On the real line,
-the integral of `cos (t * x)` against a finite measure is the real part of its characteristic
-function at `t` (`TauCeti.integral_cos_mul_eq_re_charFun`), and the integral of
-`cos (t * (x - v))` is the real part of its characteristic function at `t` after rotation by the
-phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts support
-integral manipulations in characteristic-function formulas and positive-definiteness proofs.
+(`TauCeti.continuous_charFun_of_opensMeasurableSpace`). There, the integral of `cos ⟪x, t⟫`
+against a finite measure is the real part of its characteristic function at `t`
+(`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line, this reads
+`∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`), and the
+integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
+rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts
+support integral manipulations in characteristic-function formulas and positive-definiteness
+proofs.
 -/
 
 public section
@@ -99,6 +101,14 @@ theorem charFun_add_measure (ν : Measure E) [IsFiniteMeasure ν] (t : E) :
   simp only [charFun_apply]
   exact integral_add_measure (integrable_exp_inner_mul_I t) (integrable_exp_inner_mul_I t)
 
+/-- The integral of `cos ⟪x, t⟫` against a finite measure `μ` is the real part of the
+characteristic function of `μ` at `t`. -/
+theorem integral_cos_inner_eq_re_charFun (t : E) :
+    ∫ x, Real.cos ⟪x, t⟫ ∂μ = (charFun μ t).re := by
+  have hre := integral_re (integrable_exp_inner_mul_I (μ := μ) t)
+  simp only [RCLike.re_to_complex, exp_ofReal_mul_I_re] at hre
+  rw [charFun_apply, hre]
+
 end InnerProductSpace
 
 section Real
@@ -108,10 +118,7 @@ variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 /-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
 characteristic function of `μ` at `t`. -/
 theorem integral_cos_mul_eq_re_charFun (t : ℝ) : ∫ x, Real.cos (t * x) ∂μ = (charFun μ t).re := by
-  have h : Integrable (fun x : ℝ ↦ cexp (t * x * I)) μ := by
-    simpa [mul_comm] using integrable_exp_inner_mul_I (μ := μ) t
-  rw [charFun_apply_real, ← RCLike.re_eq_complex_re, ← integral_re h]
-  simp [Complex.exp_re]
+  simpa [mul_comm] using integral_cos_inner_eq_re_charFun (μ := μ) t
 
 /-- The integral of `cos (t * (x - v))` against a finite measure `μ` on `ℝ` is the real part of
 the characteristic function of `μ` at `t` after rotation by the phase `-t * v`. -/
