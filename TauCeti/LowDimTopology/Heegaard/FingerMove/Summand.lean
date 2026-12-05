@@ -9,13 +9,17 @@ public import TauCeti.LowDimTopology.Heegaard.FingerMove.Left
 public import TauCeti.LowDimTopology.Heegaard.Summand
 
 /-!
-# Finger moves, the classes `ε(x, y)` and the relative grading
+# Finger moves and the classes `ε(x, y)`
 
 A finger move (`TauCeti.HeegaardRegionSystem.fingerMove`) is an isotopy of an attaching curve, so
 it does not change the Heegaard Floer data attached to the old generators: their spin^c structures,
 read on the incidence data through the classes `ε(x, y)`
 (`TauCeti.HeegaardRegionSystem.epsilon`), and their relative Maslov grading
-(`TauCeti.HeegaardRegionSystem.relativeGrading`). This file proves both.
+(`TauCeti.HeegaardRegionSystem.relativeGrading`). This file proves the first. The second, which
+needs no `ε`-classes, is `TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove` in
+`TauCeti.LowDimTopology.Heegaard.FingerMove` and
+`TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove` in
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
 
 **Curve homology.** The finger cuts the `α`-arc starting at `a = P.alphaStart` into three arcs,
 through the new points `Sum.inr 0` and `Sum.inr 1`, and likewise the `β`-arc starting at
@@ -41,24 +45,12 @@ need not be onto, since a generator using a new point may represent a spin^c str
 generator represents: disjoint parallel curves on a torus have no generators at all, and a finger of
 the `α`-curve across the `β`-curve creates two.
 
-**Relative grading.** A domain of the new diagram between old generators is a transported domain
-(`TauCeti.HeegaardRegionSystem.isDomainBetween_fingerMove_iff`), with the Maslov index of the old
-one (`TauCeti.HeegaardRegionSystem.maslovIndex_fingerMove_fingerMoveDomain`) and the same
-multiplicities at the basepoints, which lie in old regions. So the relative grading of two old
-generators is unchanged modulo the periodic Maslov indices
-(`TauCeti.HeegaardRegionSystem.coe_relativeGrading_fingerMove`), and is unchanged as a rational
-number when the periodic domains have Maslov index zero at the source
-(`TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`). Only the normalization of the domains
-from a generator to itself in the old diagram is assumed.
-
 **Fingers across a `β`-arc having them on their left.** The move
 `TauCeti.HeegaardRegionSystem.leftFingerMove` has the same description of the domains between old
 generators (`TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_iff`) and of their Maslov
 indices, so it also preserves and reflects the `ε`-classes of old generators
-(`TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`) and their relative
-grading (`TauCeti.HeegaardRegionSystem.coe_relativeGrading_leftFingerMove`,
-`TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove`). Its subdivision of chains is not
-treated here.
+(`TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`). Its subdivision of
+chains is not treated here.
 
 ## Main definitions
 
@@ -78,18 +70,20 @@ treated here.
 * `TauCeti.HeegaardRegionSystem.epsilonClass_fingerMoveGenerator_eq_iff` and
   `TauCeti.HeegaardRegionSystem.epsilonClass_leftFingerMoveGenerator_eq_iff`: finger moves
   preserve and reflect lying in the same `ε`-class.
-* `TauCeti.HeegaardRegionSystem.coe_relativeGrading_fingerMove`,
-  `TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`,
-  `TauCeti.HeegaardRegionSystem.coe_relativeGrading_leftFingerMove` and
-  `TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove`: the relative grading of old
-  generators is unchanged.
+
+## Implementation notes
+
+The transport of `ε`-classes follows the one for stabilization in
+`TauCeti.LowDimTopology.Heegaard.Stabilization.Summand`
+(`TauCeti.HeegaardRegionSystem.stabilizeEpsilonClassEquiv`), with an embedding in place of an
+equivalence.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (the classes `ε(x, y)` and the
-  relative grading) and §7.3 (isotopy invariance).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (the classes `ε(x, y)`) and §7.3
+  (isotopy invariance).
 -/
 
 public section
@@ -316,97 +310,6 @@ theorem leftFingerMoveEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
   EpsilonClass.embedding_epsilonClass _ _ x
 
 end EpsilonClass
-
-section RelativeGrading
-
-variable [DecidableEq Point] [DecidableEq Region] [Fintype Point] [Fintype Region]
-  [Fintype Basepoint] {P : FingerPath Point} (hP : H.IsFingerPath P) {χ : Region → ℤ} {e : ℤ}
-
-/-- Under the normalization of
-`TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_eq` in the old diagram, a finger
-move does not change the relative grading of two old generators, modulo the periodic Maslov
-indices at the source. -/
-theorem coe_relativeGrading_fingerMove
-    (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
-      H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x)
-    (x y : H.Generator) :
-    ((H.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e) (H.fingerMoveGenerator hP x)
-        (H.fingerMoveGenerator hP y) : ℚ ⧸ H.periodicMaslovIndices χ x) =
-      H.relativeGrading χ x y := by
-  by_cases h : ∃ D, H.IsDomainBetween x y D
-  · obtain ⟨D, hD⟩ := h
-    -- The new grading is computed from a domain of the new diagram, which is a transport.
-    obtain ⟨D', hD', hgr⟩ := (H.fingerMove hP).exists_isDomainBetween_relativeGrading_eq
-      (χ := H.fingerMoveEuler P χ e) ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩
-    obtain ⟨hD'eq, hD'old⟩ := H.isDomainBetween_fingerMove_iff.mp hD'
-    rw [hgr, hD'eq, H.maslovIndex_fingerMove_fingerMoveDomain hP,
-      hD'old.coe_relativeGrading_eq hself]
-    simp
-  · simp only [not_exists] at h
-    rw [relativeGrading_of_forall_not_isDomainBetween h,
-      relativeGrading_of_forall_not_isDomainBetween fun D hD =>
-        h _ (H.isDomainBetween_fingerMove_iff.mp hD).2]
-
-/-- Under the normalization of
-`TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_eq` in the old diagram, a finger
-move does not change the relative grading of two old generators. -/
-theorem relativeGrading_fingerMove
-    (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
-      H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x)
-    {x : H.Generator} (hper : ∀ Q ∈ H.periodicDomains, H.maslovIndex χ x x Q = 0)
-    (y : H.Generator) :
-    (H.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e) (H.fingerMoveGenerator hP x)
-      (H.fingerMoveGenerator hP y) = H.relativeGrading χ x y := by
-  have h := QuotientAddGroup.eq_iff_sub_mem.mp
-    (H.coe_relativeGrading_fingerMove hP (e := e) hself x y)
-  rwa [periodicMaslovIndices_eq_bot_iff.mpr hper, AddSubgroup.mem_bot, sub_eq_zero] at h
-
-variable (hP' : H.reverseBeta.IsFingerPath P)
-
-/-- Under the normalization of
-`TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_eq` in the old diagram, a finger
-move across a `β`-arc having the finger on its left does not change the relative grading of two
-old generators, modulo the periodic Maslov indices at the source. -/
-theorem coe_relativeGrading_leftFingerMove
-    (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
-      H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x)
-    (x y : H.Generator) :
-    ((H.leftFingerMove hP').relativeGrading (H.fingerMoveEuler P χ e)
-        (H.leftFingerMoveGenerator hP' x) (H.leftFingerMoveGenerator hP' y) :
-          ℚ ⧸ H.periodicMaslovIndices χ x) =
-      H.relativeGrading χ x y := by
-  by_cases h : ∃ D, H.IsDomainBetween x y D
-  · obtain ⟨D, hD⟩ := h
-    -- The new grading is computed from a domain of the new diagram, which is a transport.
-    obtain ⟨D', hD', hgr⟩ := (H.leftFingerMove hP').exists_isDomainBetween_relativeGrading_eq
-      (χ := H.fingerMoveEuler P χ e)
-      ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩
-    obtain ⟨hD'eq, hD'old⟩ := H.isDomainBetween_leftFingerMove_iff.mp hD'
-    rw [hgr, hD'eq, H.maslovIndex_leftFingerMove_fingerMoveDomain hP',
-      hD'old.coe_relativeGrading_eq hself]
-    simp
-  · simp only [not_exists] at h
-    rw [relativeGrading_of_forall_not_isDomainBetween h,
-      relativeGrading_of_forall_not_isDomainBetween fun D hD =>
-        h _ (H.isDomainBetween_leftFingerMove_iff.mp hD).2]
-
-/-- Under the normalization of
-`TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_eq` in the old diagram, a finger
-move across a `β`-arc having the finger on its left does not change the relative grading of two
-old generators. -/
-theorem relativeGrading_leftFingerMove
-    (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
-      H.maslovIndex χ x x E - 2 * ∑ z, (E (H.basepoint z) : ℚ) ∈ H.periodicMaslovIndices χ x)
-    {x : H.Generator} (hper : ∀ Q ∈ H.periodicDomains, H.maslovIndex χ x x Q = 0)
-    (y : H.Generator) :
-    (H.leftFingerMove hP').relativeGrading (H.fingerMoveEuler P χ e)
-      (H.leftFingerMoveGenerator hP' x) (H.leftFingerMoveGenerator hP' y) =
-        H.relativeGrading χ x y := by
-  have h := QuotientAddGroup.eq_iff_sub_mem.mp
-    (H.coe_relativeGrading_leftFingerMove hP' (e := e) hself x y)
-  rwa [periodicMaslovIndices_eq_bot_iff.mpr hper, AddSubgroup.mem_bot, sub_eq_zero] at h
-
-end RelativeGrading
 
 end HeegaardRegionSystem
 
