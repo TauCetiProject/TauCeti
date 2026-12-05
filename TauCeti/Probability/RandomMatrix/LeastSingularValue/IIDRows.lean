@@ -9,6 +9,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.LittlewoodOfford.Concentration
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.Net
 public import TauCeti.Probability.RandomMatrix.LeastSingularValue.PoorVectors
+import TauCeti.Probability.Independence.Matrix
 
 /-!
 # Poor and rich vectors for a deterministic matrix plus a matrix with i.i.d. rows
@@ -35,9 +36,6 @@ whose small ball probabilities lie in a fixed range, which is how the second bou
 
 ## Main results
 
-* `ProbabilityTheory.HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb`: if the random
-  vector `Y` has independent coordinates of law `ν`, then `P(|c + Y ⬝ u| ≤ s) ≤ p_{s,ν}(u)` for
-  every constant `c`.
 * `ProbabilityTheory.iIndepFun.measure_exists_norm_toEuclideanLin_add_lt_le`: the probability
   that `‖(M + X) v‖ < t` for some unit vector `v` with `p_{2 √N t, ν}(v) ≤ q` is at most `N q`.
 * `ProbabilityTheory.iIndepFun.measure_exists_mem_norm_toEuclideanLin_add_le_le`: if every
@@ -52,8 +50,10 @@ whose small ball probabilities lie in a fixed range, which is how the second bou
 Both bounds specialise the matrix statements
 `ProbabilityTheory.iIndepFun.measure_exists_mem_norm_toEuclideanLin_lt_le` (poor vectors) and
 `ProbabilityTheory.iIndepFun.measure_exists_mem_norm_toEuclideanLin_le_le` (Euclidean nets) to the
-rows of `M + X`. For the net bound, only the points of `V` within sup distance `β` of `S` are
-used: such a point `u` is close to some `v ∈ S`, the walks along `u` and `v` differ by at most
+rows of `M + X`, which are independent by `ProbabilityTheory.iIndepFun.row_add`; a single row
+is handled by `ProbabilityTheory.HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb`. For
+the net bound, only the points of `V` within sup distance `β` of `S` are used: such a point `u`
+is close to some `v ∈ S`, the walks along `u` and `v` differ by at most
 `T ∑ⱼ |uⱼ - vⱼ| ≤ T N β`, and so `p_{s,ν}(u) ≤ p_{r,ν}(v) ≤ q`.
 
 ## References
@@ -70,33 +70,7 @@ open scoped ENNReal NNReal Matrix.Norms.L2Operator
 namespace ProbabilityTheory
 
 variable {Ω n : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ν : Measure ℂ}
-
-/-- If the random vector `Y` has independent coordinates of law `ν`, then its scalar product
-with `u`, shifted by any constant `c`, lies in the closed disc of radius `s` about `0` with
-probability at most the small ball probability `p_{s,ν}(u)`. -/
-theorem HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb [Fintype n] {Y : Ω → n → ℂ}
-    (hY : HasLaw Y (Measure.pi fun _ : n ↦ ν) P) (c : ℂ) (u : n → ℂ) (s : ℝ) :
-    P {ω | ‖c + Y ω ⬝ᵥ u‖ ≤ s} ≤ smallBallProb ν u s := by
-  have hmeas : Measurable fun y : n → ℂ ↦ ∑ i, u i * y i := by fun_prop
-  have hpre : {ω | ‖c + Y ω ⬝ᵥ u‖ ≤ s} =
-      Y ⁻¹' ((fun y ↦ ∑ i, u i * y i) ⁻¹' closedBall (-c) s) := by
-    ext ω
-    simp [dotProduct, mul_comm, dist_eq_norm, add_comm]
-  rw [hpre, ← Measure.map_apply_of_aemeasurable hY.aemeasurable
-    (hmeas measurableSet_closedBall), hY.map_eq,
-    ← weightedSumLaw_apply _ _ measurableSet_closedBall]
-  exact measure_closedBall_le_smallBallProb _ _ _ _
-
-variable {X : Ω → Matrix n n ℂ}
-
-/-- The rows of a deterministic shift `M + X` of a random matrix `X` with independent rows are
-independent. -/
-private theorem iIndepFun.row_add (hind : iIndepFun (fun i ω ↦ (X ω).row i) P)
-    (M : Matrix n n ℂ) : iIndepFun (fun i ω ↦ (M + X ω).row i) P := by
-  simpa [row_add, Function.comp_def] using
-    hind.comp (fun i y ↦ M.row i + y) fun i ↦ measurable_const_add _
-
-variable [Fintype n] [DecidableEq n]
+  {X : Ω → Matrix n n ℂ} [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
 /-- The scalar product of row `i` of `M + X` with `u` is that of row `i` of `M`, a constant, plus
