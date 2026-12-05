@@ -193,6 +193,17 @@ theorem ofEnd_eq_iff {g : Module.End k V} {g' : Module.End k V'} :
     exact hP
   exact LinearMap.congr_fun hcomp x
 
+/-- Identity endomorphisms of finite-dimensional spaces of equal dimension have the same
+similarity class. -/
+theorem ofEnd_one_eq_ofEnd_one (h : finrank k V = finrank k V') :
+    ofEnd (1 : Module.End k V) = ofEnd (1 : Module.End k V') :=
+  ofEnd_eq_of_apply_eq (LinearEquiv.ofFinrankEq V V' h) fun _ ↦ rfl
+
+/-- The similarity class of `LinearMap.id` is the identity class `ofEnd 1`. -/
+@[simp]
+theorem ofEnd_id : ofEnd (LinearMap.id : Module.End k V) = ofEnd (1 : Module.End k V) :=
+  rfl
+
 /-- Endomorphisms of a zero-dimensional space all have the same class. -/
 theorem ofEnd_eq_of_finrank_eq_zero {g : Module.End k V} {g' : Module.End k V'}
     (h : finrank k V = 0) (h' : finrank k V' = 0) : ofEnd g = ofEnd g' := by

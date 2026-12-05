@@ -22,7 +22,9 @@ scaled at that point, as used in the theory of the theta functions of CM ellipti
 
 * A *normalised pointed lattice* `(Λ, t, a₁)` (`PeriodPair.IsNormalizedPointed`) is a lattice `Λ`,
   a point `t` of order two (`t ∉ Λ`, `2 t ∈ Λ`) and `a₁ ∈ ℂ` with `g₂(Λ) = 12 ℘(t)² - 4` and
-  `a₁² = 12 ℘(t)`. Since `℘'' = 6 ℘² - g₂ / 2`, the first condition says `℘''(t) = 2`.
+  `a₁² = 12 ℘(t)`. Since `℘'' = 6 ℘² - g₂ / 2`, the first condition says `℘''(t) = 2`, in the
+  form `3 ℘(t)² - g₂ / 4 = 1`
+  (`PeriodPair.IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four`).
 * A *CM point* `t` of `Λ` (`PeriodPair.IsCMPoint`) is a point of order two of a lattice stable
   under `ω` such that neither `ω t` nor `conj(ω) t` lies in `Λ`: for `d ≡ 7 mod 8` the prime `2`
   splits in `K`, and `t` is the point of order two that neither prime above `2` annihilates.
@@ -191,6 +193,11 @@ theorem IsNormalizedPointed.of_lattice_eq {L' : PeriodPair} (h : L.IsNormalizedP
   two_mul_mem := hL ▸ h.two_mul_mem
   g₂_eq := by rw [g₂, ← G_eq_of_lattice_eq hL, ← weierstrassP_eq_of_lattice_eq hL]; exact h.g₂_eq
   a₁_sq := by rw [← weierstrassP_eq_of_lattice_eq hL]; exact h.a₁_sq
+
+/-- For a normalised pointed lattice, `3 ℘ (t)² - g₂ / 4 = 1`, that is, `℘'' (t) = 2`. -/
+theorem IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four
+    (h : L.IsNormalizedPointed t a₁) : 3 * ℘[L] t ^ 2 - L.g₂ / 4 = 1 := by
+  linear_combination (-1 / 4 : ℂ) * h.g₂_eq
 
 /-- Being a CM point depends only on the lattice of the period pair. -/
 theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
