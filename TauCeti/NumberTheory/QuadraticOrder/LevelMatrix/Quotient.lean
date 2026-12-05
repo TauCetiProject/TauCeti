@@ -364,8 +364,9 @@ theorem unitPeriodMatrixHom_injective {a b : ℤ} (hd : discr a b < 0) {N : ℕ}
 /-- For a negative discriminant and `3 ≤ N`, the level-`N` image of the integral units has as
 many elements as the unit group itself. -/
 theorem card_unitPeriodMatrixSubgroup {a b : ℤ} (hd : discr a b < 0) {N : ℕ} (hN : 3 ≤ N) :
-    Nat.card (unitPeriodMatrixSubgroup a b N) = Nat.card (QuadraticAlgebra ℤ a b)ˣ :=
-  Nat.card_congr (MonoidHom.ofInjective (unitPeriodMatrixHom_injective hd hN)).toEquiv.symm
+    Nat.card (unitPeriodMatrixSubgroup a b N) = Nat.card (QuadraticAlgebra ℤ a b)ˣ := by
+  rw [unitPeriodMatrixSubgroup_def]
+  exact Nat.card_congr (MonoidHom.ofInjective (unitPeriodMatrixHom_injective hd hN)).toEquiv.symm
 
 /-- **The image of the integral units, explicitly.** When `discr a b ≤ 0`, a level-`N`
 multiplication matrix is the reduction of an integral unit exactly when it is the reduction of
@@ -376,6 +377,7 @@ theorem mem_unitPeriodMatrixSubgroup_iff_exists_norm_eq_one {a b : ℤ} (hd : di
     M ∈ unitPeriodMatrixSubgroup a b N ↔ ∃ s t : ℤ, t ^ 2 + b * t * s - a * s ^ 2 = 1 ∧
       ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) =
         !![((t + b * s : ℤ) : ZMod N), ((a * s : ℤ) : ZMod N); (s : ZMod N), (t : ZMod N)] := by
+  rw [mem_unitPeriodMatrixSubgroup_iff]
   constructor
   · rintro ⟨u, rfl⟩
     refine ⟨(u : QuadraticAlgebra ℤ a b).im, (u : QuadraticAlgebra ℤ a b).re, ?_,
@@ -422,8 +424,7 @@ theorem zpowers_neg_one_lt_unitPeriodMatrixSubgroup_iff {a b : ℤ} (hd : discr 
       let u : (QuadraticAlgebra ℤ a b)ˣ := Unitary.toUnits
         ⟨⟨-(b / 2), 1⟩, mem_unitary (by rw [norm_def]; linear_combination hn)⟩
       refine ⟨unitPeriodMatrixHom a b N u, ?_, ?_⟩
-      · exact (mem_unitPeriodMatrixSubgroup_iff_exists_norm_eq_one hd.le).mpr
-          ⟨1, -(b / 2), hn, by rw [coe_coe_unitPeriodMatrixHom]; simp [u]⟩
+      · exact mem_unitPeriodMatrixSubgroup_iff.mpr ⟨u, rfl⟩
       · rw [coe_coe_unitPeriodMatrixHom]
         simp [u]
     refine lt_of_le_of_ne (Subgroup.zpowers_le.mpr ⟨-1, by simp⟩) fun h ↦ ?_
