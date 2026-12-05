@@ -71,13 +71,6 @@ theorem sumAddProd_apply (z : EuclideanSpace ℝ (Fin 2)) :
     sumAddProd A B C D z = A (z 0) + B (z 1) + C (z 0) * D (z 1) :=
   (rfl)
 
-/-- `sumAddProd A B C D` is as smooth as the four functions. -/
-theorem contDiff_sumAddProd {n : WithTop ℕ∞} (hA : ContDiff ℝ n A) (hB : ContDiff ℝ n B)
-    (hC : ContDiff ℝ n C) (hD : ContDiff ℝ n D) : ContDiff ℝ n (sumAddProd A B C D) := by
-  have h0 := (EuclideanSpace.proj (0 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff (n := n)
-  have h1 := (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff (n := n)
-  exact ((hA.comp h0).add (hB.comp h1)).add ((hC.comp h0).mul (hD.comp h1))
-
 /-- `sumAddProd A B C D` is `C^n` at `z` when the four functions are `C^n` at the coordinates of
 `z`. -/
 theorem contDiffAt_sumAddProd {n : WithTop ℕ∞} {z : EuclideanSpace ℝ (Fin 2)}
@@ -88,6 +81,12 @@ theorem contDiffAt_sumAddProd {n : WithTop ℕ∞} {z : EuclideanSpace ℝ (Fin 
   have h1 := (EuclideanSpace.proj (1 : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ).contDiff
     (n := n) |>.contDiffAt (x := z)
   exact ((hA.comp z h0).add (hB.comp z h1)).add ((hC.comp z h0).mul (hD.comp z h1))
+
+/-- `sumAddProd A B C D` is as smooth as the four functions. -/
+theorem contDiff_sumAddProd {n : WithTop ℕ∞} (hA : ContDiff ℝ n A) (hB : ContDiff ℝ n B)
+    (hC : ContDiff ℝ n C) (hD : ContDiff ℝ n D) : ContDiff ℝ n (sumAddProd A B C D) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦
+    contDiffAt_sumAddProd hA.contDiffAt hB.contDiffAt hC.contDiffAt hD.contDiffAt
 
 /-- The basis vectors of the plane. -/
 private noncomputable abbrev e₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1

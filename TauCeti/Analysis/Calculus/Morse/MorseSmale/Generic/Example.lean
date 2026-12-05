@@ -176,6 +176,9 @@ private theorem deriv_deriv_potC : deriv (deriv potC) =
 private theorem deriv_potD : deriv potD = fun y ↦ 2 * y / (1 + y ^ 2) ^ 2 :=
   funext fun y ↦ (hasDerivAt_potD y).deriv
 
+private theorem deriv_sq_div_two : deriv (fun y : ℝ ↦ y ^ 2 / 2) = fun y ↦ y :=
+  funext fun y ↦ by simp
+
 private theorem deriv_deriv_potD :
     deriv (deriv potD) = fun y ↦ 2 * (1 - 3 * y ^ 2) / (1 + y ^ 2) ^ 3 := by
   rw [deriv_potD]
@@ -262,7 +265,7 @@ theorem fderiv_saddlePairPotential_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} 
   rw [saddlePairPotential_eq, fderiv_sumAddProd_eq_zero_iff z
     (contDiff_potA.differentiable one_ne_zero _) (by fun_prop)
     (contDiff_potC.differentiable one_ne_zero _) (contDiff_potD.differentiable one_ne_zero _),
-    deriv_potA, funext deriv_sq_div_two, deriv_potC, deriv_potD]
+    deriv_potA, deriv_sq_div_two, deriv_potC, deriv_potD]
   generalize z 0 = x
   generalize z 1 = y
   simp only [potC, potD]
@@ -274,17 +277,11 @@ theorem fderiv_saddlePairPotential_eq_zero_iff {z : EuclideanSpace ℝ (Fin 2)} 
     -- The two equations, cleared of denominators.
     have e1 : x * (x ^ 2 - 1) * (1 + 4 * (x - 1) ^ 2) ^ 2 * (1 + y ^ 2) +
         16 * (x - 1) * y ^ 2 * (1 + x ^ 2) = 0 := by
-      have := congrArg (· * ((1 + x ^ 2) * (1 + 4 * (x - 1) ^ 2) ^ 2 * (1 + y ^ 2))) h1
-      simp only [zero_mul] at this
-      rw [← this]
-      field_simp
-      ring
+      field_simp at h1
+      linear_combination h1
     have e2 : y * ((1 + y ^ 2) ^ 2 * (1 + 4 * (x - 1) ^ 2) - 4) = 0 := by
-      have := congrArg (· * ((1 + y ^ 2) ^ 2 * (1 + 4 * (x - 1) ^ 2))) h2
-      simp only [zero_mul] at this
-      rw [← this]
-      field_simp
-      ring
+      field_simp at h2
+      linear_combination h2
     rcases eq_or_ne y 0 with rfl | hy0
     · -- On the axis `y = 0`.
       have e1' : x * ((x - 1) * (x + 1)) = 0 := by
@@ -315,21 +312,6 @@ private theorem abs_potC_le (x : ℝ) : |-2 / (1 + 4 * (x - 1) ^ 2)| ≤ 2 :=
   abs_div_le_of_abs_le (one_add_four_mul_sq_pos x)
     (by rw [abs_neg, abs_two]; nlinarith [sq_nonneg (x - 1)])
 
-private theorem abs_deriv_potC_le (x : ℝ) :
-    |16 * (x - 1) / (1 + 4 * (x - 1) ^ 2) ^ 2| ≤ 4 := by
-  have h1 : 4 * (x - 1) ≤ 1 + 4 * (x - 1) ^ 2 := by nlinarith [sq_nonneg (2 * (x - 1) - 1)]
-  have h2 : -(4 * (x - 1)) ≤ 1 + 4 * (x - 1) ^ 2 := by nlinarith [sq_nonneg (2 * (x - 1) + 1)]
-  have h3 : 1 + 4 * (x - 1) ^ 2 ≤ (1 + 4 * (x - 1) ^ 2) ^ 2 := by
-    nlinarith [sq_nonneg (x - 1), sq_nonneg ((x - 1) ^ 2)]
-  exact abs_div_le_of_abs_le (by positivity) (abs_le.2 ⟨by linarith, by linarith⟩)
-
-private theorem abs_deriv_deriv_potC_le (x : ℝ) :
-    |16 * (1 - 12 * (x - 1) ^ 2) / (1 + 4 * (x - 1) ^ 2) ^ 3| ≤ 48 := by
-  have hu : 0 ≤ 4 * (x - 1) ^ 2 := by positivity
-  have h3 : 1 + 3 * (4 * (x - 1) ^ 2) ≤ (1 + 4 * (x - 1) ^ 2) ^ 3 := by
-    nlinarith [mul_nonneg hu hu, mul_nonneg hu (mul_nonneg hu hu)]
-  exact abs_div_le_of_abs_le (by positivity) (abs_le.2 ⟨by linarith, by linarith⟩)
-
 private theorem abs_potD_le (y : ℝ) : |y ^ 2 / (1 + y ^ 2)| ≤ 1 :=
   abs_div_le_of_abs_le (one_add_sq_pos y) (by rw [abs_of_nonneg (sq_nonneg y)]; linarith)
 
@@ -346,6 +328,21 @@ private theorem abs_deriv_deriv_potD_le (y : ℝ) :
     nlinarith [mul_nonneg hu hu, mul_nonneg hu (mul_nonneg hu hu)]
   exact abs_div_le_of_abs_le (by positivity) (abs_le.2 ⟨by linarith, by linarith⟩)
 
+/-- The bounds on `C'` and `C''` are the bounds on `D'` and `D''` at `2 (x - 1)`, rescaled. -/
+private theorem abs_deriv_potC_le (x : ℝ) :
+    |16 * (x - 1) / (1 + 4 * (x - 1) ^ 2) ^ 2| ≤ 4 := by
+  have h : 16 * (x - 1) / (1 + 4 * (x - 1) ^ 2) ^ 2 =
+      4 * (2 * (2 * (x - 1)) / (1 + (2 * (x - 1)) ^ 2) ^ 2) := by ring
+  rw [h, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+  linarith [abs_deriv_potD_le (2 * (x - 1))]
+
+private theorem abs_deriv_deriv_potC_le (x : ℝ) :
+    |16 * (1 - 12 * (x - 1) ^ 2) / (1 + 4 * (x - 1) ^ 2) ^ 3| ≤ 48 := by
+  have h : 16 * (1 - 12 * (x - 1) ^ 2) / (1 + 4 * (x - 1) ^ 2) ^ 3 =
+      8 * (2 * (1 - 3 * (2 * (x - 1)) ^ 2) / (1 + (2 * (x - 1)) ^ 2) ^ 3) := by ring
+  rw [h, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 8)]
+  linarith [abs_deriv_deriv_potD_le (2 * (x - 1))]
+
 /-- **The gradient is Lipschitz.** -/
 theorem lipschitzWith_gradient_saddlePairPotential :
     LipschitzWith (2 * 51) (∇ saddlePairPotential) := by
@@ -356,10 +353,10 @@ theorem lipschitzWith_gradient_saddlePairPotential :
   · rw [deriv_deriv_potA, deriv_deriv_potC]
     exact (abs_add_mul_le (abs_deriv_deriv_potA_le x) (abs_deriv_deriv_potC_le x)
       (abs_potD_le y)).trans (by norm_num)
-  · rw [deriv_potC, deriv_potD, ← zero_add (_ * _)]
-    exact (abs_add_mul_le (abs_zero.le) (abs_deriv_potC_le x)
-      (abs_deriv_potD_le y)).trans (by norm_num)
-  · rw [deriv_deriv_sq_div_two, deriv_deriv_potD]
+  · rw [deriv_potC, deriv_potD, abs_mul]
+    exact (mul_le_mul (abs_deriv_potC_le x) (abs_deriv_potD_le y) (abs_nonneg _)
+      (by norm_num)).trans (by norm_num)
+  · rw [deriv_sq_div_two, deriv_id'', deriv_deriv_potD]
     exact (abs_add_mul_le (abs_one.le) (abs_potC_le x)
       (abs_deriv_deriv_potD_le y)).trans (by norm_num)
 
@@ -383,7 +380,7 @@ private theorem hessB_eq (z : EuclideanSpace ℝ (Fin 2)) :
 private theorem hessD_eq (z : EuclideanSpace ℝ (Fin 2)) :
     deriv (deriv fun y : ℝ ↦ y ^ 2 / 2) (z 1) + potC (z 0) * deriv (deriv potD) (z 1) =
       1 + -2 / (1 + 4 * (z 0 - 1) ^ 2) * (2 * (1 - 3 * z 1 ^ 2) / (1 + z 1 ^ 2) ^ 3) := by
-  rw [deriv_deriv_sq_div_two, deriv_deriv_potD, potC]
+  rw [deriv_sq_div_two, deriv_id'', deriv_deriv_potD, potC]
 
 /-- **The critical points are nondegenerate.** -/
 theorem isNondegenerateCriticalPoint_saddlePairPotential {z : EuclideanSpace ℝ (Fin 2)}
@@ -537,8 +534,8 @@ private theorem tendsto_connX_atTop : Tendsto connX atTop (𝓝 1) := by
     continuousAt_const.div (continuousAt_id.add (by fun_prop)) (by rw [h4]; norm_num)
   have h := hc.tendsto.comp hexp
   rw [h4] at h
-  norm_num at h
-  exact h
+  unfold connX
+  simpa [Function.comp_def] using h
 
 /-- **The saddle connection.** The point `(2 / (1 + √5), 0)` lies on a trajectory from the saddle
 `(0, 0)` to the saddle `(1, 0)`. -/
