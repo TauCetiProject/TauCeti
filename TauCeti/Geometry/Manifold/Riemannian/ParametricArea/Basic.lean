@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariabl
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.NormDet
+import Mathlib.Analysis.Convex.Measure
 
 /-!
 # Parametric area and Dirichlet energy
@@ -16,6 +17,11 @@ import TauCeti.Analysis.InnerProductSpace.NormDet
 The parametric area of a map from a finite-dimensional Euclidean domain is the integral
 of the Riemannian Jacobian. Its Dirichlet energy density is half the squared Frobenius
 norm of its manifold derivative. In dimension two area is at most energy.
+
+The area of a piecewise map splits across a measurable set with null frontier
+(`parametricAreaOn_piecewise_of_null_frontier`). A bound on the derivative in one
+unit direction and a uniform bound on all unit directions give a directional area
+estimate (`parametricAreaOn_le_mul_volume_of_directional_bound`).
 
 ## References
 
@@ -28,8 +34,8 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory Set
-open scoped Bundle ENNReal InnerProductSpace Manifold
+open Bundle Filter MeasureTheory Metric Set
+open scoped Bundle ENNReal InnerProductSpace Manifold NNReal Topology
 
 namespace TauCeti
 
@@ -149,6 +155,72 @@ theorem parametricAreaOn_union (f : F → M) {s t : Set F} (ht : MeasurableSet t
     (hst : Disjoint s t) :
     parametricAreaOn I f (s ∪ t) = parametricAreaOn I f s + parametricAreaOn I f t :=
   lintegral_union ht hst
+
+/-- Cutting a parameter set along a measurable set with null frontier gives the sum of the
+areas of the corresponding branches of the piecewise map. -/
+theorem parametricAreaOn_piecewise_of_null_frontier {t : Set F} (ht : MeasurableSet t)
+    (hnull : volume (frontier t) = 0) [∀ x, Decidable (x ∈ t)] (f g : F → M) (s : Set F) :
+    parametricAreaOn I (t.piecewise f g) s =
+      parametricAreaOn I f (t ∩ s) + parametricAreaOn I g (tᶜ ∩ s) := by
+  let b := stdOrthonormalBasis ℝ F
+  let d (u : F → M) (x : F) :=
+    ENNReal.ofReal (LinearMap.normDet (U := F) (mfderiv 𝓘(ℝ, F) I u x).toLinearMap)
+  have hd_congr {u w : F → M} {x : F} (h : u =ᶠ[𝓝 x] w) : d u x = d w x := by
+    simpa only [d, riemannianJacobian_eq_normDet b] using
+      congrArg ENNReal.ofReal (riemannianJacobian_congr_of_eventuallyEq b.toBasis h)
+  have hd : d (t.piecewise f g) =ᵐ[volume] t.piecewise (d f) (d g) := by
+    filter_upwards [compl_mem_ae_iff.mpr hnull] with x hx
+    rw [compl_frontier_eq_union_interior] at hx
+    rcases hx with hx | hx
+    · have heq : t.piecewise f g =ᶠ[𝓝 x] f := by
+        filter_upwards [isOpen_interior.mem_nhds hx] with y hy
+        exact piecewise_eq_of_mem _ _ _ (interior_subset hy)
+      rw [piecewise_eq_of_mem _ _ _ (interior_subset hx)]
+      exact hd_congr heq
+    · have heq : t.piecewise f g =ᶠ[𝓝 x] g := by
+        filter_upwards [isOpen_interior.mem_nhds hx] with y hy
+        exact piecewise_eq_of_notMem _ _ _ (interior_subset hy)
+      rw [piecewise_eq_of_notMem _ _ _ (interior_subset hx)]
+      exact hd_congr heq
+  simp only [parametricAreaOn_eq_lintegral (stdOrthonormalBasis ℝ F), riemannianJacobian_eq_normDet]
+  trans ∫⁻ x in s, t.piecewise (d f) (d g) x
+  · apply lintegral_congr_ae
+    filter_upwards [ae_mono (Measure.restrict_le_self (s := s)) hd] with x hx
+    exact hx
+  · rw [lintegral_piecewise ht.nullMeasurableSet,
+      Measure.restrict_restrict ht, Measure.restrict_restrict ht.compl]
+
+/-- Cutting the parameter set along a sphere gives the areas of the two piecewise branches. -/
+theorem parametricAreaOn_piecewise_closedBall (c : F) (r : ℝ)
+    [∀ x, Decidable (x ∈ closedBall c r)] (f g : F → M) (s : Set F) :
+    parametricAreaOn I ((closedBall c r).piecewise f g) s =
+      parametricAreaOn I f (closedBall c r ∩ s) +
+        parametricAreaOn I g ((closedBall c r)ᶜ ∩ s) :=
+  parametricAreaOn_piecewise_of_null_frontier measurableSet_closedBall
+    ((convex_closedBall c r).addHaar_frontier volume) f g s
+
+/-- Pointwise bounds for a unit-direction derivative and the full derivative bound the
+area by the directional bound times the full bound to the power of the remaining
+dimension, multiplied by the volume of the parameter set. -/
+theorem parametricAreaOn_le_mul_volume_of_directional_bound
+    {n : ℕ} (b : OrthonormalBasis (Fin (n + 1)) ℝ F) (f : F → M) {s : Set F} (hs : MeasurableSet s)
+    {A B : ℝ≥0} (hf : ∀ x ∈ s, ∃ v : F, ‖v‖ = 1 ∧
+      ‖mfderiv 𝓘(ℝ, F) I f x v‖ ≤ (A : ℝ) ∧
+      ∀ w : F, ‖w‖ = 1 → ‖mfderiv 𝓘(ℝ, F) I f x w‖ ≤ (B : ℝ)) :
+    parametricAreaOn I f s ≤ (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n * volume s := by
+  have hdim : Module.finrank ℝ F = n + 1 := by simpa using Module.finrank_eq_card_basis b.toBasis
+  simp only [parametricAreaOn_eq_lintegral b, riemannianJacobian_eq_normDet]
+  calc
+    _ ≤ ∫⁻ _ in s, (A : ℝ≥0∞) * (B : ℝ≥0∞) ^ n := by
+      refine setLIntegral_mono' hs fun x hx ↦ ?_
+      obtain ⟨v, hv, hA, hB⟩ := hf x hx
+      let D : F →ₗ[ℝ] TangentSpace I (f x) := (mfderiv 𝓘(ℝ, F) I f x).toLinearMap
+      have hD : D.normDet ≤ (A : ℝ) * (B : ℝ) ^ n :=
+        (D.normDet_le_norm_apply_mul_of_norm_eq_one hdim hv hB).trans
+          (mul_le_mul_of_nonneg_right hA (pow_nonneg B.coe_nonneg _))
+      simpa [ENNReal.ofReal_mul A.coe_nonneg, ENNReal.ofReal_pow B.coe_nonneg] using
+        ENNReal.ofReal_le_ofReal hD
+    _ = _ := by simp
 
 variable (I) in
 /-- The Dirichlet energy of a manifold-valued map over its parameter set. -/

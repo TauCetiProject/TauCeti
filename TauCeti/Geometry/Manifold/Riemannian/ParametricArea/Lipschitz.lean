@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge.Derivative
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Convex.Measure
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -19,6 +20,10 @@ On a carrier whose boundary is Haar-null, the area equals the Hausdorff integral
 the multiplicity. This gives invariance under Lipschitz reparametrizations that are
 bijective on their parameter sets. The area and energy of a Lipschitz map on a planar
 carrier are at most the square of its Lipschitz constant times the carrier measure.
+
+Nonzero dilation of the parameter domain preserves the area under the corresponding
+change of variables (`parametricAreaOn_comp_smul`). For positive dilation of a
+closed ball, the radius scales by the dilation factor (`parametricAreaOn_comp_smul_closedBall`).
 
 ## References
 
@@ -31,8 +36,8 @@ public section
 
 noncomputable section
 
-open Bundle Filter Function MeasureTheory Set
-open scoped Bundle ContDiff ENNReal Manifold NNReal Topology
+open Bundle Filter Function MeasureTheory Metric Set
+open scoped Bundle ContDiff ENNReal Manifold NNReal Pointwise Topology
 
 namespace TauCeti
 
@@ -67,6 +72,31 @@ theorem parametricAreaOn_comp_eq_of_bijOn {f : F → M} {φ : F → F} {s t : Se
   have himage : φ '' (s ∩ (f ∘ φ) ⁻¹' {y}) = t ∩ f ⁻¹' {y} := by
     rw [Set.preimage_comp, Set.image_inter_preimage, hbij.image_eq]
   rw [← himage, (hbij.injOn.mono inter_subset_left).encard_image]
+
+/-- Dilation by a nonzero scalar preserves the area of a reparametrized locally Lipschitz map
+on a set that agrees with its interior almost everywhere. -/
+theorem parametricAreaOn_comp_smul {a : ℝ} (ha : a ≠ 0) {s : Set F}
+    (hs : s =ᵐ[volume] interior s) {f : F → M} (hf : LocallyLipschitzOn (a • s) f) :
+    parametricAreaOn I (f ∘ (a • ·)) s = parametricAreaOn I f (a • s) := by
+  have hae : a • s =ᵐ[volume] interior (a • s) := by
+    rw [interior_smul₀ ha]
+    simpa only [preimage_smul_inv₀ ha] using
+      (Measure.quasiMeasurePreserving_smul (volume : Measure F) (inv_ne_zero ha)).preimage_ae_eq hs
+  have hinj : Function.Injective (fun x : F ↦ a • x) := smul_right_injective F ha
+  exact parametricAreaOn_comp_eq_of_bijOn hs hae hf
+    (lipschitzWith_smul a).locallyLipschitz.locallyLipschitzOn hinj.injOn.bijOn_image
+
+/-- A positive dilation of a ball preserves the area of a reparametrized Lipschitz map. -/
+theorem parametricAreaOn_comp_smul_closedBall {a r : ℝ} (ha : 0 < a) {f : F → M}
+    (hf : LocallyLipschitzOn (closedBall 0 (a * r)) f) :
+    parametricAreaOn I (f ∘ (a • ·)) (closedBall 0 r) =
+      parametricAreaOn I f (closedBall 0 (a * r)) := by
+  have himage : a • closedBall (0 : F) r = closedBall 0 (a * r) := by
+    rw [smul_closedBall' ha.ne', smul_zero, Real.norm_of_nonneg ha.le]
+  rw [← himage] at hf ⊢
+  exact parametricAreaOn_comp_smul ha.ne'
+    (interior_ae_eq_of_null_frontier
+      ((convex_closedBall (0 : F) r).addHaar_frontier volume)).symm hf
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace M] [BorelSpace M] in
 /-- On an almost everywhere open planar carrier, the Dirichlet energy of a
