@@ -134,9 +134,10 @@ theorem pos_of_discrim_lt_zero {R : Type*} [CommRing R] [LinearOrder R]
   rw [discrim] at hd
   rcases eq_or_ne y 0 with rfl | hy
   · have hx := hxy.resolve_right (not_not.2 rfl)
-    simpa using mul_pos ha (pow_pos (abs_pos.2 hx) 2 |>.trans_eq (sq_abs x))
+    have hx2 : 0 < x ^ 2 := by positivity
+    simpa using mul_pos ha hx2
   -- The completed square `4a·Q = (2ax + by)² + (4ac − b²)y²` is positive.
-  have hy2 : 0 < y ^ 2 := pow_pos (abs_pos.2 hy) 2 |>.trans_eq (sq_abs y)
+  have hy2 : 0 < y ^ 2 := by positivity
   nlinarith [sq_nonneg (2 * a * x + b * y), mul_pos (neg_pos.2 hd) hy2]
 
 /-- A binary quadratic form of positive discriminant takes a negative value. With

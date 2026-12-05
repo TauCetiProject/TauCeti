@@ -497,12 +497,17 @@ private theorem hasDerivAt_connX (t : ℝ) :
   ring
 
 /-- The trajectory `(2 / (e⁻ᵗ + √(e⁻²ᵗ + 4)), 0)` along the invariant axis `y = 0`. -/
-private noncomputable def saddleConnection (t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
-  connX t • EuclideanSpace.single 0 1
+private noncomputable def saddleConnection (t : ℝ) : EuclideanSpace ℝ (Fin 2) := !₂[connX t, 0]
+
+private theorem saddleConnection_eq_smul :
+    saddleConnection = fun t ↦ connX t • EuclideanSpace.single 0 1 :=
+  funext fun _ ↦ PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp [saddleConnection], by
+    simp [saddleConnection]⟩
 
 private theorem isIntegralCurve_saddleConnection :
     IsIntegralCurve saddleConnection fun _ w ↦ -∇ saddlePairPotential w := by
   intro t
+  rw [saddleConnection_eq_smul]
   refine ((hasDerivAt_connX t).smul_const (EuclideanSpace.single 0 1)).congr_deriv ?_
   have hA := contDiff_potA.differentiable (n := 1) one_ne_zero
   have hB : Differentiable ℝ fun y : ℝ ↦ y ^ 2 / 2 := by fun_prop
@@ -511,10 +516,10 @@ private theorem isIntegralCurve_saddleConnection :
   refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, ?_⟩
   · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_zero _ (hA _) (hB _) (hC
         _) (hD _)]
-    simp [saddleConnection, deriv_potA, potD]
+    simp [deriv_potA, potD]
   · rw [PiLp.neg_apply, saddlePairPotential_eq, gradient_sumAddProd_apply_one _ (hA _) (hB _) (hC
         _) (hD _)]
-    simp [saddleConnection, deriv_potD]
+    simp [deriv_potD]
 
 private theorem tendsto_connX_atBot : Tendsto connX atBot (𝓝 0) := by
   have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-t)) atBot atTop :=
@@ -546,26 +551,12 @@ theorem mem_unstableSet_inter_stableSet_saddlePairPotential :
   have hflow := eq_negativeGradientFlow saddlePairPotential
     lipschitzWith_gradient_saddlePairPotential isIntegralCurve_saddleConnection
   have h0 : saddleConnection 0 = !₂[2 / (1 + √5), 0] := by
-    refine PiLp.ext <| Fin.forall_fin_two.2 ⟨?_, by simp [saddleConnection]⟩
     simp only [saddleConnection, connX, neg_zero, Real.exp_zero, one_pow]
     norm_num
   rw [← h0]
-  have hc : Continuous fun a : ℝ ↦ a • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)) := by
-    fun_prop
-  refine ⟨Flow.mem_unstableSet.2 (Tendsto.congr hflow ?_),
-    Flow.mem_stableSet.2 (Tendsto.congr hflow ?_)⟩
-  · have h : Tendsto saddleConnection atBot
-        (𝓝 ((0 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)))) :=
-      (hc.tendsto 0).comp tendsto_connX_atBot
-    have e : (0 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)) = !₂[0, 0] :=
-      PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp, by simp⟩
-    rwa [e] at h
-  · have h : Tendsto saddleConnection atTop
-        (𝓝 ((1 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)))) :=
-      (hc.tendsto 1).comp tendsto_connX_atTop
-    have e : (1 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)) = !₂[1, 0] :=
-      PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp, by simp⟩
-    rwa [e] at h
+  have hc : Continuous fun a : ℝ ↦ (!₂[a, 0] : EuclideanSpace ℝ (Fin 2)) := by fun_prop
+  exact ⟨Flow.mem_unstableSet.2 (((hc.tendsto 0).comp tendsto_connX_atBot).congr hflow),
+    Flow.mem_stableSet.2 (((hc.tendsto 1).comp tendsto_connX_atTop).congr hflow)⟩
 
 /-- **The function is not Morse–Smale.** Its negative gradient flow has a trajectory between the
 saddles `(0, 0)` and `(1, 0)`, both of Morse index `1`. -/

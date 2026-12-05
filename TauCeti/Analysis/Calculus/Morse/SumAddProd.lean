@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.Signature
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -42,8 +43,7 @@ gradient and their Morse indices reduce to one-variable calculus.
   bounded by `Ma` and `Md` in absolute value and the off-diagonal entry by `Mb`, the gradient is
   `(max Ma Md + Mb)`-Lipschitz.
 * `TauCeti.isNondegenerateCriticalPoint_sumAddProd_iff`: a point is a nondegenerate critical point
-  exactly when it is critical and the determinant of the Hessian matrix does not vanish;
-  `TauCeti.isNondegenerateCriticalPoint_sumAddProd`, its case of a vanishing off-diagonal entry.
+  exactly when it is critical and the determinant of the Hessian matrix does not vanish.
 * `TauCeti.morseIndex_sumAddProd`: at a point where the off-diagonal entry vanishes, the Morse
   index is the number of negative diagonal entries (Sylvester's count).
 * `TauCeti.morseIndex_sumAddProd_eq_zero`, `TauCeti.morseIndex_sumAddProd_eq_one` and
@@ -161,9 +161,7 @@ theorem fderiv_sumAddProd_eq_zero_iff (z : EuclideanSpace ℝ (Fin 2))
     fderiv ℝ (sumAddProd A B C D) z = 0 ↔
       deriv A (z 0) + deriv C (z 0) * D (z 1) = 0 ∧
         deriv B (z 1) + C (z 0) * deriv D (z 1) = 0 := by
-  have h : fderiv ℝ (sumAddProd A B C D) z = 0 ↔ ∇ (sumAddProd A B C D) z = 0 := by
-    simp [gradient]
-  rw [h, (hasGradientAt_sumAddProd hA hB hC hD).gradient]
+  rw [← gradient_eq_zero_iff, (hasGradientAt_sumAddProd hA hB hC hD).gradient]
   constructor
   · intro h0
     have h0' := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
@@ -345,20 +343,7 @@ theorem isNondegenerateCriticalPoint_sumAddProd_iff {z : EuclideanSpace ℝ (Fin
           (deriv C (z 0) * deriv D (z 1)) ^ 2 ≠ 0 := by
   rw [isNondegenerateCriticalPoint_iff_gradient, hessianOperator_sumAddProd hA hB hC hD,
     ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl, injective_hessField_iff]
-  simp [contDiffAt_sumAddProd hA hB hC hD, gradient]
-
-/-- **Nondegenerate critical points with diagonal Hessian.** A critical point at which the
-off-diagonal entry `C' x * D' y` of the Hessian matrix vanishes and the diagonal entries
-`A'' x + C'' x * D y` and `B'' y + C x * D'' y` do not is nondegenerate. -/
-theorem isNondegenerateCriticalPoint_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
-    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
-    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
-    (hz : fderiv ℝ (sumAddProd A B C D) z = 0) (hb : deriv C (z 0) * deriv D (z 1) = 0)
-    (ha : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) ≠ 0)
-    (hd : deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) ≠ 0) :
-    IsNondegenerateCriticalPoint (sumAddProd A B C D) z :=
-  (isNondegenerateCriticalPoint_sumAddProd_iff hA hB hC hD).2
-    ⟨hz, by rw [hb]; simpa using mul_ne_zero ha hd⟩
+  simp [contDiffAt_sumAddProd hA hB hC hD, gradient_eq_zero_iff]
 
 /-- **The Morse index of `A x + B y + C x * D y`** at a point where the off-diagonal entry
 `C' x * D' y` of the Hessian matrix vanishes is the number of negative diagonal entries
