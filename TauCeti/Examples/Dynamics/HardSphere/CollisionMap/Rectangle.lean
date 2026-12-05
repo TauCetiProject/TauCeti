@@ -57,26 +57,26 @@ theorem volume_collisionRectangle : volume collisionRectangle = ENNReal.ofReal (
     Real.volume_Ioo, ← ENNReal.ofReal_mul (by norm_num)]
   norm_num
 
-/-- On the rectangle, the collision time `(1 − a)/u` is less than `4`. -/
-private theorem one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle {p : ℝ × ℝ}
-    (hp : p ∈ collisionRectangle) : (1 - p.1) / p.2 < 4 := by
-  obtain ⟨_, ha', hu, hu'⟩ := mem_collisionRectangle.1 hp
+/-- On the rectangle, `a > 0`, `u < 0` and the collision time `(1 − a)/u` is less than `4`: the
+hypotheses of the dimension-one lemmas `mem_collidesBefore_real` and `twoBodyMap_real`. -/
+private theorem fst_pos_and_snd_neg_and_div_lt_four_of_mem_collisionRectangle {p : ℝ × ℝ}
+    (hp : p ∈ collisionRectangle) : 0 < p.1 ∧ p.2 < 0 ∧ (1 - p.1) / p.2 < 4 := by
+  obtain ⟨ha, ha', hu, hu'⟩ := mem_collisionRectangle.1 hp
+  refine ⟨by linarith, by linarith, ?_⟩
   rw [div_lt_iff_of_neg (by linarith)]
   linarith
 
 /-- **Check: every state of the rectangle collides strictly before time `4`.** -/
 theorem collisionRectangle_subset_collidesBefore :
-    collisionRectangle ⊆ (collidesBefore 1 4 : Set (ℝ × ℝ)) := fun p hp ↦
-  mem_collidesBefore_real (by linarith [(mem_collisionRectangle.1 hp).1])
-    (by linarith [(mem_collisionRectangle.1 hp).2.2.2])
-    (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
+    collisionRectangle ⊆ (collidesBefore 1 4 : Set (ℝ × ℝ)) := fun _ hp ↦
+  let ⟨ha, hu, hs⟩ := fst_pos_and_snd_neg_and_div_lt_four_of_mem_collisionRectangle hp
+  mem_collidesBefore_real ha hu hs
 
 /-- **Check: on the rectangle, `B_4(a, u) = (2 − a − 4u, −u)`.** -/
 theorem twoBodyMap_collisionRectangle {p : ℝ × ℝ} (hp : p ∈ collisionRectangle) :
     twoBodyMap 1 4 p.1 p.2 = (2 - p.1 - 4 * p.2, -p.2) :=
-  twoBodyMap_real (by linarith [(mem_collisionRectangle.1 hp).1])
-    (by linarith [(mem_collisionRectangle.1 hp).2.2.2])
-    (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
+  let ⟨ha, hu, hs⟩ := fst_pos_and_snd_neg_and_div_lt_four_of_mem_collisionRectangle hp
+  twoBodyMap_real ha hu hs
 
 /-- **Check: the image of the rectangle lies in the physical region `{a > 1}`.** -/
 theorem image_twoBodyMap_collisionRectangle_subset :
@@ -100,8 +100,7 @@ theorem volume_image_twoBodyMap_collisionRectangle :
     refine image_congr fun p hp ↦ ?_
     rw [twoBodyMap_collisionRectangle hp]
     refine Prod.ext ?_ (by simp [L, S])
-    simp [L, S]
-    ring
+    simp [L, S, sub_eq_add_neg, add_assoc, add_comm, add_left_comm]
   have hdet : LinearMap.det (L : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ)) = 1 := by
     have hL : (L : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ)) =
         (-1 : ℝ) • ((((4 : ℝ) • ContinuousLinearMap.id ℝ ℝ : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ).shear :
@@ -110,10 +109,15 @@ theorem volume_image_twoBodyMap_collisionRectangle :
     rw [hL, LinearMap.det_smul, LinearMap.det_coe_shear, Module.finrank_prod,
       Module.finrank_self]
     norm_num
-  rw [himage, image_add_left, Measure.volume_eq_prod, measure_preimage_add,
-    Measure.addHaar_image_continuousLinearEquiv, hdet, ← Measure.volume_eq_prod,
-    volume_collisionRectangle]
-  simp
+  -- Translation invariance of `volume` on `ℝ × ℝ`.
+  have htrans : volume ((fun z ↦ ((2 : ℝ), (0 : ℝ)) + z) '' (L '' collisionRectangle)) =
+      volume (L '' collisionRectangle) := by
+    rw [Measure.volume_eq_prod, image_add_left, measure_preimage_add]
+  -- `L` has determinant `1`, so it preserves `volume`.
+  have hvolL : volume (L '' collisionRectangle) = volume collisionRectangle := by
+    rw [Measure.volume_eq_prod, Measure.addHaar_image_continuousLinearEquiv, hdet]
+    simp
+  rw [himage, htrans, hvolL, volume_collisionRectangle]
 
 /-- **Non-example: the totally inelastic rule sends the whole rectangle to the state `(1, 0)`.** -/
 theorem image_inelasticTwoBodyMap_collisionRectangle :
@@ -121,9 +125,8 @@ theorem image_inelasticTwoBodyMap_collisionRectangle :
   have hne : collisionRectangle.Nonempty := ⟨(5 / 2, -3 / 4), by norm_num⟩
   refine (hne.image _).subset_singleton_iff.1 ?_
   rintro _ ⟨p, hp, rfl⟩
-  exact inelasticTwoBodyMap_real (by linarith [(mem_collisionRectangle.1 hp).1])
-    (by linarith [(mem_collisionRectangle.1 hp).2.2.2])
-    (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
+  obtain ⟨ha, hu, hs⟩ := fst_pos_and_snd_neg_and_div_lt_four_of_mem_collisionRectangle hp
+  exact inelasticTwoBodyMap_real ha hu hs
 
 /-- **Non-example: the totally inelastic rule sends the rectangle, of area `1/2`, to a set of
 area `0`.** -/
