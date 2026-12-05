@@ -77,8 +77,10 @@ So the relative grading of two old generators, computed from a domain of the new
 them, which is a transported domain with the same multiplicities at the basepoints, is unchanged
 modulo the periodic Maslov indices (`TauCeti.HeegaardRegionSystem.coe_relativeGrading_fingerMove`),
 and is unchanged as a rational number when the periodic domains have Maslov index zero at the
-source (`TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`). Only the normalization of the
-domains from a generator to itself in the old diagram is assumed. These two results follow
+source (`TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`), by the transport lemma
+`TauCeti.HeegaardRegionSystem.coe_relativeGrading_eq_of_forall_isDomainBetween`. Only the
+normalization of the domains from a generator to itself in the old diagram is assumed. These two
+results follow
 `TauCeti.HeegaardRegionSystem.coe_relativeGrading_stabilize` and
 `TauCeti.HeegaardRegionSystem.relativeGrading_stabilize` for stabilization.
 
@@ -1138,20 +1140,14 @@ theorem coe_relativeGrading_fingerMove
     (x y : H.Generator) :
     ((H.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e) (H.fingerMoveGenerator hP x)
         (H.fingerMoveGenerator hP y) : ℚ ⧸ H.periodicMaslovIndices χ x) =
-      H.relativeGrading χ x y := by
-  by_cases h : ∃ D, H.IsDomainBetween x y D
-  · obtain ⟨D, hD⟩ := h
-    -- The new grading is computed from a domain of the new diagram, which is a transport.
-    obtain ⟨D', hD', hgr⟩ := (H.fingerMove hP).exists_isDomainBetween_relativeGrading_eq
-      (χ := H.fingerMoveEuler P χ e) ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩
-    obtain ⟨hD'eq, hD'old⟩ := H.isDomainBetween_fingerMove_iff.mp hD'
-    rw [hgr, hD'eq, H.maslovIndex_fingerMove_fingerMoveDomain hP,
-      hD'old.coe_relativeGrading_eq hself]
-    simp
-  · simp only [not_exists] at h
-    rw [relativeGrading_of_forall_not_isDomainBetween h,
-      relativeGrading_of_forall_not_isDomainBetween fun D hD =>
-        h _ (H.isDomainBetween_fingerMove_iff.mp hD).2]
+      H.relativeGrading χ x y :=
+  -- Every domain of the new diagram between old generators is a transport.
+  coe_relativeGrading_eq_of_forall_isDomainBetween hself
+    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩) fun D' hD' => by
+      obtain ⟨hD'eq, hD'old⟩ := H.isDomainBetween_fingerMove_iff.mp hD'
+      refine ⟨_, hD'old, ?_⟩
+      rw [hD'eq, H.maslovIndex_fingerMove_fingerMoveDomain hP]
+      simp
 
 /-- Under the normalization of
 `TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_eq` in the old diagram, a finger
@@ -1162,10 +1158,9 @@ theorem relativeGrading_fingerMove
     {x : H.Generator} (hper : ∀ Q ∈ H.periodicDomains, H.maslovIndex χ x x Q = 0)
     (y : H.Generator) :
     (H.fingerMove hP).relativeGrading (H.fingerMoveEuler P χ e) (H.fingerMoveGenerator hP x)
-      (H.fingerMoveGenerator hP y) = H.relativeGrading χ x y := by
-  have h := QuotientAddGroup.eq_iff_sub_mem.mp
+      (H.fingerMoveGenerator hP y) = H.relativeGrading χ x y :=
+  coe_injective_of_forall_maslovIndex_eq_zero hper
     (H.coe_relativeGrading_fingerMove hP (e := e) hself x y)
-  rwa [periodicMaslovIndices_eq_bot_iff.mpr hper, AddSubgroup.mem_bot, sub_eq_zero] at h
 
 end RelativeGrading
 

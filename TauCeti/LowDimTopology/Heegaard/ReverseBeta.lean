@@ -41,7 +41,8 @@ Nothing of the theory of domains depends on these orientations:
 * the corners at a crossing are read along the `α`-curves, so the point measures, the Euler
   measures and the Maslov indices are unchanged
   (`TauCeti.HeegaardRegionSystem.maslovIndex_reverseBeta`), and with them the periodic Maslov
-  indices and weak and strong admissibility.
+  indices, weak and strong admissibility and the relative grading
+  (`TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`).
 
 So a construction made for one orientation of the `β`-curves applies to the other through the
 reversed diagram. The finger move of `TauCeti.LowDimTopology.Heegaard.FingerMove` crosses a `β`-arc
@@ -63,8 +64,9 @@ it to its left, in `TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
   `TauCeti.HeegaardRegionSystem.periodicDomains_reverseBeta`: the domains between two generators and
   the periodic domains are unchanged.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_reverseBeta`,
-  `TauCeti.HeegaardRegionSystem.periodicMaslovIndices_reverseBeta`: so are the Maslov indices and
-  the periodic Maslov indices.
+  `TauCeti.HeegaardRegionSystem.periodicMaslovIndices_reverseBeta`,
+  `TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`: so are the Maslov indices, the
+  periodic Maslov indices and the relative grading.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_reverseBeta`,
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_reverseBeta`: and the admissibility conditions.
@@ -318,6 +320,15 @@ theorem periodicMaslovIndices_reverseBeta (χ : Region → ℤ) (x : H.Generator
     H.reverseBeta.periodicMaslovIndices χ (H.reverseBetaGeneratorEquiv x) =
       H.periodicMaslovIndices χ x := by
   simp only [periodicMaslovIndices_def, periodicDomains_reverseBeta, maslovIndex_reverseBeta]
+
+/-- **The relative grading of the reversed diagram.** Two generators have the same relative grading
+in the two diagrams, since they are joined by the same domains, with the same Maslov indices. -/
+@[simp]
+theorem relativeGrading_reverseBeta [Fintype Basepoint] (χ : Region → ℤ) (x y : H.Generator) :
+    H.reverseBeta.relativeGrading χ (H.reverseBetaGeneratorEquiv x)
+      (H.reverseBetaGeneratorEquiv y) = H.relativeGrading χ x y :=
+  relativeGrading_eq_of_isDomainBetween_eq (funext fun _ => propext H.isDomainBetween_reverseBeta)
+    fun _ => by rw [maslovIndex_reverseBeta, reverseBeta_basepoint]
 
 variable {χ : Region → ℤ} {x : H.Generator}
 

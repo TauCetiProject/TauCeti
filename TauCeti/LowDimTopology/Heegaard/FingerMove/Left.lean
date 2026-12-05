@@ -51,8 +51,9 @@ domains keep their Maslov indices
 admissibility, and weak and strong admissibility at an old generator, pass to the new diagram; and
 the relative grading of old generators is unchanged
 (`TauCeti.HeegaardRegionSystem.coe_relativeGrading_leftFingerMove`,
-`TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove`, as for
-`TauCeti.HeegaardRegionSystem.relativeGrading_fingerMove`).
+`TauCeti.HeegaardRegionSystem.relativeGrading_leftFingerMove`, from
+`TauCeti.HeegaardRegionSystem.coe_relativeGrading_fingerMove` for the reversed diagram and
+`TauCeti.HeegaardRegionSystem.relativeGrading_reverseBeta`).
 Along the `α`-curves and for the Euler characteristics of the new regions, the two moves agree:
 `TauCeti.HeegaardRegionSystem.fingerMoveAlphaNext` and
 `TauCeti.HeegaardRegionSystem.fingerMoveEuler` do not see the orientations of the `β`-curves
@@ -447,7 +448,6 @@ theorem StronglyAdmissible.leftFingerMove (h : H.StronglyAdmissible χ x) :
 
 variable [Fintype Basepoint]
 
-
 /-- Under the normalization of
 `TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_eq` in the old diagram, a finger
 move across a `β`-arc having the finger on its left does not change the relative grading of two
@@ -460,20 +460,18 @@ theorem coe_relativeGrading_leftFingerMove
         (H.leftFingerMoveGenerator hP x) (H.leftFingerMoveGenerator hP y) :
           ℚ ⧸ H.periodicMaslovIndices χ x) =
       H.relativeGrading χ x y := by
-  by_cases h : ∃ D, H.IsDomainBetween x y D
-  · obtain ⟨D, hD⟩ := h
-    -- The new grading is computed from a domain of the new diagram, which is a transport.
-    obtain ⟨D', hD', hgr⟩ := (H.leftFingerMove hP).exists_isDomainBetween_relativeGrading_eq
-      (χ := H.fingerMoveEuler P χ e)
-      ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩
-    obtain ⟨hD'eq, hD'old⟩ := H.isDomainBetween_leftFingerMove_iff.mp hD'
-    rw [hgr, hD'eq, H.maslovIndex_leftFingerMove_fingerMoveDomain hP,
-      hD'old.coe_relativeGrading_eq hself]
-    simp
-  · simp only [not_exists] at h
-    rw [relativeGrading_of_forall_not_isDomainBetween h,
-      relativeGrading_of_forall_not_isDomainBetween fun D hD =>
-        h _ (H.isDomainBetween_leftFingerMove_iff.mp hD).2]
+  -- Reverse the `β`-curves back, apply the finger move of the reversed diagram, and reverse them.
+  have hself' (x' : H.reverseBeta.Generator) (E : Region → ℤ)
+      (hE : H.reverseBeta.IsDomainBetween x' x' E) :
+      H.reverseBeta.maslovIndex χ x' x' E - 2 * ∑ z, (E (H.reverseBeta.basepoint z) : ℚ) ∈
+        H.reverseBeta.periodicMaslovIndices χ x' := by
+    obtain ⟨x₁, rfl⟩ := H.reverseBetaGeneratorEquiv.surjective x'
+    rw [maslovIndex_reverseBeta, periodicMaslovIndices_reverseBeta, reverseBeta_basepoint]
+    exact hself x₁ E (H.isDomainBetween_reverseBeta.mp hE)
+  have h := H.reverseBeta.coe_relativeGrading_fingerMove hP (e := e) hself'
+    (H.reverseBetaGeneratorEquiv x) (H.reverseBetaGeneratorEquiv y)
+  rwa [fingerMoveEuler_reverseBeta, relativeGrading_reverseBeta, periodicMaslovIndices_reverseBeta,
+    ← relativeGrading_reverseBeta] at h
 
 /-- Under the normalization of
 `TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_eq` in the old diagram, a finger
@@ -486,10 +484,9 @@ theorem relativeGrading_leftFingerMove
     (y : H.Generator) :
     (H.leftFingerMove hP).relativeGrading (H.fingerMoveEuler P χ e)
       (H.leftFingerMoveGenerator hP x) (H.leftFingerMoveGenerator hP y) =
-        H.relativeGrading χ x y := by
-  have h := QuotientAddGroup.eq_iff_sub_mem.mp
+        H.relativeGrading χ x y :=
+  coe_injective_of_forall_maslovIndex_eq_zero hper
     (H.coe_relativeGrading_leftFingerMove hP (e := e) hself x y)
-  rwa [periodicMaslovIndices_eq_bot_iff.mpr hper, AddSubgroup.mem_bot, sub_eq_zero] at h
 
 end HeegaardRegionSystem
 

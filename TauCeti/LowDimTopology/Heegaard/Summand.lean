@@ -184,29 +184,6 @@ section Equiv
 variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
   {H' : HeegaardRegionSystem n' Point' Region' Basepoint'}
 
-/-- A map of generators that preserves and reflects lying in the same `ε`-class, and meets every
-`ε`-class of the target, identifies the `ε`-classes of the two diagrams. -/
-noncomputable def EpsilonClass.equivOfSurjective (f : H.Generator → H'.Generator)
-    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
-      H.epsilonClass x = H.epsilonClass y)
-    (hs : Function.Surjective (H'.epsilonClass ∘ f)) : H.EpsilonClass ≃ H'.EpsilonClass :=
-  Equiv.ofBijective (EpsilonClass.lift (H'.epsilonClass ∘ f) fun x y => (hf x y).mpr)
-    ⟨fun c d => by
-      induction c using EpsilonClass.ind with
-      | h x =>
-        induction d using EpsilonClass.ind with
-        | h y => exact (hf x y).mp,
-    fun c => (hs c).elim fun x hx => ⟨H.epsilonClass x, hx⟩⟩
-
-/-- The identification sends the class of `x` to the class of `f x`. -/
-@[simp]
-theorem EpsilonClass.equivOfSurjective_epsilonClass (f : H.Generator → H'.Generator)
-    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
-      H.epsilonClass x = H.epsilonClass y)
-    (hs : Function.Surjective (H'.epsilonClass ∘ f)) (x : H.Generator) :
-    EpsilonClass.equivOfSurjective f hf hs (H.epsilonClass x) = H'.epsilonClass (f x) :=
-  (rfl)
-
 /-- A map of generators that preserves and reflects lying in the same `ε`-class embeds the
 `ε`-classes of the first diagram into those of the second. -/
 def EpsilonClass.embedding (f : H.Generator → H'.Generator)
@@ -225,6 +202,25 @@ theorem EpsilonClass.embedding_epsilonClass (f : H.Generator → H'.Generator)
     (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
       H.epsilonClass x = H.epsilonClass y) (x : H.Generator) :
     EpsilonClass.embedding f hf (H.epsilonClass x) = H'.epsilonClass (f x) :=
+  (rfl)
+
+/-- A map of generators that preserves and reflects lying in the same `ε`-class, and meets every
+`ε`-class of the target, identifies the `ε`-classes of the two diagrams. -/
+noncomputable def EpsilonClass.equivOfSurjective (f : H.Generator → H'.Generator)
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    (hs : Function.Surjective (H'.epsilonClass ∘ f)) : H.EpsilonClass ≃ H'.EpsilonClass :=
+  Equiv.ofBijective (EpsilonClass.embedding f hf)
+    ⟨(EpsilonClass.embedding f hf).injective, fun c =>
+      (hs c).elim fun x hx => ⟨H.epsilonClass x, hx⟩⟩
+
+/-- The identification sends the class of `x` to the class of `f x`. -/
+@[simp]
+theorem EpsilonClass.equivOfSurjective_epsilonClass (f : H.Generator → H'.Generator)
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    (hs : Function.Surjective (H'.epsilonClass ∘ f)) (x : H.Generator) :
+    EpsilonClass.equivOfSurjective f hf hs (H.epsilonClass x) = H'.epsilonClass (f x) :=
   (rfl)
 
 end Equiv

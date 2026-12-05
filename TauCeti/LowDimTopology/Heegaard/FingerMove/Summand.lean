@@ -181,12 +181,22 @@ theorem subdivideChain_mem_arcRelations_fingerMove_iff {c : (Point → ℤ) × (
     have hα : (H.fingerMove hP).alphaArcBoundary ((H.fingerMove hP).alphaBoundary D)
         (Sum.inr 1) = 0 := by
       have h := congrFun hDα (Sum.inr 1)
-      simp at h ⊢
+      simp only [domainBoundary_apply, Prod.fst_sub, FingerPath.subdivideChain_fst, Fin.isValue,
+        alphaArcBoundary_apply, fingerMove_alphaNext, fingerMoveAlphaNext_symm_inr_one,
+        Pi.sub_apply, Sum.elim_inr, alphaBoundary_apply, fingerMove_alphaLeft,
+        fingerMoveAlphaLeft_inr_zero, fingerMove_alphaRight, fingerMoveAlphaRight_inr_zero,
+        fingerMoveAlphaLeft_inr_one, fingerMoveAlphaRight_inr_one, sub_sub_sub_cancel_left,
+        Pi.zero_apply] at h ⊢
       linarith
     have hβ : (H.fingerMove hP).betaArcBoundary ((H.fingerMove hP).betaBoundary D)
         (Sum.inr 0) = 0 := by
       have h := congrFun hDβ (Sum.inr 0)
-      simp at h ⊢
+      simp only [domainBoundary_apply, Prod.snd_sub, FingerPath.subdivideChain_snd, Fin.isValue,
+        betaArcBoundary_apply, fingerMove_betaNext, fingerMoveBetaNext_symm_inr_zero,
+        Pi.sub_apply, Sum.elim_inl, betaBoundary_apply, fingerMove_betaLeft,
+        fingerMoveBetaLeft_inl, fingerMove_betaRight, fingerMoveBetaRight_inl, Sum.elim_inr,
+        fingerMoveBetaLeft_inr_zero, fingerMoveBetaRight_inr_zero, sub_sub_sub_cancel_left,
+        Pi.zero_apply] at h ⊢
       linarith
     rw [H.eq_fingerMoveDomain_of_arcBoundary hP hα hβ,
       H.domainBoundary_fingerMove_fingerMoveDomain hP, ← map_sub,
