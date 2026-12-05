@@ -166,57 +166,6 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup S₁] [NormedSpace ℝ S₁]
   [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
 
-/-- The part of `S` beyond the height `R` of the end `q`, the points whose longitudinal coordinate
-in the positive end coordinates of `q` is at least `R`, is measurable. -/
-theorem measurableSet_le_positiveEndCoord (q : Puncture) (R : ℝ) :
-    MeasurableSet {z : ℝ × ℝ | R ≤ (positiveEndCoord q z).1} :=
-  measurableSet_le measurable_const (measurable_positiveEndCoord q).fst
-
-/-- Cutting a strip section off to the part beyond the height `a` and reading it along the end
-chart of `q` is cutting its reading along the chart off to the part of the end beyond `a`. -/
-theorem positiveEndChartLp_indicatorMultiplication (q : Puncture) (a : ℝ)
-    (f : Lp W 2 stripMeasure) :
-    positiveEndChartLp q (Lp.indicatorMultiplication ℝ 2
-        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
-        f) =
-      Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q a)
-        (positiveEndChartLp q f) := by
-  have hpull := positiveEndChartLp_ae_eq_smul q
-    (β := {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1}.indicator 1) (positiveEndChartLp q f) (by
-      rw [LinearIsometryEquiv.symm_apply_apply]
-      filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ)
-        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
-        f] with ζ hζ
-      rw [hζ]
-      by_cases hζa : a ≤ ζ.1
-      · rw [indicator_of_mem (show ζ ∈ {z : ℝ × ℝ | a ≤ z.1} from hζa),
-          indicator_of_mem (show positiveEndChart q ζ ∈
-            {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1} by simpa using hζa), Pi.one_apply,
-          one_smul]
-      · rw [indicator_of_notMem (show ζ ∉ {z : ℝ × ℝ | a ≤ z.1} from hζa),
-          indicator_of_notMem (show positiveEndChart q ζ ∉
-            {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1} by simpa using hζa), zero_smul])
-  refine Lp.ext ?_
-  filter_upwards [hpull, Lp.indicatorMultiplication_ae (𝕜 := ℝ)
-    (measurableSet_le_positiveEndCoord q a) (positiveEndChartLp q f)] with z h₁ h₂
-  rw [h₁, h₂]
-  by_cases hz : z ∈ {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1}
-  · rw [indicator_of_mem hz, indicator_of_mem hz, Pi.one_apply, one_smul]
-  · rw [indicator_of_notMem hz, indicator_of_notMem hz, zero_smul]
-
-/-- Cutting the far-end transfer of a cylinder section off to the part of the end `q` beyond the
-height `a` is transferring the part beyond `a` of its image under the jet coefficient of the
-transfer. -/
-theorem indicatorMultiplication_farEndTransfer (q : Puncture) (a : ℝ)
-    (y : CylinderSobolev.H1 V) :
-    Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q a)
-        (farEndTransfer q y : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
-      positiveEndChartLp q (Lp.indicatorMultiplication ℝ 2
-        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
-        (jetOperator 2 stripMeasure (endTransferCoeff q (endCutoff q 1))
-          (y : Lp (V × V × V) 2 stripMeasure))) := by
-  rw [positiveEndChartLp_indicatorMultiplication, coe_farEndTransfer, endTransfer_apply]
-
 /-- **The slowly varying cutoff** `β_R(s) = ψ(2 s / R - 1)` of the gluing at an end, the right
 neck cutoff `TauCeti.neckCutoff (2 / R)` shifted by `R`: it is `0` below `R / 2`
 (`TauCeti.Floer.slowCutoff_eventuallyEq_zero`) and `1` beyond `R`
