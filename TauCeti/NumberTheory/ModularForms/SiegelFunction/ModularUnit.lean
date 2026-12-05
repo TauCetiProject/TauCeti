@@ -94,7 +94,7 @@ private theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
   ring
 
 /-- A numerator outside `N ℤ²` gives a parameter outside `ℤ²`. -/
-private theorem div_ne_intCast [NeZero N] {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
+theorem div_ne_intCast [NeZero N] {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
     (t : Fin 2 → ℤ) : (fun j ↦ (a j : ℝ) / N) ≠ fun j ↦ (t j : ℝ) := by
   intro h
   refine ha fun j ↦ ⟨t j, ?_⟩
