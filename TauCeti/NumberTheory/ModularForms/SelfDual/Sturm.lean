@@ -38,7 +38,7 @@ namespace ModularFormClass
 /-- Let `H` lie in both `Γ` and its reflected conjugate `J⁻¹ΓJ`, with `H ∩ SL₂(ℤ)` of finite
 index in `SL₂(ℤ)`. A weight-`k` form `f` on `Γ` is self-dual if and only if every coefficient of
 its expansion at `H.strictWidthInfty` with index `n < ModularForm.sturmLength H k` is real. -/
-theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
+theorem isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero_of_le
     {Γ H : Subgroup (GL (Fin 2) ℝ)} [H.IsFiniteRelIndex 𝒮ℒ]
     (hΓ : H ≤ Γ) (hJ : H ≤ ConjAct.toConjAct J⁻¹ • Γ) {k : ℤ}
     {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k] (f : F) :
@@ -81,22 +81,22 @@ theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
       simpa using hr 0 (by simp [ModularForm.sturmLength_def])
 
 /-- At a reflection-stable level, use the width and Sturm length of the original group. -/
-theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength
+theorem isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero
     {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsFiniteRelIndex 𝒮ℒ]
     (hJ : Γ ≤ ConjAct.toConjAct J⁻¹ • Γ) {k : ℤ}
     {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k] (f : F) :
     IsSelfDual f ↔ ∀ n < ModularForm.sturmLength Γ k,
       ((qExpansion Γ.strictWidthInfty f).coeff n).im = 0 :=
-  isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le le_rfl hJ f
+  isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero_of_le le_rfl hJ f
 
 /-- For level Γ₁(N) the finite reality test uses the usual period-one expansion. -/
-theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_Gamma1
+theorem isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero_Gamma1
     {N : ℕ} [NeZero N] {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
     [ModularFormClass F ((Gamma1 N).map (mapGL ℝ)) k] (f : F) :
     IsSelfDual f ↔ ∀ n < ModularForm.sturmLength ((Gamma1 N).map (mapGL ℝ)) k,
       ((qExpansion 1 f).coeff n).im = 0 := by
   simpa only [strictWidthInfty_Gamma1] using
-    isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength (Gamma1_map_le_conjAct_inv_J N) f
+    isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero (Gamma1_map_le_conjAct_inv_J N) f
 
 end ModularFormClass
 
@@ -111,7 +111,7 @@ example : sturmLength 𝒮ℒ 4 = 1 ∧ (qExpansion 1 E₄).coeff 0 = 1 ∧
     simp [ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL, h₀]
   have hlen : sturmLength 𝒮ℒ 4 = 1 := by norm_num [sturmLength_def, Subgroup.subgroupOf_self]
   refine ⟨hlen, h₀, hi, fun hf ↦ ?_⟩
-  have hr := (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength
+  have hr := (ModularFormClass.isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero
     SL_le_conjAct_inv_J _).mp hf 0 (by omega)
   simp [hi] at hr
 
@@ -128,7 +128,7 @@ example : sturmLength 𝒮ℒ 12 = 2 ∧ (qExpansion 1 (Complex.I • CuspForm.d
   have hlen : sturmLength 𝒮ℒ 12 = 2 := by norm_num [sturmLength_def, Subgroup.subgroupOf_self]
   refine ⟨hlen, ?_, h₁, fun hf ↦ ?_⟩
   · simp only [hq, TauCeti.ModularForm.discriminant_qExpansion_coeff_zero, mul_zero]
-  · have hr := (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength
+  · have hr := (ModularFormClass.isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero
       SL_le_conjAct_inv_J _).mp hf 1 (by omega)
     simp only [Subgroup.strictWidthInfty_SL2Z, FunLike.coe_smul, h₁, Complex.I_im,
       one_ne_zero] at hr
