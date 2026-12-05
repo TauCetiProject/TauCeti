@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.AlgebraicGeometry.Pullbacks
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Scheme-theoretic images need flat base change
@@ -17,9 +17,9 @@ The inclusion `h : 𝔾_m = Spec K[t, t⁻¹] → 𝔸¹_K = Spec K[t]` has sche
 `𝔸¹_K`: its kernel is the zero ideal sheaf, because `K[t] → K[t, t⁻¹]` is injective. Base change
 along the origin `z : Spec K → 𝔸¹_K`, which is not flat, makes the source empty, since `t` is a
 unit of `K[t, t⁻¹]` and maps to `0` in `K`. So the base-changed morphism has kernel the unit ideal
-sheaf and empty image, while the inverse image of the image of `h` is the whole point `Spec K`.
-Extensions of the ground field are flat, so this failure does not occur when the base is changed
-along a field extension.
+sheaf and empty image, while the inverse image of the image of `h` is all of `Spec K`, which is
+nonempty when `K` is nontrivial (for instance a field). When `K` is a field, field extensions of
+`K` are flat, so this failure does not occur when the base is changed along a field extension.
 -/
 
 public section
@@ -44,11 +44,10 @@ noncomputable abbrev origin : Spec (.of K) ⟶ Spec (.of K[X]) :=
   Spec.map (CommRingCat.ofHom (evalRingHom (0 : K)))
 
 /-- The scheme-theoretic image of `𝔾_m → 𝔸¹_K` is `𝔸¹_K`: the kernel is the zero ideal sheaf. -/
-theorem ker_gmToAffineLine : (gmToAffineLine K).ker = ⊥ := by
-  have hker : RingHom.ker (algebraMap K[X] (LaurentPolynomial K)) = ⊥ :=
-    (RingHom.injective_iff_ker_eq_bot _).mp (toLaurent_injective (R := K))
-  rw [Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, hker, Ideal.map_bot]
-  exact (Scheme.IdealSheafData.ofIdealTop_eq_bot_iff _).mpr rfl
+theorem ker_gmToAffineLine : (gmToAffineLine K).ker = ⊥ :=
+  have := (isSchemeTheoreticallyDominant_SpecMap_iff
+    (CommRingCat.ofHom (algebraMap K[X] (LaurentPolynomial K)))).2 (toLaurent_injective (R := K))
+  Scheme.Hom.ker_eq_bot _
 
 /-- `K[t, t⁻¹] ⊗_{K[t]} K`, with `t ↦ 0` on the second factor, is the zero ring. -/
 theorem subsingleton_tensorProduct_origin :
@@ -74,13 +73,26 @@ theorem isEmpty_pullback_gmToAffineLine_origin :
   exact ⟨fun x ↦ IsEmpty.false (α := PrimeSpectrum (TensorProduct K[X] (LaurentPolynomial K) K))
     ((pullbackSpecIso K[X] (LaurentPolynomial K) K).hom.base x)⟩
 
-/-- **Scheme-theoretic images do not commute with non-flat base change.** The scheme-theoretic
-image of `𝔾_m → 𝔸¹_K` is all of `𝔸¹_K` (`ker_gmToAffineLine`), whose inverse image under the
-origin is the nonempty `Spec K`; the base change along the origin has kernel the unit ideal sheaf,
-so its scheme-theoretic image is empty. -/
+/-- The base change of `𝔾_m → 𝔸¹_K` along the origin has kernel the unit ideal sheaf, so its
+scheme-theoretic image is empty. -/
 theorem ker_pullbackSnd_gmToAffineLine_origin :
     (pullback.snd (C := Scheme.{u}) (gmToAffineLine K) (origin K)).ker = ⊤ := by
   have := isEmpty_pullback_gmToAffineLine_origin K
   exact Scheme.ker_eq_top_of_isEmpty _
+
+/-- **Scheme-theoretic images do not commute with non-flat base change.** For nontrivial `K`,
+the kernel of the base change of `𝔾_m → 𝔸¹_K` along the origin is not the inverse image of the
+kernel of `𝔾_m → 𝔸¹_K`. The latter kernel is the zero ideal sheaf (`ker_gmToAffineLine`), so its
+inverse image is the zero ideal sheaf, cutting out all of the nonempty `Spec K`; the former is the
+unit ideal sheaf (`ker_pullbackSnd_gmToAffineLine_origin`), cutting out the empty subscheme. -/
+theorem ker_pullbackSnd_gmToAffineLine_origin_ne_comap [Nontrivial K] :
+    (pullback.snd (C := Scheme.{u}) (gmToAffineLine K) (origin K)).ker ≠
+      (gmToAffineLine K).ker.comap (origin K) := by
+  rw [ker_pullbackSnd_gmToAffineLine_origin K, ker_gmToAffineLine K,
+    Scheme.IdealSheafData.comap_bot]
+  intro h
+  obtain ⟨x⟩ : Nonempty (PrimeSpectrum K) := inferInstance
+  -- `x` lies in the support of `⊥`, which is all of `Spec K`, but not in that of `⊤`
+  exact (h ▸ trivial : x ∈ (⊤ : (Spec (.of K)).IdealSheafData).support)
 
 end TauCeti.AlgebraicGeometry.FlatBaseChangeExamples
