@@ -33,7 +33,7 @@ open Finset
 namespace TauCeti
 
 /-- `paramAddRho l` strictly preserves the order of `l` for every `l : n → ℤ`. -/
-theorem paramAddRho_lt_iff {n : Type*} [Fintype n] (l : n → ℤ) (i j : n) :
+@[simp] theorem paramAddRho_lt_iff {n : Type*} [Fintype n] (l : n → ℤ) (i j : n) :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
   have hfwd {a b : n} (hab : l a < l b) : paramAddRho l a < paramAddRho l b := by
     -- `twoRhoOn` for the universal relation increases by at least one, since `b` itself lies in
@@ -49,7 +49,7 @@ theorem paramAddRho_lt_iff {n : Type*} [Fintype n] (l : n → ℤ) (i j : n) :
   · exact absurd (hfwd hji) (not_lt_of_gt h)
 
 /-- `-paramAddRho l` is `K`-dominant along `l` for every signature `s : n → α` and `l : n → ℤ`. -/
-theorem isKDominant_neg_paramAddRho {n α : Type*} [Fintype n] (s : n → α) (l : n → ℤ) :
+@[simp] theorem isKDominant_neg_paramAddRho {n α : Type*} [Fintype n] (s : n → α) (l : n → ℤ) :
     IsKDominant s l (-paramAddRho l) :=
   isKDominant_iff.mpr fun _ _ _ hab ↦ neg_le_neg ((paramAddRho_lt_iff l _ _).mpr hab).le
 
