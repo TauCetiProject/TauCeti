@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
-public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.PDE.Incompressible.Convective.ProdiSerrin
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Pairing
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -26,13 +26,14 @@ weak solution with the same force and initial value `v₀` that lies in the Prod
 
 `‖u(t) - v(t)‖₂² ≤ ‖u₀ - v₀‖₂² exp (C ν^{1 - q} ∫ₐᵗ ‖v‖_r^q)`
 
-for almost every `t ∈ (a, b)`, with a constant `C` that depends only on `d`, `r` and `q`
+for almost every `t ∈ (a, b)`, with a constant `C` that depends only on `E`, `r` and `q`
 (`TauCeti.exists_ae_norm_sub_sq_le_mul_exp_of_memLp`). In particular a Leray–Hopf solution with the
-same data as a weak solution in the Prodi–Serrin class agrees with it
-(`TauCeti.IsLerayHopfSolution.ae_eq_of_memLp`): weak–strong uniqueness. It suffices that the weak
-solution lies in `L^q(a, b'; Lʳ)` for every `b' < b`
-(`TauCeti.IsLerayHopfSolution.ae_eq_of_forall_lt_memLp`). A strong solution in dimension three lies
-in the class `(q, r) = (4, 6)`, so it is the only Leray–Hopf solution with its data
+same data as a weak solution in the Prodi–Serrin class agrees with it at almost every time in
+`(a, b)` (`TauCeti.IsLerayHopfSolution.ae_eq_of_memLp`): weak–strong uniqueness. It suffices that
+on every `(a, b')` with `b' < b` the weak solution agrees almost everywhere with a function in
+`L^q(a, b'; Lʳ)` (`TauCeti.IsLerayHopfSolution.ae_eq_of_forall_lt_memLp`). A strong solution in
+dimension three lies in the class `(q, r) = (4, 6)`, so every Leray–Hopf solution with its data
+agrees with it at almost every time in `(a, b)`
 (`TauCeti.IsNavierStokesStrongSolution.ae_eq_of_isLerayHopfSolution`).
 
 ## Proof
@@ -57,7 +58,7 @@ derivative of `⟪z, v⟫`; its initial value comes from the strong attainment o
 `‖z(t)‖² ≤ ‖u₀ - v₀‖² + ∫ₐᵗ (-2ν ‖∇z‖² - 2 b(z, v, z))`,
 
 and the absorbed Prodi–Serrin bound
-(`TauCeti.exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn`)
+(`TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_le_add`)
 `|b(z, v, z)| ≤ ν ‖∇z‖² + C ν^{1-q} ‖v‖_r^q ‖z‖²` and Grönwall's inequality
 (`TauCeti.le_mul_exp_integral_of_le_add_integral_mul`) finish the proof.
 
@@ -116,94 +117,6 @@ private def sameField (r : ℝ≥0∞) :
 
 end SameField
 
-/-! ### The convective term against a field in `Lʳ` -/
-
-section Bounds
-
-variable {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0}
-
-omit [Fact (1 ≤ r)] in
-/-- `B(u, u) φ` is controlled by the `Lʳ` norm of `φ`: with `θ = d / r`,
-`|B(u, u) φ| = |b(u, φ, u)| ≤ K ‖u‖₂^{1 - θ} ‖∇u‖₂^{1 + θ} ‖φ‖_r`. -/
-private theorem exists_norm_convectiveFormL_apply_le (hd : finrank ℝ E ∈ Icc 2 4)
-    (hr : (finrank ℝ E : ℝ≥0∞) < r) :
-    ∃ K : ℝ, ∀ (u φ : SolenoidalW1p E 2 (volume : Measure E)) (ψ : Lp E r (volume : Measure E)),
-      ⇑(toLpL E 2 volume φ : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑ψ →
-      ‖convectiveFormL hd u u φ‖ ≤ K * ‖toLpL E 2 volume u‖ ^ (1 - finrank ℝ E / r.toReal) *
-        ‖weakFDerivL E 2 volume u‖ ^ (1 + finrank ℝ E / r.toReal) * ‖ψ‖ := by
-  obtain ⟨K, hK⟩ := exists_norm_convectiveForm_apply_le_of_isSolenoidalOn hd hr.le
-    ((Nat.ofNat_le_cast.2 hd.1).trans_lt hr)
-  refine ⟨K, fun u φ ψ hφ ↦ ?_⟩
-  have hφr : MemLp (⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume φ))) r := by
-    rw [coeFn_prev_subtypeₗᵢ]
-    exact (Lp.memLp ψ).ae_eq hφ.symm
-  have h := hK u.isSolenoidalOn hφr
-  rw [coeFn_prev_subtypeₗᵢ, eLpNorm_congr_ae hφ, ← Lp.norm_def, norm_prev_subtypeₗᵢ,
-    norm_weakFDeriv_subtypeₗᵢ] at h
-  rw [convectiveFormL_apply_apply_eq_neg, norm_neg, convectiveFormL_apply_apply,
-    ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap]
-  exact h.trans_eq (by ring)
-
-/-- The absorbed Prodi–Serrin bound on `H¹_σ`: for `z, v ∈ H¹_σ(E)` with `v ∈ Lʳ` and every
-`ν > 0`, `|b(z, v, z)| ≤ ν ‖∇z‖² + C ν^{1-q} ‖v‖_r^q ‖z‖₂²`, with `‖∇z‖²` the gradient form. -/
-private theorem exists_norm_convectiveFormL_apply_le_add (hd : finrank ℝ E ∈ Icc 2 4)
-    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {ν : ℝ}, 0 < ν → ∀ (z v : SolenoidalW1p E 2 (volume : Measure E))
-      (W : Lp E r (volume : Measure E)),
-      ⇑(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑W →
-      ‖convectiveFormL hd z v z‖ ≤ ν * gradientForm volume z z +
-        C * ν ^ (1 - (q : ℝ)) * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2 := by
-  obtain ⟨C, hC⟩ := exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn hd hr hqr
-  refine ⟨max C 0, le_max_right _ _, fun {ν} hν z v W hvW ↦ ?_⟩
-  have hvr : MemLp (⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume v))) r := by
-    rw [coeFn_prev_subtypeₗᵢ]
-    exact (Lp.memLp W).ae_eq hvW.symm
-  have h := hC hν z.isSolenoidalOn hvr
-  rw [coeFn_prev_subtypeₗᵢ, eLpNorm_congr_ae hvW, ← Lp.norm_def, norm_prev_subtypeₗᵢ,
-    norm_weakFDeriv_subtypeₗᵢ] at h
-  rw [convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
-    LinearIsometry.coe_toContinuousLinearMap]
-  refine h.trans (add_le_add (mul_le_mul_of_nonneg_left
-    (norm_weakFDerivL_sq_le_gradientForm (μ := volume) z) hν.le) ?_)
-  gcongr
-  exact le_max_left _ _
-
-/-- With `θ = d / r`, the function `K ‖u‖₂^{1 - θ} ‖∇u‖₂^{1 + θ}` of time lies in
-`L^{2 / (1 + θ)}` for `u` in the energy class. -/
-private theorem memLp_mul_rpow_mul_rpow {μ : Measure ℝ}
-    {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} (hu : MemLp u 2 μ)
-    (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ μ) (K : ℝ)
-    {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
-    MemLp (fun t ↦ K * ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) *
-      ‖weakFDerivL E 2 volume (u t)‖ ^ (1 + θ)) (2 / ENNReal.ofReal (1 + θ)) μ := by
-  have hg := ((weakFDerivL E 2 (volume : Measure E)).comp_memLp' hu).norm_rpow_div
-    (ENNReal.ofReal (1 + θ))
-  rw [ENNReal.toReal_ofReal (by linarith)] at hg
-  refine hg.of_le_mul (c := |K| * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
-      Lp E 2 (volume : Measure E))) ∞ μ ^ (1 - θ)) ?_ ?_
-  · exact ((continuous_const.mul ((toLpL E 2 (volume : Measure E)).continuous.norm.rpow_const
-      fun _ ↦ .inr (by linarith))).mul
-      ((weakFDerivL E 2 (volume : Measure E)).continuous.norm.rpow_const
-      fun _ ↦ .inr (by linarith))).comp_aestronglyMeasurable hu.aestronglyMeasurable
-  · filter_upwards [ae_le_lpNorm_exponent_top hu2] with t hM
-    rw [Submodule.norm_coe] at hM
-    simp only [Function.comp_apply, norm_mul, Real.norm_eq_abs,
-      abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow (norm_nonneg _) hM (by linarith)) (abs_nonneg K)) (by positivity)
-
-/-- For `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `2 / (1 + θ)` and `q` are Hölder
-conjugate: `(1 + θ) / 2 + 1 / q = 1`. -/
-private theorem holderTriple_two_div_one_add {θ : ℝ} (hq : q ≠ 0) (hθ : 0 ≤ θ)
-    (h : 2 / (q : ℝ) + θ = 1) : ENNReal.HolderTriple (2 / ENNReal.ofReal (1 + θ)) q 1 := by
-  have h' : (1 + θ) / 2 + (q : ℝ)⁻¹ = 1 := by linear_combination h / 2
-  constructor
-  rw [ENNReal.inv_div (.inr ENNReal.ofNat_ne_top) (.inr two_ne_zero), inv_one,
-    ← ENNReal.toReal_eq_toReal_iff' (by simp [hq]) ENNReal.one_ne_top]
-  simpa [ENNReal.toReal_add, hq, ENNReal.toReal_ofReal (by linarith : 0 ≤ 1 + θ)] using h'
-
-end Bounds
-
 /-! ### The cross term -/
 
 section Cross
@@ -212,6 +125,17 @@ variable {ν a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ v₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u v : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
   {r : ℝ≥0∞} [Fact (1 ≤ r)] {q : ℝ≥0} {w : ℝ → Lp E r (volume : Measure E)}
+
+/-- The difference of two weak solutions is essentially bounded in time with values in `L²`. -/
+private theorem memLp_toLpL_sub_top (hu : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (hv : IsNavierStokesWeakSolution ν f v₀ a b v) :
+    MemLp (fun t ↦ toLpL E 2 volume (u t) - toLpL E 2 volume (v t)) ∞
+      (volume.restrict (Ioo a b)) :=
+  (hu.memLp_top.sub hv.memLp_top).of_le
+    (((toLpL E 2 volume).continuous.comp_aestronglyMeasurable hu.memLp.aestronglyMeasurable).sub
+      ((toLpL E 2 volume).continuous.comp_aestronglyMeasurable hv.memLp.aestronglyMeasurable))
+    (.of_forall fun t ↦ le_of_eq (by
+      simp only [Pi.sub_apply, ← Submodule.coe_sub, Submodule.norm_coe]))
 
 /-- The time derivative of the cross term `⟪u - v, v⟫` at fields `U`, `V` and force `F`:
 `(-ν A (U - V) + B(V, V) - B(U, U)) V + (-ν A V - B(V, V)) (U - V) + ⟪ℙF, U - V⟫`. -/
@@ -234,13 +158,13 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
         (fun t ↦ ⟪toLpL E 2 volume (u t - v t), toLpL E 2 volume (v t)⟫_ℝ)
         (fun t ↦ crossDeriv hd ν (u t) (v t) (f t)) 1 ∧
       IntegrableOn (fun t ↦ crossDeriv hd ν (u t) (v t) (f t)) (Ioo a b) := by
-  obtain ⟨hθ0, hθ1, hq2⟩ := prodiSerrin_exponents hr hqr
+  obtain ⟨hθ0, hθ1, hq2⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
   set θ : ℝ := finrank ℝ E / r.toReal
   have hq : q ≠ 0 := by
     rintro rfl
     norm_num at hq2
-  have := holderTriple_two_div_one_add hq hθ0 hqr
-  obtain ⟨K, hK⟩ := exists_norm_convectiveFormL_apply_le hd hr
+  have := ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one hq hθ0 hqr
+  obtain ⟨K, hK⟩ := exists_norm_convectiveFormL_apply_self_apply_le hd hr
   -- The weak derivative of `u - v` in the dual of `H¹_σ`: the forces cancel.
   have hz : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
       (fun t ↦ (toLpL E 2 volume).gelfandDual (toLpL E 2 volume (u t - v t)))
@@ -252,16 +176,14 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
     simp only [Pi.sub_apply, map_sub]
     abel
   have hzL : MemLp (fun t ↦ u t - v t) 2 (volume.restrict (Ioo a b)) := hu.memLp.sub hv.memLp
-  have hιz : MemLp (fun t ↦ toLpL E 2 volume (u t - v t)) ∞ (volume.restrict (Ioo a b)) :=
-    (hu.memLp_top.sub hv.memLp_top).of_le
-      ((toLpL E 2 volume).continuous.comp_aestronglyMeasurable hzL.aestronglyMeasurable)
-      (.of_forall fun t ↦ le_of_eq (by
-        simp only [Pi.sub_apply, map_sub, ← Submodule.coe_sub, Submodule.norm_coe]))
+  have hιz : MemLp (fun t ↦ toLpL E 2 volume (u t - v t)) ∞ (volume.restrict (Ioo a b)) := by
+    simpa only [map_sub] using memLp_toLpL_sub_top hu hv
   have hBv := hv.memLp_convectiveFormL_two_of_memLp hd hr hqr hw hvw
   have hd₁ := ((ν • gradientForm (volume : Measure E)).comp_memLp' hzL).neg.add hBv
   have hd₂ := ((ν • gradientForm (volume : Measure E)).comp_memLp' hv.memLp).neg.sub hBv
   have hg := (solenoidalProjection (volume : Measure E)).integrable_comp hf
-  have hκ := memLp_mul_rpow_mul_rpow hu.memLp hu.memLp_top K hθ0 hθ1.le
+  have hκ := memLp_const_mul_norm_rpow_mul_norm_weakFDerivL_rpow hu.memLp.aestronglyMeasurable
+    hu.memLp_top ((weakFDerivL E 2 (volume : Measure E)).comp_memLp' hu.memLp) K hθ0 hθ1.le
   have hvw' : ∀ᵐ t ∂volume.restrict (Ioo a b), (v t, w t) ∈ sameField E r := hvw
   have hk : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ z ∈ sameField E r,
       ‖(-convectiveFormL hd (u t) (u t)) z.1‖ ≤ K * ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) *
@@ -269,9 +191,14 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
     .of_forall fun t z hz ↦ by
       rw [neg_apply, norm_neg]
       exact hK (u t) z.1 z.2 hz
+  have hkm : AEStronglyMeasurable (fun t ↦ -convectiveFormL hd (u t) (u t))
+      (volume.restrict (Ioo a b)) :=
+    ((convectiveFormL hd).aestronglyMeasurable_comp₂ hu.memLp.aestronglyMeasurable
+      hu.memLp.aestronglyMeasurable).neg
   exact ⟨HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul ENNReal.coe_ne_top hz
       (hv.hasWeakLineDerivOn_gelfandDual hd hf) hzL hιz hv.memLp hd₁ hd₂ hg hw hκ hvw' hk,
-    integrableOn_apply_add_of_le_mul hz hzL hιz hv.memLp hd₁ hd₂ hg hw hκ hvw' hk⟩
+    integrableOn_apply_add_of_le_mul (Ω := ⟨Ioo a b, isOpen_Ioo⟩) hkm hzL hιz hv.memLp hd₁ hd₂ hg
+      hw hκ hvw' hk⟩
 
 /-- **The cross term from the initial values.** For a Leray–Hopf solution `u` and a weak solution
 `v` in the Prodi–Serrin class with the same force, for almost every `t ∈ (a, b)`,
@@ -314,10 +241,8 @@ private theorem ae_inner_sub_eq_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
     rw [intervalIntegral.integral_same] at h
     simpa using tendsto_const_nhds.add h
   have hev : (fun t ↦ ⟪toLpL E 2 volume (u t - v t), toLpL E 2 volume (v t)⟫_ℝ)
-      =ᶠ[𝓝[>] a ⊓ ae volume] fun t ↦ c + ∫ s in a..t, crossDeriv hd ν (u s) (v s) (f s) := by
-    filter_upwards [mem_inf_of_left (Ioo_mem_nhdsGT hab),
-      mem_inf_of_right ((ae_restrict_iff' measurableSet_Ioo).1 hc)] with t ht h
-    exact h ht
+      =ᶠ[𝓝[>] a ⊓ ae volume] fun t ↦ c + ∫ s in a..t, crossDeriv hd ν (u s) (v s) (f s) :=
+    hc.filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)
   exact (tendsto_nhds_unique (hlim₁.congr' hev) hlim₂).symm
 
 /-! ### The energy estimate for the difference -/
@@ -526,20 +451,14 @@ theorem exists_ae_norm_sub_sq_le_mul_exp_of_memLp (hd : finrank ℝ E ∈ Icc 2 
   rcases le_or_gt b a with hba | hab
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
     exact absurd (ht.1.trans ht.2) (not_lt.2 hba)
-  obtain ⟨-, -, hq2⟩ := prodiSerrin_exponents hr hqr
+  obtain ⟨-, -, hq2⟩ := div_nonneg_and_div_lt_one_and_two_le_of_prodiSerrin hr hqr
   have hq : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 fun h ↦ by norm_num [h] at hq2
   -- The rate `β = 2C ν^{1-q} ‖w‖^q` is integrable, and `‖u - v‖²` is essentially bounded.
   have hβ : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ)) (Icc a b) := by
     rw [integrableOn_Icc_iff_integrableOn_Ioo]
     exact
       (hw.integrable_norm_rpow hq ENNReal.coe_ne_top).const_mul (2 * C * ν ^ (1 - (q : ℝ)))
-  have hιz : MemLp (fun t ↦ toLpL E 2 volume (u t) - toLpL E 2 volume (v t)) ∞
-      (volume.restrict (Ioo a b)) :=
-    (hu.memLp_top.sub hv.memLp_top).of_le
-      (((toLpL E 2 volume).continuous.comp_aestronglyMeasurable hu.memLp.aestronglyMeasurable).sub
-        ((toLpL E 2 volume).continuous.comp_aestronglyMeasurable hv.memLp.aestronglyMeasurable))
-      (.of_forall fun t ↦ le_of_eq (by
-        simp only [Pi.sub_apply, ← Submodule.coe_sub, Submodule.norm_coe]))
+  have hιz := memLp_toLpL_sub_top hu.toIsNavierStokesWeakSolution hv
   have hβy : IntegrableOn (fun s ↦ 2 * C * ν ^ (1 - (q : ℝ)) * ‖w s‖ ^ (q : ℝ) *
       ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2) (Ioo a b) := by
     refine (hβ.mono_set Ioo_subset_Icc_self).mul_bdd
@@ -581,23 +500,23 @@ theorem IsLerayHopfSolution.ae_eq_of_memLp (hd : finrank ℝ E ∈ Icc 2 4) (hν
 /-- **Weak–strong uniqueness on a half-open interval.** In dimension `d ∈ {2, 3, 4}`, let
 `d < r ≤ ∞` and `2 / q + d / r = 1`. Let `u` be a Leray–Hopf solution and `v` a weak solution on
 `(a, b)` with viscosity `ν > 0`, the same force and the same initial value, where the force lies in
-`L¹(a, b'; L²)` for every `b' < b`. If `v` agrees almost everywhere on `(a, b)` with a function
-`w` that lies in `L^q(a, b'; Lʳ)` for every `b' < b`, then `u` and `v` agree almost everywhere on
-`(a, b)`. -/
+`L¹(a, b'; L²)` for every `b' < b`. If for every `b' < b` the weak solution `v` agrees almost
+everywhere on `(a, b')` with some function in `L^q(a, b'; Lʳ)`, then `u` and `v` agree almost
+everywhere on `(a, b)`. -/
 theorem IsLerayHopfSolution.ae_eq_of_forall_lt_memLp (hd : finrank ℝ E ∈ Icc 2 4) (hν : 0 < ν)
     (hu : IsLerayHopfSolution ν f u₀ a b u) (hv : IsNavierStokesWeakSolution ν f u₀ a b v)
     (hf : ∀ b' < b, IntegrableOn f (Ioo a b')) (hr : (finrank ℝ E : ℝ≥0∞) < r)
     (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1)
-    (hw : ∀ b' < b, MemLp w q (volume.restrict (Ioo a b')))
-    (hvw : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t) :
+    (hw : ∀ b' < b, ∃ w : ℝ → Lp E r (volume : Measure E),
+      MemLp w q (volume.restrict (Ioo a b')) ∧ ∀ᵐ t ∂volume.restrict (Ioo a b'),
+        ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t) :
     u =ᵐ[volume.restrict (Ioo a b)] v := by
   -- Uniqueness on each `(a, b - 1 / (n + 1))`.
   have h : ∀ n : ℕ, ∀ᵐ t ∂volume.restrict (Ioo a b), t < b - 1 / ((n : ℝ) + 1) → u t = v t := by
     intro n
     have hlt : b - 1 / ((n : ℝ) + 1) < b := sub_lt_self _ (by positivity)
-    have he := (hu.mono hlt.le).ae_eq_of_memLp hd hν (hv.mono hlt.le) (hf _ hlt) hr hqr
-      (hw _ hlt) (ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right hlt.le) hvw)
+    obtain ⟨w, hw', hvw⟩ := hw _ hlt
+    have he := (hu.mono hlt.le).ae_eq_of_memLp hd hν (hv.mono hlt.le) (hf _ hlt) hr hqr hw' hvw
     rw [EventuallyEq, ae_restrict_iff' measurableSet_Ioo] at he
     filter_upwards [ae_restrict_mem measurableSet_Ioo, ae_restrict_of_ae he] with t ht h htb
     exact h ⟨ht.1, htb⟩

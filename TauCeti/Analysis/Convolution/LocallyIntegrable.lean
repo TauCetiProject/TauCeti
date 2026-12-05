@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Convolution of an integrable function with a kernel bounded off a ball
@@ -27,6 +28,11 @@ integrable `f` this file proves:
 * `MeasureTheory.Integrable.integral_smul_convolution_eq`: it is paired with a bounded integrable
   scalar function `φ` by moving the integral onto the kernel,
   `∫ φ • (f ⋆ K) = ∫ L (f y) (∫ φ x • K (x - y) dx) dy`.
+
+Convolution with a continuous compactly supported scalar kernel `ρ` also preserves closed linear
+constraints between locally integrable functions: if `(W, Y)` takes values almost everywhere in a
+closed subspace `C`, then `(ρ ⋆ W, ρ ⋆ Y)` takes values in `C` everywhere
+(`HasCompactSupport.prodMk_convolution_mem_of_ae_mem`).
 -/
 
 public section
@@ -164,3 +170,23 @@ theorem Integrable.ae_convolutionExistsAt_of_norm_le (hf : Integrable f μ)
   exact hx n (mem_closedBall_zero_iff.2 hn)
 
 end MeasureTheory
+
+open MeasureTheory ContinuousLinearMap in
+/-- **Convolution preserves a closed linear constraint.** If a pair of locally integrable functions
+`(W, Y)` takes values almost everywhere in a closed subspace `C` of `V × X`, then so does the pair
+of convolutions `(ρ ⋆ W, ρ ⋆ Y)` with a continuous compactly supported scalar kernel `ρ`, at every
+point. -/
+theorem HasCompactSupport.prodMk_convolution_mem_of_ae_mem {G V X : Type*} [NormedAddCommGroup G]
+    [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] {μ : Measure G} [SFinite μ]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {ρ : G → ℝ} (hρc : HasCompactSupport ρ) (hρ : Continuous ρ)
+    {C : Submodule ℝ (V × X)} (hC : IsClosed (C : Set (V × X))) {W : G → V} {Y : G → X}
+    (hW : LocallyIntegrable W μ) (hY : LocallyIntegrable Y μ) (hWY : ∀ᵐ s ∂μ, (W s, Y s) ∈ C)
+    (t : G) : ((ρ ⋆[lsmul ℝ ℝ, μ] W) t, (ρ ⋆[lsmul ℝ ℝ, μ] Y) t) ∈ C := by
+  have hWY' := (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hW t).integrable.prodMk
+    (hρc.convolutionExists_left (lsmul ℝ ℝ) hρ hY t).integrable
+  rw [convolution_def, convolution_def, ← integral_pair hWY'.fst hWY'.snd]
+  refine integral_mem_of_isClosed (𝕜 := ℝ) hC hWY' ?_
+  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ t).ae hWY] with s hs
+  simpa only [lsmul_apply, Prod.smul_mk] using C.smul_mem (ρ s) hs
