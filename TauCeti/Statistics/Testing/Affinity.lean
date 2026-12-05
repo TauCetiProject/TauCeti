@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Statistics.Experiments.Tests
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.TotalVariation.RNDeriv
+import TauCeti.Probability.Kernel.Integral
 
 /-!
 # The testing affinity
@@ -27,6 +29,9 @@ indicator of `{dP/dν < dQ/dν}`. The same number is the least value of
 * `TauCeti.one_sub_tvDist_div_two_le_integral_add_integral`: every test has total error at least
   `1 - tvDist P Q / 2`.
 * `TauCeti.iInf_test_eq_one_sub_tvDist`: the testing affinity over randomized tests.
+* `TauCeti.isStatisticalTest_toReal_kernel_apply`,
+  `TauCeti.measureReal_comp_true_add_measureReal_comp_false`: a Markov kernel `ψ` to `Bool` is
+  the randomized test `x ↦ ψ x {true}`, with the same total error.
 * `TauCeti.iInf_kernel_test_eq_one_sub_tvDist`: the testing affinity over Markov kernels to
   `Bool`.
 
@@ -59,8 +64,7 @@ theorem one_sub_tvDist_eq_integral_min (P Q : Measure X) [IsProbabilityMeasure P
   have hmin := integral_min_rnDeriv_eq_one_sub_tvDist_div_two hP hQ
   refine ⟨hmin.symm, ?_⟩
   set A := {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x}
-  have hA : MeasurableSet A := measurableSet_lt (Measure.measurable_rnDeriv _ _)
-    (Measure.measurable_rnDeriv _ _)
+  have hA : MeasurableSet A := Measure.measurableSet_rnDeriv_lt_rnDeriv P Q (P + Q)
   have hint : Integrable (fun x ↦ min (P.rnDeriv (P + Q) x).toReal (Q.rnDeriv (P + Q) x).toReal)
       (P + Q) := Measure.integrable_toReal_rnDeriv.inf Measure.integrable_toReal_rnDeriv
   have hcompl : (fun x ↦ 1 - A.indicator (1 : X → ℝ) x) = Aᶜ.indicator 1 := by
@@ -109,16 +113,37 @@ theorem iInf_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] :
     ⨅ φ : {φ : X → ℝ // IsStatisticalTest φ}, (∫ x, φ.val x ∂P + ∫ x, (1 - φ.val x) ∂Q) =
       1 - tvDist P Q / 2 := by
-  have hA : MeasurableSet {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x} :=
-    measurableSet_lt (Measure.measurable_rnDeriv _ _) (Measure.measurable_rnDeriv _ _)
-  have htest := isStatisticalTest_indicator_one_iff.2 hA
+  have htest := isStatisticalTest_indicator_one_iff.2
+    (Measure.measurableSet_rnDeriv_lt_rnDeriv P Q (P + Q))
+  have hlb (φ : {φ : X → ℝ // IsStatisticalTest φ}) :
+      1 - tvDist P Q / 2 ≤ ∫ x, φ.val x ∂P + ∫ x, (1 - φ.val x) ∂Q :=
+    one_sub_tvDist_div_two_le_integral_add_integral P Q φ.property
   have : Nonempty {φ : X → ℝ // IsStatisticalTest φ} := ⟨⟨_, htest⟩⟩
-  refine le_antisymm ?_ (le_ciInf fun φ ↦
-    one_sub_tvDist_div_two_le_integral_add_integral P Q φ.property)
-  refine (ciInf_le ⟨1 - tvDist P Q / 2, ?_⟩ ⟨_, htest⟩).trans
-    (one_sub_tvDist_eq_integral_min P Q).2.le
-  rintro _ ⟨φ, rfl⟩
-  exact one_sub_tvDist_div_two_le_integral_add_integral P Q φ.property
+  exact le_antisymm ((ciInf_le ⟨_, forall_mem_range.2 hlb⟩ ⟨_, htest⟩).trans
+    (one_sub_tvDist_eq_integral_min P Q).2.le) (le_ciInf hlb)
+
+/-- A Markov kernel `ψ`, or the zero kernel, gives the randomized test `x ↦ ψ x s` for every
+measurable set `s`. -/
+theorem isStatisticalTest_toReal_kernel_apply {Y : Type*} [MeasurableSpace Y] {ψ : Kernel X Y}
+    [IsZeroOrMarkovKernel ψ] {s : Set Y} (hs : MeasurableSet s) :
+    IsStatisticalTest fun x ↦ (ψ x s).toReal :=
+  .mk (ψ.measurable_coe hs).ennreal_toReal fun x ↦
+    ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one (by simp [prob_le_one])⟩
+
+/-- For a Markov kernel `ψ : Kernel X Bool`, the total error
+`(ψ ∘ₘ P) {true} + (ψ ∘ₘ Q) {false}` is that of the randomized test `x ↦ ψ x {true}`. -/
+theorem measureReal_comp_true_add_measureReal_comp_false {ψ : Kernel X Bool} [IsMarkovKernel ψ]
+    {P Q : Measure X} :
+    (ψ ∘ₘ P).real {true} + (ψ ∘ₘ Q).real {false} =
+      ∫ x, (ψ x {true}).toReal ∂P + ∫ x, (1 - (ψ x {true}).toReal) ∂Q := by
+  rw [ψ.measureReal_comp_eq_integral P (measurableSet_singleton true),
+    ψ.measureReal_comp_eq_integral Q (measurableSet_singleton false)]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  -- `{true}ᶜ = {false}`, so `ψ x {false} = 1 - ψ x {true}`.
+  have h := measureReal_compl (μ := ψ x) (measurableSet_singleton true)
+  rw [show ({true}ᶜ : Set Bool) = {false} by ext b; simp, probReal_univ] at h
+  simpa [measureReal_def] using h
 
 /-- **The testing affinity over Markov kernels.** For probability measures `P` and `Q`, the least
 value of `(ψ ∘ₘ P) {true} + (ψ ∘ₘ Q) {false}` over Markov kernels `ψ : Kernel X Bool` is
@@ -127,27 +152,14 @@ theorem iInf_kernel_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasu
     [IsProbabilityMeasure Q] :
     ⨅ ψ : {ψ : Kernel X Bool // IsMarkovKernel ψ},
         ((ψ.val ∘ₘ P).real {true} + (ψ.val ∘ₘ Q).real {false}) = 1 - tvDist P Q / 2 := by
-  -- A Markov kernel to `Bool` is the randomized test `x ↦ ψ x {true}`.
-  have hval (ψ : Kernel X Bool) [IsMarkovKernel ψ] :
-      (ψ ∘ₘ P).real {true} + (ψ ∘ₘ Q).real {false} =
-        ∫ x, (ψ x {true}).toReal ∂P + ∫ x, (1 - (ψ x {true}).toReal) ∂Q := by
-    have hreal (μ : Measure X) (b : Bool) : (ψ ∘ₘ μ).real {b} = ∫ x, (ψ x {b}).toReal ∂μ := by
-      rw [measureReal_def, Measure.bind_apply (measurableSet_singleton b) ψ.aemeasurable,
-        integral_toReal (ψ.measurable_coe (measurableSet_singleton b)).aemeasurable
-          (ae_of_all _ fun x ↦ measure_lt_top _ _)]
-    rw [hreal, hreal]
-    congr 1
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    have h := measureReal_compl (μ := ψ x) (measurableSet_singleton true)
-    rw [show ({true}ᶜ : Set Bool) = {false} by ext b; simp, probReal_univ] at h
-    simpa [measureReal_def] using h
-  have htest (ψ : Kernel X Bool) [IsMarkovKernel ψ] :
-      IsStatisticalTest fun x ↦ (ψ x {true}).toReal :=
-    .mk (ψ.measurable_coe (measurableSet_singleton true)).ennreal_toReal fun x ↦
-      ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one (by simp [prob_le_one])⟩
   set A := {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x}
-  have hA : MeasurableSet A :=
-    measurableSet_lt (Measure.measurable_rnDeriv _ _) (Measure.measurable_rnDeriv _ _)
+  have hA : MeasurableSet A := Measure.measurableSet_rnDeriv_lt_rnDeriv P Q (P + Q)
+  have hlb (ψ : {ψ : Kernel X Bool // IsMarkovKernel ψ}) :
+      1 - tvDist P Q / 2 ≤ (ψ.val ∘ₘ P).real {true} + (ψ.val ∘ₘ Q).real {false} := by
+    have := ψ.property
+    rw [measureReal_comp_true_add_measureReal_comp_false]
+    exact one_sub_tvDist_div_two_le_integral_add_integral P Q
+      (isStatisticalTest_toReal_kernel_apply (measurableSet_singleton true))
   classical
   -- The indicator test of `A` as a deterministic kernel.
   set ψA : Kernel X Bool :=
@@ -155,17 +167,9 @@ theorem iInf_kernel_test_eq_one_sub_tvDist (P Q : Measure X) [IsProbabilityMeasu
   have hψA (x : X) : (ψA x {true}).toReal = A.indicator 1 x := by
     by_cases hx : x ∈ A <;> simp [ψA, Kernel.piecewise_apply, hx]
   have : Nonempty {ψ : Kernel X Bool // IsMarkovKernel ψ} := ⟨⟨ψA, inferInstance⟩⟩
-  refine le_antisymm ?_ (le_ciInf fun ψ ↦ ?_)
-  · refine (ciInf_le ⟨1 - tvDist P Q / 2, ?_⟩ ⟨ψA, inferInstance⟩).trans ?_
-    · rintro _ ⟨ψ, rfl⟩
-      have := ψ.property
-      beta_reduce
-      rw [hval]
-      exact one_sub_tvDist_div_two_le_integral_add_integral P Q (htest ψ.val)
-    · simp only [hval, hψA]
-      exact (one_sub_tvDist_eq_integral_min P Q).2.le
-  · have := ψ.property
-    rw [hval]
-    exact one_sub_tvDist_div_two_le_integral_add_integral P Q (htest ψ.val)
+  refine le_antisymm ((ciInf_le ⟨_, forall_mem_range.2 hlb⟩ ⟨ψA, inferInstance⟩).trans ?_)
+    (le_ciInf hlb)
+  simp only [measureReal_comp_true_add_measureReal_comp_false, hψA]
+  exact (one_sub_tvDist_eq_integral_min P Q).2.le
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Probability.Kernel.Finite
 
 /-!
@@ -15,6 +16,9 @@ Integrals against a finite slice of a kernel can be recovered from integrals aga
 normalization by multiplying by one plus the slice's total mass. Only the chosen slice needs
 to be finite; the kernel need not have uniformly bounded masses or even be s-finite.
 These identities let finite-kernel integration results apply to individually finite slices.
+
+For a finite kernel `κ` and a measurable set `s`, the real mass `(κ ∘ₘ μ).real s` of the
+composition is the Bochner integral `∫ x, (κ x s).toReal ∂μ`.
 -/
 
 public section
@@ -41,5 +45,12 @@ theorem integral_eq_smul_normalize {F : Type*} [NormedAddCommGroup F] [NormedSpa
   have h0 : (1 + κ a univ).toReal ≠ 0 := (ENNReal.toReal_pos (by simp) (by simp [ha])).ne'
   rw [normalize_apply, integral_smul_measure, ENNReal.toReal_inv, smul_smul,
     mul_inv_cancel₀ h0, one_smul]
+
+/-- For a finite kernel `κ` and a measurable set `s`, the real mass of `s` under the composition
+`κ ∘ₘ μ` is the integral `∫ x, (κ x s).toReal ∂μ`. -/
+theorem measureReal_comp_eq_integral (κ : Kernel α β) [IsFiniteKernel κ] (μ : Measure α)
+    {s : Set β} (hs : MeasurableSet s) : (κ ∘ₘ μ).real s = ∫ x, (κ x s).toReal ∂μ := by
+  rw [measureReal_def, Measure.bind_apply hs κ.aemeasurable,
+    integral_toReal (κ.measurable_coe hs).aemeasurable (ae_of_all _ fun x ↦ measure_lt_top _ _)]
 
 end ProbabilityTheory.Kernel
