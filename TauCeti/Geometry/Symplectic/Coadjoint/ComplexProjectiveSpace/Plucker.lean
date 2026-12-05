@@ -21,10 +21,12 @@ diffeomorphism `Φ` passing from a line `L` to the hyperplane `L^⊥`
 conjugation `TauCeti.ComplexProjectiveSpace.conjugation` corrects it. This file proves, for every
 `n`,
 
-`σ = -2π (conjugation ∘ Φ)^* ω_FS`,
+`σ = -2π (conjugation ∘ Φ)^* ω_FS`.
 
-and for `n = 2`, where the orbit is the Grassmannian `Gr₂(ℂ³)` of planes, identifies
-`conjugation ∘ Φ` with the Plücker map, so that `σ = -2π Plücker^* ω_FS`.
+For `n = 2`, where the orbit is the Grassmannian `Gr₂(ℂ³)` of planes, the map `conjugation ∘ Φ`
+is the Plücker map, so that this reads `σ = -2π Plücker^* ω_FS`. No Plücker map of the
+Grassmannian is formalized here: this identification is a remark that follows informally from the
+pointwise cross-product lemma recalled below, not a formal statement about `Φ`.
 
 * **The Plücker point of a plane `L^⊥` of `ℂ³` is the conjugate line `conj L`.** The Plücker
   coordinates of the plane spanned by `u` and `v` are the `2 × 2` minors of `(u, v)`, which are
@@ -32,14 +34,15 @@ and for `n = 2`, where the orbit is the Grassmannian `Gr₂(ℂ³)` of planes, i
   `(e₁ ∧ e₂, e₂ ∧ e₀, e₀ ∧ e₁)` of `⋀² ℂ³`. For two distinct points `[u]`, `[v]` of the plane
   `x^⊥`, their cross product, the point `Projectivization.cross [u] [v]` of the projective plane, is
   `[conj x]`
-  (`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`). So the
-  Plücker map of `Gr₂(ℂ³)`, read on `CP²` through `L ↦ L^⊥`, is complex conjugation. A different
-  orthonormal basis of `⋀² ℂ³` changes the identification `ℙ(⋀² ℂ³) ≅ CP²` by a unitary map,
-  which preserves `ω_FS` (`TauCeti.ComplexProjectiveSpace.mpullback_smul_fubiniStudyForm`).
+  (`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`). So,
+  informally, the Plücker map of `Gr₂(ℂ³)`, read on `CP²` through `L ↦ L^⊥`, is complex
+  conjugation. A different orthonormal basis of `⋀² ℂ³` changes the identification
+  `ℙ(⋀² ℂ³) ≅ CP²` by a unitary map, which preserves `ω_FS`
+  (`TauCeti.ComplexProjectiveSpace.mpullback_smul_fubiniStudyForm`).
   For general `n` the hyperplane `x^⊥` is the hyperplane dual to `[conj x]`
   (`TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`), but
-  no Plücker map of the hyperplane Grassmannian is formalized here, so the comparison with it is
-  stated only for `n = 2`.
+  no Plücker map of the hyperplane Grassmannian is formalized here, and the comparison with it is
+  made, informally, only for `n = 2`.
 * **The sign and the factor.** Conjugation reverses the Fubini–Study form
   (`TauCeti.ComplexProjectiveSpace.mpullback_conjugation_fubiniStudyForm`), so the composite of the
   orbit diffeomorphism `Φ` with conjugation pulls `-2π ω_FS` back to the KKS form
@@ -49,13 +52,15 @@ and for `n = 2`, where the orbit is the Grassmannian `Gr₂(ℂ³)` of planes, i
 For the orbit of rank-one projectors the Plücker map is the identity and the same normalization
 reads `σ = -2π ω_FS`
 (`TauCeti.ComplexProjectiveSpace.exists_diffeomorph_mpullback_eq_coadjointOrbitForm`), so both
-orbits of `U(3)` carry `-2π` times the Plücker pullback of the positive Fubini–Study form.
+orbits of `U(3)` carry `-2π` times the pullback of the positive Fubini–Study form along a map that
+is, informally, the Plücker map.
 
 ## Main results
 
 * `exists_diffeomorph_mpullback_conjugation_comp_neg_two_pi_smul_eq_coadjointOrbitForm`, in the
   namespace `TauCeti.ComplexProjectiveSpace`: the KKS form of the hyperplane orbit is `-2π` times
-  the pullback of `ω_FS` along `conjugation ∘ Φ`, which for `n = 2` is the Plücker map.
+  the pullback of `ω_FS` along `conjugation ∘ Φ`, which for `n = 2` is, informally, the Plücker
+  map.
 
 ## References
 
@@ -83,17 +88,20 @@ section LieGroup
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- **The hyperplane orbit of `U(n + 1)` carries `-2π` times the Plücker pullback of `ω_FS`.** Let
+/-- **The hyperplane orbit of `U(n + 1)` carries `-2π` times the pullback of `ω_FS` along
+`conjugation ∘ Φ`.** Let
 `ν = μ^⊥([e₀])`, the covector `⟨diag(0, 1, …, 1), ·⟩` of the coordinate hyperplane `e₀^⊥`, read on
 the Lie algebra of the Lie group `U(n + 1)`. The diffeomorphism `Φ : [g] ↦ g • [e₀]` from the
 homogeneous coadjoint orbit `U(n + 1) ⧸ U(n + 1)_ν` onto `CPⁿ` carries the orbit map
 `[g] ↦ Ad*_g ν` to the orthogonal moment map `μ^⊥(L) = ⟨Π_(L^⊥), ·⟩`, and the composite
 `conjugation ∘ Φ` pulls `-2π ω_FS` back to the Kirillov–Kostant–Souriau form of `ν`. The
 composite sends the orbit point of the hyperplane `L^⊥` to `conj L`, the point dual to `L^⊥`
-(`TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`). For
-`n = 2` this is the Plücker point of the plane `L^⊥`
-(`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`), so the
-KKS form of the orbit of rank-two projectors of `U(3)` is `σ₂ = -2π Plücker^* ω_FS`. -/
+(`TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`).
+
+Remark: for `n = 2` the point `conj L` is the Plücker point of the plane `L^⊥`
+(`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`), so,
+informally, the KKS form of the orbit of rank-two projectors of `U(3)` is
+`σ₂ = -2π Plücker^* ω_FS`; this statement does not mention a Plücker map. -/
 theorem exists_diffeomorph_mpullback_conjugation_comp_neg_two_pi_smul_eq_coadjointOrbitForm :
     ∃ Φ : Diffeomorph
         𝓘(ℝ, Subgroup.QuotientModelSpace (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
