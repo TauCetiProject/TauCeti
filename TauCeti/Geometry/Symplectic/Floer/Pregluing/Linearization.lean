@@ -900,7 +900,7 @@ theorem eventually_surjective_floerSobolevOperator_preglue (ω : SymplecticForm 
         (preglue x u v R)) := by
   filter_upwards [ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx
     hxp hu hv hux hdux hvx hdvx hQu hQv] with R ⟨Q, hQ, _⟩
-  exact fun f ↦ ⟨Q f, by simpa using DFunLike.congr_fun hQ f⟩
+  exact surjective_of_comp_eq_id hQ
 
 /-- **The index along the pre-glued map is additive.** Let `J` be a `C¹` family of endomorphisms and
 `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of `X_{H_t}` of period
@@ -993,9 +993,9 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglu
               v).ker := by
   -- A right inverse makes each piece onto, hence Fredholm of index the dimension of its kernel.
   have hsu : Surjective (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) u) := fun f ↦ ⟨Qu f, by simpa using DFunLike.congr_fun hQu f⟩
+      (fun p ↦ H p.2) u) := surjective_of_comp_eq_id hQu
   have hsv : Surjective (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) v) := fun f ↦ ⟨Qv f, by simpa using DFunLike.congr_fun hQv f⟩
+      (fun p ↦ H p.2) v) := surjective_of_comp_eq_id hQv
   filter_upwards [ω.eventually_isFredholm_and_index_floerSobolevOperator_preglue hq hJ hH hJp hHp
     hx hxp hu hv hux hdux hvx hdvx hMu hMv (IsFredholm.of_surjective hsu)
     (IsFredholm.of_surjective hsv),
