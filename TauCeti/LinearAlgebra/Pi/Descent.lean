@@ -76,8 +76,11 @@ theorem span_setOf_forall_apply_eq_eq_top (φ : V →ₗ[L] ι → L)
   let T := {v : range φ | ∀ (g : G) i, a g (ψ v i) = ψ v i}
   have hT : Submodule.span L T = ⊤ := eq_top_iff.mpr <| b.span_eq ▸
     Submodule.span_mono (by rintro _ ⟨k, rfl⟩; exact hb k)
-  change Submodule.span L (φ.rangeRestrict ⁻¹' T) = ⊤
-  rw [Submodule.span_preimage_eq (s := T) ⟨0, by simp [T, h0]⟩ (by
+  -- Fixed coordinates of `v` are fixed coordinates of its image in `range φ`.
+  have hpre : {v : V | ∀ (g : G) i, a g (φ v i) = φ v i} = φ.rangeRestrict ⁻¹' T := by
+    ext v
+    simp [T, ψ]
+  rw [hpre, Submodule.span_preimage_eq (s := T) ⟨0, by simp [T, h0]⟩ (by
     rw [range_rangeRestrict]; exact Set.subset_univ _), hT, Submodule.comap_top]
 
 end Span
