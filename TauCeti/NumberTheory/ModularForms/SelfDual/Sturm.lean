@@ -25,7 +25,7 @@ their all-coefficients criterion at the strict cusp width for arithmetic groups 
 [AINTLIB #5216](https://github.com/CBirkbeck/AINTLIB/pull/5216).
 The theorem `ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero` in
 `TauCeti.NumberTheory.ModularForms.SelfDual.Basic` gives the all-coefficients criterion at every
-positive strict period ([Tau Ceti #53242](https://github.com/TauCetiProject/TauCeti/pull/53242)).
+positive strict period.
 -/
 
 public section
