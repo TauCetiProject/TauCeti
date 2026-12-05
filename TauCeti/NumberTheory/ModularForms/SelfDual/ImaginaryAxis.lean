@@ -25,28 +25,8 @@ We apply the identity theorem to the self-duality predicate from
 
 public section
 
-open UpperHalfPlane Complex Filter Topology
-open scoped ModularForm MatrixGroups Manifold ComplexConjugate
-
-namespace UpperHalfPlane
-
-/-- Holomorphic functions on the upper half-plane are determined by their restriction to the
-positive imaginary axis. -/
-theorem eq_of_resToImagAxis_eq {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g)
-    (h : resToImagAxis f = resToImagAxis g) : f = g := by
-  let axis (t : Set.Ioi (0 : ℝ)) : ℍ :=
-    ⟨I * (t : ℝ), by simpa using (show 0 < (t : ℝ) from t.property)⟩
-  have hcont : Continuous axis := continuous_induced_rng.mpr (by dsimp [axis]; fun_prop)
-  have hinj : Function.Injective axis := fun _ _ he ↦
-    Subtype.ext (by simpa [axis, im] using congrArg im he)
-  let one : Set.Ioi (0 : ℝ) := ⟨1, zero_lt_one⟩
-  have ht : Tendsto axis (𝓝[≠] one) (𝓝[≠] (axis one)) :=
-    hcont.continuousWithinAt.tendsto_nhdsWithin fun _ ht ↦ hinj.ne ht
-  refine sub_eq_zero.mp (eq_zero_of_frequently (hf.sub hg) (ht.frequently ?_))
-  apply (Eventually.of_forall fun t ↦ ?_).frequently
-  exact sub_eq_zero.mpr (by simpa [axis, resToImagAxis_of_pos _ t.property] using congrFun h t)
-
-end UpperHalfPlane
+open UpperHalfPlane Complex
+open scoped ModularForm MatrixGroups ComplexConjugate
 
 /-- A modular form is self-dual exactly when it takes real values on the positive imaginary axis. -/
 theorem ModularFormClass.isSelfDual_iff_realOnImagAxis {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
@@ -55,7 +35,7 @@ theorem ModularFormClass.isSelfDual_iff_realOnImagAxis {Γ : Subgroup (GL (Fin 2
   have hres (t : ℝ) :
       resToImagAxis (ModularForm.translate f J) t = conj (resToImagAxis f t) := by
     rw [ModularForm.coe_translate, resToImagAxis_slash_J]
-  rw [ModularFormClass.isSelfDual_iff_translate_eq]
+  rw [ModularFormClass.isSelfDual_iff_translate_eq, realOnImagAxis_iff]
   constructor
   · intro hf t _
     exact Complex.conj_eq_iff_im.mp ((hres t).symm.trans
