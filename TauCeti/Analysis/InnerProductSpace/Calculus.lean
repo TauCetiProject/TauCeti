@@ -62,6 +62,13 @@ A change of variables `f` in a Fourier integral produces the phases `y ↦ ⟪f 
 derivative in a direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`, and their derivatives of order at least one
 are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 
+## Differentiating a pulled-back metric
+
+If a map `ψ` pulls a field of operators `G₂` back to `G₁`, in the sense that
+`⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫` near `x`, then differentiating this identity expresses
+`⟪DG₁(x) a b, c⟫` through `DG₂(ψ x)`, `Dψ(x)` and the second derivative `D²ψ(x)`. This is the
+identity from which the second derivative of an isometry between two metrics is recovered.
+
 ## Main results
 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
@@ -88,6 +95,8 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
   unit ball.
 * `OpenPartialHomeomorph.hasFDerivAt_univBall`: the derivative of the radial map onto a ball of
   radius `r > 0`.
+* `TauCeti.inner_fderiv_apply_eq_of_pullback`: the derivative of the pullback identity
+  `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`.
 -/
 
 public section
@@ -285,3 +294,42 @@ theorem fderiv_inner_sub_inner_apply [CompleteSpace E] [CompleteSpace F] {f : E 
 end TauCeti
 
 end Phase
+
+section Pullback
+
+namespace TauCeti
+
+open Filter Topology
+
+/-- **Differentiating the pullback identity.** If `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`
+for all `y` near `x`, then
+`⟪DG₁(x) a b, c⟫ = ⟪DG₂(ψ x)(Dψ a)(Dψ b), Dψ c⟫ + ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫
+  + ⟪G₂(ψ x)(Dψ b), D²ψ(a, c)⟫`. -/
+theorem inner_fderiv_apply_eq_of_pullback {G₁ G₂ : E → E →L[ℝ] E} {ψ : E → E} {x : E}
+    (hG₁ : DifferentiableAt ℝ G₁ x) (hG₂ : DifferentiableAt ℝ G₂ (ψ x)) (hψ : ContDiffAt ℝ 2 ψ x)
+    (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (fderiv ℝ ψ y u), fderiv ℝ ψ y v⟫)
+    (a b c : E) :
+    ⟪fderiv ℝ G₁ x a b, c⟫ =
+      ⟪fderiv ℝ G₂ (ψ x) (fderiv ℝ ψ x a) (fderiv ℝ ψ x b), fderiv ℝ ψ x c⟫ +
+        ⟪G₂ (ψ x) (fderiv ℝ (fderiv ℝ ψ) x a b), fderiv ℝ ψ x c⟫ +
+        ⟪G₂ (ψ x) (fderiv ℝ ψ x b), fderiv ℝ (fderiv ℝ ψ) x a c⟫ := by
+  have hψ1 : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
+  have hDψ : HasFDerivAt (fderiv ℝ ψ) (fderiv ℝ (fderiv ℝ ψ) x) x :=
+    ((hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
+  have hG₂ψ := hG₂.hasFDerivAt.comp x hψ1.hasFDerivAt
+  -- The two sides of the pullback identity, evaluated at `b` and `c`, have the same derivative.
+  have hleft := (hG₁.hasFDerivAt.clm_apply (hasFDerivAt_const b x)).inner ℝ (hasFDerivAt_const c x)
+  have hright := (hG₂ψ.clm_apply (hDψ.clm_apply (hasFDerivAt_const b x))).inner ℝ
+    (hDψ.clm_apply (hasFDerivAt_const c x))
+  have heq := hleft.unique (hright.congr_of_eventuallyEq
+    (h.mono fun y hy ↦ by simpa only [Function.comp_apply] using hy b c))
+  have := congrArg (fun T ↦ T a) heq
+  simp only [ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.prod_apply, ContinuousLinearMap.flip_apply, zero_apply,
+    fderivInnerCLM_apply, inner_zero_right, Function.comp_apply, add_apply] at this
+  rw [this, inner_add_left]
+  ring
+
+end TauCeti
+
+end Pullback

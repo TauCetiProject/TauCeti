@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -16,6 +17,8 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -37,7 +40,10 @@ rigid motion up to lower order terms: there is a linear isometry `A` of `E` such
 
 * `Dψ - A` is `O₁(‖x‖ ^ (-t))`
   (`TauCeti.exists_isSymbolAtInfinity_fderiv_sub_of_pullback`), and
-* for every `ε > 0` there is a translation `c` with `ψ - A - c` of class `O₂(‖x‖ ^ (1 - t + ε))`
+* for every order `σ ≥ 1 - t`, with `σ > 0` when `t = 1`, there is a translation `c` with
+  `ψ - A - c` of class `O₂(‖x‖ ^ σ)`
+  (`TauCeti.exists_forall_isSymbolAtInfinity_sub_of_pullback`). For `t ≠ 1` this is the sharp
+  order `1 - t`; for every `t` it gives, for every `ε > 0`, the order `1 - t + ε`
   (`TauCeti.exists_isSymbolAtInfinity_sub_of_pullback`).
 
 This is the rigidity of asymptotically Euclidean coordinates through which the mass of an end is
@@ -45,13 +51,14 @@ shown not to depend on its parametrization.
 
 The proof has three steps.
 
-* **The second derivative.** Differentiating the pullback identity gives
+* **The second derivative.** Differentiating the pullback identity gives, by the general identity
+  `TauCeti.inner_fderiv_apply_eq_of_pullback`,
   `⟪DG₁(x) a b, c⟫ = ⟪DG₂(ψ x)(Dψ a)(Dψ b), Dψ c⟫ + ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫
-    + ⟪G₂(ψ x)(Dψ b), D²ψ(a, c)⟫`
-  (`TauCeti.inner_fderiv_apply_eq_of_pullback`). As `D²ψ` is symmetric, Koszul's formula recovers
+    + ⟪G₂(ψ x)(Dψ b), D²ψ(a, c)⟫`.
+  As `D²ψ` is symmetric, Koszul's formula recovers
   `2 ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫` from the left side and the first term with permuted arguments,
   as the Christoffel symbols are recovered from the derivatives of a metric
-  (`TauCeti.norm_le_of_apply_eq_add`). Near infinity both metrics are uniformly equivalent to the
+  (`TauCeti.norm_le_of_koszul`). Near infinity both metrics are uniformly equivalent to the
   Euclidean one, so `Dψ` and its inverse are bounded, and
   `D²ψ(x) = O(‖DG₁(x)‖ + ‖DG₂(ψ x)‖) = O(‖x‖ ^ (-t - 1))`
   (`TauCeti.isBigO_fderiv_fderiv_of_pullback`).
@@ -59,8 +66,9 @@ The proof has three steps.
   `‖x‖ ^ (-t)` (`TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`), so `Dψ` tends to a linear map
   `A`. Passing to the limit in the pullback identity, `A` preserves norms.
 * **The translation.** Then `D(ψ - A) = O(‖x‖ ^ (-t))`. For `t > 1` the map `ψ - A` converges to
-  some `c` at rate `‖x‖ ^ (1 - t)`; for `t ≤ 1` it grows at most like `‖x‖ ^ (1 - t + ε)`
-  (`TauCeti.isBigO_rpow_of_isBigO_fderiv`). The loss of `ε` absorbs the logarithm at `t = 1`.
+  some `c` at rate `‖x‖ ^ (1 - t)`; for `t ≤ 1` it grows at most like `‖x‖ ^ σ` for every
+  `σ ≥ 1 - t` with `σ > 0` (`TauCeti.isBigO_rpow_of_isBigO_fderiv`). Only at `t = 1` is an order
+  lost, to a logarithm.
 
 ## References
 
@@ -79,68 +87,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-! ### The Koszul formula and the pullback identity -/
-
-/-- **Koszul's formula as an estimate.** Let `S` be a symmetric bilinear map and `B` a symmetric
-function of two vectors, coercive with constant `m > 0`, and let `L` be a linear map with right
-inverses of norm at most `k`. If `D a b c = B (S a b) (L c) + B (L b) (S a c)` and
-`|D a b c| ≤ κ ‖a‖ ‖b‖ ‖c‖`, then `‖S‖ ≤ 3 k κ / (2 m)`. Indeed
-`2 B (S a b) (L c) = D a b c + D b a c - D c a b`, as for the Christoffel symbols of a metric in
-terms of its derivatives; take `c` with `L c = S a b`. -/
-theorem norm_le_of_apply_eq_add {L : E →L[ℝ] E} {S : E →L[ℝ] E →L[ℝ] E} {B : E → E → ℝ}
-    {D : E → E → E → ℝ} {m k κ : ℝ} (hm : 0 < m) (hk : 0 ≤ k) (hκ : 0 ≤ κ)
-    (hS : ∀ a b, S a b = S b a) (hB : ∀ u v, B u v = B v u)
-    (hD : ∀ a b c, D a b c = B (S a b) (L c) + B (L b) (S a c))
-    (hDκ : ∀ a b c, |D a b c| ≤ κ * ‖a‖ * ‖b‖ * ‖c‖) (hBm : ∀ v, m * ‖v‖ ^ 2 ≤ B v v)
-    (hL : ∀ v, ∃ c, L c = v ∧ ‖c‖ ≤ k * ‖v‖) :
-    ‖S‖ ≤ 3 * k * κ / (2 * m) := by
-  refine S.opNorm_le_bound₂ (by positivity) fun a b ↦ ?_
-  obtain ⟨c, hc, hck⟩ := hL (S a b)
-  have hkoszul : 2 * B (S a b) (S a b) = D a b c + D b a c - D c a b := by
-    rw [hD, hD, hD, hS b a, hS c a, hS c b, hB (L b) (S a c), hc]
-    ring
-  have h1 : 2 * m * ‖S a b‖ ^ 2 ≤ 3 * k * κ * ‖a‖ * ‖b‖ * ‖S a b‖ := by
-    have hD₁ := abs_le.1 (hDκ a b c)
-    have hD₂ := abs_le.1 (hDκ b a c)
-    have hD₃ := abs_le.1 (hDκ c a b)
-    have hc' : κ * ‖a‖ * ‖b‖ * ‖c‖ ≤ κ * ‖a‖ * ‖b‖ * (k * ‖S a b‖) := by gcongr
-    nlinarith [hBm (S a b)]
-  rcases (norm_nonneg (S a b)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    positivity
-  · rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    refine le_of_mul_le_mul_right ?_ hpos
-    nlinarith
-
-/-- **Differentiating the pullback identity.** If `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`
-for all `y` near `x`, then
-`⟪DG₁(x) a b, c⟫ = ⟪DG₂(ψ x)(Dψ a)(Dψ b), Dψ c⟫ + ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫
-  + ⟪G₂(ψ x)(Dψ b), D²ψ(a, c)⟫`. -/
-theorem inner_fderiv_apply_eq_of_pullback {G₁ G₂ : E → E →L[ℝ] E} {ψ : E → E} {x : E}
-    (hG₁ : DifferentiableAt ℝ G₁ x) (hG₂ : DifferentiableAt ℝ G₂ (ψ x)) (hψ : ContDiffAt ℝ 2 ψ x)
-    (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (fderiv ℝ ψ y u), fderiv ℝ ψ y v⟫)
-    (a b c : E) :
-    ⟪fderiv ℝ G₁ x a b, c⟫ =
-      ⟪fderiv ℝ G₂ (ψ x) (fderiv ℝ ψ x a) (fderiv ℝ ψ x b), fderiv ℝ ψ x c⟫ +
-        ⟪G₂ (ψ x) (fderiv ℝ (fderiv ℝ ψ) x a b), fderiv ℝ ψ x c⟫ +
-        ⟪G₂ (ψ x) (fderiv ℝ ψ x b), fderiv ℝ (fderiv ℝ ψ) x a c⟫ := by
-  have hψ1 : DifferentiableAt ℝ ψ x := hψ.differentiableAt (by norm_num)
-  have hDψ : HasFDerivAt (fderiv ℝ ψ) (fderiv ℝ (fderiv ℝ ψ) x) x :=
-    ((hψ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
-  have hG₂ψ := hG₂.hasFDerivAt.comp x hψ1.hasFDerivAt
-  -- The two sides of the pullback identity, evaluated at `b` and `c`, have the same derivative.
-  have hleft := (hG₁.hasFDerivAt.clm_apply (hasFDerivAt_const b x)).inner ℝ (hasFDerivAt_const c x)
-  have hright := (hG₂ψ.clm_apply (hDψ.clm_apply (hasFDerivAt_const b x))).inner ℝ
-    (hDψ.clm_apply (hasFDerivAt_const c x))
-  have heq := hleft.unique (hright.congr_of_eventuallyEq
-    (h.mono fun y hy ↦ by simpa only [Function.comp_apply] using hy b c))
-  have := congrArg (fun T ↦ T a) heq
-  simp only [ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.prod_apply, ContinuousLinearMap.flip_apply, zero_apply,
-    fderivInnerCLM_apply, inner_zero_right, Function.comp_apply, add_apply] at this
-  rw [this, inner_add_left]
-  ring
-
 /-! ### Rigidity of the change of coordinates -/
 
 variable [FiniteDimensional ℝ E] {G₁ G₂ : E → E →L[ℝ] E} {ψ : E → E} {t : ℝ}
@@ -156,32 +102,6 @@ private theorem abs_inner_apply_sub_norm_sq_le {B : E →L[ℝ] E} (hB : ‖B - 
     _ ≤ ‖B - 1‖ * ‖v‖ * ‖v‖ := by gcongr; exact (B - 1).le_opNorm v
     _ ≤ 1 / 2 * ‖v‖ * ‖v‖ := by gcongr
     _ = 1 / 2 * ‖v‖ ^ 2 := by ring
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- If `‖x‖ = O(‖ψ x‖)` at infinity, then `ψ` tends to infinity. -/
-private theorem tendsto_cobounded_of_isBigO (hψx : (fun x ↦ x) =O[cobounded E] ψ) :
-    Tendsto ψ (cobounded E) (cobounded E) := by
-  obtain ⟨c, hc, h⟩ := hψx.exists_pos
-  rw [← tendsto_norm_atTop_iff_cobounded]
-  refine tendsto_atTop_mono' _ ?_ (tendsto_norm_cobounded_atTop.atTop_div_const hc)
-  filter_upwards [h.bound] with x hx
-  rw [div_le_iff₀ hc, mul_comm]
-  exact hx
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- If `‖x‖ = O(‖ψ x‖)` at infinity, then `‖ψ x‖ ^ s = O(‖x‖ ^ s)` for `s ≤ 0`. -/
-private theorem isBigO_norm_comp_rpow (hψx : (fun x ↦ x) =O[cobounded E] ψ) {s : ℝ}
-    (hs : s ≤ 0) : (fun x ↦ ‖ψ x‖ ^ s) =O[cobounded E] fun x ↦ ‖x‖ ^ s := by
-  obtain ⟨c, hc, h⟩ := hψx.exists_pos
-  refine IsBigO.of_bound (c ^ (-s)) ?_
-  filter_upwards [h.bound, eventually_cobounded_le_norm 1] with x hx hx1
-  have hx0 : 0 < ‖x‖ / c := div_pos (by linarith) hc
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
-    Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-  calc ‖ψ x‖ ^ s ≤ (‖x‖ / c) ^ s :=
-        Real.rpow_le_rpow_of_nonpos hx0 (by rw [div_le_iff₀ hc, mul_comm]; exact hx) hs
-    _ = c ^ (-s) * ‖x‖ ^ s := by
-        rw [Real.div_rpow (norm_nonneg _) hc.le, Real.rpow_neg hc.le, div_eq_mul_inv, mul_comm]
 
 omit [FiniteDimensional ℝ E] in
 /-- The derivative of an operator field differing from the identity by a symbol of order `-t` and
@@ -255,12 +175,15 @@ theorem isBigO_fderiv_fderiv_of_pullback (ht : 0 < t)
     (hpull : ∀ᶠ x in cobounded E, ∀ u v,
       ⟪G₁ x u, v⟫ = ⟪G₂ (ψ x) (fderiv ℝ ψ x u), fderiv ℝ ψ x v⟫) :
     fderiv ℝ (fderiv ℝ ψ) =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 1) := by
-  have hψlim := tendsto_cobounded_of_isBigO hψx
+  have hψlim : Tendsto ψ (cobounded E) (cobounded E) := by
+    rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa using hψx.norm_norm.trans_tendsto_norm_atTop
+      (by simpa using tendsto_norm_cobounded_atTop (E := E))
   obtain ⟨hDG₁, hd₁⟩ := isBigO_fderiv_of_isSymbolAtInfinity hG₁
   obtain ⟨hDG₂, hd₂⟩ := isBigO_fderiv_of_isSymbolAtInfinity hG₂
   -- `‖DG₂(ψ x)‖ = O(‖ψ x‖ ^ (-t - 1)) = O(‖x‖ ^ (-t - 1))`, as `‖x‖ = O(‖ψ x‖)`.
   have hDG₂ψ : (fun x ↦ fderiv ℝ G₂ (ψ x)) =O[cobounded E] fun x ↦ ‖x‖ ^ (-t - 1) :=
-    (hDG₂.comp_tendsto hψlim).trans (isBigO_norm_comp_rpow hψx (by linarith))
+    (hDG₂.comp_tendsto hψlim).trans (isBigO_norm_comp_rpow_norm_rpow_cobounded hψx (by linarith))
   obtain ⟨C₁, hC₁⟩ := hDG₁.bound
   obtain ⟨C₂, hC₂⟩ := hDG₂ψ.bound
   refine IsBigO.of_bound (6 * (C₁ + 8 * C₂)) ?_
@@ -270,7 +193,7 @@ theorem isBigO_fderiv_fderiv_of_pullback (ht : 0 < t)
   set L := fderiv ℝ ψ x
   have hL' : ∀ v, ‖L v‖ ≤ 2 * ‖v‖ := fun v ↦ (L.le_opNorm v).trans (by gcongr)
   -- Koszul's formula bounds `D²ψ` by the derivatives of the metrics.
-  have hbound := norm_le_of_apply_eq_add (L := L) (S := fderiv ℝ (fderiv ℝ ψ) x)
+  have hbound := norm_le_of_koszul (L := L) (S := fderiv ℝ (fderiv ℝ ψ) x)
     (B := fun u v ↦ ⟪G₂ (ψ x) u, v⟫)
     (D := fun a b c ↦ ⟪fderiv ℝ G₁ x a b, c⟫ - ⟪fderiv ℝ G₂ (ψ x) (L a) (L b), L c⟫)
     (κ := ‖fderiv ℝ G₁ x‖ + ‖fderiv ℝ G₂ (ψ x)‖ * 8) one_half_pos zero_le_two (by positivity)
@@ -316,8 +239,13 @@ theorem exists_isSymbolAtInfinity_fderiv_sub_of_pullback (hE : 1 < Module.finran
   have hdiff : ∀ᶠ x in cobounded E, DifferentiableAt ℝ (fderiv ℝ ψ) x :=
     hψ.mono fun x hx ↦ (hx.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have hψlim : Tendsto ψ (cobounded E) (cobounded E) := by
+    rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa using hψx.norm_norm.trans_tendsto_norm_atTop
+      (by simpa using tendsto_norm_cobounded_atTop (E := E))
   -- `Dψ` converges to some `A₀` at rate `‖x‖ ^ (-t)`.
-  obtain ⟨A₀, hA₀⟩ := exists_isBigO_sub_rpow_of_isBigO_fderiv hE ht hdiff hD2
+  obtain ⟨A₀, hA₀⟩ :=
+    exists_isBigO_sub_rpow_of_isBigO_fderiv (Module.one_lt_rank_of_one_lt_finrank hE) ht hdiff hD2
   have hlim : Tendsto (fderiv ℝ ψ) (cobounded E) (𝓝 A₀) := by
     have h := hA₀.trans_tendsto
       ((tendsto_rpow_neg_atTop ht).comp (tendsto_norm_cobounded_atTop (E := E)))
@@ -330,15 +258,14 @@ theorem exists_isSymbolAtInfinity_fderiv_sub_of_pullback (hE : 1 < Module.finran
     have h₁ := (hF.tendsto ((1 : E →L[ℝ] E), (1 : E →L[ℝ] E))).comp
       ((hG₁.tendsto_of_sub (by linarith)).prodMk_nhds tendsto_const_nhds)
     have h₂ := (hF.tendsto ((1 : E →L[ℝ] E), A₀)).comp
-      (((hG₂.tendsto_of_sub (by linarith)).comp (tendsto_cobounded_of_isBigO hψx)).prodMk_nhds
-        hlim)
+      (((hG₂.tendsto_of_sub (by linarith)).comp hψlim).prodMk_nhds hlim)
     have h := tendsto_nhds_unique (h₁.congr' (hpull.mono fun x hx ↦ by simpa using hx u u)) h₂
     simp only [one_apply_eq_self, real_inner_self_eq_norm_sq] at h
     exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h.symm
   refine ⟨LinearIsometry.toLinearIsometryEquiv ⟨(A₀ : E →ₗ[ℝ] E), hiso⟩ rfl, ?_⟩
   have hA : ((LinearIsometry.toLinearIsometryEquiv ⟨(A₀ : E →ₗ[ℝ] E), hiso⟩ rfl :
       E ≃ₗᵢ[ℝ] E) : E →L[ℝ] E) = A₀ := by
-    ext; rfl
+    ext; simp
   rw [hA]
   refine (isSymbolAtInfinity_add_one_iff (k := 0)).2 ⟨?_, hA₀, ?_⟩
   · exact hψ.mono fun x hx ↦ (hx.fderiv_right (m := 1) (by norm_num)).sub contDiffAt_const
@@ -350,25 +277,26 @@ theorem exists_isSymbolAtInfinity_fderiv_sub_of_pullback (hE : 1 < Module.finran
     obtain rfl : j = 0 := by omega
     simpa using isBigO_iteratedFDeriv_zero_iff (𝕜 := ℝ) |>.2 hD2
 
-/-- **Changes of asymptotically Euclidean coordinates are rigid motions at infinity.** Let `G₁`
-and `G₂` be fields of operators on a Euclidean space `E` of dimension at least two, differing from
-the identity by symbols of order `-t < 0` and regularity one at infinity, `G₂` self-adjoint near
-infinity, so that `⟪G₁ x u, v⟫` and `⟪G₂ y u, v⟫` are asymptotically Euclidean metrics of order
-`t`. Let `ψ` be `C²` near infinity, with `‖x‖ = O(‖ψ x‖)`, pulling the second metric back to the
-first: `⟪G₁ x u, v⟫ = ⟪G₂ (ψ x) (Dψ u), Dψ v⟫`. Then there is a linear isometry `A` of `E` such
-that for every `ε > 0` there is a translation `c` with `ψ x - A x - c` a symbol of order
-`1 - t + ε` and regularity two at infinity. -/
-theorem exists_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finrank ℝ E) (ht : 0 < t)
-    (hG₁ : IsSymbolAtInfinity 1 (-t) fun x ↦ G₁ x - 1)
+/-- **Changes of asymptotically Euclidean coordinates are rigid motions at infinity, sharp form.**
+Let `G₁` and `G₂` be fields of operators on a Euclidean space `E` of dimension at least two,
+differing from the identity by symbols of order `-t < 0` and regularity one at infinity, `G₂`
+self-adjoint near infinity, so that `⟪G₁ x u, v⟫` and `⟪G₂ y u, v⟫` are asymptotically Euclidean
+metrics of order `t`. Let `ψ` be `C²` near infinity, with `‖x‖ = O(‖ψ x‖)`, pulling the second
+metric back to the first: `⟪G₁ x u, v⟫ = ⟪G₂ (ψ x) (Dψ u), Dψ v⟫`. Then there is a linear isometry
+`A` of `E` such that for every order `σ ≥ 1 - t`, with `σ > 0` when `t = 1`, there is a translation
+`c` with `ψ x - A x - c` a symbol of order `σ` and regularity two at infinity. For `t ≠ 1` this
+gives the sharp order `σ = 1 - t`; for `t = 1` the order `0` is lost to a logarithm. -/
+theorem exists_forall_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finrank ℝ E)
+    (ht : 0 < t) (hG₁ : IsSymbolAtInfinity 1 (-t) fun x ↦ G₁ x - 1)
     (hG₂ : IsSymbolAtInfinity 1 (-t) fun x ↦ G₂ x - 1)
     (hG₂s : ∀ᶠ y in cobounded E, IsSelfAdjoint (G₂ y))
     (hψ : ∀ᶠ x in cobounded E, ContDiffAt ℝ 2 ψ x) (hψx : (fun x ↦ x) =O[cobounded E] ψ)
     (hpull : ∀ᶠ x in cobounded E, ∀ u v,
       ⟪G₁ x u, v⟫ = ⟪G₂ (ψ x) (fderiv ℝ ψ x u), fderiv ℝ ψ x v⟫) :
-    ∃ A : E ≃ₗᵢ[ℝ] E, ∀ ε > 0, ∃ c : E,
-      IsSymbolAtInfinity 2 (1 - t + ε) fun x ↦ ψ x - A x - c := by
+    ∃ A : E ≃ₗᵢ[ℝ] E, ∀ σ, 1 - t ≤ σ → (t = 1 → 0 < σ) → ∃ c : E,
+      IsSymbolAtInfinity 2 σ fun x ↦ ψ x - A x - c := by
   obtain ⟨A, hA⟩ := exists_isSymbolAtInfinity_fderiv_sub_of_pullback hE ht hG₁ hG₂ hG₂s hψ hψx hpull
-  refine ⟨A, fun ε hε ↦ ?_⟩
+  refine ⟨A, fun σ hσ hσ1 ↦ ?_⟩
   set e : E → E := fun x ↦ ψ x - A x
   have hde : ∀ᶠ x in cobounded E, fderiv ℝ e x = fderiv ℝ ψ x - (A : E →L[ℝ] E) :=
     hψ.mono fun x hx ↦ by
@@ -378,19 +306,38 @@ theorem exists_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finrank ℝ E
     hψ.mono fun x hx ↦ (hx.differentiableAt (by norm_num)).sub
       (A : E →L[ℝ] E).differentiableAt
   have hDe : IsSymbolAtInfinity 1 (-t) (fderiv ℝ e) := hA.congr (hde.mono fun x hx ↦ hx.symm)
-  -- The map `e = ψ - A` converges at infinity if `t > 1`, and grows slower than `‖x‖ ^ (1 - t + ε)`
-  -- otherwise.
-  obtain ⟨c, hc⟩ : ∃ c : E, (fun x ↦ e x - c) =O[cobounded E] fun x ↦ ‖x‖ ^ (1 - t + ε) := by
+  -- The map `e = ψ - A` converges at rate `‖x‖ ^ (1 - t)` if `t > 1`, and is `O(‖x‖ ^ σ)` for
+  -- `σ > 0` otherwise.
+  obtain ⟨c, hc⟩ : ∃ c : E, (fun x ↦ e x - c) =O[cobounded E] fun x ↦ ‖x‖ ^ σ := by
     rcases lt_or_ge 1 t with h1 | h1
-    · obtain ⟨c, hc⟩ := exists_isBigO_sub_rpow_of_isBigO_fderiv hE (τ := t - 1)
-        (by linarith) hdiff (by simpa using hDe.isBigO)
+    · obtain ⟨c, hc⟩ := exists_isBigO_sub_rpow_of_isBigO_fderiv
+        (Module.one_lt_rank_of_one_lt_finrank hE) (τ := t - 1) (by linarith) hdiff
+        (by simpa using hDe.isBigO)
       exact ⟨c, hc.trans (isBigO_norm_rpow_norm_rpow_cobounded (by linarith))⟩
-    · have h := isBigO_rpow_of_isBigO_fderiv (σ := 1 - t + ε) (by linarith) hdiff
+    · have hσ0 : 0 < σ := h1.lt_or_eq.elim (fun h ↦ by linarith) hσ1
+      have h := isBigO_rpow_of_isBigO_fderiv hσ0 hdiff
         (hDe.isBigO.trans (isBigO_norm_rpow_norm_rpow_cobounded (by linarith)))
       exact ⟨0, by simpa using h⟩
   refine ⟨c, (isSymbolAtInfinity_add_one_iff (k := 1)).2 ⟨?_, hc, ?_⟩⟩
   · exact hψ.mono fun x hx ↦ (hx.sub (A : E →L[ℝ] E).contDiff.contDiffAt).sub contDiffAt_const
   · rw [show fderiv ℝ (fun x ↦ e x - c) = fderiv ℝ e from funext fun x ↦ fderiv_sub_const c]
     exact hDe.mono (by linarith)
+
+/-- **Changes of asymptotically Euclidean coordinates are rigid motions at infinity.** Under the
+hypotheses of `TauCeti.exists_forall_isSymbolAtInfinity_sub_of_pullback`, there is a linear
+isometry `A` of `E` such that for every `ε > 0` there is a translation `c` with `ψ x - A x - c` a
+symbol of order `1 - t + ε` and regularity two at infinity. -/
+theorem exists_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finrank ℝ E) (ht : 0 < t)
+    (hG₁ : IsSymbolAtInfinity 1 (-t) fun x ↦ G₁ x - 1)
+    (hG₂ : IsSymbolAtInfinity 1 (-t) fun x ↦ G₂ x - 1)
+    (hG₂s : ∀ᶠ y in cobounded E, IsSelfAdjoint (G₂ y))
+    (hψ : ∀ᶠ x in cobounded E, ContDiffAt ℝ 2 ψ x) (hψx : (fun x ↦ x) =O[cobounded E] ψ)
+    (hpull : ∀ᶠ x in cobounded E, ∀ u v,
+      ⟪G₁ x u, v⟫ = ⟪G₂ (ψ x) (fderiv ℝ ψ x u), fderiv ℝ ψ x v⟫) :
+    ∃ A : E ≃ₗᵢ[ℝ] E, ∀ ε > 0, ∃ c : E,
+      IsSymbolAtInfinity 2 (1 - t + ε) fun x ↦ ψ x - A x - c := by
+  obtain ⟨A, hA⟩ :=
+    exists_forall_isSymbolAtInfinity_sub_of_pullback hE ht hG₁ hG₂ hG₂s hψ hψx hpull
+  exact ⟨A, fun ε hε ↦ hA _ (by linarith) fun h ↦ by linarith⟩
 
 end TauCeti

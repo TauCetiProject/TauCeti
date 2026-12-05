@@ -21,8 +21,8 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 Let `f` be a map from a real normed space `E`, differentiable outside a bounded set, whose
 derivative decays like a power of `‖x‖`. This file integrates such a bound out to infinity.
 
-* If `Df(x) = O(‖x‖ ^ (-τ - 1))` with `τ > 0`, and `E` is an inner product space of finite
-  dimension at least two, then `f` has a limit `a` at infinity, and `f(x) - a = O(‖x‖ ^ (-τ))`
+* If `Df(x) = O(‖x‖ ^ (-τ - 1))` with `τ > 0`, and `E` is an inner product space of rank at least
+  two, then `f` has a limit `a` at infinity, and `f(x) - a = O(‖x‖ ^ (-τ))`
   (`TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`). Along each ray this is the convergence of
   `∫^∞ ρ ^ (-τ - 1) dρ`; two rays are joined along a sphere of radius `r`, which costs
   `O(r · r ^ (-τ - 1))`. In dimension one the exterior of a ball is disconnected and the statement
@@ -36,7 +36,7 @@ from its derivative up to a constant.
 
 ## Main results
 
-* `TauCeti.norm_sub_le_of_norm_fderiv_le_rpow`: the quantitative form of the first statement,
+* `TauCeti.norm_image_sub_le_of_norm_fderiv_le_rpow`: the quantitative form of the first statement,
   `‖f x - f y‖ ≤ C (2 / τ + 2 ^ (3 + τ)) r ^ (-τ)` for `‖x‖, ‖y‖ ≥ r`.
 * `TauCeti.exists_isBigO_sub_rpow_of_isBigO_fderiv`: `f` converges at infinity at rate
   `‖x‖ ^ (-τ)`.
@@ -59,7 +59,7 @@ variable [NormedSpace ℝ E]
 /-- **The increment of `f` along a ray.** If `‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R ≥ 0`, with
 `β ≠ -1`, then along a unit vector `θ` and for `R < a ≤ b`,
 `‖f (b θ) - f (a θ)‖ ≤ C (b ^ (β + 1) - a ^ (β + 1)) / (β + 1)`, the integral of the bound. -/
-theorem norm_sub_le_of_norm_fderiv_le_rpow_ray {f : E → F} {C R β : ℝ} (hR : 0 ≤ R)
+theorem norm_image_sub_le_of_norm_fderiv_le_rpow_ray {f : E → F} {C R β : ℝ} (hR : 0 ≤ R)
     (hβ : β ≠ -1) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ β) {θ : E} (hθ : ‖θ‖ = 1) {a b : ℝ}
     (ha : R < a) (hab : a ≤ b) :
@@ -98,27 +98,42 @@ theorem norm_sub_le_of_norm_fderiv_le_rpow_ray {f : E → F} {C R β : ℝ} (hR 
 /-- The increment of `f` along the ray from the sphere of radius `r` out to `z`: if
 `‖Df(z)‖ ≤ C ‖z‖ ^ (-τ - 1)` for `‖z‖ > R`, with `0 ≤ R < r`, then
 `‖f z - f ((r / ‖z‖) z)‖ ≤ C / τ r ^ (-τ)` for `‖z‖ ≥ r`. -/
-private theorem norm_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
-    {C R τ : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
+private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_radial {f : E → F}
+    {C R τ : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) (hC0 : 0 ≤ C)
+    (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (-τ - 1)) {r : ℝ} (hRr : R < r) {z : E}
     (hz : r ≤ ‖z‖) : ‖f z - f ((r / ‖z‖) • z)‖ ≤ C / τ * r ^ (-τ) := by
   have hz0 : 0 < ‖z‖ := (hR.trans_lt hRr).trans_le hz
   set θ := ‖z‖⁻¹ • z
   have hθ : ‖θ‖ = 1 := by
     rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hz0.ne']
-  have h := norm_sub_le_of_norm_fderiv_le_rpow_ray hR (by linarith : -τ - 1 ≠ -1) hf hC hθ hRr hz
+  have h :=
+    norm_image_sub_le_of_norm_fderiv_le_rpow_ray hR (by linarith : -τ - 1 ≠ -1) hf hC hθ hRr hz
   have hzθ : ‖z‖ • θ = z := by simp [θ, smul_smul, mul_inv_cancel₀ hz0.ne']
   have hrθ : r • θ = (r / ‖z‖) • z := by simp [θ, smul_smul, div_eq_mul_inv]
   rw [hzθ, hrθ, show -τ - 1 + 1 = -τ by ring] at h
   refine h.trans ?_
-  have hC0 : 0 ≤ C := by
-    have h := (norm_nonneg _).trans (hC z (by linarith))
-    exact nonneg_of_mul_nonneg_left h (Real.rpow_pos_of_pos hz0 _)
   have heq : C * (‖z‖ ^ (-τ) - r ^ (-τ)) / -τ = C / τ * r ^ (-τ) - C / τ * ‖z‖ ^ (-τ) := by
     field_simp
     ring
   rw [heq]
   linarith [mul_nonneg (div_nonneg hC0 hτ.le) (Real.rpow_nonneg hz0.le (-τ))]
+
+/-- Differentiability near infinity and `Df(x) = O(‖x‖ ^ β)`, as explicit bounds outside a ball:
+for some `R ≥ 0` and `C ≥ 0`, `f` is differentiable at every `z` with `‖z‖ > R`, and
+`‖Df(z)‖ ≤ C ‖z‖ ^ β` there. -/
+private theorem exists_forall_norm_fderiv_le_of_isBigO {f : E → F} {β : ℝ}
+    (hf : ∀ᶠ x in cobounded E, DifferentiableAt ℝ f x)
+    (hdf : fderiv ℝ f =O[cobounded E] fun x ↦ ‖x‖ ^ β) :
+    ∃ R ≥ 0, ∃ C ≥ 0, ∀ z : E, R < ‖z‖ →
+      DifferentiableAt ℝ f z ∧ ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ β := by
+  obtain ⟨C, hC0, hC⟩ := hdf.exists_nonneg
+  obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall (0 : E)).eventually_iff.1
+    (hf.and hC.bound)
+  refine ⟨max R 0, le_max_right _ _, C, hC0, fun z hz ↦ ?_⟩
+  have hz' : z ∈ (closedBall (0 : E) R)ᶜ := by simpa using (le_max_left R 0).trans_lt hz
+  exact ⟨(hR hz').1, by
+    simpa [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)] using (hR hz').2⟩
 
 end NormedSpace
 
@@ -126,36 +141,17 @@ section InnerProductSpace
 
 variable [InnerProductSpace ℝ E]
 
-/-- The segment between two vectors of norm `r` making a nonacute angle stays outside the ball of
-radius `r / 2`. -/
-private theorem half_le_norm_of_mem_segment {a w z : E} {r : ℝ} (ha : ‖a‖ = r) (hw : ‖w‖ = r)
-    (haw : 0 ≤ ⟪a, w⟫) (hz : z ∈ segment ℝ a w) : r / 2 ≤ ‖z‖ := by
-  obtain ⟨s, u, hs, hu, hsu, rfl⟩ := hz
-  have hr : 0 ≤ r := ha ▸ norm_nonneg a
-  -- `‖s a + u w‖² ≥ (s² + u²) r² ≥ r² / 2`.
-  have hsq : (r / 2) ^ 2 ≤ ‖s • a + u • w‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq]
-    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-      real_inner_self_eq_norm_sq, ha, hw, real_inner_comm a w, RCLike.conj_to_real]
-    have hu' : u = 1 - s := by linarith
-    subst hu'
-    nlinarith [mul_nonneg (mul_nonneg hs hu) haw, sq_nonneg (s - 1 / 2), sq_nonneg r]
-  exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 hsq
-
 /-- The increment of `f` along a nonacute chord of the sphere of radius `r`: if
 `‖Df(z)‖ ≤ C ‖z‖ ^ β` for `‖z‖ > R` with `β ≤ 0`, and `2 R < r`, then
 `‖f w - f a‖ ≤ 2 r C (r / 2) ^ β`. -/
-private theorem norm_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β : ℝ}
-    (hβ : β ≤ 0) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
+private theorem norm_image_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β : ℝ}
+    (hβ : β ≤ 0) (hC0 : 0 ≤ C) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ β) {a w : E} {r : ℝ} (hRr : 2 * R < r)
     (hR : 0 ≤ R) (ha : ‖a‖ = r) (hw : ‖w‖ = r) (haw : 0 ≤ ⟪a, w⟫) :
     ‖f w - f a‖ ≤ 2 * r * (C * (r / 2) ^ β) := by
   have hr2 : 0 < r / 2 := by linarith
   have hseg : ∀ z ∈ segment ℝ a w, R < ‖z‖ := fun z hz ↦
     (by linarith : R < r / 2).trans_le (half_le_norm_of_mem_segment ha hw haw hz)
-  have hC0 : 0 ≤ C := by
-    have h := (norm_nonneg _).trans (hC a (by rw [ha]; linarith))
-    exact nonneg_of_mul_nonneg_left h (Real.rpow_pos_of_pos (by rw [ha]; linarith) _)
   have h := (convex_segment a w).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
     (fun z hz ↦ hf z (hseg z hz)) (fun z hz ↦ (hC z (hseg z hz)).trans
       (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hr2
@@ -166,32 +162,20 @@ private theorem norm_sub_le_of_norm_fderiv_le_rpow_chord {f : E → F} {C R β :
     _ ≤ C * (r / 2) ^ β * (2 * r) := by gcongr
     _ = 2 * r * (C * (r / 2) ^ β) := by ring
 
-/-- In dimension at least two, any two vectors make nonacute angles with a common vector of any
-prescribed norm `r ≥ 0`, which may be taken orthogonal to their difference. -/
-private theorem exists_norm_eq_inner_nonneg (hE : 1 < Module.finrank ℝ E) (x y : E) {r : ℝ}
-    (hr : 0 ≤ r) : ∃ w : E, ‖w‖ = r ∧ 0 ≤ ⟪x, w⟫ ∧ 0 ≤ ⟪y, w⟫ := by
-  obtain ⟨e, he, he'⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank (𝕜 := ℝ)
-    {x - y} (by simpa using hE)
-  have hw₀ : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
-  have heq : ⟪x, r • e⟫ = ⟪y, r • e⟫ := by
-    rw [← sub_eq_zero, ← inner_sub_left, inner_smul_right, he' _ (Finset.mem_singleton_self _),
-      mul_zero]
-  rcases le_total 0 ⟪x, r • e⟫ with h | h
-  · exact ⟨r • e, hw₀, h, heq ▸ h⟩
-  · refine ⟨-(r • e), by rw [norm_neg, hw₀], ?_, ?_⟩ <;> rw [inner_neg_right] <;> linarith
-
 /-- **Increments of `f` at infinity from the decay of its derivative.** In a real inner product
-space of finite dimension at least two, if `‖Df(z)‖ ≤ C ‖z‖ ^ (-τ - 1)` for `‖z‖ > R ≥ 0`, with
+space of rank at least two, if `‖Df(z)‖ ≤ C ‖z‖ ^ (-τ - 1)` for `‖z‖ > R ≥ 0`, with
 `τ > 0`, then for `2 R < r` and `‖x‖, ‖y‖ ≥ r`,
 `‖f x - f y‖ ≤ C (2 / τ + 2 ^ (3 + τ)) r ^ (-τ)`. -/
-theorem norm_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.finrank ℝ E) {f : E → F} {C R τ : ℝ}
-    (hτ : 0 < τ) (hR : 0 ≤ R) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
+theorem norm_image_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.rank ℝ E) {f : E → F}
+    {C R τ : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) (hf : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z)
     (hC : ∀ z : E, R < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (-τ - 1)) {r : ℝ} (hRr : 2 * R < r)
     {x y : E} (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) :
     ‖f x - f y‖ ≤ C * (2 / τ + 2 ^ (3 + τ)) * r ^ (-τ) := by
   have hr : 0 < r := by linarith
+  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC x (by linarith)))
+    (Real.rpow_pos_of_pos (hr.trans_le hx) _)
   have hray := fun z (hz : r ≤ ‖z‖) ↦
-    norm_sub_le_of_norm_fderiv_le_rpow_radial hτ hR hf hC (by linarith) hz
+    norm_image_sub_le_of_norm_fderiv_le_rpow_radial hτ hR hC0 hf hC (by linarith) hz
   have hsph : ∀ z : E, r ≤ ‖z‖ → ‖(r / ‖z‖) • z‖ = r := fun z hz ↦ by
     rw [norm_smul, Real.norm_of_nonneg (div_nonneg hr.le (norm_nonneg _)),
       div_mul_cancel₀ _ (hr.trans_le hz).ne']
@@ -199,9 +183,9 @@ theorem norm_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.finrank ℝ E) {f : 
   -- `w` making nonacute angles with both.
   set x' := (r / ‖x‖) • x
   set y' := (r / ‖y‖) • y
-  obtain ⟨w, hw, hxw, hyw⟩ := exists_norm_eq_inner_nonneg hE x' y' hr.le
+  obtain ⟨w, hw, hxw, hyw, -⟩ := exists_norm_eq_inner_nonneg hE x' y' hr.le
   have hchord := fun z (hz : r ≤ ‖z‖) (hzw : 0 ≤ ⟪(r / ‖z‖) • z, w⟫) ↦
-    norm_sub_le_of_norm_fderiv_le_rpow_chord (by linarith) hf hC hRr hR (hsph z hz) hw hzw
+    norm_image_sub_le_of_norm_fderiv_le_rpow_chord (by linarith) hC0 hf hC hRr hR (hsph z hz) hw hzw
   have hpow : 2 * r * (C * (r / 2) ^ (-τ - 1)) = C * 2 ^ (2 + τ) * r ^ (-τ) := by
     rw [Real.div_rpow hr.le (by norm_num), Real.rpow_sub_one hr.ne', Real.rpow_sub_one two_ne_zero,
       Real.rpow_neg hr.le, Real.rpow_neg zero_le_two, Real.rpow_add two_pos, Real.rpow_two]
@@ -224,40 +208,33 @@ theorem norm_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.finrank ℝ E) {f : 
     _ = C * (2 / τ + 2 ^ (3 + τ)) * r ^ (-τ) := by rw [h2]; ring
 
 /-- **A map whose derivative decays faster than `‖x‖⁻¹` converges at infinity.** In a real inner
-product space of finite dimension at least two, if `f` is differentiable near infinity and
+product space of rank at least two, if `f` is differentiable near infinity and
 `Df(x) = O(‖x‖ ^ (-τ - 1))` with `τ > 0`, then `f` has a limit `a` at infinity, and
 `f(x) - a = O(‖x‖ ^ (-τ))`. -/
-theorem exists_isBigO_sub_rpow_of_isBigO_fderiv [CompleteSpace F] (hE : 1 < Module.finrank ℝ E)
+theorem exists_isBigO_sub_rpow_of_isBigO_fderiv [CompleteSpace F] (hE : 1 < Module.rank ℝ E)
     {f : E → F} {τ : ℝ} (hτ : 0 < τ) (hf : ∀ᶠ x in cobounded E, DifferentiableAt ℝ f x)
     (hdf : fderiv ℝ f =O[cobounded E] fun x ↦ ‖x‖ ^ (-τ - 1)) :
     ∃ a : F, (fun x ↦ f x - a) =O[cobounded E] fun x ↦ ‖x‖ ^ (-τ) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨C, hC⟩ := hdf.bound
-  obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall (0 : E)).eventually_iff.1
-    (hf.and hC)
-  have hR0 : 0 ≤ max R 0 := le_max_right _ _
-  have hball : ∀ z : E, max R 0 < ‖z‖ → z ∈ (closedBall (0 : E) R)ᶜ := fun z hz ↦ by
-    simpa using (le_max_left R 0).trans_lt hz
-  have hf' : ∀ z : E, max R 0 < ‖z‖ → DifferentiableAt ℝ f z := fun z hz ↦ (hR (hball z hz)).1
-  have hC' : ∀ z : E, max R 0 < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (-τ - 1) := fun z hz ↦ by
-    simpa [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)] using (hR (hball z hz)).2
+  have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hE)
+  obtain ⟨R, hR0, C, -, hRC⟩ := exists_forall_norm_fderiv_le_of_isBigO hf hdf
   set K := C * (2 / τ + 2 ^ (3 + τ))
-  have hinc := fun r (hr : 2 * max R 0 < r) (x y : E) (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) ↦
-    norm_sub_le_of_norm_fderiv_le_rpow hE hτ hR0 hf' hC' hr hx hy
+  have hinc := fun r (hr : 2 * R < r) (x y : E) (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) ↦
+    norm_image_sub_le_of_norm_fderiv_le_rpow hE hτ hR0 (fun z hz ↦ (hRC z hz).1)
+      (fun z hz ↦ (hRC z hz).2) hr hx hy
   -- The values of `f` form a Cauchy filter at infinity.
   have hcauchy : Cauchy (map f (cobounded E)) := by
     refine Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε ↦ ?_⟩
     have hlim : Tendsto (fun r : ℝ ↦ K * r ^ (-τ)) atTop (𝓝 0) := by
       simpa using (tendsto_rpow_neg_atTop hτ).const_mul K
     obtain ⟨r, hr⟩ := ((hlim.eventually (gt_mem_nhds hε)).and
-      (eventually_gt_atTop (2 * max R 0))).exists
+      (eventually_gt_atTop (2 * R))).exists
     refine ⟨f '' {x | r ≤ ‖x‖}, image_mem_map (eventually_cobounded_le_norm r), ?_⟩
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     rw [dist_eq_norm]
     exact (hinc r hr.2 x y hx hy).trans_lt hr.1
   obtain ⟨a, ha⟩ := cauchy_map_iff_exists_tendsto.1 hcauchy
   refine ⟨a, IsBigO.of_bound K ?_⟩
-  filter_upwards [eventually_cobounded_le_norm (2 * max R 0 + 1)] with x hx
+  filter_upwards [eventually_cobounded_le_norm (2 * R + 1)] with x hx
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   -- Pass to the limit in `y` in the bound for `‖f x - f y‖`.
   refine le_of_tendsto ((continuous_const.sub continuous_id).norm.tendsto a |>.comp ha) ?_
@@ -266,42 +243,33 @@ theorem exists_isBigO_sub_rpow_of_isBigO_fderiv [CompleteSpace F] (hE : 1 < Modu
 
 end InnerProductSpace
 
-/-- **A map whose derivative grows slower than `‖x‖⁻¹ ‖x‖ ^ σ` grows like `‖x‖ ^ σ`.** On a proper
+/-- **A map whose derivative is `O(‖x‖ ^ (σ - 1))` is `O(‖x‖ ^ σ)`.** On a proper
 real normed space, if `f` is differentiable near infinity and `Df(x) = O(‖x‖ ^ (σ - 1))` with
 `σ > 0`, then `f(x) = O(‖x‖ ^ σ)`. -/
 theorem isBigO_rpow_of_isBigO_fderiv [NormedSpace ℝ E] [ProperSpace E] {f : E → F} {σ : ℝ}
     (hσ : 0 < σ) (hf : ∀ᶠ x in cobounded E, DifferentiableAt ℝ f x)
     (hdf : fderiv ℝ f =O[cobounded E] fun x ↦ ‖x‖ ^ (σ - 1)) :
     f =O[cobounded E] fun x ↦ ‖x‖ ^ σ := by
-  obtain ⟨C, hC⟩ := hdf.bound
-  obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall (0 : E)).eventually_iff.1
-    (hf.and hC)
-  set R' := max R 0 + 1
-  have hR' : 0 < R' := by positivity
-  have hball : ∀ z : E, max R 0 < ‖z‖ → z ∈ (closedBall (0 : E) R)ᶜ := fun z hz ↦ by
-    simpa using (le_max_left R 0).trans_lt hz
-  have hf' : ∀ z : E, max R 0 < ‖z‖ → DifferentiableAt ℝ f z := fun z hz ↦ (hR (hball z hz)).1
-  have hC' : ∀ z : E, max R 0 < ‖z‖ → ‖fderiv ℝ f z‖ ≤ C * ‖z‖ ^ (σ - 1) := fun z hz ↦ by
-    simpa [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)] using (hR (hball z hz)).2
+  obtain ⟨R, hR0, C, hC0, hRC⟩ := exists_forall_norm_fderiv_le_of_isBigO hf hdf
+  have hf' : ∀ z : E, R < ‖z‖ → DifferentiableAt ℝ f z := fun z hz ↦ (hRC z hz).1
+  set R' := R + 1
+  have hR' : 0 < R' := by linarith
   -- `f` is bounded on the sphere of radius `R'`, from which the rays are drawn.
   obtain ⟨M, hM⟩ := (isCompact_sphere (0 : E) R').exists_bound_of_continuousOn
-    fun z hz ↦ (hf' z (by rw [mem_sphere_zero_iff_norm.1 hz]; simp [R'])).continuousAt
+    fun z hz ↦ (hf' z (by rw [mem_sphere_zero_iff_norm.1 hz]; linarith)).continuousAt
       |>.continuousWithinAt
   refine IsBigO.of_bound (M / R' ^ σ + C / σ) ?_
   filter_upwards [eventually_cobounded_le_norm R'] with x hx
   have hx0 : 0 < ‖x‖ := hR'.trans_le hx
   set θ := ‖x‖⁻¹ • x
   have hθ : ‖θ‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx0.ne']
-  have h := norm_sub_le_of_norm_fderiv_le_rpow_ray (le_max_right R 0)
-    (by linarith : σ - 1 ≠ -1) hf' hC' hθ (by simp [R'] : max R 0 < R') hx
+  have h := norm_image_sub_le_of_norm_fderiv_le_rpow_ray hR0 (by linarith : σ - 1 ≠ -1) hf'
+    (fun z hz ↦ (hRC z hz).2) hθ (by linarith : R < R') hx
   have hxθ : ‖x‖ • θ = x := by simp [θ, smul_smul, mul_inv_cancel₀ hx0.ne']
   rw [hxθ, sub_add_cancel] at h
   have hMθ : ‖f (R' • θ)‖ ≤ M := hM _ (by simp [norm_smul, hθ, hR'.le])
   have hpow : R' ^ σ ≤ ‖x‖ ^ σ := Real.rpow_le_rpow hR'.le hx hσ.le
   have hM0 : 0 ≤ M := (norm_nonneg _).trans hMθ
-  have hC0 : 0 ≤ C := by
-    have h := (norm_nonneg _).trans (hC' x (by linarith [le_max_right R 0]))
-    exact nonneg_of_mul_nonneg_left h (Real.rpow_pos_of_pos hx0 _)
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   have hR'σ : 0 < R' ^ σ := Real.rpow_pos_of_pos hR' σ
   calc ‖f x‖ ≤ ‖f (R' • θ)‖ + ‖f x - f (R' • θ)‖ := norm_le_insert' _ _
