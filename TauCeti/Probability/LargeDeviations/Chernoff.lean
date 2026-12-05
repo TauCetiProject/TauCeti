@@ -48,8 +48,8 @@ theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t
     intro y hy
     apply ENNReal.ofReal_le_ofReal
     apply Real.exp_le_exp.2
-    simpa [RCLike.inner_apply, smul_eq_mul, mul_comm, mul_left_comm, mul_assoc] using
-      mul_le_mul_of_nonneg_left hy (mul_nonneg hn ht)
+    rw [real_inner_smul_left, RCLike.inner_apply, conj_trivial]
+    nlinarith [mul_le_mul_of_nonneg_left hy (mul_nonneg hn ht)]
   calc ν.sampleMeanLaw n (Ici x) * ε
       ≤ ε * ν.sampleMeanLaw n {y | ε ≤
           ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫)} := by
@@ -58,8 +58,8 @@ theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t
     _ ≤ ∫⁻ y, ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫) ∂ν.sampleMeanLaw n :=
         mul_meas_ge_le_lintegral₀ (by fun_prop) ε
     _ = (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) := by
-        simpa [Nat.cast_add_one, RCLike.inner_apply, mul_comm] using
-          lintegral_exp_inner_sampleMeanLaw_smul ν n t
+        rw [lintegral_exp_inner_sampleMeanLaw_smul]
+        simp_rw [← real_inner_comm t, RCLike.inner_apply, conj_trivial]
 
 /-- **Chernoff's bound at a fixed slope.** If `t ≥ 0` and `ν.logMGF t ≤ r`, then the mean `M_n`
 of `n + 1` independent observations from `ν` satisfies `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. -/

@@ -129,8 +129,8 @@ theorem sub_le_coe_legendreRate (Λ : E → EReal) (t x : E) :
     (⟪t, x⟫ : EReal) - Λ t ≤ legendreRate Λ x :=
   (coe_legendreRate_le_iff.1 le_rfl).2 t
 
-/-- An upper bound `α` on the Legendre transform at `x` is an upper bound on `⟪t, x⟫ - Λ t` for
-every `t`. -/
+/-- An extended nonnegative real `α` bounds the Legendre transform at `x` exactly when it
+bounds `⟪t, x⟫ - Λ t` for every `t`. -/
 theorem legendreRate_le_iff {Λ : E → EReal} {x : E} {α : ℝ≥0∞} :
     legendreRate Λ x ≤ α ↔ ∀ t, (⟪t, x⟫ : EReal) - Λ t ≤ α := by
   rw [← EReal.coe_ennreal_le_coe_ennreal_iff, coe_legendreRate_le_iff,
@@ -173,10 +173,8 @@ theorem inner_le_add_of_legendreRate_le {Λ : E → EReal} {t x : E} {r : ℝ} (
 
 end Seminormed
 
-/-- **Goodness of the Legendre transform.** In finite dimension, if `Λ` is finite on a
-neighbourhood of `0`, then its Legendre transform is a good rate function: its sublevel sets are
-closed by lower semicontinuity, and bounded because `⟪±δ bᵢ, x⟫` is controlled along an
-orthonormal basis `b`. -/
+/-- **Goodness of the Legendre transform.** In finite dimension, if `0` is an interior point
+of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function. -/
 theorem isGoodRateFunction_legendreRate {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {Λ : E → EReal}
     (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) : IsGoodRateFunction (legendreRate Λ) := by
@@ -298,8 +296,8 @@ theorem logMGF_eq_cgf_id {μ : Measure ℝ} [NeZero μ] {t : ℝ}
   simp [ProbabilityTheory.cgf, ProbabilityTheory.mgf, RCLike.inner_apply, mul_comm]
 
 variable (ν) in
-/-- The logarithmic moment generating function has a convex real epigraph: by Hölder's
-inequality, `∫ exp ⟪a t + b s, x⟫ ≤ (∫ exp ⟪t, x⟫)^a (∫ exp ⟪s, x⟫)^b` for `a + b = 1`. -/
+/-- The logarithmic moment generating function has a convex real epigraph
+`{p : E × ℝ | ν.logMGF p.1 ≤ p.2}` for any measure `ν`. -/
 theorem convex_epigraph_logMGF :
     Convex ℝ {p : E × ℝ | ν.logMGF p.1 ≤ p.2} := by
   rintro ⟨t, r⟩ ht ⟨s, u⟩ hs a b ha hb hab
@@ -415,9 +413,8 @@ variable [OpensMeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℝ 
 of that of one observation, including infinite exponential moments. -/
 theorem lintegral_exp_inner_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν]
     (n : ℕ) (t : E) :
-    ∫⁻ x, ENNReal.ofReal (Real.exp ⟪(n + 1 : ℝ) • t, x⟫) ∂ν.sampleMeanLaw n =
+    ∫⁻ x, ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, x⟫) ∂ν.sampleMeanLaw n =
       (∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν) ^ (n + 1) := by
-  rw [← Nat.cast_add_one]
   have hmeas : Measurable fun x : E ↦ ENNReal.ofReal (Real.exp ⟪t, x⟫) := by fun_prop
   rw [sampleMeanLaw_def, lintegral_map (by fun_prop) (by fun_prop)]
   have hprod (x : Fin (n + 1) → E) :
@@ -437,7 +434,8 @@ theorem lintegral_exp_inner_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMe
 @[simp]
 theorem logMGF_sampleMeanLaw_smul (ν : Measure E) [IsProbabilityMeasure ν] (n : ℕ) (t : E) :
     (ν.sampleMeanLaw n).logMGF ((n + 1 : ℝ) • t) = (n + 1 : ℕ) * ν.logMGF t := by
-  rw [logMGF_def, lintegral_exp_inner_sampleMeanLaw_smul, ENNReal.log_pow, logMGF_def]
+  rw [← Nat.cast_add_one, logMGF_def, lintegral_exp_inner_sampleMeanLaw_smul, ENNReal.log_pow,
+    logMGF_def]
 
 end SampleMean
 
