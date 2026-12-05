@@ -86,7 +86,7 @@ in any real inner product space,
   `B(u, u) ∈ L²((H¹_σ)*)`.
 * `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_self_apply_le`,
   `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_le_add` and
-  `TauCeti.SolenoidalW1p.memLp_const_mul_norm_rpow_mul_norm_weakFDerivL_rpow`: the bounds used for
+  `MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_weakFDerivL_rpow`: the bounds used for
   weak–strong uniqueness, in `TauCeti/Analysis/PDE/Incompressible/WeakStrongUniqueness.lean`.
 
 ## References
@@ -487,7 +487,7 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
 family `u` in `H¹_σ(E)` in `L^∞(L²)` with gradients in `L²(L²)`. This is the factor that controls
 `B(u, u)` against a field in `Lʳ` in
 `TauCeti.SolenoidalW1p.exists_norm_convectiveFormL_apply_self_apply_le`. -/
-theorem memLp_const_mul_norm_rpow_mul_norm_weakFDerivL_rpow (hu : AEStronglyMeasurable u ν)
+theorem _root_.MeasureTheory.MemLp.const_mul_norm_rpow_mul_norm_weakFDerivL_rpow
     (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
     (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν) (K : ℝ) {θ : ℝ} (hθ0 : 0 ≤ θ)
     (hθ1 : θ ≤ 1) :
@@ -497,10 +497,10 @@ theorem memLp_const_mul_norm_rpow_mul_norm_weakFDerivL_rpow (hu : AEStronglyMeas
   rw [ENNReal.toReal_ofReal (by linarith)] at hg
   refine hg.of_le_mul (c := |K| * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
       Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ)) ?_ ?_
-  · exact ((continuous_const.mul ((toLpL E 2 (volume : Measure E)).continuous.norm.rpow_const
-      fun _ ↦ .inr (by linarith))).mul
-      ((weakFDerivL E 2 (volume : Measure E)).continuous.norm.rpow_const
-      fun _ ↦ .inr (by linarith))).comp_aestronglyMeasurable hu
+  · exact (aestronglyMeasurable_const.mul ((continuous_norm.rpow_const
+      fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable hu2.aestronglyMeasurable)).mul
+      ((continuous_norm.rpow_const fun _ ↦ .inr (by linarith)).comp_aestronglyMeasurable
+        hU.aestronglyMeasurable)
   · filter_upwards [ae_le_lpNorm_exponent_top hu2] with t hM
     rw [Submodule.norm_coe] at hM
     simp only [norm_mul, Real.norm_eq_abs,

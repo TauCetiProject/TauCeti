@@ -45,7 +45,7 @@ elements of `V` and of `X` are "the same". Suppose that
 
 Then `t ↦ ⟪ι u t, ι w t⟫` has the weak derivative `(d + k)(w) + d'(u) + ⟪g, ι u⟫` on `Ω`
 (`TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`), and this derivative is integrable
-on `Ω` (`TauCeti.integrableOn_apply_add_of_le_mul`).
+on `Ω` (`MeasureTheory.AEStronglyMeasurable.integrable_apply_add_of_le_mul`).
 
 ## Proof
 
@@ -120,20 +120,19 @@ private theorem aestronglyMeasurable_of_hasWeakLineDerivOn
 
 /-- **The derivative in the product rule with a rough factor is integrable.** In the setting of
 `TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`, the function
-`(d + k)(w) + d'(u) + ⟪g, ι u⟫` is integrable on `Ω`. Only the measurability of `k` is needed, not
-the weak derivative. -/
-theorem integrableOn_apply_add_of_le_mul (hkm : AEStronglyMeasurable k (volume.restrict Ω))
-    (huL : MemLp u 2 (volume.restrict Ω)) (hιu : MemLp (fun t ↦ ι (u t)) ∞ (volume.restrict Ω))
-    (hwL : MemLp w 2 (volume.restrict Ω)) (hd : MemLp d 2 (volume.restrict Ω))
-    (hd' : MemLp d' 2 (volume.restrict Ω)) (hg : IntegrableOn g Ω)
-    (hx : MemLp x q (volume.restrict Ω)) (hκ : MemLp κ p (volume.restrict Ω))
-    (hwx : ∀ᵐ t ∂volume.restrict Ω, (w t, x t) ∈ C)
-    (hk : ∀ᵐ t ∂volume.restrict Ω, ∀ z ∈ C, ‖k t z.1‖ ≤ κ t * ‖z.2‖) :
-    IntegrableOn (fun t ↦ (d t + k t) (w t) + (d' t (u t) + ⟪g t, ι (u t)⟫_ℝ)) Ω := by
-  have hdw : IntegrableOn (fun t ↦ d t (w t)) Ω := hd.integrable_apply hwL
-  have hκx : Integrable (fun t ↦ κ t • x t) (volume.restrict Ω) :=
+`(d + k)(w) + d'(u) + ⟪g, ι u⟫` is integrable, for any measure `μ`. Only the measurability of `k`
+is needed, not the weak derivative. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_apply_add_of_le_mul {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {u w : α → V} {d k d' : α → StrongDual ℝ V} {g : α → H}
+    {x : α → X} {κ : α → ℝ} (hkm : AEStronglyMeasurable k μ) (huL : MemLp u 2 μ)
+    (hιu : MemLp (fun t ↦ ι (u t)) ∞ μ) (hwL : MemLp w 2 μ) (hd : MemLp d 2 μ)
+    (hd' : MemLp d' 2 μ) (hg : Integrable g μ) (hx : MemLp x q μ) (hκ : MemLp κ p μ)
+    (hwx : ∀ᵐ t ∂μ, (w t, x t) ∈ C) (hk : ∀ᵐ t ∂μ, ∀ z ∈ C, ‖k t z.1‖ ≤ κ t * ‖z.2‖) :
+    Integrable (fun t ↦ (d t + k t) (w t) + (d' t (u t) + ⟪g t, ι (u t)⟫_ℝ)) μ := by
+  have hdw : Integrable (fun t ↦ d t (w t)) μ := hd.integrable_apply hwL
+  have hκx : Integrable (fun t ↦ κ t • x t) μ :=
     memLp_one_iff_integrable.1 ((lsmul ℝ ℝ : ℝ →L[ℝ] X →L[ℝ] X).memLp_of_bilin 1 hκ hx)
-  have hkw : IntegrableOn (fun t ↦ k t (w t)) Ω := by
+  have hkw : Integrable (fun t ↦ k t (w t)) μ := by
     refine hκx.norm.mono' ((ContinuousLinearMap.id ℝ (StrongDual ℝ V)).aestronglyMeasurable_comp₂
       hkm hwL.aestronglyMeasurable) ?_
     filter_upwards [hwx, hk] with t hwxt hkt
@@ -141,8 +140,8 @@ theorem integrableOn_apply_add_of_le_mul (hkm : AEStronglyMeasurable k (volume.r
     rw [norm_smul, Real.norm_eq_abs]
     gcongr
     exact le_abs_self _
-  have hd'u : IntegrableOn (fun t ↦ d' t (u t)) Ω := hd'.integrable_apply huL
-  have hgu : IntegrableOn (fun t ↦ ⟪g t, ι (u t)⟫_ℝ) Ω :=
+  have hd'u : Integrable (fun t ↦ d' t (u t)) μ := hd'.integrable_apply huL
+  have hgu : Integrable (fun t ↦ ⟪g t, ι (u t)⟫_ℝ) μ :=
     (memLp_one_iff_integrable.2 hg).integrable_inner_of_holderConjugate (𝕜 := ℝ) hιu
   exact ((hdw.add hkw).add (hd'u.add hgu)).congr (.of_forall fun t ↦ by simp)
 
@@ -177,12 +176,11 @@ private theorem hasWeakLineDerivOn_inner_convolution [CompleteSpace V] [Complete
   filter_upwards [ae_restrict_mem O.isOpen.measurableSet] with t ht
   -- The evaluation map is linear, so its composition with `wn` has derivative `wn'`.
   have hder : deriv (fun t ↦ apply ℝ ℝ (wn t)) t = apply ℝ ℝ (fderiv ℝ wn t 1) := by
-    have hl := ContinuousLinearMap.hasFDerivAt (𝕜 := ℝ) (E := V)
-      (F := StrongDual ℝ V →L[ℝ] ℝ) (apply ℝ ℝ) (x := wn t)
-    have h := HasFDerivAt.comp_hasDerivAt (F := V) (E := StrongDual ℝ V →L[ℝ] ℝ) t hl
-      ((hwd.differentiable one_ne_zero) t).hasDerivAt
+    have h := fderiv_comp_deriv (F := V) (E := StrongDual ℝ V →L[ℝ] ℝ) t
+      (apply ℝ ℝ).differentiableAt ((hwd.differentiable one_ne_zero) t)
+    rw [ContinuousLinearMap.fderiv] at h
     rw [fderiv_apply_one_eq_deriv]
-    exact h.deriv
+    exact h
   -- Mollification commutes with the weak derivative of `W`.
   have hconv := hind.convolution_eq_apply_fderiv_convolution hW φ.contDiff_normed
     φ.hasCompactSupport_normed (hsupp t ht)
@@ -202,15 +200,15 @@ private theorem hasWeakLineDerivOn_inner_convolution [CompleteSpace V] [Complete
   rw [hkey, real_inner_comm]
 
 /-- The convergence of the derivatives in the proof of
-`TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`. For an open `O ⊆ Ω` of finite measure
-and normalized bumps `ρₙ` whose supports shrink to `0`, the derivatives
+`TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`. For an open `O ⊆ Ω` and normalized
+bumps `ρₙ` whose supports shrink to `0`, the derivatives
 `(d + k)(ρₙ ⋆ w) + (ρₙ ⋆ d')(u) + ⟪ρₙ ⋆ g, ι u⟫` converge in `L¹(O)` to
 `(d + k)(w) + d'(u) + ⟪g, ι u⟫`, where `w`, `d'` and `g` are extended by zero outside `Ω` before
 they are mollified. The term with `k` converges because `(ρₙ ⋆ w, ρₙ ⋆ x)` lies in the closure
 of `C`. -/
 private theorem tendsto_setLIntegral_enorm_deriv_sub [CompleteSpace V] [CompleteSpace H]
     [CompleteSpace X] (hq : q ≠ ∞)
-    {O : Opens ℝ} (hOμ : volume (O : Set ℝ) < ⊤) (hOΩ : (O : Set ℝ) ⊆ Ω)
+    {O : Opens ℝ} (hOΩ : (O : Set ℝ) ⊆ Ω)
     {φ : ℕ → ContDiffBump (0 : ℝ)} (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0))
     (huL : MemLp u 2 (volume.restrict Ω)) (hιu : MemLp (fun t ↦ ι (u t)) ∞ (volume.restrict Ω))
     (hwL : MemLp w 2 (volume.restrict Ω)) (hd : MemLp d 2 (volume.restrict Ω))
@@ -247,23 +245,24 @@ private theorem tendsto_setLIntegral_enorm_deriv_sub [CompleteSpace V] [Complete
       exact zero_mem _
   -- The four parts of the error converge, by Hölder's inequality.
   have hO := O.isOpen.measurableSet
+  have hOΩμ : volume.restrict (O : Set ℝ) ≤ volume.restrict Ω := Measure.restrict_mono hOΩ le_rfl
   refine tendsto_lintegral_zero_of_le_add (.of_forall fun n ↦ ?_)
-    (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ hd hwL
-      (φ n))
+    (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ
+      (hd.aestronglyMeasurable.mono_measure hOΩμ) hwL (φ n))
     (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.ofNat_ne_top
-      (.id ℝ (StrongDual ℝ V)) hΩ hO hOμ hOΩ hφ hd hwL)
+      (.id ℝ (StrongDual ℝ V)) hΩ hO hOΩ hφ hd hwL)
     (tendsto_lintegral_zero_of_le_add (.of_forall fun _ ↦ .of_forall fun _ ↦ le_rfl)
-      (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ hκ hx
-        (φ n))
+      (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ
+        (hκ.aestronglyMeasurable.mono_measure hOΩμ) hx (φ n))
       (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub hq
-        (lsmul ℝ ℝ : ℝ →L[ℝ] X →L[ℝ] X) hΩ hO hOμ hOΩ hφ hκ hx)
+        (lsmul ℝ ℝ : ℝ →L[ℝ] X →L[ℝ] X) hΩ hO hOΩ hφ hκ hx)
       (tendsto_lintegral_zero_of_le_add (.of_forall fun _ ↦ .of_forall fun _ ↦ le_rfl)
-        (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ huL
-          hd' (φ n))
+        (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ
+          (huL.aestronglyMeasurable.mono_measure hOΩμ) hd' (φ n))
         (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.ofNat_ne_top
-          (apply ℝ ℝ : V →L[ℝ] StrongDual ℝ V →L[ℝ] ℝ) hΩ hO hOμ hOΩ hφ huL hd')
+          (apply ℝ ℝ : V →L[ℝ] StrongDual ℝ V →L[ℝ] ℝ) hΩ hO hOΩ hφ huL hd')
         (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.one_ne_top
-          (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ) hΩ hO hOμ hOΩ hφ hιu (memLp_one_iff_integrable.2 hg))))
+          (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ) hΩ hO hOΩ hφ hιu (memLp_one_iff_integrable.2 hg))))
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hOΩ hwx,
     ae_restrict_of_ae_restrict_of_subset hOΩ hk'] with t hwxt hkt
   simp only [Pi.add_apply, id_apply, lsmul_apply, apply_apply]
@@ -304,7 +303,8 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   have hlim : IntegrableOn (fun t ↦ ⟪ι (u t), ι (w t)⟫_ℝ) Ω :=
     (ι.comp_memLp' huL).integrable_inner_of_holderConjugate (𝕜 := ℝ) (ι.comp_memLp' hwL)
   have hkm := aestronglyMeasurable_of_hasWeakLineDerivOn hu hd
-  have hlim' := integrableOn_apply_add_of_le_mul hkm huL hιu hwL hd hd' hg hx hκ hwx hk
+  have hlim' : IntegrableOn _ (Ω : Set ℝ) :=
+    hkm.integrable_apply_add_of_le_mul huL hιu hwL hd hd' hg hx hκ hwx hk
   -- Extend `w` and the data of its derivative by zero outside `Ω`.
   have hWl : LocallyIntegrable ((Ω : Set ℝ).indicator w) :=
     ((memLp_indicator_iff_restrict hΩ).2 hwL).locallyIntegrable one_le_two
@@ -322,17 +322,16 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   rw [hasWeakLineDerivOn_iff_forall_isCompact_closure]
   intro O hOc hOΩ
   have hOΩ' : (O : Set ℝ) ⊆ Ω := subset_closure.trans hOΩ
-  have hOμ : volume (O : Set ℝ) < ⊤ := (measure_mono subset_closure).trans_lt hOc.measure_lt_top
   obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc hOΩ
   have hval : Tendsto (fun n ↦ ∫⁻ t in O, ‖⟪ι (u t), ι (((φ n).normed volume ⋆[lsmul ℝ ℝ, volume]
       (Ω : Set ℝ).indicator w) t)⟫_ℝ - ⟪ι (u t), ι (w t)⟫_ℝ‖ₑ) atTop (𝓝 0) := by
     simpa only [comp_apply, gelfandDual_apply] using
       tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.ofNat_ne_top
-        (ι.gelfandDual.comp ι) hΩ O.isOpen.measurableSet hOμ hOΩ' hφ huL hwL
+        (ι.gelfandDual.comp ι) hΩ O.isOpen.measurableSet hOΩ' hφ huL hwL
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub
     (hlim.mono_set hOΩ').locallyIntegrableOn (hlim'.mono_set hOΩ').locallyIntegrableOn
     (fun n ↦ hasWeakLineDerivOn_inner_convolution (hu.mono hOΩ') hind hWl hD'l
       (hGm.locallyIntegrable le_rfl) (φ n) (hsupp n)) hval
-    (tendsto_setLIntegral_enorm_deriv_sub hq hOμ hOΩ' hφ huL hιu hwL hd hd' hg hx hκ hwx hk)
+    (tendsto_setLIntegral_enorm_deriv_sub hq hOΩ' hφ huL hιu hwL hd hd' hg hx hκ hwx hk)
 
 end TauCeti

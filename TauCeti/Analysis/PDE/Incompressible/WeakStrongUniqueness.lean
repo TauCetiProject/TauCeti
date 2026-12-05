@@ -182,8 +182,8 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
   have hd₁ := ((ν • gradientForm (volume : Measure E)).comp_memLp' hzL).neg.add hBv
   have hd₂ := ((ν • gradientForm (volume : Measure E)).comp_memLp' hv.memLp).neg.sub hBv
   have hg := (solenoidalProjection (volume : Measure E)).integrable_comp hf
-  have hκ := memLp_const_mul_norm_rpow_mul_norm_weakFDerivL_rpow hu.memLp.aestronglyMeasurable
-    hu.memLp_top ((weakFDerivL E 2 (volume : Measure E)).comp_memLp' hu.memLp) K hθ0 hθ1.le
+  have hκ := hu.memLp_top.const_mul_norm_rpow_mul_norm_weakFDerivL_rpow
+    ((weakFDerivL E 2 (volume : Measure E)).comp_memLp' hu.memLp) K hθ0 hθ1.le
   have hvw' : ∀ᵐ t ∂volume.restrict (Ioo a b), (v t, w t) ∈ sameField E r := hvw
   have hk : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ z ∈ sameField E r,
       ‖(-convectiveFormL hd (u t) (u t)) z.1‖ ≤ K * ‖toLpL E 2 volume (u t)‖ ^ (1 - θ) *
@@ -197,8 +197,7 @@ private theorem hasWeakLineDerivOn_inner_sub (hd : finrank ℝ E ∈ Icc 2 4)
       hu.memLp.aestronglyMeasurable).neg
   exact ⟨HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul ENNReal.coe_ne_top hz
       (hv.hasWeakLineDerivOn_gelfandDual hd hf) hzL hιz hv.memLp hd₁ hd₂ hg hw hκ hvw' hk,
-    integrableOn_apply_add_of_le_mul (Ω := ⟨Ioo a b, isOpen_Ioo⟩) hkm hzL hιz hv.memLp hd₁ hd₂ hg
-      hw hκ hvw' hk⟩
+    hkm.integrable_apply_add_of_le_mul hzL hιz hv.memLp hd₁ hd₂ hg hw hκ hvw' hk⟩
 
 /-- **The cross term from the initial values.** For a Leray–Hopf solution `u` and a weak solution
 `v` in the Prodi–Serrin class with the same force, for almost every `t ∈ (a, b)`,
@@ -297,31 +296,6 @@ private theorem two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈ Icc 2 4)
   rw [hF, hA, hX, hz]
   linarith [neg_abs_le (convectiveFormL hd z V z)]
 
-/-- **The energy equality of `v`** at almost every `t ∈ (a, b)`, for a weak solution in the
-Prodi–Serrin class: `TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp`
-along the continuous representative, which agrees with `v` almost everywhere and equals `v₀` at
-`a`. -/
-private theorem ae_norm_sq_add_two_mul_integral_eq (hd : finrank ℝ E ∈ Icc 2 4)
-    (hr : (finrank ℝ E : ℝ≥0∞) < r) (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1)
-    (hv : IsNavierStokesWeakSolution ν f v₀ a b v) (hf : IntegrableOn f (Ioo a b))
-    (hw : MemLp w q (volume.restrict (Ioo a b)))
-    (hvw : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ⇑(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] w t) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 volume (v t)‖ ^ 2 +
-      2 * ν * ∫ s in a..t, gradientForm volume (v s) (v s) = ‖v₀‖ ^ 2 +
-        2 * ∫ s in a..t, ⟪f s, (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))⟫_ℝ := by
-  obtain ⟨wv, hwv, hvwv, hwva⟩ := hv.exists_continuousOn_ae_eq_of_memLp hd hf hr hqr hw hvw
-  filter_upwards [ae_restrict_mem measurableSet_Ioo, hvwv] with t ht hvt
-  have hEv := hv.norm_sq_add_two_mul_integral_eq_of_memLp hd hf hr hqr hw hvw hwv hvwv
-    (left_mem_Icc.2 (ht.1.trans ht.2).le) (Ioo_subset_Icc_self ht)
-  have hfv : ∫ s in a..t, ⟪f s, (wv s : Lp E 2 (volume : Measure E))⟫_ℝ =
-      ∫ s in a..t, ⟪f s, (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))⟫_ℝ := by
-    refine intervalIntegral.integral_congr_ae ?_
-    rw [uIoc_of_le ht.1.le]
-    filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1 hvwv] with s hs hsI
-    rw [hs (Ioc_subset_Ioo_right ht.2 hsI)]
-  rwa [hwva, ← hvt, hfv] at hEv
-
 /-- **The integrated pointwise estimate.** For weak solutions `u` and `v` with the same force, `v`
 in the Prodi–Serrin class, and `t ∈ (a, b)`: the integral over `(a, t)` of the estimate
 `TauCeti.two_mul_inner_sub_crossDeriv_le`, with the left side split into the terms of the energy
@@ -405,7 +379,8 @@ private theorem ae_norm_sub_sq_le_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
         ‖toLpL E 2 volume (u s) - toLpL E 2 volume (v s)‖ ^ 2 := by
   filter_upwards [ae_restrict_mem measurableSet_Ioo, hu.energy_le,
     ae_inner_sub_eq_add_integral hd hr hqr hab hu hv hf hw hvw,
-    ae_norm_sq_add_two_mul_integral_eq hd hr hqr hv hf hw hvw] with t ht hEu hPt hEv
+    hv.ae_norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL hd hf
+      (hv.memLp_convectiveFormL_two_of_memLp hd hr hqr hw hvw)] with t ht hEu hPt hEv
   have hint := integral_two_mul_inner_sub_crossDeriv_le hd hr hqr hC
     hu.toIsNavierStokesWeakSolution hv hf hw hvw hβy ht
   -- `‖u - v‖² = ‖u‖² - ‖v‖² - 2 ⟪u - v, v⟫`, at `t` and at `a`.
