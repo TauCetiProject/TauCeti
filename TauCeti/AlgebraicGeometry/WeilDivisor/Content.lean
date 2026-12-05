@@ -60,6 +60,14 @@ def content (D : WeilDivisor X) : ℤ :=
 theorem content_def (D : WeilDivisor X) : D.content = D.support.gcd D :=
   (rfl)
 
+/-- Indexing the coefficients by the support subtype gives the same gcd as the content. -/
+theorem univ_gcd_support_eq_content (D : WeilDivisor X) :
+    Finset.univ.gcd (fun x : D.support ↦ D x) = D.content := by
+  rw [content_def, Finset.univ_eq_attach]
+  conv_rhs => rw [← Finset.attach_map_val (s := D.support)]
+  rw [Finset.gcd, Finset.gcd, Finset.fold_map]
+  rfl
+
 /-- The content of a Weil divisor is nonnegative. -/
 theorem content_nonneg (D : WeilDivisor X) : 0 ≤ D.content :=
   Int.nonneg_of_normalize_eq_self Finset.normalize_gcd
@@ -155,13 +163,9 @@ theorem exists_eq_zsmul_primPart {D E : WeilDivisor X} (hD : D ≠ 0)
     (h : ∀ x y, D y * E x = D x * E y) : ∃ t : ℤ, E = t • D.primPart := by
   classical
   obtain ⟨x₀, hx₀⟩ := Finsupp.support_nonempty_iff.mpr hD
-  have hg : Finset.univ.gcd (fun x : D.support ↦ D x) = D.content := by
-    rw [content_def, Finset.univ_eq_attach]
-    exact (Finset.gcd_image (f := D) (g := Subtype.val) _).symm.trans
-      (by rw [Finset.attach_image_val])
   have hspan := (forall_mul_eq_iff_mem_span_div_gcd (fun x : D.support ↦ D x)
     ⟨⟨x₀, hx₀⟩, Finsupp.mem_support_iff.mp hx₀⟩ (fun x ↦ E x)).mp fun x y ↦ h x y
-  rw [hg] at hspan
+  rw [univ_gcd_support_eq_content] at hspan
   obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hspan
   refine ⟨t, Finsupp.ext fun x ↦ ?_⟩
   by_cases hx : x ∈ D.support

@@ -192,7 +192,8 @@ end IsFiberType
 /-- **Divisors of fiber type are the nef divisors of square zero.** On an integral projective
 scheme of dimension two over `k` with factorial local rings, an effective Weil divisor `D` with
 connected support is of fiber type exactly when its class is nef of square zero. -/
-theorem isFiberType_iff_isNef (hX : topologicalKrullDim X = 2) {D : SchemeWeilDivisor X} :
+theorem isFiberType_iff_nonneg_and_isConnected_and_isNef_and_self_eq_zero
+    (hX : topologicalKrullDim X = 2) {D : SchemeWeilDivisor X} :
     IsFiberType k D ↔ 0 ≤ D ∧
       _root_.IsConnected (⋃ η : D.support, closure {((η : CodimensionOnePoint X) : X)}) ∧
       LineBundleClass.IsNef k (X ↘ Spec (.of k))
