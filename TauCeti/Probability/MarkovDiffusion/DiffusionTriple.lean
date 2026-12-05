@@ -13,7 +13,6 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.Algebra.Order.Archimedean
-public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.FinTail
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -344,8 +343,8 @@ private theorem sum_fn_mem {ι : Type*} [Fintype ι] {a : ι → E → ℝ} (ha 
 private theorem contDiff_comp_finTail_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ}
     (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) :
     ContDiff ℝ (⊤ : ℕ∞) fun z : Fin (k + 1) → ℝ ↦
-      φ (ContinuousLinearMap.finTail ℝ (fun _ ↦ ℝ) z) * z 0 :=
-  (hφ.comp (ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ).contDiff).mul
+      φ (Fin.tail z) * z 0 :=
+  (hφ.comp (Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ).contDiff).mul
     (contDiff_apply ℝ _ 0)
 
 /-- The tuple `(h, f₁, …, f_k)` consists of test functions. -/
@@ -368,17 +367,18 @@ theorem Γ_comp_mul {k : ℕ} {φ : (Fin k → ℝ) → ℝ} (hφ : ContDiff ℝ
     T.Γ (fun x ↦ φ (fun i ↦ f i x) * h x) g =ᵐ[T.μ] fun x ↦
       φ (fun i ↦ f i x) * T.Γ h g x +
         h x * ∑ i, fderiv ℝ φ (fun j ↦ f j x) (Pi.single i 1) * T.Γ (f i) g x := by
-  let τ := ContinuousLinearMap.finTail ℝ fun _ : Fin (k + 1) ↦ ℝ
-  have hd (z : Fin (k + 1) → ℝ) : HasFDerivAt (fun z ↦ φ (τ z) * z 0)
-      (φ (τ z) • ContinuousLinearMap.proj 0 + z 0 • (fderiv ℝ φ (τ z)).comp τ) z :=
+  let τ := Pi.compRightL ℝ (fun _ : Fin (k + 1) ↦ ℝ) Fin.succ
+  have hτ (z : Fin (k + 1) → ℝ) : τ z = Fin.tail z := rfl
+  have hd (z : Fin (k + 1) → ℝ) : HasFDerivAt (fun z ↦ φ (Fin.tail z) * z 0)
+      (φ (Fin.tail z) • ContinuousLinearMap.proj 0 + z 0 • (fderiv ℝ φ (Fin.tail z)).comp τ) z :=
     ((hφ.differentiable (by simp) _).hasFDerivAt.comp z τ.hasFDerivAt).mul (hasFDerivAt_apply 0 z)
   filter_upwards [T.Γ_comp _ (contDiff_comp_finTail_mul hφ) (by simp) _ (cons_mem hh hf) g hg]
     with x hx
   -- evaluate the derivative of `ψ` at the basis vectors, then the tuple `(h, f₁, …, f_k)`
   rw [(hd _).fderiv] at hx
   simp only [Fin.sum_univ_succ, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, τ,
-    ContinuousLinearMap.finTail_apply, Fin.tail_single_zero, Fin.tail_single_succ, map_zero,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, hτ,
+    Fin.tail_single_zero, Fin.tail_single_succ, map_zero,
     Pi.single_eq_same, Pi.single_eq_of_ne' (Fin.succ_ne_zero _), smul_eq_mul, mul_one, mul_zero,
     add_zero, zero_add, Fin.cons_zero] at hx
   simp only [Fin.tail_def, Fin.cons_succ] at hx
