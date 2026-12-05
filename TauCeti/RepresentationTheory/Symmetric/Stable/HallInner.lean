@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 
 /-!
 # The orthogonality of the power sums in the symmetric functions
@@ -19,22 +19,29 @@ In `n` variables this is `TauCeti.hallInner_psumPart`, which rests on the charac
 symmetric group; it passes to the symmetric functions because projection to an alphabet of `n`
 letters is an isometry (`TauCeti.hallInner_stableSymmetricProj`).
 
+Over a `ℚ`-algebra the families `z_μ⁻¹ p_μ` and `p_μ` are therefore dual for the Hall inner
+product, and the dual-basis criterion (`TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`)
+expands the Cauchy element in the power sums: `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ`.
+
 ## Main results
 
 * `TauCeti.stableHallInner_stablePsumPart`: **the power sums are orthogonal**,
   `⟨p_μ, p_ν⟩ = z_μ δ_(μν)`.
+* `TauCeti.stableCauchy_eq_sum_smul_stablePsumPart_tmul`: over a `ℚ`-algebra, **the power-sum
+  form of the Cauchy element** `Cₙ = ∑_μ z_μ⁻¹ p_μ ⊗ p_μ`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 4, (4.7): the orthogonality of the power sums.
+  Section 4, (4.7): the orthogonality of the power sums, and the power-sum form of the Cauchy
+  kernel.
 -/
 
 public section
 
 namespace TauCeti
 
-open MvPolynomial
+open MvPolynomial TensorProduct
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -50,5 +57,17 @@ theorem stableHallInner_stablePsumPart (μ ν : n.Partition) :
       ⟨psumPart (Fin n) R ρ, psumPart_mem_symmetricHomogeneousSubmodule R ρ⟩ :=
     Subtype.ext (coe_stableSymmetricProj_stablePsumPart R ρ n)
   rw [← hallInner_stableSymmetricProj le_rfl, h, h, hallInner_psumPart (by simp)]
+
+/-- **The power-sum form of the Cauchy element**: over a `ℚ`-algebra,
+`Cₙ = ∑_{μ ⊢ n} z_μ⁻¹ p_μ ⊗ p_μ`, since the families `z_μ⁻¹ p_μ` and `p_μ` are dual for the Hall
+inner product. Over `𝔽₂` the coefficient `z_((2))⁻¹ = 1/2` has no meaning. -/
+theorem stableCauchy_eq_sum_smul_stablePsumPart_tmul [Algebra ℚ R] :
+    stableCauchy R n = ∑ μ : n.Partition,
+      algebraMap ℚ R (zPart μ : ℚ)⁻¹ • (stablePsumPart R μ ⊗ₜ[R] stablePsumPart R μ) := by
+  simp_rw [smul_tmul']
+  refine ((sum_tmul_eq_stableCauchy_iff_stableHallInner _ _).mpr fun μ ν => ?_).symm
+  rw [LinearMap.map_smul₂, stableHallInner_stablePsumPart, smul_eq_mul, mul_ite, mul_zero,
+    ← map_natCast (algebraMap ℚ R), ← map_mul,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (zPart_pos μ).ne'), map_one]
 
 end TauCeti
