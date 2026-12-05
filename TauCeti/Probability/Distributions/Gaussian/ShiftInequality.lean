@@ -10,7 +10,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Distributions.Gaussian.NullSets
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
-import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitVector
+import TauCeti.Statistics.Testing.NeymanPearson
 
 /-!
 # The Gaussian shift inequality
@@ -65,14 +66,6 @@ namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The inner product of `δ` with `‖δ‖⁻¹ • δ` is `‖δ‖`; for `δ = 0` both sides are `0`. -/
-private theorem inner_inv_norm_smul_self (δ : E) : ⟪δ, ‖δ‖⁻¹ • δ⟫ = ‖δ‖ := by
-  rw [real_inner_smul_right, real_inner_self_eq_norm_sq, sq, ← mul_assoc, inv_mul_mul_self]
-
-/-- The normalization of a nonzero vector is a unit vector. -/
-private theorem norm_inv_norm_smul_self {δ : E} (hδ : δ ≠ 0) : ‖‖δ‖⁻¹ • δ‖ = 1 := by
-  simpa using norm_smul_inv_norm (𝕜 := ℝ) hδ
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- Translated by `δ`, the indicator of the closed half-space `{x | ⟪x, u⟫ ≤ t}` with unit normal
@@ -98,9 +91,10 @@ theorem integral_indicator_setOf_inner_le_and_comp_add_right {δ : E} (hδ : δ 
         cdf (gaussianReal 0 1) t ∧
       ∫ z, {x : E | ⟪x, ‖δ‖⁻¹ • δ⟫ ≤ t}.indicator 1 (z + δ) ∂stdGaussian E =
         cdf (gaussianReal 0 1) (t - ‖δ‖) := by
-  have hu := norm_inv_norm_smul_self hδ
+  have hu : ‖‖δ‖⁻¹ • δ‖ = 1 := norm_smul_inv_norm hδ
   refine ⟨by simpa using integral_indicator_setOf_inner_le_comp_add_right hu 0 t, ?_⟩
-  rw [integral_indicator_setOf_inner_le_comp_add_right hu, inner_inv_norm_smul_self δ]
+  rw [integral_indicator_setOf_inner_le_comp_add_right hu, real_inner_comm,
+    real_inner_inv_norm_smul_self]
 
 /-- The indicator of the half-space `{x | -t ≤ ⟪x, ‖δ‖⁻¹ • δ⟫}` has standard Gaussian mean `Φ t`,
 and its translate by `δ ≠ 0` has mean `Φ (t + ‖δ‖)`: it attains the upper form of the Gaussian
@@ -114,11 +108,11 @@ theorem integral_indicator_setOf_le_inner_and_comp_add_right {δ : E} (hδ : δ 
   have hset : {x : E | -t ≤ ⟪x, ‖δ‖⁻¹ • δ⟫} = {x : E | ⟪x, -(‖δ‖⁻¹ • δ)⟫ ≤ t} := by
     ext x
     simp [inner_neg_right, neg_le]
-  have hu : ‖-(‖δ‖⁻¹ • δ)‖ = 1 := by rw [norm_neg, norm_inv_norm_smul_self hδ]
+  have hu : ‖-(‖δ‖⁻¹ • δ)‖ = 1 := by rw [norm_neg]; exact norm_smul_inv_norm hδ
   rw [hset]
   refine ⟨by simpa using integral_indicator_setOf_inner_le_comp_add_right hu 0 t, ?_⟩
-  rw [integral_indicator_setOf_inner_le_comp_add_right hu, inner_neg_right,
-    inner_inv_norm_smul_self δ, sub_neg_eq_add]
+  rw [integral_indicator_setOf_inner_le_comp_add_right hu, inner_neg_right, real_inner_comm,
+    real_inner_inv_norm_smul_self, sub_neg_eq_add]
 
 /-- **The Gaussian shift inequality, lower form.** If `g` takes values in `[0, 1]` almost
 everywhere and its standard Gaussian integral is at least `Φ t`, then the integral of its
@@ -156,12 +150,12 @@ theorem cdf_gaussianReal_sub_norm_le_integral_comp_add_right {g : E → ℝ}
   -- Pointwise, `(g - h) (r - c) ≥ 0` since `r` is monotone in the coordinate `⟪z, u⟫`.
   have hpt : ∀ᵐ z ∂stdGaussian E, c * (g z - h z) ≤ r z * g z - r z * h z := by
     filter_upwards [h0, h1] with z hz0 hz1
-    have hmono : Monotone fun a : ℝ => exp (s * a - s ^ 2 / 2) := fun a b hab =>
-      exp_le_exp.2 (by nlinarith [norm_nonneg δ])
-    have hkey := sub_ite_mul_sub_nonneg_of_monotone hmono hz0 hz1 ⟪z, u⟫ t
-    have hhz : h z = if ⟪z, u⟫ ≤ t then 1 else 0 := by simp [h, H, indicator_apply]
-    rw [← hhz, ← hzδ] at hkey
-    linarith
+    have hmono : StrictMono fun a : ℝ => exp (s * a - s ^ 2 / 2) := fun a b hab =>
+      exp_lt_exp.2 (by nlinarith [norm_pos_iff.2 hδ])
+    have hrz : r z = exp (s * ⟪z, u⟫ - s ^ 2 / 2) := by rw [← hzδ]
+    linarith [sub_mul_sub_nonneg_of_lt_imp hz0 hz1 (u := h z) (a := c) (b := r z)
+      ⟨fun hlt => by simp [h, H, (hmono.lt_iff_lt.1 (hrz ▸ hlt)).le],
+        fun hlt => by simp [h, H, (hmono.lt_iff_lt.1 (hrz ▸ hlt)).not_ge]⟩]
   -- The weighted means are the translated means, by the Cameron–Martin formula.
   have hgδ : ∫ z, g (z + δ) ∂stdGaussian E = ∫ z, r z * g z ∂stdGaussian E :=
     integral_comp_add_right_stdGaussian g δ

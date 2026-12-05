@@ -41,11 +41,6 @@ In a linearly ordered commutative ring, `s (n + 1) ≤ ε` with `n, s ≥ 0` and
 `n s² < ε²`, turning a linear smallness bound into the quadratic one used for points near the
 faces of a Morse box, where `n` is the dimension.
 
-For a monotone weight `w`, a value `g ∈ [0, 1]` minus the indicator value of `a ≤ t` has the sign
-of `w a - w t`. Integrated against a measure, this compares a `[0, 1]`-valued function with a
-half-line indicator through a monotone density, as in the Neyman–Pearson lemma and the Gaussian
-shift inequality.
-
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -61,8 +56,6 @@ shift inequality.
   `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 * `TauCeti.mul_sq_lt_sq_of_mul_add_one_le`: `n s² < ε²` from `s (n + 1) ≤ ε` for `n, s ≥ 0` and
   `ε > 0`.
-* `TauCeti.sub_ite_mul_sub_nonneg_of_monotone`: `0 ≤ (g - [a ≤ t]) (w a - w t)` for
-  `g ∈ [0, 1]` and a monotone `w`.
 -/
 
 public section
@@ -177,17 +170,5 @@ theorem mul_sq_lt_sq_of_mul_add_one_le {α : Type*} [CommRing α] [LinearOrder �
   · simpa using pow_pos hε 2
   · nlinarith [mul_pos hs' hs', mul_nonneg hn (mul_nonneg hs hs),
       mul_nonneg (mul_nonneg hn hn) (mul_nonneg hs hs)]
-
-/-- For a monotone weight `w` and `g ∈ [0, 1]`, the difference of `g` from the indicator value of
-`a ≤ t` has the sign of `w a - w t`: where `a ≤ t` both factors are nonpositive, and elsewhere
-both are nonnegative. -/
-theorem sub_ite_mul_sub_nonneg_of_monotone {α β : Type*} [LinearOrder α] [Ring β]
-    [PartialOrder β] [IsOrderedRing β] {w : α → β} (hw : Monotone w) {g : β} (hg0 : 0 ≤ g)
-    (hg1 : g ≤ 1) (a t : α) :
-    0 ≤ (g - if a ≤ t then 1 else 0) * (w a - w t) := by
-  split_ifs with hat
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 hg1) (sub_nonpos.2 (hw hat))
-  · rw [sub_zero]
-    exact mul_nonneg hg0 (sub_nonneg.2 (hw (le_of_not_ge hat)))
 
 end TauCeti
