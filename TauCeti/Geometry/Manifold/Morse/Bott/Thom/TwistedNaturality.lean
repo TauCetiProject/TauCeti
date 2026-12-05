@@ -72,7 +72,7 @@ compact band `f⁻¹[a q, a (q + 1)]`, every small `ε` puts `[c - ε, c + ε]` 
 negative disc bundles `D_ε(f)` inside the sources of the `Θ j`, the characteristic maps then
 decompose the homology across the level, and the square of first pages holds
 (`TauCeti.IsMorseBottFamily.exists_filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality`),
-in the homological indexing as well
+in the homological indexing as well, with the band `f⁻¹[a (p - 1), a p]`
 (`exists_filteredSpaceHomologicalSpectralSequenceSublevelCompIso_hom_naturality`, in the namespace
 `TauCeti.IsMorseBottFamily`).
 
@@ -1003,11 +1003,11 @@ and `a (p - 1) < c < a p` such that the band `f⁻¹[a (p - 1), a p]` is compact
 critical value, and let `Θ j` be smooth Morse–Bott normal forms of `f` along the pieces on the level
 `c`.
 
-Then there is `ε₀ > 0`, independent of the coefficients and the degree, such that for every
-`0 < ε < ε₀`, every commutative ring `K`, `ℤ` included, and every `d`, the following hold. The
+Then there is `ε₀ > 0`, independent of the coefficients, such that for every `0 < ε < ε₀`, every
+commutative ring `K`, `ℤ` included, and `d = p + q`, the following hold. The
 interval `[c - ε, c + ε]` lies in `[a (p - 1), a p]`, the negative disc bundles `D_ε j` of `f` lie
 in the sources of the `Θ j`, and the characteristic maps of the `Θ j` decompose
-`H_d({f ≤ c + ε}, {f ≤ c - ε}; K)`. Read the objects `E¹_{p,q}`, `p + q = d`, of the homological
+`H_d({f ≤ c + ε}, {f ≤ c - ε}; K)`. Read the objects `E¹_{p,q}` of the homological
 spectral sequences of `f` and of `f ∘ σ` (`TauCeti.filteredSpaceHomologicalSpectralSequence`)
 through the collar identifications
 (`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIsoOfCollars`) and then through Bott's
