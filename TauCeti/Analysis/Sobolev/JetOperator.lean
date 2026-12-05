@@ -33,7 +33,9 @@ set `s` gives an operator controlled by the value on `s`
 identity (`TauCeti.jetOperator_id`), the operators of two coefficient fields compose to that of the
 pointwise composite (`TauCeti.jetOperator_comp_jetOperator`), and applying an
 essentially bounded field of maps after a first-order operator is the first-order operator of the
-composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`). It depends
+composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`), so that a right
+inverse of the operator of `N` gives one of the operator of `G ∘ N` when `G` has essentially bounded
+pointwise right inverses (`TauCeti.jetOperator_comp_comp_operatorMultiplication_eq_id`). It depends
 Lipschitz-continuously on `M` in `L^∞` (`TauCeti.norm_jetOperator_sub_le`): a measurable change
 of `M` bounded by `B` almost everywhere moves the operator by at most `B`, even when `M` is not
 essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`), and a change of `M`
@@ -57,10 +59,11 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `TauCeti.norm_le_norm_firstOrderJetCoeff_right`), which changes by at most
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
-`TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`), and which depends continuously on
-`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). Composed with bounded coefficients,
-continuous on a set carrying almost all of the measure, along an almost everywhere strongly
-measurable map, the field `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for
+`TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`; conversely `‖A - A'‖` is at most
+the change of the field, `TauCeti.norm_sub_le_norm_firstOrderJetCoeff_sub`), and which depends
+continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). Composed with bounded
+coefficients, continuous on a set carrying almost all of the measure, along an almost everywhere
+strongly measurable map, the field `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for
 essentially bounded `b` (`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
 
 The Sobolev spaces on the cylinder (with the strip measure) and on conformally weighted domains
@@ -199,6 +202,30 @@ theorem jetOperator_comp_eq_operatorMultiplication_comp {μ : Measure (ℝ × �
     Lp.operatorMultiplication_ae (hG.toLp G) (jetOperator p μ N f),
     hG.coeFn_toLp, coeFn_jetOperator hN f] with z h₁ h₂ h₃ h₄
   rw [h₁, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h₂, h₃, h₄]
+
+/-- **Right inverses after a field of maps.** Let the first-order operator of an essentially
+bounded coefficient field `N`, on a space of jets mapped in by `ι`, have the right inverse `Q`, and
+let the essentially bounded field `G` of maps have essentially bounded pointwise right inverses
+`G'`. Then the operator of the composite field `G ∘ N` has the right inverse `Q` after
+multiplication by `G'`. -/
+theorem jetOperator_comp_comp_operatorMultiplication_eq_id {μ : Measure (ℝ × ℝ)}
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {G : ℝ × ℝ → W →L[ℝ] U} {G' : ℝ × ℝ → U →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ μ) (hG' : MemLp G' ∞ μ) (hN : MemLp N ∞ μ)
+    (hGG' : ∀ᵐ z ∂μ, (G z).comp (G' z) = ContinuousLinearMap.id ℝ U)
+    {ι : X →L[ℝ] Lp (V × V × V) p μ} {Q : Lp W p μ →L[ℝ] X}
+    (hQ : ((jetOperator p μ N).comp ι).comp Q = ContinuousLinearMap.id ℝ _) :
+    ((jetOperator p μ fun z ↦ (G z).comp (N z)).comp ι).comp
+        (Q.comp (Lp.operatorMultiplication p (hG'.toLp G'))) =
+      ContinuousLinearMap.id ℝ _ := by
+  rw [jetOperator_comp_eq_operatorMultiplication_comp hG hN]
+  calc _ = (Lp.operatorMultiplication p (hG.toLp G)).comp
+        ((((jetOperator p μ N).comp ι).comp Q).comp
+          (Lp.operatorMultiplication p (hG'.toLp G'))) := by
+        simp only [ContinuousLinearMap.comp_assoc]
+    _ = ContinuousLinearMap.id ℝ _ := by
+        rw [hQ, ContinuousLinearMap.id_comp]
+        exact Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id hG' hG hGG'
 
 /-- Multiplying the coefficient field by an essentially bounded scalar function `b` multiplies the
 values of the first-order operator by `b`. -/
@@ -502,6 +529,14 @@ theorem norm_le_norm_firstOrderJetCoeff_left (A C : V →L[ℝ] V) :
     ‖A‖ ≤ ‖firstOrderJetCoeff A C‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
     simpa [Prod.norm_def] using (firstOrderJetCoeff A C).le_opNorm (0, 0, v)
+
+/-- The leading coefficients of two operators `∂s + A ∂t + C` and `∂s + A' ∂t + C'` differ by at
+most the difference of their coefficient fields on jets. -/
+theorem norm_sub_le_norm_firstOrderJetCoeff_sub (A A' C C' : V →L[ℝ] V) :
+    ‖A - A'‖ ≤ ‖firstOrderJetCoeff A C - firstOrderJetCoeff A' C'‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    simpa [Prod.norm_def] using
+      (firstOrderJetCoeff A C - firstOrderJetCoeff A' C').le_opNorm (0, 0, v)
 
 /-- The zeroth-order coefficient `C` of `∂s + A ∂t + C` is a component of its coefficient field on
 jets: `C v` is the value of the field on `(v, 0, 0)`. -/
