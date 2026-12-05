@@ -79,34 +79,6 @@ theorem range_tensorProductMap (L : Submodule R V) (M : Submodule R W) :
 
 end TensorProductMap
 
-section Congruence
-
-variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
-
-/-- Two endomorphisms agreeing on two submodules have the same twisted co-Leibniz term on
-tensors of elements of those submodules, where an auxiliary twist `τ` acts on the left tensor
-factor before `b` is applied to the right tensor factor. -/
-theorem rTensor_add_lTensor_rTensor_congr
-    {b₁ b₂ τ : A →ₗ[R] A}
-    (P Q : Submodule R A) (hP : ∀ z ∈ P, b₁ z = b₂ z)
-    (hQ : ∀ z ∈ Q, b₁ z = b₂ z) (w : P ⊗[R] Q) :
-    LinearMap.rTensor A b₁ (TensorProduct.mapIncl P Q w) +
-        LinearMap.lTensor A b₁
-          (LinearMap.rTensor A τ (TensorProduct.mapIncl P Q w)) =
-      LinearMap.rTensor A b₂ (TensorProduct.mapIncl P Q w) +
-        LinearMap.lTensor A b₂
-          (LinearMap.rTensor A τ (TensorProduct.mapIncl P Q w)) := by
-  induction w using TensorProduct.inductionOn with
-  | tmul u v =>
-      simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, coe_subtype,
-        LinearMap.rTensor_tmul, LinearMap.lTensor_tmul]
-      rw [hP _ u.property, hQ _ v.property]
-  | add u v hu hv =>
-      simp only [map_add]
-      rw [add_add_add_comm, hu, hv, ← add_add_add_comm]
-
-end Congruence
-
 -- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
 -- TauCeti keeps it a simp lemma, as its own copy was.
 attribute [simp] baseChange_map

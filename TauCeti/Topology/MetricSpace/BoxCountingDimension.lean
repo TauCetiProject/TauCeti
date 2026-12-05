@@ -48,6 +48,9 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
   set, although the covering number itself is not.
 * `TauCeti.upperBoxDim_union`: the upper dimension of a union is the maximum of the two dimensions,
   using `Metric.coveringNumber_union_le`.
+* `TauCeti.max_lowerBoxDim_le_lowerBoxDim_union`: the lower dimension of a union is at least the
+  maximum of the two
+  lower dimensions, by monotonicity.
 * `TauCeti.hausdorffMeasure_eq_zero_of_frequently_coveringNumber_le`: if `N(ε, A) ≤ ε ^ (-d)` for
   arbitrarily small `ε`, then `μH[t] A = 0` for every `t > d`.
 * `TauCeti.dimH_le_lowerBoxDim`: the Hausdorff dimension is at most the lower box-counting
@@ -272,6 +275,12 @@ theorem lowerBoxDim_mono (hAB : A ⊆ B) : lowerBoxDim A ≤ lowerBoxDim B := by
       (coveringNumber (ε / 2) B : ℝ≥0∞) ≤ ((ε / 2 : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ))
       (by simpa using frequently_coveringNumber_le_of_lowerBoxDim_lt hBd₀)
   exact hB.mp (eventually_coveringNumber_le_of_subset hAB (ENNReal.coe_lt_coe.1 hd₀d))
+
+/-- The lower box-counting dimension of `A ∪ B` is at least the maximum of the lower dimensions
+of `A` and `B`. -/
+theorem max_lowerBoxDim_le_lowerBoxDim_union :
+    max (lowerBoxDim A) (lowerBoxDim B) ≤ lowerBoxDim (A ∪ B) :=
+  max_le (lowerBoxDim_mono Set.subset_union_left) (lowerBoxDim_mono Set.subset_union_right)
 
 end PseudoEMetricSpace
 

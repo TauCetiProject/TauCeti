@@ -12,6 +12,7 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import TauCeti.Data.Pi.Interval
 
 /-!
@@ -39,16 +40,28 @@ drives the polynomial lower bound for the least singular value of a random matri
 
 * `TauCeti.mem_symmetricGAP`: membership in terms of coefficient vectors.
 * `TauCeti.neg_mem_symmetricGAP`: the progression is symmetric.
-* `TauCeti.add_mem_symmetricGAP_add` and `TauCeti.symmetricGAP_add_subset`: the sum of two
-  progressions with the same generators lies in the progression with the summed dimensions.
+* `TauCeti.add_mem_symmetricGAP_add` and `TauCeti.symmetricGAP_add`: the sumset of two
+  progressions with the same generators is the progression with the summed dimensions.
 * `AddMonoidHom.image_symmetricGAP`: an additive homomorphism maps a progression to the
   progression with the image generators.
 * `TauCeti.card_symmetricGAP_le` and `TauCeti.card_symmetricGAP_eq_iff`: the cardinality is at
   most the volume, with equality exactly for proper progressions.
 * `TauCeti.card_symmetricGAP_smul_le`: dilating the dimensions by `k ≥ 1` multiplies the volume
   bound by at most `k ^ r`, where `r` is the rank.
+* `TauCeti.card_symmetricGAP_smul_le_pow_mul_card`: the doubling property (Tao–Vu, Lemma 6.3).
+  Dilating the dimensions by `k ≥ 1` multiplies the cardinality itself by at most `k ^ r`. The
+  bound is relative to the cardinality rather than the volume, so it stays informative for
+  improper progressions, whose volume can far exceed their cardinality.
 * `LinearIndependent.isProperGAP`: progressions with `ℤ`-linearly independent generators are
   proper.
+
+## Implementation notes
+
+The proofs of `TauCeti.symmetricGAP_add` and `TauCeti.card_symmetricGAP_smul_le_pow_mul_card`
+follow the ones posted by the GitHub user witeg4 in a review comment on Tau Ceti pull request
+52943. The doubling bound covers each coefficient interval `[-k Nᵢ, k Nᵢ]` by the `k` translates
+of `[-Nᵢ, Nᵢ]` centred at `(2 j - (k - 1)) Nᵢ` for `j < k`, and maps the resulting product
+cover by the generator sum, so the dilate is covered by `k ^ r` translates of the progression.
 
 ## References
 
@@ -140,11 +153,23 @@ theorem add_mem_symmetricGAP_add {v : ι → G} {N M : ι → ℕ} {x y : G}
     _ = ((N + M) i : ℕ) := by simp
 
 open scoped Pointwise in
-/-- The sumset of two progressions with the same generators lies in the progression with the
-summed dimensions. -/
-theorem symmetricGAP_add_subset (v : ι → G) (N M : ι → ℕ) :
-    symmetricGAP v N + symmetricGAP v M ⊆ symmetricGAP v (N + M) :=
-  add_subset_iff.2 fun _ hx _ hy ↦ add_mem_symmetricGAP_add hx hy
+/-- The sumset of two progressions with the same generators is the progression with the summed
+dimensions. -/
+theorem symmetricGAP_add (v : ι → G) (N M : ι → ℕ) :
+    symmetricGAP v N + symmetricGAP v M = symmetricGAP v (N + M) := by
+  refine Subset.antisymm (add_subset_iff.2 fun _ hx _ hy ↦ add_mem_symmetricGAP_add hx hy)
+    fun x hx ↦ ?_
+  obtain ⟨z, hz, rfl⟩ := mem_symmetricGAP.1 hx
+  -- Split each coefficient `zᵢ` as `aᵢ + (zᵢ - aᵢ)` with `aᵢ = max (-Nᵢ) (zᵢ - Mᵢ)`.
+  let a i := max (-(N i : ℤ)) (z i - M i)
+  have bounds (i : ι) : |a i| ≤ N i ∧ |z i - a i| ≤ M i := by
+    have h := abs_le.1 (hz i)
+    simp only [Pi.add_apply, Nat.cast_add] at h
+    simp only [a, abs_le]
+    omega
+  refine mem_add.2 ⟨_, mem_symmetricGAP.2 ⟨a, fun i ↦ (bounds i).1, rfl⟩, _,
+    mem_symmetricGAP.2 ⟨fun i ↦ z i - a i, fun i ↦ (bounds i).2, rfl⟩, ?_⟩
+  simp [sub_smul, sum_sub_distrib]
 
 /-- An additive homomorphism maps the progression with generators `v` onto the progression with
 generators `f ∘ v` and the same dimensions. -/
@@ -168,15 +193,58 @@ theorem card_symmetricGAP_eq_iff {v : ι → G} {N : ι → ℕ} :
       {n | ∀ i, |n i| ≤ (N i : ℤ)} := Set.ext fun _ ↦ mem_Icc_neg_iff_forall_abs_le
   rw [symmetricGAP, ← Pi.card_Icc_neg_natCast N, card_image_iff, hbox, isProperGAP_iff]
 
+/-- Every integer `z` with `|z| ≤ (q + 1) n` lies within `n` of one of the `q + 1` centres
+`(2 j - q) n` with `j < q + 1`: the interval `[-(q + 1) n, (q + 1) n]` is covered by the `q + 1`
+translates of `[-n, n]` by these centres. -/
+private theorem exists_abs_sub_two_mul_sub_mul_le (n q : ℕ) (z : ℤ)
+    (hz : |z| ≤ ((q : ℤ) + 1) * n) : ∃ j : Fin (q + 1), |z - (2 * (j : ℕ) - q : ℤ) * n| ≤ n := by
+  induction q generalizing z with
+  | zero => exact ⟨0, by simpa using hz⟩
+  | succ q ih =>
+    rw [abs_le] at hz
+    push_cast at hz
+    by_cases h : z ≤ (q : ℤ) * n
+    · obtain ⟨j, hj⟩ := ih (z + n) (abs_le.2 ⟨by nlinarith, by nlinarith⟩)
+      refine ⟨j.castSucc, ?_⟩
+      rw [Fin.val_castSucc]
+      convert hj using 2
+      push_cast
+      ring
+    · refine ⟨Fin.last (q + 1), abs_le.2 ?_⟩
+      simp only [Fin.val_last]
+      push_cast
+      constructor <;> nlinarith
+
+/-- **Doubling property** of symmetric progressions (Tao–Vu, Lemma 6.3): dilating the dimensions
+of a progression of rank `r` by a factor `k ≥ 1` multiplies its cardinality by at most `k ^ r`.
+Unlike `TauCeti.card_symmetricGAP_smul_le`, which bounds the dilate by `k ^ r` times the volume,
+this bound is relative to the cardinality of the progression itself, so it stays informative for
+improper progressions, whose volume can far exceed their cardinality. -/
+theorem card_symmetricGAP_smul_le_pow_mul_card (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
+    #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * #(symmetricGAP v N) := by
+  obtain ⟨p, rfl⟩ : ∃ p, k = p + 1 := ⟨k - 1, by omega⟩
+  -- The dilate is covered by the `(p + 1) ^ r` translates of the progression by the sums
+  -- `∑ i, (2 jᵢ - p) Nᵢ • vᵢ` with `j : ι → Fin (p + 1)`.
+  let shift (j : ι → Fin (p + 1)) (i : ι) : ℤ := (2 * (j i : ℕ) - p : ℤ) * N i
+  have cover : symmetricGAP v ((p + 1) • N) ⊆
+      (univ ×ˢ symmetricGAP v N).image fun t ↦ ∑ i, shift t.1 i • v i + t.2 := by
+    intro x hx
+    obtain ⟨z, hz, rfl⟩ := mem_symmetricGAP.1 hx
+    choose j hj using fun i ↦ exists_abs_sub_two_mul_sub_mul_le (N i) p (z i) (by simpa using hz i)
+    refine mem_image.2 ⟨(j, ∑ i, (z i - shift j i) • v i),
+      mem_product.2 ⟨mem_univ _, mem_symmetricGAP.2 ⟨_, hj, rfl⟩⟩, ?_⟩
+    simp [sub_smul, sum_sub_distrib]
+  refine (card_le_card cover).trans (card_image_le.trans_eq ?_)
+  simp [card_product]
+
 /-- Dilating the dimensions of a progression of rank `r` by a factor `k ≥ 1` gives a progression
-with at most `k ^ r` times the volume of the original one. -/
+with at most `k ^ r` times the volume of the original one. This follows from the doubling property
+`TauCeti.card_symmetricGAP_smul_le_pow_mul_card` and the volume bound
+`TauCeti.card_symmetricGAP_le`. -/
 theorem card_symmetricGAP_smul_le (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
-    #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * ∏ i, (2 * N i + 1) := by
-  refine (card_symmetricGAP_le v (k • N)).trans ?_
-  rw [← card_univ, ← prod_const, ← prod_mul_distrib]
-  refine prod_le_prod fun i _ ↦ ?_
-  simp only [Pi.smul_apply, smul_eq_mul]
-  nlinarith
+    #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * ∏ i, (2 * N i + 1) :=
+  (card_symmetricGAP_smul_le_pow_mul_card v N hk).trans
+    (Nat.mul_le_mul_left _ (card_symmetricGAP_le v N))
 
 omit [DecidableEq ι] [DecidableEq G] in
 /-- A progression stays proper when its dimensions shrink. -/

@@ -36,8 +36,10 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
 * `TauCeti.CommAlgCat.fppfTopology_subcanonical`: affine representable functors are fppf sheaves.
 * `TauCeti.CommAlgCat.isContinuous_algSpec`: fppf sheaves on schemes over `Spec R` restrict to
   affine fppf sheaves; in particular every scheme over `Spec R` has an fppf sheaf of points.
-* `TauCeti.CommAlgCat.isCoverDense_algSpec`: relative spectra of `R`-algebras are cover-dense
-  among schemes over `Spec R`, so a sieve is an affine fppf cover exactly when its image is.
+* `TauCeti.CommAlgCat.isCoverDense_algSpec_of_le`: relative spectra of `R`-algebras are cover-dense
+  among schemes over `Spec R` for every topology finer than the Zariski topology,
+  in particular for the fppf topology (`TauCeti.CommAlgCat.isCoverDense_algSpec`), so a sieve is
+  an affine fppf cover exactly when its image is.
 * `TauCeti.CommAlgCat.isDenseSubsite_algSpec`: the affine fppf site is a dense subsite of
   schemes over `Spec R` with the fppf topology.
 * `TauCeti.CommAlgCat.fppfSheafEquiv`: equivalence between `A`-valued affine fppf sheaves and
@@ -115,18 +117,19 @@ instance isContinuous_algSpec (R : Type u) [CommRing R] :
   rw [fppfTopology_def]
   infer_instance
 
-/-- Every scheme over `Spec R` is covered by affine opens, and an affine open, with the
-`R`-algebra structure induced by its structure morphism, is the relative spectrum of an
-`R`-algebra. So relative spectra are cover-dense for the fppf topology over `Spec R`. -/
-instance isCoverDense_algSpec (R : Type u) [CommRing R] :
-    (algSpec (CommRingCat.of R)).IsCoverDense
-      (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) where
+/-- **Relative spectra are cover-dense for every topology finer than the Zariski topology.** Every
+covering of a scheme over `Spec R` in such a topology `J` is refined by morphisms from relative
+spectra `algSpec A`. -/
+theorem isCoverDense_algSpec_of_le (R : Type u) [CommRing R]
+    {J : GrothendieckTopology Scheme.{u}} (hJ : Scheme.zariskiTopology ≤ J) :
+    (algSpec (CommRingCat.of R)).IsCoverDense (J.over (Spec (CommRingCat.of R))) where
   is_cover U := by
+    -- Every scheme over `Spec R` is covered by affine opens, and an affine open, with the
+    -- `R`-algebra structure induced by its structure morphism, is the relative spectrum of an
+    -- `R`-algebra.
     rw [GrothendieckTopology.mem_over_iff]
     let 𝒰 := U.left.affineOpenCover
-    refine GrothendieckTopology.superset_covering _ ?_
-      (Precoverage.generate_mem_toGrothendieck
-        (Scheme.zariskiPrecoverage_le_fppfPrecoverage _ 𝒰.openCover.mem₀))
+    refine GrothendieckTopology.superset_covering _ ?_ (hJ _ 𝒰.openCover.mem_grothendieckTopology)
     rw [Sieve.generate_le_iff]; rintro _ _ ⟨i⟩; rw [Sieve.overEquiv_iff]
     let φ : CommRingCat.of R ⟶ 𝒰.X i := Spec.preimage (𝒰.f i ≫ U.hom)
     let _ : Algebra R (𝒰.X i) := φ.hom.toAlgebra
@@ -137,6 +140,12 @@ instance isCoverDense_algSpec (R : Type u) [CommRing R] :
     exact ⟨⟨Opposite.op (CommAlgCat.of R (𝒰.X i)),
       Over.homMk (𝟙 _) ((Category.id_comp _).trans hφ), Over.homMk (𝒰.f i) hφ.symm,
         by ext; exact Category.id_comp _⟩⟩
+
+/-- Relative spectra are cover-dense among schemes over `Spec R` for the fppf topology. -/
+instance isCoverDense_algSpec (R : Type u) [CommRing R] :
+    (algSpec (CommRingCat.of R)).IsCoverDense
+      (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) :=
+  isCoverDense_algSpec_of_le R Scheme.zariskiTopology_le_fppfTopology
 
 /-- Relative spectra of commutative `R`-algebras form a dense subsite of schemes over `Spec R`
 for the fppf topology. -/

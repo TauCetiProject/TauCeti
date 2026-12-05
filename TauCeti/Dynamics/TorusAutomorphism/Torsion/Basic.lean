@@ -13,7 +13,7 @@ import TauCeti.Algebra.AddCircle
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.LinearAlgebra.FreeModule.Int
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Torsion labels of the periodic points of a linear map of a torus

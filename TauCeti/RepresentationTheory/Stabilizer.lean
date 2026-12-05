@@ -100,6 +100,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   `Representation.natCard_range_eq_index_stabilizer`: the orbit is in bijection with the cosets of
   the stabilizer.
 * `Representation.biInf_stabilizer_span`: pointwise stabilizer of `Submodule.span R s`.
+* `Representation.apply_inclusion_apply_of_mem_normalizer`: an element normalising a subgroup
+  preserves the vectors fixed by that subgroup.
 * `Representation.stabilizer_comp`, `Representation.map_stabilizer_comp_of_surjective`,
   `Representation.comap_mk'_stabilizer_ofQuotient`, and `Representation.map_mk'_stabilizer`:
   pullback and pushforward of point stabilizers under group homomorphisms and quotients.
@@ -517,6 +519,19 @@ the stabilizer of `v` in the quotient representation. -/
     (ρ.stabilizer v).map (QuotientGroup.mk' S) = (ρ.ofQuotient S).stabilizer v := by
   simpa only [ρ.ofQuotient_comp_mk' S] using
     (ρ.ofQuotient S).map_stabilizer_comp_of_surjective (QuotientGroup.mk'_surjective S) v
+
+/-- **Fixed vectors of a normalised subgroup are stable.** Let `H' ≤ H` be subgroups of `G` and
+`σ` a representation of `H`. If `γ ∈ H` normalises `H'`, then `σ(γ)` maps the vectors fixed by
+`H'` to vectors fixed by `H'`: `η γ x = γ (γ⁻¹ η γ) x` with `γ⁻¹ η γ ∈ H'`. Unlike
+`Representation.le_comap_invariants`, this needs neither a normal subgroup nor additive inverses. -/
+theorem apply_inclusion_apply_of_mem_normalizer {H H' : Subgroup G} (h : H' ≤ H)
+    (σ : Representation R H M) {γ : H} (hγ : (γ : G) ∈ Subgroup.normalizer (H' : Set G)) {x : M}
+    (hx : ∀ η : H', σ (Subgroup.inclusion h η) x = x) (η : H') :
+    σ (Subgroup.inclusion h η) (σ γ x) = σ γ x := by
+  have hc : (γ : G)⁻¹ * η * γ ∈ H' := (Subgroup.mem_normalizer_iff''.1 hγ η).1 η.property
+  have hη : Subgroup.inclusion h η * γ = γ * Subgroup.inclusion h ⟨_, hc⟩ :=
+    Subtype.ext <| by simp [mul_assoc]
+  rw [← mul_apply_eq_comp, ← map_mul, hη, map_mul, mul_apply_eq_comp, hx]
 
 end Semiring
 

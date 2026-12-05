@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.SeeleyParametrix
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
@@ -159,9 +160,8 @@ private theorem re_coefficient_principal_ofDifferentialOperator_pos {x : Coordin
 /-- **A uniform lower bound for the principal symbol near a compact set.** If `θ = 1` on a compact
 set `K` and `σ(D)` is negative definite at the points `e⁻¹ x`, `x ∈ K`, there are an open set
 `U ⊇ K` in the chart target and `μ > 0` such that the real number `-θ(x)² σ(D)(ξ ∘ de)`, read from
-the principal symbol of the chart compression of `D` by `θ`, is at least `μ ‖ξ‖²` at every `x ∈ U`.
-By homogeneity it suffices to bound it on the unit sphere, where it is positive and continuous over
-`K`, hence at least `μ` near `K` by compactness of the sphere (the tube lemma). -/
+the principal symbol of the chart compression of `D` by `θ`, is at least `μ ‖ξ‖²` at every `x ∈ U`
+(`TauCeti.HomogeneousSymbol.exists_isOpen_mul_le_of_pos`). -/
 private theorem exists_isOpen_mul_le_re_coefficient_principal {K : Set (CoordinateSpace n)}
     (hK : IsCompact K) (hKθ : ∀ x ∈ K, θ x = 1)
     (hD : ∀ x ∈ K, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (e.symm x) →L[ℝ] ℝ, ξ ≠ 0 →
@@ -170,54 +170,16 @@ private theorem exists_isOpen_mul_le_re_coefficient_principal {K : Set (Coordina
       ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → μ * ‖ξ‖ ^ 2 ≤ ((ClassicalSymbol.ofDifferentialOperator ℂ
         (e.chartCompressionDifferentialOperators he θ θ 2 D)).principal.coefficient (x, ξ)
           1).re := by
-  obtain ⟨G, hGdef⟩ : ∃ G : CoordinateSpace n × CoordinateSpace n → ℝ, ∀ p, G p =
-      ((ClassicalSymbol.ofDifferentialOperator ℂ
-        (e.chartCompressionDifferentialOperators he θ θ 2 D)).principal.coefficient p 1).re :=
-    ⟨_, fun _ ↦ rfl⟩
-  have hG : ContinuousOn G {p | p.2 ≠ 0} := by
-    rw [show G = _ from funext hGdef]
-    exact (Complex.continuous_re.comp
-      (ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).continuous).comp_continuousOn
-        (ClassicalSymbol.ofDifferentialOperator ℂ
-          (e.chartCompressionDifferentialOperators he θ θ 2 D)).principal.continuousOn_coefficient
   have hKt : K ⊆ e.target := fun x hx ↦
     θ.tsupport_subset (subset_tsupport _ (by simp [hKθ x hx]))
-  -- A positive lower bound `μ` of `G` on `K × S`, `S` the unit sphere.
-  obtain ⟨μ, hμ, hμK⟩ : ∃ μ : ℝ, 0 < μ ∧ ∀ p ∈ K ×ˢ Metric.sphere (0 : CoordinateSpace n) 1,
-      μ < G p := by
-    rcases (K ×ˢ Metric.sphere (0 : CoordinateSpace n) 1).eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    have hSne : K ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆ {p | p.2 ≠ 0} := fun p hp ↦
-      ne_zero_of_mem_unit_sphere (⟨p.2, hp.2⟩ : Metric.sphere (0 : CoordinateSpace n) 1)
-    obtain ⟨p₀, hp₀, hmin⟩ :=
-      (hK.prod (isCompact_sphere _ 1)).exists_isMinOn h (hG.mono hSne)
-    have hpos : 0 < G p₀ := hGdef p₀ ▸ re_coefficient_principal_ofDifferentialOperator_pos he θ
-      (hD _ hp₀.1) (hKt hp₀.1) (hKθ _ hp₀.1) (hSne hp₀)
-    exact ⟨G p₀ / 2, half_pos hpos, fun p hp ↦ (half_lt_self hpos).trans_le (hmin hp)⟩
-  -- By the tube lemma, `G > μ` on `U₁ × S` for an open `U₁ ⊇ K`.
-  have hO : IsOpen ({p : CoordinateSpace n × CoordinateSpace n | p.2 ≠ 0} ∩ G ⁻¹' Ioi μ) :=
-    hG.isOpen_inter_preimage (isOpen_ne_fun continuous_snd continuous_const) isOpen_Ioi
-  obtain ⟨U₁, V₁, hU₁, -, hKU₁, hSV, hUV⟩ := generalized_tube_lemma hK
-    (isCompact_sphere (0 : CoordinateSpace n) 1) hO fun p hp ↦
-      ⟨ne_zero_of_mem_unit_sphere (⟨p.2, hp.2⟩ : Metric.sphere (0 : CoordinateSpace n) 1),
-        hμK p hp⟩
-  refine ⟨U₁ ∩ e.target, hU₁.inter e.open_target, subset_inter hKU₁ hKt, inter_subset_right, μ,
+  obtain ⟨U, hU, hKU, μ, hμ, hμU⟩ := (ClassicalSymbol.ofDifferentialOperator ℂ
+    (e.chartCompressionDifferentialOperators he θ θ 2 D)).principal.exists_isOpen_mul_le_of_pos
+      (Complex.reCLM.comp ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).restrictScalars ℝ)) hK
+      fun x hx ξ hξ ↦ re_coefficient_principal_ofDifferentialOperator_pos he θ (hD x hx) (hKt hx)
+        (hKθ x hx) hξ
+  refine ⟨U ∩ e.target, hU.inter e.open_target, subset_inter hKU hKt, inter_subset_right, μ,
     hμ, fun x hx ξ hξ ↦ ?_⟩
-  -- Homogeneity: `G (x, ξ) = ‖ξ‖² G (x, ξ / ‖ξ‖)`, and `(x, ξ / ‖ξ‖) ∈ U₁ × S`.
-  have hnorm : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-  have hunit : ‖ξ‖⁻¹ • ξ ∈ Metric.sphere (0 : CoordinateSpace n) 1 := by
-    simp [norm_smul, hnorm.ne']
-  have hhom := (ClassicalSymbol.ofDifferentialOperator ℂ
-    (e.chartCompressionDifferentialOperators he θ θ 2 D)).principal.homogeneous x (‖ξ‖⁻¹ • ξ) ‖ξ‖
-      hnorm
-  rw [smul_inv_smul₀ hnorm.ne'] at hhom
-  have hGξ : G (x, ξ) = ‖ξ‖ ^ 2 * G (x, ‖ξ‖⁻¹ • ξ) := by
-    rw [hGdef, hGdef, hhom, smul_apply, Complex.real_smul, Complex.re_ofReal_mul]
-    norm_num
-  have hmem : (x, ‖ξ‖⁻¹ • ξ) ∈ U₁ ×ˢ V₁ := ⟨hx.1, hSV hunit⟩
-  have hlt : μ < G (x, ‖ξ‖⁻¹ • ξ) := (hUV hmem).2
-  rw [← hGdef, hGξ, mul_comm μ]
-  exact mul_le_mul_of_nonneg_left hlt.le (by positivity)
+  simpa using hμU x hx.1 ξ hξ
 
 /-- **The principal part of `D` in a chart is uniformly positive definite near a compact set.**
 Write the symbol of the chart compression of `D` by `θ` as the differential symbol of the

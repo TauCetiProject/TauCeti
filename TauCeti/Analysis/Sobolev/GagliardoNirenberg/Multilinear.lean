@@ -207,7 +207,8 @@ private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 2 ≤ p) (
       eLpNorm (iteratedFDeriv ℝ j v) ((j : ℝ≥0∞) * p⁻¹ / k)⁻¹ μ ≤
         C * eLpNorm v ∞ μ ^ (1 - (j : ℝ) / k) *
           eLpNorm (iteratedFDeriv ℝ k v) p μ ^ ((j : ℝ) / k) := fun j hj ↦
-    exists_eLpNorm_iteratedFDeriv_le hp hp' hk hj (ENNReal.natCast_mul_inv_inv_div hk j)
+    exists_eLpNorm_iteratedFDeriv_le (ENNReal.one_lt_two.trans_le hp) hp' hk hj
+      (ENNReal.natCast_mul_inv_inv_div hk j)
   choose! CG hCG using hGN
   refine ⟨∑ j ∈ Finset.range (k + 1), ∑ a ∈ Finset.range (j + 1),
     (j.choose a : ℝ≥0) * C₀ * CG (j - a), fun G _ _ B w hw hc i hi ↦ ?_⟩

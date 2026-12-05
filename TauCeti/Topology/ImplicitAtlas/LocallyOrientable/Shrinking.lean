@@ -73,20 +73,10 @@ theorem IsLocallyOrientable.restrictThickening (h : 𝒜.IsLocallyOrientable)
   rw [toCore_restrictThickening, Core.regLocus_restrictThickening, mem_preimage] at hx
   rw [toCore_restrictThickening, Core.mem_kuranishiZeroSet_restrictThickening] at hx₀
   have hgx : act I g x = x := by simpa using congrArg Subtype.val hg
-  -- The inclusion `ι : O_I → X_I` identifies the local homology groups at `x`, and it intertwines
-  -- the actions of `g` on `O_I` and on `X_I`.
-  have hι := (hO' I).isOpenEmbedding_subtypeVal
-  let φ := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{w} ℤ)) hι x n
-  have hcomm : (⟨Subtype.val, continuous_subtypeVal⟩ : C(O I, T I)).comp
-      (restrictAct act O hO.act_mem I g).toContinuousMap =
-      (act I g).toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ :=
-    ContinuousMap.ext fun _ ↦ coe_restrictAct_apply _ _
-  refine (cancel_mono φ.hom).1 ?_
-  rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp,
-    localHomologyMap_congr _ hcomm,
-    ← localHomologyMap_comp (h' := act_preimage_singleton_subset hgx),
-    h.localHomologyMap_eq hx hx₀ hgx hn]
-  · simp
-  · exact fun _ hy ↦ Subtype.ext hy
+  -- The inclusion `O_I → X_I` is an open embedding intertwining the actions of `g` on `O_I` and
+  -- on `X_I`, so it identifies their actions on the local homology at `x`.
+  exact (localHomologyMap_eq_zsmul_id_iff_of_isOpenEmbedding _ (hO' I).isOpenEmbedding_subtypeVal x
+    (fun z ↦ (coe_restrictAct_apply g z).symm) _ (act_preimage_singleton_subset hgx) n _).1
+    (h.localHomologyMap_eq hx hx₀ hgx hn)
 
 end TauCeti.ImplicitAtlas

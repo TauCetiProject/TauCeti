@@ -49,7 +49,10 @@ applies once its hypotheses are checked for the family.
   asymptotic orbits, is at most `A` has Floer energy at most `A + ∑ q, (B_q + Δ_q)` over every part
   of `S`, whatever the neck positions, although the necks become arbitrarily long
   (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le` in the
-  namespace `TauCeti.SmoothTwoForm`).
+  namespace `TauCeti.SmoothTwoForm`). The energy density of a solution with converging end loops
+  and integrable area density is integrable
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, same
+  namespace), so finite energy is a conclusion here, not a hypothesis.
 * **The almost complex structures of the family.** The structures
   `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex` of the family, built from
   a compatible base structure and period-one `C²` inner and outer end structures, are defined at
@@ -205,11 +208,11 @@ structures uniformly tame with respect to `e` over `C × D`, `κ ‖d e v‖² �
 `K_{L(p)}` at most `L'` there. There is a threshold `δ > 0` with the following property. Let `uₖ` be
 `C³` maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the
 structures `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to
-loops `xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let
-`Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`
-and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` such that, along `φ`, every disc
-about a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly
+loops `xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, and whose topological
+energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open; finiteness
+of their energy is not assumed. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters
+`p_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` such that, along `φ`, every
+disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly
 bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous
 map `v`, locally uniformly after applying `e` and pointwise in `M`. -/
 theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation
@@ -247,10 +250,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -292,15 +291,21 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
         hHs hL Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun p hp z hz ↦ hJt p hp z (hDS hz)) hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `∑ q, (B_q + Δ_q)`, whatever the neck positions.
   exact hconv hΩ hΩD hpC (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
     (fun k ↦ (hint k).mono_set hΩS) fun k ↦
       hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
         (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-        ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+        ((hu k).of_le (by norm_num)) (hx k) (harea k)
         (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) hΩS
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge off finitely
@@ -318,8 +323,9 @@ through `e` of the Hamiltonian vector fields of the two components of `K_{L(p)}`
 uniformly in `p ∈ C`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the
 structures `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to
-loops `xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there
+loops `xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, and whose
+topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; finiteness of their
+energy is not assumed. Then there
 are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with
 `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v`, continuous on `S \ Z`, such that along `φ` every
 disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
@@ -366,10 +372,6 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -415,13 +417,19 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
         hHs hL Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       hJt hJc hLB (T₀ := max T₀ T) (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw))
       hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k)
   -- The Floer energy over `S` exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`,
   -- whatever the neck positions.
   exact hconv hpC hu hfl hint fun k ↦
     hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
       (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-      ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+      ((hu k).of_le (by norm_num)) (hx k) (harea k)
       (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) subset_rfl
 
 end IsNondegenerate
@@ -509,10 +517,57 @@ theorem contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostCom
         contMDiff_fst).prodMk contMDiff_snd).contMDiffAt) α
 
 omit [I.Boundaryless] [CompactSpace M] in
+/-- **The finite energy of solutions for the structures of the family.** A solution of the
+continuation family for the structures
+`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex` of the family, with
+converging end loops and integrable symplectic area density, has integrable Floer energy density
+over `S`, whatever the neck positions. -/
+theorem integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hHB : ∀ q t x, |H q t x| ≤ B q) {L : Puncture → ℝ} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    (hfl : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap) :
+    IntegrableOn (σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I) u)
+      thricePuncturedSphereReal := by
+  classical
+  -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
+  have hω := h₀.isNondegenerate
+  exact hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs hHB hu
+    hx harea
+    (J := fun z ↦ if hz : z ∈ thricePuncturedSphereReal then
+      (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+        ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z)
+      else J₀.almostComplexStructureAt (u z))
+    (fun z hz ↦ by
+      rw [dite_eq_left hz]
+      exact hω.tames_iff.1 (h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) _)
+    (fun z hz ↦ by rw [dite_eq_left hz]; exact hfl z hz)
+
+omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy bound for the structures of the family.** The Floer energy of a solution of the
 continuation family over a part `Ω` of `S`, for the structures
 `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex` of the family, is at most
-its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions. -/
+its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions; finiteness of its
+energy is not assumed. -/
 theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
@@ -524,10 +579,6 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hint : IntegrableOn (σ.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal)
     (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -554,7 +605,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
   -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
   have hω := h₀.isNondegenerate
   exact hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH hGs hHs hGB
-    hHB hΔ hu hx hint harea
+    hHB hΔ hu hx harea
     (J := fun z ↦ if hz : z ∈ thricePuncturedSphereReal then
       (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
         ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z)
@@ -744,11 +795,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦
-          pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -776,15 +822,20 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_of_integral_le
       h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hL hC hD hDS he he_inj hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation h₀ J₁ J₂
+    hJ₁ hJ₂ hG hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `∑ q, (B_q + Δ_q)`, whatever the neck positions.
   exact hconv hΩ hΩD hpC (fun k ↦ (hu k).mono hΩS) (fun k z hz _ ↦ hfl k z hz)
     (fun k ↦ (hint k).mono_set hΩS) fun k ↦
       setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂ hG hH
         (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-        ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k) (hfl k) (htop k) hΩS
+        ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k) (htop k) hΩS
 
 end Compatible
 

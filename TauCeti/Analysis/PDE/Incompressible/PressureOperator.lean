@@ -22,6 +22,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The pressure operator
@@ -193,10 +194,9 @@ the continuous extension from `L² ∩ Lᵖ` of this sum of compositions of Ries
 `TauCeti.ae_eq_pressureOperator_iff` characterizes it without reference to a basis or to `L²`. -/
 def pressureOperator [Fact (1 ≤ p)] (hp₁ : 1 < p) (hp : p ≠ ∞) :
     Lp (E →L[ℝ] E) p (volume : Measure E) →L[ℝ] Lp ℝ p (volume : Measure E) :=
-  ContinuousLinearMap.strongTypeExtension
-    (pressureOperatorTwo (stdOrthonormalBasis ℝ E))
+  (pressureOperatorTwo (stdOrthonormalBasis ℝ E)).toLinearMap.strongTypeExtension
     (exists_eLpNorm_pressureOperatorTwo_le (stdOrthonormalBasis ℝ E) hp₁ hp).choose
-    (fun F _ ↦ (exists_eLpNorm_pressureOperatorTwo_le _ hp₁ hp).choose_spec F) hp
+    (fun F _ ↦ (exists_eLpNorm_pressureOperatorTwo_le _ hp₁ hp).choose_spec F)
 
 /-! ### The Poisson equation -/
 
@@ -264,7 +264,7 @@ private theorem coeFn_pressureOperator_of_memLp_two (hp₁ : 1 < p) (hp : p ≠ 
   have hFp : MemLp (hF.toLp F) p volume := (Lp.memLp F).ae_eq hF.coeFn_toLp.symm
   have h : hFp.toLp (hF.toLp F) = F := Lp.ext (hFp.coeFn_toLp.trans hF.coeFn_toLp)
   conv_lhs => rw [← h]
-  exact ContinuousLinearMap.strongTypeExtension_apply_of_memLp _ _ _ hp _ hFp
+  exact LinearMap.strongTypeExtension_apply_of_memLp _ _ _ hp _ hFp
 
 /-- **The Poisson equation for the pressure.** For `F ∈ Lᵖ`, `-Δ(ΠF) = ∂ⱼ∂ₖFⱼₖ` in distributions:
 `∫ Δφ ΠF = -∫ tr (D(∇φ) F)` for every test function `φ`, where `tr (D(∇φ) F) = ∑ⱼₖ ∂ⱼ∂ₖφ Fⱼₖ`
@@ -274,12 +274,10 @@ theorem integral_laplacian_mul_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
     ∫ x, Δ (φ : E → ℝ) x * pressureOperator hp₁ hp F x =
       -∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L F x : E →L[ℝ] E) := by
   -- Both sides are continuous in `F ∈ Lᵖ`, so `F ∈ L²` suffices.
-  suffices h : ⇑(TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (laplacianCLM ℝ E _ φ) ∘L
-      pressureOperator hp₁ hp) = ⇑(-hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ) by
-    simpa [hessianPairingCLM_apply] using congrFun h F
-  refine Continuous.ext_on (dense_lpTwoSubmodule hp) (ContinuousLinearMap.continuous _)
-    (ContinuousLinearMap.continuous _) fun G hG ↦ ?_
-  have hG₂ : MemLp G 2 volume := (mem_lpTwoSubmodule G).1 hG
+  suffices h : TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (laplacianCLM ℝ E _ φ) ∘L
+      pressureOperator hp₁ hp = -hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ by
+    simpa [hessianPairingCLM_apply] using DFunLike.congr_fun h F
+  refine Lp.continuousLinearMap_ext_of_memLp hp (r := 2) fun G hG₂ ↦ ?_
   have h := integral_laplacian_mul_pressureOperatorTwo (stdOrthonormalBasis ℝ E) (hG₂.toLp G) φ
   rw [hessianPairingCLM_apply] at h
   simp only [ContinuousLinearMap.comp_apply, neg_apply, TestFunction.lpPairingCLM_apply,
