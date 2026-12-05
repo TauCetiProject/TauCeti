@@ -52,7 +52,9 @@ For a continuous one-form `σ` and `0 < c` with `‖σ‖ + c ≤ 1`, the fibrew
 `z ↦ c • z + σ` carries `D*M` homeomorphically onto the codisc bundle `{‖p - σ‖ ≤ c}` of radius
 `c` centred at `σ`, a subset of `D*M` (`TauCeti.CotangentBundle.centeredCodiscMap`,
 `TauCeti.CotangentBundle.image_range_centeredCodiscMap`), and the interior of `D*M` by an open
-embedding into itself (`TauCeti.CotangentBundle.isOpenEmbedding_centeredOpenCodiscMap`). It sends
+embedding into itself onto `{‖p - σ‖ < c}`
+(`TauCeti.CotangentBundle.isOpenEmbedding_centeredOpenCodiscMap`,
+`TauCeti.CotangentBundle.image_range_centeredOpenCodiscMap`). It sends
 the zero section to the graph of `σ`. When `c < ‖σ‖` everywhere, the centred codisc bundle misses
 the zero section (`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`). Such domains around
 the graph of a one-form are among those to which the cotangent criterion of Barraud, Damian,
@@ -80,6 +82,8 @@ Humilière and Oancea (their Proposition 5.9) applies, including domains missing
   complement of `S*M` in `D*M`.
 * `TauCeti.CotangentBundle.image_range_centeredCodiscMap`: the image of the centred codisc map is
   `{‖p - σ‖ ≤ c}`.
+* `TauCeti.CotangentBundle.image_range_centeredOpenCodiscMap`: the image of its restriction to the
+  interior is `{‖p - σ‖ < c}`.
 * `TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`: it misses the zero section when
   `c < ‖σ‖`.
 * `TauCeti.CotangentBundle.instIsManifoldCosphereBundle`: `S*M` is a smooth manifold.
@@ -421,6 +425,42 @@ theorem coe_centeredOpenCodiscMap_apply (z : openCodiscBundle I M) :
 theorem proj_centeredOpenCodiscMap (z : openCodiscBundle I M) :
     (centeredOpenCodiscMap hσ hc hσc z : CotangentBundle I M).proj = z.val.proj := by
   rw [coe_centeredOpenCodiscMap_apply]
+
+/-- A covector of the interior of `D*M` lies in the range of the restriction of the centred codisc
+map exactly when it lies within distance `c` of `σ`. Not a simp lemma: `Set.mem_range` rewrites its
+left-hand side first. -/
+theorem mem_range_centeredOpenCodiscMap {z : openCodiscBundle I M} :
+    z ∈ range (centeredOpenCodiscMap hσ hc hσc) ↔ ‖z.val.snd - σ z.val.proj‖ < c := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    rw [coe_centeredOpenCodiscMap_apply]
+    dsimp only
+    rw [add_sub_cancel_right, norm_smul_snd c w.val, Real.norm_of_nonneg hc.le]
+    exact mul_lt_of_lt_one_right hc (mem_openCodiscBundle.1 w.property)
+  · intro hz
+    -- The preimage is `c⁻¹ • (z - σ)`, of norm `c⁻¹ * ‖z - σ‖ < 1`.
+    refine ⟨⟨(VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z, ?_⟩,
+      Subtype.ext ((VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z.val)⟩
+    rw [mem_openCodiscBundle, VectorBundle.affineHomeomorph_symm_apply]
+    dsimp only
+    rw [norm_smul_snd c⁻¹ (TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (z.val.snd - σ z.val.proj)),
+      norm_inv, Real.norm_of_nonneg hc.le]
+    exact (inv_mul_lt_one₀ hc).2 hz
+
+/-- **The image of the restriction of the centred codisc map to the interior** is the open codisc
+bundle `{‖p - σ‖ < c}` of radius `c` centred at `σ`. -/
+theorem image_range_centeredOpenCodiscMap :
+    Subtype.val '' range (centeredOpenCodiscMap hσ hc hσc) =
+      {z : CotangentBundle I M | ‖z.snd - σ z.proj‖ < c} := by
+  ext z
+  refine ⟨fun ⟨w, hw, hwz⟩ ↦ hwz ▸ (mem_range_centeredOpenCodiscMap hσ hc hσc).1 hw, fun hz ↦ ?_⟩
+  -- A covector within distance `c` of `σ` has norm less than `‖σ‖ + c ≤ 1`.
+  have hz1 : ‖z.snd‖ < 1 := calc
+    ‖z.snd‖ ≤ ‖σ z.proj‖ + ‖z.snd - σ z.proj‖ :=
+      norm_le_norm_add_norm_sub' (E := TangentSpace I z.proj →L[ℝ] ℝ) _ _
+    _ < ‖σ z.proj‖ + c := add_lt_add_right hz _
+    _ ≤ 1 := hσc z.proj
+  exact ⟨⟨z, hz1⟩, (mem_range_centeredOpenCodiscMap hσ hc hσc).2 hz, rfl⟩
 
 /-- The restriction of the centred codisc map to the interior of `D*M` is an open embedding. -/
 theorem isOpenEmbedding_centeredOpenCodiscMap :
