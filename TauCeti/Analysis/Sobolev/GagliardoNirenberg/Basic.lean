@@ -559,7 +559,7 @@ variable {G H : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddComm
 /-- The interpolation step of the Moser product estimate: the product of the
 Gagliardo–Nirenberg type bounds `X ^ (1 - a / k) Y ^ (a / k)` and `A ^ (1 - b / k) D ^ (b / k)`
 for two factors of a Leibniz term is at most
-`(A X) ^ (1 - (a + b) / k) (A Y + D X) ^ ((a + b) / k)`. For `a + b = k` the right side is
+`(A X) ^ (1 - (a + b) / k) (A Y + D X) ^ ((a + b) / k)`. For `a + b = k ≠ 0` the right side is
 `A Y + D X`. -/
 theorem rpow_mul_rpow_mul_rpow_mul_rpow_le {k a b : ℕ} (hab : a + b ≤ k) (X Y A D : ℝ≥0∞) :
     X ^ (1 - (a : ℝ) / k) * Y ^ ((a : ℝ) / k) * (A ^ (1 - (b : ℝ) / k) * D ^ ((b : ℝ) / k)) ≤

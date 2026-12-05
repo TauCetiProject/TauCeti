@@ -15,13 +15,14 @@ import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 
 /-!
 # The Gagliardo–Nirenberg and Moser estimates for multilinear maps
 
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ` and let
-`2 ≤ p < ∞`. For a continuous multilinear map `B` in `r` arguments and compactly supported `C^k`
-functions `w₀, …, w_{r-1}` with values in real inner product spaces, write
+`1 < p < ∞`. For a continuous multilinear map `B` in `r` arguments and compactly supported `C^k`
+functions `w₀, …, w_{r-1}` with values in real normed spaces, write
 
 `X = ∏ₗ ‖wₗ‖_{L^∞}` and `Y = ∑ₗ ‖D^k wₗ‖_{L^p} ∏_{l' ≠ l} ‖w_{l'}‖_{L^∞}`.
 
@@ -31,18 +32,20 @@ This file proves the **Moser product estimate** for `B`
 
 `‖D^k (B (w₀, …, w_{r-1}))‖_{L^p} ≤ C ‖B‖ Y`,
 
-for `k ≠ 0` or `r ≠ 0`. It is the `r`-argument form of the bilinear estimate
-`TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`; for instance it bounds
-`‖D^k (B (u, …, u))‖_{L^p}` by `C r ‖B‖ ‖u‖_{L^∞} ^ (r - 1) ‖D^k u‖_{L^p}`, which is linear in the
-highest derivative of `u`. For `k ≠ 0` it follows from the **multilinear Gagliardo–Nirenberg
-inequality** (`TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow`): for `0 ≤ i ≤ k` and
+for `k ≠ 0` or `r ≠ 0`. For two arguments it is the counterpart, for a continuous multilinear map
+on `Fin 2`, of the bilinear estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`. For
+instance, it bounds `‖D^k (B (u, …, u))‖_{L^p}` by `C r ‖B‖ ‖u‖_{L^∞} ^ (r - 1) ‖D^k u‖_{L^p}`,
+which is linear in the highest derivative of `u`. For `k ≠ 0` it follows from the
+**multilinear Gagliardo–Nirenberg inequality**
+(`TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow`): for `0 ≤ i ≤ k` and
 `1 / q = (i / k) (1 / p)`,
 
 `‖Dⁱ (B (w₀, …, w_{r-1}))‖_{L^q} ≤ C ‖B‖ X ^ (1 - i / k) Y ^ (i / k)`.
 
-For `r = 1` this is the Gagliardo–Nirenberg inequality `TauCeti.exists_eLpNorm_iteratedFDeriv_le`
-applied after a continuous linear map; the Moser estimate is its case `i = k`. For `k = 0` the
-Moser estimate is Hölder's inequality for `B`, with one argument in `Lᵖ` and the others in `L^∞`
+For `r = 1` it follows from the Gagliardo–Nirenberg inequality
+`TauCeti.exists_eLpNorm_iteratedFDeriv_le` for `w₀`, composed with the continuous linear map `B`;
+the Moser estimate is its case `i = k`. For `k = 0` the Moser estimate is Hölder's inequality
+for `B`, with one argument in `Lᵖ` and the others in `L^∞`
 (`ContinuousMultilinearMap.eLpNorm_apply_le_mul_prod_erase`).
 
 ## The argument
@@ -73,8 +76,6 @@ when the `Fₗ` do; the induction is therefore carried out with targets in the u
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow`: the multilinear
   Gagliardo–Nirenberg inequality.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le`: the multilinear Moser product estimate.
-* `ContinuousMultilinearMap.eLpNorm_apply_le_mul_prod_erase`: Hölder's inequality for a
-  continuous multilinear map, with one argument in `Lᵖ` and the others in `L^∞`.
 
 ## References
 
@@ -89,35 +90,6 @@ open MeasureTheory
 open scoped ENNReal NNReal
 
 universe u v
-
-namespace ContinuousMultilinearMap
-
-variable {α 𝕜 ι : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
-  [Fintype ι] [DecidableEq ι] {F : ι → Type*} [∀ l, SeminormedAddCommGroup (F l)]
-  [∀ l, NormedSpace 𝕜 (F l)] {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- **Hölder's inequality for a continuous multilinear map**, with the argument `w l₀` in `Lᵖ`
-and the others in `L^∞`:
-`‖B (w₀, …, w_{r-1})‖_{L^p} ≤ ‖B‖ ‖w_{l₀}‖_{L^p} ∏_{l ≠ l₀} ‖w_l‖_{L^∞}`. -/
-theorem eLpNorm_apply_le_mul_prod_erase (B : ContinuousMultilinearMap 𝕜 F G)
-    {w : ∀ l, α → F l} (hw : AEStronglyMeasurable (fun x l ↦ w l x) μ) (p : ℝ≥0∞) (l₀ : ι) :
-    eLpNorm (fun x ↦ B fun l ↦ w l x) p μ ≤
-      ‖B‖ₑ * (eLpNorm (w l₀) p μ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) := by
-  have hae : ∀ᵐ x ∂μ, ∀ l, ‖w l x‖ₑ ≤ eLpNorm (w l) ∞ μ :=
-    ae_all_iff.2 fun l ↦ ae_le_eLpNormEssSup.mono fun _ hx ↦ hx.trans eLpNormEssSup_le_eLpNorm_top
-  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (B.cont.comp_aestronglyMeasurable hw)
-    (g := w l₀) (c := ‖B‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) ?_).trans_eq
-    (by ring)
-  filter_upwards [hae] with x hx
-  calc ‖B fun l ↦ w l x‖ₑ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, ‖w l x‖ₑ) := by
-        rw [Finset.mul_prod_erase _ (fun l ↦ ‖w l x‖ₑ) (Finset.mem_univ l₀)]
-        exact B.le_opENorm _
-    _ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) := by
-        gcongr with l
-        exact hx l
-    _ = _ := by ring
-
-end ContinuousMultilinearMap
 
 namespace TauCeti
 
@@ -161,7 +133,7 @@ private theorem sum_range_le_sum_range_mul {i k : ℕ} (hik : i ≤ k) (c : ℕ 
 /-- The multilinear Gagliardo–Nirenberg bound with constant `C` for maps with arguments in the
 `F l` and target spaces in the universe `max u v`, with the exponent `(i / (k p))⁻¹` of `Dⁱ`. -/
 private def MultilinearGNBound (μ : Measure E) (p : ℝ≥0∞) (k : ℕ) {r : ℕ} (F : Fin r → Type u)
-    [∀ l, NormedAddCommGroup (F l)] [∀ l, InnerProductSpace ℝ (F l)] (C : ℝ≥0) : Prop :=
+    [∀ l, NormedAddCommGroup (F l)] [∀ l, NormedSpace ℝ (F l)] (C : ℝ≥0) : Prop :=
   ∀ (G : Type (max u v)) [NormedAddCommGroup G] [NormedSpace ℝ G]
     (B : ContinuousMultilinearMap ℝ F G) (w : ∀ l, E → F l),
     (∀ l, ContDiff ℝ k (w l)) → (∀ l, HasCompactSupport (w l)) → ∀ i ≤ k,
@@ -174,7 +146,7 @@ omit [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- With no arguments, `B ()` is a constant function: its `L^∞` norm is at most `‖B‖` and its
 derivatives of positive order vanish. -/
 private theorem multilinearGNBound_zero (p : ℝ≥0∞) (k : ℕ) (F : Fin 0 → Type u)
-    [∀ l, NormedAddCommGroup (F l)] [∀ l, InnerProductSpace ℝ (F l)] :
+    [∀ l, NormedAddCommGroup (F l)] [∀ l, NormedSpace ℝ (F l)] :
     MultilinearGNBound.{u, v} μ p k F 1 := by
   intro G _ _ B w _ _ i _
   have hconst : (fun x ↦ B fun l ↦ w l x) = fun _ ↦ B fun l ↦ l.elim0 := by
@@ -196,16 +168,16 @@ private theorem multilinearGNBound_zero (p : ℝ≥0∞) (k : ℕ) (F : Fin 0 �
 arguments. Write `B (w₀ x, …, w_r x) = Ψ x (w₀ x)` with `Ψ x = B' (w₁ x, …, w_r x)` for the
 flipped curried map `B'`, and bound the terms of the Leibniz expansion of `Dⁱ (Ψ w₀)` by the
 bound for `Ψ`, the Gagliardo–Nirenberg inequality for `w₀` and `leibniz_term_le`. -/
-private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) {k : ℕ}
+private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {k : ℕ}
     (hk : k ≠ 0) {r : ℕ} (F : Fin (r + 1) → Type u) [∀ l, NormedAddCommGroup (F l)]
-    [∀ l, InnerProductSpace ℝ (F l)] {C₀ : ℝ≥0}
+    [∀ l, NormedSpace ℝ (F l)] {C₀ : ℝ≥0}
     (hC₀ : MultilinearGNBound.{u, v} μ p k (fun m : Fin r ↦ F m.succ) C₀) :
     ∃ C, MultilinearGNBound.{u, v} μ p k F C := by
   have hGN : ∀ j ≤ k, ∃ C : ℝ≥0, ∀ v : E → F 0, ContDiff ℝ k v → HasCompactSupport v →
       eLpNorm (iteratedFDeriv ℝ j v) ((j : ℝ≥0∞) * p⁻¹ / k)⁻¹ μ ≤
         C * eLpNorm v ∞ μ ^ (1 - (j : ℝ) / k) *
           eLpNorm (iteratedFDeriv ℝ k v) p μ ^ ((j : ℝ) / k) := fun j hj ↦
-    exists_eLpNorm_iteratedFDeriv_le (ENNReal.one_lt_two.trans_le hp) hp' hk hj
+    exists_eLpNorm_iteratedFDeriv_le hp hp' hk hj
       (ENNReal.natCast_mul_inv_inv_div hk j)
   choose! CG hCG using hGN
   refine ⟨∑ j ∈ Finset.range (k + 1), ∑ a ∈ Finset.range (j + 1),
@@ -232,7 +204,7 @@ private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 2 ≤ p) (
   rw [hfun, hX, hY, mul_assoc, mul_assoc]
   refine (ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear (μ := μ) _
     (B'.contDiff.comp (contDiff_pi.2 fun m ↦ hw m.succ)) (hw 0) (k := i) (by exact_mod_cast hi)
-    (ENNReal.one_le_inv_natCast_mul_inv_div (le_trans (by norm_num) hp) hi)
+    (ENNReal.one_le_inv_natCast_mul_inv_div hp.le hi)
     (q := fun a ↦ ((a : ℝ≥0∞) * p⁻¹ / k)⁻¹) (r := fun a ↦ (((i - a : ℕ) : ℝ≥0∞) * p⁻¹ / k)⁻¹)
     fun a ha ↦ ENNReal.HolderTriple.natCast_mul_inv_div_of_le ha).trans
     (sum_range_le_sum_range_mul hi (fun j a ↦ (j.choose a : ℝ≥0) * C₀ * CG (j - a))
@@ -249,9 +221,9 @@ private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 2 ≤ p) (
 
 /-- The multilinear Gagliardo–Nirenberg bound holds for some constant, for any number of
 arguments. -/
-private theorem exists_multilinearGNBound {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞) {k : ℕ}
+private theorem exists_multilinearGNBound {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {k : ℕ}
     (hk : k ≠ 0) (r : ℕ) (F : Fin r → Type u) [∀ l, NormedAddCommGroup (F l)]
-    [∀ l, InnerProductSpace ℝ (F l)] :
+    [∀ l, NormedSpace ℝ (F l)] :
     ∃ C, MultilinearGNBound.{u, v} μ p k F C := by
   induction r with
   | zero => exact ⟨1, multilinearGNBound_zero p k F⟩
@@ -260,19 +232,20 @@ private theorem exists_multilinearGNBound {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' :
     exact exists_multilinearGNBound_succ hp hp' hk F hC₀
 
 variable {r : ℕ} {F : Fin r → Type u} [∀ l, NormedAddCommGroup (F l)]
-  [∀ l, InnerProductSpace ℝ (F l)] {G : Type v} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  [∀ l, NormedSpace ℝ (F l)] {G : Type v} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-- **The multilinear Gagliardo–Nirenberg inequality.** Let `2 ≤ p < ∞`, `0 ≤ i ≤ k` with
+/-- **The multilinear Gagliardo–Nirenberg inequality.** Let `1 < p < ∞`, `0 ≤ i ≤ k` with
 `k ≠ 0`, and let `q` be given by `1 / q = (i / k) (1 / p)`. There is a constant `C` such that for
 every continuous multilinear map `B` and all compactly supported `C^k` functions `wₗ` with values
-in real inner product spaces,
+in real normed spaces,
 
 `‖Dⁱ (B (w₀, …, w_{r-1}))‖_{L^q} ≤ C ‖B‖ X ^ (1 - i / k) Y ^ (i / k)`,
 
 where `X = ∏ₗ ‖wₗ‖_{L^∞}` and `Y = ∑ₗ ‖D^k wₗ‖_{L^p} ∏_{l' ≠ l} ‖w_{l'}‖_{L^∞}`. For one
-argument this is the Gagliardo–Nirenberg inequality `TauCeti.exists_eLpNorm_iteratedFDeriv_le`;
-for `i = k` it is the Moser estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le`. -/
-theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp : 2 ≤ p)
+argument it follows from the Gagliardo–Nirenberg inequality
+`TauCeti.exists_eLpNorm_iteratedFDeriv_le` for `w₀`, composed with `B`; for `i = k` it is the
+Moser estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le`. -/
+theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp : 1 < p)
     (hp' : p ≠ ∞) {i k : ℕ} (hk : k ≠ 0) (hik : i ≤ k) (hq : (k : ℝ≥0∞) * q⁻¹ = i * p⁻¹) :
     ∃ C : ℝ≥0, ∀ (B : ContinuousMultilinearMap ℝ F G) (w : ∀ l, E → F l),
       (∀ l, ContDiff ℝ k (w l)) → (∀ l, HasCompactSupport (w l)) →
@@ -304,18 +277,19 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp
   rw [heq, hq', ← hB₁]
   exact hC (ULift.{u} G) B₁ w hw hc i hik
 
-/-- **The multilinear Moser product estimate.** For `2 ≤ p < ∞` and every order `k`, there is a
+/-- **The multilinear Moser product estimate.** For `1 < p < ∞` and every order `k`, there is a
 constant `C` such that for every continuous multilinear map `B` and all compactly supported `C^k`
-functions `wₗ` with values in real inner product spaces,
+functions `wₗ` with values in real normed spaces,
 
 `‖D^k (B (w₀, …, w_{r-1}))‖_{L^p} ≤ C ‖B‖ ∑ₗ ‖D^k wₗ‖_{L^p} ∏_{l' ≠ l} ‖w_{l'}‖_{L^∞}`.
 
-For two arguments this is the bilinear estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`.
+For two arguments it is the counterpart, for a continuous multilinear map on `Fin 2`, of the
+bilinear estimate `TauCeti.exists_eLpNorm_iteratedFDeriv_bilinear_le`.
 For `k ≠ 0` the intermediate terms are controlled by the multilinear Gagliardo–Nirenberg
 inequality `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow`; for `k = 0` the estimate
 is Hölder's inequality. The case `k = 0`, `r = 0` is excluded: the right side is then `0`, while
 the constant function `B ()` need not vanish. -/
-theorem exists_eLpNorm_iteratedFDeriv_multilinear_le {p : ℝ≥0∞} (hp : 2 ≤ p) (hp' : p ≠ ∞)
+theorem exists_eLpNorm_iteratedFDeriv_multilinear_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞)
     {k : ℕ} (hrk : k ≠ 0 ∨ r ≠ 0) :
     ∃ C : ℝ≥0, ∀ (B : ContinuousMultilinearMap ℝ F G) (w : ∀ l, E → F l),
       (∀ l, ContDiff ℝ k (w l)) → (∀ l, HasCompactSupport (w l)) →
