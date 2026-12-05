@@ -75,6 +75,9 @@ takes its values in the centralizer `C_G(G⁰)` of the identity component
 (`TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant`), on
 which the adjoint action is trivial, so it fixes every connection form
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`).
+Conversely, if `Ad(u(x))` is the identity at every point, then `Φ_u^* A = A + u^* θ`, so
+`Φ_u^* A = A` exactly when `u` is locally constant
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`).
 Over a preconnected base, a locally constant gauge function is determined by its value at one point
 (`TauCeti.PrincipalBundle.eq_of_isLocallyConstant_of_apply_eq`). For a commutative group,
 `Φ_u^* A = A + u^* θ`, and `u^* θ` vanishes exactly when `u` is locally constant
@@ -125,6 +128,9 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 * `TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant` and
   `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`:
   locally constant gauge functions take values in `C_G(G⁰)` and fix every connection form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`:
+  a gauge function acting trivially on the Lie algebra fixes a connection form exactly when it is
+  locally constant.
 * `TauCeti.PrincipalBundle.eq_of_isLocallyConstant_of_apply_eq`: over a preconnected base, a
   locally constant gauge function is determined by its value at one point.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`: for
@@ -784,6 +790,29 @@ theorem mpullback_gaugeMap_eq_self_of_adjointContinuousLinearMap_eq_id (hA : IsC
   -- `EG` only by definition, so `id_apply` is stated there.
   simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
     h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
+
+/-- **The gauge functions acting trivially on the Lie algebra that fix a connection**: if
+`Ad(u(x))` is the identity at every point `x`, then `Φ_u^* A = Ad(u⁻¹) A + u^* θ` is
+`A + u^* θ`, so `Φ_u^* A = A` exactly when `u` is locally constant. -/
+theorem mpullback_gaugeMap_eq_self_iff_isLocallyConstant
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G}
+    (hu : ContMDiff (IB.prod IG) IG ∞ u)
+    (hAd : ∀ x, Lie.adjointContinuousLinearMap (I := IG) (u x) =
+      ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G)) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A = A ↔ IsLocallyConstant u := by
+  -- `Ad(u(x)⁻¹) = Ad(u(x)⁻¹) ∘ Ad(u(x)) = Ad(1)` is the identity.
+  have hinv (x : ManifoldTotalSpace G P) : Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ =
+      ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G) := by
+    rw [← Lie.adjointContinuousLinearMap_one (I := IG) (G := G), ← inv_mul_cancel (u x),
+      Lie.adjointContinuousLinearMap_mul, hAd x, ContinuousLinearMap.comp_id]
+  refine ⟨fun hA' ↦ ?_, fun hlc ↦ hA.mpullback_gaugeMap_eq_self_of_adjointContinuousLinearMap_eq_id
+    hu hlc hinv⟩
+  rw [← mpullback_leftMaurerCartanForm_eq_zero_iff hu]
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_gaugeMap_apply_sub_mpullback_apply hu x v
+  rw [hA', hinv x] at h
+  -- The identity of `GroupLieAlgebra IG G`, applied to a value in the model space `EG`.
+  exact sub_eq_self.1 (h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G)))
 
 /-- **Constant central gauge transformations fix every connection form**: for `c` in the centre
 of `G`, `Φ_c^* A = Ad(c⁻¹) A + c^* θ = A`, since `Ad(c⁻¹)` is the identity and the constant map has
