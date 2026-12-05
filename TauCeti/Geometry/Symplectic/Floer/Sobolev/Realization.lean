@@ -186,13 +186,6 @@ theorem floerJetCoeff_apply (ω : SymplecticForm V) (J : ℝ × ℝ → V → V 
       v.2.1 + J z (u z) v.2.2 + ω.floerLinearizationCoeff J Ks Kt u z v.1 :=
   firstOrderJetCoeff_apply _ _ v
 
-/-- The leading coefficient `J(z, u z)` of the linearized Floer operator has norm at most that of
-its coefficient field on jets. -/
-theorem norm_le_norm_floerJetCoeff (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
-    (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
-    ‖J z (u z)‖ ≤ ‖ω.floerJetCoeff J Ks Kt u z‖ :=
-  norm_le_norm_firstOrderJetCoeff_left _ _
-
 /-- On the jet `(ξ, ∂s ξ, ∂t ξ)` of a section, the coefficient field gives the linearized Floer
 operator `D_u ξ`. -/
 @[simp]

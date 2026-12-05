@@ -386,6 +386,7 @@ theorem norm_endModelRotation_comp_sub_comp_le {W : Type*} [NormedAddCommGroup W
 /-- The rotation `a' + b' J_t` of the end model has the right inverse `a' - b' J_t`, the rotation of
 the end model of the opposite loop `-J_t`, for the unit tangent `(a', b')` of the end chart
 (`TauCeti.Floer.endUnitTangent`). -/
+@[simp]
 theorem endModelRotation_comp_endModelRotation_neg (q : Puncture)
     (J : ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
     (endModelRotation q J ζ).comp (endModelRotation q (fun t ↦ -J t) ζ) =

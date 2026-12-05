@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
@@ -307,9 +308,8 @@ private theorem eventually_forall_mul_norm_floerOperator_preglueEnd_le (ω : Sym
   have hexp : ∀ᶠ R in atTop, (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R))) < ε := by
     have h : Tendsto (fun R ↦ (1 + |BJ|) ^ 2 * |BdJ| * (|C'| * Real.exp (-(κ * R)))) atTop
         (𝓝 0) := by
-      have he := (Real.tendsto_exp_atBot.comp
-        (tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop hκ))).const_mul |C'|
-      simpa using he.const_mul ((1 + |BJ|) ^ 2 * |BdJ|)
+      simpa using (Real.tendsto_const_mul_exp_neg_mul_atTop |C'| hκ).const_mul
+        ((1 + |BJ|) ^ 2 * |BdJ|)
     exact (tendsto_order.1 h).2 _ hε
   filter_upwards [hC', hexp, eventually_ge_atTop (max (T₀ + 2) (max (s₁ + 1) (2 - s₂))),
     eventually_ge_atTop 1] with R hRC hRexp hRbig hR1 s t hs ht
@@ -591,7 +591,7 @@ private theorem exists_rightInverse_jetOperator_endModelRotation_comp (ω : Symp
     hJq.continuous.comp (continuous_snd.prodMk (hv.continuous.comp
       (continuous_fst.prodMk continuous_snd)))
   have hJb (ζ : ℝ × ℝ) : ‖(Jq ζ.2 (v (ζ.1, ζ.2))).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (ω.norm_le_norm_floerJetCoeff _ _ _ v ζ).trans (hvB ζ)
+    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
   have hRc : Continuous fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ := by
     simp only [endModelRotation_eq]
     exact ((continuous_endUnitTangent q).fst.smul continuous_const).add
@@ -642,11 +642,8 @@ private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V)
         (fun t ↦ (snd ℝ ℝ ℝ).smulRight
           (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) atBot := by
   have hH'p : Periodic (positiveEndHamiltonian H q) 1 := periodic_positiveEndHamiltonian (hH q)
-  have hctop : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp
-      (tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop hκ))).const_mul C
-  have hcbot : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
+  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
   have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) 1 := fun t ↦ by
     simp only [hH'p t, hxp t]
@@ -858,7 +855,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
       (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
     have hJb : ‖(Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-      (ω.norm_le_norm_floerJetCoeff _ _ _ v ζ).trans (hvB ζ)
+      (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
     refine (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans ?_)
       (hvB ζ) (norm_nonneg _) (by positivity))
     simp only [Prod.mk.eta]
