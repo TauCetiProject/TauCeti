@@ -56,8 +56,9 @@ Euclidean map `· v_α : 𝓓'_{(Γ₁)_α} →L[ℂ] 𝓓'_{(Γ₁)_α + (Γ₂
 which is continuous.
 
 For hypocontinuity, the readings in all the preferred charts together induce the normal topology
-of `𝓓'_{Γ₁ + Γ₂}(M)`, so the topology of bounded convergence of maps into it is induced by
-composing with the readings (`ContinuousLinearMap.isInducing_postcomp`). The reading of `· v` at
+of `𝓓'_{Γ₁ + Γ₂}(M)`, so a family of continuous linear maps into it is continuous for bounded
+convergence exactly when its compositions with the readings are
+(`TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`). The reading of `· v` at
 `α` is the Euclidean map `· v_α`, which depends continuously on `v_α` for bounded convergence, and
 so on `v`, followed by restriction of scalars to `ℝ` and composition with the reading of the first
 factor; both are continuous for bounded convergence. Restriction of scalars uses that a set of
@@ -247,30 +248,17 @@ with the topology of uniform convergence on bounded sets: as `v` tends to `0`, `
 uniformly for `u` in a bounded set of `𝓓'_{Γ₁}(M)`. In each preferred chart it is the hypocontinuous
 Euclidean product (`TauCeti.WaveFrontSpace.continuous_productRightCLM`) with the reading of `v`. -/
 theorem continuous_productRightCLM :
-    Continuous (productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
-  -- The normal topology of `𝓓'_{Γ₁ + Γ₂}(M)` is induced by the readings in the preferred charts,
-  -- so the topology of bounded convergence of maps into it is induced by composing with them.
-  let R : ScalarWaveFrontSpace (productCone Γ₁ Γ₂) →L[ℝ] _ :=
-    ContinuousLinearMap.pi fun α : M ↦
-      BundleTest.ChartWaveFrontSpace.readingCLM (Γ := productCone Γ₁ Γ₂) α
-  have hα (α : M) : Continuous fun v ↦
-      (BundleTest.ChartWaveFrontSpace.readingCLM (Γ := productCone Γ₁ Γ₂) α).comp
-        (productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v) := by
-    -- The reading at `α` is the Euclidean product with the rescaled reading of `v`, composed
-    -- with the reading of the first factor.
-    refine ((ContinuousLinearMap.precomp _
+    Continuous (productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) :=
+  -- Continuity for bounded convergence of maps into `𝓓'_{Γ₁ + Γ₂}(M)` is read in the charts. The
+  -- reading at `α` is the Euclidean product with the rescaled reading of `v`, composed with the
+  -- reading of the first factor.
+  BundleTest.ChartWaveFrontSpace.continuous_clm_iff.2 fun α ↦
+    ((ContinuousLinearMap.precomp _
       (BundleTest.ChartWaveFrontSpace.readingCLM α)).continuous.comp
       ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
         (continuous_chartProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α))).congr
-      fun v ↦ ?_
-    ext1 u
-    exact (readingCLM_productRightₗ hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α v u).symm
-  refine (ContinuousLinearMap.isInducing_postcomp (E := ScalarWaveFrontSpace Γ₁) R
-    BundleTest.ChartWaveFrontSpace.isInducing_pi_readingCLM |>.continuous_iff).2 <|
-    ((ContinuousLinearMap.piEquivL ℝ (ScalarWaveFrontSpace Γ₁) _).continuous.comp
-      (continuous_pi hα)).congr fun v ↦ ?_
-  ext u α
-  simp [R]
+      fun v ↦ ContinuousLinearMap.ext fun u ↦
+        (readingCLM_productRightₗ hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α v u).symm
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
 /-- **Hypocontinuity of the product in the normal topology, first factor.** Under the hypotheses
