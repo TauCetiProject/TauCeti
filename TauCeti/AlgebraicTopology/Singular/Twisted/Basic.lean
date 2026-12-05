@@ -270,6 +270,13 @@ lemma ιTwistedChainComplex_eqToHom (k : ℕ)
       Sigma.ι (fun τ : (TopCat.toSSet.obj X) _⦋k⦌ ↦ L.obj (initialVertex τ)) σ :=
   Category.comp_id _
 
+/-- The inverse coproduct identification sends a coproduct inclusion to the simplex inclusion. -/
+@[reassoc (attr := simp)]
+lemma ι_eqToHom_twistedChainComplex_X_symm (k : ℕ) (σ : (TopCat.toSSet.obj X) _⦋k⦌) :
+    Sigma.ι (fun τ : (TopCat.toSSet.obj X) _⦋k⦌ ↦ L.obj (initialVertex τ)) σ ≫
+        eqToHom (twistedChainComplex_X L k).symm = ιTwistedChainComplex L k σ :=
+  Category.comp_id _
+
 /-- Two maps out of a degree of the twisted chain complex agree as soon as they agree on every
 summand. -/
 @[ext]

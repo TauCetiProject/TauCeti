@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.AlgebraicTopology.Singular.Additivity
-import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Additivity of singular chains with local coefficients
@@ -99,13 +98,6 @@ private lemma ι_coproductTwistedChainsReindexIso_hom (i : ι)
     Sigma.ι_comp_desc_assoc, Sigma.whiskerEquiv_hom, Sigma.ι_comp_map', Category.id_comp]
   rfl
 
-private lemma ι_eqToIso_twistedChainComplex_X_inv (τ : (TopCat.toSSet.obj Y) _⦋n⦌) :
-    Sigma.ι (fun σ : (TopCat.toSSet.obj Y) _⦋n⦌ ↦ L.obj (initialVertex σ)) τ ≫
-        (eqToIso (twistedChainComplex_X L n)).inv =
-      ιTwistedChainComplex L n τ := by
-  rw [← ιTwistedChainComplex_eqToHom_assoc]
-  simp
-
 /-- Reindex the coefficient fibres by the unique source simplex in the family. -/
 private def coproductTwistedChainsIso :
     (∐ fun i ↦ (((pullback (f i).hom).obj L).twistedChainComplex).X n) ≅
@@ -123,7 +115,7 @@ private lemma ι_coproductTwistedChainsIso_hom (i : ι) :
   simp only [coproductTwistedChainsIso, Iso.trans_hom, Iso.symm_hom,
     ι_coproductTwistedChainsExpandIso_hom_assoc, ι_coproductTwistedChainsReindexIso_hom_assoc,
     ιTwistedChainComplex_twistedChainComplexMap_f]
-  exact ι_eqToIso_twistedChainComplex_X_inv L n _
+  exact ι_eqToHom_twistedChainComplex_X_symm L n _
 
 /-- If every singular `n`-simplex of `Y` comes from exactly one member of a family of maps,
 then twisted `n`-chains of `Y` are the coproduct of the twisted `n`-chains of that family,
