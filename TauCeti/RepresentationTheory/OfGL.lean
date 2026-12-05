@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # The representation of a homomorphism into `GL_n(A)`
@@ -23,6 +25,9 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   invertible matrices and back recovers the action.
 * `Representation.coeHom_comp_toLin_eq_ofGL`: viewing `r : Γ →* GL_n(R)` as a representation via
   `Matrix.GeneralLinearGroup.toLin` agrees with `Representation.ofGL r`.
+* `TauCeti.adRepresentation ρ`: the adjoint representation `g ↦ (X ↦ ρ(g) X ρ(g)⁻¹)` of a
+  homomorphism `ρ : Γ →* GL_n(A)` on `n × n` matrices, which preserves traces
+  (`TauCeti.trace_adRepresentation`).
 -/
 
 public section
@@ -67,3 +72,31 @@ theorem coeHom_comp_toLin_eq_ofGL {R : Type*} [CommRing R] (r : Γ →* GL n R) 
   simp [Matrix.toLin'_apply']
 
 end Representation
+
+namespace TauCeti
+
+section adRepresentation
+
+variable {A G G' n : Type*} [CommRing A] [Monoid G] [Monoid G'] [Fintype n] [DecidableEq n]
+
+/-- The adjoint representation of `G` on `n × n` matrices attached to `ρ : G →* GL n A`: the
+element `g` acts by `X ↦ ρ(g) X ρ(g)⁻¹`. -/
+def adRepresentation (ρ : G →* GL n A) : Representation A G (Matrix n n A) :=
+  (AlgEquiv.toLinearMapHom A (Matrix n n A)).comp (GeneralLinearGroup.innerAut.comp ρ)
+
+@[simp]
+theorem adRepresentation_apply (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
+    adRepresentation ρ g X = (ρ g : Matrix n n A) * X * ((ρ g)⁻¹ : GL n A) :=
+  GeneralLinearGroup.innerAut_apply (ρ g) X
+
+theorem adRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
+    adRepresentation (ρ.comp f) = (adRepresentation ρ).comp f :=
+  (rfl)
+
+theorem trace_adRepresentation (ρ : G →* GL n A) (g : G) (X : Matrix n n A) :
+    trace (adRepresentation ρ g X) = trace X := by
+  rw [adRepresentation_apply, trace_mul_cycle, Units.inv_mul, one_mul]
+
+end adRepresentation
+
+end TauCeti
