@@ -206,12 +206,8 @@ theorem hasSum_nilpotentMass_mul_pow {s : 𝕜} (hs : ‖s‖ < Nat.card K) :
     exact hs
   convert hasSum_inv_tprod_one_sub_mul_pow hq hz using 1
   · ext n
-    have hP : ((qPochhammer (q : ℚ)⁻¹ (q : ℚ)⁻¹ n : ℚ) : 𝕜) =
-        qPochhammer (q : 𝕜)⁻¹ (q : 𝕜)⁻¹ n := by
-      have h := map_qPochhammer (Rat.castHom 𝕜) (q : ℚ)⁻¹ (q : ℚ)⁻¹ n
-      rwa [Rat.coe_castHom, Rat.cast_inv, Rat.cast_natCast] at h
-    rw [nilpotentMass_eq_qPochhammer, Module.finrank_fin_fun, Rat.cast_div, Rat.cast_pow,
-      Rat.cast_inv, Rat.cast_natCast, hP]
+    rw [nilpotentMass_eq_qPochhammer, Module.finrank_fin_fun]
+    push_cast [qPochhammer_def]
     ring
   · congr 1
     exact tprod_congr fun i ↦ by ring
@@ -238,7 +234,9 @@ theorem hasSum_nilpotentMass_mul_pow_mul {q d : ℕ} (hK : Nat.card K = q ^ d) {
     rw [pow_mul]
   · congr 1
     refine tprod_congr fun i ↦ ?_
-    rw [hK, Nat.cast_pow, mul_pow, ← pow_mul, inv_pow, inv_pow, ← pow_mul, mul_comm (i + 1) d]
+    rw [hK]
+    push_cast
+    ring
 
 end Series
 
