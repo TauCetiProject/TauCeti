@@ -27,6 +27,15 @@ The reference vectors enter the connecting maps, and hence the infinite product 
 The universal isometry `IncompleteTensorProduct.lift` extends any compatible family of prefix
 isometries into a complete space. This is the extension principle for isometries initially
 defined on finite-excitation vectors.
+
+## References
+
+* J. von Neumann, [*On infinite direct products*](https://www.numdam.org/item/CM_1939__6__1_0/),
+  Compositio Mathematica **6** (1939), 1–77, §4.1, for incomplete tensor products.
+* A. Guichardet, [*Symmetric Hilbert Spaces and Related Topics*](https://doi.org/10.1007/BFb0070306),
+  Lecture Notes in Mathematics **261**, Springer, 1972, Appendix A, §A.1, pp. 148–149,
+  for the construction as the Hilbert inductive limit of finite tensor products with
+  reference-vector connecting maps.
 -/
 
 public section
