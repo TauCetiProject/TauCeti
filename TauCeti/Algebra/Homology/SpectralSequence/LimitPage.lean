@@ -32,7 +32,7 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
   `E_{r₀}(pq) ↠ E_∞(pq)` (`pageXToLimitPage`); if no differential enters `pq`, `B_∞(pq) = 0` and
   `E_∞(pq) ↪ E_{r₀}(pq)` (`limitPageToPageX`). When `E` stabilises at `pq` from the page `r₀` or
   `r₀ + 1`, they are `limitPageIsoPageX` composed with `pageXToNextPageX` or `nextPageXToPageX`
-  (`pageXToLimitPage_eq_limitPageIsoPageX_inv`,
+  (`pageXToLimitPage_eq_limitPageIsoPageX_inv`, `limitPageToPageX_eq_limitPageIsoPageX_hom`,
   `pageXToLimitPage_eq_pageXToNextPageX_limitPageIsoPageX_inv`,
   `limitPageToPageX_eq_limitPageIsoPageX_hom_nextPageXToPageX`).
 * The zero spectral sequence (`zero`) has a limit page at every position
@@ -457,6 +457,16 @@ theorem pageXToLimitPage_eq_limitPageIsoPageX_inv
   have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
   rw [← Iso.comp_hom_eq_id, ← cancel_epi (E.limitPagePresentation pq).Z.arrow,
     arrow_pageXToLimitPage_assoc, limitPageIsoPageX, SubquotientPresentation.π_isoOfEq_hom,
+    SubquotientPresentation.π_congr (E.pagePresentation_self pq) _ (by simp)]
+  simp
+
+/-- If `E` stabilises at `pq` from the first page, `limitPageToPageX` is `limitPageIsoPageX` on
+the first page. -/
+theorem limitPageToPageX_eq_limitPageIsoPageX_hom
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (hs : E.StabilisesAt pq r₀ le_rfl) :
+    E.limitPageToPageX pq h = (E.limitPageIsoPageX pq r₀ le_rfl hs).hom := by
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX, limitPageIsoPageX,
+    SubquotientPresentation.π_isoOfEq_hom,
     SubquotientPresentation.π_congr (E.pagePresentation_self pq) _ (by simp)]
   simp
 
