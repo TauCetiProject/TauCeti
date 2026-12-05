@@ -79,32 +79,15 @@ theorem projective_singularHomology_sphereMappingCone (j : ℕ) :
         (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm)
   exact (isZero_sphereMappingCone_singularHomology_of_ne h R hk.le f h0 h1 h2).projective
 
-/-- The Kronecker map identifies `Hʲ(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; M)` with the linear maps
-`Hⱼ(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R) →ₗ[R] M`, since the homology is projective in every degree. -/
-private def singularCohomologyLinearEquiv (j : ℕ) :
-    (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M j ≃ₗ[R]
-      (((singularHomologyFunctor (ModuleCat.{u} R) j).obj (ModuleCat.of R R)).obj
-        (TopCat.of (sphereMappingCone f)) →ₗ[R] M) :=
-  LinearEquiv.ofBijective _
-      ((TopCat.of (sphereMappingCone f)).singularKronecker_bijective_of_projective_homology_lt M j
-        fun i _ ↦ projective_singularHomology_sphereMappingCone h hk f R i) ≪≫ₗ
-    ModuleCat.homLinearEquiv
-
-private lemma singularCohomologyLinearEquiv_apply (j : ℕ)
-    (α : (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M j)
-    (z : ((singularHomologyFunctor (ModuleCat.{u} R) j).obj (ModuleCat.of R R)).obj
-        (TopCat.of (sphereMappingCone f))) :
-    singularCohomologyLinearEquiv h hk f R M j α z =
-      (TopCat.of (sphereMappingCone f)).singularKronecker R j α z :=
-  (rfl)
-
 /-- **The cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` in the dimension of its sphere.** For `n + 1 < k` and every
 module `M` over a commutative ring `R`, `Hⁿ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; M) ≃ M`, evaluating a class on the
 homology class of the `(n + 1)`-cell
 (`TauCeti.sphereMappingConeSingularCohomologySphereLinearEquiv_apply`). -/
 def sphereMappingConeSingularCohomologySphereLinearEquiv :
     (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M (n + 1) ≃ₗ[R] M :=
-  singularCohomologyLinearEquiv h hk f R M (n + 1) ≪≫ₗ
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  (TopCat.of (sphereMappingCone f)).singularKroneckerLinearEquivOfProjectiveHomology
+      (ModuleCat.of R R) M (n + 1) ≪≫ₗ
     (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).arrowCongr (LinearEquiv.refl R M)
       ≪≫ₗ LinearMap.ringLmapEquivSelf R R M
 
@@ -117,7 +100,7 @@ theorem sphereMappingConeSingularCohomologySphereLinearEquiv_apply
     sphereMappingConeSingularCohomologySphereLinearEquiv h hk f R M α =
       (TopCat.of (sphereMappingCone f)).singularKronecker R (n + 1) α
         ((sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm 1) := by
-  simp [sphereMappingConeSingularCohomologySphereLinearEquiv, singularCohomologyLinearEquiv_apply]
+  simp [sphereMappingConeSingularCohomologySphereLinearEquiv]
 
 /-- **The top cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹`.** For `n + 1 < k` and every module `M` over a
 commutative ring `R`, `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; M) ≃ M`, evaluating a class on the homology class of the
@@ -125,7 +108,9 @@ commutative ring `R`, `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; M) ≃ M`, evaluatin
 (`TauCeti.sphereMappingConeSingularCohomologyTopCellLinearEquiv_apply`). -/
 def sphereMappingConeSingularCohomologyTopCellLinearEquiv :
     (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M (k + 1) ≃ₗ[R] M :=
-  singularCohomologyLinearEquiv h hk f R M (k + 1) ≪≫ₗ
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  (TopCat.of (sphereMappingCone f)).singularKroneckerLinearEquivOfProjectiveHomology
+      (ModuleCat.of R R) M (k + 1) ≪≫ₗ
     (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).arrowCongr
       (LinearEquiv.refl R M) ≪≫ₗ LinearMap.ringLmapEquivSelf R R M
 
@@ -138,7 +123,7 @@ theorem sphereMappingConeSingularCohomologyTopCellLinearEquiv_apply
     sphereMappingConeSingularCohomologyTopCellLinearEquiv h hk f R M α =
       (TopCat.of (sphereMappingCone f)).singularKronecker R (k + 1) α
         ((sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm 1) := by
-  simp [sphereMappingConeSingularCohomologyTopCellLinearEquiv, singularCohomologyLinearEquiv_apply]
+  simp [sphereMappingConeSingularCohomologyTopCellLinearEquiv]
 
 /-- **The generator of `Hⁿ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R)`**, for `n + 1 < k`: the class taking the value `1`
 on the homology class of the `(n + 1)`-cell. Its coefficients are written as the monoidal unit
