@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
