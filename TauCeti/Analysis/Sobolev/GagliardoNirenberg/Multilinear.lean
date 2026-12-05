@@ -185,12 +185,10 @@ private theorem multilinearGNBound_zero (p : ℝ≥0∞) (k : ℕ) (F : Fin 0 �
   rcases eq_or_ne i 0 with rfl | hi0
   · have hB : ‖B fun l ↦ l.elim0‖ₑ ≤ ‖B‖ₑ :=
       eNorm_le_iff_norm_le.2 ((B.le_opNorm _).trans_eq (by simp))
-    have hq : ((0 : ℕ) * p⁻¹ / k : ℝ≥0∞)⁻¹ = ∞ := by
-      rw [Nat.cast_zero, zero_mul, ENNReal.zero_div, ENNReal.inv_zero]
-    rw [eLpNorm_iteratedFDeriv_zero, hq, eLpNorm_exponent_top aestronglyMeasurable_const,
-      eLpNormEssSup_const _ (NeZero.ne μ), Fin.prod_univ_zero, Nat.cast_zero, zero_div, sub_zero,
-      ENNReal.rpow_one, ENNReal.rpow_zero, ENNReal.coe_one, one_mul, mul_one, mul_one]
-    exact hB
+    -- For `i = 0` the exponent `(0 * p⁻¹ / k)⁻¹` is `∞`, the products over `Fin 0` are `1` and
+    -- the powers are `^ 1` and `^ 0`, so both sides reduce to those of `hB`.
+    simpa [eLpNorm_exponent_top aestronglyMeasurable_const, eLpNormEssSup_const _ (NeZero.ne μ)]
+      using hB
   · rw [iteratedFDeriv_const_of_ne hi0]
     exact (eLpNorm_zero (ε := ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) G)).trans_le zero_le
 
@@ -241,8 +239,8 @@ private theorem exists_multilinearGNBound_succ {p : ℝ≥0∞} (hp : 2 ≤ p) (
       fun a ha ↦ ?_)
   have hai : a ≤ i := Nat.lt_succ_iff.1 (Finset.mem_range.1 ha)
   have hid : ‖ContinuousLinearMap.id ℝ (F 0 →L[ℝ] G)‖ₑ ≤ 1 := by
-    simpa using eNorm_le_iff_norm_le.2 ((ContinuousLinearMap.norm_id_le (𝕜 := ℝ)
-      (E := F 0 →L[ℝ] G)).trans_eq (norm_one (α := ℝ)).symm)
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 ContinuousLinearMap.norm_id_le
   rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_natCast]
   exact leibniz_term_le hai hi hid hB'
     (hC₀ (F 0 →L[ℝ] G) B' (fun m ↦ w m.succ) (fun m ↦ hw m.succ) (fun m ↦ hc m.succ) a
