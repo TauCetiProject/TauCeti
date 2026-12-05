@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Group.QuasiInvariant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Multiplier
+import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
 
@@ -21,8 +23,10 @@ this file realizes them on `Lᵖ(X, μ)` and, for `p = 2`, characterizes when th
 unitary.
 
 A representation on `Lᵖ(μ)` that agrees almost everywhere with the multiplier formula is unique
-(`TauCeti.multiplierRep_unique`). It exists as soon as the action is quasi-measure-preserving and
-the operators are bounded on `Lᵖ(μ)` (`TauCeti.exists_multiplierRepresentation`). For a
+(`TauCeti.multiplierRep_unique`). It exists as soon as the translations pull `μ`-null sets back
+to `μ`-null sets and the operators map `Lᵖ(μ)` into itself
+(`TauCeti.exists_multiplierRepresentation`); the operators are then bounded by the closed graph
+theorem, since convergence in `Lᵖ` gives almost everywhere convergence along a subsequence. For a
 quasi-invariant σ-finite measure with densities `ρ g` (`MeasureTheory.Measure.IsQuasiInvariantWith`)
 and a measurable cocycle, a *unitary* realization on `L²(μ)` exists exactly when
 `|α(g, x)|² = ρ(g, x)` almost everywhere (`TauCeti.exists_isUnitary_multiplierAction_iff`): by the
@@ -40,8 +44,8 @@ exists; under the unitarity condition it realizes the formula and is unitary
 ## Main results
 
 * `TauCeti.multiplierRep_unique`: uniqueness of the `Lᵖ` realization.
-* `TauCeti.exists_multiplierRepresentation`: existence of the `Lᵖ` realization for bounded
-  operators along a quasi-measure-preserving action.
+* `TauCeti.exists_multiplierRepresentation`: existence of the `Lᵖ` realization when the
+  operators map `Lᵖ` into itself, along an action that preserves the null sets.
 * `TauCeti.exists_isUnitary_multiplierAction_iff`: the unitarity criterion `|α|² = ρ`.
 * `TauCeti.multiplierRep_spec`: under that criterion, `multiplierRep μ α` realizes the formula and
   is unitary.
@@ -65,8 +69,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Measure
-open scoped ENNReal
+open MeasureTheory Measure Filter
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -83,14 +87,44 @@ theorem multiplierRep_unique {U V : ContRepresentation 𝕜 G (Lp 𝕜 p μ)}
     (hV : ∀ g f, (V g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) : U = V :=
   DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ((hU g f).trans (hV g f).symm)
 
-/-- **Existence of the `Lᵖ` realization.** A multiplier cocycle along a quasi-measure-preserving
-action, whose operators `f ↦ α(g, ·) f(g⁻¹ • ·)` map `Lᵖ(μ)` boundedly into itself, is realized
-by a representation on `Lᵖ(μ)`. -/
+/-- A sequence converging in `Lᵖ` has a subsequence converging almost everywhere. -/
+private theorem exists_subseq_tendsto_ae {u : ℕ → Lp 𝕜 p μ} {f : Lp 𝕜 p μ}
+    (hu : Tendsto u atTop (𝓝 f)) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun i ↦ u (ns i) x) atTop (𝓝 (f x)) :=
+  (tendstoInMeasure_of_tendsto_eLpNorm (f := fun n ↦ (u n : X → 𝕜))
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' u f).1 hu)).exists_seq_tendsto_ae
+
+/-- **The multiplier operator has a closed graph.** If `uₙ → f` and `vₙ → y` in `Lᵖ(μ)` with
+`vₙ = T(g) uₙ` almost everywhere, and `g⁻¹ • ·` pulls null sets back to null sets, then
+`y = T(g) f` almost everywhere. -/
+private theorem ae_eq_multiplierAction_of_tendsto {g : G}
+    (hq : Tendsto (fun x : X ↦ g⁻¹ • x) (ae μ) (ae μ)) {u v : ℕ → Lp 𝕜 p μ} {f y : Lp 𝕜 p μ}
+    (hu : Tendsto u atTop (𝓝 f)) (hv : Tendsto v atTop (𝓝 y))
+    (huv : ∀ n, (v n : X → 𝕜) =ᵐ[μ] multiplierAction α g (u n)) :
+    (y : X → 𝕜) =ᵐ[μ] multiplierAction α g f := by
+  obtain ⟨ns, hns, hvy⟩ := exists_subseq_tendsto_ae hv
+  obtain ⟨ms, hms, hux⟩ := exists_subseq_tendsto_ae (hu.comp hns.tendsto_atTop)
+  filter_upwards [hvy, hq.eventually hux, ae_all_iff.2 huv] with x hx hgx hall
+  refine tendsto_nhds_unique (hx.comp hms.tendsto_atTop) ?_
+  simp only [Function.comp_def, hall, multiplierAction_apply]
+  exact hgx.const_mul (α g x)
+
+end Realization
+
+section Existence
+
+variable [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {μ : Measure X} {α : G → X → 𝕜}
+
+/-- **Existence of the `Lᵖ` realization.** Let `α` be a multiplier cocycle, and let every
+translation `g • ·` pull `μ`-null sets back to `μ`-null sets (for instance, a
+quasi-measure-preserving action). If the operators `f ↦ α(g, ·) f(g⁻¹ • ·)` map `Lᵖ(μ)` into
+itself, then they are realized by a representation on `Lᵖ(μ)`; they are bounded by the closed
+graph theorem. -/
 theorem exists_multiplierRepresentation (hα : IsMultiplierCocycle α)
-    (hquasi : ∀ g : G, QuasiMeasurePreserving (fun x : X ↦ g • x) μ μ)
-    (hMem : ∀ g (f : Lp 𝕜 p μ), MemLp (multiplierAction α g f) p μ)
-    (hbound : ∀ g, ∃ C : ℝ, ∀ f : Lp 𝕜 p μ,
-      ‖(hMem g f).toLp (multiplierAction α g f)‖ ≤ C * ‖f‖) :
+    (hquasi : ∀ g : G, Tendsto (fun x : X ↦ g • x) (ae μ) (ae μ))
+    (hMem : ∀ g (f : Lp 𝕜 p μ), MemLp (multiplierAction α g f) p μ) :
     ∃ U : ContRepresentation 𝕜 G (Lp 𝕜 p μ),
       ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f := by
   let act (g : G) (f : Lp 𝕜 p μ) := (hMem g f).toLp (multiplierAction α g f)
@@ -100,28 +134,30 @@ theorem exists_multiplierRepresentation (hα : IsMultiplierCocycle α)
     { toFun := act g
       map_add' := fun f k ↦ Lp.ext <| by
         filter_upwards [hact g (f + k), hact g f, hact g k, Lp.coeFn_add (act g f) (act g k),
-          (hquasi g⁻¹).ae (Lp.coeFn_add f k)] with x hl hf hk hr hfk
+          (hquasi g⁻¹).eventually (Lp.coeFn_add f k)] with x hl hf hk hr hfk
         simp only [hl, hr, Pi.add_apply, hf, hk, multiplierAction_apply, hfk, mul_add]
       map_smul' := fun c f ↦ Lp.ext <| by
         filter_upwards [hact g (c • f), hact g f, Lp.coeFn_smul c (act g f),
-          (hquasi g⁻¹).ae (Lp.coeFn_smul c f)] with x hl hf hr hcf
+          (hquasi g⁻¹).eventually (Lp.coeFn_smul c f)] with x hl hf hr hcf
         simp only [hl, RingHom.id_apply, hr, Pi.smul_apply, hf, multiplierAction_apply, hcf,
           smul_eq_mul, mul_left_comm] }
   let operator (g : G) : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ :=
-    (linear g).mkContinuous (hbound g).choose (hbound g).choose_spec
+    ⟨linear g, (linear g).continuous_of_seq_closed_graph fun u f y hu hv ↦ Lp.ext <|
+      (ae_eq_multiplierAction_of_tendsto (hquasi g⁻¹) hu hv fun n ↦ hact g (u n)).trans
+        (hact g f).symm⟩
   refine ⟨.ofMonoidHom { toFun := operator, map_one' := ?_, map_mul' := ?_ }, hact⟩
   · refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
     filter_upwards [hact 1 f] with x hx
     change (act 1 f : X → 𝕜) x = f x
     rw [hx, multiplierAction_apply, hα.apply_one, one_mul, inv_one, one_smul]
   · refine fun g h ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
-    filter_upwards [hact (g * h) f, hact g (act h f), (hquasi g⁻¹).ae (hact h f)]
+    filter_upwards [hact (g * h) f, hact g (act h f), (hquasi g⁻¹).eventually (hact h f)]
       with x hl hg hh
     change (act (g * h) f : X → 𝕜) x = (act g (act h f) : X → 𝕜) x
     rw [hl, hg, multiplierAction_apply, multiplierAction_apply, hh, multiplierAction_apply,
       hα.apply_mul, mul_inv_rev, mul_smul, mul_assoc]
 
-end Realization
+end Existence
 
 section Unitary
 
@@ -231,8 +267,8 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
       rw [ENNReal.toReal_pow, ENNReal.toReal_pow, ← Lp.norm_toLp _ (hMem g f),
         toReal_eNorm] at hsq
       nlinarith [norm_nonneg ((hMem g f).toLp (multiplierAction α g f)), norm_nonneg f]
-    obtain ⟨U, hU⟩ := exists_multiplierRepresentation hα hρ.quasiMeasurePreserving_smul hMem
-      fun g ↦ ⟨1, fun f ↦ by rw [hnorm_toLp, one_mul]⟩
+    obtain ⟨U, hU⟩ := exists_multiplierRepresentation hα
+      (fun g ↦ (hρ.quasiMeasurePreserving_smul g).tendsto_ae) hMem
     refine ⟨U, (U.isUnitary_iff_norm_map).mpr fun g f ↦ ?_, hU⟩
     rw [Lp.norm_def (U g f), eLpNorm_congr_ae (hU g f), ← Lp.norm_toLp _ (hMem g f)]
     exact hnorm_toLp g f
