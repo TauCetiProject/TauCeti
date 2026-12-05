@@ -48,7 +48,9 @@ congruence subgroup.
 * `TauCeti.ModularGroup.index_sanovSubgroup`: Sanov's subgroup has index `12` in `SL(2, ℤ)`.
 * `TauCeti.ModularGroup.mem_sanovSubgroup_iff`: membership is membership in `Γ(2)` together with
   upper left entry `1` modulo `4`.
-* `TauCeti.ModularGroup.isCongruenceSubgroup_sanovSubgroup`: Sanov's subgroup contains `Γ(4)`.
+* `TauCeti.ModularGroup.Gamma_four_le_sanovSubgroup`: Sanov's subgroup contains `Γ(4)`.
+* `TauCeti.ModularGroup.isCongruenceSubgroup_sanovSubgroup`: Sanov's subgroup is a congruence
+  subgroup.
 
 ## References
 
@@ -116,7 +118,8 @@ instance : IsFreeGroup sanovSubgroup :=
 theorem sanovSubgroup_le_Gamma_two : sanovSubgroup ≤ Gamma 2 := by
   rw [sanovSubgroup_def, Subgroup.closure_le]
   rintro g (rfl | rfl)
-  · exact Gamma_mem.mpr (by decide)
+  · rw [SetLike.mem_coe, Gamma_mem, ← zpow_natCast, coe_T_zpow]
+    decide
   · rw [SetLike.mem_coe, Gamma_mem, coe_tPrime_sq]
     decide
 
@@ -127,7 +130,8 @@ theorem neg_one_notMem_sanovSubgroup : (-1 : SL(2, ℤ)) ∉ sanovSubgroup := by
   have hw2 : w ^ 2 = 1 := injective_freeGroup_lift_T_sq_tPrime_sq <| by
     rw [map_pow, hw, map_one, neg_one_sq]
   rw [(pow_eq_one_iff_left two_ne_zero).mp hw2, map_one] at hw
-  exact absurd (congrArg (fun γ : SL(2, ℤ) ↦ γ 0 0) hw) (by decide)
+  have h00 := congrArg (fun γ : SL(2, ℤ) ↦ γ 0 0) hw
+  norm_num at h00
 
 /-- **Adjoining `-I` to Sanov's subgroup gives `Γ(2)`**: every element of `Γ(2)` is `γ` or `-γ`
 for some `γ` in Sanov's subgroup. -/
@@ -157,20 +161,6 @@ theorem index_sanovSubgroup : sanovSubgroup.index = 12 := by
 instance : sanovSubgroup.FiniteIndex :=
   ⟨by rw [index_sanovSubgroup]; decide⟩
 
-/-- On `Γ(2)`, the diagonal entries of a product are the products of the diagonal entries,
-modulo `4`: the off-diagonal entries are even, so their products vanish modulo `4`. -/
-private lemma intCast_mul_apply_self_of_mem_Gamma_two {γ δ : SL(2, ℤ)} (hγ : γ ∈ Gamma 2)
-    (hδ : δ ∈ Gamma 2) (i : Fin 2) :
-    (((γ * δ) i i : ℤ) : ZMod 4) = (γ i i : ZMod 4) * (δ i i : ZMod 4) := by
-  obtain ⟨-, ⟨p, hp⟩, ⟨q, hq⟩, -⟩ := mem_Gamma_iff_dvd.mp hγ
-  obtain ⟨-, ⟨r, hr⟩, ⟨t, ht⟩, -⟩ := mem_Gamma_iff_dvd.mp hδ
-  have h4 : (4 : ZMod 4) = 0 := by decide
-  fin_cases i <;>
-    simp only [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, Fin.zero_eta, Fin.mk_one, hp, hq, hr,
-      ht, Int.cast_add, Int.cast_mul]
-  · linear_combination (p * t : ZMod 4) * h4
-  · linear_combination (q * r : ZMod 4) * h4
-
 /-- **Membership in Sanov's subgroup**: a matrix lies in Sanov's subgroup if and only if it lies in
 `Γ(2)` and its upper left entry is `1` modulo `4`. Of `γ` and `-γ` in `Γ(2)`, this picks out the
 one in Sanov's subgroup. -/
@@ -184,7 +174,8 @@ theorem mem_sanovSubgroup_iff {γ : SL(2, ℤ)} :
     induction hγ using Subgroup.closure_induction with
     | mem g hg =>
       rcases hg with rfl | rfl
-      · decide
+      · simp only [← zpow_natCast, coe_T_zpow]
+        decide
       · simp only [coe_tPrime_sq]
         decide
     | one => simp
