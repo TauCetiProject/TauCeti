@@ -104,8 +104,7 @@ private theorem setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le {p c a b α �
   have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp H
     ((measurable_id.pow_const _).ennreal_ofReal.mul hg).aestronglyMeasurable
     ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf).aestronglyMeasurable
-  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp.le, Real.inv_rpow hc.le,
-    ← Real.rpow_neg hc.le] at h
+  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp.le, ← Real.rpow_neg_eq_inv_rpow] at h
   refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
     (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
   · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp.le hα _).symm
@@ -160,10 +159,8 @@ theorem hardy_deriv_le {p : ℝ} (hp : 1 < p) {F : ℝ → E}
   have h := hardy_rpow_weight_le hp.le (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp])
     (f := fun t ↦ ‖deriv F t‖ₑ) (aestronglyMeasurable_deriv F _).eNorm
   have hc : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-    have h1 : 0 < 1 - p⁻¹ := by linarith [inv_lt_one_of_one_lt₀ hp]
-    rw [sub_zero, Real.rpow_neg h1.le, ← Real.inv_rpow h1.le]
-    congr 1
-    field_simp
+    rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
+      inv_inv, Real.conjExponent]
   simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one] at h
   refine le_trans (setLIntegral_mono' measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) h
   rw [ENNReal.div_rpow_of_nonneg _ _ hp0.le, div_eq_mul_inv, ENNReal.ofReal_rpow_of_pos hx,
@@ -184,7 +181,7 @@ theorem hardy_deriv_tail_le {p : ℝ} (hp : 1 ≤ p) {G : ℝ → E}
   have h := hardy_tail_rpow_weight_le hp (ε := 1) (by linarith [inv_pos.2 hp0])
     (f := fun t ↦ ‖deriv G t‖ₑ) (aestronglyMeasurable_deriv G _).eNorm
   simp only [sub_self, mul_zero, Real.rpow_zero, ENNReal.ofReal_one, mul_one, one_mul,
-    zero_add, Real.rpow_neg (inv_nonneg.2 hp0.le), Real.inv_rpow hp0.le, inv_inv] at h
+    zero_add, Real.rpow_neg_eq_inv_rpow, inv_inv] at h
   refine le_trans (setLIntegral_mono' measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) (h.trans_eq ?_)
   · gcongr
     exact eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop (fun b hb ↦ hG x b hx hb) hG0
