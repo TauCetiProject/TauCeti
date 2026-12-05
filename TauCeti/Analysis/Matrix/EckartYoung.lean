@@ -42,6 +42,8 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
 * `Matrix.tailSq A k`: the squared tail `∑_{i ≥ k} σᵢ²` of the singular values.
 * `Matrix.toEuclideanLin_truncSVD`: the operator of `truncSVD A k` is `A ∘ P`, for `P` the
   orthogonal projection onto the span of the first `k` right singular vectors.
+* `Matrix.mul_eq_truncSVD`: a matrix fixing the first `k` left singular vectors and annihilating
+  the others maps `A` to `truncSVD A k`.
 * `Matrix.rank_truncSVD_le`: `truncSVD A k` has rank at most `k`.
 * `Matrix.l2_opNorm_sub_truncSVD`: `‖A - truncSVD A k‖ = σ_k` in the spectral norm.
 * `Matrix.frobenius_norm_sub_truncSVD_sq`: `‖A - truncSVD A k‖_F² = ∑_{i ≥ k} σᵢ²`.
@@ -164,6 +166,39 @@ theorem truncSVD_eq_self_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintyp
   have hj : (j : ℕ) < k :=
     j.isLt.trans_le (by simpa only [finrank_euclideanSpace] using hk)
   simp only [Set.mem_ofPred_eq, ite_eq_left hj]
+
+/-- A matrix `P` that fixes the left singular vectors `uᵢ` of `A` with `i < k` and annihilates
+those with `i ≥ k` (at the indices with `σᵢ ≠ 0`) maps `A` to its truncated singular value
+expansion: `P A = truncSVD A k`. -/
+theorem mul_eq_truncSVD (A : Matrix m n 𝕜) {k : ℕ} (P : Matrix m m 𝕜)
+    (hP : ∀ i : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n)), (toEuclideanLin A).singularValues i ≠ 0 →
+      P *ᵥ (fun a ↦ (toEuclideanLin A).leftSingularVector i a) =
+        if (i : ℕ) < k then fun a ↦ (toEuclideanLin A).leftSingularVector i a else 0) :
+    P * A = truncSVD A k := by
+  conv_lhs => rw [← truncSVD_eq_self_of_card_le A le_rfl]
+  ext a b
+  have hall : ∀ i : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n)), (i : ℕ) < Fintype.card n :=
+    fun i ↦ by simpa only [finrank_euclideanSpace] using i.isLt
+  rw [Matrix.mul_apply, truncSVD_apply]
+  simp only [truncSVD_apply, Finset.filter_true_of_mem fun i _ ↦ hall i, Finset.mul_sum,
+    Finset.sum_filter]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases hσ : (toEuclideanLin A).singularValues i = 0
+  · simp [hσ]
+  have h := congrFun (hP i hσ) a
+  simp only [mulVec, dotProduct] at h
+  calc ∑ c, P a c * ((((toEuclideanLin A).singularValues (i : ℕ) : ℝ) : 𝕜) *
+        (toEuclideanLin A).leftSingularVector i c *
+          star ((toEuclideanLin A).rightSingularBasis i b))
+      = (((toEuclideanLin A).singularValues (i : ℕ) : ℝ) : 𝕜) *
+          (∑ c, P a c * (toEuclideanLin A).leftSingularVector i c) *
+            star ((toEuclideanLin A).rightSingularBasis i b) := by
+        rw [Finset.mul_sum, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun c _ ↦ by ring
+    _ = _ := by
+        rw [h]
+        split_ifs <;> simp
 
 /-- The truncated singular value expansion `truncSVD A k` has rank at most `k`. -/
 theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank ≤ k := by
