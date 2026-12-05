@@ -109,8 +109,7 @@ noncomputable def curry (g : InteriorTensorProduct E φ →L[ℂ] G) : E →ₗ[
 
 @[simp] theorem curry_apply (g : InteriorTensorProduct E φ →L[ℂ] G) (x : E) (y : F) :
     curry g x y = g (tmul E φ x y) := by
-  rw [curry, TensorProduct.curry_apply, LinearMap.comp_apply, ofTensor_tmul]
-  rfl
+  simp [curry]
 
 /-- `TensorProduct.lift (curry g)` is `g` on the algebraic tensor product. -/
 @[simp] theorem tensorProductLift_curry_apply (g : InteriorTensorProduct E φ →L[ℂ] G)
