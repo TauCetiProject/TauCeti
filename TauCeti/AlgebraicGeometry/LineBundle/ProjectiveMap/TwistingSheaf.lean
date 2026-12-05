@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.CoordinateSection
 import TauCeti.AlgebraicGeometry.LineBundle.LocalBasis
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
@@ -20,6 +20,11 @@ import TauCeti.CategoryTheory.Thin
 The morphism defined by a generating family of sections pulls the twisting sheaf `𝒪(1)`
 back to the original line bundle. The comparison carries every homogeneous coordinate
 section to the section defining that coordinate.
+
+Through this comparison, a homogeneous linear form evaluates to a global section of the line bundle
+(`evalProjectiveLinearForm`). The evaluation sends each variable `Xᵢ` to the section `sᵢ` and is
+semilinear over the coefficient map `c`, so a linear combination of the variables evaluates to the
+corresponding combination of the sections (`evalProjectiveLinearForm_sum_smul_X`).
 
 ## References
 
@@ -54,10 +59,7 @@ private abbrev twist : (Proj (grading (I := I) (R := R))).Modules :=
 private abbrev target : (Proj (grading (I := I) (R := R))).Modules :=
   (pushforward (L.projectiveMap s c hcover)).obj L.obj
 
-private def coordinateSection (V : (Proj (grading (I := I) (R := R))).Opens) (i : I) :
-    Γ(twist (I := I) (R := R), V) :=
-  Proj.toTwistingSheaf (grading (I := I) (R := R)) rfl V
-    ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
+local notation "coordinateSection" => Proj.polynomialCoordinateSection (R := R) (I := I)
 
 private def sectionOver (V : (Proj (grading (I := I) (R := R))).Opens) (i : I) :
     Γ(L.target s c hcover, V) :=
@@ -68,12 +70,6 @@ private theorem map_sectionOver {V W : (Proj (grading (I := I) (R := R))).Opens}
     (L.target s c hcover).presheaf.map j.op (L.sectionOver s c hcover W i) =
       L.sectionOver s c hcover V i := by
   exact L.obj.presheaf.map_map_apply _ _ _ (s i)
-
-private theorem map_coordinateSection {V W : (Proj (grading (I := I) (R := R))).Opens}
-    (j : V ⟶ W) (i : I) :
-    (twist (I := I) (R := R)).presheaf.map j.op (coordinateSection W i) =
-      coordinateSection V i :=
-  Proj.res_toTwistingSheaf (𝒜 := grading (I := I) (R := R)) rfl j _
 
 private def localTwistMap (i : I) :
     (twist (I := I) (R := R)).over (coordinateOpen i) ⟶
@@ -121,7 +117,7 @@ private theorem localTwistMap_self (i : I)
     (V : (Proj (grading (I := I) (R := R))).Opens) (hi : V ≤ coordinateOpen i) :
     (L.localTwistMap s c hcover i).val.app (op (Over.mk (homOfLE hi)))
         (coordinateSection V i) = L.sectionOver s c hcover V i := by
-  rw [L.localTwistMap_app, coordinateSection,
+  rw [L.localTwistMap_app, Proj.polynomialCoordinateSection_def,
     Proj.twistingSheaf.toTwistingSheaf_eq_chartGenerator_one (hU := hi)]
   have hgen : Proj.twistingSheaf.chartGenerator 1 (MvPolynomial.X i)
       (MvPolynomial.X_mem_homogeneousSubmodule i) V hi =
@@ -142,17 +138,15 @@ private theorem localTwistMap_coordinate (i j : I)
   have hcoordinate : coordinateSection (coordinateOpen (R := R) i) j = ratio •
       Proj.twistingSheaf.chartGenerator 1 (MvPolynomial.X i)
         (MvPolynomial.X_mem_homogeneousSubmodule i) (coordinateOpen i) le_rfl := by
-    dsimp only [ratio]
-    rw [TauCeti.MvPolynomial.awayXRatio_def]
-    exact Proj.twistingSheaf.toTwistingSheaf_eq_smul_chartGenerator 1
-      ⟨MvPolynomial.X j, MvPolynomial.X_mem_homogeneousSubmodule j⟩
-      (MvPolynomial.X_mem_homogeneousSubmodule i)
+    rw [← Proj.twistingSheaf.toTwistingSheaf_eq_chartGenerator_one (hU := le_rfl),
+      ← Proj.polynomialCoordinateSection_def]
+    exact (Proj.awayXRatio_smul_polynomialCoordinateSection (R := R) i j).symm
   have hcoordinate_restrict : coordinateSection V j =
       (Proj (grading (I := I) (R := R))).presheaf.map (homOfLE hi).op
         ratio •
         Proj.twistingSheaf.chartGenerator 1 (MvPolynomial.X i)
           (MvPolynomial.X_mem_homogeneousSubmodule i) V hi := by
-    rw [← map_coordinateSection (homOfLE hi) j, hcoordinate, Scheme.Modules.map_smul,
+    rw [← Proj.res_polynomialCoordinateSection (homOfLE hi) j, hcoordinate, Scheme.Modules.map_smul,
       Proj.twistingSheaf.res_chartGenerator]
   rw [L.localTwistMap_app, hcoordinate_restrict,
     ← Proj.twistingSheaf.chartSectionsLinearEquiv_apply, LinearEquiv.symm_apply_apply]
@@ -168,7 +162,8 @@ private theorem localTwistMap_compatible (i j : I)
   let e := Proj.twistingSheaf.chartSectionsLinearEquiv 1 (MvPolynomial.X i)
     (MvPolynomial.X_mem_homogeneousSubmodule i) V hi
   have hm : e.symm m • coordinateSection V i = m := by
-    rw [coordinateSection, Proj.twistingSheaf.toTwistingSheaf_eq_chartGenerator_one (hU := hi)]
+    rw [Proj.polynomialCoordinateSection_def,
+      Proj.twistingSheaf.toTwistingSheaf_eq_chartGenerator_one (hU := hi)]
     exact (Proj.twistingSheaf.chartSectionsLinearEquiv_apply ..).symm.trans
       (e.apply_symm_apply m)
   let f : Γ(twist (I := I) (R := R), V) →ₗ[Γ(Proj (grading (I := I) (R := R)), V)]
@@ -216,7 +211,7 @@ private theorem twistMap_coordinate
       (L.twistMap s c hcover).app W
         ((twist (I := I) (R := R)).presheaf.map p.op (coordinateSection V j)) :=
     ((L.twistMap s c hcover).mapPresheaf.naturality_apply p.op (coordinateSection V j)).symm
-  rw [hn, map_coordinateSection, L.map_sectionOver,
+  rw [hn, Proj.res_polynomialCoordinateSection, L.map_sectionOver,
     L.twistMap_app s c hcover i W inf_le_right,
     L.localTwistMap_coordinate s c hcover i j W inf_le_right]
 
@@ -239,10 +234,6 @@ private theorem pullbackTwistMap_coordinate
     f.app V (coordinateSection V j)) he).trans (L.twistMap_coordinate s c hcover V j)
 
 private theorem isIso_pullbackTwistMap : IsIso (L.pullbackTwistMap s c hcover) := by
-  have : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible
-      (Proj (grading (I := I) (R := R))) (twist (I := I) (R := R)) :=
-    Proj.isInvertible_twistingSheaf_of_iSup_eq_top MvPolynomial.X
-      MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top R I) 1
   refine Scheme.Modules.isIso_of_forall_exists_bijective_smul
     (L.pullbackTwistMap s c hcover) fun x ↦ ?_
   obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
@@ -264,20 +255,86 @@ def projectiveMapPullbackTwistingSheafIso :
   have := L.isIso_pullbackTwistMap s c hcover
   asIso (L.pullbackTwistMap s c hcover)
 
-/-- The recovery isomorphism sends each pulled-back homogeneous coordinate to its defining
-section, restricted to the inverse image of the open subset in question. -/
+/-- The recovery isomorphism carries each coordinate to its defining section after pullback
+and restriction to any open lying over the original domain of the coordinate. -/
 @[simp]
 theorem projectiveMapPullbackTwistingSheafIso_hom_coordinate
-    (V : (Proj (MvPolynomial.homogeneousSubmodule I R)).Opens) (j : I) :
-    (L.projectiveMapPullbackTwistingSheafIso s c hcover).hom.app
-        (L.projectiveMap s c hcover ⁻¹ᵁ V)
-        ((L.projectiveMap s c hcover).pullbackSections
-          (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1) V
-          (Proj.toTwistingSheaf (MvPolynomial.homogeneousSubmodule I R)
-            (n := (1 : ℤ)) (j := 1) rfl V
-            ⟨MvPolynomial.X j, MvPolynomial.X_mem_homogeneousSubmodule j⟩)) =
-      L.obj.presheaf.map (homOfLE (le_top : L.projectiveMap s c hcover ⁻¹ᵁ V ≤ ⊤)).op
-        (s j) := by
-  exact L.pullbackTwistMap_coordinate s c hcover V j
+    (U : (Proj (MvPolynomial.homogeneousSubmodule I R)).Opens) {V : X.Opens}
+    (hV : V ≤ L.projectiveMap s c hcover ⁻¹ᵁ U) (j : I) :
+    (L.projectiveMapPullbackTwistingSheafIso s c hcover).hom.app V
+        ((L.projectiveMap s c hcover).pullbackSectionsLE
+          (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1) U V hV
+          (coordinateSection U j)) =
+      L.obj.presheaf.map V.leTop.op (s j) := by
+  simp only [projectiveMapPullbackTwistingSheafIso, asIso_hom]
+  rw [Scheme.Hom.pullbackSectionsLE_apply, Scheme.Modules.Hom.naturality_apply,
+    L.pullbackTwistMap_coordinate, ← Functor.map_comp_apply, ← op_comp,
+    Subsingleton.elim (homOfLE hV ≫ homOfLE le_top) V.leTop]
+
+/-- On global sections, the recovery isomorphism carries each pulled-back coordinate to its
+defining section. -/
+theorem projectiveMapPullbackTwistingSheafIso_hom_coordinate_top (j : I) :
+    (L.projectiveMapPullbackTwistingSheafIso s c hcover).hom.app ⊤
+        ((L.projectiveMap s c hcover).pullbackSectionsLE
+          (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1) ⊤ ⊤
+          (L.projectiveMap s c hcover).preimage_top.ge (coordinateSection ⊤ j)) =
+      s j := by
+  rw [projectiveMapPullbackTwistingSheafIso_hom_coordinate, Functor.map_apply_eq_self]
+
+section LinearForm
+
+local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
+local notation "g" => L.projectiveMap s c hcover
+local notation "e" => L.projectiveMapPullbackTwistingSheafIso s c hcover
+
+/-- Evaluate a homogeneous linear form on the sections defining the projective map. -/
+def evalProjectiveLinearForm : 𝒜 1 →+ Γ(L.obj, ⊤) :=
+  ((e).hom.app ⊤).hom.comp
+    (((g).pullbackSectionsLE (Proj.twistingSheaf 𝒜 1) ⊤ ⊤ (g).preimage_top.ge).toAddMonoidHom.comp
+      (Proj.toTwistingSheaf 𝒜 (n := (1 : ℤ)) (j := 1) rfl ⊤))
+
+/-- The value of a homogeneous linear form is obtained by pulling back its section of `𝒪(1)`
+along the projective map and identifying the result with a section of the line bundle by the
+recovery isomorphism. -/
+theorem evalProjectiveLinearForm_apply (p : 𝒜 1) :
+    L.evalProjectiveLinearForm s c hcover p =
+      (e).hom.app ⊤ ((g).pullbackSectionsLE (Proj.twistingSheaf 𝒜 1) ⊤ ⊤ (g).preimage_top.ge
+        (Proj.toTwistingSheaf 𝒜 (n := (1 : ℤ)) (j := 1) rfl ⊤ p)) :=
+  (rfl)
+
+/-- Evaluating a variable gives the section assigned to its coordinate. -/
+@[simp]
+theorem evalProjectiveLinearForm_X (i : I) :
+    L.evalProjectiveLinearForm s c hcover
+      ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩ = s i := by
+  rw [evalProjectiveLinearForm_apply, ← Proj.polynomialCoordinateSection_def,
+    projectiveMapPullbackTwistingSheafIso_hom_coordinate_top]
+
+/-- Evaluating a scalar multiple of a linear form pulls the scalar back by the
+coefficient homomorphism. -/
+@[simp]
+theorem evalProjectiveLinearForm_smul (r : R) (p : 𝒜 1) :
+    L.evalProjectiveLinearForm s c hcover (r • p) =
+      c r • L.evalProjectiveLinearForm s c hcover p := by
+  rw [evalProjectiveLinearForm_apply, evalProjectiveLinearForm_apply,
+    ← Proj.toSpecCoeff_appTop_smul_toTwistingSheaf, map_smulₛₗ, Hom.app_smul]
+  have htop : (g).appLE ⊤ ⊤ (g).preimage_top.ge = (g).appTop := (g).appLE_eq_app
+  have hc : (g).appLE ⊤ ⊤ (g).preimage_top.ge
+      ((Proj.toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = c r := by
+    rw [htop, ← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop,
+      L.projectiveMap_toSpecCoeff s c hcover, ← ConcreteCategory.comp_apply]
+    exact congrArg (fun φ : CommRingCat.of R ⟶ Γ(X, ⊤) ↦ φ r)
+      (ΓSpecIso_inv_ΓSpec_adjunction_homEquiv (CommRingCat.ofHom c))
+  rw [hc]
+
+/-- Evaluating a linear combination of the variables gives the corresponding combination of the
+sections, with coefficients mapped by the coefficient homomorphism. -/
+theorem evalProjectiveLinearForm_sum_smul_X (t : Finset I) (a : I → R) :
+    L.evalProjectiveLinearForm s c hcover
+        (∑ i ∈ t, a i • ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩) =
+      ∑ i ∈ t, c (a i) • s i := by
+  simp only [map_sum, evalProjectiveLinearForm_smul, evalProjectiveLinearForm_X]
+
+end LinearForm
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
