@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
 public import TauCeti.MeasureTheory.Function.LpSection.Action
 public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.ExternalProduct
 
 /-!
@@ -78,15 +79,7 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜]
   {M N : Type*} [MeasurableSpace M] [MeasurableSpace N] {μ : Measure M} {ν : Measure N}
   [SigmaFinite μ] [SigmaFinite ν]
-
-/-- **The product action preserves the product measure.** If `G` preserves `μ` and `H` preserves
-`ν`, the coordinatewise action of `G × H` on `M × N` preserves `μ ⊗ ν`. -/
-theorem IndependentProd.measurePreserving_smul {G H : Type*} [SMul G M] [SMul H N]
-    (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν)
-    (g : G × H) : MeasurePreserving (g • ·) (μ.prod ν) (μ.prod ν) :=
-  (hμ g.1).prod (hν g.2)
-
-variable {G H : Type*} [Group G] [Group H] [MulAction G M] [MulAction H N]
+  {G H : Type*} [Group G] [Group H] [MulAction G M] [MulAction H N]
   [TopologicalSpace M] [OpensMeasurableSpace M] [SecondCountableTopology M]
   [TopologicalSpace N] [OpensMeasurableSpace N] [SecondCountableTopology N]
   (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) (hν : ∀ h : H, MeasurePreserving (h • ·) ν ν)
@@ -107,6 +100,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensio
 
 /-- The pair `(g, h)` moves the pointwise tensor `s ⊗ t` of `L²` sections to the pointwise tensor
 of the moved sections. -/
+@[simp]
 theorem lpSectionRepresentation_externalTensor_prodTmul (g : G × H)
     (s : LpSection 𝕜 F V 2 μ) (t : LpSection 𝕜 F' W 2 ν) :
     (Φ.externalTensor Ψ).lpSectionRepresentation (IndependentProd.measurePreserving_smul hμ hν) 2
@@ -266,6 +260,7 @@ theorem lpSectionExternalProductBlock_def
 
 /-- **The block matrix on pointwise tensors.** The external product block sends the pair of
 pointwise tensors `(s₀ ⊗ t₀, s₁ ⊗ t₁)` to `(A s₀ ⊗ t₀ - s₁ ⊗ B† t₁, s₀ ⊗ B t₀ + A† s₁ ⊗ t₁)`. -/
+@[simp]
 theorem lpSectionExternalProductBlock_apply_prodTmul
     (A : Φ₀.lpSectionRepresentation hμ 2 →ⁱL Φ₁.lpSectionRepresentation hμ 2)
     (B : Ψ₀.lpSectionRepresentation hν 2 →ⁱL Ψ₁.lpSectionRepresentation hν 2)
