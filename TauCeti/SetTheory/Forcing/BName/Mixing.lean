@@ -97,8 +97,8 @@ theorem le_eqVal_mix (h : ∀ i j, b i ⊓ b j ≤ eqVal (x i) (x j)) (i : ι) :
   have hmem (j : (x i).Index) : b i ⊓ (x i).weight j ≤ memVal ((x i).child j) (mix b x) := by
     rw [memVal_mix]
     exact le_iSup_of_le i (inf_le_inf_left _ (weight_le_memVal_child _ j))
-  rw [mix_def]
-  refine le_eqVal_iff.2 ⟨fun k ↦ ?_, fun j ↦ by simpa [← mix_def] using hmem j⟩
+  rw [mix_def] at hmem ⊢
+  refine le_eqVal_iff.2 ⟨fun k ↦ ?_, hmem⟩
   -- A child of `x k.1`, cut down by `b i ⊓ b k.1 ≤ ⟦x k.1 = x i⟧`, belongs to `x i`.
   simp only [weight_mk, child_mk]
   calc b i ⊓ (b k.1 ⊓ (x k.1).weight k.2)
