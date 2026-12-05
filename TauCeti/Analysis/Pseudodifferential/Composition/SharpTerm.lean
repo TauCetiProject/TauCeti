@@ -43,6 +43,10 @@ the position and the frequency.
   not depend on the position (`TauCeti.Symbol.sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero`).
   For a multiplication symbol `Ψ` on the right the terms are
   `((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w a ∘ ∂_x^w Ψ` (`TauCeti.Symbol.coefficient_sharpTerm_ofSpatial`).
+* `TauCeti.Symbol.sharpTerm_eq_zero_of_mixedDeriv_nil_eq_zero`: if all frequency derivatives
+  of `a` of order `N` vanish, then `sharpTerm a b k = 0` for every `k ≥ N`.
+* `TauCeti.Symbol.IsUniform.sharpTerm`: if the estimates for both symbols are uniform in the
+  position, then the estimates for each term of their composition expansion are uniform as well.
 
 ## References
 

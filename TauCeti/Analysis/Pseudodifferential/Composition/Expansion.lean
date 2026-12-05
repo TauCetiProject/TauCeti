@@ -54,14 +54,11 @@ and proves its order estimate.
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
   `a # b = ∑_{k < N} sharpTerm a b k` with no remainder
-  (`TauCeti.Symbol.sharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero`; on coefficients,
-  `TauCeti.Symbol.coefficient_sharp_eq_sum_of_mixedDeriv_eq_zero`); the terms of index `k ≥ N`
-  vanish (`TauCeti.Symbol.sharpTerm_eq_zero_of_mixedDeriv_nil_eq_zero`).
-* `TauCeti.Symbol.IsUniform.sharpTerm`, `TauCeti.Symbol.IsUniform.sharpRemainder`: **the uniform
-  expansion**. If the estimates of `a` and `b` hold uniformly in the position, then so do those of
-  every term of the expansion. If those of `a` do and `b` has compact spatial support (hence is
-  uniform, `TauCeti.Symbol.HasCompactSpatialSupport.isUniform`), then so do those of every
-  remainder, so the expansion holds in the uniform symbol classes.
+  (`TauCeti.Symbol.sharpRemainder_eq_zero_of_mixedDeriv_nil_eq_zero`). The coefficient identity is
+  `TauCeti.Symbol.coefficient_sharp_eq_sum_of_mixedDeriv_eq_zero`.
+* `TauCeti.Symbol.IsUniform.sharpRemainder`: if the estimates for `a` are uniform in the position
+  and `b` has compact spatial support, then the estimates for every remainder are uniform in the
+  position.
   `TauCeti.Symbol.IsUniform.exists_norm_mixedDeriv_sharpRemainder_le` makes the remainder estimates
   uniform over a family of right factors whose composition integrals are uniformly bounded; this
   is what the composition of uniform symbols without compact spatial support uses
