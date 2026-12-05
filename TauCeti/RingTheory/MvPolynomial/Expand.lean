@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Finite.Polynomial
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Flat.Rank
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Expand
 public import Mathlib.RingTheory.RingHom.Flat
@@ -49,6 +50,8 @@ providing the coefficient congruence for Hazewinkel's functional equation.
   is the `p`-th power of the inverse Frobenius twist of `g`.
 * `MvPolynomial.natCast_dvd_expand_sub_pow`: over `ℤ`, `expand p f ≡ f ^ p` modulo a prime
   `p`, the integrality input for Hazewinkel's functional equation.
+* `MvPolynomial.C_dvd_expand_sub_pow`: over a local ring with finite residue field of cardinality
+  `q` and maximal ideal contained in `(π)`, `expand q a ≡ a ^ q` modulo `π`.
 * `TauCeti.MvPolynomial.basisExpand`: the monomials with exponents below `n` are a basis of
   `R[X_i]` over itself along `expand n`, for `0 < n`.
 * `MvPolynomial.coeff_basisExpand_repr`: the coordinate of `f` at `β` in that basis has
@@ -86,6 +89,26 @@ theorem MvPolynomial.natCast_dvd_expand_sub_pow {σ : Type*} (p : ℕ) [Fact p.P
       (fun a ↦ by simp only [Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd])]
   simp only [map_sub, map_expand, map_pow, ← MvPolynomial.frobenius_zmod, frobenius_def,
     sub_self]
+
+/-- Expansion by `q = Nat.card (ResidueField O)` lifts the `q`-th power map on
+`MvPolynomial σ O` modulo `π` when `maximalIdeal O ≤ Ideal.span {π}`. -/
+theorem MvPolynomial.C_dvd_expand_sub_pow {σ O : Type*} [CommRing O] [IsLocalRing O]
+    [Finite (IsLocalRing.ResidueField O)] {π : O}
+    (hπ : IsLocalRing.maximalIdeal O ≤ Ideal.span {π}) (a : MvPolynomial σ O) :
+    C π ∣ expand (Nat.card (IsLocalRing.ResidueField O)) a -
+      a ^ Nat.card (IsLocalRing.ResidueField O) := by
+  have : Fintype (IsLocalRing.ResidueField O) := Fintype.ofFinite _
+  rw [C_dvd_iff_dvd_coeff]
+  intro d
+  have hmap : map (IsLocalRing.residue O)
+      (expand (Nat.card (IsLocalRing.ResidueField O)) a -
+        a ^ Nat.card (IsLocalRing.ResidueField O)) = 0 := by
+    simp [Nat.card_eq_fintype_card, map_expand, FiniteField.MvPolynomial.expand_card]
+  have hd : IsLocalRing.residue O ((expand (Nat.card (IsLocalRing.ResidueField O)) a -
+      a ^ Nat.card (IsLocalRing.ResidueField O)).coeff d) = 0 := by
+    rw [← coeff_map, hmap]
+    simp
+  exact Ideal.mem_span_singleton.1 (hπ ((IsLocalRing.residue_eq_zero_iff _).1 hd))
 
 namespace TauCeti
 

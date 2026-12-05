@@ -244,11 +244,10 @@ private theorem ramifiedGhost_aeval (n : ℕ) (Φ : MvPolynomial ι O) (x : ι �
   rw [aeval_eq_peval]
   exact ramifiedGhost_aeval_ramifiedWittStructure _ _ _ _ _
 
-/-- Compatibility with polynomial evaluation gives an algebra homomorphism.
-Inlining keeps the resulting function computable when `g` is, even though the Witt operations
-in its proof are noncomputable. -/
-@[macro_inline]
-private def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
+/-- Construct an `O`-algebra homomorphism `W A →ₐ[O] B` from a function preserving
+multivariate polynomial evaluation. -/
+@[expose, macro_inline]
+def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
     (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
       g (aeval x Φ) = aeval (fun i ↦ g (x i)) Φ) : W A →ₐ[O] B where
   toFun := g
@@ -268,12 +267,26 @@ private def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
     simpa only [aeval_C] using
       hg (C a : MvPolynomial Empty O) (Empty.elim : Empty → W A)
 
+/-- Evaluating `algHomOfAeval g hg` at `x` gives `g x`. -/
+@[simp]
+theorem algHomOfAeval_apply {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
+    (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
+      g (aeval x Φ) = aeval (fun i ↦ g (x i)) Φ) (x : W A) :
+    algHomOfAeval g hg x = g x :=
+  (rfl)
+
 /-- The `n`-th ramified ghost component as an algebra homomorphism. -/
 noncomputable def ghostComponent (n : ℕ) : W A →ₐ[O] A :=
   algHomOfAeval (fun x ↦ ramifiedGhost π q n x.coeff) (ramifiedGhost_aeval n)
 
 theorem ghostComponent_apply (n : ℕ) (x : W A) :
     ghostComponent n x = ramifiedGhost π q n x.coeff :=
+  (rfl)
+
+/-- The `n`-th ghost component of `mk x` is `ramifiedGhost π q n x`. -/
+@[simp]
+theorem ghostComponent_mk (x : ℕ → A) (n : ℕ) :
+    ghostComponent (π := π) n (mk x) = ramifiedGhost π q n x :=
   (rfl)
 
 @[simp]
@@ -365,6 +378,18 @@ theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
   exact ramifiedGhost_congr (fun i _ ↦ coeff_map f x i)
 
 end Map
+
+/-- Evaluating at the universal coordinates recovers the `i`-th Witt vector in a family. -/
+theorem map_aeval_mk_X {ι : Type*} (x : ι → W A) (i : ι) :
+    map (π := π) (aeval fun ik : ι × ℕ ↦ (x ik.1).coeff ik.2) (mk fun n ↦ X (i, n)) = x i := by
+  ext n
+  simp
+
+/-- Evaluating at a vector's coordinates recovers it from the universal Witt vector `mk X`. -/
+theorem map_aeval_coeff_mk_X (x : W A) :
+    map (π := π) (aeval x.coeff) (mk X) = x := by
+  ext n
+  simp
 
 @[simp]
 theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by
