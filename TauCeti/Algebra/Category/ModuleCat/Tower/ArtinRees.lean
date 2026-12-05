@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Tower.AdicSystem
-import Mathlib.RingTheory.Filtration
+import TauCeti.RingTheory.Ideal.ArtinRees
 
 /-!
 # The Artin–Rees lemma for adic systems
@@ -59,22 +59,19 @@ theorem exists_transitionOfLE_eq_zero_of_injective_limMap (hF : F.IsAdicSystem I
   have : Module.Finite A F.lim := Module.Finite.of_injective (limMap u) hu
   have : Module.Finite A (F.obj (op 0)) :=
     Module.Finite.of_surjective (F.limπ 0) (F.limπ_surjective hF.transition_surjective 0)
-  obtain ⟨c, hc⟩ := Ideal.exists_pow_inf_eq_pow_smul I (LinearMap.range (limMap u))
+  obtain ⟨c, hc⟩ := TauCeti.ArtinRees.exists_controlled_lift I (LinearMap.range (limMap u))
   refine ⟨c, fun n x hx ↦ ?_⟩
   obtain ⟨z, rfl⟩ := F.limπ_surjective hF.transition_surjective (n + c) x
-  -- The image of `z` lies in `I ^ (n + c + 1) lim Nₙ ∩ lim u (lim Mₙ)`, which Artin–Rees places
-  -- inside `I ^ (n + 1) lim u (lim Mₙ)`.
-  have hz : limMap u z ∈
-      I ^ (n + c + 1) • (⊤ : Submodule A G.lim) ⊓ LinearMap.range (limMap u) := by
-    refine Submodule.mem_inf.2 ⟨?_, LinearMap.mem_range_self _ _⟩
+  -- The image of `z` lies at depth `n + 1 + c` in the ambient filtration, so the controlled
+  -- lift through `lim u : lim Mₙ → range (lim u)` lies at depth `n + 1` in `lim Mₙ`.
+  have hz : limMap u z ∈ I ^ (n + 1 + c) • (⊤ : Submodule A G.lim) := by
+    rw [show n + 1 + c = n + c + 1 by omega]
     rw [← hG.ker_limπ, LinearMap.mem_ker, ← LinearMap.comp_apply, limπ_comp_limMap,
       LinearMap.comp_apply, hx]
-  rw [hc _ (by omega), show n + c + 1 - c = n + 1 by omega] at hz
-  have hz' : limMap u z ∈ (I ^ (n + 1) • (⊤ : Submodule A F.lim)).map (limMap u) := by
-    rw [Submodule.map_smul'', Submodule.map_top]
-    exact Submodule.smul_mono le_rfl inf_le_right hz
-  obtain ⟨w, hw, hwz⟩ := hz'
-  rw [hu hwz, ← hF.ker_limπ] at hw
+  obtain ⟨w, hw, hwz⟩ := hc (limMap u).rangeRestrict
+    (LinearMap.surjective_rangeRestrict _) (n + 1) ⟨limMap u z, z, rfl⟩ hz
+  have hwz' : limMap u w = limMap u z := congrArg Subtype.val hwz
+  rw [hu hwz', ← hF.ker_limπ] at hw
   rw [← LinearMap.comp_apply, transitionOfLE_comp_limπ]
   exact hw
 
