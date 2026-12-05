@@ -145,54 +145,12 @@ private lemma continuous_nullExt (F : ℕ → ℕ → ℝ)
       rw [ContinuousAt, (isOpen_singleton_iff_nhds_eq_pure _).mp h]
       exact tendsto_pure_nhds _ _
 
-/-! ### Unique summability in sections -/
-
-section Sections
-
-variable {R : Type u} [CommRing R] {M : LightCondMod R}
-
-/-- Restriction along a composite is the composite of restrictions. -/
-private lemma map_map_apply {S T U : LightProfinite.{u}} (f : S ⟶ T) (g : T ⟶ U)
-    (x : M.obj.obj (op U)) : M.obj.map f.op (M.obj.map g.op x) = M.obj.map (f ≫ g).op x := by
-  rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
-
-/-- Restriction along the projection `* × * × S ⟶ S` is injective, since it has a section. -/
-private lemma eq_zero_of_map_snd_snd {S : LightProfinite.{u}} {x : M.obj.obj (op S)}
-    (h : M.obj.map (snd _ _ ≫ snd _ _ : LightProfinite.of PUnit.{u + 1} ⊗
-      (LightProfinite.of PUnit.{u + 1} ⊗ S) ⟶ S).op x = 0) : x = 0 := by
-  let t : S ⟶ LightProfinite.of PUnit.{u + 1} := CompHausLike.const _ PUnit.unit
-  have := congrArg (M.obj.map (lift t (lift t (𝟙 S))).op) h
-  rwa [map_map_apply, lift_snd_assoc, lift_snd, op_id, M.obj.map_id, map_zero] at this
-
-end Sections
-
 /-! ### Maps from real topological vector spaces into solid modules -/
 
 section Vanishing
 
 variable {R : Type u} [CommRing R] {E : Type u} [AddCommGroup E] [Module R E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousConstSMul R E] [Module ℝ E] [ContinuousSMul ℝ E]
-
-omit [Module ℝ E] [ContinuousSMul ℝ E] in
-/-- Sections of `lightCondModOfTop R E` on a triple product agree if they agree at every point. -/
-private lemma lightCondModOfTop_sections_ext₃ {A B C : LightProfinite.{u}}
-    {x y : (lightCondModOfTop R E).obj.obj (op (A ⊗ (B ⊗ C)))}
-    (h : ∀ a b c, lightCondModOfTopSectionsEquiv R E _ x (prodMk a (prodMk b c)) =
-      lightCondModOfTopSectionsEquiv R E _ y (prodMk a (prodMk b c))) : x = y := by
-  apply (lightCondModOfTopSectionsEquiv R E _).injective
-  refine ContinuousMap.ext fun p ↦ ?_
-  induction p using prodMk_induction with | h a p
-  induction p using prodMk_induction with | h b c
-  exact h a b c
-
-/-- Morphisms out of a triple product of light profinite sets agree if they agree at every
-point. -/
-private lemma hom_ext₃ {A B C X : LightProfinite.{u}} {f g : A ⊗ (B ⊗ C) ⟶ X}
-    (h : ∀ a b c, f (prodMk a (prodMk b c)) = g (prodMk a (prodMk b c))) : f = g := by
-  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
-  induction p using prodMk_induction with | h a p
-  induction p using prodMk_induction with | h b c
-  exact h a b c
 
 /-- The family `(n, m, s) ↦ F n m • v s` of double null sequences in `E`. -/
 private noncomputable def doubleNullSection (F : ℕ → ℕ → ℝ)
@@ -355,24 +313,31 @@ private lemma pointZero_whiskerRight_comp_firstRow :
   simp only [ConcreteCategory.comp_apply, whiskerLeft_prodMk, whiskerRight_prodMk, firstRow_prodMk]
   rw [pointZero_apply]
 
-/-- A map from the light condensed module of `E` to a solid module kills every section. -/
-private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
+/-- A map from the light condensed module of `E` to a solid module kills every section pulled back
+to `* × * × S`. -/
+private lemma hom_app_map_snd_snd_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
     (f : lightCondModOfTop R E ⟶ M) (S : LightProfinite.{u}) (v : C(S, E)) :
-    f.hom.app (op S) ((lightCondModOfTopSectionsEquiv R E S).symm v) = 0 := by
+    M.obj.map (snd _ _ ≫ snd _ _ : LightProfinite.of PUnit.{u + 1} ⊗
+      (LightProfinite.of PUnit.{u + 1} ⊗ S) ⟶ S).op
+        (f.hom.app (op S) ((lightCondModOfTopSectionsEquiv R E S).symm v)) = 0 := by
   -- Sum `blockSection` in `n` inside the solid module `M`.
   obtain ⟨X, ⟨hX₀, hX⟩, -⟩ := (isLightSolid_iff_existsUnique M).mp hM (liftedSequence ⊗ S)
     (f.hom.app _ (blockSection S v))
     (by rw [← hom_naturality_apply, doubleNullSection_map_inftyPoint, map_zero])
+  -- Restrictions along the two factors of a product commute.
+  have hexch {A B C D : LightProfinite.{u}} (a : A ⟶ B) (b : C ⟶ D) (x : M.obj.obj (op (B ⊗ D))) :
+      M.obj.map (a ▷ C).op (M.obj.map (B ◁ b).op x) =
+        M.obj.map (A ◁ b).op (M.obj.map (a ▷ D).op x) := by
+    rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, whisker_exchange]
   -- Its difference in `m` is the image of `tailSection`.
   have h₁ : X - M.obj.map (liftedSequence ◁ (natShift ▷ S)).op X =
       f.hom.app _ (tailSection v) := by
     refine hM.eq_of_sub_map_natShift_eq ?_ ?_ ?_
-    · rw [map_sub, hX₀, map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero,
-        sub_zero]
+    · rw [map_sub, hX₀, hexch, hX₀, map_zero, sub_zero]
     · rw [← hom_naturality_apply, doubleNullSection_map_inftyPoint, map_zero]
     · calc _ = (X - M.obj.map (natShift ▷ _).op X) - M.obj.map (liftedSequence ◁ (natShift ▷ S)).op
               (X - M.obj.map (natShift ▷ _).op X) := by
-            rw [map_sub, map_sub, map_map_apply, map_map_apply, whisker_exchange]
+            rw [map_sub, map_sub, hexch]
             abel
         _ = _ := by
           rw [hX, ← hom_naturality_apply, ← hom_naturality_apply, ← map_sub, ← map_sub,
@@ -380,29 +345,40 @@ private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
   -- At `m = ∞` the sum vanishes.
   have h₂ : M.obj.map (liftedSequence ◁ (inftyPoint ▷ S)).op X = 0 := by
     refine hM.eq_of_sub_map_natShift_eq ?_ (map_zero _) ?_
-    · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero]
-    · rw [map_zero, sub_zero, map_map_apply, ← whisker_exchange, ← map_map_apply, ← map_sub, hX,
-        ← hom_naturality_apply, doubleNullSection_map_whiskerLeft_inftyPoint, map_zero]
+    · rw [hexch, hX₀, map_zero]
+    · rw [map_zero, sub_zero, hexch, ← map_sub, hX, ← hom_naturality_apply,
+        doubleNullSection_map_whiskerLeft_inftyPoint, map_zero]
   -- The first row is a null sequence in `m` fixed by the shift, hence zero.
   have h₃ : M.obj.map (firstRow S).op X = 0 := by
     refine hM.eq_of_sub_map_natShift_eq ?_ (map_zero _) ?_
-    · rw [map_map_apply, inftyPoint_whiskerRight_comp_firstRow, ← map_map_apply, h₂, map_zero]
-    · rw [map_zero, sub_zero, map_map_apply, natShift_whiskerRight_comp_firstRow,
-        ← map_map_apply, ← map_sub, h₁, ← hom_naturality_apply, tailSection_map_firstRow, map_zero]
+    · rw [← Functor.map_comp_apply, ← op_comp, inftyPoint_whiskerRight_comp_firstRow, op_comp,
+        Functor.map_comp_apply, h₂, map_zero]
+    · rw [map_zero, sub_zero, ← Functor.map_comp_apply, ← op_comp,
+        natShift_whiskerRight_comp_firstRow, op_comp, Functor.map_comp_apply, ← map_sub, h₁,
+        ← hom_naturality_apply, tailSection_map_firstRow, map_zero]
   -- At `m = 0` the sum is the image of the column `m = 0` of `blockSection`.
   have h₄ : M.obj.map (liftedSequence ◁ (pointZero ▷ S)).op X =
       f.hom.app _ ((lightCondModOfTop R E).obj.map (liftedSequence ◁ (pointZero ▷ S)).op
         (blockSection S v)) := by
     refine hM.eq_of_sub_map_natShift_eq ?_ ?_ ?_
-    · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero]
+    · rw [hexch, hX₀, map_zero]
     · rw [← hom_naturality_apply, blockSection_map_pointZero_map_inftyPoint v, map_zero]
-    · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, ← map_sub, hX,
-        ← hom_naturality_apply, ← hom_naturality_apply,
+    · rw [hexch, ← map_sub, hX, ← hom_naturality_apply, ← hom_naturality_apply,
         blockSection_map_pointZero_map_natShift v, map_zero, sub_zero]
   -- Hence the image of `v`, pulled back to `* × * × S`, is the first point of the first row.
-  refine eq_zero_of_map_snd_snd ?_
   rw [← hom_naturality_apply, ← blockSection_map_pointZero_map_pointZero v, hom_naturality_apply,
-    ← h₄, map_map_apply, ← pointZero_whiskerRight_comp_firstRow, ← map_map_apply, h₃, map_zero]
+    ← h₄, ← Functor.map_comp_apply, ← op_comp, ← pointZero_whiskerRight_comp_firstRow, op_comp,
+    Functor.map_comp_apply, h₃, map_zero]
+
+/-- A map from the light condensed module of `E` to a solid module kills every section. -/
+private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
+    (f : lightCondModOfTop R E ⟶ M) (S : LightProfinite.{u}) (v : C(S, E)) :
+    f.hom.app (op S) ((lightCondModOfTopSectionsEquiv R E S).symm v) = 0 := by
+  -- Restriction along `* × * × S ⟶ S` is injective, since this projection has a section.
+  let t : S ⟶ LightProfinite.of PUnit.{u + 1} := CompHausLike.const _ PUnit.unit
+  have := congrArg (M.obj.map (lift t (lift t (𝟙 S))).op) (hom_app_map_snd_snd_eq_zero hM f S v)
+  rwa [← Functor.map_comp_apply, ← op_comp, lift_snd_assoc, lift_snd, op_id, M.obj.map_id,
+    map_zero] at this
 
 /-- Every morphism from the light condensed module of a real topological vector space to a light
 solid module is zero. -/

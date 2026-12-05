@@ -60,4 +60,13 @@ lemma whiskerRight_prodMk (f : X ⟶ Z) (x : X) (y : Y) :
     (f ▷ Y) (prodMk x y) = prodMk (f x) y := by
   rfl
 
+/-- Morphisms out of a triple product of light profinite sets agree if they agree at every
+point. -/
+lemma hom_ext₃ {A B C W : LightProfinite.{u}} {f g : A ⊗ (B ⊗ C) ⟶ W}
+    (h : ∀ a b c, f (prodMk a (prodMk b c)) = g (prodMk a (prodMk b c))) : f = g := by
+  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
+  induction p using prodMk_induction with | h a p
+  induction p using prodMk_induction with | h b c
+  exact h a b c
+
 end LightProfinite

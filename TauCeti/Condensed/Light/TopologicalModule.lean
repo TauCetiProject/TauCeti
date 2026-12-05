@@ -9,6 +9,7 @@ public import Mathlib.Condensed.Light.Module
 public import Mathlib.Condensed.Light.TopComparison
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Topology.Category.LightProfinite.Cartesian
 
 /-!
 # The light condensed module of a topological module
@@ -24,7 +25,7 @@ public section
 
 universe u
 
-open CategoryTheory Opposite
+open CategoryTheory MonoidalCategory Opposite
 
 namespace TauCeti
 
@@ -62,5 +63,18 @@ lemma lightCondModOfTopSectionsEquiv_map_apply {S T : LightProfinite.{u}} (f : S
     lightCondModOfTopSectionsEquiv R E S ((lightCondModOfTop R E).obj.map f.op φ) x =
       lightCondModOfTopSectionsEquiv R E T φ (f x) := by
   rfl
+
+/-- Sections of `lightCondModOfTop R E` on a triple product agree if they agree at every point. -/
+lemma lightCondModOfTop_sections_ext₃ {A B C : LightProfinite.{u}}
+    {x y : (lightCondModOfTop R E).obj.obj (op (A ⊗ (B ⊗ C)))}
+    (h : ∀ a b c, lightCondModOfTopSectionsEquiv R E _ x (LightProfinite.prodMk a
+      (LightProfinite.prodMk b c)) =
+        lightCondModOfTopSectionsEquiv R E _ y (LightProfinite.prodMk a
+          (LightProfinite.prodMk b c))) : x = y := by
+  apply (lightCondModOfTopSectionsEquiv R E _).injective
+  refine ContinuousMap.ext fun p ↦ ?_
+  induction p using LightProfinite.prodMk_induction with | h a p
+  induction p using LightProfinite.prodMk_induction with | h b c
+  exact h a b c
 
 end TauCeti
