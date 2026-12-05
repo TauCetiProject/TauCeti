@@ -72,14 +72,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 bounds `L` on the Lebesgue norm of `f` and `M` on its mean oscillation constant below the scale
 `ρ`, the precise representative of `f` for `μ.restrict Ω` agrees on `Ω` with an element of
 `C^{0,α}(closure Ω)` of norm at most `a L + D M ρ^α + 2 · 2^α (D M + a L ρ^(-α))`, where
-`a = (c ρⁿ μ(B(0, 1)))^(-1/p)` and `D = 2ⁿ / (c (1 - 2^(-α)))` (the caller supplies `0 ≤ D`): the
-first two terms bound its supremum and the last its Hölder constant. -/
+`a = (c ρⁿ μ(B(0, 1)))^(-1/p)` and `D = 2ⁿ / (c (1 - 2^(-α)))`: the first two terms bound its
+supremum and the last its Hölder constant. -/
 private lemma exists_holderSpace_eq_preciseRepresentative_and_norm_le [CompleteSpace F]
     {α : ℝ≥0} {ρ L M : ℝ} (hα : 0 < α) (hp : 1 ≤ p) (hc : 0 < c) (hρ : 0 < ρ)
     (hdens : ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → r ≤ ρ →
       (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω))
     (hf : LocallyIntegrable f (μ.restrict Ω)) (hL0 : 0 ≤ L) (hM0 : 0 ≤ M)
-    (hD : (0 : ℝ) ≤ 2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ)))))
     (hL : eLpNorm f (ENNReal.ofReal p) (μ.restrict Ω) ≤ ENNReal.ofReal L)
     (hosc : ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → r ≤ ρ →
       ⨍ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ ∂μ.restrict Ω ≤
@@ -94,6 +93,7 @@ private lemma exists_holderSpace_eq_preciseRepresentative_and_norm_le [CompleteS
   set a : ℝ := (c * ρ ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1)) ^ (-p⁻¹)
   set D : ℝ := 2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ))))
   have ha : 0 ≤ a := Real.rpow_nonneg (by positivity) _
+  have hD : 0 ≤ D := two_pow_div_mul_one_sub_two_rpow_neg_nonneg (NNReal.coe_pos.2 hα)
   have hfρ : ∀ x, IntegrableOn f (closedBall x ρ) (μ.restrict Ω) := fun x ↦
     hf.integrableOn_isCompact (isCompact_closedBall x ρ)
   -- The Lebesgue norm bounds the averages over the balls of radius `ρ`.
@@ -146,9 +146,7 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormP
   set C₁ : ℝ := a * (1 + 2 * 2 ^ (α : ℝ) * ρ ^ (-(α : ℝ)))
   set C₂ : ℝ := b * D * (ρ ^ (α : ℝ) + 2 * 2 ^ (α : ℝ))
   have hω : 0 < ω := measureReal_closedBall_pos μ 0 one_pos
-  have hD : 0 ≤ D := div_nonneg (by positivity)
-    (mul_nonneg c.property (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos one_le_two
-      (neg_nonpos.2 (NNReal.coe_nonneg α)))))
+  have hD : 0 ≤ D := two_pow_div_mul_one_sub_two_rpow_neg_nonneg (NNReal.coe_pos.2 hα)
   have hC₁ : 0 ≤ C₁ := by positivity
   have hC₂ : 0 ≤ C₂ := by positivity
   refine ⟨Real.toNNReal (C₁ + C₂), fun f hf hfin ↦ ?_⟩
@@ -165,7 +163,7 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormP
     rw [Real.div_rpow Mp.coe_nonneg (by positivity), div_eq_mul_inv, mul_comm,
       ← Real.rpow_neg (by positivity)]
   obtain ⟨g, hg, hgS⟩ := exists_holderSpace_eq_preciseRepresentative_and_norm_le
-    (M := ((Mp : ℝ) / (c * ω)) ^ p⁻¹) hα hp hc hρ hdens hloc hL0 (by positivity) hD hL.le
+    (M := ((Mp : ℝ) / (c * ω)) ^ p⁻¹) hα hp hc hρ hdens hloc hL0 (by positivity) hL.le
     fun x hx r hr hrρ ↦ setAverage_norm_sub_le_of_campanatoSeminormPow_le hp hc
       (ENNReal.coe_toNNReal hfin).ge hx hr (hdens x hx r hr hrρ)
   refine ⟨g, ?_, ?_⟩

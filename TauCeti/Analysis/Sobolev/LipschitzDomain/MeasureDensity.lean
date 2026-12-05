@@ -27,8 +27,9 @@ estimates up to the boundary that average over the sets `B(x, r) ∩ Ω`. In par
 characterization of Hölder continuity, proved in `TauCeti.MeasureTheory.Function.Campanato` on sets
 with the measure density property, holds on every bounded Lipschitz domain: for `p ≥ 1` and
 `α > 0`, a locally integrable function on `Ω` agrees almost everywhere with an `α`-Hölder function
-on `Ω` exactly when it lies in the Campanato space `𝓛^{p, n + p α}(Ω)`, where `n` is the dimension,
-and on `Lᵖ(Ω)` the Campanato norm `‖f‖_{Lᵖ(Ω)} + [f]_{p, n + p α}` is equivalent to the norm of the
+on `Ω` exactly when it lies in the Campanato space `𝓛^{p, n + p α}(Ω)`, where `n` is the dimension.
+By the norm bounds of `TauCeti.MeasureTheory.Function.Campanato.HolderSpace`, on `Lᵖ(Ω)` the
+Campanato norm `‖f‖_{Lᵖ(Ω)} + [f]_{p, n + p α}` is moreover equivalent to the norm of the
 continuous representative in the bounded Hölder space `C^{0,α}(closure Ω)`.
 
 The exterior `(closure Ω)ᶜ` of a Lipschitz domain is again a Lipschitz domain with the same

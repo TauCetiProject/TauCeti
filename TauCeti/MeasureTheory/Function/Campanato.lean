@@ -121,6 +121,8 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   on a set with density bounded below in the balls around `x`.
 * `holderOnWith_preciseRepresentative_of_setAverage_norm_sub_le`: the Hölder bound on a set, from
   mean oscillation bounds at scales below a fixed radius and a bound on the averages at that radius.
+* `two_pow_div_mul_one_sub_two_rpow_neg_nonneg`: the constant `2ⁿ / (c (1 - 2^(-α)))` of
+  Campanato's estimates is nonnegative.
 * `holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le`: **Campanato's
   theorem** on a domain with the measure density property.
 * `holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le_of_norm_le`: the Hölder
@@ -265,6 +267,11 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- For `α > 0`, `1 - 2^(-α)` is positive: the dyadic series of ratio `2^(-α)` converges. -/
 private lemma one_sub_two_rpow_neg_pos (hα : 0 < α) : 0 < 1 - (2 : ℝ) ^ (-α) :=
   sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα))
+
+/-- For `α > 0` the constant `2ⁿ / (c (1 - 2^(-α)))` of Campanato's estimates is nonnegative. -/
+lemma two_pow_div_mul_one_sub_two_rpow_neg_nonneg {n : ℕ} (hα : 0 < α) :
+    0 ≤ (2 : ℝ) ^ n / (c * (1 - 2 ^ (-α))) :=
+  div_nonneg (by positivity) (mul_nonneg c.property (one_sub_two_rpow_neg_pos hα).le)
 
 /-- Comparing the averages over `closedBall y ε ⊆ closedBall x r` for `r ≤ 2 ε` costs at most
 `2ⁿ / c` times the mean oscillation on `closedBall x r`, all with respect to `μ.restrict Ω`, if
@@ -540,8 +547,7 @@ theorem holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le {�
       (preciseRepresentative (μ.restrict Ω) f) Ω := by
   have hα' : (0 : ℝ) < α := hα
   have hC : (0 : ℝ) ≤ 2 * 2 ^ (α : ℝ) * (2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ))))) :=
-    mul_nonneg (by positivity)
-      (div_nonneg (by positivity) (mul_nonneg c.property (one_sub_two_rpow_neg_pos hα').le))
+    mul_nonneg (by positivity) (two_pow_div_mul_one_sub_two_rpow_neg_nonneg hα')
   refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
   -- Every radius up to `2 dist x y` is at most twice the diameter of `Ω`.
   have hdiam : ∀ r : ℝ, r ≤ 2 * dist x y → ENNReal.ofReal r ≤ 2 * ediam Ω := fun r hr ↦
@@ -580,8 +586,7 @@ theorem holderOnWith_preciseRepresentative_restrict_of_setAverage_norm_sub_le_of
       (preciseRepresentative (μ.restrict Ω) f) S := by
   have hα' : (0 : ℝ) < α := hα
   set C : ℝ := 2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ))))
-  have hC : 0 ≤ C :=
-    div_nonneg (by positivity) (mul_nonneg c.property (one_sub_two_rpow_neg_pos hα').le)
+  have hC : 0 ≤ C := two_pow_div_mul_one_sub_two_rpow_neg_nonneg hα'
   refine HolderOnWith.of_dist_le fun x hx y hy => ?_
   have hB : 0 ≤ B := (norm_nonneg _).trans (havg x hx)
   -- The mean oscillation on `closedBall x ρ` is nonnegative, so `M ≥ 0`.
