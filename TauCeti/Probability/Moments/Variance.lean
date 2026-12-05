@@ -81,6 +81,8 @@ measure is a probability measure) tends to zero in measure when the variances te
   function centred at its integral under a probability measure has `∑ x, μ {x} (X x - ∫ X dμ) = 0`.
 * `TauCeti.variance_le_mul_variance_of_measureReal_le`: on a finite space, `μ {x} ≤ c ν {x}` for
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
+* `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
+  `μ s (1 - μ s)` under a probability measure.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -387,6 +389,19 @@ theorem variance_le_mul_variance_of_measureReal_le {Ω : Type*} [Finite Ω] [Mea
         exact Finset.sum_le_sum fun x _ => by
           simpa only [smul_eq_mul, mul_assoc] using
             mul_le_mul_of_nonneg_right (h x) (sq_nonneg (X x - m))
+
+/-- The indicator of a measurable set `s` has variance `μ s (1 - μ s)` under a probability
+measure `μ`. -/
+theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {s : Set Ω} (hs : MeasurableSet s) :
+    variance (s.indicator 1) μ = μ.real s * (1 - μ.real s) := by
+  have hsq : s.indicator (1 : Ω → ℝ) ^ 2 = s.indicator 1 := by
+    ext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  have hX : MemLp (s.indicator (1 : Ω → ℝ)) 2 μ :=
+    (memLp_const (1 : ℝ)).indicator hs.nullMeasurableSet
+  rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
+  ring
 
 section EVarianceNeTop
 
