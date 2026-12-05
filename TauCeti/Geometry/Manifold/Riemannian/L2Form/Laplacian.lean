@@ -163,12 +163,8 @@ theorem toL2Form_mem_graph_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
   · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
     exact ⟨_, weakExtDeriv_toL2Form o hkl α (toL2Form_mem_domain_weakExtDeriv o hkl α)⟩
   · -- The adjoint of the weak exterior derivative extends `d*` on compactly supported smooth forms.
-    have hle : toL2Operator (codifferential o hkl) ≤ (weakExtDeriv o hkl)† := by
-      rw [weakExtDeriv_def]
-      exact (LinearPMap.adjoint_isFormalAdjoint
-        (dense_domain_toL2Operator (codifferential o hkl))).le_adjoint
-        (by rw [← weakExtDeriv_def]; exact dense_domain_weakExtDeriv o hkl)
-    exact LinearPMap.le_graph_iff.2 hle ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
+    exact LinearPMap.le_graph_iff.2 (toL2Operator_codifferential_le_adjoint_weakExtDeriv o hkl)
+      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
   · rw [← map_add]
     congr 1
     ext1
