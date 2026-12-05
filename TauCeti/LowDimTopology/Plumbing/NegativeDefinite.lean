@@ -55,6 +55,8 @@ computations.
   matrix is injective, so the lattice embeds along the form.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.det_intersectionMatrix_ne_zero`: the intersection
   matrix has nonzero determinant.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.mulVec_map_intCast_injective`: over a field of
+  characteristic zero, multiplication by the intersection matrix is still injective.
 * `TauCeti.PlumbingGraph.sq_intersectionForm_le`: Cauchy--Schwarz for the intersection form.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_le_intersectionForm_self`: only
   finitely many lattice points have self-pairing above a fixed bound.
@@ -155,6 +157,16 @@ theorem IsNegativeDefinite.det_intersectionMatrix_ne_zero (h : P.IsNegativeDefin
   rw [Matrix.det_neg] at hpos
   intro h0
   simp [h0] at hpos
+
+/-- Over a field of characteristic zero the intersection matrix of a negative-definite plumbing is
+still injective, since its determinant is a nonzero integer. A rational cycle on the spheres is
+therefore determined by its intersection numbers with them. -/
+theorem IsNegativeDefinite.mulVec_map_intCast_injective {K : Type*} [Field K] [CharZero K]
+    (h : P.IsNegativeDefinite) :
+    Function.Injective (P.intersectionMatrix.map (Int.cast : ℤ → K)).mulVec := by
+  rw [Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
+    ← Int.cast_det]
+  exact_mod_cast h.det_intersectionMatrix_ne_zero
 
 /-- Cauchy--Schwarz for the intersection form: on a plumbing whose self-pairing is everywhere
 nonpositive, the square of a pairing is at most the product of the two self-pairings.
