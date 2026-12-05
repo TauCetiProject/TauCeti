@@ -18,8 +18,8 @@ eigenvalue) `θ₁` is at most `2`:
 * `θ₁ < 2` exactly when the graph is a simply-laced Dynkin diagram `A_n`, `D_n`, `E₆`, `E₇`
   or `E₈`;
 * `θ₁ = 2` exactly when the graph is the graph of a valid affine simply-laced diagram other than
-  `Ã₁`: a cycle `Ã_n` with `n ≥ 2`, a tree `D̃_n` with `n ≥ 4`, or `Ẽ₆`, `Ẽ₇`, `Ẽ₈`. The diagram
-  is then unique.
+  affine `A₁`: a cycle of affine type `A_n` with `n ≥ 2`, a tree of affine type `D_n` with
+  `n ≥ 4`, or one of the affine types `E₆`, `E₇`, `E₈`. The diagram is then unique.
 
 Equivalently, for a connected graph, `θ₁ = 2` exactly when there is a nonzero natural weight `a`
 on the vertices with `∑_{j ∼ i} a j = 2 a i` at every vertex.
@@ -78,8 +78,9 @@ theorem Connected.largestEigenvalue_eq_two_iff_exists_nat (hG : G.Connected) :
     hG.preconnected.exists_sum_eq_two_mul_iff_posSemidef_and_det_eq_zero ℝ]
 
 /-- **Smith's theorem, part two.** A connected finite simple graph has index `θ₁ = 2` exactly when
-it is isomorphic to the graph of a valid graphical affine type, which is then unique: a cycle
-`Ã_n` with `n ≥ 2`, a tree `D̃_n` with `n ≥ 4`, or one of `Ẽ₆`, `Ẽ₇` and `Ẽ₈`. -/
+it is isomorphic to the graph of a valid graphical affine type, which is then unique: a cycle of
+affine type `A_n` with `n ≥ 2`, a tree of affine type `D_n` with `n ≥ 4`, or one of the affine
+types `E₆`, `E₇` and `E₈`. -/
 theorem Connected.largestEigenvalue_eq_two_iff (hG : G.Connected) :
     G.largestEigenvalue = 2 ↔
       ∃! t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧ Nonempty (G ≃g t.graph) := by
