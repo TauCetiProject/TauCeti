@@ -51,9 +51,8 @@ variable {K : Type u} {L : Type u'} [Field K] [NumberField K] [Field L] [NumberF
 /-- **The degree under base change**: `deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)`. -/
 @[simp]
 theorem degree_baseChange : (Ē.baseChange (L := L)).degree = Module.finrank K L * Ē.degree := by
-  have hE : Module.finrank L (L ⊗[𝓞 L] Ē.det.baseChange (L := L)) = 1 := by
-    rw [← rank_eq_finrank_tensorProduct, rank_baseChange, rank_det]
-  rw [degree_def, degree_def, ← Ē.isometryEquivDetBaseChange.lineDegree_eq hE]
+  rw [(Ē.baseChange (L := L)).degree_eq_lineDegree_of_isometryEquiv
+    Ē.isometryEquivDetBaseChange.symm, degree_def]
   exact Ē.det.metric.lineDegree_baseChange
 
 /-- **The normalized degree is invariant under base change**:
