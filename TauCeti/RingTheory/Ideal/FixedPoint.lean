@@ -230,13 +230,13 @@ end BaseChange
 section ActionCongruence
 
 /-- Bounded-denominator congruence transfer for `MulSemiringAction.fixedPointIdeal G B`. -/
-theorem pow_two_mul_smul_sub_mem_fixedPointIdeal {G B M : Type*} [Monoid G] [CommRing B]
+theorem pow_two_mul_smul_sub_mem_fixedPointIdeal_smul_top {G B M : Type*} [Monoid G] [CommRing B]
     [MulSemiringAction G B] [AddCommGroup M] [Module B M] [DistribMulAction G M]
     [SMulDistribClass G B M] (g : G) {E : B} {m : ℕ} {x s : M}
     (hE : g • E ∣ E) (hx : E ^ m • x = s)
     (hs : g • s - s ∈ fixedPointIdeal G B • (⊤ : Submodule B M)) :
     E ^ (2 * m) • (g • x - x) ∈ fixedPointIdeal G B • (⊤ : Submodule B M) :=
-  TauCeti.pow_two_mul_smul_sub_mem_ideal g hE (smul_sub_mem_fixedPointIdeal g E) hx hs
+  TauCeti.pow_two_mul_smul_sub_mem_smul_top g hE (smul_sub_mem_fixedPointIdeal g E) hx hs
 
 end ActionCongruence
 

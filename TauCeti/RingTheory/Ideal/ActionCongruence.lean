@@ -19,14 +19,14 @@ Ideal, principal-span, and `MulSemiringAction` specializations of bounded-denomi
 transfer (built on `TauCeti.Algebra.Module.LinearMap.ActionCongruence`), together with
 unit-denominator congruence descent:
 
-* `LinearMap.pow_two_mul_smul_map_sub_mem_ideal`: specialization of
+* `LinearMap.pow_two_mul_smul_map_sub_mem_smul_top`: specialization of
   `LinearMap.pow_two_mul_smul_map_sub_mem` to `I • ⊤`.
 * `RingHom.pow_two_mul_smul_map_sub_mem_span_singleton`: transfer of principal-span congruences
   across `E ^ m • x = algebraMap B K s` for an algebra-compatible ring endomorphism.
 * `TauCeti.map_sub_mem_of_unit_mul_sub_mem`, `TauCeti.dvd_map_sub_of_unit_mul_sub`: descent of
   `φ y - y ∈ I` and `z ∣ φ y - y` across a `φ`-fixed unit `u` with `u * y - w ∈ I` (respectively
   `z ∣ u * y - w`).
-* `TauCeti.pow_two_mul_smul_sub_mem_ideal`, `TauCeti.pow_two_mul_smul_sub_mem_span_singleton`,
+* `TauCeti.pow_two_mul_smul_sub_mem_smul_top`, `TauCeti.pow_two_mul_smul_sub_mem_span_singleton`,
   `TauCeti.dvd_smul_sub_of_unit_mul_sub`: `MulSemiringAction` specializations.
 
 ## Provenance
@@ -44,7 +44,8 @@ namespace LinearMap
 
 /-- Power-denominator ideal congruence transfer: if `φ E ∣ E`, `φ E - E ∈ I`, `E ^ m • x = s`, and
 `ψ s - s ∈ I • ⊤`, then `E ^ (2 * m) • (ψ x - x) ∈ I • ⊤`. -/
-theorem pow_two_mul_smul_map_sub_mem_ideal {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
+theorem pow_two_mul_smul_map_sub_mem_smul_top {B M : Type*} [CommRing B] [AddCommGroup M]
+    [Module B M]
     {φ : B →+* B} (ψ : M →ₛₗ[φ] M) {I : Ideal B} {E : B} {m : ℕ} {x s : M}
     (hE : φ E ∣ E) (hEI : φ E - E ∈ I) (hx : E ^ m • x = s)
     (hs : ψ s - s ∈ I • (⊤ : Submodule B M)) :
@@ -115,8 +116,8 @@ section MulSemiringAction
 
 variable {G B : Type*} [Monoid G] [CommRing B] [MulSemiringAction G B]
 
-/-- `MulSemiringAction` version of `LinearMap.pow_two_mul_smul_map_sub_mem_ideal`. -/
-theorem pow_two_mul_smul_sub_mem_ideal {M : Type*} [AddCommGroup M] [Module B M]
+/-- `MulSemiringAction` version of `LinearMap.pow_two_mul_smul_map_sub_mem_smul_top`. -/
+theorem pow_two_mul_smul_sub_mem_smul_top {M : Type*} [AddCommGroup M] [Module B M]
     [DistribMulAction G M] [SMulDistribClass G B M] (g : G) {I : Ideal B} {E : B} {m : ℕ}
     {x s : M} (hE : g • E ∣ E) (hEI : g • E - E ∈ I) (hx : E ^ m • x = s)
     (hs : g • s - s ∈ I • (⊤ : Submodule B M)) :
