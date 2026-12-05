@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Ring.Periodic
@@ -29,7 +30,9 @@ that agrees with `f ∘ φ` along a line `{a} × γ` has every period that `φ` 
 (`Function.periodic_of_forall_comp_eq`).
 
 A function with period `c` composed with the reflection `x ↦ -x` still has period `c`
-(`Function.Periodic.comp_neg`).
+(`Function.Periodic.comp_neg`). An even function with period `2 c` is symmetric about `c`,
+`f (c - x) = f (c + x)` (`Function.Periodic.sub_eq_add_of_even`); for instance an even potential
+of period `2 c` in Hill's equation, whose solutions then reflect about `c`.
 
 The family which is a `c`-periodic function `g` at one index and zero at the others is
 `c`-periodic at every index (`Function.Periodic.piSingle_apply`).
@@ -90,6 +93,11 @@ theorem periodic_of_forall_comp_eq {γ δ ε : Type*} [Add γ] {φ : δ × γ �
 theorem Periodic.comp_neg {γ : Type*} [AddCommGroup γ] {f : γ → β} {c : γ} (h : Periodic f c) :
     Periodic (fun x ↦ f (-x)) c := by
   simpa only [zero_sub] using h.const_sub 0
+
+/-- An even function with period `2 c` is symmetric about `c`: `f (c - x) = f (c + x)`. -/
+theorem Periodic.sub_eq_add_of_even (h : Periodic f (2 * c₁)) (heven : Function.Even f) (x : α) :
+    f (c₁ - x) = f (c₁ + x) := by
+  rw [← add_sub_add_left_eq_sub c₁ x c₁, ← two_mul, h.sub_eq', heven.eq]
 
 /-- The family which is a `c`-periodic function `g` at the index `i` and zero at the other indices
 is `c`-periodic at every index. -/
