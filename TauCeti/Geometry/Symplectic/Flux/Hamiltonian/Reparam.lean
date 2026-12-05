@@ -108,6 +108,9 @@ theorem HasHamiltonian.reparam (h : Φ.HasHamiltonian σ F)
   have hcyl : (Φ.reparam ρ).cylinderMap = Φ.cylinderMap ∘ Prod.map g ρ :=
     funext fun q ↦ by simp [g, symm_timeSlice_apply]
   -- Its differential sends `∂ₜ` to `ρ'(t) ∂ₜ` and a spatial vector `(v, 0)` to `(dg v, 0)`.
+  -- After `mfderiv_prodMap`, both are compared componentwise with `Prod.ext`: the tangent space of
+  -- `M × unitInterval` is the product of the tangent spaces, with componentwise scalar
+  -- multiplication, and `ContinuousLinearMap.prodMap` acts componentwise, all by definition.
   have hD₀ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map g ρ) (x, t)
       (((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) : TangentSpace (J.prod (𝓡∂ 1)) (x, t)) =
         c t • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (ρ t))) :
