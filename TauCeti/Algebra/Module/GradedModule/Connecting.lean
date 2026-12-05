@@ -25,7 +25,7 @@ homogeneous of degree `c - a - b`.
 For complexes with differentials of degree `-1` and maps `f`, `π` of degree `0` this is the usual
 statement that the connecting map lowers degrees by one. Allowing `f` and `π` to have nonzero
 degrees covers the Bockstein sequence of multiplication by a homogeneous element of nonzero degree,
-in which the connecting map moves degrees by the degree of that element minus one. The lift is
+in which the connecting map moves degrees by minus one minus the degree of that element. The lift is
 stated on elements, so that it also applies to connecting maps characterized only by their values
 on classes, such as those of `TauCeti.LowDimTopology.Heegaard.Flavor.LongExactSequence`.
 
