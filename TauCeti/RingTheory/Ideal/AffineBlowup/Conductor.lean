@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Conductor
 import TauCeti.RingTheory.Ideal.Colon
@@ -19,12 +20,24 @@ proves equality using Mathlib's colon API and the single-denominator formula
 The conductor is the maximal ideal in the nonprincipal nodal case by
 `Ideal.conductor_affineBlowup_eq_of_isMaximal`.
 
+Without a nonzerodivisor hypothesis, `I² ⊆ (a)I` still puts `I` inside the conductor
+(`Ideal.le_conductor_affineBlowup_of_sq_le`). For a two-generated maximal ideal `𝔪 = (a, b)` of a
+local ring with `b² ∈ a𝔪`, the conductor of `A[𝔪/a]` is therefore `𝔪` as soon as the closed
+fibre of the chart has rank greater than one (`Ideal.conductor_affineBlowup_eq_maximalIdeal`);
+this is the form in which the local structure of a node supplies its hypotheses.
+
 See the Stacks Project, Tags 052P (blowup algebras) and 0C46 (nodal curves).
+
+The two results without a nonzerodivisor hypothesis are adapted from
+[QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/RingTheory/Ideal/AffineBlowup/Conductor.lean
 -/
 
 public section
 
-open TauCeti.Localization
+open TauCeti.Localization IsLocalRing
+open scoped TensorProduct
 
 namespace Ideal
 
@@ -79,5 +92,65 @@ theorem conductor_affineBlowup_eq_of_isMaximal [I.IsMaximal] (ha₀ : a ∈ nonZ
   refine (‹I.IsMaximal›.eq_of_le htop ?_).symm
   rw [Ideal.le_colon_iff, ← pow_two]
   exact hI.trans Ideal.mul_le_left
+
+/-- If `I² ⊆ (a)I` for some `a ∈ I`, then `I` lies in the conductor of the chart `A[I/a]`: no
+nonzerodivisor hypothesis on `a` is needed. -/
+theorem le_conductor_affineBlowup_of_sq_le (ha : a ∈ I) (hI : I ^ 2 ≤ span {a} * I) :
+    I ≤ TauCeti.Algebra.conductor A (I.affineBlowup a S) := by
+  have hpow (n : ℕ) : I * I ^ n ≤ span {a ^ n} * I := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      calc
+        I * I ^ (n + 1) = I ^ 2 * I ^ n := by rw [pow_succ', pow_two, mul_assoc]
+        _ ≤ (span {a} * I) * I ^ n := Ideal.mul_mono_left hI
+        _ ≤ span {a} * (span {a ^ n} * I) := by
+          rw [mul_assoc]
+          exact Ideal.mul_mono_right ih
+        _ = span {a ^ (n + 1)} * I := by
+          rw [← mul_assoc, span_singleton_mul_span_singleton, pow_succ']
+  intro x hx
+  refine TauCeti.Algebra.mem_conductor_iff.mpr fun b ↦ ?_
+  obtain ⟨n, y, hy, hby⟩ := (mem_affineBlowup_iff ha).mp b.property
+  obtain ⟨z, -, hz⟩ := mem_span_singleton_mul.mp (hpow n (mul_mem_mul hx hy))
+  refine ⟨z, Subtype.ext ?_⟩
+  simp only [Subalgebra.coe_mul, Subalgebra.coe_algebraMap]
+  -- cancel the chart denominator `a ^ n`, a unit of the localization
+  apply ((IsLocalization.Away.algebraMap_isUnit (S := S) a).pow n).mul_left_cancel
+  rw [← map_pow, ← map_mul, hz, map_mul, map_pow, mul_left_comm, hby]
+
+/-- **The conductor of the blowup chart of a node.** Let `𝔪 = (a, b)` be the maximal ideal of a
+local ring `R` with `b² ∈ a𝔪`. If the closed fibre `κ ⊗ R[𝔪/a]` of the chart has rank greater
+than one over the residue field `κ`, then the conductor of `R → R[𝔪/a]` is `𝔪`. -/
+theorem conductor_affineBlowup_eq_maximalIdeal {R : Type*} [CommRing R] [IsLocalRing R]
+    {a b : R} (hI : span {a, b} = maximalIdeal R)
+    (hb : b ^ 2 ∈ span {a} * maximalIdeal R)
+    (hr : 1 < Module.finrank (IsLocalRing.ResidueField R)
+      (IsLocalRing.ResidueField R ⊗[R] (maximalIdeal R).affineBlowup a (Localization.Away a))) :
+    TauCeti.Algebra.conductor R ((maximalIdeal R).affineBlowup a (Localization.Away a)) =
+      maximalIdeal R := by
+  have ha : a ∈ maximalIdeal R := hI ▸ subset_span (Set.mem_insert a _)
+  have hsq : maximalIdeal R ^ 2 ≤ span {a} * maximalIdeal R := by
+    rw [pow_two, ← hI, span_mul_span, span_le]
+    rintro _ ⟨v, hv, w, hw, rfl⟩
+    rw [hI]
+    have ha' : a ∈ (span {a} : Ideal R) := mem_span_singleton_self a
+    have hbm : b ∈ maximalIdeal R := hI ▸ subset_span (by simp)
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv hw
+    dsimp only
+    rcases hv with hv | hv <;> rcases hw with hw | hw <;> rw [hv, hw]
+    · exact mul_mem_mul ha' ha
+    · exact mul_mem_mul ha' hbm
+    · exact mul_comm a b ▸ mul_mem_mul ha' hbm
+    · exact pow_two b ▸ hb
+  refine le_antisymm (le_maximalIdeal fun h ↦ ?_) (le_conductor_affineBlowup_of_sq_le ha hsq)
+  -- a surjective chart map would make the closed fibre a quotient of the residue field
+  let κ := IsLocalRing.ResidueField R
+  have hs := TauCeti.Algebra.conductor_eq_top_iff.mp h
+  have hf := LinearMap.finrank_le_finrank_of_surjective
+    (f := (Algebra.TensorProduct.includeLeft : κ →ₐ[κ] κ ⊗[R] _).toLinearMap)
+    (Algebra.TensorProduct.includeLeft_surjective κ κ hs)
+  rw [Module.finrank_self] at hf
+  exact (not_lt_of_ge hf) hr
 
 end Ideal
