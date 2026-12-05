@@ -34,11 +34,12 @@ noncomputable section
 universe u v
 
 variable {K : Type u} {V : Type v} [Field K] [NeZero (2 : K)]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  [AddCommGroup V] [Module K V]
 
 /-- Inside a regular subspace `U` of dimension at least two, a special orthogonal transformation
 carries any vector of `U` to any other of the same nonzero norm while fixing the orthogonal
-complement of `U` pointwise. The ambient form need not be nondegenerate. -/
+complement of `U` pointwise. The ambient form need not be nondegenerate, and the ambient space need
+not be finite-dimensional. -/
 theorem exists_specialOrthogonal_map_eq_of_nondegenerate_restrict (Q : QuadraticForm K V)
     {U : Submodule K V} (hU : (Q.restrict U).Nondegenerate) (hrank : 2 ≤ finrank K U) {x y : V}
     (hx : x ∈ U) (hy : y ∈ U) (hxy : Q x = Q y) (hy0 : Q y ≠ 0) :
@@ -48,29 +49,42 @@ theorem exists_specialOrthogonal_map_eq_of_nondegenerate_restrict (Q : Quadratic
   have hfix {u : V} (hu : u ∈ U) [Invertible (Q u)] {v : V}
       (hv : v ∈ LinearMap.BilinForm.orthogonal Q.polarBilin U) : reflection Q u v = v :=
     reflection_apply_of_polar_eq_zero Q u (hv u hu)
+  -- A pair of reflections has determinant one: by `reflectionPairSpecialOrthogonal` when `V` is
+  -- finite-dimensional, and by Mathlib's convention that `det = 1` otherwise.
+  have hpair (u w : V) [Invertible (Q u)] [Invertible (Q w)] : ∃ g : specialOrthogonalGroup Q,
+      ∀ v, (g : V ≃ₗ[K] V) v = reflection Q u (reflection Q w v) := by
+    by_cases hV : FiniteDimensional K V
+    · exact ⟨reflectionPairSpecialOrthogonal Q u w,
+        fun v ↦ reflectionPairSpecialOrthogonal_apply Q u w v⟩
+    · refine ⟨⟨(reflectionOrthogonal Q u : V ≃ₗ[K] V) * reflectionOrthogonal Q w,
+        mem_specialOrthogonalGroup_iff.mpr ⟨(orthogonalGroup Q).mul_mem
+          (reflectionOrthogonal Q u).property (reflectionOrthogonal Q w).property,
+          Units.ext <| (LinearEquiv.coe_det _).trans
+            (LinearMap.det_eq_one_of_not_module_finite hV _)⟩⟩, fun v ↦ ?_⟩
+      simp only [mul_apply_eq_comp, coe_reflectionOrthogonal]
   rcases isUnit_sub_or_add_of_map_eq Q x y hxy hy0 with hsub | hadd
   · let _ : Invertible (Q (x - y)) := hsub.invertible
     obtain ⟨z, hzy, hzQ⟩ :=
       exists_orthogonal_anisotropic (Q.restrict U) hU hrank (y := ⟨y, hy⟩) hy0
     let _ : Invertible (Q z) := (isUnit_iff_ne_zero.mpr hzQ).invertible
-    refine ⟨reflectionPairSpecialOrthogonal Q z (x - y), ?_, fun v hv ↦ ?_⟩
-    · rw [reflectionPairSpecialOrthogonal_apply, reflection_sub_apply_eq_of_map_eq Q x y hxy]
+    obtain ⟨g, hg⟩ := hpair z (x - y)
+    refine ⟨g, ?_, fun v hv ↦ ?_⟩
+    · rw [hg, reflection_sub_apply_eq_of_map_eq Q x y hxy]
       exact reflection_apply_of_isOrtho Q z (by simpa [isOrtho_def] using hzy)
-    · rw [reflectionPairSpecialOrthogonal_apply, hfix (U.sub_mem hx hy) hv, hfix z.property hv]
+    · rw [hg, hfix (U.sub_mem hx hy) hv, hfix z.property hv]
   · let _ : Invertible (Q (x + y)) := hadd.invertible
     let _ : Invertible (Q y) := (isUnit_iff_ne_zero.mpr hy0).invertible
-    refine ⟨reflectionPairSpecialOrthogonal Q y (x + y), ?_, fun v hv ↦ ?_⟩
-    · rw [reflectionPairSpecialOrthogonal_apply, reflection_add_apply_eq_neg_of_map_eq Q x y hxy]
+    obtain ⟨g, hg⟩ := hpair y (x + y)
+    refine ⟨g, ?_, fun v hv ↦ ?_⟩
+    · rw [hg, reflection_add_apply_eq_neg_of_map_eq Q x y hxy]
       simp
-    · rw [reflectionPairSpecialOrthogonal_apply, hfix (U.add_mem hx hy) hv, hfix hy hv]
+    · rw [hg, hfix (U.add_mem hx hy) hv, hfix hy hv]
 
-omit [FiniteDimensional K V] in
 /-- A nondegenerate special orthogonal group acts transitively on every nonzero quadratic level
 set when the quadratic space has dimension at least two. -/
 theorem exists_specialOrthogonal_map_eq_of_nondegenerate (Q : QuadraticForm K V)
     (hQ : Q.Nondegenerate) (hrank : 2 ≤ finrank K V) {x y : V} (hxy : Q x = Q y)
     (hy : Q y ≠ 0) : ∃ g : specialOrthogonalGroup Q, (g : V ≃ₗ[K] V) x = y := by
-  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
   -- Apply the relative form to the whole space, viewed as the subspace `⊤`; `Q.restrict ⊤`
   -- evaluates `Q` at the underlying vector, so `Submodule.topEquiv` is an isometry.
   have hU : (Q.restrict ⊤).Nondegenerate :=

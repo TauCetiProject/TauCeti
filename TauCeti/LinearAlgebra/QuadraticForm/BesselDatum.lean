@@ -492,8 +492,9 @@ theorem exists_specialOrthogonal_apply_w_eq_add_smul [FiniteDimensional K V]
       QuadraticForm.linearIndependent_pair_of_polar_eq_one hQx
         (by rw [QuadraticMap.map_smul, hQy, smul_zero])
         (by simp [polar_eq_two_nsmul_associated, hxy])
-    have h2 := Submodule.finrank_mono (Submodule.span_le.mpr (show Set.range ![x, (⅟2 : K) • y] ⊆
-      D.middleSpace by simp [Set.insert_subset_iff, hx, D.middleSpace.smul_mem _ hy]))
+    have hle : Submodule.span K (Set.range ![x, (⅟2 : K) • y]) ≤ D.middleSpace :=
+      Submodule.span_le.mpr (by simp [Set.insert_subset_iff, hx, D.middleSpace.smul_mem _ hy])
+    have h2 := Submodule.finrank_mono hle
     rw [finrank_span_eq_card hli, Fintype.card_fin] at h2
     have := D.finrank_middleSpace
     omega
