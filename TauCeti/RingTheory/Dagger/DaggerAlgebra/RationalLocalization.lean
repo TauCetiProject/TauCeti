@@ -36,12 +36,14 @@ seminorms: for `φ = id` on `W₁`, `g = X` and `f₁ = π` with `0 < |π| < 1`,
 `W₁`.
 
 The proof rests on weak completeness (`TauCeti.Dagger.washnitzerAlgebra.lift`) and on the
-description of the absolute values of a dagger algebra through its affinoid completion. If `φ g`
-is a unit and each `bᵢ = φ fᵢ · (φ g)⁻¹` has supremum seminorm at most `1`, the homomorphism
-`A ⊗†_K K⟨X⟩† → C` given by `φ` and by `Xᵢ ↦ bᵢ` kills every `g Xᵢ - fᵢ`. Conversely, `φ g` becomes
-a unit and the image of `Xᵢ` is forced to be `bᵢ`, an element of supremum seminorm at most `1`. The
-pointwise condition is equivalent: since `g, f₁, …, fₘ` have no common zero, it forces `φ g` to
-vanish nowhere, hence to be a unit of `C`, and `|bᵢ(y)| = |φ fᵢ(y)| / |φ g(y)|`.
+absolute values at classical points being spectral norms on the residue fields, which are finite
+over `K` (`TauCeti.Dagger.IsDaggerAlgebra.isAlgebraic_quotient`, `MaximalSpectrum.pointNorm_mul`
+and the related lemmas in `TauCeti.RingTheory.Affinoid.SupSeminorm`). If `φ g` is a unit and
+each `bᵢ = φ fᵢ · (φ g)⁻¹` has supremum seminorm at most `1`, the homomorphism
+`A ⊗†_K K⟨X⟩† → C` given by `φ` and by `Xᵢ ↦ bᵢ` kills every `g Xᵢ - fᵢ`. Conversely, `φ g`
+becomes a unit and the image of `Xᵢ` is forced to be `bᵢ`, an element of supremum seminorm at
+most `1`. The pointwise condition is equivalent: since `g, f₁, …, fₘ` have no common zero, it
+forces `φ g` to vanish nowhere, hence to be a unit of `C`, and `|bᵢ(y)| = |φ fᵢ(y)| / |φ g(y)|`.
 
 ## Main definitions
 
@@ -297,12 +299,12 @@ theorem existsUnique_algHom_iff_forall_pointNorm_le (h : Ideal.span (insert g (S
   · exact (IsDaggerAlgebra.supSeminorm_mul_inverse_le_one_iff (K := K) hg).mp (hb i) y
   -- At a zero `y` of `φ g`, every `φ fᵢ` vanishes too, so `φ` would map the unit ideal into `y`.
   have hg : IsUnit (φ g) := by
-    refine (IsDaggerAlgebra.isUnit_iff_forall_pointNorm_ne_zero (K := K)).mpr fun y hy ↦ ?_
+    refine (isUnit_iff_forall_pointNorm_ne_zero (K := K)).mpr fun y hy ↦ ?_
     have hmem : Ideal.map φ (Ideal.span (insert g (Set.range f))) ≤ y.asIdeal := by
       rw [Ideal.map_span, Ideal.span_le]
       rintro _ ⟨a, ha | ⟨i, rfl⟩, rfl⟩
-      · exact (IsDaggerAlgebra.pointNorm_eq_zero_iff (K := K)).mp (ha ▸ hy)
-      · exact (IsDaggerAlgebra.pointNorm_eq_zero_iff (K := K)).mp
+      · exact y.pointNorm_eq_zero_iff.mp (ha ▸ hy)
+      · exact y.pointNorm_eq_zero_iff.mp
           (le_antisymm ((hle y i).trans_eq hy) (pointNorm_nonneg _))
     rw [h, Ideal.map_top] at hmem
     exact y.isMaximal.ne_top (top_le_iff.mp hmem)
@@ -314,7 +316,7 @@ every classical point `x` of `A⟨f/g⟩†`, since `fᵢ = g · (fᵢ/g)` there
 Together with `isUnit_of`, this says that `Sp A⟨f/g⟩† → Sp A` lands in `R(f/g)`. -/
 theorem pointNorm_of_le (x : MaximalSpectrum (RationalLocalization K g f)) (i : Fin m) :
     pointNorm K x (of K g f (f i)) ≤ pointNorm K x (of K g f g) := by
-  rw [← of_mul_ratio, IsDaggerAlgebra.pointNorm_mul inferInstance]
+  rw [← of_mul_ratio, x.pointNorm_mul]
   refine mul_le_of_le_one_right (pointNorm_nonneg _) ?_
   exact (IsDaggerAlgebra.pointNorm_le_supSeminorm x _).trans
     (supSeminorm_map_ratio_le_one (AlgHom.id K _) i)
