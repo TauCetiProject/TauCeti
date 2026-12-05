@@ -485,7 +485,7 @@ theorem injective_weightedLogSpotPricingOperatorL_prod_spatialTraceL (ha : ∀ p
   intro u v h
   simp only [ContinuousLinearMap.prod_apply, Prod.mk.injEq] at h
   exact eq_of_weightedLogSpotPricingOperatorL_eq hα ha h.1 fun y ↦ by
-    simpa [spatialTraceL_apply, spatialTrace_apply] using
+    simpa [spatialTraceL_apply] using
       congrArg (fun f : CkHolderSpace 2 α ℝ ℝ ↦ f y) h.2
 
 /-- The classical spot pricing operator applied to `weightedLogSpotPrice u` at `(s, t)` equals

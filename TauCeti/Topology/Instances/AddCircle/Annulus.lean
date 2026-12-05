@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
-import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Order.Archimedean.Basic
+public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
@@ -43,6 +44,8 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.trans_stripDeck_apply_add_of_apply_add`,
   `Homeomorph.annulusHomeomorphOfLift_trans_stripDeck`: composing with a deck translation preserves
   commuting with the deck translation and does not change the induced homeomorphism.
+* `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
+  a tube lemma uniform in `x`.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -195,17 +198,24 @@ theorem snd_symm_apply_of_mapsTo_line {F : ℝ × Y ≃ₜ ℝ × Y} (hℓ : ℓ
   obtain ⟨x', hx'⟩ := surjective_fst_apply_of_apply_add hℓ hF (y := y) (by fun_prop) x
   rw [show (x, y) = F (x', y) from Prod.ext hx'.symm (hy x').symm, F.symm_apply_apply]
 
-/-- A continuous map of the strip commuting with the deck translation induces a continuous map
-of the strip quotient. -/
-private theorem continuous_lift_periodic_coe_apply {G : ℝ × Y → ℝ × Y}
-    (hG : ∀ p : ℝ × Y, G (p.1 + ℓ, p.2) = ((G p).1 + ℓ, (G p).2)) (hc : Continuous G) :
-    Continuous fun z : AddCircle ℓ × Y => (periodic_coe_apply_of_apply_add hG z.2).lift z.1 := by
-  rw [← (QuotientAddGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
-  have : (fun z : AddCircle ℓ × Y => (periodic_coe_apply_of_apply_add hG z.2).lift z.1) ∘
-      Prod.map QuotientAddGroup.mk id = Prod.map ((↑) : ℝ → AddCircle ℓ) id ∘ G := by
-    ext p <;> simp
-  rw [this]
-  exact (continuous_quotient_mk'.prodMap continuous_id).comp hc
+open Filter Topology in
+/-- **Tube lemma for maps commuting with the deck translation.** For a positive period and a
+continuous map `F` of the strip commuting with the deck translation, if the image of the horizontal
+line at height `y₀` has all its heights in an open set `U`, then so does the image of every
+horizontal line at a height close enough to `y₀`, uniformly in `x`. By periodicity
+(`Function.Periodic.exists_mem_Ico₀`) it suffices to treat `x` in the compact period `[0, ℓ]`. -/
+theorem eventually_forall_snd_apply_mem_of_apply_add {F : ℝ × Y → ℝ × Y} (hFc : Continuous F)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (hℓ : 0 < ℓ) {y₀ : Y}
+    {U : Set Y} (hU : IsOpen U) (h : ∀ x, (F (x, y₀)).2 ∈ U) :
+    ∀ᶠ y in 𝓝 y₀, ∀ x, (F (x, y)).2 ∈ U := by
+  have hgc : Continuous fun z : Y × ℝ => (F (z.2, z.1)).2 := by fun_prop
+  have hev : ∀ᶠ y in 𝓝 y₀, ∀ x ∈ Icc 0 ℓ, (F (x, y)).2 ∈ U :=
+    isCompact_Icc.eventually_forall_of_forall_eventually fun x _ =>
+      (hgc.tendsto (y₀, x)).eventually_mem (hU.mem_nhds (h x))
+  filter_upwards [hev] with y hy x
+  have hp : Function.Periodic (fun x => (F (x, y)).2) ℓ := fun x => by simp [hF (x, y)]
+  obtain ⟨x', hx', hx⟩ := hp.exists_mem_Ico₀ hℓ x
+  exact hx ▸ hy x' (Ico_subset_Icc_self hx')
 
 end TauCeti
 
@@ -221,19 +231,21 @@ of `(x, y)` to the class of `F (x, y)` (`Homeomorph.annulusHomeomorphOfLift_coe`
 def annulusHomeomorphOfLift (F : ℝ × Y ≃ₜ ℝ × Y)
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) :
     AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y where
-  toFun z := (periodic_coe_apply_of_apply_add hF z.2).lift z.1
-  invFun z := (periodic_coe_apply_of_apply_add (symm_apply_add_of_apply_add hF) z.2).lift z.1
+  toFun := AddCircle.liftProd (fun x y ↦ Prod.map ((↑) : ℝ → AddCircle ℓ) id (F (x, y)))
+    (by have := F.continuous; fun_prop) (periodic_coe_apply_of_apply_add hF)
+  invFun := AddCircle.liftProd (fun x y ↦ Prod.map ((↑) : ℝ → AddCircle ℓ) id (F.symm (x, y)))
+    (by have := F.symm.continuous; fun_prop)
+    (periodic_coe_apply_of_apply_add (symm_apply_add_of_apply_add hF))
   left_inv := by
     rintro ⟨θ, y⟩
     induction θ using QuotientAddGroup.induction_on with | H x => ?_
-    simp
+    simp [Prod.map]
   right_inv := by
     rintro ⟨θ, y⟩
     induction θ using QuotientAddGroup.induction_on with | H x => ?_
-    simp
-  continuous_toFun := continuous_lift_periodic_coe_apply hF F.continuous
-  continuous_invFun :=
-    continuous_lift_periodic_coe_apply (symm_apply_add_of_apply_add hF) F.symm.continuous
+    simp [Prod.map]
+  continuous_toFun := ContinuousMap.continuous _
+  continuous_invFun := ContinuousMap.continuous _
 
 variable {F : ℝ × Y ≃ₜ ℝ × Y}
 
@@ -244,7 +256,7 @@ theorem annulusHomeomorphOfLift_coe
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (x : ℝ) (y : Y) :
     F.annulusHomeomorphOfLift hF ((x : AddCircle ℓ), y) =
       (((F (x, y)).1 : AddCircle ℓ), (F (x, y)).2) :=
-  (rfl)
+  AddCircle.liftProd_coe _ _ _ x y
 
 /-- The inverse of the induced homeomorphism of the strip quotient is induced by the inverse of
 `F`. Simp normalizes the inverse with `Homeomorph.annulusHomeomorphOfLift_symm` instead. -/
@@ -252,7 +264,7 @@ theorem annulusHomeomorphOfLift_symm_coe
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (x : ℝ) (y : Y) :
     (F.annulusHomeomorphOfLift hF).symm ((x : AddCircle ℓ), y) =
       (((F.symm (x, y)).1 : AddCircle ℓ), (F.symm (x, y)).2) :=
-  (rfl)
+  AddCircle.liftProd_coe _ _ _ x y
 
 /-- The induced homeomorphism of the strip quotient is the only homeomorphism `H` of the strip
 quotient sending the class of `(x, y)` to the class of `F (x, y)`. -/
