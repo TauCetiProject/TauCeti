@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosedSubfunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.CategoryTheory.Subfunctor.Comp
 import TauCeti.CategoryTheory.Subfunctor.Pullback
