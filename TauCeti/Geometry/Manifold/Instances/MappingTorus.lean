@@ -80,6 +80,8 @@ for instance, `Y_φ` is path-connected when `M` is
   with no smoothness hypotheses (`TauCeti.SmoothMappingTorus.continuous_proj`).
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_mk`: each fibre inclusion `x ↦ [t, x]` is a closed
   embedding onto the fibre over the class of `t`.
+* `TauCeti.SmoothMappingTorus.tendsto_of_tendsto_mk`: convergence of `[t, γ σ]` to `[s, x]`, with
+  `x` fixed by `φ`, is convergence of `γ σ` to `x`.
 * `TauCeti.SmoothMappingTorus.homotopic_fiberInclusion_comp`: the inclusion of the fibre at
   height zero (`TauCeti.SmoothMappingTorus.fiberInclusion`) is homotopic to its composite with `φ`.
 * `TauCeti.SmoothMappingTorus.flow_one_mk`: the time-one map of the suspension flow is `φ` on
@@ -714,6 +716,21 @@ def fiberInclusion : C(M, SmoothMappingTorus φ) :=
   ⟨mk φ 0, (isClosedEmbedding_mk φ 0).continuous⟩
 
 variable {φ}
+
+/-- If the points `[t, γ σ]` of the fibre over the class of `t` converge to a point `[s, x]` with
+`x` fixed by `φ`, then `γ σ` converges to `x`: the limit lies in the closed fibre, at the point
+`[t, (φ ^ k) x] = [t, x]`. -/
+theorem tendsto_of_tendsto_mk {α : Type*} {l : Filter α} [l.NeBot] {γ : α → M} {t s : ℝ} {x : M}
+    (hx : Function.IsFixedPt φ x) (h : Tendsto (fun σ ↦ mk φ t (γ σ)) l (𝓝 (mk φ s x))) :
+    Tendsto γ l (𝓝 x) := by
+  have he := isClosedEmbedding_mk φ t
+  obtain ⟨y, hy⟩ := he.isClosed_range.mem_of_tendsto h (Eventually.of_forall fun σ ↦ ⟨γ σ, rfl⟩)
+  obtain ⟨k, hk⟩ := (exists_mk_eq_mk_iff φ).1 ⟨s, hy.symm⟩
+  have hkx : (φ ^ k) x = x := (φ.isFixedPt_zpow_iff_minimalPeriod_dvd x k).2 (by
+    rw [Function.minimalPeriod_eq_one_iff_isFixedPt.2 hx, Nat.cast_one]
+    exact one_dvd k)
+  rw [← hy, ← hk, hkx] at h
+  exact he.isEmbedding.tendsto_nhds_iff.2 h
 
 @[simp]
 theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
