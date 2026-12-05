@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenResidueField
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 public import TauCeti.RingTheory.Spectrum.Prime.RingHom
