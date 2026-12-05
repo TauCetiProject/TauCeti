@@ -91,6 +91,19 @@ theorem youngPermutationModuleBasis_repr_cornerMap (hc : μ.IsCorner c)
       simp [Finsupp.single_apply, RowStandardTableau.extend_injective hc |>.eq_iff]
   exact LinearMap.congr_fun h v
 
+/-- The corner map has zero coordinate at every tableau outside the corner fibre. -/
+@[simp]
+theorem youngPermutationModuleBasis_repr_cornerMap_of_not_mem (hc : μ.IsCorner c)
+    (v : youngPermutationModule (R := R) q (shapePartition (μ.erase c)))
+    (t : RowStandardTableau μ) (ht : t ∉ Set.range (RowStandardTableau.extend hc)) :
+    (youngPermutationModuleBasis q μ).repr (youngPermutationModuleCornerMap q hc v) t = 0 := by
+  have h : ((youngPermutationModuleBasis q μ).coord t).comp
+      (youngPermutationModuleCornerMap q hc) = 0 :=
+    (youngPermutationModuleBasis q (μ.erase c)).ext fun s => by
+      have hne : RowStandardTableau.extend hc s ≠ t := fun h => ht ⟨s, h⟩
+      simp [Ne.symm hne]
+  exact LinearMap.congr_fun h v
+
 /-- Distinct corners give disjoint embedded Young permutation modules. -/
 theorem disjoint_range_youngPermutationModuleCornerMap (hc : μ.IsCorner c)
     {d : ℕ × ℕ} (hd : μ.IsCorner d) (hne : c ≠ d) :
@@ -110,9 +123,9 @@ theorem youngPermutationModuleCornerMap_T_smul (hc : μ.IsCorner c)
     (i : Fin ((μ.erase c).card - 1))
     (v : youngPermutationModule (R := R) q (shapePartition (μ.erase c))) :
     youngPermutationModuleCornerMap q hc (T q i • v) =
-      T (n := μ.card) q (Fin.castLE (by have := hc.card_erase; omega) i) •
+      T (n := μ.card) q (Fin.castLE (Nat.pred_le_pred (Nat.le_of_succ_le hc.card_erase.le)) i) •
         youngPermutationModuleCornerMap q hc v := by
-  let j : Fin (μ.card - 1) := Fin.castLE (by have := hc.card_erase; omega) i
+  let j : Fin (μ.card - 1) := Fin.castLE (Nat.pred_le_pred (Nat.le_of_succ_le hc.card_erase.le)) i
   have hrow (t : RowStandardTableau (μ.erase c)) :
       rowIndex (RowStandardTableau.extend hc t).toTableau (strand j) =
         rowIndex t.toTableau (strand i) ∧
@@ -149,7 +162,7 @@ theorem youngPermutationModuleCornerMap_smul (hc : μ.IsCorner c)
   let f : TypeAHeckeAlgebra R q (μ.erase c).card →ₐ[R] TypeAHeckeAlgebra R q μ.card :=
     (AlgEquiv.cast hc.card_erase).toAlgHom.comp (strandIncl R q (μ.erase c).card)
   have hf (i : Fin ((μ.erase c).card - 1)) :
-      f (T q i) = T q (Fin.castLE (by have := hc.card_erase; omega) i) := by
+      f (T q i) = T q (Fin.castLE (Nat.pred_le_pred (Nat.le_of_succ_le hc.card_erase.le)) i) := by
     rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, strandIncl_T, cast_T]
     congr 1
   have hh : h ∈ Algebra.adjoin R (Set.range (T (n := (μ.erase c).card) q)) := by

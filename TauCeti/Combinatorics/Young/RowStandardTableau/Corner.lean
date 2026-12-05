@@ -83,7 +83,7 @@ theorem extend_apply_self (hc : μ.IsCorner c) (t : RowStandardTableau (μ.erase
 
 /-- Away from the restored corner the entries are unchanged. -/
 @[simp]
-theorem extend_apply_of_ne (hc : μ.IsCorner c) (t : RowStandardTableau (μ.erase c))
+theorem extend_apply_val_of_ne (hc : μ.IsCorner c) (t : RowStandardTableau (μ.erase c))
     (d : ↥μ.cells) (hd : d.val ≠ c) :
     (extend hc t d).val = (t ⟨d.val, hc.mem_erase_iff.mpr ⟨d.property, hd⟩⟩).val :=
   extendTableau_apply_ne hc t d hd
@@ -95,7 +95,7 @@ theorem extend_apply (hc : μ.IsCorner c) (t : RowStandardTableau (μ.erase c))
     extend hc t ⟨d.val, YoungDiagram.mem_of_mem_erase d.property⟩ =
       Fin.cast hc.card_erase (t d).castSucc := by
   apply Fin.ext
-  exact extend_apply_of_ne hc t _ (hc.mem_erase_iff.mp d.property).2
+  exact extend_apply_val_of_ne hc t _ (hc.mem_erase_iff.mp d.property).2
 
 /-- Restoring a corner preserves the row of every old label. -/
 @[simp]
@@ -170,7 +170,7 @@ theorem extend_restrict (hc : μ.IsCorner c) (t : RowStandardTableau μ)
   by_cases hd : d.val = c
   · have he : d = ⟨c, hc.mem⟩ := Subtype.ext hd
     rw [he, extend_apply_self, ht]
-  · rw [extend_apply_of_ne hc _ d hd, restrict_apply_val]
+  · rw [extend_apply_val_of_ne hc _ d hd, restrict_apply_val]
 
 /-- Corner deletion identifies the specified largest-label fibre with the smaller tableaux. -/
 noncomputable def cornerFiberEquiv (hc : μ.IsCorner c) :
@@ -212,14 +212,14 @@ theorem extend_transposition_smul (hc : μ.IsCorner c) (t : RowStandardTableau (
     (i : Fin ((μ.erase c).card - 1)) :
     extend hc (BraidGroup.transposition i • t) =
       BraidGroup.transposition (n := μ.card)
-        (Fin.castLE (by have := hc.card_erase; omega) i) • extend hc t := by
+        (Fin.castLE (Nat.pred_le_pred (Nat.le_of_succ_le hc.card_erase.le)) i) • extend hc t := by
   apply rowIndex_injective
   funext k
   obtain ⟨k, rfl⟩ := (finCongr hc.card_erase).surjective k
   induction k using Fin.lastCases with
   | last =>
     have hfix : BraidGroup.transposition (n := μ.card)
-        (Fin.castLE (by have := hc.card_erase; omega) i)
+        (Fin.castLE (Nat.pred_le_pred (Nat.le_of_succ_le hc.card_erase.le)) i)
         (Fin.cast hc.card_erase (Fin.last (μ.erase c).card)) =
         Fin.cast hc.card_erase (Fin.last (μ.erase c).card) := by
       apply Fin.ext
@@ -231,7 +231,7 @@ theorem extend_transposition_smul (hc : μ.IsCorner c) (t : RowStandardTableau (
       rowIndex_extend_last]
   | cast k =>
     have htrans : BraidGroup.transposition (n := μ.card)
-        (Fin.castLE (by have := hc.card_erase; omega) i)
+        (Fin.castLE (Nat.pred_le_pred (Nat.le_of_succ_le hc.card_erase.le)) i)
         (Fin.cast hc.card_erase k.castSucc) =
         Fin.cast hc.card_erase (BraidGroup.transposition i k).castSucc := by
       apply Fin.ext

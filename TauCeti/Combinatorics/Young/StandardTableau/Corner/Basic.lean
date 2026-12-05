@@ -128,13 +128,25 @@ noncomputable def restrict (hc : YoungDiagram.IsCorner μ c) (T : StandardYoungT
       toRowStandard_apply] using
       (Fin.lt_def.mp (T.col_strict h (YoungDiagram.mem_of_mem_erase hcell)))
 
+/-- Forgetting column monotonicity commutes with deleting the largest corner label. -/
+@[simp]
+theorem toRowStandard_restrict (hc : μ.IsCorner c) (T : StandardYoungTableau μ)
+    (hT : (T ⟨c, hc.mem⟩).val + 1 = μ.card) :
+    (restrict hc T hT).toRowStandard = RowStandardTableau.restrict hc T.toRowStandard (by
+      rw [toRowStandard_apply]
+      have := hc.card_erase
+      omega) := by
+  apply RowStandardTableau.ext
+  intro d
+  simp only [← RowStandardTableau.toTableau_apply, toRowStandard_toTableau]
+  -- The local wrapper copies the underlying tableau; imported bodies remain hidden.
+  rfl
+
 @[simp]
 theorem restrict_apply_val (hc : YoungDiagram.IsCorner μ c) (T : StandardYoungTableau μ)
     (hT : (T ⟨c, hc.mem⟩).val + 1 = μ.card) (d : ↥(YoungDiagram.erase μ c).cells) :
     (restrict hc T hT d).val = (T ⟨d.val, YoungDiagram.mem_of_mem_erase d.property⟩).val := by
-  rw [← toTableau_apply]
-  dsimp only [restrict]
-  rw [RowStandardTableau.toTableau_apply, RowStandardTableau.restrict_apply_val,
+  rw [← toRowStandard_apply, toRowStandard_restrict, RowStandardTableau.restrict_apply_val,
     toRowStandard_apply]
 
 /-! ### Labelling a corner with the largest label -/
@@ -150,15 +162,15 @@ private theorem extend_col (hc : YoungDiagram.IsCorner μ c)
       exact fun hh => absurd (congrArg Prod.fst hh) (by omega)
     have he : (⟨(i₂, j), hcell⟩ : ↥μ.cells) = ⟨c, hc.mem⟩ := Subtype.ext h2
     rw [he, RowStandardTableau.extend_apply_self,
-      RowStandardTableau.extend_apply_of_ne hc _ _ h1]
+      RowStandardTableau.extend_apply_val_of_ne hc _ _ h1]
     simp only [toRowStandard_apply]
     have := (T ⟨(i₁, j), hc.mem_erase_iff.mpr ⟨μ.up_left_mem h.le le_rfl hcell, h1⟩⟩).isLt
     omega
   · have h1 : ((i₁, j) : ℕ × ℕ) ≠ c := fun hh => hc.below_notMem (by
       rw [← hh]
       exact μ.up_left_mem h le_rfl hcell)
-    rw [RowStandardTableau.extend_apply_of_ne hc _ _ h1,
-      RowStandardTableau.extend_apply_of_ne hc _ _ h2]
+    rw [RowStandardTableau.extend_apply_val_of_ne hc _ _ h1,
+      RowStandardTableau.extend_apply_val_of_ne hc _ _ h2]
     simpa only [toRowStandard_apply] using
       (Fin.lt_def.mp (T.col_strict h (hc.mem_erase_iff.mpr ⟨hcell, h2⟩)))
 
@@ -170,26 +182,6 @@ noncomputable def extend (hc : YoungDiagram.IsCorner μ c)
   row_strict' h hcell := RowStandardTableau.row_strict _ h hcell
   col_strict' h hcell := extend_col hc T h hcell
 
-@[simp]
-theorem extend_apply_val_of_eq (hc : YoungDiagram.IsCorner μ c)
-    (T : StandardYoungTableau (YoungDiagram.erase μ c)) (d : ↥μ.cells) (h : d.val = c) :
-    (extend hc T d).val = μ.card - 1 := by
-  have hd : d = ⟨c, hc.mem⟩ := Subtype.ext h
-  rw [hd, ← toTableau_apply]
-  dsimp only [extend]
-  rw [RowStandardTableau.toTableau_apply, RowStandardTableau.extend_apply_self]
-  have := hc.card_erase
-  omega
-
-@[simp]
-theorem extend_apply_val_of_ne (hc : YoungDiagram.IsCorner μ c)
-    (T : StandardYoungTableau (YoungDiagram.erase μ c)) (d : ↥μ.cells) (h : d.val ≠ c) :
-    (extend hc T d).val = (T ⟨d.val, hc.mem_erase_iff.mpr ⟨d.property, h⟩⟩).val := by
-  rw [← toTableau_apply]
-  dsimp only [extend]
-  rw [RowStandardTableau.toTableau_apply, RowStandardTableau.extend_apply_of_ne hc _ d h,
-    toRowStandard_apply]
-
 /-- Forgetting column monotonicity commutes with corner extension. -/
 @[simp]
 theorem toRowStandard_extend (hc : μ.IsCorner c)
@@ -197,8 +189,25 @@ theorem toRowStandard_extend (hc : μ.IsCorner c)
     (extend hc T).toRowStandard = RowStandardTableau.extend hc T.toRowStandard := by
   apply RowStandardTableau.ext
   intro d
-  rw [toRowStandard_apply, ← toTableau_apply, ← RowStandardTableau.toTableau_apply]
+  simp only [← RowStandardTableau.toTableau_apply, toRowStandard_toTableau]
+  -- The local wrapper copies the underlying tableau; imported bodies remain hidden.
   rfl
+
+@[simp]
+theorem extend_apply_val_of_eq (hc : YoungDiagram.IsCorner μ c)
+    (T : StandardYoungTableau (YoungDiagram.erase μ c)) (d : ↥μ.cells) (h : d.val = c) :
+    (extend hc T d).val = μ.card - 1 := by
+  have hd : d = ⟨c, hc.mem⟩ := Subtype.ext h
+  rw [hd, ← toRowStandard_apply, toRowStandard_extend, RowStandardTableau.extend_apply_self]
+  have := hc.card_erase
+  omega
+
+@[simp]
+theorem extend_apply_val_of_ne (hc : YoungDiagram.IsCorner μ c)
+    (T : StandardYoungTableau (YoungDiagram.erase μ c)) (d : ↥μ.cells) (h : d.val ≠ c) :
+    (extend hc T d).val = (T ⟨d.val, hc.mem_erase_iff.mpr ⟨d.property, h⟩⟩).val := by
+  rw [← toRowStandard_apply, toRowStandard_extend,
+    RowStandardTableau.extend_apply_val_of_ne hc _ d h, toRowStandard_apply]
 
 /-- The extended tableau does carry its largest label at the restored corner, so it lies in the
 fibre that `TauCeti.StandardYoungTableau.restrict` is defined on.
