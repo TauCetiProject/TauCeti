@@ -28,8 +28,8 @@ power series over a commutative ring.
   coefficient cutoffs.
 * `TauCeti.rogersRamanujanSeries_mul_pentagonalSeries` and
   `TauCeti.rogersRamanujanSeriesTwo_mul_pentagonalSeries`: the two division-free limits.
-* `TauCeti.rogersRamanujanSeries_eq_rogersRamanujanTheta_mul_invOfUnit` and
-  `TauCeti.rogersRamanujanSeriesTwo_eq_rogersRamanujanThetaTwo_mul_invOfUnit`:
+* `TauCeti.rogersRamanujanSeries_eq_schurAlternatingSeries_mul_invOfUnit` and
+  `TauCeti.rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit`:
   the two formal limits.
 
 ## References
@@ -62,27 +62,27 @@ private noncomputable def schurThetaSeries (c : ℤ) : R⟦X⟧ :=
   mk fun d ↦ ∑ h ∈ Icc (-(d : ℤ)) d, coeff d (schurThetaTerm R c h)
 
 /-- The first bilateral Schur theta series, with exponent `h(5h+1)/2`. -/
-noncomputable def rogersRamanujanTheta : R⟦X⟧ :=
+noncomputable def schurAlternatingSeries : R⟦X⟧ :=
   schurThetaSeries R 1
 
 /-- The second bilateral Schur theta series, with exponent `h(5h+3)/2`. -/
-noncomputable def rogersRamanujanThetaTwo : R⟦X⟧ :=
+noncomputable def schurAlternatingSeriesTwo : R⟦X⟧ :=
   schurThetaSeries R 3
 
 /-- The coefficient of the first theta series is its signed sum over `[-d,d]`. -/
-theorem coeff_rogersRamanujanTheta (d : ℕ) :
-    coeff d (rogersRamanujanTheta R) =
+theorem coeff_schurAlternatingSeries (d : ℕ) :
+    coeff d (schurAlternatingSeries R) =
       ∑ h ∈ Icc (-(d : ℤ)) d,
         if d = (h * (5 * h + 1) / 2).toNat then negOnePowCast R h else 0 := by
-  simp only [rogersRamanujanTheta, schurThetaSeries, coeff_mk, schurThetaTerm, schurCharge,
+  simp only [schurAlternatingSeries, schurThetaSeries, coeff_mk, schurThetaTerm, schurCharge,
     coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
 
 /-- The coefficient of the second theta series is its signed sum over `[-d,d]`. -/
-theorem coeff_rogersRamanujanThetaTwo (d : ℕ) :
-    coeff d (rogersRamanujanThetaTwo R) =
+theorem coeff_schurAlternatingSeriesTwo (d : ℕ) :
+    coeff d (schurAlternatingSeriesTwo R) =
       ∑ h ∈ Icc (-(d : ℤ)) d,
         if d = (h * (5 * h + 3) / 2).toNat then negOnePowCast R h else 0 := by
-  simp only [rogersRamanujanThetaTwo, schurThetaSeries, coeff_mk, schurThetaTerm, schurCharge,
+  simp only [schurAlternatingSeriesTwo, schurThetaSeries, coeff_mk, schurThetaTerm, schurCharge,
     coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
 
 private theorem coeff_schurThetaTerm_eq_zero {c h : ℤ} {d : ℕ} (hh : d ≠ schurCharge c h) :
@@ -140,7 +140,7 @@ private theorem coeff_unilateralSchurSeries_eq_sum {l d n : ℕ}
     have hcut' := hcut j hjd h
     have hn' : n - j = j + (n - 2 * j) := by omega
     rw [ite_eq_left h, ite_eq_left h, hn']
-    have hjets := jet_gaussianBinomial_eq_invOfUnit (R := R) (k := j)
+    have hjets := jet_gaussianBinomial_eq_jet_invOfUnit (R := R) (k := j)
       (m := n - 2 * j) (D := d - (j ^ 2 + l * j) + 1) (by omega)
     exact (jet_eq_jet_iff.mp hjets.symm) _ (Nat.lt_succ_self _)
   · rw [ite_eq_right h, ite_eq_right h]
@@ -251,7 +251,7 @@ private theorem jet_schurGaussianSum_mul_pentagonal {c : ℤ}
 /-- Multiplying the first Rogers–Ramanujan series by Euler's pentagonal series gives
 the first Schur theta series. -/
 theorem rogersRamanujanSeries_mul_pentagonalSeries :
-    rogersRamanujanSeries R * pentagonalSeries R = rogersRamanujanTheta R := by
+    rogersRamanujanSeries R * pentagonalSeries R = schurAlternatingSeries R := by
   refine eq_of_forall_jet_eq fun D ↦ ?_
   let n := 7 * D
   have hs : jet R D (rogersRamanujanSeries R) = jet R D (rogersRamanujanSum X n) := by
@@ -259,7 +259,7 @@ theorem rogersRamanujanSeries_mul_pentagonalSeries :
       coeff_rogersRamanujanSeries_eq_coeff_rogersRamanujanSum R ?_
     omega
   rw [map_mul, hs, ← map_mul, rogersRamanujanSum_eq_schurAlternatingSum]
-  simpa only [schurAlternatingSum_def, schurThetaTerm, schurCharge, rogersRamanujanTheta,
+  simpa only [schurAlternatingSum_def, schurThetaTerm, schurCharge, schurAlternatingSeries,
       negOnePowCast_eq_intCast, map_intCast] using
     jet_schurGaussianSum_mul_pentagonal (R := R) (c := 1) (m := n) (n := n) (D := D)
       (by decide) (by decide) le_rfl (by dsimp [n]; omega)
@@ -267,7 +267,7 @@ theorem rogersRamanujanSeries_mul_pentagonalSeries :
 /-- Multiplying the second Rogers–Ramanujan series by Euler's pentagonal series gives
 the second Schur theta series. -/
 theorem rogersRamanujanSeriesTwo_mul_pentagonalSeries :
-    rogersRamanujanSeriesTwo R * pentagonalSeries R = rogersRamanujanThetaTwo R := by
+    rogersRamanujanSeriesTwo R * pentagonalSeries R = schurAlternatingSeriesTwo R := by
   refine eq_of_forall_jet_eq fun D ↦ ?_
   let n := 7 * D
   have hs : jet R D (rogersRamanujanSeriesTwo R) = jet R D (rogersRamanujanSumTwo X n) := by
@@ -275,24 +275,24 @@ theorem rogersRamanujanSeriesTwo_mul_pentagonalSeries :
       coeff_rogersRamanujanSeriesTwo_eq_coeff_rogersRamanujanSumTwo R ?_
     omega
   rw [map_mul, hs, ← map_mul, rogersRamanujanSumTwo_eq_schurAlternatingSumTwo]
-  simpa only [schurAlternatingSumTwo_def, schurThetaTerm, schurCharge, rogersRamanujanThetaTwo,
+  simpa only [schurAlternatingSumTwo_def, schurThetaTerm, schurCharge, schurAlternatingSeriesTwo,
       negOnePowCast_eq_intCast, map_intCast] using
     jet_schurGaussianSum_mul_pentagonal (R := R) (c := 3) (m := n + 1) (n := n) (D := D)
       (by decide) (by decide) le_rfl (by dsimp [n]; omega)
 
 /-- The first Schur limit identifies the unilateral series with the first bilateral
 theta series divided by the Euler series, as a formal identity over any commutative ring. -/
-theorem rogersRamanujanSeries_eq_rogersRamanujanTheta_mul_invOfUnit :
+theorem rogersRamanujanSeries_eq_schurAlternatingSeries_mul_invOfUnit :
     rogersRamanujanSeries R =
-      rogersRamanujanTheta R * invOfUnit (pentagonalSeries R) 1 := by
+      schurAlternatingSeries R * invOfUnit (pentagonalSeries R) 1 := by
   rw [← rogersRamanujanSeries_mul_pentagonalSeries R, mul_assoc,
     mul_invOfUnit _ _ (by simp), mul_one]
 
 /-- The second Schur limit identifies the unilateral series with the second bilateral
 theta series divided by the Euler series, as a formal identity over any commutative ring. -/
-theorem rogersRamanujanSeriesTwo_eq_rogersRamanujanThetaTwo_mul_invOfUnit :
+theorem rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit :
     rogersRamanujanSeriesTwo R =
-      rogersRamanujanThetaTwo R * invOfUnit (pentagonalSeries R) 1 := by
+      schurAlternatingSeriesTwo R * invOfUnit (pentagonalSeries R) 1 := by
   rw [← rogersRamanujanSeriesTwo_mul_pentagonalSeries R, mul_assoc,
     mul_invOfUnit _ _ (by simp), mul_one]
 

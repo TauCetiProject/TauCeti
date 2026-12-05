@@ -74,7 +74,7 @@ theorem jet_gaussianBinomial_add_mul_qPochhammer {R : Type*} [CommRing R]
 
 /-- With lower index `k` fixed, the Gaussian coefficient at `X` agrees with the inverse of
 the length-`k` self q-Pochhammer product in jets of precision at most `m + 1`. -/
-theorem jet_gaussianBinomial_eq_invOfUnit {R : Type*} [CommRing R]
+theorem jet_gaussianBinomial_eq_jet_invOfUnit {R : Type*} [CommRing R]
     {D m k : ℕ} (hD : D ≤ m + 1) :
     jet R D (gaussianBinomial X (k + m) k) =
       jet R D (invOfUnit (qPochhammer X X k) 1) := by
