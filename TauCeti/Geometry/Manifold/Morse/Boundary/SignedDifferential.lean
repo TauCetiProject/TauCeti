@@ -12,6 +12,8 @@ import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Boundary.EndpointCoordinate
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Morse.Stable.Frame
+import TauCeti.Topology.Closure
+import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # The integral Morse boundary squares to zero
@@ -243,16 +245,16 @@ private theorem exists_tendsto_atBot_and_eventually_mul_lt_iff {G : M → M → 
 pairs. -/
 private theorem tendsto_val_nhdsNE (x : closure (hX.morseTrajectoryPairs p r c₁ c₂)) :
     Tendsto (↑) (𝓝[≠] x) (𝓝[hX.morseTrajectoryPairs p r c₁ c₂] (x : M × M)) := by
-  have hfin : {w : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
-      (w : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂}.Finite :=
-    ((h.finite_closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap).preimage
-      Subtype.val_injective.injOn).subset fun w hw ↦ ⟨w.property, hw⟩
-  refine tendsto_nhdsWithin_iff.2 ⟨continuous_subtypeVal.continuousAt.tendsto.mono_left
-    nhdsWithin_le_nhds, ?_⟩
-  filter_upwards [nhdsWithin_le_nhds ((hfin.sdiff (t := {x})).isClosed.isOpen_compl.mem_nhds
-    fun hx ↦ hx.2 rfl), self_mem_nhdsWithin] with w hw hwx
-  by_contra hwP
-  exact hw ⟨hwP, hwx⟩
+  have hval := tendsto_subtype_val_nhdsNE x
+  -- The punctured neighbourhoods of `x` lie in the closure; near `x` it adds no point but `x`.
+  refine ((tendsto_nhdsWithin_iff (s := closure _ \ {(x : M × M)})).2
+    ⟨hval.mono_right nhdsWithin_le_nhds,
+      (hval.eventually self_mem_nhdsWithin).mono fun w hw ↦ ⟨w.property, hw⟩⟩).mono_right ?_
+  rw [sdiff_eq, nhdsWithin_inter']
+  refine (inf_le_inf_right _ (nhdsWithin_closure_le_nhdsWithin_insert
+    (h.finite_closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap) _)).trans ?_
+  rw [← nhdsWithin_inter']
+  exact nhdsWithin_mono _ fun w hw ↦ hw.1.resolve_left hw.2
 
 /-- **A coordinate at a broken end.** Let `G z` be functions increasing along the orientation of
 the level slice `S = W^u(p) ∩ W^s(r) ∩ {f = c₁}` at each of its points `z`, whose pullbacks to the
