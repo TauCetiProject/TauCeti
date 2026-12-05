@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import Mathlib.FieldTheory.KrullTopology
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
@@ -57,7 +58,8 @@ include hQv in
 private theorem natCast_two_pow_notMem (hp : Ideal.absNorm v.asIdeal ≠ 2) (k : ℕ) :
     ((2 ^ k : ℕ) : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) ∉ Q := by
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-  rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd_of_liesOver v Q]
+  have := Rat.HeightOneSpectrum.liesOver_span_absNorm v Q
+  rw [Ideal.natCast_mem_iff_dvd_of_liesOver (p := Ideal.absNorm v.asIdeal) Q]
   intro hdvd
   have hpr := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
   exact hp ((Nat.prime_dvd_prime_iff_eq hpr Nat.prime_two).mp (hpr.dvd_of_dvd_pow hdvd))
