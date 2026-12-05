@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Moments.Bernstein.Basic
-import Mathlib.Analysis.Convex.Integral
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Sub-gamma random variables
@@ -320,11 +319,10 @@ private lemma integral_sup'_le_div [IsProbabilityMeasure μ] {ι : Type*} {s : F
       (ae_of_all _ fun ω ↦ by rw [norm_of_nonneg (exp_pos _).le]; exact hpt ω)
   -- Jensen's inequality for `exp`, then the union of the moment generating functions.
   have hJ : exp (l * ∫ ω, M ω ∂μ) ≤ #s * exp ψ := by
-    calc exp (l * ∫ ω, M ω ∂μ) = exp (∫ ω, l * M ω ∂μ) := by rw [integral_const_mul]
-      _ ≤ ∫ ω, exp (l * M ω) ∂μ :=
-          convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ
-            (ae_of_all _ fun _ ↦ Set.mem_univ _) (hM.const_mul l) hexp
-      _ ≤ ∫ ω, ∑ i ∈ s, exp (l * Z i ω) ∂μ := integral_mono hexp hsum hpt
+    calc exp (l * ∫ ω, M ω ∂μ) ≤ mgf M μ l := exp_mul_integral_le_mgf hM hexp
+      _ ≤ ∫ ω, ∑ i ∈ s, exp (l * Z i ω) ∂μ := by
+          rw [mgf]
+          exact integral_mono hexp hsum hpt
       _ = ∑ i ∈ s, mgf (Z i) μ l :=
           integral_finsetSum _ fun i hi ↦ (h i hi).integrable_exp_mul hl.le hcl
       _ ≤ ∑ _i ∈ s, exp ψ := sum_le_sum fun i hi ↦ (h i hi).mgf_le hl.le hcl
