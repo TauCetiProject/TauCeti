@@ -130,18 +130,18 @@ theorem Valid.prime_value {c : PrattTree} (hc : c.Valid) : c.value.Prime := by
   | @node n a cs h _ ih =>
     refine lucas_primality n a (by exact_mod_cast (ZMod.natCast_eq_natCast_iff ..).2 h.pow_modEq)
       fun q hq hqn => ?_
-    rw [← h.prod_map_value, (Nat.prime_iff.mp hq).dvd_prod_iff] at hqn
-    obtain ⟨_, hmem, hqd⟩ := hqn
-    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hmem
-    rw [(Nat.prime_dvd_prime_iff_eq hq (ih c hc)).mp hqd]
+    rw [← h.prod_map_value] at hqn
+    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp <| mem_list_primes_of_dvd_prod (Nat.prime_iff.mp hq)
+      (by simpa using fun c hc => Nat.prime_iff.mp (ih c hc)) hqn
     exact_mod_cast mt (ZMod.natCast_eq_natCast_iff ..).1 (h.not_pow_div_modEq c hc)
 
 /-- A node built from a Lucas witness `a` modulo `n ≥ 3` and valid children whose values
 multiply to `n - 1` is valid. -/
-private theorem valid_node_val {n : ℕ} [NeZero n] (hn : 3 ≤ n) {a : ZMod n}
+private theorem valid_node_val {n : ℕ} (hn : 3 ≤ n) {a : ZMod n}
     (ha : a ^ (n - 1) = 1) (had : ∀ q : ℕ, q.Prime → q ∣ n - 1 → a ^ ((n - 1) / q) ≠ 1)
     {cs : List PrattTree} (hcs : ∀ c ∈ cs, c.Valid) (hprod : (cs.map value).prod = n - 1) :
     (node n a.val cs).Valid := by
+  have : NeZero n := ⟨by omega⟩
   have : Fact (1 < n) := ⟨by omega⟩
   have ha0 : a ≠ 0 := by
     rintro rfl
