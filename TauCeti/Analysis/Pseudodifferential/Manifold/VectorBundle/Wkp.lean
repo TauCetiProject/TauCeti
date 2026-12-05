@@ -39,9 +39,8 @@ in charts
 (`exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`, in
 the namespace `TauCeti`).
 Read in the charts of the atlases, with cutoffs adapted to them
-(`TauCeti.FiniteBundleAtlas.exists_sum_cutoffPullback_eq_one_and_tsupport_subset_image` and
-`TauCeti.FiniteBundleAtlas.exists_eq_one_image_and_eq_one_dom`), these norms at integer orders are
-comparable on smooth sections with the `W^{k,p}` norms
+(`TauCeti.FiniteBundleAtlas.exists_cutoffs` and `TauCeti.FiniteBundleAtlas.exists_cutoff_eq_one`),
+these norms at integer orders are comparable on smooth sections with the `W^{k,p}` norms
 (`TauCeti.SobolevSection.exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_ofContMDiffSection` and
 `TauCeti.SobolevSection.exists_norm_ofContMDiffSection_le_sum_norm_toBesselPotentialSpaceCLM`):
 
@@ -97,13 +96,15 @@ theorem exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferent
           (ContMDiffSection.ofLE (𝕜 := ℝ) ENat.LEInfty.out u)‖ := by
   -- Readings of sections of `F` in the charts of `B`, equal to the chart coordinates on the chart
   -- images, bound the `W^{l,p}` norm.
-  obtain ⟨φ, χ, hφ, hχ, hχ1⟩ := B.exists_eq_one_image_and_eq_one_dom
+  choose φ χ hφ hχ hχ1 using B.exists_cutoff_eq_one
   obtain ⟨C₁, hC₁⟩ :=
     SobolevSection.exists_norm_ofContMDiffSection_le_sum_norm_toBesselPotentialSpaceCLM
       B hp hp_top l φ hφ χ hχ hχ1 (Module.finBasis ℂ W)
   -- Readings of sections of `E` through a partition subordinate to `A` are bounded by the
   -- `W^{k,p}` norm.
-  obtain ⟨ψ, ρ, hψ, hψ1, hρ, hρψ⟩ := A.exists_sum_cutoffPullback_eq_one_and_tsupport_subset_image
+  obtain ⟨ψ, ρ, hψ, hψ1, hρ, hρ1⟩ := A.exists_cutoffs
+  have hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((A.chart i).symm y) = 1 :=
+    fun i y hy ↦ hρ1 i _ (A.symm_mem_dom (hψ i hy))
   obtain ⟨C₃, hC₃⟩ :=
     SobolevSection.exists_sum_norm_toBesselPotentialSpaceCLM_le_norm_ofContMDiffSection
       A hp hp_top k ψ hψ ρ hρ hρψ fun j ↦ ((Module.finBasis ℂ V).coord j).toContinuousLinearMap

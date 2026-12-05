@@ -23,8 +23,8 @@ since the boundaries `∂X_J` are invariant, and closed in `D`
 
 The chains on the physical boundary, and the absolute partial complexes built from them, are in
 `TauCeti.Topology.ImplicitAtlas.PartialComplex.Absolute`. The identification of `∂ₓD` with the
-deformation space of the boundary atlas (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`) is not
-treated here.
+deformation space of the boundary atlas (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`) is in
+`TauCeti.Topology.ImplicitAtlas.Boundary.DeformationSpace`.
 
 ## References
 
@@ -37,18 +37,16 @@ public section
 
 open Set
 
-universe u
-
 namespace TauCeti.ImplicitAtlasWithBoundary
 
 open ImplicitAtlas ImplicitAtlas.Core
 
-variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
-  {E : A → Type u} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
+variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
+  {E : A → Type*} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
-  {T : Finset A → Type u} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
+  {T : Finset A → Type*} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
-  {X : Type u} [TopologicalSpace X] {bd : Set X} {d : ℤ}
+  {X : Type*} [TopologicalSpace X] {bd : Set X} {d : ℤ}
   (𝒜 : ImplicitAtlasWithBoundary Γ E ρ T act X bd d)
 
 /-- **The physical boundary** `∂ₓD ⊆ D_(I,J,B)` of a deformation space of an implicit atlas with

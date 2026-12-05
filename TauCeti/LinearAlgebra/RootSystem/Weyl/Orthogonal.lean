@@ -94,10 +94,9 @@ theorem orthogonalProd_comm_aut (s : Finset ι) (hs : (s : Set ι).Pairwise P.Is
   have hs_img : s.image g.indexEquiv = s := Finset.eq_of_subset_of_card_le
     (Finset.image_subset_iff.mpr hg)
     (by rw [Finset.card_image_of_injective _ g.indexEquiv.injective])
-  -- By definition of `DistribMulAction P.Aut M`, `Equiv.weightHom P u x` is `u • x`.
-  have hsmul (u : P.Aut) (x : M) : Equiv.weightHom P u x = u • x := rfl
   refine Equiv.weightHom_injective P (LinearEquiv.ext fun x ↦ ?_)
-  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hsmul, hsmul, hsmul, hsmul,
+  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, Equiv.weightHom_apply_eq_smul,
+    Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply_eq_smul,
     ← Subgroup.smul_def, ← Subgroup.smul_def, orthogonalProd_smul, orthogonalProd_smul, smul_sub,
     Finset.smul_sum]
   congr 1

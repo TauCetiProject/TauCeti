@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Nat.Choose.Basic
 
 /-!
 # Parity of exponents of `-1`, of negated elements, and of nonzero elements
@@ -14,7 +15,8 @@ This file records the identity `a - (-x)^{2n+1} = a + x^{2n+1}` in a ring, which
 of factors `1 - (-q)^{2n+1}` into a product of factors `1 + q^{2n+1}`, and sign cancellations for
 powers of `-1` in a monoid with a distributive negation: an even summand of the exponent can be
 dropped, two equal powers of `-1` cancel (also against a further factor),
-`(-1)^{m + i} (-1)^m = (-1)^i`, and `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`. It also records
+`(-1)^{m + i} (-1)^m = (-1)^i`, and `(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, and the
+recursion `(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also records
 that a power of `-1` moves to the front of a product, and that multiplying by a power of `-1`
 gives a sign `±1` exactly when the other factor is a sign.
 
@@ -60,6 +62,12 @@ by `2 * m`. -/
 theorem neg_one_pow_add_eq_sub {m h : ℕ} (hm : m ≤ h) : (-1 : α) ^ (m + h) = (-1) ^ (h - m) := by
   have hexp : m + h = (h - m) + 2 * m := by omega
   rw [hexp, neg_one_pow_add_two_mul]
+
+/-- The sign `(-1)^{C(n, 2)}` changes by `(-1)^n` from `n` to `n + 1`, since
+`C(n + 1, 2) = n + C(n, 2)`. -/
+theorem neg_one_pow_add_one_choose_two (n : ℕ) :
+    (-1 : α) ^ (n + 1).choose 2 = (-1) ^ n * (-1) ^ n.choose 2 := by
+  rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add]
 
 /-- A power of `-1` moves to the front past any element:
 `z * ((-1)^n * w) = (-1)^n * (z * w)`. -/

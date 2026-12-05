@@ -28,6 +28,9 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
 * `TauCeti.permutationGL`: the permutation-matrix embedding in `GL`.
 * `TauCeti.coe_permutationGL_inv_mul_mul_permutationGL_apply`: conjugation by a permutation matrix
   relabels both matrix indices.
+* `TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` and
+  `TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply_self`: entry and diagonal formulas for
+  conjugation by `permutationGL σ * diagGL t`.
 * `TauCeti.permutationGL_mul_mul_inv`: conjugation by a permutation matrix is reindexing along
   the permutation, `Equiv.reindexGL`.
 * `TauCeti.permutationGL_swap_inv` and `TauCeti.permutationGL_swap_mul_self`: the permutation
@@ -106,6 +109,29 @@ theorem coe_permutationGL_inv_mul_mul_permutationGL_apply {ι : Type*} [Fintype 
         Matrix ι ι k) i j = (g : Matrix ι ι k) (σ i) (σ j) := by
   rw [coe_mul_permutationGL_apply, ← map_inv, Units.val_mul, permutationGL_coe, inv_inv,
     Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, Matrix.submatrix_apply, id]
+
+/-- Conjugating `g : GL ι k` by `permutationGL σ * diagGL t` rescales and permutes its entries by
+`(i, j) ↦ (t i)⁻¹ * g (σ i) (σ j) * t j`. -/
+theorem coe_permutationGL_mul_diagGL_inv_mul_mul_apply {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (σ : Equiv.Perm ι) (t : ι → kˣ) (g : GL ι k) (i j : ι) :
+    (((permutationGL (k := k) σ * diagGL t)⁻¹ * g *
+        (permutationGL (k := k) σ * diagGL t) : GL ι k) : Matrix ι ι k) i j =
+      ((t i)⁻¹ : kˣ) * (g : Matrix ι ι k) (σ i) (σ j) * (t j : kˣ) := by
+  have h : (permutationGL (k := k) σ * diagGL t)⁻¹ * g * (permutationGL (k := k) σ * diagGL t) =
+      (diagGL t)⁻¹ * ((permutationGL (k := k) σ)⁻¹ * g * permutationGL (k := k) σ) * diagGL t := by
+    simp [mul_assoc]
+  rw [h, diagGL_inv_mul_mul_apply, coe_permutationGL_inv_mul_mul_permutationGL_apply]
+
+/-- Conjugating `g : GL ι R` by `permutationGL σ * diagGL t` permutes its diagonal entries by
+`σ`. -/
+theorem coe_permutationGL_mul_diagGL_inv_mul_mul_apply_self {R : Type*}
+    [CommSemiring R] {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι) (t : ι → Rˣ)
+    (g : GL ι R) (i : ι) :
+    (((permutationGL (k := R) σ * diagGL t)⁻¹ * g *
+        (permutationGL (k := R) σ * diagGL t) : GL ι R) : Matrix ι ι R) i i =
+      (g : Matrix ι ι R) (σ i) (σ i) := by
+  rw [coe_permutationGL_mul_diagGL_inv_mul_mul_apply, mul_right_comm, Units.inv_mul,
+    one_mul]
 
 /-- Conjugation by `permutationGL σ` reindexes both matrix indices along `σ`. -/
 theorem permutationGL_mul_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι)

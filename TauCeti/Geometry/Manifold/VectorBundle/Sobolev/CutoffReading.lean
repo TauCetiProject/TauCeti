@@ -46,11 +46,11 @@ These are the estimates through which an operator bounded in the chart readings,
 classical pseudodifferential operator, extends to the spaces `W^{k,p}(E)`. Cutoffs of both kinds
 exist for every finite bundle atlas of a fibre bundle over a Hausdorff manifold modelled on a
 finite-dimensional space (`TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff`):
-`TauCeti.FiniteBundleAtlas.exists_sum_cutoffPullback_eq_one_and_tsupport_subset_image` gives
-cutoffs `ψᵢ` supported in the chart images whose readings on the manifold add up to `1`, with
-functions `ρᵢ` equal to `1` over their supports, and
-`TauCeti.FiniteBundleAtlas.exists_eq_one_image_and_eq_one_dom` gives cutoffs `φᵢ` equal to `1` on
-the chart images, with functions `χᵢ` equal to `1` on the chart domains.
+`TauCeti.FiniteBundleAtlas.exists_cutoffs` gives cutoffs `ψᵢ` supported in the chart images whose
+readings on the manifold add up to `1`, with functions `ρᵢ` equal to `1` on the chart domains, hence
+over the supports of the `ψᵢ`, and `TauCeti.FiniteBundleAtlas.exists_cutoff_eq_one` gives in each
+chart a cutoff `φᵢ` equal to `1` on the chart image, with a function `χᵢ` equal to `1` on the chart
+domain.
 
 On the chart image `A.image i` a reading is `ψᵢ` times `ℓⱼ` of the chart coordinates. For the first
 estimate, the real and imaginary parts of this product are the values of the elements of

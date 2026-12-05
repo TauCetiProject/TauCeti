@@ -91,6 +91,14 @@ theorem isCompact_fullSimplex (p : ℕ) : IsCompact (fullSimplex p) :=
   (EuclideanSpace.equiv (Fin p) ℝ).toHomeomorph.isCompact_preimage.2
     (isCompact_coordinateSimplex (Fin p))
 
+/-- The full-dimensional simplex of positive dimension has positive diameter: it contains the
+origin and the standard basis vectors, at distance one from it. -/
+theorem diam_fullSimplex_pos (p : ℕ) [NeZero p] : 0 < Metric.diam (fullSimplex p) := by
+  have h := Metric.dist_le_diam_of_mem (isCompact_fullSimplex p).isBounded
+    (zero_mem_fullSimplex p) (single_one_mem_fullSimplex (0 : Fin p))
+  rw [dist_zero_left, PiLp.norm_single, norm_one] at h
+  exact one_pos.trans_le h
+
 /-- The full-dimensional simplex has nonempty interior in its Euclidean space. -/
 theorem nonempty_interior_fullSimplex (p : ℕ) : (interior (fullSimplex p)).Nonempty := by
   have h :=
