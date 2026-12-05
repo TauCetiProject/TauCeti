@@ -187,11 +187,15 @@ theorem isQFEquivalent_of_forall_isQF_ex
     -- Turning the outer `k` bound positions of `χ.not` into free variables leaves a
     -- quantifier-free formula `θ` in one bound variable over the finite type `α ⊕ Fin k`.
     -- Mathlib's `BoundedFormula.toFormula` is defined on `∀` by exactly this relabelling, so
-    -- `θ.ex` is by definition `χ.not.ex.toFormula`.
+    -- `χ.not.ex.toFormula = θ.ex` once the negations are unfolded to implications into `⊥` and
+    -- `relabel` is pushed through them.
     let θ : L.BoundedFormula (α ⊕ Fin k) 1 := BoundedFormula.relabel
       (Sum.elim (Sum.inl ∘ Sum.inl) (Sum.map Sum.inr id ∘ finSumFinEquiv.symm)) χ.not.toFormula
-    have hθ : T.IsQFEquivalent χ.not.ex.toFormula := h θ (hχ.not.toFormula.relabel _)
-    exact (isQFEquivalent_toFormula_iff _).1 hθ
+    have hθ : χ.not.ex.toFormula = θ.ex := by
+      simp only [θ, BoundedFormula.ex, BoundedFormula.not, Bot.bot, BoundedFormula.toFormula,
+        BoundedFormula.relabel_imp, BoundedFormula.relabel_falsum, Nat.add_zero, Nat.reduceAdd]
+    rw [← isQFEquivalent_toFormula_iff, hθ]
+    exact h θ (hχ.not.toFormula.relabel _)
 
 /-- A theory has `HasQuantifierElimination` exactly when the existential quantification of every
 quantifier-free formula of one bound variable, over a finite type of free variables, is
