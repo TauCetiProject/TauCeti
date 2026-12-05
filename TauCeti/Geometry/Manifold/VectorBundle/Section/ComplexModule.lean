@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Local
 
 /-!
 # Sections of complex bundles as modules over complex-valued functions
@@ -37,7 +38,9 @@ real bundle `E`, the real and imaginary parts of `(u + i v) • σ` are `u Re σ
 A complex differential operator between sections of complex bundles, of finite order in
 Grothendieck's sense for commutators with multiplication by elements of `A_ℂ`, is local: `P s`
 vanishes near every point near which `s` vanishes
-(`TauCeti.complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq`). In particular an
+(`TauCeti.complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq`), so it does not
+enlarge closed supports
+(`TauCeti.tsupport_complexDifferentialOperators_section_apply_subset`). In particular an
 `A_ℂ`-linear operator is local (`TauCeti.apply_eq_zero_of_map_smul`). When the real structures of
 the fibres are those underlying their complex structures, a real function acts on sections as its
 complex inclusion does, so such an operator is also, as a real-linear operator, a differential
@@ -249,6 +252,14 @@ theorem complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq {m : 
       ContMDiffSection.smul_apply_of_normedAlgebra, hg, ρ.eq_one,
       ih (smulCommutator_mem_differentialOperators hP g)] at hx
     simpa using hx.symm
+
+/-- A complex differential operator between sections does not enlarge closed supports. -/
+theorem tsupport_complexDifferentialOperators_section_apply_subset {m : ℕ}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯}
+    (hP : P ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=
+  tsupport_apply_subset_of_local
+    (fun _ _ hs ↦ complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq hP hs) s
 
 /-- An operator between sections of complex bundles which is linear over the complex-valued smooth
 functions is local: `P s` vanishes at every point near which `s` vanishes. -/
