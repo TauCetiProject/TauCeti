@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -230,6 +231,11 @@ theorem isSiegelUnitData_vecMul_iff (γ : SL(2, ℤ)) :
 
 /-! ### The Kubert–Lang conditions under products, powers and changes of level -/
 
+/-- The empty family satisfies the Kubert–Lang conditions for any numerators and exponents. -/
+@[simp]
+theorem isSiegelUnitData_empty : IsSiegelUnitData N ∅ a m :=
+  ⟨by simp, by simp, by simp, by simp, by simp⟩
+
 /-- With no exponents, the Kubert–Lang conditions reduce to the numerators lying outside
 `N ℤ²`. -/
 @[simp]
@@ -310,29 +316,23 @@ theorem isSiegelUnitData_iff_of_subset {t : Finset ι} (hst : s ⊆ t)
   · exact (hsum fun i ↦ a i 0 * a i 1) ▸ h.dvd_sum_mul
   · exact hsum' ▸ h.twelve_dvd
 
-/-- `gcd(2, M k) M k` divides `k² gcd(2, M) M`. -/
-private theorem gcd_two_mul_mul_dvd (M k : ℕ) :
-    ((Nat.gcd 2 (M * k) * (M * k) : ℕ) : ℤ) ∣ (k : ℤ) ^ 2 * ((Nat.gcd 2 M * M : ℕ) : ℤ) := by
-  have h : Nat.gcd 2 (M * k) ∣ Nat.gcd 2 M * k :=
-    (Nat.gcd_mul_right_dvd_mul_gcd 2 M k).trans (Nat.mul_dvd_mul_left _ (Nat.gcd_dvd_right 2 k))
-  have h' : Nat.gcd 2 (M * k) * (M * k) ∣ k ^ 2 * (Nat.gcd 2 M * M) :=
-    (Nat.mul_dvd_mul_right h (M * k)).trans (dvd_of_eq (by ring))
-  exact_mod_cast h'
-
 /-- **The Kubert–Lang conditions under a change of level.** A family of level `M` is a family of
 level `M k` after multiplying its numerators by `k ≠ 0`: the parameters `aᵢ / M = k aᵢ / (M k)`
 do not change, and the conditions of level `M k` are weaker. -/
 theorem IsSiegelUnitData.natCast_smul {M k : ℕ} (hk : k ≠ 0) (h : IsSiegelUnitData M s a m) :
     IsSiegelUnitData (M * k) s (fun i ↦ (k : ℤ) • a i) m := by
   have hk' : (k : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hgcd : ((Nat.gcd 2 (M * k) * (M * k) : ℕ) : ℤ) ∣
+      (k : ℤ) ^ 2 * ((Nat.gcd 2 M * M : ℕ) : ℤ) := by
+    exact_mod_cast Nat.gcd_mul_mul_dvd_sq_mul 2 M k
   refine ⟨fun i hi hdvd ↦ h.not_dvd i hi fun j ↦ ?_, ?_, ?_, ?_, ?_⟩
   · have := hdvd j
     rwa [Pi.smul_apply, smul_eq_mul, Nat.cast_mul, mul_comm (k : ℤ), mul_dvd_mul_iff_right hk']
       at this
   · simp only [Pi.smul_apply, smul_eq_mul, mul_pow, mul_left_comm _ ((k : ℤ) ^ 2), ← Finset.mul_sum]
-    exact (gcd_two_mul_mul_dvd M k).trans (mul_dvd_mul_left _ h.dvd_sum_sq₀)
+    exact hgcd.trans (mul_dvd_mul_left _ h.dvd_sum_sq₀)
   · simp only [Pi.smul_apply, smul_eq_mul, mul_pow, mul_left_comm _ ((k : ℤ) ^ 2), ← Finset.mul_sum]
-    exact (gcd_two_mul_mul_dvd M k).trans (mul_dvd_mul_left _ h.dvd_sum_sq₁)
+    exact hgcd.trans (mul_dvd_mul_left _ h.dvd_sum_sq₁)
   · have hsum : ∑ i ∈ s, m i * ((k : ℤ) • a i 0 * ((k : ℤ) • a i 1)) =
         k * (k * ∑ i ∈ s, m i * (a i 0 * a i 1)) := by
       simp only [Finset.mul_sum, smul_eq_mul]
@@ -513,6 +513,14 @@ private theorem siegelFunction_div_ne_zero (h : IsSiegelUnitData N s a m) {i : �
 private theorem prod_siegelFunction_div_zpow_ne_zero (h : IsSiegelUnitData N s a m) (τ : ℍ) :
     ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i ≠ 0 :=
   Finset.prod_ne_zero_iff.mpr fun _ hi ↦ zpow_ne_zero _ (siegelFunction_div_ne_zero h hi τ)
+
+/-- The Siegel modular unit of the empty family is `1`, for any numerators and exponents. -/
+@[simp]
+theorem siegelMeromorphicFunction_empty : siegelMeromorphicFunction N ∅ a m = 1 :=
+  meromorphicFunction_ext fun τ ↦ by
+    rw [siegelMeromorphicFunction_ofQuotient_mk isSiegelUnitData_empty,
+      MeromorphicFunction.coe_one]
+    simp
 
 /-- With no exponents the Siegel modular unit is `1`. -/
 theorem siegelMeromorphicFunction_zero (h : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) :
