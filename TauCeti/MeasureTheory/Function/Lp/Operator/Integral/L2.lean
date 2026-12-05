@@ -51,11 +51,12 @@ The Hilbert–Schmidt norm of `T_K` is computed in
   `⟪δ_i, T_K δ_j⟫ = K (i, j)`.
 * `TauCeti.integralOperatorL2_prodMul_star`: the kernel `w ⊗ star u` gives the rank-one operator
   `InnerProductSpace.rankOne 𝕜 w u = ⟪u, ·⟫ • w`.
-* `TauCeti.adjointKernel`, `TauCeti.adjoint_integralOperatorL2`: the conjugate transpose kernel
-  `K⋆ (x, y) = conj (K (y, x))` (`TauCeti.coeFn_adjointKernel`) and `T_K† = T_{K⋆}`. The
+* `TauCeti.adjointKernel`, `TauCeti.adjoint_integralOperatorL2`: the conjugate transpose
+  `K⋆ (x, y) = conj (K (y, x))` of a class in `Lᵖ(ν ⊗ μ)`, for any exponent `p`
+  (`TauCeti.coeFn_adjointKernel`), and `T_K† = T_{K⋆}` for kernels in `L²`. The
   conjugate transpose is conjugate linear (`TauCeti.adjointKernel_add`,
   `TauCeti.adjointKernel_smul`), an involution (`TauCeti.adjointKernel_adjointKernel`), preserves
-  norms (`TauCeti.norm_adjointKernel`) and conjugates inner products
+  norms (`TauCeti.norm_adjointKernel`) and, in `L²`, conjugates inner products
   (`TauCeti.inner_adjointKernel`).
 * `TauCeti.aestronglyMeasurable_integral_mul_kernel`,
   `TauCeti.eLpNorm_integral_mul_kernel_le`, `TauCeti.memLp_integral_mul_kernel`: for
@@ -272,42 +273,49 @@ section Adjoint
 
 variable [SFinite μ]
 
-/-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a kernel `K ∈ L²(ν ⊗ μ)`, an element
-of `L²(μ ⊗ ν)`. Its integral operator is the adjoint of that of `K`
-(`TauCeti.adjoint_integralOperatorL2`). -/
-def adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) : Lp 𝕜 2 (μ.prod ν) :=
+section Exponent
+
+variable {p : ℝ≥0∞}
+
+/-- The conjugate transpose `K⋆ (x, y) = conj (K (y, x))` of a class `K ∈ Lᵖ(ν ⊗ μ)`, an element
+of `Lᵖ(μ ⊗ ν)`. For `p = 2` it is the kernel of the adjoint integral operator
+(`TauCeti.adjoint_integralOperatorL2`); for `p = ∞` it transposes Schur multiplier symbols. -/
+def adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : Lp 𝕜 p (μ.prod ν) :=
   star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K)
 
-/-- The conjugate transpose computes `K⋆ p = conj (K p.swap)` almost everywhere. -/
-theorem coeFn_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) :
-    adjointKernel K =ᵐ[μ.prod ν] fun p ↦ conj (K p.swap) := by
+/-- The conjugate transpose is `star` after composing with the swap `Prod.swap`. -/
+theorem adjointKernel_eq_star_compMeasurePreserving (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernel K = star (Lp.compMeasurePreserving Prod.swap Measure.measurePreserving_swap K) :=
+  (rfl)
+
+/-- The conjugate transpose computes `K⋆ q = conj (K q.swap)` almost everywhere. -/
+theorem coeFn_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernel K =ᵐ[μ.prod ν] fun q ↦ conj (K q.swap) := by
   filter_upwards [coeFn_star (Lp.compMeasurePreserving Prod.swap
       Measure.measurePreserving_swap K),
     coeFn_compMeasurePreserving K (Measure.measurePreserving_swap (μ := μ) (ν := ν))]
-    with p hs hc
+    with q hs hc
   rw [adjointKernel, hs, Pi.star_apply, hc, Function.comp_apply, RCLike.star_def]
 
-/-- The conjugate transpose bundled as a conjugate-linear isometry: `star` after the swap
-`Lp.compMeasurePreservingₗᵢ`. Its algebra and norm lemmas below are instances of `map_*` and
-`LinearIsometry.norm_map`. -/
-private def adjointKernelₗᵢ : Lp 𝕜 2 (ν.prod μ) →ₗᵢ⋆[𝕜] Lp 𝕜 2 (μ.prod ν) :=
-  (starₗᵢ 𝕜).toLinearIsometry.comp
-    (Lp.compMeasurePreservingₗᵢ 𝕜 Prod.swap Measure.measurePreserving_swap)
+/-- The conjugate transpose bundled as a conjugate-linear map: `star` after the swap
+`Lp.compMeasurePreservingₗ`. Its algebra lemmas below are instances of `map_*`. -/
+private def adjointKernelₗ : Lp 𝕜 p (ν.prod μ) →ₗ⋆[𝕜] Lp 𝕜 p (μ.prod ν) :=
+  (starLinearEquiv 𝕜).toLinearMap.comp
+    (Lp.compMeasurePreservingₗ 𝕜 Prod.swap Measure.measurePreserving_swap)
 
-private theorem adjointKernelₗᵢ_apply (K : Lp 𝕜 2 (ν.prod μ)) :
-    adjointKernelₗᵢ K = adjointKernel K := by
-  rw [adjointKernelₗᵢ, LinearIsometry.coe_comp, Function.comp_apply,
-    LinearIsometryEquiv.coe_toLinearIsometry, starₗᵢ_apply, compMeasurePreservingₗᵢ_apply,
-    adjointKernel]
+private theorem adjointKernelₗ_apply (K : Lp 𝕜 p (ν.prod μ)) :
+    adjointKernelₗ K = adjointKernel K :=
+  rfl
 
-/-- The conjugate transpose preserves the `L²` norm: `‖K⋆‖ = ‖K‖`. -/
+/-- The conjugate transpose preserves the `Lᵖ` norm: `‖K⋆‖ = ‖K‖`. -/
 @[simp]
-theorem norm_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) : ‖adjointKernel K‖ = ‖K‖ := by
-  rw [← adjointKernelₗᵢ_apply, LinearIsometry.norm_map]
+theorem norm_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : ‖adjointKernel K‖ = ‖K‖ := by
+  rw [adjointKernel, Lp.norm_def, eLpNorm_congr_ae (coeFn_star _), eLpNorm_star, ← Lp.norm_def,
+    norm_compMeasurePreserving]
 
 /-- The conjugate transpose is an involution: `K⋆⋆ = K`. -/
 @[simp]
-theorem adjointKernel_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (adjointKernel K) = K := by
   refine Lp.ext ?_
   filter_upwards [coeFn_adjointKernel (adjointKernel K),
@@ -316,34 +324,36 @@ theorem adjointKernel_adjointKernel (K : Lp 𝕜 2 (ν.prod μ)) :
   simp only [Function.comp_apply] at hK
   rw [hq, hK, Prod.swap_swap, RCLike.conj_conj]
 
-/-- The conjugate transpose of the zero kernel is zero. -/
+/-- The conjugate transpose of zero is zero. -/
 @[simp]
-theorem adjointKernel_zero : adjointKernel (0 : Lp 𝕜 2 (ν.prod μ)) = 0 := by
-  rw [← adjointKernelₗᵢ_apply, map_zero]
+theorem adjointKernel_zero : adjointKernel (0 : Lp 𝕜 p (ν.prod μ)) = 0 := by
+  rw [← adjointKernelₗ_apply, map_zero]
 
 /-- The conjugate transpose is additive. -/
 @[simp]
-theorem adjointKernel_add (K L : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_add (K L : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (K + L) = adjointKernel K + adjointKernel L := by
-  simp only [← adjointKernelₗᵢ_apply, map_add]
+  simp only [← adjointKernelₗ_apply, map_add]
 
 /-- The conjugate transpose commutes with negation. -/
 @[simp]
-theorem adjointKernel_neg (K : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_neg (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (-K) = -adjointKernel K := by
-  simp only [← adjointKernelₗᵢ_apply, map_neg]
+  simp only [← adjointKernelₗ_apply, map_neg]
 
 /-- The conjugate transpose commutes with subtraction. -/
 @[simp]
-theorem adjointKernel_sub (K L : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_sub (K L : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (K - L) = adjointKernel K - adjointKernel L := by
-  simp only [← adjointKernelₗᵢ_apply, map_sub]
+  simp only [← adjointKernelₗ_apply, map_sub]
 
 /-- The conjugate transpose is conjugate linear: `(c • K)⋆ = conj c • K⋆`. -/
 @[simp]
-theorem adjointKernel_smul (c : 𝕜) (K : Lp 𝕜 2 (ν.prod μ)) :
+theorem adjointKernel_smul (c : 𝕜) (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (c • K) = conj c • adjointKernel K := by
-  simp only [← adjointKernelₗᵢ_apply, map_smulₛₗ]
+  simp only [← adjointKernelₗ_apply, map_smulₛₗ]
+
+end Exponent
 
 /-- The conjugate transpose preserves the `L²` pairing up to conjugation:
 `⟪K⋆, L⋆⟫ = conj ⟪K, L⟫ = ⟪L, K⟫`. -/

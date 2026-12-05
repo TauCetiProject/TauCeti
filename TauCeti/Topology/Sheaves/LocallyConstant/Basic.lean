@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Sheaves.Stalks
+public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
 # Sheaves of `R`-modules as modules over the sheaf of locally constant functions
@@ -246,27 +247,7 @@ namespace Sheaf
 
 variable {X R} [Ring R]
 
-/-- The fiber of a locally constant function on an open `U` over `r`, as an open subset of `X`. -/
-private def fiberOpen {U : Opens X} (f : LocallyConstant U R) (r : R) : Opens X :=
-  ⟨Subtype.val '' {x | f x = r},
-    U.isOpen.isOpenMap_subtypeVal _ (f.isLocallyConstant.isOpen_fiber r)⟩
-
-omit [Ring R] in
-private lemma fiberOpen_le {U : Opens X} (f : LocallyConstant U R) (r : R) :
-    fiberOpen f r ≤ U := by
-  rintro _ ⟨x, -, rfl⟩
-  exact x.property
-
-omit [Ring R] in
-private lemma mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {x : X} (hx : x ∈ U) :
-    x ∈ fiberOpen f (f ⟨x, hx⟩) :=
-  ⟨⟨x, hx⟩, rfl, rfl⟩
-
-omit [Ring R] in
-private lemma apply_eq_of_mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {r : R} {x : X}
-    (h : x ∈ fiberOpen f r) (hx : x ∈ U) : f ⟨x, hx⟩ = r := by
-  obtain ⟨y, hy, rfl⟩ := h
-  exact hy
+open LocallyConstant (fiberOpen fiberOpen_le mem_fiberOpen apply_eq_of_mem_fiberOpen)
 
 variable (F : X.Sheaf (ModuleCat.{u} R))
 

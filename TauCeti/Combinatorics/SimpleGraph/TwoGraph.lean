@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.SimpleGraph.OddTriple
 /-!
 # Two-graphs
 
-`TauCeti.IsTwoGraph` is the four-point parity condition on a set of triples.
+`TauCeti.IsTwoGraph` is the four-point parity condition on a set of triples, and
+`TauCeti.IsRegularTwoGraph Δ a` says that every pair of distinct points lies in exactly `a`
+members of `Δ`.
 `SimpleGraph.isTwoGraph_oddTripleSet` applies the edge-incidence count in
 `SimpleGraph.sum_powersetCard_ncard_edgeSet_inter_sym2` to show that the odd triples of any graph
 form a two-graph (Brouwer–Haemers, *Spectra of Graphs*, §10.2).
@@ -37,6 +39,18 @@ four-element set contains an even number of members of `Δ`. -/
 theorem isTwoGraph_iff {Δ : Set (Finset V)} :
     IsTwoGraph Δ ↔ (∀ t ∈ Δ, t.card = 3) ∧
       ∀ s : Finset V, s.card = 4 → Even {t | t ⊆ s ∧ t ∈ Δ}.ncard :=
+  Iff.rfl
+
+/-- A set `Δ` of vertex sets is **regular of degree `a`** when every pair of distinct points lies
+in exactly `a` members of `Δ`. For a two-graph `Δ` this is a regular two-graph. The condition is
+meant for a finite vertex type: `Set.ncard` is `0` on an infinite set. -/
+def IsRegularTwoGraph (Δ : Set (Finset V)) (a : ℕ) : Prop :=
+  ∀ x y : V, x ≠ y → {t ∈ Δ | x ∈ t ∧ y ∈ t}.ncard = a
+
+/-- A set `Δ` is regular of degree `a` exactly when every pair of distinct points lies in
+exactly `a` members of `Δ`. -/
+theorem isRegularTwoGraph_iff {Δ : Set (Finset V)} {a : ℕ} :
+    IsRegularTwoGraph Δ a ↔ ∀ x y : V, x ≠ y → {t ∈ Δ | x ∈ t ∧ y ∈ t}.ncard = a :=
   Iff.rfl
 
 end TauCeti

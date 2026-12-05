@@ -19,7 +19,9 @@ element `ξ` of the Lie algebra of the circle acts on `V` by multiplication by t
 `ι_* ξ`, its image under the derivative at `1` of the inclusion `ι : Circle → ℂ`
 (`TauCeti.fundamentalLinearMap_circle_apply`). Since the generator of the rotations
 `t ↦ exp (t i)` has image `i` (`TauCeti.mvfderiv_coe_mfderiv_circleExp`), this generator acts by
-`v ↦ i • v`.
+`v ↦ i • v`. The functional `ξ ↦ Im (ι_* ξ)` on the Lie algebra of the circle
+(`TauCeti.imCircleLieAlgebra`) takes the value `1` on this generator, so it is nonzero; the moment
+maps of circle actions on complex vector spaces are its multiples.
 
 These are the inputs for the moment maps of circle actions on complex vector spaces, such as the
 rotations of the phase space of a planar mechanical system.
@@ -28,6 +30,9 @@ rotations of the phase space of a planar mechanical system.
 
 * `TauCeti.fundamentalLinearMap_circle_apply`: the fundamental vector field of `ξ` is
   `v ↦ (ι_* ξ) • v`.
+* `TauCeti.imCircleLieAlgebra`, `TauCeti.imCircleLieAlgebra_mfderiv_circleExp`,
+  `TauCeti.imCircleLieAlgebra_ne_zero`: the functional `ξ ↦ Im (ι_* ξ)`, which is `1` on the
+  generator of `t ↦ exp (t i)`.
 -/
 
 public section
@@ -59,5 +64,33 @@ theorem fundamentalLinearMap_circle_apply (ξ : GroupLieAlgebra (𝓡 1) Circle)
   rw [fundamentalLinearMap_apply, horbit,
     mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hcoe, L.fderiv,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
+
+/-- The functional `ξ ↦ Im (ι_* ξ)` on the Lie algebra of the circle, where `ι_* ξ ∈ ℂ` is the
+image of `ξ` under the derivative at `1` of the inclusion `ι : Circle → ℂ`. It is the dual of the
+generator of `t ↦ exp (t i)` (`TauCeti.imCircleLieAlgebra_mfderiv_circleExp`). -/
+def imCircleLieAlgebra : Module.Dual ℝ (GroupLieAlgebra (𝓡 1) Circle) :=
+  (Complex.imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap
+
+/-- The functional `TauCeti.imCircleLieAlgebra` sends `ξ` to the imaginary part of `ι_* ξ`. -/
+theorem imCircleLieAlgebra_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    imCircleLieAlgebra ξ = (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).im :=
+  (rfl)
+
+/-- The functional `ξ ↦ Im (ι_* ξ)` takes the value `1` on the generator of `t ↦ exp (t i)`, whose
+image under `ι_*` is `i`. -/
+theorem imCircleLieAlgebra_mfderiv_circleExp :
+    imCircleLieAlgebra (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1 :=
+  -- `rw [imCircleLieAlgebra_apply]` fails here: the generator is typed as a tangent vector of
+  -- `ℝ` rather than as an element of `ℝ`, so the goal is not syntactically an application of the
+  -- lemma. Chaining the equations as terms applies them up to that definitional identification.
+  (imCircleLieAlgebra_apply _).trans <|
+    (congrArg Complex.im mvfderiv_coe_mfderiv_circleExp).trans Complex.I_im
+
+/-- The functional `ξ ↦ Im (ι_* ξ)` on the Lie algebra of the circle is nonzero. -/
+theorem imCircleLieAlgebra_ne_zero : imCircleLieAlgebra ≠ 0 := fun h ↦ by
+  have h1 := imCircleLieAlgebra_mfderiv_circleExp
+  rw [h] at h1
+  -- `rw [LinearMap.zero_apply]` fails here: the generator is typed as a tangent vector of `ℝ`.
+  exact zero_ne_one ((LinearMap.zero_apply _).symm.trans h1)
 
 end TauCeti
