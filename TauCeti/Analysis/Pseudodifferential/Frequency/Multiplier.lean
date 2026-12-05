@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # Frequency multipliers in the Kohn–Nirenberg calculus
