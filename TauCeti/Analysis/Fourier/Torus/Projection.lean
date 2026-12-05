@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.UnitCube
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # The projection from Euclidean space onto the torus
@@ -50,6 +51,13 @@ representative map takes a point of the torus, so it and its lemmas live in Math
   `TauCeti.UnitAddTorus.setLIntegral_box_comp_proj_le`: a periodic function integrates over every
   translate of the unit cube to its integral over the torus, and over the box `(-1, 2]ᵈ` to at
   most `3ᵈ` times it.
+* `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint`: unfolding, the integral
+  over `ℝᵈ` is the integral over the half-open unit cube `(0, 1]ᵈ` of the sum over the lattice
+  translates, since these translates of the cube tile `ℝᵈ`.
+* `TauCeti.UnitAddTorus.measurePreserving_proj_restrict_Ioc`,
+  `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj`: the projection carries Lebesgue
+  measure on `(0, 1]ᵈ` to the volume of the torus, so integrals over the torus are integrals of
+  lifts over `(0, 1]ᵈ`.
 -/
 
 public section
@@ -244,5 +252,76 @@ theorem setLIntegral_box_comp_proj_le (H : UnitAddTorus d → ℝ≥0∞) :
     _ = 3 ^ Fintype.card d * ∫⁻ t, H t := by rw [Finset.sum_const, nsmul_eq_mul, hcard]
 
 end Integral
+
+/-! ### Unfolding integrals over `ℝᵈ` to the torus -/
+
+section Unfolding
+
+/-- A point lies in the translate of the half-open unit cube `(0, 1]ᵈ` by the lattice point `n`
+exactly when each `nᵢ` is the ceiling of its `i`-th coordinate minus one. -/
+private theorem forall_sub_latticePoint_mem_Ioc_iff {y : EuclideanSpace ℝ d} {n : d → ℤ} :
+    (∀ i, (y - latticePoint n) i ∈ Ioc (0 : ℝ) 1) ↔ n = fun i ↦ ⌈y i⌉ - 1 := by
+  simp only [funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [eq_sub_iff_add_eq, eq_comm, Int.ceil_eq_iff]
+  simp only [PiLp.sub_apply, latticePoint_apply, mem_Ioc, Int.cast_add, Int.cast_one]
+  constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+variable [Fintype d]
+
+/-- **Unfolding**: the integral of `F` over `ℝᵈ` is the integral over the half-open unit cube
+`(0, 1]ᵈ` of the sum of `F` over the lattice translates, since these translates of the cube tile
+`ℝᵈ`. -/
+theorem lintegral_eq_setLIntegral_tsum_add_latticePoint {F : EuclideanSpace ℝ d → ℝ≥0∞}
+    (hF : Measurable F) :
+    ∫⁻ v, F v = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1},
+      ∑' n : d → ℤ, F (v + latticePoint n) := by
+  set cube := {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}
+  have hcube : MeasurableSet cube :=
+    PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Ioc
+  set S : (d → ℤ) → Set (EuclideanSpace ℝ d) := fun n ↦ (fun y ↦ y - latticePoint n) ⁻¹' cube
+  have hS (n : d → ℤ) : MeasurableSet (S n) := hcube.preimage (measurable_sub_const _)
+  have hunion : ⋃ n, S n = univ := eq_univ_of_forall fun y ↦
+    mem_iUnion.2 ⟨_, forall_sub_latticePoint_mem_Ioc_iff.2 rfl⟩
+  have hdisj : Pairwise (Function.onFun Disjoint S) := fun n m hnm ↦ disjoint_left.2 fun y hn hm ↦
+    hnm ((forall_sub_latticePoint_mem_Ioc_iff.1 hn).trans
+      (forall_sub_latticePoint_mem_Ioc_iff.1 hm).symm)
+  have htrans (n : d → ℤ) : ∫⁻ y in S n, F y = ∫⁻ v in cube, F (v + latticePoint n) := by
+    have h := (measurePreserving_sub_right volume (latticePoint n)).setLIntegral_comp_preimage_emb
+      (MeasurableEquiv.subRight (latticePoint n)).measurableEmbedding
+      (fun w ↦ F (w + latticePoint n)) cube
+    simpa only [sub_add_cancel] using h
+  rw [← setLIntegral_univ, ← hunion, lintegral_iUnion hS hdisj]
+  simp_rw [htrans]
+  exact (lintegral_tsum fun n ↦ (hF.comp (measurable_add_const _)).aemeasurable).symm
+
+/-- The projection carries Lebesgue measure on the half-open unit cube `(0, 1]ᵈ` to the volume of
+the torus. -/
+theorem measurePreserving_proj_restrict_Ioc :
+    MeasurePreserving proj (volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1})
+      volume := by
+  have h := (PiLp.volume_preserving_ofLp d).restrict_preimage
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc (a := (0 : ℝ)) (b := 1))
+  have hpre : (WithLp.ofLp : EuclideanSpace ℝ d → d → ℝ) ⁻¹' univ.pi (fun _ ↦ Ioc (0 : ℝ) 1) =
+      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} := by
+    ext v
+    simp
+  rw [hpre] at h
+  have hcoe : MeasurePreserving (fun x : d → ℝ ↦ fun i ↦ (x i : UnitAddCircle))
+      (volume.restrict (univ.pi fun _ ↦ Ioc (0 : ℝ) 1)) volume := by
+    refine ⟨(continuous_pi fun i ↦ (AddCircle.continuous_mk' 1).comp
+      (continuous_apply i)).measurable, ?_⟩
+    have hmap := UnitAddTorus.map_coe_restrict_pi_Ioc (d := d) 0 1
+    simp only [Pi.zero_apply, zero_add, Nat.cast_one, one_pow, one_smul] at hmap
+    rw [hmap, UnitAddTorus.volume_eq_pi_haarAddCircle]
+  exact hcoe.comp h
+
+/-- The integral of a measurable function over the torus is the integral of its lift over the
+half-open unit cube `(0, 1]ᵈ`. -/
+theorem lintegral_eq_setLIntegral_comp_proj {H : UnitAddTorus d → ℝ≥0∞} (hH : Measurable H) :
+    ∫⁻ t, H t = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}, H (proj v) :=
+  (measurePreserving_proj_restrict_Ioc.lintegral_comp hH).symm
+
+end Unfolding
 
 end TauCeti.UnitAddTorus
