@@ -19,6 +19,7 @@ import Mathlib.RepresentationTheory.Invariants
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.PGroupInvariants
+import TauCeti.RingTheory.LocalRing.Retraction
 
 /-!
 # Monoid algebras over a local ring
@@ -317,13 +318,9 @@ variable {R : Type*} [CommRing R] [IsLocalRing R] {G : Type*} [CommMonoid G]
 ideal of `R` and the augmentation ideal. -/
 theorem maximalIdeal_eq_map_sup_ker_augmentation [IsLocalRing (MonoidAlgebra R G)] :
     maximalIdeal (MonoidAlgebra R G) =
-      (maximalIdeal R).map (algebraMap R (MonoidAlgebra R G)) ⊔ RingHom.ker (augmentation R G) := by
-  have hsurj : Function.Surjective (augmentation R G) := fun r ↦ ⟨single 1 r, by simp⟩
-  have := IsLocalHom.of_surjective _ hsurj
-  have hcomp : (augmentation R G).comp (algebraMap R (MonoidAlgebra R G)) = RingHom.id R := by
-    ext; simp
-  rw [← maximalIdeal_comap (augmentation R G), ← Ideal.comap_map_of_surjective' _ hsurj,
-    Ideal.map_map, hcomp, Ideal.map_id]
+      (maximalIdeal R).map (algebraMap R (MonoidAlgebra R G)) ⊔ RingHom.ker (augmentation R G) :=
+  AlgHom.maximalIdeal_eq_map_sup_ker
+    { augmentation R G with commutes' := fun r ↦ by simp }
 
 end MaximalIdeal
 
