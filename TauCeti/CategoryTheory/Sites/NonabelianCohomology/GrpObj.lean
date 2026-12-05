@@ -44,6 +44,8 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   sheaf of points, whose underlying sheaf of sets is represented by the group object
   (`uliftYonedaGrpObjRepresentableBy`). Its sections over `U`, and those of its restriction to
   the slice over `T` (`uliftYonedaGrpOverObjEquiv`), are the morphisms `U ⟶ G`.
+* `CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`: the sheaf of
+  points of a commutative group object has commutative groups of sections.
 * `CategoryTheory.GrothendieckTopology.uliftYonedaMulActionSheaf`: the sheaf of points of an
   object with an action of `G`, with the action of the sheaf of points of `G`, represented by the
   object (`uliftYonedaMulActionSheafRepresentableBy`).
@@ -123,6 +125,13 @@ variable {J}
 noncomputable def uliftYonedaGrpObjEquiv (G : Grp C) (T : Cᵒᵖ) :
     (J.uliftYonedaGrp.{w}.obj G).obj.obj T ≃* (unop T ⟶ G.X) :=
   MulEquiv.ulift
+
+/-- The groups of sections of the sheaf of points of a commutative group object are commutative. -/
+instance isMulCommutative_uliftYonedaGrp_obj_obj [BraidedCategory C] (G : Grp C)
+    [IsCommMonObj G.X] (T : Cᵒᵖ) : IsMulCommutative ((J.uliftYonedaGrp.{w}.obj G).obj.obj T) :=
+  ⟨⟨fun a b ↦ (uliftYonedaGrpObjEquiv G T).injective (by
+    rw [map_mul, map_mul]
+    exact mul_comm _ _)⟩⟩
 
 /-- Restriction of sections of the sheaf of points is precomposition. -/
 @[simp]

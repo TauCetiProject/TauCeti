@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 
 Let `(C, J)` be a subcanonical site, where `C` is cartesian monoidal, and let `G` be a commutative
 group object of `C`, for instance a commutative group scheme over `S` in `Over S` with the fppf
-topology. The sheaf of points `h_G` is then a sheaf of commutative groups, so the classes of
+topology. The sheaf of points `h_G` is then a sheaf of commutative groups
+(`CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`), so the classes of
 `h_G`-torsors form a commutative monoid under the contracted product
 (`CategoryTheory.Sheaf.NonabelianH1.mk_mul_mk`).
 
@@ -29,8 +30,6 @@ a Picard scheme.
 
 ## Main declarations
 
-* `CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`: the groups of
-  sections of `J.uliftYonedaGrp.obj G` are commutative for a commutative group object `G`;
 * `CategoryTheory.GrothendieckTopology.IsTorsor.mk_toTorsor_mul_mk_toTorsor_iff`: the product of
   the classes of `X` and `Y` is the class of `Z` if and only if there is a bi-equivariant morphism
   `X ⊗ Y ⟶ Z`;
@@ -54,13 +53,6 @@ namespace CategoryTheory.GrothendieckTopology
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
   {J : GrothendieckTopology C} [J.Subcanonical] {G : Grp C} [IsCommMonObj G.X]
-
-/-- The groups of sections of the sheaf of points of a commutative group object are commutative. -/
-instance isMulCommutative_uliftYonedaGrp_obj_obj (T : Cᵒᵖ) :
-    IsMulCommutative ((J.uliftYonedaGrp.{w}.obj G).obj.obj T) :=
-  ⟨⟨fun a b ↦ (uliftYonedaGrpObjEquiv G T).injective (by
-    rw [map_mul, map_mul]
-    exact mul_comm _ _)⟩⟩
 
 namespace IsTorsor
 

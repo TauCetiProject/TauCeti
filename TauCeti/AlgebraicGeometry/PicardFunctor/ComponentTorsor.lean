@@ -29,7 +29,9 @@ For a smooth proper geometrically connected family of curves `f`:
   line-bundle classes, transported by Yoneda from the degree-zero Picard sheaf
   `relativePicardDegreeZeroFppfSheaf f`, whose sections are those of `Pic⁰_{X/S}`
   (`relativePicardDegreeZeroFppfSheafIso`).
-* `Pic⁰_{X/S}` acts on `Picᵈ_{X/S}` by tensor product (`picardComponentSMul`).
+* Tensor product of line-bundle classes is a morphism
+  `Picᵈ_{X/S} ×_S Picᵉ_{X/S} ⟶ Picᵈ⁺ᵉ_{X/S}` (`picardComponentAdd`). In particular `Pic⁰_{X/S}`
+  acts on `Picᵈ_{X/S}` by tensor product (`picardComponentSMul`).
 * **`Picᵈ_{X/S}` is a `Pic⁰_{X/S}`-torsor for the fppf topology** (`isTorsor_picardComponent`).
   The action is simply transitive on points, since two classes of degree `d` differ by a class of
   degree zero; and `Picᵈ_{X/S}` has a section over the fppf covering `X ⟶ S`, namely `d` times
@@ -37,11 +39,10 @@ For a smooth proper geometrically connected family of curves `f`:
   (`relativePicardDegreeFppfSubfunctor_obj_op_mk_nonempty`). Consequently `Picᵈ_{X/S} ⟶ S` is
   surjective, and the class of the torsor in `Sheaf.NonabelianH1` is trivial exactly when
   `Picᵈ_{X/S}` has a section over `S` (`TauCeti.GroupScheme.mk_toTorsor_eq_one_iff`).
-* Tensor product of line-bundle classes is a morphism `Picᵈ_{X/S} ×_S Picᵉ_{X/S} ⟶ Picᵈ⁺ᵉ_{X/S}`
-  (`picardComponentAdd`), `Pic⁰_{X/S}`-equivariant in each variable. Hence **the classes of the
-  torsors add**: under the contracted product of torsors under the commutative group `Pic⁰_{X/S}`,
-  the class of `Picᵈ⁺ᵉ_{X/S}` is the product of the classes of `Picᵈ_{X/S}` and `Picᵉ_{X/S}`
-  (`mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent`).
+* The addition `picardComponentAdd` is `Pic⁰_{X/S}`-equivariant in each variable. Hence **the
+  classes of the torsors add**: under the contracted product of torsors under the commutative
+  group `Pic⁰_{X/S}`, the class of `Picᵈ⁺ᵉ_{X/S}` is the product of the classes of `Picᵈ_{X/S}`
+  and `Picᵉ_{X/S}` (`mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent`).
 
 ## Main declarations
 
@@ -59,8 +60,9 @@ For a smooth proper geometrically connected family of curves `f`:
   `TauCeti.ModObj.diff : Picᵈ_{X/S} ×_S Picᵈ_{X/S} ⟶ Pic⁰_{X/S}` applies; it sends `(L, M)` to
   `M ⊗ L⁻¹` (`TauCeti.AlgebraicGeometry.picardComponentRepresentableBy_homEquiv_diff_val`), and
   in degree zero to `M * L⁻¹` (`TauCeti.AlgebraicGeometry.lift_diff_picardComponent_zero`);
-* `TauCeti.AlgebraicGeometry.picardComponentAdd`: the addition `Picᵈ ×_S Picᵉ ⟶ Picᵈ⁺ᵉ`, which
-  represents the sum of classes (`picardComponentRepresentableBy_homEquiv_add_val`);
+* `TauCeti.AlgebraicGeometry.picardComponentAdd`: the addition `Picᵈ ×_S Picᵉ ⟶ Picᵈ'` for
+  `d + e = d'`, which represents the sum of classes
+  (`picardComponentRepresentableBy_homEquiv_add_val`);
 * `TauCeti.AlgebraicGeometry.mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent`: the
   class of `Picᵈ⁺ᵉ_{X/S}` is the product of the classes of `Picᵈ_{X/S}` and `Picᵉ_{X/S}`;
 * the instance `IsMonHom (picardComponentι f 0)` and
@@ -165,6 +167,49 @@ theorem exists_comp_picardComponentι_eq_iff {T : Over S} (ψ : T ⟶ picardSche
 
 end PicardScheme
 
+/-! ### Addition of components -/
+
+section Add
+
+variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+  (d e d' : ℤ) (h : d + e = d') [HasPicardComponent f d] [HasPicardComponent f e]
+  [HasPicardComponent f d']
+
+/-- The **addition** `Picᵈ_{X/S} ×_S Picᵉ_{X/S} ⟶ Picᵈ'_{X/S}` for `d + e = d'`, by tensor product
+of line-bundle classes: the morphism representing the sum of the two projections, which has
+degree `d + e = d'`. -/
+def picardComponentAdd : picardComponent f d ⊗ picardComponent f e ⟶ picardComponent f d' :=
+  (picardComponentRepresentableBy f d').homEquiv.symm
+    ⟨((picardComponentRepresentableBy f d).homEquiv (fst _ _)).val +
+        ((picardComponentRepresentableBy f e).homEquiv (snd _ _)).val,
+      h ▸ add_mem_relativePicardDegreeFppfSubfunctor_obj f
+        ((picardComponentRepresentableBy f d).homEquiv (fst _ _)).property
+        ((picardComponentRepresentableBy f e).homEquiv (snd _ _)).property⟩
+
+/-- Composing with the addition morphism adds the represented classes of the two components. -/
+private lemma picardComponentRepresentableBy_homEquiv_comp_add_val {T : Over S}
+    (g : T ⟶ picardComponent f d ⊗ picardComponent f e) :
+    ((picardComponentRepresentableBy f d').homEquiv (g ≫ picardComponentAdd f d e d' h)).val =
+      ((picardComponentRepresentableBy f d).homEquiv (g ≫ fst _ _)).val +
+        ((picardComponentRepresentableBy f e).homEquiv (g ≫ snd _ _)).val := by
+  rw [(picardComponentRepresentableBy f d').homEquiv_comp, picardComponentAdd,
+    Equiv.apply_symm_apply, (picardComponentRepresentableBy f d).homEquiv_comp,
+    (picardComponentRepresentableBy f e).homEquiv_comp]
+  exact ((relativePicardFppfSheaf f).obj.map g.op).hom.map_add _ _
+
+/-- The sum under `picardComponentAdd` of a section `x` of `Picᵈ_{X/S}` and a section `y` of
+`Picᵉ_{X/S}` represents the sum of their classes, that is, the tensor product of line-bundle
+classes. -/
+theorem picardComponentRepresentableBy_homEquiv_add_val {T : Over S}
+    (x : T ⟶ picardComponent f d) (y : T ⟶ picardComponent f e) :
+    ((picardComponentRepresentableBy f d').homEquiv
+        (lift x y ≫ picardComponentAdd f d e d' h)).val =
+      ((picardComponentRepresentableBy f d).homEquiv x).val +
+        ((picardComponentRepresentableBy f e).homEquiv y).val := by
+  rw [picardComponentRepresentableBy_homEquiv_comp_add_val, lift_fst, lift_snd]
+
+end Add
+
 section Torsor
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
@@ -256,26 +301,9 @@ theorem picardComponentRepresentableBy_homEquiv_inv_val {T : Over S}
 variable (d : ℤ) [HasPicardComponent f d]
 
 /-- The **action of `Pic⁰_{X/S}` on `Picᵈ_{X/S}`** by tensor product of line-bundle classes: the
-morphism representing the sum of the two projections, which has degree `0 + d = d`. -/
+addition `Pic⁰_{X/S} ×_S Picᵈ_{X/S} ⟶ Picᵈ_{X/S}`, since `0 + d = d`. -/
 def picardComponentSMul : picardComponent f 0 ⊗ picardComponent f d ⟶ picardComponent f d :=
-  (picardComponentRepresentableBy f d).homEquiv.symm
-    ⟨((picardComponentRepresentableBy f 0).homEquiv (fst _ _)).val +
-        ((picardComponentRepresentableBy f d).homEquiv (snd _ _)).val, by
-      have := add_mem_relativePicardDegreeFppfSubfunctor_obj f
-        ((picardComponentRepresentableBy f 0).homEquiv (fst _ _)).property
-        ((picardComponentRepresentableBy f d).homEquiv (snd _ _)).property
-      rwa [zero_add] at this⟩
-
-/-- Composing with the action morphism adds the represented classes of the two components. -/
-private lemma picardComponentRepresentableBy_homEquiv_comp_smul_val {T : Over S}
-    (g : T ⟶ picardComponent f 0 ⊗ picardComponent f d) :
-    ((picardComponentRepresentableBy f d).homEquiv (g ≫ picardComponentSMul f d)).val =
-      ((picardComponentRepresentableBy f 0).homEquiv (g ≫ fst _ _)).val +
-        ((picardComponentRepresentableBy f d).homEquiv (g ≫ snd _ _)).val := by
-  rw [(picardComponentRepresentableBy f d).homEquiv_comp, picardComponentSMul,
-    Equiv.apply_symm_apply, (picardComponentRepresentableBy f 0).homEquiv_comp,
-    (picardComponentRepresentableBy f d).homEquiv_comp]
-  exact ((relativePicardFppfSheaf f).obj.map g.op).hom.map_add _ _
+  picardComponentAdd f 0 d d (zero_add d)
 
 /-- `Pic⁰_{X/S}` acts on `Picᵈ_{X/S}` through `picardComponentSMul`. -/
 instance : ModObj (picardComponent f 0) (picardComponent f d) where
@@ -283,17 +311,18 @@ instance : ModObj (picardComponent f 0) (picardComponent f d) where
   one_smul := by
     refine (picardComponentRepresentableBy f d).homEquiv.injective (Subtype.ext ?_)
     simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso, leftUnitor_hom,
-      picardComponentRepresentableBy_homEquiv_comp_smul_val, whiskerRight_fst, whiskerRight_snd]
+      picardComponentSMul, picardComponentRepresentableBy_homEquiv_comp_add_val, whiskerRight_fst,
+      whiskerRight_snd]
     rw [toUnit_unique (fst _ _) (toUnit _), ← Hom.one_def,
       picardComponentRepresentableBy_homEquiv_one_val, zero_add]
   mul_smul := by
     refine (picardComponentRepresentableBy f d).homEquiv.injective (Subtype.ext ?_)
     simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
       selfLeftAction_actionAssocIso, selfLeftAction_actionObj, ← Category.assoc,
-      picardComponentRepresentableBy_homEquiv_comp_smul_val]
+      picardComponentSMul, picardComponentRepresentableBy_homEquiv_comp_add_val]
     simp only [Category.assoc, whiskerRight_fst, whiskerRight_snd, whiskerLeft_fst,
       whiskerLeft_snd]
-    rw [← Category.assoc, picardComponentRepresentableBy_homEquiv_comp_smul_val]
+    rw [← Category.assoc, picardComponentRepresentableBy_homEquiv_comp_add_val]
     simp only [Category.assoc, associator_hom_fst, associator_hom_snd_fst,
       associator_hom_snd_snd]
     rw [show fst (picardComponent f 0 ⊗ picardComponent f 0) (picardComponent f d) ≫ μ =
@@ -309,8 +338,7 @@ theorem picardComponentRepresentableBy_homEquiv_smul_val {T : Over S}
       ((picardComponentRepresentableBy f 0).homEquiv m).val +
         ((picardComponentRepresentableBy f d).homEquiv x).val := by
   rw [Hom.smul_def]
-  exact (picardComponentRepresentableBy_homEquiv_comp_smul_val f d (lift m x)).trans
-    (by rw [lift_fst, lift_snd])
+  exact picardComponentRepresentableBy_homEquiv_add_val f 0 d d (zero_add d) m x
 
 /-- **`Pic⁰_{X/S}` acts simply transitively on `Picᵈ_{X/S}`**: the morphism
 `(m, x) ↦ (m • x, x)` from `Pic⁰ ×_S Picᵈ` to `Picᵈ ×_S Picᵈ` is an isomorphism, since two
@@ -374,7 +402,7 @@ theorem picardComponentRepresentableBy_homEquiv_diff_val {T : Over S}
 theorem picardComponentSMul_zero : picardComponentSMul f 0 = μ[picardComponent f 0] := by
   refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
   -- Both sides represent the sum of the classes of the two projections.
-  have hsmul := picardComponentRepresentableBy_homEquiv_comp_smul_val f 0 (𝟙 _)
+  have hsmul := picardComponentRepresentableBy_homEquiv_comp_add_val f 0 0 0 (zero_add 0) (𝟙 _)
   have hmul := picardComponentRepresentableBy_homEquiv_mul_val f
     (fst (picardComponent f 0) (picardComponent f 0)) (snd _ _)
   simp only [Category.id_comp] at hsmul
@@ -428,42 +456,13 @@ end PicardScheme
 
 end Torsor
 
-/-! ### Addition of components and the classes of the torsors -/
+/-! ### The classes of the torsors -/
 
 section Add
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
   (d e : ℤ) [HasPicardComponent f d] [HasPicardComponent f e] [HasPicardComponent f (d + e)]
-
-/-- The **addition** `Picᵈ_{X/S} ×_S Picᵉ_{X/S} ⟶ Picᵈ⁺ᵉ_{X/S}` by tensor product of line-bundle
-classes: the morphism representing the sum of the two projections, which has degree `d + e`. -/
-def picardComponentAdd : picardComponent f d ⊗ picardComponent f e ⟶ picardComponent f (d + e) :=
-  (picardComponentRepresentableBy f (d + e)).homEquiv.symm
-    ⟨((picardComponentRepresentableBy f d).homEquiv (fst _ _)).val +
-        ((picardComponentRepresentableBy f e).homEquiv (snd _ _)).val,
-      add_mem_relativePicardDegreeFppfSubfunctor_obj f
-        ((picardComponentRepresentableBy f d).homEquiv (fst _ _)).property
-        ((picardComponentRepresentableBy f e).homEquiv (snd _ _)).property⟩
-
-/-- The sum under `picardComponentAdd` of a section `x` of `Picᵈ_{X/S}` and a section `y` of
-`Picᵉ_{X/S}` represents the sum of their classes, that is, the tensor product of line-bundle
-classes. -/
-theorem picardComponentRepresentableBy_homEquiv_add_val {T : Over S}
-    (x : T ⟶ picardComponent f d) (y : T ⟶ picardComponent f e) :
-    ((picardComponentRepresentableBy f (d + e)).homEquiv
-        (lift x y ≫ picardComponentAdd f d e)).val =
-      ((picardComponentRepresentableBy f d).homEquiv x).val +
-        ((picardComponentRepresentableBy f e).homEquiv y).val := by
-  have hx := (picardComponentRepresentableBy f d).homEquiv_comp (lift x y) (fst _ _)
-  have hy := (picardComponentRepresentableBy f e).homEquiv_comp (lift x y) (snd _ _)
-  rw [lift_fst] at hx
-  rw [lift_snd] at hy
-  rw [(picardComponentRepresentableBy f (d + e)).homEquiv_comp, picardComponentAdd,
-    Equiv.apply_symm_apply, hx, hy]
-  exact ((relativePicardFppfSheaf f).obj.map (lift x y).op).hom.map_add _ _
-
-variable [HasPicardComponent f 0]
-  [HasWeakSheafify (Scheme.fppfTopology.over S) (Type (max u w))]
+  [HasPicardComponent f 0] [HasWeakSheafify (Scheme.fppfTopology.over S) (Type (max u w))]
   [(Scheme.fppfTopology.over S).WEqualsLocallyBijective (Type (max u w))]
 
 /-- **The classes of the Picard torsors add**: under the contracted product of
@@ -477,8 +476,8 @@ theorem mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent :
         (isTorsor_picardComponent f e)) =
       Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
         (isTorsor_picardComponent f (d + e))) := by
-  refine GrothendieckTopology.IsTorsor.mk_toTorsor_mul_mk_toTorsor _ _ _ (picardComponentAdd f d e)
-    (fun T g x y ↦ ?_) (fun T g x y ↦ ?_) <;>
+  refine GrothendieckTopology.IsTorsor.mk_toTorsor_mul_mk_toTorsor _ _ _
+    (picardComponentAdd f d e (d + e) rfl) (fun T g x y ↦ ?_) (fun T g x y ↦ ?_) <;>
   · refine (picardComponentRepresentableBy f (d + e)).homEquiv.injective (Subtype.ext ?_)
     rw [picardComponentRepresentableBy_homEquiv_add_val,
       picardComponentRepresentableBy_homEquiv_smul_val,
