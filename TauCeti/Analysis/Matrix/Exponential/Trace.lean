@@ -20,8 +20,9 @@ import TauCeti.Analysis.Matrix.Trace.MonotoneConvex
 For a Hermitian matrix `A` over `𝕜 = ℝ, ℂ` the trace exponential `Tr exp A = ∑ᵢ e^{λᵢ}` is a sum
 of positive terms, one for each eigenvalue `λᵢ` of `A`. This file records the order bounds on
 `Tr exp` that the matrix Laplace transform method uses to turn bounds on trace exponentials into
-tail bounds for eigenvalues.
+tail bounds for eigenvalues, together with the continuity of `Tr exp` that makes it measurable.
 
+* `Matrix.continuous_re_trace_exp_add`: `A ↦ Tr exp (H + A)` is continuous.
 * `Matrix.IsHermitian.re_trace_exp_le_of_le`: `Tr exp` is monotone in the Loewner order.
 * `Matrix.IsHermitian.re_trace_exp_nonneg`: `Tr exp A` is nonnegative.
 * `Matrix.IsHermitian.exp_le_re_trace_exp`: `e^x ≤ Tr exp A` for every eigenvalue `x` of `A`.
@@ -44,6 +45,15 @@ open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 namespace Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
+
+/-- The real part of the trace exponential `Tr exp (H + A)` is continuous as a function of
+`A`. -/
+theorem continuous_re_trace_exp_add (H : Matrix n n 𝕜) :
+    Continuous fun A : Matrix n n 𝕜 ↦ RCLike.re (NormedSpace.exp (H + A)).trace := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  let +nondep : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ ℝ _
+  exact RCLike.continuous_re.comp
+    ((NormedSpace.exp_continuous.comp (continuous_const.add continuous_id)).matrix_trace)
 
 /-- The trace exponential is monotone in the Loewner order: if `A` is Hermitian and `A ≤ B`, then
 `Tr exp A ≤ Tr exp B`. -/
@@ -80,8 +90,7 @@ theorem IsHermitian.re_trace_exp_add_le {H X : Matrix n n 𝕜} (hH : H.IsHermit
   have hle : H + X ≤ algebraMap ℝ (Matrix n n 𝕜) r + X :=
     add_le_add_left (le_algebraMap_of_spectrum_le hr hH.isSelfAdjoint) X
   refine (IsHermitian.re_trace_exp_le_of_le (hH.add hX) hle).trans_eq ?_
-  rw [Matrix.exp_add_of_commute _ _ (Algebra.commutes r X), ← algebraMap_exp_comm,
-    Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, trace_smul, RCLike.smul_re,
-    Real.exp_eq_exp_ℝ]
+  rw [Matrix.exp_add_of_commute _ _ (Algebra.commutes r X), ← algebraMap_exp_comm]
+  simp [Algebra.algebraMap_eq_smul_one, trace_smul, RCLike.smul_re, Real.exp_eq_exp_ℝ]
 
 end Matrix

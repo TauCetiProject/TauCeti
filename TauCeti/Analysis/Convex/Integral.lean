@@ -31,9 +31,12 @@ defined on `s` alone may be extended to `E` arbitrarily.
 
 Jensen's inequality also holds on an *open* convex set `s` for a function continuous on `s`
 (`ConcaveOn.le_map_integral_of_isOpen`): the integral of `f` then lies in `s` itself
-(`Convex.integral_mem_of_isOpen`), and the function has a supporting affine function there. This
-is the form needed on open cones, such as the positive definite matrices among the Hermitian ones,
-on whose boundary a function like the matrix logarithm has no continuous extension.
+(`Convex.integral_mem_of_isOpen`), and the function has a supporting affine function there
+(`ConcaveOn.exists_continuousLinearMap_le_add`). The set `s` must be open in the ambient space
+`E`. A convex cone that is open only within a subspace, such as the positive definite matrices
+among the Hermitian ones, is handled through its preimage under a continuous linear projection
+onto that subspace, such as the Hermitian part. This covers functions like the matrix logarithm,
+which have no continuous extension to the boundary of the cone.
 
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
@@ -51,7 +54,7 @@ functional (`geometric_hahn_banach_open_point`). The supporting affine function 
 continuous linear subgradient of `g` extended by `⊤` off `s`
 (`TauCeti.nonempty_subdifferential_of_continuousAt`), and integrating it gives the inequality.
 
-The statements, their order and the proofs are adapted from Mathlib's
+The semicontinuous statements, their order and their proofs are adapted from Mathlib's
 `Mathlib/Analysis/Convex/Integral.lean` (`ConvexOn.average_mem_epigraph`,
 `ConcaveOn.average_mem_hypograph`, `ConvexOn.map_average_le`, `ConvexOn.map_set_average_le`,
 `ConvexOn.map_integral_le` and their concave counterparts), with `ContinuousOn` replaced by
@@ -70,6 +73,9 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   `ConcaveOn.le_map_integral_of_upperSemicontinuousOn`: the concave counterparts.
 * `Convex.integral_mem_of_isOpen`: an integral against a probability measure of a function with
   values almost everywhere in an open convex set lies in that set.
+* `ConvexOn.exists_continuousLinearMap_add_le`, `ConcaveOn.exists_continuousLinearMap_le_add`: a
+  function convex (or concave) on a neighbourhood of a point and continuous at that point has a
+  supporting affine function there with continuous linear slope.
 * `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
   inequality for integrals against a probability measure, for functions convex (or concave) and
   continuous on an open convex set.
@@ -91,7 +97,7 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 variable {α E : Type*} {m0 : MeasurableSpace α} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure α} {s : Set E} {t : Set α} {f : α → E} {g : E → ℝ}
@@ -205,41 +211,64 @@ theorem Convex.integral_mem_of_isOpen [IsProbabilityMeasure μ] (hs : Convex ℝ
     (hpos.mono fun _ h ↦ h.le) ((integrable_const _).sub (φ.integrable_comp hfi))).1 hzero)).exists
   exact hx.ne' hx0
 
+/-- **Supporting affine functions.** A function `g` convex on a neighbourhood `s` of `a` and
+continuous at `a` lies above an affine function through `(a, g a)` on `s`: there is a continuous
+linear `ℓ` with `g a + ℓ (x - a) ≤ g x` for every `x ∈ s`. -/
+theorem ConvexOn.exists_continuousLinearMap_add_le {F : Type*} [AddCommGroup F]
+    [TopologicalSpace F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+    {s : Set F} {g : F → ℝ} {a : F} (hg : ConvexOn ℝ s g) (hs : s ∈ 𝓝 a)
+    (hgc : ContinuousAt g a) : ∃ ℓ : F →L[ℝ] ℝ, ∀ x ∈ s, g a + ℓ (x - a) ≤ g x := by
+  classical
+  have ha : a ∈ s := mem_of_mem_nhds hs
+  -- Extended by `⊤` off `s`, `g` is still continuous at `a`, so it has a continuous linear
+  -- subgradient there.
+  let G : F → EReal := fun x ↦ if x ∈ s then (g x : EReal) else ⊤
+  have hepi : {p : F × ℝ | G p.1 ≤ p.2} = {p | p.1 ∈ s ∧ g p.1 ≤ p.2} := by
+    ext p
+    by_cases hp : p.1 ∈ s
+    · simp only [G, hp, ite_true, Set.mem_ofPred_eq, true_and]
+      exact_mod_cast Iff.rfl
+    · simp [G, hp]
+  have hGa : (fun x ↦ (g x : EReal)) =ᶠ[𝓝 a] G :=
+    Filter.mem_of_superset hs fun x hx ↦ by simp [G, hx]
+  obtain ⟨ℓ, hℓ⟩ := TauCeti.nonempty_subdifferential_of_continuousAt
+    (hepi ▸ hg.convex_epigraph) (by simp [G, ha]) (by simp [G, ha])
+    ((continuous_coe_real_ereal.continuousAt.comp hgc).congr hGa)
+  refine ⟨ℓ, fun x hx ↦ ?_⟩
+  have h := ((TauCeti.mem_subdifferential_iff _).1 hℓ).2.2 x
+  simp only [G, hx, ha, ite_true, LinearMap.flip_apply, topDualPairing_apply] at h
+  rwa [← EReal.coe_add, EReal.coe_le_coe_iff] at h
+
+/-- **Supporting affine functions.** A function `g` concave on a neighbourhood `s` of `a` and
+continuous at `a` lies below an affine function through `(a, g a)` on `s`: there is a continuous
+linear `ℓ` with `g x ≤ g a + ℓ (x - a)` for every `x ∈ s`. -/
+theorem ConcaveOn.exists_continuousLinearMap_le_add {F : Type*} [AddCommGroup F]
+    [TopologicalSpace F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+    {s : Set F} {g : F → ℝ} {a : F} (hg : ConcaveOn ℝ s g) (hs : s ∈ 𝓝 a)
+    (hgc : ContinuousAt g a) : ∃ ℓ : F →L[ℝ] ℝ, ∀ x ∈ s, g x ≤ g a + ℓ (x - a) := by
+  obtain ⟨ℓ, hℓ⟩ := hg.neg.exists_continuousLinearMap_add_le hs hgc.neg
+  refine ⟨-ℓ, fun x hx ↦ ?_⟩
+  have h := hℓ x hx
+  simp only [Pi.neg_apply, neg_apply] at h ⊢
+  linarith
+
 /-- **Jensen's inequality** on open convex sets: if `g` is concave and continuous on an open convex
 set `s` and `f` sends `μ`-almost every point to `s`, then `∫ g ∘ f ≤ g (∫ f)` for a probability
 measure `μ`, provided both `f` and `g ∘ f` are integrable. -/
 theorem ConcaveOn.le_map_integral_of_isOpen [IsProbabilityMeasure μ] (hg : ConcaveOn ℝ s g)
     (hgc : ContinuousOn g s) (hso : IsOpen s) (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ)
     (hgi : Integrable (g ∘ f) μ) : ∫ x, g (f x) ∂μ ≤ g (∫ x, f x ∂μ) := by
-  classical
   set m := ∫ x, f x ∂μ
-  have hm : m ∈ s := hg.1.integral_mem_of_isOpen hso hfs hfi
-  -- Extended by `⊤` off `s`, the convex function `-g` is continuous at `m`, so it has a
-  -- continuous linear subgradient `ℓ` there: `g x ≤ g m - ℓ (x - m)` on `s`.
-  let G : E → EReal := fun x ↦ if x ∈ s then ((-g x : ℝ) : EReal) else ⊤
-  have hepi : {p : E × ℝ | G p.1 ≤ p.2} = {p | p.1 ∈ s ∧ (-g) p.1 ≤ p.2} := by
-    ext p
-    by_cases hp : p.1 ∈ s
-    · simp only [G, hp, ite_true, Set.mem_ofPred_eq, Pi.neg_apply, true_and]
-      exact_mod_cast Iff.rfl
-    · simp [G, hp]
-  have hGm : (fun x ↦ ((-g x : ℝ) : EReal)) =ᶠ[nhds m] G :=
-    Filter.mem_of_superset (hso.mem_nhds hm) fun x hx ↦ by simp [G, hx]
-  obtain ⟨ℓ, hℓ⟩ := TauCeti.nonempty_subdifferential_of_continuousAt
-    (hepi ▸ hg.neg.convex_epigraph) (by simp [G, hm]) (by simp [G, hm])
-    ((continuous_coe_real_ereal.continuousAt.comp
-      (hgc.continuousAt (hso.mem_nhds hm)).neg).congr hGm)
-  have hsup (x : E) (hx : x ∈ s) : g x ≤ g m - ℓ (x - m) := by
-    have h := ((TauCeti.mem_subdifferential_iff _).1 hℓ).2.2 x
-    simp only [G, hx, hm, ite_true, LinearMap.flip_apply, topDualPairing_apply] at h
-    rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h
-    linarith
-  calc ∫ x, g (f x) ∂μ ≤ ∫ x, (g m - ℓ (f x - m)) ∂μ :=
-        integral_mono_ae hgi ((integrable_const _).sub (ℓ.integrable_comp (hfi.sub
-          (integrable_const m)))) (hfs.mono fun x hx ↦ hsup _ hx)
+  have hm : s ∈ 𝓝 m := hso.mem_nhds (hg.1.integral_mem_of_isOpen hso hfs hfi)
+  -- Integrate a supporting affine function `x ↦ g m + ℓ (x - m)` of `g` at `m`.
+  obtain ⟨ℓ, hℓ⟩ := hg.exists_continuousLinearMap_le_add hm (hgc.continuousAt hm)
+  calc ∫ x, g (f x) ∂μ ≤ ∫ x, (g m + ℓ (f x - m)) ∂μ :=
+        integral_mono_ae hgi ((integrable_const _).add (ℓ.integrable_comp (hfi.sub
+          (integrable_const m)))) (hfs.mono fun x hx ↦ hℓ _ hx)
     _ = g m := by
-        simp only [map_sub, sub_sub_eq_add_sub]
-        rw [integral_sub (integrable_const _) (ℓ.integrable_comp hfi), ℓ.integral_comp_comm hfi]
+        have hfm : Integrable (fun x ↦ f x - m) μ := hfi.sub (integrable_const m)
+        rw [integral_add (integrable_const _) (ℓ.integrable_comp hfm), ℓ.integral_comp_comm hfm,
+          integral_sub hfi (integrable_const m)]
         simp [m]
 
 /-- **Jensen's inequality** on open convex sets: if `g` is convex and continuous on an open convex

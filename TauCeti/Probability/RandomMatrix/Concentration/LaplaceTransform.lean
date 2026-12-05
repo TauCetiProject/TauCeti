@@ -75,14 +75,6 @@ variable {Ω ι n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype
 
 namespace Matrix
 
-/-- The matrix `H + A` has a continuous trace exponential as a function of `A`. -/
-private theorem continuous_re_trace_exp_add {𝕜 : Type*} [RCLike 𝕜] (H : Matrix n n 𝕜) :
-    Continuous fun A : Matrix n n 𝕜 ↦ RCLike.re (NormedSpace.exp (H + A)).trace := by
-  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  let +nondep : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ ℝ _
-  exact RCLike.continuous_re.comp
-    ((NormedSpace.exp_continuous.comp (continuous_const.add continuous_id)).matrix_trace)
-
 omit [Fintype n] [DecidableEq n] in
 /-- A finite sum of almost surely Hermitian random matrices is almost surely Hermitian. -/
 private theorem ae_isHermitian_sum {𝕜 : Type*} [RCLike 𝕜] {X : ι → Ω → Matrix n n 𝕜}
