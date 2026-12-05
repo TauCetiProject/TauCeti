@@ -64,6 +64,7 @@ All in the namespace `TauCeti.Isogeny`:
 
 All in the namespace `TauCeti.Isogeny`:
 
+* `finite_H1_kerCoeff_placeCompletion`: `H¹(K_v, E[ψ])` is finite at every place `v`.
 * `localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype`: exact local
   annihilation at every place, finite or infinite.
 * `sum_placeTateKerWeilPairing_eq_zero`: global reciprocity, summed over a finite set of places
@@ -156,25 +157,36 @@ theorem placeTateKerWeilPairing_bijective (v : GlobalNumberFields.Place K) :
   rw [h]
   exact e.addMonoidHomCongrRight.bijective.comp (basePairing_bijective φ v)
 
-private theorem finite_H1_dual (v : GlobalNumberFields.Place K) :
-    Finite (H1 (AbsoluteGaloisGroup v.Completion)
-      (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff) := by
+/-- **Finiteness of local cohomology at every place**: at a place `v` of `K`, finite or infinite,
+`H¹` of the kernel of an isogeny over the completion `K_v` is finite. -/
+instance finite_H1_kerCoeff_placeCompletion (v : GlobalNumberFields.Place K)
+    {E₁ E₂ : WeierstrassCurve v.Completion} [E₁.IsElliptic] [E₂.IsElliptic]
+    (ψ : Isogeny E₁.toAffine E₂.toAffine) :
+    Finite (H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny ψ).KerCoeff) := by
   cases v with
-  | inl v => exact finite_H1_kerCoeff_adicCompletion v _
-  | inr w => exact finite_H1_kerCoeff_completion _
+  | inl v => exact finite_H1_kerCoeff_adicCompletion v ψ
+  | inr w => exact finite_H1_kerCoeff_completion ψ
+
+omit [NumberField K] in
+/-- For every extension `L` of `K`, `H¹(L, E₂[φ̂])` is killed by `deg φ`, since the kernel of
+the dual of the base change of `φ` to `L` is. -/
+theorem degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero {L : Type} [Field L] [Algebra K L]
+    (y : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L).dual).KerCoeff) :
+    φ.degree • y = 0 :=
+  nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual, degree_baseChange] using
+    degree_nsmul_kerCoeff_eq_zero (φ.baseChange L).dual Q) y
 
 /-- The local pairing at `v` is also nondegenerate on the right: a class of `H¹(K_v, E₂[φ̂])`
 pairing to zero with all of `H¹(K_v, E₁[φ])` is zero. -/
 theorem placeTateKerWeilPairing_flip_injective (v : GlobalNumberFields.Place K) :
     Function.Injective (φ.placeTateKerWeilPairing v).flip := by
   have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
-  have := finite_H1_dual φ v
-  have hkill (y : H1 (AbsoluteGaloisGroup v.Completion)
-      (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff) : φ.degree • y = 0 :=
-    nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual, degree_baseChange] using
-      degree_nsmul_kerCoeff_eq_zero (φ.baseChange v.Completion).dual Q) y
-  have hsep := (forall_eq_zero_and_exists_eq_of_bijective_flip hkill
-    (φ.placeTateKerWeilPairing v).flip (φ.placeTateKerWeilPairing_bijective v)).1
+  -- `AddMonoidHom.flip` is an involution by definition, so `Φ.flip.flip` is `Φ` itself
+  have hbij : Function.Bijective (φ.placeTateKerWeilPairing v).flip.flip :=
+    φ.placeTateKerWeilPairing_bijective v
+  have hsep := (forall_eq_zero_and_exists_eq_of_bijective_flip
+    (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))
+    (φ.placeTateKerWeilPairing v).flip hbij).1
   exact (injective_iff_map_eq_zero _).mpr fun y hy ↦ hsep y fun x ↦ by
     rw [hy, AddMonoidHom.zero_apply]
 
@@ -326,7 +338,7 @@ theorem restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKer
   have hS (v : GlobalNumberFields.Place K) (hv : v ∉ S) :
       φ.kerRes (τ v) c ∈ (φ.baseChange v.Completion).localKummerCondition ∧
         φ.dualKerRes (τ v) d ∈ (φ.baseChange v.Completion).dual.localKummerCondition := by
-    simpa [S] using hv
+    simpa only [S, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] using hv
   rw [restrictedTateKerWeilPairing_apply, finsum_eq_sum_of_support_subset (s := S) _ fun v hv ↦
     by_contra fun hvS ↦ hv ?_]
   · simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
