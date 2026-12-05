@@ -106,10 +106,10 @@ lemma pullbackSnd_hom_left :
   (rfl)
 
 /-- **Fibre products in alt/S.** The maximally dominating part of the ordinary fibre product,
-with the restricted projections, is a fibre product in alt/S. A pair of compatible morphisms
-from an object of alt/S factors through the ordinary fibre product, and then uniquely through
-its maximally dominating part, because the source is reduced and maximally dominating. -/
+with the restricted projections, is a fibre product in alt/S. -/
 theorem isPullback : IsPullback (pullbackFst f g) (pullbackSnd f g) f g :=
+  -- A compatible pair factors through the ordinary fibre product, then uniquely through its
+  -- maximally dominating part, since the source is reduced and maximally dominating.
   IsPullback.of_isLimit (c := PullbackCone.mk _ _ (by ext; simp [pullback.condition])) <|
     PullbackCone.IsLimit.mk _
       (fun s ↦ homMk

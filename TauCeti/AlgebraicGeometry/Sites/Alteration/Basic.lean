@@ -22,7 +22,8 @@ base change to the disjoint union of the spectra of the component-generic residu
 
 Every morphism in this category is itself maximally dominating and finite over generic
 points. The reduction of the base is a terminal object, including for a nonreduced or empty
-base. These constructions do not require the base to be noetherian.
+base; this does not require the base to be noetherian. Over a locally noetherian base, the
+objects are locally noetherian schemes and the morphisms are quasi-compact.
 
 The category supplies the objects and arrows on which the alteration topologies are defined.
 Its fibre products require discarding the vertical components of ordinary scheme products.

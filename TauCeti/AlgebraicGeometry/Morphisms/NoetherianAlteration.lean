@@ -53,8 +53,9 @@ comparison with `IsAlteration` requires an irreducible source.
 * `AlgebraicGeometry.Scheme.Hom.isFiniteOverGenericPoints_iff_forall_finite_preimage_singleton`:
   for morphisms locally of finite type, it says that the fibres over the component-generic
   points are finite sets.
-* `Scheme.Hom.IsFiniteOverGenericPoints.pullback_fst_comp_comp`: finiteness over the generic
-  points passes to fibre products `X ×_Z Y` of morphisms over the base, whatever `Z` is.
+* `Scheme.Hom.IsFiniteOverGenericPoints.pullback_fst_comp_comp`: if `f ≫ c` and `g ≫ c` are
+  locally of finite type and finite over the generic points of `W`, so is `X ×_Z Y ⟶ W`;
+  nothing is assumed of `c : Z ⟶ W`.
 * `Scheme.Hom.isFiniteOverGenericPoints_of_isFinite_morphismRestrict`: a morphism finite over an
   open subscheme containing the component-generic points is finite over the generic points.
 * `Scheme.Hom.isFiniteOverGenericPoints_iff_exists_isFinite_morphismRestrict`:
@@ -204,7 +205,7 @@ theorem IsFiniteOverGenericPoints.pullback_fst_comp {f : X ⟶ Z} {g : Y ⟶ Z}
     (pullback.fst f g ≫ f).IsFiniteOverGenericPoints := by
   rw [isFiniteOverGenericPoints_iff] at hf hg ⊢
   have hX := IsPullback.of_hasPullback f Z.fromGenericPointScheme
-  -- Over the generic points, `X ×_S Y` maps to the base change of `X` by the base change of `g`.
+  -- Over the generic points, `X ×_Z Y` maps to the base change of `X` by the base change of `g`.
   have hM := (IsPullback.of_bot'
     (IsPullback.of_hasPullback (pullback.fst f g ≫ f) Z.fromGenericPointScheme) hX).paste_horiz
     (IsPullback.of_hasPullback f g).flip
