@@ -20,9 +20,14 @@ diagram order: `comp x y` is `x` followed by `y`. It is associative and unital, 
 `f : X ⟶ Y` gives the class `TotalExt.mk₀ f` of degree zero, so that pull-back and push-forward
 become products with classes of degree zero and degrees need no tracking.
 
+On endomorphism groups `TotalExt X X`, the Yoneda product defines a ring structure
+(`CategoryTheory.Abelian.TotalExt.instRing`), with degree-zero ring homomorphism
+`CategoryTheory.Abelian.TotalExt.mk₀RingHom`.
+
 An exact functor `G` acts on total Ext groups (`CategoryTheory.Abelian.TotalExt.map`) compatibly
-with products (`CategoryTheory.Abelian.TotalExt.map_comp`), with composition of functors, and with
-natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_mk₀`).
+with products (`CategoryTheory.Abelian.TotalExt.map_comp`), giving a ring homomorphism
+`CategoryTheory.Abelian.TotalExt.mapRingHom` on `TotalExt X X`, and compatibly with composition of
+functors and natural transformations (`CategoryTheory.Abelian.TotalExt.comp_map_mk₀`).
 
 The long exact sequence of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` in the first variable
 becomes, in all degrees at once, an exact triangle
@@ -123,6 +128,38 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
+/-- The Yoneda ring structure on `TotalExt.{w} X X`, with multiplication `TotalExt.comp`
+and multiplicative identity `mk₀ (𝟙 X)`. -/
+noncomputable instance instRing : Ring (TotalExt.{w} X X) where
+  mul x y := comp x y
+  one := mk₀ (𝟙 X)
+  left_distrib x y z := map_add (comp x) y z
+  right_distrib x y z := DFunLike.congr_fun (map_add comp x y) z
+  zero_mul x := DFunLike.congr_fun (map_zero comp) x
+  mul_zero x := map_zero (comp x)
+  mul_assoc := comp_assoc
+  one_mul := mk₀_id_comp
+  mul_one := comp_mk₀_id
+
+/-- Multiplication in `TotalExt.{w} X X` is Yoneda composition `TotalExt.comp`. -/
+theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by rfl
+
+/-- The multiplicative identity in `TotalExt.{w} X X` is `mk₀ (𝟙 X)`. -/
+theorem one_eq_mk₀_id : (1 : TotalExt.{w} X X) = mk₀ (𝟙 X) := by rfl
+
+/-- The degree-zero inclusion `(End X)ᵐᵒᵖ →+* TotalExt.{w} X X` sending `op f` to `mk₀ f.asHom`.
+The opposite ring appears because `TotalExt.comp` composes in diagram order whereas multiplication
+in `End X` composes in functional order. -/
+noncomputable def mk₀RingHom (X : C) : (End X)ᵐᵒᵖ →+* TotalExt.{w} X X where
+  toFun f := mk₀ f.unop.asHom
+  map_one' := by simp [one_eq_mk₀_id]
+  map_mul' f g := by simp [mul_eq_comp, End.mul_asHom]
+  map_zero' := by simp [mk₀]
+  map_add' f g := by simp [mk₀, Ext.mk₀_add]
+
+@[simp]
+theorem mk₀RingHom_apply (f : (End X)ᵐᵒᵖ) : mk₀RingHom X f = mk₀ f.unop.asHom := by rfl
+
 /-! ### Exact functors -/
 
 section Map
@@ -156,6 +193,19 @@ lemma map_comp (x : TotalExt X Y) (y : TotalExt Y Z) :
     | zero => simp
     | add y y' hy hy' => simp_all
     | of b y => simp [Ext.mapExactFunctor_comp]
+
+/-- An exact functor `G : C ⥤ D` induces a ring homomorphism on Yoneda endomorphism rings
+`TotalExt.{w} X X →+* TotalExt.{w'} (G.obj X) (G.obj X)`. -/
+noncomputable def mapRingHom (X : C) :
+    TotalExt.{w} X X →+* TotalExt.{w'} (G.obj X) (G.obj X) where
+  toFun := map G
+  map_one' := by rw [one_eq_mk₀_id, one_eq_mk₀_id, map_mk₀, G.map_id]
+  map_mul' := map_comp G
+  map_zero' := map_zero (map G)
+  map_add' := map_add (map G)
+
+@[simp]
+theorem mapRingHom_apply (x : TotalExt.{w} X X) : mapRingHom G X x = map G x := by rfl
 
 /-- The identity functor acts trivially on total Ext groups. Not a `simp` lemma, unlike
 Mathlib's `Ext.id_mapExactFunctor`: `TotalExt.map` is a bundled additive map, so `simp` first
