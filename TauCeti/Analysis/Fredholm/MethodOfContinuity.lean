@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Analysis.Fredholm.ContinuousFamily
@@ -15,12 +16,12 @@ import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 /-!
 # The method of continuity for estimates with a compact error
 
-Let `E` and `F` be real Banach spaces, `M` a complete subspace of `E` (for instance the functions
-satisfying a boundary condition) and `L₀, L₁ : E →L[ℝ] F`. The classical method of continuity
-(`ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap`) asks for an estimate
-`‖x‖ ≤ C ‖L t x‖` on `M` along the segment `L t = (1 - t) L₀ + t L₁`, which already contains the
-uniqueness of solutions of `L t x = y`. Elliptic regularity often gives only an estimate with a
-compact error,
+Let `E` and `F` be real or complex Banach spaces, `M` a complete subspace of `E` (for instance the
+functions satisfying a boundary condition) and `L₀, L₁ : E →L[𝕜] F`. The classical method of
+continuity (`ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap`) asks for an
+estimate `‖x‖ ≤ C ‖L t x‖` on `M` along the segment `L t = (1 - t) L₀ + t L₁`, which already
+contains the uniqueness of solutions of `L t x = y`. Elliptic regularity often gives only an
+estimate with a compact error,
 
 `‖x‖ ≤ C (‖L t x‖ + ‖K x‖)` for `x ∈ M`, with `K` compact,
 
@@ -56,11 +57,13 @@ open Function Set
 
 namespace ContinuousLinearMap
 
-variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [CompleteSpace F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F] [SMulCommClass 𝕜 ℝ F] [CompleteSpace F] [NormedAddCommGroup G]
+  [NormedSpace 𝕜 G]
 
 /-- **The method of continuity for estimates with a compact error.** Let `M` be a complete subspace
-of `E`, let `L₀, L₁ : E →L[ℝ] F` with `F` complete, and write `L t = (1 - t) L₀ + t L₁`. Suppose
+of `E`, let `L₀, L₁ : E →L[𝕜] F` with `F` complete, and write `L t = (1 - t) L₀ + t L₁`. Suppose
 that for every `t ∈ [0, 1]`
 
 * `‖x‖ ≤ C (‖L t x‖ + ‖K x‖)` for `x ∈ M`, with `C` depending on `t` and `K` compact, and
@@ -68,18 +71,18 @@ that for every `t ∈ [0, 1]`
 
 If `L₀` is injective on `M`, then for every `f ∈ F` there is exactly one `x ∈ M` with `L₁ x = f`.
 -/
-theorem existsUnique_mem_apply_eq_of_compact_estimate_lineMap {L₀ L₁ : E →L[ℝ] F}
-    (M : Submodule ℝ E) [CompleteSpace M] {K : E →L[ℝ] G} (hK : IsCompactOperator K)
+theorem existsUnique_mem_apply_eq_of_compact_estimate_lineMap {L₀ L₁ : E →L[𝕜] F}
+    (M : Submodule 𝕜 E) [CompleteSpace M] {K : E →L[𝕜] G} (hK : IsCompactOperator K)
     (hC : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ x ∈ M,
       ‖x‖ ≤ C * (‖AffineMap.lineMap L₀ L₁ t x‖ + ‖K x‖))
     {S : Set F} (hS : Dense S)
     (hsolve : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ S, ∃ x ∈ M, AffineMap.lineMap L₀ L₁ t x = y)
     (h₀ : ∀ x ∈ M, L₀ x = 0 → x = 0) (f : F) : ∃! x, x ∈ M ∧ L₁ x = f := by
   -- The segment restricted to `M`.
-  set T : ℝ → M →L[ℝ] F := fun t => (AffineMap.lineMap L₀ L₁ t).comp M.subtypeL
+  set T : ℝ → M →L[𝕜] F := fun t => (AffineMap.lineMap L₀ L₁ t).comp M.subtypeL
   have hT : ∀ t (x : M), T t x = AffineMap.lineMap L₀ L₁ t (x : E) := fun _ _ => rfl
   -- Each `T t` is onto with finite-dimensional kernel, by Peetre's argument and density.
-  have hsemi : ∀ t ∈ Icc (0 : ℝ) 1, Surjective (T t) ∧ FiniteDimensional ℝ (T t).ker := by
+  have hsemi : ∀ t ∈ Icc (0 : ℝ) 1, Surjective (T t) ∧ FiniteDimensional 𝕜 (T t).ker := by
     intro t ht
     obtain ⟨C, hCt⟩ := hC t ht
     obtain ⟨C', K', hK', hbound⟩ := exists_compact_estimate_of_norm_le_mul_add_norm
@@ -97,6 +100,7 @@ theorem existsUnique_mem_apply_eq_of_compact_estimate_lineMap {L₀ L₁ : E →
     have ht : (1 - (t : ℝ)) • T 0 + (t : ℝ) • T 1 = T t := by
       ext x
       simp [hT, AffineMap.lineMap_apply_module]
+    -- `hfin` is the finite-dimensional-kernel instance that `IsFredholm.of_surjective` needs.
     obtain ⟨hsurj, hfin⟩ := hsemi t t.property
     rw [ht]
     exact IsFredholm.of_surjective hsurj

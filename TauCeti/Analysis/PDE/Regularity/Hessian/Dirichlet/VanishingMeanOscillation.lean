@@ -128,6 +128,42 @@ private theorem lineMap_coefficients {Omega : Opens E} {A : E → E →L[ℝ] E}
     hcκ.mono fun x hx => abs_mul_le_of_abs_le_one ((abs_of_nonneg ht.1).trans_le ht.2) hx,
     hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos ht.1 hx⟩
 
+/-- On a bounded open set with `C^{1,1}` graph boundary, which is a Lipschitz domain, the
+inclusion `W^{2,p}(Ω) → Lᵖ(Ω)` is compact (Rellich–Kondrachov). -/
+private theorem isCompactOperator_valueL_of_hasC11GraphBoundary {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary) :
+    IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
+  isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
+    (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+      (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p)
+        (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ) 1)
+
+/-- The Laplacian `T₀ u = tr D²u` and the operator `T₁ u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u` as
+continuous linear maps `W^{2,p}(Ω) → Lᵖ(Ω)`, the endpoints of the segment along which the method
+of continuity runs. -/
+private theorem exists_laplacian_and_traceCLM_comp_add_inner_add_mul {Omega : Opens E}
+    {A : E → E →L[ℝ] E} (hA : MemVMO A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {b : E → E}
+    {β : ℝ} (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set E)))
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β) {c₀ : E → ℝ} {κ : ℝ}
+    (hc : AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)))
+    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ) :
+    ∃ T₀ T₁ : Wkp volume Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E)),
+      (∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
+        T₀ u x = LinearMap.trace ℝ E (iteratedGradient 1 u x)) ∧
+      ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
+        T₁ u x = traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+          ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x := by
+  obtain ⟨T₀, hT₀⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
+    (μ := volume) (Omega := Omega) (A := fun _ => ContinuousLinearMap.id ℝ E) (Λ := 1)
+    aestronglyMeasurable_const (ae_of_all _ fun _ => ContinuousLinearMap.norm_id_le) (b := 0)
+    (β := 0)
+    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0)
+    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
+  obtain ⟨T₁, hT₁⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
+    (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
+    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
+  exact ⟨T₀, T₁, fun u => (hT₀ u).mono fun x hx => by simpa using hx, hT₁⟩
+
 /-- Peetre's argument for the Dirichlet problem with VMO coefficients: uniqueness of solutions in
 `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` turns the global estimate with an `Lᵖ` error into the a priori estimate
 `‖u‖ ≤ C ‖L u‖`. -/
@@ -157,15 +193,9 @@ private theorem exists_norm_le_of_memVMO_of_eq_zero (hp : 1 < p) (hp_top : p ≠
   -- Theorem 9.14 for VMO coefficients.
   obtain ⟨D, hD⟩ := exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph hp hp_top hΩ hbdry hA
     hAΛ hW hΩW hlam hell hb hbβ hc hcκ
-  -- `Ω` is a Lipschitz domain, so `W^{2,p}(Ω) → Lᵖ(Ω)` is compact.
-  have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
-    hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  have hK : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
-    isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
-      (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-        (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
   -- `T` is injective on zero boundary values, hence bounded below there.
-  obtain ⟨κ', hκ', hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator hK T
+  obtain ⟨κ', hκ', hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
+    (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry) T
     (fun u hu0 => hD u (T u) hu0 ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u _).1 rfl))
     (fun u hu0 hTu => huniq u hu0 (by
       filter_upwards [(eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u 0).1 hTu,
@@ -228,18 +258,8 @@ private theorem existsUnique_of_memVMO_of_lt (hpn : ((n + 1 : ℕ) : ℝ≥0∞)
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x := by
   have hp : 1 < p := (Nat.one_le_cast.2 (Nat.le_add_left 1 n)).trans_lt hpn
   -- The operators `T₀ = Δ` and `T₁ = L` on `W^{2,p}(Ω)`.
-  obtain ⟨T₀, hT₀⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (μ := volume) (Omega := Omega) (A := fun _ => ContinuousLinearMap.id ℝ E) (Λ := 1)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => ContinuousLinearMap.norm_id_le) (b := 0)
-    (β := 0)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-  obtain ⟨T₁, hT₁⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
-  have hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₀ u x = LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
-    fun u => (hT₀ u).mono fun x hx => by simpa using hx
+  obtain ⟨T₀, T₁, hT₀', hT₁⟩ :=
+    exists_laplacian_and_traceCLM_comp_add_inner_add_mul (p := p) hA hAΛ hb hbβ hc hcκ
   -- Each `(1 - t) T₀ + t T₁` is bounded below on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, and the Laplacian
   -- `T₀` is onto from it, so by the method of continuity `T₁` is bijective from it.
   refine (existsUnique_congr fun u => and_congr_right fun _ =>
@@ -375,25 +395,8 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x := by
   -- The operators `T₀ = Δ` and `T₁ = L` on `W^{2,p}(Ω)`.
-  obtain ⟨T₀, hT₀⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (μ := volume) (Omega := Omega) (A := fun _ => ContinuousLinearMap.id ℝ E) (Λ := 1)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => ContinuousLinearMap.norm_id_le) (b := 0)
-    (β := 0)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-  obtain ⟨T₁, hT₁⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
-  have hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      T₀ u x = LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
-    fun u => (hT₀ u).mono fun x hx => by simpa using hx
-  -- `Ω` is a Lipschitz domain, so `W^{2,p}(Ω) → Lᵖ(Ω)` is compact.
-  have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
-    hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
-  have hK : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
-    isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
-      (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-        (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
+  obtain ⟨T₀, T₁, hT₀', hT₁⟩ :=
+    exists_laplacian_and_traceCLM_comp_add_inner_add_mul (p := p) hA hAΛ hb hbβ hc hcκ
   -- The Laplacian `T₀` is injective on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`.
   have hinj : ∀ u ∈ firstOrderW1p0Submodule volume Omega p 1, T₀ u = 0 → u = 0 := by
     intro u hu0 hu
@@ -404,7 +407,8 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   -- By the method of continuity for estimates with a compact error, `T₁` is bijective.
   obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
     ContinuousLinearMap.existsUnique_mem_apply_eq_of_compact_estimate_lineMap
-      (firstOrderW1p0Submodule volume Omega p 1) hK
+      (firstOrderW1p0Submodule volume Omega p 1)
+      (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry)
       (fun t ht => exists_norm_le_mul_norm_lineMap_apply_add_norm_valueL hp hp_top hΩ hbdry hA hAΛ
         hW hΩW hlam hell hb hbβ hc hcκ hc0 hT₀' hT₁ ht)
       (Lp.simpleFunc.dense hp_top)
@@ -448,12 +452,11 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of
   -- `u` and `0` both solve the problem with datum `0`.
   refine (existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO
     hp hp_top hΩ hbdry hA hAΛ hW hΩW hlam hell hb hbβ hc hcκ hc0 0).unique
-    ⟨hu0, (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u 0).1 ?_⟩
+    ⟨hu0, ?_⟩
     ⟨by rw [← firstOrderL_apply, map_zero]; exact zero_mem _,
       (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae 0 0).1 (map_zero T)⟩
-  exact (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u 0).2 (by
-    filter_upwards [heq, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
-    rw [h₁, h₂, Pi.zero_apply])
+  filter_upwards [heq, Lp.coeFn_zero ℝ p (volume.restrict (Omega : Set E))] with x h₁ h₂
+  rw [h₁, h₂, Pi.zero_apply]
 
 end PDE
 
