@@ -76,6 +76,15 @@ theorem eq_of_mem_summand_of_coeAlgHom_eq (𝒜 : ι → Submodule R A) [SetLike
     z = of (fun i => 𝒜 i) c x :=
   eq_of_mem_summand_of_coeLinearMap_eq 𝒜 hz ((coeLinearMap_eq_coeAlgHom 𝒜 z).trans hx)
 
+/-- The algebra coercion `DirectSum.coeAlgHom 𝒜` is injective on each summand of `⨁ i, 𝒜 i`. -/
+theorem injOn_coeAlgHom_summand (𝒜 : ι → Submodule R A) [SetLike.GradedMonoid 𝒜] (c : ι) :
+    Set.InjOn (coeAlgHom 𝒜) (summand R (fun i => ↥(𝒜 i)) c) := by
+  intro a ha b hb h
+  obtain ⟨x, rfl⟩ := mem_summand.mp ha
+  obtain ⟨y, rfl⟩ := mem_summand.mp hb
+  rw [coeAlgHom_of, coeAlgHom_of] at h
+  rw [Subtype.ext h]
+
 end CoeAlgHom
 
 end DirectSum
