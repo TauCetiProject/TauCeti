@@ -19,11 +19,7 @@ not increase the sup norm (`Matrix.norm_map_mulVec_le_of_mem_rowStochastic`), so
 or complex eigenvalues has norm at most `1`
 (`Matrix.norm_le_one_of_map_mulVec_eq_smul_of_mem_rowStochastic`). The constant vectors are fixed
 by `P`, so a nonzero constant eigenvector has eigenvalue `1`
-(`Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq`). When every entry of `P` is positive, the
-constant vectors are the only eigenvectors for eigenvalues of norm `1`
-(`Matrix.apply_eq_of_map_mulVec_eq_smul_of_pos`): at a coordinate where `‖v‖` is largest,
-`c • v` is an average of the coordinates of `v` with positive weights, which can have norm `‖v‖`
-only if all of them are equal.
+(`Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq`).
 
 For a discount `0 ≤ c < 1`, and more generally for `|c| < 1`, the matrix `c • P` has norm
 below `1`, and its Neumann series
@@ -108,48 +104,6 @@ theorem eq_one_of_map_mulVec_eq_smul_of_apply_eq {𝕜 : Type*} [RCLike 𝕜] {P
   have h := congrFun hc i
   rw [hv', map_mulVec_const_of_mem_rowStochastic hP] at h
   exact (mul_eq_right₀ hi).1 h.symm
-
-open ComplexConjugate RCLike in
-/-- An eigenvector of a real row-stochastic matrix with positive entries, for an eigenvalue of
-norm `1` over `ℝ` or `ℂ`, is constant. -/
-theorem apply_eq_of_map_mulVec_eq_smul_of_pos {𝕜 : Type*} [RCLike 𝕜] {P : Matrix n n ℝ}
-    (hP : P ∈ rowStochastic ℝ n) (hpos : ∀ i j, 0 < P i j) {v : n → 𝕜} {c : 𝕜} (hc : ‖c‖ = 1)
-    (hv : P.map (algebraMap ℝ 𝕜) *ᵥ v = c • v) (j k : n) : v j = v k := by
-  -- At a coordinate `i` where `‖v‖` is largest, `w = c * v i` is an average of the coordinates
-  -- of `v` with positive weights and has the largest norm, which forces them all to be equal.
-  obtain ⟨i, -, hi⟩ := Finset.exists_max_image Finset.univ (fun l ↦ ‖v l‖) ⟨j, Finset.mem_univ j⟩
-  set w := c * v i with hw_def
-  have hw : ‖w‖ = ‖v i‖ := by rw [hw_def, norm_mul, hc, one_mul]
-  have hrow : ∑ l, (P i l : 𝕜) * v l = w := by
-    simpa [mulVec, dotProduct, RCLike.algebraMap_eq_ofReal] using congrFun hv i
-  -- Every `conj w * v l` lies in the disc of radius `‖v i‖ ^ 2` ...
-  have hnorm (l : n) : ‖conj w * v l‖ ≤ ‖v i‖ ^ 2 := by
-    rw [norm_mul, norm_conj, hw, sq]
-    exact mul_le_mul_of_nonneg_left (hi l (Finset.mem_univ l)) (norm_nonneg _)
-  -- ... and their average with the weights `P i l` is `conj w * w = ‖v i‖ ^ 2`, ...
-  have hsum : ∑ l, P i l * re (conj w * v l) = ‖v i‖ ^ 2 := by
-    have h := congrArg re (congrArg (conj w * ·) hrow)
-    simp only [Finset.mul_sum, RCLike.conj_mul, hw, map_sum] at h
-    rw [← ofReal_pow, ofReal_re] at h
-    rw [← h]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [mul_left_comm, re_ofReal_mul]
-  -- ... so each of them has real part `‖v i‖ ^ 2`, and is therefore equal to `‖v i‖ ^ 2`.
-  have hre (l : n) : re (conj w * v l) = ‖v i‖ ^ 2 := by
-    have h0 : ∑ l, P i l * (‖v i‖ ^ 2 - re (conj w * v l)) = 0 := by
-      simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul,
-        sum_row_of_mem_rowStochastic hP, one_mul, hsum, sub_self]
-    have hl := (Finset.sum_eq_zero_iff_of_nonneg fun l _ ↦ mul_nonneg (hpos i l).le
-      (sub_nonneg.2 ((re_le_norm _).trans (hnorm l)))).1 h0 l (Finset.mem_univ l)
-    linarith [(mul_eq_zero.1 hl).resolve_left (hpos i l).ne']
-  have hval (l : n) : conj w * v l = ((‖v i‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [← hre l]
-    exact (re_eq_self_of_le ((hnorm l).trans (hre l).ge)).symm
-  rcases (norm_nonneg (v i)).eq_or_lt with h0 | hM
-  · have hzero (l : n) : v l = 0 := norm_le_zero_iff.1 (h0 ▸ hi l (Finset.mem_univ l))
-    rw [hzero j, hzero k]
-  · have hw0 : conj w ≠ 0 := fun h ↦ hM.ne' (by rw [← hw, ← norm_conj, h, norm_zero])
-    exact mul_left_cancel₀ hw0 ((hval j).trans (hval k).symm)
 
 /-- **The Neumann series of a discounted row-stochastic matrix.** For a real row-stochastic matrix
 `P` and `|c| < 1`, the powers of `c • P` sum to `Ring.inverse (1 - c • P)`. -/

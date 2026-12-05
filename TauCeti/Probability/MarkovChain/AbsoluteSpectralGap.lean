@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
 import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
@@ -32,8 +32,9 @@ For an irreducible chain, `γ⋆ > 0` exactly when the chain is aperiodic. If `�
 every state `y` is reached from a fixed state in a number of steps that is well defined modulo
 `m`, and raising an `m`-th root of unity `ζ` to that number gives an eigenfunction for `ζ`; for
 `m ≥ 2` a primitive root gives an eigenvalue of modulus `1` other than `1`. Conversely, an
-aperiodic irreducible chain has a power with positive entries, and an eigenvector of such a
-power for an eigenvalue of modulus `1` is constant, so the only eigenvalue of modulus `1` is `1`.
+aperiodic irreducible chain has a power with positive entries, so its transition matrix is
+primitive, and by the Perron–Frobenius theorem for primitive matrices its only eigenvalue of
+modulus `1` is `1`.
 
 ## Main declarations
 
@@ -199,20 +200,16 @@ matrix of modulus `1`. -/
 theorem IsAperiodic.eq_one_of_mem_spectrum_of_norm_eq_one (hκ : κ.IsAperiodic) {z : ℂ}
     (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) (hz1 : ‖z‖ = 1) : z = 1 := by
   obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  -- Some power `κ ^ N` has a transition matrix with positive entries, and `v` is an eigenvector of
-  -- it for `z ^ N`, of modulus `1`; so `v` is constant, and a constant eigenvector has eigenvalue
-  -- `1`.
-  obtain ⟨N, hN⟩ := (eventually_all.2 fun x ↦ eventually_all.2 fun y ↦
-    hκ.eventually_pos_pow_apply_singleton x y).exists
-  have hpos (x y : S) : 0 < (κ ^ N).transitionMatrix x y := by
-    rw [transitionMatrix_apply, measureReal_def]
-    exact ENNReal.toReal_pos (hN x y).ne' (measure_ne_top _ _)
-  have hNv : (κ ^ N).transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z ^ N • v := by
-    rw [transitionMatrix_pow, Matrix.map_pow]
-    exact Matrix.pow_mulVec_eq_pow_smul hzv N
-  exact Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq κ.transitionMatrix_mem_rowStochastic hv hzv
-    (Matrix.apply_eq_of_map_mulVec_eq_smul_of_pos (κ ^ N).transitionMatrix_mem_rowStochastic
-      hpos (by rw [norm_pow, hz1, one_pow]) hNv)
+  -- Some positive power `κ ^ N` has a transition matrix with positive entries, so the transition
+  -- matrix is primitive, with the positive eigenvector `1` for the eigenvalue `1`.
+  obtain ⟨N, hN, hN0⟩ := ((eventually_all.2 fun x ↦ eventually_all.2 fun y ↦
+    hκ.eventually_pos_pow_apply_singleton x y).and (eventually_gt_atTop 0)).exists
+  have hprim : κ.transitionMatrix.IsPrimitive := ⟨transitionMatrix_nonneg κ, N, hN0, fun x y ↦ by
+    rw [← transitionMatrix_pow, transitionMatrix_apply, measureReal_def]
+    exact ENNReal.toReal_pos (hN x y).ne' (measure_ne_top _ _)⟩
+  rw [Complex.coe_algebraMap] at hzv
+  exact_mod_cast hprim.eq_of_norm_eq_of_mulVec_eq_smul (v := fun _ ↦ 1) (fun _ ↦ one_pos)
+    (by simp) hv hzv hz1
 
 /-- **Positivity of the absolute spectral gap.** An irreducible Markov kernel on a finite state
 space has `γ⋆ > 0` exactly when it is aperiodic. -/
