@@ -1,0 +1,80 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
+public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Basic
+
+/-!
+# The spherical functions of the motion group
+
+For `λ ∈ ℂ` the function `φ_λ(a, k) = Ω_n(λ, |a|)` on the motion group `M(n) = ℝⁿ ⋊ SO(n)`,
+with `Ω_n` the zonal Bessel function `TauCeti.besselZonal`, is the spherical function of the
+Gel'fand pair `(M(n), SO(n))` with parameter `λ` (Dieudonné, §16, (188)–(192), pp. 55–56;
+Vilenkin–Klimyk, Vol. 2, §9.3.2 (8)–(10), p. 48). It depends only on the length of the
+translation part, equals `1` at the identity for `n ≥ 1`, and the parameter is determined up to
+sign: `φ_λ = φ_μ` exactly when `λ² = μ²`, since `Ω_n(λ, ·)` has second derivative `-λ²/n` at `0`.
+
+## Main definitions
+
+* `TauCeti.motionSphericalFunction n λ`: the function `φ_λ(a, k) = Ω_n(λ, |a|)` on `M(n)`.
+
+## Main results
+
+* `TauCeti.motionSphericalFunction_one`: `φ_λ(1) = 1` for `n ≥ 1`.
+* `TauCeti.motionSphericalFunction_inj`: for `n ≥ 1`, `φ_λ = φ_μ` exactly when `λ² = μ²`.
+
+## References
+
+* J. Dieudonné, *Special Functions and Linear Representations of Lie Groups*, CBMS 42, AMS, 1980,
+  §16, pp. 55–57.
+* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
+  Kluwer, 1993, §9.3.2, p. 48.
+
+The definition and the injectivity statement are adapted from B. Braams, `lean-SFVK`, file
+`SFVK/MotionGroups/Spherical.lean` (`motionSphericalFunction`, `motionSphericalFunction_inj`)
+(<https://github.com/bjbraams/lean-SFVK>).
+-/
+
+public section
+
+namespace TauCeti
+
+/-- The spherical function `φ_λ(a, k) = Ω_n(λ, |a|)` of the motion group `M(n)` with parameter
+`λ ∈ ℂ`, where `Ω_n` is the zonal Bessel function. -/
+noncomputable def motionSphericalFunction (n : ℕ) (lam : ℂ) (g : MotionGroup n) : ℂ :=
+  besselZonal n lam ‖g.left.toAdd‖
+
+/-- Unfolding `motionSphericalFunction`. -/
+theorem motionSphericalFunction_def (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
+    motionSphericalFunction n lam g = besselZonal n lam ‖g.left.toAdd‖ := (rfl)
+
+/-- `φ_λ(1) = 1` for `n ≥ 1`. -/
+@[simp]
+theorem motionSphericalFunction_one {n : ℕ} (hn : 1 ≤ n) (lam : ℂ) :
+    motionSphericalFunction n lam 1 = 1 := by
+  rw [motionSphericalFunction_def, MotionGroup.one_left_toAdd, norm_zero,
+    besselZonal_zero_right hn]
+
+/-- **The parameter is determined up to sign**: for `n ≥ 1`, `φ_λ = φ_μ` exactly when
+`λ² = μ²`. -/
+theorem motionSphericalFunction_inj {n : ℕ} (hn : 1 ≤ n) (lam μ : ℂ) :
+    motionSphericalFunction n lam = motionSphericalFunction n μ ↔ lam ^ 2 = μ ^ 2 := by
+  refine ⟨fun h => ?_, fun h => funext fun g => by
+    rw [motionSphericalFunction_def, motionSphericalFunction_def, besselZonal_congr_sq n h]⟩
+  -- the motions translating by `r e₀` give `Ω_n(λ, ·) = Ω_n(μ, ·)`
+  have hΩ : besselZonal n lam = besselZonal n μ := funext fun r => by
+    have hr := congrFun h
+      (⟨Multiplicative.ofAdd (EuclideanSpace.single ⟨0, hn⟩ r), 1⟩ : MotionGroup n)
+    simpa only [motionSphericalFunction_def, toAdd_ofAdd, PiLp.norm_single, Real.norm_eq_abs,
+      besselZonal_abs] using hr
+  have h2 := congrArg (fun f : ℝ → ℂ => deriv (deriv f) 0) hΩ
+  simp only [deriv_deriv_besselZonal_zero] at h2
+  have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  rw [div_left_inj₀ hn0, neg_inj] at h2
+  exact h2
+
+end TauCeti

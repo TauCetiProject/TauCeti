@@ -52,7 +52,9 @@ sphere-mean representation is in `TauCeti.Analysis.SpecialFunctions.Bessel.Zonal
   `TauCeti.besselZonal_one`: `Ω_n(λ, 0) = Ω_n(0, r) = 1` for `n ≥ 1`, `Ω_0 = 0`, and
   `Ω₁(λ, r) = cos(λr)`.
 * `TauCeti.besselZonal_neg_right`, `TauCeti.besselZonal_congr_sq`,
-  `TauCeti.besselZonal_neg_left`: evenness in `r`, and dependence on `λ` through `λ²` only.
+  `TauCeti.besselZonal_neg_left`: evenness in `r`, and dependence on `λ` through `λ²` only;
+  `TauCeti.besselZonal_abs`, `TauCeti.besselZonal_mul_right`: `Ω_n(λ, |r|) = Ω_n(λ, r)` and
+  `Ω_n(λ, rs) = Ω_n(λr, s)`.
 
 The definition and the proofs are adapted from lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>): `SFVK/MotionGroups/Basic/Zonal.lean`
@@ -295,5 +297,18 @@ theorem besselZonal_ode (n : ℕ) (lam : ℂ) {r : ℝ} (hr : r ≠ 0) :
   have h := besselZonal_ode_mul n lam r
   field_simp
   linear_combination h
+
+/-- The zonal Bessel function depends only on the absolute value of the radius. -/
+@[simp]
+theorem besselZonal_abs (n : ℕ) (lam : ℂ) (r : ℝ) :
+    besselZonal n lam |r| = besselZonal n lam r := by
+  rcases abs_choice r with h | h <;> simp [h]
+
+/-- The zonal Bessel function depends on the frequency and the radius only through their product:
+`Ω_n(λ, rs) = Ω_n(λr, s)`. -/
+theorem besselZonal_mul_right (n : ℕ) (lam : ℂ) (r s : ℝ) :
+    besselZonal n lam (r * s) = besselZonal n (lam * r) s := by
+  rw [besselZonal_eq_gamma_mul_regularizedHGFun, besselZonal_eq_gamma_mul_regularizedHGFun,
+    ofReal_mul, mul_assoc]
 
 end TauCeti
