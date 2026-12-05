@@ -23,12 +23,12 @@ using Mathlib's native uniform measure and subset counting lemma.
 
 public section
 
-open Finset MeasureTheory
+open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-namespace ProbabilityTheory
-
 variable {α : Type*} [MeasurableSpace (Finset α)]
+
+namespace Finset
 
 open Classical in
 /-- The probability of containing `t` in a uniform sample of size `n` from `s`.
@@ -64,8 +64,14 @@ theorem uniformOn_powersetCard_subset [MeasurableSingletonClass (Finset α)]
       if t ⊆ s ∧ t.card ≤ n then
         ((s.card - t.card).choose (n - t.card) : ℝ≥0∞) / s.card.choose n
       else 0 :=
-  uniformOn_powersetCard_subset_of_measurable s t n (s.powersetCard n).measurableSet
+  s.uniformOn_powersetCard_subset_of_measurable t n (s.powersetCard n).measurableSet
     ((s.powersetCard n).finite_toSet.subset Set.inter_subset_left).measurableSet
+
+end Finset
+
+namespace TauCeti.Probability
+
+open Finset
 
 /-- For an attainable sample size, the probability of including `t` is the ratio of
 the counts of `t.card`-subsets of a sample and of the population. -/
@@ -73,7 +79,7 @@ theorem uniformOn_powersetCard_subset_eq_choose_div [MeasurableSingletonClass (F
     {s t : Finset α} (ht : t ⊆ s) {n : ℕ} (hn : n ≤ s.card) :
     uniformOn (s.powersetCard n : Set (Finset α)) {u | t ⊆ u} =
       (n.choose t.card : ℝ≥0∞) / s.card.choose t.card := by
-  rw [uniformOn_powersetCard_subset]
+  rw [Finset.uniformOn_powersetCard_subset]
   by_cases h : t.card ≤ n
   · rw [ite_eq_left ⟨ht, h⟩]
     rw [ENNReal.div_eq_div_iff
@@ -106,8 +112,9 @@ theorem uniformOn_powersetCard_pair [MeasurableSingletonClass (Finset α)]
       (n.choose 2 : ℝ≥0∞) / s.card.choose 2 := by
     simpa [hab, insert_subset_iff] using uniformOn_powersetCard_subset_eq_choose_div hp hn
   have hcount (m : ℕ) : (m.choose 2 : ℝ≥0∞) * 2 = (m : ℝ≥0∞) * ((m - 1 : ℕ) : ℝ≥0∞) := by
-    exact_mod_cast (show m.choose 2 * 2 = m * (m - 1) by
-      rw [Nat.choose_two_right, Nat.div_mul_cancel m.even_mul_pred_self.two_dvd])
+    have hchoose : m.choose 2 * 2 = m * (m - 1) := by
+      rw [Nat.choose_two_right, Nat.div_mul_cancel m.even_mul_pred_self.two_dvd]
+    exact_mod_cast hchoose
   rw [he, ← hcount, ← hcount, ENNReal.mul_div_mul_right _ _ (by norm_num) (by norm_num)]
 
-end ProbabilityTheory
+end TauCeti.Probability
