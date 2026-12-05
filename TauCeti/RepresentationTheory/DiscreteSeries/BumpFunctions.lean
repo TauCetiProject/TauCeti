@@ -78,11 +78,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-! ### Smooth functions on the group are continuous, and the chain rule -/
 
-/-- The matrix of an element of `U(J)`, as a continuous function of the element. -/
-theorem continuous_unitaryGroupOf_val :
-    Continuous fun g : Matrix.unitaryGroupOf J ↦ g.val.val := by
-  fun_prop
-
 /-- A smooth function on `U(J)` is continuous. -/
 @[fun_prop]
 theorem smoothUnitaryFunctions.continuous (f : smoothUnitaryFunctions J V) :
@@ -93,11 +88,7 @@ theorem smoothUnitaryFunctions.continuous (f : smoothUnitaryFunctions J V) :
     funext fun g ↦ smoothMatrixFunctions.restrictUnitary_apply F g
   rw [hfun]
   exact (smoothMatrixFunctions.differentiable_coe F).continuous.comp
-    continuous_unitaryGroupOf_val
-
-/-- An involution is a unit. -/
-theorem isUnit_of_involution (hJJ : J * J = 1) : IsUnit J :=
-  ⟨⟨J, J, hJJ, hJJ⟩, rfl⟩
+    Matrix.unitaryGroupOf.continuous_val
 
 /-- If a curve `γ` in `U(J)` has matrix derivative `(γ t) * X` at `t`, then `X` lies in
 the unitary Lie algebra `𝔲(J)`: differentiating `γ(s)ᴴ * J * γ(s) = J` at `t` gives
@@ -223,7 +214,7 @@ theorem rightDeriv_comp_clm (hJ : Jᴴ = J) (hJJ : J * J = 1)
         = L ((rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val y) := by
     have h_tendsto : Filter.Tendsto (fun t : ℝ ↦ y * expU (t • Y)) (𝓝 0) (𝓝 y) := by
       have hemb := Matrix.unitaryGroupOf.isClosedEmbedding_val
-        (isUnit_of_involution hJJ)
+        (IsUnit.of_mul_eq_one J hJJ)
       have hcont : Continuous fun t : ℝ ↦ y * expU (t • Y) := by
         have hfun : (fun g : Matrix.unitaryGroupOf J ↦ g.val.val)
               ∘ (fun t : ℝ ↦ y * expU (t • Y))
@@ -416,13 +407,13 @@ theorem exists_integrable_lip_bound
     (contDiff_infty.1 (smoothMatrixFunctions.mem_iff.1 A.property) 1).locallyLipschitz
       |>.locallyLipschitzOn
       |>.exists_lipschitzOnWith_of_compact
-        ((hK.mul hN).image_of_continuousOn continuous_unitaryGroupOf_val.continuousOn)
+        ((hK.mul hN).image_of_continuousOn Matrix.unitaryGroupOf.continuous_val.continuousOn)
   refine ⟨K⁻¹.indicator
       (fun y : Matrix.unitaryGroupOf J ↦ ‖F y‖ * L * ‖y⁻¹.val.val‖), ?_, ?_⟩
   · have hφ : Continuous fun y : Matrix.unitaryGroupOf J ↦
         ‖F y‖ * L * ‖y⁻¹.val.val‖ :=
       (hF.norm.mul continuous_const).mul
-        (continuous_unitaryGroupOf_val.comp continuous_inv).norm
+        (Matrix.unitaryGroupOf.continuous_val.comp continuous_inv).norm
     exact ((hφ.continuousOn.integrableOn_compact hK.inv).integrable_indicator
       hK.inv.measurableSet).mul_const C
   · intro y s hs
@@ -487,14 +478,14 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
     HasDerivAt (fun s : ℝ ↦ smear μ F hF α (γ s))
       (smear μ F hF (bumpDeriv hJ hJJ X α) (γ t)) t := by
   have hemb := Matrix.unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_of_involution hJJ)
+    (IsUnit.of_mul_eq_one J hJJ)
   have : LocallyCompactSpace (Matrix.unitaryGroupOf J) := hemb.locallyCompactSpace
   have : SecondCountableTopology (Matrix.unitaryGroupOf J) :=
     hemb.isEmbedding.secondCountableTopology
   obtain ⟨C, hC⟩ := hγ.isBigO_sub.bound
   obtain ⟨N, hN, hN_nhds⟩ := exists_compact_mem_nhds (γ t)
   obtain ⟨bound, h_int_bound, h_lip⟩ :=
-    exists_integrable_lip_bound μ (isUnit_of_involution hJJ) F hF α (C := C) hN hN_nhds
+    exists_integrable_lip_bound μ (IsUnit.of_mul_eq_one J hJJ) F hF α (C := C) hN hN_nhds
   have h_diff (y : Matrix.unitaryGroupOf J) : HasDerivAt
       (fun s : ℝ ↦ α.val.val (y⁻¹ * γ s) • F y)
       ((rightDeriv hJ hJJ X α.val).val (y⁻¹ * γ t) • F y) t :=
