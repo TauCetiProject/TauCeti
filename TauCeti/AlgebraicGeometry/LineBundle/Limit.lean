@@ -453,9 +453,8 @@ theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c)
   -- The identifications of the pulled-back structure sheaves are compatible with `e`.
   have hu : (pullbackObjUnitIso (c.π.app j)).inv ≫
       (Scheme.Modules.pullback (c.π.app j)).map (pullbackObjUnitIso (F.map f)).inv ≫
-        e.hom.app (𝟙_ (F.obj i).Modules) = (pullbackObjUnitIso (c.π.app i)).inv := by
-    rw [Iso.trans_hom, NatTrans.comp_app, pullbackObjUnitIso_inv_comp_assoc, Iso.inv_comp_eq,
-      ← pullbackObjUnitIso_congr (c.w f), Category.assoc, Iso.hom_inv_id, Category.comp_id]
+        e.hom.app (𝟙_ (F.obj i).Modules) = (pullbackObjUnitIso (c.π.app i)).inv :=
+    pullbackObjUnitIso_inv_comp_congr _ _ (c.w f)
   let t := M.unitHomEquivTop ((pullbackObjUnitIso (F.map f)).inv ≫ bh)
   have h2 : (pullbackObjUnitIso (c.π.app j)).inv ≫
       (Scheme.Modules.pullback (c.π.app j)).map (M.unitHomEquivTop.symm t) ≫ eK.hom =
