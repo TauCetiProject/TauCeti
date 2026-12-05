@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Euclidean neighbourhood retracts
@@ -289,7 +290,6 @@ theorem of_homeomorph [h : IsEuclideanNeighborhoodRetract X] (e : X ≃ₜ Y) :
 /-- An empty space is a Euclidean neighbourhood retract: it is homeomorphic to the empty open
 subset of `ℝ`. -/
 instance of_isEmpty [IsEmpty X] : IsEuclideanNeighborhoodRetract X :=
-  have : IsEmpty (⊥ : Opens ℝ) := ⟨fun x ↦ x.property⟩
   of_homeomorph (Homeomorph.empty (X := (⊥ : Opens ℝ)))
 
 /-- A Euclidean neighbourhood retract is Hausdorff, since it embeds in some `ℝⁿ`. -/

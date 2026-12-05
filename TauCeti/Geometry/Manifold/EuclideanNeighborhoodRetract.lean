@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Compact manifolds are Euclidean neighbourhood retracts
@@ -56,8 +57,7 @@ theorem IsCompact.exists_isEuclideanNeighborhoodRetract {K : Set M} (hK : IsComp
     (I : ModelWithCorners ℝ E H) [I.Boundaryless] [IsManifold I ∞ M] :
     ∃ W : Opens M, K ⊆ W ∧ IsEuclideanNeighborhoodRetract W := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
-  · have : IsEmpty (⊥ : Opens M) := ⟨fun x ↦ x.property⟩
-    exact ⟨⊥, empty_subset _, inferInstance⟩
+  · exact ⟨⊥, empty_subset _, inferInstance⟩
   -- `W` embeds by `Φ` in `ℝⁿ`, and `R` retracts an open neighbourhood `V` of `Φ(W)` onto `W`.
   obtain ⟨W, hWo, hKW, n, Φ, hΦ, V, hVo, hΦV, R, hR, hRW, hRΦ⟩ :=
     hK.exists_euclidean_retraction (I := I) hKne

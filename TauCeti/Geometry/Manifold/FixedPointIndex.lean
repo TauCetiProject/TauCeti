@@ -409,6 +409,7 @@ section Retract
 
 variable [IsEuclideanNeighborhoodRetract M]
 
+variable (I) in
 /-- **The fixed-point index at an isolated fixed point is the local index.** Let `M` be a Euclidean
 neighbourhood retract, such as a compact smooth manifold
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f : U → M` be the restriction of
@@ -438,7 +439,7 @@ theorem retractFixedPointIndex_eq_localFixedPointIndex {U : Opens M} {f : C(U, M
     ⟨htgt ▸ hz.1, by rw [← he', ← hsrc]; exact hz.2.2⟩
   set g := (chartFixedPointMap I c F).comp (ContinuousMap.inclusion hVD)
   have hincl (z : V) : ((ContinuousMap.inclusion hVD z : chartFixedPointDomain I c F) : E) = z :=
-    (rfl)
+    ContinuousMap.inclusion_apply_coe hVD z
   have hxV : c.extend I x ∈ V := by
     refine ⟨htgt ▸ (c.extend I).map_source (by rwa [c.extend_source]), ?_, ?_⟩ <;>
       simp only [mem_preimage, he', c.extend_left_inv hxc, hFx, hsrc, hxc, SetLike.mem_coe, hxU]
@@ -463,8 +464,10 @@ theorem retractFixedPointIndex_eq_localFixedPointIndex {U : Opens M} {f : C(U, M
     ContinuousMap.localFixedPointIndex_comp_inclusion,
     localFixedPointIndex_eq_localFixedPointIndex_chartFixedPointMap hFx]
   -- `extChartAt I x` is by definition the extension `c.extend I` of the chart `c` at `x`.
-  rfl
+  simp only [extChartAt]
+  exact congrArg _ (Subtype.ext (hincl _))
 
+variable (I) in
 /-- **The fixed-point index of a finite fixed set is the sum of the local indices.** Let `M` be a
 Euclidean neighbourhood retract, such as a compact smooth manifold
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f : U → M` be the restriction of
@@ -497,7 +500,7 @@ theorem retractFixedPointIndex_eq_sum_localFixedPointIndex {U : Opens M} {f : C(
     rw [f.retractFixedPointIndex_eq_add hVU hWU hfin.isCompact (fun y hy ↦ ?_) (fun y hy hyV ↦ ?_),
       Finset.sum_insert ha]
     · congr 1
-      · refine retractFixedPointIndex_eq_localFixedPointIndex (U := V) (fun y ↦ hf _) haV
+      · refine retractFixedPointIndex_eq_localFixedPointIndex I (U := V) (fun y ↦ hf _) haV
           fun y hy ↦ ?_
         exact (Finset.mem_insert.1 (hmem _ hy)).resolve_right (hV.subset y.property).2
       · refine ih (fun y ↦ hf _) fun x ↦ ⟨fun hx ↦ ?_, fun ⟨hxW, hFx⟩ ↦ ?_⟩
