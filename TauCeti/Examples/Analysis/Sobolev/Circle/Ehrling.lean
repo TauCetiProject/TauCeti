@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Sobolev.Circle.Basic
 
 Ehrling's inequality on the circle (`TauCeti.CircleSobolev.exists_norm_inclusion_le`) bounds, for
 `t < s` and `r ≤ s`, the `H^t` norm by `ε` times the `H^s` norm plus `C_ε` times the `H^r` norm.
-The constant mode `x` (a constant section of the trivial bundle with fibre `E`) has the same norm
-`‖x‖` in every `H^s`, since its Sobolev weight is `1`, so on it the inequality reads
+The constant mode, the constant function `x`, i.e. the Fourier monomial `single 0 x`, has the same
+norm `‖x‖` in every `H^s`, since its Sobolev weight is `1`, so on it the inequality reads
 `‖x‖ ≤ ε ‖x‖ + C_ε ‖x‖`. Hence every admissible constant satisfies `C_ε ≥ 1 - ε`, and at `ε = 1/2`
 one needs `C_ε ≥ 1/2`: the lower-order term cannot be dropped.
 -/

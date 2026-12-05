@@ -31,9 +31,11 @@ that closed subspace is at least `1` (`TauCeti.HolderSpace.one_le_infDist_trunca
 particular, for `α < 1`, the truncated cusp cannot be approximated in the Hölder norm by smooth
 Lipschitz functions, which lie in `h^{0,α}` (`TauCeti.HolderSpace.littleHolder_eq_closure`), nor
 by any Hölder function differentiable at `0`
-(`TauCeti.HolderSpace.one_le_norm_truncatedCusp_sub_of_differentiableAt`). The bound `1` is the
-Hölder seminorm of the cusp itself near `0`, and it is attained by `g = 0` on a small enough
-neighbourhood (`TauCeti.holderOnWith_abs_rpow_Ioo_iff`).
+(`TauCeti.HolderSpace.one_le_norm_truncatedCusp_sub_of_differentiableAt`). The bound `1` on the
+local Hölder constant in `TauCeti.one_le_of_holderOnWith_sub` is sharp: for the cusp `|x| ^ α` on
+`(-1, 1)` in `ℝ` and `g = 0`, the best `α`-Hölder constant is exactly `1`
+(`TauCeti.holderOnWith_abs_rpow_Ioo_iff`). Sharpness of the norm and distance bounds for the
+truncated cusp is not claimed.
 
 ## Main results
 
