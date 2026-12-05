@@ -29,6 +29,8 @@ with `L c ≠ 0`, the residual `X - L X • (L c)⁻¹ • c` is independent of 
   the Gaussian measure itself.
 * `TauCeti.Probability.indepFun_matrix_of_hasLaw_multivariateGaussian_iff` gives the corresponding
   statement for a random vector with that law.
+* `TauCeti.Probability.indepFun_comp_multivariateGaussian_iff`: two coordinate selections are
+  independent exactly when the covariances between the selected coordinates vanish.
 * `ProbabilityTheory.HasGaussianLaw.indepFun_sub_smul_of_covariance`: the residual of a Gaussian
   random vector after regression on a continuous linear functional is independent of that
   functional.
@@ -121,6 +123,40 @@ theorem indepFun_matrix_of_hasLaw_multivariateGaussian_iff
   · intro hcross
     exact indepFun_of_identDistrib_pair
       ((indepFun_matrix_multivariateGaussian_iff m hS A B).2 hcross) hpair.symm
+
+/-- Two coordinate selections of a multivariate Gaussian vector are independent exactly when
+the covariance of every selected pair of coordinates vanishes. -/
+theorem indepFun_comp_multivariateGaussian_iff (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (p : κ → ι) (q : τ → ι) :
+    IndepFun (fun (x : EuclideanSpace ℝ ι) k ↦ x (p k)) (fun x t ↦ x (q t))
+        (multivariateGaussian m S) ↔ ∀ k t, S (p k) (q t) = 0 := by
+  classical
+  let _ := Fintype.ofFinite κ
+  let _ := Fintype.ofFinite τ
+  let L : Matrix κ ι ℝ := (1 : Matrix ι ι ℝ).submatrix p id
+  let M : Matrix τ ι ℝ := (1 : Matrix ι ι ℝ).submatrix q id
+  have hL (x : EuclideanSpace ℝ ι) : WithLp.ofLp (L.toEuclideanLin x) = fun k ↦ x (p k) := by
+    funext k
+    change (L.mulVec (WithLp.ofLp x)) k = _
+    simp [L, Matrix.mulVec, dotProduct, Matrix.one_apply]
+  have hM (x : EuclideanSpace ℝ ι) : WithLp.ofLp (M.toEuclideanLin x) = fun t ↦ x (q t) := by
+    funext t
+    change (M.mulVec (WithLp.ofLp x)) t = _
+    simp [M, Matrix.mulVec, dotProduct, Matrix.one_apply]
+  have hcross : L * S * M.transpose = 0 ↔ ∀ k t, S (p k) (q t) = 0 := by
+    have h : L * S * M.transpose = S.submatrix p q := by
+      ext k t
+      simp [L, M, Matrix.mul_apply, Matrix.one_apply]
+    rw [h]
+    exact ⟨fun h k t ↦ congrFun (congrFun h k) t, fun h ↦ Matrix.ext h⟩
+  rw [← hcross, ← indepFun_matrix_multivariateGaussian_iff m hS L M]
+  constructor
+  · intro h
+    simpa only [Function.comp_def, ← hL, ← hM, WithLp.toLp_ofLp] using
+      h.comp (φ := WithLp.toLp 2) (ψ := WithLp.toLp 2) (by fun_prop) (by fun_prop)
+  · intro h
+    simpa only [Function.comp_def, hL, hM] using
+      h.comp (φ := WithLp.ofLp) (ψ := WithLp.ofLp) (by fun_prop) (by fun_prop)
 
 end TauCeti.Probability
 

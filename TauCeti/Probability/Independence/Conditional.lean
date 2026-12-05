@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Conditional
+public import Mathlib.Probability.HasLaw
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
@@ -13,6 +14,7 @@ import Mathlib.MeasureTheory.Function.FactorsThrough
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Probability.Independence.Process.Basic
+import Mathlib.Probability.Kernel.CompProdEqIff
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
@@ -41,6 +43,11 @@ the generic contraction-independence identity that feeds them:
   independence: if `Z` and `X` are conditionally independent given `W`, the joint law of
   `((W, Z), X)` is the law of `(W, Z)` composed with the kernel of `X` given `W`, ignoring `Z`.
   The Aldous--Hoover cell and block coding steps use it.
+* `ProbabilityTheory.condDistrib_comp_prodMk_ae_eq_of_indepFun` and
+  `ProbabilityTheory.condIndepFun_comp_prodMk_iff_of_indepFun` — for an input `X` independent of
+  the observation `Y`, the conditional law of `f (Y, X)` given `Y = y` is the law of `f (y, X)`,
+  and conditional independence of `f (Y, X)` and `g (Y, X)` given `Y` is almost sure
+  independence of `f (y, X)` and `g (y, X)`.
 
 The first four results feed the de Finetti block-product factorisation / prefix-deletion drop-info
 step — the standard conditional-independence characterisation of the de Finetti route; see
@@ -657,5 +664,69 @@ theorem CondIndepFun.map_prod_eq_compProd_prodMkRight (hX : Measurable X) (hZ : 
   · have : Nonempty β' := ⟨Z ω₀⟩
     exact (condDistrib_ae_eq_iff_measure_eq_compProd (hW.prodMk hZ).aemeasurable
       hX.aemeasurable _).1 ((condIndepFun_iff_condDistrib_prod_ae_eq_prodMkRight hX hZ hW).1 h)
+
+section IndependentInput
+
+variable {Ω U W V V' : Type*} [MeasurableSpace Ω] [MeasurableSpace U] [MeasurableSpace W]
+  [MeasurableSpace V] [MeasurableSpace V'] {P : Measure Ω} [IsFiniteMeasure P] {ν : Measure U}
+  [IsProbabilityMeasure ν] {X : Ω → U} {Y : Ω → W}
+
+/-- **Conditioning on an observation with an independent input.** If `X` has law `ν` and is
+independent of `Y`, then almost surely the conditional law of `f (Y, X)` given `Y = y` is the
+image of `ν` under `f (y, ·)`. -/
+theorem condDistrib_comp_prodMk_ae_eq_of_indepFun [StandardBorelSpace V] [Nonempty V]
+    (hX : Measurable X) (hY : Measurable Y) (hL : HasLaw X ν P) (hI : IndepFun X Y P)
+    {f : W × U → V} (hf : Measurable f) :
+    ∀ᵐ y ∂P.map Y, condDistrib (fun ω ↦ f (Y ω, X ω)) Y P y = ν.map fun u ↦ f (y, u) := by
+  have : IsProbabilityMeasure P := hL.isProbabilityMeasure
+  let κ : Kernel W V := (Kernel.id ×ₖ Kernel.const W ν).map f
+  have hκ (y : W) : κ y = ν.map fun u ↦ f (y, u) := by
+    rw [Kernel.map_apply _ hf, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
+      Measure.dirac_prod, Measure.map_map hf (by fun_prop)]
+    rfl
+  have : IsMarkovKernel κ := Kernel.IsMarkovKernel.map _ hf
+  have hae : condDistrib (fun ω ↦ f (Y ω, X ω)) Y P =ᵐ[P.map Y] κ := by
+    apply condDistrib_ae_eq_of_measure_eq_compProd_of_measurable hY (hf.comp (hY.prodMk hX))
+    let g : W × U → W × V := fun z ↦ (z.1, f z)
+    have hg : Measurable g := measurable_fst.prodMk hf
+    have hmap :=
+      (indepFun_iff_map_prod_eq_prod_map_map hY.aemeasurable hX.aemeasurable).mp hI.symm
+    rw [hL.map_eq] at hmap
+    change P.map (g ∘ fun ω ↦ (Y ω, X ω)) = _
+    rw [← Measure.map_map hg (hY.prodMk hX), hmap]
+    ext s hs
+    rw [Measure.map_apply hg hs, Measure.prod_apply (hg hs), Measure.compProd_apply hs]
+    refine lintegral_congr fun y ↦ ?_
+    rw [hκ, Measure.map_apply (f := fun u ↦ f (y, u)) (by fun_prop) (measurable_prodMk_left hs)]
+    rfl
+  filter_upwards [hae] with y hy
+  rw [hy, hκ]
+
+/-- **Conditional independence with an independent input.** If `X` has law `ν` and is
+independent of `Y`, then `f (Y, X)` and `g (Y, X)` are conditionally independent given `Y`
+exactly when, for almost every `y`, `f (y, ·)` and `g (y, ·)` are independent under `ν`. -/
+theorem condIndepFun_comp_prodMk_iff_of_indepFun [StandardBorelSpace Ω]
+    [StandardBorelSpace V] [Nonempty V] [StandardBorelSpace V'] [Nonempty V']
+    (hX : Measurable X) (hY : Measurable Y) (hL : HasLaw X ν P) (hI : IndepFun X Y P)
+    {f : W × U → V} {g : W × U → V'} (hf : Measurable f) (hg : Measurable g) :
+    (fun ω ↦ f (Y ω, X ω)) ⟂ᵢ[Y, hY; P] (fun ω ↦ g (Y ω, X ω)) ↔
+      ∀ᵐ y ∂P.map Y, IndepFun (fun u ↦ f (y, u)) (fun u ↦ g (y, u)) ν := by
+  have : IsProbabilityMeasure P := hL.isProbabilityMeasure
+  have hF : Measurable fun ω ↦ f (Y ω, X ω) := hf.comp (hY.prodMk hX)
+  have hG : Measurable fun ω ↦ g (Y ω, X ω) := hg.comp (hY.prodMk hX)
+  rw [condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hF hG hY,
+    ← Measure.compProd_eq_comp_prod, ← compProd_map_condDistrib hY.aemeasurable
+      (hF.prodMk hG).aemeasurable, Kernel.compProd_eq_iff]
+  have hFG := condDistrib_comp_prodMk_ae_eq_of_indepFun hX hY hL hI
+    (f := fun z ↦ (f z, g z)) (hf.prodMk hg)
+  have hf' := condDistrib_comp_prodMk_ae_eq_of_indepFun hX hY hL hI hf
+  have hg' := condDistrib_comp_prodMk_ae_eq_of_indepFun hX hY hL hI hg
+  apply Filter.eventually_congr
+  filter_upwards [hFG, hf', hg'] with y hfg hyf hyg
+  rw [Kernel.prod_apply, hfg, hyf, hyg]
+  exact (indepFun_iff_map_prod_eq_prod_map_map (hf.comp (by fun_prop)).aemeasurable
+    (hg.comp (by fun_prop)).aemeasurable).symm
+
+end IndependentInput
 
 end ProbabilityTheory
