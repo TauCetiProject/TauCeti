@@ -183,7 +183,7 @@ variable [Semiring L] [MulSemiringAction G L] [AddCommMonoid D] [Module L D]
 /-- The twisted `L`-module structure `(a • ψ) g = (g • a) • ψ g`. -/
 instance : SMul L (SemilinearCoind L H D) :=
   ⟨fun a ψ ↦ ⟨fun g ↦ (g • a) • ψ g, fun h g ↦ by
-    rw [map_mul_left, mul_smul, smul_distrib_smul h (g • a) (ψ g), setLike_smul_def H h (g • a)]⟩⟩
+    simp [map_mul_left, mul_smul, smul_distrib_smul, setLike_smul_def H h]⟩⟩
 
 @[simp]
 theorem smul_apply (a : L) (ψ : SemilinearCoind L H D) (g : G) : (a • ψ) g = (g • a) • ψ g :=
@@ -209,8 +209,10 @@ variable (L) in
 include L in
 /-- The semilinear action of `H` on `D` commutes with scalars on which `G` acts trivially. -/
 private theorem smul_comm_of_tower (h : H) (r : R) (x : D) : h • r • x = r • h • x := by
-  rw [← smul_one_smul L r x, ← smul_one_smul L r (h • x), smul_distrib_smul h (r • (1 : L)) x,
-    setLike_smul_def H h (r • (1 : L)), smul_comm (h : G) r (1 : L), smul_one]
+  calc h • r • x = h • (r • (1 : L)) • x := by simp
+    _ = (h • r • (1 : L)) • h • x := smul_distrib_smul h _ x
+    _ = (r • (1 : L)) • h • x := by simp [setLike_smul_def H h, smul_comm _ r (1 : L)]
+    _ = r • h • x := by simp
 
 /-- Scalars on which `G` acts trivially act pointwise on the coinduced module. -/
 instance : SMul R (SemilinearCoind L H D) :=
@@ -248,7 +250,7 @@ theorem evalOne_apply (ψ : SemilinearCoind L H D) : evalOne L H D ψ = ψ 1 :=
 
 theorem evalOne_smul (h : H) (ψ : SemilinearCoind L H D) :
     evalOne L H D (h • ψ) = h • evalOne L H D ψ := by
-  rw [evalOne_apply, evalOne_apply, submonoid_smul_apply, one_mul, ← map_mul_left, mul_one]
+  simp [← map_mul_left]
 
 section Lift
 
@@ -327,9 +329,9 @@ theorem map_bijective (hb : Function.Bijective u) : Function.Bijective (map hσ 
   have he (h : H) (y : D') : e.symm (h • y) = h • e.symm y :=
     e.symm_apply_eq.2 <| by
       rw [Equiv.ofBijective_apply, hu, Equiv.ofBijective_apply_symm_apply u hb]
-  refine ⟨fun ψ ψ' hψ ↦ ext fun g ↦ hb.1 (congrArg (· g) hψ :), fun ψ' ↦ ?_⟩
+  refine ⟨fun ψ ψ' hψ ↦ ext fun g ↦ hb.1 (by simpa using congrArg (· g) hψ), fun ψ' ↦ ?_⟩
   refine ⟨⟨fun g ↦ e.symm (ψ' g), fun h g ↦ by rw [map_mul_left, he]⟩, ext fun g ↦ ?_⟩
-  exact e.apply_symm_apply (ψ' g)
+  simp [e, Equiv.ofBijective_apply_symm_apply]
 
 /-- Coinduction sends the identity to the identity. -/
 @[simp]
