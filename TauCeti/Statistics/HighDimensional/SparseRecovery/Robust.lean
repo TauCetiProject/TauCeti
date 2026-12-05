@@ -215,13 +215,7 @@ theorem restrictedL1Norm_sub_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s)
   set v := b - β
   set T := τ * √(s : ℝ) * ‖toEuclideanLin A v‖
   have hv := hA.restrictedL1Norm_le hs v hS
-  have t1 : β.restrictedL1Norm S ≤ b.restrictedL1Norm S + v.restrictedL1Norm S := by
-    have h := b.restrictedL1Norm_add_le (-v) S
-    rwa [restrictedL1Norm_neg, show b + -v = β by simp [v]] at h
-  have t2 : v.restrictedL1Norm Sᶜ ≤ b.restrictedL1Norm Sᶜ + β.restrictedL1Norm Sᶜ := by
-    simpa [v, sub_eq_add_neg] using (b.restrictedL1Norm_add_le (-β) Sᶜ)
-  have sβ := β.restrictedL1Norm_add_restrictedL1Norm_compl S
-  have sb := b.restrictedL1Norm_add_restrictedL1Norm_compl S
+  have hc := restrictedL1Norm_compl_sub_le β b S
   have sv := v.restrictedL1Norm_add_restrictedL1Norm_compl S
   have h1ρ : 0 < 1 - ρ := by linarith
   -- `(1 - ρ) ‖v_{Sᶜ}‖₁ ≤ 2 σₛ(β)₁ + τ √s ‖A v‖`.
