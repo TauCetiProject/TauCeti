@@ -90,15 +90,10 @@ if `f i k - ∑ j, N i j * g j k ∈ I` and `N.det - c ∈ I`, then
 theorem sub_smul_mem_smul_span_range_pi {κ : Type*} [Finite κ]
     (ω : (κ → R) [⋀^ι]→ₗ[R] P) (I : Ideal R) (N : Matrix ι ι R) {c : R} {f g : ι → κ → R}
     (h : ∀ i k, f i k - ∑ j, N i j * g j k ∈ I) (hc : N.det - c ∈ I) :
-    ω f - c • ω g ∈ I • Submodule.span R (Set.range ω) := by
-  classical
-  let _ : Fintype κ := Fintype.ofFinite κ
-  refine ω.sub_smul_mem_smul_span_range_of_det_sub_mem I N (fun i ↦ ?_) hc
-  have hdecomp : f i - ∑ j, N i j • g j =
-      ∑ k : κ, (f i k - ∑ j, N i j * g j k) • Pi.single k (1 : R) := by
-    simpa [Finset.sum_apply] using pi_eq_sum_univ' (f i - ∑ j, N i j • g j)
-  rw [hdecomp]
-  exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem_smul (h i k) Submodule.mem_top
+    ω f - c • ω g ∈ I • Submodule.span R (Set.range ω) :=
+  ω.sub_smul_mem_smul_span_range_of_det_sub_mem I N
+    (fun i ↦ (Ideal.mem_smul_top_pi_iff I).mpr fun k ↦ by
+      simpa [Finset.sum_apply, Ideal.smul_eq_mul, Ideal.mul_top] using h i k) hc
 
 /-- Coordinate-space specialization of `map_apply_eq_map_smul_of_sub_mem` for finite `κ`: if
 `φ : P →+ Q` annihilates `r • ω m` for `r ∈ I`, then `f i k ≡ ∑ j, N i j * g j k (mod I)` and
@@ -108,13 +103,10 @@ theorem map_apply_eq_map_smul_pi_of_sub_mem {κ Q : Type*} [Finite κ] [AddCommM
     (hφ : ∀ r ∈ I, ∀ m : ι → κ → R, φ (r • ω m) = 0)
     (N : Matrix ι ι R) {c : R} {f g : ι → κ → R}
     (h : ∀ i k, f i k - ∑ j, N i j * g j k ∈ I) (hc : N.det - c ∈ I) :
-    φ (ω f) = φ (c • ω g) := by
-  have hzero : φ (ω f - c • ω g) = 0 :=
-    φ.map_eq_zero_of_mem_ideal_smul_span_range I ω hφ
-      (ω.sub_smul_mem_smul_span_range_pi I N h hc)
-  have hadd : φ (ω f - c • ω g) + φ (c • ω g) = φ (ω f) := by
-    rw [← map_add, sub_add_cancel]
-  rw [← hadd, hzero, zero_add]
+    φ (ω f) = φ (c • ω g) :=
+  ω.map_apply_eq_map_smul_of_sub_mem I φ hφ N
+    (fun i ↦ (Ideal.mem_smul_top_pi_iff I).mpr fun k ↦ by
+      simpa [Finset.sum_apply, Ideal.smul_eq_mul, Ideal.mul_top] using h i k) hc
 
 end CommRing
 
