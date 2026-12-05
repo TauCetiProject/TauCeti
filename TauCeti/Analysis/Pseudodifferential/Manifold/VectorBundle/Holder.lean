@@ -105,23 +105,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 /-! ### Comparing chart readings with Hölder norms -/
 
 omit [T2Space M] [FiniteDimensional ℂ V] in
-/-- On the image of chart `i` of a finite bundle atlas `A`, the chart reading
-`ψ · (ρ ℓ(tᵢ u) ∘ eᵢ⁻¹)` of a section `u`, for `ρ` equal to `1` on the chart domain, is `ψ` times
-`ℓ` of the reading of `u` in chart `i`. -/
-private theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image
-    (A : FiniteBundleAtlas (CoordinateSpace n) M V E) {i : Fin A.n}
-    (ψ : 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
-    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ (A.triv i).baseSet)
-    (hρ1 : ∀ x ∈ A.dom i, ρ x = 1) (ℓ : V →L[ℂ] ℂ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    {y : CoordinateSpace n} (hy : y ∈ A.image i) :
-    (A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) ψ
-        ((A.triv i).cutoffFrameCoeff ρ hρ ℓ u) y = ψ y • ℓ (A.coord i u y) := by
-  have hx := A.symm_mem_dom hy
-  rw [cutoffPushforwardSchwartz_apply, Trivialization.cutoffFrameCoeff_apply, hρ1 _ hx, one_smul,
-    Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ (A.dom_subset_baseSet i hx),
-    FiniteBundleAtlas.coord_def]
-
-omit [T2Space M] [FiniteDimensional ℂ V] in
 /-- **A chart reading of a section is controlled by its Hölder norm.** Let `ψ` be a cutoff with
 support in the image of chart `i` of a finite bundle atlas `A` of `E`, `ρ` a smooth function
 supported in the base set of the trivialization of chart `i` and equal to `1` on the chart domain,
@@ -159,9 +142,10 @@ private theorem exists_norm_toBesovSpaceCLM_cutoffPushforwardSchwartz_le
     funext y
     rw [CkHolderSpaceOn.cutoffSMulL_apply]
     by_cases hy : y ∈ A.image i
-    · rw [cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image A ψ hρ hρ1 ℓ u hy,
-        CkHolderSpaceOn.extend_apply_of_mem _ hy, CkHolderSpaceOn.compLeftL_apply,
-        ofContMDiffSection_apply, ContinuousLinearMap.coe_restrictScalars']
+    · rw [A.cutoffPushforwardSchwartz_cutoffFrameCoeff_apply i ψ hρ ℓ u
+          (hρ1 _ (A.symm_mem_dom hy)), CkHolderSpaceOn.extend_apply_of_mem _ hy,
+        CkHolderSpaceOn.compLeftL_apply, ofContMDiffSection_apply,
+        ContinuousLinearMap.coe_restrictScalars']
     · rw [cutoffPushforwardSchwartz_apply, image_eq_zero_of_notMem_tsupport fun h ↦ hy (hψ h),
         zero_smul, zero_smul]
   calc _ ≤ ‖BesovSpace.ofCkHolderSpace ℂ β a α‖ * ‖χ (L _)‖ :=
@@ -208,7 +192,8 @@ private theorem exists_norm_component_le_sum_norm_toBesovSpaceCLM
     refine CkHolderSpaceOn.ext fun y ↦ ?_
     simp only [CkHolderSpaceOn.sum_apply, L, R, CkHolderSpaceOn.compLeftL_apply,
       CkHolderSpace.restrictOnL_apply, T, BesovSpace.coe_toCkHolderSpace_toBesovSpaceCLM, g,
-      cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image B φ hχ hχ1 _ v y.property,
+      B.cutoffPushforwardSchwartz_cutoffFrameCoeff_apply j φ hχ _ v
+        (hχ1 _ (B.symm_mem_dom y.property)),
       hφ _ y.property, one_smul, ofContMDiffSection_apply, ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.toSpanSingleton_apply, LinearMap.coe_toContinuousLinearMap',
       Module.Basis.coord_apply, c.sum_repr]

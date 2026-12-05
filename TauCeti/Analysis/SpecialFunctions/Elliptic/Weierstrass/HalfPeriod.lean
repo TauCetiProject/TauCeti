@@ -40,6 +40,8 @@ every prime.
 
 * `PeriodPair.g₂_eq_four_mul_weierstrassP_sq_add`: `g₂ = 4 (e₁² + e₁ e₂ + e₂²)`.
 * `PeriodPair.weierstrassP_add_add_eq_zero`: `e₁ + e₂ + e₃ = 0`.
+* `PeriodPair.weierstrassCurve_Δ_eq_sixteen_mul_sq`:
+  `Δ(Λ) = 16 ((e₁ - e₂) (e₁ - e₃) (e₂ - e₃))²`.
 * `PeriodPair.deriv_derivWeierstrassP_eq_mul`: `℘''(u₁) = 2 (e₁ - e₂) (e₁ - e₃)`.
 * `PeriodPair.deriv_derivWeierstrassP_ne_zero`: `℘''(u) ≠ 0` at a point of order two, and
   `PeriodPair.scaledDiscr_mul_pow_three_eq_eight_mul_Δ`: `s_Λ(u) ℘''(u)³ = 8 Δ(Λ)` there.
@@ -116,6 +118,22 @@ theorem weierstrassP_add_add_eq_zero (hu₁ : u₁ ∉ L.lattice) (hu₂ : u₂ 
     linear_combination L.g₂_eq_four_mul_weierstrassP_sq_add hu₁ hu₃ h2u₁ h2u₃ h₁₃ -
       L.g₂_eq_four_mul_weierstrassP_sq_add hu₁ hu₂ h2u₁ h2u₂ h₁₂
   simpa using (mul_eq_zero.mp h).resolve_left n₂₃
+
+/-- **The discriminant through the values at the points of order two**: with `eᵢ = ℘(uᵢ)` the
+three roots of `4 X³ - g₂ X - g₃`, the discriminant `Δ(Λ) = g₂³ - 27 g₃²` is
+`16 ((e₁ - e₂) (e₁ - e₃) (e₂ - e₃))²`. -/
+theorem weierstrassCurve_Δ_eq_sixteen_mul_sq (hu₁ : u₁ ∉ L.lattice) (hu₂ : u₂ ∉ L.lattice)
+    (hu₃ : u₃ ∉ L.lattice) (h2u₁ : 2 * u₁ ∈ L.lattice) (h2u₂ : 2 * u₂ ∈ L.lattice)
+    (h2u₃ : 2 * u₃ ∈ L.lattice) (h₁₂ : u₁ - u₂ ∉ L.lattice) (h₁₃ : u₁ - u₃ ∉ L.lattice)
+    (h₂₃ : u₂ - u₃ ∉ L.lattice) :
+    L.weierstrassCurve.Δ =
+      16 * ((℘[L] u₁ - ℘[L] u₂) * (℘[L] u₁ - ℘[L] u₃) * (℘[L] u₂ - ℘[L] u₃)) ^ 2 := by
+  have he₃ : ℘[L] u₃ = -℘[L] u₁ - ℘[L] u₂ := by
+    linear_combination L.weierstrassP_add_add_eq_zero hu₁ hu₂ hu₃ h2u₁ h2u₂ h2u₃ h₁₂ h₁₃ h₂₃
+  have hg₃ : L.g₃ = 4 * ℘[L] u₁ ^ 3 - L.g₂ * ℘[L] u₁ := by
+    linear_combination -L.weierstrassP_cubic_eq_zero hu₁ h2u₁
+  rw [weierstrassCurve_Δ, hg₃, L.g₂_eq_four_mul_weierstrassP_sq_add hu₁ hu₂ h2u₁ h2u₂ h₁₂, he₃]
+  ring
 
 /-- **`℘''` at a point of order two**: `℘''(u₁) = 2 (e₁ - e₂) (e₁ - e₃)` with `eᵢ = ℘(uᵢ)` the
 values at the three points of order two. -/

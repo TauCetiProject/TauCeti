@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Dilation
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Smoothing
 
 /-!
 # Parameter-dependent symbols with bounded support

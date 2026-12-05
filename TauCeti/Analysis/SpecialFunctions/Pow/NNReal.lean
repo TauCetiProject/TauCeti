@@ -118,6 +118,9 @@ For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
+For nonnegative reals and a nonnegative exponent, `ENNReal.ofReal` preserves the power of a
+finite average (`ENNReal.ofReal_sum_range_div_rpow`).
+
 ## Main declarations
 
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
@@ -143,10 +146,13 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.inv_mul_rpow_mul_inv_mul_rpow`:
   `(F⁻¹ * a) ^ p * (G⁻¹ * b) ^ q = (F ^ p * G ^ q)⁻¹ * (a ^ p * b ^ q)` for finite `F`, `G`.
 * `ENNReal.sq_rpow_one_half`: `(x ^ 2) ^ (1 / 2) = x`, with no hypothesis on `x`.
+* `ENNReal.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
+  computed in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_rpow`: `ofReal (a * r) ^ d = ofReal a ^ d * ofReal r ^ d` for `0 ≤ a`.
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
+* `ENNReal.ofReal_rpow_sub_one`: `ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for `0 < x`.
 * `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
@@ -418,6 +424,16 @@ theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
     a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
   rw [← mul_rpow_of_nonneg _ _ (by positivity), ← rpow_two, le_rpow_inv_iff (by positivity)]
 
+/-- The `p`-th power, `p ≥ 0`, of the average of reals `b₀, …, bₙ ≥ 0`, computed in `ℝ≥0∞`: it is
+the `p`-th power of the average of `ENNReal.ofReal b₀, …, ENNReal.ofReal bₙ`. -/
+theorem ofReal_sum_range_div_rpow {p : ℝ} (hp : 0 ≤ p) {b : ℕ → ℝ} {n : ℕ}
+    (hb : ∀ k ∈ Finset.range (n + 1), 0 ≤ b k) :
+    ENNReal.ofReal (((∑ k ∈ Finset.range (n + 1), b k) / ((n : ℝ) + 1)) ^ p) =
+      ((∑ k ∈ Finset.range (n + 1), ENNReal.ofReal (b k)) / ((n : ℝ≥0∞) + 1)) ^ p := by
+  rw [← ENNReal.ofReal_rpow_of_nonneg (div_nonneg (Finset.sum_nonneg hb) (by positivity)) hp,
+    ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg hb,
+    ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+
 /-- A real power of `ENNReal.ofReal (a * r)` with `0 ≤ a` splits as a product, for every
 exponent `d`. -/
 theorem ofReal_mul_rpow {a : ℝ} (ha : 0 ≤ a) (r d : ℝ) :
@@ -437,6 +453,13 @@ powers. -/
 theorem ofReal_rpow_add {r : ℝ} (hr : 0 < r) (a b : ℝ) :
     ENNReal.ofReal (r ^ (a + b)) = ENNReal.ofReal (r ^ a) * ENNReal.ofReal (r ^ b) := by
   rw [← ofReal_mul (by positivity), Real.rpow_add hr]
+
+/-- For a positive real base, `ENNReal.ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for
+every real exponent `a`. -/
+theorem ofReal_rpow_sub_one {x : ℝ} (hx : 0 < x) (a : ℝ) :
+    ENNReal.ofReal (x ^ (a - 1)) = ENNReal.ofReal (x ^ a) * (ENNReal.ofReal x)⁻¹ := by
+  rw [← ofReal_inv_of_pos hx, ← ofReal_mul (by positivity), Real.rpow_sub_one hx.ne',
+    div_eq_mul_inv]
 
 /-- For a positive real base, `ENNReal.ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for every
 real exponent `a`. -/

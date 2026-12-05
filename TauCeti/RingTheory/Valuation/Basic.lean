@@ -46,6 +46,9 @@ equal (in particular, one is congruent to `1` only if it is `1`):
   `m`-th roots of unity with `v m = 1` and `v (x - y) < 1` are equal.
 * `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
   exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
+* `Valuation.map_pow_apply_of_forall_map_eq`, `Valuation.map_prod_range_pow_apply`: a
+  valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l` and sends
+  `∏ l < p, (σ ^ l) x` to `v x ^ p`.
 -/
 
 public section
@@ -158,6 +161,24 @@ theorem eq_of_pow_eq_one_of_sub_lt_one {R : Type*} [CommRing R] [NoZeroDivisors 
     x = x * (y ^ (m - 1) * y) := by rw [pow_sub_one_mul hm0, hy, mul_one]
     _ = (x * y ^ (m - 1)) * y := (mul_assoc _ _ _).symm
     _ = y := by rw [h1, one_mul]
+
+/-- A valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l`. -/
+theorem map_pow_apply_of_forall_map_eq {σ : R →+* R} (hv : ∀ x : R, v (σ x) = v x)
+    (l : ℕ) (x : R) : v ((σ ^ l) x) = v x := by
+  rw [RingHom.coe_pow]
+  induction l with
+  | zero => rfl
+  | succ l ih => rw [Function.iterate_succ_apply', hv, ih]
+
+/-- For a valuation-preserving ring endomorphism `σ : R →+* R` of a commutative ring, the
+valuation of the `p`-fold norm product `∏ l < p, (σ ^ l) x` is `v x ^ p`. -/
+theorem map_prod_range_pow_apply {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) {σ : R →+* R}
+    (hv : ∀ x : R, v (σ x) = v x) (p : ℕ) (x : R) :
+    v (∏ l ∈ Finset.range p, (σ ^ l) x) = v x ^ p := by
+  rw [map_prod,
+    Finset.prod_congr rfl fun l _ ↦ v.map_pow_apply_of_forall_map_eq hv l x,
+    Finset.prod_const, Finset.card_range]
 
 end Valuation
 

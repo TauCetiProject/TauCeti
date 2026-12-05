@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Ring.Idempotent
@@ -21,6 +22,12 @@ Two idempotent endomorphisms `P` and `Q` of a module with `P * Q = 0` and `Q * P
 range of their sum: the range of `P + Q` is the sum of the ranges of `P` and `Q`, and these ranges
 are independent. This is how ranks of spectral projections add over disjoint parts of the
 spectrum. An idempotent corestricted to its range is the identity on that range.
+
+Idempotents intertwined by the maps of an exact sequence `N → M → P` cut out an exact sequence of
+ranges and an exact sequence of kernels: the range (respectively kernel) of the idempotent on `M`
+meets the kernel of `M → P` exactly in the image of the range (respectively kernel) of the
+idempotent on `N`. This is how a natural projector, such as Hida's ordinary projector, is shown to
+be an exact functor.
 
 Two idempotent endomorphisms `e` and `f` such that `f e f - f` and `e f e - e` are nilpotent have
 isomorphic ranges: `e` maps the range of `f` bijectively onto the range of `e`. This holds, for
@@ -41,6 +48,9 @@ for the other.
   ranges of `P` and `Q` meet only in `0`.
 * `IsIdempotentElem.range_add_of_mul_eq_zero`: if `P` and `Q` are idempotent with `Q * P = 0` and
   `P * Q = 0`, the range of `P + Q` is the sum of their ranges.
+* `LinearMap.IsIdempotentElem.map_range_of_exact`, `LinearMap.IsIdempotentElem.map_ker_of_exact`,
+  `LinearMap.IsIdempotentElem.map_ker_of_surjective`: exactness of the ranges and of the kernels of
+  idempotents intertwined along an exact sequence.
 * `LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent`: if `e` and `f` are idempotent with
   `f e f - f` and `e f e - e` nilpotent, `e` is a bijection from `range f` onto `range e`.
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
@@ -106,6 +116,71 @@ theorem rangeRestrict_apply_self (hp : IsIdempotentElem p) (y : M) :
     p.rangeRestrict (p y) = p.rangeRestrict y := by
   ext
   rw [LinearMap.codRestrict_apply, LinearMap.codRestrict_apply, ← mul_apply_eq_comp, hp.eq]
+
+end LinearMap.IsIdempotentElem
+
+/-! ### Idempotents intertwined along an exact sequence -/
+
+namespace LinearMap.IsIdempotentElem
+
+section Semiring
+
+variable {R N M P : Type*} [Semiring R] [AddCommMonoid N] [Module R N] [AddCommMonoid M]
+  [Module R M] [AddCommMonoid P] [Module R P] {e' : Module.End R N} {e : Module.End R M}
+  {f : N →ₗ[R] M} {g : M →ₗ[R] P}
+
+/-- Let `N → M → P` be exact and let `f : N → M` intertwine an endomorphism `e'` of `N` with an
+idempotent `e` of `M`. The vectors of the range of `e` killed by `g` are exactly the images under
+`f` of the range of `e'`. -/
+theorem map_range_of_exact (he : IsIdempotentElem e) (hfg : Function.Exact f g)
+    (hf : e ∘ₗ f = f ∘ₗ e') : (range e').map f = ker g ⊓ range e := by
+  refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
+  · rintro _ ⟨y, -, rfl⟩
+    exact hfg.apply_apply_eq_zero y
+  · rw [← range_comp, ← hf]
+    exact range_comp_le_range _ _
+  · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
+    exact ⟨e' y, mem_range_self e' y,
+      (LinearMap.congr_fun hf y).symm.trans ((mem_range_iff he).mp hxe)⟩
+
+end Semiring
+
+section AddCommGroup
+
+variable {R N M P : Type*} [Semiring R] [AddCommGroup N] [Module R N] [AddCommGroup M] [Module R M]
+  [AddCommGroup P] [Module R P] {e' : Module.End R N} {e : Module.End R M}
+  {e'' : Module.End R P} {f : N →ₗ[R] M} {g : M →ₗ[R] P}
+
+/-- Let `N → M → P` be exact and let `f : N → M` intertwine an idempotent `e'` of `N` with an
+endomorphism `e` of `M`. The vectors of the kernel of `e` killed by `g` are exactly the images
+under `f` of the kernel of `e'`. -/
+theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
+    (hf : e ∘ₗ f = f ∘ₗ e') : (ker e').map f = ker g ⊓ ker e := by
+  refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
+  · rintro _ ⟨y, -, rfl⟩
+    exact hfg.apply_apply_eq_zero y
+  · rw [Submodule.map_le_iff_le_comap, ← ker_comp, hf]
+    exact ker_le_ker_comp _ _
+  · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
+    have hy : e (f y) = f (e' y) := LinearMap.congr_fun hf y
+    refine ⟨y - e' y, ?_, ?_⟩
+    · simpa [sub_eq_zero] using (LinearMap.congr_fun he'.eq y).symm
+    · simp [← hy, mem_ker.mp hxe]
+
+/-- A surjection `g : M → P` intertwining an idempotent `e` of `M` with an endomorphism `e''` of
+`P` maps the kernel of `e` onto the kernel of `e''`. -/
+theorem map_ker_of_surjective (he : IsIdempotentElem e) (hg : Function.Surjective g)
+    (h : e'' ∘ₗ g = g ∘ₗ e) : (ker e).map g = ker e'' := by
+  refine le_antisymm ?_ fun z hz ↦ ?_
+  · rw [Submodule.map_le_iff_le_comap, ← ker_comp, h]
+    exact ker_le_ker_comp _ _
+  · obtain ⟨y, rfl⟩ := hg z
+    have hy : e'' (g y) = g (e y) := LinearMap.congr_fun h y
+    refine ⟨y - e y, ?_, ?_⟩
+    · simpa [sub_eq_zero] using (LinearMap.congr_fun he.eq y).symm
+    · simp [← hy, mem_ker.mp hz]
+
+end AddCommGroup
 
 end LinearMap.IsIdempotentElem
 

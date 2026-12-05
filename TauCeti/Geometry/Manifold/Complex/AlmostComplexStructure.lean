@@ -44,6 +44,7 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold`: the almost complex structure of a
   complex manifold.
 * `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace`,
   `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold`: it acts on each tangent
   space as multiplication by `i`.
 * `SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold`:
@@ -125,6 +126,13 @@ space. -/
 @[simp]
 theorem ofComplexManifold_apply (x : M) (v : E) : ofComplexManifold E M x v = Complex.I • v :=
   ofTangentCoordChangeISMul_apply tangentCoordChange_I_smul x v
+
+/-- `ofComplexManifold_apply` for a vector typed as a tangent vector: the tangent space
+`TangentSpace 𝓘(ℝ, E) x` is `E` only by definition, so `ofComplexManifold_apply` does not rewrite
+there. -/
+theorem ofComplexManifold_apply_tangentSpace (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
+    ofComplexManifold E M x v = Complex.I • (show E from v) :=
+  ofComplexManifold_apply (E := E) x v
 
 open Module in
 /-- **A Riemann surface is oriented by its complex frames.** For the canonical orientation of a

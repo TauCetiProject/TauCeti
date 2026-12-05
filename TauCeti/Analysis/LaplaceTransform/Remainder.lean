@@ -21,8 +21,8 @@ the integral at a small `δ`: near `0` the bound on `G` gives `O(x^{-s})` throug
 integral, and beyond `δ` the factor `e^{-xt}` contributes `O(e^{-δx})`, which is smaller than
 every power of `x`. This is the estimate behind Watson's lemma,
 `Asymptotics.hasAsymptoticExpansion_laplace` and `Asymptotics.hasAsymptoticExpansion_laplace_sector`
-of `TauCeti.Analysis.LaplaceTransform.Watson`; it is kept apart from that file so that the real
-estimate does not need the complex expansion, and apart from
+of `TauCeti.Analysis.LaplaceTransform.Watson.Basic`; it is kept apart from that file so that the
+real estimate does not need the complex expansion, and apart from
 `TauCeti.MeasureTheory.Integral.RpowLaplace` so that its importers do not need
 `TauCeti.MeasureTheory.Integral.Exp.Damped`.
 

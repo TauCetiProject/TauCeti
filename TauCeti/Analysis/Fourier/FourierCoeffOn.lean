@@ -32,7 +32,9 @@ with values in a complete normed complex space is determined there by its Fourie
 (`TauCeti.eqOn_Icc_of_fourierCoeffOn_eq`); the endpoint `a`, which the coefficients do not see,
 is recovered by continuity. In particular, a complex function is a circle `c + w e^{2πist/(b-a)}`
 on `[a, b]` exactly when its coefficients vanish outside the frequencies `0` and `s`
-(`TauCeti.exists_eqOn_const_add_mul_fourier_iff`).
+(`TauCeti.exists_eqOn_const_add_mul_fourier_iff`). If the coefficients are absolutely summable,
+such a function is the sum of its Fourier series at every point of `[a, b]`
+(`TauCeti.hasSum_fourier_smul_fourierCoeffOn`).
 
 For a function on `AddCircle T`, the Fourier coefficients are those of its lift on any period
 interval (`TauCeti.fourierCoeff_eq_fourierCoeffOn`). On such an interval, each derivative of a
@@ -181,6 +183,32 @@ theorem exists_eqOn_const_add_mul_fourier_iff (hab : a < b) {f : ℝ → ℂ}
     · simp [hs', hs]
     · simp [h n h0 hs', h0, hs']
 
+
+/-- **Fourier series on an interval.** A function continuous on `[a, b]`, with values in a
+complete normed complex space and with absolutely summable Fourier coefficients on `[a, b]`, is
+the sum of its Fourier series at every point of `[a, b]`, the endpoints included. No periodicity
+is assumed: the summability forces `f a = f b`. -/
+theorem hasSum_fourier_smul_fourierCoeffOn [CompleteSpace E] (hab : a < b) {f : ℝ → E}
+    (hf : ContinuousOn f (Icc a b))
+    (hs : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hab f n‖) {x : ℝ} (hx : x ∈ Icc a b) :
+    HasSum (fun n ↦ AddCircle.fourier n (x : AddCircle (b - a)) •
+      AddCircle.fourierCoeffOn hab f n) (f x) := by
+  have : Fact (0 < b - a) := ⟨sub_pos.2 hab⟩
+  set c := AddCircle.fourierCoeffOn hab f
+  set G : AddCircle (b - a) → E := fun y ↦ ∑' n, AddCircle.fourier n y • c n
+  have hG : AddCircle.fourierCoeff G = c := AddCircle.fourierCoeff_tsum_fourier_smul hs
+  have hbound (n : ℤ) (y : AddCircle (b - a)) : ‖AddCircle.fourier n y • c n‖ ≤ ‖c n‖ := by
+    simp [norm_smul]
+  have hGc : Continuous G := continuous_tsum
+    (fun n ↦ (AddCircle.fourier n).continuous.smul continuous_const) hs hbound
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hab (fun t : ℝ ↦ G t) n = c n := by
+    rw [← hG, AddCircle.fourierCoeffOn_eq_integral,
+      AddCircle.fourierCoeff_eq_intervalIntegral _ _ a, add_sub_cancel]
+  have heq : EqOn f (fun t : ℝ ↦ G t) (Icc a b) :=
+    eqOn_Icc_of_fourierCoeffOn_eq hab (by rwa [uIcc_of_le hab.le])
+      (hGc.comp (AddCircle.continuous_mk' _)).continuousOn fun n ↦ (hcoeff n).symm
+  rw [heq hx]
+  exact (hs.of_norm_bounded (hbound · _)).hasSum
 
 section Circle
 
