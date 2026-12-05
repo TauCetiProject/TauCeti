@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.MeasureTheory.Measure.Dirac
 
 import Mathlib.LinearAlgebra.Matrix.Trace
@@ -384,6 +385,43 @@ theorem integral_eigenvalueMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpa
     integral_empiricalFiniteMeasure_of_measurableSingletonClass, Finset.sum_eq_multiset_sum,
     Multiset.map_univ, Multiset.card_coe, IsAlgClosed.card_roots_eq_natDegree,
     charpoly_natDegree_eq_dim]
+
+/-- The eigenvalue measure of a diagonal matrix is the empirical measure of its diagonal entries,
+including repetitions. -/
+@[simp]
+theorem eigenvalueMeasure_diagonal (d : n → ℂ) :
+    (diagonal d).eigenvalueMeasure = empiricalMeasureOfFintype d := by
+  rw [eigenvalueMeasure_def]
+  apply empiricalMeasureOfFintype_eq_of_map_univ_val_eq
+  rw [Multiset.map_univ_coe, roots_charpoly_diagonal]
+
+/-- The measure underlying the eigenvalue measure of a diagonal matrix is the normalized sum of the
+Dirac masses at its diagonal entries. -/
+theorem eigenvalueMeasure_toMeasure_diagonal (d : n → ℂ) :
+    ((diagonal d).eigenvalueMeasure : Measure ℂ) =
+      ((Fintype.card n : ℕ) : ℝ≥0∞)⁻¹ • ∑ i, Measure.dirac (d i) := by
+  rw [eigenvalueMeasure_diagonal, empiricalMeasureOfFintype_toMeasure, Finset.smul_sum]
+
+/-- Integrating against the eigenvalue measure of a diagonal matrix is averaging over its
+diagonal entries. -/
+theorem integral_eigenvalueMeasure_diagonal {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (d : n → ℂ) (f : ℂ → E) :
+    ∫ z, f z ∂((diagonal d).eigenvalueMeasure : Measure ℂ) =
+      ((Fintype.card n : ℕ) : ℝ)⁻¹ • ∑ i, f (d i) := by
+  rw [eigenvalueMeasure_diagonal, ← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    toFiniteMeasure_empiricalMeasureOfFintype,
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
+
+/-- The eigenvalue measure of a `1 × 1` matrix is the Dirac mass at its only entry. -/
+theorem eigenvalueMeasure_of_subsingleton [Subsingleton n] (A : Matrix n n ℂ) (i : n) :
+    A.eigenvalueMeasure = (Measure.dirac (A i i)).toProbabilityMeasure := by
+  have hA : A = diagonal fun _ ↦ A i i := by
+    ext j k
+    rw [Subsingleton.elim j i, Subsingleton.elim k i, diagonal_apply_eq]
+  have : Unique n := uniqueOfSubsingleton i
+  apply ProbabilityMeasure.toMeasure_injective
+  rw [hA, eigenvalueMeasure_toMeasure_diagonal]
+  simp
 
 /-- Conjugating a complex square matrix by an invertible matrix does not change its eigenvalue
 measure. -/
