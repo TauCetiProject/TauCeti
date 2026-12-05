@@ -10,11 +10,9 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
 import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 public import TauCeti.Analysis.PDE.Regularity.Boundary.Meyers
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
-import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -96,7 +94,7 @@ oscillation
 (`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.VanishingMeanOscillation.LowerRange`).
 
 Existence follows by density
-(`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`): the estimate
+(`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le`): the estimate
 applies to the `H¹₀(Ω)` solutions for square integrable data, and these converge in `W^{1,p}_0(Ω)`
 when the data converge in `Lᵖ(Ω)`.
 
@@ -115,120 +113,6 @@ open scoped ENNReal NNReal InnerProductSpace Matrix Distributions Gradient
 namespace TauCeti
 
 namespace PDE
-
-/-! ### Duality below the exponent `2` -/
-
-section Duality
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
-  [mu.IsAddHaarMeasure]
-
-/-- **The `W^{1,p}` estimate below `2` from regularity of the adjoint problem above `2`.** Let
-`1 < p ≤ 2` with conjugate exponent `q`, let `Ω` have finite measure, and let `a` be measurable and
-uniformly elliptic on `Ω`, not necessarily symmetric. Suppose that, if `q > 2`, the adjoint problem
-is regular in `W^{1,q}`: there is a constant `C` such that every `v ∈ H¹₀(Ω)` solving
-`-∂ⱼ(aⁱʲ ∂ᵢv) = -div G` against test functions, with `G ∈ L^q(Ω)`, has `∇v ∈ L^q(Ω)` and
-`‖∇v‖_{L^q} ≤ C ‖G‖_{L^q}`. Then there is a constant `C'` such that every `u ∈ W^{1,p}_0(Ω)` with
-`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies
-
-`‖∇u‖_{Lᵖ(Ω)} ≤ C' ‖F‖_{Lᵖ(Ω)}`.
-
-For `q = 2` no regularity is needed: the adjoint estimate is the energy estimate. -/
-theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose [Nonempty ι]
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] (hp2 : p ≤ 2)
-    {Omega : Opens (EuclideanSpace ℝ ι)} (hfin : mu Omega ≠ ∞)
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hreg : 2 < q → ∃ C : ℝ≥0, ∀ (v : W1p mu Omega 2)
-      (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι), v ∈ w1p0Submodule mu Omega 2 →
-      (∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun x => (a x)ᵀ) 0 0 v (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-        ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) →
-      MemLp G q (mu.restrict Omega) →
-      MemLp (W1p.gradient v) q (mu.restrict Omega) ∧
-        eLpNorm (W1p.gradient v) q (mu.restrict Omega) ≤ C * eLpNorm G q (mu.restrict Omega)) :
-    ∃ C : ℝ≥0, ∀ (u : W1p0 mu Omega p) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      (∀ v : W1p0 mu Omega 2,
-        MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
-        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
-          (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
-            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
-        C * eLpNorm F p (mu.restrict Omega) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
-  have hha : AEStronglyMeasurable (fun x => (a x)ᵀ) (mu.restrict Omega) :=
-    continuous_id.matrix_transpose.comp_aestronglyMeasurable ha
-  -- The adjoint equation against test functions, in the form `-div (-g)`.
-  have htest (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
-      (hv : ∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu)
-      (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-          ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    have hφ := hv ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (p := 2) φ⟩
-    rw [Submodule.coe_mk, W1p.gradient_ofTestFunctionₗ] at hφ
-    rw [hφ, ← integral_neg]
-    refine integral_congr_ae ((gradientTestFunctionLp_apply_ae 2 φ).mono fun x hx => ?_)
-    dsimp only
-    rw [hx, Pi.neg_apply, inner_neg_left]
-  -- The adjoint estimate: the solution `v ∈ H¹₀(Ω)` of `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` has
-  -- `‖∇v‖_{L^q} ≤ C ‖g‖_{L^q}`.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ≥0, ∀ (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp g 2 (mu.restrict Omega) → MemLp g q (mu.restrict Omega) →
-      (∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) ∧
-        eLpNorm (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) ≤
-          C * eLpNorm g q (mu.restrict Omega) := by
-    rcases hq.eq_or_lt with rfl | hq2
-    · -- For `q = 2` this is the energy estimate `‖∇v‖_{L²} ≤ ‖g‖_{L²} / λ`.
-      refine ⟨(ENNReal.ofReal lam)⁻¹.toNNReal, fun v g hg2 _ hv => ⟨Lp.memLp _, ?_⟩⟩
-      have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule hha v.property
-        (htest v g hv) hg2.neg
-      rw [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
-      rwa [ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 h.pos).ne')]
-    · -- For `q > 2` this is the assumed regularity of the adjoint problem.
-      obtain ⟨C, hC⟩ := hreg hq2
-      refine ⟨C, fun v g _ hgq hv => ?_⟩
-      simpa only [eLpNorm_neg] using hC v (-g) v.property (htest v g hv) hgq.neg
-  exact ⟨C, fun u F hu =>
-    eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose h ha hfin hC hu⟩
-
-/-- **Uniqueness from the `W^{1,p}` estimate.** Let `p` and `q` be Hölder conjugate with `p < ∞`,
-and let `a` be measurable and uniformly elliptic on `Ω`. Suppose that every `u ∈ W^{1,p}_0(Ω)`
-solving `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
-`v ∈ W^{1,q}_0(Ω)` satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`. Then two such solutions with the
-same datum `F` are equal. -/
-theorem eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le [Nonempty ι]
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp_top : p ≠ ∞)
-    {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {C : ℝ≥0}
-    (hest : ∀ (u : W1p0 mu Omega p) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      (∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0
-          (jetField (u : W1p mu Omega p)) (jetField (v : W1p mu Omega q)) =
-        -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu) →
-      eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
-        C * eLpNorm F p (mu.restrict Omega))
-    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u₁ u₂ : W1p0 mu Omega p}
-    (hu₁ : ∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0
-        (jetField (u₁ : W1p mu Omega p)) (jetField (v : W1p mu Omega q)) =
-      -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu)
-    (hu₂ : ∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0
-        (jetField (u₂ : W1p mu Omega p)) (jetField (v : W1p mu Omega q)) =
-      -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu) :
-    u₁ = u₂ := by
-  -- The difference `u₁ - u₂` solves the problem with datum `0`, so its gradient vanishes.
-  have h0 := hest (u₁ - u₂) 0 fun v => by
-    rw [Submodule.coe_sub, h.energyFormIntegral_jetField_sub_left ha, hu₁ v, hu₂ v, sub_self]
-    simp
-  rw [eLpNorm_zero, mul_zero, nonpos_iff_eq_zero] at h0
-  -- An element of `W^{1,p}_0(Ω)` with zero gradient vanishes, so `u₁ - u₂ = 0`.
-  exact sub_eq_zero.1 (W1p0.eq_zero_of_gradient_eq_zero hp_top
-    (Lp.eq_zero_iff_ae_eq_zero.2 ((eLpNorm_eq_zero_iff (zero_lt_one.trans_le Fact.out).ne').1 h0)))
-
-end Duality
 
 variable {n : ℕ}
 
@@ -294,16 +178,8 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_o
           C * eLpNorm F p (volume.restrict Ω) := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
     (q := q) hp hp2 hΩ hbdry ha hcont hell
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  refine ⟨C, fun F hF => exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
-    (q := q) hp2 (hell.mono_set subset_closure) ha hΩ.measure_lt_top.ne ENNReal.coe_ne_top
-    (fun {G w} _ hw => ?_) hF⟩
-  -- The `H¹₀(Ω)` solution `w`, read in `W^{1,p}_0(Ω)`, satisfies the estimate.
-  have hle := hC (W1p0.ofExponentLEL hp2 w) G fun v _ => by
-    rw [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE, ← hw v,
-      energyFormH1_zero_zero_eq_setIntegral]
-  rwa [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE] at hle
+  exact ⟨C, fun F hF => exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le hp2
+    hΩ.measure_lt_top.ne (hell.mono_set subset_closure) ha ENNReal.coe_ne_top hC hF⟩
 
 /-! ### The `W^{1,q}_0` test class -/
 

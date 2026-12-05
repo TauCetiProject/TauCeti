@@ -34,8 +34,8 @@ with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
   `TauCeti.PDE` namespace).
 * **Existence.** For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` there is `u ∈ W^{1,p}_0(Ω)` with
   `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
-  (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_memVMO`, in the
-  `TauCeti.PDE` namespace).
+  (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_of_contDiff_graph`, in
+  the `TauCeti.PDE` namespace).
 * **Well-posedness.** Two such solutions with the same datum are equal
   (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph`), so the
   problem has exactly one solution in `W^{1,p}_0(Ω)`
@@ -60,7 +60,7 @@ for `q > 2` it is global `W^{1,q}` regularity for the coefficient `aᵀ`. That c
 uniformly elliptic with the constants of `a`, and its operators, the adjoints of those of `a`,
 again have vanishing mean oscillation (`Matrix.memVMO_toEuclideanCLM_transpose_iff`). Existence
 follows by density
-(`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`), and
+(`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le`), and
 uniqueness from the estimate with datum `0`
 (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`). The two
 classes of test functions agree on a bounded Lipschitz domain
@@ -164,7 +164,7 @@ that for every `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable,
 `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`, with
 
 `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`. -/
-theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_memVMO
+theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_of_contDiff_graph
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
     {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -181,16 +181,8 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_o
     hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
   obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph_of_le_two
     (q := q) hp hp2 hΩ hbdry hvmo hell
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  refine ⟨C, fun F hF => exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
-    (q := q) hp2 (hell.mono_set (subset_univ _)) ham.restrict hΩ.measure_lt_top.ne
-    ENNReal.coe_ne_top (fun {G w} _ hw => ?_) hF⟩
-  -- The `H¹₀(Ω)` solution `w`, read in `W^{1,p}_0(Ω)`, satisfies the estimate.
-  have hle := hC (W1p0.ofExponentLEL hp2 w) G fun v _ => by
-    rw [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE, ← hw v,
-      energyFormH1_zero_zero_eq_setIntegral]
-  rwa [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE] at hle
+  exact ⟨C, fun F hF => exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le hp2
+    hΩ.measure_lt_top.ne (hell.mono_set (subset_univ _)) ham.restrict ENNReal.coe_ne_top hC hF⟩
 
 /-- **Uniqueness for the Dirichlet problem on a bounded `C¹` domain with divergence data and
 coefficients of vanishing mean oscillation, `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent
@@ -241,8 +233,8 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDi
         (jetField (u : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
       -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ := by
   obtain ⟨_, hex⟩ :=
-    exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_memVMO (q := q) hp
-      hp2 hΩ hbdry hvmo hell
+    exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_memVMO_of_contDiff_graph
+      (q := q) hp hp2 hΩ hbdry hvmo hell
   obtain ⟨u, hu, -⟩ := hex F hF
   exact ⟨u, hu, fun w hw =>
     eq_of_forall_energyFormIntegral_eq_divergence_of_memVMO_of_contDiff_graph hp hp2 hΩ hbdry hvmo

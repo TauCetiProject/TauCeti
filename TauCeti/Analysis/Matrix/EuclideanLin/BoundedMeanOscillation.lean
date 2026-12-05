@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Adjoint
 
@@ -19,8 +18,9 @@ space is the adjoint of the operator of `a x` (`Matrix.adjoint_toEuclideanCLM`),
 is a conjugate-linear, hence real linear, isometry. So the VMO modulus and the BMO seminorm of the
 field of operators of `aᴴ` equal those of `a` (`ContinuousLinearMap.vmoModulus_adjoint`,
 `ContinuousLinearMap.bmoSeminorm_adjoint`), and the field of operators of `aᴴ` has vanishing mean
-oscillation exactly when that of `a` does. For real matrices `aᴴ = aᵀ`: this is how the transposed
-coefficients of an adjoint divergence-form equation inherit small and vanishing mean oscillation.
+oscillation exactly when that of `a` does (`ContinuousLinearMap.memVMO_adjoint_iff`). For real
+matrices `aᴴ = aᵀ`: this is how the transposed coefficients of an adjoint divergence-form equation
+inherit small and vanishing mean oscillation.
 
 ## Main declarations
 
@@ -77,24 +77,14 @@ theorem bmoSeminorm_toEuclideanCLM_transpose [TrivialStar 𝕜] :
   simp only [← conjTranspose_eq_transpose_of_trivial, bmoSeminorm_toEuclideanCLM_conjTranspose]
 
 /-- Taking conjugate transposes does not change whether the field of operators of a matrix field has
-vanishing mean oscillation: the operator of `Aᴴ` is the adjoint of the operator of `A`, and taking
-adjoints is a real linear isometry, which preserves local integrability and the VMO modulus. -/
+vanishing mean oscillation: the operator of `Aᴴ` is the adjoint of the operator of `A`
+(`ContinuousLinearMap.memVMO_adjoint_iff`). -/
 @[simp]
 theorem memVMO_toEuclideanCLM_conjTranspose_iff [SecondCountableTopology X]
     [IsLocallyFiniteMeasure μ] :
     MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)ᴴ) μ ↔
       MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (a x)) μ := by
-  -- One direction for an arbitrary matrix field; the other is the case of `aᴴ`.
-  have key (b : X → Matrix ι ι 𝕜) (h : MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (b x)) μ) :
-      MemVMO (fun x => toEuclideanCLM (𝕜 := 𝕜) (b x)ᴴ) μ := by
-    refine memVMO_iff_tendsto.2 ⟨?_, ?_⟩
-    · simpa only [Function.comp_def, ContinuousLinearMap.adjointRealLinearIsometryEquiv_apply,
-        adjoint_toEuclideanCLM] using h.memBMO.comp_lipschitz
-          (ContinuousLinearMap.adjointRealLinearIsometryEquiv (𝕜 := 𝕜)).lipschitzWith
-    · rw [funext (vmoModulus_toEuclideanCLM_conjTranspose (a := b) (μ := μ))]
-      exact h.tendsto_vmoModulus
-  refine ⟨fun h => ?_, key a⟩
-  simpa only [conjTranspose_conjTranspose] using key (fun x => (a x)ᴴ) h
+  simp only [← adjoint_toEuclideanCLM, ContinuousLinearMap.memVMO_adjoint_iff]
 
 /-- Over a field with trivial star, such as `ℝ`, taking transposes does not change whether the
 field of operators of a matrix field has vanishing mean oscillation. -/

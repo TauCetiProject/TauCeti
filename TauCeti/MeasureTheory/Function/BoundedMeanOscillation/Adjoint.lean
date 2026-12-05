@@ -14,12 +14,15 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 Taking adjoints of operators between complete inner product spaces is a real linear isometric
 equivalence (`ContinuousLinearMap.adjointRealLinearIsometryEquiv`), so it commutes with averages
 and preserves distances. Hence the field of adjoints `x ↦ (f x)†` of an operator field `f` has the
-same VMO modulus and the same BMO seminorm as `f`.
+same VMO modulus and the same BMO seminorm as `f`, and it has bounded or vanishing mean oscillation
+exactly when `f` does.
 
 ## Main declarations
 
 * `ContinuousLinearMap.vmoModulus_adjoint`: the equality for the VMO modulus.
 * `ContinuousLinearMap.bmoSeminorm_adjoint`: the equality for the BMO seminorm.
+* `ContinuousLinearMap.memBMO_adjoint_iff`, `ContinuousLinearMap.memVMO_adjoint_iff`: bounded and
+  vanishing mean oscillation of the field of adjoints are those of `f`.
 -/
 
 public section
@@ -54,5 +57,25 @@ theorem bmoSeminorm_adjoint (f : X → V →L[𝕜] W) :
     bmoSeminorm (fun x => adjoint (f x)) μ = bmoSeminorm f μ := by
   rw [← comp_eq_adjoint]
   exact LinearIsometry.bmoSeminorm_comp _
+
+variable [SecondCountableTopology X] [IsLocallyFiniteMeasure μ]
+
+/-- Taking adjoints does not change whether an operator field has bounded mean oscillation: the
+adjoint is a real linear isometry, and taking adjoints twice gives back the field. -/
+@[simp]
+theorem memBMO_adjoint_iff (f : X → V →L[𝕜] W) :
+    MemBMO (fun x => adjoint (f x)) μ ↔ MemBMO f μ := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;>
+    simpa only [Function.comp_def, adjointRealLinearIsometryEquiv_apply, adjoint_adjoint] using
+      h.comp_lipschitz (adjointRealLinearIsometryEquiv (𝕜 := 𝕜)).lipschitzWith
+
+/-- Taking adjoints does not change whether an operator field has vanishing mean oscillation: the
+adjoint is a real linear isometry, and taking adjoints twice gives back the field. -/
+@[simp]
+theorem memVMO_adjoint_iff (f : X → V →L[𝕜] W) :
+    MemVMO (fun x => adjoint (f x)) μ ↔ MemVMO f μ := by
+  refine ⟨fun h => ?_, fun h => ?_⟩ <;>
+    simpa only [Function.comp_def, adjointRealLinearIsometryEquiv_apply, adjoint_adjoint] using
+      h.comp_lipschitz (adjointRealLinearIsometryEquiv (𝕜 := 𝕜)).lipschitzWith
 
 end ContinuousLinearMap
