@@ -40,13 +40,13 @@ meeting there, and the differential sends a family `w` of tangent vectors at the
 (`TauCeti.Manifold.mvfderiv_cyclicDiscreteEnergy_apply`). So `q` is a critical point exactly when
 these balance at every vertex (`TauCeti.Manifold.mvfderiv_cyclicDiscreteEnergy_eq_zero_iff`). Since
 `-log_(q i) (q (i - 1))` is the velocity with which the segment from `q (i - 1)` arrives at `q i`
-(`TauCeti.Manifold.riemannianLog_eq_neg_mfderiv_riemannianExp_riemannianLog`), the balance says that
-the closed broken geodesic through `q`, each segment run over its step, leaves every vertex with
-the velocity it arrived with
+(`TauCeti.Manifold.riemannianLog_eq_neg_mfderiv_riemannianExp_riemannianLog`), for positive steps
+the balance says that the closed broken geodesic through `q`, each segment run over its step,
+leaves every vertex with the velocity it arrived with
 (`TauCeti.Manifold.mvfderiv_cyclicDiscreteEnergy_eq_zero_iff_mfderiv_riemannianExp`): the critical
 points are the closed broken geodesics without corners, the closed-loop form of Milnor's
-Theorem 16.2. In particular a critical point runs at constant speed, every edge length being a
-fixed multiple of its step
+Theorem 16.2. For positive steps a critical point also runs at constant speed, every edge length
+being a fixed multiple of its step
 (`TauCeti.Manifold.exists_dist_eq_mul_of_mvfderiv_cyclicDiscreteEnergy_eq_zero`).
 
 ## Main results
@@ -61,8 +61,8 @@ fixed multiple of its step
 * `TauCeti.Manifold.mvfderiv_cyclicDiscreteEnergy_eq_zero_iff_mfderiv_riemannianExp`: the critical
   points are the closed broken geodesics whose arrival and departure velocities agree at every
   vertex.
-* `TauCeti.Manifold.exists_dist_eq_mul_of_mvfderiv_cyclicDiscreteEnergy_eq_zero`: a critical point
-  runs at constant speed.
+* `TauCeti.Manifold.exists_dist_eq_mul_of_mvfderiv_cyclicDiscreteEnergy_eq_zero`: for positive
+  steps a critical point runs at constant speed.
 
 ## References
 
