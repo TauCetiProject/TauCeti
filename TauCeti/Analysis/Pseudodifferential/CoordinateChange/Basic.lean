@@ -71,6 +71,9 @@ becomes `ρ(M(x, y) ξ / t)`, whose position derivatives are bounded uniformly i
 
 * `TauCeti.kuranishiCoefficient κ ψ f`: the Kuranishi amplitude
   `ψ(y) |det Dκ(y)| |det N(x, y)| f(κ x, N(x, y) ξ)`, with `N(x, y) = (Φ(x, y)⁻¹)*`.
+  It only depends on `κ` locally near the diagonal (`Filter.EventuallyEq.kuranishiCoefficient`),
+  and it is smooth when all the averaged derivatives of `κ` are invertible
+  (`TauCeti.contDiff_kuranishiCoefficient`).
 
 ## Main results
 
@@ -565,6 +568,64 @@ theorem kuranishiCoefficient_apply (κ : CoordinateSpace n → CoordinateSpace n
           |(ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ y x))).det|)) •
         f (κ x, ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ y x)) ξ) :=
   (rfl)
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- If `κ₁` and `κ₂` agree near `x`, their Kuranishi amplitudes agree near `(x, x, ξ)`: the
+amplitude at `(x', y, ξ')` only involves `κ` near `x'` and `y` and on the segment between them. -/
+theorem _root_.Filter.EventuallyEq.kuranishiCoefficient
+    {κ₁ κ₂ : CoordinateSpace n → CoordinateSpace n} {x : CoordinateSpace n} (h : κ₁ =ᶠ[𝓝 x] κ₂)
+    (ψ : CoordinateSpace n → ℝ) (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
+    (ξ : CoordinateSpace n) :
+    kuranishiCoefficient κ₁ ψ f =ᶠ[𝓝 (x, x, ξ)] kuranishiCoefficient κ₂ ψ f := by
+  obtain ⟨r, hr, hB⟩ := Metric.eventually_nhds_iff_ball.1 h
+  have hd : ∀ y ∈ Metric.ball x r, fderiv ℝ κ₁ y = fderiv ℝ κ₂ y := fun y hy ↦
+    EventuallyEq.fderiv_eq (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds hy) hB)
+  have hΦ : ∀ x' ∈ Metric.ball x r, ∀ y ∈ Metric.ball x r,
+      hadamardFactor κ₁ y x' = hadamardFactor κ₂ y x' := fun x' hx' y hy ↦ by
+    simp only [hadamardFactor_eq_integral_Icc]
+    exact setIntegral_congr_fun measurableSet_Icc fun t ht ↦
+      hd _ ((convex_ball x r).add_smul_sub_mem hy hx' ht)
+  filter_upwards [prod_mem_nhds (Metric.ball_mem_nhds x hr)
+    (prod_mem_nhds (Metric.ball_mem_nhds x hr) univ_mem)] with ⟨x', y, η⟩ ⟨hx', hy, _⟩
+  simp only [kuranishiCoefficient_apply, hd y hy, hΦ x' hx' y hy, hB x' hx']
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- For a smooth map `κ` all of whose Hadamard factors are invertible (in particular all of whose
+derivatives `Dκ(y) = Φ(y, y)` are), the Kuranishi amplitude of a smooth coefficient is smooth. -/
+theorem contDiff_kuranishiCoefficient {κ : CoordinateSpace n → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ) (hκΦ : ∀ x y, IsUnit (hadamardFactor κ y x)) {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ (kuranishiCoefficient κ ψ f) := by
+  have hdet : ∀ {A : CoordinateSpace n →L[ℝ] CoordinateSpace n}, IsUnit A → A.det ≠ 0 :=
+    fun hA ↦
+      (LinearMap.isUnit_det _ (ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap.1 hA)).ne_zero
+  have hΦ : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+      hadamardFactor κ p.2.1 p.1 :=
+    (ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
+      (by fun_prop : ContDiff ℝ ∞
+        fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦ (p.2.1, p.1))
+  -- The frequency map `N(x, y) = (Φ(x, y)⁻¹)*` and the two Jacobians are smooth.
+  have hN : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1)) :=
+    contDiff_iff_contDiffAt.2 fun p ↦ by
+      simpa only [Function.comp_def, ContinuousLinearMap.adjointRealCLM_apply] using
+        (ContinuousLinearMap.adjointRealCLM (𝕜 := ℝ) (V := CoordinateSpace n)
+          (W := CoordinateSpace n)).contDiff.contDiffAt.comp p (hΦ.contDiffAt.inverse (hκΦ _ _))
+  have hD : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+      |(fderiv ℝ κ p.2.1).det| :=
+    contDiff_iff_contDiffAt.2 fun p ↦ ContDiffAt.abs (ContinuousLinearMap.contDiff_det.comp
+      ((hκ.fderiv_right (m := ∞) (by simp)).comp (by fun_prop))).contDiffAt
+      (hdet (by simpa using hκΦ p.2.1 p.2.1))
+  have hDN : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+      |(ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1))).det| :=
+    contDiff_iff_contDiffAt.2 fun p ↦ ContDiffAt.abs
+      (ContinuousLinearMap.contDiff_det.comp hN).contDiffAt
+      (right_ne_zero_of_mul_eq_one (ContinuousLinearMap.det_mul_det_adjoint_ringInverse
+        (hκΦ p.1 p.2.1)))
+  convert ((hψ.comp (contDiff_fst.comp contDiff_snd)).mul (hD.mul hDN)).smul
+    (hf.comp ((hκ.comp contDiff_fst).prodMk (hN.clm_apply (contDiff_snd.comp contDiff_snd))))
+    using 1
+  exact funext fun ⟨x', y, η⟩ ↦ kuranishiCoefficient_apply κ ψ f x' y η
 
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **The amplitude of a change of coordinates near the diagonal.** Let `a` vanish at positions
