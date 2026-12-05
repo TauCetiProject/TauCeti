@@ -11,19 +11,20 @@ import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Algebra.Tower
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Unital retractions and extended-coordinate approximation for `I`-adic topological bases
 
-This file develops algebra retractions and extended-coordinate approximation for an `I`-adic
-topological basis `c : TauCeti.AdicBasis ι I A`.
+This file develops `S`-linear retractions of the algebra map and extended-coordinate
+approximation for an `I`-adic topological basis `c : TauCeti.AdicBasis ι I A` of an `S`-algebra
+`A`.
 
 * `TauCeti.AdicBasis.coord_one`, `TauCeti.AdicBasis.coord_algebraMap`,
   `TauCeti.AdicBasis.coord_algebraMap_ne`, `TauCeti.AdicBasis.algebraMap_injective`,
   `TauCeti.exists_adicBasis_b_eq_one`: unital `I`-adic topological bases (`c.b i₀ = 1`) and the
   resulting `S`-linear retraction `c.coord i₀` of `algebraMap S A`.
-* `TauCeti.AdicBasis.pow_smul_eq_algebraMap_add_of_le`,
-  `TauCeti.AdicBasis.eventually_sub_sum_extendedCoord_mem`,
+* `TauCeti.AdicBasis.eventually_sub_sum_extendedCoord_mem`,
   `TauCeti.AdicBasis.mem_of_extendedCoord_mem`,
   `TauCeti.AdicBasis.eq_zero_of_forall_extendedCoord_eq_zero`,
   `TauCeti.AdicBasis.eq_of_forall_extendedCoord_eq`: extended-coordinate approximation, submodule
@@ -73,19 +74,6 @@ theorem algebraMap_injective {i₀ : ι} (hi₀ : c.b i₀ = 1) : Function.Injec
   Function.LeftInverse.injective (c.coord_algebraMap hi₀)
 
 end Algebra
-
-/-- Scaling an approximation `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` up to any
-exponent `k ≥ j`. -/
-theorem pow_smul_eq_algebraMap_add_of_le {S A B : Type*} [CommRing S] [CommRing A] [Ring B]
-    [Algebra S A] [Algebra S B] [Algebra A B] [IsScalarTower S A B]
-    {r : S} {z w : B} {a : A} {j k m : ℕ} (hj : j ≤ k)
-    (hz : r ^ j • z = algebraMap A B a + r ^ (j + m) • w) :
-    r ^ k • z = algebraMap A B (r ^ (k - j) • a) + r ^ (k + m) • w := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj
-  have hmap : algebraMap A B (r ^ d • a) = r ^ d • algebraMap A B a :=
-    map_smul (IsScalarTower.toAlgHom S A B) (r ^ d) a
-  simp only [add_tsub_cancel_left, hmap, pow_add, mul_comm (r ^ j), mul_smul, hz, smul_add,
-    add_assoc]
 
 section ExtendedCoord
 
@@ -171,8 +159,8 @@ theorem eq_of_forall_extendedCoord_eq [IsHausdorff (Ideal.span {r}) M] {x y : B}
   obtain ⟨k₂, a₂, w₂, hw₂, hy₂⟩ := hy m
   set k := max k₁ k₂
   exact ⟨k, r ^ (k - k₁) • a₁ - r ^ (k - k₂) • a₂, w₁ - w₂, sub_mem hw₁ hw₂, by
-    rw [smul_sub, pow_smul_eq_algebraMap_add_of_le (le_max_left k₁ k₂) hx₁,
-      pow_smul_eq_algebraMap_add_of_le (le_max_right k₁ k₂) hy₂, map_sub, smul_sub,
+    rw [smul_sub, IsScalarTower.pow_smul_eq_algebraMap_add_of_le (le_max_left k₁ k₂) hx₁,
+      IsScalarTower.pow_smul_eq_algebraMap_add_of_le (le_max_right k₁ k₂) hy₂, map_sub, smul_sub,
       add_sub_add_comm]⟩
 
 end ExtendedCoord
