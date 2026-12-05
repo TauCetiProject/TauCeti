@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
@@ -132,11 +133,8 @@ theorem sqHellinger_le_tvDist_le :
     calc (√a - √b) ^ 2 = |√a - √b| * |√a - √b| := by rw [abs_mul_abs_self, sq]
       _ ≤ |√a - √b| * (√a + √b) := by
           gcongr; exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-      _ = |a - b| := by
-          -- Difference of squares, then `√a ^ 2 = a` and `√b ^ 2 = b`.
-          rw [← abs_of_nonneg (add_nonneg hs ht), ← abs_mul,
-            show (√a - √b) * (√a + √b) = √a ^ 2 - √b ^ 2 by ring,
-            sq_sqrt ENNReal.toReal_nonneg, sq_sqrt ENNReal.toReal_nonneg]
+      _ = |a - b| :=
+          Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt a b ENNReal.toReal_nonneg ENNReal.toReal_nonneg
   · have h := sq_hellingerAffinity_add_sq_tvDist_div_two_le_one (P := P) (Q := Q)
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
     rw [sqHellinger_def]
