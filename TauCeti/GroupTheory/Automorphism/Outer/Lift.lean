@@ -46,6 +46,7 @@ theorem nonempty_preimage_equiv_preimage_outerAut_smul (φ : TauCeti.OuterAut G)
     Nonempty ((conjugacyClass : (G →* K) → ConjugacyClass G K) ⁻¹' {c} ≃
       (conjugacyClass : (G →* K) → ConjugacyClass G K) ⁻¹' {φ • c}) := by
   obtain ⟨ψ, rfl⟩ := QuotientGroup.mk_surjective φ
+  rw [outerAut_coe_smul]
   exact TauCeti.nonempty_preimage_equiv_preimage_smul
     (fun ψ ρ ↦ (smul_conjugacyClass ψ ρ).symm) ψ c
 
@@ -57,7 +58,10 @@ theorem exists_hom_perm_lift_of_hom_outerAut {Q : Type*} [Group Q]
     ∃ a : Q →* Equiv.Perm (G →* K), ∀ (q : Q) (ρ : G →* K),
       (a q ρ).conjugacyClass = χ q • ρ.conjugacyClass := by
   let _ : MulAction Q (ConjugacyClass G K) := MulAction.compHom _ χ
-  exact TauCeti.exists_hom_perm_apply_eq_smul_of_nonempty_equiv fun q c ↦
-    nonempty_preimage_equiv_preimage_outerAut_smul (χ q) c
+  obtain ⟨a, ha⟩ := TauCeti.exists_hom_perm_apply_eq_smul_of_nonempty_equiv
+      (Q := Q) (f := (conjugacyClass : (G →* K) → ConjugacyClass G K)) fun q c ↦ by
+    rw [MulAction.compHom_smul_def]
+    exact nonempty_preimage_equiv_preimage_outerAut_smul (χ q) c
+  exact ⟨a, fun q ρ ↦ (ha q ρ).trans (MulAction.compHom_smul_def χ q _)⟩
 
 end MonoidHom.ConjugacyClass
