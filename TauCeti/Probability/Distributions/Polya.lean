@@ -128,15 +128,14 @@ theorem polya_density_charFun_tail (L : ℝ) (hL : 0 < L) :
     withDensity_congr_ae (hae.fun_comp ENNReal.ofReal).symm
   refine ⟨hμ ▸ isProbabilityMeasure_polyaMeasure hL, fun t ↦ hμ ▸ charFun_polyaMeasure hL t,
     fun a ha ↦ ?_⟩
+  have hs : NullMeasurableSet {x : ℝ | a < |x|} :=
+    (measurableSet_lt measurable_const continuous_abs.measurable).nullMeasurableSet
+  have := isProbabilityMeasure_polyaMeasure hL
   calc ∫ x in {x : ℝ | a < |x|}, h x
       = ∫ x in {x : ℝ | a < |x|}, squaredSinc (L / 2) x :=
-        setIntegral_congr_ae₀ (measurableSet_lt measurable_const
-          continuous_abs.measurable).nullMeasurableSet (hae.mono fun x hx _ ↦ hx.symm)
-    _ ≤ ∫ x in {x : ℝ | a ≤ |x|}, squaredSinc (L / 2) x :=
-        setIntegral_mono_set (integrable_squaredSinc _).integrableOn
-          (ae_of_all _ (squaredSinc_nonneg (by positivity)))
-          (ae_of_all _ fun x (hx : a < |x|) ↦ (hx.le : a ≤ |x|))
-    _ ≤ 2 / (π * (L / 2) * a) := integral_squaredSinc_tail_le (by positivity) ha
-    _ = 4 / (π * L * a) := by ring
+        setIntegral_congr_ae₀ hs (hae.mono fun x hx _ ↦ hx.symm)
+    _ = (polyaMeasure L).real {x | a < |x|} := (measureReal_polyaMeasure hL.le hs).symm
+    _ ≤ (polyaMeasure L).real {x | a ≤ |x|} := measureReal_mono fun x (hx : a < |x|) ↦ hx.le
+    _ ≤ 4 / (π * L * a) := measureReal_polyaMeasure_tail_le hL.le ha
 
 end TauCeti.Probability

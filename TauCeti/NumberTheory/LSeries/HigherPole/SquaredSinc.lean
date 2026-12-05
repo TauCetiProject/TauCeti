@@ -373,8 +373,7 @@ theorem fourier_triangle (hell : 0 ≤ ell) (ξ : ℝ) :
     (abs_le.2 ⟨hy.1.le, hy.2⟩)))]
   simp only [LinearMap.mul_apply']
   push_cast
-  congr 3
-  ring
+  rw [show (-2 * π * y * ξ : ℂ) = -(y * (2 * π * ξ)) by ring]
 
 /-- **The Fourier transform of the kernel is the triangle.** For `λ > 0` and every real `t`,
 `∫ v, e^(i t v) K_λ(v) dv = max 0 (1 - |t| / (2λ))`. This inverts `fourier_triangle`: the triangle
@@ -406,7 +405,8 @@ theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
     refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
     simp only [hg, smul_eq_mul, Complex.real_smul, RCLike.inner_apply, conj_trivial]
     push_cast
-    ring_nf
+    rw [show (2 * π * (t * ξ) : ℂ) = t * (2 * π * ξ) by ring]
+    ring
   rw [hsub, Measure.integral_comp_mul_left g (2 * π), smul_smul,
     abs_of_pos (inv_pos.2 Real.two_pi_pos), mul_inv_cancel₀ Real.two_pi_pos.ne', one_smul] at hinv
   exact hinv
