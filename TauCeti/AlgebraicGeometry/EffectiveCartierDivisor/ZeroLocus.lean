@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
-public import TauCeti.AlgebraicGeometry.LineBundle.Hom
+public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation

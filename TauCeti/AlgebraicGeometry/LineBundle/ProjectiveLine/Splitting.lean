@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.HomLifting
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Lifting
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectiveLine
+import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+import TauCeti.AlgebraicGeometry.LineBundle.Twisted.DualCohomology
 
 /-!
 # Extensions of line bundles and splitting types on the projective line
@@ -16,8 +18,6 @@ Over a field `k`, every line bundle on `ℙ¹_k` is a twisting sheaf `𝒪(d)`, 
 degree `d`. This file studies morphisms and extensions between line bundles on `ℙ¹_k`, the input
 to Grothendieck's description of vector bundles on `ℙ¹_k` as sums of twisting sheaves.
 
-* A line bundle `L` of degree `d` has `dim_k H⁰(ℙ¹_k, L) = max (d + 1) 0`
-  (`TauCeti.AlgebraicGeometry.projectiveLine.finrank_cohomology_zero`).
 * There is a nonzero morphism `A ⟶ B` of line bundles exactly when `deg A ≤ deg B`
   (`TauCeti.AlgebraicGeometry.projectiveLine.nontrivial_hom_iff_eulerDegree_le`).
 * An extension `0 ⟶ A ⟶ V ⟶ B ⟶ 0` of line bundles splits when `deg B ≤ deg A + 1`, since then
@@ -57,70 +57,31 @@ local notation "𝒪(" n ")" => Proj.twistingSheaf 𝒜 n
 local notation "ℒ" => fun n : ℤ ↦
   (ObjectProperty.FullSubcategory.mk (𝒪(n)) inferInstance : InvertibleSheaf (projectiveLine k))
 
-section Cohomology
-
-/-- On the projective line, tensoring a line bundle with the dual of another subtracts their
-degrees. -/
-@[simp]
-theorem eulerDegree_tensorProduct_dual (A B : InvertibleSheaf (projectiveLine k)) :
-    (InvertibleSheaf.tensorProduct A B.dual).eulerDegree k =
-      A.eulerDegree k - B.eulerDegree k := by
-  rw [← LineBundleClass.eulerDegree_mk, LineBundleClass.mk_tensorProduct,
-    ← LineBundleClass.inv_mk,
-    LineBundleClass.eulerDegree_mul k (Scheme.IsCurveOver.coheight_le_one (k := k)),
-    eulerDegree_inv, LineBundleClass.eulerDegree_mk, LineBundleClass.eulerDegree_mk,
-    sub_eq_add_neg]
-
-/-- A line bundle of degree `d` on the projective line has `dim_k H⁰(ℙ¹_k, L) = max (d + 1) 0`. -/
-theorem finrank_cohomology_zero (L : InvertibleSheaf (projectiveLine k)) :
-    Module.finrank k (Cohomology L.obj 0) = (L.eulerDegree k + 1).toNat := by
-  obtain ⟨e⟩ := (nonempty_iso_twistingSheaf_iff k L _).mpr rfl
-  rw [finrank_cohomology_congr k e, finrank_cohomology_zero_twistingSheaf]
-
-/-- The twist `A ⊗ B^∨` of line bundles on the projective line has vanishing first cohomology
-when `deg B ≤ deg A + 1`, since it has degree at least `-1`. -/
-private theorem subsingleton_cohomology_one_tensor_dual {A B : InvertibleSheaf (projectiveLine k)}
-    (h : B.eulerDegree k ≤ A.eulerDegree k + 1) :
-    Subsingleton (Cohomology (A.obj ⊗ B.dual.obj) 1) := by
-  obtain ⟨e⟩ := (nonempty_iso_twistingSheaf_iff k (InvertibleSheaf.tensorProduct A B.dual) _).mpr
-    rfl
-  refine (subsingleton_cohomology_congr (InvertibleSheaf.tensorProductObjIso A B.dual) 1).mp
-    ((subsingleton_cohomology_congr e 1).mpr
-      ((Pi.basisFun k (Fin 2)).subsingleton_cohomology_twistingSheaf_of_neg_card_lt ?_ Nat.one_pos))
-  rw [eulerDegree_tensorProduct_dual, Fintype.card_fin]
-  omega
-
-end Cohomology
-
 section Hom
-
-/-- Morphisms `A ⟶ B` of line bundles are global sections of `B ⊗ A^∨`. -/
-private noncomputable def homEquivCohomologyZero (A B : InvertibleSheaf (projectiveLine k)) :
-    (A.obj ⟶ B.obj) ≃ Cohomology (InvertibleSheaf.tensorProduct B A.dual).obj 0 :=
-  (A.homEquivUnitHom B.obj).trans ((Iso.refl _).homCongr
-    (InvertibleSheaf.tensorProductObjIso B A.dual).symm |>.trans
-      ((Scheme.Modules.unitHomEquivTop _).trans (cohomologyZeroEquiv _).toEquiv.symm))
 
 /-- There is no nonzero morphism from a line bundle on the projective line to one of smaller
 degree. -/
 theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf (projectiveLine k)}
     (h : B.eulerDegree k < A.eulerDegree k) : Subsingleton (A.obj ⟶ B.obj) := by
-  obtain ⟨e⟩ := (nonempty_iso_twistingSheaf_iff k (InvertibleSheaf.tensorProduct B A.dual) _).mpr
-    rfl
-  have := (subsingleton_cohomology_congr e 0).mpr
-    (SymmetricAlgebra.subsingleton_cohomology_zero_twistingSheaf_of_neg
-      (by rw [eulerDegree_tensorProduct_dual]; omega) (Pi.basisFun k (Fin 2)))
-  exact (homEquivCohomologyZero k A B).subsingleton
+  let L := InvertibleSheaf.tensorProduct B A.dual
+  have := subsingleton_sections_of_iso (Iso.refl _) L (by
+    rw [Iso.refl_hom, ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk,
+      LineBundleClass.pullback_id, LineBundleClass.eulerDegree_mk, eulerDegree_tensorProduct_dual]
+    omega)
+  let e := (Iso.refl (𝟙_ (projectiveLine k).Modules)).homCongr
+    (InvertibleSheaf.tensorProductObjIso B A.dual).symm
+  exact ((A.homEquivUnitHom B.obj).trans (e.trans L.obj.unitHomEquivTop)).subsingleton
 
 /-- There is a nonzero morphism from a line bundle on the projective line to any line bundle of
 at least the same degree. -/
 theorem nontrivial_hom_of_eulerDegree_le {A B : InvertibleSheaf (projectiveLine k)}
     (h : A.eulerDegree k ≤ B.eulerDegree k) : Nontrivial (A.obj ⟶ B.obj) := by
-  have : Nontrivial (Cohomology (InvertibleSheaf.tensorProduct B A.dual).obj 0) :=
+  have : Nontrivial (Cohomology (B.obj ⊗ A.dual.obj) 0) :=
     Module.nontrivial_of_finrank_pos (R := k) (by
-      rw [finrank_cohomology_zero, eulerDegree_tensorProduct_dual]
+      rw [← finrank_cohomology_congr k (InvertibleSheaf.tensorProductObjIso B A.dual),
+        finrank_cohomology_zero, eulerDegree_tensorProduct_dual]
       omega)
-  exact (homEquivCohomologyZero k A B).nontrivial
+  exact (A.cohomologyZeroTensorDualEquivHom B.obj).toEquiv.symm.nontrivial
 
 /-- **Morphisms of line bundles on `ℙ¹_k`.** There is a nonzero morphism `A ⟶ B` of line bundles
 on the projective line exactly when `deg A ≤ deg B`. -/

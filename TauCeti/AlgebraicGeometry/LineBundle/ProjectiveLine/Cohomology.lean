@@ -8,12 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.HighDegree
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
 /-!
 # Cohomology of line bundles on the projective line
 
 On a scheme isomorphic to the projective line, a line bundle of degree at least `-1` has
 vanishing first cohomology, and a line bundle of negative degree has no nonzero global sections.
+On the projective line, a line bundle of degree `d` has `dim H⁰ = max (d + 1) 0`.
 
 ## References
 
@@ -24,7 +26,7 @@ vanishing first cohomology, and a line bundle of negative degree has no nonzero 
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry AlgebraicGeometry.Scheme.Modules MonoidalCategory
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.projectiveLine
@@ -64,5 +66,25 @@ theorem subsingleton_sections_of_iso (e : projectiveLine κ ≅ Y) (N : Invertib
   let c := (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ N.obj 0).toEquiv.trans
     (cohomologyZeroEquiv N.obj).toEquiv
   exact c.subsingleton_congr.mp h
+
+variable (κ)
+
+/-- A line bundle `L` of degree `d` on the projective line has
+`dim_κ H⁰(ℙ¹_κ, L) = max (d + 1) 0`. -/
+theorem finrank_cohomology_zero (L : InvertibleSheaf (projectiveLine κ)) :
+    Module.finrank κ (Cohomology L.obj 0) = (L.eulerDegree κ + 1).toNat := by
+  obtain ⟨e⟩ := (nonempty_iso_twistingSheaf_iff κ L _).mpr rfl
+  rw [finrank_cohomology_congr κ e, finrank_cohomology_zero_twistingSheaf]
+
+/-- The twist `A ⊗ B^∨` of line bundles on the projective line has vanishing first cohomology
+when `deg B ≤ deg A + 1`, since it has degree at least `-1`. -/
+theorem subsingleton_cohomology_one_tensor_dual {A B : InvertibleSheaf (projectiveLine κ)}
+    (h : B.eulerDegree κ ≤ A.eulerDegree κ + 1) :
+    Subsingleton (Cohomology (A.obj ⊗ B.dual.obj) 1) := by
+  refine (subsingleton_cohomology_congr (InvertibleSheaf.tensorProductObjIso A B.dual) 1).mp
+    (subsingleton_cohomology_one_of_iso (Iso.refl _) (InvertibleSheaf.tensorProduct A B.dual) ?_)
+  rw [Iso.refl_hom, ← LineBundleClass.eulerDegree_mk, ← LineBundleClass.pullback_mk,
+    LineBundleClass.pullback_id, LineBundleClass.eulerDegree_mk, eulerDegree_tensorProduct_dual]
+  omega
 
 end TauCeti.AlgebraicGeometry.projectiveLine

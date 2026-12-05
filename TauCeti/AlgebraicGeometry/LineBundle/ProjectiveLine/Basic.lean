@@ -134,6 +134,18 @@ lemma eulerDegree_inv (a : LineBundleClass (projectiveLine k)) :
     LineBundleClass.eulerDegree k a⁻¹ = -LineBundleClass.eulerDegree k a := by
   simpa using map_neg (picardDegreeEquiv k) (Additive.ofMul a)
 
+/-- On the projective line, tensoring a line bundle with the dual of another subtracts their
+degrees. -/
+@[simp]
+theorem eulerDegree_tensorProduct_dual (A B : InvertibleSheaf (projectiveLine k)) :
+    (InvertibleSheaf.tensorProduct A B.dual).eulerDegree k =
+      A.eulerDegree k - B.eulerDegree k := by
+  rw [← LineBundleClass.eulerDegree_mk, LineBundleClass.mk_tensorProduct,
+    ← LineBundleClass.inv_mk,
+    LineBundleClass.eulerDegree_mul k (Scheme.IsCurveOver.coheight_le_one (k := k)),
+    eulerDegree_inv, LineBundleClass.eulerDegree_mk, LineBundleClass.eulerDegree_mk,
+    sub_eq_add_neg]
+
 /-- A line bundle on the projective line is isomorphic to `𝒪(n)` exactly when its degree is `n`.
 Thus the integer in the twisting-sheaf classification is unique. -/
 @[simp]

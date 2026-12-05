@@ -31,6 +31,8 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.tensorDualIhomIso` identifies `N ⊗ L.dual` with `𝓗om(L, N)`, and
   `InvertibleSheaf.tensorDualEvaluation` evaluates this internal Hom on the line bundle;
 * `InvertibleSheaf.tensorRightDualEquivalence` is the autoequivalence `- ⊗ L.dual` of `X.Modules`;
+* `InvertibleSheaf.homEquivUnitHom` identifies morphisms `L ⟶ M` with morphisms
+  `𝒪_X ⟶ M ⊗ L.dual`;
 * `InvertibleSheaf.twistedToUnit` twists a morphism `φ : L₁.obj ⟶ L₂.obj` into a functional
   `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`, with `twistedToUnit_eq_zero_iff`, `mono_twistedToUnit_iff`,
   and `cokernelTwistedToUnitIso`.
@@ -236,6 +238,31 @@ lemma tensorRightDualEquivalence_functor (L : InvertibleSheaf X) :
 lemma tensorRightDualEquivalence_inverse (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).inverse = tensorRight L.obj :=
   (rfl)
+
+/-- Tensoring with the dual of a line bundle `L` identifies morphisms `L ⟶ M` with morphisms
+`𝒪_X ⟶ M ⊗ L^∨`, that is with global sections of the twist `M ⊗ L^∨`. -/
+def homEquivUnitHom (L : InvertibleSheaf X) (M : X.Modules) :
+    (L.obj ⟶ M) ≃ (𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) :=
+  have : (tensorRight L.dual.obj).IsEquivalence := by
+    rw [← tensorRightDualEquivalence_functor]
+    infer_instance
+  ((Functor.FullyFaithful.ofFullyFaithful (tensorRight L.dual.obj)).homEquiv).trans
+    (L.evaluationDualIso.homCongr (Iso.refl _))
+
+/-- The morphism `𝒪_X ⟶ M ⊗ L^∨` attached to `f : L ⟶ M` is `f ⊗ L^∨` precomposed with the
+inverse of evaluation `L ⊗ L^∨ ≅ 𝒪_X`. -/
+@[simp]
+lemma homEquivUnitHom_apply (L : InvertibleSheaf X) {M : X.Modules} (f : L.obj ⟶ M) :
+    L.homEquivUnitHom M f = L.evaluationDualIso.inv ≫ f ▷ L.dual.obj := by
+  simp only [homEquivUnitHom, Equiv.trans_apply, Iso.homCongr_apply, Iso.refl_hom,
+    Category.comp_id]
+  exact congrArg (L.evaluationDualIso.inv ≫ ·) (Functor.FullyFaithful.homEquiv_apply _ f)
+
+/-- `homEquivUnitHom` is natural in the target. -/
+lemma homEquivUnitHom_comp (L : InvertibleSheaf X) {M N : X.Modules} (f : L.obj ⟶ M)
+    (g : M ⟶ N) :
+    L.homEquivUnitHom N (f ≫ g) = L.homEquivUnitHom M f ≫ g ▷ L.dual.obj := by
+  simp [comp_whiskerRight]
 
 /-- Twist a morphism `φ : L₁.obj ⟶ L₂.obj` of line bundles by `L₂.dual`, producing an
 `𝒪_X`-linear functional `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`. -/
