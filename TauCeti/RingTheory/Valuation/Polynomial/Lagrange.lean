@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.Valuation.Basic
-import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 
@@ -20,10 +20,10 @@ import Mathlib.Topology.Algebra.Valued.NormedValued
 Over a field `K` equipped with a valuation `v : Valuation K Γ₀` (and in particular over any
 ultrametric normed field `K`), if `s : Finset ι` is a finite set of integral nodes (`v (x i) ≤ 1`)
 whose pairwise differences are units (`v (x i - x j) = 1` for `i ≠ j`), then every Lagrange basis
-polynomial `Lagrange.basis s x i` has integral coefficients, and consequently any polynomial
-`P : Polynomial K` of degree strictly less than `s.card` satisfies `v (P.coeff n) ≤ C` whenever
-`v (P.eval (x i)) ≤ C` for all `i ∈ s` (`Valuation.coeff_le_of_eval_le`,
-`Polynomial.norm_coeff_le_of_norm_eval_le`).
+polynomial `Lagrange.basis s x i` has integral coefficients
+(`Valuation.coeff_lagrangeBasis_le_one`), and consequently any polynomial `P : Polynomial K` of
+degree strictly less than `s.card` satisfies `v (P.coeff n) ≤ C` whenever `v (P.eval (x i)) ≤ C`
+for all `i ∈ s` (`Valuation.coeff_le_of_eval_le`, `Polynomial.norm_coeff_le_of_norm_eval_le`).
 
 ## Provenance
 
@@ -42,12 +42,16 @@ namespace Valuation
 
 variable {K Γ₀ ι : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
 
-private theorem coeff_lagrange_basis_le_one [DecidableEq ι] (v : Valuation K Γ₀) {s : Finset ι}
+/-- **Integrality of the Lagrange basis**: if the nodes `x j` (`j ∈ s`) are `v`-integral and their
+pairwise differences are `v`-units, then every coefficient of the Lagrange basis polynomial
+`Lagrange.basis s x i` (for `i ∈ s`) is `v`-integral. -/
+theorem coeff_lagrangeBasis_le_one [DecidableEq ι] (v : Valuation K Γ₀) {s : Finset ι}
     {x : ι → K} (hx : ∀ i ∈ s, v (x i) ≤ 1)
     (hsub : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → v (x i - x j) = 1) {i : ι} (hi : i ∈ s) (n : ℕ) :
     v ((Lagrange.basis s x i).coeff n) ≤ 1 := by
   let S : Subring (Polynomial K) := Polynomial.liftsRing v.integer.subtype
-  have hC {a : K} (ha : v a ≤ 1) : Polynomial.C a ∈ S := ⟨.C ⟨a, ha⟩, Polynomial.map_C _⟩
+  have hC {a : K} (ha : v a ≤ 1) : Polynomial.C a ∈ S :=
+    ⟨.C ⟨a, (v.mem_integer_iff a).mpr ha⟩, Polynomial.map_C _⟩
   have hX : Polynomial.X ∈ S := ⟨Polynomial.X, Polynomial.map_X _⟩
   have hmem : Lagrange.basis s x i ∈ S := by
     rw [Lagrange.basis]
@@ -59,7 +63,7 @@ private theorem coeff_lagrange_basis_le_one [DecidableEq ι] (v : Valuation K Γ
     exact mul_mem (hC hinv) (sub_mem hX (hC (hx j hj_s)))
   obtain ⟨Q, hQ⟩ := hmem
   rw [← hQ, Polynomial.coe_mapRingHom, Polynomial.coeff_map]
-  exact (Q.coeff n).property
+  exact (v.mem_integer_iff _).mp (Q.coeff n).property
 
 /-- **Lagrange interpolation valuation bound**: if `s` is a finite set of `v`-integral nodes whose
 pairwise differences are `v`-units, and `P` has degree `< s.card` with `v (P.eval (x i)) ≤ C` for
@@ -74,11 +78,11 @@ theorem coeff_le_of_eval_le (v : Valuation K Γ₀) {s : Finset ι} {x : ι → 
     have h0 := hsub i hi j hj hij
     rw [h, sub_self, map_zero] at h0
     exact zero_ne_one h0
-  rw [Lagrange.eq_interpolate hinj hdeg, Lagrange.interpolate_apply, ← lcoeff_apply, map_sum]
+  rw [Lagrange.eq_interpolate hinj hdeg, Lagrange.interpolate_apply, finsetSum_coeff]
   refine v.map_sum_le fun i hi ↦ ?_
-  rw [lcoeff_apply, coeff_C_mul, map_mul]
+  rw [coeff_C_mul, map_mul]
   calc v (P.eval (x i)) * v ((Lagrange.basis s x i).coeff n)
-      ≤ C * 1 := mul_le_mul' (hP i hi) (v.coeff_lagrange_basis_le_one hx hsub hi n)
+      ≤ C * 1 := mul_le_mul' (hP i hi) (v.coeff_lagrangeBasis_le_one hx hsub hi n)
     _ = C := mul_one C
 
 end Valuation
@@ -94,18 +98,12 @@ theorem norm_coeff_le_of_norm_eval_le {K ι : Type*} [NormedField K] [IsUltramet
     (hsub : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → ‖x i - x j‖ = 1) {P : Polynomial K}
     (hdeg : P.degree < s.card) {C : ℝ} (hC : 0 ≤ C) (hP : ∀ i ∈ s, ‖P.eval (x i)‖ ≤ C) (n : ℕ) :
     ‖P.coeff n‖ ≤ C := by
+  have key {a : K} {c : ℝ} (hc : 0 ≤ c) : NormedField.valuation a ≤ c.toNNReal ↔ ‖a‖ ≤ c := by
+    rw [NormedField.valuation_apply, Real.le_toNNReal_iff_coe_le hc, coe_nnNorm]
   have h := Valuation.coeff_le_of_eval_le (NormedField.valuation (K := K))
-    (fun i hi ↦ by
-      simpa only [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
-        using hx i hi)
-    (fun i hi j hj hij ↦ NNReal.coe_inj.mp (by
-      simpa only [NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one]
-        using hsub i hi j hj hij))
-    hdeg (C := Real.toNNReal C)
-    (fun i hi ↦ by
-      rw [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal C hC]
-      exact hP i hi)
-    n
-  rwa [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal C hC] at h
+    (fun i hi ↦ Real.toNNReal_one ▸ (key zero_le_one).mpr (hx i hi))
+    (fun i hi j hj hij ↦ NNReal.eq <| by simpa using hsub i hi j hj hij)
+    hdeg (C := C.toNNReal) (fun i hi ↦ (key hC).mpr (hP i hi)) n
+  exact (key hC).mp h
 
 end Polynomial
