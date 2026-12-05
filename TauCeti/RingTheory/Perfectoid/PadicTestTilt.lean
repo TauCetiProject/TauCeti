@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Integral.FullyFaithful
+public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 public import TauCeti.RingTheory.Perfectoid.PadicTest
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
@@ -188,8 +189,10 @@ instance tiltFaithful : Functor.Faithful (tilt (p := p) (R := R)) where
     have : Perfectoid.IsIntegralPerfectoid p X.ProdRing := X.isIntegralPerfectoid_prodRing
     have hfg : tiltAlgHom (c := X) f = tiltAlgHom (c := X) g :=
       congrArg CommAlgCat.Hom.hom h
-    have hmap : PreTilt.map p f.toRingHom = PreTilt.map p g.toRingHom :=
-      congrArg AlgHom.toRingHom hfg
+    have hmap : PreTilt.map p f.toRingHom = PreTilt.map p g.toRingHom := by
+      have h' := congrArg
+        (fun φ : X.TiltRing →ₐ[PreTilt R p] Y.TiltRing => (φ : X.TiltRing →+* Y.TiltRing)) hfg
+      rwa [coe_tiltAlgHom, coe_tiltAlgHom] at h'
     have hfg : f.toRingHom = g.toRingHom :=
       (PreTilt.map_eq_map_iff
         Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta).mp hmap
@@ -225,7 +228,7 @@ instance tiltFull [Perfectoid.IsIntegralPerfectoid p R] :
     have hmap : PreTilt.map p h.toRingHom = φ.hom.toRingHom :=
       PreTilt.map_algHomEquiv_symm_apply ⟨φ.hom.toRingHom, hg⟩
     have htilt : tiltAlgHom (c := X) h = φ.hom :=
-      AlgHom.toRingHom_injective (by rw [tiltAlgHom_coe]; exact hmap)
+      AlgHom.toRingHom_injective (by rw [coe_tiltAlgHom]; exact hmap)
     exact htilt
 
 end PadicTest
