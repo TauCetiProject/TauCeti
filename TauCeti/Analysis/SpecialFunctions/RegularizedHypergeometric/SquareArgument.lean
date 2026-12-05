@@ -64,6 +64,8 @@ theorem Gamma_one_half_mul_mul_regularizedHGFun_three_halves_sq_div_four (w : �
   have hkf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
   have h2kf : ((2 * k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
   have hk' : (3 / 2 : ℂ) + k = ((k + 1 : ℕ) : ℂ) + 1 / 2 := by push_cast; ring
+  -- `(2(k + 1))! = (2k + 2)(2k + 1)!` and `(k + 1)! = (k + 1) k!`: write `2(k + 1)` as
+  -- `2k + 1 + 1` so that `Nat.factorial_succ` applies
   rw [regularizedHGFunCoeff_zero_singleton, hk', hk, h0, div_pow, ← pow_mul,
     show 2 * (k + 1) = 2 * k + 1 + 1 by ring, Nat.factorial_succ (2 * k + 1),
     Nat.factorial_succ k, pow_succ w (2 * k)]

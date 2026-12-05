@@ -9,13 +9,15 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
 /-!
 # Bessel functions of order `±1/2`
 
-At the orders `±1/2` the Bessel functions are elementary (DLMF 10.16.1, 10.39.1): on the slit
-plane, with principal powers,
+At the orders `±1/2` the Bessel functions are elementary (DLMF 10.16.1, 10.39.1): off the
+negative real axis (`arg z ≠ π`, which includes `z = 0`, where both sides are `0` with the
+junk value `0^{1/2} = 0`), with principal powers,
 
 `J_{1/2}(z) = (2/(πz))^{1/2} sin z`,    `J_{−1/2}(z) = (2/(πz))^{1/2} cos z`,
 `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`,   `Y_{−1/2}(z) = (2/(πz))^{1/2} sin z`,
@@ -23,9 +25,9 @@ plane, with principal powers,
 
 The `₀F₁` series at the parameters `1/2` and `3/2` are `cosh` and `sinh`
 (`TauCeti/Analysis/SpecialFunctions/RegularizedHypergeometric/SquareArgument.lean`), which gives
-the forms with the denominator `√π (z/2)^{1/2}` on all of `ℂ`; on the slit plane the prefactor
-is `(2/(πz))^{1/2}` by `Complex.two_div_pi_mul_cpow_one_half`. Since `±1/2` is not an integer,
-`Y_{±1/2}` is the quotient DLMF 10.2.3, with `cos(±π/2) = 0` and `sin(±π/2) = ±1`, so
+the forms with the denominator `√π (z/2)^{1/2}` on all of `ℂ`; off the negative real axis the
+prefactor is `(2/(πz))^{1/2}` by `Complex.two_div_pi_mul_cpow_one_half`. Since `±1/2` is not an
+integer, `Y_{±1/2}` is the quotient DLMF 10.2.3, with `cos(±π/2) = 0` and `sin(±π/2) = ±1`, so
 `Y_{1/2} = −J_{−1/2}` and `Y_{−1/2} = J_{1/2}` on all of `ℂ`. The order `1/2` of `I` is
 `Complex.besselI_one_half`.
 
@@ -79,14 +81,15 @@ theorem besselJ_one_half_eq_sin_div (z : ℂ) :
   have h' : (√π : ℝ) * (z / 2) * regularizedHGFun 0 {3 / 2} (-(z / 2) ^ 2) = sin z :=
     mul_right_cancel₀ I_ne_zero (by linear_combination h)
   simp only [besselJ_def]
+  -- write the parameter `1/2 + 1` of the series as `3/2`, the parameter in `h'`
   rw [eq_div_iff (mul_ne_zero hs hq), show (1 / 2 : ℂ) + 1 = 3 / 2 by norm_num]
   linear_combination ((√π : ℝ) * regularizedHGFun 0 {3 / 2} (-(z / 2) ^ 2)) * hp + h'
 
-/-- On the slit plane, `J_{1/2}(z) = (2/(πz))^{1/2} sin z`, with the principal power
+/-- Off the negative real axis, `J_{1/2}(z) = (2/(πz))^{1/2} sin z`, with the principal power
 (DLMF 10.16.1). -/
-theorem besselJ_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+theorem besselJ_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselJ (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sin z := by
-  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+  rw [two_div_pi_mul_cpow_one_half hz,
     besselJ_one_half_eq_sin_div, div_eq_mul_one_div, mul_comm]
 
 /-- At every complex argument, `J_{−1/2}(z) = cos z / (√π (z/2)^{1/2})`, with the principal
@@ -98,25 +101,22 @@ theorem besselJ_neg_one_half_eq_cos_div (z : ℂ) :
   rw [cosh_mul_I, show (z * I) ^ 2 / 4 = -(z / 2) ^ 2 by ring_nf; rw [I_sq]; ring,
     Gamma_one_half_eq_sqrt] at h
   simp only [besselJ_def]
+  -- write the parameter `-1/2 + 1` of the series as `1/2`, the parameter in `h`
   rw [show -(1 / 2 : ℂ) + 1 = 1 / 2 by norm_num, cpow_neg, ← h]
   field_simp
 
-/-- On the slit plane, `J_{−1/2}(z) = (2/(πz))^{1/2} cos z`, with the principal power
+/-- Off the negative real axis, `J_{−1/2}(z) = (2/(πz))^{1/2} cos z`, with the principal power
 (DLMF 10.16.1). -/
-theorem besselJ_neg_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+theorem besselJ_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselJ (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * cos z := by
-  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+  rw [two_div_pi_mul_cpow_one_half hz,
     besselJ_neg_one_half_eq_cos_div, div_eq_mul_one_div, mul_comm]
 
 /-- At every complex argument, `Y_{1/2}(z) = −J_{−1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(π/2) = 0` and `sin(π/2) = 1`. -/
 theorem besselY_one_half_eq_neg_besselJ (z : ℂ) : besselY (1 / 2) z = -besselJ (-(1 / 2)) z := by
-  have hc : cos ((1 / 2 : ℂ) * π) = 0 := by
-    rw [show (1 / 2 : ℂ) * π = ((π / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cos,
-      Real.cos_pi_div_two, ofReal_zero]
-  have hs : sin ((1 / 2 : ℂ) * π) = 1 := by
-    rw [show (1 / 2 : ℂ) * π = ((π / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_sin,
-      Real.sin_pi_div_two, ofReal_one]
+  have hc : cos ((1 / 2 : ℂ) * π) = 0 := by rw [one_div_mul_eq_div, cos_pi_div_two]
+  have hs : sin ((1 / 2 : ℂ) * π) = 1 := by rw [one_div_mul_eq_div, sin_pi_div_two]
   have hn : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
     (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ n (by simpa using congrArg re h)
   rw [besselY_eq_div_sin hn, hc, hs]
@@ -126,28 +126,24 @@ theorem besselY_one_half_eq_neg_besselJ (z : ℂ) : besselY (1 / 2) z = -besselJ
 `cos(−π/2) = 0` and `sin(−π/2) = −1`. -/
 theorem besselY_neg_one_half_eq_besselJ (z : ℂ) : besselY (-(1 / 2)) z = besselJ (1 / 2) z := by
   have hc : cos (-(1 / 2 : ℂ) * π) = 0 := by
-    rw [show -(1 / 2 : ℂ) * π = ((-(π / 2) : ℝ) : ℂ) by push_cast; ring, ← ofReal_cos,
-      Real.cos_neg, Real.cos_pi_div_two, ofReal_zero]
+    rw [neg_mul, cos_neg, one_div_mul_eq_div, cos_pi_div_two]
   have hs : sin (-(1 / 2 : ℂ) * π) = -1 := by
-    rw [show -(1 / 2 : ℂ) * π = ((-(π / 2) : ℝ) : ℂ) by push_cast; ring, ← ofReal_sin,
-      Real.sin_neg, Real.sin_pi_div_two]
-    push_cast
-    ring
+    rw [neg_mul, sin_neg, one_div_mul_eq_div, sin_pi_div_two]
   have hn : ∀ n : ℤ, -(1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
     (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (-n)
     (by simpa using congrArg (fun w => -re w) h)
   rw [besselY_eq_div_sin hn, hc, hs, neg_neg]
   ring
 
-/-- On the slit plane, `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`, with the principal power
+/-- Off the negative real axis, `Y_{1/2}(z) = −(2/(πz))^{1/2} cos z`, with the principal power
 (DLMF 10.16.1). -/
-theorem besselY_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+theorem besselY_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselY (1 / 2) z = -((2 / (π * z)) ^ (1 / 2 : ℂ) * cos z) := by
   rw [besselY_one_half_eq_neg_besselJ, besselJ_neg_one_half hz]
 
-/-- On the slit plane, `Y_{−1/2}(z) = (2/(πz))^{1/2} sin z`, with the principal power
+/-- Off the negative real axis, `Y_{−1/2}(z) = (2/(πz))^{1/2} sin z`, with the principal power
 (DLMF 10.16.1). -/
-theorem besselY_neg_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+theorem besselY_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselY (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sin z := by
   rw [besselY_neg_one_half_eq_besselJ, besselJ_one_half hz]
 
@@ -155,16 +151,17 @@ theorem besselY_neg_one_half {z : ℂ} (hz : z ∈ slitPlane) :
 power (DLMF 10.39.1). The quotient is totalized to zero at `z = 0`, where both sides vanish. -/
 theorem besselI_neg_one_half_eq_cosh_div (z : ℂ) :
     besselI (-(1 / 2)) z = cosh z / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
+  -- match the argument `z²/4` and the parameter `-1/2 + 1` with those of the `₀F₁` lemma
   have h := Gamma_one_half_mul_regularizedHGFun_sq_div_four z
   rw [show z ^ 2 / 4 = (z / 2) ^ 2 by ring, Gamma_one_half_eq_sqrt] at h
   rw [besselI_def, show -(1 / 2 : ℂ) + 1 = 1 / 2 by norm_num, cpow_neg, ← h]
   field_simp
 
-/-- On the slit plane, `I_{−1/2}(z) = (2/(πz))^{1/2} cosh z`, with the principal power
+/-- Off the negative real axis, `I_{−1/2}(z) = (2/(πz))^{1/2} cosh z`, with the principal power
 (DLMF 10.39.1). -/
-theorem besselI_neg_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+theorem besselI_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselI (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * cosh z := by
-  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+  rw [two_div_pi_mul_cpow_one_half hz,
     besselI_neg_one_half_eq_cosh_div, div_eq_mul_one_div, mul_comm]
 
 end Complex
@@ -184,6 +181,7 @@ theorem Real.besselI_neg_one_half (x : ℝ) :
   · norm_num [Real.besselI_zero]
   · rw [Real.besselI_eq_re_besselI]
     push_cast
-    rw [Complex.besselI_neg_one_half (Complex.ofReal_mem_slitPlane.mpr hx),
+    rw [Complex.besselI_neg_one_half
+        (Complex.slitPlane_arg_ne_pi (Complex.ofReal_mem_slitPlane.mpr hx)),
       Complex.two_div_pi_mul_ofReal_cpow_one_half hx.le, ← Complex.ofReal_cosh,
       ← Complex.ofReal_mul, Complex.ofReal_re]
