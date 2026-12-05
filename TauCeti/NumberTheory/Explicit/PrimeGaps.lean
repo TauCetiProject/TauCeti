@@ -54,7 +54,7 @@ noncomputable def firstPrimeBeforeGap (g : ℕ) : ℕ :=
   sInf (firstPrimeBeforeGapSet g)
 
 /-- When the gap occurs, `firstPrimeBeforeGap g` is the least prime starting it. -/
-theorem firstPrimeBeforeGap_isLeast {g : ℕ}
+theorem isLeast_firstPrimeBeforeGap {g : ℕ}
     (hgap : ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g) :
     IsLeast (firstPrimeBeforeGapSet g) (firstPrimeBeforeGap g) :=
   isLeast_csInf (firstPrimeBeforeGapSet_nonempty_iff.mpr hgap)
@@ -62,13 +62,13 @@ theorem firstPrimeBeforeGap_isLeast {g : ℕ}
 /-- The first start of a gap of size `g` is no larger than any given start. -/
 theorem firstPrimeBeforeGap_le {g n : ℕ} (hgap : nth Nat.Prime (n + 1) = nth Nat.Prime n + g) :
     firstPrimeBeforeGap g ≤ nth Nat.Prime n :=
-  (firstPrimeBeforeGap_isLeast ⟨n, hgap⟩).2 (mem_firstPrimeBeforeGapSet_iff.mpr ⟨n, rfl, hgap⟩)
+  (isLeast_firstPrimeBeforeGap ⟨n, hgap⟩).2 (mem_firstPrimeBeforeGapSet_iff.mpr ⟨n, rfl, hgap⟩)
 
 /-- When the gap occurs, `firstPrimeBeforeGap g` is prime. -/
 theorem prime_firstPrimeBeforeGap {g : ℕ}
     (hgap : ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g) :
     Nat.Prime (firstPrimeBeforeGap g) := by
-  obtain ⟨n, hn, _⟩ := mem_firstPrimeBeforeGapSet_iff.mp (firstPrimeBeforeGap_isLeast hgap).1
+  obtain ⟨n, hn, _⟩ := mem_firstPrimeBeforeGapSet_iff.mp (isLeast_firstPrimeBeforeGap hgap).1
   exact hn ▸ prime_nth_prime n
 
 -- Not a simp lemma: the zero criterion below already simplifies the negated equality.
@@ -77,15 +77,14 @@ theorem firstPrimeBeforeGap_ne_zero_iff {g : ℕ} :
     firstPrimeBeforeGap g ≠ 0 ↔ ∃ n, nth Nat.Prime (n + 1) = nth Nat.Prime n + g := by
   refine ⟨fun hne ↦ ?_, fun hgap ↦ (prime_firstPrimeBeforeGap hgap).ne_zero⟩
   apply firstPrimeBeforeGapSet_nonempty_iff.mp
-  by_contra hempty
-  exact hne (by rw [firstPrimeBeforeGap, Set.not_nonempty_iff_eq_empty.mp hempty, Nat.sInf_empty])
+  exact Nat.nonempty_of_pos_sInf (Nat.pos_of_ne_zero hne)
 
 /-- A nonzero `firstPrimeBeforeGap g` and its successor prime differ by `g`. -/
 theorem exists_nth_eq_firstPrimeBeforeGap {g : ℕ} (hne : firstPrimeBeforeGap g ≠ 0) :
     ∃ n, nth Nat.Prime n = firstPrimeBeforeGap g ∧
       nth Nat.Prime (n + 1) = firstPrimeBeforeGap g + g :=
   mem_firstPrimeBeforeGapSet_iff.mp
-    (firstPrimeBeforeGap_isLeast (firstPrimeBeforeGap_ne_zero_iff.mp hne)).1
+    (isLeast_firstPrimeBeforeGap (firstPrimeBeforeGap_ne_zero_iff.mp hne)).1
 
 /-- `firstPrimeBeforeGap g` is zero exactly when no consecutive primes differ by `g`. -/
 @[simp] theorem firstPrimeBeforeGap_eq_zero_iff {g : ℕ} :
