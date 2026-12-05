@@ -19,7 +19,6 @@ import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Oscillation
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
-import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -56,7 +55,7 @@ records three examples showing what the hypothesis and the conclusion do and do 
 
 The non-convergence statements quantify over every strictly increasing reindexing and every
 candidate limit, for every exponent `1 ≤ p ≤ ∞`. They reduce to `L¹` separation
-(`TauCeti.not_tendsto_eLpNorm_sub_of_separated`) on the square `[-1/2, 1/2]²`, or
+(`TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated`) on the square `[-1/2, 1/2]²`, or
 the rectangle `[-1/2, 1/2] × [0, 1/2]` on the half-disc, which follows from the oscillatory
 integrals of `TauCeti.eventually_integral_sin_sub_sin_sq_ge`.
 
@@ -155,9 +154,9 @@ theorem not_tendsto_eLpNorm_sineWave_sub {p : ℝ≥0∞} (hp : 1 ≤ p) {φ : �
   have : IsFiniteMeasure (volume.restrict centralSquare) :=
     isFiniteMeasure_restrict.2
       ((measure_mono centralSquare_subset_ball).trans_lt measure_ball_lt_top).ne
-  refine not_tendsto_eLpNorm_sub_of_separated (g := g)
+  refine MeasureTheory.not_tendsto_eLpNorm_sub_of_separated (g := g)
     (ENNReal.ofReal_pos.2 (by norm_num)) (Eventually.of_forall eventually_le_eLpNorm_sineWave_sub)
-    hφ (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp ?_)
+    hp hφ ?_
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => bot_le)
     (fun _ => eLpNorm_mono_measure _ hμ)
 
@@ -414,9 +413,8 @@ theorem not_tendsto_eLpNorm_fderiv_halfSine_sub {p : ℝ≥0∞} (hp : 1 ≤ p) 
   have : IsFiniteMeasure (volume.restrict halfRectangle) :=
     isFiniteMeasure_restrict.2 ((measure_mono (halfRectangle_subset_halfDisc.trans
       inter_subset_left)).trans_lt measure_ball_lt_top).ne
-  refine not_tendsto_eLpNorm_sub_of_separated (g := G)
-    (ENNReal.ofReal_pos.2 (by norm_num)) eventually_le_eLpNorm_fderiv_halfSine_sub hφ
-    (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp ?_)
+  refine MeasureTheory.not_tendsto_eLpNorm_sub_of_separated (g := G)
+    (ENNReal.ofReal_pos.2 (by norm_num)) eventually_le_eLpNorm_fderiv_halfSine_sub hp hφ ?_
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => bot_le)
     (fun _ => eLpNorm_mono_measure _ hμ)
 
