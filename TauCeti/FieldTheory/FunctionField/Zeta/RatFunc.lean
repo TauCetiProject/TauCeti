@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.FieldTheory.Finite.Irreducible.Count
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
+import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 
 /-!
 # The zeta series of the rational function field
@@ -144,10 +145,9 @@ there are `1 + q + ⋯ + q ^ n` effective divisors of degree `n` on `k(x)`. -/
 theorem effectiveDivisorCount_ratFunc [Finite k] (n : ℕ) :
     effectiveDivisorCount k (RatFunc k) n = ∑ i ∈ range (n + 1), Nat.card k ^ i := by
   have h := congrArg (coeff n) (zetaSeries_ratFunc k)
-  rw [coeff_zetaSeries, coeff_mul, ← Nat.sum_antidiagonal_swap,
-    Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
-  simp only [Prod.swap_prod_mk, coeff_rescale, invOneSubPow_val_one_eq_invUnitSub_one,
-    coeff_invUnitsSub, one_pow, divp_one, one_mul, mul_one] at h
+  rw [mul_comm, coeff_zetaSeries, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦
+    coeff i (rescale (Nat.card k : ℤ) ↑(invOneSubPow ℤ 1)) * coeff j ↑(invOneSubPow ℤ 1)] at h
+  simp only [coeff_rescale, coeff_invOneSubPow_one, mul_one] at h
   exact_mod_cast h
 
 end TauCeti

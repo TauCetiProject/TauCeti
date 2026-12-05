@@ -14,6 +14,8 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.Basic
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.PowerSeries.InvOneSubPow
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # The zeta series of a function field over a finite field
@@ -161,6 +163,11 @@ private theorem coe_degreePNat (hF : IsFunctionField k F) (P : Place k F) :
     (degreePNat hF P : ℕ) = P.degree :=
   PNat.mk_coe _ _
 
+private theorem degreePNat_preimage_singleton (hF : IsFunctionField k F) (r : ℕ+) :
+    degreePNat hF ⁻¹' {r} = {P : Place k F | P.degree = r} := by
+  ext P
+  rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, ← coe_degreePNat hF, PNat.coe_inj]
+
 /-- A natural-number assignment on places, viewed as a divisor, has as degree its weighted sum over
 any finite set of places containing its support. -/
 private theorem degree_mapRange_natCast {s : Finset (Place k F)} {l : Place k F →₀ ℕ}
@@ -208,10 +215,6 @@ private theorem effectiveDivisorCount_eq_card_weightedFinsuppAntidiag
       simp
   rw [effectiveDivisorCount_def, himage, Set.ncard_image_of_injective _ hf, Set.ncard_coe_finset]
 
-/-- Every coefficient of the geometric series `(1 - X)⁻¹` is one. -/
-private theorem coeff_invOneSubPow_one (n : ℕ) : coeff n (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧) = 1 := by
-  simp [invOneSubPow_val_one_eq_invUnitSub_one, coeff_invUnitsSub]
-
 /-- **The Euler product of the zeta series**: `Z_F(T) = ∏_P (1 - T ^ deg P)⁻¹` over all places
 `P`, converging coefficientwise. The factor at `P` is the geometric series `(1 - X)⁻¹` expanded
 at `X ^ deg P`. -/
@@ -238,28 +241,12 @@ is the number of places of degree `d`. -/
 theorem hasProd_expand_invOneSubPow_zpow_placeCount (hF : IsFunctionField k F) [Finite k] :
     HasProd (fun r : ℕ+ ↦ expand r r.ne_zero
         (↑(invOneSubPow ℤ 1 ^ (placeCount k F r : ℤ)) : ℤ⟦X⟧)) (zetaSeries k F) := by
-  classical
-  have h := (Equiv.sigmaFiberEquiv (degreePNat hF)).hasProd_iff.mpr (hasProd_zetaSeries hF)
-  refine h.sigma fun r ↦ ?_
-  have hiff (P : Place k F) : degreePNat hF P = r ↔ P ∈ {P : Place k F | P.degree = r} := by
-    rw [Set.mem_ofPred_eq, ← coe_degreePNat hF, PNat.coe_inj]
-  have := (Place.finite_setOf_degree_eq hF r).to_subtype
-  have : Finite {P : Place k F // degreePNat hF P = r} :=
-    Finite.of_equiv _ (Equiv.subtypeEquivRight hiff).symm
-  let _ := Fintype.ofFinite {P : Place k F // degreePNat hF P = r}
-  have hcard : Fintype.card {P : Place k F // degreePNat hF P = r} = placeCount k F r := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_congr (Equiv.subtypeEquivRight hiff),
-      Nat.card_coe_set_eq, placeCount_def]
-  have hval : expand r r.ne_zero (↑(invOneSubPow ℤ 1 ^ (placeCount k F r : ℤ)) : ℤ⟦X⟧) =
-      ∏ P : {P : Place k F // degreePNat hF P = r}, expand P.val.degree
-        (Nat.one_le_iff_ne_zero.mp (P.val.one_le_degree_of_isFunctionField hF))
-        (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧) := by
-    rw [zpow_natCast, Units.val_pow_eq_pow_val, map_pow, ← hcard, ← card_univ, ← prod_const]
-    refine prod_congr rfl fun P _ ↦ ?_
-    have h : P.val.degree = r := by rw [← coe_degreePNat hF, P.property]
-    simp only [h]
-  rw [hval]
-  exact hasProd_fintype _
+  have hfib (r : ℕ+) : (degreePNat hF ⁻¹' {r}).Finite := by
+    simpa only [degreePNat_preimage_singleton] using Place.finite_setOf_degree_eq hF r
+  refine ((hasProd_zetaSeries hF).pow_natCard_fiber (g := degreePNat hF)
+    (F := fun r : ℕ+ ↦ expand r r.ne_zero (↑(invOneSubPow ℤ 1) : ℤ⟦X⟧)) hfib).congr_fun fun r ↦ ?_
+  rw [degreePNat_preimage_singleton, Nat.card_coe_set_eq, ← placeCount_def, zpow_natCast,
+    Units.val_pow_eq_pow_val, map_pow]
 
 /-! ### The logarithmic derivative -/
 
@@ -281,18 +268,12 @@ theorem mul_effectiveDivisorCount_eq_sum (hF : IsFunctionField k F) [Finite k] (
   rcases r with _ | r
   · simp
   have h := congrArg (coeff (r + 1)) (X_mul_derivative_zetaSeries hF)
-  rw [coeff_succ_X_mul, coeff_derivative, coeff_mul, ← Nat.sum_antidiagonal_swap,
-    Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ'] at h
-  simp only [Prod.swap_prod_mk, coeff_zetaSeries, coeff_mk, pointCount_zero, Nat.cast_zero,
-    mul_zero, add_zero] at h
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, add_tsub_cancel_right]
-  have h' : (((r + 1) * effectiveDivisorCount k F (r + 1) : ℕ) : ℤ) =
-      ((∑ i ∈ range (r + 1),
-        pointCount k F (1 + i) * effectiveDivisorCount k F (r + 1 - (1 + i)) : ℕ) : ℤ) := by
-    push_cast
-    rw [mul_comm ((r : ℤ) + 1), h]
-    exact sum_congr rfl fun i _ ↦ by rw [add_comm 1 i, mul_comm]
-  exact_mod_cast h'
+  rw [mul_comm (zetaSeries k F), coeff_succ_X_mul, coeff_derivative, coeff_mul,
+    Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ coeff i (mk _) * coeff j (zetaSeries k F),
+    sum_range_eq_add_Ico _ (Nat.succ_pos _), Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc] at h
+  simp only [coeff_zetaSeries, coeff_mk, pointCount_zero, Nat.cast_zero, zero_mul, zero_add] at h
+  rw [mul_comm]
+  exact_mod_cast h
 
 /-! ### Möbius inversion -/
 
