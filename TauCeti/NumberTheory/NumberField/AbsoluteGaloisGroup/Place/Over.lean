@@ -46,7 +46,7 @@ What is *not* in this file: the transitivity of the Galois action on the places 
 Galois extensions is `Ideal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn`; the
 prime induced by an embedding into a `p`-adic field, with its extension to completions, is
 `RingHom.padicPrime` and `RingHom.adicCompletionExtension` in
-`TauCeti/NumberTheory/NumberField/FinitePlace/PadicEmbedding.lean`; the
+`TauCeti/NumberTheory/NumberField/FinitePlace/Padic/Embedding.lean`; the
 finiteness of the ramification set (an open subgroup contains almost all inertia
 groups) needs the profinite topology and open subgroups of the Galois group.
 

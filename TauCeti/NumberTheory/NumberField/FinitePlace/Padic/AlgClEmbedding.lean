@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Normal.Closure
 public import Mathlib.NumberTheory.RamificationInertia.Galois
-public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 

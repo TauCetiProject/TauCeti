@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
-public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicAlgClEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.AlgClEmbedding
 
 /-!
 # Places of the algebraic closure induced by embeddings into `PadicAlgCl p`
