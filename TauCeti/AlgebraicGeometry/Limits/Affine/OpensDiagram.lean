@@ -18,7 +18,9 @@ Applied to it, Mathlib's `AlgebraicGeometry.exists_appTop_π_eq_of_isLimit` says
 function on the preimage of `A` in the limit comes from some stage, when the stages are
 quasi-separated, and `AlgebraicGeometry.exists_appTop_map_eq_zero_of_isLimit` says that a function
 at a stage which vanishes on the limit vanishes at some later stage. This file proves both
-statements for finitely many opens at once, at one common stage.
+statements for finitely many opens at once, at one common stage. Applied to the same diagram,
+Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit` says that a quasi-compact open of
+a stage whose preimage in the limit is affine has affine preimage at some later stage.
 
 ## Main definitions
 
@@ -36,6 +38,8 @@ statements for finitely many opens at once, at one common stage.
   later stage.
 * `CategoryTheory.Limits.IsLimit.exists_forall_appTop_map_resLE_eq_one`: the same for functions
   which are `1` on the limit.
+* `CategoryTheory.Limits.IsLimit.exists_isAffineOpen_map_preimage`: a quasi-compact open of a
+  stage with affine preimage in the limit has affine preimage at some later stage.
 -/
 
 public section
@@ -172,5 +176,21 @@ theorem exists_forall_appTop_map_resLE_eq_one (hc : IsLimit c) {κ : Type*} [Fin
   obtain ⟨K, g, hg⟩ := hc.exists_forall_appTop_map_resLE_eq_zero hA (fun x ↦ z x - 1)
     fun x ↦ by rw [map_sub, map_one, hz, sub_self]
   exact ⟨K, g, fun x ↦ by simpa only [map_sub, map_one, sub_eq_zero] using hg x⟩
+
+/-- **Affine preimages in a limit are affine at a finite stage.** For a cofiltered diagram `F` of
+quasi-separated schemes with affine transition morphisms and a limit cone `c`, a quasi-compact open
+`A` of a stage `i₀` whose preimage in the limit is affine has affine preimage in some stage
+`F j`, along `F.map f` for some `f : j ⟶ i₀`. -/
+theorem exists_isAffineOpen_map_preimage [∀ i, QuasiSeparatedSpace (F.obj i)] (hc : IsLimit c)
+    {A : (F.obj i₀).Opens} (hA : IsCompact (A : Set (F.obj i₀)))
+    (hA' : IsAffineOpen (c.π.app i₀ ⁻¹ᵁ A)) :
+    ∃ (j : I) (f : j ⟶ i₀), IsAffineOpen (F.map f ⁻¹ᵁ A) := by
+  have := compactSpace_opensDiagram_obj (F := F) hA
+  have (j : Over i₀) : QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
+    (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ _).isOpen).mp
+      (.of_quasiSeparatedSpace _)
+  have : IsAffine (opensCone F c i₀ A).pt := hA'
+  obtain ⟨j, hj⟩ := Scheme.exists_isAffine_of_isLimit _ _ (isLimitOpensCone F c hc i₀ A)
+  exact ⟨j.left, j.hom, hj⟩
 
 end CategoryTheory.Limits.IsLimit
