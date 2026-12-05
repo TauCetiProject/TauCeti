@@ -25,9 +25,9 @@ domains, so a smaller polygon has a larger finite domain. In this order:
 * the infimum of two polygons, and of any family bounded below, is the lower convex envelope of
   the pointwise infimum. The pointwise minimum of two polygons is admissible but in general not
   convex, so the infimum can lie strictly below it;
-* the all-infinite sequence, the empty polygon, is the greatest element. There is no least
-  element: a polygon lies above some affine function, and that function minus one is a smaller
-  polygon.
+* the all-infinite sequence, the empty polygon, is the greatest element. No polygon is
+  minimal: a polygon lies above some affine function, and that function minus one is a strictly
+  smaller polygon.
 
 Together these make `TauCeti.ConvexSeq` a conditionally complete lattice with a top element.
 For an admissible height sequence `a`, the bundled envelope `TauCeti.ConvexSeq.envelope a` is the
@@ -139,14 +139,16 @@ theorem coe_top : ⇑(⊤ : ConvexSeq) = ⊤ :=
 instance : OrderTop ConvexSeq where
   le_top _ := coe_le_coe.mp le_top
 
-/-- No polygon is least: lowering an affine minorant of a polygon by one gives a polygon that the
-first one does not lie below. -/
-instance : NoBotOrder ConvexSeq where
-  exists_not_ge P := by
+/-- No polygon is minimal: lowering an affine minorant of a polygon by one gives a polygon strictly
+below it. -/
+instance : NoMinOrder ConvexSeq where
+  exists_lt P := by
     obtain ⟨c, m, hcm⟩ := isAdmissible_iff.mp P.isConvexSeq.isAdmissible
-    refine ⟨⟨fun n => ((c - 1 + m * n : ℝ) : WithTop ℝ), isConvexSeq_affine _ _⟩, fun hle => ?_⟩
-    have h0 := WithTop.coe_le_coe.mp ((hcm 0).trans (ConvexSeq.le_def.mp hle 0))
-    linarith
+    refine ⟨⟨fun n => ((c - 1 + m * n : ℝ) : WithTop ℝ), isConvexSeq_affine _ _⟩,
+      lt_of_le_not_ge (ConvexSeq.le_def.mpr fun n => ?_) fun hle => ?_⟩
+    · exact (WithTop.coe_le_coe.mpr (by linarith)).trans (hcm n)
+    · have h0 := WithTop.coe_le_coe.mp ((hcm 0).trans (ConvexSeq.le_def.mp hle 0))
+      linarith
 
 /-! ### Lower convex envelopes -/
 
