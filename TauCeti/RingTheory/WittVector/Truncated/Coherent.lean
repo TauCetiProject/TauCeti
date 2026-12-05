@@ -16,11 +16,12 @@ quotient `W(A) ⧸ (p)` is `A`, and the truncation identifies `W_n(A)` with `W(A
 `W_n(A)` is built from `n` copies of `A` by square-zero extensions, and if `A` is a coherent ring,
 then so is `W_n(A)`, for every finite length `n`.
 
-The main example is the tilt `O_C♭` of the ring of integers of a complete nonarchimedean field `C`:
-it is a perfect valuation ring, hence coherent although not noetherian, so every `W_n(O_C♭)` is
-coherent. Over these rings finitely presented modules form an abelian category, which is what the
-module theory of finitely presented modules over `W_n(O_C♭)` and `A_inf = W(O_C♭)` rests on. The
-statement is about finite lengths only: `A_inf` itself is not coherent in general.
+The main example is the tilt `O_C♭` of the ring of integers of a complete algebraically closed
+extension `C` of `ℚ_p`: it is a perfect valuation ring whose valuation is not discrete, hence
+coherent although not noetherian, so every `W_n(O_C♭)` is coherent. Over these rings finitely
+presented modules form an abelian category, which is what the module theory of finitely presented
+modules over `W_n(O_C♭)` and `A_inf = W(O_C♭)` rests on. The statement is about finite lengths
+only: `A_inf` itself is not coherent in general.
 
 ## Main results
 
