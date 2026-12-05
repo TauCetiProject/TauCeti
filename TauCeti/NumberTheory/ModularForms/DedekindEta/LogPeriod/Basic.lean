@@ -14,8 +14,9 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 # The logarithmic period
 
 For `τ` in the upper half-plane, the logarithmic period of the lattice `ℤ τ + ℤ` is
-`log (4 π Im τ |η(τ)|⁴)`, with `η` the Dedekind eta function. It is the constant term of
-Kronecker's first limit formula (`UpperHalfPlane.tendsto_epsteinZeta_sub`).
+`log (4 π Im τ |η(τ)|⁴)`, with `η` the Dedekind eta function. It determines the constant term
+`π (2 γ + log π - logPeriod τ)` of Kronecker's first limit formula
+(`UpperHalfPlane.tendsto_epsteinZeta_sub`), with `γ` the Euler–Mascheroni constant.
 
 ## Main definitions and results
 
@@ -36,7 +37,8 @@ open scoped ModularForm MatrixGroups
 namespace UpperHalfPlane
 
 /-- The **logarithmic period** `log (4 π Im τ |η(τ)|⁴)` of the lattice `ℤ τ + ℤ`. For a lattice
-`Λ = ℤ τ + ℤ` it equals `log (area (ℂ / Λ) / π) + log |Δ(Λ)| / 6`, `Δ` the modular discriminant,
+`Λ = ℤ τ + ℤ` it equals `log (area (ℂ / Λ) / π) + log |Δ(Λ)| / 6`, where `Δ(Λ) = g₂³ - 27 g₃²` is
+the discriminant of the Weierstrass curve of `Λ` (`UpperHalfPlane.logPeriod_eq_of_lattice_eq`),
 and it only depends on the homothety class of `Λ` (`UpperHalfPlane.logPeriod_smul`). -/
 def logPeriod (τ : ℍ) : ℝ :=
   Real.log (4 * π * τ.im * ‖η (τ : ℂ)‖ ^ 4)
