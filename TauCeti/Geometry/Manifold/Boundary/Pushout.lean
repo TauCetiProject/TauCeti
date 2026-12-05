@@ -287,14 +287,14 @@ private def swapHom (h : ∀ x, e' (e x) = x) : BoundaryPushout e ⟶ BoundaryPu
 private theorem swapHom_inl (h : ∀ x, e' (e x) = x) (x : M) :
     swapHom e h (pushout.inl (seamInl M) (seamInr e) x) =
       pushout.inr (seamInl N) (seamInr e') x := by
-  rw [← ConcreteCategory.comp_apply, swapHom, inl_comp_pushoutSymmetry_hom_assoc,
-    pushout.inr_desc, Category.id_comp]
+  rw [← ConcreteCategory.comp_apply]
+  simp [swapHom]
 
 private theorem swapHom_inr (h : ∀ x, e' (e x) = x) (y : N) :
     swapHom e h (pushout.inr (seamInl M) (seamInr e) y) =
       pushout.inl (seamInl N) (seamInr e') y := by
-  rw [← ConcreteCategory.comp_apply, swapHom, inr_comp_pushoutSymmetry_hom_assoc,
-    pushout.inl_desc, Category.id_comp]
+  rw [← ConcreteCategory.comp_apply]
+  simp [swapHom]
 
 private theorem swapHom_comp_swapHom (h : ∀ x, e' (e x) = x) :
     swapHom e h ≫ swapHom e' (Function.LeftInverse.rightInverse_of_injective h e'.injective) =
@@ -305,13 +305,12 @@ private theorem swapHom_comp_swapHom (h : ∀ x, e' (e x) = x) :
 `M` to `N` along `e` with the gluing of `N` to `M` along the inverse `e'` of `e`. The inverse is
 an argument equal to `e.symm`, so that it can be given in whichever form a smooth structure on the
 gluing is stated for, such as `Diffeomorph.toHomeomorph` of an inverse diffeomorphism. -/
-def swap (h : e' = e.symm) : BoundaryPushout e ≃ₜ BoundaryPushout e' where
-  toFun := swapHom e (h ▸ e.symm_apply_apply)
-  invFun := swapHom e' (h ▸ e.apply_symm_apply)
-  left_inv z := ConcreteCategory.congr_hom (swapHom_comp_swapHom e _) z
-  right_inv z := ConcreteCategory.congr_hom (swapHom_comp_swapHom e' _) z
-  continuous_toFun := (swapHom e _).hom.continuous
-  continuous_invFun := (swapHom e' _).hom.continuous
+def swap (h : e' = e.symm) : BoundaryPushout e ≃ₜ BoundaryPushout e' :=
+  TopCat.homeoOfIso
+    { hom := swapHom e (h ▸ e.symm_apply_apply)
+      inv := swapHom e' (h ▸ e.apply_symm_apply)
+      hom_inv_id := swapHom_comp_swapHom e _
+      inv_hom_id := swapHom_comp_swapHom e' _ }
 
 /-- Exchanging the pieces sends the first piece to the second piece. -/
 @[simp]
@@ -352,15 +351,13 @@ private theorem congrHom_inl (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' 
     (x : M) :
     congrHom e φ ψ α hα he (pushout.inl (seamInl M) (seamInr e) x) =
       pushout.inl (seamInl M') (seamInr e') (φ x) := by
-  rw [← ConcreteCategory.comp_apply, congrHom, pushout.inl_desc, ConcreteCategory.comp_apply,
-    TopCat.ofHom_apply, Homeomorph.coe_toContinuousMap]
+  simp [congrHom]
 
 private theorem congrHom_inr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x))
     (y : N) :
     congrHom e φ ψ α hα he (pushout.inr (seamInl M) (seamInr e) y) =
       pushout.inr (seamInl M') (seamInr e') (ψ y) := by
-  rw [← ConcreteCategory.comp_apply, congrHom, pushout.inr_desc, ConcreteCategory.comp_apply,
-    TopCat.ofHom_apply, Homeomorph.coe_toContinuousMap]
+  simp [congrHom]
 
 variable {φ α} in
 /-- The inverse of a homeomorphism restricting to `α` on the boundary restricts to `α.symm`. -/
@@ -385,14 +382,13 @@ private theorem congrHom_comp_congrHom (hα : ∀ x, (α x : M') = φ x)
 that restrict on the boundaries to `α : ∂M ≃ ∂M'` and to `e' ∘ α ∘ e⁻¹ : ∂N ≃ ∂N'` induce a
 homeomorphism `M ∪_e N ≃ M' ∪_e' N'`. -/
 def congr (hα : ∀ x, (α x : M') = φ x) (he : ∀ x, (e' (α x) : N') = ψ (e x)) :
-    BoundaryPushout e ≃ₜ BoundaryPushout e' where
-  toFun := congrHom e φ ψ α hα he
-  invFun := congrHom e' φ.symm ψ.symm α.symm (symm_compat_left hα) (symm_compat_right he)
-  left_inv z := ConcreteCategory.congr_hom (congrHom_comp_congrHom e φ ψ α hα he) z
-  right_inv z := ConcreteCategory.congr_hom (congrHom_comp_congrHom e' φ.symm ψ.symm α.symm
-    (symm_compat_left hα) (symm_compat_right he)) z
-  continuous_toFun := (congrHom e φ ψ α hα he).hom.continuous
-  continuous_invFun := (congrHom e' φ.symm ψ.symm α.symm _ _).hom.continuous
+    BoundaryPushout e ≃ₜ BoundaryPushout e' :=
+  TopCat.homeoOfIso
+    { hom := congrHom e φ ψ α hα he
+      inv := congrHom e' φ.symm ψ.symm α.symm (symm_compat_left hα) (symm_compat_right he)
+      hom_inv_id := congrHom_comp_congrHom e φ ψ α hα he
+      inv_hom_id := congrHom_comp_congrHom e' φ.symm ψ.symm α.symm (symm_compat_left hα)
+        (symm_compat_right he) }
 
 /-- The homeomorphism induced on boundary pushouts is `φ` on the first piece. -/
 @[simp]

@@ -191,8 +191,7 @@ private theorem toHomeomorph_intertwine
     (x : (𝓡∂ (n + 1)).boundary M) :
     (e'.toHomeomorph (φ.restrictBoundary.toHomeomorph x) : N') =
       ψ.toHomeomorph (e.toHomeomorph x) := by
-  rw [Diffeomorph.coe_toHomeomorph, Diffeomorph.coe_toHomeomorph, Diffeomorph.coe_toHomeomorph,
-    Diffeomorph.coe_toHomeomorph, ← he, Diffeomorph.coe_restrictBoundary_apply]
+  simp only [Diffeomorph.coe_toHomeomorph, ← he, Diffeomorph.coe_restrictBoundary_apply]
 
 /-- The homeomorphism of the glued spaces induced by diffeomorphisms of the pieces that intertwine
 the boundary identifications. -/
