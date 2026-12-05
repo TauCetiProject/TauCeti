@@ -92,10 +92,13 @@ theorem exists_pullback_eq {b : (actionQuotient G X J).obj (.mk (op Y))} {R : Si
   have hxs : xs.Compatible := by
     rw [Presieve.compatible_iff_sieveCompatible]
     intro V W g h hg
-    exact (congrArg Lift.x (hl g hg h)).symm
+    have := congrArg Lift.x (hl g hg h)
+    rw [Lift.map_x, Lift.pullback_x] at this
+    simpa [xs, yoneda_obj_map] using this.symm
   obtain ⟨x, hx, -⟩ := GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (J := J)
     (yoneda.obj X) R hR xs hxs
-  have hx' : ∀ ⦃V : C⦄ (g : V ⟶ Y) (hg : R g), g ≫ x = (l g hg).x := hx
+  have hx' : ∀ ⦃V : C⦄ (g : V ⟶ Y) (hg : R g), g ≫ x = (l g hg).x := fun _ g hg ↦ by
+    simpa [xs, yoneda_obj_map] using hx g hg
   -- Glue the isomorphisms from the restrictions of the point of `x` to those of `b`.
   let s : ∀ ⦃V : C⦄ (g : V ⟶ Y), R g →
       ((Q.map g.op.toLoc).toFunctor.obj (point J x) ⟶ (Q.map g.op.toLoc).toFunctor.obj b) :=
@@ -107,7 +110,7 @@ theorem exists_pullback_eq {b : (actionQuotient G X J).obj (.mk (op Y))} {R : Si
     -- By `hl`, `l (h ≫ g)` is the transport of the restriction of `l g`; compare their
     -- isomorphisms at the common point `(h ≫ g) ≫ x`.
     have hrhs := iso_hom_congr (hl g hg h) (y := (h ≫ g) ≫ x)
-      (by rw [Category.assoc, hx' g hg]; rfl) (hx' (h ≫ g) hg')
+      (by rw [Category.assoc, hx' g hg, Lift.map_x, Lift.pullback_x]) (hx' (h ≫ g) hg')
     have key := mapComp'_hom_app_comp_map_pointPullbackIso_hom J (G := G) x g h (hx' g hg)
     rw [Functor.map_comp] at key
     simp only [s]
