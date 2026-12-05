@@ -42,16 +42,17 @@ boundary over a perfect field the components are regular, hence smooth, curves.
 
 * `IsEffectiveCartier.two_mul_genus_sub_two_eq_classIntersectionNumber_sub`: adjunction for a
   class `d` with `K = d⁻¹`.
-* `Chow.classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero`: `K · K = 0`.
-* `Chow.classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two`: a boundary
-  component satisfies `D · D = 2g(D) - 2`.
-* `Chow.genus_eq_zero_iff_exists_inter_nonempty` and
-  `Chow.genus_eq_one_iff_forall_inter_eq_empty`: a boundary component is rational exactly when it
-  meets another component, and has genus one exactly when it meets none.
+* `Chow.classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero_of_anticanonical`:
+  `K · K = 0`.
+* `Chow.classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical`:
+  a boundary component satisfies `D · D = 2g(D) - 2`.
+* `Chow.genus_eq_zero_iff_exists_inter_nonempty_of_anticanonical` and
+  `Chow.genus_eq_one_iff_forall_inter_eq_empty_of_anticanonical`: a boundary component is rational
+  exactly when it meets another component, and has genus one exactly when it meets none.
 * `Chow.genus_eq_zero_and_classIntersectionNumber_self_eq_neg_two_of_isPreconnected`: the
   components of a connected boundary with at least two components are rational `(-2)`-curves.
-* `Chow.classIntersectionNumber_primeDivisorClass_self_neg_iff`: the negative curves off the
-  boundary.
+* `Chow.classIntersectionNumber_primeDivisorClass_self_neg_iff_of_anticanonical`: the negative
+  curves off the boundary.
 
 ## References
 
@@ -130,7 +131,7 @@ include hK
 /-- **The canonical class of an anticanonical boundary has square zero.** If the canonical class of
 a smooth projective integral surface is `K = -[Y]` for a Weil divisor `Y` meeting each of its
 components trivially, that is with `[Y] ∈ R_∂^⊥`, then `K · K = 0`. -/
-theorem classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero
+theorem classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero_of_anticanonical
     (hdim : topologicalKrullDim X ≤ 2)
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y)) :
@@ -142,7 +143,7 @@ theorem classIntersectionNumber_mk_det_relativeDifferentials_self_eq_zero
 /-- **Adjunction on an anticanonical boundary.** Let `Y` be a Weil divisor on a smooth projective
 integral surface whose class is `-K` and which meets each of its components trivially. A component
 `D` of `Y` that is smooth and geometrically connected satisfies `D · D = 2g(D) - 2`. -/
-theorem classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two
+theorem classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical
     (hdim : topologicalKrullDim X ≤ 2)
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
@@ -170,7 +171,9 @@ private theorem genus_le_one_of_mem_support
     [GeometricallyConnected
       ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘ Spec (.of k))] :
     (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme.genus k ≤ 1 := by
-  have hadj := classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two hK hdim hY hη
+  have hadj :=
+    classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical
+      hK hdim hY hη
   have hle := classIntersectionForm_self_nonpos_of_mem_boundaryLattice k hdim hY₀ hY
     (ofMul_primeDivisorClass_mem_boundaryLattice hη)
   simp only [classIntersectionForm_apply, toMul_ofMul] at hle
@@ -180,8 +183,8 @@ private theorem genus_le_one_of_mem_support
 integral surface whose class is `-K` and which meets each of its components trivially. A smooth
 geometrically connected component `D` of `Y` is rational exactly when it meets another component
 of `Y`. Then `D` is a `(-2)`-curve by
-`classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two`. -/
-theorem genus_eq_zero_iff_exists_inter_nonempty
+`classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical`. -/
+theorem genus_eq_zero_iff_exists_inter_nonempty_of_anticanonical
     (hdim : topologicalKrullDim X ≤ 2) (hY₀ : 0 ≤ Y)
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
@@ -192,24 +195,28 @@ theorem genus_eq_zero_iff_exists_inter_nonempty
       ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘ Spec (.of k))] :
     (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme.genus k = 0 ↔
       ∃ ξ ∈ Y.support, ξ ≠ η ∧ (closure {(ξ : X)} ∩ closure {(η : X)}).Nonempty := by
-  have hadj := classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two hK hdim hY hη
+  have hadj :=
+    classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical
+      hK hdim hY hη
   have hgenus := genus_le_one_of_mem_support hK hdim hY₀ hY hη
   rw [← not_iff_not]
   simp only [not_exists, not_and, Set.not_nonempty_iff_eq_empty]
   calc
     _ ↔ B (LineBundleClass.primeDivisorClass η) (LineBundleClass.primeDivisorClass η) = 0 := by
       omega
-    _ ↔ _ := (classIntersectionNumber_primeDivisorClass_self_eq_zero_iff k hdim hY₀ hY hη).trans
-      (forall₂_congr fun ξ _ ↦ forall_congr' fun hne ↦
+    _ ↔ _ :=
+      (classIntersectionNumber_primeDivisorClass_self_eq_zero_iff_of_mem_support k hdim hY₀ hY
+        hη).trans (forall₂_congr fun ξ _ ↦ forall_congr' fun hne ↦
         classIntersectionNumber_primeDivisorClass_eq_zero_iff k hdim hne)
 
 /-- **Elliptic boundary components.** Let `Y` be an effective Weil divisor on a smooth projective
 integral surface whose class is `-K` and which meets each of its components trivially. A smooth
 geometrically connected component `D` of `Y` has genus one exactly when it is disjoint from the
 other components of `Y`. Then `D · D = 0` by
-`classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two`. Together with
-`genus_eq_zero_iff_exists_inter_nonempty`, every such component has genus at most one. -/
-theorem genus_eq_one_iff_forall_inter_eq_empty
+`classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical`.
+Together with `genus_eq_zero_iff_exists_inter_nonempty_of_anticanonical`, every such component has
+genus at most one. -/
+theorem genus_eq_one_iff_forall_inter_eq_empty_of_anticanonical
     (hdim : topologicalKrullDim X ≤ 2) (hY₀ : 0 ≤ Y)
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
@@ -221,7 +228,7 @@ theorem genus_eq_one_iff_forall_inter_eq_empty
     (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme.genus k = 1 ↔
       ∀ ξ ∈ Y.support, ξ ≠ η → closure {(ξ : X)} ∩ closure {(η : X)} = ∅ := by
   have hgenus := genus_le_one_of_mem_support hK hdim hY₀ hY hη
-  have h := (genus_eq_zero_iff_exists_inter_nonempty hK hdim hY₀ hY hη).not
+  have h := (genus_eq_zero_iff_exists_inter_nonempty_of_anticanonical hK hdim hY₀ hY hη).not
   simp only [not_exists, not_and, Set.not_nonempty_iff_eq_empty] at h
   rw [← h]
   omega
@@ -242,11 +249,13 @@ theorem genus_eq_zero_and_classIntersectionNumber_self_eq_neg_two_of_isPreconnec
       ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘ Spec (.of k))] :
     (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme.genus k = 0 ∧
       B (LineBundleClass.primeDivisorClass η) (LineBundleClass.primeDivisorClass η) = -2 := by
-  have hadj := classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two hK hdim hY hη
+  have hadj :=
+    classIntersectionNumber_primeDivisorClass_self_eq_two_mul_genus_sub_two_of_anticanonical
+      hK hdim hY hη
   suffices hg : (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme.genus k = 0 by
     rw [hg] at hadj
     exact ⟨hg, by simpa using hadj⟩
-  refine (genus_eq_zero_iff_exists_inter_nonempty hK hdim hY₀ hY hη).mpr ?_
+  refine (genus_eq_zero_iff_exists_inter_nonempty_of_anticanonical hK hdim hY₀ hY hη).mpr ?_
   obtain ⟨ξ₀, hξ₀, hξ₀η⟩ := hne
   have hpath := (isPreconnected_biUnion_closure_iff_reflTransGen k hdim).mp hconn ⟨ξ₀, hξ₀⟩ ⟨η, hη⟩
   rcases hpath.cases_tail with heq | ⟨ξ, _, hξ⟩
@@ -260,7 +269,7 @@ smooth projective integral surface whose class is `-K`, and let `C` be a smooth 
 connected prime divisor that is not a component of `Y`. Then `C · C < 0` exactly when `C` is
 rational and either `C · C = -1` and `Y · C = 1`, or `C · C = -2` and `C` is disjoint from every
 component of `Y`. -/
-theorem classIntersectionNumber_primeDivisorClass_self_neg_iff
+theorem classIntersectionNumber_primeDivisorClass_self_neg_iff_of_anticanonical
     (hY₀ : 0 ≤ Y) {p : CodimensionOnePoint X} (hp : p ∉ Y.support)
     [SmoothOfRelativeDimension 1
       ((vanishingIdeal ⟨closure {(p : X)}, isClosed_closure⟩).subscheme ↘ Spec (.of k))]

@@ -62,8 +62,9 @@ when `Y` is nonzero.
   `δ ∈ R_∂^⊥`.
 * `Chow.classIntersectionForm_self_nonpos_of_mem_boundaryLattice`: Zariski's lemma, the
   intersection form is negative semidefinite on `R_∂` when `Y` is effective and `δ ∈ R_∂^⊥`.
-* `Chow.classIntersectionNumber_primeDivisorClass_self_eq_zero_iff`: in that situation a
-  component of `Y` has square zero exactly when it meets every other component trivially.
+* `Chow.classIntersectionNumber_primeDivisorClass_self_eq_zero_iff_of_mem_support`: in that
+  situation a component of `Y` has square zero exactly when it meets every other component
+  trivially.
 * `Chow.isPreconnected_biUnion_closure_iff_reflTransGen`: the support of `Y` is connected exactly
   when the graph of positive intersections between its components is.
 * `Chow.primeIntersectionMatrix_mulVec_eq_zero_iff` and
@@ -326,7 +327,7 @@ projective scheme of dimension at most two with factorial local rings, and suppo
 each of its components trivially, that is that its class lies in `R_∂^⊥`. Then a component
 `D` of `Y` has `D · D = 0` exactly when it meets every other component of `Y` trivially. Otherwise
 `D · D < 0`, by `classIntersectionForm_self_nonpos_of_mem_boundaryLattice`. -/
-theorem classIntersectionNumber_primeDivisorClass_self_eq_zero_iff
+theorem classIntersectionNumber_primeDivisorClass_self_eq_zero_iff_of_mem_support
     (hdim : topologicalKrullDim X ≤ 2) {Y : SchemeWeilDivisor X} (hY₀ : 0 ≤ Y)
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
