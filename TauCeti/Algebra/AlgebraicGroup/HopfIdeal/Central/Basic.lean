@@ -429,11 +429,8 @@ theorem IsCentral.map_of_surjective {I : HopfIdeal R H} (hI : I.IsCentral)
   have hle : Ideal.map (φ : H ⊗[R] H →+* K ⊗[R] K)
         (Ideal.leftTensorIdeal (R := R) (B := H) I.toIdeal) ≤
       Ideal.leftTensorIdeal (R := R) (B := K) (I.map g).toIdeal := by
-    rw [Ideal.leftTensorIdeal_def, Ideal.leftTensorIdeal_def, Ideal.map_map, map_toIdeal,
-      Ideal.map_map]
-    refine le_of_eq (congrArg (Ideal.map · I.toIdeal) ?_)
-    ext a
-    simp [φ]
+    rw [map_toIdeal]
+    exact (AlgHom.map_tensor_leftTensorIdeal g.toAlgHom g.toAlgHom I.toIdeal).le
   have hmem := hle (Ideal.mem_map_of_mem (φ : H ⊗[R] H →+* K ⊗[R] K) (hI x))
   rwa [RingHom.coe_coe, hφ] at hmem
 
