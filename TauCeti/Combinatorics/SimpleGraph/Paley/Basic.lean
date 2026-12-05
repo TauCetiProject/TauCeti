@@ -204,7 +204,7 @@ an isomorphism from the Paley graph onto its complement, since `η(c (x - y)) = 
 theorem exists_iso_compl_mul (hF : Nat.card F % 4 = 1) {c : F} (hc : ¬IsSquare c) :
     ∃ e : paleyGraph F ≃g (paleyGraph F)ᶜ, ∀ x, e x = c * x := by
   classical
-  have hsq := FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one hF
+  have hsq := (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega)
   have hc₀ : c ≠ 0 := by
     rintro rfl
     exact hc .zero
@@ -275,7 +275,7 @@ the Paley graph is strongly regular with parameters `(q, (q - 1)/2, (q - 5)/4, (
 theorem paleyGraph_isSRGWith (hF : Nat.card F % 4 = 1) :
     (paleyGraph F).IsSRGWith (Nat.card F) ((Nat.card F - 1) / 2)
       ((Nat.card F - 5) / 4) ((Nat.card F - 1) / 4) := by
-  have hsq := FiniteField.isSquare_neg_one_of_natCard_mod_four_eq_one hF
+  have hsq := (FiniteField.isSquare_neg_one_iff_natCard (K := F)).mpr (by omega)
   have hF2 : ringChar F ≠ 2 :=
     FiniteField.ringChar_ne_two_of_odd_card (Nat.odd_iff.mpr (Nat.odd_of_mod_four_eq_one hF))
   refine ⟨Nat.card_eq_fintype_card.symm, fun x ↦ ?_, fun x y hxy ↦ ?_, fun x y hne hxy ↦ ?_⟩
