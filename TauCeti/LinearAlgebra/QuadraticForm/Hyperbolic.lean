@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
+public import TauCeti.LinearAlgebra.QuadraticForm.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -107,6 +108,56 @@ theorem polar_hyperbolicPlane [Invertible (2 : R)] (x y : Fin 2 → R) :
   simp only [QuadraticMap.polar, hyperbolicPlane_apply, Pi.add_apply]
   ring
 
+end CommRing
+
+section Ring
+
+/-- Change of coordinates `(x 0, x 1) ↦ (x 0 + x 1, x 0 - x 1)` from diagonal coordinates on
+`Fin 2 → R` to hyperbolic product coordinates on `R × R`. -/
+def hyperbolicPlaneProdEquiv (R : Type u) [Ring R] [Invertible (2 : R)] :
+    (Fin 2 → R) ≃ₗ[R] R × R where
+  toFun x := (x 0 + x 1, x 0 - x 1)
+  invFun p := ![⅟(2 : R) * (p.1 + p.2), ⅟(2 : R) * (p.1 - p.2)]
+  map_add' x y := by
+    ext <;> simp <;> abel
+  map_smul' c x := by
+    ext <;> simp [mul_add, mul_sub]
+  left_inv x := by
+    ext i
+    fin_cases i <;>
+      simp [← two_mul, ← mul_assoc]
+  right_inv p := by
+    ext <;>
+      simp [← mul_add, ← mul_sub, ← two_mul, ← mul_assoc]
+
+/-- Evaluation of `TauCeti.hyperbolicPlaneProdEquiv` in coordinates. -/
+@[simp]
+theorem hyperbolicPlaneProdEquiv_apply {R : Type u} [Ring R] [Invertible (2 : R)] (x : Fin 2 → R) :
+    hyperbolicPlaneProdEquiv R x = (x 0 + x 1, x 0 - x 1) :=
+  (rfl)
+
+/-- Evaluation of the inverse of `TauCeti.hyperbolicPlaneProdEquiv` in coordinates. -/
+@[simp]
+theorem hyperbolicPlaneProdEquiv_symm_apply {R : Type u} [Ring R] [Invertible (2 : R)]
+    (p : R × R) :
+    (hyperbolicPlaneProdEquiv R).symm p =
+      ![⅟(2 : R) * (p.1 + p.2), ⅟(2 : R) * (p.1 - p.2)] :=
+  (rfl)
+
+end Ring
+
+section CommRing
+
+variable {R : Type u} [CommRing R]
+
+/-- In the product coordinates `TauCeti.hyperbolicPlaneProdEquiv`, the hyperbolic plane
+evaluates to the product of the two coordinates. -/
+theorem hyperbolicPlaneProdEquiv_fst_mul_snd [Invertible (2 : R)] (x : Fin 2 → R) :
+    (hyperbolicPlaneProdEquiv R x).1 * (hyperbolicPlaneProdEquiv R x).2 =
+      hyperbolicPlane R x := by
+  simp only [hyperbolicPlaneProdEquiv_apply, hyperbolicPlane_apply]
+  ring
+
 /-- The hyperbolic plane is nondegenerate when two is invertible. -/
 theorem nondegenerate_hyperbolicPlane [Invertible (2 : R)] :
     (hyperbolicPlane R).Nondegenerate := by
@@ -179,6 +230,36 @@ theorem equivalent_hyperbolicPlane_dualProd [Invertible (2 : R)] :
   exact hprod.trans
     ⟨{ toLinearEquiv := LinearEquiv.ofBijective _ hbij
        map_app' p := (QuadraticForm.toDualProd (QuadraticMap.sq : QuadraticForm R R)).map_app p }⟩
+
+/-- Extending scalars identifies the base change of the hyperbolic plane with the hyperbolic
+plane over the target ring. -/
+noncomputable def baseChangeHyperbolicPlane {R : Type u} {A : Type v} [CommRing R] [CommRing A]
+    [Algebra R A] [Invertible (2 : R)] [Invertible (2 : A)] :
+    ((hyperbolicPlane R).baseChange A).IsometryEquiv (hyperbolicPlane A) :=
+  let e := QuadraticForm.baseChangeWeightedSumSquares (A := A) ![(1 : R), -1]
+  have h1 : hyperbolicPlane R = weightedSumSquares R ![(1 : R), -1] := by rw [hyperbolicPlane]
+  have h2 : weightedSumSquares A (fun i : Fin 2 ↦ algebraMap R A (![(1 : R), -1] i)) =
+      hyperbolicPlane A := by
+    rw [hyperbolicPlane]
+    congr 1; ext i; fin_cases i <;> simp
+  { toLinearEquiv := e.toLinearEquiv
+    map_app' := fun x ↦ by rw [h1, ← h2]; exact e.map_app x }
+
+/-- The underlying linear map of `TauCeti.baseChangeHyperbolicPlane` is the canonical distribution
+of tensor product over `Fin 2`. -/
+@[simp]
+theorem baseChangeHyperbolicPlane_apply {R : Type u} {A : Type v} [CommRing R] [CommRing A]
+    [Algebra R A] [Invertible (2 : R)] [Invertible (2 : A)] (x : TensorProduct R A (Fin 2 → R)) :
+    baseChangeHyperbolicPlane (R := R) (A := A) x =
+      TensorProduct.piScalarRightHom R A A (Fin 2) x :=
+  QuadraticForm.baseChangeWeightedSumSquares_apply (A := A) ![(1 : R), -1] x
+
+/-- Extending scalars carries the hyperbolic plane to an isometric copy of the hyperbolic plane
+over the target ring. -/
+theorem baseChange_hyperbolicPlane_equivalent {R : Type u} {A : Type v} [CommRing R] [CommRing A]
+    [Algebra R A] [Invertible (2 : R)] [Invertible (2 : A)] :
+    ((hyperbolicPlane R).baseChange A).Equivalent (hyperbolicPlane A) :=
+  ⟨baseChangeHyperbolicPlane⟩
 
 end CommRing
 

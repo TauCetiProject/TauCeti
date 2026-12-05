@@ -7,8 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.NumberTheory.QuadraticForm.Global.Operations
+import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Transport
 
 /-!
 # Local properties of quadratic forms over number fields
@@ -188,6 +190,31 @@ theorem LocallyRepresents.of_isRepresentedBy {Q : _root_.QuadraticForm K V}
     let : Algebra K ℝ := (embedding_of_isReal w.property).toAlgebra
     rw [QuadraticForm.atRealPlace_def, QuadraticForm.atRealPlace_def]
     exact h.baseChange (A := ℝ)
+
+/-- If every field extension `L : Type u` of `K` carries an `IsRepresentedBy` witness for
+`Q` by `R` to one for `Q'` by `R'`, then `Q.LocallyRepresents R` implies
+`Q'.LocallyRepresents R'`. -/
+theorem LocallyRepresents.of_baseChange
+    {V' W' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup W'] [Module K W']
+    {Q : _root_.QuadraticForm K V} {R : _root_.QuadraticForm K W}
+    {Q' : _root_.QuadraticForm K V'} {R' : _root_.QuadraticForm K W'}
+    (h : Q.LocallyRepresents R)
+    (hstep : ∀ (L : Type u) [Field L] [Algebra K L],
+      (Q.baseChange L).IsRepresentedBy (R.baseChange L) →
+      (Q'.baseChange L).IsRepresentedBy (R'.baseChange L)) :
+    Q'.LocallyRepresents R' := by
+  refine (locallyRepresents_iff Q' R').mpr ⟨fun v ↦ ?_, fun w ↦ ?_⟩
+  · rw [atFinitePlace_def, atFinitePlace_def]
+    exact hstep (v.adicCompletion K)
+      (by simpa only [atFinitePlace_def] using ((locallyRepresents_iff Q R).mp h).1 v)
+  · let : Algebra K ℝ := (embedding_of_isReal w.property).toAlgebra
+    rw [atRealPlace_def, atRealPlace_def]
+    exact (isRepresentedBy_baseChange_iff_of_algEquiv Q' R'
+        (ULift.algEquiv (R := K) (A := ℝ))).mp <|
+      hstep (ULift.{u} ℝ) <|
+        (isRepresentedBy_baseChange_iff_of_algEquiv Q R
+          (ULift.algEquiv (R := K) (A := ℝ))).mpr <|
+          by simpa only [atRealPlace_def] using ((locallyRepresents_iff Q R).mp h).2 w
 
 /-- A globally represented scalar is represented at every finite and real place. -/
 theorem LocallyRepresentsScalar.of_represents {Q : _root_.QuadraticForm K V} {a : K}
