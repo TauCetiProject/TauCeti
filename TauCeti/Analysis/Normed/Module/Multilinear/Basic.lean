@@ -16,7 +16,8 @@ A continuous multilinear map `D` on `E × F` in `j + l` variables, evaluated on 
 of variables are estimated by a full Fréchet derivative.
 
 Evaluation at a fixed `m`, as a continuous linear map on continuous multilinear maps, has
-operator norm at most `∏ i, ‖m i‖`.
+operator norm at most `∏ i, ‖m i‖`. The operator-norm bound `‖f m‖ ≤ ‖f‖ * ∏ i, ‖m i‖` also holds
+for extended norms.
 
 A continuous multilinear map of operator norm at most one has norm at most one on vectors of norm
 at most one, and if the value has norm one, every vector is a unit vector. These are the
@@ -24,6 +25,9 @@ equality-case inputs for calibrations.
 
 Postcomposition with a continuous linear map `g` is Lipschitz on continuous multilinear maps,
 with constant `‖g‖`, and as a continuous linear map it has operator norm at most `‖g‖`.
+
+Flipping the arguments of a continuous linear map `f` with values in continuous multilinear maps,
+to a continuous multilinear map with values in continuous linear maps, preserves the operator norm.
 
 ## Main declarations
 
@@ -35,10 +39,12 @@ with constant `‖g‖`, and as a continuous linear map it has operator norm at 
   bounds the values on vectors of norm at most one by one.
 * `ContinuousMultilinearMap.norm_eq_one_of_norm_apply_eq_one`: a value of norm one forces every
   vector to be a unit vector.
+* `ContinuousMultilinearMap.le_opENorm`: `‖f m‖ₑ ≤ ‖f‖ₑ * ∏ i, ‖m i‖ₑ`.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMap_sub_le`: the Lipschitz bound for
   postcomposition with a continuous linear map.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMapL_le`: the operator-norm bound for
   postcomposition with a continuous linear map.
+* `ContinuousLinearMap.norm_flipMultilinear`: `‖f.flipMultilinear‖ = ‖f‖`.
 -/
 
 public section
@@ -88,6 +94,12 @@ theorem norm_eq_one_of_norm_apply_eq_one {f : ContinuousMultilinearMap 𝕜 E G'
       simpa using Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {i})
         (fun i' _ ↦ norm_nonneg (v i')) fun i' _ _ ↦ hv i'
 
+/-- The operator-norm bound `‖f m‖ₑ ≤ ‖f‖ₑ * ∏ i, ‖m i‖ₑ`, in extended nonnegative reals. -/
+theorem le_opENorm (f : ContinuousMultilinearMap 𝕜 E G') (m : ∀ i, E i) :
+    ‖f m‖ₑ ≤ ‖f‖ₑ * ∏ i, ‖m i‖ₑ := by
+  simp only [eNorm_eq_nnNorm]
+  exact mod_cast f.le_opNNNorm m
+
 end Apply
 
 end ContinuousMultilinearMap
@@ -115,5 +127,18 @@ operator norm at most `‖g‖`. -/
 theorem norm_compContinuousMultilinearMapL_le (g : G →L[𝕜] G') :
     ‖compContinuousMultilinearMapL 𝕜 E G G' g‖ ≤ ‖g‖ :=
   opNorm_le_bound _ (norm_nonneg g) g.norm_compContinuousMultilinearMap_le
+
+/-- Flipping the arguments of `f : G →L[𝕜] ContinuousMultilinearMap 𝕜 E G'` preserves the operator
+norm. -/
+@[simp]
+theorem norm_flipMultilinear (f : G →L[𝕜] ContinuousMultilinearMap 𝕜 E G') :
+    ‖f.flipMultilinear‖ = ‖f‖ := by
+  refine le_antisymm (ContinuousMultilinearMap.opNorm_le_bound (norm_nonneg _) fun m ↦
+    opNorm_le_bound _ (by positivity) fun x ↦ ?_) (opNorm_le_bound _ (by positivity) fun x ↦
+    ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun m ↦ ?_)
+  · rw [flipMultilinear_apply_apply, mul_right_comm]
+    exact (f x).le_of_opNorm_le (f.le_opNorm x) m
+  · rw [← flipMultilinear_apply_apply, mul_right_comm]
+    exact (f.flipMultilinear m).le_of_opNorm_le (f.flipMultilinear.le_opNorm m) x
 
 end ContinuousLinearMap
