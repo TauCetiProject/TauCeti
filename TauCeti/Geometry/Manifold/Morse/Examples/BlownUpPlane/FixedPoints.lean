@@ -57,8 +57,8 @@ turn (`TauCeti.connectedComponentIn_eq_blownUpPlaneExceptionalSphere`). This is 
 input to the classical observation that the invariant height admits no invariant Morse–Smale
 metric: an invariant metric makes the gradient of an invariant function tangent to the components
 of the fixed set of an isometry, so its gradient lines inside `E` join the two poles, critical
-points of the same Morse index. That argument needs the manifold structure of `B` and is not made
-here.
+points of the same Morse index. That argument needs the manifold structure of `B` and is made in
+`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.MorseSmale`.
 
 ## Main declarations
 
