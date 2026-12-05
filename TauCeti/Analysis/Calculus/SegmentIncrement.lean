@@ -29,6 +29,9 @@ zero-length segment these hypotheses hold trivially.
 * `TauCeti.enorm_sub_le_lintegral_enorm_fderiv_apply`: the segment increment estimate.
 * `TauCeti.norm_sub_le_integral_norm_fderiv_along_segment`: the corresponding normalized
   real-integral estimate.
+* `TauCeti.norm_add_sub_sub_fderiv_le_integral`: a bound `‖f'(ω + w) - f'(ω)‖ ≤ g ‖w‖` on the
+  closed ball of radius `r`, with `g` monotone on `[0, r]`, bounds the first-order remainder at `ω`
+  by `∫₀^r g` on that ball.
 
 ## References
 
@@ -132,5 +135,57 @@ theorem norm_sub_le_integral_norm_fderiv_along_segment (x y : E)
     (fun t ht => ((hd t ht).comp t (by fun_prop)).differentiableWithinAt) hfB hBi
   rw [norm_sub_rev]
   simpa [hω_def, smul_smul, hL.ne'] using hkey
+
+/-- **The linearization remainder under a modulus for the derivative.** Let `f` be differentiable
+at every point of the closed ball of radius `r` about `ω`, with `‖f'(ω + w) - f'(ω)‖ ≤ g ‖w‖` for
+`‖w‖ ≤ r` and `g` monotone on `[0, r]`. Then `‖f(ω + v) - f(ω) - f'(ω) v‖ ≤ ∫₀^r g` whenever
+`‖v‖ ≤ r`. -/
+theorem norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω : E) {g : ℝ → ℝ} {r : ℝ}
+    (hf : ∀ w, ‖w‖ ≤ r → DifferentiableAt ℝ f (ω + w)) (hg : MonotoneOn g (Icc 0 r))
+    (hgf : ∀ w, ‖w‖ ≤ r → ‖fderiv ℝ f (ω + w) - fderiv ℝ f ω‖ ≤ g ‖w‖) {v : E} (hv : ‖v‖ ≤ r) :
+    ‖f (ω + v) - f ω - fderiv ℝ f ω v‖ ≤ ∫ t in (0 : ℝ)..r, g t := by
+  have hr : 0 ≤ r := (norm_nonneg v).trans hv
+  have hgpos {t : ℝ} (ht : t ∈ Icc 0 r) : 0 ≤ g t :=
+    (by simpa using hgf 0 (by simpa using hr) : 0 ≤ g 0).trans (hg ⟨le_rfl, hr⟩ ht ht.1)
+  have hgi {s : ℝ} (hs : s ∈ Icc 0 r) : IntervalIntegrable g volume 0 s :=
+    (hg.mono fun u (hu : u ∈ uIcc 0 s) ↦ ⟨(le_min le_rfl hs.1).trans hu.1,
+      hu.2.trans (max_le hr hs.2)⟩).intervalIntegrable
+  rcases eq_or_ne v 0 with rfl | hv₀
+  · simpa using intervalIntegral.integral_nonneg hr fun t ht ↦ hgpos ht
+  have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv₀
+  set u := ‖v‖⁻¹ • v
+  have hu : ‖u‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hvpos.ne']
+  have hscale : ‖v‖ • u = v := by rw [smul_smul, mul_inv_cancel₀ hvpos.ne', one_smul]
+  have htu {t : ℝ} (ht : 0 ≤ t) : ‖t • u‖ = t := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg ht, hu, mul_one]
+  -- The remainder along the segment and its derivative.
+  set R : ℝ → F := fun t ↦ f (ω + t • u) - fderiv ℝ f ω (t • u)
+  have hR {t : ℝ} (ht : t ∈ Icc 0 ‖v‖) :
+      HasDerivAt R ((fderiv ℝ f (ω + t • u) - fderiv ℝ f ω) u) t := by
+    have hl : HasDerivAt (fun s : ℝ ↦ s • u) u t := by
+      simpa using (hasDerivAt_id t).smul_const u
+    have h₁ := (hf (t • u) ((htu ht.1).trans_le (ht.2.trans hv))).hasFDerivAt.comp_hasDerivAt t
+      (hl.const_add ω)
+    have h₂ := (fderiv ℝ f ω).hasFDerivAt.comp_hasDerivAt t hl
+    -- `R` is the difference of the two composites.
+    exact (h₁.sub h₂).congr_deriv (by simp)
+  have hbound : ∀ᵐ t, t ∈ Ioo 0 ‖v‖ → ‖deriv R t‖ ≤ g t := Filter.Eventually.of_forall
+    fun t ht ↦ by
+      rw [(hR (Ioo_subset_Icc_self ht)).deriv]
+      calc _ ≤ ‖fderiv ℝ f (ω + t • u) - fderiv ℝ f ω‖ * ‖u‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ g t := by
+          simpa only [hu, mul_one, htu ht.1.le] using
+            hgf (t • u) ((htu ht.1.le).trans_le (ht.2.le.trans hv))
+  have hlin : ‖R ‖v‖ - R 0‖ ≤ ∫ t in (0 : ℝ)..‖v‖, g t :=
+    norm_sub_le_integral_of_norm_deriv_le_of_le hvpos.le
+      (fun _ ht ↦ (hR ht).continuousAt.continuousWithinAt)
+      (fun _ ht ↦ (hR (Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt) hbound
+      (hgi ⟨hvpos.le, hv⟩)
+  have hmono := intervalIntegral.integral_mono_interval (μ := volume) le_rfl hvpos.le hv
+    ((ae_restrict_mem measurableSet_Ioc).mono fun _ ht ↦ hgpos ⟨ht.1.le, ht.2⟩)
+    (hgi ⟨hr, le_rfl⟩)
+  simpa only [R, hscale, zero_smul, add_zero, map_zero, sub_zero, sub_right_comm] using
+    hlin.trans hmono
 
 end TauCeti
