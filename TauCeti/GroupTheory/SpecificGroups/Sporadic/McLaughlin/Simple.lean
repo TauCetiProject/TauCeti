@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Order
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Perfect
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.McLaughlin.Primitive
 public import TauCeti.GroupTheory.Subgroup.NormalGeneration
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Simplicity of the McLaughlin permutation model

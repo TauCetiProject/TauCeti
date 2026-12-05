@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Order
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Perfect
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Primitive
 public import TauCeti.GroupTheory.Subgroup.NormalGeneration
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Simplicity of the Higman--Sims permutation model
