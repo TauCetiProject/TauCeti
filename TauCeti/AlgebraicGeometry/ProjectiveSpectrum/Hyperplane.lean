@@ -336,6 +336,7 @@ private theorem isEffectiveCartier_comap_subschemeι_hyperplaneIdeal_basis {i j 
   refine hI.comap_subschemeι_vanishingIdeal_closure_singleton fun hmem ↦ ?_
   rw [← SetLike.mem_coe, coe_support_hyperplaneIdeal, Set.mem_compl_iff, SetLike.mem_coe,
     Proj.mem_basicOpen, not_not] at hmem
+  -- The homogeneous ideal of `hyperplanePoint b j` is the span of `ιₖ (b j)` by definition.
   have hm : ιₖ (b i) ∈ (Ideal.span {ιₖ (b j)} : Ideal (_root_.SymmetricAlgebra k V)) := hmem
   rw [Ideal.mem_span_singleton, _root_.SymmetricAlgebra.ι_dvd_ι_iff] at hm
   have hi : i ∉ ({j} : Set κ) := hij

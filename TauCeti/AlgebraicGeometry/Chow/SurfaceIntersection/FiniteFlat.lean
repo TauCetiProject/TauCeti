@@ -7,13 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersection
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
-public import TauCeti.AlgebraicGeometry.Scheme.Normal
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectivePlane
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Normal
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
 /-!
 # Intersection numbers under finite flat morphisms, and finite maps to the plane
@@ -26,25 +24,25 @@ of rank `d` over `C ∩ D`, and the surface intersection number of properly meet
 rank over `k` of their intersection
 (`Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι`).
 
-The main application is to finite maps to the projective plane `ℙ² = Proj (Sym V)`, with `V` of
-dimension three. A finite morphism `f : X ⟶ ℙ²` from a normal integral surface is flat, by miracle
-flatness, so it has a constant rank, its degree. Pulling back two distinct lines computes this
-degree as the self-intersection of the pulled-back hyperplane class `h`:
+The main application is to finite flat maps to the projective plane `ℙ² = Proj (Sym V)`, with `V`
+of dimension three. A finite flat morphism `f : X ⟶ ℙ²` has constant rank, its degree. Pulling
+back two distinct lines computes this degree as the self-intersection of the pulled-back
+hyperplane class `h`:
 
 `deg f = (f^* h)²`.
 
-In particular `f` is an isomorphism exactly when `(f^* h)² = 1`. For a double plane, a normal
-surface finite of degree two over `ℙ²`, the pulled-back hyperplane class has square two.
+In particular `f` is an isomorphism exactly when `(f^* h)² = 1`. For a finite morphism from a
+normal integral surface, `AlgebraicGeometry.Scheme.Hom.flat_of_isFinite_to_projectivePlane`
+supplies the flatness hypothesis. Thus on a normal double plane the pulled-back hyperplane class
+has square two.
 
 ## Main declarations
 
 * `Chow.classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of_flat`: a finite
   flat morphism of constant rank `d` multiplies the intersection number of two properly meeting
   effective Cartier divisors by `d`.
-* `AlgebraicGeometry.Scheme.Hom.flat_of_isFinite_to_projectivePlane`: a finite morphism from a
-  normal integral scheme of dimension at least two to `ℙ²` is flat.
-* `Chow.classIntersectionNumber_pullback_twistingSheaf_one_self`: for a finite morphism `f` from a
-  normal integral projective surface to `ℙ²`, `(f^* h)²` is the rank of `f` at every point.
+* `Chow.classIntersectionNumber_pullback_twistingSheaf_one_self`: for a finite flat morphism `f`
+  from a projective scheme to `ℙ²`, `(f^* h)²` is the rank of `f` at every point.
 * `Chow.isIso_iff_classIntersectionNumber_pullback_twistingSheaf_one_self_eq_one`: such an `f` is
   an isomorphism exactly when `(f^* h)² = 1`.
 
@@ -54,8 +52,6 @@ surface finite of degree two over `ℙ²`, the pulled-back hyperplane class has 
   Exercise V.1.1.
 * R. Vakil, *Complex Algebraic Surfaces*, Class 17, §2, for the degree of the map to the plane
   given by a linear system.
-* [The Stacks Project, Lemma 10.128.1, Tag 00R4](https://stacks.math.columbia.edu/tag/00R4)
-  (miracle flatness).
 * Adapted from QPainleve (Apache-2.0),
   [`Chow/ProperIntersection.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Chow/ProperIntersection.lean)
   (`classIntersectionNumber_pullback_of_finite_flat`) and
@@ -133,41 +129,19 @@ variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
 local notation "𝒮" => homogeneousSubmodule k V
 
-/-- The projective plane `Proj (Sym V)`, with `V` of dimension three, has dimension at most two. -/
-private theorem topologicalKrullDim_projectivePlane_le (hV : Module.finrank k V = 3) :
-    topologicalKrullDim (Proj 𝒮) ≤ 2 := by
-  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  have h := topologicalKrullDim_proj_add_one_le_finrank (M := V) k
-  rw [hV] at h
-  exact (ENat.WithBot.add_le_add_natCast_right_iff (c := 1)).mp (h.trans_eq (by norm_num))
-
-/-- **Finite maps from normal surfaces to the plane are flat.** A finite morphism from a normal
-integral scheme of dimension at least two to the projective plane `Proj (Sym V)`, with `V` of
-dimension three, is flat. This is miracle flatness: the plane is regular of dimension two. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.flat_of_isFinite_to_projectivePlane
-    (hV : Module.finrank k V = 3) {X : Scheme.{u}} [IsIntegral X] [IsNormalScheme X]
-    (hX : 2 ≤ topologicalKrullDim X) (f : X ⟶ Proj 𝒮) [IsFinite f] : Flat f := by
-  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  have : IsRegular (Proj 𝒮) := IsRegular.of_smooth (Proj 𝒮 ↘ Spec (.of k))
-  have hdim := topologicalKrullDim_projectivePlane_le hV
-  exact f.flat_of_isFinite_of_topologicalKrullDim_le hdim (hdim.trans hX)
-
-/-- **The degree of a finite map to the plane.** Let `f : X ⟶ ℙ²` be a finite morphism over `k`
-from a normal integral projective scheme of dimension at least two to the projective plane
-`ℙ² = Proj (Sym V)`, with `V` of dimension three. Then the self-intersection of the pullback of
-the hyperplane class `h = [𝒪(1)]` is the rank of `f` at any point `y`: `(f^* h)² = deg f`. -/
+/-- **The degree of a finite flat map to the plane.** Let `f : X ⟶ ℙ²` be a finite flat morphism
+over `k` from a projective scheme to the projective plane `ℙ² = Proj (Sym V)`, with `V` of
+dimension three. Then the self-intersection of the pullback of the hyperplane class `h = [𝒪(1)]`
+is the rank of `f` at any point `y`: `(f^* h)² = deg f`. -/
 theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.finrank k V = 3)
-    {X : Scheme.{u}} [IsIntegral X] [IsNormalScheme X] [X.Over (Spec (.of k))]
-    [X.IsProjectiveOver k] (hX : 2 ≤ topologicalKrullDim X) (f : X ⟶ Proj 𝒮)
-    [f.IsOver (Spec (.of k))] [IsFinite f] (y : Proj 𝒮) :
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k] (f : X ⟶ Proj 𝒮)
+    [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f] (y : Proj 𝒮) :
     classIntersectionNumber k X
         (LineBundleClass.pullback f (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩))
         (LineBundleClass.pullback f (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩)) =
       f.finrank y := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  have := f.flat_of_isFinite_to_projectivePlane hV hX
   -- The rank of `f` is constant on the connected plane.
   have hd (z : Proj 𝒮) : f.finrank z = f.finrank y :=
     f.isLocallyConstant_finrank.apply_eq_of_isPreconnected isPreconnected_univ trivial trivial
@@ -185,30 +159,28 @@ theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.fin
         LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ := by
     rw [mk_toInvertibleSheaf_hyperplaneIdeal hv, lineBundleClass_twistingSheaf_eq_zpow k V,
       zpow_neg, zpow_one, inv_inv]
+  have hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV
   have h := classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of_flat k f hI hJ
-    (hJ.topologicalKrullDim_subscheme_le (d := 1) (topologicalKrullDim_projectivePlane_le hV))
+    (hJ.topologicalKrullDim_subscheme_le (d := 1) hdim)
     (isEffectiveCartier_comap_subschemeι_hyperplaneIdeal k hb) hd
   rw [hh _ (b.ne_zero 0), hh _ (b.ne_zero 1), classIntersectionNumber_twistingSheaf_one_self hV,
     mul_one] at h
   exact h
 
-/-- **Finite maps to the plane of degree one.** A finite morphism over `k` from a normal integral
-projective scheme of dimension at least two to the projective plane `ℙ² = Proj (Sym V)`, with
-`V` of dimension three, is an isomorphism exactly when the pullback of the hyperplane class has
-self-intersection one. -/
+/-- **Finite flat maps to the plane of degree one.** A finite flat morphism over `k` from a
+projective scheme to the projective plane `ℙ² = Proj (Sym V)`, with `V` of dimension three, is an
+isomorphism exactly when the pullback of the hyperplane class has self-intersection one. -/
 theorem isIso_iff_classIntersectionNumber_pullback_twistingSheaf_one_self_eq_one
-    (hV : Module.finrank k V = 3) {X : Scheme.{u}} [IsIntegral X] [IsNormalScheme X]
-    [X.Over (Spec (.of k))] [X.IsProjectiveOver k] (hX : 2 ≤ topologicalKrullDim X)
-    (f : X ⟶ Proj 𝒮) [f.IsOver (Spec (.of k))] [IsFinite f] :
+    (hV : Module.finrank k V = 3) {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
+    (f : X ⟶ Proj 𝒮) [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f] :
     IsIso f ↔ classIntersectionNumber k X
         (LineBundleClass.pullback f (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩))
         (LineBundleClass.pullback f (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩)) =
       1 := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
   have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ hV
-  have := f.flat_of_isFinite_to_projectivePlane hV hX
   rw [f.isIso_iff_finrank_eq_one (genericPoint (Proj 𝒮)),
-    classIntersectionNumber_pullback_twistingSheaf_one_self hV hX f (genericPoint (Proj 𝒮))]
+    classIntersectionNumber_pullback_twistingSheaf_one_self hV f (genericPoint (Proj 𝒮))]
   exact Nat.cast_eq_one.symm
 
 end ProjectivePlane
