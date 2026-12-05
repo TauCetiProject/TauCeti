@@ -24,11 +24,6 @@ namespace TauCeti.HardSphere
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureTheory.MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X]
 
-/-- The free flow keeps every velocity. -/
-theorem freeFlow_snd (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
-    (freeFlow d X N t Z i).2 = (Z i).2 := by
-  rw [freeFlow_apply]
-
 /-- **The free flow preserves total momentum.** -/
 theorem totalMomentum_freeFlow (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     totalMomentum (fun i ↦ (freeFlow d X N t Z i).2) = totalMomentum fun i ↦ (Z i).2 := by

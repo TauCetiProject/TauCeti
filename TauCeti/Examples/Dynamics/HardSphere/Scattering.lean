@@ -105,17 +105,16 @@ theorem scatter_grazing : scatter e₀ (ey, 0) = (ey, 0) :=
 theorem scatter_diag_e₀ (v : EuclideanSpace ℝ (Fin 2)) : scatter e₀ (v, v) = (v, v) :=
   scatter_diag _ v
 
-/-- The separate reflection `(v, w) ↦ (v − 2⟨v, ν⟩ν, w − 2⟨w, ν⟩ν)` of each velocity. -/
-def separateReflection (ν : EuclideanSpace ℝ (Fin 2))
-    (p : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
-    EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
-  (p.1 - (2 * ⟪p.1, ν⟫_ℝ) • ν, p.2 - (2 * ⟪p.2, ν⟫_ℝ) • ν)
+/-- The separate reflection of each velocity in the hyperplane `ν^⊥`, which for a unit `ν` is
+`(v, w) ↦ (v − 2⟨v, ν⟩ν, w − 2⟨w, ν⟩ν)`. -/
+def separateReflection (ν : EuclideanSpace ℝ (Fin 2)) :
+    EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →
+      EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
+  Prod.map (ℝ ∙ ν)ᗮ.reflection (ℝ ∙ ν)ᗮ.reflection
 
 /-- The separate reflection sends `((1, 0), 0)` to `((−1, 0), 0)`. -/
-theorem separateReflection_e₀_zero : separateReflection e₀ (e₀, 0) = (-e₀, 0) := by
-  simp only [separateReflection, inner_e₀_self, inner_zero_left, mul_zero, zero_smul, sub_zero,
-    Prod.mk.injEq, and_true]
-  module
+theorem separateReflection_e₀_zero : separateReflection e₀ (e₀, 0) = (-e₀, 0) :=
+  Prod.ext (Submodule.reflection_orthogonalComplement_singleton_eq_neg e₀) (map_zero _)
 
 /-- **Non-example: separate reflection.** It preserves the kinetic energy of `((1, 0), 0)` but
 changes its total momentum from `(1, 0)` to `(−1, 0)`. -/
