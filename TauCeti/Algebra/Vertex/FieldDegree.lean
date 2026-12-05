@@ -66,31 +66,31 @@ theorem HasWeight.map_mem {G : ℤ → Submodule R V} {d q : ℤ} {A : VertexOpe
 theorem hasWeight_zero (G : ℤ → Submodule R V) (d : ℤ) :
     HasWeight G d (0 : VertexOperator R V) := by
   intro n
-  simpa only [map_zero] using LinearMap.isHomogeneous_zero G G (d - n - 1)
+  simpa only [map_zero, Pi.zero_apply] using LinearMap.isHomogeneous_zero G G (d - n - 1)
 
 /-- Addition preserves field weight. -/
 theorem HasWeight.add {G : ℤ → Submodule R V} {d : ℤ} {A B : VertexOperator R V}
     (hA : HasWeight G d A) (hB : HasWeight G d B) : HasWeight G d (A + B) := by
   intro n
-  simpa only [map_add] using (hA n).add (hB n)
+  simpa only [map_add, Pi.add_apply] using (hA n).add (hB n)
 
 /-- Negation preserves field weight. -/
 theorem HasWeight.neg {G : ℤ → Submodule R V} {d : ℤ} {A : VertexOperator R V}
     (hA : HasWeight G d A) : HasWeight G d (-A) := by
   intro n
-  simpa only [map_neg] using (hA n).neg
+  simpa only [map_neg, Pi.neg_apply] using (hA n).neg
 
 /-- Subtraction preserves field weight. -/
 theorem HasWeight.sub {G : ℤ → Submodule R V} {d : ℤ} {A B : VertexOperator R V}
     (hA : HasWeight G d A) (hB : HasWeight G d B) : HasWeight G d (A - B) := by
   intro n
-  simpa only [map_sub] using (hA n).sub (hB n)
+  simpa only [map_sub, Pi.sub_apply] using (hA n).sub (hB n)
 
 /-- Scalar multiplication preserves field weight. -/
 theorem HasWeight.smul {G : ℤ → Submodule R V} {d : ℤ} {A : VertexOperator R V}
     (hA : HasWeight G d A) (r : R) : HasWeight G d (r • A) := by
   intro n
-  simpa only [map_smul] using (hA n).smul r
+  simpa only [map_smul, Pi.smul_apply] using (hA n).smul r
 
 /-- The n-th product of fields of weights a and b has weight a + b - n - 1. -/
 theorem HasWeight.nthProduct (G : ℤ → Submodule R V) {a b : ℤ} {A B : VertexOperator R V}
@@ -110,13 +110,13 @@ theorem HasWeight.nthProduct (G : ℤ → Submodule R V) {a b : ℤ} {A B : Vert
   have hBA : ((B[[n + m - i]]).comp (A[[i]])).IsHomogeneous G G
       (a + b - n - m - 2) := by
     convert (hB (n + m - i)).comp (hA i) using 1 <;> omega
-  have h := (((hAB.sub (hBA.smul (Int.negOnePow n : ℤ))).smul (n.choose i)).smul
-    (Int.negOnePow i : ℤ)).map_mem hv
+  have h := (((hAB.sub (hBA.smul ((Int.negOnePow n : ℤ) : R))).smul
+    (Ring.choose n i : R)).smul (((-1 : ℤ) ^ i) : R)).map_mem hv
   simpa only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply,
-    Units.smul_def, show q + (a + b - n - m - 2) = q + (a + b - n - 1) - m - 1 by omega] using h
+    Units.smul_def, Int.cast_smul_eq_zsmul R, show q + (a + b - n - m - 2) = q + (a + b - n - 1) - m - 1 by omega] using h
 
 /-- The identity field has weight zero. -/
-theorem hasWeight_idField (G : ℤ → Submodule R V) : HasWeight G 0 (idField R V) := by
+theorem hasWeight_idField (G : ℤ → Submodule R V) : HasWeight G 0 (idField (R := R) (V := V)) := by
   intro n
   rw [ncoeff_idField]
   split_ifs with hn
