@@ -458,13 +458,12 @@ theorem affinePoint_induction {R₀ : Type u} [CommRing R₀] [Algebra R₀ R]
     (toSchemeHom : ∀ (A : Type u) [CommRing A] [Algebra R A] [Algebra R₀ A]
       [IsScalarTower R₀ R A] (N : G(k, A ⊗[R] M; A)), motive (toSchemeHom N))
     {B : CommRingCat.{u}} (a : Spec B ⟶ scheme R M k) : motive a := by
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (a ≫ toSpec R M k)
-  let _ : Algebra R B := φ.hom.toAlgebra
-  let _ : Algebra R₀ B := (φ.hom.comp (algebraMap R₀ R)).toAlgebra
-  have : IsScalarTower R₀ R B := .of_algebraMap_eq' rfl
-  obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq (A := B) a
-    (hφ.symm.trans (by rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]))
-  exact toSchemeHom B N
+  induction a using Scheme.affinePointOver_induction (toSpec R M k) with
+  | over A a ha =>
+    let _ : Algebra R₀ A := ((algebraMap R A).comp (algebraMap R₀ R)).toAlgebra
+    have : IsScalarTower R₀ R A := .of_algebraMap_eq' rfl
+    obtain ⟨N, rfl⟩ := exists_toSchemeHom_eq a ha
+    exact toSchemeHom A N
 
 end ToSchemeHom
 
