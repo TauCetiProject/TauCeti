@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Instances.Matrix
@@ -129,6 +128,11 @@ variable {ϱ : ℕ} {κ : Type*}
 def besselOmegaOfFreeCoords (c : BesselFreeCoords ϱ κ) : Matrix κ (Fin ϱ) ℂ :=
   of fun i a ↦ star (c.1 a i)
 
+/-- The entries of `TauCeti.besselOmegaOfFreeCoords c`. -/
+@[simp] theorem besselOmegaOfFreeCoords_apply (c : BesselFreeCoords ϱ κ) (i : κ) (a : Fin ϱ) :
+    besselOmegaOfFreeCoords c i a = star (c.1 a i) :=
+  (rfl)
+
 /-- The coordinates `ω` depend continuously on the free coordinates. -/
 @[fun_prop]
 theorem continuous_besselOmegaOfFreeCoords :
@@ -156,6 +160,16 @@ noncomputable def besselMuOfFreeCoords (c : BesselFreeCoords ϱ κ) : Matrix (Fi
       ((besselOmegaOfFreeCoords c)ᴴ * besselOmegaOfFreeCoords c) a b + star (c.2.1 ⟨(b, a), h⟩)
     else ((besselOmegaOfFreeCoords c)ᴴ * besselOmegaOfFreeCoords c) a a / 2 - Complex.I * c.2.2 a
 
+/-- The entries of `TauCeti.besselMuOfFreeCoords c`. -/
+theorem besselMuOfFreeCoords_apply (c : BesselFreeCoords ϱ κ) (a b : Fin ϱ) :
+    besselMuOfFreeCoords c a b =
+      if h : a < b then -c.2.1 ⟨(a, b), h⟩
+      else if h : b < a then
+        ((besselOmegaOfFreeCoords c)ᴴ * besselOmegaOfFreeCoords c) a b + star (c.2.1 ⟨(b, a), h⟩)
+      else
+        ((besselOmegaOfFreeCoords c)ᴴ * besselOmegaOfFreeCoords c) a a / 2 - Complex.I * c.2.2 a :=
+  (rfl)
+
 /-- The coordinates `μ` depend continuously on the free coordinates. -/
 @[fun_prop]
 theorem continuous_besselMuOfFreeCoords :
@@ -176,6 +190,7 @@ theorem besselMuOfFreeCoords_add_conjTranspose (c : BesselFreeCoords ϱ κ) :
   · simp [besselMuOfFreeCoords, h, h.not_gt]
 
 /-- The free entries of the Eichler matrix attached to free coordinates `c` are `c`. -/
+@[simp]
 theorem besselFreeEntries_besselEichler_besselOmegaOfFreeCoords_besselMuOfFreeCoords [DecidableEq κ]
     (c : BesselFreeCoords ϱ κ) :
     besselFreeEntries (besselEichler (besselOmegaOfFreeCoords c) (besselMuOfFreeCoords c)) = c := by
@@ -187,7 +202,7 @@ theorem besselFreeEntries_besselEichler_besselOmegaOfFreeCoords_besselMuOfFreeCo
       Complex.conj_eq_iff_im.1 (hW a a)]
 
 /-- For `μ + μᴴ = ωᴴ ω`, the free entries of the Eichler matrix of `(ω, μ)` give back `μ`. -/
-theorem besselMuOfFreeCoords_besselFreeEntries_besselEichler [DecidableEq κ]
+@[simp] theorem besselMuOfFreeCoords_besselFreeEntries_besselEichler [DecidableEq κ]
     {ω : Matrix κ (Fin ϱ) ℂ} {μ : Matrix (Fin ϱ) (Fin ϱ) ℂ} (h : μ + μᴴ = ωᴴ * ω) :
     besselMuOfFreeCoords (besselFreeEntries (besselEichler ω μ)) = μ := by
   ext a b
@@ -275,6 +290,16 @@ noncomputable def besselU0FreeEntriesHomeomorph {N : ℂ} (hN : N ≠ 0) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
   besselFreeEntries_eq_symm_besselU0Equiv (mul_right_injective₀ hN) u
 
+/-- The inverse of `TauCeti.besselU0FreeEntriesHomeomorph` sends free coordinates `c` to the
+Eichler matrix of `(TauCeti.besselOmegaOfFreeCoords c, TauCeti.besselMuOfFreeCoords c)`. -/
+@[simp] theorem besselU0FreeEntriesHomeomorph_symm_apply {N : ℂ} (hN : N ≠ 0)
+    (c : BesselFreeCoords ϱ κ) :
+    (besselU0FreeEntriesHomeomorph (κ := κ) hN).symm c =
+      besselEichlerU0 N (besselMuOfFreeCoords_add_conjTranspose c) := by
+  change (besselU0EquivEichlerParams _).symm (besselFreeCoordsEquivEichlerParams c) = _
+  rw [besselU0EquivEichlerParams_symm_apply]
+  rfl
+
 /-- **The free entries are injective on `U⁰`**, for the split form of `diag(1_κ, -N)` with
 `N ≠ 0`. -/
 theorem injective_besselFreeEntries {N : ℂ} (hN : N ≠ 0) :
@@ -292,6 +317,13 @@ noncomputable def besselU0Volume (N : ℂ) [MeasurableSpace (besselU0 ϱ (middle
   volume.comap fun u ↦
     besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
 
+/-- The defining equation of `TauCeti.besselU0Volume`. -/
+theorem besselU0Volume_def (N : ℂ) [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))] :
+    besselU0Volume ϱ κ N = volume.comap fun u : besselU0 ϱ (middleGram (κ := κ) N) ↦
+      besselFreeEntries
+        ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+  (rfl)
+
 /-- **The free entries carry `μ⁰` to Lebesgue measure**, for the split form of `diag(1_κ, -N)` with
 `N ≠ 0`. -/
 theorem measurePreserving_besselFreeEntries_besselU0Volume {N : ℂ} (hN : N ≠ 0)
@@ -305,6 +337,6 @@ theorem measurePreserving_besselFreeEntries_besselU0Volume {N : ℂ} (hN : N ≠
   have he := (besselU0FreeEntriesHomeomorph (ϱ := ϱ) (κ := κ) hN).measurableEmbedding
   have hr := (besselU0FreeEntriesHomeomorph (ϱ := ϱ) (κ := κ) hN).range_coe
   rw [hf] at he hr
-  exact ⟨he.measurable, by rw [besselU0Volume, he.map_comap, hr, Measure.restrict_univ]⟩
+  exact ⟨he.measurable, by rw [besselU0Volume_def, he.map_comap, hr, Measure.restrict_univ]⟩
 
 end TauCeti

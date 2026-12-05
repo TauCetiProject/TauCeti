@@ -333,11 +333,21 @@ theorem besselEichler_neg_mul_besselEichler (ω : Matrix κ (Fin ϱ) R)
 
 end Ring
 
+/-- The inverse of the Eichler matrix of `(ω, μ)` is the Eichler matrix of `(-ω, ωᴴ ω - μ)`. -/
+@[simp] theorem inv_besselEichler [CommRing R] [StarAddMonoid R] [Fintype κ]
+    (ω : Matrix κ (Fin ϱ) R) (μ : Matrix (Fin ϱ) (Fin ϱ) R) :
+    (besselEichler ω μ)⁻¹ = besselEichler (-ω) (ωᴴ * ω - μ) :=
+  inv_eq_right_inv (besselEichler_mul_besselEichler_neg ω μ)
+
 end Matrix
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+variable {R : Type*} {ϱ : ℕ} {κ : Type*} [Fintype κ]
+
+section Ring
+
+variable [Ring R] [StarAddMonoid R]
 
 variable (R ϱ κ) in
 /-- The pairs `(ω, μ)` with `μ + μᴴ = ωᴴ ω`: the coordinates of the elements of `U⁰`. -/
@@ -348,7 +358,10 @@ def besselEichlerParams : Set (Matrix κ (Fin ϱ) R × Matrix (Fin ϱ) (Fin ϱ) 
     p ∈ besselEichlerParams R ϱ κ ↔ p.2 + p.2ᴴ = p.1ᴴ * p.1 :=
   (Iff.rfl)
 
-variable [DecidableEq κ] {ω : Matrix κ (Fin ϱ) R} {μ : Matrix (Fin ϱ) (Fin ϱ) R}
+end Ring
+
+variable [CommRing R] [StarRing R] [DecidableEq κ] {ω : Matrix κ (Fin ϱ) R}
+  {μ : Matrix (Fin ϱ) (Fin ϱ) R}
 
 /-- **The Eichler matrix of `(ω, μ)` is an isometry of the split form** of `diag(1_κ, -N)` when
 `μ + μᴴ = ωᴴ ω`, whatever `N`. -/
