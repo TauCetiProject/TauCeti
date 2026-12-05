@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.LinearAlgebra.Projection.Centralizer
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 import TauCeti.LinearAlgebra.End.Basic
@@ -40,6 +41,23 @@ identity.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
+* `Module.End.range_halfOneAdd_of_involutive`, `Module.End.ker_halfOneAdd`,
+  `Module.End.centralizer_halfOneAdd`: `½ (1 + g)` has range the `1`-eigenspace and kernel the
+  `-1`-eigenspace of `g`, and commutes with the same endomorphisms as `g`.
+* `Module.End.finrank_centralizer_of_involutive`,
+  `Module.End.finrank_centralizer_inf_ker_trace_of_involutive`: **the centralizer of an
+  involution.** If the `±1`-eigenspaces of an involution `g` of a finite-dimensional vector space
+  have dimensions `a` and `b`, the endomorphisms commuting with `g` form a space of dimension
+  `a ^ 2 + b ^ 2`, and those of trace zero a space of dimension `a ^ 2 + b ^ 2 - 1`.
+
+The last two are the archimedean local counts of Galois deformation theory: for a Galois
+representation `V` of a number field and a real place with complex conjugation `c`, they compute
+`h⁰(⟨c⟩, ad V)` and `h⁰(⟨c⟩, ad⁰ V)`.
+
+## References
+
+* F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent. Math.
+  211 (2018), §8.4.
 -/
 
 public section
@@ -163,5 +181,62 @@ theorem exists_apply_eq_one_and_apply_eq_neg_of_involutive {K : Type*} [Field K]
     smul_eq_mul, invOf_eq_inv]
   field_simp
   ring
+
+section Centralizer
+
+variable {k Y : Type*} [CommRing k] [Invertible (2 : k)] [AddCommGroup Y] [Module k Y]
+  {g : Module.End k Y}
+
+/-- The range of `½ (1 + g)` is the `1`-eigenspace of the involution `g`. -/
+theorem range_halfOneAdd_of_involutive (hg : Function.Involutive g) :
+    LinearMap.range (halfOneAdd k g) = g.eigenspace 1 := by
+  ext y
+  rw [LinearMap.IsIdempotentElem.mem_range_iff
+      (isIdempotentElem_halfOneAdd k (LinearMap.ext fun y ↦ hg y)), mem_eigenspace_iff, one_smul,
+    ← Module.End.smul_def, halfOneAdd_smul_eq_self_iff, Module.End.smul_def]
+
+/-- The kernel of `½ (1 + g)` is the `-1`-eigenspace of `g`. -/
+theorem ker_halfOneAdd : LinearMap.ker (halfOneAdd k g) = g.eigenspace (-1) := by
+  ext y
+  rw [LinearMap.mem_ker, mem_eigenspace_iff, neg_one_smul, ← Module.End.smul_def,
+    halfOneAdd_smul_eq_zero_iff, Module.End.smul_def]
+
+/-- An endomorphism commutes with `½ (1 + g)` exactly when it commutes with `g`. -/
+theorem centralizer_halfOneAdd :
+    Subalgebra.centralizer k {halfOneAdd k g} = Subalgebra.centralizer k {g} := by
+  ext T
+  simp only [Subalgebra.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
+  refine ⟨fun h ↦ ?_, fun h ↦ commute_halfOneAdd k h⟩
+  have h' : Commute (halfOneAdd k g - halfOneAdd k (-g)) T :=
+    Commute.sub_left h (by rw [halfOneAdd_neg_eq_one_sub]; exact (Commute.one_left T).sub_left h)
+  rwa [halfOneAdd_sub_halfOneAdd_neg] at h'
+
+variable {K V : Type*} [Field K] [Invertible (2 : K)] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {g : Module.End K V}
+
+/-- **The centralizer of an involution.** If the `1`- and `-1`-eigenspaces of an involution `g`
+of a finite-dimensional vector space over a field of characteristic not `2` have dimensions `a`
+and `b`, the endomorphisms commuting with `g` form a space of dimension `a ^ 2 + b ^ 2`. -/
+theorem finrank_centralizer_of_involutive (hg : Function.Involutive g) :
+    finrank K (Subalgebra.centralizer K {g}) =
+      finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 := by
+  rw [← centralizer_halfOneAdd (k := K), ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
+  exact LinearMap.IsIdempotentElem.finrank_centralizer
+    (isIdempotentElem_halfOneAdd K (LinearMap.ext fun y ↦ hg y))
+
+/-- **The trace-zero centralizer of an involution.** If the `1`- and `-1`-eigenspaces of an
+involution `g` of a finite-dimensional vector space over a field of characteristic not `2` have
+dimensions `a` and `b`, the endomorphisms of trace zero commuting with `g` form a space of
+dimension `a ^ 2 + b ^ 2 - 1`. For a Galois representation and a complex conjugation `g` this is
+`h⁰(⟨g⟩, ad⁰)`. On the zero space both sides vanish. -/
+theorem finrank_centralizer_inf_ker_trace_of_involutive (hg : Function.Involutive g) :
+    finrank K ↥(Subalgebra.toSubmodule (Subalgebra.centralizer K {g}) ⊓
+        LinearMap.ker (LinearMap.trace K V)) =
+      finrank K (g.eigenspace 1) ^ 2 + finrank K (g.eigenspace (-1)) ^ 2 - 1 := by
+  rw [← centralizer_halfOneAdd (k := K), ← range_halfOneAdd_of_involutive hg, ← ker_halfOneAdd]
+  exact LinearMap.IsIdempotentElem.finrank_centralizer_inf_ker_trace
+    (isIdempotentElem_halfOneAdd K (LinearMap.ext fun y ↦ hg y))
+
+end Centralizer
 
 end Module.End

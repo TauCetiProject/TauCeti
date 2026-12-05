@@ -35,6 +35,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
   the trace of a product of endomorphisms is invariant under cyclic rotation of the factors.
 * `LinearMap.trace_list_ofFn_prod_orbit_eq_of_orbitRel`: the trace of the ordered product of
   `f` along a `⟨σ⟩`-orbit does not depend on the starting point of the orbit.
+* `LinearMap.trace_surjective`: the trace is surjective on a nontrivial free module of finite
+  rank.
 * `LinearMap.eq_trace_smul_one_of_finrank_eq_one`: on a free module of rank one, an
   endomorphism is its trace times the identity.
 * `LinearMap.trace_eq_sum_of_range_le_of_apply_single_eq`: the trace of an endomorphism whose
@@ -114,6 +116,15 @@ theorem trace_list_ofFn_prod_orbit_eq_of_orbitRel {ι : Type*} [Finite ι] (σ :
 end LinearMap
 
 namespace LinearMap
+
+/-- **The trace is surjective on a nontrivial free module of finite rank**: `r` is the trace of
+`x ↦ φ x • r • v` for a basis vector `v` with coordinate form `φ`. -/
+theorem trace_surjective {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] [Nontrivial M] :
+    Function.Surjective (LinearMap.trace R M) := fun r ↦ by
+  let b := Module.Free.chooseBasis R M
+  obtain ⟨i⟩ := b.index_nonempty
+  exact ⟨(b.coord i).smulRight (r • b i), by simp⟩
 
 /-- On a free module of rank one, an endomorphism is its trace times the identity. -/
 theorem eq_trace_smul_one_of_finrank_eq_one {R V : Type*} [CommSemiring R]
