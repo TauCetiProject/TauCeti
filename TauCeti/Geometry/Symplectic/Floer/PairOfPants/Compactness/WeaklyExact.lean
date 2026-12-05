@@ -166,12 +166,11 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_of_recentered_of_isWeaklyEx
   -- A bubbling point `z` would carry a bubble of area at least the quantum `κ(p₀, z) > 0` and at
   -- most the mass lost at `z`, but a bubble of finite area has area zero in a weakly exact
   -- manifold.
-  have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
-    obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW (hJt (p₀, z) (hCW ⟨hp₀, hZS hz⟩))
-      (hJ₀ p₀ hp₀ z (hZS hz)) (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne,
-      nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ p₀ hp₀ z (hZS hz)).not_ge hκw
+  have hZ : Z = ∅ := hω.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact hωW
+    (fun z hz ↦ hJt (p₀, z) (hCW ⟨hp₀, hZS hz⟩)) (fun z hz ↦ hJ₀ p₀ hp₀ z (hZS hz))
+    (fun z hz ↦ hκ p₀ hp₀ z (hZS hz)) fun z hz ↦ by
+      obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
+      exact ⟨w, hw.of_le (by simp), hwhol, hκw, (hwm.trans_lt ENNReal.ofReal_lt_top).ne⟩
   subst hZ
   simp only [Finset.coe_empty, sdiff_empty] at hbd hv hconv hpt hdconv hvfl hint_v
   simp only [Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hvE

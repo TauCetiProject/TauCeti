@@ -29,8 +29,11 @@ Floer solutions blow up, rescaling produces a nonconstant plane of this kind, ho
 structure frozen at the bubbling point, whose area is finite and at least a positive quantum. In the
 form in which the compactness theorems produce them, such a plane has area zero
 (`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`). So in a closed
-weakly exact manifold no bubbling occurs, which is the input of compactness up to breaking there,
-for Floer cylinders, pairs of pants and PSS planes.
+weakly exact manifold no bubbling occurs
+(`IsNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact`, in the namespace
+`TauCeti.SmoothTwoForm`), which is the input of compactness up to breaking there, for Floer
+cylinders, pairs of pants, PSS planes and the families of Floer data behind the identities of the
+pair-of-pants product.
 
 The plane extends across the point at infinity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`),
@@ -209,5 +212,34 @@ theorem IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact (hω : ω.IsN
     rw [mfderiv_const]
     exact zero_apply v
   simp only [hd, SmoothBundleForm.eval₂_self, ENNReal.ofReal_zero, lintegral_zero]
+
+/-- **No bubbling points in a closed weakly exact manifold.** Let `ω` be a nondegenerate two-form
+on a closed manifold `M` that is weakly exact, and let `Z` be a finite set of points, each `z ∈ Z`
+with structures `J z` on the tangent spaces of `M`, tamed by `ω`, which are those of a smooth almost
+complex structure, and a quantum `κ z > 0`. If every `z ∈ Z` carries a `C¹` plane `w`, solving the
+Cauchy–Riemann equation `∂ₜw = J z (w) ∂ₛw`, whose area `∫⁻ ω(∂ₛw, ∂ₜw)` is finite and at least
+`κ z`, then `Z` is empty. This is the form in which the Gromov–Floer compactness theorems with
+bubbles produce their bubbling points, so in `M` they produce none. -/
+theorem IsNondegenerate.eq_empty_of_forall_exists_lintegral_eval₂_le_of_isWeaklyExact
+    (hω : ω.IsNondegenerate) (hW : IsWeaklyExact ω.val) {Y : Type*} {Z : Finset Y}
+    {J : Y → (x : M) → AlmostComplexStructure (TangentSpace I x)} {κ : Y → ℝ}
+    (hJt : ∀ z ∈ Z, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJ₀ : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (hκ : ∀ z ∈ Z, 0 < κ z)
+    (hbub : ∀ z ∈ Z, ∃ w : ℝ × ℝ → M, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 w ∧
+      (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+        J z (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
+      ENNReal.ofReal (κ z) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
+      ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≠ ⊤) :
+    Z = ∅ :=
+  Finset.eq_empty_of_forall_notMem fun z hz ↦ by
+    obtain ⟨w, hw, hwhol, hκw, hfin⟩ := hbub z hz
+    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z hz) (hJ₀ z hz) hw hwhol hfin,
+      nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
+    exact (hκ z hz).not_ge hκw
 
 end TauCeti.SmoothTwoForm
