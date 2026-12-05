@@ -15,7 +15,6 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.Basic
-import TauCeti.MeasureTheory.Function.L1Space.SigmaFinite
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
 /-!
@@ -423,14 +422,12 @@ theorem exp_card_mul_integral_empiricalMeasureOfFintype {x : κ → α} {f : α 
     mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero), one_mul, Real.exp_sum]
 
 /-- If `exp ∘ f` is integrable, the exponential of `card κ` times the empirical average of `f` is
-integrable for the product measure `μ ^ κ`. -/
-theorem integrable_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure α}
+integrable for the product measure `μ ^ κ`, for a σ-finite measure `μ`. -/
+theorem integrable_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure α} [SigmaFinite μ]
     {f : α → ℝ} (hf : StronglyMeasurable f) (hexp : Integrable (fun y ↦ Real.exp (f y)) μ) :
     Integrable (fun x : κ → α ↦
       Real.exp (Fintype.card κ * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)))
       (Measure.pi fun _ ↦ μ) := by
-  have : SigmaFinite μ :=
-    hexp.sigmaFinite_of_ae_ne_zero (.of_forall fun y ↦ (Real.exp_pos (f y)).ne')
   simp_rw [exp_card_mul_integral_empiricalMeasureOfFintype hf]
   exact .fintype_prod fun _ ↦ hexp
 
