@@ -93,7 +93,9 @@ instance epi_resolvedSectionEvaluation : Epi (L.resolvedSectionEvaluation s) := 
 
 /-- The resolved evaluation followed by the inclusion into the pullback of `L` is the
 evaluation of the pulled-back sections. -/
-@[reassoc]
+-- Only the unassociated form is `simp`: the `simpNF` linter finds that the left-hand side of the
+-- `_assoc` form already simplifies with this lemma and `Opens.map_top`.
+@[simp, reassoc]
 theorem resolvedSectionEvaluation_resolvedLineBundleι :
     L.resolvedSectionEvaluation s ≫ L.resolvedLineBundleι s =
       ((InvertibleSheaf.pullback (L.baseIdeal s).blowupToBase).obj L).obj.sectionEvaluation
@@ -105,13 +107,20 @@ theorem resolvedSectionEvaluation_resolvedLineBundleι :
   let E := (L.baseIdeal s).comap (L.baseIdeal s).blowupToBase
   -- Cancel the identification of the resolved line bundle, then move the transport into the
   -- inclusion of the exceptional ideal.
-  have hι : eqToHom (congrArg (·.sheaf) h) ▷ M.obj ≫ E.sheafιUnit ▷ M.obj ≫ (λ_ M.obj).hom =
+  have hι : (eqToHom (congrArg (·.sheaf) h) ▷ M.obj ≫ (L.resolvedLineBundleIso s).inv) ≫
+      (L.resolvedLineBundleIso s).hom ≫ E.sheafιUnit ▷ M.obj ≫ (λ_ M.obj).hom =
       (M.dualEvaluation ev).imageIdealSheaf.sheafιUnit ▷ M.obj ≫ (λ_ M.obj).hom := by
-    rw [← comp_whiskerRight_assoc, Scheme.IdealSheafData.eqToHom_sheafιUnit h]
-  exact (Category.assoc _ _ _).trans ((congrArg (M.toImageIdealSheafTensor ev ≫ ·)
-    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
-      ((L.resolvedLineBundleIso s).inv_hom_id_assoc _)))).trans
-    ((congrArg (M.toImageIdealSheafTensor ev ≫ ·) hι).trans (M.toImageIdealSheafTensor_comp ev)))
+    rw [Category.assoc, Iso.inv_hom_id_assoc, ← comp_whiskerRight_assoc,
+      Scheme.IdealSheafData.eqToHom_sheafιUnit h]
+  -- Unfolding both definitions, the composite is `q ≫ (g ≫ e⁻¹) ≫ e ≫ ι ▷ M ≫ λ`, where `q` is
+  -- the factorization of `ev` through `J ⊗ M`.
+  have hassoc : L.resolvedSectionEvaluation s ≫ L.resolvedLineBundleι s =
+      M.toImageIdealSheafTensor ev ≫ (eqToHom (congrArg (·.sheaf) h) ▷ M.obj ≫
+        (L.resolvedLineBundleIso s).inv) ≫ (L.resolvedLineBundleIso s).hom ≫
+        E.sheafιUnit ▷ M.obj ≫ (λ_ M.obj).hom :=
+    Category.assoc _ _ _
+  rw [hassoc, hι]
+  exact M.toImageIdealSheafTensor_comp ev
 
 /-- The resolved family of sections of the resolved line bundle. -/
 def resolvedSections (i : ι) : Γ((L.resolvedLineBundle s).obj, ⊤) :=

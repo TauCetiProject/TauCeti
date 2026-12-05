@@ -262,10 +262,15 @@ theorem imageIdealSheaf_eq_iSup_of_isColimit
       ((ιF i ≫ φ).imageIdealSheaf_le_iff J).mp (le_iSup (fun j ↦ (ιF j ≫ φ).imageIdealSheaf) i)
     refine (φ.imageIdealSheaf_le_iff J).mpr ⟨Limits.Cofan.IsColimit.desc h ψ, ?_⟩
     refine Limits.Cofan.IsColimit.hom_ext h _ _ fun i ↦ ?_
-    exact (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ J.sheafι) (Limits.Cofan.IsColimit.fac h ψ i)).trans (hψ i))
-  · exact (ιF i ≫ φ).imageIdealSheaf_le_of_factor _ (ιF i ≫ φ.toImageIdealSheaf)
-      ((Category.assoc _ _ _).trans (congrArg (ιF i ≫ ·) φ.toImageIdealSheaf_ι))
+    -- The unit module is wrapped in `show`, which `rw` and `simp` do not match through.
+    calc ιF i ≫ Limits.Cofan.IsColimit.desc h ψ ≫ J.sheafι
+        = (ιF i ≫ Limits.Cofan.IsColimit.desc h ψ) ≫ J.sheafι := (Category.assoc _ _ _).symm
+      _ = ψ i ≫ J.sheafι := congrArg (· ≫ J.sheafι) (Limits.Cofan.IsColimit.fac h ψ i)
+      _ = ιF i ≫ φ := hψ i
+  · refine (ιF i ≫ φ).imageIdealSheaf_le_of_factor _ (ιF i ≫ φ.toImageIdealSheaf) ?_
+    calc (ιF i ≫ φ.toImageIdealSheaf) ≫ φ.imageIdealSheaf.sheafι
+        = ιF i ≫ φ.toImageIdealSheaf ≫ φ.imageIdealSheaf.sheafι := Category.assoc _ _ _
+      _ = ιF i ≫ φ := congrArg (ιF i ≫ ·) φ.toImageIdealSheaf_ι
 
 /-- A morphism to the structure sheaf is an epimorphism exactly when its image ideal is the
 unit ideal. -/
@@ -277,8 +282,9 @@ theorem imageIdealSheaf_eq_top_iff
     refine Hom.epi_of_surjective_on_affineOpens φ fun U hU s ↦ ?_
     have hs : s ∈ φ.imageIdealSheaf.ideal ⟨U, hU⟩ := by
       rw [h, IdealSheafData.ideal_top]
-      trivial
-    exact hs
+      exact Submodule.mem_top (R := Γ(X, U)) (M := Γ(X, U))
+    rw [imageIdealSheaf_ideal] at hs
+    exact (mem_imageIdeal φ).mp hs
   · intro _
     let ι : φ.imageIdealSheaf.sheaf ⟶
         (show X.Modules from SheafOfModules.unit X.ringCatSheaf) := φ.imageIdealSheaf.sheafι

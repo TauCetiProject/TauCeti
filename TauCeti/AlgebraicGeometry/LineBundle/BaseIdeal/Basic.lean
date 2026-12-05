@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
@@ -126,10 +127,9 @@ theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = �
   have he : e 0 = 0 :=
     (congrArg L.obj.unitHomEquivTop (dualHomUnitEquiv_zero L.obj)).trans
       (unitHomEquivTop_zero L.obj)
-  have hs : e.symm s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) := rfl
-  rw [← hs]
-  exact ⟨fun h ↦ (e.apply_symm_apply s).symm.trans ((congrArg e h).trans he),
-    fun h ↦ e.injective ((e.apply_symm_apply s).trans (h.trans he.symm))⟩
+  have hs : e.symm s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) :=
+    Equiv.symm_trans_apply _ _ s
+  rw [← hs, e.symm_apply_eq, he]
 
 /-- At each point, the support of the zero ideal sheaf detects vanishing in the residue
 field. -/
@@ -190,6 +190,9 @@ theorem zeroIdealSheaf_eq_imageIdealSheaf_dualEvaluation (s : Γ(L.obj, ⊤)) :
     L.zeroIdealSheaf s =
       (L.dualEvaluation (F := 𝟙_ X.Modules) (L.obj.unitHomEquivTop.symm s)).imageIdealSheaf := by
   let t : 𝟙_ X.Modules ⟶ L.obj := L.obj.unitHomEquivTop.symm s
+  -- `unitHomEquivTop` gives a morphism out of `SheafOfModules.unit`, but
+  -- `dualHomUnitEquiv_symm_apply` is stated for the monoidal unit `𝟙_ X.Modules`; `change`
+  -- unfolds `zeroIdealSheaf` and retypes the section's morphism `t` so that the rewrite applies.
   change ((dualHomUnitEquiv L.obj).symm t).imageIdealSheaf = (L.dualEvaluation t).imageIdealSheaf
   rw [dualHomUnitEquiv_symm_apply]
   exact Hom.imageIdealSheaf_comp_iso (L.dualEvaluation t) (λ_ _).symm
@@ -254,10 +257,9 @@ theorem toImageIdealSheafTensor_comp (ev : F ⟶ L.obj) :
     rw [dualEvaluation, he, comp_whiskerRight, Category.assoc]
     congr 1
     monoidal
-  have h : q ≫ J.sheafιUnit ▷ L.obj = ev ≫ (λ_ L.obj).inv :=
-    (tensorRightHomEquivOfIso (β_ D L.obj ≪≫ e) e F (𝟙_ X.Modules)).injective
-      ((tensorRightHomEquivOfIso_apply _ _ _).trans
-        (h₁.trans (h₂.symm.trans (tensorRightHomEquivOfIso_apply _ _ _).symm)))
+  have h : q ≫ J.sheafιUnit ▷ L.obj = ev ≫ (λ_ L.obj).inv := by
+    apply (tensorRightHomEquivOfIso (β_ D L.obj ≪≫ e) e F (𝟙_ X.Modules)).injective
+    rw [tensorRightHomEquivOfIso_apply, tensorRightHomEquivOfIso_apply, h₁, h₂]
   rw [← Category.assoc, h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- The factorization of `ev` through `J ⊗ L` is an epimorphism. -/
@@ -281,10 +283,13 @@ theorem baseIdeal_eq_imageIdealSheaf_dualEvaluation {ι : Type u} (s : ι → Γ
   let F : X.Modules := SheafOfModules.free (R := X.ringCatSheaf) ι
   have hfree : IsColimit (Cofan.mk F fun i ↦ SheafOfModules.ιFree i) :=
     SheafOfModules.isColimitFreeCofan ι
-  have hqc (_ : ι) : ((tensorRight D).obj (𝟙_ X.Modules)).IsQuasicoherent :=
+  -- `(tensorRight D).obj 𝟙_` is `𝟙_ ⊗ D` by unfolding the abbreviation `tensorRight`, but
+  -- instance search does not unfold the functor application.
+  have : ((tensorRight D).obj (𝟙_ X.Modules)).IsQuasicoherent :=
     inferInstanceAs ((𝟙_ X.Modules) ⊗ D).IsQuasicoherent
-  refine Eq.trans ?_ (@Hom.imageIdealSheaf_eq_iSup_of_isColimit X _ _
-    (L.dualEvaluation (L.obj.sectionEvaluation s)) ι _ hqc _
+  refine Eq.trans ?_ (Hom.imageIdealSheaf_eq_iSup_of_isColimit
+    (F := fun _ : ι ↦ (tensorRight D).obj (𝟙_ X.Modules))
+    (L.dualEvaluation (L.obj.sectionEvaluation s))
     (isColimitCofanMkObjOfIsColimit (tensorRight D) _ _ hfree)).symm
   refine iSup_congr fun i ↦ ?_
   rw [L.zeroIdealSheaf_eq_imageIdealSheaf_dualEvaluation, ← ιFree_sectionEvaluation]
