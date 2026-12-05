@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # The characteristic polynomial of a scalar multiple
@@ -13,7 +14,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 Scaling a matrix or an endomorphism by `c` scales the roots of its characteristic polynomial by
 `c`. Integrally, without inverting `c`: substituting `c X` for `X` in `χ(c M)` gives
 `cⁿ χ(M)`, since `c X - c M = c (X - M)`. When `c` is a unit this determines
-`χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
+`χ(c M) = cⁿ χ(M)(c⁻¹ X)` and equivalently `χ(c M) = χ(M).scaleRoots c`.
 
 ## Main results
 
@@ -21,6 +22,7 @@ Scaling a matrix or an endomorphism by `c` scales the roots of its characteristi
 * `LinearMap.charpoly_smul_comp_C_mul_X`: the same for an endomorphism of a finite free module,
   with `n` its rank.
 * `LinearMap.charpoly_units_smul`: for a unit `c`, `χ(c • f) = cⁿ χ(f)(c⁻¹ X)`.
+* `LinearMap.charpoly_units_smul_eq_scaleRoots`: for a unit `c`, `χ(c • f) = χ(f).scaleRoots c`.
 -/
 
 public section
@@ -70,5 +72,24 @@ theorem charpoly_units_smul (f : Module.End R M) (c : Rˣ) :
     ← mul_assoc, ← Polynomial.C_mul, Units.mul_inv, Polynomial.C_1, one_mul,
     Polynomial.comp_X] at h
   exact h
+
+/-- **Characteristic polynomial of a scalar multiple by a unit** in terms of
+`Polynomial.scaleRoots`: `((c : R) • f).charpoly = f.charpoly.scaleRoots (c : R)`. -/
+theorem charpoly_units_smul_eq_scaleRoots (f : Module.End R M) (c : Rˣ) :
+    ((c : R) • f).charpoly = f.charpoly.scaleRoots (c : R) := by
+  nontriviality R
+  rw [charpoly_units_smul]
+  ext i
+  rw [Polynomial.coeff_C_mul, Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_scaleRoots,
+    LinearMap.charpoly_natDegree]
+  by_cases hi : i ≤ Module.finrank R M
+  · have hpow : (c : R) ^ Module.finrank R M * ((c⁻¹ : Rˣ) : R) ^ i =
+        (c : R) ^ (Module.finrank R M - i) := by
+      nth_rw 1 [← Nat.sub_add_cancel hi]
+      rw [pow_add, mul_assoc, ← mul_pow, Units.mul_inv, one_pow, mul_one]
+    rw [← mul_assoc, mul_comm ((c : R) ^ _), mul_assoc, hpow]
+  · have hzero : f.charpoly.coeff i = 0 :=
+      Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [LinearMap.charpoly_natDegree]; omega)
+    simp [hzero]
 
 end LinearMap
