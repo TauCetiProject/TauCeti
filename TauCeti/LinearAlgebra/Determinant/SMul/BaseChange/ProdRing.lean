@@ -22,13 +22,13 @@ commutative `F`-algebra `R`, the determinant of the scalar action is computed co
 `det_{(E₁ × E₂) ⊗ R}(a | V₁ × V₂) = (det_{E₁ ⊗ R}(a | V₁), det_{E₂ ⊗ R}(a | V₂))`
 
 (`TauCeti.prodLeft_smulDetBaseChange_prodModule`). On `R = F` and `a ⊗ 1` this is
-`TauCeti.smulDet_prodModule`. In the basis `1 ⊗ (b₁ i, b₂ i)`, the map `fst ⊗ id` sends the
-matrix of `a` to its matrix on `V₁` in the basis `1 ⊗ b₁ i`, and likewise for `snd ⊗ id`.
+`TauCeti.smulDet_prodModule`. The projection `fst` sends the matrix of `a ∈ k` in the basis
+`(b₁ i, b₂ i)` to its matrix on `V₁` in the basis `b₁`, so `fst ⊗ id` sends the determinant on
+`V₁ × V₂` to that on `V₁` (`TauCeti.map_smulDetBaseChange_of_map_smulMatrixEntry`), and likewise
+for `snd`.
 
 ## Main results
 
-* `TauCeti.isScalarTower_prodModule`: the componentwise action of `E₁ × E₂` is compatible with
-  the actions of `F`.
 * `TauCeti.map_fst_smulDetBaseChange_prodModule`, `TauCeti.map_snd_smulDetBaseChange_prodModule`:
   the components of the determinant after base change on `V₁ × V₂`.
 * `TauCeti.prodLeft_smulDetBaseChange_prodModule`: the determinant after base change is computed
@@ -40,18 +40,13 @@ public section
 open scoped TensorProduct
 
 attribute [local instance] TauCeti.prodModule TauCeti.smulCommClass_prodModule
+  TauCeti.isScalarTower_prodModule
 
 namespace TauCeti
 
 variable {F E₁ E₂ V₁ V₂ : Type*} [CommRing F] [CommRing E₁] [CommRing E₂] [Algebra F E₁]
   [Algebra F E₂] [AddCommGroup V₁] [AddCommGroup V₂] [Module E₁ V₁] [Module E₂ V₂] [Module F V₁]
   [Module F V₂] [IsScalarTower F E₁ V₁] [IsScalarTower F E₂ V₂]
-
-/-- The componentwise action of `E₁ × E₂` on `V₁ × V₂` is compatible with the actions of `F`. -/
-theorem isScalarTower_prodModule : IsScalarTower F (E₁ × E₂) (V₁ × V₂) :=
-  ⟨fun f c v ↦ by ext <;> simp [smul_assoc]⟩
-
-attribute [local instance] isScalarTower_prodModule
 
 variable {k R : Type*} [CommRing k] [Algebra F k] [Module k V₁] [Module k V₂]
   [SMulCommClass E₁ k V₁] [SMulCommClass E₂ k V₂] [IsScalarTower F k V₁] [IsScalarTower F k V₂]
@@ -69,23 +64,12 @@ theorem map_fst_smulDetBaseChange_prodModule
         (smulDetBaseChange F (E₁ × E₂) k (V₁ × V₂) R a) =
       smulDetBaseChange F E₁ k V₁ R a := by
   classical
+  -- The entries of the matrix of `x` in the basis `(b₁ i, b₂ i)` have first components the
+  -- entries of its matrix in `b₁`.
   let b₁ := Module.finBasisOfFinrankEq E₁ V₁ rfl
-  let b := b₁.prodModule (Module.finBasisOfFinrankEq E₂ V₂ h.symm)
-  let bR := Algebra.TensorProduct.basis ((E₁ × E₂) ⊗[F] R) b
-  let b₁R := Algebra.TensorProduct.basis (E₁ ⊗[F] R) b₁
-  let ψ := Algebra.TensorProduct.map (AlgHom.fst F E₁ E₂) (AlgHom.id F R)
-  have hM : ψ.mapMatrix (LinearMap.toMatrix bR bR
-      (baseChangeSMulAlgHom F (E₁ × E₂) k (V₁ × V₂) R a)) =
-      LinearMap.toMatrix b₁R b₁R (baseChangeSMulAlgHom F E₁ k V₁ R a) := by
-    induction a with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul x r =>
-      rw [toMatrix_baseChangeSMulAlgHom_tmul, toMatrix_baseChangeSMulAlgHom_tmul]
-      ext i j
-      simp [ψ, b, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
-        LinearMap.toMatrix_apply, Algebra.TensorProduct.algebraMap_apply]
-  rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
-    ← LinearMap.det_toMatrix b₁R, AlgHom.map_det, hM]
+  refine map_smulDetBaseChange_of_map_smulMatrixEntry _
+    (b₁.prodModule (Module.finBasisOfFinrankEq E₂ V₂ h.symm)) b₁ (fun x i j ↦ ?_) a
+  simp [LinearMap.toMatrix_apply]
 
 /-- **The second component of the determinant after base change over a product of rings.** If
 `V₁` and `V₂` are free of the same finite rank, then for `a ∈ k ⊗_F R`, `snd ⊗ id` sends
@@ -96,23 +80,12 @@ theorem map_snd_smulDetBaseChange_prodModule
         (smulDetBaseChange F (E₁ × E₂) k (V₁ × V₂) R a) =
       smulDetBaseChange F E₂ k V₂ R a := by
   classical
+  -- The entries of the matrix of `x` in the basis `(b₁ i, b₂ i)` have second components the
+  -- entries of its matrix in `b₂`.
   let b₂ := Module.finBasisOfFinrankEq E₂ V₂ h.symm
-  let b := (Module.finBasisOfFinrankEq E₁ V₁ rfl).prodModule b₂
-  let bR := Algebra.TensorProduct.basis ((E₁ × E₂) ⊗[F] R) b
-  let b₂R := Algebra.TensorProduct.basis (E₂ ⊗[F] R) b₂
-  let ψ := Algebra.TensorProduct.map (AlgHom.snd F E₁ E₂) (AlgHom.id F R)
-  have hM : ψ.mapMatrix (LinearMap.toMatrix bR bR
-      (baseChangeSMulAlgHom F (E₁ × E₂) k (V₁ × V₂) R a)) =
-      LinearMap.toMatrix b₂R b₂R (baseChangeSMulAlgHom F E₂ k V₂ R a) := by
-    induction a with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul x r =>
-      rw [toMatrix_baseChangeSMulAlgHom_tmul, toMatrix_baseChangeSMulAlgHom_tmul]
-      ext i j
-      simp [ψ, b, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
-        LinearMap.toMatrix_apply, Algebra.TensorProduct.algebraMap_apply]
-  rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
-    ← LinearMap.det_toMatrix b₂R, AlgHom.map_det, hM]
+  refine map_smulDetBaseChange_of_map_smulMatrixEntry _
+    ((Module.finBasisOfFinrankEq E₁ V₁ rfl).prodModule b₂) b₂ (fun x i j ↦ ?_) a
+  simp [LinearMap.toMatrix_apply]
 
 /-- **The determinant after base change over a product of rings.** If `V₁` and `V₂` are free of
 the same finite rank, then for `a ∈ k ⊗_F R`, under `(E₁ × E₂) ⊗ R ≃ (E₁ ⊗ R) × (E₂ ⊗ R)`,
