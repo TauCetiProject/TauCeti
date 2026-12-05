@@ -64,8 +64,8 @@ Breuil–Kisin charts and Kisin modules.
   `TauCeti.WittVector.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_iff`,
   `TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero`,
   `TauCeti.WittVector.not_frobeniusEquiv_pow_dvd_natCast`:
-  `ker θ_n = φⁿ(ker θ)`, `ker θ_n = (φⁿ(ξ)) ↔ ker θ = (ξ)`, and when `ker θ = (ξ)`,
-  `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`.
+  `ker θ_n = φⁿ(ker θ)`, `ker θ_n = (φⁿ(ξ)) ↔ ker θ = (ξ)`, when `ker θ = (ξ)` we have
+  `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`, and if moreover `(p : A) ≠ 0`, `φⁿ(ξ) ∤ p`.
 * `TauCeti.WittVector.coeff_zero_eq_zero_of_forall_fontaineThetaShifted_eq_zero`,
   `TauCeti.WittVector.mem_iInf_ker_fontaineThetaShifted_of_natCast_mul`,
   `TauCeti.WittVector.iInf_ker_fontaineThetaShifted_eq_bot`,
@@ -82,6 +82,10 @@ Breuil–Kisin charts and Kisin modules.
   with `θ_n` and the modulo-`p` coordinate formula generalized to any `p`-adically complete ring
   `A` in which `p` is not a unit, the divisibility criterion to any such `A` with `ker θ = (ξ)`,
   and the vanishing criterion to any such `A` with `p ∈ nonZeroDivisors A`.
+* `TauCeti.WittVector.not_frobeniusEquiv_pow_dvd_natCast` is adapted from
+  `New.Lift.KummerChart.not_frobE_dvd_p` in `src/Lib/PadicHodge/Kisin/KummerChartDeRham.lean` of
+  `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
