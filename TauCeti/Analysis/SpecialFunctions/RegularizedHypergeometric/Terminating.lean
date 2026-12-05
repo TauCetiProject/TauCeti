@@ -45,6 +45,8 @@ equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator
 
 * `List.terminatingSum_reverse_16_2_3`: DLMF 16.2.3.
 * `List.partialSum_reverse_16_2_4`: DLMF 16.2.4.
+* `List.terminatingSum_neg_natCast_cons_mul_prod`: a terminating sum with upper parameter `−n`,
+  multiplied by `(b)ₙ`, as a sum without denominators.
 
 ## Implementation notes
 
@@ -203,5 +205,31 @@ theorem terminatingSum_succ (a b : List K) (n : ℕ) :
       (a.map fun x => (ascPochhammer K (n + 1)).eval x).prod /
         ((b.map fun x => (ascPochhammer K (n + 1)).eval x).prod * ((n + 1)! : K)) :=
   Finset.sum_range_succ _ _
+
+/-- **Clearing the lower parameters** of a terminating sum with upper parameter `−n`: over a field
+of characteristic zero, if `(b)ₙ ≠ 0`, then
+`(∑_{j ≤ n} (−n)ⱼ (a)ⱼ/((b)ⱼ j!)) (b)ₙ = ∑_{j ≤ n} (−1)ʲ C(n, j) (a)ⱼ (b + j)ₙ₋ⱼ`, where
+`(b + j)ₙ₋ⱼ` is the product of the `(bᵢ + j)ₙ₋ⱼ` over the list `b`. -/
+theorem terminatingSum_neg_natCast_cons_mul_prod {K : Type*} [Field K] [CharZero K] (n : ℕ)
+    (a b : List K) (hb : (b.map fun x => (ascPochhammer K n).eval x).prod ≠ 0) :
+    terminatingSum (-(n : K) :: a) b n * (b.map fun x => (ascPochhammer K n).eval x).prod =
+      ∑ j ∈ Finset.range (n + 1), (-1) ^ j * (n.choose j : K) *
+        (a.map fun x => (ascPochhammer K j).eval x).prod *
+          (b.map fun x => (ascPochhammer K (n - j)).eval (x + (j : K))).prod := by
+  rw [terminatingSum_def, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hjn : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  -- `(b)ₙ = (b)ⱼ (b + j)ₙ₋ⱼ` factor by factor
+  have hsplit : (b.map fun x => (ascPochhammer K n).eval x).prod =
+      (b.map fun x => (ascPochhammer K j).eval x).prod *
+        (b.map fun x => (ascPochhammer K (n - j)).eval (x + (j : K))).prod := by
+    rw [← List.prod_map_mul]
+    congr 1
+    refine List.map_congr_left fun x _ => ?_
+    rw [← TauCeti.ascPochhammer_add_eval, Nat.add_sub_cancel' hjn]
+  have hbj := left_ne_zero_of_mul (hsplit ▸ hb)
+  have hfac : (j ! : K) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
+  rw [map_cons, prod_cons, TauCeti.ascPochhammer_eval_neg_natCast, hsplit]
+  field_simp
 
 end List
