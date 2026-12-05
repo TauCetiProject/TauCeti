@@ -119,12 +119,14 @@ theorem toHeckeAlgebra_smul (μ : TauCeti.HaarMeasureWithValues A G) (c : A)
 theorem toHeckeAlgebra_mul (μ : TauCeti.HaarMeasureWithValues A G)
     (hμ : μ (U.toCompactOpens hU) = 1) (f f' : (U : Subgroup G).HeckeFunctionAlgebra A) :
     (f * f').toHeckeAlgebra U hU μ = f.toHeckeAlgebra U hU μ * f'.toHeckeAlgebra U hU μ := by
+  have h₁ : (f.toHeckeAlgebra U hU μ).toCompactlySupported =
+      toCompactlySupported U hU f := rfl
+  have h₂ : (f'.toHeckeAlgebra U hU μ).toCompactlySupported =
+      toCompactlySupported U hU f' := rfl
   ext x
-  rw [toHeckeAlgebra_apply, TauCeti.HeckeAlgebra.toCompactlySupported_mul]
-  change (f * f') x =
-    (μ.convolution (toCompactlySupported U hU f) (toCompactlySupported U hU f') :
-      LocallyConstant G A) x
-  rw [convolution_toCompactlySupported_of_volume_one U hU μ hμ f f', toCompactlySupported_apply]
+  rw [toHeckeAlgebra_apply, TauCeti.HeckeAlgebra.toCompactlySupported_mul, h₁, h₂,
+    convolution_toCompactlySupported_of_volume_one U hU μ hμ f f',
+    toCompactlySupported_apply]
 
 /-- Membership in the corner cut out by the normalized indicator of a volume-one compact open
 subgroup is bi-invariance. -/
@@ -133,8 +135,7 @@ theorem mem_corner_normalizedIndicatorOne_iff (μ : TauCeti.HaarMeasureWithValue
     F ∈ Subsemigroup.corner (normalizedIndicatorOne U hU μ hμ) ↔
       (∀ g ∈ U, ∀ x, F.toCompactlySupported.val (g * x) = F.toCompactlySupported.val x) ∧
         ∀ g ∈ U, ∀ x, F.toCompactlySupported.val (x * g) = F.toCompactlySupported.val x := by
-  change F ∈ Subsemigroup.corner
-      (TauCeti.HeckeAlgebra.normalizedIndicator μ U hU (by rw [hμ]; exact isUnit_one)) ↔ _
+  unfold normalizedIndicatorOne
   exact TauCeti.HeckeAlgebra.mem_corner_normalizedIndicator_iff _ F
 
 /-- A Hecke function at level `U`, as an element of the Hecke algebra, lies in the corner cut
@@ -246,5 +247,28 @@ noncomputable def toCornerAlgEquiv (μ : TauCeti.HaarMeasureWithValues A G)
   map_mul' f f' := Subtype.ext (toHeckeAlgebra_mul U hU μ hμ f f')
   map_add' f f' := Subtype.ext (toHeckeAlgebra_add U hU μ f f')
   map_smul' c f := Subtype.ext (toHeckeAlgebra_smul U hU μ c f)
+
+/-- The forward map of the corner equivalence is `toHeckeAlgebra`, as an element of the
+Hecke algebra. -/
+@[simp]
+theorem toCornerAlgEquiv_apply (μ : TauCeti.HaarMeasureWithValues A G)
+    (hμ : μ (U.toCompactOpens hU) = 1) (f : (U : Subgroup G).HeckeFunctionAlgebra A) :
+    ((toCornerAlgEquiv U hU μ hμ) f).val = f.toHeckeAlgebra U hU μ := by
+  unfold toCornerAlgEquiv
+  rfl
+
+/-- The inverse map of the corner equivalence takes the values of the underlying test
+function of the corner element. -/
+@[simp]
+theorem toCornerAlgEquiv_symm_apply (μ : TauCeti.HaarMeasureWithValues A G)
+    (hμ : μ (U.toCompactOpens hU) = 1)
+    (F : (isIdempotentElem_normalizedIndicatorOne U hU μ hμ).Corner) (x : G) :
+    ((toCornerAlgEquiv U hU μ hμ).symm F) x =
+      (F.val.toCompactlySupported : LocallyConstant G A) x :=
+  ofBiInvariant_apply U _
+    (fun g hg x ↦ ((mem_corner_normalizedIndicatorOne_iff U hU μ hμ F.val).1 F.property).1
+      g hg x)
+    (fun g hg x ↦ ((mem_corner_normalizedIndicatorOne_iff U hU μ hμ F.val).1 F.property).2
+      g hg x) x
 
 end Subgroup.HeckeFunctionAlgebra
