@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 public import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.LocalRing.Length
-public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.Projective
@@ -53,6 +52,12 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "R" => ZMod (p ^ 2)
 
+/-- `ℤ/p²ℤ` has length `2` over itself. -/
+private theorem length_self_zmod_prime_sq : Module.length R R = 2 :=
+  length_self_eq_two_of_maximalIdeal_eq_span (ZMod.maximalIdeal_prime_pow_eq_span p 2)
+    (ZMod.natCast_mul_self_eq_zero p)
+    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
+
 /-- `mod (ℤ/p²ℤ)` is Krull-Schmidt. -/
 example : IsKrullSchmidt (FGModuleCat.{0} R) := inferInstance
 
@@ -60,14 +65,11 @@ example : IsKrullSchmidt (FGModuleCat.{0} R) := inferInstance
 example (M : FGModuleCat.{0} R) :
     Indecomposable M ↔ Nonempty (M ≅ FGModuleCat.of R R) ∨ Nonempty (M ≅ residueFG R) :=
   indecomposable_iff_nonempty_iso_regular_or_residueFG (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl) M
+    (ZMod.natCast_mul_self_eq_zero p) M
 
 /-- The two indecomposables `ℤ/p²ℤ` and `ℤ/pℤ` of `mod (ℤ/p²ℤ)` have lengths `2` and `1`. -/
 example : Module.length R R = 2 ∧ Module.length R (residueFG R).obj = 1 :=
-  ⟨length_self_eq_two_of_maximalIdeal_eq_span (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two),
-    Ideal.length_quotient_eq_one _⟩
+  ⟨length_self_zmod_prime_sq p, Ideal.length_quotient_eq_one _⟩
 
 /-- The decompositions `ℤ/pℤ ⊞ ℤ/p²ℤ` and `ℤ/p²ℤ ⊞ ℤ/p²ℤ` are not isomorphic: their lengths are
 `1 + 2` and `2 + 2`. -/
@@ -75,10 +77,7 @@ example : IsEmpty (residueFG R ⊞ FGModuleCat.of R R ≅ FGModuleCat.of R R ⊞
   refine ⟨fun e ↦ ?_⟩
   have h := (FGModuleCat.isoToLinearEquiv ((FGModuleCat.biprodIsoProd _ _).symm ≪≫ e ≪≫
     FGModuleCat.biprodIsoProd _ _)).length_eq
-  have h2 : Module.length R R = 2 :=
-    length_self_eq_two_of_maximalIdeal_eq_span (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
+  have h2 := length_self_zmod_prime_sq p
   rw [Module.length_prod, Module.length_prod, Ideal.length_quotient_eq_one] at h
   simp only [FGModuleCat.of_carrier, h2] at h
   norm_num at h
@@ -127,12 +126,7 @@ example : IsIndecomposableModule A primeAboveTwo ∧ Module.Projective A primeAb
   refine ⟨hind, inferInstance, fun _ ↦ ?_, isIndecomposableModule_self_of_isDomain A,
     ⟨primeAboveTwo.prodEquiv.symm.trans (LinearEquiv.finTwoArrow A A)⟩⟩
   obtain ⟨e⟩ := hind.nonempty_linearEquiv_of_free
-  refine primeAboveTwo.not_isPrincipal ⟨⟨(e.symm 1 : A), le_antisymm (fun x hx ↦ ?_) ?_⟩⟩
-  · refine Ideal.mem_span_singleton'.2 ⟨e ⟨x, hx⟩, ?_⟩
-    have := congrArg Subtype.val (e.symm.map_smul (e ⟨x, hx⟩) 1)
-    simpa using this.symm
-  · rw [Submodule.span_le, Set.singleton_subset_iff]
-    exact (e.symm 1).property
+  exact primeAboveTwo.not_isPrincipal (Ideal.isPrincipal_of_linearEquiv e)
 
 end SqrtNegFive
 

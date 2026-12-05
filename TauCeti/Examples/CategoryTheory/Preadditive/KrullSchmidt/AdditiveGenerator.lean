@@ -16,6 +16,7 @@ import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveGenerator
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.FullSubcategory
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.RepresentationTheory.Quiver.Kronecker.Radical
 
 /-!
@@ -64,7 +65,7 @@ variable (p : ℕ) [Fact p.Prime]
 example : IsAdditiveGenerator (FGModuleCat.of (ZMod (p ^ 2)) (ZMod (p ^ 2)) ⊞
     residueFG (ZMod (p ^ 2))) :=
   isAdditiveGenerator_self_biprod_residueFG (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+    (ZMod.natCast_mul_self_eq_zero p)
 
 end ZModPrimeSq
 
@@ -113,13 +114,7 @@ example : (∀ X : ModuleCat.{u} k, Indecomposable X → Nonempty (Retract X (Mo
     exact ⟨.ofIso (LinearEquiv.ofFinrankEq X k (by simp [h1])).toModuleIso⟩
   · obtain ⟨n, ⟨r⟩⟩ := isAdditiveGenerator_iff.1 h (ModuleCat.of k (ULift.{u} ℕ →₀ k))
     let i := r.i ≫ (ModuleCat.biproductIsoPi _).hom
-    have hl : i ≫ (ModuleCat.biproductIsoPi _).inv ≫ r.r = 𝟙 _ := by simp [i]
-    have hi : Function.Injective i.hom := fun x y hxy ↦ by
-      have h1 := congrArg (fun f ↦ f.hom x) hl
-      have h2 := congrArg (fun f ↦ f.hom y) hl
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply,
-        hxy] at h1 h2
-      exact h1.symm.trans h2
+    have hi : Function.Injective i.hom := (ModuleCat.mono_iff_injective i).1 inferInstance
     have := Module.Finite.of_injective i.hom hi
     have := Module.Finite.finite_basis (Finsupp.basisSingleOne (R := k) (ι := ULift.{u} ℕ))
     exact not_finite (ULift.{u} ℕ)
