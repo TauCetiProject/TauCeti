@@ -14,12 +14,36 @@ import TauCeti.RingTheory.QCalculus.Jet
 /-!
 # Formal Jacobi triple product
 
-The finite bilateral form of Cauchy's q-binomial theorem supplies the coefficients of the
-formal triple product. Passing to each coefficient uses just finite truncation.
+For a commutative ring `R` and a unit `a : Rˣ`, the quadratic Jacobi identity in `R⟦X⟧` is
+
+$$\prod_{n\ge 0}(1-X^{2n+2})(1+aX^{2n+1})(1+a^{-1}X^{2n+1})
+  = \sum_{k\in\mathbb Z} a^k X^{k^2}.$$
+
+The triangular form is
+
+$$\prod_{n\ge 0}(1-X^{n+1})(1+aX^{n+1})(1+a^{-1}X^n)
+  = \sum_{k\in\mathbb Z} a^k X^{k(k+1)/2}.$$
+
+## Main results
+
+* `Units.coeff_jacobiTripleProduct` and `Units.coeff_jacobiTripleProduct_triangular`
+  compute each coefficient by a finite identity without a topology on `R`.
+* `Units.exists_hasProd_hasSum_jacobiTripleProduct` and
+  `Units.exists_hasProd_hasSum_jacobiTripleProduct_triangular` give a common limit of the product
+  and sum in the coefficientwise topology for any topology on `R`.
+* `TauCeti.Diophantine.jacobiTripleProduct` and
+  `TauCeti.Diophantine.jacobiTripleProduct_triangular` identify the product limit with the `tsum`
+  of the bilateral series when `R` is Hausdorff.
+
+The proof uses the finite bilateral form of Cauchy's q-binomial theorem and passes to the limit
+by truncating to each coefficient. Chu gives the finite identity and its analytic limit in
+equations (5)–(6).
 
 ## References
 
-* G. E. Andrews, *A simple proof of Jacobi's triple product identity*.
+* G. E. Andrews, *A simple proof of Jacobi's triple product identity* (statement reference).
+* W. Chu, [*Abel's lemma on summation by parts and basic hypergeometric series*](https://www.sciencedirect.com/science/article/pii/S0196885807000693),
+  §1, equations (5)–(6).
 * Axiom Math, `RogersRamanujan-artifacts`,
   [`jacobi-triple-product/solution.lean`](https://github.com/AxiomMath/RogersRamanujan-artifacts/blob/c85c657fdcf7f523b0686f815bf6d92da370f36e/jacobi-triple-product/solution.lean#L1945-L1948)
   (universal formal identity as a statement reference).

@@ -466,7 +466,11 @@ private theorem prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial_of_unit
     _ = _ := by rw [← hval]
 
 /-- The finite bilateral form of Cauchy's q-binomial theorem over a commutative semiring.
-The parameter `s` is a unit, and the signed index is `r - N`. -/
+The parameter `s` is a unit, and the signed index is `r - N`.
+
+See equation (5) of W. Chu's
+[*Abel's lemma on summation by parts and basic hypergeometric series*](https://www.sciencedirect.com/science/article/pii/S0196885807000693)
+for the classical finite identity. -/
 theorem prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial {A : Type*} [CommSemiring A]
     (q : A) (s : Aˣ) (N : ℕ) :
     (∏ i ∈ range N, (1 + (s : A) * q ^ (i + 1))) *
