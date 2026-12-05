@@ -191,21 +191,25 @@ theorem monotone_cpLower (α : ℝ) (N : ℕ) : Monotone (cpLower α N) := fun _
     exact le_cpLower_of_tail_le ((antitone_tail N q h).trans hq)) (cpLower_nonneg _ _ _)
 
 /-- At level `α ≥ 1` every success probability is admissible, and the bound is `1`. -/
+@[simp]
 theorem cpLower_eq_one_of_one_le (hα : 1 ≤ α) (N k : ℕ) : cpLower α N k = 1 :=
   le_antisymm (cpLower_le_one α N k)
     (le_cpLower_of_tail_le (q := 1) (((tail_def N k 1).trans_le measureReal_le_one).trans hα))
 
 /-- After more than `N` successes in `N` trials the bound is `1`. -/
+@[simp]
 theorem cpLower_eq_one_of_lt (hα : 0 ≤ α) (h : N < k) : cpLower α N k = 1 :=
   le_antisymm (cpLower_le_one α N k)
     (le_cpLower_of_tail_le (q := 1)
       (((tail_def N k 1).trans (binomial_tail_eq_zero_of_lt h 1)).trans_le hα))
 
 /-- With no successes the bound is `0` at every level `α < 1`. -/
+@[simp]
 theorem cpLower_zero (hα : α < 1) (N : ℕ) : cpLower α N 0 = 0 :=
   cpLower_eq_zero_of_lt_tail (by simpa [tail_def] using hα)
 
 /-- At level `α ≤ 0` the bound is `0` for every count `k ≤ N`. -/
+@[simp]
 theorem cpLower_eq_zero_of_nonpos (hα : α ≤ 0) (hkN : k ≤ N) : cpLower α N k = 0 := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · exact cpLower_zero (hα.trans_lt one_pos) N

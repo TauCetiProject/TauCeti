@@ -74,3 +74,8 @@ example : cpLower (1 / 2) 2 1 = 1 - 1 / √2 := by
   rw [cpLower_eq_quantile_betaMeasure (by norm_num) le_rfl (by norm_num), Nat.cast_one, hb,
     quantile_betaMeasure_one_left two_pos (by norm_num)]
   norm_num [Real.sqrt_eq_rpow, Real.div_rpow]
+
+/-- The degenerate values are simp lemmas, applied when their hypotheses are available. -/
+example (N : ℕ) {α : ℝ} (hα : α < 1) :
+    cpLower 1 N 0 = 1 ∧ cpLower α N 0 = 0 ∧ cpLower 0 N N = 0 ∧ cpLower 1 N (N + 1) = 1 := by
+  simp [hα]
