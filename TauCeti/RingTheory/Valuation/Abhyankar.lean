@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
+import TauCeti.Algebra.GroupWithZero.Range
 
 /-!
 # The Abhyankar inequality
@@ -275,9 +276,8 @@ theorem lift_rank_add_lift_trdeg_le :
   -- Lift the elements of `s` to elements of `L` and those of `t` to the valuation ring.
   choose g hg using fun q : s.val ↦ QuotientGroup.mk_surjective (Additive.toMul q.val)
   have hrange (q : s.val) : ((g q : Γ₁ˣ) : Γ₁) ∈ Set.range vL := by
-    have := (g q).property
-    rwa [← SetLike.mem_coe, ← MonoidWithZeroHom.valueMonoid_eq_valueGroup', SetLike.mem_coe,
-      MonoidWithZeroHom.mem_valueMonoid_iff, Set.mem_preimage, coe_toMonoidWithZeroHom] at this
+    simpa only [Set.mem_range, coe_toMonoidWithZeroHom] using
+      MonoidWithZeroHom.mem_valueGroup_iff.1 (g q).property
   choose x hx using hrange
   choose y hy using fun j : t.val ↦ residue_surjective (R := L₀) j.val
   have hx' := map_prod_ne_of_linearIndependent vL (q := fun q : s.val ↦ q.val) s.property
