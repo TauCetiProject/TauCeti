@@ -39,6 +39,10 @@ families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ 
 (`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
 (`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
 
+For orthogonal `x` and `y`, the symmetrized operator `ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm
+`‖x‖ ‖y‖` (`InnerProductSpace.norm_rankOne_add_rankOne_of_inner_eq_zero`); this is the norm of the
+derivative of the projection onto a moving line.
+
 Over the reals, the symmetric operator `u ↦ ⟪a, u⟫ b + ⟪b, u⟫ a` sends a nonzero `a` to a vector
 pairing positively with a nonzero `b` (`TauCeti.inner_rankOne_add_rankOne_apply_pos`). This
 is the symmetric operator used to build metric variations pairing positively with a given vector.
@@ -189,6 +193,55 @@ theorem rank_sum_rankOne_le {𝕜 E F ι : Type*} [RCLike 𝕜]
   refine (LinearMap.rank_finsetSum_le _ _).trans ?_
   calc _ ≤ ∑ _i ∈ s, (1 : Cardinal) := Finset.sum_le_sum fun i _ ↦ rank_rankOne_le _ _
     _ = s.card := by simp
+
+open scoped InnerProductSpace in
+/-- For orthogonal vectors `x` and `y`, the symmetrized rank-one operator
+`ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm `‖x‖ ‖y‖`, the norm of each of its two terms. -/
+theorem norm_rankOne_add_rankOne_of_inner_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {x y : E} (h : ⟪x, y⟫_𝕜 = 0) :
+    ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ = ‖x‖ * ‖y‖ := by
+  apply le_antisymm
+  · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
+    -- Bessel's inequality for the orthonormal pair `x / ‖x‖, y / ‖y‖`, scaled by `‖x‖² ‖y‖²`.
+    have hbessel :
+        ‖⟪x, ξ⟫_𝕜‖ ^ 2 * ‖y‖ ^ 2 + ‖⟪y, ξ⟫_𝕜‖ ^ 2 * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 * ‖ξ‖ ^ 2 := by
+      rcases eq_or_ne x 0 with rfl | hx
+      · simp
+      rcases eq_or_ne y 0 with rfl | hy
+      · simp
+      have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+      have hy' : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy
+      have hon : Orthonormal 𝕜 ![((‖x‖ : 𝕜))⁻¹ • x, ((‖y‖ : 𝕜))⁻¹ • y] := by
+        refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+        · fin_cases i <;> simp [norm_smul_inv_norm hx, norm_smul_inv_norm hy]
+        · have h' : ⟪y, x⟫_𝕜 = 0 := by rw [← inner_conj_symm, h, map_zero]
+          fin_cases i <;> fin_cases j <;> simp_all [inner_smul_left, inner_smul_right]
+      have hb := hon.sum_inner_products_le (s := Finset.univ) ξ
+      simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, inner_smul_left,
+        norm_mul, RCLike.norm_conj, norm_inv, RCLike.norm_ofReal, abs_norm, mul_pow,
+        inv_pow] at hb
+      calc ‖⟪x, ξ⟫_𝕜‖ ^ 2 * ‖y‖ ^ 2 + ‖⟪y, ξ⟫_𝕜‖ ^ 2 * ‖x‖ ^ 2
+          = ‖x‖ ^ 2 * ‖y‖ ^ 2 *
+              ((‖x‖ ^ 2)⁻¹ * ‖⟪x, ξ⟫_𝕜‖ ^ 2 + (‖y‖ ^ 2)⁻¹ * ‖⟪y, ξ⟫_𝕜‖ ^ 2) := by
+            field_simp
+        _ ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 * ‖ξ‖ ^ 2 := by gcongr
+    have horth : ⟪⟪y, ξ⟫_𝕜 • x, ⟪x, ξ⟫_𝕜 • y⟫_𝕜 = 0 := by
+      simp [inner_smul_left, inner_smul_right, h]
+    have hsq : ‖(rankOne 𝕜 x y + rankOne 𝕜 y x) ξ‖ ^ 2 ≤ (‖x‖ * ‖y‖ * ‖ξ‖) ^ 2 := by
+      rw [add_apply, rankOne_apply, rankOne_apply, sq,
+        norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth, norm_smul, norm_smul]
+      calc ‖⟪y, ξ⟫_𝕜‖ * ‖x‖ * (‖⟪y, ξ⟫_𝕜‖ * ‖x‖) + ‖⟪x, ξ⟫_𝕜‖ * ‖y‖ * (‖⟪x, ξ⟫_𝕜‖ * ‖y‖)
+          = ‖⟪x, ξ⟫_𝕜‖ ^ 2 * ‖y‖ ^ 2 + ‖⟪y, ξ⟫_𝕜‖ ^ 2 * ‖x‖ ^ 2 := by ring
+        _ ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 * ‖ξ‖ ^ 2 := hbessel
+        _ = (‖x‖ * ‖y‖ * ‖ξ‖) ^ 2 := by ring
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+  · -- The operator sends `y` to `‖y‖² x`.
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    have hle := (rankOne 𝕜 x y + rankOne 𝕜 y x).le_opNorm y
+    rw [add_apply, rankOne_apply, rankOne_apply, h, zero_smul, add_zero,
+      inner_self_eq_norm_sq_to_K, norm_smul, norm_pow, RCLike.norm_ofReal, abs_norm] at hle
+    exact le_of_mul_le_mul_right (by convert hle using 1; ring) (norm_pos_iff.2 hy)
 
 end InnerProductSpace
 
