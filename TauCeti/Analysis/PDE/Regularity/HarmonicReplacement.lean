@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 public import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.WeakLaplacian
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -58,7 +59,9 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
   against test functions.
 * `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule`: the
   same estimate with `G ∈ Lᵖ(Ω)`, `p ≥ 2`, on `Ω` of finite measure:
-  `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`.
+  `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`;
+  `UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule`
+  states it with the finite factor as a nonnegative real.
 * `TauCeti.PDE.exists_harmonicOnNhd_ae_eq_of_forall_energyFormH1_eq_zero`: a function of `H¹(Ω)`
   that solves `Δw = 0` weakly agrees almost everywhere with a harmonic function.
 * `TauCeti.PDE.W1p.exists_harmonicOnNhd_ae_eq_gradient`: so does its weak gradient, since the
@@ -294,6 +297,28 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submo
           eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := mu.restrict Omega) hp
             hG.aestronglyMeasurable
     _ = _ := by rw [div_eq_mul_inv]; ring
+
+/-- **The energy estimate with an `Lᵖ` datum and a finite factor.** The factor
+`|Ω|^(1/2 - 1/p) λ⁻¹` of
+`TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule` is
+finite, so the estimate holds with the nonnegative real `(|Ω|^(1/2 - 1/p) λ⁻¹).toNNReal`, which
+depends only on `|Ω|`, `p` and `λ`, not on `a`, `u` or `G`. -/
+theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
+    [DecidableEq ι] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hOmega : mu Omega ≠ ⊤)
+    {u : W1p mu Omega 2} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hu0 : u ∈ w1p0Submodule mu Omega 2)
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu)
+    {p : ENNReal} (hp : 2 ≤ p) (hG : MemLp G p (mu.restrict Omega)) :
+    eLpNorm (W1p.gradient u) 2 (mu.restrict Omega) ≤
+      ((mu Omega ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹).toNNReal : ENNReal) *
+        eLpNorm G p (mu.restrict Omega) := by
+  rw [ENNReal.coe_toNNReal (ENNReal.mul_ne_top
+    (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hOmega two_ne_zero hp)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 h.pos).ne'))]
+  exact h.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule ha hOmega hu0 hu hp hG
 
 /-- **Weakly harmonic Sobolev functions are harmonic.** If `w ∈ H¹(Ω)` solves `Δw = 0` weakly,
 in the sense that `∫_Ω ⟨∇w, ∇φ⟩ = 0` for every test function `φ` on `Ω`, then `w` agrees almost

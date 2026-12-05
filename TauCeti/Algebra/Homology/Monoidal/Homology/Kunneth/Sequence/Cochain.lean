@@ -52,6 +52,8 @@ and `L` (`CochainComplex.restrictionHomologyBifunctorIso`, through
 * `CochainComplex.homologyKunnethShortComplex` and
   `CochainComplex.homologyKunnethShortComplex_shortExact`: **the Künneth short exact sequence** of
   cochain complexes.
+* `CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat`: the Künneth map is an isomorphism
+  when `K` has zero differentials and flat terms, over any commutative ring.
 * `CochainComplex.homologyKunnethShortComplexSplitting`: its splitting when the cycles of `K` split
   off as well.
 
@@ -333,5 +335,25 @@ def homologyKunnethShortComplexSplitting (n : ℤ) :
 end Splitting
 
 end Projective
+
+/-! ### A factor with zero differentials and flat terms -/
+
+/-- **The Künneth theorem for cochain complexes when one factor has zero differentials and flat
+terms.** If `K` is a cochain complex of flat modules with zero differentials, so that
+`Hᵖ(K) = Kᵖ`, then for every cochain complex `L` the Künneth map
+`⨁_{p + q = n} Hᵖ(K) ⊗ H^q(L) ⟶ Hⁿ(K ⊗ L)` is an isomorphism. This is the counterpart of
+`HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat` for chain complexes, read through
+`Hⁿ(K ⊗ L) ≅ H₋ₙ(K⁻ ⊗ L⁻)` as above. -/
+theorem isIso_homologyKunneth_of_d_eq_zero_of_flat [∀ p, Module.Flat R (K.X p)]
+    (hK : ∀ i j, K.d i j = 0) (n : ℤ) : IsIso (homologyKunneth K L n) := by
+  have : ∀ p, Module.Flat R ((K.restriction embeddingDownIntUpInt).X p) := fun p ↦
+    Module.Flat.of_linearEquiv (K.restrictionXIso embeddingDownIntUpInt rfl).toLinearEquiv
+  have := HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat
+    (K := K.restriction embeddingDownIntUpInt) (L := L.restriction embeddingDownIntUpInt)
+    (fun i j ↦ hK _ _) (-n)
+  have key := homologyKunneth_comp_restrictionTensorHomologyIso_hom K L (-n) n (by omega)
+  rw [← Iso.inv_comp_eq] at key
+  rw [← key]
+  infer_instance
 
 end CochainComplex

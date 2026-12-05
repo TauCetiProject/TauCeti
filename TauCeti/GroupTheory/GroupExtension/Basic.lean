@@ -241,6 +241,16 @@ theorem Section.monoidHomComp_apply (σ : S.Section) (φ : E →* E')
     σ.monoidHomComp φ hright g = φ (σ g) :=
   (rfl)
 
+/-- A homomorphism `φ` of extensions inducing `β` on the quotient groups sends the value of a
+section at `g` to an element lying over `β g`. -/
+@[to_additive
+  /-- A homomorphism `φ` of additive extensions inducing `β` on the quotient groups sends the value
+  of a section at `g` to an element lying over `β g`. -/]
+theorem Section.rightHom_map_section {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (σ : S.Section) (φ : E →* E') (β : G →* G') (hright : S'.rightHom.comp φ = β.comp S.rightHom)
+    (g : G) : S'.rightHom (φ (σ g)) = β g := by
+  rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
+
 /-- **A homomorphism of extensions over the identity of the quotient group is surjective as soon
 as its restriction `f` to the kernel terms is.** It meets every fibre of the projection, because
 it covers the identity, and within a fibre it reaches every translate of the kernel, because `f`
@@ -354,6 +364,11 @@ theorem conjAct_eq_one_of_le_center (h : S.inl.range ≤ Subgroup.center E) (e :
   rw [GroupExtension.inl_conjAct_comm, Subgroup.mem_center_iff.1 (h ⟨m, rfl⟩) e,
     mul_inv_cancel_right]
   simp
+
+/-- In a central extension, conjugation fixes the image of every element of the kernel. -/
+theorem conj_inl_of_le_center (h : S.inl.range ≤ Subgroup.center E) (m : M) (e : E) :
+    e * S.inl m * e⁻¹ = S.inl m :=
+  mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (h ⟨m, rfl⟩) e)
 
 variable (S) in
 /-- The extension `S` conjugates its kernel by the ambient action of `G` on `M`. When the kernel

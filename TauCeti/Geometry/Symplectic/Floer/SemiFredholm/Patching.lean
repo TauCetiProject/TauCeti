@@ -228,7 +228,7 @@ theorem integral_norm_floerLinearization_fun_smul_sq_le (ω : SymplecticForm V)
       (fun z hz ↦ (hf z hz).contDiffWithinAt) hξ.contDiffOn hS hξS
   simpa only [one_mul, mul_one] using integral_mul_norm_fun_smul_sq_le
     (D := ω.floerLinearization J Ks Kt u) (w := fun _ ↦ 1) (b := fun z ↦ ‖J z (u z)‖)
-    (S := S) (fun _ ↦ zero_le_one) hK hfK hM hB zero_le_one (fun _ _ ↦ le_rfl) hξ.continuous
+    (S := S) (fun _ ↦ zero_le_one) hK hfK hM hB (fun _ _ ↦ le_rfl) hξ.continuous
     (fun z hzS _ _ hM' hB' ↦ ω.norm_floerLinearization_fun_smul_sq_le J Ks Kt u ξ
       ((hf z hzS).differentiableAt two_ne_zero) (hξ.differentiable two_ne_zero z) (hf₁ z hzS)
       hM' hB')
@@ -311,7 +311,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le
     (hf : ∀ z ∈ S, ContDiffAt ℝ 1 f z) (hf₁ : ∀ z ∈ S, |f z| ≤ 1)
     (hfK : ∀ z ∈ S, fderiv ℝ f z ≠ 0 → z ∈ K) {M B Λ : ℝ}
     (hM : ∀ z ∈ K, ‖fderiv ℝ f z‖ ≤ M) (hB : ∀ z ∈ K, ‖J z (u z)‖ ≤ B) {w : ℝ × ℝ → ℝ}
-    (hw : ∀ z, 0 ≤ w z) (hwc : ContinuousOn w S) (hΛ₀ : 0 ≤ Λ) (hΛ : ∀ z ∈ K, w z ≤ Λ)
+    (hw : ∀ z, 0 ≤ w z) (hwc : ContinuousOn w S) (hΛ : ∀ z ∈ K, w z ≤ Λ)
     {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ S) :
     ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u (fun w ↦ f w • η w) z‖ ^ 2 ≤
@@ -321,7 +321,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (fun z hz ↦ (hf z hz).contDiffWithinAt) hη.contDiffOn hS hηS
   refine integral_mul_norm_fun_smul_sq_le (D := ω.floerLinearizationAdjoint J Ks Kt u)
-    (b := fun z ↦ ‖J z (u z)‖) hw hK hfK hM hB hΛ₀ hΛ hη.continuous
+    (b := fun z ↦ ‖J z (u z)‖) hw hK hfK hM hB hΛ hη.continuous
     (fun z hzS _ _ hM' hB' ↦ ?_)
     (fun z hzS ↦ floerLinearizationAdjoint_of_notMem_tsupport fun h ↦
       hzS (hηS (tsupport_smul_subset_right _ _ h)))

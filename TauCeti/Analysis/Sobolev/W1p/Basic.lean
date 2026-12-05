@@ -1431,6 +1431,12 @@ section Real
 
 variable {mu : Measure ℝ} [mu.IsAddHaarMeasure] {Omega : Opens ℝ}
 
+/-- On a domain in `ℝ`, the weak gradient of a Sobolev class is its weak derivative in the
+direction `1`. -/
+theorem W1p.hasWeakLineDerivOn_one (u : W1p mu Omega p) :
+    HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.gradient u) 1 := by
+  simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+
 /-- On a domain in `ℝ`, the Dirichlet form `∫_Ω u' v'` is the `L²` inner product of the weak
 gradients. -/
 theorem W1p.setIntegral_gradient_mul_gradient_eq_inner (u v : W1p mu Omega 2) :

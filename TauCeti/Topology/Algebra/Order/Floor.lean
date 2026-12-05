@@ -20,7 +20,10 @@ neighbourhood of `x`: every point near `x` shares one of these intervals with `x
 A map `G` on `X × K` which is periodic in the second coordinate near `0`, in the sense that
 `G (y, t + 1) = G (y, t)` for `t` slightly below `0`, has a periodization
 `(y, t) ↦ G (y, fract t)` which near every point `z` is a translate `(y, t) ↦ G (y, t - ⌊z.2⌋)`
-of `G`. So the periodization inherits every local property of `G`, such as smoothness. Near points
+of `G`. So the periodization inherits every local property of `G`, such as smoothness. More
+generally, if `G (y, t + 1) = ψ (G (y, t))` near `0` for a permutation `ψ` of the target, then
+the twisted periodization `(y, t) ↦ ψ^⌊t⌋ (G (y, fract t))` is near `z` the translate of `G`
+followed by `ψ^⌊z.2⌋`. Near points
 whose second coordinate lies in `(0, 1)`, any periodization agrees with `G` itself.
 
 Away from the natural numbers, the natural floor `⌊·⌋₊` is locally constant.
@@ -29,6 +32,9 @@ Away from the natural numbers, the natural floor `⌊·⌋₊` is locally consta
 
 * `TauCeti.eventually_exists_int_mem_Icc_and_mem`: every point near `x` lies in an interval
   `[δ m, δ (m + 1)]` that contains `x`.
+* `TauCeti.apply_zpow_floor_fract_snd_eventuallyEq`: near every point, the twisted periodization
+  of a map with a twisted periodicity near `0` is a translate of the map followed by a power of
+  the twist.
 * `TauCeti.apply_fract_snd_eventuallyEq`: near every point, the periodization of a map which is
   periodic near `0` is a translate of the map.
 * `TauCeti.apply_fract_snd_eventuallyEq_self`: near points whose second coordinate lies in
@@ -68,18 +74,21 @@ theorem eventually_exists_int_mem_Icc_and_mem (hδ : 0 < δ) (x : K) :
   · exact ⟨⌊x / δ⌋, ⟨hm₁, hm₂.le⟩, hm₁.trans hxy, hy.2.le⟩
   · exact ⟨⌈x / δ⌉ - 1, ⟨hn₁.le, hn₂⟩, hy.1.le, hyx.trans hn₂⟩
 
-/-- Near every point `z`, the periodization `(y, t) ↦ G (y, fract t)` of a map `G` which is periodic
-in its second coordinate near `0` is the translate `(y, t) ↦ G (y, t - ⌊z.2⌋)` of `G`. -/
-theorem apply_fract_snd_eventuallyEq {X M : Type*} [TopologicalSpace X] {G : X × K → M} {ε : K}
-    (hε : 0 < ε) (hG : ∀ y {t : K}, -ε < t → t < 0 → G (y, t + 1) = G (y, t)) (z : X × K) :
-    (fun w : X × K ↦ G (w.1, Int.fract w.2)) =ᶠ[𝓝 z] fun w ↦ G (w.1, w.2 - ⌊z.2⌋) := by
+/-- Near every point `z`, the twisted periodization `(y, t) ↦ ψ^⌊t⌋ (G (y, fract t))` of a map `G`
+with `G (y, t + 1) = ψ (G (y, t))` for `t` slightly below `0`, where `ψ` is a permutation of the
+target, is the map `(y, t) ↦ ψ^⌊z.2⌋ (G (y, t - ⌊z.2⌋))`. -/
+theorem apply_zpow_floor_fract_snd_eventuallyEq {X M : Type*} [TopologicalSpace X]
+    {ψ : Equiv.Perm M} {G : X × K → M} {ε : K} (hε : 0 < ε)
+    (hG : ∀ y {t : K}, -ε < t → t < 0 → G (y, t + 1) = ψ (G (y, t))) (z : X × K) :
+    (fun w : X × K ↦ (ψ ^ ⌊w.2⌋) (G (w.1, Int.fract w.2))) =ᶠ[𝓝 z]
+      fun w ↦ (ψ ^ ⌊z.2⌋) (G (w.1, w.2 - ⌊z.2⌋)) := by
   have hz₁ : z.2 < ⌊z.2⌋ + 1 := Int.lt_floor_add_one _
   have hz₀ : (⌊z.2⌋ : K) ≤ z.2 := Int.floor_le _
   have hδ : 0 < min ε 1 := lt_min hε one_pos
   have hδε : min ε 1 ≤ ε := min_le_left _ _
   have hδ₁ : min ε 1 ≤ 1 := min_le_right _ _
   by_cases h : Int.fract z.2 = 0
-  · -- At the seam, `fract` jumps by `1`, across which `G` is periodic.
+  · -- At the seam `fract` jumps by `1` and the floor drops by `1`, which `ψ` compensates.
     rw [← Int.self_sub_floor, sub_eq_zero] at h
     filter_upwards [(isOpen_lt continuous_const continuous_snd).mem_nhds
         (by linarith : (⌊z.2⌋ : K) - min ε 1 < z.2),
@@ -88,19 +97,32 @@ theorem apply_fract_snd_eventuallyEq {X M : Type*} [TopologicalSpace X] {G : X �
     rcases le_or_gt (⌊z.2⌋ : K) w.2 with hw | hw
     · have h' : Int.fract w.2 = w.2 - ⌊z.2⌋ :=
         Int.fract_eq_iff.2 ⟨by linarith, by linarith, ⌊z.2⌋, by ring⟩
-      rw [h']
+      have h'' : ⌊w.2⌋ = ⌊z.2⌋ := Int.floor_eq_iff.2 ⟨hw, by linarith⟩
+      rw [h', h'']
     · have h' : Int.fract w.2 = w.2 - ⌊z.2⌋ + 1 :=
         Int.fract_eq_iff.2 ⟨by linarith, by linarith, ⌊z.2⌋ - 1, by push_cast; ring⟩
-      rw [h']
-      exact hG _ (by linarith) (by linarith)
-  · -- Off the seam, `fract` is a translation near `z`.
+      have h'' : ⌊w.2⌋ = ⌊z.2⌋ - 1 :=
+        Int.floor_eq_iff.2 ⟨by push_cast; linarith, by push_cast; linarith⟩
+      rw [h', h'', hG _ (by linarith) (by linarith), ← Equiv.Perm.mul_apply, ← zpow_add_one,
+        sub_add_cancel]
+  · -- Off the seam, the floor is locally constant and `fract` is a translation near `z`.
     have hz : (⌊z.2⌋ : K) < z.2 :=
       lt_of_le_of_ne hz₀ fun h' ↦ h (by rw [← Int.self_sub_floor]; linarith)
     filter_upwards [(isOpen_lt continuous_const continuous_snd).mem_nhds hz,
       (isOpen_lt continuous_snd continuous_const).mem_nhds hz₁] with w hw₀ hw₁
     have h' : Int.fract w.2 = w.2 - ⌊z.2⌋ :=
       Int.fract_eq_iff.2 ⟨by linarith, by linarith, ⌊z.2⌋, by ring⟩
-    rw [h']
+    have h'' : ⌊w.2⌋ = ⌊z.2⌋ := Int.floor_eq_iff.2 ⟨hw₀.le, hw₁⟩
+    rw [h', h'']
+
+/-- Near every point `z`, the periodization `(y, t) ↦ G (y, fract t)` of a map `G` which is periodic
+in its second coordinate near `0` is the translate `(y, t) ↦ G (y, t - ⌊z.2⌋)` of `G`. This is the
+case `ψ = 1` of `TauCeti.apply_zpow_floor_fract_snd_eventuallyEq`. -/
+theorem apply_fract_snd_eventuallyEq {X M : Type*} [TopologicalSpace X] {G : X × K → M} {ε : K}
+    (hε : 0 < ε) (hG : ∀ y {t : K}, -ε < t → t < 0 → G (y, t + 1) = G (y, t)) (z : X × K) :
+    (fun w : X × K ↦ G (w.1, Int.fract w.2)) =ᶠ[𝓝 z] fun w ↦ G (w.1, w.2 - ⌊z.2⌋) := by
+  simpa using apply_zpow_floor_fract_snd_eventuallyEq (ψ := 1) hε
+    (fun y _ h₁ h₂ ↦ (hG y h₁ h₂).trans (Equiv.Perm.one_apply _).symm) z
 
 omit [IsStrictOrderedRing K] in
 /-- Near a point whose second coordinate lies in `(0, 1)`, a map `G` read through the fractional
