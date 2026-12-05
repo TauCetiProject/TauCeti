@@ -64,20 +64,11 @@ private theorem intervalIntegrable_iteratedDeriv_one_sub_rpow_mul_one_add_rpow {
     IntervalIntegrable (iteratedDeriv j (fun t : ℝ => (1 - t) ^ a * (1 + t) ^ b))
       volume (-1) 1 := by
   rw [intervalIntegrable_iff_integrableOn_Ioo_of_le (by norm_num)]
-  have hw := integrableOn_jacobiWeight_iff.2 ⟨ha, hb⟩
-  have hc : ContinuousOn (fun t : ℝ => (-2 : ℝ) ^ j * j.factorial *
-      (jacobi (a - j) (b - j) j).eval t) (Icc (-1) 1) :=
-    (continuous_const.mul (jacobi (a - j) (b - j) j).continuous).continuousOn
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
-  have hbd : ∀ᵐ t ∂volume.restrict (Ioo (-1 : ℝ) 1), ‖(-2 : ℝ) ^ j * j.factorial *
-      (jacobi (a - j) (b - j) j).eval t‖ ≤ C :=
-    (ae_restrict_mem measurableSet_Ioo).mono fun t ht => hC t (Ioo_subset_Icc_self ht)
-  have hm : AEStronglyMeasurable (fun t : ℝ => (-2 : ℝ) ^ j * j.factorial *
-      (jacobi (a - j) (b - j) j).eval t) (volume.restrict (Ioo (-1 : ℝ) 1)) :=
-    (continuous_const.mul (jacobi (a - j) (b - j) j).continuous).aestronglyMeasurable
-  have hi := Integrable.bdd_mul hw hm hbd
-  refine IntegrableOn.congr_fun hi (fun t ht => ?_) measurableSet_Ioo
+  refine (integrable_jacobiMeasure_iff.1 (integrable_eval_jacobiMeasure ha hb
+    (C ((-2 : ℝ) ^ j * j.factorial) * jacobi (a - j) (b - j) j))).congr_fun
+    (fun t ht => ?_) measurableSet_Ioo
   rw [iteratedDeriv_one_sub_rpow_mul_one_add_rpow_eq_mul_eval_jacobi _ _ j ht]
+  simp
   ring
 
 /-- One integration by parts: for `-1 < α`, `-1 < β` and `j < n`, moving one derivative from
