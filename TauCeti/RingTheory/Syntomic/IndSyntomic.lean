@@ -100,7 +100,11 @@ instance flat [IsIndSyntomic R S] : Module.Flat R S := by
   -- Mapping a trivialization in `T` to `S` along `h` trivializes the relation in `S`.
   refine ⟨k, a, h ∘ z, fun i ↦ ?_, ha⟩
   have hx : x i = h (y i) := by
-    rw [show h (y i) = φ (π (MvPolynomial.X i)) from DFunLike.congr_fun hgh _]
+    have hXi := DFunLike.congr_fun hgh (π (MvPolynomial.X i))
+    rw [AlgHom.comp_apply] at hXi
+    simp only [y, hXi]
+    -- The goal is `x i = φ (π (X i))`, and `φ (π (X i))` is `aeval x (X i)` by definition of
+    -- the quotient lift (`Ideal.Quotient.lift_mk` holds by `rfl`).
     exact (MvPolynomial.aeval_X x i).symm
   simp [hx, hyz i]
 
