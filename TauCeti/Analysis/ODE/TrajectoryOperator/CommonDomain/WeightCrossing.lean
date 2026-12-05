@@ -42,8 +42,12 @@ the index by the number of eigenvalues crossed by `c₊`
 moves `c₋` down, which decreases the index by the number of eigenvalues crossed by `c₋`
 (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot`),
 counted with multiplicity. In particular, as the weight increases through one eigenvalue at either
-end, the index decreases by its multiplicity. This extends to a compactly embedded common domain
-the finite-dimensional statement
+end, the index decreases by its multiplicity. When the limits `c₋ < c₊` of the slope enclose a
+single eigenvalue `c`, the index is minus its multiplicity
+(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank`); for
+`c = 0` this is the index of a decay weight `e^(δ |s|)` at an end where `B` has a kernel, with `δ`
+inside the gap between `0` and the other eigenvalues. This extends to a compactly embedded common
+domain the finite-dimensional statement
 `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_add_finrank_pointSpectralSubspace_Ico`, where the
 eigenvalues below a slope can be counted outright. For the Floer asymptotic operator, whose
 eigenvalues accumulate at both `±∞`, the eigenvalues below a slope cannot be counted, and only
@@ -61,6 +65,8 @@ In the namespace `TauCeti.WeakDerivStep`:
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atTop`,
   `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot`: moving the limit of the
   slope outward at one end decreases the index by the number of eigenvalues crossed.
+* `index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank`: limits of the slope enclosing a
+  single eigenvalue give the index minus its multiplicity.
 
 ## References
 
@@ -230,5 +236,25 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot
       (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop),
     Ioo_eq_empty_of_le hle, finsum_mem_empty]
   ring
+
+/-- **Crossing a single eigenvalue.** Let `λ` be a continuous slope with limits `c₋` at `-∞` and
+`c₊` at `∞`, and let `c ∈ (c₋, c₊)` be the only possible eigenvalue of the pencil `B x = c' • ι x`
+in `[c₋, c₊]`: every other shift `B - c' • ι` with `c'` there is invertible. Then the trajectory
+operator of `B - λ ι` has index `-dim ker (B - c • ι)`. For `c = 0` and `B` not invertible, these
+are the slopes `∓δ` of a decay weight `e^(δ |s|)` with `δ` smaller than the gap between `0` and
+the other eigenvalues. -/
+theorem index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank
+    (hι : IsCompactOperator ι) (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) {lam : ℝ → ℝ}
+    (hlam : Continuous lam) {cbot c ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot))
+    (htop : Tendsto lam atTop (𝓝 ctop)) (hc : c ∈ Ioo cbot ctop)
+    (hgap : ∀ c' ∈ Icc cbot ctop, c' ≠ c → (B - c' • ι).IsInvertible)
+    (AL : Lp (D →L[ℝ] H) ∞ μ₀) (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
+    (familyDomainTrajectoryOperator (p := 2) ι AL).index = -(finrank ℝ (B - c • ι).ker : ℤ) := by
+  have hle : cbot ≤ ctop := (hc.1.trans hc.2).le
+  rw [index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
+      (hgap cbot (left_mem_Icc.2 hle) hc.1.ne) (hgap ctop (right_mem_Icc.2 hle) hc.2.ne') AL hAL,
+    Ioo_eq_empty_of_le hle, finsum_mem_empty, zero_sub,
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank hc fun c' hc' hne ↦
+      ker_sub_smul_eq_bot (hgap c' (Ioo_subset_Icc_self hc') hne)]
 
 end TauCeti.WeakDerivStep
