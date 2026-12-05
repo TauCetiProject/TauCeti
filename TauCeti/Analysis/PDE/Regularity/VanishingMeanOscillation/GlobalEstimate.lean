@@ -10,7 +10,6 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.MeasureTheory.Covering.LevelSetDecay
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # The global `W^{1,p}` estimate on Reifenberg-flat domains
@@ -75,28 +74,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **The energy estimate with an `Lᵖ` datum, in integral form.** On `Ω` of finite measure, for
-`2 ≤ p < ∞`, the weak solution `u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` has
-`∫ ‖1_Ω ∇u‖² ≤ (|Ω|^{1/2 - 1/p} λ⁻¹ ‖G‖_{Lᵖ(Ω)})²`. -/
-private theorem lintegral_enorm_indicator_gradient_sq_le {p : ℝ≥0∞} (hp : 2 ≤ p)
-    {Omega : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    (ha : UniformlyEllipticOn (Omega : Set E) a lam Lam)
-    (ham : AEStronglyMeasurable a (volume.restrict Omega)) (hfin : volume (Omega : Set E) ≠ ⊤)
-    {u : W1p0 volume Omega 2} {G : E → E}
-    (hu : ∀ v : W1p0 volume Omega 2, energyFormH1 a 0 0 (u : W1p volume Omega 2)
-      (v : W1p volume Omega 2) = ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ)
-    (hG : MemLp G p (volume.restrict Omega)) :
-    ∫⁻ x, ‖(Omega : Set E).indicator (W1p.gradient (u : W1p volume Omega 2)) x‖ₑ ^ (2 : ℝ) ≤
-      (volume (Omega : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹ *
-        eLpNorm G p (volume.restrict Omega)) ^ (2 : ℝ) := by
-  have hest := ha.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule ham hfin u.property
-    (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hu) hp hG
-  rw [eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top (Lp.aestronglyMeasurable _),
-    ENNReal.toReal_ofNat] at hest
-  simp_rw [eNorm_indicator_rpow _ _ two_pos]
-  rw [lintegral_indicator Omega.isOpen.measurableSet, lintegral_rpow_eNorm_eq_rpow_eLpNorm' two_pos]
-  gcongr
-
 /-- **The global estimate for given constants.** On a `(δ, R₀)`-Reifenberg-flat `Ω` with
 `0 < δ ≤ 1/2` and `|Ω| ≤ V < ∞`, if the level sets of `M(‖1_Ω ∇u‖²)` spread at every ball centred
 in `Ω` of radius at most `R₀ / 80`, with constants `N`, `ε` and `κ = δ λ²` such that
@@ -139,7 +116,8 @@ private theorem memLp_gradient_and_eLpNorm_le_of_forall_ball {p : ℝ≥0∞} (h
   have hfin : volume (Omega : Set E) ≠ ⊤ := ne_top_of_le_ne_top hV hV'
   have : IsFiniteMeasure (volume.restrict (Omega : Set E)) := isFiniteMeasure_restrict.2 hfin
   have hκ : ENNReal.ofReal (δ * lam ^ 2) ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
-  have hL2 := lintegral_enorm_indicator_gradient_sq_le hp.le ha ham hfin hu hG
+  have hL2 := ha.lintegral_enorm_indicator_gradient_sq_le_of_mem_w1p0Submodule ham hfin u.property
+    (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hu) hp.le hG
   rw [ENNReal.mul_rpow_of_nonneg _ _ zero_le_two] at hL2
   have hbound := setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball
     Omega.isOpen.measurableSet (Lp.aestronglyMeasurable _) hp hp_top hG hN hθ
