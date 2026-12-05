@@ -12,10 +12,9 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 /-!
 # The lopsided Lovász local lemma
 
-Let `A : ι → Set Ω` be finitely many measurable events in a probability space, let
-`Γ : ι → Finset ι` assign to every index a set of neighbours, and let `x : ι → ℝ` be weights
-with `x i ≤ 1`. The *lopsided local lemma* says that if, for every `i` and every finite set `S`
-of indices avoiding `i` and `Γ i`,
+Let `A : ι → Set Ω` be finitely many events in a probability space, let `Γ : ι → Finset ι` assign
+to every index a set of neighbours, and let `x : ι → ℝ` be weights with `x i ≤ 1`. The *lopsided
+local lemma* says that if, for every `i` and every finite set `S` of indices avoiding `i` and `Γ i`,
 
   `μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤ x i * (∏ j ∈ Γ i, (1 - x j)) * μ.real (⋂ j ∈ S, (A j)ᶜ)`,
 
@@ -27,7 +26,8 @@ with a dependency digraph follow from these in
 
 The hypothesis is stated multiplicatively, without conditional probabilities, and the proof
 never divides by a probability, so no positivity of the intersections `⋂ j ∈ S, (A j)ᶜ` has to
-be established along the way.
+be established along the way. Ambient measurability of the sets `A i` is not needed either, as each
+complement step uses only outer-measure subadditivity (`MeasureTheory.measureReal_union_le`).
 
 ## Main results
 
@@ -61,22 +61,25 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {A : ι → Set Ω}
 
-/-- One step of the chain rule: avoiding `A i` and all `A j` with `j ∈ S` has the probability of
-avoiding the `A j` minus that of meeting `A i` while avoiding them. -/
-private lemma measureReal_biInter_compl_insert [DecidableEq ι] [IsFiniteMeasure μ]
-    (hA : MeasurableSet (A i)) (S : Finset ι) :
-    μ.real (⋂ j ∈ insert i S, (A j)ᶜ) =
-      μ.real (⋂ j ∈ S, (A j)ᶜ) - μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) := by
-  have := measureReal_inter_add_sdiff (μ := μ) (s := ⋂ j ∈ S, (A j)ᶜ) hA
-  rw [set_biInter_insert, ← Set.sdiff_eq_compl_inter, Set.inter_comm (A i)]
+/-- One step of the chain rule via outer-measure subadditivity: avoiding `A i` and all `A j` with
+`j ∈ S` has real outer measure at least that of avoiding the `A j` minus that of meeting `A i`
+while avoiding them, without requiring measurability of `A i`. -/
+private lemma sub_le_measureReal_biInter_compl_insert [DecidableEq ι] [IsFiniteMeasure μ]
+    (i : ι) (S : Finset ι) :
+    μ.real (⋂ j ∈ S, (A j)ᶜ) - μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤
+      μ.real (⋂ j ∈ insert i S, (A j)ᶜ) := by
+  have hU := measureReal_union_le (μ := μ)
+    (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ((A i)ᶜ ∩ ⋂ j ∈ S, (A j)ᶜ)
+  rw [← Set.union_inter_distrib_right, Set.union_compl_self, Set.univ_inter] at hU
+  rw [set_biInter_insert]
   linarith
 
 /-- The chain rule, relative to a fixed set `W` of avoided events: if every event `A j` with
 `j ∈ U` meets each intersection `⋂ k ∈ W ∪ V, (A k)ᶜ`, `V ⊆ U`, `j ∉ V`, with at most `x j`
-times its probability, then avoiding all `A k` with `k ∈ W ∪ U` has probability at least
-`∏ j ∈ U, (1 - x j)` times that of avoiding the `A k` with `k ∈ W`. -/
+times its outer probability, then avoiding all `A k` with `k ∈ W ∪ U` has outer probability at
+least `∏ j ∈ U, (1 - x j)` times that of avoiding the `A k` with `k ∈ W`. -/
 private lemma prod_mul_le_measureReal_biInter_compl_union [DecidableEq ι] [IsFiniteMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) {x : ι → ℝ} (W : Finset ι) {U : Finset ι}
+    {x : ι → ℝ} (W : Finset ι) {U : Finset ι}
     (hx : ∀ j ∈ U, x j ≤ 1)
     (hstep : ∀ V ⊆ U, ∀ j ∈ U, j ∉ V →
       μ.real (A j ∩ ⋂ k ∈ W ∪ V, (A k)ᶜ) ≤ x j * μ.real (⋂ k ∈ W ∪ V, (A k)ᶜ)) :
@@ -87,14 +90,15 @@ private lemma prod_mul_le_measureReal_biInter_compl_union [DecidableEq ι] [IsFi
     have ih := ih (fun k hk => hx k (mem_insert_of_mem hk))
       (fun V hV k hk hkV => hstep V (hV.trans (subset_insert j U)) k (mem_insert_of_mem hk) hkV)
     have hj1 := hstep U (subset_insert j U) j (mem_insert_self j U) hj
-    rw [prod_insert hj, mul_assoc, union_insert, measureReal_biInter_compl_insert (hA j)]
+    have hsub := sub_le_measureReal_biInter_compl_insert (μ := μ) (A := A) j (W ∪ U)
+    rw [prod_insert hj, mul_assoc, union_insert]
     nlinarith [hx j (mem_insert_self j U)]
 
 /-- The conditional bound of the lopsided local lemma for weights in `[0, 1]`: under its
 hypothesis, every event `A i` meets each intersection `⋂ j ∈ S, (A j)ᶜ` with `i ∉ S` with at
-most `x i` times the probability of that intersection. -/
+most `x i` times the outer probability of that intersection. -/
 private lemma measureReal_inter_biInter_compl_le_of_lopsided [IsFiniteMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) {Γ : ι → Finset ι} {x : ι → ℝ} (hx₀ : ∀ i, 0 ≤ x i)
+    {Γ : ι → Finset ι} {x : ι → ℝ} (hx₀ : ∀ i, 0 ≤ x i)
     (hx₁ : ∀ i, x i ≤ 1)
     (h : ∀ i (S : Finset ι), i ∉ S → Disjoint S (Γ i) →
       μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤
@@ -109,7 +113,7 @@ private lemma measureReal_inter_biInter_compl_le_of_lopsided [IsFiniteMeasure μ
   have hprod : ∏ j ∈ Γ i, (1 - x j) ≤ ∏ j ∈ S ∩ Γ i, (1 - x j) :=
     prod_le_prod_of_subset_of_le_one₀ inter_subset_right (fun j _ => by linarith [hx₁ j])
       (fun j _ _ => by linarith [hx₀ j])
-  have hchain := prod_mul_le_measureReal_biInter_compl_union (μ := μ) hA (S \ Γ i)
+  have hchain := prod_mul_le_measureReal_biInter_compl_union (μ := μ) (A := A) (S \ Γ i)
     (U := S ∩ Γ i) (fun j _ => hx₁ j) fun V hV j hj hjV => by
       refine ih _ ?_ ?_
       · refine (ssubset_iff_of_subset (union_subset sdiff_subset (hV.trans inter_subset_left))).2
@@ -129,13 +133,13 @@ private lemma measureReal_inter_biInter_compl_le_of_lopsided [IsFiniteMeasure μ
         gcongr
     _ ≤ x i * μ.real (⋂ j ∈ S, (A j)ᶜ) := mul_le_mul_of_nonneg_left hchain (hx₀ i)
 
-/-- **The lopsided Lovász local lemma** (Erdős–Spencer). Let `A i` be measurable events in a
-probability space, `Γ : ι → Finset ι`, and `x i ≤ 1` weights such that for every `i` and every
-finite set `S` of indices with `i ∉ S` and `S` disjoint from `Γ i`,
+/-- **The lopsided Lovász local lemma** (Erdős–Spencer). Let `A i` be events in a probability
+space, `Γ : ι → Finset ι`, and `x i ≤ 1` weights such that for every `i` and every finite set `S`
+of indices with `i ∉ S` and `S` disjoint from `Γ i`,
 `μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤ x i * (∏ j ∈ Γ i, (1 - x j)) * μ.real (⋂ j ∈ S, (A j)ᶜ)`.
 Then the probability that no `A i` occurs is at least `∏ i, (1 - x i)`. -/
 theorem prod_one_sub_le_measureReal_iInter_compl_of_lopsided [Fintype ι] [IsProbabilityMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) {Γ : ι → Finset ι} {x : ι → ℝ}
+    {Γ : ι → Finset ι} {x : ι → ℝ}
     (hx : ∀ i, x i ≤ 1)
     (h : ∀ i (S : Finset ι), i ∉ S → Disjoint S (Γ i) →
       μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤
@@ -155,22 +159,22 @@ theorem prod_one_sub_le_measureReal_iInter_compl_of_lopsided [Fintype ι] [IsPro
     simp only [notMem_empty, Set.iInter_of_empty, Set.iInter_univ, Set.inter_univ,
       probReal_univ, mul_one] at this
     exact nonneg_of_mul_nonneg_left (measureReal_nonneg.trans this) hpos
-  have hchain := prod_mul_le_measureReal_biInter_compl_union (μ := μ) hA ∅ (U := univ)
+  have hchain := prod_mul_le_measureReal_biInter_compl_union (μ := μ) (A := A) ∅ (U := univ)
     (fun j _ => hx j) fun V _ j _ hjV =>
-      measureReal_inter_biInter_compl_le_of_lopsided hA hx₀ hx h _ (by simpa using hjV)
+      measureReal_inter_biInter_compl_le_of_lopsided hx₀ hx h _ (by simpa using hjV)
   simpa using hchain
 
 /-- The symmetric local lemma for a constant weight `y ∈ [0, 1)`: if every `Γ i` has at most `d`
 elements and `p ≤ y * (1 - y) ^ d`, the lopsided hypothesis with bound `p` makes the probability
 that no event occurs positive. -/
 private lemma measure_iInter_compl_pos_of_le_mul_pow [Finite ι] [IsProbabilityMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) {Γ : ι → Finset ι} {p y : ℝ}
+    {Γ : ι → Finset ι} {p y : ℝ}
     {d : ℕ} (hd : ∀ i, #(Γ i) ≤ d) (hy₀ : 0 ≤ y) (hy₁ : y < 1) (hpy : p ≤ y * (1 - y) ^ d)
     (hp : ∀ i (S : Finset ι), i ∉ S → Disjoint S (Γ i) →
       μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤ p * μ.real (⋂ j ∈ S, (A j)ᶜ)) :
     0 < μ (⋂ i, (A i)ᶜ) := by
   have := Fintype.ofFinite ι
-  have hbound := prod_one_sub_le_measureReal_iInter_compl_of_lopsided (μ := μ) hA (Γ := Γ)
+  have hbound := prod_one_sub_le_measureReal_iInter_compl_of_lopsided (μ := μ) (A := A) (Γ := Γ)
     (x := fun _ => y) (fun _ => hy₁.le) fun i S hiS hS => by
       refine (hp i S hiS hS).trans (mul_le_mul_of_nonneg_right ?_ measureReal_nonneg)
       rw [prod_const]
@@ -186,7 +190,7 @@ elements, `μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤ p * μ.real (⋂ j ∈ S,
 finite set `S` of indices with `i ∉ S` and `S` disjoint from `Γ i`, and `e · p · (d + 1) ≤ 1`,
 then with positive probability no event `A i` occurs. -/
 theorem measure_iInter_compl_pos [Finite ι] [IsProbabilityMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) {Γ : ι → Finset ι} {p : ℝ} {d : ℕ}
+    {Γ : ι → Finset ι} {p : ℝ} {d : ℕ}
     (hd : ∀ i, #(Γ i) ≤ d)
     (hp : ∀ i (S : Finset ι), i ∉ S → Disjoint S (Γ i) →
       μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) ≤ p * μ.real (⋂ j ∈ S, (A j)ᶜ))
@@ -195,13 +199,13 @@ theorem measure_iInter_compl_pos [Finite ι] [IsProbabilityMeasure μ]
   have he : 2 ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
   rcases Nat.eq_zero_or_pos d with rfl | hd₀
   · -- For `d = 0` the weight `max p 0` works, since `p ≤ 1 / e < 1`.
-    refine measure_iInter_compl_pos_of_le_mul_pow hA hd (le_max_right p 0)
+    refine measure_iInter_compl_pos_of_le_mul_pow hd (le_max_right p 0)
       (max_lt ?_ one_pos) (by simp) hp
     simp only [Nat.cast_zero, zero_add, mul_one] at h
     nlinarith
   · -- For `d ≥ 1` the weight `1 / (d + 1)` works, since `(1 + 1 / d) ^ d ≤ e`.
     have hd' : (0 : ℝ) < d := by exact_mod_cast hd₀
-    refine measure_iInter_compl_pos_of_le_mul_pow hA hd (y := 1 / (d + 1)) (by positivity)
+    refine measure_iInter_compl_pos_of_le_mul_pow hd (y := 1 / (d + 1)) (by positivity)
       ((div_lt_one (by positivity)).2 (by linarith)) ?_ hp
     have hq := Real.one_add_inv_pow_le_exp (n := d)
     have hy : 1 - 1 / ((d : ℝ) + 1) = (1 + (d : ℝ)⁻¹)⁻¹ := by field_simp; ring

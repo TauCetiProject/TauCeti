@@ -109,25 +109,25 @@ theorem IsDependencyDigraph.measureReal_inter_biInter_compl_eq_mul
   simp only [measureReal_def, hΓ.measure_inter_biInter_compl_eq_mul hiS hS, ENNReal.toReal_mul]
 
 /-- **The Lovász local lemma**, general (asymmetric) form (Erdős–Lovász). If `Γ` is a dependency
-digraph for the measurable events `A i`, the weights satisfy `x i ≤ 1`, and
+digraph for the events `A i`, the weights satisfy `x i ≤ 1`, and
 `μ.real (A i) ≤ x i * ∏ j ∈ Γ i, (1 - x j)` for every `i`, then the probability that no `A i`
 occurs is at least `∏ i, (1 - x i)`. -/
 theorem prod_one_sub_le_measureReal_iInter_compl [Fintype ι] [IsProbabilityMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) (hΓ : IsDependencyDigraph μ A Γ) {x : ι → ℝ}
+    (hΓ : IsDependencyDigraph μ A Γ) {x : ι → ℝ}
     (hx : ∀ i, x i ≤ 1) (h : ∀ i, μ.real (A i) ≤ x i * ∏ j ∈ Γ i, (1 - x j)) :
     ∏ i, (1 - x i) ≤ μ.real (⋂ i, (A i)ᶜ) :=
-  prod_one_sub_le_measureReal_iInter_compl_of_lopsided hA hx fun i _ hiS hS => by
+  prod_one_sub_le_measureReal_iInter_compl_of_lopsided hx fun i _ hiS hS => by
     rw [hΓ.measureReal_inter_biInter_compl_eq_mul hiS hS]
     exact mul_le_mul_of_nonneg_right (h i) measureReal_nonneg
 
 /-- **The symmetric Lovász local lemma** (Erdős–Lovász). If `Γ` is a dependency digraph for the
-measurable events `A i`, every `Γ i` has at most `d` elements, `μ.real (A i) ≤ p` for every `i`,
+events `A i`, every `Γ i` has at most `d` elements, `μ.real (A i) ≤ p` for every `i`,
 and `e · p · (d + 1) ≤ 1`, then with positive probability no event `A i` occurs. -/
 theorem measure_iInter_compl_pos_of_isDependencyDigraph [Finite ι] [IsProbabilityMeasure μ]
-    (hA : ∀ i, MeasurableSet (A i)) (hΓ : IsDependencyDigraph μ A Γ) {p : ℝ} {d : ℕ}
+    (hΓ : IsDependencyDigraph μ A Γ) {p : ℝ} {d : ℕ}
     (hd : ∀ i, #(Γ i) ≤ d) (hp : ∀ i, μ.real (A i) ≤ p) (h : Real.exp 1 * p * (d + 1) ≤ 1) :
     0 < μ (⋂ i, (A i)ᶜ) :=
-  measure_iInter_compl_pos hA hd (fun i _ hiS hS => by
+  measure_iInter_compl_pos hd (fun i _ hiS hS => by
     rw [hΓ.measureReal_inter_biInter_compl_eq_mul hiS hS]
     exact mul_le_mul_of_nonneg_right (hp i) measureReal_nonneg) h
 
