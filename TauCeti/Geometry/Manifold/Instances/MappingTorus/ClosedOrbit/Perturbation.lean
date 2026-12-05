@@ -55,8 +55,8 @@ functions of all perturbations of `φ` in one completed group ring.
 
 ## References
 
-* E.-N. Ionel and T. H. Parker, *The Gromov invariants of Ruan–Tian and Taubes*, Math. Res. Lett.
-  4 (1997), 521–532, Lemma 3.1 (the homological zeta function of a degenerate map).
+* E.-N. Ionel and T. H. Parker, *Gromov invariants and symplectic maps*, Math. Ann. 314 (1999),
+  127–158, Lemma 3.1 (the homological zeta function of a degenerate map).
 * S. Smale, *Differentiable dynamical systems*, Bull. Amer. Math. Soc. 73 (1967), 747–817 (the
   Lefschetz zeta function and its determinant formula).
 -/
