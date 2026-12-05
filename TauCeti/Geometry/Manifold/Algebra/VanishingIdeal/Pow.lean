@@ -86,11 +86,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- **Orders of vanishing pass to compositions.** If `ψ : E → M` sends `z` to `y` and every smooth
-function on `M` composed with `ψ` is smooth at `z`, then for every `f ∈ I_y ^ (m + 1)` the
-derivatives of order at most `m` of `f ∘ ψ` vanish at `z`. For `ψ` the inverse of a chart this
-says that `f` has vanishing `m`-jet at `y` in that chart. -/
-theorem iteratedFDeriv_comp_eq_zero_of_mem_smoothVanishingIdeal_pow {ψ : E → M} {z : E} {y : M}
+/-- **Orders of vanishing pass to compositions.** If `ψ : F → M`, defined on any real normed
+space `F`, sends `z` to `y` and every smooth function on `M` composed with `ψ` is smooth at `z`,
+then for every `f ∈ I_y ^ (m + 1)` the derivatives of order at most `m` of `f ∘ ψ` vanish at `z`.
+For `ψ` the inverse of a chart this says that `f` has vanishing `m`-jet at `y` in that chart. -/
+theorem iteratedFDeriv_comp_eq_zero_of_mem_smoothVanishingIdeal_pow
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {ψ : F → M} {z : F} {y : M}
     (hψ : ψ z = y) (hs : ∀ g : C^∞⟮I, M; ℝ⟯, ContDiffAt ℝ ∞ ((g : M → ℝ) ∘ ψ) z)
     {m : ℕ} {f : C^∞⟮I, M; ℝ⟯} (hf : f ∈ smoothVanishingIdeal I y ^ (m + 1)) {k : ℕ}
     (hk : k ≤ m) :
