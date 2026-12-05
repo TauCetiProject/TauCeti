@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
 import Mathlib.RingTheory.Localization.BaseChange
-import TauCeti.Algebra.Module.LocalizedModule.Kernel
 
 /-!
 # Glueable modules
@@ -114,37 +113,6 @@ theorem isGlueable_iff_injective_patchingDiagonal :
   exact ⟨fun h m hm ↦ h m hm.2 hm.1, fun h m hm hm' ↦ h m ⟨hm', hm⟩⟩
 
 end Localization
-
-section ExactSquare
-
-variable {R R' R₂ L : Type*} [CommRing R] [CommRing R'] [CommRing R₂] [CommRing L]
-  [Algebra R R'] [Algebra R R₂] [Algebra R' L] [Algebra R₂ L]
-  {f : R} [IsLocalization.Away f R₂] (M : Type*) [AddCommGroup M] [Module R M]
-
-/-- Over an exact square `R → R'`, `R_f → L`, every `f`-power torsion element `t` of
-`R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10).
-For a glueing pair the overlap `L` is a localization `R'_f`. -/
-theorem ExactSquare.surjOn_torsion' (h : ExactSquare R R' R₂ L) :
-    Set.SurjOn (TensorProduct.mk R R' M 1) (Submodule.torsion' R M (Submonoid.powers f))
-      (Submodule.torsion' R (R' ⊗[R] M) (Submonoid.powers f)) := by
-  let : Algebra R L := ((algebraMap R' L).comp (algebraMap R R')).toAlgebra
-  have : IsScalarTower R R' L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower R R₂ L := IsScalarTower.of_algebraMap_eq h.algebraMap_eq
-  rintro t ⟨⟨_, n, rfl⟩, ht⟩
-  rw [Submonoid.smul_def] at ht
-  have hu : IsUnit (algebraMap R L (f ^ n)) := by
-    rw [IsScalarTower.algebraMap_apply R R₂ L, map_pow]
-    exact ((IsLocalization.Away.algebraMap_isUnit (S := R₂) f).pow n).map (algebraMap R₂ L)
-  have h0 : patchingDifference R R' R₂ L M (t, 0) = 0 := by
-    rw [patchingDifference_apply, map_zero, sub_zero, ← hu.smul_eq_zero, algebraMap_smul,
-      ← LinearMap.map_smul, ht, map_zero]
-  obtain ⟨m, hm⟩ := (h.exact_patchingDiagonal_patchingDifference M (t, 0)).mp h0
-  rw [patchingDiagonal_apply, Prod.mk.injEq] at hm
-  refine ⟨m, ?_, hm.1⟩
-  rw [← IsLocalizedModule.ker_eq_torsion' (Submonoid.powers f) (TensorProduct.mk R R₂ M 1)]
-  exact hm.2
-
-end ExactSquare
 
 section GlueingPair
 
