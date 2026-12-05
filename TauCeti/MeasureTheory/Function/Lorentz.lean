@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -47,6 +48,8 @@ at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t
   `TauCeti.measure_gt_le_eLorentzNorm_top_div_rpow`,
   `TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`: weak-`L^p` formulas and
   Chebyshev's bound, also at a real height with a real exponent.
+* `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`: conversely, a bound on
+  `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
@@ -352,6 +355,32 @@ theorem measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top {r : ℝ} (hr :
     _ = (ENNReal.ofReal t)⁻¹ ^ r * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
         rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hr.le, mul_comm]
     _ = ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by rw [hinv]
+
+/-- **Weak `L^r` from the distribution function.** For real `r > 0` and an a.e. strongly
+measurable `f`, if `t ^ r μ {‖f‖ > t} ≤ K` at every height `t > 0`, then `‖f‖_{r, ∞} ^ r ≤ K`.
+This is the converse of Chebyshev's inequality
+`TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`. -/
+theorem eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le {r : ℝ} (hr : 0 < r) {K : ℝ≥0∞}
+    (hf : AEStronglyMeasurable f μ)
+    (h : ∀ t : ℝ, 0 < t → ENNReal.ofReal t ^ r * μ {y | ENNReal.ofReal t < ‖f y‖ₑ} ≤ K) :
+    eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r ≤ K := by
+  rw [← ENNReal.le_rpow_inv_iff hr, eLorentzNorm_top_eq_iSup_mul_measure_rpow hf
+    (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top, ENNReal.toReal_inv,
+    ENNReal.toReal_ofReal hr.le]
+  refine iSup_le fun c => ?_
+  induction c using ENNReal.cases_top_zero_ofReal with
+  | top =>
+    have hempty : {y | ∞ < ‖f y‖ₑ} = ∅ :=
+      eq_empty_of_forall_notMem fun y hy => not_top_lt (mem_ofPred.1 hy)
+    rw [hempty, measure_empty, ENNReal.zero_rpow_of_pos (inv_pos.2 hr), mul_zero]
+    exact zero_le
+  | zero =>
+    rw [zero_mul]
+    exact zero_le
+  | ofReal t ht =>
+    rw [ENNReal.le_rpow_inv_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
+      inv_mul_cancel₀ hr.ne', ENNReal.rpow_one]
+    exact h t ht
 
 /-! ### Scalar multiplication in `ℝ≥0∞`, indicators, and secondary-exponent embeddings -/
 

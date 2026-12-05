@@ -61,6 +61,9 @@ input alike.
   `TauCeti.lintegral_ofReal_mul_lintegral_enorm_sub_radialRetraction_rpow`,
   `TauCeti.lintegral_ofReal_mul_lintegral_enorm_radialRetraction_rpow`: the same statements for
   the radial retraction of a Banach-valued function, with the weak `Lᵖ` gauge.
+* `TauCeti.MemLorentz.memLp_sub_radialRetraction`, `TauCeti.MemLorentz.memLp_radialRetraction`:
+  a weak `Lᵖ` function is the sum of a function in `Lˢ` and a function in `Lʳ`, for every
+  `s < p < r`.
 
 ## References
 
@@ -352,6 +355,36 @@ theorem lintegral_enorm_radialRetraction_rpow_le (hp : 0 < p) (hpr : p < r) (hl 
   simp_rw [enorm_radialRetraction hl]
   exact lintegral_min_rpow_le_of_measure_lt_le (hp.trans hpr) hpr hl fun t ht _ =>
     measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hp ht
+
+/-- **The remainder of the radial retraction of a weak `Lᵖ` function lies in `Lˢ`.** For
+`0 < s < p` and a radius `l > 0`, the part `f - R_l f` of `f ∈ L^{p, ∞}` that the radial
+retraction removes lies in `Lˢ`. -/
+theorem MemLorentz.memLp_sub_radialRetraction {f : α → E}
+    (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hs : 0 < s) (hsp : s < p) (hl : 0 < l) :
+    MemLp (fun x => f x - radialRetraction l (f x)) (ENNReal.ofReal s) μ := by
+  have hmeas : AEStronglyMeasurable (fun x => f x - radialRetraction l (f x)) μ :=
+    hf.aestronglyMeasurable.sub ((lipschitzWith_radialRetraction hl.le).continuous
+      |>.comp_aestronglyMeasurable hf.aestronglyMeasurable)
+  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hs).ne'
+    ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hs.le]
+  exact (lintegral_enorm_sub_radialRetraction_rpow_le hs hsp hl f).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (hs.trans hsp).le hf.eLorentzNorm_ne_top))
+
+/-- **The radial retraction of a weak `Lᵖ` function lies in `Lʳ`.** For `0 < p < r` and a
+radius `l ≥ 0`, the radial retraction `R_l f` of `f ∈ L^{p, ∞}` lies in `Lʳ`. -/
+theorem MemLorentz.memLp_radialRetraction {f : α → E}
+    (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hp : 0 < p) (hpr : p < r) (hl : 0 ≤ l) :
+    MemLp (fun x => radialRetraction l (f x)) (ENNReal.ofReal r) μ := by
+  have hr : 0 < r := hp.trans hpr
+  have hmeas : AEStronglyMeasurable (fun x => radialRetraction l (f x)) μ :=
+    (lipschitzWith_radialRetraction hl).continuous.comp_aestronglyMeasurable
+      hf.aestronglyMeasurable
+  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hr).ne'
+    ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hr.le]
+  exact (lintegral_enorm_radialRetraction_rpow_le hp hpr hl f).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg hp.le hf.eLorentzNorm_ne_top))
 
 /-- **The layer cake identity for the remainder of the radial retraction.** For `0 < s < p` and
 an a.e. strongly measurable `f`,
