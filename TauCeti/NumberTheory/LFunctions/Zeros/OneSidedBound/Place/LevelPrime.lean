@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
@@ -70,6 +71,40 @@ theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E))
     finrank ℚ E := by
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e) D.N_modEq_one_q₂
+
+section
+
+local instance : IsCMField E := IsCMField.of_isAbelianGalois E
+
+/-- The conjugate of a prime dividing the level factor does not divide that factor. -/
+theorem conjPlace_notMem_levelPrimePlaces (w : D.levelPrimePlaces) :
+    w.val.conjPlace ∉ D.levelPrimePlaces := by
+  intro hw
+  let σ := (ringOfIntegersComplexConj E).toRingEquiv
+  have hmem : σ D.πN ∈ w.val.asIdeal := by
+    have h := D.mem_levelPrimePlaces_iff.mp hw
+    have hσ : σ (σ D.πN) = D.πN := ringOfIntegersComplexConj_apply_apply E _
+    rw [w.val.asIdeal_conjPlace, ← map_ringOfIntegersComplexConj_eq_smul] at h
+    apply (Ideal.apply_mem_of_equiv_iff (f := σ)).mp
+    rw [hσ]
+    exact h
+  let := D.liesOver_of_mem_levelPrimePlaces w.property
+  have he : w.val.asIdeal.ramificationIdx ℤ = 1 :=
+    (Ideal.ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+      (Ideal.span {(D.N : ℤ)}) w.val.asIdeal
+      (by rw [NumberField.RingOfIntegers.rank]; exact D.ncard_primesOver_levelPrime)).1
+  have hmul := (w.val.asIdeal.mem_and_notMem_sq_algebraMap_mul (c := (1 : ℤ))
+    (r := (D.N : ℤ)) (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero :
+      (D.N : 𝓞 E) ≠ 0)) (fun h ↦ D.prime_N.not_dvd_one
+        (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))) he).2
+  have hprod : D.πN * σ D.πN ∈ w.val.asIdeal ^ 2 := by
+    rw [pow_two]
+    exact Ideal.mul_mem_mul (D.mem_levelPrimePlaces_iff.mp w.property) hmem
+  have hnorm : D.πN * σ D.πN = (D.N : 𝓞 E) := D.πN_mul_conj
+  rw [hnorm] at hprod
+  exact hmul (by simpa using hprod)
+
+end
 
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/
