@@ -273,8 +273,8 @@ theorem eLpNorm_sub_averagedTaylorPolynomialLp_ballBump_le
   let M : ℝ := (4 ^ Fintype.card ι / μ.real (ball 0 1)) * (ρ ^ Fintype.card ι)⁻¹
   have hM : ∀ y, ‖(ballBump x₀ hρ).normed μ y‖ ≤ M := by
     intro y
-    simpa only [M, finrank_euclideanSpace, Real.rpow_neg hρ.le, Real.rpow_natCast,
-      μ.addHaar_real_closedBall_eq_addHaar_real_ball] using norm_normed_ballBump_le μ x₀ hρ y
+    simpa only [M, finrank_euclideanSpace, Real.rpow_neg hρ.le, Real.rpow_natCast] using
+      norm_normed_ballBump_le μ x₀ hρ y
   refine (eLpNorm_sub_averagedTaylorPolynomialLp_le hΩ hb hu
     ((ballBump x₀ hρ).contDiff_normed) ((ballBump x₀ hρ).hasCompactSupport_normed)
     (fun y hy ↦ hstar y (tsupport_normed_ballBump_subset_ball μ x₀ hρ hy))
