@@ -80,20 +80,14 @@ section Quotient
 
 variable (a : A) {τ : ℝ}
 
-private lemma norm_one_add_smul_le (hτ : 0 ≤ τ) : ‖1 + (τ : 𝕜) • a‖ ≤ 1 + τ * ‖a‖ := by
-  calc ‖1 + (τ : 𝕜) • a‖ ≤ ‖(1 : A)‖ + ‖(τ : 𝕜) • a‖ := norm_add_le _ _
-    _ = 1 + τ * ‖a‖ := by rw [norm_one, RCLike.norm_ofReal_smul_of_nonneg hτ]
-
-private lemma one_sub_le_norm_one_add_smul (hτ : 0 ≤ τ) : 1 - τ * ‖a‖ ≤ ‖1 + (τ : 𝕜) • a‖ := by
-  simpa using RCLike.norm_sub_mul_le_norm_add_ofReal_smul hτ (1 : A) a
-
 private lemma neg_norm_le_div (hτ : 0 < τ) : -‖a‖ ≤ (‖1 + (τ : 𝕜) • a‖ - 1) / τ := by
   rw [le_div_iff₀ hτ]
-  linarith [one_sub_le_norm_one_add_smul (𝕜 := 𝕜) a hτ.le]
+  linarith [RCLike.norm_sub_mul_le_norm_add_ofReal_smul (K := 𝕜) hτ.le (1 : A) a, norm_one (α := A)]
 
 private lemma div_le_norm (hτ : 0 < τ) : (‖1 + (τ : 𝕜) • a‖ - 1) / τ ≤ ‖a‖ := by
   rw [div_le_iff₀ hτ]
-  linarith [norm_one_add_smul_le (𝕜 := 𝕜) a hτ.le]
+  linarith [norm_add_le (1 : A) ((τ : 𝕜) • a), RCLike.norm_ofReal_smul_of_nonneg (K := 𝕜) hτ.le a,
+    norm_one (α := A)]
 
 private lemma bddBelow_range_div :
     BddBelow (range fun τ : Ioi (0 : ℝ) => (‖1 + ((τ : ℝ) : 𝕜) • a‖ - 1) / τ) :=
@@ -147,23 +141,22 @@ theorem logNorm_le_norm : logNorm 𝕜 a ≤ ‖a‖ :=
 
 end Quotient
 
-/-- Near `0`, `1 + τ s` is positive. -/
-private lemma eventually_pos_one_add_mul (s : ℝ) : ∀ᶠ τ : ℝ in 𝓝[>] 0, 0 < 1 + τ * s := by
-  have : Tendsto (fun τ : ℝ => 1 + τ * s) (𝓝 0) (𝓝 (1 + 0 * s)) :=
-    tendsto_const_nhds.add (tendsto_id.mul_const s)
-  rw [zero_mul, add_zero] at this
-  exact nhdsWithin_le_nhds (this.eventually (lt_mem_nhds one_pos))
-
 /-- **Calculus of the logarithmic norm.** For real `s` and `t ≥ 0`, `μ(s + t a) = s + t μ(a)`. -/
 theorem logNorm_ofReal_smul_one_add_ofReal_smul (a : A) (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     logNorm 𝕜 ((s : 𝕜) • (1 : A) + (t : 𝕜) • a) = s + t * logNorm 𝕜 a := by
   set b : A := (s : 𝕜) • (1 : A) + (t : 𝕜) • a
   -- The step `τ'` for `a` that corresponds to the step `τ` for `b`.
   set τ' : ℝ → ℝ := fun τ => τ * t / (1 + τ * s)
+  -- Near `0`, `1 + τ s` is positive.
+  have hpos : ∀ᶠ τ : ℝ in 𝓝[>] 0, 0 < 1 + τ * s := by
+    have : Tendsto (fun τ : ℝ => 1 + τ * s) (𝓝 0) (𝓝 (1 + 0 * s)) :=
+      tendsto_const_nhds.add (tendsto_id.mul_const s)
+    rw [zero_mul, add_zero] at this
+    exact nhdsWithin_le_nhds (this.eventually (lt_mem_nhds one_pos))
   -- For `1 + τ s > 0`, `1 + τ b = (1 + τ s) (1 + τ' a)`.
   have hquot : ∀ᶠ τ : ℝ in 𝓝[>] 0, (‖1 + (τ : 𝕜) • b‖ - 1) / τ =
       s + t * ((‖1 + (τ' τ : 𝕜) • a‖ - 1) / τ' τ) := by
-    filter_upwards [eventually_pos_one_add_mul s, self_mem_nhdsWithin] with τ hs (hτ : 0 < τ)
+    filter_upwards [hpos, self_mem_nhdsWithin] with τ hs (hτ : 0 < τ)
     have hmul : (1 + τ * s) * τ' τ = τ * t := by
       simp only [τ']; field_simp
     have hid : 1 + (τ : 𝕜) • b = ((1 + τ * s : ℝ) : 𝕜) • (1 + (τ' τ : 𝕜) • a) := by
@@ -193,7 +186,7 @@ theorem logNorm_ofReal_smul_one_add_ofReal_smul (a : A) (s : ℝ) {t : ℝ} (ht 
       have h := this.tendsto
       rw [h0] at h
       exact h.mono_left nhdsWithin_le_nhds
-    · filter_upwards [eventually_pos_one_add_mul s, self_mem_nhdsWithin] with τ hs (hτ : 0 < τ)
+    · filter_upwards [hpos, self_mem_nhdsWithin] with τ hs (hτ : 0 < τ)
       exact div_pos (mul_pos hτ ht') hs
   exact tendsto_nhds_unique ((tendsto_logNorm b).congr' hquot) hlim
 
