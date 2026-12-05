@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+public import TauCeti.Topology.Algebra.Group.Exact
 
 /-!
 # The defect of a lift and the central obstruction in continuous `H²`
@@ -42,7 +42,7 @@ additive `G`-module. When the defect of `b` takes values in the image of `i`, wi
 
 If moreover `i` is a topological embedding onto the kernel of a homomorphism `q : B →* C` and `b`
 is a continuous lift of `c : G → C`, then every continuous lift of `c` differs from `b` by a
-continuous central cochain (`TauCeti.NonabelianH1.exists_continuous_eq_mul_of_mulExact`), and
+continuous central cochain (`Function.MulExact.exists_continuous_eq_mul`), and
 the class of `f` vanishes exactly when `c` lifts to a continuous `1`-cocycle of `B`
 (`TauCeti.NonabelianH1.H2pi_eq_zero_iff_exists_cocycle_lift`). This is the obstruction to lifting
 a continuous nonabelian cocycle through a central extension `1 → M → B → C → 1`, the step that
@@ -187,19 +187,18 @@ theorem defect_central_mul (hequiv : ∀ (g : G) (m : Multiplicative M), i (g �
     defect (fun g ↦ i (ofAdd (a g)) * b g) p =
       i (ofAdd (ContCohomology.d1 G M a p)) * defect b p := by
   obtain ⟨g, h⟩ := p
-  have hcent' (m : Multiplicative M) : i m ∈ Subgroup.center B := hcent ⟨m, rfl⟩
+  have hcomm (m : Multiplicative M) (x : B) : Commute (i m) x :=
+    (hcent (MonoidHom.mem_range.2 ⟨m, rfl⟩)).comm x
   have hxv : Commute (b g) (g • i (ofAdd (a h))) := by
     rw [← hequiv]
-    exact Subgroup.mem_center_iff.1 (hcent' _) _
+    exact (hcomm _ _).symm
   have huv : Commute (i (ofAdd (a g))) (g • i (ofAdd (a h))) := by
     rw [← hequiv]
-    exact Subgroup.mem_center_iff.1 (hcent' _) _
+    exact (hcomm _ _).symm
   simp only [defect_apply, ContCohomology.d1_apply, ofAdd_add, ofAdd_sub,
     Multiplicative.ofAdd_smul, map_mul, map_inv, hequiv, div_eq_mul_inv, smul_mul', mul_inv_rev]
-  simp only [mul_assoc]
-  rw [← Subgroup.mem_center_iff.1 (inv_mem (hcent' (ofAdd (a (g * h)))))
-    (i (ofAdd (a g)) * (b g * (g • b h * (b (g * h))⁻¹))), hxv.left_comm, huv.left_comm]
-  simp only [mul_assoc]
+  simp only [mul_assoc, hxv.left_comm, huv.left_comm,
+    (hcomm _ _).inv_left.left_comm, (hcomm _ _).inv_left.eq]
 
 /-- **A central defect satisfies the additive `2`-cocycle identity**: if `i` is injective,
 equivariant and central and `i (ofAdd (f p))` is the defect of `b` at every `p`, then `f` is an
@@ -209,14 +208,25 @@ theorem isCocycle₂_of_forall_eq_defect (hinj : Function.Injective i)
     (hcent : i.range ≤ Subgroup.center B) {b : G → B} {f : G × G → M}
     (hf : ∀ p, i (ofAdd (f p)) = defect b p) : groupCohomology.IsCocycle₂ f := by
   intro g h k
-  apply toAdd.symm.injective
+  apply ofAdd.injective
   apply hinj
   have hcomm : Commute (b g) (g • defect b (h, k)) := by
     rw [← hf, ← hequiv]
-    exact (Subgroup.mem_center_iff.1 (hcent ⟨_, rfl⟩) (b g))
-  simp only [toAdd_symm_eq, ofAdd_add, map_mul, hf, Multiplicative.ofAdd_smul, hequiv]
+    exact ((hcent (MonoidHom.mem_range.2 ⟨_, rfl⟩)).comm (b g)).symm
+  simp only [ofAdd_add, map_mul, hf, Multiplicative.ofAdd_smul, hequiv]
   rw [← defect_mul_defect b g h k hcomm, ← hf, ← hf]
-  exact (Subgroup.mem_center_iff.1 (hcent ⟨_, rfl⟩) _).symm
+  exact ((hcent (MonoidHom.mem_range.2 ⟨_, rfl⟩)).comm _).eq
+
+/-- The additive defect of a central correction is characterized by adding the positive
+differential. -/
+theorem eq_add_d1_iff_forall_eq_defect_central_mul (hinj : Function.Injective i)
+    (hequiv : ∀ (g : G) (m : Multiplicative M), i (g • m) = g • i m)
+    (hcent : i.range ≤ Subgroup.center B) {a : G → M} {b : G → B} {f f' : G × G → M}
+    (hf : ∀ p, i (ofAdd (f p)) = defect b p) :
+    f' = f + ContCohomology.d1 G M a ↔
+      ∀ p, i (ofAdd (f' p)) = defect (fun g ↦ i (ofAdd (a g)) * b g) p := by
+  simp only [defect_central_mul hequiv hcent, ← hf, ← map_mul, ← ofAdd_add,
+    hinj.eq_iff, ofAdd.injective.eq_iff, funext_iff, Pi.add_apply, add_comm]
 
 variable [TopologicalSpace G] [TopologicalSpace M] [IsTopologicalAddGroup M]
 
@@ -252,13 +262,7 @@ theorem H2pi_eq_of_forall_eq_defect_central_mul (hinj : Function.Injective i)
     {f f' : ContCohomology.Z2 G M} (hf : ∀ p, i (ofAdd ((f : G × G → M) p)) = defect b p)
     (hf' : ∀ p, i (ofAdd ((f' : G × G → M) p)) = defect (fun g ↦ i (ofAdd (a g)) * b g) p) :
     (f : ContCohomology.H2 G M) = f' := by
-  have heq : (f' : G × G → M) = f + ContCohomology.d1 G M a := by
-    funext p
-    apply toAdd.symm.injective
-    apply hinj
-    simp only [toAdd_symm_eq, hf', defect_central_mul hequiv hcent, Pi.add_apply, ofAdd_add,
-      map_mul, hf]
-    exact (Subgroup.mem_center_iff.1 (hcent ⟨_, rfl⟩) _).symm
+  have heq := (eq_add_d1_iff_forall_eq_defect_central_mul hinj hequiv hcent hf).2 hf'
   rw [ContCohomology.H2pi_eq_iff, heq, sub_add_cancel_left, ContCohomology.mem_B2_iff]
   exact ⟨-a, ha.neg, map_neg _ _⟩
 
@@ -274,9 +278,10 @@ theorem H2pi_eq_zero_iff_exists_central_mul_isCocycle (hinj : Function.Injective
         i (ofAdd (a g)) * b g * g • (i (ofAdd (a h)) * b h) := by
   have key (a : G → M) :
       defect (fun g ↦ i (ofAdd (a g)) * b g) = 1 ↔ ContCohomology.d1 G M (-a) = f := by
-    simp only [funext_iff, Pi.one_apply, defect_central_mul hequiv hcent, ← hf, ← map_mul,
-      ← ofAdd_add, map_eq_one_iff i hinj, ofAdd_eq_one, map_neg, neg_eq_iff_add_eq_zero,
-      Pi.add_apply, Pi.zero_apply]
+    rw [funext_iff]
+    simpa only [Pi.one_apply, Pi.zero_apply, ofAdd_zero, _root_.map_one, map_neg,
+      neg_eq_iff_add_eq_zero, eq_neg_iff_add_eq_zero, add_comm, eq_comm] using
+      (eq_add_d1_iff_forall_eq_defect_central_mul hinj hequiv hcent hf (a := a) (f' := 0)).symm
   rw [ContCohomology.H2pi_eq_zero_iff, ContCohomology.mem_B2_iff]
   constructor
   · rintro ⟨t, ht, htf⟩
@@ -285,25 +290,6 @@ theorem H2pi_eq_zero_iff_exists_central_mul_isCocycle (hinj : Function.Injective
     exact ⟨-a, ha.neg, (key a).1 (defect_eq_one_iff.2 hcoc)⟩
 
 end Central
-
-section Lift
-
-variable {X A B C : Type*} [TopologicalSpace X] [MulOneClass A] [TopologicalSpace A] [Group B]
-  [TopologicalSpace B] [IsTopologicalGroup B] [MulOneClass C]
-
-/-- **Two continuous lifts differ by a continuous cochain of the kernel**: if `i` is a topological
-embedding onto the kernel of `q`, two continuous functions `b, b'` with the same image under `q`
-satisfy `b' x = i (m x) * b x` for a continuous `m`. -/
-theorem exists_continuous_eq_mul_of_mulExact {i : A →* B} {q : B →* C} (hi : IsEmbedding i)
-    (hexact : Function.MulExact i q) {b b' : X → B} (hb : Continuous b) (hb' : Continuous b')
-    (hbb' : ∀ x, q (b' x) = q (b x)) : ∃ m : X → A, Continuous m ∧ ∀ x, b' x = i (m x) * b x := by
-  have hmem (x : X) : b' x * (b x)⁻¹ ∈ Set.range i := by
-    rw [← hexact, map_mul, hbb', ← map_mul, mul_inv_cancel, _root_.map_one]
-  choose m hm using hmem
-  refine ⟨m, hi.continuous_iff.2 ?_, fun x ↦ by rw [hm, inv_mul_cancel_right]⟩
-  exact (hb'.mul hb.inv).congr fun x ↦ (hm x).symm
-
-end Lift
 
 section CocycleLift
 
@@ -331,7 +317,7 @@ theorem H2pi_eq_zero_iff_exists_cocycle_lift (hi : IsEmbedding i)
     · exact (hi.continuous.comp (continuous_ofAdd.comp ha)).mul hb
     · simp [hexact.apply_apply_eq_one, hbc]
   · rintro ⟨c', hc'⟩
-    obtain ⟨m, hm, hc'm⟩ := exists_continuous_eq_mul_of_mulExact hi hexact hb c'.continuous
+    obtain ⟨m, hm, hc'm⟩ := hexact.exists_continuous_eq_mul hi hb c'.continuous
       fun g ↦ by rw [hc', hbc]
     refine ⟨fun g ↦ (m g).toAdd, continuous_toAdd.comp hm, fun g h ↦ ?_⟩
     simpa only [ofAdd_toAdd, ← hc'm] using c'.apply_mul g h
