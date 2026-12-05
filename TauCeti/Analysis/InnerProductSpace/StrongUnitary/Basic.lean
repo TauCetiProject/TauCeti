@@ -396,6 +396,11 @@ theorem continuous_iff_forall_continuous_inner {X : Type*} [TopologicalSpace X]
   simp_rw [continuous_iff_continuousAt, ContinuousAt, tendsto_iff_forall_inner_tendsto]
   exact ⟨fun h ξ η x => h x ξ η, fun h x ξ η => h ξ η x⟩
 
+/-- The matrix coefficients `⟪ξ, u η⟫_𝕜` are continuous on the strong unitary group. -/
+@[fun_prop]
+theorem continuous_inner_apply (ξ η : H) : Continuous fun u : StrongUnitary 𝕜 H => ⟪ξ, u η⟫_𝕜 :=
+  continuous_iff_forall_continuous_inner.1 continuous_id ξ η
+
 /-- Continuity into `StrongUnitary 𝕜 H` is equivalent to continuity of the matrix coefficients
 `x ↦ ⟪ζ, f x η⟫_𝕜` for `ζ` in any set `S` whose span is dense in `H`. -/
 theorem continuous_iff_forall_continuous_inner_of_dense_span {X : Type*} [TopologicalSpace X]

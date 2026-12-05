@@ -118,11 +118,6 @@ theorem scalarHom_mul (z : Circle) (u : StrongUnitary ℂ H) : scalarHom z * u =
 theorem commute_scalarHom (z : Circle) (u : StrongUnitary ℂ H) : Commute (scalarHom z) u :=
   (smul_one_mul z u).trans (mul_smul_one z u).symm
 
-/-- The matrix coefficients `⟪ξ, u η⟫` are continuous on the strong unitary group. -/
-@[fun_prop]
-theorem continuous_inner_apply (ξ η : H) : Continuous fun u : StrongUnitary ℂ H => ⟪ξ, u η⟫_ℂ :=
-  continuous_iff_forall_continuous_inner.1 continuous_id ξ η
-
 @[fun_prop]
 theorem continuous_scalarHom : Continuous (scalarHom (H := H)) :=
   continuous_id.smul continuous_const
@@ -133,9 +128,9 @@ instance isClosed_range_scalarHom :
   (isCompact_range continuous_scalarHom).isClosed
 
 instance normal_range_scalarHom : (scalarHom (H := H)).range.Normal :=
-  ⟨by
-    rintro _ ⟨z, rfl⟩ g
-    exact ⟨z, by rw [← (commute_scalarHom z g).eq, mul_inv_cancel_right]⟩⟩
+  Subgroup.normal_of_le_center <| by
+    rintro _ ⟨z, rfl⟩
+    exact Subgroup.mem_center_iff.2 fun g => (commute_scalarHom z g).eq.symm
 
 end StrongUnitary
 
@@ -287,20 +282,14 @@ theorem continuousOn_localSection (ξ : H) :
   induction p using QuotientGroup.induction_on with | H u => ?_
   have h := mk_mem_localSectionDomain_iff.1 hp
   rw [ContinuousAt, QuotientGroup.nhds_eq, tendsto_map'_iff]
-  have hc := continuous_inner_apply ξ ξ
+  have hc := continuous_inner_apply (𝕜 := ℂ) ξ ξ
   -- Near `u` the coefficient stays nonzero, where the section is the phase-normalized unitary.
   have heq : (fun v : StrongUnitary ℂ H => Circle.exp (-Complex.arg ⟪ξ, v ξ⟫_ℂ) • v) =ᶠ[𝓝 u]
       localSection ξ ∘ (↑) :=
     (hc.continuousAt.eventually_ne h).mono fun v hv =>
       (localSection_mk_of_inner_ne_zero hv).symm
-  -- The phase `‖c‖ / c` is continuous at `c ≠ 0`.
-  have hphase : ContinuousAt (fun c : ℂ => Circle.exp (-Complex.arg c)) ⟪ξ, u ξ⟫_ℂ := by
-    refine IsInducing.subtypeVal.continuousAt_iff.2 ?_
-    refine ((Complex.continuous_ofReal.comp continuous_norm).continuousAt.div continuousAt_id
-      h).congr ?_
-    filter_upwards [isOpen_ne.mem_nhds h] with c hc
-    exact ((eq_div_iff hc).2 (Circle.exp_neg_arg_mul_self c)).symm
-  exact ((hphase.comp_of_eq hc.continuousAt rfl).smul continuousAt_id).congr heq
+  exact (((Circle.continuousAt_exp_neg_arg h).comp_of_eq hc.continuousAt rfl).smul
+    continuousAt_id).congr heq
 
 /-- The image of `W_ξ` under the local section is the set of unitaries whose diagonal coefficient
 at `ξ` is positive. -/
