@@ -56,9 +56,9 @@ theorem continuousOn_comp_of_continuousOn_comp {E α : Type*} [SeminormedAddComm
   set C₀ := max C 0
   have : 0 ≤ C₀ := le_max_right C 0
   -- Ehrling's inequality with a constant small enough for the bounded part.
-  obtain ⟨D, hD, hEhr⟩ :=
-    (hi : IsCompactOperator (i : X →ₗ[𝕜] Y)).exists_norm_le_mul_norm_add_mul_norm
-    hj (ε := ε / (4 * (C₀ + 1))) (by positivity)
+  obtain ⟨D, hD, hEhr⟩ := exists_norm_le_mul_norm_add_mul_norm (i := (i : X →ₗ[𝕜] Y))
+    (by rwa [ContinuousLinearMap.coe_coe]) hj (ε := ε / (4 * (C₀ + 1))) (by positivity)
+  simp only [ContinuousLinearMap.coe_coe] at hEhr
   filter_upwards [Metric.tendsto_nhds.1 (hjif a ha) (ε / (2 * (D + 1))) (by positivity),
     self_mem_nhdsWithin] with b hb hbs
   rw [dist_eq_norm] at hb ⊢
@@ -69,16 +69,14 @@ theorem continuousOn_comp_of_continuousOn_comp {E α : Type*} [SeminormedAddComm
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
     have h1 := hEhr ((f b - f a) v)
     have h2 : ‖(f b - f a) v‖ ≤ 2 * C₀ * ‖v‖ :=
-      ((f b - f a).le_opNorm v).trans (mul_le_mul_of_nonneg_right hfab (norm_nonneg v))
+      ((f b - f a).le_opNorm v).trans (by gcongr)
     have h3 : ‖j (i ((f b - f a) v))‖ ≤ ε / (2 * (D + 1)) * ‖v‖ := by
       rw [← ContinuousLinearMap.comp_sub] at hb
-      exact ((((j ∘L i) ∘L (f b - f a))).le_opNorm v).trans
-        (mul_le_mul_of_nonneg_right hb.le (norm_nonneg v))
+      exact ((((j ∘L i) ∘L (f b - f a))).le_opNorm v).trans (by gcongr)
     rw [← ContinuousLinearMap.comp_sub]
     calc ‖i ((f b - f a) v)‖
         ≤ ε / (4 * (C₀ + 1)) * (2 * C₀ * ‖v‖) + D * (ε / (2 * (D + 1)) * ‖v‖) :=
-          h1.trans (add_le_add (mul_le_mul_of_nonneg_left h2 (by positivity))
-            (mul_le_mul_of_nonneg_left h3 hD))
+          h1.trans (by gcongr)
       _ = _ := by ring
   refine hle.trans_lt ?_
   have h1 : ε / (4 * (C₀ + 1)) * (2 * C₀) ≤ ε / 2 := by

@@ -180,14 +180,20 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
         (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N) with hB
+  -- The supports of the `ψᵢ` are compact, so symbols vanishing at the positions outside them have
+  -- compact spatial support.
+  set Kψ : ι → Compacts (CoordinateSpace n) := fun i ↦
+    ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩
+  have hcs {k : ℝ} (i : ι) {a : Symbol n ℂ ℂ k}
+      (ha : ∀ x ∉ tsupport (ψ i), ∀ ξ, a.coefficient (x, ξ) = 0) : a.HasCompactSpatialSupport :=
+    Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (Kψ i).isCompact, ha⟩
   -- The symbols of `Bᵢ` vanish at the positions outside the support of `ψᵢ`.
   have hBψ (i : ι) (z : ℂ) (x : CoordinateSpace n) (hx : x ∉ tsupport (ψ i))
       (ξ : CoordinateSpace n) : ((B i).toSymbol z).coefficient (x, ξ) = 0 := by
     by_cases hz : z ∈ Λ
     · simp [hB, hz, image_eq_zero_of_notMem_tsupport hx]
     · simp [(B i).toSymbol_of_notMem hz]
-  have hQ (z : ℂ) (i : ι) : ((B i).toSymbol z).HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (ψ i).hasCompactSupport.isCompact, hBψ i z⟩
+  have hQ (z : ℂ) (i : ι) : ((B i).toSymbol z).HasCompactSpatialSupport := hcs i (hBψ i z)
   -- Outside `Λ` the remainder symbols are replaced by `0`, so that they always have compact
   -- spatial support.
   classical
@@ -197,27 +203,24 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
     by_cases hz : z ∈ Λ
     · simp [hT', hz, hTψ i z hz x hx ξ]
     · simp [hT', hz]
-  have hTc (z : ℂ) (i : ι) : (T' z i).HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (ψ i).hasCompactSupport.isCompact, hT'ψ i z⟩
+  have hTc (z : ℂ) (i : ι) : (T' z i).HasCompactSpatialSupport := hcs i (hT'ψ i z)
   refine ⟨he', fun z i ↦ (B i).toSymbol z, hQ, T', hTc, fun z i ↦ rfl, fun r ↦ ?_, fun r ↦ ?_,
     fun r z hz ↦ ?_⟩
   · -- The operators `Op(Tᵢ(z))` are bounded uniformly in `z ∈ Λ`, by the seminorms of `Tᵢ(z)`.
-    refine exists_forall_norm_chartSobolevQuantization_le he φ θ ψ hTc
-      (fun i ↦ ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩) (fun z _ i ↦ hT'ψ i z)
+    refine exists_forall_norm_chartSobolevQuantization_le he φ θ ψ hTc Kψ (fun z _ i ↦ hT'ψ i z)
       (fun i β ↦ ?_) r
-    obtain ⟨M, hM⟩ := hTb i ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩ β []
+    obtain ⟨M, hM⟩ := hTb i (Kψ i) β []
     refine ⟨M, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
     simp only [hT', ite_eq_left (show z ∈ Λ from hz)]
     exact hM ⟨⟨z, hz⟩, rfl⟩
   · exact continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol he φ θ φ hφ B
-      (by norm_num) hQ (fun i ↦ ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩) hBψ r
+      (by norm_num) hQ Kψ hBψ r
   · -- On smooth functions this is the parametrix identity on `M`.
     have hTz : T' z = fun i ↦ T i z := funext fun i ↦ by simp [hT', hz]
     simp only [hTz]
     exact chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add he hφ (hQ z)
-      (fun i ↦ Symbol.hasCompactSpatialSupport_iff.2
-        ⟨_, (ψ i).hasCompactSupport.isCompact, hTψ i z hz⟩) (hT z hz) r
+      (fun i ↦ hcs i (hTψ i z hz)) (hT z hz) r
 
 end Parametrix
 

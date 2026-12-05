@@ -115,14 +115,8 @@ theorem norm_chartSobolevQuantization_le (T : ι → Symbol n ℂ ℂ m)
   rw [chartSobolevQuantization_def]
   refine (norm_sum_le (E := chartSobolevSpace he φ r →L[ℂ] chartSobolevSpace he φ (r - m))
     univ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  calc _ ≤ ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ *
-        ‖(T i).quantizeSobolev (hT i) r ∘L chartSobolevReading he φ (he i) (ψ i) r‖ :=
-        ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ * (‖(T i).quantizeSobolev (hT i) r‖ *
-        ‖chartSobolevReading he φ (he i) (ψ i) r‖) :=
-        mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _)
-          (ContinuousLinearMap.opNorm_nonneg _)
-    _ = _ := (mul_assoc _ _ _).symm
+  exact ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)).trans_eq (mul_assoc _ _ _).symm
 
 /-- **Continuity in the symbols.** If the operators `Op(Tᵢ(a)) : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)` depend
 continuously on a parameter `a ∈ s` in operator norm, so does the chart quantization on the
@@ -169,8 +163,8 @@ theorem exists_forall_norm_chartSobolevQuantization_le {α : Type*}
   refine ⟨∑ i, ‖chartSobolevPullback he φ (he i) (θ i) (r - m)‖ * C i *
     ‖chartSobolevReading he φ (he i) (ψ i) r‖, fun a ha ↦
       (norm_chartSobolevQuantization_le he φ θ ψ _ _ r).trans (Finset.sum_le_sum fun i _ ↦ ?_)⟩
-  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hC i a ha)
-    (ContinuousLinearMap.opNorm_nonneg _)) (ContinuousLinearMap.opNorm_nonneg _)
+  gcongr
+  exact hC i a ha
 
 /-- **Continuity in the spectral parameter.** Let `Bᵢ` be parameter-dependent symbols of order `m`
 on the spectral parameters `Λ`, vanishing at the positions outside a compact set `Kᵢ`. For

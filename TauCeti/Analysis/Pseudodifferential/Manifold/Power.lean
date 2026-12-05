@@ -898,10 +898,11 @@ theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add
       fun t ht ↦ hΛ t ht).clm_comp continuousOn_const).congr fun t _ ↦
         (ContinuousLinearMap.comp_assoc _ _ _).symm
   · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
-      ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right
-        (hV _ (hΛ t ht)) (ContinuousLinearMap.opNorm_nonneg _)))
-      (ContinuousLinearMap.opNorm_nonneg _))
+    calc _ ≤ ‖chartSobolevInclusion hc ψ hsr‖ *
+          (‖V (-t)‖ * ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖) :=
+          (ContinuousLinearMap.opNorm_comp_le _ _).trans
+            (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ _ := by gcongr; exact hV _ (hΛ t ht)
 
 end ApproximateResolvent
 
