@@ -172,28 +172,20 @@ end Blocks
 
 section EntryMask
 
-variable {m n : Type*} [Semiring R] [TopologicalSpace R]
+variable {m n M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
 
 /-- The continuous linear map that keeps the entries `(i, j)` of a matrix satisfying
-`r i j` and puts `0` elsewhere. -/
-def entryMask (r : m → n → Prop) [DecidableRel r] : Matrix m n R →L[R] Matrix m n R where
-  toFun Z := of fun i j ↦ if r i j then Z i j else 0
-  map_add' Z W := by
-    ext i j
-    by_cases h : r i j <;> simp [h]
-  map_smul' c Z := by
-    ext i j
-    by_cases h : r i j <;> simp [h]
-  cont := continuous_matrix fun i j ↦ by
-    by_cases h : r i j
-    · simpa [h] using continuous_id.matrix_elem i j
-    · simpa [h] using (continuous_const : Continuous fun _ : Matrix m n R ↦ (0 : R))
+`r i j` and puts `0` elsewhere: entrywise, the identity or the zero map. -/
+def entryMask (r : m → n → Prop) [DecidableRel r] : Matrix m n M →L[R] Matrix m n M :=
+  ContinuousLinearMap.piMap fun i ↦ ContinuousLinearMap.piMap fun j ↦
+    if r i j then ContinuousLinearMap.id R M else 0
 
 /-- The entry mask keeps the entry `(i, j)` when `r i j` holds and puts `0` otherwise. -/
 @[simp]
-theorem entryMask_apply (r : m → n → Prop) [DecidableRel r] (Z : Matrix m n R) (i : m) (j : n) :
-    entryMask r Z i j = if r i j then Z i j else 0 :=
-  (rfl)
+theorem entryMask_apply (r : m → n → Prop) [DecidableRel r] (Z : Matrix m n M) (i : m) (j : n) :
+    entryMask (R := R) r Z i j = if r i j then Z i j else 0 := by
+  change (if r i j then ContinuousLinearMap.id R M else 0) (Z i j) = _
+  split_ifs <;> rfl
 
 end EntryMask
 
