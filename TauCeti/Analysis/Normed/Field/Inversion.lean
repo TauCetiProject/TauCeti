@@ -258,11 +258,11 @@ theorem norm_inv_sub_le_inv_infDist {s : Set 𝕜} {w z : 𝕜} (hw : w ∉ clos
 `‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖a‖` and `δ ≤ ‖b‖`. -/
 theorem norm_inv_sub_sub_inv_sub_add_le {𝕜 : Type*} [NormedField 𝕜] {ζ ζ₀ z : 𝕜} {r δ : ℝ}
     (hr : 0 < r) (hδ : 0 < δ) (ha : r ≤ ‖ζ - z‖) (hb : δ ≤ ‖ζ₀ - z‖) :
-    ‖(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ - (ζ - ζ₀) * -((ζ₀ - z) ^ 2)⁻¹‖ ≤
+    ‖(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) * ((ζ₀ - z) ^ 2)⁻¹‖ ≤
       (r * δ ^ 2)⁻¹ * ‖ζ - ζ₀‖ ^ 2 := by
   have ha₀ : ζ - z ≠ 0 := norm_pos_iff.1 (hr.trans_le ha)
   have hb₀ : ζ₀ - z ≠ 0 := norm_pos_iff.1 (hδ.trans_le hb)
-  have key : (ζ - z)⁻¹ - (ζ₀ - z)⁻¹ - (ζ - ζ₀) * -((ζ₀ - z) ^ 2)⁻¹ =
+  have key : (ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) * ((ζ₀ - z) ^ 2)⁻¹ =
       (ζ - ζ₀) ^ 2 * ((ζ - z) * (ζ₀ - z) ^ 2)⁻¹ := by
     field_simp
     ring

@@ -112,7 +112,7 @@ theorem differentiableAt_cauchyKernel {ζ₀ : ℂ} (hζ₀ : ζ₀ ∉ closure 
   refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun z ↦ ?_
   simp only [Submodule.coe_sub, Submodule.coe_smul, FunLike.coe_sub, FunLike.coe_smul,
     Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-  rw [cauchyKernel_apply (hnot ζ hζ), cauchyKernel_apply hζ₀, hDz]
+  rw [cauchyKernel_apply (hnot ζ hζ), cauchyKernel_apply hζ₀, hDz, mul_neg, sub_neg_eq_add]
   exact norm_inv_sub_sub_inv_sub_add_le (half_pos hδ) hδ (hfar' ζ hζ z z.property)
     (hfar z z.property)
 
