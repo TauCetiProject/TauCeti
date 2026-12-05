@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.RingTheory.Finiteness.Prod
-import TauCeti.LinearAlgebra.Prod.Determinant
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Pair difference-and-sum coordinates

@@ -26,10 +26,11 @@ block triangular `skewProd` automorphism, collects kernel, image, and surjectivi
 multiplication on a product of modules, read as a linear map over the base of a scalar tower, is
 the product map of the two scalar multiplications.
 
-Related specialized topics live in submodules under `TauCeti/LinearAlgebra/Prod/`:
-determinants (`Prod.Determinant`), shears and block upper triangular maps (`Prod.Shear`), graphs
-(`Prod.Graph`), the diagonal/antidiagonal splitting (`Prod.Diagonal`), pair difference-and-sum
-coordinates (`Prod.SubAdd`), and fibre products (`Prod.FiberProduct`).
+Related specialized topics live in submodules under `TauCeti/LinearAlgebra/Prod/` and
+`TauCeti/LinearAlgebra/Determinant/`: determinants (`Determinant.Prod`), shears and block upper
+triangular maps (`Prod.Shear`), graphs (`Prod.Graph`), the diagonal/antidiagonal splitting
+(`Prod.Diagonal`), pair difference-and-sum coordinates (`Prod.SubAdd`), and fibre products
+(`Prod.FiberProduct`).
 
 The characterization of `prodCongr` needs only containment: an automorphism `g` of `M₁ × M₂` that
 maps `M₁ × 0` into `M₁ × 0` and `0 × M₂` into `0 × M₂` already acts componentwise, and each

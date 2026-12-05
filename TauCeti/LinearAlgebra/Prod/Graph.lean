@@ -53,7 +53,7 @@ theorem finrank_graph {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module 
 
 /-- The graph of a linear map `f : M → M₂` is a complement of the kernel `0 × M₂` of the first
 projection: every `(x, y)` splits uniquely as `(x, f x) + (0, y - f x)`. -/
-theorem isCompl_graph_ker_fst {R M M₂ : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+theorem isCompl_graph_ker_fst {R M M₂ : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     [AddCommGroup M₂] [Module R M₂] (f : M →ₗ[R] M₂) : IsCompl (graph f) (ker (fst R M M₂)) := by
   refine ⟨Submodule.disjoint_def.2 fun ⟨x, y⟩ hg hk ↦ ?_, codisjoint_iff.2 <| eq_top_iff.2
     fun ⟨x, y⟩ _ ↦ ?_⟩
