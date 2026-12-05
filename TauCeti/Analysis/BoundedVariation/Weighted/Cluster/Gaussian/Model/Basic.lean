@@ -98,6 +98,19 @@ theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
   ext z
   simp only [mem_translatedModelCell, sub_zero]
 
+/-- **Monotonicity of the model cells in the apex.** If the `i`-th coordinate of `y - x` is
+maximal, then the model cell `y + Ω^m_i` lies in `x + Ω^m_i`. -/
+theorem translatedModelCell_subset_of_forall_le {q : ℕ} {x y : simplexTangent (Fin q)} {i : Fin q}
+    (hi : ∀ j, (y - x).val j ≤ (y - x).val i) :
+    translatedModelCell y i ⊆ translatedModelCell x i := by
+  intro z hz
+  rw [mem_translatedModelCell, mem_modelCell] at hz ⊢
+  intro j hj
+  have h := hz j hj
+  have hij := hi j
+  simp only [Submodule.coe_sub, PiLp.sub_apply] at h hij ⊢
+  linarith
+
 /-- The difference of coordinate unit vectors pointing from cell `i` to cell `j`. -/
 def modelCellNormal {q : ℕ} (i j : Fin q) : simplexTangent (Fin q) :=
   ⟨EuclideanSpace.single j 1 - EuclideanSpace.single i 1, by
@@ -253,6 +266,12 @@ theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : F
   refine convex_iInter fun j ↦ ?_
   exact convex_halfSpace_lt (f := fun z ↦ ⟪z, modelCellNormal i j.val⟫)
     ⟨fun _ _ ↦ inner_add_left .., fun _ _ ↦ real_inner_smul_left ..⟩ _
+
+/-- The model cell with apex `x` contains `x` plus the cell ray: it is nonempty. -/
+theorem nonempty_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
+    (translatedModelCell x i).Nonempty :=
+  ⟨x + modelCellRay i, by simpa only [mem_translatedModelCell, add_sub_cancel_left] using
+    modelCellRay_mem_modelCell i⟩
 
 private theorem pairwise_disjoint_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) :
     Pairwise fun i j : Fin q ↦ Disjoint (translatedModelCell x i) (translatedModelCell x j) := by
