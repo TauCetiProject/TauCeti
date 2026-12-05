@@ -60,14 +60,20 @@ front of `[ker A][M₂]` costs `(-1) ^ (dim ker A + dim M₂)`, so
 
 `[ker G] = (-1) ^ (m_CE + 1 + e λ_E) [w₀][ker A][M₂]`.
 
-When the flow line `K` is oriented by the negative flow, the outward direction of the
-compactified space of trajectories at the broken end is `-w₀`: for isolated critical points this
-is `TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction`, read in the flow orientation of the
-line. The outward-first face therefore carries the sign `(-1) ^ (m_CE + e λ_E)`, the outward-first
-summand `m_CE + e λ_E` of `TauCeti.bottBrokenFaceExponent` in the Morse–Bott complex; its remaining
-terms come from exchanging the two trajectory factors. The identification of the hyperplane with
-`M₁ ×_T M₂` above, the comparison of the outward direction with `-w₀` for Morse–Bott trajectories,
-and the collar charts of the compactified trajectory spaces are not formalized here.
+Every identity above holds for either orientation of the flow line `K`: reversing it reverses
+`M₁`, `M₂`, `ker A`, `ker G` and `w₀` together. The outward direction does depend on it. For
+isolated critical points, `TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction` reads the
+line through the coordinate `df`, which is positive on the negative flow, and shows that the
+gluing direction, the lift of the vector `w` with `B w = (1, 0)`, points outward; so in the
+coordinate `df` the outward direction is `+w₀`, and the outward-first face carries the sign
+`(-1) ^ (m_CE + 1 + e λ_E)`. When instead `K` is oriented by the flow, through the coordinate
+`-df`, the vector `w₀` is `-w`, the outward direction is `-w₀`, and the outward-first face carries
+the sign `(-1) ^ (m_CE + e λ_E)`. In this convention it is the outward-first summand
+`m_CE + e λ_E` of `TauCeti.bottBrokenFaceExponent` in the Morse–Bott complex, whose remaining
+terms come from exchanging the two trajectory factors. This comparison is conditional: the
+identification of the hyperplane with `M₁ ×_T M₂` above, the comparison of the outward direction
+with the lift of `w` for Morse–Bott trajectories, and the collar charts of the compactified
+trajectory spaces are not formalized here.
 
 The theorems assume that `A` is onto, that is, that the endpoint map of `𝓜(C, E)` is a submersion
 at `u`; without it the kernel of `G` need not have the dimension of `𝓜(C, D)`.
@@ -238,7 +244,7 @@ theorem shortExact_ker_prodMap_fst_shortExact_endpointOfProdMapFst (hA : Functio
       (surjective_prodMap_fst_comp A hA))
     hk (by rw [finrank_prod, finrank_prod, hl, hν, he])
     (Submodule.injective_subtype _) (exact_subtype_ker_map A) hA
-    (LinearEquiv.refl K (ker A)) (LinearEquiv.refl K P) eW (by ext; rfl) (by ext <;> rfl) o
+    (LinearEquiv.refl K (ker A)) (LinearEquiv.refl K P) eW (by ext; rfl) (by ext <;> simp [eW]) o
     (prod oT (prod oL oN hl hν) he (by rw [finrank_prod, hl, hν]))
   have hW : map (Fin (e + (l + ν))) eW (prod oT (prod oL oN hl hν) he
       (by rw [finrank_prod, hl, hν])) =
