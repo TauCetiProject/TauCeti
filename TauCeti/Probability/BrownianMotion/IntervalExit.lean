@@ -234,7 +234,7 @@ theorem aemeasurable_eval_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a 
       (fun ω ↦ (continuous_const_add x).comp (hWc ω)) isOpen_Ioo.isClosed_compl 0
   exact (stronglyMeasurable_stoppedValue_of_continuous hWm hWc hτ_meas).measurable.aemeasurable
     |>.congr ((hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono
-      fun _ ⟨hω, hτ⟩ ↦ by simp only [stoppedValue, hτ, hω])
+      fun _ ⟨hω, _⟩ ↦ by simp only [stoppedValue, hω])
 
 /-- Starting from `x ∈ [a, b]`, the position of `x + B` at its first exit from `(a, b)` equals
 either `a` or `b` almost surely. -/
@@ -270,11 +270,11 @@ theorem measureReal_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B 
         isOpen_Ioo.isClosed_compl 0)).measurable
   have hset_ae : {ω | x + B (Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0).untopA ω = b}
       =ᵐ[P] Z ⁻¹' {b} := eventuallyEqSet_iff.mpr <|
-    (hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono fun _ ⟨hω, hτ⟩ ↦ by
-      simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, Z, stoppedValue, ← hτ_eq, hτ, hω]
+    (hWB.and ((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0)).mono fun _ ⟨hω, _⟩ ↦ by
+      simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, Z, stoppedValue, ← hτ_eq, hω]
   have hind_eq : (fun ω ↦ Z ω - a) =ᵐ[P] fun ω ↦ (b - a) * (Z ⁻¹' {b}).indicator 1 ω := by
     filter_upwards [hW.ae_eval_hittingAfter_compl_Ioo_eq_or_eq hx] with ω hω
-    dsimp only [Z, stoppedValue]; rw [← hτ_eq]; rcases hω with hZa | hZb
+    dsimp only [Z, stoppedValue]; simp only [← hτ_eq]; rcases hω with hZa | hZb
     · rw [indicator_of_notMem (fun h ↦ hab.ne (hZa.symm.trans h)), mul_zero, sub_eq_zero.mpr hZa]
     · rw [indicator_of_mem hZb, Pi.one_apply, mul_one]; exact congrArg (· - a) hZb
   have hS_int := integrable_stoppedValue_intervalExit hW hWm hWc hW0 h0

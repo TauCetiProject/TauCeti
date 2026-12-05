@@ -191,7 +191,7 @@ theorem memLp_four_of_topBaseL_eq_realOperator_heatSemigroup (hν : 0 < ν)
     (hU : ∀ t, 0 < t → topBaseL _ (U t) =
       (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).realOperator (ν * t) u₀) (T : ℝ) :
     MemLp U 4 (volume.restrict (Ioo 0 T)) :=
-  memLp_iff.2 <|
+  (memLp_iff_eLpNorm_of_ne_zero four_ne_zero).2 <|
     (eLpNorm_le_of_topBaseL_eq_realOperator_heatSemigroup hν hU T).trans_lt (by finiteness)
 
 /-- The difference of paths in `H¹` that give the heat flows of `u₀` and `v₀` at positive times

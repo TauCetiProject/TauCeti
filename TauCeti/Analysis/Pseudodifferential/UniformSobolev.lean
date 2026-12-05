@@ -200,7 +200,8 @@ theorem norm_toBesselPotentialSpaceCLM_zero_quantizeUniformCLM_ofSpatial_le
     SchwartzMap.norm_toBesselPotentialSpaceCLM_zero,
     ← ENNReal.toReal_ofReal (Real.iSup_nonneg fun x ↦ norm_nonneg (f x)), ← ENNReal.toReal_mul]
   refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (u.memLp p).eLpNorm_ne_top) (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (u.memLp p (zero_lt_one.trans_le Fact.out).ne').eLpNorm_ne_top)
+    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
       (quantizeUniformCLM _ ha u).continuous.aestronglyMeasurable (.of_forall fun x ↦ ?_) p)
   rw [quantizeUniformCLM_ofSpatial_apply]
   exact ((f x).le_opNorm (u x)).trans
