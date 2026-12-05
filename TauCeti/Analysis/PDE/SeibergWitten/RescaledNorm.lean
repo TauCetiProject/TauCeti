@@ -195,13 +195,18 @@ theorem rescaledFieldNormSq_eq_sum_sq (s : ℕ) (h : ℝ) (b : V → B) (ζ : V 
   rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledTargetNormSq_eq_sum_sq,
     rescaledTargetNormSq_eq_sum_sq]
 
+/-- The target norm of order zero is the square of the `L²` norm `lpNorm y 2`, at every scale. -/
+theorem rescaledTargetNormSq_one (h : ℝ) (y : V → T) :
+    rescaledTargetNormSq 1 h y = lpNorm y 2 volume ^ 2 := by
+  rw [rescaledTargetNormSq, Finset.sum_range_one, pow_zero, one_mul, lpNorm_iteratedFDeriv_zero]
+
 /-- **The target norm of order zero** is the squared `L²` norm, at every scale:
 `‖y‖_(F_(r,0))² = ∫ |y|²` for an almost everywhere strongly measurable `y`. -/
 theorem rescaledTargetNormSq_one_eq_integral (h : ℝ) {y : V → T}
     (hy : AEStronglyMeasurable y volume) :
     rescaledTargetNormSq 1 h y = ∫ x, ‖y x‖ ^ 2 := by
-  rw [rescaledTargetNormSq, Finset.sum_range_one, pow_zero, one_mul, lpNorm_iteratedFDeriv_zero,
-    lpNorm_two_eq_sqrt_integral_norm_sq hy, Real.sq_sqrt (integral_nonneg fun _ ↦ by positivity)]
+  rw [rescaledTargetNormSq_one, lpNorm_two_eq_sqrt_integral_norm_sq hy,
+    Real.sq_sqrt (integral_nonneg fun _ ↦ by positivity)]
 
 @[simp]
 theorem rescaledTargetNormSq_zero (s : ℕ) (h : ℝ) : rescaledTargetNormSq s h (0 : V → T) = 0 := by
@@ -519,6 +524,25 @@ theorem rescaledTargetNormSq_linearIsometry_comp {s : ℕ} {y : V → T} {T' : T
   Finset.sum_congr rfl fun j hj ↦ by
     rw [g.lpNorm_iteratedFDeriv_comp_left hy
       (by exact_mod_cast Nat.le_sub_one_of_lt (Finset.mem_range.1 hj))]
+
+/-- **Bounded changes of the target.** For a continuous linear map `g : T →L[ℝ] T'` and `y` of
+class `C^(s-1)` with square-integrable derivatives through order `s - 1`,
+`‖g ∘ y‖_(F_(r,s-1))² ≤ ‖g‖² ‖y‖_(F_(r,s-1))²`. -/
+theorem rescaledTargetNormSq_clm_comp_le {s : ℕ} {y : V → T} {T' : Type*} [NormedAddCommGroup T']
+    [NormedSpace ℝ T'] (g : T →L[ℝ] T') (hy : ContDiff ℝ (s - 1 : ℕ) y)
+    (hym : ∀ j < s, MemLp (iteratedFDeriv ℝ j y) 2) (h : ℝ) :
+    rescaledTargetNormSq s h (g ∘ y) ≤ ‖g‖ ^ 2 * rescaledTargetNormSq s h y := by
+  rw [rescaledTargetNormSq, rescaledTargetNormSq, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j hj ↦ ?_
+  have hj' := Finset.mem_range.1 hj
+  have hle := g.lpNorm_iteratedFDeriv_comp_left_le hy
+    (by exact_mod_cast Nat.le_sub_one_of_lt hj') (hym j hj')
+  calc h ^ (2 * j) * lpNorm (iteratedFDeriv ℝ j (g ∘ y)) 2 volume ^ 2
+      ≤ h ^ (2 * j) * (‖g‖ * lpNorm (iteratedFDeriv ℝ j y) 2 volume) ^ 2 := by
+        gcongr
+        · exact (even_two_mul j).pow_nonneg h
+        · exact lpNorm_nonneg
+    _ = _ := by ring
 
 /-! ### The algebra estimate -/
 
