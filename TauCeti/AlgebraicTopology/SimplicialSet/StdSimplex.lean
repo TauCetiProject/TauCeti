@@ -89,6 +89,33 @@ namespace SSet
 lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=
   (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
 
+/-- A map of standard simplices lands in the boundary iff it is not surjective. -/
+lemma boundary.range_map_le_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
+    Subcomplex.range (stdSimplex.{u}.map u) ≤ ∂Δ[k] ↔ ¬ Function.Surjective u := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, mem_boundary_iff_notMem_range]
+  simp only [Function.Surjective, not_forall]
+  rfl
+
+/-- An operator factors through the boundary iff it is not surjective. -/
+lemma boundary.exists_comp_ι_eq_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
+    (∃ w, w ≫ ∂Δ[k].ι = stdSimplex.{u}.map u) ↔ ¬ Function.Surjective u := by
+  rw [← boundary.range_map_le_iff]
+  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (Subfunctor.range_comp_le _ _).trans (by simp),
+    fun h ↦ ⟨Subcomplex.lift _ h, Subcomplex.lift_ι _ _⟩⟩
+
+/-- The last boundary vertex maps to the last vertex of the simplex. -/
+@[reassoc]
+lemma boundary.lastVertex_ι (n : ℕ) :
+    (stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0) ≫
+      ∂Δ[n + 1].ι =
+    stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last _)) := by
+  rw [Category.assoc, boundary.ι_ι]
+  refine (stdSimplex.map_comp _ _).symm.trans (congrArg stdSimplex.map ?_)
+  have hv : (SimplexCategory.δ (0 : Fin (n + 2))).toOrderHom (Fin.last n) =
+      Fin.last (n + 1) := by simp [SimplexCategory.δ, Fin.succAbove_of_le_castSucc]
+  simpa only [SimplexCategory.const_comp] using
+    congrArg (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌) hv
+
 end SSet
 
 namespace SSet.stdSimplex

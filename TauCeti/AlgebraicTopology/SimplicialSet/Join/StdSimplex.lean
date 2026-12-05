@@ -62,6 +62,8 @@ projections are right and left fibrations.
 * `SSet.join.hom_ext_of_isStrictSegal`: maps from the cone `Δ[0] ⋆ Δ[n]` to a strict Segal
   simplicial set are determined by their restrictions to the base `Δ[n]` and to the edge from the
   cone point to the vertex `0`.
+* `SSet.join.exists_iso_stdSimplex`: a standard simplex over `Δ[1]` whose vertex `0` lies over `0`
+  is the join of a standard simplex with an empty simplicial set or a standard simplex.
 * `SSet.join.preimage_unionJoin_horn_boundary`: `(Λ[n, i] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])` corresponds to
   `Λ[n + m + 1, i]`, for `n ≠ 0`.
 * `SSet.join.preimage_unionJoin_boundary_horn`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` corresponds to
@@ -601,6 +603,37 @@ theorem hom_ext_of_isStrictSegal {X : SSet.{u}} [X.IsStrictSegal] {n : ℕ}
   | succ j => simp only [reassoc_of% mkOfSucc_succ_comp_stdSimplexIso_inv, h]
 
 end cone
+
+/-- A standard simplex over `Δ[1]` whose vertex `0` lies over `0` is, over `Δ[1]`, the join of the
+standard simplex on its vertices over `0` with a simplicial set which is either empty or a standard
+simplex. -/
+lemma exists_iso_stdSimplex {n : ℕ} (p : Δ[n] ⟶ Δ[1]) (hp : yonedaEquiv p 0 = 0) :
+    ∃ (a : ℕ) (Y : SSet.{u}) (e : Δ[n] ≅ join Δ[a] Y), e.hom ≫ π _ _ = p ∧
+      (¬ Y.Nonempty ∨ ∃ b, Y = Δ[b]) := by
+  by_cases h : ∃ j, yonedaEquiv p j = 1
+  · -- The first vertex over `1` is the successor of some vertex `a`.
+    obtain ⟨j₀, h₁, hmin⟩ := WellFounded.has_min wellFounded_lt {j | yonedaEquiv p j = 1} h
+    obtain ⟨a, ha⟩ : ∃ a, (j₀ : ℕ) = a + 1 := Nat.exists_eq_succ_of_ne_zero fun h₀ ↦ by
+      have : yonedaEquiv p j₀ = 1 := h₁
+      simp [show j₀ = 0 from Fin.ext h₀, hp] at this
+    obtain ⟨b, rfl⟩ : ∃ b, n = a + b + 1 := ⟨n - (a + 1), by omega⟩
+    have ha (j) : yonedaEquiv p j = if (j : ℕ) ≤ a then 0 else 1 := by
+      split_ifs with hj
+      · by_contra h'
+        exact hmin j (Fin.eq_one_of_ne_zero _ h') (Fin.lt_def.2 (by omega))
+      · have h₂ : yonedaEquiv p j₀ ≤ yonedaEquiv p j :=
+          stdSimplex.monotone_apply _ (Fin.le_def.2 (by omega))
+        exact le_antisymm (Fin.le_last _) (h₁ ▸ h₂)
+    exact ⟨a, Δ[b], (stdSimplexIso a b).symm,
+      yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ by simp [ha j]), .inr ⟨b, rfl⟩⟩
+  · have := isIso_inl (K := (Δ[n] : SSet.{u})) (Subcomplex.not_nonempty_bot (X := Δ[0]))
+    refine ⟨n, _, asIso (inl Δ[n] ((⊥ : (Δ[0] : SSet.{u}).Subcomplex) : SSet.{u})), ?_,
+      .inl Subcomplex.not_nonempty_bot⟩
+    rw [asIso_hom, inl_π]
+    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+    rw [stdSimplex.yonedaEquiv_eq_app_id, stdSimplex.const_app_apply]
+    have := fun h' ↦ h ⟨j, Fin.eq_one_of_ne_zero _ h'⟩
+    exact .symm (by simpa using this)
 
 section joinVertex
 
