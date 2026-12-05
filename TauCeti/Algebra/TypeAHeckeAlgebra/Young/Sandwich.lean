@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Symmetrizer
-import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Nonvanishing
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Nonvanishing
 import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.DoubleCoset
 import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.BaseChange
 import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Distinguished
 import TauCeti.GroupTheory.Perm.Parabolic.Intersection
-import Mathlib.Algebra.Polynomial.Laurent
+import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # The equal-shape row-column sandwich
@@ -46,11 +45,12 @@ variable {R : Type*} [CommRing R] {q : Rˣ} (μ : YoungDiagram)
 private theorem distinguished_sandwich_eq_zero [IsDomain R]
     (hq : (q : R) + ↑q⁻¹ ≠ 0) {d : Equiv.Perm (Fin μ.card)}
     (hr : (permCoxeterSystem μ.card).IsMinimalCosetRep
-      (youngParabolicSet (shapePartition μ)) d⁻¹)
+      (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) d⁻¹)
     (hc : (permCoxeterSystem μ.card).IsMinimalCosetRep
       (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) d)
     (hd : d ≠ relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) :
-    parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+    parabolicEigenSum (permCoxeterSystem μ.card)
+        (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
         (q : R) * Tw q (permCoxeterSystem μ.card) d *
       parabolicEigenSum (permCoxeterSystem μ.card)
         (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)) = 0 := by
@@ -60,59 +60,60 @@ private theorem distinguished_sandwich_eq_zero [IsDomain R]
       (rowIndex (rowSuperstandard μ).toTableau k,
         colIndex (colSuperstandard μ).toTableau (d⁻¹ k))) := by
     intro hinj
-    have he := (injective_rowIndex_colIndex_iff_eq_relabelPerm hr
+    have hrow : levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau) =
+        youngParabolicSet (shapePartition μ) := by
+      ext i
+      simp only [mem_levelParabolicSet, mem_youngParabolicSet_iff, rowIndex_rowSuperstandard,
+        Fin.val_inj]
+    have he := (injective_rowIndex_colIndex_iff_eq_relabelPerm
+      (by simpa only [hrow] using hr)
       (by simpa only [inv_inv] using hc)).mp hinj
     exact hd (by simpa only [inv_inv, relabelPerm_inv] using congrArg Inv.inv he)
-  have hrow : levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau) =
-      youngParabolicSet (shapePartition μ) := by
-    ext i
-    simp only [mem_levelParabolicSet, mem_youngParabolicSet_iff, rowIndex_rowSuperstandard,
-      Fin.val_inj]
-  have hr' : cs.IsMinimalCosetRep
-      (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) d⁻¹ := by
-    rwa [hrow]
   obtain ⟨i, hi, j, hj, hij⟩ :=
     exists_mul_transposition_eq_transposition_mul_of_isMinimalCosetRep_of_not_injective
-      monotone_rowIndex_rowSuperstandard monotone_colIndex_colSuperstandard hr'
+      monotone_rowIndex_rowSuperstandard monotone_colIndex_colSuperstandard hr
       (by simpa only [inv_inv] using hc) hn
-  have hi' : i ∈ youngParabolicSet (shapePartition μ) := by
-    rwa [hrow] at hi
   have hcomm : T q i * Tw q cs d = Tw q cs d * T q j := by
     rw [T_mul_Tw_of_not_isLeftDescent cs
-      (by simpa only [cs.isRightDescent_inv_iff] using cs.isMinimalCosetRep_iff.mp hr i hi'),
+      (by simpa only [cs.isRightDescent_inv_iff] using cs.isMinimalCosetRep_iff.mp hr i hi),
       Tw_mul_T_of_not_isRightDescent cs (cs.isMinimalCosetRep_iff.mp hc j hj)]
     congr 1
     simpa only [mul_inv_rev, inv_inv, cs, permCoxeterSystem_simple, transposition_eq_swap,
       Equiv.swap_inv] using congrArg Inv.inv hij
-  let x := parabolicEigenSum (q := q) cs (youngParabolicSet (shapePartition μ)) (q : R)
+  let x := parabolicEigenSum (q := q) cs
+      (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R)
   let y := parabolicEigenSum (q := q) cs
     (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))
   have he : (q : R) • (x * Tw q cs d * y) = -(↑q⁻¹ : R) • (x * Tw q cs d * y) := by
     calc
       _ = (x * T q i) * Tw q cs d * y := by
-        rw [parabolicEigenSum_mul_T cs _ (by simp [sub_mul]) hi', smul_mul_assoc,
+        rw [parabolicEigenSum_mul_T cs _ (by simp [sub_mul]) hi, smul_mul_assoc,
           smul_mul_assoc]
       _ = x * (Tw q cs d * T q j) * y := by rw [mul_assoc x, hcomm]
       _ = _ := by
         rw [mul_assoc, mul_assoc, T_mul_parabolicEigenSum cs _ (by simp [sub_mul]) hj,
           mul_smul_comm, mul_smul_comm, ← mul_assoc]
-  exact (smul_eq_zero.mp (by simpa [add_smul, ← sub_eq_zero] using he)).resolve_left hq
+  have hz : ((q : R) + ↑q⁻¹) • (x * Tw q cs d * y) = 0 := by
+    rw [add_smul, he, neg_smul, neg_add_cancel]
+  exact (smul_eq_zero.mp hz).resolve_left hq
 
 private theorem exists_sandwich_Tw_eq_smul_of_domain [IsDomain R]
     (hq : (q : R) + ↑q⁻¹ ≠ 0) (w : Equiv.Perm (Fin μ.card)) :
     ∃ r : R,
-      parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+      parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
           (q : R) * Tw q (permCoxeterSystem μ.card) w *
         parabolicEigenSum (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)) =
-      r • (parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+      r • (parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
           (q : R) * Tw q (permCoxeterSystem μ.card)
             (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) *
         parabolicEigenSum (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))) := by
   obtain ⟨d, hr, hc, k, l, he⟩ := exists_parabolicEigenSum_mul_Tw_mul_eq_smul
     (q := q) (a := (q : R)) (b := -(↑q⁻¹ : R))
-    (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+    (permCoxeterSystem μ.card) (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
     (levelParabolicSet (colIndex (colSuperstandard μ).toTableau))
     (by simp [sub_mul]) (by simp [sub_mul]) w
   by_cases hd : d = relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau
@@ -122,11 +123,13 @@ private theorem exists_sandwich_Tw_eq_smul_of_domain [IsDomain R]
 
 private theorem exists_sandwich_Tw_eq_smul (w : Equiv.Perm (Fin μ.card)) :
     ∃ r : R,
-      parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+      parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
           (q : R) * Tw q (permCoxeterSystem μ.card) w *
         parabolicEigenSum (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)) =
-      r • (parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+      r • (parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
           (q : R) * Tw q (permCoxeterSystem μ.card)
             (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) *
         parabolicEigenSum (permCoxeterSystem μ.card)
@@ -134,25 +137,20 @@ private theorem exists_sandwich_Tw_eq_smul (w : Equiv.Perm (Fin μ.card)) :
   -- Specialize an identity over the universal integral coefficient ring, rather than
   -- cancel the eigenvalue difference in the target ring.
   let U := LaurentPolynomial ℤ
-  let v : Uˣ := ⟨LaurentPolynomial.T 1, LaurentPolynomial.T (-1),
-    by rw [← LaurentPolynomial.T_add]; norm_num,
-    by rw [← LaurentPolynomial.T_add]; norm_num⟩
-  have hvval : (v : U) = LaurentPolynomial.T 1 := rfl
-  have hvinv : (↑v⁻¹ : U) = LaurentPolynomial.T (-1) := rfl
+  let v := LaurentPolynomial.genericUnit ℤ
   have hv : (v : U) + ↑v⁻¹ ≠ 0 := by
     intro h
-    have he := congrArg (LaurentPolynomial.eval₂ (RingHom.id ℤ) (1 : ℤˣ)) h
-    rw [map_add, hvval, hvinv, LaurentPolynomial.eval₂_T, LaurentPolynomial.eval₂_T] at he
+    have he := congrArg (laurentEval (R := ℤ) (1 : ℤˣ)) h
+    rw [map_add, LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv,
+      laurentEval_T, laurentEval_T] at he
     norm_num at he
   obtain ⟨r, hr⟩ := exists_sandwich_Tw_eq_smul_of_domain (q := v) μ hv w
-  let f : U →+* R := LaurentPolynomial.eval₂ (Int.castRingHom R) q
+  let f : U →+* R := (laurentEval (R := ℤ) q).toRingHom
   let : Algebra U R := f.toAlgebra
-  have hvq : algebraMap U R v = (q : R) := by
-    rw [hvval, RingHom.algebraMap_toAlgebra]
-    exact (LaurentPolynomial.eval₂_T (Int.castRingHom R) q 1).trans (by simp)
+  have hvq : algebraMap U R v = (q : R) := laurentEval_genericUnit q
   have hvi : algebraMap U R ↑v⁻¹ = (↑q⁻¹ : R) := by
-    rw [hvinv, RingHom.algebraMap_toAlgebra]
-    exact (LaurentPolynomial.eval₂_T (Int.castRingHom R) q (-1)).trans (by simp)
+    rw [LaurentPolynomial.genericUnit_inv, RingHom.algebraMap_toAlgebra]
+    exact (laurentEval_T (R := ℤ) q (-1)).trans (by simp)
   refine ⟨f r, ?_⟩
   have he := congrArg (map μ.card hvq) hr
   simp only [map_mul, map_Tw, map_parabolicEigenSum, map_smul] at he
@@ -162,18 +160,20 @@ private theorem exists_sandwich_Tw_eq_smul (w : Equiv.Perm (Fin μ.card)) :
 
 private theorem exists_row_column_sandwich_eq_smul (h : TypeAHeckeAlgebra R q μ.card) :
     ∃ r : R,
-      parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+      parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
           (q : R) * h *
         parabolicEigenSum (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)) =
-      r • (parabolicEigenSum (permCoxeterSystem μ.card) (youngParabolicSet (shapePartition μ))
+      r • (parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau))
           (q : R) * Tw q (permCoxeterSystem μ.card)
             (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) *
         parabolicEigenSum (permCoxeterSystem μ.card)
           (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))) := by
   classical
   let x := parabolicEigenSum (q := q) (permCoxeterSystem μ.card)
-    (youngParabolicSet (shapePartition μ)) (q : R)
+    (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R)
   let y := parabolicEigenSum (q := q) (permCoxeterSystem μ.card)
     (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))
   let z := x * Tw q (permCoxeterSystem μ.card)
@@ -194,23 +194,25 @@ variable {μ}
 /-- An equal-shape row-column sandwich is its distinguished PBW coordinate times the
 reading-tableau sandwich. This integral formula includes repeated-root parameters. -/
 theorem row_column_sandwich_eq_smul (h : TypeAHeckeAlgebra R q μ.card) :
-    let x := youngRowSymmetrizer q (shapePartition μ)
-    let y := parabolicEigenSum (q := q) (permCoxeterSystem μ.card)
-      (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))
-    let d := relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau
-    x * h * y = (basisTw q (permCoxeterSystem μ.card)).repr (x * h * y) d •
-      (x * Tw q (permCoxeterSystem μ.card) d * y) := by
-  dsimp only
-  rw [youngRowSymmetrizer_def]
+    parabolicEigenSum (permCoxeterSystem μ.card)
+        (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R) * h *
+      parabolicEigenSum (permCoxeterSystem μ.card)
+        (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)) =
+      (basisTw q (permCoxeterSystem μ.card)).repr
+        (parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R) * h *
+          parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)))
+        (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) •
+        (parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R) *
+          Tw q (permCoxeterSystem μ.card)
+            (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) *
+          parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))) := by
   obtain ⟨r, hr⟩ := exists_row_column_sandwich_eq_smul (q := q) μ h
-  have hrow : levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau) =
-      youngParabolicSet (shapePartition μ) := by
-    ext i
-    simp only [mem_levelParabolicSet, mem_youngParabolicSet_iff, rowIndex_rowSuperstandard,
-      Fin.val_inj]
   have hc := basisTw_repr_row_column_sandwich (q := q)
     (rowSuperstandard μ) (colSuperstandard μ) (q : R) (-(↑q⁻¹ : R))
-  rw [hrow] at hc
   have hr' := congrArg (fun z => (basisTw q (permCoxeterSystem μ.card)).repr z
     (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau)) hr
   rw [map_smul, Finsupp.smul_apply, hc, smul_eq_mul, mul_one] at hr'
@@ -220,13 +222,20 @@ theorem row_column_sandwich_eq_smul (h : TypeAHeckeAlgebra R q μ.card) :
 /-- The image of the equal-shape row-column sandwich operator is exactly the free line
 spanned by its reading-tableau sandwich. Its generator has distinguished PBW coordinate one. -/
 theorem range_row_column_sandwich :
-    let x := youngRowSymmetrizer q (shapePartition μ)
-    let y := parabolicEigenSum (q := q) (permCoxeterSystem μ.card)
-      (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))
-    let d := relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau
-    LinearMap.range ((LinearMap.mulRight R y).comp (LinearMap.mulLeft R x)) =
-      Submodule.span R {x * Tw q (permCoxeterSystem μ.card) d * y} := by
-  dsimp only
+    LinearMap.range
+      ((LinearMap.mulRight R
+        (parabolicEigenSum (permCoxeterSystem μ.card)
+          (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R)))).comp
+        (LinearMap.mulLeft R
+          (parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R)))) =
+      Submodule.span R
+        {parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (rowIndex (rowSuperstandard μ).toTableau)) (q : R) *
+          Tw q (permCoxeterSystem μ.card)
+            (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau) *
+          parabolicEigenSum (permCoxeterSystem μ.card)
+            (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)) (-(↑q⁻¹ : R))} := by
   apply le_antisymm
   · rintro _ ⟨h, rfl⟩
     exact Submodule.mem_span_singleton.mpr ⟨_, (row_column_sandwich_eq_smul h).symm⟩
