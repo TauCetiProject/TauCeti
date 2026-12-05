@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.ContinuousMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 
@@ -40,9 +41,11 @@ functions `u` and `v`, exactly when `K_Q Φ = K_P (Φ ∘ swap)`, where `swap (x
 (`TauCeti.BundleTest.pseudodifferentialKernel_eq_conj_comp_swapCLM_iff`); formally
 `K_Q(x, y) = conj (K_P(y, x))`. Both sides of each identity are determined by their values on
 tensor products of real tests (`TauCeti.BundleTest.eq_comp_swapCLM_of_tensor`), and conversely
-both sides of the transpose and adjoint identities are complex-linear in `v` (in `u` after
-conjugation for the adjoint), so they are determined by their values on real functions, where
-they are values of the kernels. When `n ≠ 0` and `μ` has a smooth positive density, such
+both sides of the transpose identity are complex-linear in `u` and in `v`, so they are determined
+by their values on real functions (`ContMDiffMap.forall_integral_apply_mul_eq_iff_forall_ofReal`),
+where they are values of the kernels. Replacing `u` by `conj u`, `Q` is a formal adjoint of `P`
+exactly when it is a transpose of the conjugate `u ↦ conj (P (conj u))` of `P`
+(`ContMDiffMap.intrinsicConj`). When `n ≠ 0` and `μ` has a smooth positive density, such
 transposes and adjoints exist
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq`,
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_inner_eq`).
@@ -180,46 +183,6 @@ theorem pseudodifferentialKernel_smul (c : ℂ) (hP : P ∈ classicalPseudodiffe
 
 /-! ### Transposes and formal adjoints -/
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-variable (μ) in
-/-- Integration against a fixed complex smooth function `w`, `v ↦ ∫ w v dμ`, as a complex-linear
-functional on the complex smooth functions on a compact manifold. -/
-private def integralMulₗ (w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] ℂ where
-  toFun v := ∫ x, w x * v x ∂μ
-  map_add' v v' := by
-    simp only [ContMDiffMap.coe_add, Pi.add_apply, mul_add]
-    exact integral_add
-      ((w.contMDiff.continuous.mul v.contMDiff.continuous).integrable_of_hasCompactSupport
-        (.of_compactSpace _))
-      ((w.contMDiff.continuous.mul v'.contMDiff.continuous).integrable_of_hasCompactSupport
-        (.of_compactSpace _))
-  map_smul' c v := by
-    simp only [ContMDiffMap.complex_smul_apply, RingHom.id_apply, smul_eq_mul, mul_left_comm _ c,
-      integral_const_mul]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-private theorem integralMulₗ_apply (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    integralMulₗ μ w v = ∫ x, w x * v x ∂μ :=
-  rfl
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-private theorem integralMulₗ_comm (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    integralMulₗ μ w v = integralMulₗ μ v w := by
-  simp only [integralMulₗ_apply, mul_comm (w _)]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-private theorem conj_integralMulₗ (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    conj (integralMulₗ μ w v) = integralMulₗ μ (ContMDiffMap.conj w) (ContMDiffMap.conj v) := by
-  simp only [integralMulₗ_apply, ← integral_conj, map_mul, ContMDiffMap.conj_apply,
-    Complex.star_def]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-private theorem integral_inner_eq_integralMulₗ (w v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ∫ x, inner ℂ (w x) (v x) ∂μ = integralMulₗ μ (ContMDiffMap.conj w) v := by
-  simp only [integralMulₗ_apply, RCLike.inner_apply, ContMDiffMap.conj_apply, Complex.star_def,
-    mul_comm (v _)]
-
 /-- On the tensor product `φ ⊗ ψ` of real tests, the kernel of `P` is `∫ φ (P ψ) dμ`, with `φ`
 and `ψ` read as complex smooth functions. -/
 private theorem pseudodifferentialKernel_tensor_eq_integral_mul
@@ -240,30 +203,18 @@ theorem pseudodifferentialKernel_eq_comp_swapCLM_iff
     pseudodifferentialKernel μ hQ = (pseudodifferentialKernel μ hP).comp swapCLM ↔
       ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
         ∫ x, P u x * v x ∂μ = ∫ x, u x * Q v x ∂μ := by
-  refine ⟨fun h u v ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
-  · -- Both sides are complex-linear in `u` and in `v`, and agree on real functions.
-    have hr (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
-        integralMulₗ μ (ContMDiffMap.ofReal b) (P (ContMDiffMap.ofReal a)) =
-          integralMulₗ μ (ContMDiffMap.ofReal a) (Q (ContMDiffMap.ofReal b)) := by
-      have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
-        ((contMDiffMapEquiv _ M ℝ).symm b))
-      rw [ContinuousLinearMap.comp_apply, swapCLM_tensor,
-        pseudodifferentialKernel_tensor_eq_integral_mul,
-        pseudodifferentialKernel_tensor_eq_integral_mul] at this
-      simpa only [integralMulₗ_apply, LinearEquiv.apply_symm_apply] using this.symm
-    have hv (a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
-        integralMulₗ μ (P (ContMDiffMap.ofReal a)) = integralMulₗ μ (ContMDiffMap.ofReal a) ∘ₗ Q :=
-      ContMDiffMap.linearMap_ext_ofReal fun b ↦ by
-        rw [LinearMap.comp_apply, integralMulₗ_comm, hr]
-    have hu : integralMulₗ μ v ∘ₗ P = integralMulₗ μ (Q v) :=
-      ContMDiffMap.linearMap_ext_ofReal fun a ↦ by
-        rw [LinearMap.comp_apply, integralMulₗ_comm, DFunLike.congr_fun (hv a) v,
-          LinearMap.comp_apply, integralMulₗ_comm]
-    have := DFunLike.congr_fun hu u
-    rwa [LinearMap.comp_apply, integralMulₗ_comm, integralMulₗ_comm (Q v)] at this
+  -- Both sides are complex-linear in `u` and in `v`, so it suffices to compare real functions,
+  -- where they are values of the kernels.
+  rw [ContMDiffMap.forall_integral_apply_mul_eq_iff_forall_ofReal]
+  refine ⟨fun h a b ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
+  · have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
+      ((contMDiffMapEquiv _ M ℝ).symm b))
+    simp only [ContinuousLinearMap.comp_apply, swapCLM_tensor,
+      pseudodifferentialKernel_tensor_eq_integral_mul, LinearEquiv.apply_symm_apply] at this
+    simpa only [mul_comm (P _ _)] using this.symm
   · rw [pseudodifferentialKernel_tensor_eq_integral_mul,
       pseudodifferentialKernel_tensor_eq_integral_mul, ← h]
-    exact integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
+    simp only [mul_comm (P _ _)]
 
 /-- **The kernel of the formal adjoint is the conjugate of the swapped kernel.** On a compact
 manifold with a finite measure `μ`, the operator `Q` is a formal adjoint of `P` for `μ`,
@@ -277,42 +228,30 @@ theorem pseudodifferentialKernel_eq_conj_comp_swapCLM_iff
         ((Complex.conjCLE : ℂ →L[ℝ] ℂ).comp (pseudodifferentialKernel μ hP)).comp swapCLM ↔
       ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
         ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ := by
-  simp only [integral_inner_eq_integralMulₗ]
-  refine ⟨fun h u v ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
-  · -- Both sides are complex-linear in `v`, and their conjugates are complex-linear in `u`; they
-    -- agree on real functions.
-    have hr (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
-        integralMulₗ μ (ContMDiffMap.conj (P (ContMDiffMap.ofReal a))) (ContMDiffMap.ofReal b) =
-          integralMulₗ μ (ContMDiffMap.ofReal a) (Q (ContMDiffMap.ofReal b)) := by
-      have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
-        ((contMDiffMapEquiv _ M ℝ).symm b))
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, swapCLM_tensor,
-        pseudodifferentialKernel_tensor_eq_integral_mul,
-        pseudodifferentialKernel_tensor_eq_integral_mul] at this
-      simp only [LinearEquiv.apply_symm_apply, ContinuousLinearEquiv.coe_coe,
-        Complex.conjCLE_apply] at this
-      rw [← integralMulₗ_apply, ← integralMulₗ_apply, conj_integralMulₗ,
-        ContMDiffMap.conj_ofReal] at this
-      rw [this, integralMulₗ_comm]
-    have hv (a : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
-        integralMulₗ μ (ContMDiffMap.conj (P (ContMDiffMap.ofReal a))) =
-          integralMulₗ μ (ContMDiffMap.ofReal a) ∘ₗ Q :=
-      ContMDiffMap.linearMap_ext_ofReal fun b ↦ by rw [LinearMap.comp_apply, hr]
-    have hu : integralMulₗ μ (ContMDiffMap.conj v) ∘ₗ P =
-        integralMulₗ μ (ContMDiffMap.conj (Q v)) :=
-      ContMDiffMap.linearMap_ext_ofReal fun a ↦ by
-        have := congrArg conj (DFunLike.congr_fun (hv a) v)
-        rw [LinearMap.comp_apply, conj_integralMulₗ, conj_integralMulₗ, ContMDiffMap.conj_conj,
-          ContMDiffMap.conj_ofReal] at this
-        rw [LinearMap.comp_apply, integralMulₗ_comm, this, integralMulₗ_comm]
-    have := congrArg conj (DFunLike.congr_fun hu u)
-    rwa [LinearMap.comp_apply, integralMulₗ_comm, conj_integralMulₗ, conj_integralMulₗ,
-      ContMDiffMap.conj_conj, ContMDiffMap.conj_conj, integralMulₗ_comm (Q v)] at this
-  · rw [ContinuousLinearMap.comp_apply, pseudodifferentialKernel_tensor_eq_integral_mul,
-      pseudodifferentialKernel_tensor_eq_integral_mul, ← integralMulₗ_apply, ← integralMulₗ_apply,
-      ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, conj_integralMulₗ,
-      ContMDiffMap.conj_ofReal, integralMulₗ_comm _ (ContMDiffMap.conj _), h,
-      ContMDiffMap.conj_ofReal]
+  -- Replacing `u` by `conj u`, `Q` is a transpose of the conjugate `u ↦ conj (P (conj u))` of `P`,
+  -- and on real functions both sides are values of the kernels.
+  have hPQ : (∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ) ↔
+        ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+          ∫ x, ContMDiffMap.intrinsicConj P u x * v x ∂μ = ∫ x, u x * Q v x ∂μ := by
+    rw [← ContMDiffMap.conj.toEquiv.forall_congr_right]
+    simp [RCLike.inner_apply, ContMDiffMap.conj_apply, mul_comm]
+  have hK (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) :
+      conj (∫ x, ContMDiffMap.ofReal b x * P (ContMDiffMap.ofReal a) x ∂μ) =
+        ∫ x, ContMDiffMap.intrinsicConj P (ContMDiffMap.ofReal a) x *
+          ContMDiffMap.ofReal b x ∂μ := by
+    simp [← integral_conj, ContMDiffMap.conj_ofReal, ContMDiffMap.conj_apply, mul_comm]
+  rw [hPQ, ContMDiffMap.forall_integral_apply_mul_eq_iff_forall_ofReal]
+  refine ⟨fun h a b ↦ ?_, fun h ↦ eq_comp_swapCLM_of_tensor (fun _ _ ↦ rfl) fun ψ φ ↦ ?_⟩
+  · have := DFunLike.congr_fun h (((contMDiffMapEquiv _ M ℝ).symm a).tensor
+      ((contMDiffMapEquiv _ M ℝ).symm b))
+    simp only [ContinuousLinearMap.comp_apply, swapCLM_tensor, ContinuousLinearEquiv.coe_coe,
+      Complex.conjCLE_apply, pseudodifferentialKernel_tensor_eq_integral_mul,
+      LinearEquiv.apply_symm_apply, hK] at this
+    exact this.symm
+  · rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
+      pseudodifferentialKernel_tensor_eq_integral_mul,
+      pseudodifferentialKernel_tensor_eq_integral_mul, hK, h]
 
 /-! ### Smooth kernels -/
 
