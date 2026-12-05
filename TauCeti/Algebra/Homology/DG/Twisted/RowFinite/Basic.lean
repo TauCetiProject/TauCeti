@@ -1100,17 +1100,6 @@ theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
 
-/-- On coefficient functions, the differential of the free module of a finite twisting cocycle is
-its twisted differential with coefficients in the regular right module. -/
-theorem coe_rowFiniteTwistedDifferential_toRowFinite [DirectSum.Decomposition 𝒜]
-    (m : TwistingCocycle 𝒜 d P ind) (f : P →₀ A) :
-    ⇑(rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) m.toRowFinite.m f) =
-      twistedDifferential m.m 𝒜 d ⇑f := by
-  have h := linearEquivFunOnFinite_rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d)
-    m.toRowFinite.m f
-  simp only [toRowFinite_m] at h
-  exact h
-
 /-- **A finite twisting cocycle is semi-free**: it is one-sided and its indices are bounded below,
 so the row relation `y ∈ (m x).support` of its finite-support rows is well-founded. -/
 theorem wellFounded_mem_support_toRowFinite (m : TwistingCocycle 𝒜 d P ind) :

@@ -43,9 +43,11 @@ the base. This file proves that hypothesis for the circle, so the fibration theo
   the fibre of the Moore-path replacement of `p` to the chains on its total space, is a
   quasi-isomorphism
   (`exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos`).
-  So the DG Morse homology `H_*(S¹; C_*(F'))` is the homology of `Z' ≃ Z`. For the double cover
-  `z ↦ z²` the fibre `F'` is homotopy equivalent to the two points over `0`, which the loop once
-  around the circle exchanges, and the DG Morse homology is that of the circle. As in Brown's
+  So the DG Morse homology `H_*(S¹; C_*(F'))` is the homology of `Z' ≃ Z`. Informally, for the
+  double cover `z ↦ z²` the fibre `F'` is homotopy equivalent to the two points over `0`, which the
+  loop once around the circle exchanges, so one expects the DG Morse homology to be that of the
+  circle; this corollary (the fibre identification, systems `S` and `Γ` satisfying the hypotheses,
+  and the homology computation) is not formalized here. As in Brown's
   theorem (`TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq`),
   the base is given a CW structure.
 
@@ -192,18 +194,19 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circ
   set a := NormalizedCubicalChain.augment _ R (Γ.chain circleCosMinCrit 0)
   have hd := (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential_eq_zero rfl
   -- On functions, `D` is the twisted differential of the circle.
-  have hD (v : criticalPoints 𝓘(ℝ) circleCos →₀ A) : ⇑(D v) = twistedDifferential m.m
-      (cubicalChainGrading (MooreLoopSpace (AddCircle (2 * π)) 0) R)
-      (cubicalChainDifferential (MooreLoopSpace (AddCircle (2 * π)) 0) R) ⇑v :=
-    m.coe_rowFiniteTwistedDifferential_toRowFinite v
+  have hcoe (g : criticalPoints 𝓘(ℝ) circleCos →₀ A) : linearEquivFunOnFinite R A _ g = ⇑g :=
+    funext (linearEquivFunOnFinite_apply R A _ g)
+  have hD v := linearEquivFunOnFinite_rowFiniteTwistedDifferential (R := R) (A := A)
+    (𝒜 := cubicalChainGrading (MooreLoopSpace (AddCircle (2 * π)) 0) R)
+    (d := cubicalChainDifferential (MooreLoopSpace (AddCircle (2 * π)) 0) R) m.toRowFinite.m v
+  simp only [TwistingCocycle.toRowFinite_m, hcoe] at hD
   -- The augmentation of the image of `v` only sees its coefficient at the minimum.
   have hεf (v : criticalPoints 𝓘(ℝ) circleCos →₀ A) :
       εe (f v) = loopChainAugmentation _ 0 R (v circleCosMinCrit) * a :=
     hX.bimoduleOf_symm_linearCombination_circleCos hdense hθ hc K Γ hind hΓ v
   have hs : D (Finsupp.single circleCosMinCrit 1) = 0 := DFunLike.coe_injective <| by
     rw [hD, Finsupp.single_eq_pi_single,
-      hX.twistedDifferential_single_circleCosMinCrit_one hdense hθ hc S hind]
-    rfl
+      hX.twistedDifferential_single_circleCosMinCrit_one hdense hθ hc S hind, Finsupp.coe_zero]
   refine exists_differential_eq_and_add_eq_of_augmentation (dM := D)
     (dN := (loopChainAugmentation (AddCircle (2 * π)) 0 R).bimoduleDifferential) (f := f)
     (εM := εe.toLinearMap ∘ₗ f) (εN := εe.toLinearMap) (fun v ↦ ?_) (fun _ ↦ rfl)
@@ -220,10 +223,9 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circ
   · -- A cycle whose augmentation vanishes at the minimum is a boundary.
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hεf, hΓ.mul_left_eq_zero] at hεv
     obtain ⟨v', hv'⟩ := hX.exists_twistedDifferential_eq_circleCos_of_homotopicRel hdense hθ hc S
-      hθ' hS₁ hS₂ hind hr (by rw [← hD, hv]; rfl) hεv
+      hθ' hS₁ hS₂ hind hr (by rw [← hD, hv, Finsupp.coe_zero]) hεv
     refine ⟨(Finsupp.linearEquivFunOnFinite R A _).symm v', DFunLike.coe_injective ?_⟩
-    rw [hD]
-    exact hv'
+    rw [hD, linearEquivFunOnFinite_symm_apply, hv']
   · rw [hd, LinearMap.zero_apply]
     exact (εe.injective (by rw [← LinearEquiv.coe_toLinearMap, hεv, map_zero])).symm
 
