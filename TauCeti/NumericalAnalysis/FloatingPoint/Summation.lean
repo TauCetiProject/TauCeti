@@ -296,7 +296,8 @@ private theorem abs_add_mul_one_add_sub_add_le {s s' e e' A B g u δ : ℝ} (hg 
     rw [abs_mul]
     exact mul_le_mul (by linarith [abs_add_le e e']) hδ (abs_nonneg δ)
       (by nlinarith [abs_nonneg s, abs_nonneg s'])
-  calc |(e + e') * (1 + δ) - (s + s')| = |(e - s) + (e' - s') + (e + e') * δ| := by ring_nf
+  calc |(e + e') * (1 + δ) - (s + s')| = |(e - s) + (e' - s') + (e + e') * δ| := by
+        congr 1; ring
     _ ≤ |e - s| + |e' - s'| + |(e + e') * δ| := abs_add_three _ _ _
     _ ≤ (g + u + u * g) * (A + B) := by linarith
 
@@ -350,17 +351,18 @@ theorem abs_roundedSum_sub_sum_le_card [Fintype ι] {rnd : ℝ → ℝ} {x : ι 
     (hmem : ∀ i, i ∈ Traversable.toList t) (ht : t.HasStableEvaluation rnd x u)
     (hu : ((Fintype.card ι - 1 : ℕ) : ℝ) * u < 1) :
     |t.roundedSum rnd x - ∑ i, x i| ≤ roundingGamma u (Fintype.card ι - 1) * ∑ i, |x i| := by
-  -- Only the shape of the root matters: the induction hypotheses are not used.
-  induction t with
-  | ih1 i =>
+  -- Only the shape of the root matters.
+  cases t with
+  | of i =>
     -- A single leaf is computed exactly, and it is the only index, so `n - 1 = 0`.
     have hcard : Fintype.card ι - 1 = 0 := by
       have := length_eq_card hnd hmem
       simp only [length] at this
       omega
     simpa [hcard] using abs_roundedSum_sub_sum_le hnd hmem ht (by simp)
-  | ih2 a b =>
+  | add a b =>
     -- An addition forces `0 ≤ u`, and the height is at most `n - 1`.
+    rw [add_eq] at hnd hmem ht ⊢
     have hu0 := ht.nonneg (by simp)
     have hlen : (a + b).height ≤ Fintype.card ι - 1 := by
       have := (a + b).height_lt_length

@@ -48,6 +48,8 @@ public section
 
 namespace FreeMagma
 
+universe u
+
 variable {ι κ : Type*}
 
 /-! ### Leaves -/
@@ -56,14 +58,24 @@ variable {ι κ : Type*}
 @[to_additive (attr := simp) /-- A single leaf. -/]
 theorem toList_of (i : ι) : Traversable.toList (of i) = [i] := rfl
 
+/-- Folding `a * b` multiplies the folds of `a` and of `b`: `traverse` combines the two subtrees
+with `<*>`, which in the applicative `Const ω` is multiplication in `ω`. -/
+private theorem foldMap_mul {α ω : Type u} [One ω] [Mul ω] (f : α → ω) (a b : FreeMagma α) :
+    Traversable.foldMap f (a * b) = Traversable.foldMap f a * Traversable.foldMap f b :=
+  rfl
+
+/-- Folding `a + b` multiplies the folds of `a` and of `b`: `traverse` combines the two subtrees
+with `<*>`, which in the applicative `Const ω` is multiplication in `ω`. -/
+private theorem _root_.FreeAddMagma.foldMap_add {α ω : Type u} [One ω] [Mul ω] (f : α → ω)
+    (a b : FreeAddMagma α) :
+    Traversable.foldMap f (a + b) = Traversable.foldMap f a * Traversable.foldMap f b :=
+  rfl
+
 /-- The leaves of `a + b` are those of `a` followed by those of `b`. -/
 @[simp]
 theorem _root_.FreeAddMagma.toList_add (a b : FreeAddMagma ι) :
     Traversable.toList (a + b) = Traversable.toList a ++ Traversable.toList b := by
-  -- `toList` is `foldMap FreeMonoid.of`, and `FreeAddMagma.traverse` folds the two subtrees
-  -- from left to right, so the two folds are concatenated.
-  simp only [Traversable.toList_spec]
-  rfl
+  simp only [Traversable.toList_spec, FreeAddMagma.foldMap_add, FreeMonoid.toList_mul]
 
 /-- The leaves of `a * b` are those of `a` followed by those of `b`. -/
 @[to_additive existing, simp]
@@ -71,8 +83,7 @@ theorem toList_mul (a b : FreeMagma ι) :
     Traversable.toList (a * b) = Traversable.toList a ++ Traversable.toList b := by
   -- Proved apart from `FreeAddMagma.toList_add`: `to_additive` would turn the `FreeMonoid` of
   -- `toList` in this proof into `FreeAddMonoid`.
-  simp only [Traversable.toList_spec]
-  rfl
+  simp only [Traversable.toList_spec, foldMap_mul, FreeMonoid.toList_mul]
 
 /-- Relabelling a tree relabels its leaves. Unlike `Traversable.toList_map`, the two label types
 may live in different universes. -/
