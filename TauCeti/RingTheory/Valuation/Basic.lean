@@ -49,6 +49,8 @@ equal (in particular, one is congruent to `1` only if it is `1`):
 * `Valuation.map_pow_apply_of_forall_map_eq`, `Valuation.map_prod_range_pow_apply`: a
   valuation-preserving ring endomorphism preserves `v` on every iterate `σ ^ l` and sends
   `∏ l < p, (σ ^ l) x` to `v x ^ p`.
+* `Valuation.monotone_ite_lt_one`: for any `ϖ : R` with `v ϖ ≤ 1` and threshold `b : m`, the step
+  function `fun i ↦ if i < b then ϖ else 1` has monotone valuation.
 -/
 
 public section
@@ -179,6 +181,17 @@ theorem map_prod_range_pow_apply {R Γ₀ : Type*} [CommRing R]
   rw [map_prod,
     Finset.prod_congr rfl fun l _ ↦ v.map_pow_apply_of_forall_map_eq hv l x,
     Finset.prod_const, Finset.card_range]
+
+/-- For any `ϖ : R` with `v ϖ ≤ 1` and threshold `b : m`, the step function
+`fun i ↦ if i < b then ϖ else 1` has monotone valuation. -/
+theorem monotone_ite_lt_one {m : Type*} [LinearOrder m] {ϖ : R} (hϖ : v ϖ ≤ 1) (b : m) :
+    Monotone fun i : m ↦ v (if i < b then ϖ else 1) := by
+  intro i j hij
+  by_cases hi : i < b <;> by_cases hj : j < b
+  · simp only [hi, hj, ↓reduceIte, le_rfl]
+  · simp only [hi, hj, ↓reduceIte, map_one, hϖ]
+  · exact absurd (hij.trans_lt hj) hi
+  · simp only [hi, hj, ↓reduceIte, le_rfl]
 
 end Valuation
 
