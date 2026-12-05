@@ -97,6 +97,16 @@ theorem reducedSuspensionReverse_apply_mk (p : X.carrier × unitInterval) :
       ReducedSuspension.mk (p.1, unitInterval.symm p.2) :=
   ReducedSuspension.reverse_mk p
 
+/-- The reversal is an involution, pointwise. -/
+@[simp]
+theorem reducedSuspensionReverse_reducedSuspensionReverse
+    (z : (reducedSuspension.obj X).carrier) :
+    DFunLike.coe (F := Hom (reducedSuspension.obj X) (reducedSuspension.obj X))
+        (reducedSuspensionReverse X)
+        (DFunLike.coe (F := Hom (reducedSuspension.obj X) (reducedSuspension.obj X))
+          (reducedSuspensionReverse X) z) = z :=
+  ReducedSuspension.reverse_reverse z
+
 /-- The reversal is an involution. -/
 @[reassoc]
 theorem reducedSuspensionReverse_comp_reducedSuspensionReverse :
