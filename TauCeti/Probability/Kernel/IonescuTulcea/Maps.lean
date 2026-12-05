@@ -12,7 +12,8 @@ public import Mathlib.Probability.Kernel.IonescuTulcea.Maps
 
 A prefix through time `n + 1` of a dependent sequence is its prefix through time `n` together
 with its last coordinate. `MeasurableEquiv.IicProdSucc` is this splitting, built from Mathlib's
-`MeasurableEquiv.IicProdIoc`.
+`MeasurableEquiv.IicProdIoc`. At time `0`, a prefix is a single coordinate, read through
+`MeasurableEquiv.piUnique` (`MeasurableEquiv.piUnique_comp_frestrictLe_zero`).
 -/
 
 public section
@@ -44,5 +45,11 @@ and its coordinate at time `n + 1`. -/
 theorem IicProdSucc_symm_comp_frestrictLe (n : ℕ) :
     (IicProdSucc (X := X) n).symm ∘ frestrictLe (n + 1) =
       fun x ↦ (frestrictLe n x, x (n + 1)) := (rfl)
+
+/-- Reading the prefix through time `0` of a trajectory through `MeasurableEquiv.piUnique` gives its
+coordinate at time `0`. This holds by `rfl`, because the default element of `Iic 0` is
+`⟨0, _⟩`. -/
+theorem piUnique_comp_frestrictLe_zero :
+    piUnique (fun i : Iic 0 ↦ X i) ∘ frestrictLe 0 = fun x ↦ x 0 := (rfl)
 
 end MeasurableEquiv

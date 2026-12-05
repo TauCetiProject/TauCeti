@@ -53,13 +53,13 @@ instance trajMeasure.instIsFiniteMeasure [IsFiniteMeasure μ₀] :
 /-- The time-zero marginal of a trajectory measure is its initial law. -/
 @[simp]
 theorem trajMeasure_map_eval_zero : (trajMeasure μ₀ κ).map (fun x ↦ x 0) = μ₀ := by
-  let e : ((i : Iic 0) → X i) ≃ᵐ X 0 := MeasurableEquiv.piUnique _
-  have heval : (fun x : (k : ℕ) → X k ↦ x 0) = e ∘ frestrictLe 0 := (rfl)
-  have hprefix : (trajMeasure μ₀ κ).map (frestrictLe 0) = μ₀.map e.symm := by
+  have hprefix : (trajMeasure μ₀ κ).map (frestrictLe 0) =
+      μ₀.map (MeasurableEquiv.piUnique (fun i : Iic 0 ↦ X i)).symm := by
     rw [trajMeasure, Measure.map_comp _ _ (measurable_frestrictLe 0),
       traj_map_frestrictLe, partialTraj_self, Measure.id_comp]
-  rw [heval, ← Measure.map_map e.measurable (measurable_frestrictLe 0), hprefix]
-  simp
+  rw [← MeasurableEquiv.piUnique_comp_frestrictLe_zero,
+    ← Measure.map_map (MeasurableEquiv.measurable _) (measurable_frestrictLe 0), hprefix,
+    MeasurableEquiv.map_map_symm]
 
 /-- For an s-finite initial law, the joint law of the prefix through time `n` and the next
 coordinate is the composition-product of the prefix law and the transition kernel at `n`. -/
@@ -91,12 +91,10 @@ theorem eq_trajMeasure [SigmaFinite μ₀] {P : Measure ((n : ℕ) → X n)}
     intro n
     induction n with
     | zero =>
-      let e : ((i : Iic 0) → X i) ≃ᵐ X 0 := MeasurableEquiv.piUnique _
-      have heval : (fun x : (k : ℕ) → X k ↦ x 0) = e ∘ frestrictLe 0 := (rfl)
-      apply e.map_measurableEquiv_injective
-      rw [Measure.map_map e.measurable (measurable_frestrictLe 0),
-        Measure.map_map e.measurable (measurable_frestrictLe 0), ← heval, h₀,
-        trajMeasure_map_eval_zero]
+      apply (MeasurableEquiv.piUnique (fun i : Iic (0 : ℕ) ↦ X i)).map_measurableEquiv_injective
+      rw [Measure.map_map (MeasurableEquiv.measurable _) (measurable_frestrictLe 0),
+        Measure.map_map (MeasurableEquiv.measurable _) (measurable_frestrictLe 0),
+        MeasurableEquiv.piUnique_comp_frestrictLe_zero, h₀, trajMeasure_map_eval_zero]
     | succ n ih =>
       apply (MeasurableEquiv.IicProdSucc n).symm.map_measurableEquiv_injective
       rw [Measure.map_map (by fun_prop) (measurable_frestrictLe _),
