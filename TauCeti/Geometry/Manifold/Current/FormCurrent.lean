@@ -278,13 +278,15 @@ theorem formCurrent_zero (o : Manifold.Orientation I M (Fin (j + l))) :
   rw [formCurrent, formCurrentSection_zero]
   exact BundleDistribution.ofSection_zero
 
-/-- The current of a sum of continuous forms is the sum of their currents. -/
+/-- The current of a sum of forms whose density-valued `l`-vector fields are locally integrable is
+the sum of their currents. For continuous forms, the hypotheses are supplied by
+`TauCeti.Manifold.Orientation.locallyIntegrableSection_formCurrentSection`. -/
 theorem formCurrent_add (o : Manifold.Orientation I M (Fin (j + l))) {η η' : RoughForm I M ℝ j}
-    (hη : IsSmoothForm I 0 η) (hη' : IsSmoothForm I 0 η') :
+    (hη : LocallyIntegrableSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection η))
+    (hη' : LocallyIntegrableSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection η')) :
     o.formCurrent (η + η') = o.formCurrent η + o.formCurrent η' := by
   rw [formCurrent, formCurrentSection_add]
-  exact BundleDistribution.ofSection_add (o.locallyIntegrableSection_formCurrentSection hη)
-    (o.locallyIntegrableSection_formCurrentSection hη')
+  exact BundleDistribution.ofSection_add hη hη'
 
 /-- The current of a constant multiple of a form is the multiple of its current. -/
 @[simp]
