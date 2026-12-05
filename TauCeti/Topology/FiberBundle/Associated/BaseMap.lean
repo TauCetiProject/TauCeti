@@ -156,7 +156,7 @@ theorem continuous_totalSpaceBaseMap
 
 section Embedding
 
-variable [IsTopologicalGroup G]
+variable [ContinuousInv G]
 
 /-- The induced map of total spaces is the composite of the homeomorphism
 `P ×_G F ≃ₜ (f^* Q) ×_G F` induced by the equivariant comparison of `P` with `f^* Q`, the
