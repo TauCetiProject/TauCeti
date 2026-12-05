@@ -22,8 +22,9 @@ For a complex-valued function `f` on `GL n F`, its adjoint function is
 * `HeckeRing.GLn.heckeStar_heckeStar`: the adjoint is an involution, `(f*)* = f`.
 * `HeckeRing.GLn.heckeStar_indicator_doubleCoset`: the adjoint of the indicator function
   of the double coset `K g K` is the indicator function of `K g⁻¹ K`. This is the
-  specialization to `K = integralGL O F n` of `DoubleCoset.indicator_doubleCoset_star_inv`,
-  the same identity for a subgroup of an arbitrary group.
+  specialization to `K = integralGL O F n` of `DoubleCoset.indicator_doubleCoset_star_inv`
+  (in `TauCeti/GroupTheory/DoubleCoset/Inv.lean`), the same identity for a subgroup of an
+  arbitrary group.
 * `Subgroup.IsHeckeFunction.heckeOp_adjoint_heckeStar_integralGL`: for a representation
   `π` of `GL n F` over `ℂ` and a `π`-invariant sesquilinear form `B` on its space,
   conjugate-linear in the first variable, the Hecke operator of `f*` is the adjoint of
@@ -66,25 +67,6 @@ theorem HeckeRing.GLn.heckeStar_heckeStar {n : Type u} [Fintype n] [DecidableEq 
     HeckeRing.GLn.heckeStar (HeckeRing.GLn.heckeStar f) = f := by
   funext g
   simp [HeckeRing.GLn.heckeStar]
-
-/-- The conjugate-inversion of the indicator function of a double coset `K g K`, for a
-subgroup `K` of an arbitrary group, is the indicator function of the double coset
-`K g⁻¹ K`. The membership step is `DoubleCoset.inv_mem_doubleCoset_inv_iff`. -/
-theorem DoubleCoset.indicator_doubleCoset_star_inv {G : Type*} [Group G] (K : Subgroup G)
-    (g : G) :
-    (fun x ↦ star ((DoubleCoset.doubleCoset g (K : Set G) K).indicator (1 : G → ℂ) x⁻¹)) =
-      (DoubleCoset.doubleCoset g⁻¹ (K : Set G) K).indicator (1 : G → ℂ) := by
-  classical
-  funext x
-  have hmem : x⁻¹ ∈ DoubleCoset.doubleCoset g (K : Set G) K ↔
-      x ∈ DoubleCoset.doubleCoset g⁻¹ (K : Set G) K := by
-    have h := DoubleCoset.inv_mem_doubleCoset_inv_iff (Γ₁ := K) (Γ₂ := K) (g := g⁻¹) (x := x)
-    simpa using h
-  by_cases hx : x ∈ DoubleCoset.doubleCoset g⁻¹ (K : Set G) K
-  · rw [Set.indicator_of_mem (hmem.2 hx), Set.indicator_of_mem hx]
-    simp
-  · rw [Set.indicator_of_notMem (fun h ↦ hx (hmem.1 h)), Set.indicator_of_notMem hx]
-    simp
 
 section GLnValuation
 
