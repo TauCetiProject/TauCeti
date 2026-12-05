@@ -422,6 +422,17 @@ theorem laurentEval_zpow_toralBinomialPolynomial_laurentParameter (N c : ℤ) {m
   exact laurentEval_zpow_toralBinomialPolynomial
     (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) N c hm
 
+
+/-- The value of `[T; 0 choose m]` at `T = v^k`, `k ∈ ℕ`, is the Laurent quantum binomial
+`[k choose m]_v`, provided `[m]_v! ≠ 0`. -/
+theorem laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter (k : ℕ) {m : ℕ}
+    (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
+    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
+        (toralBinomialPolynomial (laurentParameter K) 0 m) =
+      algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
+  have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0 hm
+  rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
+
 end Value
 
 
