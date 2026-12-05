@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.FieldTheory.Perfect
-public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import TauCeti.GroupTheory.FreeAbelianGroup.FiberCancels
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Spectrum.Prime.Topology
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Frobenius congruence relations for separated morphisms of schemes
@@ -30,13 +30,10 @@ characteristic-`p` ring `D` along a map annihilating `𝔭` (`cancels_of_spec_ma
 
 ## Main definitions and results
 
-* `AlgebraicGeometry.FibreCancels`, `AlgebraicGeometry.FibreCancels.mono`,
-  `AlgebraicGeometry.FibreCancels.comp`, `AlgebraicGeometry.fibreCancels_iff_sum_fiber_eq_zero`:
-  fibrewise cancellation `∑ i, m i • FreeAddCommGroup.of (v i) = 0` and its fibre-sum
-  characterization.
-* `AlgebraicGeometry.FrobeniusCongruence`, `AlgebraicGeometry.FrobeniusCongruence.postcomp`,
-  `AlgebraicGeometry.FrobeniusCongruence.precomp`: Frobenius congruence relations modulo `𝔴 ⊆ R`
-  and functoriality in `W` and `Y`.
+* `AlgebraicGeometry.FrobeniusCongruence`, `AlgebraicGeometry.frobeniusCongruence_def`,
+  `AlgebraicGeometry.FrobeniusCongruence.postcomp`,
+  `AlgebraicGeometry.FrobeniusCongruence.precomp`: Frobenius congruence relations modulo `𝔴 ⊆ R`,
+  their defining equivalence, and functoriality in `W` and `Y`.
 * `AlgebraicGeometry.FrobeniusCongruence.cancels_quotient`,
   `AlgebraicGeometry.FrobeniusCongruence.cancels_of_spec_map_comp_eq`: propagation to prime
   quotients `T ⧸ 𝔭` and pullback to characteristic-`p` rings `D` for separated `Y ⟶ Spec R`.
@@ -44,8 +41,8 @@ characteristic-`p` ring `D` along a map annihilating `𝔭` (`cancels_of_spec_ma
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, files
-  `src/Lib/Cohomology/Etale/Basic.lean` (`New.Variety.Cancels`, `New.Variety.Cancels.mono`,
-  `New.Variety.CongruenceRelation`) and `src/Lib/PadicComparison/CrystallineFrobenius.lean`
+  `src/Lib/Cohomology/Etale/Basic.lean` (`New.Variety.CongruenceRelation`) and
+  `src/Lib/PadicComparison/CrystallineFrobenius.lean`
   (`New.Variety.cancels_quotient_of_congruenceRelation`,
   `New.Variety.cancels_frobPow_comp_of_spec_map_comp_eq`); Apache 2.0,
   Copyright 2026 Anthropic, PBC. Generalized here from proper morphisms in `Type 0` to separated
@@ -54,50 +51,13 @@ characteristic-`p` ring `D` along a map annihilating `𝔭` (`cancels_of_spec_ma
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry FreeAddCommGroup
 
 universe u
 
 namespace AlgebraicGeometry
 
-variable {I V V' : Type*} [Fintype I]
-
-/-- The integer weights `m : I → ℤ` cancel on every fibre of `v : I → V`, i.e.,
-`∑ i, m i • FreeAddCommGroup.of (v i) = 0` in `FreeAddCommGroup V`. -/
-def FibreCancels (m : I → ℤ) (v : I → V) : Prop :=
-  ∑ i : I, m i • FreeAddCommGroup.of (v i) = 0
-
-/-- If `m` cancels on the fibres of `v` and `v'` factors through `v`, then `m` cancels on `v'`. -/
-theorem FibreCancels.mono {m : I → ℤ} {v : I → V} {v' : I → V'} (h : FibreCancels m v)
-    (hv : Function.FactorsThrough v' v) : FibreCancels m v' := by
-  let g : V → FreeAddCommGroup V' := Function.extend v (FreeAddCommGroup.of ∘ v') 0
-  have hg (i : I) : g (v i) = FreeAddCommGroup.of (v' i) :=
-    (hv.comp_left FreeAddCommGroup.of).extend_apply 0 i
-  unfold FibreCancels at h ⊢
-  calc ∑ i : I, m i • FreeAddCommGroup.of (v' i)
-      = FreeAddCommGroup.lift g (∑ i : I, m i • FreeAddCommGroup.of (v i)) := by
-        simp [map_sum, map_zsmul, FreeAddCommGroup.lift_apply_of, hg]
-    _ = 0 := by rw [h, map_zero]
-
-/-- Postcomposing `v` with any function preserves fibrewise cancellation. -/
-theorem FibreCancels.comp {m : I → ℤ} {v : I → V} (h : FibreCancels m v) (g : V → V') :
-    FibreCancels m (g ∘ v) :=
-  h.mono fun _ _ hij ↦ congrArg g hij
-
-/-- Weights `m` cancel on `v` iff the sum of `m i` over each fibre `v⁻¹(x)` is zero. -/
-theorem fibreCancels_iff_sum_fiber_eq_zero [DecidableEq V] {m : I → ℤ} {v : I → V} :
-    FibreCancels m v ↔ ∀ x : V, ∑ i ∈ Finset.univ.filter (fun i ↦ v i = x), m i = 0 := by
-  refine ⟨fun h x ↦ by
-    simpa [map_sum, map_zsmul, FreeAddCommGroup.lift_apply_of, Finset.sum_filter] using
-      congrArg (FreeAddCommGroup.lift (fun y : V ↦ if y = x then (1 : ℤ) else 0)) h, fun hx ↦ ?_⟩
-  classical
-  rw [FibreCancels, ← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ.image v)
-    (g := v) (fun i _ ↦ Finset.mem_image_of_mem v (Finset.mem_univ i))]
-  refine Finset.sum_eq_zero fun x _ ↦ ?_
-  rw [Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).right],
-    ← Finset.sum_smul, hx x, zero_zsmul]
-
-variable {R : CommRingCat.{u}} {W Y : Over (Spec R)}
+variable {I : Type*} [Fintype I] {R : CommRingCat.{u}} {W Y : Over (Spec R)}
 
 /-- A Frobenius congruence relation modulo `𝔴 ⊆ R` between morphisms `u : I → (W ⟶ Y)` over
 `Spec R`, with integer weights `m : I → ℤ` and Frobenius exponents `a : I → ℕ`. -/
@@ -105,8 +65,18 @@ def FrobeniusCongruence (m : I → ℤ) (𝔴 : Set R) (p : ℕ) [Fact p.Prime] 
     (u : I → (W ⟶ Y)) : Prop :=
   ∀ (k : Type u) [Field k] [CharP k p] (x : Spec (CommRingCat.of k) ⟶ W.left),
     (∀ r ∈ 𝔴, (Spec.preimage (x ≫ W.hom)).hom r = 0) →
-    FibreCancels m fun i ↦
+    FiberCancels m fun i ↦
       Spec.map (CommRingCat.ofHom (iterateFrobenius k p (a i))) ≫ x ≫ (u i).left
+
+/-- Defining characterization of `FrobeniusCongruence` in terms of field-valued points. -/
+theorem frobeniusCongruence_def {m : I → ℤ} {𝔴 : Set R} {p : ℕ} [Fact p.Prime] {a : I → ℕ}
+    {u : I → (W ⟶ Y)} :
+    FrobeniusCongruence m 𝔴 p a u ↔
+      ∀ (k : Type u) [Field k] [CharP k p] (x : Spec (CommRingCat.of k) ⟶ W.left),
+        (∀ r ∈ 𝔴, (Spec.preimage (x ≫ W.hom)).hom r = 0) →
+        FiberCancels m fun i ↦
+          Spec.map (CommRingCat.ofHom (iterateFrobenius k p (a i))) ≫ x ≫ (u i).left :=
+  Iff.rfl
 
 namespace FrobeniusCongruence
 
@@ -131,16 +101,15 @@ theorem cancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ
     [IsSeparated Y.hom] {𝔴 : Ideal R} (h : FrobeniusCongruence m (𝔴 : Set R) p a u)
     {T : CommRingCat.{u}} (t : Spec T ⟶ W.left) (𝔭 : Ideal T) [𝔭.IsPrime]
     (h𝔴 : 𝔴.map (Spec.preimage (t ≫ W.hom)).hom ≤ 𝔭) [CharP (T ⧸ 𝔭) p] :
-    FibreCancels m fun i : I ↦
+    FiberCancels m fun i : I ↦
       Spec.map (CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔭) p (a i)).comp
         (Ideal.Quotient.mk 𝔭))) ≫ t ≫ (u i).left := by
   let K : Type u := 𝔭.ResidueField
   have : CharP K p := charP_of_injective_algebraMap 𝔭.injective_algebraMap_quotient_residueField p
   let ι : Spec (CommRingCat.of K) ⟶ Spec (CommRingCat.of (T ⧸ 𝔭)) :=
     Spec.map (CommRingCat.ofHom (algebraMap (T ⧸ 𝔭) K))
-  have : IsDominant ι := ⟨(PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mpr fun x hx ↦ by
-    have hx0 : x = 0 := 𝔭.injective_algebraMap_quotient_residueField (by simpa using hx)
-    rw [hx0]; exact zero_mem _⟩
+  have : IsDominant ι :=
+    ⟨RingHom.denseRange_comap_of_injective _ 𝔭.injective_algebraMap_quotient_residueField⟩
   have h_kills (r : R) (hr : r ∈ 𝔴) :
       (Spec.preimage ((Spec.map (CommRingCat.ofHom (algebraMap T K)) ≫ t) ≫ W.hom)).hom r = 0 := by
     have hcomp : Spec.preimage ((Spec.map (CommRingCat.ofHom (algebraMap T K)) ≫ t) ≫ W.hom) =
@@ -177,7 +146,7 @@ theorem cancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a 
     (h𝔴 : 𝔴.map (Spec.preimage (t ≫ W.hom)).hom ≤ 𝔮) [CharP (T ⧸ 𝔮) p]
     (β : T ⟶ S) {x : Spec S ⟶ W.left} (hβ : Spec.map β ≫ t = x)
     {D : Type u} [CommRing D] [CharP D p] (ρ : S →+* D) (hρ : ∀ r ∈ 𝔮, ρ (β.hom r) = 0) :
-    FibreCancels m fun i : I ↦
+    FiberCancels m fun i : I ↦
       Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫ x ≫ (u i).left := by
   let lift : T ⧸ 𝔮 →+* D := Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) hρ
   have h_point (i : I) :
