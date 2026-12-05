@@ -115,14 +115,16 @@ theorem eq_zero_of_norm_le {f : ℂ → ℂ} (hf : Differentiable ℂ f)
         hb z hz (by rw [abs_of_nonneg hT0]; exact (le_max_left _ _).trans hT)
   obtain ⟨B₂, T₂, h₂⟩ := exists_norm_le_of_norm_le (f := fun z => f (-z))
     (hf.comp differentiable_neg) (fun z => by
-      simpa [show -(z + 1) = -z - 1 by ring] using hper.sub_eq (-z))
+      have hneg : -(z + 1) = -z - 1 := by ring
+      simpa only [hneg] using hper.sub_eq (-z))
     hσ (T := max T 0) fun z hz hT => by
       have hT0 : 0 ≤ z.im := (le_max_right _ _).trans hT
       have hre : (1 - z).re ∈ Icc 0 1 := by
         simp only [sub_re, one_re]; exact ⟨by linarith [hz.2], by linarith [hz.1]⟩
       have him : |(1 - z).im| = z.im := by simp [abs_of_nonneg hT0]
       have h := hb (1 - z) hre (him ▸ (le_max_left _ _).trans hT)
-      rw [him, show 1 - z = -z + 1 by ring, hper] at h
+      have hreflect : 1 - z = -z + 1 := by ring
+      rw [him, hreflect, hper] at h
       exact h
   -- on the rest of the strip `f` is bounded by compactness
   obtain ⟨M, hM⟩ := (Metric.isCompact_of_isClosed_isBounded (isClosed_Icc.reProdIm isClosed_Icc)

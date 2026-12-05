@@ -125,10 +125,12 @@ theorem norm_inv_Gamma_add_intCast_le {s : ℂ} {x : ℝ} {N n : ℤ} (hx : 0 < 
   have hnk : n = N + k := by omega
   have hG := norm_inv_Gamma_add_natCast_mul_Gamma_le (s := s + N) hx
     (by rw [add_re, intCast_re]; linarith) k
-  rw [show s + (N : ℂ) + k = s + n by rw [hnk]; push_cast; ring,
-    show x + (N : ℝ) + k = x + n by rw [hnk]; push_cast; ring] at hG
-  have hpos := Real.Gamma_pos_of_pos (show 0 < x + n by
-    rw [hnk]; push_cast; linarith [Nat.cast_nonneg (α := ℝ) k])
+  have hs : s + (N : ℂ) + k = s + n := by rw [hnk]; push_cast; ring
+  have hx' : x + (N : ℝ) + k = x + n := by rw [hnk]; push_cast; ring
+  rw [hs, hx'] at hG
+  have hxn : 0 < x + n := by
+    rw [← hx']; linarith [Nat.cast_nonneg (α := ℝ) k]
+  have hpos := Real.Gamma_pos_of_pos hxn
   rw [← le_div_iff₀ hpos] at hG
   rwa [mul_div_assoc] at hG
 

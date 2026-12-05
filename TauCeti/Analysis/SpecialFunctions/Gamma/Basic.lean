@@ -403,8 +403,8 @@ theorem norm_inv_Gamma_add_natCast_mul_Gamma_le {s : ℂ} {x : ℝ} (hx : 0 < x)
         add_assoc]
     calc ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * Real.Gamma (x + (k + 1 : ℕ))
         = ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * (x + k) * Real.Gamma (x + k) := by
-          rw [show x + ((k + 1 : ℕ) : ℝ) = (x + k) + 1 by push_cast; ring,
-            Real.Gamma_add_one hxk.ne']
+          simp only [Nat.cast_add, Nat.cast_one, ← add_assoc]
+          rw [Real.Gamma_add_one hxk.ne']
           ring
       _ ≤ ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * ‖s + k‖ * Real.Gamma (x + k) := by
           gcongr

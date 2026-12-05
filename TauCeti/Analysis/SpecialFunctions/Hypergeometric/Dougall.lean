@@ -145,7 +145,7 @@ private theorem exists_norm_inv_Gamma_add_intCast_le {x₁ : ℝ} {N : ℕ} (hN�
       exact Real.Gamma_strictMonoOn_Ici.monotoneOn (mem_Ici.2 (by linarith [hd.2]))
         (mem_Ici.2 (by linarith))
         (by linarith [hd.1])
-    have hG := Real.Gamma_pos_of_pos (show 0 < 1 - x₁ - n by linarith)
+    have hG : 0 < Real.Gamma (1 - x₁ - n) := Real.Gamma_pos_of_pos (by linarith)
     simp only [add_im, intCast_im, add_zero]
     calc Real.Gamma (1 - (d + n).re) * Real.exp (π * |d.im|) / π
         ≤ Real.Gamma (1 - x₁ - n) * Real.exp (π * |d.im|) / π := by gcongr
@@ -173,9 +173,13 @@ private theorem summable_norm_mul_invGammaWeight_natCast {x₁ : ℝ}
   refine Summable.of_norm (hq.congr fun k => ?_)
   have hw : invGammaWeight x₁ N ((k + N : ℕ) : ℤ) =
       Real.Gamma (x₁ + N) / Real.Gamma (x₁ + N + k) := by
-    simp only [invGammaWeight, show (N : ℤ) ≤ ((k + N : ℕ) : ℤ) by omega, ↓reduceIte,
-      show x₁ + (((k + N : ℕ) : ℤ) : ℝ) = x₁ + N + k by push_cast; ring]
+    have hkN : (N : ℤ) ≤ ((k + N : ℕ) : ℤ) := by omega
+    rw [invGammaWeight, ite_eq_left hkN]
+    push_cast
+    congr 2; ring
   have hnorm : ‖(Gamma ((k : ℂ) + ((x₁ + N : ℝ) : ℂ)))⁻¹‖ = |Real.Gamma (x₁ + N + k)|⁻¹ := by
+    -- The typed equality combines real casts inside Gamma before applying `Gamma_ofReal`;
+    -- this rearrangement is algebraic, so reflexivity cannot identify the arguments.
     rw [show (k : ℂ) + ((x₁ + N : ℝ) : ℂ) = ((x₁ + N + k : ℝ) : ℂ) by push_cast; ring,
       Gamma_ofReal, ← ofReal_inv, norm_real, Real.norm_eq_abs, abs_inv]
   have e : ∀ z : ℂ, z + (((k + N : ℕ) : ℤ) : ℂ) = k + (z + N) := fun z => by push_cast; ring
@@ -228,17 +232,19 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   have hsin (z : ℂ) : ‖sin (π * (z - m))‖ = ‖sin (π * z)‖ := by
     simpa only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg] using
       norm_sin_pi_mul_add_intCast z (-(m : ℤ))
+  -- Each typed rewrite below aligns a reflected Gamma or sine argument with its translate.
+  -- These ring identities are not definitional equalities; normalize the arguments first
+  -- so that the special functions remain opaque during the final algebraic calculation.
   rw [hsin, show 1 - (a - m) = (m : ℂ) + (1 - a) by ring] at hA
   rw [hsin, show 1 - (b - m) = (m : ℂ) + (1 - b) by ring] at hB
   have hsinC : ‖sin (π * ((m : ℂ) + (1 - c)))‖ = ‖sin (π * c)‖ := by
     rw [show (m : ℂ) + (1 - c) = 1 - (c - m) by ring, mul_sub, mul_one, sin_pi_sub, hsin]
   rw [hsinC, show 1 - ((m : ℂ) + (1 - c)) = c - m by ring] at hC
-  have hpos := Real.Gamma_pos_of_pos (show 0 < 1 - x₁ + m by rw [hm]; linarith)
+  have hpos : 0 < Real.Gamma (1 - x₁ + m) := Real.Gamma_pos_of_pos (by rw [hm]; linarith)
   have hw : invGammaWeight x₁ N (-((m : ℕ) : ℤ)) = Real.Gamma (1 - x₁ + m) / π := by
-    have hN1 : 1 ≤ N := by exact_mod_cast (show (1 : ℝ) < N by linarith).le
-    simp only [invGammaWeight, show ¬((N : ℤ) ≤ -((m : ℕ) : ℤ)) by omega,
-      show -((m : ℕ) : ℤ) ≤ -(N : ℤ) by omega, ↓reduceIte,
-      show 1 - x₁ - ((-((m : ℕ) : ℤ) : ℤ) : ℝ) = 1 - x₁ + m by push_cast; ring]
+    have hN1 : 1 ≤ N := by exact_mod_cast (by linarith : (1 : ℝ) ≤ N)
+    simp only [invGammaWeight, ite_eq_right (by omega : ¬((N : ℤ) ≤ -(m : ℤ))),
+      ite_eq_left (by omega : -(m : ℤ) ≤ -(N : ℤ)), Int.cast_neg, Int.cast_natCast, sub_neg_eq_add]
   have hnorm : ‖Gamma ((m : ℂ) + ((1 - x₁ : ℝ) : ℂ))‖ = Real.Gamma (1 - x₁ + m) := by
     rw [show (m : ℂ) + ((1 - x₁ : ℝ) : ℂ) = ((1 - x₁ + m : ℝ) : ℂ) by push_cast; ring,
       Gamma_ofReal, norm_real, Real.norm_of_nonneg hpos.le]
@@ -335,10 +341,11 @@ theorem mul_dougallTerm_add_one_sub_mul_dougallTerm (ha : ∀ n : ℤ, a ≠ n) 
     (by simpa [mem_integerComplement_iff, eq_comm] using ha) n
   have hB := integerComplement_add_ne_zero (x := b)
     (by simpa [mem_integerComplement_iff, eq_comm] using hb) n
+  -- Normalize the integer successor casts explicitly so `Gamma_add_one` matches.
   have e1 : Gamma (a + ((n + 1 : ℤ) : ℂ)) = (a + n) * Gamma (a + n) := by
-    rw [show a + ((n + 1 : ℤ) : ℂ) = (a + n) + 1 by push_cast; ring, Gamma_add_one _ hA]
+    rw [Int.cast_add, Int.cast_one, ← add_assoc, Gamma_add_one _ hA]
   have e2 : Gamma (b + ((n + 1 : ℤ) : ℂ)) = (b + n) * Gamma (b + n) := by
-    rw [show b + ((n + 1 : ℤ) : ℂ) = (b + n) + 1 by push_cast; ring, Gamma_add_one _ hB]
+    rw [Int.cast_add, Int.cast_one, ← add_assoc, Gamma_add_one _ hB]
   have e3 : (Gamma (c - 1 + n))⁻¹ = (c - 1 + n) * (Gamma (c + n))⁻¹ := by
     rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (c - 1 + n)]
     ring_nf
@@ -402,7 +409,9 @@ theorem mul_tsum_dougallTerm_add_one (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : �
 theorem dougallTerm_intCast_eq_zero (a b c : ℂ) {m n : ℤ} (h : n + m ≤ 0) :
     dougallTerm a b c m n = 0 := by
   obtain ⟨j, hj⟩ : ∃ j : ℕ, (m : ℂ) + n = -j :=
-    ⟨(-(n + m)).toNat, by exact_mod_cast (show m + n = -((-(n + m)).toNat : ℤ) by omega)⟩
+    ⟨(-(n + m)).toNat, by
+      have hj : m + n = -((-(n + m)).toNat : ℤ) := by omega
+      exact_mod_cast hj⟩
   simp [dougallTerm_def, hj, Gamma_neg_nat_eq_zero]
 
 /-- **Dougall's sum at an integer `d = m`**, from Gauss's summation: the terms with `m + n ≤ 0`
@@ -458,6 +467,8 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
       not_exists.mp hβ (1 + (k : ℤ)))).2 (Gamma_mul_Gamma_one_sub β)
   have hsin : sin (π * α) * sin (π * β) = sin (π * a) * sin (π * b) := by
     simpa [α, β, add_sub_assoc] using sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast a b (1 - m)
+  -- These typed polynomial identities rewrite the arguments of Gamma before the
+  -- reflection formulas are substituted; `ring` alone treats Gamma applications as atoms.
   rw [show γ - α - β = c + m - a - b - 1 by simp only [α, β, γ]; ring,
     show γ - α = c - a by simp only [α, γ]; ring, show γ - β = c - b by simp only [β, γ]; ring,
     rα, rβ, show 1 - α = (m : ℂ) - a by simp only [α]; ring,
@@ -481,6 +492,8 @@ private theorem exists_norm_dougall_normalizer_le (e : ℂ) :
   have hA := h₁ w.re hw w.im (le_trans (le_max_left _ _) hT)
   have hB := h₂ w.re hw w.im (le_trans (le_max_right _ _) hT)
   have hC := h₃ w.re hw w.im
+  -- Reassociate the shifted arguments to match the normalizer. These are polynomial
+  -- rewrites inside Gamma, not definitional conversions that `ring` could perform outside it.
   rw [hw', show e - a + w = e + w - a by ring, neg_mul, Real.exp_neg] at hA
   rw [hw', show e - b + w = e + w - b by ring, neg_mul, Real.exp_neg] at hB
   rw [hw', show c + e - a - b - 1 + w = c + (e + w) - a - b - 1 by ring] at hC
@@ -551,6 +564,8 @@ theorem tsum_dougallTerm_add_one_mul (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : �
     have := congrArg re h0
     simp only [sub_re, one_re, zero_re, add_re] at this h
     linarith
+  -- Move the successor outside each Gamma argument to match `Gamma_add_one`;
+  -- the typed equalities supply the algebraic rewrites before applying the recurrence.
   rw [show d + 1 - a = (d - a) + 1 by ring, Gamma_add_one _ hda,
     show d + 1 - b = (d - b) + 1 by ring, Gamma_add_one _ hdb,
     show c + (d + 1) - a - b - 1 = (c + d - a - b - 1) + 1 by ring, Gamma_add_one _ he, mul_inv]
@@ -582,8 +597,9 @@ private theorem dougall_rhs_mul_eq {d : ℂ} (h1 : 0 < (d - a).re) (h2 : 0 < (d 
       (π : ℂ) ^ 2 / (sin (π * a) * sin (π * b)) * ((Gamma (c - a))⁻¹ * (Gamma (c - b))⁻¹) := by
   have g1 := Gamma_ne_zero_of_re_pos h1
   have g2 := Gamma_ne_zero_of_re_pos h2
-  have g3 := Gamma_ne_zero_of_re_pos (show 0 < (c + d - a - b - 1).re by
-    simp only [sub_re, one_re] at h3 ⊢; linarith)
+  have hre : 0 < (c + d - a - b - 1).re := by
+    simp only [sub_re, one_re] at h3 ⊢; linarith
+  have g3 := Gamma_ne_zero_of_re_pos hre
   exact ⟨mul_ne_zero (mul_ne_zero g1 g2) (inv_ne_zero g3), by field_simp⟩
 
 /-- Dougall's sum on a far right half-plane, by the periodic form of Carlson's theorem. -/
@@ -611,7 +627,7 @@ private theorem exists_tsum_dougallTerm_eq (ha : ∀ n : ℤ, a ≠ n) (hb : ∀
   set F : ℂ → ℂ := fun w => L (m₀ + w) * N (m₀ + w) - K₀
   have hgood' : ∀ w : ℂ, w ∈ {w : ℂ | 0 < w.re} → 0 < (m₀ + w - a).re ∧ 0 < (m₀ + w - b).re ∧
       2 < (c + (m₀ + w) - a - b).re := fun w hw =>
-    hgood _ (by simp only [add_re, natCast_re]; linarith [show 0 < w.re from hw])
+    hgood _ (by simp only [Set.mem_ofPred_eq] at hw; simp only [add_re, natCast_re]; linarith)
   have hF : EqOn F 0 {w : ℂ | 0 < w.re} := by
     refine TauCeti.Periodic.eqOn_zero_of_periodic_of_norm_le (fun w hw => ?_) (fun w hw => ?_)
       ?_ (by linarith [Real.pi_pos] : π / 2 < 2 * π) hbound
@@ -636,7 +652,8 @@ private theorem exists_tsum_dougallTerm_eq (ha : ∀ n : ℤ, a ≠ n) (hb : ∀
       rw [h]
       exact sub_eq_zero.2 (dougall_rhs_mul_eq (hgood _ hd).1 (hgood _ hd).2.1 (hgood _ hd).2.2).2
   refine ⟨m₀, fun d hd => ?_⟩
-  have hF' := hF (show 0 < (d - m₀).re by simp only [sub_re, natCast_re]; linarith)
+  have hF' := hF (by simpa only [Set.mem_ofPred_eq, sub_re, natCast_re] using sub_pos.mpr hd :
+    d - m₀ ∈ {w : ℂ | 0 < w.re})
   simp only [F, Pi.zero_apply, sub_eq_zero, add_sub_cancel] at hF'
   obtain ⟨hN0, hRN'⟩ := dougall_rhs_mul_eq (hgood d hd).1 (hgood d hd).2.1 (hgood d hd).2.2
   exact mul_right_cancel₀ hN0 (hF'.trans hRN'.symm)
