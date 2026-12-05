@@ -728,3 +728,17 @@ theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [A
   ring
 
 end IsLocalization.Away
+
+/-- If `ψ : A →+* B` kills exactly the annihilator of `γ` and sends `γ * c` to a unit, then
+`IsLocalization.Away.lift (γ * c) hunit : Localization.Away (γ * c) →+* B` is injective. -/
+theorem RingHom.injective_away_lift_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B]
+    (ψ : A →+* B) {γ c : A} (hψ : ∀ x : A, ψ x = 0 ↔ x * γ = 0) (hunit : IsUnit (ψ (γ * c))) :
+    Function.Injective
+      (IsLocalization.Away.lift (S := Localization.Away (γ * c)) (γ * c) hunit) := by
+  have hγc : IsUnit (algebraMap A (Localization.Away (γ * c)) (γ * c)) :=
+    IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (γ * c)) (γ * c)
+  have hγ_unit : IsUnit (algebraMap A (Localization.Away (γ * c)) γ) :=
+    isUnit_of_mul_isUnit_left (by rwa [← map_mul])
+  refine IsLocalization.injective_of_map_algebraMap_zero (M := Submonoid.powers (γ * c))
+    (Localization.Away (γ * c)) _ fun r hr ↦ hγ_unit.mul_right_cancel ?_
+  rw [← map_mul, (hψ r).mp (by simpa [IsLocalization.Away.lift_eq] using hr), map_zero, zero_mul]

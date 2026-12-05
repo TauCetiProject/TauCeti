@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Kaehler.JacobiZariski
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.RingHom.Etale
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -265,3 +267,25 @@ theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algeb
     map_aeval_idealOfVars]
 
 end Module.Basis
+
+/-- A formally étale `k`-algebra map `MvPolynomial σ k →ₐ[k] A` induces a `σ`-indexed `A`-module
+basis of the Kähler differentials `Ω[A⁄k]`. -/
+theorem AlgHom.nonempty_basis_kaehler_of_formallyEtale_mvPolynomial {k A σ : Type*} [CommRing k]
+    [CommRing A] [Algebra k A] (f : MvPolynomial σ k →ₐ[k] A) (hf : f.toRingHom.FormallyEtale) :
+    Nonempty (Module.Basis σ A (KaehlerDifferential k A)) := by
+  let : Algebra (MvPolynomial σ k) A := f.toRingHom.toAlgebra
+  have : IsScalarTower k (MvPolynomial σ k) A :=
+    IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
+  have : Algebra.FormallyEtale (MvPolynomial σ k) A := RingHom.formallyEtale_algebraMap.mp hf
+  exact ⟨IsBaseChange.basis (KaehlerDifferential.mvPolynomialBasis k σ)
+    (KaehlerDifferential.isBaseChange_of_formallyEtale k (MvPolynomial σ k) A)⟩
+
+/-- If a nontrivial `k`-algebra `A` admits formally étale `k`-algebra homomorphisms from
+`MvPolynomial σ k` and `MvPolynomial τ k`, then `σ` and `τ` have the same cardinality. -/
+theorem AlgHom.nonempty_equiv_of_formallyEtale_mvPolynomial {k A σ τ : Type*} [CommRing k]
+    [CommRing A] [Algebra k A] [Nontrivial A] (f : MvPolynomial σ k →ₐ[k] A)
+    (hf : f.toRingHom.FormallyEtale) (g : MvPolynomial τ k →ₐ[k] A)
+    (hg : g.toRingHom.FormallyEtale) : Nonempty (σ ≃ τ) := by
+  obtain ⟨b₁⟩ := f.nonempty_basis_kaehler_of_formallyEtale_mvPolynomial hf
+  obtain ⟨b₂⟩ := g.nonempty_basis_kaehler_of_formallyEtale_mvPolynomial hg
+  exact ⟨b₁.indexEquiv b₂⟩
