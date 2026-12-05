@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace

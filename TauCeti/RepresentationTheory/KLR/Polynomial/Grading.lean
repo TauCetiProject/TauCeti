@@ -42,7 +42,7 @@ noncomputable section
 
 namespace TauCeti.KLR
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 variable {I σ k : Type*} [LinearOrder I] [LinearOrder σ] [Fintype σ]
     (A : SymmetrizableDatum I)
@@ -93,11 +93,38 @@ instance polynomialGradeDecomposition (c : σ → I) :
       (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
         (Equiv.subRight (polynomialShift A c)) := by
     ext d f
-    exact mem_polynomialGrade A c d f
+    simp [mem_polynomialGrade, Equiv.subRight_apply]
   rw [he]
   exact DirectSum.Decomposition.compEquiv
     (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ)))
     (Equiv.subRight (polynomialShift A c))
+
+/-- The degree-`d` component of a shifted summand is its weighted homogeneous component of
+weight `d - polynomialShift A c`. -/
+@[simp]
+theorem coe_decompose_polynomialGrade (c : σ → I) (f : MvPolynomial σ k) (d : ℤ) :
+    (DirectSum.decompose (polynomialGrade A c) f d : MvPolynomial σ k) =
+      weightedHomogeneousComponent (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
+        (d - polynomialShift A c) f := by
+  let := weightedDecomposition k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
+  have he : polynomialGrade (k := k) A c =
+      (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
+        (Equiv.subRight (polynomialShift A c)) := by
+    ext d f
+    simp [mem_polynomialGrade, Equiv.subRight_apply]
+  -- Generalize the family and its instance together so that reindexing also transports
+  -- the decomposition data; the component formula holds for every decomposition instance.
+  have component (G : ℤ → Submodule k (MvPolynomial σ k)) [DirectSum.Decomposition G]
+      (hG : G = (weightedHomogeneousSubmodule k
+        (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
+          (Equiv.subRight (polynomialShift A c))) :
+      (DirectSum.decompose G f d : MvPolynomial σ k) =
+        weightedHomogeneousComponent (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
+          (d - polynomialShift A c) f := by
+    subst G
+    rw [DirectSum.decompose_compEquiv, DirectSum.equivCongrLeft_apply]
+    exact weightedDecomposition.decompose'_apply k _ f _
+  exact component _ he
 
 /-- Multiplication by a dot raises the shifted degree by twice its colour's symmetrizer. -/
 theorem X_mul_mem_polynomialGrade (c : σ → I) (a : σ) {d : ℤ} {f : MvPolynomial σ k}
@@ -140,14 +167,9 @@ private theorem crossingFactor_rename_homogeneous {τ : Type*} [DecidableEq τ]
       (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ))
       (if c a < c b then -2 * (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b)
         else 0) := by
-  rw [rename_eq_aeval]
-  apply (hP.crossingFactor (c a) (c b)).aeval
+  apply (hP.crossingFactor (c a) (c b)).rename
   intro t
-  fin_cases t
-  · simpa using isWeightedHomogeneous_X k
-      (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ)) b
-  · simpa using isWeightedHomogeneous_X k
-      (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ)) a
+  fin_cases t <;> simp
 
 /-- For homogeneous parameters, a crossing carries a homogeneous polynomial to the exchanged
 colour summand with degree `-dᵢaᵢⱼ`. This includes the negative Demazure equal-colour action. -/
@@ -172,10 +194,9 @@ theorem IsHomogeneous.polynomialCrossing_mem_polynomialGrade (hP : P.IsHomogeneo
     have hrename : (rename (Equiv.swap a b) f).IsWeightedHomogeneous
         (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ))
         (d - polynomialShift A c) := by
-      rw [rename_eq_aeval]
-      exact hf.aeval fun t ↦ by
-        simpa using isWeightedHomogeneous_X k
-          (fun t ↦ (2 * A.symmetrizer ((c ∘ Equiv.swap a b) t) : ℤ)) (Equiv.swap a b t)
+      apply hf.rename
+      intro t
+      simp
     have hout := (crossingFactor_rename_homogeneous hP c a b).mul hrename
     convert hout using 1
     rcases lt_or_gt_of_ne hc with h | h

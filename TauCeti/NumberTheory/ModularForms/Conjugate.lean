@@ -134,12 +134,6 @@ theorem qExpansion_slash_J {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F �
 
 section Congruence
 
-lemma conjJ_mem_Gamma0 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) : conjJ γ ∈ Gamma0 N := by
-  simpa [Gamma0_mem] using hγ
-
-lemma conjJ_mem_Gamma1 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) : conjJ γ ∈ Gamma1 N := by
-  simpa [Gamma1_mem] using hγ
-
 /-- `conjJ` leaves the lower-right entry, hence the diamond label, alone. -/
 lemma Gamma0Map_conjJ {N : ℕ} (γ : ↥(Gamma0 N)) :
     (Gamma0Map N).toHomUnits ⟨conjJ γ, conjJ_mem_Gamma0 γ.property⟩ = (Gamma0Map N).toHomUnits γ

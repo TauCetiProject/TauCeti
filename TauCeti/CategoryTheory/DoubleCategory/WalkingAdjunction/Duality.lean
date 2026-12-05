@@ -306,6 +306,11 @@ def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤
   | Obj.minus, Obj.plus => (dualHom plus minus).leftOp
   | Obj.minus, Obj.minus => (dualHom plus plus).leftOp
 
+/-- On negative endopaths, the inverse reversal is positive reversal with
+the opposite moved from the target to the source. -/
+theorem dualHomInverse_minus_minus :
+    dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
+
 /-- The inverse exchanges generators again and transports the endpoint involutions. -/
 @[simp]
 theorem dualHomInverse_obj (a b : WalkingAdjunction) (p : (swap a ⟶ swap b)ᵒᵖ) :
