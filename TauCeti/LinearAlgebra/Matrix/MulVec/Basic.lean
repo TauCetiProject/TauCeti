@@ -14,6 +14,8 @@ public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Span.Basic
@@ -63,7 +65,8 @@ A right null vector whose last coordinate is a unit lets the submatrix omitting 
 reproduce every product `A *ᵥ x`.
 
 A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
-`LinearEquiv.finTwoArrow`.
+`LinearEquiv.finTwoArrow`. Over a commutative ring without zero divisors, a `2 × 2` matrix fixing
+two vectors whose determinant is nonzero is the identity.
 
 When `C = ρ * M.map g` for a ring homomorphism `g`, any right kernel vector `a` of `M` transports
 to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul_map`).
@@ -112,6 +115,8 @@ to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
+* `Matrix.eq_one_of_mulVec_eq_self_fin_two`: a `2 × 2` matrix fixing `![b, c]` and `![d, e]`
+  with `b * e - c * d ≠ 0` is the identity.
 * `Matrix.mulVec_comp_eq_zero_of_eq_mul_map`: if `C = ρ * M.map g` and `M *ᵥ a = 0`, then
   `C *ᵥ (g ∘ a) = 0`.
 
@@ -408,6 +413,25 @@ theorem toLinProd_finTwoArrowEquiv {K : Type*} [CommSemiring K]
   simp [toLinProd, LinearEquiv.conj_apply_apply, hv]
 
 end ToLinProd
+
+/-- Over a commutative ring without zero divisors, a `2 × 2` matrix fixing two vectors `![b, c]`
+and `![d, e]` with `b * e - c * d ≠ 0` is the identity. -/
+theorem eq_one_of_mulVec_eq_self_fin_two {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {N : Matrix (Fin 2) (Fin 2) R} {b c d e : R}
+    (h₁ : N *ᵥ ![b, c] = ![b, c]) (h₂ : N *ᵥ ![d, e] = ![d, e]) (hdet : b * e - c * d ≠ 0) :
+    N = 1 := by
+  have e₁ := congrFun h₁ 0
+  have e₂ := congrFun h₁ 1
+  have e₃ := congrFun h₂ 0
+  have e₄ := congrFun h₂ 1
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, Fin.isValue, cons_val_zero, cons_val_one]
+    at e₁ e₂ e₃ e₄
+  have h₀₀ : N 0 0 = 1 := mul_right_cancel₀ hdet (by linear_combination e * e₁ - c * e₃)
+  have h₀₁ : N 0 1 = 0 := mul_right_cancel₀ hdet (by linear_combination b * e₃ - d * e₁)
+  have h₁₀ : N 1 0 = 0 := mul_right_cancel₀ hdet (by linear_combination e * e₂ - c * e₄)
+  have h₁₁ : N 1 1 = 1 := mul_right_cancel₀ hdet (by linear_combination b * e₄ - d * e₂)
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [h₀₀, h₀₁, h₁₀, h₁₁]
 
 /-- If `C = ρ * M.map g` for a ring homomorphism `g : R →+* S` and `M *ᵥ a = 0`, then
 `C *ᵥ (g ∘ a) = 0`. -/
