@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic
-public import Mathlib.Analysis.Calculus.ImplicitContDiff
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.ImplicitFunction.FixedPoint
 
 /-!
