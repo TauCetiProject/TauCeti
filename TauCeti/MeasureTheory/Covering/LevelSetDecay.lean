@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.MeasureTheory.Covering.Vitali
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -336,8 +337,7 @@ theorem setLIntegral_rpow_le_of_forall_measure_inter_ball_lt {S : Set E} {R : �
   have htp : t ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le ht
   have hdiv (h : E → ℝ≥0∞) :
       ∫⁻ x in S, (h x / t) ^ p ∂μ = (∫⁻ x in S, h x ^ p ∂μ) / t ^ p := by
-    simp_rw [ENNReal.div_rpow_of_nonneg _ _ hp.le, div_eq_mul_inv]
-    exact lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 htp₀)
+    rw [lintegral_div_const_rpow h ht₀ hp.le, div_eq_mul_inv, mul_comm]
   rw [hdiv, hdiv] at key
   calc ∫⁻ x in S, f x ^ p ∂μ = t ^ p * ((∫⁻ x in S, f x ^ p ∂μ) / t ^ p) :=
         (ENNReal.mul_div_cancel htp₀ htp).symm
