@@ -160,7 +160,7 @@ theorem
   have hJend (q : Puncture) (ζ : ℝ × ℝ) (hζ : 2 ≤ ζ.1) :
       J' (positiveEndChart q ζ) = (J₁ q (q.endSign * ζ.2)).almostComplexStructureAt := by
     have hζS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (two_pos.trans_le hζ)
-    rw [hJ' _ hζS, h₀.pairOfPantsAlmostComplex_positiveEndChart hJ₁ (hJ₁p q) hζ hζS]
+    rw [hJ' _ hζS, h₀.pairOfPantsAlmostComplex_positiveEndChart J₁ hJ₁ (hJ₁p q) hζ hζS]
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPants_of_truncation
       hG hGs hJ'C hJ't hJ₁ hJ₁p hJ₁s hJend he he_inj
