@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Nat.Periodic
 
 /-!
 # Splitting and tensor exactness for periodic sequences
@@ -21,12 +22,12 @@ positive integer `p` — the partial-sum operator `f ↦ (k ↦ ∑ i ∈ Finset
 periodicity and defines an `R`-linear endomorphism `TauCeti.periodicSequences.partialSums` of
 `periodicSequences R S`.
 
-When `R` is a commutative ring and `S` is a ring with `IsAddTorsion S`, `evalZero` and
-`partialSums` split the short exact sequence
-`0 → S → periodicSequences R S →^{σ - 1} periodicSequences R S → 0` over `R`, where `σ = shift R S`.
-Because it is split `R`-linearly, it remains short exact after tensoring on the right with any
-`R`-module `M` (with no flatness assumption on `M`), giving the Koszul exactness of `const ⊗ M` and
-`shift ⊗ M`.
+When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) ⊗ M` are exact at
+`periodicSequences R S ⊗[R] M` for every `R`-module `M` (with no torsion assumption on `S` and no
+flatness assumption on `M`), characterizing the fixed points of `σ ⊗ M` as the range of
+`const ⊗ M`. When in addition `IsAddTorsion S`, `evalZero` and `partialSums` split the short exact
+sequence `0 → S → periodicSequences R S →^{σ - 1} periodicSequences R S → 0` over `R`, making
+`(σ - 1) ⊗ M` surjective as well.
 
 ## Main definitions
 
@@ -47,16 +48,18 @@ Because it is split `R`-linearly, it remains short exact after tensoring on the 
   `TauCeti.periodicSequences.rTensor_shift_sub_id_surjective`,
   `TauCeti.periodicSequences.rTensor_exact_const_shift_sub_id`,
   `TauCeti.periodicSequences.rTensor_shift_eq_self_iff`:
-  short exactness of `const ⊗ M` and `(σ - 1) ⊗ M`, and characterization of the fixed points of
-  `σ ⊗ M` as the range of `const ⊗ M`, for every `R`-module `M`.
+  injectivity of `const ⊗ M`, surjectivity of `(σ - 1) ⊗ M` (under `IsAddTorsion S`), exactness of
+  `const ⊗ M` and `(σ - 1) ⊗ M`, and characterization of the fixed points of `σ ⊗ M` as the range
+  of `const ⊗ M`, for every `R`-module `M`.
 
 ## References
 
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicComparison/ToricTower.lean` (`New.Variety.periodicSeq.koszulExact_shift`).
-  Generalized from `O♭`-algebras (characteristic `p`) to arbitrary `R`-algebras `S` with
-  `IsAddTorsion S` and arbitrary universes.
+  Generalized from `O♭`-algebras (characteristic `p`) to arbitrary `R`-algebras `S` (with
+  `IsAddTorsion S` required only for `partialSums` and surjectivity of `(σ - 1) ⊗ M`) and
+  arbitrary universes.
 -/
 
 public section
@@ -152,28 +155,51 @@ theorem rTensor_shift_sub_id_surjective (hS : IsAddTorsion S) :
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, shift_sub_id_comp_partialSums,
     LinearMap.rTensor_id, LinearMap.id_apply]
 
-/-- When `IsAddTorsion S`, the sequence
-`S ⊗[R] M → periodicSequences R S ⊗[R] M → periodicSequences R S ⊗[R] M` induced by `const` and
-`σ - 1` is exact for every `R`-module `M`. -/
-theorem rTensor_exact_const_shift_sub_id (hS : IsAddTorsion S) :
+/-- The sequence `S ⊗[R] M → periodicSequences R S ⊗[R] M → periodicSequences R S ⊗[R] M` induced
+by `const` and `σ - 1` is exact for every `R`-module `M`. -/
+theorem rTensor_exact_const_shift_sub_id :
     Function.Exact ((const R S).toLinearMap.rTensor M)
       (((shift R S).toLinearMap - LinearMap.id).rTensor M) := by
+  let q (N : ℕ) (hN : 0 < N) : periodicSequences R S →ₗ[R] periodicSequences R S :=
+    { toFun f := ⟨fun k ↦ ∑ i ∈ range (k % N), f.val i,
+        mem_periodicSequences_iff.mpr ⟨N, hN, fun k ↦ by simp [Nat.add_mod_right]⟩⟩
+      map_add' _ _ := Subtype.ext <| funext fun _ ↦ by
+        simp only [Subalgebra.coe_add, Pi.add_apply, sum_add_distrib]
+      map_smul' _ _ := Subtype.ext <| funext fun _ ↦ by
+        simp only [RingHom.id_apply, Subalgebra.coe_smul, Pi.smul_apply, smul_sum] }
+  let T (N : ℕ) (hN : 0 < N) : periodicSequences R S →ₗ[R] periodicSequences R S :=
+    (const R S).toLinearMap.comp (evalZero R S) +
+      (q N hN).comp ((shift R S).toLinearMap - LinearMap.id)
+  have hT_fix : ∀ x : TensorProduct R (periodicSequences R S) M,
+      ∃ N > 0, ∀ (N' : ℕ) (hN' : 0 < N'), N ∣ N' → (T N' hN').rTensor M x = x := by
+    intro x
+    induction x using TensorProduct.inductionOn with
+    | tmul f m =>
+      obtain ⟨N, hN, hf⟩ := mem_periodicSequences_iff.mp f.property
+      refine ⟨N, hN, fun N' hN' ⟨d, hd⟩ ↦ ?_⟩
+      have hf' : Function.Periodic f.val N' := (hd.trans (mul_comm N d)) ▸ hf.nat_mul d
+      have hTf : T N' hN' f = f := by
+        ext k
+        simp [T, q, -sum_sub_distrib, sum_range_sub, hf'.map_mod_nat]
+      simp [LinearMap.rTensor_tmul, hTf]
+    | add x y hx hy =>
+      obtain ⟨N₁, hN₁, hx⟩ := hx
+      obtain ⟨N₂, hN₂, hy⟩ := hy
+      refine ⟨N₁ * N₂, Nat.mul_pos hN₁ hN₂, fun N' hN' hdiv ↦ ?_⟩
+      rw [map_add, hx N' hN' (dvd_of_mul_right_dvd hdiv), hy N' hN' (dvd_of_mul_left_dvd hdiv)]
   intro x
   constructor
   · intro hx
+    obtain ⟨N, hN, hfix⟩ := hT_fix x
     refine ⟨(evalZero R S).rTensor M x, ?_⟩
-    simpa [LinearMap.rTensor_comp, -LinearMap.rTensor_sub, hx] using
-      LinearMap.congr_fun
-        (congrArg (LinearMap.rTensor M)
-          (const_comp_evalZero_add_partialSums_comp_shift_sub_id R S hS)) x
+    simpa [T, LinearMap.rTensor_comp, -LinearMap.rTensor_sub, hx] using hfix N hN dvd_rfl
   · rintro ⟨y, rfl⟩
     rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, shift_sub_id_comp_const,
       LinearMap.rTensor_zero, LinearMap.zero_apply]
 
-/-- When `IsAddTorsion S`, the fixed points of `σ ⊗ M` on `periodicSequences R S ⊗[R] M` are
-precisely the range of `const ⊗ M`, for every `R`-module `M`. -/
-theorem rTensor_shift_eq_self_iff (hS : IsAddTorsion S)
-    (x : TensorProduct R (periodicSequences R S) M) :
+/-- The fixed points of `σ ⊗ M` on `periodicSequences R S ⊗[R] M` are precisely the range of
+`const ⊗ M`, for every `R`-module `M`. -/
+theorem rTensor_shift_eq_self_iff (x : TensorProduct R (periodicSequences R S) M) :
     (shift R S).toLinearMap.rTensor M x = x ↔
       x ∈ LinearMap.range ((const R S).toLinearMap.rTensor M) := by
   have hsub : (((shift R S).toLinearMap - LinearMap.id).rTensor M) x =
@@ -182,7 +208,7 @@ theorem rTensor_shift_eq_self_iff (hS : IsAddTorsion S)
     simpa [LinearMap.id_apply] using
       LinearMap.sub_apply ((shift R S).toLinearMap.rTensor M) LinearMap.id x
   rw [← sub_eq_zero, ← hsub]
-  exact rTensor_exact_const_shift_sub_id R S M hS x
+  exact rTensor_exact_const_shift_sub_id R S M x
 
 end Tensor
 
