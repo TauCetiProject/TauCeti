@@ -434,8 +434,8 @@ theorem mul_infDist_complexLineCone_le {J' : AlmostComplexStructure V} {Ω : ⋀
     have hpair : ⟪Ω, κ⟫ ≤ B * (‖η‖ + dist η κ) := by
       refine (real_inner_le_norm _ _).trans (mul_le_mul hB ?_ (norm_nonneg κ)
         ((norm_nonneg Ω).trans hB))
-      rw [dist_comm, dist_eq_norm]
-      exact norm_le_norm_add_norm_sub' κ η |>.trans_eq (by rw [norm_sub_rev])
+      rw [dist_eq_norm]
+      exact norm_le_norm_add_norm_sub η κ
     nlinarith [mul_le_mul_of_nonneg_left htri hc₀, mul_le_mul_of_nonneg_left hpair hε₀]
   linarith [le_mul_infDist ⟨0, zero_mem J.complexLineCone⟩ hκ]
 
