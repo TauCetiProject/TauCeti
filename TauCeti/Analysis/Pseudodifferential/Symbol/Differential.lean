@@ -28,8 +28,10 @@ A differential operator `P u = ∑ i ∈ s, bᵢ(x) (∂^{vᵢ} u)(x)` on `ℝ�
 `TauCeti.differentialSymbol s v b (x, ξ) = ∑ i ∈ s, (∏ j, i ⟪ξ, vᵢⱼ⟫) • bᵢ(x)`. This file shows
 that this symbol is a classical symbol of order `m` as soon as every summand has order at most
 `m`, so that differential operators belong to the classical calculus: ellipticity, the
-composition expansion and the parametrix construction apply to them. Only the local symbol
-estimates are claimed; no bound on the coefficients uniform in the position is required.
+composition expansion and the parametrix construction apply to them. The construction
+`ofDifferentialSymbol` claims only the local symbol estimates and needs no bound on the
+coefficients uniform in the position; coefficients bounded with all their derivatives give
+estimates uniform in the position, and uniform ellipticity, as stated below.
 
 The summands have homogeneous degrees, so each is a classical symbol with a single homogeneous
 term (`TauCeti.ClassicalSymbol.ofContDiffHomogeneous`), and the operator is their sum after the
