@@ -75,21 +75,16 @@ theorem degree_toBasedLoop_eq_sign_det {L : ℂ →L[ℝ] ℂ} {u : C(Circle, Ci
   by_cases h0 : L.det = 0
   · -- `L` is not injective, so it vanishes at the direction `z / ‖z‖` of some `z ≠ 0`, where the
     -- direction map would have to be `0 / ‖0‖ = 0`.
-    obtain ⟨z, hLz, hz⟩ : ∃ z, L z = 0 ∧ z ≠ 0 := by
-      by_contra! h
-      refine (LinearMap.isUnit_iff_isUnit_det (L : ℂ →ₗ[ℝ] ℂ)).1 ((Module.End.isUnit_iff _).2 ?_)
-        |>.ne_zero h0
-      have hinj : Function.Injective (L : ℂ →ₗ[ℝ] ℂ) := (injective_iff_map_eq_zero L).2 h
-      exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
+    obtain ⟨z, hz, hz0⟩ := (Submodule.ne_bot_iff _).1 (LinearMap.det_eq_zero_iff_ker_ne_bot.1 h0)
     have hdir : (exp (Complex.arg z) : ℂ) = (‖z‖⁻¹ : ℝ) • z := by
-      rw [coe_exp, Complex.exp_arg_mul_I hz, Complex.real_smul, div_eq_inv_mul, Complex.ofReal_inv]
-    have h := hu (exp (Complex.arg z))
-    rw [hdir, L.map_smul, hLz, smul_zero, zero_div] at h
-    exact absurd h (coe_ne_zero _)
+      simp [Complex.exp_arg_mul_I hz0, Complex.real_smul, div_eq_inv_mul]
+    have h := ne_zero_of_coe_eq_div_norm (hu (exp (Complex.arg z)))
+    rw [hdir, L.map_smul] at h
+    simp_all
   -- For `det L ≠ 0`, the degree of the direction map is the local degree of `L` at `0`, which is
   -- its local index at the only zero `0`, the sign of the Jacobian.
-  have hinj : Function.Injective L :=
-    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 (Ne.isUnit h0))).injective
+  have hinj : Function.Injective L := by
+    simpa [LinearMap.det_eq_zero_iff_ker_ne_bot, LinearMap.ker_eq_bot] using h0
   obtain ⟨o⟩ := TauCeti.HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := ℂ) (E := ℂ)
     Complex.finrank_real_complex
   have hfib : (⟨L, L.continuous⟩ : C(ℂ, ℂ)) ⁻¹' {0} = {0} := by
@@ -114,8 +109,8 @@ theorem HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det {f : ℂ → ℂ} 
       (∀ ζ : Circle, (u ζ : ℂ) = f (c + r * ζ) / ‖f (c + r * ζ)‖) →
         Circle.degree u.toBasedLoop = SignType.sign L.det := by
   -- `L` is injective, so it stretches every vector by at least its minimal stretch `m > 0`.
-  have hinj : Function.Injective L :=
-    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hL.isUnit)).injective
+  have hinj : Function.Injective L := by
+    simpa [LinearMap.det_eq_zero_iff_ker_ne_bot, LinearMap.ker_eq_bot] using hL
   set m := (L : ℂ →ₗ[ℝ] ℂ).minimalStretch
   have hm : 0 < m := (LinearMap.minimalStretch_pos_iff _).2 hinj
   have hLm (z : ℂ) : m * ‖z‖ ≤ ‖L z‖ := (L : ℂ →ₗ[ℝ] ℂ).minimalStretch_mul_norm_le_norm_apply z
@@ -137,9 +132,8 @@ theorem HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det {f : ℂ → ℂ} 
   have hv (ζ : Circle) : (v ζ : ℂ) = L (r * ζ) / ‖L (r * ζ)‖ := by
     have hrL : L ((r : ℂ) * ζ) = (r : ℂ) * L ζ := by
       rw [← Complex.real_smul, L.map_smul, Complex.real_smul]
-    rw [ContinuousMap.coe_normalizeToCircle_apply, hrL]
-    simp [abs_of_pos hr]
-    field_simp
+    rw [ContinuousMap.coe_normalizeToCircle_apply]
+    simp [hrL, abs_of_pos hr, hr.ne', mul_div_mul_left]
   rw [Circle.degree_toBasedLoop_eq_of_norm_sub_lt hu hv hclose]
   exact Circle.degree_toBasedLoop_eq_sign_det fun ζ ↦
     ContinuousMap.coe_normalizeToCircle_apply _ _ _
