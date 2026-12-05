@@ -66,6 +66,14 @@ variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [Finit
   [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')]
   [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
 
+/-- The coordinate determinant `TauCeti.DetBundle.coordDet` of operators `F₁ → F'` is a polynomial
+in their matrix entries, hence `C^n`. -/
+theorem contDiff_coordDet (h : finrank 𝕜 F₁ = finrank 𝕜 F') : ContDiff 𝕜 n (coordDet F₁ F' h) := by
+  rw [coordDet_eq_continuousDet]
+  exact (Module.finBasis 𝕜 F').continuousDet.toContinuousMultilinearMap.contDiff.comp
+    (contDiff_pi.2 fun j ↦ (ContinuousLinearMap.apply 𝕜 F'
+      (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j))).contDiff)
+
 /-- The determinant line transport `TauCeti.DetBundle.congrModelEquiv e` of a `C^n` fibrewise
 linear isomorphism `e` is `C^n` on total spaces. -/
 theorem contMDiff_congrModelEquiv (e : ∀ x, E₁ x ≃L[𝕜] E' x)
@@ -80,20 +88,12 @@ theorem contMDiff_congrModelEquiv (e : ∀ x, E₁ x ≃L[𝕜] E' x)
   refine contMDiff_bundleMap_of_contMDiffAt_coordinates
     (fun x (v : DetBundle 𝕜 F₁ E₁ x) ↦ congrModelEquiv (F' := F') (E' := E') e x v) fun a ↦ ?_
   have hr := finrank_eq_of_congr (F₁ := F₁) (F' := F') e a
-  -- The determinant, in the bases `Module.finBasis`, of an operator `F₁ → F'` is a polynomial in
-  -- its matrix entries, hence smooth.
-  have hD : ContDiff 𝕜 n (coordDet F₁ F' hr) := by
-    convert (Module.finBasis 𝕜 F').continuousDet.toContinuousMultilinearMap.contDiff.comp
-      (contDiff_pi.2 fun j ↦ (ContinuousLinearMap.apply 𝕜 F'
-        (Module.finBasis 𝕜 F₁ (Fin.cast hr.symm j))).contDiff) using 1
-    ext A
-    simp [coordDet_apply]
   refine ⟨fun x ↦ coordDet F₁ F' hr (ContinuousLinearMap.inCoordinates F₁ E₁ F' E' a x a x (e x)) •
       ContinuousLinearMap.id 𝕜 𝕜, ?_, ?_⟩
   · -- The coordinate expression of `e` at `a` is `C^n` at `a`, being that of a `C^n` section of
     -- the Hom bundle.
-    exact (hD.contMDiff.contMDiffAt.comp a ((contMDiffAt_hom_bundle _).1 (hS a)).2).smul
-      contMDiffAt_const
+    exact ((contDiff_coordDet hr).contMDiff.contMDiffAt.comp a
+      ((contMDiffAt_hom_bundle _).1 (hS a)).2).smul contMDiffAt_const
   · rintro x ⟨hx, hx'⟩ v
     rw [trivializationAt_baseSet] at hx hx'
     rw [trivializationAt_apply_mk hx', trivializationAt_apply_mk hx,

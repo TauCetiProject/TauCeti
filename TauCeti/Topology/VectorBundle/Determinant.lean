@@ -1022,6 +1022,24 @@ variable [CompleteSpace K]
   [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')]
   [FiberBundle F' E'] [VectorBundle K F' E']
 
+omit [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle K F₁ E₁]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle K F' E'] in
+/-- The coordinate determinant `TauCeti.DetBundle.coordDet` is the continuous determinant form of
+the basis `Module.finBasis K F'`, applied to the reindexed columns of the operator. -/
+theorem coordDet_eq_continuousDet (h : finrank K F₁ = finrank K F') :
+    coordDet F₁ F' h = fun A ↦ (Module.finBasis K F').continuousDet
+      fun j ↦ A (Module.finBasis K F₁ (Fin.cast h.symm j)) := by
+  ext A
+  simp [coordDet_apply]
+
+omit [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle K F₁ E₁]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle K F' E'] in
+/-- The coordinate determinant `TauCeti.DetBundle.coordDet` is continuous. -/
+theorem continuous_coordDet (h : finrank K F₁ = finrank K F') : Continuous (coordDet F₁ F' h) := by
+  rw [coordDet_eq_continuousDet]
+  exact (map_continuous _).comp
+    (continuous_pi fun j ↦ (ContinuousLinearMap.apply K F' _).continuous)
+
 /-- Read in the preferred charts at `a`, the transport between model presentations is
 multiplication by a scalar that depends continuously on the base point near `a`: the determinant,
 in the bases `Module.finBasis`, of the coordinate expression of `e`. -/
@@ -1036,20 +1054,16 @@ private theorem continuousAt_chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[
   set t := trivializationAt F₁ E₁ a
   set t' := trivializationAt F' E' a
   have hr := finrank_eq_of_congr (F₁ := F₁) (F' := F') e a
-  let b := Module.finBasis K F₁
   -- The coordinate expression of `e` is a continuous family of operators `F₁ → F'`.
   let T : B → F₁ →L[K] F' := fun x ↦ (t'.continuousLinearMapAt K x).comp
     (((e x : E₁ x →L[K] E' x)).comp (t.symmL K x))
   have hT : ContinuousOn T (t.baseSet ∩ t'.baseSet) :=
     continuousOn_continuousLinearMapAt_comp_symmL (g := id)
       (φ := fun x ↦ (e x : E₁ x →L[K] E' x)) he t' t
-  have hD : Continuous (coordDet F₁ F' hr) :=
-    ((map_continuous (Module.finBasis K F').continuousDet).comp (continuous_pi fun j ↦
-      (ContinuousLinearMap.apply K F' (b (Fin.cast hr.symm j))).continuous)).congr fun A ↦ by
-        simp [coordDet_apply, b]
-  refine ⟨fun x ↦ coordDet F₁ F' hr (T x), hD.continuousAt.comp (hT.continuousAt
-    ((t.open_baseSet.inter t'.open_baseSet).mem_nhds
-      ⟨mem_baseSet_trivializationAt F₁ E₁ a, mem_baseSet_trivializationAt F' E' a⟩)),
+  refine ⟨fun x ↦ coordDet F₁ F' hr (T x),
+    (continuous_coordDet hr).continuousAt.comp (hT.continuousAt
+      ((t.open_baseSet.inter t'.open_baseSet).mem_nhds
+        ⟨mem_baseSet_trivializationAt F₁ E₁ a, mem_baseSet_trivializationAt F' E' a⟩)),
     fun x hx hx' c ↦ ?_⟩
   rw [chartCoord_congrModelEquiv e hr t t' hx hx', LinearEquiv.apply_symm_apply]
 
