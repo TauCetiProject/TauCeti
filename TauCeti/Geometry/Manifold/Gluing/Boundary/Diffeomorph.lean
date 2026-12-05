@@ -180,11 +180,6 @@ variable {c d e} {M' N' : Type u} [TopologicalSpace M'] [TopologicalSpace N']
   {e' : ↥((𝓡∂ (n + 1)).boundary M') ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N')}
   (φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M') (ψ : N ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N')
 
-/-- On the boundary, `φ` is its restriction, read as homeomorphisms. -/
-private theorem coe_restrictBoundary_toHomeomorph_apply (x : (𝓡∂ (n + 1)).boundary M) :
-    (φ.restrictBoundary.toHomeomorph x : M') = φ.toHomeomorph x :=
-  φ.coe_restrictBoundary_apply x
-
 /-- Diffeomorphisms intertwining the boundary identifications, read as homeomorphisms. -/
 private theorem toHomeomorph_intertwine
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
@@ -199,7 +194,7 @@ private def congrHomeomorph
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x)) :
     BoundaryPushout e.toHomeomorph ≃ₜ BoundaryPushout e'.toHomeomorph :=
   congr e.toHomeomorph φ.toHomeomorph ψ.toHomeomorph φ.restrictBoundary.toHomeomorph
-    (coe_restrictBoundary_toHomeomorph_apply φ) (toHomeomorph_intertwine φ ψ he)
+    φ.coe_restrictBoundary_apply (toHomeomorph_intertwine φ ψ he)
 
 private theorem congrHomeomorph_inl
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x)) (x : M) :
@@ -272,8 +267,10 @@ private theorem congrHomeomorph_symm
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x)) :
     (congrHomeomorph φ ψ he).symm =
       congrHomeomorph φ.symm ψ.symm (symm_restrictBoundary_apply he) := by
-  rw [congrHomeomorph, congrHomeomorph, congr_symm]
-  simp only [Diffeomorph.restrictBoundary_symm, Diffeomorph.symm_toHomeomorph]
+  simp only [congrHomeomorph, Diffeomorph.restrictBoundary_symm, Diffeomorph.symm_toHomeomorph]
+  -- `exact` rather than `rw`: the goal's compatibility proofs agree with those of `congr_symm`
+  -- only up to unfolding `Diffeomorph.toHomeomorph`.
+  exact congr_symm ..
 
 /-- **Naturality of gluing along the boundary.** Diffeomorphisms `φ : M ≃ M'` and `ψ : N ≃ N'`
 that carry the collars `c`, `d` to the collars `c'`, `d'` and intertwine the boundary
