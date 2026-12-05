@@ -44,7 +44,8 @@ for functions valued in a finite-dimensional real normed space.
 Both weighted inequalities are the case `q = p` of the weighted Hardy inequalities in
 `L^q(dt / t)` (`TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le` with `θ = 1 - 1/p - ε` and
 `TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_le` with `θ = ε - 1 + 1/p`), raised to the power `p`,
-with `dt / t` rewritten as `t⁻¹ dt` on `(0, ∞)` (`TauCeti.lintegral_multHaar_eq_setLIntegral`).
+with `dt / t` rewritten as `t⁻¹ dt` on `(0, ∞)`
+(`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
 For the inequalities with derivatives, the fundamental theorem of calculus for absolutely
 continuous functions gives `‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` and `‖G(x)‖ ≤ ∫ₓ^∞ ‖G'‖` in the limit
 (`TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
@@ -66,50 +67,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- A bound between `L^p(dt / t)` seminorms, raised to the power `p`, as a bound between
-weighted integrals over `(0, ∞)`. -/
-private theorem setLIntegral_rpow_le_of_eLpNorm_multHaar_le {p : ℝ} (hp : 0 < p)
-    {g h : ℝ → ℝ≥0∞} {c : ℝ≥0∞}
-    (H : eLpNorm g (ENNReal.ofReal p) multHaar ≤ c * eLpNorm h (ENNReal.ofReal p) multHaar)
-    (hg : AEStronglyMeasurable g multHaar) (hh : AEStronglyMeasurable h multHaar) :
-    ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * g t ^ p ≤
-      c ^ p * ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * h t ^ p := by
-  have key {u : ℝ → ℝ≥0∞} (hu : AEStronglyMeasurable u multHaar) :
-      eLpNorm u (ENNReal.ofReal p) multHaar ^ p = ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * u t ^ p := by
-    rw [← lintegral_multHaar_eq_setLIntegral]
-    simpa [ENNReal.ofReal, hp.le] using
-      eLpNorm_nnreal_pow_eq_lintegral (p := p.toNNReal) (by simpa using hp) hu
-  rw [← key hg, ← key hh, ← ENNReal.mul_rpow_of_nonneg _ _ hp.le]
-  exact ENNReal.rpow_le_rpow H hp.le
-
-/-- The weight `t⁻¹ (t^a)^p` of `dt / t` at a point `t > 0`, as the single power `t^b` with
-`b = a p - 1`. -/
-private theorem ofReal_inv_mul_rpow_ofReal_rpow_mul {t : ℝ} (ht : 0 < t) {p : ℝ} (hp : 0 ≤ p)
-    {a b : ℝ} (hab : a * p - 1 = b) (F : ℝ≥0∞) :
-    ENNReal.ofReal t⁻¹ * (ENNReal.ofReal (t ^ a) * F) ^ p = F ^ p * ENNReal.ofReal (t ^ b) := by
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.ofReal_rpow_of_nonneg (by positivity) hp,
-    ← Real.rpow_mul ht.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-    ← Real.rpow_neg_one, ← Real.rpow_add ht, mul_comm, ← hab, neg_add_eq_sub]
-
-/-- A bound `‖t^a g(t)‖_{L^p(dt / t)} ≤ c⁻¹ ‖t^b f(t)‖_{L^p(dt / t)}` as the bound
-`∫₀^∞ g^p x^α dx ≤ c^(-p) ∫₀^∞ f^p x^β dx` with `α = a p - 1` and `β = b p - 1`. -/
-private theorem setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le {p c a b α β : ℝ}
-    (hp : 0 < p) (hc : 0 < c) (hα : a * p - 1 = α) (hβ : b * p - 1 = β) {g f : ℝ → ℝ≥0∞}
-    (hg : Measurable g) (hf : AEMeasurable f multHaar)
-    (H : eLpNorm (fun t ↦ ENNReal.ofReal (t ^ a) * g t) (ENNReal.ofReal p) multHaar ≤
-      ENNReal.ofReal c⁻¹ *
-        eLpNorm (fun t ↦ ENNReal.ofReal (t ^ b) * f t) (ENNReal.ofReal p) multHaar) :
-    ∫⁻ x in Ioi 0, g x ^ p * ENNReal.ofReal (x ^ α) ≤
-      ENNReal.ofReal (c ^ (-p)) * ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ β) := by
-  have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp H
-    ((measurable_id.pow_const _).ennreal_ofReal.mul hg).aestronglyMeasurable
-    ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf).aestronglyMeasurable
-  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp.le, ← Real.rpow_neg_eq_inv_rpow] at h
-  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
-    (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
-  · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp.le hα _).symm
-  · exact ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp.le hβ _
-
 /-- **Hardy's inequality with a power weight** (Hardy–Littlewood–Pólya, Theorem 330;
 Balinsky–Evans–Lewis, Theorem 1.2.1, (1.2.1)): for `p ≥ 1` and `ε < 1 - 1/p`,
 `∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx`. -/
@@ -122,9 +79,13 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
   have hc : 0 < 1 - p⁻¹ - ε := by linarith
   have hmono : Monotone fun t ↦ ∫⁻ s in Ioc 0 t, f s :=
     fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
-  exact setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hc (by field_simp; ring)
-    (by field_simp; ring) hmono.measurable (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
+  have hα : -(1 - p⁻¹ - ε) * p - 1 = p * (ε - 1) := by field_simp; ring
+  have hβ : (1 - (1 - p⁻¹ - ε)) * p - 1 = ε * p := by field_simp; ring
+  have h := setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hmono.measurable.aemeasurable
+    (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
+  rwa [hα, hβ, ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le,
+    ← Real.rpow_neg_eq_inv_rpow] at h
 
 /-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
 Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
@@ -138,9 +99,13 @@ theorem hardy_tail_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : 1 - p⁻¹ 
   have hc : 0 < ε - 1 + p⁻¹ := by linarith
   have hanti : Antitone fun t ↦ ∫⁻ s in Ici t, f s :=
     fun _ _ hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
-  exact setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hc (by field_simp; ring)
-    (by field_simp; ring) hanti.measurable (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
+  have hα : (ε - 1 + p⁻¹) * p - 1 = p * (ε - 1) := by field_simp; ring
+  have hβ : (1 + (ε - 1 + p⁻¹)) * p - 1 = ε * p := by field_simp; ring
+  have h := setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hanti.measurable.aemeasurable
+    (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
     (eLpNorm_rpow_mul_setLIntegral_Ici_le hc (ENNReal.one_le_ofReal.2 hp) hf)
+  rwa [hα, hβ, ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le,
+    ← Real.rpow_neg_eq_inv_rpow] at h
 
 section Deriv
 
@@ -161,11 +126,10 @@ theorem hardy_deriv_le {p : ℝ} (hp : 1 < p) {F : ℝ → E}
   have hc : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
     rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
       inv_inv, Real.conjExponent]
-  simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one] at h
+  simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg] at h
   refine le_trans (setLIntegral_mono' measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) h
   rw [ENNReal.div_rpow_of_nonneg _ _ hp0.le, div_eq_mul_inv, ENNReal.ofReal_rpow_of_pos hx,
-    ← ENNReal.ofReal_inv_of_pos (by positivity), ← Real.rpow_neg hx.le,
-    show p * (0 - 1) = -p by ring]
+    ← ENNReal.ofReal_inv_of_pos (by positivity), ← Real.rpow_neg hx.le]
   gcongr
   exact eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT hx (fun a ha ↦ hF a x ha.1 ha.2.le) hF0
 

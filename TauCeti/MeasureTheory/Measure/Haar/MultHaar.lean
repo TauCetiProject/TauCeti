@@ -50,9 +50,13 @@ Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
-`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`), and a right-continuous
-function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise supremum
-(`TauCeti.essSup_multHaar_eq_iSup_Ioi`). Half-line power integrals evaluate explicitly
+`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). The `p`-th power of an
+`Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
+`t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
+`TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
+bounds between weighted integrals (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
+A right-continuous function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise
+supremum (`TauCeti.essSup_multHaar_eq_iSup_Ioi`). Half-line power integrals evaluate explicitly
 (`TauCeti.lintegral_Iic_multHaar_rpow`, `TauCeti.lintegral_Ici_multHaar_rpow_neg`). In
 particular the Mellin transform `mellin f s = ∫_0^∞ t^(s-1) f(t) dt` is the integral of
 `t^s f(t)` against `dt / t` (`TauCeti.integral_multHaar_cpow_smul`), and Mathlib's
@@ -572,6 +576,43 @@ theorem eLpNorm_volume_Ioi_eq_eLpNorm_multHaar {p : ℝ≥0∞} (f : ℝ → ℝ
       ← ENNReal.ofReal_mul (by positivity)]
     simp [ht.ne']
   rw [ENNReal.mul_rpow_of_nonneg _ _ hp_pos.le, ← mul_assoc, hcancel, one_mul]
+
+/-- The `p`-th power of the `Lᵖ(dt / t)` seminorm of `u`, for `0 < p < ∞`, is the lower integral
+of `t⁻¹ ‖u t‖ₑ ^ p` over `(0, ∞)`. -/
+theorem eLpNorm_multHaar_rpow_eq_setLIntegral {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {p : ℝ} (hp : 0 < p) {u : ℝ → ε} (hu : AEStronglyMeasurable u multHaar) :
+    eLpNorm u (ENNReal.ofReal p) multHaar ^ p = ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * ‖u t‖ₑ ^ p := by
+  rw [← lintegral_multHaar_eq_setLIntegral]
+  simpa [ENNReal.ofReal, hp.le] using
+    eLpNorm_nnreal_pow_eq_lintegral (p := p.toNNReal) (by simpa using hp) hu
+
+/-- The `p`-th power of the `Lᵖ(dt / t)` seminorm of `t ↦ t ^ a * f t`, for `0 < p < ∞`, is the
+lower integral of `f t ^ p` against the weight `t ^ (a p - 1)` over `(0, ∞)`. -/
+theorem eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral {p : ℝ} (hp : 0 < p) (a : ℝ)
+    {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f multHaar) :
+    eLpNorm (fun t ↦ ENNReal.ofReal (t ^ a) * f t) (ENNReal.ofReal p) multHaar ^ p =
+      ∫⁻ t in Ioi 0, f t ^ p * ENNReal.ofReal (t ^ (a * p - 1)) := by
+  have hu : AEStronglyMeasurable (fun t ↦ ENNReal.ofReal (t ^ a) * f t) multHaar :=
+    ((measurable_id.pow_const a).ennreal_ofReal.aemeasurable.mul hf).aestronglyMeasurable
+  rw [eLpNorm_multHaar_rpow_eq_setLIntegral hp hu]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ hp.le,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le, ← Real.rpow_mul ht.le, ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_neg_one, ← Real.rpow_add ht, mul_comm,
+    neg_add_eq_sub]
+
+/-- A bound `‖t ^ a g t‖_{Lᵖ(dt / t)} ≤ C ‖t ^ b f t‖_{Lᵖ(dt / t)}`, for `0 < p < ∞`, raised to the
+power `p`: `∫₀^∞ g^p t^(a p - 1) dt ≤ C^p ∫₀^∞ f^p t^(b p - 1) dt`. -/
+theorem setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le {p a b : ℝ} (hp : 0 < p) {C : ℝ≥0∞}
+    {g f : ℝ → ℝ≥0∞} (hg : AEMeasurable g multHaar) (hf : AEMeasurable f multHaar)
+    (H : eLpNorm (fun t ↦ ENNReal.ofReal (t ^ a) * g t) (ENNReal.ofReal p) multHaar ≤
+      C * eLpNorm (fun t ↦ ENNReal.ofReal (t ^ b) * f t) (ENNReal.ofReal p) multHaar) :
+    ∫⁻ t in Ioi 0, g t ^ p * ENNReal.ofReal (t ^ (a * p - 1)) ≤
+      C ^ p * ∫⁻ t in Ioi 0, f t ^ p * ENNReal.ofReal (t ^ (b * p - 1)) := by
+  rw [← eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral hp a hg,
+    ← eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral hp b hf,
+    ← ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+  exact ENNReal.rpow_le_rpow H hp.le
 
 private theorem setLIntegral_multHaar_rpow {s : Set ℝ} (hs : MeasurableSet s) (α : ℝ) :
     ∫⁻ x in s, ENNReal.ofReal (x ^ α) ∂multHaar =
