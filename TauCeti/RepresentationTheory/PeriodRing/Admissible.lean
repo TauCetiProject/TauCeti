@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import Mathlib.RingTheory.Flat.Basic
@@ -45,12 +46,17 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
 
 * `Representation.periodAction B ρ g`: the diagonal action of `g` on `B ⊗[F] V`, a `B`-semilinear
   map.
+* `Representation.periodRepresentation B ρ`: the diagonal action on `B ⊗[F] V`, packaged as an
+  `F`-linear representation of `G`.
 * `Representation.periodInvariants B E ρ`: Fontaine's `D_B(V) = (B ⊗[F] V)^G`, as an `E`-module.
 * `Representation.periodInvariants.map B E f`: functoriality of `D_B` along an intertwining map.
 * `Representation.periodComparison B E ρ`: the comparison map `B ⊗[E] D_B(V) → B ⊗[F] V`.
 
 ## Main results
 
+* `Representation.range_periodComparison`,
+  `Representation.periodComparison_surjective_iff_span_eq_top`: the range of the comparison map
+  is the `B`-span of `D_B(V)`.
 * `Representation.periodComparison_surjective_trivial`: the comparison map is surjective for the
   trivial representation.
 * `Representation.periodAction_baseChange`: base change of an intertwining map commutes with
@@ -143,6 +149,25 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommGroup V₁] [Module 
   induction x using TensorProduct.inductionOn with
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
+
+variable (B) in
+/-- The diagonal period action on `B ⊗[F] V`, packaged as an `F`-linear representation of `G`. -/
+noncomputable def periodRepresentation : Representation F G (B ⊗[F] V) :=
+  (Representation.ofDistribMulAction F G B).tprod ρ
+
+/-- The underlying action of `periodRepresentation` is `periodAction`. -/
+@[simp]
+theorem periodRepresentation_apply (g : G) (x : B ⊗[F] V) :
+    ρ.periodRepresentation B g x = ρ.periodAction B g x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b v => simp [periodRepresentation, periodAction_tmul]
+  | add x y hx hy => simp [hx, hy]
+
+/-- `periodRepresentation` is `B`-semilinear along the action of `G` on `B`. -/
+theorem periodRepresentation_smul (g : G) (b : B) (x : B ⊗[F] V) :
+    ρ.periodRepresentation B g (b • x) = (g • b) • ρ.periodRepresentation B g x := by
+  simp only [periodRepresentation_apply]
+  exact (ρ.periodAction B g).map_smulₛₗ b x
 
 end PeriodAction
 
@@ -238,6 +263,12 @@ theorem range_periodComparison :
     LinearMap.range (ρ.periodComparison B E) =
       Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) := by
   rw [periodComparison, LinearMap.range_liftBaseChange, Submodule.range_subtype]
+
+/-- Fontaine's comparison map is surjective iff the `B`-span of `D_B(V)` is `⊤`. -/
+theorem periodComparison_surjective_iff_span_eq_top :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      Submodule.span B (ρ.periodInvariants B E : Set (B ⊗[F] V)) = ⊤ := by
+  rw [← LinearMap.range_eq_top, range_periodComparison]
 
 variable {B E} in
 /-- If every pure tensor `1 ⊗ v` lies in the range of `periodComparison B E`, then
@@ -399,7 +430,26 @@ end Monoid
 section Group
 
 variable {B} [Group G] [MulSemiringAction G B] [SMulCommClass G F B] (ρ : Representation F G V)
-  {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+
+section GroupInvariants
+
+variable {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+
+/-- The invariants of `periodRepresentation B` coincide with `periodInvariants B E`. -/
+theorem mem_invariants_periodRepresentation_iff {x : B ⊗[F] V} :
+    x ∈ (ρ.periodRepresentation B).invariants ↔ x ∈ ρ.periodInvariants B E := by
+  simp [Representation.mem_invariants]
+
+variable (B E) in
+/-- The underlying set of `(ρ.periodRepresentation B).invariants` is `ρ.periodInvariants B E`. -/
+theorem coe_invariants_periodRepresentation :
+    ((ρ.periodRepresentation B).invariants : Set (B ⊗[F] V)) =
+      (ρ.periodInvariants B E : Set (B ⊗[F] V)) :=
+  Set.ext fun _ ↦ mem_invariants_periodRepresentation_iff ρ
+
+end GroupInvariants
+
+variable {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- The diagonal action of `g` is `(g • ·) ⊗ id` followed by the scalar extension of `ρ g`. -/
 private theorem periodAction_eq_baseChange (g : G) (x : B ⊗[F] V) :
