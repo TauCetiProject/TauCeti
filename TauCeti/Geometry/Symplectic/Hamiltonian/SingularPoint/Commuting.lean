@@ -191,9 +191,9 @@ theorem isNondegeneratePoint_iff_of_poissonBracket (hF : ContMDiffAt I 𝓘(ℝ,
   ⟨fun h ↦ h.isNondegenerateQuadraticFamily, fun h ↦
     ⟨hF, hσ.polar_criticalHessian_eq_zero_of_poissonBracket hF hcomm, h⟩⟩
 
-/-- **Regular points of maximal rank are nondegenerate.** If the functions `ℓ ∘ F` Poisson-commute
-near `x` and `dF_x` has rank `n` on a manifold of dimension `2 n`, the transversal space is zero
-and `x` is a nondegenerate point. -/
+/-- **Points where `dF_x` has half-maximal rank are nondegenerate.** If the functions `ℓ ∘ F`
+Poisson-commute near `x` and `dF_x` has rank `n` on a manifold of dimension `2 n`, the transversal
+space is zero and `x` is a nondegenerate point. -/
 theorem isNondegeneratePoint_of_two_mul_finrank_range (hF : ContMDiffAt I 𝓘(ℝ, G) 2 F x)
     (hcomm : ∀ ℓ ℓ' : G →L[ℝ] ℝ, σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) =ᶠ[𝓝 x] 0)
     (h : 2 * finrank ℝ (mvfderiv I F x).range = finrank ℝ E) : hσ.IsNondegeneratePoint F x := by
