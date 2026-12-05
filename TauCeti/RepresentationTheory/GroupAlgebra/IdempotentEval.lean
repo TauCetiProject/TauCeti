@@ -88,24 +88,20 @@ theorem charEval_mapDomainAlgHom_charIdempotent_mul_eq_zero [IsDomain O] {H : Su
 
 end CommRing
 
-end MonoidHom
-
-namespace TauCeti.MonoidAlgebra
-
-open _root_.MonoidAlgebra
-
 section BaseChange
+
+open MonoidAlgebra
 
 variable {O A H : Type*} [CommRing O] [CommRing A] [Algebra O A] [CommGroup H]
 
 /-- Evaluation commutes with base change of the coefficients: evaluating the image of `x ∈ O[H]`
 in `A[H]` at a character `χ : H →* Oˣ`, pushed into `Aˣ`, is the image in `A` of `χ(x)`. -/
 @[simp]
-theorem charEval_mapAlgHom (χ : H →* Oˣ) (x : _root_.MonoidAlgebra O H) :
+theorem charEval_mapAlgHom (χ : H →* Oˣ) (x : MonoidAlgebra O H) :
     ((Units.map (algebraMap O A : O →* A)).comp χ).charEval
         (mapAlgHom H (Algebra.ofId O A) x) =
       algebraMap O A (χ.charEval x) := by
-  induction x using _root_.MonoidAlgebra.induction_linear with
+  induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy]
   | single h a => simp
@@ -114,20 +110,35 @@ variable [Fintype H]
 
 /-- Multiplying the image in `A[H]` of a character idempotent `e_χ` by `x` scales it by the value
 of `x` at `χ`. -/
-theorem mul_mapAlgHom_charIdempotent (χ : H →* Oˣ) (x : _root_.MonoidAlgebra A H) :
-    x * mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) =
+theorem mul_mapAlgHom_charIdempotent (χ : H →* Oˣ) (x : MonoidAlgebra A H) :
+    x * mapAlgHom H (Algebra.ofId O A) (TauCeti.charIdempotent χ) =
       ((Units.map (algebraMap O A : O →* A)).comp χ).charEval x •
-        mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) := by
-  induction x using _root_.MonoidAlgebra.induction_linear with
+        mapAlgHom H (Algebra.ofId O A) (TauCeti.charIdempotent χ) := by
+  induction x using MonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy => rw [add_mul, hx, hy, map_add, add_smul]
   | single h a =>
     have h1 : single h a = a • single h (1 : A) := by rw [smul_single', mul_one]
-    rw [h1, smul_mul_assoc, ← map_one (Algebra.ofId O A), ← mapAlgHom_single, ← map_mul,
-      single_mul_charIdempotent, map_smul, map_smul, ← algebraMap_smul A (χ h : O), smul_smul]
+    -- The one real step: `h e_χ = χ(h) e_χ` in `O[H]`, pushed into `A[H]`.
+    have h2 : single h (1 : A) * mapAlgHom H (Algebra.ofId O A) (TauCeti.charIdempotent χ) =
+        algebraMap O A (χ h) • mapAlgHom H (Algebra.ofId O A) (TauCeti.charIdempotent χ) := by
+      rw [← map_one (Algebra.ofId O A), ← mapAlgHom_single, ← map_mul,
+        TauCeti.single_mul_charIdempotent, map_smul, algebraMap_smul]
+    rw [h1, smul_mul_assoc, h2, smul_smul]
     simp
 
-variable [IsDomain O]
+end BaseChange
+
+end MonoidHom
+
+namespace TauCeti.MonoidAlgebra
+
+open _root_.MonoidAlgebra
+
+section BaseChange
+
+variable {O A H : Type*} [CommRing O] [CommRing A] [Algebra O A] [CommGroup H] [Fintype H]
+  [IsDomain O]
 
 /-- The images in `A[H]` of the character idempotents still evaluate to the Kronecker delta at the
 characters of `H`. -/
@@ -136,7 +147,7 @@ theorem charEval_mapAlgHom_charIdempotent [DecidableEq (H →* Oˣ)] (hH : IsUni
     ((Units.map (algebraMap O A : O →* A)).comp ψ).charEval
         (mapAlgHom H (Algebra.ofId O A) (charIdempotent χ)) =
       if χ = ψ then 1 else 0 := by
-  rw [charEval_mapAlgHom, MonoidHom.charEval_charIdempotent hH]
+  rw [MonoidHom.charEval_mapAlgHom, MonoidHom.charEval_charIdempotent hH]
   split_ifs <;> simp
 
 /-- The joint evaluation `A[H] → ∏_χ A` at the characters `χ : H →* Oˣ` is inverted by
@@ -175,14 +186,14 @@ noncomputable def charEvalPiAlgEquiv (hH : IsUnit (Nat.card H : O)) :
     Function.bijective_iff_has_inverse.2
       ⟨fun f ↦ ∑ χ, f χ • mapAlgHom H (Algebra.ofId O A) (charIdempotent χ),
         fun x ↦ by
-          simp_rw [AlgHom.pi_apply, ← mul_mapAlgHom_charIdempotent, ← Finset.mul_sum,
+          simp_rw [AlgHom.pi_apply, ← MonoidHom.mul_mapAlgHom_charIdempotent, ← Finset.mul_sum,
             sum_mapAlgHom_charIdempotent hH, mul_one],
         fun f ↦ funext fun ψ ↦ charEval_sum_smul_mapAlgHom_charIdempotent hH f ψ⟩
 
 /-- The `χ`-coordinate of `charEvalPiAlgEquiv` is evaluation at `χ`. -/
 @[simp]
-theorem charEvalPiAlgEquiv_apply (hH : IsUnit (Nat.card H : O)) (x : _root_.MonoidAlgebra A H)
-    (χ : H →* Oˣ) :
+theorem charEvalPiAlgEquiv_apply (hH : IsUnit (Nat.card H : O)) {x : _root_.MonoidAlgebra A H}
+    {χ : H →* Oˣ} :
     charEvalPiAlgEquiv O hH x χ = ((Units.map (algebraMap O A : O →* A)).comp χ).charEval x :=
   (rfl)
 

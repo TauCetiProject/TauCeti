@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.LocalRing
 public import TauCeti.NumberTheory.Padics.AnnularRing.Local
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
+import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
 # The finite factor of the annular coefficient ring
@@ -27,9 +28,9 @@ cases of `p` behave differently:
 
 * At `p = 2`, `Δ = (ℤ/4ℤ)ˣ = {±1}` is a `2`-group and `2` is not a unit of the local ring `H`, so
   `H[Δ]` is local (`TauCeti.AnnularRing.instIsLocalRingMonoidAlgebraTwo`). Its maximal ideal is
-  `(T, U, δ - 1)` with `δ = -1` (`TauCeti.AnnularRing.maximalIdeal_monoidAlgebra_two`): besides the
-  maximal ideal `(T, U)` of `H` it contains `δ - 1`. In particular `0` and `1` are the only
-  idempotents (`TauCeti.AnnularRing.isIdempotentElem_monoidAlgebra_two_iff`): the splitting
+  `(T, U, δ - 1)` with `δ = -1` (`TauCeti.AnnularRing.maximalIdeal_monoidAlgebra_two_eq_span`):
+  besides the maximal ideal `(T, U)` of `H` it contains `δ - 1`. In particular `0` and `1` are the
+  only idempotents (`TauCeti.AnnularRing.isIdempotentElem_monoidAlgebra_two_iff`): the splitting
   idempotents `(1 ± δ) / 2` need `2` inverted, and `H[Δ]` is not `H × H`.
 * At odd `p`, the order `p - 1` of `Δ` is a unit of `ℤ_p`, and `ℤ_p` contains the values of the
   `p - 1` characters `χ : Δ →* ℤ_pˣ`. Their idempotents `(p - 1)⁻¹ ∑_δ χ(δ)⁻¹ δ` are integral and
@@ -83,56 +84,20 @@ instance instIsLocalRingMonoidAlgebraTwo :
 /-- **The maximal ideal of `H[Δ]` at `p = 2`.** For `Δ = (ℤ/4ℤ)ˣ = {±1}` with generator `δ = -1`,
 the maximal ideal of the local ring `H[Δ]` is `(T, U, δ - 1)`: the elements whose augmentation lies
 in the maximal ideal `(T, U)` of `H`. -/
-theorem maximalIdeal_monoidAlgebra_two :
+theorem maximalIdeal_monoidAlgebra_two_eq_span :
     maximalIdeal (_root_.MonoidAlgebra (AnnularRing 2) (ZMod (2 ^ padicUnitsDepth 2))ˣ) =
       Ideal.span
         {algebraMap (AnnularRing 2) (_root_.MonoidAlgebra (AnnularRing 2) _) T,
           algebraMap (AnnularRing 2) (_root_.MonoidAlgebra (AnnularRing 2) _) U,
           single (-1) 1 - 1} := by
-  set R := _root_.MonoidAlgebra (AnnularRing 2) (ZMod (2 ^ padicUnitsDepth 2))ˣ
-  set I : Ideal R := Ideal.span {algebraMap (AnnularRing 2) R T, algebraMap (AnnularRing 2) R U,
-    single (-1) 1 - 1}
-  have := TauCeti.MonoidAlgebra.isLocalHom_augmentation_of_isPGroup (R := AnnularRing 2)
-    not_isUnit_natCast (IsPGroup.of_card (n := 1) natCard_zmodUnits_two)
-  have haug (a : AnnularRing 2) :
-      _root_.MonoidAlgebra.augmentation _ _ (algebraMap (AnnularRing 2) R a) = a := by
-    rw [coe_algebraMap, Function.comp_apply, _root_.MonoidAlgebra.augmentation_single,
-      Algebra.algebraMap_self, RingHom.id_apply]
-  -- Every element differs from the image of its augmentation by a multiple of `δ - 1`.
-  have hδ (x : R) :
-      x - algebraMap (AnnularRing 2) R (_root_.MonoidAlgebra.augmentation _ _ x) ∈ I := by
-    induction x using _root_.MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy =>
-      rw [map_add, map_add, add_sub_add_comm]
-      exact add_mem hx hy
-    | single δ a =>
-      rw [_root_.MonoidAlgebra.augmentation_single, coe_algebraMap, Function.comp_apply,
-        Algebra.algebraMap_self, RingHom.id_apply]
+  have hg : Subgroup.zpowers (-1 : (ZMod (2 ^ padicUnitsDepth 2))ˣ) = ⊤ :=
+    eq_top_iff.2 fun δ _ ↦ by
       rcases eq_one_or_eq_neg_one_of_zmodUnits_two δ with rfl | rfl
-      · simp
-      · have : single (-1 : (ZMod (2 ^ padicUnitsDepth 2))ˣ) a - single 1 a =
-            single 1 a * (single (-1) 1 - 1) := by
-          rw [mul_sub, single_mul_single, one_mul, mul_one, one_def, single_mul_single,
-            one_mul, mul_one]
-        rw [this]
-        exact Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))
-  have hT : T ∈ Ideal.span {(T : AnnularRing 2), U} := Ideal.subset_span (by simp)
-  have hU : U ∈ Ideal.span {(T : AnnularRing 2), U} := Ideal.subset_span (by simp)
-  rw [← maximalIdeal_comap (_root_.MonoidAlgebra.augmentation (AnnularRing 2) _),
-    maximalIdeal_eq_span_T_U]
-  refine le_antisymm (fun x hx ↦ ?_) (Ideal.span_le.2 ?_)
-  · have hmap : Ideal.map (algebraMap (AnnularRing 2) R) (Ideal.span {T, U}) ≤ I := by
-      rw [Ideal.map_span, Set.image_insert_eq, Set.image_singleton]
-      exact Ideal.span_mono (by simp [Set.insert_subset_iff])
-    rw [← sub_add_cancel x (algebraMap (AnnularRing 2) R
-      (_root_.MonoidAlgebra.augmentation _ _ x))]
-    exact add_mem (hδ x) (hmap (Ideal.mem_map_of_mem _ hx))
-  · refine Set.insert_subset_iff.2 ⟨by simpa [haug] using hT, Set.insert_subset_iff.2
-      ⟨by simpa [haug] using hU, Set.singleton_subset_iff.2 ?_⟩⟩
-    rw [SetLike.mem_coe, Ideal.mem_comap, map_sub, map_one,
-      _root_.MonoidAlgebra.augmentation_single, sub_self]
-    exact zero_mem _
+      exacts [one_mem _, Subgroup.mem_zpowers _]
+  rw [TauCeti.MonoidAlgebra.maximalIdeal_eq_map_sup_ker_augmentation, maximalIdeal_eq_span_T_U,
+    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one _ hg, Ideal.map_span,
+    ← Ideal.span_union, Set.image_insert_eq, Set.image_singleton, Set.insert_union,
+    Set.singleton_union]
 
 /-- At `p = 2`, the only idempotents of the group ring `H[Δ]` of `Δ = (ℤ/4ℤ)ˣ` are `0` and `1`:
 the idempotents `(1 ± δ) / 2` that split `H[Δ]` after inverting `2` are not integral. -/

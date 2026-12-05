@@ -126,8 +126,7 @@ theorem isUnit_iff {x : AnnularRing p} : IsUnit x ↔ IsUnit (x.coeff 0) := by
 instance : IsLocalHom (algebraMap ℤ_[p] (AnnularRing p)) :=
   ⟨fun c hc ↦ by simpa using isUnit_iff.1 hc⟩
 
-/-- **The maximal ideal of the annular coefficient ring is `(T, U)`.** It contains `p = TU`, and
-the quotient by it is `𝔽_p`. -/
+/-- **The maximal ideal of the annular coefficient ring is `(T, U)`.** It contains `p = TU`. -/
 theorem maximalIdeal_eq_span_T_U :
     maximalIdeal (AnnularRing p) = Ideal.span {T, U} := by
   refine le_antisymm (fun x hx ↦ ?_) <| Ideal.span_le.2 <|
