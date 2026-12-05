@@ -900,10 +900,8 @@ theorem exists_memLp_four_isNavierStokesMildSolutionAE_of_mul_pow_four_le (hE : 
   have hroot : ENNReal.ofReal T ^ (1 / 4 : ℝ) * Lp.eHomogeneousSobolevNorm
       ((WithLp.complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume u₀) 1 ≤
         ENNReal.ofReal (c * ν ^ (3 / 4 : ℝ)) := by
-    rw [← ENNReal.pow_le_pow_left_iff four_ne_zero, mul_pow, ← ENNReal.rpow_natCast,
-      ← ENNReal.rpow_mul, ← ENNReal.ofReal_pow (by positivity), mul_pow,
-      ← Real.rpow_natCast (ν ^ _), ← Real.rpow_mul hν.le]
-    norm_num [hT]
+    rw [← ENNReal.pow_le_pow_left_iff four_ne_zero, ← ENNReal.ofReal_pow (by positivity)]
+    norm_num [mul_pow, ← ENNReal.rpow_mul_natCast, ← Real.rpow_mul_natCast hν.le, hT]
   have hsmall := hUs.trans hroot
   obtain ⟨u, hu, hmu, hud⟩ := (h hν).1 hU
     (memLp_four_of_eLpNorm_weakFDeriv_ne_top hU (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hsmall))
