@@ -453,10 +453,10 @@ theorem _root_.Bundle.Trivialization.sectionEval_surjective [ContMDiffVectorBund
     rw [τ.contMDiffAt_section_iff (hU y.property)]
     refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
     filter_upwards [τ.open_baseSet.mem_nhds (hU y.property)] with z hz
-    have hh := congrArg Prod.snd (τ.apply_mk_symm hz c)
-    exact hh
-  · erw [sectionEval_apply, ofContMDiff_apply]
-    exact τ.symm_apply_apply_mk (hU hp) v
+    rw [τ.apply_mk_symm hz]
+  · -- `rw` cannot see through the carrier `obj (op U)` to apply `ofContMDiff_apply`.
+    rw [sectionEval_apply]
+    exact (ofContMDiff_apply _ _ _).trans (τ.symm_apply_apply_mk (hU hp) v)
 
 variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
   {V₁ : X → Type v} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)]

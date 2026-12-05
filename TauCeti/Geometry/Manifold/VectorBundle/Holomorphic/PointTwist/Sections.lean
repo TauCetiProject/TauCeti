@@ -155,6 +155,18 @@ theorem pointTwistEvalₗ_comp_pointTwistMulₗ (x : X) :
   ext s
   simp
 
+/-- Away from the twist point, a section of `E` whose product with the canonical section of
+`𝒪(x)` agrees near `z₀` with a section of `E(x)` that is `C^n` at `z₀` is itself `C^n` at `z₀`. -/
+theorem contMDiffAt_of_eventually_pointTwistMul_eq {x z₀ : X} (hz₀ : z₀ ≠ x) {σ : ∀ z, E z}
+    {τ : ∀ z, (pointTwistCore F E x).Fiber z}
+    (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) z₀)
+    (hστ : ∀ᶠ z in 𝓝 z₀, pointTwistMul F E x z (σ z) = τ z) :
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) z₀ := by
+  have : T1Space X := ChartedSpace.t1Space ℂ X
+  refine ((contMDiffAt_pointTwist_section_iff_of_ne hz₀).1 hτ).congr_of_eventuallyEq ?_
+  filter_upwards [hστ, isOpen_compl_singleton.mem_nhds hz₀] with z hz hzx
+  rw [← hz, pointTwistDiv_pointTwistMul hzx]
+
 /-- **Local division by the canonical section.** If a section of `E(x)` is holomorphic at
 `x` and its leading coefficient vanishes, it is the product of a section holomorphic at `x`
 with the canonical section of `𝒪(x)`. The equality holds on the whole underlying section;
@@ -215,11 +227,7 @@ theorem exists_pointTwistMul_eq [CompleteSpace F] (hn : n ≠ 0) {x : X}
   refine ⟨σ, fun z₀ ↦ ?_, hστ⟩
   by_cases hz₀ : z₀ = x
   · exact hz₀ ▸ hσ
-  · have : T1Space X := ChartedSpace.t1Space ℂ X
-    refine ((contMDiffAt_pointTwist_section_iff_of_ne hz₀).1 (hτ z₀)).congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_compl_singleton.mem_nhds hz₀] with z hz
-    exact congrArg (TotalSpace.mk' F z) ((congrArg (pointTwistDiv F E x z)
-      (hστ z)).symm.trans (pointTwistDiv_pointTwistMul hz (σ z))).symm
+  · exact contMDiffAt_of_eventually_pointTwistMul_eq hz₀ (hτ z₀) (.of_forall hστ)
 
 /-- **Exactness at the sections of the point twist.** For `n ≠ 0` and a complete model fibre,
 a `C^n` section of `E(x)` is the product of a section of `E` with the canonical section of `𝒪(x)`

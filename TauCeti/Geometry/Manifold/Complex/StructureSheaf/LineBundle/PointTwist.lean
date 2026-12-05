@@ -60,11 +60,15 @@ def pointTwistInclusion (p : X) : holomorphicSectionSheaf 𝓘(ℂ) F V ⟶
     { toFun s := ofContMDiff (I := 𝓘(ℂ)) (F := F)
         (V := (pointTwistCore F V p).Fiber) (fun y ↦ pointTwistMul F V p y (s y)) (by
         intro y
+        -- The domain is `unop U : Opens (TopCat.of X)`, but the lemma is stated over `Opens X`;
+        -- `erw` matches up to this defeq.
         erw [contMDiffAt_mk_subtype_iff (V := (pointTwistCore F V p).Fiber) _
           (fun z ↦ pointTwistMul F V p z (extendSectionByZero (toFun _ _ _ s) z))
           (fun z ↦ by rw [extendSectionByZero_apply_coe])]
         exact contMDiffAt_pointTwistMul_section
           ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) y))
+      -- `ofContMDiff` lands in sections over `op (unop U)`, only defeq to those over `U`,
+      -- so its value lemma is applied with `erw`.
       map_add' s t := ext fun y ↦ by
         erw [ofContMDiff_apply, add_apply, add_apply, ofContMDiff_apply, ofContMDiff_apply]
         exact map_add _ _ _
@@ -83,6 +87,7 @@ def pointTwistInclusion (p : X) : holomorphicSectionSheaf 𝓘(ℂ) F V ⟶
       toFun 𝓘(ℂ) F (pointTwistCore F V p).Fiber
         ((holomorphicSectionSheaf 𝓘(ℂ) F (pointTwistCore F V p).Fiber).obj.map h
           (ofContMDiff _ _)) y
+    -- `ofContMDiff` produces sections over `op (unop _)`, only defeq to the restriction carrier.
     conv_rhs => erw [map_apply, ofContMDiff_apply]
     erw [ofContMDiff_apply, map_apply]
 
@@ -91,7 +96,17 @@ def pointTwistInclusion (p : X) : holomorphicSectionSheaf 𝓘(ℂ) F V ⟶
 theorem pointTwistInclusion_app_apply (p : X) {U : (Opens X)ᵒᵖ}
     (s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj U) (y : U.unop) :
     (pointTwistInclusion F V p).hom.app U s y = pointTwistMul F V p y (s y) := by
+  -- Unfold the `ModuleCat.ofHom` wrapper; the section lives over `op (unop U)`, hence `erw`.
   erw [pointTwistInclusion, ModuleCat.ofHom_apply, ofContMDiff_apply]
+
+/-- The point-twist inclusion vanishes at the twist point. -/
+theorem pointTwistInclusion_app_apply_self (p : X) {U : (Opens X)ᵒᵖ}
+    (s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj U) (hp : p ∈ U.unop) :
+    (pointTwistInclusion F V p).hom.app U s ⟨p, hp⟩ = 0 := by
+  rw [pointTwistInclusion_app_apply, pointTwistMul_self]
+  -- The two sides index the fibre by points of `Opens X` and `Opens (TopCat.of X)`, so the
+  -- zero-application lemma is closed up to this defeq by `exact` rather than `rw`.
+  exact _root_.zero_apply _
 
 /-- The point-twist inclusion is injective on sections over every open set. -/
 theorem pointTwistInclusion_app_injective (p : X) (U : Opens X) :
@@ -121,7 +136,6 @@ theorem exists_pointTwistInclusion_app_eq (p : X) (U : Opens X)
     ∃ s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op U),
       (pointTwistInclusion F V p).hom.app (op U) s = t := by
   classical
-  have : T1Space X := ChartedSpace.t1Space ℂ X
   let τ := extendSectionByZero (toFun 𝓘(ℂ) F (pointTwistCore F V p).Fiber t)
   have hτ (y : U) := (contMDiff_mk_iff_extendSection _).1 (contMDiff t) y
   obtain ⟨σ, hσp, hστ⟩ : ∃ σ : ∀ z, V z,
@@ -131,6 +145,7 @@ theorem exists_pointTwistInclusion_app_eq (p : X) (U : Opens X)
     by_cases hp : p ∈ U
     · obtain ⟨σ, hσ, hστ⟩ := exists_contMDiffAt_pointTwistMul_eq (by simp : (ω : ℕ∞ω) ≠ 0)
         (hτ ⟨p, hp⟩) (by
+          -- `t` lives over `unop (op U)`, only defeq to the `U` of `extendSectionByZero_of_mem`.
           erw [extendSectionByZero_of_mem _ hp, ht hp]
           exact (pointTwistPoleMul F V p p).map_zero)
       exact ⟨σ, fun _ ↦ hσ, fun z _ ↦ hστ z⟩
@@ -142,12 +157,10 @@ theorem exists_pointTwistInclusion_app_eq (p : X) (U : Opens X)
     rw [contMDiffAt_mk_subtype_iff _ σ (fun _ ↦ rfl)]
     by_cases hzp : (z : X) = p
     · exact hzp ▸ hσp (hzp ▸ z.property)
-    · refine ((contMDiffAt_pointTwist_section_iff_of_ne hzp).1 (hτ z)).congr_of_eventuallyEq ?_
-      filter_upwards [U.isOpen.mem_nhds z.property, isOpen_compl_singleton.mem_nhds hzp]
-        with y hy hyp
-      exact congrArg (TotalSpace.mk' F y) ((congrArg (pointTwistDiv F V p y)
-        (hστ y hy)).symm.trans (pointTwistDiv_pointTwistMul hyp (σ y))).symm
-  · erw [pointTwistInclusion_app_apply, ofContMDiff_apply]
+    · exact contMDiffAt_of_eventually_pointTwistMul_eq hzp (hτ z)
+        (Filter.mem_of_superset (U.isOpen.mem_nhds z.property) hστ)
+  · -- `ofContMDiff` lands in sections over `op U`, only defeq to the carrier used here.
+    erw [pointTwistInclusion_app_apply, ofContMDiff_apply]
     exact (hστ z z.property).trans (extendSectionByZero_apply_coe _ z)
 
 variable (p : X) [∀ U : Opens (TopCat.of X), Decidable (p ∈ U)]
@@ -161,8 +174,7 @@ theorem exact_pointTwistInclusion_evaluation_app (U : Opens X) :
   rw [evaluationToSkyscraper_app_eq_zero_iff]
   exact ⟨exists_pointTwistInclusion_app_eq F V p U t, by
     rintro ⟨s, rfl⟩ hp
-    simp
-    rfl⟩
+    exact pointTwistInclusion_app_apply_self F V p s hp⟩
 
 omit [CompleteSpace F] in
 /-- Multiplication by the canonical section followed by evaluation at its zero is zero. -/
@@ -180,17 +192,49 @@ theorem pointTwistInclusion_comp_evaluation :
   change (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p).hom.app U
     ((pointTwistInclusion F V p).hom.app U s) = 0
   rw [evaluationToSkyscraper_app_eq_zero_iff]
-  intro hp
-  erw [pointTwistInclusion_app_apply]
-  erw [pointTwistMul_self]
-  rfl
+  exact pointTwistInclusion_app_apply_self F V p s
 
 /-- The point-twist complex `𝒪(V) → 𝒪(V(p)) → V(p)_p`, with skyscraper last term. -/
-@[expose, simps]
 def pointTwistSequence : ShortComplex (TopCat.Sheaf (ModuleCat ℂ) (TopCat.of X)) :=
   ShortComplex.mk (pointTwistInclusion F V p)
     (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p)
     (pointTwistInclusion_comp_evaluation F V p)
+
+omit [CompleteSpace F] in
+/-- The sections of `V` form the first object of the point-twist complex. -/
+@[simp]
+theorem pointTwistSequence_X₁ :
+    (pointTwistSequence F V p).X₁ = holomorphicSectionSheaf 𝓘(ℂ) F V := (rfl)
+
+omit [CompleteSpace F] in
+/-- The sections of `V(p)` form the middle object of the point-twist complex. -/
+@[simp]
+theorem pointTwistSequence_X₂ :
+    (pointTwistSequence F V p).X₂ = holomorphicSectionSheaf 𝓘(ℂ) F (pointTwistCore F V p).Fiber :=
+  (rfl)
+
+omit [CompleteSpace F] in
+/-- The fibre skyscraper of `V(p)` at `p` is the last object of the point-twist complex. -/
+@[simp]
+theorem pointTwistSequence_X₃ : (pointTwistSequence F V p).X₃ =
+    skyscraperSheaf (X := TopCat.of X) p (ModuleCat.of ℂ ((pointTwistCore F V p).Fiber p)) :=
+  (rfl)
+
+-- Transport along the object equations keeps these arrow lemmas usable without exposing the def.
+omit [CompleteSpace F] in
+/-- The first arrow of the point-twist complex is multiplication by the canonical section. -/
+@[simp]
+theorem pointTwistSequence_f : (pointTwistSequence F V p).f =
+    eqToHom (pointTwistSequence_X₁ F V p) ≫ pointTwistInclusion F V p ≫
+      eqToHom (pointTwistSequence_X₂ F V p).symm := (rfl)
+
+omit [CompleteSpace F] in
+/-- The second arrow of the point-twist complex is evaluation at the twist point. -/
+@[simp]
+theorem pointTwistSequence_g : (pointTwistSequence F V p).g =
+    eqToHom (pointTwistSequence_X₂ F V p) ≫
+      evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p ≫
+      eqToHom (pointTwistSequence_X₃ F V p).symm := (rfl)
 
 omit [CompleteSpace F] in
 /-- The objects and maps of the point-twist sequence. -/
@@ -202,6 +246,7 @@ theorem pointTwistSequence_def : pointTwistSequence F V p =
 /-- **The point-twist short exact sequence** for a holomorphic vector bundle on a Riemann
 surface: its quotient is the fibre skyscraper of the twisted bundle at the twist point. -/
 theorem pointTwistSequence_shortExact : (pointTwistSequence F V p).ShortExact := by
+  -- The definition is not exposed: unfold it so instance search finds `Mono` of the first arrow.
   rw [pointTwistSequence_def]
   let f := pointTwistInclusion F V p
   have hk : IsLimit (KernelFork.ofι f (pointTwistInclusion_comp_evaluation F V p)) := by
