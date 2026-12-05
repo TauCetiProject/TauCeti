@@ -53,12 +53,6 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "R" => ZMod (p ^ 2)
 
-/-- `ℤ/p²ℤ` has length `2` over itself. -/
-private theorem length_self_zmod_prime_sq : Module.length R R = 2 :=
-  length_self_eq_two_of_maximalIdeal_eq_span (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (ZMod.natCast_mul_self_eq_zero p)
-    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
-
 /-- `mod (ℤ/p²ℤ)` is Krull-Schmidt. -/
 example : IsKrullSchmidt (FGModuleCat.{0} R) := inferInstance
 
@@ -70,7 +64,7 @@ example (M : FGModuleCat.{0} R) :
 
 /-- The two indecomposables `ℤ/p²ℤ` and `ℤ/pℤ` of `mod (ℤ/p²ℤ)` have lengths `2` and `1`. -/
 example : Module.length R R = 2 ∧ Module.length R (residueFG R).obj = 1 :=
-  ⟨length_self_zmod_prime_sq p, Ideal.length_quotient_eq_one _⟩
+  ⟨ZMod.length_self_prime_sq p, Ideal.length_quotient_eq_one _⟩
 
 /-- The decompositions `ℤ/pℤ ⊞ ℤ/p²ℤ` and `ℤ/p²ℤ ⊞ ℤ/p²ℤ` are not isomorphic: their lengths are
 `1 + 2` and `2 + 2`. -/
@@ -78,7 +72,7 @@ example : IsEmpty (residueFG R ⊞ FGModuleCat.of R R ≅ FGModuleCat.of R R ⊞
   refine ⟨fun e ↦ ?_⟩
   have h := (FGModuleCat.isoToLinearEquiv ((FGModuleCat.biprodIsoProd _ _).symm ≪≫ e ≪≫
     FGModuleCat.biprodIsoProd _ _)).length_eq
-  have h2 := length_self_zmod_prime_sq p
+  have h2 := ZMod.length_self_prime_sq p
   rw [Module.length_prod, Module.length_prod, Ideal.length_quotient_eq_one] at h
   simp only [FGModuleCat.of_carrier, h2] at h
   norm_num at h
