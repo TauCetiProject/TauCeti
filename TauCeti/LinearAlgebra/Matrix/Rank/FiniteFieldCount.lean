@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.LinearAlgebra.LinearMap.RankCount
 import TauCeti.LinearAlgebra.Matrix.Rank
 
