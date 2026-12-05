@@ -34,9 +34,6 @@ finiteness condition (locally of finite type, respectively of finite presentatio
 
 ## Main results
 
-* `TauCeti.Huber.Pair.comap_quotient_plus`: if `I ⊆ C⁺`, the plus ring of `(C ⧸ I, (C ⧸ I)⁺)`
-  pulls back to `C⁺`. In particular a continuous ring map lifting a morphism into the quotient pair
-  along a square-zero ideal is a morphism of Huber pairs (`Pair.Hom.liftQuotient`).
 * `TauCeti.Huber.Pair.Hom.isFormallyEtale_iff_isFormallyUnramified_and_isFormallySmooth`: étale
   is smooth and unramified.
 * `TauCeti.Huber.Pair.Hom.isFormallyEtale_id` and the composition lemmas
@@ -65,92 +62,6 @@ public section
 namespace TauCeti.Huber.Pair
 
 universe u v
-
-section QuotientPlus
-
-variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
-
-/-- If `I ⊆ C⁺`, an element of `C` lies in `C⁺` exactly when its image lies in the plus ring of the
-quotient pair `(C ⧸ I, (C ⧸ I)⁺)`. This applies to every ideal of square zero
-(`Pair.coe_subset_plus_of_sq_eq_bot`). -/
-theorem comap_quotient_plus (U : Pair C) {I : Ideal C} (hI : (I : Set C) ⊆ U.plus) :
-    (U.quotient I).plus.comap (Ideal.Quotient.mk I) = U.plus := by
-  ext x
-  refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa using (quotientHom U I).map_mem_plus x hx⟩
-  rcases subsingleton_or_nontrivial (C ⧸ I) with hC | hC
-  · -- `I = ⊤`, so `C⁺ = C`
-    exact hI (Ideal.Quotient.subsingleton_iff.mp hC ▸ Submodule.mem_top)
-  rw [Subring.mem_comap, quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
-  have := U.isRingOfIntegralElements.isIntegrallyClosedIn
-  refine Subring.isIntegrallyClosedIn_iff.mp this ?_
-  -- lift a monic equation `p(mk x) = 0` over the image of `C⁺` to a monic `q` over `C⁺`
-  let R' := U.plus.map (Ideal.Quotient.mk I)
-  let ψ : U.plus →+* R' := ((Ideal.Quotient.mk I).comp U.plus.subtype).codRestrict R'
-    fun y ↦ Subring.mem_map.mpr ⟨y, y.property, rfl⟩
-  have hψ : Function.Surjective ψ := by
-    rintro ⟨_, ⟨y, hy, rfl⟩⟩
-    exact ⟨⟨y, hy⟩, rfl⟩
-  have : Nontrivial C := (Ideal.Quotient.mk I).domain_nontrivial
-  obtain ⟨p, hpm, hp⟩ := hx
-  obtain ⟨q, hqp, -, hqm⟩ :=
-    Polynomial.lifts_and_natDegree_eq_and_monic (Polynomial.mem_lifts_of_surjective hψ p) hpm
-  -- `y = q(x)` maps to `p(mk x) = 0`, so it lies in `I ⊆ C⁺`
-  set y := q.eval₂ U.plus.subtype x with hy_def
-  have hmk : Ideal.Quotient.mk I y = 0 := by
-    have hcomp : (algebraMap R' (C ⧸ I)).comp ψ = (Ideal.Quotient.mk I).comp U.plus.subtype :=
-      RingHom.ext fun _ ↦ rfl
-    rw [hy_def, Polynomial.hom_eval₂, ← hcomp, ← Polynomial.eval₂_map, hqp, hp]
-  have hyI : y ∈ U.plus := hI (Ideal.Quotient.eq_zero_iff_mem.mp hmk)
-  have hq0 : q.natDegree ≠ 0 := by
-    intro h0
-    rw [Polynomial.eq_one_of_monic_natDegree_zero hqm h0, Polynomial.eval₂_one] at hy_def
-    rw [hy_def, map_one] at hmk
-    exact one_ne_zero hmk
-  -- so `x` is a root of the monic polynomial `q - q(x)` over `C⁺`
-  refine ⟨q - Polynomial.C ⟨y, hyI⟩, hqm.sub_of_left ?_, ?_⟩
-  · exact (Polynomial.degree_C_le).trans_lt
-      (by rwa [Polynomial.degree_eq_natDegree hqm.ne_zero, Nat.cast_pos, Nat.pos_iff_ne_zero])
-  · rw [Polynomial.eval₂_sub, Polynomial.eval₂_C]
-    exact sub_eq_zero.mpr hy_def.symm
-
-/-- An ideal of square zero consists of nilpotent elements, so it lies in every ring of integral
-elements. -/
-theorem coe_subset_plus_of_sq_eq_bot (U : Pair C) {I : Ideal C} (hI : I ^ 2 = ⊥) :
-    (I : Set C) ⊆ U.plus := fun x hx ↦ by
-  have hx2 : x ^ 2 = 0 := by
-    rw [← Ideal.mem_bot, ← hI]
-    exact Ideal.pow_mem_pow hx 2
-  exact U.isRingOfIntegralElements.mem_of_pow_mem two_pos (hx2 ▸ U.plus.zero_mem)
-
-variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-  {T : Pair B} {U : Pair C} {I : Ideal C}
-
-/-- A continuous ring map `g : B → C` lifting a morphism `b : (B, B⁺) → (C ⧸ I, (C ⧸ I)⁺)` along an
-ideal `I ⊆ C⁺` is a morphism of Huber pairs `(B, B⁺) → (C, C⁺)`: by `Pair.comap_quotient_plus`, it
-carries `B⁺` into `C⁺`. -/
-def Hom.liftQuotient (b : Hom T (U.quotient I)) (hI : (I : Set C) ⊆ U.plus) (g : B →+* C)
-    (hg : Continuous g) (hgb : (Ideal.Quotient.mk I).comp g = b.toRingHom) : Hom T U where
-  toRingHom := g
-  continuous_toRingHom := hg
-  map_mem_plus t ht := by
-    rw [← comap_quotient_plus U hI, Subring.mem_comap, ← RingHom.comp_apply, hgb]
-    exact b.map_mem_plus t ht
-
-/-- The ring map underlying `Pair.Hom.liftQuotient` is the given lift. -/
-@[simp]
-theorem Hom.toRingHom_liftQuotient (b : Hom T (U.quotient I)) (hI : (I : Set C) ⊆ U.plus)
-    (g : B →+* C) (hg : Continuous g) (hgb : (Ideal.Quotient.mk I).comp g = b.toRingHom) :
-    (b.liftQuotient hI g hg hgb).toRingHom = g := (rfl)
-
-/-- The lift `Pair.Hom.liftQuotient` recovers the morphism into the quotient pair. -/
-@[simp]
-theorem Hom.quotientHom_comp_liftQuotient (b : Hom T (U.quotient I))
-    (hI : (I : Set C) ⊆ U.plus) (g : B →+* C) (hg : Continuous g)
-    (hgb : (Ideal.Quotient.mk I).comp g = b.toRingHom) :
-    (quotientHom U I).comp (b.liftQuotient hI g hg hgb) = b :=
-  Hom.ext (by simpa using hgb)
-
-end QuotientPlus
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   {B : Type v} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
@@ -246,13 +157,15 @@ theorem IsFormallyEtale.existsUnique_of_sqZero_quotient (hφ : φ.IsFormallyEtal
 /-- **Formally étale is formally unramified and formally smooth.** -/
 theorem isFormallyEtale_iff_isFormallyUnramified_and_isFormallySmooth :
     φ.IsFormallyEtale ↔ φ.IsFormallyUnramified ∧ φ.IsFormallySmooth := by
-  refine ⟨fun h ↦ ⟨fun C _ _ _ _ _ _ _ U I hIc hI g₁ g₂ h₁ h₂ ↦ ?_,
-    fun C _ _ _ _ _ _ _ U I hIc hI a b hab ↦ (h C U I hIc hI a b hab).exists⟩,
-    fun ⟨hu, hs⟩ C _ _ _ _ _ _ _ U I hIc hI a b hab ↦ ?_⟩
-  · exact (h C U I hIc hI (g₁.comp φ) ((quotientHom U I).comp g₁)
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hu, hs⟩ ↦ ?_⟩
+  · intro C _ _ _ _ _ _ _ U I hIc hI g₁ g₂ h₁ h₂
+    exact (h.existsUnique_of_sqZero_quotient hIc hI (g₁.comp φ) ((quotientHom U I).comp g₁)
       (by rw [comp_assoc])).unique ⟨rfl, rfl⟩ ⟨h₁.symm, h₂.symm⟩
-  · obtain ⟨g, hg⟩ := hs C U I hIc hI a b hab
-    exact ⟨g, hg, fun g' hg' ↦ hu C U I hIc hI g' g (hg'.1.trans hg.1.symm)
+  · intro C _ _ _ _ _ _ _ U I hIc hI a b hab
+    exact (h.existsUnique_of_sqZero_quotient hIc hI a b hab).exists
+  · intro C _ _ _ _ _ _ _ U I hIc hI a b hab
+    obtain ⟨g, hg⟩ := hs.exists_of_sqZero_quotient hIc hI a b hab
+    exact ⟨g, hg, fun g' hg' ↦ hu.eq_of_sqZero_quotient hIc hI (hg'.1.trans hg.1.symm)
       (hg'.2.trans hg.2.symm)⟩
 
 /-- A formally étale morphism is formally unramified. -/
@@ -264,16 +177,17 @@ theorem IsFormallyEtale.isFormallyUnramified (hφ : φ.IsFormallyEtale) :
 theorem IsFormallyEtale.isFormallySmooth (hφ : φ.IsFormallyEtale) : φ.IsFormallySmooth :=
   (isFormallyEtale_iff_isFormallyUnramified_and_isFormallySmooth.mp hφ).2
 
-/-- **The identity is formally étale**: the unique lift of `b` is `b` itself, read through `a`. -/
-theorem isFormallyEtale_id (T : Pair B) : (Hom.id T).IsFormallyEtale :=
-  fun _ _ _ _ _ _ _ _ _ _ _ _ a b hab ↦ ⟨a, ⟨comp_id a, by simpa using hab.symm⟩,
-    fun g hg ↦ by simpa using hg.1⟩
+/-- **The identity of a Huber pair is formally étale**: the unique lift is `a` itself. -/
+theorem isFormallyEtale_id (T : Pair B) : (Hom.id T).IsFormallyEtale := by
+  intro C _ _ _ _ _ _ _ U I _ _ a b hab
+  exact ⟨a, ⟨comp_id a, by simpa using hab.symm⟩, fun g hg ↦ by simpa using hg.1⟩
 
 /-- **Surjective morphisms are formally unramified**: a morphism out of `(B, B⁺)` is determined by
 its composite with a surjection onto `B`. -/
 theorem isFormallyUnramified_of_surjective (hφ : Function.Surjective φ.toRingHom) :
-    φ.IsFormallyUnramified := fun _ _ _ _ _ _ _ _ _ _ _ _ g₁ g₂ h₁ _ ↦
-  Hom.ext <| (RingHom.cancel_right hφ).mp (by simpa using congrArg Hom.toRingHom h₁)
+    φ.IsFormallyUnramified := by
+  intro C _ _ _ _ _ _ _ U I _ _ g₁ g₂ h₁ _
+  exact Hom.ext <| (RingHom.cancel_right hφ).mp (by simpa using congrArg Hom.toRingHom h₁)
 
 /-- The quotient map of a Huber pair is formally unramified. -/
 theorem isFormallyUnramified_quotientHom (J : Ideal B) : (quotientHom T J).IsFormallyUnramified :=
@@ -288,17 +202,20 @@ variable {D : Type v} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D] [I
 
 /-- **Composites of formally unramified morphisms are formally unramified.** -/
 theorem IsFormallyUnramified.comp (hψ : ψ.IsFormallyUnramified) (hφ : φ.IsFormallyUnramified) :
-    (ψ.comp φ).IsFormallyUnramified := fun C _ _ _ _ _ _ _ U I hIc hI g₁ g₂ h₁ h₂ ↦ by
-  refine hψ C U I hIc hI g₁ g₂ (hφ C U I hIc hI _ _ ?_ ?_) h₂
+    (ψ.comp φ).IsFormallyUnramified := by
+  intro C _ _ _ _ _ _ _ U I hIc hI g₁ g₂ h₁ h₂
+  refine hψ.eq_of_sqZero_quotient hIc hI (hφ.eq_of_sqZero_quotient hIc hI ?_ ?_) h₂
   · simpa only [comp_assoc] using h₁
   · simp only [← comp_assoc, h₂]
 
 /-- **Composites of formally smooth morphisms are formally smooth**: lift first along `φ`, then
 along `ψ`. -/
 theorem IsFormallySmooth.comp (hψ : ψ.IsFormallySmooth) (hφ : φ.IsFormallySmooth) :
-    (ψ.comp φ).IsFormallySmooth := fun C _ _ _ _ _ _ _ U I hIc hI a b hab ↦ by
-  obtain ⟨g, hgφ, hgb⟩ := hφ C U I hIc hI a (b.comp ψ) (by rw [comp_assoc, hab])
-  obtain ⟨h, hhψ, hhb⟩ := hψ C U I hIc hI g b hgb.symm
+    (ψ.comp φ).IsFormallySmooth := by
+  intro C _ _ _ _ _ _ _ U I hIc hI a b hab
+  obtain ⟨g, hgφ, hgb⟩ :=
+    hφ.exists_of_sqZero_quotient hIc hI a (b.comp ψ) (by rw [comp_assoc, hab])
+  obtain ⟨h, hhψ, hhb⟩ := hψ.exists_of_sqZero_quotient hIc hI g b hgb.symm
   exact ⟨h, by rw [← comp_assoc, hhψ, hgφ], hhb⟩
 
 /-- **Composites of formally étale morphisms are formally étale.** -/
@@ -310,16 +227,19 @@ theorem IsFormallyEtale.comp (hψ : ψ.IsFormallyEtale) (hφ : φ.IsFormallyEtal
 
 /-- If `ψ ∘ φ` is formally unramified, so is `ψ`. -/
 theorem IsFormallyUnramified.of_comp (h : (ψ.comp φ).IsFormallyUnramified) :
-    ψ.IsFormallyUnramified := fun C _ _ _ _ _ _ _ U I hIc hI g₁ g₂ h₁ h₂ ↦
-  h C U I hIc hI g₁ g₂ (by simp only [← comp_assoc, h₁]) h₂
+    ψ.IsFormallyUnramified := by
+  intro C _ _ _ _ _ _ _ U I hIc hI g₁ g₂ h₁ h₂
+  exact h.eq_of_sqZero_quotient hIc hI (by simp only [← comp_assoc, h₁]) h₂
 
 /-- If `ψ ∘ φ` is formally étale and `φ` is formally unramified, then `ψ` is formally étale: the
 lift along `ψ ∘ φ` of `a ∘ φ` is a lift of `a` along `ψ`, because two morphisms out of `(B, B⁺)`
 agreeing on `(A, A⁺)` and modulo `I` agree. -/
 theorem IsFormallyEtale.of_comp (h : (ψ.comp φ).IsFormallyEtale) (hφ : φ.IsFormallyUnramified) :
-    ψ.IsFormallyEtale := fun C _ _ _ _ _ _ _ U I hIc hI a b hab ↦ by
-  obtain ⟨g, ⟨hgφ, hgb⟩, hg⟩ := h C U I hIc hI (a.comp φ) b (by rw [← comp_assoc, hab, comp_assoc])
-  have hgψ : g.comp ψ = a := hφ C U I hIc hI _ _ (by rw [comp_assoc, hgφ])
+    ψ.IsFormallyEtale := by
+  intro C _ _ _ _ _ _ _ U I hIc hI a b hab
+  obtain ⟨g, ⟨hgφ, hgb⟩, hg⟩ := h.existsUnique_of_sqZero_quotient hIc hI (a.comp φ) b
+    (by rw [← comp_assoc, hab, comp_assoc])
+  have hgψ : g.comp ψ = a := hφ.eq_of_sqZero_quotient hIc hI (by rw [comp_assoc, hgφ])
     (by rw [← comp_assoc, hgb, hab])
   exact ⟨g, ⟨hgψ, hgb⟩, fun g' hg' ↦ hg g' ⟨by rw [← comp_assoc, hg'.1], hg'.2⟩⟩
 
@@ -327,8 +247,9 @@ end Comp
 
 /-- **Finite étale morphisms of Huber pairs are formally étale**
 (`Pair.Hom.IsFiniteEtale.existsUnique_of_sqZero_quotient`). -/
-theorem IsFiniteEtale.isFormallyEtale (hφ : φ.IsFiniteEtale) : φ.IsFormallyEtale :=
-  fun _ _ _ _ _ _ _ _ _ _ _ hI a b hab ↦ hφ.existsUnique_of_sqZero_quotient hI a b hab
+theorem IsFiniteEtale.isFormallyEtale (hφ : φ.IsFiniteEtale) : φ.IsFormallyEtale := by
+  intro C _ _ _ _ _ _ _ U I _ hI a b hab
+  exact hφ.existsUnique_of_sqZero_quotient hI a b hab
 
 section Quotient
 
@@ -348,10 +269,11 @@ theorem not_isFormallySmooth_quotientHom (S : Pair R) {J : Ideal R} (hJ : J ^ 2 
       intro x hx
       rw [← SetLike.mem_coe, Ideal.coe_closure]
       exact subset_closure hx)
-  obtain ⟨g, hg, -⟩ := h R S J.closure (by rw [Ideal.coe_closure]; exact isClosed_closure)
-    (Ideal.closure_pow_eq_bot hJ) (Hom.id S) b (by rw [quotientLift_comp_quotientHom, comp_id])
+  obtain ⟨g, hg, -⟩ := h.exists_of_sqZero_quotient
+    (by rw [Ideal.coe_closure]; exact isClosed_closure) (Ideal.closure_pow_eq_bot hJ) (Hom.id S) b
+    (by rw [quotientLift_comp_quotientHom, comp_id])
   refine hJ0 (eq_bot_iff.mpr fun x hx ↦ ?_)
-  have hx' := congrArg (fun f : Hom S S ↦ f.toRingHom x) hg
+  have hx' := Hom.congr_apply hg x
   simp only [toRingHom_comp, RingHom.comp_apply, toRingHom_quotientHom, toRingHom_id,
     RingHom.id_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero] at hx'
   exact Ideal.mem_bot.mpr hx'.symm
@@ -393,42 +315,44 @@ private def ofDiscreteQuotient {E : Type*} [CommRing E] [TopologicalSpace E] [Di
 private theorem isFormallyUnramified_ofDiscrete_algebraMap_iff [Algebra A B] :
     (Hom.ofDiscrete (algebraMap A B)).IsFormallyUnramified ↔ Algebra.FormallyUnramified A B := by
   rw [Algebra.FormallyUnramified.iff_comp_injective]
-  refine ⟨fun h E _ _ I hI f₁ f₂ hf ↦ ?_, fun h C _ _ _ _ _ _ _ U I _ hI g₁ g₂ h₁ h₂ ↦ ?_⟩
+  refine ⟨fun h E _ _ I hI f₁ f₂ hf ↦ ?_, fun h ↦ ?_⟩
   · -- a square-zero thickening of rings is a test object once given the discrete topology
     let _ : UniformSpace E := ⊥
-    have := h E (discrete E) I (isClosed_discrete _) hI (Hom.ofDiscrete f₁.toRingHom)
-      (Hom.ofDiscrete f₂.toRingHom) (Hom.ext (by ext; simp))
-      (Hom.ext (RingHom.ext fun b ↦ by simpa using AlgHom.congr_fun hf b))
-    exact AlgHom.ext fun b ↦ by simpa using congrArg (fun g ↦ Hom.toRingHom g b) this
-  · let _ := (g₁.toRingHom.comp (algebraMap A B)).toAlgebra
+    have := h.eq_of_sqZero_quotient (U := discrete E) (isClosed_discrete _) hI
+      (g₁ := Hom.ofDiscrete f₁.toRingHom) (g₂ := Hom.ofDiscrete f₂.toRingHom)
+      (Hom.ext (by ext; simp)) (Hom.ext (RingHom.ext fun b ↦ by simpa using AlgHom.congr_fun hf b))
+    exact AlgHom.ext fun b ↦ by simpa using Hom.congr_apply this b
+  · intro C _ _ _ _ _ _ _ U I _ hI g₁ g₂ h₁ h₂
+    let _ := (g₁.toRingHom.comp (algebraMap A B)).toAlgebra
     have hg (x : A) : g₂.toRingHom (algebraMap A B x) = algebraMap A C x := by
       rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-      simpa using (RingHom.congr_fun (congrArg Hom.toRingHom h₁) x).symm
+      simpa using (Hom.congr_apply h₁ x).symm
     have := h I hI (a₁ := { toRingHom := g₁.toRingHom, commutes' := fun _ ↦ rfl })
       (a₂ := { toRingHom := g₂.toRingHom, commutes' := hg })
-      (AlgHom.ext fun b ↦ by simpa using RingHom.congr_fun (congrArg Hom.toRingHom h₂) b)
+      (AlgHom.ext fun b ↦ by simpa using Hom.congr_apply h₂ b)
     exact Hom.ext (RingHom.ext fun b ↦ AlgHom.congr_fun this b)
 
 /-- On discrete Huber pairs, formal smoothness is Mathlib's `Algebra.FormallySmooth`. -/
 private theorem isFormallySmooth_ofDiscrete_algebraMap_iff [Algebra A B] :
     (Hom.ofDiscrete (algebraMap A B)).IsFormallySmooth ↔ Algebra.FormallySmooth A B := by
   rw [Algebra.FormallySmooth.iff_comp_surjective]
-  refine ⟨fun h E _ _ I hI f ↦ ?_, fun h C _ _ _ _ _ _ _ U I _ hI a b hab ↦ ?_⟩
+  refine ⟨fun h E _ _ I hI f ↦ ?_, fun h ↦ ?_⟩
   · -- a square-zero thickening of rings is a test object once given the discrete topology
     let _ : UniformSpace E := ⊥
-    obtain ⟨g, hgφ, hgb⟩ := h E (discrete E) I (isClosed_discrete _) hI
+    obtain ⟨g, hgφ, hgb⟩ := h.exists_of_sqZero_quotient (U := discrete E) (isClosed_discrete _) hI
       (Hom.ofDiscrete (algebraMap A E)) (ofDiscreteQuotient I f.toRingHom)
       (Hom.ext (by ext; simp [ofDiscreteQuotient]))
     have hg (x : A) : g.toRingHom (algebraMap A B x) = algebraMap A E x := by
-      simpa using RingHom.congr_fun (congrArg Hom.toRingHom hgφ) x
+      simpa using Hom.congr_apply hgφ x
     refine ⟨{ toRingHom := g.toRingHom, commutes' := hg }, AlgHom.ext fun x ↦ ?_⟩
-    simpa [ofDiscreteQuotient] using RingHom.congr_fun (congrArg Hom.toRingHom hgb) x
+    simpa [ofDiscreteQuotient] using Hom.congr_apply hgb x
   · -- lift algebraically, then upgrade the lift to a morphism of Huber pairs
+    intro C _ _ _ _ _ _ _ U I _ hI a b hab
     let _ := a.toRingHom.toAlgebra
     have hf (x : A) : b.toRingHom (algebraMap A B x) = algebraMap A (C ⧸ I) x := by
       rw [IsScalarTower.algebraMap_apply A C (C ⧸ I), Ideal.Quotient.algebraMap_eq,
         RingHom.algebraMap_toAlgebra]
-      simpa using RingHom.congr_fun (congrArg Hom.toRingHom hab) x
+      simpa using Hom.congr_apply hab x
     obtain ⟨g, hg⟩ := h I hI { toRingHom := b.toRingHom, commutes' := hf }
     refine ⟨b.liftQuotient (coe_subset_plus_of_sq_eq_bot U hI) g.toRingHom
       continuous_of_discreteTopology (RingHom.ext fun x ↦ by simpa using AlgHom.congr_fun hg x),
