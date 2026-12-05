@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
@@ -277,6 +278,65 @@ private theorem fderiv_comp_eq
       ((Omega.isOpen.prod isOpen_univ).mem_nhds ⟨hy, trivial⟩)).hasFDerivAt
   exact (hA.comp y ((hasFDerivAt_id y).prodMk hv)).fderiv
 
+/-- Along the graph of a Lipschitz `v`, the derivatives of the entries of `A` are Hölder:
+`y ↦ DA(y, v(y))` is `α`-Hölder on `S` when `DA` is `α`-Hölder on a set `T` containing
+`(y, v(y))` for every `y ∈ S`. -/
+private theorem holderOnWith_fderiv_apply_graph {S : Set E} {T : Set (E × ℝ)} {K Kv : ℝ≥0}
+    {v : E → ℝ} (hST : MapsTo (fun y => (y, v y)) S T) (hvL : LipschitzOnWith Kv v S) (i j)
+    (hdA : HolderOnWith K α (fderiv ℝ fun p : E × ℝ => A p.1 p.2 i j) T) :
+    HolderOnWith (K * max 1 Kv ^ (α : ℝ)) α
+      (fun y => fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, v y)) S := by
+  have h := hdA.comp (LipschitzWith.id.lipschitzOnWith.prodMk hvL).holderOnWith hST
+  rw [mul_one] at h
+  exact h
+
+/-- **The frozen coefficient is `C^{1,α}`, with constants.** Let `S ⊆ Ω` and let `v` be
+`K_v`-Lipschitz on `S`, with derivative `⟪g(y), ·⟫` at each `y ∈ S` for a field `g` that is
+`α`-Hölder on `S` with constant `K_g` and bounded there by `M_g`. If the derivatives of the
+entries of `A` are `α`-Hölder with constant `K` on a set `T` containing `(y, v(y))` for every
+`y ∈ S`, and bounded by `M_a` at these points, then the derivative of each entry of
+`x ↦ A(x, v(x))` is `α`-Hölder on `S` with constant `M_a K_g + max(1, M_g) K max(1, K_v)^α` and
+bounded there by `M_a max(1, M_g)`. -/
+theorem holderOnWith_fderiv_comp_and_norm_fderiv_comp_le
+    (hAC : ∀ i j, ContDiffOn ℝ 1 (fun p : E × ℝ => A p.1 p.2 i j) ((Omega : Set E) ×ˢ univ))
+    {S : Set E} (hSΩ : S ⊆ Omega) {T : Set (E × ℝ)} {K Kv Kg Ma Mg : ℝ≥0}
+    (hdA : ∀ i j, HolderOnWith K α (fderiv ℝ fun p : E × ℝ => A p.1 p.2 i j) T)
+    {v : E → ℝ} {g : E → E} (hST : MapsTo (fun y => (y, v y)) S T)
+    (hdAM : ∀ i j, ∀ y ∈ S, ‖fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, v y)‖ ≤ Ma)
+    (hvL : LipschitzOnWith Kv v S) (hder : ∀ y ∈ S, HasFDerivAt v (innerSL ℝ (g y)) y)
+    (hg : HolderOnWith Kg α g S) (hgM : ∀ y ∈ S, ‖g y‖ ≤ Mg) (i j) :
+    HolderOnWith (Ma * Kg + max 1 Mg * (K * max 1 Kv ^ (α : ℝ))) α
+        (fderiv ℝ fun x => A x (v x) i j) S ∧
+      ∀ y ∈ S, ‖fderiv ℝ (fun x => A x (v x) i j) y‖ ≤ Ma * max 1 Mg := by
+  -- `y ↦ (id, Dv(y))` is `α`-Hölder on `S` with constant `K_g` and bounded by `max(1, M_g)`.
+  have hDv : HolderOnWith Kg α
+      (fun y => (ContinuousLinearMap.id ℝ E).prod (innerSL ℝ (g y))) S := by
+    have h := ((ContinuousLinearMap.prodₗᵢ ℝ :
+        (E →L[ℝ] E) × (E →L[ℝ] ℝ) ≃ₗᵢ[ℝ] E →L[ℝ] E × ℝ).lipschitzWith.comp
+      (LipschitzWith.prodMk_left (ContinuousLinearMap.id ℝ E))).comp_holderOnWith
+        ((innerSL ℝ).lipschitzWith.comp_holderOnWith hg)
+    have hi : ‖(innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)‖₊ ≤ 1 := by
+      rw [← NNReal.coe_le_coe]
+      exact norm_innerSL_le ℝ
+    refine h.mono_const ?_
+    simpa using mul_le_of_le_one_left (zero_le : (0 : ℝ≥0) ≤ Kg) hi
+  have hDvM (y) (hy : y ∈ S) :
+      ‖(ContinuousLinearMap.id ℝ E).prod (innerSL ℝ (g y))‖ ≤ max 1 Mg := by
+    rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def, innerSL_apply_norm]
+    exact max_le_max ContinuousLinearMap.norm_id_le (hgM y hy)
+  have hcomp := (ContinuousLinearMap.compL ℝ E (E × ℝ) ℝ).holderOnWith_comp₂
+    (holderOnWith_fderiv_apply_graph hST hvL i j (hdA i j)) hDv (hdAM i j) hDvM
+  have heq : EqOn (fderiv ℝ fun x => A x (v x) i j)
+      (fun y => (fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, v y)).comp
+        ((ContinuousLinearMap.id ℝ E).prod (innerSL ℝ (g y)))) S :=
+    fun y hy => fderiv_comp_eq hAC (hSΩ hy) (hder y hy) i j
+  refine ⟨(hcomp.congr fun y hy => (heq hy).symm).mono_const ?_, fun y hy => ?_⟩
+  · exact mul_le_of_le_one_left (by positivity)
+      (by exact_mod_cast ContinuousLinearMap.norm_compL_le ℝ E (E × ℝ) ℝ)
+  · rw [heq hy]
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul (hdAM i j y hy) (hDvM y hy) (norm_nonneg _) Ma.coe_nonneg)
+
 /-- **The frozen coefficient is `C^{1,α}` on a bounded set.** Let `S ⊆ Ω` be bounded and let `v` be
 Lipschitz on `S`, with derivative `⟪g(y), ·⟫` at each `y ∈ S` for a field `g` that is `α`-Hölder on
 `S`. If the derivatives of the entries of `A` are `α`-Hölder on a set `T` containing `(y, v(y))` for
@@ -289,23 +349,19 @@ theorem exists_holderOnWith_fderiv_comp
     {v : E → ℝ} {g : E → E} (hST : MapsTo (fun y => (y, v y)) S T) (hvL : LipschitzOnWith Kv v S)
     (hder : ∀ y ∈ S, HasFDerivAt v (innerSL ℝ (g y)) y) (hg : HolderOnWith Kg α g S) :
     ∃ C : ℝ≥0, ∀ i j, HolderOnWith C α (fderiv ℝ fun x => A x (v x) i j) S := by
-  -- `y ↦ DA(y, v(y))` is `α`-Hölder on `S`: `y ↦ (y, v(y))` is Lipschitz from `S` into `T`.
-  have hDA : ∀ i j, HolderOnWith (K * max 1 Kv ^ (α : ℝ)) α
-      (fun y => fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, v y)) S := fun i j => by
-    have h := (hdA i j).comp (LipschitzWith.id.lipschitzOnWith.prodMk hvL).holderOnWith hST
-    rw [mul_one] at h
-    exact h
-  -- `y ↦ (id, Dv(y))` is `α`-Hölder on `S`.
-  have hDv := ((ContinuousLinearMap.prodₗᵢ ℝ :
-      (E →L[ℝ] E) × (E →L[ℝ] ℝ) ≃ₗᵢ[ℝ] E →L[ℝ] E × ℝ).lipschitzWith.comp
-    (LipschitzWith.prodMk_left (ContinuousLinearMap.id ℝ E))).comp_holderOnWith
-      ((innerSL ℝ).lipschitzWith.comp_holderOnWith hg)
-  choose C hC using fun i j => ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded
-    (ContinuousLinearMap.compL ℝ E (E × ℝ) ℝ) hSb (hDA i j) hDv
-  refine ⟨∑ i, ∑ j, C i j, fun i j => ((hC i j).congr fun y hy =>
-      (fderiv_comp_eq hAC (hSΩ hy) (hder y hy) i j).symm).mono_const ?_⟩
-  exact (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
-    (Finset.single_le_sum (f := fun i => ∑ j, C i j) (fun _ _ => zero_le) (Finset.mem_univ i))
+  -- Hölder functions are bounded on the bounded set `S`.
+  choose Ma hMa using fun i j =>
+    ((holderOnWith_fderiv_apply_graph hST hvL i j (hdA i j)).isBounded_image
+      hSb).exists_nnreal_forall_norm_le
+  obtain ⟨Mg, hMg⟩ := (hg.isBounded_image hSb).exists_nnreal_forall_norm_le
+  have hMa (i j) (y) (hy : y ∈ S) :
+      ‖fderiv ℝ (fun p : E × ℝ => A p.1 p.2 i j) (y, v y)‖ ≤ ∑ i, ∑ j, Ma i j :=
+    (hMa i j y hy).trans (by
+      exact_mod_cast (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
+        (Finset.single_le_sum (f := fun i => ∑ j, Ma i j) (fun _ _ => zero_le)
+          (Finset.mem_univ i)))
+  exact ⟨_, fun i j => (holderOnWith_fderiv_comp_and_norm_fderiv_comp_le hAC hSΩ hdA hST hMa hvL
+    hder hg hMg i j).1⟩
 
 /-- **The frozen coefficient is `C^{1,α}`.** The entries of `x ↦ A(x, ū(x))` are `C¹` on `Ω`, and
 their derivatives are `α`-Hölder near each point of `Ω`. -/
