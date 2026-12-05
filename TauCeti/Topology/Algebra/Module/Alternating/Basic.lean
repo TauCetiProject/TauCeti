@@ -56,6 +56,8 @@ form a complex vector space, and these operations are complex-linear or conjugat
   `pr₁^* ω₁ + pr₂^* ω₂` on a product evaluated on two vectors.
 * `ContinuousAlternatingMap.map_linearDependent`: an alternating map vanishes on linearly
   dependent families.
+* `ContinuousAlternatingMap.apply_update_eq_smul_of_forall_update`: an update scaling identity
+  holding at one slot for all inputs holds at every slot.
 -/
 
 public section
@@ -279,6 +281,33 @@ theorem map_linearDependent {R M N ι : Type*} [Ring R] [IsDomain R] [AddCommGro
     f v = 0 := by
   rw [← coe_toAlternatingMap]
   exact f.toAlternatingMap.map_linearDependent v h
+
+/-- If an alternating map satisfies the update scaling identity
+`ω (Function.update u i₀ (f (u i₀))) = c • ω u` at a single slot `i₀` for every input `u`, then
+the same identity holds at every slot `i`, provided scalar multiplication by `c` commutes with the
+sign action of `ℤˣ`. -/
+theorem apply_update_eq_smul_of_forall_update {R M N ι S : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommGroup N] [Module R N] [TopologicalSpace N]
+    [DecidableEq ι] [SMul S N] [SMulCommClass ℤˣ S N]
+    (ω : M [⋀^ι]→L[R] N) {f : M → M} {c : S} {i₀ : ι}
+    (h0 : ∀ u : ι → M, ω (Function.update u i₀ (f (u i₀))) = c • ω u)
+    (v : ι → M) (i : ι) :
+    ω (Function.update v i (f (v i))) = c • ω v := by
+  rcases eq_or_ne i i₀ with rfl | hi
+  · exact h0 v
+  have hσ : Function.update v i (f (v i)) ∘ Equiv.swap i₀ i =
+      Function.update (v ∘ Equiv.swap i₀ i) i₀ (f ((v ∘ Equiv.swap i₀ i) i₀)) := by
+    rw [Function.update_comp_equiv]
+    simp
+  have h₁ : ω (Function.update v i (f (v i)) ∘ Equiv.swap i₀ i) =
+      -ω (Function.update v i (f (v i))) :=
+    ω.toAlternatingMap.map_swap _ hi.symm
+  have h₂ : ω (v ∘ Equiv.swap i₀ i) = -ω v := ω.toAlternatingMap.map_swap _ hi.symm
+  have hc : c • (-ω v) = -(c • ω v) := by
+    simpa [Units.neg_smul] using (smul_comm (-1 : ℤˣ) c (ω v)).symm
+  rw [hσ, h0, h₂, hc, neg_inj] at h₁
+  exact h₁.symm
 
 end ContinuousAlternatingMap
 

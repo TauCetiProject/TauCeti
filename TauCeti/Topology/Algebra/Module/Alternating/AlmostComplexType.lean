@@ -84,9 +84,17 @@ differential forms on an almost complex manifold.
   `ContinuousAlternatingMap.IsOfType.curryLeftTopological_add_I_smul`: inserting `2 v^(1,0)`,
   respectively `2 v^(0,1)`, in the complex-multilinear extension to the complexification of `V`
   lowers the holomorphic, respectively antiholomorphic, degree by one.
-* `ContinuousAlternatingMap.IsOfType.apply_update_eq_neg_I_smul` and
-  `ContinuousAlternatingMap.IsOfType.map_update_smul_conj`: forms of type `(0,k)` are
-  conjugate-linear in each argument.
+* `ContinuousAlternatingMap.IsOfType.curryLeftTopological_zero_right` and
+  `ContinuousAlternatingMap.IsOfType.curryLeftTopological_zero_left`: inserting any vector into a
+  form of pure type `(n+1,0)` or `(0,n+1)` lowers the degree by one.
+* `ContinuousAlternatingMap.IsOfType.apply_update_eq_I_smul`,
+  `ContinuousAlternatingMap.IsOfType.apply_update_eq_neg_I_smul`,
+  `ContinuousAlternatingMap.IsOfType.map_update_smul_complex`,
+  `ContinuousAlternatingMap.IsOfType.map_update_smul_conj`,
+  `ContinuousAlternatingMap.IsOfType.map_smul_univ_complex` and
+  `ContinuousAlternatingMap.IsOfType.map_smul_univ_conj`: forms of pure type `(k,0)` and
+  `(0,k)` are complex-linear, respectively conjugate-linear, in each argument and in all
+  arguments at once.
 * `ContinuousAlternatingMap.IsOfType.apply_eq_sum_prod_conj_smul` and
   `ContinuousAlternatingMap.IsOfType.eq_zero_of_forall_apply_orderEmbOfFin`: forms of type `(0,k)`
   on `ι → ℂ` are determined by their values on increasing families of coordinate vectors.
@@ -892,51 +900,95 @@ theorem eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
   exact (smul_eq_zero.1 h₂).resolve_left
     (sub_ne_zero.2 (hc _ _ (Finset.mem_antidiagonal.1 hpq)))
 
+/-- For `J² = -1`, a form of type `(k,0)` is complex-linear in each argument for `J`:
+applying `J` to one argument multiplies the value by `I`. -/
+theorem IsOfType.apply_update_eq_I_smul (hJ : ∀ v, J (J v) = -v)
+    {ω : V [⋀^Fin k]→L[ℝ] F} (h : ω.IsOfType J k 0) (v : Fin k → V) (i : Fin k) :
+    ω (update v i (J (v i))) = I • ω v := by
+  have := IsScalarTower.continuousConstSMul ℝ ℂ F
+  obtain _ | n := k
+  · exact i.elim0
+  -- First the first argument: the interior product `ι_u ω + I • ι_{J u} ω` is an eigenvector
+  -- of the derivation with eigenvalue `(n + 2) * I`, which is not a type eigenvalue on
+  -- `n`-forms, so it vanishes.
+  refine ω.apply_update_eq_smul_of_forall_update (i₀ := 0) (fun u ↦ ?_) v i
+  set γ := curryLeftTopological ω (u 0) + I • curryLeftTopological ω (J (u 0))
+  have hγ : J.alternatingDerivation γ = (((n : ℂ) + 2) * I) • γ := by
+    convert ContinuousLinearMap.alternatingDerivation_interior_add_of_eq_smul hJ
+      h.alternatingDerivation_eq (u 0) using 1
+    push_cast
+    module
+  have hγ0 : γ = 0 := eq_zero_of_alternatingDerivation_eq_smul hJ (fun p q hpq heq ↦ by
+    have h₃ : (p : ℂ) = (n + 2 + q : ℕ) := by
+      push_cast
+      linear_combination mul_right_cancel₀ I_ne_zero heq.symm
+    have := Nat.cast_injective h₃
+    omega) hγ
+  have h₄ : ω (Fin.cons (u 0) (Fin.tail u)) = -I • ω (Fin.cons (J (u 0)) (Fin.tail u)) := by
+    simpa [γ, Matrix.vecCons, add_eq_zero_iff_eq_neg] using DFunLike.congr_fun hγ0 (Fin.tail u)
+  rw [Fin.cons_self_tail] at h₄
+  rw [h₄, smul_smul, ← Fin.update_cons_zero (u 0) (Fin.tail u) (J (u 0)), Fin.cons_self_tail]
+  simp
+
 /-- For `J² = -1`, a form of type `(0,k)` is conjugate-linear in each argument for `J`:
 applying `J` to one argument multiplies the value by `-I`. -/
 theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
     {ω : V [⋀^Fin k]→L[ℝ] F} (h : ω.IsOfType J 0 k) (v : Fin k → V) (i : Fin k) :
-    ω (Function.update v i (J (v i))) = -I • ω v := by
+    ω (update v i (J (v i))) = -I • ω v := by
   have := IsScalarTower.continuousConstSMul ℝ ℂ F
   obtain _ | n := k
   · exact i.elim0
   -- First the first argument: the interior product `ι_u ω - I • ι_{J u} ω` is an eigenvector
   -- of the derivation with eigenvalue `-(n + 2) * I`, which is not a type eigenvalue on
   -- `n`-forms, so it vanishes.
-  have hfirst (u : Fin (n + 1) → V) : ω (Function.update u 0 (J (u 0))) = -I • ω u := by
-    set γ := curryLeftTopological ω (u 0) - I • curryLeftTopological ω (J (u 0))
-    have hγ : J.alternatingDerivation γ = (-((n : ℂ) + 2) * I) • γ := by
-      convert ContinuousLinearMap.alternatingDerivation_interior_sub_of_eq_smul hJ
-        h.alternatingDerivation_eq (u 0) using 1
+  refine ω.apply_update_eq_smul_of_forall_update (i₀ := 0) (fun u ↦ ?_) v i
+  set γ := curryLeftTopological ω (u 0) - I • curryLeftTopological ω (J (u 0))
+  have hγ : J.alternatingDerivation γ = (-((n : ℂ) + 2) * I) • γ := by
+    convert ContinuousLinearMap.alternatingDerivation_interior_sub_of_eq_smul hJ
+      h.alternatingDerivation_eq (u 0) using 1
+    push_cast
+    module
+  have hγ0 : γ = 0 := eq_zero_of_alternatingDerivation_eq_smul hJ (fun p q hpq heq ↦ by
+    have h₃ : ((p + n + 2 : ℕ) : ℂ) = (q : ℂ) := by
       push_cast
-      module
-    have hγ0 : γ = 0 := eq_zero_of_alternatingDerivation_eq_smul hJ (fun p q hpq heq ↦ by
-      have h₃ : ((p + n + 2 : ℕ) : ℂ) = (q : ℂ) := by
-        push_cast
-        linear_combination (mul_right_cancel₀ I_ne_zero heq.symm)
-      have := Nat.cast_injective h₃
-      omega) hγ
-    have h₄ : ω (Fin.cons (u 0) (Fin.tail u)) = I • ω (Fin.cons (J (u 0)) (Fin.tail u)) := by
-      simpa [γ, Matrix.vecCons, sub_eq_zero] using DFunLike.congr_fun hγ0 (Fin.tail u)
-    rw [Fin.cons_self_tail] at h₄
-    rw [h₄, smul_smul, ← Fin.update_cons_zero (u 0) (Fin.tail u) (J (u 0)), Fin.cons_self_tail]
-    simp
-  -- The other arguments are moved to the first place by a transposition.
-  set σ := Equiv.swap 0 i
-  have hσ : Function.update v i (J (v i)) ∘ σ = Function.update (v ∘ σ) 0 (J ((v ∘ σ) 0)) := by
-    rw [Function.update_comp_equiv]
-    simp [σ]
-  have h₆ : ω (Function.update v i (J (v i)) ∘ σ) =
-      Equiv.Perm.sign σ • ω (Function.update v i (J (v i))) :=
-    ω.toAlternatingMap.map_perm _ σ
-  have h₇ : ω (v ∘ σ) = Equiv.Perm.sign σ • ω v := ω.toAlternatingMap.map_perm _ σ
-  rw [hσ, hfirst, h₇] at h₆
-  rw [← smul_left_cancel_iff (Equiv.Perm.sign σ), ← h₆, smul_comm]
+      linear_combination (mul_right_cancel₀ I_ne_zero heq.symm)
+    have := Nat.cast_injective h₃
+    omega) hγ
+  have h₄ : ω (Fin.cons (u 0) (Fin.tail u)) = I • ω (Fin.cons (J (u 0)) (Fin.tail u)) := by
+    simpa [γ, Matrix.vecCons, sub_eq_zero] using DFunLike.congr_fun hγ0 (Fin.tail u)
+  rw [Fin.cons_self_tail] at h₄
+  rw [h₄, smul_smul, ← Fin.update_cons_zero (u 0) (Fin.tail u) (J (u 0)), Fin.cons_self_tail]
+  simp
 
 section ComplexSpace
 
 variable {U : Type*} [AddCommGroup U] [Module ℂ U] [Module ℝ U] [IsScalarTower ℝ ℂ U]
   [TopologicalSpace U] [ContinuousConstSMul ℂ U] {ω : U [⋀^Fin k]→L[ℝ] F}
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is
+complex-linear in each argument. -/
+theorem IsOfType.map_update_smul_complex (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (v : Fin k → U) (i : Fin k) (c : ℂ) :
+    ω (Function.update v i (c • v i)) = c • ω v := by
+  have hI : ω (Function.update v i (I • v i)) = I • ω v := by
+    simpa using h.apply_update_eq_I_smul (fun w ↦ by simp [smul_smul]) v i
+  rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
+    ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul c (ω v)]
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is
+complex-linear in all arguments at once. -/
+theorem IsOfType.map_smul_univ_complex (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (c : Fin k → ℂ) (v : Fin k → U) :
+    ω (fun a ↦ c a • v a) = (∏ a, c a) • ω v := by
+  classical
+  have key (s : Finset (Fin k)) :
+      ω (s.piecewise (fun a ↦ c a • v a) v) = (∏ a ∈ s, c a) • ω v := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.piecewise_insert, Finset.prod_insert ha, mul_smul, ← ih,
+        ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul_complex]
+  simpa using key Finset.univ
 
 /-- On a complex vector space, a form of type `(0,k)` for multiplication by `i` is
 conjugate-linear in each argument. -/
@@ -1104,6 +1156,38 @@ theorem IsOfType.curryLeftTopological_add_I_smul (hJ : ∀ v, J (J v) = -v)
   congr 1
   push_cast
   ring
+
+/-- For `J² = -1`, inserting any vector into a form of type `(n+1,0)` gives a form of type
+`(n,0)`. -/
+theorem IsOfType.curryLeftTopological_zero_right (hJ : ∀ v, J (J v) = -v)
+    (h : ω.IsOfType J (n + 1) 0) (v : V) :
+    (ω.curryLeftTopological v).IsOfType J n 0 := by
+  have hJv : ω.curryLeftTopological (J v) = I • ω.curryLeftTopological v := by
+    ext u
+    have hu := h.apply_update_eq_I_smul hJ (Fin.cons v u) 0
+    simp only [Fin.cons_zero, Fin.update_cons_zero] at hu
+    simpa [curryLeftTopological_apply_apply, Matrix.vecCons] using hu
+  have h2 : (2 : ℂ) • ω.curryLeftTopological v =
+      ω.curryLeftTopological v - I • ω.curryLeftTopological (J v) := by
+    rw [hJv, smul_smul, I_mul_I, neg_one_smul, sub_neg_eq_add, two_smul]
+  have hsub := (h.curryLeftTopological_sub_I_smul hJ v).smul (2 : ℂ)⁻¹
+  rwa [← h2, inv_smul_smul₀ two_ne_zero] at hsub
+
+/-- For `J² = -1`, inserting any vector into a form of type `(0,n+1)` gives a form of type
+`(0,n)`. -/
+theorem IsOfType.curryLeftTopological_zero_left (hJ : ∀ v, J (J v) = -v)
+    (h : ω.IsOfType J 0 (n + 1)) (v : V) :
+    (ω.curryLeftTopological v).IsOfType J 0 n := by
+  have hJv : ω.curryLeftTopological (J v) = -I • ω.curryLeftTopological v := by
+    ext u
+    have hu := h.apply_update_eq_neg_I_smul hJ (Fin.cons v u) 0
+    simp only [Fin.cons_zero, Fin.update_cons_zero] at hu
+    simpa [curryLeftTopological_apply_apply, Matrix.vecCons] using hu
+  have h2 : (2 : ℂ) • ω.curryLeftTopological v =
+      ω.curryLeftTopological v + I • ω.curryLeftTopological (J v) := by
+    rw [hJv, smul_smul, mul_neg, I_mul_I, neg_neg, one_smul, two_smul]
+  have hadd := (h.curryLeftTopological_add_I_smul hJ v).smul (2 : ℂ)⁻¹
+  rwa [← h2, inv_smul_smul₀ two_ne_zero] at hadd
 
 end Contraction
 
