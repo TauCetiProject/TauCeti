@@ -16,11 +16,13 @@ public import Mathlib.LinearAlgebra.Complex.Orientation
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
-# The pairing of a closed current with a taming form over a σ-compact preconnected surface
+# The fibre flux of a closed current and its pairing with a taming form
 
 Let `M` be a σ-compact preconnected oriented surface, for example an embedded pseudoholomorphic
 curve `C`, and let `M × ℂ` be a tubular neighbourhood of it with trivial normal line, oriented as
@@ -34,16 +36,25 @@ two-form `T` on `M × ℂ` has a **fibre flux** through each normal fibre `{x} �
 Seiberg–Witten solutions concentrating along `C`, the role of `T` is played by the dilated cutoff
 curvature current, whose mass is controlled by its pairing with a taming form `Ω = K π^*β + dη`,
 where `β` is an area form on the curve and `π : M × ℂ → M` the projection. The results here apply
-to that current once it is identified with a smooth compactly supported closed two-form with
-constant fibre flux `m`; that identification is not done here. For such a `T` this file proves
-that the pairing is topological:
+to that current once it is identified with a smooth compactly supported closed two-form; that
+identification is not done here.
+
+**The flux is constant.** If `T` is a closed smooth two-form on `M × ℂ` vanishing outside `M × K`
+for a compact `K ⊆ ℂ`, and `M` is preconnected and without boundary, then the fibre flux of `T`
+does not depend on the fibre (`TauCeti.SmoothForm.IsClosed.fiberFlux_eq_fiberFlux`). It suffices
+that the flux is locally constant. In the product chart `(extChartAt I x₀).symm × id` of `M × ℂ`,
+the flux of `T` over a point of the chart is the flux of `T` read in that chart, a closed smooth
+form on `(extChartAt I x₀).target × ℂ`, and differentiating under the integral sign, closedness
+trades the base derivative of the flux for fibre derivatives, which integrate to zero
+(`TauCeti.sliceMoment_const_eq_sliceMoment_const_of_isPreconnected`).
+
+**The pairing is topological.** For a compactly supported closed `T` with flux `m`,
 
 `∫_{M × ℂ} T ∧ (K π^*β + dη) = K m ∫_M β`
 
 (`TauCeti.integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ`), which is
-`T(Ω) = K m area(C)` when `∫_M β = area(C)`.
-
-The proof replaces a partition of unity on the curve by de Rham theory on `M`.
+`T(Ω) = K m area(C)` when `∫_M β = area(C)`. The proof replaces a partition of unity on the curve
+by de Rham theory on `M`.
 
 * **One chart.** If `θ` is supported in a chart of `M`, then the inverse chart of `M` times the
   identity of `ℂ` is a chart of `M × ℂ` containing the support of `T ∧ π^*θ`. In it the coefficient
@@ -64,10 +75,12 @@ The proof replaces a partition of unity on the curve by de Rham theory on `M`.
 ## Main definitions and results
 
 * `TauCeti.RoughForm.fiberFlux`: the flux of a two-form on `M × ℂ` through a normal fibre.
+* `TauCeti.SmoothForm.IsClosed.fiberFlux_eq_fiberFlux`: the flux of a closed form with compact
+  support in the fibres is the same through every fibre.
 * `TauCeti.integralTopForm_wedge_mpullback_fst_of_tsupport_subset_chart`: `∫ T ∧ π^*θ = m ∫ θ`
   for `θ` supported in one chart of the base.
-* `TauCeti.integralTopForm_wedge_mpullback_fst`: `∫ T ∧ π^*β = m ∫_M β` for a closed `T` and a
-  compactly supported `β` over a preconnected base.
+* `TauCeti.integralTopForm_wedge_mpullback_fst`: `∫ T ∧ π^*β = m ∫_M β` for a compactly supported
+  closed `T` of flux `m` and a compactly supported `β` over a preconnected base.
 * `TauCeti.integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ`: the taming pairing
   `∫ T ∧ (K π^*β + dη) = K m ∫_M β`.
 
@@ -118,6 +131,41 @@ variable [IsManifold I ∞ M]
 
 variable [I.Boundaryless]
 
+/-- The derivative of the inverse of the product chart `(extChartAt I x₀).symm × id` of `M × ℂ` is
+that of the inverse chart of `M` on the base and the identity on the fibre. -/
+private theorem mfderiv_extChartAt_prod_symm_apply (x₀ : M) (w₀ : ℂ) {y : E × ℂ}
+    (hy : y.1 ∈ (extChartAt I x₀).target) (v : E × ℂ) :
+    mfderiv 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm y v =
+      (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm y.1 v.1, v.2) := by
+  have hz : y ∈ (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).target := by
+    rw [extChartAt_prod_target]
+    exact ⟨hy, by simp⟩
+  rw [mfderiv_extChartAt_symm_prod_apply hz, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
+  -- The fibre factor is the identity of `TangentSpace 𝓘(ℝ, ℂ) y.2`, which is `ℂ` only up to
+  -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
+  rfl
+
+/-- Over a point of the chart at `x₀`, the flux of a two-form `T` on `M × ℂ` is the flux of `T` read
+in the product chart `(extChartAt I x₀).symm × id`, a slice moment of a form on `E × ℂ`. -/
+private theorem fiberFlux_extChartAt_symm (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2) (x₀ : M)
+    {a : E} (ha : a ∈ (extChartAt I x₀).target) :
+    RoughForm.fiberFlux T ((extChartAt I x₀).symm a) =
+      sliceMoment (mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ))
+        (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, 0)).symm T) (fun _ ↦ (1 : ℝ)) a := by
+  erw [sliceMoment_def, RoughForm.fiberFlux_def]
+  refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
+  beta_reduce
+  rw [smul_eq_mul, mul_one]
+  -- The fibre frame of `E × ℂ` consists of tangent vectors only up to unfolding, so the evaluation
+  -- lemma is applied with `erw`.
+  erw [mpullback_apply_pair, mfderiv_extChartAt_prod_symm_apply x₀ 0 (y := (a, w)) ha,
+    mfderiv_extChartAt_prod_symm_apply x₀ 0 (y := (a, w)) ha,
+    (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm a).map_zero, extChartAt_prod_symm_apply]
+  -- The inverse chart of `ℂ` is the identity, and the frame vectors are tangent vectors of
+  -- `M × ℂ` only up to unfolding, so both sides agree by `rfl`.
+  rfl
+
 /-- In the chart `(extChartAt I x₀).symm × id` of `M × ℂ`, the coefficient of `T ∧ π^*θ` on the
 product frame `(b₀, 0), (b₁, 0), (0, 1), (0, i)` is the slice density of `T` times the coefficient
 of `θ` on `b`. -/
@@ -129,19 +177,7 @@ private theorem mpullback_extChartAt_prod_symm_wedge_apply
         ((b.prod Complex.basisOneI).reindex finSumFinEquiv) =
       T ((extChartAt I x₀).symm y.1, y.2) ![((0 : E), (1 : ℂ)), (0, Complex.I)] *
         mpullback 𝓘(ℝ, E) I (extChartAt I x₀).symm θ y.1 b := by
-  -- The derivative of the inverse chart is that of the inverse chart of `M` on the base and the
-  -- identity on the fibre.
-  have hD (v : E × ℂ) : mfderiv 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ))
-      (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm y v =
-      (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm y.1 v.1, v.2) := by
-    have hz : y ∈ (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).target := by
-      rw [extChartAt_prod_target]
-      exact ⟨hy, by simp⟩
-    rw [mfderiv_extChartAt_symm_prod_apply hz, extChartAt_model_space_eq_id,
-      PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
-    -- The fibre factor is the identity of `TangentSpace 𝓘(ℝ, ℂ) y.2`, which is `ℂ` only up to
-    -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
-    rfl
+  have hD := mfderiv_extChartAt_prod_symm_apply (I := I) x₀ w₀ hy
   -- The pullback of `π^*θ` is the pullback of `θ` composed with the projection to `E`.
   have hθ : mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm
       (mpullback (I.prod 𝓘(ℝ, ℂ)) I Prod.fst θ) y =
@@ -275,34 +311,92 @@ theorem integralTopForm_wedge_mpullback_fst_of_tsupport_subset_chart
 
 end chart
 
+section flux
+
+variable [IsManifold I ∞ M] [I.Boundaryless]
+
+/-- **The fibre flux of a closed form is constant.** Let `M` be a preconnected manifold without
+boundary and `T` a closed smooth two-form on `M × ℂ` vanishing over `M × (ℂ \ K)` for a compact set
+`K`, for instance a compactly supported closed form. Then the flux of `T` through the normal fibre
+`{x} × ℂ` does not depend on `x`. -/
+theorem SmoothForm.IsClosed.fiberFlux_eq_fiberFlux [PreconnectedSpace M]
+    {T : SmoothForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2} (hT : T.IsClosed) {K : Set ℂ}
+    (hK : IsCompact K) (hTK : ∀ x, ∀ w ∉ K, T.val (x, w) = 0) (x y : M) :
+    RoughForm.fiberFlux T.val x = RoughForm.fiberFlux T.val y := by
+  -- It suffices that the flux is locally constant. Near `x₀` it is the flux of `T` read in the
+  -- product chart at `(x₀, 0)`, a closed smooth form on `e.target × ℂ` with compact support in the
+  -- fibres, so it is constant over a ball around `e x₀`.
+  refine ((IsLocallyConstant.iff_eventually_eq _).2 fun x₀ ↦ ?_).apply_eq_of_preconnectedSpace x y
+  have hP : (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).target =
+      (extChartAt I x₀).target ×ˢ univ := by
+    rw [extChartAt_prod, extChartAt_model_space_eq_id, PartialEquiv.prod_target,
+      PartialEquiv.refl_target]
+  -- Over the fibre point `w`, the form read in the product chart vanishes with `T`.
+  have hSK (a : E) (w : ℂ) (hw : w ∉ K) : TauCeti.mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ))
+      (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).symm T.val (a, w) = 0 := by
+    have h0 : T.val ((extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).symm (a, w)) = 0 := by
+      rw [extChartAt_prod_symm_apply, extChartAt_model_space_eq_id]
+      exact hTK _ _ hw
+    ext v
+    erw [TauCeti.mpullback_apply, h0]
+    rfl
+  set e := extChartAt I x₀
+  set P := extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))
+  set S : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ :=
+    TauCeti.mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) P.symm T.val
+  have hPo : IsOpen P.target := isOpen_extChartAt_target _
+  have hSc : ContDiffOn ℝ 1 S (e.target ×ˢ univ) :=
+    hP ▸ (SmoothForm.contDiffOn_mpullback T hPo (contMDiffOn_extChartAt_symm _)).of_le (by simp)
+  have hdS (p : E × ℂ) (hp : p ∈ e.target ×ˢ univ) : extDeriv S p = 0 :=
+    hT.extDeriv_mpullback_eq_zero (((contMDiffOn_extChartAt_symm (n := ∞) _).contMDiffAt
+      (hPo.mem_nhds (hP ▸ hp))).of_le (by simp))
+  obtain ⟨r, hr, hball⟩ :=
+    Metric.isOpen_iff.1 (isOpen_extChartAt_target x₀) (e x₀) (mem_extChartAt_target x₀)
+  filter_upwards [extChartAt_source_mem_nhds (I := I) x₀,
+    (continuousAt_extChartAt (I := I) x₀).preimage_mem_nhds (Metric.ball_mem_nhds (e x₀) hr)]
+    with x hx hxr
+  calc RoughForm.fiberFlux T.val x = RoughForm.fiberFlux T.val (e.symm (e x)) := by
+        rw [e.left_inv hx]
+    _ = sliceMoment S (fun _ ↦ 1) (e x) := fiberFlux_extChartAt_symm T.val x₀ (e.map_source hx)
+    _ = sliceMoment S (fun _ ↦ 1) (e x₀) :=
+      sliceMoment_const_eq_sliceMoment_const_of_isPreconnected hK Metric.isOpen_ball
+        (convex_ball _ _).isPreconnected (hSc.mono (prod_mono hball subset_rfl))
+        (fun a _ ↦ hSK a) (fun p hp ↦ hdS p ⟨hball hp.1, hp.2⟩) 1 hxr (Metric.mem_ball_self hr)
+    _ = RoughForm.fiberFlux T.val (e.symm (e x₀)) :=
+      (fiberFlux_extChartAt_symm T.val x₀ (mem_extChartAt_target x₀)).symm
+    _ = RoughForm.fiberFlux T.val x₀ := by rw [e.left_inv (mem_extChartAt_source x₀)]
+
+end flux
+
 section global
 
 variable [IsManifold I ∞ M] [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M]
 
 /-- **The pairing of a closed two-form with a pulled-back base form.** Let `M` be a σ-compact
-preconnected oriented surface and `T` a compactly supported closed two-form on `M × ℂ` whose flux
-through every fibre `{x} × ℂ` is `m`. Then `∫_{M × ℂ} T ∧ π^*β = m ∫_M β` for every compactly
-supported two-form `β` on `M`, for the product of the orientation of `M` and the standard
-orientation of `ℂ`. -/
+preconnected oriented surface and `T` a compactly supported closed two-form on `M × ℂ`. Its flux
+`m` through the fibre `{x} × ℂ` does not depend on `x`
+(`TauCeti.SmoothForm.IsClosed.fiberFlux_eq_fiberFlux`), and `∫_{M × ℂ} T ∧ π^*β = m ∫_M β` for
+every compactly supported two-form `β` on `M`, for the product of the orientation of `M` and the
+standard orientation of `ℂ`. -/
 theorem integralTopForm_wedge_mpullback_fst [SigmaCompactSpace M] [PreconnectedSpace M]
     (o : Manifold.Orientation I M (Fin 2)) {T : SmoothForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2}
-    (hT : T ∈ compactlySupportedClosedForms (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) 2) {m : ℝ}
-    (hm : ∀ x, RoughForm.fiberFlux T.val x = m) {β : SmoothForm I M ℝ 2}
-    (hβ : β ∈ compactlySupportedForms I M 2) :
+    (hT : T ∈ compactlySupportedClosedForms (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) 2) (x₀ : M)
+    {β : SmoothForm I M ℝ 2} (hβ : β ∈ compactlySupportedForms I M 2) :
     integralTopForm (o.prod (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
         (by simp [Complex.finrank_real_complex])))
       (SmoothForm.wedge T (SmoothForm.mpullback Prod.fst contMDiff_fst β)).val =
-      m * integralTopForm o β.val := by
+      RoughForm.fiberFlux T.val x₀ * integralTopForm o β.val := by
   set oP := o.prod (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
     (by simp [Complex.finrank_real_complex]))
-  have hTc := ((mem_compactlySupportedClosedForms _).mp hT).1
-  -- Over an empty base, both integrals vanish.
-  rcases isEmpty_or_nonempty M with hM | hM
-  · rw [Subsingleton.elim
-        (SmoothForm.wedge T (SmoothForm.mpullback Prod.fst contMDiff_fst β)).val 0,
-      Subsingleton.elim β.val 0, integralTopForm_zero, integralTopForm_zero, mul_zero]
-  -- A bump form `θ` of integral one supported in the chart at some point `x₀`.
-  obtain ⟨x₀⟩ := hM
+  obtain ⟨hTc, hTd⟩ := (mem_compactlySupportedClosedForms _).mp hT
+  set m := RoughForm.fiberFlux T.val x₀
+  -- The flux of `T` is constant, since `T` vanishes outside `M × K` for the compact projection `K`
+  -- of its support to the fibre.
+  have hm (x : M) : RoughForm.fiberFlux T.val x = m := by
+    have hK := ((mem_compactlySupportedForms _).mp hTc).image continuous_snd
+    exact (SmoothForm.mem_closedForms_iff_isClosed.mp hTd).fiberFlux_eq_fiberFlux hK
+      (fun y w hw ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hw ⟨(y, w), h, rfl⟩) x x₀
+  -- A bump form `θ` of integral one supported in the chart at `x₀`.
   obtain ⟨θ, hθx, hθ⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o x₀
     (chart_source_mem_nhds H x₀)
   have hθc := ((mem_compactlySupportedClosedForms I).mp θ.prop).1
@@ -334,10 +428,11 @@ theorem integralTopForm_wedge_mpullback_fst [SigmaCompactSpace M] [PreconnectedS
     Submodule.coe_smul, integralTopForm_smul, hY] at h0
   linarith
 
-/-- **The taming pairing of a closed current of transverse flux `m`.** Let `M` be a σ-compact
-preconnected oriented surface and `T` a compactly supported closed two-form on `M × ℂ` whose flux
-through every fibre `{x} × ℂ` is `m`. For a compactly supported two-form `β` on `M`, a one-form `η`
-on `M × ℂ` and a constant `K`, the two-form `Ω = K π^*β + dη` pairs with `T` to
+/-- **The taming pairing of a closed current.** Let `M` be a σ-compact preconnected oriented
+surface and `T` a compactly supported closed two-form on `M × ℂ`, whose flux `m` through the fibre
+`{x} × ℂ` does not depend on `x` (`TauCeti.SmoothForm.IsClosed.fiberFlux_eq_fiberFlux`). For a
+compactly supported two-form `β` on `M`, a one-form `η` on `M × ℂ` and a constant `K`, the two-form
+`Ω = K π^*β + dη` pairs with `T` to
 
 `∫_{M × ℂ} T ∧ (K π^*β + dη) = K m ∫_M β`,
 
@@ -345,14 +440,14 @@ for the product of the orientation of `M` and the standard orientation of `ℂ`.
 theorem integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ [SigmaCompactSpace M]
     [PreconnectedSpace M] (o : Manifold.Orientation I M (Fin 2))
     {T : SmoothForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2}
-    (hT : T ∈ compactlySupportedClosedForms (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) 2) {m : ℝ}
-    (hm : ∀ x, RoughForm.fiberFlux T.val x = m) (K : ℝ) {β : SmoothForm I M ℝ 2}
-    (hβ : β ∈ compactlySupportedForms I M 2) (η : SmoothForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 1) :
+    (hT : T ∈ compactlySupportedClosedForms (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) 2) (x₀ : M) (K : ℝ)
+    {β : SmoothForm I M ℝ 2} (hβ : β ∈ compactlySupportedForms I M 2)
+    (η : SmoothForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 1) :
     integralTopForm (o.prod (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
         (by simp [Complex.finrank_real_complex])))
       (SmoothForm.wedge T (K • SmoothForm.mpullback Prod.fst contMDiff_fst β +
         mextDerivₗ (I.prod 𝓘(ℝ, ℂ)) (F := ℝ) 1 η)).val =
-      K * m * integralTopForm o β.val := by
+      K * RoughForm.fiberFlux T.val x₀ * integralTopForm o β.val := by
   have hTc := ((mem_compactlySupportedClosedForms _).mp hT).1
   set X := SmoothForm.wedge T (SmoothForm.mpullback Prod.fst contMDiff_fst β)
   set Y := SmoothForm.wedge T (mextDerivₗ (I.prod 𝓘(ℝ, ℂ)) (F := ℝ) 1 η) with hY
@@ -363,7 +458,7 @@ theorem integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ [SigmaCompactS
         (SmoothForm.wedge_mem_compactlySupportedForms_of_left_mem hTc _)))
       ((mem_compactlySupportedForms _).mp
         (SmoothForm.wedge_mem_compactlySupportedForms_of_left_mem hTc _)),
-    integralTopForm_smul, integralTopForm_wedge_mpullback_fst o hT hm hβ,
+    integralTopForm_smul, integralTopForm_wedge_mpullback_fst o hT x₀ hβ,
     hY, integralTopForm_wedge_eq_zero_of_mem_exactForms _
       (by rw [exactForms_succ]; exact ⟨η, rfl⟩) hT]
   ring
