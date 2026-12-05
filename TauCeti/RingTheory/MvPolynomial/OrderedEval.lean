@@ -89,6 +89,16 @@ theorem _root_.AlgHom.map_orderedProdEval_vec3 (f : B →ₐ[R] C) (a b c : B)
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
     f.map_orderedProdEval ![a, b, c] p
 
+/-- Ordered evaluation is unchanged when the coefficients are first pushed to an intermediate
+algebra over which the target is a scalar tower. -/
+@[simp]
+theorem orderedProdEval_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (x : Fin m → B) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x (MvPolynomial.map (algebraMap R S) p) = orderedProdEval x p := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r => simp [algebraMap_smul]
+  | add p q hp hq => simp only [map_add, hp, hq]
+
 /-- In a commutative algebra, ordered evaluation is ordinary polynomial evaluation. -/
 theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     (x : Fin m → D) (p : MvPolynomial (Fin m) R) :

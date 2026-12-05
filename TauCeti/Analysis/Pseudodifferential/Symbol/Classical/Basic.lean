@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Pseudodifferential.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Pseudodifferential.Symbol.HighFrequency
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
@@ -1269,42 +1268,6 @@ theorem existsUnique_inversePrincipalSymbol [CompleteSpace V] {a : ClassicalSymb
       eq_inverse_of_comp_eq_id_left _ hp <| ext_of_ne_zero fun x ξ hξ => by
         simpa [hξ] using (hb x ξ hξ).1⟩
 
-/-- **Perturbation of an inverse bounded by `C₀ ⟨ξ⟩^(-m)`.** If `‖A⁻¹‖ ≤ C₀ ⟨ξ⟩^(-m)` and
-`‖B - A‖ ≤ C₁ ⟨ξ⟩^(m - 1)` at a frequency of norm at least `R ≥ 2 C₀ C₁`, `R > 0`, then
-`C₀ ⟨ξ⟩^(-m) ‖B - A‖ ≤ 1 / 2`, so `B` is invertible with `‖B⁻¹‖ ≤ 2 C₀ ⟨ξ⟩^(-m)`. -/
-private theorem isInvertible_and_norm_inverse_le_of_norm_sub_le [CompleteSpace V]
-    {A B : V →L[ℂ] W} (hA : A.IsInvertible) {C₀ C₁ R : ℝ} {ξ : CoordinateSpace n}
-    (hR : 0 < R) (hCR : 2 * C₀ * C₁ ≤ R) (hξ : R ≤ ‖ξ‖)
-    (hM : ‖A.inverse‖ ≤ C₀ * (1 + ‖ξ‖ ^ 2) ^ (-m / 2))
-    (hBA : ‖B - A‖ ≤ C₁ * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2)) :
-    B.IsInvertible ∧ ‖B.inverse‖ ≤ 2 * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) := by
-  set M := C₀ * (1 + ‖ξ‖ ^ 2) ^ (-m / 2)
-  have hw₀ := rpow_weight_pos ξ (-m)
-  have hw₁ := rpow_weight_pos ξ (m - 1)
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
-  have hC₀ : 0 ≤ C₀ := nonneg_of_mul_nonneg_left hM0 hw₀
-  have hC₁ : 0 ≤ C₁ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hBA) hw₁
-  -- `⟨ξ⟩^(-m) ⟨ξ⟩^(m - 1) = ⟨ξ⟩^(-1) ≤ R⁻¹`.
-  have hw : (1 + ‖ξ‖ ^ 2) ^ (-m / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2) ≤ R⁻¹ := by
-    have h := rpow_weight_le_rpow_mul_rpow_weight (s := -1) (s' := 0) hR hξ (by norm_num)
-    rw [← one_add_norm_sq_rpow_add]
-    convert h using 2
-    · ring
-    · simp [Real.rpow_neg_one]
-  -- `M ‖B - A‖ ≤ C₀ C₁ ⟨ξ⟩^(-m) ⟨ξ⟩^(m - 1) ≤ C₀ C₁ R⁻¹ ≤ 1 / 2`.
-  have hsmall : M * ‖B - A‖ ≤ 1 / 2 := by
-    calc M * ‖B - A‖ ≤ M * (C₁ * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2)) := by gcongr
-      _ = C₀ * C₁ * ((1 + ‖ξ‖ ^ 2) ^ (-m / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2)) := by ring
-      _ ≤ C₀ * C₁ * R⁻¹ := by gcongr
-      _ ≤ 1 / 2 := by
-        rw [← div_eq_mul_inv, div_le_iff₀ hR]
-        linarith
-  have hlt : M * ‖B - A‖ < 1 := hsmall.trans_lt (by norm_num)
-  refine ⟨hA.of_mul_norm_sub_lt hM hlt,
-    (hA.norm_inverse_le_of_mul_norm_sub_lt hM hlt).trans ?_⟩
-  rw [div_le_iff₀ (sub_pos.2 hlt), mul_assoc]
-  nlinarith
-
 variable [CompleteSpace V]
 
 /-- **Invertibility at large frequencies from the principal symbol.** Let `K` be a compact set of
@@ -1322,8 +1285,8 @@ theorem exists_isInvertible_and_norm_inverse_le_of_principal {a : ClassicalSymbo
   obtain ⟨C₁, hC₁⟩ := a.exists_norm_toSymbol_sub_principal_le hK
   refine ⟨max 2 (2 * C₀ * C₁), 2 * C₀, fun x hx ξ hξΓ hξ ↦ ?_⟩
   have h2 : 2 ≤ ‖ξ‖ := (le_max_left _ _).trans hξ
-  exact isInvertible_and_norm_inverse_le_of_norm_sub_le (h x hx ξ hξΓ h2).1 (by positivity)
-    (le_max_right _ _) hξ (h x hx ξ hξΓ h2).2 (hC₁ x hx ξ h2)
+  exact (h x hx ξ hξΓ h2).1.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight
+    (by positivity) (le_max_right _ _) hξ (h x hx ξ hξΓ h2).2 (hC₁ x hx ξ h2)
 
 /-- **Invertibility of an elliptic symbol at large frequencies.** On every compact set `K` of
 positions, the full symbol `a(x, ξ)` of an elliptic classical symbol of order `m` is invertible at
@@ -1382,8 +1345,8 @@ theorem isInvertible_coefficient_principal_of_eventually {a : ClassicalSymbol n 
   have hd := hC₁ x rfl (t • ξ) ((le_max_left _ _).trans hT)
   rw [← norm_neg, neg_sub, a.principal.homogeneous x ξ _ ht] at hd
   exact (ContinuousLinearMap.isInvertible_smul_iff_of_isScalarTower (by positivity)).1
-    (isInvertible_and_norm_inverse_le_of_norm_sub_le hB (by positivity) (le_max_right _ _) hT
-      hM hd).1
+    (hB.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight (by positivity)
+      (le_max_right _ _) hT hM hd).1
 
 end Elliptic
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Analysis.Convex.EffectiveDomain
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -41,7 +41,7 @@ is a subgradient (`TauCeti.mem_subdifferential_of_hasFDerivAt`), since a convex 
 variable lies above its tangent lines; this is how the gradient of a convex potential is shown to
 be an optimal transport map. Near such a point every subgradient is close to the gradient
 (`TauCeti.tendsto_snd_subdifferentialNhds`, along the filter `TauCeti.subdifferentialNhds` of
-`TauCeti.Analysis.Convex.Subdifferential`): the subdifferential is outer
+`TauCeti.Analysis.Convex.Subdifferential.Basic`): the subdifferential is outer
 semicontinuous at points of differentiability, again with no convexity assumption.
 
 ## Main statements
