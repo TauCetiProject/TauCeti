@@ -14,6 +14,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
@@ -94,10 +95,10 @@ namespace Representation
 
 universe uB uV
 
-section PeriodAction
+section Monoid
 
-variable {F G : Type*} (B : Type uB) {V : Type uV} [CommRing F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V]
+variable {F G : Type*} (B : Type uB) {V : Type uV} [CommSemiring F] [CommSemiring B] [Algebra F B]
+  [AddCommMonoid V] [Module F V]
 
 variable [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
 
@@ -126,6 +127,14 @@ theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
       TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g) x :=
   (rfl)
 
+/-- The diagonal action `ρ.periodAction B g` factors as `(ρ g).baseChange B` after acting on the
+left tensor factor by `g`. -/
+theorem periodAction_apply_eq_baseChange_rTensor (g : G) (x : B ⊗[F] V) :
+    ρ.periodAction B g x =
+      (ρ g).baseChange B ((MulSemiringAction.toAlgHom F B g).toLinearMap.rTensor V x) := by
+  rw [periodAction_apply, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
+    ← LinearMap.baseChange_eq_lTensor]
+
 /-- The identity acts trivially on `B ⊗[F] V`. -/
 @[simp]
 theorem periodAction_one_apply (x : B ⊗[F] V) : ρ.periodAction B 1 x = x := by
@@ -141,8 +150,8 @@ theorem periodAction_mul_apply (g h : G) (x : B ⊗[F] V) :
   | add x y hx hy => simp_all
 
 /-- Base change of an intertwining map commutes with the diagonal period action. -/
-theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
-    [AddCommGroup V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
     (f : ρ₁.IntertwiningMap ρ₂) (g : G) (x : B ⊗[F] V₁) :
     ρ₂.periodAction B g (f.toLinearMap.baseChange B x) =
       f.toLinearMap.baseChange B (ρ₁.periodAction B g x) := by
@@ -168,16 +177,6 @@ theorem periodRepresentation_smul (g : G) (b : B) (x : B ⊗[F] V) :
     ρ.periodRepresentation B g (b • x) = (g • b) • ρ.periodRepresentation B g x := by
   simp only [periodRepresentation_apply]
   exact (ρ.periodAction B g).map_smulₛₗ b x
-
-end PeriodAction
-
-variable {F G : Type*} (B : Type uB) {V : Type uV} [Field F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V]
-
-section Monoid
-
-variable {B} [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] (ρ : Representation F G V)
-
 section Invariants
 
 variable (B) (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
@@ -203,8 +202,8 @@ theorem mem_periodInvariants_iff {x : B ⊗[F] V} :
 
 section Functoriality
 
-variable {V₁ V₂ V₃ : Type*} [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
-  [AddCommGroup V₃] [Module F V₃] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+variable {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
+  [AddCommMonoid V₃] [Module F V₃] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
   {ρ₃ : Representation F G V₃}
 
 /-- An intertwining map `f : ρ₁ → ρ₂` induces an `E`-linear map on period invariants
@@ -236,13 +235,6 @@ theorem periodInvariants.map_comp (g : ρ₂.IntertwiningMap ρ₃) (f : ρ₁.I
       (periodInvariants.map B E g).comp (periodInvariants.map B E f) := by
   ext x
   simp [LinearMap.baseChange_comp]
-
-/-- `D_B` preserves injectivity of intertwining maps. -/
-theorem periodInvariants.map_injective (f : ρ₁.IntertwiningMap ρ₂)
-    (hinj : Function.Injective f) :
-    Function.Injective (periodInvariants.map B E f) := fun _ _ hxy ↦
-  Subtype.ext <| Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hinj
-    (congrArg Subtype.val hxy)
 
 end Functoriality
 
@@ -364,6 +356,23 @@ theorem periodComparison_bijective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
 
 end ComparisonFunctoriality
 
+end Monoid
+
+section FieldMonoid
+
+variable {F G : Type*} (B : Type uB) {V : Type uV} [Field F] [CommRing B] [Algebra F B]
+  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+
+/-- `D_B` preserves injectivity of intertwining maps. -/
+theorem periodInvariants.map_injective (E : Type*) [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] [SMulCommClass G E B] {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁]
+    [AddCommGroup V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    (f : ρ₁.IntertwiningMap ρ₂) (hinj : Function.Injective f) :
+    Function.Injective (periodInvariants.map B E f) := fun _ _ hxy ↦
+  Subtype.ext <| Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hinj
+    (congrArg Subtype.val hxy)
+
+variable {B} (ρ : Representation F G V)
 variable {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- Elements of `D_B(V)` that are linearly independent over the field of invariants `E` of a
@@ -425,11 +434,13 @@ theorem finrank_periodInvariants_eq_of_periodComparison_bijective [StrongRankCon
   have : Module.Free E (ρ.periodInvariants B E) := .of_divisionRing E (ρ.periodInvariants B E)
   simpa using (LinearEquiv.ofBijective _ hbij).finrank_eq
 
-end Monoid
+end FieldMonoid
 
 section Group
 
-variable {B} [Group G] [MulSemiringAction G B] [SMulCommClass G F B] (ρ : Representation F G V)
+variable {F G : Type*} {B : Type uB} {V : Type uV} [Field F] [CommRing B] [Algebra F B]
+  [AddCommGroup V] [Module F V] [Group G] [MulSemiringAction G B] [SMulCommClass G F B]
+  (ρ : Representation F G V)
 
 section GroupInvariants
 
@@ -451,14 +462,6 @@ end GroupInvariants
 
 variable {E : Type*} [Field E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
-/-- The diagonal action of `g` is `(g • ·) ⊗ id` followed by the scalar extension of `ρ g`. -/
-private theorem periodAction_eq_baseChange (g : G) (x : B ⊗[F] V) :
-    ρ.periodAction B g x = (ρ g).baseChange B
-      ((MulSemiringAction.toAlgHom F B g).toLinearMap.rTensor V x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul c v => simp
-  | add x y hx hy => simp_all
-
 /-- The determinant of the matrix of the comparison map, in bases of `D_B(V)` and `V` of the same
 size, is multiplied by `g` by the inverse of the determinant of `ρ g`. -/
 private theorem det_toMatrix_periodComparison {n : ℕ} (b : Basis (Fin n) E (ρ.periodInvariants B E))
@@ -470,15 +473,17 @@ private theorem det_toMatrix_periodComparison {n : ℕ} (b : Basis (Fin n) E (ρ
           (Algebra.TensorProduct.basis B b') (ρ.periodComparison B E)).det := by
   set cV := Algebra.TensorProduct.basis B b'
   set M := LinearMap.toMatrix (Algebra.TensorProduct.basis B b) cV (ρ.periodComparison B E)
-  have hcol (i j : Fin n) : M i j = cV.repr (b j) i := by
-    simp [M, LinearMap.toMatrix_apply]
+  have hcV : cV = b'.baseChange B := Basis.eq_of_apply_eq fun i ↦ by simp [cV]
+  have hcol (j : Fin n) : M.col j = (b'.baseChange B).equivFun (b j) := by
+    ext i
+    simp [M, hcV, LinearMap.toMatrix_apply]
   -- Each column of `M` is the coordinate vector of an invariant tensor.
   have hM : M = (LinearMap.toMatrix b' b' (ρ g)).map (algebraMap F B) *
       (MulSemiringAction.toRingHom G B g).mapMatrix M := by
     ext i j
-    rw [hcol, ← (b j).prop g, periodAction_eq_baseChange,
-      ← LinearMap.toMatrix_mulVec_repr (v₁ := cV) (v₂ := cV)]
-    simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, hcol, cV]
+    have hfix := congrFun (congrArg (b'.baseChange B).equivFun ((b j).prop g)) i
+    rw [periodAction_apply, b'.baseChange_equivFun_map] at hfix
+    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, ← hcol j] using hfix.symm
   conv_lhs => rw [hM]
   rw [Matrix.det_mul, ← RingHom.map_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
     LinearMap.det_toMatrix, MulSemiringAction.toRingHom_apply]
