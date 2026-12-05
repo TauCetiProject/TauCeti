@@ -25,10 +25,11 @@ second difference
 
 This file defines `ρ_H` and proves the properties used for limit theorems of nonlinear functionals
 of fractional Gaussian noise (the Breuer–Major theorem and its Hermite variations): `ρ_H` is a
-covariance for `0 ≤ H ≤ 1`, it is white noise at `H = 1/2`, and `∑_v |ρ_H(v)| ^ q < ∞` exactly
-when `H < 1 - 1/(2q)` or `H = 1/2`. The summability criterion rests on the asymptotics
-`ρ_H(v) ~ H (2H - 1) |v| ^ (2H - 2)`, which come from the mean value theorem for second differences
-`TauCeti.exists_hasDerivAt_add_sub_two_mul_eq` applied to `x ↦ x ^ (2H)`.
+covariance for `0 ≤ H ≤ 1`, it is white noise at `H = 1/2`, and, for `H ≤ 1` and integers
+`q ≥ 1`, `∑_v |ρ_H(v)| ^ q < ∞` exactly when `H < 1 - 1/(2q)` or `H = 1/2`. The summability
+criterion rests on the asymptotics `ρ_H(v) ~ H (2H - 1) |v| ^ (2H - 2)`, which come from the mean
+value theorem for second differences `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq` applied to
+`x ↦ x ^ (2H)`.
 
 ## Main definitions
 
@@ -86,7 +87,8 @@ theorem fgnCov_neg (H : ℝ) (v : ℤ) : fgnCov H (-v) = fgnCov H v := by
     abs_neg, abs_neg, abs_neg]
   ring
 
-/-- Fractional Gaussian noise has unit variance. -/
+/-- For `H ≠ 0`, fractional Gaussian noise has unit variance: `ρ_H(0) = 1` (at `H = 0`,
+`ρ_0 ≡ 0`). -/
 theorem fgnCov_zero_right {H : ℝ} (hH : H ≠ 0) : fgnCov H 0 = 1 := by
   simp [fgnCov_def, zero_rpow (mul_ne_zero two_ne_zero hH)]
 
