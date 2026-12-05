@@ -79,6 +79,19 @@ theorem expConj_toLinearMap (J : AlmostComplexStructure V) (B : V →L[ℝ] V) :
       (exp B * LinearMap.toContinuousLinearMap J.toLinearMap * exp (-B)).toLinearMap :=
   LinearMap.ext fun v => by simp [expConj, mul_apply_eq_comp]
 
+/-- In operator-norm coordinates `TauCeti.AlmostComplexStructure.expConj` is
+`exp(B) J exp(-B)`. -/
+theorem toContinuousLinearMap_expConj (J : AlmostComplexStructure V) (B : V →L[ℝ] V) :
+    LinearMap.toContinuousLinearMap (J.expConj B).toLinearMap =
+      exp B * LinearMap.toContinuousLinearMap J.toLinearMap * exp (-B) :=
+  ContinuousLinearMap.ext fun v ↦ by simp [mul_apply_eq_comp]
+
+/-- The conjugation `B ↦ exp(B) J exp(-B)` is continuous. -/
+theorem continuous_expConj (J : AlmostComplexStructure V) : Continuous J.expConj := by
+  refine continuous_iff.2 ?_
+  simp_rw [toContinuousLinearMap_expConj]
+  fun_prop
+
 theorem expConj_apply (J : AlmostComplexStructure V) (B : V →L[ℝ] V) (v : V) :
     J.expConj B v = exp B (J (exp (-B) v)) := by
   simp [expConj]
@@ -101,9 +114,8 @@ theorem toContinuousLinearMap_tangentPath (J : AlmostComplexStructure V) (Y : V 
     LinearMap.toContinuousLinearMap (J.tangentPath Y t).toLinearMap =
       exp (t • (2⁻¹ : ℝ) • (LinearMap.toContinuousLinearMap J.toLinearMap * Y)) *
         LinearMap.toContinuousLinearMap J.toLinearMap *
-        exp (-(t • (2⁻¹ : ℝ) • (LinearMap.toContinuousLinearMap J.toLinearMap * Y))) :=
-  ContinuousLinearMap.ext fun v => by simp only [tangentPath, LinearMap.coe_toContinuousLinearMap',
-    expConj_apply, mul_apply_eq_comp]
+        exp (-(t • (2⁻¹ : ℝ) • (LinearMap.toContinuousLinearMap J.toLinearMap * Y))) := by
+  rw [tangentPath, toContinuousLinearMap_expConj]
 
 @[simp]
 theorem tangentPath_zero (J : AlmostComplexStructure V) (Y : V →L[ℝ] V) :
@@ -180,6 +192,13 @@ symplectomorphism. -/
 theorem isSymplectomorphism_expEquiv {B : V →L[ℝ] V} (hB : ω.toBilinForm.IsSkewAdjoint B) :
     IsSymplectomorphism ω ω B.expEquiv.toLinearEquiv :=
   isSymplectomorphism_iff.2 fun v w => by simpa using hB.apply_exp_apply_exp v w
+
+/-- Conjugating an `ω`-invariant structure by the exponential of an infinitesimally symplectic
+endomorphism gives an `ω`-invariant structure. -/
+theorem Invariant.expConj (hJ : ω.Invariant J) {B : V →L[ℝ] V}
+    (hB : ω.toBilinForm.IsSkewAdjoint B) : ω.Invariant (J.expConj B) := by
+  have h := hJ.transport B.expEquiv.toLinearEquiv
+  rwa [isSymplectomorphism_iff_transport_eq.1 (isSymplectomorphism_expEquiv hB)] at h
 
 /-- Conjugating an `ω`-compatible structure by the exponential of an infinitesimally symplectic
 endomorphism gives an `ω`-compatible structure. -/
