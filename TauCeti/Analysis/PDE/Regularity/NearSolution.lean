@@ -52,6 +52,8 @@ All in the namespace `TauCeti.PDE`.
 * `exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder`: local boundedness of a function
   within `W` of a solution of the homogeneous equation, with a drift and a nonnegative mass term,
   `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B_R)} + W)` on `B_{R/2}`.
+* `exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder_of_mul_sq_le`: the same for a mass
+  term of either sign, on balls with `βR ≤ σλ` and `γR² ≤ σλ`.
 * `exists_essSup_sub_essInf_le_mul_rpow_mul_add_of_ae_abs_sub_le_drift`: one step of oscillation
   decay, comparing the essential oscillations of such a function on two concentric balls.
 * `exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift`: the interior
@@ -186,6 +188,74 @@ theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder [Nonempty ι]
     gcongr ?_ * _ * _
     exact mul_le_mul_of_nonneg_left
       (Real.one_add_div_sq_pow_le _ (mul_nonneg hbeta hR.le) h.pos hβR) hD₁.le
+  exact ae_abs_le_mul_add_of_ae_abs_sub_le_of_ae_abs_le (by positivity) hR
+    (((Lp.memLp (W1p.value u)).integrable_sq).mono_measure (Measure.restrict_mono hball le_rfl))
+    hgbound hug
+
+/-- **Local boundedness near a solution of the homogeneous equation with a mass coefficient of
+either sign.** Let `n ≥ 1` be the dimension and fix a bound `σ` for `βR/λ` and `γR²/λ`. There is
+`D > 0`, depending only on `λ`, `Λ`, `σ`, `n` and the normalization of `mu`, such that the
+following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let
+`b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, `c` of either sign, let
+`B(x₀, R) ⊆ Ω` with `βR ≤ σλ` and `γR² ≤ σλ`, and let `u ∈ H¹(Ω)` lie within `W` of a weak
+solution `h ∈ H¹(B)` of the homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh + c h = 0` on
+`B = B(x₀, R)`, that is `|u - h| ≤ W` almost everywhere on `B`. Then almost everywhere on
+`B(x₀, R/2)`
+
+`|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + W)`.
+
+For `c ≥ 0` this holds without the condition on `γ`:
+`TauCeti.PDE.exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder`. -/
+theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder_of_mul_sq_le [Nonempty ι]
+    {lam Lam : ℝ} (σ : ℝ) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R W : ℝ} {g : W1p mu ⟨ball x₀ R, isOpen_ball⟩ 2},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu ⟨ball x₀ R, isOpen_ball⟩ 2,
+        energyFormH1 a b c g (v : W1p mu ⟨ball x₀ R, isOpen_ball⟩ 2) = 0) →
+      (∀ᵐ x ∂mu.restrict (ball x₀ R), |W1p.value u x - W1p.value g x| ≤ W) →
+      0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam →
+      gamma * R ^ 2 ≤ σ * lam →
+      ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value u x| ≤
+        D * (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu) +
+          W) := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  obtain ⟨D₁, hD₁, hbound⟩ :=
+    exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder (mu := mu)
+      (lam := lam) (Lam := Lam)
+  set D₀ := D₁ * (1 + σ ^ 2 + max σ 0) ^ Fintype.card ι
+  set ω := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
+  refine ⟨max (√2 * D₀) (√2 * D₀ * √ω + 1), lt_max_of_lt_left (by positivity), ?_⟩
+  intro Omega a b c beta gamma u x₀ R W g h ha hb hc hb_bound hc_bound hg hug hR hball hβR hγR
+  have hlam := h.pos
+  have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (hball (mem_ball_self hR)))
+  -- The lower-order factor `(1 + (βR/λ)² + γR²/λ)ⁿ` is at most `(1 + σ² + max σ 0)ⁿ`.
+  have hfac : (1 + (beta * R / lam) ^ 2 + gamma * R ^ 2 / lam) ^ Fintype.card ι ≤
+      (1 + σ ^ 2 + max σ 0) ^ Fintype.card ι := by
+    have := (norm_nonneg _).trans (hc_bound x₀ (hball (mem_ball_self hR)))
+    have := div_nonneg (mul_nonneg hbeta hR.le) hlam.le
+    gcongr
+    exacts [(div_le_iff₀ hlam).2 hβR, ((div_le_iff₀ hlam).2 hγR).trans (le_max_left _ _)]
+  -- De Giorgi's bound for the homogeneous solution `g` on `B(x₀, R/2)`.
+  have hgbound : ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value g x| ≤
+      D₀ * R ^ (-n / 2) * √(∫ x in ball x₀ R, W1p.value g x ^ 2 ∂mu) := by
+    filter_upwards [hbound (Omega := ⟨ball x₀ R, isOpen_ball⟩)
+      (h.mono_set hball) (ha.mono_measure (Measure.restrict_mono hball le_rfl))
+      (hb.mono_measure (Measure.restrict_mono hball le_rfl))
+      (hc.mono_measure (Measure.restrict_mono hball le_rfl))
+      (fun x hx => hb_bound x (hball hx)) (fun x hx => hc_bound x (hball hx)) hg
+      (subset_refl _)] with x hx
+    refine hx.trans ?_
+    simp only [D₀]
+    gcongr ?_ * _ * _
+    exact mul_le_mul_of_nonneg_left hfac hD₁.le
   exact ae_abs_le_mul_add_of_ae_abs_sub_le_of_ae_abs_le (by positivity) hR
     (((Lp.memLp (W1p.value u)).integrable_sq).mono_measure (Measure.restrict_mono hball le_rfl))
     hgbound hug

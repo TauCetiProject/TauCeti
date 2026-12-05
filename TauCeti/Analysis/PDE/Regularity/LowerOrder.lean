@@ -104,6 +104,10 @@ on the balls of radius `R / (4N)` centred in `B(x₀, R/2)`, countably many of w
 * `TauCeti.PDE.exists_ae_abs_value_le_mul_add_of_memLp_add_divergence` and
   `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`: local
   boundedness and De Giorgi's theorem for `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, the case `b = 0`, `c = 0`.
+* `TauCeti.PDE.mul_rpow_mul_sqrt_add_div_le_mul` and
+  `TauCeti.PDE.mul_div_rpow_mul_add_le_mul_one_add`: the rescalings shared by these proofs, from a
+  local bound at the radius `R / κ` on a smaller set to one at the radius `R`, and for the constant
+  of the Hölder estimate at the radius `R / (2N)`.
 
 ## References
 
@@ -615,7 +619,7 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
 with the bound `M = D N^(n/2) (R^(-n/2) Q₀ + P)` supplied by local boundedness, where
 `P = (R^e₁ A₁ + R^e₂ A₂) / λ`, is at most
 `C₁ 2N max ((2N)^(n/2)) (D N^(n/2)) R^(-α) (1 + γR²/λ) (R^(-n/2) Q₀ + P)`. -/
-private theorem mul_div_rpow_mul_add_le_mul_one_add
+theorem mul_div_rpow_mul_add_le_mul_one_add
     {C₁ D N R Q₀ A₁ A₂ gamma lam n e₁ e₂ : ℝ} {α : ℝ≥0} (hα1 : α ≤ 1) (hC₁ : 0 ≤ C₁)
     (hD : 0 ≤ D) (hN : 1 ≤ N) (hR : 0 < R) (hn : 0 ≤ n) (hQ₀ : 0 ≤ Q₀) (hA₁ : 0 ≤ A₁)
     (hA₂ : 0 ≤ A₂) (hgamma : 0 ≤ gamma) (hlam : 0 < lam) (he₁ : 0 ≤ e₁) (he₂ : 0 ≤ e₂) :
@@ -666,6 +670,62 @@ private theorem mul_div_rpow_mul_add_le_mul_one_add
         gcongr
     _ = _ := by ring
 
+omit [DecidableEq ι] in
+/-- Passing to a larger set and a larger radius in a local bound: if `T ⊆ S ⊆ Ω` and `κ ≥ 1`, then,
+with the nonnegative Morrey gains `2 - n/r` and `1 - n/q`, the norms of `u`, `f` and `F` on `T`
+scaled at the radius `R / κ` are at most `κ^(n/2)` times those on `S` scaled at `R`:
+
+`D ((R/κ)^(-n/2) ‖u‖_{L²(T)} +`
+`  ((R/κ)^(2 - n/r) ‖f‖_{Lʳ(T)} + (R/κ)^(1 - n/q) ‖F‖_{L^q(T)}) / λ)`
+`  ≤ D κ^(n/2) (R^(-n/2) ‖u‖_{L²(S)} +`
+`    (R^(2 - n/r) ‖f‖_{Lʳ(S)} + R^(1 - n/q) ‖F‖_{L^q(S)}) / λ)`. -/
+theorem mul_rpow_mul_sqrt_add_div_le_mul {Omega : Opens (EuclideanSpace ℝ ι)}
+    {u : W1p mu Omega 2} {f : EuclideanSpace ℝ ι → ℝ}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {r q : ℝ≥0} {T S : Set (EuclideanSpace ℝ ι)}
+    {R κ D : ℝ} (hR : 0 < R) (hκ : 1 ≤ κ) (hlam : 0 < lam) (hD : 0 ≤ D)
+    (hrn : (Fintype.card ι : ℝ) < 2 * r) (hqn : (Fintype.card ι : ℝ) < q) (hT : T ⊆ S)
+    (hS : S ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (hf : MemLp f r (mu.restrict S))
+    (hF : MemLp F q (mu.restrict S)) :
+    D * ((R / κ) ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in T, W1p.value u x ^ 2 ∂mu) +
+      ((R / κ) ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict T)).toReal +
+        (R / κ) ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict T)).toReal) /
+          lam) ≤
+      D * κ ^ ((Fintype.card ι : ℝ) / 2) *
+        (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in S, W1p.value u x ^ 2 ∂mu) +
+          (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict S)).toReal +
+            R ^ (1 - (Fintype.card ι : ℝ) / q) *
+              (eLpNorm F q (mu.restrict S)).toReal) / lam) := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
+  have hκ0 : 0 < κ := zero_lt_one.trans_le hκ
+  have hRκ : R / κ ≤ R := div_le_self hR.le hκ
+  have hRκ0 : 0 < R / κ := div_pos hR hκ0
+  have hres : mu.restrict T ≤ mu.restrict S := Measure.restrict_mono hT le_rfl
+  have hκn : 1 ≤ κ ^ (n / 2) := Real.one_le_rpow hκ (by positivity)
+  have hQ : √(∫ x in T, W1p.value u x ^ 2 ∂mu) ≤ √(∫ x in S, W1p.value u x ^ 2 ∂mu) :=
+    Real.sqrt_le_sqrt (setIntegral_mono_set
+      ((Lp.memLp (W1p.value u)).integrable_sq.mono_measure (Measure.restrict_mono hS le_rfl))
+      (ae_of_all _ fun x => sq_nonneg _) hT.eventuallySubset)
+  have hP : ((R / κ) ^ (2 - n / r) * (eLpNorm f r (mu.restrict T)).toReal +
+      (R / κ) ^ (1 - n / q) * (eLpNorm F q (mu.restrict T)).toReal) / lam ≤
+      (R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
+        R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam :=
+    div_le_div_of_nonneg_right (add_le_add
+      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₁.le) (lpNorm_mono_measure hf hres)
+        ENNReal.toReal_nonneg (Real.rpow_nonneg hR.le _))
+      (mul_le_mul (Real.rpow_le_rpow hRκ0.le hRκ he₂.le) (lpNorm_mono_measure hF hres)
+        ENNReal.toReal_nonneg (Real.rpow_nonneg hR.le _))) hlam.le
+  rw [div_rpow_neg_div_two hR.le hκ0]
+  calc D * (κ ^ (n / 2) * R ^ (-n / 2) * √(∫ x in T, W1p.value u x ^ 2 ∂mu) +
+        ((R / κ) ^ (2 - n / r) * (eLpNorm f r (mu.restrict T)).toReal +
+          (R / κ) ^ (1 - n / q) * (eLpNorm F q (mu.restrict T)).toReal) / lam)
+      ≤ D * (κ ^ (n / 2) * R ^ (-n / 2) * √(∫ x in S, W1p.value u x ^ 2 ∂mu) +
+          κ ^ (n / 2) * ((R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
+            R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam)) := by
+        gcongr
+        exact hP.trans (le_mul_of_one_le_left (by positivity) hκn)
+    _ = _ := by ring
+
 /-- Local boundedness at the radius `R / (2N)`, `N ≥ 1`, from local boundedness with a small drift
 on the ball of radius `R / N`, with the norms on `B(x₀, R / N)` bounded by those on a set
 `S ⊇ B(x₀, R)` at the scale `R`:
@@ -705,7 +765,6 @@ private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergenc
   refine ⟨D, hD, ?_⟩
   intro Omega a b c beta gamma f F u x₀ R N S h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR
     hN hball hS hsmall
-  set n : ℝ := (Fintype.card ι : ℝ)
   have hN0 : 0 < N := zero_lt_one.trans_le hN
   have hlam := h.pos
   have hRN : R / N ≤ R := div_le_self hR.le hN
@@ -715,57 +774,7 @@ private theorem exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergenc
     (hF.mono_measure hres) hu (div_pos hR hN0) (hB.trans hS) hsmall
   rw [div_div, mul_comm N] at hloc
   filter_upwards [hloc] with y hy
-  refine hy.trans ?_
-  -- `(R/N)^(-n/2) = N^(n/2) R^(-n/2)`, the norms on `B(x₀, R/N)` are at most those on `S`, and
-  -- `(R/N)^e ≤ R^e` for the nonnegative Morrey gains `e`.
-  have hNn : 1 ≤ N ^ (n / 2) := Real.one_le_rpow hN (by positivity)
-  set P := (R ^ (2 - n / r) * (eLpNorm f r (mu.restrict S)).toReal +
-    R ^ (1 - n / q) * (eLpNorm F q (mu.restrict S)).toReal) / lam
-  have hP : 0 ≤ P := by positivity
-  have hPf : ((R / N) ^ (2 - n / r) * (eLpNorm f r (mu.restrict (ball x₀ (R / N)))).toReal +
-      (R / N) ^ (1 - n / q) * (eLpNorm F q (mu.restrict (ball x₀ (R / N)))).toReal) / lam ≤
-      N ^ (n / 2) * P := by
-    refine le_trans ?_ (le_mul_of_one_le_left hP hNn)
-    obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
-    have i₁ := mul_le_mul (Real.rpow_le_rpow (div_pos hR hN0).le hRN he₁.le)
-      (lpNorm_mono_measure hf hres) ENNReal.toReal_nonneg (by positivity)
-    have i₂ := mul_le_mul (Real.rpow_le_rpow (div_pos hR hN0).le hRN he₂.le)
-      (lpNorm_mono_measure hF hres) ENNReal.toReal_nonneg (by positivity)
-    exact div_le_div_of_nonneg_right (add_le_add i₁ i₂) hlam.le
-  have hQ : (R / N) ^ (-n / 2) * √(∫ y in ball x₀ (R / N), W1p.value u y ^ 2 ∂mu) ≤
-      N ^ (n / 2) * (R ^ (-n / 2) * √(∫ y in S, W1p.value u y ^ 2 ∂mu)) := by
-    rw [div_rpow_neg_div_two hR.le hN0, mul_assoc]
-    refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      (by positivity)
-    exact Real.sqrt_le_sqrt (setIntegral_mono_set
-      ((Lp.memLp (W1p.value u)).integrable_sq.mono_measure (Measure.restrict_mono hS le_rfl))
-      (ae_of_all _ fun y => sq_nonneg _) hB.eventuallySubset)
-  calc _ ≤ D * (N ^ (n / 2) * (R ^ (-n / 2) * √(∫ y in S, W1p.value u y ^ 2 ∂mu)) +
-        N ^ (n / 2) * P) := by gcongr
-    _ = _ := by ring
-
-/-- Halving the radius in a local bound: for `R > 0`, `n ≥ 0`, nonnegative `D, A₁, A₂, λ` and
-nonnegative exponents `e₁, e₂`,
-
-`D ((R/2)^(-n/2) Q₀ + ((R/2)^e₁ A₁ + (R/2)^e₂ A₂) / λ)`
-`  ≤ D 2^(n/2) (R^(-n/2) Q₀ + (R^e₁ A₁ + R^e₂ A₂) / λ)`. -/
-private theorem mul_div_two_rpow_mul_add_le {D R Q₀ A₁ A₂ lam n e₁ e₂ : ℝ} (hD : 0 ≤ D)
-    (hR : 0 < R) (hn : 0 ≤ n) (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (hlam : 0 ≤ lam) (he₁ : 0 ≤ e₁)
-    (he₂ : 0 ≤ e₂) :
-    D * ((R / 2) ^ (-n / 2) * Q₀ + ((R / 2) ^ e₁ * A₁ + (R / 2) ^ e₂ * A₂) / lam) ≤
-      D * 2 ^ (n / 2) * (R ^ (-n / 2) * Q₀ + (R ^ e₁ * A₁ + R ^ e₂ * A₂) / lam) := by
-  rw [div_rpow_neg_div_two hR.le two_pos]
-  have h2n : 1 ≤ (2 : ℝ) ^ (n / 2) := Real.one_le_rpow one_le_two (by positivity)
-  have hR2 : R / 2 ≤ R := half_le_self hR.le
-  have hP : ((R / 2) ^ e₁ * A₁ + (R / 2) ^ e₂ * A₂) / lam ≤
-      2 ^ (n / 2) * ((R ^ e₁ * A₁ + R ^ e₂ * A₂) / lam) := by
-    refine le_trans ?_ (le_mul_of_one_le_left (by positivity) h2n)
-    have i₁ := mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hR2 he₁) hA₁
-    have i₂ := mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hR2 he₂) hA₂
-    exact div_le_div_of_nonneg_right (add_le_add i₁ i₂) hlam
-  calc _ ≤ D * (2 ^ (n / 2) * R ^ (-n / 2) * Q₀ +
-        2 ^ (n / 2) * ((R ^ e₁ * A₁ + R ^ e₂ * A₂) / lam)) := by gcongr
-    _ = _ := by ring
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR hN hlam hD.le hrn hqn hB hS hf hF)
 
 /-- **Local boundedness of weak solutions with lower-order terms and a right-hand side
 `f + ∂ᵢFⁱ`** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension, let `r > 1` with
@@ -811,7 +820,6 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
             R ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam) := by
   set n : ℝ := (Fintype.card ι : ℝ)
-  obtain ⟨he₁, he₂⟩ := lt_min_iff.1 (min_sub_div_pos (Nat.cast_nonneg _) hrn hqn)
   obtain ⟨D, hD, hloc⟩ :=
     exists_ae_abs_value_le_mul_rpow_mul_add_lowerOrder_add_divergence (mu := mu) (lam := lam)
       (Lam := Lam) hr hrn hq hqn
@@ -835,8 +843,8 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence [Nonem
   -- On `B(x, R/2) ⊆ B(x₀, R)` the bound holds at the scale `R / 2`, with the norms on `B(x₀, R)`.
   filter_upwards [hloc h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu (half_pos hR) hN
     (ball_subset_ball' (by linarith [mem_ball.1 x.property])) hball hsmall] with y hy
-  exact hy.trans (mul_div_two_rpow_mul_add_le (by positivity) hR (by positivity)
-    ENNReal.toReal_nonneg ENNReal.toReal_nonneg hlam.le he₁.le he₂.le)
+  exact hy.trans (mul_rpow_mul_sqrt_add_div_le_mul hR one_le_two hlam (by positivity) hrn hqn
+    subset_rfl hball hf hF)
 
 /-- **De Giorgi's theorem with lower-order terms and a right-hand side `f + ∂ᵢFⁱ`**
 (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, let

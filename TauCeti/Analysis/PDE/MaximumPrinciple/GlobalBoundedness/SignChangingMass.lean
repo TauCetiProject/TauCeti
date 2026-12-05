@@ -362,6 +362,7 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
   filter_upwards [hwz, Lp.ae_norm_le_norm_top z] with x h₁ h₂
   rw [h₁, ← Real.norm_eq_abs]
   calc ‖z x‖ ≤ P / (1 - (1 / 2 : ℝ≥0)) := h₂.trans hz
-    _ = _ := by simp only [P]; norm_num; ring
+    _ = 2 * P := by rw [show 1 - ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 by norm_num]; ring
+    _ = _ := by simp only [P]; ring
 
 end TauCeti.PDE
