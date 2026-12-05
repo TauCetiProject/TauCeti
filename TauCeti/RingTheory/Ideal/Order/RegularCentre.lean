@@ -29,8 +29,7 @@ using ordinary powers in the original ring. -/
 theorem natCast_le_orderAt_iff_of_isWeaklyRegular (J : Ideal R) (p : PrimeSpectrum R)
     {rs : List R} (hreg : IsWeaklyRegular R rs) (hgen : ofList rs = p.asIdeal) (n : ℕ) :
     (n : ℕ∞) ≤ J.orderAt p ↔ J ≤ p.asIdeal ^ n := by
-  let : IsDomain p.asIdeal.AssociatedGraded :=
-    (hreg.associatedGradedEquiv hgen).symm.toMulEquiv.isDomain
+  let : IsDomain p.asIdeal.AssociatedGraded := hreg.isDomain_associatedGraded hgen
   exact J.natCast_le_orderAt_iff_of_noZeroDivisors p n
 
 end Ideal
