@@ -197,3 +197,20 @@ theorem exists_mem_iwahoriOne_mul_row_bot_eq_zero [OrderBot m] {g : GL m R}
   exact ⟨u, upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu, hrow⟩
 
 end TauCeti
+
+namespace TauCeti
+
+open Matrix IsLocalRing
+
+/-- Over a local ring `R`, the parahoric subgroup modulo `maximalIdeal R` is the preimage of the
+block-triangular subgroup of `GL_m` over `ResidueField R` under the residue map. -/
+theorem parahoricSubgroup_maximalIdeal_eq_comap_residue {m R α : Type*}
+    [Fintype m] [DecidableEq m] [CommRing R] [IsLocalRing R] [LinearOrder α] (τ : m → α) :
+    parahoricSubgroup τ (maximalIdeal R) =
+      (blockTriangularGroup (ResidueField R) (OrderDual.toDual ∘ τ)).comap
+        (GeneralLinearGroup.map (residue R)) := by
+  ext g
+  simp [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
+    residue_eq_zero_iff]
+
+end TauCeti
