@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 public import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 
+import TauCeti.RingTheory.Derivation.Order.Bound
+import TauCeti.RingTheory.Ideal.Order.Topology
 import TauCeti.RingTheory.MvPolynomial.Ideal.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Derivation
 
@@ -25,7 +27,7 @@ number of iterations. Bounded orders require cancellation only by the relevant d
 ## Main results
 
 * `Ideal.derivativeIdeal_span_pderiv_mvPowerSeries`: formula for a set of generators.
-* `Ideal.map_derivativeIdeal_toMvPowerSeries`: extension of polynomial derivative ideals.
+* `Ideal.map_algebraMap_derivativeIdeal_mvPowerSeries`: extension of polynomial derivative ideals.
 * `Ideal.derivativeIdeal_le_pow_span_X_iff`: the variable-ideal power comparison at fixed precision.
 * `Ideal.localOrder_derivativeIdeal_mvPowerSeries`: one step of order lowering.
 * `Ideal.localOrder_derivativeIdeal_of_localOrder_eq_nat`: order lowering at a fixed positive order.
@@ -78,7 +80,7 @@ variable [CommRing K] [Finite σ]
 
 /-- Extending an ideal from multivariate polynomials to formal power series commutes with the
 derivative ideal over the coefficient ring. -/
-theorem map_derivativeIdeal_toMvPowerSeries (I : Ideal (MvPolynomial σ K)) :
+theorem map_algebraMap_derivativeIdeal_mvPowerSeries (I : Ideal (MvPolynomial σ K)) :
     (I.derivativeIdeal K).map (algebraMap (MvPolynomial σ K) (MvPowerSeries σ K)) =
       (I.map (algebraMap (MvPolynomial σ K) (MvPowerSeries σ K))).derivativeIdeal K := by
   obtain ⟨s, rfl⟩ : ∃ s : Set (MvPolynomial σ K), span s = I := ⟨I, span_eq I⟩
@@ -92,7 +94,8 @@ theorem map_derivativeIdeal_toMvPowerSeries (I : Ideal (MvPolynomial σ K)) :
       (MvPowerSeries.pderiv_coe (R := K) (i := i) f).symm)
 
 /-- The comparison with polynomial ideals is compatible with every iteration. -/
-theorem map_iterate_derivativeIdeal_toMvPowerSeries (I : Ideal (MvPolynomial σ K)) (n : ℕ) :
+theorem map_algebraMap_iterate_derivativeIdeal_mvPowerSeries (I : Ideal (MvPolynomial σ K))
+    (n : ℕ) :
     (((derivativeIdeal K)^[n]) I).map
       (algebraMap (MvPolynomial σ K) (MvPowerSeries σ K)) =
     ((derivativeIdeal K)^[n]) (I.map (algebraMap (MvPolynomial σ K) (MvPowerSeries σ K))) := by
@@ -100,7 +103,7 @@ theorem map_iterate_derivativeIdeal_toMvPowerSeries (I : Ideal (MvPolynomial σ 
   | zero => rfl
   | succ n ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      map_derivativeIdeal_toMvPowerSeries, ih]
+      map_algebraMap_derivativeIdeal_mvPowerSeries, ih]
 
 end Extension
 
@@ -149,11 +152,10 @@ that order is injective on the coefficient field. -/
 theorem localOrder_derivativeIdeal_of_localOrder_eq_nat {d : ℕ}
     (hI : I.localOrder = (d + 1 : ℕ)) (hc : ∀ a : K, (d + 1) • a = 0 → a = 0) :
     (I.derivativeIdeal k).localOrder = d := by
-  have hle : I ≤ IsLocalRing.maximalIdeal _ ^ (d + 1) :=
-    (natCast_le_localOrder_iff I (d + 1)).mp hI.ge
+  have hle := localOrder_le_localOrder_derivativeIdeal_add_one k I
+  rw [hI, Nat.cast_succ] at hle
   have hlower : (d : ℕ∞) ≤ (I.derivativeIdeal k).localOrder :=
-    (natCast_le_localOrder_iff (I.derivativeIdeal k) d).mpr
-      (derivativeIdeal_le_pow_of_le_pow_succ k hle)
+    (ENat.add_le_add_iff_right ENat.one_ne_top).mp hle
   refine le_antisymm ?_ hlower
   refine ENat.forall_natCast_le_iff_le.mp fun m hm ↦ Nat.cast_le.mpr ?_
   by_contra! hdm
@@ -170,40 +172,30 @@ variable [IsAddTorsionFree K]
 the derivative ideal lowers local order by one, with truncated subtraction. -/
 theorem localOrder_derivativeIdeal_mvPowerSeries (I : Ideal (MvPowerSeries σ K)) :
     (I.derivativeIdeal k).localOrder = I.localOrder - 1 := by
-  have hlower : I.localOrder ≤ (I.derivativeIdeal k).localOrder + 1 := by
-    refine ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_
-    cases m with
-    | zero => simp
+  cases hI : I.localOrder with
+  | top =>
+    have h := localOrder_le_localOrder_derivativeIdeal_add_one k I
+    rw [hI, top_le_iff, ENat.add_eq_top] at h
+    simpa only [ENat.top_sub_one] using h.resolve_right ENat.one_ne_top
+  | coe d =>
+    cases d with
+    | zero =>
+      have htop := (localOrder_eq_zero_iff I).mp (by simpa using hI)
+      simp [htop, derivativeIdeal_top]
     | succ n =>
-      have hn := (natCast_le_localOrder_iff I (n + 1)).mp hm
-      have h := (natCast_le_localOrder_iff (I.derivativeIdeal k) n).mpr
-        (derivativeIdeal_le_pow_of_le_pow_succ k hn)
-      push_cast
-      gcongr
-  refine le_antisymm ?_ (tsub_le_iff_right.mpr hlower)
-  refine ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_
-  cases m with
-  | zero => simp
-  | succ n =>
-    have hn := (natCast_le_localOrder_iff (I.derivativeIdeal k) (n + 1)).mp hm
-    rw [maximalIdeal_eq_span_range_X] at hn
-    have hcancel (a : K) (ha : (n + 1) • a = 0) : a = 0 :=
-      (nsmul_eq_zero_iff.mp ha).resolve_right n.succ_ne_zero
-    have h := (derivativeIdeal_le_pow_span_X_iff hcancel).mp hn
-    rw [← maximalIdeal_eq_span_range_X] at h
-    apply ENat.le_sub_of_add_le_right ENat.one_ne_top
-    simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_succ] using
-      (natCast_le_localOrder_iff I (n + 1 + 1)).mpr h
+      have hcancel (a : K) (ha : (n + 1) • a = 0) : a = 0 :=
+        (nsmul_eq_zero_iff.mp ha).resolve_right n.succ_ne_zero
+      rw [← Nat.cast_one (R := ℕ∞), ← ENat.natCast_sub, Nat.succ_sub_one]
+      exact localOrder_derivativeIdeal_of_localOrder_eq_nat (k := k) hI hcancel
 
 /-- The order of the iterated derivative ideal is the original local order minus the number of
 iterations. -/
 theorem localOrder_iterate_derivativeIdeal_mvPowerSeries (I : Ideal (MvPowerSeries σ K)) (n : ℕ) :
     (((derivativeIdeal k)^[n]) I).localOrder = I.localOrder - n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', localOrder_derivativeIdeal_mvPowerSeries,
-      ih, tsub_tsub, Nat.cast_succ]
+  simpa only [orderAt_closedPoint] using
+    orderAt_derivativeIdeal_iterate_eq_sub_of_forall k I (IsLocalRing.closedPoint _) n
+      (fun J ↦ by simpa only [orderAt_closedPoint] using
+        localOrder_derivativeIdeal_mvPowerSeries (k := k) J)
 
 omit [IsAddTorsionFree K] in
 /-- If an ideal has positive finite local order `d` and the integers from two through `d`

@@ -53,7 +53,7 @@ variable [CommSemiring k] [CommRing K] [Algebra k K] [Finite σ]
 constant series and the variables. -/
 theorem derivation_ext_of_C_X {D E : Derivation k (MvPowerSeries σ K) M}
     (hC : ∀ a : K, D (C a) = E (C a)) (hX : ∀ i, D (X i) = E (X i)) : D = E := by
-  let I : Ideal (MvPowerSeries σ K) := Ideal.span (Set.range X)
+  set I : Ideal (MvPowerSeries σ K) := Ideal.span (Set.range X) with hI
   have hp (p : MvPolynomial σ K) :
       D (p : MvPowerSeries σ K) = E (p : MvPowerSeries σ K) := by
     induction p using MvPolynomial.induction_on with
@@ -66,7 +66,7 @@ theorem derivation_ext_of_C_X {D E : Derivation k (MvPowerSeries σ K) M}
   intro n
   let p := f.truncTotal (n + 1)
   have hmem : f - (p : MvPowerSeries σ K) ∈ I ^ (n + 1) := by
-    rw [show I = Ideal.span (Set.range X) from rfl, mem_pow_span_range_X_iff_le_order]
+    rw [hI, mem_pow_span_range_X_iff_le_order]
     refine nat_le_order fun d hd ↦ ?_
     simp only [map_sub, MvPolynomial.coeff_coe, p, coeff_truncTotal f hd, sub_self]
   have h := Submodule.sub_mem _ (D.apply_mem_pow_smul_top_of_mem_pow_succ hmem)
@@ -82,9 +82,7 @@ variable [CommSemiring k] [CommSemiring K] [Algebra k K] [Fintype σ] in
 private theorem sum_smul_pderiv_restrictScalars_apply (v : σ → MvPowerSeries σ K)
     (f : MvPowerSeries σ K) :
     (∑ i, v i • (pderiv (R := K) i).restrictScalars k) f = ∑ i, v i * pderiv i f := by
-  change ((∑ i, v i • (pderiv (R := K) i).restrictScalars k : Derivation k _ _) :
-    MvPowerSeries σ K →ₗ[k] MvPowerSeries σ K) f = _
-  rw [Derivation.coe_sum_linearMap]
+  rw [← Derivation.coeFn_coe, Derivation.coe_sum_linearMap]
   simp [LinearMap.sum_apply, smul_eq_mul]
 
 variable [CommRing k] [CommRing K] [Algebra k K] [Algebra.FormallyUnramified k K]
@@ -125,7 +123,7 @@ noncomputable def derivationEquivPi :
   right_inv v := by
     classical
     funext i
-    change (∑ j, v j • (pderiv (R := K) j).restrictScalars k) (X i) = v i
+    dsimp only
     rw [sum_smul_pderiv_restrictScalars_apply]
     simp [pderiv_X, Pi.single_apply]
   map_add' _ _ := rfl
@@ -137,6 +135,7 @@ theorem derivationEquivPi_apply (D : Derivation k (MvPowerSeries σ K) (MvPowerS
     derivationEquivPi D i = D (X i) := by rfl
 
 /-- The inverse coordinate map evaluates as a sum of scalar multiples of partial derivatives. -/
+@[simp]
 theorem derivationEquivPi_symm_apply (v : σ → MvPowerSeries σ K) (f : MvPowerSeries σ K) :
     (derivationEquivPi (k := k)).symm v f = ∑ i, v i * pderiv i f := by
   exact sum_smul_pderiv_restrictScalars_apply v f
@@ -161,7 +160,14 @@ theorem derivationBasis_apply (i : σ) :
     derivationBasis (k := k) (K := K) i = (pderiv (R := K) i).restrictScalars k := by
   classical
   ext f
-  simp [derivationBasis, derivationEquivPi_symm_apply, Pi.basisFun_apply, Pi.single_apply]
+  simp [derivationBasis, Pi.basisFun_apply, Pi.single_apply]
+
+/-- The coordinate of a derivation in the partial derivative basis is its value on the
+corresponding variable. -/
+@[simp]
+theorem derivationBasis_repr_apply (D : Derivation k (MvPowerSeries σ K) (MvPowerSeries σ K))
+    (i : σ) : derivationBasis.repr D i = D (X i) := by
+  simp [derivationBasis]
 
 end Coordinates
 
