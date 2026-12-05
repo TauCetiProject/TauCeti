@@ -48,13 +48,13 @@ variable {G : Type u} [Monoid G]
 /-- The coefficient-extension map `k[G] →+* K[G]` makes `K[G]` a finitely generated
 `k[G]`-module, the finiteness input for restriction of scalars on `G₀`. The finiteness of
 `K` over `k` is transported to the monoid algebras by
-`MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra`; the bridge from the instance
+`RingHom.moduleFinite_mapRingHom_monoidAlgebra`; the bridge from the instance
 `[Module.Finite k K]` to the `letI`-form that lemma consumes is
 `RingHom.finite_algebraMap`, which applies since both rings are commutative. -/
 private theorem moduleFinite_mapRingHom_groupAlgebra :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Finite k[G] K[G] :=
-  MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
+  RingHom.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
     (RingHom.finite_algebraMap.mpr inferInstance)
 
 /-- **Restriction of scalars on `G₀` along a finite extension of commutative rings.**
@@ -75,7 +75,7 @@ scalars along the coefficient-extension map. -/
 theorem groupAlgebraRestrictScalarsK0_of (M : FGModuleCat.{u} K[G]) :
     groupAlgebraRestrictScalarsK0 K (ExactK0.of M) =
       ExactK0.of (((MonoidAlgebra.mapRingHom G (algebraMap k K)).finiteModulesRestrictScalars
-        (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
+        (RingHom.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
           (RingHom.finite_algebraMap.mpr inferInstance) :
       letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
       Module.Finite k[G] K[G])).obj M) :=

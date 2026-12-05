@@ -154,6 +154,10 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
     simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
 
+end TauCeti.MonoidAlgebra
+
+namespace RingHom
+
 /-- **Finiteness along a coefficient map.** For a ring homomorphism `f : R →+* S` between
 semirings and any monoid `G`, if `S` is finitely generated as an `R`-module through `f`,
 then `S[G]` is finitely generated as an `R[G]`-module through the coefficient-extension map
@@ -201,6 +205,12 @@ theorem moduleFinite_mapRingHom_monoidAlgebra {R S G : Type*} [Semiring R] [Semi
           MonoidAlgebra.single_mul_single]
       rw [hstep]
       exact Submodule.smul_mem _ _ hb
+
+end RingHom
+
+namespace TauCeti.MonoidAlgebra
+
+open _root_.MonoidAlgebra
 
 /-- If the target of a commutative-monoid homomorphism `p : M →* N` is covered by finitely many
 translates of the image of `p`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p`
