@@ -17,9 +17,19 @@ A morphism from a quasicoherent module to the structure sheaf determines an idea
 On affine opens its ideal is the image on sections. This gives a closed subscheme from a
 module-theoretic inclusion, in particular from an invertible ideal in the structure sheaf.
 
+The image ideal is the least ideal sheaf through which the morphism factors
+(`imageIdealSheaf_le_iff`). It vanishes exactly for the zero morphism, it is the unit ideal
+exactly for an epimorphism, and the image of a morphism out of a coproduct is the sum of the
+images of its components.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.9.
+* The vanishing criterion `imageIdealSheaf_eq_bot_iff` is adapted from
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Image/Basic.lean`, and the factorization criterion
+  `imageIdealSheaf_le_iff` follows the factorization argument of `exists_tensorLift_iff` in
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/Product.lean`, both from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -213,6 +223,77 @@ lemma imageIdealSheaf_sections [Mono φ] (U : X.Opens) :
         (φ.imageIdealSheaf.sheafι_app_sectionMk s hs)
   · rintro ⟨t, rfl⟩
     exact φ.app_mem_imageIdealSheaf_sections U t
+
+/-- A morphism to the structure sheaf factors through an ideal exactly when its image lies
+in that ideal. -/
+theorem imageIdealSheaf_le_iff (I : X.IdealSheafData) :
+    φ.imageIdealSheaf ≤ I ↔ ∃ ψ : M ⟶ I.sheaf, ψ ≫ I.sheafι = φ :=
+  ⟨fun h ↦ ⟨I.sheafLift φ fun U s ↦
+      IdealSheafData.sections_mono h U (φ.app_mem_imageIdealSheaf_sections U s),
+    I.sheafLift_ι _ _⟩,
+    fun ⟨ψ, hψ⟩ ↦ φ.imageIdealSheaf_le_of_factor I ψ hψ⟩
+
+/-- Only the zero morphism has zero image ideal. -/
+@[simp]
+theorem imageIdealSheaf_eq_bot_iff
+    (φ : M ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf)) :
+    φ.imageIdealSheaf = ⊥ ↔ φ = 0 := by
+  constructor
+  · intro h
+    ext U s
+    have hs := φ.app_mem_imageIdealSheaf_sections U s
+    rw [h, IdealSheafData.sections_bot] at hs
+    exact (Ideal.mem_bot (R := Γ(X, U))).mp hs
+  · rintro rfl
+    ext U r
+    rw [imageIdealSheaf_ideal, mem_imageIdeal, IdealSheafData.ideal_bot, Pi.bot_apply,
+      Ideal.mem_bot]
+    exact ⟨fun ⟨_, hr⟩ ↦ hr.symm, fun hr ↦ ⟨0, hr.symm⟩⟩
+
+/-- The image of a map out of a coproduct is the sum of its component images. -/
+theorem imageIdealSheaf_eq_iSup_of_isColimit
+    (φ : M ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf)) {ι : Type*}
+    {F : ι → X.Modules} [∀ i, (F i).IsQuasicoherent] {ιF : ∀ i, F i ⟶ M}
+    (h : Limits.IsColimit (Limits.Cofan.mk M ιF)) :
+    φ.imageIdealSheaf = ⨆ i, (ιF i ≫ φ).imageIdealSheaf := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ ?_)
+  · let J := ⨆ i, (ιF i ≫ φ).imageIdealSheaf
+    choose ψ hψ using fun i ↦
+      ((ιF i ≫ φ).imageIdealSheaf_le_iff J).mp (le_iSup (fun j ↦ (ιF j ≫ φ).imageIdealSheaf) i)
+    refine (φ.imageIdealSheaf_le_iff J).mpr ⟨Limits.Cofan.IsColimit.desc h ψ, ?_⟩
+    refine Limits.Cofan.IsColimit.hom_ext h _ _ fun i ↦ ?_
+    -- The unit module is wrapped in `show`, which `rw` and `simp` do not match through.
+    calc ιF i ≫ Limits.Cofan.IsColimit.desc h ψ ≫ J.sheafι
+        = (ιF i ≫ Limits.Cofan.IsColimit.desc h ψ) ≫ J.sheafι := (Category.assoc _ _ _).symm
+      _ = ψ i ≫ J.sheafι := congrArg (· ≫ J.sheafι) (Limits.Cofan.IsColimit.fac h ψ i)
+      _ = ιF i ≫ φ := hψ i
+  · refine (ιF i ≫ φ).imageIdealSheaf_le_of_factor _ (ιF i ≫ φ.toImageIdealSheaf) ?_
+    calc (ιF i ≫ φ.toImageIdealSheaf) ≫ φ.imageIdealSheaf.sheafι
+        = ιF i ≫ φ.toImageIdealSheaf ≫ φ.imageIdealSheaf.sheafι := Category.assoc _ _ _
+      _ = ιF i ≫ φ := congrArg (ιF i ≫ ·) φ.toImageIdealSheaf_ι
+
+/-- A morphism to the structure sheaf is an epimorphism exactly when its image ideal is the
+unit ideal. -/
+theorem imageIdealSheaf_eq_top_iff
+    (φ : M ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf)) :
+    φ.imageIdealSheaf = ⊤ ↔ Epi φ := by
+  constructor
+  · intro h
+    refine Hom.epi_of_surjective_on_affineOpens φ fun U hU s ↦ ?_
+    have hs : s ∈ φ.imageIdealSheaf.ideal ⟨U, hU⟩ := by
+      rw [h, IdealSheafData.ideal_top]
+      exact Submodule.mem_top (R := Γ(X, U)) (M := Γ(X, U))
+    rw [imageIdealSheaf_ideal] at hs
+    exact (mem_imageIdeal φ).mp hs
+  · intro _
+    let ι : φ.imageIdealSheaf.sheaf ⟶
+        (show X.Modules from SheafOfModules.unit X.ringCatSheaf) := φ.imageIdealSheaf.sheafι
+    have : Epi ι := epi_of_epi_fac φ.toImageIdealSheaf_ι
+    have : Mono ι := inferInstanceAs (Mono φ.imageIdealSheaf.sheafι)
+    have : IsIso ι := isIso_of_mono_of_epi _
+    refine eq_top_iff.mpr fun U s _ ↦ ?_
+    rw [← IdealSheafData.sections_eq_ideal, ← SetLike.mem_coe, ← IdealSheafData.range_sheafι_app]
+    exact (ConcreteCategory.bijective_of_isIso (ι.app U)).2 s
 
 end
 
