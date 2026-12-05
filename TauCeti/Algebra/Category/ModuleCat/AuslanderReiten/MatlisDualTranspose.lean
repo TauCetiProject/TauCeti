@@ -147,11 +147,10 @@ theorem matlisDualOp_map_comp_matlisDualOpTransposeIso_hom (ht₁ : t₀ ∘ₗ 
     (AuslanderReitenTranspose.map t₀ t₁ ht₁ τ)
   exact h₁.trans (h₂.trans (h₃.symm.trans (matlisDualTransposeMap_apply R E P P' ht₁ _ τ).symm))
 
-/-- The translate of a finitely generated projective module, computed from its presentation
-`0 → X → X`, is zero: the transpose of a presentation without relations is zero. -/
-instance [Module.Finite A X] [Module.Projective A X] :
-    Subsingleton (matlisDualTranspose R E (FiniteProjectivePresentation.ofProjective X)) :=
-  inferInstanceAs (Subsingleton (MatlisDual R E (AuslanderReitenTranspose
-    (FiniteProjectivePresentation.ofProjective X).p)))
+/-- The translate `τX = D Tr X` is zero when the transpose `Tr X` is zero, for instance for the
+presentation `0 → X → X` of a finitely generated projective module, which has no relations. -/
+instance [Subsingleton (AuslanderReitenTranspose P.p)] :
+    Subsingleton (matlisDualTranspose R E P) :=
+  (matlisDualTransposeEquiv R E P).toEquiv.symm.subsingleton
 
 end ModuleCat
