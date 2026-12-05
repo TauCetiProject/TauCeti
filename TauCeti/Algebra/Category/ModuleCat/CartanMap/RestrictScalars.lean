@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Morita
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
@@ -171,47 +170,3 @@ theorem finiteModulesK0Restrict_toRingHom
     exact congrArg ExactK0.of (FullSubcategory.ext (by simp))
 
 end RingEquiv
-
-/-! ### Compatibility with the Cartan map -/
-
-namespace RingHom
-
-variable {R S : Type u} [Ring R] [Ring S] (f : R →+* S)
-  (hfin : letI := f.toModule; Module.Finite R S)
-  (hproj : letI := f.toModule; Module.Projective R S)
-
-/-- **Restriction of scalars commutes with the Cartan map.** Let `f : R →+* S` be a ring
-homomorphism making `S` a finitely generated projective `R`-module. Restricting a finitely
-generated projective `S`-module along `f` and then applying the Cartan map of `R` agrees with
-applying the Cartan map of `S` and then restricting the resulting finitely generated module
-along `f`. The projective `K₀`-groups are taken in their split description, compared with the
-exact `K₀`-groups through `ExactK0.fromSplit`. -/
-theorem cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit :
-    (cartanMap R).comp
-        ((ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)).comp
-          (f.finiteProjectiveModulesK0Restrict hfin hproj)) =
-      (f.finiteModulesK0Restrict hfin).comp
-        ((cartanMap S).comp (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure S))) := by
-  apply SplitK0.hom_ext
-  intro P
-  simp only [AddMonoidHom.comp_apply, finiteProjectiveModulesK0Restrict_of,
-    ExactK0.fromSplit_of, cartanMap_of, finiteModulesK0Restrict_of]
-  refine ExactK0.of_congr (ObjectProperty.isoMk _ ?_)
-  exact (f.finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app P ≪≫
-    ((f.finiteModulesRestrictScalarsCompιIso hfin).app
-      ⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr
-        (finiteProjectiveModules_iff.mp P.property).1⟩).symm
-
-/-- Pointwise form of `RingHom.cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit`:
-the Cartan map commutes with restriction of scalars on the class of every finitely generated
-projective `S`-module. -/
-@[simp]
-theorem cartanMap_finiteProjectiveModulesK0Restrict_fromSplit
-    (x : SplitK0.{u} (finiteProjectiveModules S).FullSubcategory) :
-    cartanMap R (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)
-        (f.finiteProjectiveModulesK0Restrict hfin hproj x)) =
-      f.finiteModulesK0Restrict hfin
-        (cartanMap S (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure S) x)) :=
-  DFunLike.congr_fun (f.cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit hfin hproj) x
-
-end RingHom
