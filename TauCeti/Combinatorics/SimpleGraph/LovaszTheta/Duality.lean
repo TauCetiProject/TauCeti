@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
@@ -70,7 +70,7 @@ by applying it to the orthonormal representation that `A` yields.
 
 The converse separates `s • 1 - J`, for the all-ones matrix `J`, from the cone of sums `X + Y`
 of a positive semidefinite `X` and a matrix `Y` vanishing at the nonadjacent pairs, by Mathlib's
-`geometric_hahn_banach_point_closed`. That cone is closed: along a convergent sequence
+`ProperCone.hyperplane_separation_point`. That cone is closed: along a convergent sequence
 `X k + Y k`, the diagonals of the `X k` converge, which bounds the positive semidefinite `X k`. A
 separating functional is the entrywise pairing with a matrix `B`, and `B + Bᵀ` is then
 admissible; this replaces Knuth's appeal to the dual of a sum of cones, whose closedness is the
@@ -280,6 +280,14 @@ private theorem isClosed_psdAddEdge [Finite V] (G : SimpleGraph V) :
   exact tendsto_nhds_unique ((((continuous_apply j).comp (continuous_apply i)).tendsto _).comp
     hYlim) (tendsto_const_nhds.congr fun k => (h0 k).symm)
 
+/-- The cone `psdAddEdge G`, as a closed cone. -/
+private def psdAddEdgeCone [Finite V] (G : SimpleGraph V) : ProperCone ℝ (Matrix V V ℝ) where
+  carrier := psdAddEdge G
+  add_mem' := add_mem_psdAddEdge
+  zero_mem' := ⟨0, 0, PosSemidef.zero, fun _ _ _ => rfl, add_zero 0⟩
+  smul_mem' c _ hM := smul_mem_psdAddEdge hM c.property
+  isClosed' := isClosed_psdAddEdge G
+
 /-- A matrix outside the cone `psdAddEdge G` is separated from it by the entrywise pairing with
 some matrix `B`. -/
 private theorem exists_sum_sum_mul_neg_of_notMem_psdAddEdge {G : SimpleGraph V}
@@ -287,17 +295,7 @@ private theorem exists_sum_sum_mul_neg_of_notMem_psdAddEdge {G : SimpleGraph V}
     ∃ B : Matrix V V ℝ, (∀ M ∈ psdAddEdge G, 0 ≤ ∑ i, ∑ j, M i j * B i j) ∧
       ∑ i, ∑ j, M₀ i j * B i j < 0 := by
   classical
-  have hconvex : Convex ℝ (psdAddEdge G) := fun M hM M' hM' a b ha hb _ =>
-    add_mem_psdAddEdge (smul_mem_psdAddEdge hM ha) (smul_mem_psdAddEdge hM' hb)
-  obtain ⟨f, u, hfu, hfK⟩ := geometric_hahn_banach_point_closed hconvex (isClosed_psdAddEdge G) hM₀
-  -- Since `psdAddEdge G` is a cone containing `0`, the functional `f` is nonnegative on it.
-  have hu : u < 0 := by
-    simpa using hfK 0 ⟨0, 0, PosSemidef.zero, fun _ _ _ => rfl, add_zero 0⟩
-  have hfK0 : ∀ M ∈ psdAddEdge G, 0 ≤ f M := fun M hM => by
-    by_contra! hneg
-    have := hfK _ (smul_mem_psdAddEdge hM (div_nonneg_of_nonpos hu.le hneg.le))
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hneg.ne] at this
-    exact lt_irrefl _ this
+  obtain ⟨f, hfK, hfu⟩ := (psdAddEdgeCone G).hyperplane_separation_point hM₀
   -- `f` is the entrywise pairing with the matrix `B i j = f (single i j 1)`.
   have hf : ∀ M : Matrix V V ℝ, f M = ∑ i, ∑ j, M i j * f (single i j 1) := fun M => by
     conv_lhs => rw [matrix_eq_sum_single M]
@@ -305,8 +303,8 @@ private theorem exists_sum_sum_mul_neg_of_notMem_psdAddEdge {G : SimpleGraph V}
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
     rw [← smul_eq_mul, ← map_smul, smul_single, smul_eq_mul, mul_one]
   refine ⟨of fun i j => f (single i j 1), fun M hM => ?_, ?_⟩
-  · simpa only [of_apply, ← hf] using hfK0 M hM
-  · simpa only [of_apply, ← hf] using hfu.trans hu
+  · simpa only [of_apply, ← hf] using hfK M hM
+  · simpa only [of_apply, ← hf] using hfu
 
 /-- A matrix `B` pairing nonnegatively with the cone `psdAddEdge G` has `B + Bᵀ` positive
 semidefinite: the cone contains every positive semidefinite matrix `v vᵀ`. -/
