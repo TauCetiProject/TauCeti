@@ -70,17 +70,14 @@ theorem ae_tendsto_average_ball_norm_sub {f : α → E} (hf : LocallyIntegrable 
   have hsmall : ∀ᶠ r in 𝓝[>] (0 : ℝ), μ (closedBall x r) < ∞ ∧ IntegrableOn f (closedBall x r) μ :=
     nhdsWithin_le_nhds ((tendsto_closedBall_smallSets x).eventually
       ((μ.finiteAt_nhds x).eventually.and (hf x).eventually))
-  -- Doubling at radius `r / 2` gives `μ (closedBall x r) ≤ C * μ (ball x r)`.
-  have hhalf : Tendsto (fun r : ℝ => r / 2) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨((continuous_id.div_const 2).tendsto' 0 0 (by simp)).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun r hr => half_pos hr⟩
+  -- Doubling at radius `2⁻¹ * r` gives `μ (closedBall x r) ≤ C * μ (ball x r)`.
   have hdouble : ∀ᶠ r in 𝓝[>] (0 : ℝ), μ (closedBall x r) ≤ C * μ (ball x r) := by
-    filter_upwards [hhalf.eventually (eventually_measure_le_doublingConstant_mul μ),
-      self_mem_nhdsWithin] with r hr (hr0 : 0 < r)
-    calc μ (closedBall x r) = μ (closedBall x (2 * (r / 2))) := by
-          rw [mul_div_cancel₀ r two_ne_zero]
-      _ ≤ C * μ (closedBall x (r / 2)) := hr x
-      _ ≤ C * μ (ball x r) := by grw [closedBall_subset_ball (half_lt_self hr0)]
+    filter_upwards [eventually_nhdsGT_zero_mul_left (by norm_num : (0 : ℝ) < 2⁻¹)
+      (eventually_measure_le_doublingConstant_mul μ), self_mem_nhdsWithin] with r hr (hr0 : 0 < r)
+    calc μ (closedBall x r) = μ (closedBall x (2 * (2⁻¹ * r))) := by
+          rw [mul_inv_cancel_left₀ two_ne_zero]
+      _ ≤ C * μ (closedBall x (2⁻¹ * r)) := hr x
+      _ ≤ C * μ (ball x r) := by grw [closedBall_subset_ball (by linarith : 2⁻¹ * r < r)]
   have hx' := hx.const_mul (C : ℝ)
   rw [mul_zero] at hx'
   refine squeeze_zero' (Eventually.of_forall fun r => average_nonneg fun _ => norm_nonneg _) ?_ hx'

@@ -317,7 +317,9 @@ omit [IsScalarTower ℝ 𝕜 V] in
 kernel vanishing outside `ball 0 R` with `‖k‖ ≤ K` almost everywhere, and let `ε > 0`. If `g` is
 integrable on `ball 0 (ε * R)`, then for every vector `v` the average of `g` against the dilation
 `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` differs from `(∫ k) • v` by at most
-`K μ(ball 0 R) ⨍_{ball 0 (ε * R)} ‖g - v‖`. -/
+`K μ(ball 0 R) ⨍_{ball 0 (ε * R)} ‖g - v‖`. The argument adapts the proof of Mathlib's
+`MeasureTheory.tendsto_integral_smul_of_tendsto_average_norm_sub` to non-normalized real or
+complex dilated kernels. -/
 theorem norm_integral_comp_inv_smul_smul_sub_le [CompleteSpace V] (k : E → 𝕜)
     (hk : AEStronglyMeasurable k μ) {R K : ℝ} (hkR : Function.support k ⊆ Metric.ball 0 R)
     (hkK : ∀ᵐ y ∂μ, ‖k y‖ ≤ K) {g : E → V} {ε : ℝ} (hε : 0 < ε)
@@ -379,7 +381,7 @@ omit [IsScalarTower ℝ 𝕜 V] in
 supported real or complex kernel. If the mean oscillation `⨍_{ball 0 r} ‖g - v‖` of a function `g`,
 integrable near `0`, around a vector `v` tends to zero as `r → 0⁺`, then the averages of `g` against
 the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge to `(∫ k) • v` as `ε → 0⁺`. No continuity of
-`g` is required: `v` is the value of `g` at a Lebesgue point `0`. -/
+`g` is required, and `v` need not equal `g 0`: it is the Lebesgue value of `g` at `0`. -/
 theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [CompleteSpace V]
     (k : E → 𝕜) (hk : AEStronglyMeasurable k μ) (hk_supp : HasCompactSupport k) {K : ℝ}
     (hkK : ∀ᵐ y ∂μ, ‖k y‖ ≤ K) {g : E → V} (hg : IntegrableAtFilter g (𝓝 0) μ) {v : V}
@@ -391,9 +393,8 @@ theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [Complet
   have hkR : Function.support k ⊆ Metric.ball 0 (max R₀ 1) :=
     (subset_tsupport k).trans (hR₀.trans (Metric.ball_subset_ball (le_max_left _ _)))
   -- The radii `ε * R` of the balls carrying the dilated kernels shrink to `0` from the right.
-  have hεR : Tendsto (fun ε : ℝ ↦ ε * max R₀ 1) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_nhdsWithin_of_forall fun ε hε ↦ mul_pos hε hR⟩
-    simpa using (tendsto_id.mul_const (max R₀ 1)).mono_left (nhdsWithin_le_nhds (a := (0 : ℝ)))
+  have hεR : Tendsto (fun ε : ℝ ↦ ε * max R₀ 1) (𝓝[>] 0) (𝓝[>] 0) :=
+    (tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero hR).ge).congr fun _ ↦ mul_comm _ _
   have hint : ∀ᶠ r in 𝓝[>] (0 : ℝ), IntegrableOn g (Metric.ball 0 r) μ :=
     (((tendsto_closedBall_smallSets (0 : E)).eventually hg.eventually).filter_mono
       nhdsWithin_le_nhds).mono fun _ hr ↦ hr.mono_set Metric.ball_subset_closedBall
