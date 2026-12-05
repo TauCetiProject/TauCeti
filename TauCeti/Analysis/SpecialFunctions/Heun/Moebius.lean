@@ -129,6 +129,16 @@ theorem heunEps_moebius_div_sub_one (α β γ δ : ℂ) :
   simp only [heunEps]
   ring
 
+private theorem hasDerivAt_div_sub_one {z : ℂ} (hz : z - 1 ≠ 0) :
+    HasDerivAt (fun y ↦ y / (y - 1)) (-((z - 1) ^ 2)⁻¹) z := by
+  simpa only [one_mul, zero_mul, add_zero, neg_zero, neg_div, one_div, sub_eq_add_neg] using
+    (hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
+      (by simpa only [one_mul, sub_eq_add_neg] using hz))
+
+private theorem analyticAt_div_sub_one {z : ℂ} (hz : z - 1 ≠ 0) :
+    AnalyticAt ℂ (fun y ↦ y / (y - 1)) z :=
+  analyticAt_id.div (analyticAt_id.sub analyticAt_const) hz
+
 /-- For `a ≠ 1`, the left side of Heun's equation with `(a, q; α, β, γ, δ)` for
 `(1 - z) ^ (-α) w(z/(z - 1))` at a point `z ∉ {0, a}` with `1 - z` in the slit plane, near whose
 image `w` is analytic, is
@@ -164,18 +174,14 @@ private theorem heun_lhs_moebius_div_sub_one {a q α β γ δ z : ℂ} {w : ℂ 
     (continuous_const.sub continuous_id).continuousAt.preimage_mem_nhds
       (isOpen_slitPlane.mem_nhds hz)
   -- Specialize the existing first and second derivatives of fractional-linear maps.
-  have hφ' : HasDerivAt (fun y ↦ y / (y - 1)) (-((z - 1) ^ 2)⁻¹) z := by
-    simpa [sub_eq_add_neg, div_eq_mul_inv] using
-      (hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
-        (by simpa [sub_eq_add_neg] using hz1))
+  have hφ' := hasDerivAt_div_sub_one hz1
   have hφ'' : HasDerivAt (deriv fun y ↦ y / (y - 1)) (2 * ((z - 1) ^ 3)⁻¹) z := by
     simpa [sub_eq_add_neg, div_eq_mul_inv] using
       (hasDerivAt_deriv_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
         (by simpa [sub_eq_add_neg] using hz1))
   have hpa : AnalyticAt ℂ (fun y ↦ (1 - y) ^ (-α)) z :=
     (analyticAt_const.sub analyticAt_id).cpow analyticAt_const hz
-  have hφa : AnalyticAt ℂ (fun y ↦ y / (y - 1)) z :=
-    analyticAt_id.div (analyticAt_id.sub analyticAt_const) hz1
+  have hφa := analyticAt_div_sub_one hz1
   rw [(hpa.hasDerivAt_deriv_mul_comp hφa hw).deriv,
     (hpa.deriv_mul_comp_eventuallyEq hφa hw).self_of_nhds]
   -- the second-order chain rule leaves `p z`, `φ z` as beta-redexes
@@ -184,11 +190,11 @@ private theorem heun_lhs_moebius_div_sub_one {a q α β γ δ z : ℂ} {w : ℂ 
     hφ''.deriv, hφ'.deriv, heunEps_moebius_div_sub_one]
   -- Normalize the transformed rational coefficients separately from the derivatives.
   have hφ1 : z / (z - 1) - 1 = (z - 1)⁻¹ := by field_simp; ring
-  have hφa : z / (z - 1) - a / (a - 1) = -(z - a) / ((z - 1) * (a - 1)) := by
+  have hφsub : z / (z - 1) - a / (a - 1) = -(z - a) / ((z - 1) * (a - 1)) := by
     field_simp
     ring
   have hsign : 1 - z = -(z - 1) := by ring
-  rw [hφ1, hφa, hsign]
+  rw [hφ1, hφsub, hsign]
   simp only [heunEps]
   field_simp
   ring
@@ -205,18 +211,14 @@ theorem heun_moebius_div_sub_one {a q α β γ δ : ℂ} (ha : a ≠ 1) {U : Set
     IsHeunSolutionOn a q α β γ δ (fun z ↦ (1 - z) ^ (-α) * w (z / (z - 1))) U := by
   have h₁ : 1 ∉ U := fun h ↦ slitPlane_ne_zero (hU' 1 h) (sub_self 1)
   have hφa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ (fun y ↦ y / (y - 1)) z :=
-    analyticAt_id.div (analyticAt_id.sub analyticAt_const)
+    analyticAt_div_sub_one
       (sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁))
   -- `z ↦ z/(z - 1)` has nonzero derivative on `U`, so it maps neighbourhoods onto
   -- neighbourhoods (inverse function theorem) and `w` is analytic on the image of `U`
   have hwa (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ w (z / (z - 1)) := by
     have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
     have hd : deriv (fun y ↦ y / (y - 1)) z ≠ 0 := by
-      have hφ' : HasDerivAt (fun y ↦ y / (y - 1)) (-((z - 1) ^ 2)⁻¹) z := by
-        simpa [sub_eq_add_neg, div_eq_mul_inv] using
-          (hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) (m := 1) (n := -1) (z := z)
-            (by simpa [sub_eq_add_neg] using hz1))
-      rw [hφ'.deriv]
+      rw [(hasDerivAt_div_sub_one hz1).deriv]
       simp [hz1]
     refine hw.differentiableOn.analyticAt ?_
     rw [← (hφa z hz).hasStrictDerivAt.map_nhds_eq hd]
