@@ -38,6 +38,8 @@ variable {T : (sphere (0 : E) 1 × closedBall (0 : F) 1) →
   (hTinj : Function.Injective T) (hQsurj : Function.Surjective Q)
   (hT : ∀ q, T (sphereBallBoundaryInclusion q) = sphereBallBoundaryInclusion (Q q))
 
+include hTinj hQsurj hT
+
 /-- An injective tube map with a surjective full boundary square preserves and reflects
 unit norm. -/
 theorem norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion
@@ -47,7 +49,9 @@ theorem norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion
   · intro hp
     let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
       ((T p).1, ⟨(T p).2, mem_sphere_zero_iff_norm.mpr hp⟩)
-    have hq : sphereBallBoundaryInclusion q = T p := rfl
+    have hq : sphereBallBoundaryInclusion q = T p :=
+      Prod.ext (sphereBallBoundaryInclusion_fst q)
+        (Subtype.ext (coe_sphereBallBoundaryInclusion_snd q))
     obtain ⟨q0, hq0⟩ := hQsurj q
     have he : sphereBallBoundaryInclusion q0 = p := hTinj <| by
       rw [hT, hq0, hq]
@@ -56,7 +60,9 @@ theorem norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion
   · intro hp
     let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
       (p.1, ⟨p.2, mem_sphere_zero_iff_norm.mpr hp⟩)
-    have hq : sphereBallBoundaryInclusion q = p := rfl
+    have hq : sphereBallBoundaryInclusion q = p :=
+      Prod.ext (sphereBallBoundaryInclusion_fst q)
+        (Subtype.ext (coe_sphereBallBoundaryInclusion_snd q))
     rw [← hq, hT, coe_sphereBallBoundaryInclusion_snd]
     exact mem_sphere_zero_iff_norm.mp (Q q).2.property
 
@@ -88,6 +94,8 @@ variable (T : (sphere (0 : E) 1 × closedBall (0 : F) 1) ≃
     (sphere (0 : E) 1 × sphere (0 : F) 1))
   (hQsurj : Function.Surjective Q)
   (hT : ∀ q, T (sphereBallBoundaryInclusion q) = sphereBallBoundaryInclusion (Q q))
+
+include Q hQsurj hT
 
 /-- Reparameterizing the tube through its full boundary square leaves its actual exterior fixed. -/
 theorem sphereExterior_comp_of_sphereBallBoundaryInclusion
