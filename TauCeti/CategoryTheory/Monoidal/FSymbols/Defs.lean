@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Data.Fintype.Sigma
-public import Mathlib.Data.Fintype.Prod
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pre
 
 /-!
-# Fusion rules, F-symbols and R-symbols
+# F-symbols and R-symbols
 
 A linear monoidal category whose objects are finite direct sums of simple objects `S_a`, each with
 endomorphisms the base ring, can be described by finite data. Fix a finite index set `ι` of simple
@@ -27,17 +25,21 @@ objects with a unit index `u`, the multiplicities `N_{ab}^c` of `S_c` in `S_a �
   `φ^{ab→c}_i` in the basis `(β_ S_a S_b).hom ≫ φ^{ba→c}_j`, and the two hexagon axioms become the
   two *hexagon equations*.
 
-This file defines the three structures carrying this data, as purely algebraic objects over a
-commutative semiring `R`: no category appears. Commutativity of `R` is not used by the
-definitions; it is the setting in which this data describes linear monoidal categories, since the
-endomorphisms of the tensor unit of a monoidal category commute.
+This file imposes the pentagon and hexagon equations on this data over a commutative semiring
+`R`: no category appears. Commutativity of `R` is not used by the definitions; it is the setting
+in which this data describes linear monoidal categories, since the endomorphisms of the tensor
+unit of a monoidal category commute.
 
 ## Main definitions
 
 * `TauCeti.FusionRules ι`: a unit index `unit : ι` and multiplicities `N : ι → ι → ι → ℕ`
-  satisfying the unit laws `N_{ua}^b = N_{au}^b = [a = b]`.
+  satisfying the unit laws `N_{ua}^b = N_{au}^b = [a = b]`
+  (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
 * `TauCeti.FusionRules.Left` and `TauCeti.FusionRules.Right`: the row and column index types
-  `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and `Σ f, Fin N_{bc}^f × Fin N_{af}^d` of `F^{abc}_d`.
+  `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and `Σ f, Fin N_{bc}^f × Fin N_{af}^d` of `F^{abc}_d`
+  (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
+* `TauCeti.PreFSymbols R N`: invertible F-matrices satisfying the triangle, before imposing
+  the pentagon (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
 * `TauCeti.FSymbols R N`: matrices `F^{abc}_d` with two-sided inverses `(F^{abc}_d)⁻¹`,
   satisfying the pentagon and triangle equations.
 * `TauCeti.RSymbols P`: for F-symbols `P`, matrices `R^{ab}_c` with two-sided inverses, satisfying
@@ -76,78 +78,6 @@ namespace TauCeti
 
 universe u v
 
-/-- **Fusion rules** on an index type `ι` of simple objects: a unit index `unit` and the
-multiplicity `N a b c = N_{ab}^c` of the simple object `c` in the tensor product of `a` and `b`,
-satisfying the unit laws `N_{ua}^b = N_{au}^b = [a = b]`. The unit laws are stated as four fields so
-that no decidable equality on `ι` is built in; `TauCeti.FusionRules.N_unit_left` and
-`TauCeti.FusionRules.N_unit_right` restate them with `if`. -/
-@[ext]
-structure FusionRules (ι : Type u) where
-  /-- The index of the tensor unit. -/
-  unit : ι
-  /-- The multiplicity `N_{ab}^c` of `c` in the tensor product of `a` and `b`. -/
-  N : ι → ι → ι → ℕ
-  /-- The unit is a left unit: `N_{ua}^a = 1`. -/
-  N_unit_left_self : ∀ a, N unit a a = 1
-  /-- The unit is a left unit: `N_{ua}^b = 0` for `a ≠ b`. -/
-  N_unit_left_of_ne : ∀ a b, a ≠ b → N unit a b = 0
-  /-- The unit is a right unit: `N_{au}^a = 1`. -/
-  N_unit_right_self : ∀ a, N a unit a = 1
-  /-- The unit is a right unit: `N_{au}^b = 0` for `a ≠ b`. -/
-  N_unit_right_of_ne : ∀ a b, a ≠ b → N a unit b = 0
-
-namespace FusionRules
-
-variable {ι : Type u} (N : FusionRules ι)
-
-attribute [simp] N_unit_left_self N_unit_right_self
-
-/-- The left unit law in the form `N_{ua}^b = [a = b]`. -/
-theorem N_unit_left [DecidableEq ι] (a b : ι) : N.N N.unit a b = if a = b then 1 else 0 := by
-  split_ifs with h
-  · exact h ▸ N.N_unit_left_self a
-  · exact N.N_unit_left_of_ne a b h
-
-/-- The right unit law in the form `N_{au}^b = [a = b]`. -/
-theorem N_unit_right [DecidableEq ι] (a b : ι) : N.N a N.unit b = if a = b then 1 else 0 := by
-  split_ifs with h
-  · exact h ▸ N.N_unit_right_self a
-  · exact N.N_unit_right_of_ne a b h
-
-/-- Row indices of `F^{abc}_d`: the triples `(e, i, j)` with `i : Fin N_{ab}^e` and
-`j : Fin N_{ec}^d`, indexing the left basis `(φ^{ab→e}_i ▷ c) ≫ φ^{ec→d}_j` of
-`Hom((a ⊗ b) ⊗ c, d)`. -/
-abbrev Left (a b c d : ι) : Type u := Σ e : ι, Fin (N.N a b e) × Fin (N.N e c d)
-
-/-- Column indices of `F^{abc}_d`: the triples `(f, k, l)` with `k : Fin N_{bc}^f` and
-`l : Fin N_{af}^d`, indexing the right basis `(a ◁ φ^{bc→f}_k) ≫ φ^{af→d}_l` of
-`Hom(a ⊗ (b ⊗ c), d)`. -/
-abbrev Right (a b c d : ι) : Type u := Σ f : ι, Fin (N.N b c f) × Fin (N.N a f d)
-
-/-- The unique index of `Hom(u ⊗ a, a)`, whose basis vector is normalized to the left unitor. -/
-def unitLeft (a : ι) : Fin (N.N N.unit a a) := ⟨0, by simp⟩
-
-/-- The unique index of `Hom(a ⊗ u, a)`, whose basis vector is normalized to the right unitor. -/
-def unitRight (a : ι) : Fin (N.N a N.unit a) := ⟨0, by simp⟩
-
-@[simp]
-theorem unitLeft_val (a : ι) : (N.unitLeft a : ℕ) = 0 := (rfl)
-
-@[simp]
-theorem unitRight_val (a : ι) : (N.unitRight a : ℕ) = 0 := (rfl)
-
-/-- `TauCeti.FusionRules.unitLeft a` is the only index of `Hom(u ⊗ a, a)`. -/
-instance (a : ι) : Unique (Fin (N.N N.unit a a)) where
-  default := N.unitLeft a
-  uniq i := Fin.ext <| by simpa using i.isLt
-
-/-- `TauCeti.FusionRules.unitRight a` is the only index of `Hom(a ⊗ u, a)`. -/
-instance (a : ι) : Unique (Fin (N.N a N.unit a)) where
-  default := N.unitRight a
-  uniq i := Fin.ext <| by simpa using i.isLt
-
-end FusionRules
-
 variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 
 /-- **F-symbols** over a commutative semiring `R` for fusion rules `N`: matrices `F^{abc}_d`, with
@@ -158,48 +88,27 @@ The pentagon equation compares the two composites `α_{AB,C,D} ≫ α_{A,B,CD}` 
 `(α_{A,B,C} ▷ D) ≫ α_{A,BC,D} ≫ (A ◁ α_{B,C,D})` (right side) on the left basis of
 `Hom(((A ⊗ B) ⊗ C) ⊗ D, E)`, through the intermediate objects `p, q` (from `A ⊗ B`, then
 `p ⊗ C`) and `r, s` (from `C ⊗ D`, then `B ⊗ r`). The inverse is part of the data because rows
-and columns are indexed by different types; it is determined by `F` (`TauCeti.FSymbols.ext`). -/
-structure FSymbols (R : Type v) [CommSemiring R] (N : FusionRules ι) where
-  /-- The F-matrix `F^{abc}_d`, rows `Left`, columns `Right`. -/
-  F : ∀ a b c d : ι, Matrix (N.Left a b c d) (N.Right a b c d) R
-  /-- The inverse F-matrix `(F^{abc}_d)⁻¹`, rows `Right`, columns `Left`. -/
-  Finv : ∀ a b c d : ι, Matrix (N.Right a b c d) (N.Left a b c d) R
-  /-- `(F^{abc}_d)⁻¹` is a right inverse of `F^{abc}_d`. -/
-  F_mul_Finv : ∀ a b c d, F a b c d * Finv a b c d = 1
-  /-- `(F^{abc}_d)⁻¹` is a left inverse of `F^{abc}_d`. -/
-  Finv_mul_F : ∀ a b c d, Finv a b c d * F a b c d = 1
-  /-- The pentagon equation (Kitaev, Fig. 17a). -/
-  pentagon : ∀ (A B C D E p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
-    (i₃ : Fin (N.N q D E)) (k : Fin (N.N C D r)) (m : Fin (N.N B r s)) (n : Fin (N.N A s E)),
-    ∑ l : Fin (N.N p r E), F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ =
-      ∑ t : ι, ∑ x : Fin (N.N B C t), ∑ y : Fin (N.N A t q), ∑ z : Fin (N.N t D s),
-        F A B C q ⟨p, i₁, i₂⟩ ⟨t, x, y⟩ * F A t D E ⟨q, y, i₃⟩ ⟨s, z, n⟩ *
-          F B C D s ⟨t, x, z⟩ ⟨r, k, m⟩
-  /-- The triangle equation: `F^{auc}_d[(a,0,j),(c,0,l)] = [j = l]`. -/
-  triangle : ∀ (a c d : ι) (j l : Fin (N.N a c d)),
-    F a N.unit c d ⟨a, N.unitRight a, j⟩ ⟨c, N.unitLeft c, l⟩ = if j = l then 1 else 0
+and columns are indexed by different types; it is determined by `F` (`TauCeti.PreFSymbols.ext`). -/
+structure FSymbols (R : Type v) [CommSemiring R] (N : FusionRules ι)
+    extends PreFSymbols R N where
+  /-- The pentagon equation (Kitaev, Fig. 17a) at every five outer indices. -/
+  pentagon : ∀ A B C D E, toPreFSymbols.PentagonAt A B C D E
 
 namespace FSymbols
 
 variable {R : Type v} [CommSemiring R] {N : FusionRules ι}
 
-/-- The inverse F-matrix is the only left inverse of the F-matrix. -/
-theorem Finv_eq_of_mul_eq_one (P : FSymbols R N) {a b c d : ι}
-    {M : Matrix (N.Right a b c d) (N.Left a b c d) R} (h : M * P.F a b c d = 1) :
-    P.Finv a b c d = M := by
-  rw [← Matrix.one_mul (P.Finv a b c d), ← h, Matrix.mul_assoc, P.F_mul_Finv, Matrix.mul_one]
+/-- Forgetting pentagon coherence is injective. -/
+theorem toPreFSymbols_injective :
+    Function.Injective (toPreFSymbols : FSymbols R N → PreFSymbols R N) := by
+  rintro ⟨P, hP⟩ ⟨Q, hQ⟩ h
+  cases h
+  rfl
 
 /-- F-symbols are determined by their F-matrices. -/
 @[ext]
-theorem ext {P Q : FSymbols R N} (h : P.F = Q.F) : P = Q := by
-  have hinv : Q.Finv = P.Finv := by
-    funext a b c d
-    exact Q.Finv_eq_of_mul_eq_one (by rw [← h, P.Finv_mul_F])
-  cases P
-  cases Q
-  cases h
-  cases hinv
-  rfl
+theorem ext {P Q : FSymbols R N} (h : P.F = Q.F) : P = Q :=
+  toPreFSymbols_injective (PreFSymbols.ext h)
 
 end FSymbols
 
