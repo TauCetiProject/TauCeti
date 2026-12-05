@@ -59,6 +59,14 @@ composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
   The operations with no left input are those of the differential right module
   `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`, so its right module is that
   module (`TauCeti.IsUngradedDGRightModule.toRightModule_toUngradedAInfinityBimodule`).
+* **Matrices.** For a finite type `X`, the row vectors `X → M` form an `A∞` bimodule over `B` and
+  the matrix algebra `Matrix X X A`, the **matrix bimodule**
+  (`TauCeti.UngradedAInfinityBimodule.matrix`): for fixed left inputs, its operations are the sums
+  `TauCeti.ungradedMatrixAct` of the operations of `M` along the paths `x₀ → ⋯ → xⱼ` in `X`, as for
+  the matrix module of a right module (`TauCeti.UngradedAInfinityRightModule.matrix`), and its
+  relations are those of `M` along each path. Its underlying right module is the matrix module of
+  the underlying right module of `M`
+  (`TauCeti.UngradedAInfinityBimodule.toRightModule_matrix`).
 
 ## Main definitions
 
@@ -67,6 +75,8 @@ composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
 * `TauCeti.ungradedBimoduleLeftFamily`: the operations with fixed right inputs, as a family of
   multilinear maps in the left inputs.
 * `TauCeti.UngradedAInfinityBimodule.toRightModule`: the underlying `A∞` right module.
+* `TauCeti.UngradedAInfinityBimodule.matrixAct` and `TauCeti.UngradedAInfinityBimodule.matrix`: the
+  bimodule of row vectors over `B` and the matrix algebra `Matrix X X A`.
 * `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule`: a differential bimodule as an
   `A∞` bimodule.
 * `TauCeti.IsUngradedDGAlgebra.toUngradedAInfinityBimodule`: a differential algebra as an `A∞`
@@ -260,6 +270,135 @@ theorem IsStrictlyUnital.toRightModule (hMm : Mm.IsStrictlyUnital ιB ιA) :
   exact hMm.act_eq_zero_of_right (by omega) _ hl
 
 end StrictUnit
+
+/-! ### The bimodule of row vectors over the matrix algebra -/
+
+section Matrix
+
+variable (X : Type*) [Fintype X] [DecidableEq X]
+
+/-- The operations of the **matrix bimodule**: `m_{i,1,j}(b, φ, F₁, …, Fⱼ)` sends a row vector
+`φ : X → M` to the row vector whose `z`-component is the sum, over the paths
+`x₀ → x₁ → ⋯ → xⱼ = z` in `X`, of `m_{i,1,j}(b, φ x₀, F₁ x₀ x₁, …, Fⱼ xⱼ₋₁ xⱼ)`
+(`TauCeti.UngradedAInfinityBimodule.matrixAct_apply`): for fixed left inputs, the path sums
+`TauCeti.ungradedMatrixAct` of the operations of `M`. -/
+noncomputable def matrixAct (i j : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M)) :=
+  (ungradedMatrixAct X j).compMultilinearMap (Mm.act i j)
+
+/-- For fixed left inputs `b`, the operation `m_{i,1,j}(b, ·, ·)` of the matrix bimodule is the
+path sum of the operation `m_{i,1,j}(b, ·, ·)` of `M`. -/
+theorem matrixAct_apply_eq (i j : ℕ) (b : Fin i → B) :
+    Mm.matrixAct X i j b = ungradedMatrixAct X j (Mm.act i j b) :=
+  (rfl)
+
+/-- The `z`-component of `m_{i,1,j}(b, φ, F₁, …, Fⱼ)` in the matrix bimodule is the sum over the
+paths `x₀ → ⋯ → xⱼ = z` of `m_{i,1,j}(b, φ x₀, F₁ x₀ x₁, …, Fⱼ xⱼ₋₁ xⱼ)`. -/
+theorem matrixAct_apply (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A) (φ : X → M)
+    (z : X) :
+    Mm.matrixAct X i j b F φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [matrixAct_apply_eq, ungradedMatrixAct_apply]
+
+/-- The composite terms of the matrix bimodule are sums over paths. -/
+private theorem stasheffComp_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedBimoduleStasheffComp (Mm.matrixAct X) i j b F φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then
+        ungradedBimoduleStasheffComp Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ))
+          (φ (x 0))
+      else 0 := by
+  simp only [ungradedBimoduleStasheffComp_def, Finset.sum_apply, matrixAct_apply_eq]
+  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => ungradedMatrixAct_ungradedMatrixAct_apply X
+    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp q.isLt)) _ _ _ _ φ z]
+  simp only [ite_sum_zero]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun p _ => ?_
+  conv_rhs => rw [sum_comm]
+  -- The two sides differ only in writing the vertex `w ⟨q + l, _⟩` of a path as
+  -- `w ⟨q + l, _⟩.castSucc`, and `w ⟨q + l + 1, _⟩` as `w ⟨q + l, _⟩.succ`.
+  rfl
+
+/-- The differential terms of the relations of the matrix bimodule in its left inputs are sums
+over paths. -/
+private theorem stasheffDiff_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) dB i b φ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act j
+          (fun l => F l (x l.castSucc) (x l.succ))) dB i b (φ (x 0))
+      else 0 := by
+  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
+    matrixAct_apply]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
+
+/-- The product terms of the relations of the matrix bimodule in its left inputs are sums over
+paths. -/
+private theorem stasheffMul_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedStasheffMul (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) i b φ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act j
+          (fun l => F l (x l.castSucc) (x l.succ))) i b (φ (x 0))
+      else 0 := by
+  cases i with
+  | zero => simp
+  | succ i =>
+    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
+      matrixAct_apply]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs <;> simp
+
+/-- The **matrix bimodule**: the row vectors `X → M` form an ungraded `A∞` bimodule over `B` and
+the matrix algebra `Matrix X X A`, with the entrywise differential and the operations
+`TauCeti.UngradedAInfinityBimodule.matrixAct`. Its relations are those of `M` along each path. -/
+noncomputable def matrix :
+    UngradedAInfinityBimodule dB (dA.mapMatrix : Matrix X X A →ₗ[R] Matrix X X A) (X → M) where
+  act := Mm.matrixAct X
+  stasheff i j b F φ := by
+    funext z
+    simp only [Pi.add_apply, Pi.zero_apply]
+    rw [stasheffComp_matrixAct, stasheffDiff_left_matrixAct, stasheffMul_left_matrixAct,
+      funext fun n => Mm.matrixAct_apply_eq X i n b, ungradedStasheffDiff_ungradedMatrixAct,
+      ungradedStasheffMul_ungradedMatrixAct, ← sum_add_distrib, ← sum_add_distrib,
+      ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_eq_zero fun x _ => ?_
+    split_ifs
+    · exact Mm.stasheff i j b _ _
+    · simp
+
+@[simp]
+theorem matrix_act : (Mm.matrix X).act = Mm.matrixAct X :=
+  (rfl)
+
+/-- If the operations `m_{i,1,j}` of `M` vanish, so do those of the matrix bimodule. -/
+theorem matrixAct_eq_zero_of_act_eq_zero {i j : ℕ} (h : Mm.act i j = 0) :
+    Mm.matrixAct X i j = 0 := by
+  refine MultilinearMap.ext fun b => MultilinearMap.ext fun F => LinearMap.ext fun φ =>
+    funext fun z => ?_
+  simp [matrixAct_apply, h]
+
+/-- With no left inputs, the matrix bimodule has the operations of the matrix module of the
+underlying right module. -/
+theorem matrixAct_zero_left (j : ℕ) (b : Fin 0 → B) :
+    Mm.matrixAct X 0 j b = Mm.toRightModule.matrixAct X j := by
+  refine MultilinearMap.ext fun F => LinearMap.ext fun φ => funext fun z => ?_
+  rw [matrixAct_apply, UngradedAInfinityRightModule.matrixAct_apply]
+  simp only [toRightModule_act, Subsingleton.elim b Fin.elim0]
+
+/-- The right module underlying the matrix bimodule is the matrix module of the underlying right
+module. -/
+@[simp]
+theorem toRightModule_matrix : (Mm.matrix X).toRightModule = Mm.toRightModule.matrix X :=
+  UngradedAInfinityRightModule.ext <| funext fun j => MultilinearMap.ext fun F => by
+    rw [toRightModule_act, matrix_act, matrixAct_zero_left, UngradedAInfinityRightModule.matrix_act]
+
+end Matrix
 
 end UngradedAInfinityBimodule
 
