@@ -67,8 +67,30 @@ variable {ι : Type*}
 
 /-- The dispersion `D(Q(w)) = #Q(w) / #(Q(w) ∩ B(0, 1))` of the symmetric progression `Q(w)` with
 generators `w` and all dimensions `k`, where `B(0, 1)` is the closed unit disc. -/
-@[expose] noncomputable def symmetricGAPDispersion {r : ℕ} (w : Fin r → ℂ) (k : ℕ) : ℝ :=
+noncomputable def symmetricGAPDispersion {r : ℕ} (w : Fin r → ℂ) (k : ℕ) : ℝ :=
   (#(symmetricGAP w fun _ ↦ k) : ℝ) / #{y ∈ symmetricGAP w (fun _ ↦ k) | ‖y‖ ≤ 1}
+
+/-- The dispersion `symmetricGAPDispersion w k` is the quotient `#Q(w) / #(Q(w) ∩ B(0, 1))`. -/
+theorem symmetricGAPDispersion_def {r : ℕ} (w : Fin r → ℂ) (k : ℕ) :
+    symmetricGAPDispersion w k =
+      (#(symmetricGAP w fun _ ↦ k) : ℝ) / #{y ∈ symmetricGAP w (fun _ ↦ k) | ‖y‖ ≤ 1} := by
+  rw [symmetricGAPDispersion]
+
+/-- With no generators the progression is `{0}`, so its dispersion is `1`. -/
+@[simp] theorem symmetricGAPDispersion_fin_zero (w : Fin 0 → ℂ) (k : ℕ) :
+    symmetricGAPDispersion w k = 1 := by
+  have hk : (fun _ : Fin 0 ↦ k) = 0 := Subsingleton.elim _ _
+  simp only [symmetricGAPDispersion_def, hk, symmetricGAP_zero]
+  simp [filter_singleton]
+
+/-- The dispersion is at least `1`: the progression contains `0`, so `Q(w) ∩ B(0, 1)` is a
+nonempty subset of `Q(w)`. -/
+theorem one_le_symmetricGAPDispersion {r : ℕ} (w : Fin r → ℂ) (k : ℕ) :
+    1 ≤ symmetricGAPDispersion w k := by
+  have hpos : 0 < #{y ∈ symmetricGAP w (fun _ ↦ k) | ‖y‖ ≤ 1} :=
+    card_pos.2 ⟨0, mem_filter.2 ⟨zero_mem_symmetricGAP _ _, by simp⟩⟩
+  rw [symmetricGAPDispersion_def, one_le_div (by exact_mod_cast hpos)]
+  exact_mod_cast card_le_card (filter_subset _ _)
 
 /-- For `S ⊆ U`, the weight vector `V|_U w^m` (the coordinates in `U` followed by `m` copies of each
 generator `w_i = V_{j_i}`) has concentration probability at most that of `V|_{U \ S} w^m` followed
@@ -216,10 +238,8 @@ theorem exists_concentrationProb_le_sumElim_and_card_filter_lt [Fintype ι] (ν 
     · ext (x | ⟨-, b⟩)
       · rfl
       · exact b.elim0
-  have hk : (fun _ : Fin 0 ↦ k) = 0 := Subsingleton.elim _ _
   obtain ⟨r, j, U, hj, hU, hPU, hD, hstrong⟩ :=
-    exists_selection_of_state ν hμ V k hm hθ univ Fin.elim0 (fun i ↦ i.elim0) hP
-      (by simp only [symmetricGAPDispersion, hk, symmetricGAP_zero]; simp [filter_singleton])
+    exists_selection_of_state ν hμ V k hm hθ univ Fin.elim0 (fun i ↦ i.elim0) hP (by simp)
   exact ⟨r, j, U, hj, by simpa using hU, hPU, hD, hstrong⟩
 
 end TauCeti.Probability
