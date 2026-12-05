@@ -12,7 +12,10 @@ public import TauCeti.Algebra.MonoidAlgebra.Finite
 /-!
 # Restriction of scalars on `G₀` along a field extension
 
-Let `K / k` be a finite field extension and `G` a finite monoid. Extension of scalars
+The restriction map itself is defined for a finite extension of commutative rings and an
+arbitrary monoid; the field and finite-monoid hypotheses below are used only for the
+comparison identity. Let `K / k` be a finite field extension and `G` a finite monoid.
+Extension of scalars
 (`TauCeti.groupAlgebraBaseChangeK0`) is a ring homomorphism `G₀(k[G]) → G₀(K[G])`, and
 restriction of scalars along the coefficient-extension map `k[G] →+* K[G]` is an additive map
 `G₀(K[G]) →+ G₀(k[G])` (`TauCeti.groupAlgebraRestrictScalarsK0`). The composite is
@@ -22,8 +25,8 @@ multiplication by the degree `[K : k]`: as a `k[G]`-module, `K ⊗[k] V` is a di
 
 ## Main results
 
-* `TauCeti.groupAlgebraRestrictScalarsK0`: restriction of scalars on `G₀` along a field
-  extension.
+* `TauCeti.groupAlgebraRestrictScalarsK0`: restriction of scalars on `G₀` along a finite
+  extension of commutative rings.
 * `TauCeti.groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0`: restriction of scalars
   after extension of scalars is multiplication by `Module.finrank k K` on `G₀(k[G])`.
 -/
@@ -37,21 +40,27 @@ namespace TauCeti
 
 universe u
 
-variable {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K] [FiniteDimensional k K]
-variable {G : Type u} [Monoid G] [Finite G]
+section RestrictScalars
 
-omit [Finite G] in
+variable {k : Type u} (K : Type u) [CommRing k] [CommRing K] [Algebra k K] [Module.Finite k K]
+variable {G : Type u} [Monoid G]
+
 /-- The coefficient-extension map `k[G] →+* K[G]` makes `K[G]` a finitely generated
-`k[G]`-module, the finiteness input for restriction of scalars on `G₀`. -/
+`k[G]`-module, the finiteness input for restriction of scalars on `G₀`. The finiteness of
+`K` over `k` is transported to the monoid algebras by
+`MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra`; the bridge from the instance
+`[Module.Finite k K]` to the `letI`-form that lemma consumes is
+`RingHom.finite_algebraMap`, which applies since both rings are commutative. -/
 private theorem moduleFinite_mapRingHom_groupAlgebra :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Finite k[G] K[G] :=
   MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra (algebraMap k K)
     (RingHom.finite_algebraMap.mpr inferInstance)
 
-/-- **Restriction of scalars on `G₀` along a field extension.** Restricting scalars along the
-coefficient-extension map `k[G] →+* K[G]` sends a finitely generated `K[G]`-module to the same
-module viewed over `k[G]`, and so induces `G₀(K[G]) →+ G₀(k[G])`. -/
+/-- **Restriction of scalars on `G₀` along a finite extension of commutative rings.**
+Restricting scalars along the coefficient-extension map `k[G] →+* K[G]` sends a finitely
+generated `K[G]`-module to the same module viewed over `k[G]`, and so induces
+`G₀(K[G]) →+ G₀(k[G])`. -/
 noncomputable def groupAlgebraRestrictScalarsK0 :
     ExactK0 (finiteModulesExactStructure K[G]) →+
       ExactK0 (finiteModulesExactStructure k[G]) :=
@@ -71,6 +80,11 @@ theorem groupAlgebraRestrictScalarsK0_of (M : FGModuleCat.{u} K[G]) :
       letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
       Module.Finite k[G] K[G])).obj M) :=
   RingHom.finiteModulesK0Restrict_of _ _ _
+
+end RestrictScalars
+
+variable {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K] [FiniteDimensional k K]
+variable {G : Type u} [Monoid G] [Finite G]
 
 section Equiv
 
@@ -92,19 +106,12 @@ private theorem equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
       ((Representation.baseChange K ρ).asAlgebraHom
         (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
       a • ((TensorProduct.equivFinsuppOfBasisLeft b) x) := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a₁ a₂ h₁ h₂ =>
-    rw [map_add (MonoidAlgebra.mapRingHom G (algebraMap k K)) a₁ a₂,
-      map_add (Representation.baseChange K ρ).asAlgebraHom _ _,
-      LinearMap.add_apply,
-      map_add (TensorProduct.equivFinsuppOfBasisLeft b) _ _, h₁, h₂, add_smul]
-  | single g r =>
-    rw [MonoidAlgebra.mapRingHom_single, Representation.asAlgebraHom_single]
-    ext i
-    simp only [LinearMap.smul_apply, Finsupp.smul_apply, algebraMap_smul, map_smul,
-      hact, Representation.asAlgebraHom_single,
-      Representation.equivFinsuppOfBasisLeft_baseChange_apply]
+  have hmap : MonoidAlgebra.mapRingHom G (algebraMap k K) a =
+      MonoidAlgebra.mapAlgHom G (Algebra.ofId k K) a := rfl
+  rw [hmap, Representation.asAlgebraHom_baseChange_mapAlgHom]
+  ext i
+  rw [LinearMap.baseChange_eq_lTensor,
+    Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, Finsupp.smul_apply, hact]
 
 end Equiv
 
