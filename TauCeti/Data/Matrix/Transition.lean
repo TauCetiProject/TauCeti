@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # Transition matrices and scaled lifts under ring homomorphisms
@@ -15,15 +16,17 @@ matrix-lifting and transition-matrix identities for semilinear equations `R * M.
 transition-matrix invariance (`RingHom.map_matrix_inv_mul_eq_self_of_mul_map_eq`), invertible
 lifting of `M⁻¹ * N` (`Matrix.exists_transition_matrix_of_mul_map_eq`), commuting-twist
 invariance (`Matrix.mul_map_map_eq_of_commute`), scaled inverse products
-(`Matrix.mul_eq_pow_smul_one_of_map_eq_pow_smul`), and compatible-action scaling
-(`Matrix.smul_mul_map_eq_of_map_eq_pow_smul`).
+(`Matrix.mul_eq_pow_smul_one_of_map_eq_pow_smul`), compatible-action scaling
+(`Matrix.smul_mul_map_eq_of_map_eq_pow_smul`), and scaled endomorphism transition matrices
+(`Matrix.exists_map_eq_pow_smul_mul_of_map_eq_pow_smul`).
 
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` (`frobTwist`, `exists_transition_matrix`,
-`exists_map_mul_smul_eq`, and the height product in `exists_isPeriodMatrixOf`).
+`exists_map_mul_smul_eq`, the height product in `exists_isPeriodMatrixOf`, and
+`exists_frob_of_hasInvariantColumns`).
 -/
 
 public section
@@ -106,6 +109,35 @@ theorem smul_mul_map_eq_of_map_eq_pow_smul {ι : A →+* B} (hι : Function.Inje
   have hR : (r ^ a • R_A).map ι = ι r ^ a • R_A.map ι := by ext i j; simp
   apply Matrix.map_injective hι; dsimp only
   rw [Matrix.map_mul, hR, hUg, smul_mul_smul, ← mul_pow, mul_comm (ι r), hcr, hM, hU]
+
+/-- If `U` lifts `(e * τ) ^ a • M`, `φ(ι τ) = ι(e * τ * v)`, `φA e ∈ S` has inverse `w ∈ S`, and
+`X, X'` over `S` satisfy `X' * X = 1` and `X.map ι = M⁻¹ * φ(M)`, then the scaled transition
+matrices `F = (φA e) ^ a • X` and `F' = w ^ a • X'` lie over `S`, satisfy `F' * F = F * F' = 1`,
+and give `U.map φA = v ^ a • (U * F)`. -/
+theorem exists_map_eq_pow_smul_mul_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+* B}
+    (hι : Function.Injective ι) {φA : A →+* A} {φ : B →+* B} (hcomp : ∀ x, ι (φA x) = φ (ι x))
+    {S : Subsemiring A} {e τ v w : A} {a : ℕ} {M : (Matrix κ κ B)ˣ} {U : Matrix κ κ A}
+    (hU : U.map ι = ι (e * τ) ^ a • M.val) (hφτ : φ (ι τ) = ι (e * τ * v)) (hφe : φA e ∈ S)
+    (hw : w ∈ S) (hwe : w * φA e = 1) {X X' : Matrix κ κ A} (hX_mem : ∀ i j, X i j ∈ S)
+    (hX'_mem : ∀ i j, X' i j ∈ S) (hX : X.map ι = M⁻¹.val * M.val.map φ) (hX'X : X' * X = 1) :
+    ∃ F F' : Matrix κ κ A, (∀ i j, F i j ∈ S) ∧ (∀ i j, F' i j ∈ S) ∧
+      F' * F = 1 ∧ F * F' = 1 ∧ U.map φA = v ^ a • (U * F) := by
+  have hXX' : X * X' = 1 := mul_eq_one_comm.mp hX'X
+  refine ⟨φA e ^ a • X, w ^ a • X', fun i j ↦ S.mul_mem (S.pow_mem hφe a) (hX_mem i j),
+    fun i j ↦ S.mul_mem (S.pow_mem hw a) (hX'_mem i j),
+    by rw [smul_mul_smul, ← mul_pow, hwe, one_pow, one_smul, hX'X],
+    by rw [smul_mul_smul, ← mul_pow, mul_comm (φA e), hwe, one_pow, one_smul, hXX'],
+    Matrix.map_injective hι ?_⟩
+  have hUφ : (U.map φA).map ι = (φ (ι e) * ι (e * τ * v)) ^ a • M.val.map φ := by
+    ext i j; simpa [hcomp, hφτ, map_mul, mul_pow] using congrArg φ (congrFun (congrFun hU i) j)
+  have hF : (φA e ^ a • X).map ι = φ (ι e) ^ a • (M⁻¹.val * M.val.map φ) := by
+    ext i j; simpa [hcomp] using congrArg (φ (ι e) ^ a * ·) (congrFun (congrFun hX i) j)
+  have hmul : (U * (φA e ^ a • X)).map ι = (ι (e * τ) * φ (ι e)) ^ a • M.val.map φ := by
+    rw [Matrix.map_mul, hU, hF, smul_mul_smul, ← mul_pow, ← mul_assoc, M.mul_inv, one_mul]
+  dsimp only; rw [hUφ]; ext i j
+  have he := congrFun (congrFun hmul i) j
+  simp only [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, map_pow] at he ⊢
+  rw [he]; simp only [mul_pow]; ac_rfl
 
 end CommSemiring
 
