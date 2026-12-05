@@ -34,11 +34,11 @@ open TauCeti TauCeti.ButcherTableau Matrix
 theorem implicitOne_algStabMatrix : implicitOne.algStabMatrix = 1 := by
   ext i j
   fin_cases i; fin_cases j
-  norm_num [implicitOne]
+  norm_num
 
 /-- The implicit Euler tableau is algebraically stable. -/
 theorem implicitOne_isAlgebraicallyStable : implicitOne.IsAlgebraicallyStable :=
-  ⟨fun i ↦ by fin_cases i; norm_num [implicitOne], implicitOne_algStabMatrix ▸ PosSemidef.one⟩
+  ⟨fun i ↦ by fin_cases i; norm_num, implicitOne_algStabMatrix ▸ PosSemidef.one⟩
 
 /-- The implicit Euler tableau is AN-stable. -/
 theorem implicitOne_isANStable : implicitOne.IsANStable :=

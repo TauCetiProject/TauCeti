@@ -93,7 +93,16 @@ theorem not_isExplicit_transpose :
 /-! ### One implicit stage on a linear field -/
 
 /-- The tableau `A = (1)`, `b = (1)`, `c = (1)`. -/
-@[expose] noncomputable def implicitOne : ButcherTableau 1 := ⟨!![1], ![1], ![1]⟩
+noncomputable def implicitOne : ButcherTableau 1 := ⟨!![1], ![1], ![1]⟩
+
+/-- The matrix of `implicitOne` is `(1)`. -/
+@[simp] theorem implicitOne_A : implicitOne.A = !![1] := (rfl)
+
+/-- The weights of `implicitOne` are `(1)`. -/
+@[simp] theorem implicitOne_b : implicitOne.b = ![1] := (rfl)
+
+/-- The nodes of `implicitOne` are `(1)`. -/
+@[simp] theorem implicitOne_c : implicitOne.c = ![1] := (rfl)
 
 /-- On `f t u = λ u`, the stage equation of `implicitOne` reads `k = λ (y + h k)`. -/
 theorem implicitOne_isStage_iff (lam t y h : ℝ) (k : Fin 1 → ℝ) :
