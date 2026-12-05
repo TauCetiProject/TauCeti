@@ -41,16 +41,14 @@ namespace TauCeti
 
 variable {X ι : Type*} {mX : MeasurableSpace X} {μ : Measure X}
 
-/-- On a probability space, for a set `s` of positive measure and `n ≠ 0`, the extended
-information quotient `atomInformation (μ s) / n` is `ENNReal.ofReal (-log μ(s) / n)`. For `n = 0`
-the left side is `∞` unless `μ s = 1`, while the right side is `0`. -/
-theorem atomInformation_div_eq_ofReal_neg_log_measureReal_div [IsProbabilityMeasure μ]
-    {s : Set X} (hs : μ s ≠ 0) {n : ℕ} (hn : n ≠ 0) :
+/-- For a set `s` of positive measure and `n ≠ 0`, the extended information quotient
+`atomInformation (μ s) / n` is `ENNReal.ofReal (-log μ(s) / n)`. For `n = 0` the left side is `∞`
+unless `1 ≤ μ s`, while the right side is `0`. -/
+theorem atomInformation_div_eq_ofReal_neg_log_measureReal_div {s : Set X} (hs : μ s ≠ 0) {n : ℕ}
+    (hn : n ≠ 0) :
     atomInformation (μ s) / n = ENNReal.ofReal (-log (μ.real s) / n) := by
-  have hne : atomInformation (μ s) ≠ ∞ := by
-    rwa [Ne, atomInformation_eq_top_iff]
-  rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)), ENNReal.ofReal_natCast,
-    ← toReal_atomInformation_measure, ENNReal.ofReal_toReal hne]
+  rw [atomInformation_of_ne_zero hs, measureReal_def,
+    ENNReal.ofReal_div_of_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)), ENNReal.ofReal_natCast]
 
 section SMB
 
