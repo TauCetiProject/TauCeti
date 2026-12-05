@@ -1,0 +1,224 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
+public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import Mathlib.Analysis.Convex.Continuous
+import TauCeti.Analysis.Convex.Function.Topology
+import TauCeti.Analysis.Convex.SingularSet
+import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Analysis.Convex.Subgradient.Series
+import TauCeti.Topology.Algebra.InfiniteSum.Real
+
+/-!
+# Convex-minus-convex hypersurfaces
+
+A *`c - c` hypersurface* in a real inner product space `E` is the graph, over the orthogonal
+complement `(ℝ ∙ v)ᗮ` of a unit vector `v`, of the difference `f - g` of two real convex functions
+on that hyperplane: the set of points `w + (f w - g w) • v` with `w ⊥ v`
+(`TauCeti.IsCMinusCHypersurface`). These are the sets of Ambrosio–Gigli's Definition 1.23. They
+describe where convex functions fail to be differentiable: by their Theorem 1.24, a subset of
+`ℝⁿ` lies in the non-differentiability set of some real convex function exactly when countably
+many `c - c` hypersurfaces cover it. A measure giving no mass to `c - c` hypersurfaces is the
+regular source of quadratic optimal transport.
+
+This file proves the easy half of that structure theorem. A `c - c` hypersurface is the
+coincidence set `{φ = ψ}` of two real convex functions on `E`, where `φ` increases with unit slope
+along `v` and `ψ` is constant along `v`
+(`TauCeti.IsCMinusCHypersurface.exists_convexOn_eq`). The maximum `φ ⊔ ψ` is convex and has, at
+each point of the hypersurface, a subgradient of `φ` and a subgradient of `ψ`, whose components
+along `v` are `1` and `0`. Summing such functions over a countable family with summable weights
+gives a single real convex function which is differentiable at no point of the union
+(`TauCeti.exists_convexOn_forall_not_differentiableAt_of_subset_iUnion`).
+
+The same two subgradients have different components along `v`, so by
+`TauCeti.exists_lipschitzWith_graphs_cover_subdifferential_inner_ne` a `c - c` hypersurface is
+covered by countably many globally Lipschitz graphs over `(ℝ ∙ v)ᗮ`. Hence a measure vanishing on
+every globally Lipschitz graph over a hyperplane vanishes on every `c - c` hypersurface
+(`TauCeti.IsCMinusCHypersurface.measure_eq_zero_of_null_lipschitz_graphs`).
+
+## Main definitions
+
+* `TauCeti.IsCMinusCHypersurface S`: `S` is the graph over a hyperplane `(ℝ ∙ v)ᗮ` of a difference
+  of two real convex functions.
+
+## Main statements
+
+* `TauCeti.IsCMinusCHypersurface.exists_convexOn_eq`: a `c - c` hypersurface is the coincidence
+  set of two convex functions with prescribed subgradient components along `v`;
+* `TauCeti.IsCMinusCHypersurface.isClosed`: in finite dimension, a `c - c` hypersurface is closed;
+* `TauCeti.exists_convexOn_forall_not_differentiableAt_of_subset_iUnion`: a set covered by
+  countably many `c - c` hypersurfaces lies in the non-differentiability set of a real convex
+  function;
+* `TauCeti.IsCMinusCHypersurface.measure_eq_zero_of_null_lipschitz_graphs`: a measure vanishing on
+  globally Lipschitz graphs over hyperplanes vanishes on `c - c` hypersurfaces.
+
+## References
+
+* L. Ambrosio and N. Gigli, *A user's guide to optimal transport*, in *Modelling and Optimisation
+  of Flows on Networks*, Lecture Notes in Mathematics 2062, Springer, 2013, Definition 1.23 and
+  Theorem 1.24.
+* L. Zajíček, *On the differentiation of convex functions in finite and infinite dimensional
+  spaces*, Czechoslovak Mathematical Journal 29 (1979), 340–348.
+-/
+
+public section
+
+noncomputable section
+
+open Filter MeasureTheory Set
+open scoped NNReal RealInnerProductSpace
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {S : Set E}
+
+/-- A **`c - c` hypersurface** (Ambrosio–Gigli, Definition 1.23): for some unit vector `v` and
+real convex functions `f` and `g` on the hyperplane `(ℝ ∙ v)ᗮ`, the set `S` is the graph
+`{w + (f w - g w) • v | w ∈ (ℝ ∙ v)ᗮ}` of the difference `f - g` over that hyperplane. -/
+def IsCMinusCHypersurface (S : Set E) : Prop :=
+  ∃ v : E, ‖v‖ = 1 ∧ ∃ f g : (ℝ ∙ v)ᗮ → ℝ, ConvexOn ℝ univ f ∧ ConvexOn ℝ univ g ∧
+    S = range fun w : (ℝ ∙ v)ᗮ => (w : E) + (f w - g w) • v
+
+/-- Unfolding `TauCeti.IsCMinusCHypersurface`. -/
+theorem isCMinusCHypersurface_iff : IsCMinusCHypersurface S ↔
+    ∃ v : E, ‖v‖ = 1 ∧ ∃ f g : (ℝ ∙ v)ᗮ → ℝ, ConvexOn ℝ univ f ∧ ConvexOn ℝ univ g ∧
+      S = range fun w : (ℝ ∙ v)ᗮ => (w : E) + (f w - g w) • v :=
+  Iff.rfl
+
+/-- The graph of a difference of two convex functions over the orthogonal complement of a unit
+vector is a `c - c` hypersurface. -/
+theorem isCMinusCHypersurface_range {v : E} (hv : ‖v‖ = 1) {f g : (ℝ ∙ v)ᗮ → ℝ}
+    (hf : ConvexOn ℝ univ f) (hg : ConvexOn ℝ univ g) :
+    IsCMinusCHypersurface (range fun w : (ℝ ∙ v)ᗮ => (w : E) + (f w - g w) • v) :=
+  ⟨v, hv, f, g, hf, hg, rfl⟩
+
+/-- **`c - c` hypersurfaces as coincidence sets.** A `c - c` hypersurface `S` over `(ℝ ∙ v)ᗮ` is
+the set `{φ = ψ}` for two real convex functions `φ` and `ψ` on `E` such that every subgradient of
+`φ` has component `1` along the unit vector `v` and every subgradient of `ψ` has component `0`
+along `v`. For
+`S` the graph of `f - g`, one takes `φ x = ⟪v, x⟫ + g (P x)` and `ψ x = f (P x)`, where `P` is the
+orthogonal projection onto `(ℝ ∙ v)ᗮ`. -/
+theorem IsCMinusCHypersurface.exists_convexOn_eq (hS : IsCMinusCHypersurface S) :
+    ∃ (v : E) (φ ψ : E → ℝ), ‖v‖ = 1 ∧ ConvexOn ℝ univ φ ∧ ConvexOn ℝ univ ψ ∧
+      S = {x | φ x = ψ x} ∧
+      (∀ x p, (∀ y, φ x + ⟪y - x, p⟫ ≤ φ y) → ⟪p, v⟫ = 1) ∧
+      (∀ x p, (∀ y, ψ x + ⟪y - x, p⟫ ≤ ψ y) → ⟪p, v⟫ = 0) := by
+  obtain ⟨v, hv, f, g, hf, hg, rfl⟩ := hS
+  set Q := (orthogonalLineEquiv v hv).symm
+  -- `P` is the transverse coordinate, and `⟪v, ·⟫` the longitudinal one.
+  let P : E →ₗ[ℝ] (ℝ ∙ v)ᗮ := (LinearMap.fst ℝ _ ℝ).comp (Q : E →L[ℝ] (ℝ ∙ v)ᗮ × ℝ).toLinearMap
+  have hP (x : E) : P x = (Q x).1 := rfl
+  have hQv : Q v = (0, 1) := by
+    rw [ContinuousLinearEquiv.symm_apply_eq, orthogonalLineEquiv_apply]
+    simp
+  have hPv (x : E) (t : ℝ) : P (x + t • v) = P x := by
+    simp [hP, map_add, map_smul, hQv]
+  have hinner (x : E) (t : ℝ) : ⟪v, x + t • v⟫ = ⟪v, x⟫ + t := by
+    rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hv]
+    ring
+  have hfP : ConvexOn ℝ univ fun x => f (P x) := by
+    have := hf.comp_linearMap P
+    rwa [preimage_univ] at this
+  have hgP : ConvexOn ℝ univ fun x => g (P x) := by
+    have := hg.comp_linearMap P
+    rwa [preimage_univ] at this
+  refine ⟨v, fun x => ⟪v, x⟫ + g (P x), fun x => f (P x), hv,
+    ((innerₗ E v).convexOn convex_univ).add hgP, hfP, ?_,
+    fun x p hp => inner_eq_of_forall_add_inner_le (φ := fun x => ⟪v, x⟫ + g (P x))
+      (fun t => ?_) hp,
+    fun x p hp => inner_eq_of_forall_add_inner_le (φ := fun x => f (P x)) (fun t => ?_) hp⟩
+  · ext x
+    simp only [mem_range, mem_ofPred_eq]
+    constructor
+    · rintro ⟨w, rfl⟩
+      have hQ : Q ((w : E) + (f w - g w) • v) = (w, f w - g w) := by
+        rw [ContinuousLinearEquiv.symm_apply_eq, orthogonalLineEquiv_apply]
+      have hPw : P ((w : E) + (f w - g w) • v) = w := by rw [hP, hQ]
+      rw [hPw, inner_add_smul v hv]
+      ring
+    · intro hx
+      refine ⟨P x, ?_⟩
+      rw [show f (P x) - g (P x) = ⟪v, x⟫ by linarith, hP, orthogonalLineEquiv_symm_fst,
+        sub_add_cancel]
+  · simp only [hPv, hinner]
+    ring
+  · simp only [hPv]
+    ring
+
+variable [FiniteDimensional ℝ E]
+
+/-- In finite dimension, a `c - c` hypersurface is closed. -/
+theorem IsCMinusCHypersurface.isClosed (hS : IsCMinusCHypersurface S) : IsClosed S := by
+  obtain ⟨v, φ, ψ, -, hφ, hψ, rfl, -, -⟩ := hS.exists_convexOn_eq
+  exact isClosed_eq (continuousOn_univ.1 (hφ.continuousOn isOpen_univ))
+    (continuousOn_univ.1 (hψ.continuousOn isOpen_univ))
+
+/-- At a point of a `c - c` hypersurface `S`, some real convex function attached to `S` has two
+subgradients whose difference has component `1` along a unit vector `v`. -/
+private theorem IsCMinusCHypersurface.exists_convexOn_forall_mem
+    (hS : IsCMinusCHypersurface S) :
+    ∃ (v : E) (u : E → ℝ), ‖v‖ = 1 ∧ ConvexOn ℝ univ u ∧ ∀ x ∈ S, ∃ p q : E,
+      (∀ y, u x + ⟪y - x, p⟫ ≤ u y) ∧ (∀ y, u x + ⟪y - x, q⟫ ≤ u y) ∧ ⟪p - q, v⟫ = 1 := by
+  obtain ⟨v, φ, ψ, hv, hφ, hψ, rfl, hφv, hψv⟩ := hS.exists_convexOn_eq
+  refine ⟨v, φ ⊔ ψ, hv, hφ.sup hψ, fun x hx => ?_⟩
+  obtain ⟨p, hp⟩ := hφ.exists_forall_add_inner_le isOpen_univ (mem_univ x)
+  obtain ⟨q, hq⟩ := hψ.exists_forall_add_inner_le isOpen_univ (mem_univ x)
+  have hxS : φ x = ψ x := hx
+  have hx' : (φ ⊔ ψ) x = φ x := by simp [hxS]
+  have hx'' : (φ ⊔ ψ) x = ψ x := by simp [hxS]
+  refine ⟨p, q, fun y => ?_, fun y => ?_, ?_⟩
+  · rw [hx']
+    exact (hp y (mem_univ y)).trans le_sup_left
+  · rw [hx'']
+    exact (hq y (mem_univ y)).trans le_sup_right
+  · rw [inner_sub_left, hφv x p fun y => hp y (mem_univ y), hψv x q fun y => hq y (mem_univ y),
+      sub_zero]
+
+/-- **Countable unions of `c - c` hypersurfaces are non-differentiability sets** (the "if" half
+of Ambrosio–Gigli's Theorem 1.24). On a finite-dimensional real inner product space, if a set `A`
+is covered by countably many `c - c` hypersurfaces, then some real convex function on `E` is
+differentiable at no point of `A`. -/
+theorem exists_convexOn_forall_not_differentiableAt_of_subset_iUnion {ι : Type*} [Countable ι]
+    {S : ι → Set E} (hS : ∀ i, IsCMinusCHypersurface (S i)) {A : Set E} (hA : A ⊆ ⋃ i, S i) :
+    ∃ u : E → ℝ, ConvexOn ℝ univ u ∧ ∀ x ∈ A, ¬ DifferentiableAt ℝ u x := by
+  choose v F _ hF hFS using fun i => (hS i).exists_convexOn_forall_mem
+  obtain ⟨c, hc, hsum⟩ := exists_pos_forall_summable_mul fun i =>
+    continuousOn_univ.1 ((hF i).continuousOn isOpen_univ)
+  refine ⟨fun x => ∑' i, c i * F i x,
+    convexOn_tsum convex_univ (fun i => (hF i).smul (hc i).le) fun x _ => hsum x,
+    fun x hx => ?_⟩
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (hA hx)
+  obtain ⟨p, q, hp, hq, hpq⟩ := hFS j x hj
+  refine not_differentiableAt_tsum_mul hF (fun i => (hc i).le) hsum (hc j) hp hq ?_
+  rintro rfl
+  rw [sub_self, inner_zero_left] at hpq
+  exact zero_ne_one hpq
+
+/-- **Measures vanishing on Lipschitz graphs vanish on `c - c` hypersurfaces.** On a
+finite-dimensional real inner product space, a measure giving mass `0` to every globally Lipschitz
+graph `range (fun w : (ℝ ∙ v)ᗮ => (w : E) + g w • v)` over the orthogonal complement of a unit
+vector `v` gives mass `0` to every `c - c` hypersurface. -/
+theorem IsCMinusCHypersurface.measure_eq_zero_of_null_lipschitz_graphs [MeasurableSpace E]
+    {μ : Measure E}
+    (hμ : ∀ v : E, ‖v‖ = 1 → ∀ (K : ℝ≥0) (g : (ℝ ∙ v)ᗮ → ℝ), LipschitzWith K g →
+      μ (range fun w : (ℝ ∙ v)ᗮ => (w : E) + g w • v) = 0)
+    (hS : IsCMinusCHypersurface S) : μ S = 0 := by
+  obtain ⟨v, u, hv, -, hu⟩ := hS.exists_convexOn_forall_mem
+  -- At each point of `S`, `u` has two subgradients with different components along `v`.
+  obtain ⟨K, g, hg, hcover⟩ :=
+    exists_lipschitzWith_graphs_cover_subdifferential_inner_ne (fun x => (u x : EReal)) hv
+  refine measure_mono_null (fun x hx => ?_)
+    (measure_iUnion_null fun i => hμ v hv (K i) (g i) (hg i))
+  obtain ⟨p, q, hp, hq, hpq⟩ := hu x hx
+  refine mem_iUnion.2 (hcover x p q ((mem_subdifferential_coe_iff (innerₗ E) u).2 hp)
+    ((mem_subdifferential_coe_iff (innerₗ E) u).2 hq) fun h => ?_)
+  rw [inner_sub_left, h, sub_self] at hpq
+  exact zero_ne_one hpq
+
+end TauCeti

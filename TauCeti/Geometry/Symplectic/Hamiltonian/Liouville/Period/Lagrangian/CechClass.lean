@@ -205,7 +205,7 @@ theorem lagrangianClass_eq_zero_iff (hU : IsOpenCover U) :
   rw [← h.toCechCohomology_toHomology_torsorCocycle hσc hsm hs hL hU,
     Topology.CechOne.toHomology_eq_zero_iff]
   exact Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff
-    ⟨closedFormModPresheaf J _, closedFormModPresheaf.isSheaf J _⟩ hU _
+    (closedFormModSheaf J _) hU _
 
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** A regular Lagrangian torus
 fibration `π` has a smooth Lagrangian section exactly when its Lagrangian class in `H¹(B; Z¹/Λ)`

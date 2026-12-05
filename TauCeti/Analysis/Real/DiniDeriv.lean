@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Instances.EReal.Lemmas
+public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Topology.Bases
 
 /-!
@@ -21,6 +22,9 @@ The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
+For a lower semicontinuous function, `iSup_upperRightDini_eq_iSup_slope` identifies the supremum
+of the upper right Dini derivative with that of secant slopes on the interval, using the
+pointwise secant bound `exists_mem_Ico_slope_le_lowerRightDini`.
 Young’s theorems `countable_setOf_upperRightDini_lt_lowerLeftDini` and
 `countable_setOf_upperLeftDini_lt_lowerRightDini` bound the exceptional sets where the upper
 derivative from one side is strictly below the lower derivative from the other, including when one
@@ -221,5 +225,56 @@ theorem countable_setOf_upperLeftDini_lt_lowerRightDini (f : ℝ → ℝ) :
     {x | upperLeftDini f x < lowerRightDini f x}.Countable := by
   simpa only [upperRightDini_neg, lowerLeftDini_neg, EReal.neg_lt_neg_iff] using
     countable_setOf_upperRightDini_lt_lowerLeftDini (-f)
+
+/-- A secant of a lower semicontinuous function on `[x, y]` has slope at most the lower right
+Dini derivative somewhere in `[x, y)` (cf. Bruckner, Chapter IV, Theorem 1.2). -/
+theorem exists_mem_Ico_slope_le_lowerRightDini {f : ℝ → ℝ} {x y : ℝ}
+    (hf : LowerSemicontinuousOn f (Icc x y)) (hxy : x < y) :
+    ∃ z ∈ Ico x y, (slope f x y : EReal) ≤ lowerRightDini f z := by
+  let m := slope f x y
+  let g (t : ℝ) := f t - t * m
+  have hc : Continuous (fun t : ℝ ↦ -(t * m)) := by fun_prop
+  have hg : LowerSemicontinuousOn g (Icc x y) := by
+    simpa only [sub_eq_add_neg, g] using hf.add hc.continuousOn.lowerSemicontinuousOn
+  obtain ⟨z, hz, hzmin⟩ : ∃ z ∈ Ico x y, IsMinOn g (Icc x y) z := by
+    obtain ⟨w, hw, hwmin⟩ := hg.exists_isMinOn (nonempty_Icc.mpr hxy.le) isCompact_Icc
+    rcases hw.2.lt_or_eq with hwy | hwy
+    · exact ⟨w, ⟨hw.1, hwy⟩, hwmin⟩
+    · -- The tilt agrees at the endpoints, so the left endpoint also minimizes it.
+      have hs : (y - x) * m = f y - f x := sub_smul_slope f x y
+      have hends : g x = g y := by
+        dsimp only [g]
+        linarith only [hs, sub_mul y x m]
+      rw [hwy] at hwmin
+      exact ⟨x, ⟨le_rfl, hxy⟩, isMinOn_iff.mpr fun t ht ↦
+        hends.le.trans (isMinOn_iff.mp hwmin t ht)⟩
+  refine ⟨z, hz, ?_⟩
+  rw [lowerRightDini_def]
+  refine le_liminf_of_le (h := ?_)
+  filter_upwards [Ioc_mem_nhdsGT hz.2] with t ht
+  have hgt : g z ≤ g t := isMinOn_iff.mp hzmin t ⟨hz.1.trans ht.1.le, ht.2⟩
+  have hs : (t - z) * slope f z t = f t - f z := sub_smul_slope f z t
+  have hmul : (t - z) * m ≤ (t - z) * slope f z t := by
+    dsimp only [g] at hgt
+    linarith only [hgt, hs, sub_mul t z m]
+  exact EReal.coe_le_coe_iff.mpr (le_of_mul_le_mul_left hmul (sub_pos.mpr ht.1))
+
+/-- The supremum of the upper right Dini derivative on `[a, b)` equals the supremum of the slopes
+of secants in `[a, b]` for a lower semicontinuous function
+(cf. Bruckner, Chapter IV, Theorem 1.2). -/
+theorem iSup_upperRightDini_eq_iSup_slope {f : ℝ → ℝ} {a b : ℝ}
+    (hf : LowerSemicontinuousOn f (Icc a b)) :
+    (⨆ x : Ico a b, upperRightDini f x) =
+      ⨆ (x : Ico a b) (y : Ioc (x : ℝ) b), (slope f x y : EReal) := by
+  refine le_antisymm (iSup_le fun x ↦ ?_) (iSup_le fun x ↦ iSup_le fun y ↦ ?_)
+  · rw [upperRightDini_def]
+    refine limsup_le_of_le (h := ?_)
+    filter_upwards [Ioc_mem_nhdsGT x.property.2] with t ht
+    exact le_iSup_of_le x (le_iSup (fun y : Ioc (x : ℝ) b ↦ (slope f x y : EReal)) ⟨t, ht⟩)
+  · obtain ⟨z, hz, hs⟩ := exists_mem_Ico_slope_le_lowerRightDini
+      (hf.mono (Icc_subset_Icc x.property.1 y.property.2)) y.property.1
+    have hzb : z ∈ Ico a b := ⟨x.property.1.trans hz.1, hz.2.trans_le y.property.2⟩
+    exact hs.trans ((lowerRightDini_le_upperRightDini f z).trans
+      (le_iSup (fun t : Ico a b ↦ upperRightDini f t) ⟨z, hzb⟩))
 
 end TauCeti.Real

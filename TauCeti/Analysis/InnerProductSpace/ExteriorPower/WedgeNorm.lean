@@ -24,7 +24,8 @@ that product formula used for volume growth along linear cocycles.
 ## Main results
 
 * `ContinuousLinearMap.wedgeNorm_eq_prod_singularValues`: `‖⋀ᵏB‖ = ∏_{i < k} σᵢ(B)`.
-* `ContinuousLinearMap.wedgeNorm_one`: `‖⋀¹B‖ = ‖B‖`.
+* `ContinuousLinearMap.wedgeNorm_one`: `‖⋀¹B‖ = ‖B‖`, and
+  `ContinuousLinearMap.wedgeNorm_le_norm_pow`: `‖⋀ᵏB‖ ≤ ‖B‖ᵏ`.
 * `ContinuousLinearMap.wedgeNorm_finrank_eq_normDet`: `‖⋀ᵈB‖ = normDet B` for `d = dim E`, and
   `ContinuousLinearMap.wedgeNorm_finrank`: `‖⋀ᵈB‖ = |det B|` for an endomorphism.
 * `ContinuousLinearMap.wedgeNorm_mul_wedgeNorm_le_sq`: the log-concavity
@@ -94,6 +95,16 @@ theorem wedgeNorm_one (B : E →L[ℝ] F) : wedgeNorm 1 B = ‖B‖ := by
   -- The inverse of `toContinuousLinearMap` forgets continuity, so the round trip is the identity.
   rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
 
+/-- The `k`-volume growth is at most the `k`-th power of the operator norm: `‖⋀ᵏB‖ ≤ ‖B‖ᵏ`. -/
+theorem wedgeNorm_le_norm_pow (k : ℕ) (B : E →L[ℝ] F) : wedgeNorm k B ≤ ‖B‖ ^ k := by
+  set A : E →ₗ[ℝ] F := (B : E →ₗ[ℝ] F)
+  rw [wedgeNorm_eq_prod_singularValues, ← wedgeNorm_one, wedgeNorm_eq_prod_singularValues,
+    prod_range_one]
+  calc ∏ i ∈ range k, A.singularValues i ≤ ∏ _i ∈ range k, A.singularValues 0 :=
+        prod_le_prod₀ (fun i _ ↦ A.singularValues_nonneg i)
+          fun i _ ↦ A.singularValues_antitone (Nat.zero_le i)
+    _ = A.singularValues 0 ^ k := by rw [prod_const, card_range]
+
 /-- **Top degree.** The `dim E`-th exterior power of `B : E →L[ℝ] F` multiplies volumes by the
 Jacobian `LinearMap.normDet B`. -/
 theorem wedgeNorm_finrank_eq_normDet (B : E →L[ℝ] F) :
@@ -135,6 +146,11 @@ it vanishes for `k > dim E`. -/
 theorem wedgeNorm_eq_zero_iff {k : ℕ} {B : E →L[ℝ] F} :
     wedgeNorm k B = 0 ↔ finrank ℝ (LinearMap.range (B : E →ₗ[ℝ] F)) < k := by
   rw [← not_le, ← wedgeNorm_pos_iff, (wedgeNorm_nonneg k B).lt_iff_ne', not_not]
+
+/-- Beyond the dimension of the source the `k`-volume growth vanishes, since `⋀ᵏE = 0`. -/
+theorem wedgeNorm_eq_zero_of_finrank_lt {k : ℕ} (B : E →L[ℝ] F) (hk : finrank ℝ E < k) :
+    wedgeNorm k B = 0 :=
+  wedgeNorm_eq_zero_iff.2 ((LinearMap.finrank_range_le (B : E →ₗ[ℝ] F)).trans_lt hk)
 
 /-- **Positivity for injective maps.** An injective `B` has positive `k`-volume growth for every
 `k ≤ dim E`. -/

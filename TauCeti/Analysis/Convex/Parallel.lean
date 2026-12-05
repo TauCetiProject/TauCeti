@@ -37,6 +37,9 @@ In a real normed space, a convex set `K` containing the closed ball of radius `�
 inclusion and scale under homotheties, such as the perimeter or the surface area, of the outer
 parallel sets are controlled by those of `K` itself.
 
+The open `δ`-neighbourhood of a set star-convex about `y` is again star-convex about `y`
+(`StarConvex.thickening`), as for convex sets (Mathlib's `Convex.thickening`).
+
 For a set `K` star-convex about `y`, moving away from `y` scales the distance to `K` at least
 proportionally: `c * infDist x K ≤ infDist (y + c • (x - y)) K` for `c ≥ 1`. Hence for `t > 0` the
 frontier of the closed parallel set `cthickening t K` is exactly the level set
@@ -59,6 +62,7 @@ interval `[0, 1)` and `[1, 2]` have convex union and disjoint intersection.
 * `Convex.add_smul_interpolation_sub`: the same identity with weights `1 - u` and `u`.
 * `Convex.add_smul_closedBall_subset_image_homothety`: outer parallel sets of a convex set with
   an interior ball lie in its dilates.
+* `StarConvex.thickening`: open parallel sets of a star-convex set are star-convex.
 * `StarConvex.mul_infDist_le_infDist_add_smul_sub`: the distance to a star-convex set grows at
   least linearly along rays from its centre.
 * `StarConvex.frontier_cthickening` and `Convex.frontier_cthickening`: the frontier of a closed
@@ -124,6 +128,20 @@ theorem add_smul_closedBall_subset_image_homothety {K : Set E} (hK : Convex ℝ 
     hK hk hxb (div_pos hρ hρt).le (sub_nonneg.2 ha1) (add_sub_cancel _ _), ?_⟩
   rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
   match_scalars <;> simp only [a] <;> field_simp <;> ring
+
+/-- **Open parallel sets of a star-convex set are star-convex.** If `K` is star-convex about `y`,
+then so is its open `δ`-neighbourhood. This is the star-convex counterpart of Mathlib's
+`Convex.thickening`. -/
+theorem _root_.StarConvex.thickening {K : Set E} {y : E} (hK : StarConvex ℝ y K) (δ : ℝ) :
+    StarConvex ℝ y (thickening δ K) := by
+  intro x hx a b ha hb hab
+  obtain ⟨z, hz, hxz⟩ := mem_thickening_iff.1 hx
+  -- Moving `x` and its witness `z ∈ K` towards `y` by the same factor shrinks their distance.
+  refine mem_thickening_iff.2 ⟨a • y + b • z, hK hz ha hb hab, ?_⟩
+  calc dist (a • y + b • x) (a • y + b • z) = b * dist x z := by
+        rw [dist_add_left, dist_smul₀, Real.norm_of_nonneg hb]
+    _ ≤ dist x z := mul_le_of_le_one_left dist_nonneg (hab ▸ le_add_of_nonneg_left ha)
+    _ < δ := hxz
 
 /-- **The distance to a star-convex set grows along rays from its centre.** If `K` is star-convex
 about `y` and `c ≥ 1`, then the point `y + c • (x - y)` is at least `c` times as far from `K` as `x`

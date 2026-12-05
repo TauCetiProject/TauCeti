@@ -59,6 +59,9 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   coordinates in the base-changed basis.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
+* `TauCeti.Module.Dual.ext_baseChangeEvaluation_one_tmul`: when `A` is projective over `R`,
+  elements of `A ⊗[R] Module.Dual R M` are determined by their `baseChangeEvaluation` values
+  on `1 ⊗ₜ m`.
 * `TauCeti.Module.Dual.eq_zero_of_forall_baseChange_eq_zero`: base changes to a fraction ring of
   a set of functionals separating points separate points.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
@@ -350,6 +353,30 @@ theorem eq_zero_of_forall_baseChange_eq_zero {R M K : Type*} [CommRing R] [AddCo
       Submonoid.smul_def, LinearMap.map_smul_of_tower, h φ hφ, smul_zero]
   rw [hm, map_zero, Submonoid.smul_def, ← algebraMap_smul K] at hv
   exact (IsLocalization.map_units K r).smul_eq_zero.mp hv
+
+/-- When `A` is projective over `R`, elements of `A ⊗[R] Module.Dual R M` are determined by their
+values under `baseChangeEvaluation` on pure tensors `1 ⊗ₜ m`, with no finiteness hypothesis on
+`M`. -/
+theorem ext_baseChangeEvaluation_one_tmul [Module.Projective R A]
+    {x y : A ⊗[R] Module.Dual R M}
+    (h : ∀ m : M,
+      baseChangeEvaluation (R := R) (M := M) (A := A) x (1 ⊗ₜ[R] m) =
+        baseChangeEvaluation (R := R) (M := M) (A := A) y (1 ⊗ₜ[R] m)) :
+    x = y := by
+  have hcomm (z : A ⊗[R] Module.Dual R M) (ψ : Module.Dual R A) (m : M) :
+      LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) z) m =
+        ψ (baseChangeEvaluation (R := R) (M := M) (A := A) z (1 ⊗ₜ[R] m)) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a f =>
+      calc LinearMap.tensorComponent ψ (TensorProduct.comm R A (Module.Dual R M) (a ⊗ₜ f)) m
+          = ψ a * f m := by simp
+        _ = ψ (f m • a) := by simp [map_smul, mul_comm]
+        _ = ψ (baseChangeEvaluation (R := R) (M := M) (A := A) (a ⊗ₜ f) (1 ⊗ₜ[R] m)) := by
+          simp [Algebra.smul_def, mul_comm]
+    | add _ _ h₁ h₂ => simp [h₁, h₂]
+  apply (TensorProduct.comm R A (Module.Dual R M)).injective
+  refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ LinearMap.ext fun m ↦ ?_
+  rw [hcomm, hcomm, h m]
 
 end TauCeti.Module.Dual
 

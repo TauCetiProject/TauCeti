@@ -241,8 +241,8 @@ jointly in `(L, z, y)`, and every one-periodic orbit of the end Hamiltonians `Hb
 nondegenerate, there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth
 solutions of the capping family on the capped plane `S₀ = ℂ ∖ {0}`, for neck lengths `Lₖ` in the
 compact window `C ⊆ (4, ∞)`, whose loops in the coordinates of the end at `0` converge to `x₀ₖ` as
-`s → ∞` and to `x_infₖ` as `s → -∞`, with integrable energy, area and curvature densities in these
-coordinates and change of capped action at most `A`. Then there are a subsequence `φ`, a limit
+`s → ∞` and to `x_infₖ` as `s → -∞`, with integrable area density in these coordinates and change of
+capped action at most `A`. Then there are a subsequence `φ`, a limit
 `L₀ ∈ C` of the neck lengths `L_{φ n}`, a finite set `Z ⊆ S₀`, a map `v` and masses `m` with the
 properties of that theorem, and `v` converges along each whole end to a single orbit: for the input
 end `q = 0` and the output end `q = ∞` there is a one-periodic orbit `y` of the Hamiltonian vector
@@ -280,14 +280,9 @@ theorem exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_cap
             (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
@@ -348,9 +343,9 @@ theorem exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_cap
     hω.exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_ne_zero hHb
       (fun r ↦ (hHbs r).of_le (by norm_num)) hBb hW hC hC₄ hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJe he he_inj
-  refine ⟨δ, hδ, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hE hAr hR hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hAr hA ↦ ?_⟩
   obtain ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := h0 hLC hu hfl hx₀ hx_inf hE hAr hR hA
+    hmE⟩ := h0 hLC hu hfl hx₀ hx_inf hAr hA
   refine ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun q hq ↦ ?_⟩
   -- The slice `L = L₀` of the structures is `C³` in the charts of `M` over `S`.
