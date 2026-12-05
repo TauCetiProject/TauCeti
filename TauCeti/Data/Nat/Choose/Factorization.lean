@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Factorization
-import Mathlib.Data.Nat.Choose.Lucas
 
 /-!
 # Prime-power multiplicities in binomial coefficients
@@ -86,15 +85,6 @@ theorem factorization_choose_pow_le_choose_pow_mul {p r u n : ℕ} (hpu : ¬ p �
       rw [mem_filter] at hi ⊢; exact ⟨hi.1, hi.2.trans_le (pow_mod_pow_le_pow_mul_mod_pow hpu)⟩
   · simp [factorization_eq_zero_of_not_prime _ hp]
 
-/-- For `p` prime and `n ≠ 0`, `¬ p ∣ n.choose (p ^ (n.factorization p))`. -/
-theorem not_dvd_choose_pow_factorization {p n : ℕ} (hp : p.Prime) (hn : n ≠ 0) :
-    ¬ p ∣ n.choose (p ^ (n.factorization p)) := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hmod := Choose.choose_pow_mul_pow_mul_modEq_choose_nat
-    (p := p) (k := n.factorization p) (a := n / p ^ n.factorization p) (b := 1)
-  rw [ordProj_mul_ordCompl_eq_self, mul_one, choose_one_right] at hmod
-  exact fun hdvd ↦ not_dvd_ordCompl hp hn (hmod.dvd_iff dvd_rfl |>.mp hdvd)
-
 /-- For `1 ≤ i < p ^ (n.factorization p)`, `p ∣ n.choose i`. -/
 theorem dvd_choose_of_lt_pow_factorization {p n i : ℕ} (hi0 : 1 ≤ i)
     (hilt : i < p ^ (n.factorization p)) :
@@ -147,6 +137,15 @@ theorem factorization_choose_pow_of_le_factorization {p n j : ℕ}
     rw [mod_eq_zero_of_dvd ((pow_dvd_pow p hia).trans hpa),
       mod_eq_of_lt (Nat.pow_lt_pow_right hp.one_lt hji)]
     exact pow_pos hp.pos j
+
+/-- For `p` prime and `n ≠ 0`, `¬ p ∣ n.choose (p ^ (n.factorization p))`: the case
+`j = n.factorization p` of `Nat.factorization_choose_pow_of_le_factorization`. -/
+theorem not_dvd_choose_pow_factorization {p n : ℕ} (hp : p.Prime) (hn : n ≠ 0) :
+    ¬ p ∣ n.choose (p ^ (n.factorization p)) := by
+  rw [hp.dvd_iff_one_le_factorization
+      (choose_pos (le_of_dvd (Nat.pos_of_ne_zero hn) (ordProj_dvd n p))).ne',
+    factorization_choose_pow_of_le_factorization le_rfl, Nat.sub_self]
+  exact Nat.not_succ_le_zero 0
 
 /-- For `k ≤ m` and a prime `p`, every power `p ^ i` with `m < p ^ i ≤ m + k` is a carry when
 adding `k` and `m` in base `p`, so `(m + k).choose k` has `p`-adic valuation at least
