@@ -20,9 +20,9 @@ Adapted from `New.entryMask` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`)
 Anthropic, PBC), generalised in two ways: from square matrices to rectangular ones
 (the construction is entrywise and needs nothing about the two index types
 agreeing), and from `ℂ` to an arbitrary nontrivially normed field. No completeness
-of the field is needed: each entry of the output is either the corresponding entry
-of the input or `0`, so the map is continuous entrywise in the finite product
-topology.
+of the field, nor finiteness of the index types, is needed: each entry of the output
+is either the corresponding entry of the input or `0`, so the map is continuous
+entrywise in the product topology.
 -/
 
 public section
@@ -33,7 +33,7 @@ variable {m n : Type*} {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The continuous linear map that keeps the entries `(i, j)` of a matrix satisfying
 `r i j` and puts `0` elsewhere. -/
-noncomputable def entryMask [Finite m] [Finite n] (r : m → n → Prop) [DecidableRel r] :
+noncomputable def entryMask (r : m → n → Prop) [DecidableRel r] :
     Matrix m n 𝕜 →L[𝕜] Matrix m n 𝕜 where
   toFun := fun Z ↦ Matrix.of fun i j ↦ if r i j then Z i j else 0
   map_add' := fun Z W ↦ by
@@ -50,7 +50,7 @@ noncomputable def entryMask [Finite m] [Finite n] (r : m → n → Prop) [Decida
     · exact (continuous_const : Continuous fun _ : Matrix m n 𝕜 ↦ (0 : 𝕜)).congr fun Z ↦ by simp [h]
 
 @[simp]
-theorem entryMask_apply [Finite m] [Finite n] (r : m → n → Prop) [DecidableRel r]
+theorem entryMask_apply (r : m → n → Prop) [DecidableRel r]
     (Z : Matrix m n 𝕜) (i : m) (j : n) :
     entryMask r Z i j = if r i j then Z i j else 0 := by
   simp [entryMask]

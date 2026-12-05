@@ -48,20 +48,21 @@ open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti.DiscreteSeries
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {n : Type*}
 
 /-- The part of a matrix strictly below the diagonal for the order `o`, inside the
 blocks of `ε'`: it keeps the entry `(i, j)` when `o j < o i` and `ε' i = ε' j`. -/
 noncomputable def lowerMask (ε' : n → ℤˣ) (o : n → ℤ) : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
   entryMask fun i j ↦ o j < o i ∧ ε' i = ε' j
 
-omit [DecidableEq n] in
 @[simp]
 theorem lowerMask_apply (ε' : n → ℤˣ) (o : n → ℤ) (Z : Matrix n n ℂ) (i j : n) :
     lowerMask ε' o Z i j = if o j < o i ∧ ε' i = ε' j then Z i j else 0 := by
   simp [lowerMask]
 
 /-! ### The lower Lie part -/
+
+variable [Fintype n] [DecidableEq n]
 
 /-- The real linear map `X ↦ N - J Nᴴ J` on complex matrices, where
 `J = TauCeti.Fock.signMatrix ε` and `N` is `lowerMask ε' o X` plus `c` times the
