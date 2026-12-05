@@ -160,15 +160,6 @@ theorem firstJetCoordChange_snd_bijective (h : E' → E) (g : E' × F → G) (x 
   rw [heq]
   exact (Equiv.addRight _).bijective.comp (c.symm.arrowCongr a).bijective
 
-/-- The vertical derivative of a fibre-linear change `(z, v) ↦ g z v` at `(x, v)` is `g x`. -/
-theorem fderiv_clm_apply_comp_inr {g : E' → F →L[𝕜] G} {x : E'} (hg : DifferentiableAt 𝕜 g x)
-    (v : F) : (fderiv 𝕜 (fun p : E' × F ↦ g p.1 p.2) (x, v)).comp (inr 𝕜 E' F) = g x := by
-  have hd := ((hg.hasFDerivAt.comp (x, v) (hasFDerivAt_fst (𝕜 := 𝕜) (p := (x, v)))).clm_apply
-    (hasFDerivAt_snd (𝕜 := 𝕜) (p := (x, v)))).fderiv
-  dsimp only [Function.comp_def] at hd
-  ext w
-  simp [hd]
-
 /-- For fibre-linear changes, the nonlinear formula agrees with the linear
 first-jet transformation. -/
 theorem firstJetCoordChange_eq_firstJetPullback {h : E' → E} {g : E' → F →L[𝕜] G} {x : E'}

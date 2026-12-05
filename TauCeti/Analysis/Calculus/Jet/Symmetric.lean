@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Calculus.Jet.LinearCoordChange
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+
 /-!
 # Symmetric jets and their coordinate changes
 
