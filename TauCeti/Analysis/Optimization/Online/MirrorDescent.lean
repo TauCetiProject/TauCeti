@@ -45,7 +45,7 @@ comparator then decreases by at least `η * g t (x t - u)` minus a term bounded 
 differentiability of `ψ` at the iterates is used, not on an open set containing them.
 
 The iterates exist and are unique for each start in `K` when `K` is complete and `ψ` is lower
-semicontinuous on `K`.
+semicontinuous and `μ`-strongly convex on `K` with `μ > 0`.
 
 ## Main definitions
 
