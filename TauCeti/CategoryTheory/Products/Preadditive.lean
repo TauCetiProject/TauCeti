@@ -112,6 +112,24 @@ noncomputable instance : HasBinaryBiproducts (C × D) where
     { bicone := prodBinaryBicone P Q
       isBilimit := prodBinaryBiconeIsBilimit P Q }
 
+/-- The biproduct of a pair of objects in a product category is isomorphic to the
+pair of coordinate biproducts. -/
+noncomputable def _root_.CategoryTheory.prod.biprodIso (P Q : C × D) :
+    P ⊞ Q ≅ (P.1 ⊞ Q.1, P.2 ⊞ Q.2) :=
+  (biprod.uniqueUpToIso P Q (prodBinaryBiconeIsBilimit P Q)).symm
+
+/-- The coordinate biproduct comparison is induced by the two coordinate inclusions. -/
+@[simp]
+lemma _root_.CategoryTheory.prod.biprodIso_hom (P Q : C × D) :
+    (prod.biprodIso P Q).hom = biprod.desc (biprod.inl, biprod.inl) (biprod.inr, biprod.inr) :=
+  by rfl
+
+/-- The inverse coordinate biproduct comparison is induced by the two coordinate projections. -/
+@[simp]
+lemma _root_.CategoryTheory.prod.biprodIso_inv (P Q : C × D) :
+    (prod.biprodIso P Q).inv = biprod.lift (biprod.fst, biprod.fst) (biprod.snd, biprod.snd) :=
+  by rfl
+
 end BinaryBiproducts
 
 section AdditiveFunctors
