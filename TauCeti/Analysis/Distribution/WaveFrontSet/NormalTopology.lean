@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Distribution.TestFunction.Montel
 import TauCeti.Analysis.LocallyConvex.Bounded
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Distributions with wave front set in a cone and their normal topology
@@ -46,7 +47,7 @@ locally convex topology defined by these seminorms. Here `𝓓'(Ω)` carries Mat
 uniform convergence on compact sets of test functions; Brouder, Dang and Hélein use the strong
 topology of uniform convergence on bounded sets, which is the same since bounded sets of test
 functions are relatively compact. The normal topology makes `𝓓'_Γ(Ω)` a Hausdorff topological
-group, on which multiplication by each complex scalar is continuous, in which a net converges
+vector space over `ℂ`, and over `ℝ`, in which a net converges
 exactly when it converges in `𝓓'(Ω)` and in every seminorm (in fact, convergence in `𝓓'(Ω)` with
 eventual boundedness in every seminorm suffices), and a map into
 `𝓓'_Γ(Ω)` is continuous exactly when its composite with the inclusion into `𝓓'(Ω)` and its
@@ -69,6 +70,9 @@ an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the
   `TauCeti.WaveFrontSpace.continuous_iff`, `TauCeti.WaveFrontSpace.continuous_of_le`,
   `TauCeti.WaveFrontSpace.continuous_linearMap_iff`: convergence and continuity of maps into
   `𝓓'_Γ(Ω)`.
+* `TauCeti.WaveFrontSpace.instContinuousSMulReal`,
+  `TauCeti.WaveFrontSpace.instContinuousSMulComplex`: joint continuity of real and complex scalar
+  multiplication, so that `𝓓'_Γ(Ω)` is a topological vector space over `ℝ` and over `ℂ`.
 * `TauCeti.WaveFrontSpace.continuous_linearMap_of_forall_isCompact_le`: a linear map into
   `𝓓'_Γ(Ω)` is continuous when its values on compact sets of test functions and its decay
   estimates are bounded by continuous seminorms.
@@ -552,6 +556,22 @@ instance : ContinuousConstSMul ℂ (WaveFrontSpace Ω Γ) where
     ⟨(continuous_toDistribution.const_smul c).congr fun u ↦ (map_smul toDistribution c u).symm,
       fun i ↦ by
       simpa only [map_smul_eq_mul] using (continuous_seminorm i).const_mul ‖c‖⟩
+
+/-- Real scalar multiplication is jointly continuous on `𝓓'_Γ(Ω)`, both for the topology of `𝓓'(Ω)`
+and for the seminorms `‖T‖_{φ,V,N}`. -/
+instance instContinuousSMulReal : ContinuousSMul ℝ (WaveFrontSpace Ω Γ) :=
+  have : @ContinuousSMul ℝ (WaveFrontSpace Ω Γ) _ _ (.induced toDistribution inferInstance) :=
+    continuousSMul_induced (toDistribution.restrictScalars ℝ)
+  have : @ContinuousSMul ℝ (WaveFrontSpace Ω Γ) _ _ seminormTopology :=
+    letI : TopologicalSpace (WaveFrontSpace Ω Γ) := seminormTopology
+    have : ContinuousSMul ℂ (WaveFrontSpace Ω Γ) := ModuleFilterBasis.continuousSMul _
+    IsScalarTower.continuousSMul ℂ
+  continuousSMul_inf (t₁ := .induced toDistribution inferInstance) (t₂ := seminormTopology)
+
+/-- Complex scalar multiplication is jointly continuous on `𝓓'_Γ(Ω)`, since real scalar
+multiplication and multiplication by each complex scalar are. -/
+instance instContinuousSMulComplex : ContinuousSMul ℂ (WaveFrontSpace Ω Γ) :=
+  RCLike.continuousSMul_of_continuousConstSMul
 
 /-- A linear map into `𝓓'_Γ(Ω)` whose composite with the inclusion into `𝓓'(Ω)` is continuous,
 and each of whose seminorms `‖A ·‖_{φ,V,N}` is bounded by a continuous seminorm, is continuous. -/

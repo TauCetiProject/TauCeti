@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Normal
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product.Cone
 
 /-!
-# Continuity of the product of scalar distributions on a manifold in the normal topology
+# Continuity and hypocontinuity of the product of scalar distributions on a manifold
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space
 `E`, and let `Γ₁` and `Γ₂` be cones of nonzero covectors of `M`, closed in the complement of the
@@ -30,9 +30,16 @@ on `M`: for fixed `v`, and for fixed `u`,
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.productLeftCLM`).
 
 This is the manifold version of `TauCeti.WaveFrontSpace.productRightCLM` and
-`TauCeti.WaveFrontSpace.productLeftCLM` on open subsets of Euclidean space. Uniformity of these
-maps over bounded sets of the fixed factor, which would make the product hypocontinuous, is not
-treated here, as in the Euclidean case.
+`TauCeti.WaveFrontSpace.productLeftCLM` on open subsets of Euclidean space.
+
+The product is moreover **hypocontinuous**: the maps `v ↦ (u ↦ u v)`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productRightCLM`) and
+`u ↦ (v ↦ u v)` (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productLeftCLM`) are
+continuous into the spaces of continuous linear maps with the topology of uniform convergence on
+bounded sets, so as one factor tends to `0` the product tends to `0` uniformly for the other factor
+in a bounded set. This is the manifold version of
+`TauCeti.WaveFrontSpace.continuous_productRightCLM` and
+`TauCeti.WaveFrontSpace.continuous_productLeftCLM`.
 
 ## The argument
 
@@ -48,6 +55,14 @@ vectors (`TauCeti.BundleDistribution.chartCone_neg_notMem_chartCone`), and the r
 Euclidean map `· v_α : 𝓓'_{(Γ₁)_α} →L[ℂ] 𝓓'_{(Γ₁)_α + (Γ₂)_α}` composed with the reading of `u`,
 which is continuous.
 
+For hypocontinuity, the topology of uniform convergence on bounded sets of the continuous linear
+maps into `𝓓'_{Γ₁ + Γ₂}(M)` is again read in the charts
+(`TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`). In the chart at `α`, the
+map `v ↦ (u ↦ u v)` becomes `v ↦ (· v_α) ∘ (u ↦ u_α)`: the hypocontinuous Euclidean product
+(`TauCeti.WaveFrontSpace.continuous_productRightCLM`) applied to the reading of `v`, followed by the
+continuous operations of restricting scalars from `ℂ` to `ℝ` and precomposing with the fixed
+reading `u ↦ u_α`.
+
 ## Main declarations
 
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.noOppositeCovectors_toFunctional`:
@@ -56,6 +71,9 @@ which is continuous.
   `TauCeti.BundleDistribution.ScalarWaveFrontSpace.productLeftCLM`: the product as a continuous
   linear map in each factor, with `toFunctional_productRightCLM`,
   `toFunctional_productLeftCLM` and `productLeftCLM_apply`.
+* `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productRightCLM`,
+  `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productLeftCLM`: hypocontinuity of
+  the product.
 
 ## References
 
@@ -64,7 +82,8 @@ which is continuous.
   (the space `𝓓'_Γ` and its definition on a manifold through local coordinates).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, §6 (the continuity of the product in the normal topology).
+  (2016), arXiv:1409.7662v2, §6 (the continuity of the product in the normal topology),
+  Theorem 6.3 (hypocontinuity of the product).
 -/
 
 public section
@@ -75,6 +94,8 @@ open Bundle Set TopologicalSpace
 open scoped Manifold ContDiff
 
 namespace TauCeti.BundleDistribution.ScalarWaveFrontSpace
+
+open BundleTest.ChartWaveFrontSpace (readingCLM)
 
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -116,6 +137,58 @@ private def productRightₗ (v : ScalarWaveFrontSpace Γ₂) :
     exact product_smul_left a _)
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- The partial product in the chart target at `α`: `w ↦ (· (c_E⁻¹ • w))`, the Euclidean product
+with `w` divided by the constant `c_E` of `TauCeti.BundleDistribution.chartReading_product`, with
+values in the reading of `Γ₁ + Γ₂`. -/
+private def chartProductRight (α : M)
+    (w : TauCeti.WaveFrontSpace
+      ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ (chartCone I Γ₂ α)) :
+    TauCeti.WaveFrontSpace
+        ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩
+        (chartCone I Γ₁ α) →L[ℂ]
+      TauCeti.WaveFrontSpace
+        ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩
+        (chartCone I (productCone Γ₁ Γ₂) α) :=
+  TauCeti.WaveFrontSpace.inclusionCLM (chartCone_productCone α).superset ∘L
+    TauCeti.WaveFrontSpace.productRightCLM (isOpen_diff_chartCone hΓ₁ α)
+      (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α)
+      (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
+      (fun _ _ _ hξ ↦ chartCone_neg_notMem_chartCone hopp α hξ)
+      (((MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
+        MeasureTheory.volume : ℝ) : ℂ)⁻¹ • w)
+
+omit [T2Space M] in
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- The partial product in the chart target is hypocontinuous, by the Euclidean
+`TauCeti.WaveFrontSpace.continuous_productRightCLM`. -/
+private theorem continuous_chartProductRight (α : M) :
+    Continuous (chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α) :=
+  (ContinuousLinearMap.postcomp _ _).continuous.comp
+    ((TauCeti.WaveFrontSpace.continuous_productRightCLM _ _ _ _ _ _ _).comp
+      (continuous_const_smul _))
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- The reading of `u v` in the preferred chart at `α` is the partial product in the chart target
+with the reading of `v`, applied to the reading of `u`. -/
+private theorem readingCLM_productRightₗ (v : ScalarWaveFrontSpace Γ₂) (α : M)
+    (u : ScalarWaveFrontSpace Γ₁) :
+    readingCLM α (productRightₗ hopp v u) =
+      chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α (readingCLM α v)
+        (readingCLM α u) := by
+  refine TauCeti.WaveFrontSpace.ext ?_
+  simp only [chartProductRight, ContinuousLinearMap.comp_apply, productRightₗ, LinearMap.coe_mk,
+    AddHom.coe_mk, WaveFrontSpace.toDistribution_inclusionCLM,
+    WaveFrontSpace.toDistribution_productRightCLM,
+    BundleTest.ChartWaveFrontSpace.toDistribution_readingCLM, scalarChartReadings_read, map_smul,
+    chartReading_product]
+  rw [Distribution.product_smul_right (noOppositeCovectorsOn_chartReading
+    (noOppositeCovectors_toFunctional hopp u v) α)]
+  ext
+  simp [Complex.real_smul]
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
 /-- **Continuity of the product in the normal topology.** Let `Γ₁` and `Γ₂` be cones of nonzero
 covectors of `M`, closed in the complement of the zero section, with no covector of `Γ₁` opposite
 to a covector of `Γ₂`. For a fixed `v ∈ 𝓓'_{Γ₂}(M)`, the product `u ↦ u v`
@@ -126,29 +199,9 @@ either `0` or a covector of `Γ₂` at `x`. -/
 def productRightCLM (v : ScalarWaveFrontSpace Γ₂) :
     ScalarWaveFrontSpace Γ₁ →L[ℝ] ScalarWaveFrontSpace (productCone Γ₁ Γ₂) :=
   ⟨productRightₗ hopp v, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
-    -- The reading at `α` is the Euclidean product with the reading of `v` divided by the
-    -- constant `c_E` of `TauCeti.BundleDistribution.chartReading_product`.
-    ((TauCeti.WaveFrontSpace.inclusionCLM (chartCone_productCone α).superset ∘L
-      TauCeti.WaveFrontSpace.productRightCLM (isOpen_diff_chartCone hΓ₁ α)
-        (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α)
-        (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-        (fun _ _ _ hξ ↦ chartCone_neg_notMem_chartCone hopp α hξ)
-        (((MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-          MeasureTheory.volume : ℝ) : ℂ)⁻¹ •
-            BundleTest.ChartWaveFrontSpace.readingCLM α v)).restrictScalars ℝ ∘L
-          BundleTest.ChartWaveFrontSpace.readingCLM α).continuous.congr
-      fun u ↦ TauCeti.WaveFrontSpace.ext (by
-        simp only [productRightₗ, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.coe_restrictScalars', WaveFrontSpace.toDistribution_inclusionCLM,
-          WaveFrontSpace.toDistribution_productRightCLM,
-          BundleTest.ChartWaveFrontSpace.toDistribution_readingCLM, scalarChartReadings_read,
-          map_smul, chartReading_product]
-        rw [Distribution.product_smul_right (noOppositeCovectorsOn_chartReading
-          (noOppositeCovectors_toFunctional hopp u v) α)]
-        ext
-        simp [Complex.real_smul])⟩
+    ((chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α
+      (readingCLM α v)).restrictScalars ℝ ∘L readingCLM α).continuous.congr
+      fun u ↦ (readingCLM_productRightₗ hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v α u).symm⟩
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
 @[simp]
@@ -187,5 +240,44 @@ theorem productLeftCLM_apply (u : ScalarWaveFrontSpace Γ₁) (v : ScalarWaveFro
     productLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v =
       productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u :=
   BundleTest.ChartWaveFrontSpace.ext (by simp)
+
+/-! ### Hypocontinuity -/
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- **Hypocontinuity of the product in the normal topology, second factor.** Under the hypotheses
+of `TauCeti.BundleDistribution.ScalarWaveFrontSpace.productRightCLM`, the map `v ↦ (u ↦ u v)` is
+continuous from `𝓓'_{Γ₂}(M)` to the continuous linear maps `𝓓'_{Γ₁}(M) →L[ℝ] 𝓓'_{Γ₁ + Γ₂}(M)`
+with the topology of uniform convergence on bounded sets: as `v` tends to `0`, `u v` tends to `0`
+uniformly for `u` in a bounded set of `𝓓'_{Γ₁}(M)`. -/
+theorem continuous_productRightCLM :
+    Continuous (productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
+  refine BundleTest.ChartWaveFrontSpace.continuous_clm_iff.2 fun α ↦ ?_
+  -- In the chart at `α`, `u ↦ u v` is the Euclidean partial product with a multiple of `v_α`,
+  -- precomposed with the reading of `u`; the Euclidean partial product is hypocontinuous.
+  refine ((ContinuousLinearMap.precomp _ (readingCLM α)).continuous.comp
+    ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
+      ((continuous_chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α).comp
+        (readingCLM α).continuous))).congr fun v ↦ ?_
+  ext1 u
+  simp only [ContinuousLinearMap.comp_apply, productRightCLM, ContinuousLinearMap.coe_mk']
+  exact (readingCLM_productRightₗ hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v α u).symm
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- **Hypocontinuity of the product in the normal topology, first factor.** Under the hypotheses
+of `TauCeti.BundleDistribution.ScalarWaveFrontSpace.productRightCLM`, the map `u ↦ (v ↦ u v)` is
+continuous from `𝓓'_{Γ₁}(M)` to the continuous linear maps `𝓓'_{Γ₂}(M) →L[ℝ] 𝓓'_{Γ₁ + Γ₂}(M)`
+with the topology of uniform convergence on bounded sets: as `u` tends to `0`, `u v` tends to `0`
+uniformly for `v` in a bounded set of `𝓓'_{Γ₂}(M)`. Together with
+`TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_productRightCLM`, the product is
+hypocontinuous. -/
+theorem continuous_productLeftCLM :
+    Continuous (productLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) :=
+  -- `u ↦ (v ↦ u v)` is `productRightCLM` with the roles of `Γ₁` and `Γ₂` exchanged.
+  ((ContinuousLinearMap.postcomp _
+    (BundleTest.ChartWaveFrontSpace.inclusionCLM productCone_comm.subset)).continuous.comp
+    (continuous_productRightCLM hΓ₂ hcone₂ hΓ₂0 hΓ₁ hcone₁ hΓ₁0
+      fun p h₂ h₁ ↦ hopp _ h₁ (by rwa [neg_neg]))).congr fun u ↦ by
+    ext1 v
+    simp [productLeftCLM]
 
 end TauCeti.BundleDistribution.ScalarWaveFrontSpace
