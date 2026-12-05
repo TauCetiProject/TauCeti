@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Immersion.ModelChange
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.RectangularLattice
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.AddCircle
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 
 /-!
