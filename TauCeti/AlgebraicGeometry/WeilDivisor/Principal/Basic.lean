@@ -138,6 +138,7 @@ lemma linearlyEquivalent_iff {D E : WeilDivisor X} :
   rw [LinearlyEquivalent, divisorClass_eq_mk', divisorClass_eq_mk', QuotientAddGroup.mk'_apply,
     QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_iff_sub_mem]
 
+@[simp]
 lemma LinearlyEquivalent.refl (D : WeilDivisor X) : S.LinearlyEquivalent D D :=
   Eq.refl (S.divisorClass D)
 
@@ -169,6 +170,7 @@ lemma linearlyEquivalent_iff_exists_principalDivisor {D E : WeilDivisor X} :
   S.linearlyEquivalent_iff.trans S.mem_principalSubgroup
 
 /-- A divisor plus a principal divisor is linearly equivalent to the original divisor. -/
+@[simp]
 lemma linearlyEquivalent_add_principalDivisor (D : WeilDivisor X) (g : G) :
     S.LinearlyEquivalent (D + S.principalDivisor g) D := by
   rw [linearlyEquivalent_iff]
@@ -177,6 +179,7 @@ lemma linearlyEquivalent_add_principalDivisor (D : WeilDivisor X) (g : G) :
 
 /-- Subtracting a principal divisor from a divisor is linearly equivalent to the original
 divisor. -/
+@[simp]
 lemma linearlyEquivalent_sub_principalDivisor (D : WeilDivisor X) (g : G) :
     S.LinearlyEquivalent (D - S.principalDivisor g) D := by
   rw [linearlyEquivalent_iff]
