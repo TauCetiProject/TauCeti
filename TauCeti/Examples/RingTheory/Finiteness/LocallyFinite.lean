@@ -35,23 +35,29 @@ theorem exists_inv_mul_notMem {N : Submodule ℤ_[p] ℚ_[p]} (hN : N.FG) (h1 : 
     ∃ x ∈ N, (p : ℚ_[p])⁻¹ * x ∉ N := by
   by_contra! h
   have hint : IsIntegral ℤ_[p] (p : ℚ_[p])⁻¹ :=
-    isIntegral_of_smul_mem_submodule N (fun hbot ↦ by simp [hbot] at h1) hN _ h
+    isIntegral_of_smul_mem_submodule N (fun hbot ↦ by simp [hbot] at h1) hN _ fun x hx ↦ by
+      simpa only [smul_eq_mul] using h x hx
   obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  have hle : ‖(p : ℚ_[p])⁻¹‖ ≤ 1 := hy ▸ y.norm_le_one
-  rw [norm_inv, Padic.norm_p, inv_inv] at hle
+  have hle := y.norm_le_one
+  rw [PadicInt.norm_def, ← PadicInt.algebraMap_apply, hy, norm_inv, Padic.norm_p, inv_inv] at hle
   exact absurd hle (not_le.mpr (by exact_mod_cast (Fact.out : p.Prime).one_lt))
 
 /-- For `ℚ_p` acting on itself, the only vector lying in a `ℚ_p`-stable finitely generated
 `ℤ_p`-submodule is `0`. -/
-theorem locallyFinitePart_padic : locallyFinitePart ℤ_[p] ℚ_[p] ℚ_[p] ℚ_[p] = ⊥ := by
+theorem locallyFinitePart_padic_eq_bot : locallyFinitePart ℤ_[p] ℚ_[p] ℚ_[p] ℚ_[p] = ⊥ := by
   refine eq_bot_iff.mpr fun v hv ↦ (Submodule.mem_bot _).mpr ?_
   obtain ⟨N, hN, hv⟩ := mem_locallyFinitePart.mp hv
   by_contra hv0
-  obtain ⟨x, hx, hpx⟩ := exists_inv_mul_notMem hN (inv_mul_cancel₀ hv0 ▸ N.smul_mem v⁻¹ hv)
+  have h1 : (1 : ℚ_[p]) ∈ N.restrictScalars ℤ_[p] := by
+    rw [Submodule.restrictScalars_mem, ← inv_mul_cancel₀ hv0, ← smul_eq_mul]
+    exact N.smul_mem v⁻¹ hv
+  obtain ⟨x, hx, hpx⟩ := exists_inv_mul_notMem hN h1
+  rw [Submodule.restrictScalars_mem] at hx hpx
+  rw [← smul_eq_mul] at hpx
   exact hpx (N.smul_mem _ hx)
 
 /-- When `ℤ_p` acts on `ℚ_p` by scalars, every vector is locally finite. -/
-theorem locallyFinitePart_padicInt : locallyFinitePart ℤ_[p] ℤ_[p] ℚ_[p] ℚ_[p] = ⊤ :=
+theorem locallyFinitePart_padicInt_eq_top : locallyFinitePart ℤ_[p] ℤ_[p] ℚ_[p] ℚ_[p] = ⊤ :=
   locallyFinitePart_eq_top
 
 end TauCeti.LocallyFinitePartChecks
