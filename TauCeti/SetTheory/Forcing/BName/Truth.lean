@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Syntax
 public import TauCeti.ModelTheory.SetTheory
 public import TauCeti.ModelTheory.Syntax
 public import TauCeti.SetTheory.Forcing.BName
