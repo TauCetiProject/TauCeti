@@ -19,7 +19,8 @@ Let `f` be a continuous function on `M` and let `φ i` be finitely many charts w
 
 `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`,
 
-and whose targets contain the closed ball of radius `√ε`. Each chart carries the characteristic
+and whose targets contain the closed discs `{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k i}` of the negative
+coordinates. Each chart carries the characteristic
 map `χᵢ : (D^{k i}, ∂D^{k i}) → (M_{c+ε}, M_{c-ε})`, `w ↦ φ i⁻¹(√ε • (w, 0))`, of its cell, and
 its attaching map `αᵢ : ∂D^{k i} → M_{c-ε}` (`OpenPartialHomeomorph.morseCharacteristicMap` and
 `OpenPartialHomeomorph.morseAttachingMap`), where `M_a = {f ≤ a}`.
@@ -88,6 +89,7 @@ noncomputable section
 
 open Function Set Metric Topology CategoryTheory Limits
 open scoped ContDiff Manifold
+open OpenPartialHomeomorph (closedBall_inter_subset_target_of_closedBall_two_mul)
 
 universe u
 
@@ -100,11 +102,12 @@ variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type u} {f : M → �
 /-- The space `M_{c-ε} ∪_α ⨆ᵢ D^{k i}` obtained from the lower sublevel `M_{c-ε} = {f ≤ c - ε}`
 by attaching one `k i`-disc along the attaching map
 `OpenPartialHomeomorph.morseAttachingMap (φ i)` of each chart `φ i`, in which
-`f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²` and whose target contains the closed ball of radius
-`√ε`. It is the pushout in `TopCat` of the coproduct of the attaching maps and of the boundary
-inclusions `∂D^{k i} → D^{k i}` (`TauCeti.isPushout_morseCellAttachment`). -/
-def morseCellAttachment (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+`f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²` and whose target contains the closed disc
+`{‖y‖ ≤ √ε, yⱼ = 0 for j ≥ k i}`. It is the pushout in `TopCat` of the coproduct of the attaching
+maps and of the boundary inclusions `∂D^{k i} → D^{k i}` (`TauCeti.isPushout_morseCellAttachment`).
+-/ def morseCellAttachment (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
+    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
     TopCat.{u} :=
   pushout (Sigma.desc fun i ↦ (φ i).morseAttachingMap (hk i) hε (hball i) (hf i))
@@ -112,7 +115,8 @@ def morseCellAttachment (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ
 
 /-- The inclusion of the lower sublevel `M_{c-ε}` into `TauCeti.morseCellAttachment`. -/
 def morseCellAttachmentIncl (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
     TopCat.of {x | f x ≤ c - ε} ⟶ morseCellAttachment φ k hk hε hball hf :=
   pushout.inl _ _
@@ -120,13 +124,15 @@ def morseCellAttachmentIncl (φ : ι → OpenPartialHomeomorph M (EuclideanSpace
 /-- The characteristic map `D^{k i} → TauCeti.morseCellAttachment` of the cell attached along the
 attaching map of the chart `φ i`. -/
 def morseCellAttachmentCell (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
     (i : ι) : TopCat.disk.{u} (k i) ⟶ morseCellAttachment φ k hk hε hball hf :=
   Sigma.ι (fun i ↦ TopCat.disk.{u} (k i)) i ≫ pushout.inr _ _
 
 variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
-  (hk : ∀ i, k i ≤ n) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+  (hk : ∀ i, k i ≤ n)
+  (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
   (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
 
 /-- `TauCeti.morseCellAttachment` is the pushout of the coproduct of the attaching maps along the
@@ -156,7 +162,8 @@ theorem morseAttachingMap_comp_morseCellAttachmentIncl (hε : 0 ≤ ε) (i : ι)
 /-- A map on the lower sublevel and maps on the discs which agree on the boundary spheres induce a
 map out of `TauCeti.morseCellAttachment`. -/
 def morseCellAttachmentDesc (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
     {Z : TopCat.{u}} (g : TopCat.of {x | f x ≤ c - ε} ⟶ Z)
     (G : ∀ i, TopCat.disk.{u} (k i) ⟶ Z)
@@ -258,8 +265,8 @@ on the `i`-th disc is a homeomorphism
 `LinearIsometryEquiv.diskIso` and `LinearIsometryEquiv.diskBoundaryIso`. -/
 def morseCellAttachmentIso (φ₀ φ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
-    (hball₀ : ∀ i, closedBall 0 √ε ⊆ (φ₀ i).target)
-    (hball₁ : ∀ i, closedBall 0 √ε ⊆ (φ₁ i).target)
+    (hball₀ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₀ i).target)
+    (hball₁ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₁ i).target)
     (hf₀ : ∀ i, ∀ y ∈ (φ₀ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₀ i y j ^ 2)
     (hf₁ : ∀ i, ∀ y ∈ (φ₁ i).source,
@@ -291,8 +298,8 @@ def morseCellAttachmentIso (φ₀ φ₁ : ι → OpenPartialHomeomorph M (Euclid
 section Iso
 
 variable (φ₀ φ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-  (hball₀ : ∀ i, closedBall 0 √ε ⊆ (φ₀ i).target)
-  (hball₁ : ∀ i, closedBall 0 √ε ⊆ (φ₁ i).target)
+  (hball₀ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₀ i).target)
+  (hball₁ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₁ i).target)
   (hf₀ : ∀ i, ∀ y ∈ (φ₀ i).source,
     f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₀ i y j ^ 2)
   (hf₁ : ∀ i, ∀ y ∈ (φ₁ i).source,
@@ -374,7 +381,8 @@ the sublevel `M_{c+ε} = {f ≤ c + ε}`, induced on the pushout by the inclusio
 `M_{c-ε}` and by the characteristic maps `OpenPartialHomeomorph.morseCharacteristicMap` of the
 cells. -/
 def morseCellComparison (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
     morseCellAttachment φ k hk hε hball hf ⟶ TopCat.of {x | f x ≤ c + ε} :=
   morseCellAttachmentDesc φ k hk hε hball hf
@@ -417,8 +425,8 @@ theorem coe_morseCellComparison_morseCellAttachmentCell (hε : 0 ≤ ε) (i : ι
 section Iso
 
 variable (φ₀ φ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-  (hball₀ : ∀ i, closedBall 0 √ε ⊆ (φ₀ i).target)
-  (hball₁ : ∀ i, closedBall 0 √ε ⊆ (φ₁ i).target)
+  (hball₀ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₀ i).target)
+  (hball₁ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₁ i).target)
   (hf₀ : ∀ i, ∀ y ∈ (φ₀ i).source,
     f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₀ i y j ^ 2)
   (hf₁ : ∀ i, ∀ y ∈ (φ₁ i).source,
@@ -539,19 +547,21 @@ theorem exists_morseCellAttachment_deformation [Finite ι] (hfs : ContMDiff I �
     (hcrit : criticalPoints I f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ i, (ψ i).source) :
     ∃ g : C({x | f x ≤ c + ε}, morseCellAttachment (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk
         hε.le
-        (fun i ↦ (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))) hf),
+        (fun i ↦ closedBall_inter_subset_target_of_closedBall_two_mul (hball i)) hf),
       LeftInverse g (morseCellComparison (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk hε.le
-        (fun i ↦ (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+        (fun i ↦ closedBall_inter_subset_target_of_closedBall_two_mul (hball i))
         hf) ∧
       (ContinuousMap.id _).HomotopicRel
         ((morseCellComparison (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+          (fun i ↦ closedBall_inter_subset_target_of_closedBall_two_mul (hball i))
           hf).hom.comp g)
         (range (morseCellComparison (fun i ↦ (ψ i).toOpenPartialHomeomorph) k hk hε.le
-          (fun i ↦ (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
+          (fun i ↦ closedBall_inter_subset_target_of_closedBall_two_mul (hball i))
           hf)) := by
-  have hball' (i : ι) : closedBall 0 √ε ⊆ (ψ i).target :=
-    (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))
+  have hball' (i : ι) :
+      closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ i).target :=
+    closedBall_inter_subset_target_of_closedBall_two_mul (ψ := (ψ i).toOpenPartialHomeomorph)
+      (hball i)
   set φ := fun i ↦ (ψ i).toOpenPartialHomeomorph
   set Φ := morseCellComparison φ k hk hε.le hball' hf
   obtain ⟨r, hr, ⟨G⟩⟩ :=
@@ -602,19 +612,22 @@ theorem IsMorse.exists_morseCellAttachment_deformation (hf : IsMorse I f) {δ : 
           (hψ : ∀ p, ∀ y ∈ (ψ p).source,
             f y = c + ∑ i, (if i.val < manifoldMorseIndex I f p then -1 else 1) * ψ p y i ^ 2),
           ∃ g : C({x | f x ≤ c + ε}, morseCellAttachment (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-              (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball hψ),
+              (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+              (fun p ↦ inter_subset_left.trans (hball p)) hψ),
             LeftInverse g (morseCellComparison (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-              (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball hψ) ∧
+              (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+              (fun p ↦ inter_subset_left.trans (hball p)) hψ) ∧
             (ContinuousMap.id _).HomotopicRel
               ((morseCellComparison (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball
-                hψ).hom.comp g)
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ).hom.comp g)
               (range (morseCellComparison (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball
-                hψ)) := by
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ)) := by
   obtain ⟨_, ε, hε, hεδ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
     hf.exists_morseCharts_of_isCompact hδ hcompact
-  exact ⟨ε, hε, hεδ, ψ, hψ, hψ₀, _, _,
+  exact ⟨ε, hε, hεδ, ψ, hψ, hψ₀,
+    fun p ↦ (hball p).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)), _,
     TauCeti.exists_morseCellAttachment_deformation hf.contMDiff ψ hψ _
       (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit⟩
 

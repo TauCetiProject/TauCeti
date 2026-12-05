@@ -57,7 +57,8 @@ namespace TauCeti
 variable {C : Type w} [Category.{v} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
   {M : Type u} [TopologicalSpace M] {n m : ℕ} {f : M → ℝ} {c ε : ℝ}
   {ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hk : m + 1 ≤ n)
-  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ⊆ ψ₀.target) (hball₁ : closedBall 0 √ε ⊆ ψ₁.target)
+  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m + 1 ≤ j.val → y j = 0} ⊆ ψ₀.target)
+  (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m + 1 ≤ j.val → y j = 0} ⊆ ψ₁.target)
   (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < m + 1 then -1 else 1) * ψ₀ y j ^ 2)
   (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < m + 1 then -1 else 1) * ψ₁ y j ^ 2)
   {g : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1))}
