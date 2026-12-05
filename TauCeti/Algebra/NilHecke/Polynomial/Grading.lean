@@ -95,6 +95,15 @@ abbrev polynomialModule (R : Type*) [CommRing R] (n : ℕ) : GradedModuleCat (gr
         (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
       gradedSMul := by rw [InternalGrading.ofDecomposition_piece]; infer_instance }
 
+/-- The degree `e` piece of the polynomial module consists of polynomials homogeneous of
+weight `e` when each variable has weight two. -/
+theorem polynomialModule_grading_piece (e : ℤ) :
+    (polynomialModule R n).grading.piece e =
+      weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)) e := by
+  let := weightedGradedAlgebra R (fun _ : Fin n ↦ (2 : ℤ))
+  exact congrFun (InternalGrading.ofDecomposition_piece
+    (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))) e
+
 /-- The degree `e` component of `a • p` is `a` acting on the degree `e - d` component of `p`,
 where `a` is homogeneous of degree `d`. -/
 theorem weightedHomogeneousComponent_smul {a : NilHeckeAlgebra R n} {d : ℤ}
