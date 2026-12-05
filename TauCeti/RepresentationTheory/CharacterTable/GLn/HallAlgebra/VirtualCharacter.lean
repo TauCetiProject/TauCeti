@@ -112,7 +112,6 @@ noncomputable def virtualCharSubring : Subring (HallAlgebra k) where
             ((Fintype.equivFin {i : Fin m // b i = 1}).reindexGL k).toMonoidHom (hH _)))
 
 /-- Membership criterion for `virtualCharSubring k`. -/
-@[simp]
 theorem mem_virtualCharSubring_iff {F : HallAlgebra k} :
     F ∈ virtualCharSubring k ↔
       ∀ m : ℕ, (F.toClassFunction (Fin m)).val ∈ virtualCharacters ℂ (GL (Fin m) k) := Iff.rfl
