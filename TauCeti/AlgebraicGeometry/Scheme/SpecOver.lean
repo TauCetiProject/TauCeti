@@ -45,6 +45,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   algebra structure over `R`.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
+* `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of sections `Γ(X, U) → Γ(Y, V)` along a
+  morphism over `Spec R`, as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
@@ -116,6 +118,42 @@ theorem resₐ_toRingHom {U V : X.Opens} (h : V ≤ U) :
     letI := sectionsAlgebra π V
     (π.resₐ h).toRingHom = (X.presheaf.map (homOfLE h).op).hom := by
   rfl
+
+section appLE
+
+variable {π} {Y : Scheme.{u}} {π' : Y ⟶ Spec (.of R)} (g : Y ⟶ X)
+
+/-- For `g : Y ⟶ X` over `Spec R`, the pullback of functions `g.appLE U V h : Γ(X, U) → Γ(Y, V)`
+as a map of the `R`-algebras induced by the structure morphisms. -/
+noncomputable def appLEₐ (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) :
+    letI := sectionsAlgebra π U
+    letI := sectionsAlgebra π' V
+    Γ(X, U) →ₐ[R] Γ(Y, V) :=
+  letI := sectionsAlgebra π U
+  letI := sectionsAlgebra π' V
+  { toRingHom := (g.appLE U V h).hom
+    commutes' r := by
+      subst hπ
+      exact congr(($(Scheme.Hom.appLE_comp_appLE g π ⊤ U V (fun _ _ ↦ trivial) h)).hom
+        ((Scheme.ΓSpecIso (.of R)).inv.hom r)) }
+
+/-- The ring homomorphism underlying `appLEₐ` is `appLE`. -/
+theorem appLEₐ_toRingHom (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) :
+    letI := sectionsAlgebra π U
+    letI := sectionsAlgebra π' V
+    (appLEₐ g hπ h).toRingHom = (g.appLE U V h).hom :=
+  (rfl)
+
+/-- `appLEₐ` acts on sections by `appLE`. -/
+@[simp]
+theorem appLEₐ_apply (hπ : g ≫ π = π') {U : X.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U)
+    (x : Γ(X, U)) :
+    letI := sectionsAlgebra π U
+    letI := sectionsAlgebra π' V
+    appLEₐ g hπ h x = g.appLE U V h x :=
+  (rfl)
+
+end appLE
 
 end AlgebraicGeometry.Scheme.Hom
 
