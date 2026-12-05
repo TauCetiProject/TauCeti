@@ -78,7 +78,7 @@ positive definite exactly when it is positive definite over `ℚ`. -/
 theorem posDef_graphCartanMatrix_iff_posDef_rat [Finite V] {K : Type*} [Field K] [LinearOrder K]
     [StarRing K] [StarOrderedRing K] :
     (G.graphCartanMatrix K).PosDef ↔ (G.graphCartanMatrix ℚ).PosDef := by
-  rw [← G.graphCartanMatrix_map (Rat.castHom K)]
+  rw [← G.graphCartanMatrix_map (Rat.castHom K), Rat.coe_castHom]
   exact TauCeti.Matrix.posDef_map_ratCast_iff
 
 end SimpleGraph
