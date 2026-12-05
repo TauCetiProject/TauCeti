@@ -63,6 +63,8 @@ bounds.
   real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function.
 * `MeasureTheory.MemLp.eLpNorm_two_eq_ofReal_sqrt_integral`: the `L²` seminorm of a
   square-integrable function is the square root of the integral of its squared norm.
+* `MeasureTheory.MemLp.eLpNorm_two_le_ofReal_mul_sqrt`: `∫ ‖g‖² ≤ M² c` with `0 ≤ M` bounds
+  the `L²` seminorm of `g` by `M √c`.
 * `MeasureTheory.tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub`: L² convergence implies
   convergence of the integral of the squared norm.
 * `MeasureTheory.integral_norm_sq_le_three_mul`: `∫ ‖f₁ + f₂ + f₃‖² ≤ 3 (∫ ‖f₁‖² + ∫ ‖f₂‖² +
@@ -545,6 +547,15 @@ theorem MemLp.eLpNorm_two_eq_ofReal_sqrt_integral {alpha F : Type*} [MeasurableS
     eLpNorm f 2 m = ENNReal.ofReal √(∫ x, ‖f x‖ ^ 2 ∂m) := by
   rw [hf.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.sqrt_eq_rpow, one_div]
+
+/-- If `∫ ‖g‖² ≤ M² c` with `0 ≤ M`, then the `L²` seminorm of a square-integrable `g` is at most
+`M √c`. -/
+theorem MemLp.eLpNorm_two_le_ofReal_mul_sqrt {alpha F : Type*} [MeasurableSpace alpha]
+    {m : Measure alpha} [NormedAddCommGroup F] {g : alpha → F} (hg : MemLp g 2 m) {M c : ℝ}
+    (hM : 0 ≤ M) (hle : ∫ x, ‖g x‖ ^ 2 ∂m ≤ M ^ 2 * c) :
+    eLpNorm g 2 m ≤ ENNReal.ofReal (M * √c) := by
+  rw [hg.eLpNorm_two_eq_ofReal_sqrt_integral, ← Real.sqrt_sq hM, ← Real.sqrt_mul (sq_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt hle)
 
 /-- The squared `L²` norm of the class of a square-integrable function is the integral of its
 squared pointwise norm. -/
