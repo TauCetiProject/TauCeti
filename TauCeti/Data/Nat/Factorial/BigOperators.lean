@@ -7,19 +7,26 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Factorials as products over a range
 
-Two product formulas for factorials, cast into a ring:
+Product formulas for factorials:
 
 * `Nat.cast_prod_range_add_mul_factorial`: in a commutative semiring,
   `(α + 1) ⋯ (α + n) · α! = (α + n)!`, the cast of `Nat.factorial_mul_ascFactorial`.
+* `Nat.cast_centralBinom_eq_prod_range_add_mul_factorial_div`: in a field of characteristic zero,
+  `(2α choose α) = (α + 1) ⋯ (α + n) · (2α)! / (α! (α + n)!)`.
+* `Nat.prod_range_factorial_mul_prod_range_add_factorial`:
+  `∏_{i < n} i! · ∏_{i < n} (i + n)! = ∏_{i < n} (2i)! (2i + 1)!`, both sides being
+  `0! 1! ⋯ (2n - 1)!`.
 * `Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial`: in a field in which `2 ≠ 0`,
   `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!`, since `4 ^ n (3/2) ⋯ (n + 1/2)` is the
   product `2 ^ n · 3 · 5 ⋯ (2n + 1)` and `2 ^ n n!` is the product of the even numbers up to `2n`.
@@ -39,6 +46,33 @@ theorem cast_prod_range_add_mul_factorial {R : Type*} [CommSemiring R] (α n : �
   rw [mul_comm]
   congr 1
   exact prod_congr rfl fun m _ => by ring
+
+/-- `(2α choose α) = (α + 1) ⋯ (α + n) · (2α)! / (α! (α + n)!)` in a field of characteristic
+zero. -/
+theorem cast_centralBinom_eq_prod_range_add_mul_factorial_div {K : Type*} [Field K] [CharZero K]
+    (α n : ℕ) :
+    (α.centralBinom : K) = (∏ m ∈ range n, ((α : K) + ((m : K) + 1))) *
+      (((2 * α).factorial : K) / ((α.factorial : K) * (α + n).factorial)) := by
+  have hfac (m : ℕ) : (m.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr m.factorial_ne_zero
+  have hcb : (α.centralBinom : K) * α.factorial * α.factorial = (2 * α).factorial := by
+    have h := Nat.choose_mul_factorial_mul_factorial (n := 2 * α) (k := α) (by omega)
+    rw [Nat.sub_eq_of_eq_add (two_mul α), ← Nat.centralBinom_eq_two_mul_choose] at h
+    rw [← h]
+    push_cast
+    ring
+  rw [mul_div_assoc', eq_div_iff (mul_ne_zero (hfac _) (hfac _))]
+  linear_combination (-((α.centralBinom : K) * α.factorial)) *
+      cast_prod_range_add_mul_factorial (R := K) α n +
+    (∏ m ∈ range n, ((α : K) + ((m : K) + 1))) * hcb
+
+/-- `0! 1! ⋯ (n - 1)! · n! (n + 1)! ⋯ (2n - 1)! = 0! 1! ⋯ (2n - 1)!`, with the right side
+grouped in pairs `(2i)! (2i + 1)!`. -/
+theorem prod_range_factorial_mul_prod_range_add_factorial (n : ℕ) :
+    (∏ i ∈ range n, i.factorial) * ∏ i ∈ range n, (i + n).factorial =
+      ∏ i ∈ range n, (2 * i).factorial * (2 * i + 1).factorial := by
+  have h : ∏ i ∈ range n, (i + n).factorial = ∏ i ∈ range n, (n + i).factorial :=
+    prod_congr rfl fun i _ => by rw [Nat.add_comm]
+  rw [h, ← prod_range_add, ← two_mul, prod_range_two_mul, prod_mul_distrib]
 
 /-- `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!` in a field in which `2 ≠ 0`. -/
 theorem four_pow_mul_prod_range_add_three_halves_mul_factorial {K : Type*} [Field K]
