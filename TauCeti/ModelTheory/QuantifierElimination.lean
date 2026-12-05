@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.ModelTheory.Complexity
 public import TauCeti.ModelTheory.Complexity
+public import TauCeti.ModelTheory.Syntax
 
 /-!
 # Quantifier elimination
@@ -185,17 +186,10 @@ theorem isQFEquivalent_of_forall_isQF_ex
     obtain ⟨χ, hχ, hψχ⟩ := ih
     refine hψχ.all.isQFEquivalent_iff.2 (isQFEquivalent_all_iff.2 ?_)
     -- Turning the outer `k` bound positions of `χ.not` into free variables leaves a
-    -- quantifier-free formula `θ` in one bound variable over the finite type `α ⊕ Fin k`.
-    -- Mathlib's `BoundedFormula.toFormula` is defined on `∀` by exactly this relabelling, so
-    -- `χ.not.ex.toFormula = θ.ex` once the negations are unfolded to implications into `⊥` and
-    -- `relabel` is pushed through them.
-    let θ : L.BoundedFormula (α ⊕ Fin k) 1 := BoundedFormula.relabel
-      (Sum.elim (Sum.inl ∘ Sum.inl) (Sum.map Sum.inr id ∘ finSumFinEquiv.symm)) χ.not.toFormula
-    have hθ : χ.not.ex.toFormula = θ.ex := by
-      simp only [θ, BoundedFormula.ex, BoundedFormula.not, Bot.bot, BoundedFormula.toFormula,
-        BoundedFormula.relabel_imp, BoundedFormula.relabel_falsum, Nat.add_zero, Nat.reduceAdd]
-    rw [← isQFEquivalent_toFormula_iff, hθ]
-    exact h θ (hχ.not.toFormula.relabel _)
+    -- quantifier-free formula in one bound variable over the finite type `α ⊕ Fin k`
+    -- (`BoundedFormula.toFormula_ex`).
+    rw [← isQFEquivalent_toFormula_iff, BoundedFormula.toFormula_ex]
+    exact h _ (hχ.not.toFormula.relabel _)
 
 /-- A theory has `HasQuantifierElimination` exactly when the existential quantification of every
 quantifier-free formula of one bound variable, over a finite type of free variables, is
