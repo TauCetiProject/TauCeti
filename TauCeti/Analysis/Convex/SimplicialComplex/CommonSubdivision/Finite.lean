@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision
+public import TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision.Basic
 public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision.Map
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Free
@@ -59,10 +59,12 @@ private theorem finite_complex_coordinate_models {K L : SimplicialComplex ℝ E}
   have hfe (x : W) : f (x : E) = e x := DFunLike.congr_fun hf x
   refine ⟨_, f, g, ?_, ?_⟩
   · intro x
+    -- Unfold g: first apply e.symm in W, then include the result into E.
     change f ((e.symm x : W) : E) = x
     rw [hfe, e.apply_symm_apply]
   · intro x hx
     have hxW := hspaces hx
+    -- Unfold the same composition, so hfe can use the subtype witness ⟨x, hxW⟩.
     change (e.symm (f x) : E) = x
     rw [hfe ⟨x, hxW⟩, e.symm_apply_apply]
 
@@ -73,10 +75,18 @@ theorem exists_finite_isSubdivision_isSubdivision {K L : SimplicialComplex ℝ E
     ∃ M : SimplicialComplex ℝ E, M.IsSubdivision K ∧ M.IsSubdivision L ∧ M.faces.Finite := by
   classical
   obtain ⟨n, f, g, hfg, hgf⟩ := finite_complex_coordinate_models hK hL
+  have hfaff (J : SimplicialComplex ℝ E) :
+      ∀ s ∈ J.faces, ∃ a : E →ᵃ[ℝ] (Fin n → ℝ),
+        EqOn f a (convexHull ℝ (s : Set E)) :=
+    fun _ _ ↦ ⟨f.toAffineMap, fun _ _ ↦ rfl⟩
+  have hgaff (J : SimplicialComplex ℝ (Fin n → ℝ)) :
+      ∀ s ∈ J.faces, ∃ a : (Fin n → ℝ) →ᵃ[ℝ] E,
+        EqOn g a (convexHull ℝ (s : Set (Fin n → ℝ))) :=
+    fun _ _ ↦ ⟨g.toAffineMap, fun _ _ ↦ rfl⟩
   let K₀ := K.map f (hgf.injOn.mono subset_union_left)
-    (fun _ _ ↦ ⟨f.toAffineMap, fun _ _ ↦ rfl⟩)
+    (hfaff K)
   let L₀ := L.map f (hgf.injOn.mono subset_union_right)
-    (fun _ _ ↦ ⟨f.toAffineMap, fun _ _ ↦ rfl⟩)
+    (hfaff L)
   have hK₀ : K₀.faces.Finite := finite_faces_map_iff.mpr hK
   have hL₀ : L₀.faces.Finite := finite_faces_map_iff.mpr hL
   have h₀ : K₀.space = L₀.space := by simp only [K₀, L₀, space_map, h]
@@ -89,17 +99,15 @@ theorem exists_finite_isSubdivision_isSubdivision {K L : SimplicialComplex ℝ E
     exact hK₀.isCompact_biUnion fun s _ ↦ s.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
   have hM₀ := finite_faces_restrict hMlf hc
   rw [restrict_eq_self_of_space_subset Subset.rfl] at hM₀
-  let M := M₀.map g hfg.injective.injOn (fun _ _ ↦ ⟨g.toAffineMap, fun _ _ ↦ rfl⟩)
-  have hKback : K₀.map g hfg.injective.injOn
-      (fun _ _ ↦ ⟨g.toAffineMap, fun _ _ ↦ rfl⟩) = K :=
+  let M := M₀.map g hfg.injective.injOn (hgaff M₀)
+  have hKback : K₀.map g hfg.injective.injOn (hgaff K₀) = K :=
     map_map_of_leftInvOn (hgf.mono subset_union_left)
-  have hLback : L₀.map g hfg.injective.injOn
-      (fun _ _ ↦ ⟨g.toAffineMap, fun _ _ ↦ rfl⟩) = L :=
+  have hLback : L₀.map g hfg.injective.injOn (hgaff L₀) = L :=
     map_map_of_leftInvOn (hgf.mono subset_union_right)
   have hMK := hMK₀.map (f := g) (hf := hfg.injective.injOn)
-    (haff := fun _ _ ↦ ⟨g.toAffineMap, fun _ _ ↦ rfl⟩)
+    (haff := hgaff K₀)
   have hML := hML₀.map (f := g) (hf := hfg.injective.injOn)
-    (haff := fun _ _ ↦ ⟨g.toAffineMap, fun _ _ ↦ rfl⟩)
+    (haff := hgaff L₀)
   rw [hKback] at hMK
   rw [hLback] at hML
   exact ⟨M, hMK, hML, finite_faces_map_iff.mpr hM₀⟩
