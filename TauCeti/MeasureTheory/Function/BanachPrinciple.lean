@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.AEEqFun
 public import TauCeti.MeasureTheory.Function.Lorentz
 
 /-!
@@ -16,12 +17,13 @@ continuous subtraction to a.e. classes of functions `S →ₘ[μ] Y` with values
 small: for every level `t > 0`, the measure of `{s | t < limsup_i ‖T i x s‖}` tends to zero as
 `x → 0`. Then the set of `x` for which `T i x` converges almost everywhere is closed. So a.e.
 convergence on a dense class propagates to the whole space. This is Banach's principle in the
-form where continuity in measure of the maximal operator is assumed, rather than derived from
-its finiteness a.e. by a Baire category argument.
+form where smallness in measure of the pointwise limsup at zero is assumed, rather than derived
+from finiteness a.e. of the maximal operator by a Baire category argument.
 
 A weak `Lᵖ` bound on the pointwise limsup, `‖limsup_i ‖T i x‖‖_{p, ∞} ≤ C ‖x‖`, gives the
 hypothesis by Chebyshev's inequality. For linear `T i`, the limit is then the unique linear map
-`U : X → S →ₘ[μ] Y` with `T i x → U x` a.e., and it satisfies the same weak bound
+`U : X → S →ₘ[μ] Y` with `T i x → U x` a.e. (constructed in general by
+`TauCeti.existsUnique_linearMap_ae_tendsto`), and it satisfies the same weak bound
 `‖U x‖_{p, ∞} ≤ C ‖x‖`. Here `‖·‖_{p, ∞}` is the weak `Lᵖ` gauge `TauCeti.eLorentzNorm · p ∞ μ`.
 
 The index type `ι` is any countable join-semilattice with the filter `atTop`, nonempty for the
@@ -35,8 +37,6 @@ simultaneously for all `i`.
   closed set when the pointwise limsup is small in measure for small inputs.
 * `TauCeti.ae_exists_tendsto_of_dense`: a.e. convergence on a dense set gives a.e. convergence
   for every input.
-* `TauCeti.existsUnique_linearMap_ae_tendsto`: a.e. convergence for every input of a family of
-  linear maps has a unique linear a.e. limit.
 * `TauCeti.existsUnique_linearMap_ae_tendsto_of_dense`: under a weak `Lᵖ` bound on the
   pointwise limsup, a.e. convergence on a dense set gives a unique linear a.e. limit, which
   obeys the same weak `Lᵖ` bound.
@@ -150,41 +150,6 @@ end Closed
 section Linear
 
 variable [Nonempty ι] {𝕜 : Type*} [Semiring 𝕜] [Module 𝕜 Y] [ContinuousConstSMul 𝕜 Y]
-
-/-- If every `T i x` converges almost everywhere, then there is a unique linear map `U` into
-a.e. classes such that `T i x → U x` almost everywhere for every `x`. -/
-theorem existsUnique_linearMap_ae_tendsto [AddCommMonoid X] [Module 𝕜 X]
-    (T : ι → X →ₗ[𝕜] (S →ₘ[μ] Y))
-    (hT : ∀ x, ∀ᵐ s ∂μ, ∃ y, Tendsto (fun i ↦ T i x s) atTop (𝓝 y)) :
-    ∃! U : X →ₗ[𝕜] (S →ₘ[μ] Y),
-      ∀ x, ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (U x s)) := by
-  set g : X → S → Y := fun x s ↦ limUnder atTop fun i ↦ T i x s
-  have hg (x : X) : ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (g x s)) :=
-    (hT x).mono fun _ h ↦ tendsto_nhds_limUnder h
-  set U₀ : X → S →ₘ[μ] Y := fun x ↦
-    AEEqFun.mk (g x) (aestronglyMeasurable_of_tendsto_ae atTop
-      (fun i ↦ (T i x).aestronglyMeasurable) (hg x))
-  have hU₀ (x : X) : ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (U₀ x s)) := by
-    filter_upwards [hg x, AEEqFun.coeFn_mk (g x) _] with s hs hs'
-    rwa [hs']
-  -- An a.e. limit of `T i x` is `U₀ x`.
-  have huniq (x : X) (u : S →ₘ[μ] Y)
-      (hu : ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (u s))) : u = U₀ x :=
-    AEEqFun.ext <| (hu.and (hU₀ x)).mono fun _ h ↦ tendsto_nhds_unique h.1 h.2
-  refine ⟨{ toFun := U₀
-            map_add' := fun x y ↦ (huniq _ _ ?_).symm
-            map_smul' := fun c x ↦ (huniq _ _ ?_).symm }, hU₀,
-    fun V hV ↦ LinearMap.ext fun x ↦ huniq x _ (hV x)⟩
-  · have hadd : ∀ᵐ s ∂μ, ∀ i, T i (x + y) s = T i x s + T i y s :=
-      ae_all_iff.2 fun i ↦ by rw [map_add]; exact AEEqFun.coeFn_add _ _
-    filter_upwards [hadd, hU₀ x, hU₀ y, AEEqFun.coeFn_add (U₀ x) (U₀ y)] with s hs hx hy hxy
-    simp only [hs, hxy, Pi.add_apply]
-    exact hx.add hy
-  · have hsmul : ∀ᵐ s ∂μ, ∀ i, T i (c • x) s = c • T i x s :=
-      ae_all_iff.2 fun i ↦ by rw [map_smul]; exact AEEqFun.coeFn_smul _ _
-    filter_upwards [hsmul, hU₀ x, AEEqFun.coeFn_smul c (U₀ x)] with s hs hx hcx
-    simp only [hs, RingHom.id_apply, hcx, Pi.smul_apply]
-    exact hx.const_smul c
 
 /-- **Banach principle in weak `Lᵖ`.** Let `0 < p < ∞`, and let `T i` be a countable directed
 family of linear maps into a.e. classes. Suppose the pointwise limsup of `‖T i x‖` has weak
