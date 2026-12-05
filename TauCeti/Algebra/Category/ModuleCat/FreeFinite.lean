@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
+public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
@@ -32,6 +33,8 @@ these are the lattices `ℤⁿ`.
 * `TauCeti.isFreeModule_iff`, `TauCeti.isFreeFiniteModule_iff`: membership.
 * The finitely generated free modules are closed under finite products, so their full subcategory
   has finite biproducts.
+* `TauCeti.not_isIdempotentComplete_isFreeFiniteModule_prod`: over a product `R × S` of two nonzero
+  commutative rings, the finitely generated free modules are not idempotent complete.
 -/
 
 public section
@@ -101,5 +104,34 @@ instance (S : Type u) [CommRing S] : (isFreeFiniteModule S).IsMonoidal where
     exact isFreeFiniteModule_iff.mpr
       ⟨Module.Free.tensor, ObjectProperty.prop_tensor (P₁ := ModuleCat.isFG S)
         (P₂ := ModuleCat.isFG S) (Q := ModuleCat.isFG S) (X₁ := M) (X₂ := N) hMfin hNfin⟩
+
+/-- **The finitely generated free modules over a product of two nonzero commutative rings are not
+idempotent complete.** The idempotent `(1, 0)` of `R × S` would split through a free module killed
+by `(0, 1)`, which is zero since a nonzero free module is faithful. -/
+theorem not_isIdempotentComplete_isFreeFiniteModule_prod (R S : Type u) [CommRing R]
+    [CommRing S] [Nontrivial R] [Nontrivial S] :
+    ¬ IsIdempotentComplete (isFreeFiniteModule.{u} (R × S)).FullSubcategory := by
+  intro h
+  let X : (isFreeFiniteModule.{u} (R × S)).FullSubcategory :=
+    ⟨ModuleCat.of (R × S) (R × S), isFreeFiniteModule_iff.mpr ⟨inferInstance, inferInstance⟩⟩
+  let e : X ⟶ X :=
+    ObjectProperty.homMk (ModuleCat.ofHom (((1, 0) : R × S) • LinearMap.id))
+  obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split X e (by
+    ext <;> simp [e, ObjectProperty.FullSubcategory.comp_hom])
+  have hi (y : Y.obj) : p.hom.hom (i.hom.hom y) = y := congrArg (fun f ↦ f.hom.hom y) hip
+  have hpi' (x : R × S) : i.hom.hom (p.hom.hom x) = ((1, 0) : R × S) • x := by
+    simpa [e] using congrArg (fun f ↦ f.hom.hom x) hpi
+  -- `Y` is killed by `(0, 1)`, so it is zero.
+  have hY : Subsingleton Y.obj := by
+    by_contra hns
+    have := not_subsingleton_iff_nontrivial.1 hns
+    have h01 : ((0, 1) : R × S) = 0 := eq_of_smul_eq_smul fun y : Y.obj ↦ by
+      have hiy : i.hom.hom y = ((1, 0) : R × S) • i.hom.hom y := by rw [← hpi', hi]
+      rw [zero_smul, ← hi y, ← map_smul, hiy, smul_smul,
+        show ((0, 1) : R × S) * (1, 0) = 0 by simp, zero_smul, map_zero]
+    simp [Prod.ext_iff] at h01
+  have h1 := hpi' (1, 1)
+  rw [Subsingleton.elim (p.hom.hom _) 0, map_zero] at h1
+  simpa using congrArg Prod.fst h1
 
 end TauCeti

@@ -67,7 +67,7 @@ instance instModuleHom {P Q : Karoubi C} : Module R (P ⟶ Q) :=
 
 /-- The inclusion `f ↦ f.f` of the morphisms of `Karoubi C` into the underlying morphisms, as an
 `R`-linear map. -/
-@[expose] def inclusionLinearMap (P Q : Karoubi C) : (P ⟶ Q) →ₗ[R] (P.X ⟶ Q.X) where
+def inclusionLinearMap (P Q : Karoubi C) : (P ⟶ Q) →ₗ[R] (P.X ⟶ Q.X) where
   toFun f := f.f
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -75,7 +75,7 @@ instance instModuleHom {P Q : Karoubi C} : Module R (P ⟶ Q) :=
 @[simp]
 theorem inclusionLinearMap_apply {P Q : Karoubi C} (f : P ⟶ Q) :
     inclusionLinearMap (R := R) P Q f = f.f :=
-  rfl
+  (rfl)
 
 theorem inclusionLinearMap_injective (P Q : Karoubi C) :
     Function.Injective (inclusionLinearMap (R := R) P Q) :=
@@ -83,7 +83,7 @@ theorem inclusionLinearMap_injective (P Q : Karoubi C) :
 
 /-- The `R`-linear projection `g ↦ P.p ≫ g ≫ Q.p` of the underlying morphisms onto the morphisms
 of `Karoubi C`. It is surjective, since every `f : P ⟶ Q` satisfies `f.f = P.p ≫ f.f ≫ Q.p`. -/
-@[expose] def projectionLinearMap (P Q : Karoubi C) : (P.X ⟶ Q.X) →ₗ[R] (P ⟶ Q) where
+def projectionLinearMap (P Q : Karoubi C) : (P.X ⟶ Q.X) →ₗ[R] (P ⟶ Q) where
   toFun g := ⟨P.p ≫ g ≫ Q.p, by simp [reassoc_of% P.idem, Q.idem]⟩
   map_add' _ _ := hom_ext _ _ (by simp)
   map_smul' _ _ := hom_ext _ _ (by simp)
@@ -91,11 +91,17 @@ of `Karoubi C`. It is surjective, since every `f : P ⟶ Q` satisfies `f.f = P.p
 @[simp]
 theorem projectionLinearMap_apply_f {P Q : Karoubi C} (g : P.X ⟶ Q.X) :
     (projectionLinearMap (R := R) P Q g).f = P.p ≫ g ≫ Q.p :=
-  rfl
+  (rfl)
+
+/-- The projection undoes the inclusion: `P.p ≫ f.f ≫ Q.p = f.f`. -/
+@[simp]
+theorem projectionLinearMap_inclusionLinearMap {P Q : Karoubi C} (f : P ⟶ Q) :
+    projectionLinearMap (R := R) P Q (inclusionLinearMap (R := R) P Q f) = f :=
+  hom_ext _ _ (by simp only [projectionLinearMap_apply_f, inclusionLinearMap_apply, f.comm])
 
 theorem projectionLinearMap_surjective (P Q : Karoubi C) :
     Function.Surjective (projectionLinearMap (R := R) P Q) :=
-  fun f ↦ ⟨f.f, hom_ext _ _ ((projectionLinearMap_apply_f _).trans f.comm)⟩
+  fun f ↦ ⟨_, projectionLinearMap_inclusionLinearMap f⟩
 
 /-- The morphisms of `Karoubi C` form a finitely generated `R`-module when those of `C` do. -/
 instance [∀ X Y : C, Module.Finite R (X ⟶ Y)] (P Q : Karoubi C) : Module.Finite R (P ⟶ Q) :=

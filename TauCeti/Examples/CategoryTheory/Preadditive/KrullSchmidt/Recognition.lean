@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Mat
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 public import TauCeti.Algebra.Category.ModuleCat.FreeFinite
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Linear.Mat
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
@@ -64,19 +65,19 @@ section ZModPrimeSq
 
 variable (p : ℕ) [Fact p.Prime]
 
-local notation "R" => ZMod (p ^ 2)
-
 /-- In `mod (ℤ/p²ℤ)`, `X = ℤ/pℤ ⊞ ℤ/p²ℤ` gets two idempotents, the projections onto the two
 summands, with local corners. -/
 example : ∃ hf : CompleteOrthogonalIdempotents (![End.of (biprod.fst ≫ biprod.inl),
-      End.of (biprod.snd ≫ biprod.inr)] : Fin 2 → End (residueFG R ⊞ FGModuleCat.of R R)),
+      End.of (biprod.snd ≫ biprod.inr)] : Fin 2 →
+        End (residueFG (ZMod (p ^ 2)) ⊞ FGModuleCat.of (ZMod (p ^ 2)) (ZMod (p ^ 2)))),
     ∀ i, IsLocalRing (hf.idem i).Corner := by
-  have hloc {Y : FGModuleCat.{0} R} (hY : Indecomposable Y) : IsLocalRing (End Y) :=
+  have hloc {Y : FGModuleCat.{0} (ZMod (p ^ 2))} (hY : Indecomposable Y) : IsLocalRing (End Y) :=
     FGModuleCat.isLocalRing_end_of_indecomposable ((FGModuleCat.indecomposable_obj_iff _).2 hY)
-  have := hloc (indecomposable_residueFG R)
-  have := hloc (FGModuleCat.indecomposable_self R)
+  have := hloc (indecomposable_residueFG (ZMod (p ^ 2)))
+  have := hloc (FGModuleCat.indecomposable_self (ZMod (p ^ 2)))
   let hf : CompleteOrthogonalIdempotents (![End.of (biprod.fst ≫ biprod.inl),
-      End.of (biprod.snd ≫ biprod.inr)] : Fin 2 → End (residueFG R ⊞ FGModuleCat.of R R)) :=
+      End.of (biprod.snd ≫ biprod.inr)] : Fin 2 →
+        End (residueFG (ZMod (p ^ 2)) ⊞ FGModuleCat.of (ZMod (p ^ 2)) (ZMod (p ^ 2)))) :=
     ⟨⟨fun i ↦ by fin_cases i <;> exact End.ext (by simp),
       fun i j hij ↦ by fin_cases i <;> fin_cases j <;> first
         | exact absurd rfl hij | exact End.ext (by simp)⟩,
@@ -92,7 +93,8 @@ example : ∃ hf : CompleteOrthogonalIdempotents (![End.of (biprod.fst ≫ bipro
 modules are finitely generated over the commutative Artinian ring `ℤ/p²ℤ`. Its indecomposables
 `ℤ/p²ℤ` and `ℤ/pℤ` have lengths `2` and `1`
 (`TauCeti.length_self_eq_two_of_maximalIdeal_eq_span`, `Ideal.length_quotient_eq_one`). -/
-example : IsKrullSchmidt (FGModuleCat.{0} R) := isKrullSchmidt_of_module_finite R
+example : IsKrullSchmidt (FGModuleCat.{0} (ZMod (p ^ 2))) :=
+  isKrullSchmidt_of_module_finite (ZMod (p ^ 2))
 
 end ZModPrimeSq
 
@@ -150,7 +152,8 @@ this category is not idempotent complete. -/
 example : ¬ IsIdempotentComplete (SingleObj (k × k)) := by
   intro h
   obtain ⟨_, i, e, hie, hei⟩ := h.idempotents_split (SingleObj.star _) ((1, 0) : k × k) (by
-    rw [SingleObj.comp_as_mul, Prod.mk_mul_mk, mul_one, mul_zero])
+    rw [SingleObj.comp_as_mul]
+    exact Prod.ext (mul_one 1) (mul_zero 0))
   rw [SingleObj.comp_as_mul, SingleObj.id_as_one] at hie
   rw [SingleObj.comp_as_mul] at hei
   -- The morphisms `i` and `e` are elements of the commutative ring `k × k`, so they commute.
@@ -165,7 +168,8 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
   let E := Mat_.embedding (SingleObj (k × k))
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split (E.obj (SingleObj.star _))
     (E.map ((1, 0) : k × k)) (by
-      rw [← E.map_comp, SingleObj.comp_as_mul, Prod.mk_mul_mk, mul_one, mul_zero])
+      rw [← E.map_comp, SingleObj.comp_as_mul]
+      exact congrArg E.map (Prod.ext (mul_one 1) (mul_zero 0)))
   -- The trace of `i ≫ p = 𝟙 Y` is `(n, n)`, and that of `p ≫ i = (1, 0)` is `(1, 0)`.
   -- Morphisms of `SingleObj (k × k)` are elements of `k × k`, composed by reversed multiplication.
   have htr : ∑ a, (i ≫ p) a a = ∑ b, (p ≫ i) b b := by
@@ -174,8 +178,13 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
     exact Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
   rw [hip, hpi] at htr
   simp only [Mat_.id_apply_self, SingleObj.id_as_one] at htr
-  have h : ∑ _a : Y.ι, (1 : k × k) = (1, 0) := htr.trans (Fintype.sum_unique (ι := PUnit) _)
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at h
+  -- By definition of `Mat_.embedding`, `E.obj star` has the summand index `PUnit` and `E.map f`
+  -- is the `1 × 1` matrix with entry `f`.
+  have hE : ∑ b : (E.obj (SingleObj.star _)).ι, E.map ((1, 0) : k × k) b b =
+      ∑ _b : PUnit, ((1, 0) : k × k) := rfl
+  rw [hE, Fintype.sum_unique (ι := PUnit)] at htr
+  have h : ∑ _a : Y.ι, (1 : k × k) = (1, 0) := htr
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at h
   have h1 := congrArg Prod.fst h
   have h2 := congrArg Prod.snd h
   simp only [Prod.fst_natCast, Prod.snd_natCast] at h1 h2
@@ -194,47 +203,15 @@ example : IsKrullSchmidt (Idempotents.Karoubi (Mat_ (SingleObj (k × k)))) := by
 Hom modules are finitely generated over the commutative Artinian ring `k × k`. -/
 example (X Y : (isFreeFiniteModule.{u} (k × k)).FullSubcategory) :
     Module.Finite (k × k) (X ⟶ Y) :=
-  Module.Finite.of_injective
-    ((ModuleCat.homLinearEquiv (M := X.obj) (N := Y.obj) (S := k × k)).toLinearMap ∘ₗ
-      (ObjectProperty.ι _).mapLinearMap (k × k))
-    (by
-      rw [LinearMap.coe_comp, Functor.coe_mapLinearMap]
-      exact (LinearEquiv.injective _).comp (ObjectProperty.ι _).map_injective)
-
-/-- **The finitely generated free modules over `k × k` are not idempotent complete.** The
-idempotent `(1, 0)` of `k × k` would split through a free module killed by `(0, 1)`, which is zero
-since a nonzero free module is faithful. -/
-theorem not_isIdempotentComplete_isFreeFiniteModule_prod :
-    ¬ IsIdempotentComplete (isFreeFiniteModule.{u} (k × k)).FullSubcategory := by
-  intro h
-  let X : (isFreeFiniteModule.{u} (k × k)).FullSubcategory :=
-    ⟨ModuleCat.of (k × k) (k × k), isFreeFiniteModule_iff.mpr ⟨inferInstance, inferInstance⟩⟩
-  let e : X ⟶ X :=
-    ObjectProperty.homMk (ModuleCat.ofHom (((1, 0) : k × k) • LinearMap.id))
-  obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split X e (by
-    ext <;> simp [e, ObjectProperty.FullSubcategory.comp_hom])
-  have hi (y : Y.obj) : p.hom.hom (i.hom.hom y) = y := congrArg (fun f ↦ f.hom.hom y) hip
-  have hpi' (x : k × k) : i.hom.hom (p.hom.hom x) = ((1, 0) : k × k) • x := by
-    simpa [e] using congrArg (fun f ↦ f.hom.hom x) hpi
-  -- `Y` is killed by `(0, 1)`, so it is zero.
-  have hY : Subsingleton Y.obj := by
-    by_contra hns
-    have := not_subsingleton_iff_nontrivial.1 hns
-    have h01 : ((0, 1) : k × k) = 0 := eq_of_smul_eq_smul fun y : Y.obj ↦ by
-      have hiy : i.hom.hom y = ((1, 0) : k × k) • i.hom.hom y := by rw [← hpi', hi]
-      rw [zero_smul, ← hi y, ← map_smul, hiy, smul_smul,
-        show ((0, 1) : k × k) * (1, 0) = 0 by simp, zero_smul, map_zero]
-    simp [Prod.ext_iff] at h01
-  have h1 := hpi' (1, 1)
-  rw [Subsingleton.elim (p.hom.hom _) 0, map_zero] at h1
-  simpa using congrArg Prod.fst h1
+  Module.Finite.equiv (M := X.obj →ₗ[k × k] Y.obj)
+    (((ObjectProperty.ι _).homLinearEquiv (k × k) X Y).trans ModuleCat.homLinearEquiv).symm
 
 /-- **The free modules over `k × k` are not closed under direct summands and not Krull-Schmidt**,
 since they are not idempotent complete. So the recognition theorem needs idempotent completeness. -/
 example : ¬ (isFreeFiniteModule.{u} (k × k)).IsStableUnderRetracts ∧
     ¬ IsKrullSchmidt (isFreeFiniteModule.{u} (k × k)).FullSubcategory :=
-  ⟨fun _ ↦ not_isIdempotentComplete_isFreeFiniteModule_prod k inferInstance,
-    fun _ ↦ not_isIdempotentComplete_isFreeFiniteModule_prod k inferInstance⟩
+  ⟨fun _ ↦ not_isIdempotentComplete_isFreeFiniteModule_prod k k inferInstance,
+    fun _ ↦ not_isIdempotentComplete_isFreeFiniteModule_prod k k inferInstance⟩
 
 end KTimesK
 
