@@ -111,8 +111,8 @@ theorem clebschGordan_eq_threeJ (d₁ d₂ d i₁ i₂ : ℕ) {i : ℕ} (hi : i 
   · obtain ⟨_, _, _, r, hr⟩ := isTriad_iff.1 ht
     have hs : (-1 : ℝ) ^ ((d₁ + d₂ - d) / 2 + i + d₂) * (-1) ^ ((d₁ + d - d₂) / 2 + 2 * d - (d - i))
         = 1 := by
-      rw [← pow_add, neg_one_pow_eq_pow_mod_two, show ((d₁ + d₂ - d) / 2 + i + d₂ +
-        ((d₁ + d - d₂) / 2 + 2 * d - (d - i))) % 2 = 0 by omega, pow_zero]
+      rw [← pow_add]
+      exact Even.neg_one_pow (Nat.even_iff.2 (by omega))
     have hd : Real.sqrt (d + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
     field_simp
     linear_combination (-clebschGordan d₁ d₂ d i₁ i₂ i) * hs
@@ -133,9 +133,7 @@ theorem threeJ_eq_racahSum {d₁ d₂ d₃ i₁ i₂ i₃ : ℕ} (h : IsTriad d�
   by_cases h₃ : i₃ ≤ d₃
   · rw [threeJ_def, ite_eq_left h₃, clebschGordan_of_isTriad h h₁ h₂ (Nat.sub_le _ _) (by omega),
       clebschGordanPrefactor_eq_mul_sq_triangleCoefficient, Nat.sub_sub_self h₃,
-      show i₁.factorial * (d₁ - i₁).factorial * i₂.factorial * (d₂ - i₂).factorial *
-        (d₃ - i₃).factorial * i₃.factorial = i₁.factorial * (d₁ - i₁).factorial * i₂.factorial *
-        (d₂ - i₂).factorial * i₃.factorial * (d₃ - i₃).factorial by ring,
+      mul_right_comm _ (d₃ - i₃).factorial i₃.factorial,
       Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
       Real.sqrt_sq (triangleCoefficient_pos _ _ _).le]
     have hd : Real.sqrt (d₃ + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
@@ -158,17 +156,17 @@ theorem threeJ_cycle (d₁ d₂ d₃ i₁ i₂ i₃ : ℕ) :
       Real.sqrt_div (by positivity)]
     have hs : (-1 : ℝ) ^ ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - i₃) * (-1) ^ ((d₁ + d₂ - d₃) / 2) *
         (-1) ^ (d₂ - i₂) = (-1) ^ ((d₂ + d₁ - d₃) / 2 + 2 * d₁ - i₁) := by
-      rw [← pow_add, ← pow_add, neg_one_pow_eq_pow_mod_two,
-        show ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - i₃ + (d₁ + d₂ - d₃) / 2 + (d₂ - i₂)) % 2 =
-          ((d₂ + d₁ - d₃) / 2 + 2 * d₁ - i₁) % 2 by omega, ← neg_one_pow_eq_pow_mod_two]
+      rw [← pow_add, ← pow_add]
+      exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
     have hd : Real.sqrt (d₃ + 1) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
     rw [← hs]
     field_simp
   · rw [threeJ_eq_zero_of_notMem_support hs, threeJ_eq_zero_of_notMem_support]
     exact fun h' ↦ hs ⟨(isTriad_rotate _ _ _).2 h'.1, h'.2.2.2.1, h'.2.1, h'.2.2.1, by omega⟩
 
-/-- **Odd permutations** (Edmonds (3.7.5); DLMF 34.3.9): exchanging two columns multiplies the
-3-j symbol by `(-1)^{j₁ + j₂ + j₃}`. For an odd sum of the doubled spins both sides are `0`. -/
+/-- **Odd permutations** (Edmonds (3.7.5); DLMF 34.3.9): exchanging the first two columns
+multiplies the 3-j symbol by `(-1)^{j₁ + j₂ + j₃}`; the other column exchanges follow by combining
+with `TauCeti.SU2.threeJ_cycle`. For an odd sum of the doubled spins both sides are `0`. -/
 theorem threeJ_swap (d₁ d₂ d₃ i₁ i₂ i₃ : ℕ) :
     threeJ d₁ d₂ d₃ i₁ i₂ i₃ = (-1) ^ ((d₁ + d₂ + d₃) / 2) * threeJ d₂ d₁ d₃ i₂ i₁ i₃ := by
   by_cases hs : IsTriad d₁ d₂ d₃ ∧ i₃ ≤ d₃
@@ -178,10 +176,8 @@ theorem threeJ_swap (d₁ d₂ d₃ i₁ i₂ i₃ : ℕ) :
       clebschGordan_swap d₁ d₂ d₃ i₁ i₂ (d₃ - i₃)]
     have hs : (-1 : ℝ) ^ ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - i₃) * (-1) ^ ((d₁ + d₂ - d₃) / 2) =
         (-1) ^ ((d₁ + d₂ + d₃) / 2) * (-1) ^ ((d₂ + d₃ - d₁) / 2 + 2 * d₃ - i₃) := by
-      rw [← pow_add, ← pow_add, neg_one_pow_eq_pow_mod_two,
-        show ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - i₃ + (d₁ + d₂ - d₃) / 2) % 2 =
-          ((d₁ + d₂ + d₃) / 2 + ((d₂ + d₃ - d₁) / 2 + 2 * d₃ - i₃)) % 2 by omega,
-        ← neg_one_pow_eq_pow_mod_two]
+      rw [← pow_add, ← pow_add]
+      exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
     linear_combination (clebschGordan d₂ d₁ d₃ i₂ i₁ (d₃ - i₃) / Real.sqrt (d₃ + 1)) * hs
   · rw [not_and_or] at hs
     rcases hs with ht | h₃
@@ -203,10 +199,8 @@ theorem threeJ_reflect {d₁ d₂ d₃ i₁ i₂ i₃ : ℕ} (h₁ : i₁ ≤ d�
       clebschGordan_reflect h₁ h₂ (Nat.sub_le d₃ i₃), Nat.sub_sub_self h₃]
     have hs : (-1 : ℝ) ^ ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - i₃) * (-1) ^ ((d₁ + d₂ - d₃) / 2) =
         (-1) ^ ((d₁ + d₂ + d₃) / 2) * (-1) ^ ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - (d₃ - i₃)) := by
-      rw [← pow_add, ← pow_add, neg_one_pow_eq_pow_mod_two,
-        show ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - i₃ + (d₁ + d₂ - d₃) / 2) % 2 =
-          ((d₁ + d₂ + d₃) / 2 + ((d₁ + d₃ - d₂) / 2 + 2 * d₃ - (d₃ - i₃))) % 2 by omega,
-        ← neg_one_pow_eq_pow_mod_two]
+      rw [← pow_add, ← pow_add]
+      exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
     linear_combination
       (clebschGordan d₁ d₂ d₃ (d₁ - i₁) (d₂ - i₂) i₃ / Real.sqrt (d₃ + 1)) * hs
   · rw [threeJ_eq_zero_of_notMem_support fun h' ↦ hs ⟨h'.1, h'.2.2.2.2⟩,
@@ -261,8 +255,7 @@ theorem sum_threeJ_mul_threeJ_right {d₁ d₂ i₁ i₂ i₁' i₂' : ℕ} (h�
   push_cast
   ring
 
-/-- **Spin zero** (DLMF 34.3.1): `(j j 0; m -m 0) = (-1)^{j - m} / √(2j + 1)`, the coefficient
-`clebschGordan_spin_zero` through the definition of the 3-j symbol. -/
+/-- **Spin zero** (DLMF 34.3.1): `(j j 0; m -m 0) = (-1)^{j - m} / √(2j + 1)` for `|m| ≤ j`. -/
 theorem threeJ_spin_zero {d i : ℕ} (h : i ≤ d) :
     threeJ d d 0 i (d - i) 0 = (-1) ^ (d - i) / Real.sqrt (d + 1) := by
   rw [threeJ_def, ite_eq_left le_rfl, Nat.sub_self, clebschGordan_spin_zero h]
@@ -274,9 +267,10 @@ theorem threeJ_zero_zero_zero_of_odd {l₁ l₂ l₃ : ℕ} (h : Odd (l₁ + l�
     threeJ (2 * l₁) (2 * l₂) (2 * l₃) l₁ l₂ l₃ = 0 := by
   have hr := threeJ_reflect (d₁ := 2 * l₁) (d₂ := 2 * l₂) (d₃ := 2 * l₃) (i₁ := l₁) (i₂ := l₂)
     (i₃ := l₃) (by omega) (by omega) (by omega)
-  rw [show 2 * l₁ - l₁ = l₁ by omega, show 2 * l₂ - l₂ = l₂ by omega,
-    show 2 * l₃ - l₃ = l₃ by omega, show (2 * l₁ + 2 * l₂ + 2 * l₃) / 2 = l₁ + l₂ + l₃ by omega,
-    h.neg_one_pow] at hr
+  -- the reflection fixes the zero magnetic numbers and contributes the sign `(-1)^{l₁+l₂+l₃}`
+  have hl (l : ℕ) : 2 * l - l = l := by omega
+  have hsum : (2 * l₁ + 2 * l₂ + 2 * l₃) / 2 = l₁ + l₂ + l₃ := by omega
+  rw [hl, hl, hl, hsum, h.neg_one_pow] at hr
   linarith
 
 end TauCeti.SU2
