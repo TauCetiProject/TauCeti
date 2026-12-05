@@ -364,11 +364,7 @@ private theorem exists_eq_of_mem_support_sum_X_add_inv [Fintype K] {m : K →₀
   simp only [coeff_sum, coeff_add, X_def, val_inv_unitX, coeff_single, Finset.sum_apply',
     Finsupp.add_apply]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have h₂ : Finsupp.single i (-1 : ℤ) ≠ m := by
-    rw [Finsupp.single_neg]
-    exact (h i).2.symm
-  rw [Finsupp.single_apply, Finsupp.single_apply, ite_eq_right (h i).1.symm, ite_eq_right h₂,
-    add_zero]
+  simp [(h i).1.symm, (h i).2.symm]
 
 /-- The Euler derivative `θⱼ` of `∑ᵢ (x_i + x_i⁻¹)` is `x_j - x_j⁻¹`. -/
 private theorem eulerDerivation_sum_X_add_inv [Fintype K] (j : K) :
@@ -404,13 +400,11 @@ theorem isNewtonNondegenerate_sum_X_add_inv [Fintype K] :
   rw [hφ, eulerDerivation_facePolynomial, eulerDerivation_sum_X_add_inv, facePolynomial_add,
     facePolynomial_single, facePolynomial_single] at hθ
   obtain rfl | rfl := hj
-  · rw [ite_eq_left hmσ, ite_eq_right hopp, add_zero, aeval_single_eq_zero_iff,
-      Algebra.algebraMap_self, RingHom.id_apply] at hθ
-    exact one_ne_zero hθ
+  · rw [ite_eq_left hmσ, ite_eq_right hopp] at hθ
+    simp at hθ
   · rw [neg_neg] at hopp
-    rw [ite_eq_right hopp, ite_eq_left hmσ, zero_add, aeval_single_eq_zero_iff,
-      Algebra.algebraMap_self, RingHom.id_apply, neg_eq_zero] at hθ
-    exact one_ne_zero hθ
+    rw [ite_eq_right hopp, ite_eq_left hmσ] at hθ
+    simp at hθ
 
 /-- Every exponent of `(x + y)²` has coordinate sum `2`. -/
 private theorem latticePoint_add_of_mem_support_X_add_X_sq {m : Fin 2 →₀ ℤ}
@@ -439,8 +433,7 @@ private theorem single_mem_support_X_add_X_sq [Nontrivial R] :
   have h₂ : Finsupp.single (1 : Fin 2) (1 : ℤ) + Finsupp.single 1 1 ≠ Finsupp.single 0 2 :=
     fun h ↦ by simpa using DFunLike.congr_fun h 1
   have h₃ : Finsupp.single (0 : Fin 2) (1 : ℤ) + Finsupp.single 0 1 = Finsupp.single 0 2 := by
-    rw [← Finsupp.single_add]
-    rfl
+    rw [← Finsupp.single_add, one_add_one_eq_two]
   simp [sq, add_mul, mul_add, X_def, single_mul_single, coeff_add, coeff_single, h₁, h₂, h₃,
     add_comm (Finsupp.single (1 : Fin 2) (1 : ℤ))]
 
