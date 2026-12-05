@@ -13,7 +13,6 @@ import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.Function.Minimizer
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Analysis.Convex.Strong
-import TauCeti.Analysis.Normed.Module.Dual.Basic
 
 /-!
 # Follow the regularized leader
@@ -125,7 +124,7 @@ theorem existsUnique_isFTRL (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
 
 /-- One round of follow the regularized leader: the objective of round `t + 1` decreases from
 `x t` to `x (t + 1)` by at most `η ^ 2 / (2 * μ) * ‖g t‖ ^ 2`. -/
-private theorem add_mul_sum_succ_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
+private theorem add_mul_sum_succ_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ) (hη : 0 < η)
     (hx : IsFTRL K ψ η g x) (t : ℕ) :
     (ψ (x t) + η * ∑ s ∈ range (t + 1), g s (x t)) -
         (ψ (x (t + 1)) + η * ∑ s ∈ range (t + 1), g s (x (t + 1))) ≤
@@ -133,13 +132,14 @@ private theorem add_mul_sum_succ_sub_le (hψ : StrongConvexOn K μ ψ) (hμ : 0 
   -- The objective of round `t` grows quadratically away from its minimizer `x t`.
   have hgrow := (strongConvexOn_add_mul_sum hψ η g t).mul_norm_sub_sq_le_sub_of_isMinOn
     (hx.mem t) (hx.isMinOn t) (hx.mem (t + 1))
-  -- The new linear loss is offset by the growth up to the square of its dual norm.
-  have hq := StrongDual.two_mul_re_apply_le (η • g t) (x t - x (t + 1)) hμ
-  have he : ‖η • g t‖ ^ 2 / μ = 2 * (η ^ 2 / (2 * μ) * ‖g t‖ ^ 2) := by
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-    field_simp
-  simp only [sum_range_succ, map_sub, smul_apply, smul_eq_mul, RCLike.re_to_real] at hgrow hq ⊢
-  linarith
+  -- The new linear loss is bounded by its dual norm.
+  have hg : g t (x t) - g t (x (t + 1)) ≤ ‖g t‖ * ‖x t - x (t + 1)‖ := by
+    rw [← map_sub]
+    exact (Real.le_norm_self _).trans ((g t).le_opNorm _)
+  have hηg := mul_le_mul_of_nonneg_left hg hη.le
+  simp only [sum_range_succ] at hgrow ⊢
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg (η * ‖g t‖ - μ * ‖x t - x (t + 1)‖)]
 
 /-- **The regret bound of follow the regularized leader** on linear losses. If the regularizer
 `ψ` is `μ`-strongly convex on `K` with `μ > 0`, `η > 0` and `x` are the iterates of follow the
@@ -149,16 +149,17 @@ theorem sum_apply_sub_le_of_isFTRL (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
     (hx : IsFTRL K ψ η g x) (T : ℕ) {u : F} (hu : u ∈ K) :
     ∑ t ∈ range T, g t (x t - u) ≤
       (ψ u - ψ (x 0)) / η + η / (2 * μ) * ∑ t ∈ range T, ‖g t‖ ^ 2 := by
-  -- The decreases of the objectives `A t = ψ (x t) + η * ∑_{s < t} g s (x t)` telescope against
-  -- the linear loss of the iterates.
-  set A : ℕ → ℝ := fun t ↦ ψ (x t) + η * ∑ s ∈ range t, g s (x t) with hA
-  have hstep t (_ : t ∈ range T) : η * g t (x t) + (A t - A (t + 1)) ≤
-      η ^ 2 / (2 * μ) * ‖g t‖ ^ 2 := by
-    have := add_mul_sum_succ_sub_le hψ hμ hx t
-    simp only [hA, sum_range_succ] at this ⊢
-    linarith
-  have htel := sum_le_sum hstep
-  rw [sum_add_distrib, sum_range_sub', ← mul_sum, ← mul_sum] at htel
+  -- The decreases of the objectives telescope against the linear loss of the iterates.
+  have htel : ∀ n, η * ∑ t ∈ range n, g t (x t) + ψ (x 0) -
+      (ψ (x n) + η * ∑ s ∈ range n, g s (x n)) ≤
+        η ^ 2 / (2 * μ) * ∑ t ∈ range n, ‖g t‖ ^ 2 := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have hstep := add_mul_sum_succ_sub_le hψ hμ hη hx n
+      simp only [sum_range_succ] at hstep ⊢
+      linarith
   -- The last iterate minimizes the objective of round `T`, in particular below `u`.
   have hmin := isMinOn_iff.1 (hx.isMinOn T) u hu
   have hsum : ∑ t ∈ range T, g t (x t - u) =
@@ -168,8 +169,7 @@ theorem sum_apply_sub_le_of_isFTRL (hψ : StrongConvexOn K μ ψ) (hμ : 0 < μ)
       (ψ u - ψ (x 0) + η ^ 2 / (2 * μ) * ∑ t ∈ range T, ‖g t‖ ^ 2) / η := by
     field_simp
   rw [hrhs, le_div_iff₀ hη, hsum]
-  simp only [hA, range_zero, sum_empty, mul_zero, add_zero] at htel
-  linarith
+  linarith [htel T]
 
 /-- **The regret bound of follow the regularized leader.** If the regularizer `ψ` is
 `μ`-strongly convex on `K` with `μ > 0`, `η > 0`, `x` are the iterates of follow the regularized
