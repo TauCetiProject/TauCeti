@@ -62,11 +62,10 @@ theorem pointCountZetaSeries_def : a.pointCountZetaSeries =
 
 /-- The logarithmic derivative of the point-count zeta series has coefficient `a.pointCount (n + 1)`
 in degree `n`. -/
-theorem mk_pointCount_succ_mul_pointCountZetaSeries :
-    (PowerSeries.mk fun n : ℕ ↦ (a.pointCount (n + 1) : ℚ)) * a.pointCountZetaSeries =
-      d⁄dX a.pointCountZetaSeries :=
-  (logOf_eq_mk_iff a.constantCoeff_pointCountZetaSeries fun n ↦ (a.pointCount n : ℚ)).mp
-    a.logOf_pointCountZetaSeries
+theorem derivative_pointCountZetaSeries : d⁄dX a.pointCountZetaSeries =
+    (PowerSeries.mk fun n : ℕ ↦ (a.pointCount (n + 1) : ℚ)) * a.pointCountZetaSeries :=
+  ((logOf_eq_mk_iff a.constantCoeff_pointCountZetaSeries fun n ↦ (a.pointCount n : ℚ)).mp
+    a.logOf_pointCountZetaSeries).symm
 
 /-- Given the closed-point divisor-sum comparison, the point-count zeta series is the image of
 any integral Euler product with those exponents under `ℤ → ℚ`. -/
