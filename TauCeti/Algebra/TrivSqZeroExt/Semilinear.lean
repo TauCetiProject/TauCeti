@@ -16,26 +16,29 @@ while keeping the base ring `R` fixed, and `LinearEquiv.trivSqZeroExtCongr` in
 `TauCeti.Algebra.TrivSqZeroExt.MapEquiv` packages the case of a linear equivalence. This file
 extends functoriality to morphisms that also vary the base ring or algebra: given `a : R →+* S`
 and an `a`-semilinear map `f : M →ₛₗ[a] N` between symmetric bimodules,
-`TauCeti.TrivSqZeroExt.semilinearMap f` is the induced ring homomorphism
+`TrivSqZeroExt.semilinearMap f` is the induced ring homomorphism
 `TrivSqZeroExt R M →+* TrivSqZeroExt S N` sending `(r, m) ↦ (a r, f m)`.
 
 ## Main definitions and results
 
-* `TauCeti.TrivSqZeroExt.semilinearMap`, `TauCeti.TrivSqZeroExt.fst_semilinearMap`,
-  `TauCeti.TrivSqZeroExt.snd_semilinearMap`, `TauCeti.TrivSqZeroExt.semilinearMap_inl`,
-  `TauCeti.TrivSqZeroExt.semilinearMap_inr`, `TauCeti.TrivSqZeroExt.semilinearMap_id`,
-  `TauCeti.TrivSqZeroExt.semilinearMap_comp`, `TauCeti.TrivSqZeroExt.semilinearMap_linearMap`:
+* `TrivSqZeroExt.semilinearMap`, `TrivSqZeroExt.fst_semilinearMap`,
+  `TrivSqZeroExt.snd_semilinearMap`, `TrivSqZeroExt.semilinearMap_inl`,
+  `TrivSqZeroExt.semilinearMap_inr`, `TrivSqZeroExt.semilinearMap_id`,
+  `TrivSqZeroExt.semilinearMap_comp`, `TrivSqZeroExt.semilinearMap_linearMap`:
   the induced ring homomorphism, functoriality, and agreement with `TrivSqZeroExt.map`.
-* `TauCeti.TrivSqZeroExt.semilinearMap_injective_iff`,
-  `TauCeti.TrivSqZeroExt.semilinearMap_surjective_iff`,
-  `TauCeti.TrivSqZeroExt.semilinearMap_bijective_iff`: injectivity, surjectivity, and bijectivity
+* `TrivSqZeroExt.semilinearMap_injective_iff`,
+  `TrivSqZeroExt.semilinearMap_surjective_iff`,
+  `TrivSqZeroExt.semilinearMap_bijective_iff`: injectivity, surjectivity, and bijectivity
   criteria in terms of `a` and `f`.
-* `TauCeti.TrivSqZeroExt.semilinearRingEquiv`,
-  `TauCeti.TrivSqZeroExt.semilinearRingEquiv_linearEquiv`: the induced ring equivalence and its
-  agreement with `LinearEquiv.trivSqZeroExtCongr`.
-* `TauCeti.TrivSqZeroExt.semilinearAlgHom`, `TauCeti.TrivSqZeroExt.coe_semilinearAlgHom`,
-  `TauCeti.TrivSqZeroExt.semilinearAlgHom_id`, `TauCeti.TrivSqZeroExt.semilinearAlgHom_comp`,
-  `TauCeti.TrivSqZeroExt.fstHom_comp_semilinearAlgHom`: the `k`-algebra homomorphism version.
+* `TrivSqZeroExt.semilinearRingEquiv`, `TrivSqZeroExt.coe_semilinearRingEquiv`,
+  `TrivSqZeroExt.toRingHom_semilinearRingEquiv`, `TrivSqZeroExt.semilinearRingEquiv_symm`,
+  `TrivSqZeroExt.semilinearRingEquiv_refl`, `TrivSqZeroExt.semilinearRingEquiv_trans`,
+  `TrivSqZeroExt.semilinearRingEquiv_linearEquiv`: the induced ring equivalence, its
+  coercion/inverse/functoriality laws, and agreement with `LinearEquiv.trivSqZeroExtCongr`.
+* `TrivSqZeroExt.semilinearAlgHom`, `TrivSqZeroExt.coe_semilinearAlgHom`,
+  `TrivSqZeroExt.toRingHom_semilinearAlgHom`, `TrivSqZeroExt.semilinearAlgHom_id`,
+  `TrivSqZeroExt.semilinearAlgHom_comp`, `TrivSqZeroExt.fstHom_comp_semilinearAlgHom`:
+  the `k`-algebra homomorphism version.
 
 ## Provenance
 
@@ -49,9 +52,7 @@ public section
 
 @[inherit_doc] local notation "tsze" => TrivSqZeroExt
 
-open TrivSqZeroExt
-
-namespace TauCeti.TrivSqZeroExt
+namespace TrivSqZeroExt
 
 universe u₁ u₂ u₃ v₁ v₂ v₃ w
 
@@ -76,12 +77,16 @@ def semilinearMap {a : R →+* S} (f : M →ₛₗ[a] N) : tsze R M →+* tsze S
 
 @[simp] theorem fst_semilinearMap {a : R →+* S} (f : M →ₛₗ[a] N) (x : tsze R M) :
     (semilinearMap f x).fst = a x.fst := by simp [semilinearMap]
+
 @[simp] theorem snd_semilinearMap {a : R →+* S} (f : M →ₛₗ[a] N) (x : tsze R M) :
     (semilinearMap f x).snd = f x.snd := by simp [semilinearMap]
+
 @[simp] theorem semilinearMap_inl {a : R →+* S} (f : M →ₛₗ[a] N) (r : R) :
     semilinearMap f (inl r) = inl (a r) := TrivSqZeroExt.ext (by simp) (by simp)
+
 @[simp] theorem semilinearMap_inr {a : R →+* S} (f : M →ₛₗ[a] N) (m : M) :
     semilinearMap f (inr m) = inr (f m) := TrivSqZeroExt.ext (by simp) (by simp)
+
 @[simp] theorem semilinearMap_id :
     semilinearMap (LinearMap.id : M →ₗ[R] M) = RingHom.id (tsze R M) :=
   RingHom.ext fun _ ↦ TrivSqZeroExt.ext (by simp) (by simp)
@@ -98,6 +103,8 @@ theorem semilinearMap_linearMap {R' : Type u₁} {M' : Type v₁} {N' : Type v�
     (f : M' →ₗ[R'] N') : semilinearMap f = (TrivSqZeroExt.map f).toRingHom :=
   RingHom.ext fun _ ↦ TrivSqZeroExt.ext (by simp) (by simp)
 
+/-- The induced ring homomorphism `semilinearMap f : R ⊕ M →+* S ⊕ N` is injective if and only if
+both `a` and `f` are injective. -/
 theorem semilinearMap_injective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Injective (semilinearMap f) ↔ Function.Injective a ∧ Function.Injective f :=
   ⟨fun h ↦ ⟨fun _ _ hr ↦ inl_injective (h (by simp [hr])),
@@ -105,6 +112,8 @@ theorem semilinearMap_injective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     TrivSqZeroExt.ext (ha (by simpa using congrArg fst hxy))
       (hf (by simpa using congrArg snd hxy))⟩
 
+/-- The induced ring homomorphism `semilinearMap f : R ⊕ M →+* S ⊕ N` is surjective if and only if
+both `a` and `f` are surjective. -/
 theorem semilinearMap_surjective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Surjective (semilinearMap f) ↔ Function.Surjective a ∧ Function.Surjective f := by
   refine ⟨fun h ↦ ⟨fun s ↦ ?_, fun n ↦ ?_⟩, fun ⟨ha, hf⟩ y ↦ ?_⟩
@@ -113,6 +122,8 @@ theorem semilinearMap_surjective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
   · obtain ⟨r, hr⟩ := ha y.fst; obtain ⟨m, hm⟩ := hf y.snd
     exact ⟨inl r + inr m, TrivSqZeroExt.ext (by simp [hr]) (by simp [hm])⟩
 
+/-- The induced ring homomorphism `semilinearMap f : R ⊕ M →+* S ⊕ N` is bijective if and only if
+both `a` and `f` are bijective. -/
 theorem semilinearMap_bijective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Bijective (semilinearMap f) ↔ Function.Bijective a ∧ Function.Bijective f := by
   simp only [Function.Bijective, semilinearMap_injective_iff, semilinearMap_surjective_iff]; tauto
@@ -126,13 +137,38 @@ def semilinearRingEquiv {a : R →+* S} {a' : S →+* R} [RingHomInvPair a a'] [
     left_inv _ := TrivSqZeroExt.ext (by simp) (by simp)
     right_inv _ := TrivSqZeroExt.ext (by simp) (by simp) }
 
+@[simp] theorem coe_semilinearRingEquiv {a : R →+* S} {a' : S →+* R}
+    [RingHomInvPair a a'] [RingHomInvPair a' a] (f : M ≃ₛₗ[a] N) :
+    ⇑(semilinearRingEquiv f) = semilinearMap f.toLinearMap := by rfl
+
+@[simp] theorem toRingHom_semilinearRingEquiv {a : R →+* S} {a' : S →+* R}
+    [RingHomInvPair a a'] [RingHomInvPair a' a] (f : M ≃ₛₗ[a] N) :
+    (semilinearRingEquiv f : tsze R M →+* tsze S N) = semilinearMap f.toLinearMap := by rfl
+
+@[simp] theorem semilinearRingEquiv_symm {a : R →+* S} {a' : S →+* R}
+    [RingHomInvPair a a'] [RingHomInvPair a' a] (f : M ≃ₛₗ[a] N) :
+    (semilinearRingEquiv f).symm = semilinearRingEquiv f.symm := by rfl
+
+@[simp] theorem semilinearRingEquiv_refl :
+    semilinearRingEquiv (LinearEquiv.refl R M) = RingEquiv.refl (tsze R M) :=
+  RingEquiv.ext fun _ ↦ TrivSqZeroExt.ext (by simp) (by simp)
+
+@[simp] theorem semilinearRingEquiv_trans {a : R →+* S} {a' : S →+* R}
+    {b : S →+* T} {b' : T →+* S} {c : R →+* T} {c' : T →+* R}
+    [RingHomInvPair a a'] [RingHomInvPair a' a]
+    [RingHomInvPair b b'] [RingHomInvPair b' b]
+    [RingHomInvPair c c'] [RingHomInvPair c' c]
+    [RingHomCompTriple a b c] [RingHomCompTriple b' a' c']
+    (f : M ≃ₛₗ[a] N) (g : N ≃ₛₗ[b] P) :
+    semilinearRingEquiv (f.trans g) = (semilinearRingEquiv f).trans (semilinearRingEquiv g) :=
+  RingEquiv.ext fun _ ↦
+    TrivSqZeroExt.ext (by simp [RingHomCompTriple.comp_apply (σ₁₂ := a) (σ₂₃ := b)]) (by simp)
+
 theorem semilinearRingEquiv_linearEquiv {R' : Type u₁} {M' : Type v₁} {N' : Type v₂}
     [CommSemiring R'] [AddCommMonoid M'] [Module R' M'] [Module R'ᵐᵒᵖ M'] [IsCentralScalar R' M']
     [AddCommMonoid N'] [Module R' N'] [Module R'ᵐᵒᵖ N'] [IsCentralScalar R' N']
     (e : M' ≃ₗ[R'] N') : semilinearRingEquiv e = e.trivSqZeroExtCongr.toRingEquiv :=
-  RingEquiv.ext fun x ↦ TrivSqZeroExt.ext
-    ((fst_semilinearMap e.toLinearMap x).trans (by simp))
-    ((snd_semilinearMap e.toLinearMap x).trans (by simp))
+  RingEquiv.ext fun _ ↦ TrivSqZeroExt.ext (by simp) (by simp)
 
 end RingHom
 
@@ -160,20 +196,33 @@ def semilinearAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) : tsze
 @[simp] theorem coe_semilinearAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) :
     ⇑(semilinearAlgHom a f) = semilinearMap f := by rfl
 
+@[simp] theorem toRingHom_semilinearAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) :
+    (semilinearAlgHom a f : tsze A M →+* tsze B N) = semilinearMap f := by rfl
+
 @[simp] theorem semilinearAlgHom_id :
     semilinearAlgHom (AlgHom.id k A) (LinearMap.id : M →ₗ[A] M) = AlgHom.id k (tsze A M) :=
-  AlgHom.toRingHom_injective semilinearMap_id
+  AlgHom.ext fun x ↦
+    (congrFun (coe_semilinearAlgHom (AlgHom.id k A) (LinearMap.id : M →ₗ[A] M)) x).trans <| by
+      simp
 
 @[simp] theorem semilinearAlgHom_comp (a : A →ₐ[k] B) (b : B →ₐ[k] C)
     (g : N →ₛₗ[b.toRingHom] P) (f : M →ₛₗ[a.toRingHom] N) :
     semilinearAlgHom (b.comp a) (g.comp f) = (semilinearAlgHom b g).comp (semilinearAlgHom a f) :=
-  AlgHom.toRingHom_injective (semilinearMap_comp g f)
+  AlgHom.ext fun x ↦
+    (congrFun (coe_semilinearAlgHom (b.comp a) (g.comp f)) x).trans <| by
+      rw [AlgHom.comp_apply, coe_semilinearAlgHom, coe_semilinearAlgHom]
+      exact TrivSqZeroExt.ext
+        (by rw [fst_semilinearMap, fst_semilinearMap, fst_semilinearMap]; rfl)
+        (by rw [snd_semilinearMap, snd_semilinearMap, snd_semilinearMap]; rfl)
 
 @[simp] theorem fstHom_comp_semilinearAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) :
     (TrivSqZeroExt.fstHom k B N).comp (semilinearAlgHom a f) =
       a.comp (TrivSqZeroExt.fstHom k A M) :=
-  AlgHom.ext fun x ↦ fst_semilinearMap f x
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.comp_apply, AlgHom.comp_apply, coe_semilinearAlgHom, fstHom_apply, fstHom_apply,
+      fst_semilinearMap]
+    rfl
 
 end AlgHom
 
-end TauCeti.TrivSqZeroExt
+end TrivSqZeroExt
