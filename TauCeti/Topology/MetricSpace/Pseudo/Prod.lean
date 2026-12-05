@@ -25,7 +25,8 @@ In `ℝ × ℝ` with the sup distance, every point is within `1 / 2` of the inte
 rounding its coordinates (`Prod.dist_round_le`), so the open unit balls about the integer points
 cover the plane. A ball of radius `r` about `w` lies in the half-space `s ≥ σ` once
 `σ ≤ w.1 - r` (`Prod.ball_subset_Ici_prod`), which is how balls are kept inside half-cylinders
-that exhaust a cylinder.
+that exhaust a cylinder: if `σₙ → -∞`, every ball eventually lies in the half-spaces `s ≥ σₙ`
+(`Filter.Tendsto.eventually_ball_subset_Ici_prod`).
 
 A neighbourhood of `(t, x)` in a product contains every point `(s, y)` with `dist s t < r` and
 `y ∈ ball x r` for small `r > 0`, and `r` can be chosen so that a function continuous at `x` also
@@ -66,6 +67,13 @@ theorem Prod.ball_subset_Ici_prod {Y : Type*} [PseudoMetricSpace Y] {σ r : ℝ}
   intro y hy
   rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq] at hy
   exact ⟨mem_Ici.2 (h.trans (sub_lt_comm.1 (abs_sub_lt_iff.1 hy.1).2).le), mem_univ _⟩
+
+/-- If `σ` tends to `-∞` along `l`, then eventually along `l` the ball of radius `r` about `w` in
+`ℝ × Y`, with the sup distance, lies in the half-space `[σ n, ∞) × Y`. -/
+theorem Filter.Tendsto.eventually_ball_subset_Ici_prod {α Y : Type*} [PseudoMetricSpace Y]
+    {l : Filter α} {σ : α → ℝ} (hσ : Tendsto σ l atBot) (w : ℝ × Y) (r : ℝ) :
+    ∀ᶠ n in l, Metric.ball w r ⊆ Ici (σ n) ×ˢ univ :=
+  (hσ.eventually_le_atBot (w.1 - r)).mono fun _ ↦ Prod.ball_subset_Ici_prod
 
 namespace TauCeti
 
