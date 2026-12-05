@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition
+import TauCeti.LinearAlgebra.Projection
 
 /-!
 # The kernel projection of an elliptic operator on the `H^{s,p}` scale
@@ -100,28 +101,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 namespace SquareChartPartition
 
-variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F) (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-
-/-- **The pairing of `H^{s,p}` with smooth sections.** On a compact manifold every smooth section
-`v` of `F` is a bundle test, and evaluating the functional represented by an element of `H^{s,p}(A)`
-at `v` is a continuous linear functional on `H^{s,p}(A)`. On the element representing the `L²`
-pairing with a smooth section `f` it is `∫ ⟪f, v⟫ dμ`
-(`TauCeti.SquareChartPartition.besselPotentialPairing_of_eq_integralInnerL`). -/
-def besselPotentialPairing (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-    A.besselPotentialSpace s p →L[ℝ] ℝ where
-  toFun u := A.besselPotentialToDistribution s p u (BundleTest.ofCompactSpace _ W F v)
-  map_add' u u' := by simp
-  map_smul' c u := by simp
-  cont := A.continuous_besselPotentialToDistribution_apply s p _
-
-variable {s p}
-
-@[simp]
-theorem besselPotentialPairing_apply (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-    (u : A.besselPotentialSpace s p) :
-    A.besselPotentialPairing s p v u =
-      A.besselPotentialToDistribution s p u (BundleTest.ofCompactSpace _ W F v) :=
-  (rfl)
+variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F) {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- On the element of `H^{s,p}(A)` representing the `L²` pairing with a smooth section `f`, the
 pairing with a smooth section `v` is `∫ ⟪f, v⟫ dμ`. -/
@@ -186,8 +166,7 @@ theorem memBesselPotential_integralInnerL
     (F := V) (V := E)
   refine (SquareChartPartition.memBesselPotential_sectionPseudodifferentialDualCLM_iff A B hP hPe
     hp hp_top).1 ?_
-  rw [BundleTest.sectionPseudodifferentialDualCLM_integralInnerL hP hPQ, hv,
-    BundleTest.integralInnerL_zero]
+  rw [BundleTest.sectionPseudodifferentialDualCLM_integralInnerL hP hPQ, hv, map_zero]
   exact .zero
 
 section Kernel
@@ -204,10 +183,8 @@ variable {κ : Type*} [Fintype κ] (B : SquareChartPartition κ 𝓘(ℝ, Coordi
 private def kerPairing : LinearMap.ker Q →ₗ[ℝ] A.besselPotentialSpace s p where
   toFun v := A.ofMemBesselPotential
     (memBesselPotential_integralInnerL A hP hPe hPQ hp hp_top s (LinearMap.mem_ker.1 v.property))
-  map_add' v w := A.besselPotentialToDistribution_injective (by
-    simp [BundleTest.integralInnerL_add])
-  map_smul' c v := A.besselPotentialToDistribution_injective (by
-    simp [BundleTest.integralInnerL_smul])
+  map_add' v w := A.besselPotentialToDistribution_injective (by simp)
+  map_smul' c v := A.besselPotentialToDistribution_injective (by simp)
 
 private theorem besselPotentialToDistribution_kerPairing (v : LinearMap.ker Q) :
     A.besselPotentialToDistribution s p (kerPairing A hP hPe hPQ hp hp_top s v) =
@@ -258,8 +235,9 @@ private theorem eq_zero_of_mem_ker_of_mem_iInf {u : A.besselPotentialSpace s p}
   rw [map_zero]
   ext φ
   -- The section underlying `φ` is `P g + w` with `Q w = 0`.
-  set f := ((BundleTest.ofCompactlySupported _ W F).symm φ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-  have hf : φ = BundleTest.ofCompactSpace _ W F f := BundleTest.ext fun x ↦ by simp [f]
+  set f := (BundleTest.ofCompactSpace _ W F).symm φ
+  have hf : φ = BundleTest.ofCompactSpace _ W F f :=
+    ((BundleTest.ofCompactSpace _ W F).apply_symm_apply φ).symm
   obtain ⟨_, ⟨g, rfl⟩, w, hw, hgw⟩ := Submodule.mem_sup.1
     ((IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint hμ hE hF hP hPe
       hPQ).sup_eq_top ▸
@@ -311,8 +289,8 @@ theorem besselPotentialSectionPseudodifferentialDualCLM_eq_zero_iff
   · have hu : u = kerPairing A hP hPe hPQ hp hp_top s ⟨v, hv⟩ :=
       A.besselPotentialToDistribution_injective (by
         rw [huv, besselPotentialToDistribution_kerPairing])
-    exact (h ▸ hu ▸ LinearMap.mem_range_self _ _ :
-      u ∈ (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top).ker)
+    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.mem_ker, h, hu]
+    exact LinearMap.mem_range_self _ _
 
 include hμ hE hF hPe hPQ in
 /-- **The kernel of an elliptic operator and its orthogonal complement in `H^{s,p}`.** On a compact
@@ -390,31 +368,19 @@ theorem besselPotentialInclusion_projectionL {r : ℝ} (hrs : r ≤ s)
     hp hp_top s
   set hr := isTopCompl_ker_besselPotentialSectionPseudodifferentialDualCLM A B hμ hE hF hP hPe hPQ
     hp hp_top r
-  set pr :=
-    (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top).ker.projectionL _ hs
   -- The inclusion maps the kernel into the kernel and the orthogonal complement into the
   -- orthogonal complement, since it does not change the represented functional.
-  have h₁ : A.besselPotentialInclusion hrs (pr u) ∈
-      (A.besselPotentialSectionPseudodifferentialDualCLM B r p hP hp hp_top).ker := by
-    have hπ : A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top (pr u) = 0 :=
-      Submodule.projectionL_apply_mem hs u
-    refine LinearMap.mem_ker.2 ?_
-    rw [ContinuousLinearMap.coe_coe,
+  refine (Submodule.projection_map_apply_of_mem hs.isCompl hr.isCompl
+    (A.besselPotentialInclusion hrs).toLinearMap.toAddMonoidHom (fun k hk ↦ ?_) (fun y hy ↦ ?_)
+    u).symm
+  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hk ⊢
+    rw [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe,
       A.besselPotentialSectionPseudodifferentialDualCLM_besselPotentialInclusion B hP hp hp_top hrs,
-      hπ, map_zero]
-  have h₂ : A.besselPotentialInclusion hrs (u - pr u) ∈
-      ⨅ v : LinearMap.ker Q, (A.besselPotentialPairing r p v).ker := by
-    have hq : u - pr u ∈ ⨅ v : LinearMap.ker Q, (A.besselPotentialPairing s p v).ker := by
-      have hq := Submodule.projectionL_apply_mem hs.symm u
-      rwa [Submodule.projectionL_eq_self_sub_projectionL hs] at hq
-    refine (Submodule.mem_iInf _).2 fun v ↦ ?_
-    have hv : A.besselPotentialPairing s p v (u - pr u) = 0 := (Submodule.mem_iInf _).1 hq v
-    simpa using hv
-  have hu : A.besselPotentialInclusion hrs u =
-      A.besselPotentialInclusion hrs (pr u) + A.besselPotentialInclusion hrs (u - pr u) := by
-    rw [← map_add, add_sub_cancel]
-  rw [hu, map_add, Submodule.projectionL_apply_left hr ⟨_, h₁⟩,
-    Submodule.projectionL_apply_right hr ⟨_, h₂⟩, add_zero]
+      hk, map_zero]
+  · simp only [Submodule.mem_iInf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      LinearMap.toAddMonoidHom_coe] at hy ⊢
+    intro v
+    simpa using hy v
 
 end Kernel
 
