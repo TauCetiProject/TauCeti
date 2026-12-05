@@ -156,16 +156,9 @@ theorem span_range_vecEmbedding [Finite n] [Algebra ℚ E] [Module.Finite ℚ E]
       rw [h]
       exact W.smul_mem r (Submodule.subset_span ⟨_, rfl⟩)
     | add t t' ht ht' =>
-      have h : (fun φ ↦ Pi.single i (Φ.realTensorEquiv (t + t') φ) : Φ → n → ℂ) =
-          (fun φ ↦ Pi.single i (Φ.realTensorEquiv t φ) : Φ → n → ℂ) +
-            (fun φ ↦ Pi.single i (Φ.realTensorEquiv t' φ) : Φ → n → ℂ) := by
-        ext φ j
-        by_cases hj : j = i
-        · subst hj
-          simp
-        · simp [hj]
-      rw [h]
-      exact W.add_mem ht ht'
+      convert W.add_mem ht ht' using 1
+      funext φ
+      simp [Pi.single_add]
   refine eq_top_iff.mpr fun v _ ↦ ?_
   have hv : v = ∑ i, fun φ ↦ Pi.single i
       (Φ.realTensorEquiv (Φ.realTensorEquiv.symm fun φ ↦ v φ i) φ) := by

@@ -96,23 +96,21 @@ theorem IsFrameFor.exists_algebraMap_star_dotProduct_mulVec {β : Matrix n n E} 
   obtain ⟨ε, hε⟩ := hx
   refine ⟨ε, fun a b ↦ ?_⟩
   -- `β = ε (x⁻¹)* x⁻¹` over `𝔸_f`, conjugating `x* β x = ε·1` by `x⁻¹`
-  have hXY : (x : Matrix n n 𝔸ᶠ[E]) * ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) = 1 := by simp
   have hβ : β.map (algebraMap E 𝔸ᶠ[E]) = (zhatUnitsMap E ε : 𝔸ᶠ[E]) •
       (star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
     calc β.map (algebraMap E 𝔸ᶠ[E])
         = star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
             (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x) *
               ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-          rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← star_mul, hXY, star_one, Matrix.one_mul,
-            Matrix.mul_assoc, hXY, Matrix.mul_one]
+          simp [← Matrix.mul_assoc, ← star_mul]
       _ = _ := by rw [hε, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
   have hstar : algebraMap E 𝔸ᶠ[E] ∘ star b = star fun i ↦ algebraMap E 𝔸ᶠ[E] (b i) :=
     funext fun i ↦ algebraMap_star_comm (b i)
   have hmul : algebraMap E 𝔸ᶠ[E] ∘ (β *ᵥ a) =
       β.map (algebraMap E 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i) :=
     funext fun i ↦ RingHom.map_mulVec _ _ _ i
-  rw [RingHom.map_dotProduct, hstar, hmul, hβ, smul_mulVec, dotProduct_smul, smul_eq_mul,
-    ← mulVec_mulVec, dotProduct_mulVec, star_eq_conjTranspose, ← star_mulVec]
+  rw [RingHom.map_dotProduct, hstar, hmul, hβ]
+  simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct, star_eq_conjTranspose]
 
 /-- **Frames under similitudes**: if `x` is a frame for `β` and `c·g*g = ε'·1` with `c ∈ ℚ` and
 `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`. -/

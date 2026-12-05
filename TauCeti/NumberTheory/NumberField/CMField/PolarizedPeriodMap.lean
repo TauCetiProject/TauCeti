@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MixedImage
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # Polarized period maps and their lattices over groups of torsion classes
@@ -75,7 +75,8 @@ For a subgroup `S ⊆ T_n` let `Λ_S = Q {y ∈ Eⁿ : [y]_g ∈ S}`
 * `TauCeti.PolarizedPeriodMap.dualSubmodule_latticeOver_lagrangian`: `Λ_Λ` is its own dual.
 * `TauCeti.PolarizedPeriodMap.discreteTopology_latticeOver`,
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
-* `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#T · Λ_T ⊆ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
+  `#T · Λ_T ⊆ Λ_0`.
 
 ## References
 
@@ -277,8 +278,7 @@ theorem span_periodLattice : Submodule.span ℝ (x.periodLattice : Set V) = ⊤ 
       (g.span_frameLattice_eq_top ▸ Submodule.mem_top :
         y ∈ Submodule.span E (g.frameLattice : Set (n → E)))
     have hy : Φ.vecEmbedding y = (m : ℝ)⁻¹ • Φ.vecEmbedding (m • y) := by
-      rw [map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, smul_smul,
-        inv_mul_cancel₀ (Int.cast_ne_zero.mpr hm0), one_smul]
+      rw [map_zsmul, ← Int.cast_smul_eq_zsmul ℝ, inv_smul_smul₀ (Int.cast_ne_zero.mpr hm0)]
     rw [hy]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, hm, rfl⟩)
   have hset : (x.periodLattice : Set V) =
@@ -320,18 +320,17 @@ theorem dualSubmodule_periodLattice_le_latticeOver_top :
   have := x.isZLattice_latticeOver bot_le
   have hN := x.form.riemannForm.relIndex_dualSubmodule_ne_zero
     x.hasPositiveRiemannForm.nondegenerate _ (x.latticeOver_le_dualSubmodule_periodLattice bot_le)
-  set N := x.periodLattice.toAddSubgroup.relIndex
-    (x.form.riemannForm.dualSubmodule x.periodLattice).toAddSubgroup
   intro u hu
   obtain ⟨y, -, hy⟩ := mem_latticeOver.mp (x.periodLattice.toAddSubgroup.nsmul_relIndex_mem
     (K := (x.form.riemannForm.dualSubmodule x.periodLattice).toAddSubgroup) hu)
+  set N := x.periodLattice.toAddSubgroup.relIndex
+    (x.form.riemannForm.dualSubmodule x.periodLattice).toAddSubgroup
   refine mem_latticeOver.mpr ⟨(N : E)⁻¹ • y, AddSubgroup.mem_top _, ?_⟩
   -- `N • Q (N⁻¹ y) = Q y = N • u`
-  refine smul_right_injective V (Nat.cast_ne_zero.mpr hN : (N : ℝ) ≠ 0) ?_
   have hNy : N • ((N : E)⁻¹ • y) = y := by
-    rw [← Nat.cast_smul_eq_nsmul E, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hN), one_smul]
-  beta_reduce
-  rw [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, ← map_nsmul, hNy, hy]
+    rw [← Nat.cast_smul_eq_nsmul E, smul_inv_smul₀ (Nat.cast_ne_zero.mpr hN)]
+  refine smul_right_injective V (Nat.cast_ne_zero.mpr hN : (N : ℝ) ≠ 0) ?_
+  simp only [Nat.cast_smul_eq_nsmul, ← map_nsmul, hNy, hy]
 
 variable (x) in
 /-- **The dual of the period lattice** `Λ_0` for the Riemann form of `B` is the lattice `Λ_T` over
@@ -364,9 +363,10 @@ theorem dualSubmodule_latticeOver_lagrangian :
   x.dualSubmodule_latticeOver D.mem_lagrangian_iff
 
 variable (x) in
-/-- `#T · Λ_T ⊆ Λ_0`: the index of `Λ_0` in `Λ_T` is the order of `T`. -/
-theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver D.dualTorsion) :
-    Nat.card D.dualTorsion • u ∈ x.periodLattice := by
+/-- `#S · Λ_S ⊆ Λ_0`: the index of `Λ_0` in `Λ_S` is the order of `S`. For `S = T` this is
+`#T · Λ_T ⊆ Λ_0`. -/
+theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver S) :
+    Nat.card S • u ∈ x.periodLattice := by
   rw [← AddSubgroup.relIndex_bot_left, ← x.relIndex_latticeOver]
   exact AddSubgroup.nsmul_relIndex_mem _ hu
 
