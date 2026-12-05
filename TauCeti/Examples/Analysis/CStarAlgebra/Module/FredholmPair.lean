@@ -52,9 +52,7 @@ theorem toAdjointable_e₁_mem_odd : toAdjointable e₁ ∈ grading.operatorGrad
   rw [grading, CStarModuleGrading.operatorGrading_ofSelfAdjointUnitary,
     StarGrading.mem_odd_ofSelfAdjointUnitary_iff]
   have h : gradingOp * e₁ = -(e₁ * gradingOp) := by
-    have h' := StarGrading.mem_odd.mp e₁_mem_odd
-    rw [grading_apply] at h'
-    rw [← neg_mul, ← h', mul_assoc _ gradingOp, gradingOp_mul_self, mul_one]
+    simpa [mul_assoc] using congr_arg (· * gradingOp) (StarGrading.mem_odd.mp e₁_mem_odd)
   simp only [gradingUnitary]
   rw [← map_mul, ← map_mul, ← map_neg, h]
 

@@ -137,8 +137,7 @@ def opposite : GradedFredholmPair γ E where
     rw [CStarModuleGrading.operatorGrading_neg]
     exact neg_mem P.op_mem_odd
   op_sub_star_mem := by
-    rw [star_neg, sub_neg_eq_add, neg_add_eq_sub, ← neg_sub]
-    exact neg_mem P.op_sub_star_mem
+    simpa [sub_eq_add_neg, add_comm] using neg_mem P.op_sub_star_mem
   op_mul_self_sub_one_mem := by
     rw [neg_mul_neg]
     exact P.op_mul_self_sub_one_mem
