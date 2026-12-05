@@ -71,15 +71,9 @@ theorem toAddSubgroup_unitLogLattice (Γ : Subgroup (𝓞 K)ˣ) :
     (unitLogLattice Γ).toAddSubgroup = Γ.toAddSubgroup.map (unitLogEmbedding K) :=
   (rfl)
 
-/-- The logarithmic image of a unit of `Γ` lies in the logarithmic lattice of `Γ`. -/
-theorem unitLogEmbedding_mem_unitLogLattice {Γ : Subgroup (𝓞 K)ˣ} {u : (𝓞 K)ˣ} (hu : u ∈ Γ) :
-    unitLogEmbedding K (Additive.ofMul u) ∈ unitLogLattice Γ :=
-  mem_unitLogLattice.2 ⟨u, hu, rfl⟩
-
 /-- The logarithmic lattice is monotone in the subgroup of units. -/
-theorem unitLogLattice_mono : Monotone (unitLogLattice (K := K)) := fun _ _ h _ hx ↦
-  let ⟨u, hu, hx⟩ := mem_unitLogLattice.1 hx
-  mem_unitLogLattice.2 ⟨u, h hu, hx⟩
+theorem unitLogLattice_mono : Monotone (unitLogLattice (K := K)) := fun _ _ h ↦
+  AddSubgroup.map_mono (Subgroup.toAddSubgroup.monotone h)
 
 variable (K) in
 /-- The logarithmic lattice of all units is the full unit lattice. -/

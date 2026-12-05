@@ -73,9 +73,6 @@ theorem mem_levelUnits {U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ} {u : (𝓞 
     u ∈ levelUnits U ↔ unitEmbedding (𝓞 K) K (Units.map (algebraMap (𝓞 K) K) u) ∈ U :=
   Iff.rfl
 
-/-- The units at level `U` grow with `U`. -/
-theorem levelUnits_mono : Monotone (levelUnits (K := K)) := fun _ _ h _ hu ↦ h hu
-
 variable (K) in
 /-- At the full level `Ôˣ` of everywhere-integral finite ideles, every unit of `𝓞 K` lies at
 level `Ôˣ`. -/
@@ -103,16 +100,12 @@ theorem map_levelUnits_eq_comap_unitEmbedding {U : Subgroup (FiniteAdeleRing (�
 ideles, then `Γ_U = 𝓞_Kˣ ∩ U` has finite index in `𝓞_Kˣ`. -/
 theorem finiteIndex_levelUnits {U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
     (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) : (levelUnits U).FiniteIndex := by
-  set f := (unitEmbedding (𝓞 K) K).comp (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K))
-  -- the units of `𝓞 K` land in `Ôˣ`, in which the open subgroup `U` has finite index
-  have hf : f.range ≤ integralUnits (𝓞 K) K := by
-    rintro _ ⟨u, rfl⟩
-    exact unitEmbedding_map_algebraMap_mem_integralUnits u
-  have hUf : U.relIndex f.range ≠ 0 :=
-    Subgroup.relIndex_ne_zero_trans
+  let f := (unitEmbedding (𝓞 K) K).comp (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K))
+  have h := Subgroup.relIndex_comap_ne_zero f
       (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU (isCompact_integralUnits (𝓞 K) K))
-      (Subgroup.relIndex_eq_one.2 hf ▸ one_ne_zero)
-  exact ⟨(Subgroup.index_comap U f).trans_ne hUf⟩
+  change (levelUnits U).relIndex (levelUnits (integralUnits (𝓞 K) K)) ≠ 0 at h
+  rw [levelUnits_integralUnits, Subgroup.relIndex_top_right] at h
+  exact ⟨h⟩
 
 /-- **Units at an open level form a full logarithmic lattice.** If `U` is an open subgroup of the
 finite ideles, then the weighted logarithms of the units at level `U` form a full lattice in the
