@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Sobolev.W1p.Truncation
 
 /-!
