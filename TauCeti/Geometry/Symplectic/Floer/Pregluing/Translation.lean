@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.Analysis.Fredholm.Parametric
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -19,8 +20,9 @@ trajectories of the datum `K = H_t dt` forming a trajectory broken once at a one
 `x`: `u` converges to `x` as `s → +∞` and `v` as `s → -∞`. The Floer differential counts such
 trajectories when they are regular of index one: the realizations `D_u` and `D_v` of the
 linearized operators, from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` for a finite exponent
-`1 ≤ q`, are onto with index one. The kernel of each is then the line spanned by its infinitesimal
-translation `∂s u` or `∂s v`
+`1 ≤ q`, are onto with index one. For nonstationary `C³` trajectories of period one in `t` with
+essentially bounded coefficients, whose translation jets lie in `L^q`, the kernel of each is then
+the line spanned by its infinitesimal translation `∂s u` or `∂s v`
 (`TauCeti.SymplecticForm.exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one`).
 
 The gluing theorem parametrizes the Floer cylinders near the pre-glued map
@@ -81,8 +83,7 @@ private theorem finrank_ker_floerSobolevOperator_eq_one {w : ℝ × ℝ → V}
     (hi : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).index = 1) :
     Module.finrank ℝ
       (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).ker = 1 :=
-  (finrank_ker_eq_iff_index_eq _ fun f ↦ ⟨Q f, by simpa using DFunLike.congr_fun hQ f⟩).2
-    (by exact_mod_cast hi)
+  (finrank_ker_eq_iff_index_eq _ (surjective_of_comp_eq_id hQ)).2 (by exact_mod_cast hi)
 
 /-- **The kernel along the pre-glued map of index-one trajectories is two-dimensional.** Under
 the hypotheses of
@@ -119,10 +120,10 @@ theorem eventually_finrank_ker_floerSobolevOperator_preglue_eq_two (ω : Symplec
   have hfv := finrank_ker_floerSobolevOperator_eq_one hQv hiv
   have : FiniteDimensional ℝ
       (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).ker :=
-    .of_finrank_pos (by rw [hfu]; exact one_pos)
+    .of_finrank_eq_succ hfu
   have : FiniteDimensional ℝ
       (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).ker :=
-    .of_finrank_pos (by rw [hfv]; exact one_pos)
+    .of_finrank_eq_succ hfv
   filter_upwards [ω.eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue hq
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv hQu hQv] with R ⟨_, hrank⟩
   rw [hrank, hfu, hfv]
@@ -148,33 +149,18 @@ private theorem exists_ne_zero_coprod_zero_apply_eq_zero (hq : q ≠ ∞)
           (W1p V q).subtypeL).coprod (0 : Unit →L[ℝ] Lp V q stripMeasure)) (ξ, ()) = 0 ∧
       FiniteDimensional ℝ ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) w).coprod (0 : Unit →L[ℝ] Lp V q stripMeasure)).ker := by
-  obtain ⟨ξ, hξ, hspan⟩ := exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one
-    ω hq hH hJ hw hper hF hM hj hne
-    (fun f ↦ ⟨Q f, by simpa using DFunLike.congr_fun hQ f⟩) hi
-  have hf := finrank_ker_floerSobolevOperator_eq_one hQ hi
+  obtain ⟨ξ, hξ0, hξ, hspan⟩ :=
+    exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one ω hq hH hJ hw hper hF hM hj
+      hne (surjective_of_comp_eq_id hQ) hi
   have : FiniteDimensional ℝ
       (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).ker :=
-    .of_finrank_pos (by rw [hf]; exact one_pos)
-  -- `ξ` spans the one-dimensional kernel, so it is nonzero and lies in it.
-  refine ⟨ξ, fun h ↦ ?_, hξ, ?_, finiteDimensional_ker_coprod _ _⟩
-  · rw [hspan, h, Submodule.span_singleton_eq_bot.2 rfl, finrank_bot] at hf
-    exact zero_ne_one hf
+    .of_finrank_eq_succ (finrank_ker_floerSobolevOperator_eq_one hQ hi)
+  -- `ξ` spans the one-dimensional kernel, so it lies in it.
+  refine ⟨ξ, hξ0, hξ, ?_, finiteDimensional_ker_coprod _ _⟩
   · have h : ξ ∈ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) w).ker := hspan ▸ Submodule.mem_span_singleton_self ξ
     rw [LinearMap.mem_ker, coe_coe, floerSobolevOperator_def] at h
     simpa using h
-
-omit [FiniteDimensional ℝ V] in
-/-- The glued stabilizer of the zero stabilizers vanishes, so the kernel of the stabilized operator
-lies over the kernel of the operator. -/
-private theorem fst_mem_ker_of_mem_ker_coprod_gluedStabilizer_zero
-    {D : W1p V q →L[ℝ] Lp V q stripMeasure} {R : ℝ} {y : W1p V q × (Unit × Unit)}
-    (hy : y ∈ (D.coprod (gluedStabilizer (0 : Unit →L[ℝ] Lp V q stripMeasure)
-      (0 : Unit →L[ℝ] Lp V q stripMeasure) R)).ker) : y.1 ∈ D.ker := by
-  rw [LinearMap.mem_ker, coe_coe, coprod_apply, StripSobolev.gluedStabilizer_zero, zero_apply,
-    add_zero] at hy
-  rw [LinearMap.mem_ker, coe_coe]
-  exact hy
 
 /-- **The glued translations span the kernel along the pre-glued map.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_finrank_ker_floerSobolevOperator_preglue_eq_two`, let `u` and
@@ -294,14 +280,14 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_pair (ω : Sy
   have hmem (k) : L k ∈ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
       (fun p ↦ H p.2) (preglue x u v R)).ker := by
     rw [hL]
-    exact fst_mem_ker_of_mem_ker_coprod_gluedStabilizer_zero (A'.projKerOfRightInverse Q' hQ'
-      (gluingKerMap hQ k : W1p V q × (Unit × Unit))).property
+    simpa [A', StripSobolev.gluedStabilizer_zero] using
+      (A'.projKerOfRightInverse Q' hQ' (gluingKerMap hQ k : W1p V q × (Unit × Unit))).property
   -- They span a plane in the two-dimensional kernel, hence all of it.
   have hrange := finrank_span_eq_card hli
   rw [Fintype.card_fin, Matrix.range_cons_cons_empty, hL, hL] at hrange
   have : FiniteDimensional ℝ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
       (fun p ↦ H p.2) (preglue x u v R)).ker :=
-    .of_finrank_pos (by rw [hrank]; exact two_pos)
+    .of_finrank_eq_succ hrank
   refine (Submodule.eq_of_le_of_finrank_eq ?_ (by rw [hrange, hrank])).symm
   rw [Submodule.span_le, Set.insert_subset_iff, Set.singleton_subset_iff, ← hL, ← hL]
   exact ⟨hmem _, hmem _⟩

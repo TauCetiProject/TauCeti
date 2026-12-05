@@ -124,6 +124,17 @@ theorem exists_mem_ker_floerSobolevOperator_valueL_eq (ω : SymplecticForm V) {H
     (floerJetCoeff_jet_fderiv_eq_zero ω hH
       (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) hJ hu hF) hξ
 
+omit [FiniteDimensional ℝ V] in
+/-- If the infinitesimal translation `∂s u` of a `C¹` map `u` of period one in `t` is nonzero
+somewhere, then it does not vanish almost everywhere on the strip `ℝ × [0, 1]`. -/
+private theorem not_fderiv_apply_ae_eq_zero {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+    (hper : ∀ s t, u (s, t + 1) = u (s, t)) (hne : ∃ z, fderiv ℝ u z (1, 0) ≠ 0) :
+    ¬(fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := fun hae ↦ by
+  obtain ⟨z, hz⟩ := hne
+  exact hz (congrFun (eq_zero_of_ae_eq_zero
+    ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) hae) z)
+
 /-- **The kernel of the linearized Floer operator along a nonstationary trajectory is
 nontrivial.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_valueL_eq`, if `∂s u` does not vanish
@@ -160,13 +171,9 @@ theorem ker_floerSobolevOperator_ne_bot (ω : SymplecticForm V) {H : ℝ → V �
   rw [hbot, Submodule.mem_bot] at hx
   rw [hx, map_zero] at hval
   -- The class of `∂s u` vanishes, so `∂s u` vanishes almost everywhere on the strip.
-  have hae : (fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := by
-    filter_upwards [hξ.coeFn_toLp, Lp.coeFn_zero V 2 stripMeasure] with z h₁ h₂
-    rw [← h₁, ← hval, h₂]
-  obtain ⟨z, hz⟩ := hne
-  refine hz (congrFun (eq_zero_of_ae_eq_zero
-    ((hu.continuous_fderiv (by norm_num)).clm_apply continuous_const) (fun s t ↦ ?_) hae) z)
-  rw [fderiv_add_snd_of_periodic_snd hper s t]
+  refine not_fderiv_apply_ae_eq_zero (hu.of_le (by norm_num)) hper hne ?_
+  filter_upwards [hξ.coeFn_toLp, Lp.coeFn_zero V 2 stripMeasure] with z h₁ h₂
+  rw [← h₁, ← hval, h₂]
 
 /-- **The infinitesimal translation in the kernel on `W^{1,q}`.** Let `u` be a `C³` Floer
 trajectory of `K = H_t dt`, for a `C²` Hamiltonian `H` and a `C¹` family `J_t(y)` of
@@ -176,7 +183,8 @@ essentially bounded. If the jet `(∂s u, ∂s² u, ∂t ∂s u)` of the infinit
 the realization `D_u : W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)`.
 
 For `q = 2` the semi-Fredholm estimate derives the hypothesis on the jet from square
-integrability of `∂s u` alone
+integrability of `∂s u`, for a compatible `J` and a trajectory converging uniformly to
+nondegenerate orbits at both ends
 (`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_valueL_eq`). For the exponents
 `q > 2` of the gluing theorem it holds, for instance, when `∂s u` and its first derivatives decay
 exponentially along both ends. -/
@@ -222,7 +230,7 @@ theorem exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one (ω : 
     (hsurj : Function.Surjective
       (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u))
     (hind : (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).index = 1) :
-    ∃ ξ : W1p V q, (ξ : Lp (V × V × V) q stripMeasure) =
+    ∃ ξ : W1p V q, ξ ≠ 0 ∧ (ξ : Lp (V × V × V) q stripMeasure) =
         hj.toLp (jet fun z ↦ fderiv ℝ u z (1, 0)) ∧
       (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker =
         ℝ ∙ ξ := by
@@ -232,27 +240,14 @@ theorem exists_ker_floerSobolevOperator_eq_span_singleton_of_index_eq_one (ω : 
   -- zero.
   have hξ0 : ξ ≠ 0 := by
     rintro rfl
-    have h0 : hj.toLp (jet fun z ↦ fderiv ℝ u z (1, 0)) = 0 := by
-      rw [← hval, ZeroMemClass.coe_zero]
-    have hjet : (jet fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := by
-      have h := hj.coeFn_toLp
-      rw [h0] at h
-      exact h.symm.trans (Lp.coeFn_zero _ _ _)
-    have hae : (fun z ↦ fderiv ℝ u z (1, 0)) =ᵐ[stripMeasure] 0 := by
-      filter_upwards [hjet] with z hz
-      simpa only [StripSobolev.jet_apply, Pi.zero_apply, Prod.fst_zero] using congrArg Prod.fst hz
-    obtain ⟨z, hz⟩ := hne
-    exact hz (congrFun (eq_zero_of_ae_eq_zero
-      ((hu.continuous_fderiv (by norm_num)).clm_apply continuous_const)
-      (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) hae) z)
+    refine not_fderiv_apply_ae_eq_zero (hu.of_le (by norm_num)) hper hne ?_
+    filter_upwards [hj.coeFn_toLp, Lp.coeFn_zero (V × V × V) q stripMeasure] with z h₁ h₂
+    rw [← hval, ZeroMemClass.coe_zero, h₂] at h₁
+    simpa only [StripSobolev.jet_apply, Pi.zero_apply, Prod.fst_zero] using
+      congrArg Prod.fst h₁.symm
   -- The kernel has dimension one, so the line through `ξ` is all of it.
-  have hfin := ((ContinuousLinearMap.finrank_ker_eq_iff_index_eq (n := 1) _ hsurj).2
-    (by exact_mod_cast hind))
-  have : FiniteDimensional ℝ
-      (ω.floerSobolevOperator q (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker :=
-    .of_finrank_pos (by rw [hfin]; exact one_pos)
-  refine ⟨ξ, hval, (Submodule.eq_of_le_of_finrank_eq
-    ((Submodule.span_singleton_le_iff_mem _ _).2 hξ) ?_).symm⟩
-  rw [finrank_span_singleton hξ0, hfin]
+  exact ⟨ξ, hξ0, hval, eq_span_singleton_of_mem_of_finrank_eq_one
+    ((ContinuousLinearMap.finrank_ker_eq_iff_index_eq (n := 1) _ hsurj).2
+      (by exact_mod_cast hind)) hξ hξ0⟩
 
 end TauCeti.SymplecticForm
