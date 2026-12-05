@@ -91,6 +91,21 @@ attribute [local instance] YoungTableau.decidablePredMemColSubgroup
 
 variable (K : Type*) [Field K] [CharZero K] (μ : YoungDiagram)
 
+/-- At `q = 1` the additive content of a positive integer `d` is `d`, which does not vanish in
+characteristic zero: this makes the seminormal representation at `q = 1` defined. -/
+theorem additiveContent_one_sq_ne_zero {d : ℕ} (hd : 0 < d) :
+    additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0 := by
+  simpa [additiveContent_one] using hd.ne'
+
+/-- The adjacent labels `i` and `i + 1` lie at the same level of `f` exactly when `f` takes the
+same value at `⟨i + 1, _⟩` and at `⟨i, _⟩`. -/
+private theorem mem_levelParabolicSet_iff_mk {n : ℕ} {α : Type*} {f : Fin n → α}
+    {i : Fin (n - 1)} :
+    i ∈ levelParabolicSet f ↔ f ⟨i + 1, by omega⟩ = f ⟨i, by omega⟩ := by
+  rw [mem_levelParabolicSet, show BraidGroup.strand i = ⟨i, by omega⟩ from
+    Fin.ext (BraidGroup.val_strand i), show BraidGroup.strandSucc i = ⟨i + 1, by omega⟩ from
+    Fin.ext (BraidGroup.val_strandSucc i), eq_comm]
+
 /-- **Young's seminormal form** of the symmetric group `Sₙ`, `n = μ.card`, over a field `K` of
 characteristic zero, on the functions on the standard Young tableaux of shape `μ`: Hoefsmit's
 seminormal representation of `H_n(1)` transported along
@@ -101,12 +116,12 @@ sends the vector `v_U` to `(1 / d) v_U` when `|d| = 1`, to `(1 / d) v_U + v_(s_i
 noncomputable def youngSeminormalRep :
     Representation K (Equiv.Perm (Fin μ.card)) (StandardYoungTableau μ → K) :=
   groupRepresentationEquiv (permCoxeterSystem μ.card) inv_one.symm
-    (seminormalRep 1 μ fun d hd _ => by simpa [additiveContent_one] using hd.ne')
+    (seminormalRep 1 μ (fun _ hd _ => additiveContent_one_sq_ne_zero K hd))
 
 /-- Young's seminormal form acts through the Hecke seminormal representation at `q = 1`. -/
 theorem youngSeminormalRep_apply (σ : Equiv.Perm (Fin μ.card)) :
     youngSeminormalRep K μ σ =
-      seminormalRep 1 μ (fun d hd _ => by simpa [additiveContent_one] using hd.ne')
+      seminormalRep 1 μ (fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
         (Tw 1 (permCoxeterSystem μ.card) σ) :=
   groupRepresentationEquiv_apply _ _ _ σ
 
@@ -121,6 +136,35 @@ theorem youngSeminormalRep_simple_single_of_abs_eq_one (i : Fin (μ.card - 1))
     Units.val_one, one_pow, inv_one, Units.val_one, one_mul, seminormalDiag_one_left]
   rcases abs_eq_abs.mp (h.trans abs_one.symm) with h' | h' <;> simp [h']
 
+/-- **Young's seminormal form above the row neighbours.** If the axial distance `d` of the labels
+`i` and `i + 1` in `U` is greater than `1`, the adjacent transposition `s_i` sends the vector of
+`U` to `(1 / d) v_U + v_(s_i U)`. -/
+theorem youngSeminormalRep_simple_single_of_one_lt (i : Fin (μ.card - 1))
+    (U : StandardYoungTableau μ) (h : 1 < axialDistance U.toTableau i (by omega)) :
+    youngSeminormalRep K μ ((permCoxeterSystem μ.card).simple i) (Pi.single U 1) =
+      (axialDistance U.toTableau i (by omega) : K)⁻¹ • Pi.single U 1 +
+        Pi.single (U.swap i (by omega) (h.trans_le (le_abs_self _)).ne') 1 := by
+  rw [youngSeminormalRep_apply, Tw_simple,
+    seminormalRep_T_single_of_abs_ne_one _ _ (h.trans_le (le_abs_self _)).ne',
+    seminormalOffDiag_of_lt_neg_one (neg_lt_neg h)]
+  simp
+
+/-- **Young's seminormal form below the column neighbours.** If the axial distance `d` of the
+labels `i` and `i + 1` in `U` is less than `-1`, the adjacent transposition `s_i` sends the vector
+of `U` to `(1 / d) v_U + (1 - 1 / d²) v_(s_i U)`. -/
+theorem youngSeminormalRep_simple_single_of_lt_neg_one (i : Fin (μ.card - 1))
+    (U : StandardYoungTableau μ) (h : axialDistance U.toTableau i (by omega) < -1) :
+    youngSeminormalRep K μ ((permCoxeterSystem μ.card).simple i) (Pi.single U 1) =
+      (axialDistance U.toTableau i (by omega) : K)⁻¹ • Pi.single U 1 +
+        (1 - ((axialDistance U.toTableau i (by omega) : K) ^ 2)⁻¹) •
+          Pi.single (U.swap i (by omega) ((lt_neg.mp h).trans_le (neg_le_abs _)).ne') 1 := by
+  rw [youngSeminormalRep_apply, Tw_simple,
+    seminormalRep_T_single_of_abs_ne_one _ _ ((lt_neg.mp h).trans_le (neg_le_abs _)).ne',
+    seminormalOffDiag_of_one_lt (lt_neg.mp h)]
+  simp only [Units.val_one, one_pow, inv_one, one_mul, seminormalDiag_one_left, Int.cast_neg]
+  congr 2
+  ring
+
 /-- **The Young subgroup fixes the row-reading vector.** The adjacent transpositions inside a row
 of the row-reading tableau `t^μ` fix its vector `v_(t^μ)`, and they generate the Young subgroup
 of the shape of `μ`. -/
@@ -132,11 +176,7 @@ theorem youngSubgroup_le_stabilizer_youngSeminormalRep :
     ← YoungDiagram.levelParabolicSet_rowIndex_rowSuperstandard, CoxeterSystem.parabolic_le_iff]
   intro i hi
   have h : axialDistance (StandardYoungTableau.rowSuperstandard μ).toTableau i (by omega) = 1 :=
-    (StandardYoungTableau.axialDistance_eq_one_iff _ _ _).mpr <| by
-      have hi' := mem_levelParabolicSet.mp hi
-      rwa [show BraidGroup.strand i = ⟨i, by omega⟩ from Fin.ext (BraidGroup.val_strand i),
-        show BraidGroup.strandSucc i = ⟨i + 1, by omega⟩ from
-          Fin.ext (BraidGroup.val_strandSucc i), eq_comm] at hi'
+    (StandardYoungTableau.axialDistance_eq_one_iff _ _ _).mpr (mem_levelParabolicSet_iff_mk.mp hi)
   rw [mem_stabilizer,
     youngSeminormalRep_simple_single_of_abs_eq_one K μ i _ (by rw [h, abs_one]), h, Int.cast_one,
     one_smul]
@@ -150,11 +190,8 @@ private theorem colSubgroup_le_stabilizer_charTwist_youngSeminormalRep :
   rw [← parabolic_levelParabolicSet_colIndex_colSuperstandard, CoxeterSystem.parabolic_le_iff]
   intro i hi
   have h : axialDistance (StandardYoungTableau.colSuperstandard μ).toTableau i (by omega) = -1 :=
-    (StandardYoungTableau.axialDistance_eq_neg_one_iff _ _ _).mpr <| by
-      have hi' := mem_levelParabolicSet.mp hi
-      rwa [show BraidGroup.strand i = ⟨i, by omega⟩ from Fin.ext (BraidGroup.val_strand i),
-        show BraidGroup.strandSucc i = ⟨i + 1, by omega⟩ from
-          Fin.ext (BraidGroup.val_strandSucc i), eq_comm] at hi'
+    (StandardYoungTableau.axialDistance_eq_neg_one_iff _ _ _).mpr
+      (mem_levelParabolicSet_iff_mk.mp hi)
   rw [mem_stabilizer, charTwist_apply_apply,
     youngSeminormalRep_simple_single_of_abs_eq_one K μ i _ (by rw [h, abs_neg, abs_one]), h,
     coe_signLinearCharacter_apply, permCoxeterSystem_simple, BraidGroup.transposition_eq_swap,
@@ -197,8 +234,7 @@ instance isIrreducible_youngSeminormalRep : (youngSeminormalRep K μ).IsIrreduci
   have : Nonempty (StandardYoungTableau μ) := ⟨StandardYoungTableau.rowSuperstandard μ⟩
   refine isIrreducible_of_asAlgebraHom_surjective _ fun f => ?_
   obtain ⟨x, rfl⟩ :=
-    seminormalRep_surjective (q := (1 : Kˣ))
-      (fun d hd _ => by simpa [additiveContent_one] using hd.ne') f
+    seminormalRep_surjective (q := (1 : Kˣ)) (fun _ hd _ => additiveContent_one_sq_ne_zero K hd) f
   exact ⟨groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm x, by
     rw [youngSeminormalRep, asAlgebraHom_groupRepresentationEquiv, AlgEquiv.symm_apply_apply]⟩
 

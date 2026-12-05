@@ -221,6 +221,7 @@ theorem groupRepresentationEquiv_symm_apply_T {V : Type*} [AddCommMonoid V] [Mod
 
 /-- The group-algebra action of `TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv` applied to a
 Hecke module `φ` is `φ` transported along `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`. -/
+@[simp]
 theorem asAlgebraHom_groupRepresentationEquiv {V : Type*} [AddCommMonoid V] [Module R V]
     (hq : q = q⁻¹) (φ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V) (a : MonoidAlgebra R W) :
     (groupRepresentationEquiv cs hq φ).asAlgebraHom a = φ ((groupAlgebraEquiv cs hq).symm a) := by
