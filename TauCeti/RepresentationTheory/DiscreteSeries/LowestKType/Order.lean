@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
-import Mathlib.Data.Int.Interval
+import Mathlib.Data.Rat.Floor
+import TauCeti.Data.Int.Interval
 
 /-!
 # Order preservation and `K`-dominance for `paramAddRho` and `lowestKType`
@@ -30,23 +31,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-/-- For an injective `l : n → ℤ` whose values all have the same parity, at most `(l a - l b) / 2`
-indices have `l`-values in `[l b, l a)`. -/
-private theorem two_mul_card_filter_Ico_le {n : Type*} [Fintype n] {l : n → ℤ}
-    (hl : Function.Injective l) (hpar : ∀ a b, Even (l a - l b)) {a b : n} (hab : l b ≤ l a) :
-    2 * ((univ.filter fun c ↦ l b ≤ l c ∧ l c < l a).card : ℤ) ≤ l a - l b := by
-  classical
-  -- Each index `c` in the range and each `i < 2` give the value `l c + i` in `[l b, l a)`;
-  -- distinct pairs give distinct values because the `l c` are distinct and of the same parity.
-  have hinj : ((univ.filter fun c ↦ l b ≤ l c ∧ l c < l a) ×ˢ (univ : Finset (Fin 2))).card ≤
-      (Finset.Ico (l b) (l a)).card :=
-    card_le_card_of_injOn (fun x ↦ l x.1 + x.2)
-      (fun x hx ↦ by obtain ⟨_, _⟩ := hpar a x.1; simp_all; omega)
-      (fun x _ y _ hxy ↦ by
-        dsimp only at hxy; obtain ⟨_, _⟩ := hpar x.1 y.1
-        exact Prod.ext (hl (by omega)) (Fin.ext (by omega)))
-  simp only [card_product, card_univ, Fintype.card_fin, Int.card_Ico] at hinj; omega
 
 /-- `paramAddRho l` strictly preserves the order of `l` for every `l : n → ℤ`. -/
 theorem paramAddRho_lt_iff {n : Type*} [Fintype n] (l : n → ℤ) (i j : n) :
@@ -86,7 +70,22 @@ theorem isKDominant_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s :
       grind [hl.eq_iff]
     rw [h1, card_insert_of_notMem (by simp [B]), card_erase_of_mem (by simp [B, hab]),
       Nat.sub_add_cancel (card_pos.mpr ⟨b, by simp [B, hab]⟩)]
-  have h2B : 2 * (B.card : ℤ) ≤ l a - l b := two_mul_card_filter_Ico_le hl hpar hab.le
+  -- Same-parity `l`-values in `[l b, l a)` are at least `2` apart and lie in `[l b, l a - 2]`.
+  have h2B : 2 * (B.card : ℤ) ≤ l a - l b := by
+    have hq := Finset.cast_card_le_div_add_one_of_le_sub (K := ℚ) (B.image l) (A := 2)
+      (D := ((l a - l b - 2 : ℤ) : ℚ)) (by norm_num)
+      (by exact_mod_cast (by omega : -2 ≤ l a - l b - 2))
+      (fun m hm n hn hmn ↦ by
+        rcases mem_image.mp hm with ⟨c₁, _, rfl⟩; rcases mem_image.mp hn with ⟨c₂, _, rfl⟩
+        obtain ⟨_, _⟩ := hpar c₂ c₁; exact_mod_cast (by omega : (2 : ℤ) ≤ l c₂ - l c₁))
+      (fun m hm n hn _ ↦ by
+        rcases mem_image.mp hm with ⟨c₁, hc₁, rfl⟩; rcases mem_image.mp hn with ⟨c₂, hc₂, rfl⟩
+        obtain ⟨_, _⟩ := hpar a c₂; simp only [B, mem_filter, mem_univ, true_and] at hc₁ hc₂
+        exact_mod_cast (by omega : l c₂ - l c₁ ≤ l a - l b - 2))
+    rw [card_image_of_injective _ hl] at hq
+    have hq' : ((2 * (B.card : ℤ) : ℤ) : ℚ) ≤ ((l a - l b : ℤ) : ℚ) := by
+      push_cast at hq ⊢; linarith
+    exact_mod_cast hq'
   have htop : twoRhoOn l (fun _ _ ↦ True) a - twoRhoOn l (fun _ _ ↦ True) b =
       (B.card : ℤ) + B'.card := by
     simpa [B, B'] using twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le
