@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
+public import TauCeti.CategoryTheory.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.RingTheory.Semisimple.Regular
 
@@ -50,6 +51,8 @@ and its indecomposable summands, having local endomorphism rings, are simple.
 * `TauCeti.isFiniteSemisimpleCategory_abelianOfIsSemisimpleRingEnd`: Jannsen's criterion.
 * `TauCeti.isFiniteSemisimpleCategory_iff_isSemisimpleRing_end`: an abelian category is finite
   semisimple if and only if its endomorphism rings are semisimple.
+* `TauCeti.isVonNeumannRegularCategory_of_splitMonoCategory`: an abelian category in which
+  monomorphisms split is von Neumann regular, so its radical vanishes.
 
 ## References
 
@@ -210,6 +213,12 @@ theorem exists_comp_comp_eq_self_of_splitMonoCategory [SplitMonoCategory C] {X Y
   refine ⟨retraction (Abelian.image.ι f) ≫ inv (Abelian.coimageImageComparison f) ≫ s, ?_⟩
   rw [Category.assoc, Category.assoc, ← Category.assoc f (retraction _), ← hf]
   simp [s, Preadditive.sub_comp]
+
+/-- **An abelian category in which monomorphisms split is von Neumann regular**, for instance a
+finite semisimple category such as finite-dimensional vector spaces. -/
+instance (priority := 100) isVonNeumannRegularCategory_of_splitMonoCategory [SplitMonoCategory C] :
+    IsVonNeumannRegularCategory C :=
+  ⟨fun _ _ f ↦ exists_comp_comp_eq_self_of_splitMonoCategory f⟩
 
 /-- **An abelian category with semisimple endomorphism rings is finite semisimple.** -/
 theorem IsFiniteSemisimpleCategory.of_isSemisimpleRing_end [∀ X : C, IsSemisimpleRing (End X)] :
