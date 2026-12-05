@@ -12,6 +12,7 @@ import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
@@ -82,36 +83,9 @@ namespace Subrepresentation
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V] {ρ : Representation k G V} (σ : Subrepresentation ρ)
-
-/-- The quotient projection, as an intertwining map from a representation onto its
-quotient by a subrepresentation. -/
-def quotientMkIntertwiningMap : Representation.IntertwiningMap ρ σ.quotient :=
-  LinearMap.intertwiningMap_of_isIntertwiningMap ρ σ.quotient (Submodule.mkQ σ.toSubmodule)
-    (fun g v ↦ (Subrepresentation.quotient_apply_mk σ g v).symm)
-
-omit [FiniteDimensional k V] in
-/-- The quotient intertwining map sends an element to its class in the quotient. -/
-@[simp]
-theorem quotientMkIntertwiningMap_apply (v : V) :
-    σ.quotientMkIntertwiningMap v = Submodule.Quotient.mk v := by
-  simp [quotientMkIntertwiningMap, LinearMap.toIntertwiningMap, Submodule.mkQ]
-
-end Subrepresentation
-
-namespace Subrepresentation
-
-variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-  [FiniteDimensional k V] {ρ : Representation k G V} (σ : Subrepresentation ρ)
   [IsNoetherian (MonoidAlgebra k G) ρ.asModule]
   [IsArtinian (MonoidAlgebra k G) ρ.asModule]
   {S : Type*} [AddCommGroup S] [Module (MonoidAlgebra k G) S]
-
-/-- The Jordan–Hölder multiplicity of the module carried by a subrepresentation is the
-multiplicity of the associated submodule. -/
-theorem jordanHolderMultiplicity_toRepresentation :
-    TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.toRepresentation.asModule S =
-      TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.asSubmodule S :=
-  TauCeti.jordanHolderMultiplicity_eq_of_linearEquiv σ.asModuleEquivAsSubmodule S
 
 /-- The Jordan–Hölder multiplicity of `ρ.asModule` is the sum of the multiplicities of the
 module carried by a subrepresentation and of the module carried by the quotient
@@ -119,28 +93,11 @@ representation. -/
 theorem jordanHolderMultiplicity_eq_add_toRepresentation_quotient :
     TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) ρ.asModule S =
       TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.toRepresentation.asModule S +
-        TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.quotient.asModule S := by
-  have hker : LinearMap.ker (Representation.IntertwiningMap.equivLinearMapAsModule ρ
-      σ.quotient σ.quotientMkIntertwiningMap) = σ.asSubmodule := by
-    ext x
-    -- The transported quotient projection sends `x` to its class in `V ⧸ σ.toSubmodule`,
-    -- by the definition of the intertwining-map transport; restate the goal in that form.
-    change (Submodule.Quotient.mk (x : V) : V ⧸ σ.toSubmodule) = 0 ↔ x ∈ σ.asSubmodule
-    exact Submodule.Quotient.mk_eq_zero σ.toSubmodule
-  have hsurj : Function.Surjective (Representation.IntertwiningMap.equivLinearMapAsModule ρ
-      σ.quotient σ.quotientMkIntertwiningMap) := by
-    intro y
-    induction y using Submodule.Quotient.induction_on with
-    | H v =>
-      exact ⟨v, rfl⟩
-  have hex := TauCeti.jordanHolderMultiplicity_eq_add_of_exact
-    (Submodule.subtype σ.asSubmodule)
-    (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ.quotient
-      σ.quotientMkIntertwiningMap)
-    (Submodule.injective_subtype σ.asSubmodule) hsurj
-    (LinearMap.exact_iff.mpr (by rw [hker, Submodule.range_subtype]))
-    (S := S)
-  rwa [← Subrepresentation.jordanHolderMultiplicity_toRepresentation σ] at hex
+        TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.quotient.asModule S :=
+  TauCeti.jordanHolderMultiplicity_eq_add_of_exact
+    (Representation.IntertwiningMap.equivLinearMapAsModule σ.toRepresentation ρ σ.subtype)
+    (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ.quotient σ.mkQ)
+    σ.subtype_injective σ.mkQ_surjective σ.exact_subtype_mkQ (S := S)
 
 omit [IsNoetherian (MonoidAlgebra k G) ρ.asModule] [IsArtinian (MonoidAlgebra k G) ρ.asModule] in
 /-- If the submodule carried by a subrepresentation is nonzero, the underlying space of the
@@ -148,12 +105,19 @@ subrepresentation has positive finite rank. -/
 theorem finrank_toSubmodule_pos
     (hbot : (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule) < σ.asSubmodule) :
     0 < Module.finrank k σ.toSubmodule := by
-  obtain ⟨x, hxU, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (ne_bot_of_gt hbot)
-  rw [Nat.pos_iff_ne_zero, Ne, Module.finrank_zero_iff]
-  intro hsub
-  have hx' : (x : V) ∈ σ.toSubmodule := Subrepresentation.mem_asSubmodule_iff.mp hxU
-  exact hx0 (Subtype.ext_iff.mp
-    (@Subsingleton.elim _ hsub ⟨(x : V), hx'⟩ 0))
+  have hσ : (⊥ : Subrepresentation ρ) < σ := by
+    have h : Subrepresentation.subrepresentationSubmoduleOrderIso (⊥ : Subrepresentation ρ) <
+        Subrepresentation.subrepresentationSubmoduleOrderIso σ := by
+      rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply,
+        Subrepresentation.subrepresentationSubmoduleOrderIso_apply]
+      exact hbot
+    exact (Subrepresentation.subrepresentationSubmoduleOrderIso (ρ := ρ)).lt_iff_lt.mp h
+  have hne : σ.toSubmodule ≠ ⊥ := by
+    have hlt : (⊥ : Submodule k V) < σ.toSubmodule := by
+      have h := (Subrepresentation.toSubmodule_lt_toSubmodule (ρ₁ := ⊥) (ρ₂ := σ)).mpr hσ
+      rwa [Subrepresentation.toSubmodule_bot] at h
+    exact hlt.ne'
+  exact Submodule.one_le_finrank_iff.mpr hne
 
 omit [FiniteDimensional k V] [IsNoetherian (MonoidAlgebra k G) ρ.asModule]
   [IsArtinian (MonoidAlgebra k G) ρ.asModule] in
@@ -161,36 +125,15 @@ omit [FiniteDimensional k V] [IsNoetherian (MonoidAlgebra k G) ρ.asModule]
 the underlying submodule of the ambient space. -/
 theorem toSubmodule_lt_top
     (htop : σ.asSubmodule < ⊤) : σ.toSubmodule < ⊤ := by
-  refine lt_of_le_of_ne le_top (fun htop' ↦ ?_)
-  apply htop.ne
-  ext z
-  constructor
-  · intro _
-    exact Submodule.mem_top
-  · intro _
-    -- Membership in `σ.asSubmodule` is, by its definition, membership of `z` in
-    -- `σ.toSubmodule`; restate the goal in that form.
-    change (z : V) ∈ σ.toSubmodule
-    rw [htop']
-    trivial
-
-omit [IsNoetherian (MonoidAlgebra k G) ρ.asModule] [IsArtinian (MonoidAlgebra k G) ρ.asModule] in
-/-- The Brauer character of a representation is the sum of the Brauer character of the
-representation on a subrepresentation and the Brauer character of the quotient
-representation. -/
-theorem brauerCharacter_eq_toRepresentation_add_quotient
-    {L : Type*} [CommRing L] {m : ℕ} [NeZero m] (p : ℕ)
-    (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (g : G) :
-    ρ.brauerCharacter p τ g =
-      σ.toRepresentation.brauerCharacter p τ g + σ.quotient.brauerCharacter p τ g := by
-  -- The subrepresentation of `ρ` on `σ.toSubmodule` is `σ.toRepresentation`, and the
-  -- quotient of `ρ` by it is `σ.quotient`, by the definitions of the two constructions.
-  have h1 : ρ.subrepresentation σ.toSubmodule (fun g' _ hw ↦
-      σ.apply_mem_toSubmodule g' hw) = σ.toRepresentation := rfl
-  have h2 : ρ.quotient σ.toSubmodule (fun g' _ hw ↦
-      σ.apply_mem_toSubmodule g' hw) = σ.quotient := rfl
-  rw [← h1, ← h2]
-  exact _root_.Representation.brauerCharacter_eq_subrepresentation_add_quotient p τ ρ _ _ g
+  have hσ : σ < (⊤ : Subrepresentation ρ) := by
+    have h : Subrepresentation.subrepresentationSubmoduleOrderIso σ <
+        Subrepresentation.subrepresentationSubmoduleOrderIso (⊤ : Subrepresentation ρ) := by
+      rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply,
+        Subrepresentation.subrepresentationSubmoduleOrderIso_apply]
+      exact htop
+    exact (Subrepresentation.subrepresentationSubmoduleOrderIso (ρ := ρ)).lt_iff_lt.mp h
+  have h := (Subrepresentation.toSubmodule_lt_toSubmodule (ρ₁ := σ) (ρ₂ := ⊤)).mpr hσ
+  rwa [Subrepresentation.toSubmodule_top] at h
 
 end Subrepresentation
 
@@ -225,8 +168,9 @@ private theorem brauerCharacter_eq_sum_of_subsingleton [hsubV : Subsingleton V]
     simp [TauCeti.jordanHolderMultiplicity_eq_zero_of_subsingleton]
   rw [hsum0]
   by_cases hg : p.Coprime (orderOf g)
-  · rw [Representation.brauerCharacter_of_coprime p τ ρ hg, hρ]
-    simp [LinearMap.charpoly_zero, h0]
+  · rw [Representation.brauerCharacter_of_coprime p τ ρ hg, hρ, LinearMap.charpoly_zero, h0,
+      pow_zero, Polynomial.roots_one]
+    simp
   · exact Representation.brauerCharacter_of_not_coprime p τ ρ hg
 
 omit [Finite G] [∀ (i : I), (σ i).IsIrreducible] in
@@ -273,21 +217,12 @@ private theorem compositionSeries_length_ne_zero_of_not_subsingleton
     (hbot : RelSeries.head s = ⊥) (htop : RelSeries.last s = ⊤) : s.length ≠ 0 := by
   intro h
   apply hsub
-  have hbot' : s 0 = ⊥ := s.apply_zero.trans hbot
-  have htop' : s (Fin.last s.length) = ⊤ := s.apply_last.trans htop
-  have h01 : (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule) = ⊤ := by
-    rw [← hbot', ← htop']
-    congr 1
-    ext
-    simp [h]
-  exact ⟨fun x y ↦ by
-    have hx : ρ.asModuleEquiv.symm x ∈ (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule) :=
-      h01.symm ▸ Submodule.mem_top
-    have hy : ρ.asModuleEquiv.symm y ∈ (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule) :=
-      h01.symm ▸ Submodule.mem_top
-    rw [Submodule.mem_bot] at hx hy
-    have hxy : ρ.asModuleEquiv.symm x = ρ.asModuleEquiv.symm y := by rw [hx, hy]
-    exact ρ.asModuleEquiv.symm.injective hxy⟩
+  have hlen : Module.length (MonoidAlgebra k G) ρ.asModule = 0 := by
+    rw [← Module.length_compositionSeries s hbot htop]
+    exact_mod_cast h
+  have hsub' : Subsingleton ρ.asModule :=
+    (Module.length_eq_zero_iff (R := MonoidAlgebra k G) (M := ρ.asModule)).mp hlen
+  exact ⟨fun x y ↦ ρ.asModuleEquiv.injective (hsub'.elim _ _)⟩
 
 omit [Finite G] [FiniteDimensional k V] in
 /-- A composition series of `ρ.asModule` does not have length one when `ρ.asModule` is not
@@ -298,16 +233,10 @@ private theorem compositionSeries_length_ne_one_of_not_isSimpleModule
     (hbot : RelSeries.head s = ⊥) (htop : RelSeries.last s = ⊤) : s.length ≠ 1 := by
   intro h
   apply hsimple
-  have hbot' : s 0 = ⊥ := s.apply_zero.trans hbot
-  have htop' : s (Fin.last s.length) = ⊤ := s.apply_last.trans htop
-  have h0 : s (⟨0, by omega⟩ : Fin s.length).castSucc = ⊥ := by
-    rw [← hbot']
-    exact congrArg s (Fin.ext (by simp))
-  have h1 : s (⟨0, by omega⟩ : Fin s.length).succ = ⊤ := by
-    rw [← htop']
-    exact congrArg s (Fin.ext (by simp [h]))
-  obtain ⟨e⟩ := TauCeti.nonempty_linearEquiv_subquotient_of_eq_bot_of_eq_top h0 h1
-  exact e.isSimpleModule_iff.mp inferInstance
+  have hlen : Module.length (MonoidAlgebra k G) ρ.asModule = 1 := by
+    rw [← Module.length_compositionSeries s hbot htop]
+    exact_mod_cast h
+  exact (Module.length_eq_one_iff (R := MonoidAlgebra k G) (M := ρ.asModule)).mp hlen
 
 omit [Finite G] [FiniteDimensional k V] in
 /-- The penultimate term of a composition series of `ρ.asModule` of length at least two is
@@ -317,19 +246,19 @@ private theorem compositionSeries_penultimate
     (hbot : RelSeries.head s = ⊥) (htop : RelSeries.last s = ⊤)
     (hlen : s.length ≠ 0) (hlen1 : s.length ≠ 1) :
     ∃ U : Submodule (MonoidAlgebra k G) ρ.asModule, ⊥ < U ∧ U < ⊤ := by
-  -- The two index comparisons below are the strict-monotonicity inputs at the endpoints
-  -- of the series: `0 < length - 1` and `length - 1 < length` as elements of `Fin (length + 1)`.
-  refine ⟨s ⟨s.length - 1, by omega⟩, ?_, ?_⟩
-  · have hlt := s.strictMono (show (0 : Fin (s.length + 1)) <
+  refine ⟨s.eraseLast.last, ?_, ?_⟩
+  · have h1 : s.eraseLast.last = s ⟨s.length - 1, by omega⟩ := by
+      rw [RelSeries.last_eraseLast]
+      exact congrArg s (Fin.ext Nat.pred_eq_sub_one)
+    rw [h1]
+    have hlt := s.strictMono (show (0 : Fin (s.length + 1)) <
         ⟨s.length - 1, by omega⟩ from by
       simp only [Fin.lt_def, Fin.val_zero]
       omega)
     rwa [RelSeries.apply_zero, hbot] at hlt
-  · have hlt := s.strictMono (show (⟨s.length - 1, by omega⟩ : Fin (s.length + 1)) <
-        Fin.last s.length from by
-      simp only [Fin.lt_def, Fin.val_last]
-      omega)
-    rwa [RelSeries.apply_last, htop] at hlt
+  · have hlt := CompositionSeries.lt_last_of_mem_eraseLast (s := s)
+      (by omega : 0 < s.length) (⟨Fin.last _, rfl⟩ : s.eraseLast.last ∈ s.eraseLast)
+    rwa [htop] at hlt
 
 omit [Finite G] [∀ (i : I), (σ i).IsIrreducible] in
 /-- The expansion holds in the remaining case of the induction: `ρ.asModule` is neither a
@@ -359,7 +288,8 @@ private theorem brauerCharacter_eq_sum_of_compositionSeries (n : ℕ) (g : G)
   have hchar : ρ.brauerCharacter p τ g =
       σ'.toRepresentation.brauerCharacter p τ g +
         σ'.quotient.brauerCharacter p τ g :=
-    Subrepresentation.brauerCharacter_eq_toRepresentation_add_quotient (σ := σ') p τ g
+    _root_.Representation.brauerCharacter_eq_subrepresentation_add_quotient p τ ρ
+      σ'.toSubmodule (fun x _ hv ↦ σ'.apply_mem_toSubmodule x hv) g
   have hsumV := Submodule.finrank_quotient_add_finrank σ'.toSubmodule
   have hbotA : (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule) < σ'.asSubmodule := by
     rw [hasSub]; exact hbotlt
@@ -369,9 +299,8 @@ private theorem brauerCharacter_eq_sum_of_compositionSeries (n : ℕ) (g : G)
     Subrepresentation.finrank_toSubmodule_pos σ' hbotA
   have hUltσ : σ'.toSubmodule < ⊤ := Subrepresentation.toSubmodule_lt_top σ' htopA
   have hpos_quot : 0 < Module.finrank k (V ⧸ σ'.toSubmodule) := by
-    have hlt' : Module.finrank k σ'.toSubmodule < Module.finrank k V := by
-      have h2 := Submodule.finrank_lt_finrank_of_lt hUltσ
-      rwa [Submodule.topEquiv.finrank_eq] at h2
+    have hlt' : Module.finrank k σ'.toSubmodule < Module.finrank k V :=
+      Submodule.finrank_lt (lt_top_iff_ne_top.mp hUltσ)
     omega
   have hfin_sub : Module.finrank k σ'.toRepresentation.asModule ≤ n := by
     have h3 : Module.finrank k σ'.toRepresentation.asModule =
@@ -464,15 +393,6 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP 
   [∀ i, IsScalarTower k (MonoidAlgebra k G) ↥(S i).obj]
   [∀ i, FiniteDimensional k ↥(P i).obj] [∀ i, FiniteDimensional k ↥(S i).obj]
 
-/-- The representation of `G` on a finite projective `k[G]`-module, through the
-identification of `k[G]`-modules with representations. -/
-noncomputable def projectiveRep (i : I) : _root_.Representation k G ↥(P i).obj :=
-  _root_.Representation.ofModule' ↥(P i).obj
-
-/-- The representation of `G` on a simple `k[G]`-module. -/
-noncomputable def simpleModuleRep (i : I) : _root_.Representation k G ↥(S i).obj :=
-  _root_.Representation.ofModule' ↥(S i).obj
-
 /-- **The projective character `Φ`.** The projective character of the finite projective
 `k[G]`-module `P i` is its Brauer character: the function `G → L` recording the eigenvalue
 data of the group elements, through the fixed identification `τ` of the prime-to-`p` roots of
@@ -482,13 +402,14 @@ divides `m`, it is the restriction to the `p`-regular elements of the ordinary c
 any lift of `P i` to a `p`-modular system; for inadmissible `m` the eigenvalues outside the
 `m`-th roots of unity are truncated by the lift along `τ`. -/
 noncomputable def projectiveCharacter (i : I) : G → L :=
-  (projectiveRep P i).brauerCharacter p τ
+  (_root_.Representation.ofModule' (k := k) (G := G) ↥(P i).obj).brauerCharacter p τ
 
 omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
   [IsArtinianRing (MonoidAlgebra k G)] in
 /-- The projective character is the Brauer character of the projective module. -/
 theorem projectiveCharacter_def (i : I) :
-    projectiveCharacter (p := p) τ P i = (projectiveRep P i).brauerCharacter p τ := by
+    projectiveCharacter (p := p) τ P i =
+      (_root_.Representation.ofModule' (k := k) (G := G) ↥(P i).obj).brauerCharacter p τ := by
   simp [projectiveCharacter]
 
 omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
@@ -541,8 +462,11 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
     (hSexhaustive : IsExhaustiveSimpleFamily S) (j : I) (g : G) :
     projectiveCharacter (p := p) τ P j g =
       ∑ i, (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j : L) *
-        (simpleModuleRep S i).brauerCharacter p τ g := by
-  have hpair : Pairwise fun i j ↦ IsEmpty ((simpleModuleRep S i).Equiv (simpleModuleRep S j)) := by
+        (_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(S i).obj).brauerCharacter p τ g := by
+  have hpair : Pairwise fun i j ↦ IsEmpty ((_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(S i).obj).Equiv (_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(S j).obj)) := by
     intro i j hij
     exact ⟨fun φ ↦ (hSnoniso hij).elim
       ((TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm.trans
@@ -550,7 +474,8 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
           (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S j).obj)))⟩
   have hcomp : ∀ (W' : Type u) [AddCommGroup W'] [Module k W'] [FiniteDimensional k W']
       (τ' : _root_.Representation k G W'), τ'.IsIrreducible →
-        ∃ i, Nonempty (τ'.Equiv (simpleModuleRep S i)) := by
+        ∃ i, Nonempty (τ'.Equiv (_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(S i).obj)) := by
     intro W' _ _ _ τ' hτ'
     have hsimple : IsSimpleModule (MonoidAlgebra k G) τ'.asModule :=
       (_root_.Representation.irreducible_iff_isSimpleModule_asModule τ').mp hτ'
@@ -560,7 +485,9 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
     exact ⟨i, ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
       (e.trans (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm)⟩⟩
   have hterm : ∀ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G)
-      (projectiveRep P j).asModule (simpleModuleRep S i).asModule : ℤ) =
+      (_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(P j).obj).asModule (_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(S i).obj).asModule : ℤ) =
       TauCeti.cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
     intro i
     rw [TauCeti.cartanMatrix_apply]
@@ -569,10 +496,13 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
       (TauCeti.jordanHolderMultiplicity_congr (R := MonoidAlgebra k G) (M := ↥(P j).obj)
         (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj))
   have key := _root_.Representation.brauerCharacter_eq_sum_jordanHolderMultiplicity
-    p τ hpair hcomp g (ρ := projectiveRep P j) (σ := simpleModuleRep S)
+    p τ hpair hcomp g
+    (ρ := _root_.Representation.ofModule' (k := k) (G := G) ↥(P j).obj)
+    (σ := fun i ↦ _root_.Representation.ofModule' (k := k) (G := G) ↥(S i).obj)
   -- Unfold `projectiveCharacter` (by `projectiveCharacter_def`) to the Brauer character
-  -- of `projectiveRep P j`, the form in which the expansion applies.
-  change (projectiveRep P j).brauerCharacter p τ g = _
+  -- of the representation on `↥(P j).obj`, the form in which the expansion applies.
+  change (_root_.Representation.ofModule' (k := k) (G := G)
+          ↥(P j).obj).brauerCharacter p τ g = _
   rw [key]
   apply Finset.sum_congr rfl
   intro i _
