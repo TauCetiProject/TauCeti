@@ -47,12 +47,12 @@ determinant `1` and satisfies every hypothesis.
 
 ## Main results
 
-* `Matrix.valuation_det_eq_prod_diag'`: column form. If `v (M i j) ≤ v (M j j)` for `i < j` and
-  `v (M i j) < v (M j j)` for `j < i`, then `v M.det = ∏ j, v (M j j)`.
-* `Matrix.valuation_det_eq_prod_diag`: the row form, with strict inequality to the right of
-  the diagonal.
-* `Matrix.det_ne_zero_of_valuation'`, `Matrix.det_ne_zero_of_valuation`: in the column and row
-  forms, nonzero diagonal valuations give a nonzero determinant.
+* `Matrix.valuation_det_eq_prod_diag_of_col`: column form. If `v (M i j) ≤ v (M j j)` for
+  `i < j` and `v (M i j) < v (M j j)` for `j < i`, then `v M.det = ∏ j, v (M j j)`.
+* `Matrix.valuation_det_eq_prod_diag_of_row`: the row form, with strict inequality to the right
+  of the diagonal.
+* `Matrix.det_ne_zero_of_valuation_col`, `Matrix.det_ne_zero_of_valuation_row`: in the column
+  and row forms, nonzero diagonal valuations give a nonzero determinant.
 * `Matrix.padicValuation_det_eq_prod_diag`, `Matrix.det_ne_zero_of_padicValRat`,
   `Matrix.padicValRat_det_eq_sum_diag`: the `p`-adic criterion for rational matrices, and the
   valuation of the determinant.
@@ -76,7 +76,7 @@ variable {R Γ₀ n : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀]
 each column has valuation at least that of every entry above it, and strictly larger than that of
 every entry below it, then the valuation of the determinant is the product of the diagonal
 valuations. -/
-theorem valuation_det_eq_prod_diag' (M : Matrix n n R) (v : Valuation R Γ₀)
+theorem valuation_det_eq_prod_diag_of_col (M : Matrix n n R) (v : Valuation R Γ₀)
     (hle : ∀ i j, i < j → v (M i j) ≤ v (M j j)) (hlt : ∀ i j, j < i → v (M i j) < v (M j j)) :
     v M.det = ∏ j, v (M j j) := by
   have hcol (i j : n) : v (M i j) ≤ v (M j j) := by
@@ -105,32 +105,32 @@ theorem valuation_det_eq_prod_diag' (M : Matrix n n R) (v : Valuation R Γ₀)
 each row has valuation at least that of every entry to its left, and strictly larger than that of
 every entry to its right, then the valuation of the determinant is the product of the diagonal
 valuations. -/
-theorem valuation_det_eq_prod_diag (M : Matrix n n R) (v : Valuation R Γ₀)
+theorem valuation_det_eq_prod_diag_of_row (M : Matrix n n R) (v : Valuation R Γ₀)
     (hle : ∀ i j, j < i → v (M i j) ≤ v (M i i)) (hlt : ∀ i j, i < j → v (M i j) < v (M i i)) :
     v M.det = ∏ i, v (M i i) := by
   simpa only [det_transpose, transpose_apply] using
-    valuation_det_eq_prod_diag' Mᵀ v (fun i j h => hle j i h) fun i j h => hlt j i h
+    valuation_det_eq_prod_diag_of_col Mᵀ v (fun i j h => hle j i h) fun i j h => hlt j i h
 
 /-- **Nonvanishing of a determinant with a dominant diagonal.** In the column form of
-`Matrix.valuation_det_eq_prod_diag'`, if moreover no diagonal entry has valuation zero, then the
-determinant is nonzero. -/
-theorem det_ne_zero_of_valuation' (M : Matrix n n R) (v : Valuation R Γ₀)
+`Matrix.valuation_det_eq_prod_diag_of_col`, if moreover no diagonal entry has valuation zero, then
+the determinant is nonzero. -/
+theorem det_ne_zero_of_valuation_col (M : Matrix n n R) (v : Valuation R Γ₀)
     (hdiag : ∀ j, v (M j j) ≠ 0) (hle : ∀ i j, i < j → v (M i j) ≤ v (M j j))
     (hlt : ∀ i j, j < i → v (M i j) < v (M j j)) : M.det ≠ 0 := by
   intro h
-  have := M.valuation_det_eq_prod_diag' v hle hlt
+  have := M.valuation_det_eq_prod_diag_of_col v hle hlt
   rw [h, v.map_zero, eq_comm, prod_eq_zero_iff] at this
   obtain ⟨j, -, hj⟩ := this
   exact hdiag j hj
 
 /-- **Nonvanishing of a determinant with a dominant diagonal, row form.** In the row form of
-`Matrix.valuation_det_eq_prod_diag`, if moreover no diagonal entry has valuation zero, then the
-determinant is nonzero. -/
-theorem det_ne_zero_of_valuation (M : Matrix n n R) (v : Valuation R Γ₀)
+`Matrix.valuation_det_eq_prod_diag_of_row`, if moreover no diagonal entry has valuation zero, then
+the determinant is nonzero. -/
+theorem det_ne_zero_of_valuation_row (M : Matrix n n R) (v : Valuation R Γ₀)
     (hdiag : ∀ i, v (M i i) ≠ 0) (hle : ∀ i j, j < i → v (M i j) ≤ v (M i i))
     (hlt : ∀ i j, i < j → v (M i j) < v (M i i)) : M.det ≠ 0 := by
   simpa only [det_transpose] using
-    det_ne_zero_of_valuation' Mᵀ v hdiag (fun i j h => hle j i h) fun i j h => hlt j i h
+    det_ne_zero_of_valuation_col Mᵀ v hdiag (fun i j h => hle j i h) fun i j h => hlt j i h
 
 /-! ### The `p`-adic criterion -/
 
@@ -147,7 +147,7 @@ theorem padicValuation_det_eq_prod_diag {M : Matrix n n ℚ} (hdiag : ∀ j, M j
     (hle : ∀ i j, i < j → M i j ≠ 0 → padicValRat p (M j j) ≤ padicValRat p (M i j))
     (hlt : ∀ i j, j < i → M i j ≠ 0 → padicValRat p (M j j) < padicValRat p (M i j)) :
     Rat.padicValuation p M.det = ∏ j, Rat.padicValuation p (M j j) := by
-  refine M.valuation_det_eq_prod_diag' _ (fun i j h => ?_) fun i j h => ?_
+  refine M.valuation_det_eq_prod_diag_of_col _ (fun i j h => ?_) fun i j h => ?_
   · rcases eq_or_ne (M i j) 0 with h0 | h0
     · simp [h0]
     · exact (Rat.padicValuation_le_padicValuation_iff h0 (hdiag j)).2 (hle i j h h0)
