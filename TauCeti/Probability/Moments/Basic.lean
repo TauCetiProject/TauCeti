@@ -446,11 +446,12 @@ theorem tendsto_mgf_sub_one_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Inte
       have h := (convexOn_exp.comp_linearMap (LinearMap.mulRight ℝ (X ω))).secant_mono
         (a := 0) trivial trivial trivial ht.1.ne' ht₀.ne' ht.2
       simpa [hF, div_eq_inv_mul] using h
+    have habs : t₀⁻¹ * (exp (t₀ * X ω) - 1) ≤ t₀⁻¹ * |exp (t₀ * X ω) - 1| :=
+      mul_le_mul_of_nonneg_left (le_abs_self _) (inv_nonneg.2 ht₀.le)
+    have hnn : 0 ≤ t₀⁻¹ * |exp (t₀ * X ω) - 1| :=
+      mul_nonneg (inv_nonneg.2 ht₀.le) (abs_nonneg _)
     rw [Real.norm_eq_abs, abs_le]
-    have := le_abs_self (exp (t₀ * X ω) - 1)
-    have := mul_le_mul_of_nonneg_left this (inv_nonneg.2 ht₀.le)
-    constructor <;> nlinarith [neg_abs_le (X ω), abs_nonneg (X ω),
-      mul_nonneg (inv_nonneg.2 ht₀.le) (abs_nonneg (exp (t₀ * X ω) - 1))]
+    constructor <;> linarith [neg_abs_le (X ω), abs_nonneg (X ω)]
   · refine Eventually.of_forall fun ω ↦ ?_
     have hd : HasDerivAt (fun t ↦ exp (t * X ω)) (X ω) 0 := by
       simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (X ω)).exp

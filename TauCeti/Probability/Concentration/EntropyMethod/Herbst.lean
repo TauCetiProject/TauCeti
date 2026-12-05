@@ -98,14 +98,14 @@ theorem cgf_le_of_entropy_le [IsProbabilityMeasure μ] (hX : Integrable X μ) {v
     continuousOn_const hlim (fun s hs ↦ ?_) t ⟨ht, by linarith⟩
   · simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at key
     linarith
-  · have hM := mgf_pos (hint s hs.1)
-    have hrw : s * ((∫ ω, X ω * exp (s * X ω) ∂μ) / mgf X μ s - m) -
-        1 * (log (mgf X μ s) - s * m) =
-          (s * ∫ ω, X ω * exp (s * X ω) ∂μ - mgf X μ s * log (mgf X μ s)) / mgf X μ s := by
-      field_simp
-      ring
-    rw [(hderiv s hs.1).deriv, deriv_id'', cgf, hrw, div_le_iff₀ hM, ← entropy_exp_mul_eq]
-    linarith [hent s hs.1]
+  · -- Divide `Ent(exp (s X)) ≤ (s² v / 2) M` by `M = mgf X μ s > 0`.
+    have hM := mgf_pos (hint s hs.1)
+    have h := hent s hs.1
+    rw [entropy_exp_mul_eq, ← div_le_iff₀ hM, sub_div, mul_div_cancel_left₀ _ hM.ne',
+      mul_div_assoc s] at h
+    rw [(hderiv s hs.1).deriv, deriv_id'']
+    simp only [one_mul, cgf]
+    linarith
 
 /-- **Herbst's argument.** Let `μ` be a probability measure and `Z` an integrable random
 variable such that `exp (t Z)` is integrable and `Ent(exp (t Z)) ≤ (t² v / 2) E exp (t Z)` for
