@@ -55,9 +55,7 @@ Kirillov form of a regular covector is nondegenerate on the root planes
 
 ## Main results
 
-* `TauCeti.Lie.le_stabilizer_coadjointRepresentation_apply`,
-  `TauCeti.Lie.apply_smul_eq_of_mem_torus`: the torus fixes the covectors of `t` and so preserves
-  the values of `μ` in `B(t)`.
+* `TauCeti.Lie.apply_smul_eq_of_mem_torus`: the torus preserves the values of `μ` in `B(t)`.
 
 The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
@@ -97,23 +95,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {t : Submodule ℝ (GroupLieAlgebra I G)} {M : Type*}
 
 namespace TauCeti.Lie
-
-omit [CompactSpace G] [ConnectedSpace G] in
-/-- **The torus fixes the covectors of `t`.** The maximal torus fixes the covector `B p` of every
-point `p ∈ t` under the coadjoint action. -/
-theorem le_stabilizer_coadjointRepresentation_apply
-    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) (p : t) :
-    T ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
-  -- `p` is the image of an element of the Lie algebra of `T`, whose covector `T` fixes.
-  have hp : (p : GroupLieAlgebra I G) ∈ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := ht ▸ p.property
-  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp hp
-  rw [← hZp]
-  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ
 
 omit [CompactSpace G] [ConnectedSpace G] in
 /-- **The cross-section is torus invariant.** If `μ y = B p` for some `p ∈ t`, then every element
