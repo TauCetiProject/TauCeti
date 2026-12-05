@@ -413,6 +413,12 @@ def pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ�
 variable {f g}
 
 @[simp]
+theorem pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂)
+    (x : D) :
+    f.pullbackLift g φ₁ φ₂ h x = ⟨(φ₁ x, φ₂ x), mem_pullback_iff.2 (AlgHom.congr_fun h x)⟩ :=
+  (rfl)
+
+@[simp]
 theorem coe_pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B) (h : f.comp φ₁ = g.comp φ₂)
     (x : D) : (f.pullbackLift g φ₁ φ₂ h x : A × B) = (φ₁ x, φ₂ x) :=
   (rfl)
@@ -471,6 +477,15 @@ def pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C') (
     rw [← comp_assoc, ha, comp_assoc, pullback_comm_sq, ← comp_assoc, ← hb, comp_assoc])
 
 variable {f g f' g'}
+
+@[simp]
+theorem pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
+    f.pullbackMap g f' g' a b c ha hb x =
+      ⟨(a (x : A × B).1, b (x : A × B).2), mem_pullback_iff.2 (by
+        rw [← AlgHom.comp_apply, ha, AlgHom.comp_apply, pullback_comm_sq_apply,
+          ← AlgHom.comp_apply, ← hb, AlgHom.comp_apply])⟩ :=
+  (rfl)
 
 @[simp]
 theorem coe_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
