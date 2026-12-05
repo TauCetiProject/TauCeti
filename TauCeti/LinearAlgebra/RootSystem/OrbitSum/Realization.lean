@@ -277,6 +277,16 @@ theorem orbitSum_mem_support_base {j : ι} (hj : j ∈ b.support) :
     ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ ∈ F.base.support :=
   F.mem_support_base_iff.mpr ⟨j, hj, rfl⟩
 
+/-- A property holds at every simple index of `F.base` exactly when it holds at the orbit sum of
+every simple root of `b`. -/
+theorem forall_mem_support_base_iff {p : P.foldedIndices σ → Prop} :
+    (∀ u ∈ F.base.support, p u) ↔
+      ∀ j ∈ b.support, p ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := by
+  refine ⟨fun h j hj ↦ h _ (F.orbitSum_mem_support_base hj), fun h u hu ↦ ?_⟩
+  obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp hu
+  obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
+  exact h j hj
+
 end Basic
 
 /-! ### Uniqueness -/
@@ -309,8 +319,10 @@ some automorphism of `P` commuting with `σ` acts on `σ`-fixed weights by `x �
 theorem coroot_eq_of_commute (F : P.OrbitSumRealization b σ) (u : P.foldedIndices σ) {g : P.Aut}
     (hg : g * σ = σ * g) {φ : Module.Dual R (LinearMap.fixedSubmodule σ.weightMap)}
     (hφ : φ (F.pairing.root u) = 2)
-    (hgφ : ∀ x : LinearMap.fixedSubmodule σ.weightMap, g.weightMap (x : M) = x - φ x • (u : M)) :
+    (hgφ : ∀ x : LinearMap.fixedSubmodule σ.weightMap, g • (x : M) = x - φ x • (u : M)) :
     F.pairing.coroot u = φ := by
+  -- `P.Aut` acts on `M` through `weightMap`.
+  have hsmul (x : M) : g • x = g.weightMap x := rfl
   have : Module.IsReflexive R (LinearMap.fixedSubmodule σ.weightMap) :=
     .of_isPerfPair F.pairing.toLinearMap
   have hf₁ : F.pairing.coroot u (F.pairing.root u) = 2 :=
@@ -327,7 +339,7 @@ theorem coroot_eq_of_commute (F : P.OrbitSumRealization b σ) (u : P.foldedIndic
     obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
     refine ⟨⟨P.orbitSum σ (g.indexEquiv t), P.orbitSum_mem_foldedIndices σ _⟩, Subtype.ext ?_⟩
     rw [Module.preReflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root u,
-      ← hgφ, F.coe_root, F.coe_root, ← ht]
+      ← hgφ, hsmul, F.coe_root, F.coe_root, ← ht]
     exact (weightMap_orbitSum g (fun z ↦ congrArg (fun q : P.Aut ↦ q.indexEquiv z) hg) t).symm
   exact Module.Dual.eq_of_preReflection_mapsTo (finite_range F.pairing.root)
     IsRootSystem.span_root_eq_top hf₁ hf₂ hφ hg₂

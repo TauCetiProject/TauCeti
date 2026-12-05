@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # Folded simple coroots and the folded dominant chamber
@@ -53,8 +54,8 @@ of `A₂`, the fixed weight `(α₁ + α₂) / 2` has folded value `1` and origi
 * `RootPairing.OrbitSumRealization.coe_mem_dominantChamber_iff`,
   `RootPairing.OrbitSumRealization.coe_mem_openDominantChamber_iff`: a fixed weight is dominant for
   `b` exactly when it is dominant for `F.base`.
-* `RootPairing.OrbitSumRealization.exists_intCast_coroot'_of_mem_support`: integral original simple
-  coroot values give integral folded simple coroot values.
+* `RootPairing.OrbitSumRealization.exists_coroot'_eq_intCast_of_mem_support`: integral original
+  simple coroot values give integral folded simple coroot values.
 
 ## References
 
@@ -87,9 +88,8 @@ theorem zero_lt_coroot'_orbitSum_self (h : P.orbitSum σ i ≠ 0) :
   have hx : x ∈ LinearMap.fixedSubmodule σ.weightMap := P.orbitSum_mem_fixedSubmodule σ i
   have hform (k : ι) : P.RootForm (P.root k) (P.root k) * P.coroot' k x =
       2 * P.RootForm (P.root k) x := by
-    have h := congrArg (P.toLinearMap x) (P.rootForm_self_smul_coroot k)
-    rwa [map_smul, map_nsmul, toLinearMap_apply_apply_Polarization, ← LinearMap.flip_apply,
-      smul_eq_mul, two_nsmul, ← two_mul] at h
+    simpa [two_mul, toLinearMap_apply_apply_Polarization, -Polarization_apply] using
+      congrArg (P.toLinearMap x) (P.rootForm_self_smul_coroot k)
   have hexp := congrArg (fun y ↦ P.RootForm y x) (P.orbitSum_def σ i)
   simp only [map_sum, LinearMap.sum_apply] at hexp
   have hsum : 2 * P.RootForm x x =
@@ -203,17 +203,6 @@ section AdjacentPairs
 variable [CommRing R] [Module R M] [Module R N] {P : RootPairing ι R M N} {σ : P.Aut} {i : ι}
   {q : Equiv.Perm ι}
 
-/-- If `⟨α_{q a}, αₐ∨⟩ = -1`, the reflection of `α_{q a}` in `αₐ` is `αₐ + α_{q a}`. -/
-private theorem root_reflectionPerm_partner {a : ι} (h : P.pairing (q a) a = -1) :
-    P.root (P.reflectionPerm a (q a)) = P.root (q a) + P.root a := by
-  rw [root_reflectionPerm, reflection_apply_root, h, neg_one_smul, sub_neg_eq_add]
-
-/-- If `⟨αₐ, α_{q a}∨⟩ = -1`, the coroot of `αₐ + α_{q a}` is `αₐ∨ + α_{q a}∨`. -/
-private theorem coroot'_reflectionPerm_partner {a : ι} (h : P.pairing a (q a) = -1) (x : M) :
-    P.coroot' (P.reflectionPerm a (q a)) x = P.coroot' (q a) x + P.coroot' a x := by
-  rw [coroot'_reflectionPerm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reflection_apply,
-    map_sub, map_smul, root_coroot'_eq_pairing, h, smul_eq_mul, mul_neg_one, sub_neg_eq_add]
-
 variable [Finite ι] (hqO : ∀ a ∈ P.orbitIndices σ i, q a ∈ P.orbitIndices σ i)
   (hqq : ∀ a ∈ P.orbitIndices σ i, q (q a) = a)
   (hneg : ∀ a ∈ P.orbitIndices σ i, P.pairing (q a) a = -1)
@@ -236,8 +225,8 @@ include hqO hqq hneg in
 private theorem reflectionPerm_partner_partner {a : ι} (ha : a ∈ P.orbitIndices σ i) :
     P.reflectionPerm (q a) (q (q a)) = P.reflectionPerm a (q a) :=
   P.root.injective <| by
-    rw [root_reflectionPerm_partner (hneg (q a) (hqO a ha)), root_reflectionPerm_partner
-      (hneg a ha), hqq a ha, add_comm]
+    rw [root_reflectionPerm_of_pairing_eq_neg_one (hneg (q a) (hqO a ha)),
+      root_reflectionPerm_of_pairing_eq_neg_one (hneg a ha), hqq a ha, add_comm (P.root a)]
 
 include hqO hqq hneg hzero in
 /-- Two members `a`, `c` of the orbit give the same root `αₐ + α_{q a}` only if `a ∈ {c, q c}`. -/
@@ -249,7 +238,8 @@ private theorem eq_or_eq_partner_of_reflectionPerm_eq [CharZero R] {a c : ι}
   have hca : c ≠ q a := fun h' ↦ haqc (by rw [h', hqq a ha])
   have hqca : q c ≠ q a := fun h' ↦ hac (q.injective h').symm
   have h1 := congrArg (P.coroot' a) (congrArg P.root h)
-  simp only [root_reflectionPerm_partner (hneg a ha), root_reflectionPerm_partner (hneg c hc),
+  simp only [root_reflectionPerm_of_pairing_eq_neg_one (hneg a ha),
+    root_reflectionPerm_of_pairing_eq_neg_one (hneg c hc),
     map_add, root_coroot'_eq_pairing] at h1
   rw [hneg a ha, pairing_same, hzero a ha c hc (Ne.symm hac) hca,
     hzero a ha (q c) (hqO c hc) (Ne.symm haqc) hqca] at h1
@@ -264,9 +254,10 @@ private theorem pairing_reflectionPerm_partner_eq_zero {a c : ι} (ha : a ∈ P.
   have haqc : a ≠ q c := fun h' ↦ h (by rw [h', reflectionPerm_partner_partner hqO hqq hneg hc])
   have hqac : q a ≠ c := fun h' ↦ haqc (by rw [← h', hqq a ha])
   have hqaqc : q a ≠ q c := fun h' ↦ hac (q.injective h')
-  rw [← root_coroot'_eq_pairing, coroot'_reflectionPerm_partner (pairing_partner hqO hqq hneg hc),
-    root_reflectionPerm_partner (hneg a ha)]
-  simp only [map_add, root_coroot'_eq_pairing]
+  rw [← root_coroot'_eq_pairing,
+    coroot'_reflectionPerm_of_pairing_eq_neg_one (pairing_partner hqO hqq hneg hc),
+    root_reflectionPerm_of_pairing_eq_neg_one (hneg a ha)]
+  simp only [LinearMap.add_apply, map_add, root_coroot'_eq_pairing]
   rw [hzero (q c) (hqO c hc) (q a) (hqO a ha) hqaqc (by rwa [hqq c hc]),
     hzero (q c) (hqO c hc) a ha haqc (by rwa [hqq c hc]), hzero c hc (q a) (hqO a ha) hqac hqaqc,
     hzero c hc a ha hac haqc]
@@ -290,7 +281,7 @@ private theorem two_smul_sum_image_reflectionPerm_partner [CharZero R] [Decidabl
     (2 : R) • ∑ u ∈ (P.orbitIndices σ i).image (fun a ↦ P.reflectionPerm a (q a)), P.root u =
       (2 : R) • P.orbitSum σ i := by
   rw [Finset.smul_sum, Finset.sum_image' (fun a ↦ P.root (P.reflectionPerm a (q a)))]
-  · rw [Finset.sum_congr rfl fun a ha ↦ root_reflectionPerm_partner (hneg a ha),
+  · rw [Finset.sum_congr rfl fun a ha ↦ root_reflectionPerm_of_pairing_eq_neg_one (hneg a ha),
       Finset.sum_add_distrib, two_smul, orbitSum_def]
     exact congrArg (· + _) (Finset.sum_nbij' q q hqO hqO hqq hqq fun _ _ ↦ rfl)
   · intro c hc
@@ -312,14 +303,6 @@ section BlockReflection
 variable [CommRing R] [IsDomain R] [CharZero R] [Module R M] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] {b : P.Base} {σ : P.Aut} {i : ι}
 
-omit [IsDomain R] [CharZero R] [Finite ι] [P.IsCrystallographic] in
-/-- The iterates of `σ` preserve Cartan entries. -/
-private theorem pairing_pow_apply (n : ℕ) (a c : ι) :
-    P.pairing ((σ.indexEquiv ^ n) a) ((σ.indexEquiv ^ n) c) = P.pairing a c := by
-  induction n generalizing a c with
-  | zero => simp
-  | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, σ.toHom.pairing, ih]
-
 /-- If `⟨β_O, αᵢ∨⟩ = 1`, some power `q` of `σ` pairs each member `a` of `O` with the unique other
 member `q a` not orthogonal to it, and `⟨α_{q a}, αₐ∨⟩ = -1`. -/
 private theorem exists_pow_partner (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
@@ -335,9 +318,12 @@ private theorem exists_pow_partner (hσ : ∀ j ∈ b.support, σ.indexEquiv j �
   refine ⟨m, fun a ha ↦ ?_⟩
   have hval : P.pairingIn ℤ ((σ.indexEquiv ^ m) a) a = P.pairingIn ℤ j i := by
     obtain ⟨n, rfl⟩ := mem_orbitIndices_iff_exists_pow.mp ha
+    have hc : (σ.indexEquiv ^ m) ((σ.indexEquiv ^ n) i) = (σ.indexEquiv ^ n) j := by
+      rw [← hm]
+      exact DFunLike.congr_fun (pow_mul_comm σ.indexEquiv m n) i
     refine FaithfulSMul.algebraMap_injective ℤ R ?_
-    rw [algebraMap_pairingIn, algebraMap_pairingIn, ← Equiv.Perm.mul_apply, ← pow_add, add_comm,
-      pow_add, Equiv.Perm.mul_apply, hm, pairing_pow_apply]
+    rw [algebraMap_pairingIn, algebraMap_pairingIn, hc]
+    simpa using (σ ^ n).toHom.pairing (i := j) (j := i)
   have hqa : (σ.indexEquiv ^ m) a ∈ (P.orbitIndices σ i).erase a := by
     refine Finset.mem_erase.mpr ⟨fun h ↦ ?_, mem_orbitIndices.mpr
       (Equiv.Perm.sameCycle_pow_right.mpr (mem_orbitIndices.mp ha))⟩
@@ -388,9 +374,9 @@ theorem exists_weylGroup_commute_smul_eq_of_coroot'_orbitSum_self_eq_one
     rw [hcomm, Hom.indexEquiv_reflectionPerm]
   · have hterm (u) (hu : u ∈ T) : P.coroot' u x • P.root u = (2 * P.coroot' i x) • P.root u := by
       obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hu
-      rw [coroot'_reflectionPerm_partner (pairing_partner hqO hqq hneg ha),
-        coroot'_eq_of_mem_orbitIndices (hqO a ha) hx, coroot'_eq_of_mem_orbitIndices ha hx,
-        two_mul]
+      rw [coroot'_reflectionPerm_of_pairing_eq_neg_one (pairing_partner hqO hqq hneg ha),
+        LinearMap.add_apply, coroot'_eq_of_mem_orbitIndices (hqO a ha) hx,
+        coroot'_eq_of_mem_orbitIndices ha hx, two_mul]
     rw [orthogonalProd_smul, Finset.sum_congr rfl hterm, ← Finset.smul_sum, mul_comm, mul_smul,
       two_smul_sum_image_reflectionPerm_partner hqO hqq hneg hzero, ← mul_smul]
 
@@ -460,35 +446,27 @@ exactly when it lies in the closed dominant chamber of the folded base `F.base`.
 theorem coe_mem_dominantChamber_iff (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (x : LinearMap.fixedSubmodule σ.weightMap) :
     (x : M) ∈ dominantChamber P b ↔ x ∈ dominantChamber F.pairing F.base := by
-  simp only [mem_dominantChamber]
-  refine ⟨fun h u hu ↦ ?_, fun h j hj ↦ ?_⟩
-  · obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp hu
-    obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
-    exact ((F.sign_coroot'_orbitSum hσ hj x).1).mpr (h j hj)
-  · exact ((F.sign_coroot'_orbitSum hσ hj x).1).mp (h _ (F.orbitSum_mem_support_base hj))
+  simp only [mem_dominantChamber, F.forall_mem_support_base_iff]
+  exact forall₂_congr fun j hj ↦ (F.sign_coroot'_orbitSum hσ hj x).1.symm
 
 /-- A `σ`-fixed weight lies in the open dominant chamber of `b` exactly when it lies in the open
 dominant chamber of the folded base `F.base`. -/
 theorem coe_mem_openDominantChamber_iff (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (x : LinearMap.fixedSubmodule σ.weightMap) :
     (x : M) ∈ openDominantChamber P b ↔ x ∈ openDominantChamber F.pairing F.base := by
-  simp only [mem_openDominantChamber]
-  refine ⟨fun h u hu ↦ ?_, fun h j hj ↦ ?_⟩
-  · obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp hu
-    obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
-    exact ((F.sign_coroot'_orbitSum hσ hj x).2).mpr (h j hj)
-  · exact ((F.sign_coroot'_orbitSum hσ hj x).2).mp (h _ (F.orbitSum_mem_support_base hj))
+  simp only [mem_openDominantChamber, F.forall_mem_support_base_iff]
+  exact forall₂_congr fun j hj ↦ (F.sign_coroot'_orbitSum hσ hj x).2.symm
 
 /-- **Folded integrality.** If every simple coroot of `b` takes an integral value on a `σ`-fixed
 weight `x`, so does every simple coroot of the folded base `F.base`. The converse fails: under the
 reversal of `A₂`, the fixed weight `(α₁ + α₂) / 2` has folded value `1` and original values
 `1 / 2`. -/
-theorem exists_intCast_coroot'_of_mem_support (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
+theorem exists_coroot'_eq_intCast_of_mem_support (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     {x : LinearMap.fixedSubmodule σ.weightMap}
     (hx : ∀ j ∈ b.support, ∃ z : ℤ, P.coroot' j (x : M) = z) {u : P.foldedIndices σ}
     (hu : u ∈ F.base.support) : ∃ z : ℤ, F.pairing.coroot' u x = z := by
-  obtain ⟨j, hj, hju⟩ := F.mem_support_base_iff.mp hu
-  obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
+  refine (F.forall_mem_support_base_iff (p := fun u ↦ ∃ z : ℤ, F.pairing.coroot' u x = z)).mpr
+    (fun j hj ↦ ?_) u hu
   obtain ⟨d, hd⟩ := hx j hj
   have h := F.coroot'_orbitSum_self_mul_coroot'_orbitSum hσ hj x
   rcases P.coroot'_orbitSum_self_eq_one_or_two hσ hj with hs | hs
