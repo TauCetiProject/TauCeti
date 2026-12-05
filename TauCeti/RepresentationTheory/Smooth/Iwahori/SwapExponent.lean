@@ -89,7 +89,7 @@ variable {R K Γ₀ V W m : Type*} [CommRing R] [Field K] [LinearOrderedCommGrou
 is absorbed by any element of valuation `< 1`, and `z ∈ V^{I₁}`, moving `diagGL t` past
 `permutationGL (Equiv.swap a b)` pulls out `ξ' (t ∘ Equiv.swap a b)`. -/
 theorem IsExponent.map_apply_permutationGL_swap_diagGL
-    {ξ' : (m → Kˣ) →* Rˣ}
+    {ξ' : (m → Kˣ) →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
@@ -102,12 +102,12 @@ theorem IsExponent.map_apply_permutationGL_swap_diagGL
       (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL t) z)) =
-      (ξ' (t ∘ Equiv.swap a b) : R) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
+      ξ' (t ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let σ : Equiv.Perm m := Equiv.swap a b
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   rw [← mul_apply_eq_comp, ← map_mul, TauCeti.permutationGL_mul_diagGL, Equiv.swap_inv]
-  refine hℓ.map_apply_diagGL_mul_permutationGL (ξ' := (Units.coeHom R).comp ξ')
+  refine hℓ.map_apply_diagGL_mul_permutationGL (ξ' := ξ')
     (fun s hs ↦ hξ s hs) (τ := OrderDual.toDual) (fun g hg hdiag ↦ by
       obtain ⟨h1, h2, _⟩ := (TauCeti.mem_map_parahoricSubgroup_iff 𝒪).mp hg
       exact hz ⟨g, (TauCeti.mem_map_iwahoriOne_iff 𝒪).mpr
@@ -129,7 +129,7 @@ theorem IsExponent.map_apply_permutationGL_swap_diagGL
 and `z ∈ V^{I₁}`, the pro-`p` Iwahori average in `U_t` drops out under `ℓ ∘ ρ (swap a b)`,
 giving `ℓ (ρ s (U_t z)) = ξ' (t ∘ swap a b) • ℓ (ρ s z)`. -/
 theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_valuation_eq
-    {ξ' : (m → Kˣ) →* Rˣ}
+    {ξ' : (m → Kˣ) →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
@@ -142,7 +142,7 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_valuation_eq
       (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL t) z)) =
-      (ξ' (t ∘ Equiv.swap a b) : R) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
+      ξ' (t ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   let σ : Equiv.Perm m := Equiv.swap a b
@@ -181,6 +181,17 @@ end EqualValuation
 
 section DiscreteValuation
 
+/-- The step cocharacter `fun i ↦ if i < b then ϖ else 1` attached to a uniformizer `ϖ` has
+monotone valuation. -/
+theorem monotone_valuation_step {K m : Type*} [Field K] [Valued K (WithZero (Multiplicative ℤ))]
+    [LinearOrder m] {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) = exp (-1)) (b : m) :
+    Monotone fun i ↦ Valued.v (((if i < b then ϖ else 1 : Kˣ)) : K) := by
+  have hϖ_le : Valued.v (ϖ : K) ≤ 1 := by
+    rw [hϖ, ← exp_zero]
+    exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)
+  simpa only [apply_ite Units.val, Units.val_one] using
+    (Valued.v (R := K)).monotone_ite_lt_one hϖ_le b
+
 variable {R K V W m : Type*} [CommRing R] [Field K]
   [Valued K (WithZero (Multiplicative ℤ))] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] [Fintype m] [LinearOrder m]
@@ -196,7 +207,7 @@ variable {R K V W m : Type*} [CommRing R] [Field K]
 /-- The Iwahori–Hecke quadratic relation for an exponent `ℓ` at the step cocharacter
 `w i := if i < b then ϖ else 1` attached to `a ⋖ b`, on `z ∈ V^{I₁}`. -/
 theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_step
-    {ξ' : (m → Kˣ) →* Rˣ}
+    {ξ' : (m → Kˣ) →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
@@ -213,13 +224,11 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
     let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
     Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) •
         ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL w) z)) =
-      (ξ' (w ∘ Equiv.swap a b) : R) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) +
+      ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) +
         (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) - 1) • c := by
   intro w
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hϖ_le : Valued.v (ϖ : K) ≤ 1 := by
-    rw [hϖ, ← exp_zero]; exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)
   have hfix (r : 𝒪) :
       ρ (TauCeti.transvectionUnit hab.ne' (r : K)) (ρ (TauCeti.diagGL w) z) =
         ρ (TauCeti.diagGL w) z := by
@@ -232,11 +241,10 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
   have hquad := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage ρ hI hab ℓ c
     (fun g hg v ↦ hℓ.map_apply_of_mem hg v) hfix hc
   have hmon : ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL w) z)) =
-      (ξ' (w ∘ Equiv.swap a b) : R) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
+      ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
     refine hℓ.map_apply_permutationGL_swap_diagGL hξ hab
-      (by simpa only [w, apply_ite Units.val, Units.val_one] using
-        (Valued.v (R := K)).monotone_ite_lt_one hϖ_le b) (fun x hx ↦ ?_) hz
-    simp only [w, lt_irrefl, ↓reduceIte, hab.lt, Units.val_one, map_one, mul_one, hϖ]
+      (monotone_valuation_step hϖ b) (fun x hx ↦ ?_) hz
+    simp only [lt_irrefl, ↓reduceIte, hab.lt, Units.val_one, map_one, mul_one, hϖ]
     rcases eq_or_ne (Valued.v x) 0 with h0 | h0
     · rw [h0]; exact zero_le
     · rw [← WithZero.exp_log h0] at hx ⊢
@@ -246,7 +254,7 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
 /-- Single step-cocharacter eigenvalue on `V^{I₁} ∩ ker ℓ`: for `w i := if i < b then ϖ else 1`,
 `ℓ (ρ s (U_w z)) = ξ_swap w • ℓ (ρ s z)`. -/
 theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
-    {ξ' ξ_swap : (m → Kˣ) →* Rˣ} {δ : Kˣ →* Rˣ}
+    {ξ' ξ_swap : (m → Kˣ) →* R} {δ : Kˣ →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
@@ -256,20 +264,17 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
     {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) = exp (-1)) {a b : m} (hab : a ⋖ b)
     (hswap : ∀ t : m → Kˣ, ξ_swap t = ξ' (t ∘ Equiv.swap a b) * δ (t a / t b))
     (hδ_unif : (Nat.card (IsLocalRing.ResidueField
-      (Valued.v (R := K)).valuationSubring) : R) * (δ ϖ : R) = 1)
+      (Valued.v (R := K)).valuationSubring) : R) * δ ϖ = 1)
     {z : V} (hz_inv : z ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m
       (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) (hz : ℓ z = 0) :
     let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
     ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL w) z)) =
-      (ξ_swap w : R) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
+      ξ_swap w • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   intro w
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := by
-    simpa only [w, apply_ite Units.val, Units.val_one] using
-      (Valued.v (R := K)).monotone_ite_lt_one
-        (by rw [hϖ, ← exp_zero]; exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)) b
+  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := monotone_valuation_step hϖ b
   have hl_Uw : ℓ (ρ (TauCeti.diagGL w) z) = 0 := by
     have hw_mem : TauCeti.diagGL w ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
@@ -290,18 +295,17 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
           (TauCeti.iwahori m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)) :=
         ⟨TauCeti.diagGL d, TauCeti.diagGL_mem_upperTriangularCongruenceSubgroup d, hd_eq⟩
       rw [hℓ.map_apply_of_mem_map_iwahori hmem (d := d) (fun i ↦ by simp [d]), hl_Uw, smul_zero]
-  have hmul := congrArg ((δ ϖ : R) • ·) (by simpa only [smul_zero, add_zero] using hquad)
-  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, mul_comm (δ ϖ : R), hδ_unif, one_smul,
-    smul_smul, mul_comm (δ ϖ : R)] at hmul
-  have hsw : (ξ_swap w : R) = (ξ' (w ∘ Equiv.swap a b) : R) * (δ ϖ : R) := by
-    simpa only [w, hab.lt, lt_irrefl, ↓reduceIte, div_one, Units.val_mul] using
-      congrArg Units.val (hswap w)
+  have hmul := congrArg (δ ϖ • ·) (by simpa only [smul_zero, add_zero] using hquad)
+  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, mul_comm (δ ϖ), hδ_unif, one_smul,
+    smul_smul, mul_comm (δ ϖ)] at hmul
+  have hsw : ξ_swap w = ξ' (w ∘ Equiv.swap a b) * δ ϖ := by
+    simpa only [w, hab.lt, lt_irrefl, ↓reduceIte, div_one] using hswap w
   rwa [← hsw] at hmul
 
 /-- On `V^{I₁} ∩ ker ℓ`, `ℓ ∘ ρ (permutationGL (Equiv.swap a b))` is an eigenfunctional of `U_t`
 for every dominant `t : m → Kˣ`, with eigenvalue `ξ_swap t = ξ' (t ∘ swap a b) * δ (t a / t b)`. -/
 theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
-    {ξ' ξ_swap : (m → Kˣ) →* Rˣ} {δ : Kˣ →* Rˣ}
+    {ξ' ξ_swap : (m → Kˣ) →* R} {δ : Kˣ →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
@@ -312,19 +316,16 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
     (hswap : ∀ t : m → Kˣ, ξ_swap t = ξ' (t ∘ Equiv.swap a b) * δ (t a / t b))
     (hδ_one : ∀ u : Kˣ, Valued.v (u : K) = 1 → δ u = 1)
     (hδ_unif : (Nat.card (IsLocalRing.ResidueField
-      (Valued.v (R := K)).valuationSubring) : R) * (δ ϖ : R) = 1)
+      (Valued.v (R := K)).valuationSubring) : R) * δ ϖ = 1)
     {t : m → Kˣ} (ht : Monotone fun i ↦ Valued.v (t i : K)) {z : V}
     (hz_inv : z ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m
       (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) (hz : ℓ z = 0) :
     ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL t) z)) =
-      (ξ_swap t : R) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
+      ξ_swap t • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := by
-    simpa only [w, apply_ite Units.val, Units.val_one] using
-      (Valued.v (R := K)).monotone_ite_lt_one
-        (by rw [hϖ, ← exp_zero]; exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)) b
+  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := monotone_valuation_step hϖ b
   have hlog_div (s : m → Kˣ) : (Valued.v ((s b / s a : Kˣ) : K)).log =
       (Valued.v (s b : K)).log - (Valued.v (s a : K)).log := by simp [log_div]
   have hhw : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (w i : K) :=
@@ -332,9 +333,14 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
   induction hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat generalizing t z with
   | zero =>
     have hval_eq : Valued.v (t a : K) = Valued.v (t b : K) := by
-      have := (log_le_log (by simp) (by simp)).mpr (ht hab.le); have := hlog_div t
+      have hle : (Valued.v (t a : K)).log ≤ (Valued.v (t b : K)).log :=
+        (log_le_log (by simp) (by simp)).mpr (ht hab.le)
+      have hge : (Valued.v (t b : K)).log - (Valued.v (t a : K)).log ≤ 0 := by
+        rw [← hlog_div t]
+        exact Int.toNat_eq_zero.mp hgap
       rw [← exp_log (by simp : Valued.v (t a : K) ≠ 0),
-        ← exp_log (by simp : Valued.v (t b : K) ≠ 0)]; congr 1; dsimp at *; omega
+        ← exp_log (by simp : Valued.v (t b : K) ≠ 0)]
+      exact congrArg exp (by omega)
     simpa only [hswap t, hδ_one (t a / t b) (by simp [hval_eq]), mul_one] using
       hℓ.map_apply_permutationGL_swap_uOperator_of_valuation_eq hξ hab ht hval_eq hz_inv
   | succ n ih =>
@@ -361,14 +367,14 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
       (fun _ _ h ↦ heq.le_iff_le.mp (htw_dom h)) hhw hz_inv,
       ih htw_dom (uOperator_apply_mem_invariants ρ _ hI _ _) hl_Uw hgap',
       hℓ.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero hξ hϖ hab hswap hδ_unif
-        hz_inv hz, smul_smul, ← Units.val_mul, ← map_mul, div_mul_cancel]
+        hz_inv hz, smul_smul, ← map_mul, div_mul_cancel]
 
 /-- Composing `ℓ ∘ ρ (permutationGL (Equiv.swap a b)) ∘ e_{I₁}` with the operator
 `ρ (diagGL w₀) ∘ e_{I₁} - ξ' w₀ • id` (for any dominant `w₀ : m → Kˣ`), which `e_{I₁}` sends into
 `ker ℓ`, produces a functional satisfying `Representation.IsExponent` for the swapped character
 `ξ_swap` (the resulting functional may be zero; nonvanishing is proved separately). -/
 theorem IsExponent.comp_permutationGL_swap_smoothAverage_sub_smul
-    {ξ' ξ_swap : (m → Kˣ) →* Rˣ} {δ : Kˣ →* Rˣ}
+    {ξ' ξ_swap : (m → Kˣ) →* R} {δ : Kˣ →* R}
     (hξ : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
       ξ ⟨TauCeti.diagGL t, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht⟩ = ξ' t)
@@ -379,7 +385,7 @@ theorem IsExponent.comp_permutationGL_swap_smoothAverage_sub_smul
     (hswap : ∀ t : m → Kˣ, ξ_swap t = ξ' (t ∘ Equiv.swap a b) * δ (t a / t b))
     (hδ_one : ∀ u : Kˣ, Valued.v (u : K) = 1 → δ u = 1)
     (hδ_unif : (Nat.card (IsLocalRing.ResidueField
-      (Valued.v (R := K)).valuationSubring) : R) * (δ ϖ : R) = 1)
+      (Valued.v (R := K)).valuationSubring) : R) * δ ϖ = 1)
     (ξ_swap_dom : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m →* R)
     (hξ_swap : ∀ (t : m → Kˣ)
       (ht : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)),
@@ -393,7 +399,7 @@ theorem IsExponent.comp_permutationGL_swap_smoothAverage_sub_smul
       (GeneralLinearGroup.map (algebraMap _ K))) hI
       ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m) ξ_swap_dom
       (((ℓ ∘ₗ ρ (TauCeti.permutationGL (Equiv.swap a b))) ∘ₗ eI) ∘ₗ
-        (ρ (TauCeti.diagGL w₀) ∘ₗ eI - (ξ' w₀ : R) • LinearMap.id)) := by
+        (ρ (TauCeti.diagGL w₀) ∘ₗ eI - ξ' w₀ • LinearMap.id)) := by
   intro eI
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
@@ -447,9 +453,16 @@ theorem IsExponent.comp_permutationGL_swap_normalizedTorusChar_sub_smul
       (((ℓ ∘ₗ ρ (TauCeti.permutationGL (Equiv.swap a b))) ∘ₗ eI) ∘ₗ
         (ρ (TauCeti.diagGL w₀) ∘ₗ eI -
           (TauCeti.normalizedTorusChar δ θ w₀ : R) • LinearMap.id)) :=
-  hℓ.comp_permutationGL_swap_smoothAverage_sub_smul hξ hϖ hab
-    (fun t ↦ by rw [TauCeti.normalizedTorusChar_comp_swap δ θ hab t, map_div])
-    hδ_one hδ_unif ξ_swap_dom hξ_swap hw₀
+  hℓ.comp_permutationGL_swap_smoothAverage_sub_smul
+    (ξ' := (Units.coeHom R).comp (TauCeti.normalizedTorusChar δ θ))
+    (ξ_swap := (Units.coeHom R).comp (TauCeti.normalizedTorusChar δ (θ ∘ Equiv.swap a b)))
+    (δ := (Units.coeHom R).comp δ)
+    hξ hϖ hab
+    (fun t ↦ by
+      simp only [MonoidHom.comp_apply, Units.coeHom_apply,
+        TauCeti.normalizedTorusChar_comp_swap δ θ hab t, Units.val_mul, map_div])
+    (fun u hu ↦ by simp [hδ_one u hu])
+    hδ_unif ξ_swap_dom hξ_swap hw₀
 
 end DiscreteValuation
 
