@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Basic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
