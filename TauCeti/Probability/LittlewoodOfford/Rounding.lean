@@ -16,9 +16,10 @@ random walk `∑ᵢ vᵢ xᵢ` with `n` steps of law `ν` have small ball probab
 radius `β > 0`. First, the steps are truncated: conditioning `ν` on the disc `|x| ≤ T` lowers the
 small ball probability by at most `n P(|x| > T)`. Second, the weights are rescaled by `(2 β)⁻¹`,
 which turns radius `β` into radius `1 / 2`. Third, the rescaled weights are rounded to the
-Gaussian lattice `h (ℤ + ℤ i)`, moving each of them by at most `h`. For steps bounded by `T` the
-walk then moves by at most `T n h`, so the rounded weights `V` have small ball probability at
-radius `1 / 2 + T n h` at least `p_{β,x}(v)`. Finally Lemma 4.3 of Tao and Vu,
+Gaussian lattice `h (ℤ + ℤ i)`, moving each of them by at most `h`. The conditioned steps are
+bounded by `T`, so the conditioned walk then moves by at most `T n h`, and for the conditioned
+steps the rounded weights `V` have small ball probability at radius `1 / 2 + T n h` at least
+`p_{β,x}(v) - n P(|x| > T)`. Finally Lemma 4.3 of Tao and Vu,
 `TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`, bounds this small ball probability by the
 concentration probability: `p_{β,x}(v) ≤ exp(π (1 / 2 + T n h)²) P_1(V) + n P(|x| > T)`. Tao and
 Vu choose `T ≥ 0` and `h` with `T n h ≤ 1 / 2`, so that `P_1(V) ≥ exp(-π) (p - n P(|x| > T))`, and
@@ -74,12 +75,6 @@ theorem smallBallProb_le_ofReal_exp_mul_concentrationProb_of_sum_norm_sub_le (ν
   exact (smallBallProb_le_smallBallProb_add ν hν hvV _).trans
     (smallBallProb_le_ofReal_exp_mul ν V _)
 
-/-- Rescaling the radius `β` by `‖(2 β)⁻¹‖` gives `1 / 2`, `-1 / 2` or `0`. -/
-private theorem abs_norm_inv_two_mul_mul_le (β : ℝ) : |‖(2 * (β : ℂ))⁻¹‖ * β| ≤ 1 / 2 := by
-  rcases eq_or_ne β 0 with rfl | hβ
-  · norm_num
-  simp [abs_mul, Complex.norm_real, mul_comm, hβ]
-
 /-- **Reduction to lattice weights with a large concentration probability** (Tao–Vu, the
 reduction opening §10). Let `ν` be a probability measure on `ℂ`, let `h > 0` and let `n` be the
 number of weights. Some vector `V` of the Gaussian lattice `h (ℤ + ℤ i)ⁿ`, with coordinates
@@ -124,10 +119,14 @@ theorem exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add (ν : 
           rw [inv_mul_eq_div]
           exact hround i
       _ = T * Fintype.card ι * h := by simp [mul_assoc]
-  -- The rescaled radius `‖(2 β)⁻¹‖ β` lies in `[-1 / 2, 1 / 2]`.
+  -- The rescaled radius `‖(2 β)⁻¹‖ β` is `1 / 2`, `-1 / 2` or `0`.
   have hexp : π * (‖(2 * (β : ℂ))⁻¹‖ * β + T * Fintype.card ι * h) ^ 2 ≤
       π * (1 / 2 + T * Fintype.card ι * h) ^ 2 := by
-    have hb := abs_le.1 (abs_norm_inv_two_mul_mul_le β)
+    have hb : |‖(2 * (β : ℂ))⁻¹‖ * β| ≤ 1 / 2 := by
+      rcases eq_or_ne β 0 with rfl | hβ
+      · norm_num
+      simp [abs_mul, Complex.norm_real, mul_comm, hβ]
+    obtain ⟨hb₁, hb₂⟩ := abs_le.1 hb
     have hδ : 0 ≤ T * Fintype.card ι * h := by positivity
     exact mul_le_mul_of_nonneg_left (sq_le_sq' (by linarith) (by linarith)) pi_pos.le
   refine (smallBallProb_le_smallBallProb_cond_add ν v β _).trans (add_le_add_left ?_ _)
