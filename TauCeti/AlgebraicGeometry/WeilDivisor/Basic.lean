@@ -184,6 +184,17 @@ lemma exists_pos_coeff_of_ne_zero {D : WeilDivisor X} (hD : 0 ≤ D) (hD0 : D �
 lemma ofPoint_nonneg (x : X) : 0 ≤ ofPoint x :=
   Finsupp.single_nonneg.2 zero_le_one
 
+/-- An effective divisor with positive coefficient at `x` dominates the point divisor of `x`, so
+that removing `x` once leaves an effective divisor. -/
+lemma ofPoint_le_of_coeff_pos {D : WeilDivisor X} (hD : 0 ≤ D) {x : X} (hx : 0 < coeff D x) :
+    ofPoint x ≤ D := by
+  classical
+  intro y
+  rcases eq_or_ne y x with rfl | hne
+  · have h : (1 : ℤ) ≤ coeff D y := hx
+    simpa [ofPoint, coeff] using h
+  · simpa [ofPoint, Finsupp.single_apply, hne.symm] using hD y
+
 /-- Push forward a formal divisor along a map of point sets by summing coefficients over
 fibres. -/
 noncomputable def pushforward (f : X → Y) : WeilDivisor X →+ WeilDivisor Y :=
