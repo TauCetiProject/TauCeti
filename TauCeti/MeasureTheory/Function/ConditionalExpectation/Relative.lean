@@ -40,8 +40,8 @@ integrable, so is `g` (`TauCeti.IsRelativeCondExp.integrableOn`), and their inte
   (`TauCeti.IsRelativeCondExp.ae_eq`).
 
 For integrable `f` and σ-finite `μ.trim hm`, Mathlib's `μ[f | m]` is a relative conditional
-expectation (`TauCeti.isRelativeCondExp_condExp`), so every relative conditional expectation of
-`f` agrees with it almost everywhere (`TauCeti.IsRelativeCondExp.ae_eq_condExp`).
+expectation (`MeasureTheory.Integrable.isRelativeCondExp_condExp`), so every relative conditional
+expectation of `f` agrees with it almost everywhere (`TauCeti.IsRelativeCondExp.ae_eq_condExp`).
 
 On a piece where both `f` and `g` are integrable, `g` is identified with the conditional
 expectation `TauCeti.condExpL1Proj` on `L¹(μ)`, which exists for an arbitrary measure; the
@@ -225,14 +225,15 @@ variable {hm : m ≤ m0} {μ : Measure α} {f f' g g' : α → E}
 
 /-- A function that is almost everywhere finitely strongly measurable for the trimmed measure
 `μ.trim hm` is its own relative conditional expectation. -/
-theorem isRelativeCondExp_self (hf : AEFinStronglyMeasurable f (μ.trim hm)) :
+theorem _root_.MeasureTheory.AEFinStronglyMeasurable.isRelativeCondExp_self
+    (hf : AEFinStronglyMeasurable f (μ.trim hm)) :
     IsRelativeCondExp hm μ f f :=
   ⟨⟨hf.mk f, hf.finStronglyMeasurable_mk, ae_eq_of_ae_eq_trim hf.ae_eq_mk⟩, fun _ _ _ _ ↦ rfl⟩
 
 /-- For an integrable function and a σ-algebra on which the trimmed measure is σ-finite, Mathlib's
 conditional expectation is a relative conditional expectation. -/
-theorem isRelativeCondExp_condExp [CompleteSpace E] [SigmaFinite (μ.trim hm)]
-    (hf : Integrable f μ) : IsRelativeCondExp hm μ f (μ[f | m]) :=
+theorem _root_.MeasureTheory.Integrable.isRelativeCondExp_condExp [CompleteSpace E]
+    [SigmaFinite (μ.trim hm)] (hf : Integrable f μ) : IsRelativeCondExp hm μ f (μ[f | m]) :=
   ⟨⟨_, stronglyMeasurable_condExp.finStronglyMeasurable _, .rfl⟩,
     fun _ hs _ _ ↦ setIntegral_condExp hm hf hs⟩
 
@@ -355,7 +356,7 @@ relative conditional expectation agrees almost everywhere with Mathlib's conditi
 expectation. -/
 theorem ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f g)
     (hf : Integrable f μ) : g =ᵐ[μ] μ[f | m] :=
-  h.ae_eq (isRelativeCondExp_condExp hf) hf.sigmaIntegrable
+  h.ae_eq hf.isRelativeCondExp_condExp hf.sigmaIntegrable
 
 end IsRelativeCondExp
 
