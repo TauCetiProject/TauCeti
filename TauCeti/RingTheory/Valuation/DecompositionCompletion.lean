@@ -55,8 +55,9 @@ noncomputable abbrev intQpBar (p : ℕ) [Fact p.Prime] : ValuationSubring (Padic
   Valued.v.valuationSubring
 
 /-- An element of `ℚ̄_p` lies in its ring of integers exactly when its norm is at
-most `1`. -/
-@[simp]
+most `1`. This is not a `@[simp]` lemma: `simp` already normalises membership in
+`intQpBar p` to `‖x‖₊ ≤ 1` through `Valuation.mem_valuationSubring_iff`, so the
+simp normal form would reject the membership left-hand side (simpNF). -/
 theorem mem_intQpBar {p : ℕ} [Fact p.Prime] {x : PadicAlgCl p} :
     x ∈ intQpBar p ↔ ‖x‖ ≤ 1 := by
   -- `intQpBar` is an abbreviation for the valuation subring; unfold it to apply
