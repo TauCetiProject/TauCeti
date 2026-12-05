@@ -126,21 +126,13 @@ private theorem ramificationIdx_eq_three_of_minpoly_eq_X_pow_three_sub_two
   rw [hqX]
   exact multiplicity_pow_self_of_prime prime_X 3
 
-/-- A root of `X ^ 3 - 2` in a `ℚ`-algebra that is a domain has cube equal to `2`. -/
-private theorem pow_three_eq_two_of_mem_rootSet
-    {L : Type*} [CommRing L] [IsDomain L] [Algebra ℚ L] {x : L}
-    (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) : x ^ 3 = 2 := by
-  have h := (mem_rootSet_X_pow_sub_C (F := ℚ) (a := 2) (n := 3) (by norm_num)).mp
-    (by simpa only [map_ofNat] using hx)
-  simpa only [map_ofNat] using h
-
 /-- A root of `X ^ 3 - 2` in a `ℚ`-algebra that is a field is nonzero. -/
 private theorem ne_zero_of_mem_rootSet
     {L : Type*} [Field L] [Algebra ℚ L] {x : L}
     (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) : x ≠ 0 := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
   rintro rfl
-  exact two_ne_zero (by simpa using (pow_three_eq_two_of_mem_rootSet hx).symm)
+  exact two_ne_zero (by simpa using (mem_rootSet_X_pow_three_sub_two.mp hx).symm)
 
 /-- The quotient of two roots of `X ^ 3 - 2` has cube equal to `1`. -/
 private theorem div_pow_three_eq_one_of_mem_rootSet
@@ -148,7 +140,7 @@ private theorem div_pow_three_eq_one_of_mem_rootSet
     (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) (hy : y ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) :
     (x / y) ^ 3 = 1 := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
-  rw [div_pow, pow_three_eq_two_of_mem_rootSet hx, pow_three_eq_two_of_mem_rootSet hy,
+  rw [div_pow, mem_rootSet_X_pow_three_sub_two.mp hx, mem_rootSet_X_pow_three_sub_two.mp hy,
     div_self two_ne_zero]
 
 /-- The quotient of two distinct roots of `X ^ 3 - 2` is a primitive cube root of unity. -/

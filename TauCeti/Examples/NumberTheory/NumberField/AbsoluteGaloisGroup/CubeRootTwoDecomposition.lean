@@ -173,14 +173,6 @@ private theorem apply_eq_sq_of_isArithFrobAtIntegralPrime (hQv : Q.under (𝓞 �
     rw [show 5 = 3 + 2 by rfl, pow_add, hζ.pow_eq_one, one_mul]
   simpa [hzζ, this] using hσz
 
-/-- The roots of `X³ - 2` in `ℚ^alg` are its cube roots of `2`. -/
-private theorem mem_rootSet_iff {x : AlgebraicClosure ℚ} :
-    x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet (AlgebraicClosure ℚ) ↔ x ^ 3 = 2 := by
-  have h0 : (X ^ 3 - 2 : ℚ[X]) ≠ 0 := by
-    have := X_pow_sub_C_ne_zero three_pos (2 : ℚ)
-    rwa [map_ofNat] at this
-  rw [mem_rootSet_of_ne h0, map_sub, map_pow, aeval_X, map_ofNat, sub_eq_zero]
-
 /-- An automorphism of `ℚ^alg` fixing a cube root `a` of `2` and a primitive cube root of unity
 `ζ` restricts to the identity of `ℚ(∛2, ζ₃)`. -/
 private theorem restrictNormalHom_eq_one {ζ a : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
@@ -193,7 +185,8 @@ private theorem restrictNormalHom_eq_one {ζ a : AlgebraicClosure ℚ} (hζ : Is
   have hle : splittingField ≤ IntermediateField.fixedField (Subgroup.zpowers τ) := by
     rw [IntermediateField.adjoin_le_iff]
     intro y hy
-    obtain ⟨i, -, rfl⟩ := exists_eq_pow_mul_of_pow_three_eq_two hζ (mem_rootSet_iff.mp hy) ha
+    obtain ⟨i, -, rfl⟩ :=
+      exists_eq_pow_mul_of_pow_three_eq_two hζ (mem_rootSet_X_pow_three_sub_two.mp hy) ha
     rintro ⟨ρ, hρ⟩
     obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hρ
     have hs : τ ∈ MulAction.stabilizer Γ (ζ ^ i * a) := by
@@ -218,23 +211,14 @@ private theorem exists_data [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     fun σ hσ ↦ (smul_integralClosure_eq_iff σ α).mp
       (smul_eq_of_mem_decompositionGroup hQv hp hα hα3 hσ)⟩
 
-/-- `ζ ^ 2 ≠ ζ` for a primitive cube root of unity `ζ`. -/
-private theorem sq_ne_self {ζ : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3) : ζ ^ 2 ≠ ζ := by
-  intro h
-  have h1 : ζ = 1 := by
-    have := hζ.ne_zero (by norm_num)
-    rw [sq] at h
-    exact (mul_eq_left₀ this).mp h
-  exact hζ.ne_one (by norm_num) h1
-
 /-- A primitive cube root of unity lies in `ℚ(∛2, ζ₃)`, as the quotient of two roots of
 `X³ - 2`. -/
 private theorem mem_splittingField {ζ a : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
     (ha : a ^ 3 = 2) : ζ ∈ splittingField := by
   have ha0 := ne_zero_of_pow_three_eq_two ha
   have hroot (x : AlgebraicClosure ℚ) (hx : x ^ 3 = 2) : x ∈ splittingField :=
-    IntermediateField.subset_adjoin _ _ (mem_rootSet_iff.mpr hx)
-  have hζa : (ζ * a) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ.pow_eq_one ha 1
+    IntermediateField.subset_adjoin _ _ (mem_rootSet_X_pow_three_sub_two.mpr hx)
+  have hζa := mul_pow_three_eq_two hζ.pow_eq_one ha
   simpa [mul_div_cancel_right₀ _ ha0] using
     div_mem (hroot _ hζa) (hroot _ ha)
 
@@ -251,10 +235,13 @@ private theorem map_decompositionGroup_eq [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
   obtain ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hfix⟩ := exists_data hQv hp
   refine ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hfix σ₀ hσ₀, fun h ↦ ?_, ?_⟩
   · -- `σ₀` would fix `ζ ∈ L`
+    -- `Field.absoluteGaloisGroup ℚ` unfolds to `Γ`; `τ₀` is `σ₀` with that type
     let τ₀ : Γ := σ₀
     have h' : τ₀ ∈ (AlgEquiv.restrictNormalHom splittingField).ker := MonoidHom.mem_ker.mpr h
     rw [IntermediateField.restrictNormalHom_ker, IntermediateField.mem_fixingSubgroup_iff] at h'
-    exact sq_ne_self hζ (hσ₀ζ.symm.trans (h' ζ (mem_splittingField hζ ha)))
+    have h2 : ζ ^ 2 = ζ ^ 1 :=
+      (hσ₀ζ.symm.trans (h' ζ (mem_splittingField hζ ha))).trans (pow_one ζ).symm
+    exact absurd (hζ.pow_inj (by norm_num) (by norm_num) h2) (by norm_num)
   rintro r ⟨σ, hσ, rfl⟩
   let τ : Γ := σ
   have hτa : τ a = a := hfix σ hσ
@@ -300,7 +287,7 @@ theorem not_normal_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
   obtain ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hσ₀a, hne, hH⟩ := map_decompositionGroup_eq hQv hp
   let τ₀ : Γ := σ₀
   have ha0 := ne_zero_of_pow_three_eq_two ha
-  have hζa : (ζ * a) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ.pow_eq_one ha 1
+  have hζa := mul_pow_three_eq_two hζ.pow_eq_one ha
   -- an automorphism `γ` with `γ a = ζ a`: both are roots of the irreducible `X³ - 2`
   obtain ⟨γ, hγ⟩ : ∃ γ : Γ, γ a = ζ * a :=
     (Normal.minpoly_eq_iff_mem_orbit (AlgebraicClosure ℚ)).mp
@@ -319,12 +306,19 @@ theorem not_normal_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
     rw [← MonoidHom.mem_ker, IntermediateField.restrictNormalHom_ker,
       IntermediateField.mem_fixingSubgroup_iff] at hδ
     have hmem : ζ * a ∈ splittingField :=
-      IntermediateField.subset_adjoin _ _ (mem_rootSet_iff.mpr hζa)
-    have key := hδ _ hmem
+      IntermediateField.subset_adjoin _ _ (mem_rootSet_X_pow_three_sub_two.mpr hζa)
+    have key : (τ₀⁻¹ * (γ * τ₀ * γ⁻¹)) (ζ * a) = ζ * a := hδ _ hmem
     have hγinv : γ⁻¹ (ζ * a) = a := by
       rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, hγ]
-    rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, AlgEquiv.mul_apply, hγinv, hσ₀a, hγ,
-      AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, map_mul, hσ₀ζ, hσ₀a] at key
-    exact sq_ne_self hζ (mul_right_cancel₀ ha0 key).symm
+    -- `γ σ₀ γ⁻¹` fixes `ζ a`
+    have hconjζa : (γ * τ₀ * γ⁻¹) (ζ * a) = ζ * a := by
+      rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hγinv, hσ₀a, hγ]
+    -- so `σ₀` fixes `ζ a`, while `σ₀ (ζ a) = ζ² a`
+    have hτ₀ζa : τ₀ (ζ * a) = ζ * a := by
+      rw [AlgEquiv.mul_apply, hconjζa, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq] at key
+      exact key.symm
+    rw [map_mul, hσ₀ζ, hσ₀a] at hτ₀ζa
+    have h2 : ζ ^ 2 = ζ ^ 1 := (mul_right_cancel₀ ha0 hτ₀ζa).trans (pow_one ζ).symm
+    exact absurd (hζ.pow_inj (by norm_num) (by norm_num) h2) (by norm_num)
 
 end TauCeti.Examples.CubeRootTwoDecomposition

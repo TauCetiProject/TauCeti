@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.GaloisGroups.Label
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
+import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -45,6 +46,8 @@ them with the cube roots of unity, and `X³ - 2` is the minimal polynomial over 
   order `3`.
 * `TauCeti.hasGaloisLabel_X_pow_three_sub_two`: `X³ - 2` over `ℚ` has label `3T2`, and
   `TauCeti.natCard_gal_X_pow_three_sub_two`: its Galois group has order `6`.
+* `TauCeti.mem_rootSet_X_pow_three_sub_two`: the roots of `X³ - 2` in a domain are its cube
+  roots of `2`.
 * `TauCeti.exists_eq_pow_mul_of_pow_three_eq_two`, `TauCeti.minpoly_eq_X_pow_three_sub_two`:
   the cube roots of `2` differ by cube roots of unity, and each has minimal polynomial `X³ - 2`.
 
@@ -166,6 +169,11 @@ theorem irreducible_X_pow_three_sub_two : Irreducible (X ^ 3 - 2 : ℚ[X]) := by
 
 section CubeRootsOfTwo
 
+/-- The roots of `X³ - 2` in a domain that is a `ℚ`-algebra are its cube roots of `2`. -/
+theorem mem_rootSet_X_pow_three_sub_two {L : Type*} [CommRing L] [IsDomain L] [Algebra ℚ L]
+    {x : L} : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L ↔ x ^ 3 = 2 := by
+  simpa only [map_ofNat] using mem_rootSet_X_pow_sub_C (F := ℚ) (a := 2) (x := x) three_ne_zero
+
 variable {K : Type*} [Field K]
 
 /-- A cube root of `2` in a field of characteristic zero is nonzero. -/
@@ -177,6 +185,10 @@ theorem ne_zero_of_pow_three_eq_two [CharZero K] {β : K} (hβ : β ^ 3 = 2) : �
 theorem pow_mul_pow_three_eq_two {ζ β : K} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) (i : ℕ) :
     (ζ ^ i * β) ^ 3 = 2 := by
   rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul, hβ]
+
+/-- Multiplying a cube root of `2` by a cube root of unity gives a cube root of `2`. -/
+theorem mul_pow_three_eq_two {ζ β : K} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) : (ζ * β) ^ 3 = 2 := by
+  rw [mul_pow, hζ, one_mul, hβ]
 
 /-- In a field of characteristic zero, every cube root of `2` is `ζ ^ i * β₀` for a fixed cube
 root `β₀`, a primitive cube root of unity `ζ` and some `i < 3`. -/

@@ -87,7 +87,7 @@ theorem exists_galois_data : ∃ (α ζ : Qbar) (σ τ : Gal(Qbar/ℚ)), α ^ 3 
     simp only [hα_def, map_mul, map_pow, hτζ, hk]
     linear_combination ζ ^ (2 * k) * α₀ * hζ3k
   -- `σ₀` sends `α` to `ζ α`: both are roots of the irreducible `X³ - 2`.
-  have hζα : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
+  have hζα : (ζ * α) ^ 3 = 2 := mul_pow_three_eq_two hζ3 hα
   obtain ⟨σ₀, hσ₀⟩ : ∃ σ₀ : Gal(Qbar/ℚ), σ₀ α = ζ * α :=
     (Normal.minpoly_eq_iff_mem_orbit Qbar).mp ((minpoly_eq_X_pow_three_sub_two hζα).trans
       (minpoly_eq_X_pow_three_sub_two hα).symm)
@@ -177,7 +177,7 @@ theorem action_on_two_torsion : ∃ (α ζ : Qbar) (hα : α ^ 3 = 2) (hα₁ : 
   obtain ⟨α, ζ, σ, τ, hα, hζ, hσα, -, hτα, hτζ⟩ := exists_galois_data
   have hζ3 : ζ ^ 3 = 1 := hζ.pow_eq_one
   have hα0 : α ≠ 0 := ne_zero_of_pow_three_eq_two hα
-  have hα₁ : (ζ * α) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ3 hα 1
+  have hα₁ : (ζ * α) ^ 3 = 2 := mul_pow_three_eq_two hζ3 hα
   have hα₂ : (ζ ^ 2 * α) ^ 3 = 2 := pow_mul_pow_three_eq_two hζ3 hα 2
   have hζ1 : ζ ≠ 1 := hζ.ne_one (by norm_num)
   have hζ2 : ζ ^ 2 ≠ ζ := fun h ↦ absurd
