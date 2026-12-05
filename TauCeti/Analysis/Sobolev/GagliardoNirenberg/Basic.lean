@@ -64,7 +64,7 @@ convex up to a constant, so `a_j ^ k ≤ C a_0 ^ (k - j) a_k ^ j`
 The product estimate follows from the Leibniz rule in `L^p`
 `ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear`, with the exponents
 `k p / i` and `k p / (k - i)`, the Gagliardo–Nirenberg inequality for both factors, and the
-weighted arithmetic-geometric mean inequality.
+interpolation step `TauCeti.rpow_mul_rpow_mul_rpow_mul_rpow_le`.
 
 The inequality also holds for `p = 1`, which is not covered here: in the last step `b = p = 1`,
 where the maximal function is not bounded.
@@ -556,28 +556,34 @@ section Bilinear
 variable {G H : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H]
   [NormedSpace ℝ H]
 
-/-- The product of the two Gagliardo–Nirenberg bounds for `D^i u` and `D^(k - i) v` is at most the
-sum of the two endpoint products. -/
-private theorem mul_rpow_mul_mul_rpow_le {k i : ℕ} (hk : k ≠ 0) (hi : i ≤ k)
-    {a b c d : ℝ≥0∞} :
-    a ^ (1 - (i : ℝ) / k) * b ^ ((i : ℝ) / k) *
-        (c ^ (1 - ((k - i : ℕ) : ℝ) / k) * d ^ (((k - i : ℕ) : ℝ) / k)) ≤
-      a * d + b * c := by
-  have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast hk
-  have hθ0 : (0 : ℝ) ≤ (i : ℝ) / k := by positivity
-  have hθ1 : (i : ℝ) / k ≤ 1 := by
-    rw [div_le_one (by positivity)]; exact_mod_cast hi
-  have h1 : 1 - ((k - i : ℕ) : ℝ) / k = (i : ℝ) / k := by
-    rw [Nat.cast_sub hi]; field_simp; ring
-  have h2 : ((k - i : ℕ) : ℝ) / k = 1 - (i : ℝ) / k := by linarith
-  rw [h1, h2]
-  calc a ^ (1 - (i : ℝ) / k) * b ^ ((i : ℝ) / k) * (c ^ ((i : ℝ) / k) * d ^ (1 - (i : ℝ) / k))
-      = (a * d) ^ (1 - (i : ℝ) / k) * (b * c) ^ ((i : ℝ) / k) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by linarith), ENNReal.mul_rpow_of_nonneg _ _ hθ0]
+/-- The interpolation step of the Moser product estimate: the product of the
+Gagliardo–Nirenberg type bounds `X ^ (1 - a / k) Y ^ (a / k)` and `A ^ (1 - b / k) D ^ (b / k)`
+for two factors of a Leibniz term is at most
+`(A X) ^ (1 - (a + b) / k) (A Y + D X) ^ ((a + b) / k)`. For `a + b = k ≠ 0` the right side is
+`A Y + D X`. -/
+theorem rpow_mul_rpow_mul_rpow_mul_rpow_le {k a b : ℕ} (hab : a + b ≤ k) (X Y A D : ℝ≥0∞) :
+    X ^ (1 - (a : ℝ) / k) * Y ^ ((a : ℝ) / k) * (A ^ (1 - (b : ℝ) / k) * D ^ ((b : ℝ) / k)) ≤
+      (A * X) ^ (1 - ((a + b : ℕ) : ℝ) / k) * (A * Y + D * X) ^ (((a + b : ℕ) : ℝ) / k) := by
+  have hα : 0 ≤ (a : ℝ) / k := by positivity
+  have hβ : 0 ≤ (b : ℝ) / k := by positivity
+  have hab' : ((a + b : ℕ) : ℝ) / k = (a : ℝ) / k + (b : ℝ) / k := by push_cast; rw [add_div]
+  have hs : 0 ≤ 1 - ((a + b : ℕ) : ℝ) / k :=
+    sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast hab) (Nat.cast_nonneg k))
+  set s := 1 - ((a + b : ℕ) : ℝ) / k with hs_def
+  have h1 : 1 - (a : ℝ) / k = s + (b : ℝ) / k := by rw [hs_def, hab']; ring
+  have h2 : 1 - (b : ℝ) / k = s + (a : ℝ) / k := by rw [hs_def, hab']; ring
+  rw [h1, h2, hab', ENNReal.rpow_add_of_nonneg _ _ hs hβ, ENNReal.rpow_add_of_nonneg _ _ hs hα,
+    ENNReal.rpow_add_of_nonneg _ _ hα hβ]
+  calc X ^ s * X ^ ((b : ℝ) / k) * Y ^ ((a : ℝ) / k) *
+        (A ^ s * A ^ ((a : ℝ) / k) * D ^ ((b : ℝ) / k))
+      = (A * X) ^ s * ((A * Y) ^ ((a : ℝ) / k) * (D * X) ^ ((b : ℝ) / k)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hs, ENNReal.mul_rpow_of_nonneg _ _ hα,
+          ENNReal.mul_rpow_of_nonneg _ _ hβ]
         ring
-    _ ≤ a * d + b * c := (ENNReal.geom_mean_le_arith_mean2_weighted_ofReal hθ0 hθ1 _ _).trans
-        (add_le_add (mul_le_of_le_one_left' (ENNReal.ofReal_le_one.2 (by linarith)))
-          (mul_le_of_le_one_left' (ENNReal.ofReal_le_one.2 hθ1)))
+    _ ≤ (A * X) ^ s * ((A * Y + D * X) ^ ((a : ℝ) / k) * (A * Y + D * X) ^ ((b : ℝ) / k)) := by
+        gcongr
+        · exact le_self_add
+        · exact le_add_self
 
 /-- **The Moser product estimate.** For `1 < p < ∞`, every order `k` and every continuous bilinear
 map `B`, the `k`-th derivative of `x ↦ B (u x) (v x)` is controlled in `L^p` by the endpoint
@@ -642,7 +648,11 @@ theorem exists_eLpNorm_iteratedFDeriv_bilinear_le {p : ℝ≥0∞} (hp : 1 < p) 
           (eLpNorm u ∞ μ * eLpNorm (iteratedFDeriv ℝ k v) p μ +
             eLpNorm (iteratedFDeriv ℝ k u) p μ * eLpNorm v ∞ μ) := by
         gcongr
-        exact mul_rpow_mul_mul_rpow_le hk hik
+        refine (rpow_mul_rpow_mul_rpow_mul_rpow_le (k := k) (a := i) (b := k - i) (by omega)
+          _ _ _ _).trans_eq ?_
+        rw [Nat.add_sub_cancel' hik, div_self (by exact_mod_cast hk), sub_self, ENNReal.rpow_zero,
+          ENNReal.rpow_one, one_mul]
+        ring
     _ = _ := by push_cast; ring
 
 /-- **The Moser product estimate**, for the real-valued norms `lpNorm`: for `1 < p < ∞` and every

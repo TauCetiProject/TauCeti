@@ -18,12 +18,20 @@ A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f`
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately. Its kernel and
 its range are therefore the products of the kernels and of the ranges of the `f i`
-(`LinearMap.ker_piMap`, `LinearMap.range_piMap`). This gives the kernel splitting
+(`LinearMap.ker_piMap`, `LinearMap.range_piMap`), and it maps a product of submodules onto the
+product of their images (`LinearMap.piMap_map_pi`). This gives the kernel splitting
 `ker (piMap f) ≃ ∀ i, ker (f i)` (`LinearMap.kerPiMapEquiv`) and, over a ring, the cokernel
 splitting `(∀ i, N i) ⧸ range (piMap f) ≃ ∀ i, N i ⧸ range (f i)` (`LinearMap.cokerPiMapEquiv`),
 for any index type. In particular a finite family of maps with finite kernels and cokernels has a
 coordinatewise map with finite kernel and cokernel, and when these are free their ranks add
 (`LinearMap.finrank_ker_piMap`, `LinearMap.finrank_quotient_range_piMap`).
+
+A family of linear equivalences assembled coordinatewise is the coordinatewise map of the family
+(`LinearEquiv.toLinearMap_piCongrRight`). Read as a map over a smaller ring of scalars, it
+carries a product of submodules onto the product of their images
+(`LinearEquiv.restrictScalars_piCongrRight_map_pi`). Multiplication by a scalar on the product
+is the coordinatewise map of the multiplications on the factors
+(`LinearMap.lsmul_restrictScalars_piMap`).
 
 These are the finite-family analogues of the kernel and cokernel of a direct sum
 `LinearMap.prodMap`, and they compute the determinant line of a coordinatewise map of Fredholm
@@ -79,6 +87,21 @@ variable {R : Type*} [Semiring R] {ι : Type*} {M N : ι → Type*} [∀ i, AddC
 
 theorem mem_ker_piMap {x : ∀ i, M i} : x ∈ ker (piMap f) ↔ ∀ i, x i ∈ ker (f i) := by
   simp [funext_iff, Pi.map_apply]
+
+/-- The image of a product of submodules under a coordinatewise map is the product of the
+images. -/
+theorem piMap_map_pi (p : ∀ i, Submodule R (M i)) :
+    (Submodule.pi Set.univ p).map (piMap f) = Submodule.pi Set.univ fun i ↦ (p i).map (f i) :=
+  SetLike.coe_injective <| by
+    simpa only [Submodule.map_coe, coe_piMap, Submodule.coe_pi] using
+      Set.piMap_image_univ_pi (fun i ↦ ⇑(f i)) fun i ↦ (p i : Set (M i))
+
+/-- A family of linear equivalences, assembled coordinatewise into `LinearEquiv.piCongrRight` and
+read as a linear map, is the coordinatewise map of the family. -/
+theorem _root_.LinearEquiv.toLinearMap_piCongrRight (e : ∀ i, M i ≃ₗ[R] N i) :
+    (LinearEquiv.piCongrRight e : (∀ i, M i) →ₗ[R] ∀ i, N i) =
+      piMap fun i ↦ (e i : M i →ₗ[R] N i) :=
+  (rfl)
 
 /-- The kernel of a coordinatewise map is the product of the kernels. -/
 @[simp]
@@ -214,5 +237,39 @@ theorem finrank_quotient_range_piMap [Fintype ι] [StrongRankCondition R]
   rw [(cokerPiMapEquiv f).finrank_eq, Module.finrank_pi_fintype]
 
 end Ring
+
+section RestrictScalars
+
+variable {R S : Type*} [Semiring R] [Semiring S] [SMul R S] {ι : Type*} {M N : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module S (M i)]
+  [∀ i, IsScalarTower R S (M i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+  [∀ i, Module S (N i)] [∀ i, IsScalarTower R S (N i)]
+
+/-- A family of `S`-linear equivalences, assembled coordinatewise and read as an `R`-linear map,
+carries a product of `R`-submodules onto the product of their images. -/
+theorem _root_.LinearEquiv.restrictScalars_piCongrRight_map_pi (e : ∀ i, M i ≃ₗ[S] N i)
+    (p : ∀ i, Submodule R (M i)) :
+    (Submodule.pi Set.univ p).map
+        ((LinearEquiv.piCongrRight e : (∀ i, M i) →ₗ[S] ∀ i, N i).restrictScalars R) =
+      Submodule.pi Set.univ fun i ↦ (p i).map ((e i : M i →ₗ[S] N i).restrictScalars R) := by
+  rw [LinearEquiv.toLinearMap_piCongrRight]
+  exact piMap_map_pi (fun i ↦ (e i : M i →ₗ[S] N i).restrictScalars R) p
+
+end RestrictScalars
+
+section Lsmul
+
+variable {R S : Type*} [Semiring R] [CommSemiring S] [SMul R S] {ι : Type*} {M : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module S (M i)]
+  [∀ i, IsScalarTower R S (M i)]
+
+/-- **Multiplication by a scalar on a product of a family of modules is carried out
+coordinatewise.** Read as an `R`-linear map, multiplication by `c : S` on `∀ i, M i` is the
+coordinatewise map of the multiplications by `c` on the factors. -/
+theorem lsmul_restrictScalars_piMap (c : S) :
+    (lsmul S (∀ i, M i) c).restrictScalars R = piMap fun i ↦ (lsmul S (M i) c).restrictScalars R :=
+  (rfl)
+
+end Lsmul
 
 end LinearMap

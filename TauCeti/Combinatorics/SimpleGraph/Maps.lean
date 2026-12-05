@@ -60,6 +60,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   corresponding range subtype vertex;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
+* `SimpleGraph.nonempty_iso_of_forall_iso` — a graph is isomorphic to `G` once every relabelled
+  copy of it on another vertex type is;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
   `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
   with exactly one edge each are isomorphic.
@@ -337,6 +339,15 @@ theorem card_filter_dart_fst_apply [Fintype V] [DecidableRel G.Adj] [DecidableEq
   simp [hP]
 
 end Iso
+
+/-! ### Isomorphisms through a relabelled copy -/
+
+/-- To show that a graph `H` on `W` is isomorphic to `G`, it suffices, given a bijection
+`f : X ≃ W`, to show that every graph on `X` isomorphic to `H` is isomorphic to `G`. -/
+theorem nonempty_iso_of_forall_iso {X U : Type*} (f : X ≃ W) {G : SimpleGraph U}
+    {H : SimpleGraph W} (h : ∀ K : SimpleGraph X, (K ≃g H) → Nonempty (K ≃g G)) :
+    Nonempty (H ≃g G) :=
+  (h _ (Iso.comap f H)).map (Iso.comap f H).symm.trans
 
 /-! ### Graphs with one edge -/
 

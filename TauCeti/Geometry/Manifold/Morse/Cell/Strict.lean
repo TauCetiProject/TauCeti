@@ -56,8 +56,9 @@ namespace TauCeti
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type u} {f : M → ℝ} {c ε : ℝ}
 
 variable (φ₀ φ₁ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
-  (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball₀ : ∀ i, closedBall 0 √ε ⊆ (φ₀ i).target)
-  (hball₁ : ∀ i, closedBall 0 √ε ⊆ (φ₁ i).target)
+  (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+  (hball₀ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₀ i).target)
+  (hball₁ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ₁ i).target)
   (hf₀ : ∀ i, ∀ y ∈ (φ₀ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₀ i y j ^ 2)
   (hf₁ : ∀ i, ∀ y ∈ (φ₁ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ₁ i y j ^ 2)
   (h : ∀ i, TopCat.disk.{u} (k i) ≅ TopCat.disk.{u} (k i))

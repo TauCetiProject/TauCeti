@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.Subobject
+import TauCeti.LinearAlgebra.ExtendByZero
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
@@ -166,8 +167,9 @@ theorem indexExtend_apply_of_ne (f : {x : P // ind x = p} → M) {x : P} (hx : i
 @[simp]
 theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
     LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) (indexExtend R M ind p f) =
-      f :=
-  funext fun x ↦ indexExtend_apply_of_eq (R := R) f x.property
+      f := by
+  rw [indexExtend]
+  exact Function.ExtendByZero.funLeft_linearMap R Subtype.val_injective f
 
 /-- A sum over all generators of terms that vanish where the family vanishes only sees the
 generators of index `p` when the family is extended by zero from them. -/
@@ -678,6 +680,15 @@ theorem TwistingCocycle.twistedIndexSubobject_bounded :
   obtain ⟨b, hb⟩ := Finite.exists_le ind
   exact ⟨a - 1, b, m.twistedIndexSubobject_eq_bot hM
     (fun x ↦ lt_of_lt_of_le (by omega) (ha x)), m.twistedIndexSubobject_eq_top hM hb⟩
+
+/-- **The index filtration is exhaustive**: every element of the twisted complex lies in some
+stage. -/
+theorem TwistingCocycle.exists_mem_range_twistedIndexSubobject_arrow_f (n : ℤ)
+    (f : (m.twistedCochainComplex dM hM).X n) :
+    ∃ i, f ∈ LinearMap.range ((m.twistedIndexSubobject hM i).arrow.f n).hom := by
+  obtain ⟨b, hb⟩ := Finite.exists_le ind
+  exact ⟨b, (m.mem_range_twistedIndexSubobject_arrow_f_iff hM b n f).2
+    fun x hx ↦ absurd (hb x) (not_le.2 hx)⟩
 
 namespace TwistingCocycle
 
