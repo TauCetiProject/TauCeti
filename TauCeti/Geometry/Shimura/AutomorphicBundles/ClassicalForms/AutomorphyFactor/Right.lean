@@ -187,11 +187,11 @@ section FrameConversion
 
 variable {G X H : Type*} [DivisionMonoid G] [MulAction G X] [MulAction Gᵐᵒᵖ X] [Group H]
 
-/-- Converting a left frame change by `b⁻¹` gives the right frame change by `b`. -/
+/-- Converting a left frame change by `b` gives the right frame change by `b⁻¹`. -/
 @[simp]
 theorem toRight_changeFrame (K : AutomorphyFactor G X H)
     (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x) (b : X → H) :
-    (K.changeFrame b⁻¹).toRight hX = (K.toRight hX).changeFrame (op ∘ b) := by
+    (K.changeFrame b).toRight hX = (K.toRight hX).changeFrame (op ∘ b⁻¹) := by
   apply rightValue_ext
   intro g x
   simp [hX, mul_assoc]
