@@ -38,6 +38,8 @@ Everything here concerns one completion. The comparison of two completions along
   of `R` maps to a unit of `𝒪_v` exactly when it does not belong to `v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_span_algebraMap_adicCompletionIntegers`:
   consequently `𝒪_v` modulo such an element is trivial.
+* `IsDedekindDomain.HeightOneSpectrum.isUnit_natCast_adicCompletionIntegers_iff`: a natural
+  number is a unit of `𝒪_v` exactly when its image in `R` does not belong to `v`.
 * `exists_span_algebraMap_adicCompletionIntegers_eq_maximalIdeal_pow` (in the same namespace): a
   nonzero element of `R` generates a power of the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.map_asIdeal_adicCompletionIntegers`: `v` generates the
@@ -188,6 +190,12 @@ theorem isUnit_algebraMap_adicCompletionIntegers_iff (v : HeightOneSpectrum R) (
     IsUnit (algebraMap R (v.adicCompletionIntegers K) r) ↔ r ∉ v.asIdeal := by
   rw [← IsLocalRing.notMem_maximalIdeal, ← Ideal.mem_under,
     v.under_maximalIdeal_adicCompletionIntegers]
+
+/-- A natural number is a unit in the ring of integers of the completion at `v` exactly when it
+does not belong to `v`. -/
+theorem isUnit_natCast_adicCompletionIntegers_iff (v : HeightOneSpectrum R) (n : ℕ) :
+    IsUnit (n : v.adicCompletionIntegers K) ↔ (n : R) ∉ v.asIdeal := by
+  rw [← v.isUnit_algebraMap_adicCompletionIntegers_iff (K := K), map_natCast]
 
 /-- The quotient of the ring of integers of the completion at `v` by an element of `R` outside `v`
 is trivial, since that element maps to a unit. -/

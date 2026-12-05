@@ -19,6 +19,17 @@ A left `A`-module is also a module over the double opposite `Aᵐᵒᵖᵐᵒᵖ
 is the form in which results about right modules, applied with `Aᵐᵒᵖ` in place of `A`, reach left
 `A`-modules. It is not a global instance, and `TauCeti.opOpSemilinearEquiv` transports module
 properties along the identity map.
+
+`TauCeti.OppositeBimodule` interchanges the left and right actions over the opposite base.
+Its left action is the original right action, and its right action is the original left
+action transported through the double-opposite equivalence.
+
+## Source
+
+The opposite bimodule construction is adapted from the unpublished
+`DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti contributors,
+stage 07 (`07-opposite-and-handedness.patch`, Git tree
+`ad7fc35852ca0d6fa68f4434d8340adbded12535`).
 -/
 
 public section
@@ -76,5 +87,113 @@ theorem opOpSemilinearEquiv_symm_apply {A N : Type*} [Semiring A] [AddCommMonoid
   (rfl)
 
 end OpOp
+
+universe u v w
+
+/-- The bimodule over the opposite base obtained by interchanging the two actions. -/
+@[expose] def OppositeBimodule (_k : Type u) (_S : Type v) (V : Type w) := V
+
+namespace OppositeBimodule
+
+variable (k : Type u) (S : Type v) (V : Type w)
+
+local notation "O" => OppositeBimodule k S
+
+instance [AddCommMonoid V] : AddCommMonoid (O V) := inferInstanceAs (AddCommMonoid V)
+instance [AddCommGroup V] : AddCommGroup (O V) := inferInstanceAs (AddCommGroup V)
+
+/-- The additive equivalence from an opposite bimodule to its original carrier. -/
+def carrierAddEquiv [AddCommMonoid V] : O V ≃+ V := AddEquiv.refl V
+
+instance [Semiring k] [AddCommMonoid V] [Module k V] : Module k (O V) :=
+  inferInstanceAs (Module k V)
+
+section Ground
+
+variable [AddCommMonoid V] [Semiring k] [Module k V]
+
+/-- Identifying the additive carriers preserves the ground action. -/
+@[simp]
+theorem carrierAddEquiv_smul (r : k) (v : O V) :
+    carrierAddEquiv k S V (r • v) = r • carrierAddEquiv k S V v := (rfl)
+
+/-- The identity on underlying vectors, bundled over the ground semiring. -/
+def of : V ≃ₗ[k] O V := LinearEquiv.refl k V
+
+/-- Applying the additive carrier equivalence after `of` recovers the original vector. -/
+@[simp]
+theorem carrierAddEquiv_of (v : V) : carrierAddEquiv k S V (of k S V v) = v := (rfl)
+
+/-- The inverse additive carrier equivalence agrees with the ground-linear identification. -/
+theorem carrierAddEquiv_symm_apply (v : V) :
+    (carrierAddEquiv k S V).symm v = of k S V v := (rfl)
+
+/-- Applying the ground-linear identification after the carrier equivalence recovers the opposite
+vector. -/
+@[simp]
+theorem of_carrierAddEquiv (v : O V) : of k S V (carrierAddEquiv k S V v) = v := by
+  rw [← carrierAddEquiv_symm_apply, AddEquiv.symm_apply_apply]
+
+/-- The inverse ground-linear identification agrees with the additive carrier equivalence. -/
+@[simp]
+theorem of_symm_apply (v : O V) : (of k S V).symm v = carrierAddEquiv k S V v := (rfl)
+
+end Ground
+
+section Actions
+
+variable [Semiring S] [AddCommMonoid V]
+
+instance [Module Sᵐᵒᵖ V] : Module Sᵐᵒᵖ (O V) := inferInstanceAs (Module Sᵐᵒᵖ V)
+instance [Module S V] : Module Sᵐᵒᵖᵐᵒᵖ (O V) := opOpModule S V
+
+/-- The opposite bimodule's left action becomes the original right action on its carrier. -/
+@[simp]
+theorem carrierAddEquiv_op_smul [Module Sᵐᵒᵖ V] (s : Sᵐᵒᵖ) (v : O V) :
+    carrierAddEquiv k S V (s • v) = s • carrierAddEquiv k S V v := (rfl)
+
+/-- The opposite bimodule's right action becomes the original left action on its carrier. -/
+@[simp]
+theorem carrierAddEquiv_opOp_smul [Module S V] (s : Sᵐᵒᵖᵐᵒᵖ) (v : O V) :
+    carrierAddEquiv k S V (s • v) = s.unop.unop • carrierAddEquiv k S V v := (rfl)
+
+section Tower
+
+variable [CommSemiring k] [Algebra k S] [Module k V]
+
+instance [Module Sᵐᵒᵖ V] [IsScalarTower k Sᵐᵒᵖ V] : IsScalarTower k Sᵐᵒᵖ (O V) :=
+  inferInstanceAs (IsScalarTower k Sᵐᵒᵖ V)
+
+instance [Module S V] [IsScalarTower k S V] : IsScalarTower k Sᵐᵒᵖᵐᵒᵖ (O V) :=
+  isScalarTower_opOpModule (N := V)
+
+end Tower
+
+instance [Module S V] [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V] :
+    SMulCommClass Sᵐᵒᵖ Sᵐᵒᵖᵐᵒᵖ (O V) :=
+  ⟨fun a b v ↦ (smul_comm (α := V) b.unop.unop a v).symm⟩
+
+section GroundAction
+
+variable [Semiring k] [Module k V]
+
+instance [Module Sᵐᵒᵖ V] [SMulCommClass Sᵐᵒᵖ k V] : SMulCommClass Sᵐᵒᵖ k (O V) :=
+  inferInstanceAs (SMulCommClass Sᵐᵒᵖ k V)
+
+instance [Module S V] [SMulCommClass S k V] : SMulCommClass Sᵐᵒᵖᵐᵒᵖ k (O V) :=
+  ⟨fun a r v ↦ smul_comm (α := V) a.unop.unop r v⟩
+
+@[simp]
+theorem of_smul [Module S V] (s : S) (v : V) :
+    of k S V (s • v) = op (op s) • of k S V v := (rfl)
+
+@[simp]
+theorem of_op_smul [Module Sᵐᵒᵖ V] (s : S) (v : V) :
+    of k S V (op s • v) = op s • of k S V v := (rfl)
+
+end GroundAction
+end Actions
+
+end OppositeBimodule
 
 end TauCeti
