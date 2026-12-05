@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 
 /-!
 # The abelian deformation operator of the Seiberg–Witten equations
