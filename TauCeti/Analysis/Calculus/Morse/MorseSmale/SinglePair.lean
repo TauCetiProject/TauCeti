@@ -418,7 +418,7 @@ theorem ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_pertu
   have hfs : ContDiff ℝ (m + 2) f := hfs.of_le hr
   have hhs : ∀ i, ContDiff ℝ (m + 2) (h i) := fun i ↦ (hhs i).of_le hr
   have hfs' : ContDiff ℝ ((m + 1 : ℕ) + 1) f := by exact_mod_cast hfs
-  -- Finitely many charts of the unstable set of `p` cover `C`.
+  -- Countably many charts of the unstable set of `p` cover `C`.
   have key : ∀ x : C, ∃ e : OpenPartialHomeomorph E E, (x : E) ∈ e.source ∧
       (∀ z ∈ e.source, ContDiffAt ℝ (m + 1 : ℕ) e z) ∧
       (∀ z ∈ e.target, ContDiffAt ℝ (m + 1 : ℕ) e.symm z) ∧
