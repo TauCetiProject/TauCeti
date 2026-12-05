@@ -148,17 +148,20 @@ private theorem divMatrixGradient_gaussBarrier_nonneg
     (hA : ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) (hT : A.trace ≤ T) (hκ : 1 ≤ κ)
     (hκT : 2 * |T| ≤ lam * κ) {z : E} (hz : 1 / 2 ≤ ‖z‖) (hz1 : ‖z‖ ≤ 1) :
     0 ≤ divMatrixGradient (fun _ => A) (gaussBarrier κ) z := by
+  -- Center the classical barrier at zero with outer radius one, zero drift and zero margin.
   have hclass := mul_le_sum_mul_fderiv_fderiv_add_fderiv_exp_neg_mul_norm_sub_sq_sub
     (y := 0) (x := z) (v := 0) (β := 0) (γ := 0) (ρ := 1 / 2) (R := 1) (c := 0)
     hlam hA hT (by simp) le_rfl le_rfl (by norm_num) (by simpa using hz)
     (by simpa using hz1) hκ (by linarith [abs_zero (α := ℝ)])
+  simp only [sub_zero, one_pow, mul_one, map_zero, zero_mul, add_zero] at hclass
   have hdiff : Differentiable ℝ (fderiv ℝ (gaussBarrier (n := n) κ)) :=
     ((contDiff_gaussBarrier κ (k := 2)).fderiv_right (m := 1) (by norm_num)).differentiable
       one_ne_zero
   rw [divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul (a := fun _ ↦ A)
     (fun _ _ ↦ differentiableAt_const _) (hdiff z)]
   unfold gaussBarrier
-  simpa [EuclideanSpace.basisFun_apply] using hclass
+  simpa only [EuclideanSpace.basisFun_apply, fderiv_fun_const, Pi.zero_apply,
+    zero_apply, zero_mul, Finset.sum_const_zero, add_zero] using hclass
 
 /-- The Gaussian is a weak subsolution against nonnegative tests. -/
 private theorem energyFormH1_gaussBarrier_nonpos {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
