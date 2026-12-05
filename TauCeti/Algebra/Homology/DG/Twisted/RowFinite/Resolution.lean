@@ -42,7 +42,8 @@ resolution: it is K-projective, and it is homologous to every other semi-free re
 for a DG right module `M`, the twisted complex `M ⊗_A K_m`
 (`TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplex`), the model of the derived tensor
 product `M ⊗^L_A N`, exists for every `N` and does not depend, up to homotopy equivalence, on the
-semi-free resolution used.
+semi-free resolution used, among resolutions whose generators share a universe (any resolution can
+be moved to a higher universe with `TauCeti.RowFiniteHomologous.reindex`).
 
 ## Main definitions
 

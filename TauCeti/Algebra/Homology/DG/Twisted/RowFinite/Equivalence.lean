@@ -213,6 +213,14 @@ theorem refl_ν' (m : RowFiniteTwistingCocycle 𝒜 d P indP) :
     (refl hA m).ν' = .refl m hA :=
   (rfl)
 
+@[simp]
+theorem refl_homP_h (m : RowFiniteTwistingCocycle 𝒜 d P indP) : (refl hA m).homP.h = 0 :=
+  RowFiniteParametrizedCocycle.ofEq_h _
+
+@[simp]
+theorem refl_homQ_h (m : RowFiniteTwistingCocycle 𝒜 d P indP) : (refl hA m).homQ.h = 0 :=
+  RowFiniteParametrizedCocycle.ofEq_h _
+
 /-- Being homologous is symmetric: exchange the two continuation cocycles. -/
 def symm (H : RowFiniteHomologous hA mP mQ) : RowFiniteHomologous hA mQ mP where
   ν := H.ν'
@@ -226,6 +234,14 @@ theorem symm_ν (H : RowFiniteHomologous hA mP mQ) : H.symm.ν = H.ν' :=
 
 @[simp]
 theorem symm_ν' (H : RowFiniteHomologous hA mP mQ) : H.symm.ν' = H.ν :=
+  (rfl)
+
+@[simp]
+theorem symm_homP_h (H : RowFiniteHomologous hA mP mQ) : H.symm.homP.h = H.homQ.h :=
+  (rfl)
+
+@[simp]
+theorem symm_homQ_h (H : RowFiniteHomologous hA mP mQ) : H.symm.homQ.h = H.homP.h :=
   (rfl)
 
 /-- Two composites `ν₁ ν₂ ν₂' ν₁'`, with `ν₂ ν₂'` joined to the identity by `η`, are joined to
@@ -257,6 +273,24 @@ theorem trans_ν' (H₁ : RowFiniteHomologous hA mP mQ) (H₂ : RowFiniteHomolog
     (H₁.trans H₂).ν' = H₂.ν'.comp H₁.ν' hA :=
   (rfl)
 
+/-- The homotopy rows of `homP` of a composite: those of `H₁.homP`, plus those of `H₂.homP`
+placed between `H₁.ν` and `H₁.ν'`. -/
+@[simp]
+theorem trans_homP_h (H₁ : RowFiniteHomologous hA mP mQ) (H₂ : RowFiniteHomologous hA mQ mS) :
+    (H₁.trans H₂).homP.h =
+      H₁.homP.h + ((H₂.homP.compRight H₁.ν' hA).compLeft H₁.ν hA).h := by
+  simp only [trans, compCompParametrized, RowFiniteParametrizedCocycle.trans_h,
+    RowFiniteParametrizedCocycle.copyEndpoints_h]
+
+/-- The homotopy rows of `homQ` of a composite: those of `H₂.homQ`, plus those of `H₁.homQ`
+placed between `H₂.ν'` and `H₂.ν`. -/
+@[simp]
+theorem trans_homQ_h (H₁ : RowFiniteHomologous hA mP mQ) (H₂ : RowFiniteHomologous hA mQ mS) :
+    (H₁.trans H₂).homQ.h =
+      H₂.homQ.h + ((H₁.homQ.compRight H₂.ν hA).compLeft H₂.ν' hA).h := by
+  simp only [trans, compCompParametrized, RowFiniteParametrizedCocycle.trans_h,
+    RowFiniteParametrizedCocycle.copyEndpoints_h]
+
 variable (hA) in
 /-- **Relabelling generators gives a homologous cocycle.** A row-finite twisting cocycle is
 homologous to its relabelling along an equivalence of generators, through the continuation
@@ -282,6 +316,18 @@ theorem reindex_ν' (m : RowFiniteTwistingCocycle 𝒜 d P indP) {P' : Type uP'}
     (e : P ≃ P') (hind : ∀ x, ind' (e x) = indP x) (y : P') :
     (reindex hA m e hind).ν'.ν y = Finsupp.single (e.symm y) 1 :=
   RowFiniteContinuationCocycle.ofMapDomain_ν _ _ _ _ y
+
+@[simp]
+theorem reindex_homP_h (m : RowFiniteTwistingCocycle 𝒜 d P indP) {P' : Type uP'}
+    {ind' : P' → ℤ} (e : P ≃ P') (hind : ∀ x, ind' (e x) = indP x) :
+    (reindex hA m e hind).homP.h = 0 :=
+  RowFiniteParametrizedCocycle.ofEq_h _
+
+@[simp]
+theorem reindex_homQ_h (m : RowFiniteTwistingCocycle 𝒜 d P indP) {P' : Type uP'}
+    {ind' : P' → ℤ} (e : P ≃ P') (hind : ∀ x, ind' (e x) = indP x) :
+    (reindex hA m e hind).homQ.h = 0 :=
+  RowFiniteParametrizedCocycle.ofEq_h _
 
 /-- The homotopy of `homP` joins `ν' ∘ ν` to the identity on coefficient vectors of `mP`:
 `D (h x) + h (D x) = ν' (ν x) - x`. -/
