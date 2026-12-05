@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Group.QuasiInvariant
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-public import TauCeti.RepresentationTheory.Multiplier
+public import TauCeti.RepresentationTheory.Multiplier.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
@@ -27,16 +27,17 @@ A representation on `Lᵖ(μ)` that agrees almost everywhere with the multiplier
 (`TauCeti.multiplierRep_unique`). It exists as soon as the translations pull `μ`-null sets back
 to `μ`-null sets and the operators map `Lᵖ(μ)` into itself
 (`TauCeti.exists_multiplierRepresentation`); the operators are then bounded by the closed graph
-theorem, since convergence in `Lᵖ` gives almost everywhere convergence along a subsequence. For a
-quasi-invariant σ-finite measure with densities `ρ g` (`MeasureTheory.Measure.IsQuasiInvariantWith`)
-and a measurable cocycle, a *unitary* realization on `L²(μ)` exists exactly when
-`|α(g, x)|² = ρ(g, x)` almost everywhere (`TauCeti.exists_isUnitary_multiplierAction_iff`): by the
-change of variables `x = g • y`, `‖T(g) f‖² = ∫ |f|² d((|α g|² μ) ∘ (g • ·))`, and these integrals
-agree with `‖f‖²` for every `f` exactly when the measures `|α g|² μ` and `ρ g μ` agree.
+theorem, since convergence in `Lᵖ` gives almost everywhere convergence along a subsequence.
+For measurable translations, a quasi-invariant σ-finite measure with a.e.-measurable densities
+`ρ g` (`MeasureTheory.Measure.IsQuasiInvariantWith`) and an a.e.-measurable cocycle, a *unitary*
+realization on `L²(μ)` exists exactly when `|α(g, x)|² = ρ(g, x)` almost everywhere
+(`TauCeti.exists_isUnitary_multiplierAction_iff`): by the change of variables `x = g • y`,
+`‖T(g) f‖² = ∫ |f|² d((|α g|² μ) ∘ (g • ·))`, and these integrals agree with `‖f‖²` for every `f`
+exactly when the measures `|α g|² μ` and `ρ g μ` agree.
 
 `TauCeti.multiplierRep μ α` is a chosen representation on `L²(μ)` realizing the formula, when one
-exists; under the unitarity condition it realizes the formula and is unitary
-(`TauCeti.multiplierRep_spec`).
+exists, and the trivial representation otherwise (`TauCeti.multiplierRep_of_not_exists`); under
+the unitarity condition it realizes the formula and is unitary (`TauCeti.multiplierRep_spec`).
 
 ## Main definitions
 
@@ -62,7 +63,8 @@ The proofs of uniqueness, existence and the unitarity criterion are adapted from
 lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
 `SFVKMathlib/MeasureTheory/Group/Multiplier.lean` (`multiplierRep_unique`,
 `exists_multiplierRepresentation`, `exists_isUnitary_multiplierAction_iff`), generalized from
-`L²` and `ℂ` to `Lᵖ` and a normed field (respectively an `RCLike` field) and rebased on the
+`L²` and `ℂ` to `Lᵖ` and a normed field for uniqueness, to `Lᵖ` and a complete nontrivially normed
+field for existence, and to an `RCLike` field for the unitarity criterion, and rebased on the
 quasi-invariance API of Tau Ceti.
 -/
 
@@ -87,22 +89,6 @@ theorem multiplierRep_unique {U V : ContRepresentation 𝕜 G (Lp 𝕜 p μ)}
     (hU : ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f)
     (hV : ∀ g f, (V g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) : U = V :=
   DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ((hU g f).trans (hV g f).symm)
-
-/-- **The multiplier operator has a closed graph.** If `uₙ → f` and `vₙ → y` in `Lᵖ(μ)` with
-`vₙ = T(g) uₙ` almost everywhere, and `g⁻¹ • ·` pulls null sets back to null sets, then
-`y = T(g) f` almost everywhere. -/
-private theorem ae_eq_multiplierAction_of_tendsto {g : G}
-    (hq : Tendsto (fun x : X ↦ g⁻¹ • x) (ae μ) (ae μ)) {u v : ℕ → Lp 𝕜 p μ} {f y : Lp 𝕜 p μ}
-    (hu : Tendsto u atTop (𝓝 f)) (hv : Tendsto v atTop (𝓝 y))
-    (huv : ∀ n, (v n : X → 𝕜) =ᵐ[μ] multiplierAction α g (u n)) :
-    (y : X → 𝕜) =ᵐ[μ] multiplierAction α g f := by
-  obtain ⟨ns, hns, hvy⟩ := (tendstoInMeasure_of_tendsto_Lp hv).exists_seq_tendsto_ae
-  obtain ⟨ms, hms, hux⟩ :=
-    (tendstoInMeasure_of_tendsto_Lp (hu.comp hns.tendsto_atTop)).exists_seq_tendsto_ae
-  filter_upwards [hvy, hq.eventually hux, ae_all_iff.2 huv] with x hx hgx hall
-  refine tendsto_nhds_unique (hx.comp hms.tendsto_atTop) ?_
-  simp only [Function.comp_def, hall, multiplierAction_apply]
-  exact hgx.const_mul (α g x)
 
 end Realization
 
@@ -136,22 +122,32 @@ theorem exists_multiplierRepresentation (hα : IsMultiplierCocycle α)
         simp only [hl, RingHom.id_apply, hr, Pi.smul_apply, hf, multiplierAction_apply, hcf,
           smul_eq_mul, mul_left_comm] }
   let operator (g : G) : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 p μ :=
-    ⟨linear g, (linear g).continuous_of_seq_closed_graph fun u f y hu hv ↦ Lp.ext <|
-      (ae_eq_multiplierAction_of_tendsto (hquasi g⁻¹) hu hv fun n ↦ hact g (u n)).trans
-        (hact g f).symm⟩
+    ⟨linear g, (linear g).continuous_of_seq_closed_graph fun u f y hu hv ↦ Lp.ext <| by
+      -- Closed graph: convergence in `Lᵖ` gives a.e. convergence along a subsequence, and
+      -- `g⁻¹ • ·` pulls the exceptional null set back to a null set.
+      have huv (n : ℕ) : (linear g (u n) : X → 𝕜) =ᵐ[μ] multiplierAction α g (u n) :=
+        hact g (u n)
+      obtain ⟨ns, hns, hvy⟩ := (tendstoInMeasure_of_tendsto_Lp hv).exists_seq_tendsto_ae
+      obtain ⟨ms, hms, hux⟩ :=
+        (tendstoInMeasure_of_tendsto_Lp (hu.comp hns.tendsto_atTop)).exists_seq_tendsto_ae
+      filter_upwards [hvy, (hquasi g⁻¹).eventually hux, ae_all_iff.2 huv, hact g f]
+        with x hx hgx hall hf
+      refine (tendsto_nhds_unique (hx.comp hms.tendsto_atTop) ?_).trans hf.symm
+      simp only [Function.comp_def, hall, multiplierAction_apply]
+      exact hgx.const_mul (α g x)⟩
   refine ⟨.ofMonoidHom { toFun := operator, map_one' := ?_, map_mul' := ?_ }, hact⟩
   · refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
     filter_upwards [hact 1 f] with x hx
     -- By definition `operator 1 f` is `act 1 f`, and the identity map sends `f` to `f`.
     change (act 1 f : X → 𝕜) x = f x
-    rw [hx, multiplierAction_apply, hα.apply_one, one_mul, inv_one, one_smul]
+    rw [hx, hα.multiplierAction_one]
   · refine fun g h ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
     filter_upwards [hact (g * h) f, hact g (act h f), (hquasi g⁻¹).eventually (hact h f)]
       with x hl hg hh
     -- Unfold `operator` and the composition of continuous linear maps to `act`.
     change (act (g * h) f : X → 𝕜) x = (act g (act h f) : X → 𝕜) x
-    rw [hl, hg, multiplierAction_apply, multiplierAction_apply, hh, multiplierAction_apply,
-      hα.apply_mul, mul_inv_rev, mul_smul, mul_assoc]
+    rw [hl, hg, hα.multiplierAction_mul, multiplierAction_apply α g (multiplierAction α h f),
+      multiplierAction_apply α g (act h f), hh]
 
 end Existence
 
@@ -161,17 +157,17 @@ variable [RCLike 𝕜] [MeasurableConstSMul G X] {μ : Measure X} {α : G → X 
 
 /-- **Change of variables.** The squared `L²` norm of `T(g) f` is that of `f` for the measure
 `|α g|² μ` transported by `x ↦ g⁻¹ • x`. -/
-private theorem lintegral_eNorm_multiplierAction_sq (hαm : ∀ g, Measurable (α g)) (g : G)
+private theorem lintegral_eNorm_multiplierAction_sq (hαm : ∀ g, AEMeasurable (α g) μ) (g : G)
     (f : X → 𝕜) :
     ∫⁻ x, ‖multiplierAction α g f x‖ₑ ^ 2 ∂μ =
       ∫⁻ x, ‖f x‖ₑ ^ 2 ∂(μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2).map (MeasurableEquiv.smul g⁻¹) := by
-  rw [lintegral_map_equiv, lintegral_withDensity_eq_lintegral_mul_non_measurable μ
+  rw [lintegral_map_equiv, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ μ
     ((hαm g).eNorm.pow_const 2) (Filter.Eventually.of_forall fun x ↦ ENNReal.pow_lt_top (by simp))]
   simp only [multiplierAction_apply, eNorm_mul, mul_pow, Pi.mul_apply, MeasurableEquiv.smul_apply]
 
 /-- For a quasi-invariant measure, `T(g) f` is a.e. strongly measurable when `f` is. -/
 private theorem aestronglyMeasurable_multiplierAction {ρ : G → X → ℝ≥0∞}
-    (hαm : ∀ g, Measurable (α g)) (hρ : μ.IsQuasiInvariantWith ρ) (g : G) {f : X → 𝕜}
+    (hαm : ∀ g, AEMeasurable (α g) μ) (hρ : μ.IsQuasiInvariantWith ρ) (g : G) {f : X → 𝕜}
     (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (multiplierAction α g f) μ := by
   have hT : multiplierAction α g f = α g * (f ∘ (g⁻¹ • ·)) :=
     funext (multiplierAction_apply α g f)
@@ -182,51 +178,49 @@ private theorem aestronglyMeasurable_multiplierAction {ρ : G → X → ℝ≥0�
 /-- If `T(g)` preserves the `L²` norms of the indicators of the sets of finite measure, then the
 transported measure `(|α g|² μ) ∘ (g⁻¹ • ·)⁻¹` is `μ`. -/
 private theorem map_withDensity_eq_of_lintegral_eq [SigmaFinite μ] {ρ : G → X → ℝ≥0∞}
-    (hαm : ∀ g, Measurable (α g)) (hρ : μ.IsQuasiInvariantWith ρ) (g : G)
+    (hρ : μ.IsQuasiInvariantWith ρ) (g : G)
     (h : ∀ f : Lp 𝕜 2 μ, ∫⁻ x, ‖multiplierAction α g f x‖ₑ ^ 2 ∂μ = ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ) :
     (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2).map (MeasurableEquiv.smul g⁻¹) = μ := by
-  have hind (ν : Measure X) {s : Set X} (hs : MeasurableSet s) :
-      ∫⁻ x, ‖s.indicator (fun _ ↦ (1 : 𝕜)) x‖ₑ ^ 2 ∂ν = ν s := by
-    have heq : (fun x ↦ ‖s.indicator (fun _ ↦ (1 : 𝕜)) x‖ₑ ^ 2) =
-        s.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
-      ext x
-      by_cases hx : x ∈ s <;> simp [hx]
-    rw [heq, lintegral_indicator_const hs, one_mul]
   have hsets (s : Set X) (hs : MeasurableSet s) (hfin : μ s ≠ ∞) :
       (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2).map (MeasurableEquiv.smul g⁻¹) s = μ s := by
     have hf : (indicatorConstLp 2 hs hfin (1 : 𝕜) : X → 𝕜) =ᵐ[μ] s.indicator fun _ ↦ 1 :=
       indicatorConstLp_coeFn
-    have hcomp : multiplierAction α g (indicatorConstLp 2 hs hfin (1 : 𝕜)) =ᵐ[μ]
-        multiplierAction α g (s.indicator fun _ ↦ 1) := by
+    have hpre : MeasurableSet (MeasurableEquiv.smul g⁻¹ ⁻¹' s) :=
+      (MeasurableEquiv.smul g⁻¹).measurable hs
+    -- `T(g)` of the indicator of `s` is `α g` on the preimage of `s` under `g⁻¹ • ·`.
+    have hT : (fun x ↦ ‖multiplierAction α g (indicatorConstLp 2 hs hfin (1 : 𝕜)) x‖ₑ ^ 2)
+        =ᵐ[μ] (MeasurableEquiv.smul g⁻¹ ⁻¹' s).indicator fun x ↦ ‖α g x‖ₑ ^ 2 := by
       filter_upwards [(hρ.quasiMeasurePreserving_smul g⁻¹).ae hf] with x hx
-      rw [multiplierAction_apply, multiplierAction_apply, hx]
-    have e₁ : ∫⁻ x, ‖multiplierAction α g (indicatorConstLp 2 hs hfin (1 : 𝕜)) x‖ₑ ^ 2 ∂μ =
-        ∫⁻ x, ‖multiplierAction α g (s.indicator fun _ ↦ 1) x‖ₑ ^ 2 ∂μ :=
-      lintegral_congr_ae (hcomp.mono fun x hx ↦ by simp only [hx])
-    have e₂ : ∫⁻ x, ‖(indicatorConstLp 2 hs hfin (1 : 𝕜) : X → 𝕜) x‖ₑ ^ 2 ∂μ =
-        ∫⁻ x, ‖s.indicator (fun _ ↦ (1 : 𝕜)) x‖ₑ ^ 2 ∂μ :=
-      lintegral_congr_ae (hf.mono fun x hx ↦ by simp only [hx])
-    rw [← hind _ hs, ← lintegral_eNorm_multiplierAction_sq hαm, ← e₁, h, e₂, hind μ hs]
+      by_cases hxs : g⁻¹ • x ∈ s <;> simp [multiplierAction_apply, hx, hxs]
+    have hf₂ : ∫⁻ x, ‖(indicatorConstLp 2 hs hfin (1 : 𝕜) : X → 𝕜) x‖ₑ ^ 2 ∂μ = μ s := by
+      rw [← lintegral_indicator_one hs]
+      refine lintegral_congr_ae (hf.mono fun x hx ↦ ?_)
+      by_cases hxs : x ∈ s <;> simp [hx, hxs]
+    rw [MeasurableEquiv.map_apply, withDensity_apply _ hpre, ← lintegral_indicator hpre,
+      ← lintegral_congr_ae hT, h, hf₂]
   refine Measure.ext_of_iUnion_eq_univ (iUnion_spanningSets μ) fun n ↦ ?_
   ext s hs
   rw [Measure.restrict_apply hs, Measure.restrict_apply hs]
   exact hsets _ (hs.inter (measurableSet_spanningSets μ n))
     ((measure_mono Set.inter_subset_right).trans_lt (measure_spanningSets_lt_top μ n)).ne
 
-/-- **Unitarity criterion.** For a measurable multiplier cocycle `α` and a σ-finite measure `μ`
-quasi-invariant with densities `ρ`, a unitary representation on `L²(μ)` realizing the multiplier
+/-- **Unitarity criterion.** Let `α` be an a.e.-measurable multiplier cocycle, let the
+translations `g • ·` be measurable, and let `μ` be a σ-finite measure quasi-invariant with
+a.e.-measurable densities `ρ`. Then a unitary representation on `L²(μ)` realizing the multiplier
 formula exists exactly when `|α(g, x)|² = ρ(g, x)` for every `g` and almost every `x`. -/
 theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X → ℝ≥0∞}
-    (hα : IsMultiplierCocycle α) (hαm : ∀ g, Measurable (α g)) (hρm : ∀ g, Measurable (ρ g))
-    (hρ : μ.IsQuasiInvariantWith ρ) :
+    (hα : IsMultiplierCocycle α) (hαm : ∀ g, AEMeasurable (α g) μ)
+    (hρm : ∀ g, AEMeasurable (ρ g) μ) (hρ : μ.IsQuasiInvariantWith ρ) :
     (∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
         U.IsUnitary ∧ ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) ↔
       ∀ g, ∀ᵐ x ∂μ, ‖α g x‖ₑ ^ 2 = ρ g x := by
   have hmeas (g : G) (f : Lp 𝕜 2 μ) := aestronglyMeasurable_multiplierAction hαm hρ g
     (Lp.aestronglyMeasurable f)
+  -- The measurable equivalence `MeasurableEquiv.smul g` is the map `g • ·` by definition.
+  have hcoe (g : G) : ⇑(MeasurableEquiv.smul g : X ≃ᵐ X) = (g • ·) := rfl
   constructor
   · rintro ⟨U, hU, hformula⟩ g
-    have hmap := map_withDensity_eq_of_lintegral_eq hαm hρ g fun f ↦ by
+    have hmap := map_withDensity_eq_of_lintegral_eq hρ g fun f ↦ by
       rw [← eLpNorm_two_sq_eq_lintegral (hmeas g f), ← eLpNorm_congr_ae (hformula g f),
         ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f), ← Lp.eNorm_def,
         ← Lp.eNorm_def,
@@ -234,19 +228,14 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
     have hw : (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2) = μ.withDensity (ρ g) := by
       rw [← hρ.map_smul g]
       refine MeasurableEquiv.map_measurableEquiv_injective (MeasurableEquiv.smul g⁻¹) ?_
-      rw [hmap]
-      exact (MeasurableEquiv.map_symm_map (MeasurableEquiv.smul g)).symm
-    exact (withDensity_eq_iff_of_sigmaFinite ((hαm g).eNorm.pow_const 2).aemeasurable
-      (hρm g).aemeasurable).mp hw
+      rw [hmap, ← MeasurableEquiv.symm_smul, ← hcoe, MeasurableEquiv.map_symm_map]
+    exact (withDensity_eq_iff_of_sigmaFinite ((hαm g).eNorm.pow_const 2) (hρm g)).mp hw
   · intro h
     have hnorm (g : G) (f : Lp 𝕜 2 μ) :
         eLpNorm (multiplierAction α g f) 2 μ ^ 2 = ‖f‖ₑ ^ 2 := by
       rw [eLpNorm_two_sq_eq_lintegral (hmeas g f), lintegral_eNorm_multiplierAction_sq hαm,
-        withDensity_congr_ae (h g), ← hρ.map_smul g]
-      -- `MeasurableEquiv.smul g⁻¹` is definitionally the inverse of `MeasurableEquiv.smul g`.
-      change ∫⁻ x, ‖f x‖ₑ ^ 2 ∂(μ.map (MeasurableEquiv.smul g)).map
-        (MeasurableEquiv.smul g).symm = _
-      rw [MeasurableEquiv.map_symm_map, ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
+        withDensity_congr_ae (h g), ← hρ.map_smul g, ← MeasurableEquiv.symm_smul, ← hcoe,
+        MeasurableEquiv.map_symm_map, ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
         Lp.eNorm_def]
     have hMem (g : G) (f : Lp 𝕜 2 μ) : MemLp (multiplierAction α g f) 2 μ := by
       refine memLp_iff.mpr (lt_top_iff_ne_top.mpr fun heq ↦ ?_)
@@ -287,15 +276,26 @@ theorem multiplierRep_eq [NormedField 𝕜] {μ : Measure X} {α : G → X → �
   simp only [multiplierRep, h, ↓reduceDIte]
   exact multiplierRep_unique h.choose_spec hU
 
-/-- **The multiplier representation.** For a measurable multiplier cocycle `α` and a σ-finite
-measure quasi-invariant with densities `ρ`, if `|α(g, x)|² = ρ(g, x)` almost everywhere, then
-`multiplierRep μ α` realizes the multiplier formula and is unitary. -/
+/-- If no representation on `L²(μ)` realizes the multiplier formula, then `multiplierRep μ α` is
+the trivial representation. -/
+theorem multiplierRep_of_not_exists [NormedField 𝕜] {μ : Measure X} {α : G → X → 𝕜}
+    (h : ¬∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
+      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) :
+    multiplierRep μ α = .ofMonoidHom 1 := by
+  simp only [multiplierRep, h, ↓reduceDIte]
+
+/-- **The multiplier representation.** Let `α` be an a.e.-measurable multiplier cocycle, let the
+translations `g • ·` be measurable, and let `μ` be a σ-finite measure quasi-invariant with
+densities `ρ`. If `|α(g, x)|² = ρ(g, x)` almost everywhere, then `multiplierRep μ α` realizes the
+multiplier formula and is unitary. -/
 theorem multiplierRep_spec [RCLike 𝕜] [MeasurableConstSMul G X] {μ : Measure X} [SigmaFinite μ]
     {ρ : G → X → ℝ≥0∞} {α : G → X → 𝕜}
-    (hα : IsMultiplierCocycle α) (hαm : ∀ g, Measurable (α g)) (hρm : ∀ g, Measurable (ρ g))
+    (hα : IsMultiplierCocycle α) (hαm : ∀ g, AEMeasurable (α g) μ)
     (hρ : μ.IsQuasiInvariantWith ρ) (hu : ∀ g, ∀ᵐ x ∂μ, ‖α g x‖ₑ ^ 2 = ρ g x) :
     (∀ g f, (multiplierRep μ α g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) ∧
       (multiplierRep μ α).IsUnitary := by
+  -- The densities are a.e. equal to `‖α g‖ₑ ^ 2`, hence a.e.-measurable.
+  have hρm (g : G) : AEMeasurable (ρ g) μ := ((hαm g).eNorm.pow_const 2).congr (hu g)
   obtain ⟨U, hUu, hU⟩ := (exists_isUnitary_multiplierAction_iff hα hαm hρm hρ).2 hu
   rw [multiplierRep_eq hU]
   exact ⟨hU, hUu⟩
