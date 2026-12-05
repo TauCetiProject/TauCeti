@@ -26,6 +26,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   equation.
 * `TauCeti.mvfderiv_eq_fderiv_apply`: on normed spaces, `mvfderiv` applied to a tangent vector is
   `fderiv` applied to it.
+* `TauCeti.mvfderiv_apply_one_eq_deriv`: on the scalar field, `mvfderiv` applied to `1` is
+  `deriv`.
 * `HasFDerivAt.mfderiv_apply`: on normed spaces, the manifold derivative of a map with Fréchet
   derivative `f'` applies `f'` through the tangent-space identifications.
 * `TauCeti.mvfderiv_apply_eval`: the derivative of evaluation `a ↦ a u` of continuous linear maps
@@ -141,6 +143,12 @@ theorem mvfderiv_eq_fderiv_apply (f : F → F') (x : F) (v : TangentSpace 𝓘(�
     mvfderiv 𝓘(𝕜, F) f x v = fderiv 𝕜 f x v := by
   rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply]
   exact congrArg _ (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) x v)
+
+/-- On the scalar field, the vector-valued manifold derivative of a function applied to `1` is its
+derivative. -/
+theorem mvfderiv_apply_one_eq_deriv (f : 𝕜 → F') (x : 𝕜) :
+    mvfderiv 𝓘(𝕜) f x (1 : 𝕜) = deriv f x :=
+  (mvfderiv_eq_fderiv_apply f x (1 : 𝕜)).trans (fderiv_apply_one_eq_deriv ..)
 
 /-- For a map between normed spaces with Fréchet derivative `f'` at `x`, the manifold derivative
 at `x` applies `f'` to a tangent vector, read through the model-space tangent identifications. -/
