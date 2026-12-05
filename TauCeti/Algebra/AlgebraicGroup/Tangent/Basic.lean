@@ -866,6 +866,7 @@ noncomputable def ofConvLeibnizOfApplyOneEqZero [CommSemiring B] [Algebra R B]
     ring
 
 /-- `Derivation.ofConvLeibnizOfApplyOneEqZero δ` is `δ`, transported into the counit algebra. -/
+@[simp]
 theorem ofConvLeibnizOfApplyOneEqZero_apply [CommSemiring B] [Algebra R B]
     (δ : WithConv (A →ₗ[R] B)) (h1 : δ.ofConv 1 = 0)
     (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) (a : A) :
@@ -915,6 +916,13 @@ noncomputable def ofConvLeibniz (δ : WithConv (A →ₗ[R] B))
     (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
     Derivation R A (Bialgebra.CounitAlgebra R A B) :=
   ofConvLeibnizOfApplyOneEqZero δ (WithConv.ofConv_apply_one_eq_zero_of_comp_mul' hδ) hδ
+
+/-- `Derivation.ofConvLeibniz δ` is `δ`, transported into the counit algebra. -/
+@[simp]
+theorem ofConvLeibniz_apply (δ : WithConv (A →ₗ[R] B))
+    (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) (a : A) :
+    ofConvLeibniz δ hδ a = (Bialgebra.CounitAlgebra.algEquivSelf R A B).symm (δ.ofConv a) :=
+  (rfl)
 
 /-- The convolution element of `Derivation.ofConvLeibniz δ` is `δ`. -/
 @[simp]

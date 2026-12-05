@@ -99,17 +99,6 @@ private theorem X_dvd_of_mem_congruenceSubgroup {N : ℕ} (hN : N ≠ 0)
   (dvd_pow_self X hN).trans
     (Ideal.mem_span_singleton.1 (mem_congruenceSubgroup_iff_toLinearMap_sub_one.1 hg h))
 
-omit [Algebra ℚ R] in
-/-- Reduction modulo `t ^ M` preserves the Leibniz rule. -/
-private theorem convPostcomp_mkₐ_comp_mul' {δ : WithConv (H →ₗ[k] R⟦X⟧)}
-    (hmul : toConv (δ.ofConv ∘ₗ LinearMap.mul' k H) = mulTensor 1 δ + mulTensor δ 1) (M : ℕ) :
-    toConv (((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp δ).ofConv ∘ₗ
-        LinearMap.mul' k H) =
-      mulTensor 1 ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp δ) +
-        mulTensor ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).convPostcomp δ) 1 := by
-  rw [← convolutionDelta_apply, convolutionDelta_convPostcomp, convolutionDelta_apply, hmul,
-    map_add, AlgHom.convPostcomp_mulTensor, AlgHom.convPostcomp_mulTensor, map_one]
-
 /-- The exponential series of a tangent vector whose convolution element `δ` has values in `(t)`.
 -/
 private noncomputable def expSeries (δ : WithConv (H →ₗ[k] R⟦X⟧)) : WithConv (H →ₗ[k] R⟦X⟧) :=
@@ -162,7 +151,7 @@ private theorem toConv_expSeries_comp_mul' {δ : WithConv (H →ₗ[k] R⟦X⟧)
   rw [← convolutionDelta_apply, ← convolutionDelta_convPostcomp, AlgHom.convPostcomp_mulTensor,
     convPostcomp_mkₐ_expSeries hδ, convolutionDelta_apply]
   exact toConv_exp_comp_mul' (isNilpotent_convPostcomp_mkₐ hδ M)
-    (convPostcomp_mkₐ_comp_mul' hmul M)
+    ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).toConv_convPostcomp_comp_mul' hmul)
 
 /-- The exponential of a tangent vector whose convolution element has values in `(t)`, a point
 of `G(R⟦t⟧)`. Multiplicativity and unitality hold modulo every power of `t`. -/
@@ -173,7 +162,8 @@ private noncomputable def expLoop (d : Derivation k H (CounitAlgebra k H R⟦X�
   toConv (AlgHom.ofConvMul _
     (eq_of_forall_mk_span_X_pow_eq fun M => by
       have h := ofConv_exp_apply_one (isNilpotent_convPostcomp_mkₐ hd M)
-        (convPostcomp_mkₐ_comp_mul' d.toConv_algEquivSelf_comp_comp_mul' M)
+        ((Ideal.Quotient.mkₐ k (Ideal.span {(X : R⟦X⟧) ^ M})).toConv_convPostcomp_comp_mul'
+          d.toConv_algEquivSelf_comp_comp_mul')
       rw [← convPostcomp_mkₐ_expSeries hd] at h
       simpa using h)
     (toConv_expSeries_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul'))
@@ -286,6 +276,20 @@ noncomputable def congruenceLoopExpEquiv (hN : N ≠ 0) :
     rw [convPostcomp_mkₐ_toConv_expLoop, convPostcomp_mkₐ_toConv_logLoop, IsNilpotent.exp_log
       (isNilpotent_convPostcomp_mkₐ_sub_one (X_dvd_of_mem_congruenceSubgroup hN g.property) M)]
 
+/-- The exponential bijection is `expLoop` on the underlying tangent vector. -/
+private theorem coe_congruenceLoopExpEquiv_apply (hN : N ≠ 0)
+    (d : congruenceTangent k H (Ideal.span {(X : R⟦X⟧) ^ N})) :
+    (congruenceLoopExpEquiv k H R hN d : WithConv (H →ₐ[k] R⟦X⟧)) =
+      expLoop d (X_dvd_of_mem_congruenceTangent hN d.property) :=
+  rfl
+
+/-- The inverse of the exponential bijection is `logLoop` on the underlying point. -/
+private theorem coe_congruenceLoopExpEquiv_symm_apply (hN : N ≠ 0)
+    (g : congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N})) :
+    ((congruenceLoopExpEquiv k H R hN).symm g : Derivation k H (CounitAlgebra k H R⟦X⟧)) =
+      logLoop g (X_dvd_of_mem_congruenceSubgroup hN g.property) :=
+  rfl
+
 /-- **The exponential series.** The `m`-th coefficient of the exponential of a congruence tangent
 vector `d` is that of the partial sum `∑_{n ≤ m} δⁿ / n!`, for `δ` the convolution element of
 `d`; the remaining terms of the series have values in `(t ^ (m + 1))`. -/
@@ -296,9 +300,8 @@ theorem coeff_congruenceLoopExpEquiv_apply (hN : N ≠ 0)
         toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
           ((d : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
             H →ₗ[k] CounitAlgebra k H R⟦X⟧)) ^ n).ofConv h) := by
-  change coeff m ((toConv
-    (expLoop _ (X_dvd_of_mem_congruenceTangent hN d.property)).ofConv.toLinearMap).ofConv h) = _
-  rw [toConv_expLoop]
+  rw [coe_congruenceLoopExpEquiv_apply, ← AlgHom.toLinearMap_apply,
+    ← ofConv_toConv (AlgHom.toLinearMap _), toConv_expLoop]
   exact coeff_convSeries_apply _ _ m h
 
 /-- **The logarithm series.** The `m`-th coefficient of the logarithm of a point `g ∈ K_N(R)` is
@@ -309,6 +312,7 @@ theorem coeff_algEquivSelf_congruenceLoopExpEquiv_symm_apply (hN : N ≠ 0)
         (((congruenceLoopExpEquiv k H R hN).symm g : Derivation k H (CounitAlgebra k H R⟦X⟧)) h)) =
       coeff m ((∑ n ∈ range (m + 1), ((-1 : ℚ) ^ (n + 1) / n) •
         (toConv (g : WithConv (H →ₐ[k] R⟦X⟧)).ofConv.toLinearMap - 1) ^ n).ofConv h) := by
+  rw [coe_congruenceLoopExpEquiv_symm_apply]
   have := congrArg (fun F => coeff m (F.ofConv h)) (toConv_logLoop _
     (X_dvd_of_mem_congruenceSubgroup hN g.property))
   simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe] at this

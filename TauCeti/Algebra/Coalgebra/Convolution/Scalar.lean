@@ -19,7 +19,8 @@ with the convolution unit; by `WithConv.mulTensor_convMul` and `WithConv.mulTens
 their products recover the exterior product of arbitrary linear maps, and their images commute
 (`WithConv.commute_mulTensor_one_mulTensor_one`). Post-composition with an algebra map of the
 coefficients commutes with transposed multiplication
-(`TauCeti.Bialgebra.convolutionDelta_convPostcomp`).
+(`TauCeti.Bialgebra.convolutionDelta_convPostcomp`), and so preserves the Leibniz rule
+`δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` (`AlgHom.toConv_convPostcomp_comp_mul'`).
 
 ## References
 
@@ -126,3 +127,15 @@ theorem convolutionDelta_apply_tmul (f : WithConv (A →ₗ[R] C)) (a b : A) :
 
 end Bialgebra
 end TauCeti
+
+/-- Post-composition with an algebra map of the coefficients preserves the Leibniz rule
+`δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` in the convolution algebra. -/
+theorem AlgHom.toConv_convPostcomp_comp_mul' {R C C' A : Type*} [CommSemiring R]
+    [CommSemiring C] [Algebra R C] [CommSemiring C'] [Algebra R C'] [Semiring A] [Bialgebra R A]
+    (φ : C →ₐ[R] C') {δ : WithConv (A →ₗ[R] C)}
+    (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
+    toConv ((φ.convPostcomp δ).ofConv ∘ₗ LinearMap.mul' R A) =
+      mulTensor 1 (φ.convPostcomp δ) + mulTensor (φ.convPostcomp δ) 1 := by
+  rw [← TauCeti.Bialgebra.convolutionDelta_apply, TauCeti.Bialgebra.convolutionDelta_convPostcomp,
+    TauCeti.Bialgebra.convolutionDelta_apply, hδ, map_add, AlgHom.convPostcomp_mulTensor,
+    AlgHom.convPostcomp_mulTensor, map_one]
