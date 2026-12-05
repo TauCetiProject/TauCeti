@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.RamificationInertia.SeparableDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 
 /-!
 # The decomposition group acts on the completion
@@ -70,6 +71,12 @@ available in the `AdicCompletionExtension` scope.
   group is trivial when `L` is generated over `K` by elements whose images in `L_w` come from
   `K_v`; for `L/K` Galois the local degree is then one
   (`IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_adjoin_eq_top`).
+* `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_stabilizer_eq_bot`,
+  `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_bijective_of_stabilizer_eq_bot`,
+  `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_surjective_of_stabilizer_eq_bot`,
+  and the corresponding `adicCompletionIntegersExtension` surjectivity and bijectivity lemmas:
+  a place with trivial decomposition group has local degree `1` and bijective completion and
+  completed-integer maps.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_surjective` and
   `IsDedekindDomain.HeightOneSpectrum.decompositionEquiv`: for `L/K` Galois the decomposition
   group of `w` is the Galois group of `L_w/K_v`.
@@ -348,6 +355,44 @@ theorem finrank_adicCompletion_eq_one_of_adjoin_eq_top {s : Set L}
     finrank (v.adicCompletion K) (w.adicCompletion L) = 1 := by
   rw [← card_stabilizer_eq_finrank_adicCompletion v w, stabilizer_eq_bot_of_adjoin_eq_top hs h,
     Subgroup.card_bot]
+
+/-- **Local degree one from trivial decomposition group.** If the decomposition group of `w` in
+`Gal(L/K)` is trivial, then the local completion extension `L_w / K_v` has degree `1`. -/
+theorem finrank_adicCompletion_eq_one_of_stabilizer_eq_bot
+    (h : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥) :
+    finrank (v.adicCompletion K) (w.adicCompletion L) = 1 := by
+  rw [← card_stabilizer_eq_finrank_adicCompletion v w, h, Subgroup.card_bot]
+
+/-- If the decomposition group of `w` in `Gal(L/K)` is trivial, then the canonical completion map
+`K_v →+* L_w` is bijective. -/
+theorem adicCompletionExtension_bijective_of_stabilizer_eq_bot
+    (h : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥) :
+    Function.Bijective (adicCompletionExtension K L v w) :=
+  adicCompletionExtension_bijective_of_finrank_eq_one v w
+    (finrank_adicCompletion_eq_one_of_stabilizer_eq_bot v w h)
+
+/-- If the decomposition group of `w` in `Gal(L/K)` is trivial, then the canonical completion map
+`K_v →+* L_w` is surjective. -/
+theorem adicCompletionExtension_surjective_of_stabilizer_eq_bot
+    (h : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥) :
+    Function.Surjective (adicCompletionExtension K L v w) :=
+  (adicCompletionExtension_bijective_of_stabilizer_eq_bot v w h).2
+
+/-- If the decomposition group of `w` in `Gal(L/K)` is trivial, then the canonical map
+`𝒪_v →+* 𝒪_w` on completed rings of integers is surjective. -/
+theorem adicCompletionIntegersExtension_surjective_of_stabilizer_eq_bot
+    (h : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥) :
+    Function.Surjective (adicCompletionIntegersExtension K L v w) :=
+  adicCompletionIntegersExtension_surjective_of_surjective K L v w
+    (adicCompletionExtension_surjective_of_stabilizer_eq_bot v w h)
+
+/-- If the decomposition group of `w` in `Gal(L/K)` is trivial, then the canonical map
+`𝒪_v →+* 𝒪_w` on completed rings of integers is bijective. -/
+theorem adicCompletionIntegersExtension_bijective_of_stabilizer_eq_bot
+    (h : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥) :
+    Function.Bijective (adicCompletionIntegersExtension K L v w) :=
+  adicCompletionIntegersExtension_bijective_of_surjective K L v w
+    (adicCompletionExtension_surjective_of_stabilizer_eq_bot v w h)
 
 omit [w.asIdeal.LiesOver v.asIdeal] in
 /-- **The local degree of a fixed field.** Let `L/K` be Galois, `H` a subgroup of `Gal(L/K)` and
