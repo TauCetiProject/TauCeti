@@ -155,17 +155,18 @@ private theorem pglSecondJetEquiv_symm_coe [NeZero (2 : 𝕜)] (x : 𝕜 × 𝕜
     pglSecondJetEquiv.symm ((x.1 : OnePoint 𝕜), x.2) = jetPGL x := by
   have h11 :
       (GeneralLinearGroup.mkOfDetNeZero (jetMatrix x) (det_jetMatrix_ne_zero x)) 1 1 = 1 := by
-    simp [GeneralLinearGroup.mkOfDetNeZero, jetMatrix]
+    simp [jetMatrix]
   rw [Equiv.symm_apply_eq, pglSecondJetEquiv_apply, jetPGL]
   refine Prod.ext ?_ (Prod.ext (Units.ext ?_) ?_)
   · rw [pglMk_smul_zero (by simp [h11])]
-    simp [GeneralLinearGroup.mkOfDetNeZero, jetMatrix]
+    simp [jetMatrix]
   · rw [Units.val_mk0, deriv_mk_smul (by simp [h11]), h11]
-    simp [GeneralLinearGroup.mkOfDetNeZero, det_jetMatrix]
-  · rw [iteratedDeriv_two_mk_smul (by simp [h11]), h11]
-    simp [GeneralLinearGroup.mkOfDetNeZero, jetMatrix]
-    have h2 : (2 : 𝕜) ≠ 0 := two_ne_zero
-    field_simp [x.2.1.ne_zero]
+    simp [det_jetMatrix]
+  · rw [iteratedDeriv_two_mk_smul (by simp [h11]), h11, GeneralLinearGroup.val_mkOfDetNeZero,
+      det_jetMatrix]
+    -- The entry `c = -w / (2 v)` of `jetMatrix x`, by definition.
+    rw [show jetMatrix x 1 0 = -(x.2.2 * ↑x.2.1⁻¹ / 2) from rfl, Units.val_inv_eq_inv_val]
+    field_simp [x.2.1.ne_zero, two_ne_zero]
 
 /-! ### Continuity over the affine chart -/
 

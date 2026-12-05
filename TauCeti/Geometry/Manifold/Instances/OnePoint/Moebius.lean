@@ -141,7 +141,7 @@ theorem invChart_symm_eq_smul (w : 𝕜) :
     invChart.symm w = GeneralLinearGroup.mkOfDetNeZero (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜)
       (by simp) • (w : OnePoint 𝕜) := by
   rw [smul_some_eq_ite]
-  by_cases hw : w = 0 <;> simp [GeneralLinearGroup.mkOfDetNeZero, hw]
+  by_cases hw : w = 0 <;> simp [hw]
 
 end Proper
 
@@ -153,12 +153,46 @@ def inversion : PGL(2, 𝕜) :=
   ProjGenLinGroup.mk
     (GeneralLinearGroup.mkOfDetNeZero (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) (by simp))
 
+/-- The inversion `z ↦ 1 / z` sends `∞` to `0`. -/
+@[simp]
+theorem inversion_smul_infty :
+    (inversion (𝕜 := 𝕜)) • (∞ : OnePoint 𝕜) = ((0 : 𝕜) : OnePoint 𝕜) := by
+  simp [inversion, smul_infty_eq_ite]
+
+/-- The inversion `z ↦ 1 / z` sends `0` to `∞`. -/
+@[simp]
+theorem inversion_smul_zero :
+    (inversion (𝕜 := 𝕜)) • ((0 : 𝕜) : OnePoint 𝕜) = (∞ : OnePoint 𝕜) := by
+  simp [inversion]
+
+/-- The inversion `z ↦ 1 / z` sends a nonzero affine point `z` to `z⁻¹`. -/
+@[simp]
+theorem inversion_smul_coe {z : 𝕜} (hz : z ≠ 0) :
+    (inversion (𝕜 := 𝕜)) • (z : OnePoint 𝕜) = ((z⁻¹ : 𝕜) : OnePoint 𝕜) := by
+  simp [inversion, smul_some_eq_ite, hz]
+
+omit [DecidableEq 𝕜] in
+/-- The inversion `z ↦ 1 / z` is an involution. -/
+@[simp]
+theorem inversion_mul_self : (inversion (𝕜 := 𝕜)) * inversion = 1 := by
+  classical
+  refine FaithfulSMul.eq_of_smul_eq_smul (α := OnePoint 𝕜) fun y ↦ ?_
+  induction y using OnePoint.rec with
+  | infty => simp [mul_smul]
+  | coe z => by_cases hz : z = 0 <;> simp [mul_smul, hz]
+
+omit [DecidableEq 𝕜] in
+/-- The inversion `z ↦ 1 / z` is its own inverse. -/
+@[simp]
+theorem inv_inversion : (inversion (𝕜 := 𝕜))⁻¹ = inversion :=
+  inv_eq_of_mul_eq_one_right inversion_mul_self
+
 /-- The inversion `z ↦ 1 / z` sends exactly `0` to `∞`. -/
 theorem inversion_smul_eq_infty_iff (y : OnePoint 𝕜) :
     (inversion (𝕜 := 𝕜)) • y = (∞ : OnePoint 𝕜) ↔ y = ((0 : 𝕜) : OnePoint 𝕜) := by
   induction y using OnePoint.rec with
-  | infty => simp [inversion, smul_infty_eq_ite, GeneralLinearGroup.mkOfDetNeZero]
-  | coe z => simp [inversion, GeneralLinearGroup.mkOfDetNeZero]
+  | infty => simp
+  | coe z => by_cases hz : z = 0 <;> simp [hz]
 
 omit [DecidableEq 𝕜] in
 /-- The Möbius transformation `h` with `chartAt 𝕜 x = affineChart ∘ (h • ·)`
@@ -185,10 +219,8 @@ variable [ProperSpace 𝕜]
 theorem affineChart_inversion_smul (y : OnePoint 𝕜) :
     affineChart ((inversion (𝕜 := 𝕜)) • y) = invChart y := by
   induction y using OnePoint.rec with
-  | infty => simp [inversion, smul_infty_eq_ite, GeneralLinearGroup.mkOfDetNeZero]
-  | coe z =>
-    by_cases hz : z = 0 <;>
-      simp [inversion, smul_some_eq_ite, GeneralLinearGroup.mkOfDetNeZero, hz]
+  | infty => simp
+  | coe z => by_cases hz : z = 0 <;> simp [hz]
 
 /-- **Each chart of the projective line is a Möbius transformation followed by the affine
 chart.** -/
