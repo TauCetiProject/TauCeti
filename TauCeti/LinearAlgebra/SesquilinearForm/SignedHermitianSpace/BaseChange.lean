@@ -63,10 +63,10 @@ theorem baseChangeSesq_swap (H : SignedHermitianSpace K V σ ε) [RingHomInvPair
     (u v : K' ⊗[K] V) :
     H.form.baseChangeSesq K' σ' hσ v u = ε • σ' (H.form.baseChangeSesq K' σ' hσ u v) := by
   induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ h₁ h₂ => rw [map_add, map_add, LinearMap.add_apply, map_add, smul_add, h₁, h₂]
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, smul_add, h₁, h₂]
   | tmul a x =>
     induction v using TensorProduct.inductionOn with
-    | add v₁ v₂ h₁ h₂ => rw [map_add, LinearMap.add_apply, map_add, map_add, smul_add, h₁, h₂]
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, smul_add, h₁, h₂]
     | tmul b y =>
       rw [LinearMap.baseChangeSesq_tmul, LinearMap.baseChangeSesq_tmul, H.form_swap x y]
       simp only [Units.smul_def, zsmul_eq_mul, map_mul, map_intCast, hσ,
@@ -121,12 +121,12 @@ variable [Module.Free K V₁] [Module.Finite K V₁] [Module.Free K V₂] [Modul
 noncomputable def IsometryEquiv.baseChange (f : IsometryEquiv H₁ H₂) :
     IsometryEquiv (H₁.baseChange K' σ' hσ) (H₂.baseChange K' σ' hσ) where
   toLinearEquiv := f.toLinearEquiv.baseChange K K' V₁ V₂
-  map_app' :=
+  map_app' x y := by
     let L := (f.toLinearEquiv.baseChange K K' V₁ V₂).toLinearMap
-    LinearMap.congr_fun₂ (LinearMap.ext_one_tmul₂
+    have h := LinearMap.congr_fun₂ (LinearMap.ext_one_tmul₂
       (g₁ := ((H₂.form.baseChangeSesq K' σ' hσ).comp L).compl₂ L)
-      (g₂ := H₁.form.baseChangeSesq K' σ' hσ) fun x y ↦ by
-        simp [L, f.map_app])
+      (g₂ := H₁.form.baseChangeSesq K' σ' hσ) fun x y ↦ by simp [L, f.map_app]) x y
+    simpa [L] using h
 
 @[simp]
 theorem IsometryEquiv.baseChange_tmul (f : IsometryEquiv H₁ H₂) (a : K') (x : V₁) :

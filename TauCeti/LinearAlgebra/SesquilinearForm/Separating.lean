@@ -169,14 +169,12 @@ theorem separatingLeft_of_isUnit_toMatrix₂ {R M ι : Type*} [CommRing R] [AddC
     {B : M →ₛₗ[σ] M →ₗ[R] R} (b : Module.Basis ι R M) (hB : IsUnit (toMatrix₂ b b B)) :
     B.SeparatingLeft := by
   intro u hu
-  have hvec : (fun i ↦ σ (b.repr u i)) ᵥ* toMatrix₂ b b B = 0 := by
+  have hvec : (σ ∘ b.equivFun u) ᵥ* toMatrix₂ b b B = 0 := by
     ext j
-    have key : B u (b j) = ∑ i, σ (b.repr u i) * B (b i) (b j) := by
-      conv_lhs => rw [← b.sum_repr u]
-      rw [map_sum, LinearMap.sum_apply]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul]
-    simpa [vecMul, dotProduct, toMatrix₂_apply, ← key] using hu (b j)
+    have h := dotProduct_toMatrix₂_mulVec b b B (b.equivFun u) (Pi.single j 1)
+    rw [b.equivFun.symm_apply_apply, hu, RingHom.coe_id, Function.id_comp, dotProduct_mulVec,
+      dotProduct_single_one] at h
+    rwa [Pi.zero_apply]
   have hzero := vecMul_injective_of_isUnit hB (hvec.trans (zero_vecMul _).symm)
   exact b.repr.injective (Finsupp.ext fun i ↦ hσ (by simpa using congrFun hzero i))
 

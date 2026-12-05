@@ -30,8 +30,6 @@ The construction is the semilinear lift `LinearMap.liftBaseChangeSemilinear` of
 ## Main statements
 
 * `LinearMap.baseChangeSesq_tmul`: the value on pure tensors.
-* `LinearMap.ext_one_tmul₂`: two sesquilinear maps on base changes agreeing on the vectors
-  `1 ⊗ x`, `1 ⊗ y` are equal.
 * `LinearMap.eq_baseChangeSesq_iff`: the universal property of the base change.
 * `LinearMap.toMatrix₂_baseChangeSesq`: the Gram matrix in the base-changed basis is the image of
   the Gram matrix.
@@ -42,14 +40,6 @@ public section
 open Module TensorProduct
 
 namespace LinearMap
-
-/-- Two maps `S ⊗[R] M → S ⊗[R] N → P`, semilinear in the first variable and linear in the
-second, are equal if they agree on all pairs `1 ⊗ m`, `1 ⊗ n`. -/
-theorem ext_one_tmul₂ {R S M N P : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module S P]
-    {σ : S →+* S} {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] (S ⊗[R] N) →ₗ[S] P}
-    (h : ∀ m n, g₁ (1 ⊗ₜ m) (1 ⊗ₜ n) = g₂ (1 ⊗ₜ m) (1 ⊗ₜ n)) : g₁ = g₂ :=
-  ext_one_tmul fun m ↦ ext_one_tmul fun n ↦ h m n
 
 variable {K K' V : Type*} [CommRing K] [CommRing K'] [Algebra K K'] {σ : K →+* K}
   {σ' : K' →+* K'} [AddCommGroup V] [Module K V]
