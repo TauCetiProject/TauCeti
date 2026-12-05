@@ -25,6 +25,10 @@ category by taking its cokernel. The construction uses the cokernel closure from
 `IsFinitelyPresentedFunctor.cokernel`, and
 `ModCat.isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation` supplies such a
 representative for every object. These objects are the inputs to stable transpose duality.
+Functorially in the presentation, `ModCat.StableFP.ofPresentationFunctor` is full and
+essentially surjective, and `ModCat.StableFP.ofPresentationFunctor_map_eq_zero_iff` describes
+its kernel: a morphism `a : f ⟶ g` of presentations vanishes stably exactly when
+`f ≫ a.right = f ≫ s ≫ g` for some `s`.
 
 ## References
 
@@ -188,5 +192,112 @@ theorem StableFP.exists_iso_ofPresentation (X : StableFP C) :
   simp only [stableFPToProjectiveStable_obj, ofPresentation, ofFinitelyPresented_obj_ofCokernel_as]
   exact (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.mapIso
     ((cokernelIsCokernel d).coconePointUniqueUpToIso hc)
+
+namespace StableFP
+
+variable (C) in
+/-- The class in the finite stable category `underline{mod C}` of the cokernel of a
+presentation by finitely generated projectives. -/
+def ofPresentationFunctor : Arrow (proj C).FullSubcategory ⥤ StableFP C :=
+  presentationCokernel C ⋙ stableFPFunctor C
+
+/-- The functor `ofPresentationFunctor` is the cokernel followed by the stable quotient. -/
+theorem ofPresentationFunctor_eq :
+    ofPresentationFunctor C = presentationCokernel C ⋙ stableFPFunctor C := by
+  rw [ofPresentationFunctor]
+
+instance : (ofPresentationFunctor C).Additive := by
+  rw [ofPresentationFunctor_eq]
+  infer_instance
+
+/-- The functor `ofPresentationFunctor` takes a presentation to the class of its cokernel. -/
+@[simp]
+theorem ofPresentationFunctor_obj (f : Arrow (proj C).FullSubcategory) :
+    (ofPresentationFunctor C).obj f = ofPresentation f.hom := by
+  rw [ofPresentationFunctor_eq,
+    ← (projInMod C).factorIdeal.quotientFunctor_obj_as (ofPresentation f.hom)]
+  exact congrArg (stableFPFunctor C).obj (ObjectProperty.FullSubcategory.ext
+    (congrArg ObjectProperty.FullSubcategory.obj (ofFinitelyPresented_obj_ofCokernel_as f.hom.hom
+      (isFinitelyGeneratedFunctor_of_proj f.left)
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 f.right.property).2)).symm)
+
+/-- Every stable map between cokernels of presentations is induced by a morphism of
+presentations. -/
+instance : (ofPresentationFunctor C).Full := by
+  rw [ofPresentationFunctor_eq]
+  refine ⟨fun {f g} φ ↦ ?_⟩
+  obtain ⟨m, rfl⟩ := (stableFPFunctor C).map_surjective φ
+  let m' : cokernel f.hom.hom ⟶ cokernel g.hom.hom := ObjectProperty.homMk m.hom
+  let a₀ := Projective.factorThru (cokernel.π f.hom.hom ≫ m') (cokernel.π g.hom.hom)
+  have h₀ : (f.hom.hom ≫ a₀) ≫ cokernel.π g.hom.hom = 0 := by
+    simp [a₀]
+  let a₁ := (ShortComplex.exact_cokernel g.hom.hom).liftFromProjective _ h₀
+  have h₁ : a₁ ≫ g.hom.hom = f.hom.hom ≫ a₀ :=
+    (ShortComplex.exact_cokernel g.hom.hom).liftFromProjective_comp _ h₀
+  refine ⟨Arrow.homMk (ObjectProperty.homMk a₁) (ObjectProperty.homMk a₀)
+    (ObjectProperty.hom_ext _ h₁), ?_⟩
+  refine congrArg (stableFPFunctor C).map (ObjectProperty.hom_ext _ ?_)
+  -- `m'` repackages `m.hom` as a morphism of modules, with the same underlying map.
+  have hm : m'.hom = m.hom := ObjectProperty.homMk_hom _
+  rw [presentationCokernel_map_hom, ← hm]
+  refine congrArg InducedCategory.Hom.hom (coequalizer.hom_ext ?_)
+  simp [a₀, m']
+
+instance : (ofPresentationFunctor C).EssSurj where
+  mem_essImage X := by
+    obtain ⟨P₁, P₀, f, ⟨e⟩⟩ := exists_iso_ofPresentation X
+    exact ⟨Arrow.mk f, ⟨eqToIso (ofPresentationFunctor_obj (Arrow.mk f)) ≪≫ e⟩⟩
+
+/-- A morphism `a : f ⟶ g` of presentations vanishes in the finite stable category exactly when
+`f ≫ a.right` factors as `f ≫ s ≫ g`, that is, when `a` is homotopic to a morphism whose right
+component kills `f`. -/
+theorem ofPresentationFunctor_map_eq_zero_iff {f g : Arrow (proj C).FullSubcategory}
+    (a : f ⟶ g) :
+    (ofPresentationFunctor C).map a = 0 ↔
+      ∃ s : f.right ⟶ g.left, f.hom ≫ s ≫ g.hom = f.hom ≫ a.right := by
+  have hg := ShortComplex.exact_cokernel g.hom.hom
+  let m := (coker (ModCat.{v} C)).map ((proj C).ι.mapArrow.map a)
+  rw [ofPresentationFunctor_eq, Functor.comp_map, stableFPFunctor_map_eq_zero_iff,
+    ObjectProperty.factorsThrough_iff]
+  constructor
+  · -- A factorization through a projective `Q` lifts along the cokernel projection
+    -- `g.right ⟶ coker g`, since `Q` is projective.
+    rintro ⟨Q, hQ, i, p, hip⟩
+    rw [projInMod_iff] at hQ
+    let ψ := Projective.factorThru (ObjectProperty.homMk p.hom :
+      (ofFinitelyPresented C).obj Q ⟶ cokernel g.hom.hom) (cokernel.π g.hom.hom)
+    let t := cokernel.π f.hom.hom ≫
+      (ObjectProperty.homMk i.hom : cokernel f.hom.hom ⟶ (ofFinitelyPresented C).obj Q) ≫ ψ
+    have hm : m = (ObjectProperty.homMk i.hom :
+        cokernel f.hom.hom ⟶ (ofFinitelyPresented C).obj Q) ≫ ObjectProperty.homMk p.hom :=
+      ObjectProperty.hom_ext _ (congrArg
+        (fun φ : (presentationCokernel C).obj f ⟶ (presentationCokernel C).obj g ↦ φ.hom) hip)
+    have ht : (a.right.hom - t) ≫ cokernel.π g.hom.hom = 0 := by
+      have : a.right.hom ≫ cokernel.π g.hom.hom = cokernel.π f.hom.hom ≫ m := by simp [m]
+      simp [t, ψ, this, hm]
+    have hl : hg.liftFromProjective _ ht ≫ g.hom.hom = a.right.hom - t :=
+      hg.liftFromProjective_comp _ ht
+    refine ⟨ObjectProperty.homMk (hg.liftFromProjective _ ht), ObjectProperty.hom_ext _ ?_⟩
+    simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom]
+    simp [hl, Preadditive.comp_sub, t]
+  · -- Conversely `a.right - s ≫ g` kills `f`, so the map of cokernels factors through
+    -- the projective `g.right`.
+    rintro ⟨s, hs⟩
+    have hs' : f.hom.hom ≫ (a.right.hom - s.hom ≫ g.hom.hom) = 0 := by
+      have := congrArg InducedCategory.Hom.hom hs
+      simp only [ObjectProperty.FullSubcategory.comp_hom] at this
+      simp [Preadditive.comp_sub, this]
+    let ψ := cokernel.desc f.hom.hom _ hs'
+    let Q : (isFinitelyPresentedFunctor C).FullSubcategory := ⟨g.right.obj.obj,
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 g.right.property).2⟩
+    refine ⟨Q, (projInMod_iff C Q).2 (inferInstanceAs (Projective g.right.obj)),
+      ObjectProperty.homMk ψ.hom, ObjectProperty.homMk (cokernel.π g.hom.hom).hom, ?_⟩
+    have h : m = ψ ≫ cokernel.π g.hom.hom := by
+      refine coequalizer.hom_ext ?_
+      simp [m, ψ, Preadditive.sub_comp]
+    exact ObjectProperty.hom_ext _
+      (congrArg (fun φ : cokernel f.hom.hom ⟶ cokernel g.hom.hom ↦ φ.hom) h)
+
+end StableFP
 
 end TauCeti.ModCat

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
@@ -23,7 +24,8 @@ retracts of finite sums of representables. The extension of Yoneda to the matrix
 envelope yields an equivalence with the category of finitely generated projective modules.
 For an idempotent-complete `C` with finite biproducts, Yoneda already gives the equivalence.
 If `C` has hom universe `v`, the ambient category is `ModCat.{v} C`, with the value
-universe of Yoneda.
+universe of Yoneda. A morphism between finitely generated projectives is a presentation, and
+`ModCat.presentationCokernel` takes it, functorially, to its finitely presented cokernel.
 
 ## References
 
@@ -240,6 +242,29 @@ theorem isFinitelyPresentedFunctor_iff_presented_proj (F : ModCat.{v} C) :
     exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork hc
       (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h₁).2.isFinitelyGeneratedFunctor
       (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h₀).2
+
+variable (C) in
+/-- The cokernel of a presentation by finitely generated projectives, as a finitely presented
+module, functorially in the presentation. -/
+@[expose, simps! obj_obj map_hom]
+def presentationCokernel :
+    Arrow (proj C).FullSubcategory ⥤ (isFinitelyPresentedFunctor C).FullSubcategory :=
+  ObjectProperty.lift _
+    ((proj C).ι.mapArrow ⋙ coker (ModCat.{v} C) ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι)
+    fun f ↦ isFinitelyPresentedFunctor_of_isColimit_cokernelCofork (colimit.isColimit _)
+      (isFinitelyGeneratedFunctor_of_proj f.left)
+      (proj_iff_projective_and_isFinitelyPresentedFunctor.1 f.right.property).2
+
+instance : (presentationCokernel C).Additive where
+  map_add {f g a b} := by
+    let K := (proj C).ι.mapArrow ⋙ coker (ModCat.{v} C)
+    have h : K.map (a + b) = K.map a + K.map b := by
+      refine coequalizer.hom_ext ?_
+      simp only [K, Functor.comp_map, coker_map, Functor.mapArrow_map, cokernel.π_desc,
+        Preadditive.comp_add, Arrow.homMk_right, Arrow.Hom.add_right]
+      -- The sum of two morphisms of a full subcategory has the sum of their underlying maps.
+      exact Preadditive.add_comp _ _ _ _ _ _
+    exact ObjectProperty.hom_ext _ (congrArg (fun φ ↦ φ.hom) h)
 
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
