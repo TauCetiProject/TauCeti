@@ -66,7 +66,10 @@ recapping law
 `A(g +ᵥ e) = A(e) - I_ω(g)`,
 
 that is, it is an equivariant potential for the Novikov valuation `ν = -I_ω` of the period group.
-That every point of a fibre is the point of a smooth reference cylinder is not treated here.
+That every point of a fibre is the point of a smooth reference cylinder is shown in
+`TauCeti/Geometry/Symplectic/Floer/Seamed/Smoothing.lean`
+(`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toTorusClassCover_eq`,
+`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toReferenceCylinderCover_eq`).
 
 For a symplectic vector field `X_t` that need not be Hamiltonian, the Hamiltonian term gives way to
 a flux term. Let `θ_t` be a family of closed one-forms, jointly `C¹` in the time and the point, such
@@ -199,25 +202,17 @@ private theorem continuous_uncurry (hu : IsSmoothReferenceCylinder I ψ γ γ₀
     Continuous fun p : unitInterval × unitInterval ↦ u (p.1, p.2) :=
   hu.contMDiff.continuous.comp (by fun_prop)
 
-/-- The seamed path `u (s, ·)` of a reference cylinder. -/
-private def slice (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s : unitInterval) : SeamedPath ψ :=
-  ⟨⟨fun t ↦ u (s, t), hu.continuous_uncurry.comp (continuous_const.prodMk continuous_id)⟩,
-    hu.seam s⟩
-
 /-- **The path of seamed paths of a reference cylinder**: the seamed paths `u (s, ·)`, for
 `s ∈ [0, 1]`, form a path from `γ` to `γ₀` in the space of `ψ`-seamed paths. -/
-def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ where
-  toFun := hu.slice
-  continuous_toFun :=
-    (ContinuousMap.continuous_of_continuous_uncurry _ hu.continuous_uncurry).subtype_mk _
-  source' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_zero t
-  target' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_one t
+def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ :=
+  SeamedPath.ofContinuousFamily (fun p ↦ u (p.1, p.2)) hu.continuous_uncurry (fun s ↦ hu.seam s)
+    hu.apply_zero hu.apply_one
 
 /-- At time `s`, the path of seamed paths of a reference cylinder is `u (s, ·)`. -/
 @[simp]
 theorem seamedPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s t : unitInterval) :
     (hu.seamedPath s).val t = u (s, t) :=
-  (rfl)
+  SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t
 
 /-- The initial path of a reference cylinder lies in the path component of the final one. -/
 theorem mem_pathComponent (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : γ ∈ pathComponent γ₀ :=

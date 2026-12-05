@@ -7,6 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -25,6 +28,11 @@ Pulling sections back along `Spec 𝒪_{Y,y} ⟶ Y` takes germs at `y`
 (`Scheme.Hom.fromSpecStalk_comp_appLE`). Hence if a morphism `f` is constant on the generizations
 of `y`, the germ at `y` of the pullback of a section vanishing at `f y` is nilpotent
 (`Scheme.Hom.isNilpotent_germ_app`).
+
+Base change to the spectrum of a stalk leaves any scheme mapping into the generizations of
+that point isomorphic to the original scheme. This uses the localization comparison in
+`QPainleve/AlgebraicGeometry/Scheme/Stalk.lean` of
+[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -74,6 +82,31 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   rw [idealHeight_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
+
+/-- The canonical morphism from the spectrum of a stalk is flat. -/
+instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) :=
+  Flat.of_stalkMap _ fun q ↦
+    RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso ((X.fromSpecStalk x).stalkMap q))
+
+/-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
+projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
+so it applies to nonreduced schemes supported over `y` as well. -/
+theorem _root_.CategoryTheory.IsPullback.isIso_fst_of_fromSpecStalk
+    {P X Y : Scheme.{u}} {y : Y} {f : X ⟶ Y} {a : P ⟶ X}
+    {b : P ⟶ Spec (Y.presheaf.stalk y)} (h : IsPullback a b f (Y.fromSpecStalk y))
+    (hf : ∀ x : X, f x ⤳ y) : IsIso a := by
+  have : IsPreimmersion a := MorphismProperty.of_isPullback h.flip inferInstance
+  have : Flat a := MorphismProperty.of_isPullback h.flip inferInstance
+  have hsurj : Function.Surjective (Limits.pullback.fst f (Y.fromSpecStalk y)) := by
+    rw [← Set.range_eq_univ, Pullback.range_fst, range_fromSpecStalk]
+    exact Set.eq_univ_of_forall hf
+  have : Surjective a := ⟨by
+    rw [← h.isoPullback_hom_fst]
+    exact hsurj.comp h.isoPullback.hom.surjective⟩
+  have ha : IsHomeomorph a.base :=
+    isHomeomorph_iff_isEmbedding_surjective.mpr ⟨a.isEmbedding, a.surjective⟩
+  have : QuasiCompact a := ⟨fun U _ hU ↦ ha.homeomorph.isCompact_preimage.mpr hU⟩
+  exact Flat.isIso_of_surjective_of_mono a
 
 namespace Hom
 

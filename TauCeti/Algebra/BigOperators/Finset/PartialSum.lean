@@ -40,6 +40,9 @@ This file contains basic facts about finite partial sums.
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
 * `TauCeti.prefixSum_sub_neg_comp_rev`: the complementary prefix sum of the reversed,
   negated tuple is the original prefix sum minus the total sum.
+* `TauCeti.prod_filter_val_lt_eq_prod_range`, `TauCeti.sum_filter_val_lt_eq_sum_range`: the
+  product (sum) of a sequence over the indices `i : Fin n` with `i < k` is its partial product
+  (sum) over `range`, capped at `n`.
 * `TauCeti.prefixSum_eq_sum_range`, `TauCeti.prefixSum_eq_sum_range_dite`: prefix sums of a
   sequence restricted to `Fin n` are its partial sums over `range`, capped at `n`, and prefix sums
   of a tuple equal the `range` sum padded with `0` beyond `n`.
@@ -212,15 +215,23 @@ theorem prefixSum_sub_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : F
       sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ i.val < min k n) x
   rw [← prefixSum_min k x, ← hsplit, sub_add_cancel_left]
 
-/-- The prefix sums of the first `n` terms of a sequence `f : ℕ → M` are its partial sums, capped
-at `n`. -/
-theorem prefixSum_eq_sum_range (k : ℕ) (f : ℕ → M) :
-    prefixSum k (fun i : Fin n ↦ f i) = ∑ i ∈ range (min k n), f i := by
-  rw [prefixSum, sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if i < k then f i else 0),
-    ← sum_filter]
+/-- The product of a sequence `f : ℕ → N` over the indices `i : Fin n` with `i < k` is its
+partial product over `range`, capped at `n`. -/
+@[to_additive /-- The sum of a sequence `f : ℕ → M` over the indices `i : Fin n` with `i < k` is
+its partial sum over `range`, capped at `n`. -/]
+theorem prod_filter_val_lt_eq_prod_range {N : Type*} [CommMonoid N] (k : ℕ) (f : ℕ → N) :
+    ∏ i : Fin n with i.val < k, f i = ∏ i ∈ range (min k n), f i := by
+  rw [prod_filter, Fin.prod_univ_eq_prod_range (fun i ↦ if i < k then f i else 1),
+    ← prod_filter]
   congr 1
   ext i
   simp [lt_min_iff, and_comm]
+
+/-- The prefix sums of the first `n` terms of a sequence `f : ℕ → M` are its partial sums, capped
+at `n`. -/
+theorem prefixSum_eq_sum_range (k : ℕ) (f : ℕ → M) :
+    prefixSum k (fun i : Fin n ↦ f i) = ∑ i ∈ range (min k n), f i :=
+  sum_filter_val_lt_eq_sum_range k f
 
 /-- The prefix sum of length `k` of a tuple `x : Fin n → M` equals the `range k` sum padded with
 `0` beyond `n`. -/
