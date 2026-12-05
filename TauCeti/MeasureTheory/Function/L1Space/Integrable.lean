@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Integrability criteria
@@ -60,7 +62,9 @@ integrable (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multi
 a set containing the support of an integrable function keeps it integrable
 (`MeasureTheory.Integrable.smul_of_support_subset`), and so does an operator-valued function
 bounded on a set outside which the integrable function vanishes
-(`MeasureTheory.Integrable.apply_of_norm_le`). An `Lᵖ` function with `1 ≤ p` vanishing outside
+(`MeasureTheory.Integrable.apply_of_norm_le`). Along an integrable function, the distance to a set
+containing `0`, such as a pointed cone, is integrable
+(`MeasureTheory.Integrable.infDist_of_zero_mem`). An `Lᵖ` function with `1 ≤ p` vanishing outside
 a set of finite measure is integrable (`MeasureTheory.MemLp.integrable_of_ae_notMem_eq_zero`), and
 so is a function vanishing outside a measurable set and dominated on it by a function integrable
 there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`).
@@ -314,6 +318,16 @@ theorem Integrable.apply_of_norm_le {α 𝕜 E F : Type*} [NontriviallyNormedFie
   by_cases hyt : y ∈ t
   · exact ((A y).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hM y hyt) (norm_nonneg _))
   · simp [hy hyt]
+
+/-- **The distance to a set containing `0` is integrable** along an integrable field `ξ`, since it
+is at most `‖ξ‖`. -/
+theorem Integrable.infDist_of_zero_mem {F X : Type*} [NormedAddCommGroup F]
+    [MeasurableSpace X] {μ : Measure X} {ξ : X → F} {s : Set F} (hs : (0 : F) ∈ s)
+    (hξ : Integrable ξ μ) : Integrable (fun x ↦ Metric.infDist (ξ x) s) μ :=
+  hξ.mono ((Metric.continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg Metric.infDist_nonneg]
+      exact Metric.infDist_le_norm_of_zero_mem hs (ξ x))
 
 /-- An `Lᵖ` function, `1 ≤ p`, vanishing almost everywhere outside a set of finite measure is
 integrable. -/
