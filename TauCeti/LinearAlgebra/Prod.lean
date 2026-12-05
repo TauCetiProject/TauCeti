@@ -58,7 +58,8 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.coprod_comp_prodComm`: precomposing `f.coprod g` with the exchange of factors gives
   `g.coprod f`, the linear version of `ContinuousLinearMap.coprod_comp_prodComm`.
 * `LinearMap.surjective_coprod_iff`, `LinearMap.surjective_coprod_neg_iff`: `f.coprod g` and
-  `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`.
+  `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
+  `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
@@ -371,6 +372,13 @@ together span the codomain. -/
 theorem surjective_coprod_iff (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃) :
     Function.Surjective (f.coprod g) ↔ range f ⊔ range g = ⊤ := by
   rw [← range_eq_top, range_coprod]
+
+/-- If `f` is onto, so is the coproduct `(x, y) ↦ f x + g y` for every `g`. -/
+theorem surjective_coprod_of_surjective_left (g : M₂ →ₗ[R] M₃) {f : M₁ →ₗ[R] M₃}
+    (hf : Function.Surjective f) : Function.Surjective (f.coprod g) := by
+  intro z
+  obtain ⟨x, rfl⟩ := hf z
+  exact ⟨(x, 0), by simp⟩
 
 variable {M₄ : Type*} [AddCommMonoid M₄] [Module R M₄]
 
