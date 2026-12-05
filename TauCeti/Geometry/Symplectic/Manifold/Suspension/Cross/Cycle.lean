@@ -24,8 +24,9 @@ from surfaces, each oriented so that the frames `(e, j e)` are positive, with cl
 fundamental classes of these complex orientations, and multiplicities `m i`; its class is
 `∑ m i (u i)_* (μ i) ∈ H₂(X_φ; ℤ)`. This file shows that if `ω_v` has zero period on that class,
 as it does on the Poincaré dual of a class pulled back from `Y_φ`, then every component of nonzero
-multiplicity is horizontal, so that its image is an orbit torus `(ℝ / ℤ) × γ` over a primitive
-closed orbit `γ` of the suspension flow, which it covers with positive degree.
+multiplicity is horizontal, and a nonconstant one has as its image an orbit torus `(ℝ / ℤ) × γ`
+over a primitive closed orbit `γ` of the suspension flow; for surfaces modelled on the plane it
+covers that torus with positive degree.
 
 **Orientations.** For a closed connected surface `C` with an integral fundamental class `μ`, the
 period of a closed two-form `β` on `u_* μ` is `± ∫_C u^* β`, with one sign for all `β`
