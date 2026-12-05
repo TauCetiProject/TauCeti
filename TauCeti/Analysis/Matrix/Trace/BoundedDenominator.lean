@@ -75,7 +75,8 @@ theorem exists_forall_norm_le_one_and_inv_mul_sum_mul_trace_eq_card_filter
     ext i
     by_cases hi : w = k i <;> simp [hi]
   refine ⟨fun s ↦ θ (κ * zB s), fun s ↦ ?_, fun P k₁ u hx hmem ↦ ?_⟩
-  · have hM := O.mapMatrix_mul_adjugate_mul_eq_smul hUU' hy_det (by rwa [hP])
+  · have hM := O.mapMatrix_mul_adjugate_mul_eq_smul hUU' (by rwa [hP])
+    rw [hy_det, one_smul] at hM
     refine hbound (zB s) ⟨_, ((O : S →+* B).map_mulVec
       ((algebraMap A S).mapMatrix U * y *
         (algebraMap A S).mapMatrix (diagonal ({i | w = k i}.indicator 1)) * y.adjugate *

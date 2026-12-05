@@ -358,18 +358,18 @@ namespace AlgHom
 
 open Matrix
 
-/-- Integral lift of a semiconjugated matrix: if `U * U' = e • 1`, `det (O(y)) = 1`, and
-`U * O(y)` semiconjugates `P` (mapped from `A` to `B`) to `Q`, then `O.mapMatrix` sends
-`U * y * P * adj y * U'` to `e • Q`. -/
+/-- Integral lift of a semiconjugated matrix: if `U * U' = e • 1` and `U * O(y)` semiconjugates
+`P` (mapped from `A` to `B`) to `Q`, then `O.mapMatrix` sends `U * y * P * adj y * U'` to
+`(O.mapMatrix y).det • e • Q`. -/
 theorem mapMatrix_mul_adjugate_mul_eq_smul
     {A S B ι : Type*} [CommSemiring A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B]
     [Fintype ι] [DecidableEq ι] (O : S →ₐ[A] B) {e : A} {U U' P : Matrix ι ι A}
-    (hUU' : U * U' = e • (1 : Matrix ι ι A)) {y : Matrix ι ι S} (hy_det : (O.mapMatrix y).det = 1)
+    (hUU' : U * U' = e • (1 : Matrix ι ι A)) {y : Matrix ι ι S}
     {Q : Matrix ι ι B}
     (hconj : SemiconjBy ((algebraMap A B).mapMatrix U * O.mapMatrix y)
       ((algebraMap A B).mapMatrix P) Q) :
     O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P * y.adjugate *
-      (algebraMap A S).mapMatrix U') = e • Q := by
+      (algebraMap A S).mapMatrix U') = (O.mapMatrix y).det • e • Q := by
   have hmap (X : Matrix ι ι A) :
       O.mapMatrix ((algebraMap A S).mapMatrix X) = (algebraMap A B).mapMatrix X := by
     simpa only [AlgHom.mapMatrix_apply, RingHom.mapMatrix_apply] using
@@ -390,9 +390,10 @@ theorem mapMatrix_mul_adjugate_mul_eq_smul
         = Q * ((algebraMap A B).mapMatrix U * (O.mapMatrix y * (O.mapMatrix y).adjugate)) *
             (algebraMap A B).mapMatrix U' := by
           rw [h1, hconj.eq]; simp only [mul_assoc]
-    _ = Q * ((algebraMap A B).mapMatrix U * (algebraMap A B).mapMatrix U') := by
-          simp only [Matrix.mul_adjugate, hy_det, one_smul, mul_one, mul_assoc]
-    _ = e • Q := by
+    _ = (O.mapMatrix y).det •
+          (Q * ((algebraMap A B).mapMatrix U * (algebraMap A B).mapMatrix U')) := by
+          simp only [Matrix.mul_adjugate, mul_smul_comm, smul_mul_assoc, mul_one, mul_assoc]
+    _ = (O.mapMatrix y).det • e • Q := by
           rw [hUU'_B, mul_smul_comm, mul_one]
 
 end AlgHom
