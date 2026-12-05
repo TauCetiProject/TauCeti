@@ -56,7 +56,7 @@ variable {ι : Type*} {M N : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, A
 include h in
 /-- For `x` and `y` in the two restricted products, only finitely many of the local pairings
 `e i (x i) (y i)` are nonzero. -/
-theorem finite_support_restrictedProductPairing (x : Πʳ i, [M i, (A i : Set (M i))])
+theorem finite_support_apply_apply (x : Πʳ i, [M i, (A i : Set (M i))])
     (y : Πʳ i, [N i, (B i : Set (N i))]) :
     (Function.support fun i ↦ e i (x i) (y i)).Finite := by
   refine (eventually_cofinite.mp ?_).subset fun i hi ↦ hi
@@ -70,13 +70,13 @@ noncomputable def restrictedProductPairing :
     Πʳ i, [M i, (A i : Set (M i))] →+ Πʳ i, [N i, (B i : Set (N i))] →+ P :=
   AddMonoidHom.mk' (fun x ↦ AddMonoidHom.mk' (fun y ↦ ∑ᶠ i, e i (x i) (y i)) fun y y' ↦ by
       simp only [RestrictedProduct.add_apply, map_add]
-      exact finsum_add_distrib (finite_support_restrictedProductPairing e h x y)
-        (finite_support_restrictedProductPairing e h x y'))
+      exact finsum_add_distrib (finite_support_apply_apply e h x y)
+        (finite_support_apply_apply e h x y'))
     fun x x' ↦ by
       ext y
       simp only [RestrictedProduct.add_apply, map_add, AddMonoidHom.add_apply, mk'_apply]
-      exact finsum_add_distrib (finite_support_restrictedProductPairing e h x y)
-        (finite_support_restrictedProductPairing e h x' y)
+      exact finsum_add_distrib (finite_support_apply_apply e h x y)
+        (finite_support_apply_apply e h x' y)
 
 /-- The restricted pairing is the finitely supported sum of the local pairings. -/
 theorem restrictedProductPairing_apply (x : Πʳ i, [M i, (A i : Set (M i))])

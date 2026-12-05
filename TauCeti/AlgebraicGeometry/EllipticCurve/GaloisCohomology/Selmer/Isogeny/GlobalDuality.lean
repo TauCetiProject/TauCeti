@@ -58,7 +58,6 @@ identifies each restricted product with the Pontryagin dual of the other is not 
 All in the namespace `TauCeti.Isogeny`:
 
 * `placeTateKerWeilPairing`: the local Tate pairing at a place `v`, valued in `ℤ/deg φ`.
-* `restrictedDualKerLocalization`: localisation of `H¹(K, E₂[φ̂])` into `P¹(E₂[φ̂])`.
 * `restrictedTateKerWeilPairing`: the sum of the local pairings over all places.
 
 ## Main results
@@ -69,12 +68,12 @@ All in the namespace `TauCeti.Isogeny`:
   annihilation at every place, finite or infinite.
 * `sum_placeTateKerWeilPairing_eq_zero`: global reciprocity, summed over a finite set of places
   outside which both classes satisfy the local conditions.
-* `selmerGroup_dual_eq_comap_restrictedDualKerLocalization`: the `φ̂`-Selmer group as a pullback.
 * `restrictedTateKerWeilPairing_injective`, `restrictedTateKerWeilPairing_flip_injective`:
   nondegeneracy.
 * `integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype`: the product of the
   local conditions of `φ` is the exact annihilator of the product of those of `φ̂`.
-* `restrictedTateKerWeilPairing_restrictedKerLocalization`: global reciprocity.
+* `restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero`:
+  global reciprocity.
 
 ## References
 
@@ -250,52 +249,6 @@ theorem sum_placeTateKerWeilPairing_eq_zero
   · rw [pointRes_dualKerCoeffIncl]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inr w) hw)
 
-/-! ### Restricted localisation of the dual kernel cohomology -/
-
-variable (τ : ∀ v : GlobalNumberFields.Place K,
-  SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
-
-/-- Every class of `H¹(K, E₂[φ̂])`, restricted into the kernels of the duals of the base changes
-of `φ`, satisfies the local Kummer condition of the dual at almost every place. -/
-theorem eventually_dualKerRes_mem_localKummerCondition
-    (d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
-    ∀ᶠ v in Filter.cofinite,
-      φ.dualKerRes (τ v) d ∈ (φ.baseChange v.Completion).dual.localKummerCondition := by
-  filter_upwards [φ.dual.eventually_kerRes_mem_localKummerCondition τ d] with v hv
-  exact (φ.dualKerRes_mem_localKummerCondition_iff τ v d).mpr hv
-
-/-- The diagonal localisation of `H¹(K, E₂[φ̂])` into the all-place restricted product of the
-cohomology of the kernels of the duals of the base changes of `φ`, relative to their local Kummer
-conditions. These are the local groups paired with those of `φ` by local Tate duality. -/
-def restrictedDualKerLocalization :
-    H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff →+
-      Πʳ v : GlobalNumberFields.Place K,
-        [H1 (AbsoluteGaloisGroup v.Completion)
-            (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff,
-          ((φ.baseChange v.Completion).dual.localKummerCondition : Set _)] :=
-  addRationalDiagonal (fun v ↦ φ.dualKerRes (τ v))
-    (fun v ↦ (φ.baseChange v.Completion).dual.localKummerCondition)
-    (φ.eventually_dualKerRes_mem_localKummerCondition τ)
-
-/-- The coordinate of `restrictedDualKerLocalization` at `v` is the restriction `dualKerRes`. -/
-@[simp]
-theorem restrictedDualKerLocalization_apply
-    (d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) (v : GlobalNumberFields.Place K) :
-    φ.restrictedDualKerLocalization τ d v = φ.dualKerRes (τ v) d :=
-  addRationalDiagonal_apply _ _ _ d v
-
-/-- The `φ̂`-Selmer group is the pullback, along `restrictedDualKerLocalization`, of the subgroup
-satisfying the local Kummer condition of the dual at every place. -/
-theorem selmerGroup_dual_eq_comap_restrictedDualKerLocalization :
-    φ.dual.selmerGroup τ =
-      (integralAddSubgroup fun v : GlobalNumberFields.Place K ↦
-        (φ.baseChange v.Completion).dual.localKummerCondition).comap
-          (φ.restrictedDualKerLocalization τ) := by
-  ext d
-  simp only [AddSubgroup.mem_comap, mem_integralAddSubgroup, restrictedDualKerLocalization_apply,
-    dualKerRes_mem_localKummerCondition_iff]
-  exact φ.dual.mem_selmerGroup_iff_forall_kerRes_mem_localKummerCondition τ
-
 /-! ### The global pairing -/
 
 /-- **The global duality pairing.** The sum over all places `v` of `K` of the local Tate pairings
@@ -354,10 +307,13 @@ theorem integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype
   exact AddMonoidHom.integralAddSubgroupOf_eq_ker_compl₂_restrictedProductPairing_subtype _ _
     φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype
 
+variable (τ : ∀ v : GlobalNumberFields.Place K,
+  SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
+
 /-- **Global reciprocity.** For global classes `c ∈ H¹(K, E₁[φ])` and `d ∈ H¹(K, E₂[φ̂])`, the
 local pairings of their restrictions sum to zero over all places of `K`: the localisations of
 `H¹(K, E₁[φ])` and `H¹(K, E₂[φ̂])` are orthogonal under the global pairing. -/
-theorem restrictedTateKerWeilPairing_restrictedKerLocalization
+theorem restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff)
     (d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
     φ.restrictedTateKerWeilPairing (φ.restrictedKerLocalization τ c)
@@ -373,9 +329,9 @@ theorem restrictedTateKerWeilPairing_restrictedKerLocalization
     simpa [S] using hv
   rw [restrictedTateKerWeilPairing_apply, finsum_eq_sum_of_support_subset (s := S) _ fun v hv ↦
     by_contra fun hvS ↦ hv ?_]
-  · simpa [restrictedKerLocalization_def] using
+  · simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
       φ.sum_placeTateKerWeilPairing_eq_zero τ S (fun v hv ↦ (hS v hv).1) fun v hv ↦ (hS v hv).2
-  · simpa [restrictedKerLocalization_def] using
+  · simpa only [restrictedKerLocalization_apply, restrictedDualKerLocalization_apply] using
       φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v (hS v hvS).1 (hS v hvS).2
 
 end TauCeti.Isogeny
