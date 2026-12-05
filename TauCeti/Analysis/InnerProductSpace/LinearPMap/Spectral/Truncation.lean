@@ -85,9 +85,8 @@ theorem norm_negPow_sub_projection_mul_negPow_le {Λ : ℝ} (hΛ : 0 < Λ) (s : 
     have hneg : A.negPow hA h s (b k) = ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b k :=
       negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ hlam hAk
     have hd : d k = c k := rfl
-    rw [_root_.sub_apply, mul_apply_eq_comp, b.diagonal_apply_self, hneg, hd, _root_.map_smul,
-      b.projection_apply_self]
-    by_cases hle : lam k ≤ Λ <;> simp [c, hle]
+    by_cases hle : lam k ≤ Λ <;>
+      simp [mul_apply_eq_comp, b.diagonal_apply_self, b.projection_apply_self, hneg, hd, c, hle]
   rw [hdiag, b.norm_diagonal]
   exact lp.norm_le_of_forall_le (Real.rpow_pos_of_pos hΛ _).le hc
 

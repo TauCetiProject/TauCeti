@@ -25,12 +25,13 @@ by `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`. Its spectra
 `Π_Λ = B.projection {k | λₖ ≤ Λ}`
 
 onto the eigensections with eigenvalues at most `Λ`. This file shows that it is a finite-rank
-operator with a smooth kernel, and that it approximates the identity from `H^{s m}(M; E)` to
-`L²(E, μ)` at the rate `Λ^{-s}`:
+operator whose range is spanned by smooth eigensections, and that it approximates the identity
+from `H^{s m}(M; E)` to `L²(E, μ)` at the rate `Λ^{-s}`:
 
-* **Smooth finite rank.** Only finitely many eigenvalues `λₖ` are at most `Λ`, and
+* **Finite rank.** Only finitely many eigenvalues `λₖ` are at most `Λ`, and
   `Π_Λ f = ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ` (`TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`).
-  So `Π_Λ` is the integral operator with the smooth kernel `∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`.
+  Informally, `Π_Λ` is then the integral operator with the smooth kernel
+  `∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`; this integral representation is not formalised here.
 * **The tail estimate.** For every real `s ≥ 0` there is a constant `C`, independent of `Λ`, with
 
   `‖x - Π_Λ x‖_{L²} ≤ C Λ^{-s} ‖x‖_{H^{s m}}` for all `Λ > 0` and `x ∈ H^{s m}(M; E)`
@@ -120,12 +121,12 @@ private theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
   exact ⟨_, sectionChartSobolevRealization_toLp_of_eq_smul hμ he ψ t ρ hρ b hψ hρψ hm hP hPu⟩
 
 include h hpos hB in
-/-- **The spectral truncation has a smooth finite-rank kernel.** On a compact manifold, let
-`P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m ≥ 0` whose realization
-in `L²(E, μ)` has compact resolvent and a nonnegative quadratic form, and let `B` be a Hilbert
-basis of `L²(E, μ)` consisting of the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`. For
-every real `Λ`, only finitely many eigenvalues `λₖ` are at most `Λ`, and the truncation
-`B.projection {k | λₖ ≤ Λ}` is `f ↦ ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ`. -/
+/-- **The spectral truncation is a finite sum of rank-one maps onto smooth eigensections.** On a
+compact manifold, let `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order
+`m ≥ 0` whose realization in `L²(E, μ)` has compact resolvent and a nonnegative quadratic form,
+and let `B` be a Hilbert basis of `L²(E, μ)` consisting of the classes of smooth eigensections
+`uₖ`, `P uₖ = λₖ uₖ`. For every real `Λ`, only finitely many eigenvalues `λₖ` are at most `Λ`,
+and the truncation `B.projection {k | λₖ ≤ Λ}` is `f ↦ ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ`. -/
 theorem exists_finset_projection_setOf_le_apply_eq_sum
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (Λ : ℝ) :
     ∃ S : Finset ν, (∀ k, k ∈ S ↔ lam k ≤ Λ) ∧ ∀ f : LpSection ℂ V E 2 μ,
@@ -136,20 +137,10 @@ theorem exists_finset_projection_setOf_le_apply_eq_sum
       sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
         ⟨B k, hk⟩ = (lam k : ℂ) • B k :=
     exists_mem_domain_sectionChartSobolevRealization_eq_smul hB hP
-  -- The eigenvalues are nonnegative, and only finitely many have absolute value at most `Λ`.
-  have hlam (k : ν) : 0 ≤ lam k := by
-    obtain ⟨hk, hAk⟩ := hev k
-    have hre := hpos ⟨B k, hk⟩
-    rw [hAk, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K,
-      B.orthonormal.1 k] at hre
-    simpa using hre
-  have hfin : {k | lam k ≤ Λ}.Finite :=
-    ((h.northcott_norm_of_orthonormal B.orthonormal hev).finite_le Λ).subset fun k hk ↦ by
-      simpa [Complex.norm_real, abs_of_nonneg (hlam k)] using hk
-  obtain ⟨S, hS⟩ : ∃ S : Finset ν, (S : Set ν) = {k | lam k ≤ Λ} := ⟨_, hfin.coe_toFinset⟩
-  refine ⟨S, fun k ↦ by simpa using Set.ext_iff.1 hS k, fun f ↦ ?_⟩
-  rw [← hS, B.projection_eq_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by rw [(hB k).1]
+  obtain ⟨S, hS, hsum⟩ := h.exists_finset_projection_setOf_le_apply_eq_sum B hev
+    (fun k ↦ (hev k).elim fun hk hAk ↦
+      LinearPMap.nonneg_of_apply_eq_smul hpos (u := ⟨B k, hk⟩) (B.orthonormal.ne_zero k) hAk) Λ
+  exact ⟨S, hS, fun f ↦ (hsum f).trans (Finset.sum_congr rfl fun k _ ↦ by rw [(hB k).1])⟩
 
 variable (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
     hm).ker = ⊥)
