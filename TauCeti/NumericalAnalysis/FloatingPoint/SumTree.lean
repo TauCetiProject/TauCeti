@@ -90,6 +90,13 @@ theorem leaves_of (i : ι) : (of i).leaves = [i] := (rfl)
 @[simp]
 theorem leaves_add (a b : FreeAddMagma ι) : (a + b).leaves = a.leaves ++ b.leaves := (rfl)
 
+/-- The length of the leaf list is the length of the free additive magma. -/
+@[simp]
+theorem length_leaves (t : FreeAddMagma ι) : t.leaves.length = t.length := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb => simp [iha, ihb]
+
 /-- The depth, the largest number of additions on a path from a leaf to the root. -/
 def depth : FreeAddMagma ι → ℕ
   | .of _ => 0
@@ -102,11 +109,11 @@ theorem depth_of (i : ι) : (of i).depth = 0 := (rfl)
 theorem depth_add (a b : FreeAddMagma ι) : (a + b).depth = max a.depth b.depth + 1 := (rfl)
 
 /-- Every tree has more leaves than the number of additions on any path. -/
-theorem depth_lt_length_leaves (t : FreeAddMagma ι) : t.depth < t.leaves.length := by
+theorem depth_lt_length (t : FreeAddMagma ι) : t.depth < t.length := by
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 a b iha ihb =>
-    simp only [depth_add, leaves_add, List.length_append]
+    simp only [depth_add, length]
     omega
 
 @[simp]
@@ -281,10 +288,7 @@ theorem leaves_balanced (r : ℕ) : (balanced r).leaves = List.finRange (2 ^ r) 
     rw [List.getElem_append]
     split_ifs with hi
     · simp
-    · simp only [List.length_map, List.length_finRange] at hi
-      simp only [List.length_map, List.length_finRange, List.getElem_map,
-        List.getElem_finRange, Fin.cast_mk, Function.comp_apply, Fin.natAdd_eq_addNat,
-        Fin.addNat_mk, Fin.ext_iff]
+    · simp [Fin.ext_iff] at hi ⊢
       omega
 
 /-- Pairwise summation of `2 ^ r` terms has depth `r`. -/
@@ -311,6 +315,20 @@ theorem HasStableEvaluation.nonneg {t : FreeAddMagma ι} {rnd : ℝ → ℝ} {x 
   | of i => simp at hd
   | add a b => exact (hasStableEvaluation_add_iff.1 ht).2.2.nonneg
 
+private theorem stableEvaluation_add_step {a b : FreeAddMagma ι} {rnd : ℝ → ℝ}
+    {x : ι → ℝ} {u : ℝ} (hd : ((a + b).depth : ℝ) * u < 1)
+    (ht : (a + b).HasStableEvaluation rnd x u) :
+    a.HasStableEvaluation rnd x u ∧ b.HasStableEvaluation rnd x u ∧ 0 ≤ u ∧
+      (∀ {k : ℕ}, k ≤ max a.depth b.depth + 1 → (k : ℝ) * u < 1) ∧
+      ∃ δ : ℝ, |δ| ≤ roundingGamma u 1 ∧
+        (a + b).eval rnd x = (a.eval rnd x + b.eval rnd x) * (1 + δ) := by
+  rw [depth_add] at hd
+  obtain ⟨ha, hb, hrel⟩ := hasStableEvaluation_add_iff.1 ht
+  have hlt {k : ℕ} (hk : k ≤ max a.depth b.depth + 1) : (k : ℝ) * u < 1 :=
+    natCast_mul_lt_one_of_le hk hd
+  exact ⟨ha, hb, hrel.nonneg, hlt,
+    hrel.mono (le_roundingGamma_one (by simpa using hlt (Nat.le_add_left 1 _)))⟩
+
 /-- **Forward error on a tree.** Under the standard model at every addition, with
 `depth · u < 1`, the computed sum differs from the exact sum of the leaves by at most
 `γ_depth ∑ |xᵢ|`, the sums running over the leaves with multiplicity. -/
@@ -321,15 +339,9 @@ theorem abs_eval_sub_sum_map_leaves_le (t : FreeAddMagma ι) {rnd : ℝ → ℝ}
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hu, hlt, δ, hδ, hnode⟩ := stableEvaluation_add_step hd ht
     rw [depth_add] at hd ⊢
-    obtain ⟨ha, hb, hrel⟩ := hasStableEvaluation_add_iff.1 ht
     set d := max a.depth b.depth
-    have hd' : ((d + 1 : ℕ) : ℝ) * u < 1 := by simpa [d] using hd
-    have hu := hrel.nonneg
-    have hlt {k : ℕ} (hk : k ≤ d + 1) : (k : ℝ) * u < 1 :=
-      natCast_mul_lt_one_of_le hk hd'
-    obtain ⟨δ, hδ, hnode⟩ := hrel.mono
-      (le_roundingGamma_one (by simpa using hlt (Nat.le_add_left 1 d)))
     have hA (v : FreeAddMagma ι) : 0 ≤ (v.leaves.map fun i ↦ |x i|).sum :=
       List.sum_nonneg (by simp)
     have habs (v : FreeAddMagma ι) :
@@ -354,7 +366,7 @@ theorem abs_eval_sub_sum_map_leaves_le (t : FreeAddMagma ι) {rnd : ℝ → ℝ}
     simp only [leaves_add, List.map_append, List.sum_append]
     refine (abs_mul_one_add_sub_le_of_abs_sub_le hsum ((abs_add_le _ _).trans
       (add_le_add (habs a) (habs b))) hδ).trans ?_
-    exact mul_le_mul_of_nonneg_right (roundingGamma_add_add_mul_le hd') (add_nonneg (hA a) (hA b))
+    exact mul_le_mul_of_nonneg_right (roundingGamma_add_add_mul_le hd) (add_nonneg (hA a) (hA b))
 
 /-- **Backward error on a tree.** If no index occurs twice among the leaves, then under the
 standard model at every addition, with `depth · u < 1`, the computed sum is
@@ -367,16 +379,10 @@ theorem exists_eval_eq_sum_map_leaves_mul (t : FreeAddMagma ι) (hnd : t.leaves.
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => exact ⟨0, by simp, by simp⟩
   | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hu, hlt, δ, hδ, hnode⟩ := stableEvaluation_add_step hd ht
     rw [depth_add] at hd ⊢
-    obtain ⟨ha, hb, hrel⟩ := hasStableEvaluation_add_iff.1 ht
     rw [leaves_add, List.nodup_append] at hnd
     set d := max a.depth b.depth
-    have hd' : ((d + 1 : ℕ) : ℝ) * u < 1 := by simpa [d] using hd
-    have hu := hrel.nonneg
-    have hlt {k : ℕ} (hk : k ≤ d + 1) : (k : ℝ) * u < 1 :=
-      natCast_mul_lt_one_of_le hk hd'
-    obtain ⟨δ, hδ, hnode⟩ := hrel.mono
-      (le_roundingGamma_one (by simpa using hlt (Nat.le_add_left 1 d)))
     obtain ⟨εa, hεa, hεa'⟩ := iha hnd.1 (hlt ((le_max_left _ _).trans d.le_succ)) ha
     obtain ⟨εb, hεb, hεb'⟩ := ihb hnd.2.1 (hlt ((le_max_right _ _).trans d.le_succ)) hb
     -- The factor of a leaf of `a` (or `b`) is its factor in `a` times the node factor `1 + δ`.
@@ -396,7 +402,7 @@ theorem exists_eval_eq_sum_map_leaves_mul (t : FreeAddMagma ι) (hnd : t.leaves.
     · have hθ (θ : ℝ) (hθ : |θ| ≤ roundingGamma u d) : |(1 + θ) * (1 + δ) - 1| ≤
           roundingGamma u (d + 1) := by
         simpa using hasRelativeError_one_left_iff.1
-          (hasRelativeError_mul_of_roundingGamma hd' hθ hδ)
+          (hasRelativeError_mul_of_roundingGamma hd hθ hδ)
       have hmono {k : ℕ} (hk : k ≤ d) : roundingGamma u k ≤ roundingGamma u d :=
         roundingGamma_mono hu hk (hlt d.le_succ)
       dsimp only
@@ -413,8 +419,8 @@ theorem sum_map_leaves_eq_sum {n : ℕ} {t : FreeAddMagma (Fin n)}
 /-- A tree whose leaves are a permutation of `0, …, n - 1` has depth at most `n - 1`. -/
 theorem depth_le_of_perm {n : ℕ} {t : FreeAddMagma (Fin n)}
     (hperm : t.leaves.Perm (List.finRange n)) : t.depth ≤ n - 1 := by
-  have := t.depth_lt_length_leaves
-  rw [hperm.length_eq, List.length_finRange] at this
+  have := t.depth_lt_length
+  rw [← length_leaves, hperm.length_eq, List.length_finRange] at this
   omega
 
 /-- **Backward error of summation.** A scheme adding `n` terms by `n - 1` additions under the
