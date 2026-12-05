@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.GroupTheory.FreeAbelianGroup.FiberCancels
 
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -126,7 +125,7 @@ theorem fiberCancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I �
         Spec.map (CommRingCat.ofHom (iterateFrobenius K p (a l))) ≫
           Spec.map (CommRingCat.ofHom (algebraMap T K)) := by
     rw [← Spec.map_comp, ← Spec.map_comp]; congr 1; ext x
-    simp [iterateFrobenius_def, IsScalarTower.algebraMap_apply T (T ⧸ 𝔭) K]
+    simp [(algebraMap (T ⧸ 𝔭) K).map_iterateFrobenius, IsScalarTower.algebraMap_apply T (T ⧸ 𝔭) K]
   have h_pull : ι ≫ q i = ι ≫ q i' := by
     simpa only [q, Category.assoc, reassoc_of% frob_comm] using heq
   have h_base : q i ≫ Y.hom = q i' ≫ Y.hom :=
@@ -154,7 +153,7 @@ theorem fiberCancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ
     have h_ring : β ≫ CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ) =
         CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔮) p (a i)).comp (Ideal.Quotient.mk 𝔮)) ≫
           CommRingCat.ofHom lift := by
-      ext r; simp [lift, iterateFrobenius_def, map_pow]
+      ext r; simp [lift.map_iterateFrobenius, lift]
     rw [← hβ]; simp only [Category.assoc, ← Spec.map_comp_assoc, h_ring]
   simp_rw [h_point]
   exact (h.fiberCancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
