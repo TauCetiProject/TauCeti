@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.RingTheory.PolynomialLaw.Nilpotent
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -492,12 +493,10 @@ theorem toFun_one_add_mul_comm {S : Type*} [CommSemiring S] [Algebra A S] [IsCan
   have hev (w : S ⊗[A] R) : ev.toLinearMap.rTensor R
       (Algebra.TensorProduct.rTensor R (IsScalarTower.toAlgHom A S S[X]) w + X ⊗ₜ 1) =
         1 + w := by
-    have hc : ev.comp (IsScalarTower.toAlgHom A S S[X]) = AlgHom.id A S := by ext; simp [ev]
-    rw [AlgHom.rTensor_toLinearMap_apply, map_add, add_comm]
-    simp only [Algebra.TensorProduct.rTensor, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, hc, AlgHom.id_comp, Algebra.TensorProduct.map_id,
-      AlgHom.id_apply]
-    simp [ev, Algebra.TensorProduct.one_def]
+    have hX : (X ⊗ₜ 1 : S[X] ⊗[A] R) =
+        (X : S[X]) • (IsScalarTower.toAlgHom A S S[X]).toLinearMap.rTensor R 1 := by
+      simp [Algebra.TensorProduct.one_def, smul_tmul']
+    rw [← AlgHom.rTensor_toLinearMap_apply, hX, rTensor_aeval_one_rTensor_C_add_X_smul, add_comm]
   have h := congrArg ev (D.rid_toFun_rTensor_C_mul_add_X_tmul_one_comm u v)
   rw [AlgHom.apply_tensorProduct_rid, AlgHom.apply_tensorProduct_rid, PolynomialLaw.isCompat_apply,
     PolynomialLaw.isCompat_apply, hev, hev] at h

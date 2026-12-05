@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PolynomialLaw.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
@@ -25,6 +26,8 @@ nilpotent then `1 + t • b` is a unit.
 
 ## Main declarations
 
+* `Polynomial.rTensor_aeval_one_rTensor_C_add_X_smul`: evaluation at `X = 1` sends the line
+  `a + X • b` over `S[X]` to `a + b`.
 * `PolynomialLaw.toFun_add_eq_of_forall_isNilpotent`: if `f` on the line `a₁ + t • b₁` agrees
   with `g` on the line `a₂ + t • b₂` for every nilpotent scalar `t` of every coefficient algebra
   under `S`, then `f(a₁ + b₁) = g(a₂ + b₂)`.
@@ -33,6 +36,24 @@ nilpotent then `1 + t • b` is a unit.
 public section
 
 open TensorProduct Polynomial
+
+namespace Polynomial
+
+/-- Evaluation at `X = 1` sends the line `a + X • b` through the constants `a, b ∈ S ⊗[A] M`,
+viewed in `S[X] ⊗[A] M`, to `a + b`. -/
+theorem rTensor_aeval_one_rTensor_C_add_X_smul {A S M : Type*} [CommSemiring A] [CommSemiring S]
+    [Algebra A S] [AddCommMonoid M] [Module A M] (a b : S ⊗[A] M) :
+    ((aeval (R := S) (1 : S)).restrictScalars A).toLinearMap.rTensor M
+        ((IsScalarTower.toAlgHom A S S[X]).toLinearMap.rTensor M a +
+          (X : S[X]) • (IsScalarTower.toAlgHom A S S[X]).toLinearMap.rTensor M b) = a + b := by
+  have hc : ((aeval (R := S) (1 : S)).restrictScalars A).comp (IsScalarTower.toAlgHom A S S[X]) =
+      AlgHom.id A S := by
+    ext; simp
+  simp only [map_add, AlgHom.rTensor_toLinearMap_apply_smul, ← LinearMap.rTensor_comp_apply,
+    ← AlgHom.comp_toLinearMap, hc]
+  simp
+
+end Polynomial
 
 namespace PolynomialLaw
 
@@ -58,12 +79,8 @@ theorem toFun_add_eq_of_forall_isNilpotent (f g : M →ₚₗ[A] A) {S : Type v}
   have hz {T : Type v} [CommRing T] [Algebra A T] (ψ : S[X] →ₐ[A] T) (a b : S ⊗[A] M) :
       ψ.toLinearMap.rTensor M (z a b) =
         (ψ.comp c).toLinearMap.rTensor M a + ψ X • (ψ.comp c).toLinearMap.rTensor M b := by
-    have hsmul (s : S[X]) (y : S[X] ⊗[A] M) :
-        ψ.toLinearMap.rTensor M (s • y) = ψ s • ψ.toLinearMap.rTensor M y := by
-      induction y using TensorProduct.inductionOn with
-      | tmul p m => simp [smul_tmul']
-      | add y w hy hw => simp only [smul_add, map_add, hy, hw]
-    simp only [z, map_add, hsmul, AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply]
+    simp only [z, map_add, AlgHom.rTensor_toLinearMap_apply_smul, AlgHom.comp_toLinearMap,
+      LinearMap.rTensor_comp_apply]
   -- The two values on the polynomial line agree modulo every power of `X`, hence agree.
   have hline : f.toFun S[X] (z a₁ b₁) = g.toFun S[X] (z a₂ b₂) := by
     apply (TensorProduct.rid A S[X]).injective
@@ -77,11 +94,8 @@ theorem toFun_add_eq_of_forall_isNilpotent (f g : M →ₚₗ[A] A) {S : Type v}
     simpa only [LinearMap.rid_rTensor_apply, AlgHom.toLinearMap_apply, q,
       AlgHom.restrictScalars_apply, AdjoinRoot.coe_mkₐ] using congrArg (TensorProduct.rid A _) he
   -- Evaluating at `X = 1` recovers the values at `a₁ + b₁` and `a₂ + b₂`.
-  let ev : S[X] →ₐ[A] S := (aeval (R := S) (1 : S)).restrictScalars A
-  have hev (a b : S ⊗[A] M) : ev.toLinearMap.rTensor M (z a b) = a + b := by
-    have hc : ev.comp c = AlgHom.id A S := by ext; simp [ev, c]
-    rw [hz, hc]
-    simp [ev]
-  rw [← hev, ← hev, ← isCompat_apply, ← isCompat_apply, hline]
+  rw [← rTensor_aeval_one_rTensor_C_add_X_smul a₁ b₁,
+    ← rTensor_aeval_one_rTensor_C_add_X_smul a₂ b₂, ← isCompat_apply, ← isCompat_apply]
+  exact congrArg _ hline
 
 end PolynomialLaw

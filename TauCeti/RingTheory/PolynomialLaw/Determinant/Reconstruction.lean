@@ -78,8 +78,7 @@ theorem eq_of_charpoly_eq_of_span_eq_top
   -- Join `1` to `x` by the line `1 + t • (x - 1)` and pass from nilpotent `t` to `t = 1`.
   have := PolynomialLaw.toFun_add_eq_of_forall_isNilpotent D.toLaw E.toLaw (a₁ := 1)
     (b₁ := x - 1) (a₂ := 1) (b₂ := x - 1) fun T _ _ φ t ht ↦ by
-      rw [show φ.toLinearMap.rTensor R (1 : S ⊗[A] R) = 1 by
-        simp [AlgHom.rTensor_toLinearMap_apply]]
+      rw [AlgHom.rTensor_toLinearMap_apply, _root_.map_one]
       exact D.toFun_one_add_smul_eq_of_isNilpotent_of_span_eq_top E hs h ht _
   rwa [add_sub_cancel, ← PolynomialLaw.toFun'_eq_toFun, ← PolynomialLaw.toFun'_eq_toFun] at this
 

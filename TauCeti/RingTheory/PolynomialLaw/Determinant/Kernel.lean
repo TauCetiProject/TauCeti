@@ -70,6 +70,21 @@ section Semiring
 variable {A : Type u} [CommRing A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
   {D : Determinant A R d} {x : R}
 
+/-- If `t` is a nilpotent scalar, then `1 + t • y` is a unit. -/
+private theorem isUnit_one_add_smul_of_isNilpotent {T B : Type*} [CommRing T] [Semiring B]
+    [Algebra T B] {t : T} (ht : IsNilpotent t) (y : B) : IsUnit (1 + t • y) := by
+  -- `B` is an algebra over the ring `T`, hence a ring.
+  let : Ring B := Algebra.semiringToRing T
+  refine IsNilpotent.isUnit_one_add ?_
+  rw [Algebra.smul_def]
+  exact (Algebra.commute_algebraMap_left t y).isNilpotent_mul_right (ht.map _)
+
+/-- Changing coefficients along `φ` commutes with left multiplication by `1 ⊗ x`. -/
+private theorem rTensor_one_tmul_mul {S T : Type*} [CommSemiring S] [Algebra A S] [CommSemiring T]
+    [Algebra A T] (φ : S →ₐ[A] T) (y : S ⊗[A] R) :
+    φ.toLinearMap.rTensor R ((1 ⊗ₜ x) * y) = (1 ⊗ₜ x) * φ.toLinearMap.rTensor R y := by
+  simp [AlgHom.rTensor_toLinearMap_apply]
+
 /-- To prove `D_S(m + z) = D_S(m)` it suffices to prove `D_T(w + z) = D_T(w)` for the units `w`,
 after every change of coefficients `S → T`. -/
 private theorem toFun_add_eq_of_forall_isUnit {S : Type v} [CommSemiring S] [Algebra A S]
@@ -82,14 +97,8 @@ private theorem toFun_add_eq_of_forall_isUnit {S : Type v} [CommSemiring S] [Alg
   have := PolynomialLaw.toFun_add_eq_of_forall_isNilpotent D.toLaw D.toLaw (a₁ := z + 1)
     (b₁ := m - 1) (a₂ := 1) (b₂ := m - 1) fun T _ _ φ t ht ↦ ?_
   · rwa [add_add_sub_cancel, add_sub_cancel, add_comm] at this
-  let : Ring (T ⊗[A] R) := Algebra.semiringToRing A
-  have hu : IsUnit (1 + t • φ.toLinearMap.rTensor R (m - 1)) := by
-    refine IsNilpotent.isUnit_one_add ?_
-    rw [Algebra.smul_def]
-    exact (Algebra.commute_algebraMap_left t _).isNilpotent_mul_right (ht.map _)
-  have h1 : φ.toLinearMap.rTensor R (1 : S ⊗[A] R) = 1 := by
-    simp [AlgHom.rTensor_toLinearMap_apply]
-  rw [map_add, h1, ← h T φ _ hu]
+  rw [map_add, AlgHom.rTensor_toLinearMap_apply _ _ 1, _root_.map_one,
+    ← h T φ _ (isUnit_one_add_smul_of_isNilpotent ht _)]
   congr 1
   abel
 
@@ -122,20 +131,11 @@ theorem toFun_one_add_tmul_mul_of_mem_ker (hx : x ∈ D.toLaw.ker) {S : Type v} 
   have := PolynomialLaw.toFun_add_eq_of_forall_isNilpotent D.toLaw D.toLaw (a₁ := 1)
     (b₁ := (1 ⊗ₜ x) * y) (a₂ := 1) (b₂ := 0) fun T _ _ φ t ht ↦ ?_
   · simpa [D.isMultiplicative.toFun_one] using this
-  -- `T ⊗[A] R` is an `A`-algebra over the ring `A`, hence a ring, where `1 + t • y` is a unit.
-  let : Ring (T ⊗[A] R) := Algebra.semiringToRing A
-  set y' := φ.toLinearMap.rTensor R y
-  have hu : IsUnit (1 + t • y') := by
-    refine IsNilpotent.isUnit_one_add ?_
-    rw [Algebra.smul_def]
-    exact (Algebra.commute_algebraMap_left t y').isNilpotent_mul_right (ht.map _)
-  have h1 : φ.toLinearMap.rTensor R (1 : S ⊗[A] R) = 1 := by
-    simp [AlgHom.rTensor_toLinearMap_apply]
-  have hxy : φ.toLinearMap.rTensor R ((1 ⊗ₜ x) * y) = (1 ⊗ₜ x) * y' := by
-    simp [y', AlgHom.rTensor_toLinearMap_apply]
   -- `1 + (1 ⊗ x) (1 + t • y)` differs from `1 + (1 ⊗ x) (t • y)` by `1 ⊗ x`.
-  rw [h1, hxy, map_zero, smul_zero, add_zero, D.isMultiplicative.toFun_one, ← mul_smul_comm,
-    ← PolynomialLaw.toFun_add_tmul_of_mem_ker hx T 1, ← toFun_one_add_tmul_mul_of_isUnit hx hu]
+  rw [rTensor_one_tmul_mul, AlgHom.rTensor_toLinearMap_apply _ _ 1, _root_.map_one, map_zero,
+    smul_zero, add_zero, D.isMultiplicative.toFun_one, ← mul_smul_comm,
+    ← PolynomialLaw.toFun_add_tmul_of_mem_ker hx T 1, ← toFun_one_add_tmul_mul_of_isUnit hx
+      (isUnit_one_add_smul_of_isNilpotent ht (φ.toLinearMap.rTensor R y))]
   congr 1
   rw [mul_add, mul_one]
   abel
@@ -146,9 +146,7 @@ theorem toFun_add_tmul_mul_of_mem_ker (hx : x ∈ D.toLaw.ker) {S : Type v} [Com
     [Algebra A S] (m y : S ⊗[A] R) :
     D.toLaw.toFun S (m + (1 ⊗ₜ x) * y) = D.toLaw.toFun S m := by
   refine toFun_add_eq_of_forall_isUnit m _ fun T _ _ φ w hw ↦ ?_
-  have hxy : φ.toLinearMap.rTensor R ((1 ⊗ₜ x) * y) = (1 ⊗ₜ x) * φ.toLinearMap.rTensor R y := by
-    simp [AlgHom.rTensor_toLinearMap_apply]
-  rw [hxy, toFun_add_tmul_mul_of_isUnit (toFun_one_add_tmul_mul_of_mem_ker hx) hw]
+  rw [rTensor_one_tmul_mul, toFun_add_tmul_mul_of_isUnit (toFun_one_add_tmul_mul_of_mem_ker hx) hw]
 
 /-- If `x ∈ Ker(D)`, then adding `y (1 ⊗ x)` does not change `D_S`:
 `D_S(m + y (1 ⊗ x)) = D_S(m)` for all `m` and `y` in `S ⊗[A] R`. -/
@@ -172,11 +170,10 @@ theorem mem_ker_iff_forall_toFun_one_add_tmul_mul :
       D.toLaw.toFun S (1 + (1 ⊗ₜ x) * y) = 1 := by
   refine ⟨fun hx S _ _ ↦ toFun_one_add_tmul_mul_of_mem_ker hx, fun h ↦ ?_⟩
   refine PolynomialLaw.mem_ker.mpr fun S _ _ b m ↦ ?_
-  rw [PolynomialLaw.toFun'_eq_toFun, add_comm]
+  rw [PolynomialLaw.toFun'_eq_toFun, add_comm, ← mul_one x, ← one_mul b,
+    ← Algebra.TensorProduct.tmul_mul_tmul]
   refine toFun_add_eq_of_forall_isUnit m _ fun T _ _ φ w hw ↦ ?_
-  have hbx : φ.toLinearMap.rTensor R (b ⊗ₜ x) = (1 ⊗ₜ x) * (φ b ⊗ₜ 1) := by
-    simp
-  rw [hbx, toFun_add_tmul_mul_of_isUnit (h T) hw]
+  rw [rTensor_one_tmul_mul, toFun_add_tmul_mul_of_isUnit (h T) hw]
 
 variable (D) in
 /-- An element `x ∈ R` lies in `Ker(D)` if and only if `D_S(1 + y (1 ⊗ x)) = 1` for every
