@@ -61,24 +61,6 @@ theorem steinDerivativeEnvelope_neg (w : ℝ) :
     cdf_gaussianReal_zero_one_neg]
   ring
 
-/-- The derivative of the Stein solution as a nonnegative combination of two integrals of
-`h(w) - h(t)`, one on either side of `w`. -/
-theorem deriv_steinSolution_eq_integral_sub {h : ℝ → ℝ}
-    (hh : Integrable h (gaussianReal 0 1)) {w : ℝ} (hc : ContinuousAt h w) :
-    deriv (steinSolution h) w =
-      (1 - w * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w)) *
-          (∫ t in Iic w, h w - h t ∂gaussianReal 0 1) +
-        (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
-          (∫ t in Ioi w, h w - h t ∂gaussianReal 0 1) := by
-  have hi : Integrable (fun t => h w - h t) (gaussianReal 0 1) :=
-    (integrable_const _).sub hh
-  have hsum := intervalIntegral.integral_Iic_add_Ioi
-    (b := w) hi.integrableOn hi.integrableOn
-  simp only [integral_sub (integrable_const _) hh, integral_const, probReal_univ,
-    smul_eq_mul, one_mul] at hsum
-  rw [deriv_steinSolution hh hc, steinSolution_eq_integral_sub hh]
-  linear_combination -hsum
-
 /-- A nonnegative-kernel representation of the envelope. The two integrals are the first
 absolute moments on the two sides of the evaluation point. -/
 theorem steinDerivativeEnvelope_eq_integral (w : ℝ) :

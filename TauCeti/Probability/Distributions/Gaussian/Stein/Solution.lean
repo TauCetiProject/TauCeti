@@ -344,6 +344,24 @@ theorem deriv_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0
     deriv (steinSolution h) w = w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1 :=
   (hasDerivAt_steinSolution hh hw).deriv
 
+/-- The derivative of the Stein solution as a nonnegative combination of two integrals of
+`h(w) - h(t)`, one on either side of `w`. -/
+theorem deriv_steinSolution_eq_integral_sub {h : ℝ → ℝ}
+    (hh : Integrable h (gaussianReal 0 1)) {w : ℝ} (hc : ContinuousAt h w) :
+    deriv (steinSolution h) w =
+      (1 - w * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w)) *
+          (∫ t in Iic w, h w - h t ∂gaussianReal 0 1) +
+        (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
+          (∫ t in Ioi w, h w - h t ∂gaussianReal 0 1) := by
+  have hi : Integrable (fun t => h w - h t) (gaussianReal 0 1) :=
+    (integrable_const _).sub hh
+  have hsum := intervalIntegral.integral_Iic_add_Ioi
+    (b := w) hi.integrableOn hi.integrableOn
+  simp only [integral_sub (integrable_const _) hh, integral_const, probReal_univ,
+    smul_eq_mul, one_mul] at hsum
+  rw [deriv_steinSolution hh hc, steinSolution_eq_integral_sub hh]
+  linear_combination -hsum
+
 /-- For a continuous `h` integrable against the standard normal law, the Stein solution is
 differentiable. -/
 theorem differentiable_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
