@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.CartierTwist
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Pullback
 
-import TauCeti.AlgebraicGeometry.Blowup.Projective
+import TauCeti.AlgebraicGeometry.Blowup.Ample
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Noetherian
 

@@ -57,8 +57,6 @@ relatively ample; over an affine base the two notions agree
   relative ampleness is ampleness.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_one_iff`: the trivial class is
   relatively ample exactly when the preimage of every affine open is quasi-affine.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.mul_pullback`: an ample class tensored with
-  the pullback of an ample class is ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.eventually_isAmple_mul_pullback_pow`:
   if `a` is relatively ample for `f : X ⟶ S` and `b` is ample on `S`, then `a * f^*b ^ n` is
   ample for all sufficiently large `n`.
@@ -149,22 +147,6 @@ theorem isRelativelyAmple_one_iff {f : X ⟶ S} :
       ∀ V : S.Opens, IsAffineOpen V → (f ⁻¹ᵁ V).toScheme.IsQuasiAffine := by
   simp only [isRelativelyAmple_iff, pullback_one, isAmple_one_iff]
 
-/-- **An ample class times the pullback of an ample class is ample.** -/
-theorem IsAmple.mul_pullback {f : X ⟶ S} {a : LineBundleClass X} {b : LineBundleClass S}
-    (ha : a.IsAmple) (hb : b.IsAmple) : (a * LineBundleClass.pullback f b).IsAmple :=
-  ha.mul_of_forall_exists_nonvanishingLocus fun x ↦ by
-    obtain ⟨m, hm, M, hM, t, hxt, -⟩ := hb.exists_isAffineOpen_nonvanishingLocus (f x)
-    refine ⟨m, hm, (InvertibleSheaf.pullback f).obj M,
-      by rw [← LineBundleClass.pullback_mk, hM, pullback_pow],
-      f.pullbackSectionsLE M.obj ⊤ ⊤ (by simp) t, ?_⟩
-    -- The section is a section of the module pullback, whose type is that of the line-bundle
-    -- pullback only up to `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`). Neither `rw` nor
-    -- `dsimp` can rewrite it, since the goal is not type-correct without that conversion.
-    change x ∈ ((Scheme.Modules.pullback f).obj M.obj).nonvanishingLocus
-      (f.pullbackSectionsLE M.obj ⊤ ⊤ (by simp) t)
-    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE f (U := ⊤) (V := ⊤) (by simp) t]
-    exact ⟨TopologicalSpace.Opens.mem_top x, hxt⟩
-
 private theorem exists_common_power_section_on_preimage {f : X ⟶ S} (A : InvertibleSheaf X)
     (ha : (mk A).IsRelativelyAmple f) {V : S.Opens} (hV : IsAffineOpen V) :
     ∃ (d : ℕ) (_ : 0 < d) (U : Finset X.Opens),
@@ -173,39 +155,42 @@ private theorem exists_common_power_section_on_preimage {f : X ⟶ S} (A : Inver
         ∃ t : Γ(TauCeti.tensorPow A.obj P, f ⁻¹ᵁ V),
           (TauCeti.tensorPow A.obj P).nonvanishingLocus t = W := by
   classical
-  obtain ⟨S, hS, hmem⟩ := (ha.isAmple_pullback V hV).exists_finset_isAffineOpen_nonvanishingLocus
-  choose haff n hn L₀ hL₀ s₀ hs₀ using fun W : S ↦ hmem W.val W.property
-  refine ⟨∏ W : S, n W, Finset.prod_pos fun W _ ↦ hn W, S.image fun W ↦ (f ⁻¹ᵁ V).ι ''ᵁ W,
-    fun W hW ↦ ?_, fun x hx ↦ ?_, fun P hdP hP W hW ↦ ?_⟩
+  -- Apply the common-power cover of the ample restriction of `A` to `f⁻¹ V`, then transport its
+  -- sections to the restriction of `A^{⊗P}` and push the opens forward along the inclusion.
+  let A' := (InvertibleSheaf.pullback (f ⁻¹ᵁ V).ι).obj A
+  have hA' : mk A' = pullback (f ⁻¹ᵁ V).ι (mk A) := by rw [pullback_mk]
+  obtain ⟨d, hd, S, haff, hS, hsec⟩ :=
+    A'.exists_finset_nonvanishingLocus_eq_of_dvd (hA' ▸ ha.isAmple_pullback V hV)
+  refine ⟨d, hd, S.image fun W ↦ (f ⁻¹ᵁ V).ι ''ᵁ W, fun W hW ↦ ?_, fun x hx ↦ ?_,
+    fun P hdP hP W hW ↦ ?_⟩
   · obtain ⟨W₀, hW₀, rfl⟩ := Finset.mem_image.mp hW
-    exact ⟨(haff ⟨W₀, hW₀⟩).image_of_isOpenImmersion (f ⁻¹ᵁ V).ι,
+    exact ⟨(haff W₀ hW₀).image_of_isOpenImmersion (f ⁻¹ᵁ V).ι,
       ((f ⁻¹ᵁ V).ι.image_le_opensRange W₀).trans (Scheme.Opens.opensRange_ι _).le⟩
   · obtain ⟨W₀, hW₀, hxW⟩ := TopologicalSpace.Opens.mem_sSup.mp (hS.symm ▸
       TopologicalSpace.Opens.mem_top (⟨x, hx⟩ : (f ⁻¹ᵁ V).toScheme))
     exact TopologicalSpace.Opens.mem_sSup.mpr
       ⟨_, Finset.mem_image_of_mem _ hW₀, ⟨x, hx⟩, hxW, rfl⟩
   · obtain ⟨W₀, hW₀, rfl⟩ := Finset.mem_image.mp hW
-    obtain ⟨q, hq⟩ := (Finset.dvd_prod_of_mem n (Finset.mem_univ ⟨W₀, hW₀⟩)).trans hdP
-    have hqpos : 0 < q := Nat.pos_of_ne_zero fun hq0 ↦ hP.ne' (by simp [hq, hq0])
+    obtain ⟨r₀, hr₀⟩ := hsec P hdP hP W₀ hW₀
     let AP : InvertibleSheaf (f ⁻¹ᵁ V).toScheme :=
       ⟨(Scheme.Modules.restrictFunctor (f ⁻¹ᵁ V).ι).obj (TauCeti.tensorPow A.obj P),
         (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible _).prop_of_iso
           ((Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ V).ι).app
             (TauCeti.tensorPow A.obj P)).symm inferInstance⟩
-    have hmk : mk AP = mk (L₀ ⟨W₀, hW₀⟩) ^ q := by
+    have hmk : mk AP = mk (A'.objTensorPow P) ^ 1 := by
       have hi : mk AP = pullback (f ⁻¹ᵁ V).ι (mk (A.objTensorPow P)) := by
         rw [pullback_mk]
         exact mk_eq_mk_iff.mpr ⟨(Scheme.Modules.restrictFunctorIsoPullback (f ⁻¹ᵁ V).ι).app
           (TauCeti.tensorPow A.obj P)⟩
-      rw [hi, mk_objTensorPow, hq, pow_mul, pullback_pow, pullback_pow, ← hL₀ ⟨W₀, hW₀⟩]
-    obtain ⟨r, hr⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hqpos hmk
-      (s₀ ⟨W₀, hW₀⟩)
+      rw [hi, pow_one, mk_objTensorPow, mk_objTensorPow, pullback_pow, hA']
+    obtain ⟨r, hr⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow Nat.one_pos hmk
+      (L₀ := A'.objTensorPow P) r₀
     let t := ((A.objTensorPow P).obj.restrictAppTopIso (f ⁻¹ᵁ V)).hom r
     refine ⟨t, ?_⟩
     have hrw : r = ((A.objTensorPow P).obj.restrictAppTopIso (f ⁻¹ᵁ V)).inv t :=
       (((A.objTensorPow P).obj.restrictAppTopIso (f ⁻¹ᵁ V)).hom_inv_id_apply r).symm
     have hle := Scheme.Modules.nonvanishingLocus_le (M := TauCeti.tensorPow A.obj P) t
-    have hr' := congrArg ((f ⁻¹ᵁ V).ι ''ᵁ ·) (hr.trans (hs₀ ⟨W₀, hW₀⟩))
+    have hr' := congrArg ((f ⁻¹ᵁ V).ι ''ᵁ ·) (hr.trans hr₀)
     rw [hrw, Scheme.Modules.restrictAppTopIso_inv, ConcreteCategory.comp_apply,
       Scheme.Hom.nonvanishingLocus_restrictAppIso_inv, Scheme.Modules.nonvanishingLocus_map,
       Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
