@@ -36,8 +36,6 @@ is the kernel of an explicit linear combination of `f₁` and a linear form `f�
 * `Submodule.map_ker_interpolationMap`: for `V = p ⊕ K ∙ r`, a linear form `f₀` with kernel `p`
   and a linear form `f₁` with `f₁ r ≠ 0`, the image of `ker f₁` is the kernel of
   `((1 - s) f₁(r)) f₀ + (s f₀(r)) f₁`.
-* `Submodule.notMem_of_disjoint_of_mem_left`, `Submodule.notMem_of_disjoint_of_mem_right`: a
-  nonzero vector of one of two disjoint submodules does not lie in the other.
 -/
 
 public section
@@ -45,20 +43,6 @@ public section
 noncomputable section
 
 namespace Submodule
-
-section Disjoint
-
-variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {p q : Submodule R V} {x : V}
-
-/-- A nonzero vector of `p` does not lie in a submodule `q` disjoint from `p`. -/
-theorem notMem_of_disjoint_of_mem_left (h : Disjoint p q) (hx : x ∈ p) (hx₀ : x ≠ 0) : x ∉ q :=
-  fun hxq ↦ hx₀ ((disjoint_def.1 h) x hx hxq)
-
-/-- A nonzero vector of `q` does not lie in a submodule `p` disjoint from `q`. -/
-theorem notMem_of_disjoint_of_mem_right (h : Disjoint p q) (hx : x ∈ q) (hx₀ : x ≠ 0) : x ∉ p :=
-  notMem_of_disjoint_of_mem_left h.symm hx hx₀
-
-end Disjoint
 
 section CommRing
 
@@ -155,8 +139,8 @@ theorem map_ker_interpolationMap (hpq : IsCompl p q) {f₀ f₁ : V →ₗ[K] K}
   have hrq : r ∈ q := hq ▸ mem_span_singleton_self r
   have hPr : q.projection p hpq.symm r = r := q.projection_apply_of_mem_left hpq.symm hrq
   have hP := q.exists_projection_eq_smul hpq.symm hf₀ hq
-  have hr₀ : f₀ r ≠ 0 := fun h ↦ notMem_of_disjoint_of_mem_right hpq.disjoint hrq
-    (fun hr ↦ hr₁ (by rw [hr, map_zero])) (hf₀ ▸ LinearMap.mem_ker.2 h)
+  have hr₀ : f₀ r ≠ 0 := fun h ↦ hr₁ <| by
+    rw [disjoint_def.1 hpq.disjoint r (hf₀ ▸ LinearMap.mem_ker.2 h) hrq, map_zero]
   ext v
   rw [LinearMap.mem_ker, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply,
     smul_eq_mul, smul_eq_mul]

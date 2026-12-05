@@ -251,9 +251,9 @@ private theorem exists_isOpen_isContactFormAt_kerDistribution_eq
   set α₁ : SmoothForm I M ℝ 1 := ⟨β, hβ.mem_smoothBundleForms⟩
   obtain ⟨C, hC, hxC, R, hR, hRℓ⟩ := hℓ.exists_span_singleton_eq x
   -- `R x` is a nonzero vector of `ℓ x`, so it lies outside `ξ₀ x = ξ₁ x`.
-  have hRx {S : Submodule ℝ (TangentSpace I x)} (hS : S = ξ₀ x) : R x ∉ S := hS ▸
-    Submodule.notMem_of_disjoint_of_mem_right (hc x).disjoint
-      ((hRℓ x hxC).1 ▸ Submodule.mem_span_singleton_self _) (hRℓ x hxC).2
+  have hRx {S : Submodule ℝ (TangentSpace I x)} (hS : S = ξ₀ x) : R x ∉ S := hS ▸ fun h ↦
+    (hRℓ x hxC).2 <| Submodule.disjoint_def.1 (hc x).disjoint _ h
+      ((hRℓ x hxC).1 ▸ Submodule.mem_span_singleton_self _)
   -- The functions `α₀(R)` and `α₁(R)` are smooth on `C`, and agree near `x` with smooth functions
   -- `a` and `b` on `M`.
   have hf : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ α₀.val y ![R y]) C := fun y hy ↦
