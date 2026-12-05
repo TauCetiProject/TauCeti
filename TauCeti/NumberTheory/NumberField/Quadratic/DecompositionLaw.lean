@@ -277,15 +277,6 @@ private theorem dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one
   rw [hk, show (2 * k + 1) ^ 2 - (2 * k + 1) - k = k * d by rw [hd]; ring]
   exact dvd_mul_of_dvd_right hp _
 
-/-- For `d ≡ 1 (mod 4)` and a root `r` of `X² - X - (d - 1)/4` modulo `p`, the ideal
-`(p, η - (1 - r))` is maximal: `1 - r` is the other root. -/
-private theorem isMaximal_span_natCast_halfGen_sub_one_sub {r : ℤ}
-    (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 1) / 4) :
-    (span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
-      halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)}).IsMaximal :=
-  isMaximal_span_natCast_halfGen_sub hsf hd4 <| by
-    rwa [show (1 - r) ^ 2 - (1 - r) - (d - 1) / 4 = r ^ 2 - r - (d - 1) / 4 by ring]
-
 /-- **Ramified primes for `d ≡ 1 (mod 4)`.** The character `χ_D` of `ℚ(√d)` vanishes at a prime
 `p` exactly when `p 𝓞 ℚ(√d) = (p, η - r) ^ 2` for some root `r` of `X² - X - (d - 1)/4` modulo
 `p`, where `η = (1 + √d)/2`. -/
@@ -321,7 +312,7 @@ theorem fundamentalDiscriminantChar_discr_eq_one_iff_of_mod_four_eq_one :
   fundamentalDiscriminantChar_discr_eq_one_iff_exists_mul (finrank_eq_two (d : ℚ) 0)
     (isMaximal_span_natCast_iff_of_mod_four_eq_one hsf hd4)
     (fun _ hr => isMaximal_span_natCast_halfGen_sub hsf hd4 hr)
-    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf p hd4 hr)
+    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_mul_span_natCast_halfGen_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff hsf hd4 hr)
     (fun h => ⟨_, dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one hsf p hd4 h⟩)
@@ -337,7 +328,7 @@ private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_of_mod_four_eq_
     (finrank_eq_two (d : ℚ) 0)
     (isMaximal_span_natCast_iff_of_mod_four_eq_one hsf hd4)
     (fun _ hr => isMaximal_span_natCast_halfGen_sub hsf hd4 hr)
-    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf p hd4 hr)
+    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_mul_span_natCast_halfGen_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff hsf hd4 hr)
     (fun h => ⟨_, dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one hsf p hd4 h⟩)
