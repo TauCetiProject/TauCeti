@@ -21,6 +21,11 @@ cofiltered limit of the affine schemes `Spec ℤ[s]`, which are of finite presen
 with affine transition maps. This is the affine case of absolute Noetherian approximation
 (Stacks, Proposition 32.5.4 (01ZA)).
 
+Beyond the affine case, a scheme affine over a quasi-compact scheme `S` of finite type over `ℤ`
+is a cofiltered limit of schemes affine and of finite type over `S`
+(`AlgebraicGeometry.Scheme.Hom.exists_isLimit_finiteType_of_isAffineHom`). Since `S` is
+Noetherian, these stages are Noetherian and of finite presentation over `ℤ`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.exists_isLimit_noetherian_of_isAffine`: the affine stages in this
