@@ -42,34 +42,6 @@ noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) (d : ℕ) [NeZero d]
 
-private def veroneseSectionsGradedInv (U : X.Opens) :
-    veroneseGrading (A.gradedSectionsGrading U) d →+*ᵍ
-      (A.veronese d).gradedSectionsGrading U where
-  __ := (A.veroneseSectionsEquiv d U (NeZero.ne d)).symm.toRingHom
-  map_mem {k x} hx := by
-    obtain ⟨y, hy, hxy⟩ := Submodule.mem_map.mp
-      ((A.map_veroneseSectionsEquiv_gradedSectionsGrading d U (NeZero.ne d) k).symm ▸ hx)
-    have h : A.veroneseSectionsEquiv d U (NeZero.ne d) y = x := hxy
-    rw [← h]
-    exact ((A.veroneseSectionsEquiv d U (NeZero.ne d)).symm_apply_apply y).symm ▸ hy
-
-private theorem veroneseSectionsGraded_rightInverse (U : X.Opens) :
-    Function.RightInverse (A.veroneseSectionsGradedInv d U)
-      (A.veroneseSectionsGradedHom d U) := by
-  intro x
-  apply Subtype.ext
-  rw [coe_veroneseSectionsGradedHom_apply, ← coe_veroneseSectionsEquiv A d U (NeZero.ne d)]
-  exact congrArg Subtype.val ((A.veroneseSectionsEquiv d U (NeZero.ne d)).apply_symm_apply x)
-
-private theorem veroneseSectionsGraded_leftInverse (U : X.Opens) :
-    Function.LeftInverse (A.veroneseSectionsGradedInv d U)
-      (A.veroneseSectionsGradedHom d U) := by
-  intro x
-  have h : A.veroneseSectionsGradedHom d U x =
-      A.veroneseSectionsEquiv d U (NeZero.ne d) x := Subtype.ext (by simp)
-  rw [h]
-  exact (A.veroneseSectionsEquiv d U (NeZero.ne d)).symm_apply_apply x
-
 /-- The projective spectrum of the graded sections of `A^{(d)}` over `U` identifies with that
 of `A`: first identify its graded sections with the Veronese subalgebra of the graded sections
 of `A`, then apply the Veronese isomorphism of projective spectra. -/
@@ -79,6 +51,17 @@ def relativeProjVeroneseChartIso (U : X.Opens) :
     (A.veroneseSectionsGraded_rightInverse d U)
     (A.veroneseSectionsGraded_leftInverse d U)).symm ≪≫
       Proj.veroneseIso (A.gradedSectionsGrading U) d
+
+/-- The inverse chart comparison is the inverse Veronese isomorphism followed by the
+morphism induced by the graded Veronese sections homomorphism. -/
+@[reassoc]
+theorem relativeProjVeroneseChartIso_inv (U : X.Opens) :
+    (A.relativeProjVeroneseChartIso d U).inv =
+      (Proj.veroneseIso (A.gradedSectionsGrading U) d).inv ≫
+        Proj.map (A.veroneseSectionsGradedHom d U)
+          (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+            (A.veroneseSectionsGraded_rightInverse d U).surjective) := by
+  simp only [relativeProjVeroneseChartIso, Iso.trans_inv, Iso.symm_inv, Proj.mapIso_hom]
 
 /-- The inverse chart comparison sends a standard open of the graded sections of `A^{(d)}`
 to the standard open of the same section placed in the graded sections of `A`. -/
@@ -158,6 +141,20 @@ def relativeProjVeroneseFunctorIso :
     (A.veronese d).relativeProjGluingData.functor ≅ A.relativeProjGluingData.functor :=
   (NatIso.ofComponents (fun U ↦ (A.relativeProjVeroneseChartIso d U.toOpens).symm)
     (fun i ↦ A.relativeProjVeroneseChartIso_inv_naturality d i)).symm
+
+/-- The forward component of the natural Veronese comparison is the chart comparison. -/
+@[simp]
+theorem relativeProjVeroneseFunctorIso_hom_app (U : X.AffineZariskiSite) :
+    (A.relativeProjVeroneseFunctorIso d).hom.app U =
+      (A.relativeProjVeroneseChartIso d U.toOpens).hom :=
+  (rfl)
+
+/-- The inverse component of the natural Veronese comparison is the inverse chart comparison. -/
+@[simp]
+theorem relativeProjVeroneseFunctorIso_inv_app (U : X.AffineZariskiSite) :
+    (A.relativeProjVeroneseFunctorIso d).inv.app U =
+      (A.relativeProjVeroneseChartIso d U.toOpens).inv :=
+  (rfl)
 
 /-- Relative Proj is unchanged by taking a nonzero Veronese subalgebra. On each affine open
 of the base this is `relativeProjVeroneseChartIso`. -/
