@@ -23,8 +23,6 @@ The domain-aware relation and conjugation criterion reuse `LinearPMap.Intertwine
 
 public noncomputable section
 
-open TauCeti
-
 namespace LinearPMap
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
