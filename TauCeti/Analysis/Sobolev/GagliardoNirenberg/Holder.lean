@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.AnyDimension
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Planar
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -35,6 +37,10 @@ trilinear estimate behind the Prodi–Serrin condition for the Navier–Stokes e
   `1 / q = 1 / 2 - θ / d` in every dimension `d ≥ 2`.
 * `TauCeti.exists_lintegral_enorm_mul_enorm_mul_enorm_le_of_hasWeakFDerivOn`: the bound
   `∫ ‖u‖ ‖U‖ ‖v‖ ≤ C ‖v‖_p ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (1 + d / p)`.
+* `TauCeti.HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp`: for `d < p < ∞`, a field
+  `Φ ∈ L²` of operators and `v ∈ Lᵖ`, the bound
+  `|∫ ⟪Φ u, v⟫| ≤ C(d, p) ‖v‖_p ‖Φ‖₂ ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (d / p)` with the explicit
+  constant `C(d, p) = TauCeti.gagliardoNirenbergConst d p`.
 -/
 
 public section
@@ -42,7 +48,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti
 
@@ -130,5 +136,47 @@ theorem exists_lintegral_enorm_mul_enorm_mul_enorm_le_of_hasWeakFDerivOn (hd : 2
     _ = _ := by
         rw [ENNReal.rpow_add_of_nonneg _ _ zero_le_one hθ.1, ENNReal.rpow_one]
         ring
+
+variable [InnerProductSpace ℝ G] {p : ℝ≥0}
+
+/-- **The Prodi–Serrin bound on the convective integrand.** Let `d ≥ 2` be the dimension of `E`
+and `d < p < ∞`. A field `u ∈ L²` with a weak derivative `U ∈ L²`, a field `Φ ∈ L²` of operators
+and a field `v ∈ Lᵖ` satisfy
+
+`|∫ ⟪Φ(x) (u(x)), v(x)⟫| ≤ C(d, p) ‖v‖_p ‖Φ‖₂ ‖u‖₂ ^ (1 - d / p) ‖U‖₂ ^ (d / p)`
+
+with `C(d, p) = TauCeti.gagliardoNirenbergConst d p`. For `Φ = U` the integrand is `⟪(u · ∇) u, v⟫`;
+for `Φ = ∇w` and `v = u` it is `⟪(u · ∇) w, u⟫`. Norms of operator fields are `L²` norms of the
+pointwise operator norm. -/
+theorem HasWeakFDerivOn.norm_integral_inner_apply_le_of_memLp (hd : 2 ≤ finrank ℝ E)
+    (hp : (finrank ℝ E : ℝ) < p) {u : E → G} {U : E → E →L[ℝ] G}
+    (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) {Φ : E → G →L[ℝ] F}
+    (hΦ : MemLp Φ 2) {v : E → F} (hv : MemLp v p) :
+    ‖∫ x, ⟪Φ x (u x), v x⟫_ℝ‖ ≤ gagliardoNirenbergConst (finrank ℝ E) p *
+      (eLpNorm v p volume).toReal * (eLpNorm Φ 2 volume).toReal *
+      (eLpNorm u 2 volume).toReal ^ (1 - finrank ℝ E / p : ℝ) *
+      (eLpNorm U 2 volume).toReal ^ (finrank ℝ E / p : ℝ) := by
+  have hp2 : 2 < p := by exact_mod_cast (by exact_mod_cast hd : (2 : ℝ) ≤ _).trans_lt hp
+  have hθ : 0 ≤ (finrank ℝ E / p : ℝ) := by positivity
+  have hθ' : 0 ≤ (1 - finrank ℝ E / p : ℝ) :=
+    sub_nonneg.2 ((div_le_one (by positivity)).2 hp.le)
+  have := ENNReal.HolderTriple.two_mul_div_sub_two hp2
+  have hGN := hu.eLpNorm_two_mul_div_sub_two_le hd hp hu2 hU
+  have hfin : (gagliardoNirenbergConst (finrank ℝ E) p : ℝ≥0∞) *
+      eLpNorm u 2 volume ^ (1 - finrank ℝ E / p : ℝ) *
+      eLpNorm U 2 volume ^ (finrank ℝ E / p : ℝ) ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hθ' hu2.eLpNorm_ne_top))
+      (ENNReal.rpow_ne_top_of_nonneg hθ hU.eLpNorm_ne_top)
+  have hus : MemLp u (2 * p / (p - 2) : ℝ≥0) := hGN.trans_lt hfin.lt_top
+  refine (norm_integral_inner_apply_le_of_holderTriple hus hΦ hv).trans ?_
+  have hreal := ENNReal.toReal_mono hfin hGN
+  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow,
+    ENNReal.coe_toReal] at hreal
+  calc _ ≤ (eLpNorm v p volume).toReal * ((eLpNorm Φ 2 volume).toReal *
+        (gagliardoNirenbergConst (finrank ℝ E) p * (eLpNorm u 2 volume).toReal ^
+          (1 - finrank ℝ E / p : ℝ) * (eLpNorm U 2 volume).toReal ^ (finrank ℝ E / p : ℝ))) := by
+        gcongr
+    _ = _ := by ring
 
 end TauCeti

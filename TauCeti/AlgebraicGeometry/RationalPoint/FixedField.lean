@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Epi
 public import TauCeti.AlgebraicGeometry.RationalPoint.Count
 public import TauCeti.FieldTheory.Galois.FixedField
 
+import TauCeti.Algebra.Ring.Hom
+
 /-!
 # Points over a fixed field
 
@@ -94,12 +96,13 @@ private theorem exists_SpecMap_comp_eq (hι : Set.range ι = {a | ∀ σ ∈ S, 
     obtain ⟨_, h⟩ := Scheme.SpecToEquivOfField_eq_iff.mp <| (X.SpecToEquivOfField L).symm.injective
       (a₁ := ⟨y, ψ ≫ CommRingCat.ofHom σ⟩) (a₂ := ⟨y, ψ⟩) h
     simpa using congr($h a)
-  refine ⟨Spec.map (CommRingCat.ofHom (ι.rangeRestrictFieldEquiv.symm.toRingHom.comp
-    (ψ.hom.codRestrict ι.fieldRange.toSubring hfix))) ≫ X.fromSpecResidueField y, ?_⟩
+  have hmem : ∀ a, ∃ b, ι b = ψ.hom a := fun a ↦ RingHom.mem_fieldRange.mp (hfix a)
+  refine ⟨Spec.map (CommRingCat.ofHom (ψ.hom.codRestrictOfInjective ι ι.injective hmem)) ≫
+    X.fromSpecResidueField y, ?_⟩
   rw [← Category.assoc, ← Spec.map_comp]
   congr 2
   ext a
-  exact ι.rangeRestrictFieldEquiv_apply_symm_apply ⟨ψ a, hfix a⟩
+  exact ψ.hom.codRestrictOfInjective_comp_apply ι ι.injective hmem a
 
 /-- **Points over a fixed field.** Let `ι : F →+* L` be a homomorphism of fields whose image is
 the set of elements of `L` fixed by every `σ ∈ S`. Composition with `Spec.map ι` identifies the
