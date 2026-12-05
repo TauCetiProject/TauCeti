@@ -89,29 +89,6 @@ open SmoothAlmostComplexStructure
 
 variable {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ'] (h : Λ' ≤ Λ)
 
-/-! ### The covering map -/
-
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- The projection between quotients by nested subgroups is additive. -/
-private theorem quotientMapOfLE_add (a x : ℂ ⧸ Λ') :
-    AddSubgroup.quotientMapOfLE h (a + x) =
-      AddSubgroup.quotientMapOfLE h a + AddSubgroup.quotientMapOfLE h x := by
-  induction a using QuotientAddGroup.induction_on
-  induction x using QuotientAddGroup.induction_on
-  rfl
-
-omit [DiscreteTopology Λ] in
-/-- The translations of `ℂ ⧸ Λ'` by the classes of the elements of `Λ` act transitively on the
-fibres of the covering map `ℂ ⧸ Λ' → ℂ ⧸ Λ`. -/
-private theorem exists_constVAdd_eq_of_quotientMapOfLE_eq {x x' : ℂ ⧸ Λ'}
-    (hx : AddSubgroup.quotientMapOfLE h x = AddSubgroup.quotientMapOfLE h x') :
-    ∃ j : Λ, Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (((j : ℂ)) : ℂ ⧸ Λ') x = x' := by
-  induction x using QuotientAddGroup.induction_on with | H z => ?_
-  induction x' using QuotientAddGroup.induction_on with | H z' => ?_
-  refine ⟨⟨-z + z', QuotientAddGroup.eq.1 hx⟩, ?_⟩
-  rw [Diffeomorph.constVAdd_apply, vadd_eq_add, ← QuotientAddGroup.mk_add]
-  simp
-
 /-! ### Pulling one-forms back along the cover -/
 
 section OneForm
@@ -251,7 +228,7 @@ theorem torusZeroOneTranslateL_torusZeroOneCoverL {a : ℂ ⧸ Λ'}
     (hθ.torusOneFormCoverL (h := h) (A' := A'))
   rw [show (fun x ↦ θ (AddSubgroup.quotientMapOfLE h (a + x))) =
       fun x ↦ θ (AddSubgroup.quotientMapOfLE h x) from
-    funext fun x ↦ by rw [quotientMapOfLE_add, ha, zero_add]] at hτ
+    funext fun x ↦ by rw [AddSubgroup.quotientMapOfLE_add, ha, zero_add]] at hτ
   exact SobolevSection.eq_of_ae_eq_coord hτ hθ.torusOneFormCoverL
 
 /-- A `(0,1)`-form on `ℂ ⧸ Λ'` fixed by every deck translation is pulled back from `ℂ ⧸ Λ`. -/
@@ -259,30 +236,25 @@ private theorem exists_torusZeroOneCoverL_eq {w : zeroOneSobolevSections A' volu
     (hw : ∀ a, AddSubgroup.quotientMapOfLE h a = 0 → torusZeroOneTranslateL A' p k a w = w) :
     ∃ v, torusZeroOneCoverL h A A' p k v = w := by
   have : Countable Λ := TopologicalSpace.separableSpace_iff_countable.1 inferInstance
-  obtain ⟨θ, hθ⟩ : ∃ θ : ℂ ⧸ Λ' → ℂ →L[ℝ] F,
-      (w : SobolevSection A'.tangentHom volume p k).Represents θ :=
-    SobolevSection.exists_ae_eq_coord (w : SobolevSection A'.tangentHom volume p k)
   -- Read as a section of a trivial bundle, `w` is fixed by the translations by `Λ`.
   have hinv (j : Λ) : SobolevSection.compDiffeomorphL _ _
       (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (((j : ℂ)) : ℂ ⧸ Λ')) volume p k
         (torusOneFormSobolevEquiv A' p k w) = torusOneFormSobolevEquiv A' p k w := by
     have hj := congrArg Subtype.val (hw (((j : ℂ)) : ℂ ⧸ Λ')
       ((QuotientAddGroup.eq_zero_iff (N := Λ) (j : ℂ)).2 j.property))
-    rw [coe_torusZeroOneTranslateL, torusOneFormTranslateL_apply_eq_iff _ hθ] at hj
-    have h₁ := SobolevSection.Represents.compDiffeomorphL (A := A'.tangentHom.ofBaseSet
-      (A'.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)))
-      (φ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (((j : ℂ)) : ℂ ⧸ Λ'))
-      (hθ.torusOneFormSobolevEquiv (A := A'))
-    rw [show ((fun x ↦ ![θ x 1, θ x Complex.I]) ∘
-        Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (((j : ℂ)) : ℂ ⧸ Λ')) =
-        fun x ↦ ![θ (((j : ℂ)) + x) 1, θ (((j : ℂ)) + x) Complex.I] from
-      funext fun x ↦ by rw [Function.comp_apply, Diffeomorph.constVAdd_apply, vadd_eq_add]] at h₁
-    exact SobolevSection.eq_of_ae_eq_coord h₁ hj.torusOneFormSobolevEquiv
+    rw [coe_torusZeroOneTranslateL] at hj
+    rw [← torusOneFormSobolevEquiv_torusOneFormTranslateL, hj]
+  -- Every two points of a fibre of the cover differ by the translation by an element of `Λ`.
+  have htrans {x x' : ℂ ⧸ Λ'}
+      (hx : AddSubgroup.quotientMapOfLE h x = AddSubgroup.quotientMapOfLE h x') :
+      ∃ j : Λ, Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ (((j : ℂ)) : ℂ ⧸ Λ') x = x' := by
+    obtain ⟨j, hj⟩ := AddSubgroup.exists_add_eq_of_quotientMapOfLE_eq h hx
+    exact ⟨j, by rw [Diffeomorph.constVAdd_apply, vadd_eq_add, add_comm, hj]⟩
   obtain ⟨v₀, hv₀⟩ := SobolevSection.exists_compLocalDiffeomorphL_eq_of_forall_compDiffeomorphL_eq
     (B := A.tangentHom.ofBaseSet (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)))
     (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' h)
       (AddSubgroup.quotientMapOfLE_surjective h)
-    (fun _ _ hx ↦ exists_constVAdd_eq_of_quotientMapOfLE_eq h hx) hinv
+    (fun _ _ hx ↦ htrans hx) hinv
   -- The one-form `v` read from `v₀` pulls back to `w`, and so does its `(0,1)`-projection.
   have hv : torusOneFormCoverL h A A' p k ((torusOneFormSobolevEquiv A p k).symm v₀) = w := by
     simp only [torusOneFormCoverL, ContinuousLinearMap.comp_apply,
@@ -358,9 +330,7 @@ theorem torusCauchyRiemannOperator_comp_quotientMapOfLE
   refine ContinuousLinearMap.ext fun v ↦
     (torusCauchyRiemannOperator_quotientMk_apply (ν := ν') (μ := μ') _ z v).trans
       (Eq.trans ?_ (torusCauchyRiemannOperator_quotientMk_apply (ν := ν) (μ := μ) σ z v).symm)
-  -- The covering map sends the class of `w` modulo `Λ'` to its class modulo `Λ`.
-  rw [hν', hμ']
-  rfl
+  simp only [hν', hμ', AddSubgroup.quotientMapOfLE_apply_mk]
 
 variable {A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)}
   {A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ') ℂ (Trivial (ℂ ⧸ Λ') ℂ)} {p : ℝ≥0∞} [Fact (1 ≤ p)]

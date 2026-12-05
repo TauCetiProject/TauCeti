@@ -247,6 +247,15 @@ def torusOneFormTranslateL (a : ℂ ⧸ Λ) :
     ((SobolevSection.compDiffeomorphL _ _ (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p k).comp
       (torusOneFormSobolevEquiv A p k).toContinuousLinearMap)
 
+/-- Read as sections of a trivial bundle (`TauCeti.torusOneFormSobolevEquiv`), the translation of
+one-forms by `a` is the pullback of sections along `τ_a`. -/
+theorem torusOneFormSobolevEquiv_torusOneFormTranslateL (a : ℂ ⧸ Λ)
+    (w : SobolevSection A.tangentHom volume p k) :
+    torusOneFormSobolevEquiv A p k (torusOneFormTranslateL A p k a w) =
+      SobolevSection.compDiffeomorphL _ _ (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) volume p k
+        (torusOneFormSobolevEquiv A p k w) := by
+  simp [torusOneFormTranslateL]
+
 variable {A p k}
 
 /-- **Translation of a representative.** If the one-form `θ` represents `w`, then
