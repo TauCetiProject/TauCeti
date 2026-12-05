@@ -9,9 +9,9 @@ public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import Mathlib.RepresentationTheory.Maschke
-import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -62,6 +62,16 @@ theorem character_polarizedSchroedinger
   · simp [hx]
   · simp [hx, add_eq_left]
 
+omit [Fintype X] in
+/-- The half-form Schrödinger character is the polarized character transported along the
+polarization equivalence. -/
+theorem character_schroedinger_eq [Invertible (2 : R)]
+    (p : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    (B.schroedinger ψ K).character p =
+      (B.polarizedSchroedinger ψ K).character (B.polarizedForm.polarizationEquiv p) := by
+  rw [Representation.character, schroedinger_eq_polarizedSchroedinger,
+    ← Representation.character]
+
 open scoped Classical in
 /-- The character of a half-form Schrödinger operator is the sum of its diagonal modulation
 phases when its translation is zero, and is zero otherwise. -/
@@ -70,8 +80,8 @@ theorem character_schroedinger [Invertible (2 : R)]
     (B.schroedinger ψ K).character p =
       if p.right.toAdd.1 = 0 then ∑ u : X, ψ (p.left.toAdd + B u p.right.toAdd.2) else 0 := by
   classical
-  rw [Representation.character, schroedinger_eq_polarizedSchroedinger,
-    ← Representation.character, character_polarizedSchroedinger, BilinMap.polarizationEquiv_apply]
+  rw [character_schroedinger_eq, character_polarizedSchroedinger,
+    BilinMap.polarizationEquiv_apply]
   by_cases hx : p.right.toAdd.1 = 0 <;> simp [hx]
 
 end Trace
@@ -83,8 +93,8 @@ variable {k X Y K : Type*} [Field k] [AddCommGroup X] [Module k X]
   (B : X →ₗ[k] Y →ₗ[k] k) (ψ : AddChar k K)
 
 open scoped Classical in
-/-- For a right-separating pairing, the finite polarized Schrödinger character is supported
-on the coefficient subgroup, where it equals `|X| ψ(t)`. -/
+/-- For a right-separating pairing and a nontrivial additive character `ψ`, the finite polarized
+Schrödinger character is supported on the coefficient subgroup, where it equals `|X| ψ(t)`. -/
 @[simp]
 theorem character_polarizedSchroedinger_eq_ite (hB : B.SeparatingRight) (hψ : ψ ≠ 1)
     (p : B.polarizedForm.bilinearFactorSet.Extension) :
@@ -121,16 +131,15 @@ theorem character_polarizedSchroedinger_eq_ite (hB : B.SeparatingRight) (hψ : �
     simp [hx, hp]
 
 open scoped Classical in
-/-- For a right-separating pairing, the half-form Schrödinger character is `|X| ψ(t)` on
-`(t, 0)` and zero elsewhere. -/
+/-- For a right-separating pairing and a nontrivial additive character `ψ`, the half-form
+Schrödinger character is `|X| ψ(t)` on `(t, 0)` and zero elsewhere. -/
 @[simp]
 theorem character_schroedinger_eq_ite [Invertible (2 : k)] (hB : B.SeparatingRight)
     (hψ : ψ ≠ 1)
     (p : (⅟(2 : k) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
     (B.schroedinger ψ K).character p =
       if p.right = 1 then (Fintype.card X : K) * ψ p.left.toAdd else 0 := by
-  rw [Representation.character, schroedinger_eq_polarizedSchroedinger,
-    ← Representation.character, character_polarizedSchroedinger_eq_ite B ψ hB hψ,
+  rw [character_schroedinger_eq, character_polarizedSchroedinger_eq_ite B ψ hB hψ,
     BilinMap.polarizationEquiv_apply]
   by_cases hp : p.right = 1 <;> simp [hp]
 
@@ -151,9 +160,9 @@ theorem isIrreducible_polarizedSchroedinger (hψ : ψ ≠ 1) :
   let α := B.polarizedForm.bilinearFactorSet
   let ρ := B.polarizedSchroedinger ψ K
   let := Fintype.ofFinite k
-  have : Finite Y :=
-    Finite.of_equiv X
-      (B.flip.toPerfPair.trans (Module.Free.chooseBasis k X).toDualEquiv.symm).toEquiv.symm
+  let e : Y ≃ X :=
+    (B.flip.toPerfPair.trans (Module.Free.chooseBasis k X).toDualEquiv.symm).toEquiv
+  have : Finite Y := Finite.of_equiv X e.symm
   let := Fintype.ofFinite Y
   let := Fintype.ofFinite α.Extension
   apply Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one
@@ -173,10 +182,9 @@ theorem isIrreducible_polarizedSchroedinger (hψ : ψ ≠ 1) :
       (Fintype.card X : K) ^ 2 else 0) (fun p ↦ if p.2 = 1 then
       (Fintype.card X : K) ^ 2 else 0) (fun _ ↦ by simp)]
     simp [Fintype.sum_prod_type, Nat.card_eq_fintype_card]
-  have hY : Nat.card Y = Nat.card X :=
-    (Nat.card_congr B.flip.toPerfPair.toEquiv).trans (TauCeti.Module.natCard_dual k X)
+  have hY : Nat.card Y = Nat.card X := Nat.card_congr e
   have hcard : Nat.card α.Extension = Nat.card k * Fintype.card X ^ 2 := by
-    rw [Nat.card_congr (FactorSet.Extension.equivProd α), Nat.card_prod,
+    rw [FactorSet.Extension.natCard,
       Nat.card_congr Multiplicative.toAdd,
       Nat.card_congr Multiplicative.toAdd, Nat.card_prod, hY]
     simp [Nat.card_eq_fintype_card, sq]
