@@ -57,16 +57,6 @@ open LinearMap (BilinForm)
 variable {M : Type*} [AddCommGroup M] [Module ℤ_[2] M] [Module.Free ℤ_[2] M]
   [Module.Finite ℤ_[2] M] {B : BilinForm ℤ_[2] M} {N : ℕ → Submodule ℤ_[2] M}
 
-/-- A constituent of a dyadic Jordan splitting is of type II, that is, outside the type-I scales
-of its profile, exactly when `2 * 2 ^ i` divides `B v v` for every `v ∈ N i`. -/
-theorem IsJordanSplitting.notMem_dyadicJordanProfile_typeI_iff (h : B.IsJordanSplitting 2 N)
-    (hB : B.IsSymm) {i : ℕ} :
-    i ∉ (h.dyadicJordanProfile hB two_ne_zero PadicInt.not_isUnit_two).typeI ↔
-      ∀ v ∈ N i, 2 * 2 ^ i ∣ B v v := by
-  have := h.free i
-  rw [h.mem_dyadicJordanProfile_typeI_iff, not_not, h.isScaleEven_restrict_iff]
-  simp only [pow_succ']
-
 /-- **The `2`-adic symbol of a Jordan splitting.** For each scale `2 ^ i` it records the rank and
 the type of the constituent `N i`, the sign `χ₈(det)` of its unimodular rescaling
 (`IsJordanSplitting.constituentSign`, encoded as `true` for `-1`), and its oddity
@@ -82,8 +72,10 @@ noncomputable def IsJordanSplitting.twoAdicSymbol (h : B.IsJordanSplitting 2 N)
     rw [Bool.eq_false_iff, ne_eq, h.constituentSignBool_eq_true_iff,
       h.constituentSign_of_eq_bot (Submodule.finrank_eq_zero.mp hi)]
     decide
-  oddity_eq_zero_of_notMem_typeI _ hi :=
-    h.constituentOddity_of_even hB ((h.notMem_dyadicJordanProfile_typeI_iff hB).mp hi)
+  oddity_eq_zero_of_notMem_typeI _ hi := by
+    apply h.constituentOddity_of_even hB
+    simpa only [pow_succ'] using
+      (h.notMem_dyadicJordanProfile_typeI_iff hB two_ne_zero PadicInt.not_isUnit_two).mp hi
 
 variable (h : B.IsJordanSplitting 2 N) (hB : B.IsSymm)
 
@@ -123,8 +115,11 @@ theorem IsJordanSplitting.equivalent_iff_eqvGen_move
     B.Equivalent B' ↔
       Relation.EqvGen TauCeti.TwoAdicSymbol.Move (h.twoAdicSymbol hB) (h'.twoAdicSymbol hB') := by
   rw [TauCeti.TwoAdicSymbol.eqvGen_move_iff, h.equivalent_iff_partialSignedOddity_eq h' hB hB']
-  have htype := fun i ↦ h.notMem_dyadicJordanProfile_typeI_iff hB (i := i)
-  have htype' := fun i ↦ h'.notMem_dyadicJordanProfile_typeI_iff hB' (i := i)
+  have htype (i : ℕ) := h.notMem_dyadicJordanProfile_typeI_iff hB
+    two_ne_zero PadicInt.not_isUnit_two (i := i)
+  have htype' (i : ℕ) := h'.notMem_dyadicJordanProfile_typeI_iff hB'
+    two_ne_zero PadicInt.not_isUnit_two (i := i)
+  simp only [pow_succ'] at htype htype'
   simp only [twoAdicSymbol_toDyadicJordanProfile, twoAdicSymbol_partialSignedOddity]
   constructor
   · rintro ⟨hrank, hpar, hinv⟩

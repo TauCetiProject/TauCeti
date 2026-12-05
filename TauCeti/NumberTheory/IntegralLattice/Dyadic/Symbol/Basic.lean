@@ -17,7 +17,11 @@ Conway and Sloane in a `2`-adic symbol: for each scale `2 ^ i`, the rank `nᵢ` 
 (I or II), its sign `εᵢ = χ₈(det)` of the unimodular rescaling of `Lᵢ`, and its oddity `tᵢ`, the
 trace modulo `8` of that rescaling (zero for a constituent of type II). This file defines these
 symbols as finite combinatorial data, `TauCeti.TwoAdicSymbol`, which extends the rank and type data
-`TauCeti.DyadicJordanProfile` by the signs and oddities.
+`TauCeti.DyadicJordanProfile` by the signs and oddities. No further realizability conditions are
+imposed: oddity need not have the parity of the rank, and the sign–oddity restrictions in ranks
+one and two are not enforced. The combinatorial theorem `eqvGen_move_iff` holds for all these
+data. Symbols constructed by `LinearMap.BilinForm.IsJordanSplitting.twoAdicSymbol` come from
+actual Jordan splittings; arbitrary `TwoAdicSymbol` values need not.
 
 The Jordan splitting is not unique, and neither is the symbol. Conway and Sloane describe the
 ambiguity by two rules, which `TauCeti.TwoAdicSymbol.Move` records as elementary moves:
@@ -71,7 +75,12 @@ namespace TauCeti
 /-- A **Conway–Sloane `2`-adic symbol**: the ranks and types of `TauCeti.DyadicJordanProfile`,
 together with the sign and the oddity of the constituent of each scale `2 ^ i`. The sign is
 `true` for `-1`. An empty constituent has sign `+1`, and a constituent of type II has oddity `0`,
-so that a symbol is determined by its values on the constituents themselves. -/
+so that a symbol is determined by its values on the constituents themselves.
+
+No further realizability conditions are imposed, such as oddity having the parity of the rank
+or the sign–oddity restrictions in ranks one and two. The theorem `eqvGen_move_iff` applies to
+all these data. Realizability is guaranteed for symbols obtained from
+`LinearMap.BilinForm.IsJordanSplitting.twoAdicSymbol`, but not for arbitrary values. -/
 @[ext]
 structure TwoAdicSymbol extends DyadicJordanProfile where
   /-- The sign of the constituent of scale `2 ^ i`, `true` for `-1`. -/
@@ -99,7 +108,7 @@ theorem partialSignedOddity_def (S : TwoAdicSymbol) (j : ℕ) :
     S.partialSignedOddity j =
       ∑ i ∈ Finset.Iic j, (S.oddity i + if Odd (j + 1 - i) ∧ S.sign i then 4 else 0) := by
   rw [partialSignedOddity, LinearMap.BilinForm.compartmentSignedOddity_def]
-  rfl
+  rw [← Nat.bot_eq_zero, Finset.Icc_bot]
 
 /-- **The moves of the Conway–Sloane calculus.** `Move S T` says that `T` arises from `S` by one
 of the following moves, none of which changes the ranks or the types.
@@ -185,13 +194,14 @@ private theorem partialSignedOddity_eq_of_signWalkSucc {k m j : ℕ} (hm : m = k
     simp only [Finset.mem_insert, Finset.mem_singleton] at hi
     rw [hsign, ite_eq_right hi, hoddity, ite_eq_right (by omega), add_zero]; exact ⟨rfl, rfl⟩]
   rcases lt_trichotomy j k with hjk | rfl | hjk
-  · rw [Finset.filter_eq_empty_iff.mpr (by simp; omega), Finset.sum_empty]
+  · rw [Finset.sum_filter, Finset.sum_pair (by omega),
+      ite_eq_right (by omega : ¬k ≤ j), ite_eq_right (by omega : ¬k + 1 ≤ j), add_zero]
   · have hmj : m = j := hm.resolve_right fun h ↦ hj (h ▸ hmI)
-    rw [show ({j, j + 1} : Finset ℕ).filter (· ≤ j) = {j} by ext; simp; omega,
-      Finset.sum_singleton, hδ j (Or.inl rfl), ite_eq_left hmj.symm]
+    rw [Finset.sum_filter, Finset.sum_pair (by omega), ite_eq_left le_rfl,
+      ite_eq_right (by omega : ¬j + 1 ≤ j), add_zero, hδ j (Or.inl rfl), ite_eq_left hmj.symm]
     simpa using four_add_four
-  · rw [show ({k, k + 1} : Finset ℕ).filter (· ≤ j) = {k, k + 1} by ext; simp; omega,
-      Finset.sum_pair (by omega), hδ k (Or.inl rfl), hδ (k + 1) (Or.inr rfl)]
+  · rw [Finset.sum_filter, Finset.sum_pair (by omega), ite_eq_left (by omega : k ≤ j),
+      ite_eq_left (by omega : k + 1 ≤ j), hδ k (Or.inl rfl), hδ (k + 1) (Or.inr rfl)]
     obtain ⟨n, rfl⟩ : ∃ n, j = k + 1 + n := ⟨j - (k + 1), by omega⟩
     -- Exactly one of the two constituents gains `4` in oddity, and exactly one of the two
     -- distances `n + 2` and `n + 1` is odd.
@@ -220,17 +230,18 @@ private theorem partialSignedOddity_eq_of_signWalkAddTwo {k j : ℕ} (hk₂ : k 
     simp only [Finset.mem_insert, Finset.mem_singleton] at hi
     rw [hsign, ite_eq_right hi, hoddity, ite_eq_right hi, add_zero]; exact ⟨rfl, rfl⟩]
   rcases lt_or_ge j k with hjk | hjk
-  · rw [Finset.filter_eq_empty_iff.mpr (by simp; omega), Finset.sum_empty]
+  · rw [Finset.sum_filter, Finset.sum_pair (by omega),
+      ite_eq_right (by omega : ¬k ≤ j), ite_eq_right (by omega : ¬k + 2 ≤ j), add_zero]
   rcases lt_or_ge j (k + 2) with hjk₂ | hjk₂
   · have hjk' : j = k := by
       by_contra hne
       exact hj (by rwa [show j + 1 = k + 2 by omega])
     subst hjk'
-    rw [show ({j, j + 2} : Finset ℕ).filter (· ≤ j) = {j} by ext; simp; omega,
-      Finset.sum_singleton, hδ j (Or.inl rfl)]
+    rw [Finset.sum_filter, Finset.sum_pair (by omega), ite_eq_left le_rfl,
+      ite_eq_right (by omega : ¬j + 2 ≤ j), add_zero, hδ j (Or.inl rfl)]
     simpa using four_add_four
-  · rw [show ({k, k + 2} : Finset ℕ).filter (· ≤ j) = {k, k + 2} by ext; simp; omega,
-      Finset.sum_pair (by omega), hδ k (Or.inl rfl), hδ (k + 2) (Or.inr rfl)]
+  · rw [Finset.sum_filter, Finset.sum_pair (by omega), ite_eq_left (by omega : k ≤ j),
+      ite_eq_left hjk₂, hδ k (Or.inl rfl), hδ (k + 2) (Or.inr rfl)]
     obtain ⟨n, rfl⟩ : ∃ n, j = k + 2 + n := ⟨j - (k + 2), by omega⟩
     -- The distances `n + 3` and `n + 1` have the same parity.
     rw [show k + 2 + n + 1 - k = n + 1 + 1 + 1 by omega,
@@ -254,10 +265,11 @@ theorem Move.partialSignedOddity_eq (h : Move S T) {j : ℕ} (hj : j + 1 ∉ S.t
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
       exact ⟨congrFun hsign i, hoddity i hi.1 hi.2⟩]
     rcases lt_trichotomy j k with hjk | rfl | hjk
-    · rw [Finset.filter_eq_empty_iff.mpr (by simp; omega), Finset.sum_empty]
+    · rw [Finset.sum_filter, Finset.sum_pair (by omega),
+        ite_eq_right (by omega : ¬k ≤ j), ite_eq_right (by omega : ¬k + 1 ≤ j), add_zero]
     · exact absurd hk₁ hj
-    · rw [show ({k, k + 1} : Finset ℕ).filter (· ≤ j) = {k, k + 1} by ext; simp; omega,
-        Finset.sum_pair (by omega), hsign]
+    · rw [Finset.sum_filter, Finset.sum_pair (by omega), ite_eq_left (by omega : k ≤ j),
+        ite_eq_left (by omega : k + 1 ≤ j), hsign]
       linear_combination hsum
   | signWalkSucc k m hm hmI _ hsign hoddity =>
     exact partialSignedOddity_eq_of_signWalkSucc hm hmI hj hsign hoddity
@@ -275,10 +287,10 @@ private theorem invariants_eq_of_eqvGen (h : Relation.EqvGen Move S T) :
   | refl S => exact ⟨rfl, fun _ _ ↦ rfl⟩
   | symm S T _ ih =>
     refine ⟨ih.1.symm, fun j hj ↦ (ih.2 j ?_).symm⟩
-    rwa [← congrArg DyadicJordanProfile.typeI ih.1] at hj
+    rwa [(DyadicJordanProfile.ext_iff.mp ih.1).2]
   | trans S T U _ _ ih₁ ih₂ =>
     refine ⟨ih₁.1.trans ih₂.1, fun j hj ↦ (ih₁.2 j hj).trans (ih₂.2 j ?_)⟩
-    rwa [← congrArg DyadicJordanProfile.typeI ih₁.1]
+    rwa [← (DyadicJordanProfile.ext_iff.mp ih₁.1).2]
 
 /-! ### Normalizing a symbol by moves -/
 
@@ -320,7 +332,7 @@ private theorem partialSignedOddity_sub_eq_of_agree {k : ℕ}
       (S.oddity k + if S.sign k then 4 else 0) - (T.oddity k + if T.sign k then 4 else 0) := by
   rw [partialSignedOddity_sub_eq T S {k} k fun i hi hik ↦
     hagree i (lt_of_le_of_ne hi (by simpa using hik))]
-  rw [show ({k} : Finset ℕ).filter (· ≤ k) = {k} by ext; simp; omega, Finset.sum_singleton]
+  rw [Finset.sum_filter, Finset.sum_singleton, ite_eq_left le_rfl]
   simp
 
 /-- The partial signed oddities at `2 ^ (k + 1)` of two symbols with the same ranks and types,
@@ -330,13 +342,14 @@ private theorem partialSignedOddity_succ_sub_eq_of_agree {k : ℕ}
     (hagree : ∀ i < k, S.sign i = T.sign i ∧ S.oddity i = T.oddity i)
     (hprofile : S.toDyadicJordanProfile = T.toDyadicJordanProfile) (hk₁ : S.ranks (k + 1) = 0) :
     S.partialSignedOddity (k + 1) - T.partialSignedOddity (k + 1) = S.oddity k - T.oddity k := by
-  have hT₁ : T.ranks (k + 1) = 0 := by rw [← congrArg DyadicJordanProfile.ranks hprofile, hk₁]
+  obtain ⟨hranks, htypeI⟩ := DyadicJordanProfile.ext_iff.mp hprofile
+  have hT₁ : T.ranks (k + 1) = 0 := by rw [← hranks, hk₁]
   have hI : k + 1 ∉ S.typeI := fun h ↦ (DyadicJordanProfile.rank_pos_of_mem_typeI _ h).ne' hk₁
-  have hTI : k + 1 ∉ T.typeI := by rwa [← congrArg DyadicJordanProfile.typeI hprofile]
+  have hTI : k + 1 ∉ T.typeI := by rwa [← htypeI]
   rw [partialSignedOddity_sub_eq T S {k, k + 1} (k + 1) fun i hi hik ↦
     hagree i (by simp only [Finset.mem_insert, Finset.mem_singleton] at hik; omega)]
-  rw [show ({k, k + 1} : Finset ℕ).filter (· ≤ k + 1) = {k, k + 1} by ext; simp; omega,
-    Finset.sum_pair (by omega), S.oddity_eq_zero_of_notMem_typeI _ hI,
+  rw [Finset.sum_filter, Finset.sum_pair (by omega), ite_eq_left (Nat.le_succ k),
+    ite_eq_left le_rfl, S.oddity_eq_zero_of_notMem_typeI _ hI,
     T.oddity_eq_zero_of_notMem_typeI _ hTI, S.sign_eq_false_of_ranks_eq_zero _ hk₁,
     T.sign_eq_false_of_ranks_eq_zero _ hT₁, show k + 1 + 1 - k = 2 by omega]
   simp [Nat.odd_iff]
@@ -351,12 +364,13 @@ private theorem sign_eq_of_not_walk (T S : TwoAdicSymbol) (k : ℕ)
     (hA : ¬(S.ranks (k + 1) ≠ 0 ∧ (k ∈ S.typeI ∨ k + 1 ∈ S.typeI)))
     (hB : ¬(k ∈ S.typeI ∧ k + 2 ∈ S.typeI)) :
     S.sign k = T.sign k := by
+  obtain ⟨_, htypeI⟩ := DyadicJordanProfile.ext_iff.mp hprofile
   by_cases hC : k ∉ S.typeI ∧ k + 1 ∉ S.typeI
   · -- The constituents at `2 ^ k` and `2 ^ (k + 1)` are of type II.
     have hd := partialSignedOddity_sub_eq_of_agree hagree
     rw [hinv k hC.2, sub_self, S.oddity_eq_zero_of_notMem_typeI k hC.1,
       T.oddity_eq_zero_of_notMem_typeI k
-        (by rw [← congrArg DyadicJordanProfile.typeI hprofile]; exact hC.1)] at hd
+        (by rw [← htypeI]; exact hC.1)] at hd
     revert hd; cases S.sign k <;> cases T.sign k <;> decide
   · -- The constituent at `2 ^ k` is of type I, followed by an empty constituent and by a
     -- constituent of type II.
@@ -385,9 +399,10 @@ private theorem exists_reflTransGen_sign_eq (T S : TwoAdicSymbol) (k : ℕ)
       (∀ i < k, S'.sign i = T.sign i ∧ S'.oddity i = T.oddity i) ∧ S'.sign k = T.sign k := by
   by_cases hs : S.sign k = T.sign k
   · exact ⟨S, .refl, hagree, hs⟩
+  obtain ⟨hranks, _⟩ := DyadicJordanProfile.ext_iff.mp hprofile
   have hr : S.ranks k ≠ 0 := fun h0 ↦ hs <| by
     rw [S.sign_eq_false_of_ranks_eq_zero k h0, T.sign_eq_false_of_ranks_eq_zero k
-      (by rwa [← congrArg DyadicJordanProfile.ranks hprofile])]
+      (by rwa [← hranks])]
   have hflip : (!S.sign k) = T.sign k := by
     revert hs; cases S.sign k <;> cases T.sign k <;> simp
   -- A sign walk from `2 ^ k` upwards fixes the sign at `2 ^ k` and keeps the lower scales.
@@ -422,6 +437,7 @@ private theorem exists_reflTransGen_oddity_eq (T S : TwoAdicSymbol) (k : ℕ)
     (hsk : S.sign k = T.sign k) :
     ∃ S', Relation.ReflTransGen Move S S' ∧
       ∀ i < k + 1, S'.sign i = T.sign i ∧ S'.oddity i = T.oddity i := by
+  obtain ⟨_, htypeI⟩ := DyadicJordanProfile.ext_iff.mp hprofile
   by_cases hF : k ∈ S.typeI ∧ k + 1 ∈ S.typeI
   · refine ⟨S.fuse k (T.oddity k - S.oddity k) hF.1 hF.2, .single (move_fuse ..), fun i hi ↦ ?_⟩
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
@@ -436,7 +452,7 @@ private theorem exists_reflTransGen_oddity_eq (T S : TwoAdicSymbol) (k : ℕ)
     rw [hinv i fun h ↦ hF ⟨hk, h⟩, sub_self, hsk] at hd
     linear_combination -hd
   · rw [S.oddity_eq_zero_of_notMem_typeI i hk, T.oddity_eq_zero_of_notMem_typeI i
-      (by rwa [← congrArg DyadicJordanProfile.typeI hprofile])]
+      (by rwa [← htypeI])]
 
 /-- A symbol related by moves to one with the invariants of `T` has the invariants of `T`. -/
 private theorem invariants_eq_of_reflTransGen {S' : TwoAdicSymbol}
@@ -446,7 +462,7 @@ private theorem invariants_eq_of_reflTransGen {S' : TwoAdicSymbol}
     S'.toDyadicJordanProfile = T.toDyadicJordanProfile ∧
       ∀ j, j + 1 ∉ S'.typeI → S'.partialSignedOddity j = T.partialSignedOddity j := by
   obtain ⟨hp, hi⟩ := invariants_eq_of_eqvGen (Relation.reflTransGen_le_eqvGen Move _ _ h)
-  have htypeI := congrArg DyadicJordanProfile.typeI hp
+  obtain ⟨_, htypeI⟩ := DyadicJordanProfile.ext_iff.mp hp
   exact ⟨hp.symm.trans hprofile, fun j hj ↦
     (hi j (by rwa [htypeI])).symm.trans (hinv j (by rwa [htypeI]))⟩
 
@@ -473,8 +489,7 @@ theorem eqvGen_move_iff :
   -- Beyond the support of the ranks, every symbol has sign `+1` and oddity `0`.
   obtain ⟨S', h, hagree⟩ := key (T.ranks.support.sup id + 1)
   obtain ⟨hp, -⟩ := invariants_eq_of_reflTransGen h hprofile hinv
-  have hranks := congrArg DyadicJordanProfile.ranks hp
-  have htypeI := congrArg DyadicJordanProfile.typeI hp
+  obtain ⟨hranks, htypeI⟩ := DyadicJordanProfile.ext_iff.mp hp
   have hall (i : ℕ) : S'.sign i = T.sign i ∧ S'.oddity i = T.oddity i := by
     by_cases hi : i < T.ranks.support.sup id + 1
     · exact hagree i hi
