@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Torus
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.GroupTheory.Subgroup.NormalizingClosure
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LiftedWord
 
 /-!
 # The Weyl subgroup of Steinberg's presented group
