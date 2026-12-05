@@ -23,12 +23,13 @@ model theorem when every graded right module has finite injective dimension.
 
 **Finite injective dimension.** If the underlying graded module of `X` has injective dimension
 `< n`, there is a morphism `s : X ⟶ I` in the curved homotopy category with `I` graded-injective
-and absolutely acyclic cone (`exists_gradedInjective_absolutelyAcyclic_trW`). Choose a
-monomorphism `X ⟶ J` into a contractible graded-injective module, with cokernel `C`
-(`exists_shortExact_contractible_of_hasInjectiveDimensionLT`). The underlying graded module of `C`
-has injective dimension `< n - 1`, and since `J` is zero in the homotopy category, the
-totalization of `X ⟶ J ⟶ C` provides a morphism `X[1] ⟶ C` with absolutely acyclic cone
-(`exists_absolutelyAcyclic_trW_of_shortExact_of_isZero`). Replacing `C` by induction and
+and absolutely acyclic cone (`exists_gradedInjective_absolutelyAcyclic_trW`). The proof is by
+induction on `n ≥ 1`. For `n = 1` the module `X` is already graded-injective and `s` is the
+identity. For `n ≥ 2`, choose a monomorphism `X ⟶ J` into a contractible graded-injective module,
+with cokernel `C` (`exists_shortExact_contractible_of_hasInjectiveDimensionLT`). The underlying
+graded module of `C` has injective dimension `< n - 1`, and since `J` is zero in the homotopy
+category, the totalization of `X ⟶ J ⟶ C` provides a morphism `X[1] ⟶ C` with absolutely acyclic
+cone (`exists_absolutelyAcyclic_trW_of_shortExact_of_isZero`). Replacing `C` by induction and
 shifting back by `-1` gives `s`.
 
 **The model theorem.** Graded-injective modules are right orthogonal to the coacyclic ones, so the
@@ -90,7 +91,7 @@ private theorem exists_gradedInjective_absolutelyAcyclic_trW_of_succ :
     MorphismProperty.id_mem _ _⟩
   | m + 1, M, hM => by
     -- Dimension shifting along a contractible graded-injective envelope `M ⟶ J`.
-    obtain ⟨J, C, f, g, hfg, hS, hJ0, hCdim⟩ :=
+    obtain ⟨J, C, f, g, hfg, hS, hJ0, -, hCdim⟩ :=
       exists_shortExact_contractible_of_hasInjectiveDimensionLT (R := R) M hM
     obtain ⟨I, s, hI, hs⟩ := exists_gradedInjective_absolutelyAcyclic_trW_of_succ m C hCdim
     obtain ⟨t, ht⟩ := exists_absolutelyAcyclic_trW_of_shortExact_of_isZero hS hJ0

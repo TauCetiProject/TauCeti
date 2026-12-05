@@ -175,7 +175,7 @@ private theorem absolutelyAcyclic_of_coacyclic_of_hasInjectiveDimensionLT_succ :
     exact (absolutelyAcyclic R h).prop_of_isZero ((IsZero.iff_id_eq_zero _).2
       (coacyclic_le_leftOrthogonal_gradedInjective R h _ hMc (𝟙 _) hMi))
   | m + 1, M, hMc, hM => by
-    obtain ⟨J, C, f, g, hfg, hS, hJ0, hCdim⟩ :=
+    obtain ⟨J, C, f, g, hfg, hS, hJ0, -, hCdim⟩ :=
       exists_shortExact_contractible_of_hasInjectiveDimensionLT (R := R) M hM
     have hCc : coacyclic R h (DGHomotopyCategory.of R C) :=
       prop_X₃_of_shortExact (coacyclic R h) (totalizations_le_coacyclic R h) hS hMc

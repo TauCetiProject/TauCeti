@@ -27,7 +27,8 @@ contractible in the curved homotopy category (`isZero_homotopy_coinducedObj`, vi
 `isZero_homotopy_freeObj h (N.shiftObj (-1))`) and sits in a graded short exact sequence
 $0 \longrightarrow N\{-1\} \longrightarrow G^- N \longrightarrow N \longrightarrow 0$. Thus $G^- I$
 is graded-injective when $I$ is injective, giving closed monomorphisms into contractible
-graded-injectives, whose cokernels have smaller graded injective dimension.
+graded-injectives. Their cokernels shift graded injective dimension down: if the source has
+graded injective dimension `< m + 2`, the cokernel has graded injective dimension `< m + 1`.
 
 ## Main definitions
 
@@ -537,8 +538,8 @@ theorem exists_mono_to_coinducedObj_injective {h : IsCurvedDGAlgebra 𝒜 d w}
 /-- **Dimension shifting along a contractible graded-injective envelope.** If the underlying
 graded module of a curved right module `M` has injective dimension `< m + 2`, then `M` is the
 kernel of a short exact sequence `M ⟶ J ⟶ C` of curved modules whose middle term `J` is zero in
-the curved homotopy category and whose cokernel `C` has underlying graded module of injective
-dimension `< m + 1`. -/
+the curved homotopy category and graded-injective, and whose cokernel `C` has underlying graded
+module of injective dimension `< m + 1`. -/
 theorem exists_shortExact_contractible_of_hasInjectiveDimensionLT {h : IsCurvedDGAlgebra 𝒜 d w}
     {m : ℕ} (M : CurvedDGRightModuleCat.{u, u, u} h)
     (hM : HasInjectiveDimensionLT (toGradedModuleCat M) (m + 2)) :
@@ -549,7 +550,8 @@ theorem exists_shortExact_contractible_of_hasInjectiveDimensionLT {h : IsCurvedD
         ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) C)
       (hfg : f ≫ g = 0),
       (ShortComplex.mk f g hfg).ShortExact ∧ IsZero (DGHomotopyCategory.of R J) ∧
-        HasInjectiveDimensionLT (toGradedModuleCat C) (m + 1) := by
+        Injective (toGradedModuleCat J) ∧
+          HasInjectiveDimensionLT (toGradedModuleCat C) (m + 1) := by
   obtain ⟨I, _, f, _⟩ := exists_mono_to_coinducedObj_injective (R := R) M
   have hS : (ShortComplex.mk f (cokernel.π f) (cokernel.condition f)).ShortExact :=
     { exact := ShortComplex.exact_cokernel f }
@@ -558,7 +560,7 @@ theorem exists_shortExact_contractible_of_hasInjectiveDimensionLT {h : IsCurvedD
     rw [forgetDifferential_obj_of]
     infer_instance
   exact ⟨coinducedObj h I, ForgetEnrichment.to _ (cokernel f), f, cokernel.π f,
-    cokernel.condition f, hS, isZero_homotopy_coinducedObj h I,
+    cokernel.condition f, hS, isZero_homotopy_coinducedObj h I, hJ,
     ((hS.map_of_exact (forgetDifferential (h := h))).hasInjectiveDimensionLT_X₃_iff m hJ).2 hM⟩
 
 end Functor
