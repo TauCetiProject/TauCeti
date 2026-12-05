@@ -334,6 +334,26 @@ theorem tsupport_applyFieldCLM_subset (A : E → F →L[ℝ] G) (hA : ContDiffOn
   apply hx
   rw [applyFieldCLM_apply, image_eq_zero_of_notMem_tsupport hx', _root_.map_zero]
 
+/-- Applying a smooth field of linear equivalences and then its inverse recovers the test. -/
+@[simp] theorem applyFieldCLM_symm_applyFieldCLM (B : E → F ≃L[ℝ] G)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (φ : 𝓓^{n}(Ω, F)) :
+    applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
+      (applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB φ) = φ := by
+  ext x
+  simp
+
+/-- Applying the inverse field and then the original field recovers the test. -/
+@[simp] theorem applyFieldCLM_applyFieldCLM_symm (B : E → F ≃L[ℝ] G)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (φ : 𝓓^{n}(Ω, G)) :
+    applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB
+      (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) = φ := by
+  simpa only [ContinuousLinearEquiv.symm_symm] using
+    applyFieldCLM_symm_applyFieldCLM (fun x ↦ (B x).symm) hB' hB φ
+
 variable {f g : E → ℝ}
 
 /-- **Multiplication by a function `C^n` on `Ω`**, `φ ↦ g φ`, as a continuous linear map on the

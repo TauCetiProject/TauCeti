@@ -291,7 +291,7 @@ theorem massMeasure_eq_zero_iff (hT : HasLocallyFiniteMass T) : massMeasure T = 
 @[simp]
 theorem massMeasure_zero : massMeasure (0 : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) = 0 := by
   rw [massMeasure_eq_zero_iff hasLocallyFiniteMass_zero]
-  rfl
+  exact FunLike.coe_zero
 
 /-- On an infinite-dimensional space the mass measure is zero: every test function is zero, so
 `T` has zero mass. -/

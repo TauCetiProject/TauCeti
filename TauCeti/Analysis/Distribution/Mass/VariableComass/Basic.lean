@@ -78,44 +78,52 @@ def comassOfContinuousLinearEquiv (B : F ≃L[ℝ] F) : Seminorm ℝ F :=
 
 /-- Precompose a distribution with the inverse of the pointwise linear equivalence defining
 the comass. -/
-def transportComass (B : E → F ≃L[ℝ] F)
+def comapLinearEquivField (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) : Test →L[ℝ] ℝ :=
   T ∘L applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
 
 /-- Evaluation of the transported distribution on a test function. -/
-@[simp] theorem transportComass_apply (B : E → F ≃L[ℝ] F)
+@[simp] theorem comapLinearEquivField_apply (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) (φ : Test) :
-    transportComass B hB' T φ =
+    comapLinearEquivField B hB' T φ =
       T (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) := (rfl)
 
 /-- Transporting the zero distribution gives the zero distribution. -/
-@[simp] theorem transportComass_zero (B : E → F ≃L[ℝ] F)
+@[simp] theorem comapLinearEquivField_zero (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
-    transportComass B hB' (0 : Test →L[ℝ] ℝ) = 0 := by
+    comapLinearEquivField B hB' (0 : Test →L[ℝ] ℝ) = 0 := by
   ext φ
   simp
 
+/-- Comapping by a field and then its inverse recovers the original distribution. -/
+@[simp] theorem comapLinearEquivField_symm_comapLinearEquivField (B : E → F ≃L[ℝ] F)
+    (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test →L[ℝ] ℝ) :
+    comapLinearEquivField (fun x ↦ (B x).symm)
+      (by simpa only [ContinuousLinearEquiv.symm_symm] using hB)
+      (comapLinearEquivField B hB' T) = T := by
+  ext φ
+  simp only [comapLinearEquivField_apply, ContinuousLinearEquiv.symm_symm,
+    applyFieldCLM_symm_applyFieldCLM]
+
 /-- The transported distribution's local mass in the reference norm agrees with the original
 distribution's local mass in the linear field's comass. -/
-theorem localMass_transportComass [CompleteSpace F] (B : E → F ≃L[ℝ] F)
+theorem localMass_comapLinearEquivField [CompleteSpace F] (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) (U : Set E) :
-    localMass (transportComass B hB' T) U =
+    localMass (comapLinearEquivField B hB' T) U =
       localMassWithComass (comassOfContinuousLinearEquiv ∘ B) T U := by
   let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap)
     (ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm B hB')
   let M := applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
   have hM (φ : Test) : tsupport (M φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
   have hL (φ : Test) : tsupport (L φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
-  have hLM (φ : Test) :
-      applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' (L φ) = φ := by
-    ext x
-    simp [L]
   apply le_antisymm
   · refine localMass_le_iff.2 fun φ hφ hn ↦ ?_
-    rw [transportComass_apply]
+    rw [comapLinearEquivField_apply]
     exact enorm_le_localMassWithComass ((hM φ).trans hφ) fun x _ ↦ by
       simpa [M] using hn x
   · refine localMassWithComass_le_iff.2 fun φ hφ hn ↦ ?_
@@ -124,9 +132,9 @@ theorem localMass_transportComass [CompleteSpace F] (B : E → F ≃L[ℝ] F)
       · simpa [L] using hn x hx
       · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ ((hL φ) h))), norm_zero]
         exact zero_le_one
-    have h := enorm_le_localMass (f := transportComass B hB' T) ((hL φ).trans hφ) hLφ
-    rw [transportComass_apply] at h
-    simpa only [hLM] using h
+    have h := enorm_le_localMass (f := comapLinearEquivField B hB' T) ((hL φ).trans hφ) hLφ
+    rw [comapLinearEquivField_apply] at h
+    simpa only [L, applyFieldCLM_symm_applyFieldCLM] using h
 
 /-- A uniform operator-norm bound on the inverse comass transformation gives a uniform
 upper bound on the local mass by the reference mass. -/
@@ -152,35 +160,27 @@ theorem exists_localMassWithComass_le_mul_localMass
   exact localMassWithComass_le_mul hc T hcomp
 
 /-- Transport through a smooth, pointwise invertible linear field preserves locally finite mass. -/
-theorem HasLocallyFiniteMass.transportComass [CompleteSpace F]
+theorem HasLocallyFiniteMass.comapLinearEquivField [CompleteSpace F]
     {T : Test →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T) (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
-    HasLocallyFiniteMass (transportComass B hB' T) := by
+    HasLocallyFiniteMass (comapLinearEquivField B hB' T) := by
   rw [hasLocallyFiniteMass_iff_localMass_ne_top] at hT ⊢
   intro K hK hKΩ
   obtain ⟨c, -, hcomp⟩ := exists_localMassWithComass_le_mul_localMass (Ω := Ω) (n := n) B
     (hK.exists_bound_of_continuousOn (hB'.continuousOn.mono hKΩ))
-  rw [localMass_transportComass B hB']
+  rw [localMass_comapLinearEquivField B hB']
   exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (hT K hK hKΩ)) (hcomp T)
 
 /-- The transformation by an invertible field preserves and reflects locally finite mass. -/
-theorem hasLocallyFiniteMass_transportComass_iff [CompleteSpace F]
+theorem hasLocallyFiniteMass_comapLinearEquivField_iff [CompleteSpace F]
     (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) :
-    HasLocallyFiniteMass (transportComass B hB' T) ↔ HasLocallyFiniteMass T := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.transportComass B hB'⟩
-  let C (x : E) := (B x).symm
-  have hC' : ContDiffOn ℝ n (fun x ↦ (C x).symm.toContinuousLinearMap) Ω := by
-    simpa only [C, ContinuousLinearEquiv.symm_symm] using
-      ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm B hB'
-  have heq : transportComass C hC' (transportComass B hB' T) = T := by
-    ext φ
-    simp only [transportComass_apply]
-    congr 1
-    ext x
-    simp [C]
-  rw [← heq]
-  exact h.transportComass C hC'
+    HasLocallyFiniteMass (comapLinearEquivField B hB' T) ↔ HasLocallyFiniteMass T := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comapLinearEquivField B hB'⟩
+  have hB := ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm B hB'
+  simpa only [comapLinearEquivField_symm_comapLinearEquivField B hB hB' T] using
+    h.comapLinearEquivField (fun x ↦ (B x).symm)
+      (by simpa only [ContinuousLinearEquiv.symm_symm] using hB)
 
 end Distribution

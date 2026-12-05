@@ -46,8 +46,8 @@ private theorem restrict_massMeasures_le_smul_of_isOpen (T : Test →L[ℝ] ℝ)
       (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
   by_cases hT : HasLocallyFiniteMass T
   swap
-  · have hT' : ¬ HasLocallyFiniteMass (transportComass B hB' T) :=
-      mt (hasLocallyFiniteMass_transportComass_iff B hB' T).1 hT
+  · have hT' : ¬ HasLocallyFiniteMass (comapLinearEquivField B hB' T) :=
+      mt (hasLocallyFiniteMass_comapLinearEquivField_iff B hB' T).1 hT
     simp [massMeasureOfLinearEquivField_def, massMeasure_of_not_hasLocallyFiniteMass hT,
       massMeasure_of_not_hasLocallyFiniteMass hT']
   let A : Set Ω := Subtype.val ⁻¹' U

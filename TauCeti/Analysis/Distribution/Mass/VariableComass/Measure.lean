@@ -40,13 +40,13 @@ variable [MeasurableSpace E] [BorelSpace E]
 def massMeasureOfLinearEquivField (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) : Measure Ω :=
-  massMeasure (transportComass B hB' T)
+  massMeasure (comapLinearEquivField B hB' T)
 
 /-- The comass mass measure is the mass measure of the transported distribution. -/
 theorem massMeasureOfLinearEquivField_def (B : E → F ≃L[ℝ] F)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] ℝ) :
-    massMeasureOfLinearEquivField B hB' T = massMeasure (transportComass B hB' T) := (rfl)
+    massMeasureOfLinearEquivField B hB' T = massMeasure (comapLinearEquivField B hB' T) := (rfl)
 
 /-- Comass mass measures are finite on compact sets. -/
 instance (B : E → F ≃L[ℝ] F)
@@ -70,7 +70,8 @@ theorem massMeasureOfLinearEquivField_preimage_coe [CompleteSpace F] {T : Test �
     {U : Set E} (hU : IsOpen U) :
     massMeasureOfLinearEquivField B hB' T (Subtype.val ⁻¹' U) =
       localMassWithComass (comassOfContinuousLinearEquiv ∘ B) T U := by
-  rw [massMeasureOfLinearEquivField_def, massMeasure_preimage_coe (hT.transportComass B hB') hU,
-    localMass_transportComass B hB']
+  rw [massMeasureOfLinearEquivField_def,
+    massMeasure_preimage_coe (hT.comapLinearEquivField B hB') hU,
+    localMass_comapLinearEquivField B hB']
 
 end Distribution
