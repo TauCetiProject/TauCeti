@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.Analysis.Polynomial.Ultra
 import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 import TauCeti.RingTheory.PowerSeries.GaussNorm.CoeffBound

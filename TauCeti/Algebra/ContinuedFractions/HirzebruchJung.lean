@@ -339,6 +339,9 @@ theorem hjExpansion_div_gcd (n r : ℕ) :
 def hjStepMatrix (b : ℤ) : SL(2, ℤ) :=
   ModularGroup.T ^ b * ModularGroup.S
 
+theorem hjStepMatrix_def (b : ℤ) : hjStepMatrix b = ModularGroup.T ^ b * ModularGroup.S :=
+  (rfl)
+
 /-- Underlying `2 × 2` matrix of `hjStepMatrix b`. -/
 theorem coe_hjStepMatrix (b : ℤ) :
     (hjStepMatrix b : Matrix (Fin 2) (Fin 2) ℤ) = !![b, -1; 1, 0] := by

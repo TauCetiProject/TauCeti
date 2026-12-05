@@ -40,6 +40,8 @@ parallel notion of Hölder continuity.
   on the closure by that norm.
 * `TauCeti.supportedHolderSubmodule`: the Hölder subspace supported in a prescribed set, which is
   closed (`TauCeti.isClosed_supportedHolderSubmodule`) and hence complete for a complete codomain.
+  Its elements have compact support when the set is compact
+  (`TauCeti.hasCompactSupport_of_mem_supportedHolderSubmodule`).
 * `TauCeti.HolderSpace.constL`, `TauCeti.HolderSpace.evalCLM`, and
   `TauCeti.HolderSpace.toBoundedContinuousFunctionCLM`: continuous linear maps for constants,
   evaluation, and inclusion, with operator-norm bounds.
@@ -351,6 +353,16 @@ theorem norm_le_of_norm_le_of_norm_sub_le {f : HolderSpace α X Y} {M C : ℝ} (
     (holderOnWith_univ.mp (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_))).trans_eq ?_
   · simpa [Real.coe_toNNReal C hC0, dist_eq_norm] using hC x y
   · rw [Real.coe_toNNReal C hC0]
+
+/-- An element of the `α`-Hölder space, `α ≤ 1`, on a subset of a normed group, bounded pointwise
+by `M` and with `‖f z - f w‖ ≤ L ‖z - w‖`, has supremum-plus-Hölder norm at most `3 M + L`. -/
+theorem norm_le_of_norm_le_of_lipschitz {V : Type*} [NormedAddCommGroup V] {s : Set V}
+    (f : HolderSpace α s Y) {L M : ℝ} (hα : α ≤ 1) (hL0 : 0 ≤ L) (hM0 : 0 ≤ M)
+    (hM : ∀ z, ‖f z‖ ≤ M) (hL : ∀ z w, ‖f z - f w‖ ≤ L * ‖(z : V) - w‖) : ‖f‖ ≤ 3 * M + L := by
+  refine (norm_le_of_norm_le_of_holderWith hM0 hM
+    (holderWith_of_norm_le_of_norm_sub_le hα hM hL)).trans ?_
+  push_cast [Real.coe_toNNReal _ hL0, Real.coe_toNNReal _ hM0]
+  linarith
 
 /-- Evaluation has operator norm at most one. -/
 theorem norm_evalCLM_le_one (x : X) : ‖evalCLM (α := α) (Y := Y) x‖ ≤ 1 :=
@@ -941,6 +953,13 @@ theorem support_subset_of_mem_supportedHolderSubmodule {X Y : Type*} [MetricSpac
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} {s : Set X}
     {f : HolderSpace α X Y} (hf : f ∈ supportedHolderSubmodule α s) : Function.support f ⊆ s :=
   Function.support_subset_iff'.2 hf
+
+/-- A bounded Hölder function in the fixed-support submodule of a compact set has compact
+support. -/
+theorem hasCompactSupport_of_mem_supportedHolderSubmodule {X Y : Type*} [MetricSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} {s : Set X} (hs : IsCompact s)
+    {f : HolderSpace α X Y} (hf : f ∈ supportedHolderSubmodule α s) : HasCompactSupport f :=
+  HasCompactSupport.intro hs hf
 
 /-- The fixed-support Hölder subspace is closed, as an intersection of kernels of evaluations. -/
 theorem isClosed_supportedHolderSubmodule {X Y : Type*} [MetricSpace X] [NormedAddCommGroup Y]

@@ -12,10 +12,12 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.Meyers
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
+import TauCeti.Analysis.Sobolev.LipschitzDomain.MeasureDensity
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.Analysis.Sobolev.W1p.Hardy
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Well-posedness of the `W^{1,p}` Dirichlet problem below the exponent `2`
@@ -42,9 +44,12 @@ with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
   `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
   (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_contDiff_graph`, in
   the `TauCeti.PDE` namespace).
-* **The two solution classes agree.** On a bounded Lipschitz domain every `v ∈ H¹₀(Ω)` with
-  `∇v ∈ L^q(Ω)` is an element of `W^{1,q}_0(Ω)`, and conversely, so the two weak formulations
-  above are the same (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_isLipschitzDomain`). Hence
+* **The two solution classes agree.** On a bounded open set whose complement has density at
+  least `θ > 0` at its points up to a scale `r₀ > 0`, such as a bounded Lipschitz domain, every
+  `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` is an element of `W^{1,q}_0(Ω)`, and conversely, so the two
+  weak formulations above are the same
+  (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff`,
+  `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_isLipschitzDomain`). Hence
   every solution in the second class obeys the estimate
   (`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_graph`, in the
   `TauCeti.PDE` namespace).
@@ -64,17 +69,19 @@ gives the gradient estimate for the Dirichlet problem on a bounded `C¹` domain 
 close to `2`, the range here is the whole interval `1 < p ≤ 2`, at the price of a `C¹` boundary and
 coefficients continuous up to the boundary.
 
-For coefficients that are only measurable, the same conclusions hold on a bounded Lipschitz domain
-in Meyers' range `(2+ε)/(1+ε) ≤ p < 2`, for the exponent `ε > 0` of Meyers' estimate, and for the
-usual weak solutions. A solution `u ∈ W^{1,p}(Ω)` tested against `C_c^∞(Ω)` is tested against all
-of `W^{1,q}_0(Ω)`
-(`TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`), so on a
-bounded Lipschitz domain the usual weak solutions are the solutions of both classes above. Meyers'
-estimate below `2` therefore holds for every weak solution
-(`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_isLipschitzDomain`), and for
+For coefficients that are only measurable, the same conclusions hold in Meyers' range
+`(2+ε)/(1+ε) ≤ p < 2`, for the exponent `ε > 0` of Meyers' estimate, and for the usual weak
+solutions, on every bounded open set whose complement has density at least `θ > 0` at its points up
+to a scale `r₀ > 0`, the setting of Meyers' estimates: no further regularity of the boundary is
+needed. A solution `u ∈ W^{1,p}(Ω)` tested against `C_c^∞(Ω)` is tested against all of
+`W^{1,q}_0(Ω)`
+(`TauCeti.PDE.UniformlyEllipticOn.forall_energyFormIntegral_eq_iff_forall_testFunction`), so on such
+a set the usual weak solutions are the solutions of both classes above. Meyers' estimate below `2`
+therefore holds for every weak solution
+(`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction`), and for
 every `F ∈ Lᵖ(Ω; ℝⁿ)` the problem has exactly one weak solution in `W^{1,p}_0(Ω)`
-(`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isLipschitzDomain`, in
-the `TauCeti.PDE` namespace).
+(`exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence`, in the
+`TauCeti.PDE` namespace).
 
 ## The argument
 
@@ -235,20 +242,23 @@ section TestClass
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
 
-/-- **The `W^{1,q}_0(Ω)` test class on a bounded Lipschitz domain.** Let `Ω` be a bounded
-Lipschitz domain of `ℝⁿ`, `n ≥ 1`, with an additive Haar measure, and let `2 ≤ q < ∞`. A function
+/-- **The `W^{1,q}_0(Ω)` test class under an exterior measure density condition.** Let `Ω` be a
+bounded open subset of `ℝⁿ`, `n ≥ 1`, with an additive Haar measure, whose complement has density at
+least `θ > 0` at its points up to a scale `r₀ > 0`, and let `2 ≤ q < ∞`. A function
 `u ∈ W^{1,p}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it
 satisfies `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`: the two
 classes of test functions are the same
-(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain`). Below the
+(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). Below the
 exponent `2`, the first is the weak formulation in which solutions are constructed by density, the
 second the one in which the duality argument estimates them. -/
-theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℝ E'] {Ω : Opens (EuclideanSpace ℝ ι)}
-    (hΩ : (Ω : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E')
-    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) {p q : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ q)] (h2q : 2 ≤ q) (hq : q ≠ ∞) (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
-    (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (u : W1p mu Ω p) :
+theorem forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff [Nonempty ι]
+    {Ω : Opens (EuclideanSpace ℝ ι)} (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
+    {θ r₀ : ℝ} (hθ : 0 < θ) (hr₀ : 0 < r₀)
+    (hdens : ∀ z ∉ (Ω : Set (EuclideanSpace ℝ ι)), ∀ r, 0 < r → r ≤ r₀ →
+      θ * mu.real (Metric.ball z r) ≤ mu.real (Metric.ball z r \ (Ω : Set (EuclideanSpace ℝ ι))))
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (h2q : 2 ≤ q) (hq : q ≠ ∞)
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (u : W1p mu Ω p) :
     (∀ v : W1p0 mu Ω q, energyFormIntegral (mu.restrict Ω) a 0 0 (jetField u)
         (jetField (v : W1p mu Ω q)) = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω q) x⟫_ℝ ∂mu) ↔
       ∀ v : W1p0 mu Ω 2, MemLp (W1p.gradient (v : W1p mu Ω 2)) q (mu.restrict Ω) →
@@ -271,7 +281,8 @@ theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' 
   refine ⟨fun hu v hvq => ?_, fun hu v => ?_⟩
   · -- `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` is an element of `W^{1,q}_0(Ω)`.
     obtain ⟨w, hw0, -, hwg⟩ :=
-      W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_isLipschitzDomain hq hΩ hb v.property hvq
+      W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff hq hb hθ hr₀
+        hdens v.property hvq
     exact key _ _ hwg.symm (hu ⟨w, hw0⟩)
   · -- `v ∈ W^{1,q}_0(Ω)` lies in `H¹₀(Ω)`, with the same gradient.
     have : IsFiniteMeasure (mu.restrict (Ω : Set (EuclideanSpace ℝ ι))) :=
@@ -280,6 +291,28 @@ theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' 
       (by rw [W1p.coeFn_gradient_ofExponentLE]; exact Lp.memLp _)
     exact key _ (W1p.ofExponentLE h2q (v : W1p mu Ω q))
       (by rw [W1p.coeFn_gradient_ofExponentLE]) hv2
+
+/-- **The `W^{1,q}_0(Ω)` test class on a bounded Lipschitz domain.** Let `Ω` be a bounded
+Lipschitz domain of `ℝⁿ`, `n ≥ 1`, with an additive Haar measure, and let `2 ≤ q < ∞`. A function
+`u ∈ W^{1,p}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it
+satisfies `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`. This is
+`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff`, since the complement of a
+bounded Lipschitz domain has density at least `θ > 0` at its points up to a scale `r₀ > 0`
+(`Set.IsLipschitzDomain.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff`). -/
+theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] {Ω : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Ω : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] (h2q : 2 ≤ q) (hq : q ≠ ∞) (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
+    (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (u : W1p mu Ω p) :
+    (∀ v : W1p0 mu Ω q, energyFormIntegral (mu.restrict Ω) a 0 0 (jetField u)
+        (jetField (v : W1p mu Ω q)) = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω q) x⟫_ℝ ∂mu) ↔
+      ∀ v : W1p0 mu Ω 2, MemLp (W1p.gradient (v : W1p mu Ω 2)) q (mu.restrict Ω) →
+        ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Ω 2) x)
+          (W1p.gradient u x) ∂mu = -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p mu Ω 2) x⟫_ℝ ∂mu := by
+  obtain ⟨θ, hθ, hdens⟩ := hΩ.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff (μ := mu)
+    hb.isCompact_frontier one_pos
+  exact forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff hb hθ one_pos hdens h2q hq a F u
 
 end TestClass
 
@@ -375,24 +408,26 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_contDiff_graph
     eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph hp hp2 hΩ hbdry ha hcont hell
       hw hu⟩
 
-/-! ### Meyers' range on bounded Lipschitz domains -/
+/-! ### Meyers' range under an exterior measure density condition -/
 
-section MeyersLipschitz
+section MeyersDensity
 
 open Metric Module
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure]
 
-/-- On a bounded Lipschitz domain, for `ε > 0` and the conjugate exponent `p` of `2 + ε`, a weak
-solution `u ∈ W^{1,p}(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` tested against `C_c^∞(Ω)` is one tested against
+/-- On a bounded open set whose complement has density at least `θ > 0` at its points up to a
+scale `r₀ > 0`, for `ε > 0` and the conjugate exponent `p` of `2 + ε`, a weak solution
+`u ∈ W^{1,p}(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` tested against `C_c^∞(Ω)` is one tested against
 every `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`, the solution class of Meyers' estimates below `2`, and
 conversely. -/
 private theorem forall_setIntegral_matrixBilinearForm_eq_iff_forall_testFunction [Nonempty ι]
     {ε : ℝ} (hε : 0 < ε) {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {Omega : Opens (EuclideanSpace ℝ ι)}
-    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E')
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {θ r₀ : ℝ} (hθ : 0 < θ)
+    (hr₀ : 0 < r₀) (hdens : ∀ z ∉ (Omega : Set (EuclideanSpace ℝ ι)), ∀ r, 0 < r → r ≤ r₀ →
+      θ * mu.real (ball z r) ≤ mu.real (ball z r \ (Omega : Set (EuclideanSpace ℝ ι))))
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -408,16 +443,17 @@ private theorem forall_setIntegral_matrixBilinearForm_eq_iff_forall_testFunction
     rw [← ENNReal.ofReal_ofNat 2]
     exact ENNReal.ofReal_le_ofReal (by linarith)
   have : Fact (1 ≤ ENNReal.ofReal (2 + ε)) := ⟨one_le_two.trans h2⟩
-  exact (forall_energyFormIntegral_eq_iff_of_isLipschitzDomain hΩ hb h2 ENNReal.ofReal_ne_top a F
-    u).symm.trans (h.forall_energyFormIntegral_eq_iff_forall_testFunction ha hF u)
+  exact (forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff hb hθ hr₀ hdens h2
+    ENNReal.ofReal_ne_top a F u).symm.trans
+      (h.forall_energyFormIntegral_eq_iff_forall_testFunction ha hF u)
 
-/-- **Meyers' global estimate below `2` on a bounded Lipschitz domain, for weak solutions.** Let
-`K` bound the ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on the
-dimension and the normalization of `mu`, and for each `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))`
-a constant `C`, depending only on the dimension, `K`, `θ` and `ε`, with the following property for
-the exponent `p = (2+ε)/(1+ε)`, the conjugate of `2 + ε`. Let `Ω ⊆ ℝⁿ` be a bounded Lipschitz
-domain whose complement has density at least `θ` at its points up to a scale `r₀ > 0`, as every
-bounded Lipschitz domain does for some `θ` and `r₀`
+/-- **Meyers' global estimate below `2` on a bounded open set, for weak solutions.** Let `K` bound
+the ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on the dimension and
+the normalization of `mu`, and for each `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` a constant
+`C`, depending only on the dimension, `K`, `θ` and `ε`, with the following property for the
+exponent `p = (2+ε)/(1+ε)`, the conjugate of `2 + ε`. Let `Ω ⊆ ℝⁿ` be a bounded open set whose
+complement has density at least `θ` at its points up to a scale `r₀ > 0`, as every bounded
+Lipschitz domain does for some `θ` and `r₀`
 (`Set.IsLipschitzDomain.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff`). Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`, let `F ∈ Lᵖ(Ω; ℝⁿ)`, and
 let `u ∈ W^{1,p}_0(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the usual sense:
@@ -426,18 +462,17 @@ let `u ∈ W^{1,p}_0(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂�
 `‖∇u‖_{Lᵖ(Ω)} ≤ (C (1 + (|Ω| / |B_{r₀}|)^(ε/2)))^(1/(2+ε)) ‖F‖_{Lᵖ(Ω)} / λ`,
 
 where `B_{r₀}` is a ball of radius `r₀`. This is
-`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence` for every weak solution: on a
-bounded Lipschitz domain the solutions tested against `C_c^∞(Ω)` are those tested against every
-`v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`. -/
-theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_isLipschitzDomain [Nonempty ι] :
+`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence` for every weak solution: under the
+density condition the solutions tested against `C_c^∞(Ω)` are those tested against every
+`v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`
+(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). -/
+theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction [Nonempty ι] :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) → ∃ C : ℝ≥0,
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
-        {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
         {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p0 mu Omega p}
         {r₀ : ℝ},
-      (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E' →
       Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)) →
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ K * lam →
       AEStronglyMeasurable a (mu.restrict Omega) → MemLp F p (mu.restrict Omega) →
@@ -453,16 +488,16 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence_of_isLipschitzDomain 
   obtain ⟨A, hM⟩ := exists_eLpNorm_gradient_conjExponent_le_divergence (mu := mu)
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
-  exact ⟨C, fun hΩ hb h hK ha hF hu hdens hr₀ => hC h hK ha
-    ((forall_setIntegral_matrixBilinearForm_eq_iff_forall_testFunction hε hΩ hb h ha hF _).2 hu)
-    hdens hr₀ hb.measure_lt_top.ne⟩
+  exact ⟨C, fun hb h hK ha hF hu hdens hr₀ => hC h hK ha
+    ((forall_setIntegral_matrixBilinearForm_eq_iff_forall_testFunction hε hb hθ hr₀ hdens h ha hF
+      _).2 hu) hdens hr₀ hb.measure_lt_top.ne⟩
 
-/-- **Well-posedness of the Dirichlet problem in `W^{1,p}_0` below `2` on a bounded Lipschitz
-domain.** Let `K` bound the ellipticity ratio and let `θ > 0`. There is a constant `A`, depending
-only on the dimension and the normalization of `mu`, with the following property for every
+/-- **Well-posedness of the Dirichlet problem in `W^{1,p}_0` below `2` on a bounded open set.** Let
+`K` bound the ellipticity ratio and let `θ > 0`. There is a constant `A`, depending only on the
+dimension and the normalization of `mu`, with the following property for every
 `0 < ε ≤ meyersGain n (A (1 + K²) (1 + θ⁻¹))` and the conjugate exponent `p = (2+ε)/(1+ε)` of
-`2 + ε`. Let `Ω ⊆ ℝⁿ` be a bounded Lipschitz domain whose complement has density at least `θ` at
-its points up to a scale `r₀ > 0`, as every bounded Lipschitz domain does for some `θ` and `r₀`
+`2 + ε`. Let `Ω ⊆ ℝⁿ` be a bounded open set whose complement has density at least `θ` at its
+points up to a scale `r₀ > 0`, as every bounded Lipschitz domain does for some `θ` and `r₀`
 (`Set.IsLipschitzDomain.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff`). Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ`. Then for every
 `F ∈ Lᵖ(Ω; ℝⁿ)` the Dirichlet problem
@@ -471,19 +506,17 @@ measurable and uniformly elliptic on `Ω` with constants `0 < λ ≤ Λ ≤ K λ
 
 has exactly one weak solution `u ∈ W^{1,p}_0(Ω)` in the usual sense:
 `∫_Ω ⟪∇φ, a ∇u⟫ = -∫_Ω ⟪F, ∇φ⟫` for every `φ ∈ C_c^∞(Ω)`. Its gradient obeys
-`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_isLipschitzDomain`. For
+`TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence_of_forall_testFunction`. For
 `F ∈ L²(Ω)` it is the `H¹₀(Ω)` solution, read in `W^{1,p}_0(Ω)` by `TauCeti.W1p0.ofExponentLEL`.
 Uniqueness is a property of exponents near `2`: far below
 `2` it fails in general, by Serrin's pathological solutions. -/
-theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isLipschitzDomain
+theorem exists_existsUnique_forall_testFunction_setIntegral_matrixBilinearForm_eq_divergence
     [Nonempty ι] :
     ∃ A : ℝ≥0, ∀ (K : ℝ) {θ : ℝ}, 0 < θ → ∀ ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) →
       ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate (ENNReal.ofReal (2 + ε))]
-        {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
         {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {r₀ : ℝ},
-      (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E' →
       Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)) →
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ K * lam →
       AEStronglyMeasurable a (mu.restrict Omega) → MemLp F p (mu.restrict Omega) →
@@ -495,13 +528,12 @@ theorem exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_
         -∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
   obtain ⟨A, hM⟩ := exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence
     (mu := mu)
-  refine ⟨A, fun K θ hθ ε hε hεle {p _ _ E' _ _ Omega a lam Lam F r₀} hΩ hb h hK ha hF hdens
-    hr₀ => ?_⟩
+  refine ⟨A, fun K θ hθ ε hε hεle {p _ _ Omega a lam Lam F r₀} hb h hK ha hF hdens hr₀ => ?_⟩
   exact (existsUnique_congr fun u =>
-    forall_setIntegral_matrixBilinearForm_eq_iff_forall_testFunction hε hΩ hb h ha hF _).1
-      (hM K hθ ε hε hεle h hK ha hF hdens hr₀ hb.measure_lt_top.ne)
+    forall_setIntegral_matrixBilinearForm_eq_iff_forall_testFunction hε hb hθ hr₀ hdens h ha hF
+      _).1 (hM K hθ ε hε hεle h hK ha hF hdens hr₀ hb.measure_lt_top.ne)
 
-end MeyersLipschitz
+end MeyersDensity
 
 end PDE
 

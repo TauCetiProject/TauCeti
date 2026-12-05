@@ -83,6 +83,8 @@ Artinian ring, in the indecomposable-projective and simple bases.
 
 ## Main results
 
+* `TauCeti.FiniteProjectiveModules.injective_hom_of_mono`: a monomorphism of finitely generated
+  projective modules is injective.
 * `TauCeti.finiteModulesExactStructure_conflation_iff` and
   `TauCeti.finiteProjectiveModulesExactStructure_conflation_iff`, and
   `TauCeti.finiteProjectiveResolutionExactStructure_conflation_iff`: the conflations of the three
@@ -201,6 +203,17 @@ projective modules. -/
 abbrev of (P : Type u) [AddCommGroup P] [Module R P] [Module.Finite R P]
     [Module.Projective R P] : (finiteProjectiveModules R).FullSubcategory :=
   ⟨ModuleCat.of R P, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
+
+variable {R} in
+/-- **A monomorphism of finitely generated projective modules is injective**: it is tested
+against the maps from the regular module `R` sending `1` to an element. -/
+theorem injective_hom_of_mono {X Y : (finiteProjectiveModules R).FullSubcategory} (f : X ⟶ Y)
+    [Mono f] : Function.Injective f.hom.hom := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  let g : FiniteProjectiveModules.of R R ⟶ X :=
+    ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.toSpanSingleton R X.obj x))
+  have hg : g = 0 := (cancel_mono f).1 (by ext; simp [g, hx])
+  simpa [g] using congr(($hg).hom.hom (1 : R))
 
 end FiniteProjectiveModules
 

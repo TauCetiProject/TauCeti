@@ -58,6 +58,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.card_rootsOfUnity_dvd`: in a domain, the number of `n`-th roots of unity divides `n`.
 * `Subgroup.eq_rootsOfUnity_natCard`: in a domain, a finite group of `N` units is the group of
   `N`-th roots of unity.
+* `TauCeti.exists_isPrimitiveRoot_of_forall_pow_eq_one_dvd`: in a domain, a family of `n`-th roots
+  of unity whose common exponents are all multiples of `n` gives a primitive `n`-th root of unity.
 * `TauCeti.exponent_pi_rootsOfUnity_cast_ne_zero`: in a domain, the exponent of a finite product
   of groups `μ_{n i}` is nonzero as soon as each `n i` is.
 * `IsPrimitiveRoot.neg_one_iff`: `-1` is a primitive square root of unity iff `2 ≠ 0`.
@@ -207,6 +209,21 @@ theorem _root_.Subgroup.eq_rootsOfUnity_natCard [IsDomain R] (H : Subgroup Rˣ) 
   Subgroup.eq_of_le_of_card_ge (fun x hx ↦ (mem_rootsOfUnity _ _).2 <| by
     have h := congrArg ((↑) : H → Rˣ) (pow_card_eq_one' (G := H) (x := ⟨x, hx⟩))
     rwa [SubgroupClass.coe_pow, OneMemClass.coe_one] at h) (card_rootsOfUnity R _)
+
+/-- **A family of roots of unity with no smaller common exponent yields a primitive root.** In a
+domain, if every `c i` is an `n`-th root of unity and every common exponent of the `c i` is a
+multiple of `n`, then the cyclic group of `n`-th roots of unity has exponent `n`, so it contains a
+primitive `n`-th root of unity. -/
+theorem exists_isPrimitiveRoot_of_forall_pow_eq_one_dvd [IsDomain R] {ι : Type*} {n : ℕ}
+    [NeZero n] (c : ι → R) (hc : ∀ i, c i ^ n = 1) (h : ∀ m, (∀ i, c i ^ m = 1) → n ∣ m) :
+    ∃ ζ : R, IsPrimitiveRoot ζ n := by
+  have hexp : Monoid.exponent (rootsOfUnity n R) = n := by
+    refine Nat.dvd_antisymm (Monoid.exponent_dvd_of_forall_pow_eq_one rootsOfUnity.pow_eq_one)
+      (h _ fun i ↦ ?_)
+    simpa using congrArg (fun w : rootsOfUnity n R ↦ ((w : Rˣ) : R))
+      (Monoid.pow_exponent_eq_one (rootsOfUnity.mkOfPowEq (c i) (hc i)))
+  exact card_rootsOfUnity_eq_iff_exists_isPrimitiveRoot.mp
+    (IsCyclic.exponent_eq_card.symm.trans hexp)
 
 /-- The exponent of the product of the groups of `n i`-th roots of unity divides the least common
 multiple of the `n i`. -/
