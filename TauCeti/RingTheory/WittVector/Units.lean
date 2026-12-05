@@ -45,6 +45,7 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `[x₀] + V (x.shift 1)`.
 * `WittVector.add_verschiebung_coeff_one`: the first Witt coordinate of `y + V z` is `y₁ + z₀`.
 * `WittVector.sub_coeff_zero`: the zeroth Witt coordinate of `x - y` is `x₀ - y₀`.
+* `WittVector.iterate_verschiebung_coeff_self`: the `n`-th Witt coordinate of `Vⁿ x` is `x₀`.
 * `WittVector.ghostComponent_one`: the first ghost component is `x₀ ^ p + p * x₁`.
 * `WittVector.coeff_frobenius_zero`, `WittVector.mul_coeff_one`: the zeroth Witt coordinate of
   `F x` and the first Witt coordinate of `x y`.
@@ -91,6 +92,12 @@ local notation "𝕎" => WittVector p
 /-- The zeroth Witt coordinate of `x - y` is `x₀ - y₀`. -/
 theorem sub_coeff_zero (x y : 𝕎 R) : (x - y).coeff 0 = x.coeff 0 - y.coeff 0 :=
   map_sub (constantCoeff (p := p) (R := R)) x y
+
+/-- The `n`-th Witt coordinate of `Vⁿ x` is the zeroth Witt coordinate of `x`. -/
+@[simp]
+theorem iterate_verschiebung_coeff_self (x : 𝕎 R) (n : ℕ) :
+    (verschiebung^[n] x).coeff n = x.coeff 0 := by
+  simpa using iterate_verschiebung_coeff x n 0
 
 /-- The zeroth Witt coordinate of `[a] + V x` is `a`. -/
 @[simp]
