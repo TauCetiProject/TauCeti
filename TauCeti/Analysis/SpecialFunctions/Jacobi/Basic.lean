@@ -29,8 +29,8 @@ contains every `-sinh² t` (`Complex.re_neg_ofReal_sinh_sq_lt_one_half`); there 
 the two upper parameters (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm`). This
 gives the evenness `φ_{-λ} = φ_λ` in the spectral parameter (`Complex.jacobiFunction_neg_spectral`),
 alongside the evenness `φ_λ(-t) = φ_λ(t)` in the radius (`Complex.jacobiFunction_neg`), the trivial
-spherical functions `φ_{±iρ} ≡ 1` (`Complex.jacobiFunction_I_mul_rho`,
-`Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
+spherical functions `φ_{±iρ} ≡ 1` when `α + 1` is not a pole of `Γ`
+(`Complex.jacobiFunction_I_mul_rho`, `Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
 (`Complex.differentiable_jacobiFunction`).
 -/
 
@@ -72,10 +72,7 @@ theorem jacobiFunction_eq_Gamma_mul_regularizedGaussHGFun (α β lam : ℂ) {t :
   have hz : ‖-Real.sinh t ^ 2‖ < 1 := by
     simpa only [norm_neg, ← ofReal_pow, norm_real] using ht
   have htHalf : -Real.sinh t ^ 2 < 1 / 2 := by linarith [sq_nonneg (Real.sinh t)]
-  have hw : ‖(-Real.sinh t ^ 2) / ((-Real.sinh t ^ 2) - 1)‖ < 1 := by
-    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using
-      norm_div_sub_one_lt_one_of_re_lt_half (z := ((-Real.sinh t ^ 2 : ℝ) : ℂ))
-        (by rwa [ofReal_re])
+  have hw := Real.norm_div_sub_one_lt_one_of_lt_half htHalf
   have hpf := regularizedGaussHGFun_pfaff ((α + β + 1 + I * lam) / 2)
     ((α + β + 1 - I * lam) / 2) (α + 1) hz hw
   simp only [ofReal_neg, ofReal_pow] at hpf
@@ -131,10 +128,11 @@ theorem re_neg_ofReal_sinh_sq_lt_one_half (t : ℝ) : (-(Real.sinh t : ℂ) ^ 2)
 theorem jacobiFunction_neg_spectral (α β lam : ℂ) (t : ℝ) :
     jacobiFunction α β (-lam) t = jacobiFunction α β lam t := by
   -- Changing the sign of `λ` exchanges the two upper parameters `(ρ ± iλ)/2`.
-  rw [jacobiFunction_def, jacobiFunction_def, mul_left_comm _ (Gamma _), mul_left_comm _ (Gamma _),
-    mul_neg, ← sub_eq_add_neg, sub_neg_eq_add (α + β + 1),
-    one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm _ _ _
-      (re_neg_ofReal_sinh_sq_lt_one_half t)]
+  have ha : (α + β + 1 + I * -lam) / 2 = (α + β + 1 - I * lam) / 2 := by ring
+  have hb : (α + β + 1 - I * -lam) / 2 = (α + β + 1 + I * lam) / 2 := by ring
+  simp only [jacobiFunction_def, ha, hb, mul_left_comm _ (Gamma (α + 1))]
+  rw [one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm _ _ _
+    (re_neg_ofReal_sinh_sq_lt_one_half t)]
 
 /-- **The trivial spherical function**: `φ_{iρ} ≡ 1`, with `ρ = α + β + 1`, when `α + 1` is not a
 pole of `Γ`. -/

@@ -26,6 +26,7 @@ radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`).
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
+* `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -175,6 +176,12 @@ theorem sqrt_sq_add_sq_le_norm_add_mul_I {a c t : ℝ} (ha : 0 ≤ a) (hac : a �
 end Complex
 
 namespace Real
+
+/-- The modulus of `x / (x - 1)` is less than one for a real `x < 1 / 2`. -/
+theorem norm_div_sub_one_lt_one_of_lt_half {x : ℝ} (hx : x < 1 / 2) : ‖x / (x - 1)‖ < 1 := by
+  simpa only [← Complex.ofReal_one, ← Complex.ofReal_sub, ← Complex.ofReal_div,
+    Complex.norm_real] using
+    Complex.norm_div_sub_one_lt_one_of_re_lt_half (z := x) (by rwa [Complex.ofReal_re])
 
 /-- A real point `x` on the circle of centre `m` and radius `ρ ≥ 0` in `ℂ` lies on the sphere of
 centre `m` and radius `ρ` in `ℝ`, since the inclusion `ℝ → ℂ` is an isometry. -/

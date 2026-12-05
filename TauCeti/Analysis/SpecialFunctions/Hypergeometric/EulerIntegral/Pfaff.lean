@@ -24,8 +24,10 @@ The right side `(1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1))` is holomorphic on t
 `re z < 1/2` (`Complex.analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one`), so it
 continues `𝐅(a, b; c; ·)` there, for all parameters and without excluding Gamma poles.
 `Complex.regularizedGaussHGFun_pfaff_of_re_lt_half` gives Pfaff’s transformation at complex
-arguments of the disc in that half-plane. On the half-plane the continuation is symmetric in `a`
-and `b` (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm`) and solves Gauss’s
+arguments of the disc in that half-plane, so near each such argument the right side agrees with
+`𝐅(a, b; c; ·)` (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq`). On
+the half-plane the continuation is symmetric in `a` and `b`
+(`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm`) and solves Gauss’s
 hypergeometric equation (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_ode`).
 -/
 
@@ -138,10 +140,7 @@ theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : �
     Ioo_mem_nhds (by norm_num) (by norm_num)
   refine (eventually_nhdsWithin_of_eventually_nhds (hI.mono fun x hx => ?_)).frequently
   have hx₁ : ‖x‖ < 1 := by rw [Real.norm_eq_abs, abs_of_neg hx.2]; linarith [hx.1]
-  have hwC := norm_div_sub_one_lt_one_of_re_lt_half (z := (x : ℂ))
-    (by rw [ofReal_re]; linarith [hx.2])
-  have hw : ‖x / (x - 1)‖ < 1 := by
-    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using hwC
+  have hw := Real.norm_div_sub_one_lt_one_of_lt_half (by linarith [hx.2] : x < 1 / 2)
   rw [← regularizedGaussHGFun_eq_mellinBarnesRegularizedGaussHGFun c ha hb
     (by simpa only [norm_real] using hx₁) (hslit (by rw [ofReal_re]; exact hx.2))]
   exact regularizedGaussHGFun_pfaff a b c hx₁ hw
@@ -184,10 +183,18 @@ theorem regularizedGaussHGFun_pfaff_of_re_lt_half (a b c : ℂ) {z : ℂ} (hz : 
   have hx₁ : ‖x‖ < 1 := by
     rw [Real.norm_eq_abs, abs_lt]
     constructor <;> linarith [hx.1, hx.2]
-  have hw : ‖x / (x - 1)‖ < 1 := by
-    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using
-      norm_div_sub_one_lt_one_of_re_lt_half (z := (x : ℂ)) (by rw [ofReal_re]; exact hx.2)
-  exact regularizedGaussHGFun_pfaff a b c hx₁ hw
+  exact regularizedGaussHGFun_pfaff a b c hx₁ (Real.norm_div_sub_one_lt_one_of_lt_half hx.2)
+
+/-- Near each point `z` of the open unit disc with `re z < 1/2`, the right side of Pfaff’s
+transformation, `(1 - w)^(-a) 𝐅(a, c - b; c; w / (w - 1))`, agrees with `𝐅(a, b; c; w)`. -/
+theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq (a b c : ℂ) {z : ℂ}
+    (hz : ‖z‖ < 1) (hre : z.re < 1 / 2) :
+    (fun w : ℂ => (1 - w) ^ (-a) * regularizedGaussHGFun a (c - b) c (w / (w - 1))) =ᶠ[𝓝 z]
+      regularizedGaussHGFun a b c := by
+  filter_upwards [(Metric.isOpen_ball.inter (isOpen_lt continuous_re continuous_const)).mem_nhds
+    (show z ∈ Metric.ball 0 1 ∩ {w : ℂ | w.re < 1 / 2} from ⟨mem_ball_zero_iff.mpr hz, hre⟩)]
+    with w hw
+  exact (regularizedGaussHGFun_pfaff_of_re_lt_half a b c (mem_ball_zero_iff.mp hw.1) hw.2).symm
 
 /-- The two forms of Pfaff’s transformation agree on the half-plane `re z < 1/2`:
 `(1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1)) = (1 - z)^(-b) 𝐅(b, c - a; c; z / (z - 1))`.
@@ -196,16 +203,15 @@ theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm (a b c : ℂ) {z
     (hz : z.re < 1 / 2) :
     (1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1)) =
       (1 - z) ^ (-b) * regularizedGaussHGFun b (c - a) c (z / (z - 1)) := by
-  have hH : IsOpen {w : ℂ | w.re < 1 / 2} := isOpen_lt continuous_re continuous_const
   refine (analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c)
     |>.eqOn_of_preconnected_of_eventuallyEq
       (analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one b (c - a) c)
       (convex_halfSpace_re_lt _).isPreconnected (z₀ := 0) (by norm_num) ?_ hz
-  filter_upwards [(Metric.isOpen_ball.inter hH).mem_nhds
-    (show (0 : ℂ) ∈ Metric.ball 0 1 ∩ {w : ℂ | w.re < 1 / 2} by norm_num)] with w hw
-  have hw₁ : ‖w‖ < 1 := mem_ball_zero_iff.mp hw.1
-  rw [← regularizedGaussHGFun_pfaff_of_re_lt_half a b c hw₁ hw.2,
-    ← regularizedGaussHGFun_pfaff_of_re_lt_half b a c hw₁ hw.2, regularizedGaussHGFun_symm]
+  filter_upwards [one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq a b c
+      (z := 0) (by norm_num) (by norm_num),
+    one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq b a c
+      (z := 0) (by norm_num) (by norm_num)] with w hab hba
+  rw [hab, hba, regularizedGaussHGFun_symm]
 
 /-- **Gauss’s hypergeometric equation** (DLMF 15.10.1) for the continuation given by Pfaff’s
 transformation: on the half-plane `re z < 1/2`, `w(z) = (1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1))`
@@ -220,7 +226,6 @@ theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_ode (a b c : ℂ) {z 
       a * b * ((1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1))) = 0 := by
   set U := fun w : ℂ => (1 - w) ^ (-a) * regularizedGaussHGFun a (c - b) c (w / (w - 1))
   have hU := analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c
-  have hH : IsOpen {w : ℂ | w.re < 1 / 2} := isOpen_lt continuous_re continuous_const
   -- The left side is holomorphic on the half-plane, and vanishes near `0`, where `U` is the
   -- Gauss series.
   have hE : AnalyticOnNhd ℂ (fun w => w * (1 - w) * deriv^[2] U w +
@@ -231,16 +236,13 @@ theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_ode (a b c : ℂ) {z 
       (analyticOnNhd_const.mul hU)
   refine hE.eqOn_zero_of_preconnected_of_eventuallyEq_zero
     (convex_halfSpace_re_lt _).isPreconnected (z₀ := 0) (by norm_num) ?_ hz
-  have hΩ := (Metric.isOpen_ball (x := (0 : ℂ)) (ε := 1)).inter hH
-  filter_upwards [hΩ.mem_nhds
-    (show (0 : ℂ) ∈ Metric.ball 0 1 ∩ {w : ℂ | w.re < 1 / 2} by norm_num)] with w hw
-  have hev : U =ᶠ[𝓝 w] regularizedGaussHGFun a b c := by
-    filter_upwards [hΩ.mem_nhds hw] with v hv
-    exact (regularizedGaussHGFun_pfaff_of_re_lt_half a b c (mem_ball_zero_iff.mp hv.1) hv.2).symm
+  filter_upwards [(one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq a b c
+      (z := 0) (by norm_num) (by norm_num)).eventuallyEq_nhds,
+    Metric.ball_mem_nhds (0 : ℂ) one_pos] with w (hev : U =ᶠ[𝓝 w] _) hw
   have h2 : deriv^[2] U w = deriv^[2] (regularizedGaussHGFun a b c) w := by
     simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id]
     exact hev.deriv.deriv_eq
   simpa only [Pi.zero_apply, h2, hev.deriv_eq, hev.eq_of_nhds] using
-    regularizedGaussHGFun_ode a b c (mem_ball_zero_iff.mp hw.1)
+    regularizedGaussHGFun_ode a b c (mem_ball_zero_iff.mp hw)
 
 end Complex
