@@ -118,7 +118,7 @@ lemma positiveLoopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
   (rfl)
 
 /-- The natural homomorphism `L⁺G → LG` induced by the inclusion `R⟦t⟧ → R⸨t⸩`. -/
-noncomputable def positiveLoopToLoop : positiveLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
+@[expose] noncomputable def positiveLoopToLoop : positiveLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
   Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H))
 
 /-- The homomorphism `L⁺G(R) → LG(R)` composes a positive loop with `R⟦t⟧ → R⸨t⸩`. -/

@@ -207,19 +207,9 @@ formal loop through `L_poly G` and through `L⁺G`. -/
 theorem positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop :
     positivePolynomialLoopToPolynomialLoop.{u, v, w} k H ≫ polynomialLoopToLoop k H =
       positivePolynomialLoopToPositiveLoop k H ≫ positiveLoopToLoop k H := by
-  refine NatTrans.ext (funext fun R ↦ GrpCat.hom_ext (MonoidHom.ext fun g ↦ ?_))
-  -- The two inclusions `R[t] → R⸨t⸩` agree.
-  have hφ := congrArg CommAlgCat.Hom.hom
-    (NatTrans.congr_app (CommAlgCat.toLaurent_comp_toLaurentSeries.{u, w} k) R)
-  rw [NatTrans.comp_app, NatTrans.comp_app, CommAlgCat.hom_comp, CommAlgCat.hom_comp,
-    CommAlgCat.toLaurent_app_hom, CommAlgCat.toLaurentSeries_app_hom,
-    CommAlgCat.coeToPowerSeries_app_hom, CommAlgCat.ofPowerSeries_app_hom] at hφ
-  rw [NatTrans.comp_app, NatTrans.comp_app, GrpCat.hom_comp, GrpCat.hom_comp,
-    polynomialLoopToLoop_app_hom, positivePolynomialLoopToPolynomialLoop_app_hom,
-    positivePolynomialLoopToPositiveLoop_app_hom, positiveLoopToLoop_app_hom,
-    Cocharacter.ofPolyPoint_def]
-  exact DFunLike.congr_fun ((AlgHom.mapValue_comp _ _).symm.trans
-    ((congrArg AlgHom.mapValue hφ).trans (AlgHom.mapValue_comp _ _))) g
+  rw [positivePolynomialLoopToPolynomialLoop, polynomialLoopToLoop,
+    positivePolynomialLoopToPositiveLoop, positiveLoopToLoop, ← Functor.whiskerRight_comp,
+    ← Functor.whiskerRight_comp, CommAlgCat.toLaurent_comp_toLaurentSeries]
 
 /-- **Polynomial loops meet positive formal loops in positive polynomial loops.** A polynomial loop
 `g ∈ G(R[t, t⁻¹])` is a positive formal loop, in `G(R⟦t⟧)`, exactly when it is a positive
@@ -287,7 +277,7 @@ lemma constantPositivePolynomialLoop_app_hom (R : CommAlgCat.{w} k) :
     rw [CommAlgCat.polynomialC_app_hom]
     exact (Cocharacter.constPolyPoint_apply _ g).symm
 
-/-- Evaluation at `t = 0` retracts the constant loops: `G(R)` is a natural direct factor of
+/-- Evaluation at `t = 0` retracts the constant loops: `G(R)` is a natural retract of
 `G(R[t])`. -/
 @[reassoc (attr := simp)]
 theorem constantPositivePolynomialLoop_comp_positivePolynomialLoopEvalZero :
