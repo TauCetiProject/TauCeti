@@ -71,6 +71,8 @@ the link of a simplex need not contain every vertex even when `K` does.
   `PreAbstractSimplicialComplex.map_closedStar`, `PreAbstractSimplicialComplex.map_link`, and
   `PreAbstractSimplicialComplex.map_deletion`: the boundary of a vertex star is the vertex link, and
   injective relabelings commute with closed stars, links, and deletions.
+  For closed stars, it suffices to separate starred vertices from vertices used by `K`;
+  distinct vertices outside the starred set may have the same image.
 * monotonicity of all three constructions in `K`.
 -/
 
@@ -405,22 +407,42 @@ theorem mem_closedStar_inf_deletion_iff_sdiff (hσ : σ ∈ K) :
     have hstar := (mem_closedStar_iff_sdiff hσ).mpr ⟨hne, hlink⟩
     exact ⟨⟨hne, hlink⟩, closedStar_le hstar, hnot⟩
 
-/-- An injective relabeling commutes with taking the closed star. -/
-@[simp]
-theorem map_closedStar {κ : Type*} [DecidableEq κ] (f : ι → κ) (hf : Function.Injective f) :
+/-- A vertex map commutes with taking the closed star when it separates every starred vertex
+from the vertices used by the complex. Vertices outside the starred set may be identified. -/
+theorem map_closedStar {κ : Type*} [DecidableEq κ] (f : ι → κ)
+    (hf : ∀ x ∈ σ, ∀ y, ({y} : Finset ι) ∈ K → f x = f y → x = y) :
     (closedStar K σ).map f = closedStar (K.map f) (σ.image f) := by
   refine SetLike.ext fun τ => ?_
   constructor
   · rintro ⟨ρ, hρ, rfl⟩
-    obtain ⟨hρK, hρσK⟩ := mem_closedStar.mp hρ
-    rw [mem_closedStar, ← image_union, image_mem_map_iff hf,
-      image_mem_map_iff hf]
-    exact ⟨hρK, hρσK⟩
+    obtain ⟨hne, hρσ⟩ := mem_closedStar_nonempty.mp hρ
+    exact mem_closedStar_nonempty.mpr ⟨hne.image f,
+      mem_map_iff.mpr ⟨ρ ∪ σ, hρσ, image_union ρ σ⟩⟩
   · intro hτ
-    obtain ⟨hτK, hτσK⟩ := mem_closedStar.mp hτ
-    obtain ⟨ρ, hρK, rfl⟩ := mem_map_iff.mp hτK
-    rw [← image_union, image_mem_map_iff hf] at hτσK
-    exact mem_map_iff.mpr ⟨ρ, mem_closedStar.mpr ⟨hρK, hτσK⟩, rfl⟩
+    obtain ⟨hτne, hτσ⟩ := mem_closedStar_nonempty.mp hτ
+    obtain ⟨η, hη, hητ⟩ := mem_map_iff.mp hτσ
+    have hση : σ ⊆ η := by
+      intro x hx
+      have hfx : f x ∈ η.image f := hητ.symm ▸
+        Finset.mem_union_right τ (Finset.mem_image_of_mem f hx)
+      obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp hfx
+      exact (hf x hx y (singleton_mem_of_mem hη hy) hyx.symm).symm ▸ hy
+    have hτη : τ ⊆ η.image f := by
+      rw [hητ]
+      exact Finset.subset_union_left
+    obtain ⟨ρ, hρη, hρτ⟩ := Finset.subset_image_iff.mp hτη
+    have hρne : ρ.Nonempty := Finset.image_nonempty.mp (hρτ.symm ▸ hτne)
+    refine mem_map_iff.mpr ⟨ρ, mem_closedStar_nonempty.mpr ⟨hρne, ?_⟩, hρτ⟩
+    exact (K.isRelLowerSet_faces hη).2 (Finset.union_subset hρη hση)
+      (hρne.mono Finset.subset_union_left)
+
+/-- An injective relabeling commutes with taking the closed star. This specialization is
+registered for `simp`; the general separation theorem is used explicitly. -/
+@[simp]
+theorem map_closedStar_of_injective {κ : Type*} [DecidableEq κ] (f : ι → κ)
+    (hf : Function.Injective f) :
+    (closedStar K σ).map f = closedStar (K.map f) (σ.image f) :=
+  map_closedStar f (fun _ _ _ _ hxy => hf hxy)
 
 omit [DecidableEq ι] in
 /-- An injective relabeling commutes with taking the deletion: a face contains the image of `σ`
