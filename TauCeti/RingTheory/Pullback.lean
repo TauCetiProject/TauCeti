@@ -487,15 +487,6 @@ def pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C') (
 variable {f g f' g'}
 
 @[simp]
-theorem pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
-    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
-    f.pullbackMap g f' g' a b c ha hb x =
-      ⟨(a (x : A × B).1, b (x : A × B).2), mem_pullback_iff.2 (by
-        rw [← AlgHom.comp_apply, ha, AlgHom.comp_apply, pullback_comm_sq_apply,
-          ← AlgHom.comp_apply, ← hb, AlgHom.comp_apply])⟩ :=
-  (rfl)
-
-@[simp]
 theorem coe_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
     (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
     (f.pullbackMap g f' g' a b c ha hb x : A' × B') = (a (x : A × B).1, b (x : A × B).2) :=
