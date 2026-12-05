@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
+import TauCeti.AlgebraicGeometry.LineBundle.Image
 
 /-!
 # Effective Cartier divisors and invertible ideal sheaves
@@ -76,28 +77,16 @@ theorem ideal_eq_span_trivializationGenerator (U : X.affineOpens) (hUV : U.val �
       {(Scheme.Modules.Hom.app I.sheafι U.val
         (I.sheaf.presheaf.map (homOfLE hUV).op
           (Scheme.Modules.trivializationGenerator I.sheaf t)) : Γ(X, U))} := by
-  ext a
-  rw [← I.sections_eq_ideal U]
-  -- As above, the ideal's generator is read through the unit module of the structure sheaf.
-  erw [Ideal.mem_span_singleton]
-  constructor
-  · intro ha
-    let s := I.sectionMk a ha
-    let b : Γ(X, U) := Scheme.Modules.Hom.app I.sheafι U.val
-      (I.sheaf.presheaf.map (homOfLE hUV).op
-        (Scheme.Modules.trivializationGenerator I.sheaf t))
-    have hs := congrArg (Scheme.Modules.Hom.app I.sheafι U.val)
-      (Scheme.Modules.eq_trivializationCoordinate_smul_map_trivializationGenerator
-        I.sheaf t (homOfLE hUV) s)
-    refine ⟨Scheme.Modules.trivializationCoordinate I.sheaf t (homOfLE hUV) s, ?_⟩
-    erw [Scheme.Modules.Hom.app_smul] at hs
-    dsimp only [s] at hs
-    erw [sheafι_app_sectionMk] at hs
-    -- Read scalar multiplication in the unit module as multiplication of regular functions.
-    have hs' : a = Scheme.Modules.trivializationCoordinate I.sheaf t (homOfLE hUV) s * b := hs
-    exact hs'.trans (mul_comm _ _)
-  · rintro ⟨r, rfl⟩
-    exact (I.sections U.val).mul_mem_right r (I.sheafι_app_mem U.val _)
+  have h : I.sheafι.imageIdeal U.val = I.ideal U := by
+    ext a
+    rw [Scheme.Modules.Hom.mem_imageIdeal, ← I.sections_eq_ideal U]
+    constructor
+    · rintro ⟨s, rfl⟩
+      exact I.sheafι_app_mem U.val s
+    · intro ha
+      exact ⟨I.sectionMk a ha, I.sheafι_app_sectionMk a ha⟩
+  rw [← h]
+  exact I.sheafι.imageIdeal_eq_span_trivializationGenerator t (homOfLE hUV)
 
 /-- A closed subscheme whose ideal sheaf is invertible is an effective Cartier divisor.
 The local equation is the image of a basis section under the inclusion into the structure sheaf.

@@ -42,6 +42,21 @@ This file proves the following facts about submodules and localized modules:
 
 public section
 
+/-- Localization carries a containment of kernels to the corresponding localized maps. -/
+theorem LinearMap.ker_localizedMap_le_ker_localizedMap {R M M' N N' P P' : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M']
+    [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
+    [AddCommMonoid P] [Module R P] [AddCommMonoid P'] [Module R P']
+    (T : Submonoid R) (l : M →ₗ[R] M') [IsLocalizedModule T l]
+    (u : N →ₗ[R] N') [IsLocalizedModule T u]
+    (v : P →ₗ[R] P') [IsLocalizedModule T v]
+    {f : M →ₗ[R] N} {g : M →ₗ[R] P} (h : LinearMap.ker f ≤ LinearMap.ker g) :
+    LinearMap.ker (IsLocalizedModule.map T l u f) ≤
+      LinearMap.ker (IsLocalizedModule.map T l v g) := by
+  rw [LinearMap.ker_localizedMap_eq_localized₀_ker, LinearMap.ker_localizedMap_eq_localized₀_ker]
+  simpa only [Submodule.IsLocalizedModule.localized₀FrameHom_apply] using
+    OrderHomClass.monotone (Submodule.localized₀FrameHom T l) h
+
 /-- Let `A` be the localization of `R` at `S`, and `f : M → M'` a localization map at `S` into an
 `A`-module. Then `f x / s` lies in an `A`-submodule `L` of `M'` exactly when `f x` does. -/
 @[simp]
