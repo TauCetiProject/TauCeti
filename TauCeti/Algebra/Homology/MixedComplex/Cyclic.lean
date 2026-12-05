@@ -36,6 +36,8 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
 * `TauCeti.MixedComplex.cyclicMap`: the chain map induced by a morphism of mixed complexes.
 * `TauCeti.MixedComplex.cyclicFunctor`: `CC` as a functor to chain complexes.
 * `TauCeti.MixedComplex.toCyclic`: the inclusion of the `u ^ 0`-column, `(M, b) ⟶ CC(M)`.
+* `TauCeti.MixedComplex.toCyclicNatTrans`: the natural transformation `forget ⟶ CC` with
+  components `TauCeti.MixedComplex.toCyclic`.
 
 ## Main results
 
@@ -52,7 +54,7 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
   arXiv:1506.07123v2, §2, p. 4.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits
 
@@ -73,7 +75,7 @@ noncomputable abbrev cyclicX (n : ℤ) : C :=
 /-- The component of the differential `b + u B` from the `u ^ (-i)`-column in degree `n` to degree
 `m`: `b x_0` for `i = 0`, and `b x_i` in the column of `u ^ (-i)` plus `B x_i` in the column of
 `u ^ (-(i - 1))` for `i ≥ 1`. -/
-noncomputable def cyclicDCoeff (n m : ℤ) :
+private noncomputable def cyclicDCoeff (n m : ℤ) :
     (i : ℕ) → (M.complex.X (n - 2 * i) ⟶ M.cyclicX m)
   | 0 => M.complex.d _ _ ≫ Sigma.ι (fun j : ℕ ↦ M.complex.X (m - 2 * j)) 0
   | i + 1 => M.complex.d _ _ ≫ Sigma.ι (fun j : ℕ ↦ M.complex.X (m - 2 * j)) (i + 1) +
@@ -187,10 +189,18 @@ lemma toCyclic_naturality (f : M ⟶ N) : f.hom ≫ N.toCyclic = M.toCyclic ≫ 
 
 variable (C) in
 /-- The cyclic complex as a functor from mixed complexes to chain complexes. -/
-@[simps]
+@[expose, simps]
 noncomputable def cyclicFunctor : MixedComplex C ⥤ ChainComplex C ℤ where
   obj M := M.cyclic
   map f := cyclicMap f
+
+variable (C) in
+/-- The inclusion of the `u ^ 0`-column as a natural transformation from the forgetful functor to
+`CC`. -/
+@[expose, simps]
+noncomputable def toCyclicNatTrans : forget C ⟶ cyclicFunctor C where
+  app M := M.toCyclic
+  naturality _ _ f := toCyclic_naturality f
 
 end MixedComplex
 
