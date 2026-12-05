@@ -22,12 +22,18 @@ reference measure forward by the statistic preserves the parameter space and the
 partition function, and gives the law of the statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
-for integrable observables the former is a zero mean.
+for integrable observables the former is a zero mean. In a minimal family the log partition
+function is strictly midpoint convex on the natural parameter space
+(`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
+Cauchy–Schwarz inequality.
 
 ## References
 
 * L. D. Brown, *Fundamentals of Statistical Exponential Families* (1986), Definition 1.1 and
   Theorem 1.13.
+
+The strict midpoint convexity is adapted from `CKSD/Inference/ExponentialFamilyMLE.lean` in the
+lean-CKSD project, https://github.com/bjbraams/lean-CKSD.
 -/
 
 public section
@@ -117,6 +123,12 @@ theorem isMinimalExponentialFamily_iff :
     IsMinimalExponentialFamily ν T ↔
       ∀ u : E, u ≠ 0 → ∀ c : ℝ, ¬ ∀ᵐ x ∂ν, ⟪u, T x⟫ = c := (Iff.rfl)
 
+/-- A minimal exponential family with a nonzero parameter direction has nonzero reference
+measure. -/
+theorem IsMinimalExponentialFamily.neZero (hmin : IsMinimalExponentialFamily ν T)
+    {v : E} (hv : v ≠ 0) : NeZero ν :=
+  ⟨fun h0 ↦ hmin v hv 0 (by simp [h0])⟩
+
 /-- Convex combinations of parameters with integrable weights again have integrable weights. -/
 theorem convex_naturalParameterSpace (ν : Measure X) (T : X → E) :
     Convex ℝ (naturalParameterSpace ν T) := by
@@ -156,6 +168,75 @@ theorem naturalParameterSpace_eq_integrableExpSet (T : X → ℝ) :
 theorem logPartition_eq_cgf (T : X → ℝ) : logPartition ν T = cgf T ν := by
   funext t
   simp [logPartition_def, cgf, mgf, mul_comm]
+
+/-- **Strict Cauchy–Schwarz inequality for the partition function** of a minimal family: at two
+distinct natural parameters `ζ ≠ η`, the square of the normalizing integral at the midpoint is
+strictly less than the product of the normalizing integrals at `ζ` and `η`. This is the equality
+case of the Cauchy–Schwarz inequality for `exp (⟪ζ, T x⟫ / 2)` and `exp (⟪η, T x⟫ / 2)`. -/
+theorem IsMinimalExponentialFamily.sq_integral_exp_inner_midpoint_lt
+    (hmin : IsMinimalExponentialFamily ν T) {ζ : E} (hζ : ζ ∈ naturalParameterSpace ν T)
+    (hη : η ∈ naturalParameterSpace ν T) (hζη : ζ ≠ η) :
+    (∫ x, exp ⟪midpoint ℝ ζ η, T x⟫ ∂ν) ^ 2 <
+      (∫ x, exp ⟪ζ, T x⟫ ∂ν) * ∫ x, exp ⟪η, T x⟫ ∂ν := by
+  have : NeZero ν := hmin.neZero (sub_ne_zero.2 hζη)
+  have hm := (convex_naturalParameterSpace ν T).midpoint_mem hζ hη
+  rw [midpoint_eq_smul_add, invOf_eq_inv] at hm ⊢
+  rw [mem_naturalParameterSpace] at hζ hη hm
+  set A := ∫ x, exp ⟪ζ, T x⟫ ∂ν with hA_def
+  set B := ∫ x, exp ⟪η, T x⟫ ∂ν with hB_def
+  set C := ∫ x, exp ⟪(2⁻¹ : ℝ) • (ζ + η), T x⟫ ∂ν with hC_def
+  have hA : 0 < A := integral_exp_pos hζ
+  have hC : 0 < C := integral_exp_pos hm
+  set c := C / A
+  -- `(c f - g) ^ 2` with `f = exp (⟪ζ, T x⟫ / 2)` and `g = exp (⟪η, T x⟫ / 2)`
+  have hsq (x : X) : (c * exp (⟪ζ, T x⟫ / 2) - exp (⟪η, T x⟫ / 2)) ^ 2 =
+      c ^ 2 * exp ⟪ζ, T x⟫ - 2 * c * exp ⟪(2⁻¹ : ℝ) • (ζ + η), T x⟫ + exp ⟪η, T x⟫ := by
+    rw [real_inner_smul_left, inner_add_left]
+    have h1 : exp ⟪ζ, T x⟫ = exp (⟪ζ, T x⟫ / 2) ^ 2 := by rw [← exp_natCast_mul]; ring_nf
+    have h2 : exp ⟪η, T x⟫ = exp (⟪η, T x⟫ / 2) ^ 2 := by rw [← exp_natCast_mul]; ring_nf
+    have h3 : exp (2⁻¹ * (⟪ζ, T x⟫ + ⟪η, T x⟫)) = exp (⟪ζ, T x⟫ / 2) * exp (⟪η, T x⟫ / 2) := by
+      rw [← exp_add]; ring_nf
+    rw [h1, h2, h3]
+    ring
+  have h1 : Integrable (fun x ↦ c ^ 2 * exp ⟪ζ, T x⟫ -
+      2 * c * exp ⟪(2⁻¹ : ℝ) • (ζ + η), T x⟫) ν := (hζ.const_mul _).sub (hm.const_mul _)
+  have hI : ∫ x, (c * exp (⟪ζ, T x⟫ / 2) - exp (⟪η, T x⟫ / 2)) ^ 2 ∂ν = B - C ^ 2 / A := by
+    simp_rw [hsq]
+    rw [integral_add h1 hη, integral_sub (hζ.const_mul _) (hm.const_mul _), integral_const_mul,
+      integral_const_mul, ← hA_def, ← hB_def, ← hC_def]
+    simp only [c]
+    field_simp
+    ring
+  -- the integral is positive, since otherwise `⟪ζ - η, T x⟫` would be a.e. constant
+  have hpos : 0 < ∫ x, (c * exp (⟪ζ, T x⟫ / 2) - exp (⟪η, T x⟫ / 2)) ^ 2 ∂ν := by
+    refine (integral_nonneg fun x ↦ sq_nonneg _).lt_of_ne fun h ↦ ?_
+    have h0 := (integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg _)
+      ((h1.add hη).congr (ae_of_all _ fun x ↦ (hsq x).symm))).1 h.symm
+    refine hmin (ζ - η) (sub_ne_zero.2 hζη) (-2 * log c) ?_
+    filter_upwards [h0] with x hx
+    rw [Pi.zero_apply, sq_eq_zero_iff, sub_eq_zero] at hx
+    have hl := congrArg log hx
+    rw [log_mul (div_pos hC hA).ne' (exp_pos _).ne', log_exp, log_exp] at hl
+    rw [inner_sub_left]
+    linarith
+  rw [hI, sub_pos, div_lt_iff₀ hA] at hpos
+  linarith
+
+/-- **Strict midpoint convexity of the log partition function** in a minimal family: at two
+distinct natural parameters `ζ ≠ η`, the log partition function at the midpoint lies strictly
+below the average of its values at `ζ` and `η`. -/
+theorem IsMinimalExponentialFamily.logPartition_midpoint_lt (hmin : IsMinimalExponentialFamily ν T)
+    {ζ : E} (hζ : ζ ∈ naturalParameterSpace ν T) (hη : η ∈ naturalParameterSpace ν T)
+    (hζη : ζ ≠ η) :
+    logPartition ν T (midpoint ℝ ζ η) < (logPartition ν T ζ + logPartition ν T η) / 2 := by
+  have : NeZero ν := hmin.neZero (sub_ne_zero.2 hζη)
+  have hm := (convex_naturalParameterSpace ν T).midpoint_mem hζ hη
+  have hlog := log_lt_log (pow_pos (integral_exp_pos hm) 2)
+    (hmin.sq_integral_exp_inner_midpoint_lt hζ hη hζη)
+  rw [log_pow, log_mul (integral_exp_pos hζ).ne' (integral_exp_pos hη).ne'] at hlog
+  simp only [logPartition_def]
+  push_cast at hlog
+  linarith
 
 section Map
 

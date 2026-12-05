@@ -183,8 +183,7 @@ theorem IsMinimalExponentialFamily.fderiv_fderiv_logPartition_pos
     (hη : η ∈ interior (naturalParameterSpace ν T))
     {v : E} (hv : v ≠ 0) :
     0 < fderiv ℝ (fderiv ℝ (logPartition ν T)) η v v := by
-  have : NeZero ν := ⟨fun hzero ↦ isMinimalExponentialFamily_iff.mp hmin v hv 0
-    (by simp [hzero])⟩
+  have : NeZero ν := hmin.neZero hv
   let _ := isProbabilityMeasure_exponentialFamilyMeasure (interior_subset hη)
   have hm : MemLp (fun x ↦ ⟪v, T x⟫) 2 (exponentialFamilyMeasure ν T η) :=
     (memLp_exponentialFamilyMeasure hη 2).continuousLinearMap_comp (innerSL ℝ v)
