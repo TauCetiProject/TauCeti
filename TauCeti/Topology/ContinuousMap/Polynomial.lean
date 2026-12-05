@@ -34,6 +34,7 @@ submodule is stable under scalars acting continuously and commuting with `R`.
 * `Polynomial.toContinuousMap_smul_one_eq_aeval`: `P.toContinuousMap • 1 = aeval x_R P`.
 * `polynomialFunctions.eq_top_of_finite`: `polynomialFunctions s = ⊤` for finite `s`.
 * `TauCeti.ContinuousMap.polynomialFunctions`: the submodule of `E`-valued polynomial functions.
+* `TauCeti.ContinuousMap.polynomialFunctions.induction_on`: its induction principle.
 * `TauCeti.ContinuousMap.mem_polynomialFunctions`: its elements are the functions of the
   polynomials with coefficients in `E`.
 * `TauCeti.ContinuousMap.mem_polynomialFunctions_iff_exists_polynomial`: for an `R`-algebra `A`,
@@ -90,7 +91,7 @@ of the monomials `x ↦ xᵏ • a` in `C(R, E)`. Over a ring they are the funct
 the polynomials with coefficients in `E` (`TauCeti.ContinuousMap.mem_polynomialFunctions`); for
 `E = R`, the functions of the polynomials in `R[X]`
 (`TauCeti.ContinuousMap.mem_polynomialFunctions_self_iff`). -/
-@[expose] noncomputable def polynomialFunctions : Submodule R C(R, E) :=
+noncomputable def polynomialFunctions : Submodule R C(R, E) :=
   Submodule.span R <| Set.range fun ka : ℕ × E ↦
     (ContinuousMap.id R) ^ ka.1 • ContinuousMap.const R ka.2
 
@@ -100,6 +101,34 @@ variable {R E}
 theorem pow_smul_const_mem_polynomialFunctions (k : ℕ) (a : E) :
     (ContinuousMap.id R) ^ k • ContinuousMap.const R a ∈ polynomialFunctions R E :=
   Submodule.subset_span ⟨(k, a), rfl⟩
+
+/-- Induction principle for polynomial functions: a property of the members of
+`polynomialFunctions R E` holds for all of them if it holds for the monomials `x ↦ xᵏ • a` and is
+preserved by `0`, addition and scalar multiplication by `R`. -/
+@[elab_as_elim]
+theorem polynomialFunctions.induction_on
+    {motive : (f : C(R, E)) → f ∈ polynomialFunctions R E → Prop} {f : C(R, E)}
+    (hf : f ∈ polynomialFunctions R E)
+    (monomial : ∀ (k : ℕ) (a : E), motive ((ContinuousMap.id R) ^ k • ContinuousMap.const R a)
+      (pow_smul_const_mem_polynomialFunctions k a))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ f g hf hg, motive f hf → motive g hg → motive (f + g) (add_mem hf hg))
+    (smul : ∀ (c : R) f hf, motive f hf → motive (c • f) (Submodule.smul_mem _ c hf)) :
+    motive f hf := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨⟨k, a⟩, rfl⟩ := hf
+    exact monomial k a
+  | zero => exact zero
+  | add f g _ _ hf hg => exact add _ _ _ _ hf hg
+  | smul c f _ hf => exact smul c _ _ hf
+
+/-- The polynomial functions lie in a submodule exactly when all the monomials `x ↦ xᵏ • a` do. -/
+theorem polynomialFunctions_le_iff {N : Submodule R C(R, E)} :
+    polynomialFunctions R E ≤ N ↔
+      ∀ (k : ℕ) (a : E), (ContinuousMap.id R) ^ k • ContinuousMap.const R a ∈ N := by
+  rw [polynomialFunctions, Submodule.span_le, Set.range_subset_iff]
+  exact ⟨fun h k a ↦ h (k, a), fun h ka ↦ h ka.1 ka.2⟩
 
 /-- The function `x ↦ P(x) • a` of a polynomial `P ∈ R[X]` and a vector `a` is a polynomial
 function. -/
@@ -126,9 +155,8 @@ with `R`, for instance under `ℚ_p` when `R = ℤ_p` and `E` is a `ℚ_p`-Banac
 theorem smul_mem_polynomialFunctions {S : Type*} [DistribSMul S E] [ContinuousConstSMul S E]
     [SMulCommClass R S E] (s : S) {f : C(R, E)} (hf : f ∈ polynomialFunctions R E) :
     s • f ∈ polynomialFunctions R E := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨⟨k, a⟩, rfl⟩ := hf
+  induction hf using polynomialFunctions.induction_on with
+  | monomial k a =>
     convert pow_smul_const_mem_polynomialFunctions k (s • a) using 1
     exact ContinuousMap.ext fun x ↦ by simpa using (smul_comm (x ^ k) s a).symm
   | zero =>
@@ -165,9 +193,8 @@ theorem mem_polynomialFunctions_iff_exists_polynomial {f : C(R, A)} :
     f ∈ polynomialFunctions R A ↔
       ∃ P : A[X], f = P.toContinuousMap.comp ⟨algebraMap R A, continuous_algebraMap R A⟩ := by
   refine ⟨fun hf ↦ ?_, ?_⟩
-  · induction hf using Submodule.span_induction with
-    | mem f hf =>
-      obtain ⟨⟨k, a⟩, rfl⟩ := hf
+  · induction hf using polynomialFunctions.induction_on with
+    | monomial k a =>
       refine ⟨Polynomial.monomial k a, ContinuousMap.ext fun x ↦ ?_⟩
       simpa [Algebra.smul_def] using Algebra.commutes (x ^ k) a
     | zero => exact ⟨0, ContinuousMap.ext fun x ↦ by simp⟩
@@ -204,9 +231,8 @@ theorem mem_polynomialFunctions {f : C(R, E)} :
       ∃ P : PolynomialModule R E, ∀ x, f x = PolynomialModule.eval x P := by
   constructor
   · intro hf
-    induction hf using Submodule.span_induction with
-    | mem f hf =>
-      obtain ⟨⟨k, a⟩, rfl⟩ := hf
+    induction hf using polynomialFunctions.induction_on with
+    | monomial k a =>
       exact ⟨PolynomialModule.single R k a, fun x ↦ by simp⟩
     | zero => exact ⟨0, fun x ↦ by simp⟩
     | add f g _ _ hf hg =>

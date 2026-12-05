@@ -170,9 +170,8 @@ variable [IsUltrametricDist E] [CompleteSpace E]
 theorem eventually_mahlerEquiv_eq_zero_of_mem_polynomialFunctions {f : C(ℤ_[p], E)}
     (hf : f ∈ ContinuousMap.polynomialFunctions ℤ_[p] E) :
     ∀ᶠ n in atTop, mahlerEquiv E f n = 0 := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨⟨k, a⟩, rfl⟩ := hf
+  induction hf using ContinuousMap.polynomialFunctions.induction_on with
+  | monomial k a =>
     filter_upwards [eventually_gt_atTop k] with n hn
     simp [Nat.stirlingSecond_eq_zero_of_lt hn]
   | zero => simp
