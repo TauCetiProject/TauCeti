@@ -102,12 +102,10 @@ private lemma decay_coe (n : ℕ) : decay n = ((n : ℝ) + 1)⁻¹ := by
 private lemma decay_infty : decay ∞ = 0 := by
   rfl
 
-private lemma continuous_decay : Continuous decay := by
-  rw [OnePoint.continuous_iff, coclosedCompact_eq_cocompact, cocompact_eq_cofinite,
-    Nat.cofinite_eq_atTop]
-  refine ⟨?_, continuous_of_discreteTopology⟩
-  simpa only [decay_coe, decay_infty, one_div] using
-    tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+private lemma continuous_decay : Continuous decay :=
+  (OnePoint.continuous_iff_from_nat decay).mpr <| by
+    simpa only [decay_coe, decay_infty, one_div] using
+      tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
 
 /-- A double sequence extended by zero to the product of two convergent sequences. -/
 private noncomputable def nullExt (F : ℕ → ℕ → ℝ) (p : OnePoint ℕ × OnePoint ℕ) : ℝ :=
@@ -218,9 +216,8 @@ private lemma doubleNullSection_apply (F : ℕ → ℕ → ℝ)
     lightCondModOfTopSectionsEquiv R E _ (doubleNullSection (R := R) F hF v)
         (prodMk x (prodMk y s)) =
       nullExt F (liftedSequenceEquiv x, liftedSequenceEquiv y) • v s := by
-  rw [doubleNullSection, LinearEquiv.apply_symm_apply, ContinuousMap.coe_mk,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fst_prodMk, snd_prodMk, fst_prodMk,
-    snd_prodMk]
+  simp only [doubleNullSection, LinearEquiv.apply_symm_apply, ContinuousMap.coe_mk,
+    ConcreteCategory.comp_apply, fst_prodMk, snd_prodMk]
 
 /-- The first point of the convergent sequence. -/
 private noncomputable def pointZero : LightProfinite.of PUnit.{u + 1} ⟶ liftedSequence.{u} :=
@@ -261,9 +258,9 @@ private lemma doubleNullSection_map_whiskerLeft_inftyPoint :
 
 private lemma firstRow_prodMk (m : liftedSequence.{u}) (a : LightProfinite.of PUnit.{u + 1})
     (s : S) : firstRow S (prodMk m (prodMk a s)) = prodMk (sequencePoint 0) (prodMk m s) := by
-  rw [firstRow, LightProfinite.lift_apply, LightProfinite.lift_apply, fst_prodMk,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    snd_prodMk, snd_prodMk, fst_prodMk, pointZero_apply]
+  simp only [firstRow, LightProfinite.lift_apply, ConcreteCategory.comp_apply, fst_prodMk,
+    snd_prodMk]
+  rw [pointZero_apply]
 
 variable (S) in
 /-- The double family `blockCoeff • v`. -/
@@ -299,62 +296,64 @@ private lemma tailSection_map_firstRow :
     doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
   induction m using liftedSequence_cases <;> simp [nullExt, tailCoeff]
 
-/-- The column `m = 0` of `blockSection` is `v` at `n = 0` and vanishes after a shift in `n`. -/
-private lemma blockSection_map_pointZero :
+/-- The column `m = 0` of `blockSection` vanishes after a shift in `n`. -/
+private lemma blockSection_map_pointZero_map_natShift :
     (lightCondModOfTop R E).obj.map (natShift ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S)).op
         ((lightCondModOfTop R E).obj.map (liftedSequence ◁ (pointZero ▷ S)).op
-          (blockSection (R := R) S v)) = 0 ∧
-      (lightCondModOfTop R E).obj.map (inftyPoint ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S)).op
+          (blockSection (R := R) S v)) = 0 := by
+  refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
+  simp only [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
+    map_zero, ContinuousMap.zero_apply]
+  rw [pointZero_apply, blockSection, doubleNullSection_apply]
+  induction n using liftedSequence_cases <;>
+    simp [natShift_apply_sequencePoint, natShift_apply_infty, nullExt, blockCoeff]
+
+/-- The column `m = 0` of `blockSection` vanishes at `n = ∞`. -/
+private lemma blockSection_map_pointZero_map_inftyPoint :
+    (lightCondModOfTop R E).obj.map (inftyPoint ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S)).op
         ((lightCondModOfTop R E).obj.map (liftedSequence ◁ (pointZero ▷ S)).op
-          (blockSection (R := R) S v)) = 0 ∧
-      (lightCondModOfTop R E).obj.map (pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S)).op
+          (blockSection (R := R) S v)) = 0 := by
+  refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
+  simp only [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
+    map_zero, ContinuousMap.zero_apply]
+  rw [pointZero_apply, inftyPoint_apply, blockSection, doubleNullSection_apply]
+  simp [nullExt]
+
+/-- The column `m = 0` of `blockSection` is `v` at `n = 0`. -/
+private lemma blockSection_map_pointZero_map_pointZero :
+    (lightCondModOfTop R E).obj.map (pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S)).op
         ((lightCondModOfTop R E).obj.map (liftedSequence ◁ (pointZero ▷ S)).op
           (blockSection (R := R) S v)) =
-        (lightCondModOfTop R E).obj.map (snd _ _ ≫ snd _ _).op
-          ((lightCondModOfTopSectionsEquiv R E S).symm v) := by
-  refine ⟨?_, ?_, ?_⟩ <;> refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
-  · rw [lightCondModOfTopSectionsEquiv_map_apply, lightCondModOfTopSectionsEquiv_map_apply,
-      whiskerRight_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk, pointZero_apply, map_zero,
-      ContinuousMap.zero_apply]
-    induction n using liftedSequence_cases
-    · rw [natShift_apply_sequencePoint, blockSection, doubleNullSection_apply]
-      simp [nullExt, blockCoeff]
-    · rw [natShift_apply_infty, blockSection, doubleNullSection_apply]
-      simp [nullExt]
-  · rw [lightCondModOfTopSectionsEquiv_map_apply, lightCondModOfTopSectionsEquiv_map_apply,
-      whiskerRight_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk, pointZero_apply,
-      inftyPoint_apply, map_zero, ContinuousMap.zero_apply, blockSection, doubleNullSection_apply]
-    simp [nullExt]
-  · rw [lightCondModOfTopSectionsEquiv_map_apply, lightCondModOfTopSectionsEquiv_map_apply,
-      lightCondModOfTopSectionsEquiv_map_apply, whiskerRight_prodMk, whiskerLeft_prodMk,
-      whiskerRight_prodMk, pointZero_apply, blockSection, doubleNullSection_apply,
-      ConcreteCategory.comp_apply, snd_prodMk, snd_prodMk, LinearEquiv.apply_symm_apply]
-    simp [nullExt, blockCoeff]
+      (lightCondModOfTop R E).obj.map (snd _ _ ≫ snd _ _).op
+        ((lightCondModOfTopSectionsEquiv R E S).symm v) := by
+  refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
+  simp only [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
+    ConcreteCategory.comp_apply, snd_prodMk, LinearEquiv.apply_symm_apply]
+  rw [pointZero_apply, blockSection, doubleNullSection_apply]
+  simp [nullExt, blockCoeff]
 
 /-- The first row at `m = ∞` is the column `m = ∞` at `n = 0`. -/
 private lemma inftyPoint_whiskerRight_comp_firstRow :
     inftyPoint ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ firstRow S =
       pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ liftedSequence ◁ (inftyPoint ▷ S) := by
   refine hom_ext₃ fun a b s ↦ ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, whiskerRight_prodMk,
-    firstRow_prodMk, whiskerRight_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk,
-    pointZero_apply]
+  simp only [ConcreteCategory.comp_apply, whiskerLeft_prodMk, whiskerRight_prodMk, firstRow_prodMk]
+  rw [pointZero_apply]
 
 /-- Taking the first row commutes with the shifts in `m`. -/
 private lemma natShift_whiskerRight_comp_firstRow :
     natShift ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ firstRow S =
       firstRow S ≫ liftedSequence ◁ (natShift ▷ S) := by
   refine hom_ext₃ fun m a s ↦ ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, whiskerRight_prodMk,
-    firstRow_prodMk, firstRow_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk]
+  simp only [ConcreteCategory.comp_apply, whiskerLeft_prodMk, whiskerRight_prodMk, firstRow_prodMk]
 
 /-- The first point of the first row is the first point of the first column. -/
 private lemma pointZero_whiskerRight_comp_firstRow :
     pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ firstRow S =
       pointZero ▷ (LightProfinite.of PUnit.{u + 1} ⊗ S) ≫ liftedSequence ◁ (pointZero ▷ S) := by
   refine hom_ext₃ fun a b s ↦ ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, whiskerRight_prodMk,
-    firstRow_prodMk, whiskerLeft_prodMk, whiskerRight_prodMk, pointZero_apply]
+  simp only [ConcreteCategory.comp_apply, whiskerLeft_prodMk, whiskerRight_prodMk, firstRow_prodMk]
+  rw [pointZero_apply]
 
 /-- A map from the light condensed module of `E` to a solid module kills every section. -/
 private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
@@ -396,14 +395,14 @@ private lemma hom_app_eq_zero {M : LightCondMod R} (hM : IsLightSolid M)
         (blockSection S v)) := by
     refine hM.eq_of_sub_map_natShift_eq ?_ ?_ ?_
     · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, hX₀, map_zero]
-    · rw [← hom_naturality_apply, (blockSection_map_pointZero v).2.1, map_zero]
+    · rw [← hom_naturality_apply, blockSection_map_pointZero_map_inftyPoint v, map_zero]
     · rw [map_map_apply, ← whisker_exchange, ← map_map_apply, ← map_sub, hX,
         ← hom_naturality_apply, ← hom_naturality_apply,
-        (blockSection_map_pointZero v).1, map_zero, sub_zero]
+        blockSection_map_pointZero_map_natShift v, map_zero, sub_zero]
   -- Hence the image of `v`, pulled back to `* × * × S`, is the first point of the first row.
   refine eq_zero_of_map_snd_snd ?_
-  rw [← hom_naturality_apply, ← (blockSection_map_pointZero v).2.2, hom_naturality_apply, ← h₄,
-    map_map_apply, ← pointZero_whiskerRight_comp_firstRow, ← map_map_apply, h₃, map_zero]
+  rw [← hom_naturality_apply, ← blockSection_map_pointZero_map_pointZero v, hom_naturality_apply,
+    ← h₄, map_map_apply, ← pointZero_whiskerRight_comp_firstRow, ← map_map_apply, h₃, map_zero]
 
 /-- Every morphism from the light condensed module of a real topological vector space to a light
 solid module is zero. -/
