@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
@@ -121,9 +122,7 @@ private theorem endTransferCoeff_cutoffCoeff_endRestrictCoeff {q : Puncture} {R 
         endTransferCoeff q (fun _ ↦ 1) ζ (0, (endRestrictCoeff q ζ v).1, 0) := by
   by_cases hζ : 2 ≤ ζ.1
   · rw [endTransferCoeff_endCutoff_of_add_one_le (by linarith),
-      ContinuousLinearMap.apply_cutoffCoeff,
-      ← ContinuousLinearMap.comp_apply (endTransferCoeff q (fun _ ↦ 1) ζ),
-      endTransferCoeff_one_comp_endRestrictCoeff, ContinuousLinearMap.id_apply]
+      ContinuousLinearMap.apply_cutoffCoeff, endTransferCoeff_one_endRestrictCoeff_apply]
   · have hR0 : 0 < R := by linarith
     have h0 : neckCutoff (2 / R) (ζ.1 - R) = 0 := neckCutoff_two_div_eq_zero hR0 (by linarith)
     simp [cutoffCoeff_apply, h0, deriv_slowCutoff_eq_zero hR0 (by linarith : ζ.1 < R / 2),
@@ -362,11 +361,8 @@ private theorem norm_coprod_endCut_snd_le {q : Puncture} {R ε d B T : ℝ} (hR 
     rw [h₁, Pi.neg_apply, h₂, coe_endRestrictL, endRestrict_apply, h₃,
       ContinuousLinearMap.comp_apply]
     -- Wherever `β_R ≠ 0`, the height is at least `2`, where the transfer inverts the restriction.
-    have hinv (h2 : 2 ≤ ζ.1) : endTransferCoeff q (endCutoff q 1) ζ (endRestrictCoeff q ζ (X ζ)) =
-        X ζ := by
-      rw [endTransferCoeff_endCutoff_of_add_one_le (by linarith),
-        ← ContinuousLinearMap.comp_apply (endTransferCoeff q (fun _ ↦ 1) ζ),
-        endTransferCoeff_one_comp_endRestrictCoeff, ContinuousLinearMap.id_apply]
+    have hinv (h2 : 2 ≤ ζ.1) :=
+      endTransferCoeff_endCutoff_one_endRestrictCoeff_of_two_le (q := q) h2 (X ζ)
     have hk' : M' (positiveEndChart q ζ) (X ζ) =
         -((positiveEndChartLp q).symm (ι₁ σ.1) ζ + translateLp (-(2 * R)) (ι₂ σ.2) ζ) :=
       eq_neg_of_add_eq_zero_left (by rwa [← add_assoc])
@@ -472,39 +468,6 @@ private theorem eq_zero_of_endCut {q : Puncture} {R δ ε d B B' T τ : ℝ} (hR
       _ ≤ _ := mul_le_mul_of_nonneg_left (norm_fst_le v) (by positivity)
   exact norm_le_zero_iff.1 (by nlinarith [norm_nonneg v])
 
-/-- **A dimension bound from cutting.** Let `A`, `A₁` and `A₂` be bounded operators, `A₁` and `A₂`
-with right inverses `Q₁` and `Q₂` and finite-dimensional kernels, and let `c₁` and `c₂` be bounded
-operators cutting the domain of `A` into the domains of `A₁` and `A₂`. If the only element of the
-kernel of `A` whose two cut pieces are fixed by the projections `id - Qᵢ Aᵢ` is `0`, then the kernel
-of `A` is finite-dimensional, of dimension at most `dim ker A₁ + dim ker A₂`: projecting the cut
-pieces to the kernels of `A₁` and `A₂` along the ranges of `Q₁` and `Q₂` is injective on it. -/
-private theorem finiteDimensional_and_finrank_ker_le_of_cut {X X₁ X₂ Y Y₁ Y₂ : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup X₁] [NormedSpace ℝ X₁]
-    [NormedAddCommGroup X₂] [NormedSpace ℝ X₂] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [NormedAddCommGroup Y₁] [NormedSpace ℝ Y₁] [NormedAddCommGroup Y₂] [NormedSpace ℝ Y₂]
-    (A : X →L[ℝ] Y) (A₁ : X₁ →L[ℝ] Y₁) (A₂ : X₂ →L[ℝ] Y₂) (c₁ : X →L[ℝ] X₁) (c₂ : X →L[ℝ] X₂)
-    {Q₁ : Y₁ →L[ℝ] X₁} {Q₂ : Y₂ →L[ℝ] X₂} (hQ₁ : Function.RightInverse Q₁ A₁)
-    (hQ₂ : Function.RightInverse Q₂ A₂) [FiniteDimensional ℝ A₁.ker] [FiniteDimensional ℝ A₂.ker]
-    (h : ∀ v, A v = 0 → c₁ v = Q₁ (A₁ (c₁ v)) → c₂ v = Q₂ (A₂ (c₂ v)) → v = 0) :
-    FiniteDimensional ℝ A.ker ∧ finrank ℝ A.ker ≤ finrank ℝ A₁.ker + finrank ℝ A₂.ker := by
-  let Φ : A.ker →ₗ[ℝ] A₁.ker × A₂.ker :=
-    (((A₁.projKerOfRightInverse Q₁ hQ₁).comp c₁ : _ →ₗ[ℝ] _) ∘ₗ A.ker.subtype).prod
-      (((A₂.projKerOfRightInverse Q₂ hQ₂).comp c₂ : _ →ₗ[ℝ] _) ∘ₗ A.ker.subtype)
-  have hinj : Function.Injective Φ := by
-    intro x y hxy
-    rw [← sub_eq_zero]
-    have h0 : Φ (x - y) = 0 := (map_sub Φ x y).trans (by rw [hxy]; exact sub_self (Φ y))
-    generalize x - y = w at h0 ⊢
-    obtain ⟨v, hv⟩ := w
-    have h₁ : c₁ v - Q₁ (A₁ (c₁ v)) = 0 := congrArg (fun y ↦ ((y.1 : A₁.ker) : X₁)) h0
-    have h₂ : c₂ v - Q₂ (A₂ (c₂ v)) = 0 := congrArg (fun y ↦ ((y.2 : A₂.ker) : X₂)) h0
-    exact Subtype.ext (h v hv (sub_eq_zero.1 h₁) (sub_eq_zero.1 h₂))
-  have := Module.Free.of_divisionRing ℝ A₁.ker
-  have := Module.Free.of_divisionRing ℝ A₂.ker
-  have := isNoetherian_of_isNoetherianRing_of_finite ℝ (A₁.ker × A₂.ker)
-  exact ⟨Module.Finite.of_injective Φ hinj,
-    (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq Module.finrank_prod⟩
-
 /-- **Cutting is injective on the kernel of the glued operator.** Cutting an element of the kernel
 of the stabilized glued operator into the pair-of-pants piece and the cylinder piece and projecting
 them to the kernels of the stabilized pieces along the ranges of the right inverses `Q₁` and `Q₂`
@@ -562,7 +525,7 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small {q : Pun
       CylinderSobolev.H1 V :=
     (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ).comp
       ((endRestrictL q).comp (ContinuousLinearMap.fst ℝ _ (S₁ × S₂))) with hydef
-  refine finiteDimensional_and_finrank_ker_le_of_cut _ _ _
+  refine ContinuousLinearMap.finiteDimensional_and_finrank_ker_le_of_cut _ _ _
     ((ContinuousLinearMap.fst ℝ _ _ - (farEndTransfer q).comp y).prod
       ((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)))
     (((translate 2 (CylinderSobolev.testSection V)

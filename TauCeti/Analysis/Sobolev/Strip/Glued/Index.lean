@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Fredholm.StabilizedPerturbation
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Sobolev.Strip.Stabilizer
 
 /-!
@@ -538,28 +539,9 @@ private theorem finiteDimensional_and_finrank_ker_le {M₁ M₂ : ℝ × ℝ →
   have hr₁ := ContinuousLinearMap.rightInverse_of_comp hQ₁
   have hr₂ := ContinuousLinearMap.rightInverse_of_comp hQ₂
   clear_value A₁ A₂ A c₁ c₂
-  -- The cut pieces projected to the kernels of the pieces along the ranges of `Q₁` and `Q₂`.
-  let Φ : A.ker →ₗ[ℝ] A₁.ker × A₂.ker :=
-    (((A₁.projKerOfRightInverse Q₁ hr₁).comp c₁ : _ →ₗ[ℝ] _) ∘ₗ A.ker.subtype).prod
-      (((A₂.projKerOfRightInverse Q₂ hr₂).comp c₂ : _ →ₗ[ℝ] _) ∘ₗ A.ker.subtype)
-  have hinj : Function.Injective Φ := by
-    intro x y hxy
-    rw [← sub_eq_zero]
-    have h : Φ (x - y) = 0 := (map_sub Φ x y).trans (by rw [hxy]; exact sub_self (Φ y))
-    generalize x - y = w at h ⊢
-    obtain ⟨v, hv⟩ := w
-    have h₁ : c₁ v - Q₁ (A₁ (c₁ v)) = 0 :=
-      congrArg (fun y ↦ ((y.1 : A₁.ker) : jetClosure p S × S₁)) h
-    have h₂ : c₂ v - Q₂ (A₂ (c₂ v)) = 0 :=
-      congrArg (fun y ↦ ((y.2 : A₂.ker) : jetClosure p S × S₂)) h
-    rw [sub_eq_zero, hc₁] at h₁
-    rw [sub_eq_zero, hc₂] at h₂
-    exact Subtype.ext (hzero v hv h₁ h₂)
-  have := free_ker A₁
-  have := free_ker A₂
-  have := isNoetherian_of_isNoetherianRing_of_finite ℝ (A₁.ker × A₂.ker)
-  exact ⟨Module.Finite.of_injective Φ hinj,
-    (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq Module.finrank_prod⟩
+  -- Projecting the cut pieces to the kernels of the pieces is injective on the kernel of `A`.
+  exact ContinuousLinearMap.finiteDimensional_and_finrank_ker_le_of_cut A A₁ A₂ c₁ c₂ hr₁ hr₂
+    fun v hv h₁ h₂ ↦ hzero v hv (by rwa [hc₁] at h₁) (by rwa [hc₂] at h₂)
 
 /-- The pregluing `β f₁(· + R, ·) + (1 - β) f₂(· - R, ·)` controls `f₁` up to its part on
 `s ≥ R` and `f₂` up to its part on `s ≤ -R / 2`, the parts that the cutoffs move beyond the neck. -/

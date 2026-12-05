@@ -54,6 +54,10 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
 * `ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`: if moreover `A'` has a
   bounded linear right inverse `Q'` with `‖Q'‖ ‖A' - A‖ < 1` and the kernel of `A'` is
   finite-dimensional, this projection is a linear isomorphism between the two kernels.
+* `ContinuousLinearMap.finiteDimensional_and_finrank_ker_le_of_cut`: if cutting the domain of `A`
+  into the domains of operators `A₁` and `A₂` with bounded linear right inverses and
+  finite-dimensional kernels, and projecting the pieces to those kernels, is injective on the
+  kernel of `A`, then `dim ker A ≤ dim ker A₁ + dim ker A₂`.
 * `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_lt` and its special case
   `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_le_half`: an approximate bounded
   linear right inverse, with `‖T ∘ Q₀ - id‖ < 1`, corrects to an exact one.
@@ -232,6 +236,41 @@ theorem projKerOfRightInverse_comp_ker_subtypeL_bijective {A A' : E →L[𝕜] F
   exact ⟨hf, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (le_antisymm (LinearMap.finrank_le_finrank_of_injective hf)
       (LinearMap.finrank_le_finrank_of_injective hg))).1 hf⟩
+
+/-- **A dimension bound from cutting.** Let `A`, `A₁` and `A₂` be bounded operators, `A₁` and `A₂`
+with right inverses `Q₁` and `Q₂` and finite-dimensional kernels, and let `c₁` and `c₂` be bounded
+operators cutting the domain of `A` into the domains of `A₁` and `A₂`. If the only element of the
+kernel of `A` whose two cut pieces are killed by the projections `ξ ↦ ξ - Qᵢ (Aᵢ ξ)` onto the
+kernels of `A₁` and `A₂` is `0`, then the kernel of `A` is finite-dimensional, of dimension at most
+`dim ker A₁ + dim ker A₂`: projecting the cut pieces to the kernels of `A₁` and `A₂` along the
+ranges of `Q₁` and `Q₂` is injective on it. -/
+theorem finiteDimensional_and_finrank_ker_le_of_cut {X X₁ X₂ Y Y₁ Y₂ : Type*}
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+    [NormedAddCommGroup X₂] [NormedSpace 𝕜 X₂] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [NormedAddCommGroup Y₁] [NormedSpace 𝕜 Y₁] [NormedAddCommGroup Y₂] [NormedSpace 𝕜 Y₂]
+    (A : X →L[𝕜] Y) (A₁ : X₁ →L[𝕜] Y₁) (A₂ : X₂ →L[𝕜] Y₂) (c₁ : X →L[𝕜] X₁) (c₂ : X →L[𝕜] X₂)
+    {Q₁ : Y₁ →L[𝕜] X₁} {Q₂ : Y₂ →L[𝕜] X₂} (hQ₁ : Function.RightInverse Q₁ A₁)
+    (hQ₂ : Function.RightInverse Q₂ A₂) [FiniteDimensional 𝕜 A₁.ker] [FiniteDimensional 𝕜 A₂.ker]
+    (h : ∀ v, A v = 0 → c₁ v = Q₁ (A₁ (c₁ v)) → c₂ v = Q₂ (A₂ (c₂ v)) → v = 0) :
+    FiniteDimensional 𝕜 A.ker ∧
+      Module.finrank 𝕜 A.ker ≤ Module.finrank 𝕜 A₁.ker + Module.finrank 𝕜 A₂.ker := by
+  let Φ : A.ker →ₗ[𝕜] A₁.ker × A₂.ker :=
+    (((A₁.projKerOfRightInverse Q₁ hQ₁).comp c₁ : _ →ₗ[𝕜] _) ∘ₗ A.ker.subtype).prod
+      (((A₂.projKerOfRightInverse Q₂ hQ₂).comp c₂ : _ →ₗ[𝕜] _) ∘ₗ A.ker.subtype)
+  have hinj : Function.Injective Φ := by
+    intro x y hxy
+    rw [← sub_eq_zero]
+    have h0 : Φ (x - y) = 0 := (map_sub Φ x y).trans (by rw [hxy]; exact sub_self (Φ y))
+    generalize x - y = w at h0 ⊢
+    obtain ⟨v, hv⟩ := w
+    have h₁ : c₁ v - Q₁ (A₁ (c₁ v)) = 0 := congrArg (fun y ↦ ((y.1 : A₁.ker) : X₁)) h0
+    have h₂ : c₂ v - Q₂ (A₂ (c₂ v)) = 0 := congrArg (fun y ↦ ((y.2 : A₂.ker) : X₂)) h0
+    exact Subtype.ext (h v hv (sub_eq_zero.1 h₁) (sub_eq_zero.1 h₂))
+  have := Module.Free.of_divisionRing 𝕜 A₁.ker
+  have := Module.Free.of_divisionRing 𝕜 A₂.ker
+  have := isNoetherian_of_isNoetherianRing_of_finite 𝕜 (A₁.ker × A₂.ker)
+  exact ⟨Module.Finite.of_injective Φ hinj,
+    (LinearMap.finrank_le_finrank_of_injective hinj).trans_eq Module.finrank_prod⟩
 
 /-- **Approximate right inverses can be corrected.** If `Q₀` is an approximate bounded linear
 right inverse of `T`, with `‖T ∘ Q₀ - id‖ < 1`, then `T` has a bounded linear right inverse `Q`
