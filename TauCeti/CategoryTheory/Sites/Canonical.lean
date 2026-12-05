@@ -65,7 +65,10 @@ lemma uliftYonedaOverObjEquiv_apply (X : C) {T : C} (U : (Over T)ᵒᵖ)
   (rfl)
 
 /-- Restriction of sections of the sheaf represented by `X` on the slice over `T` is
-precomposition. -/
+precomposition. It is a pre-simp lemma (`↓`): otherwise `simp` first rewrites the restriction
+in the slice into a restriction in `C` (`Functor.sheafPushforwardContinuous_obj_obj_map`), and the
+result no longer matches this lemma. -/
+@[simp↓]
 lemma uliftYonedaOverObjEquiv_map (X : C) {T : C} {U U' : (Over T)ᵒᵖ} (f : U ⟶ U')
     (x : ((J.uliftYoneda.{w}.obj X).over T).obj.obj U) :
     J.uliftYonedaOverObjEquiv X U' (((J.uliftYoneda.{w}.obj X).over T).obj.map f x) =

@@ -95,7 +95,8 @@ projection `π : X ⟶ [X/G]` is a torsor under the sheaf of points `G_T` of `G`
   sheaf := liftSheaf J a
   mulAction U := instMulActionUliftYonedaGrpOverLiftPresheaf J a U
   map_smul _ _ f g l := (liftPresheaf_map_smul J a f _ l).trans
-    (congrArg (· • (liftPresheaf J a).map f l) (uliftYonedaGrpOverObjEquiv_map (Grp.mk G) f g).symm)
+    (congrArg (· • (liftPresheaf J a).map f l)
+      (uliftYonedaGrpOverObjEquiv_map (Grp.mk G) f g).symm)
   coversTop := coversTop_liftPresheaf J a
   bijective U := (liftPresheaf_bijective_smul_prod J a U).comp
     (Equiv.prodCongr (uliftYonedaGrpOverObjEquiv (Grp.mk G) U).toEquiv (Equiv.refl _)).bijective
@@ -114,7 +115,11 @@ def liftTorsorToPoints (a : (actionQuotient G X J).obj (.mk (op T))) :
     { app U := ↾fun l : Lift J _ ↦ ULift.up l.x
       naturality U U' f := by
         ext l
-        exact congrArg ULift.up (Lift.map_x _ _) }
+        -- A section of `(liftTorsor J a).sheaf` is a lift, restricted by `liftPresheaf J a`
+        -- (`liftTorsor_sheaf`, `liftSheaf_obj`), and restriction of points of `X` on the slice
+        -- is precomposition with `f.unop.left` (`uliftYonedaOverObjEquiv_map`), all by `rfl`.
+        exact congrArg ULift.up ((congrArg Lift.x (liftPresheaf_map_apply J a f l)).trans
+          ((Lift.map_x _ _).trans (Lift.pullback_x _ _))) }
 
 /-- The map from the torsor of lifts to the points of `X` sends a lift to its map to `X`.
 

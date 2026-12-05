@@ -137,7 +137,7 @@ private theorem map_liftPresheaf_map_homMk (a : (actionQuotient G X J).obj (.mk 
       ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' U.hom.op.toLoc g.op.toLoc
         (g ≫ U.hom).op.toLoc)).app a) = Lift.pullback g L := by
   rw [liftPresheaf_map_apply]
-  exact (Lift.map_map _ _ _).trans ((Lift.map_congr (Iso.symm_self_id _) _).trans (Lift.map_refl _))
+  exact Lift.map_symm_map _ _
 
 /-- Restricting a section of the presheaf of lifts over `g ≫ U.hom` along `h` and transporting
 it to a lift of the restriction of `U.hom^* a` is the same as transporting first and then
@@ -187,8 +187,7 @@ theorem isSheaf_liftPresheaf (a : (actionQuotient G X J).obj (.mk (op T))) :
   have hLx : ∀ ⦃V : C⦄ (g : V ⟶ U.left) (hg : R g),
       (liftPresheaf J a).map (Over.homMk g : Over.mk (g ≫ U.hom) ⟶ U).op L =
         x (Over.homMk g) (hS' g hg) := fun V g hg ↦
-    (congrArg (Lift.map _) (hL g hg)).trans ((Lift.map_map _ _ _).trans
-      ((Lift.map_congr (Iso.self_symm_id _) _).trans (Lift.map_refl _)))
+    (congrArg (Lift.map _) (hL g hg)).trans (Lift.map_map_symm _ _)
   refine ⟨L, fun V f hf ↦ ?_, fun L' hL' ↦ ?_⟩
   · -- `f` factors through `Over.homMk f.left : Over.mk (f.left ≫ U.hom) ⟶ U` by the isomorphism
     -- `Over.mapMkIso f.left (Over.w f)` over `T`, whose underlying arrow is the identity.

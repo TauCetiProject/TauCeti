@@ -85,6 +85,14 @@ theorem map_map (e : a ≅ b) (e' : b ≅ c) (l : Lift J a) :
 theorem map_congr {e e' : a ≅ b} (h : e = e') (l : Lift J a) : l.map e = l.map e' := by
   rw [h]
 
+/-- Transporting a lift along `e` and then back along `e.symm` gives the original lift. -/
+theorem map_map_symm (e : a ≅ b) (l : Lift J a) : (l.map e).map e.symm = l := by
+  simp
+
+/-- Transporting a lift along `e.symm` and then back along `e` gives the original lift. -/
+theorem map_symm_map (e : a ≅ b) (l : Lift J b) : (l.map e.symm).map e = l := by
+  simp
+
 /-- Transport of lifts is equivariant. -/
 @[simp]
 theorem map_smul (e : a ≅ b) (g : T ⟶ G) (l : Lift J a) : (g • l).map e = g • l.map e := by

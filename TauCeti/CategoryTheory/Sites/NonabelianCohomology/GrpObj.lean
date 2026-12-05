@@ -148,7 +148,10 @@ noncomputable def uliftYonedaGrpOverObjEquiv (G : Grp C) {T : C} (U : (Over T)�
   uliftYonedaGrpObjEquiv (J := J) G (op U.unop.left)
 
 /-- Restriction of sections of the sheaf of points of `G` on the slice over `T` is
-precomposition. -/
+precomposition. It is a pre-simp lemma (`↓`): otherwise `simp` first rewrites the restriction
+in the slice into a restriction in `C` (`Functor.sheafPushforwardContinuous_obj_obj_map`), and the
+result no longer matches this lemma. -/
+@[simp↓]
 lemma uliftYonedaGrpOverObjEquiv_map (G : Grp C) {T : C} {U U' : (Over T)ᵒᵖ} (f : U ⟶ U')
     (g : ((J.uliftYonedaGrp.{w}.obj G).over T).obj.obj U) :
     uliftYonedaGrpOverObjEquiv G U' (((J.uliftYonedaGrp.{w}.obj G).over T).obj.map f g) =
