@@ -79,8 +79,8 @@ The sampling of compact families of free Moore loops into these cuts is in
   and compact in a compact space.
 * `TauCeti.cyclicDistanceCut_eq_setOf_sq`: for nonnegative cut-offs, the cut is cut out by the
   squared inequalities.
-* `TauCeti.forall_dist_lt_of_sq_sub_sq_nonneg`: for nonnegative cut-offs below `r`, the tuples
-  satisfying the squared inequalities have all their edges shorter than `r`.
+* `TauCeti.dist_sub_one_lt_of_forall_sq_sub_sq_nonneg`: for nonnegative cut-offs below `r`, the
+  tuples satisfying the squared inequalities have all their edges shorter than `r`.
 * `TauCeti.isOpen_setOf_forall_dist_sub_one_lt`: the tuples whose edges are all shorter than `r`
   form an open set.
 * `TauCeti.dist_cons_self_zero_sub_one`, `TauCeti.dist_cons_self_one_sub_one`,
@@ -132,8 +132,8 @@ theorem cyclicDistanceCut_eq_setOf_sq {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, 0
 
 /-- For nonnegative cut-offs below `r`, the tuples satisfying the squared inequalities
 `d(qᵢ, qᵢ₋₁)² ≤ δᵢ²` have all their edges shorter than `r`. -/
-theorem forall_dist_lt_of_sq_sub_sq_nonneg {δ : Fin (n + 1) → ℝ} {r : ℝ} (hδ : ∀ i, 0 ≤ δ i)
-    (hδr : ∀ i, δ i < r) {q : Fin (n + 1) → X}
+theorem dist_sub_one_lt_of_forall_sq_sub_sq_nonneg {δ : Fin (n + 1) → ℝ} {r : ℝ}
+    (hδ : ∀ i, 0 ≤ δ i) (hδr : ∀ i, δ i < r) {q : Fin (n + 1) → X}
     (hq : ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2) (i : Fin (n + 1)) :
     dist (q i) (q (i - 1)) < r :=
   ((sq_le_sq₀ dist_nonneg (hδ i)).1 (sub_nonneg.1 (hq i))).trans_lt (hδr i)

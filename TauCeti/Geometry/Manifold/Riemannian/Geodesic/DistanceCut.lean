@@ -314,16 +314,8 @@ theorem contMDiffOn_sq_sub_dist_sq (hρ : ∀ x : M, IsNormalDomain I M x (ball 
     (δ : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
     ContMDiffOn (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ) ∞
       (fun q : Fin (n + 1) → M ↦ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2)
-      {q | ∀ i, dist (q i) (q (i - 1)) < ρ} := by
-  intro q hq
-  have hpair : ContMDiffAt (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (I.prod I) ∞
-      (fun q : Fin (n + 1) → M ↦ (q i, q (i - 1))) q :=
-    contMDiffAt_apply.prodMk contMDiffAt_apply
-  have hd := contMDiffAt_toReal_edist_sq isOpen_univ (fun x _ ↦ hρ x) (mem_univ (q i))
-    (by rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg]; exact hq i)
-  refine (contMDiffAt_const.sub ((hd.comp q hpair).congr_of_eventuallyEq
-    (.of_forall fun _ ↦ ?_))).contMDiffWithinAt
-  simp [dist_edist]
+      {q | ∀ i, dist (q i) (q (i - 1)) < ρ} :=
+  fun _ hq ↦ (contMDiffAt_const.sub (contMDiffAt_dist_sq_apply hρ (hq i))).contMDiffWithinAt
 
 section Atlas
 
@@ -342,7 +334,7 @@ private noncomputable abbrev squaredCutChartedSpace :
   transverseCutChartedSpace (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
     (n := (n + 1) * finrank ℝ E) (by simp) (by simp [Module.finrank_pi_fintype])
     (isOpen_setOf_forall_dist_sub_one_lt ρ) (contMDiffOn_sq_sub_dist_sq hρ δ)
-    (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg (fun i ↦ (hδ i).le) hδρ hq)
+    (fun _ hq ↦ dist_sub_one_lt_of_forall_sq_sub_sq_nonneg (fun i ↦ (hδ i).le) hδρ hq)
     (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
 
 /-- **The atlas of Abouzaid's distance cut.** Let `ρ` be a radius at which every tangent ball of
@@ -382,7 +374,7 @@ theorem cyclicDistanceCutChartedSpace_chartAt (q : cyclicDistanceCut (X := M) δ
         (transverseCutChartAt (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
           (by simp) (by simp [Module.finrank_pi_fintype]) (isOpen_setOf_forall_dist_sub_one_lt ρ)
           (contMDiffOn_sq_sub_dist_sq hρ δ)
-          (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg (fun i ↦ (hδ i).le) hδρ hq)
+          (fun _ hq ↦ dist_sub_one_lt_of_forall_sq_sub_sq_nonneg (fun i ↦ (hδ i).le) hδρ hq)
           (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
           (Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le) q)) := by
   let := squaredCutChartedSpace hρ hδ hδρ hreg
