@@ -383,7 +383,7 @@ theorem polar_criticalHessian_eq_zero (h : σ.IsIntegrableSystem F) (hσ : σ.Is
       ∀ u ∈ (mvfderiv I F x).ker,
         QuadraticMap.polar (criticalHessian I (ℓ ∘ F) x).toBilinForm.toQuadraticMap w u = 0 :=
   hσ.polar_criticalHessian_eq_zero_of_poissonBracket ((h.contMDiff x).of_le (by simp))
-    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ ℓ ℓ')) ℓ hℓ
+    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero ℓ ℓ')) ℓ hℓ
 
 /-- **Nondegenerate points of an integrable system.** At every point `x` of an integrable system,
 the critical Hessians of the functions `ℓ ∘ F` with `ℓ ∘ dF_x = 0` descend to the transversal
@@ -396,14 +396,14 @@ theorem isNondegeneratePoint_iff (h : σ.IsIntegrableSystem F) (hσ : σ.IsNonde
             (criticalHessian I (ℓ.val ∘ F) x).toBilinForm.toQuadraticMap
             (h.polar_criticalHessian_eq_zero hσ x ℓ.val ℓ.property) :=
   hσ.isNondegeneratePoint_iff_of_poissonBracket ((h.contMDiff x).of_le (by simp))
-    fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ ℓ ℓ')
+    fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero ℓ ℓ')
 
 /-- **Regular points of an integrable system are nondegenerate.** -/
 theorem isNondegeneratePoint_of_isRegularPoint (h : σ.IsIntegrableSystem F)
     (hσ : σ.IsNondegenerate) {x : M} (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x) :
     hσ.IsNondegeneratePoint F x := by
   refine hσ.isNondegeneratePoint_of_two_mul_finrank_range ((h.contMDiff x).of_le (by simp))
-    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ ℓ ℓ')) ?_
+    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero ℓ ℓ')) ?_
   -- At a regular point `dF_x` is onto `ℝ^ι`, of dimension half that of `M`.
   have hr : (mvfderiv I F x).range = ⊤ :=
     LinearMap.range_eq_top.2 (isRegularPoint_iff_surjective_mvfderiv.1 hx)
@@ -427,7 +427,7 @@ theorem commute_hamiltonianEnd_reducedQuadraticForm_criticalHessian
           (h.polar_criticalHessian_eq_zero hσ.isNondegenerate x ℓ' hℓ'))) :=
   hσ.commute_hamiltonianEnd_reducedQuadraticForm_criticalHessian
     ((h.contMDiff x).of_le (by simp))
-    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ.isNondegenerate ℓ ℓ'))
+    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero ℓ ℓ'))
     hℓ hℓ' _ _
 
 end IsIntegrableSystem
