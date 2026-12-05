@@ -76,12 +76,12 @@ theorem exists_detSubgroup_lift_restrict_eq_iff_discreteTransgression_eq_zero
     [ContinuousSMul G (Additive (detSubgroupKernel ι D))]
     (htriv : ∀ (g : G) (m : Additive (detSubgroupKernel ι D)), g • m = m)
     (hρN : (detSubgroupExtension ι D).IsEquivariantLiftOn q ρN)
-    (hρ : (detSubgroupExtension ι D).rightHom.comp ρ = q) :
+    (hρ : (detSubgroupToPGL ι D).comp ρ = q) :
     (∃ ρ' : G →* detSubgroup ι D, (detSubgroupToPGL ι D).comp ρ' = q ∧ ρ'.comp N.subtype = ρN) ↔
       ContCohomology.discreteTransgression G (Additive (detSubgroupKernel ι D)) N
         (GroupExtension.restrictionCharacterClass (range_detSubgroupExtension_inl_le_center ι D)
-          hρ htriv hρN) = 0 := by
-  rw [← detSubgroupExtension_rightHom]
+          (ℓ := ρ) (by rwa [detSubgroupExtension_rightHom]) htriv hρN) = 0 := by
+  rw [← detSubgroupExtension_rightHom] at hρ ⊢
   exact GroupExtension.exists_lift_restrict_eq_iff_discreteTransgression_eq_zero _ hρ htriv hρN
 
 end TauCeti
