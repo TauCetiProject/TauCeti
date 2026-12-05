@@ -14,11 +14,11 @@ import Mathlib.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 /-!
-# Diagonal-power frames, entry bounds, and coordinate-map conjugation
+# Diagonal-power frames, entry bounds, and coordinate conjugation
 
 This file develops the matrix algebra for diagonal-power factorizations
-`B * Q = P * diag (t ^ k i)` and `M * Y = W * diag d` arising in the construction of period
-matrices from Hodge frames:
+`B * Q = P * diag (t ^ k i)` and `U.map fRK * Y = W.map fRK * diag d` arising in the construction
+of period matrices from Hodge frames:
 
 - **Inversion and entry bounds** (`inv_mul_eq_mul_diagonal_neg_zpow`,
   `mem_span_zpow_of_mul_eq_mul_diagonal_zpow`, `inv_mem_span_zpow_of_mul_eq_mul_diagonal_zpow`):
@@ -27,10 +27,11 @@ matrices from Hodge frames:
   every entry of `B` lies in `R ∙ (t ^ s : K)`, and dually `k i ≤ b` places every entry of `M⁻¹`
   in `R ∙ (t ^ (-b) : K)`.
 - **Coordinatewise conjugation through a diagonal frame**
-  (`mulVec_map_comp_eq_of_mul_eq_mul_diagonal`, `dvd_mulVec_comp_of_mul_eq_mul_diagonal`): if `U`
-  maps to `c • M` with `M * Y = W * diag d` (`W ∈ GL_ι(R)`, `Y ∈ GL_ι(K)`) and a map `g : B → B`
-  scales each row `(Y⁻¹ *ᵥ y) l` by `s l : R`, then `U *ᵥ (g ∘ y) = (W * diag s * W⁻¹) *ᵥ (U *ᵥ y)`
-  over `R`, preserving entrywise divisibility by any `e : R`.
+  (`mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`, `dvd_mulVec_of_mul_eq_mul_diagonal`): if
+  `U : Matrix ι ι R` satisfies `U.map fRK * Y = W.map fRK * diag d` (`W ∈ GL_ι(R)`, `Y ∈ GL_ι(K)`,
+  `fRK : R →+* K` injective) and `v v' : ι → R` satisfy that each coordinate
+  `(Y⁻¹ *ᵥ (fRK ∘ v')) l` equals `fRK (s l) * (Y⁻¹ *ᵥ (fRK ∘ v)) l`, then
+  `(W * diag s * W⁻¹) *ᵥ (U *ᵥ v) = U *ᵥ v'`, preserving entrywise divisibility by any `e : R`.
 
 ## References
 
@@ -112,67 +113,61 @@ section DiagonalConjugation
 
 open scoped Matrix
 
-/-- If `U` over `B` maps into `K` as `c • M` where `M * Y = W * diag d` with `W ∈ GL_ι(R)` and
-`Y ∈ GL_ι(K)`, and a map `g : B → B` scales each row `(Y⁻¹ *ᵥ y) l` by `s l : R`, then over `R`
-the vector `U *ᵥ (g ∘ y)` equals `(W * diag s * W⁻¹) *ᵥ (U *ᵥ y)`. -/
-theorem mulVec_map_comp_eq_of_mul_eq_mul_diagonal
-    {ι B R K : Type*} [Fintype ι] [DecidableEq ι] [Semiring B] [Semiring R] [CommSemiring K]
-    {fBR : B →+* R} {fRK : R →+* K} (hfRK : Function.Injective fRK)
-    {U : Matrix ι ι B} {M : Matrix ι ι K} {c : K} (hU : U.map (fRK.comp fBR) = c • M)
-    {W : GeneralLinearGroup ι R} {Y : GeneralLinearGroup ι K} {d : ι → K}
-    (hM : M * Y.val = W.val.map fRK * Matrix.diagonal d) {g : B → B} {y : ι → B} {s : ι → R}
-    (hs : ∀ l : ι,
-      (Y⁻¹.val *ᵥ (fRK ∘ fBR ∘ g ∘ y)) l = fRK (s l) * (Y⁻¹.val *ᵥ (fRK ∘ fBR ∘ y)) l) :
-    (W.val * Matrix.diagonal s * W⁻¹.val) *ᵥ (fBR ∘ (U *ᵥ y)) = fBR ∘ (U *ᵥ (g ∘ y)) := by
-  have hM' : M = W.val.map fRK * Matrix.diagonal d * Y⁻¹.val := by
-    simpa [Matrix.mul_assoc] using congrArg (· * Y⁻¹.val) hM
-  have hrows : Y⁻¹.val *ᵥ (fRK ∘ fBR ∘ g ∘ y) =
-      Matrix.diagonal (fRK ∘ s) *ᵥ (Y⁻¹.val *ᵥ (fRK ∘ fBR ∘ y)) :=
+/-- If `U : Matrix ι ι R` satisfies `U.map fRK * Y = W.map fRK * diag d` with `W ∈ GL_ι(R)`,
+`Y ∈ GL_ι(K)`, and `fRK : R →+* K` injective, and `v v' : ι → R` satisfy that each coordinate
+`(Y⁻¹ *ᵥ (fRK ∘ v')) l` equals `fRK (s l) * (Y⁻¹ *ᵥ (fRK ∘ v)) l`, then
+`(W * diag s * W⁻¹) *ᵥ (U *ᵥ v) = U *ᵥ v'`. -/
+theorem mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal
+    {ι R K : Type*} [Fintype ι] [DecidableEq ι] [Semiring R] [CommSemiring K]
+    {fRK : R →+* K} (hfRK : Function.Injective fRK)
+    {U : Matrix ι ι R} {W : GeneralLinearGroup ι R} {Y : GeneralLinearGroup ι K} {d : ι → K}
+    (hU : U.map fRK * Y.val = W.val.map fRK * Matrix.diagonal d)
+    {v v' s : ι → R}
+    (hs : ∀ l : ι, (Y⁻¹.val *ᵥ (fRK ∘ v')) l = fRK (s l) * (Y⁻¹.val *ᵥ (fRK ∘ v)) l) :
+    (W.val * Matrix.diagonal s * W⁻¹.val) *ᵥ (U *ᵥ v) = U *ᵥ v' := by
+  have hU' : U.map fRK = W.val.map fRK * Matrix.diagonal d * Y⁻¹.val := by
+    simpa [Matrix.mul_assoc] using congrArg (· * Y⁻¹.val) hU
+  have hrows : Y⁻¹.val *ᵥ (fRK ∘ v') = Matrix.diagonal (fRK ∘ s) *ᵥ (Y⁻¹.val *ᵥ (fRK ∘ v)) :=
     funext fun l ↦ by simpa [Matrix.mulVec_diagonal] using hs l
-  have hcomm : Matrix.diagonal (fRK ∘ s) * Matrix.diagonal d =
-      Matrix.diagonal d * Matrix.diagonal (fRK ∘ s) := by
-    rw [Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
-    exact congrArg Matrix.diagonal (funext fun l ↦ mul_comm _ _)
-  have hmap (v : ι → B) : fRK ∘ fBR ∘ (U *ᵥ v) = U.map (fRK.comp fBR) *ᵥ (fRK ∘ fBR ∘ v) :=
-    funext fun i ↦ by
-      simpa [Function.comp_def, RingHom.comp_apply] using (fRK.comp fBR).map_mulVec U v i
-  refine funext fun i ↦ hfRK ?_
-  have h1 : fRK (((W.val * Matrix.diagonal s * W⁻¹.val) *ᵥ (fBR ∘ (U *ᵥ y))) i) =
-      ((W.val.map fRK * Matrix.diagonal (fRK ∘ s) * W⁻¹.val.map fRK) *ᵥ
-        (fRK ∘ fBR ∘ (U *ᵥ y))) i := by
-    simpa [Function.comp_def, Matrix.map_mul, Matrix.diagonal_map (map_zero fRK)] using
-      fRK.map_mulVec (W.val * Matrix.diagonal s * W⁻¹.val) (fBR ∘ (U *ᵥ y)) i
-  rw [h1, hmap y, hU, hM', Matrix.smul_mulVec, Matrix.mulVec_smul]
   have hW : W⁻¹.val.map fRK * W.val.map fRK = 1 := by
     rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one fRK (map_zero fRK) (map_one fRK)]
-  have hstep : (W.val.map fRK * Matrix.diagonal (fRK ∘ s) * W⁻¹.val.map fRK) *ᵥ
-      ((W.val.map fRK * Matrix.diagonal d * Y⁻¹.val) *ᵥ (fRK ∘ fBR ∘ y)) =
-      (W.val.map fRK * Matrix.diagonal d * Y⁻¹.val) *ᵥ (fRK ∘ fBR ∘ g ∘ y) := by
-    rw [Matrix.mulVec_mulVec, Matrix.mul_assoc (W.val.map fRK * Matrix.diagonal (fRK ∘ s)),
-      ← Matrix.mul_assoc (W⁻¹.val.map fRK), ← Matrix.mul_assoc (W⁻¹.val.map fRK), hW,
-      Matrix.one_mul, ← Matrix.mul_assoc (W.val.map fRK * Matrix.diagonal (fRK ∘ s)),
-      Matrix.mul_assoc (W.val.map fRK), hcomm, ← Matrix.mul_assoc,
-      Matrix.mul_assoc (W.val.map fRK * Matrix.diagonal d), ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← hrows, Matrix.mulVec_mulVec,
-      Matrix.mulVec_mulVec]
-  rw [hstep, ← Matrix.smul_mulVec, ← hM', ← hU, ← hmap (g ∘ y)]
-  rfl
+  -- Cancel `W⁻¹ * W` and commute the two diagonal matrices over `K`.
+  have hmat : (W.val.map fRK * Matrix.diagonal (fRK ∘ s) * W⁻¹.val.map fRK) *
+      (W.val.map fRK * Matrix.diagonal d * Y⁻¹.val) =
+      W.val.map fRK * Matrix.diagonal d * (Matrix.diagonal (fRK ∘ s) * Y⁻¹.val) := by
+    calc (W.val.map fRK * Matrix.diagonal (fRK ∘ s) * W⁻¹.val.map fRK) *
+          (W.val.map fRK * Matrix.diagonal d * Y⁻¹.val)
+        = W.val.map fRK * Matrix.diagonal (fRK ∘ s) *
+          ((W⁻¹.val.map fRK * W.val.map fRK) * Matrix.diagonal d * Y⁻¹.val) := by
+            simp only [Matrix.mul_assoc]
+      _ = W.val.map fRK * (Matrix.diagonal (fRK ∘ s) * Matrix.diagonal d) * Y⁻¹.val := by
+            simp only [hW, Matrix.one_mul, Matrix.mul_assoc]
+      _ = W.val.map fRK * Matrix.diagonal d * (Matrix.diagonal (fRK ∘ s) * Y⁻¹.val) := by
+            rw [(Matrix.commute_diagonal (fRK ∘ s) d).eq]
+            simp only [Matrix.mul_assoc]
+  refine funext fun i ↦ hfRK ?_
+  have hlhs : fRK (((W.val * Matrix.diagonal s * W⁻¹.val) *ᵥ (U *ᵥ v)) i) =
+      ((W.val.map fRK * Matrix.diagonal (fRK ∘ s) * W⁻¹.val.map fRK) *ᵥ
+        (U.map fRK *ᵥ (fRK ∘ v))) i := by
+    simp [Function.comp_def, Matrix.map_mul, Matrix.diagonal_map (map_zero fRK), fRK.map_mulVec]
+  have hrhs : fRK ((U *ᵥ v') i) = (U.map fRK *ᵥ (fRK ∘ v')) i :=
+    fRK.map_mulVec U v' i
+  rw [hlhs, hrhs, hU', Matrix.mulVec_mulVec, hmat]
+  simp only [← Matrix.mulVec_mulVec, hrows]
 
-/-- Under the hypotheses of `mulVec_map_comp_eq_of_mul_eq_mul_diagonal`, any common divisor `e : R`
-of the entries of `fBR ∘ (U *ᵥ y)` also divides every entry of `fBR ∘ (U *ᵥ (g ∘ y))`. -/
-theorem dvd_mulVec_comp_of_mul_eq_mul_diagonal
-    {ι B R K : Type*} [Fintype ι] [DecidableEq ι] [Semiring B] [CommSemiring R] [CommSemiring K]
-    {fBR : B →+* R} {fRK : R →+* K} (hfRK : Function.Injective fRK)
-    {U : Matrix ι ι B} {M : Matrix ι ι K} {c : K} (hU : U.map (fRK.comp fBR) = c • M)
-    {W : GeneralLinearGroup ι R} {Y : GeneralLinearGroup ι K} {d : ι → K}
-    (hM : M * Y.val = W.val.map fRK * Matrix.diagonal d) {g : B → B} {y : ι → B} {s : ι → R}
-    (hs : ∀ l : ι,
-      (Y⁻¹.val *ᵥ (fRK ∘ fBR ∘ g ∘ y)) l = fRK (s l) * (Y⁻¹.val *ᵥ (fRK ∘ fBR ∘ y)) l)
-    {e : R} (hy : ∀ l : ι, e ∣ fBR ((U *ᵥ y) l)) (i : ι) :
-    e ∣ fBR ((U *ᵥ (g ∘ y)) i) := by
-  have h := congrFun (mulVec_map_comp_eq_of_mul_eq_mul_diagonal hfRK hU hM hs) i
-  rw [Function.comp_apply] at h
-  exact h ▸ Matrix.dvd_mulVec_apply hy _ i
+/-- Under the hypotheses of `mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal`, any common
+divisor `e : R` of the entries of `U *ᵥ v` also divides every entry of `U *ᵥ v'`. -/
+theorem dvd_mulVec_of_mul_eq_mul_diagonal
+    {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSemiring K]
+    {fRK : R →+* K} (hfRK : Function.Injective fRK)
+    {U : Matrix ι ι R} {W : GeneralLinearGroup ι R} {Y : GeneralLinearGroup ι K} {d : ι → K}
+    (hU : U.map fRK * Y.val = W.val.map fRK * Matrix.diagonal d)
+    {v v' s : ι → R}
+    (hs : ∀ l : ι, (Y⁻¹.val *ᵥ (fRK ∘ v')) l = fRK (s l) * (Y⁻¹.val *ᵥ (fRK ∘ v)) l)
+    {e : R} (hv : ∀ l : ι, e ∣ (U *ᵥ v) l) (i : ι) :
+    e ∣ (U *ᵥ v') i :=
+  congrFun (mul_diagonal_mul_inv_mulVec_of_mul_eq_mul_diagonal hfRK hU hs) i ▸
+    Matrix.dvd_mulVec_apply hv _ i
 
 end DiagonalConjugation
 
