@@ -37,7 +37,8 @@ under the reflections in all the planes containing `u`, and `S² × S¹` with th
 function does not depend on `t`, so for the metric `dt² + g` on the cover `ℝ × S² × S¹` of `X` its
 gradient has no `∂_t` component, and the trajectories through the fibre over `t` are the curves
 `σ ↦ [t, γ σ]` for the gradient trajectories `γ` of `h` on `S² × S¹`. This file works with these
-curves `γ`; the descent of the metric and of the gradient field to `X` is not constructed here. The
+curves `γ`; the descent of the metric and of the gradient field to `X` is the subject of
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.TrajectorySpace`. The
 gradient of `h` for the product metric is the product of the gradients of its two summands
 (`TauCeti.mgradient_sphereCircleHeight`), so `γ` is a pair of gradient trajectories of the two
 summands.
@@ -72,10 +73,11 @@ such a curve
 
 This is the correspondence behind the description of the space `𝓜(C, D)` of unparametrized
 trajectories as the Klein bottle, of dimension `2 - 0 + 1 - 1 = 2`, with both endpoint maps
-`𝓜(C, D) → C` and `𝓜(C, D) → D` its projection to the base circle. That identification is not
-proved here: it also needs the descent of the metric to `X`, so that the curves `[t, γ]` are the
-trajectories on `X`, and the uniqueness of integral curves there, so that distinct trajectories
-meet the slice in distinct points.
+`𝓜(C, D) → C` and `𝓜(C, D) → D` its projection to the base circle. That identification, which
+also needs the descent of the metric to `X`, so that the curves `[t, γ]` are the trajectories on
+`X`, and the uniqueness of integral curves there, so that distinct trajectories meet the slice in
+distinct points, is made in
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.TrajectorySpace`.
 
 The Klein bottle is not orientable, while `X`, `C` and `D` are; its orientation local system is
 that of the negative normal plane bundle of `C`, which has monodromy `-1`
@@ -372,10 +374,9 @@ Klein bottle, which lies over `[t]` (`TauCeti.proj_eq_of_mk_eq_sphereCircleSlice
 the slice lies on such a curve
 (`TauCeti.exists_isMIntegralCurve_neg_mgradient_sphereCircleHeight_sphereCircleSlice`).
 
-Once the metric `dt² + g` descends to `X`, these curves are the trajectories of the induced function
-from `C` to `D`. The identification of the space of unparametrized trajectories from `C` to `D`
-with the Klein bottle would further need that descent and the uniqueness of integral curves on `X`;
-neither is proved here. -/
+For the metric `dt² + g` on `X`, these curves are the trajectories of the induced function from `C`
+to `D` (`TauCeti.sphereCircleTorusFlow_mk`), and the space of unparametrized trajectories from `C`
+to `D` is the Klein bottle (`TauCeti.sphereCircleTrajectoryHomeomorph`). -/
 theorem existsUnique_mk_eq_sphereCircleSlice (hε : 0 < ε) (huv : ⟪v, (u : E)⟫ = 0)
     (hju : ∀ z, ⟪j z, (u : E)⟫ = 0)
     (hγ : IsMIntegralCurve γ (-mgradient ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)))
@@ -418,10 +419,7 @@ theorem exists_isMIntegralCurve_neg_mgradient_sphereCircleHeight_sphereCircleSli
     ∃ γ : ℝ → sphere (0 : E) 1 × sphere (0 : ℂ) 1, γ 0 = (j.unitSphereMap z, -1) ∧
       IsMIntegralCurve γ (-mgradient ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)) ∧
       Tendsto γ atBot (𝓝 (u, -1)) ∧ Tendsto γ atTop (𝓝 (-u, -1)) := by
-  have hf : ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ) 2 (sphereCircleHeight u ε) :=
-    sphereCircleHeight_eq_add u ε ▸ ((contMDiff_sphereHeight u).comp contMDiff_fst).add
-      ((contMDiff_mul_sphereHeight_one ε).comp contMDiff_snd)
-  have hX := contMDiff_neg_mgradient_one hf
+  have hX := contMDiff_neg_mgradient_one (contMDiff_sphereCircleHeight u ε)
   obtain ⟨γ, hγ0, hγ⟩ := (isCompleteVectorField_of_compactSpace hX).exists_isMIntegralCurve hX
     (j.unitSphereMap z, -1)
   refine ⟨γ, hγ0, hγ, (hγ.tendsto_atBot_and_tendsto_atTop_neg_mgradient_sphereCircleHeight_iff
