@@ -27,13 +27,14 @@ finite-time concatenation law (`TauCeti.diracScatteringA_eq_add`,
 * `ρ(∞, z) = (e^{2isz} ρ₂ a₁# / a₁ + ρ(s, z)) / (1 + e^{2isz} ρ₂ b₁# / a₁)`
   (`TauCeti.diracScatteringRhoLimit_eq_add_div`).
 
-All of these are proved only for `Im z > 0`. The expected boundary form, not proved here, is
-obtained at a real point `x` by replacing `a₁#`, `b₁#` with `conj a₁`, `conj b₁`: with
-`u = e^{2isx} conj a₁ / a₁` the last two formulas would read `a(∞) = a₂ a₁ (1 + u ρ₂ conj ρ₁)`
-and `ρ(∞) = (u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)`. Passing to it requires the nontangential boundary
-values of the infinite-time data. The purely algebraic pseudo-hyperbolic identity for `|u| = 1`
-that compares the defects `1 - |ρ|²` in this form is
-`TauCeti.one_sub_norm_sq_add_div_one_add_mul_conj`.
+All of these are proved here for `Im z > 0`. Their boundary form, obtained at a real point `x` by
+replacing `a₁#`, `b₁#` with `conj a₁`, `conj b₁`, is proved for almost every `x` in
+`TauCeti.Analysis.ODE.DiracSystem.Scattering.Concatenation.Boundary`: with
+`u = e^{2isx} conj a₁ / a₁`, `a(∞) = a₂ a₁ (1 + u ρ₂ conj ρ₁)`
+(`TauCeti.ae_diracScatteringABoundary_eq_mul_one_add`) and
+`ρ(∞) = (u ρ₂ + ρ₁) / (1 + u ρ₂ conj ρ₁)` (`TauCeti.ae_diracNonlinearFourierBoundary_eq_add_div`),
+and the boundary defect equals the defect of the tail
+(`TauCeti.ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq`).
 
 The tail potential is again square-integrable on `[0, ∞)`
 (`MeasureTheory.MemLp.comp_add_left_restrict_Ici_of_nonneg`).
@@ -64,12 +65,6 @@ private theorem eq_add_of_tendsto (s : ℝ) {F B A : ℝ → ℂ} {L β α e c d
     ((hA.comp hsub).mul_const d) |>.congr' ?_)
   filter_upwards [h] with t ht
   simp [ht, sub_eq_add_neg]
-
-/-- For `q` square-integrable on `[0, ∞)`, the transmission coefficient of `q` at time `s ≥ 0`
-does not vanish on the closed upper half-plane `Im z ≥ 0`. -/
-theorem diracScatteringA_ne_zero_of_memLp (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s)
-    (hz : 0 ≤ z.im) : diracScatteringA q s z ≠ 0 :=
-  diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs hz
 
 variable (hq : MemLp q 2 (volume.restrict (Ici 0))) (hs : 0 ≤ s) (hz : 0 < z.im)
 include hq hs hz
@@ -112,7 +107,8 @@ theorem diracScatteringALimit_eq_mul_one_add :
       diracScatteringALimit (fun u ↦ q (s + u)) z * diracScatteringA q s z *
         (1 + exp (2 * I * (s * z)) * diracScatteringRhoLimit (fun u ↦ q (s + u)) z *
           conj (diracScatteringB q s (conj z)) / diracScatteringA q s z) := by
-  have ha := diracScatteringA_ne_zero_of_memLp hq hs hz.le
+  have ha :=
+    diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs hz.le
   rw [diracScatteringALimit_eq_add hq hs hz, diracScatteringBLimit_def]
   field_simp
   ring
@@ -128,7 +124,8 @@ theorem diracScatteringRhoLimit_eq_add_div :
           diracScatteringRho q s z) /
         (1 + exp (2 * I * (s * z)) * diracScatteringRhoLimit (fun u ↦ q (s + u)) z *
           conj (diracScatteringB q s (conj z)) / diracScatteringA q s z) := by
-  have ha := diracScatteringA_ne_zero_of_memLp hq hs hz.le
+  have ha :=
+    diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs hz.le
   have hA := diracScatteringALimit_eq_mul_one_add hq hs hz
   have hA₀ := diracScatteringALimit_ne_zero q z
   rw [hA] at hA₀

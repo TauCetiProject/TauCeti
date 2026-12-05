@@ -94,7 +94,8 @@ private theorem tendsto_one_add_mul_conj_div (x : ℝ)
         diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x *
           conj (diracScatteringRho q s x))) := by
   obtain ⟨hA, -, -, hB', he⟩ := tendsto_finite_data hq hs 1 x
-  have hA₀ := diracScatteringA_ne_zero_of_memLp hq hs (z := x) (by simp)
+  have hA₀ := diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs
+    (z := x) (by simp)
   have hA₀' : conj (diracScatteringA q s x) ≠ 0 := (map_ne_zero _).2 hA₀
   convert (tendsto_const_nhds (x := (1 : ℂ))).add (((he.mul hρ₂).mul hB').div hA hA₀) using 2
   rw [diracScatteringRho_def, map_div₀]
@@ -151,7 +152,8 @@ theorem ae_diracNonlinearFourierBoundary_eq_add_div :
     ae_one_add_mul_conj_ne_zero hq hs] with x hρ hρ₂ hD
   have := nontangentialFilter_neBot one_pos x
   obtain ⟨hA, hB, hA', -, he⟩ := tendsto_finite_data hq hs 1 x
-  have hA₀ := diracScatteringA_ne_zero_of_memLp hq hs (z := x) (by simp)
+  have hA₀ := diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs
+    (z := x) (by simp)
   have hden := tendsto_one_add_mul_conj_div hq hs x (hρ₂ 1)
   have hnum := (((he.mul (hρ₂ 1)).mul hA').div hA hA₀).add (hB.div hA hA₀)
   refine tendsto_nhds_unique (hρ 1) ((hnum.div hden hD).congr' ?_) |>.trans ?_
@@ -174,7 +176,8 @@ theorem ae_norm_diracScatteringABoundary_sq_mul_one_sub_eq :
   filter_upwards [ae_diracScatteringABoundary_eq_mul_one_add hq hs,
     ae_diracNonlinearFourierBoundary_eq_add_div hq hs, ae_one_add_mul_conj_ne_zero hq hs]
     with x hfac hρ hD
-  have hA₀ := diracScatteringA_ne_zero_of_memLp hq hs (z := x) (by simp)
+  have hA₀ := diracScatteringA_ne_zero_of_im_nonneg (hq.integrableOn_Icc_of_Ici one_le_two) hs
+    (z := x) (by simp)
   set u := exp (2 * I * (s * x)) * conj (diracScatteringA q s x) / diracScatteringA q s x
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x
   set ρ₁ := diracScatteringRho q s x
