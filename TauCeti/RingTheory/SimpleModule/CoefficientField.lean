@@ -81,8 +81,7 @@ annihilates every element of `S` through the algebra map. -/
 @[simp]
 theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommRing R] [Ring A] [Algebra R A]
     [AddCommGroup S] [Module A S] (r : R) :
-    r ∈ RingHom.ker (centralScalarRingHom R A S) ↔ ∀ s : S, (algebraMap R A r) • s = 0 := by
-  rw [RingHom.mem_ker]
+    centralScalarRingHom R A S r = 0 ↔ ∀ s : S, (algebraMap R A r) • s = 0 := by
   constructor
   · intro h s
     rw [← centralScalarRingHom_apply, h]
@@ -131,6 +130,6 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
   exact ⟨RingHom.ker (centralScalarRingHom R A S), MulEquiv.isField hKfield e.toMulEquiv,
     e.toEquiv.finite_iff.mpr hfinK,
     charP_of_injective_ringHom (f := e.symm.toRingHom) (fun a b h ↦ e.symm.injective h) ℓ,
-    fun r hr s ↦ (mem_ker_centralScalarRingHom_iff R A S r).mp hr s⟩
+    fun r hr s ↦ (mem_ker_centralScalarRingHom_iff R A S r).mp (RingHom.mem_ker.mp hr) s⟩
 
 end TauCeti
