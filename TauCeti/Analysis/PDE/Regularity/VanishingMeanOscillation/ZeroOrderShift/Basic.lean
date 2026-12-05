@@ -181,9 +181,10 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_one_iff_integrable.2
       (hf.integrable one_le_two)).eLpNorm_lt_top)
   -- The weak equation on the ball, tested against `φ`.
-  have hres := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hΩ ha hu hG
-    hf ⟨W1p.ofTestFunctionₗ volume U 2 φ,
+  have hres := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hΩ ha hu
+    (c := 0) (by simp only [sub_zero]; exact hG) hf ⟨W1p.ofTestFunctionₗ volume U 2 φ,
       W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
+  simp only [sub_zero] at hres
   have h1 : ∫ x in (U : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       f x * W1p.value (W1p.ofTestFunctionₗ volume U 2 φ) x =
       ∫ x in B, f x * φ x :=
