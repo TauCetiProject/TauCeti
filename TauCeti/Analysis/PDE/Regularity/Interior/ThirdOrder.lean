@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
+import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.BoundedFactor
@@ -127,24 +128,6 @@ private theorem hasWeakLineDerivOn_sub_inner_sub_mul {V : Opens E} {f Df w : E �
   rw [← hbg] at hsum
   convert (hf.sub hsum).sub hcw using 1
 
-omit [mu.IsAddHaarMeasure] in
-/-- Weak integration by parts on `V` against a test function, with the integrands written as
-products: `∫_V (∂ₑφ) u = -∫_V φ u'`. -/
-private theorem setIntegral_lineDeriv_mul_eq_neg {V : Opens E} {u u' : E → ℝ} {e : E}
-    (h : HasWeakLineDerivOn mu V u u' e) (φ : 𝓓(V, ℝ)) :
-    ∫ x in V, lineDeriv ℝ (φ : E → ℝ) x e * u x ∂mu = -∫ x in V, (φ : E → ℝ) x * u' x ∂mu := by
-  have h' := h.integral_lineDeriv_smul_eq_neg_integral_smul φ
-  rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
-    ← setIntegral_smul_eq_integral_smul] at h'
-  simpa only [smul_eq_mul] using h'
-
-omit [mu.IsAddHaarMeasure] in
-/-- The integrability of the right-hand side of `setIntegral_lineDeriv_mul_eq_neg`. -/
-private theorem integrableOn_mul_of_hasWeakLineDerivOn {V : Opens E} {u u' : E → ℝ} {e : E}
-    (h : HasWeakLineDerivOn mu V u u' e) (φ : 𝓓(V, ℝ)) :
-    IntegrableOn (fun x => (φ : E → ℝ) x * u' x) V mu :=
-  (φ.integrable_smul h.locallyIntegrableOn_deriv).integrableOn
-
 /-- The row `∑ⱼ βᵢⱼ ⟪g, eⱼ⟫` of a locally Lipschitz matrix field applied to `g` has the weak
 derivative `∑ⱼ (βᵢⱼ Gⱼᵢ + ∂ᵢβᵢⱼ ⟪g, eⱼ⟫)` along `eᵢ`, when each coordinate `⟪g, eⱼ⟫` has the weak
 derivative `Gⱼᵢ` along `eᵢ`. -/
@@ -192,11 +175,34 @@ private theorem setIntegral_matrixBilinearForm_gradient_eq_neg {V : Opens E}
       lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ) = ∑ i, (φ : E → ℝ) x * ∑ j, (β i j x * G j i x +
       lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ) := fun x => Finset.mul_sum _ _ _
   rw [integral_finsetSum _ fun i _ => ?_, integral_congr_ae (.of_forall hS),
-    integral_finsetSum _ fun i _ => integrableOn_mul_of_hasWeakLineDerivOn (hh i) φ,
+    integral_finsetSum _ fun i _ => (hh i).integrableOn_mul φ,
     ← Finset.sum_neg_distrib]
-  · exact Finset.sum_congr rfl fun i _ => setIntegral_lineDeriv_mul_eq_neg (hh i) φ
+  · exact Finset.sum_congr rfl fun i _ => (hh i).setIntegral_lineDeriv_mul_eq_neg φ
   · exact (integrable_lineDeriv_smul_of_locallyIntegrableOn (hh i).locallyIntegrableOn φ
       (eb i)).integrableOn
+
+/-- On an open set `V`, a function bounded by `B` and continuous there, times a square integrable
+function `h`, is an element of `L²(V)` of norm at most `B ‖h‖`. -/
+private theorem exists_lp_smul_and_norm_le_of_continuousOn {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {V : Opens X} {β h : X → ℝ}
+    {B : ℝ} (hβ : ContinuousOn β V) (hB : ∀ x ∈ V, |β x| ≤ B) (hh : MemLp h 2 (μ.restrict V)) :
+    ∃ P : Lp ℝ 2 (μ.restrict V), ⇑P =ᵐ[μ.restrict V] (fun x => β x • h x) ∧
+      ‖P‖ ≤ B * (eLpNorm h 2 (μ.restrict V)).toReal :=
+  hh.exists_Lp_ae_eq_smul_and_norm_le (hβ.aestronglyMeasurable V.isOpen.measurableSet)
+    (ae_restrict_of_forall_mem V.isOpen.measurableSet fun x hx =>
+      (Real.norm_eq_abs _).trans_le (hB x hx))
+
+omit [mu.IsAddHaarMeasure] in
+/-- On an open set `V`, the derivative along `e` of a `K`-Lipschitz function, times a square
+integrable function `h`, is an element of `L²(V)` of norm at most `K ‖e‖ ‖h‖`. -/
+private theorem exists_lp_lineDeriv_smul_and_norm_le {V : Opens E} {β h : E → ℝ} {K : ℝ≥0}
+    (hβ : LipschitzOnWith K β V) (e : E) (hh : MemLp h 2 (mu.restrict V)) :
+    ∃ P : Lp ℝ 2 (mu.restrict V), ⇑P =ᵐ[mu.restrict V] (fun x => lineDeriv ℝ β x e • h x) ∧
+      ‖P‖ ≤ K * ‖e‖ * (eLpNorm h 2 (mu.restrict V)).toReal :=
+  hh.exists_Lp_ae_eq_smul_and_norm_le
+    (hβ.memLp_lineDeriv (μ := mu) V.isOpen e).aestronglyMeasurable
+    (ae_restrict_of_forall_mem V.isOpen.measurableSet fun _ hx =>
+      norm_lineDeriv_le_of_lipschitzOn ℝ (V.isOpen.mem_nhds hx) hβ)
 
 omit [mu.IsAddHaarMeasure] in
 /-- **The derivative of the lower-order forcing in `L²`.** On an open set `V`, let `b` and `c` be
@@ -221,29 +227,21 @@ private theorem exists_lp_sub_sum_sub_le {V : Opens E} {e : E} {b g : E → E}
       ‖P‖ ≤ (eLpNorm Df 2 (mu.restrict V)).toReal + ‖e‖ * (Fintype.card ι * β₀ * S +
         (Fintype.card ι * β' + γ) * (eLpNorm g 2 (mu.restrict V)).toReal +
           γ' * (eLpNorm w 2 (mu.restrict V)).toReal) := by
-  have hV := V.isOpen
-  have hVm := hV.measurableSet
   have hgy : ∀ y, (eLpNorm (fun x => ⟪g x, y⟫_ℝ) 2 (mu.restrict V)).toReal ≤
       ‖y‖ * (eLpNorm g 2 (mu.restrict V)).toReal := fun y =>
     hg.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) y
   have hbj : ∀ j, LipschitzOnWith β' (fun x => ⟪b x, eb j⟫_ℝ) V := fun j => by
-    simpa [← NNReal.coe_eq_one, OrthonormalBasis.norm_eq_one] using hb'.inner_const (𝕜 := ℝ) (eb j)
+    simpa only [OrthonormalBasis.nnNorm_eq_one, one_mul] using hb'.inner_const (𝕜 := ℝ) (eb j)
   -- The four kinds of products, each a bounded factor times a square integrable one.
-  choose P₁ hP₁ hP₁n using fun j => (Lp.memLp (G j)).exists_Lp_ae_eq_smul_and_norm_le
-    ((hbj j).continuousOn.aestronglyMeasurable hVm) (ae_restrict_of_forall_mem hVm fun x hx =>
+  choose P₁ hP₁ hP₁n using fun j => exists_lp_smul_and_norm_le_of_continuousOn
+    (hbj j).continuousOn (fun x hx => (Real.norm_eq_abs _).symm.trans_le <|
       (norm_inner_le_norm _ _).trans (by rw [OrthonormalBasis.norm_eq_one, mul_one]; exact hb x hx))
+    (Lp.memLp (G j))
   choose P₂ hP₂ hP₂n using fun j =>
-    (hg.inner_const (𝕜 := ℝ) (eb j)).exists_Lp_ae_eq_smul_and_norm_le
-    ((hbj j).memLp_lineDeriv (μ := mu) hV e).aestronglyMeasurable
-    (ae_restrict_of_forall_mem hVm fun x hx =>
-      norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hbj j))
-  obtain ⟨P₃, hP₃, hP₃n⟩ := (hg.inner_const (𝕜 := ℝ) e).exists_Lp_ae_eq_smul_and_norm_le
-    (hc'.continuousOn.aestronglyMeasurable hVm)
-    (ae_restrict_of_forall_mem hVm fun x hx => (Real.norm_eq_abs _).trans_le (hc x hx))
-  obtain ⟨P₄, hP₄, hP₄n⟩ := hw.exists_Lp_ae_eq_smul_and_norm_le
-    (hc'.memLp_lineDeriv (μ := mu) hV e).aestronglyMeasurable
-    (ae_restrict_of_forall_mem hVm fun x hx =>
-      norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) hc')
+    exists_lp_lineDeriv_smul_and_norm_le (hbj j) e (hg.inner_const (𝕜 := ℝ) (eb j))
+  obtain ⟨P₃, hP₃, hP₃n⟩ := exists_lp_smul_and_norm_le_of_continuousOn hc'.continuousOn hc
+    (hg.inner_const (𝕜 := ℝ) e)
+  obtain ⟨P₄, hP₄, hP₄n⟩ := exists_lp_lineDeriv_smul_and_norm_le hc' e hw
   refine ⟨hDf.toLp Df - ∑ j, (P₁ j + P₂ j) - (P₃ + P₄), ?_, ?_⟩
   · filter_upwards [Lp.coeFn_sub (hDf.toLp Df - ∑ j, (P₁ j + P₂ j)) (P₃ + P₄),
       Lp.coeFn_sub (hDf.toLp Df) (∑ j, (P₁ j + P₂ j)), hDf.coeFn_toLp,
@@ -280,19 +278,14 @@ private theorem exists_lp_sum_sum_le {V : Opens E} {e : E} {g : E → E} {β : �
         ∑ i, ∑ j, (β i j x * G j i x + lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) ∧
       ‖Q‖ ≤ ‖e‖ * (Fintype.card ι ^ 2 * K * S +
         Fintype.card ι ^ 2 * K' * (eLpNorm g 2 (mu.restrict V)).toReal) := by
-  have hV := V.isOpen
-  have hVm := hV.measurableSet
   have hgy : ∀ j, (eLpNorm (fun x => ⟪g x, eb j⟫_ℝ) 2 (mu.restrict V)).toReal ≤
       (eLpNorm g 2 (mu.restrict V)).toReal := fun j => by
-    simpa [OrthonormalBasis.norm_eq_one] using hg.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) (eb j)
-  choose P₅ hP₅ hP₅n using fun i j => (Lp.memLp (G j i)).exists_Lp_ae_eq_smul_and_norm_le
-    ((hβ' i j).continuousOn.aestronglyMeasurable hVm)
-    (ae_restrict_of_forall_mem hVm fun x hx => (Real.norm_eq_abs _).trans_le (hβ i j x hx))
+    simpa only [OrthonormalBasis.norm_eq_one, one_mul] using
+      hg.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) (eb j)
+  choose P₅ hP₅ hP₅n using fun i j =>
+    exists_lp_smul_and_norm_le_of_continuousOn (hβ' i j).continuousOn (hβ i j) (Lp.memLp (G j i))
   choose P₆ hP₆ hP₆n using fun i j =>
-    (hg.inner_const (𝕜 := ℝ) (eb j)).exists_Lp_ae_eq_smul_and_norm_le
-    ((hβ' i j).memLp_lineDeriv (μ := mu) hV (eb i)).aestronglyMeasurable
-    (ae_restrict_of_forall_mem hVm fun x hx =>
-      norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hβ' i j))
+    exists_lp_lineDeriv_smul_and_norm_le (hβ' i j) (eb i) (hg.inner_const (𝕜 := ℝ) (eb j))
   refine ⟨∑ i, ∑ j, (P₅ i j + P₆ i j), ?_, ?_⟩
   · filter_upwards [(Lp.coeFn_finsetSum Finset.univ _).trans (eventuallyEq_sum fun i _ =>
       (Lp.coeFn_finsetSum Finset.univ _).trans (eventuallyEq_sum fun j _ =>
@@ -355,15 +348,14 @@ private theorem exists_lp_forcing_lineDeriv {V : Opens E} {e : E} {b g : E → E
   have hrow := hasWeakLineDerivOn_sum_mul_inner hβl hGd'
   rw [setIntegral_matrixBilinearForm_gradient_eq_neg hβl hGd' φ]
   simp only [mul_comm _ (lineDeriv ℝ (φ : E → ℝ) _ e)]
-  rw [setIntegral_lineDeriv_mul_eq_neg hF φ]
+  rw [hF.setIntegral_lineDeriv_mul_eq_neg φ]
   have hi₂ : IntegrableOn (fun x => (φ : E → ℝ) x * ∑ i, ∑ j, (β i j x * G j (eb i) x +
       lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) V mu := by
     simp only [Finset.mul_sum]
     exact integrable_finsetSum _ fun i _ => by
-      simpa only [Finset.mul_sum, IntegrableOn] using
-        integrableOn_mul_of_hasWeakLineDerivOn (hrow i) φ
+      simpa only [Finset.mul_sum, IntegrableOn] using (hrow i).integrableOn_mul φ
   rw [neg_neg, sub_neg_eq_add,
-    ← integral_add (integrableOn_mul_of_hasWeakLineDerivOn hF φ) hi₂]
+    ← integral_add (hF.integrableOn_mul φ) hi₂]
   refine integral_congr_ae ?_
   filter_upwards [hh] with x hx
   rw [hx, Pi.add_apply]
@@ -722,6 +714,84 @@ private theorem exists_hasWeakLineDerivOn_inner_gradient_restrictL_le [Decidable
   have hlam := ha.pos
   gcongr
 
+/-- **The third derivatives on `B(x₀, r)` from the second derivatives on `B(x₀, 6 r)`.** Fix `M`.
+There is a constant `C₀`, depending only on the dimension and on `M`, with the following property.
+Under the hypotheses of
+`TauCeti.PDE.UniformlyEllipticOn.exists_value_ae_eq_and_norm_iteratedGradient_two_le_ball` on
+`B(x₀, 8 r)`, with `Λ ≤ M λ` and `r K ≤ M λ`, let each coordinate `⟪∇u, eⱼ⟫` have on
+`V = B(x₀, 6 r)` a weak derivative along every `y` of `L²` norm at most `S ‖y‖`. Then `u` agrees on
+`B(x₀, r)` with some `U ∈ H³(B(x₀, r))` with
+
+`‖D³U‖ ≤ n³ C₀ ((‖∇f₁‖ + (n β + n² K) S + (n β' + γ + n² K') ‖∇u‖ + γ' ‖u‖) / λ + ‖∇u‖ / r²)`
+
+in dimension `n`, the norms of `u` and `∇u` being those of `L²(V)`. -/
+private theorem exists_wkp_three_value_ae_eq_and_norm_le_ball [DecidableEq ι] (M : ℝ) :
+    ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ (mu : Measure E) [mu.IsAddHaarMeasure] ⦃Omega : Opens E⦄
+      ⦃a : E → Matrix ι ι ℝ⦄ ⦃b : E → E⦄ ⦃c : E → ℝ⦄ ⦃x₀ : E⦄ ⦃r lam Lam β γ S : ℝ⦄
+      ⦃K K' β' γ' : ℝ≥0⦄ ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄
+      (f₁ : W1p mu ⟨Metric.ball x₀ (8 * r), Metric.isOpen_ball⟩ 2),
+      0 < r → Metric.ball x₀ (8 * r) ⊆ Omega →
+      UniformlyEllipticOn (Metric.ball x₀ (8 * r)) a lam Lam →
+      (∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) (Metric.ball x₀ (8 * r))) →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x)) (Metric.ball x₀ (8 * r)) →
+      (∀ v, LipschitzOnWith (K' * ‖v‖₊)
+        (fun x => matrixBilinearForm (Matrix.of fun i j => fderiv ℝ (fun y => a y i j) x v))
+        (Metric.ball x₀ (8 * r))) →
+      MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
+      (∀ x ∈ Metric.ball x₀ (8 * r), ‖b x‖ ≤ β) → (∀ x ∈ Metric.ball x₀ (8 * r), |c x| ≤ γ) →
+      LipschitzOnWith β' b (Metric.ball x₀ (8 * r)) →
+      LipschitzOnWith γ' c (Metric.ball x₀ (8 * r)) →
+      W1p.value f₁ =ᵐ[mu.restrict (Metric.ball x₀ (8 * r))] f →
+      Lam ≤ M * lam → r * K ≤ M * lam →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      ∀ G : ι → E → Lp ℝ 2 (mu.restrict (Metric.ball x₀ (6 * r))), (∀ j y, ‖G j y‖ ≤ S * ‖y‖) →
+      (∀ j y, HasWeakLineDerivOn mu ⟨Metric.ball x₀ (6 * r), Metric.isOpen_ball⟩
+        (fun x => ⟪W1p.gradient u x, eb j⟫_ℝ) (G j y) y) →
+      ∃ U : Wkp mu ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ 2 3,
+        Wkp.value 3 U =ᵐ[mu.restrict (Metric.ball x₀ r)] W1p.value u ∧
+        ‖Wkp.iteratedGradient 2 U‖ ≤ (Fintype.card ι : ℝ) ^ 3 * (C₀ * ((‖W1p.gradient f₁‖ +
+          ((Fintype.card ι * β + Fintype.card ι ^ 2 * K) * S +
+            (Fintype.card ι * β' + γ + Fintype.card ι ^ 2 * K') *
+              (eLpNorm (W1p.gradient u) 2 (mu.restrict (Metric.ball x₀ (6 * r)))).toReal +
+            γ' * (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (6 * r)))).toReal)) / lam +
+          (eLpNorm (W1p.gradient u) 2 (mu.restrict (Metric.ball x₀ (6 * r)))).toReal / r ^ 2)) := by
+  obtain ⟨C₀, hC₀, hball⟩ := exists_hasWeakLineDerivOn_inner_gradient_restrictL_le (ι := ι) M
+  refine ⟨C₀, hC₀, ?_⟩
+  intro mu _ Omega a b c x₀ r lam Lam β γ S K K' β' γ' f u f₁ hr hΩ ha ha₁ hK hK' hb hc hβ hγ hb'
+    hc' hf₁ hMΛ hMK hu G hG hGd
+  set V : Opens E := ⟨Metric.ball x₀ (6 * r), Metric.isOpen_ball⟩
+  have hVB : closure (V : Set E) ⊆ Metric.ball x₀ (8 * r) := by
+    simp only [V, Opens.coe_mk, closure_ball _ (by positivity : 6 * r ≠ 0)]
+    exact Metric.closedBall_subset_ball (by linarith)
+  have hVΩ : (V : Set E) ⊆ Omega := (subset_closure.trans hVB).trans hΩ
+  have h4V : Metric.ball x₀ (4 * r) ⊆ (V : Set E) := Metric.ball_subset_ball (by linarith)
+  have hB₁V : (⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ : Opens E) ≤ V :=
+    SetLike.coe_subset_coe.mp (Metric.ball_subset_ball (by linarith))
+  -- For each direction `eₗ`, the derivative `dₗ = ∂ₗu` solves an equation on `V` with forcing `hₗ`.
+  choose d h hd heq hn using fun l => exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le
+    f₁ (V := V) (SetLike.coe_subset_coe.mp hΩ) (by
+      simpa only [V, Opens.coe_mk, closure_ball _ (by positivity : 6 * r ≠ 0)] using
+        isCompact_closedBall x₀ (6 * r)) hVB ha ha₁ hK hK' hb hc
+    ((norm_nonneg _).trans (hβ x₀ (Metric.mem_ball_self (by positivity))))
+    ((abs_nonneg _).trans (hγ x₀ (Metric.mem_ball_self (by positivity)))) hβ hγ hb' hc' hf₁ hu
+    hG hGd (eb l)
+  -- The norms of `∇u` and `u` on `V`, and the bound `H` on the forcings `hₗ`.
+  set Γ := (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal
+  set U₆ := (eLpNorm (W1p.value u) 2 (mu.restrict V)).toReal
+  set H := ‖W1p.gradient f₁‖ + ((Fintype.card ι * β + Fintype.card ι ^ 2 * K) * S +
+    (Fintype.card ι * β' + γ + Fintype.card ι ^ 2 * K') * Γ + γ' * U₆)
+  -- The interior `H²` estimate for `dₗ` on `B(x₀, r)`, from `B(x₀, 4 r) ⊆ V`, then assemble.
+  have hsecd := fun l => hball mu (H := H) (Γ := Γ) hB₁V hr h4V
+    (ha.mono_set (h4V.trans (subset_closure.trans hVB)))
+    (hK.mono (h4V.trans (subset_closure.trans hVB))) hMΛ hMK (heq l)
+    ((Lp.toReal_eLpNorm_restrict_mono (h l) h4V le_rfl).trans
+      (by rw [← Lp.norm_def]; simpa only [OrthonormalBasis.norm_eq_one, one_mul, H] using hn l))
+    ((Lp.toReal_eLpNorm_restrict_mono _ h4V le_rfl).trans
+      ((W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn hVΩ (hd l)).trans_eq
+        (by rw [OrthonormalBasis.norm_eq_one, one_mul])))
+  exact exists_wkp_three_value_ae_eq_and_norm_le hB₁V (SetLike.coe_subset_coe.mp hVΩ) u d hd hsecd
+
 /-- **The interior `H³` estimate on balls** (Evans, §6.3.1, Theorem 2, and Gilbarg–Trudinger,
 Theorem 8.10, at `k = 1`). Fix `M`. There is a constant `C`, depending only on the dimension `n` and
 on `M`, with the following property. On `B = B(x₀, 8 r) ⊆ Ω` let `a` be uniformly elliptic with
@@ -775,66 +845,29 @@ theorem UniformlyEllipticOn.exists_value_ae_eq_and_norm_iteratedGradient_two_le_
   set M₀ := max M 0
   obtain ⟨C₁, C₂, hC₁, hC₂, hsetup⟩ :=
     exists_hasWeakLineDerivOn_inner_gradient_and_toReal_eLpNorm_gradient_le (ι := ι) M₀
-  obtain ⟨C₀, hC₀, hball⟩ := exists_hasWeakLineDerivOn_inner_gradient_restrictL_le (ι := ι) M₀
+  obtain ⟨C₀, hC₀, hthird⟩ := exists_wkp_three_value_ae_eq_and_norm_le_ball (ι := ι) M₀
   set n : ℝ := (Fintype.card ι : ℝ)
   refine ⟨n ^ 3 * C₀ * (1 + (n + n ^ 2) * M₀ * C₁ + 2 * ((n + 1 + n ^ 2) * M₀ + 1) * C₂ + M₀),
     by positivity, ?_⟩
   intro mu _ Omega a b c x₀ r lam Lam β γ K K' β' γ' f u f₁ hr hΩ ha ha₁ hK hK' hb hc hβ hγ hb'
     hc' hf₁ hMΛ hMβ hMK hMγ hMK' hMβ' hMγ' hu
   have hMl : M * lam ≤ M₀ * lam := mul_le_mul_of_nonneg_right (le_max_left _ _) ha.pos.le
-  set V : Opens E := ⟨Metric.ball x₀ (6 * r), Metric.isOpen_ball⟩
-  have hVB : closure (V : Set E) ⊆ Metric.ball x₀ (8 * r) := by
-    simp only [V, Opens.coe_mk, closure_ball _ (by positivity : 6 * r ≠ 0)]
-    exact Metric.closedBall_subset_ball (by linarith)
-  have hVΩ : (V : Set E) ⊆ Omega := (subset_closure.trans hVB).trans hΩ
-  have h4V : Metric.ball x₀ (4 * r) ⊆ (V : Set E) := Metric.ball_subset_ball (by linarith)
-  have hB₁V : (⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ : Opens E) ≤ V :=
-    SetLike.coe_subset_coe.mp (Metric.ball_subset_ball (by linarith))
-  -- The second derivatives and the gradient of `u` on `V = B(x₀, 6 r)`.
+  -- The second derivatives and the gradient of `u` on `B(x₀, 6 r)`, then the third derivatives of
+  -- `u` on `B(x₀, r)`.
   obtain ⟨⟨G, hG, hGd⟩, hΓ⟩ := hsetup mu hr hΩ ha ha₁ hK hb hc hβ hγ (hMΛ.trans hMl)
     (hMβ.trans hMl) (hMK.trans hMl) (hMγ.trans hMl) hu
-  -- For each direction `eₗ`, the derivative `dₗ = ∂ₗu` solves an equation on `V` with forcing `hₗ`.
-  choose d h hd heq hn using fun l => exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le
-    f₁ (V := V) (SetLike.coe_subset_coe.mp hΩ) (by
-      simpa only [V, Opens.coe_mk, closure_ball _ (by positivity : 6 * r ≠ 0)] using
-        isCompact_closedBall x₀ (6 * r)) hVB ha ha₁ hK hK' hb hc
-    ((norm_nonneg _).trans (hβ x₀ (Metric.mem_ball_self (by positivity))))
-    ((abs_nonneg _).trans (hγ x₀ (Metric.mem_ball_self (by positivity)))) hβ hγ hb' hc' hf₁ hu
-    hG hGd (eb l)
-  -- The norms of `f` and `u` on `B(x₀, 8 r)`, of `u` and `∇u` on `V`, the bound `S` on the second
-  -- derivatives of `u` and the bound `H` on the forcings `hₗ`.
-  set Γ := (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal
-  set F := (eLpNorm f 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal
-  set U₈ := (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal
-  set U₆ := (eLpNorm (W1p.value u) 2 (mu.restrict V)).toReal
-  set S := C₁ * (F / lam + U₈ / (2 * r) ^ 2)
-  replace hΓ : Γ ≤ C₂ * (2 * r * F / lam + U₈ / (2 * r)) := hΓ
-  have hU₆U : U₆ ≤ U₈ :=
-    Lp.toReal_eLpNorm_restrict_mono (W1p.value u) (subset_closure.trans hVB) hΩ
-  set H := ‖W1p.gradient f₁‖ + ((n * β + n ^ 2 * K) * S + (n * β' + γ + n ^ 2 * K') * Γ + γ' * U₆)
-  -- The interior `H²` estimate for `dₗ` on `B(x₀, r)`, from `B(x₀, 4 r) ⊆ V`, then assemble.
-  have hsecd := fun l => hball mu (H := H) (Γ := Γ) hB₁V hr h4V
-    (ha.mono_set (h4V.trans (subset_closure.trans hVB)))
-    (hK.mono (h4V.trans (subset_closure.trans hVB)))
-    (hMΛ.trans hMl) (hMK.trans hMl) (heq l)
-    ((Lp.toReal_eLpNorm_restrict_mono (h l) h4V le_rfl).trans
-      (by rw [← Lp.norm_def]; simpa only [OrthonormalBasis.norm_eq_one, one_mul, H, n] using hn l))
-    ((Lp.toReal_eLpNorm_restrict_mono _ h4V le_rfl).trans
-      ((W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn hVΩ (hd l)).trans_eq
-        (by rw [OrthonormalBasis.norm_eq_one, one_mul])))
-  obtain ⟨U, hUv, hUn⟩ := exists_wkp_three_value_ae_eq_and_norm_le hB₁V
-    (SetLike.coe_subset_coe.mp hVΩ) u d hd (A := C₀ * (H / lam + Γ / r ^ 2)) hsecd
-  -- `hUn` with the definition of `H` unfolded, as the arithmetic lemma expects it.
-  have hN : ‖Wkp.iteratedGradient 2 U‖ ≤ n ^ 3 * (C₀ * ((‖W1p.gradient f₁‖ +
-      ((n * β + n ^ 2 * K) * S + (n * β' + γ + n ^ 2 * K') * Γ + γ' * U₆)) / lam + Γ / r ^ 2)) :=
-    hUn
+  obtain ⟨U, hUv, hUn⟩ := hthird mu f₁ hr hΩ ha ha₁ hK hK' hb hc hβ hγ hb' hc' hf₁
+    (hMΛ.trans hMl) (hMK.trans hMl) hu G hG hGd
+  have hU₆U : (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (6 * r)))).toReal ≤
+      (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal :=
+    Lp.toReal_eLpNorm_restrict_mono (W1p.value u) (Metric.ball_subset_ball (by linarith)) hΩ
   refine ⟨U, hUv, ?_⟩
   exact le_mul_add_div_add_div_of_le (hn := by positivity) (hM := le_max_right _ _) (hC₀ := hC₀)
     (hC₁ := hC₁) (hC₂ := hC₂) (hlam := ha.pos) (hr := hr) (hA := norm_nonneg _)
     (hF := ENNReal.toReal_nonneg) (hU := ENNReal.toReal_nonneg) (hU₆ := ENNReal.toReal_nonneg)
     (hU₆U := hU₆U) (hΓ0 := ENNReal.toReal_nonneg) (hS := rfl) (hΓ := hΓ) (hMβ := hMβ.trans hMl)
     (hMK := hMK.trans hMl) (hMγ := hMγ.trans hMl) (hMK' := hMK'.trans hMl)
-    (hMβ' := hMβ'.trans hMl) (hMγ' := hMγ'.trans hMl) (hN := hN)
+    (hMβ' := hMβ'.trans hMl) (hMγ' := hMγ'.trans hMl) (hN := hUn)
 
 end PDE
 
