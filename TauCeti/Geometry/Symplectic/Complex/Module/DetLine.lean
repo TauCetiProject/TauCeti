@@ -111,6 +111,15 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff (hF : IsComplexLinearMap
       hF.toComplexLinearMap.IsComplexPositiveDetLine z :=
   Iff.rfl
 
+/-- Complex positivity in the determinant line of `F` depends only on the almost complex
+structures, not on the proof that `F` intertwines them. -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_congr {J₁ J₂ : AlmostComplexStructure V}
+    {J₁' J₂' : AlmostComplexStructure W} (h₁ : IsComplexLinearMap J₁ J₁' F)
+    (h₂ : IsComplexLinearMap J₂ J₂' F) (hJ : J₁ = J₂) (hJ' : J₁' = J₂') {z : F.detLine} :
+    h₁.IsComplexPositiveDetLine z ↔ h₂.IsComplexPositiveDetLine z := by
+  subst hJ hJ'
+  rfl
+
 /-- A positive multiple of a complex positive element of the determinant line of `F` is complex
 positive. -/
 theorem IsComplexLinearMap.IsComplexPositiveDetLine.smul {hF : IsComplexLinearMap J J' F}

@@ -40,10 +40,12 @@ file computes the sign between them.
 
 ## Main results
 
-* `TauCeti.IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap`: `A` intertwines the
-  involutions `J K` and `J' K'`.
 * `TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute`: the complex
   orientations of `det A` for `(J, J')` and for `(K, K')` differ by `(-1) ^ (k₊ + c₊)`.
+
+The algebra of the involutions, that `J K` is an involution commuting with `J` and `K` on whose
+eigenspaces `K = ±J`, and that `A` intertwines `J K` and `J' K'`, is in
+`TauCeti.Geometry.Symplectic.AlmostComplex`.
 
 ## References
 
@@ -64,76 +66,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
   [NormedSpace ℝ F] {J K : AlmostComplexStructure E} {J' K' : AlmostComplexStructure F}
   {σE : E →L[ℝ] E} {σF : F →L[ℝ] F}
 
-/-! ### The involution of two commuting almost complex structures -/
-
-section Involution
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] {J K : AlmostComplexStructure V}
-  {σ : V →ₗ[ℝ] V}
-
-/-- The composite `σ = J K` of commuting almost complex structures commutes with `J`. -/
-private theorem apply_left_comm (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x))
-    (x : V) : σ (J x) = J (σ x) := by
-  rw [hσ, hσ, ← hJK]
-
-/-- The composite `σ = J K` of commuting almost complex structures commutes with `K`. -/
-private theorem apply_right_comm (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x))
-    (x : V) : σ (K x) = K (σ x) := by
-  rw [hσ, hσ, hJK (K x)]
-
-/-- The composite `σ = J K` of commuting almost complex structures is an involution. -/
-private theorem involutive (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x)) :
-    Function.Involutive σ := fun x ↦ by
-  rw [hσ, hσ, ← hJK (K x), K.apply_apply, map_neg, map_neg, J.apply_apply, neg_neg]
-
-/-- On the `-1`-eigenspace of `σ = J K`, the almost complex structure `K` is `J`. -/
-private theorem restrictEigenspace_neg_one (hJK : ∀ x, J (K x) = K (J x))
-    (hσ : ∀ x, σ x = J (K x)) :
-    K.restrictEigenspace (apply_right_comm hJK hσ) (-1) =
-      J.restrictEigenspace (apply_left_comm hJK hσ) (-1) := by
-  ext x
-  have hx : J (K x) = -x := by
-    rw [← hσ, mem_eigenspace_iff.1 x.property, neg_one_smul]
-  have h := congrArg J hx
-  rw [J.apply_apply, map_neg, neg_inj] at h
-  simpa using h
-
-/-- On the `1`-eigenspace of `σ = J K`, the almost complex structure `K` is `-J`. -/
-private theorem restrictEigenspace_one (hJK : ∀ x, J (K x) = K (J x))
-    (hσ : ∀ x, σ x = J (K x)) :
-    K.restrictEigenspace (apply_right_comm hJK hσ) 1 =
-      -J.restrictEigenspace (apply_left_comm hJK hσ) 1 := by
-  ext x
-  have hx : J (K x) = x := by
-    rw [← hσ, mem_eigenspace_iff.1 x.property, one_smul]
-  have h := congrArg J hx
-  rw [J.apply_apply, neg_eq_iff_eq_neg] at h
-  simpa using h
-
-end Involution
-
-/-- Complex positivity in the determinant line of `F` depends only on the almost complex
-structures, not on the proof that `F` intertwines them. -/
-private theorem isComplexPositiveDetLine_congr {V W : Type*} [AddCommGroup V] [Module ℝ V]
-    [AddCommGroup W] [Module ℝ W] {J₁ J₂ : AlmostComplexStructure V}
-    {J₁' J₂' : AlmostComplexStructure W} {G : V →ₗ[ℝ] W} (h₁ : IsComplexLinearMap J₁ J₁' G)
-    (h₂ : IsComplexLinearMap J₂ J₂' G) (hJ : J₁ = J₂) (hJ' : J₁' = J₂') {z : G.detLine} :
-    h₁.IsComplexPositiveDetLine z ↔ h₂.IsComplexPositiveDetLine z := by
-  subst hJ hJ'
-  rfl
-
-/-- An operator `A` complex linear for the almost complex structures `J`, `J'` and for `K`, `K'`
-intertwines the composites `σE = J K` and `σF = J' K'`. -/
-theorem IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap {A : E →L[ℝ] F}
-    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAK : IsComplexLinearMap K K' (A : E →ₗ[ℝ] F))
-    (hσE : ∀ x, σE x = J (K x)) (hσF : ∀ y, σF y = J' (K' y)) : A.comp σE = σF.comp A := by
-  ext x
-  rw [comp_apply, comp_apply, hσE, hσF]
-  have hJ := (isComplexLinearMap_iff_apply _ _ _).1 hA (K x)
-  have hK := (isComplexLinearMap_iff_apply _ _ _).1 hAK x
-  simp only [ContinuousLinearMap.coe_coe] at hJ hK
-  rw [hJ, hK]
-
 /-- **The complex orientations of two commuting complex structures.** Let `A` be a Fredholm
 operator complex linear for the almost complex structures `J`, `J'` and for `K`, `K'`, where `J`
 commutes with `K` and `J'` with `K'`. It intertwines `σE = J K` and `σF = J' K'`
@@ -149,19 +81,20 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute 
     (hσE : ∀ x, σE x = J (K x)) (hσF : ∀ y, σF y = J' (K' y)) {z : (A : E →ₗ[ℝ] F).detLine}
     (hz : hA.IsComplexPositiveDetLine z) :
     hAK.IsComplexPositiveDetLine ((-1 : ℝ) ^
-      (finrank ℝ (A.restrictEigenspace
-          (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF) 1).ker / 2 +
-        finrank ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (A.restrictEigenspace
-          (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF) 1).range) / 2) • z) := by
-  set hAσ := hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF
+      (finrank ℝ (A.restrictEigenspace (coe_injective
+          (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)) 1).ker / 2 +
+        finrank ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (A.restrictEigenspace (coe_injective
+          (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)) 1).range) / 2) • z) := by
+  have hAσ : A.comp σE = σF.comp A :=
+    coe_injective (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)
   have hσE' (x : E) : (σE : E →ₗ[ℝ] E) x = J (K x) := hσE x
   have hσF' (y : F) : (σF : F →ₗ[ℝ] F) y = J' (K' y) := hσF y
-  have hJE := apply_left_comm hJK hσE'
-  have hKE := apply_right_comm hJK hσE'
-  have hJF := apply_left_comm hJK' hσF'
-  have hKF := apply_right_comm hJK' hσF'
-  have hσEi : Function.Involutive σE := involutive hJK hσE'
-  have hσFi : Function.Involutive σF := involutive hJK' hσF'
+  have hJE := AlmostComplexStructure.apply_left_comm_of_commute hJK hσE'
+  have hKE := AlmostComplexStructure.apply_right_comm_of_commute hJK hσE'
+  have hJF := AlmostComplexStructure.apply_left_comm_of_commute hJK' hσF'
+  have hKF := AlmostComplexStructure.apply_right_comm_of_commute hJK' hσF'
+  have hσEi : Function.Involutive σE := AlmostComplexStructure.involutive_of_commute hJK hσE'
+  have hσFi : Function.Involutive σF := AlmostComplexStructure.involutive_of_commute hJK' hσF'
   obtain ⟨_, _⟩ := And.intro hAF.finite_ker hAF.finite_coker
   obtain ⟨_, _, _, _⟩ := hAF.finiteDimensional_restrictEigenspace hσEi hσFi hAσ
   -- Complex positive elements of `det A₊` and `det A₋` for `J` and `J'`, and their product in
@@ -173,12 +106,16 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute 
   obtain ⟨c, hc, rfl⟩ := hw.exists_pos_smul_eq hz
   -- On the `1`-eigenspaces `K = -J` and `K' = -J'`, so `zp` changes by the sign of the identity
   -- viewed as a conjugate-linear map.
-  have hzpK := (isComplexPositiveDetLine_congr _ (hAK.restrictEigenspace hKE hKF hAσ 1)
-    (restrictEigenspace_one hJK hσE').symm (restrictEigenspace_one hJK' hσF').symm).1
+  have hzpK := (IsComplexLinearMap.isComplexPositiveDetLine_congr _
+    (hAK.restrictEigenspace hKE hKF hAσ 1)
+    (AlmostComplexStructure.restrictEigenspace_one_eq_neg_of_commute hJK hσE').symm
+    (AlmostComplexStructure.restrictEigenspace_one_eq_neg_of_commute hJK' hσF').symm).1
     hzp.neg_one_pow_smul_neg_neg
   -- On the `-1`-eigenspaces `K = J` and `K' = J'`, so `zm` is unchanged.
-  have hzmK := (isComplexPositiveDetLine_congr _ (hAK.restrictEigenspace hKE hKF hAσ (-1))
-    (restrictEigenspace_neg_one hJK hσE').symm (restrictEigenspace_neg_one hJK' hσF').symm).1 hzm
+  have hzmK := (IsComplexLinearMap.isComplexPositiveDetLine_congr _
+    (hAK.restrictEigenspace hKE hKF hAσ (-1))
+    (AlmostComplexStructure.restrictEigenspace_neg_one_eq_of_commute hJK hσE').symm
+    (AlmostComplexStructure.restrictEigenspace_neg_one_eq_of_commute hJK' hσF').symm).1 hzm
   have hK := hAK.isComplexPositiveDetLine_detLineEigenspaceEquiv_symm_tmul hσEi hσFi hKE hKF hAσ
     hzpK hzmK
   rw [← TensorProduct.smul_tmul', map_smul] at hK
