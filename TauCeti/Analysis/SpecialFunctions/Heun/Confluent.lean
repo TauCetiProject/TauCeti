@@ -271,33 +271,42 @@ private theorem exists_frobDefect_eq :
 
 /-! ### Convergence -/
 
+/-- A point of the open unit disc is not `1`. -/
+private theorem sub_one_ne_zero_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : z - 1 ≠ 0 :=
+  sub_ne_zero.2 fun h ↦ by simp [h] at hz
+
+/-- A sequence `a, b, c, c, …` has power series sum `a + b z + c z² / (1 - z)` on the unit
+disc. -/
+private theorem hasSum_mul_pow_of_eq_add_two {u : ℕ → ℂ} {c z : ℂ} (hz : ‖z‖ < 1)
+    (hu : ∀ n, u (n + 2) = c) :
+    HasSum (fun s ↦ u s * z ^ s) (u 0 + u 1 * z + c * z ^ 2 / (1 - z)) := by
+  rw [← hasSum_nat_add_iff' 2]
+  convert (hasSum_geometric_of_norm_lt_one hz).mul_left (c * z ^ 2) using 1
+  · funext n
+    rw [hu, pow_add]
+    ring
+  · simp only [sum_range_succ, sum_range_zero]
+    ring
+
 /-- `z f(z) = γ + δ z/(z - 1) + ε z = γ + (ε - δ) z - δ z² - δ z³ - ⋯` on the unit disc. -/
 private theorem hasSum_frobF {z : ℂ} (hz : ‖z‖ < 1) (hz0 : z ≠ 0) :
     HasSum (fun s ↦ frobF ε γ δ s * z ^ s) (z * (γ / z + δ / (z - 1) + ε)) := by
-  have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [h] at hz
+  have hz1 := sub_one_ne_zero_of_norm_lt_one hz
   have hz1' : 1 - z ≠ 0 := fun h ↦ hz1 (by linear_combination -h)
-  rw [← hasSum_nat_add_iff' 2]
-  convert (hasSum_geometric_of_norm_lt_one hz).mul_left (-δ * z ^ 2) using 1
-  · funext n
-    simp only [frobF, pow_add]
-    ring
-  · simp only [sum_range_succ, sum_range_zero, frobF]
-    field_simp
-    ring
+  convert hasSum_mul_pow_of_eq_add_two hz (u := frobF ε γ δ) (c := -δ) fun _ ↦ rfl using 1
+  simp only [frobF]
+  field_simp
+  ring
 
 /-- `z² g(z) = z(αz - q)/(z - 1) = q z + (q - α) z² + (q - α) z³ + ⋯` on the unit disc. -/
 private theorem hasSum_frobG {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun s ↦ frobG α q s * z ^ s) (z ^ 2 * ((α * z - q) / (z * (z - 1)))) := by
-  have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [h] at hz
+  have hz1 := sub_one_ne_zero_of_norm_lt_one hz
   have hz1' : 1 - z ≠ 0 := fun h ↦ hz1 (by linear_combination -h)
-  rw [← hasSum_nat_add_iff' 2]
-  convert (hasSum_geometric_of_norm_lt_one hz).mul_left ((q - α) * z ^ 2) using 1
-  · funext n
-    simp only [frobG, pow_add]
-    ring
-  · simp only [sum_range_succ, sum_range_zero, frobG]
-    field_simp
-    ring
+  convert hasSum_mul_pow_of_eq_add_two hz (u := frobG α q) (c := q - α) fun _ ↦ rfl using 1
+  simp only [frobG]
+  field_simp
+  ring
 
 /-- The series of the local solution has radius of convergence at least `1`, for all
 parameters. -/
@@ -364,7 +373,7 @@ private theorem confluentHeunLocal_ode_of_mem_slitPlane (hγ : ∀ n : ℕ, γ �
     (by funext z; simp [confluentHeunLocal_def])
   have h := hode z (by simpa using hz) (by simpa using hz1)
   have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  have hz1' : z - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by simp [h] at hz1
+  have hz1' := sub_one_ne_zero_of_norm_lt_one hz1
   field_simp at h
   linear_combination h
 
@@ -407,9 +416,7 @@ theorem isConfluentHeunSolutionOn_confluentHeunLocal (hγ : ∀ n : ℕ, γ ≠ 
     |>.differentiableWithinAt, fun z hz ↦ ?_⟩
   have h := confluentHeunLocal_ode (ε := ε) (α := α) (q := q) (δ := δ) hγ hz.1
   have hz0 : z ≠ 0 := hz.2
-  have hz1 : z - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by
-    have := mem_ball_zero_iff.mp hz.1
-    simp [h] at this
+  have hz1 := sub_one_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp hz.1)
   field_simp
   linear_combination h
 
