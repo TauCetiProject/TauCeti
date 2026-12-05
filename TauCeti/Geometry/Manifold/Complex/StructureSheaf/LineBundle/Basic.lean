@@ -64,6 +64,10 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
   `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
   set covered by the family.
+* `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`: over a base without isolated points,
+  sections over an open set that agree off one point are equal.
+* `Bundle.Trivialization.sectionEval_surjective`: in a holomorphic frame, sections over an open
+  set in the frame domain take every value in each fibre.
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
   `TauCeti.holomorphicSectionSheaf.comp_hom_app_apply`: finite sums and composites of morphisms of
   sheaves of holomorphic sections act pointwise on values.
@@ -83,7 +87,7 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 public noncomputable section
 
 open Bundle CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 universe u v
 
@@ -234,6 +238,35 @@ theorem ext {U : (Opens (TopCat.of X))ᵒᵖ} {s t : (holomorphicSectionSheaf I 
 theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionSheaf I F V).obj.obj U) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
+
+/-- Over a base without isolated points, two sections of the sheaf over an open set that agree
+off a point are equal. -/
+theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
+    {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
+    (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by
+  refine ext fun z ↦ ?_
+  by_cases hzx : (z : X) = x
+  · have hz := mem_baseSet_trivializationAt F V (z : X)
+    have hcont (u : (holomorphicSectionSheaf I F V).obj.obj U) :
+        ContinuousAt (fun y ↦
+          (trivializationAt F V z ⟨y, extendSectionByZero (toFun I F V u) y⟩).2) z :=
+      ((contMDiffAt_section_iff (z : X)).1
+        ((contMDiff_mk_iff_extendSection _).1 (contMDiff u) z)).continuousAt
+    have heq : (fun y ↦ (trivializationAt F V z ⟨y, extendSectionByZero (toFun I F V s) y⟩).2)
+        =ᶠ[𝓝[≠] (z : X)]
+          fun y ↦ (trivializationAt F V z ⟨y, extendSectionByZero (toFun I F V t) y⟩).2 := by
+      filter_upwards [nhdsWithin_le_nhds ((unop U).isOpen.mem_nhds z.property),
+        self_mem_nhdsWithin] with y hyU hy
+      rw [extendSectionByZero_of_mem _ hyU, extendSectionByZero_of_mem _ hyU]
+      exact congrArg (fun v ↦ (trivializationAt F V z ⟨y, v⟩).2)
+        (h ⟨y, hyU⟩ fun hyx ↦ hy (hyx.trans hzx.symm))
+    have key := tendsto_nhds_unique
+      (((hcont s).tendsto.mono_left nhdsWithin_le_nhds).congr' heq)
+      ((hcont t).tendsto.mono_left nhdsWithin_le_nhds)
+    simp only [extendSectionByZero_apply_coe] at key
+    rw [← (trivializationAt F V z).symm_apply_apply_mk hz (s z), key,
+      (trivializationAt F V z).symm_apply_apply_mk hz]
+  · exact h z hzx
 
 /-- A section of `V` over `U` whose bundled map is complex analytic, as a section of the sheaf. -/
 def ofContMDiff {U : Opens X} (s : (x : U) → V x)
@@ -405,6 +438,25 @@ theorem _root_.Bundle.Trivialization.holomorphicSectionLinearEquiv_restrict
     Trivialization.holomorphicSectionLinearEquiv_apply, map_apply]
 
 end LocalCoordinates
+
+/-- In a holomorphic frame, sections over any open in the frame domain take every value in
+each fibre. -/
+theorem _root_.Bundle.Trivialization.sectionEval_surjective [ContMDiffVectorBundle ω F V I]
+    (τ : Trivialization F (π F V)) [MemTrivializationAtlas τ] {U : Opens X}
+    (hU : (U : Set X) ⊆ τ.baseSet) (p : X) (hp : p ∈ U) :
+    Function.Surjective (sectionEval I F V U p hp) := by
+  intro v
+  let c := (τ ⟨p, v⟩).2
+  refine ⟨ofContMDiff (fun y ↦ τ.symm y c) ?_, ?_⟩
+  · intro y
+    rw [contMDiffAt_mk_subtype_iff _ (fun z ↦ τ.symm z c) (fun _ ↦ rfl)]
+    rw [τ.contMDiffAt_section_iff (hU y.property)]
+    refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
+    filter_upwards [τ.open_baseSet.mem_nhds (hU y.property)] with z hz
+    have hh := congrArg Prod.snd (τ.apply_mk_symm hz c)
+    exact hh
+  · erw [sectionEval_apply, ofContMDiff_apply]
+    exact τ.symm_apply_apply_mk (hU hp) v
 
 variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
   {V₁ : X → Type v} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)]

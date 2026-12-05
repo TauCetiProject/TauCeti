@@ -104,26 +104,6 @@ theorem evaluationToSkyscraper_app_eq_zero_iff (U : Opens X)
         (U := op U) (A := ModuleCat.of ℂ (V p)) hp).isZero
     exact iff_of_true (Subsingleton.elim _ _) (fun h ↦ (hp h).elim)
 
-variable {I F V} in
-/-- In a holomorphic frame, sections over any open in the frame domain take every value in
-each fibre. -/
-theorem _root_.Bundle.Trivialization.sectionEval_surjective [ContMDiffVectorBundle ω F V I]
-    (τ : Trivialization F (π F V)) [MemTrivializationAtlas τ] {U : Opens X}
-    (hU : (U : Set X) ⊆ τ.baseSet) (p : X) (hp : p ∈ U) :
-    Function.Surjective (sectionEval I F V U p hp) := by
-  intro v
-  let c := (τ ⟨p, v⟩).2
-  refine ⟨ofContMDiff (fun y ↦ τ.symm y c) ?_, ?_⟩
-  · intro y
-    rw [contMDiffAt_mk_subtype_iff _ (fun z ↦ τ.symm z c) (fun _ ↦ rfl)]
-    rw [τ.contMDiffAt_section_iff (hU y.property)]
-    refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
-    filter_upwards [τ.open_baseSet.mem_nhds (hU y.property)] with z hz
-    have hh := congrArg Prod.snd (τ.apply_mk_symm hz c)
-    exact hh
-  · erw [sectionEval_apply, ofContMDiff_apply]
-    exact τ.symm_apply_apply_mk (hU hp) v
-
 /-- Evaluation onto the fibre skyscraper is an epimorphism for a holomorphic vector bundle.
 Surjectivity is local; the bundle need not have any nonzero global holomorphic sections. -/
 instance evaluationToSkyscraper_epi [ContMDiffVectorBundle ω F V I] :

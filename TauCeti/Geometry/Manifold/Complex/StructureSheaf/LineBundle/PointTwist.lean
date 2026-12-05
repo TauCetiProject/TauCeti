@@ -96,39 +96,11 @@ theorem pointTwistInclusion_app_apply (p : X) {U : (Opens X)ᵒᵖ}
 /-- The point-twist inclusion is injective on sections over every open set. -/
 theorem pointTwistInclusion_app_injective (p : X) (U : Opens X) :
     Function.Injective ((pointTwistInclusion F V p).hom.app (op U)) := by
-  have : PerfectSpace U := ChartedSpace.perfectSpace (H := ℂ)
-  intro s t h
-  apply ext
-  intro y
-  have heq : ∀ z : U, (z : X) ≠ p → s z = t z := by
-    intro z hz
-    have hz' := congrArg (fun r ↦ toFun 𝓘(ℂ) F (pointTwistCore F V p).Fiber r z) h
-    rw [pointTwistInclusion_app_apply, pointTwistInclusion_app_apply] at hz'
-    exact (pointTwistDiv_pointTwistMul hz (s z)).symm.trans
-      ((congrArg (pointTwistDiv F V p z) hz').trans (pointTwistDiv_pointTwistMul hz (t z)))
-  by_cases hyp : (y : X) = p
-  · have hs (r : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op U)) :
-        ContinuousAt (fun z : U ↦ (trivializationAt F V y ⟨z, r z⟩).2) y :=
-      by
-        have hb := ((contMDiffAt_section_iff (F := F) (E := V)
-          (s := extendSectionByZero (toFun 𝓘(ℂ) F V r)) (y : X)).1
-          ((contMDiff_mk_iff_extendSection _).1 (contMDiff r) y)).continuousAt
-        have hc := hb.comp (continuous_subtypeVal.continuousAt :
-          ContinuousAt (Subtype.val : U → X) y)
-        refine hc.congr (Filter.Eventually.of_forall fun z ↦ ?_)
-        exact congrArg (fun v : V z ↦ (trivializationAt F V y ⟨z, v⟩).2)
-          (extendSectionByZero_apply_coe _ z)
-    have he : (fun z : U ↦ (trivializationAt F V y ⟨z, s z⟩).2) =ᶠ[𝓝[≠] y]
-        fun z : U ↦ (trivializationAt F V y ⟨z, t z⟩).2 :=
-      eventually_nhdsWithin_of_forall fun z hz ↦ by
-        dsimp only
-        rw [heq z (fun hzp ↦ hz (Subtype.ext (hzp.trans hyp.symm)))]
-    have hv := tendsto_nhds_unique
-      (((hs s).tendsto.mono_left nhdsWithin_le_nhds).congr' he) ((hs t).tendsto.mono_left
-        nhdsWithin_le_nhds)
-    exact (trivializationAt F V y).continuousLinearEquivAt ℂ y
-      (mem_baseSet_trivializationAt F V y) |>.injective hv
-  · exact heq y hyp
+  have : PerfectSpace X := ChartedSpace.perfectSpace (H := ℂ)
+  refine fun s t h ↦ eq_of_forall_ne (x := p) fun z hz ↦ ?_
+  have hz' := congrArg (fun r ↦ toFun 𝓘(ℂ) F (pointTwistCore F V p).Fiber r z) h
+  rw [pointTwistInclusion_app_apply, pointTwistInclusion_app_apply] at hz'
+  rw [← pointTwistDiv_pointTwistMul (F := F) hz (s z), hz', pointTwistDiv_pointTwistMul hz]
 
 /-- The point-twist inclusion is a monomorphism of holomorphic section sheaves. -/
 instance pointTwistInclusion_mono (p : X) : Mono (pointTwistInclusion F V p) := by
@@ -214,6 +186,7 @@ theorem pointTwistInclusion_comp_evaluation :
   rfl
 
 /-- The point-twist complex `𝒪(V) → 𝒪(V(p)) → V(p)_p`, with skyscraper last term. -/
+@[expose, simps]
 def pointTwistSequence : ShortComplex (TopCat.Sheaf (ModuleCat ℂ) (TopCat.of X)) :=
   ShortComplex.mk (pointTwistInclusion F V p)
     (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p)
