@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Check: bounded sequences of `ℓ²`-valued Sobolev functions need not have convergent subsequences
@@ -70,36 +71,19 @@ subsequence of `x ↦ eⱼ` converges in `Lᵖ(B)` to any function. -/
 theorem not_tendsto_eLpNorm_ellTwoConst_sub {ν : Measure X} {p : ℝ≥0∞} (hp : p ≠ 0) {B : Set X}
     (hB : ν B ≠ 0) (φ : ℕ → ℕ) (hφ : StrictMono φ) (v : X → lp (fun _ : ℕ ↦ ℝ) 2) :
     ¬ Tendsto (fun i ↦ eLpNorm (ellTwoConst X (φ i) - v) p (ν.restrict B)) atTop (𝓝 0) := by
-  intro h
-  -- Two distinct terms differ by the constant `√2` in norm, whose `Lᵖ(B)` norm is nonzero; by the
-  -- quasi-triangle inequality it is bounded by a constant multiple of two terms tending to `0`.
-  have hc : eLpNorm (fun _ : X ↦ √2) p (ν.restrict B) ≠ 0 := by
-    have hμB : ν.restrict B ≠ 0 := by rwa [Ne, Measure.restrict_eq_zero]
-    rw [eLpNorm_const _ hp hμB, Measure.restrict_apply_univ]
-    refine mul_ne_zero (by simp) ?_
-    rw [Ne, ENNReal.rpow_eq_zero_iff]
-    simp only [hB, false_and, false_or, not_and, not_lt]
-    exact fun _ ↦ by positivity
-  have hdist (i i' : ℕ) (hii' : i ≠ i') :
-      eLpNorm (fun _ : X ↦ √2) p (ν.restrict B) ≤
-        ENNReal.LpAddConst p * (eLpNorm (ellTwoConst X (φ i) - v) p (ν.restrict B) +
-        eLpNorm (ellTwoConst X (φ i') - v) p (ν.restrict B)) := by
-    have hle := eLpNorm_sub_le' (μ := ν.restrict B) (f := ellTwoConst X (φ i) - v)
-      (g := ellTwoConst X (φ i') - v) p
-    have hfg : ellTwoConst X (φ i) - v - (ellTwoConst X (φ i') - v) =
-        fun _ ↦ (lp.single 2 (φ i) 1 - lp.single 2 (φ i') 1 : lp (fun _ : ℕ ↦ ℝ) 2) := by
-      funext x
-      simp
-    rw [hfg] at hle
-    refine le_of_eq_of_le (eLpNorm_congr_norm_ae aestronglyMeasurable_const
-      aestronglyMeasurable_const (ae_of_all _ fun _ ↦ ?_)) hle
-    simp [← dist_eq_norm, lp.dist_single_one_eq_sqrt_two (hφ.injective.ne hii')]
-  have hlim : Tendsto (fun i ↦ ENNReal.LpAddConst p *
-      (eLpNorm (ellTwoConst X (φ i) - v) p (ν.restrict B) +
-        eLpNorm (ellTwoConst X (φ (i + 1)) - v) p (ν.restrict B))) atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (h.add (h.comp (tendsto_add_atTop_nat 1)))
-      (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
-  exact hc (nonpos_iff_eq_zero.1 (ge_of_tendsto' hlim fun i ↦ hdist i (i + 1) (by omega)))
+  -- Two distinct terms differ by the constant `√2` in norm, whose `Lᵖ(B)` norm is nonzero.
+  have hμB : ν.restrict B ≠ 0 := by rwa [Ne, Measure.restrict_eq_zero]
+  have hc : 0 < eLpNorm (fun _ : X ↦ √2) p (ν.restrict B) := by
+    refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+    have := ae_neBot.2 hμB
+    obtain ⟨_, hx⟩ := ((eLpNorm_eq_zero_iff hp).1 h0).exists
+    simp at hx
+  refine TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated hc
+    (Eventually.of_forall fun m ↦ (eventually_ne_atTop m).mono fun n hmn ↦ ?_) hφ
+  refine (eLpNorm_congr_norm_ae aestronglyMeasurable_const
+    (aestronglyMeasurable_const.sub aestronglyMeasurable_const) (ae_of_all _ fun _ ↦ ?_)).le
+  change ‖√2‖ = ‖(lp.single 2 m 1 - lp.single 2 n 1 : lp (fun _ : ℕ ↦ ℝ) 2)‖
+  rw [← dist_eq_norm, lp.dist_single_one_eq_sqrt_two hmn.symm, Real.norm_of_nonneg (by positivity)]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]

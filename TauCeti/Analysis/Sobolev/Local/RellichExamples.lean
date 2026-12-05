@@ -156,7 +156,7 @@ theorem not_tendsto_eLpNorm_sineWave_sub {p : ℝ≥0∞} (hp : 1 ≤ p) {φ : �
       ((measure_mono centralSquare_subset_ball).trans_lt measure_ball_lt_top).ne
   refine MeasureTheory.not_tendsto_eLpNorm_sub_of_separated (g := g)
     (ENNReal.ofReal_pos.2 (by norm_num)) (Eventually.of_forall eventually_le_eLpNorm_sineWave_sub)
-    hp hφ ?_
+    hφ (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp ?_)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => bot_le)
     (fun _ => eLpNorm_mono_measure _ hμ)
 
@@ -414,7 +414,8 @@ theorem not_tendsto_eLpNorm_fderiv_halfSine_sub {p : ℝ≥0∞} (hp : 1 ≤ p) 
     isFiniteMeasure_restrict.2 ((measure_mono (halfRectangle_subset_halfDisc.trans
       inter_subset_left)).trans_lt measure_ball_lt_top).ne
   refine MeasureTheory.not_tendsto_eLpNorm_sub_of_separated (g := G)
-    (ENNReal.ofReal_pos.2 (by norm_num)) eventually_le_eLpNorm_fderiv_halfSine_sub hp hφ ?_
+    (ENNReal.ofReal_pos.2 (by norm_num)) eventually_le_eLpNorm_fderiv_halfSine_sub hφ
+    (MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp ?_)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => bot_le)
     (fun _ => eLpNorm_mono_measure _ hμ)
 
