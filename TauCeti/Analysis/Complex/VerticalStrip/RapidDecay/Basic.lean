@@ -7,6 +7,11 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Data.Matrix.Mul
+import Mathlib.Analysis.Matrix.Normed
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Normed.Ring.Basic
 
@@ -27,6 +32,11 @@ The damping factor `exp (∑ i, z i ^ (2 * m))` with `m` odd has exponent of rea
 and it has no zeros. Its use to interpolate polynomial zero fibres is in
 `TauCeti.Analysis.Complex.VerticalStrip.RapidDecay.Interpolation`.
 
+The condition is stated in coordinates, but it does not depend on them: the complexification of an
+invertible real-linear change of coordinates, given by a real matrix, preserves it
+(`TauCeti.hasRapidVerticalDecay_comp_mulVec_iff`). So on the complexification of a
+finite-dimensional real space it does not depend on the choice of real basis.
+
 ## Main definitions
 
 * `TauCeti.HasRapidVerticalDecay`: rapid decay on vertical strips.
@@ -38,6 +48,9 @@ and it has no zeros. Its use to interpolate polynomial zero fibres is in
   (`TauCeti.HasRapidVerticalDecay.mul_eval`).
 * `TauCeti.hasRapidVerticalDecay_mul_cexp_sum_pow`: the damping factor turns a bound
   `exp (C * (1 + ‖z‖) ^ D)` into rapid vertical decay.
+* `TauCeti.HasRapidVerticalDecay.comp_mulVec`, `TauCeti.hasRapidVerticalDecay_comp_mulVec_iff`:
+  rapid decay pulls back along the complexification of an injective real matrix, and is invariant
+  under an invertible one.
 
 ## References
 
@@ -49,6 +62,8 @@ and it has no zeros. Its use to interpolate polynomial zero fibres is in
 public section
 
 open Complex Finset MvPolynomial
+
+open scoped Matrix
 
 namespace TauCeti
 
@@ -266,6 +281,62 @@ theorem hasRapidVerticalDecay_mul_cexp_sum_pow {Φ : (ι → ℂ) → ℂ} {C : 
       simp only [B]
       linarith
     _ ≤ _ := Real.exp_le_exp.mpr (mul_one_add_pow_sub_pow_succ_le hB ht n)
+
+/-- **Pullback along a real change of coordinates.** Let `A` be a real matrix whose linear map
+`(ι → ℝ) → (κ → ℝ)` is injective. If `ν` decays rapidly on vertical strips of `κ → ℂ`, so does
+`ν` composed with the complexification `z ↦ A *ᵥ z` of that map: it sends vertical strips into
+vertical strips, and a left inverse of `A` bounds `‖z‖` by a multiple of `‖A *ᵥ z‖`. -/
+theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ → ℂ) → ℂ}
+    (hν : HasRapidVerticalDecay ν) {A : Matrix κ ι ℝ} (hA : Function.Injective A.mulVec) :
+    HasRapidVerticalDecay fun z ↦ ν (A.map (↑) *ᵥ z) := by
+  classical
+  let := Matrix.linftyOpNormedAddCommGroup (m := κ) (n := ι) (α := ℝ)
+  let := Matrix.linftyOpNormedAddCommGroup (m := ι) (n := κ) (α := ℂ)
+  -- A left inverse `B` of `A`, which stays a left inverse after complexification.
+  obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
+  set B := LinearMap.toMatrix' g
+  have hBA : B * A = 1 := by
+    have := LinearMap.toMatrix'_comp g A.mulVecLin
+    rwa [hg, LinearMap.toMatrix'_id, Matrix.toMatrix'_mulVecLin, eq_comm] at this
+  have hz (z : ι → ℂ) : B.map (↑) *ᵥ (A.map (↑) *ᵥ z) = z := by
+    have hmul : B.map ((↑) : ℝ → ℂ) * A.map (↑) = (B * A).map (↑) := by
+      ext; simp [Matrix.mul_apply]
+    rw [Matrix.mulVec_mulVec, hmul, hBA, Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one,
+      Matrix.one_mulVec]
+  -- The real part of `A *ᵥ z` is `A` applied to the real part of `z`.
+  have hre (z : ι → ℂ) : (fun k ↦ (A.map (↑) *ᵥ z) k |>.re) = A *ᵥ fun i ↦ (z i).re := by
+    ext k
+    simp [Matrix.mulVec, dotProduct, Complex.re_sum]
+  intro M r
+  obtain ⟨C, hC⟩ := hν (‖A‖ * M) r
+  refine ⟨(1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r * max C 0, fun z hz' ↦ ?_⟩
+  have hw : 1 + ‖z‖ ≤ (1 + ‖B.map ((↑) : ℝ → ℂ)‖) * (1 + ‖A.map (↑) *ᵥ z‖) := by
+    have h := Matrix.linfty_opNorm_mulVec (B.map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
+    rw [hz] at h
+    nlinarith [norm_nonneg (B.map ((↑) : ℝ → ℂ)), norm_nonneg (A.map (↑) *ᵥ z)]
+  have hstrip : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
+    rw [hre]
+    exact (Matrix.linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz' (norm_nonneg A))
+  calc
+    (1 + ‖z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ ≤
+        ((1 + ‖B.map ((↑) : ℝ → ℂ)‖) * (1 + ‖A.map (↑) *ᵥ z‖)) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ := by
+      gcongr
+    _ = (1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r *
+        ((1 + ‖A.map (↑) *ᵥ z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖) := by rw [mul_pow, mul_assoc]
+    _ ≤ _ := by gcongr; exact (hC _ hstrip).trans (le_max_left C 0)
+
+/-- **Invariance under an invertible real change of coordinates.** For an invertible real
+matrix `A`, a function `ν` decays rapidly on vertical strips if and only if `ν` composed with the
+complexification `z ↦ A *ᵥ z` does. -/
+theorem hasRapidVerticalDecay_comp_mulVec_iff [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : IsUnit A) :
+    HasRapidVerticalDecay (fun z ↦ ν (A.map (↑) *ᵥ z)) ↔ HasRapidVerticalDecay ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_mulVec (Matrix.mulVec_injective_iff_isUnit.2 hA)⟩
+  have hAinv : IsUnit A⁻¹ := (Matrix.isUnit_nonsing_inv_iff).2 hA
+  convert h.comp_mulVec (Matrix.mulVec_injective_iff_isUnit.2 hAinv) using 2 with z
+  have hmul : A.map ((↑) : ℝ → ℂ) * A⁻¹.map (↑) = (A * A⁻¹).map (↑) := by
+    ext; simp [Matrix.mul_apply]
+  rw [Matrix.mulVec_mulVec, hmul, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det A).1 hA),
+    Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one, Matrix.one_mulVec]
 
 /-- The Gaussian `exp (∑ i, z i ^ 2)` decays rapidly on vertical strips: there its norm is
 `exp (∑ i, (Re z i) ^ 2 - (Im z i) ^ 2)`. -/
