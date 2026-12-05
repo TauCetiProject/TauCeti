@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Compactness of the associativity family in a closed weakly exact manifold
@@ -76,12 +77,13 @@ nondegenerate two-form on a closed manifold `M` that is weakly exact, let `H i`,
 compactness theorem with bubbles
 (`exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation`): `C²` in the
 charts of `M` on an open set `W` containing every pair `(τ, z)` with `τ` in a compact window `C`
-and `z` off the input punctures `c τ i`, tamed by `ω` and uniformly tame over compact subsets of
-`W` off the punctures, beyond `T₀` independent of `τ` in the end coordinates of the three moving
-input ends and of the output end, with every frozen structure `J_τ(z, ·)`, `τ ∈ C`, `z` off the
-punctures of `τ`, a smooth almost complex structure; and `e : M → F` is an injective `C¹` map into
-a normed space, such as the Whitney embedding. Writing `Sₖ` for the plane minus the punctures of
-`τₖ`, let `uₖ` be smooth solutions of `(du - X_{K_{τₖ}})^{0,1} = 0` on `Sₖ` for `J_{τₖ}(z, u)` and
+and `z` off the input punctures `c τ i`, tamed by `ω` at the points of `W` off the punctures
+(uniform tameness over compact subsets follows, `M` being compact), beyond `T₀` independent of `τ`
+in the end coordinates of the three moving input ends and of the output end, with every frozen
+structure `J_τ(z, ·)`, `τ ∈ C`, `z` off the punctures of `τ`, a smooth almost complex structure; and
+`e : M → F` is an injective `C¹` map into a normed space, such as the Whitney embedding. Writing
+`Sₖ` for the plane minus the punctures of `τₖ`, let `uₖ` be smooth solutions of
+`(du - X_{K_{τₖ}})^{0,1} = 0` on `Sₖ` for `J_{τₖ}(z, u)` and
 parameters `τₖ ∈ C`, whose loops along the ends converge pointwise, whose symplectic area densities
 are integrable over `Sₖ`, and whose topological energy is at most `A`. Then no bubbling occurs:
 writing `S₀` for the plane minus the punctures of the limit parameter, there are a subsequence
@@ -111,11 +113,6 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_associativityPerturbation_o
     (hJt : ∀ q ∈ W, (∀ i, equivRealProdCLM.symm q.2 ≠
         associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) →
       ∀ x, (hω.symplecticFormAt x).Tames (J q.1 q.2 x))
-    (hJc : ∀ Q : Set (ℝ × (ℝ × ℝ)), IsCompact Q → Q ⊆ W →
-      (∀ q ∈ Q, ∀ i, equivRealProdCLM.symm q.2 ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) →
-      ∃ κ > 0, ∀ q ∈ Q, ∀ x v,
-        κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
     (hJ₀ : ∀ τ ∈ C, ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
         associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
       ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J τ z x v = J₀ x v)
@@ -189,6 +186,15 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_associativityPerturbation_o
           (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
             Complex.I) v y ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
+  -- Uniform tameness over compact subsets of `W` follows from tameness, `M` being compact.
+  have hJc (Q : Set (ℝ × (ℝ × ℝ))) (hQ : IsCompact Q) (hQW : Q ⊆ W)
+      (hQS : ∀ q ∈ Q, ∀ i, equivRealProdCLM.symm q.2 ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) : ∃ κ > 0, ∀ q ∈ Q, ∀ x v,
+        κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v) := by
+    obtain ⟨κ, hκ, h⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le (J := uncurry J) hQ
+      isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono hQW subset_rfl))
+      (fun q hq x _ ↦ hJt q (hQW hq) (hQS q hq) x) he
+    exact ⟨κ, hκ, fun q hq x ↦ h q hq x (mem_univ x)⟩
   obtain ⟨_, -, κ, hκ, hcomp⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation hH hHs hHout
       hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJ₀ hJe hJe' he he_inj
