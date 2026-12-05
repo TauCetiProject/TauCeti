@@ -134,7 +134,9 @@ private theorem mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPo
         (by simpa [Submodule.finrank_eq_zero.mp h0, Submodule.Quotient.eq, sub_eq_zero] using hst)
     rw [hinj.ncard_image, h0, pow_zero, mul_one, zero_add, one_mul]
     exact (Nat.le_mul_of_pos_right _ (by omega)).trans_lt
-      (mul_pow_mul_lt_mul_ncard_sub_inter hV.mul_ncard_image_mkQ_le hcard)
+      (mul_pow_mul_lt_mul_ncard_sub_inter (S := S) (x := 2 * T₁) (V := V)
+        (by rw [Fintype.card_fin]; exact hV.mul_ncard_image_mkQ_le)
+        (by rw [Fintype.card_fin]; exact hcard))
   · -- `e₀ ∉ U ≠ 0`: the residual count on `U + K e₀`, `dim U + 2 < 2 (dim U + 1)` and
     -- `S₀ + 1 ≥ 2 T₀`; modulo `U + K e₀` there are at most as many classes as modulo `U`.
     have h := mul_pow_le_mul_pow_mul_ncard_image_mkQ_waldschmidtPoint b hpos hV
@@ -241,7 +243,8 @@ theorem mul_pow_mul_lt_add_one_mul_ncard_image_mul_pow [CharZero K] (b : Fin (n 
   set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
   set g := fun s ↦ (U.mkQ (waldschmidtPoint b s), ∏ j, α j ^ s j)
   have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  have hA := mul_pow_mul_lt_mul_ncard_sub_inter hV hcard
+  have hA := mul_pow_mul_lt_mul_ncard_sub_inter (S := S) (T₀ := T₀) (V := V)
+    (by rw [Fintype.card_fin]; exact hV) (by rw [Fintype.card_fin]; exact hcard)
   obtain ⟨s₀, hs₀⟩ := (ncard_pos (finite_of_ncard_pos hpos)).mp hpos
   have hT₀ : 0 < T₀ := by
     have := hS s₀ hs₀ 0

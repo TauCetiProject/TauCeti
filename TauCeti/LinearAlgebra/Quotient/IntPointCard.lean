@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Group.Pointwise.Set.Finite
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Data.Set.Card
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Quotient.Defs
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Combinatorics.Additive.ImageCard
 
 /-!
@@ -30,11 +33,14 @@ homomorphism `π_V ∘ cast`, whose kernel is the set of integer points lying in
 * `AddMonoidHom.ncard_image_le_ncard_image_mkQ_mul_ncard_image_sub_inter`: the inequality above.
 * `TauCeti.finite_and_nonempty_sub_inter`: for a nonempty finite `S`, the set `(S - S) ∩ V` is
   finite and contains `0`.
+* `TauCeti.mul_pow_mul_lt_mul_ncard_sub_inter`: with `m = #ι` and `d = dim V`, the inequality
+  `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)` turns `(m + 1) T₀^m x < y #S` into
+  `(d + 1) T₀^d x < y #((S - S) ∩ V)`.
 -/
 
 public section
 
-open Set
+open Module Set
 open scoped Pointwise
 
 variable {ι K : Type*} [Ring K]
@@ -76,5 +82,36 @@ theorem finite_and_nonempty_sub_inter {S : Set (ι → ℤ)} (hS : 0 < S.ncard)
   exact ⟨(hfin.sub hfin).inter_of_left _, 0, ⟨s, hs, s, hs, sub_self s⟩, by
     simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
     exact V.zero_mem⟩
+
+/-- With `m = #ι` and `d = dim V`, the inequality `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)` (in the
+applications, that of a residual subspace in Waldschmidt's rank argument) turns
+`(m + 1) T₀^m x < y #S` into `(d + 1) T₀^d x < y #((S - S) ∩ V)`, because each class of `S`
+modulo `V` is a translate of a subset of `(S - S) ∩ V`. -/
+theorem mul_pow_mul_lt_mul_ncard_sub_inter [Fintype ι] [StrongRankCondition K]
+    {S : Set (ι → ℤ)} {T₀ x y : ℕ} {V : Submodule K (ι → K)}
+    (hV : (finrank K V + 1) * ((fun s ↦ V.mkQ fun i ↦ (s i : K)) '' S).ncard ≤
+      (Fintype.card ι + 1) * T₀ ^ (Fintype.card ι - finrank K V))
+    (hcard : (Fintype.card ι + 1) * T₀ ^ Fintype.card ι * x < y * S.ncard) :
+    (finrank K V + 1) * T₀ ^ finrank K V * x <
+      y * ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard := by
+  set d := finrank K V
+  set m := Fintype.card ι
+  have hS : S.Finite := Set.finite_of_ncard_pos (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard)
+  have hcount := (AddMonoidHom.id _).ncard_image_le_ncard_image_mkQ_mul_ncard_image_sub_inter hS V
+  rw [AddMonoidHom.coe_id, Set.image_id, Set.image_id] at hcount
+  have hd : d ≤ m := (Submodule.finrank_le V).trans_eq (finrank_fintype_fun_eq_card K)
+  have hpow : T₀ ^ m = T₀ ^ (m - d) * T₀ ^ d := by
+    rw [← pow_add, Nat.sub_add_cancel hd]
+  refine Nat.lt_of_mul_lt_mul_left (a := (m + 1) * T₀ ^ (m - d)) ?_
+  calc (m + 1) * T₀ ^ (m - d) * ((d + 1) * T₀ ^ d * x)
+      = (d + 1) * ((m + 1) * T₀ ^ m * x) := by rw [hpow]; ring
+    _ < (d + 1) * (y * S.ncard) := Nat.mul_lt_mul_of_pos_left hcard d.succ_pos
+    _ ≤ y * ((d + 1) * ((fun s ↦ V.mkQ fun i ↦ (s i : K)) '' S).ncard *
+          ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard) := by
+        rw [mul_left_comm, mul_assoc]
+        exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hcount)
+    _ ≤ (m + 1) * T₀ ^ (m - d) * (y * ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard) := by
+        rw [mul_left_comm]
+        exact Nat.mul_le_mul_right _ hV
 
 end TauCeti

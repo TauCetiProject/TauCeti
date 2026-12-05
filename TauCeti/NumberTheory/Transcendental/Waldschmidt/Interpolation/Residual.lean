@@ -44,8 +44,6 @@ coefficient vector `b = (β₀, β₁, …, β_{m-1})`, as in `TauCeti.waldschmi
 * `TauCeti.IsWaldschmidtResidual`: `V` contains `c`, satisfies
   `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)`, and has the smallest dimension among such subspaces.
 * `TauCeti.exists_isWaldschmidtResidual`: such a subspace `V` exists, and `d ≥ 1`.
-* `TauCeti.mul_pow_mul_lt_mul_ncard_sub_inter`: the residual inequality turns
-  `(m + 1) T₀^m x < y #S` into `(d + 1) T₀^d x < y #((S - S) ∩ V)`.
 * `TauCeti.mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual`: for such a minimal
   `V` and every subspace `V' ∋ c` of dimension `d' < d`,
   `(d + 1) T₀^(d-d') < (d' + 1) #π_{V'}((S - S) ∩ V)`.
@@ -113,37 +111,6 @@ theorem exists_isWaldschmidtResidual {c : Fin (n + 1) → K} (hc : c ≠ 0)
   exact ⟨V, ⟨hcV, hd ▸ hcard, fun V' hcV' hcard' ↦
     hd ▸ Nat.find_min' hp ⟨V', hcV', rfl, hcard'⟩⟩,
     Submodule.one_le_finrank_iff.2 ((Submodule.ne_bot_iff _).2 ⟨c, hcV, hc⟩)⟩
-
-/-- The inequality `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)` of a residual subspace `V` of dimension `d`
-turns `(m + 1) T₀^m x < y #S` into `(d + 1) T₀^d x < y #((S - S) ∩ V)`, because each class of `S`
-modulo `V` is a translate of a subset of `(S - S) ∩ V`. -/
-theorem mul_pow_mul_lt_mul_ncard_sub_inter {S : Set (Fin (n + 1) → ℤ)} {T₀ x y : ℕ}
-    {V : Submodule K (Fin (n + 1) → K)}
-    (hV : (finrank K V + 1) * ((fun s ↦ V.mkQ fun i ↦ (s i : K)) '' S).ncard ≤
-      (n + 2) * T₀ ^ (n + 1 - finrank K V))
-    (hcard : (n + 2) * T₀ ^ (n + 1) * x < y * S.ncard) :
-    (finrank K V + 1) * T₀ ^ finrank K V * x <
-      y * ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard := by
-  set d := finrank K V
-  have hS : S.Finite := Set.finite_of_ncard_pos (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard)
-  have hcount := (AddMonoidHom.id _).ncard_image_le_ncard_image_mkQ_mul_ncard_image_sub_inter hS V
-  rw [AddMonoidHom.coe_id, Set.image_id, Set.image_id] at hcount
-  have hd : d ≤ n + 1 := (Submodule.finrank_le V).trans_eq (by simp)
-  have hpow : T₀ ^ (n + 1) = T₀ ^ (n + 1 - d) * T₀ ^ d := by
-    rw [← pow_add]
-    congr 1
-    lia
-  refine Nat.lt_of_mul_lt_mul_left (a := (n + 2) * T₀ ^ (n + 1 - d)) ?_
-  calc (n + 2) * T₀ ^ (n + 1 - d) * ((d + 1) * T₀ ^ d * x)
-      = (d + 1) * ((n + 2) * T₀ ^ (n + 1) * x) := by rw [hpow]; ring
-    _ < (d + 1) * (y * S.ncard) := Nat.mul_lt_mul_of_pos_left hcard d.succ_pos
-    _ ≤ y * ((d + 1) * ((fun s ↦ V.mkQ fun i ↦ (s i : K)) '' S).ncard *
-          ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard) := by
-        rw [mul_left_comm, mul_assoc]
-        exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hcount)
-    _ ≤ (n + 2) * T₀ ^ (n + 1 - d) * (y * ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).ncard) := by
-        rw [mul_left_comm]
-        exact Nat.mul_le_mul_right _ hV
 
 /-- **Counting on a proper subspace.** Let `V` be a residual subspace of dimension `d` for a
 vector `c` (`TauCeti.IsWaldschmidtResidual`):
