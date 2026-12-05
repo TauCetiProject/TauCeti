@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Basic
-public import TauCeti.Analysis.PDE.Yamabe.SphereConstant
+public import TauCeti.Analysis.PDE.Yamabe.Sphere.Constant
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Mul
