@@ -129,7 +129,7 @@ private theorem div_pow_three_eq_one_of_mem_rootSet
     {L : Type*} [Field L] [Algebra ℚ L] {x y : L}
     (hx : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) (hy : y ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) :
     (x / y) ^ 3 = 1 := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
+  have : CharZero L := algebraRat.charZero L
   rw [div_pow, mem_rootSet_X_pow_three_sub_two.mp hx, mem_rootSet_X_pow_three_sub_two.mp hy,
     div_self two_ne_zero]
 
@@ -139,7 +139,7 @@ private theorem isPrimitiveRoot_div_of_mem_rootSet
     (hbeta : beta ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L)
     (hgamma : gamma ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L) (hne : gamma ≠ beta) :
     IsPrimitiveRoot (gamma / beta) 3 := by
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
+  have : CharZero L := algebraRat.charZero L
   have hzeta1 : gamma / beta ≠ 1 := fun hz ↦ hne ((div_eq_one_iff_eq
     (ne_zero_of_pow_three_eq_two (mem_rootSet_X_pow_three_sub_two.mp hbeta))).mp hz)
   exact isPrimitiveRoot_of_mem_nthRootsFinset (by decide)
@@ -171,7 +171,7 @@ private theorem adjoin_div_eq_top_of_mem
     IntermediateField.algebraMap_mem _ (⟨beta, hbetaE⟩ : E)
   have hmem := (IntermediateField.adjoin E ({gamma / beta} : Set L)).mul_mem hbeta_mem
     (hzeta.mem_adjoin_of_pow_eq_one hmu)
-  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ L).injective
+  have : CharZero L := algebraRat.charZero L
   rwa [mul_div_cancel₀ delta
     (ne_zero_of_pow_three_eq_two (mem_rootSet_X_pow_three_sub_two.mp hbeta))] at hmem
 

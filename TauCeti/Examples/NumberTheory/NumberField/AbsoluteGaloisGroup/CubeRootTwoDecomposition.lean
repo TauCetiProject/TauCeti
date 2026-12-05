@@ -91,9 +91,7 @@ private theorem natCast_mem_iff (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
 
 /-- The coercion to `ℚ^alg` of a cube root of `2` in `O` is a cube root of `2`. -/
 private theorem coe_pow_three {α : O} (hα : α ^ 3 = 2) : (α : AlgebraicClosure ℚ) ^ 3 = 2 := by
-  have := congrArg Subtype.val hα
-  rw [SubmonoidClass.coe_pow] at this
-  exact this
+  rw [← SubmonoidClass.coe_pow, hα, ← Subalgebra.coe_val, map_ofNat]
 
 /-- **At most one cube root of `2` is `≡ 3 mod Q`.** Two distinct ones `α`, `ω α` would give
 `(α - ω α) (α - ω² α) α = 6 ∈ Q`, while `5 ∤ 6`. -/
