@@ -79,6 +79,13 @@ cells, by the projections: the specialization of
 noncomputable def tiltPiEquiv : c.TiltRing ≃+* ∀ i : c.Index, PreTilt (c.Cell i) p :=
   PreTilt.piEquiv p
 
+/-- The `i`-th cell of the tilt of a `p`-adic test, under `tiltPiEquiv`, is the
+image of the tilt under the `i`-th projection. -/
+@[simp]
+theorem tiltPiEquiv_apply (x : c.TiltRing) (i : c.Index) :
+    c.tiltPiEquiv x i = PreTilt.map p (Pi.evalRingHom (c.Cell) i) x :=
+  PreTilt.piEquiv_apply x i
+
 /-! ### The quotient of a test by an idempotent -/
 
 /-- The index type of the quotient of a `p`-adic test by an idempotent `e`:
