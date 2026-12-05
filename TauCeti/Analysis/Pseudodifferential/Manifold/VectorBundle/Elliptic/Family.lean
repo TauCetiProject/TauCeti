@@ -154,7 +154,9 @@ private theorem coe_frameReading_coefficient (s : sectionHomogeneousCotangentSym
     (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x
       ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x)) ∘ₗ
     (t.continuousLinearEquivAt ℂ x hxE).symm.toLinearMap
-  change _ = g v
+  refine Eq.trans (b := g v) ?_ (by
+    simp only [g, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv])
   simp only [frameReading, HomogeneousSymbol.coefficient_sum, Finset.sum_apply,
     HomogeneousSymbol.coefficient_map]
   -- The readings of `s` at `(e x, η)` are the matrix coefficients of `g`.

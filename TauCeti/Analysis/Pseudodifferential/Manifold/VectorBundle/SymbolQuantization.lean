@@ -234,7 +234,11 @@ theorem chartHomogeneousSymbol_add (s s' : sectionHomogeneousCotangentSymbols n 
   ext1
   funext ⟨z, η⟩
   refine ContinuousLinearMap.ext_ring ?_
-  simp [chartCotangentSymbol_apply]
+  simp only [Complex.ofReal_mul, Submodule.coe_add, Pi.add_apply, LinearMap.add_apply,
+    Trivialization.continuousLinearMapAt_apply, map_add,
+    OpenPartialHomeomorph.chartHomogeneousSymbol_coefficient, chartCotangentSymbol_apply,
+    smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,
+    HomogeneousSymbol.coefficient_add, add_apply]
   ring
 
 omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
@@ -249,7 +253,10 @@ theorem chartHomogeneousSymbol_smul (c : ℂ) (s : sectionHomogeneousCotangentSy
   ext1
   funext ⟨z, η⟩
   refine ContinuousLinearMap.ext_ring ?_
-  simp [chartCotangentSymbol_apply, -Complex.coe_smul]
+  simp only [Complex.ofReal_mul, SetLike.val_smul, Pi.smul_apply, LinearMap.smul_apply, map_smul,
+    Trivialization.continuousLinearMapAt_apply, smul_eq_mul,
+    OpenPartialHomeomorph.chartHomogeneousSymbol_coefficient, chartCotangentSymbol_apply,
+    smul_apply, ContinuousLinearMap.id_apply, mul_one, HomogeneousSymbol.coefficient_smul]
   ring
 
 end Reading
