@@ -405,6 +405,16 @@ theorem frobenius_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical) (hpm :
   refine ⟨fun hx ↦ hm ⟨p, by simpa using m.sub_mem hx h⟩, fun hx ↦ ?_⟩
   simpa using m.add_mem h (m.pow_mem_of_mem hx p (Fact.out : p.Prime).pos)
 
+/-- For a radical ideal `m` containing `p`, the iterates of the Frobenius preserve and reflect
+membership in `m`. -/
+theorem frobenius_pow_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical)
+    (hpm : (p : A) ∈ m) (k : ℕ) {x : A} : (frobenius p A ^ k) x ∈ m ↔ x ∈ m := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, frobenius_mem_iff_of_natCast_mem hm hpm,
+      ih]
+
 variable (p A) in
 /-- The Frobenius of a `δ`-ring is a Frobenius lift. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Convective.Form
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
@@ -66,7 +67,11 @@ the dual of `H¹_σ(E)`: in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹
 how the identity tested against them extends to the whole dual. In dimension two the exponent is
 `2`, so the energy identity of the Gelfand triple applies: weak solutions are continuous with
 values in `L²_σ(E)` and satisfy the energy equality, and in particular they are Leray–Hopf
-solutions.
+solutions. Two weak solutions `u` and `v` with viscosity `ν > 0` and the same force are then stable
+in `L²`: `‖u(t) - v(t)‖² ≤ ‖u(s) - v(s)‖² exp ((2ν)⁻¹ ∫ₛᵗ ‖∇v‖²)`. The energy identity for
+`z = u - v` reads `d/dt ‖z‖² = -2ν ‖∇z‖² - 2 b(z, v, z)`, and Ladyzhenskaya's inequality, with
+constant `1` in the plane, bounds `|b(z, v, z)|` by `‖z‖₂ ‖∇z‖₂ ‖∇v‖₂`. In particular weak solutions
+in the plane are determined by their initial value.
 
 ## Main declarations
 
@@ -101,6 +106,13 @@ solutions.
   equality `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² = ‖u(s)‖² + 2 ∫ₛᵗ ⟪f, u⟫`.
 * `TauCeti.IsNavierStokesWeakSolution.isLerayHopfSolution_of_finrank_eq_two`: in dimension two,
   every weak solution is a Leray–Hopf solution.
+* `TauCeti.IsNavierStokesWeakSolution.norm_sub_sq_le_mul_exp_of_finrank_eq_two` and
+  `TauCeti.IsNavierStokesWeakSolution.ae_norm_sub_sq_le_mul_exp_of_finrank_eq_two`: in dimension
+  two, for `ν > 0`, the stability estimate
+  `‖u(t) - v(t)‖² ≤ ‖u(s) - v(s)‖² exp ((2ν)⁻¹ ∫ₛᵗ ‖∇v‖²)` between two weak solutions with the same
+  force, along their continuous representatives and almost everywhere from the initial values.
+* `TauCeti.IsNavierStokesWeakSolution.ae_eq_of_finrank_eq_two`: in dimension two, for `ν > 0`, weak
+  solutions are unique.
 
 ## References
 
@@ -110,8 +122,12 @@ solutions.
   **4** (1951), 213–231.
 * R. Temam, *Navier–Stokes Equations: Theory and Numerical Analysis*, AMS Chelsea, 2001,
   Chapter III, §1 and §3 (weak solutions), Chapter III, Lemma 1.4 (a related weak
-  continuity statement), and Chapter III, Theorem 3.2 (the two-dimensional energy equality and
-  continuity in time).
+  continuity statement), and Chapter III, Theorem 3.2 (the two-dimensional uniqueness, energy
+  equality and continuity in time).
+* J.-L. Lions, G. Prodi, *Un théorème d'existence et unicité dans les équations de Navier–Stokes
+  en dimension 2*, C. R. Acad. Sci. Paris **248** (1959), 3519–3521 (uniqueness in the plane).
+* O. A. Ladyzhenskaya, *Solution in the large of the nonstationary boundary value problem for the
+  Navier–Stokes system with two space variables*, Comm. Pure Appl. Math. **12** (1959), 427–433.
 * W. S. Ozanski, B. C. Pooley, *Leray's fundamental work on the Navier–Stokes equations: a modern
   review of Sur le mouvement d'un liquide visqueux emplissant l'espace*, arXiv:1708.09787,
   Definition 4.5.
@@ -715,6 +731,161 @@ theorem isLerayHopfSolution_of_finrank_eq_two (hd : finrank ℝ E = 2)
       exact ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioo_right ht.2)
         (hwu.mono fun r hr ↦ by simp only [hr])
     rw [hwt, hE, hwa, hint]
+
+/-! ### Stability and uniqueness in the plane -/
+
+/-- In dimension two, the difference `u - v` of two weak solutions with the same force
+`f ∈ L¹(a, b; L²)` has the weak time derivative `-ν A (u - v) - (B(u, u) - B(v, v))` in the dual of
+`H¹_σ(E)`, which lies in `L²(a, b; (H¹_σ)*)`: the forces cancel. -/
+private theorem exists_hasWeakLineDerivOn_gelfandDual_sub_of_finrank_eq_two
+    (hd : finrank ℝ E = 2) {v₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+    {v : ℝ → SolenoidalW1p E 2 (volume : Measure E)} (hu : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (hv : IsNavierStokesWeakSolution ν f v₀ a b v) (hf : IntegrableOn f (Ioo a b)) :
+    ∃ hd' : finrank ℝ E ∈ Icc 2 4,
+      HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+        (fun t ↦ (toLpL E 2 volume).gelfandDual (toLpL E 2 volume (u t - v t)))
+        (fun t ↦ -(ν • gradientForm volume) (u t - v t) -
+          (convectiveFormL hd' (u t) (u t) - convectiveFormL hd' (v t) (v t))) 1 ∧
+      MemLp (fun t ↦ -(ν • gradientForm volume) (u t - v t) -
+          (convectiveFormL hd' (u t) (u t) - convectiveFormL hd' (v t) (v t))) 2
+        (volume.restrict (Ioo a b)) := by
+  obtain ⟨hd', hDu, hDu₂, -⟩ := hu.exists_hasWeakLineDerivOn_gelfandDual_of_finrank_eq_two hd hf
+  obtain ⟨_, hDv, hDv₂, -⟩ := hv.exists_hasWeakLineDerivOn_gelfandDual_of_finrank_eq_two hd hf
+  refine ⟨hd', ((hDu.sub hDv).congr_ae (.of_forall fun t ↦ ?_)).congr_ae_deriv
+    (.of_forall fun t ↦ ?_), (hDu₂.sub hDv₂).ae_eq (.of_forall fun t ↦ ?_)⟩ <;>
+  simp only [Pi.sub_apply, map_sub] <;> abel
+
+/-- The pointwise estimate behind the stability of planar weak solutions: with `z = u - v`,
+`2 (-ν A z - (B(u, u) - B(v, v))) z = -2ν ‖∇z‖² - 2 B(z, v) z ≤ (2ν)⁻¹ ‖∇v‖² ‖z‖²`, by
+Ladyzhenskaya's inequality `|B(z, v) z| ≤ ‖z‖₂ ‖∇z‖₂ ‖∇v‖₂` and Young's inequality. -/
+private theorem two_mul_neg_smul_gradientForm_sub_convectiveFormL_apply_le (hd : finrank ℝ E = 2)
+    (hd' : finrank ℝ E ∈ Icc 2 4) (hν : 0 < ν) (u v : SolenoidalW1p E 2 (volume : Measure E)) :
+    2 * (-(ν • gradientForm volume) (u - v) -
+        (convectiveFormL hd' u u - convectiveFormL hd' v v)) (u - v) ≤
+      (2 * ν)⁻¹ * gradientForm volume v v * ‖toLpL E 2 volume (u - v)‖ ^ 2 := by
+  obtain ⟨z, rfl⟩ : ∃ z, u = z + v := ⟨u - v, (sub_add_cancel u v).symm⟩
+  rw [add_sub_cancel_right]
+  -- The convective terms reduce to `B(z, v) z`, since `B(w, z) z = 0` for every `w`.
+  have hB : (convectiveFormL hd' (z + v) (z + v) - convectiveFormL hd' v v) z =
+      convectiveFormL hd' z v z := by
+    simp only [map_add, add_apply, sub_apply, convectiveFormL_apply_apply_self]
+    ring
+  -- Ladyzhenskaya: `|B(z, v) z| ≤ ‖z‖₂ ‖∇z‖₂ ‖∇v‖₂`.
+  set X := ‖toLpL E 2 volume z‖
+  set N := ‖weakFDerivL E 2 volume z‖
+  set G := ‖weakFDerivL E 2 volume v‖
+  have hBle : ‖convectiveFormL hd' z v z‖ ≤ X * N * G := by
+    refine (norm_convectiveFormL_apply_apply_apply_le_of_finrank_eq_two hd' z v z hd).trans_eq ?_
+    rw [mul_right_comm, Real.mul_self_sqrt (by positivity)]
+  -- Young: `2 X N G ≤ 2ν N² + (2ν)⁻¹ G² X²`.
+  have hY : 2 * (X * N * G) ≤ 2 * ν * N ^ 2 + (2 * ν)⁻¹ * G ^ 2 * X ^ 2 := by
+    have h : 2 * ν * N ^ 2 + (2 * ν)⁻¹ * G ^ 2 * X ^ 2 - 2 * (X * N * G) =
+        (2 * ν)⁻¹ * (2 * ν * N - X * G) ^ 2 := by
+      field_simp
+      ring
+    linarith [h, mul_nonneg (inv_nonneg.2 (by positivity : (0 : ℝ) ≤ 2 * ν))
+      (sq_nonneg (2 * ν * N - X * G))]
+  have hN := norm_weakFDerivL_sq_le_gradientForm (μ := volume) z
+  have hG := norm_weakFDerivL_sq_le_gradientForm (μ := volume) v
+  have hGX : (2 * ν)⁻¹ * G ^ 2 * X ^ 2 ≤ (2 * ν)⁻¹ * gradientForm volume v v * X ^ 2 := by
+    gcongr
+  simp only [sub_apply, hB, neg_apply, smul_apply, smul_eq_mul]
+  nlinarith [neg_abs_le (convectiveFormL hd' z v z), Real.norm_eq_abs (convectiveFormL hd' z v z)]
+
+/-- **Stability of weak solutions in the plane.** In dimension two, let `u` and `v` be weak
+solutions with the same force `f ∈ L¹(a, b; L²)` and viscosity `ν > 0`, and let `wᵤ` and `wᵥ` be
+continuous on `[a, b]` and equal almost everywhere on `(a, b)` to `u` and `v` in `L²_σ(E)`, as given
+by `TauCeti.IsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_finrank_eq_two`. Then for
+`a ≤ s ≤ t ≤ b`,
+`‖wᵤ t - wᵥ t‖² ≤ ‖wᵤ s - wᵥ s‖² exp ((2ν)⁻¹ ∫ₛᵗ ‖∇v‖²)`,
+where `‖∇v‖²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal, the integral of the squared
+pointwise Hilbert–Schmidt norm of `∇v`. -/
+theorem norm_sub_sq_le_mul_exp_of_finrank_eq_two (hd : finrank ℝ E = 2) (hν : 0 < ν)
+    {v₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+    {v : ℝ → SolenoidalW1p E 2 (volume : Measure E)} (hu : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (hv : IsNavierStokesWeakSolution ν f v₀ a b v) (hf : IntegrableOn f (Ioo a b))
+    {wᵤ wᵥ : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+    (hwᵤ : ContinuousOn wᵤ (Icc a b)) (hwᵥ : ContinuousOn wᵥ (Icc a b))
+    (huw : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] wᵤ)
+    (hvw : (fun t ↦ toLpL E 2 volume (v t)) =ᵐ[volume.restrict (Ioo a b)] wᵥ) {s t : ℝ}
+    (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    ‖wᵤ t - wᵥ t‖ ^ 2 ≤
+      ‖wᵤ s - wᵥ s‖ ^ 2 * Real.exp ((2 * ν)⁻¹ * ∫ r in s..t, gradientForm volume (v r) (v r)) := by
+  obtain ⟨hd', hD, hD₂⟩ := hu.exists_hasWeakLineDerivOn_gelfandDual_sub_of_finrank_eq_two hd hv hf
+  have hz : MemLp (fun r ↦ u r - v r) 2 (volume.restrict (Ioo a b)) := hu.memLp.sub hv.memLp
+  have hw : ContinuousOn (fun r ↦ wᵤ r - wᵥ r) (Icc a b) := hwᵤ.sub hwᵥ
+  have hzw : (fun r ↦ toLpL E 2 volume (u r - v r)) =ᵐ[volume.restrict (Ioo a b)]
+      fun r ↦ wᵤ r - wᵥ r := by
+    filter_upwards [huw, hvw] with r hur hvr
+    rw [map_sub, hur, hvr]
+  have hsb : s ∈ Icc a b := ⟨hs, hst.trans ht⟩
+  -- The rate `β = (2ν)⁻¹ ‖∇v‖²` and the energy `y = ‖wᵤ - wᵥ‖²`.
+  set β : ℝ → ℝ := fun r ↦ (2 * ν)⁻¹ * gradientForm volume (v r) (v r)
+  set y : ℝ → ℝ := fun r ↦ ‖wᵤ r - wᵥ r‖ ^ 2
+  have hβ : IntegrableOn β (Icc a b) := by
+    rw [integrableOn_Icc_iff_integrableOn_Ioo]
+    exact (((gradientForm volume).comp_memLp' hv.memLp).integrable_apply hv.memLp).const_mul _
+  have hy : ContinuousOn y (Icc a b) := hw.norm.pow 2
+  have hβy : IntegrableOn (fun r ↦ β r * y r) (Icc a b) := hβ.mul_continuousOn hy isCompact_Icc
+  have hDz : IntegrableOn (fun r ↦ (-(ν • gradientForm volume) (u r - v r) -
+      (convectiveFormL hd' (u r) (u r) - convectiveFormL hd' (v r) (v r))) (u r - v r))
+      (Ioo a b) := hD₂.integrable_apply hz
+  -- The energy identity and the pointwise estimate give `y r ≤ y s + ∫ₛʳ β y` on `[s, b]`.
+  have hgr : ∀ r ∈ Icc s b, y r ≤ y s + ∫ q in s..r, β q * y q := by
+    intro r hr
+    have hrb : r ∈ Icc a b := ⟨hs.trans hr.1, hr.2⟩
+    have hE := hD.norm_sq_sub_norm_sq_eq_of_gelfandDual hz hD₂ hw hzw hsb hrb
+    have hle : ∫ q in s..r, 2 * (-(ν • gradientForm volume) (u q - v q) -
+          (convectiveFormL hd' (u q) (u q) - convectiveFormL hd' (v q) (v q))) (u q - v q) ≤
+        ∫ q in s..r, β q * y q := by
+      refine intervalIntegral.integral_mono_ae_restrict hr.1
+        (IntegrableOn.intervalIntegrable_of_mem_Icc (hDz.const_mul 2) hsb hrb)
+        ((hβy.mono_set Ioo_subset_Icc_self).intervalIntegrable_of_mem_Icc hsb hrb) ?_
+      rw [Measure.restrict_congr_set Ioo_ae_eq_Icc.symm]
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo hs hr.2) hzw] with q hq
+      simp only [β, y, ← hq]
+      exact two_mul_neg_smul_gradientForm_sub_convectiveFormL_apply_le hd hd' hν (u q) (v q)
+    rw [intervalIntegral.integral_const_mul] at hle
+    simp only [y]
+    linarith
+  -- Grönwall's inequality on `[s, b]`.
+  have h := le_mul_exp_integral_of_le_add_integral_mul (hβ.mono_set (Icc_subset_Icc_left hs))
+    (ae_restrict_of_forall_mem measurableSet_Icc fun r _ ↦
+      mul_nonneg (inv_nonneg.2 (by positivity)) (gradientForm_self_nonneg _))
+    (hβy.mono_set (Icc_subset_Icc_left hs))
+    (ae_restrict_of_forall_mem measurableSet_Icc hgr) ⟨hst, ht⟩ (hgr t ⟨hst, ht⟩)
+  rwa [intervalIntegral.integral_const_mul] at h
+
+/-- **Stability of weak solutions in the plane, from the initial values.** In dimension two, let
+`u` and `v` be weak solutions with viscosity `ν > 0`, the same force `f ∈ L¹(a, b; L²)` and initial
+values `u₀` and `v₀`. Then for almost every `t ∈ (a, b)`,
+`‖u t - v t‖² ≤ ‖u₀ - v₀‖² exp ((2ν)⁻¹ ∫ₐᵗ ‖∇v‖²)`
+in `L²`, where `‖∇v‖²` is `TauCeti.SolenoidalW1p.gradientForm` on the diagonal, the integral of the
+squared pointwise Hilbert–Schmidt norm of `∇v`. -/
+theorem ae_norm_sub_sq_le_mul_exp_of_finrank_eq_two (hd : finrank ℝ E = 2) (hν : 0 < ν)
+    {v₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
+    {v : ℝ → SolenoidalW1p E 2 (volume : Measure E)} (hu : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (hv : IsNavierStokesWeakSolution ν f v₀ a b v) (hf : IntegrableOn f (Ioo a b)) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2 ≤
+      ‖u₀ - v₀‖ ^ 2 * Real.exp ((2 * ν)⁻¹ * ∫ r in a..t, gradientForm volume (v r) (v r)) := by
+  obtain ⟨wᵤ, hwᵤ, huw, hwᵤa⟩ := hu.exists_continuousOn_ae_eq_of_finrank_eq_two hd hf
+  obtain ⟨wᵥ, hwᵥ, hvw, hwᵥa⟩ := hv.exists_continuousOn_ae_eq_of_finrank_eq_two hd hf
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, huw, hvw] with t ht hut hvt
+  rw [hut, hvt, ← hwᵤa, ← hwᵥa]
+  exact hu.norm_sub_sq_le_mul_exp_of_finrank_eq_two hd hν hv hf hwᵤ hwᵥ huw hvw le_rfl ht.1.le
+    ht.2.le
+
+/-- **Uniqueness of weak solutions in the plane.** In dimension two, two weak solutions with
+viscosity `ν > 0`, the same force `f ∈ L¹(a, b; L²)` and the same initial value agree almost
+everywhere on `(a, b)`. -/
+theorem ae_eq_of_finrank_eq_two (hd : finrank ℝ E = 2) (hν : 0 < ν)
+    {v : ℝ → SolenoidalW1p E 2 (volume : Measure E)} (hu : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (hv : IsNavierStokesWeakSolution ν f u₀ a b v) (hf : IntegrableOn f (Ioo a b)) :
+    u =ᵐ[volume.restrict (Ioo a b)] v := by
+  filter_upwards [hu.ae_norm_sub_sq_le_mul_exp_of_finrank_eq_two hd hν hv hf] with t ht
+  rw [sub_self, norm_zero, zero_pow two_ne_zero, zero_mul] at ht
+  exact toLpL_injective (sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
+    (le_antisymm ht (sq_nonneg _)))))
 
 end IsNavierStokesWeakSolution
 

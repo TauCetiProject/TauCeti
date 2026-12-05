@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Data.Set.Function
 import TauCeti.LinearAlgebra.FreeModule.CardQuotient
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing

@@ -27,7 +27,9 @@ truncation `τ_{≥ 0} K` in homological grading: its degree `n > 0` is `K^{-n}`
 the cycles `Z⁰ K`, and its homology in degree `n` is `H^{-n} K`.  The last section records the
 inclusion of each of its degrees into `K` and how it meets the differentials.
 `HomologicalComplex.truncLE'HomologyIso` gives the homology comparison for an arbitrary
-embedding of complex shapes, including boundary degrees, naturally in `K`.
+embedding of complex shapes, including boundary degrees, naturally in `K`. Away from the boundary,
+the inclusion `K.truncLE e ⟶ K` of the canonical truncation and, when `e.IsTruncGE`, the projection
+`K ⟶ K.truncGE e` are isomorphisms in each degree.
 
 ## Main definitions and results
 
@@ -36,6 +38,8 @@ embedding of complex shapes, including boundary degrees, naturally in `K`.
   `K.truncLE'ToRestriction e` away from and at the boundary.
 * `HomologicalComplex.truncLE'ToRestriction_f_comp_d`: at the boundary, the comparison is killed
   by the differential of `K`.
+* `HomologicalComplex.isIso_ιTruncLE_f` and `HomologicalComplex.isIso_πTruncGE_f`: away from
+  the boundary, the canonical truncation maps are isomorphisms in each degree.
 * `HomologicalComplex.liftTruncLE'`: the factorization of a morphism into `K.restriction e`
   whose boundary components are killed by the differential, and
   `HomologicalComplex.liftTruncLE'_truncLE'ToRestriction`, its defining property.
@@ -205,6 +209,29 @@ lemma truncLE'HomologyIso_hom_naturality {L : HomologicalComplex C c'}
     congrArg (fun g ↦ homologyMap g (e.f i)) hc
 
 end Homology
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+  (K : HomologicalComplex C c') (e : c.Embedding c') [∀ i', K.HasHomology i']
+
+/-- Away from the boundary of `e`, the projection `K ⟶ K.truncGE e` onto the canonical truncation
+is an isomorphism in each degree. -/
+lemma isIso_πTruncGE_f [e.IsTruncGE] {i : ι} {i' : ι'} (hi' : e.f i = i')
+    (hi : ¬ e.BoundaryGE i) : IsIso ((K.πTruncGE e).f i') := by
+  rw [πTruncGE, e.isIso_liftExtend_f_iff _ _ hi']
+  exact K.isIso_restrictionToTruncGE' e i hi
+
+/-- Away from the boundary of `e`, the inclusion `K.truncLE e ⟶ K` of the canonical truncation is
+an isomorphism in each degree. -/
+lemma isIso_ιTruncLE_f [e.IsTruncLE] {i : ι} {i' : ι'} (hi' : e.f i = i')
+    (hi : ¬ e.BoundaryLE i) : IsIso ((K.ιTruncLE e).f i') := by
+  -- The inclusion is defined as the opposite of the projection for the opposite complex.
+  have := K.op.isIso_πTruncGE_f e.op hi' (by simpa using hi)
+  exact inferInstanceAs (IsIso ((K.op.πTruncGE e.op).f i').unop)
 
 end HomologicalComplex
 

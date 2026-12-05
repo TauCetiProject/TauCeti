@@ -28,6 +28,10 @@ The strict comparison of positive exponents uses Mathlib's
 `StrictConvexOn.map_sum_lt_iff_of_nonneg` for the strictly convex real-power function.
 The comparison with exponent zero uses Mathlib's
 `Real.geom_mean_lt_arith_mean_weighted_iff_of_nonneg`, the strict weighted AM–GM criterion.
+The limit at `∞` squeezes the mean between `w j ^ r⁻¹ max x` and `(∑ w) ^ r⁻¹ max x`; the
+limit at `-∞` follows through `TauCeti.powerMean_neg`. The squeeze is adapted from
+`tendsto_weighted_sum_rpow_rpow_inv_atTop` in `DLMF/AlgebraicAnalytic/Algebra/Means.lean` of the
+project `lean-DLMF` (https://github.com/bjbraams/lean-DLMF).
 
 ## Main results
 
@@ -37,12 +41,15 @@ The comparison with exponent zero uses Mathlib's
 * `TauCeti.continuous_powerMean`: continuity across the geometric-mean case.
 * `TauCeti.le_powerMean_of_forall_le`, `TauCeti.powerMean_le_of_forall_le`: internality.
 * `TauCeti.powerMean_smul`: positive homogeneity in the entries.
-* `TauCeti.tendsto_powerMean_atTop_atBot`: the limits at `±∞` are the largest and the smallest
-  entry.
+* `TauCeti.tendsto_powerMean_atTop`, `TauCeti.tendsto_powerMean_atBot`,
+  `TauCeti.tendsto_powerMean_atTop_atBot`: for nonnegative weights, not necessarily of total
+  mass one, the power mean tends to the largest entry of nonzero weight at `∞` (for nonnegative
+  entries) and to the smallest one at `-∞` (for positive entries).
 
 ## References
 
-Hardy, Littlewood and Pólya, *Inequalities*, Theorem 16.
+Hardy, Littlewood and Pólya, *Inequalities*, Theorem 16. NIST Digital Library of Mathematical
+Functions, equations 1.2.23 and 1.2.24, for the limits at `±∞`.
 -/
 
 public section
@@ -485,9 +492,9 @@ theorem powerMean_smul {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, 
 /-- At a positive exponent `r`, one entry of nonzero weight bounds the power mean from below
 by `w j ^ r⁻¹ * x j`. -/
 private theorem rpow_inv_mul_le_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
-    (hx : ∀ i, w i ≠ 0 → 0 < x i) {j : ι} (hj : w j ≠ 0) {r : ℝ} (hr : 0 < r) :
+    (hx : ∀ i, w i ≠ 0 → 0 ≤ x i) {j : ι} (hj : w j ≠ 0) {r : ℝ} (hr : 0 < r) :
     w j ^ r⁻¹ * x j ≤ powerMean w x r := by
-  have hxj := (hx j hj).le
+  have hxj := hx j hj
   rw [powerMean_of_ne_zero w x hr.ne', ← Real.rpow_rpow_inv hxj hr.ne',
     ← Real.mul_rpow (hw j) (Real.rpow_nonneg hxj r)]
   refine Real.rpow_le_rpow (mul_nonneg (hw j) (Real.rpow_nonneg hxj r))
@@ -495,43 +502,66 @@ private theorem rpow_inv_mul_le_powerMean {w x : ι → ℝ} (hw : ∀ i, 0 ≤ 
     (inv_nonneg.mpr hr.le)
   by_cases hi : w i = 0
   · simp [hi]
-  · exact mul_nonneg (hw i) (Real.rpow_nonneg (hx i hi).le r)
+  · exact mul_nonneg (hw i) (Real.rpow_nonneg (hx i hi) r)
 
-/-- As the exponent tends to `∞`, the power mean tends to the largest entry of nonzero
-weight. -/
-theorem tendsto_powerMean_atTop {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
-    (hx : ∀ i, w i ≠ 0 → 0 < x i) {j : ι} (hj : w j ≠ 0) (hmax : ∀ i, w i ≠ 0 → x i ≤ x j) :
+/-- At a positive exponent `r`, a nonnegative upper bound `c` of the entries of nonzero weight
+bounds the power mean from above by `(∑ i, w i) ^ r⁻¹ * c`. -/
+private theorem powerMean_le_sum_rpow_inv_mul {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
+    (hx : ∀ i, w i ≠ 0 → 0 ≤ x i) {c : ℝ} (hc0 : 0 ≤ c) (hc : ∀ i, w i ≠ 0 → x i ≤ c) {r : ℝ}
+    (hr : 0 < r) : powerMean w x r ≤ (∑ i, w i) ^ r⁻¹ * c := by
+  rw [powerMean_of_ne_zero w x hr.ne']
+  calc (∑ i, w i * x i ^ r) ^ r⁻¹ ≤ (∑ i, w i * c ^ r) ^ r⁻¹ :=
+        Real.rpow_le_rpow
+          (Real.sum_mul_rpow_nonneg univ (fun i _ ↦ hw i) (fun i _ hi ↦ hx i hi.ne') r)
+          (sum_le_sum fun i _ ↦ ?_) (inv_nonneg.mpr hr.le)
+    _ = (∑ i, w i) ^ r⁻¹ * c := by
+        rw [← sum_mul, Real.mul_rpow (sum_nonneg fun i _ ↦ hw i) (Real.rpow_nonneg hc0 _),
+          Real.rpow_rpow_inv hc0 hr.ne']
+  by_cases hi : w i = 0
+  · simp [hi]
+  · exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (hx i hi) (hc i hi) hr.le) (hw i)
+
+/-- For nonnegative weights, not necessarily of total mass one, and entries nonnegative on the
+support of the weights, the power mean tends to the largest entry of nonzero weight as the
+exponent tends to `∞`. -/
+theorem tendsto_powerMean_atTop {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
+    (hx : ∀ i, w i ≠ 0 → 0 ≤ x i) {j : ι} (hj : w j ≠ 0) (hmax : ∀ i, w i ≠ 0 → x i ≤ x j) :
     Tendsto (powerMean w x) atTop (𝓝 (x j)) := by
-  have hlow : Tendsto (fun r : ℝ ↦ w j ^ r⁻¹ * x j) atTop (𝓝 (x j)) := by
-    simpa using (Real.tendsto_const_rpow_inv_atTop hj).mul_const (x j)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
-  · filter_upwards [eventually_gt_atTop 0] with r hr
-    exact rpow_inv_mul_le_powerMean hw hx hj hr
-  · exact Eventually.of_forall fun r ↦ powerMean_le_of_forall_le hw hw1 hx hmax r
+  have hW : ∑ i, w i ≠ 0 :=
+    ((lt_of_le_of_ne (hw j) (Ne.symm hj)).trans_le
+      (single_le_sum (fun i _ ↦ hw i) (mem_univ j))).ne'
+  have hlim {c : ℝ} (hc : c ≠ 0) : Tendsto (fun r : ℝ ↦ c ^ r⁻¹ * x j) atTop (𝓝 (x j)) := by
+    simpa using (Real.tendsto_const_rpow_inv_atTop hc).mul_const (x j)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlim hj) (hlim hW) ?_ ?_ <;>
+    filter_upwards [eventually_gt_atTop 0] with r hr
+  · exact rpow_inv_mul_le_powerMean hw hx hj hr
+  · exact powerMean_le_sum_rpow_inv_mul hw hx (hx j hj) hmax hr
 
-/-- As the exponent tends to `-∞`, the power mean tends to the smallest entry of nonzero
-weight. -/
-theorem tendsto_powerMean_atBot {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
+/-- For nonnegative weights, not necessarily of total mass one, and entries positive on the
+support of the weights, the power mean tends to the smallest entry of nonzero weight as the
+exponent tends to `-∞`. -/
+theorem tendsto_powerMean_atBot {w x : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
     (hx : ∀ i, w i ≠ 0 → 0 < x i) {j : ι} (hj : w j ≠ 0) (hmin : ∀ i, w i ≠ 0 → x j ≤ x i) :
     Tendsto (powerMean w x) atBot (𝓝 (x j)) := by
-  have hinv := (tendsto_powerMean_atTop hw hw1 (fun i hi ↦ inv_pos.mpr (hx i hi)) hj
+  have hinv := (tendsto_powerMean_atTop hw (fun i hi ↦ (inv_pos.mpr (hx i hi)).le) hj
     fun i hi ↦ (inv_le_inv₀ (hx i hi) (hx j hj)).mpr (hmin i hi)).comp tendsto_neg_atBot_atTop
   rw [← inv_inv (x j)]
   refine (hinv.inv₀ (inv_ne_zero (hx j hj).ne')).congr fun r ↦ ?_
   rw [Function.comp_apply, ← powerMean_neg hw fun i hi ↦ (hx i hi).le, neg_neg]
 
-/-- For positive weights of total mass one and positive entries, the power mean tends to the
-largest entry as the exponent tends to `∞` and to the smallest entry as it tends to `-∞`. -/
+/-- For positive weights, not necessarily of total mass one, and positive entries, the power
+mean tends to the largest entry as the exponent tends to `∞` and to the smallest entry as it
+tends to `-∞`. -/
 theorem tendsto_powerMean_atTop_atBot [Nonempty ι] {w x : ι → ℝ} (hw : ∀ i, 0 < w i)
-    (hw1 : ∑ i, w i = 1) (hx : ∀ i, 0 < x i) :
+    (hx : ∀ i, 0 < x i) :
     Tendsto (powerMean w x) atTop (𝓝 (univ.sup' univ_nonempty x)) ∧
       Tendsto (powerMean w x) atBot (𝓝 (univ.inf' univ_nonempty x)) := by
   obtain ⟨j, -, hj⟩ := exists_mem_eq_sup' univ_nonempty x
   obtain ⟨k, -, hk⟩ := exists_mem_eq_inf' univ_nonempty x
   rw [hj, hk]
-  exact ⟨tendsto_powerMean_atTop (fun i ↦ (hw i).le) hw1 (fun i _ ↦ hx i) (hw j).ne'
+  exact ⟨tendsto_powerMean_atTop (fun i ↦ (hw i).le) (fun i _ ↦ (hx i).le) (hw j).ne'
       fun i _ ↦ hj ▸ le_sup' x (mem_univ i),
-    tendsto_powerMean_atBot (fun i ↦ (hw i).le) hw1 (fun i _ ↦ hx i) (hw k).ne'
+    tendsto_powerMean_atBot (fun i ↦ (hw i).le) (fun i _ ↦ hx i) (hw k).ne'
       fun i _ ↦ hk ▸ inf'_le x (mem_univ i)⟩
 
 end TauCeti

@@ -95,6 +95,8 @@ inequality of arithmetic and geometric means.
   `a b ≤ ε a ^ p + (p ε) ^ (1 - q) / q * b ^ q` for conjugate exponents `p` and `q`.
 * `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: two-point weighted AM-GM in `ℝ≥0∞` with
   the real weights `1 - θ` and `θ`.
+* `ENNReal.geom_mean_eq_arith_mean2_weighted_ofReal_iff`: its equality case, `a = b`, for
+  `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
@@ -408,6 +410,27 @@ theorem geom_mean_le_arith_mean2_weighted_ofReal {θ : ℝ} (hθ₀ : 0 ≤ θ) 
   have h := geom_mean_le_arith_mean2_weighted (1 - θ).toNNReal θ.toNNReal a b <| by
     rw [← Real.toNNReal_add (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel, Real.toNNReal_one]
   rwa [Real.coe_toNNReal _ (sub_nonneg.2 hθ₁), Real.coe_toNNReal _ hθ₀] at h
+
+/-- The equality case of `ENNReal.geom_mean_le_arith_mean2_weighted_ofReal`: for `0 < θ < 1` and
+finite `a` and `b`, `a ^ (1 - θ) * b ^ θ = ofReal (1 - θ) * a + ofReal θ * b` exactly when
+`a = b`. -/
+theorem geom_mean_eq_arith_mean2_weighted_ofReal_iff {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ < 1)
+    {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
+    a ^ (1 - θ) * b ^ θ = ENNReal.ofReal (1 - θ) * a + ENNReal.ofReal θ * b ↔ a = b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have h' := congrArg ENNReal.toReal h
+    simp only [toReal_add (mul_ne_top ofReal_ne_top ha) (mul_ne_top ofReal_ne_top hb),
+      toReal_mul, ← toReal_rpow, toReal_ofReal (sub_pos.2 hθ₁).le,
+      toReal_ofReal hθ₀.le] at h'
+    exact (toReal_eq_toReal_iff' ha hb).mp
+      ((Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos (sub_pos.2 hθ₁) hθ₀ toReal_nonneg
+        toReal_nonneg (sub_add_cancel _ _)).mp h')
+  · rintro rfl
+    rw [← add_mul, ← ENNReal.ofReal_add (sub_pos.2 hθ₁).le hθ₀.le, sub_add_cancel,
+      ENNReal.ofReal_one, one_mul]
+    rcases eq_or_ne a 0 with rfl | ha0
+    · rw [zero_rpow_of_pos (sub_pos.2 hθ₁), zero_mul]
+    · rw [← rpow_add _ _ ha0 ha, sub_add_cancel, rpow_one]
 
 /-- **Minkowski's inequality** for unconditional sums in `ℝ≥0∞`: for `1 ≤ p`,
 `(∑' i, (f i + g i) ^ p) ^ (1 / p) ≤ (∑' i, f i ^ p) ^ (1 / p) + (∑' i, g i ^ p) ^ (1 / p)`.
