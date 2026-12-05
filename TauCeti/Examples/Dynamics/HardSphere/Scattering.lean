@@ -119,7 +119,7 @@ theorem separateReflection_e₀_zero : separateReflection e₀ (e₀, 0) = (-e�
 
 /-- **Non-example: separate reflection.** It preserves the kinetic energy of `((1, 0), 0)` but
 changes its total momentum from `(1, 0)` to `(−1, 0)`. -/
-theorem kineticEnergy_separateReflection_and_totalMomentum_ne :
+theorem kineticEnergy_separateReflection_and_totalMomentum_eq_neg :
     kineticEnergy ![(separateReflection e₀ (e₀, 0)).1, (separateReflection e₀ (e₀, 0)).2] =
         kineticEnergy ![e₀, 0] ∧
       totalMomentum ![e₀, 0] = e₀ ∧
