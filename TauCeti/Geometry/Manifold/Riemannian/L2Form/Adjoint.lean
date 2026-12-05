@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 

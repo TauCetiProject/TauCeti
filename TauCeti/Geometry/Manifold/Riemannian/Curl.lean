@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
@@ -24,7 +24,7 @@ isomorphisms it is the curl `∇ × X` of vector fields: on `ℝ³` with the sta
 orientation, the one-form `α = a dx + b dy + c dz` has the classical curl
 `curl α = (c_y - b_z) dx + (a_z - c_x) dy + (b_x - a_y) dz`. It is one of the model first-order
 operators built from `d`, `d*` and `⋆`, alongside the codifferential and the Hodge Laplacian of
-`TauCeti.Geometry.Manifold.Riemannian.Codifferential`.
+`TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic`.
 
 The classical vector-calculus identities are identities of forms:
 
