@@ -148,10 +148,8 @@ theorem toClassFunction_prod_rankPart_detChar_eq_indClassFun [Fintype ι] {n : T
   rw [toClassFunction_prod_rankPart_eq_indClassFun b (fun a ↦ (χ a).detChar)
     (fun _ ↦ Finset.mem_univ _)]
   congr 1; funext p
-  rw [BlockTriangularGroup.detProdChar_apply, ← Units.coeHom_apply, map_prod (Units.coeHom ℂ)]
-  exact Finset.prod_congr rfl fun a _ ↦ by
-    rw [MulChar.toClassFunction_detChar, Units.coeHom_apply, MulChar.coe_toUnitHom,
-      Matrix.GeneralLinearGroup.val_det_apply]
+  simp [BlockTriangularGroup.detProdChar_apply, Units.coe_prod,
+    Matrix.GeneralLinearGroup.val_det_apply]
 
 /-- Complex conjugation of the Hall-algebra determinant-character product on `GL n k` equals the
 induced class function of the inverse determinant-product character on `blockTriangularGroup k b`.

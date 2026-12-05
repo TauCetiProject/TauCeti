@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Sort
-public import Mathlib.Order.Monotone.Monovary
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
-import TauCeti.Order.Monotone.FiberCard
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Set.Finite.Range
 import Mathlib.Order.WellFounded
@@ -24,10 +20,6 @@ the domain with the range given by Mathlib's `Fintype.orderIsoFinOfCardEq`.
 
 Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
 the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
-
-Given prescribed fiber sizes `m : ι → ℕ` summing to `Fintype.card n` and any score function
-`e : n → α` into a linear order, there exists a map `b : n → ι` with `Monovary e b` and fiber
-cardinalities `m` (`Fintype.exists_monovary_card_fiber`).
 -/
 
 public section
@@ -74,27 +66,3 @@ theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
   simpa only [p, Finset.filter_mem_eq_inter, Finset.univ_inter] using h
 
 end Finset
-
-namespace Fintype
-
-open scoped BigOperators
-
-/-- For any function `e : n → α` from a finite type into a linear order `α`, and prescribed fiber
-sizes `m : ι → ℕ` summing to `Fintype.card n`, there exists a map `b : n → ι` with `Monovary e b`
-whose fiber over each `a : ι` has cardinality `m a`. -/
-theorem exists_monovary_card_fiber {n α ι : Type*} [Fintype n] [LinearOrder α]
-    [Fintype ι] [LinearOrder ι] (e : n → α) {m : ι → ℕ}
-    (hm : ∑ a : ι, m a = Fintype.card n) :
-    ∃ b : n → ι, Monovary e b ∧ ∀ a : ι, Fintype.card {i : n // b i = a} = m a := by
-  let f : Fin (Fintype.card n) ≃ n := (Fintype.equivFin n).symm
-  let g : Fin (Fintype.card n) ≃ n := (Tuple.sort (e ∘ f)).trans f
-  have hg : Monotone (e ∘ g) := Tuple.monotone_sort (e ∘ f)
-  obtain ⟨b₀, hb₀, hcard⟩ :=
-    (TauCeti.existsUnique_monotone_card_fiber (ι := Fin (Fintype.card n))
-      (by simpa using hm)).exists
-  refine ⟨b₀ ∘ g.symm, ?_, fun a ↦ ?_⟩
-  · simpa [Function.comp_def] using (hg.monovary hb₀).comp_right g.symm
-  · exact (Fintype.card_congr (Equiv.subtypeEquiv g.symm fun _ ↦ Iff.rfl)).trans
-      ((Fintype.card_subtype _).trans (hcard a))
-
-end Fintype
