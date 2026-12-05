@@ -231,7 +231,7 @@ theorem eisensteinQExpansionRat_def (k : ℕ) :
 /-- The rational Eisenstein series has constant coefficient one and positive coefficients
 `-(2k/B_k) σ_{k-1}(n)`. -/
 @[simp]
-theorem eisensteinQExpansionRat_coeff (k n : ℕ) :
+theorem coeff_eisensteinQExpansionRat (k n : ℕ) :
     (eisensteinQExpansionRat k).coeff n =
       if n = 0 then 1 else eisensteinMultiplier k * σ (k - 1) n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -250,7 +250,7 @@ theorem constantCoeff_eisensteinQExpansionRat (k : ℕ) :
 theorem map_eisensteinQExpansionRat_eq_qExpansion_E {k : ℕ} (hk : 3 ≤ k) (heven : Even k) :
     (eisensteinQExpansionRat k).map (Rat.castHom ℂ) = qExpansion 1 (E hk) := by
   ext n
-  rw [PowerSeries.coeff_map, eisensteinQExpansionRat_coeff, E_qExpansion_coeff hk heven]
+  rw [PowerSeries.coeff_map, coeff_eisensteinQExpansionRat, E_qExpansion_coeff hk heven]
   split_ifs <;> simp [eisensteinMultiplier_def]
 
 /-- The `q`-expansion of a normalised Eisenstein series of weight `k ≥ 3` has rational

@@ -126,7 +126,7 @@ theorem map_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
     (eisensteinQExpansionPadic hp₂).map (algebraMap ℤ_[p] ℚ_[p]) =
       (eisensteinQExpansionRat (p - 1)).map (Rat.castHom ℚ_[p]) := by
   ext n
-  simp only [coeff_map, coeff_eisensteinQExpansionPadic, eisensteinQExpansionRat_coeff]
+  simp only [coeff_map, coeff_eisensteinQExpansionPadic, coeff_eisensteinQExpansionRat]
   by_cases hn : n = 0 <;> simp [hn, PadicInt.algebraMap_apply]
 
 /-- For a prime `p ≥ 5`, a common rational series gives the analytic expansion of `E_{p-1}`
@@ -143,7 +143,7 @@ theorem exists_rat_lift_qExpansion_E_and_eisensteinQExpansionPadic (hp₅ : 5 �
 /-- The rational coefficient gives the corresponding coefficient of the integral lift.
 `simp↓` rewrites the coercion before expanding the integral coefficient. -/
 @[simp↓]
-theorem eisensteinQExpansionPadic_coeff (hp₂ : p ≠ 2) (n : ℕ) :
+theorem coe_coeff_eisensteinQExpansionPadic (hp₂ : p ≠ 2) (n : ℕ) :
     ((eisensteinQExpansionPadic hp₂).coeff n : ℚ_[p]) =
       ((eisensteinQExpansionRat (p - 1)).coeff n : ℚ_[p]) := by
   have h := congrArg (coeff n) (map_eisensteinQExpansionPadic hp₂)
@@ -159,7 +159,7 @@ theorem constantCoeff_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
 at an odd prime `p`. -/
 theorem norm_coeff_eisensteinQExpansionRat_le_one (hp₂ : p ≠ 2) (n : ℕ) :
     ‖((eisensteinQExpansionRat (p - 1)).coeff n : ℚ_[p])‖ ≤ 1 := by
-  rw [← eisensteinQExpansionPadic_coeff hp₂]
+  rw [← coe_coeff_eisensteinQExpansionPadic hp₂]
   exact PadicInt.norm_le_one _
 
 /-- Coefficientwise reduction of the integral series modulo `p` is the constant series
