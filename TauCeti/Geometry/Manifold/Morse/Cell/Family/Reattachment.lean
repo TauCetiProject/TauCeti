@@ -78,33 +78,33 @@ theorem exists_fiberwiseCellReattachment_comp_fiberwiseCellAttachmentMap_morseFa
     {ι P P' : Type u} [TopologicalSpace P] [TopologicalSpace P'] (φ : C(P', P))
     (ψ₀ ψ₁ : P → ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
     (k : ι → ℕ) (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
-    (hball₀ : ∀ p i, closedBall 0 √ε ⊆ (ψ₀ p i).target)
-    (hball₁ : ∀ p i, closedBall 0 √ε ⊆ (ψ₁ p i).target)
+    (hdisc₀ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ p i).target)
+    (hdisc₁ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ p i).target)
     (hf₀ : ∀ p i, ∀ y ∈ (ψ₀ p i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ p i y j ^ 2)
     (hf₁ : ∀ p i, ∀ y ∈ (ψ₁ p i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₁ p i y j ^ 2)
     (hs₀ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₀ q.1 i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε))
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
     (hs₁ : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ₁ q.1 i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε))
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
     (hs₀' : ∀ i, ContinuousOn (fun q : P' × EuclideanSpace ℝ (Fin n) ↦ (ψ₀ (φ q.1) i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε))
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
     (hs₁' : ∀ i, ContinuousOn (fun q : P' × EuclideanSpace ℝ (Fin n) ↦ (ψ₁ (φ q.1) i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε))
+      (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
     (g : ∀ i, P → EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
     (hgc : ∀ i, Continuous fun p ↦ (g i p :
       EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))))
-    (K : ∀ i, (morseFamilyCharacteristicMap ψ₁ k hk hε hball₁ hf₁ hs₁ i).Homotopy
-      ((morseFamilyCharacteristicMap ψ₀ k hk hε hball₀ hf₀ hs₀ i).comp
+    (K : ∀ i, (morseFamilyCharacteristicMap ψ₁ k hk hε hdisc₁ hf₁ hs₁ i).Homotopy
+      ((morseFamilyCharacteristicMap ψ₀ k hk hε hdisc₀ hf₀ hs₀ i).comp
         (ContinuousMap.fst.prodMk (diskMapFamily.{u} (g i) (hgc i)))))
     (hK : ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
       K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
         {y : {x | f x ≤ c + ε} | f y ≤ c - ε}) :
     ∃ (K' : ∀ i, (morseFamilyCharacteristicMap (fun p ↦ ψ₁ (φ p)) k hk hε
-          (fun p ↦ hball₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁' i).Homotopy
+          (fun p ↦ hdisc₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁' i).Homotopy
         ((morseFamilyCharacteristicMap (fun p ↦ ψ₀ (φ p)) k hk hε
-          (fun p ↦ hball₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀' i).comp
+          (fun p ↦ hdisc₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀' i).comp
           (ContinuousMap.fst.prodMk
             (diskMapFamily.{u} (fun p ↦ g i (φ p)) ((hgc i).comp φ.continuous)))))
       (hK' : ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
@@ -112,84 +112,84 @@ theorem exists_fiberwiseCellReattachment_comp_fiberwiseCellAttachmentMap_morseFa
           {y : {x | f x ≤ c + ε} | f y ≤ c - ε}),
       (∀ i t p x, K' i (t, (p, x)) = K i (t, (φ p, x))) ∧
       fiberwiseCellReattachment
-          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hball₀ (φ p))
+          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hdisc₀ (φ p))
             (fun p ↦ hf₀ (φ p)) hs₀')
-          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hball₁ (φ p))
+          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hdisc₁ (φ p))
             (fun p ↦ hf₁ (φ p)) hs₁')
-          (morseFamilyCharacteristicMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hball₀ (φ p))
+          (morseFamilyCharacteristicMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hdisc₀ (φ p))
             (fun p ↦ hf₀ (φ p)) hs₀')
-          (morseFamilyCharacteristicMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hball₁ (φ p))
+          (morseFamilyCharacteristicMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hdisc₁ (φ p))
             (fun p ↦ hf₁ (φ p)) hs₁')
           (morseFamilyCharacteristicMap_diskBoundaryInclusion (fun p ↦ ψ₀ (φ p)) k hk hε
-            (fun p ↦ hball₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀')
+            (fun p ↦ hdisc₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀')
           (morseFamilyCharacteristicMap_diskBoundaryInclusion (fun p ↦ ψ₁ (φ p)) k hk hε
-            (fun p ↦ hball₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁')
+            (fun p ↦ hdisc₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁')
           (fun i ↦ diskMapFamily (fun p ↦ g i (φ p)) ((hgc i).comp φ.continuous))
           (fun i ↦ mapsTo_diskMapFamily_range_diskBoundaryInclusion (fun p ↦ g i (φ p))
             ((hgc i).comp φ.continuous)) K' hK' ≫
-        fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hball₀ (φ p))
+        fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hdisc₀ (φ p))
             (fun p ↦ hf₀ (φ p)) hs₀')
-          (morseFamilyAttachingMap_comp_apply ψ₀ k hk hε hball₀ hf₀ hs₀ φ hs₀') =
-      fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₁ k hk hε hball₁ hf₁ hs₁)
-          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hball₁ (φ p))
+          (morseFamilyAttachingMap_comp_apply ψ₀ k hk hε hdisc₀ hf₀ hs₀ φ hs₀') =
+      fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₁ k hk hε hdisc₁ hf₁ hs₁)
+          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hdisc₁ (φ p))
             (fun p ↦ hf₁ (φ p)) hs₁')
-          (morseFamilyAttachingMap_comp_apply ψ₁ k hk hε hball₁ hf₁ hs₁ φ hs₁') ≫
-        fiberwiseCellReattachment (morseFamilyAttachingMap ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyAttachingMap ψ₁ k hk hε hball₁ hf₁ hs₁)
-          (morseFamilyCharacteristicMap ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyCharacteristicMap ψ₁ k hk hε hball₁ hf₁ hs₁)
-          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₁ k hk hε hball₁ hf₁ hs₁)
+          (morseFamilyAttachingMap_comp_apply ψ₁ k hk hε hdisc₁ hf₁ hs₁ φ hs₁') ≫
+        fiberwiseCellReattachment (morseFamilyAttachingMap ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyAttachingMap ψ₁ k hk hε hdisc₁ hf₁ hs₁)
+          (morseFamilyCharacteristicMap ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyCharacteristicMap ψ₁ k hk hε hdisc₁ hf₁ hs₁)
+          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₁ k hk hε hdisc₁ hf₁ hs₁)
           (fun i ↦ diskMapFamily (g i) (hgc i))
           (fun i ↦ mapsTo_diskMapFamily_range_diskBoundaryInclusion (g i) (hgc i)) K hK ∧
       fiberwiseCellReattachmentInv
-          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hball₀ (φ p))
+          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hdisc₀ (φ p))
             (fun p ↦ hf₀ (φ p)) hs₀')
-          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hball₁ (φ p))
+          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hdisc₁ (φ p))
             (fun p ↦ hf₁ (φ p)) hs₁')
-          (morseFamilyCharacteristicMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hball₀ (φ p))
+          (morseFamilyCharacteristicMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hdisc₀ (φ p))
             (fun p ↦ hf₀ (φ p)) hs₀')
-          (morseFamilyCharacteristicMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hball₁ (φ p))
+          (morseFamilyCharacteristicMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hdisc₁ (φ p))
             (fun p ↦ hf₁ (φ p)) hs₁')
           (morseFamilyCharacteristicMap_diskBoundaryInclusion (fun p ↦ ψ₀ (φ p)) k hk hε
-            (fun p ↦ hball₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀')
+            (fun p ↦ hdisc₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀')
           (morseFamilyCharacteristicMap_diskBoundaryInclusion (fun p ↦ ψ₁ (φ p)) k hk hε
-            (fun p ↦ hball₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁')
+            (fun p ↦ hdisc₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁')
           (fun i ↦ diskMapFamily (fun p ↦ g i (φ p)) ((hgc i).comp φ.continuous)) K' hK'
           (fun i p ↦ g i (φ p))
           (fun i p w ↦ coe_diskMapFamily_apply_down (fun p ↦ g i (φ p))
             ((hgc i).comp φ.continuous) (p, w)) ≫
-        fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₁ k hk hε hball₁ hf₁ hs₁)
-          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hball₁ (φ p))
+        fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₁ k hk hε hdisc₁ hf₁ hs₁)
+          (morseFamilyAttachingMap (fun p ↦ ψ₁ (φ p)) k hk hε (fun p ↦ hdisc₁ (φ p))
             (fun p ↦ hf₁ (φ p)) hs₁')
-          (morseFamilyAttachingMap_comp_apply ψ₁ k hk hε hball₁ hf₁ hs₁ φ hs₁') =
-      fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hball₀ (φ p))
+          (morseFamilyAttachingMap_comp_apply ψ₁ k hk hε hdisc₁ hf₁ hs₁ φ hs₁') =
+      fiberwiseCellAttachmentMap φ (morseFamilyAttachingMap ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyAttachingMap (fun p ↦ ψ₀ (φ p)) k hk hε (fun p ↦ hdisc₀ (φ p))
             (fun p ↦ hf₀ (φ p)) hs₀')
-          (morseFamilyAttachingMap_comp_apply ψ₀ k hk hε hball₀ hf₀ hs₀ φ hs₀') ≫
-        fiberwiseCellReattachmentInv (morseFamilyAttachingMap ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyAttachingMap ψ₁ k hk hε hball₁ hf₁ hs₁)
-          (morseFamilyCharacteristicMap ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyCharacteristicMap ψ₁ k hk hε hball₁ hf₁ hs₁)
-          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₀ k hk hε hball₀ hf₀ hs₀)
-          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₁ k hk hε hball₁ hf₁ hs₁)
+          (morseFamilyAttachingMap_comp_apply ψ₀ k hk hε hdisc₀ hf₀ hs₀ φ hs₀') ≫
+        fiberwiseCellReattachmentInv (morseFamilyAttachingMap ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyAttachingMap ψ₁ k hk hε hdisc₁ hf₁ hs₁)
+          (morseFamilyCharacteristicMap ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyCharacteristicMap ψ₁ k hk hε hdisc₁ hf₁ hs₁)
+          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₀ k hk hε hdisc₀ hf₀ hs₀)
+          (morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₁ k hk hε hdisc₁ hf₁ hs₁)
           (fun i ↦ diskMapFamily (g i) (hgc i)) K hK g
           (fun i p w ↦ coe_diskMapFamily_apply_down (g i) (hgc i) (p, w)) := by
   -- The restricted homotopies, whose ends are the restricted characteristic maps.
   let K' (i : ι) : (morseFamilyCharacteristicMap (fun p ↦ ψ₁ (φ p)) k hk hε
-        (fun p ↦ hball₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁' i).Homotopy
+        (fun p ↦ hdisc₁ (φ p)) (fun p ↦ hf₁ (φ p)) hs₁' i).Homotopy
       ((morseFamilyCharacteristicMap (fun p ↦ ψ₀ (φ p)) k hk hε
-        (fun p ↦ hball₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀' i).comp
+        (fun p ↦ hdisc₀ (φ p)) (fun p ↦ hf₀ (φ p)) hs₀' i).comp
         (ContinuousMap.fst.prodMk
           (diskMapFamily.{u} (fun p ↦ g i (φ p)) ((hgc i).comp φ.continuous)))) :=
     ((K i).compContinuousMap (φ.prodMap (ContinuousMap.id _))).cast
       (ContinuousMap.ext fun x ↦
-        (morseFamilyCharacteristicMap_comp_apply ψ₁ k hk hε hball₁ hf₁ hs₁ φ hs₁' i x.1 x.2).symm)
+        (morseFamilyCharacteristicMap_comp_apply ψ₁ k hk hε hdisc₁ hf₁ hs₁ φ hs₁' i x.1 x.2).symm)
       (ContinuousMap.ext fun x ↦ by
         simp only [ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.fst_apply,
           ContinuousMap.prodMap_apply, ContinuousMap.id_apply, Prod.map, diskMapFamily_apply]
-        exact (morseFamilyCharacteristicMap_comp_apply ψ₀ k hk hε hball₀ hf₀ hs₀ φ hs₀' i x.1
+        exact (morseFamilyCharacteristicMap_comp_apply ψ₀ k hk hε hdisc₀ hf₀ hs₀ φ hs₀' i x.1
           _).symm)
   have hK'K (i : ι) (t : unitInterval) (p : P') (x : TopCat.disk.{u} (k i)) :
       K' i (t, (p, x)) = K i (t, (φ p, x)) :=

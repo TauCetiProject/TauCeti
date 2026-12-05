@@ -172,12 +172,12 @@ theorem doubleWell_eq_one_add_sum_doubleWellChart :
     mul_pow, Real.sq_sqrt h0, doubleWell_def]
   ring
 
-/-- The target of `ψ₊` contains the closed ball of radius `√(1/2)`, so the width `ε = 1/2` fits the
-chart. -/
-theorem closedBall_subset_doubleWellChart_target :
-    closedBall 0 √(1 / 2) ⊆ doubleWellChart.target := by
+/-- The target of `ψ₊` contains the closed negative-coordinate disc of radius `√(1/2)`, which in
+dimension and index `1` is the whole closed ball, so the width `ε = 1/2` fits the chart. -/
+theorem closedBall_inter_subset_doubleWellChart_target :
+    closedBall 0 √(1 / 2) ∩ {y | ∀ j : Fin 1, 1 ≤ j.val → y j = 0} ⊆ doubleWellChart.target := by
   rw [doubleWellChart_target]
-  refine closedBall_subset_ball ?_
+  refine inter_subset_left.trans (closedBall_subset_ball ?_)
   rw [Real.sqrt_lt' one_pos]
   norm_num
 
@@ -212,10 +212,11 @@ theorem doubleWell_eq_one_add_sum_doubleWellNegChart :
   simpa only [doubleWellNegChart_apply, doubleWellChart_apply, neg_sq] using
     doubleWell_eq_one_add_sum_doubleWellChart x hx
 
-/-- The target of `ψ₋` contains the closed ball of radius `√(1/2)`. -/
-theorem closedBall_subset_doubleWellNegChart_target :
-    closedBall 0 √(1 / 2) ⊆ doubleWellNegChart.target :=
-  doubleWellNegChart_target ▸ doubleWellChart_target ▸ closedBall_subset_doubleWellChart_target
+/-- The target of `ψ₋` contains the closed negative-coordinate disc of radius `√(1/2)`. -/
+theorem closedBall_inter_subset_doubleWellNegChart_target :
+    closedBall 0 √(1 / 2) ∩ {y | ∀ j : Fin 1, 1 ≤ j.val → y j = 0} ⊆ doubleWellNegChart.target :=
+  doubleWellNegChart_target ▸ doubleWellChart_target ▸
+    closedBall_inter_subset_doubleWellChart_target
 
 private theorem doubleWellCoord_symm_mul_sqrt {t : ℝ} (ht : t ^ 2 = 1) :
     doubleWellCoord.symm (t * √(1 / 2)) = t * √(1 - 1 / √2) := by
@@ -258,7 +259,8 @@ width `ε = 1/2` is `α₊(s) = s √(1 - 1/√2)`. -/
 @[simp]
 theorem coe_morseAttachingMap_doubleWellChart_apply (s : TopCat.diskBoundary.{0} 1) :
     (doubleWellChart.morseAttachingMap le_rfl one_half_pos.le
-      closedBall_subset_doubleWellChart_target doubleWell_eq_one_add_sum_doubleWellChart s : ℝ) =
+      closedBall_inter_subset_doubleWellChart_target doubleWell_eq_one_add_sum_doubleWellChart
+      s : ℝ) =
       (s.down : EuclideanSpace ℝ (Fin 1)) 0 * √(1 - 1 / √2) := by
   rw [OpenPartialHomeomorph.coe_morseAttachingMap_apply, morseCellMap_doubleWellChart, mul_comm,
     doubleWellCoord_symm_mul_sqrt (sq_diskBoundary_one_eq_one s)]
@@ -268,8 +270,9 @@ width `ε = 1/2` is `α₋(s) = -s √(1 - 1/√2)`. -/
 @[simp]
 theorem coe_morseAttachingMap_doubleWellNegChart_apply (s : TopCat.diskBoundary.{0} 1) :
     (doubleWellNegChart.morseAttachingMap le_rfl one_half_pos.le
-      closedBall_subset_doubleWellNegChart_target doubleWell_eq_one_add_sum_doubleWellNegChart
-      s : ℝ) = -((s.down : EuclideanSpace ℝ (Fin 1)) 0 * √(1 - 1 / √2)) := by
+      closedBall_inter_subset_doubleWellNegChart_target
+      doubleWell_eq_one_add_sum_doubleWellNegChart s : ℝ) =
+      -((s.down : EuclideanSpace ℝ (Fin 1)) 0 * √(1 - 1 / √2)) := by
   rw [OpenPartialHomeomorph.coe_morseAttachingMap_apply, morseCellMap_doubleWellNegChart,
     mul_comm, ← neg_mul, doubleWellCoord_symm_mul_sqrt (by rw [neg_sq, sq_diskBoundary_one_eq_one]),
     neg_mul]
@@ -279,10 +282,10 @@ their labelled source fixed. Their values `±√(1 - 1/√2)` at `s = 1` lie on 
 point `0`, which the sublevel omits. -/
 theorem not_homotopic_morseAttachingMap_doubleWellChart_doubleWellNegChart :
     ¬ (doubleWellChart.morseAttachingMap le_rfl one_half_pos.le
-        closedBall_subset_doubleWellChart_target
+        closedBall_inter_subset_doubleWellChart_target
         doubleWell_eq_one_add_sum_doubleWellChart).hom.Homotopic
       (doubleWellNegChart.morseAttachingMap le_rfl one_half_pos.le
-        closedBall_subset_doubleWellNegChart_target
+        closedBall_inter_subset_doubleWellNegChart_target
         doubleWell_eq_one_add_sum_doubleWellNegChart).hom := by
   rintro ⟨H⟩
   let s₁ : TopCat.diskBoundary.{0} 1 := ULift.up ⟨EuclideanSpace.single 0 1, by simp⟩
@@ -311,10 +314,11 @@ theorem not_homotopic_morseAttachingMap_doubleWellChart_doubleWellNegChart :
 `α₋ = α₊ ∘ r` on `S⁰`. -/
 theorem morseAttachingMap_doubleWellNegChart :
     doubleWellNegChart.morseAttachingMap le_rfl one_half_pos.le
-        closedBall_subset_doubleWellNegChart_target
+        closedBall_inter_subset_doubleWellNegChart_target
         doubleWell_eq_one_add_sum_doubleWellNegChart =
       diskBoundaryNeg 1 ≫ doubleWellChart.morseAttachingMap le_rfl one_half_pos.le
-        closedBall_subset_doubleWellChart_target doubleWell_eq_one_add_sum_doubleWellChart := by
+        closedBall_inter_subset_doubleWellChart_target
+        doubleWell_eq_one_add_sum_doubleWellChart := by
   ext s
   rw [ConcreteCategory.comp_apply, coe_morseAttachingMap_doubleWellNegChart_apply,
     coe_morseAttachingMap_doubleWellChart_apply, diskBoundaryNeg_apply_down]
@@ -324,10 +328,10 @@ theorem morseAttachingMap_doubleWellNegChart :
 disc: `χ₋ = χ₊ ∘ r` on `D¹`. -/
 theorem morseCharacteristicMap_doubleWellNegChart :
     doubleWellNegChart.morseCharacteristicMap le_rfl one_half_pos.le
-        closedBall_subset_doubleWellNegChart_target
+        closedBall_inter_subset_doubleWellNegChart_target
         doubleWell_eq_one_add_sum_doubleWellNegChart =
       (LinearIsometryEquiv.neg ℝ).diskIso.hom ≫ doubleWellChart.morseCharacteristicMap le_rfl
-        one_half_pos.le closedBall_subset_doubleWellChart_target
+        one_half_pos.le closedBall_inter_subset_doubleWellChart_target
         doubleWell_eq_one_add_sum_doubleWellChart := by
   ext w
   rw [ConcreteCategory.comp_apply, OpenPartialHomeomorph.coe_morseCharacteristicMap_apply,
@@ -342,35 +346,35 @@ Since also `χ₋ = χ₊ ∘ r`, it intertwines the handle-to-cell comparisons 
 `{doubleWell ≤ 3/2}`. -/
 theorem exists_iso_morseCellAttachment_doubleWellNegChart_doubleWellChart :
     ∃ Φ : morseCellAttachment (fun _ : Unit ↦ doubleWellNegChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-        one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellNegChart_target)
+        one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellNegChart_target)
         (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellNegChart) ≅
       morseCellAttachment (fun _ : Unit ↦ doubleWellChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-        one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellChart_target)
+        one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellChart_target)
         (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellChart),
       morseCellAttachmentIncl (fun _ : Unit ↦ doubleWellNegChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-          one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellNegChart_target)
+          one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellNegChart_target)
           (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellNegChart) ≫ Φ.hom =
         morseCellAttachmentIncl (fun _ : Unit ↦ doubleWellChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-          one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellChart_target)
+          one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellChart_target)
           (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellChart) ∧
       morseCellAttachmentCell (fun _ : Unit ↦ doubleWellNegChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-          one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellNegChart_target)
+          one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellNegChart_target)
           (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellNegChart) () ≫ Φ.hom =
         (LinearIsometryEquiv.neg ℝ).diskIso.hom ≫
           morseCellAttachmentCell (fun _ : Unit ↦ doubleWellChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-            one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellChart_target)
+            one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellChart_target)
             (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellChart) () ∧
       Φ.hom ≫ morseCellComparison (fun _ : Unit ↦ doubleWellChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-          one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellChart_target)
+          one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellChart_target)
           (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellChart) =
         morseCellComparison (fun _ : Unit ↦ doubleWellNegChart) (fun _ ↦ 1) (fun _ ↦ le_rfl)
-          one_half_pos.le (fun _ ↦ closedBall_subset_doubleWellNegChart_target)
+          one_half_pos.le (fun _ ↦ closedBall_inter_subset_doubleWellNegChart_target)
           (fun _ ↦ doubleWell_eq_one_add_sum_doubleWellNegChart) := by
   have hα : ∀ _ : Unit, doubleWellNegChart.morseAttachingMap le_rfl one_half_pos.le
-        closedBall_subset_doubleWellNegChart_target
+        closedBall_inter_subset_doubleWellNegChart_target
         doubleWell_eq_one_add_sum_doubleWellNegChart =
       (LinearIsometryEquiv.neg ℝ).diskBoundaryIso.hom ≫ doubleWellChart.morseAttachingMap le_rfl
-        one_half_pos.le closedBall_subset_doubleWellChart_target
+        one_half_pos.le closedBall_inter_subset_doubleWellChart_target
         doubleWell_eq_one_add_sum_doubleWellChart := fun _ ↦ by
     rw [LinearIsometryEquiv.diskBoundaryIso_neg_hom, morseAttachingMap_doubleWellNegChart]
   exact ⟨morseCellAttachmentIso _ _ _ _ _ _ _ _ _ (fun _ ↦ (LinearIsometryEquiv.neg ℝ).diskIso)
