@@ -51,13 +51,6 @@ section Field
 variable {k : Type u} [Field k]
 variable {H K : Type*} [CommRing H] [CommRing K] [HopfAlgebra k H] [HopfAlgebra k K]
 
-/-- A homomorphism sends the source derived subgroup into the target derived subgroup. In
-coordinates, the derived defining ideal lies in the inverse image of the target derived defining
-ideal. -/
-theorem derivedDefiningIdeal_le_comap (f : H →ₐc[k] K) :
-    derivedDefiningIdeal (R := k) H ≤ (derivedDefiningIdeal (R := k) K).comap f :=
-  fun _ hx ↦ HopfIdeal.mem_comap.mpr (HopfIdeal.map_le_iff.mp (derivedDefiningIdeal_map_le f) hx)
-
 /-- A schematically dominant homomorphism carries its source derived subgroup densely onto
 its target derived subgroup. In coordinates, the inverse image of the derived defining
 ideal along an injective Hopf algebra morphism is the derived defining ideal. -/

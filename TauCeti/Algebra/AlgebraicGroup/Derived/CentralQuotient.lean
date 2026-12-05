@@ -21,8 +21,8 @@ Let `f : G → Q` be a surjective homomorphism of connected reductive groups ove
 characteristic zero whose kernel is central. This file shows that the derived subgroups `G_der`
 and `Q_der` have the same dimension, and that containment of the derived subgroup lifts along
 `f`: a closed subgroup `J ⊆ G` whose image `f(J)` contains `Q_der` itself contains `G_der`.
-Applied to the identity component `J°`, which is again a closed subgroup, this says that
-`f(J°) ⊇ Q_der` implies `J° ⊇ G_der`.
+Over an algebraically closed field, applied to the identity component `J°`, which is again a
+closed subgroup, this says that `f(J°) ⊇ Q_der` implies `J° ⊇ G_der`.
 
 For the dimension statement, `f` restricts to a homomorphism `G_der → Q_der` whose kernel
 `ker f ∩ G_der` is central in the semisimple group `G_der`, so lies in its finite centre. For
@@ -123,8 +123,8 @@ reductive group, in characteristic zero, with central kernel, and let `J` cut ou
 subgroup of `Spec G`. If the image of that subgroup, cut out by `J.comap f`, contains the
 derived subgroup of `Spec Q`, then the subgroup contains the derived subgroup of `Spec G`.
 
-The subgroup need not be connected. Applied to `J.identityComponent` it gives the statement for
-identity components. -/
+The subgroup need not be connected. Over an algebraically closed field, applied to
+`J.identityComponent` it gives the statement for identity components. -/
 theorem le_derivedDefiningIdeal_of_comap_le (hG : reductiveCommHopfAlgProperty k G)
     (f : Q.obj ⟶ G.obj) (hf : Function.Injective f.hom)
     (hcent : (kernelHopfIdeal f).IsCentral) (J : HopfIdeal k G)

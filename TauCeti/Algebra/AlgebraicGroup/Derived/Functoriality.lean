@@ -80,6 +80,23 @@ theorem derivedDefiningIdeal_map_le (f : H →ₐc[R] K) :
 
 end Semiring
 
+section Ring
+
+variable {R : Type u} [CommRing R]
+variable {H : Type v} {K : Type w} [CommRing H] [CommRing K]
+variable [_root_.HopfAlgebra R H] [_root_.HopfAlgebra R K]
+
+/-- A homomorphism sends the source derived subgroup into the target derived subgroup. In
+coordinates, the derived defining ideal lies in the inverse image of the target derived defining
+ideal. -/
+theorem _root_.BialgHom.derivedDefiningIdeal_le_comap (f : H →ₐc[R] K)
+    [Module.Flat R (K ⧸ (derivedDefiningIdeal (R := R) K).toIdeal)]
+    [Module.Flat R (H ⧸ Ideal.comap (f : H →+* K) (derivedDefiningIdeal (R := R) K).toIdeal)] :
+    derivedDefiningIdeal (R := R) H ≤ (derivedDefiningIdeal (R := R) K).comap f :=
+  fun _ hx ↦ HopfIdeal.mem_comap.mpr (HopfIdeal.map_le_iff.mp (derivedDefiningIdeal_map_le f) hx)
+
+end Ring
+
 variable {R : Type u} [CommRing R]
 variable {H K L : _root_.CommHopfAlgCat.{v} R}
 
