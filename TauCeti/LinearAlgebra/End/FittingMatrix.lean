@@ -7,29 +7,28 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.RingTheory.Artinian.Module
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.LinearAlgebra.End.Fitting
 
 /-!
-# The Fitting decomposition of an endomorphism
+# The Fitting decomposition in matrix form
 
-An endomorphism `F` of a module of finite length splits the module into complementary invariant
-submodules, the range and the kernel of a high power of `F`, on which `F` is bijective and
-nilpotent respectively. For a finite-dimensional vector space, the matrix of `F` in a basis
-adapted to the splitting is block diagonal with an invertible and a nilpotent block.
+For an endomorphism `F` of a finite-dimensional vector space, the Fitting decomposition of
+`TauCeti.LinearAlgebra.End.Fitting` splits the space into the stable range
+`⨅ n, range (F ^ n)`, on which `F` is bijective, and the generalized kernel
+`⨆ n, ker (F ^ n)`, on which `F` is nilpotent. In a basis adapted to this splitting the matrix of
+`F` is block diagonal with an invertible and a nilpotent block.
 
 ## Main results
 
-* `Module.End.exists_isCompl_bijective_restrict_isNilpotent_restrict`: the Fitting decomposition,
-  as complementary invariant subspaces with bijective and nilpotent restrictions.
 * `Module.End.exists_basis_toMatrix_eq_fromBlocks`: the Fitting decomposition in matrix form.
 * `Matrix.exists_mul_mul_eq_reindex_fromBlocks`: every square matrix over a field is similar to
   a block diagonal matrix with an invertible and a nilpotent block.
 
-The proofs are adapted from the private lemmas `exists_fitting_restrictions` and
-`exists_fitting_matrix` and from the proof of `exists_weierstrassDecomposition` in
-`NASC/StiffAndGeometric/StiffEquations.lean` of lean-NASC (https://github.com/bjbraams/lean-NASC).
+The proofs are adapted from the private lemma `exists_fitting_matrix` and from the proof of
+`exists_weierstrassDecomposition` in `NASC/StiffAndGeometric/StiffEquations.lean` of lean-NASC
+(https://github.com/bjbraams/lean-NASC).
 -/
 
 public section
@@ -37,43 +36,6 @@ public section
 open Matrix
 
 namespace Module.End
-
-section Ring
-
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsArtinian R M] [IsNoetherian R M]
-
-/-- **Fitting decomposition**: an endomorphism `F` of a module of finite length (Artinian and
-Noetherian) has complementary invariant submodules `U` and `V` such that `F` restricted to `U` is
-bijective and `F` restricted to `V` is nilpotent. -/
-theorem exists_isCompl_bijective_restrict_isNilpotent_restrict (F : Module.End R M) :
-    ∃ (U V : Submodule R M) (hU : ∀ x ∈ U, F x ∈ U) (hV : ∀ x ∈ V, F x ∈ V),
-      IsCompl U V ∧ Function.Bijective (F.restrict hU) ∧ IsNilpotent (F.restrict hV) := by
-  obtain ⟨m, hm⟩ := Filter.eventually_atTop.mp F.eventually_isCompl_ker_pow_range_pow
-  set k := m + 1
-  have hcomm (x : M) : (F ^ k) (F x) = F ((F ^ k) x) := by
-    rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp]
-  have hU : ∀ x ∈ LinearMap.range (F ^ k), F x ∈ LinearMap.range (F ^ k) := by
-    rintro x ⟨y, rfl⟩
-    exact ⟨F y, hcomm y⟩
-  have hV : ∀ x ∈ LinearMap.ker (F ^ k), F x ∈ LinearMap.ker (F ^ k) := by
-    intro x hx
-    rw [LinearMap.mem_ker, hcomm, LinearMap.mem_ker.mp hx, map_zero]
-  have hc := (hm k (Nat.le_succ m)).symm
-  refine ⟨_, _, hU, hV, hc, ?_, ⟨k, LinearMap.ext fun x ↦ Subtype.ext ?_⟩⟩
-  · suffices hi : Function.Injective (F.restrict hU) from
-      IsArtinian.bijective_of_injective_endomorphism _ hi
-    refine LinearMap.ker_eq_bot.mp (eq_bot_iff.2 fun x hx ↦ ?_)
-    have hx₀ : F x = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp hx)
-    have hker (y : M) (hy : F y = 0) : (F ^ k) y = 0 := by
-      rw [pow_succ, mul_apply_eq_comp, hy, map_zero]
-    have hxV : (x : M) ∈ LinearMap.ker (F ^ k) := hker x hx₀
-    have h : (x : M) ∈ LinearMap.range (F ^ k) ⊓ LinearMap.ker (F ^ k) := ⟨x.property, hxV⟩
-    rw [hc.inf_eq_bot, Submodule.mem_bot] at h
-    exact (Submodule.mem_bot R).2 (Subtype.ext h)
-  · rw [Module.End.pow_restrict]
-    exact LinearMap.mem_ker.mp x.property
-
-end Ring
 
 section Field
 
@@ -86,8 +48,13 @@ theorem exists_basis_toMatrix_eq_fromBlocks (F : Module.End K E) :
     ∃ (r s : ℕ) (b : Module.Basis (Fin r ⊕ Fin s) K E)
       (R : Matrix (Fin r) (Fin r) K) (S : Matrix (Fin s) (Fin s) K),
       IsUnit R.det ∧ IsNilpotent S ∧ LinearMap.toMatrix b b F = fromBlocks R 0 0 S := by
-  obtain ⟨U, V, hU, hV, hc, hR, hS⟩ := F.exists_isCompl_bijective_restrict_isNilpotent_restrict
-  let w := U.prodEquivOfIsCompl V hc
+  set U : Submodule K E := ⨅ n, LinearMap.range (F ^ n)
+  set V : Submodule K E := ⨆ n, LinearMap.ker (F ^ n)
+  have hU : ∀ x ∈ U, F x ∈ U := LinearMap.mapsTo_iInf_range_pow F
+  have hV : ∀ x ∈ V, F x ∈ V := LinearMap.mapsTo_iSup_ker_pow F
+  have hR := LinearMap.bijective_restrict_iInf_range_pow F hU
+  have hS := LinearMap.isNilpotent_restrict_iSup_ker_pow F hV
+  let w := U.prodEquivOfIsCompl V (LinearMap.isCompl_iSup_ker_pow_iInf_range_pow F).symm
   let bu := Module.finBasis K U
   let bv := Module.finBasis K V
   refine ⟨_, _, (bu.prod bv).map w, LinearMap.toMatrix bu bu (F.restrict hU),

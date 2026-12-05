@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.LinearAlgebra.Eigenspace.Fitting
+import TauCeti.LinearAlgebra.End.FittingMatrix
 
 /-!
 # The Weierstrass form of a regular matrix pencil
@@ -99,11 +99,11 @@ theorem nonempty_weierstrassForm [Field K] {B A : Matrix (Fin n) (Fin n) K}
     simp only [reindex_apply, submatrix_mul_equiv]
   have hA : T * (D⁻¹ * A) * Q = reindex e e (fromBlocks (1 - z • R) 0 0 (1 - z • S)) := by
     have hDA : D⁻¹ * A = 1 - z • (D⁻¹ * B) := by
-      rw [eq_sub_iff_add_eq, ← Matrix.mul_smul, ← Matrix.mul_add, add_comm]
-      exact Matrix.nonsing_inv_mul D hD
+      refine eq_sub_of_add_eq' ?_
+      simpa only [D, Matrix.mul_add, Matrix.mul_smul] using Matrix.nonsing_inv_mul D hD
     have hblk : fromBlocks (1 - z • R) 0 0 (1 - z • S) = 1 - z • fromBlocks R 0 0 S := by
       ext (i | i) (j | j) <;> simp [Matrix.one_apply]
-    rw [hDA, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hTQ, Matrix.mul_smul,
+    simp only [hDA, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hTQ, Matrix.mul_smul,
       Matrix.smul_mul, hB, hblk]
     ext i j
     simp [Matrix.one_apply]
@@ -112,9 +112,9 @@ theorem nonempty_weierstrassForm [Field K] {B A : Matrix (Fin n) (Fin n) K}
   have hMd : IsUnit (1 - z • S).det := (Matrix.isUnit_iff_isUnit_det _).mp hM
   set W := reindex e e (fromBlocks R⁻¹ 0 0 (1 - z • S)⁻¹)
   refine ⟨⟨r, s, e, W * T * D⁻¹, Q, R⁻¹ * (1 - z • R), (1 - z • S)⁻¹ * S, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · rw [det_mul, det_mul, det_reindex_self, det_fromBlocks_zero₂₁]
-    exact ((isUnit_nonsing_inv_det _ hR).mul (isUnit_nonsing_inv_det _ hMd)).mul
-      (isUnit_det_of_right_inverse hTQ) |>.mul (isUnit_nonsing_inv_det _ hD)
+  · simpa only [det_mul, W, det_reindex_self, det_fromBlocks_zero₂₁] using
+      ((isUnit_nonsing_inv_det _ hR).mul (isUnit_nonsing_inv_det _ hMd)).mul
+        (isUnit_det_of_right_inverse hTQ) |>.mul (isUnit_nonsing_inv_det _ hD)
   · exact isUnit_det_of_left_inverse hTQ
   · obtain ⟨k, hk⟩ := hS
     have hcomm : Commute (1 - z • S) S :=
