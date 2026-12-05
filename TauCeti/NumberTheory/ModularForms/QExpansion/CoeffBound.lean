@@ -11,7 +11,7 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 # Coefficient bounds from growth bounds
 
 If `f : ℍ → ℂ` has period `h > 0`, is holomorphic and bounded at `i∞`, and satisfies
-`|f(z)| ≤ C / Im(z)^e` on all of `ℍ`, then the coefficients of its `q`-expansion are `O(n^e)`.
+`f(z) = O(Im(z)^{-e})` as `Im(z) → 0`, then the coefficients of its `q`-expansion are `O(n^e)`.
 The proof integrates over the horizontal line at height `1/n`.
 
 This adapts Mathlib's `qExpansion_coeff_isBigO_of_norm_isBigO`, which requires
@@ -20,28 +20,31 @@ to forms of half-integral weight.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.qExpansion_coeff_isBigO_of_norm_le`: the coefficient bound.
+* `TauCeti.UpperHalfPlane.qExpansion_coeff_isBigO_of_norm_isBigO`: the coefficient bound.
 -/
 
 public section
 
 open Complex Filter Asymptotics
 open UpperHalfPlane hiding I
-open scoped Real Manifold
+open scoped Real Manifold Topology
 
 namespace TauCeti.UpperHalfPlane
 
 /-- **Coefficient bound from a growth bound.** If `f : ℍ → ℂ` has period `h > 0`, is holomorphic and
-bounded at `i∞`, and satisfies `|f(z)| ≤ C / Im(z)^e`, then the coefficients of its `q`-expansion
-are `O(n^e)`: integrate over the horizontal line at height `1/n`. This adapts Mathlib's
-`qExpansion_coeff_isBigO_of_norm_isBigO`, which requires `ModularFormClass`, to any periodic
-holomorphic function. -/
-theorem qExpansion_coeff_isBigO_of_norm_le {f : ℍ → ℂ} {h : ℝ} (hh : 0 < h)
+bounded at `i∞`, and satisfies `f(z) = O(Im(z)^{-e})` as `Im(z) → 0`, then the coefficients of
+its `q`-expansion are `O(n^e)`: integrate over the horizontal line at height `1/n`. This adapts
+Mathlib's `qExpansion_coeff_isBigO_of_norm_isBigO`, which requires `ModularFormClass`, to any
+periodic holomorphic function. -/
+theorem qExpansion_coeff_isBigO_of_norm_isBigO {f : ℍ → ℂ} {h : ℝ} (hh : 0 < h)
     (hfper : Function.Periodic (f ∘ ofComplex) h) (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f)
-    {C e : ℝ} (hC : ∀ z : ℍ, ‖f z‖ ≤ C / z.im ^ e) :
+    {e : ℝ} (hF : f =O[comap UpperHalfPlane.im (𝓝 0)] fun z ↦ z.im ^ (-e)) :
     (fun n : ℕ ↦ (qExpansion h f).coeff n) =O[atTop] fun n ↦ (n : ℝ) ^ e := by
+  obtain ⟨C, -, hC⟩ := hF.exists_pos
+  rw [isBigOWith_iff, eventually_comap] at hC
   refine IsBigO.of_bound (Real.exp (2 * π / h) * C) ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
+  filter_upwards [eventually_gt_atTop 0,
+    (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).eventually hC] with n hn hCn
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   -- the coefficient is the integral over the horizontal line at height `1/n`
   rw [qExpansion_coeff_eq_intervalIntegral hh hfper hfhol hfbdd n (inv_pos.mpr hn'),
@@ -56,8 +59,10 @@ theorem qExpansion_coeff_isBigO_of_norm_le {f : ℍ → ℂ} {h : ℝ} (hh : 0 <
     rw [norm_div, norm_one, norm_pow, Function.Periodic.norm_qParam, ← Real.exp_natCast_mul, him]
     simp [field, ← Real.exp_neg]
   have hbd (w : ℍ) (hw : (w : ℂ) = (u : ℂ) + (n : ℝ)⁻¹ * I) : ‖f w‖ ≤ C * (n : ℝ) ^ e := by
-    have h := hC w
-    rwa [← UpperHalfPlane.coe_im, hw, him, Real.inv_rpow hn'.le, div_inv_eq_mul] at h
+    have hw' : w.im = (n : ℝ)⁻¹ := by rw [← UpperHalfPlane.coe_im, hw, him]
+    have h := hCn w (by simpa using hw')
+    rwa [hw', Real.inv_rpow hn'.le, Real.rpow_neg hn'.le, inv_inv,
+      Real.norm_of_nonneg (Real.rpow_nonneg hn'.le _)] at h
   rw [norm_mul, hq]
   gcongr
   exact hbd _ rfl

@@ -271,9 +271,13 @@ theorem IsCuspForm.coeff_isBigO [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf
     (hT : ModularGroup.T ∈ Γ) :
     (fun n : ℕ ↦ coeff f n) =O[atTop] fun n ↦ (n : ℝ) ^ ((2 * k + 1 : ℝ) / 4) := by
   obtain ⟨C, hC⟩ := hf.exists_bound
+  have hF : (f : ℍ → ℂ) =O[comap UpperHalfPlane.im (𝓝 0)]
+      fun z ↦ z.im ^ (-((2 * k + 1 : ℝ) / 4)) :=
+    isBigO_of_le' (c := C) _ fun z ↦ (hC z).trans_eq <| by
+      rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg z.im_pos.le, div_eq_mul_inv]
   simpa only [coeff_natCast_eq_qExpansion_coeff f hT] using
-    UpperHalfPlane.qExpansion_coeff_isBigO_of_norm_le one_pos (f.periodic_comp_ofComplex hT) f.holo
-      f.isBoundedAtImInfty hC
+    UpperHalfPlane.qExpansion_coeff_isBigO_of_norm_isBigO one_pos (f.periodic_comp_ofComplex hT)
+      f.holo f.isBoundedAtImInfty hF
 
 end HalfIntegralForm
 
