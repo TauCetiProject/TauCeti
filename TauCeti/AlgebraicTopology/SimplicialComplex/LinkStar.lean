@@ -408,8 +408,7 @@ theorem mem_closedStar_inf_deletion_iff_sdiff (hσ : σ ∈ K) :
     exact ⟨⟨hne, hlink⟩, closedStar_le hstar, hnot⟩
 
 /-- A vertex map commutes with taking the closed star when it separates every starred vertex
-from the vertices used by the complex. Vertices outside the starred face may be identified. -/
-@[simp]
+from the vertices used by the complex. Vertices outside the starred set may be identified. -/
 theorem map_closedStar {κ : Type*} [DecidableEq κ] (f : ι → κ)
     (hf : ∀ x ∈ σ, ∀ y, ({y} : Finset ι) ∈ K → f x = f y → x = y) :
     (closedStar K σ).map f = closedStar (K.map f) (σ.image f) := by
