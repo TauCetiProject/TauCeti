@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.AttachedToBase
-public import TauCeti.Geometry.Manifold.Morse.Cell.Attachment
 public import TauCeti.Geometry.Manifold.Morse.RelCWComplex
 
 /-!
@@ -29,11 +28,11 @@ with coefficients in the chains on the fibre is the Morse-theoretic route to the
 of Barraud, Damian, Humilière and Oancea, which identifies the DG Morse homology of the base with
 the homology of the total space.
 
-The proof attaches to `M_{c-ε}` one disc for each critical point on the level, in its Morse
-chart, to form a finite relative CW complex `C` all of whose cells are attached along the base
-(`TauCeti.morseRelCWComplex`), with the critical point as the centre of its cell. The upper
-sublevel deforms onto `C` relative to `C`
-(`TauCeti.IsMorse.exists_sublevel_union_cells_deformation`), so the pair
+By Milnor's cell attachment theorem in CW form
+(`TauCeti.IsMorse.exists_relCWComplex_sublevel_deformation`), attaching to `M_{c-ε}` one disc for
+each critical point on the level, in its Morse chart, gives a finite relative CW complex `C` all
+of whose cells are attached along the base, with the critical point as the centre of its cell,
+onto which the upper sublevel deforms relative to `C`. So the pair
 `(p⁻¹(M_{c+ε}), p⁻¹(C))` has no relative homology
 (`TauCeti.TopCat.isZero_singularHomology_preimage_of_homotopyRel`), and the homology of
 `(p⁻¹(C), p⁻¹(M_{c-ε}))` splits over the cells
@@ -93,46 +92,25 @@ theorem IsMorse.exists_singularHomology_preimageSublevelPair_iso_sigma
           ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
             (k - manifoldMorseIndex I f x)).obj (ModuleCat.of R R)).obj
               (_root_.TopCat.of (p ⁻¹' {(x : M)} : Set E))) := by
-  obtain ⟨ε, hε, hεδ, ψ, hψ, hψp, h⟩ := hf.exists_sublevel_union_cells_deformation hδ hcompact
-  simp only [forall_and] at hψp
-  obtain ⟨hsrc, hzero, htarget, hform⟩ := hψp
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  obtain ⟨r, -, ⟨G⟩⟩ := h ε hε le_rfl
+  obtain ⟨ε, hε, hεδ, C, _, _, hC, hcell, hfront, r, -, ⟨G⟩⟩ :=
+    hf.exists_relCWComplex_sublevel_deformation hδ hcompact
   refine ⟨ε, hε, hεδ, fun k ↦ ?_⟩
-  -- The lower sublevel with the cells of the critical points attached.
-  have hball (x : ↥(criticalPoints I f ∩ f ⁻¹' {c})) : closedBall 0 √ε ⊆ (ψ x).target :=
-    (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (htarget x)
-  let φ := fun x ↦ (ψ x).toOpenPartialHomeomorph
-  have hfc := hf.contMDiff.continuous
-  have hk (x : ↥(criticalPoints I f ∩ f ⁻¹' {c})) :
-      manifoldMorseIndex I f x ≤ Module.finrank ℝ F :=
-    manifoldMorseIndex_le_finrank
-  let := morseRelCWComplex hfc φ hψ (fun x ↦ manifoldMorseIndex I f x) hk hε hball hform
-  have := finite_morseRelCWComplex hfc φ hψ (fun x ↦ manifoldMorseIndex I f x) hk hε hball hform
-  have hCε := sublevel_union_cells_subset_sublevel φ hk hε hball hform
   -- The upper sublevel deforms onto `C`, so `(p⁻¹(M_{c+ε}), p⁻¹(C))` is acyclic.
-  have hacyclic (m : ℕ) : IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hCε)
+  have hacyclic (m : ℕ) : IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hC)
       ).singularHomology (ModuleCat.of R R) m) :=
-    TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hCε (G.symm.cast rfl rfl)
-      (fun x ↦ (r x).property.2) (ModuleCat.of R R) m
+    TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hC G.symm (fun x ↦ (r x).property)
+      (ModuleCat.of R R) m
   have hincl := TopTriple.isIso_singularHomologyMap_innerToTotal_of_isZero
     (TopTriple.ofInclusions (X := E) (preimage_mono (f := p) base_subset_complex)
-      (preimage_mono (f := p) hCε)) (ModuleCat.of R R) k (hacyclic k) (hacyclic (k + 1))
+      (preimage_mono (f := p) hC)) (ModuleCat.of R R) k (hacyclic k) (hacyclic (k + 1))
   -- The homology of `(p⁻¹(C), p⁻¹(M_{c-ε}))` splits over the cells, whose centres are the
   -- critical points.
-  let eC := morseRelCWComplexCellEquiv hfc φ hψ (fun x ↦ manifoldMorseIndex I f x) hk hε hball
-    hform
+  let eC m := (hcell m).choose
   have hcentre (x : ↥(criticalPoints I f ∩ f ⁻¹' {c})) :
       map (manifoldMorseIndex I f x) ((eC _).symm ⟨x, rfl⟩) 0 = (x : M) := by
-    -- The cell of `x` is that of its chart `ψ x`, whose centre `(ψ x)⁻¹ 0` is `x`.
-    refine (map_morseRelCWComplex_zero hfc φ hψ _ _ hε hball _ _ _).trans ?_
-    simp only [eC, Equiv.apply_symm_apply]
-    exact (congrArg (ψ x).toOpenPartialHomeomorph.symm (hzero x).symm).trans
-      ((ψ x).toOpenPartialHomeomorph.left_inv (hsrc x))
+    rw [(hcell _).choose_spec, Equiv.apply_symm_apply]
   refine ⟨(@asIso _ _ _ _ _ hincl).symm ≪≫
-    TopCat.preimageComplexBasePairSingularHomologyIsoSigma hp R
-      (cellFrontier_morseRelCWComplex_subset hfc φ hψ _ hk hε hball hform) k ≪≫
+    TopCat.preimageComplexBasePairSingularHomologyIsoSigma hp R hfront k ≪≫
     (Sigma.whiskerEquiv (Equiv.subtypeEquiv ((Equiv.sigmaCongrRight eC).trans
         (Equiv.sigmaFiberEquiv fun x : ↥(criticalPoints I f ∩ f ⁻¹' {c}) ↦
           manifoldMorseIndex I f x)) fun c ↦ by

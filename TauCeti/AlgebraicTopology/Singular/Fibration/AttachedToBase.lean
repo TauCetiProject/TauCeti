@@ -61,8 +61,6 @@ attachment along the base enters: for a general complex the boundary of an `n`-c
   cells of dimension below `n` give the relative homology of `(p⁻¹(Xⁿ⁻¹), p⁻¹(D))`.
 * `TauCeti.TopCat.isColimitCofanSingularHomologyPreimageComplexBasePair`: for a
   finite-dimensional complex, the pullbacks over all cells give that of `(p⁻¹(C), p⁻¹(D))`.
-* `TauCeti.TopCat.isZero_singularHomology_cellDiskPullbackPair`: the pullback over an `m`-cell has
-  no relative homology below degree `m`.
 * `TauCeti.TopCat.preimageComplexBasePairSingularHomologyIsoSigma`:
   `Hₖ(p⁻¹(C), p⁻¹(D)) ≅ ⨁_{dim j ≤ k} Hₖ₋dim j(p⁻¹(χⱼ(0)))`.
 
@@ -110,25 +108,6 @@ variable (p C) in
 /-- The pair `(p⁻¹(C), p⁻¹(D))` of the preimages of a relative CW complex and of its base. -/
 abbrev preimageComplexBasePair : TopPair.{u} :=
   TopPair.ofInclusion (X := E) (preimage_mono (f := p) (base_subset_complex (C := C)))
-
-omit [T2Space B] in
-/-- The characteristic map of an `m`-cell on the lifted closed ball sends the boundary sphere into
-the frontier of the cell. -/
-lemma cellULiftMap_mem_cellFrontier {m : ℕ} (j : cell C m)
-    {x : closedBall (0 : ULift.{u} (Fin m → ℝ)) 1}
-    (hx : (x : ULift.{u} (Fin m → ℝ)) ∈ sphere (0 : ULift.{u} (Fin m → ℝ)) 1) :
-    cellULiftMap C m j x ∈ cellFrontier m j := by
-  rw [cellULiftMap_apply]
-  refine mem_image_of_mem _ ?_
-  rw [mem_sphere_zero_iff_norm, ULift.norm_down]
-  exact mem_sphere_zero_iff_norm.1 hx
-
-/-- A point of the pullback over an `m`-cell lies over `Xⁿ⁻¹` for every `n > m`. -/
-lemma cellDiskPullback_mem_preimage_skeletonLT {m n : ℕ} (hmn : m < n) (j : cell C m)
-    (x : (cellDiskPullbackPair p C m j).fst) :
-    x.val.snd ∈ p ⁻¹' (skeletonLT C (n : ℕ∞) : Set B) := by
-  rw [mem_preimage, ← x.property]
-  exact skeletonLT_mono (by exact_mod_cast hmn) (cellULiftMap_mem_skeletonLT_succ j x.val.fst)
 
 omit [T2Space B] in
 /-- A point of the pullback over a cell attached along the base, lying over the boundary sphere,
@@ -187,7 +166,7 @@ abbrev preimageSkeletonBasePairToComplex (n : ℕ) :
   TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion
     (preimage_mono (f := p) (skeletonLT C (n : ℕ∞)).subset_complex)) fun _ hx ↦ hx
 
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 lemma cellDiskPullbackBasePairMap_comp_innerToTotal {m : ℕ} (j : cell C m)
     (hj : cellFrontier m j ⊆ D) {n : ℕ} (hmn : m < n) :
     cellDiskPullbackBasePairMap p C j hj hmn ≫
@@ -195,7 +174,7 @@ lemma cellDiskPullbackBasePairMap_comp_innerToTotal {m : ℕ} (j : cell C m)
       cellDiskPullbackBasePairMap p C j hj (hmn.trans (Nat.lt_succ_self n)) :=
   TopPair.hom_ext_of_fst _ (by ext x; exact Subtype.ext rfl)
 
-@[simp, reassoc]
+@[reassoc (attr := simp)]
 lemma cellDiskPullbackBasePairMap_comp_totalToOuter (n : ℕ) (j : cell C n)
     (hj : cellFrontier n j ⊆ D) :
     cellDiskPullbackBasePairMap p C j hj (Nat.lt_succ_self n) ≫
@@ -219,13 +198,6 @@ lemma cellDiskPullbackBasePairMap_comp_preimageSkeletonBasePairToComplex {m : �
 
 variable (hp : serreFibrations p) (R : Type u) [Ring R]
 include hp
-
-omit [T2Space B] in
-/-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
-theorem isZero_singularHomology_cellDiskPullbackPair (M : ModuleCat.{u} R) {m k : ℕ}
-    (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
-  isZero_singularHomology_preimage_sphere M
-    (mem_serreFibrations_pullbackFst hp (cellULiftMap C m j)) (by simpa using hk)
 
 variable (hD : ∀ m (j : cell C m), cellFrontier m j ⊆ D)
 
@@ -351,16 +323,6 @@ def isColimitCofanSingularHomologyPreimageComplexBasePair [RelCWComplex.FiniteDi
   -- `cofan_mk_inj` and `Equiv.subtypeUnivEquiv_apply` unfold, which `rw` cannot do inside the
   -- cell-dependent family.
   rfl
-
-/-- The relative homology of the pullback over an `m`-cell in degree `k ≥ m` is the homology of
-the fibre over the centre of the cell in degree `k - m`. -/
-def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
-    (cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R) k ≅
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (k - m)).obj
-        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map m j 0} : Set E)) :=
-  eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R))
-      (Nat.sub_add_cancel hmk).symm) ≪≫
-    cellDiskPullbackPairSingularHomologyIso hp R m (k - m) j
 
 /-- **The relative homology of a Serre fibration over a finite-dimensional complex with all cells
 attached along the base.** For a Serre fibration `p : E ⟶ B` and a finite-dimensional relative CW
