@@ -32,9 +32,14 @@ of `cutPart m a` minus its matching number.
 
 The matching number is also a maximal matrix rank: a square matrix over a field indexed by the
 labels, whose nonzero entries `(i, j)` all satisfy `endpointBefore q i j`, has rank at most
-`matchingNumber q`, and the `0`/`1` matrix of a maximum matching attains it. Such matrices are the
-components between two adjacent grades of the commuting operators of opposite degree of a raising
-operator of type `q`, written in standard block coordinates.
+`matchingNumber q`, and the `0`/`1` matrix of a maximum matching attains it. These bounds are meant
+for an adjacent cut `q = cutPart m a`. There, in standard block coordinates, the component from
+grade `a + 1` to grade `a` of an operator of degree `-1` commuting with a raising operator of type
+`m` is such a matrix once its rows (the cut occurrences containing `a`) and columns (those
+containing `a + 1`) are padded with zero rows and columns for the cut occurrences missing the
+respective grade. The padding adds no allowed entries: if `endpointBefore q i j` holds on the cut,
+then the interval of `i` contains `a` and that of `j` contains `a + 1`. For an arbitrary `q`, a
+matrix supported on the endpoint order need not come from a graded operator.
 
 ## Main definitions
 
