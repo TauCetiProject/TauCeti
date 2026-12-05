@@ -169,13 +169,13 @@ private theorem trace_restrict_mul_ker_pow_succ (hc : Commute A ⁅A, B⁆) (i :
     apply_mem_ker_pow_of_mem_ker_pow_succ hv
   have hBV (v : M) (hv : v ∈ ker (A ^ i)) : B v ∈ ker (A ^ (i + 1)) :=
     apply_mem_ker_pow_succ_of_commute_lie hc hv
+  have hCV (v : M) (hv : v ∈ ker (A ^ (i + 1))) : ⁅A, B⁆ v ∈ ker (A ^ (i + 1)) :=
+    End.apply_mem_ker_pow_of_commute hc hv
   have hsplit : (A * B).restrict (fun _ => mul_apply_mem_ker_pow_of_commute_lie hc (i := i + 1)) =
-      (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) +
-        ⁅A, B⁆.restrict (fun _ => End.apply_mem_ker_pow_of_commute hc) := by
+      (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) + ⁅A, B⁆.restrict hCV := by
     ext v
     simp [Ring.lie_def]
-  have hnil : trace K (ker (A ^ (i + 1)))
-      (⁅A, B⁆.restrict (fun _ => End.apply_mem_ker_pow_of_commute hc)) = 0 :=
+  have hnil : trace K (ker (A ^ (i + 1))) (⁅A, B⁆.restrict hCV) = 0 :=
     (isNilpotent_trace_of_isNilpotent (Module.End.isNilpotent.restrict _
       (isNilpotent_lie_of_lie_lie_eq_zero (commute_iff_lie_eq.1 hc)))).eq_zero
   have hBA : (B * A).restrict (fun _ hv => hBV _ (hAV _ hv)) =

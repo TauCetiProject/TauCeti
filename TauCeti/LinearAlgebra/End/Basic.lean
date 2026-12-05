@@ -51,8 +51,9 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
 (`Module.End.pow_apply_of_comp_eq`). An endomorphism commuting with `f` preserves the kernel
-of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), and the restriction of `f` to
-an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
+of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g`
+preserves `ker (f ^ k) ⊓ ker (g ^ m)` (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`),
+and the restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
 (`Module.End.restrict_pow_eq_zero_of_le_ker`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
@@ -213,6 +214,13 @@ theorem apply_mem_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M
     g v ∈ LinearMap.ker (f ^ k) := by
   rw [LinearMap.mem_ker] at hv ⊢
   exact SemiconjBy.apply_eq_zero (h.pow_left k).symm hv
+
+/-- An endomorphism commuting with `f` and with `g` preserves `ker (f ^ k) ⊓ ker (g ^ m)`. -/
+theorem apply_mem_ker_pow_inf_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {f g e : Module.End R M} (hf : Commute f e) (hg : Commute g e) {k m : ℕ} {v : M}
+    (hv : v ∈ LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m)) :
+    e v ∈ LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m) :=
+  ⟨apply_mem_ker_pow_of_commute hf hv.1, apply_mem_ker_pow_of_commute hg hv.2⟩
 
 /-- The restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero. -/
 theorem restrict_pow_eq_zero_of_le_ker {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

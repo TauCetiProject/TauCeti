@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Algebra.Module.Submodule.Range
@@ -39,6 +40,9 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 * `IsNilpotent.exists_pow_apply_eq_zero`: a nilpotent endomorphism is locally nilpotent.
 * `Module.End.exists_pow_smul_apply_eq_zero`: scaling a locally nilpotent endomorphism preserves
   local nilpotence.
+* `Algebra.lsmul_smul_pow_apply_eq_zero`, `Algebra.exists_pow_lsmul_smul_apply_eq_zero`: if `t`
+  acts locally nilpotently on a module over `K`, so does each multiple `y • t` by a scalar `y` of a
+  `K`-algebra structure, through `Algebra.lsmul`.
 * `Module.End.sum_range_smul_pow_apply_eq_of_le`: at a vector killed by `f ^ k`, a power series in
   `f` may be truncated at any length beyond `k`.
 * `Module.End.span_range_pow_apply_eq_span_range_fin`: the orbit of a vector killed by
@@ -78,6 +82,25 @@ theorem Module.End.exists_pow_smul_apply_eq_zero {R M : Type*} [CommSemiring R] 
   obtain ⟨n, hn⟩ := hf x
   exact ⟨n, by rw [smul_pow, LinearMap.smul_apply, hn, smul_zero]⟩
 
+namespace Algebra
+
+variable {F K X : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCommMonoid X]
+  [Module K X] {t : K}
+
+/-- A power of `t` killing `v` also kills `v` after multiplying `t` by a scalar `y`. -/
+theorem lsmul_smul_pow_apply_eq_zero {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : F) :
+    (lsmul K K X (y • t) ^ k) v = 0 := by
+  simp only [← map_pow, lsmul_coe]
+  rw [smul_pow, smul_def, mul_smul, hk, smul_zero]
+
+/-- Each multiple `y t`, `y ∈ F`, of an element `t` acting locally nilpotently acts locally
+nilpotently. -/
+theorem exists_pow_lsmul_smul_apply_eq_zero (ht : ∀ v : X, ∃ n, t ^ n • v = 0) (y : F) (v : X) :
+    ∃ n, (lsmul K K X (y • t) ^ n) v = 0 :=
+  (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
+
+end Algebra
+
 /-- A power series in `f` applied to a vector killed by `f ^ k` does not change when it is
 truncated at any length beyond `k`, whatever its coefficients. -/
 theorem Module.End.sum_range_smul_pow_apply_eq_of_le {R S M : Type*} [Semiring R]
@@ -113,13 +136,12 @@ theorem Module.End.exists_pow_add_apply_eq_zero_of_commute {R M : Type*} [Semiri
   obtain ⟨k, hk⟩ := hf x
   obtain ⟨m, hm⟩ := hg x
   set V := LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m)
-  have hV {e : Module.End R M} (hfe : Commute f e) (hge : Commute g e) : ∀ v ∈ V, e v ∈ V :=
-    fun _ hv ↦ ⟨apply_mem_ker_pow_of_commute hfe hv.1, apply_mem_ker_pow_of_commute hge hv.2⟩
-  have hVf := hV (Commute.refl f) h.symm
-  have hVg := hV h (Commute.refl g)
-  have hVfg := hV ((Commute.refl f).add_right h) (h.symm.add_right (Commute.refl g))
-  have hc : Commute (f.restrict hVf) (g.restrict hVg) :=
-    LinearMap.ext fun v ↦ Subtype.ext (LinearMap.congr_fun h.eq v)
+  have hVf : ∀ v ∈ V, f v ∈ V := fun _ ↦
+    apply_mem_ker_pow_inf_ker_pow_of_commute (Commute.refl f) h.symm
+  have hVg : ∀ v ∈ V, g v ∈ V := fun _ ↦
+    apply_mem_ker_pow_inf_ker_pow_of_commute h (Commute.refl g)
+  have hVfg : ∀ v ∈ V, (f + g) v ∈ V := fun v hv ↦ V.add_mem (hVf v hv) (hVg v hv)
+  have hc := LinearMap.restrict_commute h hVf hVg
   have hres : f.restrict hVf + g.restrict hVg = (f + g).restrict hVfg := by
     ext v
     simp

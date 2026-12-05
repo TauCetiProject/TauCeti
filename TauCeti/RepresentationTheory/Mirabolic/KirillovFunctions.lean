@@ -475,45 +475,12 @@ end Representation
 
 /-! ### The coefficient action `ε(y) e^{t y}` -/
 
-namespace Algebra
-
-variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
-  [Module K X] {t : K}
-
-/-- A power of `t` killing `v` also kills `v` after multiplying `t` by a scalar `y`. -/
-theorem lsmul_smul_pow_apply_eq_zero {v : X} {k : ℕ} (hk : t ^ k • v = 0) (y : F) :
-    (lsmul K K X (y • t) ^ k) v = 0 := by
-  simp only [← map_pow, lsmul_coe]
-  rw [smul_pow, smul_def, mul_smul, hk, smul_zero]
-
-/-- Each multiple `y t`, `y ∈ F`, of a locally nilpotent `t` is locally nilpotent. -/
-theorem exists_pow_lsmul_smul_apply_eq_zero (ht : ∀ v : X, ∃ n, t ^ n • v = 0) (y : F) (v : X) :
-    ∃ n, (lsmul K K X (y • t) ^ n) v = 0 :=
-  (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
-
-end Algebra
-
 namespace AddChar
 
 open Algebra (exists_pow_lsmul_smul_apply_eq_zero lsmul_smul_pow_apply_eq_zero)
 
 variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
   [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
-
-include ht in
-/-- `e^{(y + z) t} = e^{y t} e^{z t}`. -/
-private theorem locallyNilpotentExp_lsmul_add_smul (y z : F) (v : X) :
-    Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) v =
-      Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht y)
-        (Module.End.locallyNilpotentExp _ (exists_pow_lsmul_smul_apply_eq_zero ht z) v) := by
-  have hc : Commute (Algebra.lsmul K K X (y • t)) (Algebra.lsmul K K X (z • t)) :=
-    (Commute.all _ _).map _
-  have hyz : Algebra.lsmul K K X ((y + z) • t) =
-      Algebra.lsmul K K X (y • t) + Algebra.lsmul K K X (z • t) := by
-    rw [add_smul, map_add]
-  rw [Module.End.locallyNilpotentExp_congr _ _
-    (hyz ▸ exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) hyz]
-  exact Module.End.locallyNilpotentExp_add_of_commute _ _ hc _ v
 
 variable (ε : AddChar F K) (t) in
 /-- **The coefficient action `y ↦ ε(y) e^{t y}`.** For an additive character `ε` of `F` with
@@ -530,7 +497,7 @@ def kirillovTwist : Representation K (Multiplicative F) X where
     ext v
     simp only [toAdd_mul, AddChar.map_add_eq_mul, LinearMap.smul_apply,
       _root_.mul_apply_eq_comp, LinearEquiv.coe_toLinearMap, map_smul, mul_smul,
-      locallyNilpotentExp_lsmul_add_smul ht]
+      Module.End.locallyNilpotentExp_lsmul_add_smul ht]
     exact smul_comm _ _ _
 
 variable (ε : AddChar F K)

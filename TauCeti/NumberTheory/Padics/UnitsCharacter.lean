@@ -156,9 +156,7 @@ theorem padicPrimeUnit_zpow_mul_padicIntUnitsInclusion_padicUnitPart (x : ℚ_[p
 /-- Multiplying by a unit of `ℤ_p` does not change the valuation. -/
 theorem valuation_coe_padicIntUnitsInclusion_mul (u : ℤ_[p]ˣ) (x : ℚ_[p]ˣ) :
     ((padicIntUnitsInclusion p u * x : ℚ_[p]ˣ) : ℚ_[p]).valuation = (x : ℚ_[p]).valuation := by
-  rw [Units.val_mul, Padic.valuation_mul (Units.ne_zero _) x.ne_zero,
-    coe_padicIntUnitsInclusion_apply, PadicInt.valuation_coe,
-    PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, zero_add]
+  simp [PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
 
 /-- The unramified character `μ_a` of `ℚ_pˣ` is trivial on `ℤ_pˣ`. -/
 theorem unramifiedCharacter_padicIntUnitsInclusion {G : Type*} [Group G] [TopologicalSpace G]

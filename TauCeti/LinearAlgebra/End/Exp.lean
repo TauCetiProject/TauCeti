@@ -56,6 +56,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   endomorphisms intertwines their exponentials.
 * `Module.End.locallyNilpotentExp_add_of_commute`: the exponential of a sum of commuting locally
   nilpotent endomorphisms is the composite of their exponentials.
+* `Module.End.locallyNilpotentExp_lsmul_add_smul`: for `t` acting locally nilpotently,
+  `e^{(y + z) t} = e^{y t} e^{z t}`.
 * `Module.End.locallyNilpotentExp_eq_exp`: for nilpotent `f` the exponential is
   `IsNilpotent.exp f`.
 * `Module.End.map_exp`: an additive map intertwining two nilpotent endomorphisms intertwines
@@ -252,11 +254,10 @@ theorem locallyNilpotentExp_add_of_commute {g : Module.End R M} (hfg : Commute f
   have hFG : Commute F G := LinearMap.ext fun v ↦ by
     simpa [F, G] using LinearMap.congr_fun hfg.eq v
   set V := LinearMap.ker (F ^ k) ⊓ LinearMap.ker (G ^ m)
-  -- `V` is stable under every endomorphism commuting with `F` and `G`.
-  have hV {H : Module.End ℚ M} (hFH : Commute F H) (hGH : Commute G H) : ∀ v ∈ V, H v ∈ V :=
-    fun _ hv ↦ ⟨apply_mem_ker_pow_of_commute hFH hv.1, apply_mem_ker_pow_of_commute hGH hv.2⟩
-  have hVF := hV (Commute.refl F) hFG.symm
-  have hVG := hV hFG (Commute.refl G)
+  have hVF : ∀ v ∈ V, F v ∈ V := fun _ ↦
+    apply_mem_ker_pow_inf_ker_pow_of_commute (Commute.refl F) hFG.symm
+  have hVG : ∀ v ∈ V, G v ∈ V := fun _ ↦
+    apply_mem_ker_pow_inf_ker_pow_of_commute hFG (Commute.refl G)
   have hVFG : ∀ v ∈ V, (f + g).toAddMonoidHom.toRatLinearMap v ∈ V := fun v hv ↦ by
     simpa [F, G] using V.add_mem (hVF v hv) (hVG v hv)
   have hres : (f + g).toAddMonoidHom.toRatLinearMap.restrict hVFG =
@@ -265,8 +266,7 @@ theorem locallyNilpotentExp_add_of_commute {g : Module.End R M} (hfg : Commute f
     simp [F, G]
   have hFk : F.restrict hVF ^ k = 0 := restrict_pow_eq_zero_of_le_ker hVF inf_le_left
   have hGm : G.restrict hVG ^ m = 0 := restrict_pow_eq_zero_of_le_ker hVG inf_le_right
-  have hc : Commute (F.restrict hVF) (G.restrict hVG) := LinearMap.ext fun v ↦
-    Subtype.ext (LinearMap.congr_fun hFG.eq v)
+  have hc := LinearMap.restrict_commute hFG hVF hVG
   obtain ⟨n, hn⟩ := hres ▸ hc.isNilpotent_add ⟨k, hFk⟩ ⟨m, hGm⟩
   have hx : x ∈ V :=
     Submodule.mem_inf.2 ⟨(mem_ker_toRatLinearMap_pow_iff f).2 hk,
@@ -297,6 +297,30 @@ theorem map_exp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N] [Modu
     ← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f' hnil') (g x), LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap]
   exact map_locallyNilpotentExp f _ _ g hg x
+
+section Lsmul
+
+variable {F K X : Type*} [CommSemiring F] [CommRing K] [Algebra F K] [AddCommGroup X]
+  [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
+
+include ht in
+/-- **`e^{(y + z) t} = e^{y t} e^{z t}`.** For `t ∈ K` acting locally nilpotently on `X` and
+scalars `y`, `z` of a `K`-algebra structure, the exponential of `(y + z) • t`, acting through
+`Algebra.lsmul`, is the composite of the exponentials of `y • t` and `z • t`. -/
+theorem locallyNilpotentExp_lsmul_add_smul (y z : F) (v : X) :
+    locallyNilpotentExp _ (Algebra.exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) v =
+      locallyNilpotentExp _ (Algebra.exists_pow_lsmul_smul_apply_eq_zero ht y)
+        (locallyNilpotentExp _ (Algebra.exists_pow_lsmul_smul_apply_eq_zero ht z) v) := by
+  have hc : Commute (Algebra.lsmul K K X (y • t)) (Algebra.lsmul K K X (z • t)) :=
+    (Commute.all _ _).map _
+  have hyz : Algebra.lsmul K K X ((y + z) • t) =
+      Algebra.lsmul K K X (y • t) + Algebra.lsmul K K X (z • t) := by
+    rw [add_smul, map_add]
+  rw [locallyNilpotentExp_congr _ _ (hyz ▸ Algebra.exists_pow_lsmul_smul_apply_eq_zero ht (y + z))
+    hyz]
+  exact locallyNilpotentExp_add_of_commute _ _ hc _ v
+
+end Lsmul
 
 end Module.End
 
