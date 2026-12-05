@@ -73,7 +73,7 @@ and the images of the `cₖ` in `D` lift to elements `bₖ` of `B`. If `Spec D �
 is an isomorphism over every `D(bₖ)`, then `W → Spec A` is an open immersion.
 The covering family may be infinite. This is Stacks, Lemma 32.5.2 (01Z9). -/
 @[stacks 01Z9]
-theorem isOpenImmersion_SpecMap_comp_ι (h : IsPullback i j f g)
+theorem isOpenImmersion_ι_comp_SpecMap (h : IsPullback i j f g)
     {ι : Type*} (b : ι → B) (c : ι → C) (hbc : ∀ k, f (b k) = g (c k))
     (W : (Spec C).Opens) (hW : W ≤ ⨆ k, PrimeSpectrum.basicOpen (c k))
     (hf : ∀ k, IsIso (Spec.map f ∣_ PrimeSpectrum.basicOpen (b k))) :
