@@ -61,12 +61,10 @@ theorem sum_Ioc_diagonal_ite_eq_diagonal_sub {n R : Type*} [DecidableEq n] [AddC
     {a b : ℤ} {w : n → ℤ} (hw : ∀ i, a ≤ w i ∧ w i ≤ b) :
     ∑ t ∈ Finset.Ioc a b, Matrix.diagonal (fun i ↦ if t ≤ w i then (1 : R) else 0) =
       Matrix.diagonal (fun i ↦ (w i : R) - a) := by
-  ext i j
-  rw [Matrix.sum_apply]
-  by_cases hij : i = j
-  · subst hij
-    simpa only [Matrix.diagonal_apply_eq] using sum_Ioc_ite_le_eq_sub (hw i).1 (hw i).2
-  · simp only [Matrix.diagonal_apply_ne _ hij, Finset.sum_const_zero]
+  refine (map_sum (Matrix.diagonalAddMonoidHom n R) _ _).symm.trans
+    (congrArg Matrix.diagonal (funext fun i ↦ ?_))
+  rw [Finset.sum_apply]
+  exact sum_Ioc_ite_le_eq_sub (hw i).1 (hw i).2
 
 /-- For an integer weight `w : n → ℤ` with values in `[a, b]` and any square matrix `X` over a
 non-associative ring `R`, the traces `(P_t * X).trace` of the coordinate projections `P_t` onto
@@ -79,6 +77,6 @@ theorem sum_Ioc_trace_diagonal_ite_mul_eq_trace_sub {n R : Type*} [Fintype n] [D
   rw [← Matrix.trace_sum, ← Finset.sum_mul, sum_Ioc_diagonal_ite_eq_diagonal_sub hw,
     ← Matrix.diagonal_sub (fun i ↦ (w i : R)) (fun _ ↦ (a : R)), Matrix.sub_mul, Matrix.trace_sub]
   congr 1
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.diagonal_mul, Finset.mul_sum]
+  rw [← Matrix.smul_eq_diagonal_mul, Matrix.trace_smul, smul_eq_mul]
 
 end TauCeti
