@@ -128,17 +128,14 @@ theorem expect_rotationPower_fst {A : Type*} [AddCommMonoid A] [Module ℚ≥0 A
 including the identity at `t = 0` (Reingold–Vadhan–Wigderson, §2.3). -/
 theorem adjCount_rotationPower [DecidableEq V] [Fintype V] [Fintype P] (t : ℕ) :
     adjCount (rotationPower R t) = adjCount R ^ t := by
-  have hstep (g : V → ℕ) : (fun v ↦ ∑ i : P, g (R (v, i)).1) = adjCount R *ᵥ g := by
-    funext v
-    rw [← Finset.sum_fiberwise' Finset.univ (fun i : P ↦ (R (v, i)).1) g]
-    simp only [Matrix.mulVec, dotProduct, adjCount_apply, Finset.sum_const, nsmul_eq_mul,
-      Nat.cast_id]
   have hwalk (n : ℕ) (g : V → ℕ) :
       ((fun (f : V → ℕ) v ↦ ∑ i : P, f (R (v, i)).1)^[n] g) = adjCount R ^ n *ᵥ g := by
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [Function.iterate_succ_apply', hstep, ih, Matrix.mulVec_mulVec, pow_succ']
+      have hcast : (Nat.cast : ℕ → ℕ) = id := funext Nat.cast_id
+      rw [Function.iterate_succ_apply', ← adjCount_mulVec R, hcast, Matrix.map_id]
+      rw [ih, Matrix.mulVec_mulVec, pow_succ']
   ext v w
   have h := sum_rotationPower_fst R t (Pi.single w (1 : ℕ)) v
   rw [hwalk, Matrix.mulVec_single_one, Matrix.col_apply] at h
@@ -148,14 +145,9 @@ theorem adjCount_rotationPower [DecidableEq V] [Fintype V] [Fintype P] (t : ℕ)
 `normAdj R`, even when the port type is empty. -/
 theorem normAdj_rotationPower [DecidableEq V] [Fintype V] [Fintype P] (t : ℕ) :
     normAdj (rotationPower R t) = normAdj R ^ t := by
-  have hnorm {Q : Type _} [Fintype Q] (S : V × Q → V × Q) :
-      normAdj S = (Fintype.card Q : ℝ)⁻¹ • (Nat.castRingHom ℝ).mapMatrix (adjCount S) := by
-    ext v w
-    simp only [normAdj_apply, Matrix.smul_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
-      Nat.coe_castRingHom, smul_eq_mul, div_eq_mul_inv, mul_comm]
   have hcard : (Fintype.card (Fin t → P) : ℝ)⁻¹ = ((Fintype.card P : ℝ)⁻¹) ^ t := by
     rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, inv_pow]
-  rw [hnorm (rotationPower R t), hnorm R]
-  rw [adjCount_rotationPower, map_pow, smul_pow, hcard]
+  rw [normAdj_eq_inv_card_smul_map_adjCount, normAdj_eq_inv_card_smul_map_adjCount R]
+  rw [adjCount_rotationPower, hcard, smul_pow, ← Nat.coe_castRingHom, Matrix.map_pow]
 
 end TauCeti
