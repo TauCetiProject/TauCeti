@@ -146,9 +146,9 @@ theorem derivative_ofOnOpenDisc (f : PowerSeries.OnOpenDisc.subring R 1) :
     · rw [coe_ofOnOpenDisc_of_neg R _ (by omega), smul_zero]
     · rw [hn', zero_smul]
   · lift n to ℕ using hn
-    rw [coe_ofOnOpenDisc_natCast, PowerSeries.coeff_derivative, ← Nat.cast_one,
-      ← Nat.cast_add, coe_ofOnOpenDisc_natCast, natCast_zsmul, nsmul_eq_mul, mul_comm,
-      Nat.cast_succ]
+    rw [coe_ofOnOpenDisc_natCast, PowerSeries.coeff_derivative, ← Nat.cast_succ,
+      coe_ofOnOpenDisc_natCast]
+    simp [mul_comm]
 
 /-- **The kernel of `d/dt`**: without additive torsion, the series with zero derivative are the
 constants. -/
