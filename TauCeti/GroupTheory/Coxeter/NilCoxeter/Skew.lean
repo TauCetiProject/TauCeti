@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.NilCoxeter.Algebra
+public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import TauCeti.GroupTheory.Coxeter.Length
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 
@@ -19,17 +23,20 @@ In particular, its coefficient ring is generally not central. This is the algebr
 for the crossing filtration of quiver Hecke algebras: permutations move both polynomial
 variables and colour idempotents.
 
-The construction uses regular operators, as in
-`CoxeterSystem.nilCoxeterAlgebra`: evaluation at the identity basis vector recovers the
+The construction uses regular operators: evaluation at the identity basis vector recovers the
 coefficients and proves freeness without restrictions on characteristic or zero divisors.
+The ordinary nilCoxeter algebra specializes this construction to the trivial action.
 Unlike a skew group algebra, a product is zero whenever Coxeter lengths fail to add.
 
 ## References
 
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2–3.2.3, for the
   polynomial–nilCoxeter algebra in the PBW theorem.
-* The regular-operator realization and basis construction follow
-  `CoxeterSystem.nilCoxeterOperator` and `CoxeterSystem.nilCoxeterBasis`.
+* N. Iwahori, *On the structure of a Hecke ring of a Chevalley group over a finite field*,
+  J. Fac. Sci. Univ. Tokyo Sect. I 10 (1964), 215–236. Evaluation at `single 1 1` follows
+  the independence and coordinate arguments in `CoxeterMatrix.HeckeAlgebra.linearIndependent_Tw`
+  and `CoxeterMatrix.HeckeAlgebra.basisTw_repr_apply` in
+  `TauCeti.GroupTheory.Coxeter.Hecke.Basis`.
 -/
 
 public section
@@ -82,16 +89,13 @@ theorem skewNilCoxeterOperator_mul (u v : W) :
   classical
   apply Finsupp.lhom_ext
   intro w a
-  -- The ordinary regular representation already proves the length-additivity alternatives.
-  have h := LinearMap.congr_fun (cs.nilCoxeterOperator_mul A u v)
-    (single w (ρ (u * v) a))
-  simp only [mul_apply_eq_comp, nilCoxeterOperator_single] at h
+  have h := cs.length_mul_add_and_iff u v w
   simp only [mul_apply_eq_comp, skewNilCoxeterOperator_single]
-  split_ifs at * <;>
-    simp_all [nilCoxeterOperator_single, skewNilCoxeterOperator_single, map_mul, mul_assoc]
+  split_ifs <;>
+    simp_all [skewNilCoxeterOperator_single, map_mul, mul_assoc]
 
 /-- Moving a coefficient past a regular operator applies the group action to it. -/
-theorem skewNilCoxeterOperator_comp_smul (u : W) (a : A) (f : Module.End R (W →₀ A)) :
+theorem skewNilCoxeterOperator_mul_smul (u : W) (a : A) (f : Module.End R (W →₀ A)) :
     cs.skewNilCoxeterOperator ρ u * (a • f) =
       ρ u a • (cs.skewNilCoxeterOperator ρ u * f) := by
   classical
@@ -142,7 +146,7 @@ private theorem skewSpan_mul {x y : Module.End R (W →₀ A)}
     | zero => simp
     | add z t _ _ hz ht => simpa [mul_add] using add_mem hz ht
     | smul a z _ hz =>
-      rw [skewNilCoxeterOperator_comp_smul]
+      rw [skewNilCoxeterOperator_mul_smul]
       exact (skewSpan cs ρ).smul_mem _ hz
   induction hx using Submodule.span_induction with
   | mem x hx =>
@@ -216,14 +220,14 @@ theorem skewNilCoxeterBasis_apply (w : W) :
   Subtype.ext (Module.Basis.coe_span_apply (cs.linearIndependent_skewNilCoxeterOperator ρ) w)
 
 /-- The multiplication table, including the coefficient twist and non-reduced vanishing. -/
-theorem smul_skewNilCoxeterT_mul (u v : W) (a b : A) :
+theorem smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT (u v : W) (a b : A) :
     (a • cs.skewNilCoxeterT ρ u) * (b • cs.skewNilCoxeterT ρ v) =
       if cs.length (u * v) = cs.length u + cs.length v then
         (a * ρ u b) • cs.skewNilCoxeterT ρ (u * v) else 0 := by
   classical
   apply Subtype.ext
   simp only [Subalgebra.coe_mul, coe_smul_skewNilCoxeterAlgebra, coe_skewNilCoxeterT]
-  rw [smul_mul_assoc, skewNilCoxeterOperator_comp_smul, smul_smul,
+  rw [smul_mul_assoc, skewNilCoxeterOperator_mul_smul, smul_smul,
     skewNilCoxeterOperator_mul]
   split_ifs <;> simp
 
@@ -233,7 +237,36 @@ theorem skewNilCoxeterT_mul (u v : W) :
       if cs.length (u * v) = cs.length u + cs.length v then
         cs.skewNilCoxeterT ρ (u * v) else 0 := by
   classical
-  simpa using cs.smul_skewNilCoxeterT_mul ρ u v 1 1
+  simpa using cs.smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT ρ u v 1 1
+
+/-- Standard elements multiply to the element of the product when lengths add. -/
+@[simp]
+theorem skewNilCoxeterT_mul_of_length_eq {u v : W}
+    (h : cs.length (u * v) = cs.length u + cs.length v) :
+    cs.skewNilCoxeterT ρ u * cs.skewNilCoxeterT ρ v = cs.skewNilCoxeterT ρ (u * v) := by
+  simp [skewNilCoxeterT_mul, h]
+
+/-- Standard elements multiply to zero when lengths do not add. -/
+@[simp]
+theorem skewNilCoxeterT_mul_of_length_ne {u v : W}
+    (h : cs.length (u * v) ≠ cs.length u + cs.length v) :
+    cs.skewNilCoxeterT ρ u * cs.skewNilCoxeterT ρ v = 0 := by
+  simp [skewNilCoxeterT_mul, h]
+
+/-- Coefficient multiples multiply with the prescribed twist when lengths add. -/
+@[simp]
+theorem smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT_of_length_eq {u v : W} (a b : A)
+    (h : cs.length (u * v) = cs.length u + cs.length v) :
+    (a • cs.skewNilCoxeterT ρ u) * (b • cs.skewNilCoxeterT ρ v) =
+      (a * ρ u b) • cs.skewNilCoxeterT ρ (u * v) := by
+  simp [smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT, h]
+
+/-- Coefficient multiples multiply to zero when lengths do not add. -/
+@[simp]
+theorem smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT_of_length_ne {u v : W} (a b : A)
+    (h : cs.length (u * v) ≠ cs.length u + cs.length v) :
+    (a • cs.skewNilCoxeterT ρ u) * (b • cs.skewNilCoxeterT ρ v) = 0 := by
+  simp [smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT, h]
 
 /-- Coordinates are recovered by evaluating at the identity basis vector. -/
 @[simp]
@@ -277,16 +310,16 @@ theorem coe_skewNilCoxeterCoeff (a : A) :
 theorem skewNilCoxeterCoeff_mul (a : A) (x : cs.skewNilCoxeterAlgebra ρ) :
     cs.skewNilCoxeterCoeff ρ a * x = a • x := by
   apply Subtype.ext
-  apply LinearMap.ext
-  intro f
-  rfl
+  simp only [Subalgebra.coe_mul, coe_skewNilCoxeterCoeff, coe_smul_skewNilCoxeterAlgebra]
+  ext f
+  simp
 
 /-- Standard elements move embedded coefficients by the prescribed action. -/
-theorem skewNilCoxeterT_mul_coeff (w : W) (a : A) :
+theorem skewNilCoxeterT_mul_skewNilCoxeterCoeff (w : W) (a : A) :
     cs.skewNilCoxeterT ρ w * cs.skewNilCoxeterCoeff ρ a =
       cs.skewNilCoxeterCoeff ρ (ρ w a) * cs.skewNilCoxeterT ρ w := by
   rw [skewNilCoxeterCoeff_mul]
-  have h := cs.smul_skewNilCoxeterT_mul ρ w 1 1 a
+  have h := cs.smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT ρ w 1 1 a
   have hc : cs.skewNilCoxeterCoeff ρ a = a • cs.skewNilCoxeterT ρ 1 := by
     rw [skewNilCoxeterT_one, ← skewNilCoxeterCoeff_mul, mul_one]
   rw [hc]
@@ -308,7 +341,7 @@ private def skewLiftLinear : cs.skewNilCoxeterAlgebra ρ →ₗ[R] D :=
   (Finsupp.lsum R fun w => (LinearMap.mulRight R (T w)).comp f.toLinearMap).comp
     ((LinearMap.applyₗ (single 1 1)).comp (cs.skewNilCoxeterAlgebra ρ).val.toLinearMap)
 
-private theorem skewLiftLinear_smul_T (a : A) (w : W) :
+private theorem skewLiftLinear_smul_skewNilCoxeterT (a : A) (w : W) :
     skewLiftLinear cs ρ f T (a • cs.skewNilCoxeterT ρ w) = f a * T w := by
   simp [skewLiftLinear]
 
@@ -331,11 +364,11 @@ private theorem skewLiftLinear_mul
     | add y z hy hz => simp only [map_add, mul_add, hy, hz]
     | single v b =>
       simp only [Module.Basis.repr_symm_single, skewNilCoxeterBasis_apply]
-      rw [smul_skewNilCoxeterT_mul]
+      rw [smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT]
       have h : (f a * T u) * (f b * T v) = (f a * f (ρ u b)) * (T u * T v) := by
         simp only [mul_assoc, ← mul_assoc (T u) (f b), h_twist]
       split_ifs with hlen <;>
-        simp [skewLiftLinear_smul_T, h, h_mul, hlen, map_mul]
+        simp [skewLiftLinear_smul_skewNilCoxeterT, h, h_mul, hlen, map_mul]
 
 /-- The universal property: compatible coefficient and nilCoxeter assignments extend to
 an algebra map. Compatibility means `T_w f(a) = f(w(a)) T_w`. -/
@@ -345,32 +378,32 @@ def skewNilCoxeterLift (h_one : T 1 = 1)
     (h_twist : ∀ w a, T w * f a = f (ρ w a) * T w) :
     cs.skewNilCoxeterAlgebra ρ →ₐ[R] D :=
   AlgHom.ofLinearMap (skewLiftLinear cs ρ f T)
-    (by simpa [h_one] using skewLiftLinear_smul_T cs ρ f T 1 1)
+    (by simpa [h_one] using skewLiftLinear_smul_skewNilCoxeterT cs ρ f T 1 1)
     (skewLiftLinear_mul cs ρ f T h_mul h_twist)
 
 /-- A lift sends a coefficient multiple of a standard element to its prescribed product. -/
 @[simp]
-theorem skewNilCoxeterLift_smul_T (h_one) (h_mul) (h_twist) (a : A) (w : W) :
+theorem skewNilCoxeterLift_smul_skewNilCoxeterT (h_one) (h_mul) (h_twist) (a : A) (w : W) :
     cs.skewNilCoxeterLift ρ f T h_one h_mul h_twist (a • cs.skewNilCoxeterT ρ w) =
       f a * T w :=
-  skewLiftLinear_smul_T cs ρ f T a w
+  skewLiftLinear_smul_skewNilCoxeterT cs ρ f T a w
 
 /-- A lift recovers the prescribed standard elements. -/
 @[simp]
-theorem skewNilCoxeterLift_T (h_one) (h_mul) (h_twist) (w : W) :
+theorem skewNilCoxeterLift_skewNilCoxeterT (h_one) (h_mul) (h_twist) (w : W) :
     cs.skewNilCoxeterLift ρ f T h_one h_mul h_twist (cs.skewNilCoxeterT ρ w) = T w := by
-  simpa using cs.skewNilCoxeterLift_smul_T ρ f T h_one h_mul h_twist 1 w
+  simpa using cs.skewNilCoxeterLift_smul_skewNilCoxeterT ρ f T h_one h_mul h_twist 1 w
 
 /-- A lift recovers the coefficient homomorphism. -/
 @[simp]
-theorem skewNilCoxeterLift_coeff (h_one) (h_mul) (h_twist) (a : A) :
+theorem skewNilCoxeterLift_skewNilCoxeterCoeff (h_one) (h_mul) (h_twist) (a : A) :
     cs.skewNilCoxeterLift ρ f T h_one h_mul h_twist (cs.skewNilCoxeterCoeff ρ a) = f a := by
-  have h := cs.skewNilCoxeterLift_smul_T ρ f T h_one h_mul h_twist a 1
+  have h := cs.skewNilCoxeterLift_smul_skewNilCoxeterT ρ f T h_one h_mul h_twist a 1
   simpa [h_one, ← cs.skewNilCoxeterCoeff_mul ρ a] using h
 
 /-- Algebra maps are determined by coefficients and standard elements. -/
 @[ext]
-theorem skewNilCoxeter_hom_ext {g h : cs.skewNilCoxeterAlgebra ρ →ₐ[R] D}
+theorem skewNilCoxeterAlgebra_hom_ext {g h : cs.skewNilCoxeterAlgebra ρ →ₐ[R] D}
     (hc : ∀ a, g (cs.skewNilCoxeterCoeff ρ a) = h (cs.skewNilCoxeterCoeff ρ a))
     (hT : ∀ w, g (cs.skewNilCoxeterT ρ w) = h (cs.skewNilCoxeterT ρ w)) : g = h := by
   apply AlgHom.toLinearMap_injective

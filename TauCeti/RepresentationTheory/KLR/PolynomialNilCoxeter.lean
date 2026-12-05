@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.Coxeter.NilCoxeter.Skew
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.AlgebraTower
-public import Mathlib.LinearAlgebra.Finsupp.Pi
+public import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # The polynomial–nilCoxeter algebra with colour idempotents
@@ -73,10 +73,9 @@ theorem sequencePolynomialAction_apply (w : Equiv.Perm (Fin n))
     (p : (Fin n → I) → MvPolynomial (Fin n) R) (i : Fin n → I) :
     sequencePolynomialAction R I n w p i = rename w (p (i ∘ w)) := (rfl)
 
-open scoped Classical in
 /-- Acting on a single colour summand permutes its label by the inverse permutation. -/
 @[simp]
-theorem sequencePolynomialAction_single (w : Equiv.Perm (Fin n))
+theorem sequencePolynomialAction_single [DecidableEq I] (w : Equiv.Perm (Fin n))
     (i : Fin n → I) (p : MvPolynomial (Fin n) R) :
     sequencePolynomialAction R I n w (Pi.single i p) =
       Pi.single (i ∘ (w⁻¹ : Equiv.Perm (Fin n))) (rename w p) := by
@@ -108,18 +107,21 @@ def polynomialNilCoxeterTerm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
       map_add' := fun p q => by simp [Pi.single_add, add_smul]
       map_smul' := fun r p => by simp [Pi.single_smul, smul_assoc] }
 
-open scoped Classical in
 /-- A term is its coefficient family times the standard nilCoxeter element. -/
-theorem polynomialNilCoxeterTerm_apply (i : Fin n → I) (w : Equiv.Perm (Fin n))
+theorem polynomialNilCoxeterTerm_apply [DecidableEq I] (i : Fin n → I) (w : Equiv.Perm (Fin n))
     (p : MvPolynomial (Fin n) R) :
     polynomialNilCoxeterTerm R I n i w p =
       (Pi.single i p : (Fin n → I) → MvPolynomial (Fin n) R) •
-        (permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w :=
-  (rfl)
+        (permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w := by
+  classical
+  simp only [polynomialNilCoxeterTerm, LinearMap.coe_mk, AddHom.coe_mk]
+  congr 1
+  ext j
+  simp only [Pi.single_apply]
+  split_ifs <;> rfl
 
-open scoped Classical in
 /-- The full product rule: intermediate colour labels must match and lengths must add. -/
-theorem polynomialNilCoxeterTerm_mul (i j : Fin n → I) (u v : Equiv.Perm (Fin n))
+theorem polynomialNilCoxeterTerm_mul [DecidableEq I] (i j : Fin n → I) (u v : Equiv.Perm (Fin n))
     (p q : MvPolynomial (Fin n) R) :
     polynomialNilCoxeterTerm R I n i u p * polynomialNilCoxeterTerm R I n j v q =
       if (permCoxeterSystem n).length (u * v) =
@@ -128,7 +130,7 @@ theorem polynomialNilCoxeterTerm_mul (i j : Fin n → I) (u v : Equiv.Perm (Fin 
         polynomialNilCoxeterTerm R I n i (u * v) (p * rename u q) else 0 := by
   classical
   rw [polynomialNilCoxeterTerm_apply, polynomialNilCoxeterTerm_apply,
-    CoxeterSystem.smul_skewNilCoxeterT_mul]
+    CoxeterSystem.smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT]
   rw [sequencePolynomialAction_single]
   rw [← Pi.single_mul_left]
   split_ifs <;> simp_all [polynomialNilCoxeterTerm_apply]
@@ -138,9 +140,9 @@ of the polynomial–nilCoxeter algebra over the coefficient semiring. -/
 def polynomialNilCoxeterBasis [Finite I] :
     Module.Basis ((Σ _ : Fin n → I, Fin n →₀ ℕ) × Equiv.Perm (Fin n)) R
       (polynomialNilCoxeterAlgebra R I n) :=
-  ((Finsupp.basis fun _ : Fin n → I => MvPolynomial.basisMonomials (Fin n) R).map
-    (Finsupp.linearEquivFunOnFinite R (MvPolynomial (Fin n) R) (Fin n → I))).smulTower
-      ((permCoxeterSystem n).skewNilCoxeterBasis (sequencePolynomialAction R I n))
+  letI := Fintype.ofFinite I
+  (Pi.basis fun _ : Fin n → I => MvPolynomial.basisMonomials (Fin n) R).smulTower
+    ((permCoxeterSystem n).skewNilCoxeterBasis (sequencePolynomialAction R I n))
 
 /-- The basis vectors are precisely monomials on single colour summands times `T_w`. -/
 @[simp]
