@@ -171,14 +171,6 @@ private theorem prefixSum_succ (S : TwoAdicSymbol) (n : ℕ) :
     prefixSum S (n + 1) = prefixSum S n + (S.oddity n + signCount S n) :=
   Finset.sum_range_succ _ _
 
-/-- Moving the scale `2 ^ j` one step further away changes the contribution of a sign to a partial
-signed oddity by `4`. -/
-private theorem ite_odd_succ_and (n : ℕ) (b : Bool) :
-    (if Odd (n + 1) ∧ b = true then (4 : ZMod (2 ^ 3)) else 0) =
-      (if Odd n ∧ b = true then 4 else 0) + if b then 4 else 0 := by
-  have h : (4 : ZMod (2 ^ 3)) + 4 = 0 := by decide
-  cases b <;> by_cases hn : Odd n <;> simp [hn, Nat.odd_add_one, h]
-
 private theorem partialSignedOddity_eq_prefixSum (S : TwoAdicSymbol) (j : ℕ) :
     S.partialSignedOddity j = prefixSum S (j + 1) := by
   induction j with
@@ -187,15 +179,22 @@ private theorem partialSignedOddity_eq_prefixSum (S : TwoAdicSymbol) (j : ℕ) :
     rw [prefixSum_succ, ← ih, partialSignedOddity_def, partialSignedOddity_def,
       ← Nat.range_succ_eq_Iic, ← Nat.range_succ_eq_Iic, Finset.sum_range_succ, signCount,
       Finset.sum_range_succ (fun i ↦ if S.sign i then (4 : ZMod (2 ^ 3)) else 0)]
+    -- Moving the scale `2 ^ j` one step further away changes the contribution of a sign to a
+    -- partial signed oddity by `4`.
+    have hstep (n : ℕ) (b : Bool) :
+        (if Odd (n + 1) ∧ b = true then (4 : ZMod (2 ^ 3)) else 0) =
+          (if Odd n ∧ b = true then 4 else 0) + if b then 4 else 0 := by
+      have h : (4 : ZMod (2 ^ 3)) + 4 = 0 := by decide
+      cases b <;> by_cases hn : Odd n <;> simp [hn, Nat.odd_add_one, h]
     have hsum : ∑ i ∈ Finset.range (j + 1),
         (S.oddity i + if Odd (j + 1 + 1 - i) ∧ S.sign i = true then 4 else 0) =
         ∑ i ∈ Finset.range (j + 1),
           ((S.oddity i + if Odd (j + 1 - i) ∧ S.sign i = true then 4 else 0) +
             if S.sign i then 4 else 0) :=
       Finset.sum_congr rfl fun i hi ↦ by
-        rw [show j + 1 + 1 - i = j + 1 - i + 1 by have := Finset.mem_range.mp hi; omega,
-          ite_odd_succ_and, add_assoc]
-    rw [hsum, Finset.sum_add_distrib, show j + 1 + 1 - (j + 1) = 1 by omega]
+        have hi' : j + 1 + 1 - i = j + 1 - i + 1 := by have := Finset.mem_range.mp hi; omega
+        rw [hi', hstep, add_assoc]
+    rw [hsum, Finset.sum_add_distrib, Nat.add_sub_cancel_left]
     simp only [odd_one, true_and]
     ring
 
@@ -238,17 +237,15 @@ private theorem two_mul_compartmentOddity_eq (hprofile : S.toDyadicJordanProfile
   rw [two_mul_compartmentOddity S (by omega), two_mul_compartmentOddity T (by omega),
     two_mul_prefixSum_eq hinv hc fun h ↦ htypeI ▸ h, prefixSum_eq hinv hd]
 
-private theorem ne_two_and_ne_neg_two_iff (x : ZMod (2 ^ 3)) : x ≠ 2 ∧ x ≠ -2 ↔ 2 * x ≠ 4 := by
-  revert x; decide
-
 /-- Symbols with the same invariants have the same signway breaks. -/
 private theorem isSignwayBreak_iff_of_invariants (hprofile : S.toDyadicJordanProfile =
     T.toDyadicJordanProfile) (hinv : ∀ j, j + 1 ∉ S.typeI →
     S.partialSignedOddity j = T.partialSignedOddity j) (j : ℕ) :
     S.IsSignwayBreak j ↔ T.IsSignwayBreak j := by
   have hranks := (DyadicJordanProfile.ext_iff.mp hprofile).1
-  rw [isSignwayBreak_iff, isSignwayBreak_iff, ne_two_and_ne_neg_two_iff,
-    ne_two_and_ne_neg_two_iff, ← hprofile, hranks]
+  -- In `ZMod 8`, the elements `±2` are those with double `4`.
+  have h24 : ∀ x : ZMod (2 ^ 3), x ≠ 2 ∧ x ≠ -2 ↔ 2 * x ≠ 4 := by decide
+  rw [isSignwayBreak_iff, isSignwayBreak_iff, h24, h24, ← hprofile, hranks]
   refine or_congr_right ⟨fun ⟨h, h₁⟩ ↦ ⟨h, ?_⟩, fun ⟨h, h₁⟩ ↦ ⟨h, ?_⟩⟩
   · rwa [← two_mul_compartmentOddity_eq hprofile hinv h]
   · rwa [two_mul_compartmentOddity_eq hprofile hinv (hprofile ▸ h)]
@@ -290,8 +287,9 @@ private theorem signCount_eq_of_isCompartment (hS : S.IsRankOneCompatible)
   have hranks := (DyadicJordanProfile.ext_iff.mp hprofile).1
   have htypeI := (DyadicJordanProfile.ext_iff.mp hprofile).2
   have hT2 : T.compartmentOddity c (c + 1) ≠ 2 ∧ T.compartmentOddity c (c + 1) ≠ -2 := by
-    rw [ne_two_and_ne_neg_two_iff, ← two_mul_compartmentOddity_eq hprofile hinv h]
-    exact (ne_two_and_ne_neg_two_iff _).mp ⟨h2, h2'⟩
+    -- In `ZMod 8`, the elements `±2` are those with double `4`, and the doubles agree.
+    exact (by decide : ∀ x y : ZMod (2 ^ 3), x ≠ 2 → x ≠ -2 → 2 * x = 2 * y → y ≠ 2 ∧ y ≠ -2)
+      _ _ h2 h2' (two_mul_compartmentOddity_eq hprofile hinv h)
   obtain ⟨-, -, hcI, hdI⟩ := (S.isCompartment_iff).mp h
   have h4 (b : Bool) : 2 * (if b then (4 : ZMod (2 ^ 3)) else 0) = 0 := by cases b <;> decide
   -- Across the compartment, the prefix sum gains `4` exactly when the first sign is `-1`.
@@ -346,14 +344,15 @@ private theorem sign_eq_of_signCount_eq (hS : S.IsCanonical) (hT : T.IsCanonical
     rw [Finset.mem_Ico] at hk
     by_contra hne
     obtain ⟨j, hij, hjk, hj⟩ := hU k (by simpa using hne) i (by omega) hUi
-    exact Nat.find_min hex (show j < Nat.find hex by omega) ⟨hij, hUbreak j hj⟩
+    have hjlt : j < Nat.find hex := by omega
+    exact Nat.find_min hex hjlt ⟨hij, hUbreak j hj⟩
   -- So the minus signs up to the break are those below `2 ^ i`, and the one at `2 ^ i`.
   have hsplit (U : TwoAdicSymbol)
       (hU : ∀ k ∈ Finset.Ico (i + 1) (Nat.find hex + 1), U.sign k = false) :
       signCount U (Nat.find hex) =
         (∑ k ∈ Finset.range i, if U.sign k then 4 else 0) + if U.sign i then 4 else 0 := by
-    rw [signCount, ← Finset.sum_range_add_sum_Ico _ (show i ≤ Nat.find hex + 1 by omega),
-      Finset.sum_eq_sum_Ico_succ_bot (show i < Nat.find hex + 1 by omega),
+    have hilt : i < Nat.find hex + 1 := by omega
+    rw [signCount, ← Finset.sum_range_add_sum_Ico _ hilt.le, Finset.sum_eq_sum_Ico_succ_bot hilt,
       Finset.sum_eq_zero (s := Finset.Ico (i + 1) (Nat.find hex + 1)) fun k hk ↦ by
         simp [hU k hk], add_zero]
   have h := hcount _ hj

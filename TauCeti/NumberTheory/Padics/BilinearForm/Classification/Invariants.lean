@@ -291,8 +291,9 @@ theorem IsJordanSplitting.constituentOddity_of_eq_bot (h : B.IsJordanSplitting 2
     have hv0 : v = 0 := by simpa [hbot] using hv
     simp [hv0]
 
-/-- A constituent of rank one has sign `χ₈` of its oddity: if `N i` is spanned by `e`, both are
-the residue modulo `8` of the unit `u` with `B e e = 2 ^ i * u`. -/
+/-- A constituent of rank one has sign `χ₈` of its oddity: if `N i` is spanned by `e` and
+`B e e = 2 ^ i * u` with `u` a unit, the oddity is the residue of `u` modulo `8` and the sign is
+`χ₈` of that residue. -/
 theorem IsJordanSplitting.constituentSign_eq_χ₈_constituentOddity (h : B.IsJordanSplitting 2 N)
     (hB : B.IsSymm) {i : ℕ} (hi : finrank ℤ_[2] (N i) = 1) :
     h.constituentSign i = χ₈ (h.constituentOddity hB i) := by
