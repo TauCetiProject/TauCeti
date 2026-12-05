@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -62,13 +63,10 @@ theorem map_mem_map_iwahoriOne_iff_of_isEquiv {K' Γ₀' : Type*} [Field K']
     GeneralLinearGroup.map ι g ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)) ↔
       g ∈ (iwahoriOne m (Valued.v (R := K')).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K')) := by
-  simp only [mem_map_iwahoriOne_iff_valued, GeneralLinearGroup.map_apply]
-  refine and_congr (forall₂_congr fun i j ↦ h_val.le_one_iff_le_one)
-    (and_congr (forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ h_val.lt_one_iff_lt_one)
-      (forall_congr' fun i ↦ ?_))
-  rw [← map_one ι, ← map_sub]
-  exact h_val.lt_one_iff_lt_one
+        (GeneralLinearGroup.map (algebraMap _ K')) :=
+  (((Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).symm.comap ι).trans
+    (h_val.trans (Valuation.isEquiv_valuation_valuationSubring
+      (Valued.v (R := K'))))).map_mem_map_iwahoriOne_iff
 
 /-- A valuation-preserving ring endomorphism `σ : K →+* K` maps the pro-`p` Iwahori subgroup `I₁`
 into itself. -/
