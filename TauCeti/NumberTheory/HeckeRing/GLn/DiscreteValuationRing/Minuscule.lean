@@ -61,6 +61,8 @@ is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely `[n, n - j]_q
   cosets, and `HeckeRing.GLn.degree_minusculeCoset_eq_natCard` identifies the number of left
   cosets with the number of `(n - j)`-dimensional subspaces of `kⁿ` (for `j ≤ n`, the subspaces
   of codimension `j`).
+* `HeckeRing.GLn.degree_minusculeCoset_two_one`: in rank two, `K diag(π, 1) K` is the union of
+  `q + 1` left cosets.
 
 ## References
 
@@ -387,6 +389,14 @@ theorem degree_minusculeCoset [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
     GeneralLinearGroup.index_stabilizer_submodule_eq_gaussianBinomial,
     finrank_zeroPrefixSubspace, Fintype.card_fin, gaussianBinomial_symm _ hj,
     Nat.card_eq_fintype_card]
+
+/-- **`K₀ η K₀` is the union of `q + 1` left cosets**, where `K₀ = GL₂(R)`, `η = diag(π, 1)` and
+`q` is the size of the residue field. -/
+theorem degree_minusculeCoset_two_one [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) :
+    (minusculeCoset R π 2 1).degree = Nat.card (ResidueField R) + 1 := by
+  rw [degree_minusculeCoset hϖ hπ (by norm_num)]
+  simp [gaussianBinomial_succ_succ, add_comm]
 
 /-- **`K η_j K` is the union of as many left cosets as there are `(n - j)`-dimensional subspaces
 of `kⁿ`**, where `k` is the residue field. For `j ≤ n` these are the subspaces of codimension `j`,

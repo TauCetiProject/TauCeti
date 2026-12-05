@@ -55,7 +55,9 @@ The double cosets `K₀ η K₀` and `K₀ π K₀` are unions of `q + 1` and `1
 When `k` is finite, `η` commensurates `K₀`, so the relation holds in the Hecke pair formed by `K₀`
 and its commensurator. Applying the degree homomorphism there gives the number of left cosets in
 `K₀ η² K₀`, namely `q² + q`, and as a degree depends only on the representative this holds in any
-submonoid containing `η²` (`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`).
+submonoid containing `η²` (`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`). When `k` is
+infinite, both sides are `0`: `K₀ ∩ η² K₀ η⁻²` lies in `K₀ ∩ η K₀ η⁻¹`, which has infinite index
+in `K₀`.
 
 ## Main results
 
@@ -63,9 +65,8 @@ submonoid containing `η²` (`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`)
   ring of any submonoid `Δ` as above.
 * `HeckeRing.GLn.single_minusculeCoset_two_one_mul_self`: the same relation in the Hecke ring of
   `(GL₂(K), GL₂(R))`, for `K` the fraction field of `R`.
-* `HeckeRing.GLn.degree_minusculeCoset_two_one`: `K₀ η K₀` is the union of `q + 1` left cosets.
 * `HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`: `K₀ η² K₀` is the union of `q² + q` left
-  cosets, for a finite residue field.
+  cosets.
 
 ## References
 
@@ -248,15 +249,13 @@ private theorem degree_mk_minusculeDiag {Δ : Submonoid (GL (Fin 2) K)} {j : ℕ
       (minusculeCoset R π 2 j).degree := by
   rw [minusculeCoset_def, HeckeCoset.degree_mk, HeckeCoset.degree_mk]
 
-/-- A Hecke pair `(Δ, K₀)` with `η ∈ Δ` forces a finite residue field: `K₀ η K₀` is the union of
-as many left cosets as there are lines in `k²`, and the lines `k · (1, t)` are pairwise distinct. -/
-private theorem finite_residueField_of_mem (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    {Δ : Submonoid (GL (Fin 2) K)}
-    [IsHeckeTriple Δ (integralGL R K (Fin 2)) (integralGL R K (Fin 2))]
-    (hη : minusculeDiag π 2 1 ∈ Δ) : Finite (ResidueField R) := by
-  have h := (HeckeCoset.degree_pos (HeckeCoset.mk (integralGL R K (Fin 2))
-    (integralGL R K (Fin 2)) (⟨_, hη⟩ : Δ))).ne'
-  rw [degree_mk_minusculeDiag, degree_minusculeCoset_eq_natCard hϖ hπ] at h
+/-- If `K₀ η K₀` is a finite union of left cosets, the residue field is finite: `K₀ η K₀` is the
+union of as many left cosets as there are lines in `k²`, and the lines `k · (1, t)` are pairwise
+distinct. -/
+private theorem finite_residueField_of_degree_ne_zero (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (h : (minusculeCoset R π 2 1).degree ≠ 0) :
+    Finite (ResidueField R) := by
+  rw [degree_minusculeCoset_eq_natCard hϖ hπ] at h
   have := Nat.finite_of_card_ne_zero h
   have hv (t : ResidueField R) : (![1, t] : Fin 2 → ResidueField R) ≠ 0 :=
     fun h ↦ one_ne_zero (congrFun h 0)
@@ -273,14 +272,47 @@ private theorem finite_residueField_of_mem (hϖ : Irreducible ϖ) (hπ : algebra
   have h0 : a = 1 := by simpa using congrFun ha 0
   simpa [h0] using (congrFun ha 1).symm
 
-variable [Finite (ResidueField R)]
+/-- A Hecke pair `(Δ, K₀)` with `η ∈ Δ` forces a finite residue field, as `K₀ η K₀` is then a finite
+union of left cosets. -/
+private theorem finite_residueField_of_mem (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {Δ : Submonoid (GL (Fin 2) K)}
+    [IsHeckeTriple Δ (integralGL R K (Fin 2)) (integralGL R K (Fin 2))]
+    (hη : minusculeDiag π 2 1 ∈ Δ) : Finite (ResidueField R) := by
+  refine finite_residueField_of_degree_ne_zero hϖ hπ ?_
+  rw [← degree_mk_minusculeDiag hη]
+  exact (HeckeCoset.degree_pos _).ne'
 
-/-- **`K₀ η K₀` is the union of `q + 1` left cosets**, where `K₀ = GL₂(R)`, `η = diag(π, 1)` and
-`q` is the size of the residue field. -/
-theorem degree_minusculeCoset_two_one (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    (minusculeCoset R π 2 1).degree = Nat.card (ResidueField R) + 1 := by
-  rw [degree_minusculeCoset hϖ hπ (by norm_num)]
-  simp [gaussianBinomial_succ_succ, add_comm]
+/-- `GL₂(R) ∩ η² GL₂(R) η⁻²` lies in `η GL₂(R) η⁻¹`: for `σ = η² k η⁻²` with `k ∈ GL₂(R)`, the
+element `(σ η)⁻¹ η² = η k⁻¹` lies in `GL₂(R) η GL₂(R)`. -/
+private theorem conjAct_sq_inf_le_conjAct (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
+    ConjAct.toConjAct (minusculeDiag π 2 1 ^ 2) • integralGL R K (Fin 2) ⊓
+        integralGL R K (Fin 2) ≤
+      ConjAct.toConjAct (minusculeDiag π 2 1) • integralGL R K (Fin 2) := by
+  intro σ hσ'
+  obtain ⟨hσ₂, hσ⟩ := Subgroup.mem_inf.mp hσ'
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, ConjAct.smul_def,
+    ConjAct.ofConjAct_toConjAct, inv_inv] at hσ₂
+  refine (inv_mul_sq_mem_doubleCoset_iff hϖ hπ hσ).mp
+    (mem_doubleCoset.mpr ⟨1, one_mem _, _, inv_mem hσ₂, ?_⟩)
+  group
+
+/-- For an infinite residue field, `K₀ η² K₀` is the union of infinitely many left cosets, so its
+degree is `0`: `[K₀ : K₀ ∩ η² K₀ η⁻²]` is a multiple of `[K₀ : K₀ ∩ η K₀ η⁻¹]`, the number of
+lines in `k²`, which is infinite. -/
+private theorem relIndex_conjAct_sq_eq_zero (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    [Infinite (ResidueField R)] :
+    (ConjAct.toConjAct (minusculeDiag π 2 1 ^ 2) • integralGL R K (Fin 2)).relIndex
+      (integralGL R K (Fin 2)) = 0 := by
+  have h : (minusculeCoset R π 2 1).degree = 0 := by
+    by_contra h
+    have := finite_residueField_of_degree_ne_zero hϖ hπ h
+    exact not_finite (ResidueField R)
+  rw [minusculeCoset_def, HeckeCoset.degree_mk] at h
+  rw [← Subgroup.inf_relIndex_right]
+  exact Nat.eq_zero_of_zero_dvd
+    (h ▸ Subgroup.relIndex_dvd_of_le_left _ (conjAct_sq_inf_le_conjAct hϖ hπ))
+
+variable [Finite (ResidueField R)]
 
 /-- `η = diag(π, 1)` commensurates `K₀ = GL₂(R)`: both `K₀ η K₀` and `K₀ η⁻¹ K₀ = π⁻¹ K₀ η K₀`
 are unions of `q + 1` left cosets. -/
@@ -387,12 +419,17 @@ theorem single_mk_minusculeDiag_two_one_mul_self (hϖ : Irreducible ϖ)
 
 /-- **`K₀ η² K₀` is the union of `q² + q` left cosets**, where `η = diag(π, 1)`, `K₀ = GL₂(R)` and
 `q` is the size of the residue field, in any submonoid `Δ` containing `η²`: the degree depends only
-on the representative. -/
-theorem degree_mk_minusculeDiag_two_one_sq [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+on the representative. For an infinite residue field both sides are `0`, as `K₀ η² K₀` is then an
+infinite union of left cosets. -/
+theorem degree_mk_minusculeDiag_two_one_sq (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {Δ : Submonoid (GL (Fin 2) K)}
     (hη₂ : minusculeDiag π 2 1 ^ 2 ∈ Δ) :
     (HeckeCoset.mk (integralGL R K (Fin 2)) (integralGL R K (Fin 2)) (⟨_, hη₂⟩ : Δ)).degree =
       Nat.card (ResidueField R) ^ 2 + Nat.card (ResidueField R) := by
+  by_cases hk : Infinite (ResidueField R)
+  · rw [HeckeCoset.degree_mk, relIndex_conjAct_sq_eq_zero hϖ hπ, Nat.card_eq_zero_of_infinite,
+      zero_pow two_ne_zero]
+  have := not_infinite_iff_finite.mp hk
   -- apply the degree to the relation in the Hecke pair `(Comm(K₀), K₀)`, which contains `η`
   have : IsHeckeTriple
       (Subgroup.Commensurable.commensurator (integralGL R K (Fin 2))).toSubmonoid
