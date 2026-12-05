@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
-public import TauCeti.AlgebraicGeometry.Morphisms.MaximallyDominating
-
-import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.Topology.Sober
+public import TauCeti.AlgebraicGeometry.Morphisms.NoetherianAlteration
 
 /-!
 # The maximally dominating part of a scheme over a base
@@ -77,6 +74,12 @@ instance (f : X ⟶ S) [QuasiCompact f] : QuasiCompact f.dominantPartHom := by
   rw [← dominantPartι_comp]
   infer_instance
 
+/-- Finite generic fibres remain finite after taking the reduced generic-fibre closure. -/
+lemma isFiniteOverGenericPoints_dominantPartHom (f : X ⟶ S) [LocallyOfFiniteType f]
+    (hf : f.IsFiniteOverGenericPoints) : f.dominantPartHom.IsFiniteOverGenericPoints := by
+  rw [← dominantPartι_comp]
+  exact hf.comp f.dominantPartι.isFiniteOverGenericPoints_of_isFinite
+
 /-- The maximally dominating part has precisely the closure of the generic fibre as image. -/
 @[simp]
 lemma range_dominantPartι (f : X ⟶ S) :
@@ -101,13 +104,10 @@ lemma dense_preimage_genericPoints_dominantPartHom (f : X ⟶ S) :
 dominating. No generic finiteness hypothesis is needed. -/
 lemma isMaximallyDominating_dominantPartHom (f : X ⟶ S) [IsLocallyNoetherian X] :
     f.dominantPartHom.IsMaximallyDominating := by
-  have hinterior : ∀ C ∈ irreducibleComponents f.dominantPart, (interior C).Nonempty :=
-    fun _ hC ↦ TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents hC
-  apply (isMaximallyDominating_iff _).mpr
-  exact (f.dense_preimage_genericPoints_dominantPartHom.genericPoints_subset_of_nonempty_interior
-    (fun _ hx ↦ hinterior _ hx)
-    (TauCeti.stableUnderGeneralization_genericPoints.preimage
-      f.dominantPartHom.continuous))
+  rw [
+    isMaximallyDominating_iff_isDominant_pullback_fst_fromGenericPointScheme_of_isLocallyNoetherian,
+    isDominant_iff, DenseRange, range_pullback_fst_fromGenericPointScheme]
+  exact f.dense_preimage_genericPoints_dominantPartHom
 
 /-- A map over `S` from a maximally dominating scheme has image in the closure of the generic
 fibre. This topological containment does not require the source to be reduced. -/
@@ -117,10 +117,8 @@ lemma range_subset_closure_preimage_genericPoints (f : X ⟶ S) (g : Y ⟶ X)
   have hgen : g '' genericPoints Y ⊆ f ⁻¹' genericPoints S := by
     rintro _ ⟨y, hy, rfl⟩
     exact (isMaximallyDominating_iff _).mp hg y hy
-  calc
-    range g = g '' closure (genericPoints Y) := by rw [genericPoints.closure, image_univ]
-    _ ⊆ closure (g '' genericPoints Y) := image_closure_subset_closure_image g.continuous
-    _ ⊆ closure (f ⁻¹' genericPoints S) := closure_mono hgen
+  exact (g.continuous.range_subset_closure_image_dense
+    (dense_iff_closure_eq.mpr genericPoints.closure)).trans (closure_mono hgen)
 
 /-- The unique lift to the maximally dominating part of a map from a reduced scheme whose
 composite with the structure map is maximally dominating. -/
