@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Bounds
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Sobolev
-import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
@@ -61,7 +61,8 @@ inequality of Ou-Iang type then gives (`TauCeti.IsLerayRegularizedSolution.inner
 `(∫ ψ ‖u(t)‖²)^{1/2} ≤ (∫ ψ ‖u₀‖² + 2LK)^{1/2} + ∫ₐᵇ (∫ ψ ‖ℙf‖²)^{1/2}`,
 
 where `K` depends only on `ν`, `‖u₀‖₂`, `∫ₐᵇ ‖f‖₂`, `b - a`, `d` and `‖ρ‖₁`. For the rescaled
-weights `x ↦ 1 - χ(x / R)` (`TauCeti.tailWeight`), with `χ` a bump equal to `1` on the unit ball,
+weights `x ↦ 1 - χ(x / R)` (`TauCeti.exists_forall_isTailWeight`), with `χ` a bump equal to `1` on
+the unit ball,
 `L` is a multiple of `1 / R`, and the right side tends to zero as `R → ∞` by dominated convergence.
 The bound keeps the spatial tails of both `u₀` and `ℙf`: a bound through the total size of `f`
 could not control the tail of `f`.
@@ -100,21 +101,15 @@ structure IsTailWeight (ψ : E → ℝ) (L : ℝ) : Prop where
   /-- The derivative of a tail weight is bounded by `L`. -/
   norm_fderiv_le (x : E) : ‖fderiv ℝ ψ x‖ ≤ L
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Pairing with `f ⊗ x`: `⟪A, f.smulRight x⟫_HS = ⟪A ∇f, x⟫`, where `∇f` represents `f`. -/
-private theorem hilbertSchmidtInner_smulRight [FiniteDimensional ℝ E] (A : E →L[ℝ] E)
-    (f : StrongDual ℝ E) (x : E) :
-    A.hilbertSchmidtInner (f.smulRight x) =
-      ⟪A ((InnerProductSpace.toDual ℝ E).symm f), x⟫_ℝ := by
-  have : f.smulRight x = InnerProductSpace.rankOne ℝ x ((InnerProductSpace.toDual ℝ E).symm f) := by
-    ext z
-    rw [smulRight_apply, InnerProductSpace.rankOne_apply, InnerProductSpace.toDual_symm_apply]
-  rw [this, hilbertSchmidtInner_rankOne_right]
-
 namespace IsTailWeight
 
 variable {ψ : E → ℝ} {L : ℝ} (hψ : IsTailWeight ψ L) (μ : Measure E)
 include hψ
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The gradient bound of a tail weight is nonnegative. -/
+theorem bound_nonneg : 0 ≤ L :=
+  (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
 
 /-- A tail weight is essentially bounded. -/
 theorem memLp_top : MemLp ψ ∞ μ :=
@@ -174,20 +169,13 @@ theorem inner_smulL_le (f g : Lp G 2 μ) :
       √⟪f, hψ.smulL μ G f⟫_ℝ * √⟪g, hψ.smulL μ G g⟫_ℝ := by
   set W := hψ.smulL μ G
   have hc : ⟪g, W f⟫_ℝ = ⟪f, W g⟫_ℝ := by rw [← hψ.inner_smulL_left, real_inner_comm]
-  -- The quadratic `t ↦ ⟪f + t g, W (f + t g)⟫` is nonnegative, so its discriminant is not positive.
-  have hsq : ⟪f, W g⟫_ℝ ^ 2 ≤ ⟪f, W f⟫_ℝ * ⟪g, W g⟫_ℝ := by
-    have h := discrim_le_zero (K := ℝ) (a := ⟪g, W g⟫_ℝ) (b := 2 * ⟪f, W g⟫_ℝ)
-      (c := ⟪f, W f⟫_ℝ) fun t ↦ by
-        have := hψ.inner_smulL_self_nonneg μ (f + t • g)
-        rw [map_add, map_smul, inner_add_left, inner_add_right, inner_add_right,
-          real_inner_smul_left, real_inner_smul_right, real_inner_smul_left,
-          real_inner_smul_right, hc] at this
-        nlinarith
-    rw [discrim] at h
-    nlinarith
+  -- The Cauchy–Schwarz inequality for the nonnegative form `(f, g) ↦ ⟪f, W g⟫`.
+  have hsq := LinearMap.BilinForm.apply_mul_apply_le_of_forall_zero_le
+    ((innerₛₗ ℝ).compl₂ W.toLinearMap) (hψ.inner_smulL_self_nonneg μ) f g
+  simp only [LinearMap.compl₂_apply, innerₛₗ_apply_apply, ContinuousLinearMap.coe_coe, hc] at hsq
   calc ⟪f, W g⟫_ℝ ≤ |⟪f, W g⟫_ℝ| := le_abs_self _
     _ = √(⟪f, W g⟫_ℝ ^ 2) := (Real.sqrt_sq_eq_abs _).symm
-    _ ≤ √(⟪f, W f⟫_ℝ * ⟪g, W g⟫_ℝ) := Real.sqrt_le_sqrt hsq
+    _ ≤ √(⟪f, W f⟫_ℝ * ⟪g, W g⟫_ℝ) := Real.sqrt_le_sqrt (by rwa [sq])
     _ = √⟪f, W f⟫_ℝ * √⟪g, W g⟫_ℝ := Real.sqrt_mul (hψ.inner_smulL_self_nonneg μ f) _
 
 end Inner
@@ -358,7 +346,7 @@ theorem integral_sq_hilbertSchmidtNorm_correctionDeriv_le (v : SolenoidalW1p E 2
 pointwise operator norms. -/
 theorem norm_correctionDeriv_le (v : SolenoidalW1p E 2 μ) :
     ‖hψ.correctionDeriv μ v‖ ≤ L * ‖(toLpL E 2 μ v : Lp E 2 μ)‖ := by
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
   rw [mul_pow, ← Lp.integral_norm_sq_eq_norm_sq]
   refine le_trans ?_ (hψ.integral_sq_hilbertSchmidtNorm_correctionDeriv_le μ v)
@@ -399,7 +387,7 @@ omit [μ.IsAddHaarMeasure] in
 /-- The `L^∞` norm of `∇ψ` is at most `L`. -/
 theorem toReal_eLpNorm_gradient_le :
     (eLpNorm (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ ψ x)) ∞ μ).toReal ≤ L := by
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   refine ENNReal.toReal_le_of_le_ofReal hL ?_
   rw [eLpNorm_exponent_top (hψ.memLp_top_gradient μ).aestronglyMeasurable]
   exact eLpNormEssSup_le_of_ae_bound (.of_forall fun x ↦ by
@@ -429,8 +417,13 @@ theorem neg_gradientForm_cutoffL_le (v : SolenoidalW1p E 2 μ) :
     rw [hψ.gradientForm_cutoffL]
     refine integral_mono_ae hint hHS ?_
     filter_upwards [hψ.coeFn_gradL μ v] with x hx
-    rw [hx, hilbertSchmidtInner_add_right, hilbertSchmidtInner_smul_right,
-      hilbertSchmidtInner_smulRight, hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
+    -- `∇ψ ⊗ v` is the rank-one map `v ⟪g, ·⟫`, where `g` represents `∇ψ`.
+    have hr : (fderiv ℝ ψ x).smulRight ((toLpL E 2 μ v : Lp E 2 μ) x) =
+        InnerProductSpace.rankOne ℝ ((toLpL E 2 μ v : Lp E 2 μ) x) (g x) := by
+      ext z
+      rw [smulRight_apply, InnerProductSpace.rankOne_apply, InnerProductSpace.toDual_symm_apply]
+    rw [hx, hilbertSchmidtInner_add_right, hilbertSchmidtInner_smul_right, hr,
+      hilbertSchmidtInner_rankOne_right, hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
     exact le_add_of_nonneg_left (mul_nonneg (hψ.nonneg x) (sq_nonneg _))
   have hbound := norm_integral_inner_apply_le_of_holderTriple (p := 2) (s := ∞) hg
     (Lp.memLp (weakFDerivL E 2 μ v)) (Lp.memLp (toLpL E 2 μ v : Lp E 2 μ))
@@ -486,7 +479,7 @@ private theorem integral_fderiv_apply_mul_norm_sq_le {u : Lp E 2 μ} (hu : MemLp
     {b : E → E} (hb : MemLp b 4 μ) :
     ∫ x, fderiv ℝ ψ x (b x) * ‖u x‖ ^ 2 ∂μ ≤
       L * ((eLpNorm u 4 μ).toReal * (‖u‖ * (eLpNorm b 4 μ).toReal)) := by
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   have hH := integral_norm_mul_norm_mul_norm_le (p := 4) (q := 4) (r := 2) (s := 2) hu
     (Lp.memLp u) hb
   rw [← Lp.norm_def] at hH
@@ -515,7 +508,7 @@ theorem neg_lerayConvectiveL_cutoffL_le (ρ : Lp ℝ 2 μ) (hρ : MemLp (ρ : E 
   set u : Lp E 2 μ := (toLpL E 2 μ v).val
   set b : Lp E ∞ μ := lerayVelocityL ρ u
   set Q := hψ.correctionDeriv μ v
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   have hb : IsSolenoidalOn μ ⊤ b :=
     mem_solenoidalLp_iff.1 (lerayVelocityL_mem_solenoidalLp ρ (toLpL E 2 μ v).property)
   have hb4 : MemLp b 4 μ :=
@@ -565,12 +558,14 @@ def solenoidalCutoffL :
   (solenoidalProjection μ).comp ((hψ.smulL μ E).comp (solenoidalLp E 2 μ).toSubmodule.subtypeL)
 
 /-- The field of `TauCeti.IsTailWeight.solenoidalCutoffL ψ y` is `ℙ (ψ y)`. -/
+@[simp]
 theorem coe_solenoidalCutoffL (y : (solenoidalLp E 2 μ).toSubmodule) :
     (hψ.solenoidalCutoffL μ y : Lp E 2 μ) = lerayProjection μ (hψ.smulL μ E y) := by
   rw [solenoidalCutoffL, comp_apply, comp_apply, coe_solenoidalProjection,
     Submodule.subtypeL_apply]
 
 /-- The localizing operator on `H¹_σ(E)` is the restriction of the one on `L²_σ(E)`. -/
+@[simp]
 theorem toLpL_cutoffL (v : SolenoidalW1p E 2 μ) :
     toLpL E 2 μ (hψ.cutoffL μ v) = hψ.solenoidalCutoffL μ (toLpL E 2 μ v) :=
   Subtype.ext (by rw [coe_toLpL_cutoffL, coe_solenoidalCutoffL])
@@ -632,6 +627,15 @@ end IsLerayRegularizedSolution
 
 /-! ### The localized energy bound -/
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The constants of the energy bound are nonnegative: `0 ≤ ‖x‖ + ∫ₐᵇ ‖f‖` and
+`0 ≤ b - a + (2ν)⁻¹`. -/
+private theorem energyConstants_nonneg {X Y : Type*} [SeminormedAddCommGroup X]
+    [SeminormedAddCommGroup Y] (x : X) (f : ℝ → Y) {a b ν : ℝ} (hab : a ≤ b) (hν : 0 ≤ ν) :
+    0 ≤ ‖x‖ + ∫ s in a..b, ‖f s‖ ∧ 0 ≤ b - a + (2 * ν)⁻¹ :=
+  ⟨add_nonneg (norm_nonneg x) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _),
+    add_nonneg (sub_nonneg.2 hab) (inv_nonneg.2 (mul_nonneg zero_le_two hν))⟩
+
 section Volume
 
 variable [FiniteDimensional ℝ E] (hd : finrank ℝ E ∈ Icc 2 4) {ψ : E → ℝ} {L : ℝ}
@@ -648,7 +652,7 @@ theorem IsTailWeight.neg_mul_gradientForm_sub_lerayConvectiveL_cutoffL_le
         lerayConvectiveL ρ (toLpL E 2 volume v) (toLpL E 2 volume v) (hψ.cutoffL volume v) ≤
       L * (ν + 2 * (eLpNorm ρ 1 volume).toReal * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 *
         ‖(toLpL E 2 volume v : Lp E 2 (volume : Measure E))‖) * ‖v‖ ^ 2 := by
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   have hv4 := coeFn_toLpL_ae_eq_toLpFourL hd v
   have hmem4 : MemLp (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) 4 volume :=
     (Lp.memLp _).ae_eq hv4.symm
@@ -732,7 +736,7 @@ private theorem ae_rest_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hψ :
           (hψ.cutoffL volume (u r)) ≤
       L * (ν + 2 * (eLpNorm ρ 1 volume).toReal * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 *
         (‖w a‖ + ∫ s in a..b, ‖f s‖)) * ‖u r‖ ^ 2 := by
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   have hfi : IntegrableOn (fun s ↦ ‖f s‖) (Ioo a b) := (hf.integrable one_le_two).norm
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with r hr hrI
   have hrI' := Ioo_subset_Icc_self hrI
@@ -755,10 +759,7 @@ private theorem integral_norm_sq_le (h : IsLerayRegularizedSolution ν ρ f a b 
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) (hab : a ≤ b) :
     ∫ r in Ioo a b, ‖u r‖ ^ 2 ≤ (‖w a‖ + ∫ s in a..b, ‖f s‖) ^ 2 * (b - a + (2 * ν)⁻¹) := by
-  have hM0 : 0 ≤ ‖w a‖ + ∫ s in a..b, ‖f s‖ :=
-    add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
-  have hc' : 0 ≤ b - a + (2 * ν)⁻¹ := by
-    linarith [inv_nonneg.2 (mul_nonneg zero_le_two hν.le)]
+  obtain ⟨hM0, hc'⟩ := energyConstants_nonneg (w a) f hab hν.le
   have h2 := h.eLpNorm_two_le hν hf hw hae
   rw [h.memLp.eLpNorm_two_eq_ofReal_sqrt_integral,
     ENNReal.ofReal_le_ofReal_iff (mul_nonneg hM0 (Real.sqrt_nonneg _))] at h2
@@ -783,12 +784,10 @@ private theorem intervalIntegral_rest_le (h : IsLerayRegularizedSolution ν ρ f
         (‖w a‖ + ∫ s in a..b, ‖f s‖)) *
         ((‖w a‖ + ∫ s in a..b, ‖f s‖) ^ 2 * (b - a + (2 * ν)⁻¹)) := by
   have hab : a ≤ b := hs.1.trans hs.2
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   have hκ : 0 ≤ (ν + 2 * (eLpNorm ρ 1 volume).toReal *
       ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * (‖w a‖ + ∫ s in a..b, ‖f s‖)) :=
-    add_nonneg hν.le (mul_nonneg (mul_nonneg (mul_nonneg zero_le_two ENNReal.toReal_nonneg)
-      (sq_nonneg _)) (add_nonneg (norm_nonneg _)
-        (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)))
+    add_nonneg hν.le (mul_nonneg (by positivity) (energyConstants_nonneg (w a) f hab hν.le).1)
   have hK : IntegrableOn (fun r ↦ L * (ν + 2 * (eLpNorm ρ 1 volume).toReal *
       ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * (‖w a‖ + ∫ s in a..b, ‖f s‖)) * ‖u r‖ ^ 2)
       (Ioo a b) :=
@@ -893,16 +892,13 @@ theorem inner_smulL_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hψ : IsT
           hψ.smulL volume E (lerayProjection volume (f r))⟫_ℝ) ^ 2 := by
   have hab : a ≤ b := ht.1.trans ht.2
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
+  have hL : 0 ≤ L := hψ.bound_nonneg
   set M := ‖w a‖ + ∫ s in a..b, ‖f s‖
   set κ := ν + 2 * (eLpNorm ρ 1 volume).toReal * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * M
   set c' := b - a + (2 * ν)⁻¹
-  have hM0 : 0 ≤ M :=
-    add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
+  obtain ⟨hM0, hc'⟩ := energyConstants_nonneg (w a) f hab hν.le
   have hK : 0 ≤ κ * (M ^ 2 * c') :=
-    mul_nonneg (add_nonneg hν.le (mul_nonneg (mul_nonneg (mul_nonneg zero_le_two
-      ENNReal.toReal_nonneg) (sq_nonneg _)) hM0)) (mul_nonneg (sq_nonneg M)
-        (by linarith [inv_nonneg.2 (mul_nonneg zero_le_two hν.le)]))
+    mul_nonneg (add_nonneg hν.le (mul_nonneg (by positivity) hM0)) (mul_nonneg (sq_nonneg M) hc')
   -- The Ou-Iang inequality, with the force term as the only remaining forcing.
   set F := fun r ↦ (toLpL E 2 volume).gelfandDual (solenoidalProjection volume (f r))
     (hψ.cutoffL volume (u r))
@@ -942,115 +938,59 @@ end Volume
 section Scale
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- The smooth bump behind `TauCeti.tailWeight`: `1` on the closed unit ball and `0` outside the
-ball of radius `2`. -/
-def tailBump : ContDiffBump (0 : E) := ⟨1, 2, zero_lt_one, one_lt_two⟩
+/-- **Tail weights at every scale.** There are a constant `C` and, for every `R > 0`, a tail weight
+`ψ R` with gradient bound `C / R` that vanishes on the ball of radius `R` and equals `1` outside
+the closed ball of radius `2R`. These are `1 - χ_R` for the dilated cutoffs `χ_R` of
+`TauCeti.exists_forall_contDiff_cutoff_ball_norm_laplacian_le`. -/
+theorem exists_forall_isTailWeight [FiniteDimensional ℝ E] :
+    ∃ C : ℝ, ∃ ψ : ℝ → E → ℝ, ∀ R, 0 < R → IsTailWeight (ψ R) (C / R) ∧
+      (∀ x, ‖x‖ < R → ψ R x = 0) ∧ ∀ x, 2 * R < ‖x‖ → ψ R x = 1 := by
+  obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
+  choose! χ hχ using hC
+  refine ⟨C, fun R x ↦ 1 - χ R x, fun R hR ↦ ?_⟩
+  obtain ⟨hχc, -, hχ1, hχ0, hχD, -, hχI⟩ := hχ R hR
+  refine ⟨⟨contDiff_const.sub hχc, fun x ↦ sub_nonneg.2 (hχI x).2,
+    fun x ↦ sub_le_self _ (hχI x).1, fun x ↦ ?_⟩, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [fderiv_const_sub, norm_neg]
+    exact hχD x
+  · simp only [(hχ1 x hx).eq_of_nhds, sub_self]
+  · simp only [(hχ0 x hx).eq_of_nhds, sub_zero]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The **tail weight at scale `R`**: `x ↦ 1 - φ (x / R)`, where `φ = TauCeti.tailBump` is a smooth
-bump equal to `1` on the closed unit ball and to `0` outside the ball of radius `2`. For `R > 0` it
-vanishes on the closed ball of radius `R` (`TauCeti.tailWeight_eq_zero`), equals `1` outside the
-ball of radius `2R` (`TauCeti.tailWeight_eq_one`), and is a tail weight whose gradient bound is
-proportional to `1 / R` (`TauCeti.exists_isTailWeight_tailWeight`). -/
-def tailWeight (R : ℝ) (x : E) : ℝ := 1 - tailBump (E := E) (R⁻¹ • x)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The tail weight at scale `R` vanishes on the closed ball of radius `R`. -/
-theorem tailWeight_eq_zero {R : ℝ} (hR : 0 < R) {x : E} (hx : ‖x‖ ≤ R) : tailWeight R x = 0 := by
-  have h : R⁻¹ • x ∈ Metric.closedBall (0 : E) (tailBump (E := E)).rIn := by
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le)]
-    change R⁻¹ * ‖x‖ ≤ 1
-    rw [inv_mul_le_iff₀ hR, mul_one]
-    exact hx
-  rw [tailWeight, tailBump.one_of_mem_closedBall h, sub_self]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The tail weight at scale `R` is `1` outside the ball of radius `2R`. -/
-theorem tailWeight_eq_one {R : ℝ} (hR : 0 < R) {x : E} (hx : 2 * R ≤ ‖x‖) :
-    tailWeight R x = 1 := by
-  have h : (tailBump (E := E)).rOut ≤ dist (R⁻¹ • x) 0 := by
-    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le)]
-    change 2 ≤ R⁻¹ * ‖x‖
-    rw [le_inv_mul_iff₀ hR, mul_comm]
-    exact hx
-  rw [tailWeight, tailBump.zero_of_le_dist h, sub_zero]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-theorem tailWeight_nonneg (R : ℝ) (x : E) : 0 ≤ tailWeight R x :=
-  sub_nonneg.2 tailBump.le_one
-
-omit [MeasurableSpace E] [BorelSpace E] in
-theorem tailWeight_le_one (R : ℝ) (x : E) : tailWeight R x ≤ 1 :=
-  sub_le_self _ tailBump.nonneg
-
-omit [MeasurableSpace E] [BorelSpace E] in
-theorem contDiff_tailWeight (R : ℝ) : ContDiff ℝ ∞ (tailWeight (E := E) R) :=
-  contDiff_const.sub (tailBump.contDiff.comp (contDiff_id.const_smul R⁻¹))
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The derivative of the tail weight at scale `R` is `-R⁻¹ Dφ (x / R)`. -/
-theorem hasFDerivAt_tailWeight (R : ℝ) (x : E) :
-    HasFDerivAt (tailWeight R)
-      (-((fderiv ℝ (tailBump (E := E)) (R⁻¹ • x)).comp (R⁻¹ • ContinuousLinearMap.id ℝ E))) x := by
-  have h₁ : HasFDerivAt (fun y : E ↦ R⁻¹ • y) (R⁻¹ • ContinuousLinearMap.id ℝ E) x :=
-    (hasFDerivAt_id (𝕜 := ℝ) x).const_smul R⁻¹
-  exact (((tailBump (E := E)).contDiff (n := 1)).differentiable (by simp)
-    (R⁻¹ • x)).hasFDerivAt.comp x h₁ |>.const_sub 1
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The tail weights at every scale.** There is a constant `C` such that, for every `R > 0`, the
-tail weight at scale `R` is a tail weight with gradient bound `C / R`. -/
-theorem exists_isTailWeight_tailWeight [FiniteDimensional ℝ E] :
-    ∃ C : ℝ, ∀ R : ℝ, 0 < R → IsTailWeight (tailWeight (E := E) R) (C / R) := by
-  obtain ⟨C, hC⟩ := (((tailBump (E := E)).contDiff (n := 1)).continuous_fderiv (by simp))
-    |>.bounded_above_of_compact_support ((tailBump (E := E)).hasCompactSupport.fderiv ℝ)
-  refine ⟨C, fun R hR ↦ ⟨contDiff_tailWeight R, tailWeight_nonneg R, tailWeight_le_one R,
-    fun x ↦ ?_⟩⟩
-  rw [(hasFDerivAt_tailWeight R x).fderiv, norm_neg, div_eq_mul_inv]
-  refine (opNorm_comp_le _ _).trans (mul_le_mul (hC _) ?_ (norm_nonneg _) ((norm_nonneg _).trans
-    (hC 0)))
-  refine (norm_smul_le R⁻¹ (ContinuousLinearMap.id ℝ E)).trans ?_
-  rw [Real.norm_of_nonneg (inv_nonneg.2 hR.le)]
-  exact mul_le_of_le_one_right (inv_nonneg.2 hR.le) (norm_id_le)
-
-/-- **The weighted tails of an integrable function vanish at large scales:** `∫ ψ_R g → 0` as
-`R → ∞`, where `ψ_R` is the tail weight at scale `R`. -/
-theorem tendsto_integral_tailWeight_mul {μ : Measure E} {g : E → ℝ} (hg : Integrable g μ) :
-    Tendsto (fun R ↦ ∫ x, tailWeight R x * g x ∂μ) atTop (𝓝 0) := by
-  have hlim (x : E) : Tendsto (fun R ↦ tailWeight R x * g x) atTop (𝓝 0) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop (max ‖x‖ 1)] with R hR
-    rw [tailWeight_eq_zero (one_pos.trans_le ((le_max_right _ _).trans hR))
-      ((le_max_left _ _).trans hR), zero_mul]
+/-- **The weighted tails of an integrable function vanish:** if tail weights `ψ i` eventually
+vanish at every point, then `∫ ψ i g → 0`. -/
+theorem tendsto_integral_mul_of_isTailWeight {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {ψ : ι → E → ℝ} {L : ι → ℝ} (hψ : ∀ᶠ i in l, IsTailWeight (ψ i) (L i))
+    (h0 : ∀ x, ∀ᶠ i in l, ψ i x = 0) {μ : Measure E} {g : E → ℝ} (hg : Integrable g μ) :
+    Tendsto (fun i ↦ ∫ x, ψ i x * g x ∂μ) l (𝓝 0) := by
+  have hlim (x : E) : Tendsto (fun i ↦ ψ i x * g x) l (𝓝 0) :=
+    tendsto_const_nhds.congr' <| (h0 x).mono fun i hi ↦ by simp only [hi, zero_mul]
   simpa using tendsto_integral_filter_of_dominated_convergence
-    (F := fun R x ↦ tailWeight R x * g x) (fun x ↦ ‖g x‖)
-    (.of_forall fun R ↦ (contDiff_tailWeight R).continuous.aestronglyMeasurable.mul
-      hg.aestronglyMeasurable)
-    (.of_forall fun R ↦ .of_forall fun x ↦ by
-      rw [norm_mul, Real.norm_of_nonneg (tailWeight_nonneg R x)]
-      exact mul_le_of_le_one_left (norm_nonneg _) (tailWeight_le_one R x))
+    (F := fun i x ↦ ψ i x * g x) (fun x ↦ ‖g x‖)
+    (hψ.mono fun i hi ↦ hi.contDiff.continuous.aestronglyMeasurable.mul hg.aestronglyMeasurable)
+    (hψ.mono fun i hi ↦ .of_forall fun x ↦ by
+      rw [norm_mul, Real.norm_of_nonneg (hi.nonneg x)]
+      exact mul_le_of_le_one_left (norm_nonneg _) (hi.le_one x))
     hg.norm (.of_forall hlim)
 
-/-- The `L²` mass of `g` outside the ball of radius `2R` is at most its mass weighted by the tail
-weight at scale `R`. -/
-theorem integral_compl_ball_le_integral_tailWeight_mul {μ : Measure E} (g : Lp E 2 μ) {R : ℝ}
-    (hR : 0 < R) :
-    ∫ x in (Metric.ball (0 : E) (2 * R))ᶜ, ‖g x‖ ^ 2 ∂μ ≤ ∫ x, tailWeight R x * ‖g x‖ ^ 2 ∂μ := by
-  have hint : Integrable (fun x ↦ tailWeight R x * ‖g x‖ ^ 2) μ := by
+/-- The `L²` mass of `g` on a measurable set where the tail weight `ψ` equals `1` is at most its
+mass weighted by `ψ`. -/
+theorem IsTailWeight.setIntegral_norm_sq_le_integral_mul {ψ : E → ℝ} {L : ℝ}
+    (hψ : IsTailWeight ψ L) {μ : Measure E} {G : Type*} [NormedAddCommGroup G] (g : Lp G 2 μ)
+    {s : Set E} (hs : MeasurableSet s) (h1 : ∀ x ∈ s, ψ x = 1) :
+    ∫ x in s, ‖g x‖ ^ 2 ∂μ ≤ ∫ x, ψ x * ‖g x‖ ^ 2 ∂μ := by
+  have hint : Integrable (fun x ↦ ψ x * ‖g x‖ ^ 2) μ := by
     refine ((Lp.memLp g).integrable_norm_pow two_ne_zero).mono'
-      ((contDiff_tailWeight R).continuous.aestronglyMeasurable.mul
+      (hψ.contDiff.continuous.aestronglyMeasurable.mul
         ((Lp.aestronglyMeasurable _).norm.pow 2)) (.of_forall fun x ↦ ?_)
-    rw [norm_mul, Real.norm_of_nonneg (tailWeight_nonneg R x), norm_pow, norm_norm]
-    exact mul_le_of_le_one_left (sq_nonneg _) (tailWeight_le_one R x)
-  rw [← integral_indicator measurableSet_ball.compl]
+    rw [norm_mul, Real.norm_of_nonneg (hψ.nonneg x), norm_pow, norm_norm]
+    exact mul_le_of_le_one_left (sq_nonneg _) (hψ.le_one x)
+  rw [← integral_indicator hs]
   refine integral_mono_of_nonneg (.of_forall fun x ↦ indicator_nonneg (fun _ _ ↦ sq_nonneg _) x)
     hint (.of_forall fun x ↦ ?_)
-  by_cases hx : x ∈ (Metric.ball (0 : E) (2 * R))ᶜ
-  · rw [indicator_of_mem hx]
-    dsimp only
-    rw [tailWeight_eq_one hR (by simpa using hx), one_mul]
+  by_cases hx : x ∈ s
+  · simp only [indicator_of_mem hx, h1 x hx, one_mul, le_refl]
   · rw [indicator_of_notMem hx]
-    exact mul_nonneg (tailWeight_nonneg R x) (sq_nonneg _)
+    exact mul_nonneg (hψ.nonneg x) (sq_nonneg _)
 
 end Scale
 
@@ -1064,39 +1004,38 @@ include hd
 
 omit hd in
 /-- The weighted tails of the force vanish at large scales, integrated in time:
-`∫ₐᵇ √(∫ ψ_R ‖ℙ f‖²) → 0` as `R → ∞`, where `ψ_R` is the tail weight at scale `R`. -/
-private theorem tendsto_intervalIntegral_sqrt_integral_tailWeight_mul (hab : a ≤ b)
-    (hf : MemLp f 2 (volume.restrict (Ioo a b))) :
+`∫ₐᵇ √(∫ ψ_R ‖ℙ f‖²) → 0` as `R → ∞`, for tail weights `ψ_R` that eventually vanish at every
+point. -/
+private theorem tendsto_intervalIntegral_sqrt_integral_mul (hab : a ≤ b)
+    (hf : MemLp f 2 (volume.restrict (Ioo a b))) {ψ : ℝ → E → ℝ} {L : ℝ → ℝ}
+    (hψ : ∀ᶠ R in atTop, IsTailWeight (ψ R) (L R)) (h0 : ∀ x, ∀ᶠ R in atTop, ψ R x = 0) :
     Tendsto (fun R ↦ ∫ r in a..b,
-      √(∫ x, tailWeight R x * ‖lerayProjection volume (f r) x‖ ^ 2)) atTop (𝓝 0) := by
-  obtain ⟨C₁, hC₁⟩ := exists_isTailWeight_tailWeight (E := E)
+      √(∫ x, ψ R x * ‖lerayProjection volume (f r) x‖ ^ 2)) atTop (𝓝 0) := by
   have hfi : IntegrableOn (fun s ↦ ‖f s‖) (Ioo a b) := (hf.integrable one_le_two).norm
   have hmeas : AEStronglyMeasurable f (volume.restrict (Ι a b)) := by
     rw [uIoc_of_le hab, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
     exact hf.aestronglyMeasurable
   have hmeasR : ∀ᶠ R in atTop, AEStronglyMeasurable (fun r ↦
-      √(∫ x, tailWeight R x * ‖lerayProjection volume (f r) x‖ ^ 2))
+      √(∫ x, ψ R x * ‖lerayProjection volume (f r) x‖ ^ 2))
         (volume.restrict (Ι a b)) := by
-    filter_upwards [eventually_gt_atTop 0] with R hR
-    have hψ := hC₁ R hR
+    filter_upwards [hψ] with R hψR
     have hcont : Continuous fun g : Lp E 2 (volume : Measure E) ↦
-        √⟪lerayProjection volume g, hψ.smulL volume E (lerayProjection volume g)⟫_ℝ :=
+        √⟪lerayProjection volume g, hψR.smulL volume E (lerayProjection volume g)⟫_ℝ :=
       Real.continuous_sqrt.comp (continuous_inner.comp ((lerayProjection volume).continuous.prodMk
-        ((hψ.smulL volume E).continuous.comp (lerayProjection volume).continuous)))
+        ((hψR.smulL volume E).continuous.comp (lerayProjection volume).continuous)))
     refine (hcont.comp_aestronglyMeasurable hmeas).congr (.of_forall fun r ↦ ?_)
-    simp only [hψ.inner_smulL_self]
+    simp only [hψR.inner_smulL_self]
   have hbound : ∀ᶠ R in atTop, ∀ᵐ r ∂volume, r ∈ Ι a b →
-      ‖√(∫ x, tailWeight R x * ‖lerayProjection volume (f r) x‖ ^ 2)‖ ≤ ‖f r‖ := by
-    filter_upwards [eventually_gt_atTop 0] with R hR
-    have hψ := hC₁ R hR
+      ‖√(∫ x, ψ R x * ‖lerayProjection volume (f r) x‖ ^ 2)‖ ≤ ‖f r‖ := by
+    filter_upwards [hψ] with R hψR
     refine .of_forall fun r _ ↦ ?_
-    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), ← hψ.inner_smulL_self]
-    refine (Real.sqrt_le_sqrt (hψ.inner_smulL_self_le volume _)).trans ?_
+    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), ← hψR.inner_smulL_self]
+    refine (Real.sqrt_le_sqrt (hψR.inner_smulL_self_le volume _)).trans ?_
     rw [Real.sqrt_sq (norm_nonneg _)]
     exact norm_lerayProjection_apply_le _
   have hlim : ∀ᵐ r ∂volume, r ∈ Ι a b → Tendsto (fun R ↦
-      √(∫ x, tailWeight R x * ‖lerayProjection volume (f r) x‖ ^ 2)) atTop (𝓝 0) :=
-    .of_forall fun r _ ↦ by simpa using (tendsto_integral_tailWeight_mul
+      √(∫ x, ψ R x * ‖lerayProjection volume (f r) x‖ ^ 2)) atTop (𝓝 0) :=
+    .of_forall fun r _ ↦ by simpa using (tendsto_integral_mul_of_isTailWeight hψ h0
       ((Lp.memLp (lerayProjection volume (f r))).integrable_norm_pow two_ne_zero)).sqrt
   simpa using intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (fun r ↦ ‖f r‖) hmeasR hbound
@@ -1121,37 +1060,35 @@ theorem eventually_forall_integral_compl_ball_le (hν : 0 < ν)
           ∫ x in (Metric.ball (0 : E) R)ᶜ, ‖(w t : Lp E 2 (volume : Measure E)) x‖ ^ 2 ≤ ε := by
   rcases lt_or_ge b a with hba | hab
   · exact .of_forall fun _ _ _ _ _ _ _ _ _ _ t ht ↦ absurd (ht.1.trans ht.2) (not_le.2 hba)
-  obtain ⟨C₁, hC₁⟩ := exists_isTailWeight_tailWeight (E := E)
+  obtain ⟨C₁, ψ, hψ⟩ := exists_forall_isTailWeight (E := E)
+  have hψt : ∀ᶠ R in atTop, IsTailWeight (ψ R) (C₁ / R) :=
+    (eventually_gt_atTop 0).mono fun R hR ↦ (hψ R hR).1
+  have hψ0 (x : E) : ∀ᶠ R in atTop, ψ R x = 0 :=
+    (eventually_gt_atTop ‖x‖).mono fun R hR ↦ (hψ R ((norm_nonneg x).trans_lt hR)).2.1 x hR
   set M := ‖u₀‖ + ∫ s in a..b, ‖f s‖
-  set c' := b - a + (2 * ν)⁻¹ with hc'def
+  set c' := b - a + (2 * ν)⁻¹
   set K := (ν + 2 * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 * M) * (M ^ 2 * c') with hK
-  have hM0 : 0 ≤ M :=
-    add_nonneg (norm_nonneg _) (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
-  have hc' : 0 ≤ c' := by
-    rw [hc'def]
-    linarith [inv_nonneg.2 (mul_nonneg zero_le_two hν.le)]
+  obtain ⟨hM0, hc'⟩ := energyConstants_nonneg u₀ f hab hν.le
   -- The tail of `u₀`, the error term and the tail of `ℙ f` all vanish at large scales.
-  have hA := tendsto_integral_tailWeight_mul (μ := volume)
+  have hA := tendsto_integral_mul_of_isTailWeight hψt hψ0 (μ := volume)
     ((Lp.memLp (u₀ : Lp E 2 (volume : Measure E))).integrable_norm_pow two_ne_zero)
   have hL : Tendsto (fun R ↦ 2 * (C₁ / R) * K) atTop (𝓝 0) := by
     simpa using ((tendsto_const_nhds.div_atTop tendsto_id).const_mul 2).mul_const K
-  have hB := tendsto_intervalIntegral_sqrt_integral_tailWeight_mul hab hf
-  have hΦ : Tendsto (fun R ↦ (√((∫ x, tailWeight R x *
+  have hB := tendsto_intervalIntegral_sqrt_integral_mul hab hf hψt hψ0
+  have hΦ : Tendsto (fun R ↦ (√((∫ x, ψ R x *
       ‖(u₀ : Lp E 2 (volume : Measure E)) x‖ ^ 2) + 2 * (C₁ / R) * K) + ∫ r in a..b,
-        √(∫ x, tailWeight R x * ‖lerayProjection volume (f r) x‖ ^ 2)) ^ 2) atTop (𝓝 0) := by
+        √(∫ x, ψ R x * ‖lerayProjection volume (f r) x‖ ^ 2)) ^ 2) atTop (𝓝 0) := by
     simpa using ((hA.add hL).sqrt.add hB).pow 2
-  -- At every large radius `R = 2R'`, the localized energy bound at the scale `R'` controls every
-  -- solution.
-  filter_upwards [(tendsto_id.atTop_div_const two_pos : Tendsto (fun R : ℝ ↦ R / 2) atTop atTop)
+  -- At every large radius `R = 3R'`, the localized energy bound at the scale `R'` controls every
+  -- solution, since the tail weight at scale `R'` is `1` outside the closed ball of radius `2R'`.
+  filter_upwards [(tendsto_id.atTop_div_const three_pos : Tendsto (fun R : ℝ ↦ R / 3) atTop atTop)
     |>.eventually ((hΦ.eventually (ge_mem_nhds hε)).and (eventually_gt_atTop 0))]
     with R ⟨hR', hR'pos⟩ ρ hρ hρ1 u w h hw hae hw₀ t ht
-  set R' := R / 2 with hR'def
-  rw [show R = 2 * R' by rw [hR'def]; ring]
-  have hψ := hC₁ R' hR'pos
-  have hL0 : 0 ≤ C₁ / R' := (norm_nonneg _).trans (hψ.norm_fderiv_le 0)
-  have hloc := h.inner_smulL_le hd hψ hν hρ hf hw hae ht
+  set R' := R / 3 with hR'def
+  obtain ⟨hψR, -, hψ1⟩ := hψ R' hR'pos
+  have hloc := h.inner_smulL_le hd hψR hν hρ hf hw hae ht
   rw [hw₀] at hloc
-  simp only [hψ.inner_smulL_self] at hloc
+  simp only [hψR.inner_smulL_self] at hloc
   have hρ1' : (eLpNorm ρ 1 volume).toReal ≤ 1 :=
     (ENNReal.toReal_mono ENNReal.one_ne_top hρ1).trans_eq ENNReal.toReal_one
   have hK' : (ν + 2 * (eLpNorm ρ 1 volume).toReal * ‖WeakDerivStep.toLpFourL (F := E) hd‖ ^ 2 *
@@ -1160,12 +1097,14 @@ theorem eventually_forall_integral_compl_ball_le (hν : 0 < ν)
     refine mul_le_mul_of_nonneg_right ?_ (mul_nonneg (sq_nonneg _) hc')
     have := mul_nonneg (sq_nonneg ‖WeakDerivStep.toLpFourL (F := E) hd‖) hM0
     nlinarith
-  refine (integral_compl_ball_le_integral_tailWeight_mul _ hR'pos).trans
-    (hloc.trans (le_trans ?_ hR'))
+  refine (hψR.setIntegral_norm_sq_le_integral_mul _ measurableSet_ball.compl fun x hx ↦
+    hψ1 x ?_).trans (hloc.trans (le_trans ?_ hR'))
+  · rw [mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] at hx
+    linarith
   exact pow_le_pow_left₀ (add_nonneg (Real.sqrt_nonneg _)
     (intervalIntegral.integral_nonneg hab fun _ _ ↦ Real.sqrt_nonneg _))
     (add_le_add (Real.sqrt_le_sqrt (add_le_add le_rfl
-      (mul_le_mul_of_nonneg_left hK' (mul_nonneg zero_le_two hL0)))) le_rfl) 2
+      (mul_le_mul_of_nonneg_left hK' (mul_nonneg zero_le_two hψR.bound_nonneg)))) le_rfl) 2
 
 end Tightness
 

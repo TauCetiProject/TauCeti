@@ -10,11 +10,12 @@ public import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Tightness
 public import TauCeti.Analysis.PDE.Incompressible.StrongEnergyInequality
 import TauCeti.Analysis.PDE.Incompressible.AubinLions
 import TauCeti.Analysis.PDE.Incompressible.WeakCompactness
-import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
+import TauCeti.Analysis.Sobolev.WeakDeriv.Interval.Primitive
 import TauCeti.MeasureTheory.Function.Lp.Integral.Semicontinuity
+import TauCeti.MeasureTheory.Function.Lp.RestrictionTightness
 import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
@@ -96,218 +97,6 @@ open SolenoidalW1p
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-! ### Auxiliary facts -/
-
-/-- On a subinterval `(s, t)` of `(a, b)`, integrals for Lebesgue measure restricted to `(a, b)`
-are interval integrals. -/
-private theorem setIntegral_Ioo_eq_intervalIntegral {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {a b s t : ℝ} (has : a ≤ s) (hst : s ≤ t) (htb : t ≤ b) (g : ℝ → F) :
-    ∫ r in Ioo s t, g r ∂volume.restrict (Ioo a b) = ∫ r in s..t, g r := by
-  rw [Measure.restrict_restrict measurableSet_Ioo, inter_eq_left.2 (Ioo_subset_Ioo has htb),
-    intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo]
-
-/-- **Weak convergence passes through bounded bilinear pairings.** If `gₙ → g` weakly in
-`L²(τ; X)`, then `∫_S B (gₙ r) (h r) → ∫_S B (g r) (h r)` for every bounded bilinear form `B`,
-every `h ∈ L²(τ; Y)` and every set `S`. -/
-private theorem tendsto_setIntegral_of_tendsto_toWeakSpace {T X Y : Type*} [MeasurableSpace T]
-    {τ : Measure T} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
-    [NormedSpace ℝ Y] (B : X →L[ℝ] Y →L[ℝ] ℝ) {g : ℕ → T → X} (hg : ∀ n, MemLp (g n) 2 τ)
-    {g₀ : T → X} (hg₀ : MemLp g₀ 2 τ)
-    (hlim : Tendsto (fun n ↦ toWeakSpace ℝ (Lp X 2 τ) ((hg n).toLp (g n))) atTop
-      (𝓝 (toWeakSpace ℝ (Lp X 2 τ) (hg₀.toLp g₀))))
-    {h : T → Y} (hh : MemLp h 2 τ) (S : Set T) :
-    Tendsto (fun n ↦ ∫ r in S, B (g n r) (h r) ∂τ) atTop (𝓝 (∫ r in S, B (g₀ r) (h r) ∂τ)) := by
-  -- Pair the restriction to `S` with the restriction of `h` to `S`.
-  have key {k : T → X} (hk : MemLp k 2 τ) :
-      ((B.lpPairing (τ.restrict S) 2 2).flip (LpToLpRestrictCLM T Y ℝ τ 2 S (hh.toLp h))).comp
-        (LpToLpRestrictCLM T X ℝ τ 2 S) (hk.toLp k) = ∫ r in S, B (k r) (h r) ∂τ := by
-    rw [comp_apply, flip_apply, lpPairing_eq_integral]
-    refine integral_congr_ae ?_
-    filter_upwards [LpToLpRestrictCLM_coeFn ℝ S (hk.toLp k),
-      LpToLpRestrictCLM_coeFn ℝ S (hh.toLp h), ae_restrict_of_ae hk.coeFn_toLp,
-      ae_restrict_of_ae hh.coeFn_toLp] with r h₁ h₂ h₃ h₄
-    rw [h₁, h₂, h₃, h₄]
-  simpa only [key] using tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hlim
-    (((B.lpPairing (τ.restrict S) 2 2).flip (LpToLpRestrictCLM T Y ℝ τ 2 S (hh.toLp h))).comp
-      (LpToLpRestrictCLM T X ℝ τ 2 S))
-
-/-- If `gₙ → g₀` in `L¹(a, b)`, then `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for every `t ∈ [a, b]`. -/
-private theorem tendsto_intervalIntegral_of_tendsto_eLpNorm {a b : ℝ} {g : ℕ → ℝ → ℝ}
-    {g₀ : ℝ → ℝ} (hg : ∀ n, Integrable (g n) (volume.restrict (Ioo a b)))
-    (hlim : Tendsto (fun n ↦ eLpNorm (fun r ↦ g n r - g₀ r) 1 (volume.restrict (Ioo a b))) atTop
-      (𝓝 0)) {t : ℝ} (ht : t ∈ Icc a b) :
-    Tendsto (fun n ↦ ∫ r in a..t, g n r) atTop (𝓝 (∫ r in a..t, g₀ r)) := by
-  simp only [← setIntegral_Ioo_eq_intervalIntegral le_rfl ht.1 ht.2]
-  refine tendsto_integral_of_L1' _ (.of_forall fun n ↦ (hg n).restrict) ?_
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun n ↦ eLpNorm_mono_measure _ Measure.restrict_le_self
-
-/-- **A function equal to a constant plus a primitive.** If `F = c + ∫ₐᵗ G` almost everywhere on
-`(a, b)`, with `G` integrable on `(a, b)`, then `F` has the weak derivative `G` on `(a, b)` and
-tends to `c` at `a` outside null sets. -/
-private theorem hasWeakLineDerivOn_and_tendsto_of_ae_eq {a b : ℝ} (hab : a < b) {F G : ℝ → ℝ}
-    {c : ℝ} (hG : IntegrableOn G (Ioo a b))
-    (hF : F =ᵐ[volume.restrict (Ioo a b)] fun t ↦ c + ∫ r in a..t, G r) :
-    HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ F G 1 ∧
-      Tendsto F (𝓝[>] a ⊓ ae volume) (𝓝 c) := by
-  have hcont : ContinuousOn (fun t ↦ c + ∫ r in a..t, G r) (Icc a b) :=
-    continuousOn_const.add
-      (TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo hG
-        (left_mem_Icc.2 hab.le))
-  refine ⟨(((hasWeakLineDerivOn_const c).add
-    (hasWeakLineDerivOn_intervalIntegral_left hG)).congr_ae hF.symm).congr_ae_deriv
-    (.of_forall fun t ↦ by simp), ?_⟩
-  have h := ((hcont a (left_mem_Icc.2 hab.le)).mono_of_mem_nhdsWithin
-    (mem_of_superset (Ioo_mem_nhdsGT hab) Ioo_subset_Icc_self)).tendsto
-  simp only [intervalIntegral.integral_same, add_zero] at h
-  exact (h.mono_left inf_le_left).congr'
-    (hF.symm.filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hab))
-
-/-- For a finite measure `τ` and `η > 0`, there is `δ > 0` with `τ(T)^{1/2} √δ ≤ η`. -/
-private theorem exists_rpow_mul_ofReal_sqrt_le {T : Type*} [MeasurableSpace T] (τ : Measure T)
-    [IsFiniteMeasure τ] {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ δ : ℝ, τ univ ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal √δ ≤ η ∧ δ ∈ Ioi 0 := by
-  have hc : Tendsto (fun δ : ℝ ↦ τ univ ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal √δ) (𝓝 0)
-      (𝓝 0) := by
-    have h := ENNReal.Tendsto.const_mul (a := τ univ ^ (2 : ℝ≥0∞).toReal⁻¹)
-      (ENNReal.tendsto_ofReal (Real.continuous_sqrt.tendsto 0))
-      (Or.inr (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
-        (measure_ne_top τ univ)))
-    simpa using h
-  exact (((hc.mono_left nhdsWithin_le_nhds).eventually (eventually_le_nhds hη)).and
-    (eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))).exists
-
-section Restriction
-
-variable {μ : Measure E}
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The norm of the restriction of `g ∈ L²(E; E)` to `s` is the `L²` norm of `g` on `s`. -/
-private theorem norm_LpToLpRestrictCLM_eq (s : Set E) (g : Lp E 2 μ) :
-    ‖LpToLpRestrictCLM E E ℝ μ 2 s g‖ = (eLpNorm g 2 (μ.restrict s)).toReal := by
-  rw [Lp.norm_def, eLpNorm_congr_ae (LpToLpRestrictCLM_coeFn ℝ s g)]
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Restriction does not increase the `L²` norm. -/
-private theorem norm_LpToLpRestrictCLM_le (s : Set E) (g : Lp E 2 μ) :
-    ‖LpToLpRestrictCLM E E ℝ μ 2 s g‖ ≤ ‖g‖ := by
-  rw [norm_LpToLpRestrictCLM_eq, Lp.norm_def]
-  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top g) (eLpNorm_mono_measure _ Measure.restrict_le_self)
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The squared norm of the restriction of `g` to `s` is `∫_s ‖g‖²`. -/
-private theorem norm_LpToLpRestrictCLM_sq (s : Set E) (g : Lp E 2 μ) :
-    ‖LpToLpRestrictCLM E E ℝ μ 2 s g‖ ^ 2 = ∫ x in s, ‖g x‖ ^ 2 ∂μ := by
-  rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [LpToLpRestrictCLM_coeFn ℝ s g] with x hx
-  rw [hx, real_inner_self_eq_norm_sq]
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The norm of `g` is at most the sum of the norms of its restrictions to `s` and to `sᶜ`. -/
-private theorem norm_le_LpToLpRestrictCLM_add {s : Set E} (hs : MeasurableSet s)
-    (g : Lp E 2 μ) :
-    ‖g‖ ≤ ‖LpToLpRestrictCLM E E ℝ μ 2 s g‖ + ‖LpToLpRestrictCLM E E ℝ μ 2 sᶜ g‖ := by
-  have hg : ‖g‖ ^ 2 = ∫ x, ‖g x‖ ^ 2 ∂μ := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
-    simp_rw [real_inner_self_eq_norm_sq]
-  have hi : Integrable (fun x ↦ ‖g x‖ ^ 2) μ := by
-    simpa only [real_inner_self_eq_norm_sq] using L2.integrable_inner (𝕜 := ℝ) g g
-  have h := integral_add_compl hs hi
-  rw [← norm_LpToLpRestrictCLM_sq, ← norm_LpToLpRestrictCLM_sq, ← hg] at h
-  nlinarith [norm_nonneg g, norm_nonneg (LpToLpRestrictCLM E E ℝ μ 2 s g),
-    norm_nonneg (LpToLpRestrictCLM E E ℝ μ 2 sᶜ g)]
-
-omit [FiniteDimensional ℝ E] in
-/-- **The spatial tail of a fixed function vanishes in `L²` in time.** For `g ∈ L²(τ; L²(E; E))`,
-the restrictions of `g` to the complements of the balls `B(0, R)` tend to zero in
-`L²(τ; L²(E; E))` as `R → ∞`. -/
-private theorem tendsto_eLpNorm_LpToLpRestrictCLM_compl_ball {T : Type*} [MeasurableSpace T]
-    {τ : Measure T} {g : T → Lp E 2 μ} (hg : MemLp g 2 τ) :
-    Tendsto (fun R : ℝ ↦ eLpNorm (fun t ↦
-      LpToLpRestrictCLM E E ℝ μ 2 (Metric.ball (0 : E) R)ᶜ (g t)) 2 τ) atTop (𝓝 0) := by
-  have hm (R : ℝ) : AEStronglyMeasurable (fun t ↦
-      LpToLpRestrictCLM E E ℝ μ 2 (Metric.ball (0 : E) R)ᶜ (g t)) τ :=
-    (LpToLpRestrictCLM E E ℝ μ 2 _).continuous.comp_aestronglyMeasurable hg.aestronglyMeasurable
-  have hb (R : ℝ) (t : T) :
-      ‖‖LpToLpRestrictCLM E E ℝ μ 2 (Metric.ball (0 : E) R)ᶜ (g t)‖‖ₑ ≤ ‖g t‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm, norm_norm]
-    exact ENNReal.ofReal_le_ofReal (norm_LpToLpRestrictCLM_le _ _)
-  have hlim (t : T) : Tendsto (fun R : ℝ ↦
-      ‖LpToLpRestrictCLM E E ℝ μ 2 (Metric.ball (0 : E) R)ᶜ (g t)‖) atTop (𝓝 0) := by
-    have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-      (tendsto_eLpNorm_restrict_compl_ball (q := 2) ENNReal.ofNat_ne_top (Lp.memLp (g t)) 0)
-    rw [ENNReal.toReal_zero] at h
-    exact h.congr fun R ↦ (norm_LpToLpRestrictCLM_eq _ _).symm
-  have h := tendsto_eLpNorm_sub_of_ae_tendsto (l := atTop) (C := 1) ENNReal.ofNat_ne_top
-    (f := fun R t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 (Metric.ball (0 : E) R)ᶜ (g t)‖) (g := 0)
-    (.of_forall fun R ↦ (hm R).norm) hg (.of_forall fun R ↦ .of_forall fun t ↦ by
-      simpa using hb R t) (.of_forall hlim)
-  refine h.congr fun R ↦ ?_
-  rw [sub_zero]
-  exact eLpNorm_norm _ (hm R)
-
-omit [FiniteDimensional ℝ E] in
-/-- **Local convergence and uniform tightness give global convergence.** Let `gₙ, g₀` be functions
-on a finite measure space with values in `L²(E; E)`, `g₀ ∈ L²(τ; L²(E; E))`. If `gₙ → g₀` in
-`L²(τ; L²(B(0, R); E))` for every radius `R`, and the tails `∫_{‖x‖ ≥ R} ‖gₙ‖²` are at most any
-`ε > 0` almost everywhere, uniformly in `n`, for every large enough `R`, then `gₙ → g₀` in
-`L²(τ; L²(E; E))`. -/
-private theorem tendsto_eLpNorm_sub_of_forall_tendsto_restrict {T : Type*}
-    [MeasurableSpace T] {τ : Measure T} [IsFiniteMeasure τ] {g : ℕ → T → Lp E 2 μ}
-    {g₀ : T → Lp E 2 μ} (hg : ∀ n, AEStronglyMeasurable (g n) τ) (hg₀ : MemLp g₀ 2 τ)
-    (hloc : ∀ R : ℝ, Tendsto (fun n ↦ eLpNorm (fun t ↦
-      LpToLpRestrictCLM E E ℝ μ 2 (Metric.ball (0 : E) R) (g n t - g₀ t)) 2 τ) atTop (𝓝 0))
-    (htight : ∀ ε > 0, ∀ᶠ R in atTop, ∀ n, ∀ᵐ t ∂τ,
-      ∫ x in (Metric.ball (0 : E) R)ᶜ, ‖g n t x‖ ^ 2 ∂μ ≤ ε) :
-    Tendsto (fun n ↦ eLpNorm (fun t ↦ g n t - g₀ t) 2 τ) atTop (𝓝 0) := by
-  refine ENNReal.tendsto_nhds_zero.2 fun η hη ↦ ?_
-  have hη3 : 0 < η / 3 := ENNReal.div_pos hη.ne' ENNReal.ofNat_ne_top
-  -- A level `δ > 0` of tightness whose contribution `τ(T)^{1/2} √δ` is at most `η / 3`.
-  obtain ⟨δ, hδη, hδ⟩ := exists_rpow_mul_ofReal_sqrt_le τ hη3
-  -- A radius `R` beyond which the tails of every `gₙ` are at most `δ` and the tail of `g₀` is at
-  -- most `η / 3`.
-  obtain ⟨R, hRg, hR₀⟩ := ((htight δ hδ).and
-    ((tendsto_eLpNorm_LpToLpRestrictCLM_compl_ball hg₀).eventually
-      (eventually_le_nhds hη3))).exists
-  filter_upwards [(hloc R).eventually (eventually_le_nhds hη3)] with n hn
-  set B := Metric.ball (0 : E) R
-  have hB : MeasurableSet B := Metric.isOpen_ball.measurableSet
-  have hm₁ : AEStronglyMeasurable (fun t ↦ LpToLpRestrictCLM E E ℝ μ 2 B (g n t - g₀ t)) τ :=
-    (LpToLpRestrictCLM E E ℝ μ 2 B).continuous.comp_aestronglyMeasurable
-      ((hg n).sub hg₀.aestronglyMeasurable)
-  have hm₂ : AEStronglyMeasurable (fun t ↦ LpToLpRestrictCLM E E ℝ μ 2 Bᶜ (g n t)) τ :=
-    (LpToLpRestrictCLM E E ℝ μ 2 Bᶜ).continuous.comp_aestronglyMeasurable (hg n)
-  have hm₃ : AEStronglyMeasurable (fun t ↦ LpToLpRestrictCLM E E ℝ μ 2 Bᶜ (g₀ t)) τ :=
-    (LpToLpRestrictCLM E E ℝ μ 2 Bᶜ).continuous.comp_aestronglyMeasurable
-      hg₀.aestronglyMeasurable
-  calc eLpNorm (fun t ↦ g n t - g₀ t) 2 τ
-      ≤ eLpNorm ((fun t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 B (g n t - g₀ t)‖) +
-          (fun t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 Bᶜ (g n t)‖) +
-          fun t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 Bᶜ (g₀ t)‖) 2 τ := by
-        refine eLpNorm_mono_real ((hg n).sub hg₀.aestronglyMeasurable) fun t ↦ ?_
-        simp only [Pi.add_apply]
-        refine (norm_le_LpToLpRestrictCLM_add hB _).trans ?_
-        rw [add_assoc]
-        refine add_le_add le_rfl ?_
-        rw [map_sub (LpToLpRestrictCLM E E ℝ μ 2 Bᶜ)]
-        exact norm_sub_le _ _
-    _ ≤ eLpNorm (fun t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 B (g n t - g₀ t)‖) 2 τ +
-          eLpNorm (fun t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 Bᶜ (g n t)‖) 2 τ +
-          eLpNorm (fun t ↦ ‖LpToLpRestrictCLM E E ℝ μ 2 Bᶜ (g₀ t)‖) 2 τ :=
-        (eLpNorm_add_le one_le_two).trans (add_le_add (eLpNorm_add_le one_le_two) le_rfl)
-    _ ≤ η / 3 + η / 3 + η / 3 := by
-        refine add_le_add (add_le_add ((eLpNorm_norm _ hm₁).le.trans hn) ?_)
-          ((eLpNorm_norm _ hm₃).le.trans hR₀)
-        refine (eLpNorm_le_of_ae_bound hm₂.norm ?_).trans hδη
-        filter_upwards [hRg n] with t ht
-        rw [norm_norm]
-        simpa only [abs_norm] using
-          Real.abs_le_sqrt ((norm_LpToLpRestrictCLM_sq _ _).trans_le ht)
-    _ = η := ENNReal.add_thirds η
-
-end Restriction
-
 /-! ### Passing to the limit in the energy equality -/
 
 section Energy
@@ -337,7 +126,7 @@ private theorem energy_le_of_tendsto (hν : 0 ≤ ν) (hf : MemLp f 2 (volume.re
   have hI (g : ℝ → ℝ) : ∫ r in Ioo s t, g r ∂volume.restrict (Ioo a b) = ∫ r in s..t, g r :=
     setIntegral_Ioo_eq_intervalIntegral hs.1 ht.1 ht.2 g
   -- The force term converges, by weak convergence.
-  have hF := tendsto_setIntegral_of_tendsto_toWeakSpace
+  have hF := tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace
     ((innerSL ℝ).flip.comp ((solenoidalLp E 2 μ).toSubmodule.subtypeL.comp (toLpL E 2 μ)))
     (fun n ↦ (hu n).memLp) hv hweak hf (Ioo s t)
   simp only [comp_apply, flip_apply, innerSL_apply_apply, Submodule.subtypeL_apply, hI] at hF
@@ -466,8 +255,7 @@ private theorem intervalIntegral_inner_deriv_eq (hab : a ≤ b)
     ((continuous_subtypeVal.comp_continuousOn hw).inner continuousOn_const) ?_
     (left_mem_Icc.2 hab) ht
   filter_upwards [hae] with r hr
-  rw [hr]
-  rfl
+  rw [hr, Function.comp_apply]
 
 /-- **The convective terms converge in `L¹` in time.** If `uₙ → v` in `L²(a, b; L²(E; E))`, the
 convective terms of the regularized equations, tested with the element `z` of `H¹_σ(E)` given by
@@ -496,7 +284,7 @@ private theorem tendsto_eLpNorm_lerayConvectiveL_add {phi : ℕ → ContDiffBump
     (fun B _ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hstrong
       (fun _ ↦ zero_le) fun n ↦ eLpNorm_mono ((LpToLpRestrictCLM E E ℝ μ 2
         B).continuous.comp_aestronglyMeasurable ((hιu n).sub hιv.aestronglyMeasurable)) fun _ ↦
-          norm_LpToLpRestrictCLM_le _ _) hz
+          norm_Lp_toLp_restrict_le _ _) hz
 
 /-- **The integrated weak formulation passes to the limit**, at every time `t ∈ [a, b]` and for
 every `z ∈ H¹_σ(E)`: the viscous term by weak convergence in `L²(a, b; H¹_σ(E))`, and the
@@ -540,7 +328,7 @@ private theorem tendsto_intervalIntegral_inner_deriv
   -- The viscous term converges by weak convergence, the convective term in `L¹`.
   have hBl : Tendsto (fun n ↦ ∫ r in Ioo a t, gradientForm μ (u n r) z ∂τ) atTop
       (𝓝 (∫ r in Ioo a t, gradientForm μ (v r) z ∂τ)) :=
-    tendsto_setIntegral_of_tendsto_toWeakSpace (gradientForm μ)
+    (gradientForm μ).tendsto_setIntegral_apply_apply_of_tendsto_toWeakSpace
       (fun n ↦ (hu n).memLp) hv hweak (memLp_const z) (Ioo a t)
   simp only [hI] at hBl
   have hLl := tendsto_intervalIntegral_of_tendsto_eLpNorm hL (g₀ := fun r ↦ -C r)
@@ -581,26 +369,6 @@ private theorem ae_inner_eq_add_intervalIntegral (hab : a < b)
   rw [intervalIntegral_inner_deriv_eq hab.le hf (hu n) (hw n) (hae n) z (Ioo_subset_Icc_self htI),
     ht' n, hw₀ n]
   ring
-
-omit [FiniteDimensional ℝ E] in
-/-- The convective term `∫ ⟪v, (v·∇)φ⟫` of the weak formulation, for a path `v` essentially bounded
-in `L²(E; E)`, is integrable over a finite measure. It is the quadratic form `⟪v, M v⟫` of the
-bounded operator `M v = (v·∇)φ` on `L²(E; E)`. -/
-private theorem integrable_integral_inner_fderiv_apply_of_memLp_top {T : Type*} [MeasurableSpace T]
-    {τ : Measure T} [IsFiniteMeasure τ] {v : T → Lp E 2 μ} (hv : MemLp v ∞ τ)
-    (φ : 𝓓((⊤ : Opens E), E)) :
-    Integrable (fun t ↦ ∫ x, ⟪v t x, fderiv ℝ (φ : E → E) x (v t x)⟫_ℝ ∂μ) τ := by
-  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
-  have h (g : Lp E 2 μ) : ∫ x, ⟪g x, fderiv ℝ (φ : E → E) x (g x)⟫_ℝ ∂μ = ⟪g, M g⟫_ℝ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [(ContinuousLinearMap.id ℝ (E →L[ℝ] E)).coeFn_holder (r := 2)
-      (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) g,
-      TestFunction.coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
-    rw [holderL_apply_apply, h₁, id_apply, h₂]
-  simp_rw [h]
-  exact ((innerSL ℝ).memLp_of_bilin ∞ hv (M.comp_memLp' hv)).integrable le_top
 
 /-- **The weak formulation passes to the limit**, for one test field. Let `a < b` and
 `f ∈ L²(a, b; L²)`, and let `uₙ` be weak solutions of Leray's regularized equations with kernels
@@ -651,7 +419,7 @@ private theorem hasWeakLineDerivOn_and_tendsto_of_tendsto (hab : a < b)
       C r := by
     ext r
     simp only [hG, hC, hinner, gradientForm_eq_integral hvφ']
-  have hCi : Integrable C τ := integrable_integral_inner_fderiv_apply_of_memLp_top hv' φ
+  have hCi : Integrable C τ := integrable_integral_inner_fderiv_apply (hv'.mono_exponent le_top) φ
   have hGi : IntegrableOn G (Ioo a b) := by
     have hA : Integrable (fun r ↦ ⟪f r, (toLpL E 2 μ vφ : Lp E 2 μ)⟫_ℝ) τ :=
       ((innerSL ℝ).flip (toLpL E 2 μ vφ : Lp E 2 μ)).integrable_comp (hf.integrable one_le_two)
@@ -783,11 +551,9 @@ private theorem tendsto_eLpNorm_sub_of_forall_tendsto_ball (hd : finrank ℝ E �
     (fun n ↦ ((solenoidalLp E 2 (volume : Measure E)).toSubmodule.subtypeL.comp
       (toLpL E 2 volume)).continuous.comp_aestronglyMeasurable (hu n).memLp.aestronglyMeasurable)
     (((solenoidalLp E 2 (volume : Measure E)).toSubmodule.subtypeL.comp
-      (toLpL E 2 volume)).comp_memLp' hv) hloc fun ε hε ↦
+      (toLpL E 2 volume)).comp_memLp' hv) 0 hloc fun ε hε ↦
     (eventually_forall_integral_compl_ball_le hd hν hf u₀ hε).mono fun R hR n ↦ by
       filter_upwards [hae n, ae_restrict_mem measurableSet_Ioo] with t ht htI
-      show ∫ x in (Metric.ball (0 : E) R)ᶜ,
-        ‖(toLpL E 2 volume (u n t) : Lp E 2 (volume : Measure E)) x‖ ^ 2 ≤ ε
       rw [ht]
       exact hR _ (hρ n) (hρ1 n) _ _ (hu n) (hw n) (hae n) (hw₀ n) t (Ioo_subset_Icc_self htI)
 
@@ -877,16 +643,6 @@ section Congr
 variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {f : ℝ → Lp E 2 μ}
   {u₀ : (solenoidalLp E 2 μ).toSubmodule} {u v : ℝ → SolenoidalW1p E 2 μ}
 
-/-- Interval integrals over `[s, t]` with `a ≤ s ≤ t < b` only see a function of time almost
-everywhere on `(a, b)`. -/
-private theorem intervalIntegral_congr_of_ae_eq {X : Type*} {u v : ℝ → X}
-    (huv : u =ᵐ[volume.restrict (Ioo a b)] v) (F : ℝ → X → ℝ) {s t : ℝ} (hs : a ≤ s)
-    (hst : s ≤ t) (ht : t < b) : ∫ r in s..t, F r (u r) = ∫ r in s..t, F r (v r) := by
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1 huv] with r hr hr'
-  rw [uIoc_of_le hst] at hr'
-  rw [hr ⟨hs.trans_lt hr'.1, hr'.2.trans_lt ht⟩]
-
 /-- The energy inequality from the initial time only sees a function of time almost everywhere. -/
 private theorem energy_le_congr (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
     (h : ∀ᵐ t ∂volume.restrict (Ioo a b),
@@ -945,19 +701,6 @@ section Existence
 
 variable {ν a b : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
 
-/-- A function equal almost everywhere to a normalized bump function is in `L¹`, with norm `1`. -/
-private theorem memLp_one_and_eLpNorm_le_of_ae_eq_normed {ρ : Lp ℝ 2 (volume : Measure E)}
-    {phi : ContDiffBump (0 : E)} (h : (ρ : E → ℝ) =ᵐ[volume] phi.normed volume) :
-    MemLp ρ 1 volume ∧ eLpNorm ρ 1 volume ≤ 1 := by
-  have hi : Integrable (phi.normed volume) volume := phi.integrable_normed
-  refine ⟨(memLp_one_iff_integrable.2 hi).ae_eq h.symm, le_of_eq ?_⟩
-  have hn (x : E) : ‖phi.normed volume x‖ = phi.normed volume x :=
-    Real.norm_of_nonneg (phi.nonneg_normed x)
-  rw [eLpNorm_congr_ae h, eLpNorm_one_eq_lintegral_eNorm,
-    ← ofReal_integral_norm_eq_lintegral_eNorm hi]
-  · simp only [hn, phi.integral_normed, ENNReal.ofReal_one]
-  · exact hi.aestronglyMeasurable
-
 /-- **Leray's construction converges to a Leray–Hopf solution.** In dimension `d ∈ {2, 3}`, let
 `ν > 0`, `a < b` and `f ∈ L²(a, b; L²)`, and let `uₙ` be weak solutions of Leray's regularized
 equations (`TauCeti.IsLerayRegularizedSolution`) whose kernels `ρₙ` are normalized bump functions
@@ -997,9 +740,10 @@ theorem exists_subseq_isLerayHopfSolution (hd : finrank ℝ E ∈ Icc 2 3) (hν 
           ⟪(toLpL E 2 volume (u (φ n) t) : Lp E 2 (volume : Measure E)), g t⟫_ℝ) atTop
           (𝓝 (∫ t in Ioo a b,
             ⟪(toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E)), g t⟫_ℝ)) := by
-  have hρ' (n : ℕ) := memLp_one_and_eLpNorm_le_of_ae_eq_normed (hρ n)
   obtain ⟨φ, v, hv, hφ, hweak, hstrong, hconv⟩ := exists_subseq_tendsto_eLpNorm_sub hd hν hf
-    (fun n ↦ (hρ' n).1) (fun n ↦ (hρ' n).2) hu hw hae hw₀
+    (fun n ↦ (memLp_one_iff_integrable.2 (phi n).integrable_normed).ae_eq (hρ n).symm)
+    (fun n ↦ ((eLpNorm_congr_ae (hρ n)).trans ((phi n).eLpNorm_one_normed volume)).le)
+    hu hw hae hw₀
   have hns := isNavierStokesWeakSolution_of_tendsto hν.le hab hf (phi := fun n ↦ phi (φ n))
     (hphi.comp hφ.tendsto_atTop) (fun n ↦ hρ (φ n)) (fun n ↦ hu (φ n)) (fun n ↦ hw (φ n))
     (fun n ↦ hae (φ n)) (fun n ↦ hw₀ (φ n)) hv hweak hstrong hconv

@@ -257,6 +257,19 @@ private theorem integral_hilbertSchmidtInner_eq (w : SolenoidalW1p E 2 μ) :
 
 end Pairings
 
+/-- **The convective term of the weak formulation is integrable in time.** Let `u` be a path in
+`H¹_σ(E)` that lies in `L²(ρ; L²(E; E))`. Then for every test field `φ` the term
+`t ↦ ∫ ⟪u t, (u t·∇)φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_inner_fderiv_apply {α : Type*} [MeasurableSpace α] {ρ : Measure α}
+    {u : α → SolenoidalW1p E 2 μ}
+    (hu : MemLp (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ)) 2 ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
+      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) ρ := by
+  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
+    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+  simp_rw [integral_inner_fderiv_apply_eq]
+  exact memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hu (M.comp_memLp' hu))
+
 namespace IsNavierStokesWeakSolution
 
 /-- A weak solution is essentially bounded in `L²(E; E)`. -/
@@ -275,8 +288,6 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
           fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
   have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
     isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
-  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
   have h₁ : IntegrableOn (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) (Ioo a b) := by
     simp_rw [← TestFunction.inner_ambientToLp]
     exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
@@ -287,9 +298,8 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
       (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))).comp
         (weakFDerivL E 2 μ)).integrable_comp (h.memLp.integrable one_le_two)
   have h₃ : IntegrableOn (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
-      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [integral_inner_fderiv_apply_eq]
-    exact ((innerSL ℝ).memLp_of_bilin ∞ h.memLp_top (M.comp_memLp' h.memLp_top)).integrable le_top
+      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) :=
+    integrable_integral_inner_fderiv_apply (h.memLp_top.mono_exponent le_top) φ
   exact (h₁.sub (h₂.const_mul ν)).add h₃
 
 /-- **A weak solution is weakly continuous in time.** If `f ∈ L¹(a, b; L²)`, then a weak solution
