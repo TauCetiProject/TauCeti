@@ -85,6 +85,11 @@ lemma totalExtComparison_of (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ 
   rw [TotalExt.comp_of_of _ _ (add_zero n), TotalExt.comp_of_of _ _ (zero_add n),
     extComparison_apply]
 
+/-- `totalExtComparison` is the graded direct-sum map of degreewise `extComparison`. -/
+lemma totalExtComparison_eq_directSum_map (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) :
+    totalExtComparison.{t, t'} φ β α = DirectSum.map (extComparison.{t, t'} φ β α) := by
+  ext n x; simp
+
 /-- Total comparison maps are natural in the source. -/
 lemma mk₀_comp_totalExtComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' : M' ⟶ N'}
     {a : N' ⟶ φ ⋙ N} {γ : M ⟶ N} {b : M' ⟶ φ ⋙ M} (h : a' ≫ a = b ≫ φ.whiskerLeft γ)
