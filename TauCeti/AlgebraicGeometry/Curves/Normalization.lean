@@ -42,8 +42,8 @@ Combining those general results with Čech comparison along the affine morphism 
   (`AlgebraicGeometry.Scheme.IsCurveOver.of_isModification`). By Japanese finiteness over fields,
   the normalization of `X` in `k(X)` is finite over `X`, regular
   (`AlgebraicGeometry.Scheme.IsCurveOver.isRegular_normalization`), and a curve over `k`
-  (`AlgebraicGeometry.Scheme.IsCurveOver.isCurveOver_normalization`); so every curve over `k` is
-  a finite scheme-theoretically dominant modification of a regular curve
+  (`AlgebraicGeometry.Scheme.IsCurveOver.isCurveOver_normalization`); so every curve over `k`
+  admits a finite scheme-theoretically dominant modification from a regular curve
   (`AlgebraicGeometry.Scheme.exists_isRegular_isModification_of_isCurveOver`).
 * **Unconditional vanishing and finiteness of structure-sheaf cohomology on singular curves**:
   transferring Grothendieck vanishing and finiteness from the regular normalization `X^ν` along the

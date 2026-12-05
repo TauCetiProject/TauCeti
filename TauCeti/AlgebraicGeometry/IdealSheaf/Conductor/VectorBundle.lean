@@ -30,17 +30,20 @@ positive degrees and its Euler characteristic is `r · dim_k Γ(Q, ⊤)`.
 
 This extends the comparison of the structure sheaves in
 `TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology` to vector bundles. Over a field `k`,
-`χ(Y, f^* E) = χ(X, E) + r · dim_k Γ(Q, ⊤)`, where, as for the structure sheaf, no vanishing of
-`H²(X, E)` is needed. Together with `χ(Y, 𝒪_Y) = χ(X, 𝒪_X) + dim_k Γ(Q, ⊤)` this shows that the
-degree of a vector bundle on a curve is unchanged by pulling back to its normalization.
+if `X` is locally of finite type over `k` and `H⁰(Y, f^* E)` and `H¹(Y, f^* E)` are
+finite-dimensional, then `χ(Y, f^* E) = χ(X, E) + r · dim_k Γ(Q, ⊤)` for the Euler characteristics
+truncated at degree `2`, where, as for the structure sheaf, no vanishing of `H²(X, E)` is needed.
+Together with `χ(Y, 𝒪_Y) = χ(X, 𝒪_X) + dim_k Γ(Q, ⊤)` this shows that the degree of a vector
+bundle on a curve is unchanged by pulling back to its normalization.
 
 ## Main results
 
 * `FiniteLocallyFreeSheaf.FixedRank.subsingleton_cohomology_iff_of_two_le_of_isModification`:
   `Hⁿ(X, E)` vanishes if and only if `Hⁿ(Y, f^* E)` does, for every `n ≥ 2`.
 * `FiniteLocallyFreeSheaf.FixedRank.eulerCharBelow_pullback_eq_add_of_isModification`: over a
-  field `k`, `χ(Y, f^* E) = χ(X, E) + r · dim_k Γ(Q, ⊤)` for the Euler characteristics truncated
-  at degree `2`.
+  field `k`, if `X` is locally of finite type over `k` and `H⁰(Y, f^* E)` and `H¹(Y, f^* E)` are
+  finite-dimensional, then `χ(Y, f^* E) = χ(X, E) + r · dim_k Γ(Q, ⊤)` for the Euler
+  characteristics truncated at degree `2`.
 
 ## References
 
