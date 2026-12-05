@@ -45,7 +45,7 @@ theorem uncurry_precomposing_comp_topOrdinal_eq_topInterval :
       (minusOrdinal ⋙ cut).prod topOrdinal ⋙
         CategoryTheory.Prod.swap _ _ ⋙ EndpointGluing.topInterval := by
   rw [uncurry_precomposing_comp_topOrdinal,
-    EndpointGluing.ordinalSum_op_comp_botPreservingToTopPreservingOp_leftOp]
+    EndpointGluing.ordinalSum_op_comp_botPreservingToTopPreservingOp_leftOp_eq_topInterval]
   refine CategoryTheory.Functor.hext ?_ ?_
   · rintro ⟨p, r⟩
     have hr : (botPreservingToTopPreservingOp.obj
