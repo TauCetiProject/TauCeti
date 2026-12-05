@@ -35,9 +35,9 @@ cases of `p` behave differently:
 * At odd `p`, the order `p - 1` of `Δ` is a unit of `ℤ_p`, and `ℤ_p` contains the values of the
   `p - 1` characters `χ : Δ →* ℤ_pˣ`. Their idempotents `(p - 1)⁻¹ ∑_δ χ(δ)⁻¹ δ` are integral and
   split `H[Δ]` as the product of `p - 1` copies of `H`
-  (`TauCeti.AnnularRing.nonempty_algEquiv_pi_monoidAlgebra`); the canonical splitting is
+  (`TauCeti.AnnularRing.nonempty_algEquiv_pi_monoidAlgebra_of_ne_two`); the canonical splitting is
   evaluation at the characters, `TauCeti.MonoidAlgebra.charEvalPiAlgEquiv`. So `H[Δ]` is not local
-  (`TauCeti.AnnularRing.not_isLocalRing_monoidAlgebra`).
+  (`TauCeti.AnnularRing.not_isLocalRing_monoidAlgebra_of_ne_two`).
 
 ## References
 
@@ -114,7 +114,7 @@ theorem isIdempotentElem_monoidAlgebra_two_iff
 `(p - 1)⁻¹ ∑_δ χ(δ)⁻¹ δ` of the characters `χ : Δ →* ℤ_pˣ` are integral, and split the group ring
 `H[Δ]` as a product of `p - 1` copies of `H`. The canonical splitting is evaluation at the
 characters, `TauCeti.MonoidAlgebra.charEvalPiAlgEquiv`. -/
-theorem nonempty_algEquiv_pi_monoidAlgebra (hp : p ≠ 2) :
+theorem nonempty_algEquiv_pi_monoidAlgebra_of_ne_two (hp : p ≠ 2) :
     Nonempty (_root_.MonoidAlgebra (AnnularRing p) (ZMod (p ^ padicUnitsDepth p))ˣ ≃ₐ[AnnularRing p]
       (Fin (p - 1) → AnnularRing p)) := by
   have hcard : Nat.card ((ZMod (p ^ padicUnitsDepth p))ˣ →* ℤ_[p]ˣ) = p - 1 := by
@@ -126,7 +126,7 @@ theorem nonempty_algEquiv_pi_monoidAlgebra (hp : p ≠ 2) :
 
 /-- At odd `p`, the group ring `H[Δ]` of the finite factor is not local: `Δ` has order `p - 1`, so
 it is not a `p`-group. -/
-theorem not_isLocalRing_monoidAlgebra (hp : p ≠ 2) :
+theorem not_isLocalRing_monoidAlgebra_of_ne_two (hp : p ≠ 2) :
     ¬IsLocalRing (_root_.MonoidAlgebra (AnnularRing p) (ZMod (p ^ padicUnitsDepth p))ˣ) := by
   rw [TauCeti.MonoidAlgebra.isLocalRing_iff_isPGroup not_isUnit_p, IsPGroup.iff_card,
     natCard_zmodUnits_of_ne_two hp]
