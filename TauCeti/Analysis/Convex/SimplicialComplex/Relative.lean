@@ -41,17 +41,6 @@ section LinearOrderedField
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
   [AddCommGroup E] [Module 𝕜 E] {K L A : SimplicialComplex 𝕜 E} {s : Finset E}
 
-/-- The convex hull of a subset of a face's vertices is extreme in the whole face. -/
-private theorem isExtreme_convexHull_inter (hs : s ∈ K.faces) (B : Set E) :
-    IsExtreme 𝕜 (convexHull 𝕜 (s : Set E)) (convexHull 𝕜 ((s : Set E) ∩ B)) := by
-  have him : ((↑) : s → E) '' (((↑) : s → E) ⁻¹' B) = (s : Set E) ∩ B := by
-    rw [Set.image_preimage_eq_inter_range, Subtype.range_coe, Set.inter_comm]
-  have hr : range ((↑) : s → E) = (s : Set E) := by
-    ext v
-    simp
-  simpa only [hr, him] using
-    (K.indep hs).isExtreme_convexHull (((↑) : s → E) ⁻¹' B)
-
 /-- A subdivision of a subcomplex restricts to its intersection with every simplex of the
 containing complex. -/
 theorem IsSubdivision.space_restrict_of_le (h : L.IsSubdivision A) (hAK : A ≤ K)
@@ -62,7 +51,7 @@ theorem IsSubdivision.space_restrict_of_le (h : L.IsSubdivision A) (hAK : A ≤ 
   rintro x ⟨hxL, hxs⟩
   obtain ⟨t, ht, hxt⟩ := mem_space_iff.mp hxL
   obtain ⟨u, hu, htu⟩ := h.exists_convexHull_subset ht
-  have hext := isExtreme_convexHull_inter (hAK hu) (s : Set E)
+  have hext := (K.indep (hAK hu)).isExtreme_convexHull_inter (s : Set E)
   have hxus := K.inter_subset_convexHull (hAK hu) hs ⟨htu hxt, hxs⟩
   have hx' := hext.convexHull_inter_subset htu ⟨hxt, hxus⟩
   have hsub : (t : Set E) ∩ convexHull 𝕜 ((u : Set E) ∩ s) ⊆
@@ -107,7 +96,7 @@ theorem IsSubdivision.restrictConvexHull (h : L.IsSubdivision K) (hAK : A ≤ K)
       (Finset.sum_pos (fun _ _ ↦ one_pos) hsne)
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.mp (hsA hxs)
   obtain ⟨t, ht, hst⟩ := h.exists_convexHull_subset hsL
-  have hext := isExtreme_convexHull_inter ht (u : Set E)
+  have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
   have hxcommon := K.inter_subset_convexHull ht (hAK hu) ⟨hst hxs, hxu⟩
   refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
   exact (hext.subset_of_centerMass_mem hst hxcommon).trans

@@ -30,7 +30,8 @@ frontier, without convexity or finite dimension.
 
 Every subfamily of an affinely independent family spans an extreme subset of its convex hull
 (`AffineIndependent.isExtreme_convexHull`). Thus the faces of a simplex are extreme, without
-any topological or finite-dimensional assumption. A point of `A` that strictly maximizes a linear
+any topological or finite-dimensional assumption. The vertex-intersection form is
+`AffineIndependent.isExtreme_convexHull_inter`. A point of `A` that strictly maximizes a linear
 functional on `A` is an extreme point of `convexHull 𝕜 A`
 (`TauCeti.mem_extremePoints_convexHull_of_strict_max`).
 -/
@@ -218,6 +219,19 @@ theorem AffineIndependent.isExtreme_convexHull (hp : AffineIndependent 𝕜 p) (
   exact Finset.centerMass_mem_convexHull _ (fun i hi => hw i (Finset.mem_filter.mp hi).1)
     (by rw [hsum]; exact zero_lt_one)
     (fun i hi => Set.mem_image_of_mem p (Finset.mem_filter.mp hi).2)
+
+/-- Intersecting an affinely independent finite set with any set spans an extreme subset
+of its whole convex hull. -/
+theorem AffineIndependent.isExtreme_convexHull_inter {s : Finset E}
+    (hs : AffineIndependent 𝕜 ((↑) : s → E)) (B : Set E) :
+    IsExtreme 𝕜 (convexHull 𝕜 (s : Set E)) (convexHull 𝕜 ((s : Set E) ∩ B)) := by
+  have him : ((↑) : s → E) '' (((↑) : s → E) ⁻¹' B) = (s : Set E) ∩ B := by
+    rw [Set.image_preimage_eq_inter_range, Subtype.range_coe, Set.inter_comm]
+  have hr : range ((↑) : s → E) = (s : Set E) := by
+    ext v
+    simp
+  simpa only [hr, him] using
+    hs.isExtreme_convexHull (((↑) : s → E) ⁻¹' B)
 
 end Simplex
 
