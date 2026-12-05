@@ -21,8 +21,8 @@ computed pointwise from the density:
 * `TauCeti.fullConditional ρ π i x y = π (x with x_i := y) / siteNormalizer ρ π i x`,
 
 both in `ℝ≥0∞` and independent of `x i`. Where the normalizer is `0` or `∞` the full conditional
-is the junk value of the division. On countable state spaces with counting measures,
-`TauCeti.marginalMass π i a` is the mass of the configurations with `x i = a`, and
+is the junk value of the division. `TauCeti.marginalMass π i a` is the total mass `∑'` of the
+configurations with `x i = a`, and
 `TauCeti.SatisfiesPositivity π` says that every configuration whose coordinates all have
 positive marginal mass has positive mass (Besag, §2, p. 195; Gaetan and Guyon, (2.9), p. 66).
 
@@ -227,8 +227,7 @@ end FullConditional
 
 section Positivity
 
-/-- The marginal mass `π(x_i = a) = ∑' x with x i = a, π x` of a law on countable state
-spaces. -/
+/-- The marginal mass `π(x_i = a) = ∑' x with x i = a, π x` of a law. -/
 def marginalMass (π : (∀ i, E i) → ℝ≥0) (i : S) (a : E i) : ℝ≥0∞ :=
   ∑' x : {x : ∀ i, E i // x i = a}, (π x : ℝ≥0∞)
 

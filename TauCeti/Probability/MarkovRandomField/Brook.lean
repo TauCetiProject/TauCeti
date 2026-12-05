@@ -24,23 +24,24 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 provided the configurations on the path from `y` to `x` have positive mass and the normalizers
 along it are nonzero and finite (Brook, 1964; Besag, 1974, (2.2)). As a consequence, two laws
 with the same full conditionals and the same nonzero finite total mass coincide when one is
-positive and has nonzero finite normalizers. With finitely many sites and countable state
-spaces with counting measures, two laws with the same full conditionals and the same finite
-total mass coincide when one satisfies the positivity condition.
+positive and has nonzero finite normalizers. With finitely many sites and counting measures
+on state spaces with measurable singletons, two laws with the same full conditionals and the
+same finite total mass coincide when one satisfies the positivity condition.
 
 ## Main results
 
 * `TauCeti.brook_factorization`: Brook's lemma for densities against reference measures.
-* `TauCeti.brook_factorization_of_satisfiesPositivity`: Brook's lemma on countable state spaces
-  for a law of finite mass satisfying the positivity condition.
+* `TauCeti.brook_factorization_of_satisfiesPositivity`: Brook's lemma with counting measures
+  on state spaces with measurable singletons for a law of finite mass satisfying the positivity
+  condition.
 * `TauCeti.mul_eq_mul_of_fullConditional_eq_piecewise`: with finitely many sites, two laws
   with the same full conditionals satisfy `π' x π y = π x π' y` when every configuration
   `A.piecewise x y` has positive `π`-mass and nonzero finite normalizers.
 * `TauCeti.eq_of_fullConditional_eq`: a positive density with nonzero finite normalizers is
   determined by its full conditionals and its nonzero finite total mass.
 * `TauCeti.eq_of_fullConditional_eq_of_satisfiesPositivity`: with finitely many sites and
-  countable state spaces with counting measures, a law of finite mass satisfying the positivity
-  condition is determined by its full conditionals and its total mass.
+  counting measures on state spaces with measurable singletons, a law of finite mass satisfying
+  the positivity condition is determined by its full conditionals and its total mass.
 
 ## References
 
@@ -117,8 +118,9 @@ theorem brook_factorization {n : ℕ} {E : Fin n → Type*} [∀ i, MeasurableSp
   rw [Finset.prod_congr rfl fun i _ ↦ hfac i,
     Fin.prod_univ_eq_prod_range (fun k ↦ a (k + 1) / a k), tele n le_rfl, h0, hn]
 
-/-- **Brook's lemma under the positivity condition.** On countable state spaces with counting
-measures, if `π` has finite total mass, satisfies the positivity condition and `π y ≠ 0`, then
+/-- **Brook's lemma under the positivity condition.** With counting measures on state spaces
+with measurable singletons, if `π` has finite total mass, satisfies the positivity condition
+and `π y ≠ 0`, then
 `π x / π y` is the product over the sites of the ratios of the full conditionals of `x i` and
 `y i` given the configuration that agrees with `x` before site `i` and with `y` from site `i`
 on. -/
@@ -206,9 +208,9 @@ theorem eq_of_fullConditional_eq [Fintype S] (ρ : ∀ i, Measure (E i)) {π π'
     hmass hmass₀ hmass₁
 
 /-- **A law satisfying the positivity condition is determined by its full conditionals.** With
-finitely many sites and countable state spaces with counting measures, two laws with the same
-full conditionals and the same finite total mass are equal, provided the first satisfies the
-positivity condition. -/
+finitely many sites and counting measures on state spaces with measurable singletons, two laws
+with the same full conditionals and the same finite total mass are equal, provided the first
+satisfies the positivity condition. -/
 theorem eq_of_fullConditional_eq_of_satisfiesPositivity [Finite S]
     [∀ i, MeasurableSingletonClass (E i)] {π π' : (∀ i, E i) → ℝ≥0} (hpos : SatisfiesPositivity π)
     (hmass : ∑' x, (π x : ℝ≥0∞) = ∑' x, (π' x : ℝ≥0∞)) (hfin : ∑' x, (π x : ℝ≥0∞) ≠ ∞)
