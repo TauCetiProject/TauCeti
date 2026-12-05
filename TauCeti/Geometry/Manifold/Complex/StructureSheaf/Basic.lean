@@ -130,6 +130,13 @@ theorem add_apply {U : (Opens (TopCat.of X))ᵒᵖ}
     (f g : (holomorphicStructureSheaf I X).obj.obj U) (x : ↥(unop U)) :
     (f + g) x = f x + g x := (rfl)
 
+/-- A finite sum of holomorphic sections evaluates pointwise. -/
+@[simp]
+theorem sum_apply {ι : Type*} {U : (Opens (TopCat.of X))ᵒᵖ} (t : Finset ι)
+    (f : ι → (holomorphicStructureSheaf I X).obj.obj U) (x : ↥(unop U)) :
+    (∑ i ∈ t, f i) x = ∑ i ∈ t, f i x :=
+  map_sum (ContMDiffMap.evalRingHom x) f t
+
 @[simp]
 theorem mul_apply {U : (Opens (TopCat.of X))ᵒᵖ}
     (f g : (holomorphicStructureSheaf I X).obj.obj U) (x : ↥(unop U)) :
@@ -567,7 +574,7 @@ def ofAnalyticOnNhd {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
 @[simp]
 theorem ofAnalyticOnNhd_apply {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {U : Opens E} (f : E → ℂ) (hf : AnalyticOnNhd ℂ f U) (x : U) :
-    ofAnalyticOnNhd f hf x = f x.val :=
+    toFun 𝓘(ℂ, E) E (no_index (op U)) (no_index (ofAnalyticOnNhd f hf)) x = f x.val :=
   ofContMDiff_apply _ _ x
 
 /-- Extend a holomorphic section by zero outside its open domain. -/
@@ -585,6 +592,15 @@ theorem extend_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (s : (holomorphicStructureSheaf I X).obj.obj (op U)) (x : U) :
     extend s x.val = s x :=
   Subtype.val_injective.extend_apply s 0 x
+
+/-- Extension by zero vanishes outside the domain of the section. -/
+@[simp]
+theorem extend_apply_of_notMem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+    {X : Type} [TopologicalSpace X] [ChartedSpace H X] {U : Opens X}
+    (s : (holomorphicStructureSheaf I X).obj.obj (op U)) {x : X} (hx : x ∉ U) :
+    extend s x = 0 :=
+  Function.extend_apply' s (0 : X → ℂ) x fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
 /-- Extension by zero of a holomorphic section on an open subset of a normed space is analytic
 on that open set. -/
@@ -607,7 +623,7 @@ def ofContinuousLinearMap {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
 @[simp]
 theorem ofContinuousLinearMap_apply {E : Type} [NormedAddCommGroup E]
     [NormedSpace ℂ E] (ℓ : StrongDual ℂ E) (x : (⊤ : Opens E)) :
-    ofContinuousLinearMap ℓ x = ℓ x.val :=
+    toFun 𝓘(ℂ, E) E (no_index (op ⊤)) (no_index (ofContinuousLinearMap ℓ)) x = ℓ x.val :=
   ofContMDiff_apply _ _ x
 
 end holomorphicStructureSheaf

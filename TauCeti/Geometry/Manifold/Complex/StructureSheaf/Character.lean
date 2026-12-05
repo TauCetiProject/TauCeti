@@ -114,18 +114,9 @@ theorem evalTopAlgHom_surjective {E : Type} [NormedAddCommGroup E] [NormedSpace 
   have hsec : s - algebraMap ℂ _ (f a) =
       ∑ j, (coordSec j - algebraMap ℂ _ (b.coord j a)) * G j := by
     ext x
-    have hsum : (∑ j, (coordSec j - algebraMap ℂ _ (b.coord j a)) * G j) x =
-        ∑ j, evalTopAlgHom 𝓘(ℂ, E) E x.val
-          ((coordSec j - algebraMap ℂ _ (b.coord j a)) * G j) :=
-      by
-        rw [← evalTopAlgHom_apply]
-        exact map_sum (evalTopAlgHom 𝓘(ℂ, E) E x.val) _ _
-    rw [sub_apply, algebraMap_apply, hsum, hfx x, hsub x.val]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [evalTopAlgHom_apply, mul_apply, sub_apply, algebraMap_apply]
-    have hc : coordSec j x = b.coord j x.val := ofContinuousLinearMap_apply _ x
-    have hG : G j x = g j x.val := ofAnalyticOnNhd_apply _ _ x
-    rw [hc, hG]
+    simpa only [sum_apply, sub_apply, algebraMap_apply, mul_apply, coordSec, G,
+      ofContinuousLinearMap_apply, ofAnalyticOnNhd_apply, LinearMap.coe_toContinuousLinearMap',
+      hfx x] using hsub x.val
   rw [evalTopAlgHom_apply, hfx]
   exact (φ.apply_eq_of_sub_eq_sum_mul (t := Finset.univ) (fun j _ ↦ (hcoord j).symm) hsec).symm
 
@@ -209,9 +200,9 @@ theorem sectionEvalAlgHom_bijective_of_opens_complex (U : Opens ℂ) :
       have hq : qSec x = dslope F a x.val := ofAnalyticOnNhd_apply _ _ x
       rw [hz, hq, hd]
     rw [sectionEvalAlgHom_apply]
-    exact (φ.apply_eq_of_sub_eq_sum_mul (t := ({()} : Finset Unit))
-      (x := fun _ ↦ zSec) (d := fun _ ↦ a) (g := fun _ ↦ qSec)
-      (fun _ _ ↦ rfl) (by simpa only [Finset.sum_singleton] using hdiv)).symm
+    have hφ : φ s - s ⟨a, ha⟩ = 0 := by
+      simpa [a] using congrArg φ hdiv
+    exact (sub_eq_zero.mp hφ).symm
 
 /-- Every unital `ℂ`-algebra homomorphism `φ : 𝒪_ℂ(U) →ₐ[ℂ] ℂ` on an open subset `U : Opens ℂ` is
 point evaluation at a unique point of `U`. -/

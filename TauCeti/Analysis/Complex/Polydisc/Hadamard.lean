@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Analytic.Hadamard
 public import TauCeti.Analysis.Complex.Polydisc.Basic
-import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
 # Holomorphic Hadamard division on polydiscs
@@ -30,17 +29,6 @@ public section
 open Metric Set
 
 namespace TauCeti
-
-/-- Every open polydisc `TauCeti.polydisc a r` is star-convex with respect to its centre `a` (it is
-convex and contains `a` when all radii are positive, and empty when some radius is nonpositive). -/
-theorem starConvex_polydisc {ι : Type*} [Finite ι] (a : ι → ℂ) (r : ι → ℝ) :
-    StarConvex ℝ a (polydisc a r) := by
-  by_cases hr : ∃ i, r i ≤ 0
-  · rw [polydisc_eq_bot_iff.2 hr, TopologicalSpace.Opens.coe_bot]
-    exact starConvex_empty a
-  · push Not at hr
-    rw [coe_polydisc]
-    exact (convex_pi fun i _ ↦ convex_ball (a i) (r i)).starConvex fun i _ ↦ mem_ball_self (hr i)
 
 /-- **Holomorphic Hadamard division on a polydisc.** For `f : (ι → ℂ) → ℂ` analytic on an open
 polydisc `TauCeti.polydisc a r`, there exist analytic functions `g j` on `polydisc a r` with
