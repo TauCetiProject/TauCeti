@@ -45,6 +45,12 @@ open TauCeti.HardSphere
 def collisionRectangle : Set (ℝ × ℝ) :=
   Ioo (2 : ℝ) 3 ×ˢ Ioo (-1 : ℝ) (-1 / 2)
 
+/-- Membership in the rectangle `(2, 3) × (−1, −1/2)`. -/
+@[simp]
+theorem mem_collisionRectangle {p : ℝ × ℝ} :
+    p ∈ collisionRectangle ↔ 2 < p.1 ∧ p.1 < 3 ∧ -1 < p.2 ∧ p.2 < -1 / 2 := by
+  simp [collisionRectangle, and_assoc]
+
 /-- **Check: the rectangle has area `1/2`.** -/
 theorem volume_collisionRectangle : volume collisionRectangle = ENNReal.ofReal (1 / 2) := by
   rw [collisionRectangle, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioo,
@@ -54,20 +60,22 @@ theorem volume_collisionRectangle : volume collisionRectangle = ENNReal.ofReal (
 /-- On the rectangle, the collision time `(1 − a)/u` is less than `4`. -/
 private theorem one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle {p : ℝ × ℝ}
     (hp : p ∈ collisionRectangle) : (1 - p.1) / p.2 < 4 := by
-  obtain ⟨⟨_, ha'⟩, hu, hu'⟩ := hp
+  obtain ⟨_, ha', hu, hu'⟩ := mem_collisionRectangle.1 hp
   rw [div_lt_iff_of_neg (by linarith)]
   linarith
 
 /-- **Check: every state of the rectangle collides strictly before time `4`.** -/
 theorem collisionRectangle_subset_collidesBefore :
     collisionRectangle ⊆ (collidesBefore 1 4 : Set (ℝ × ℝ)) := fun p hp ↦
-  mem_collidesBefore_real (by linarith [hp.1.1]) (by linarith [hp.2.2])
+  mem_collidesBefore_real (by linarith [(mem_collisionRectangle.1 hp).1])
+    (by linarith [(mem_collisionRectangle.1 hp).2.2.2])
     (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
 
 /-- **Check: on the rectangle, `B_4(a, u) = (2 − a − 4u, −u)`.** -/
 theorem twoBodyMap_collisionRectangle {p : ℝ × ℝ} (hp : p ∈ collisionRectangle) :
     twoBodyMap 1 4 p.1 p.2 = (2 - p.1 - 4 * p.2, -p.2) :=
-  twoBodyMap_real (by linarith [hp.1.1]) (by linarith [hp.2.2])
+  twoBodyMap_real (by linarith [(mem_collisionRectangle.1 hp).1])
+    (by linarith [(mem_collisionRectangle.1 hp).2.2.2])
     (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
 
 /-- **Check: the image of the rectangle lies in the physical region `{a > 1}`.** -/
@@ -75,7 +83,7 @@ theorem image_twoBodyMap_collisionRectangle_subset :
     (fun p : ℝ × ℝ ↦ twoBodyMap 1 4 p.1 p.2) '' collisionRectangle ⊆ {p | 1 < p.1} := by
   rintro _ ⟨p, hp, rfl⟩
   simp only [mem_ofPred_eq, twoBodyMap_collisionRectangle hp]
-  obtain ⟨⟨_, ha'⟩, _, hu'⟩ := hp
+  obtain ⟨_, ha', _, hu'⟩ := mem_collisionRectangle.1 hp
   linarith
 
 /-- **Check: the two-body map preserves the area of the rectangle.** The image of
@@ -91,10 +99,8 @@ theorem volume_image_twoBodyMap_collisionRectangle :
     rw [image_image]
     refine image_congr fun p hp ↦ ?_
     rw [twoBodyMap_collisionRectangle hp]
-    simp only [L, S, ContinuousLinearEquiv.trans_apply, ContinuousLinearMap.shearEquiv_apply]
-    refine Prod.ext ?_ (by simp)
-    simp only [Prod.fst_add, ContinuousLinearEquiv.coe_neg, Pi.neg_apply, id_eq, Prod.fst_neg,
-      smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+    refine Prod.ext ?_ (by simp [L, S])
+    simp [L, S]
     ring
   have hdet : LinearMap.det (L : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ)) = 1 := by
     have hL : (L : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ)) =
@@ -112,10 +118,11 @@ theorem volume_image_twoBodyMap_collisionRectangle :
 /-- **Non-example: the totally inelastic rule sends the whole rectangle to the state `(1, 0)`.** -/
 theorem image_inelasticTwoBodyMap_collisionRectangle :
     (fun p : ℝ × ℝ ↦ inelasticTwoBodyMap 1 4 p.1 p.2) '' collisionRectangle = {(1, 0)} := by
-  have hne : collisionRectangle.Nonempty := ⟨(5 / 2, -3 / 4), by norm_num [collisionRectangle]⟩
+  have hne : collisionRectangle.Nonempty := ⟨(5 / 2, -3 / 4), by norm_num⟩
   refine (hne.image _).subset_singleton_iff.1 ?_
   rintro _ ⟨p, hp, rfl⟩
-  exact inelasticTwoBodyMap_real (by linarith [hp.1.1]) (by linarith [hp.2.2])
+  exact inelasticTwoBodyMap_real (by linarith [(mem_collisionRectangle.1 hp).1])
+    (by linarith [(mem_collisionRectangle.1 hp).2.2.2])
     (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
 
 /-- **Non-example: the totally inelastic rule sends the rectangle, of area `1/2`, to a set of

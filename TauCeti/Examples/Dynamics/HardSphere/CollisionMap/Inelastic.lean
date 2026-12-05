@@ -64,6 +64,9 @@ theorem inelasticTwoBodyMap_real {a u s : ℝ} (ha : 0 < a) (hu : u < 0) (hs : (
   rw [inelasticTwoBodyMap_of_hasCollisionBy
     (hasCollisionBy_of_mem_collidesBefore (mem_collidesBefore_real ha hu hs)),
     collisionPoint_real hu]
+  -- The tangential part vanishes: `ℝ ∙ 1` is all of `ℝ`, so its orthogonal complement is `⊥`.
+  have hP : (ℝ ∙ (1 : ℝ))ᗮ.starProjection u = 0 := by simp
+  rw [hP]
   simp
 
 end TauCeti.Examples.HardSphere
