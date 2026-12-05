@@ -8,10 +8,13 @@ module
 public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Character
 public import TauCeti.RingTheory.FittingIdeal.TriangleCost
-import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.Module.FunctionModule
+import TauCeti.Algebra.Polynomial.AlgHom
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
+import TauCeti.LinearAlgebra.Submodule.CommonUnitRow
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.Span
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
 # Tied rows for the characters
@@ -67,9 +70,15 @@ Apache 2.0, Copyright 2026 Anthropic, PBC): `New.Selmer.nonempty_characterRows`,
 `src/New/Congruences/FirstOrder/RibetMatrices.lean`, and `New.Selmer.exists_common_unit_row`,
 `New.Selmer.exists_rows_det_eq_pow_mul_det`, `New.Selmer.exists_unit_row`,
 `New.Selmer.exists_row_apply_eq_zero` and `New.Selmer.X_mem_colon_nonDivisorIdeal` in
-`src/New/Congruences/FirstOrder/FittingBlock.lean`. Here the representations enter only through
-their extensions to `R_J[G]`, the coordinates are taken modulo the tie ideal, and the characters
-are any algebra maps sending each `h` to a constant.
+`src/New/Congruences/FirstOrder/FittingBlock.lean`. The general steps are credited in their API
+files: `New.Selmer.fittingIdeal.sup_smul_top_le` (`Submodule.minorsIdeal_sup_smul_top_le`),
+`New.Selmer.exists_common_unit_row` (`Submodule.exists_mem_forall_map_eq_ite`),
+`New.Selmer.exists_rows_det_eq_pow_mul_det` (`Matrix.det_eq_prod_mul_det_submatrix_inr_inr`),
+`New.Selmer.X_mem_colon_nonDivisorIdeal` (`MvPolynomial.X_mem_colon_restrictSupportIdeal`) and
+the duality step of `New.Selmer.exists_unit_row` and `New.Selmer.exists_row_apply_eq_zero`
+(`Submodule.mem_of_forall_mem_functionModule_apply_eq_zero`). Here the representations enter
+only through their extensions to `R_J[G]`, the coordinates are taken modulo the tie ideal, and
+the characters are any algebra maps sending each `h` to a constant.
 
 ## References
 
@@ -83,40 +92,6 @@ open MonoidAlgebra Finset
 
 namespace TauCeti
 
-/-! ### Rows and characters -/
-
-section Rows
-
-variable {Λ A E κ ι : Type*} [CommRing Λ] [Ring A] [Algebra Λ A]
-
-/-- If for each of finitely many characters `η e` and each `i` some `w ∈ N` has coordinates
-`w (c j)` that `η e` sends to the unit vector `i`, then for each `i` one `w ∈ N` does so for all
-`e` at once. -/
-private theorem exists_forall_map_eq_ite [Finite E] [Finite κ] [DecidableEq κ]
-    (η : E → A →ₐ[Λ] Λ) (N : Submodule A (ι → A)) (c : κ → ι)
-    (h : ∀ e i, ∃ w ∈ N, ∀ j, η e (w (c j)) = if j = i then 1 else 0) (i : κ) :
-    ∃ w ∈ N, ∀ e j, η e (w (c j)) = if j = i then 1 else 0 := by
-  classical
-  have := Fintype.ofFinite E
-  have := Fintype.ofFinite κ
-  choose m hm hm_eq using h
-  suffices ∀ s : Finset E, ∃ w ∈ N, ∀ e ∈ s, ∀ j, η e (w (c j)) = if j = i then 1 else 0 by
-    simpa using this univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, N.zero_mem, by simp⟩
-  | insert e s _ ih =>
-    -- Correct `w` on the character `e` by the `m e j`, which `η e'` reads as `0` for `e' ∈ s`.
-    obtain ⟨w, hw, hw_eq⟩ := ih
-    refine ⟨w + ∑ j, ((if j = i then 1 else 0) - w (c j)) • m e j,
-      add_mem hw (sum_mem fun j _ ↦ N.smul_mem _ (hm e j)), ?_⟩
-    rw [forall_mem_insert]
-    refine ⟨fun j' ↦ ?_, fun e' he' j' ↦ ?_⟩
-    · simp [hm_eq, apply_ite (η e)]
-    · simp [hw_eq e' he', apply_ite (η e')]
-
-end Rows
-
 section CharacterRows
 
 variable {O G J W ι₀ ι Y A : Type*} [CommRing O] [Monoid G] [Ring A]
@@ -126,16 +101,6 @@ variable {O G J W ι₀ ι Y A : Type*} [CommRing O] [Monoid G] [Ring A]
   {ε : J → Polynomial O} {δ : W → G} {g₀ : ι₀ → G} {g : ι → G}
   {z : G → W ⊕ ι₀ ⊕ ι → (MvPolynomial J O)[G]} {γ a : G} {c₁ : O}
   {η : (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] MvPolynomial J O} {χ : G → O}
-
-/-- A character sending each `h` to the constant `χ h` sends a polynomial in `h` to the constant
-value of that polynomial at `χ h`. -/
-private theorem map_aeval_single (hη : ∀ h, η (single h 1) = MvPolynomial.C (χ h)) (h : G)
-    (P : Polynomial O) :
-    η (Polynomial.aeval (single h (1 : MvPolynomial J O)) P) = MvPolynomial.C (P.eval (χ h)) := by
-  have h' := Polynomial.aeval_algHom_apply (η.restrictScalars O) (single h 1) P
-  rw [AlgHom.restrictScalars_apply, AlgHom.restrictScalars_apply, hη] at h'
-  rw [← h', ← MvPolynomial.algebraMap_eq, Polynomial.aeval_algebraMap_apply,
-    Polynomial.coe_aeval_eq_eval]
 
 /-- **Functions of tied rows read on a character are character cocycles.** Read the rows tied
 modulo the tie ideal on a character `η` sending each `h` to the constant `χ h`, with `χ γ = 1`,
@@ -260,27 +225,6 @@ private theorem exists_mem_tiedRows_map_eq_ite [IsDomain O] [IsPrincipalIdealRin
   rw [comp_compLeft_apply] at hrL
   simpa [L, Pi.single_apply] using congrFun hrL j
 
-omit [Fintype W] [Fintype ι₀] [Fintype ι] in
-/-- The variable `X i` of a type `ty i < e` multiplies `∏_{ty j < e} X_j` to a monomial in which
-`X i` occurs twice, so to an element of the ideal spanned by the monomials that do not divide
-`∏_j X_j`. -/
-private theorem X_mem_colon_restrictSupportIdeal [Fintype J] {E : Type*} [LinearOrder E]
-    {ty : J → E} {e : E} {i : J} (hi : ty i < e) :
-    (MvPolynomial.X i : MvPolynomial J O) ∈
-      (MvPolynomial.restrictSupportIdeal O (Set.Iic (∑ j, Finsupp.single j 1))ᶜ
-        (IsLowerSet.Iic _).compl).colon {∏ j with ty j < e, MvPolynomial.X j} := by
-  classical
-  set d : J →₀ ℕ := Finsupp.single i 1 + ∑ j with ty j < e, Finsupp.single j 1
-  have hmon : MvPolynomial.X i * ∏ j with ty j < e, MvPolynomial.X j =
-      MvPolynomial.monomial d (1 : O) := by
-    simp only [d, MvPolynomial.X, ← MvPolynomial.monomial_sum_one,
-      MvPolynomial.monomial_mul_monomial, one_mul]
-  have hd : ¬d ≤ ∑ j, Finsupp.single j 1 := fun h ↦ by
-    simpa [d, hi, Finsupp.single_apply] using h i
-  rw [Submodule.mem_colon_singleton, smul_eq_mul, hmon]
-  intro d' hd'
-  rwa [Finset.mem_singleton.1 (MvPolynomial.support_monomial_subset hd')]
-
 /-- **The triangle step for one character.** Read the tied rows on `η` and through a linear map
 `L` that kills the coordinates of the `δ v` and sends the unit row of `g k` to the unit vector
 `k`, and let `𝔮` contain the variables `X i` of the types `ty i < e`. If every module of character
@@ -342,7 +286,8 @@ private theorem exists_mul_prod_X_mem_minorsIdeal_sup [IsDomain O] [IsDiscreteVa
         p • ((MvPolynomial.X k.1 * MvPolynomial.C c' : MvPolynomial J O) • z (φ k))) =
         η ∘ z (τ k) - (MvPolynomial.X k.1 : MvPolynomial J O) • (η ∘ z (φ k)) := by
       funext l
-      simp [map_aeval_single hη, hC, MvPolynomial.smul_eq_C_mul, AlgHom.map_smul_of_tower]
+      simp [η.map_aeval_eq_algebraMap_eval (x := single (φ k) 1) (c := χ (φ k)) (by simp [hη]), hC,
+        MvPolynomial.smul_eq_C_mul, AlgHom.map_smul_of_tower]
       ring
     rwa [hrow, map_sub, map_smul, ← hΦ, ← hΦ] at h
   have hI (j : J) (hj : j ∈ ({j | ty j = e} : Finset J)) (i : J) (hij : i < j)
@@ -400,7 +345,8 @@ private theorem exists_sum_mul_det_eq_mul_prod_X_add [IsDomain O] [IsDiscreteVal
     simp [L]
   obtain ⟨Γ, hΓ, hmem⟩ := exists_mul_prod_X_mem_minorsIdeal_sup hp hz hη hγ hε ty e h_cost L
     (fun v ↦ by ext l; simp [hL]) (fun k ↦ by ext l; by_cases hl : l = k <;> simp [hL, hl])
-    (fun _ ↦ X_mem_colon_restrictSupportIdeal)
+    fun i hi ↦ MvPolynomial.X_mem_colon_restrictSupportIdeal (s := {j | ty j < e})
+      (d := ∑ j, Finsupp.single j 1) (by simpa using hi) (by simp)
   -- Split off the colon ideal, and expand the rest as a combination of determinants.
   obtain ⟨d, hd, ζ', hζ', hdζ⟩ :=
     Submodule.mem_sup.1 (Submodule.minorsIdeal_sup_smul_top_le _ _ _ hmem)
@@ -421,31 +367,6 @@ private theorem exists_sum_mul_det_eq_mul_prod_X_add [IsDomain O] [IsDiscreteVal
   · have h := Submodule.mem_colon_singleton.1 (neg_mem hζ')
     rw [smul_eq_mul] at h
     exact MvPolynomial.notMem_support_iff.1 fun hs ↦ h hs hd'
-
-/-- A square matrix on `W ⊕ ι₀ ⊕ ι` whose rows on `W` are `d v` times the unit rows, which is the
-identity on `ι₀ × ι₀`, zero on `ι × ι₀` and `c • B` on `ι × ι`, has determinant
-`(∏_v d v) c^#ι det B`: it is block triangular. -/
-private theorem det_eq_prod_mul_pow_mul_det {R : Type*} [CommRing R] [DecidableEq W]
-    [DecidableEq ι₀] [DecidableEq ι] (P : Matrix (W ⊕ ι₀ ⊕ ι) (W ⊕ ι₀ ⊕ ι) R) (d : W → R) (c : R)
-    (B : Matrix ι ι R) (hW : ∀ v, P (Sum.inl v) = Pi.single (Sum.inl v) (d v))
-    (h₀ : ∀ i j, P (Sum.inr (Sum.inl i)) (Sum.inr (Sum.inl j)) = if j = i then 1 else 0)
-    (h₁ : ∀ k j, P (Sum.inr (Sum.inr k)) (Sum.inr (Sum.inl j)) = 0)
-    (h₂ : ∀ k l, P (Sum.inr (Sum.inr k)) (Sum.inr (Sum.inr l)) = c * B k l) :
-    P.det = (∏ v, d v) * c ^ Fintype.card ι * B.det := by
-  have h : P = Matrix.fromBlocks (Matrix.diagonal d) 0 P.toBlocks₂₁
-      (Matrix.fromBlocks 1 P.toBlocks₂₂.toBlocks₁₂ 0 (c • B)) := by
-    ext (v | i | k) (v' | j | l)
-    · simp [hW, Matrix.diagonal_apply, Pi.single_apply, eq_comm]
-    · simp [hW]
-    · simp [hW]
-    · simp [Matrix.toBlocks₂₁]
-    · simp [h₀, Matrix.one_apply, eq_comm]
-    · simp [Matrix.toBlocks₁₂, Matrix.toBlocks₂₂]
-    · simp [Matrix.toBlocks₂₁]
-    · simp [h₁]
-    · simp [h₂]
-  rw [h, Matrix.det_fromBlocks_zero₁₂, Matrix.det_fromBlocks_zero₂₁, Matrix.det_diagonal,
-    Matrix.det_one, Matrix.det_smul, one_mul, mul_assoc]
 
 /-- **Tied rows for the characters** (Ribet's method to first order). Let `O` be a discrete
 valuation ring, `R_J = O[X_j : j ∈ J]` for a finite linear order `J`, and `u x : R_J[G] → A`
@@ -505,7 +426,8 @@ theorem exists_tiedRows_det_map_eq [IsDomain O] [IsDiscreteValuationRing O] [Fin
   set N := MonoidAlgebra.tiedRows (Sum.elim δ (Sum.elim g₀ g))
     (tieIdeal u p Prod.fst τ φ ε (tiedNormalizer γ a c₁))
   -- Rows that are the unit vectors on the coordinates of the `g₀` on every character at once.
-  choose ν hν hν_eq using exists_forall_map_eq_ite η N (Sum.inr ∘ Sum.inl) fun e i ↦
+  choose ν hν hν_eq using N.exists_mem_forall_map_eq_ite (fun e ↦ (η e).toRingHom)
+    (Sum.inr ∘ Sum.inl) fun e i ↦
     exists_mem_tiedRows_map_eq_ite hp hz (hη e) (hγ e) (h_detect e) i
   choose n w B Γ ζ hrows hsum hζ hΓ using fun e ↦
     exists_sum_mul_det_eq_mul_prod_X_add hp hz (hη e) (hγ e) (hε e) ty e (h_cost e) hν
@@ -524,14 +446,19 @@ theorem exists_tiedRows_det_map_eq [IsDomain O] [IsDiscreteValuationRing O] [Fin
   · have hsum_map (k : ι) (j : W ⊕ ι₀ ⊕ ι) :
         η e (M i (Sum.inr (Sum.inr k)) j) = MvPolynomial.C C * η e (r e (i e) k j) := by
       simp [M, Finset.sum_apply, hq]
-    rw [det_eq_prod_mul_pow_mul_det _ (fun v ↦ MvPolynomial.C ((o v).eval 1)) (MvPolynomial.C C)
-      (B e (i e)) (fun v ↦ ?_) (fun i₀ j ↦ by simpa [M] using hν_eq i₀ e j)
-      (fun k j ↦ by simp [hsum_map, hr₀]) (fun k l ↦ by simp [hsum_map, hr₁]), map_mul, map_pow,
-      map_prod]
+    have hB : ((M i).map (η e)).submatrix (Sum.inr ∘ Sum.inr) (Sum.inr ∘ Sum.inr) =
+        (MvPolynomial.C C : MvPolynomial J O) • B e (i e) := by
+      ext k l
+      simp [hsum_map, hr₁]
+    rw [Matrix.det_eq_prod_mul_det_submatrix_inr_inr _ (fun v ↦ MvPolynomial.C ((o v).eval 1))
+      (fun v ↦ ?_) (fun i₀ j ↦ by simpa [M, Matrix.one_apply, eq_comm] using hν_eq i₀ e j)
+      (fun k j ↦ by simp [hsum_map, hr₀]), hB, Matrix.det_smul, map_mul, map_pow, map_prod,
+      mul_assoc]
     ext j
     by_cases hj : j = Sum.inl v
     · subst hj
-      simp [M, map_aeval_single (hη e), hδ]
+      simp [M, (η e).map_aeval_eq_algebraMap_eval (x := single (δ v) 1) (c := χ e (δ v))
+        (by simp [hη]), hδ]
     · simp [M, hj]
 
 end CharacterRows

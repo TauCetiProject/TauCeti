@@ -59,6 +59,14 @@ ideals to their jump conditions (`Module.Grassmannian.iSup_rankLocus_flag_succ_e
 ## References
 
 * [Stacks Project, Tag 07Z6](https://stacks.math.columbia.edu/tag/07Z6)
+
+## Provenance
+
+`Submodule.minorsIdeal_sup_smul_top_le` follows `New.Selmer.fittingIdeal.sup_smul_top_le` in
+grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Algebra/FittingIdealsAndLengths.lean`, stated here for the minors ideals of any
+size of a submodule of an arbitrary module instead of the zeroth Fitting ideal of `R^ι ⧸ N`.
 -/
 
 public section

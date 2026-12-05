@@ -38,6 +38,14 @@ annihilates it.
   (Fitting ideals computed from a presentation matrix).
 * [Stacks Project, Tag 07ZA](https://stacks.math.columbia.edu/tag/07ZA), Lemma 15.8.4 (6)
   (the zeroth Fitting ideal annihilates the module).
+
+## Provenance
+
+`Submodule.minorsIdeal_card_eq_span_det` identifies the maximal minors ideal with the ideal
+`New.Selmer.fittingIdeal` of grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Algebra/FittingIdealsAndLengths.lean`, which is defined as the span of the
+determinants of the square matrices with rows in `N`.
 -/
 
 public section

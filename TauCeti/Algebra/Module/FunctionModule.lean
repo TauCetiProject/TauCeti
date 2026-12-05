@@ -68,7 +68,11 @@ members vanishing on `A`, because linear maps to `O ⧸ (p)` extend
 These modules of functions carry the duality step of the method of
 `New.Selmer.exists_mul_prod_X_mem_fittingIdeal` in grh-lean (https://github.com/lsernau/grh-lean,
 file `src/New/Congruences/FirstOrder/FittingBlock.lean`, Apache 2.0, Copyright 2026 Anthropic,
-PBC), used in `TauCeti.RingTheory.FittingIdeal.TriangleCost`; no grh-lean code was read or copied.
+PBC), used in `TauCeti.RingTheory.FittingIdeal.TriangleCost`; for that part no grh-lean code was
+read or copied. `Submodule.mem_of_forall_mem_functionModule_apply_eq_zero` is the duality step of
+`New.Selmer.exists_unit_row` and `New.Selmer.exists_row_apply_eq_zero` in the same grh-lean file
+(at commit `72fead102f663d5c7a407964a13dc0cf9d977207`), used in
+`TauCeti.RepresentationTheory.GroupAlgebra.CharacterRows`.
 -/
 
 public section
