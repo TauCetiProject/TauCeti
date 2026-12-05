@@ -12,9 +12,14 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 /-!
 # Products of unbounded spectral integrals
 
-The actual composition of two spectral integrals has domain equal to the domain of the
+The composition of two spectral integrals has domain equal to the domain of the
 right factor intersected with the domain of their product symbol. Its action there equals
 the spectral integral of the product symbol.
+
+## References
+
+* W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.24(c).
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Theorem 4.16.
 -/
 
 public noncomputable section
@@ -26,8 +31,9 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- The exact second domain condition for composing two original unbounded spectral operators. -/
-theorem mem_spectralIntegral_domain_after_apply_iff (P : ProjValMeasure X H)
+/-- For `x ∈ Dom(g(P))`, `g(P) x ∈ Dom(f(P))` if and only if `x ∈ Dom((f * g)(P))`.
+Thus the domain of the composition is `Dom(g(P)) ∩ Dom((f * g)(P))`. -/
+theorem spectralIntegral_apply_mem_spectralIntegral_domain_iff (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
     (x : (P.spectralIntegral g hg).domain) :
     P.spectralIntegral g hg x ∈ (P.spectralIntegral f hf).domain ↔
@@ -39,14 +45,15 @@ theorem mem_spectralIntegral_domain_after_apply_iff (P : ProjValMeasure X H)
     (hg.eNorm.pow_const 2) (hf.eNorm.pow_const 2)]
   simp only [Pi.mul_apply, eNorm_mul, mul_pow, mul_comm]
 
-/-- The actual unbounded product action, with the product-domain proof obtained first. -/
+/-- For `x ∈ Dom(g(P))` with `g(P) x ∈ Dom(f(P))`, the composition acts as
+`f(P) (g(P) x) = (f * g)(P) x`. Both symbols may be unbounded. -/
 theorem spectralIntegral_mul_apply (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
     (x : (P.spectralIntegral g hg).domain)
     (hx : P.spectralIntegral g hg x ∈ (P.spectralIntegral f hf).domain) :
     P.spectralIntegral f hf ⟨P.spectralIntegral g hg x, hx⟩ =
       P.spectralIntegral (f * g) (hf.mul hg)
-        ⟨x, (P.mem_spectralIntegral_domain_after_apply_iff hf hg x).mp hx⟩ := by
+        ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf hg x).mp hx⟩ := by
   apply ext_inner_left ℂ
   intro y
   rw [P.inner_spectralIntegral_apply hf,
@@ -55,6 +62,6 @@ theorem spectralIntegral_mul_apply (P : ProjValMeasure X H)
       (P.integrable_polarizedComplexMeasure_of_mem_spectralIntegral_domain hg x.property y)]
   simpa only [Pi.mul_apply] using
     (P.inner_spectralIntegral_apply (hf.mul hg)
-      ⟨x, (P.mem_spectralIntegral_domain_after_apply_iff hf hg x).mp hx⟩ y).symm
+      ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf hg x).mp hx⟩ y).symm
 
 end TauCeti.ProjValMeasure
