@@ -89,9 +89,8 @@ theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + 
     ext v
     rw [mextDeriv_wedge (((isSmoothForm_def _ _).1 hη).mdifferentiableAt (by simp))
       (((isSmoothForm_def _ _).1 hψ).mdifferentiableAt (by simp)) v, Pi.add_apply,
-      Pi.smul_apply, add_apply, smul_apply, RoughForm.cast_apply]
-    -- The transport along `j + (k + 1) = j + k + 1` in the second term is the identity.
-    rfl
+      Pi.smul_apply, add_apply, smul_apply, RoughForm.cast_apply, Fin.cast_refl,
+      Function.comp_id]
   -- Stokes' theorem for the compactly supported `C¹` form `η ∧ ψ`.
   have hS : integralTopForm o (mextDeriv (η.wedge ψ)) = 0 :=
     integralTopForm_mextDeriv_eq_zero (n := j + k) o (hη.wedge hψ)
