@@ -7,14 +7,16 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.RungeKutta.ANStability
+public import TauCeti.Examples.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
 
 /-!
 # Checks for AN- and BN-stability
 
-* The implicit Euler tableau `A = (1)`, `b = (1)`, `c = (1)` has algebraic-stability matrix
-  `(1)`, so it is algebraically stable, AN-stable and BN-stable.
+* The implicit Euler tableau `TauCeti.Examples.ButcherTableau.implicitOne`, with `A = (1)`,
+  `b = (1)`, `c = (1)`, has algebraic-stability matrix `(1)`, so it is algebraically stable,
+  AN-stable and BN-stable.
 * Distinct nodes are needed in `TauCeti.ButcherTableau.isAlgebraicallyStable_of_isANStable`: the
   tableau `A = 1`, `b = (2, -1)`, `c = (1, 1)` has `K(z, z) = 1 / (1 - z)`, so it is AN-stable,
   but it is not algebraically stable since `b 1 < 0`.
@@ -29,24 +31,22 @@ open TauCeti TauCeti.ButcherTableau Matrix
 /-! ### The implicit Euler method -/
 
 /-- The algebraic-stability matrix of the implicit Euler tableau is `(1)`. -/
-theorem implicitEuler_algStabMatrix :
-    (⟨!![1], ![1], ![1]⟩ : ButcherTableau 1).algStabMatrix = 1 := by
+theorem implicitOne_algStabMatrix : implicitOne.algStabMatrix = 1 := by
   ext i j
   fin_cases i; fin_cases j
-  norm_num
+  norm_num [implicitOne]
 
 /-- The implicit Euler tableau is algebraically stable. -/
-theorem implicitEuler_isAlgebraicallyStable :
-    (⟨!![1], ![1], ![1]⟩ : ButcherTableau 1).IsAlgebraicallyStable :=
-  ⟨fun i ↦ by fin_cases i; norm_num, implicitEuler_algStabMatrix ▸ PosSemidef.one⟩
+theorem implicitOne_isAlgebraicallyStable : implicitOne.IsAlgebraicallyStable :=
+  ⟨fun i ↦ by fin_cases i; norm_num [implicitOne], implicitOne_algStabMatrix ▸ PosSemidef.one⟩
 
 /-- The implicit Euler tableau is AN-stable. -/
-theorem implicitEuler_isANStable : (⟨!![1], ![1], ![1]⟩ : ButcherTableau 1).IsANStable :=
-  isANStable_of_isAlgebraicallyStable implicitEuler_isAlgebraicallyStable
+theorem implicitOne_isANStable : implicitOne.IsANStable :=
+  isANStable_of_isAlgebraicallyStable implicitOne_isAlgebraicallyStable
 
 /-- The implicit Euler tableau is BN-stable. -/
-theorem implicitEuler_isBNStable : (⟨!![1], ![1], ![1]⟩ : ButcherTableau 1).IsBNStable :=
-  isBNStable_of_isAlgebraicallyStable implicitEuler_isAlgebraicallyStable
+theorem implicitOne_isBNStable : implicitOne.IsBNStable :=
+  isBNStable_of_isAlgebraicallyStable implicitOne_isAlgebraicallyStable
 
 /-! ### Distinct nodes are needed -/
 
