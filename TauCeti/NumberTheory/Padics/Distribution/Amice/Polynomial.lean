@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.Padics.MahlerBasis.Polynomial
 
 Let `E` be a complete ultrametric normed `ℤ_p`-module with contractive action which is also a
 `ℚ_p`-vector space. The `E`-valued polynomial functions on `ℤ_p`
-(`TauCeti.PadicInt.polynomialFunctions p E`, the span of the monomials `x ↦ xᵏ • a`) are
+(`TauCeti.ContinuousMap.polynomialFunctions ℤ_[p] E`, the span of the monomials `x ↦ xᵏ • a`) are
 analytic on the discs of every level `h`, and their coefficient vectors are dense in the analytic
 stage `LA_h(E)`.
 This is the one-variable case of the density of polynomials among locally analytic functions.
@@ -62,7 +62,8 @@ variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul �
 coordinates are eventually zero, that is, when `c` is a finite combination of Amice's
 polynomials `e_{h,n}(x) = ⌊n / pʰ⌋! (x choose n)`. -/
 theorem eval_mem_polynomialFunctions_iff (c : AnalyticStage p h E) :
-    eval S c ∈ polynomialFunctions p E ↔ ∀ᶠ n in atTop, (amiceEquiv p h S).symm c n = 0 := by
+    eval S c ∈ ContinuousMap.polynomialFunctions ℤ_[p] E ↔
+      ∀ᶠ n in atTop, (amiceEquiv p h S).symm c n = 0 := by
   rw [mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero]
   refine eventually_congr (.of_forall fun n ↦ ?_)
   rw [amiceEquiv_symm_apply, smul_eq_zero, inv_eq_zero, Nat.cast_eq_zero]
@@ -71,7 +72,8 @@ theorem eval_mem_polynomialFunctions_iff (c : AnalyticStage p h E) :
 /-- Every polynomial function on `ℤ_p` is analytic on the discs of every level `h`: it is the
 evaluation of a coefficient vector in `LA_h(E)`. -/
 theorem polynomialFunctions_subset_range_eval :
-    (polynomialFunctions p E : Set C(ℤ_[p], E)) ⊆ Set.range (eval (p := p) (h := h) S) := by
+    (ContinuousMap.polynomialFunctions ℤ_[p] E : Set C(ℤ_[p], E)) ⊆
+      Set.range (eval (p := p) (h := h) S) := by
   intro f hf
   rw [SetLike.mem_coe, mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero] at hf
   rw [mem_range_eval_iff]
@@ -80,7 +82,7 @@ theorem polynomialFunctions_subset_range_eval :
 /-- **Density of polynomials in an analytic stage.** The coefficient vectors in `LA_h(E)` of the
 polynomial functions on `ℤ_p` are dense in `LA_h(E)` for its Gauss norm. -/
 theorem dense_setOf_eval_mem_polynomialFunctions :
-    Dense {c : AnalyticStage p h E | eval S c ∈ polynomialFunctions p E} := by
+    Dense {c : AnalyticStage p h E | eval S c ∈ ContinuousMap.polynomialFunctions ℤ_[p] E} := by
   let e := (amiceEquiv p h S (E := E)).toHomeomorph
   refine (e.surjective.denseRange.dense_image e.continuous
     ZeroAtInftyContinuousMap.dense_setOf_finite_support).mono ?_
