@@ -30,7 +30,11 @@ norm (`TauCeti.exists_apply_eq_and_norm_le_of_surjective_inclusionInDoubleDual`)
 and the same isometry give the lifting used for saddle-point problems: if the transpose of a
 bounded bilinear form `B : E →L[𝕜] F⋆` on a reflexive space `E` satisfies the inf-sup condition
 `β ‖q‖ ≤ ‖B.flip q‖`, then `B` is onto `F⋆` with `β ‖u‖ ≤ ‖B u‖` for a suitable preimage `u`
-(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`).
+(`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`). Conversely, when `E` is
+complete, `B` has closed range and `F` is reflexive, the closed-range theorem shows that every
+functional on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`
+(`ContinuousLinearMap.exists_flip_eq_of_isClosed_range`); in particular, this holds when `B` is
+surjective (`ContinuousLinearMap.exists_flip_eq_of_surjective`).
 
 Finally, `LinearIsometry.surjective_of_surjective_inclusionInDoubleDual` is the standard
 surjectivity criterion for representing the dual of a reflexive space: a linear isometry from a
@@ -268,3 +272,35 @@ theorem surjective_of_surjective_inclusionInDoubleDual (T : X →ₗᵢ[𝕜] St
   simp [hy]
 
 end LinearIsometry
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Closed-range theorem for a bilinear form.** Let `B : E →L[𝕜] F⋆` have closed range, with
+`E` a Banach space and `F` reflexive. Then every functional on `E` that vanishes on the kernel
+of `B` is `B (·) q` for some `q ∈ F`. -/
+theorem exists_flip_eq_of_isClosed_range [CompleteSpace E]
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {B : E →L[𝕜] StrongDual 𝕜 F}
+    (hB : IsClosed (B.range : Set (StrongDual 𝕜 F))) {ℓ : StrongDual 𝕜 E}
+    (hℓ : ∀ v ∈ B.ker, ℓ v = 0) :
+    ∃ q, B.flip q = ℓ := by
+  have hmem : ℓ ∈ (ContinuousLinearMap.precomp 𝕜 B :
+      StrongDual 𝕜 (StrongDual 𝕜 F) →L[𝕜] StrongDual 𝕜 E).range := by
+    rw [B.range_precomp_eq_orthogonalBilin_ker hB, Submodule.mem_orthogonalBilin]
+    exact fun v hv ↦ by simpa using hℓ v hv
+  obtain ⟨ψ, rfl⟩ := hmem
+  obtain ⟨q, rfl⟩ := hF ψ
+  exact ⟨q, ContinuousLinearMap.ext fun v ↦ by simp⟩
+
+/-- If `B : E →L[𝕜] F⋆` is surjective, `E` is a Banach space and `F` is reflexive, every
+functional on `E` vanishing on `ker B` is `B (·) q` for some `q ∈ F`. -/
+theorem exists_flip_eq_of_surjective [CompleteSpace E]
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {B : E →L[𝕜] StrongDual 𝕜 F}
+    (hB : Surjective B) {ℓ : StrongDual 𝕜 E} (hℓ : ∀ v ∈ B.ker, ℓ v = 0) :
+    ∃ q, B.flip q = ℓ :=
+  exists_flip_eq_of_isClosed_range hF
+    (by rw [LinearMap.range_eq_top.2 hB, Submodule.top_coe]; exact isClosed_univ) hℓ
+
+end ContinuousLinearMap
