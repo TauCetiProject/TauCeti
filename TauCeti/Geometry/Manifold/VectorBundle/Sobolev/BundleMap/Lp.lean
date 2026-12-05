@@ -18,7 +18,9 @@ sections of `V` (`TauCeti.BundleDistribution.mapCLM`), and this file shows that 
 Bessel-potential space `H^{s,p}(V)` continuously into `H^{s,p}(W)` for every real `s`
 (`TauCeti.SquareChartPartition.besselPotentialMapCLM`). Here `H^{s,p}` is the space
 `TauCeti.SquareChartPartition.besselPotentialSpace` of a square chart partition of the dual
-density bundle, which does not depend on the partition up to isomorphism.
+density bundle, which does not depend on the partition up to isomorphism. The integer-order
+action on the finite-atlas Sobolev spaces `W^{k,p}` is `TauCeti.SobolevSection.bundleMapL`, in
+`TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap`.
 
 This is the case of dual density tests of a more general statement. A smooth bundle map `ϕ` from
 `V₁` to `V₂` acts on bundle tests (`TauCeti.BundleTest.mapCLM`), and its transpose `T ↦ T ∘ ϕ`
