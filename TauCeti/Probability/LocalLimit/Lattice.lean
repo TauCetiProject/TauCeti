@@ -217,24 +217,6 @@ private theorem abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le [IsFiniteMea
   simp only [Set.indicator_mul_right _ (fun u : ℝ ↦ cexp (-(u * x * I))), ← mul_sub, norm_mul]
   simp [Complex.norm_exp]
 
-/-- The characteristic function `ψ` of a standardized variable, rescaled by `σ > 0`, satisfies
-`‖ψ(σ v)‖ ≤ exp (-(σ² / 4) v²)` on a window `|v| ≤ δ` with `0 < δ < π`. -/
-private theorem exists_norm_charFun_mul_le_exp [IsProbabilityMeasure P] {Z : Ω → ℝ}
-    (hZ : AEMeasurable Z P) (h0 : P[Z] = 0) (h1 : P[Z ^ 2] = 1) {σ : ℝ} (hσ : 0 < σ) :
-    ∃ δ, 0 < δ ∧ δ < π ∧ ∀ v, |v| ≤ δ →
-      ‖charFun (P.map Z) (σ * v)‖ ≤ Real.exp (-(σ ^ 2 / 4) * v ^ 2) := by
-  obtain ⟨ε, hε, hball⟩ :=
-    Metric.eventually_nhds_iff.1 (eventually_norm_charFun_le_exp_neg_sq_div_four hZ h0 h1)
-  refine ⟨min (ε / (2 * σ)) (π / 2), by positivity,
-    (min_le_right _ _).trans_lt (by linarith [pi_pos]),
-    fun v hv ↦ ?_⟩
-  have hσv : dist (σ * v) 0 < ε := by
-    rw [Real.dist_0_eq_abs, abs_mul, abs_of_pos hσ]
-    calc σ * |v| ≤ σ * (ε / (2 * σ)) := by gcongr; exact hv.trans (min_le_left _ _)
-      _ < ε := by field_simp; linarith
-  refine (hball hσv).trans_eq ?_
-  ring_nf
-
 /-- **Gnedenko's local limit theorem for integer laws with a finite variance.** Let `X 0, X 1, …`
 be independent, identically distributed and integer valued, with the law of `X 0` of maximal span
 one and `X 0` square integrable, of mean `m` and variance `σ²`. Then, uniformly in `k : ℤ`,
@@ -251,7 +233,6 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   have hV := hspan.variance_pos hX
   set V := Var[fun ω ↦ (X 0 ω : ℝ); P]
   set m := P[fun ω ↦ (X 0 ω : ℝ)]
-  have hσ : 0 < √V := Real.sqrt_pos.2 hV
   have hY : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
     (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
   -- `Z = (X 0 - m) / σ` is standardized, with characteristic function `ψ`, and `χ(t) = ψ(σ t)`.
@@ -274,7 +255,11 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   have hv : V.toNNReal ≠ 0 := by simpa using hV
   have hlim (u : ℝ) := tendsto_charFun_mul_div_sqrt_pow hZ hZ0 hZ1 (σ := √V) u
   rw [Real.sq_sqrt hV.le] at hlim
-  obtain ⟨δ, hδ, hδπ, hsmall⟩ := exists_norm_charFun_mul_le_exp hZ hZ0 hZ1 hσ
+  obtain ⟨δ₀, hδ₀, hsmall₀⟩ := exists_norm_charFun_mul_le_exp hZ hZ0 hZ1 √V
+  obtain ⟨δ, hδ, hδπ, hδδ₀⟩ : ∃ δ, 0 < δ ∧ δ < π ∧ δ ≤ δ₀ :=
+    ⟨min δ₀ (π / 2), by positivity, (min_le_right _ _).trans_lt (by linarith [pi_pos]),
+      min_le_left _ _⟩
+  have hsmall (v : ℝ) (hv : |v| ≤ δ) := hsmall₀ v (hv.trans hδδ₀)
   -- Away from the origin, `|χ| = |φ|` is bounded away from one by the span condition.
   obtain ⟨η, hη, hfar⟩ := hspan.exists_lt_one_forall_norm_charFun_le_of_le_abs hδ
   have hfar' (v : ℝ) (h₁ : δ ≤ |v|) (h₂ : |v| ≤ π) : ‖χ v‖ ≤ max η 0 := by

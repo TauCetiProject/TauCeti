@@ -23,6 +23,8 @@ the frequencies between a fixed bound and a small multiple of `√n`.
 
 * `MeasureTheory.eventually_norm_charFun_le_exp_neg_sq_div_four`: for `X` with `P[X] = 0` and
   `P[X ^ 2] = 1`, eventually near `0`, `‖φ(t)‖ ≤ exp (-(t² / 4))`.
+* `MeasureTheory.exists_norm_charFun_mul_le_exp`: the same bound for the rescaled function
+  `t ↦ φ(σ t)`, on an explicit window: `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` for `|t| ≤ δ`.
 
 ## References
 
@@ -57,5 +59,21 @@ theorem eventually_norm_charFun_le_exp_neg_sq_div_four (hX : AEMeasurable X P) (
         norm_le_norm_add_norm_sub' _ _
     _ ≤ -(t ^ 2 / 4) + 1 := by linarith
     _ ≤ Real.exp (-(t ^ 2 / 4)) := Real.add_one_le_exp _
+
+/-- For a real random variable with mean `0` and second moment `1` and any `σ : ℝ`, the rescaled
+characteristic function `t ↦ φ(σ t)` satisfies `‖φ(σ t)‖ ≤ exp (-(σ² / 4) t²)` on a window
+`|t| ≤ δ` around the origin. -/
+theorem exists_norm_charFun_mul_le_exp (hX : AEMeasurable X P) (h0 : P[X] = 0)
+    (h1 : P[X ^ 2] = 1) (σ : ℝ) :
+    ∃ δ, 0 < δ ∧ ∀ t, |t| ≤ δ →
+      ‖charFun (P.map X) (σ * t)‖ ≤ Real.exp (-(σ ^ 2 / 4) * t ^ 2) := by
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.eventually_nhds_iff.1 (eventually_norm_charFun_le_exp_neg_sq_div_four hX h0 h1)
+  refine ⟨ε / (2 * (|σ| + 1)), by positivity, fun t ht ↦ (hball ?_).trans_eq (by ring_nf)⟩
+  rw [Real.dist_0_eq_abs, abs_mul]
+  calc |σ| * |t| ≤ (|σ| + 1) * (ε / (2 * (|σ| + 1))) := by
+        gcongr
+        linarith
+    _ < ε := by field_simp; linarith
 
 end MeasureTheory
