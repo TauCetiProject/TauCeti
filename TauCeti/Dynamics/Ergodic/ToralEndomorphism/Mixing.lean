@@ -11,7 +11,9 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.Equicontinuity
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
+import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -19,13 +21,15 @@ import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 Let `T = toralEndomorphism A` be ergodic for the Haar probability on `UnitAddTorus ι`. By the
 Fourier criterion (`TauCeti.ergodic_toralEndomorphism_iff`) every nonzero frequency `m` has an
-infinite orbit under the injective frequency map `F : n ↦ Aᵀ *ᵥ n`, so the frequencies `F^[k] m`
-are pairwise distinct and leave every finite set (`TauCeti.tendsto_iterate_cofinite_of_infinite`).
+infinite orbit under the frequency map `F : n ↦ Aᵀ *ᵥ n`, that is, it is not preperiodic, so the
+frequencies `F^[k] m` leave every finite set
+(`Function.tendsto_iterate_cofinite_of_not_isPreperiodicPt`).
 
 The Koopman operator of `T^[k]` sends the monomial `mFourier m` to `mFourier (F^[k] m)`
 (`TauCeti.mFourier_iterate_toralEndomorphism`). For `f ∈ L²` the inner products
-`⟪f, mFourier (F^[k] m)⟫` are conjugates of Fourier coefficients of `f`, which tend to `0` along
-the cofinite filter by Parseval's identity, so `⟪f, U^k mFourier m⟫ → ⟪f, 1⟫ ⟪1, mFourier m⟫` for
+`⟪f, mFourier (F^[k] m)⟫` are conjugates of the coefficients of `f` along the orthonormal
+monomials, which tend to `0` along the cofinite filter by Bessel's inequality
+(`Orthonormal.tendsto_inner_cofinite`), so `⟪f, U^k mFourier m⟫ → ⟪f, 1⟫ ⟪1, mFourier m⟫` for
 every `m`. Both sides are linear in the second argument, and the correlations `g ↦ ⟪f, U^k g⟫` are
 `‖f‖`-Lipschitz for all `k`, hence equicontinuous, so the convergence passes from the span of the
 monomials to its closure, all of `L²`
@@ -43,9 +47,12 @@ sets give strong mixing (`TauCeti.mixingAlong_toralEndomorphism`,
 ## References
 
 * P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
-  1982, Chapter 1, §1.5 (ergodicity of endomorphisms of compact abelian groups and of tori).
+  1982, Chapter 1, §1.7 (mixing: an ergodic endomorphism of a compact abelian group is strongly
+  mixing). We follow its argument: the Fourier coefficients along an infinite frequency orbit
+  leave every finite set, and the convergence passes from the characters to all of `L²`.
 * M. Einsiedler and T. Ward, *Ergodic Theory with a view towards Number Theory*, Graduate Texts in
-  Mathematics 259, Springer, 2011, Chapter 2.
+  Mathematics 259, Springer, 2011, Chapter 2, §2.7 (strong mixing, and its verification on a
+  dense set of functions).
 -/
 
 public section
@@ -54,27 +61,6 @@ open MeasureTheory Matrix Set Filter Topology UnitAddTorus
 open scoped InnerProductSpace ComplexConjugate
 
 namespace TauCeti
-
-/-- The orbit of a point with infinite orbit under an injective map leaves every finite set: its
-points are pairwise distinct. -/
-theorem tendsto_iterate_cofinite_of_infinite {α : Type*} {F : α → α}
-    (hF : Function.Injective F) {x : α} (h : (range fun k : ℕ ↦ F^[k] x).Infinite) :
-    Tendsto (fun k : ℕ ↦ F^[k] x) atTop cofinite := by
-  rw [← Nat.cofinite_eq_atTop]
-  refine Function.Injective.tendsto_cofinite ?_
-  have key : ∀ i j : ℕ, i < j → F^[i] x ≠ F^[j] x := by
-    intro i j hij heq
-    have hfix : F^[j - i] x = x := hF.iterate i (by
-      rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hij.le, heq])
-    have hper : Function.IsPeriodicPt F (j - i) x := hfix
-    refine h (((finite_Iio (j - i)).image fun k ↦ F^[k] x).subset ?_)
-    rintro _ ⟨k, rfl⟩
-    exact ⟨k % (j - i), Nat.mod_lt k (Nat.sub_pos_of_lt hij), hper.iterate_mod_apply k⟩
-  intro i j heq
-  by_contra hne
-  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · exact key i j hlt heq
-  · exact key j i hlt heq.symm
 
 variable {ι : Type*} [Fintype ι] {A : Matrix ι ι ℤ}
 
@@ -106,7 +92,7 @@ theorem compMeasurePreserving_iterate_mFourierLp
 /-- **Correlations with a monomial.** If the toral endomorphism `T` of `A` preserves the product
 of the Haar probabilities on the circle factors and every nonzero frequency has an infinite orbit
 under `n ↦ Aᵀ *ᵥ n`, then `⟪f, mFourier m ∘ T^[k]⟫ → ⟪f, 1⟫ ⟪1, mFourier m⟫` for `f ∈ L²`: for
-`m ≠ 0` the left side is the conjugate of the Fourier coefficient of `f` at the frequencies
+`m ≠ 0` the left side is the coefficient of `f` along the monomials at the frequencies
 `(Aᵀ *ᵥ ·)^[k] m`, which leave every finite set. -/
 theorem tendsto_inner_compMeasurePreserving_iterate_mFourierLp
     (hT : MeasurePreserving (toralEndomorphism A) (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle)
@@ -116,10 +102,7 @@ theorem tendsto_inner_compMeasurePreserving_iterate_mFourierLp
     Tendsto (fun k : ℕ ↦ ⟪f, Lp.compMeasurePreserving _ (hT.iterate k) (mFourierLp 2 m)⟫_ℂ)
       atTop (𝓝 (⟪f, mFourierLp 2 0⟫_ℂ * ⟪mFourierLp 2 0, mFourierLp 2 m⟫_ℂ)) := by
   classical
-  have hfe (j : ι → ℤ) : ⟪f, mFourierLp 2 j⟫_ℂ = conj (mFourierCoeff f j) := by
-    rw [← inner_conj_symm, ← mFourierBasis_repr, mFourierBasis.repr_apply_apply,
-      coe_mFourierBasis]
-  simp only [compMeasurePreserving_iterate_mFourierLp hT, hfe]
+  simp only [compMeasurePreserving_iterate_mFourierLp hT]
   have hon := orthonormal_iff_ite.1 (orthonormal_mFourier (d := ι))
   by_cases hm : m = 0
   · subst hm
@@ -127,20 +110,14 @@ theorem tendsto_inner_compMeasurePreserving_iterate_mFourierLp
       Function.iterate_fixed (mulVec_zero _) k
     simp only [h0, hon, ite_true, mul_one]
     exact tendsto_const_nhds
-  have hA : A.det ≠ 0 := by
-    simpa using det_ne_zero_of_forall_infinite_orbit horb
-  have hinj : Function.Injective (Aᵀ *ᵥ · : (ι → ℤ) → ι → ℤ) :=
-    mulVec_injective_of_det_ne_zero (by rwa [det_transpose])
-  -- Fourier coefficients of `f` tend to zero
-  have hcoeff : Tendsto (fun j ↦ mFourierCoeff f j) cofinite (𝓝 0) := by
-    have hs := (hasSum_sq_mFourierCoeff f).summable.tendsto_cofinite_zero
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have := ((Real.continuous_sqrt.tendsto 0).comp hs)
-    simpa [Function.comp_def, Real.sqrt_sq (norm_nonneg _)] using this
+  -- the coefficients of `f` along the orthonormal monomials tend to zero
+  have hcoeff : Tendsto (fun j ↦ ⟪f, mFourierLp 2 j⟫_ℂ) cofinite (𝓝 0) := by
+    simpa only [Function.comp_def, inner_conj_symm, map_zero] using
+      (Complex.continuous_conj.tendsto 0).comp (orthonormal_mFourier.tendsto_inner_cofinite f)
+  have hwand : ¬Function.IsPreperiodicPt (Aᵀ *ᵥ ·) m := fun hp ↦
+    horb m hm (Function.forwardOrbit_def _ m ▸ hp.finite_forwardOrbit)
   simp only [hon, Ne.symm hm, ite_false, mul_zero]
-  rw [← map_zero (starRingEnd ℂ)]
-  exact (Complex.continuous_conj.tendsto 0).comp
-    (hcoeff.comp (tendsto_iterate_cofinite_of_infinite hinj (horb m hm)))
+  exact hcoeff.comp (Function.tendsto_iterate_cofinite_of_not_isPreperiodicPt hwand)
 
 /-- **Correlations of an ergodic toral endomorphism.** If the toral endomorphism `T` of `A`
 preserves the product `ν` of the Haar probabilities on the circle factors and every nonzero
@@ -159,7 +136,9 @@ theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism
   set U : ℕ → Lp ℂ 2 (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) →ₗᵢ[ℂ]
       Lp ℂ 2 (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) :=
     fun k ↦ Lp.compMeasurePreservingₗᵢ ℂ _ (hT.iterate k)
-  have hU (k : ℕ) (g) : Lp.compMeasurePreserving _ (hT.iterate k) g = U k g := rfl
+  have hU (k : ℕ) (g) : Lp.compMeasurePreserving _ (hT.iterate k) g = U k g :=
+    Subtype.ext <| (Lp.compMeasurePreserving_val g _).trans
+      (Lp.compMeasurePreservingₗᵢ_apply_coe ..).symm
   simp only [hU]
   set e0 := mFourierLp (d := ι) 2 0
   set Φ : ℕ → Lp ℂ 2 (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) → ℂ := fun k g ↦ ⟪f, U k g⟫_ℂ
@@ -169,7 +148,7 @@ theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism
   have hLip (k : ℕ) : LipschitzWith ‖f‖₊ (Φ k) := by
     refine LipschitzWith.of_dist_le_mul fun g g' ↦ ?_
     simp only [Φ, dist_eq_norm, ← inner_sub_right, ← map_sub]
-    exact (norm_inner_le_norm _ _).trans_eq (by rw [LinearIsometry.norm_map]; rfl)
+    exact (norm_inner_le_norm _ _).trans_eq (by rw [LinearIsometry.norm_map, coe_nnNorm])
   have hEq : Equicontinuous Φ :=
     (LipschitzWith.uniformEquicontinuous Φ _ hLip).equicontinuous
   have hφ : Continuous φ := continuous_const.mul (continuous_const.inner continuous_id)
@@ -209,14 +188,8 @@ theorem mixingAlong_toralEndomorphism (h : Ergodic (toralEndomorphism A) volume)
     (indicatorConstLp 2 ht (measure_ne_top _ t) (1 : ℂ))
   have hone : mFourierLp (d := ι) 2 0 =
       indicatorConstLp (μ := Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) 2 MeasurableSet.univ
-      (measure_ne_top _ _) (1 : ℂ) := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_mFourierLp (d := ι) 2 0,
-      indicatorConstLp_coeFn (p := 2) (hs := MeasurableSet.univ)
-        (hμs := measure_ne_top (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) univ)
-        (c := (1 : ℂ))] with x h₁ h₂
-    rw [h₁, h₂, mFourier_zero]
-    simp
+        (measure_ne_top _ _) (1 : ℂ) :=
+    UnitAddTorus.mFourierLp_zero 2
   simp only [Lp.indicatorConstLp_compMeasurePreserving, hone,
     L2.inner_indicatorConstLp_indicatorConstLp, inter_univ, univ_inter] at key
   have := (Complex.continuous_re.tendsto _).comp key
