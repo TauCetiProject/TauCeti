@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.Basic
+import TauCeti.Analysis.Calculus.JointImplicitFunction
 
 /-!
 # The `c`-exponential, `c`-segments and `c`-convex sets
@@ -32,7 +33,11 @@ The *nondegeneracy condition* asks that the mixed derivative `D²ₓᵧ c (x, y)
 `y ↦ Dₓ c (x, y)`, be invertible; in finite dimensions with `dim E = dim Y` it says
 `det D²ₓᵧ c (x, y) ≠ 0`. By the inverse function theorem, if `Y` is a Banach space, the cost is
 twisted on `V`, and it is nondegenerate at an interior point `y` of `V`, then the `c`-exponential
-is strictly differentiable at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`.
+is strictly differentiable at the momentum of `y`, with derivative `-(D²ₓᵧ c (x, y))⁻¹`. If the
+source space is a Banach space too, the cost is `C^(n + 1)` at `(x, y)` and it is twisted on `V` at
+every source point near `x`, the inverse function theorem applied to
+`(x', y') ↦ (x', -Dₓ c (x', y'))` shows that `(x', p) ↦ cExp c V x' p` is `C^n` at
+`(x, -Dₓ c (x, y))`, and that it inverts the momentum map nearby.
 
 The *`c`-segment* from `y₀` to `y₁` seen from `x` is the curve
 `t ↦ cExp c V x ((1 - t) • p₀ + t • p₁)` whose momenta interpolate linearly between the momenta
@@ -56,6 +61,9 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
   inverse of the momentum map on its image, and, for a twisted cost, a left inverse on `V`;
 * `TauCeti.hasStrictFDerivAt_cExp` — the derivative of the `c`-exponential of a twisted
   nondegenerate cost is minus the inverse of the mixed derivative;
+* `TauCeti.contDiffAt_cExp` and `TauCeti.eventually_cExp_mem_and_neg_fderiv_cExp` — the
+  `c`-exponential of a `C^(n + 1)` twisted nondegenerate cost is `C^n` jointly in the source point
+  and the momentum, and inverts the momentum map nearby;
 * `TauCeti.eq_cExp_of_mem_contactSet` — a contact partner `y ∈ V` of `x` is
   `cExp c V x (-D φ (x))`;
 * `TauCeti.IsDualCertificate.ae_eq_cExp` — a certified plan of a twisted cost is concentrated on
@@ -281,6 +289,67 @@ theorem hasStrictFDerivAt_cExp (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c 
     hL.neg.congr_fderiv (by ext; simp)
   exact (hneg.to_local_left_inverse (eventually_of_mem hV fun y' hy' ↦
     cExp_neg_fderiv htw hy')).congr_fderiv (by ext; simp)
+
+/-- Near the momentum of an interior point `y` of `V`, the `c`-exponential, as a function of both
+the source point and the momentum, agrees with a `C^n` joint local inverse of the momentum map. -/
+private theorem exists_eventuallyEq_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
+    (hc : ContDiffAt ℝ (n + 1) c (x, y))
+    (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V) (hV : V ∈ 𝓝 y) :
+    ∃ ψ : E × StrongDual ℝ E → F,
+      (fun z ↦ cExp c V z.1 z.2) =ᶠ[𝓝 (x, -fderiv ℝ (fun x' ↦ c (x', y)) x)] ψ ∧
+      ContDiffAt ℝ n ψ (x, -fderiv ℝ (fun x' ↦ c (x', y)) x) ∧
+      ∀ᶠ z in 𝓝 (x, -fderiv ℝ (fun x' ↦ c (x', y)) x),
+        -fderiv ℝ (fun x' ↦ c (x', ψ z)) z.1 = z.2 := by
+  set f : E × F → StrongDual ℝ E := fun z ↦ -fderiv ℝ (fun x' ↦ c (x', z.2)) z.1
+  have hf : ContDiffAt ℝ n f (x, y) :=
+    (ContDiffAt.fderiv (f := fun (z : E × F) (x' : E) ↦ c (x', z.2))
+      (hc.comp ((x, y), x) (contDiffAt_snd.prodMk (contDiffAt_snd.comp _ contDiffAt_fst)))
+      contDiffAt_fst le_rfl).neg
+  have dfu := hf.hasStrictFDerivAt (hf.differentiableAt hn).hasFDerivAt hn
+  -- The partial derivative of `f` in `y` is minus the mixed derivative, hence invertible.
+  have if₂u : (fderiv ℝ f (x, y) ∘L .inr ℝ E F).IsInvertible := by
+    rw [← ((hf.differentiableAt hn).hasFDerivAt.comp y (hasFDerivAt_prodMk_right x y)).fderiv]
+    obtain ⟨M, hM⟩ := hnd
+    refine ⟨M.trans (ContinuousLinearEquiv.neg ℝ), ?_⟩
+    ext v
+    simp [f, Function.comp_def, ← hM]
+  have hφ : ∀ᶠ z in 𝓝 (x, y), cExp c V z.1 (f z) = z.2 := by
+    filter_upwards [(continuous_fst.tendsto (x, y)).eventually htw,
+      (continuous_snd.tendsto (x, y)).eventually hV] with z hz hzV
+    exact cExp_neg_fderiv hz hzV
+  exact ⟨_, dfu.eventuallyEq_jointImplicitFunctionOfProdDomain if₂u hφ,
+    dfu.contDiffAt_jointImplicitFunctionOfProdDomain if₂u hf,
+    dfu.eventually_apply_jointImplicitFunctionOfProdDomain if₂u⟩
+
+/-- **Joint smoothness of the `c`-exponential.** Let `E` and `F` be Banach spaces, let the cost be
+twisted on `V` at every source point near `x`, and let `y` be an interior point of `V`. If the cost
+is `C^(n + 1)` (`n ≠ 0`) at `(x, y)` and nondegenerate there, then `(x', p) ↦ cExp c V x' p` is
+`C^n` at `(x, -Dₓ c (x, y))`. This is the inverse function theorem applied to
+`(x', y') ↦ (x', -Dₓ c (x', y'))`, whose derivative is invertible by nondegeneracy. -/
+theorem contDiffAt_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
+    (hc : ContDiffAt ℝ (n + 1) c (x, y))
+    (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V) (hV : V ∈ 𝓝 y) :
+    ContDiffAt ℝ n (fun z : E × StrongDual ℝ E ↦ cExp c V z.1 z.2)
+      (x, -fderiv ℝ (fun x' ↦ c (x', y)) x) :=
+  let ⟨_, hψ, hψc, _⟩ := exists_eventuallyEq_cExp hn hc hnd htw hV
+  hψc.congr_of_eventuallyEq hψ
+
+/-- Under the hypotheses of `TauCeti.contDiffAt_cExp`, every pair `(x', p)` near
+`(x, -Dₓ c (x, y))` has a `c`-exponential in `V` whose momentum at `x'` is `p`. -/
+theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
+    (hc : ContDiffAt ℝ (n + 1) c (x, y))
+    (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V) (hV : V ∈ 𝓝 y) :
+    ∀ᶠ z in 𝓝 (x, -fderiv ℝ (fun x' ↦ c (x', y)) x), cExp c V z.1 z.2 ∈ V ∧
+      -fderiv ℝ (fun x' ↦ c (x', cExp c V z.1 z.2)) z.1 = z.2 := by
+  obtain ⟨ψ, hψ, -, hψf⟩ := exists_eventuallyEq_cExp hn hc hnd htw hV
+  have hy : cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x) = y :=
+    cExp_neg_fderiv htw.self_of_nhds (mem_of_mem_nhds hV)
+  have hmem := (contDiffAt_cExp hn hc hnd htw hV).continuousAt.eventually_mem (hy.symm ▸ hV)
+  filter_upwards [hψ, hψf, hmem] with z hz hzf hzV
+  exact ⟨hzV, by rw [hz]; exact hzf⟩
 
 end Nondegenerate
 
