@@ -69,9 +69,9 @@ fails for `Spec k[t, ε] ⧸ (ε²)`; the projection
   irreducible scheme is an `∅`-alteration.
 * `AlgebraicGeometry.Scheme.Hom.isPAlteration_empty_iff_isModification`: from an integral scheme
   to a reduced scheme, the `∅`-alterations are exactly the modifications.
-* `AlgebraicGeometry.Scheme.Hom.isPAlteration_of_isClosedImmersion`: a surjective closed immersion
-  is a `P`-alteration for every `P`; in particular so is the inclusion `X_red ⟶ X` of the reduction
-  (`AlgebraicGeometry.Scheme.isPAlteration_nilradical_subschemeι`).
+* `AlgebraicGeometry.Scheme.Hom.isPAlteration_of_isThickening`: a thickening (a surjective closed
+  immersion) is a `P`-alteration for every `P`; in particular so is the inclusion `X_red ⟶ X` of
+  the reduction (`AlgebraicGeometry.Scheme.isPAlteration_nilradical_subschemeι`).
 
 ## References
 
@@ -206,8 +206,7 @@ theorem isModification_of_isPAlteration_empty [IsIntegral X] [IsReduced Y] {f : 
       hf.isFiniteOverGenericPoints
   have hηU : genericPoint Y ∈ U := hU (by simp [genericPoints_eq_singleton])
   have : Nonempty U := ⟨⟨_, hηU⟩⟩
-  have : Nonempty (f ⁻¹ᵁ U) :=
-    ⟨⟨genericPoint X, by simpa [f.genericPoint_eq_of_isDominant] using hηU⟩⟩
+  have : Nonempty (f ⁻¹ᵁ U) := ⟨⟨_, f.genericPoint_mem_preimage_iff.mpr hηU⟩⟩
   have : IsDominant (f ∣_ U) :=
     (isDominant_morphismRestrict_iff f (U.isOpen.dense ⟨_, hηU⟩)).mpr inferInstance
   -- Over `U`, degree one at the generic point makes `f` birational.
@@ -232,22 +231,19 @@ theorem isPAlteration_empty_iff_isModification [IsIntegral X] [IsReduced Y] (f :
     f.IsPAlteration ∅ ↔ TauCeti.AlgebraicGeometry.IsModification f :=
   ⟨isModification_of_isPAlteration_empty, fun _ ↦ f.isPAlteration_empty_of_isModification⟩
 
-/-- A surjective closed immersion is a `P`-alteration for every `P`: it is finite and a
-homeomorphism, and its residue field maps are isomorphisms. -/
-theorem isPAlteration_of_isClosedImmersion (f : X ⟶ Y) [IsClosedImmersion f] [Surjective f]
-    (P : Set ℕ) : f.IsPAlteration P :=
-  ⟨isNoetherianAlteration_of_isFinite f (f.isMaximallyDominating_of_generalizingMap
-      (f.isClosedEmbedding.isEmbedding.isOpenEmbedding_of_surjective f.surjective).generalizingMap),
+/-- A thickening, that is a surjective closed immersion, is a `P`-alteration for every `P`: it is
+finite and a homeomorphism, and its residue field maps are isomorphisms. -/
+theorem isPAlteration_of_isThickening (f : X ⟶ Y) [TauCeti.AlgebraicGeometry.IsThickening f]
+    (P : Set ℕ) :
+    f.IsPAlteration P :=
+  ⟨isNoetherianAlteration_of_isFinite f f.isMaximallyDominating_of_isThickening,
     fun x _ ↦ by simp⟩
 
 /-- The inclusion `X_red ⟶ X` of the reduced closed subscheme, cut out by the nilradical, is a
 `P`-alteration for every `P`, in particular an `∅`-alteration. -/
 theorem _root_.AlgebraicGeometry.Scheme.isPAlteration_nilradical_subschemeι (X : Scheme.{u})
     (P : Set ℕ) : X.nilradical.subschemeι.IsPAlteration P :=
-  have : Surjective X.nilradical.subschemeι := ⟨by
-    rw [← Set.range_eq_univ, IdealSheafData.range_subschemeι, support_nilradical,
-      TopologicalSpace.Closeds.coe_top]⟩
-  isPAlteration_of_isClosedImmersion _ P
+  isPAlteration_of_isThickening _ P
 
 /-! ### Separable alterations -/
 

@@ -87,14 +87,12 @@ theorem exists_isIso_morphismRestrict_of_isFinite [IsIntegral X] [IsIntegral Y] 
     (Set.mem_univ (genericPoint Y)) isOpen_univ
   replace hV : IsAffineOpen V := hV
   have : Nonempty V := ⟨⟨_, hηV⟩⟩
-  have : Nonempty (f ⁻¹ᵁ V) :=
-    ⟨⟨genericPoint X, by simpa [f.genericPoint_eq_of_isDominant] using hηV⟩⟩
+  have : Nonempty (f ⁻¹ᵁ V) := ⟨⟨_, f.genericPoint_mem_preimage_iff.mpr hηV⟩⟩
   have hV' : IsAffineOpen (f ⁻¹ᵁ V) := hV.preimage f
   obtain ⟨s, hs0, hs⟩ := f.exists_ne_zero_forall_mul_mem_range hV
   refine ⟨Y.basicOpen s, ?_, ?_⟩
-  · rw [← Set.ne_empty_iff_nonempty, Ne, ← TopologicalSpace.Opens.coe_bot, SetLike.coe_set_eq,
-      basicOpen_eq_bot_iff]
-    exact hs0
+  · exact (TopologicalSpace.Opens.not_nonempty_iff_eq_bot _).not_right.mpr
+      ((basicOpen_eq_bot_iff s).not.mpr hs0)
   have := IsSchemeTheoreticallyDominant.of_isDominant f
   rw [isIso_morphismRestrict_iff_isIso_app f (hV.basicOpen s), ConcreteCategory.isIso_iff_bijective]
   refine ⟨f.app_injective _, ?_⟩
