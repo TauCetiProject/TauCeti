@@ -95,7 +95,6 @@ variable {R S}
 
 /-- In any localization `L` of `S` at a prime `q`, `locallyConstantAlgHom R S x` maps to
 `algebraMap R L (x q)`. -/
-@[simp]
 theorem algebraMap_atPrime_locallyConstantAlgHom (x : LocallyConstant (PrimeSpectrum S) R)
     (q : PrimeSpectrum S) {L : Type*} [CommRing L] [Algebra S L] [Algebra R L]
     [IsScalarTower R S L] [IsLocalization.AtPrime L q.asIdeal] :
