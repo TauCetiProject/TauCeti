@@ -35,7 +35,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
-  `|C(h)| ≤ C(0)`, and `C` is positive definite.
+  `|C(h)| ≤ C(0)`, and `C` is positive definite, over any measure
+  (`TauCeti.IsSecondOrderStationary.posSemidef_covariance`).
 * `TauCeti.exists_isGaussianProcess_stationaryCov`: every real positive-definite function is the
   stationary covariance of a centred Gaussian field.
 
@@ -193,28 +194,75 @@ theorem stationaryCov_neg (hZ : IsSecondOrderStationary Z P) (h : G) :
     stationaryCov Z P (-h) = stationaryCov Z P h := by
   rw [← zero_sub, ← hZ.covariance_eq, covariance_comm, stationaryCov_def]
 
-/-- Over a finite measure, the stationary covariance of a second-order stationary field is
-positive definite. -/
-theorem isPositiveDefiniteSub_stationaryCov [IsFiniteMeasure P]
-    (hZ : IsSecondOrderStationary Z P) :
+/-- The covariance matrix of a second-order stationary field is positive semidefinite, over any
+measure. Over an infinite measure the covariances are the `L²` inner products when the common
+mean is `0`, and they all vanish otherwise (the integrand tends to the square of the mean
+outside a set of finite measure, so it is not integrable). -/
+theorem posSemidef_covariance (hZ : IsSecondOrderStationary Z P) :
+    (Matrix.of fun s t ↦ cov[Z s, Z t; P]).PosSemidef := by
+  by_cases hP : IsFiniteMeasure P
+  · exact hZ.isSecondOrderField.posSemidef_covariance
+  have hP' : P Set.univ = ⊤ := by simpa [isFiniteMeasure_iff, lt_top_iff_ne_top] using hP
+  have hL := hZ.isSecondOrderField.memLp
+  set m := P[Z 0]
+  have hmean (s : G) : P[Z s] = m := hZ.integral_eq s 0
+  by_cases hm : m = 0
+  · have hgram : (Matrix.of fun s t ↦ cov[Z s, Z t; P]) =
+        Matrix.gram ℝ fun s ↦ (hL s).toLp (Z s) := by
+      ext s t
+      rw [Matrix.gram_apply, L2.inner_def, Matrix.of_apply, covariance, hmean, hmean, hm]
+      refine integral_congr_ae ?_
+      filter_upwards [(hL s).coeFn_toLp, (hL t).coeFn_toLp] with ω hs ht
+      simp [hs, ht, mul_comm]
+    rw [hgram]
+    exact Matrix.posSemidef_gram ℝ _
+  -- Otherwise every covariance integrand is at least `m² / 4` outside a set of finite measure.
+  have hzero (s t : G) : cov[Z s, Z t; P] = 0 := by
+    rw [covariance, hmean, hmean]
+    refine integral_undef fun hint ↦ ?_
+    have hε : (‖m‖₊ / 2 : NNReal) ≠ 0 := by simpa using hm
+    have h1 := (memLp_one_iff_integrable.2 hint).meas_ge_lt_top' one_ne_zero ENNReal.one_ne_top
+      (ε := ((‖m‖₊ / 2) * (‖m‖₊ / 2) : NNReal)) (by simpa using hε)
+    have h2 := (hL s).meas_ge_lt_top two_ne_zero ENNReal.ofNat_ne_top hε
+    have h3 := (hL t).meas_ge_lt_top two_ne_zero ENNReal.ofNat_ne_top hε
+    have key := ((measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)).trans_lt
+      (ENNReal.add_lt_top.2 ⟨ENNReal.add_lt_top.2 ⟨h1, h2⟩, h3⟩)
+    refine key.ne (eq_top_mono (measure_mono fun ω _ ↦ ?_) hP')
+    by_contra hω
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le, ENNReal.coe_lt_coe,
+      ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_mul, NNReal.coe_div, Real.norm_eq_abs,
+      abs_mul, NNReal.coe_ofNat] at hω
+    obtain ⟨⟨hg, hs⟩, ht⟩ := hω
+    have a1 : |m| / 2 ≤ |Z s ω - m| := by
+      linarith [abs_sub_abs_le_abs_sub m (Z s ω), abs_sub_comm m (Z s ω)]
+    have a2 : |m| / 2 ≤ |Z t ω - m| := by
+      linarith [abs_sub_abs_le_abs_sub m (Z t ω), abs_sub_comm m (Z t ω)]
+    exact hg.not_ge (mul_le_mul a1 a2 (by positivity) (abs_nonneg _))
+  have h0 : (Matrix.of fun s t ↦ cov[Z s, Z t; P]) = 0 := by
+    ext s t
+    simp [hzero]
+  rw [h0]
+  exact Matrix.PosSemidef.zero
+
+/-- The stationary covariance of a second-order stationary field is positive definite. -/
+theorem isPositiveDefiniteSub_stationaryCov (hZ : IsSecondOrderStationary Z P) :
     IsPositiveDefiniteSub fun h ↦ (stationaryCov Z P h : ℂ) := by
   rw [isPositiveDefiniteSub_iff_posSemidef]
-  have h := hZ.isSecondOrderField.posSemidef_covariance.map_ofReal
+  have h := hZ.posSemidef_covariance.map_ofReal
   have heq : (Matrix.of fun s t ↦ cov[Z s, Z t; P]).map ((↑) : ℝ → ℂ) =
       fun a b ↦ (stationaryCov Z P (a - b) : ℂ) := by
     ext a b
     simp [hZ.covariance_eq]
   rwa [heq] at h
 
-/-- Over a finite measure, the stationary covariance is bounded by its value at the origin:
-`|C(h)| ≤ C(0)`. -/
-theorem abs_stationaryCov_le [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (h : G) :
+/-- The stationary covariance is bounded by its value at the origin: `|C(h)| ≤ C(0)`. -/
+theorem abs_stationaryCov_le (hZ : IsSecondOrderStationary Z P) (h : G) :
     |stationaryCov Z P h| ≤ stationaryCov Z P 0 := by
   simpa using hZ.isPositiveDefiniteSub_stationaryCov.norm_apply_le_map_zero_re h
 
-/-- **Elementary properties of a stationary covariance**: over a finite measure, `C(0) ≥ 0`,
-`C(-h) = C(h)`, `|C(h)| ≤ C(0)`, and `C` is positive definite. Gaetan–Guyon, Proposition 1.1. -/
-theorem stationaryCov_properties [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) :
+/-- **Elementary properties of a stationary covariance**: `C(0) ≥ 0`, `C(-h) = C(h)`,
+`|C(h)| ≤ C(0)`, and `C` is positive definite. Gaetan–Guyon, Proposition 1.1. -/
+theorem stationaryCov_properties (hZ : IsSecondOrderStationary Z P) :
     0 ≤ stationaryCov Z P 0 ∧ (∀ h, stationaryCov Z P (-h) = stationaryCov Z P h) ∧
       (∀ h, |stationaryCov Z P h| ≤ stationaryCov Z P 0) ∧
       IsPositiveDefiniteSub fun h ↦ (stationaryCov Z P h : ℂ) :=
