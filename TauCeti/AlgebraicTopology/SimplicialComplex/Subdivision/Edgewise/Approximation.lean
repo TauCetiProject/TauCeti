@@ -191,23 +191,22 @@ theorem AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewise
   have : Finite (Face K) := hK.to_subtype
   -- Read each closed simplex of `K` in its coordinate space, where the cover pulled back to it has
   -- a Lebesgue number.
-  obtain ⟨g, hg, hginj⟩ : ∃ g : ∀ σ : Finset ι, StandardSimplex σ → (σ → ℝ),
-      (∀ σ, Continuous (g σ)) ∧ ∀ σ, Function.Injective (g σ) :=
-    ⟨fun σ z => ((Finset.standardSimplexHomeomorph σ).trans
-        (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ σ).toHomeomorph z).val,
-      fun σ => continuous_subtypeVal.comp (Homeomorph.continuous _),
-      fun σ => Subtype.val_injective.comp (Homeomorph.injective _)⟩
   have hm (σ : Face K) : ∃ m > 0, ∀ z : StandardSimplex σ.val, ∃ i, ∀ y : StandardSimplex σ.val,
-      dist (g σ y) (g σ z) < m → faceInclusion K σ y ∈ U i :=
-    TauCeti.exists_pos_forall_exists_forall_dist_lt_mem (hg σ) (hginj σ)
+      dist (Finset.standardSimplexCoordinatesHomeomorph σ.val y).val
+        (Finset.standardSimplexCoordinatesHomeomorph σ.val z).val < m →
+          faceInclusion K σ y ∈ U i :=
+    TauCeti.exists_pos_forall_exists_forall_dist_lt_mem
+      (continuous_subtypeVal.comp (Finset.standardSimplexCoordinatesHomeomorph σ.val).continuous)
+      (Subtype.val_injective.comp (Finset.standardSimplexCoordinatesHomeomorph σ.val).injective)
       (W := fun i => faceInclusion K σ ⁻¹' U i)
       (fun i => (hU i).preimage (continuous_faceInclusion K σ))
       fun y _ => by simpa using hcov.ge (Set.mem_univ (faceInclusion K σ y))
   choose m hm hball using hm
   -- The images of the closed simplices of fine edgewise subdivisions of each face are small.
   have hsmall (σ : Face K) :=
-    (hg σ.val).eventually_norm_sub_lt_of_mem_edgewiseSubdivision K.toPreAbstractSimplicialComplex
-      (hm σ)
+    Continuous.eventually_norm_sub_lt_of_mem_edgewiseSubdivision
+      (continuous_subtypeVal.comp (Finset.standardSimplexCoordinatesHomeomorph σ.val).continuous)
+      K.toPreAbstractSimplicialComplex (hm σ)
   filter_upwards [eventually_all.mpr hsmall] with k hk ρ
   -- The simplex `ρ` lies in the face of `K` spanned by the entries of its vertices.
   let σ : Face K := ⟨_, biUnion_image_mem_of_mem_edgewiseSubdivision ρ.property⟩
