@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -582,11 +583,10 @@ private theorem integral_inner_eq_integral_inner_sum_sum [MeasurableSpace M]
     ContMDiffSection.hasCompactSupport_complexInnerSection (.inl (hσc l))
   have hi (f h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
       (hfh : HasCompactSupport f ∨ HasCompactSupport h) :
-      Integrable (fun x ↦ inner ℂ (f x) (h x)) μ := by
-    refine (f.contMDiff.continuous.inner h.contMDiff.continuous).integrable_of_hasCompactSupport ?_
-    rcases hfh with hf | hh
-    · exact hf.mono fun x hx h0 ↦ hx (by simp [h0])
-    · exact hh.mono fun x hx h0 ↦ hx (by simp [h0])
+      Integrable (fun x ↦ inner ℂ (f x) (h x)) μ :=
+    hfh.elim
+      (f.contMDiff.continuous.integrable_inner_of_hasCompactSupport_left h.contMDiff.continuous)
+      (f.contMDiff.continuous.integrable_inner_of_hasCompactSupport_right h.contMDiff.continuous)
   have hint (f h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
       (hfh : HasCompactSupport f ∨ HasCompactSupport h) :
       Integrable (fun x ↦ (inner ℂ (f x) (h x)).re) μ := by
@@ -696,24 +696,12 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
   have : IsContinuousRiemannianBundle W F :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
       (n := ∞)
-  -- A locally finite partition of unity `gᵢ = ρᵢ ∘ eᵢ` in charts, with real values and supports in
-  -- the compact sets `Bᵢ = eᵢ⁻¹ (supp ρᵢ)`, which form a locally finite family.
-  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
-    exists_locallyFinite_finsum_cutoffPullback_eq_one (E := CoordinateSpace n) (M := M)
-  set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
-  have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    IsManifold.chart_mem_maximalAtlas (c i)
-  set g := fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1
-  set B := fun i ↦ (e i).symm '' tsupport (ρ i)
-  have hBc (i : ι) : IsCompact (B i) := (e i).isCompact_symm_image_tsupport (ρ i)
-  have hB : LocallyFinite B := hWf.subset fun i ↦ image_mono (hW i).2.1
-  have hgB (i : ι) : tsupport (g i) ⊆ B i := (e i).tsupport_complexCutoffPullback_subset (he i) _ _
+  -- A locally finite partition of unity `gᵢ` in charts, with real values and supports in the
+  -- compact sets `Bᵢ`, which form a locally finite family.
+  obtain ⟨ι, g, -, B, hBc, hB, hgB, -, -, hgr, hg1⟩ :=
+    exists_locallyFinite_finsum_complex_eq_one (E := CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
-  have hgr (i : ι) (x : M) : starRingEnd ℂ (g i x) = g i x := by
-    simp [g, OpenPartialHomeomorph.complexCutoffPullback_one_apply]
-  have hg1 (x : M) : ∑ᶠ i, g i x = 1 := by
-    rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]
   -- Formal adjoints of the pieces `u ↦ gᵢ P (gⱼ u)`, chosen zero when the piece is, assemble to
   -- `Q`.
   obtain ⟨Q, hprop, hPQ⟩ :=

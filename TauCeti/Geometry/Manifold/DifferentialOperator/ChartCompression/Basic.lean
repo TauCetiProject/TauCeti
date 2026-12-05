@@ -94,6 +94,9 @@ with no continuity assumed) and computes their principal symbols:
   their supports can be chosen with locally finite supports too.
 * `TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source`: the same for
   prescribed charts around every point.
+* `TauCeti.exists_locallyFinite_finsum_complex_eq_one`: a Hausdorff σ-compact manifold has a
+  complex partition of unity with real values, and cutoffs equal to `1` on its supports, all
+  supported in a locally finite family of compact sets.
 * `TauCeti.exists_sum_complexCutoffPullback_eq_one`: on a compact manifold, prescribed charts
   around every point carry finitely many cutoffs whose pullbacks add up to `1`.
 * `TauCeti.exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul`: on a compact manifold,
@@ -1064,6 +1067,42 @@ theorem exists_locallyFinite_finsum_cutoffPullback_eq_one [SigmaCompactSpace M] 
           (ρ i) 1 y = 1 :=
   exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source (chartAt E)
     IsManifold.chart_mem_maximalAtlas (mem_chart_source E)
+
+/-- **Complex partitions of unity with cutoffs, supported in locally finite compact sets.** A
+Hausdorff σ-compact manifold modelled on a finite-dimensional space has smooth complex-valued
+functions `gᵢ` with real values adding up to `1` everywhere, and smooth functions `hᵢ` with
+`gᵢ hᵢ = gᵢ`, such that `gᵢ` and `hᵢ` are supported in compact sets `Bᵢ` forming a locally finite
+family. The `gᵢ` and `hᵢ` are pullbacks of cutoffs in preferred charts
+(`OpenPartialHomeomorph.complexCutoffPullback`), the cutoffs of the `hᵢ` being equal to `1` near
+the supports of those of the `gᵢ`, as in
+`TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one`. -/
+theorem exists_locallyFinite_finsum_complex_eq_one [SigmaCompactSpace M] :
+    ∃ (ι : Type u) (g h : ι → C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯) (B : ι → Set M),
+      (∀ i, IsCompact (B i)) ∧ LocallyFinite B ∧ (∀ i, tsupport (g i) ⊆ B i) ∧
+        (∀ i, tsupport (h i) ⊆ B i) ∧ (∀ i, g i * h i = g i) ∧
+          (∀ i x, starRingEnd ℂ (g i x) = g i x) ∧ ∀ x, ∑ᶠ i, g i x = 1 := by
+  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ := exists_locallyFinite_finsum_cutoffPullback_eq_one (E := E)
+    (M := M)
+  set e := fun i ↦ chartAt E (c i)
+  have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M :=
+    IsManifold.chart_mem_maximalAtlas (c i)
+  -- Cutoffs `χᵢ` equal to `1` near the supports of the `ρᵢ`, supported in the `Wᵢ`.
+  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
+    (hW i).2.1 (hW i).2.2
+  have hhg (i : ι) : (e i).complexCutoffPullback (he i) (ρ i) 1 *
+      (e i).complexCutoffPullback (he i) (χ i) 1 = (e i).complexCutoffPullback (he i) (ρ i) 1 :=
+    (e i).complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset (he i)
+      fun y hy ↦ (hχ i).self_of_nhdsSet y hy
+  refine ⟨ι, fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1,
+    fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1, fun i ↦ (e i).symm '' tsupport (χ i),
+    fun i ↦ (e i).isCompact_symm_image_tsupport (χ i), hWf.subset fun i ↦ image_mono (hχW i),
+    fun i ↦ ?_, fun i ↦ (e i).tsupport_complexCutoffPullback_subset (he i) _ _, hhg,
+    fun i x ↦ by simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply],
+    fun x ↦ by rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]⟩
+  dsimp only
+  rw [← hhg i, ContMDiffMap.coe_mul]
+  exact tsupport_mul_subset_right.trans ((e i).tsupport_complexCutoffPullback_subset (he i) _ _)
 
 /-- **Cutoffs in prescribed charts summing to one on a compact manifold.** If `M` is compact and
 each point `x` lies in the source of a chart `eₓ` of the maximal atlas, there are finitely many

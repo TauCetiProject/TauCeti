@@ -555,34 +555,14 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_
         ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
           IsCompact v.tsupport → ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
   classical
-  -- A locally finite partition of unity `gᵢ = ρᵢ ∘ eᵢ` in charts, and cutoffs `hᵢ = χᵢ ∘ eᵢ` equal
-  -- to `1` near the supports of the `gᵢ`, supported in compact sets `Bᵢ`, `(Bᵢ)` locally finite.
-  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
-    exists_locallyFinite_finsum_cutoffPullback_eq_one (E := CoordinateSpace n) (M := M)
-  set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
-  have he (i : ι) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    IsManifold.chart_mem_maximalAtlas (c i)
-  choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
-    (hW i).2.1 (hW i).2.2
-  set g := fun i ↦ (e i).complexCutoffPullback (he i) (ρ i) 1
-  set h := fun i ↦ (e i).complexCutoffPullback (he i) (χ i) 1
-  set B := fun i ↦ (e i).symm '' tsupport (χ i)
-  have hBc (i : ι) : IsCompact (B i) := (e i).isCompact_symm_image_tsupport (χ i)
-  have hB : LocallyFinite B := hWf.subset fun i ↦ image_mono (hχW i)
-  have hhg (i : ι) : g i * h i = g i :=
-    (e i).complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset (he i)
-      fun y hy ↦ (hχ i).self_of_nhdsSet y hy
-  have hhB (i : ι) : tsupport (h i) ⊆ B i := (e i).tsupport_complexCutoffPullback_subset (he i) _ _
-  have hgB (i : ι) : tsupport (g i) ⊆ B i := by
-    rw [← hhg i, ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_right.trans (hhB i)
+  -- A locally finite partition of unity `gᵢ` in charts, and cutoffs `hᵢ` equal to `1` near the
+  -- supports of the `gᵢ`, supported in compact sets `Bᵢ`, `(Bᵢ)` locally finite.
+  obtain ⟨ι, g, h, B, hBc, hB, hgB, hhB, hhg, -, hg1⟩ :=
+    exists_locallyFinite_finsum_complex_eq_one (E := CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
   have hhc (i : ι) : HasCompactSupport (h i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hhB i)
-  have hg1 (x : M) : ∑ᶠ i, g i x = 1 := by
-    rw [finsum_complexCutoffPullback_one_apply he, hρ x, Complex.ofReal_one]
   -- Transposes of the pieces `u ↦ gᵢ P (gⱼ u)`, chosen zero when the piece is, assemble to `Q`.
   obtain ⟨Q, hprop, hPQ⟩ :=
     exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition
