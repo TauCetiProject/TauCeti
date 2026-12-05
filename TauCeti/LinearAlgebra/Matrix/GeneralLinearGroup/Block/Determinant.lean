@@ -18,11 +18,11 @@ characters of `Kˣ` to `(g, h) ↦ χ (det g) + ψ (det h)`. On diagonal matrice
 are constant on each block. Restricting to the two scalar factors gives
 `(Fintype.card m • χ, Fintype.card n • ψ)`.
 
-Over a division ring of coefficients in which both block sizes are nonzero,
+Over a coefficient semiring in which both block sizes are invertible,
 `blockDetCenterEquiv` identifies the image of the block determinant construction with pairs
 of characters of `Kˣ`, by restriction to the two scalar factors. Its inverse divides each
 parameter by the corresponding block size. In particular this applies to positive block sizes
-and characteristic-zero coefficients. This explains how characters of the Levi centre
+over a characteristic-zero division ring. This explains how characters of the Levi centre
 parametrize the block determinant directions in the diagonal torus.
 
 These are algebraic statements about additive characters; no continuity or local analyticity
@@ -136,13 +136,11 @@ theorem blockDetCharacters_injective [Nonempty m] [Nonempty n] :
 
 end CommRing
 
-section DivisionRing
+section Invertible
 
-variable (K E : Type*) [CommRing K] [DivisionRing E] (m n : Type*)
+variable (K E : Type*) [CommRing K] [Semiring E] (m n : Type*)
   [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-variable (ha : (Fintype.card m : E) ≠ 0) (hb : (Fintype.card n : E) ≠ 0)
-
-include ha hb
+variable [Invertible (Fintype.card m : E)] [Invertible (Fintype.card n : E)]
 
 /-- Restricting a block determinant character to the scalar factors is a linear equivalence.
 The inverse divides the prescribed scalar characters by the respective block sizes. -/
@@ -151,32 +149,32 @@ noncomputable def blockDetCenterEquiv :
       ((Additive Kˣ →+ E) × (Additive Kˣ →+ E)) where
   toFun f := blockScalarRestriction K E m n f
   invFun χ := ⟨blockDetCharacters K E m n
-    ((Fintype.card m : E)⁻¹ • χ.1, (Fintype.card n : E)⁻¹ • χ.2),
+    (⅟(Fintype.card m : E) • χ.1, ⅟(Fintype.card n : E) • χ.2),
     LinearMap.mem_range_self _ _⟩
   left_inv f := by
     obtain ⟨χ, hχ⟩ := f.property
     apply Subtype.ext
     simp only [← hχ, blockScalarRestriction_blockDetCharacters,
-      ← Nat.cast_smul_eq_nsmul E, smul_smul, inv_mul_cancel₀ ha, inv_mul_cancel₀ hb, one_smul]
+      ← Nat.cast_smul_eq_nsmul E, smul_smul, invOf_mul_self, one_smul]
   right_inv χ := by
     simp only [blockScalarRestriction_blockDetCharacters, ← Nat.cast_smul_eq_nsmul E,
-      smul_smul, mul_inv_cancel₀ ha, mul_inv_cancel₀ hb, one_smul]
+      smul_smul, mul_invOf_self, one_smul]
   map_add' f g := map_add _ _ _
   map_smul' c f := map_smul _ _ _
 
 /-- The equivalence is restriction to the two scalar factors. -/
 @[simp] theorem blockDetCenterEquiv_apply
     (f : LinearMap.range (blockDetCharacters K E m n)) :
-    blockDetCenterEquiv K E m n ha hb f = blockScalarRestriction K E m n f :=
+    blockDetCenterEquiv K E m n f = blockScalarRestriction K E m n f :=
   (rfl)
 
 /-- The inverse equivalence is the determinant character with normalized parameters. -/
 @[simp] theorem coe_blockDetCenterEquiv_symm_apply
     (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E)) :
-    ↑((blockDetCenterEquiv K E m n ha hb).symm χ) =
-      blockDetCharacters K E m n ((Fintype.card m : E)⁻¹ • χ.1, (Fintype.card n : E)⁻¹ • χ.2) :=
+    ↑((blockDetCenterEquiv K E m n).symm χ) =
+      blockDetCharacters K E m n (⅟(Fintype.card m : E) • χ.1, ⅟(Fintype.card n : E) • χ.2) :=
   (rfl)
 
-end DivisionRing
+end Invertible
 
 end TauCeti
