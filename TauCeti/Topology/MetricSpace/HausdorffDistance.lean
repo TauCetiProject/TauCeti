@@ -24,7 +24,9 @@ In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - 
 most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`). A bound
 `r ≤ C * dist x y` at every point `y` of a nonempty set passes to `r ≤ C * infDist x s`
 (`Metric.le_mul_infDist`); this is how quasi-optimality estimates against every element of a
-subspace become estimates against the distance to it.
+subspace become estimates against the distance to it. On a bounded set the distance to the
+complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
+open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
 (`Metric.infDist_center_sphere`).
 
@@ -126,6 +128,20 @@ theorem le_mul_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s : Set X} {r 
     exact le_ciInf fun y ↦ h y y.property
   · obtain ⟨y, hy⟩ := hs
     exact (h y hy).trans (mul_le_mul_of_nonpos_left (infDist_le_dist_of_mem hy) hC.le)
+
+/-- On a bounded set the distance to the complement is bounded. If the complement is empty the
+distance is `0`; otherwise it is at most the distance to any point of the complement. -/
+theorem _root_.Bornology.IsBounded.exists_forall_infDist_compl_le {X : Type*} [PseudoMetricSpace X]
+    {s : Set X} (hs : Bornology.IsBounded s) : ∃ D : ℝ, ∀ x ∈ s, infDist x sᶜ ≤ D := by
+  rcases sᶜ.eq_empty_or_nonempty with h | ⟨y, hy⟩
+  · exact ⟨0, fun x _ => by simp [h]⟩
+  obtain ⟨r, hr⟩ := hs.subset_closedBall y
+  exact ⟨r, fun x hx => (infDist_le_dist_of_mem hy).trans (mem_closedBall.1 (hr hx))⟩
+
+/-- A point of an open set is at positive distance from its complement, when that is nonempty. -/
+theorem _root_.IsOpen.infDist_compl_pos {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsOpen s) (hne : sᶜ.Nonempty) {x : X} (hx : x ∈ s) : 0 < infDist x sᶜ :=
+  (hs.isClosed_compl.notMem_iff_infDist_pos hne).1 fun h => h hx
 
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
