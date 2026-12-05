@@ -22,8 +22,9 @@ as proportional to `exp (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x)`, where `Q` is t
   precision.
 * `gaussianCanonical_eq_gaussianLaw` identifies `gaussianCanonical b Q` with the coordinate
   Gaussian law `gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹`, and `gaussianLaw_inv_eq_gaussianCanonical` goes
-  back; through it `gaussianCanonical b Q` is Gaussian and has coordinate means
-  `integral_eval_gaussianCanonical`.
+  back; through it `gaussianCanonical b Q` is Gaussian, has coordinate means
+  `integral_eval_gaussianCanonical` and, for positive-definite `Q`, coordinate covariances
+  `covariance_eval_gaussianCanonical`.
 
 ## References
 
@@ -103,6 +104,12 @@ instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsGaussian (gaussianCanonical
 theorem integral_eval_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) (i : ι) :
     ∫ x, x i ∂gaussianCanonical b Q = (Q⁻¹ *ᵥ b) i := by
   rw [gaussianCanonical_eq_gaussianLaw, integral_eval_gaussianLaw]
+
+/-- For positive-definite precision `Q`, the coordinates `x i` and `x j` of `N_C(b, Q)` have
+covariance `Q⁻¹ i j`. -/
+theorem covariance_eval_gaussianCanonical (b : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : Q.PosDef)
+    (i j : ι) : cov[fun x ↦ x i, fun x ↦ x j; gaussianCanonical b Q] = Q⁻¹ i j := by
+  rw [gaussianCanonical_eq_gaussianLaw, covariance_eval_gaussianLaw _ hQ.inv.posSemidef]
 
 /-- A Gaussian law with invertible precision `Q` is in canonical form with linear term `Q μ`. -/
 theorem gaussianLaw_inv_eq_gaussianCanonical (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : IsUnit Q.det) :
