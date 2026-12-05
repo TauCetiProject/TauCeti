@@ -198,11 +198,8 @@ theorem IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact (hω : ω.IsN
   -- The area density is nonnegative, so its finite integral makes it integrable.
   have hA0 (y : ℝ × ℝ) : 0 ≤ SmoothBundleForm.eval₂ ω (u y)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag) := by
-    have h := floerEnergyDensity_nonneg hω (hJ₀t (u y))
-      ((ω.isComplexLinearMap_perturbedMFDeriv_zero_iff u y _).2
-        ((hCR₀ y).trans (J₀.almostComplexStructureAt_apply _ _).symm))
-    rwa [floerEnergyDensity_zero] at h
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag) :=
+    (hω.tames_iff.2 hJ₀t).eval₂_mfderiv_nonneg (hCR₀ y)
   -- In a weakly exact manifold the plane is constant, so its area density vanishes.
   obtain ⟨x, hx⟩ := hω.exists_forall_eq_of_isWeaklyExact hW hJ₀t hu hCR₀
     ⟨(ω.continuous_eval₂_mfderiv hu).aestronglyMeasurable,
