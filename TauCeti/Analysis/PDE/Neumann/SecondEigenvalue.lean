@@ -50,7 +50,7 @@ the least positive eigenvalue.
   zero.
 * `TauCeti.PDE.exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero_of_isLipschitzDomainWith`:
   the same on a bounded connected Lipschitz domain, where Rellich–Kondrachov
-  (`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`) supplies the Rellich property.
+  (`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`) supplies the Rellich property.
 
 On `Ω ⊆ ℝⁿ`, `n ≥ 1`, with `H¹_∅(Ω) = H¹(Ω)`, as on a bounded Lipschitz domain
 (`TauCeti.w1pVanishingOnSubmodule_empty_of_isLipschitzDomain`), the mixed Laplacian `-Δ_∅`
@@ -93,26 +93,26 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The compact form pair of the Neumann Laplacian: the value map `H¹(Ω) → L²(Ω)`, compact by
 the Rellich property, with the Dirichlet integral `⟪∇u, ∇v⟫` as its form. -/
 private noncomputable def neumannPair
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))) :
     CompactFormPair ℝ (W1p mu Omega 2) (Lp ℝ 2 (mu.restrict Omega)) where
-  inclusion := W1p.valueL
-  injective := W1p.valueL_injective
+  inclusion := W1p.value
+  injective := W1p.value_injective
   denseRange := W1p0.denseRange_valueL_two.mono <| by
     rintro _ ⟨w, rfl⟩
     exact ⟨w, by simp⟩
   isCompactOperator := hK
-  form := (innerSL ℝ).bilinearComp W1p.gradientL W1p.gradientL
+  form := (innerSL ℝ).bilinearComp W1p.gradient W1p.gradient
   hermitian u v := by simp [real_inner_comm]
   exists_shifted_coercive := ⟨1, one_pos, 1, fun u ↦ by
     simp only [one_mul, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply,
-      W1p.gradientL_apply, W1p.valueL_apply, RCLike.re_to_real, real_inner_self_eq_norm_sq]
+        RCLike.re_to_real, real_inner_self_eq_norm_sq]
     rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, add_comm]⟩
 
-variable {hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2))}
+variable {hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2))}
 
 private theorem neumannPair_inclusion_apply (u : W1p mu Omega 2) :
     (neumannPair hK).inclusion u = W1p.value u :=
-  W1p.valueL_apply u
+  rfl
 
 private theorem energy_neumannPair (u : W1p mu Omega 2) :
     (neumannPair hK).energy u = ‖W1p.gradient u‖ ^ 2 := by
@@ -204,7 +204,7 @@ let `κ` be the least positive Neumann eigenvalue. Then `u ∈ H¹(Ω)` satisfie
 attain the least Rayleigh quotient `κ`
 (`TauCeti.PDE.exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero`). -/
 theorem forall_inner_gradient_eq_iff_of_isLeast_neumannEigenvalue_pos
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set E)) {kappa : ℝ}
     (hkappa : IsLeast {kappa | 0 < kappa ∧ ∃ u : W1p mu Omega 2, u ≠ 0 ∧ ∀ v : W1p mu Omega 2,
       ⟪W1p.gradient u, W1p.gradient v⟫_ℝ = kappa * ⟪W1p.value u, W1p.value v⟫_ℝ} kappa)
@@ -225,7 +225,7 @@ for which some nonzero `u ∈ H¹(Ω)` satisfies `∫_Ω ∇u · ∇v = κ ∫_�
 `κ` is the minimum of the Rayleigh quotient `‖∇u‖² / ‖u‖²` over the `u ∈ H¹(Ω)` with `u ≠ 0` and
 `∫_Ω u = 0`. -/
 theorem exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero [Nontrivial E]
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hconn : IsPreconnected (Omega : Set E)) (hne : (Omega : Set E).Nonempty) :
     ∃ kappa : ℝ,
       IsLeast {kappa | 0 < kappa ∧ ∃ u : W1p mu Omega 2, u ≠ 0 ∧ ∀ v : W1p mu Omega 2,
@@ -255,7 +255,8 @@ theorem isLeast_rayleigh_meanZero_zero_of_not_isPreconnected
       ∫ x in Omega, W1p.value u x ∂mu = 0 ∧ r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2} 0 := by
   obtain ⟨u, hu, hgrad, hint⟩ :=
     W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero (mu := mu) (p := 2) hconn
-  refine ⟨⟨u, fun h => hu (W1p.ext_value (h.trans W1p.value_zero.symm)), hint, by simp [hgrad]⟩,
+  refine ⟨⟨u, fun h => hu (W1p.ext_value (h.trans (map_zero _).symm)), hint,
+      by simp [hgrad]⟩,
     ?_⟩
   rintro _ ⟨v, -, -, rfl⟩
   positivity
@@ -279,7 +280,7 @@ theorem exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero_of_isLipschitzDom
   have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   exact exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb) hconn.isPreconnected
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb) hconn.isPreconnected
     hconn.nonempty
 
 end PDE
@@ -292,7 +293,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 /-- When `H¹_∅(Ω) = H¹(Ω)`, the positive part of the spectrum of the mixed Laplacian `-Δ_∅` is
 the set of positive Neumann eigenvalues. -/
 private theorem spectrum_mixedOperator_laplacian_empty_inter_Ioi
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (htop : w1pVanishingOnSubmodule mu Omega 2 ∅ = ⊤) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) ∅).spectrum ∩ Ioi 0 =
@@ -311,7 +312,7 @@ private theorem spectrum_mixedOperator_laplacian_empty_inter_Ioi
 section MinMax
 
 variable [Nonempty ι] [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))]
-  (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+  (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
   (htop : w1pVanishingOnSubmodule mu Omega 2 ∅ = ⊤)
   (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
   (hne : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty)

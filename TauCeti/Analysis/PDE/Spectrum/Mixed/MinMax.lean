@@ -30,7 +30,7 @@ Unlike the Dirichlet case the energy form need not be coercive on `H¹_Γ(Ω)`: 
 shifted form `a + ω ⟪·, ·⟫_{L²}` (`TauCeti.PDE.mixedForm`) is coercive on `H¹_Γ(Ω)` for some `ω`,
 which is a Gårding inequality (`TauCeti.PDE.isCoercive_mixedForm`). Under the **Rellich
 property**, that the value map `H¹(Ω) → L²(Ω)` is compact, as on a bounded Lipschitz domain
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv`):
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv`):
 
 * the abstract eigenbasis of the coercive shifted form along the compact value map, listed in
   nondecreasing order of its eigenvalues `κ + ω` (`IsCoercive.exists_hilbertBasis_nat_monotone`),
@@ -73,7 +73,7 @@ with the least Rayleigh quotient of mean zero is in
 `TauCeti.Analysis.PDE.Neumann.SecondEigenvalue`.
 
 On a nonempty bounded Lipschitz domain the Rellich property holds
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomain`), so there the eigenbasis of `-Δ_Γ`,
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`), so there the eigenbasis of `-Δ_Γ`,
 its attained min–max and its spectrum `0 ≤ λ₀(Γ) ≤ λ₁(Γ) ≤ ⋯ → ∞` hold for every `Γ` missing `Ω`
 with no further hypothesis
 (`TauCeti.PDE.exists_hilbertBasis_mixedEigenvalue_laplacian_of_isLipschitzDomain`,
@@ -226,7 +226,7 @@ private theorem isLeast_of_hilbertBasis {omega : ℝ}
     (kappa := fun j ↦ kappa j + omega)
     (fun v w ↦ by
       simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, mixedForm_apply, hsymm v w,
-        real_inner_comm])
+        real_inner_comm (W1p.value (w : W1p mu Omega 2))])
     (fun v ↦ by
       simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, mixedForm_apply,
         real_inner_self_eq_norm_sq]
@@ -300,7 +300,7 @@ variable [Nonempty ι] {omega : ℝ}
   (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
     energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
       energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-  (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+  (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
   (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty)
 include hB hΓ hsymm hK hOmega
 
@@ -369,16 +369,16 @@ theorem exists_hilbertBasis_mixedEigenvalue :
     have hpos : kappa k + omega ≠ 0 :=
       (hB.pos_of_forall_apply_eq_smul_inner W1pVanishingOn.valueL (u := u k)
         (fun h0 ↦ basis.orthonormal.ne_zero k (by
-          rw [← hvalue k, h0, ZeroMemClass.coe_zero, W1p.value_zero]))
+          rw [← hvalue k, h0, ZeroMemClass.coe_zero, map_zero]))
         fun v ↦ by
           rw [mixedForm_apply, W1pVanishingOn.valueL_apply, W1pVanishingOn.valueL_apply, heq,
             add_mul]).ne'
     refine (mixedSolutionOperator_apply_eq hcoeff hB (f := basis k)
       (u := (kappa k + omega)⁻¹ • u k) fun v ↦ ?_).trans ?_
-    · rw [Submodule.coe_smul, energyFormH1_smul_left, heq, W1p.value_smul, real_inner_smul_left,
+    · rw [Submodule.coe_smul, energyFormH1_smul_left, heq, map_smul, real_inner_smul_left,
         hvalue]
       field_simp
-    · rw [Submodule.coe_smul, W1p.value_smul, hvalue]
+    · rw [Submodule.coe_smul, map_smul, hvalue]
   exact (mixedSolutionOperator hcoeff Γ hB).hasSum_smul_repr_of_apply_eq_smul basis _ hS f
 
 /-- **The min–max principle is attained.** For a symmetric energy form, coercive on `H¹_Γ(Ω)`
@@ -452,7 +452,7 @@ theorem mixedEigenvalue_zero_eq_firstMixedEigenvalue [Nonempty ι]
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     mixedEigenvalue mu Omega Γ a b c 0 = firstMixedEigenvalue hcoeff Γ hB := by
   refine IsLeast.unique ?_
@@ -473,7 +473,7 @@ theorem mixedEigenvalue_mono [Nonempty ι] {omega : ℝ}
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
       energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) (k : ℕ) :
     mixedEigenvalue mu Omega Γ a b c k ≤ mixedEigenvalue mu Omega Γ' a b c k := by
   have hle : (w1pVanishingOnSubmodule mu Omega 2 Γ').toSubmodule ≤
@@ -523,7 +523,7 @@ property, for `Γ` missing `Ω`, there is an orthonormal basis `(eₖ)` of `L²(
 the value of some `uₖ ∈ H¹_Γ(Ω)` with `∫_Ω ∇uₖ · ∇v = λₖ(Γ) ∫_Ω uₖ v` for every
 `v ∈ H¹_Γ(Ω)`. -/
 theorem exists_hilbertBasis_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     ∃ (basis : HilbertBasis ℕ ℝ (Lp ℝ 2 (mu.restrict Omega)))
       (u : ℕ → W1pVanishingOn mu Omega 2 Γ),
@@ -569,7 +569,7 @@ theorem mixedEigenvalue_laplacian_nonneg (k : ℕ) :
 
 /-- The mixed eigenvalues of `-Δ` are nondecreasing: `λ₀(Γ) ≤ λ₁(Γ) ≤ ⋯`. -/
 theorem monotone_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     Monotone (mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0) :=
   monotone_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ
@@ -578,7 +578,7 @@ theorem monotone_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjoint Γ Omeg
 /-- **The spectrum of the mixed Laplacian `-Δ_Γ` is the sequence of its mixed eigenvalues**
 `{λ₀(Γ), λ₁(Γ), …}`, on a nonempty domain with the Rellich property, for `Γ` missing `Ω`. -/
 theorem spectrum_mixedOperator_laplacian_eq_range [Nonempty ι] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ).spectrum = range (mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0) :=
@@ -588,7 +588,7 @@ theorem spectrum_mixedOperator_laplacian_eq_range [Nonempty ι] (hΓ : Disjoint 
 /-- **Monotonicity of the mixed eigenvalues of `-Δ` in `Γ`.** On a nonempty domain with the
 Rellich property, if `Γ ⊆ Γ'` and `Γ'` misses `Ω`, then `λₖ(Γ) ≤ λₖ(Γ')`. -/
 theorem mixedEigenvalue_laplacian_mono [Nonempty ι] (hΓΓ' : Γ ⊆ Γ') (hΓ' : Disjoint Γ' Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) (k : ℕ) :
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k ≤ mixedEigenvalue mu Omega Γ' (fun _ ↦ 1) 0 0 k :=
   mixedEigenvalue_mono _ isCoercive_mixedForm_laplacian_one hΓΓ' hΓ'
@@ -599,7 +599,7 @@ with the Rellich property, for every `Γ ⊆ ∂Ω`, `λₖ(Γ)` is at most the 
 eigenvalue. -/
 theorem mixedEigenvalue_laplacian_le_dirichletEigenvalue [Nonempty ι]
     (hΓ : Γ ⊆ frontier (Omega : Set (EuclideanSpace ℝ ι)))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) (k : ℕ) :
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k ≤ dirichletEigenvalue mu Omega (fun _ ↦ 1) 0 0 k :=
   (mixedEigenvalue_laplacian_mono hΓ (disjoint_frontier_iff_isOpen.2 Omega.isOpen) hK hOmega
@@ -637,7 +637,7 @@ private theorem exists_mixedEigenvalue_laplacian_zero_eq_of_isLipschitzDomainWit
   have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomainWith hV hVb e hVΩ hconn hΓ
   exact ⟨hB, mixedEigenvalue_zero_eq_firstMixedEigenvalue _ hB hΓΩ
     (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _)
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e hVΩ)
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv hV hVb e hVΩ)
     hOmega⟩
 
 /-- **The least mixed eigenvalue of `-Δ_Γ` is positive for a boundary part of positive measure.**
@@ -701,7 +701,7 @@ include hΩ hb hOmega hΓ
 Lipschitz domain `Ω ⊆ ℝⁿ` and for `Γ` missing `Ω`, for instance `Γ ⊆ ∂Ω`, there is an orthonormal
 basis `(eₖ)` of `L²(Ω)` such that `eₖ` is the value of some `uₖ ∈ H¹_Γ(Ω)` with
 `∫_Ω ∇uₖ · ∇v = λₖ(Γ) ∫_Ω uₖ v` for every `v ∈ H¹_Γ(Ω)`. The Rellich property holds by
-`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomain`. -/
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`. -/
 theorem exists_hilbertBasis_mixedEigenvalue_laplacian_of_isLipschitzDomain :
     ∃ (basis : HilbertBasis ℕ ℝ (Lp ℝ 2 (mu.restrict Omega)))
       (u : ℕ → W1pVanishingOn mu Omega 2 Γ),
@@ -711,7 +711,7 @@ theorem exists_hilbertBasis_mixedEigenvalue_laplacian_of_isLipschitzDomain :
           mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k *
             ⟪W1p.value (u k : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ :=
   exists_hilbertBasis_mixedEigenvalue_laplacian hΓ
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomain hΩ hb) hOmega
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb) hOmega
 
 /-- **The min–max principle for `-Δ` on a bounded Lipschitz domain is attained.** On a nonempty
 bounded Lipschitz domain and for `Γ` missing `Ω`, `λₖ(Γ)` is the least `C` for which some subspace
@@ -726,7 +726,7 @@ theorem isLeast_mixedEigenvalue_laplacian_of_isLipschitzDomain (k : ℕ) :
       (mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k) :=
   isLeast_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ
     (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _)
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomain hΩ hb) hOmega k
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hΩ hb) hOmega k
 
 /-- **The mixed spectrum of `-Δ` on a bounded Lipschitz domain.** On a nonempty bounded Lipschitz
 domain and for `Γ` missing `Ω`, the mixed eigenvalues of `-Δ` satisfy `0 ≤ λ₀ ≤ λ₁ ≤ ⋯ → ∞`, and
@@ -738,7 +738,7 @@ theorem mixedEigenvalue_laplacian_spectrum_of_isLipschitzDomain :
       Tendsto (mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0) atTop atTop ∧
       ∀ kappa : ℝ, IsMixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 kappa ↔
         ∃ k, mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k = kappa := by
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := mu) (p := 2) hΩ hb
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomain (mu := mu) (p := 2) hΩ hb
   have hsymm (u v : W1pVanishingOn mu Omega 2 Γ) :=
     energyFormH1_one_zero_zero_comm (u : W1p mu Omega 2) v
   exact ⟨mixedEigenvalue_laplacian_nonneg 0,

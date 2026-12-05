@@ -366,7 +366,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn hb hbdry hα hα1
       ha haC hda hf hG hg 0 (g := 0) (by simp)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
 
 end Regularity

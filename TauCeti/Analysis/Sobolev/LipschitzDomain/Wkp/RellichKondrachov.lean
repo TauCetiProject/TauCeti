@@ -21,7 +21,7 @@ contained subdomain is needed: the estimate holds up to the boundary.
 
 The proof applies the domain-independent lifting
 `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL` to the first-order theorem
-`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`. That lifting inducts on the order:
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`. That lifting inducts on the order:
 the lower-order component is compact by induction, and the highest retained derivative field is
 compact coordinatewise, since each scalar coordinate is a `W^{1,p}(Ω)` function.
 
@@ -66,7 +66,7 @@ theorem isCompactOperator_lowerOrderL_of_isLipschitzDomainWith
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) :
     ∀ k : ℕ, IsCompactOperator (lowerOrderL (mu := volume) (Omega := Ω) (p := p) k) :=
   isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb)
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb)
 
 /-- On a bounded Lipschitz domain, a bounded sequence in `W^{k+1,p}(Ω)` has a subsequence whose
 lower-order parts converge in `W^{k,p}(Ω)`, for `1 ≤ p ≤ ∞`. -/

@@ -114,7 +114,7 @@ structure SobolevStage (mu : Measure E) (Omega : Opens E)
 projection is the weak gradient. -/
 @[reducible, expose] def firstSobolevStage : SobolevStage mu Omega p 0 where
   Space := W1p mu Omega p
-  iteratedGradientL := W1p.gradientL
+  iteratedGradientL := W1p.gradient
 
 /-- Adjoin the weak derivative of a stage's highest derivative field. -/
 @[reducible, expose] def SobolevStage.next {j : ℕ} (S : SobolevStage mu Omega p j) :
@@ -205,7 +205,7 @@ namespace Wkp
 
 /-- The continuous projection that forgets the highest weak derivative. -/
 def lowerOrderL : (k : ℕ) → Wkp mu Omega p (k + 1) →L[ℝ] Wkp mu Omega p k
-  | 0 => W1p.valueL
+  | 0 => W1p.value
   | k + 1 => WeakDerivStep.prevL
       (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL
 
@@ -463,10 +463,9 @@ theorem tendsto_eLpNorm_sub_of_tendsto {α : Type*} {l : Filter α} {k : ℕ}
 /-- At first order, the generic lower-order projection is the `W1p` value projection. -/
 @[simp]
 theorem lowerOrder_zero (u : Wkp mu Omega p 1) : lowerOrder 0 u = W1p.value u :=
-  -- `lowerOrderL 0` is `W1p.valueL`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0` is
-  -- `firstSobolevStage`).  `W1p.value` is sealed, so the identification goes through its
-  -- application theorem.
-  W1p.valueL_apply u
+  -- `lowerOrderL 0` is `W1p.value`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0` is
+  -- `firstSobolevStage`).
+  (rfl)
 
 /-- At first order, the generic value projection is the `W1p` value projection. -/
 @[simp]
@@ -477,10 +476,9 @@ theorem value_one (u : Wkp mu Omega p 1) : value 1 u = W1p.value u := by
 @[simp]
 theorem iteratedGradient_zero (u : Wkp mu Omega p 1) :
     iteratedGradient 0 u = W1p.gradient u :=
-  -- `iteratedGradientL 0` is `W1p.gradientL`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0`
-  -- is `firstSobolevStage`).  `W1p.gradient` is sealed, so the identification goes through its
-  -- application theorem.
-  W1p.gradientL_apply u
+  -- `iteratedGradientL 0` is `W1p.gradient`, and `Wkp … 1` unfolds to `W1p` (`sobolevStage 0`
+  -- is `firstSobolevStage`).
+  (rfl)
 
 /-- Forgetting higher derivatives preserves the `Lᵖ` value. -/
 @[simp] theorem value_firstOrder (k : ℕ) (u : Wkp mu Omega p (k + 1)) :

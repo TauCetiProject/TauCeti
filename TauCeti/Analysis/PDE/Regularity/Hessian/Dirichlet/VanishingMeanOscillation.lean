@@ -138,7 +138,7 @@ private theorem exists_norm_le_of_memVMO_of_lt_or_lt_two_mul_of_eq_zero
   have hK : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
     isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
       (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-        (W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
+        (W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
   -- `T` is injective on zero boundary values by uniqueness, hence bounded below there.
   obtain ⟨κ', hκ', hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator hK T
     (fun u hu0 => hD u (T u) hu0 ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hTae u _).1 rfl))

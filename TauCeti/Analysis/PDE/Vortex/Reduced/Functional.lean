@@ -306,7 +306,7 @@ theorem sobolevReducedFunctional_zero : sobolevReducedFunctional P 0 = 0 := by
         2 * W1p.value (0 : W1p (volume : Measure ℂ) ⊤ 2) z)) :=
     (integrable_congr hpot).2 (integrable_zero ℂ ℝ volume)
   rw [sobolevReducedFunctional_eq_coe hint, integral_congr_ae hpot, integral_congr_ae hlin,
-    W1p.gradient_zero]
+    map_zero]
   simp
 
 /-- The squared `L²` norm of the weak gradient of a representative of a compactly supported `C¹`
@@ -773,7 +773,7 @@ theorem sobolevReducedFunctional_midpoint_add_add_exp_sub_exp_sq_le (hm : 0 < P.
   have hgrad : ‖W1p.gradient (midpoint ℝ u v)‖ ^ 2 + ‖W1p.gradient (u - v)‖ ^ 2 / 4 =
       (‖W1p.gradient u‖ ^ 2 + ‖W1p.gradient v‖ ^ 2) / 2 := by
     have hpar := parallelogram_law_with_norm ℝ (W1p.gradient u) (W1p.gradient v)
-    rw [W1p.gradient_midpoint, midpoint_eq_smul_add, norm_smul, W1p.gradient_sub, invOf_eq_inv,
+    rw [W1p.gradient_midpoint, midpoint_eq_smul_add, norm_smul, map_sub, invOf_eq_inv,
       Real.norm_of_nonneg (by norm_num)]
     nlinarith [hpar]
   rw [sobolevReducedFunctional_eq_coe hu, sobolevReducedFunctional_eq_coe hv,

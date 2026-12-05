@@ -497,7 +497,7 @@ theorem isDirichletEigenvalue_laplacian_intervalDomain_iff (hab : a < b) {kappa 
   push Not at hne
   obtain ⟨u, hu0, hu⟩ := (isDirichletEigenvalue_iff kappa).1 hkappa
   refine hu0 (Subtype.ext (W1p.ext_value ?_))
-  rw [ZeroMemClass.coe_zero, W1p.value_zero]
+  rw [ZeroMemClass.coe_zero, map_zero]
   -- `u` is orthogonal to every sine mode, since `κ` differs from each of their eigenvalues.
   refine eq_zero_of_forall_setIntegral_mul_sin_eq_zero _ fun k hk => ?_
   obtain ⟨s, hs, hseq⟩ := exists_value_ae_eq_sin_and_energyFormH1_eq hab k
@@ -853,12 +853,12 @@ theorem isLeast_exists_ne_zero_forall_inner_gradient_eq_intervalDomain_left (hab
 `W^{1,p}(a, b) → Lᵖ(a, b)` is a compact operator, since the interval is a ball of the line
 (`TauCeti.PDE.coe_intervalDomain_eq_ball`). -/
 theorem isCompactOperator_valueL_intervalDomain {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := intervalDomain a b) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := intervalDomain a b) (p := p)) := by
   have h : intervalDomain a b =
       ⟨Metric.ball (lineEquiv ((a + b) / 2)) ((b - a) / 2), Metric.isOpen_ball⟩ :=
     Opens.ext coe_intervalDomain_eq_ball
   rw [h]
-  exact W1p.isCompactOperator_valueL_ball _ _
+  exact W1p.isCompactOperator_value_ball _ _
 
 /-- **The spectrum of the Neumann Laplacian on an interval.** The mixed Laplacian `-Δ_∅` on
 `(a, b)`, the self-adjoint realization of `-d²/dx²` with the Neumann condition `u' = 0` at both
@@ -1093,7 +1093,7 @@ theorem exists_ne_zero_forall_energyFormH1_eq_iff_intervalDomain (hab : a < b) {
   · by_contra hne
     push Not at hne
     refine hu0 (W1p.ext_value ?_)
-    rw [W1p.value_zero]
+    rw [map_zero]
     -- `u` is orthogonal to every cosine mode, since `κ` differs from each of their eigenvalues.
     refine eq_zero_of_forall_setIntegral_mul_cos_eq_zero _ fun k => ?_
     obtain ⟨s, hs, hseq⟩ := exists_value_ae_eq_cos_and_energyFormH1_eq hab k
@@ -1107,7 +1107,7 @@ theorem exists_ne_zero_forall_energyFormH1_eq_iff_intervalDomain (hab : a < b) {
     -- The cosine mode equals `1` at `a`.
     refine ⟨u, fun h0 => value_ne_zero_of_value_ae_eq hab
       (F := fun t => Real.cos (k * π * (t - a) / (b - a))) (by fun_prop)
-      (left_mem_Icc.2 hab.le) (by simp) hu (by rw [h0, W1p.value_zero]), hkappa ▸ heq⟩
+      (left_mem_Icc.2 hab.le) (by simp) hu (by rw [h0, map_zero]), hkappa ▸ heq⟩
 
 /-- The first Neumann eigenvalue of `-Δ` on `(a, b)`, tested on `H¹(a, b)`, is `0`, the least
 element of the Neumann spectrum. An eigenfunction for it, a constant, is supplied by
@@ -1238,9 +1238,9 @@ theorem exists_value_eq_sineHilbertBasis (hab : a < b) (k : ℕ) :
           (((k : ℝ) + 1) * π / (b - a)) ^ 2 * ⟪W1p.value (u : W1p volume (intervalDomain a b) 2),
             W1p.value (v : W1p volume (intervalDomain a b) 2)⟫_ℝ := by
   refine ⟨√(2 / (b - a)) • sineEigenfunction hab k, ?_, fun v => ?_⟩
-  · rw [sineHilbertBasis_apply, sineVector, Submodule.coe_smul, W1p.value_smul]
-  · rw [energyFormH1_one_zero_zero_eq_inner, Submodule.coe_smul, W1p.gradient_smul,
-      W1p.value_smul, real_inner_smul_left, real_inner_smul_left,
+  · rw [sineHilbertBasis_apply, sineVector, Submodule.coe_smul, map_smul]
+  · rw [energyFormH1_one_zero_zero_eq_inner, Submodule.coe_smul, map_smul,
+      map_smul, real_inner_smul_left, real_inner_smul_left,
       inner_gradient_sineEigenfunction hab k v]
     ring
 
@@ -1279,7 +1279,7 @@ the `k`-th vector of the sine basis of `L²(a, b)`, `κ` the eigenvalue. -/
 private theorem value_sineEnergyVector (hab : a < b) (k : ℕ) :
     W1p.value (sineEnergyVector hab k : W1p volume (intervalDomain a b) 2) =
       (√(1 + (((k : ℝ) + 1) * π / (b - a)) ^ 2))⁻¹ • sineHilbertBasis hab k := by
-  rw [sineEnergyVector, Submodule.coe_smul, W1p.value_smul, sineHilbertBasis_apply, sineVector,
+  rw [sineEnergyVector, Submodule.coe_smul, map_smul, sineHilbertBasis_apply, sineVector,
     smul_smul, div_eq_inv_mul]
 
 private theorem inner_sineEnergyVector (hab : a < b) (k : ℕ)
@@ -1321,7 +1321,7 @@ private theorem orthogonal_span_sineEnergyVector (hab : a < b) :
     (sineHilbertBasis hab).repr.injective (by
       ext k
       rw [HilbertBasis.repr_apply_apply, h, map_zero, lp.coeFn_zero, Pi.zero_apply])
-  exact Subtype.ext (W1p.ext_value (by rw [h0, Submodule.coe_zero, W1p.value_zero]))
+  exact Subtype.ext (W1p.ext_value (by rw [h0, Submodule.coe_zero, map_zero]))
 
 /-- The sine eigenfunctions normalized in `H¹₀(a, b)` form an orthonormal basis of `H¹₀(a, b)`. -/
 private def sineEnergyBasis (hab : a < b) : HilbertBasis ℕ ℝ (W1p0 volume (intervalDomain a b) 2) :=
