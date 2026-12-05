@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Homothety
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -431,7 +432,7 @@ private theorem abs_matrixBilinearForm_pullbackPrincipal_le
   obtain ⟨ζ, rfl, hζ⟩ :=
     (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hdetle : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
-    refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
+    refine ((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
     exact pow_le_pow_left₀ (norm_nonneg _) hL _
   rw [matrixBilinearForm_pullbackPrincipal a hdet0, abs_mul, abs_abs]
@@ -467,7 +468,8 @@ theorem UniformlyEllipticOn.pullbackPrincipal [Nonempty ι] {s t : Set (Euclidea
   refine uniformlyEllipticOn_iff.2 ⟨by positivity, ?_, fun x hx => ⟨fun ξ => ?_, fun η ξ => ?_⟩⟩
   · -- `c λ / L² ≤ Lⁿ λ L'² ≤ Lⁿ L'² Λ`, using `c ≤ |det DΦ| ≤ Lⁿ` and `1 ≤ L L'`.
     have hcL : c ≤ L ^ Fintype.card ι := by
-      refine (hdet x₀ hx₀).trans (((fderiv ℝ Φ x₀).abs_det_le_opNorm_pow).trans ?_)
+      refine (hdet x₀ hx₀).trans
+        (((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x₀).norm_det_le_opNorm_pow).trans ?_)
       rw [finrank_euclideanSpace]
       exact pow_le_pow_left₀ (norm_nonneg _) (hL x₀ hx₀) _
     have hL'2 : 1 / L ^ 2 ≤ L' ^ 2 := by
@@ -756,7 +758,7 @@ theorem norm_pullbackDrift_le (hΦ : DifferentiableOn ℝ Φ U) (hmaps : MapsTo 
     (hL' : ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
     ‖pullbackDrift Φ b x‖ ≤ L ^ Fintype.card ι * L' * ‖b (Φ x)‖ := by
   have hdet : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
-    refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
+    refine ((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
     exact pow_le_pow_left₀ (norm_nonneg _) hL _
   rw [pullbackDrift_eq_of_invOn hΦ hmaps hΨ hΦΨ hΨΦ b hx, norm_smul, Real.norm_eq_abs, abs_abs,
@@ -785,8 +787,8 @@ theorem memLp_pullbackDensity (hΦ : DifferentiableOn ℝ Φ U) (hinj : InjOn Φ
   refine hfΦ.of_le_mul (c := L ^ Fintype.card ι) (hJ.mul hfΦ.aestronglyMeasurable) ?_
   filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
   rw [pullbackDensity_apply, norm_mul, Real.norm_eq_abs, abs_abs, Function.comp_apply]
-  refine mul_le_mul_of_nonneg_right (((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_)
-    (norm_nonneg _)
+  refine mul_le_mul_of_nonneg_right
+    (((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_) (norm_nonneg _)
   rw [finrank_euclideanSpace]
   exact pow_le_pow_left₀ (norm_nonneg _) (hL x hx) _
 

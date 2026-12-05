@@ -15,6 +15,7 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # Coefficients and determinants of polynomial matrices
@@ -120,6 +121,14 @@ theorem aeval_diagonal [CommSemiring R] (d : n → R) (q : R[X]) :
     aeval (diagonal d) q = diagonal fun i ↦ q.eval (d i) := by
   rw [← diagonalAlgHom_apply R, aeval_algHom_apply, aeval_pi_apply, diagonalAlgHom_apply]
   simp only [coe_aeval_eq_eval]
+
+/-- Evaluating a polynomial at a matrix conjugate to `diagonal c` by a unit `k : (Matrix n n R)ˣ`
+conjugates `diagonal (z.eval ∘ c)` by `k`. -/
+theorem aeval_conj_diagonal [CommSemiring R] {c : n → R} (k : (Matrix n n R)ˣ) (z : R[X]) :
+    aeval ((k : Matrix n n R) * diagonal c * (k⁻¹ : (Matrix n n R)ˣ)) z =
+      (k : Matrix n n R) * diagonal (fun i : n ↦ z.eval (c i)) * (k⁻¹ : (Matrix n n R)ˣ) := by
+  simpa [GeneralLinearGroup.innerAut_apply, aeval_diagonal] using
+    aeval_algHom_apply (GeneralLinearGroup.innerAut k).toAlgHom (diagonal c) z
 
 omit [DecidableEq n] in
 /-- Taking an entrywise polynomial coefficient commutes with multiplication on the left by a
