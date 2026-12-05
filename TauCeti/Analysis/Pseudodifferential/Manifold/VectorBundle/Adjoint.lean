@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -458,49 +458,6 @@ theorem isSectionClassicalElliptic_iff_of_isFormalAdjoint
 omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, IsScalarTower ℝ ℂ (F x)] in
-/-- If `P` and `Q` are properly supported and `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all compactly
-supported sections `u` and `v`, then the identity holds for every section `u` and every compactly
-supported `v`. -/
-private theorem integral_inner_eq_of_forall_isCompact_integral_inner_eq [MeasurableSpace M]
-    {μ : Measure M} (hP : IsSectionProperlySupported P) (hQ : IsSectionProperlySupported Q)
-    (hPQ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-      IsCompact u.tsupport → IsCompact v.tsupport →
-        ∫ x, ⟪P u x, v x⟫ ∂μ = ∫ x, ⟪u x, Q v x⟫ ∂μ)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hv : IsCompact v.tsupport) :
-    ∫ x, ⟪P u x, v x⟫ ∂μ = ∫ x, ⟪u x, Q v x⟫ ∂μ := by
-  -- `P u` on `supp v` only depends on `u` near `K₁`, and `Q v` is supported in `K₂`.
-  obtain ⟨K₁, hK₁, -, hP₂⟩ := isSectionProperlySupported_iff.1 hP _ hv
-  obtain ⟨K₂, hK₂, hQ₁, -⟩ := isSectionProperlySupported_iff.1 hQ _ hv
-  -- A compactly supported cutoff `h`, equal to `1` near `K₁ ∪ K₂`, and `u' = h u`.
-  obtain ⟨σ, hσc, hσ1⟩ :=
-    (hK₁.union hK₂).exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  set h := ContMDiffMap.ofReal σ
-  have hh : HasCompactSupport h := ContMDiffMap.hasCompactSupport_ofReal.2 hσc
-  have hhx {x : M} (hx : σ x = 1) : (h • u) x = u x := by
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply, hx,
-      Complex.ofReal_one, one_smul]
-  have hP' (x : M) : ⟪P u x, v x⟫ = ⟪P (h • u) x, v x⟫ := by
-    by_cases hx : x ∈ v.tsupport
-    · have h0 := hP₂ (u - h • u) ((hσ1.filter_mono (nhdsSet_mono subset_union_left)).mono
-        fun y hy ↦ by rw [ContMDiffSection.coe_sub, Pi.sub_apply, hhx hy, sub_self]) x hx
-      rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
-      rw [h0]
-    · simp [v.eq_zero_of_notMem_tsupport hx]
-  have hQ' (x : M) : ⟪u x, Q v x⟫ = ⟪(h • u) x, Q v x⟫ := by
-    by_cases hx : x ∈ K₂
-    · rw [hhx ((hσ1.filter_mono (nhdsSet_mono subset_union_right)).self_of_nhdsSet x hx)]
-    · simp [(Q v).eq_zero_of_notMem_tsupport fun h ↦ hx (hQ₁ v subset_rfl h)]
-  simp_rw [hP', hQ']
-  exact hPQ _ v
-    (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hh u)
-    hv
-
-omit [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] in
 /-- **Formal adjoints of properly supported operators.** If `P : Γ(E) → Γ(F)` and
 `Q : Γ(F) → Γ(E)` are properly supported and `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all compactly
@@ -522,9 +479,13 @@ theorem isFormalAdjoint_of_forall_isCompact_integral_inner_eq [MeasurableSpace M
   refine LinearMap.isFormalAdjoint_iff.2 fun u v huv ↦ ?_
   simp only [LinearMap.restrictScalars_apply]
   rcases huv with hu | hv
-  · exact (hcomm u v).2 (integral_inner_eq_of_forall_isCompact_integral_inner_eq hQ hP
+  · exact (hcomm u v).2 (integral_eq_of_forall_isCompact_integral_eq
+      (β := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (E x)).toAddMonoidHom)
+      (βE := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (F x)).toAddMonoidHom) hQ hP
       (fun v u hv hu ↦ (hcomm u v).1 (hPQ u v hu hv)) v hu)
-  · exact integral_inner_eq_of_forall_isCompact_integral_inner_eq hP hQ hPQ u hv
+  · exact integral_eq_of_forall_isCompact_integral_eq
+      (β := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (F x)).toAddMonoidHom)
+      (βE := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (E x)).toAddMonoidHom) hP hQ hPQ u hv
 
 /-! ### Existence of formal adjoints on a σ-compact manifold -/
 
@@ -703,133 +664,6 @@ private theorem exists_forall_integral_inner_smul_comp_comp_smul_eq [SigmaCompac
           (ContMDiffSection.real_inner_smul_function_left_eq_real_inner_smul_function_right hg₂r
             u (Q₀ (g₁ • v))))
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, IsScalarTower ℝ ℂ (F x)] in
-/-- **Splitting a pairing along a partition of unity.** If the functions `gᵢ` add up to `1` and the
-compactly supported sections `u`, `v` are met only by the supports of the `gⱼ` with `j ∈ Fᵤ` and of
-the `gᵢ` with `i ∈ Fᵥ`, then `∫ ⟪P u, v⟫ dμ = ∑_{i ∈ Fᵥ} ∑_{j ∈ Fᵤ} ∫ ⟪gᵢ P (gⱼ u), v⟫ dμ`. -/
-private theorem integral_inner_eq_sum_sum_smul_comp_comp_smul [MeasurableSpace M]
-    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {ι : Type*}
-    {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg1 : ∀ x, ∑ᶠ i, g i x = 1)
-    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hv : IsCompact v.tsupport) {Fu Fv : Finset ι}
-    (hFu : ∀ i, ∀ x ∈ u.tsupport, g i x ≠ 0 → i ∈ Fu)
-    (hFv : ∀ i, ∀ x ∈ v.tsupport, g i x ≠ 0 → i ∈ Fv) :
-    ∫ x, ⟪P u x, v x⟫ ∂μ = ∑ i ∈ Fv, ∑ j ∈ Fu,
-      ∫ x, ⟪(g i • (P ∘ₗ (g j • LinearMap.id))) u x, v x⟫ ∂μ := by
-  have : IsContinuousRiemannianBundle W F :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  -- On a compact set `K`, the `gᵢ` with `i` in a finite set containing all those not vanishing on
-  -- `K` add up to `1`.
-  have hsum {F : Finset ι} {K : Set M} (hF : ∀ i, ∀ x ∈ K, g i x ≠ 0 → i ∈ F) {x : M}
-      (hx : x ∈ K) : ∑ i ∈ F, g i x = 1 := by
-    rw [← finsum_eq_sum_of_support_subset _ fun i hi ↦ hF i x hx hi, hg1 x]
-  -- `u = ∑_{j ∈ Fᵤ} gⱼ u` and, pointwise, `⟪P u, v⟫ = ∑_{i ∈ Fᵥ} ⟪gᵢ P u, v⟫`.
-  have hu : u = ∑ j ∈ Fu, g j • u := ContMDiffSection.ext fun x ↦ by
-    by_cases hx : x ∈ u.tsupport
-    · simp [ContMDiffSection.smul_apply_of_normedAlgebra, ← Finset.sum_smul, hsum hFu hx]
-    · simp [u.eq_zero_of_notMem_tsupport hx]
-  have hPu (x : M) : ⟪P u x, v x⟫ = ∑ i ∈ Fv, ⟪(g i • P u) x, v x⟫ := by
-    by_cases hx : x ∈ v.tsupport
-    · simp [ContMDiffSection.smul_apply_of_normedAlgebra, ← sum_inner, ← Finset.sum_smul,
-        hsum hFv hx]
-    · simp [v.eq_zero_of_notMem_tsupport hx]
-  rw [integral_congr_ae (.of_forall hPu),
-    integral_finsetSum _ fun i _ ↦ ContMDiffSection.integrable_inner (.inr hv)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hPgu : g i • P u = ∑ j ∈ Fu, (g i • (P ∘ₗ (g j • LinearMap.id))) u := by
-    conv_lhs => rw [hu]
-    simp [Finset.smul_sum]
-  rw [hPgu]
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, sum_inner]
-  rw [integral_finsetSum _ fun j _ ↦ ContMDiffSection.integrable_inner (.inr hv)]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, IsScalarTower ℝ ℂ (F x)] in
-/-- **Assembling formal adjoints of pieces.** Let `gᵢ` add up to `1`, with supports in sets `Bᵢ`
-forming a locally finite family, and let `Q'ᵢⱼ` be formal adjoints, on compactly supported
-sections, of the pieces `u ↦ gᵢ P (gⱼ u)` whose outputs lie in `Bⱼ` and which only see their inputs
-on `Bᵢ`. Then the locally finite sum of the `Q'ᵢⱼ` is a formal adjoint of `P` on compactly
-supported sections. -/
-private theorem integral_inner_eq_integral_inner_locallyFiniteSum [MeasurableSpace M]
-    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {ι : Type*}
-    {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {B : ι → Set M} (hB : LocallyFinite B)
-    (hgB : ∀ i, tsupport (g i) ⊆ B i) (hg1 : ∀ x, ∑ᶠ i, g i x = 1)
-    {Q' : ι × ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    {hQ' : ∀ v, LocallyFinite fun p ↦ {x | Q' p v x ≠ 0}}
-    (hadj : ∀ i j (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯), IsCompact u.tsupport → IsCompact v.tsupport →
-        ∫ x, ⟪(g i • (P ∘ₗ (g j • LinearMap.id))) u x, v x⟫ ∂μ = ∫ x, ⟪u x, Q' (i, j) v x⟫ ∂μ)
-    (hQ'B : ∀ p v x, Q' p v x ≠ 0 → x ∈ B p.2 ∧ ∃ y ∈ B p.1, v y ≠ 0)
-    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hu : IsCompact u.tsupport) (hv : IsCompact v.tsupport) :
-    ∫ x, ⟪P u x, v x⟫ ∂μ = ∫ x, ⟪u x, ContMDiffSection.locallyFiniteSum Q' hQ' v x⟫ ∂μ := by
-  have : IsContinuousRiemannianBundle V E :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
-  -- Only the pieces with `Bᵢ` meeting the support of `v` and `Bⱼ` meeting that of `u` contribute.
-  have hmem {K : Set M} (hK : IsCompact K) {i : ι} {x : M} (hxB : x ∈ B i) (hxK : x ∈ K) :
-      i ∈ (hB.finite_nonempty_inter_compact hK).toFinset :=
-    (hB.finite_nonempty_inter_compact hK).mem_toFinset.2 ⟨x, hxB, hxK⟩
-  set Fu := (hB.finite_nonempty_inter_compact hu).toFinset
-  set Fv := (hB.finite_nonempty_inter_compact hv).toFinset
-  have hF (p : ι × ι) (x : M) (hx : x ∈ u.tsupport) (hp : Q' p v x ≠ 0) : p ∈ Fv ×ˢ Fu := by
-    obtain ⟨hxB, y, hyB, hy⟩ := hQ'B p v x hp
-    exact Finset.mem_product.2 ⟨hmem hv hyB (v.mem_tsupport_of_ne_zero hy), hmem hu hxB hx⟩
-  -- At the points of the support of `u`, the locally finite sum is the sum over `Fᵥ × Fᵤ`.
-  have hR : ∫ x, ⟪u x, ContMDiffSection.locallyFiniteSum Q' hQ' v x⟫ ∂μ =
-      ∑ p ∈ Fv ×ˢ Fu, ∫ x, ⟪u x, Q' p v x⟫ ∂μ := by
-    rw [← integral_finsetSum _ fun p _ ↦ ContMDiffSection.integrable_inner (.inl hu)]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    dsimp only
-    by_cases hx : x ∈ u.tsupport
-    · rw [ContMDiffSection.locallyFiniteSum_apply,
-        finsum_eq_sum_of_support_subset _ fun p hp ↦ hF p x hx hp, inner_sum]
-    · simp [u.eq_zero_of_notMem_tsupport hx]
-  rw [hR, Finset.sum_product, integral_inner_eq_sum_sum_smul_comp_comp_smul hg1 hv
-    (fun i x hx hgx ↦ hmem hu (hgB i (subset_tsupport _ hgx)) hx)
-    (fun i x hx hgx ↦ hmem hv (hgB i (subset_tsupport _ hgx)) hx)]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ hadj i j u v hu hv
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, IsScalarTower ℝ ℂ (F x)] in
-/-- **Formal adjoints from a partition of unity.** Let `gᵢ` add up to `1`, with supports in compact
-sets `Bᵢ` forming a locally finite family. If every piece `u ↦ gᵢ P (gⱼ u)` of a properly supported
-operator `P` has a formal adjoint on compactly supported sections with outputs in `supp gⱼ` and
-only depending on `gᵢ v`, zero when the piece is, then `P` has a properly supported formal adjoint
-on compactly supported sections: the locally finite sum of the formal adjoints of the pieces. -/
-private theorem exists_isSectionProperlySupported_forall_isCompact_integral_inner_eq_of_partition
-    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
-    {ι : Type*} {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {B : ι → Set M}
-    (hB : LocallyFinite B) (hBc : ∀ i, IsCompact (B i)) (hgB : ∀ i, tsupport (g i) ⊆ B i)
-    (hg1 : ∀ x, ∑ᶠ i, g i x = 1) (hP : IsSectionProperlySupported P)
-    (hpair : ∀ i j, ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      (∀ v, (Q v).tsupport ⊆ tsupport (g j)) ∧ (∀ v, g i • v = 0 → Q v = 0) ∧
-        (∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-          IsCompact u.tsupport → IsCompact v.tsupport →
-            ∫ x, ⟪(g i • (P ∘ₗ (g j • LinearMap.id))) u x, v x⟫ ∂μ = ∫ x, ⟪u x, Q v x⟫ ∂μ) ∧
-        (g i • (P ∘ₗ (g j • LinearMap.id)) = 0 → Q = 0)) :
-    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      IsSectionProperlySupported Q ∧
-        ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-          IsCompact u.tsupport → IsCompact v.tsupport →
-            ∫ x, ⟪P u x, v x⟫ ∂μ = ∫ x, ⟪u x, Q v x⟫ ∂μ := by
-  choose Q' hQ'supp hQ'loc hQ'adj hQ'0 using hpair
-  obtain ⟨hQ', hprop, hQ'B⟩ :=
-    exists_isSectionProperlySupported_locallyFiniteSum hB hBc hgB hP hQ'supp hQ'loc hQ'0
-  exact ⟨_, hprop, fun u v hu hv ↦ integral_inner_eq_integral_inner_locallyFiniteSum hB hgB hg1
-    hQ'adj hQ'B hu hv⟩
-
 /-- **Pseudodifferential operators between bundles on a σ-compact manifold have formal adjoints.**
 Let `E` and `F` be smooth complex vector bundles of finite rank over a σ-compact manifold `M`
 modelled on `ℝⁿ` with `n ≠ 0`, compact or not, whose fibres carry smooth real inner products
@@ -856,6 +690,12 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
     ∃ Q ∈ sectionClassicalPseudodifferentialOperators m,
       (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ := by
   classical
+  have : IsContinuousRiemannianBundle V E :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+  have : IsContinuousRiemannianBundle W F :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
   -- A locally finite partition of unity `gᵢ = ρᵢ ∘ eᵢ` in charts, with real values and supports in
   -- the compact sets `Bᵢ = eᵢ⁻¹ (supp ρᵢ)`, which form a locally finite family.
   obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
@@ -877,8 +717,12 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
   -- Formal adjoints of the pieces `u ↦ gᵢ P (gⱼ u)`, chosen zero when the piece is, assemble to
   -- `Q`.
   obtain ⟨Q, hprop, hPQ⟩ :=
-    exists_isSectionProperlySupported_forall_isCompact_integral_inner_eq_of_partition hB hBc hgB
-      hg1 (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 fun i j ↦ by
+    exists_isSectionProperlySupported_forall_isCompact_integral_eq_of_partition
+      (β := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (F x)).toAddMonoidHom)
+      (βE := fun x ↦ LinearMap.toAddMonoidHom'.comp (innerₗ (E x)).toAddMonoidHom)
+      (fun w v hv ↦ ContMDiffSection.integrable_inner (.inr hv))
+      (fun u w hu ↦ ContMDiffSection.integrable_inner (.inl hu)) hB hBc hgB hg1
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 fun i j ↦ by
       by_cases hT : g i • (P ∘ₗ (g j • LinearMap.id)) = 0
       · exact ⟨0, fun v ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ ↦ rfl,
           fun u v _ _ ↦ by simp [hT], fun _ ↦ rfl⟩
