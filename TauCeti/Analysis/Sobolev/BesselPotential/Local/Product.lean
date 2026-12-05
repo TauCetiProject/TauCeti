@@ -28,16 +28,13 @@ Let `a : E → A` and `b : E → B` be locally integrable functions with values 
 real spaces, read through their real components `ℓ ∘ a`, and let `g : E → A →L[ℝ] B →L[ℝ] ℝ` be a
 family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near `x` and those of
 `b` are `L^q` near `x`, then `y ↦ g y (a y) (b y)` is `L^r` near `x` for `1 / r = 1 / p + 1 / q`
-(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `k p > n` for an
-integer `k` and the components of `a` and `b` are `H^{k,p}` near `x`, then so is
-`y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`): these spaces are
-algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`). The same holds for a real
-order `s ≥ 1` with `s p > n`
-(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_one_le`), since `H^{s,p}(E)` is then an
-algebra as well (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_one_le`); when
-`p ≤ n` this covers every order `s > n / p`. On the `L²` scale every real order `s > n / 2` is
-allowed: if `n < 2 s` and the components of `a` and `b` are `H^s` near `x`, then
-so is `y ↦ g y (a y) (b y)`
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `s ≥ 1` is a
+real order with `s p > n` and the components of `a` and `b` are `H^{s,p}` near `x`, then so is
+`y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_one_le`): these spaces
+are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_one_le`). This covers
+every integer order `k` with `k p > n`, and when `p ≤ n` every order `s > n / p`. On the `L²`
+scale every real order `s > n / 2` is allowed: if `n < 2 s` and the components of `a` and `b` are
+`H^s` near `x`, then so is `y ↦ g y (a y) (b y)`
 (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul`), since `H^s(E)` is an
 algebra for `s > n / 2` (`TemperedDistribution.MemSobolev.mul`).
 
@@ -64,18 +61,6 @@ noncomputable section
 
 open MeasureTheory Filter Set TopologicalSpace TestFunction Module
 open scoped ENNReal NNReal Topology SchwartzMap Distributions ContDiff
-
-namespace TauCeti
-
-/-- An integer order `k` with `k p > n` for a natural number `n`, such as the dimension, is at
-least one: it is not zero, since `0 · p = 0 ≤ n`. -/
-theorem one_le_of_natCast_lt_mul {n k : ℕ} {p : ℝ} (h : (n : ℝ) < k * p) : (1 : ℝ) ≤ k :=
-  Nat.one_le_cast.2 <| Nat.pos_of_ne_zero <| by
-    rintro rfl
-    simp only [Nat.cast_zero, zero_mul] at h
-    exact (Nat.cast_nonneg n).not_gt h
-
-end TauCeti
 
 namespace Distribution
 
@@ -212,22 +197,6 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ (
       hα.exists_memSobolev_bilin_of_one_le hp hs hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
     (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
     ha hb hg ha' hb'
-
-/-- **Products of locally `H^{k,p}` functions above the critical exponent.** Let `1 < p < ∞` and
-let `k` be an integer with `k p > n`, where `n` is the dimension of `E`. If the real components of
-`a` and of `b` are `H^{k,p}` near `x`, then for a family `g` of bilinear forms smooth on `Ω` the
-function `y ↦ g y (a y) (b y)` is `H^{k,p}` near `x`. -/
-theorem isLocallyMemSobolevAt_ofFun_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p)
-    {k : ℕ} (hkp : (finrank ℝ E : ℝ) < k * p) {a : E → A} {b : E → B}
-    {g : E → A →L[ℝ] B →L[ℝ] ℝ}
-    (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω) (hg : ContDiffOn ℝ ∞ g Ω)
-    (ha' : ∀ ℓ : A →L[ℝ] ℝ,
-      (ofFun Ω (fun y ↦ (ℓ (a y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x)
-    (hb' : ∀ ℓ : B →L[ℝ] ℝ,
-      (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x) :
-    (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x :=
-  isLocallyMemSobolevAt_ofFun_bilin_of_one_le hp (TauCeti.one_le_of_natCast_lt_mul hkp) hkp ha hb
-    hg ha' hb'
 
 /-- **Products of locally `H^s` functions above half the dimension.** Let `n < 2 s`, where `n` is
 the dimension of `E`, for a real order `s`. If the real components of `a` and of `b` are `H^s`
