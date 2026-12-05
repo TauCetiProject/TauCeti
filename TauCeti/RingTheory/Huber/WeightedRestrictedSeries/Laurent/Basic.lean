@@ -56,6 +56,8 @@ through the first.
 * `TauCeti.Huber.isUnit_mk_weightedX_zero`: the class of `X` is a unit in `A⟨ζ, ζ⁻¹⟩`.
 * `TauCeti.Huber.laurentIdeal_ne_top`: `A⟨ζ, ζ⁻¹⟩` is not the zero ring when `A` is not. In
   particular `1 - XY`, which is a unit in `A[[X, Y]]`, is not one in `A⟨X, Y⟩`.
+* `TauCeti.Huber.exists_sub_eq_of_surjective_of_map_laurentRelation_eq_zero`: diagram-chase
+  surjectivity helper for transferring `laurentDiff_surjective` to target models.
 
 ## References
 
@@ -207,5 +209,34 @@ theorem laurentDiff_surjective : Function.Surjective (laurentDiff A) := by
   exact ⟨-w, by rw [hu, map_neg, map_mul, weightedRename_weightedX, hsucc]; ring⟩
 
 end Complete
+
+section
+variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [NonarchimedeanRing A]
+  [CompleteSpace A] [T0Space A]
+
+/-- Surjectivity of `(x₁, x₂) ↦ ρ₁ x₁ - ρ₂ x₂` transferred from `laurentDiff_surjective`: if
+`π₁₂` is surjective, kills `1 - X₀ X₁`, and intertwines `π₁`, `π₂` with `ρ₁`, `ρ₂` via
+`weightedRename`, then `(x₁, x₂) ↦ ρ₁ x₁ - ρ₂ x₂` is surjective. -/
+theorem exists_sub_eq_of_surjective_of_map_laurentRelation_eq_zero
+    {B₁ B₂ B₁₂ : Type*} [CommRing B₁] [CommRing B₂] [CommRing B₁₂]
+    {π₁ : weightedRestrictedSubring (fun _ : Fin 1 ↦ ({1} : Set A))
+      isWeightFamily_one_weight →+* B₁}
+    {π₂ : weightedRestrictedSubring (fun _ : Fin 1 ↦ ({1} : Set A))
+      isWeightFamily_one_weight →+* B₂}
+    {π₁₂ : weightedRestrictedSubring (fun _ : Fin 2 ↦ ({1} : Set A))
+      isWeightFamily_one_weight →+* B₁₂}
+    {ρ₁ : B₁ →+* B₁₂} {ρ₂ : B₂ →+* B₁₂} (hπ₁₂ : Function.Surjective π₁₂)
+    (hsq₁ : ∀ g, ρ₁ (π₁ g) = π₁₂ (weightedRename Fin.castSuccEmb _ _ (fun _ ↦ subset_rfl) g))
+    (hsq₂ : ∀ h, ρ₂ (π₂ h) = π₁₂ (weightedRename (Fin.succEmb 1) _ _ (fun _ ↦ subset_rfl) h))
+    (hXY : π₁₂ (1 - weightedX _ isWeightFamily_one_weight 0 *
+      weightedX _ isWeightFamily_one_weight 1) = 0) (y : B₁₂) :
+    ∃ (x₁ : B₁) (x₂ : B₂), ρ₁ x₁ - ρ₂ x₂ = y := by
+  obtain ⟨u, rfl⟩ := hπ₁₂ y
+  obtain ⟨⟨g, h⟩, hgh⟩ := laurentDiff_surjective A (Ideal.Quotient.mk (laurentIdeal A) u)
+  rw [laurentDiff_apply, Ideal.Quotient.eq, mem_laurentIdeal] at hgh
+  obtain ⟨w, hw⟩ := hgh
+  exact ⟨π₁ g, π₂ h, by
+    rw [hsq₁, hsq₂, ← map_sub, ← sub_eq_zero, ← map_sub, hw, map_mul, hXY, zero_mul]⟩
+end
 
 end TauCeti.Huber

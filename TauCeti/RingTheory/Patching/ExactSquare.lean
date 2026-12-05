@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.RingTheory.Localization.Away.MayerVietoris
+import Mathlib.Algebra.Ring.Subring.Basic
 
 /-!
 # Exact squares of commutative rings
@@ -38,10 +39,17 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
 
 ## Main results
 
-* `TauCeti.exactSquare_self`: the identity square of a ring is exact.
+* `TauCeti.exactSquare_self`, `TauCeti.ExactSquare.of_subsingleton_right`,
+  `TauCeti.ExactSquare.symm`, `TauCeti.ExactSquare.congr`: identity, degenerate right-branch,
+  symmetry, and transport constructors for exact squares.
 * `TauCeti.exactSquare_of_isCoprime`: for coprime `f g : R`, the Zariski square
   `R → R[1/f]`, `R[1/g] → R[1/(fg)]` is exact. This is the sheaf condition of the structure
   sheaf for the cover of `Spec R` by `D(f)` and `D(g)`.
+* `TauCeti.ExactSquare.comp_algebraMap_eq`, `TauCeti.ExactSquare.range_algebraMap_prod`,
+  and `TauCeti.ExactSquare.existsUnique_of_exact`: commutativity, equalizer characterization,
+  and fibre-product uniqueness.
+* `TauCeti.ExactSquare.lift` and `TauCeti.ExactSquare.eq_lift`: the pullback universal
+  property of an exact square.
 * `TauCeti.ExactSquare.surjective_patchingDifference`: the patching sequence of any module is
   exact on the right.
 * `TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`: the patching sequence of any
@@ -93,6 +101,17 @@ theorem ExactSquare.algebraMap_eq (h : ExactSquare R R₁ R₂ L) (r : R) :
     algebraMap R₁ L (algebraMap R R₁ r) = algebraMap R₂ L (algebraMap R R₂ r) :=
   sub_eq_zero.mp <| h.exact.apply_apply_eq_zero r
 
+/-- The two composite ring homomorphisms `R →+* L` in an exact square agree. -/
+theorem ExactSquare.comp_algebraMap_eq (h : ExactSquare R R₁ R₂ L) :
+    (algebraMap R₁ L).comp (algebraMap R R₁) = (algebraMap R₂ L).comp (algebraMap R R₂) :=
+  RingHom.ext h.algebraMap_eq
+
+/-- The range of `R → R₁ × R₂` in an exact square is the equalizer of `R₁ → L` and `R₂ → L`. -/
+theorem ExactSquare.range_algebraMap_prod (h : ExactSquare R R₁ R₂ L) :
+    Set.range (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r)) =
+      {x : R₁ × R₂ | algebraMap R₁ L x.1 = algebraMap R₂ L x.2} :=
+  Set.ext fun x ↦ (h.exact x).symm.trans sub_eq_zero
+
 /-- In an exact square, a pair `(a, b)` comes from `R` if and only if `a` and `b` have the same
 image in `L`. -/
 theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a : R₁) (b : R₂) :
@@ -100,6 +119,56 @@ theorem ExactSquare.exists_algebraMap_eq_iff (h : ExactSquare R R₁ R₂ L) (a 
       algebraMap R₁ L a = algebraMap R₂ L b := by
   rw [← sub_eq_zero, h.exact (a, b)]
   simp [Prod.ext_iff]
+
+/-- An exact square satisfies `TauCeti.patchedModuleEquiv`'s fibre-product hypothesis. -/
+theorem ExactSquare.existsUnique_of_exact (h : ExactSquare R R₁ R₂ L) {a₁ : R₁} {a₂ : R₂}
+    (ha : algebraMap R₁ L a₁ = algebraMap R₂ L a₂) :
+    ∃! r : R, algebraMap R R₁ r = a₁ ∧ algebraMap R R₂ r = a₂ := by
+  obtain ⟨r, hr⟩ := (h.exact (a₁, a₂)).mp (sub_eq_zero.mpr ha)
+  exact ⟨r, Prod.ext_iff.mp hr, fun r' hr' ↦ h.injective ((Prod.ext hr'.1 hr'.2).trans hr.symm)⟩
+
+section Lift
+variable {T : Type*} [Semiring T]
+/-- Pullback universal property of an exact square: lift compatible `f₁ : T →+* R₁` and
+`f₂ : T →+* R₂` along `R → R₁ × R₂`. -/
+noncomputable def ExactSquare.lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) : T →+* R :=
+  (RingEquiv.ofLeftInverse (f := (algebraMap R R₁).prod (algebraMap R R₂))
+    (Function.leftInverse_invFun h.injective)).symm.toRingHom.comp
+    ((f₁.prod f₂).codRestrict _ fun t ↦
+      (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
+private theorem ExactSquare.prod_lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁) (f₂ : T →+* R₂)
+    (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
+    (algebraMap R R₁ (h.lift f₁ f₂ hf t), algebraMap R R₂ (h.lift f₁ f₂ hf t)) =
+      (f₁ t, f₂ t) :=
+  Subtype.ext_iff.mp <|
+    (RingEquiv.ofLeftInverse (f := (algebraMap R R₁).prod (algebraMap R R₂))
+      (Function.leftInverse_invFun h.injective)).apply_symm_apply _
+@[simp] theorem ExactSquare.algebraMap_lift_left (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
+    algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t := congrArg Prod.fst (h.prod_lift f₁ f₂ hf t)
+@[simp] theorem ExactSquare.algebraMap_lift_right (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
+    algebraMap R R₂ (h.lift f₁ f₂ hf t) = f₂ t := congrArg Prod.snd (h.prod_lift f₁ f₂ hf t)
+@[simp] theorem ExactSquare.comp_lift_left (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) :
+    (algebraMap R R₁).comp (h.lift f₁ f₂ hf) = f₁ := RingHom.ext (h.algebraMap_lift_left f₁ f₂ hf)
+@[simp] theorem ExactSquare.comp_lift_right (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
+    (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) :
+    (algebraMap R R₂).comp (h.lift f₁ f₂ hf) = f₂ := RingHom.ext (h.algebraMap_lift_right f₁ f₂ hf)
+/-- Two ring homomorphisms into `R` agree if their compositions with `R → R₁` and `R → R₂` do. -/
+theorem ExactSquare.ringHom_ext (h : ExactSquare R R₁ R₂ L) {g₁ g₂ : T →+* R}
+    (h₁ : (algebraMap R R₁).comp g₁ = (algebraMap R R₁).comp g₂)
+    (h₂ : (algebraMap R R₂).comp g₁ = (algebraMap R R₂).comp g₂) : g₁ = g₂ :=
+  RingHom.ext fun t ↦ h.injective (Prod.ext (RingHom.congr_fun h₁ t) (RingHom.congr_fun h₂ t))
+/-- Uniqueness of the universal lift `h.lift f₁ f₂ hf`. -/
+theorem ExactSquare.eq_lift (h : ExactSquare R R₁ R₂ L) {f₁ : T →+* R₁} {f₂ : T →+* R₂}
+    (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) {g : T →+* R}
+    (hg₁ : (algebraMap R R₁).comp g = f₁) (hg₂ : (algebraMap R R₂).comp g = f₂) :
+    g = h.lift f₁ f₂ hf :=
+  h.ringHom_ext (hg₁.trans (h.comp_lift_left f₁ f₂ hf).symm)
+    (hg₂.trans (h.comp_lift_right f₁ f₂ hf).symm)
+end Lift
 
 variable (R) in
 /-- The identity square of a commutative ring is exact. -/
@@ -109,6 +178,53 @@ theorem exactSquare_self : ExactSquare R R R R where
     obtain ⟨a, b⟩ := x
     simp [sub_eq_zero, Prod.ext_iff, eq_comm]
   surjective y := ⟨(y, 0), by simp⟩
+
+/-- Swapping `R₁` and `R₂` in an exact square preserves exactness. -/
+theorem ExactSquare.symm (h : ExactSquare R R₁ R₂ L) : ExactSquare R R₂ R₁ L where
+  injective _ _ heq := h.injective (Prod.ext (congrArg Prod.snd heq) (congrArg Prod.fst heq))
+  exact x := by
+    rw [sub_eq_zero, eq_comm, ← sub_eq_zero, h.exact (x.2, x.1)]
+    exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩,
+      fun ⟨r, hr⟩ ↦ ⟨r, Prod.ext (congrArg Prod.snd hr) (congrArg Prod.fst hr)⟩⟩
+  surjective y := let ⟨⟨a, b⟩, hab⟩ := h.surjective (-y)
+    ⟨(b, a), by dsimp only at hab ⊢; rw [← neg_sub, hab, neg_neg]⟩
+
+/-- Transport an `ExactSquare` across `R`-algebra equivalences on `R₁`, `R₂` and a ring
+equivalence on `L`. -/
+theorem ExactSquare.congr {R₁' R₂' L' : Type*} [CommRing R₁'] [CommRing R₂'] [CommRing L']
+    [Algebra R R₁'] [Algebra R R₂'] [Algebra R₁' L'] [Algebra R₂' L']
+    (h : ExactSquare R R₁ R₂ L) (e₁ : R₁ ≃ₐ[R] R₁') (e₂ : R₂ ≃ₐ[R] R₂') (e₁₂ : L ≃+* L')
+    (hcomp₁ : ∀ x : R₁, e₁₂ (algebraMap R₁ L x) = algebraMap R₁' L' (e₁ x))
+    (hcomp₂ : ∀ x : R₂, e₁₂ (algebraMap R₂ L x) = algebraMap R₂' L' (e₂ x)) :
+    ExactSquare R R₁' R₂' L' where
+  injective _ _ heq := h.injective <| Prod.ext
+    (e₁.injective (by simpa only [AlgEquiv.commutes] using congrArg Prod.fst heq))
+    (e₂.injective (by simpa only [AlgEquiv.commutes] using congrArg Prod.snd heq))
+  exact := (Function.Exact.iff_of_ladder_addEquiv (AddEquiv.refl R)
+    (e₁.toAddEquiv.prodCongr e₂.toAddEquiv) e₁₂.toAddEquiv
+    (f₁₂ := ((algebraMap R R₁).prod (algebraMap R R₂)).toAddMonoidHom)
+    (f₂₃ := (algebraMap R₁ L).toAddMonoidHom.comp (AddMonoidHom.fst R₁ R₂) -
+      (algebraMap R₂ L).toAddMonoidHom.comp (AddMonoidHom.snd R₁ R₂))
+    (g₁₂ := ((algebraMap R R₁').prod (algebraMap R R₂')).toAddMonoidHom)
+    (g₂₃ := (algebraMap R₁' L').toAddMonoidHom.comp (AddMonoidHom.fst R₁' R₂') -
+      (algebraMap R₂' L').toAddMonoidHom.comp (AddMonoidHom.snd R₁' R₂'))
+    (AddMonoidHom.ext fun r ↦ Prod.ext (e₁.commutes r).symm (e₂.commutes r).symm)
+    (AddMonoidHom.ext fun ⟨_, _⟩ ↦ by
+      simp [AddMonoidHom.sub_apply, AddEquiv.prodCongr, hcomp₁, hcomp₂])).mpr h.exact
+  surjective y := by
+    obtain ⟨⟨a, b⟩, hab⟩ := h.surjective (e₁₂.symm y)
+    refine ⟨(e₁ a, e₂ b), ?_⟩
+    dsimp only at hab ⊢
+    rw [← hcomp₁, ← hcomp₂, ← map_sub, hab, e₁₂.apply_symm_apply]
+
+/-- A degenerate square `R → R, R₂ → L` with subsingleton `R₂` and `L` is exact. -/
+theorem ExactSquare.of_subsingleton_right {R R₂ L : Type*} [CommRing R] [CommRing R₂]
+    [CommRing L] [Algebra R R₂] [Algebra R L] [Algebra R₂ L] [Subsingleton R₂] [Subsingleton L] :
+    ExactSquare R R R₂ L where
+  injective _ _ h := congrArg Prod.fst h
+  exact := fun ⟨r, _⟩ ↦
+    ⟨fun _ ↦ ⟨r, Prod.ext rfl (Subsingleton.elim _ _)⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  surjective _ := ⟨(0, 0), Subsingleton.elim _ _⟩
 
 section Zariski
 
@@ -264,3 +380,4 @@ theorem exact_patchingDiagonal_patchingDifference :
 end ExactSquare
 
 end TauCeti
+end
