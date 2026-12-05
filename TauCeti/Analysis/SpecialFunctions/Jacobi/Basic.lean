@@ -23,6 +23,15 @@ principal-branch expression (using the Gauss value at the origin) via
 `Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff`.
 `Complex.jacobiFunction_zero` gives its normalization at the origin away from the lower-parameter
 poles.
+
+The Pfaff-transformed expression continues `𝐅(a, b; c; ·)` to the half-plane `re z < 1/2`, which
+contains every `-sinh² t` (`Complex.re_neg_ofReal_sinh_sq_lt_one_half`); there it is symmetric in
+the two upper parameters (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm`). This
+gives the evenness `φ_{-λ} = φ_λ` in the spectral parameter (`Complex.jacobiFunction_neg_spectral`),
+alongside the evenness `φ_λ(-t) = φ_λ(t)` in the radius (`Complex.jacobiFunction_neg`), the trivial
+spherical functions `φ_{±iρ} ≡ 1` (`Complex.jacobiFunction_I_mul_rho`,
+`Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
+(`Complex.differentiable_jacobiFunction`).
 -/
 
 public section
@@ -104,5 +113,57 @@ theorem jacobiFunction_zero (α β lam : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k)
   simp only [Real.sinh_zero, Complex.ofReal_zero, zero_pow (by decide : 2 ≠ 0),
     neg_zero, sub_zero, Complex.one_cpow, zero_div, Complex.regularizedGaussHGFun_zero,
     one_mul, mul_inv_cancel₀ hGamma]
+
+/-- The Jacobi function is even in the radius: `φ_λ(-t) = φ_λ(t)`. -/
+@[simp]
+theorem jacobiFunction_neg (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β lam (-t) = jacobiFunction α β lam t := by
+  simp only [jacobiFunction_def, Real.sinh_neg, ofReal_neg, neg_sq]
+
+/-- The point `-sinh² t` lies in the half-plane `re z < 1/2` on which Pfaff’s transformation
+continues the Gauss series. -/
+theorem re_neg_ofReal_sinh_sq_lt_one_half (t : ℝ) : (-(Real.sinh t : ℂ) ^ 2).re < 1 / 2 := by
+  rw [← ofReal_pow, ← ofReal_neg, ofReal_re]
+  linarith [sq_nonneg (Real.sinh t)]
+
+/-- **Evenness in the spectral parameter**: `φ_{-λ} = φ_λ`, for all complex `α`, `β`, `λ`. -/
+@[simp]
+theorem jacobiFunction_neg_spectral (α β lam : ℂ) (t : ℝ) :
+    jacobiFunction α β (-lam) t = jacobiFunction α β lam t := by
+  -- Changing the sign of `λ` exchanges the two upper parameters `(ρ ± iλ)/2`.
+  rw [jacobiFunction_def, jacobiFunction_def, mul_left_comm _ (Gamma _), mul_left_comm _ (Gamma _),
+    mul_neg, ← sub_eq_add_neg, sub_neg_eq_add (α + β + 1),
+    one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm _ _ _
+      (re_neg_ofReal_sinh_sq_lt_one_half t)]
+
+/-- **The trivial spherical function**: `φ_{iρ} ≡ 1`, with `ρ = α + β + 1`, when `α + 1` is not a
+pole of `Γ`. -/
+theorem jacobiFunction_I_mul_rho (α β : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) (t : ℝ) :
+    jacobiFunction α β (I * (α + β + 1)) t = 1 := by
+  have ha : (α + β + 1 + I * (I * (α + β + 1))) / 2 = 0 := by
+    rw [← mul_assoc, I_mul_I]
+    ring
+  rw [jacobiFunction_def, ha, neg_zero, cpow_zero, regularizedGaussHGFun_zero_left, one_mul,
+    mul_inv_cancel₀ (Gamma_ne_zero hα)]
+
+/-- **The trivial spherical function**: `φ_{-iρ} ≡ 1` when `α + 1` is not a pole of `Γ`. -/
+theorem jacobiFunction_neg_I_mul_rho (α β : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k) (t : ℝ) :
+    jacobiFunction α β (-(I * (α + β + 1))) t = 1 := by
+  rw [jacobiFunction_neg_spectral, jacobiFunction_I_mul_rho α β hα]
+
+/-- **Holomorphy in the spectral parameter**: `λ ↦ φ_λ(t)` is entire. -/
+theorem differentiable_jacobiFunction (α β : ℂ) (t : ℝ) :
+    Differentiable ℂ fun lam => jacobiFunction α β lam t := by
+  have hw : ‖(-(Real.sinh t : ℂ) ^ 2) / ((-(Real.sinh t : ℂ) ^ 2) - 1)‖ < 1 :=
+    norm_div_sub_one_lt_one_of_re_lt_half (re_neg_ofReal_sinh_sq_lt_one_half t)
+  have hbase : (1 - (-(Real.sinh t : ℂ) ^ 2)) ≠ 0 := by
+    rw [sub_neg_eq_add, ← ofReal_pow, ← ofReal_one, ← ofReal_add, ofReal_ne_zero]
+    positivity
+  simp only [jacobiFunction_def]
+  exact ((differentiable_id.const_mul I).const_add _ |>.div_const 2 |>.neg.const_cpow
+    (.inl hbase)).mul ((Differentiable.regularizedGaussHGFun
+      ((differentiable_id.const_mul I).const_add _ |>.div_const 2)
+      (differentiable_const _ |>.sub ((differentiable_id.const_mul I).const_sub _ |>.div_const 2))
+      (differentiable_const _) (differentiable_const _) fun _ => hw).const_mul _)
 
 end Complex
