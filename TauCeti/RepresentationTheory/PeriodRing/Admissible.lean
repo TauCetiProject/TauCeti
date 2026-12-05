@@ -261,7 +261,7 @@ end Invariants
 section ComparisonFunctoriality
 
 variable (B) (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass G E B]
-  {V₁ V₂ : Type*} [AddCommGroup V₁] [Module F V₁] [AddCommGroup V₂] [Module F V₂]
+  {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁] [AddCommMonoid V₂] [Module F V₂]
   {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
 
 /-- Naturality of `periodComparison` on elements: applying `f.toLinearMap.baseChange B` after
