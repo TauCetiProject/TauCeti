@@ -190,7 +190,7 @@ end Congruence
 
 /-- **Bounded variation gives summable increments.** Along a monotone sequence in `s`, the
 distances between consecutive values of a function of bounded variation on `s` form a summable
-series, with partial sums bounded by the variation. -/
+series. -/
 theorem BoundedVariationOn.summable_dist {α E : Type*} [LinearOrder α] [PseudoMetricSpace E]
     {f : α → E} {s : Set α} (hf : BoundedVariationOn f s) {u : ℕ → α} (hu : Monotone u)
     (us : ∀ k, u k ∈ s) : Summable fun k ↦ dist (f (u k)) (f (u (k + 1))) := by
