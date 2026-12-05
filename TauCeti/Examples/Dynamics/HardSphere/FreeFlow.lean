@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Configurations
-public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
+public import TauCeti.Dynamics.HardSphere.FreeFlow.Invariants
 public import TauCeti.Dynamics.HardSphere.PositionSpace.UnitTorus
+public import TauCeti.Examples.Dynamics.HardSphere.Scattering
 
 /-!
 # Examples: free transport of hard spheres
@@ -23,6 +24,9 @@ Checks of the free flow `S_t(X, V) = (X + π(t V), V)` (`TauCeti.HardSphere.free
 * **The boost needs the position correction.** For one particle on the line with `x = v = 0` and
   `t = c = 1`, `S_1 B_1(0, 0) = (1, 1)` while `B_1 S_1(0, 0) = (0, 1)`; the corrected right side
   `A_1 B_1 S_1(0, 0) = (1, 1)` agrees.
+* **Collision invariants.** The free flow moves the positions of the scattering witness pair,
+  velocities `(0, 0.9)` and `(0.9, 0)`, but changes neither the total momentum `P = (0.9, 0.9)`
+  nor the kinetic energy `H = 0.81`.
 -/
 
 public section
@@ -89,5 +93,28 @@ theorem freeFlow_boostVelocities_line :
         ![(e, e)] := by
   intro e
   refine ⟨?_, ?_, ?_⟩ <;> funext i <;> fin_cases i <;> simp [e]
+
+/-- The scattering witness pair `witnessV`, `witnessW` placed at the origin of the plane. -/
+abbrev witnessState : Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
+  ![(0, witnessV), (0, witnessW)]
+
+/-- **Check: the free flow moves positions.** At time `1` the first particle of the witness
+state has moved from `0` to `(0, 0.9)`. -/
+theorem freeFlow_witnessState_fst :
+    (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState 0).1 = witnessV := by
+  simp
+
+/-- **Check: the free flow keeps `P` and `H`** of the witness state, `(0.9, 0.9)` and `0.81`. -/
+theorem totalMomentum_freeFlow_witnessState_and_kineticEnergy :
+    totalMomentum (fun i ↦ (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState i).2) =
+        (9 / 10 : ℝ) • (e₀ + ey) ∧
+      kineticEnergy (fun i ↦ (freeFlow 2 (EuclideanSpace ℝ (Fin 2)) 2 1 witnessState i).2) =
+        81 / 100 := by
+  rw [totalMomentum_freeFlow, kineticEnergy_freeFlow]
+  have hv : (fun i ↦ (witnessState i).2) = ![witnessV, witnessW] := by
+    funext i
+    fin_cases i <;> simp
+  rw [hv]
+  exact ⟨totalMomentum_scatter_witness.2, kineticEnergy_scatter_witness.2⟩
 
 end TauCeti.Examples.HardSphere
