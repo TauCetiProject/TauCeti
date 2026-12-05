@@ -36,10 +36,9 @@ written `p.withDensity (‖f ·‖ₑ) ≪ q`. It is weaker than `p ≪ q`. Unde
   estimate has variance `(∫ f² w dp - (∫ f dp)²) / n`.
 
 `TauCeti.variance_mul_isWeight_le_of_le` bounds the variance of the weighted integrand in terms
-of an upper bound on the weight. A defensive mixture dominates the target
-(`MeasureTheory.Measure.absolutelyContinuous_defensive`) and bounds the weight by the reciprocal
-of the target fraction (`MeasureTheory.Measure.isWeight_defensive_le`), so
-`TauCeti.variance_mul_isWeight_defensive_le` needs no support condition.
+of an upper bound on the weight. A defensive mixture dominates a positive multiple of
+the target, so `TauCeti.isWeight_le_inv_of_smul_le` bounds the weight by the reciprocal of the
+target fraction and `TauCeti.variance_mul_isWeight_defensive_le` needs no support condition.
 
 ## References
 
@@ -69,6 +68,18 @@ theorem isWeight_def (p q : Measure α) (x : α) : isWeight p q x = (p.rnDeriv q
 
 theorem isWeight_nonneg (p q : Measure α) (x : α) : 0 ≤ isWeight p q x :=
   ENNReal.toReal_nonneg
+
+/-- If the σ-finite proposal `q` dominates `a • p` for a positive real coefficient `a`,
+the importance weight is at most `a⁻¹` almost everywhere for `q`. -/
+theorem isWeight_le_inv_of_smul_le [SigmaFinite q] {a : ℝ} (ha : 0 < a)
+    (h : ENNReal.ofReal a • p ≤ q) : ∀ᵐ x ∂q, isWeight p q x ≤ a⁻¹ := by
+  have hc : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.mpr ha).ne'
+  have hcoe := ENNReal.ofReal_eq_coe_nnreal ha.le
+  rw [hcoe] at h
+  filter_upwards [Measure.rnDeriv_le_inv_of_smul_le h] with x hx
+  rw [← hcoe] at hx
+  simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
+    ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr hc) hx
 
 @[fun_prop]
 theorem measurable_isWeight (p q : Measure α) : Measurable (isWeight p q) :=
@@ -286,27 +297,6 @@ theorem variance_mul_isWeight_le_of_le [IsProbabilityMeasure p] [IsProbabilityMe
     integral_mul_isWeight_of_withDensity_absolutelyContinuous (hf.integrable one_le_two) hsupport]
   linarith only [hsecond]
 
-/-- A defensive mixture with a positive coefficient on the target `p` dominates `p`. -/
-theorem _root_.MeasureTheory.Measure.absolutelyContinuous_defensive
-    (p q : Measure α) {a : ℝ} (ha : 0 < a) :
-    p ≪ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
-  (Measure.absolutelyContinuous_smul (ENNReal.ofReal_pos.mpr ha).ne').add_right _
-
-/-- The importance weight against a σ-finite defensive mixture is almost everywhere bounded by
-the reciprocal of the positive target coefficient `a`. -/
-theorem _root_.MeasureTheory.Measure.isWeight_defensive_le (p q : Measure α) {a : ℝ}
-    [SigmaFinite (ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q)] (ha : 0 < a) :
-    ∀ᵐ x ∂(ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q),
-      isWeight p (ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q) x ≤ a⁻¹ := by
-  let r : Measure α := ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q
-  have ha' : ENNReal.ofReal a ≠ 0 := (ENNReal.ofReal_pos.mpr ha).ne'
-  have hle : ENNReal.ofReal a • p ≤ r := Measure.le_add_right le_rfl
-  have hdom : p ≤ (ENNReal.ofReal a)⁻¹ • r := by
-    simpa only [smul_smul, ENNReal.inv_mul_cancel ha' ENNReal.ofReal_ne_top, one_smul] using
-      smul_le_smul_left (ENNReal.ofReal a)⁻¹ hle
-  filter_upwards [Measure.rnDeriv_le_of_le_smul hdom] with x hx
-  simpa only [isWeight_def, ENNReal.toReal_inv, ENNReal.toReal_ofReal ha.le] using
-    ENNReal.toReal_mono (ENNReal.inv_ne_top.mpr ha') hx
 
 /-- For the defensive mixture `a p + (1 - a) q` with `0 < a ≤ 1`, the variance of the weighted
 integrand is at most `(Var_p(f) + (1 - a) (∫ f dp)²) / a`. Neither absolute continuity of `p`
@@ -320,9 +310,13 @@ theorem variance_mul_isWeight_defensive_le [IsProbabilityMeasure p] [IsProbabili
   have hab : ENNReal.ofReal a + ENNReal.ofReal (1 - a) = 1 := by
     rw [← ENNReal.ofReal_add ha0.le (sub_nonneg.mpr ha1), add_sub_cancel, ENNReal.ofReal_one]
   have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul hab p q
-  have hsupport : p.withDensity (‖f ·‖ₑ) ≪ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
-    (withDensity_absolutelyContinuous _ _).trans (p.absolutelyContinuous_defensive q ha0)
-  refine (variance_mul_isWeight_le_of_le hf hsupport (p.isWeight_defensive_le q ha0)).trans_eq ?_
+  have hac : p ≪ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
+    (Measure.absolutelyContinuous_smul (ENNReal.ofReal_pos.mpr ha0).ne').add_right _
+  have hle : ENNReal.ofReal a • p ≤ ENNReal.ofReal a • p + ENNReal.ofReal (1 - a) • q :=
+    Measure.le_add_right le_rfl
+  have hw := isWeight_le_inv_of_smul_le ha0 hle
+  refine (variance_mul_isWeight_le_of_le hf
+    ((withDensity_absolutelyContinuous _ _).trans hac) hw).trans_eq ?_
   field_simp
 
 end TauCeti
