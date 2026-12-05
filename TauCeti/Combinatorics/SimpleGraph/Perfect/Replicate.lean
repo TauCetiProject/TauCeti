@@ -116,13 +116,6 @@ theorem Embedding.range_replicate (f : H ↪g G) (y : W) :
   ext a
   cases a <;> simp [eq_comm]
 
-/-- Replicating a vertex does not lower the clique number of a finite graph. -/
-private theorem cliqueNum_le_cliqueNum_replicate [Finite V] :
-    G.cliqueNum ≤ (G.replicate x).cliqueNum := by
-  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  have hs' := hs.map_copy (Embedding.replicateSome G x).toCopy
-  exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
-
 /-- If `x` lies in a maximum clique of a finite perfect graph `G`, then `G.replicate x` can be
 coloured with as many colours as its clique number. -/
 private theorem IsPerfect.colorable_cliqueNum_replicate_of_mem [Finite V] (hG : G.IsPerfect)
@@ -202,7 +195,7 @@ private theorem IsPerfect.colorable_cliqueNum_replicate_of_notMem [Finite V] (hG
           · exact fun h ↦ d.valid (by simpa using hab) (Option.some.inj h)
   exact c'.colorable.mono (by
     rw [Fintype.card_option, Fintype.card_fin, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hω)]
-    exact cliqueNum_le_cliqueNum_replicate)
+    exact (Embedding.replicateSome G x).toCopy.cliqueNum_le)
 
 /-- Replicating a vertex of a finite perfect graph gives a graph that can be coloured with as many
 colours as its clique number. -/
