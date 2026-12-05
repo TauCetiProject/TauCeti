@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Infinitary.EM.SkolemTemplate
-import Mathlib.Data.Finset.Sort
 
 /-!
 # Regression examples: Ehrenfeucht–Mostowski sources
