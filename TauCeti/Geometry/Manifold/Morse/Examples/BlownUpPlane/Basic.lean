@@ -791,14 +791,12 @@ theorem fderiv_blownUpPlaneHeight_comp_lowerPoleChart_eq_zero_iff (hε : 0 < ε)
   have hga := hasDerivAt_lowerProfile_fst (ε := ε) ha hb
   have hgb := hasDerivAt_lowerProfile_snd (ε := ε) ha hb
   rw [blownUpPlaneHeight_comp_lowerPoleChart]
-  refine (fderiv_comp_norm_sq_prod_eq_zero_iff (g := fun x : ℝ × ℝ ↦
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
     -(x.1 - x.1 * x.2) / (x.1 + 1 + x.1 * x.2) - ε * (1 - x.2) / (1 + x.2))
-    (by fun_prop (disch := positivity)) hga hgb).trans ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ by simp [h]⟩
-  have h₂ : q.2 = 0 := h₂.resolve_left (by positivity)
-  have h₁ : q.1 = 0 := h₁.resolve_left (by
-    rw [h₂, norm_zero]
-    exact div_ne_zero (by norm_num) (by positivity))
-  exact Prod.ext h₁ h₂
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inr (by positivity)) (fun h ↦ ?_) fun _ ↦ by positivity
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
 
 /-- For `0 < ε`, the only critical point of the height in the upper pole chart is its centre: the
 height decreases along the exceptional sphere `s`, and at `s = 0` it increases normal to it. -/
@@ -809,14 +807,12 @@ theorem fderiv_blownUpPlaneHeight_comp_upperPoleChart_eq_zero_iff (hε : 0 < ε)
   have hga := hasDerivAt_upperProfile_fst (ε := ε) ha hb
   have hgb := hasDerivAt_upperProfile_snd (ε := ε) ha hb
   rw [blownUpPlaneHeight_comp_upperPoleChart]
-  refine (fderiv_comp_norm_sq_prod_eq_zero_iff (g := fun x : ℝ × ℝ ↦
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
     -(x.1 * x.2 - x.2) / (x.1 * x.2 + 1 + x.2) - ε * (x.1 - 1) / (x.1 + 1))
-    (by fun_prop (disch := positivity)) hga hgb).trans ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ by simp [h]⟩
-  have h₁ : q.1 = 0 := h₁.resolve_left (neg_ne_zero.2 (by positivity))
-  have h₂ : q.2 = 0 := h₂.resolve_left (by
-    rw [h₁, norm_zero]
-    exact div_ne_zero (by norm_num) (by positivity))
-  exact Prod.ext h₁ h₂
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inl (neg_ne_zero.2 (by positivity))) (fun _ ↦ neg_ne_zero.2 (by positivity)) fun h ↦ ?_
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
 
 /-- For `0 < ε`, the only critical point of the height in the chart around
 `([1 : 0 : 0], [1 : 0])` is its centre. -/
@@ -827,14 +823,12 @@ theorem fderiv_blownUpPlaneHeight_comp_minChart_eq_zero_iff (hε : 0 < ε) (q : 
   have hga := hasDerivAt_minProfile_fst (ε := ε) ha hb
   have hgb := hasDerivAt_minProfile_snd (ε := ε) ha hb
   rw [blownUpPlaneHeight_comp_minChart]
-  refine (fderiv_comp_norm_sq_prod_eq_zero_iff (g := fun x : ℝ × ℝ ↦
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
     -(1 - x.2) / (1 + x.1 + x.2) - ε * (1 - x.2) / (1 + x.2))
-    (by fun_prop (disch := positivity)) hga hgb).trans ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ by simp [h]⟩
-  have h₂ : q.2 = 0 := h₂.resolve_left (by positivity)
-  have h₁ : q.1 = 0 := h₁.resolve_left (by
-    rw [h₂, norm_zero]
-    exact div_ne_zero (by norm_num) (by positivity))
-  exact Prod.ext h₁ h₂
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inr (by positivity)) (fun h ↦ ?_) fun _ ↦ by positivity
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
 
 /-- For `0 < ε`, the only critical point of the height in the chart around
 `([0 : 0 : 1], [0 : 1])` is its centre. -/
@@ -845,13 +839,11 @@ theorem fderiv_blownUpPlaneHeight_comp_maxChart_eq_zero_iff (hε : 0 < ε) (q : 
   have hga := hasDerivAt_maxProfile_fst (ε := ε) ha hb
   have hgb := hasDerivAt_maxProfile_snd (ε := ε) ha hb
   rw [blownUpPlaneHeight_comp_maxChart]
-  refine (fderiv_comp_norm_sq_prod_eq_zero_iff (g := fun x : ℝ × ℝ ↦
+  refine fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero (g := fun x : ℝ × ℝ ↦
     -(x.1 - 1) / (x.1 + x.2 + 1) - ε * (x.1 - 1) / (x.1 + 1))
-    (by fun_prop (disch := positivity)) hga hgb).trans ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ by simp [h]⟩
-  have h₁ : q.1 = 0 := h₁.resolve_left (neg_ne_zero.2 (by positivity))
-  have h₂ : q.2 = 0 := h₂.resolve_left (by
-    rw [h₁, norm_zero]
-    exact div_ne_zero (by norm_num) (by positivity))
-  exact Prod.ext h₁ h₂
+    (by fun_prop (disch := positivity)) hga hgb
+    (.inl (neg_ne_zero.2 (by positivity))) (fun _ ↦ neg_ne_zero.2 (by positivity)) fun h ↦ ?_
+  rw [h, norm_zero]
+  exact div_ne_zero (by norm_num) (by positivity)
 
 end TauCeti

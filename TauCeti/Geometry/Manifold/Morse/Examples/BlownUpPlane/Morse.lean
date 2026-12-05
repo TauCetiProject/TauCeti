@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Manifold
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Lacunary
 public import TauCeti.Geometry.Manifold.Morse.Perfect
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic

@@ -74,6 +74,8 @@ exactly when `a = 0` or `u = 0`, and `b = 0` or `v = 0`.
   nondegeneracy at the origin, in terms of the partial derivatives of `g`.
 * `TauCeti.fderiv_comp_norm_sq_prod_apply` and `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff`: its
   derivative and its critical points at an arbitrary point.
+* `TauCeti.fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero`: the origin is its only critical point
+  when the partial derivatives of `g` vanish nowhere else.
 -/
 
 public section
@@ -352,8 +354,8 @@ theorem fderiv_comp_norm_sq_prod_apply {p : E × F}
   obtain rfl := hg.fderiv_apply_eq_of_hasDerivAt_add_smul (v := (0, 1)) hb (by simp)
   have hN := (hasFDerivAt_fst (𝕜 := ℝ) (p := p)).norm_sq.prodMk
     (hasFDerivAt_snd (𝕜 := ℝ) (p := p)).norm_sq
-  rw [show (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) = g ∘ fun p ↦ (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) from rfl,
-    (hg.hasFDerivAt.comp p hN).fderiv]
+  have hD : HasFDerivAt (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) _ p := hg.hasFDerivAt.comp p hN
+  rw [hD.fderiv]
   -- the inner derivative sends `v` to `(2 ⟪u, u'⟫, 2 ⟪v, v'⟫)`, a combination of the unit vectors
   have h : ((2 • (innerSL ℝ p.1).comp (ContinuousLinearMap.fst ℝ E F)).prod
       (2 • (innerSL ℝ p.2).comp (ContinuousLinearMap.snd ℝ E F)) v : ℝ × ℝ) =
@@ -380,6 +382,23 @@ theorem fderiv_comp_norm_sq_prod_eq_zero_iff {p : E × F}
     simpa using h₂.symm
   · rw [fderiv_comp_norm_sq_prod_apply hg ha hb, zero_apply]
     obtain ⟨h₁ | h₁, h₂ | h₂⟩ := h <;> simp [h₁, h₂]
+
+/-- **A function of two squared norms is critical only at the origin** when its partial
+derivatives `a` and `b` at `(‖u‖ ^ 2, ‖v‖ ^ 2)` do not both vanish, `a` does not vanish once
+`v = 0`, and `b` does not vanish once `u = 0`. -/
+theorem fderiv_comp_norm_sq_prod_eq_zero_iff_eq_zero {p : E × F}
+    (hg : DifferentiableAt ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2))
+    (ha : HasDerivAt (fun x ↦ g (x, ‖p.2‖ ^ 2)) a (‖p.1‖ ^ 2))
+    (hb : HasDerivAt (fun y ↦ g (‖p.1‖ ^ 2, y)) b (‖p.2‖ ^ 2)) (hab : a ≠ 0 ∨ b ≠ 0)
+    (ha₀ : p.2 = 0 → a ≠ 0) (hb₀ : p.1 = 0 → b ≠ 0) :
+    fderiv ℝ (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) p = 0 ↔ p = 0 := by
+  rw [fderiv_comp_norm_sq_prod_eq_zero_iff hg ha hb]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, fun h ↦ by simp [h]⟩
+  obtain ha' | hb' := hab
+  · have h₁ := h₁.resolve_left ha'
+    exact Prod.ext h₁ (h₂.resolve_left (hb₀ h₁))
+  · have h₂ := h₂.resolve_left hb'
+    exact Prod.ext (h₁.resolve_left (ha₀ h₂)) h₂
 
 /-- **The Hessian of a function of two squared norms at the origin.** Let `g` be of class `C²` at
 the origin of `ℝ × ℝ`, with partial derivatives `a` and `b` there. The Hessian quadratic form of
