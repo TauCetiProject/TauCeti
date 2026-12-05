@@ -25,7 +25,8 @@ for `α ≤ 0` the restriction is void and the hypothesis forces `0 ≤ F t v` f
   proof is a continuation argument in `τ`: at a step where the solution is nonnegative, a vanishing
   component `i` would give `0 = v i + τ * F t u i ≥ v i`, since a forward Euler step from `u` keeps
   that component nonnegative; so for `v` with positive components the solution stays positive,
-  and the general case follows by continuity in `v`.
+  and the general case follows by continuity in `v`. The number of components must be finite:
+  the argument needs a uniform positive lower bound on the components near a positive solution.
 * **Explicit Shu–Osher forms** (`TauCeti.shuOsher_explicit_nonneg`): if every stage is a
   combination `v i = ∑ j < i, (p i j • v j + (τ * q i j) • F (t + c j * τ) (v j))` with
   nonnegative coefficients and `α * τ * q i j ≤ p i j`, every stage is nonnegative: each term is a
@@ -38,6 +39,10 @@ for `α ≤ 0` the restriction is void and the hypothesis forces `0 ≤ F t v` f
 
 ## Main results
 
+* `TauCeti.forwardEuler_apply_nonneg`: under the forward Euler hypothesis, the field is
+  nonnegative in every vanishing component of a nonnegative state.
+* `TauCeti.forwardEuler_nonneg_of_nonpos`: for `α ≤ 0`, the field is nonnegative at every
+  nonnegative state.
 * `TauCeti.backwardEuler_nonneg`: unconditional positivity of backward Euler.
 * `TauCeti.shuOsher_explicit_nonneg`: positivity of explicit Shu–Osher forms.
 * `TauCeti.shuOsher_nonneg`: positivity of diagonally implicit Shu–Osher forms.
@@ -62,7 +67,7 @@ variable {ι : Type*}
 
 /-- Under the forward Euler hypothesis, a nonnegative state `w` with a vanishing component `i`
 has `0 ≤ F t w i`: a forward Euler step from `w` keeps that component nonnegative. -/
-private theorem forwardEuler_apply_nonneg (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ}
+theorem forwardEuler_apply_nonneg (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ}
     (hF : ∀ t v τ, 0 ≤ t → 0 ≤ v → 0 ≤ τ → α * τ ≤ 1 → 0 ≤ v + τ • F t v)
     {t : ℝ} (ht : 0 ≤ t) {w : ι → ℝ} (hw : 0 ≤ w) {i : ι} (hi : w i = 0) : 0 ≤ F t w i := by
   have hε : 0 < (|α| + 1)⁻¹ := by positivity
@@ -75,7 +80,7 @@ private theorem forwardEuler_apply_nonneg (F : ℝ → (ι → ℝ) → ι → �
 
 /-- Under the forward Euler hypothesis with `α ≤ 0`, the field is nonnegative at every
 nonnegative state: the steps `v + τ • F t v` stay nonnegative for every `τ ≥ 0`. -/
-private theorem forwardEuler_nonneg_of_nonpos (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ} (hα : α ≤ 0)
+theorem forwardEuler_nonneg_of_nonpos (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ} (hα : α ≤ 0)
     (hF : ∀ t v τ, 0 ≤ t → 0 ≤ v → 0 ≤ τ → α * τ ≤ 1 → 0 ≤ v + τ • F t v)
     {t : ℝ} (ht : 0 ≤ t) {w : ι → ℝ} (hw : 0 ≤ w) : 0 ≤ F t w := by
   intro i
