@@ -139,6 +139,12 @@ theorem hydrogenRadial_def (n ℓ : ℕ) (r : ℝ) :
           Real.exp (-r / n) *
         (laguerre (2 * (ℓ : ℝ) + 1) (n - ℓ - 1)).eval (2 * r / n) := (rfl)
 
+/-- The hydrogenic radial functions vanish at the origin: `φ_{n,ℓ}(0) = 0`, from the factor
+`(2r)^{ℓ+1}`. -/
+@[simp]
+theorem hydrogenRadial_zero (n ℓ : ℕ) : hydrogenRadial n ℓ 0 = 0 := by
+  simp [hydrogenRadial_def]
+
 /-- **The hydrogenic radial functions as Coulomb functions** (DLMF 33.14.14): for `ℓ < n`,
 `φ_{n,ℓ} = (-1)^{ℓ+1+n} (2/n³)^{1/2} s(-1/n², ℓ; ·)` with
 `s(ε, ℓ; r) = (A(ε, ℓ)/2)^{1/2} f(ε, ℓ; r)` of DLMF 33.14.9. -/
