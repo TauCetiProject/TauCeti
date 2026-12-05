@@ -22,9 +22,11 @@ structure every preadditive category carries.  The integer multiples are the sig
 simplicial boundary and of the Koszul rule, which have to be moved through tensor products of
 morphisms.
 
-Consequently, if a natural number `e` kills an object `X`, in the sense that `e • 𝟙 X = 0`, then it
-kills `X ⊗ Y` and `Y ⊗ X` (`CategoryTheory.nsmul_id_tensor_eq_zero_of_left` and
-`CategoryTheory.nsmul_id_tensor_eq_zero_of_right`).
+Consequently, if a natural number `e` or integer `m` kills an object `X`, in the sense that
+`e • 𝟙 X = 0` or `m • 𝟙 X = 0`, then it kills `X ⊗ Y` and `Y ⊗ X`
+(`CategoryTheory.nsmul_id_tensor_eq_zero_of_left`,
+`CategoryTheory.nsmul_id_tensor_eq_zero_of_right`, `CategoryTheory.zsmul_id_tensor_eq_zero_of_left`
+and `CategoryTheory.zsmul_id_tensor_eq_zero_of_right`).
 
 In particular every monoidal preadditive category is `MonoidalLinear ℤ` for any `ℤ`-linear
 structure on it (`CategoryTheory.MonoidalPreadditive.monoidalLinearInt`), since that structure is
@@ -99,6 +101,16 @@ lemma zsmul_whiskerRight (n : ℤ) {Y Z : C} (g : Y ⟶ Z) (U : C) : (n • g) �
 @[simp]
 lemma whiskerLeft_zsmul (n : ℤ) (U : C) {Y Z : C} (g : Y ⟶ Z) : U ◁ (n • g) = n • (U ◁ g) :=
   (tensorLeft U).map_zsmul
+
+/-- If an integer `m` kills `X`, in the sense that `m • 𝟙 X = 0`, then it kills `X ⊗ Y`. -/
+lemma zsmul_id_tensor_eq_zero_of_left {X : C} {m : ℤ} (hX : m • 𝟙 X = 0) (Y : C) :
+    m • 𝟙 (X ⊗ Y) = 0 := by
+  rw [← id_whiskerRight, ← zsmul_whiskerRight, hX, MonoidalPreadditive.zero_whiskerRight]
+
+/-- If an integer `m` kills `Y`, in the sense that `m • 𝟙 Y = 0`, then it kills `X ⊗ Y`. -/
+lemma zsmul_id_tensor_eq_zero_of_right {Y : C} {m : ℤ} (hY : m • 𝟙 Y = 0) (X : C) :
+    m • 𝟙 (X ⊗ Y) = 0 := by
+  rw [← whiskerLeft_id, ← whiskerLeft_zsmul, hY, MonoidalPreadditive.whiskerLeft_zero]
 
 /-- Tensoring morphisms commutes with integer scalar multiplication in the first variable. -/
 @[simp]

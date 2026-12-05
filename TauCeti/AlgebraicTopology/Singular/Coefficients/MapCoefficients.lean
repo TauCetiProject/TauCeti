@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
+public import TauCeti.AlgebraicTopology.Singular.Basic
 
 /-!
 # Changing the category of coefficients of singular homology
@@ -25,12 +27,18 @@ that `F` commutes with singular homology
 
 `F (Hₙ(X; R)) ≅ Hₙ(X; F R)`.
 
+Naturality in the coefficient object is inherited from the simplicial statements
+`SSet.chainComplexFunctorObjCompMapIso_inv_naturality_coeff` and
+`SSet.homologyFunctorObjCompIso_inv_naturality_coeff`. Combining this comparison with a
+coefficient isomorphism `M ≅ F.obj N` yields
+`CategoryTheory.Functor.singularHomologyFunctorIsoOfIso`.
+
 The main example is restriction of scalars `ModuleCat S ⥤ ModuleCat R` along a ring homomorphism
 `R →+* S`: it preserves all colimits, being left adjoint to coextension of scalars, and it is exact.
 So the homology with coefficients in an `S`-module `M`, regarded as an `R`-module, is the homology
-with coefficients in `M` regarded as an `R`-module. Along `ℤ →+* ℤ/2` this compares integral chains
-reduced modulo two with mod-two chains; see
-`TauCeti.AlgebraicTopology.Singular.Coefficients.ModTwo`.
+with coefficients in `M` regarded as an `R`-module. Along `ℤ →+* ℤ/m` this compares integral chains
+reduced modulo `m` with `ZMod m` chains; see
+`TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence`.
 Extension of scalars is another example of the chain-level statement, since it preserves colimits.
 
 ## Main declarations
@@ -39,6 +47,8 @@ Extension of scalars is another example of the chain-level statement, since it p
   naturally in `X`.
 * `CategoryTheory.Functor.singularHomologyFunctorObjCompIso`: `F (Hₙ(X; R)) ≅ Hₙ(X; F R)`,
   naturally in `X`.
+* `CategoryTheory.Functor.singularHomologyFunctorIsoOfIso`: `Hₙ(-; M) ≅ F (Hₙ(-; N))` from
+  `M ≅ F.obj N`.
 * `CategoryTheory.Functor.isZero_singularHomologyFunctor_iff`: when `F` is also faithful,
   `Hₙ(X; F R) = 0` if and only if `Hₙ(X; R) = 0`.
 -/
@@ -72,6 +82,22 @@ lemma singularChainComplexFunctorObjCompMapIso_inv_app (X : TopCat.{w}) :
       (SSet.chainComplexFunctorObjCompMapIso F R).inv.app (TopCat.toSSet.obj X) :=
   (rfl)
 
+omit R in
+/-- The inverse comparison `C(X; F R) ≅ F (C(X; R))` is natural in the coefficient object `R`. -/
+@[reassoc]
+lemma singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : TopCat.{w}) :
+    ((singularChainComplexFunctor D).map (F.map φ)).app X ≫
+        (singularChainComplexFunctorObjCompMapIso F R₂).inv.app X =
+      (singularChainComplexFunctorObjCompMapIso F R₁).inv.app X ≫
+        (F.mapHomologicalComplex (.down ℕ)).map
+          (((singularChainComplexFunctor C).map φ).app X) := by
+  rw [singularChainComplexFunctorObjCompMapIso_inv_app,
+    singularChainComplexFunctorObjCompMapIso_inv_app,
+    TauCeti.singularChainComplexFunctor_map_app,
+    TauCeti.singularChainComplexFunctor_map_app]
+  exact SSet.chainComplexFunctorObjCompMapIso_inv_naturality_coeff F φ (TopCat.toSSet.obj X)
+
 variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
 
 /-- **Singular homology commutes with an exact coproduct-preserving functor of coefficients**: for
@@ -80,11 +106,7 @@ naturally in the space. Its component at `X` is the comparison of the homology o
 with the image of the homology, followed by the map induced by `F (C(X; R)) ≅ C(X; F R)`. -/
 def singularHomologyFunctorObjCompIso (n : ℕ) :
     (singularHomologyFunctor C n).obj R ⋙ F ≅ (singularHomologyFunctor D n).obj (F.obj R) :=
-  -- Mathlib's `singularHomologyFunctor` is by definition singular chains followed by homology
-  Functor.isoWhiskerLeft ((singularChainComplexFunctor C).obj R)
-      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).symm ≪≫
-    Functor.isoWhiskerRight (singularChainComplexFunctorObjCompMapIso F R)
-      (HomologicalComplex.homologyFunctor D (.down ℕ) n)
+  Functor.isoWhiskerLeft TopCat.toSSet (SSet.homologyFunctorObjCompIso F R n)
 
 /-- The component at a space `X` of `F (Hₙ(X; R)) ≅ Hₙ(X; F R)` is the comparison of the image of
 the homology with the homology of the image complex, followed by the map induced by
@@ -95,7 +117,7 @@ lemma singularHomologyFunctorObjCompIso_hom_app (n : ℕ) (X : TopCat.{w}) :
           (((singularChainComplexFunctor C).obj R).obj X) ≫
         HomologicalComplex.homologyMap ((singularChainComplexFunctorObjCompMapIso F R).hom.app X)
           n :=
-  (rfl)
+  SSet.homologyFunctorObjCompIso_hom_app F R n (TopCat.toSSet.obj X)
 
 /-- The inverse of `F (Hₙ(X; R)) ≅ Hₙ(X; F R)` at a space `X` is the map induced by
 `C(X; F R) ≅ F (C(X; R))`, followed by the comparison of the homology of the image complex with
@@ -106,6 +128,55 @@ lemma singularHomologyFunctorObjCompIso_inv_app (n : ℕ) (X : TopCat.{w}) :
           n ≫
         (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app
           (((singularChainComplexFunctor C).obj R).obj X) :=
+  SSet.homologyFunctorObjCompIso_inv_app F R n (TopCat.toSSet.obj X)
+
+omit R in
+/-- The inverse comparison `Hₙ(X; F R) ≅ F (Hₙ(X; R))` is natural in the coefficient object `R`. -/
+@[reassoc]
+lemma singularHomologyFunctorObjCompIso_inv_naturality_coeff
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : TopCat.{w}) (n : ℕ) :
+    ((singularHomologyFunctor D n).map (F.map φ)).app X ≫
+        (singularHomologyFunctorObjCompIso F R₂ n).inv.app X =
+      (singularHomologyFunctorObjCompIso F R₁ n).inv.app X ≫
+        F.map (((singularHomologyFunctor C n).map φ).app X) := by
+  -- Both `singularHomologyFunctor` and `singularHomologyFunctorObjCompIso` are whiskered from
+  -- `SSet`, whereas `singularHomologyFunctorObjCompIso_inv_app` expands past
+  -- `SSet.homologyFunctorObjCompIso`.
+  have hL : ((singularHomologyFunctor D n).map (F.map φ)).app X =
+      HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor D).map (F.map φ)).app X) n := rfl
+  have hR : ((singularHomologyFunctor C n).map φ).app X =
+      HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor C).map φ).app X) n := rfl
+  have hI (R : C) : (singularHomologyFunctorObjCompIso F R n).inv.app X =
+      (SSet.homologyFunctorObjCompIso F R n).inv.app (TopCat.toSSet.obj X) := rfl
+  rw [hL, hR, hI, hI, TauCeti.singularChainComplexFunctor_map_app,
+    TauCeti.singularChainComplexFunctor_map_app]
+  exact SSet.homologyFunctorObjCompIso_inv_naturality_coeff F φ (TopCat.toSSet.obj X) n
+
+omit R in
+/-- Given an isomorphism `φ : M ≅ F.obj N`, singular homology with coefficients in `M` is
+naturally isomorphic to singular homology with coefficients in `N` postcomposed with `F`. -/
+def singularHomologyFunctorIsoOfIso {M : D} {N : C} (φ : M ≅ F.obj N) (n : ℕ) :
+    (singularHomologyFunctor D n).obj M ≅ (singularHomologyFunctor C n).obj N ⋙ F :=
+  (singularHomologyFunctor D n).mapIso φ ≪≫ (singularHomologyFunctorObjCompIso F N n).symm
+
+omit R in
+/-- The forward component at `X` of `CategoryTheory.Functor.singularHomologyFunctorIsoOfIso`. -/
+lemma singularHomologyFunctorIsoOfIso_hom_app {M : D} {N : C} (φ : M ≅ F.obj N) (n : ℕ)
+    (X : TopCat.{w}) :
+    (singularHomologyFunctorIsoOfIso F φ n).hom.app X =
+      ((singularHomologyFunctor D n).map φ.hom).app X ≫
+        (singularHomologyFunctorObjCompIso F N n).inv.app X :=
+  (rfl)
+
+omit R in
+/-- The inverse component at `X` of `CategoryTheory.Functor.singularHomologyFunctorIsoOfIso`. -/
+lemma singularHomologyFunctorIsoOfIso_inv_app {M : D} {N : C} (φ : M ≅ F.obj N) (n : ℕ)
+    (X : TopCat.{w}) :
+    (singularHomologyFunctorIsoOfIso F φ n).inv.app X =
+      (singularHomologyFunctorObjCompIso F N n).hom.app X ≫
+        ((singularHomologyFunctor D n).map φ.inv).app X :=
   (rfl)
 
 /-- For a faithful additive functor `F : C ⥤ D` preserving coproducts and homology,
