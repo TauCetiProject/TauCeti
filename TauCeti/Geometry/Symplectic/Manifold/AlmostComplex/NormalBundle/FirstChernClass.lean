@@ -69,8 +69,6 @@ is `-κ · C`. These evaluations are not made here.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.tangentProdNormalEquiv_apply_commute`: the splitting intertwines
-  `j × J_N` with `J`.
 * `TauCeti.SmoothEmbedding.continuous_tangentProdNormalComplexEquiv`: the complex splitting is
   continuous on total spaces.
 * `TauCeti.SmoothEmbedding.firstChernClass_prod_normal_eq_singularCohomologyMap`:
@@ -94,33 +92,6 @@ open Bundle Set Module
 open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothEmbedding
-
-/-! ### The orthogonal splitting of the ambient tangent space is complex linear -/
-
-section Splitting
-
-variable {E V H G M N : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [TopologicalSpace H] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ V G}
-  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
-  {n : ℕ∞ω} [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
-  {f : SmoothEmbedding I I' n M N} {hn : n ≠ 0}
-  [IsManifold I ∞ M] [IsManifold I' ∞ N] {j : SmoothAlmostComplexStructure I M}
-  {J : SmoothAlmostComplexStructure I' N}
-
-/-- **The splitting is complex linear.** If `f` is pseudoholomorphic at `x` and `J` is orthogonal
-at `f x`, the splitting carries `(j v, J_N ν)` to `J (df_x v + r(ν))`. -/
-theorem tangentProdNormalEquiv_apply_commute {x : M} (hf : IsPseudoholomorphicAt j J f x)
-    (hJg : ∀ v w : TangentSpace I' (f x), inner ℝ (J (f x) v) (J (f x) w) = inner ℝ v w)
-    (p : TangentSpace I x × f.isImmersion.NormalSpace x hn) :
-    f.tangentProdNormalEquiv hn x (j x p.1, f.normalComplexStructureAt hn J x
-        (mapsTo_tangentRange_of_isPseudoholomorphicAt hn hf) p.2) =
-      J (f x) (f.tangentProdNormalEquiv hn x p) := by
-  simp [hf.mfderiv_apply_commute, normalRepresentative_normalComplexStructureAt _ hJg]
-
-end Splitting
 
 /-! ### The complex splitting -/
 
@@ -163,6 +134,7 @@ def tangentProdNormalComplexEquiv (x : M) :
         tangentProdNormalEquiv_apply_commute (hf.isPseudoholomorphicAt x) (hJg (f x)) (v, ν)) x
 
 /-- The complex splitting is `(v, ν) ↦ df_x v + r(ν)` on the underlying tangent vectors. -/
+@[simp]
 theorem fiberEquiv_tangentProdNormalComplexEquiv (x : M)
     (p : (j.toContMDiff k).toContinuousComplexStructure.Fiber x ×
       (letI := f.normalSpaceFiberBundle hn hdim
