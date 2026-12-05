@@ -23,7 +23,9 @@ maps form a morphism of integral Morse chain complexes
 Morse homology with coefficients in `R` through `HomologicalComplex.homologyMap`. The commutation
 holds when `(X₀, Φ^* X₁)` is a Morse–Smale pair of Morse–Smale pseudo-gradients
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.signedMorseBoundary_comp_signedContinuationMap`),
-in particular along the transition diffeomorphisms of a transverse continuation.
+in particular along the transition diffeomorphisms from `a` to `b` of a transverse continuation,
+for `a` sufficiently negative and `b` sufficiently positive
+(`TauCeti.IsTransverseContinuation.eventually_signedMorseBoundary_comp_signedContinuationMap`).
 
 The morphism has the following properties.
 
@@ -36,7 +38,10 @@ The morphism has the following properties.
   orientation data at both ends, it is the identity of the integral Morse complex
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_eq_id_of_coe_eq_flow`);
   so is the morphism of the constant continuation field
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_constantContinuationField`).
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_constantContinuationField`),
+  whose continuation map commutes with the boundary
+  (`IsMorseSmale.signedMorseBoundary_comp_signedContinuationMap_constantContinuationField`, in the
+  namespace `TauCeti.IsAdaptedPseudoGradient`).
 * **Homotopies.** A signed degree-one map `K` with `∂₁ ∘ K + K ∘ ∂₀ = Φ_* - Ψ_*`, for the integral
   continuation maps along `Φ` and `Ψ`, is a chain homotopy between the two continuation morphisms
   (`TauCeti.IsAdaptedPseudoGradient.signedContinuationHomotopy`), so they induce the same map on
@@ -47,8 +52,9 @@ The morphism has the following properties.
   scalars of the morphism over `R` along `g` gives the morphism over `S`, under the change of
   coefficients `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexBaseChangeIso` of the Morse
   complexes (`TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_baseChange`). For a transverse
-  continuation the morphism over `ℤ` therefore reduces modulo two to the mod-two continuation
-  morphism `TauCeti.morseContinuationHom`
+  continuation the morphism over `ℤ` along the transition diffeomorphisms from `a` to `b`
+  therefore reduces modulo two to the mod-two continuation morphism `TauCeti.morseContinuationHom`,
+  for `a` sufficiently negative and `b` sufficiently positive
   (`TauCeti.IsTransverseContinuation.eventually_signedContinuationHom_zmod_two`).
 
 ## Main definitions
@@ -342,6 +348,28 @@ theorem signedContinuationHom_eq_id_of_coe_eq_flow {Ψ : M ≃ₘ^∞⟮𝓘(ℝ
 variable {C : ℝ}
   (hVs : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ)) (𝓘(ℝ, E).prod 𝓘(ℝ)).tangent ∞
     fun z ↦ (⟨z, constantContinuationField X C z⟩ : TangentBundle (𝓘(ℝ, E).prod 𝓘(ℝ)) (M × ℝ)))
+
+include h in
+/-- **The graded integral continuation map of a constant path is the identity**, for a
+Morse–Smale pseudo-gradient with the same orientation data at both ends, along the transition
+diffeomorphism of the constant continuation field for all times `a` and `b`. -/
+@[simp]
+theorem signedContinuationMapAt_constantContinuationField (a b : ℝ) (n : ℕ) :
+    hX.signedContinuationMapAt hX 𝔬 𝔬 (continuationTransition C hVs a b) hf R n =
+      LinearMap.id :=
+  h.signedContinuationMapAt_eq_id_of_coe_eq_flow hf 𝔬
+    (hX.coe_continuationTransition_constantContinuationField hVs a b) n
+
+include h in
+/-- **The integral continuation map of a constant path commutes with the Morse boundary**, since
+it is the identity. -/
+theorem signedMorseBoundary_comp_signedContinuationMap_constantContinuationField (a b : ℝ) :
+    hX.signedMorseBoundary 𝔬 hf R ∘ₗ
+        hX.signedContinuationMap hX 𝔬 𝔬 (continuationTransition C hVs a b) hf R =
+      hX.signedContinuationMap hX 𝔬 𝔬 (continuationTransition C hVs a b) hf R ∘ₗ
+        hX.signedMorseBoundary 𝔬 hf R := by
+  rw [h.signedContinuationMap_constantContinuationField hVs hf 𝔬 a b R, LinearMap.comp_id,
+    LinearMap.id_comp]
 
 include h in
 /-- **The continuation morphism of a constant path is the identity.** For a Morse–Smale
