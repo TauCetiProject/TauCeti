@@ -44,7 +44,8 @@ homeomorphism `X ≅ (ℝ / Tℤ) × Y` carries the fundamental class of `X` to 
 `TauCeti.HomologicalOrientation.even_intersectionForm_self_of_iso`, and for the product
 `(ℝ / Tℤ) × N` with a closed oriented three-manifold `N` and the product orientation,
 `TauCeti.HomologicalOrientation.even_intersectionForm_self_addCircle_prod`. So `(ℝ / Tℤ) × N` has
-no class of square `-1`; its real intersection form has `b₂⁺ = b₁(N)` by the results above.
+no class of square `-1`. When `N` is moreover connected with finite-dimensional real cohomology,
+the real cup pairing of `(ℝ / Tℤ) × N` against `[X]_ℝ` has `b₂⁺ = b₁(N)` by the results above.
 
 ## References
 
@@ -161,11 +162,14 @@ theorem even_intersectionForm_self_addCircle_prod (oN : HomologicalOrientation N
     Even ((HomologicalOrientation.prod (by simp)
       ((-AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
         oN).intersectionForm (by rw [finrank_prod, hN]; simp) rfl x x) := by
-  refine even_intersectionForm_self_of_iso _ _ (TopCat.isoOfHomeo (Homeomorph.refl _))
-    (oN.intFundamentalClass hN) ?_ x
-  -- The identity homeomorphism of `(ℝ / Tℤ) × N` is, by definition, the product
-  -- `𝟙 × 𝟙` of continuous maps whose action on homology is computed by
-  -- `AddCircle.map_prodMap_intFundamentalClass_prod`: both send `(s, n)` to `(s, n)`.
+  -- The identity homeomorphism of `(ℝ / Tℤ) × N` is the product `𝟙 × 𝟙` of continuous maps whose
+  -- action on homology is computed by `AddCircle.map_prodMap_intFundamentalClass_prod`.
+  obtain ⟨g, hg⟩ : ∃ g : TopCat.of (AddCircle T × N) ≅ TopCat.of (AddCircle T) ⊗ TopCat.of N,
+      g.hom = (TopCat.ofHom ((ContinuousMap.id (AddCircle T)).prodMap (ContinuousMap.id N)) :
+        TopCat.of (AddCircle T × N) ⟶ TopCat.of (AddCircle T) ⊗ TopCat.of N) :=
+    ⟨TopCat.isoOfHomeo (Homeomorph.refl _), rfl⟩
+  refine even_intersectionForm_self_of_iso _ _ g (oN.intFundamentalClass hN) ?_ x
+  rw [hg]
   refine (AddCircle.map_prodMap_intFundamentalClass_prod T oN hN (ContinuousMap.id N)).trans ?_
   rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id, ModuleCat.id_apply]
 

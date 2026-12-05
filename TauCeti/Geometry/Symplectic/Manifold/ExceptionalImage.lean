@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.IntersectionForm
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CanonicalCycle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
@@ -42,9 +41,7 @@ this file specializes.
   (`TauCeti.isGoodClass_canonical`).
 * If the intersection form is even, no class has square `-1`, so there are no exceptional images
   (`TauCeti.exceptionalImages_eq_empty_of_even`) and every class is good
-  (`TauCeti.isGoodClass_of_even`). This is the case for the product `(ℝ / Tℤ) × N` of a circle
-  with a closed oriented three-manifold, with its product orientation
-  (`TauCeti.exceptionalImages_addCircle_prod_eq_empty`).
+  (`TauCeti.isGoodClass_of_even`).
 
 Three consequences follow from the intersection algebra of the configuration counts and of
 canonical cycles.
@@ -380,30 +377,5 @@ theorem isGoodClass_secondPoincareDualEquiv_iff
     rw [o.intersectionForm_secondPoincareDualEquiv_left]
 
 end PoincareDual
-
-/-! ### The product of a circle with a three-manifold -/
-
-section AddCircleProd
-
-variable {T : ℝ} [Fact (0 < T)] {N F : Type} [TopologicalSpace N] [T2Space N] [CompactSpace N]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N]
-  [ChartedSpace (ℝ × F) (AddCircle T × N)] {I : ModelWithCorners ℝ (ℝ × F) (ℝ × F)}
-  [IsManifold I ∞ (AddCircle T × N)]
-
-/-- **`(ℝ / Tℤ) × N` has no exceptional spheres.** For a closed oriented three-manifold `N` and
-the product orientation of `(ℝ / Tℤ) × N` of
-`TauCeti.HomologicalOrientation.even_intersectionForm_self_addCircle_prod`, the intersection form
-is even, so no almost complex structure `J` on `(ℝ / Tℤ) × N` has an embedded `J`-holomorphic
-sphere of square `-1`, and every class is good for `J` (`TauCeti.isGoodClass_of_even`). -/
-theorem exceptionalImages_addCircle_prod_eq_empty
-    (J : SmoothAlmostComplexStructure I (AddCircle T × N)) (oN : HomologicalOrientation N F 3)
-    (hN : Module.finrank ℝ F = 3) :
-    exceptionalImages J ((HomologicalOrientation.prod (by simp)
-      ((-AddCircle.orientation T).toHomologicalOrientation (by simp : Module.finrank ℝ ℝ = 0 + 1))
-        oN).intersectionForm (by rw [Module.finrank_prod, hN]; simp) rfl) = ∅ :=
-  exceptionalImages_eq_empty_of_even
-    (HomologicalOrientation.even_intersectionForm_self_addCircle_prod oN hN)
-
-end AddCircleProd
 
 end TauCeti
