@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Lyapunov
+public import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 public import TauCeti.Analysis.ODE.Linear
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 import Mathlib.Analysis.SpecialFunctions.Exponential
@@ -104,6 +105,9 @@ computing the index with the forms `S` and `S'` at the two ends shows `n⁻(S) =
   `n⁻(S⁻) - n⁻(S⁺)`.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_stableSubspace_sub_finrank`: for
   hyperbolic limits, the index is the dimension of the stable subspace of `A⁻` minus that of `A⁺`.
+* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_card_filter_aroots_sub_card`: for hyperbolic
+  limits, the index is the number of eigenvalues of `A⁻` with negative real part minus that of
+  `A⁺`, counted with multiplicity.
 * `ContinuousLinearMap.finrank_pointSpectralSubspace_Iio_eq_of_forall_le_inner`: two symmetric
   Lyapunov forms of one operator have the same number of negative eigenvalues.
 
@@ -723,6 +727,25 @@ theorem index_trajectoryOperator_eq_finrank_stableSubspace_sub_finrank (hA : Con
     ContinuousLinearMap.finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hSplus hcplus
       hSAplus]
 
+/-- **The index of the trajectory operator with hyperbolic limits counts eigenvalues.** Let `A` be
+a continuous family of operators on a finite-dimensional real inner product space whose limits
+`A±` at `±∞` have Lyapunov forms, that is, are hyperbolic. Then the index of the trajectory
+operator `u ↦ u' + A u` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is the number of eigenvalues of `A⁻`
+with negative real part minus that of `A⁺`, both counted with multiplicity as complex roots of the
+characteristic polynomials. For the operator `d/ds - A`, whose coefficient is `-A`, this reads as
+the number of eigenvalues of `A⁻` with positive real part minus that of `A⁺`. -/
+theorem index_trajectoryOperator_eq_card_filter_aroots_sub_card (hA : Continuous A)
+    {Aminus Aplus : E →L[ℝ] E} (hminus : Aminus.HasLyapunovForm) (hplus : Aplus.HasLyapunovForm)
+    (hbot : Tendsto A atBot (𝓝 Aminus)) (htop : Tendsto A atTop (𝓝 Aplus))
+    (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
+    (trajectoryOperator (p := 2) AL).index =
+      (Multiset.card (((Aminus : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ z.re < 0) : ℤ) -
+        Multiset.card (((Aplus : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ z.re < 0) := by
+  rw [index_trajectoryOperator_eq_finrank_stableSubspace_sub_finrank hA hminus hplus hbot htop AL
+    hAL, hminus.finrank_stableSubspace_eq_card_filter_aroots,
+    hplus.finrank_stableSubspace_eq_card_filter_aroots]
+
 end TauCeti.WeakDerivStep
 
 namespace ContinuousLinearMap
@@ -735,8 +758,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 symmetric Lyapunov forms of the same operator `A` on a finite-dimensional real inner product space,
 `c ‖v‖² ≤ ⟪S (A v), v⟫` and `c' ‖v‖² ≤ ⟪S' (A v), v⟫` with `c, c' > 0`, then `S` and `S'` have the
 same number of negative eigenvalues, counted with multiplicity. By the inertia theorem of Ostrowski
-and Schneider, which is not formalized here, this number is the dimension of the sum of the
-generalized eigenspaces of `A` at eigenvalues of negative real part. -/
+and Schneider (`ContinuousLinearMap.finrank_pointSpectralSubspace_Iio_eq_card_filter_aroots`), this
+number is the number of eigenvalues of `A` with negative real part, counted with multiplicity. -/
 theorem finrank_pointSpectralSubspace_Iio_eq_of_forall_le_inner {A S S' : E →L[ℝ] E}
     (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (hS' : (S' : E →ₗ[ℝ] E).IsSymmetric) {c c' : ℝ}
     (hc : 0 < c) (hc' : 0 < c') (h : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ)

@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.AdamsExpand
 import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.LaurentSupport
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!

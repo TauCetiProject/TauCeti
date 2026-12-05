@@ -26,25 +26,26 @@ non-principal-value integral
 
 `n_s(γ) = (1 / 2π) ∫_a^b (x ẏ - y ẋ) / (x² + y²) dt`, `x + i y = γ - s`,
 
-for a closed piecewise-`C¹` immersion `γ`. `Winding.RealIntegral.Basic` proves this when `γ`
-avoids `s` throughout, where the winding number is already a genuine integer. This file drops
+for a closed piecewise-`C¹` immersion `γ`. `Winding.RealIntegral.Basic` proves this for an
+absolutely continuous `γ` that avoids `s` throughout, where the winding number of a closed curve is
+already a genuine integer. This file drops
 that avoidance hypothesis: `s` may be a value of `γ`, so long as every parameter where `γ` meets
 `s` is interior to `[a, b]` **and** `derivWithin γ` is Lipschitz on a one-sided closed piece
 ending or starting there (`C^{1,1}`, possibly a different piece on each side, so a crossing may
 coincide with a breakpoint of the immersion). The generalized winding number is then a genuine
 Cauchy principal value rather than an ordinary index integral, and this theorem shows it is still
 real and equal
-to the same bounded real integral. Unlike the avoiding case, interval-integrability of that
-integral is not assumed here: it follows from a.e. strong measurability together with the
-boundedness above, but the two draw from different sources -- measurability from `γ`'s
-continuity plus Mathlib's unconditional measurability of `deriv` (`aestronglyMeasurable_deriv`),
-no different from the avoiding case; boundedness alone from the `C^{1,1}` crossing regularity
-this file's boundedness result needs. (That regularity hypothesis is satisfied vacuously when
-`γ` never meets `s`, so this also recovers the
-avoiding case *for piecewise-`C¹` immersions* — but `Winding.RealIntegral.Basic`'s theorem
-remains needed for avoiding curves that are not immersions, since it only assumes continuity,
-differentiability off a countable set, avoidance, and integrability; the two are kept as separate
-theorems, with incomparable hypotheses.)
+to the same bounded real integral. As in the avoiding case, interval-integrability of that
+integral is not assumed: here it follows from a.e. strong measurability together with the
+boundedness above -- measurability from `γ`'s continuity plus Mathlib's unconditional
+measurability of `deriv` (`aestronglyMeasurable_deriv`), boundedness from the `C^{1,1}` crossing
+regularity this file's boundedness result needs. (That regularity hypothesis is satisfied
+vacuously when `γ` never meets `s`, so this also recovers the avoiding case *for closed
+piecewise-`C¹` immersions*. `Winding.RealIntegral.Basic`'s theorem remains needed for avoiding
+curves that are not immersions: it asks only for absolute continuity, avoidance and endpoints
+equidistant from `s`, and absolute continuity gives the integrability of the index integrand. The
+two are kept as separate theorems, with incomparable hypotheses: the avoiding one needs no
+immersion and no crossing regularity, and the crossing one lets `γ` meet `s`.)
 
 This bundles two independent facts about the single-point Cauchy principal value
 `L := 2πi · n_s(γ)` of the Cauchy kernel `(z - s)⁻¹` along `γ`:

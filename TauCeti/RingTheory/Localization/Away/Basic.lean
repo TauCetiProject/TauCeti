@@ -672,6 +672,42 @@ theorem isScalarTower_awayMap {A : Type*} [CommSemiring A] (B : Type*) [CommSemi
     simp only [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq]
     exact IsScalarTower.algebraMap_apply A B _ a
 
+/-- The ring homomorphism `R[1/n] →+* S[1/n]` induced by a ring homomorphism `f : R →+* S`
+for any `n : ℕ`. -/
+noncomputable def awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    Localization.Away (n : R) →+* Localization.Away (n : S) :=
+  IsLocalization.map (M := Submonoid.powers (n : R)) (T := Submonoid.powers (n : S))
+    (Localization.Away (n : S)) f (Submonoid.powers_le.mpr (by simp))
+
+@[simp]
+theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (x : R) :
+    awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) x) =
+      algebraMap S (Localization.Away (n : S)) (f x) :=
+  IsLocalization.map_eq _ x
+
+theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :
+    awayNatCastMap n f (IsLocalization.mk' (Localization.Away (n : R)) x y) =
+      IsLocalization.mk' (Localization.Away (n : S)) (f x)
+        (⟨f y, (Submonoid.powers_le.mpr (by simp) :
+          Submonoid.powers (n : R) ≤ (Submonoid.powers (n : S)).comap f) y.property⟩ :
+          Submonoid.powers (n : S)) :=
+  IsLocalization.map_mk' _ x y
+
+@[simp]
+theorem awayNatCastMap_id {R : Type*} [CommSemiring R] (n : ℕ) :
+    awayNatCastMap n (RingHom.id R) = RingHom.id (Localization.Away (n : R)) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
+  ext x; simp
+
+theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+    (n : ℕ) (g : S →+* T) (f : R →+* S) :
+    awayNatCastMap n (g.comp f) = (awayNatCastMap n g).comp (awayNatCastMap n f) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
+  ext x; simp
+
 end Localization
 
 namespace IsLocalization.Away

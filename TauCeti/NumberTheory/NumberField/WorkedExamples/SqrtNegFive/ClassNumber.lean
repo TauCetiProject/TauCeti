@@ -110,7 +110,6 @@ theorem not_isPrincipal_span_two_omega_sub_one :
   rintro ⟨α, hα⟩
   rw [Ideal.submodule_span_eq] at hα
   have hmax : (Ideal.span {(2 : QuadraticAlgebra ℤ (-5) 0), ω - 1}).IsMaximal := by
-    have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     simpa using isMaximal_span_natCast_omega_sub (p := 2) (a := -5) (b := 0) (r := 1)
       (by norm_num)
   have hdvd {x : QuadraticAlgebra ℤ (-5) 0}
