@@ -21,11 +21,12 @@ Let a torus `G`, a compact connected commutative Lie group, act smoothly on a co
 manifold `M` modelled on a finite-dimensional space, preserving a nondegenerate two-form `σ`, with
 moment map `μ : M → 𝔤*`. Write `𝔨 = {ξ | ξ_M = 0}` for the kernel of the infinitesimal action, which
 lies in every isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}`. The differential `dμ_x` has range the
-annihilator of `𝔤_x`, while the image `μ(M)` affinely spans a translate of the annihilator of `𝔨`
-(`TauCeti.SmoothTwoForm.IsMomentMap.vectorSpan_range`). We call `x` a *critical point* of `μ` when
-`𝔤_x ≠ 𝔨`, and its image a *critical value*. For an effective action, `𝔨 = 0`, and the critical
-points are the points with nontrivial isotropy algebra, exactly the points at which `dμ_x` is not
-surjective (`TauCeti.SmoothTwoForm.IsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff`).
+annihilator of `𝔤_x`, while for connected `M` the image `μ(M)` affinely spans a translate of the
+annihilator of `𝔨` (`TauCeti.SmoothTwoForm.IsMomentMap.vectorSpan_range`). We call `x` a
+*critical point* of `μ` when `𝔤_x ≠ 𝔨`, and its image a *critical value*. For an effective action,
+`𝔨 = 0`, and the critical points are the points with nontrivial isotropy algebra, exactly the
+points at which `dμ_x` is not surjective
+(`TauCeti.SmoothTwoForm.IsMomentMap.surjective_mfderiv_toContinuousLinearMap_iff`).
 
 This file proves that the critical values lie on finitely many *walls*, convex polytopes of
 smaller dimension than the moment image:
