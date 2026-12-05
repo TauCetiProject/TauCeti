@@ -368,6 +368,9 @@ theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     (mFourierLp p 0 : Lp ℂ p (volume : Measure (UnitAddTorus d))) =
       indicatorConstLp p MeasurableSet.univ (measure_ne_top _ _) (1 : ℂ) := by
   refine Lp.ext ?_
+  -- Under the local instance `instMeasureSpaceUnitAddCircle` of this file, the volume of the torus
+  -- is by definition `Measure.pi fun _ ↦ AddCircle.haarAddCircle`, the measure for which
+  -- `coeFn_mFourierLp` holds, so both almost-everywhere statements concern the same measure.
   filter_upwards [coeFn_mFourierLp p 0, indicatorConstLp_coeFn (p := p) (c := (1 : ℂ))]
     with x h₁ h₂
   rw [h₁, h₂, mFourier_zero, Set.indicator_univ, ContinuousMap.one_apply]
