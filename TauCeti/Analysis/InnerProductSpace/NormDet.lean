@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Operator.Conformal
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
@@ -634,3 +635,58 @@ theorem normDet_comp_le_of_norm_le {𝕜 X Y Z : Type*} [RCLike 𝕜]
   exact (A.le_opNorm (v : Y)).trans (mul_le_mul_of_nonneg_right hA (norm_nonneg _))
 
 end LinearMap
+
+namespace ContinuousLinearMap
+
+/-- The determinant of compression to the range of a map, multiplied by the square of its
+volume dilation, equals the determinant of the compression along the map itself. The ambient
+Hilbert space may be infinite-dimensional. For a singular map both sides are zero.
+
+The injective case adapts [`New.Data.normDet_sq_mul_det_compression`][rh-compression]
+from the Lean Riemann hypothesis formalization.
+
+[rh-compression]: https://github.com/leanprover-community/riemann-hypothesis/blob/aeeb0836a93e06a2641d55f346b9cc43c66b1f58/src/New/OneLift/LiftVolumeHeight.lean#L59-L80 -/
+theorem normDet_sq_mul_det_compression_range
+    {𝕜 U V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [Module.Finite 𝕜 U]
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+    (T : V →L[𝕜] V) (u : U →L[𝕜] V) :
+    letI : CompleteSpace U := FiniteDimensional.completeSpace 𝕜 U
+    letI : CompleteSpace u.range := FiniteDimensional.completeSpace 𝕜 u.range
+    ((u.normDet ^ 2 : ℝ) : 𝕜) * (T.compression u.range.subtypeL).det =
+      (T.compression u).det := by
+  let : CompleteSpace U := FiniteDimensional.completeSpace 𝕜 U
+  let : CompleteSpace u.range := FiniteDimensional.completeSpace 𝕜 u.range
+  by_cases hu : Function.Injective u
+  · let e : U ≃ₗ[𝕜] u.range := .ofInjective u.toLinearMap hu
+    have h_image (y : U) : (e y : V) = u y := LinearEquiv.ofInjective_apply u.toLinearMap y
+    have h_apply (z : u.range) : u (e.symm z) = z :=
+      LinearEquiv.ofInjective_symm_apply u.toLinearMap (h := hu) z
+    have h_comp : (T.compression u : U →ₗ[𝕜] U) =
+        (u.adjoint ∘L u : U →ₗ[𝕜] U) ∘ₗ
+          (e.symm.toLinearMap ∘ₗ (T.compression u.range.subtypeL).toLinearMap ∘ₗ
+            e.toLinearMap) := by
+      refine LinearMap.ext fun y ↦ ext_inner_left 𝕜 fun x ↦ ?_
+      rw [coe_coe, inner_compression_apply]
+      simp only [LinearMap.comp_apply, coe_coe, comp_apply, LinearEquiv.coe_coe]
+      rw [adjoint_inner_right, h_apply]
+      let xRange : u.range := ⟨u x, x, rfl⟩
+      have h_range := T.inner_compression_apply u.range.subtypeL xRange (e y)
+      rw [Submodule.subtypeL_apply, Submodule.subtypeL_apply, h_image y] at h_range
+      exact ((u.range.coe_inner xRange _).symm.trans h_range).symm
+    have h_det_conj := LinearMap.det_conj (T.compression u.range.subtypeL).toLinearMap e.symm
+    rw [LinearEquiv.symm_symm] at h_det_conj
+    rw [u.normDet_sq]
+    simp only [ContinuousLinearMap.det, h_comp, LinearMap.det_comp, h_det_conj]
+  · have hker : u.toLinearMap.ker ≠ ⊥ := fun h ↦ hu (LinearMap.ker_eq_bot.mp h)
+    have hker_le : u.toLinearMap.ker ≤ (T.compression u).toLinearMap.ker := by
+      simp only [compression_def, toLinearMap_comp]
+      rw [← LinearMap.comp_assoc]
+      exact LinearMap.ker_le_ker_comp _ _
+    have hdet : (T.compression u).det = 0 := by
+      rw [ContinuousLinearMap.det, LinearMap.det_eq_zero_iff_ker_ne_bot]
+      exact fun h ↦ hker (le_antisymm (h ▸ hker_le) bot_le)
+    have hnorm : u.normDet = 0 := LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr hker
+    simp [hdet, hnorm]
+
+end ContinuousLinearMap
