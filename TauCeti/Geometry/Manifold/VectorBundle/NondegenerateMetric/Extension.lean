@@ -25,19 +25,20 @@ regularity `l` of the extended metric is part of the statement.
 On a finite-dimensional model, an extension preserves the signature, and the connectedness of
 the target forces the same signature everywhere on it; an extension of a manifold without
 boundary is moreover a local diffeomorphism, so its image is open. A proper open subset of a
-manifold, with the restricted metric, extends to the whole manifold, and extensions compose with
-isometric smooth embeddings. An extension whose target is cut down to an open subset containing
-its image, but not contained in it, is again an extension. Since a higher regularity of the
-extended metric is a stronger requirement on the extension, `C^l`-inextendibility implies
-`C^{l'}`-inextendibility for `l ≤ l'`.
+manifold, with the restricted metric, extends to the whole manifold, and extensions of a manifold
+without boundary on a finite-dimensional model compose with isometric smooth embeddings. An
+extension whose target is cut down to an open subset containing its image, but not contained in
+it, is again an extension. Since a higher regularity of the extended metric is a stronger
+requirement on the extension, `C^l`-inextendibility implies `C^{l'}`-inextendibility for
+`l ≤ l'`.
 
 The main result reduces inextendibility to second-countable targets: a connected,
-second-countable manifold without boundary is `C^l`-inextendible as soon as it has no `C^l`
-extension into a connected, second-countable Hausdorff manifold. Given any extension
-`ι : M → M'`, the image `ι(M)` is open, nonempty and different from the connected `M'`, so it is
-not closed and has a frontier point `p`. The union of `ι(M)` with a connected chart neighbourhood
-of `p` is a connected, second-countable open subset of `M'`, strictly larger than `ι(M)`, and `ι`
-into it with the restricted metric is again an extension.
+second-countable manifold without boundary on a finite-dimensional model is `C^l`-inextendible as
+soon as it has no `C^l` extension into a connected, second-countable Hausdorff manifold. Given
+any extension `ι : M → M'`, the image `ι(M)` is open, nonempty and different from the connected
+`M'`, so it is not closed and has a frontier point `p`. The union of `ι(M)` with a connected chart
+neighbourhood of `p` is a connected, second-countable open subset of `M'`, strictly larger than
+`ι(M)`, and `ι` into it with the restricted metric is again an extension.
 
 ## Main definitions and results
 
@@ -55,11 +56,13 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `isExtension_subtypeVal`, `not_isInextendible_restrictOpenTangentSpace`: a proper open subset,
   with the restricted metric, extends to the ambient manifold, so it is not inextendible when the
   ambient manifold is connected and Hausdorff.
-* `IsExtension.comp`: extensions compose with isometric smooth embeddings.
+* `IsExtension.comp`: for a manifold without boundary on a finite-dimensional model, extensions
+  compose with isometric smooth embeddings.
 * `IsExtension.codRestrict`: an extension cut down to an open subset of the target that contains
   its image and some point outside it.
 * `isInextendible_iff_forall_secondCountable`: for a connected second-countable manifold without
-  boundary, inextendibility needs to exclude only second-countable extensions.
+  boundary on a finite-dimensional model, inextendibility needs to exclude only second-countable
+  extensions.
 
 ## References
 
@@ -168,9 +171,13 @@ theorem signature_apply (h : g.IsExtension g' ι) (x : M) : g'.signature (ι x) 
   let e := LinearMap.linearEquivOfInjective
     (mfderiv I I ι x : TangentSpace I x →ₗ[ℝ] TangentSpace I (ι x))
     (h.isSmoothEmbedding.isImmersion.mfderiv_injective (by simp) x) rfl
+  have he (v : TangentSpace I x) : e v = mfderiv I I ι x v :=
+    LinearMap.linearEquivOfInjective_apply _ _ v
   have hQ : (g x).toBilinForm.toQuadraticMap =
       (g' (ι x)).toBilinForm.toQuadraticMap.comp (e : _ →ₗ[ℝ] _) := by
     ext v
+    simp only [QuadraticMap.comp_apply, LinearMap.BilinMap.toQuadraticMap_apply,
+      ContinuousLinearMap.toBilinForm_apply, LinearEquiv.coe_toLinearMap, he]
     exact (h.apply_mfderiv x v v).symm
   have hequiv : QuadraticMap.Equivalent (g' (ι x)).toBilinForm.toQuadraticMap
       (g x).toBilinForm.toQuadraticMap :=
