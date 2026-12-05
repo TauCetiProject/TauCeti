@@ -22,7 +22,8 @@ three degrees and `0` in every other degree
 `TauCeti.sphereMappingConeSingularHomologyTopCellLinearEquiv`). In particular it is projective in
 every degree (`TauCeti.projective_singularHomology_sphereMappingCone`), and the universal
 coefficient theorem with projective homology identifies `Hʲ(X; M)` with `Hom(Hⱼ(X; R), M)` for
-every `R`-module `M`. This gives
+every `R`-module `M`. Evaluation on the class of a cell
+(`TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv`) then gives
 
 * `Hⁿ⁺¹(X; M) ≃ M` (`TauCeti.sphereMappingConeSingularCohomologySphereLinearEquiv`), and
 * `Hᵏ⁺¹(X; M) ≃ M` (`TauCeti.sphereMappingConeSingularCohomologyTopCellLinearEquiv`),
@@ -90,10 +91,8 @@ homology class of the `(n + 1)`-cell
 def sphereMappingConeSingularCohomologySphereLinearEquiv :
     (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M (n + 1) ≃ₗ[R] M :=
   haveI := projective_singularHomology_sphereMappingCone h hk f R
-  (TopCat.of (sphereMappingCone f)).singularKroneckerLinearEquivOfProjectiveHomology
-      (ModuleCat.of R R) M (n + 1) ≪≫ₗ
-    (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).arrowCongr (LinearEquiv.refl R M)
-      ≪≫ₗ LinearMap.ringLmapEquivSelf R R M
+  (TopCat.of (sphereMappingCone f)).singularCohomologyLinearEquivOfHomologyLinearEquiv M
+    (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f)
 
 /-- `TauCeti.sphereMappingConeSingularCohomologySphereLinearEquiv` evaluates a class on the homology
 class of the `(n + 1)`-cell, the class corresponding to `1` under
@@ -103,8 +102,9 @@ theorem sphereMappingConeSingularCohomologySphereLinearEquiv_apply
     (α : (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M (n + 1)) :
     sphereMappingConeSingularCohomologySphereLinearEquiv h hk f R M α =
       (TopCat.of (sphereMappingCone f)).singularKronecker R (n + 1) α
-        ((sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm 1) := by
-  simp [sphereMappingConeSingularCohomologySphereLinearEquiv]
+        ((sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm 1) :=
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv_apply _ _ _ α
 
 /-- **The top cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹`.** For `n + 1 < k` and every module `M` over a
 commutative ring `R`, `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; M) ≃ M`, evaluating a class on the homology class of the
@@ -113,10 +113,8 @@ commutative ring `R`, `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; M) ≃ M`, evaluatin
 def sphereMappingConeSingularCohomologyTopCellLinearEquiv :
     (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M (k + 1) ≃ₗ[R] M :=
   haveI := projective_singularHomology_sphereMappingCone h hk f R
-  (TopCat.of (sphereMappingCone f)).singularKroneckerLinearEquivOfProjectiveHomology
-      (ModuleCat.of R R) M (k + 1) ≪≫ₗ
-    (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).arrowCongr
-      (LinearEquiv.refl R M) ≪≫ₗ LinearMap.ringLmapEquivSelf R R M
+  (TopCat.of (sphereMappingCone f)).singularCohomologyLinearEquivOfHomologyLinearEquiv M
+    (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f)
 
 /-- `TauCeti.sphereMappingConeSingularCohomologyTopCellLinearEquiv` evaluates a class on the
 homology class of the `(k + 1)`-cell, the class corresponding to `1` under
@@ -126,8 +124,9 @@ theorem sphereMappingConeSingularCohomologyTopCellLinearEquiv_apply
     (α : (TopCat.of (sphereMappingCone f)).singularCohomology (ModuleCat.of R R) R M (k + 1)) :
     sphereMappingConeSingularCohomologyTopCellLinearEquiv h hk f R M α =
       (TopCat.of (sphereMappingCone f)).singularKronecker R (k + 1) α
-        ((sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm 1) := by
-  simp [sphereMappingConeSingularCohomologyTopCellLinearEquiv]
+        ((sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm 1) :=
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv_apply _ _ _ α
 
 /-- **The generator of `Hⁿ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R)`**, for `n + 1 < k`: the class taking the value `1`
 on the homology class of the `(n + 1)`-cell. Its coefficients are written as the monoidal unit
@@ -165,9 +164,9 @@ theorem sphereMappingConeSingularCohomologyTopCellLinearEquiv_sphereMappingConeT
 theorem singularKronecker_sphereMappingConeSphereClass :
     (TopCat.of (sphereMappingCone f)).singularKronecker R (n + 1)
         (sphereMappingConeSphereClass h hk f R)
-        ((sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm 1) = (1 : R) := by
-  rw [← sphereMappingConeSingularCohomologySphereLinearEquiv_apply]
-  exact sphereMappingConeSingularCohomologySphereLinearEquiv_sphereMappingConeSphereClass h hk f R
+        ((sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm 1) = (1 : R) :=
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  TopCat.singularKronecker_singularCohomologyLinearEquivOfHomologyLinearEquiv_symm _ _ _ _
 
 /-- The generator of `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R)` takes the value `1` on the homology class of the
 `(k + 1)`-cell. -/
@@ -175,19 +174,18 @@ theorem singularKronecker_sphereMappingConeSphereClass :
 theorem singularKronecker_sphereMappingConeTopCellClass :
     (TopCat.of (sphereMappingCone f)).singularKronecker R (k + 1)
         (sphereMappingConeTopCellClass h hk f R)
-        ((sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm 1) = (1 : R) := by
-  rw [← sphereMappingConeSingularCohomologyTopCellLinearEquiv_apply]
-  exact sphereMappingConeSingularCohomologyTopCellLinearEquiv_sphereMappingConeTopCellClass h hk f R
+        ((sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm 1) = (1 : R) :=
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  TopCat.singularKronecker_singularCohomologyLinearEquivOfHomologyLinearEquiv_symm _ _ _ _
 
 /-- Every class of `Hⁿ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R)` is a multiple of the generator: the inverse of
 `TauCeti.sphereMappingConeSingularCohomologySphereLinearEquiv` sends `c` to
 `c • TauCeti.sphereMappingConeSphereClass`. -/
 theorem sphereMappingConeSingularCohomologySphereLinearEquiv_symm_eq_smul (c : R) :
     (sphereMappingConeSingularCohomologySphereLinearEquiv h hk f R (𝟙_ (ModuleCat.{u} R))).symm c =
-      c • sphereMappingConeSphereClass h hk f R := by
-  rw [LinearEquiv.symm_apply_eq, map_smul,
-    sphereMappingConeSingularCohomologySphereLinearEquiv_sphereMappingConeSphereClass]
-  exact (mul_one c).symm
+      c • sphereMappingConeSphereClass h hk f R :=
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv_symm_eq_smul _ _ c
 
 /-- Every class of `Hᵏ⁺¹(Sⁿ⁺¹ ∪_f Dᵏ⁺¹; R)` is a multiple of the generator: the inverse of
 `TauCeti.sphereMappingConeSingularCohomologyTopCellLinearEquiv` sends `c` to
@@ -195,9 +193,8 @@ theorem sphereMappingConeSingularCohomologySphereLinearEquiv_symm_eq_smul (c : R
 theorem sphereMappingConeSingularCohomologyTopCellLinearEquiv_symm_eq_smul (c : R) :
     (sphereMappingConeSingularCohomologyTopCellLinearEquiv h hk f R
         (𝟙_ (ModuleCat.{u} R))).symm c =
-      c • sphereMappingConeTopCellClass h hk f R := by
-  rw [LinearEquiv.symm_apply_eq, map_smul,
-    sphereMappingConeSingularCohomologyTopCellLinearEquiv_sphereMappingConeTopCellClass]
-  exact (mul_one c).symm
+      c • sphereMappingConeTopCellClass h hk f R :=
+  haveI := projective_singularHomology_sphereMappingCone h hk f R
+  TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv_symm_eq_smul _ _ c
 
 end TauCeti

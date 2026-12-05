@@ -69,6 +69,9 @@ free in that degree and zero above it, while in the top degree it need not be to
 * `TopCat.singularKroneckerLinearEquivOfProjectiveHomology` and
   `TopPair.singularKroneckerLinearEquivOfProjectiveHomology`: the same isomorphisms into the
   modules of `k`-linear maps `Hₙ(X; R) →ₗ[k] M` and `Hₙ(X, A; R) →ₗ[k] M`.
+* `TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv`: with projective homology and
+  `Hₙ(X; k) ≃ₗ[k] k`, evaluation on the homology class corresponding to `1` is an isomorphism
+  `Hⁿ(X; k, M) ≃ₗ[k] M`.
 * `TopCat.isZero_singularCohomology_of_projective_homology_lt`,
   `TopCat.finite_singularCohomology_of_projective_homology_lt` and
   `TopCat.free_singularCohomology_of_projective_homology_lt`: with projective homology below
@@ -310,6 +313,52 @@ lemma singularKronecker_singularKroneckerLinearEquivOfProjectiveHomology_symm (n
     ModuleCat.hom_ofHom]
 
 end ProjectiveHomology
+
+section HomologyLinearEquiv
+
+variable {k : Type w} [CommRing k] (X : TopCat.{w}) (M : ModuleCat.{w} k)
+  [∀ n, Projective (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj X)]
+  {n : ℕ} (e : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj X ≃ₗ[k] k)
+
+/-- **The cohomology in a degree where the homology is free of rank one**: over a commutative ring
+`k`, if every `Hⱼ(X; k)` is projective and `e : Hₙ(X; k) ≃ₗ[k] k`, then `Hⁿ(X; k, M) ≃ₗ[k] M` for
+every module `M`, evaluating a class on the homology class `e.symm 1`
+(`TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv_apply`). -/
+def singularCohomologyLinearEquivOfHomologyLinearEquiv :
+    X.singularCohomology (ModuleCat.of k k) k M n ≃ₗ[k] M :=
+  X.singularKroneckerLinearEquivOfProjectiveHomology _ M n ≪≫ₗ
+    e.arrowCongr (LinearEquiv.refl k M) ≪≫ₗ LinearMap.ringLmapEquivSelf k k M
+
+/-- `TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv` evaluates a class on the homology
+class corresponding to `1`. -/
+@[simp]
+lemma singularCohomologyLinearEquivOfHomologyLinearEquiv_apply
+    (α : X.singularCohomology (ModuleCat.of k k) k M n) :
+    X.singularCohomologyLinearEquivOfHomologyLinearEquiv M e α =
+      X.singularKronecker k n α (e.symm 1) := by
+  simp [singularCohomologyLinearEquivOfHomologyLinearEquiv]
+
+/-- The inverse of `TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv` sends `m` to the
+class taking the value `m` on the homology class corresponding to `1`. -/
+@[simp]
+lemma singularKronecker_singularCohomologyLinearEquivOfHomologyLinearEquiv_symm (m : M) :
+    X.singularKronecker k n ((X.singularCohomologyLinearEquivOfHomologyLinearEquiv M e).symm m)
+      (e.symm 1) = m := by
+  rw [← singularCohomologyLinearEquivOfHomologyLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+open MonoidalCategory in
+/-- With coefficients in the monoidal unit `𝟙_ (ModuleCat k)`, every class of `Hⁿ(X; k)` is a
+multiple of the generator: the inverse of
+`TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv` sends `c` to `c` times the class
+corresponding to `1`. -/
+lemma singularCohomologyLinearEquivOfHomologyLinearEquiv_symm_eq_smul (c : k) :
+    (X.singularCohomologyLinearEquivOfHomologyLinearEquiv (𝟙_ (ModuleCat.{w} k)) e).symm c =
+      c • (X.singularCohomologyLinearEquivOfHomologyLinearEquiv (𝟙_ (ModuleCat.{w} k)) e).symm
+        1 := by
+  rw [LinearEquiv.symm_apply_eq, map_smul, LinearEquiv.apply_symm_apply]
+  exact (mul_one c).symm
+
+end HomologyLinearEquiv
 
 section Hereditary
 

@@ -28,8 +28,9 @@ which is the one of its characteristic map `TauCeti.sphereMappingConeTopCellMap 
 When `d` is odd, graded commutativity gives `u ⌣ u = -(u ⌣ u)`, and `H²ᵈ(X; ℤ) ≅ ℤ` has no
 `2`-torsion, so `H(f) = 0` (`TauCeti.hopfInvariant_eq_zero_of_odd`). For even `d` the Hopf
 invariant can be nonzero: classically the Hopf fibrations `S³ → S²`, `S⁷ → S⁴` and `S¹⁵ → S⁸` have
-Hopf invariant `±1`, and Adams proved, with Adams operations in K-theory, that a map of odd Hopf
-invariant exists only for `d = 2, 4, 8`. Neither fact is proved in this file.
+Hopf invariant `±1`, and Adams proved that a map of odd Hopf invariant exists only for
+`d = 2, 4, 8`; Adams and Atiyah later gave a proof with Adams operations in K-theory. Neither fact
+is proved in this file.
 
 ## References
 
