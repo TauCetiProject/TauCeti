@@ -285,6 +285,17 @@ lemma filteredSpaceSpectralSequenceFirstPageXIso_congr (pq : ℤ × ℤ) (a b : 
   subst hm hm'
   rfl
 
+/-- The inverse identifications of the first page with relative singular homology for two
+presentations of the same indices differ by the transport along the equality of the pairs. -/
+lemma filteredSpaceSpectralSequenceFirstPageXIso_inv_congr (pq : ℤ × ℤ) (a b a' b' : ℤ)
+    (ha : a = pq.2) (hb : b = pq.2 + 1) (ha' : a' = pq.2) (hb' : b' = pq.2 + 1) (m m' : ℤ)
+    (hm : m = pq.1 + pq.2) (hm' : m' = pq.1 + pq.2) (n : ℕ) (hn : m = -n) (hn' : m' = -n) :
+    (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a b ha hb m hm n hn).inv =
+      eqToHom (by subst ha hb ha' hb'; rfl) ≫
+        (filteredSpaceSpectralSequenceFirstPageXIso R hX pq a' b' ha' hb' m' hm' n hn').inv := by
+  subst ha hb ha' hb' hm hm'
+  rw [eqToHom_refl, Category.id_comp]
+
 /-- **The homology of the quotients of the filtration of a space is natural in the stages.** For
 `a ≤ b ≤ c`, the map `H^m(F_c/F_a) ⟶ H^m(F_c/F_b)` induced by the inclusion `F_a ⊆ F_b` is, under
 `TauCeti.filteredSpaceCokernelHomologyIso`, the map `Hₙ(X c, X a) ⟶ Hₙ(X c, X b)` of relative
