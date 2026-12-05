@@ -21,7 +21,8 @@ morphism is a monotone map of the underlying finite ordinals. This file records 
 * `TauCeti.AugmentedSimplexCategory.ofCard`, `TauCeti.AugmentedSimplexCategory.homOfOrderHom`:
   the object with `n` elements and the morphism given by a monotone map, with their
   functoriality and the round trips `card_ofCard`, `AugmentedSimplexCategory.ofCard_card`,
-  `toOrderHom_homOfOrderHom` and `homOfOrderHom_toOrderHom`.
+  `AugmentedSimplexCategory.eq_of_card_eq`, `toOrderHom_homOfOrderHom` and
+  `homOfOrderHom_toOrderHom`.
 -/
 
 public section
@@ -153,5 +154,9 @@ open TauCeti.AugmentedSimplexCategory
 
 lemma ofCard_card (X : AugmentedSimplexCategory) : ofCard (card X) = X := by
   cases X <;> rfl
+
+/-- Two objects of the augmented simplex category with the same cardinality are equal. -/
+lemma eq_of_card_eq {X Y : AugmentedSimplexCategory} (h : X.card = Y.card) : X = Y := by
+  rw [← ofCard_card X, ← ofCard_card Y, h]
 
 end AugmentedSimplexCategory

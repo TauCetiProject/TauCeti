@@ -19,7 +19,8 @@ case is the generating counit up to boundary transports. Cofaces remove a
 `g,f` pair, and codegeneracies insert the generating unit between the `g` and
 `f` of a selected pair, turning `gf` into `gfgf`.
 
-The object map is bijective, including the empty ordinal and empty path.
+The object map is bijective, including the empty ordinal and empty path
+(`minusSimplex_obj_bijective`, `minus_endomorphism_cases`).
 The map formulas give the duals of every resolution operator and identify the
 images of all opposite simplex generators. Fullness and faithfulness transfer from
 the positive realization through cell reversal, so every negative cell is realized
@@ -139,6 +140,31 @@ theorem minusSimplex_obj_bijective : Function.Bijective minusSimplex.obj := by
     dualHom_obj, Opposite.equivToOpposite_symm_coe] at h
   -- The exchanged endpoint is swap plus, which computes to minus.
   exact h
+
+/-- Every negative endopath is either the empty path or `g ≫ ((f ≫ g).loopPow n ≫ f)`
+for some natural number `n`. -/
+theorem minus_endomorphism_cases (r : minus ⟶ minus) :
+    r = 𝟙 minus ∨ ∃ n : ℕ, r = g ≫ ((f ≫ g).loopPow n ≫ f) := by
+  obtain ⟨⟨X⟩, rfl⟩ := minusSimplex_obj_bijective.surjective r
+  cases X with
+  | star => exact Or.inl minusSimplex_obj_star
+  | of X =>
+    obtain ⟨n⟩ := X
+    refine Or.inr ⟨n, (minusSimplex_obj_of n).trans ?_⟩
+    apply WalkingAdjunctionQuiver.length_injective
+    have h1 : ((g ≫ f).loopPow (n + 1)).length = (n + 1) * (g.length + f.length) :=
+      (Quiver.Path.length_loopPow _ _).trans
+        (congrArg ((n + 1) * ·) (Quiver.Path.length_comp g f))
+    have h2 : (g ≫ ((f ≫ g).loopPow n ≫ f)).length =
+        g.length + (n * (f.length + g.length) + f.length) :=
+      (Quiver.Path.length_comp g _).trans <|
+        congrArg (g.length + ·) <|
+          (Quiver.Path.length_comp _ f).trans <|
+            congrArg (· + f.length) <|
+              (Quiver.Path.length_loopPow _ _).trans
+                (congrArg (n * ·) (Quiver.Path.length_comp f g))
+    rw [h1, h2, length_f, length_g]
+    omega
 
 /-- Every negative endopath and every cell are uniquely represented by an opposite
 augmented simplex object and map. -/

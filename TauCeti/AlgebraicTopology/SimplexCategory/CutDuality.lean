@@ -39,9 +39,9 @@ the greatest `j` with `β j ≤ i` satisfies the same condition, so it is the in
 * `TauCeti.SimplexCategory.II.toEndpointPreserving`: the functor `SimplexCategory.II`, with
   opposites arranged as `Δᵒᵖ ⥤ Δ`, factored through `Δ_∂`.
 * `TauCeti.AugmentedSimplexCategory.cut : Δ₊ᵒᵖ ⥤ Δ_∂`, which extends `II.toEndpointPreserving`
-  to the empty ordinal by sending it to `⦋0⦌` (`inclusion_op_comp_cut`), its explicit inverse
-  `TauCeti.AugmentedSimplexCategory.uncut`, the two identities `cut_comp_uncut` and
-  `uncut_comp_cut`, and the resulting isomorphism of categories
+  to the empty ordinal by sending it to `⦋0⦌` (`inclusion_op_comp_cut`, `cut_map_hom`,
+  `cut_map_hom_of`), its explicit inverse `TauCeti.AugmentedSimplexCategory.uncut`, the two
+  identities `cut_comp_uncut` and `uncut_comp_cut`, and the resulting isomorphism of categories
   `TauCeti.AugmentedSimplexCategory.cutIsoCat`.
 
 ## References
@@ -246,6 +246,22 @@ def cut : AugmentedSimplexCategoryᵒᵖ ⥤ EndpointPreserving where
 @[simp]
 lemma cut_map_hom_toOrderHom {X Y : AugmentedSimplexCategoryᵒᵖ} (f : X ⟶ Y) :
     (cut.map f).hom.toOrderHom = cutOrderHom (toOrderHom f.unop) := rfl
+
+/-- The underlying simplex morphism of `cut.map f` is `mkHom` of the cut order map. -/
+lemma cut_map_hom {X Y : AugmentedSimplexCategoryᵒᵖ} (f : X ⟶ Y) :
+    (cut.map f).hom = mkHom (cutOrderHom (toOrderHom f.unop)) := rfl
+
+/-- On morphisms between nonempty ordinals, the underlying simplex morphism of `cut.map φ.op`
+is `mkHom` of the cut map of `WithInitial.down φ`. -/
+lemma cut_map_hom_of {U W : SimplexCategory}
+    (φ : (.of U : AugmentedSimplexCategory) ⟶ .of W) :
+    (cut.map φ.op).hom =
+      mkHom (cutOrderHom (WithInitial.down φ).toOrderHom) := by
+  apply _root_.SimplexCategory.Hom.ext
+  rw [cut_map_hom_toOrderHom]
+  dsimp only [cut_obj, EndpointPreserving.mk, Quiver.Hom.unop_op, unop_op, card_of]
+  rw [toOrderHom_of]
+  rfl
 
 /-- On nonempty ordinals, `cut` is the Gabriel–Zisman functor `II`. -/
 lemma inclusion_op_comp_cut : inclusion.op ⋙ cut = II.toEndpointPreserving :=

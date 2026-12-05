@@ -16,7 +16,9 @@ monoidal structure on `AugmentedSimplexCategory` to obtain functors with codomai
 `SimplexCategory`. The comparison with the augmented tensor product characterizes
 their maps, including maps out of the empty ordinal. The object and functor
 definitions compute so that vertex formulas have literal finite ordinals as their
-domains and codomains; their map formulas are also exported explicitly.
+domains and codomains; their map formulas are also exported explicitly. The file
+also exports strict-monoidal associator, left-unitor, and whiskering reassociation
+formulas for `AugmentedSimplexCategory`.
 -/
 
 public section
@@ -61,6 +63,11 @@ lemma tensorHomOf_apply_natAdd_val {X Y A B : SimplexCategory} (f : X ⟶ Y) (g 
     ((tensorHomOf f g).toOrderHom (Fin.cast h (i.natAdd (X.len + 1)))).val =
       Y.len + 1 + (g.toOrderHom i).val :=
   congrArg Fin.val (tensorHomOf_apply_natAdd f g i)
+
+/-- Including `tensorHomOf f g` into `AugmentedSimplexCategory` is the monoidal tensor product
+of the included morphisms. -/
+lemma inclusion_map_tensorHomOf {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
+    inclusion.map (tensorHomOf f g) = inclusion.map f ⊗ₘ inclusion.map g := rfl
 
 end AugmentedSimplexCategory
 
@@ -288,16 +295,69 @@ lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :
       erw [toOrderHom_of, inr'_eval]
       rfl
 
+/-- Ordinal sums associate strictly on objects of `AugmentedSimplexCategory`. -/
+lemma tensorObj_assoc (X Y Z : AugmentedSimplexCategory) :
+    (X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z) :=
+  eq_of_card_eq (by simp only [card_tensorObj, Nat.add_assoc])
+
+/-- Ordinal sums commute on objects of `AugmentedSimplexCategory`. -/
+lemma tensorObj_comm (X Y : AugmentedSimplexCategory) :
+    X ⊗ Y = Y ⊗ X :=
+  eq_of_card_eq (by simp only [card_tensorObj, Nat.add_comm])
+
+/-- Tensoring on the left with the empty ordinal is the identity on objects. -/
+lemma star_tensorObj (X : AugmentedSimplexCategory) :
+    (.star : AugmentedSimplexCategory) ⊗ X = X := by
+  cases X <;> rfl
+
+/-- The monoidal associator in `AugmentedSimplexCategory` is an equality transport. -/
+lemma associator_hom_eq_eqToHom (X Y Z : AugmentedSimplexCategory) :
+    (α_ X Y Z).hom = eqToHom (tensorObj_assoc X Y Z) := by
+  cases X <;> cases Y <;> cases Z <;> rfl
+
+/-- The monoidal left unitor in `AugmentedSimplexCategory` is an equality transport. -/
+lemma leftUnitor_hom_eq_eqToHom (X : AugmentedSimplexCategory) :
+    (λ_ X).hom = eqToHom (star_tensorObj X) := by
+  cases X <;> rfl
+
+/-- Left whiskering by the empty ordinal is conjugation by object transports. -/
+lemma star_whiskerLeft {X Y : AugmentedSimplexCategory} (φ : X ⟶ Y) :
+    (.star : AugmentedSimplexCategory) ◁ φ =
+      eqToHom (star_tensorObj X) ≫ φ ≫ eqToHom (star_tensorObj Y).symm := by
+  have hnat : ((.star : AugmentedSimplexCategory) ◁ φ) ≫ (λ_ Y).hom = (λ_ X).hom ≫ φ :=
+    leftUnitor_naturality φ
+  rw [leftUnitor_hom_eq_eqToHom, leftUnitor_hom_eq_eqToHom, comp_eqToHom_iff, Category.assoc]
+    at hnat
+  exact hnat
+
+/-- Reassociating left whiskering inside right whiskering in `AugmentedSimplexCategory`. -/
+lemma whiskerLeft_whiskerRight (X : AugmentedSimplexCategory)
+    {Y Z : AugmentedSimplexCategory} (h : Y ⟶ Z) (W : AugmentedSimplexCategory) :
+    (X ◁ h) ▷ W =
+      eqToHom (tensorObj_assoc X Y W) ≫ (X ◁ (h ▷ W)) ≫
+        eqToHom (tensorObj_assoc X Z W).symm := by
+  have hnat := associator_naturality_middle X h W
+  rw [associator_hom_eq_eqToHom, associator_hom_eq_eqToHom, comp_eqToHom_iff, Category.assoc]
+    at hnat
+  exact hnat
+
+/-- Reassociating nested right whiskering in `AugmentedSimplexCategory`. -/
+lemma whiskerRight_whiskerRight {X Y : AugmentedSimplexCategory} (h : X ⟶ Y)
+    (Z W : AugmentedSimplexCategory) :
+    (h ▷ Z) ▷ W =
+      eqToHom (tensorObj_assoc X Z W) ≫ (h ▷ (Z ⊗ W)) ≫
+        eqToHom (tensorObj_assoc Y Z W).symm := by
+  have hnat := associator_naturality_left h Z W
+  rw [associator_hom_eq_eqToHom, associator_hom_eq_eqToHom, comp_eqToHom_iff, Category.assoc]
+    at hnat
+  exact hnat
+
 /-- Left ordinal sum with a sum is the composite of the two left-sum functors,
 with the right summand applied first. This is an equality of functors. -/
 lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
-    tensorLeft (X ⊗ Y) = tensorLeft Y ⋙ tensorLeft X := by
-  refine Functor.ext_of_iso (tensorLeftTensor X Y) (fun Z ↦ ?_) (fun Z ↦ ?_)
-  · -- Evaluate the left-tensor functors to compare the cardinalities of their objects.
-    change (X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)
-    rw [← ofCard_card ((X ⊗ Y) ⊗ Z), ← ofCard_card (X ⊗ (Y ⊗ Z))]
-    simp only [card_tensorObj, Nat.add_assoc]
-  · -- The associator is eqToHom on three nonempty ordinals and the identity otherwise.
-    cases X <;> cases Y <;> cases Z <;> rfl
+    tensorLeft (X ⊗ Y) = tensorLeft Y ⋙ tensorLeft X :=
+  Functor.ext_of_iso (tensorLeftTensor X Y)
+    (fun Z ↦ tensorObj_assoc X Y Z)
+    (fun Z ↦ associator_hom_eq_eqToHom X Y Z)
 
 end AugmentedSimplexCategory

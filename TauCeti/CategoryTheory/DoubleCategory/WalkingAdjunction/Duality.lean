@@ -17,6 +17,8 @@ counit and reverses 2-cells. This identifies the two endomorphism categories up 
 opposite, and likewise identifies the two mixed hom-categories up to opposite.
 Consequently a simplex description of either member of each pair determines the
 other. Free paths retain their order: only composition of 2-cells is reversed.
+Commutation laws (`f_comp_swapPath`, `swapPath_comp_g`) describe how `swapPath`
+on positive endopaths interacts with the generating arrows.
 
 ## References
 
@@ -79,6 +81,20 @@ theorem swapPath_f : swapPath f = g := (rfl)
 
 @[simp]
 theorem swapPath_g : swapPath g = f := (rfl)
+
+/-- Precomposing an exchanged positive endopath with `f` moves `f` to the right. -/
+theorem f_comp_swapPath (a : plus ⟶ plus) : f ≫ swapPath a = a ≫ f := by
+  apply WalkingAdjunctionQuiver.length_injective
+  exact (Path.length_comp f (swapPath a)).trans <|
+    (congrArg (f.length + ·) (length_swapPath a)).trans <|
+      (Nat.add_comm _ _).trans (Path.length_comp a f).symm
+
+/-- Postcomposing an exchanged positive endopath with `g` moves `g` to the left. -/
+theorem swapPath_comp_g (a : plus ⟶ plus) : swapPath a ≫ g = g ≫ a := by
+  apply WalkingAdjunctionQuiver.length_injective
+  exact (Path.length_comp (swapPath a) g).trans <|
+    (congrArg (· + g.length) (length_swapPath a)).trans <|
+      (Nat.add_comm _ _).trans (Path.length_comp g a).symm
 
 /-- The exchange keeps the number of alternating pairs in each of the four path types. -/
 @[simp]
