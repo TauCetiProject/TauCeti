@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
