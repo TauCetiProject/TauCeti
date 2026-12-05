@@ -7,9 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Algebra.Module.Projective
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -23,8 +21,8 @@ most that of `f (E^i_{b, b})`, there exist intertwining matrices `P : Matrix N n
 
 ## Main definitions and results
 
-* `Matrix.rank_le_iff_exists_mul_mul_eq`: over a field, `A'.rank ≤ A.rank` iff `U' * A * U = A'`
-  for some matrices `U'` and `U`.
+* `Matrix.piMatrix_eq_sum_single`: decomposition of an element of `Π i, M_{d i}(R)` into blockwise
+  matrix units `Pi.single i (single a c 1)`.
 * `Matrix.piMatrixIntertwiner`: the intertwiner
   `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})`.
 * `Matrix.piMatrixIntertwiner_mul_map_single`, `Matrix.map_single_mul_piMatrixIntertwiner`,
@@ -37,16 +35,14 @@ most that of `f (E^i_{b, b})`, there exist intertwining matrices `P : Matrix N n
 
 ## Provenance
 
-Adapted from `New.exists_mul_mul_eq_of_rank_le`, `New.intertwiner`,
-`New.intertwiner_mul_map_piMatrixUnit`, `New.map_piMatrixUnit_mul_intertwiner`,
-`New.mul_intertwiner`, and `New.exists_piMatrix_retract` in
+Adapted from `New.intertwiner`, `New.intertwiner_mul_map_piMatrixUnit`,
+`New.map_piMatrixUnit_mul_intertwiner`, `New.mul_intertwiner`, and `New.exists_piMatrix_retract` in
 `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` and
-`New.exists_retract_of_trace_map_piMatrixUnit_eq_one` in
-`src/Lib/GaloisRep/Main/CuspidalTypes.lean` of
-[grh-lean](https://github.com/lsernau/grh-lean) (commit
+`New.exists_retract_of_trace_map_piMatrixUnit_eq_one` in `src/Lib/GaloisRep/Main/CuspidalTypes.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) (commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-Generalized to rectangular matrices (with iff characterization), arbitrary finite index types
-(including empty blocks), non-unital `f`, and two-sided intertwining for both `P` and `Q`.
+Generalized to arbitrary finite index types (including empty blocks), non-unital `f`, and two-sided
+intertwining for both `P` and `Q`.
 
 ## References
 
@@ -57,31 +53,19 @@ public section
 
 namespace Matrix
 
-/-- A matrix `A'` over a field has rank at most that of `A` if and only if `A'` factors through
-`A` on both sides: `U' * A * U = A'` for some matrices `U'` and `U`. -/
-theorem rank_le_iff_exists_mul_mul_eq {K M N m n : Type*} [Field K]
-    [Fintype M] [Fintype N] [Finite n] {A : Matrix M N K} {A' : Matrix m n K} :
-    A'.rank ≤ A.rank ↔ ∃ (U' : Matrix m M K) (U : Matrix N n K), U' * A * U = A' := by
-  classical
-  have : Fintype n := Fintype.ofFinite n
-  refine ⟨fun h ↦ ?_, fun ⟨U', U, h⟩ ↦
-    h ▸ (rank_mul_le_left (U' * A) U).trans (rank_mul_le_right U' A)⟩
-  let R : Submodule K (M → K) := LinearMap.range A.mulVecLin
-  let R' : Submodule K (m → K) := LinearMap.range A'.mulVecLin
-  obtain ⟨J, hJ⟩ : ∃ J : R' →ₗ[K] R, Function.Injective J :=
-    finrank_le_iff_exists_linearMap.mp (by simpa only [R, R', finrank_range_mulVecLin] using h)
-  obtain ⟨lift, hlift⟩ : ∃ lift : R' →ₗ[K] N → K, A.mulVecLin.rangeRestrict ∘ₗ lift = J :=
-    Module.projective_lifting_property _ J A.mulVecLin.surjective_rangeRestrict
-  obtain ⟨L, hL⟩ : ∃ L : (M → K) →ₗ[K] R', L ∘ₗ R.subtype ∘ₗ J = .id :=
-    (R.subtype ∘ₗ J).exists_leftInverse_of_injective
-      (LinearMap.ker_eq_bot.mpr (R.injective_subtype.comp hJ))
-  have hleft (y : R') : L (A *ᵥ lift y) = y := by
-    have hJ_eq : A *ᵥ lift y = (J y : M → K) := congrArg Subtype.val (LinearMap.congr_fun hlift y)
-    rw [hJ_eq]
-    exact LinearMap.congr_fun hL y
-  refine ⟨(R'.subtype ∘ₗ L).toMatrix', (lift ∘ₗ A'.mulVecLin.rangeRestrict).toMatrix',
-    ext_iff_mulVec.mpr fun x ↦ ?_⟩
-  simp [← mulVec_mulVec, hleft]
+/-- Every element of `Π i, Matrix (d i) (d i) R` decomposes as a linear combination of the
+blockwise matrix units `Pi.single i (single a c 1)`. -/
+theorem piMatrix_eq_sum_single {R ι : Type*} {d : ι → Type*} [Semiring R] [Fintype ι]
+    [DecidableEq ι] [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)]
+    (z : Π i, Matrix (d i) (d i) R) :
+    z = ∑ i, ∑ a : d i, ∑ c : d i, z i a c • Pi.single i (single a c (1 : R)) := by
+  conv_lhs => rw [← Finset.univ_sum_single z]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  conv_lhs => rw [← AddMonoidHom.single_apply (f := fun j ↦ Matrix (d j) (d j) R) i (z i),
+    Matrix.matrix_eq_sum_single (z i)]
+  simp only [map_sum, AddMonoidHom.single_apply]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [← Pi.single_smul, Matrix.smul_single, smul_eq_mul, mul_one]
 
 section Intertwiner
 
@@ -104,17 +88,15 @@ theorem piMatrixIntertwiner_mul_map_single
     piMatrixIntertwiner f f' b U * f' (Pi.single i (single a c 1)) =
       f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
   simp only [piMatrixIntertwiner, Matrix.sum_mul, Matrix.mul_assoc, ← map_mul]
-  rw [Finset.sum_eq_single i]
-  · rw [Finset.sum_eq_single a]
+  rw [Fintype.sum_eq_single i]
+  · rw [Fintype.sum_eq_single a]
     · simp [← Pi.single_mul]
-    · intro x _ hxa; rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hxa]; simp
-    · exact fun ha ↦ absurd (Finset.mem_univ a) ha
-  · intro j _ hji
+    · intro x hxa; rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hxa]; simp
+  · intro j hji
     have hmul (x : d j) : (Pi.single j (single (b j) x (1 : R)) : Π k, Matrix (d k) (d k) R) *
         Pi.single i (single a c 1) = 0 := by
       ext k r s; by_cases hk : k = i <;> simp [hk, hji]
     simp [hmul]
-  · exact fun hi ↦ absurd (Finset.mem_univ i) hi
 
 /-- Multiplying `piMatrixIntertwiner f f' b U` on the left by `f (E^i_{a, c})`. -/
 theorem map_single_mul_piMatrixIntertwiner
@@ -123,17 +105,15 @@ theorem map_single_mul_piMatrixIntertwiner
     f (Pi.single i (single a c 1)) * piMatrixIntertwiner f f' b U =
       f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
   simp only [piMatrixIntertwiner, Matrix.mul_sum, ← Matrix.mul_assoc, ← map_mul]
-  rw [Finset.sum_eq_single i]
-  · rw [Finset.sum_eq_single c]
+  rw [Fintype.sum_eq_single i]
+  · rw [Fintype.sum_eq_single c]
     · simp [← Pi.single_mul]
-    · intro x _ hxc; rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hxc.symm]; simp
-    · exact fun hc ↦ absurd (Finset.mem_univ c) hc
-  · intro j _ hji
+    · intro x hxc; rw [← Pi.single_mul, single_mul_single_of_ne _ _ _ _ hxc.symm]; simp
+  · intro j hji
     have hmul (x : d j) : (Pi.single i (single a c (1 : R)) : Π k, Matrix (d k) (d k) R) *
         Pi.single j (single x (b j) 1) = 0 := by
       ext k r s; by_cases hk : k = j <;> simp [hk, hji.symm]
     simp [hmul]
-  · exact fun hi ↦ absurd (Finset.mem_univ i) hi
 
 /-- The product of two opposite `piMatrixIntertwiner`s collapses to a blockwise sum. -/
 theorem piMatrixIntertwiner_mul_piMatrixIntertwiner
@@ -161,14 +141,8 @@ theorem mul_piMatrixIntertwiner {R ι N n : Type*} {d : ι → Type*}
     [NonUnitalAlgHomClass F' R (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
     (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (z : Π i, Matrix (d i) (d i) R) :
     f z * piMatrixIntertwiner f f' b U = piMatrixIntertwiner f f' b U * f' z := by
-  have hz : z = ∑ i, ∑ a : d i, ∑ c : d i, z i a c • Pi.single i (single a c (1 : R)) := by
-    ext i a c
-    rw [Finset.sum_apply, Finset.sum_eq_single i]
-    · simp [Finset.sum_apply, single_apply, ite_and]
-    · intro j _ hji; simp [hji]
-    · exact fun hi ↦ absurd (Finset.mem_univ i) hi
-  conv_lhs => rw [hz]
-  conv_rhs => rw [hz]
+  conv_lhs => rw [piMatrix_eq_sum_single z]
+  conv_rhs => rw [piMatrix_eq_sum_single z]
   simp only [map_sum, map_smul, Matrix.sum_mul, Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
     map_single_mul_piMatrixIntertwiner, piMatrixIntertwiner_mul_map_single]
 
@@ -204,8 +178,9 @@ theorem exists_piMatrix_retract (f : F) (f' : F')
       commutes' _ := by ext i a c; simp [dite_eq_left (Nonempty.intro a)] }
   let g := (NonUnitalAlgHomClass.toNonUnitalAlgHom f).comp e.toNonUnitalAlgHom
   let g' := (AlgHom.ofClass f').comp e
-  have hg (z) : g z = f (e z) := rfl
-  have hg' (z) : g' z = f' (e z) := rfl
+  -- `NonUnitalAlgHomClass.toNonUnitalAlgHom` has `toFun := f` definitionally.
+  have hg (z) : g z = f (e z) := by simp [g]; rfl
+  have hg' (z) : g' z = f' (e z) := by simp [g']
   let b : ∀ i : ι', d i.val := fun i ↦ Classical.choice i.property
   have he_single (i : ι') (x : Matrix (d i.val) (d i.val) K) :
       e (Pi.single i x) = Pi.single i.val x := by
@@ -223,10 +198,9 @@ theorem exists_piMatrix_retract (f : F) (f' : F')
     fun z ↦ by simpa [hg, hg', hz_eq] using mul_piMatrixIntertwiner g g' b U fun i ↦ z i.val,
     fun z ↦ by simpa [hg, hg', hz_eq] using mul_piMatrixIntertwiner g' g b U' fun i ↦ z i.val⟩
   have h_sum : ∑ i : ι', ∑ a : d i.val, Pi.single i (single a a (1 : K)) = 1 := by
-    ext i a c; rw [Finset.sum_apply, Finset.sum_eq_single i]
-    · simp [Finset.sum_apply, single_apply, Matrix.one_apply, ite_and]
-    · intro j _ hji; simp [hji]
-    · exact fun hi ↦ absurd (Finset.mem_univ i) hi
+    conv_rhs => rw [piMatrix_eq_sum_single (1 : Π i : ι', Matrix (d i.val) (d i.val) K)]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+    simp [Matrix.one_apply]
   rw [piMatrixIntertwiner_mul_piMatrixIntertwiner]
   calc
     _ = ∑ i : ι', ∑ a : d i.val, g' (Pi.single i (single a a 1)) := by
