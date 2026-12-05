@@ -342,6 +342,7 @@ theorem toMeromorphic_divisorSheafMeromorphicMul_hom_app_top {D E : WeilDivisor 
 
 /-- The coordinate germ of `divisorSheafMeromorphicMul g hg s` is the product of the coordinate
 germs of `g` and of `s`. -/
+@[simp]
 theorem divisorSections.toChartGerm_divisorSheafMeromorphicMul {D E : WeilDivisor X}
     (g : MeromorphicFunction X)
     (hg : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g) {U : Opens X}
