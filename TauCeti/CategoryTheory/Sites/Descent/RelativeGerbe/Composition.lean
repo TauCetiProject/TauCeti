@@ -11,7 +11,15 @@ public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
 # Composition of relative gerbes
 
 For a fixed Grothendieck topology, it suffices to check the relative-gerbe property on the two
-factors to conclude that their composite is a relative gerbe.
+factors to conclude that their composite is a relative gerbe. Conversely, if `α ≫ β` is a relative
+gerbe and `β` has fully faithful components, then `α` is a relative gerbe. Being a relative gerbe is
+invariant under invertible modifications.
+
+## Main results
+
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_comp`: composites.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_iso`: invertible modifications.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_comp`: cancellation.
 
 ## References
 
@@ -70,5 +78,57 @@ theorem isRelativeGerbe_comp [α.IsRelativeGerbe J] [β.IsRelativeGerbe J] :
       rw [reassoc_of% hmap]
     rw [hα, mapPullHom_pullHom, hy, pullHom_map]
     rfl
+
+variable {α} in
+/-- Being a relative gerbe is invariant under invertible modifications. -/
+theorem isRelativeGerbe_of_iso {α' : F ⟶ G} (e : α ≅ α') [α.IsRelativeGerbe J] :
+    α'.IsRelativeGerbe J := by
+  let i {U : C} (x : F.obj (.mk (op U))) :
+      (α.app (.mk (op U))).toFunctor.obj x ≅ (α'.app (.mk (op U))).toFunctor.obj x :=
+    { hom := (e.hom.as.app _).toNatTrans.app x
+      inv := (e.inv.as.app _).toNatTrans.app x
+      hom_inv_id := congrArg (fun m ↦ (m.as.app _).toNatTrans.app x) e.hom_inv_id
+      inv_hom_id := congrArg (fun m ↦ (m.as.app _).toNatTrans.app x) e.inv_hom_id }
+  exact
+  { exists_covering_lift {U} y := by
+      obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) y
+      exact ⟨R, hR, fun V f hf ↦ (h f hf).imp fun x ⟨a⟩ ↦ ⟨(i x).symm ≪≫ a⟩⟩
+    exists_covering_liftIso {U} x x' b := by
+      obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom α (J := J)
+        (i x ≪≫ b ≪≫ (i x').symm)
+      refine ⟨R, hR, fun V f hf ↦ ?_⟩
+      obtain ⟨a, ha⟩ := h f hf
+      refine ⟨a, (α'.mapPullHom_eq_map_iff a.hom _).1 ?_⟩
+      have hm := map_app_comp_mapPullHom e.hom a.hom
+      rw [ha, ← CategoryTheory.Functor.map_comp] at hm
+      refine (cancel_epi ((G.map f.op.toLoc).toFunctor.mapIso (i x)).hom).1 (hm.trans ?_)
+      rw [Functor.mapIso_hom, ← CategoryTheory.Functor.map_comp]
+      refine congrArg _ ?_
+      exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+        ((Category.assoc _ _ _).trans ((congrArg (b.hom ≫ ·) (i x').inv_hom_id).trans
+          (Category.comp_id _)))) }
+
+/-- If a composite `α ≫ β` is a relative gerbe and the components of `β` are fully faithful, then
+`α` is a relative gerbe. -/
+theorem isRelativeGerbe_of_comp [(α ≫ β).IsRelativeGerbe J]
+    (hβ : ∀ U : C, (β.app (.mk (op U))).toFunctor.FullyFaithful) : α.IsRelativeGerbe J where
+  exists_covering_lift {U} y := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α ≫ β) (J := J)
+      ((β.app (.mk (op U))).toFunctor.obj y)
+    exact ⟨R, hR, fun V f hf ↦ (h f hf).imp fun x ⟨a⟩ ↦
+      ⟨(hβ V).preimageIso (a ≪≫ (β.naturalityObjIso f.op.toLoc y).symm)⟩⟩
+  exists_covering_liftIso {U} x x' b := by
+    obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom (α ≫ β) (J := J)
+      ((β.app (.mk (op U))).toFunctor.mapIso b)
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    obtain ⟨a, ha⟩ := h f hf
+    refine ⟨a, (α.mapPullHom_eq_map_iff a.hom _).1 ?_⟩
+    rw [comp_mapPullHom] at ha
+    have hb := ha.trans (β.mapPullHom_map b.hom f).symm
+    exact (hβ V).map_injective
+      ((cancel_mono (β.naturalityObjIso f.op.toLoc _).hom).1
+        ((cancel_epi (β.naturalityObjIso f.op.toLoc _).inv).1 (by
+          rw [naturalityObjIso_hom, naturalityObjIso_inv, ← mapPullHom_def, ← mapPullHom_def]
+          exact hb)))
 
 end CategoryTheory.Pseudofunctor.StrongTrans

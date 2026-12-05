@@ -44,6 +44,7 @@ on `H¹` is in `NonabelianCohomology.Map`.
   category of these, whose morphisms are the `G`-equivariant morphisms of sheaves.
 * `CategoryTheory.Sheaf.MulActionSheaf.mulRight φ`: the sheaf `G'` with `G` acting through
   `φ : G ⟶ G'` by right multiplication with the inverse.
+* `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`.
 * `CategoryTheory.Sheaf.Torsor.contractedProduct P X`: the contracted product `P ×^G X`.
 * `CategoryTheory.Sheaf.Torsor.toContractedProduct P X`: the quotient map `P × X → P ×^G X`,
   with `Torsor.contractedProductDesc` and `Torsor.contractedProduct_hom_ext` (the universal
@@ -156,6 +157,20 @@ lemma mulRight_smul (φ : G ⟶ G') {U : Cᵒᵖ} (g : G.obj.obj U)
     (a : (mulRight φ).sheaf.obj.obj U) :
     g • a = @HMul.hMul (G'.obj.obj U) (G'.obj.obj U) _ _ a (φ.hom.app U g)⁻¹ :=
   rfl
+
+/-- The constant sheaf of sets with one section over every object, and the trivial action of a
+sheaf of groups `G`. -/
+@[expose] def point (G : Sheaf J GrpCat.{w}) : MulActionSheaf G where
+  sheaf := ⟨(Functor.const Cᵒᵖ).obj PUnit,
+    Presheaf.isSheaf_of_isTerminal J Limits.Types.isTerminalPUnit⟩
+  mulAction _ :=
+    { smul _ x := x
+      one_smul _ := rfl
+      mul_smul _ _ _ := rfl }
+  map_smul _ _ _ _ _ := rfl
+
+instance (G : Sheaf J GrpCat.{w}) (U : Cᵒᵖ) : Unique ((point G).sheaf.obj.obj U) :=
+  inferInstanceAs (Unique PUnit)
 
 end MulActionSheaf
 

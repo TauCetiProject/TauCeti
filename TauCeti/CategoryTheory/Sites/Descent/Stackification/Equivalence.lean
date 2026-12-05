@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.IsStack
-public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Map
+public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Universal
 
 /-!
 # Equivalences between stackifications
@@ -22,6 +22,11 @@ surjective (`TauCeti.Stack.isEquivalence_stackificationMap_app`), provided the s
 equivalent along `φ` have equivalent stackifications. This is how a local isomorphism of presheaves
 of groupoids, such as a quasi-isomorphism of complexes of sheaves in Deligne's `h¹/h⁰`
 construction, gives an equivalence of the associated stacks.
+
+If `G` is a stack and the stackification of `F` along `w`-small covering families is a stack, then
+such a `φ` exhibits `G` as the stackification of `F`: the extension
+`TauCeti.Stack.stackificationLift J φ` of `φ` to the stackification is an equivalence on every fibre
+(`TauCeti.Stack.isEquivalence_stackificationLift_app`).
 
 * If the components of `φ` are fully faithful, so are those of `stackificationMap J φ`
   (`TauCeti.Stack.Stackification.Obj.fullyFaithfulMapFunctor`): a morphism between descent data is
@@ -110,5 +115,21 @@ theorem isEquivalence_stackificationMap_app [(stackification.{w} J F).IsStack J]
     (hφ : ∀ U : C, (φ.app (.mk (op U))).toFunctor.FullyFaithful) [φ.IsLocallyEssSurj J]
     (U : C) : ((stackificationMap.{w} J φ).app (.mk (op U))).toFunctor.IsEquivalence :=
   isEquivalence_of_isLocallyEssSurj (J := J) _ (fullyFaithfulMapFunctor.{w} J φ hφ) U
+
+/-- **A stack with a fully faithful, locally essentially surjective transformation from a prestack
+is its stackification.** If the components of a strong transformation `ψ : F ⟶ G` from a prestack
+to a stack are fully faithful and `ψ` is locally essentially surjective, then the components of
+its extension `stackificationLift ψ` to the stackification are equivalences of categories, provided
+the stackification of `F` along `w`-small covering families is itself a stack. -/
+theorem isEquivalence_stackificationLift_app
+    {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}} [F.IsPrestack J]
+    [G.IsStack J] [(stackification.{w} J F).IsStack J] (ψ : F ⟶ G)
+    (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) [ψ.IsLocallyEssSurj J]
+    (U : C) : ((stackificationLift.{w, v', u'} J ψ).app (.mk (op U))).toFunctor.IsEquivalence := by
+  have := isEquivalence_stackificationMap_app.{w} J ψ hψ U
+  have := Bicategory.Equivalence.isEquivalence_inv_app
+    (stackificationOfIsStack.{w, v', u'} J G) (.mk (op U))
+  exact Functor.isEquivalence_trans ((stackificationMap.{w} J ψ).app (.mk (op U))).toFunctor
+    ((stackificationOfIsStack.{w, v', u'} J G).inv.app (.mk (op U))).toFunctor
 
 end TauCeti.Stack
