@@ -237,6 +237,15 @@ theorem jointDensity_congr {x x' : ℕ → S} {y y' : ℕ → Y} {n : ℕ} (hx :
       ih (fun t ht ↦ hx t (by omega)) (fun t ht ↦ hy t (by omega)),
       hx n (by omega), hx (n + 1) le_rfl, hy (n + 1) le_rfl]
 
+/-- Replacing the next state multiplies the preceding path density by the selected transition
+and emission weights. -/
+theorem jointDensity_update_succ (y : ℕ → Y) (x : ℕ → S) (s : S) (n : ℕ) :
+    M.jointDensity (Function.update x (n + 1) s) y (n + 1) =
+      M.jointDensity x y n * M.trans (x n) s * M.dens s (y (n + 1)) := by
+  rw [jointDensity_succ, M.jointDensity_congr (x' := x) (y' := y)
+    (fun t ht ↦ Function.update_of_ne (by omega) _ _) (fun _ _ ↦ rfl)]
+  simp
+
 /-- The joint density is finite. -/
 @[simp, aesop (rule_sets := [finiteness]) safe apply]
 theorem jointDensity_ne_top (x : ℕ → S) (y : ℕ → Y) (n : ℕ) : M.jointDensity x y n ≠ ∞ := by
