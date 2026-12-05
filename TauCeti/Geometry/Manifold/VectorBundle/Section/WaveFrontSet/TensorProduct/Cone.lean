@@ -211,9 +211,9 @@ theorem chartCone_tensorCone (α : M × N) :
       rfl⟩
     rwa [readCovector_prodWithLp hq]
 
-/-- **The tensor cone is closed.** If `Γ₁` and `Γ₂` are cones of nonzero covectors of `M` and `N`,
-closed in the complements of the zero sections, then `tensorCone Γ₁ Γ₂` is closed in the
-complement of the zero section of `M × N`. -/
+/-- **The tensor cone is closed.** If `Γ₁` and `Γ₂` are closed in the complements of the zero
+sections of `M` and `N`, then `tensorCone Γ₁ Γ₂` is closed in the complement of the zero section
+of `M × N`. -/
 theorem isOpen_diff_tensorCone
     (hΓ₁ : IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ₁))
     (hΓ₂ : IsOpen (zeroSectionCompl (E' →L[ℝ] ℝ) (fun y : N ↦ TangentSpace J y →L[ℝ] ℝ) \ Γ₂)) :
