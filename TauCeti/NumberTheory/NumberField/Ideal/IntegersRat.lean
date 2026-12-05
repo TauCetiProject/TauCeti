@@ -219,6 +219,15 @@ theorem natCast_mem_iff_absNorm_asIdeal_dvd (v : HeightOneSpectrum (𝓞 ℚ)) {
     ← Ideal.mem_comap,
     Ideal.comap_map_of_bijective _ (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
 
+/-- A natural number belongs to an ideal lying over a height-one prime `v` of `𝓞 ℚ` exactly when
+the rational prime of `v` divides it.
+
+Not `@[simp]`: `v` occurs only in the `LiesOver` instance and on the right-hand side. -/
+theorem natCast_mem_iff_absNorm_asIdeal_dvd_of_liesOver (v : HeightOneSpectrum (𝓞 ℚ))
+    {S : Type*} [Semiring S] [Algebra (𝓞 ℚ) S] (Q : Ideal S) [Q.LiesOver v.asIdeal] {n : ℕ} :
+    (n : S) ∈ Q ↔ Ideal.absNorm v.asIdeal ∣ n := by
+  rw [← natCast_mem_iff_absNorm_asIdeal_dvd, Ideal.mem_of_liesOver Q v.asIdeal, map_natCast]
+
 /-- An integer belongs to a rational prime ideal exactly when its norm divides it.
 
 Not `@[simp]`: simp normalizes the left-hand side with the general
