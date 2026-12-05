@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -74,27 +75,6 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V]
 variable {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
   {ρ : Representation k G V} {σ : Representation k G W}
-
-/-- An equivalence of representations assembles into a linear equivalence of the underlying
-group-algebra modules. -/
-noncomputable def Equiv.toAsModuleEquiv (φ : ρ.Equiv σ) :
-    ρ.asModule ≃ₗ[MonoidAlgebra k G] σ.asModule :=
-  LinearEquiv.ofBijective
-    (Representation.IntertwiningMap.equivLinearMapAsModule ρ σ φ.toIntertwiningMap)
-    ⟨fun _x _y h ↦ φ.toLinearEquiv.injective h,
-     fun y ↦ ⟨ρ.asModuleEquiv.symm (φ.toLinearEquiv.symm (σ.asModuleEquiv y)),
-        φ.toLinearEquiv.apply_symm_apply _⟩⟩
-
-/-- A linear equivalence of the underlying group-algebra modules of two representations
-assembles into an equivalence of the representations. -/
-noncomputable def Equiv.ofAsModuleEquiv
-    (e : ρ.asModule ≃ₗ[MonoidAlgebra k G] σ.asModule) : ρ.Equiv σ :=
-  Equiv.mk (ρ.asModuleEquiv.symm.trans ((e.restrictScalars k).trans σ.asModuleEquiv)) (fun g ↦ by
-    ext v
-    have h := e.map_smul (MonoidAlgebra.single g (1 : k)) (ρ.asModuleEquiv.symm v)
-    rw [Representation.single_smul, Representation.single_smul, one_smul, one_smul] at h
-    exact h)
-
 
 end Representation
 
@@ -264,7 +244,8 @@ private theorem brauerCharacter_eq_sum_of_isSimpleModule
   classical
   obtain ⟨i₀, ⟨φ⟩⟩ := hcomp V ρ
     ((Representation.irreducible_iff_isSimpleModule_asModule ρ).mpr hsimple)
-  have hφ : ρ.asModule ≃ₗ[MonoidAlgebra k G] (σ i₀).asModule := φ.toAsModuleEquiv
+  have hφ : ρ.asModule ≃ₗ[MonoidAlgebra k G] (σ i₀).asModule :=
+    TauCeti.Representation.asModuleLinearEquivOfEquiv φ
   have hchar : ρ.brauerCharacter p τ g =
       (σ i₀).brauerCharacter p τ g := congrFun (φ.brauerCharacter_eq p τ) g
   have hmult : ∀ i, TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) ρ.asModule
@@ -277,7 +258,7 @@ private theorem brauerCharacter_eq_sum_of_isSimpleModule
     · simp only [hi, ite_false]
       exact TauCeti.jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule
         _ ⟨fun e ↦ (hpair hi).elim
-          (Equiv.ofAsModuleEquiv (e.symm.trans hφ))⟩
+          (TauCeti.Representation.equivOfAsModuleLinearEquiv (e.symm.trans hφ))⟩
   rw [hchar, Finset.sum_eq_single i₀]
   · simp [hmult]
   · intro i _ hi
@@ -565,7 +546,7 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
     intro i j hij
     exact ⟨fun φ ↦ (hSnoniso hij).elim
       ((TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm.trans
-        (φ.toAsModuleEquiv.trans
+        ((TauCeti.Representation.asModuleLinearEquivOfEquiv φ).trans
           (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S j).obj)))⟩
   have hcomp : ∀ (W' : Type u) [AddCommGroup W'] [Module k W'] [FiniteDimensional k W']
       (τ' : _root_.Representation k G W'), τ'.IsIrreducible →
@@ -576,7 +557,7 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
     obtain ⟨i, ⟨e⟩⟩ := (TauCeti.isExhaustiveSimpleFamily_iff S).mp hSexhaustive
       (@FGModuleCat.of (MonoidAlgebra k G) _ τ'.asModule _ _
         (Module.Finite.of_restrictScalars_finite k (MonoidAlgebra k G) τ'.asModule)) hsimple
-    exact ⟨i, ⟨_root_.Representation.Equiv.ofAsModuleEquiv
+    exact ⟨i, ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv
       (e.trans (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm)⟩⟩
   have hterm : ∀ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G)
       (projectiveRep P j).asModule (simpleModuleRep S i).asModule : ℤ) =
