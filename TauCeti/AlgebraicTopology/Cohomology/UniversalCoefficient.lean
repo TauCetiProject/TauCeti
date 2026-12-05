@@ -358,8 +358,8 @@ lemma singularCohomologyLinearEquivOfHomologyLinearEquiv_symm_eq_smul (c : k) :
     (X.singularCohomologyLinearEquivOfHomologyLinearEquiv (𝟙_ (ModuleCat.{w} k)) hP e).symm c =
       c • (X.singularCohomologyLinearEquivOfHomologyLinearEquiv (𝟙_ (ModuleCat.{w} k)) hP e).symm
         1 := by
-  rw [LinearEquiv.symm_apply_eq, map_smul, LinearEquiv.apply_symm_apply]
-  exact (mul_one c).symm
+  -- The carrier of `𝟙_ (ModuleCat k)` is `k` acting on itself, so `c • 1` is `c * 1`.
+  rw [LinearEquiv.symm_apply_eq, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
 
 end HomologyLinearEquiv
 
