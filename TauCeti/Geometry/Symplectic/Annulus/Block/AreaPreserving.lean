@@ -131,7 +131,8 @@ private theorem exists_pos_mul_fderiv_fderiv_stripBandGeneratingFunction_eq
   have hd := (hf _ (h01 hc)).differentiableAt three_ne_zero
   have hB := hasDerivAt_fst_slice_left hd
   -- `B = X_x ≥ 0` since `X` increases along the line, and `B ≠ 0` since `X_x Y_y = 1` there.
-  have hXY := fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one hd hface (hdet _ hc)
+  have hXY := (fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_det hd hface).trans
+    (hdet _ hc)
   have hB0 : 0 ≤ deriv (fun s ↦ (f (s, c)).1) x := by
     rw [hB.deriv]
     exact hB.nonneg_of_monotone (hx c hc).monotone

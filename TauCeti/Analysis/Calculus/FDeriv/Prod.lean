@@ -129,11 +129,11 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `TauCeti.hasDerivAt_fst_slice_right`, `TauCeti.hasDerivAt_snd_slice_right`: the same for the two
   components of a map into a product.
 * `TauCeti.strictMonoOn_fst_slice_of_pos`, `TauCeti.strictAntiOn_fst_slice_of_neg`: a vertical
-  slice `t ↦ X(x, t)` of a map of the plane is strictly monotone (antitone) on an interval where
-  `∂_y X` is positive (negative).
-* `TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one`: a map of the plane
-  with Jacobian determinant `1` at a point of a line `y = c` that it maps into a horizontal line
-  has `X_x Y_y = 1` there.
+  slice `t ↦ X(x, t)` of a map `(X, Y) : E × ℝ → ℝ × H` is strictly monotone (antitone) on an
+  interval where `∂_y X` is positive (negative).
+* `TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_det`: at a point of a line
+  `y = c` that a map of the plane sends into a horizontal line, `X_x Y_y` is its Jacobian
+  determinant.
 * `TauCeti.norm_deriv_slice_right_le`: the partial derivative in a scalar second variable has
   norm at most that of the derivative.
 * `ContDiffOn.continuousOn_deriv_slice_right`: the partial derivative in a scalar second variable
@@ -572,8 +572,9 @@ theorem hasDerivAt_snd_slice_right {H : Type*} [NormedAddCommGroup H] [NormedSpa
 
 /-- Where `v = (X, Y)` has `∂_y X(x, t) > 0` for all `t` in an interval `J`, the vertical slice
 `t ↦ X(x, t)` is strictly increasing on `J`. -/
-theorem strictMonoOn_fst_slice_of_pos {v : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ} (hJ : J.OrdConnected)
-    {x : ℝ} (hpos : ∀ t ∈ J, 0 < (fderiv ℝ v (x, t) (0, 1)).1) :
+theorem strictMonoOn_fst_slice_of_pos {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup H] [NormedSpace ℝ H] {v : E × ℝ → ℝ × H} {J : Set ℝ}
+    (hJ : J.OrdConnected) {x : E} (hpos : ∀ t ∈ J, 0 < (fderiv ℝ v (x, t) (0, 1)).1) :
     StrictMonoOn (fun t ↦ (v (x, t)).1) J := by
   have hd (t : ℝ) (ht : t ∈ J) :
       HasDerivAt (fun s ↦ (v (x, s)).1) (fderiv ℝ v (x, t) (0, 1)).1 t :=
@@ -586,8 +587,9 @@ theorem strictMonoOn_fst_slice_of_pos {v : ℝ × ℝ → ℝ × ℝ} {J : Set �
 
 /-- Where `v = (X, Y)` has `∂_y X(x, t) < 0` for all `t` in an interval `J`, the vertical slice
 `t ↦ X(x, t)` is strictly decreasing on `J`. -/
-theorem strictAntiOn_fst_slice_of_neg {v : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ} (hJ : J.OrdConnected)
-    {x : ℝ} (hneg : ∀ t ∈ J, (fderiv ℝ v (x, t) (0, 1)).1 < 0) :
+theorem strictAntiOn_fst_slice_of_neg {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup H] [NormedSpace ℝ H] {v : E × ℝ → ℝ × H} {J : Set ℝ}
+    (hJ : J.OrdConnected) {x : E} (hneg : ∀ t ∈ J, (fderiv ℝ v (x, t) (0, 1)).1 < 0) :
     StrictAntiOn (fun t ↦ (v (x, t)).1) J := by
   have hd (t : ℝ) (ht : t ∈ J) :
       HasDerivAt (fun s ↦ (v (x, s)).1) (fderiv ℝ v (x, t) (0, 1)).1 t :=
@@ -598,21 +600,18 @@ theorem strictAntiOn_fst_slice_of_neg {v : ℝ × ℝ → ℝ × ℝ} {J : Set �
     (fun t ht ↦ (hd t (interior_subset ht)).hasDerivWithinAt)
     fun t ht ↦ hneg t (interior_subset ht)
 
-/-- **Area preservation on a preserved line.** If `v = (X, Y)` is differentiable at `(x, c)`, maps
-the line `y = c` into a horizontal line `y = d` and has Jacobian determinant `1` at `(x, c)`, then
-`X_x Y_y = 1` there: along the line `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is
-`X_x Y_y`. -/
-theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one {v : 𝕜 × 𝕜 → 𝕜 × 𝕜}
-    {c d x : 𝕜} (hd : DifferentiableAt 𝕜 v (x, c)) (hface : ∀ s, (v (s, c)).2 = d)
-    (hdet : (fderiv 𝕜 v (x, c)).det = 1) :
-    (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 = 1 := by
-  have h : (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 -
-      (fderiv 𝕜 v (x, c) (1, 0)).2 * (fderiv 𝕜 v (x, c) (0, 1)).1 = 1 := by
-    rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at hdet
+/-- **The Jacobian determinant on a preserved line.** If `v = (X, Y)` is differentiable at
+`(x, c)` and maps the line `y = c` into a horizontal line `y = d`, then `X_x Y_y` is the Jacobian
+determinant of `v` at `(x, c)`: along the line `Y_x = 0`, so the determinant `X_x Y_y - X_y Y_x`
+is `X_x Y_y`. -/
+theorem fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_det {v : 𝕜 × 𝕜 → 𝕜 × 𝕜}
+    {c d x : 𝕜} (hd : DifferentiableAt 𝕜 v (x, c)) (hface : ∀ s, (v (s, c)).2 = d) :
+    (fderiv 𝕜 v (x, c) (1, 0)).1 * (fderiv 𝕜 v (x, c) (0, 1)).2 = (fderiv 𝕜 v (x, c)).det := by
   -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
   have hYx := hasDerivAt_snd_slice_left hd
   rw [funext hface] at hYx
-  rwa [← (hasDerivAt_const x d).unique hYx, zero_mul, sub_zero] at h
+  rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd]
+  simp [← (hasDerivAt_const x d).unique hYx]
 
 /-- Where `u` is differentiable on a triple product `E × 𝕜 × F`, its partial derivative in the
 scalar middle variable is its derivative applied to `(0, 1, 0)`. -/

@@ -325,7 +325,7 @@ theorem deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one_of_me
         (stripTwistCoord F (x, c)) v (1, 0) := by
   have hq : (x, c) ∈ Prod.snd ⁻¹' J := h01 hc
   have hd := (hF _ hq).differentiableAt three_ne_zero
-  have hXY := fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_one hd hface
+  have hXY := (fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_det hd hface).trans
     (hdet _ (mem_preimage.2 hc))
   have hcl : c ∈ closure (interior (Icc (0 : ℝ) 1)) := by
     rwa [closure_interior_Icc zero_ne_one]
