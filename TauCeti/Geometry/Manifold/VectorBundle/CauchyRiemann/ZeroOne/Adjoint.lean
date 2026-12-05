@@ -149,9 +149,10 @@ one-forms. -/
 theorem contMDiffOn_zeroOneFrame [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (k : Fin (finrank ℝ F)) :
     ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
-        (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet :=
-  ((A.tangentHom.triv i).contMDiffOn_section_symm (A.tangentHom.triv i).open_baseSet subset_rfl
-    contMDiffOn_const).congr fun x hx ↦ by rw [zeroOneFrame_def, Trivialization.symmL_apply _ hx]
+        (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet := by
+  simpa only [zeroOneFrame_def] using
+    (A.tangentHom.triv i).contMDiffOn_section_symmL subset_rfl
+      (contMDiffOn_const (c := antilinearOfOneL F (finBasis ℝ F k)))
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] in
 /-- The chart frame of `(0,1)`-forms consists of `(0,1)`-forms. -/
@@ -303,7 +304,7 @@ theorem contDiffOn_chartConformalFactor :
   set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) (A.center i)
   have hφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ (fun x ↦ ⟪e.symm x (1 : ℂ), e.symm x (1 : ℂ)⟫)
       e.baseSet := fun x hx ↦
-    have hs := (e.contMDiffOn_section_symm (n := ∞) e.open_baseSet subset_rfl
+    have hs := (e.contMDiffOn_section_symm (n := ∞) subset_rfl
       (u := fun _ ↦ (1 : ℂ)) contMDiffOn_const).contMDiffAt (e.open_baseSet.mem_nhds hx)
     (hs.inner_bundle hs).contMDiffWithinAt
   rw [← contMDiffOn_iff_contDiffOn]

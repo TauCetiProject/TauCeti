@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # Ramification in a radical extension `y ^ n = u`

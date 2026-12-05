@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Int.MulPred
 
 /-!
 # Gaussian polynomials and Gaussian binomial coefficients
@@ -55,6 +57,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
   `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k` over every commutative semiring.
+* `TauCeti.prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial`: the bilateral form of Cauchy's
+  q-binomial theorem with a unit parameter.
 * `TauCeti.gaussianBinomial_add_succ_eq_sum`: the column recursion
   `[e+j+1 j+1]_t = ∑_{i ≤ e} t^i [i+j j]_t`.
 * `TauCeti.gaussianBinomialInt_succ`, `TauCeti.gaussianBinomialInt_succ'`: the two successor
@@ -377,6 +381,131 @@ theorem prod_one_add_pow_mul_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R
     rw [hprod, ih, add_mul, one_mul, mul_sum, hshift, sum_range_succ' _ (n + 1),
       sum_congr rfl fun k _ ↦ hterm k, sum_add_distrib, hzero]
     ring
+
+private theorem bilateralExponent_eq (r N : ℕ) :
+    (r.choose 2 : ℤ) + (N.choose 2 : ℤ) + (1 - (N : ℤ)) * r =
+      ((r : ℤ) - N) * ((r : ℤ) - N + 1) / 2 := by
+  refine mul_left_cancel₀ (a := (2 : ℤ)) two_ne_zero ?_
+  rw [Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self _)]
+  rw [Int.natCast_choose_two, Int.natCast_choose_two]
+  simp only [mul_add, Int.two_mul_mul_sub_one_ediv_two]
+  ring
+
+private theorem prod_one_add_qpow_inv {A : Type*} [CommSemiring A] (q s : Aˣ) (N : ℕ) :
+    (∏ i ∈ range N, (1 + (↑(s⁻¹ * q ^ i) : A))) =
+      ↑(s ^ (-(N : ℤ)) * q ^ N.choose 2) *
+        ∏ i ∈ range N, (1 + (↑(s * q ^ (-(i : ℤ))) : A)) := by
+  have h (i : ℕ) : (s⁻¹ * q ^ i) * (s * q ^ (-(i : ℤ))) = 1 := by
+    rw [mul_mul_mul_comm, inv_mul_cancel, ← zpow_natCast q i, ← zpow_add, add_neg_cancel,
+      zpow_zero, one_mul]
+  calc
+    _ = ∏ i ∈ range N, (↑(s⁻¹ * q ^ i) : A) * (1 + (↑(s * q ^ (-(i : ℤ))) : A)) := by
+      refine prod_congr rfl fun i _ ↦ ?_
+      rw [mul_add, mul_one, ← Units.val_mul, h i, Units.val_one, add_comm]
+    _ = _ := by
+      rw [prod_mul_distrib]
+      congr 1
+      rw [← Units.coe_prod]
+      apply congrArg (fun u : Aˣ ↦ (u : A))
+      rw [prod_mul_distrib, prod_const, card_range, Finset.prod_pow_eq_pow_sum,
+        sum_range_id, Nat.choose_two_right,
+        zpow_neg, zpow_natCast, inv_pow]
+
+private theorem prod_one_add_qpow_join {A : Type*} [CommSemiring A] (q s : Aˣ) (N : ℕ) :
+    (∏ i ∈ range N, (1 + (↑(s * q ^ (i + 1)) : A))) *
+        (∏ i ∈ range N, (1 + (↑(s * q ^ (-(i : ℤ))) : A))) =
+      ∏ i ∈ range (N + N), (1 + (↑(q ^ i * (s * q ^ (1 - (N : ℤ)))) : A)) := by
+  rw [prod_range_add, mul_comm]
+  congr 1
+  · rw [← prod_range_reflect]
+    refine prod_congr rfl fun i hi ↦ ?_
+    congr 2
+    rw [← zpow_natCast q i]
+    have he : -((N - 1 - i : ℕ) : ℤ) = 1 - (N : ℤ) + i := by
+      have := mem_range.mp hi
+      omega
+    rw [he, zpow_add]
+    ac_rfl
+  · refine prod_congr rfl fun i _ ↦ ?_
+    congr 2
+    rw [← zpow_natCast q (N + i), ← zpow_natCast q (i + 1)]
+    push_cast
+    rw [mul_left_comm, ← zpow_add]
+    congr 2
+    ring
+
+private theorem prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial_of_unit
+    {A : Type*} [CommSemiring A]
+    (q s : Aˣ) (N : ℕ) :
+    (∏ i ∈ range N, (1 + (↑(s * q ^ (i + 1)) : A))) *
+        (∏ i ∈ range N, (1 + (↑(s⁻¹ * q ^ i) : A))) =
+      ∑ r ∈ range (N + N + 1),
+        (↑(s ^ ((r : ℤ) - N) * q ^ (((r : ℤ) - N) * ((r : ℤ) - N + 1) / 2).toNat) : A) *
+          gaussianBinomial (q : A) (N + N) r := by
+  rw [prod_one_add_qpow_inv, mul_left_comm, prod_one_add_qpow_join]
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val]
+  rw [prod_one_add_pow_mul_eq_sum_gaussianBinomial, mul_sum]
+  refine sum_congr rfl fun r _ ↦ ?_
+  let k := (r : ℤ) - N
+  have hk : 0 ≤ k * (k + 1) / 2 :=
+    Int.ediv_nonneg (by simpa [mul_comm] using Int.zero_le_mul_sub_one (k + 1)) (by decide)
+  have hcharge : s ^ k * q ^ (k * (k + 1) / 2).toNat =
+      (s ^ (-(N : ℤ)) * q ^ N.choose 2) * (q ^ r.choose 2 * (s * q ^ (1 - (N : ℤ))) ^ r) := by
+    -- Collect the exponents of the parameter and base separately.
+    rw [← zpow_natCast q, Int.toNat_of_nonneg hk]
+    dsimp only [k]
+    rw [← bilateralExponent_eq, ← zpow_natCast (s * q ^ (1 - (N : ℤ))) r, mul_zpow, ← zpow_mul]
+    simp only [zpow_sub, zpow_add, zpow_neg, zpow_natCast, mul_comm (1 - (N : ℤ)) (r : ℤ),
+      mul_comm, mul_left_comm, mul_assoc]
+  have hval := congrArg (fun t : Aˣ ↦ (t : A)) hcharge
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val] at hval
+  calc
+    _ = (↑(s ^ (-(N : ℤ))) * (↑q : A) ^ N.choose 2 *
+        ((↑q : A) ^ r.choose 2 * (↑s * ↑(q ^ (1 - (N : ℤ)))) ^ r)) *
+        gaussianBinomial (q : A) (N + N) r := by ring
+    _ = _ := by rw [← hval]
+
+/-- The finite bilateral form of Cauchy's q-binomial theorem over a commutative semiring.
+The parameter `s` is a unit, and the signed index is `r - N`.
+
+See equation (5) of W. Chu's
+[*Abel's lemma on summation by parts and basic hypergeometric series*](https://www.sciencedirect.com/science/article/pii/S0196885807000693)
+for the classical finite identity. -/
+theorem prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial {A : Type*} [CommSemiring A]
+    (q : A) (s : Aˣ) (N : ℕ) :
+    (∏ i ∈ range N, (1 + (s : A) * q ^ (i + 1))) *
+        (∏ i ∈ range N, (1 + (↑s⁻¹ : A) * q ^ i)) =
+      ∑ r ∈ range (N + N + 1), (↑(s ^ ((r : ℤ) - N)) : A) *
+        q ^ (((r : ℤ) - N) * ((r : ℤ) - N + 1) / 2).toNat * gaussianBinomial q (N + N) r := by
+  let C := (Polynomial.C : A →+* Polynomial A)
+  let u := Units.map C.toMonoidHom s
+  let v := (LaurentPolynomial.isUnit_T (R := A) 1).unit
+  have hv : (v : LaurentPolynomial A) = Polynomial.toLaurent Polynomial.X := by
+    rw [Polynomial.toLaurent_X]
+    exact IsUnit.unit_spec _
+  -- The identity at X lies in ordinary polynomials, even though its proof inverts X.
+  have hpoly :
+      (∏ i ∈ range N, (1 + (u : Polynomial A) * Polynomial.X ^ (i + 1))) *
+          (∏ i ∈ range N, (1 + (↑u⁻¹ : Polynomial A) * Polynomial.X ^ i)) =
+        ∑ r ∈ range (N + N + 1), (↑(u ^ ((r : ℤ) - N)) : Polynomial A) *
+          Polynomial.X ^ (((r : ℤ) - N) * ((r : ℤ) - N + 1) / 2).toNat *
+            gaussianBinomial Polynomial.X (N + N) r := by
+    apply Polynomial.toLaurent_injective
+    simpa only [map_prod, map_add, map_one, map_mul, map_sum, map_pow, map_gaussianBinomial,
+      ← hv, Units.val_mul, Units.val_pow_eq_pow_val, ← map_inv, ← map_zpow, Units.coe_map,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+      prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial_of_unit v
+        (Units.map Polynomial.toLaurent.toMonoidHom u) N
+  have hu (k : ℤ) : Polynomial.evalRingHom q (↑(u ^ k) : Polynomial A) = ↑(s ^ k) := by
+    rw [← map_zpow, Units.coe_map]
+    exact Polynomial.eval_C
+  have hu₁ : Polynomial.evalRingHom q (u : Polynomial A) = (s : A) := by simpa using hu 1
+  have hu_inv : Polynomial.evalRingHom q (↑u⁻¹ : Polynomial A) = (↑s⁻¹ : A) := by
+    simpa using hu (-1)
+  have hX : Polynomial.evalRingHom q Polynomial.X = q := Polynomial.eval_X
+  simpa only [map_prod, map_add, map_one, map_mul, map_sum, map_pow, map_gaussianBinomial,
+    hX, hu₁, hu_inv, hu] using
+    congrArg (Polynomial.evalRingHom q) hpoly
 
 /-- The column recursion `[e+j+1 j+1]_t = ∑_{i ≤ e} t^i [i+j j]_t`. -/
 theorem gaussianBinomial_add_succ_eq_sum {R : Type*} [Semiring R] (t : R) (e j : ℕ) :

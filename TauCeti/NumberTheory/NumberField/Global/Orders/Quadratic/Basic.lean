@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Orders.ProperIdeal
+public import TauCeti.NumberTheory.NumberField.Global.Orders.IdealClassMonoid
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.Data.Rat.PrimitiveDenominator
 import TauCeti.NumberTheory.NumberField.Global.Orders.Lattice
@@ -36,6 +36,9 @@ In the namespace `TauCeti.GlobalNumberFields.NumberFieldOrder`:
   quadratic field is invertible.
 * `isProperFractionalIdeal_iff_isUnit_of_finrank_eq_two`: for an order in a quadratic field,
   proper and invertible fractional ideals coincide.
+
+and `IdealClassMonoid.isProper_iff_isUnit_of_finrank_eq_two`: the proper classes of the ideal class
+monoid of a quadratic order are its units, the classes of the Picard group.
 
 ## References
 
@@ -163,5 +166,19 @@ theorem isProperFractionalIdeal_iff_isUnit_of_finrank_eq_two (O : NumberFieldOrd
   ⟨fun hI ↦ hI.isUnit_of_finrank_eq_two hK, O.isProperFractionalIdeal_of_isUnit⟩
 
 end NumberFieldOrder
+
+namespace IdealClassMonoid
+
+variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
+
+/-- **Proper and invertible ideal classes coincide for a quadratic order**: a class of the ideal
+class monoid is proper exactly when it is a unit. -/
+theorem isProper_iff_isUnit_of_finrank_eq_two (hK : Module.finrank ℚ K = 2)
+    (c : IdealClassMonoid O) : c.IsProper ↔ IsUnit c := by
+  induction c using induction_on with
+  | h I =>
+    rw [isProper_mk_iff, isUnit_mk_iff, O.isProperFractionalIdeal_iff_isUnit_of_finrank_eq_two hK]
+
+end IdealClassMonoid
 
 end TauCeti.GlobalNumberFields

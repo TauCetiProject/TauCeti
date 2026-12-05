@@ -168,6 +168,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   `(s, t) ↦ u(-s, t)` and its derivatives along the two factors.
 * `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`: the derivative
   of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
+* `TauCeti.fderiv_clm_apply_comp_inr`: the derivative of `(z, v) ↦ g z v` along the second factor
+  is `g x`.
 -/
 
 public section
@@ -797,6 +799,16 @@ theorem fderivWithin_prodMk_fst_clm_apply_snd {s : Set X} {a₀ : X} {F : X → 
     hAp_eq, hCp_eq]
   simp only [ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.flip_apply]
   rw [hfst_app, hsnd_app, add_comm]
+
+/-- The derivative of `(z, v) ↦ g z v` at `(x, v)`, restricted to the second factor, is `g x`. -/
+theorem fderiv_clm_apply_comp_inr {g : E → F →L[𝕜] G} {x : E} (hg : DifferentiableAt 𝕜 g x)
+    (v : F) :
+    (fderiv 𝕜 (fun p : E × F ↦ g p.1 p.2) (x, v)).comp (ContinuousLinearMap.inr 𝕜 E F) = g x := by
+  have hd := ((hg.hasFDerivAt.comp (x, v) (hasFDerivAt_fst (𝕜 := 𝕜) (p := (x, v)))).clm_apply
+    (hasFDerivAt_snd (𝕜 := 𝕜) (p := (x, v)))).fderiv
+  dsimp only [Function.comp_def] at hd
+  ext w
+  simp [hd]
 
 end FstClmApplySnd
 

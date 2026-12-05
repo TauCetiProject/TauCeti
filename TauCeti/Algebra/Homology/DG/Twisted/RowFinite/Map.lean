@@ -251,21 +251,11 @@ theorem map_h_apply (f : DGAlgHom hA hB) (η : RowFiniteParametrizedCocycle ν�
     (y : Q) : (η.map f).h x y = f (η.h x y) :=
   (rfl)
 
-/-- The same homotopy rows, viewed as a parametrized cocycle between equal endpoint continuation
-cocycles. -/
-private def copyEndpoints {ν₀' ν₁' : RowFiniteContinuationCocycle mP mQ}
-    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (h₀ : ν₀ = ν₀') (h₁ : ν₁ = ν₁') :
-    RowFiniteParametrizedCocycle ν₀' ν₁' where
-  h := η.h
-  mem_graded := η.mem_graded
-  parametrized x := h₀ ▸ h₁ ▸ η.parametrized x
-
 end RowFiniteParametrizedCocycle
 
 namespace RowFiniteHomologous
 
-variable {P Q : Type uP} {indP : P → ℤ} {indQ : Q → ℤ}
-  {mP : RowFiniteTwistingCocycle 𝒜 dA P indP} {mQ : RowFiniteTwistingCocycle 𝒜 dA Q indQ}
+variable {mP : RowFiniteTwistingCocycle 𝒜 dA P indP} {mQ : RowFiniteTwistingCocycle 𝒜 dA Q indQ}
 
 /-- The images of homologous row-finite twisting cocycles under a morphism of differential graded
 algebras are homologous, through the images of the continuation and parametrized cocycles. -/
@@ -290,13 +280,13 @@ theorem map_ν' (f : DGAlgHom hA hB) (H : RowFiniteHomologous hA mP mQ) :
 
 @[simp]
 theorem map_homP_h_apply (f : DGAlgHom hA hB) (H : RowFiniteHomologous hA mP mQ) (x y : P) :
-    (H.map f).homP.h x y = f (H.homP.h x y) :=
-  (rfl)
+    (H.map f).homP.h x y = f (H.homP.h x y) := by
+  simp [map]
 
 @[simp]
 theorem map_homQ_h_apply (f : DGAlgHom hA hB) (H : RowFiniteHomologous hA mP mQ) (x y : Q) :
-    (H.map f).homQ.h x y = f (H.homQ.h x y) :=
-  (rfl)
+    (H.map f).homQ.h x y = f (H.homQ.h x y) := by
+  simp [map]
 
 end RowFiniteHomologous
 

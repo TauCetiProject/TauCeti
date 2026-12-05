@@ -86,6 +86,8 @@ Borel measurable structure on the scalar field.
   `𝕜 × 𝕜ⁿ` only sees the last `n` coordinates.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
   scalars acting on `𝕜`.
+* `TauCeti.euclideanPlaneEquivProdL`: the coordinates of the real Euclidean plane as a
+  continuous linear equivalence onto `ℝ × ℝ`.
 * `EuclideanSpace.finTwoEquivProd`: the two coordinates identify `𝕜²` isometrically with the `L²`
   product `WithLp 2 (𝕜 × 𝕜)`.
 * `EuclideanSpace.nonempty_linearIsometry_iff_finrank_le`: a finite-dimensional inner product
@@ -924,6 +926,33 @@ theorem basisFun_toBasis_constrL_apply {Y : Type*} [NormedAddCommGroup Y] [Norme
 end EuclideanSpace
 
 namespace TauCeti
+
+/-- The coordinates `(y₀, y₁)` of a point of the Euclidean plane, as a continuous linear equivalence
+onto `ℝ × ℝ`. -/
+noncomputable def euclideanPlaneEquivProdL : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] ℝ × ℝ :=
+  (EuclideanSpace.equiv (Fin 2) ℝ).trans (ContinuousLinearEquiv.finTwoArrow ℝ ℝ)
+
+@[simp]
+theorem euclideanPlaneEquivProdL_apply (y : EuclideanSpace ℝ (Fin 2)) :
+    euclideanPlaneEquivProdL y = (y 0, y 1) :=
+  (rfl)
+
+@[simp]
+theorem euclideanPlaneEquivProdL_symm_apply (z : ℝ × ℝ) :
+    euclideanPlaneEquivProdL.symm z = WithLp.toLp 2 ![z.1, z.2] :=
+  (rfl)
+
+/-- The first coordinate vector `(1, 0)` of `ℝ × ℝ` is the first basis vector of the plane. -/
+theorem euclideanPlaneEquivProdL_symm_one_zero :
+    euclideanPlaneEquivProdL.symm (1, 0) = EuclideanSpace.single 0 1 := by
+  ext i
+  fin_cases i <;> simp
+
+/-- The second coordinate vector `(0, 1)` of `ℝ × ℝ` is the second basis vector of the plane. -/
+theorem euclideanPlaneEquivProdL_symm_zero_one :
+    euclideanPlaneEquivProdL.symm (0, 1) = EuclideanSpace.single 1 1 := by
+  ext i
+  fin_cases i <;> simp
 
 /-- A function on real Euclidean space that vanishes at every point with some coordinate `x i`
 outside `[a i, b i]`, that is, outside the coordinate box `∏ i, [a i, b i]`, has compact

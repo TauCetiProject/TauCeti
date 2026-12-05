@@ -277,7 +277,7 @@ theorem _root_.Bundle.Trivialization.contMDiffOn_compl₁₂_symmₗ
         (e.symmₗ 𝕜 y)).toContinuousBilinearMap) e.baseSet := by
   intro y hy
   -- Each fixed vector of the model fibre reads as a `C^n` section over the base set.
-  have hs (u : F) := e.contMDiffOn_section_symm (IB := IB) (n := n) e.open_baseSet subset_rfl
+  have hs (u : F) := e.contMDiffOn_section_symm (IB := IB) (n := n) subset_rfl
     (contMDiffOn_const (c := u)) y hy
   refine TauCeti.contMDiffWithinAt_clm_apply.mpr fun v ↦
     TauCeti.contMDiffWithinAt_clm_apply.mpr fun w ↦ ?_

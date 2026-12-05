@@ -97,6 +97,19 @@ theorem minusSimplex_map {X Y : AugmentedSimplexCategoryᵒᵖ} (α : X ⟶ Y) :
   erw [eqToHom_refl, eqToHom_refl]
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
+/-- Cell reversal intertwines `minusSimplex` with the opposite of `plusSimplex`. -/
+theorem minusSimplex_comp_dualHom :
+    minusSimplex ⋙ dualHom minus minus = plusSimplex.op := by
+  have hcopy : minusSimplex = plusSimplex.op ⋙ (dualHom plus plus).leftOp := by
+    symm
+    exact Functor.ext_of_iso minusSimplexCopyIso
+      (fun X ↦ (minusSimplex_obj X).symm) (by simp)
+  rw [hcopy]
+  -- `swap plus = minus` and `swap minus = plus` hold definitionally across the
+  -- `dualHom`/`dualHomInverse` endpoints.
+  erw [Functor.assoc, ← dualHomInverse_minus_minus,
+    dualHomInverse_comp_dualHom, Functor.comp_id]
+
 /-- The empty opposite ordinal realizes to the empty negative endopath. -/
 @[simp]
 theorem minusSimplex_obj_star : minusSimplex.obj (op .star) = 𝟙 minus := by
