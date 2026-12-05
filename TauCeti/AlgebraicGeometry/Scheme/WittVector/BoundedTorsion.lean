@@ -117,6 +117,21 @@ theorem wittIdealSheafInclusion_wittIdealSheafι {I J : X.IdealSheafData} (h : I
 instance {I J : X.IdealSheafData} (h : I ≤ J) : Mono (wittIdealSheafInclusion p h) :=
   mono_of_mono_fac (wittIdealSheafInclusion_wittIdealSheafι p h)
 
+/-- The inclusion `WI ⟶ WI` is the identity. -/
+@[simp]
+theorem wittIdealSheafInclusion_refl (I : X.IdealSheafData) :
+    wittIdealSheafInclusion p (le_refl I) = 𝟙 _ := by
+  rw [← cancel_mono (I.wittIdealSheafι p), wittIdealSheafInclusion_wittIdealSheafι,
+    Category.id_comp]
+
+/-- The inclusions `WI ⟶ WJ ⟶ WK` compose to the inclusion `WI ⟶ WK`. -/
+@[reassoc (attr := simp)]
+theorem wittIdealSheafInclusion_comp {I J K : X.IdealSheafData} (h₁ : I ≤ J) (h₂ : J ≤ K) :
+    wittIdealSheafInclusion p h₁ ≫ wittIdealSheafInclusion p h₂ =
+      wittIdealSheafInclusion p (h₁.trans h₂) := by
+  rw [← cancel_mono (K.wittIdealSheafι p), Category.assoc]
+  simp only [wittIdealSheafInclusion_wittIdealSheafι]
+
 /-- A natural number `e` kills `WJ / WI` exactly when `e • (WJ ⟶ WO_X)` factors through `WI`,
 that is, when it vanishes after restriction to `V(I)`. -/
 private theorem isKilledBy_cokernel_wittIdealSheafInclusion_iff_comp_eq_zero
@@ -159,13 +174,6 @@ private theorem isKilledBy_cokernel_wittIdealSheafInclusion_iff_forall {I J : X.
     exact (I.mem_range_wittIdealSheafι_app_iff p U _).2
       (H _ ((J.mem_range_wittIdealSheafι_app_iff p U _).1 ⟨x, rfl⟩))
 
-/-- If `p` vanishes on `X`, each ring of sections of `X` is zero or of characteristic `p`. -/
-private theorem subsingleton_or_charP (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
-    Subsingleton Γ(X, U) ∨ CharP Γ(X, U) p := by
-  refine (subsingleton_or_nontrivial Γ(X, U)).imp_right fun h ↦ ?_
-  have := h
-  exact (CharP.charP_iff_prime_eq_zero hp.out).2 (natCast_app_eq_zero hX U)
-
 /-- **Witt ideal sheaves up to bounded torsion.** Let `p` vanish on `X` and `I ≤ J` be ideal
 sheaves. A nonzero natural number `e` kills the cokernel of `WI ⟶ WJ` exactly when
 `a ^ p ^ k ∈ I(U)` for every affine open `U` and every `a ∈ J(U)`, where `p ^ k` is the largest
@@ -176,12 +184,12 @@ theorem isKilledBy_cokernel_wittIdealSheafInclusion_iff (hX : (p : Γ(X, ⊤)) =
       ∀ (U : X.affineOpens), ∀ a ∈ J.ideal U, a ^ p ^ e.factorization p ∈ I.ideal U := by
   rw [isKilledBy_cokernel_wittIdealSheafInclusion_iff_forall]
   refine ⟨fun H U a ha ↦ ?_, fun H U y hy ↦ ?_⟩
-  · rcases subsingleton_or_charP p hX U with hU | hU
+  · rcases subsingleton_or_charP hX U with hU | hU
     · exact Subsingleton.elim (0 : Γ(X, U)) (a ^ _) ▸ Ideal.zero_mem _
     · have := (WittVector.forall_nsmul_mem_ideal_iff he).1 (H U)
       rw [ker_subschemeι_app, ker_subschemeι_app] at this
       exact this a ha
-  · rcases subsingleton_or_charP p hX U with hU | hU
+  · rcases subsingleton_or_charP hX U with hU | hU
     · have hy0 : e • y = 0 := WittVector.ext fun _ ↦ Subsingleton.elim _ _
       exact hy0 ▸ Ideal.zero_mem _
     · refine (WittVector.forall_nsmul_mem_ideal_iff he).2 (fun a ha ↦ ?_) y hy
