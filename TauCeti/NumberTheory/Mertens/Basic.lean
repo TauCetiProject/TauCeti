@@ -166,16 +166,6 @@ theorem mertensPrimeTail_pos (x : ℝ) : 0 < mertensPrimeTail x := by
   rw [ite_eq_left ⟨hpPrime, hpx⟩] at hterm
   exact (Real.neg_log_one_sub_inv_sub_inv_pos (mod_cast hpPrime.one_lt)).trans_le hterm
 
-/-- The reciprocal square of a successor is bounded by the difference of reciprocals. -/
-private theorem inv_sq_add_one_le_inv_sub_inv {a : ℝ} (ha : 0 < a) :
-    ((a + 1) ^ 2)⁻¹ ≤ a⁻¹ - (a + 1)⁻¹ := by
-  have he : a⁻¹ - (a + 1)⁻¹ = (a + 1)⁻¹ * a⁻¹ := by
-    field_simp
-    ring
-  rw [he, ← inv_pow, sq]
-  exact mul_le_mul_of_nonneg_left ((inv_le_inv₀ (by positivity) ha).mpr (by linarith))
-    (by positivity)
-
 /-- Comparing with all integers above the cutoff bounds the prime tail strictly by
 `1 / (x - 1)`. -/
 theorem mertensPrimeTail_lt_inv_sub_one {x : ℝ} (hx : 1 < x) :
@@ -183,12 +173,11 @@ theorem mertensPrimeTail_lt_inv_sub_one {x : ℝ} (hx : 1 < x) :
   let m := ⌊x⌋₊
   let f : ℕ → ℝ := fun n ↦
     if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
-  have hm : 0 < (m : ℝ) := by
-    have hm' : 1 ≤ m := (Nat.one_le_floor_iff x).mpr hx.le
-    exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hm' : 0 < m)
-  have hs := (summable_mertensPrimeTail_term x).sum_add_tsum_nat_add (m + 1)
-  change (∑ n ∈ range (m + 1), f n) + (∑' n : ℕ, f (n + (m + 1))) =
-    mertensPrimeTail x at hs
+  have hm : 0 < m := (Nat.one_le_floor_iff x).mpr hx.le
+  have hs : (∑ n ∈ range (m + 1), f n) + (∑' n : ℕ, f (n + (m + 1))) =
+      mertensPrimeTail x := by
+    rw [mertensPrimeTail_def]
+    exact (summable_mertensPrimeTail_term x).sum_add_tsum_nat_add (m + 1)
   have hzero : (∑ n ∈ range (m + 1), f n) = 0 := by
     refine sum_eq_zero fun n hn ↦ ?_
     have hnx : (n : ℝ) ≤ x :=
@@ -197,29 +186,22 @@ theorem mertensPrimeTail_lt_inv_sub_one {x : ℝ} (hx : 1 < x) :
   rw [hzero, zero_add] at hs
   have hbound : (∑' n : ℕ, f (n + (m + 1))) ≤ (m : ℝ)⁻¹ := by
     refine Real.tsum_le_of_sum_range_le (fun n ↦ mertensPrimeTail_term_nonneg x _) fun N ↦ ?_
-    let g : ℕ → ℝ := fun n ↦ ((n : ℝ) + m)⁻¹
-    have hterm (n : ℕ) : f (n + (m + 1)) ≤ g n - g (n + 1) := by
-      have hb : f (n + (m + 1)) ≤ (((n + (m + 1) : ℕ) : ℝ) ^ 2)⁻¹ := by
-        dsimp only [f]
-        split_ifs with hp
-        · exact Real.neg_log_one_sub_inv_sub_inv_le (mod_cast hp.1.two_le)
-        · positivity
-      refine hb.trans ?_
-      push_cast
-      simpa only [g, Nat.cast_add, Nat.cast_one, add_assoc,
-        add_right_comm (n : ℝ) 1 m] using
-        (inv_sq_add_one_le_inv_sub_inv (a := (n : ℝ) + m) (by positivity))
+    have hnonneg : 0 ≤ ((m + N : ℕ) : ℝ)⁻¹ := by positivity
     calc
-      _ ≤ ∑ n ∈ range N, (g n - g (n + 1)) := sum_le_sum fun n _ ↦ hterm n
-      _ = g 0 - g N := sum_range_sub' g N
-      _ ≤ (m : ℝ)⁻¹ := by
-        simpa [g] using sub_le_self (g 0) (show 0 ≤ g N by dsimp [g]; positivity)
-  have hcut : x - 1 < (m : ℝ) := by
-    have h := Nat.lt_floor_add_one x
-    change x < (m : ℝ) + 1 at h
-    linarith
+      _ ≤ ∑ n ∈ range N, (((n + (m + 1) : ℕ) : ℝ) ^ 2)⁻¹ := by
+        refine sum_le_sum fun n _ ↦ (mertensPrimeTail_term_le_inv_sq x (n + (m + 1))).trans ?_
+        split_ifs
+        · exact le_rfl
+        · positivity
+      _ = ∑ n ∈ Ioc m (m + N), ((n : ℝ) ^ 2)⁻¹ := by
+        rw [← Icc_add_one_left_eq_Ioc, ← Ico_add_one_right_eq_Icc, Nat.add_right_comm m N 1,
+          sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
+        simp only [Nat.add_comm (m + 1)]
+      _ ≤ (m : ℝ)⁻¹ - ((m + N : ℕ) : ℝ)⁻¹ := sum_Ioc_inv_sq_le_sub hm.ne' (Nat.le_add_right m N)
+      _ ≤ (m : ℝ)⁻¹ := sub_le_self _ hnonneg
   rw [← hs]
-  exact hbound.trans_lt ((inv_lt_inv₀ hm (sub_pos.mpr hx)).mpr hcut)
+  exact hbound.trans_lt ((inv_lt_inv₀ (Nat.cast_pos.mpr hm) (sub_pos.mpr hx)).mpr
+    (Nat.sub_one_lt_floor x))
 
 /-- **The Meissel–Mertens constant**: `B = γ + ∑_p (log (1 - p⁻¹) + p⁻¹)`, the constant term in
 Mertens's second theorem `∑_{p ≤ x} p⁻¹ = log log x + B + O(1 / log x)`. -/
@@ -543,10 +525,9 @@ theorem abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le {x : ℝ} (hx : 
       (2 * (Real.log 4 + 4) + 2) / Real.log x := by
   have hx0 : 0 < x := by linarith
   have hlog : 0 < Real.log x := Real.log_pos (by linarith)
-  set T := ∑' n : ℕ, if n.Prime ∧ x < (n : ℝ) then -Real.log (1 - (n : ℝ)⁻¹) - (n : ℝ)⁻¹ else 0
-  have hT0 : 0 ≤ T := (mertensPrimeTail_pos x).le
   -- The tail over primes `p > x` is at most `4 / x ≤ 2 / log x`, using `2 log x ≤ x`.
-  have hTle : T ≤ 2 / Real.log x := by
+  have hTle : mertensPrimeTail x ≤ 2 / Real.log x := by
+    rw [mertensPrimeTail_def]
     refine (tsum_prime_neg_log_one_sub_inv_sub_inv_gt_le hx0).trans ?_
     have h := Real.log_div_self_le_half hx0.le
     rw [div_le_iff₀ hx0] at h
@@ -554,11 +535,9 @@ theorem abs_sum_primesLE_neg_log_one_sub_inv_sub_log_log_sub_le {x : ℝ} (hx : 
     linarith
   have hM := LFunctions.abs_sum_primesLE_one_div_sub_log_log_sub_mertensConstant_le hx
   simp only [one_div, mertensConstant_rat] at hM
-  have hident := mertens_log_error_eq_sub_tail x
-  change _ = _ - T at hident
-  rw [hident, add_div]
+  rw [mertens_log_error_eq_sub_tail, add_div]
   refine (abs_sub _ _).trans (add_le_add hM ?_)
-  rwa [abs_of_nonneg hT0]
+  rwa [abs_of_nonneg (mertensPrimeTail_pos x).le]
 
 /-- **Logarithmic Euler-product form of Mertens's theorem, uniform on `[2, ∞)`.** There is an
 absolute constant `C` such that for every real `x ≥ 2`,
