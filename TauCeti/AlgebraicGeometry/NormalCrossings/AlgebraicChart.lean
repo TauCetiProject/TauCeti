@@ -37,8 +37,10 @@ The ideal of `D`, not merely its support, is the product of the boundary coordin
 * [The Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9) and
   [Lemma 41.21.2 (0BIA)](https://stacks.math.columbia.edu/tag/0BIA): strict normal crossings
   divisors through regular parameters.
-* [The Stacks Project, Lemma 29.37.15 (02GU)](https://stacks.math.columbia.edu/tag/02GU): étale
-  coordinates from functions whose differentials form a basis at a point.
+* [The Stacks Project, Lemma 29.37.15 (02GU)](https://stacks.math.columbia.edu/tag/02GU): on a
+  scheme smooth over the base, étale coordinates from functions whose differentials form a basis
+  of the fibre of the differentials at a point; its ring-level form is
+  `TauCeti.exists_etale_comp_aeval_of_linearIndependent_residueField`.
 -/
 
 public section
@@ -89,7 +91,7 @@ theorem IsStrictNormalCrossings.exists_algebraicChart {D : X.IdealSheafData}
   refine ⟨X.affineBasicOpen (U := U) h,
     (hU₀.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU₀⟩ h).mpr hh, ?_⟩
   have := hU₀.isLocalization_basicOpen h
-  obtain ⟨c⟩ := hchart Γ(X, X.basicOpen h)
+  obtain ⟨c, -⟩ := hchart Γ(X, X.basicOpen h)
   have hmap : (D.ideal U).map (algebraMap Γ(X, U₀) Γ(X, X.basicOpen h)) =
       D.ideal (X.affineBasicOpen (U := U) h) := D.map_ideal_basicOpen U h
   -- The base-ring map to `D(h)` is that to `U` followed by restriction.
