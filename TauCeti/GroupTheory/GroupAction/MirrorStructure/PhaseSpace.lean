@@ -214,7 +214,7 @@ def toPhaseSpace (a : M.Unfolding × V) : M.PhaseSpace V :=
 @[simp]
 theorem toPhaseSpace_point (g : G) (x : Q) (ξ : V) :
     M.toPhaseSpace (M.point g x, ξ) = M.phasePoint x (g⁻¹ • ξ) := by
-  rw [show M.point g x = Quotient.mk M.setoid (g, x) from (M.mk_eq_point (g, x)).symm]
+  rw [← M.mk_eq_point (g, x)]
   rfl
 
 /-- The map `([g, x], ξ) ↦ [x, g⁻¹ • ξ]` is invariant under the diagonal action of `G`. -/
@@ -246,11 +246,11 @@ def orbitQuotientProdEquiv : orbitRel.Quotient G (M.Unfolding × V) ≃ M.PhaseS
     exact Quotient.sound (orbitRel_apply.2 ⟨h⁻¹, by simpa using hh⟩)
   left_inv c := Quotient.inductionOn c fun ⟨u, ξ⟩ => by
     induction u using Unfolding.induction_on with | point g x => ?_
-    simp only [Quotient.lift_mk, toPhaseSpace_point, phasePoint]
+    simp only [Quotient.lift_mk, toPhaseSpace_point]
     exact Quotient.sound (orbitRel_apply.2 ⟨g⁻¹, by simp⟩)
-  right_inv z := PhaseSpace.induction_on M z fun x p => by
-    simp only [phasePoint, Quotient.lift_mk]
-    rw [toPhaseSpace_point, inv_one, one_smul, phasePoint]
+  right_inv z := Quotient.inductionOn z fun _ => by
+    simp only [Quotient.lift_mk]
+    simp
 
 @[simp]
 theorem orbitQuotientProdEquiv_mk (a : M.Unfolding × V) :
