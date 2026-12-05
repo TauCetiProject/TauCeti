@@ -151,7 +151,7 @@ def quotSumLiftRel {α β : Type*} (r : α → α → Prop) (s : β → β → P
 section SumRightComm
 
 /-- Swap the last two summands: `(α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β`. -/
-def sumRightComm (α β γ : Type*) : (α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β where
+@[expose] def sumRightComm (α β γ : Type*) : (α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β where
   toFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
   invFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
   left_inv := by rintro ((a | b) | c) <;> rfl
