@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
+import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 
 /-!
 # Abramov's formula for induced maps: the periodic three-point system
@@ -60,19 +61,13 @@ theorem inducedMap_cyc_zero : inducedMap cyc {0} 0 = 0 := by
       (by exact_mod_cast positiveReturnTime_cyc_zero),
     iterate_three_cyc, id_eq]
 
-/-- The uniform law restricted to `{0}` and normalized is the Dirac mass at `0`. -/
-theorem inv_smul_restrict_singleton_eq_dirac :
-    ((uniformOn univ : Measure (Fin 3)) {0})⁻¹ • (uniformOn univ : Measure (Fin 3)).restrict {0} =
-      Measure.dirac 0 := by
-  rw [Measure.restrict_singleton, smul_smul,
-    ENNReal.inv_mul_cancel (by simp [uniformOn_univ]) (by simp [uniformOn_univ]), one_smul]
-
 /-- **Abramov's formula, left side.** The induced map on `{0}` has entropy `0` for the
 normalized restriction. -/
 theorem measureEntropy_inducedMap_eq_zero :
     measureEntropy (((uniformOn univ : Measure (Fin 3)) {0})⁻¹ •
       (uniformOn univ : Measure (Fin 3)).restrict {0}) (inducedMap cyc {0}) = 0 := by
-  rw [inv_smul_restrict_singleton_eq_dirac, measureEntropy_dirac]
+  rw [Measure.inv_smul_restrict_singleton _ (by simp [uniformOn_univ]) (by simp [uniformOn_univ]),
+    measureEntropy_dirac]
 
 /-- **Abramov's formula, right side.** The periodic map has entropy `0`, so
 `h_μ(T) / μ A = 0`. -/
