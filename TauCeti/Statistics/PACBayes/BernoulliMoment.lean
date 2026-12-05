@@ -41,9 +41,11 @@ is the `n`-th power of that of one data point, because the coordinates of the sa
 * `TauCeti.PACBayes.catoniPhi_le_iff`: the inverse of `Φₐ` on `(-∞, 1]`.
 * `TauCeti.PACBayes.strictMonoOn_catoniPhi`: `Φₐ` is strictly increasing on `(-∞, 1]`, and
   `TauCeti.PACBayes.mapsTo_catoniPhi`: it maps `[0, 1]` to itself.
+* `TauCeti.PACBayes.catoniPhi_one_sub_exp_div`: `Φₐ` evaluated at its explicit inverse, and
+  `TauCeti.PACBayes.bijOn_catoniPhi`: `Φₐ` is a bijection of `[0, 1]` onto itself.
 * `TauCeti.PACBayes.convexOn_catoniPhi`: `Φₐ` is convex on `(-∞, 1]`.
-* `TauCeti.PACBayes.mgf_empiricalRisk`: the moment generating function of the empirical risk is
-  the `n`-th power of that of the loss.
+* `TauCeti.PACBayes.mgf_empiricalRisk`: the moment generating function of the empirical risk at
+  `t` is the `n`-th power of that of the loss at `t / n`.
 * `TauCeti.PACBayes.integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_le`: Catoni's exponential
   moment bound, and `TauCeti.PACBayes.integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_eq_one`,
   its equality case for losses with values in `{0, 1}`.
@@ -150,6 +152,23 @@ theorem catoniPhi_nonneg {a p : ℝ} (hp : p ∈ Icc 0 1) : 0 ≤ catoniPhi a p 
 /-- For `a > 0`, Catoni's function maps `[0, 1]` to itself. -/
 theorem mapsTo_catoniPhi {a : ℝ} (ha : 0 < a) : MapsTo (catoniPhi a) (Icc 0 1) (Icc 0 1) :=
   fun _ hp ↦ ⟨catoniPhi_nonneg hp, catoniPhi_le_one ha hp.2⟩
+
+/-- **The explicit inverse of Catoni's function.** For `a > 0`, `Φₐ` takes the value `q` at
+`(1 − exp (−a q)) / (1 − exp (−a))`. -/
+theorem catoniPhi_one_sub_exp_div {a : ℝ} (ha : 0 < a) (q : ℝ) :
+    catoniPhi a ((1 - exp (-(a * q))) / (1 - exp (-a))) = q := by
+  rw [catoniPhi_def, div_mul_cancel₀ _ (Real.one_sub_exp_neg_pos ha).ne', sub_sub_cancel,
+    Real.log_exp, neg_neg, mul_div_cancel_left₀ _ ha.ne']
+
+/-- For `a > 0`, Catoni's function is a bijection of `[0, 1]` onto itself, with inverse
+`q ↦ (1 − exp (−a q)) / (1 − exp (−a))`. -/
+theorem bijOn_catoniPhi {a : ℝ} (ha : 0 < a) : BijOn (catoniPhi a) (Icc 0 1) (Icc 0 1) := by
+  refine ⟨mapsTo_catoniPhi ha, (strictMonoOn_catoniPhi ha).injOn.mono Icc_subset_Iic_self,
+    fun q hq ↦ ⟨_, ⟨div_nonneg ?_ (Real.one_sub_exp_neg_pos ha).le, ?_⟩,
+      catoniPhi_one_sub_exp_div ha q⟩⟩
+  · exact sub_nonneg.2 (Real.exp_le_one_iff.2 (by nlinarith [hq.1]))
+  · rw [div_le_one (Real.one_sub_exp_neg_pos ha)]
+    exact sub_le_sub_left (Real.exp_le_exp.2 (by nlinarith [hq.2])) 1
 
 /-- For `a > 0`, Catoni's function is continuous on `(-∞, 1]`, where its logarithm has a positive
 argument. -/
