@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.PrimeCounting
+public import TauCeti.NumberTheory.PrimeCounting
 import Mathlib.Tactic.IntervalCases
 
 /-!
@@ -16,15 +16,6 @@ and determine its values for gaps `1`, `2`, `4`, and odd gaps greater than `1`.
 -/
 
 public section
-
-namespace Nat
-
-/-- All primes at positive indices are odd, since only index zero gives `2`. -/
-theorem nth_prime_mod_two_eq_one {n : ℕ} (hn : 0 < n) : nth Prime n % 2 = 1 := by
-  have hbound := add_two_le_nth_prime n
-  exact (prime_nth_prime n).eq_two_or_odd.resolve_left (by omega)
-
-end Nat
 
 namespace TauCeti
 
