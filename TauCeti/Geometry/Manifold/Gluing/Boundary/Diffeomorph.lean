@@ -43,6 +43,8 @@ the negative half, which is not smooth at `0`.
 * `TauCeti.BoundaryPushout.swap_seamCollar`: exchanging the pieces reverses the seam collar.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_seamCollar`: the induced map preserves the seam
   collar.
+* `TauCeti.BoundaryPushout.congrDiffeomorph_symm`: the inverse of the induced map is induced by
+  the inverses.
 
 ## References
 
@@ -245,17 +247,19 @@ private theorem contMDiff_congrHomeomorph
       (φ.restrictBoundary.contMDiff.prodMap contMDiff_id)).congr fun p ↦
         congrHomeomorph_seamCollar φ ψ hc hd he p
 
+variable {φ} in
 /-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`
 to `c`. -/
-private theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
+theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
     (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
     (p : ↥((𝓡∂ (n + 1)).boundary M') × normalIioOpens 1) :
     φ.symm (c' p) = c (φ.symm.restrictBoundary p.1, p.2) := by
   rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
     Diffeomorph.apply_symm_apply]
 
+variable {φ ψ} in
 /-- The inverses of diffeomorphisms intertwining the boundary identifications intertwine them. -/
-private theorem symm_restrictBoundary_apply
+theorem symm_restrictBoundary_apply
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
     (y : (𝓡∂ (n + 1)).boundary M') :
     ψ.symm.restrictBoundary (e' y) = e (φ.symm.restrictBoundary y) := by
@@ -268,7 +272,7 @@ private theorem symm_restrictBoundary_apply
 private theorem congrHomeomorph_symm
     (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x)) :
     (congrHomeomorph φ ψ he).symm =
-      congrHomeomorph φ.symm ψ.symm (symm_restrictBoundary_apply φ ψ he) := by
+      congrHomeomorph φ.symm ψ.symm (symm_restrictBoundary_apply he) := by
   rw [congrHomeomorph, congrHomeomorph, congr_symm]
   simp only [Diffeomorph.restrictBoundary_symm, Diffeomorph.symm_toHomeomorph]
 
@@ -288,8 +292,8 @@ def congrDiffeomorph
   { toEquiv := (congrHomeomorph φ ψ he).toEquiv
     contMDiff_toFun := contMDiff_congrHomeomorph φ ψ hc hd he
     contMDiff_invFun := by
-      have h := contMDiff_congrHomeomorph φ.symm ψ.symm (symm_apply_collar φ hc)
-        (symm_apply_collar ψ hd) (symm_restrictBoundary_apply φ ψ he)
+      have h := contMDiff_congrHomeomorph φ.symm ψ.symm (symm_apply_collar hc)
+        (symm_apply_collar hd) (symm_restrictBoundary_apply he)
       rw [← congrHomeomorph_symm] at h
       exact h }
 
@@ -297,13 +301,18 @@ variable (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
   (hd : ∀ p, ψ (d p) = d' (ψ.restrictBoundary p.1, p.2))
   (he : ∀ x, ψ.restrictBoundary (e x) = e' (φ.restrictBoundary x))
 
-private theorem coe_congrDiffeomorph_symm :
+/-- The inverse of the diffeomorphism induced by `φ` and `ψ` is induced by their inverses. -/
+@[simp]
+theorem congrDiffeomorph_symm :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
-    ⇑(congrDiffeomorph φ ψ hc hd he).symm =
-      congrHomeomorph φ.symm ψ.symm (symm_restrictBoundary_apply φ ψ he) := by
-  rw [← congrHomeomorph_symm]
-  rfl
+    (congrDiffeomorph φ ψ hc hd he).symm =
+      congrDiffeomorph φ.symm ψ.symm (symm_apply_collar hc) (symm_apply_collar hd)
+        (symm_restrictBoundary_apply he) := by
+  let := chartedSpace c d e
+  let := chartedSpace c' d' e'
+  -- Both diffeomorphisms have the underlying maps of `congrHomeomorph`.
+  exact Diffeomorph.ext fun x ↦ congrFun (congrArg DFunLike.coe (congrHomeomorph_symm φ ψ he)) x
 
 /-- The diffeomorphism induced on the glued manifolds is `φ` on `M`. -/
 @[simp]
@@ -324,26 +333,24 @@ theorem congrDiffeomorph_inr (y : N) :
   congrHomeomorph_inr φ ψ he y
 
 /-- The inverse of the diffeomorphism induced on the glued manifolds is `φ⁻¹` on `M'`. -/
-@[simp]
 theorem congrDiffeomorph_symm_inl (x : M') :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
     (congrDiffeomorph φ ψ hc hd he).symm
         (pushout.inl (seamInl M') (seamInr e'.toHomeomorph) x) =
       pushout.inl (seamInl M) (seamInr e.toHomeomorph) (φ.symm x) := by
-  rw [coe_congrDiffeomorph_symm]
-  exact congrHomeomorph_inl φ.symm ψ.symm (symm_restrictBoundary_apply φ ψ he) x
+  rw [congrDiffeomorph_symm]
+  exact congrDiffeomorph_inl φ.symm ψ.symm _ _ _ x
 
 /-- The inverse of the diffeomorphism induced on the glued manifolds is `ψ⁻¹` on `N'`. -/
-@[simp]
 theorem congrDiffeomorph_symm_inr (y : N') :
     letI := chartedSpace c d e
     letI := chartedSpace c' d' e'
     (congrDiffeomorph φ ψ hc hd he).symm
         (pushout.inr (seamInl M') (seamInr e'.toHomeomorph) y) =
       pushout.inr (seamInl M) (seamInr e.toHomeomorph) (ψ.symm y) := by
-  rw [coe_congrDiffeomorph_symm]
-  exact congrHomeomorph_inr φ.symm ψ.symm (symm_restrictBoundary_apply φ ψ he) y
+  rw [congrDiffeomorph_symm]
+  exact congrDiffeomorph_inr φ.symm ψ.symm _ _ _ y
 
 /-- **The induced diffeomorphism preserves the seam collar.** It moves the point of signed depth
 `t` over `x ∈ ∂M` to the point of signed depth `t` over `φ x ∈ ∂M'`. -/
