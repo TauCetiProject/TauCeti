@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Basic
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
