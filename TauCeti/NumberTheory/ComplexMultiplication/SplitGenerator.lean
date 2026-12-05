@@ -40,7 +40,9 @@ open NumberField Polynomial QuadraticAlgebra
 namespace TauCeti.ComplexMultiplication
 
 private theorem exists_pow_span_of_split {d p : ℕ} {D : ℤ} [Fact d.Prime] [Fact p.Prime]
-    [Fact (¬ IsSquare D)] (hD : D = -(d : ℤ)) (hd : d % 4 = 3) (hp : legendreSym d p = 1)
+    [Fact (¬ IsSquare D)] (hD : D = -(d : ℤ)) (hd : d % 4 = 3) (hD4 : D % 4 = 1)
+    (hsf : Squarefree D) (hp : legendreSym d p = 1)
+    (hp_norm : Ideal.absNorm (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))}) = p ^ 2)
     (𝔭 : Ideal (𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0))) [h𝔭 : 𝔭.IsPrime]
     (hp_mem : (p : 𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)) ∈ 𝔭) :
     ∃ (h : ℕ) (a : 𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)), h ≠ 0 ∧
@@ -48,24 +50,20 @@ private theorem exists_pow_span_of_split {d p : ℕ} {D : ℤ} [Fact d.Prime] [F
       ringOfIntegersQuadraticConj (minpoly_integralSqrt_omega (d := D))
         (adjoin_integralSqrt_omega (d := D)) a ∉ 𝔭 := by
   have hd_p : d.Prime := Fact.out; have hp_p : p.Prime := Fact.out
-  have hD4 : D % 4 = 1 := by omega
-  have hsf : Squarefree D := hD ▸ (Nat.prime_iff_prime_int.mp hd_p).squarefree.neg
   let K := QuadraticAlgebra ℚ (D : ℚ) 0
-  have hmin := minpoly_integralSqrt_omega (d := D); have hgen := adjoin_integralSqrt_omega (d := D)
   have h𝔭_norm : Ideal.absNorm 𝔭 = p := by
     have : 𝔭.LiesOver (Ideal.span {(p : ℤ)}) := ⟨(PrincipalIdealRing.isMaximal_of_irreducible
       (Nat.prime_iff_prime_int.mp hp_p).irreducible).eq_of_le
       (Ideal.comap_ne_top (algebraMap ℤ (𝓞 K)) h𝔭.ne_top)
       (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (by simpa using hp_mem)))⟩
     have hsq : (QuadraticAlgebra.omega : K) ^ 2 = algebraMap ℤ K (-d) := by
-      rw [sq, omega_mul_omega_eq_add, zero_smul, add_zero, Algebra.smul_def, mul_one]
-      simp only [hD, Int.cast_neg, Int.cast_natCast, map_neg, map_natCast]
-    rw [absNorm_eq_primeNorm (d := d) (p := p) hd hsq (by simpa using hgen) 𝔭,
+      simpa [hD] using QuadraticAlgebra.omega_sq_eq_algebraMap_int (d := D)
+    rw [absNorm_eq_primeNorm (d := d) (p := p) hd hsq
+      (by simpa using adjoin_integralSqrt_omega (d := D)) 𝔭,
       primeNorm_of_legendreSym_ne_neg_one (by rw [hp]; decide)]
   obtain ⟨r, hr, h𝔭_eq⟩ := (isPrime_and_natCast_mem_iff_of_mod_four_eq_one (p := p) hsf hD4).mp
     ⟨inferInstance, hp_mem⟩ |>.resolve_left fun ⟨hsp, _⟩ ↦ by
-      have hsq : Ideal.absNorm 𝔭 = p ^ 2 := by
-        rw [hsp, Ideal.absNorm_span_natCast, RingOfIntegers.rank, finrank_rat_eq_two hmin hgen]
+      have hsq : Ideal.absNorm 𝔭 = p ^ 2 := hsp ▸ hp_norm
       have := hp_p.one_lt; nlinarith
   let 𝔭' : Ideal (𝓞 K) :=
     Ideal.span {(p : 𝓞 K), halfGen minpoly_integralSqrt_omega hD4 - (1 - r : ℤ)}
@@ -109,10 +107,10 @@ theorem exists_mul_conj_eq_pow_of_valuation {d p : ℕ} [Fact d.Prime] [Fact p.P
   have hle {x : 𝓞 K} : v (φₐ x) ≤ 1 := (φO x).property
   have h𝔭_mem {x : 𝓞 K} : x ∈ (IsLocalRing.maximalIdeal v.valuationSubring).comap φO ↔
       v (φₐ x) < 1 := v.mem_maximalIdeal_iff
+  have hp_norm : Ideal.absNorm (Ideal.span {(p : 𝓞 K)}) = p ^ 2 := by
+    rw [Ideal.absNorm_span_natCast, RingOfIntegers.rank, finrank_rat_eq_two hmin hgen]
   have hp_top : Ideal.span {(p : 𝓞 K)} ≠ ⊤ := fun htop ↦ by
-    have h1 := congrArg Ideal.absNorm htop
-    rw [Ideal.absNorm_span_natCast, Ideal.absNorm_top, RingOfIntegers.rank,
-      finrank_rat_eq_two hmin hgen] at h1
+    have h1 := hp_norm.symm.trans (congrArg Ideal.absNorm htop |>.trans Ideal.absNorm_top)
     have := (Fact.out : p.Prime).one_lt; nlinarith
   -- If `v p < 1`, take the prime of `𝓞 K` below `v`; otherwise any prime above `p` will do.
   obtain ⟨𝔭, _, hp𝔭, hv𝔭⟩ : ∃ 𝔭 : Ideal (𝓞 K), 𝔭.IsPrime ∧ (p : 𝓞 K) ∈ 𝔭 ∧
@@ -122,7 +120,8 @@ theorem exists_mul_conj_eq_pow_of_valuation {d p : ℕ} [Fact d.Prime] [Fact p.P
         fun _ x hx ↦ le_antisymm hle (not_lt.mp (mt h𝔭_mem.mpr hx))⟩
     · obtain ⟨M, hM, hpM⟩ := Ideal.exists_le_maximal _ hp_top
       exact ⟨M, hM.isPrime, hpM (Ideal.mem_span_singleton_self _), fun h ↦ absurd h hvp⟩
-  obtain ⟨h, a, hh, ha, h𝔭_norm, hσa⟩ := exists_pow_span_of_split (D := D) rfl hd hp 𝔭 hp𝔭
+  obtain ⟨h, a, hh, ha, h𝔭_norm, hσa⟩ :=
+    exists_pow_span_of_split (D := D) rfl hd hD4 hsf hp hp_norm 𝔭 hp𝔭
   let σ := ringOfIntegersQuadraticConj hmin hgen
   have hstar : (starRingEnd ℂ) (φₐ a) = φₐ (σ a) := by
     have hconj := (ComplexEmbedding.isConj_quadraticConj_iff φₐ.toRingHom hmin hgen).mpr (by omega)
