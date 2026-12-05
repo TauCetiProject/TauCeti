@@ -75,7 +75,7 @@ theorem IsMetricCompatible.continuousAlternatingMap_apply_eq_inner_hom_apply
     hφA.mono fun y hy ↦ by
       simp only [← hy]
       congr 1
-      funext i; fin_cases i <;> rfl
+      funext i; fin_cases i <;> simp
   have hd := hcov.mvfderiv_inner_eq (fun _ ↦ w) hAS hT
   have hφx := hφA.self_of_nhds
   rw [hab, trivial_apply, hfun.mvfderiv_eq] at h

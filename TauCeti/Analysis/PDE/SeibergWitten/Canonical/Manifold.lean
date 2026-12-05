@@ -165,28 +165,6 @@ theorem mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq (hkl : 2 + 2 = 
     bivectorExterior_mul_chirality_of_hodgeStar_eq_self o hQ hkl hω, h] at hΓ
   exact (smul_right_injective W (by simp : (-2 * Complex.I) ≠ 0) hΓ).symm
 
-/-! ### Hermitian inner products in a frame -/
-
-section Frame
-
-variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S] {JS : S →L[ℝ] S}
-  (κ : S ≃ₗᵢ[ℝ] W) (hκJ : ∀ s, κ (JS s) = Complex.I • κ s)
-
-include hκJ in
-/-- A vector orthogonal to `p` and to `JS p` is Hermitian orthogonal to `p` in the model. -/
-private theorem inner_map_map_eq_zero {p q : S} (h₁ : ⟪q, p⟫ = 0) (h₂ : ⟪q, JS p⟫ = 0) :
-    ⟪κ p, κ q⟫_ℂ = 0 := by
-  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
-  have hr := κ.inner_map_map p q
-  have hi := κ.inner_map_map (JS p) q
-  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₁] at hr
-  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₂, hκJ, inner_smul_left] at hi
-  apply Complex.ext
-  · simpa using hr
-  · simpa using hi
-
-end Frame
-
 /-! ### The Dirac operator of the canonical spinor from the vector form of the canonical line -/
 
 variable [FiniteDimensional ℂ W] {e : OrthonormalBasis (Fin 4) ℝ U} {J₀ : AlmostComplexStructure U}
@@ -318,13 +296,13 @@ private theorem exists_inner_ιMulti_eq_and_twoVectorAlternatingSum_eq_zero
     rw [hΘ_def, TauCeti.inner_alternatingFormEquiv_symm_ιMulti,
       ContinuousAlternatingMap.compContinuousLinearMap_apply]
     congr 1
-    funext i; fin_cases i <;> rfl
+    funext i; fin_cases i <;> simp
   refine ⟨Θ, fun v a b ↦ ?_, fun a b c ↦ ?_⟩
   · rw [hΘ', hcovT.continuousAlternatingMap_apply_eq_inner_hom_apply hJT hφ hφJ,
       ← τ.inner_map_map, LinearIsometryEquiv.apply_symm_apply]
   · rw [covT.twoVectorAlternatingSum_eq_mextDeriv htor hφ (fun a ↦ τ.symm a)
       (fun a b c ↦ hΘ' a b c), hdφ]
-    rfl
+    simp
 
 include hQ hkl h₀ h₂ he in
 /-- **Taubes's identity `D_{A₀} u₀ = 0` on a manifold.** Let `∇` be a metric connection on a
@@ -372,7 +350,8 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
     (τ.toLinearEquiv.toLinearMap.comp
       ((covT.hom covT JT x (τ.symm v) : TangentSpace I x →L[ℝ] TangentSpace I x) :
         TangentSpace I x →ₗ[ℝ] TangentSpace I x)).comp τ.symm.toLinearEquiv.toLinearMap
-  have hθ (v a : U) : θ v a = τ (covT.hom covT JT x (τ.symm v) (τ.symm a)) := rfl
+  have hθ (v a : U) : θ v a = τ (covT.hom covT JT x (τ.symm v) (τ.symm a)) := by
+    simp [θ]
   -- The derivatives of the almost complex structure and of the Kähler form, read in the model.
   have hτsJ (a : U) : τ.symm (J₀ a) = JT x (τ.symm a) := by
     rw [LinearIsometryEquiv.symm_apply_eq, hτJ, LinearIsometryEquiv.apply_symm_apply]
@@ -395,7 +374,7 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
     linear_combination (norm := module)
       h - ((⟪J x (u x), cov u x (τ.symm v)⟫ : ℝ) * Complex.I) • hJu₀ a
   -- `∇'_w u` is orthogonal to `u` and to `J_V u`, so `ψ w` is Hermitian orthogonal to `u₀`.
-  have hψu₀ (v : U) : ⟪u₀, ψ v⟫_ℂ = 0 := inner_map_map_eq_zero κ hκJ
+  have hψu₀ (v : U) : ⟪u₀, ψ v⟫_ℂ = 0 := inner_map_map_eq_zero_of_isometry κ hκJ
     (CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero J u hcov
       (inner_apply_eq_neg_inner_apply_of_isometry κ hκJ) hu hu₁ _)
     (cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u hJux _)
