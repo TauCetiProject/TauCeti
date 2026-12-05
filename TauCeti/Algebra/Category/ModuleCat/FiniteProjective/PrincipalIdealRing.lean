@@ -43,13 +43,9 @@ instance isClosedUnderSubobjects_finiteProjectiveModules :
   prop_of_mono {M N} f _ hN := by
     obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
     have hf : Function.Injective f.hom := (ModuleCat.mono_iff_injective f).1 inferInstance
-    -- `N` embeds in the free module `N →₀ R`, so `M` does too.
-    obtain ⟨s, hs⟩ := Module.projective_def'.1 (inferInstance : Module.Projective R N)
-    have hs' : Function.Injective s :=
-      Function.LeftInverse.injective (g := Finsupp.linearCombination R id) (LinearMap.congr_fun hs)
     have : Module.Finite R M := Module.Finite.of_injective f.hom hf
-    have : Module.IsTorsionFree R M :=
-      (hs'.comp hf).moduleIsTorsionFree _ fun r m ↦ by simp
+    -- `N` is torsion-free, being projective, so its submodule `M` is too.
+    have : Module.IsTorsionFree R M := hf.moduleIsTorsionFree f.hom fun r m ↦ by simp
     have : Module.Free R M := Module.free_of_finite_type_torsion_free'
     exact finiteProjectiveModules_iff.mpr ⟨inferInstance, Module.Projective.of_free⟩
 
