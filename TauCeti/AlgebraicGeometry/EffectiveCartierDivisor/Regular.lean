@@ -102,9 +102,7 @@ theorem IsEffectiveCartier.stalkOrder_subschemeι_eq_one_of_isRegularLocalRing
     (hI : I.IsEffectiveCartier) (z : I.subscheme)
     [IsRegularLocalRing (I.subscheme.presheaf.stalk z)] :
     I.stalkOrder (I.subschemeι z) = 1 := by
-  have hx : I.subschemeι z ∈ I.support := by
-    rw [← SetLike.mem_coe, ← I.range_subschemeι]
-    exact Set.mem_range_self z
+  have hx : I.subschemeι z ∈ I.support := I.range_subschemeι.le (Set.mem_range_self z)
   have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸
       I.stalkIdeal (I.subschemeι z)) :=
     .of_ringEquiv (I.stalkQuotientStalkIdealEquiv z).symm

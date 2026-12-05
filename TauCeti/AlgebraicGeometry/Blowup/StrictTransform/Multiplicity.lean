@@ -290,6 +290,19 @@ theorem IsEffectiveCartier.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClos
     rw [comap_mul, comap_pow, hW, ← one_eq_top, one_pow, one_mul,
       comap_ker_blowupMap_subschemeι_compl_support_eq_comap]
 
+/-- At a regular closed point presented by its residue-field kernel, the total transform of an
+effective Cartier divisor factors as the exceptional ideal to the stalk order times the strict
+transform ideal. -/
+theorem IsEffectiveCartier.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) {p : X}
+    (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)] :
+    let I := (X.fromSpecResidueField p).ker
+    D.comap I.blowupToBase =
+      (I.comap I.blowupToBase) ^ (D.stalkOrder p).toNat * (I.blowupMap D.subschemeι).ker := by
+  dsimp only
+  rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal]
+  exact hD.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hp
+
 /-- The strict transform of an effective Cartier divisor under the blowup of a regular closed
 point is effective Cartier. No regularity of the ambient scheme away from the center is needed. -/
 theorem IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed
@@ -298,10 +311,8 @@ theorem IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed
     let I := (X.fromSpecResidueField p).ker
     (I.blowupMap D.subschemeι).ker.IsEffectiveCartier := by
   dsimp only
-  rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal]
-  have h := hD.comap_blowupToBase
-    (vanishingIdeal (Closeds.mk (closure {p}) isClosed_closure))
-  rw [hD.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hp] at h
+  have h := hD.comap_blowupToBase (X.fromSpecResidueField p).ker
+  rw [hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hp] at h
   exact h.of_mul_right
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
-# Intersections with exceptional divisors of point blowups
+# Intersections with exceptional divisors and strict transforms of point blowups
 
 A regular proper curve embedded in a scheme lifts to its strict transform in the blowup
 at a reduced closed point. Its intersection with the exceptional divisor is the residue
@@ -25,11 +25,13 @@ For an effective Cartier divisor `D`, its strict transform meets the lifted regu
 `C` with intersection number `(D · C) - ord_p(D) [κ(q) : k]`, where `q` is the point of `C`
 above the center `p`. In particular, blowing up a point on a regular effective Cartier curve
 decreases its self-intersection by the residue degree of the point. The ambient scheme need
-not be a scheme over `k`; this includes vertical curves on arithmetic surfaces.
+not be a scheme over `k`; this includes vertical curves on arithmetic surfaces. These formulas
+combine the exceptional intersection with the total-transform factorization
+`D* = E^{ord_p(D)} * D′`.
 
-Both cases follow from two general facts. The exceptional divisor meets the lift of any
-morphism as the inverse image of the center meets its source, because the exceptional ideal
-restricts along the lift to that inverse image. The reduced divisor of a closed point on a
+The exceptional-divisor cases follow from two general facts. The exceptional divisor meets the
+lift of any morphism as the inverse image of the center meets its source, because the exceptional
+ideal restricts along the lift to that inverse image. The reduced divisor of a closed point on a
 proper curve has degree the residue degree of the point, because its local ring at the point
 has length one.
 
@@ -128,7 +130,7 @@ variable [IsLocallyNoetherian X]
 /-- Blowing up a regular closed point on a regular proper curve changes its intersection with
 an effective Cartier divisor `D` by `ord_p(D) [κ(q) : k]`. The strict transform is represented
 by the kernel of the morphism of blowups, and the original curve by its lift. -/
-theorem intersectionNumber_blowupLift_strictTransform (hC : topologicalKrullDim C = 1)
+theorem intersectionNumber_blowupLift_ker_blowupMap_eq_sub (hC : topologicalKrullDim C = 1)
     {D : X.IdealSheafData} (hD : D.IsEffectiveCartier)
     (q : C) (hq : IsClosed ({i q} : Set X))
     [IsRegularLocalRing (X.presheaf.stalk (i q))] :
@@ -152,15 +154,7 @@ theorem intersectionNumber_blowupLift_strictTransform (hC : topologicalKrullDim 
   have hexc : intersectionNumber k j (mk hE.toInvertibleSheaf)⁻¹ =
       ((C ↘ Spec (.of k)).residueDegree q : ℤ) :=
     intersectionNumber_blowupLift_exceptional_eq_residueDegree k i hC q hq
-  -- Transport the total-transform identity along the presentation of the reduced center.
-  have htotal_aux (J : X.IdealSheafData)
-      (hJ : J = vanishingIdeal ⟨closure {i q}, isClosed_closure⟩) :
-      D.comap J.blowupToBase =
-        (J.comap J.blowupToBase) ^ (D.stalkOrder (i q)).toNat *
-          (J.blowupMap D.subschemeι).ker := by
-    subst J
-    exact hD.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hq
-  have htotal := htotal_aux I (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal (i q))
+  have htotal := hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hq
   have hclass : pullback I.blowupToBase (mk hD.toInvertibleSheaf) =
       mk hE.toInvertibleSheaf ^ (D.stalkOrder (i q)).toNat * mk hD'.toInvertibleSheaf := by
     rw [hD.pullback_mk_toInvertibleSheaf (hD.comap_blowupToBase I),
@@ -184,7 +178,7 @@ theorem intersectionNumber_blowupLift_self {D : X.IdealSheafData} (hD : D.IsEffe
     [IsProper (D.subscheme ↘ Spec (.of k))] (hC : topologicalKrullDim D.subscheme = 1)
     (q : D.subscheme) (hq : IsClosed ({D.subschemeι q} : Set X)) :
     have := hD.isRegularLocalRing_stalk_of_mem_support (fun _ ↦ inferInstance) (x := D.subschemeι q)
-      (by rw [← SetLike.mem_coe, ← D.range_subschemeι]; exact Set.mem_range_self q)
+      (D.range_subschemeι.le (Set.mem_range_self q))
     let I := (X.fromSpecResidueField (D.subschemeι q)).ker
     let hi : (I.comap D.subschemeι).IsEffectiveCartier :=
       D.subschemeι.isEffectiveCartier_comap_ker_fromSpecResidueField hC hq
@@ -193,11 +187,9 @@ theorem intersectionNumber_blowupLift_self {D : X.IdealSheafData} (hD : D.IsEffe
     intersectionNumber k j (mk hD'.toInvertibleSheaf)⁻¹ =
       intersectionNumber k D.subschemeι (mk hD.toInvertibleSheaf)⁻¹ -
         ((D.subscheme ↘ Spec (.of k)).residueDegree q : ℤ) := by
-  have hqD : D.subschemeι q ∈ D.support := by
-    rw [← SetLike.mem_coe, ← D.range_subschemeι]
-    exact Set.mem_range_self q
-  have := hD.isRegularLocalRing_stalk_of_mem_support (fun _ ↦ inferInstance) hqD
+  intro
+  have hqD : D.subschemeι q ∈ D.support := D.range_subschemeι.le (Set.mem_range_self q)
   simpa only [hD.stalkOrder_eq_one_of_isRegular hqD, ENat.toNat_one, Nat.cast_one, one_mul] using
-    intersectionNumber_blowupLift_strictTransform k D.subschemeι hC hD q hq
+    intersectionNumber_blowupLift_ker_blowupMap_eq_sub k D.subschemeι hC hD q hq
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
