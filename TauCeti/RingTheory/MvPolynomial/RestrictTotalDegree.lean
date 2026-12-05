@@ -46,6 +46,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   total degree at most `m` are spanned by the values of these monomials.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
   at most `m`, whose coordinates are the coefficients.
+* `MvPolynomial.aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree`: the value at a point of
+  a polynomial of total degree at most `m` is the combination of the monomial values with its
+  coefficients.
 * `MvPolynomial.map_restrictTotalDegree_uniqueAlgEquiv`,
   `MvPolynomial.restrictTotalDegreeEquivDegreeLT`: in one variable, `uniqueAlgEquiv` identifies
   `restrictTotalDegree σ R d` with `Polynomial.degreeLT R (d + 1)`.
@@ -158,6 +161,17 @@ theorem coe_basisRestrictTotalDegree (m : ℕ) (s : {s : σ →₀ ℕ // s.degr
   -- As in `basisRestrictTotalDegree`, the index `s` is read as an element of the set
   -- `{t | t.degree ≤ m}` that indexes `basisRestrictSupport`; the two subtypes agree by definition.
   exact basisRestrictSupport_apply_coe (s := {t : σ →₀ ℕ | t.degree ≤ m}) s
+
+/-- The value at `x` of a polynomial `p` of total degree at most `m` is the combination of the
+values `∏ⱼ xⱼ ^ sⱼ` of the monomials of degree at most `m` with the coefficients of `p`. -/
+theorem aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree [Fintype σ] [DecidableEq σ]
+    {A : Type*} [CommSemiring A] [Algebra R A] (x : σ → A) {m : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R m) :
+    aeval x p =
+      ∑ s : {s : σ →₀ ℕ // s.degree ≤ m}, p.coeff s • (s : σ →₀ ℕ).prod fun j e ↦ x j ^ e := by
+  conv_lhs => rw [show p = ((⟨p, hp⟩ : restrictTotalDegree σ R m) : MvPolynomial σ R) from rfl,
+    ← (basisRestrictTotalDegree σ R m).sum_repr ⟨p, hp⟩]
+  simp [aeval_monomial, Algebra.smul_def]
 
 private theorem setOf_degree_le_eq_lt [Unique σ] (d : ℕ) :
     {μ : σ →₀ ℕ | μ.degree ≤ d} = {μ : σ →₀ ℕ | μ default < d + 1} := by

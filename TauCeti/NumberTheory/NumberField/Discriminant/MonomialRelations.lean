@@ -80,13 +80,13 @@ open Module MvPolynomial NumberField Submodule
 
 namespace TauCeti.NumberField
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {K : Type*} [Field K]
 
 variable {σ : Type*} [Fintype σ] [DecidableEq σ]
 
 section Relations
 
-variable (κ : σ → K) (d : ℕ)
+variable [CharZero K] (κ : σ → K) (d : ℕ)
 
 /-- The rational polynomial relations of total degree at most `d` satisfied by a tuple `κ`, in
 coefficient coordinates: the vectors `c` indexed by the exponents `s` with `|s| ≤ d` such that
@@ -97,11 +97,17 @@ total degree at most `d` vanishing at `κ`
 noncomputable def monomialRelations : Submodule ℚ ({s : σ →₀ ℕ // s.degree ≤ d} → ℚ) :=
   LinearMap.ker (Fintype.linearCombination ℚ fun s ↦ (s : σ →₀ ℕ).prod fun j e ↦ κ j ^ e)
 
+/-- The relations are the kernel of the rational combinations of the monomial values `κ ^ s`. -/
+theorem monomialRelations_eq_ker :
+    monomialRelations κ d = LinearMap.ker (Fintype.linearCombination ℚ
+      fun s : {s : σ →₀ ℕ // s.degree ≤ d} ↦ (s : σ →₀ ℕ).prod fun j e ↦ κ j ^ e) :=
+  (rfl)
+
 /-- A rational coefficient vector `c` is a relation when `∑_s c_s κ ^ s = 0`. -/
 @[simp]
 theorem mem_monomialRelations_iff {c : {s : σ →₀ ℕ // s.degree ≤ d} → ℚ} :
     c ∈ monomialRelations κ d ↔ ∑ s, c s • (s : σ →₀ ℕ).prod (fun j e ↦ κ j ^ e) = 0 := by
-  rw [monomialRelations, LinearMap.mem_ker, Fintype.linearCombination_apply]
+  rw [monomialRelations_eq_ker, LinearMap.mem_ker, Fintype.linearCombination_apply]
 
 /-- **Integer relations are polynomials vanishing at `κ`.** The coefficient vector of an integer
 polynomial of total degree at most `d` is an integral point of `monomialRelations κ d` if and only
@@ -110,12 +116,8 @@ theorem mem_intPoints_monomialRelations_iff (f : restrictTotalDegree σ ℤ d) :
     (fun s : {s : σ →₀ ℕ // s.degree ≤ d} ↦ (f : MvPolynomial σ ℤ).coeff s) ∈
         (monomialRelations κ d).intPoints ↔
       aeval κ (f : MvPolynomial σ ℤ) = 0 := by
-  have h : aeval κ (f : MvPolynomial σ ℤ) =
-      ∑ s : {s : σ →₀ ℕ // s.degree ≤ d},
-        ((f : MvPolynomial σ ℤ).coeff s : ℚ) • (s : σ →₀ ℕ).prod fun j e ↦ κ j ^ e := by
-    conv_lhs => rw [← (basisRestrictTotalDegree σ ℤ d).sum_repr f]
-    simp [map_sum, aeval_monomial, Rat.smul_def]
-  rw [mem_intPoints, mem_monomialRelations_iff, h]
+  simp_rw [mem_intPoints, mem_monomialRelations_iff,
+    aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree κ f.property, Int.cast_smul_eq_zsmul]
 
 /-- **The dimension of the relations.** The relations of total degree at most `d` among the
 `M = (d + |σ| choose |σ|)` monomial values `κ ^ s` and the values at `κ` of the rational
@@ -124,9 +126,10 @@ theorem finrank_monomialRelations_add_finrank_map :
     finrank ℚ (monomialRelations κ d) +
         finrank ℚ ((restrictTotalDegree σ ℚ d).map (aeval κ).toLinearMap) =
       (d + Fintype.card σ).choose (Fintype.card σ) := by
-  rw [monomialRelations, map_aeval_restrictTotalDegree_eq_span, ← Fintype.range_linearCombination,
-    add_comm, LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card,
-    ← Nat.card_eq_fintype_card, Finsupp.card_degree_le_eq_choose]
+  rw [monomialRelations_eq_ker, map_aeval_restrictTotalDegree_eq_span,
+    ← Fintype.range_linearCombination, add_comm, LinearMap.finrank_range_add_finrank_ker,
+    Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card,
+    Finsupp.card_degree_le_eq_choose]
 
 variable {κ d} in
 /-- If every element of `K` is the value at `κ` of a rational polynomial of total degree at most
@@ -140,6 +143,13 @@ theorem finrank_monomialRelations
   rw [h, finrank_top] at hrank
   omega
 
+end Relations
+
+section NumberField
+
+variable [NumberField K]
+
+variable (κ : σ → K) (d : ℕ) in
 /-- **The complex span of the integer relations.** The integer polynomials of total degree at most
 `d` vanishing at `κ`, viewed as complex polynomials, span the kernel of the value map at the
 conjugate points `(τ (κ j))_j`, `τ : K →+* ℂ`: the complex polynomials of total degree at most `d`
@@ -157,12 +167,15 @@ theorem span_intPoints_monomialRelations_eq_ker :
       LinearMap.ker (firstJetValueMap (fun (τ : K →+* ℂ) j ↦ τ (κ j)) d) := by
     refine span_le.2 ?_
     rintro _ ⟨z, hz, rfl⟩
+    rw [SetLike.mem_coe, mem_intPoints, mem_monomialRelations_iff] at hz
     rw [SetLike.mem_coe, LinearMap.mem_ker]
     funext τ
-    rw [SetLike.mem_coe, mem_intPoints, mem_monomialRelations_iff] at hz
-    have hτ := congrArg τ hz
-    simpa [φ, e, Module.Basis.equivFun_symm_apply, eval_monomial, map_finsuppProd,
-      ← Int.cast_smul_eq_zsmul ℚ, Algebra.smul_def] using hτ
+    -- The coefficients of `φ z` are the entries of `z`.
+    have hcoeff (s : {s : σ →₀ ℕ // s.degree ≤ d}) : (φ z : MvPolynomial σ ℂ).coeff s = z s := by
+      rw [← basisRestrictTotalDegree_repr_apply, ← Module.Basis.equivFun_apply, e.apply_symm_apply]
+    rw [firstJetValueMap_apply, Pi.zero_apply, ← aeval_eq_eval,
+      aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree _ (φ z).property]
+    simpa [hcoeff, map_sum, map_finsuppProd, Rat.smul_def] using congrArg τ hz
   -- The value map at the conjugate points has the rank of rational evaluation at `κ`, so its
   -- kernel has the dimension of the rational relations, which is the number of members of a basis
   -- of the integer relations.
@@ -186,8 +199,6 @@ theorem span_intPoints_monomialRelations_eq_ker :
     _ = finrank ℂ (span ℂ (Set.range fun i ↦ φ (b i))) := by
         rw [finrank_span_eq_card hli, Fintype.card_fin]
     _ ≤ finrank ℂ (span ℂ (φ '' (monomialRelations κ d).intPoints)) := Submodule.finrank_mono hmono
-
-end Relations
 
 /-- **The covolume of the lattice of polynomial relations.** Let `κ` be a tuple of algebraic
 integers of house at most `C ≥ 1` such that every element of `K` is the value at `κ` of a rational
@@ -213,7 +224,9 @@ theorem covolume_intLattice_monomialRelations_le {κ : σ → 𝓞 K} {d : ℕ} 
       rw [congrFun hy s]
       exact (norm_embedding_le_house _ φ.toRingHom).trans
         (house_finsuppProd_pow_le hC hκ s.property)
-  rw [monomialRelations]
+  rw [monomialRelations_eq_ker]
   rwa [hy, ← Nat.card_eq_fintype_card, Finsupp.card_degree_le_eq_choose] at hcov
+
+end NumberField
 
 end TauCeti.NumberField
