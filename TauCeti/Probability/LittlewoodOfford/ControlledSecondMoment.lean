@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.Probability.ConditionalProbability
 import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Measure.Restrict.Exhaustion
 import TauCeti.Probability.Moments.Complex
@@ -32,6 +33,14 @@ nonzero variance (`TauCeti.Probability.exists_hasControlledSecondMoment_map_mul`
 multiplying all entries by the same phase does not change the singular values, this reduces the
 least singular value bound to variables with controlled second moment.
 
+Tao and Vu also truncate the entries at a large level `T`, replacing the law of `x` by its
+conditioning on the disc `|x| ≤ T`. The conditioned law keeps a controlled second moment
+(`TauCeti.Probability.HasControlledSecondMoment.cond`), with constant `2 κ` once `κ ≤ T`
+(`TauCeti.Probability.HasControlledSecondMoment.cond_closedBall`). The constant does
+not depend on `T`, so results proved for laws with controlled second moment and bounded support
+apply to the truncated entries uniformly in the truncation level, while Chebyshev's inequality
+`P(|x| > T) ≤ κ / T²` bounds the cost of the truncation.
+
 ## Main definitions
 
 * `TauCeti.Probability.HasControlledSecondMoment ν κ`: the law `ν` on `ℂ` has `κ`-controlled
@@ -50,6 +59,13 @@ least singular value bound to variables with controlled second moment.
   moment is a finite measure.
 * `TauCeti.Probability.HasControlledSecondMoment.mono`: a law with `κ`-controlled second moment
   has `κ'`-controlled second moment for every `κ' ≥ κ`.
+* `TauCeti.Probability.HasControlledSecondMoment.measure_compl_closedBall_le`: Chebyshev's
+  inequality `P(|x| > T) ≤ κ / T²` for `T > 0`.
+* `TauCeti.Probability.HasControlledSecondMoment.cond`: conditioning a probability law with
+  `κ`-controlled second moment on a set `S` containing the disc `|x| ≤ κ` gives a law with
+  `κ / P(S)`-controlled second moment.
+* `TauCeti.Probability.HasControlledSecondMoment.cond_closedBall`: conditioning on the disc
+  `|x| ≤ T` with `κ ≤ T` gives a law with `2 κ`-controlled second moment.
 
 ## Implementation notes
 
@@ -63,7 +79,8 @@ second moments `S = ∫ ‖x - m‖²` and `T = ∫ (x - m)²`, the phase `exp(i
 ## References
 
 * T. Tao and V. Vu, *Random matrices: the circular law*, Commun. Contemp. Math. 10 (2008),
-  261–307, Definition 2.2 and Lemma 2.4, https://arxiv.org/abs/0708.2895.
+  261–307, Definition 2.2, Lemma 2.4 and the truncations opening §10 and §11,
+  https://arxiv.org/abs/0708.2895.
 -/
 
 public section
@@ -161,6 +178,102 @@ theorem inv_pow_three_le_measureReal_closedBall (h : HasControlledSecondMoment �
   calc (κ ^ 3)⁻¹ = 1 / κ / κ ^ 2 := by field_simp
     _ ≤ ν.real (closedBall 0 κ) * κ ^ 2 / κ ^ 2 := by gcongr; exact h1.trans h2
     _ = ν.real (closedBall 0 κ) := by field_simp
+
+/-- **Chebyshev's inequality** for a law with `κ`-controlled second moment: for `T > 0`, the
+complement of the disc `|x| ≤ T` has mass at most `κ / T²`. -/
+theorem measure_compl_closedBall_le (h : HasControlledSecondMoment ν κ) {T : ℝ} (hT : 0 < T) :
+    ν (closedBall 0 T)ᶜ ≤ ENNReal.ofReal (κ / T ^ 2) := by
+  have hsub : (closedBall (0 : ℂ) T)ᶜ ⊆ {x | ENNReal.ofReal (T ^ 2) ≤ ‖x‖ₑ ^ 2} := fun x hx ↦ by
+    rw [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hx
+    rw [mem_ofPred_eq, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg x)]
+    exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hT.le hx.le 2)
+  calc ν (closedBall 0 T)ᶜ ≤ ν {x | ENNReal.ofReal (T ^ 2) ≤ ‖x‖ₑ ^ 2} := measure_mono hsub
+    _ ≤ (∫⁻ x, ‖x‖ₑ ^ 2 ∂ν) / ENNReal.ofReal (T ^ 2) :=
+        meas_ge_le_lintegral_div (by fun_prop) (by simp [hT.ne']) ENNReal.ofReal_ne_top
+    _ ≤ ENNReal.ofReal κ / ENNReal.ofReal (T ^ 2) := by gcongr; exact h.lintegral_enorm_sq_le
+    _ = ENNReal.ofReal (κ / T ^ 2) := (ENNReal.ofReal_div_of_pos (by positivity)).symm
+
+/-- A set containing the disc `|x| ≤ κ` has positive mass under a law with `κ`-controlled second
+moment. -/
+private theorem measureReal_pos_of_closedBall_subset (h : HasControlledSecondMoment ν κ)
+    {S : Set ℂ} (hS : closedBall 0 κ ⊆ S) : 0 < ν.real S :=
+  have := h.isFiniteMeasure
+  (inv_pos.2 (pow_pos h.pos 3)).trans_le
+    (h.inv_pow_three_le_measureReal_closedBall.trans (measureReal_mono hS))
+
+/-- Conditioning on a set `S` containing the disc `|x| ≤ κ` keeps the lower bound of
+Definition 2.2 on every larger disc `|x| ≤ κ'`, with constant `κ'`: on the disc `|x| ≤ κ` the
+conditional law is `P(S)⁻¹ ν`, and `P(S)⁻¹ ≥ 1`. -/
+private theorem sq_re_div_le_setIntegral_cond [IsProbabilityMeasure ν]
+    (h : HasControlledSecondMoment ν κ) {S : Set ℂ} (hS : closedBall 0 κ ⊆ S) {κ' : ℝ}
+    (hκ' : κ ≤ κ') (z w : ℂ) :
+    z.re ^ 2 / κ' ≤ ∫ x in closedBall 0 κ', (z * x - w).re ^ 2 ∂ν[|S] := by
+  have hpos := h.measureReal_pos_of_closedBall_subset hS
+  calc z.re ^ 2 / κ' ≤ z.re ^ 2 / κ := div_le_div_of_nonneg_left (sq_nonneg _) h.pos hκ'
+    _ ≤ ∫ x in closedBall 0 κ, (z * x - w).re ^ 2 ∂ν[|S] := by
+        rw [ProbabilityTheory.cond, Measure.restrict_smul, integral_smul_measure,
+          Measure.restrict_restrict measurableSet_closedBall, inter_eq_left.2 hS, smul_eq_mul,
+          ENNReal.toReal_inv, ← measureReal_def]
+        exact (h.sq_re_div_le_setIntegral z w).trans (le_mul_of_one_le_left
+          (setIntegral_nonneg measurableSet_closedBall fun _ _ ↦ sq_nonneg _)
+          ((one_le_inv₀ hpos).2 measureReal_le_one))
+    _ ≤ ∫ x in closedBall 0 κ', (z * x - w).re ^ 2 ∂ν[|S] :=
+        setIntegral_closedBall_re_mul_sub_sq_mono z w hκ'
+
+/-- **Conditioning keeps a controlled second moment.** If a probability law `ν` has `κ`-controlled
+second moment, then its conditioning `ν[|S]` on any set `S` containing the disc `|x| ≤ κ` has
+`κ / P(S)`-controlled second moment. -/
+theorem cond [IsProbabilityMeasure ν] (h : HasControlledSecondMoment ν κ) {S : Set ℂ}
+    (hS : closedBall 0 κ ⊆ S) : HasControlledSecondMoment ν[|S] (κ / ν.real S) := by
+  have hκ := h.pos
+  have hpos := h.measureReal_pos_of_closedBall_subset hS
+  have hκS : κ ≤ κ / ν.real S := le_div_self hκ.le hpos measureReal_le_one
+  have hinv : (ν S)⁻¹ = ENNReal.ofReal (ν.real S)⁻¹ := by
+    rw [ENNReal.ofReal_inv_of_pos hpos, ofReal_measureReal]
+  refine ⟨h.one_le.trans hκS, ?_, h.sq_re_div_le_setIntegral_cond hS hκS⟩
+  -- `E[|x|² | S] = P(S)⁻¹ E[|x|² 1_S] ≤ κ / P(S)`.
+  rw [ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul, hinv]
+  calc ENNReal.ofReal (ν.real S)⁻¹ * ∫⁻ x in S, ‖x‖ₑ ^ 2 ∂ν
+      ≤ ENNReal.ofReal (ν.real S)⁻¹ * ENNReal.ofReal κ := by
+        gcongr
+        exact (setLIntegral_le_lintegral _ _).trans h.lintegral_enorm_sq_le
+    _ = ENNReal.ofReal (κ / ν.real S) := by
+        rw [← ENNReal.ofReal_mul (inv_nonneg.2 hpos.le), inv_mul_eq_div]
+
+/-- **Truncation keeps a controlled second moment, uniformly in the truncation level.** If a
+probability law `ν` has `κ`-controlled second moment and `κ ≤ T`, then its conditioning
+`ν[|closedBall 0 T]` on the disc `|x| ≤ T` has `2 κ`-controlled second moment. -/
+theorem cond_closedBall [IsProbabilityMeasure ν] (h : HasControlledSecondMoment ν κ) {T : ℝ}
+    (hκT : κ ≤ T) : HasControlledSecondMoment ν[|closedBall 0 T] (2 * κ) := by
+  have hκ := h.pos
+  have hT0 : 0 < T := hκ.trans_le hκT
+  have hB : closedBall (0 : ℂ) κ ⊆ closedBall 0 T := closedBall_subset_closedBall hκT
+  refine ⟨by linarith [h.one_le], ?_, h.sq_re_div_le_setIntegral_cond hB (by linarith)⟩
+  rcases le_or_gt (T ^ 2) (2 * κ) with hT | hT
+  · -- The conditional law lives on the disc `|x| ≤ T`, so its second moment is at most
+    -- `T² ≤ 2 κ`.
+    calc ∫⁻ x, ‖x‖ₑ ^ 2 ∂ν[|closedBall 0 T]
+        ≤ ∫⁻ _, ENNReal.ofReal (T ^ 2) ∂ν[|closedBall 0 T] := by
+          refine lintegral_mono_ae ?_
+          filter_upwards [ae_cond_mem measurableSet_closedBall] with x hx
+          rw [mem_closedBall_zero_iff] at hx
+          rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg x)]
+          exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg x) hx 2)
+      _ ≤ ENNReal.ofReal (T ^ 2) := by
+          rw [lintegral_const]
+          exact mul_le_of_le_one_right' prob_le_one
+      _ ≤ ENNReal.ofReal (2 * κ) := ENNReal.ofReal_le_ofReal hT
+  · -- Otherwise Chebyshev gives `P(|x| > T) ≤ κ / T² ≤ 1 / 2`, so conditioning on the disc
+    -- multiplies the second moment by at most `2`.
+    have hcompl : ν.real (closedBall 0 T)ᶜ ≤ κ / T ^ 2 :=
+      ENNReal.toReal_le_of_le_ofReal (by positivity) (h.measure_compl_closedBall_le hT0)
+    rw [probReal_compl_eq_one_sub measurableSet_closedBall] at hcompl
+    have hhalf : κ / T ^ 2 ≤ 1 / 2 := by
+      rw [div_le_iff₀ (by positivity)]
+      linarith
+    refine (h.cond hB).lintegral_enorm_sq_le.trans (ENNReal.ofReal_le_ofReal ?_)
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith
 
 end HasControlledSecondMoment
 
