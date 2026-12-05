@@ -117,7 +117,7 @@ private theorem contDiffOn_trivialization_bundleMap_symm (v : F₁) :
     rw [t₁.proj_symm_apply (t₁.mem_target.2 (hct₁ (c.map_target hz)))]
     exact hct₂ (c.map_target hz)
 
-omit [FiniteDimensional ℝ F₂] in
+omit [I.Boundaryless] [LindelofSpace M] [FiniteDimensional ℝ F₁] [FiniteDimensional ℝ F₂] in
 include hct₂ in
 /-- **A bundle map on chart extensions of test functions.** The bundle map `ϕ` sends the chart
 extension through the frame `t₁` of a test function `φ • v` to the sum of the chart extensions

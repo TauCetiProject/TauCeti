@@ -41,7 +41,8 @@ projection `ξ ↦ ξ - ds(ξ) ∂_s - dt(ξ) T` of `T X_φ` onto `V` along `H` 
 `ds` and `dt` being smooth one-forms and `∂_s` and `T` smooth vector fields.
 
 In the splitting, `Ω(ξ, η) = a d - c b + ω_v(v, w)` for `ξ = v + a ∂_s + b T` and
-`η = w + c ∂_s + d T`, where `ω_v` is the fiber form pulled back to `X_φ`. Hence
+`η = w + c ∂_s + d T`, where `ω_v` is the fiber form pulled back to `X_φ`
+(`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_add_smul_add_smul`). Hence
 `Ω(ξ, J_X ξ) = a² + b² + ω_v(v, J v)`, and for a nondegenerate `σ` the block structure is
 compatible with `Ω` exactly when `J` is compatible with the restriction of `ω_v` to every fibre of
 `V` (`TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_iff`).
@@ -297,19 +298,6 @@ private theorem timeCovector_eq_zero {q : UnitAddCircle × SmoothMappingTorus φ
   rw [timeCovector_apply]
   exact (mem_suspensionVerticalSubspace_iff.1 hξ).2
 
-omit [FiniteDimensional ℝ E] in
-/-- Every tangent vector of `X_φ` is a vertical vector plus a combination of `∂_s` and `T`. -/
-private theorem exists_eq_add_smul_add_smul (q : UnitAddCircle × SmoothMappingTorus φ)
-    (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
-    ∃ v ∈ suspensionVerticalSubspace φ q, ∃ a b : ℝ,
-      ξ = v + a • circleField φ q + b • suspensionField φ q := by
-  obtain ⟨v, hv, h, hh, rfl⟩ := Submodule.mem_sup.1
-    ((isCompl_suspensionVerticalSubspace_suspensionHorizontalSubspace φ q).sup_eq_top ▸
-      Submodule.mem_top : ξ ∈ _)
-  rw [suspensionHorizontalSubspace_eq_span, ← circleField_eq, ← suspensionField_eq] at hh
-  obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 hh
-  exact ⟨v, hv, a, b, by rw [add_assoc]⟩
-
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 private theorem mk_zero_suspensionVerticalSubspace {q : UnitAddCircle × SmoothMappingTorus φ}
     (h : 0 ∈ suspensionVerticalSubspace φ q) :
@@ -341,8 +329,8 @@ omit [FiniteDimensional ℝ E] in
 private theorem verticalProj_mem (q : UnitAddCircle × SmoothMappingTorus φ)
     (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
     verticalProj φ q ξ ∈ suspensionVerticalSubspace φ q := by
-  obtain ⟨v, hv, a, b, rfl⟩ := exists_eq_add_smul_add_smul q ξ
-  rwa [verticalProj_add_smul_add_smul q hv]
+  obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+  rwa [← circleField_eq, ← suspensionField_eq, verticalProj_add_smul_add_smul q hv]
 
 omit [FiniteDimensional ℝ E] in
 private theorem contMDiff_verticalProj :
@@ -400,7 +388,8 @@ omit [FiniteDimensional ℝ E] in
 private theorem blockEndomorphism_comp_self (hA : A.comp A = -ContinuousLinearMap.id ℝ _) :
     (blockEndomorphism q A).comp (blockEndomorphism q A) = -ContinuousLinearMap.id ℝ _ := by
   ext1 ξ
-  obtain ⟨v, hv, a, b, rfl⟩ := exists_eq_add_smul_add_smul q ξ
+  obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+  rw [← circleField_eq, ← suspensionField_eq]
   have hAA : (A (A ⟨v, hv⟩) : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) = -v := by
     rw [← ContinuousLinearMap.comp_apply, hA]
     simp
@@ -528,43 +517,7 @@ private theorem contMDiff_blockEndomorphism_comp {f : P → UnitAddCircle × Smo
   exact (hV.add_sectionAlong fun p ↦ (hds p).clm_bundle_smulRight (hT p)).sub_sectionAlong
     fun p ↦ (hdt p).clm_bundle_smulRight (hs p)
 
-/-! ### The suspension form in the splitting -/
-
 variable {σ : SmoothTwoForm I M} {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
-
-omit [FiniteDimensional ℝ E] in
-/-- In the splitting `ξ = v + a ∂_s + b T`, `η = w + c ∂_s + d T`, the suspension form is
-`Ω(ξ, η) = a d - c b + ω_v(v, w)`. -/
-private theorem eval₂_suspensionForm_add_smul_add_smul (q : UnitAddCircle × SmoothMappingTorus φ)
-    {v w : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q)
-    (hw : w ∈ suspensionVerticalSubspace φ q) (a b c d : ℝ) :
-    (suspensionForm φ σ hσ).eval₂ q (v + a • circleField φ q + b • suspensionField φ q)
-        (w + c • circleField φ q + d • suspensionField φ q) =
-      a * d - c * b +
-        (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)).eval₂ q v w := by
-  -- `Ω = ds ∧ dt + ω_v`, read through the covectors `ds` and `dt`.
-  have hΩ (ξ η : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
-      (suspensionForm φ σ hσ).eval₂ q ξ η =
-        circleCovector φ q ξ * timeCovector φ q η - circleCovector φ q η * timeCovector φ q ξ +
-          (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)).eval₂ q ξ η := by
-    simp only [eval₂_suspensionForm, SmoothForm.eval₂_mpullback_snd, circleCovector_apply,
-      timeCovector_apply, AddCircle.timeForm_apply, timeForm_apply, Matrix.cons_val_zero]
-  -- The horizontal parts lie in the horizontal plane `H`, which `ω_v` kills.
-  have hH (a b : ℝ) : a • circleField φ q + b • suspensionField φ q ∈
-      suspensionHorizontalSubspace φ q := by
-    rw [circleField_eq, suspensionField_eq]
-    exact Submodule.add_mem _
-      (Submodule.smul_mem _ _ (symm_one_zero_mem_suspensionHorizontalSubspace φ q))
-      (Submodule.smul_mem _ _ (symm_zero_timeVectorField_mem_suspensionHorizontalSubspace φ q))
-  rw [hΩ, add_assoc v, add_assoc w, SmoothBundleForm.eval₂_add_left,
-    eval₂_mpullback_snd_fiberForm_of_mem_suspensionHorizontalSubspace_left (hH a b),
-    SmoothBundleForm.eval₂_add_right,
-    eval₂_mpullback_snd_fiberForm_of_mem_suspensionHorizontalSubspace_right _ (hH c d)]
-  simp only [map_add, map_smul, circleCovector_eq_zero hv, timeCovector_eq_zero hv,
-    circleCovector_eq_zero hw, timeCovector_eq_zero hw, circleCovector_circleField,
-    circleCovector_suspensionField, timeCovector_circleField, timeCovector_suspensionField,
-    smul_eq_mul]
-  ring
 
 /-! ### The block almost complex structure -/
 
@@ -649,7 +602,8 @@ theorem eq_blockAlmostComplexStructure_iff
     exact ⟨blockAlmostComplexStructure_apply_symm_one_zero J hJ,
       fun q _ hξ ↦ blockAlmostComplexStructure_apply_of_mem J hJ q hξ⟩
   · -- Both structures are linear and agree on `V`, on `∂_s`, and on `T`, the image of `∂_s`.
-    obtain ⟨v, hv, a, b, rfl⟩ := exists_eq_add_smul_add_smul q ξ
+    obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+    rw [← circleField_eq, ← suspensionField_eq]
     have hs' : J' q (circleField φ q) = suspensionField φ q := by
       rw [circleField_eq, suspensionField_eq, hs]
     have hT : J' q (suspensionField φ q) = -circleField φ q := by
@@ -687,30 +641,20 @@ theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsN
     intro h
     refine ⟨SmoothTwoForm.invariant_iff.2 fun q ξ η ↦ ?_,
       SmoothTwoForm.tames_iff.2 fun q ξ hξ ↦ ?_⟩
-    · obtain ⟨v, hv, a, b, rfl⟩ := exists_eq_add_smul_add_smul q ξ
-      obtain ⟨w, hw, c, d, rfl⟩ := exists_eq_add_smul_add_smul q η
-      rw [blockAlmostComplexStructure_add_smul_add_smul J hJ q hv,
-        blockAlmostComplexStructure_add_smul_add_smul J hJ q hw,
+    · obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+      obtain ⟨w, hw, c, d, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q η
+      rw [← circleField_eq, ← suspensionField_eq,
+        blockAlmostComplexStructure_add_smul_add_smul J hJ q hv,
+        blockAlmostComplexStructure_add_smul_add_smul J hJ q hw, circleField_eq, suspensionField_eq,
         eval₂_suspensionForm_add_smul_add_smul q (J q ⟨v, hv⟩).property (J q ⟨w, hw⟩).property,
         eval₂_suspensionForm_add_smul_add_smul q hv hw, (h q).1 ⟨v, hv⟩ ⟨w, hw⟩]
       ring
-    · obtain ⟨v, hv, a, b, rfl⟩ := exists_eq_add_smul_add_smul q ξ
-      rw [blockAlmostComplexStructure_add_smul_add_smul J hJ q hv,
-        eval₂_suspensionForm_add_smul_add_smul q hv (J q ⟨v, hv⟩).property]
-      by_cases hv0 : v = 0
-      · -- A nonzero horizontal vector `a ∂_s + b T` has `a² + b² > 0`.
-        subst hv0
-        have hab : a ≠ 0 ∨ b ≠ 0 := by
-          by_contra hab
-          rw [not_or, not_ne_iff, not_ne_iff] at hab
-          exact hξ (by simp [hab.1, hab.2])
-        rw [mk_zero_suspensionVerticalSubspace, map_zero]
-        simp only [ZeroMemClass.coe_zero, SmoothBundleForm.eval₂_zero_left, add_zero]
-        rcases hab with ha | hb
-        · nlinarith [sq_pos_of_ne_zero ha, sq_nonneg b]
-        · nlinarith [sq_pos_of_ne_zero hb, sq_nonneg a]
-      · have hpos := (h q).2 ⟨v, hv⟩ (by simpa using hv0)
-        nlinarith [sq_nonneg a, sq_nonneg b]
+    · exact eval₂_suspensionForm_apply_pos (blockAlmostComplexStructure_apply_symm_one_zero J hJ q)
+        (fun v hv ↦ by
+          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]; exact (J q ⟨v, hv⟩).property)
+        (fun v hv hv0 ↦ by
+          rw [blockAlmostComplexStructure_apply_of_mem J hJ q hv]
+          exact (h q).2 ⟨v, hv⟩ (by simpa using hv0)) hξ
 
 end Block
 

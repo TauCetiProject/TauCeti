@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
+import TauCeti.Analysis.InnerProductSpace.RankOne
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
 import TauCeti.Analysis.RCLike.Basic
 
@@ -26,15 +28,20 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
 * `‖·‖_p` is a seminorm with values in `[0, ∞]` (`TauCeti.schattenMapNorm_add_le`,
   `TauCeti.schattenMapNorm_smul`, `TauCeti.schattenMapNorm_zero`).
 * Composition: `‖S ∘ T‖_p ≤ ‖S‖_p ‖T‖_p`, read in `[0, ∞]` with `0 · ∞ = 0`, unless `‖S‖_p = 0`
-  and `‖T‖_p = ∞` (`TauCeti.schattenMapNorm_comp_le`).
+  and `‖T‖_p = ∞` (`TauCeti.schattenMapNorm_comp_le`). A bounded operator on `S₂` of norm
+  `0` vanishes on the dense finite-rank operators, so it is `0`
+  (`TauCeti.eq_zero_of_schattenMapNorm_eq_zero`), and the bound holds with no exception when `S`
+  is bounded on `S₂` (`TauCeti.schattenMapNorm_coe_comp_le`).
 * For bounded `V : F → F'` and `W : E' → E`, the two-sided multiplication `A ↦ V A W`
   (`TauCeti.SchattenClass.compCompₗ`) has `‖·‖_p ≤ ‖V‖ ‖W‖`
   (`TauCeti.schattenMapNorm_compCompₗ_le`); for isometries `U : F → F'` and `U' : E → E'`, the
   map `A ↦ U A U'†` has `‖·‖_p ≤ 1` (`TauCeti.schattenMapNorm_compCompₗ_adjoint_le`).
 * A map fixing a nonzero operator of finite `p`-gauge has `‖T‖_p ≥ 1`
-  (`TauCeti.one_le_schattenMapNorm_of_apply_eq_self`); so the identity of `S₂(E, E)` for a
-  nonzero `E` has `‖id‖_p = 1` (`TauCeti.schattenMapNorm_id`), while on the zero space every map
-  has `‖·‖_p = 0` (`TauCeti.schattenMapNorm_of_subsingleton`).
+  (`TauCeti.one_le_schattenMapNorm_of_apply_eq_self`); so the identity of `S₂(E, F)` for
+  nonzero `E` and `F` has `‖id‖_p = 1` (`TauCeti.schattenMapNorm_id`), while on the zero space
+  every map has `‖·‖_p = 0` (`TauCeti.schattenMapNorm_of_subsingleton`).
+* At `p = 2` the `S_p` norm of a bounded operator on `S₂` is its operator norm
+  (`TauCeti.schattenMapNorm_two`).
 
 The completely bounded norm `‖T‖_{cb,p}` is the supremum of this norm over the amplifications
 `T^{(m)} : S₂(E^m, F^m) → S₂(E'^m, F'^m)`, `[A_{ij}] ↦ [T A_{ij}]`.
@@ -196,18 +203,58 @@ theorem schattenMapNorm_compCompₗ_adjoint_le (U : F →ₗᵢ[𝕜] F') (U' : 
 
 /-- **The identity of a nonzero `S₂`** has `‖id‖_p = 1`. -/
 @[simp]
-theorem schattenMapNorm_id [Nontrivial E] :
-    schattenMapNorm p (LinearMap.id : SchattenClass 𝕜 2 E E →ₗ[𝕜] SchattenClass 𝕜 2 E E) = 1 := by
+theorem schattenMapNorm_id [Nontrivial E] [Nontrivial F] :
+    schattenMapNorm p (LinearMap.id : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E F) = 1 := by
   refine le_antisymm schattenMapNorm_id_le ?_
   obtain ⟨e, he⟩ := exists_ne (0 : E)
-  have hU : Module.finrank 𝕜 (𝕜 ∙ e) = 1 := finrank_span_singleton he
-  let A : SchattenClass 𝕜 2 E E := ⟨(𝕜 ∙ e).starProjection, by
-    rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
-      schattenGauge_starProjection_of_finrank_eq_one 2 _ hU]
-    exact ENNReal.one_lt_top⟩
-  have hA : schattenGauge p A.toContinuousLinearMap = 1 :=
-    schattenGauge_starProjection_of_finrank_eq_one p _ hU
+  obtain ⟨f, hf⟩ := exists_ne (0 : F)
+  have hfin (q : ℝ≥0∞) [Fact (1 ≤ q)] : schattenGauge q (InnerProductSpace.rankOne 𝕜 f e) < ∞ :=
+    schattenGauge_lt_top_of_rank_le q (k := 1)
+      (by exact_mod_cast InnerProductSpace.rank_rankOne_le f e)
+  let A : SchattenClass 𝕜 2 E F :=
+    ⟨InnerProductSpace.rankOne 𝕜 f e, OperatorGauge.mem_finiteSubmodule.2 (by simpa using hfin 2)⟩
   exact one_le_schattenMapNorm_of_apply_eq_self (A := A) rfl
-    (by simpa using hA.trans_ne one_ne_zero) (by simp [hA])
+    (fun h ↦ by simpa [A, he, hf] using congrArg OperatorGauge.Carrier.toContinuousLinearMap h)
+    (hfin p).ne
+
+/-- **The Hilbert–Schmidt endpoint.** At `p = 2` the `S_p` norm of a bounded operator on `S₂` is
+its operator norm. -/
+@[simp]
+theorem schattenMapNorm_two (T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F') :
+    schattenMapNorm 2 (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') = ‖T‖ₑ := by
+  refine le_antisymm (schattenMapNorm_le fun A hA ↦ ?_) (T.opENorm_le_bound fun A ↦ ?_)
+  · rw [← SchattenClass.enorm_eq_schattenGauge] at hA ⊢
+    exact (T.le_opENorm_of_le hA).trans_eq (mul_one _)
+  · have h := schattenGauge_apply_le_schattenMapNorm_mul (p := 2)
+      (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') (A := A)
+      (by rw [← SchattenClass.enorm_eq_schattenGauge]; exact eNorm_ne_top)
+    rwa [← SchattenClass.enorm_eq_schattenGauge, ← SchattenClass.enorm_eq_schattenGauge] at h
+
+/-- **A bounded map of norm zero is zero.** If `T` is bounded on `S₂` and `‖T‖_p = 0`, then
+`T = 0`: it vanishes on the finite-rank operators, which are dense in `S₂`. -/
+theorem eq_zero_of_schattenMapNorm_eq_zero
+    {T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F'}
+    (hT : schattenMapNorm p (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') = 0) :
+    T = 0 := by
+  refine DFunLike.coe_injective <| T.continuous.ext_on (SchattenClass.dense_setOf_rank_le 2)
+    continuous_const fun A ⟨k, hk⟩ ↦ ?_
+  have h := schattenGauge_apply_le_schattenMapNorm_mul
+    (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F')
+    (schattenGauge_lt_top_of_rank_le p hk).ne
+  rw [hT, zero_mul, nonpos_iff_eq_zero, schattenGauge_eq_zero_iff] at h
+  exact OperatorGauge.Carrier.toContinuousLinearMap_injective h
+
+/-- **Composition with a bounded map.** If `S` is bounded on `S₂`, then `‖S ∘ T‖_p ≤ ‖S‖_p ‖T‖_p`
+in `[0, ∞]` with no exception. -/
+theorem schattenMapNorm_coe_comp_le (S : SchattenClass 𝕜 2 E' F' →L[𝕜] SchattenClass 𝕜 2 E'' F'')
+    (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
+    schattenMapNorm p ((S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] SchattenClass 𝕜 2 E'' F'') ∘ₗ T) ≤
+      schattenMapNorm p (S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] SchattenClass 𝕜 2 E'' F'') *
+        schattenMapNorm p T := by
+  by_cases hS : schattenMapNorm p (S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] SchattenClass 𝕜 2 E'' F'') = 0
+  · rw [eq_zero_of_schattenMapNorm_eq_zero hS, ContinuousLinearMap.toLinearMap_zero,
+      LinearMap.zero_comp, schattenMapNorm_zero]
+    exact zero_le
+  · exact schattenMapNorm_comp_le _ _ (.inl hS)
 
 end TauCeti

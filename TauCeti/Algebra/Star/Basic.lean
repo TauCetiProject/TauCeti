@@ -32,7 +32,8 @@ centralizers.
 
 A star-linear (conjugate-linear) equivalence `V ≃ₗ⋆[S] W` is linear over any scalars `R` acting on
 `S` with trivial star (`LinearEquiv.restrictScalarsₛₗ`). For example, a conjugate-linear
-equivalence of complex vector spaces is real-linear.
+equivalence of complex vector spaces is real-linear. When `2` is invertible in such scalars, the
+skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` itself.
 
 ## Main results
 
@@ -65,6 +66,8 @@ equivalence of complex vector spaces is real-linear.
   involution, `b + star b + c = 0` implies `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0`, also at `b = 0`.
 * `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
   `star z * z = a` implies `star z = a / z`, also at `z = 0`.
+* `skewAdjoint.coe_skewAdjointPart_apply`: the skew-adjoint part of a skew-adjoint element is the
+  element itself.
 * `LinearEquiv.restrictScalarsₛₗ`: a star-linear equivalence over `S` is `R`-linear when `R` acts
   on `S` with trivial star.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
@@ -285,6 +288,13 @@ theorem star_eq_div_of_star_mul_self_eq {K : Type*} [DivisionRing K] [StarRing K
   · rw [eq_div_iff h0, h]
 
 end TauCeti
+
+/-- If `2` is invertible in a ring of scalars, the skew-adjoint part of a skew-adjoint element is
+the element itself: the skew-adjoint analogue of `IsSelfAdjoint.coe_selfAdjointPart_apply`. -/
+theorem skewAdjoint.coe_skewAdjointPart_apply (R : Type*) {A : Type*} [Semiring R] [StarMul R]
+    [TrivialStar R] [Invertible (2 : R)] [AddCommGroup A] [Module R A] [StarAddMonoid A]
+    [StarModule R A] {x : A} (hx : x ∈ skewAdjoint A) : (skewAdjointPart R x : A) = x :=
+  congrArg Subtype.val (LinearMap.congr_fun (skewAdjointPart_comp_subtype_skewAdjoint R) ⟨x, hx⟩)
 
 namespace LinearEquiv
 
