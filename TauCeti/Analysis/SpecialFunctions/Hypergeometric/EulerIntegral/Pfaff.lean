@@ -110,41 +110,6 @@ theorem regularizedGaussHGFun_pfaff (a b c : ℂ) {z : ℝ} (hz : ‖z‖ < 1)
       eulerIntegral_pfaff a p.1 p.2 (abs_lt.mp (Real.norm_eq_abs z ▸ hz)).2)
   exact congrFun heq (b, c)
 
-/-- Pfaff’s transformation (DLMF 15.8.1) for the regularized Barnes continuation in the
-left half-plane, away from the upper-parameter Gamma poles. -/
-theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : ℂ}
-    (ha : ∀ k : ℕ, a ≠ -k) (hb : ∀ k : ℕ, b ≠ -k) (hz : z.re < 0) :
-    mellinBarnesRegularizedGaussHGFun a b c z =
-      (1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1)) := by
-  let U : Set ℂ := {w | w.re < 0}
-  have hslit {w : ℂ} (hw : w.re < 0) : -w ∈ slitPlane :=
-    .inl (by simpa only [neg_re, neg_pos] using hw)
-  have hF : AnalyticOnNhd ℂ (mellinBarnesRegularizedGaussHGFun a b c) U :=
-    fun w hw => analyticAt_const.mellinBarnesRegularizedGaussHGFun
-      analyticAt_const analyticAt_const analyticAt_id ha hb (hslit hw)
-  have hG : DifferentiableOn ℂ (fun w : ℂ => (1 - w) ^ (-a) *
-      regularizedGaussHGFun a (c - b) c (w / (w - 1))) U := by
-    intro w (hw : w.re < 0)
-    have hne : w ≠ 1 := by rintro rfl; norm_num at hw
-    have hp : 1 - w ∈ slitPlane := .inl (by rw [sub_re, one_re]; linarith)
-    have hnorm := norm_div_sub_one_lt_one_of_re_lt_half (z := w) (by linarith)
-    have hbase : DifferentiableAt ℂ (fun x : ℂ => 1 - x) w := by fun_prop
-    exact (hbase.cpow_const hp).differentiableWithinAt.mul
-      ((analyticAt_const.regularizedGaussHGFun analyticAt_const analyticAt_const
-        (analyticAt_id.div (analyticAt_id.sub analyticAt_const) (sub_ne_zero.mpr hne))
-        hnorm).differentiableAt.differentiableWithinAt)
-  refine hF.differentiableOn.eqOn_of_frequently_ofReal_eq hG
-    (isOpen_lt continuous_re continuous_const) (convex_halfSpace_re_lt 0).isPreconnected
-    (t₀ := (-1 / 2 : ℝ)) (by norm_num [U]) ?_ hz
-  have hI : ∀ᶠ x : ℝ in 𝓝 (-1 / 2), x ∈ Ioo (-1 : ℝ) 0 :=
-    Ioo_mem_nhds (by norm_num) (by norm_num)
-  refine (eventually_nhdsWithin_of_eventually_nhds (hI.mono fun x hx => ?_)).frequently
-  have hx₁ : ‖x‖ < 1 := by rw [Real.norm_eq_abs, abs_of_neg hx.2]; linarith [hx.1]
-  have hw := Real.norm_div_sub_one_lt_one_of_lt_half (by linarith [hx.2] : x < 1 / 2)
-  rw [← regularizedGaussHGFun_eq_mellinBarnesRegularizedGaussHGFun c ha hb
-    (by simpa only [norm_real] using hx₁) (hslit (by rw [ofReal_re]; exact hx.2))]
-  exact regularizedGaussHGFun_pfaff a b c hx₁ hw
-
 /-- The right side of Pfaff’s transformation, `(1 - z)^(-a) 𝐅(a, b; c; z / (z - 1))`, is analytic
 on the half-plane `re z < 1/2`, which `z ↦ z / (z - 1)` maps into the open unit disc. -/
 theorem analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one (a b c : ℂ) :
@@ -160,6 +125,35 @@ theorem analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one (a b c 
     (analyticAt_const.regularizedGaussHGFun analyticAt_const analyticAt_const
       (analyticAt_id.div (analyticAt_id.sub analyticAt_const) hne)
       (norm_div_sub_one_lt_one_of_re_lt_half hz))
+
+/-- Pfaff’s transformation (DLMF 15.8.1) for the regularized Barnes continuation in the
+left half-plane, away from the upper-parameter Gamma poles. -/
+theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : ℂ}
+    (ha : ∀ k : ℕ, a ≠ -k) (hb : ∀ k : ℕ, b ≠ -k) (hz : z.re < 0) :
+    mellinBarnesRegularizedGaussHGFun a b c z =
+      (1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1)) := by
+  let U : Set ℂ := {w | w.re < 0}
+  have hslit {w : ℂ} (hw : w.re < 0) : -w ∈ slitPlane :=
+    .inl (by simpa only [neg_re, neg_pos] using hw)
+  have hF : AnalyticOnNhd ℂ (mellinBarnesRegularizedGaussHGFun a b c) U :=
+    fun w hw => analyticAt_const.mellinBarnesRegularizedGaussHGFun
+      analyticAt_const analyticAt_const analyticAt_id ha hb (hslit hw)
+  have hG : DifferentiableOn ℂ (fun w : ℂ => (1 - w) ^ (-a) *
+      regularizedGaussHGFun a (c - b) c (w / (w - 1))) U :=
+    ((analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c).mono
+      (show U ⊆ {w | w.re < 1 / 2} from fun w (hw : w.re < 0) => show w.re < 1 / 2 by
+        linarith)).differentiableOn
+  refine hF.differentiableOn.eqOn_of_frequently_ofReal_eq hG
+    (isOpen_lt continuous_re continuous_const) (convex_halfSpace_re_lt 0).isPreconnected
+    (t₀ := (-1 / 2 : ℝ)) (by norm_num [U]) ?_ hz
+  have hI : ∀ᶠ x : ℝ in 𝓝 (-1 / 2), x ∈ Ioo (-1 : ℝ) 0 :=
+    Ioo_mem_nhds (by norm_num) (by norm_num)
+  refine (eventually_nhdsWithin_of_eventually_nhds (hI.mono fun x hx => ?_)).frequently
+  have hx₁ : ‖x‖ < 1 := by rw [Real.norm_eq_abs, abs_of_neg hx.2]; linarith [hx.1]
+  have hw := Real.norm_div_sub_one_lt_one_of_lt_half (by linarith [hx.2] : x < 1 / 2)
+  rw [← regularizedGaussHGFun_eq_mellinBarnesRegularizedGaussHGFun c ha hb
+    (by simpa only [norm_real] using hx₁) (hslit (by rw [ofReal_re]; exact hx.2))]
+  exact regularizedGaussHGFun_pfaff a b c hx₁ hw
 
 /-- Pfaff’s transformation (DLMF 15.8.1) for the regularized Gauss series at a complex argument
 of the open unit disc with `re z < 1/2`, where `z / (z - 1)` lies in the disc as well. -/
