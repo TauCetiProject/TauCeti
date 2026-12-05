@@ -225,6 +225,34 @@ lemma fiberPullbackFstIso_hom_naturality {E' : TopCat.{u}} {p : E ⟶ B} {p' : E
     (sq'.fiberMap_apply_coe b' x)).trans
     (sq.fiberMap_apply_coe (g b') ((p.fiberPullbackFstIso g b').hom x)).symm
 
+/-- The identifications `TopCat.Hom.fiberPullbackFstIso` of the fibres of base changes are natural
+in maps over the base, in the form of restrictions to preimages: on the fibre over `b'`, the map of
+base changes induced by `f` is the restriction of `f` to the fibre over `g b'`. -/
+@[reassoc]
+lemma preimageMap_pullbackMapOfCompEq_comp_fiberPullbackFstIso_hom {E' : TopCat.{u}}
+    {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'} (g : B' ⟶ B) (hf : f ≫ p' = p) (b' : B') :
+    (TopCat.pullbackMapOfCompEq g hf).preimageMap
+        (TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf) {b'} ≫
+        (p'.fiberPullbackFstIso g b').hom =
+      (p.fiberPullbackFstIso g b').hom ≫ f.preimageMap hf {g b'} := by
+  -- Both sides send `x` to `f x.1.1.2`.
+  ext x
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fiberPullbackFstIso_hom_apply_coe,
+    coe_preimageMap_apply, coe_preimageMap_apply, fiberPullbackFstIso_hom_apply_coe]
+  exact congrArg Prod.snd (TopCat.coe_pullbackMapOfCompEq_apply g hf _)
+
+/-- On the fibre over `b'`, the map of base changes induced by a map `f` over the base is the
+restriction of `f` to the fibre over `g b'`, conjugated by the identifications
+`TopCat.Hom.fiberPullbackFstIso`. -/
+lemma preimageMap_pullbackMapOfCompEq {E' : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B}
+    {f : E ⟶ E'} (g : B' ⟶ B) (hf : f ≫ p' = p) (b' : B') :
+    (TopCat.pullbackMapOfCompEq g hf).preimageMap
+        (TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf) {b'} =
+      (p.fiberPullbackFstIso g b').hom ≫ f.preimageMap hf {g b'} ≫
+        (p'.fiberPullbackFstIso g b').inv := by
+  rw [← Category.assoc, Iso.eq_comp_inv,
+    preimageMap_pullbackMapOfCompEq_comp_fiberPullbackFstIso_hom]
+
 end TopCat.Hom
 
 namespace CategoryTheory.CommSq

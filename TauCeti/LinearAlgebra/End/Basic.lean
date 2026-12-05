@@ -40,7 +40,10 @@ power and nilpotence compatibility (`Module.End.restrictScalarsRingHom`).
 
 An endomorphism acting as a scalar `a` from a monoid acting on the module has `k`-th power acting
 as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
-(`Module.End.pow_eq_one_of_apply_eq_smul`).
+(`Module.End.pow_eq_one_of_apply_eq_smul`). Pointwise, if `S x = c • x` then `(S ^ k) x = c ^ k • x`
+(`Module.End.pow_apply_of_eq_smul`). Rescaling an `n`-th root endomorphism `T ^ n = 1` by the
+inverse of an `n`-th root of unity `ζ : Rˣ` gives `(↑ζ⁻¹ • T) ^ n = 1`
+(`Module.End.inv_smul_pow_eq_one`).
 
 Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add_apply`). For a
 `T`-invariant submodule `p`, once a power of `T` maps a vector into `p`, so do all higher powers
@@ -181,6 +184,20 @@ theorem pow_eq_one_of_apply_eq_smul {R M X : Type*} [Semiring R] [AddCommMonoid 
     [Monoid M] [MulAction M X] {a : M} (S : Module.End R X) (hS : ∀ x, S x = a • x) {k : ℕ}
     (hk : a ^ k = 1) : S ^ k = 1 :=
   LinearMap.ext fun x ↦ by rw [pow_apply_eq_pow_smul S hS, hk, one_smul, one_apply_eq_self]
+
+/-- If an endomorphism `S` scales a vector `x` by `c`, then `S ^ k` scales `x` by `c ^ k`. -/
+theorem pow_apply_of_eq_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {S : Module.End R M} {c : R} {x : M} (h : S x = c • x) (k : ℕ) :
+    (S ^ k) x = c ^ k • x := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, mul_apply_eq_comp, h, map_smul, ih, smul_smul, pow_succ']
+
+/-- If `T ^ n = 1` and `ζ : Rˣ` satisfies `ζ ^ n = 1`, then `(↑ζ⁻¹ • T) ^ n = 1`. -/
+theorem inv_smul_pow_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {T : Module.End R M} {n : ℕ} {ζ : Rˣ} (hT : T ^ n = 1) (hζ : ζ ^ n = 1) :
+    ((↑ζ⁻¹ : R) • T) ^ n = 1 := by
+  rw [smul_pow, hT, ← Units.val_pow_eq_pow_val, inv_pow, hζ, inv_one, Units.val_one, one_smul]
 
 /-- Iterates of intertwined endomorphisms are intertwined: if `f ∘ g = g₂ ∘ f`, then
 `(g₂ ^ k) (f m) = f ((g ^ k) m)`. This is the pointwise form of `commute_pow_left_of_commute`. -/

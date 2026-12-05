@@ -85,8 +85,7 @@ theorem exists_isFinite_pullback_twistingSheaf_of_isAmple (L : InvertibleSheaf X
   have : IsAffineHom p := by
     refine isAffineHom_of_forall_exists_isAffineOpen p fun y ↦ ?_
     obtain ⟨x, hx⟩ := Opens.mem_iSup.mp ((Proj.iSup_basicOpen_X_eq_top R T).ge (Opens.mem_top y))
-    refine ⟨_, hx, Proj.isAffineOpen_basicOpen _ _ (MvPolynomial.X_mem_homogeneousSubmodule x)
-      one_pos, ?_⟩
+    refine ⟨_, hx, Proj.isAffineOpen_basicOpen_X R x, ?_⟩
     rw [(L.objTensorPow d).projectiveMap_preimage_basicOpen s c hcover x]
     exact hta x
   have : IsProper (p ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule T R)) := hp ▸ ‹_›

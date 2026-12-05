@@ -1026,6 +1026,13 @@ structure CompactChartAtlas (I : ModelWithCorners 𝕜 E H) (M : Type*) [Topolog
 
 attribute [instance] CompactChartAtlas.fintype
 
+/-- The compact pieces of a compact chart atlas cover the manifold. -/
+theorem CompactChartAtlas.piece_cover (A : CompactChartAtlas I M) (y : M) :
+    ∃ i, ∃ hy : y ∈ (extChartAt I (A.center i)).source,
+      (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
+        (extChartAt I (A.center i)).target) ∈ A.piece i :=
+  (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩
+
 /-- **Existence of compact chart atlases.** A compact manifold modelled on a locally compact space
 has a compact chart atlas. -/
 instance CompactChartAtlas.instNonempty [CompactSpace M] [LocallyCompactSpace H] :

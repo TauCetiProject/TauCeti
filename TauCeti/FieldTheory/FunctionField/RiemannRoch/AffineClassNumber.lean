@@ -80,23 +80,19 @@ variable (R) in
 /-- **The ideal class group of an affine model of an algebraic function field with a finite
 degree-zero divisor class group is finite** — over a finite constant field, where
 `TauCeti.Divisor.finite_ker_degreeClass` supplies `hker`, this is the affine half of Stichtenoth's
-Proposition 5.1.3.  Every ideal class of the model comes from a divisor class whose degree lies in
-`[0, deg P)` for a place `P` at infinity
-(`TauCeti.Divisor.exists_degreeClass_mem_Ico_and_classGroupHom_eq`), and only finitely many
-divisor classes have degree in that range.
+Proposition 5.1.3. The surjection to the ideal class group factors through the quotient by the
+class of any place at infinity; that quotient is finite by
+`TauCeti.Divisor.finite_quotient_zmultiples_divisorClass_ofPoint`.
 
 No separability hypothesis and no chosen rational subfield are needed: `R` is an arbitrary
 Dedekind `k`-subalgebra of `F` with fraction field `F`. -/
 theorem finite_classGroup (hF : IsFunctionField k F) (hker : Finite (degreeClass hF).ker) :
     Finite (ClassGroup R) := by
   obtain ⟨P, hP⟩ := Place.exists_algebraMap_notMem_integers k F R hF
-  have hfin : Finite (Additive (ClassGroup R)) := by
-    refine Set.finite_univ_iff.mp (Set.Finite.subset
-      (Set.Finite.image (classGroupHom R hF)
-        (finite_preimage_degreeClass hF hker (Set.finite_Ico (0 : ℤ) (P.degree : ℤ))))
-      fun x _ ↦ ?_)
-    obtain ⟨c, hc, hcx⟩ := exists_degreeClass_mem_Ico_and_classGroupHom_eq R hF hP x
-    exact ⟨c, hc, hcx⟩
+  have hfin : Finite (Additive (ClassGroup R)) :=
+    finite_of_finite_ker_degreeClass_of_surjective_of_map_divisorClass_ofPoint_eq_zero hF hker
+      (classGroupHom_surjective (R := R) hF)
+      (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP)
   exact Finite.of_equiv _ (Additive.ofMul (α := ClassGroup R)).symm
 
 variable (R) in

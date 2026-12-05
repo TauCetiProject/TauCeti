@@ -424,6 +424,17 @@ theorem brauerCharacter_baseChange [HasEnoughRootsOfUnity k m] (k' : Type*) [Fie
     exact Finset.sum_congr rfl fun i _ ↦ hτ _ (hd i)
   · rw [brauerCharacter_of_not_coprime p τ' _ hg, brauerCharacter_of_not_coprime p τ ρ hg]
 
+/-- **Scalar extension without roots of unity.** Let `k'` be a field extension of `k` and `σ'` a
+representation over `k'` whose characteristic polynomial at `g` is that of `ρ g` mapped to `k'`.
+Then the Brauer character of `k' ⊗[k] V` at `g` is that of `σ'`, for every `τ'`; `k` need not
+contain any root of unity. -/
+theorem brauerCharacter_baseChange_eq_of_charpoly (k' : Type*) [Field k'] [Algebra k k']
+    {W' : Type*} [AddCommGroup W'] [Module k' W'] [FiniteDimensional k' W']
+    (σ' : Representation k' G W') (τ' : rootsOfUnity m k' ≃* rootsOfUnity m L) {g : G}
+    (h : (σ' g).charpoly = (ρ g).charpoly.map (algebraMap k k')) :
+    (ρ.baseChange k').brauerCharacter p τ' g = σ'.brauerCharacter p τ' g := by
+  simp only [brauerCharacter, baseChange_apply, LinearMap.charpoly_baseChange, h]
+
 /-- **Tensor products.** If `k` contains a primitive `m`-th root of unity, then at every element
 whose order divides `m`, the Brauer character of `ρ ⊗ σ` is the product of those of `ρ` and
 `σ`. -/
