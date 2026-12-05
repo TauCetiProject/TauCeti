@@ -150,11 +150,12 @@ this category is not idempotent complete. -/
 example : ¬ IsIdempotentComplete (SingleObj (k × k)) := by
   intro h
   obtain ⟨_, i, e, hie, hei⟩ := h.idempotents_split (SingleObj.star _) ((1, 0) : k × k) (by
-    change ((1, 0) : k × k) * (1, 0) = (1, 0); simp)
-  have hie' : (show k × k from e) * (show k × k from i) = 1 := hie
-  have hei' : (show k × k from i) * (show k × k from e) = (1, 0) := hei
-  rw [mul_comm, hie'] at hei'
-  simpa using congrArg Prod.snd hei'
+    rw [SingleObj.comp_as_mul, Prod.mk_mul_mk, mul_one, mul_zero])
+  rw [SingleObj.comp_as_mul, SingleObj.id_as_one] at hie
+  rw [SingleObj.comp_as_mul] at hei
+  -- The morphisms `i` and `e` are elements of the commutative ring `k × k`, so they commute.
+  have h1 : ((1, 0) : k × k) = 1 := hei.symm.trans ((mul_comm (G := k × k) i e).trans hie)
+  simpa using congrArg Prod.snd h1
 
 /-- The additive hull `Mat_` of the one-object category on `k × k` has finite biproducts, but it
 does not split `(1, 0)`: comparing traces, a splitting through an object with `n` summands would
@@ -164,17 +165,13 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
   let E := Mat_.embedding (SingleObj (k × k))
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split (E.obj (SingleObj.star _))
     (E.map ((1, 0) : k × k)) (by
-      rw [← E.map_comp]
-      congr 1
-      change ((1, 0) : k × k) * (1, 0) = (1, 0)
-      simp)
+      rw [← E.map_comp, SingleObj.comp_as_mul, Prod.mk_mul_mk, mul_one, mul_zero])
   -- The trace of `i ≫ p = 𝟙 Y` is `(n, n)`, and that of `p ≫ i = (1, 0)` is `(1, 0)`.
-  have htr : ∑ a, (show k × k from (i ≫ p) a a) = ∑ b, (show k × k from (p ≫ i) b b) := by
-    simp only [Mat_.comp_apply]
+  -- Morphisms of `SingleObj (k × k)` are elements of `k × k`, composed by reversed multiplication.
+  have htr : ∑ a, (i ≫ p) a a = ∑ b, (p ≫ i) b b := by
+    simp only [Mat_.comp_apply, SingleObj.comp_as_mul]
     rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-    rw [SingleObj.comp_as_mul, SingleObj.comp_as_mul]
-    exact mul_comm (show k × k from p b a) (show k × k from i a b)
+    exact Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
   rw [hip, hpi] at htr
   simp only [Mat_.id_apply_self, SingleObj.id_as_one] at htr
   have h : ∑ _a : Y.ι, (1 : k × k) = (1, 0) := htr.trans (Fintype.sum_unique (ι := PUnit) _)
@@ -188,27 +185,21 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
 with finite biproducts and finite-dimensional Hom spaces over `k`, so it is Krull-Schmidt by the
 recognition theorem. -/
 example : IsKrullSchmidt (Idempotents.Karoubi (Mat_ (SingleObj (k × k)))) := by
+  -- By definition, the morphisms of `SingleObj (k × k)` are the elements of `k × k`.
   have (X Y : SingleObj (k × k)) : Module.Finite k (X ⟶ Y) :=
     inferInstanceAs (Module.Finite k (k × k))
-  have (M N : Mat_ (SingleObj (k × k))) : Module.Finite k (M ⟶ N) :=
-    inferInstanceAs (Module.Finite k (∀ i j, M.X i ⟶ N.X j))
-  have (P Q : Idempotents.Karoubi (Mat_ (SingleObj (k × k)))) : Module.Finite k (P ⟶ Q) :=
-    let φ : (P ⟶ Q) →ₗ[k] (P.X ⟶ Q.X) :=
-      { toFun := Idempotents.Karoubi.Hom.f
-        map_add' := fun _ _ ↦ rfl
-        map_smul' := fun r f ↦ Idempotents.Karoubi.smul_f r f }
-    Module.Finite.of_injective φ fun _ _ ↦ Idempotents.Karoubi.hom_ext _ _
   exact isKrullSchmidt_of_module_finite k
 
 /-- The finitely generated free modules over `k × k` form a category with finite biproducts whose
 Hom modules are finitely generated over the commutative Artinian ring `k × k`. -/
 example (X Y : (isFreeFiniteModule.{u} (k × k)).FullSubcategory) :
     Module.Finite (k × k) (X ⟶ Y) :=
-  let φ : (X ⟶ Y) →ₗ[k × k] (X.obj →ₗ[k × k] Y.obj) :=
-    { toFun f := f.hom.hom
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  Module.Finite.of_injective φ fun f g h ↦ by ext x; exact LinearMap.congr_fun h x
+  Module.Finite.of_injective
+    ((ModuleCat.homLinearEquiv (M := X.obj) (N := Y.obj) (S := k × k)).toLinearMap ∘ₗ
+      (ObjectProperty.ι _).mapLinearMap (k × k))
+    (by
+      rw [LinearMap.coe_comp, Functor.coe_mapLinearMap]
+      exact (LinearEquiv.injective _).comp (ObjectProperty.ι _).map_injective)
 
 /-- **The finitely generated free modules over `k × k` are not idempotent complete.** The
 idempotent `(1, 0)` of `k × k` would split through a free module killed by `(0, 1)`, which is zero
@@ -255,30 +246,17 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasFiniteBiproducts C]
 direct summands. -/
 example : ObjectProperty.IsClosedUnderIsomorphisms (IsZero : ObjectProperty C) ∧
     ObjectProperty.IsClosedUnderFiniteProducts (IsZero : ObjectProperty C) ∧
-    ObjectProperty.IsStableUnderRetracts (IsZero : ObjectProperty C) := by
-  have : ObjectProperty.IsClosedUnderIsomorphisms (IsZero : ObjectProperty C) :=
-    ⟨fun e h ↦ h.of_iso e.symm⟩
-  have : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
-  have : ObjectProperty.ContainsZero (IsZero : ObjectProperty C) :=
-    have ⟨Z, hZ⟩ := HasZeroObject.zero (C := C)
-    ⟨⟨Z, hZ, hZ⟩⟩
-  have : ObjectProperty.IsClosedUnderBinaryProducts (IsZero : ObjectProperty C) :=
-    ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun X Y hX hY ↦
-      (biprod_isZero_iff X Y).2 ⟨hX, hY⟩
-  refine ⟨inferInstance, .mk', ⟨fun {X Y} r hY ↦ (IsZero.iff_id_eq_zero X).2 ?_⟩⟩
-  rw [← r.retract, hY.eq_of_tgt r.i 0, zero_comp]
+    ObjectProperty.IsStableUnderRetracts (IsZero : ObjectProperty C) :=
+  ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The full subcategory `{0}` is Krull-Schmidt, and the empty decomposition is its only one: the
 endomorphism ring of a zero object is not local. -/
-example [ObjectProperty.IsClosedUnderFiniteProducts (IsZero : ObjectProperty C)] :
-    IsKrullSchmidt (ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) ∧
-      ∀ (X : ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) (n : ℕ)
-        (Q : Fin n → ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)),
-        (∀ i, IsLocalRing (End (Q i))) → Nonempty (X ≅ ⨁ Q) → n = 0 := by
+example : IsKrullSchmidt (ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) ∧
+    ∀ (X : ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) (n : ℕ)
+      (Q : Fin n → ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)),
+      (∀ i, IsLocalRing (End (Q i))) → Nonempty (X ≅ ⨁ Q) → n = 0 := by
   have hZ (X : ObjectProperty.FullSubcategory (IsZero : ObjectProperty C)) : IsZero X :=
-    (IsZero.iff_id_eq_zero X).2 <| (ObjectProperty.ι _).map_injective (by
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_zero]
-      exact X.property.eq_of_src _ _)
+    IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) X X.property
   refine ⟨⟨fun X ↦ ⟨0, isEmptyElim, isEmptyElim, ⟨(hZ X).iso (hZ _)⟩⟩⟩,
     fun X n Q hQ _ ↦ Nat.eq_zero_of_not_pos fun h ↦ ?_⟩
   have := (hQ ⟨0, h⟩).toNontrivial

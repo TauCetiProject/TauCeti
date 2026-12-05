@@ -36,6 +36,16 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
+/-- A limit of zero objects is a zero object: both `𝟙 X` and `0` are the lift of the zero cone. -/
+instance isClosedUnderLimitsOfShape_isZero {C : Type*} [Category* C] [HasZeroMorphisms C]
+    (J : Type*) [Category* J] : IsClosedUnderLimitsOfShape (IsZero (C := C)) J where
+  limitsOfShape_le X := fun ⟨h⟩ ↦ (IsZero.iff_id_eq_zero X).2 <|
+    h.isLimit.hom_ext fun j ↦ (h.prop_diag_obj j).eq_of_tgt _ _
+
+/-- Zero objects are closed under finite products. -/
+instance isClosedUnderFiniteProducts_isZero {C : Type*} [Category* C] [HasZeroMorphisms C] :
+    IsClosedUnderFiniteProducts (IsZero (C := C)) := {}
+
 /-- The inverse image of a property closed under finite products, along a functor preserving
 finite products, is closed under finite products. -/
 instance isClosedUnderFiniteProducts_inverseImage {C D : Type*} [Category* C] [Category* D]
