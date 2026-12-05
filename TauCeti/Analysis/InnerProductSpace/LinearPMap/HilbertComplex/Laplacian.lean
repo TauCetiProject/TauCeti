@@ -12,6 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 
+import TauCeti.LinearAlgebra.LinearPMap.Basic
+
 /-!
 # The Laplacian of a Hilbert complex
 
@@ -56,7 +58,8 @@ to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
 ## Main results
 
 * `LinearPMap.hodgeLaplacian`: the Laplacian `d₀†† d₀† + d₁† d₁` on its maximal domain, with
-  `LinearPMap.mem_hodgeLaplacian_domain` and `LinearPMap.hodgeLaplacian_apply`.
+  `LinearPMap.mem_hodgeLaplacian_domain`, `LinearPMap.hodgeLaplacian_apply` and
+  `LinearPMap.mem_graph_hodgeLaplacian_iff`.
 * `LinearPMap.inner_hodgeLaplacian` and `LinearPMap.re_inner_hodgeLaplacian_self`: for closable
   `d₀` and densely defined `d₁`, its quadratic form is `‖d₀† u‖² + ‖d₁ u‖²`.
 * `LinearPMap.ker_hodgeLaplacian`: for closable `d₀` and densely defined `d₁`, its kernel is the
@@ -152,6 +155,18 @@ theorem hodgeLaplacian_apply (u : (hodgeLaplacian d₀ d₁).domain) :
       d₀†.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_adjoint_domain u.property⟩ +
         d₁.adjointComp ⟨u, hodgeLaplacian_domain_le_adjointComp_domain u.property⟩ :=
   add_apply _ _ u
+
+/-- `(x, z)` lies on the graph of the Laplacian exactly when `z = b + w` for `a = d₀† x`,
+`b = d₀†† a`, `v = d₁ x` and `w = d₁† v`. -/
+theorem mem_graph_hodgeLaplacian_iff {x z : F} :
+    (x, z) ∈ (hodgeLaplacian d₀ d₁).graph ↔ ∃ a b v w, (x, a) ∈ d₀†.graph ∧
+      (a, b) ∈ d₀††.graph ∧ (x, v) ∈ d₁.graph ∧ (v, w) ∈ d₁†.graph ∧ b + w = z := by
+  simp only [hodgeLaplacian_def, mem_graph_add_iff, mem_graph_adjointComp_iff]
+  constructor
+  · rintro ⟨b, w, ⟨a, hxa, hab⟩, ⟨v, hxv, hvw⟩, rfl⟩
+    exact ⟨a, b, v, w, hxa, hab, hxv, hvw, rfl⟩
+  · rintro ⟨a, b, v, w, hxa, hab, hxv, hvw, rfl⟩
+    exact ⟨b, w, ⟨a, hxa, hab⟩, ⟨v, hxv, hvw⟩, rfl⟩
 
 /-- **The quadratic form of the Laplacian.** For `u` in the domain of the Laplacian and
 `v ∈ dom d₀† ∩ dom d₁`, `⟪Δ u, v⟫ = ⟪d₀† u, d₀† v⟫ + ⟪d₁ u, d₁ v⟫`. -/

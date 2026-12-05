@@ -89,6 +89,8 @@ inequality of arithmetic and geometric means.
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
 * `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
   exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
+* `Real.sq_le_four_mul_mul_of_forall_le`: minimizing over `r > 0`, a bound `d ≤ a / r + r b`
+  for every `r > 0` gives `d ^ 2 ≤ 4 a b`, as in pointwise interpolation inequalities.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -347,6 +349,25 @@ theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (h
     mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at h
   calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
     _ = (p - 1) * x ^ p + 1 := by field_simp; ring
+
+/-- **Optimizing a scale.** Minimizing `a / r + r b` over `r > 0`: a bound `d ≤ a / r + r b` for
+every `r > 0` gives `d ^ 2 ≤ 4 a b`. -/
+theorem sq_le_four_mul_mul_of_forall_le {a b d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hd0 : 0 ≤ d) (h : ∀ r > 0, d ≤ a / r + r * b) : d ^ 2 ≤ 4 * a * b := by
+  by_contra! hlt
+  have hd : 0 < d := hd0.lt_of_ne fun h0 ↦ by subst h0; nlinarith [mul_nonneg ha hb]
+  rcases hb.eq_or_lt with rfl | hb'
+  · have h1 := h (2 * (a + 1) / d) (by positivity)
+    rw [mul_zero, add_zero, div_div_eq_mul_div] at h1
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  · have h1 := h (d / (2 * b)) (by positivity)
+    have h2 : a / (d / (2 * b)) + d / (2 * b) * b = 2 * a * b / d + d / 2 := by
+      field_simp
+    rw [h2] at h1
+    have h3 : d / 2 ≤ 2 * a * b / d := by linarith
+    rw [le_div_iff₀ hd] at h3
+    nlinarith
 
 /-- **Young's inequality for absorbing a square.** For `-1 ≤ θ < 1`, `x, y ≥ 0`, `ν > 0` and
 `q = 2 / (1 - θ)`, `x y ^ (1 + θ) ≤ ν y ^ 2 + ν ^ (1 - q) x ^ q`. This is Young's inequality with

@@ -406,8 +406,8 @@ theorem continuous_waveDuhamelSolution (f g : Lp F 2 (volume : Measure E)) (hG :
     Continuous (waveDuhamelSolution F f g G) :=
   ((continuous_waveCosPropagator_apply f).add (continuous_waveSinPropagator_apply g)).add
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (a₀ := 0)
-      (f := fun t s ↦ waveSinPropagator F (t - s) (G s)) (continuous_waveSinPropagator_uncurry.comp
-        ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd))) continuous_id)
+      (f := fun t s ↦ waveSinPropagator F (t - s) (G s)) (continuous_waveSinPropagator_sub_prod hG)
+      continuous_id)
 
 variable {φ ψ : Lp F 2 (volume : Measure E)}
 
