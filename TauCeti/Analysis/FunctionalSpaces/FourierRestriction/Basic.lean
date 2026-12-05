@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -42,6 +43,9 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
 * `TauCeti.FourierRestrictionSpace E m h w b`: the space `X^{w,b}_h` of `E`-valued classes.
 * `TauCeti.FourierRestrictionSpace.shearEquiv`: for two dispersion relations `h₁` and `h₂`, the
   isometry `X^{w,b}_{h₂} ≃ₗᵢ X^{w,b}_{h₁}` given by `F ↦ F(τ + h₂(ξ) - h₁(ξ), ξ)`.
+* `TauCeti.FourierRestrictionSpace.conjEquiv`: complex conjugation `F ↦ conj F(-τ, -ξ)`, a
+  conjugate-linear isometry of `X^{w,b}_h` onto `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and
+  `w'(ξ) = w(-ξ)`.
 
 ## Main statements
 
@@ -415,6 +419,58 @@ theorem eLpNorm_fourierRestrictionMeasure_star_comp_neg [InvolutiveNeg Ξ] [Meas
     _ = _ := by
       rw [eLpNorm_star,
         eLpNorm_comp_measurePreserving hF (measurePreserving_fourierRestrictionMeasure_neg hh hw b)]
+
+/-- The reflection `(τ, ξ) ↦ (-τ, -ξ)` also carries the Fourier restriction measure of `h` and `w`
+to that of `ξ ↦ -h(-ξ)` and `ξ ↦ w(-ξ)`, since it is an involution. -/
+private theorem measurePreserving_fourierRestrictionMeasure_neg_symm [InvolutiveNeg Ξ]
+    [MeasurableNeg Ξ] {m : Measure Ξ} [SFinite m] [m.IsNegInvariant] {h w : Ξ → ℝ}
+    (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
+    MeasurePreserving (fun p : ℝ × Ξ => (-p.1, -p.2)) (fourierRestrictionMeasure m h w b)
+      (fourierRestrictionMeasure m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b) := by
+  simpa only [neg_neg] using measurePreserving_fourierRestrictionMeasure_neg
+    (h := fun ξ => -h (-ξ)) (w := fun ξ => w (-ξ)) (by fun_prop) (by fun_prop) b
+
+namespace FourierRestrictionSpace
+
+variable (𝕜 : Type*) {E : Type*} [NormedCommRing 𝕜] [StarRing 𝕜] [NormedAddCommGroup E]
+  [StarAddMonoid E] [NormedStarGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [StarModule 𝕜 E]
+  [InvolutiveNeg Ξ] [MeasurableNeg Ξ] {m : Measure Ξ} [SFinite m] [m.IsNegInvariant]
+  {h w : Ξ → ℝ} {b : ℝ}
+
+/-- **Complex conjugation.** The map `F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))` is a conjugate-linear
+isometry of `X^{w,b}_h` onto `X^{w',b}_{h*}`, where `h*(ξ) = -h(-ξ)` and `w'(ξ) = w(-ξ)`. On the
+space-time side it is complex conjugation of functions. It is precomposition with the reflection
+`(τ, ξ) ↦ (-τ, -ξ)` followed by the pointwise `star`. -/
+def conjEquiv (hh : Measurable h) (hw : Measurable w) :
+    FourierRestrictionSpace E m h w b ≃ₗᵢ⋆[𝕜]
+      FourierRestrictionSpace E m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b :=
+  (Lp.compMeasurePreservingₗᵢEquiv 𝕜 (measurePreserving_fourierRestrictionMeasure_neg hh hw b)
+    (measurePreserving_fourierRestrictionMeasure_neg_symm hh hw b)
+    (.of_forall fun p => by simp)).trans (starₗᵢ 𝕜)
+
+variable {𝕜}
+
+/-- Complex conjugation on `X^{w,b}_h` is `F ↦ ((τ, ξ) ↦ conj F(-τ, -ξ))`. -/
+theorem coeFn_conjEquiv (hh : Measurable h) (hw : Measurable w)
+    (F : FourierRestrictionSpace E m h w b) :
+    conjEquiv 𝕜 hh hw F =ᵐ[fourierRestrictionMeasure m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b]
+      fun p => star (F (-p.1, -p.2)) :=
+  (Lp.coeFn_star _).trans <| .fun_comp (Lp.coeFn_compMeasurePreservingₗᵢEquiv 𝕜
+    (measurePreserving_fourierRestrictionMeasure_neg hh hw b)
+    (measurePreserving_fourierRestrictionMeasure_neg_symm hh hw b)
+    (.of_forall fun p => by simp) F) star
+
+/-- The inverse of complex conjugation is again `G ↦ ((τ, ξ) ↦ conj G(-τ, -ξ))`. -/
+theorem coeFn_conjEquiv_symm (hh : Measurable h) (hw : Measurable w)
+    (G : FourierRestrictionSpace E m (fun ξ => -h (-ξ)) (fun ξ => w (-ξ)) b) :
+    (conjEquiv 𝕜 hh hw).symm G =ᵐ[fourierRestrictionMeasure m h w b]
+      fun p => star (G (-p.1, -p.2)) :=
+  have hg := measurePreserving_fourierRestrictionMeasure_neg_symm hh hw b
+  (Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm 𝕜
+    (measurePreserving_fourierRestrictionMeasure_neg hh hw b) hg (.of_forall fun p => by simp)
+    (star G)).trans (hg.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_star G))
+
+end FourierRestrictionSpace
 
 /-! ### Translation in the time frequency -/
 
