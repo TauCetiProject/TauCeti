@@ -152,12 +152,14 @@ def tensorExtension (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) : Lp X p μ →L[
   open Classical in if h : T.HasTensorExtension X then h.choose else 0
 
 /-- Without a tensor extension, `ContinuousLinearMap.tensorExtension` is zero. -/
+@[simp]
 theorem tensorExtension_zero_of_not_hasTensorExtension {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
     (h : ¬T.HasTensorExtension X) : T.tensorExtension X = 0 := by
   simp [tensorExtension, h]
 
 /-- **The tensor identity.** The extension sends the class of `s ↦ φ(s) x` to the class of
 `t ↦ (T φ)(t) x`. -/
+@[simp]
 theorem HasTensorExtension.tensorExtension_toSpanSingleton_compLp
     {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (h : T.HasTensorExtension X) (φ : Lp 𝕜 p μ) (x : X) :
     T.tensorExtension X ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ) := by
@@ -173,6 +175,7 @@ theorem hasTensorExtension_iff {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} :
   ⟨fun h ↦ h.tensorExtension_toSpanSingleton_compLp, HasTensorExtension.intro _⟩
 
 /-- The extension sends the indicator class `𝟙_A x` to the class of `t ↦ (T 𝟙_A)(t) x`. -/
+@[simp]
 theorem HasTensorExtension.tensorExtension_indicatorConstLp {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
     (h : T.HasTensorExtension X) {A : Set S} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X) :
     T.tensorExtension X (indicatorConstLp p hA hμA x) =
@@ -266,6 +269,7 @@ theorem HasTensorExtension.tensorExtension_mem_linftySigma (hp : p ≠ ∞)
 
 /-- On finite sums of elementary tensors the extension acts termwise: it sends the image of
 `t ∈ Lᵖ(μ) ⊗ X` to the image of `(T ⊗ id) t ∈ L^q(ν) ⊗ X`. -/
+@[simp]
 theorem HasTensorExtension.tensorExtension_tensorToLp {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
     (h : T.HasTensorExtension X) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
     T.tensorExtension X (Lp.tensorToLp 𝕜 X p μ t) =
