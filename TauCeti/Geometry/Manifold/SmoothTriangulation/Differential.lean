@@ -86,9 +86,7 @@ private theorem eventually_nhds_norm_sub_sub_le {b : Realization K}
             D ρ hρ' ((fun a : ρ.val => w.val a) - fun a : ρ.val => b.val a)‖ ≤
           ε * ‖(fun a : ρ.val => w.val a) - fun a : ρ.val => b.val a‖ := by
     set bρ : StandardSimplex ρ.val := ⟨b.val, Realization.mem_convexHull_of_support_subset K b hρ⟩
-    have hind : IsInducing (faceInclusion K ρ) :=
-      ((continuous_faceInclusion K ρ).isClosedEmbedding fun w w' hww' => Subtype.ext <| by
-        simpa only [faceInclusion_val] using congrArg Subtype.val hww').isInducing
+    have hind : IsInducing (faceInclusion K ρ) := (isClosedEmbedding_faceInclusion K ρ).isInducing
     have h := (tendsto_nhdsWithin_iff.2
       ⟨(Finset.continuous_standardSimplex_coordinates ρ.val).tendsto bρ,
         Eventually.of_forall Finset.standardSimplex_coordinates_mem_range_weights⟩).eventually

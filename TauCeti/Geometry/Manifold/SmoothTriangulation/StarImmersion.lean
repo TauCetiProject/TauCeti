@@ -179,8 +179,7 @@ private theorem exists_coord {g : StandardSimplex σ → E}
     intro w hw
     rw [← range_standardSimplex_coe] at hw
     obtain ⟨x, rfl⟩ := hw
-    rw [← Finset.range_standardSimplex_coordinates]
-    exact ⟨x, rfl⟩
+    exact Finset.standardSimplex_coordinates_mem_range_weights x
   refine ⟨F ∘ r, fun w => (F' (r w)).comp r, fun x => hFg x,
     fun w hw => (hFd _ (hmaps hw)).comp w r.hasFDerivWithinAt hmaps, ?_⟩
   exact (hFc.comp r.continuous.continuousOn hmaps).clm_comp continuousOn_const
