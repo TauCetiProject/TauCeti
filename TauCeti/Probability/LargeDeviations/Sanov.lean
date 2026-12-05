@@ -309,25 +309,24 @@ theorem isExponentiallyTight_empiricalLaw_of_isTightMeasureSet (μ : Measure E)
   refine ⟨K, hK, ?_⟩
   -- `exp (-(n + 1) a) = exp (-a / ε n)` at the inverse speed `ε n = (n + 1)⁻¹`.
   have hle (n : ℕ) : empiricalLaw μ n Kᶜ ≤
-      2 * (ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) * 1) := by
+      2 * ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) := by
     have hexp : -(((n : ℝ) + 1) * a) = -a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) := by
       rw [div_coe_inv_natCast_add_one, mul_neg]
-    rw [mul_one, ← hexp]
+    rw [← hexp]
     exact hKn n
   calc limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
         ENNReal.log (empiricalLaw μ n Kᶜ)) atTop
       ≤ limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (2 * (ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) * 1)))
+        ENNReal.log (2 * ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0)))))
           atTop := TauCeti.ENNReal.limsup_coe_mul_log_mono (.of_forall hle)
     _ = limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
-        ENNReal.log (ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) * 1)) atTop :=
+        ENNReal.log (ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))))) atTop :=
         TauCeti.ENNReal.limsup_coe_mul_log_const_mul tendsto_natCast_add_one_inv two_ne_zero
           ENNReal.ofNat_ne_top _
     _ = limsup (fun _ : ℕ ↦ -(a : EReal)) atTop := by
         congr 1
         funext n
-        rw [TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul (by positivity), ENNReal.log_one,
-          mul_zero, add_zero, EReal.coe_neg]
+        rw [TauCeti.ENNReal.coe_mul_log_ofReal_exp_div (by positivity), EReal.coe_neg]
     _ = -(a : EReal) := limsup_const _
 
 end Tight
@@ -481,9 +480,8 @@ theorem limsup_coe_mul_log_empiricalLaw_le_of_isCompact (μ : Measure E) [IsProb
     (fun f ↦ ((Real.log (∫ x, Real.exp (f x) ∂μ) : ℝ) : EReal)) (fun f ↦ ?_) hK).trans ?_
   · -- The scaled logarithmic exponential moments are constant in `n`.
     refine (limsup_congr (.of_forall fun n ↦ ?_)).trans_le (limsup_const _).le
-    rw [lintegral_exp_integral_empiricalLaw, ← mul_one (ENNReal.ofReal _),
-      TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul (by positivity), ENNReal.log_one, mul_zero,
-      add_zero]
+    rw [lintegral_exp_integral_empiricalLaw,
+      TauCeti.ENNReal.coe_mul_log_ofReal_exp_div (by positivity)]
   · rw [EReal.neg_le_neg_iff]
     exact le_iInf₂ fun ν hν ↦ (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hν)).trans
       (coe_klDiv_le_iSup μ ν)
