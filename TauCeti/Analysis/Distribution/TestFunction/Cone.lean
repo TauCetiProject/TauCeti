@@ -661,29 +661,10 @@ theorem cone_eq_cone_of_comp_extDerivCLM_eq_zero
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G}
     (hd : T ∘L extDerivCLM = 0) : cone p T = cone q T := by
   by_cases hc : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
-  · obtain ⟨χ, hχ, -⟩ := exists_eventually_eq_one (n := ⊤) hc.1 hc.2
-    have hχΩ : tsupport χ ∩ (⊤ : Opens E) ⊆ Ω :=
-      inter_subset_left.trans χ.tsupport_subset
-    let S : 𝓓((⊤ : Opens E), E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G :=
-      T ∘L cutoffCLM χ.contDiff hχΩ
-    have hsub : dsupport S ⊆ dsupport T :=
-      (dsupport_comp_cutoffCLM_subset T χ.contDiff hχΩ).trans inter_subset_right
+  · obtain ⟨S, hsub, hres, hclosed⟩ :=
+      exists_comp_monoCLM_eq_of_isCompact_dsupport T hc.1 hc.2
     have hS : IsCompact (dsupport S) := hc.1.of_isClosed_subset isClosed_dsupport hsub
-    have hdS : S ∘L extDerivCLM = 0 := by
-      ext ω
-      calc S (extDerivCLM ω) = T (extDerivCLM (cutoffCLM χ.contDiff hχΩ ω)) := by
-            apply map_eq_map_of_eventuallyEq T
-            filter_upwards [hχ.eventually_nhdsSet] with x hx
-            have heq : (cutoffCLM χ.contDiff hχΩ ω : E → _) =ᶠ[𝓝 x] ω :=
-              hx.mono fun y hy ↦ by simp [hy]
-            simp only [ContinuousLinearMap.coe_coe, cutoffCLM_apply, hx.self_of_nhds, one_smul,
-              extDerivCLM_apply, heq.extDeriv_eq]
-        _ = 0 := DFunLike.congr_fun hd _
-    have hres : S ∘L monoCLM ℝ = T := by
-      ext ω
-      apply map_eq_map_of_eventuallyEq T
-      filter_upwards [hχ] with x hx
-      simp [monoCLM_apply, hx]
+    have hdS := hclosed hd
     have heq : cone p S = cone q S :=
       eq_of_comp_extDerivCLM_eq_of_isCompact_dsupport hdim
         (isCompact_dsupport_cone p S) (subset_univ _) (isCompact_dsupport_cone q S) (subset_univ _)

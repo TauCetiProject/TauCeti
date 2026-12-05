@@ -109,16 +109,6 @@ theorem cone_lipschitzPushforward_coordinateCurrent_spec
     hQT ▸ cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)
   exact heq.symm ▸ ⟨hQR, hQK, hQS, hQT⟩
 
-/-- The cone of a codimension-one Lipschitz-parametrized affine cycle is supported in the
-parametrized simplex, for every vertex. -/
-theorem dsupport_cone_lipschitzPushforward_coordinateCurrent_subset_image
-    (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
-    {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
-    {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
-    (p : D[k + 2]) :
-    dsupport (Distribution.cone p T) ⊆ g '' fullSimplex m :=
-  (cone_lipschitzPushforward_coordinateCurrent_spec c hc hg hT p).2.2.1
-
 /-- For an integer-rectifiable Lipschitz image of a positive-dimensional affine cycle of
 codimension one, the ordinary current cone from every vertex is a compact integral primitive. -/
 theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinateCurrent_iff
