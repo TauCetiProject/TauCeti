@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.Analysis.Normed.Algebra.ScaleRoots
 import TauCeti.Analysis.Normed.Ring.Basic
