@@ -64,7 +64,9 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 ## Main results
 
 * `TauCeti.Place.ord_algebraMap_restrict`: the defining property `ord_{P'} = e · ord_P` on `F`,
-  and `TauCeti.Place.ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq` for the same
+  `TauCeti.Place.ord_smul_of_restrict_eq` for `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`
+  for `c ≠ 0` in `F` and `z ≠ 0` in `F'`, and
+  `TauCeti.Place.ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq` for the order
   scaling at any contracting place without assuming `F' / F` integral.
 * `TauCeti.Place.ramificationIdx_eq_of_ringEquiv`: the ramification index is unchanged when the
   field below is replaced by an isomorphic copy with the same image in `F'`.
@@ -386,6 +388,15 @@ theorem ord_algebraMap_restrict (f : F) :
   simpa only [Valuation.ord_comap, ← valuation_restrict k F P', ord_valuation,
     ramificationIdx_def, mul_comm] using
     (Valuation.ord_normalization_mul_ordIndex (P'.valuation.comap (algebraMap F F')) f).symm
+
+variable {k F} in
+/-- The order of `c • z` at a place `Q'` of `F' / k'` over the place `Q` of `F / k`, for nonzero
+`c ∈ F` and nonzero `z ∈ F'`: `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`. -/
+theorem ord_smul_of_restrict_eq {Q : Place k F} {Q' : Place k' F'}
+    (hQ' : Q'.restrict k F = Q) {c : F} (hc : c ≠ 0) {z : F'} (hz : z ≠ 0) :
+    Q'.ord (c • z) = ramificationIdx F Q' * Q.ord c + Q'.ord z := by
+  rw [Algebra.smul_def, Q'.ord_mul ((map_ne_zero _).mpr hc) hz, ord_algebraMap_restrict k F Q' c,
+    hQ']
 
 variable {k F} in
 omit [Algebra k k'] [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']

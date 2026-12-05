@@ -13,16 +13,16 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 Let `F' / k'` be a field extension lying over `F / k`, with `F'` algebraic over `F`, and let `P'`
 be a place of `F' / k'` lying over `P = P'.restrict k F` of `F / k`.
 
-The main theorem is the bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F' : F]`: residues of elements of `𝒪_{P'}`
-that are independent over `F_P`, multiplied by the powers `t^j` of a prime element for `P'` with
-`0 ≤ j < e`, are independent over `F`, because the orders of the resulting blocks are pairwise
-distinct modulo `e`. In particular, for finite `F' / F` the residue field extension `F'_{P'} / F_P`
-is finite-dimensional, so `1 ≤ f(P' ∣ P)` and both `e(P' ∣ P)` and `f(P' ∣ P)` are bounded by
-`[F' : F]`.
+Residues of elements of `𝒪_{P'}` that are independent over `F_P`, multiplied by the powers `t^j`
+of a prime element for `P'` with `0 ≤ j < e(P' ∣ P)`, are independent over `F`, because the orders
+of the resulting blocks are pairwise distinct modulo `e(P' ∣ P)`. When `F' / F` is **finite**,
+this yields the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F' : F]` and shows that the residue
+field extension `F'_{P'} / F_P` is finite-dimensional — supplying the residue-finiteness hypothesis
+for positivity `1 ≤ f(P' ∣ P)` (`TauCeti.Place.one_le_relativeDegree`) — so both `e(P' ∣ P)` and
+`f(P' ∣ P)` are bounded by `[F' : F]`.
 
-The file also records finite-order expansions modulo `P'.filtration n` for functions regular at
-`P'`, and linear independence over a subfield `F₁` of families of functions with poles at distinct
-places over a single place `P₁` of `F₁`.
+The file also records linear independence over a subfield `F₁` of families of functions of `F`
+with poles at distinct places of `F / k'` over a single place `P₁` of `F₁ / k`.
 
 ## Main results
 
@@ -30,26 +30,18 @@ places over a single place `P₁` of `F₁`.
   statement carrying the fundamental inequality, together with the three ingredients of its
   proof — `TauCeti.Place.ord_sum_eq_zero_of_isUnit`,
   `TauCeti.Place.sum_ne_zero_of_linearIndependent_residue` and
-  `TauCeti.Place.ramificationIdx_dvd_ord_sum_of_linearIndependent_residue` — and the
-  ultrametric estimate `TauCeti.Place.sum_ne_zero_of_ord_eq_mul_add_natCast` with
-  `TauCeti.Place.ord_sum_le_of_ord_eq_mul_add_natCast` that combines them.
-* `TauCeti.Place.exists_sub_sum_mem_filtration`: expansion to finite order. If residues of
-  `u i ∈ 𝒪_{P'}` span `F'_{P'}` over `F_P` and `t` is a prime element for `P'`, every function
-  regular at `P'` agrees to order `n` with a combination of the `u i t ^ m`, `m < n`, whose
-  coefficients are regular at `P`.
-* `TauCeti.Place.ord_smul_of_restrict_eq`: `ord_P (c • z) = e(P ∣ P₁) · ord_{P₁} c + ord_P z`
-  for `c` in the subfield `F₁` and `P` over the place `P₁` of `F₁`.
+  `TauCeti.Place.ramificationIdx_dvd_ord_sum_of_linearIndependent_residue`.
 * `TauCeti.Place.linearIndependent_of_ord_neg_of_restrict_eq`: arbitrary families of functions
-  of `F`, each regular at the other indexed places over `P₁`, are linearly independent over
-  `F₁` if each has a pole at its own place, except that one distinguished nonzero function
-  may have order at most zero at its place.
+  of `F`, each regular at the other indexed places of `F / k'` over a place `P₁` of `F₁ / k`, are
+  linearly independent over `F₁` if each has a pole at its own place, except that one
+  distinguished nonzero function may have order at most zero at its place.
 * `TauCeti.Place.linearIndependent_pow_fin_ramificationIdx`: the first `e(P' ∣ P)` powers of
   a uniformizer at `P'` are linearly independent over `F`.
-* `TauCeti.Place.finiteDimensional_residueField_restrict`: for finite `F' / F`, the relative
-  degree is finite, so it is not the junk value of `Module.finrank`;
-  `TauCeti.Place.one_le_relativeDegree` is the matching lower bound.
-* `TauCeti.Place.ramificationIdx_mul_relativeDegree_le_finrank`: `e(P' ∣ P) · f(P' ∣ P) ≤
-  [F' : F]`, with `TauCeti.Place.ramificationIdx_le_finrank` and
+* `TauCeti.Place.finiteDimensional_residueField_restrict`: for finite `F' / F`, the residue
+  extension `F'_{P'} / F_P` is finite-dimensional, so `TauCeti.Place.relativeDegree` is not the
+  junk value of `Module.finrank` and `TauCeti.Place.one_le_relativeDegree` applies.
+* `TauCeti.Place.ramificationIdx_mul_relativeDegree_le_finrank`: for finite `F' / F`,
+  `e(P' ∣ P) · f(P' ∣ P) ≤ [F' : F]`, with `TauCeti.Place.ramificationIdx_le_finrank` and
   `TauCeti.Place.relativeDegree_le_finrank` its two halves (Stichtenoth, Corollary 3.1.12).
 
 ## References
@@ -75,62 +67,6 @@ variable [IsScalarTower k k' F'] [IsScalarTower k F F']
 section Independence
 
 variable (k F) (P' : Place k' F') [Algebra.IsIntegral F F']
-
-/-- The valuation of a sum whose nonzero terms have pairwise distinct orders is the valuation of a
-term of least order. -/
-private theorem exists_valuation_sum_eq {e : ℕ} (A : Fin e → F')
-    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P'.ord (A j) = (e : ℤ) * m + (j : ℕ))
-    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) :
-    ∃ j₀, A j₀ ≠ 0 ∧ P'.ord (A j₀) ≤ P'.ord (A j₁) ∧
-      P'.valuation (∑ j, A j) = P'.valuation (A j₀) := by
-  classical
-  set J : Finset (Fin e) := {j | A j ≠ 0} with hJdef
-  have hJ : J.Nonempty := ⟨j₁, by simp [hJdef, hj₁]⟩
-  obtain ⟨j₀, hj₀J, hj₀⟩ := J.exists_min_image (fun j ↦ P'.ord (A j)) hJ
-  have hj₀A : A j₀ ≠ 0 := by simpa [hJdef] using hj₀J
-  have hlt : ∀ j ∈ (Finset.univ : Finset (Fin e)) \ {j₀},
-      P'.valuation (A j) < P'.valuation (A j₀) := by
-    intro j hj
-    simp only [Finset.mem_sdiff, Finset.mem_singleton] at hj
-    by_cases hAj : A j = 0
-    · rw [hAj, map_zero]
-      exact pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hj₀A)
-    · obtain ⟨m, hm⟩ := hAord j hAj
-      obtain ⟨m₀, hm₀⟩ := hAord j₀ hj₀A
-      have hne : P'.ord (A j) ≠ P'.ord (A j₀) := by
-        rw [hm, hm₀]
-        intro hcontra
-        apply hj.2
-        apply Fin.ext
-        have hmod := congrArg (· % (e : ℤ)) hcontra
-        simpa only [Int.mul_add_emod_self_left, ← Int.natCast_emod,
-          Nat.mod_eq_of_lt j.isLt, Nat.mod_eq_of_lt j₀.isLt, Int.natCast_inj] using hmod
-      have hge := hj₀ j (by simp [hJdef, hAj])
-      apply (Valuation.ord_lt_ord_iff_valuation_gt P'.valuation
-        (P'.valuation.ne_zero_iff.mpr hj₀A) (P'.valuation.ne_zero_iff.mpr hAj)).mp
-      simpa only [Valuation.ord_def, ord_def] using lt_of_le_of_ne hge hne.symm
-  exact ⟨j₀, hj₀A, hj₀ j₁ (by simp [hJdef, hj₁]),
-    P'.valuation.map_sum_eq_of_lt (Finset.mem_univ j₀) hlt⟩
-
-/-- **A sum whose nonzero terms have pairwise distinct orders is nonzero.** The hypothesis is the
-form in which the distinctness is met in the extension theory: the order of `A j` is congruent to
-`j` modulo `e`, so no two nonzero terms can cancel. -/
-theorem sum_ne_zero_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F')
-    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P'.ord (A j) = (e : ℤ) * m + (j : ℕ))
-    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : ∑ j, A j ≠ 0 := by
-  obtain ⟨j₀, hj₀A, -, hval⟩ := exists_valuation_sum_eq P' A hAord hj₁
-  intro hsum
-  rw [hsum, map_zero] at hval
-  exact (Valuation.ne_zero_iff _).mpr hj₀A hval.symm
-
-/-- **The order of a sum whose nonzero terms have pairwise distinct orders is the least of them**;
-in particular it is at most the order of any nonzero term. -/
-theorem ord_sum_le_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F')
-    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P'.ord (A j) = (e : ℤ) * m + (j : ℕ))
-    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : P'.ord (∑ j, A j) ≤ P'.ord (A j₁) := by
-  obtain ⟨j₀, -, hle, hval⟩ := exists_valuation_sum_eq P' A hAord hj₁
-  calc P'.ord (∑ j, A j) = P'.ord (A j₀) := by simp only [ord_def, hval]
-    _ ≤ P'.ord (A j₁) := hle
 
 /-- A combination of elements of `𝒪_{P'}` with coefficients in `𝒪_P`, one of them a unit, is a
 unit at `P'` as soon as the residues of the elements are independent over the residue field of
@@ -300,76 +236,17 @@ theorem linearIndependent_mul_pow_of_linearIndependent_residue {ι : Type*}
   exact hI.comp f fun p q h ↦ Subtype.ext <|
     congrArg (fun x : I × Fin (ramificationIdx F P') ↦ (x.1.val, x.2)) h
 
-/-- **Expansion to finite order.** If the residues of `u i ∈ 𝒪_{P'}` span the residue field of
-`P'` over that of the place below, and `t` is a uniformizer at `P'`, then every function regular
-at `P'` agrees to order `n` with a combination `∑_{m < n} ∑_i c_{m,i} u_i t ^ m` whose coefficients
-are regular at the place below. -/
-theorem exists_sub_sum_mem_filtration {ι : Type*} [Fintype ι] (u : ι → P'.integers)
-    (hu : Submodule.span (P'.restrict k F).ResidueField
-      (Set.range fun i ↦ IsLocalRing.residue P'.integers (u i)) = ⊤)
-    {t : F'} (ht : P'.ord t = 1) (n : ℕ) {y : F'} (hy : y ∈ P'.integers) :
-    ∃ c : ℕ → ι → (P'.restrict k F).integers,
-      y - ∑ m ∈ Finset.range n, ∑ i, algebraMap F F' (c m i : F) * (u i : F') * t ^ m ∈
-        P'.filtration n := by
-  classical
-  have ht0 : t ≠ 0 := by rintro rfl; simp at ht
-  induction n with
-  | zero => exact ⟨0, by simpa [P'.mem_filtration_zero_iff] using hy⟩
-  | succ n ih =>
-    obtain ⟨c, hc⟩ := ih
-    set z := y - ∑ m ∈ Finset.range n, ∑ i, algebraMap F F' (c m i : F) * (u i : F') * t ^ m
-    have hw : z / t ^ n ∈ P'.integers := by
-      rcases eq_or_ne z 0 with h | h
-      · simp [h]
-      · rw [P'.mem_integers_iff_ord_nonneg, P'.ord_div h (pow_ne_zero _ ht0), P'.ord_pow, ht]
-        have := (P'.mem_filtration_iff_le_ord h).mp hc
-        linarith
-    obtain ⟨r, hr⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp
-      (hu ▸ Submodule.mem_top : IsLocalRing.residue P'.integers ⟨_, hw⟩ ∈ Submodule.span _ _)
-    choose d hd using fun i ↦ IsLocalRing.residue_surjective (r i)
-    -- The residue of `z / t ^ n` is the residue of `∑ d_i u_i`.
-    set W : P'.integers := ∑ i, algebraMap _ P'.integers (d i) * u i with hW
-    have hWres : IsLocalRing.residue P'.integers ⟨_, hw⟩ = IsLocalRing.residue P'.integers W := by
-      rw [← hr, hW, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_mul, Algebra.smul_def, ← hd, IsLocalRing.ResidueField.algebraMap_residue]
-    have hWcoe : (W : F') = ∑ i, algebraMap F F' (d i : F) * (u i : F') := by
-      rw [hW]
-      push_cast
-      simp
-    have h1 : (z / t ^ n - (W : F')) * t ^ n ∈ P'.filtration (1 + n) := by
-      have := P'.mul_mem_filtration ((P'.residue_eq_iff_sub_mem_filtration_one).mp hWres)
-        (P'.mem_filtration_ord (t ^ n))
-      rwa [P'.ord_pow, ht, mul_one] at this
-    refine ⟨Function.update c n d, ?_⟩
-    rw [Finset.sum_range_succ, Function.update_self,
-      Finset.sum_congr rfl fun m hm ↦ by rw [Function.update_of_ne (Finset.mem_range.mp hm).ne]]
-    convert h1 using 2
-    · push_cast
-      ring
-    · rw [sub_mul, div_mul_cancel₀ _ (pow_ne_zero _ ht0), hWcoe, Finset.sum_mul]
-      simp only [z]
-      ring
-
 end Independence
 
 section IndependenceOverPlace
 
-variable {k F₁ F : Type*} [Field k] [Field F₁] [Field F]
-variable [Algebra k F₁] [Algebra k F] [Algebra F₁ F] [IsScalarTower k F₁ F]
-variable [Algebra.IsIntegral F₁ F]
-
-/-- The order of `c • z` at a place `P` of `F` over the place `P₁` of `F₁`, for `c ∈ F₁`:
-`ord_P (c • z) = e(P ∣ P₁) · ord_{P₁} c + ord_P z`. -/
-theorem ord_smul_of_restrict_eq {P₁ : Place k F₁} {P : Place k F}
-    (hP : P.restrict k F₁ = P₁) {c : F₁} (hc : c ≠ 0) {z : F} (hz : z ≠ 0) :
-    P.ord (c • z) = ramificationIdx F₁ P * P₁.ord c + P.ord z := by
-  rw [Algebra.smul_def, P.ord_mul ((map_ne_zero _).mpr hc) hz, ord_algebraMap_restrict k F₁ P c,
-    hP]
+variable {k k' F₁ F : Type*} [Field k] [Field k'] [Field F₁] [Field F]
+variable [Algebra k k'] [Algebra k F₁] [Algebra k' F] [Algebra F₁ F] [Algebra k F]
+variable [IsScalarTower k k' F] [IsScalarTower k F₁ F] [Algebra.IsIntegral F₁ F]
 
 private theorem linearIndependent_of_ord_neg_of_restrict_eq_finite {ι : Type*} [Finite ι]
     {P₁ : Place k F₁}
-    {P : ι → Place k F} (hP : ∀ i, (P i).restrict k F₁ = P₁) {z : ι → F} {i₀ : ι}
+    {P : ι → Place k' F} (hP : ∀ i, (P i).restrict k F₁ = P₁) {z : ι → F} {i₀ : ι}
     (hz₀ : z i₀ ≠ 0) (hord₀ : (P i₀).ord (z i₀) ≤ 0) (hpole : ∀ i, i ≠ i₀ → (P i).ord (z i) < 0)
     (hreg : ∀ i j, i ≠ j → 0 ≤ (P i).ord (z j)) :
     LinearIndependent F₁ z := by
@@ -420,11 +297,11 @@ private theorem linearIndependent_of_ord_neg_of_restrict_eq_finite {ι : Type*} 
   exact hc
 
 /-- **Poles at the places over a place give independence over the subfield.** Let `P i` be places
-of `F` over one place `P₁` of `F₁`, and let `z i ∈ F` be regular at `P j` for `j ≠ i`. If `z i`
-has a pole at `P i` for every `i ≠ i₀`, and `z i₀` is a nonzero function without zero at `P i₀`,
-then the `z i` are linearly independent over `F₁`. The index type may be infinite. -/
+of `F / k'` over one place `P₁` of `F₁ / k`, and let `z i ∈ F` be regular at `P j` for `j ≠ i`. If
+`z i` has a pole at `P i` for every `i ≠ i₀`, and `z i₀` is a nonzero function without zero at
+`P i₀`, then the `z i` are linearly independent over `F₁`. The index type may be infinite. -/
 theorem linearIndependent_of_ord_neg_of_restrict_eq {ι : Type*} {P₁ : Place k F₁}
-    {P : ι → Place k F} (hP : ∀ i, (P i).restrict k F₁ = P₁) {z : ι → F} {i₀ : ι}
+    {P : ι → Place k' F} (hP : ∀ i, (P i).restrict k F₁ = P₁) {z : ι → F} {i₀ : ι}
     (hz₀ : z i₀ ≠ 0) (hord₀ : (P i₀).ord (z i₀) ≤ 0) (hpole : ∀ i, i ≠ i₀ → (P i).ord (z i) < 0)
     (hreg : ∀ i j, i ≠ j → 0 ≤ (P i).ord (z j)) :
     LinearIndependent F₁ z := by
@@ -476,7 +353,8 @@ theorem linearIndependent_pow_fin_ramificationIdx {t : F'} (ht : P'.ord t = 1) :
 
 variable [FiniteDimensional F F']
 
-/-- The ramification index of a place is at most the degree of the field extension. -/
+/-- For a finite field extension `F' / F`, the ramification index of a place is at most the degree
+of the extension. -/
 theorem ramificationIdx_le_finrank : ramificationIdx F P' ≤ Module.finrank F F' := by
   obtain ⟨t, ht⟩ := P'.exists_isUniformizer
   rw [P'.isUniformizer_iff_ord_eq_one] at ht
@@ -505,20 +383,17 @@ private theorem rank_residueField_le :
   rw [Fintype.card_prod, Fintype.card_coe, Fintype.card_fin] at hcard
   exact (Nat.le_div_iff_mul_le (ramificationIdx_pos F P')).mpr hcard
 
-/-- The residue field of a place is finite over the residue field of the place below it. -/
+/-- For a finite field extension `F' / F`, the residue field of a place is finite-dimensional over
+the residue field of the place below it. -/
 instance finiteDimensional_residueField_restrict :
     FiniteDimensional (P'.restrict k F).ResidueField P'.ResidueField :=
   Module.rank_lt_aleph0_iff.mp
     (lt_of_le_of_lt (rank_residueField_le k F P') (Cardinal.natCast_lt_aleph0))
 
-/-- The relative degree is positive because a residue field extension is nontrivial. -/
-theorem one_le_relativeDegree : 1 ≤ relativeDegree k F P' := by
-  rw [relativeDegree_def]
-  exact Module.finrank_pos
-
 /-- **The fundamental inequality at a single place** (Stichtenoth, Theorem 3.1.11 and
-Corollary 3.1.12): the ramification index times the relative degree of a place `P'` of `F' / k'`
-over the place of `F / k` it lies over is at most the degree of the extension. -/
+Corollary 3.1.12): for a finite field extension `F' / F`, the ramification index times the relative
+degree of a place `P'` of `F' / k'` over the place of `F / k` it lies over is at most the degree of
+the extension. -/
 theorem ramificationIdx_mul_relativeDegree_le_finrank :
     ramificationIdx F P' * relativeDegree k F P' ≤ Module.finrank F F' := by
   calc ramificationIdx F P' * relativeDegree k F P'
@@ -529,7 +404,8 @@ theorem ramificationIdx_mul_relativeDegree_le_finrank :
         rw [mul_comm]
         exact Nat.div_mul_le_self _ _
 
-/-- The relative degree of a place is at most the degree of the field extension. -/
+/-- For a finite field extension `F' / F`, the relative degree of a place is at most the degree of
+the extension. -/
 theorem relativeDegree_le_finrank : relativeDegree k F P' ≤ Module.finrank F F' :=
   le_trans (Nat.le_mul_of_pos_left _ (ramificationIdx_pos F P'))
     (ramificationIdx_mul_relativeDegree_le_finrank k F P')

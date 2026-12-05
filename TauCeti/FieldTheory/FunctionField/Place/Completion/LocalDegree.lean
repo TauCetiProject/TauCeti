@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 import Mathlib.FieldTheory.SeparableClosure
+import TauCeti.FieldTheory.FunctionField.Place.Expansion.Extension
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.AdicCompletion.Pi
 
