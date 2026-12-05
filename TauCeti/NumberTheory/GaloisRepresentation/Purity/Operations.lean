@@ -216,27 +216,27 @@ section IsIotaPureOutside
 
 variable {ι : E →+* ℂ} {r : ℝ}
 
-/-- A representation unramified outside `T` whose Frobenius characteristic polynomials divide
-those of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure of weight `r` outside
-`T`. -/
+/-- A representation unramified outside `T` whose Frobenius characteristic polynomials at places
+outside `T` divide those of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure of
+weight `r` outside `T`. -/
 theorem IsIotaPureOutside.of_charpoly_dvd (h : ρ.IsIotaPureOutside ι I F q T r)
-    (hσ : σ.IsUnramifiedOutside I T) (hd : ∀ v, (σ (F v)).charpoly ∣ (ρ (F v)).charpoly) :
-    σ.IsIotaPureOutside ι I F q T r :=
+    (hσ : σ.IsUnramifiedOutside I T)
+    (hd : ∀ v ∉ T, (σ (F v)).charpoly ∣ (ρ (F v)).charpoly) : σ.IsIotaPureOutside ι I F q T r :=
   ⟨hσ, fun v hv z hz ↦ h.norm_eq v hv z <| Multiset.mem_of_le
-    (roots.le_of_dvd ((ρ (F v)).charpoly_monic.map ι).ne_zero <| map_dvd ι (hd v)) hz⟩
+    (roots.le_of_dvd ((ρ (F v)).charpoly_monic.map ι).ne_zero <| map_dvd ι (hd v hv)) hz⟩
 
 /-- A representation mapping injectively into one `ι`-pure of weight `r` outside `T`, such as a
 subrepresentation, is `ι`-pure of weight `r` outside `T`. -/
 theorem IsIotaPureOutside.of_injective (h : ρ.IsIotaPureOutside ι I F q T r)
     (i : IntertwiningMap σ ρ) (hi : Function.Injective i) : σ.IsIotaPureOutside ι I F q T r :=
-  h.of_charpoly_dvd (h.isUnramifiedOutside.of_injective i hi) fun v ↦
+  h.of_charpoly_dvd (h.isUnramifiedOutside.of_injective i hi) fun v _ ↦
     LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ _ hi (i.isIntertwining' (F v))
 
 /-- A representation onto which one `ι`-pure of weight `r` outside `T` maps surjectively, such as
 a quotient, is `ι`-pure of weight `r` outside `T`. -/
 theorem IsIotaPureOutside.of_surjective (h : ρ.IsIotaPureOutside ι I F q T r)
     (π : IntertwiningMap ρ τ) (hπ : Function.Surjective π) : τ.IsIotaPureOutside ι I F q T r :=
-  h.of_charpoly_dvd (h.isUnramifiedOutside.of_surjective π hπ) fun v ↦
+  h.of_charpoly_dvd (h.isUnramifiedOutside.of_surjective π hπ) fun v _ ↦
     LinearMap.charpoly_dvd_of_surjective_of_comp_eq_comp _ _ _ hπ (π.isIntertwining' (F v))
 
 /-- If the Frobenius characteristic polynomials of `ρ` are the products of those of `σ` and `τ`,

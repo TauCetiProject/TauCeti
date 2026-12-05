@@ -192,11 +192,14 @@ theorem charpoly_dvd_of_surjective_of_comp_eq_comp (f : Q →ₗ[R] Q) (g : M �
   let n := Fintype.card (Free.ChooseBasisIndex R Q)
   have h0 : (0 : Q →ₗ[R] Q).charpoly = X ^ n := by simp [n, charpoly]
   have h1 : (1 : Q →ₗ[R] Q).charpoly = (X - 1) ^ n := by simp [n, charpoly, Matrix.charpoly_one]
-  obtain ⟨u, v, huv⟩ :=
-    (show IsCoprime (X : R[X]) (X - 1) from ⟨1, -1, by ring⟩).pow (m := n) (n := n)
-  have := dvd_add (dvd_mul_of_dvd_right (key 0) u) (dvd_mul_of_dvd_right (key 1) v)
-  rwa [h0, h1, show u * (g.charpoly * X ^ n) + v * (g.charpoly * (X - 1) ^ n) =
-    g.charpoly * (u * X ^ n + v * (X - 1) ^ n) by ring, huv, mul_one] at this
+  have hk0 : f.charpoly ∣ g.charpoly * X ^ n := by rw [← h0]; exact key 0
+  have hk1 : f.charpoly ∣ g.charpoly * (X - 1) ^ n := by rw [← h1]; exact key 1
+  have hcop : IsCoprime (X : R[X]) (X - 1) := ⟨1, -1, by ring⟩
+  obtain ⟨u, v, huv⟩ := hcop.pow (m := n) (n := n)
+  calc f.charpoly ∣ u * (g.charpoly * X ^ n) + v * (g.charpoly * (X - 1) ^ n) :=
+        dvd_add (dvd_mul_of_dvd_right hk0 u) (dvd_mul_of_dvd_right hk1 v)
+    _ = g.charpoly * (u * X ^ n + v * (X - 1) ^ n) := by ring
+    _ = g.charpoly := by rw [huv, mul_one]
 
 end LinearMap
 
