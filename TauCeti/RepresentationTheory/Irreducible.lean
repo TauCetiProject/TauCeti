@@ -258,7 +258,7 @@ theorem _root_.AlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top [Nontrivial 
     (φ : G →* A) (hφ : Submodule.span k (Set.range φ) = ⊤) :
     Representation.IsIrreducible ((F : A →* Module.End k V).comp φ) := by
   refine isIrreducible_of_asAlgebraHom_surjective _ ?_
-  rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
+  refine (asAlgebraHom_surjective_iff_span_range_eq_top _).mpr ?_
   -- The restricted action takes the values `F (φ g)`, the image under `F` of the range of `φ`.
   have hrange : Set.range ((F : A →* Module.End k V).comp φ) = F.toLinearMap '' Set.range φ := by
     simp only [MonoidHom.coe_comp, AlgHom.coe_toMonoidHom, Set.range_comp,
@@ -366,8 +366,8 @@ theorem span_range_eq_top_of_algebraMap_intertwiningMap_surjective [FiniteDimens
     {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
     (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
     Submodule.span k (Set.range ρ) = ⊤ := by
-  rw [← toSubmodule_range_asAlgebraHom, Algebra.toSubmodule_eq_top, AlgHom.range_eq_top]
-  exact asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective ρ hρ h
+  exact (asAlgebraHom_surjective_iff_span_range_eq_top ρ).mp
+    (asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective ρ hρ h)
 
 /-- **Burnside density theorem.** The monoid algebra of a finite-dimensional irreducible
 representation over an algebraically closed field exhausts the full endomorphism algebra: by
@@ -385,8 +385,8 @@ finite-dimensional irreducible representation spans all endomorphisms. -/
 theorem span_range_eq_top_of_isIrreducible [IsAlgClosed k] [FiniteDimensional k V]
     {ρ : Representation k G V} (h : ρ.IsIrreducible) :
     Submodule.span k (Set.range ρ) = ⊤ := by
-  rw [← toSubmodule_range_asAlgebraHom, Algebra.toSubmodule_eq_top, AlgHom.range_eq_top]
-  exact asAlgebraHom_surjective_of_isIrreducible ρ h
+  exact (asAlgebraHom_surjective_iff_span_range_eq_top ρ).mp
+    (asAlgebraHom_surjective_of_isIrreducible ρ h)
 
 /-- **Spanning the endomorphisms is invariant under equivalence of representations**: the image
 of `ρ` spans `End V` exactly when the image of an equivalent `σ` spans `End W`, since `σ g` is

@@ -41,6 +41,7 @@ open _root_.Representation
 /-- The `3`-cycle `r = (0 1 2)` of `S₃`. -/
 abbrev r : Equiv.Perm (Fin 3) := c[0, 1, 2]
 
+/-- The `3`-cycle `r` has order `3`. -/
 theorem orderOf_r : orderOf r = 3 :=
   haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   orderOf_eq_prime (by decide) (by decide)
@@ -105,9 +106,10 @@ example : (TauCeti.standardRepresentation k (Fin 3)).brauerCharacter 2 τ 1 = 2 
     brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ (by simp) (by simp)]
   norm_num [MulAction.fixedBy_one_eq_univ, Nat.card_eq_fintype_card]
 
--- The standard representation of `S₃` has Brauer character `-1` at the `3`-cycle `r`, which fixes
--- no element of `Fin 3`.
-example : (TauCeti.standardRepresentation k (Fin 3)).brauerCharacter 2 τ r = -1 := by
+/-- The standard representation of `S₃` has Brauer character `-1` at the `3`-cycle `r`, which
+fixes no element of `Fin 3`. -/
+theorem brauerCharacter_standardRepresentation_r :
+    (TauCeti.standardRepresentation k (Fin 3)).brauerCharacter 2 τ r = -1 := by
   rw [← TauCeti.toRepresentation_augmentationSubrepresentation,
     brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ
       (by rw [orderOf_r]; decide) (by rw [orderOf_r])]

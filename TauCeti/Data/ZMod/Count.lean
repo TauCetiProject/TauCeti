@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.GroupTheory.Index
 public import Mathlib.NumberTheory.Harmonic.Defs
+public import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
@@ -56,6 +57,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
 * `ZMod.sum_Ico_mul`: splitting an integer interval into complete residue blocks.
 * `ZMod.sum_ite_dvd_val`: summing over the representatives that are multiples of `n / m`.
+* `ZMod.prodEquivPi_natCast`, `ZMod.natCast_eq_prodEquivPi_symm_iff`: the Chinese remainder
+  equivalence sends the residue of `n` to its tuple of residues.
 * `ZMod.card_filter_forall_natCast_val`: counting independent conditions on coprime factors.
 * `ZMod.card_filter_range_forall_mem_primeFactors`: counting residue conditions at the primes of
   a squarefree modulus.
@@ -65,6 +68,7 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   none modulo any multiple of `m`.
 * `ZMod.card_filter_not_self_dvd_val`: the residues whose representative the modulus does not
   divide, the base case of such a count.
+* `ZMod.card_filter_dvd_val_and_ne_zero`: the nonzero residues whose representative `k` divides.
 * `ZMod.card_filter_not_isUnit_prime_pow`: modulo a positive prime power `p ^ k`, exactly
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
@@ -214,6 +218,15 @@ theorem card_filter_not_self_dvd_val [NeZero m] : #{z : ZMod m | ¬m ∣ z.val} 
   simp only [← natCast_eq_zero_iff, natCast_zmod_val]
   rw [filter_ne', card_erase_of_mem (mem_univ 0), card_univ, ZMod.card]
 
+/-- **Counting the nonzero residues with representative divisible by `k`.** Modulo `m > 0`, these
+are the residues of the multiples `k, 2k, …` below `m`, so there are `(m - 1) / k` of them. -/
+theorem card_filter_dvd_val_and_ne_zero [NeZero m] (k : ℕ) :
+    #{z : ZMod m | k ∣ z.val ∧ z ≠ 0} = (m - 1) / k := by
+  rw [← Nat.card_multiples', Nat.succ_eq_add_one, Nat.sub_add_cancel NeZero.one_le]
+  refine card_nbij' val (↑) (fun z hz ↦ ?_) (fun i hi ↦ ?_) (fun z _ ↦ natCast_zmod_val z)
+    fun i hi ↦ val_natCast_of_lt ?_ <;>
+    simp_all [val_lt, Nat.mod_eq_of_lt, ← val_eq_zero]
+
 /-- **Counting the nonunits modulo a prime power.** Modulo a positive power `p ^ k` of a prime,
 the nonunits are the residues reducing to zero modulo `p`, so there are `p ^ (k - 1)` of them. -/
 theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 0) :
@@ -230,11 +243,25 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   refine Nat.eq_of_mul_eq_mul_left hp ?_
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
 
+/-- The Chinese remainder equivalence sends the residue of `n` modulo `∏ i, a i` to the tuple of its
+residues modulo the `a i`. -/
+theorem prodEquivPi_natCast {ι : Type*} [Fintype ι] (a : ι → ℕ)
+    (hcop : Pairwise (Nat.Coprime on a)) (n : ℕ) :
+    prodEquivPi a hcop n = fun i => (n : ZMod (a i)) := by
+  rw [map_natCast, Pi.natCast_def]
+
+/-- The residue of `n` modulo `∏ i, a i` is the residue with residue tuple `b` exactly when the
+residue of `n` modulo each `a i` is `b i`. -/
+theorem natCast_eq_prodEquivPi_symm_iff {ι : Type*} [Fintype ι] (a : ι → ℕ)
+    (hcop : Pairwise (Nat.Coprime on a)) (n : ℕ) (b : ∀ i, ZMod (a i)) :
+    (n : ZMod (∏ i, a i)) = (prodEquivPi a hcop).symm b ↔ ∀ i, (n : ZMod (a i)) = b i := by
+  rw [RingEquiv.eq_symm_apply, prodEquivPi_natCast, funext_iff]
+
 /-- **Counting independent conditions on coprime factors.** If the moduli `a i` are pairwise
 coprime, the residues modulo `∏ i, a i` whose reduction modulo each `a i` satisfies `Q i` are
 counted by the product over `i` of the residues modulo `a i` satisfying `Q i`. -/
 theorem card_filter_forall_natCast_val {ι : Type*} [Fintype ι] (a : ι → ℕ)
-    (hcop : Pairwise (Nat.Coprime on a)) [∀ i, NeZero (a i)] [NeZero (∏ i, a i)]
+    (hcop : Pairwise (Nat.Coprime on a)) [∀ i, NeZero (a i)]
     (Q : ∀ i, ZMod (a i) → Prop) [∀ i, DecidablePred (Q i)] :
     #{x : ZMod (∏ i, a i) | ∀ i, Q i (x.val : ZMod (a i))}
       = ∏ i, #{y : ZMod (a i) | Q i y} := by
@@ -262,8 +289,6 @@ theorem card_filter_range_forall_mem_primeFactors {d : ℕ} (hd : Squarefree d)
     rintro m rfl
     have : ∀ i : d.primeFactors, NeZero (i : ℕ) :=
       fun i ↦ ⟨(Nat.prime_of_mem_primeFactors i.property).ne_zero⟩
-    have : NeZero (∏ i : d.primeFactors, (i : ℕ)) :=
-      ⟨prod_ne_zero_iff.2 fun i _ ↦ NeZero.ne (i : ℕ)⟩
     have hcop : Pairwise (Nat.Coprime on fun i : d.primeFactors ↦ (i : ℕ)) := fun i j hij ↦
       (Nat.coprime_primes (Nat.prime_of_mem_primeFactors i.property)
         (Nat.prime_of_mem_primeFactors j.property)).2 fun h ↦ hij (Subtype.ext h)

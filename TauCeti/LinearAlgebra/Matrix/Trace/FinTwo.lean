@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Basic.Sign.Defs
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
@@ -76,6 +77,13 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
 * `Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one`,
   `Matrix.det_one_add_eq_two_add_trace_of_det_eq_one`: `det (1 ∓ A) = 2 ∓ trace A` for a
   determinant-one matrix `A`.
+* `Matrix.det_sq_sub_smul_one_fin_two`:
+  `det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`; hence
+  `Matrix.det_sq_sub_smul_one_fin_two_of_det_eq`: for `det A = q s` this is
+  `s ((q + 1) ^ 2 s - (trace A) ^ 2)`.
+* `Matrix.exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two`:
+  over a field, for `det A = q s` with `q ≠ 0` and `s ≠ 0`, the characteristic polynomial of `A` is
+  `(X - a) (X - q a)` for some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square.
 * `Matrix.mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two`: `Y₀₁ Y₁₀ = -Y₀₀²` for a `2 × 2`
   matrix of trace zero and determinant zero.
 * `Matrix.eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two`: such a matrix that is
@@ -243,6 +251,21 @@ theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
     Nat.cast_ofNat]
   ring
 
+/-- For a `2 × 2` matrix `A` and a scalar `s`,
+`det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`. -/
+theorem det_sq_sub_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R) (s : R) :
+    (A ^ 2 - s • 1).det = (A.det + s) ^ 2 - s * A.trace ^ 2 := by
+  rw [sq_eq_trace_smul_sub_det_smul_one_fin_two, sub_sub, ← add_smul,
+    TauCeti.Matrix.det_smul_sub_smul_one_fin_two]
+  ring
+
+/-- For a `2 × 2` matrix `A` of determinant `q s`,
+`det (A ^ 2 - s • 1) = s ((q + 1) ^ 2 s - (trace A) ^ 2)`. -/
+theorem det_sq_sub_smul_one_fin_two_of_det_eq (A : Matrix (Fin 2) (Fin 2) R) {q s : R}
+    (h : A.det = q * s) : (A ^ 2 - s • 1).det = s * ((q + 1) ^ 2 * s - A.trace ^ 2) := by
+  rw [det_sq_sub_smul_one_fin_two, h]
+  ring
+
 /-- The off-diagonal entries of a `2 × 2` matrix of trace zero and determinant zero satisfy
 `Y₀₁ Y₁₀ = -Y₀₀²`. -/
 theorem mul_eq_neg_sq_of_trace_eq_zero_of_det_eq_zero_fin_two {Y : Matrix (Fin 2) (Fin 2) R}
@@ -271,6 +294,8 @@ end CommRing
 
 section Field
 
+open Polynomial
+
 variable {K : Type*} [Field K]
 
 /-- A `2 × 2` matrix with nonzero trace whose square is scalar is itself scalar: if
@@ -286,6 +311,17 @@ theorem mem_range_scalar_of_sq_mem_range_scalar_of_trace_ne_zero_fin_two
   refine ⟨A.trace⁻¹ * (c + A.det), ?_⟩
   rw [scalar_apply, ← smul_one_eq_diagonal, mul_smul, ← hA', smul_smul, inv_mul_cancel₀ htr,
     one_smul]
+
+/-- **Eigenvalues of ratio `q` through `A ^ 2 - s`.** A `2 × 2` matrix `A` over a field with
+`det A = q s`, where `q ≠ 0` and `s ≠ 0`, has characteristic polynomial `(X - a) (X - q a)` for
+some `a` exactly when `A ^ 2 - s • 1` is singular and `s` is a square. Over an algebraically closed
+field the square condition always holds, and it follows from the first one unless `q = -1`. -/
+theorem exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_det_sq_sub_smul_one_eq_zero_fin_two
+    (A : Matrix (Fin 2) (Fin 2) K) {q s : K} (hq : q ≠ 0) (hs : s ≠ 0) (hA : A.det = q * s) :
+    (∃ a, A.charpoly = (X - C a) * (X - C (q * a))) ↔
+      (A ^ 2 - s • 1).det = 0 ∧ IsSquare s := by
+  rw [exists_charpoly_eq_X_sub_C_mul_X_sub_C_mul_iff_fin_two A hq hA,
+    det_sq_sub_smul_one_fin_two_of_det_eq A hA, mul_eq_zero, or_iff_right hs, sub_eq_zero, eq_comm]
 
 variable [CharP K 2]
 

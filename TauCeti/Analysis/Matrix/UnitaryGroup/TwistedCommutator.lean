@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.UnitEigenvector
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 

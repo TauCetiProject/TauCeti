@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
-public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
 public import TauCeti.GroupTheory.Coxeter.Hecke.Reverse
 
 /-!
@@ -266,6 +266,15 @@ theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n
   (algEquivHeckeAlgebra R q n).injective <| by
     rw [algEquivHeckeAlgebra_reverse, algEquivHeckeAlgebra_Tw, algEquivHeckeAlgebra_Tw,
       CoxeterMatrix.HeckeAlgebra.reverse_Tw]
+
+/-- Reversal inverts the group element indexing each PBW coordinate. -/
+@[simp↓]
+theorem _root_.CoxeterSystem.basisTw_repr_reverse_typeA {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (x : TypeAHeckeAlgebra R q n) (w : W) :
+    (basisTw q cs).repr (reverse q x) w = (basisTw q cs).repr x w⁻¹ := by
+  rw [basisTw_repr cs (reverse q x), basisTw_repr cs x, algEquivHeckeAlgebra_reverse]
+  exact cs.basisTw_repr_reverse (algEquivHeckeAlgebra R q n x) w
 
 /-- The reversal is an involution. -/
 @[simp]

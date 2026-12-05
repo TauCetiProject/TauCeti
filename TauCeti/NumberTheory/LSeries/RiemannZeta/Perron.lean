@@ -255,11 +255,6 @@ theorem intervalIntegral_riemannZetaPerronIntegrand_eq_uShaped_add_two_pi_mul_su
       (analyticAt_riemannZetaPerronIntegrand_off_poles x
         ⟨⟨Ioo_subset_Icc_self hz.1.1, Ioo_subset_Icc_self hz.1.2⟩, hz.2⟩).differentiableAt
         |>.differentiableWithinAt)
-    (fun z _ ↦ by
-      simp only [funext (riemannZetaPerronIntegrand_def x)]
-      exact ((meromorphic_riemannZeta z).logDeriv.neg).mul
-        ((analyticAt_id.const_cpow (.inl (ofReal_ne_zero.mpr hx))).meromorphicAt.div
-          analyticAt_id.meromorphicAt))
   rw [sum_residue_perronPoles hx, perronLeft_def] at hA
   exact hA
 

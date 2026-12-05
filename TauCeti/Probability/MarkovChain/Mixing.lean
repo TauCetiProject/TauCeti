@@ -42,6 +42,9 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   all initial probability laws.
 * `Kernel.tvToStationary_antitone` and `Kernel.tvBetweenStarts_antitone`: for a Markov kernel
   on a finite space with measurable singletons, both distances are nonincreasing.
+* `Kernel.dobrushinCoeff_comp_le`: the coefficient of a composition is at most the product of
+  the coefficients when the first kernel is Markov and the second is finite, on a finite state
+  space with measurable singletons.
 * `Kernel.tvBetweenStarts_add_le`: the bound `D(s + t) ≤ D(s) D(t)`.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
 * `Kernel.mixingTime_le_iff`: for a Markov kernel on a finite space with measurable
@@ -110,6 +113,11 @@ is zero. -/
   have h (z : α × α) : tvDist ((κ ^ t) z.1) ((κ ^ t) z.2) = 0 := by
     rw [Subsingleton.elim z.2 z.1, tvDist_self]
   simp [tvBetweenStarts_def, h]
+
+/-- The real conditional supremum of half the pairwise `tvDist` distances between
+one-step row laws. See Mitra, Romeo, and Sangiovanni-Vincentelli,
+*Convergence and finite-time behavior of simulated annealing*, Definition 4.2. -/
+noncomputable abbrev dobrushinCoeff (κ : Kernel α α) : ℝ := κ.tvBetweenStarts 1
 
 variable {κ : Kernel α α} {π : Measure α} {s t : ℕ}
 
@@ -362,18 +370,30 @@ theorem tvToStationary_le_tvBetweenStarts [IsFiniteKernel κ] [IsProbabilityMeas
   simpa only [Measure.dirac_bind (κ ^ t).measurable, hπ.pow_comp] using
     κ.tvDist_pow_comp_div_two_le_tvBetweenStarts (t := t) (Measure.dirac x) π
 
+/-- The Dobrushin coefficient of a composition is at most the product of the coefficients
+when the first kernel is Markov and the second is finite, on a finite state space with
+measurable singletons. -/
+theorem dobrushinCoeff_comp_le (κ η : Kernel α α) [IsMarkovKernel κ] [IsFiniteKernel η] :
+    (η ∘ₖ κ).dobrushinCoeff ≤ κ.dobrushinCoeff * η.dobrushinCoeff := by
+  have hκ : 0 ≤ κ.dobrushinCoeff := tvBetweenStarts_nonneg
+  have hη : 0 ≤ η.dobrushinCoeff := tvBetweenStarts_nonneg
+  rw [dobrushinCoeff, tvBetweenStarts_def, pow_one]
+  refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) (mul_nonneg hκ hη)
+  have hcontract :
+      tvDist (η ∘ₘ κ x) (η ∘ₘ κ y) / 2 ≤ tvDist (κ x) (κ y) / 2 * η.dobrushinCoeff := by
+    simpa only [pow_one] using η.tvDist_pow_comp_le_mul_tvBetweenStarts (t := 1) (κ x) (κ y)
+  have hrows : tvDist (κ x) (κ y) / 2 ≤ κ.dobrushinCoeff := by
+    simpa only [pow_one] using κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := 1) x y
+  rw [comp_apply, comp_apply]
+  exact hcontract.trans (mul_le_mul_of_nonneg_right hrows hη)
+
 variable {κ} [IsMarkovKernel κ]
 
 /-- The worst-case distance between starts is submultiplicative in time. -/
 theorem tvBetweenStarts_add_le :
     κ.tvBetweenStarts (s + t) ≤ κ.tvBetweenStarts s * κ.tvBetweenStarts t := by
-  rw [tvBetweenStarts_def]
-  refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) (mul_nonneg tvBetweenStarts_nonneg tvBetweenStarts_nonneg)
-  rw [Nat.add_comm, Kernel.pow_add, Kernel.comp_apply, Kernel.comp_apply]
-  exact (κ.tvDist_pow_comp_le_mul_tvBetweenStarts (t := t)
-    ((κ ^ s) x) ((κ ^ s) y)).trans
-    (mul_le_mul_of_nonneg_right (κ.tvDist_pow_apply_div_two_le_tvBetweenStarts x y)
-      tvBetweenStarts_nonneg)
+  simpa only [dobrushinCoeff, tvBetweenStarts_def, pow_one, Nat.add_comm s t, Kernel.pow_add]
+    using (κ ^ s).dobrushinCoeff_comp_le (κ ^ t)
 
 /-- For an invariant probability measure, the worst-case distance after `s + t` steps is at
 most the distance to stationarity at time `s` times the distance between starts at time `t`. -/

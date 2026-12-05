@@ -13,6 +13,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.GroupTheory.NoncommPiCoprod
 import Mathlib.Algebra.Group.Equiv.Basic
+import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
@@ -43,9 +44,12 @@ is supported on the translate of the support by `-d` (`support_shift`), so the f
 backward quotients are supported on the support and its translate by `-d`, respectively `d`
 (`support_fwdQuot_subset`, `support_bwdQuot_subset`). The centered quotient is supported on
 the union of the two translates (`support_ctrQuot_subset`), so the same enlarged box bounds
-its support (`abs_le_of_mem_support_ctrQuot`). A lattice matrix field `a` acts pointwise on states
-(`fieldMulVec a v`), and the matrix Leibniz rule `D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds
-(`fwdQuot_fieldMulVec`), where `D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
+its support (`abs_le_of_mem_support_ctrQuot`). Iterating, `D₊^α v` vanishes outside the box
+`|jᵢ| ≤ J + |α|` (`abs_le_of_mem_support_fwdQuotPow`). The box `|jᵢ| ≤ J` is the finite set
+`latticeBox n J` of `(2J + 1)ⁿ` lattice indices (`mem_latticeBox`, `card_latticeBox`). A lattice
+matrix field `a` acts pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
+`D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
+`D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
 
 This develops the lattice pairing and summation by parts from Kim Morrison's
 [earlier formalization](https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/8009).
@@ -510,6 +514,28 @@ theorem abs_le_of_mem_support_fwdQuot {J : ℤ} {v : State n N}
   · exact abs_le_of_mem_support_shift hv d j hj i
   · exact (hv j hj i).trans (le_add_of_nonneg_right (abs_nonneg _))
 
+/-- If `v` vanishes outside the box `|jᵢ| ≤ J`, then `D₊^α v` vanishes outside the box
+`|jᵢ| ≤ J + |α|`. -/
+theorem abs_le_of_mem_support_fwdQuotPow {J : ℤ} {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (h : ℝ) (α : Fin n → ℕ) :
+    ∀ j ∈ (fwdQuotPow h α v).support, ∀ i, |j i| ≤ J + ∑ l, (α l : ℤ) := by
+  classical
+  induction α using multiIndex_induction_add_single with
+  | zero => simpa using hv
+  | add_single α i ih =>
+    intro j hj l
+    rw [fwdQuotPow_add_single] at hj
+    have h1 := abs_le_of_mem_support_fwdQuot ih h (Pi.single i 1) j hj l
+    have h2 : |(Pi.single i 1 : Fin n → ℤ) l| ≤ 1 := by
+      by_cases hl : l = i
+      · subst hl; simp
+      · simp [hl]
+    simp only [Pi.add_apply, Nat.cast_add, Finset.sum_add_distrib]
+    have h3 : ∑ x, ((Pi.single i 1 : Fin n → ℕ) x : ℤ) = 1 := by
+      rw [Finset.sum_eq_single i (fun b _ hb ↦ by simp [hb]) (by simp)]
+      simp
+    omega
+
 /-- The forward difference quotient of `v` in direction `d` is supported on the support of `v`
 together with its translate by `-d`. -/
 theorem support_fwdQuot_subset (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
@@ -559,6 +585,21 @@ theorem abs_le_of_mem_support_ctrQuot {J : ℤ} {v : State n N}
   rcases Finset.mem_union.1 hj_shift with hj | hj
   · exact abs_le_of_mem_support_shift hv d j hj i
   · simpa only [Pi.neg_apply, abs_neg] using abs_le_of_mem_support_shift hv (-d) j hj i
+
+/-- The lattice box `|jᵢ| ≤ J` in `ℤⁿ`. -/
+def latticeBox (n : ℕ) (J : ℤ) : Finset (Fin n → ℤ) :=
+  Fintype.piFinset fun _ ↦ Finset.Icc (-J) J
+
+/-- A lattice index lies in the box `|jᵢ| ≤ J` exactly when each of its coordinates does. -/
+@[simp] theorem mem_latticeBox {J : ℤ} {j : Fin n → ℤ} : j ∈ latticeBox n J ↔ ∀ i, |j i| ≤ J := by
+  simp [latticeBox, abs_le]
+
+/-- The lattice box `|jᵢ| ≤ J` has `(2J + 1)ⁿ` points (none when `J < 0`). -/
+theorem card_latticeBox (n : ℕ) (J : ℤ) : (latticeBox n J).card = (2 * J + 1).toNat ^ n := by
+  simp only [latticeBox, Fintype.card_piFinset, Int.card_Icc, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
+  congr 2
+  ring
 
 /-! ### The matrix Leibniz rule -/
 
