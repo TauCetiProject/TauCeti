@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 public import TauCeti.RepresentationTheory.Induction.Eigenvector
 
-import TauCeti.Data.Fintype.Sort
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Parabolic eigenvectors from Hall-algebra determinant-character products
@@ -97,8 +97,10 @@ theorem exists_monotone_parabolic_eigenvector_section {n H V : Type*} [Fintype n
         ∀ (h : H) (hh : φ h ∈ blockTriangularGroup k b),
           ρ h y = (BlockTriangularGroup.detProdChar b (fun a ↦ (χ a).toUnitHom) ⟨φ h, hh⟩ : ℂ) •
             y := by
-  obtain ⟨b, hb, hcard⟩ := Fintype.exists_monotone_card_fiber hm
-  exact ⟨b, hb, hcard, exists_parabolic_eigenvector_section φ hs ρ hx b χ
-    (by simpa only [hcard] using hne)⟩
+  obtain ⟨b, hb, hcard⟩ := (TauCeti.existsUnique_monotone_card_fiber hm).exists
+  have hcard' : ∀ a : ι, Fintype.card {i : n // b i = a} = m a := fun a ↦ by
+    simpa only [Fintype.card_subtype] using hcard a
+  exact ⟨b, hb, hcard', exists_parabolic_eigenvector_section φ hs ρ hx b χ
+    (by simpa only [hcard'] using hne)⟩
 
 end TauCeti.HallAlgebra
