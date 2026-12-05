@@ -93,29 +93,11 @@ theorem deriv_regularizedHGFun_singleton (a b : ℂ) :
 theorem regularizedHGFun_add_one_singleton_sub (a b z : ℂ) :
     regularizedHGFun {a + 1} {b} z - regularizedHGFun {a} {b} z =
       z * regularizedHGFun {a + 1} {b + 1} z := by
-  have hsub := (hasSum_regularizedHGFun (a := {a + 1}) (b := {b}) (by simp) z).sub
-    (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z)
-  have hshift := (hasSum_nat_add_iff' 1).mpr hsub
-  simp only [Finset.range_one, Finset.sum_singleton, regularizedHGFunCoeff_singleton_zero, pow_zero,
-    mul_one, sub_self, sub_zero] at hshift
-  refine hshift.unique (((hasSum_regularizedHGFun (a := {a + 1}) (b := {b + 1})
-    (by simp) z).mul_left z).congr_fun fun n => ?_)
-  rw [regularizedHGFunCoeff_singleton, regularizedHGFunCoeff_singleton,
-    regularizedHGFunCoeff_singleton]
-  have hp : (ascPochhammer ℂ (n + 1)).eval (a + 1) - (ascPochhammer ℂ (n + 1)).eval a =
-      (n + 1) * (ascPochhammer ℂ n).eval (a + 1) := by
-    have h := congr_arg (eval a) (ascPochhammer_succ_comp_X_add_one ℂ n)
-    simp only [nsmul_eq_mul, eval_add, eval_mul, eval_natCast, eval_one, eval_comp, eval_X,
-      Nat.cast_add, Nat.cast_one] at h
-    linear_combination h
-  have hn : (n : ℂ) + 1 ≠ 0 := mod_cast n.succ_ne_zero
-  have hb : b + ((n + 1 : ℕ) : ℂ) = b + 1 + n := by push_cast; ring
-  rw [hb, Nat.factorial_succ, pow_succ']
-  push_cast
-  simp only [div_eq_mul_inv, mul_inv]
-  linear_combination (((n : ℂ) + 1)⁻¹ * (n ! : ℂ)⁻¹ * (Gamma (b + 1 + n))⁻¹ * z * z ^ n) * hp +
-    (ascPochhammer ℂ n).eval (a + 1) * (n ! : ℂ)⁻¹ * (Gamma (b + 1 + n))⁻¹ * z * z ^ n *
-      mul_inv_cancel₀ hn
+  have h := (hasSum_regularizedHGFun (by simp) z).unique <|
+    hasSum_regularizedHGFunCoeff_shift_top (a₀ := a) (b₀ := b) (a := 0) (b := 0)
+      (hasSum_regularizedHGFun (by simp) z) (hasSum_regularizedHGFun (by simp) z)
+  simp only [Multiset.map_zero, Multiset.prod_zero, mul_one] at h
+  linear_combination -h
 
 /-- Shifting the lower parameter in `𝐌(1, b, z) = ∑ zⁿ / Γ(b + n)` splits off the constant term:
 `𝐌(1, b, z) = (Γ b)⁻¹ + z 𝐌(1, b + 1, z)`, for all `b, z : ℂ`. -/
