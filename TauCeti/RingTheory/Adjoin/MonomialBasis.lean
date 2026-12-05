@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.PowerBasis
 import Mathlib.RingTheory.AlgebraTower
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Pi
 
 /-!
@@ -58,6 +59,14 @@ theorem monomialSpan_le_iff (x : ι → A) (n : ℕ) (V : Submodule K A) :
     monomialSpan K x n ≤ V ↔ ∀ e : ι → ℕ, (∑ i, e i) ≤ n → (∏ i, x i ^ e i) ∈ V := by
   rw [monomialSpan_def, span_le, Set.image_subset_iff]
   rfl
+
+/-- An element lies in a monomial span exactly when it is a finitely supported linear
+combination of monomials whose total exponents are at most the bound. -/
+theorem mem_monomialSpan_iff {x : ι → A} {n : ℕ} {a : A} :
+    a ∈ monomialSpan K x n ↔ ∃ c : (ι → ℕ) →₀ K,
+      (∀ e ∈ c.support, ∑ i, e i ≤ n) ∧ (c.sum fun e r ↦ r • ∏ i, x i ^ e i) = a := by
+  rw [monomialSpan_def, Finsupp.mem_span_image_iff_linearCombination]
+  simp [Finsupp.mem_supported, Finsupp.linearCombination_apply, Set.subset_def]
 
 /-- A monomial lies in the space at any bound above its total exponent. -/
 theorem prod_pow_mem_monomialSpan (x : ι → A) {e : ι → ℕ} {n : ℕ}
@@ -115,15 +124,9 @@ theorem adjoin_le_monomialSpan_of_eq_succ (x : ι → A) {n : ℕ}
     (Algebra.adjoin K (Set.range x)).toSubmodule ≤ monomialSpan K x n := by
   have hmul (j : ι) {a : A} (ha : a ∈ monomialSpan K x n) :
       x j * a ∈ monomialSpan K x n := h ▸ mul_mem_monomialSpan_succ x j ha
-  have hstable {a : A} (ha : a ∈ Algebra.adjoin K (Set.range x)) :
-      ∀ b ∈ monomialSpan K x n, a * b ∈ monomialSpan K x n := by
-    induction ha using Algebra.adjoin_induction with
-    | mem a ha => obtain ⟨j, rfl⟩ := ha; exact fun b hb ↦ hmul j hb
-    | algebraMap c => intro b hb; simpa [Algebra.smul_def] using smul_mem _ c hb
-    | add a b _ _ iha ihb => intro c hc; simpa [add_mul] using add_mem (iha c hc) (ihb c hc)
-    | mul a b _ _ iha ihb => intro c hc; simpa [mul_assoc] using iha _ (ihb c hc)
   intro a ha
-  simpa using hstable ha 1 (one_mem_monomialSpan x n)
+  simpa using smul_mem_of_mem_adjoin (monomialSpan K x n) (s := Set.range x)
+    (fun _ ⟨j, hj⟩ _ hb ↦ hj ▸ hmul j hb) ha (one_mem_monomialSpan x n)
 
 end Semiring
 
