@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Stabilizer
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.ClosedRange
-import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Cut
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Kernel
@@ -53,7 +52,10 @@ pregluing (`TauCeti.Floer.exists_forall_ge_finrank_add_finrank_le_finrank_ker_en
 index of an operator whose stabilization by a finite-dimensional space `Λ` is onto is
 `dim ker - dim Λ` (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`), so
 
-`ind D' = dim E' - dim S₁ - dim S₂ = (dim E₁ - dim S₁) + (dim E₂ - dim S₂) = ind D + ind D_N`.
+`ind D' = dim E' - dim S₁ - dim S₂ = (dim E₁ - dim S₁) + (dim E₂ - dim S₂) = ind D + ind D_N`,
+
+an index count shared with the strip
+(`ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod`).
 
 This is the analogue, for a cylinder glued into an end of the pair of pants, of the additivity of
 the index under gluing two operators over the strip,
@@ -136,8 +138,6 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (q : Punc
   obtain ⟨S₁, S₂, -, -, hS₁, hS₂, T, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂, hglue⟩ :=
     exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm q hM hN hMG
       hNG hD hDN
-  have := hD.finite_ker
-  have := hDN.finite_ker
   have := (hD.coprod_of_finiteDimensional S₁.subtypeL).finite_ker
   have := (hDN.coprod_of_finiteDimensional S₂.subtypeL).finite_ker
   -- The stabilized glued operator is onto, and its kernel has the dimension of those of the
@@ -159,17 +159,10 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (q : Punc
   obtain ⟨Q, hQ, -⟩ := hR₁ R hR.1 M' hM' hMB (hcore' (min_le_left _ _)) (hend' (min_le_left _ _))
   obtain ⟨hfin, hle⟩ := hR₂ R hR.2.1 M' hM' (hcore' hle₂) (hend' hle₂)
   have hge := hR₃ R hR.2.2 M' hM' hMB (hcore' hle₃) (hend' hle₃) hfin
-  have hsurj := (ContinuousLinearMap.rightInverse_of_comp hQ).surjective
-  have hF := ContinuousLinearMap.IsFredholm.of_surjective_coprod _ _ hsurj hfin
-  have := hF.finite_ker
-  refine ⟨hF, ?_⟩
-  rw [ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ hsurj,
-    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
-      (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective,
-    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
-      (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective, le_antisymm hle hge,
-    Module.finrank_prod]
-  push_cast
-  ring
+  exact ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod hD hDN
+    (ContinuousLinearMap.rightInverse_of_comp hQ).surjective
+    (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective
+    (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective hfin
+    (le_antisymm hle hge)
 
 end TauCeti.Floer

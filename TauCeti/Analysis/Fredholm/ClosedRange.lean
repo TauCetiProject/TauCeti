@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Analysis.LocallyConvex.HahnBanach
 public import TauCeti.Analysis.Fredholm.Basic
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.Parametric
 
 /-!
@@ -40,6 +41,9 @@ check.
 * `TauCeti.isFredholm_iff_finite_ker_coker`: over Banach spaces over an
   `IsRCLikeNormedField`, the Fredholm predicate is equivalent to finite dimensionality of the
   kernel and cokernel.
+* `ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod`: if surjective
+  stabilizations of Fredholm operators `D₁` and `D₂` and of `D` by the product of their parameter
+  spaces have kernels with matching dimensions, then `D` is Fredholm of index `ind D₁ + ind D₂`.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*, Appendix
 A.1, where a Fredholm operator has finite-dimensional kernel and cokernel; the closed-range
@@ -149,5 +153,36 @@ theorem _root_.ContinuousLinearMap.IsFredholm.of_surjective_coprod {S : Type*}
   · exact ContinuousLinearMap.finiteDimensional_ker_of_finiteDimensional_ker_coprod T B
   · exact Module.Finite.of_surjective _
       ((ContinuousLinearMap.parameterToCoker_surjective_iff_coprod_surjective T B).2 h)
+
+/-- **Index additivity from surjective stabilizations.** Let `D₁` and `D₂` be Fredholm, made onto
+by adjoining finite-dimensional parameter spaces `Λ₁` and `Λ₂` through `ι₁` and `ι₂`, and let
+`D` be made onto by adjoining `Λ₁ × Λ₂` through `ι`. If the kernel of `D.coprod ι` is finite
+dimensional, of dimension the sum of those of `D₁.coprod ι₁` and `D₂.coprod ι₂`, then `D` is
+Fredholm and `ind D = ind D₁ + ind D₂`. This is the index count closing linear gluing arguments,
+where the kernel dimension of the glued stabilized operator is compared with those of the pieces
+by cutting and pregluing. -/
+theorem _root_.ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod
+    {E₁ F₁ E₂ F₂ Λ₁ Λ₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedAddCommGroup Λ₁] [NormedSpace 𝕜 Λ₁]
+    [NormedAddCommGroup Λ₂] [NormedSpace 𝕜 Λ₂] [FiniteDimensional 𝕜 Λ₁] [FiniteDimensional 𝕜 Λ₂]
+    {D : E →L[𝕜] F} {ι : Λ₁ × Λ₂ →L[𝕜] F} {D₁ : E₁ →L[𝕜] F₁} {ι₁ : Λ₁ →L[𝕜] F₁}
+    {D₂ : E₂ →L[𝕜] F₂} {ι₂ : Λ₂ →L[𝕜] F₂} (hD₁ : D₁.IsFredholm) (hD₂ : D₂.IsFredholm)
+    (h : Function.Surjective (D.coprod ι)) (h₁ : Function.Surjective (D₁.coprod ι₁))
+    (h₂ : Function.Surjective (D₂.coprod ι₂)) (hker : FiniteDimensional 𝕜 (D.coprod ι).ker)
+    (hrank : finrank 𝕜 (D.coprod ι).ker =
+      finrank 𝕜 (D₁.coprod ι₁).ker + finrank 𝕜 (D₂.coprod ι₂).ker) :
+    D.IsFredholm ∧ D.index = D₁.index + D₂.index := by
+  have := hD₁.finite_ker
+  have := hD₂.finite_ker
+  have hF := ContinuousLinearMap.IsFredholm.of_surjective_coprod D ι h hker
+  have := hF.finite_ker
+  refine ⟨hF, ?_⟩
+  rw [ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ h,
+    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ h₁,
+    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ h₂, hrank,
+    finrank_prod]
+  push_cast
+  ring
 
 end TauCeti
