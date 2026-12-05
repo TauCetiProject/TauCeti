@@ -55,10 +55,10 @@ antiderivatives of the differences `ρ_k(s - ·) - ρ_k(s' - ·)` of normalized 
 (`ContDiff.exists_contDiff_deriv_eq_of_integral_eq_zero`). On a line where all of them satisfy
 the identity, the continuous function `w = u(·, y) - ∫_{aᵢ}^· g(·, y)` has
 `∫ (ρ_k(s - ·) - ρ_k(s' - ·)) w = 0`, and letting `k → ∞`
-(`ContDiffBump.convolution_tendsto_right`) gives `w(s) = w(s')`, so `w` is constant on
-`[aᵢ, bᵢ]`. The primitive is absolutely continuous, which gives `ACL`, and differentiable almost
-everywhere with derivative `g(·, y)` by Lebesgue's differentiation theorem, which identifies `g`
-with `∂ᵢu` after a second application of Fubini's theorem.
+(`ContDiffBump.tendsto_integral_shrinking_normed_sub_smul`) gives `w(s) = w(s')`, so `w` is
+constant on `[aᵢ, bᵢ]`. The primitive is absolutely continuous, which gives `ACL`, and
+differentiable almost everywhere with derivative `g(·, y)` by Lebesgue's differentiation theorem,
+which identifies `g` with `∂ᵢu` after a second application of Fubini's theorem.
 
 ## References
 
@@ -71,8 +71,8 @@ with `∂ᵢu` after a second application of Fubini's theorem.
 public section
 
 open MeasureTheory Set Filter TopologicalSpace
-open scoped ENNReal Topology ContDiff Convolution
-open ContDiffBump (shrinking tendsto_rOut_shrinking)
+open scoped ENNReal Topology ContDiff
+open ContDiffBump (shrinking tendsto_rOut_shrinking tendsto_integral_shrinking_normed_sub_smul)
 
 noncomputable section
 
@@ -81,6 +81,20 @@ namespace TauCeti
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-! ### Averages against bumps on the line -/
+
+/-- A function supported in `(α, β)` has compact support. -/
+private theorem hasCompactSupport_of_tsupport_subset_Ioo {ψ : ℝ → ℝ} {α β : ℝ}
+    (h : tsupport ψ ⊆ Ioo α β) : HasCompactSupport ψ :=
+  isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (h.trans Ioo_subset_Icc_self)
+
+/-- The shifted normalized bump `t ↦ ρ_k(c - t)` is continuous with compact support. -/
+private theorem continuous_hasCompactSupport_shrinking_normed_sub (k : ℕ) (c : ℝ) :
+    Continuous (fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t)) ∧
+      HasCompactSupport fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
+  ⟨(shrinking (c := (0 : ℝ)) one_pos k).continuous_normed.comp
+      (continuous_const.sub continuous_id),
+    (shrinking (c := (0 : ℝ)) one_pos k).hasCompactSupport_normed.comp_homeomorph
+      (Homeomorph.subLeft c)⟩
 
 /-- The difference `t ↦ ρ_k(s - t) - ρ_k(s' - t)` of the normalized bumps
 `ρ_k = ContDiffBump.shrinking one_pos k` of radius `1 / (k + 1)` centred at `s` and `s'`: a smooth
@@ -97,7 +111,8 @@ private theorem contDiff_bumpDiff (k : ℕ) (s s' : ℝ) : ContDiff ℝ ∞ (bum
 private theorem integral_bumpDiff (k : ℕ) (s s' : ℝ) : ∫ t, bumpDiff k s s' t = 0 := by
   have hi (c : ℝ) :
       Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
-    (shrinking (c := (0 : ℝ)) one_pos k).integrable_normed.comp_sub_left c
+    (continuous_hasCompactSupport_shrinking_normed_sub k c).1.integrable_of_hasCompactSupport
+      (continuous_hasCompactSupport_shrinking_normed_sub k c).2
   simp only [bumpDiff]
   rw [integral_sub (hi s) (hi s'), integral_sub_left_eq_self, integral_sub_left_eq_self, sub_self]
 
@@ -132,18 +147,6 @@ private theorem eventually_tsupport_bumpDiff_subset {α β s s' : ℝ} (hs : s �
     (union_subset ((Metric.closedBall_subset_closedBall (min_le_left _ _)).trans hεs)
       ((Metric.closedBall_subset_closedBall (min_le_right _ _)).trans hεs'))
 
-/-- Averages against the bumps `ρ_k` centred at `c` recover the value at `c` of a locally
-integrable function continuous at `c`. -/
-private theorem tendsto_integral_shrinking_smul [CompleteSpace F] {w : ℝ → F}
-    (hw : LocallyIntegrable w) {c : ℝ} (hc : ContinuousAt w c) :
-    Tendsto (fun k ↦ ∫ t, (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t)
-      atTop (𝓝 (w c)) := by
-  have := ContDiffBump.convolution_tendsto_right (μ := volume) (g := fun _ ↦ w)
-    (k := fun _ ↦ c) (φ := shrinking one_pos) (tendsto_rOut_shrinking one_pos)
-    (Eventually.of_forall fun _ ↦ hw.aestronglyMeasurable) (hc.tendsto.comp tendsto_snd)
-    tendsto_const_nhds
-  simpa [convolution_eq_swap] using this
-
 /-- A function continuous on `[α, β]` whose integrals against the bump differences centred at
 rational points of `(α, β)` eventually vanish is constant on `[α, β]`. -/
 private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {α β : ℝ}
@@ -153,15 +156,13 @@ private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {�
     ∀ t ∈ Icc α β, w t = w α := by
   -- `w` takes the same value at any two rational points of `(α, β)`.
   have hrat (s s' : ℚ) (hs : (s : ℝ) ∈ Ioo α β) (hs' : (s' : ℝ) ∈ Ioo α β) : w s = w s' := by
-    have hc (r : ℚ) (hr : (r : ℝ) ∈ Ioo α β) := tendsto_integral_shrinking_smul hwi
-      ((hw.mono Ioo_subset_Icc_self).continuousAt (Ioo_mem_nhds hr.1 hr.2))
+    have hc (r : ℚ) (hr : (r : ℝ) ∈ Ioo α β) := tendsto_integral_shrinking_normed_sub_smul one_pos
+      hwi ((hw.mono Ioo_subset_Icc_self).continuousAt (Ioo_mem_nhds hr.1 hr.2))
     have hint (c : ℝ) (k : ℕ) :
         Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t :=
       hwi.integrable_smul_left_of_hasCompactSupport
-        ((shrinking (c := (0 : ℝ)) one_pos k).continuous_normed.comp
-          (continuous_const.sub continuous_id))
-        ((shrinking (c := (0 : ℝ)) one_pos k).hasCompactSupport_normed.comp_homeomorph
-          ((Homeomorph.subLeft c)))
+        (continuous_hasCompactSupport_shrinking_normed_sub k c).1
+        (continuous_hasCompactSupport_shrinking_normed_sub k c).2
     rw [← sub_eq_zero]
     refine tendsto_nhds_unique ((hc s hs).sub (hc s' hs')) (tendsto_const_nhds.congr' ?_)
     filter_upwards [h s s' hs hs'] with k hk
@@ -197,8 +198,7 @@ private theorem eq_add_intervalIntegral_of_forall_bumpDiff [CompleteSpace F] {α
   have hW := eq_of_forall_integral_bumpDiff_smul_eq_zero (w := fun t ↦ v t - ∫ r in α..t, G r) hαβ
     (hv.sub hP.continuousOn) (hvi.locallyIntegrable.sub hP.locallyIntegrable) fun s s' hs hs' ↦ by
       filter_upwards [h s s' hs hs'] with k ⟨ψ, hψ, hψs, hψd, hid⟩
-      have hψc : HasCompactSupport ψ :=
-        isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (hψs.trans Ioo_subset_Icc_self)
+      have hψc := hasCompactSupport_of_tsupport_subset_Ioo hψs
       have hd : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
       have hPid := (hasWeakLineDerivOn_iff hPw.locallyIntegrableOn
         hPw.locallyIntegrableOn_deriv).1 hPw ψ hψ hψc hψs
@@ -226,101 +226,7 @@ local notation "face" => Icc (fun k ↦ a (Fin.succAbove i k)) (fun k ↦ b (Fin
 local notation "openFace" =>
   Set.pi univ fun k ↦ Ioo (a (Fin.succAbove i k)) (b (Fin.succAbove i k))
 
-/-! ### Fubini's theorem on a box -/
-
-/-- The coordinates `((x_j)_{j ≠ i}, xᵢ)` of a point of a box carry the restricted volume to the
-product of the restricted volumes of the face and of the side `[aᵢ, bᵢ]`. -/
-private theorem map_restrict_coordinateBox :
-    (volume.restrict (coordinateBox a b)).map
-        ((euclideanSpaceEquivProd i).trans MeasurableEquiv.prodComm) =
-      (volume.restrict face).prod (volume.restrict (Icc (a i) (b i))) := by
-  set e := (euclideanSpaceEquivProd i).trans MeasurableEquiv.prodComm
-  have hmp : MeasurePreserving e volume (volume.prod volume) :=
-    (Measure.measurePreserving_swap).comp (measurePreserving_euclideanSpaceEquivProd i)
-  have hpre : e ⁻¹' (face ×ˢ Icc (a i) (b i)) = coordinateBox a b := by
-    ext x
-    simp [e, MeasurableEquiv.prodComm, mem_coordinateBox, Fin.forall_iff_succAbove i, and_comm,
-      Pi.le_def, forall_and, Fin.removeNth]
-  rw [Measure.prod_restrict, ← hmp.map_eq,
-    Measure.restrict_map e.measurable (measurableSet_Icc.prod measurableSet_Icc), hpre]
-
-/-- An almost-everywhere statement on a box holds, over almost every point of the face, at almost
-every point of the segment through it. -/
-private theorem ae_ae_of_ae_restrict_coordinateBox {P : EuclideanSpace ℝ (Fin (m + 1)) → Prop}
-    (h : ∀ᵐ x ∂volume.restrict (coordinateBox a b), P x) :
-    ∀ᵐ y ∂volume.restrict face, ∀ᵐ t ∂volume.restrict (Icc (a i) (b i)),
-      P ((euclideanSpaceEquivProd i).symm (t, y)) := by
-  set e := (euclideanSpaceEquivProd i).trans MeasurableEquiv.prodComm
-  have hsymm (q : (Fin m → ℝ) × ℝ) : e.symm q = (euclideanSpaceEquivProd i).symm (q.2, q.1) := rfl
-  have : ∀ᵐ q ∂(volume.restrict (coordinateBox a b)).map e, P (e.symm q) :=
-    e.measurableEmbedding.ae_map_iff.2 (by simpa using h)
-  rw [map_restrict_coordinateBox] at this
-  simpa only [hsymm] using Measure.ae_ae_of_ae_prod this
-
-/-- A measurable property holding, over almost every point of the face, at almost every point of
-the segment through it, holds almost everywhere on the box. -/
-private theorem ae_restrict_coordinateBox_of_ae_ae {P : EuclideanSpace ℝ (Fin (m + 1)) → Prop}
-    (hP : MeasurableSet {x | P x})
-    (h : ∀ᵐ y ∂volume.restrict face, ∀ᵐ t ∂volume.restrict (Icc (a i) (b i)),
-      P ((euclideanSpaceEquivProd i).symm (t, y))) :
-    ∀ᵐ x ∂volume.restrict (coordinateBox a b), P x := by
-  set e := (euclideanSpaceEquivProd i).trans MeasurableEquiv.prodComm
-  have hsymm (q : (Fin m → ℝ) × ℝ) : e.symm q = (euclideanSpaceEquivProd i).symm (q.2, q.1) := rfl
-  have : ∀ᵐ q ∂(volume.restrict (coordinateBox a b)).map e, P (e.symm q) := by
-    rw [map_restrict_coordinateBox,
-      Measure.ae_prod_iff_ae_ae (p := fun q ↦ P (e.symm q)) (hP.preimage e.symm.measurable)]
-    simpa only [hsymm] using h
-  simpa using e.measurableEmbedding.ae_map_iff.1 this
-
 /-! ### The weak identity along coordinate lines -/
-
-/-- The coordinates `(x_j)_{j ≠ i}` of a point of `ℝⁿ⁺¹` depend smoothly on it. -/
-private theorem contDiff_removeNth_ofLp (i : Fin (m + 1)) :
-    ContDiff ℝ ∞ fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦ i.removeNth (WithLp.ofLp x) :=
-  contDiff_pi.2 fun k ↦ by
-    simpa [Fin.removeNth] using (EuclideanSpace.proj (𝕜 := ℝ) (i.succAbove k)).contDiff
-
-omit [NormedSpace ℝ F] in
-/-- A function integrable on `ℝⁿ⁺¹` is integrable in the coordinates `(t, y)`. -/
-private theorem integrable_comp_euclideanSpaceEquivProd_symm
-    {w : EuclideanSpace ℝ (Fin (m + 1)) → F} (hw : Integrable w) :
-    Integrable (fun p : ℝ × (Fin m → ℝ) ↦ w ((euclideanSpaceEquivProd i).symm p))
-      (volume.prod volume) := by
-  rw [← Measure.volume_eq_prod]
-  exact ((measurePreserving_euclideanSpaceEquivProd i).symm.integrable_comp_emb
-    (euclideanSpaceEquivProd i).symm.measurableEmbedding).2 hw
-
-omit [NormedSpace ℝ F] in
-/-- Over a point `y` of the face, the cut-off of `f` to the box, read along the line through `y`,
-is the cut-off of the line function to the side `[aᵢ, bᵢ]`. -/
-private theorem indicator_coordinateBox_symm_apply {y : Fin m → ℝ} (hy : y ∈ face)
-    (f : EuclideanSpace ℝ (Fin (m + 1)) → F) (t : ℝ) :
-    (coordinateBox a b).indicator f ((euclideanSpaceEquivProd i).symm (t, y)) =
-      (Icc (a i) (b i)).indicator (fun t ↦ f ((euclideanSpaceEquivProd i).symm (t, y))) t := by
-  by_cases ht : t ∈ Icc (a i) (b i)
-  · rw [indicator_of_mem ht, indicator_of_mem]
-    rw [euclideanSpaceEquivProd_symm_apply, toLp_insertNth_mem_coordinateBox_iff]
-    exact ⟨ht, hy⟩
-  · rw [indicator_of_notMem ht, indicator_of_notMem]
-    rw [euclideanSpaceEquivProd_symm_apply, toLp_insertNth_mem_coordinateBox_iff]
-    exact fun h ↦ ht h.1
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] in
-/-- The line function through the point with `i`-th coordinate `t₀` and other coordinates `y`. -/
-private theorem lineFunction_toLp_insertNth (f : EuclideanSpace ℝ (Fin (m + 1)) → F)
-    (y : Fin m → ℝ) (t₀ : ℝ) :
-    lineFunction f (WithLp.toLp 2 (i.insertNth t₀ y)) i =
-      fun t ↦ f ((euclideanSpaceEquivProd i).symm (t, y)) := by
-  funext t
-  rw [lineFunction_apply, euclideanSpaceEquivProd_symm_apply,
-    EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i t₀ t y]
-
-/-- Moving along `eᵢ` from the point `(t, y)` by `s` gives the point `(t + s, y)`. -/
-private theorem euclideanSpaceEquivProd_symm_add_smul_single (y : Fin m → ℝ) (t s : ℝ) :
-    (euclideanSpaceEquivProd i).symm (t, y) + s • EuclideanSpace.single i 1 =
-      (euclideanSpaceEquivProd i).symm (t + s, y) := by
-  rw [euclideanSpaceEquivProd_symm_eq_add_smul_single,
-    euclideanSpaceEquivProd_symm_eq_add_smul_single, add_assoc, add_smul]
 
 /-- The partial derivative in the direction `eᵢ` of `x ↦ φ((x_j)_{j ≠ i}) ψ(xᵢ)`. -/
 private theorem lineDeriv_mul_removeNth {φ : (Fin m → ℝ) → ℝ} {ψ : ℝ → ℝ}
@@ -359,7 +265,7 @@ private theorem HasWeakLineDerivOn.integral_mul_smul_indicator_eq_neg
   have hCQ : C ⊆ Q := fun x hx ↦ mem_coordinateBox.2 ((Fin.forall_iff_succAbove i).2
     ⟨Ioo_subset_Icc_self (hψs hx.2), fun k ↦ Ioo_subset_Icc_self (hφs hx.1 k (mem_univ k))⟩)
   have hC : IsClosed C :=
-    ((isClosed_tsupport φ).preimage (contDiff_removeNth_ofLp i).continuous).inter
+    ((isClosed_tsupport φ).preimage (contDiff_removeNth_ofLp i (k := 0)).continuous).inter
       ((isClosed_tsupport ψ).preimage (EuclideanSpace.proj (𝕜 := ℝ) i).continuous)
   have hΦC : tsupport Φ ⊆ C := closure_minimal (fun x hx ↦ ⟨subset_tsupport _
     (left_ne_zero_of_mul hx), subset_tsupport _ (right_ne_zero_of_mul hx)⟩) hC
@@ -413,8 +319,7 @@ private theorem HasWeakLineDerivOn.ae_integral_deriv_smul_add_integral_smul_eq_z
   have hgQ : Integrable (Q.indicator g) := (integrable_indicator_iff
     (measurableSet_coordinateBox a b)).2
     (hg.locallyIntegrableOn_deriv.integrableOn_compact_subset hQ hQc)
-  have hψc : HasCompactSupport ψ :=
-    isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (hψs.trans Ioo_subset_Icc_self)
+  have hψc := hasCompactSupport_of_tsupport_subset_Ioo hψs
   have hψ' : Continuous (deriv ψ) := hψ.continuous_deriv (by simp)
   have hproj : Continuous fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦ x i :=
     (EuclideanSpace.proj (𝕜 := ℝ) i).continuous
@@ -426,8 +331,8 @@ private theorem HasWeakLineDerivOn.ae_integral_deriv_smul_add_integral_smul_eq_z
   have hw₂ : Integrable fun x ↦ ψ (x i) • Q.indicator g x :=
     hgQ.bdd_smul C₂ (hψ.continuous.comp hproj).aestronglyMeasurable (ae_of_all _ fun _ ↦ hC₂ _)
   have he (p : ℝ × (Fin m → ℝ)) : (euclideanSpaceEquivProd i).symm p i = p.1 := by simp
-  have h₁ := integrable_comp_euclideanSpaceEquivProd_symm (i := i) hw₁
-  have h₂ := integrable_comp_euclideanSpaceEquivProd_symm (i := i) hw₂
+  have h₁ := integrable_comp_euclideanSpaceEquivProd_symm i hw₁
+  have h₂ := integrable_comp_euclideanSpaceEquivProd_symm i hw₂
   simp only [he] at h₁ h₂
   refine (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo
     ).ae_eq_zero_of_integral_contDiff_smul_eq_zero
@@ -440,7 +345,7 @@ private theorem HasWeakLineDerivOn.ae_integral_deriv_smul_add_integral_smul_eq_z
         ∫ x, φ (i.removeNth (WithLp.ofLp x)) • w x := by
     have hint : Integrable fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦
         φ (i.removeNth (WithLp.ofLp x)) • w x := hw.bdd_smul Cφ
-      (hφ.continuous.comp (contDiff_removeNth_ofLp i).continuous).aestronglyMeasurable
+      (hφ.continuous.comp (contDiff_removeNth_ofLp i (k := 0)).continuous).aestronglyMeasurable
       (ae_of_all _ fun _ ↦ hCφ _)
     rw [integral_eq_integral_euclideanSpaceEquivProd_symm i hint]
     simp [← integral_smul]
@@ -475,7 +380,7 @@ private theorem HasWeakLineDerivOn.ae_face_eq_add_intervalIntegral
       Integrable (fun t ↦ Q.indicator g ((euclideanSpaceEquivProd i).symm (t, y))) ∧
         ∀ p, (∫ t, deriv (ψ p) t • Q.indicator u ((euclideanSpaceEquivProd i).symm (t, y))) +
           ∫ t, ψ p t • Q.indicator g ((euclideanSpaceEquivProd i).symm (t, y)) = 0 := by
-    filter_upwards [(integrable_comp_euclideanSpaceEquivProd_symm (i := i)
+    filter_upwards [(integrable_comp_euclideanSpaceEquivProd_symm i
         ((integrable_indicator_iff (measurableSet_coordinateBox a b)).2
           (hg.locallyIntegrableOn_deriv.integrableOn_compact_subset hQ
             (isCompact_coordinateBox a b)))).prod_left_ae,
@@ -499,7 +404,7 @@ private theorem HasWeakLineDerivOn.ae_face_eq_add_intervalIntegral
     hu.comp hline.continuousOn fun t ht ↦ by
       rw [euclideanSpaceEquivProd_symm_apply, toLp_insertNth_mem_coordinateBox_iff]
       exact ⟨ht, hyface⟩
-  simp only [hQdef, indicator_coordinateBox_symm_apply hyface] at hgy hyp
+  simp only [hQdef, indicator_coordinateBox_euclideanSpaceEquivProd_symm hyface] at hgy hyp
   have hint := (integrable_indicator_iff measurableSet_Icc).1 hgy
   refine ⟨hint, fun t ht ↦ ?_⟩
   have key := eq_add_intervalIntegral_of_forall_bumpDiff hab
@@ -619,8 +524,8 @@ private theorem HasWeakLineDerivOn.ae_eq_lineDeriv_coordinateBox
   have hmk : ∀ᵐ x ∂volume.restrict (coordinateBox a b), hgm.mk g x = hLm.mk L x := by
     refine ae_restrict_coordinateBox_of_ae_ae (i := i)
       (hgm.stronglyMeasurable_mk.measurableSet_eq_fun hLm.stronglyMeasurable_mk) ?_
-    filter_upwards [ae_ae_of_ae_restrict_coordinateBox (i := i) hgm.ae_eq_mk,
-      ae_ae_of_ae_restrict_coordinateBox (i := i) hLm.ae_eq_mk, hderiv] with y h₁ h₂ h₃
+    filter_upwards [ae_ae_of_ae_restrict_coordinateBox i hgm.ae_eq_mk,
+      ae_ae_of_ae_restrict_coordinateBox i hLm.ae_eq_mk, hderiv] with y h₁ h₂ h₃
     filter_upwards [h₁, h₂, h₃] with t ht₁ ht₂ ht₃
     rw [← ht₁, ← ht₂, ht₃]
   filter_upwards [hgm.ae_eq_mk, hLm.ae_eq_mk, hmk] with x h₁ h₂ h₃
