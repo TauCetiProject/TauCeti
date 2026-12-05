@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Statistics.Learning.Privacy.Basic
 public import TauCeti.Probability.Distributions.Laplace.Basic
--- Proof-only: product densities under `Measure.pi`.
+-- Proof-only: zero-or-probability products and product densities under `Measure.pi`.
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
@@ -72,17 +73,8 @@ theorem laplaceMechanism_def (f : α → ι → ℝ) (b : ℝ) (D : α) :
 /-- The Laplace mechanism releases either zero measures or probability measures. -/
 instance isZeroOrProbabilityMeasure_laplaceMechanism (f : α → ι → ℝ) (b : ℝ) (D : α) :
     IsZeroOrProbabilityMeasure (laplaceMechanism f b D) := by
-  classical
   rw [laplaceMechanism_def]
-  constructor
-  rw [Measure.pi_univ]
-  by_cases h : ∃ j, Probability.laplaceMeasure (f D j) b Set.univ = 0
-  · obtain ⟨j, hj⟩ := h
-    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ j) hj)
-  · right
-    exact Finset.prod_eq_one fun j _ ↦ Or.resolve_left
-      (IsZeroOrProbabilityMeasure.measure_univ (μ := Probability.laplaceMeasure (f D j) b))
-      (fun hj ↦ h ⟨j, hj⟩)
+  infer_instance
 
 /-- For a positive scale the Laplace mechanism releases probability measures. -/
 theorem isProbabilityMeasure_laplaceMechanism (f : α → ι → ℝ) {b : ℝ} (hb : 0 < b) (D : α) :
@@ -165,17 +157,38 @@ theorem exponentialMechanism_def (u : α → R → ℝ) (ε Δu : ℝ) (D : α) 
       ∑ r', Real.exp (ε * u D r' / (2 * Δu))) • Measure.dirac r :=
   (rfl)
 
+/-- The mass that the exponential mechanism gives a measurable set `A` is the sum of the
+normalized weights over `A`. -/
+theorem exponentialMechanism_apply (u : α → R → ℝ) (ε Δu : ℝ) (D : α) {A : Set R}
+    (hA : MeasurableSet A) :
+    exponentialMechanism u ε Δu D A = ∑ r, A.indicator (fun r ↦
+      ENNReal.ofReal (Real.exp (ε * u D r / (2 * Δu)) /
+        ∑ r', Real.exp (ε * u D r' / (2 * Δu)))) r := by
+  rw [exponentialMechanism_def, FunLike.coe_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  by_cases hr : r ∈ A <;> simp [hr, Measure.dirac_apply' _ hA]
+
+/-- The mass that the exponential mechanism gives a single output is its normalized weight. -/
+@[simp]
+theorem exponentialMechanism_apply_singleton [MeasurableSingletonClass R]
+    (u : α → R → ℝ) (ε Δu : ℝ) (D : α) (r : R) :
+    exponentialMechanism u ε Δu D {r} =
+      ENNReal.ofReal (Real.exp (ε * u D r / (2 * Δu)) /
+        ∑ r', Real.exp (ε * u D r' / (2 * Δu))) := by
+  classical
+  rw [exponentialMechanism_apply u ε Δu D (measurableSet_singleton r)]
+  simp
+
 /-- The probability that the exponential mechanism releases an element of a measurable set `A`
 is the sum of the normalized weights over `A`. -/
 theorem measureReal_exponentialMechanism (u : α → R → ℝ) (ε Δu : ℝ) (D : α) {A : Set R}
     (hA : MeasurableSet A) :
     (exponentialMechanism u ε Δu D).real A = ∑ r, A.indicator (fun r ↦
       Real.exp (ε * u D r / (2 * Δu)) / ∑ r', Real.exp (ε * u D r' / (2 * Δu))) r := by
-  rw [measureReal_def, exponentialMechanism_def, FunLike.coe_sum, Finset.sum_apply,
-    ENNReal.toReal_sum fun r _ ↦ by by_cases hr : r ∈ A <;> simp [Measure.dirac_apply' _ hA, hr]]
+  rw [measureReal_def, exponentialMechanism_apply u ε Δu D hA,
+    ENNReal.toReal_sum fun r _ ↦ by by_cases hr : r ∈ A <;> simp [hr]]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  by_cases hr : r ∈ A <;> simp [hr, Measure.dirac_apply' _ hA, Finset.sum_nonneg, div_nonneg,
-    (Real.exp_pos _).le]
+  by_cases hr : r ∈ A <;> simp [hr, Finset.sum_nonneg, div_nonneg, (Real.exp_pos _).le]
 
 /-- The probability of a single output of the exponential mechanism is its normalized weight. -/
 @[simp]
@@ -183,9 +196,9 @@ theorem measureReal_exponentialMechanism_singleton [MeasurableSingletonClass R]
     (u : α → R → ℝ) (ε Δu : ℝ) (D : α) (r : R) :
     (exponentialMechanism u ε Δu D).real {r} =
       Real.exp (ε * u D r / (2 * Δu)) / ∑ r', Real.exp (ε * u D r' / (2 * Δu)) := by
-  classical
-  rw [measureReal_exponentialMechanism u ε Δu D (measurableSet_singleton r)]
-  simp
+  rw [measureReal_def, exponentialMechanism_apply_singleton,
+    ENNReal.toReal_ofReal (div_nonneg (Real.exp_pos _).le
+      (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le))]
 
 /-- On a nonempty finite set the exponential mechanism releases probability measures. -/
 instance isProbabilityMeasure_exponentialMechanism [Nonempty R] (u : α → R → ℝ) (ε Δu : ℝ)
