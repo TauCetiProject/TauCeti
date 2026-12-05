@@ -22,7 +22,7 @@ and the graph they form on the vertices.
 
 **The edges at a vertex.** For each facet `j` through `v`, the face cut out by the other facets
 through `v` is the segment `[v, w]` from `v` to a second vertex `w = v + t ε_j`, `t > 0`
-(`TauCeti.Toric.IsDelzant.facetFace_diff_singleton_eq_segment`), the *other endpoint*
+(`TauCeti.Toric.IsDelzant.facetFace_sdiff_singleton_eq_segment`), the *other endpoint*
 `TauCeti.Toric.IsDelzant.edgeEnd` of the edge leaving `v` along `ε_j`. Exactly one facet `j'` not
 through `v` passes through `w`, and the facets through `w` are those through `v` with `j` exchanged
 for `j'` (`TauCeti.Toric.IsDelzant.exists_activeSet_edgeEnd_eq_insert`). The endpoint is the only
@@ -63,7 +63,7 @@ descends, so that every vertex is joined to the minimum by a descending path.
 
 ## Main results
 
-* `TauCeti.Toric.IsDelzant.facetFace_diff_singleton_eq_segment`: the edges at a vertex.
+* `TauCeti.Toric.IsDelzant.facetFace_sdiff_singleton_eq_segment`: the edges at a vertex.
 * `TauCeti.Toric.IsDelzant.exists_activeSet_edgeEnd_eq_insert`: one facet is exchanged along an
   edge.
 * `TauCeti.Toric.IsDelzant.eq_edgeEnd_iff`: the endpoint of an edge, characterized.
@@ -255,7 +255,7 @@ private theorem exists_edge (v : (facetPolyhedron i u c).extremePoints ℝ)
 
 /-- The **other endpoint** of the edge of a Delzant polytope leaving the vertex `v` off the facet
 `j` through `v`, along the edge vector `ε_j`: the second vertex of the face cut out by the other
-facets through `v` (`TauCeti.Toric.IsDelzant.facetFace_diff_singleton_eq_segment`). -/
+facets through `v` (`TauCeti.Toric.IsDelzant.facetFace_sdiff_singleton_eq_segment`). -/
 def edgeEnd (v : (facetPolyhedron i u c).extremePoints ℝ) (j : activeSet (facetPairing i u) c v) :
     (facetPolyhedron i u c).extremePoints ℝ :=
   (hΔ.exists_edge hi v j).choose
@@ -269,7 +269,7 @@ theorem lt_apply_edgeEnd : c j < (hΔ.edgeEnd hi v j : StrongDual ℝ V) (i (u j
 
 /-- **The edges at a vertex.** The face cut out by the facets through the vertex `v` other than `j`
 is the segment from `v` to the endpoint of the edge leaving `v` off `j`. -/
-theorem facetFace_diff_singleton_eq_segment :
+theorem facetFace_sdiff_singleton_eq_segment :
     facetFace i u c (activeSet (facetPairing i u) c v \ {(j : ι)}) =
       segment ℝ (v : StrongDual ℝ V) (hΔ.edgeEnd hi v j) :=
   (hΔ.exists_edge hi v j).choose_spec.2.1
@@ -283,7 +283,7 @@ theorem exists_activeSet_edgeEnd_eq_insert :
 
 /-- The facets through `v` other than `j` pass through the endpoint of the edge leaving `v` off
 `j`. -/
-theorem diff_singleton_subset_activeSet_edgeEnd :
+theorem sdiff_singleton_subset_activeSet_edgeEnd :
     activeSet (facetPairing i u) c v \ {(j : ι)} ⊆
       activeSet (facetPairing i u) c (hΔ.edgeEnd hi v j) := by
   obtain ⟨j', -, h⟩ := hΔ.exists_activeSet_edgeEnd_eq_insert hi (v := v) (j := j)
@@ -304,7 +304,7 @@ theorem coe_edgeEnd_eq_add_smul :
     (hΔ.edgeEnd hi v j : StrongDual ℝ V) = v + ((hΔ.edgeEnd hi v j : StrongDual ℝ V) (i (u j)) -
       c j) • (hΔ.isSmoothVertex v v.property).edgeBasis hi j := by
   refine (hΔ.isSmoothVertex v v.property).eq_add_smul_edgeBasis_of_mem_facetFace hi ?_
-  rw [hΔ.facetFace_diff_singleton_eq_segment hi]
+  rw [hΔ.facetFace_sdiff_singleton_eq_segment hi]
   exact right_mem_segment ℝ _ _
 
 /-- **The endpoint of an edge, characterized.** A vertex `w` is the endpoint of the edge leaving the
@@ -313,10 +313,10 @@ than `j`. -/
 theorem eq_edgeEnd_iff {w : (facetPolyhedron i u c).extremePoints ℝ} :
     w = hΔ.edgeEnd hi v j ↔ w ≠ v ∧
       activeSet (facetPairing i u) c v \ {(j : ι)} ⊆ activeSet (facetPairing i u) c w := by
-  refine ⟨by rintro rfl; exact ⟨hΔ.edgeEnd_ne hi, hΔ.diff_singleton_subset_activeSet_edgeEnd hi⟩,
+  refine ⟨by rintro rfl; exact ⟨hΔ.edgeEnd_ne hi, hΔ.sdiff_singleton_subset_activeSet_edgeEnd hi⟩,
     fun ⟨hne, hsub⟩ ↦ ?_⟩
   have hwF : (w : StrongDual ℝ V) ∈ segment ℝ (v : StrongDual ℝ V) (hΔ.edgeEnd hi v j) := by
-    rw [← hΔ.facetFace_diff_singleton_eq_segment hi]
+    rw [← hΔ.facetFace_sdiff_singleton_eq_segment hi]
     exact mem_facetFace.2 ⟨extremePoints_subset w.property, fun l hl ↦
       mem_activeSet_facetPairing.1 (hsub hl)⟩
   exact Subtype.ext <| (eq_or_eq_of_mem_extremePoints_of_mem_segment w.property
@@ -330,7 +330,7 @@ theorem activeSet_subset_union_of_mem_facetFace {x : StrongDual ℝ V}
     activeSet (facetPairing i u) c x ⊆
       activeSet (facetPairing i u) c v ∪ activeSet (facetPairing i u) c (hΔ.edgeEnd hi v j) := by
   intro l hl
-  rw [hΔ.facetFace_diff_singleton_eq_segment hi, ← insert_endpoints_openSegment] at hx
+  rw [hΔ.facetFace_sdiff_singleton_eq_segment hi, ← insert_endpoints_openSegment] at hx
   rcases hx with rfl | rfl | hxo
   · exact Or.inl hl
   · exact Or.inr hl
@@ -345,7 +345,7 @@ theorem edgeEnd_injective : Function.Injective (hΔ.edgeEnd hi v) := fun j k h �
   by_contra hjk
   refine hΔ.notMem_activeSet_edgeEnd hi (j := j) ?_
   rw [h]
-  exact hΔ.diff_singleton_subset_activeSet_edgeEnd hi
+  exact hΔ.sdiff_singleton_subset_activeSet_edgeEnd hi
     ⟨j.property, fun h' ↦ hjk (Subtype.ext (mem_singleton_iff.1 h'))⟩
 
 /-- The value of a linear functional `z` at the end of the edge leaving `v` along `ε_j` is below its
@@ -480,7 +480,7 @@ theorem edgeGraph_adj_edgeEnd (v : (facetPolyhedron i u c).extremePoints ℝ)
     (j : activeSet (facetPairing i u) c v) : (edgeGraph i u c).Adj v (hΔ.edgeEnd hi v j) := by
   refine ⟨(hΔ.edgeEnd_ne hi).symm, ?_⟩
   obtain ⟨j', hj'v, h⟩ := hΔ.exists_activeSet_edgeEnd_eq_insert hi (v := v) (j := j)
-  rw [h, ← hΔ.facetFace_diff_singleton_eq_segment hi]
+  rw [h, ← hΔ.facetFace_sdiff_singleton_eq_segment hi]
   congr 1
   ext k
   simp only [mem_inter_iff, mem_insert_iff, Set.mem_sdiff]
@@ -506,7 +506,7 @@ theorem edgeGraph_adj_iff {v w : (facetPolyhedron i u c).extremePoints ℝ} :
         activeSet (facetPairing i u) c v \ {j} :=
       fun k hk ↦ ⟨hk.1, fun h ↦ hjw (mem_singleton_iff.1 h ▸ hk.2)⟩
     rw [← hF]
-    exact facetFace_antitone hsub <| (Set.ext_iff.1 (hΔ.facetFace_diff_singleton_eq_segment hi
+    exact facetFace_antitone hsub <| (Set.ext_iff.1 (hΔ.facetFace_sdiff_singleton_eq_segment hi
       (v := v) (j := ⟨j, hjv⟩)) _).2 (right_mem_segment ℝ _ _)
   exact Subtype.ext <| (eq_or_eq_of_mem_extremePoints_of_mem_segment
     (hΔ.edgeEnd hi v ⟨j, hjv⟩).property (extremePoints_subset v.property)

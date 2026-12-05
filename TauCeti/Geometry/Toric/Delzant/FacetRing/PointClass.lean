@@ -36,7 +36,7 @@ terms `l = j` and `l = j'`:
 
 * for `l ∈ s`, `φ (u l) = 0`;
 * for `l ∉ A(v) ∪ {j'}`, no point of the segment `[v, w]`, the face cut out by `s`
-  (`TauCeti.Toric.IsDelzant.facetFace_diff_singleton_eq_segment`), lies on `l`, so `s ∪ {l}` is a
+  (`TauCeti.Toric.IsDelzant.facetFace_sdiff_singleton_eq_segment`), lies on `l`, so `s ∪ {l}` is a
   nonface (`TauCeti.Toric.IsDelzant.isNonface_insert_of_notMem_activeSet`);
 * `φ (u j) = 1` and, by the wall relation, `φ (u j') = -1`
   (`TauCeti.Toric.IsDelzant.basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd`).

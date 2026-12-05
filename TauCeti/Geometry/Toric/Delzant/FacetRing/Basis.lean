@@ -387,7 +387,7 @@ theorem exists_apply_lt_and_activeSet_diff_subset {v : (facetPolyhedron i u c).e
         activeSet (facetPairing i u) c v \ {j} ⊆ activeSet (facetPairing i u) c w := by
   obtain ⟨hjv, hneg⟩ := mem_descendingFacets.1 hj
   exact ⟨hΔ.edgeEnd hi v ⟨j, hjv⟩, (hΔ.apply_edgeEnd_lt_iff hi).2 hneg,
-    hΔ.diff_singleton_subset_activeSet_edgeEnd hi (v := v) (j := ⟨j, hjv⟩)⟩
+    hΔ.sdiff_singleton_subset_activeSet_edgeEnd hi (v := v) (j := ⟨j, hjv⟩)⟩
 
 variable (hΔ hi) in
 /-- **Divisibility by the descending monomial.** If a polynomial restricts to zero at every vertex
