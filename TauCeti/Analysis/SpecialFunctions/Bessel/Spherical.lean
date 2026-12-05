@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
 /-!
 # Spherical Bessel functions
 
 We define `Complex.sphericalBesselJ` and `Complex.sphericalBesselY` by regularized
-hypergeometric series. The evaluations in `TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder`
-give `Complex.sphericalBesselJ_zero_eq_sin_div` and
-`Complex.sphericalBesselY_zero_eq_neg_cos_div`.
+hypergeometric series. The square-argument evaluations in
+`TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument` give
+`Complex.sphericalBesselJ_zero_eq_sin_div` and `Complex.sphericalBesselY_zero_eq_neg_cos_div`.
 -/
 
 public section
@@ -35,54 +37,40 @@ noncomputable def sphericalBesselY (n : ℕ) (z : ℂ) : ℂ :=
     regularizedHGFun 0 {1 / 2 - (n : ℂ)} (-(z / 2) ^ 2)
 
 /-- The regularized `₀F₁` expression for `sphericalBesselJ n z`. -/
-@[simp] theorem sphericalBesselJ_apply (n : ℕ) (z : ℂ) :
+theorem sphericalBesselJ_def (n : ℕ) (z : ℂ) :
     sphericalBesselJ n z = (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ n *
       regularizedHGFun 0 {(n : ℂ) + 3 / 2} (-(z / 2) ^ 2) := by rfl
 
 /-- The regularized `₀F₁` expression for `sphericalBesselY n z`. -/
-@[simp] theorem sphericalBesselY_apply (n : ℕ) (z : ℂ) :
+theorem sphericalBesselY_def (n : ℕ) (z : ℂ) :
     sphericalBesselY n z =
       (-1 : ℂ) ^ (n + 1) * (Real.sqrt Real.pi : ℂ) / 2 * (z / 2) ^ (-((n : ℤ) + 1)) *
         regularizedHGFun 0 {1 / 2 - (n : ℂ)} (-(z / 2) ^ 2) := by rfl
 
 /-- For `z ≠ 0`, the order-zero spherical Bessel function of the first kind is `sin z / z`
 (DLMF 10.49.3). -/
-theorem sphericalBesselJ_zero_eq_sin_div {z : ℂ} (hz : z ≠ 0) :
+@[simp] theorem sphericalBesselJ_zero_eq_sin_div {z : ℂ} (hz : z ≠ 0) :
     sphericalBesselJ 0 z = sin z / z := by
-  have hπ : (Real.sqrt Real.pi : ℂ) ≠ 0 :=
-    ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 :=
-    cpow_ne_zero_iff.mpr (Or.inl (div_ne_zero hz two_ne_zero))
-  have hsq : (z / 2) ^ (1 / 2 : ℂ) * (z / 2) ^ (1 / 2 : ℂ) = z / 2 := by
-    simpa only [one_div, Nat.cast_ofNat, pow_two] using
-      cpow_nat_inv_pow (z / 2) (n := 2) (by decide)
-  have h : besselJ (1 / 2) z * ((Real.sqrt Real.pi : ℂ) * (z / 2) ^ (1 / 2 : ℂ)) =
-      sin z :=
-    (eq_div_iff (mul_ne_zero hπ hq)).mp (besselJ_one_half_eq_sin_div z)
-  have horder : (1 / 2 : ℂ) + 1 = 3 / 2 := by norm_num
-  simp only [besselJ_def, horder] at h
+  have harg : (z * I) ^ 2 / 4 = -(z / 2) ^ 2 := by
+    rw [mul_pow, I_sq]
+    ring
+  have h := Gamma_one_half_mul_mul_regularizedHGFun_three_halves_sq_div_four (z * I)
+  rw [sinh_mul_I, harg, Gamma_one_half_eq_sqrt] at h
   rw [eq_div_iff hz]
-  norm_num only [sphericalBesselJ_apply, pow_zero, mul_one, Nat.cast_zero, zero_add]
-  linear_combination h -
-    ((Real.sqrt Real.pi : ℂ) * regularizedHGFun 0 {3 / 2} (-(z / 2) ^ 2)) * hsq
+  rw [sphericalBesselJ_def, Nat.cast_zero, zero_add]
+  exact mul_right_cancel₀ I_ne_zero (by linear_combination h)
 
 /-- The order-zero spherical Bessel function of the second kind is `-cos z / z`
 (DLMF 10.49.5), with both sides totalized to zero at `z = 0`. -/
-theorem sphericalBesselY_zero_eq_neg_cos_div (z : ℂ) : sphericalBesselY 0 z = -cos z / z := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [sphericalBesselY_apply]
-  have hπ : (Real.sqrt Real.pi : ℂ) ≠ 0 :=
-    ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have hq : (z / 2) ^ (1 / 2 : ℂ) ≠ 0 :=
-    cpow_ne_zero_iff.mpr (Or.inl (div_ne_zero hz two_ne_zero))
-  have h : besselJ (-(1 / 2)) z * ((Real.sqrt Real.pi : ℂ) * (z / 2) ^ (1 / 2 : ℂ)) =
-      cos z :=
-    (eq_div_iff (mul_ne_zero hπ hq)).mp (besselJ_neg_one_half_eq_cos_div z)
-  have horder : -(1 / 2 : ℂ) + 1 = 1 / 2 := by norm_num
-  simp only [besselJ_def, horder, cpow_neg] at h
-  rw [← h]
-  norm_num only [sphericalBesselY_apply, zero_add, pow_one, Nat.cast_zero, sub_zero, zpow_neg,
-    zpow_one]
-  field_simp
+@[simp] theorem sphericalBesselY_zero_eq_neg_cos_div (z : ℂ) :
+    sphericalBesselY 0 z = -cos z / z := by
+  have harg : (z * I) ^ 2 / 4 = -(z / 2) ^ 2 := by
+    rw [mul_pow, I_sq]
+    ring
+  have h := Gamma_one_half_mul_regularizedHGFun_sq_div_four (z * I)
+  rw [cosh_mul_I, harg, Gamma_one_half_eq_sqrt] at h
+  simp only [sphericalBesselY_def, zero_add, pow_one, Nat.cast_zero, sub_zero, zpow_neg,
+    zpow_one, ← h, div_eq_mul_inv]
+  ring
 
 end Complex
