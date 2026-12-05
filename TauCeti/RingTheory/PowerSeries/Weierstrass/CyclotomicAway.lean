@@ -148,13 +148,12 @@ private theorem quotEval_mk (f : PowerSeries O) :
 
 /-- The map `(O⟦X⟧ ⧸ ((1 + X) ^ p - 1))[1/X] → K[ζ]` sending `X` to `ζ - 1`. -/
 private def awayToAdjoinRoot : AwayRing O p →ₐ[O] AdjoinRoot (cyclotomic p K) :=
-  IsLocalization.liftAlgHom (M := Submonoid.powers (quotX O p)) (f := quotEval K hpI) (by
-    rintro ⟨_, n, rfl⟩
-    simpa [quotEval_mk, evalRoot_X] using (isUnit_root_sub_one O K).pow n)
+  IsLocalization.Away.liftAlgHom (quotX O p) (f := quotEval K hpI) (by
+    simpa [quotEval_mk, evalRoot_X] using isUnit_root_sub_one O K)
 
 private theorem awayToAdjoinRoot_algebraMap (a : QuotRing O p) :
-    awayToAdjoinRoot K hpI (algebraMap _ _ a) = quotEval K hpI a :=
-  IsLocalization.lift_eq ..
+    awayToAdjoinRoot K hpI (algebraMap _ _ a) = quotEval K hpI a := by
+  simp [awayToAdjoinRoot]
 
 end Forward
 
@@ -185,10 +184,8 @@ variable (K : Type*) [CommRing K] [Algebra O K] [IsLocalization.Away (p : O) K]
 /-- The inverse map `K[ζ] → (O⟦X⟧ ⧸ ((1 + X) ^ p - 1))[1/X]` sending `ζ` to `1 + X`. -/
 private def adjoinRootToAway : AdjoinRoot (cyclotomic p K) →ₐ[O] AwayRing O p :=
   AdjoinRoot.liftAlgHom (cyclotomic p K)
-    (IsLocalization.liftAlgHom (M := Submonoid.powers (p : O)) (f := Algebra.ofId O (AwayRing O p))
-      (by
-        rintro ⟨_, n, rfl⟩
-        simpa using (isUnit_natCast_away O p).pow n))
+    (IsLocalization.Away.liftAlgHom (p : O) (f := Algebra.ofId O (AwayRing O p))
+      (by simpa using isUnit_natCast_away O p))
     (1 + awayX O p) (by
       rw [eval₂_eq_eval_map, map_cyclotomic]
       exact isRoot_one_add_awayX O p)
