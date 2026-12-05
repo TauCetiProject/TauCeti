@@ -43,6 +43,10 @@ equation, and `x` need not be an orbit: they only enter through the smoothness o
   (`TauCeti.Floer.PSSPlane.setLIntegral_floerEnergyDensity_preglueEnd_le`), by the invariance of the
   energy under the end lift and under translations of the cylinder.
 
+The same two facts show that the coefficient field of `D_{w_R}` on conformal jets is essentially
+bounded (`TauCeti.Floer.PSSPlane.memLp_floerConformalJetCoeff_preglueEnd`), the hypothesis under
+which the cokernel of `D_{w_R}` vanishes for long necks.
+
 This supplies the closed range of `D_{w_R}`, which together with a vanishing cokernel gives its
 surjectivity, the linear step of gluing a Floer cylinder to the end of a PSS plane.
 
@@ -60,7 +64,7 @@ public section
 
 open Set Function Filter MeasureTheory
 open TauCeti.Complex (realChart contDiff_realChart)
-open scoped Topology NNReal Real Manifold
+open scoped Topology ENNReal NNReal Real Manifold
 
 namespace TauCeti.Floer.PSSPlane
 
@@ -167,6 +171,73 @@ end End
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {H : ℝ → V → ℝ}
   {Jq : ℝ → V → AlmostComplexStructure V} {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ}
 
+omit [FiniteDimensional ℝ V] in
+/-- On the part `‖z‖ > exp (2π (R + 1))` of the plane the pre-glued plane is a translate of `v`, so
+it takes values in every set containing the values of `v`. -/
+private theorem preglueEnd_mem_of_exp_lt {K : Set V} (hxper : Periodic x 1)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hvK : ∀ z, v z ∈ K) (hR : 1 ≤ R) {z : ℝ × ℝ}
+    (hz : Real.exp (2 * π * (R + 1)) < ‖Complex.equivRealProdCLM.symm z‖) :
+    preglueEnd x u v R z ∈ K := by
+  obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+  rw [endSign_positive, one_mul] at hζ
+  rw [preglueEnd_realChart_of_add_one_le hxper hvper (by linarith) hζ.le]
+  exact hvK _
+
+/-- **The coefficient field along a pre-glued PSS plane is essentially bounded.** Let `H` be a `C³`
+Hamiltonian of period one in time, with globally Lipschitz suspended vector field, whose
+one-periodic orbits in a compact set `K` are nondegenerate. Let `J` be a `C¹` family of almost
+complex structures on the plane, equal beyond the radius `r₀` to a `C²` family `J_q(t)` of period
+one in the angular coordinate, taming `ω` on `K`. Let `v` be a `C³` Floer cylinder for `H` and
+`J_q`, of period one in `t`, with finite energy on `ℝ × [0, 1]` and values in `K`. Then for every
+`C³` map `u` of the plane, every `C³` loop `x` of period one and every `R ≥ 1`, the coefficient
+field on conformal jets of the linearized Floer operator of the positive PSS plane for `H`, for the
+cylindrical weight of the plane, along the pre-glued plane
+`w_R = TauCeti.Floer.PSSPlane.preglueEnd x u v R` is essentially bounded. -/
+theorem memLp_floerConformalJetCoeff_preglueEnd (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 3 (uncurry H)) {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) {K : Set V}
+    (hK : IsCompact K)
+    (hJq : ContDiff ℝ 2 fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Tames (Jq t y))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {r₀ : ℝ}
+    (hJ : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJr : ∀ z, r₀ < ‖Complex.equivRealProdCLM.symm z‖ →
+      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
+    (hx : ContDiff ℝ 3 x) (hxper : Periodic x 1) (hu : ContDiff ℝ 3 u) (hv : ContDiff ℝ 3 v)
+    (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hvK : ∀ z, v z ∈ K)
+    (hvF : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq z.2 (v z))
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v z : ℝ × ℝ →ₗ[ℝ] V))
+    (hvE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v z) ≠ ⊤)
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    (hR : 1 ≤ R) :
+    MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (preglueEnd x u v R)) ∞ (volume.restrict univ) := by
+  have hHs1 : ContDiff ℝ 1 (uncurry H) := hHs.of_le (by norm_num)
+  have hw : ContDiff ℝ 3 (preglueEnd x u v R) := contDiff_preglueEnd hx hxper hu hv hvper hR
+  -- Beyond the radius `r`, the structure is `J_q(t)` and the pre-glued plane is a translate of `v`.
+  set r := max r₀ (Real.exp (2 * π * (R + 1)))
+  have hrR {z : ℝ × ℝ} (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
+      Real.exp (2 * π * (R + 1)) < ‖Complex.equivRealProdCLM.symm z‖ :=
+    (le_max_right _ _).trans_lt hz
+  refine ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH hHs hL hK hJq hJqper hJqK
+    (r := r) (fun _ ↦ hJ.contDiffAt) (fun z hz ↦ hJr z ((le_max_left _ _).trans_lt hz))
+    (hw.of_le (by norm_num)) hw.contDiffOn
+    (fun z hz ↦ preglueEnd_mem_of_exp_lt hxper hvper hvK hR (hrR hz)) (fun z hz ↦ ?_) ?_ hnd
+  · rw [hJr z ((le_max_left _ _).trans_lt hz)]
+    exact isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHs1 hJqper (hx.of_le (by norm_num))
+      hxper (hu.of_le (by norm_num)) (hv.of_le (by norm_num)) hvper hvF hR (hrR hz)
+  · refine ne_top_of_le_ne_top hvE (le_trans ?_ (setLIntegral_floerEnergyDensity_preglueEnd_le hH
+      hHs1 (hx.of_le (by norm_num)) hxper (hu.of_le (by norm_num)) (hv.of_le (by norm_num)) hvper
+      hR))
+    exact lintegral_mono_set fun z hz ↦ hrR hz
+
 /-- **The linearized operator along a pre-glued PSS plane is Fredholm.** Let `H` be a `C⁴`
 Hamiltonian of period one in time, with globally Lipschitz suspended vector field, whose
 one-periodic orbits in a compact set `K` are nondegenerate. Let `J` be a `C³` family of almost
@@ -221,10 +292,7 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
     · exact hc z hz _
     · rw [hJr z hz]
       exact hJqc _ _
-  · obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (hrR hz)
-    rw [endSign_positive, one_mul] at hζ
-    rw [preglueEnd_realChart_of_add_one_le hxper hvper (by linarith) hζ.le]
-    exact hvK _
+  · exact preglueEnd_mem_of_exp_lt hxper hvper hvK hR (hrR hz)
   · rw [hJr z (hr₀ hz)]
     exact isComplexLinearMap_perturbedFDeriv_preglueEnd hH hHs1 hJqper (hx.of_le (by norm_num))
       hxper (hu.of_le (by norm_num)) (hv.of_le (by norm_num)) hvper hvF hR (hrR hz)

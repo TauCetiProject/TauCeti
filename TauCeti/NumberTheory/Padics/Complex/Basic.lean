@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Topology.Algebra.Valued.Integer
 
 import Mathlib.Algebra.AlgebraicCard
+import Mathlib.RingTheory.Adjoin.Field
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.Analysis.Normed.Field.Basic
 
@@ -47,6 +48,8 @@ nilpotence of `ζ - 1` for `p`-th roots of unity.
 * `PadicComplex.norm_p`: `‖p‖ = p⁻¹` in `ℂ_[p]`.
 * `PadicComplex.norm_p_lt_one`, `PadicAlgCl.norm_p_lt_one`: `‖p‖ < 1` in `ℂ_[p]` and in
   `PadicAlgCl p`.
+* `PadicComplex.mem_range_coe_of_isIntegral`: every element of `ℂ_[p]` integral over `ℚ_[p]`
+  lies in the image of `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
 * `PadicComplex.denselyNormedField`, `PadicAlgCl.denselyNormedField`: `ℂ_[p]` and `PadicAlgCl p`
@@ -147,6 +150,14 @@ theorem isTopologicallyNilpotent_sub_one (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) 
     rw [← valuation_coe]
     exact_mod_cast hv
   exact tendsto_subtype_rng.mpr (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hn)
+
+variable {p} in
+/-- Every element of `ℂ_p` that is integral over `ℚ_p` lies in the image of `PadicAlgCl p`. -/
+theorem mem_range_coe_of_isIntegral {x : ℂ_[p]} (hx : IsIntegral ℚ_[p] x) :
+    x ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) := by
+  obtain ⟨y, hy⟩ := hx.mem_range_algebraMap_of_minpoly_splits (K := PadicAlgCl p)
+    (IsAlgClosed.splits _)
+  exact ⟨y, by rwa [← PadicComplex.coe_eq] at hy⟩
 
 /-- **The algebraic numbers are dense in `ℂ_[p]`.** -/
 theorem dense_setOf_isAlgebraic : Dense {x : ℂ_[p] | IsAlgebraic ℚ x} := by

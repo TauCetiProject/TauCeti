@@ -31,10 +31,10 @@ translated end `vₖ` solves the cylindrical Floer equation for these data, with
 of `uₖ` over every band of angular width one
 (`contMDiff_and_isComplexLinearMap_and_integral_le_comp_realChart_positive_add`). So `vₖ` solves
 it on the half-cylinder `s ≥ σₖ` with `σₖ = max T₀ 2 - Rₖ + 1 → -∞`, with energy at most `E` over
-the half-strip `[σₖ, ∞) × [0, 1)`. Compactness and `C¹` convergence for Floer solutions on
-half-cylinders exhausting the cylinder
-(`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_translates_of_ends_Ici`)
-then give the limit, and the limit orbit theorems for Floer cylinders
+the half-strip `[σₖ, ∞) × [0, 1)`. Compactness, `C¹` convergence and energy accounting for Floer
+solutions on half-cylinders exhausting the cylinder
+(`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici`)
+then give the limit and bound its energy, and the limit orbit theorems for Floer cylinders
 (`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates` and its
 counterpart at `+∞`) its orbits. All of these are in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, as are the results here.
@@ -216,8 +216,8 @@ theorem
   have hJper (t : ℝ) : Jend (t + 1) = Jend t := funext fun x ↦ by
     rw [← hJ T₀ (t + 1) x le_rfl, ← hJ T₀ t x le_rfl, realChart_cylindricalEndLift_add_one]
   obtain ⟨δ, hδ, h1⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_translates_of_ends_Ici
-      (Ks := fun _ _ ↦ 0) (Kt := fun w x ↦ p.endSign * H (p.endSign * w.2) x)
+    exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici
+      hω (Ks := fun _ _ ↦ 0) (Kt := fun w x ↦ p.endSign * H (p.endSign * w.2) x)
       (J := fun z ↦ Jend z.2) contMDiff_const hH'
       (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
         (n := 2) hHs' hJend α).1) (fun z x ↦ hJt z.2 x)
@@ -235,13 +235,16 @@ theorem
   have hσ : Tendsto (fun k ↦ max T₀ 2 - R k + 1) atTop atBot :=
     tendsto_atBot_add_const_right _ 1 ((tendsto_atBot_add_const_left _ (max T₀ 2)
       (tendsto_neg_atTop_atBot.comp hR)).congr fun k ↦ (sub_eq_add_neg _ _).symm)
-  obtain ⟨ψ, Z, v, hψ, hZ, hcard, hconc, -, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hvE⟩ :=
+  obtain ⟨ψ, Z, v, m, hψ, hZ, hcard, hconc, -, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hδm,
+      -, hmE⟩ :=
     h1 hσ (u := fun k z ↦ u k (realChart positive.cylindricalEndLift (z + (R k, 0))))
       (fun k ↦ (hu k).comp ((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
         (contDiff_id.add contDiff_const)).contMDiff)
       (fun k s t ↦ by simp only [Prod.mk_add_mk, add_zero, realChart_cylindricalEndLift_add_one])
       (fun k ↦ (hend k).1) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
-  exact ⟨ψ, Z, v, hψ, hZ, hcard, hconc, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hvE⟩
+  -- The masses at the bubbling points are nonnegative, so the energy of `v` is at most `E`.
+  exact ⟨ψ, Z, v, hψ, hZ, hcard, hconc, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint,
+    (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hδ.le.trans (hδm z hz))).trans hmE⟩
 
 /-- **The translated ends of PSS planes in a closed manifold converge to a Floer cylinder between
 two orbits.** Under the hypotheses of

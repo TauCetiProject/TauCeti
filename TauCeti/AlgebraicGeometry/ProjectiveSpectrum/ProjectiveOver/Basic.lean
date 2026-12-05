@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
@@ -37,6 +38,8 @@ A projective scheme over `R` is proper over `R`, because closed immersions are p
 
 * `AlgebraicGeometry.Scheme.IsProjectiveOver.of_isClosedImmersion`: a closed subscheme over `R` of
   a projective scheme over `R` is projective over `R`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isProjectiveOver_subscheme`: a closed subscheme of a
+  projective scheme over an affine base is projective over that base.
 * `AlgebraicGeometry.Scheme.IsProjectiveOver.exists_isClosedImmersion_pi`: a scheme projective over
   `R` is a closed subscheme, over `R`, of the projective space `Proj (Sym_R R^{n+2})` of positive
   dimension `n + 1`, for some `n`.
@@ -88,6 +91,11 @@ theorem IsProjectiveOver.of_isClosedImmersion {Y : Scheme.{u}} [Y.Over (Spec (.o
     X.IsProjectiveOver R := by
   obtain ⟨M, _, _, _, g, hg, hgR⟩ := IsProjectiveOver.exists_isClosedImmersion (R := R) (X := Y)
   exact ⟨⟨M, inferInstance, inferInstance, inferInstance, f ≫ g, inferInstance, inferInstance⟩⟩
+
+/-- A closed subscheme of a projective scheme over an affine base is projective over that base. -/
+instance IdealSheafData.isProjectiveOver_subscheme [X.IsProjectiveOver R] (I : X.IdealSheafData) :
+    I.subscheme.IsProjectiveOver R :=
+  IsProjectiveOver.of_isClosedImmersion R I.subschemeι
 
 /-- **The projective spectrum of a graded algebra generated in degree one is projective.** Let `A`
 be a graded `R`-algebra and `s` a finite set of elements of degree one such that every homogeneous

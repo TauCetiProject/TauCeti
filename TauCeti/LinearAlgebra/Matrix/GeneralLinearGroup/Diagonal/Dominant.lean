@@ -25,6 +25,8 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
   `i ↦ v (t i)` is monotone.
 * `Valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid`: if `v (ϖ : R) ≤ 1`, then
   `diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`.
+* `Valuation.dominantDiagSubmonoid_mul_comm`: elements of `v.dominantDiagSubmonoid m` commute
+  when `R` is commutative.
 * `ValuationSubring.unitDiag`: the monoid homomorphism embedding integral unit diagonal matrices
   `d : m → Aˣ` into `A.valuation.dominantDiagSubmonoid m`.
 -/
@@ -73,6 +75,16 @@ theorem diagGL_ite_inv_mem_dominantDiagSubmonoid {R Γ₀ : Type*} [Ring R]
   by_cases hi : a ≤ i
   · simp [hi, hi.trans hij]
   · by_cases hj : a ≤ j <;> simp [hi, hj, h1]
+
+/-- Elements of `v.dominantDiagSubmonoid m` commute when `R` is a commutative ring. -/
+theorem dominantDiagSubmonoid_mul_comm {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀)
+    {m : Type*} [Fintype m] [DecidableEq m] [Preorder m]
+    (s t : v.dominantDiagSubmonoid m) : s * t = t * s := by
+  obtain ⟨ds, -, hds⟩ := v.mem_dominantDiagSubmonoid_iff.mp s.property
+  obtain ⟨dt, -, hdt⟩ := v.mem_dominantDiagSubmonoid_iff.mp t.property
+  exact Subtype.ext <| by
+    simpa only [Submonoid.coe_mul, ← hds, ← hdt] using ((Commute.all ds dt).map diagGL).eq
 
 end Valuation
 

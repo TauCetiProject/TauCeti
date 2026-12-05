@@ -52,12 +52,20 @@ cube sending the boundary of the cube into `A` with a coefficient at its origin,
 relative singular homology with local coefficients, the homology in which the cellular chains with
 local coefficients `TauCeti.twistedCellularChainGroup` are defined, and pushing such a cube forward
 along a map of pairs, for instance along the characteristic map of a cell, pushes its class forward.
+A singular cube sending the boundary of the cube into `A`, with a coefficient at its origin, is the
+relative cycle `TopPair.twistedCubicalCycleOfCube`; the chain maps induced by morphisms of local
+systems and by maps of pairs act on it through the coefficient and the cube
+(`TopPair.cyclesMap_twistedCubicalChainComplexCoefficientMap_twistedCubicalCycleOfCube`,
+`TopPair.cyclesMap_twistedCubicalChainComplexMap_twistedCubicalCycleOfCube`).
 
 With coefficients in the constant system with fibre a ring `k`, the relative cubical chains are the
 ordinary relative cubical chains `TopPair.cubicalChainComplex` over `k`
 (`TopPair.twistedCubicalChainComplexConstantIso`): both are the cokernel of the inclusion of the
 chains of the subspace, identified by
-`TauCeti.LocalCoefficientSystem.normalizedTwistedCubicalChainComplexConstantIso`.
+`TauCeti.LocalCoefficientSystem.normalizedTwistedCubicalChainComplexConstantIso`. This
+identification sends the relative cycle of a cube with coefficient `1` to the ordinary relative
+cycle of the cube
+(`TopPair.cyclesMap_twistedCubicalChainComplexConstantIso_hom_twistedCubicalCycleOfCube`).
 
 ## Main definitions
 
@@ -66,6 +74,9 @@ chains of the subspace, identified by
 * `TopPair.twistedCubicalChainComplexCoefficientMap`: the chain map induced by a morphism of local
   systems.
 * `TopPair.twistedCubicalChainComplexMap f L`: the chain map induced by a map of pairs.
+* `TopPair.twistedCubicalChainOfCube L c a`, `TopPair.twistedCubicalCycleOfCube c hc a`: the
+  relative chain of a singular cube `c` with a coefficient `a` at its origin, and its relative cycle
+  when `c` sends the boundary of the cube into the subspace.
 * `TopPair.twistedCubicalHomology P L n`, `TopPair.twistedCubicalHomologyπ` and
   `TopPair.twistedCubicalHomologyδ`: relative cubical homology with local coefficients, the map
   from absolute homology and the connecting morphism.
@@ -544,6 +555,168 @@ end Comparison
 
 end Map
 
+/-! ### The relative cycle of a cube with a coefficient -/
+
+section Cube
+
+variable {P}
+
+/-- The **relative chain of a singular cube with a coefficient** `a` in the fibre of `L` at the
+origin of the cube: the image of the cube with coefficient `a` in the relative cubical chains with
+coefficients in `L`. -/
+def twistedCubicalChainOfCube {m : ℕ} (c : SingularCube P.fst m)
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) : (P.twistedCubicalChainComplex L).X m :=
+  (P.twistedCubicalChainComplexπ L).f m (NormalizedTwistedCubicalChain.ofCube L c a)
+
+/-- The relative chain of a cube with a coefficient is the projection to the relative chains of
+the normalized chain of the cube with that coefficient. -/
+theorem twistedCubicalChainOfCube_def {m : ℕ} (c : SingularCube P.fst m)
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    twistedCubicalChainOfCube L c a =
+      (P.twistedCubicalChainComplexπ L).f m (NormalizedTwistedCubicalChain.ofCube L c a) :=
+  (rfl)
+
+variable {L}
+
+/-- A singular cube of the subspace, with any coefficient, vanishes in the relative chains. -/
+theorem twistedCubicalChainOfCube_eq_zero {m : ℕ} {c : SingularCube P.fst m}
+    (hc : ∀ x, c x ∈ Set.range P.map) (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    twistedCubicalChainOfCube L c a = 0 := by
+  have hcc : c = P.map.hom.comp (P.liftSnd c hc) :=
+    ContinuousMap.ext fun x ↦ (P.map_liftSnd c hc x).symm
+  -- The cube, read in the subspace, is pushed forward from the chains of the subspace.
+  have h : NormalizedTwistedCubicalChain.ofCube L c a =
+      NormalizedTwistedCubicalChain.map P.map.hom L m
+        (NormalizedTwistedCubicalChain.ofCube _ (P.liftSnd c hc)
+          (eqToHom (congrArg (fun c : SingularCube P.fst m ↦ L.obj (FundamentalGroupoid.mk (c 0)))
+            hcc) a)) :=
+    (NormalizedTwistedCubicalChain.ofCube_congr hcc (eqToHom_apply_heq _ a).symm).trans
+      (NormalizedTwistedCubicalChain.map_ofCube _ _).symm
+  have hπ := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.f m)
+    (P.normalizedTwistedCubicalChainComplexMap_comp_twistedCubicalChainComplexπ L))
+  simp only [HomologicalComplex.comp_f, normalizedTwistedCubicalChainComplexMap_f,
+    HomologicalComplex.zero_f] at hπ
+  rw [twistedCubicalChainOfCube_def, h]
+  exact hπ _
+
+/-- A singular cube sending the boundary of the cube into the subspace is, with any coefficient, a
+relative cycle. -/
+theorem d_twistedCubicalChainOfCube {m : ℕ} {c : SingularCube P.fst (m + 1)}
+    (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map))
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    (P.twistedCubicalChainComplex L).d (m + 1) m (twistedCubicalChainOfCube L c a) = 0 := by
+  -- The relative boundary of the cube is the image of its boundary, a signed sum of faces, each of
+  -- which lies in the subspace.
+  refine (HomologicalComplex.Hom.comm_apply (P.twistedCubicalChainComplexπ L) (m + 1) m
+    (NormalizedTwistedCubicalChain.ofCube L c a)).trans ?_
+  refine (congrArg (fun x ↦ (P.twistedCubicalChainComplexπ L).f m x)
+    ((normalizedTwistedCubicalChainComplex_d_apply L m _).trans
+      (NormalizedTwistedCubicalChain.boundary_ofCube c a))).trans ?_
+  -- The quotient map, read on the normalized chains themselves, is additive.
+  let φ : L.NormalizedTwistedCubicalChain m →ₗ[R] (P.twistedCubicalChainComplex L).X m :=
+    ((P.twistedCubicalChainComplexπ L).f m).hom
+  refine (map_sum φ _ _).trans (Finset.sum_eq_zero fun i _ ↦ ?_)
+  have hface (t : unitInterval) (ht : t = 0 ∨ t = 1) :
+      ∀ x, (c.comp (SingularCube.face i t (ContinuousMap.id _))) x ∈ Set.range P.map := fun x ↦
+    hc ⟨i, by rcases ht with rfl | rfl <;> simp⟩
+  rw [map_zsmul, map_sub]
+  exact (congrArg₂ (fun x y ↦ (-1 : ℤ) ^ (i : ℕ) • (x - y))
+    (twistedCubicalChainOfCube_eq_zero (hface 0 (.inl rfl)) _)
+    (twistedCubicalChainOfCube_eq_zero (hface 1 (.inr rfl)) _)).trans (by simp)
+
+/-- A singular cube sending the boundary of the cube into the subspace, with a coefficient at its
+origin, as a relative cycle of the cubical chains with coefficients in `L`. -/
+def twistedCubicalCycleOfCube {m : ℕ} (c : SingularCube P.fst (m + 1))
+    (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map))
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) : (P.twistedCubicalChainComplex L).cycles (m + 1) :=
+  HomologicalComplex.moduleCatCyclesMk _ (twistedCubicalChainOfCube L c a) m (by simp)
+    (d_twistedCubicalChainOfCube hc a)
+
+/-- The underlying relative chain of the relative cycle of a cube is its relative chain. -/
+@[simp]
+theorem iCycles_twistedCubicalCycleOfCube {m : ℕ} (c : SingularCube P.fst (m + 1))
+    (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map))
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    (P.twistedCubicalChainComplex L).iCycles (m + 1) (twistedCubicalCycleOfCube c hc a) =
+      twistedCubicalChainOfCube L c a :=
+  HomologicalComplex.iCycles_moduleCatCyclesMk ..
+
+/-- The relative cycles of equal cubes agree on heterogeneously equal coefficients. -/
+theorem twistedCubicalCycleOfCube_congr {m : ℕ} {c c' : SingularCube P.fst (m + 1)} (h : c = c')
+    {hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map)}
+    {hc' : Set.MapsTo c' (Cube.boundary (Fin (m + 1))) (Set.range P.map)}
+    {a : L.obj (FundamentalGroupoid.mk (c 0))} {a' : L.obj (FundamentalGroupoid.mk (c' 0))}
+    (ha : a ≍ a') : twistedCubicalCycleOfCube c hc a = twistedCubicalCycleOfCube c' hc' a' := by
+  subst h
+  rw [eq_of_heq ha]
+
+variable {K : LocalCoefficientSystem.{u, v, max v w} R P.fst} (η : L ⟶ K)
+
+/-- A morphism of local systems sends the relative chain of a cube with coefficient `a` to that of
+the same cube with coefficient `η a`. -/
+@[simp]
+theorem twistedCubicalChainComplexCoefficientMap_f_twistedCubicalChainOfCube {m : ℕ}
+    (c : SingularCube P.fst m) (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    (P.twistedCubicalChainComplexCoefficientMap η).f m (twistedCubicalChainOfCube L c a) =
+      twistedCubicalChainOfCube K c (η.app _ a) := by
+  have h := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.f m)
+    (P.twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexCoefficientMap η))
+  simp only [HomologicalComplex.comp_f, normalizedTwistedCubicalChainComplexCoefficientMap_f] at h
+  exact (h _).trans (congrArg (fun x ↦ (P.twistedCubicalChainComplexπ K).f m x)
+    (NormalizedTwistedCubicalChain.coefficientMap_ofCube η c a))
+
+/-- A morphism of local systems sends the relative cycle of a cube with coefficient `a` to that of
+the same cube with coefficient `η a`. -/
+@[simp]
+theorem cyclesMap_twistedCubicalChainComplexCoefficientMap_twistedCubicalCycleOfCube {m : ℕ}
+    (c : SingularCube P.fst (m + 1))
+    (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map))
+    (a : L.obj (FundamentalGroupoid.mk (c 0))) :
+    HomologicalComplex.cyclesMap (P.twistedCubicalChainComplexCoefficientMap η) (m + 1)
+        (twistedCubicalCycleOfCube c hc a) =
+      twistedCubicalCycleOfCube c hc (η.app _ a) := by
+  apply (P.twistedCubicalChainComplex K).moduleCat_iCycles_injective
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, iCycles_twistedCubicalCycleOfCube,
+    iCycles_twistedCubicalCycleOfCube,
+    twistedCubicalChainComplexCoefficientMap_f_twistedCubicalChainOfCube]
+
+variable {Q : TopPair.{v}} (f : P ⟶ Q) (L' : LocalCoefficientSystem.{u, v, max v w} R Q.fst)
+
+/-- The chain map induced by a map of pairs `f` sends the relative chain of a cube `c` with
+coefficient `a` to that of `f ∘ c` with the same coefficient. -/
+@[simp]
+theorem twistedCubicalChainComplexMap_f_twistedCubicalChainOfCube {m : ℕ}
+    (c : SingularCube P.fst m)
+    (a : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L').obj
+      (FundamentalGroupoid.mk (c 0))) :
+    (twistedCubicalChainComplexMap f L').f m (twistedCubicalChainOfCube _ c a) =
+      twistedCubicalChainOfCube L' ((Hom.fst f).hom.comp c) a := by
+  have h := ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.f m)
+    (twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap f L'))
+  simp only [HomologicalComplex.comp_f, normalizedTwistedCubicalChainComplexMap_f] at h
+  exact (h _).trans (congrArg (fun x ↦ (Q.twistedCubicalChainComplexπ L').f m x)
+    (NormalizedTwistedCubicalChain.map_ofCube c a))
+
+/-- The map on cycles induced by a map of pairs `f` sends the relative cycle of a cube `c` with
+coefficient `a` to that of `f ∘ c` with the same coefficient. -/
+theorem cyclesMap_twistedCubicalChainComplexMap_twistedCubicalCycleOfCube {m : ℕ}
+    (c : SingularCube P.fst (m + 1))
+    (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map))
+    (hfc : Set.MapsTo ((Hom.fst f).hom.comp c) (Cube.boundary (Fin (m + 1))) (Set.range Q.map))
+    (a : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L').obj
+      (FundamentalGroupoid.mk (c 0))) :
+    HomologicalComplex.cyclesMap (twistedCubicalChainComplexMap f L') (m + 1)
+        (twistedCubicalCycleOfCube c hc a) =
+      twistedCubicalCycleOfCube (L := L') ((Hom.fst f).hom.comp c) hfc a := by
+  apply (Q.twistedCubicalChainComplex L').moduleCat_iCycles_injective
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, iCycles_twistedCubicalCycleOfCube,
+    twistedCubicalChainComplexMap_f_twistedCubicalChainOfCube]
+  -- The coefficient `a` lies in the fibre of the pulled-back system at `c 0`, which is the fibre
+  -- of `L'` at `f (c 0)` by definition.
+  exact (iCycles_twistedCubicalCycleOfCube _ hfc a).symm
+
+end Cube
+
 end TopPair
 
 /-! ### Constant coefficients -/
@@ -609,6 +782,40 @@ theorem cokernel_π_comp_twistedCubicalChainComplexConstantIso_inv :
   rw [Iso.comp_inv_eq, Category.assoc,
     twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexConstantIso_hom,
     Iso.inv_hom_id_assoc]
+
+/-- On the constant system, the relative chain of a cube with coefficient `1` is the ordinary
+relative chain of the cube. -/
+theorem twistedCubicalChainComplexConstantIso_hom_f_twistedCubicalChainOfCube {m : ℕ}
+    (c : SingularCube P.fst m) :
+    (P.twistedCubicalChainComplexConstantIso k).hom.f m
+        (twistedCubicalChainOfCube ((constantFunctor P.fst).obj (ModuleCat.of k k)) c
+          ((eqToIso (constantFunctor_obj_obj P.fst (ModuleCat.of k k)
+            (FundamentalGroupoid.mk (c 0)))).inv (1 : k))) =
+      cubicalChainOfCube k c := by
+  refine (ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.f m)
+    (P.twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexConstantIso_hom k)) _).trans ?_
+  refine (ConcreteCategory.comp_apply _ _ _).trans ?_
+  rw [normalizedTwistedCubicalChainComplexConstantIso_hom_f]
+  refine (congrArg (fun x ↦ (cokernel.π ((normalizedCubicalChainComplex k).map P.map)).f m x)
+    ((normalizedTwistedCubicalChainConstantEquiv_ofCube c _).trans ?_)).trans
+      (cubicalChainOfCube_def k c).symm
+  rw [Iso.inv_hom_id_apply, NormalizedCubicalChain.ofCube_def,
+    normalizedCubicalChainComplexXEquiv_symm_apply]
+
+/-- On the constant system, the relative cycle of a cube with coefficient `1` is the ordinary
+relative cycle of the cube. -/
+theorem cyclesMap_twistedCubicalChainComplexConstantIso_hom_twistedCubicalCycleOfCube {m : ℕ}
+    (c : SingularCube P.fst (m + 1))
+    (hc : Set.MapsTo c (Cube.boundary (Fin (m + 1))) (Set.range P.map)) :
+    HomologicalComplex.cyclesMap (P.twistedCubicalChainComplexConstantIso k).hom (m + 1)
+        (twistedCubicalCycleOfCube c hc
+          ((eqToIso (constantFunctor_obj_obj P.fst (ModuleCat.of k k)
+            (FundamentalGroupoid.mk (c 0)))).inv (1 : k))) =
+      cubicalCycleOfCube k c hc := by
+  apply (P.cubicalChainComplex k).moduleCat_iCycles_injective
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, iCycles_twistedCubicalCycleOfCube,
+    twistedCubicalChainComplexConstantIso_hom_f_twistedCubicalChainOfCube,
+    iCycles_cubicalCycleOfCube]
 
 end Constant
 

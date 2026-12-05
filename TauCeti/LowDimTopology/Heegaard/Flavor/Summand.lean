@@ -119,8 +119,8 @@ section Chains
 
 /-- The projection of `CF^∞` onto the summand of an `ε`-class preserves `CF⁻`. -/
 theorem epsilonProjection_mem_minusLattice {c : H.EpsilonClass}
-    {v : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hv : v ∈ H.minusLattice) :
-    H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v ∈ H.minusLattice := by
+    {v : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hv : v ∈ H.minusLattice (ZMod 2)) :
+    H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v ∈ H.minusLattice (ZMod 2) := by
   rw [mem_minusLattice_iff] at hv ⊢
   intro x
   rw [epsilonProjection_apply, Finsupp.filter_apply]
@@ -143,9 +143,10 @@ variable (H) in
 /-- The projection of `CF⁺ = CF^∞ ⧸ CF⁻` onto the summand of the `ε`-class `c`, induced by that of
 `CF^∞`. -/
 noncomputable def plusEpsilonProjection (c : H.EpsilonClass) :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) →ₗ[(ZMod 2)[X]]
-      (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice :=
-  H.minusLattice.mapQ H.minusLattice (H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c)
+    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) →ₗ[(ZMod 2)[X]]
+      (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) :=
+  (H.minusLattice (ZMod 2)).mapQ (H.minusLattice (ZMod 2))
+    (H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c)
     fun _ hv => epsilonProjection_mem_minusLattice hv
 
 /-- The projection of `CF⁺` sends the class of a chain to the class of its projection. -/
@@ -158,14 +159,14 @@ theorem plusEpsilonProjection_mk (c : H.EpsilonClass) (v : H.Generator →₀ (Z
 /-- The projections of `CF⁺` are idempotent. -/
 @[simp]
 theorem plusEpsilonProjection_plusEpsilonProjection (c : H.EpsilonClass)
-    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
+    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) :
     H.plusEpsilonProjection c (H.plusEpsilonProjection c w) = H.plusEpsilonProjection c w := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [plusEpsilonProjection_mk, plusEpsilonProjection_mk, epsilonProjection_epsilonProjection]
 
 /-- The projections of `CF⁺` onto the summands of distinct classes are orthogonal. -/
 theorem plusEpsilonProjection_plusEpsilonProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
-    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
+    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) :
     H.plusEpsilonProjection c (H.plusEpsilonProjection d w) = 0 := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [plusEpsilonProjection_mk, plusEpsilonProjection_mk,
@@ -173,7 +174,7 @@ theorem plusEpsilonProjection_plusEpsilonProjection_of_ne {c d : H.EpsilonClass}
 
 /-- The projections of `CF⁺` add up to the identity. -/
 theorem sum_plusEpsilonProjection [Fintype H.EpsilonClass]
-    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
+    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) :
     ∑ c, H.plusEpsilonProjection c w = w := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   simp_rw [plusEpsilonProjection_mk, ← Submodule.mkQ_apply, ← map_sum,
@@ -394,7 +395,7 @@ theorem exists_eq_add_two_mul_of_mem_plusHomologySummand (h : H.IsMaslovGrading 
   obtain ⟨v, hv, hvw⟩ := mem_plusGrading_piece_iff.mp hw
   set v' := H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v
   -- The projection `v'` does not lie in `CF⁻`, since the class of its image in `CF⁺` is `y ≠ 0`.
-  have hv'0 : v' ∉ H.minusLattice := fun hm => hy0 <| by
+  have hv'0 : v' ∉ H.minusLattice (ZMod 2) := fun hm => hy0 <| by
     rw [← mem_plusHomologySummand_iff.mp hyc, plusHomologyProjection_homologyπ,
       LinearMap.homologyπ_eq_zero_iff]
     refine ⟨0, ?_⟩
@@ -585,7 +586,7 @@ theorem isLeast_epsilonTowerDegrees_of_minusDifferential_eq_zero (h : H.IsMaslov
     (hx₀ : ∀ x, H.epsilonClass x = H.epsilonClass x₀ → gr x₀ ≤ gr x) :
     IsLeast (h.epsilonTowerDegrees hd (H.epsilonClass x₀)) (gr x₀ + 2) := by
   have hinf := infinityDifferential_eq_zero_of_minusDifferential_eq_zero h₀
-  have hplus (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) :
+  have hplus (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) :
       H.plusDifferential χ w = 0 := by
     obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ w
     simp [plusDifferential_mk, hinf]

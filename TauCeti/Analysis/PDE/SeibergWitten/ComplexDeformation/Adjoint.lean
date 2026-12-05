@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Basic
 import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # The formal adjoint of Taubes's complex-linear deformation operator

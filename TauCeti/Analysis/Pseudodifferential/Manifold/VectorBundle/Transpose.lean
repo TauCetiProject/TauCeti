@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Transposes of pseudodifferential operators between vector bundles
@@ -57,11 +56,11 @@ For properly supported `P` and `Q`, the identity on compactly supported `u` and 
 it for all `u` (`TauCeti.integral_eq_of_forall_isCompact_integral_eq`).
 
 On a compact manifold, with `μ` finite, the identity holds for all smooth sections
-(`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_eq`), and an
-operator has at most one transpose when `μ` is positive on nonempty open sets
-(`TauCeti.eq_of_forall_integral_eq_of_forall_integral_eq`). These are the bundle forms of
-`TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq` and
-`TauCeti.eq_of_forall_integral_mul_eq_of_forall_integral_mul_eq`.
+(`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_eq`), the bundle
+form of `TauCeti.exists_mem_classicalPseudodifferentialOperators_forall_integral_mul_eq`. An
+operator `Q` satisfying the identity for all smooth sections is a transpose in the sense of
+`LinearMap.IsPairingTranspose`, so it is unique when `μ` is locally finite and positive on nonempty
+open sets and `βE` is nondegenerate (`LinearMap.IsPairingTranspose.unique`).
 
 **Pseudodifferential operators on distributional sections.** On a σ-compact manifold, a
 classical pseudodifferential operator `Q : Γ(F') → Γ(E')` acts on continuous real-linear
@@ -105,8 +104,7 @@ pieces near each compact set
 (`IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`),
 so the locally finite sum `Q` of these transposes is properly supported
 (`TauCeti.isSectionProperlySupported_locallyFiniteSum`), and it is pseudodifferential of order `m`
-by the first result. Uniqueness tests the transpose identity on the sections `conj φ • r k`, where
-`φ = βE (r k) (Q₁ v - Q₂ v)`, so that `∫ |φ|² dμ = 0`.
+by the first result.
 
 ## References
 
@@ -336,52 +334,6 @@ theorem apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq
         hPQ) σ hs x ξ,
     classicalPrincipalSymbol_sectionPairing_comp_comp_toSpanSingleton hP s hσ x (-ξ)] at h
   simpa only [LinearMap.flip_apply] using h
-
-/-! ### Uniqueness on a compact manifold -/
-
-omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
-include hβE in
-/-- **Transposes between bundles are unique.** On a compact manifold, with a finite measure `μ`
-positive on nonempty open sets and a nondegenerate pairing `βE` of `E` with `E'`, an operator
-`P : Γ(E) → Γ(F)` has at most one transpose `Γ(F') → Γ(E')`: if
-`∫ β (P u) v dμ = ∫ βE u (Q₁ v) dμ = ∫ βE u (Q₂ v) dμ` for all smooth sections `u` and `v`, then
-`Q₁ = Q₂`. -/
-theorem eq_of_forall_integral_eq_of_forall_integral_eq [CompactSpace M] [FiniteDimensional ℂ V]
-    [FiniteDimensional ℂ V'] [OpensMeasurableSpace M] [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
-    (hβEb : ∀ x, Function.Bijective (βE x))
-    {Q₁ Q₂ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯}
-    (h₁ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
-      ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q₁ v x) ∂μ)
-    (h₂ : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
-      ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q₂ v x) ∂μ) :
-    Q₁ = Q₂ := by
-  obtain ⟨N, r, e, hre, -⟩ := isCompact_univ.exists_sum_pairing_smul_eq hβE hβEb
-  refine LinearMap.ext fun v ↦ ?_
-  set w := Q₁ v - Q₂ v
-  have hint (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯) :
-      Integrable (fun x ↦ βE x (s x) (s' x)) μ :=
-    (hβE s s').continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-  -- The pairing `φ` of `w` with each `r k` vanishes: testing with `u = conj φ • r k` gives
-  -- `∫ conj φ φ dμ = 0`.
-  have hφ (k : Fin N) : ⇑(sectionPairing βE hβE w (r k)) = 0 := by
-    set φ := sectionPairing βE hβE w (r k)
-    refine φ.contMDiff.continuous.eq_zero_of_integral_inner_self_eq_zero (𝕜 := ℂ) (μ := μ) ?_
-    rw [← sub_eq_zero.2 ((h₁ (ContMDiffMap.conj φ • r k) v).symm.trans (h₂ _ v)),
-      ← integral_sub (hint _ _) (hint _ _)]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-    simp only [φ, w, sectionPairing_apply, ContMDiffSection.smul_apply_of_normedAlgebra,
-      ContMDiffMap.conj_apply, ContMDiffSection.coe_sub, Pi.sub_apply, map_sub, map_smul,
-      LinearMap.smul_apply, smul_eq_mul, RCLike.inner_apply, RCLike.star_def]
-    ring
-  -- So `w` vanishes, being `∑ₖ βE (r k) w • e k`.
-  refine ContMDiffSection.ext fun x ↦ ?_
-  have hw : w x = 0 := by
-    rw [← hre x (mem_univ x) (w x)]
-    exact Finset.sum_eq_zero fun k _ ↦ by
-      rw [← sectionPairing_apply (hβ := hβE), hφ k, Pi.zero_apply, zero_smul]
-  simpa [w, sub_eq_zero] using hw
 
 /-! ### Existence on a σ-compact manifold -/
 
@@ -812,7 +764,7 @@ transpose `Q : Γ(F') → Γ(E')`,
 `∫ β (P u) v dμ = ∫ βE u (Q v) dμ`
 
 for all smooth sections `u` of `E` and `v` of `F'`, which is a classical pseudodifferential operator
-of order `m`. It is unique (`TauCeti.eq_of_forall_integral_eq_of_forall_integral_eq`), and its
+of order `m`. It is unique (`LinearMap.IsPairingTranspose.unique`), and its
 principal symbol is the transpose of that of `P` at the opposite covector
 (`TauCeti.apply_sectionClassicalPrincipalSymbol_eq_of_forall_integral_eq`). This is the compact
 case of

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.WeaklyFiniteType
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.LocallyClosed
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Chart
 public import TauCeti.RingTheory.Huber.TensorProduct.Multiplication
 
@@ -25,9 +27,16 @@ The same holds over affinoid charts of an arbitrary morphism. If `f : X ⟶ S` i
 completed tensor square, and `IsPullback p q f f` is any fibre product square, then the diagonal
 `X ⟶ Z` restricts to a closed immersion `U ⟶ p⁻¹(U) ∩ q⁻¹(U)`: the open `p⁻¹(U) ∩ q⁻¹(U)` of `Z`
 is `Spa((B, B⁺) ⊗̂_A (B, B⁺))` (`TauCeti.AdicSpace.restrictInfIsoCompletedTensor`), and the
-restricted diagonal is `Spa` of the multiplication morphism. This is the local step of the fact
-that the diagonal of a morphism locally of weakly finite type is a closed immersion into the open
-union of these chart products, hence a locally closed immersion.
+restricted diagonal is `Spa` of the multiplication morphism.
+
+Globally, let `f : X ⟶ S` be locally of weakly finite type with `X` locally stably sheafy. Every
+point of `X` lies in a chart `U ≅ Spa(B, B⁺)` of `f` with `B` stably sheafy
+(`TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_completeAffinoidOpen_isStablySheafyRing`), and
+then `(B, B⁺) ⊗̂_A (B, B⁺)` is sheafy because it is topologically of finite type over `B`. So the
+diagonal is a closed immersion into the open union of the chart products `p⁻¹(U) ∩ q⁻¹(U)`, that
+is, a locally closed immersion (`TauCeti.PreAdicSpace.IsLocallyClosedImmersion`). It need not be a
+closed immersion into all of `Z`, for instance for two closed discs glued along their open unit
+subdiscs.
 
 ## Main results
 
@@ -39,6 +48,9 @@ union of these chart products, hence a locally closed immersion.
 * `TauCeti.AdicSpace.isClosedImmersion_liftRestrict_lift_id_id`: for any fibre product square of
   `f` with itself, the diagonal restricted over an affinoid chart of `f` is a closed immersion
   into the corresponding chart product.
+* `TauCeti.AdicSpace.isLocallyClosedImmersion_lift_id_id`,
+  `TauCeti.AdicSpace.isLocallyClosedImmersion_diagonal`: the diagonal of a morphism locally of
+  weakly finite type out of a locally stably sheafy adic space is a locally closed immersion.
 
 ## References
 
@@ -205,5 +217,84 @@ theorem isClosedImmersion_liftRestrict_lift_id_id (hs : IsPullback p q f f)
   exact isClosedImmersion_comapOfPair_mul hTB hTT
 
 end Chart
+
+section LocallyClosed
+
+variable {Z X S : AdicSpace.{u}} {p q : Z ⟶ X} {f : X ⟶ S}
+
+/-- The diagonal `Δ : X ⟶ Z` of a fibre product square restricts over `p⁻¹(U) ∩ q⁻¹(U)` to its
+restriction `U ⟶ p⁻¹(U) ∩ q⁻¹(U)`, because `Δ⁻¹(p⁻¹(U) ∩ q⁻¹(U)) = U`. -/
+private theorem isClosedImmersion_restrictPreimage_lift_id_id_iff (hs : IsPullback p q f f)
+    (U : Opens X.obj) :
+    PreAdicSpace.IsClosedImmersion ((hs.lift (𝟙 X) (𝟙 X) rfl).hom.restrictPreimage
+        ((Opens.map p.hom.base).obj U ⊓ (Opens.map q.hom.base).obj U)) ↔
+      PreAdicSpace.IsClosedImmersion
+        (liftRestrict (hs.lift (𝟙 X) (𝟙 X) rfl) (le_map_lift_id_id hs U)).hom := by
+  let Δ := hs.lift (𝟙 X) (𝟙 X) rfl
+  have hp (y : X.obj) : p.hom.base (Δ.hom.base y) = y := by simp [Δ, ← comp_hom_base_apply]
+  have hq (y : X.obj) : q.hom.base (Δ.hom.base y) = y := by simp [Δ, ← comp_hom_base_apply]
+  refine PreAdicSpace.Hom.prop_restrictPreimage_iff_of_isOpenImmersion Δ.hom _
+    (@PreAdicSpace.IsClosedImmersion.{u}) _ (X.ofRestrict U).hom (Z.ofRestrict _).hom
+    (range_ofRestrict Z _) ?_ (congrArg InducedCategory.Hom.hom (liftRestrict_ofRestrict Δ _))
+  rw [range_ofRestrict]
+  ext y
+  exact ⟨fun hy ↦ ⟨Opens.mem_map.mpr ((hp y).symm ▸ hy), Opens.mem_map.mpr ((hq y).symm ▸ hy)⟩,
+    fun hy ↦ hp y ▸ Opens.mem_map.mp hy.1⟩
+
+/-- Over a complete affinoid chart `U ≅ Spa(B, B⁺)` of `f` with `B` stably sheafy, on which `f` is
+induced by a morphism of Huber pairs topologically of finite type, the diagonal restricts to a
+closed immersion `U ⟶ p⁻¹(U) ∩ q⁻¹(U)`: the completed tensor square of `(B, B⁺)` is then sheafy,
+so `isClosedImmersion_liftRestrict_lift_id_id` applies. -/
+private theorem isClosedImmersion_liftRestrict_lift_id_id_of_completeAffinoidOpen
+    (hs : IsPullback p q f f) (CX : PreAdicSpace.CompleteAffinoidOpen X.obj)
+    (CS : PreAdicSpace.CompleteAffinoidOpen S.obj) (φ : Pair.Hom CS.pair CX.pair)
+    (hφ : IsTopologicallyFiniteType φ.toRingHom) (hB : IsStablySheafyRing.{u, u} CX.Ring)
+    (hsq : CS.pairComap CX φ ≫ CS.hom = CX.hom ≫ f.hom) :
+    PreAdicSpace.IsClosedImmersion (liftRestrict (hs.lift (𝟙 X) (𝟙 X) rfl)
+      (le_map_lift_id_id hs ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩)).hom := by
+  let : Algebra CS.Ring CX.Ring := φ.toRingHom.toAlgebra
+  have hφA : φ.toRingHom = algebraMap CS.Ring CX.Ring := (RingHom.algebraMap_toAlgebra _).symm
+  have : IsAdicHom (algebraMap CS.Ring CX.Ring) := hφA ▸ hφ.isAdicHom
+  have hTT : IsSheafyForEveryPresentation (CX.pair.completedTensor CS.Ring CX.pair).plus :=
+    isSheafyForEveryPresentation_completedTensor_of_isStablySheafyRing_right CX.pair CX.pair hB
+      (hφA ▸ hφ)
+  obtain ⟨eU, heU⟩ := exists_restrict_iso_ofPair CX
+  obtain ⟨eW, heW⟩ := exists_restrict_iso_ofPair CS
+  refine isClosedImmersion_liftRestrict_lift_id_id (eU := eU) (eW := eW) hs hTT hφA ?_
+  rw [reassoc_of% heU, heW, ← ofPairIsoOfPresentation_hom_comapOfPresentation_assoc
+    CS.isSheafyForEveryPresentation CX.isSheafyForEveryPresentation
+    CS.pairOfDefinition CS.le_plus CX.pairOfDefinition CX.le_plus φ]
+  congr 1
+  ext1
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    comapOfPresentation_hom] using hsq.symm
+
+/-- **The diagonal of a morphism locally of weakly finite type is a locally closed immersion**
+(Zavyalov, Lemma B.7.3). Let `IsPullback p q f f` be a fibre product square of a morphism
+`f : X ⟶ S` of adic spaces locally of weakly finite type, with `X` locally stably sheafy. Then the
+diagonal `X ⟶ Z` is a locally closed immersion, that is, a closed immersion into some open subspace
+of `Z`. -/
+theorem isLocallyClosedImmersion_lift_id_id (hs : IsPullback p q f f)
+    (hf : LocallyOfWeaklyFiniteType f) (hX : X.IsLocallyStablySheafy) :
+    PreAdicSpace.IsLocallyClosedImmersion (hs.lift (𝟙 X) (𝟙 X) rfl).hom := by
+  -- the open is the union of the chart products `p⁻¹(U) ∩ q⁻¹(U)` over charts `U ≅ Spa(B, B⁺)`
+  -- of `f` with `B` stably sheafy
+  refine PreAdicSpace.isLocallyClosedImmersion_of_forall_exists_restrictPreimage fun x ↦ ?_
+  obtain ⟨CX, CS, φ, hx, hφ, hB, hsq⟩ := hf.exists_completeAffinoidOpen_isStablySheafyRing hX x
+  exact ⟨_, le_map_lift_id_id hs _ hx, (isClosedImmersion_restrictPreimage_lift_id_id_iff hs _).mpr
+    (isClosedImmersion_liftRestrict_lift_id_id_of_completeAffinoidOpen hs CX CS φ hφ hB hsq)⟩
+
+/-- **The diagonal of a morphism locally of weakly finite type is a locally closed immersion**
+(Zavyalov, Lemma B.7.3), for the chosen fibre product `X ×_S X`. Such a fibre product exists when
+`X` is locally stably sheafy (`hasPullback_of_locallyOfWeaklyFiniteType_left`). -/
+theorem isLocallyClosedImmersion_diagonal (f : X ⟶ S) [HasPullback f f]
+    (hf : LocallyOfWeaklyFiniteType f) (hX : X.IsLocallyStablySheafy) :
+    PreAdicSpace.IsLocallyClosedImmersion (pullback.diagonal f).hom := by
+  have hd : pullback.diagonal f = (IsPullback.of_hasPullback f f).lift (𝟙 X) (𝟙 X) rfl := by
+    apply pullback.hom_ext <;> simp
+  rw [hd]
+  exact isLocallyClosedImmersion_lift_id_id _ hf hX
+
+end LocallyClosed
 
 end TauCeti.AdicSpace

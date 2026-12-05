@@ -200,7 +200,8 @@ theorem mem_plusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q : ℚ
     {y : H.plusHomology χ hd} :
     y ∈ (h.plusHomologyGrading hd).piece q ↔
       ∃ c : LinearMap.ker (H.plusDifferential χ),
-        (c : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ∈ (H.plusGrading gr).piece q ∧
+        (c : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ∈
+            (H.plusGrading gr).piece q ∧
           (H.plusDifferential χ).homologyπ (plusDifferential_comp_self_eq_zero hd) c = y := by
   rw [plusHomologyGrading, InternalGrading.mem_homology_piece_iff]
 
@@ -279,7 +280,7 @@ theorem exists_eq_add_two_mul_of_mem_plusHomologyGrading_piece (h : H.IsMaslovGr
   obtain ⟨c, hc, rfl⟩ := h.mem_plusHomologyGrading_piece_iff.mp hy
   obtain ⟨c', hc', hcc'⟩ := mem_plusGrading_piece_iff.mp hc
   -- The chain `c'` does not lie in `CF⁻`, since its class `c` is not zero.
-  have hc'0 : c' ∉ H.minusLattice := fun hm => hy0 <| by
+  have hc'0 : c' ∉ H.minusLattice (ZMod 2) := fun hm => hy0 <| by
     rw [show c = 0 from Subtype.ext (hcc' ▸ (Submodule.Quotient.mk_eq_zero _).mpr hm), map_zero]
   obtain ⟨x, -, k, hk⟩ := exists_eq_add_two_mul_of_notMem_minusLattice hc' hc'0
   exact ⟨x, k, hk⟩
