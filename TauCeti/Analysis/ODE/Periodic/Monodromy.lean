@@ -65,9 +65,10 @@ bijectivity differ by `det (Q - Ψ(d))`
 (`TauCeti.detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`), so the two orientations differ by
 its sign (`TauCeti.sign_detLineEndEquiv_detLineMonodromyLinearOperatorEquiv`).
 
-**Flat sections.** For `M = 0` the propagator is the identity, so `L = d/dt` on sections of the
-flat bundle, its kernel is the space of fixed vectors of `Q` and its cokernel is the cokernel of
-`Q - 1`, through the integral `f ↦ ∫₀ᵈ f` (`TauCeti.monodromyEndpoint_zero_apply`). For the
+**The trivial connection (`M = 0`).** For `M = 0` the propagator is the identity, so `L = d/dt` on
+sections of the flat bundle, and its kernel, the flat sections, is the space of fixed vectors of
+`Q`. For `d > 0` and `Q` bijective its cokernel is the cokernel of `Q - 1`, through the integral
+`f ↦ ∫₀ᵈ f` (`TauCeti.monodromyEndpoint_zero_apply`). For the
 monodromy `Q = φ^*` of the mapping torus of a surface diffeomorphism `φ` acting on `H¹(F; ℝ)`,
 this is the Wang complex `1 - φ^*` up to sign.
 
@@ -243,14 +244,6 @@ variable [CompleteSpace X]
 
 section Solutions
 
-/-- A solution of `w' = M w + f` satisfies `w d = Ψ(d) (w 0) + Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`, where
-`Ψ = dysonSeriesLeft M`. -/
-theorem apply_eq_dysonSeriesLeft_apply_add (hM : Continuous M) {f : ℝ → X} (hf : Continuous f)
-    {w : ℝ → X} (hw : ∀ t, HasDerivAt w (M t (w t) + f t) t) (d : ℝ) :
-    w d = dysonSeriesLeft M d (w 0) +
-      dysonSeriesLeft M d (∫ s in 0..d, dysonSeries (-M) s (f s)) := by
-  rw [eq_dysonSeriesLeft_apply_add_integral hM hf hw d, map_add]
-
 /-- A solution of `w' = M w + f`, with `M` compatible with the monodromy `Q` and `f` a continuous
 section, is a section exactly when `(Q - Ψ(d)) (w 0) = Ψ(d) (∫₀ᵈ Ψ(s)⁻¹ (f s) ds)`. -/
 theorem forall_add_eq_apply_iff_sub_apply_eq (hM : Continuous M)
@@ -362,8 +355,8 @@ theorem monodromyEndpoint_surjective (hM : Continuous M) (hd : 0 < d)
   rw [monodromyEndpoint_apply, hfy, ← mul_apply_eq_comp, dysonSeriesLeft_mul_dysonSeries_neg hM,
     one_apply_eq_self]
 
-/-- **The endpoint map of flat sections.** For `M = 0` the endpoint map is the integral over one
-period, `E f = ∫₀ᵈ f`. -/
+/-- **The endpoint map for `M = 0`.** For `M = 0` the endpoint map on sections of the flat bundle
+is the integral over one period, `E f = ∫₀ᵈ f`. -/
 theorem monodromyEndpoint_zero_apply (f : monodromyContinuous X d Q) :
     monodromyEndpoint (continuous_const (y := (0 : X →L[ℝ] X))) d Q f =
       ∫ s in 0..d, (f : ℝ → X) s := by

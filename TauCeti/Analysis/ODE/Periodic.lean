@@ -28,10 +28,10 @@ in terms of the finite complex `ε - P : X → X`. The twisted maps are the sect
 bundle with monodromy `ε • 1`, and the operator theory below is the specialization to this
 monodromy of `TauCeti.Analysis.ODE.Periodic.Monodromy`. The results about the operator are the
 monodromy results for `Q = ε • 1`, applied with `TauCeti.apply_add_smul_one_apply` (a `d`-periodic
-`M` is compatible with `ε • 1`) and `TauCeti.bijective_smul_one` (`ε • 1` is bijective for
-`ε ≠ 0`); this file restates only those used in the scalar form. The scalar definitions are
-exposed and unfold to their monodromy counterparts, so the remaining monodromy results apply to
-them directly.
+`M` is compatible with `ε • 1`) and Mathlib's `IsUnit.smul_bijective` (`ε • 1` is by definition
+the action of `ε` on `X`, so it is bijective for `ε ≠ 0`); this file restates only those used in
+the scalar form. The scalar definitions are exposed and unfold to their monodromy counterparts, so
+the remaining monodromy results apply to them directly.
 
 By variation of constants (`TauCeti.eq_dysonSeriesLeft_apply_add_integral`), a solution of
 `w' = M w + f` satisfies `w d = P (w 0) + E f`, where
@@ -242,12 +242,6 @@ theorem apply_add_smul_one_apply (hper : Function.Periodic M d) (ε : ℝ) (t : 
     M (t + d) ((ε • 1 : X →L[ℝ] X) x) = (ε • 1 : X →L[ℝ] X) (M t x) := by
   simp [hper t]
 
-/-- For `ε ≠ 0` the monodromy `ε • 1` is bijective: as a map it is, by definition, the action of
-the unit `ε` on `X`. This is the bijectivity hypothesis of the monodromy cokernel and
-determinant-line results for `Q = ε • 1`. -/
-theorem bijective_smul_one (hε : ε ≠ 0) : Function.Bijective (ε • 1 : X →L[ℝ] X) :=
-  MulAction.bijective (β := X) (Units.mk0 ε hε)
-
 section Operator
 
 /-- The operator `L w = w' - M w` from the `C¹` maps twisted by `ε` along `d` to the continuous
@@ -340,7 +334,7 @@ theorem twistedEndpoint_apply (hM : Continuous M) (f : twistedContinuous X d ε)
 /-- For `d > 0` and `ε ≠ 0` the endpoint map is surjective. -/
 theorem twistedEndpoint_surjective (hM : Continuous M) (hd : 0 < d) (hε : ε ≠ 0) :
     Function.Surjective (twistedEndpoint (X := X) hM d ε) :=
-  monodromyEndpoint_surjective hM hd (bijective_smul_one hε)
+  monodromyEndpoint_surjective hM hd (isUnit_iff_ne_zero.2 hε).smul_bijective
 
 end Endpoint
 
@@ -383,14 +377,14 @@ the cokernel of `ε - Ψ(d)`. -/
     (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) :
     (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) ≃ₗ[ℝ]
       X ⧸ LinearMap.range (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) :=
-  quotientRangeMonodromyLinearOperatorEquiv hM _ hd (bijective_smul_one hε)
+  quotientRangeMonodromyLinearOperatorEquiv hM _ hd (isUnit_iff_ne_zero.2 hε).smul_bijective
 
 @[simp]
 theorem quotientRangeTwistedLinearOperatorEquiv_mk (hM : Continuous M)
     (hper : Function.Periodic M d) (hd : 0 < d) (hε : ε ≠ 0) (f : twistedContinuous X d ε) :
     quotientRangeTwistedLinearOperatorEquiv hM hper hd hε (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (twistedEndpoint hM d ε f) :=
-  quotientRangeMonodromyLinearOperatorEquiv_mk hM _ hd (bijective_smul_one hε) f
+  quotientRangeMonodromyLinearOperatorEquiv_mk hM _ hd (isUnit_iff_ne_zero.2 hε).smul_bijective f
 
 end KernelCokernel
 
@@ -412,7 +406,8 @@ theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Contin
     Module.finrank ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) =
       Module.finrank ℝ
         (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
-  finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd (bijective_smul_one hε)
+  finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
+    (isUnit_iff_ne_zero.2 hε).smul_bijective
 
 end FiniteDimensional
 
@@ -427,7 +422,7 @@ line of the operator `ε - Ψ(d)` on `X`. -/
     (hd : 0 < d) (hε : ε ≠ 0) :
     (twistedLinearOperator hM hper ε).detLine ≃ₗ[ℝ]
       (ε • 1 - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)).detLine :=
-  detLineMonodromyLinearOperatorEquiv hM _ hd (bijective_smul_one hε)
+  detLineMonodromyLinearOperatorEquiv hM _ hd (isUnit_iff_ne_zero.2 hε).smul_bijective
 
 end DeterminantLine
 
