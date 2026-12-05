@@ -625,7 +625,7 @@ theorem endChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ × ℝ}
   · exact cylindricalEndLift_ne_zero_and_ne_one q (by simpa using hz)
   have hd := q.norm_cylindricalEndLift_sub_endCenter (Complex.equivRealProdCLM.symm z)
   have h0 := (mul_eq_zero.1 hz.symm).resolve_left q.endSign_ne_zero
-  rw [Complex.equivRealProdCLM_symm_apply_re, h0, mul_zero, neg_zero, Real.exp_zero, mul_one] at hd
+  rw [Complex.equivRealProdCLM_symm_apply_re, h0, endRadius_zero] at hd
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> rw [h] at hd <;> cases q <;> norm_num at hd
 
 /-- The part `±s > 1/2`, `t ∈ [-1/2, 1/2)` of the end `q` in its cylinder coordinates. It
