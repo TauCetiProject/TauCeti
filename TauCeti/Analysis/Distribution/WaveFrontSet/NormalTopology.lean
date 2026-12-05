@@ -549,12 +549,6 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → WaveFrontSpac
   ⟨fun h ↦ ⟨continuous_toDistribution.comp h, fun i ↦ (continuous_seminorm i).comp h⟩,
     fun ⟨h₁, h₂⟩ ↦ continuous_of_le h₁ fun i ↦ ⟨_, h₂ i, fun _ ↦ le_rfl⟩⟩
 
-instance : ContinuousConstSMul ℂ (WaveFrontSpace Ω Γ) where
-  continuous_const_smul c := continuous_iff.2
-    ⟨(continuous_toDistribution.const_smul c).congr fun u ↦ (map_smul toDistribution c u).symm,
-      fun i ↦ by
-      simpa only [map_smul_eq_mul] using (continuous_seminorm i).const_mul ‖c‖⟩
-
 /-- `𝓓'_Γ(Ω)` is a complex topological vector space: multiplication by scalars is jointly
 continuous, since it is so on `𝓓'(Ω)` (`CompactConvergenceCLM.instContinuousSMul`) and each
 seminorm satisfies `‖c • u‖_{φ,V,N} = ‖c‖ ‖u‖_{φ,V,N}`. -/
