@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.RCLike.Lemmas
@@ -32,6 +33,10 @@ are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 Over the reals, the symmetric operator `u ↦ ⟪a, u⟫ b + ⟪b, u⟫ a` sends a nonzero `a` to a vector
 pairing positively with a nonzero `b` (`TauCeti.inner_rankOne_add_rankOne_apply_pos`). This
 is the symmetric operator used to build metric variations pairing positively with a given vector.
+
+A finite sum `∑ⱼ rankOne 𝕜 (f j) (g j)`, the operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ`, has norm at most
+`∑ⱼ ‖fⱼ‖ ‖gⱼ‖` (`TauCeti.norm_sum_rankOne_le`), takes values in the span of the `fⱼ`
+(`TauCeti.range_sum_rankOne_le`) and so has finite rank (`TauCeti.hasFiniteRange_sum_rankOne`).
 
 ## References
 
@@ -201,5 +206,32 @@ theorem inner_rankOne_add_rankOne_apply_pos {a b : E} (ha : a ≠ 0) (hb : b ≠
     real_inner_self_eq_norm_sq, real_inner_comm a b]
   have := mul_pos (pow_pos (norm_pos_iff.2 ha) 2) (pow_pos (norm_pos_iff.2 hb) 2)
   nlinarith [sq_nonneg ⟪b, a⟫]
+
+end TauCeti
+
+namespace TauCeti
+
+open InnerProductSpace
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜] [Fintype ι]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` has norm at most `∑ⱼ ‖fⱼ‖ ‖gⱼ‖`. -/
+theorem norm_sum_rankOne_le (f : ι → E) (g : ι → F) :
+    ‖∑ j, rankOne 𝕜 (f j) (g j)‖ ≤ ∑ j, ‖f j‖ * ‖g j‖ :=
+  (norm_sum_le _ _).trans_eq (by simp)
+
+/-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` takes values in the span of the `fⱼ`. -/
+theorem range_sum_rankOne_le (f : ι → E) (g : ι → F) :
+    LinearMap.range ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) ≤
+      Submodule.span 𝕜 (Set.range f) := by
+  rintro _ ⟨u, rfl⟩
+  simpa using Submodule.sum_mem _ fun j _ ↦
+    Submodule.smul_mem _ (inner 𝕜 (g j) u) (Submodule.subset_span (Set.mem_range_self j))
+
+/-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` has finite rank. -/
+theorem hasFiniteRange_sum_rankOne (f : ι → E) (g : ι → F) :
+    LinearMap.HasFiniteRange ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) :=
+  (Submodule.fg_span (Set.finite_range f)).of_le (range_sum_rankOne_le f g)
 
 end TauCeti

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Fredholm.FiniteRank
+import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Integral equations with degenerate kernels
@@ -79,32 +80,11 @@ open scoped InnerProductSpace ComplexConjugate Matrix
 
 namespace TauCeti
 
-variable {𝕜 E F ι : Type*} [RCLike 𝕜] [Fintype ι]
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [Fintype ι]
 
 section Seminormed
 
-variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-variable [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-- The degenerate operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` has norm at most `∑ⱼ ‖fⱼ‖ ‖gⱼ‖`. -/
-theorem norm_sum_rankOne_le (f : ι → E) (g : ι → F) :
-    ‖∑ j, rankOne 𝕜 (f j) (g j)‖ ≤ ∑ j, ‖f j‖ * ‖g j‖ :=
-  (norm_sum_le _ _).trans_eq (by simp)
-
-/-- The degenerate operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` takes values in the span of the `fⱼ`. -/
-theorem range_sum_rankOne_le (f : ι → E) (g : ι → F) :
-    LinearMap.range ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) ≤
-      Submodule.span 𝕜 (Set.range f) := by
-  rintro _ ⟨u, rfl⟩
-  simpa using Submodule.sum_mem _ fun j _ ↦
-    Submodule.smul_mem _ (⟪g j, u⟫_𝕜) (Submodule.subset_span (Set.mem_range_self j))
-
-/-- The degenerate operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` has finite rank. -/
-theorem hasFiniteRange_sum_rankOne (f : ι → E) (g : ι → F) :
-    LinearMap.HasFiniteRange ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) :=
-  (Submodule.fg_span (Set.finite_range f)).of_le (range_sum_rankOne_le f g)
-
-variable [DecidableEq ι]
+variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] [DecidableEq ι]
 
 /-- **Reduction of a degenerate-kernel equation to a linear system.** Let
 `K u = ∑ⱼ ⟪gⱼ, u⟫ fⱼ`. A vector `u` solves `u + K u = h` with coefficients `cᵢ = ⟪gᵢ, u⟫` exactly
