@@ -127,15 +127,15 @@ theorem integrableOn_hamiltonianCurvature_exchangePerturbation (ω : SmoothTwoFo
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)) thricePuncturedSphereReal := by
-  rw [← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁]
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
+  rw [← image_exchangeMap_thricePuncturedSphereReal hc]
   exact ω.integrableOn_hamiltonianCurvature_image_exchangeMap
     (contMDiffAt_exchangePerturbation_apply hH hHs c)
-    (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u
+    (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
     isOpen_thricePuncturedSphereReal.measurableSet subset_rfl
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs
-      (hu.comp (contDiff_exchangeMap c).continuous.continuousOn
-        fun w hw ↦
-          (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 hw))
+      (hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
+        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw))
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 

@@ -204,8 +204,7 @@ end EndData
 private theorem contDiffAt_comp_exchangeMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {u : ℝ × ℝ → E} {n : ℕ} {c : ℝ} {z : ℝ × ℝ} (hu : ContDiffAt ℝ n u (exchangeMap c z)) :
     ContDiffAt ℝ n (fun z ↦ u (exchangeMap c z)) z :=
-  hu.comp z ((contDiff_uncurry_exchangeMap.comp (contDiff_const.prodMk contDiff_id)).of_le
-    (by exact_mod_cast le_top)).contDiffAt
+  hu.comp z (contDiff_exchangeMap c).contDiffAt
 
 /-- Data read through the cut-off translation in the domain variable are as regular, jointly in
 the domain and target points, as the data. -/
@@ -213,8 +212,7 @@ private theorem contDiffAt_comp_exchangeMap_prod {E W : Type*} [NormedAddCommGro
     [NormedSpace ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W] {g : (ℝ × ℝ) × E → W} {n : ℕ}
     {c : ℝ} {z : ℝ × ℝ} {y : E} (hg : ContDiffAt ℝ n g (exchangeMap c z, y)) :
     ContDiffAt ℝ n (fun p : (ℝ × ℝ) × E ↦ g (exchangeMap c p.1, p.2)) (z, y) :=
-  hg.comp (z, y) (((contDiff_uncurry_exchangeMap.comp (contDiff_const.prodMk contDiff_fst)).prodMk
-    contDiff_snd).of_le (by exact_mod_cast le_top)).contDiffAt
+  hg.comp (z, y) (((contDiff_exchangeMap c).comp contDiff_fst).prodMk contDiff_snd).contDiffAt
 
 variable {V : Type*} [NormedAddCommGroup V]
 
