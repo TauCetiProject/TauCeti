@@ -196,6 +196,8 @@ lemma mapHomologicalComplex_map_mapCochainComplexSingleFunctor_inv_app_comp_coun
   ext i
   by_cases hi : i = n
   · subst hi
+    -- `CochainComplex.singleFunctor` abbreviates the single-complex functor, so its map
+    -- is definitionally `HomologicalComplex.single.map`; expose that map for its component lemma.
     have e : (CochainComplex.singleFunctor D i).map (a.counit.app X) =
         (HomologicalComplex.single D (.up ℤ) i).map (a.counit.app X) := rfl
     simp [Functor.mapCochainComplexSingleFunctor, e, HomologicalComplex.single_map_f_self]

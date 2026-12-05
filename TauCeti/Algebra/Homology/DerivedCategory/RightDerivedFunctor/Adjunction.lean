@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Adjunction
+public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import Mathlib.CategoryTheory.Functor.Derived.PointwiseLeftDerived
@@ -148,27 +149,27 @@ lemma mapDerivedCategory_map_rightDerivedFunctorSingleUnit_app_comp_counit_app (
     ((L.mapHomologicalComplex _).map ((R.mapCochainComplexSingleFunctor n).inv.app X) ≫
       (a.mapHomologicalComplex _).counit.app ((CochainComplex.singleFunctor D n).obj X))
   have h₆ := (singleFunctorIsoCompQ D n).inv.naturality (a.counit.app X)
-  -- The comparison `L.mapHomotopyCategoryFactors` is the identity.
-  have e : ∀ {Y : HomotopyCategory D (.up ℤ)} (g : (HomotopyCategory.quotient D (.up ℤ)).obj
-      ((L.mapHomologicalComplex _).obj ((CochainComplex.singleFunctor C n).obj (R.obj X))) ⟶ Y),
-      (L.mapHomotopyCategoryFactors (.up ℤ)).inv.app
-        ((CochainComplex.singleFunctor C n).obj (R.obj X)) ≫ g = g :=
-    fun g ↦ Category.id_comp g
   simp only [Functor.comp_map, Functor.map_comp, Category.assoc, Functor.id_map,
     mapHomotopyCategory_counit_app, Functor.comp_obj] at h₁ h₂ h₄
   simp only [Functor.comp_map] at h₅
   simp only [Functor.comp_map, Functor.comp_obj, Functor.id_obj] at h₆
   rw [Functor.rightDerivedFunctorSingleUnit_app]
   simp only [Functor.map_comp, Category.assoc]
+  -- Transport to the homotopy category, where the counit comparison applies.
   rw [h₁]
   simp only [Functor.comp_obj]
   rw [reassoc_of% h₂, reassoc_of% h₃, h₄]
   simp only [Category.assoc]
-  rw [← L.mapDerivedCategory.map_comp_assoc ((quotientCompQhIso C).inv.app _), Iso.inv_hom_id_app,
-    L.mapDerivedCategory.map_id, Category.id_comp, ← Qh.map_comp_assoc, e,
-    ← Qh.map_comp_assoc, ← Functor.map_comp, reassoc_of% h₅, Iso.inv_hom_id_app_assoc, hc,
-    Functor.map_comp_assoc, h₆, Functor.mapDerivedCategorySingleFunctor_hom_app]
-  simp only [Functor.id_obj, Functor.comp_obj, Category.assoc]
+  rw [← L.mapDerivedCategory.map_comp_assoc ((quotientCompQhIso C).inv.app _), Iso.inv_hom_id_app]
+  simp only [L.mapDerivedCategory.map_id, Category.id_comp]
+  rw [← Qh.map_comp_assoc, Functor.mapHomotopyCategoryFactors_inv_app, Category.id_comp,
+    ← Qh.map_comp_assoc, ← Functor.map_comp, reassoc_of% h₅]
+  -- Cancel the quotient comparison, then use the counit computation on single complexes.
+  simp only [Iso.inv_hom_id_app_assoc, hc, Functor.map_comp_assoc, h₆,
+    Functor.mapDerivedCategorySingleFunctor_hom_app, Functor.id_obj, Functor.comp_obj,
+    Category.assoc]
+  -- The cochain single-functor comparison abbreviates
+  -- `HomologicalComplex.singleMapHomologicalComplex`.
   rfl
 
 end CategoryTheory.Adjunction

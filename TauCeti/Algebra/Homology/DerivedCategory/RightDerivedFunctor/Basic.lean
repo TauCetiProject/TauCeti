@@ -123,6 +123,8 @@ instance : NatTrans.CommShift F.rightDerivedFunctorUnith ℤ := by
       whiskerRight (kInjectiveReplacementAdjunction C).unit G ≫ (associator _ _ G).hom := by
     ext K
     simp
+  -- Expose the whiskered unit while retaining the shift instance on the composite functor
+  -- `G`; unfolding the goal also unfolds the derived functor and changes instance inference.
   change NatTrans.CommShift ((kInjectiveReplacementAdjunction C).whiskerRightUnit G) ℤ
   rw [e]
   infer_instance
@@ -130,29 +132,15 @@ instance : NatTrans.CommShift F.rightDerivedFunctorUnith ℤ := by
 /-- The comparison `F(X)[n] ⟶ RF(X[n])` for an object `X` placed in degree `n`: the value of
 `F.rightDerivedFunctorUnith` on the single complex `X[n]`. -/
 def rightDerivedFunctorSingleUnit (n : ℤ) :
-    F ⋙ singleFunctor D n ⟶ singleFunctor C n ⋙ F.rightDerivedFunctor where
-  app X := (singleFunctorIsoCompQ D n).hom.app (F.obj X) ≫ (quotientCompQhIso D).inv.app _ ≫
-    Qh.map ((HomotopyCategory.quotient D (.up ℤ)).map
-      ((F.mapCochainComplexSingleFunctor n).inv.app X)) ≫
-    F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient C (.up ℤ)).obj
-      ((CochainComplex.singleFunctor C n).obj X)) ≫
-    F.rightDerivedFunctor.map ((quotientCompQhIso C).hom.app _ ≫
-      (singleFunctorIsoCompQ C n).inv.app X)
-  naturality X Y f := by
-    have h₁ := (singleFunctorIsoCompQ D n).hom.naturality (F.map f)
-    have h₂ := (quotientCompQhIso D).inv.naturality
-      ((CochainComplex.singleFunctor D n).map (F.map f))
-    have h₃ := (F.mapCochainComplexSingleFunctor n).inv.naturality f
-    have h₄ := F.rightDerivedFunctorUnith.naturality
-      ((HomotopyCategory.quotient C (.up ℤ)).map ((CochainComplex.singleFunctor C n).map f))
-    have h₅ := (quotientCompQhIso C).hom.naturality ((CochainComplex.singleFunctor C n).map f)
-    have h₆ := (singleFunctorIsoCompQ C n).inv.naturality f
-    simp only [Functor.comp_map, Functor.map_comp, Functor.mapHomotopyCategory_map,
-      Category.assoc] at h₁ h₂ h₃ h₄ h₅ h₆ ⊢
-    rw [reassoc_of% h₁, reassoc_of% h₂, ← Qh.map_comp_assoc, ← Functor.map_comp, h₃,
-      Functor.map_comp, Qh.map_comp_assoc, reassoc_of% h₄, ← F.rightDerivedFunctor.map_comp_assoc,
-      h₅, F.rightDerivedFunctor.map_comp_assoc, ← F.rightDerivedFunctor.map_comp, h₆,
-      F.rightDerivedFunctor.map_comp]
+    F ⋙ singleFunctor D n ⟶ singleFunctor C n ⋙ F.rightDerivedFunctor :=
+  whiskerLeft F (singleFunctorIsoCompQ D n).hom ≫
+    whiskerLeft (F ⋙ CochainComplex.singleFunctor D n) (quotientCompQhIso D).inv ≫
+    whiskerRight (whiskerRight (F.mapCochainComplexSingleFunctor n).inv
+      (HomotopyCategory.quotient D (.up ℤ))) Qh ≫
+    whiskerLeft (CochainComplex.singleFunctor C n ⋙ HomotopyCategory.quotient C (.up ℤ))
+      F.rightDerivedFunctorUnith ≫
+    whiskerRight (whiskerLeft (CochainComplex.singleFunctor C n) (quotientCompQhIso C).hom ≫
+      (singleFunctorIsoCompQ C n).inv) F.rightDerivedFunctor
 
 /-- The comparison `F(X)[n] ⟶ RF(X[n])` is induced by the comparison `F(K) ⟶ RF(K)` on the single
 complex `K = X[n]`, through `F(X[n]) ≅ F(X)[n]`. -/
@@ -164,8 +152,9 @@ lemma rightDerivedFunctorSingleUnit_app (n : ℤ) (X : C) :
         F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient C (.up ℤ)).obj
           ((CochainComplex.singleFunctor C n).obj X)) ≫
         F.rightDerivedFunctor.map ((quotientCompQhIso C).hom.app _ ≫
-          (singleFunctorIsoCompQ C n).inv.app X) :=
-  (rfl)
+          (singleFunctorIsoCompQ C n).inv.app X) := by
+  dsimp only [rightDerivedFunctorSingleUnit, NatTrans.comp_app, whiskerLeft_app, whiskerRight_app]
+  simp only [Functor.comp_obj, Functor.map_comp]
 
 /-- On a K-injective complex, the comparison `F(K) ⟶ RF(K)` is an isomorphism. -/
 instance (K : HomotopyCategory C (.up ℤ)) [CochainComplex.IsKInjective K.as] :
