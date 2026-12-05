@@ -133,6 +133,8 @@ theorem isPullback_representedQuotientTorsor :
     rintro ⟨p⟩
     exact CommAlgCat.pointsSheafFunctor_map_hom_app f (op (op A)) p
   simp only [hmap]
+  -- `hmap` expresses the maps on `ULift` hom types, but the goal retains `F.obj` objects.
+  -- `erw` unfolds these points-sheaf object wrappers to match `Types.isPullback_iff`.
   erw [Types.isPullback_iff]
   refine ⟨?_, ?_, ?_⟩
   · apply ConcreteCategory.hom_ext _ _
