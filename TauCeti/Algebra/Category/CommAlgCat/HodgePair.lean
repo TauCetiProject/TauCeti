@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.Localization.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basis
 
 /-!
 # The category of Hodge pairs over a commutative ring
@@ -25,7 +27,8 @@ Together with the square-zero extension functor `sqZeroExt : (A, A^ι) ↦ A ⊕
 algebra functor `exteriorAlg : (A, A^ι) ↦ ⋀_A A^ι`, Hodge pairs serve as the test objects through
 which Hodge cohomology of functors on test rings is defined. The localization lifting results
 (`existsUnique_lift_iff` and its principal-localization specialization `existsUnique_lift_away_iff`)
-supply the Zariski and étale localization compatibility for morphisms out of Hodge pairs.
+establish compatibility of morphisms out of Hodge pairs with submonoid and principal localizations
+(as motivated by applications, together with further results, to Zariski and étale charts).
 
 ## Main definitions and results
 
@@ -241,55 +244,35 @@ theorem exteriorAlg_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
     (exteriorAlg.map f).hom x = ExteriorAlgebra.semilinearMap f.mod x := (rfl)
 
 /-- The exterior algebra map of a Hodge pair morphism commutes with `ExteriorAlgebra.ιMulti`. -/
+@[simp]
 theorem semilinearMap_mod_ιMulti {P Q : HodgePair k} (f : P ⟶ Q) (n : ℕ)
     (v : Fin n → P.Index → P.baseAlg) :
     ExteriorAlgebra.semilinearMap f.mod (ExteriorAlgebra.ιMulti P.baseAlg n v) =
-      ExteriorAlgebra.ιMulti Q.baseAlg n (f.mod ∘ v) := by
-  simp only [ιMulti_apply, map_list_prod, List.map_ofFn, Function.comp_def, semilinearMap_ι]
+      ExteriorAlgebra.ιMulti Q.baseAlg n (f.mod ∘ v) :=
+  ExteriorAlgebra.semilinearMap_ιMulti f.mod n v
 
 /-- A morphism of Hodge pairs sending standard basis vectors along an order embedding `j` maps the
 basis wedge form of `s` to the basis wedge form of `s.map j`. -/
 theorem semilinearMap_mod_basis {P Q : HodgePair k} (f : P ⟶ Q) (j : P.Index ↪o Q.Index)
     (h_basis : ∀ i : P.Index, f.mod (Pi.single i 1) = Pi.single (j i) 1) (s : Finset P.Index) :
     ExteriorAlgebra.semilinearMap f.mod ((Pi.basisFun P.baseAlg P.Index).ExteriorAlgebra s) =
-      (Pi.basisFun Q.baseAlg Q.Index).ExteriorAlgebra (s.map j.toEmbedding) := by
-  have h_card : (s.map j.toEmbedding).card = s.card := Finset.card_map _
-  have h_enum : (s.orderEmbOfFin rfl).trans j = (s.map j.toEmbedding).orderEmbOfFin h_card :=
-    Finset.orderEmbOfFin_unique' h_card (by simp)
-  rw [ExteriorAlgebra.basis_apply_ofCard _ rfl, ExteriorAlgebra.basis_apply_ofCard _ h_card,
-    semilinearMap_mod_ιMulti]
-  congr 1
-  ext t
-  have h_val : ((s.map j.toEmbedding).orderEmbOfFin h_card) t = j ((s.orderEmbOfFin rfl) t) := by
-    rw [← h_enum, RelEmbedding.trans_apply]
-  simp only [Function.comp_apply, Pi.basisFun_apply, h_basis,
-    Set.powersetCard.ofFinEmbEquiv_symm_apply, Set.powersetCard.ofCard, h_val]
+      (Pi.basisFun Q.baseAlg Q.Index).ExteriorAlgebra (s.map j.toEmbedding) :=
+  ExteriorAlgebra.semilinearMap_basis f.mod (Pi.basisFun P.baseAlg P.Index)
+    (Pi.basisFun Q.baseAlg Q.Index) j (by simpa only [Pi.basisFun_apply] using h_basis) s
 
 /-- Under `(withIndex ι).map f`, the coordinate of a form in the exterior algebra basis transforms
 by applying `f`. -/
+@[simp]
 theorem repr_withIndex_map {ι : Type u} [Fintype ι] [LinearOrder ι]
     {A B : _root_.CommAlgCat.{u} k} (f : A ⟶ B)
     (x : ExteriorAlgebra A (ι → A)) (s : Finset ι) :
     (Pi.basisFun B ι).ExteriorAlgebra.repr
         (ExteriorAlgebra.semilinearMap ((withIndex ι).map f).mod x) s =
-      f ((Pi.basisFun A ι).ExteriorAlgebra.repr x s) := by
-  have h_form (t : Finset ι) :
-      ExteriorAlgebra.semilinearMap ((withIndex ι).map f).mod
-          ((Pi.basisFun A ι).ExteriorAlgebra t) =
-        (Pi.basisFun B ι).ExteriorAlgebra t :=
-    (semilinearMap_mod_basis ((withIndex ι).map f) (RelEmbedding.refl _)
-      (withIndex_map_mod_single f) t).trans (congrArg _ Finset.map_refl)
-  have h_sum : ExteriorAlgebra.semilinearMap ((withIndex ι).map f).mod x =
-      ∑ t : Finset ι, f ((Pi.basisFun A ι).ExteriorAlgebra.repr x t) •
-        (Pi.basisFun B ι).ExteriorAlgebra t := by
-    conv_lhs => rw [← (Pi.basisFun A ι).ExteriorAlgebra.sum_repr x]
-    exact (map_sum (ExteriorAlgebra.semilinearMap ((withIndex ι).map f).mod) _ _).trans <|
-      Finset.sum_congr rfl fun t _ ↦
-        (ExteriorAlgebra.semilinearMap_smul ((withIndex ι).map f).mod
-          ((Pi.basisFun A ι).ExteriorAlgebra.repr x t)
-          ((Pi.basisFun A ι).ExteriorAlgebra t)).trans (congrArg (_ • ·) (h_form t))
-  rw [h_sum]
-  exact congrFun ((Pi.basisFun B ι).ExteriorAlgebra.repr_sum_self _) s
+      f ((Pi.basisFun A ι).ExteriorAlgebra.repr x s) :=
+  ExteriorAlgebra.repr_semilinearMap_apply ((withIndex ι).map f).mod
+    (Pi.basisFun A ι) (Pi.basisFun B ι)
+    (fun i ↦ (congrArg ((withIndex ι).map f).mod (Pi.basisFun_apply A ι i)).trans
+      ((withIndex_map_mod_single f i).trans (Pi.basisFun_apply B ι i).symm)) x s
 
 /-- For a localization `f : A ⟶ B` at a submonoid `M : Submonoid A`, a morphism `(A, A^ι) ⟶ Z`
 factors (necessarily uniquely) through `(withIndex ι).map f` iff its algebra map sends every
@@ -312,10 +295,12 @@ theorem existsUnique_lift_iff {ι : Type u} [Fintype ι] [LinearOrder ι]
         (IsLocalization.liftAlgHom (A := k) (M := M) (S := B)
           (f := (φ.alg.hom : A →ₐ[k] Z.baseAlg)) hm)
     let liftMod : (ι → B) →ₛₗ[(liftAlg.hom : B →+* Z.baseAlg)] (Z.Index → Z.baseAlg) :=
-      ∑ i : ι, LinearMap.toSpanSingleton Z.baseAlg _ (φ.mod (Pi.single i 1)) ∘ₛₗ
-        (liftAlg.hom : B →+* Z.baseAlg).toSemilinearMap ∘ₛₗ LinearMap.proj i
+      ((Pi.basisFun B ι).semilinearMapEquivFun Z.baseAlg liftAlg.hom.toRingHom).symm
+        (fun i ↦ φ.mod (Pi.single i 1))
     have h_liftMod (i : ι) : liftMod (Pi.single i 1) = φ.mod (Pi.single i 1) := by
-      simp [liftMod, Pi.single_apply]
+      rw [← Pi.basisFun_apply B ι i]
+      exact (Pi.basisFun B ι).semilinearMapEquivFun_symm_apply_basis Z.baseAlg
+        liftAlg.hom.toRingHom (fun j ↦ φ.mod (Pi.single j 1)) i
     have h_liftEq (x : A) : (f ≫ liftAlg) x = φ.alg x :=
       IsLocalization.lift_eq (M := M) (S := B) (g := (φ.alg.hom.toRingHom : A →+* Z.baseAlg)) hm x
     refine ⟨⟨liftAlg, liftMod⟩, hom_ext (_root_.CommAlgCat.hom_ext (AlgHom.ext h_liftEq))
