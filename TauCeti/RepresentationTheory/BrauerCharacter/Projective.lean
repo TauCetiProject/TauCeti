@@ -489,7 +489,7 @@ noncomputable def projectiveRep (i : I) : _root_.Representation k G ↥(P i).obj
   _root_.Representation.ofModule' ↥(P i).obj
 
 /-- The representation of `G` on a simple `k[G]`-module. -/
-noncomputable def simpleRep (i : I) : _root_.Representation k G ↥(S i).obj :=
+noncomputable def simpleModuleRep (i : I) : _root_.Representation k G ↥(S i).obj :=
   _root_.Representation.ofModule' ↥(S i).obj
 
 /-- **The projective character `Φ`.** The projective character of the finite projective
@@ -560,8 +560,8 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
     (hSexhaustive : IsExhaustiveSimpleFamily S) (j : I) (g : G) :
     projectiveCharacter (p := p) τ P j g =
       ∑ i, (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j : L) *
-        (simpleRep S i).brauerCharacter p τ g := by
-  have hpair : Pairwise fun i j ↦ IsEmpty ((simpleRep S i).Equiv (simpleRep S j)) := by
+        (simpleModuleRep S i).brauerCharacter p τ g := by
+  have hpair : Pairwise fun i j ↦ IsEmpty ((simpleModuleRep S i).Equiv (simpleModuleRep S j)) := by
     intro i j hij
     exact ⟨fun φ ↦ (hSnoniso hij).elim
       ((TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm.trans
@@ -569,7 +569,7 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
           (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S j).obj)))⟩
   have hcomp : ∀ (W' : Type u) [AddCommGroup W'] [Module k W'] [FiniteDimensional k W']
       (τ' : _root_.Representation k G W'), τ'.IsIrreducible →
-        ∃ i, Nonempty (τ'.Equiv (simpleRep S i)) := by
+        ∃ i, Nonempty (τ'.Equiv (simpleModuleRep S i)) := by
     intro W' _ _ _ τ' hτ'
     have hsimple : IsSimpleModule (MonoidAlgebra k G) τ'.asModule :=
       (_root_.Representation.irreducible_iff_isSimpleModule_asModule τ').mp hτ'
@@ -579,7 +579,7 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
     exact ⟨i, ⟨_root_.Representation.Equiv.ofAsModuleEquiv
       (e.trans (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj).symm)⟩⟩
   have hterm : ∀ i, (TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G)
-      (projectiveRep P j).asModule (simpleRep S i).asModule : ℤ) =
+      (projectiveRep P j).asModule (simpleModuleRep S i).asModule : ℤ) =
       TauCeti.cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
     intro i
     rw [TauCeti.cartanMatrix_apply]
@@ -588,7 +588,7 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
       (TauCeti.jordanHolderMultiplicity_congr (R := MonoidAlgebra k G) (M := ↥(P j).obj)
         (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj))
   have key := _root_.Representation.brauerCharacter_eq_sum_jordanHolderMultiplicity
-    p τ hpair hcomp g (ρ := projectiveRep P j) (σ := simpleRep S)
+    p τ hpair hcomp g (ρ := projectiveRep P j) (σ := simpleModuleRep S)
   -- Unfold `projectiveCharacter` (by `projectiveCharacter_def`) to the Brauer character
   -- of `projectiveRep P j`, the form in which the expansion applies.
   change (projectiveRep P j).brauerCharacter p τ g = _
