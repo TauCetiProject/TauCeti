@@ -35,9 +35,10 @@ spectral invariants.
   (`TauCeti.ContinuationSystem.IsActionNonincreasing.mem_actionHomologyFiltration_iff`), and its
   spectral invariant is the infimum of the spectral invariants of the classes representing it
   (`TauCeti.ContinuationSystem.IsActionNonincreasing.spectralInvariant_eq_iInf`).
-* **Finiteness from above.** Every class of a direct limit has spectral invariant `< ∞`
-  (`TauCeti.ContinuationSystem.spectralInvariant_lt_top`), with no hypothesis on the actions or
-  on `ι`.
+* **Finiteness from above.** The action filtration of a direct limit is exhaustive
+  (`TauCeti.ContinuationSystem.iSup_actionHomologyFiltration_eq_top`), so every class has
+  spectral invariant `< ∞` (`TauCeti.ContinuationSystem.spectralInvariant_lt_top`), with no
+  hypothesis on the actions or on `ι`.
 * **Through the sublevel limit.** The generators of action `< a` form a subsystem
   (`TauCeti.ContinuationSystem.IsActionNonincreasing.sublevel`), whose direct limit is the part
   `SH^{<a}` of action below `a`. For actions which are not raised, the level `a` of the action
@@ -50,9 +51,9 @@ spectral invariants.
   (`TauCeti.ContinuationSystem.Hom.IsActionNonincreasing.spectralInvariant_desc_le`).
 * **Spectrality.** If every action of every generator lies in a closed set `Spec`, a finite
   spectral invariant of a class of the limit lies in `Spec`
-  (`TauCeti.ContinuationSystem.mem_of_spectralInvariant_actionHomologyFiltration_eq_coe`). The
-  limit involves generators at every index, so the closedness of the set of all actions replaces
-  the finiteness of the generators that gives spectrality at a single index
+  (`ContinuationSystem.mem_of_spectralInvariant_actionHomologyFiltration_eq_coe_of_isClosed`).
+  The limit involves generators at every index, so the closedness of the set of all actions
+  replaces the finiteness of the generators that gives spectrality at a single index
   (`TauCeti.TwistingCocycle.exists_spectralInvariant_actionHomologyFiltration_eq`). For symplectic
   homology `Spec` is the action spectrum, the set of periods of the closed Reeb orbits of the
   boundary together with `0`.
@@ -141,7 +142,7 @@ theorem spectralInvariant_ι_app_le (c : Cocone (S.homologyFunctor hM n)) (i : �
 /-- **Spectrality of the direct limit.** If the actions of all generators at all indices lie in a
 closed set `Spec`, then a finite spectral invariant of a class of a cocone lies in `Spec`. For
 symplectic homology `Spec` is the action spectrum. -/
-theorem mem_of_spectralInvariant_actionHomologyFiltration_eq_coe {Spec : Set ℝ}
+theorem mem_of_spectralInvariant_actionHomologyFiltration_eq_coe_of_isClosed {Spec : Set ℝ}
     (hSpec : IsClosed Spec) (hact : ∀ i x, act i x ∈ Spec) (c : Cocone (S.homologyFunctor hM n))
     {σ : c.pt} {r : ℝ} (hr : spectralInvariant (S.actionHomologyFiltration hM act c) σ = r) :
     r ∈ Spec := by
@@ -154,27 +155,27 @@ theorem mem_of_spectralInvariant_actionHomologyFiltration_eq_coe {Spec : Set ℝ
   by_contra hxa
   exact Set.disjoint_left.1 hdisj (hact i x) ⟨not_lt.1 hxa, hx.le⟩
 
-/-- **Spectral invariants of a direct limit are finite from above.** Every class of a colimit is
-represented at some level of the action filtration. -/
-theorem spectralInvariant_lt_top {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c)
-    (σ : c.pt) : spectralInvariant (S.actionHomologyFiltration hM act c) σ < ⊤ := by
-  -- The ranges of the legs span the colimit, so `σ` is a finite sum of images of classes.
-  have hσ : σ ∈ (⊤ : Submodule R c.pt) := Submodule.mem_top
-  rw [← ModuleCat.iSup_range_eq_top_of_isColimit hc] at hσ
-  set I := S.actionHomologyFiltration hM act c
-  refine Submodule.iSup_induction (motive := (spectralInvariant I · < ⊤)) _ hσ ?_ (by simp)
-    fun _ _ hx hy ↦
-      (spectralInvariant_add_le (S.actionHomologyFiltration_mono hM act c)).trans_lt (max_lt hx hy)
-  rintro i _ ⟨τ, rfl⟩
+/-- **The action filtration of a direct limit is exhaustive.** Every class of a colimit lies in
+some level of the action filtration. -/
+theorem iSup_actionHomologyFiltration_eq_top {c : Cocone (S.homologyFunctor hM n)}
+    (hc : IsColimit c) : ⨆ a, S.actionHomologyFiltration hM act c a = ⊤ := by
+  -- The ranges of the legs span the colimit.
+  rw [eq_top_iff, ← ModuleCat.iSup_range_eq_top_of_isColimit hc]
+  refine iSup_le fun i ↦ ?_
+  rintro _ ⟨τ, rfl⟩
   -- At a level above every action at `i`, every class at `i` is represented.
   obtain ⟨B, hB⟩ := (Set.finite_range (act i)).bddAbove
-  have htop : (S.m i).actionHomologyFiltration hM (act i) n (B + 1) = ⊤ := by
-    rw [TwistingCocycle.actionHomologyFiltration_def,
-      actionFiltration_eq_iSup _ _ fun x ↦ (hB ⟨x, rfl⟩).trans_lt (lt_add_one B),
-      TwistingCocycle.iSup_generatorSubmodule_eq_top,
-      HomologicalComplex.moduleCatHomologyImage_top]
-  exact spectralInvariant_lt_top_iff.2
-    ⟨B + 1, S.ι_app_mem_actionHomologyFiltration hM act c (htop ▸ Submodule.mem_top)⟩
+  have hτ := eq_top_iff.1 ((S.m i).actionHomologyFiltration_eq_top (hM := hM) (n := n)
+    fun x ↦ (hB ⟨x, rfl⟩).trans_lt (lt_add_one B)) (Submodule.mem_top (x := τ))
+  exact Submodule.mem_iSup_of_mem (B + 1) (S.ι_app_mem_actionHomologyFiltration hM act c hτ)
+
+/-- **Spectral invariants of a direct limit are finite from above.** -/
+theorem spectralInvariant_lt_top {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c)
+    (σ : c.pt) : spectralInvariant (S.actionHomologyFiltration hM act c) σ < ⊤ := by
+  have hσ := eq_top_iff.1 (S.iSup_actionHomologyFiltration_eq_top hM act hc)
+    (Submodule.mem_top (x := σ))
+  exact spectralInvariant_lt_top_iff.2 ((Submodule.mem_iSup_of_directed _
+    (S.actionHomologyFiltration_mono hM act c).directed_le).1 hσ)
 
 /-! ### Actions which are not raised -/
 
@@ -194,9 +195,8 @@ theorem map_ι_app_actionHomologyFiltration_le_of_le (c : Cocone (S.homologyFunc
         (ModuleCat.Hom.hom (A := ((S.m j).twistedCochainComplex dM hM).homology n) (B := c.pt)
           (c.ι.app j)) := by
   rintro _ ⟨τ, hτ, rfl⟩
-  have hν := (S.ν hij).map_actionHomologyFiltration_le hM (δ := 0)
-    (fun x y hxy ↦ hS.ν_eq_zero hij x y (by simpa using hxy)) n a ⟨τ, hτ, rfl⟩
-  rw [add_zero] at hν
+  have hν := (S.ν hij).map_actionHomologyFiltration_le_of_nonincreasing hM (hS.ν_eq_zero hij) n a
+    ⟨τ, hτ, rfl⟩
   -- The leg at `i` is the transition map to `j` followed by the leg at `j`.
   exact ⟨_, hν, ConcreteCategory.congr_hom (c.w (homOfLE hij)) τ⟩
 
@@ -288,9 +288,8 @@ theorem Hom.IsActionNonincreasing.spectralInvariant_desc_le
   refine iSup_le fun i ↦ ?_
   rintro _ ⟨_, ⟨τ, hτ, rfl⟩, rfl⟩
   -- The continuation cocycle of `φ` at `i` does not raise the actions.
-  have hφτ := (φ.σ i).map_actionHomologyFiltration_le hM (δ := 0)
-    (fun x y hxy ↦ hφ.σ_eq_zero i x y (by simpa using hxy)) n a ⟨τ, hτ, rfl⟩
-  rw [add_zero] at hφτ
+  have hφτ := (φ.σ i).map_actionHomologyFiltration_le_of_nonincreasing hM (hφ.σ_eq_zero i) n a
+    ⟨τ, hτ, rfl⟩
   -- On the leg at `i`, the induced map is `φ` at `i` followed by the leg of `c'`.
   have hfac := ConcreteCategory.congr_hom
     (hc.fac ((Cocone.precompose (homologyMap φ hM n)).obj c') i) τ
