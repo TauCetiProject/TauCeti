@@ -122,6 +122,14 @@ theorem mk_swap (a b : M) : mk R M b a = -mk R M a b :=
 theorem two_nsmul_mk_self (a : M) : 2 • mk R M a a = 0 := by
   rw [two_nsmul, mk_add_mk_swap]
 
+open Additive in
+/-- Each negative-unit wedge is killed by two. -/
+theorem two_nsmul_mk_ofMul_neg {A : Type*} [CommRing A] (u : Aˣ) :
+    2 • antisymSquare.mk ℤ _ (ofMul u) (ofMul (-u)) = 0 := by
+  have h2 : (2 : ℕ) • ofMul (-1 : Aˣ) = 0 := by simp [← ofMul_pow]
+  rw [← neg_one_mul u, ofMul_mul, map_add, smul_add, ← map_nsmul, h2, map_zero,
+    antisymSquare.two_nsmul_mk_self, add_zero]
+
 /-- The diagonal is additive: `(a + b) ∧ (a + b) = a ∧ a + b ∧ b`. -/
 theorem mk_add_add (a b : M) : mk R M (a + b) (a + b) = mk R M a a + mk R M b b := by
   simp only [map_add, LinearMap.add_apply, mk_swap b a]

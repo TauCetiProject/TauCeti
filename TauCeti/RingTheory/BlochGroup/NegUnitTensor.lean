@@ -75,83 +75,64 @@ theorem tmul_add_tmul_swap_mem (a b : Additive Aˣ) :
     a ⊗ₜ[ℤ] b + b ⊗ₜ[ℤ] a ∈ negUnitTensorRelations A := by
   have h (u : Aˣ) : ofMul u ⊗ₜ[ℤ] ofMul (-u) ∈ negUnitTensorRelations A :=
     Submodule.subset_span ⟨u, rfl⟩
-  have he (u : Aˣ) : ofMul (-u) = ofMul (-1 : Aˣ) + ofMul u := by
-    rw [← ofMul_mul, neg_one_mul]
   have hab := (negUnitTensorRelations A).sub_mem
     ((negUnitTensorRelations A).sub_mem (h (a.toMul * b.toMul)) (h a.toMul)) (h b.toMul)
   have hp : ofMul (a.toMul * b.toMul) ⊗ₜ[ℤ] ofMul (-(a.toMul * b.toMul)) -
       ofMul a.toMul ⊗ₜ[ℤ] ofMul (-a.toMul) -
       ofMul b.toMul ⊗ₜ[ℤ] ofMul (-b.toMul) = a ⊗ₜ[ℤ] b + b ⊗ₜ[ℤ] a := by
-    rw [he (a.toMul * b.toMul), he a.toMul, he b.toMul]
+    rw [← neg_one_mul (a.toMul * b.toMul), ← neg_one_mul a.toMul,
+      ← neg_one_mul b.toMul]
     simp only [ofMul_mul, ofMul_toMul, add_tmul, tmul_add]
     abel
   rwa [hp] at hab
 
 /-- The antisymmetric-square relations are contained in the negative-unit relations. -/
-theorem antisymRelations_le :
+theorem range_id_add_comm_le :
     LinearMap.range (LinearMap.id +
       (TensorProduct.comm ℤ (Additive Aˣ) (Additive Aˣ)).toLinearMap) ≤
         negUnitTensorRelations A := by
-  -- Integer scalar structures on the tensor square coincide by scalar uniqueness.
+  -- The range uses TensorProduct.instModule, but the relations use AddCommGroup.toIntModule;
+  -- erw identifies these integer module structures, whereas rw cannot match them.
   erw [antisymSquare.range_id_add_comm ℤ (Additive Aˣ)]
-  erw [Submodule.span_le]
-  rintro _ ⟨⟨a, b⟩, rfl⟩
-  exact tmul_add_tmul_swap_mem a b
+  exact Submodule.span_le.2 (by
+    rintro _ ⟨⟨a, b⟩, rfl⟩
+    exact tmul_add_tmul_swap_mem a b)
 
 variable (A) in
 /-- The canonical surjection from the antisymmetric square to the negative-unit quotient. -/
 def fromAntisym : antisymSquare ℤ (Additive Aˣ) →ₗ[ℤ] negUnitTensor A :=
-  Submodule.liftQ _ (mk A) (by
-    rw [mk]
-    erw [Submodule.ker_mkQ]
-    exact antisymRelations_le)
+  Submodule.factor range_id_add_comm_le
 
 /-- The comparison sends `a ∧ b` to the class of `a ⊗ b`. -/
 @[simp]
 theorem fromAntisym_mk (a b : Additive Aˣ) :
     fromAntisym A (antisymSquare.mk ℤ _ a b) = mk A (a ⊗ₜ[ℤ] b) := by
-  rw [antisymSquare.mk_apply]
-  rfl
-
-/-- Factoring the full tensor projection through the antisymmetric square recovers it. -/
-@[simp]
-theorem fromAntisym_comp_mkQ :
-    (fromAntisym A).comp (Submodule.mkQ _) = mk A := by
-  rfl
+  rw [antisymSquare.mk_apply, ← Submodule.mkQ_apply]
+  exact Submodule.factor_mk range_id_add_comm_le _
 
 /-- The comparison from the antisymmetric square is surjective. -/
-theorem fromAntisym_surjective : Function.Surjective (fromAntisym A) := by
-  intro z
-  obtain ⟨t, rfl⟩ := mk_surjective z
-  exact ⟨Submodule.Quotient.mk t, rfl⟩
+theorem fromAntisym_surjective : Function.Surjective (fromAntisym A) :=
+  Submodule.factor_surjective range_id_add_comm_le
 
 /-- The kernel of the comparison is spanned by the classes `u ∧ (-u)`. -/
 theorem ker_fromAntisym :
     LinearMap.ker (fromAntisym A) = Submodule.span ℤ
       (Set.range fun u : Aˣ => antisymSquare.mk ℤ _ (ofMul u) (ofMul (-u))) := by
-  rw [fromAntisym]
-  erw [Submodule.ker_liftQ, mk, Submodule.ker_mkQ,
+  -- As in range_id_add_comm_le, TensorProduct.instModule and AddCommGroup.toIntModule
+  -- differ at rw transparency, so erw is needed for the quotient kernel formula.
+  erw [fromAntisym, Submodule.ker_mapQ, Submodule.comap_id,
     negUnitTensorRelations, Submodule.map_span]
   congr 1
   ext z
   simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
-  exact exists_congr fun u => by rw [antisymSquare.mk_apply]; rfl
-
-/-- Each generator of the comparison kernel is killed by two. -/
-theorem two_nsmul_mk_neg (u : Aˣ) :
-    2 • antisymSquare.mk ℤ _ (ofMul u) (ofMul (-u)) = 0 := by
-  have he : ofMul (-u) = ofMul (-1 : Aˣ) + ofMul u := by
-    rw [← ofMul_mul, neg_one_mul]
-  have h2 : (2 : ℕ) • ofMul (-1 : Aˣ) = 0 := by simp [← ofMul_pow]
-  rw [he, map_add, smul_add, ← map_nsmul, h2, map_zero,
-    antisymSquare.two_nsmul_mk_self, add_zero]
+  simp only [Submodule.mkQ_apply, antisymSquare.mk_apply]
 
 /-- The kernel of the comparison is killed by two, over every commutative ring. -/
 theorem two_nsmul_eq_zero_of_mem_ker {z : antisymSquare ℤ (Additive Aˣ)}
     (hz : z ∈ LinearMap.ker (fromAntisym A)) : 2 • z = 0 := by
   rw [ker_fromAntisym] at hz
   induction hz using Submodule.span_induction with
-  | mem z hz => obtain ⟨u, rfl⟩ := hz; exact two_nsmul_mk_neg u
+  | mem z hz => obtain ⟨u, rfl⟩ := hz; exact antisymSquare.two_nsmul_mk_ofMul_neg u
   | zero => simp
   | add x y _ _ hx hy => simp [smul_add, hx, hy]
   | smul r x _ hx => rw [smul_comm, hx, smul_zero]
@@ -192,6 +173,8 @@ def map (f : A →+* B) : negUnitTensor A →ₗ[ℤ] negUnitTensor B :=
   lift ((mk B).comp (TensorProduct.map
     (Units.map (f : A →* B)).toAdditive.toIntLinearMap
     (Units.map (f : A →* B)).toAdditive.toIntLinearMap)) (fun u => by
+      -- TensorProduct.map uses TensorProduct.instModule, while mk uses
+      -- AddCommGroup.toIntModule; simp and rw cannot identify these at their transparency.
       erw [LinearMap.comp_apply, TensorProduct.map_tmul]
       simpa only [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive,
         Function.comp_apply, toMul_ofMul, Units.map_neg]
@@ -204,6 +187,7 @@ theorem map_mk (f : A →+* B) (a b : Additive Aˣ) :
       ((Units.map (f : A →* B)).toAdditive a ⊗ₜ[ℤ]
         (Units.map (f : A →* B)).toAdditive b) := by
   rw [map, lift_mk]
+  -- As in map, erw reconciles TensorProduct.instModule with AddCommGroup.toIntModule.
   erw [LinearMap.comp_apply, TensorProduct.map_tmul]
 
 /-- The identity ring homomorphism induces the identity. -/
@@ -216,8 +200,11 @@ theorem map_id : map (RingHom.id A) = LinearMap.id := by
 theorem map_comp (g : B →+* C) (f : A →+* B) :
     map (g.comp f) = (map g).comp (map f) := by
   ext a b
-  simp only [LinearMap.comp_apply, map_mk]
-  rfl
+  -- RingHom currently has no coercion lemma to expose the composite monoid homomorphism.
+  simp only [map_mk, LinearMap.comp_apply,
+    show ((g.comp f : A →+* C) : A →* C) = (g : B →* C).comp f from rfl,
+    Units.map_comp, MonoidHom.coe_toAdditive, Function.comp_apply,
+    MonoidHom.comp_apply, toMul_ofMul]
 
 /-- The comparison from the antisymmetric square commutes with ring homomorphisms. -/
 theorem map_fromAntisym (f : A →+* B) (z : antisymSquare ℤ (Additive Aˣ)) :
@@ -253,7 +240,7 @@ theorem ker_fromAntisym_eq_boundary_image (hF : 4 ≤ ENat.card F) :
 
 /-- Replacing the Bloch boundary's target by the negative-unit quotient adds precisely
 the inversion-symbol image to its kernel. -/
-theorem ker_comp_boundary (hF : 4 ≤ ENat.card F) :
+theorem ker_fromAntisym_comp_boundary (hF : 4 ≤ ENat.card F) :
     ((fromAntisym F).toAddMonoidHom.comp (preBloch.boundary F)).ker =
       blochGroup F ⊔ (preBlochInvSymbolHom F hF).range := by
   rw [← AddMonoidHom.comap_ker, ← LinearMap.ker_toAddSubgroup,
@@ -280,6 +267,8 @@ example : mk (ZMod 3) (ofMul (-1 : (ZMod 3)ˣ) ⊗ₜ[ℤ] ofMul (-1 : (ZMod 3)�
     exact (by decide : ∀ u : (ZMod 3)ˣ, χ (ofMul u) * χ (ofMul (-u)) = 0) u
   intro h
   have hd := congrArg (lift f hf) h
+  -- The lift uses AddCommGroup.toIntModule on ZMod 2, but TensorProduct.lift uses its
+  -- ring-induced integer module; erw matches these where rw and simp cannot.
   erw [lift_mk, TensorProduct.lift.tmul] at hd
   norm_num [LinearMap.compl₁₂_apply, LinearMap.mul_apply', χ] at hd
   exact (by decide : (-1 : (ZMod 3)ˣ) ≠ 1) hd
