@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.MeanOscillation
 public import TauCeti.Analysis.Sobolev.D1p0.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.SharpFunctionMethod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -16,7 +17,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.PDE.DirichletProblem.HomogeneousSobolev
 import TauCeti.Analysis.PDE.EnergyForm.Measurability
-import TauCeti.Analysis.PDE.FundamentalSolution.Divergence
+import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.D1p0.Restriction
 import TauCeti.Analysis.Sobolev.D1p0.W1p
@@ -209,10 +210,7 @@ private theorem setAverage_norm_gradient_sub_sq_le
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- The coefficient deviation is at most `2Λ` on `B_r`.
   have haK : ∀ y ∈ ball c r, ‖matrixBilinearForm (a y) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun y _ =>
-    (norm_sub_le (matrixBilinearForm (a y)) (matrixBilinearForm A)).trans (by
-      linarith [hbd y,
-        hA.opNorm_matrixBilinearForm_le (mem_ball_self hr)])
+    fun y _ => hA.norm_matrixBilinearForm_sub_le_two_mul (mem_ball_self hr) (hbd y)
   have hg2 := hgp.mono_exponent h2p
   have hG2 := hGp.mono_exponent h2p
   have hgq := hgp.mono_exponent hqp
@@ -940,7 +938,7 @@ private theorem norm_smul_add_smul_le {F : Type*} [NormedAddCommGroup F] [Normed
 
 /-- The scalar datum `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` of a cutoff solution lies in `L^q`, with norm at most
 `k (‖G‖_{q,B} + Λ ‖∇u‖_{q,B})` when `‖∇ζ‖ ≤ k` and `ζ` is supported in `B`. -/
-private theorem memLp_and_eLpNorm_le_scalarDatum
+theorem memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
       (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hLam : 0 ≤ Lam)
@@ -1031,7 +1029,7 @@ private theorem memLp_cutoff_gradient {Ω : Opens (EuclideanSpace ℝ (Fin (n + 
 
 /-- Where the cutoff `ζ` is one with vanishing gradient, the gradient `ζ ∇u + (u - m) ∇ζ` of
 `ζ (u - m)` is `∇u`, so the `Lᵖ` norm of `∇u` there is at most that of the whole gradient. -/
-private theorem eLpNorm_gradient_le_of_ae_eq_cutoff {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+theorem eLpNorm_gradient_le_of_ae_eq_cutoff {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (u : W1p volume Ω 2) {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hS : MeasurableSet S)
     {v : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
     {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {m : ℝ}
@@ -1120,7 +1118,8 @@ theorem exists_eLpNorm_gradient_ball_le_of_setAverage_le (hn : n ≠ 0) {p q : �
     gradient_of_notMem_tsupport fun h => hx (hζB h)
   have hvum := hvp.sub (memLp_const m)
   -- The scalar datum, in `L^q`, is minus the divergence of a field `H ∈ Lᵖ`.
-  obtain ⟨hhq, hhle⟩ := memLp_and_eLpNorm_le_scalarDatum ha hbd hLam u measurableSet_ball
+  obtain ⟨hhq, hhle⟩ := memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le ha hbd hLam u
+    measurableSet_ball
     (by exact_mod_cast hq1.le) (by positivity) hgζk hgζ0 (hgp.mono_exponent hqp')
     (hGp.mono_exponent hqp')
   obtain ⟨H, -, hHle, hHh⟩ := hD _ hhq (HasCompactSupport.intro hζc fun x hx => by

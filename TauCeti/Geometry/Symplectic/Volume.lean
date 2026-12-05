@@ -78,7 +78,7 @@ theorem wedgePow_ne_zero_iff (hn : finrank ℝ E = 2 * n) (ω : E [⋀^Fin 2]→
       ext w
       rw [AlternatingMap.curryLeft_apply_apply, coe_toAlternatingMap,
         ← curryLeftTopological_apply_apply, curryLeftTopological_wedgePow_succ_eq_zero ω m hv,
-        coe_zero, Pi.zero_apply, _root_.zero_apply]
+        FunLike.coe_zero, Pi.zero_apply, _root_.zero_apply]
   · intro h
     -- A Darboux basis for the symplectic form `ω`, on which `ω ^ n` takes the value `n!`.
     set ωs := TauCeti.SymplecticForm.ofContinuousAlternatingMap ω h
@@ -160,7 +160,7 @@ private theorem wedgePow_fst_add_snd_apply_append_of_finrank (hn : finrank ℝ V
     (((n + m).factorial : ℝ)⁻¹ • ω.wedgePow (n + m)) (((n.factorial : ℝ)⁻¹ • ω₁.wedgePow n))
     (((m.factorial : ℝ)⁻¹ • ω₂.wedgePow m)) _ _ _ hB
     (by
-      simp only [ContinuousAlternatingMap.smul_apply, hv₁, hv₂, hv, smul_eq_mul]
+      simp only [_root_.smul_apply, hv₁, hv₂, hv, smul_eq_mul]
       field_simp) u w
   simpa using key
 

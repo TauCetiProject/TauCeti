@@ -28,7 +28,11 @@ spaces, modelled on `ModelWithCorners.pi I`:
 * `Diffeomorph.piAddCases` concatenates two blocks of factors via `Fin.addCases`, identifying
   `(∀ i : Fin m, M (Fin.castAdd k i)) × (∀ j : Fin k, M (Fin.natAdd m j))` with
   `∀ i : Fin (m + k), M i`, the dependent smooth counterpart of `Fin.appendEquiv`; its differential
-  acts on tangent vectors by `Fin.addCases` (`Diffeomorph.mfderiv_piAddCases_apply`).
+  acts on tangent vectors by `Fin.addCases` (`Diffeomorph.mfderiv_piAddCases_apply`);
+* `Diffeomorph.piCongrLeft` reindexes the factors along an equivalence `e : ι ≃ ι'`, identifying
+  `∀ i, M (e i)` with `∀ j, M j`, the smooth counterpart of `Equiv.piCongrLeft`;
+* `Diffeomorph.piCongrRight` applies a family of diffeomorphisms `M i ≃ M' i` coordinatewise,
+  identifying `∀ i, M i` with `∀ i, M' i`, the smooth counterpart of `Equiv.piCongrRight`.
 
 ## Main definitions
 
@@ -41,6 +45,10 @@ spaces, modelled on `ModelWithCorners.pi I`:
 * `Diffeomorph.piAddCases`: canonical diffeomorphism
   `((∀ i : Fin m, M (Fin.castAdd k i)) × (∀ j : Fin k, M (Fin.natAdd m j))) ≃ₘ^n
   (∀ i : Fin (m + k), M i)`.
+* `Diffeomorph.piCongrLeft`: canonical diffeomorphism `(∀ i, M (e i)) ≃ₘ^n (∀ j, M j)` for
+  `e : ι ≃ ι'`.
+* `Diffeomorph.piCongrRight`: the diffeomorphism `(∀ i, M i) ≃ₘ^n (∀ i, M' i)` induced by
+  diffeomorphisms `M i ≃ₘ^n M' i`.
 
 ## Main results
 
@@ -320,5 +328,87 @@ theorem mfderiv_piAddCases_apply
   exact (hcomp i).2
 
 end PiAddCases
+
+section PiCongrLeft
+
+variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
+  {E : ι' → Type*} [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace 𝕜 (E j)]
+  {H : ι' → Type*} [∀ j, TopologicalSpace (H j)] (I : ∀ j, ModelWithCorners 𝕜 (E j) (H j))
+  (M : ι' → Type*) [∀ j, TopologicalSpace (M j)] [∀ j, ChartedSpace (H j) (M j)]
+  (n : ℕ∞ω) (e : ι ≃ ι')
+
+/-- Reindexing the factors of a finite product along an equivalence `e : ι ≃ ι'` defines a `C^n`
+diffeomorphism between `∀ i, M (e i)` and `∀ j, M j`, whose inverse is `g ↦ (i ↦ g (e i))`. This
+is the smooth counterpart of `Equiv.piCongrLeft` and `Homeomorph.piCongrLeft`. -/
+def piCongrLeft :
+    (∀ i, M (e i)) ≃ₘ^n⟮ModelWithCorners.pi fun i ↦ I (e i), ModelWithCorners.pi I⟯ (∀ j, M j) where
+  toEquiv := Equiv.piCongrLeft M e
+  contMDiff_toFun := contMDiff_pi_iff.2 <| e.forall_congr_right.mp fun i ↦ by
+    simpa only [Equiv.toFun_as_coe, Equiv.piCongrLeft_apply_apply] using contMDiff_apply (i := i)
+  contMDiff_invFun := contMDiff_pi_iff.2 fun i ↦ by
+    simpa only [Equiv.invFun_as_coe, Equiv.piCongrLeft_symm_apply] using
+      contMDiff_apply (i := e i)
+
+/-- `Diffeomorph.piCongrLeft` is `Equiv.piCongrLeft` on points. -/
+@[simp]
+theorem piCongrLeft_apply (f : ∀ i, M (e i)) : piCongrLeft I M n e f = Equiv.piCongrLeft M e f :=
+  (rfl)
+
+/-- The inverse of `Diffeomorph.piCongrLeft` precomposes with `e`. -/
+@[simp]
+theorem piCongrLeft_symm_apply (g : ∀ j, M j) : (piCongrLeft I M n e).symm g = fun i ↦ g (e i) :=
+  (rfl)
+
+/-- The underlying equivalence of `Diffeomorph.piCongrLeft` is `Equiv.piCongrLeft`. -/
+@[simp]
+theorem piCongrLeft_toEquiv : (piCongrLeft I M n e).toEquiv = Equiv.piCongrLeft M e := (rfl)
+
+end PiCongrLeft
+
+section PiCongrRight
+
+variable {ι : Type*} [Fintype ι]
+  {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+  {H : ι → Type*} [∀ i, TopologicalSpace (H i)] {I : ∀ i, ModelWithCorners 𝕜 (E i) (H i)}
+  {M : ι → Type*} [∀ i, TopologicalSpace (M i)] [∀ i, ChartedSpace (H i) (M i)]
+  {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)] [∀ i, NormedSpace 𝕜 (E' i)]
+  {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)] {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)}
+  {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)] [∀ i, ChartedSpace (H' i) (M' i)]
+  {n : ℕ∞ω}
+
+/-- A family of `C^n` diffeomorphisms `f i : M i ≃ M' i` induces the `C^n` diffeomorphism
+`x ↦ (i ↦ f i (x i))` of the finite products, whose inverse applies the inverses `(f i)⁻¹`
+coordinatewise. This is the smooth counterpart of `Equiv.piCongrRight` and
+`Homeomorph.piCongrRight`. -/
+def piCongrRight (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) :
+    (∀ i, M i) ≃ₘ^n⟮ModelWithCorners.pi I, ModelWithCorners.pi I'⟯ (∀ i, M' i) where
+  toEquiv := Equiv.piCongrRight fun i ↦ (f i).toEquiv
+  contMDiff_toFun := ContMDiff.piMap fun i ↦ (f i).contMDiff
+  contMDiff_invFun := ContMDiff.piMap fun i ↦ (f i).symm.contMDiff
+
+/-- `Diffeomorph.piCongrRight` applies the diffeomorphisms coordinatewise. -/
+@[simp]
+theorem piCongrRight_apply (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) (x : ∀ i, M i) (i : ι) :
+    piCongrRight f x i = f i (x i) :=
+  (rfl)
+
+/-- As a map, `Diffeomorph.piCongrRight f` is `Pi.map` of the maps `f i`. -/
+theorem coe_piCongrRight (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) :
+    ⇑(piCongrRight f) = Pi.map fun i ↦ ⇑(f i) :=
+  (rfl)
+
+/-- The inverse of `Diffeomorph.piCongrRight f` is `Diffeomorph.piCongrRight` of the inverses. -/
+@[simp]
+theorem piCongrRight_symm (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) :
+    (piCongrRight f).symm = piCongrRight fun i ↦ (f i).symm :=
+  (rfl)
+
+/-- The underlying equivalence of `Diffeomorph.piCongrRight` is `Equiv.piCongrRight`. -/
+@[simp]
+theorem piCongrRight_toEquiv (f : ∀ i, M i ≃ₘ^n⟮I i, I' i⟯ M' i) :
+    (piCongrRight f).toEquiv = Equiv.piCongrRight fun i ↦ (f i).toEquiv :=
+  (rfl)
+
+end PiCongrRight
 
 end Diffeomorph

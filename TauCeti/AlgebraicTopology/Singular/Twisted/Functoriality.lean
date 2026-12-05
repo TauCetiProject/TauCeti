@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
 # Functoriality of relative singular homology with local coefficients
@@ -157,6 +158,15 @@ lemma twistedChainComplexπ_comp_twistedChainComplexMap :
         Q.twistedChainComplexπ L :=
   P.twistedChainComplexπ_comp_twistedChainComplexDesc _ _ _
 
+/-- The quotient maps on twisted chains commute with the pair map in each degree. -/
+@[reassoc (attr := simp)]
+lemma twistedChainComplexπ_f_comp_twistedChainComplexMap_f (n : ℕ) :
+    (P.twistedChainComplexπ ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L)).f n ≫
+        (twistedChainComplexMap f L).f n =
+      (LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f) L).f n ≫
+        (Q.twistedChainComplexπ L).f n :=
+  HomologicalComplex.congr_hom (twistedChainComplexπ_comp_twistedChainComplexMap f L) n
+
 /-- In each degree, the relative twisted chain map sends the class of an ambient chain to the class
 of its image. -/
 @[simp]
@@ -166,10 +176,8 @@ lemma twistedChainComplexMap_f_twistedChainComplexπ_f_apply {k : ℕ}
         ((P.twistedChainComplexπ ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L)).f k
           c) =
       (Q.twistedChainComplexπ L).f k
-        ((LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f) L).f k c) := by
-  rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f,
-    twistedChainComplexπ_comp_twistedChainComplexMap, HomologicalComplex.comp_f,
-    ConcreteCategory.comp_apply]
+        ((LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f) L).f k c) :=
+  ConcreteCategory.congr_hom (twistedChainComplexπ_f_comp_twistedChainComplexMap_f f L k) c
 
 /-- **Relative twisted chains of a subpair inject.** If the ambient component of a map of pairs
 `f : (X, A) ⟶ (Y, B)` is injective and every point of `X` sent into `B` lies in `A`, then `f`
@@ -324,6 +332,26 @@ lemma fstPullbackCompIso_inv_app (x : FundamentalGroupoid P.fst) :
     LocalCoefficientSystem.pullbackCompIso_inv_app_app, eqToIso.inv, eqToHom_app]
   rfl
 
+/-- Elementwise, the inverse of the comparison `TopPair.fstPullbackCompIso` is the identity. -/
+lemma fstPullbackCompIso_inv_app_apply (x : FundamentalGroupoid P.fst)
+    (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+      ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+    (fstPullbackCompIso f g K).inv.app x y = y :=
+  (ConcreteCategory.congr_hom (fstPullbackCompIso_inv_app f g K x) y).trans
+    (ConcreteCategory.id_apply y)
+
+/-- The inverse of the comparison `TopPair.fstPullbackCompIso`, followed by a transport `eqToHom`
+out of the fibre of the pullback along the composite, leaves every element unchanged up to
+heterogeneous equality. -/
+lemma fstPullbackCompIso_inv_app_comp_eqToHom_apply_heq (x : FundamentalGroupoid P.fst)
+    {M : ModuleCat.{max v w} R}
+    (h : ((LocalCoefficientSystem.pullback (Hom.fst (f ≫ g)).hom).obj K).obj x = M)
+    (y : ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj
+      ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K)).obj x) :
+    ((fstPullbackCompIso f g K).inv.app x ≫ eqToHom h) y ≍ y :=
+  (heq_of_eq (ConcreteCategory.comp_apply _ _ _)).trans
+    ((eqToHom_apply_heq _ _).trans (heq_of_eq (fstPullbackCompIso_inv_app_apply _ _ _ _ _)))
+
 /-- Maps of relative twisted chain complexes respect composition of maps of pairs, after the
 canonical comparison between pullback along a composite and iterated pullback. -/
 @[simp, reassoc]
@@ -345,6 +373,23 @@ lemma twistedChainComplexMap_comp :
     (Hom.fst_comp f g),
     LocalCoefficientSystem.twistedChainComplexMap_comp]
   simp only [Iso.app_hom, Category.assoc]
+
+/-- Two composable maps of pairs induce on relative twisted chains the map induced by any map
+equal to their composite, after the canonical identifications of the pulled-back coefficient
+systems. -/
+@[reassoc]
+lemma twistedChainComplexMap_comp_of_comp_eq {φ : P ⟶ S} (hφ : f ≫ g = φ) :
+    twistedChainComplexMap f ((LocalCoefficientSystem.pullback (Hom.fst g).hom).obj K) ≫
+        twistedChainComplexMap g K =
+      P.twistedChainComplexCoefficientMap
+          ((fstPullbackCompIso f g K).inv ≫
+            eqToHom (congrArg (fun h : P ⟶ S ↦
+              (LocalCoefficientSystem.pullback (Hom.fst h).hom).obj K) hφ)) ≫
+        twistedChainComplexMap φ K := by
+  subst hφ
+  simp only [twistedChainComplexMap_comp, eqToHom_refl, Category.comp_id,
+    ← twistedChainComplexCoefficientMap_comp_assoc, Iso.inv_hom_id,
+    twistedChainComplexCoefficientMap_id, Category.id_comp]
 
 /-- The morphism between the short exact sequences of twisted chains induced by a map of
 topological pairs. -/

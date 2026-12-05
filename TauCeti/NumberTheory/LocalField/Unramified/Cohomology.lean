@@ -57,9 +57,11 @@ with finite `P^{I_K}` (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`)
 * `TauCeti.mk_mem_unramifiedH1_of_forall_mem_separableClosureInertiaSubgroup`,
   `TauCeti.mk_mem_unramifiedH1_of_forall_mem_inertiaSubgroup`: a continuous `1`-cocycle vanishing
   on inertia represents an unramified class.
-* `DistribMulActionHom.explicitCoeff1_mem_unramifiedH1`, `AlgHom.explicitMap1_mem_unramifiedH1`:
-  functoriality of `unramifiedH1` in the coefficient module and along valuative extensions of local
-  fields.
+* `DistribMulActionHom.explicitCoeff1_mem_unramifiedH1`,
+  `AddEquiv.unramifiedH1_comap_explicitCoeff1Equiv`,
+  `DistribMulActionHom.unramifiedH1_comap_explicitCoeff1`,
+  `AlgHom.explicitMap1_mem_unramifiedH1`: functoriality of `unramifiedH1` in the coefficient
+  module and along valuative extensions of local fields.
 * `DistribMulActionHom.comap_unramifiedH1_of_injective_of_smul_eq_self`: an injective coefficient
   map between unramified modules pulls the target unramified condition back to the source one.
 * `TauCeti.ker_frobeniusSubId_eq_fixedPoints`, `TauCeti.natCard_unramifiedH1_eq_natCard_H0`:
@@ -229,6 +231,67 @@ theorem _root_.DistribMulActionHom.explicitCoeff1_mem_unramifiedH1 {N : Type w} 
   exact (ContinuousMonoidHom.id _).explicitRes1_explicitMap1_eq_zero_of_map_le _ _ _
     (by rintro _ ⟨g, hg, rfl⟩; exact hg) (mem_unramifiedH1_iff.mp hc)
 
+/-- An equivariant additive homeomorphism of topological `G_K`-modules preserves and reflects
+unramified first cohomology classes. -/
+theorem _root_.AddEquiv.explicitCoeff1Equiv_mem_unramifiedH1_iff {N : Type w} [AddCommGroup N]
+    [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction (AbsoluteGaloisGroup K) N] [ContinuousSMul (AbsoluteGaloisGroup K) N]
+    (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
+    (hequiv : ∀ (g : AbsoluteGaloisGroup K) (m : M), e (g • m) = g • e m)
+    {c : H1 (AbsoluteGaloisGroup K) M} :
+    explicitCoeff1Equiv (AbsoluteGaloisGroup K) M e he he' hequiv c ∈ unramifiedH1 K N ↔
+      c ∈ unramifiedH1 K M := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
+  · have hc' := DistribMulActionHom.explicitCoeff1_mem_unramifiedH1
+      { e.symm.toAddMonoidHom with map_smul' := AddEquiv.symm_map_smul_of_map_smul e hequiv } he' hc
+    rwa [← explicitCoeff1Equiv_symm_apply (G := AbsoluteGaloisGroup K) (M := M) e he he' hequiv,
+      AddEquiv.symm_apply_apply] at hc'
+  · rw [explicitCoeff1Equiv_apply]
+    exact DistribMulActionHom.explicitCoeff1_mem_unramifiedH1
+      { e.toAddMonoidHom with map_smul' := hequiv } he hc
+
+/-- Pulling `unramifiedH1 K N` back along `explicitCoeff1Equiv` for an equivariant additive
+homeomorphism of topological `G_K`-modules recovers `unramifiedH1 K M`. -/
+@[simp]
+theorem _root_.AddEquiv.unramifiedH1_comap_explicitCoeff1Equiv {N : Type w} [AddCommGroup N]
+    [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction (AbsoluteGaloisGroup K) N] [ContinuousSMul (AbsoluteGaloisGroup K) N]
+    (e : M ≃+ N) (he : Continuous e) (he' : Continuous e.symm)
+    (hequiv : ∀ (g : AbsoluteGaloisGroup K) (m : M), e (g • m) = g • e m) :
+    (unramifiedH1 K N).comap
+        (explicitCoeff1Equiv (AbsoluteGaloisGroup K) M e he he' hequiv : _ →+ _) =
+      unramifiedH1 K M := by
+  ext c
+  exact e.explicitCoeff1Equiv_mem_unramifiedH1_iff he he' hequiv
+
+/-- A bijective equivariant homomorphism of discrete `G_K`-modules preserves and reflects
+unramified first cohomology classes. -/
+@[simp high]
+theorem _root_.DistribMulActionHom.explicitCoeff1_mem_unramifiedH1_iff
+    [DiscreteTopology M] {N : Type w} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+    [DistribMulAction (AbsoluteGaloisGroup K) N] [ContinuousSMul (AbsoluteGaloisGroup K) N]
+    (f : M →+[AbsoluteGaloisGroup K] N) (hf : Function.Bijective f)
+    {c : H1 (AbsoluteGaloisGroup K) M} :
+    explicitCoeff1 (AbsoluteGaloisGroup K) M f continuous_of_discreteTopology c ∈
+        unramifiedH1 K N ↔
+      c ∈ unramifiedH1 K M := by
+  rw [← explicitCoeff1Equiv_ofBijective_apply (AbsoluteGaloisGroup K) M hf c]
+  exact (AddEquiv.ofBijective f hf).explicitCoeff1Equiv_mem_unramifiedH1_iff
+    continuous_of_discreteTopology continuous_of_discreteTopology (AddEquiv.ofBijective_smul hf)
+
+/-- Pulling `unramifiedH1 K N` back along `explicitCoeff1` for a bijective equivariant homomorphism
+of discrete `G_K`-modules recovers `unramifiedH1 K M`. -/
+@[simp]
+theorem _root_.DistribMulActionHom.unramifiedH1_comap_explicitCoeff1
+    [DiscreteTopology M] {N : Type w} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+    [DistribMulAction (AbsoluteGaloisGroup K) N] [ContinuousSMul (AbsoluteGaloisGroup K) N]
+    (f : M →+[AbsoluteGaloisGroup K] N) (hf : Function.Bijective f) :
+    (unramifiedH1 K N).comap
+        (explicitCoeff1 (AbsoluteGaloisGroup K) M f continuous_of_discreteTopology) =
+      unramifiedH1 K M := by
+  ext c
+  exact f.explicitCoeff1_mem_unramifiedH1_iff hf
+
 /-- **The unramified local condition is cartesian on unramified coefficients.** For a continuous
 injective equivariant coefficient map whose target has trivial inertia action, the inverse image
 of the target unramified subgroup is exactly the source unramified subgroup. Equivariance and
@@ -394,11 +457,12 @@ theorem exists_apply_unramifiedQuotientFrobenius_eq_of_isOfFinAddOrder
       f.val (unramifiedQuotientFrobenius K) = m := by
   let e := quotientSeparableClosureInertiaSubgroupEquivZHat K
   obtain ⟨f, hf⟩ := zHat.exists_apply_gen_eq_of_isOfFinAddOrder.{u} hm
-  refine ⟨cocyclesMap1 zHat.{u} _ _ _ e (AddMonoidHom.id _) continuous_id (fun q x ↦ ?_) f, ?_⟩
-  · rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+  refine ⟨cocyclesMap1 zHat.{u} _ _ _ e.toContinuousMonoidHom (AddMonoidHom.id _) continuous_id
+      (fun q x ↦ ?_) f, ?_⟩
+  · rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
       MulAction.compHom_smul_def e.symm.toMonoidHom]
     exact congrArg (· • x) (e.symm_apply_apply q)
-  · rw [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+  · rw [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
       quotientSeparableClosureInertiaSubgroupEquivZHat_unramifiedQuotientFrobenius, hf]
 
 /-- **Unramified `H¹` is the Frobenius coinvariant quotient of `M^{I_K}`**: for a topological
@@ -430,13 +494,16 @@ theorem unramifiedH1AddEquivCoinvariants_quotientH1AddEquivUnramifiedH1_mk
     AddEquiv.symm_apply_apply, explicitMap1Equiv_apply, zHat.h1AddEquivCoinvariants_apply]
   refine (congrArg (fun x ↦ QuotientAddGroup.quotientAddEquivOfEq _ (zHat.evalGen.{u} _ x))
     (explicitMap1_mk (AbsoluteGaloisGroup K ⧸ separableClosureInertiaSubgroup K) _ zHat.{u} _
-      (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm (AddEquiv.refl _).toAddMonoidHom
+      (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm.toContinuousMonoidHom
+      (AddEquiv.refl _).toAddMonoidHom
       continuous_of_discreteTopology _ f)).trans ?_
   rw [zHat.evalGen_mk, QuotientAddGroup.quotientAddEquivOfEq_mk]
   refine congrArg QuotientAddGroup.mk <| (cocyclesMap1_apply _ _ zHat.{u} _
-    (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm (AddEquiv.refl _).toAddMonoidHom
+    (quotientSeparableClosureInertiaSubgroupEquivZHat K).symm.toContinuousMonoidHom
+    (AddEquiv.refl _).toAddMonoidHom
     continuous_of_discreteTopology _ f zHat.gen).trans ?_
-  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.refl_apply, ContinuousMonoidHom.coe_coe,
+  rw [AddEquiv.coe_toAddMonoidHom, AddEquiv.refl_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
     quotientSeparableClosureInertiaSubgroupEquivZHat_symm_gen]
 
 /-- On the coinvariant class of the Frobenius value of a `1`-cocycle `f` of `G_K ⧸ I_K`,

@@ -168,6 +168,26 @@ theorem IsFiniteOverGenericPoints.comp {f : X ⟶ Y} {g : Y ⟶ Z} [LocallyOfFin
   rw [comp_base, TopCat.coe_comp, preimage_comp]
   exact (hg' z hz).preimage' fun y hy ↦ hf y (hg.mem_genericPoints (by rwa [hy]))
 
+/-- If a composite is maximally dominating and its second map is finite over generic points,
+then its first map is maximally dominating. -/
+theorem IsMaximallyDominating.of_comp_of_isFiniteOverGenericPoints {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : (f ≫ g).IsMaximallyDominating) (hg : g.IsFiniteOverGenericPoints) :
+    f.IsMaximallyDominating := by
+  rw [isMaximallyDominating_iff] at hfg ⊢
+  exact fun x hx ↦ hg.mem_genericPoints (hfg x hx)
+
+/-- If `f ≫ g` is finite over the generic points and `g` is maximally dominating, then `f`
+is finite over the generic points. -/
+theorem IsFiniteOverGenericPoints.of_comp_of_isMaximallyDominating
+    {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : (f ≫ g).IsFiniteOverGenericPoints) (hg : g.IsMaximallyDominating) :
+    f.IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField]
+  intro y hy
+  have := ((f ≫ g).isFiniteOverGenericPoints_iff_forall_isFinite_fiberToSpecResidueField.mp
+    hfg) (g y) (g.isMaximallyDominating_iff.mp hg y hy)
+  exact f.isFinite_fiberToSpecResidueField_of_comp g y
+
 /-- A morphism that is finite over an open subscheme of its target containing every
 component-generic point is finite over the generic points of its target. -/
 theorem isFiniteOverGenericPoints_of_isFinite_morphismRestrict (f : X ⟶ Y) {U : Y.Opens}

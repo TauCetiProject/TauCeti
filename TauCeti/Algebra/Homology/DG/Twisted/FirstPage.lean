@@ -50,6 +50,13 @@ noncomputable abbrev twistedIndexFiltrationFunctor :
     EInt ⥤ CochainComplex (ModuleCat.{max uP uM} R) ℤ :=
   CochainComplex.filtrationFunctor (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM)
 
+/-- Below all generator indices the step `p` of `twistedIndexFiltrationFunctor` is zero. -/
+theorem isZero_twistedIndexFiltrationFunctor_obj {p : ℤ} (hp : ∀ x, p < ind x) :
+    IsZero ((m.twistedIndexFiltrationFunctor dM hM).obj p) := by
+  rw [CochainComplex.filtrationFunctor_obj, CochainComplex.filtrationEInt_coe,
+    m.twistedIndexSubobject_eq_bot hM hp]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
 /-! ### The first page of the index spectral sequence -/
 
 /-- The step `p` of `twistedIndexFiltrationFunctor` is the subcomplex `F_p`. -/
@@ -78,7 +85,7 @@ theorem twistedIndexFiltrationFunctor_map_objIso_hom (p : ℤ) :
     (m.twistedIndexFiltrationFunctorObjIso dM hM p).hom ≫
       m.twistedIndexCochainComplexMap hM (Int.le_add_one le_rfl) :=
   CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ (m.twistedIndexCochainComplexι hM)
-    (m.twistedIndexSubobject_eq_mk hM) p _
+    (m.twistedIndexSubobject_eq_mk hM) (Int.le_add_one le_rfl : p ≤ p + 1) _
     (m.twistedIndexCochainComplexMap_ι hM (Int.le_add_one le_rfl))
 
 /-- The graded piece `F_{p+1} / F_p` of the index filtration, the cokernel of the transition map of
@@ -89,7 +96,7 @@ noncomputable def twistedIndexCokernelIso (p : ℤ) :
         (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : p = p) rfl))) ≅
       (0 : TwistingCocycle 𝒜 d {x // ind x = p + 1} fun x ↦ ind x).twistedCochainComplex dM hM :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _ (m.twistedIndexCochainComplexι hM)
-    (m.twistedIndexSubobject_eq_mk hM) p _
+    (m.twistedIndexSubobject_eq_mk hM) (Int.le_add_one le_rfl : p ≤ p + 1) _
     (m.twistedIndexCochainComplexMap_ι hM (Int.le_add_one le_rfl)) _ _
     (m.twistedIndexCochainComplexProjIsCokernel dM hM p)
 
@@ -103,7 +110,8 @@ theorem cokernel_π_comp_twistedIndexCokernelIso_hom (p : ℤ) :
     (m.twistedIndexFiltrationFunctorObjIso dM hM (p + 1)).hom ≫
       m.twistedIndexCochainComplexProj dM hM (p + 1) :=
   CochainComplex.π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _
-    (m.twistedIndexCochainComplexι hM) (m.twistedIndexSubobject_eq_mk hM) p _
+    (m.twistedIndexCochainComplexι hM) (m.twistedIndexSubobject_eq_mk hM)
+    (Int.le_add_one le_rfl : p ≤ p + 1) _
     (m.twistedIndexCochainComplexMap_ι hM (Int.le_add_one le_rfl)) _ _
     (m.twistedIndexCochainComplexProjIsCokernel dM hM p)
 

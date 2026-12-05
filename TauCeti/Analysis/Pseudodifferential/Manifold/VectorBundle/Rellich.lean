@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
+public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Geometry.Manifold.Sobolev.ChartReading
 
 /-!
@@ -54,7 +58,8 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
   (`TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`),
   since it lies in the eigenspace of `1 - Q ∘ P` at `1`. This is how the kernel of an elliptic
   operator `P` of order `m` is shown to be finite-dimensional, with `Q` a parametrix of order `-m`
-  for which `Q ∘ P - 1` has order `-1`.
+  for which `Q ∘ P - 1` has order `-1`
+  (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`).
 
 ## Main results
 
@@ -65,6 +70,14 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
   eigenspaces of an operator of negative order at nonzero eigenvalues are finite-dimensional.
 * `TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
   an operator with a left inverse modulo negative order has a finite-dimensional kernel.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`: the smooth solutions of `P u = 0`
+  for an elliptic classical pseudodifferential operator `P` form a finite-dimensional space, over
+  `ℂ` and over `ℝ` (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_restrictScalars`).
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_of_forall_integral_inner_eq`: the
+  formal adjoint, for Hermitian metrics, of an elliptic operator has a finite-dimensional kernel.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_of_isFormalAdjoint`: the same for a
+  formal adjoint in the sense of `LinearMap.IsFormalAdjoint`, for fibre inner products invariant
+  under multiplication by `i`.
 
 ## References
 
@@ -235,5 +248,105 @@ theorem finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferent
   have hle : LinearMap.ker P ≤ Module.End.eigenspace (LinearMap.id - Q ∘ₗ P) 1 := fun u hu ↦
     Module.End.mem_eigenspace_iff.2 (by simp [LinearMap.mem_ker.1 hu])
   exact Submodule.finiteDimensional_of_le hle
+
+/-- **The kernel of an elliptic operator between bundles is finite-dimensional.** On a compact
+manifold, the smooth solutions of `P u = 0` for an elliptic classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` form a finite-dimensional complex vector space. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker [CompactSpace M] [FiniteDimensional ℂ W]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) : FiniteDimensional ℂ (LinearMap.ker P) := by
+  -- A parametrix `Q` with `Q ∘ P - 1` of order `-1` inverts `P` on the left up to negative order.
+  obtain ⟨Q, -, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
+  exact finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
+    (hN 1).2 (by norm_num)
+
+/-- On a compact manifold, the smooth kernel of an elliptic classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` is finite-dimensional over `ℝ` as well as over `ℂ`: the real form of
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_restrictScalars [CompactSpace M]
+    [∀ x, IsScalarTower ℝ ℂ (E x)] [FiniteDimensional ℂ W]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    FiniteDimensional ℝ ((LinearMap.ker P).restrictScalars ℝ) :=
+  .of_fg (Module.Finite.iff_fg.1 (hPe.finiteDimensional_ker hP)).restrictScalars
+
+section Hermitian
+
+open MeasureTheory
+open scoped InnerProductSpace
+
+variable [CompactSpace M] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+  {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+  {G : M → Type*} [TopologicalSpace (TotalSpace V G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle V G] [VectorBundle ℝ V G] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)]
+  {G' : M → Type*} [TopologicalSpace (TotalSpace W G')] [∀ x, NormedAddCommGroup (G' x)]
+  [∀ x, InnerProductSpace ℂ (G' x)] [FiberBundle W G'] [VectorBundle ℝ W G'] [VectorBundle ℂ W G']
+  [ContMDiffVectorBundle ∞ W G' 𝓘(ℝ, CoordinateSpace n)]
+
+/-- **The formal adjoint of an elliptic operator has a finite-dimensional kernel.** Let
+`P : Γ(G) → Γ(G')` be an elliptic classical pseudodifferential operator of order `m` between
+bundles with Hermitian metrics with smooth real parts over a compact manifold, and
+`Q : Γ(G') → Γ(G)` a formal adjoint of `P` for these metrics and a measure `μ` with a smooth
+positive density. Then the smooth solutions of `Q v = 0` form a finite-dimensional space. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_forall_integral_inner_eq
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯}
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    FiniteDimensional ℂ (LinearMap.ker Q) := by
+  have hQ := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hG hG'
+    hP hPQ
+  have hQe := (isSectionClassicalElliptic_iff_of_forall_integral_inner_eq hμ hG hG' hP hPQ).2 hPe
+  exact hQe.finiteDimensional_ker hQ
+
+end Hermitian
+
+section IsFormalAdjoint
+
+open MeasureTheory
+open scoped RealInnerProductSpace
+
+variable [CompactSpace M] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+  {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+  {G : M → Type*} [TopologicalSpace (TotalSpace V G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, IsScalarTower ℝ ℂ (G x)]
+  [FiberBundle V G] [VectorBundle ℝ V G] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G]
+  {G' : M → Type*} [TopologicalSpace (TotalSpace W G')] [∀ x, NormedAddCommGroup (G' x)]
+  [∀ x, InnerProductSpace ℝ (G' x)] [∀ x, Module ℂ (G' x)] [∀ x, IsScalarTower ℝ ℂ (G' x)]
+  [FiberBundle W G'] [VectorBundle ℝ W G'] [VectorBundle ℂ W G']
+  [ContMDiffVectorBundle ∞ W G' 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G']
+
+/-- **The formal adjoint of an elliptic operator has a finite-dimensional kernel.** Let
+`P : Γ(G) → Γ(G')` be an elliptic classical pseudodifferential operator of order `m` between
+bundles over a compact manifold whose fibres carry real inner products forming smooth Riemannian
+metrics, preserved by multiplication by `i`, and `Q : Γ(G') → Γ(G)` a formal adjoint of `P` for
+these inner products and a measure `μ` with a smooth positive density (`LinearMap.IsFormalAdjoint`).
+Then the smooth solutions of `Q v = 0` form a finite-dimensional space. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_isFormalAdjoint
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯}
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : ∀ x (v w : G x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hG' : ∀ x (v w : G' x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
+    FiniteDimensional ℂ (LinearMap.ker Q) :=
+  ((isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hG hG' hP (.of_compactSpace Q) hPQ).2
+    hPe).finiteDimensional_ker
+    (mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hG hG' hP
+      (.of_compactSpace Q) hPQ)
+
+end IsFormalAdjoint
 
 end TauCeti

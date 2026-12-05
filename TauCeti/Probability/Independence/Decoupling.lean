@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Dynamics.Ergodic.MeasurePreserving
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Logic.Equiv.BitFlip
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -81,23 +82,23 @@ private theorem measurePreserving_swapCoords [Fintype ι] (μ : ι → Measure E
       MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow, step]
   exact ⟨(swapCoordsEquiv δ).measurable, hcomp ▸ (he.comp (hpi.comp he.symm)).map_eq⟩
 
+open TauCeti in
 private theorem selector_avg_eq_one [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
     (Fintype.card (ι → Bool) : ℝ)⁻¹ *
       ∑ δ : ι → Bool, (if δ i = true ∧ δ j = false then (4 : ℝ) else 0) = 1 := by
   let g : (ι → Bool) → ℝ := fun δ ↦ if δ i = true ∧ δ j = false then 1 else 0
-  let upd (k : ι) (δ : ι → Bool) := Function.update δ k (!δ k)
-  have hinv (k : ι) : Function.Involutive (upd k) := fun δ ↦ by
-    ext l; by_cases h : l = k <;> simp [upd, h]
-  have hpt (δ : ι → Bool) : g δ + g (upd i δ) + g (upd j δ) + g (upd j (upd i δ)) = 1 := by
-    simp only [g, upd, Function.update_self, Function.update_of_ne hij,
-      Function.update_of_ne hij.symm]; cases δ i <;> cases δ j <;> norm_num
-  have htot : ∑ δ : ι → Bool, (g δ + g (upd i δ) + g (upd j δ) + g (upd j (upd i δ))) =
+  have hpt (δ : ι → Bool) :
+      g δ + g (bitFlip i δ) + g (bitFlip j δ) + g (bitFlip j (bitFlip i δ)) = 1 := by
+    simp only [g, bitFlip_apply_self, bitFlip_apply_of_ne hij, bitFlip_apply_of_ne hij.symm]
+    cases δ i <;> cases δ j <;> norm_num
+  have htot : ∑ δ : ι → Bool,
+      (g δ + g (bitFlip i δ) + g (bitFlip j δ) + g (bitFlip j (bitFlip i δ))) =
       Fintype.card (ι → Bool) := by simp [hpt]
   simp only [Finset.sum_add_distrib] at htot
-  have h1 : ∑ δ, g (upd i δ) = ∑ δ, g δ := Equiv.sum_comp (hinv i).toPerm g
-  have h2 : ∑ δ, g (upd j δ) = ∑ δ, g δ := Equiv.sum_comp (hinv j).toPerm g
-  have h3 : ∑ δ, g (upd j (upd i δ)) = ∑ δ, g δ :=
-    Equiv.sum_comp ((hinv i).toPerm.trans (hinv j).toPerm) g
+  have h1 : ∑ δ, g (bitFlip i δ) = ∑ δ, g δ := Equiv.sum_comp (bitFlip i) g
+  have h2 : ∑ δ, g (bitFlip j δ) = ∑ δ, g δ := Equiv.sum_comp (bitFlip j) g
+  have h3 : ∑ δ, g (bitFlip j (bitFlip i δ)) = ∑ δ, g δ :=
+    Equiv.sum_comp ((bitFlip i).trans (bitFlip j)) g
   have : Nonempty (ι → Bool) := ⟨fun _ ↦ false⟩
   have hcard : (Fintype.card (ι → Bool) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hsum4 : ∑ δ : ι → Bool, (if δ i = true ∧ δ j = false then (4 : ℝ) else 0) =
@@ -105,6 +106,29 @@ private theorem selector_avg_eq_one [Fintype ι] [DecidableEq ι] {i j : ι} (hi
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ ?_; dsimp [g]; split_ifs <;> ring
   have h4g : 4 * ∑ δ, g δ = Fintype.card (ι → Bool) := by linarith
   rw [hsum4, h4g, inv_mul_cancel₀ hcard]
+
+/-- **Averaging over selectors.** A double sum with vanishing diagonal is the average, over all
+selectors `δ : ι → Bool`, of four times its part over the pairs `(i, j)` with `δ i = true` and
+`δ j = false`. -/
+private theorem sum_sum_eq_sum_selector [Fintype ι] [DecidableEq ι] (g : ι → ι → ℝ)
+    (hg : ∀ i, g i i = 0) :
+    ∑ i, ∑ j, g i j = ∑ δ : ι → Bool, (Fintype.card (ι → Bool) : ℝ)⁻¹ •
+      (4 * ∑ i, ∑ j, if δ i = true ∧ δ j = false then g i j else 0) := by
+  set c : ℝ := (Fintype.card (ι → Bool) : ℝ)⁻¹ with hc
+  simp only [smul_eq_mul, ← Finset.mul_sum]
+  have hsel : ∑ i, ∑ j, g i j = ∑ i, ∑ j,
+      (c * ∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) * g i j :=
+    Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      by_cases hij : i = j
+      · subst hij; simp [hg]
+      · rw [hc, selector_avg_eq_one hij, one_mul]
+  rw [hsel]; simp_rw [mul_assoc, ← Finset.mul_sum]; congr 1
+  have hinner (i j : ι) : (∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) *
+      g i j = ∑ δ : ι → Bool, 4 * if δ i = true ∧ δ j = false then g i j else 0 := by
+    rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun _ _ ↦ ?_; split_ifs <;> ring
+  simp_rw [hinner]
+  rw [Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm (s := Finset.univ) (t := Finset.univ),
+    Finset.sum_comm]; simp_rw [← Finset.mul_sum]
 
 section PiKernel
 variable [Fintype ι] {μ : ι → Measure E} [∀ k, IsProbabilityMeasure (μ k)] {f : ι → ι → E → E → ℝ}
@@ -177,23 +201,8 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
     exact hz.2 ▸ hΦ_conv.map_integral_le hΦ_cont.continuousOn isClosed_univ
       (.of_forall fun _ ↦ Set.mem_univ _) hz.1 hG_z
   have hsum_avg (z : ι → E) : ∑ i, ∑ j, f i j (z i) (z j) = ∑ δ : ι → Bool,
-      c • (4 * ∑ i, ∑ j, if δ i = true ∧ δ j = false then f i j (z i) (z j) else 0) := by
-    simp only [smul_eq_mul, ← Finset.mul_sum]
-    have hsel : ∑ i, ∑ j, f i j (z i) (z j) = ∑ i, ∑ j,
-        (c * ∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) *
-          f i j (z i) (z j) :=
-      Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-        by_cases hij : i = j
-        · subst hij; simp [hf_diag]
-        · rw [selector_avg_eq_one hij, one_mul]
-    rw [hsel]; simp_rw [mul_assoc, ← Finset.mul_sum]; congr 1
-    have hinner (i j : ι) : (∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) *
-        f i j (z i) (z j) =
-        ∑ δ : ι → Bool, 4 * if δ i = true ∧ δ j = false then f i j (z i) (z j) else 0 := by
-      rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun _ _ ↦ ?_; split_ifs <;> ring
-    simp_rw [hinner]
-    rw [Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm (s := Finset.univ) (t := Finset.univ),
-      Finset.sum_comm]; simp_rw [← Finset.mul_sum]
+      c • (4 * ∑ i, ∑ j, if δ i = true ∧ δ j = false then f i j (z i) (z j) else 0) :=
+    sum_sum_eq_sum_selector (fun i j ↦ f i j (z i) (z j)) fun i ↦ hf_diag i (z i) (z i)
   refine ⟨M, integrable_finsetSum _ fun δ _ ↦ (hG_int δ).integral_prod_left.const_mul c, ?_, ?_⟩
   · filter_upwards [hδ_ae] with z hz
     exact (congrArg Φ (hsum_avg z)).trans_le <|

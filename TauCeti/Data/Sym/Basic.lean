@@ -127,6 +127,10 @@ theorem fin_two_three_cases (s : Sym (Fin 2) 3) :
 theorem ofFn_cons (a : α) (f : Fin n → α) : ofFn (Fin.cons a f) = a ::ₛ ofFn f :=
   Subtype.ext <| by simp [Sym.coe_cons, List.ofFn_succ]
 
+/-- An ordered one-point tuple is the singleton `Sym.oneEquiv` of its entry. -/
+theorem ofFn_eq_oneEquiv (f : Fin 1 → α) : ofFn f = Sym.oneEquiv (f 0) :=
+  Sym.coe_injective <| by simp [List.ofFn_succ]
+
 /-- Applying a function to every entry of an ordered tuple applies it to every point of the
 unordered one. -/
 @[simp]
@@ -213,8 +217,9 @@ theorem sum_single_eq_sum_single_iff {f g : Fin n → α} :
   classical
   refine ⟨fun h => Sym.coe_injective (Multiset.ext.mpr fun a => ?_),
     fun h => Finsupp.ext fun a => ?_⟩
-  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply] using DFunLike.congr_fun h a
-  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply] using
+  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
+      DFunLike.congr_fun h a
+  · simpa only [count_coe_ofFn, Finsupp.sum_single_one_apply, Nat.cast_id] using
       congrArg (fun s : Sym α n => Multiset.count a (s : Multiset α)) h
 
 /-! ### Adjoining a fixed point -/
@@ -230,6 +235,16 @@ theorem mem_basepointDivisor {a : α} {s : Sym α n} :
 @[simp]
 theorem basepointDivisor_zero (a : α) : (basepointDivisor a : Set (Sym α 0)) = ∅ :=
   Set.eq_empty_of_forall_notMem fun s => by simp [Sym.eq_nil_of_card_zero s]
+
+/-- The only one-point unordered tuple containing the point `a` is the singleton `{a}`. -/
+@[simp]
+theorem basepointDivisor_one (a : α) :
+    (basepointDivisor a : Set (Sym α 1)) = {Sym.oneEquiv a} := by
+  ext s
+  obtain ⟨b, rfl⟩ := Sym.oneEquiv.surjective s
+  rw [mem_basepointDivisor, Set.mem_singleton_iff, Sym.oneEquiv.apply_eq_iff_eq]
+  -- `simp` reads off the single point of `Sym.oneEquiv b`, leaving `a = b ↔ b = a`
+  simp [eq_comm]
 
 /-- The unordered `(n + 1)`-tuples obtained by adjoining the point `a` are exactly those that
 contain `a`. -/

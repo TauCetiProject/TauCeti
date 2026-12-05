@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
-# Power series with coefficients in a subring: division and expansion
+# Power series with coefficients in a subring: division, expansion, and recurrences
 
 Let `R` be a subring of a ring `S`, and let `D` be a power series over `S` with coefficients in
 `R` whose first nonzero coefficient, in degree `m`, is `1`; that is, `D = Xᵐ u` with `u(0) = 1`.
@@ -28,6 +30,10 @@ zeros, so it neither creates nor destroys coefficients in `R`
 (`PowerSeries.forall_coeff_expand_mem_iff`). This is how integrality of a `q`-expansion is
 unchanged when it is read in a power of `q`, for instance at a multiple of the cusp width.
 
+Similarly, if a power series `u ∈ S⟦X⟧` satisfies a polynomial recurrence `u = X * P(X, u)`
+for a bivariate polynomial `P ∈ S[X][Y]` whose coefficients all lie in `R`, then every coefficient
+of `u` lies in `R` (`PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`).
+
 ## Main results
 
 * `PowerSeries.mem_map_range`: the range of `PowerSeries.map f` consists of the power series whose
@@ -36,11 +42,20 @@ unchanged when it is read in a power of `q`, for instance at a multiple of the c
   coefficients in `R`, then so does `F`.
 * `PowerSeries.forall_coeff_expand_mem_iff`: `expand p φ` has coefficients in `R` if and only if
   `φ` does.
+* `PowerSeries.coeff_pow_mem_of_forall_lt`, `PowerSeries.coeff_pow_mem_of_two_le`: below degree
+  `n`, and for `Y` without constant term in degree `n` from the square on, the coefficients of
+  the powers of `Y` lie in `R` when those of `Y` below degree `n` do.
+* `PowerSeries.coeff_mem_subring_of_eq_X_mul_aeval`: if `u = X * P(X, u)` with `P` having
+  coefficients in a subring `R`, then all coefficients of `u` lie in `R`.
+* `PowerSeries.coeff_mem_of_coeff_add_sum_C_mul_pow_mem`: if `Y` has no constant term and
+  `Y + ∑ aᵢ Y^(i + 2)` has coefficients in a subring containing every `aᵢ`, then so does `Y`.
 -/
 
 public section
 
 namespace PowerSeries
+
+section Ring
 
 variable {S : Type*} [Ring S] {R : Subring S}
 
@@ -73,6 +88,8 @@ theorem coeff_mem_of_coeff_mul_mem {m : ℕ} {F D : S⟦X⟧} (hD : ∀ i < m, c
   · rw [hD _ (by omega), mul_zero]
     exact R.zero_mem
 
+end Ring
+
 /-- **Expansion preserves and reflects coefficients in a subring.** The coefficients of
 `expand p φ`, the power series `φ` with `Xᵖ` substituted for `X`, all lie in a subring `R` if and
 only if those of `φ` do. -/
@@ -84,5 +101,77 @@ theorem forall_coeff_expand_mem_iff {S : Type*} [CommRing S] {R : Subring S} {p 
   split_ifs
   · exact h _
   · exact R.zero_mem
+
+/-- If the coefficients of `Y` below degree `n` lie in a subring `A`, so do those of every power
+of `Y`. -/
+theorem coeff_pow_mem_of_forall_lt {S : Type*} [CommRing S] {A : Subring S} {Y : S⟦X⟧} {n : ℕ}
+    (hY : ∀ j < n, coeff j Y ∈ A) (k : ℕ) {i : ℕ} (hi : i < n) :
+    coeff i (Y ^ k) ∈ A := by
+  induction k generalizing i with
+  | zero =>
+    rw [pow_zero, coeff_one]
+    split_ifs
+    exacts [A.one_mem, A.zero_mem]
+  | succ k ih =>
+    rw [pow_succ, coeff_mul]
+    refine A.sum_mem fun x hx ↦ A.mul_mem (ih ?_) (hY _ ?_)
+    · have := Finset.mem_antidiagonal.mp hx
+      omega
+    · have := Finset.mem_antidiagonal.mp hx
+      omega
+
+/-- If `Y` has no constant term and its coefficients below degree `n` lie in a subring `A`, then
+for `k ≥ 2` the coefficient of `Y ^ k` in degree `n` lies in `A`: it only involves coefficients of
+`Y` below degree `n`. -/
+theorem coeff_pow_mem_of_two_le {S : Type*} [CommRing S] {A : Subring S} {Y : S⟦X⟧} {n : ℕ}
+    (hY₀ : constantCoeff Y = 0) (hY : ∀ j < n, coeff j Y ∈ A)
+    {k : ℕ} (hk : 2 ≤ k) : coeff n (Y ^ k) ∈ A := by
+  rw [show k = (k - 1) + 1 by omega, pow_succ, coeff_mul]
+  refine A.sum_mem fun x hx ↦ ?_
+  have hsum := Finset.mem_antidiagonal.mp hx
+  rcases Nat.eq_zero_or_pos x.2 with h2 | h2
+  · rw [h2, coeff_zero_eq_constantCoeff_apply, hY₀, mul_zero]
+    exact A.zero_mem
+  rcases Nat.eq_zero_or_pos x.1 with h1 | h1
+  · rw [h1, coeff_pow_eq_zero_of_lt hY₀ (by omega : 0 < k - 1), zero_mul]
+    exact A.zero_mem
+  exact A.mul_mem (coeff_pow_mem_of_forall_lt hY _ (by omega)) (hY _ (by omega))
+
+/-- If `Y` has no constant term and `Y + ∑_{i ∈ s} aᵢ Y^(i + 2)`, with every `aᵢ` in a subring
+`A`, has coefficients in `A`, then so does `Y`: the coefficient of `Y` in degree `n` is that of the
+sum minus a combination of coefficients of powers `Y^(i + 2)` in degree `n`, which only involve
+coefficients of `Y` below degree `n`. -/
+theorem coeff_mem_of_coeff_add_sum_C_mul_pow_mem {S : Type*} [CommRing S] {A : Subring S}
+    {Y : S⟦X⟧} (hY₀ : constantCoeff Y = 0) {s : Finset ℕ} {a : ℕ → S} (ha : ∀ i ∈ s, a i ∈ A)
+    (h : ∀ n, coeff n (Y + ∑ i ∈ s, C (a i) * Y ^ (i + 2)) ∈ A) (n : ℕ) : coeff n Y ∈ A := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  have hc : coeff n Y = coeff n (Y + ∑ i ∈ s, C (a i) * Y ^ (i + 2)) -
+      ∑ i ∈ s, a i * coeff n (Y ^ (i + 2)) := by
+    simp [coeff_C_mul]
+  rw [hc]
+  exact A.sub_mem (h n) (A.sum_mem fun i hi ↦
+    A.mul_mem (ha i hi) (coeff_pow_mem_of_two_le hY₀ ih (by omega)))
+
+/-- If `u ∈ S⟦X⟧` satisfies `u = X * P(X, u)` for a bivariate polynomial `P ∈ S[X][Y]` whose
+coefficients all lie in a subring `R ⊆ S`, then every coefficient of `u` lies in `R`. -/
+theorem coeff_mem_subring_of_eq_X_mul_aeval {S : Type*} [CommRing S] {R : Subring S}
+    {u : S⟦X⟧} {P : Polynomial (Polynomial S)} (hu : u = X * Polynomial.aeval u P)
+    (hP : ∀ j i, (P.coeff j).coeff i ∈ R) (n : ℕ) : coeff n u ∈ R := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases n with _ | m
+    · rw [hu, coeff_zero_eq_constantCoeff_apply, map_mul, constantCoeff_X, zero_mul]
+      exact R.zero_mem
+    · have hcoeff := congrArg (coeff (m + 1)) hu
+      rw [coeff_succ_X_mul, Polynomial.aeval_eq_sum_range, map_sum] at hcoeff
+      rw [hcoeff]
+      refine R.sum_mem fun j _ ↦ ?_
+      rw [Algebra.smul_def, algebraMap_polynomial_powerSeries, coeff_mul]
+      refine R.sum_mem fun p hp ↦ ?_
+      rw [Polynomial.coeff_coe]
+      exact R.mul_mem (hP j p.1)
+        (coeff_pow_mem_of_forall_lt ih j
+          (Nat.lt_succ_of_le (Finset.HasAntidiagonal.antidiagonal.snd_le hp)))
 
 end PowerSeries

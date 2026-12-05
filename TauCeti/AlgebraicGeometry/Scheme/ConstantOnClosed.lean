@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.Topology.KrullDimension.Irreducible
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Morphisms of schemes that are constant on a closed subset
@@ -32,6 +33,10 @@ and that every nonempty closed subset of `X` contains a closed point. Thus a mor
 a nonempty closed subset maps it to a closed point `y`, and the morphism `Spec κ(y) ⟶ Y` is then a
 closed immersion through which the restriction to the reduced subscheme lifts.
 
+A morphism whose source has a field of global sections and whose image lies in an affine open
+`U` has at most one image point, because `U` is isomorphic to `Spec Γ(U)` and the map from `X`
+to `Spec Γ(U)` factors through the one-point scheme `Spec Γ(X)`.
+
 Applied to an irreducible component of a geometric fibre of a family of curves, these give the
 equivalent descriptions of a component contracted by a map from the curve.
 
@@ -44,6 +49,9 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_of_isField_globalSections`: a morphism whose
+  source has a field of global sections and whose image lies in an affine open has at most one
+  image point.
 * `AlgebraicGeometry.Scheme.Hom.exists_isClosed_singleton_image_eq`: a morphism constant on a
   nonempty locally closed subset maps it to a closed point.
 * `AlgebraicGeometry.Scheme.Hom.subsingleton_image_iff_topologicalKrullDim_closure_eq_zero`:
@@ -62,6 +70,9 @@ the fibre product of `σ` with that projection, which is `Spec K ×_K T ≅ T`. 
 
 * [The Stacks Project, Lemma 01TB](https://stacks.math.columbia.edu/tag/01TB): morphisms locally
   of finite type into a Jacobson scheme preserve closed points.
+* `AlgebraicGeometry.Scheme.Hom.subsingleton_range_of_isField_globalSections` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Scheme/Sections.lean`.
 -/
 
 public section
@@ -73,6 +84,23 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- If the global functions on the source form a field, a morphism with image contained in an
+affine open has at most one image point. -/
+theorem subsingleton_range_of_isField_globalSections
+    (hX : IsField Γ(X, ⊤)) {U : Y.Opens} (hU : IsAffineOpen U)
+    (hf : Set.range f ⊆ U) : (Set.range f).Subsingleton := by
+  let g := IsOpenImmersion.lift U.ι f ((Opens.range_ι U).symm ▸ hf)
+  have hg : g ≫ U.ι = f := IsOpenImmersion.lift_fac ..
+  have : IsAffine U.toScheme := hU
+  let : Field Γ(X, ⊤) := hX.toField
+  have : Subsingleton (Spec (.of Γ(X, ⊤))) := inferInstance
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+  have hxy : U.toScheme.toSpecΓ (g x) = U.toScheme.toSpecΓ (g y) := by
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, Scheme.toSpecΓ_naturality]
+    exact congrArg (Spec.map g.appTop) (Subsingleton.elim (X.toSpecΓ x) (X.toSpecΓ y))
+  rw [← hg, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact congrArg U.ι ((ConcreteCategory.bijective_of_isIso U.toScheme.toSpecΓ.base).injective hxy)
 
 /-- A morphism locally of finite type into a Jacobson scheme which is constant on a nonempty
 locally closed subset `Z` maps `Z` to a closed point. -/
@@ -201,3 +229,33 @@ theorem subsingleton_image_preimage_of_subsingleton_image {K : Type u} [Field K]
   rw [pointOfClosedPoint_apply, ← hx'y, ← Scheme.Hom.comp_apply p f, ← w, Scheme.Hom.comp_apply]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+/-- A closed point of a locally finite type scheme over an algebraically closed field has exactly
+one preimage under field extension. -/
+theorem _root_.CategoryTheory.IsPullback.existsUnique_preimage_of_isClosed_singleton
+    {K L : Type u} [Field K] [Field L]
+    [Algebra K L] [IsAlgClosed K] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of K))] [Y.Over (Spec (.of L))]
+    [LocallyOfFiniteType (X ↘ Spec (.of K))] {g : Y ⟶ X}
+    (H : IsPullback g (Y ↘ Spec (.of L)) (X ↘ Spec (.of K))
+      (Spec.map (CommRingCat.ofHom (algebraMap K L)))) {x : X} (hx : IsClosed ({x} : Set X)) :
+    ∃! y, g y = x := by
+  let p := pointOfClosedPoint (X ↘ Spec (.of K)) x hx
+  let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  have hp : p ≫ (X ↘ Spec (.of K)) = 𝟙 _ := pointOfClosedPoint_comp ..
+  let q := H.lift (a ≫ p) (𝟙 _) (by rw [Category.assoc, hp, Category.comp_id, Category.id_comp])
+  have hq : q ≫ g = a ≫ p := H.lift_fst ..
+  have h : IsPullback q a g p := by
+    apply IsPullback.flip
+    apply IsPullback.of_bot _ hq.symm H
+    simpa only [q, H.lift_snd, hp] using IsPullback.id_vert a
+  have hr : Set.range q = g ⁻¹' {x} := by
+    rw [Pullback.range_fst_of_isPullback h, Set.range_unique, pointOfClosedPoint_apply]
+  refine ⟨q default, ?_, fun y hy ↦ ?_⟩
+  · exact Set.mem_preimage.mp (hr ▸ Set.mem_range_self default)
+  · obtain ⟨t, rfl⟩ := hr.ge (Set.mem_preimage.mpr hy)
+    exact congrArg (fun t ↦ q t) (Subsingleton.elim t default)
+
+end AlgebraicGeometry.Scheme

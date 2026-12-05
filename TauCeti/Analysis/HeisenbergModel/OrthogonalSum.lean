@@ -22,10 +22,17 @@ which `e` is a vacuum, and the tensor product `(v ⊗ w) (φ (x₁, x₂)) = v x
 bilinear map `M(β₁, e₁) × M(β₂, e₂) → M(β, e)`, multiplicative for norms and for `⟨·, ·⟩`,
 compatible with the Heisenberg operators and with the Weil representations of product actions.
 
+The product `β₁ ⊠ β₂` of two Heisenberg data (`TauCeti.HeisenbergDatum.prod`), with the product
+vacuum, is their orthogonal sum along the identity.
+
 ## Main definitions
 
 * `TauCeti.HeisenbergDatum.OrthogonalSum`: an orthogonal sum of Heisenberg data with vacua.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.prod`: the orthogonal sum structure of the product of two
+  Heisenberg data.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul`: the tensor product of model vectors.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction`: the restriction of a model vector to
+  the second summand.
 
 ## Main results
 
@@ -39,6 +46,9 @@ compatible with the Heisenberg operators and with the Weil representations of pr
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`: the restriction
+  to the second summand.
 
 ## Provenance
 
@@ -73,6 +83,21 @@ structure OrthogonalSum (β : HeisenbergDatum W) (β₁ : HeisenbergDatum W₁)
   equiv : W₁ × W₂ ≃ₜ+ W
   apply_equiv_equiv (x y : W₁ × W₂) : β (equiv x) (equiv y) = β₁ x.1 y.1 * β₂ x.2 y.2
   vacuum_equiv (x : W₁ × W₂) : e (equiv x) = e₁ x.1 * e₂ x.2
+
+/-- The product of two Heisenberg data, with the product vacuum, is their orthogonal sum along the
+identity of `W₁ × W₂`. -/
+def OrthogonalSum.prod (β₁ : HeisenbergDatum W₁) (β₂ : HeisenbergDatum W₂) (e₁ : W₁ → ℂ)
+    (e₂ : W₂ → ℂ) :
+    (β₁.prod β₂).OrthogonalSum β₁ β₂ (fun x ↦ e₁ x.1 * e₂ x.2) e₁ e₂ where
+  equiv := ContinuousAddEquiv.refl (W₁ × W₂)
+  apply_equiv_equiv x y := prod_apply β₁ β₂ x y
+  vacuum_equiv _ := (rfl)
+
+@[simp]
+theorem OrthogonalSum.prod_equiv (β₁ : HeisenbergDatum W₁) (β₂ : HeisenbergDatum W₂)
+    (e₁ : W₁ → ℂ) (e₂ : W₂ → ℂ) :
+    (OrthogonalSum.prod β₁ β₂ e₁ e₂).equiv = ContinuousAddEquiv.refl (W₁ × W₂) :=
+  (rfl)
 
 namespace Representation
 
@@ -306,6 +331,27 @@ theorem exists_restriction :
   rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, integrated_eq_smul,
     map_smul, _root_.smul_apply] at h
   exact h.symm
+
+/-- The *restriction* of a model vector to the second summand of an orthogonal sum: the
+bounded map `r` with `r u b = u (φ (0, b))`, whose existence is
+`TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`. -/
+def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
+  (S.exists_restriction (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂)).choose
+
+/-- The restriction of a model vector to the second summand is evaluation along the second
+summand: `(r u) b = u (φ (0, b))`. -/
+@[simp]
+theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
+    S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) :=
+  S.exists_restriction.choose_spec.1 u b
+
+/-- The integrated action of the first summand on a model vector is the tensor product of
+the integrated vector with the restriction of the vector to the second summand:
+`∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
+theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
+    ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
+      S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
+  S.exists_restriction.choose_spec.2 v u
 
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 

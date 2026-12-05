@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Analytic.Binomial
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -47,19 +49,25 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
+* `TauCeti.isBigO_one_add_pow_sub_one_add_mul` — the linear approximation to a natural power
+  has quadratic remainder near zero.
+* `TauCeti.exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le` — the
+  real part of the reciprocal-power expression decays quadratically in any fixed vertical strip.
 * `TauCeti.binomialSeries_radius_ge_one_of_normedRing` — the binomial series has radius at least
   `1` in every normed algebra over `ℝ` or `ℂ`.
 * `TauCeti.binomialSeries_sum_mul_binomialSeries_sum` — on the open unit ball of a Banach algebra,
   `(1 + y) ^ a * (1 + y) ^ b = (1 + y) ^ (a + b)` for the sums of the binomial series.
 * `TauCeti.binomialSeries_sum_natCast` — for a natural number `n` the binomial series sums to
   `(1 + y) ^ n`.
+* `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
+  series converges absolutely to the principal complex power.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
 -/
 
 public section
 
-open Filter MeasureTheory Set Topology
+open Bornology Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -98,8 +106,7 @@ theorem norm_eval_ascPochhammer_div_factorial_le {𝕂 : Type*} [RCLike 𝕂]
 theorem hasSum_multichoose_mul_geometric_of_abs_lt_one {r x : ℝ} (hx : |x| < 1) :
     HasSum (fun n : ℕ => Ring.multichoose r n * x ^ n) (1 / (1 - x) ^ r) := by
   have hmem : x ∈ Metric.eball (0 : ℝ) 1 := by
-    rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one,
-      Real.norm_eq_abs]
+    simpa [mem_eball_zero_iff, ← ofReal_norm, Real.norm_eq_abs] using hx
   simpa [Ring.multichoose_eq, mul_comm] using
     (Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero r).hasSum_sub hmem
 
@@ -109,7 +116,7 @@ theorem hasSum_multichoose_mul_geometric_complex_of_norm_lt_one {r z : ℂ}
     (hz : ‖z‖ < 1) :
     HasSum (fun n : ℕ => Ring.multichoose r n * z ^ n) (1 / (1 - z) ^ r) := by
   have hmem : z ∈ Metric.eball (0 : ℂ) 1 := by
-    rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
+    simpa [mem_eball_zero_iff, ← ofReal_norm] using hz
   simpa [Ring.multichoose_eq, mul_comm] using
     (Complex.one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero r).hasSum_sub hmem
 
@@ -201,6 +208,38 @@ theorem isBigO_one_add_cpow_sub_sum (c : ℂ) (K : ℕ) :
   simp only [zero_add, FormalMultilinearSeries.partialSum, binomialSeries_apply, List.ofFn_const,
     List.prod_replicate, smul_eq_mul, mul_comm]
 
+/-- The first-order binomial approximation to `(1 + z) ^ n` has remainder `O(z ^ 2)` as
+`z → 0`. -/
+theorem isBigO_one_add_pow_sub_one_add_mul (n : ℕ) :
+    (fun z : ℂ ↦ (1 + z) ^ n - (1 + (n : ℂ) * z)) =O[𝓝 0] fun z ↦ z ^ 2 := by
+  simpa [Complex.cpow_natCast, Finset.sum_range_succ, Ring.choose_zero_right,
+    Ring.choose_one_right] using isBigO_one_add_cpow_sub_sum (n : ℂ) 2
+
+/-- For a complex variable with `|z.re| ≤ B`, the real part of `1 - (1 - z⁻¹) ^ n` is bounded
+by `A / ‖z‖ ^ 2` outside a bounded set, for some `A > 0`. -/
+theorem exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le (n : ℕ) (B : ℝ) :
+    ∃ A : ℝ, 0 < A ∧ ∀ᶠ ρ : ℂ in cobounded ℂ,
+      |ρ.re| ≤ B → |(1 - (1 - ρ⁻¹) ^ n).re| ≤ A / ‖ρ‖ ^ 2 := by
+  have hinv : Tendsto (fun ρ : ℂ ↦ -ρ⁻¹) (cobounded ℂ) (𝓝 0) := by
+    simpa only [neg_zero] using (tendsto_inv₀_cobounded (α := ℂ)).neg
+  obtain ⟨C, hC, hrem⟩ := ((isBigO_one_add_pow_sub_one_add_mul n).comp_tendsto hinv).exists_pos
+  refine ⟨(n : ℝ) * max B 0 + C, by positivity, ?_⟩
+  filter_upwards [hrem.bound] with ρ hremρ hρ
+  have hsign : (1 + -ρ⁻¹) ^ n - (1 + (n : ℂ) * -ρ⁻¹) =
+      -(1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹) := by ring
+  have herror : ‖1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹‖ ≤ C / ‖ρ‖ ^ 2 := by
+    simpa only [Function.comp_def, hsign, norm_neg, norm_pow, norm_inv, inv_pow,
+      div_eq_mul_inv] using hremρ
+  have hlinear : |(n : ℝ) * ρ⁻¹.re| ≤ ((n : ℝ) * max B 0) / ‖ρ‖ ^ 2 := by
+    simpa only [abs_mul, Nat.abs_cast, mul_div_assoc'] using
+      mul_le_mul_of_nonneg_left
+        (Complex.abs_inv_re_le_div_norm_sq (hρ.trans (le_max_left _ _))) (Nat.cast_nonneg n)
+  have hsplit : (1 - (1 - ρ⁻¹) ^ n).re =
+      (n : ℝ) * ρ⁻¹.re + (1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹).re := by
+    simp [Complex.sub_re, Complex.mul_re]
+  rw [hsplit, add_div]
+  exact (abs_add_le _ _).trans (add_le_add hlinear ((Complex.abs_re_le_norm _).trans herror))
+
 section NormedAlgebra
 
 variable {𝕂 : Type*} [RCLike 𝕂] {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
@@ -278,5 +317,32 @@ theorem differentiable_ringChoose {𝕜 : Type*} [NontriviallyNormedField 𝕜] 
   exact (Polynomial.differentiable _).const_mul _
 
 end TauCeti
+
+namespace Complex
+
+/-- The rescaled formal binomial series converges absolutely to the principal complex power
+`(1 - h * ζ) ^ a` whenever `‖h * ζ‖ < 1`. -/
+theorem summable_norm_and_hasSum_rescale_binomialSeries (a : ℂ) {h ζ : ℂ} (hζ : ‖h * ζ‖ < 1) :
+    Summable (fun n => ‖PowerSeries.coeff n
+      (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n‖) ∧
+      HasSum (fun n => PowerSeries.coeff n
+        (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n) ((1 - h * ζ) ^ a) := by
+  have hF := Complex.one_add_cpow_hasFPowerSeriesOnBall_zero (a := a)
+  have hmem : -(h * ζ) ∈ Metric.eball (0 : ℂ) 1 := by
+    simpa only [mem_eball_zero_iff, ← ofReal_norm, ENNReal.ofReal_lt_one, norm_neg] using hζ
+  have hterm (n : ℕ) : _root_.binomialSeries ℂ a n (fun _ => -(h * ζ)) =
+      PowerSeries.coeff n (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n := by
+    simp only [_root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
+      PowerSeries.coeff_rescale, PowerSeries.binomialSeries_coeff, smul_eq_mul]
+    rw [neg_pow, neg_pow, mul_pow]
+    ring
+  refine ⟨?_, ?_⟩
+  · simpa only [hterm] using (_root_.binomialSeries ℂ a).summable_norm_apply
+      (Metric.eball_subset_eball hF.r_le hmem)
+  · have := hF.hasSum hmem
+    rw [zero_add, ← sub_eq_add_neg] at this
+    simpa only [hterm] using this
+
+end Complex
 
 end

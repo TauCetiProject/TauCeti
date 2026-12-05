@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
@@ -68,9 +68,7 @@ chains of `M` reindexed by `n ↦ -(n+1)` and extended by zero to the nonnegativ
 private def toExtendChainsApp (M : Rep R G) :
     tateComplex M ⟶ (inhomogeneousChains M).extend (ComplexShape.embeddingUpIntLE (-1)) :=
   (ComplexShape.embeddingUpIntLE (-1)).liftExtend (tateComplexConnectData M).restrictionLEIso.hom
-    -- The embedding has no lower boundary, so every morphism lifts.
-    (show (ComplexShape.embeddingUpIntLE (-1)).HasLift _ from
-      fun _ hj ↦ hj.false_of_isTruncLE.elim)
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 /-- The embedding of the chains into the Tate complex sends `n` to `-(n+1)`. -/
 private theorem embeddingUpIntLE_f_eq_negSucc (n : ℕ) :

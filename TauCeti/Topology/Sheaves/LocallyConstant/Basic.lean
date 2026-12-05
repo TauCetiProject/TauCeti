@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Sheaves.Stalks
+public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
 # Sheaves of `R`-modules as modules over the sheaf of locally constant functions
@@ -31,6 +32,8 @@ through the constant functions. These constructions are inverse to each other.
 * `TopCat.locallyConstantRingCatSheaf X R`: the sheaf of rings of locally constant `R`-valued
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
+* `TopCat.locallyConstantAddCommGrpSheaf X R`: the same sheaf as a sheaf of abelian groups; for
+  `R = ℤ` it is the sheaf `ℤ_X` of locally constant integer-valued functions.
 * `TopCat.Sheaf.instModuleLocallyConstant`: the module structure over `LocallyConstant U R` on the
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
@@ -161,6 +164,27 @@ lemma locallyConstantRingCatSheafMap_comp (φ : R →+* S) (ψ : S →+* T) :
   ext
   rfl
 
+variable (R) in
+/-- The sheaf of abelian groups of locally constant `R`-valued functions on `X`: the sheaf `R_X` of
+rings of `TopCat.locallyConstantRingCatSheaf` with its additive structure. For `R = ℤ` this is the
+sheaf `ℤ_X` of locally constant integer-valued functions, the kernel of the exponential map of
+smooth functions with values in a circle. -/
+@[expose] def locallyConstantAddCommGrpSheaf : X.Sheaf AddCommGrpCat.{u} :=
+  (sheafCompose _ (forget₂ RingCat AddCommGrpCat.{u})).obj (locallyConstantRingCatSheaf X R)
+
+variable (R) in
+@[simp]
+theorem locallyConstantAddCommGrpSheaf_obj_obj (U : (Opens X)ᵒᵖ) :
+    (locallyConstantAddCommGrpSheaf X R).obj.obj U = AddCommGrpCat.of (LocallyConstant U.unop R) :=
+  (rfl)
+
+variable {X} in
+@[simp]
+theorem locallyConstantAddCommGrpSheaf_obj_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ V)
+    (f : LocallyConstant U.unop R) :
+    (locallyConstantAddCommGrpSheaf X R).obj.map i f =
+      f.comap ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩ := (rfl)
+
 end Ring
 
 section CommRing
@@ -223,27 +247,7 @@ namespace Sheaf
 
 variable {X R} [Ring R]
 
-/-- The fiber of a locally constant function on an open `U` over `r`, as an open subset of `X`. -/
-private def fiberOpen {U : Opens X} (f : LocallyConstant U R) (r : R) : Opens X :=
-  ⟨Subtype.val '' {x | f x = r},
-    U.isOpen.isOpenMap_subtypeVal _ (f.isLocallyConstant.isOpen_fiber r)⟩
-
-omit [Ring R] in
-private lemma fiberOpen_le {U : Opens X} (f : LocallyConstant U R) (r : R) :
-    fiberOpen f r ≤ U := by
-  rintro _ ⟨x, -, rfl⟩
-  exact x.property
-
-omit [Ring R] in
-private lemma mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {x : X} (hx : x ∈ U) :
-    x ∈ fiberOpen f (f ⟨x, hx⟩) :=
-  ⟨⟨x, hx⟩, rfl, rfl⟩
-
-omit [Ring R] in
-private lemma apply_eq_of_mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {r : R} {x : X}
-    (h : x ∈ fiberOpen f r) (hx : x ∈ U) : f ⟨x, hx⟩ = r := by
-  obtain ⟨y, hy, rfl⟩ := h
-  exact hy
+open LocallyConstant (fiberOpen fiberOpen_le mem_fiberOpen apply_eq_of_mem_fiberOpen)
 
 variable (F : X.Sheaf (ModuleCat.{u} R))
 
