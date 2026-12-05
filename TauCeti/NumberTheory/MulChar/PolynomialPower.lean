@@ -41,4 +41,28 @@ theorem exists_apply_eval_eq_mul_pow_apply_eval {T : Type*} [CommMonoidWithZero 
   refine ⟨r, a, g, hr, hd, ho ▸ hq, ho, ha, hfg, hrad, ho ▸ hprim, fun x ↦ ?_⟩
   simp [hfg, MulChar.pow_apply' _ hr.ne']
 
+/-- A polynomial that is not a constant times a power of the character order has an irreducible
+factor at whose multiplicity the character is still nontrivial. -/
+theorem exists_pow_count_ne_one_of_not_exists_eq_C_mul_pow
+    {T : Type*} [CommMonoidWithZero T] (χ : MulChar F T) {f : F[X]}
+    (h : ¬ ∃ c : F, ∃ q : F[X], f = C c * q ^ orderOf χ) :
+    ∃ P ∈ normalizedFactors f, χ ^ (normalizedFactors f).count P ≠ 1 := by
+  by_contra! hall
+  obtain ⟨q, hq⟩ := TauCeti.Polynomial.exists_eq_C_mul_pow_of_dvd_count_normalizedFactors
+    fun P hP =>
+    orderOf_dvd_iff_pow_eq_one.mpr (hall P hP)
+  exact h ⟨f.leadingCoeff, q, hq⟩
+
+/-- If the positive `d`th power of a character is trivial, its sum on a constant times the
+`d`th power of a polynomial counts the nonzero evaluations with weight `χ c`. -/
+theorem sum_apply_eval_C_mul_pow {F T : Type*} [Semifield F] [DecidableEq F] [CommSemiring T]
+    (χ : MulChar F T) (s : Finset F) (c : F) (h : F[X]) {d : ℕ} (hd : d ≠ 0) (hχ : χ ^ d = 1) :
+    ∑ x ∈ s, χ ((C c * h ^ d).eval x) = χ c * (s.filter fun x => h.eval x ≠ 0).card := by
+  rw [mul_comm (χ c), ← nsmul_eq_mul, ← Finset.sum_const, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [eval_mul, eval_C, eval_pow, map_mul, map_pow, ← χ.pow_apply' hd, hχ]
+  by_cases hx : h.eval x = 0
+  · simp [hx]
+  · simp [hx, MulChar.one_apply (isUnit_iff_ne_zero.mpr hx)]
+
 end MulChar

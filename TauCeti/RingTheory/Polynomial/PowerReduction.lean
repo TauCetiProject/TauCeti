@@ -66,6 +66,14 @@ theorem exists_maximal_eq_C_mul_pow {f : F[X]} {d : ℕ} (hd : 0 < d)
         simp [mul_pow, ← pow_mul, Nat.mul_comm r e, mul_assoc]⟩
     exact (lt_mul_of_one_lt_right hrpos hepos).not_ge (s.le_max' _ hre)
 
+/-- If every irreducible factor occurs with multiplicity divisible by `d`, the polynomial is its
+leading coefficient times a `d`th power. -/
+theorem exists_eq_C_mul_pow_of_dvd_count_normalizedFactors {f : F[X]} {d : ℕ}
+    (h : ∀ P ∈ normalizedFactors f, d ∣ (normalizedFactors f).count P) :
+    ∃ q : F[X], f = C f.leadingCoeff * q ^ d := by
+  obtain ⟨u, hu⟩ := Multiset.exists_smul_of_dvd_count (normalizedFactors f) h
+  exact ⟨u.prod, by rw [← Multiset.prod_nsmul, ← hu, leadingCoeff_mul_prod_normalizedFactors]⟩
+
 omit [DecidableEq F] in
 private theorem exists_eq_C_mul_pow_of_map_eq_C_mul_pow [PerfectField F] (L : Type*)
     [Field L] [Algebra F L] [IsAlgClosed L] {f : F[X]} {d : ℕ} {a : L} {g : L[X]}
@@ -84,9 +92,8 @@ private theorem exists_eq_C_mul_pow_of_map_eq_C_mul_pow [PerfectField F] (L : Ty
       (PerfectField.separable_of_irreducible hi) hx, aroots_def, hg, roots_C_mul _ ha, roots_pow,
       Multiset.count_nsmul]
     exact dvd_mul_right _ _
-  obtain ⟨u, hu⟩ := Multiset.exists_smul_of_dvd_count (normalizedFactors f) hcount
-  exact ⟨f.leadingCoeff, u.prod, by
-    rw [← Multiset.prod_nsmul, ← hu, leadingCoeff_mul_prod_normalizedFactors]⟩
+  obtain ⟨q, hq⟩ := exists_eq_C_mul_pow_of_dvd_count_normalizedFactors hcount
+  exact ⟨f.leadingCoeff, q, hq⟩
 
 omit [DecidableEq F] in
 /-- Over a perfect field, extending scalars to any field preserves and reflects being a

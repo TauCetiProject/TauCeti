@@ -405,4 +405,13 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
 
 end Transport
 
+/-- A nontrivial character on a finite monoid sums to zero when the target admits
+right cancellation by nonzero elements. -/
+theorem sum_eq_zero_of_ne_one_of_isRightCancelMulZero {R T : Type*} [CommMonoid R] [Fintype R]
+    [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar R T} (hχ : χ ≠ 1) :
+    ∑ x, χ x = 0 := by
+  obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
+  apply eq_zero_of_mul_eq_self_left hu
+  simpa only [Finset.mul_sum, ← map_mul] using u.mulLeft_bijective.sum_comp χ
+
 end MulChar
