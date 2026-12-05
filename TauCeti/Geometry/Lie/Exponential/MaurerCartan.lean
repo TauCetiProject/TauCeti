@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 Let `G` be a finite-dimensional Lie group with Lie algebra `𝔤` and left Maurer–Cartan form
 `θ_g (v) = d(L_{g⁻¹})_g v` (`TauCeti.leftMaurerCartanForm`), and let `f : M → 𝔤` be a smooth map
 on a manifold `M`. The maps `u_t = exp(t f) : M → G`, `x ↦ exp(t f(x))`, are smooth
-(`ContMDiff.mulInvariantExp_const_smul`), and `u_0` is the constant map `1`. This file computes
+(`ContMDiff.mulInvariantExp`), and `u_0` is the constant map `1`. This file computes
 the first-order variation of the pulled back Maurer–Cartan forms `u_t^* θ = u_t⁻¹ du_t`: it is the
 differential of `f`,
 
@@ -71,7 +71,9 @@ Maurer–Cartan form along the exponential map `𝔤 → G`, the pullback of `θ
 `u_t = exp(t f)` is `(u_t^* θ)(v) = t Θ_(t f(x))(df(v))`. -/
 theorem mpullback_mulInvariantExp_smul_leftMaurerCartanForm_apply
     (hf : ContMDiff IM 𝓘(ℝ, E) ∞ f) (t : ℝ) (x : M) (v : TangentSpace IM x) :
-    (SmoothForm.mpullback _ (hf.mulInvariantExp_const_smul (G := G) t)
+    (SmoothForm.mpullback _
+        (ContMDiff.mulInvariantExp (G := G) (f := fun y ↦ (t • f y : GroupLieAlgebra I G))
+          ((contMDiff_const : ContMDiff IM 𝓘(ℝ) ∞ fun _ ↦ t).smul hf))
         (leftMaurerCartanForm I G)).val x ![v] =
       t • (SmoothForm.mpullback _ (contMDiff_mulInvariantExp (I := I) (G := G))
         (leftMaurerCartanForm I G)).val (t • f x)
@@ -121,7 +123,9 @@ a smooth map `f : M → 𝔤`, the pullbacks of the left Maurer–Cartan form al
 satisfy `d/dt|_(t=0) (u_t^* θ)(v) = df(v)`. -/
 theorem hasDerivAt_mpullback_mulInvariantExp_smul_leftMaurerCartanForm
     (hf : ContMDiff IM 𝓘(ℝ, E) ∞ f) (x : M) (v : TangentSpace IM x) :
-    HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback _ (hf.mulInvariantExp_const_smul (G := G) t)
+    HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback _
+        (ContMDiff.mulInvariantExp (G := G) (f := fun y ↦ (t • f y : GroupLieAlgebra I G))
+          ((contMDiff_const : ContMDiff IM 𝓘(ℝ) ∞ fun _ ↦ t).smul hf))
         (leftMaurerCartanForm I G)).val x ![v]) (mfderiv IM 𝓘(ℝ, E) f x v) 0 := by
   set Θ := SmoothForm.mpullback _ (contMDiff_mulInvariantExp (I := I) (G := G))
     (leftMaurerCartanForm I G)

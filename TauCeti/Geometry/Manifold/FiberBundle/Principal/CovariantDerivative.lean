@@ -40,7 +40,7 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`).
 * **The infinitesimal gauge action.** For a `𝔤`-valued function `ξ` on the total space, the maps
   `x ↦ exp(t ξ(x))` are gauge functions when `ξ` is tensorial
-  (`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). The map
+  (`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). The map
   `Φ_t : x ↦ x · exp(t ξ(x))`, a gauge transformation when `ξ` is tensorial, pulls a connection
   form back to
   `Φ_t^* A = Ad(exp(-t ξ)) A + exp(t ξ)^* θ`, for the left Maurer–Cartan form `θ`. The first term
@@ -76,8 +76,8 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
 * `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
   `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B` for the pairing on the base.
-* `TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`: exponentials of tensorial
-  zero-forms are gauge functions.
+* `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
+  are gauge functions.
 * `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul`,
   `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul`: the
   infinitesimal gauge action is `d_A ξ` for the right action and `-d_A ξ` for the left action.
@@ -358,24 +358,24 @@ variable [IB.Boundaryless] [IG.Boundaryless] [T2Space G]
 
 omit [IB.Boundaryless] [PrincipalBundle G P] in
 /-- **Exponentials of sections of the adjoint bundle are gauge functions**: for a tensorial
-zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, each map
-`x ↦ exp(t ξ(x))` is a gauge function, since `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`. -/
-theorem mulInvariantExp_smul_mem_gaugeGroup
-    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ)
-    (t : ℝ) :
-    (fun x ↦ mulInvariantExp (I := IG) (G := G) (t • ξ.val x 0 : GroupLieAlgebra IG G)) ∈
+zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, the map
+`x ↦ exp(ξ(x))` is a gauge function, since `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`. Applied to the
+tensorial forms `t • ξ` (`TauCeti.PrincipalBundle.IsAdTensorialForm.smul`), the maps
+`x ↦ exp(t ξ(x))` are gauge functions. -/
+theorem mulInvariantExp_mem_gaugeGroup
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ) :
+    (fun x ↦ mulInvariantExp (I := IG) (G := G) (ξ.val x 0 : GroupLieAlgebra IG G)) ∈
       gaugeGroup G P IB IG := by
-  refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp_const_smul t,
-    fun g x ↦ ?_⟩
+  refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp, fun g x ↦ ?_⟩
   have h := hξ.apply_mfderiv_op_smul g x 0
   rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
       ((0 : Fin 0 → _) i)) = 0 from Subsingleton.elim _ _] at h
-  -- `exp(t Ad(g⁻¹) X) = g⁻¹ exp(t X) g`, stated in the Lie algebra rather than in the fibres of the
+  -- `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`, stated in the Lie algebra rather than in the fibres of the
   -- trivial bundle where the values of `ξ` live.
   have key : ∀ X Y : GroupLieAlgebra IG G, Y = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ X →
-      mulInvariantExp (I := IG) (G := G) (t • Y) = g⁻¹ * mulInvariantExp (t • X) * g := by
+      mulInvariantExp (I := IG) (G := G) Y = g⁻¹ * mulInvariantExp X * g := by
     rintro X _ rfl
-    rw [← map_smul, ← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
+    rw [← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
   exact key _ _ h
 
 omit [IB.Boundaryless] in
@@ -383,21 +383,21 @@ omit [IB.Boundaryless] in
 smooth `𝔤`-valued function `ξ` on the total space, the maps `Φ_t : x ↦ x · exp(t ξ(x))` move `A`
 with velocity `d_A ξ = dξ + [A, ξ]` at `t = 0`: `d/dt|_(t=0) (Φ_t^* A)(v) = (d_A ξ)(v)`. When `ξ`
 is tensorial, the `Φ_t` are gauge transformations
-(`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). -/
+(`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). -/
 theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (x : ManifoldTotalSpace G P)
     (v : TangentSpace (IB.prod IG) x) :
     HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback
         (gaugeMap fun y ↦ mulInvariantExp (I := IG) (G := G) (t • ξ.val y 0 : GroupLieAlgebra IG G))
-        (contMDiff_gaugeMap (ξ.contMDiff_apply_zero.mulInvariantExp_const_smul t)) A).val
+        (contMDiff_gaugeMap (t • ξ).contMDiff_apply_zero.mulInvariantExp) A).val
           x ![v])
       ((gaugeCovariantDeriv β A ξ).val x ![v]) 0 := by
   set X : GroupLieAlgebra IG G := ξ.val x 0
   set w : GroupLieAlgebra IG G := A.val x ![v]
   -- `Φ_t^* A = Ad(exp(t ξ)⁻¹) A + exp(t ξ)^* θ`, for the left Maurer–Cartan form `θ`.
   have hsplit (t : ℝ) := hA.mpullback_gaugeMap_apply_sub_mpullback_apply
-    (ξ.contMDiff_apply_zero.mulInvariantExp_const_smul (G := G) t) x v
+    ((t • ξ).contMDiff_apply_zero.mulInvariantExp (G := G)) x v
   -- The adjoint term has velocity `ad(-X) w = [w, X]`.
   -- The values are read in the model space `EG` of the Lie algebra, as in `hsplit`.
   have had : HasDerivAt (fun t : ℝ ↦ show EG from Lie.adjointContinuousLinearMap (I := IG)
@@ -420,7 +420,7 @@ omit [IB.Boundaryless] in
 convention `g · A = Φ_(g⁻¹)^* A`, the maps `g_t = exp(t ξ)` move a connection form `A` with
 velocity `-d_A ξ` at `t = 0`: `d/dt|_(t=0) (Φ_(g_t⁻¹)^* A)(v) = -(d_A ξ)(v)`. When `ξ` is
 tensorial, the `g_t` are gauge functions
-(`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). -/
+(`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`, applied to `t • ξ`). -/
 theorem hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (x : ManifoldTotalSpace G P)
@@ -428,7 +428,7 @@ theorem hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul
     HasDerivAt (fun t : ℝ ↦ (SmoothForm.mpullback
         (gaugeMap fun y ↦ (mulInvariantExp (I := IG) (G := G)
           (t • ξ.val y 0 : GroupLieAlgebra IG G))⁻¹)
-        (contMDiff_gaugeMap (ξ.contMDiff_apply_zero.mulInvariantExp_const_smul t).inv) A).val
+        (contMDiff_gaugeMap (t • ξ).contMDiff_apply_zero.mulInvariantExp.inv) A).val
           x ![v])
       (-(gaugeCovariantDeriv β A ξ).val x ![v]) 0 := by
   have h := hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul hβ hA (-ξ) x v
