@@ -84,6 +84,7 @@ is required for the induced cohomology maps.
 * `TauCeti.eqToHom_comp_trivialF2Map`: read in discrete models of the coefficients, the pullback
   is the compatible-pair map of any coefficient map that is the identity of `𝔽₂`.
 * `TauCeti.isSmoothDiscrete_trivialF2`: the coefficient object is smooth discrete.
+* `TauCeti.continuousSMul_trivialF2`: the action on the carrier is continuous.
 * `TauCeti.trivialF2QuotientEquivFixedPoints_smul`: that identification is equivariant for the
   `G ⧸ N`-actions, with `TauCeti.trivialF2Equiv_apply_trivialF2QuotientEquivFixedPoints` its
   value rule.
@@ -255,6 +256,12 @@ variable [TopologicalSpace G]
 /-- The trivial `𝔽₂` coefficient object is smooth discrete. -/
 theorem isSmoothDiscrete_trivialF2 : IsSmoothDiscrete ℤ (trivialF2 G) :=
   isSmoothDiscrete_trivial ℤ (ULift.{u} (ZMod 2))
+
+/-- The trivial action on the carrier of `trivialF2 G` is continuous, for any topology on `G`. -/
+instance continuousSMul_trivialF2 : ContinuousSMul G (trivialF2 G).V where
+  continuous_smul := by
+    simpa only [TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply] using
+      (continuous_snd : Continuous fun p : G × (trivialF2 G).V ↦ p.2)
 
 end Monoid
 

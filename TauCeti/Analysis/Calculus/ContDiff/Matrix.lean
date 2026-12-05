@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 
 /-!
-# Smoothness of determinants and adjugates
+# Smoothness of determinants, adjugates and products
 
 The determinant of a square matrix is a polynomial in its entries, so a matrix-valued map whose
 entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Mathlib's
@@ -28,6 +31,11 @@ entries (`TauCeti.norm_iteratedFDeriv_det_le`), and likewise for the entries of 
 (`TauCeti.norm_iteratedFDeriv_adjugate_apply_le`). Dividing by a determinant through the adjugate
 is how a cutoff is divided by an invertible matrix symbol, as in microlocal elliptic regularity
 for systems.
+
+Matrix multiplication on arrays of entries is a continuous bilinear map
+(`TauCeti.matrixMulCLM`), so the product of two matrix-valued maps that are smooth with bounded
+derivatives entrywise is again smooth with bounded derivatives entrywise
+(`TauCeti.matrix_mul_mem_smoothBoundedDerivatives`).
 -/
 
 public section
@@ -145,5 +153,37 @@ theorem norm_iteratedFDeriv_adjugate_apply_le {M : E → Matrix ι ι 𝔸}
     simp [Finset.prod_ite, Finset.filter_ne', Finset.card_erase_of_mem]
   simp only [hprod, Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul]
   ring
+
+section MatrixMul
+
+variable {l m o : Type*} [Fintype l] [Fintype m] [Fintype o] [CompleteSpace 𝕜]
+
+open Matrix
+
+variable (𝕜 l m o) in
+/-- Matrix multiplication on arrays of entries, as a continuous bilinear map. -/
+noncomputable def matrixMulCLM : (l → m → 𝕜) →L[𝕜] (m → o → 𝕜) →L[𝕜] (l → o → 𝕜) :=
+  (((mulLinearMap 𝕜).compl₁₂ (ofLinearEquiv 𝕜).toLinearMap (ofLinearEquiv 𝕜).toLinearMap).compr₂
+    (ofLinearEquiv 𝕜).symm.toLinearMap).toContinuousBilinearMap
+
+@[simp]
+theorem matrixMulCLM_apply (a : l → m → 𝕜) (b : m → o → 𝕜) :
+    matrixMulCLM 𝕜 l m o a b = of.symm (of a * of b) := by
+  simp [matrixMulCLM]
+
+/-- **Products of matrix fields with bounded derivatives.** If two matrix-valued maps are smooth
+with bounded derivatives entrywise, so is their product. -/
+theorem matrix_mul_mem_smoothBoundedDerivatives {f : E → Matrix l m 𝕜} {g : E → Matrix m o 𝕜}
+    (hf : (fun x ↦ of.symm (f x)) ∈ smoothBoundedDerivatives 𝕜 E (l → m → 𝕜))
+    (hg : (fun x ↦ of.symm (g x)) ∈ smoothBoundedDerivatives 𝕜 E (m → o → 𝕜)) :
+    (fun x ↦ of.symm (f x * g x)) ∈ smoothBoundedDerivatives 𝕜 E (l → o → 𝕜) := by
+  have hfun : (fun x ↦ of.symm (f x * g x)) =
+      fun x ↦ matrixMulCLM 𝕜 l m o (of.symm (f x)) (of.symm (g x)) := by
+    funext x
+    rw [matrixMulCLM_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [hfun]
+  exact (matrixMulCLM 𝕜 l m o).mem_smoothBoundedDerivatives_of_bilinear hf hg
+
+end MatrixMul
 
 end TauCeti

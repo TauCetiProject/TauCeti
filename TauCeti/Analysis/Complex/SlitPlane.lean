@@ -59,7 +59,8 @@ exactly where `1 - z²` lies in the slit plane, so it is open and connected; the
 `z ↦ (1 + z) / (1 - z)` sends it bijectively onto the slit plane. On the cut plane
 `ℂ \ (-∞, 1] = {z | z - 1 ∈ slitPlane}`, which is open and star-convex about `2`, the points `z`,
 `z + 1`, `(z + 1) / (z - 1)` and `1 - z⁻²` lie in the slit plane, and so does `z² - 1` in the right
-half-plane.
+half-plane. The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is open and
+star-convex about every negative real, hence connected.
 
 ## Main declarations
 
@@ -92,6 +93,9 @@ half-plane.
 * `Complex.isOpen_setOf_sub_one_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_sub_one_mem_slitPlane`,
   `Complex.isConnected_setOf_sub_one_mem_slitPlane`
+* `Complex.isOpen_setOf_neg_mem_slitPlane`,
+  `Complex.starConvex_ofReal_setOf_neg_mem_slitPlane`,
+  `Complex.isConnected_setOf_neg_mem_slitPlane`
 * `TauCeti.isOpen_setOf_im_ne_zero_or_re_mem`, `Convex.starConvex_setOf_im_ne_zero_or_re_mem`,
   `TauCeti.ofReal_mem_setOf_im_ne_zero_or_re_mem_iff`
 * `TauCeti.div_sub_mem_slitPlane_of_dist_lt_dist`, `TauCeti.one_add_div_mem_slitPlane`
@@ -834,6 +838,22 @@ theorem starConvex_ofReal_setOf_sub_one_mem_slitPlane {x : ℝ} (hx : 1 < x) :
 theorem isConnected_setOf_sub_one_mem_slitPlane : IsConnected {z : ℂ | z - 1 ∈ slitPlane} :=
   ((starConvex_ofReal_setOf_sub_one_mem_slitPlane (x := 2) one_lt_two).isPathConnected
     (by norm_num)).isConnected
+
+/-- The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is open. -/
+theorem isOpen_setOf_neg_mem_slitPlane : IsOpen {z : ℂ | -z ∈ slitPlane} :=
+  isOpen_slitPlane.preimage continuous_neg
+
+/-- The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is star-convex about every real number
+`x < 0`. -/
+theorem starConvex_ofReal_setOf_neg_mem_slitPlane {x : ℝ} (hx : x < 0) :
+    StarConvex ℝ (x : ℂ) {z : ℂ | -z ∈ slitPlane} := by
+  have h := (starConvex_ofReal_slitPlane (neg_pos.2 hx)).neg
+  rwa [ofReal_neg, neg_neg] at h
+
+/-- The cut plane `ℂ \ [0, ∞) = {z | -z ∈ slitPlane}` is connected. -/
+theorem isConnected_setOf_neg_mem_slitPlane : IsConnected {z : ℂ | -z ∈ slitPlane} :=
+  ((starConvex_ofReal_setOf_neg_mem_slitPlane (x := -1) neg_one_lt_zero).isPathConnected
+    (by simp)).isConnected
 
 /-- A closed ball centered at `1` lies in the slit plane iff its radius is strictly less than
 `1`. -/

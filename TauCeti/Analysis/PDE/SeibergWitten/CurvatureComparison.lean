@@ -9,13 +9,17 @@ public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
 import TauCeti.LinearAlgebra.Basis.Fin
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The cutoff current and the curvature current against test forms
@@ -69,6 +73,37 @@ correction form `E`, if almost everywhere strongly measurable, has `|E|²` integ
 `∫_S |E|² ≤ 4 C² (√(2 C (C + μ(S))) + 1)² / (c r)`, that is `‖E‖₂ = O(h)`
 (`TauCeti.SeibergWitten.integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div`).
 
+**After the normal dilation.** Near a curve, Taubes reads the currents in a chart `F × ℂ` adapted
+to it, through the normal dilation `Φ_a (z, W) = (z, a W)`, `0 < a ≤ 1`, which spreads the vortex
+cores of normal size `h` to size `h / a`; the dilated cutoff current `Φ_a^* Θ / 2π` is Taubes's
+current `T_(h,a)`. The comparison survives the dilation. For any
+invertible linear map `L` commuting with `J`, the pulled-back pair `(L^* b, α ∘ L)` has cutoff
+current `L^* Θ` (`TauCeti.SeibergWitten.cutoffCurrent_comp`) and `∂bar` equal to that of `(b, α)`
+composed with `L` (`TauCeti.SeibergWitten.covariantDBar_comp`), so the comparison applied to it,
+after the change of variables `x ↦ L x`, reads
+
+`|∫ L^* (Θ - i F_a) ∧ ζ|`
+`  ≤ C |det L|⁻¹ (A₂ / c ∫_{L K} |1 - |α|²| + ‖L‖ A₁ / √c ∫_{L K} |∂bar_a α|)`
+
+(`TauCeti.SeibergWitten.`
+`exists_abs_integral_compContinuousLinearMap_cutoffCurrent_add_extDeriv_wedge_le`), with the same
+constant `C`. For `L = Φ_a`, which commutes with `J` when `J` preserves both factors of `F × ℂ`,
+`det Φ_a = a²`, `‖Φ_a‖ ≤ 1`, and the tube `Φ_a K` has
+measure `a²` times that of `K`, so on the coarse bounds the `L¹` integral of the defect and the
+Cauchy–Schwarz bound on `∂bar_a α` give
+
+`|∫ Φ_a^* (Θ - i F_a) ∧ ζ| ≤ C' ((h / a)² A₂ + (h / a) A₁)`,
+
+uniformly in `0 < a ≤ 1`
+(`TauCeti.SeibergWitten.exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le`).
+So along any sequence with `h / a → 0`, whether or not `a → 0`, the dilated cutoff currents and the
+dilated curvature currents `Φ_a^* (i F_a) / 2π` have the same limits against each fixed `C²` test
+form (`TauCeti.SeibergWitten.tendsto_integral_prodMap_smul_cutoffCurrent_wedge_iff`). These dilated
+results are for the flat model: a constant `J` on `F × ℂ` preserving both the tangent factor `F`
+and the normal factor `ℂ`, which is what makes `Φ_a` commute with `J`, with the coarse bounds
+taken as hypotheses on the tube `Φ_a K`. A general chart adapted to a curve, where `J` varies and
+need not preserve the factors, is not treated here.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le`: the comparison
@@ -80,6 +115,14 @@ correction form `E`, if almost everywhere strongly measurable, has `|E|²` integ
   the comparison is `O(r^(-1/2))` under the coarse bounds.
 * `TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_wedge_iff`: the cutoff currents and the
   curvature currents have the same limits against each fixed test form as `r → ∞`.
+* `TauCeti.SeibergWitten.`
+  `exists_abs_integral_compContinuousLinearMap_cutoffCurrent_add_extDeriv_wedge_le`: the comparison
+  for a pair pulled back by a linear automorphism commuting with `J`.
+* `TauCeti.SeibergWitten.exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le`:
+  after the normal dilation by `a`, the comparison is `O((h / a)² ‖ζ‖_(C²) + (h / a) ‖ζ‖_(C¹))`
+  under the coarse bounds.
+* `TauCeti.SeibergWitten.tendsto_integral_prodMap_smul_cutoffCurrent_wedge_iff`: the dilated
+  cutoff currents and the dilated curvature currents have the same limits when `h / a → 0`.
 
 ## References
 
@@ -343,6 +386,44 @@ theorem integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div {μ : Measure
 
 end Decomposition
 
+/-- **The two integrals of the comparison at large parameter.** On a compact set `K` of measure
+`V` on which `(a, α, β)`, `a = i b`, satisfies the coarse bounds of a large-parameter solution at
+parameter `r > 0` with constant `C`, `2 C ≤ r`, the modulus defect and `∂bar_a α` have the
+integrals `∫_K |1 - |α|²| ≤ (2 C + V) / r` and
+`∫_K |∂bar_a α| ≤ √V C (√(2 C (C + V)) + 1) / √r`. -/
+private theorem setIntegral_abs_normSq_sub_one_le_and_setIntegral_norm_covariantDBar_le
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {β : E → B} {K : Set E} {C r : ℝ}
+    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hK : IsCompact K) (hr : 0 < r)
+    (hCr : 2 * C ≤ r) (hδ : IntegrableOn (fun x ↦ 1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2) K μ)
+    (hL1 : r * ∫ x in K, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C)
+    (hβ : ∀ x ∈ K, ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖α x‖ ^ 2) 0 + C / r ^ 2)
+    (hgrad : ∀ x ∈ K, ‖covariantDeriv b α x‖ ^ 2 ≤ C * r * max (1 - ‖α x‖ ^ 2) 0 + C)
+    (hDbar : √(∫ x in K, ‖covariantDBar J b α x‖ ^ 2 ∂μ) ≤
+      C / √r * (√(∫ x in K, ‖covariantDeriv b α x‖ ^ 2 ∂μ) + 1)) :
+    ∫ x in K, |normSq (α x) - 1| ∂μ ≤ (2 * C + μ.real K) / r ∧
+      ∫ x in K, ‖covariantDBar J b α x‖ ∂μ ≤
+        √(μ.real K) * (C * (√(2 * C * (C + μ.real K)) + 1)) / √r := by
+  set V := μ.real K
+  have hC : 0 ≤ C := (mul_nonneg hr.le (integral_nonneg fun _ ↦ abs_nonneg _)).trans hL1
+  have hμK : μ K ≠ ⊤ := hK.measure_lt_top.ne
+  have hV : 0 ≤ V := measureReal_nonneg
+  refine ⟨?_, ?_⟩
+  · -- The modulus defect, by the bound on `|β|²`.
+    have h := mul_setIntegral_abs_one_sub_le (s := fun x ↦ ‖α x‖ ^ 2)
+      (t := fun x ↦ ‖β x‖ ^ 2) hK.measurableSet hμK hC hCr hδ (fun _ _ ↦ by positivity) hβ hL1
+    have hCr' : 2 * (C / r) * V ≤ V := by
+      refine mul_le_of_le_one_left hV ?_
+      rw [mul_div_assoc', div_le_one hr]
+      exact hCr
+    simp_rw [normSq_eq_norm_sq, abs_sub_comm _ (1 : ℝ)]
+    rw [le_div_iff₀ hr, mul_comm]
+    linarith
+  · -- The `∂bar_a α` term, by the `L²` bound and Cauchy–Schwarz on `K`.
+    have hcont : Continuous fun x ↦ ‖covariantDBar J b α x‖ :=
+      (continuous_covariantDBar J (hα.of_le one_le_two) hb.continuous).norm
+    exact setIntegral_norm_le_div_sqrt hK.measurableSet hμK hCr hδ hL1 hβ hgrad
+      ((hcont.pow 2).continuousOn.integrableOn_compact hK) hDbar
+
 /-- **The cutoff current and the curvature current at large parameter.** There is a constant
 `C₀`, depending only on `J` and the basis `e`, with the following property. Let `χ`, `ζ`, `K`,
 `c`, `A₁` and `A₂` be as in
@@ -382,27 +463,10 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_div_add_div_sqrt
   intro χ b α β ζ K c A₁ A₂ C r hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂ hr hCr hδ hL1 hβ hgrad
     hDbar
   set V := e.addHaar.real K
-  have hC : 0 ≤ C := (mul_nonneg hr.le (integral_nonneg fun _ ↦ abs_nonneg _)).trans hL1
-  have hμK : e.addHaar K ≠ ⊤ := hK.measure_lt_top.ne
-  have hV : 0 ≤ V := measureReal_nonneg
   have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
   have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
-  -- The modulus defect: `∫_K |1 - |α|²| ≤ (2 C + V) / r`.
-  have h₁ : ∫ x in K, |normSq (α x) - 1| ∂e.addHaar ≤ (2 * C + V) / r := by
-    have h := mul_setIntegral_abs_one_sub_le (s := fun x ↦ ‖α x‖ ^ 2)
-      (t := fun x ↦ ‖β x‖ ^ 2) hK.measurableSet hμK hC hCr hδ (fun _ _ ↦ by positivity) hβ hL1
-    have hCr' : 2 * (C / r) * V ≤ V := by
-      refine mul_le_of_le_one_left hV ?_
-      rw [mul_div_assoc', div_le_one hr]
-      exact hCr
-    simp_rw [normSq_eq_norm_sq, abs_sub_comm _ (1 : ℝ)]
-    rw [le_div_iff₀ hr, mul_comm]
-    linarith
-  -- The `∂bar_a α` term, by the `L²` bound and Cauchy–Schwarz on `K`.
-  have hcont : Continuous fun x ↦ ‖covariantDBar J b α x‖ :=
-    (continuous_covariantDBar J (hα.of_le one_le_two) hb.continuous).norm
-  have h₂ := setIntegral_norm_le_div_sqrt hK.measurableSet hμK hCr hδ hL1 hβ hgrad
-    ((hcont.pow 2).continuousOn.integrableOn_compact hK) hDbar
+  obtain ⟨h₁, h₂⟩ := setIntegral_abs_normSq_sub_one_le_and_setIntegral_norm_covariantDBar_le J
+    hα hb hK hr hCr hδ hL1 hβ hgrad hDbar
   calc |∫ x, wedge (cutoffCurrent χ b α x + extDeriv b x) (ζ x) e ∂e.addHaar|
       ≤ C₀ * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
           A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar) :=
@@ -454,6 +518,37 @@ theorem tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero
   rw [Real.norm_eq_abs]
   exact hbd hc hχc hχ₁ hχ hαi hbi hζ hK hζK hA₁ hA₂ hri hCri hδi hL1i hβi hgradi hDbari
 
+omit [FiniteDimensional ℝ E] in
+/-- Let `φ_i` and `ψ_i` be continuous two-forms with `∫ (φ_i + ψ_i) ∧ ζ → 0` for a continuous,
+compactly supported form `ζ`. Then `∫ φ_i ∧ ζ → T` exactly when `∫ (-ψ_i) ∧ ζ → T`. -/
+private theorem tendsto_integral_wedge_iff_of_tendsto_integral_add_wedge
+    (e : Module.Basis (Fin (2 + n)) ℝ E) {ι : Type*} {l : Filter ι}
+    {φ ψ : ι → E → E [⋀^Fin 2]→L[ℝ] ℝ} {T : ℝ} (hζ : Continuous ζ) (hcζ : HasCompactSupport ζ)
+    (hφ : ∀ᶠ i in l, Continuous (φ i)) (hψ : ∀ᶠ i in l, Continuous (ψ i))
+    (h₀ : Tendsto (fun i ↦ ∫ x, wedge (φ i x + ψ i x) (ζ x) e ∂e.addHaar) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, wedge (φ i x) (ζ x) e ∂e.addHaar) l (𝓝 T) ↔
+      Tendsto (fun i ↦ ∫ x, wedge (-ψ i x) (ζ x) e ∂e.addHaar) l (𝓝 T) := by
+  -- A continuous two-form pairs integrably with `ζ`.
+  have hint {ω : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hω : Continuous ω) :
+      Integrable (fun x ↦ wedge (ω x) (ζ x) e) e.addHaar :=
+    (((contDiff_zero.2 hω).wedge (contDiff_zero.2 hζ)).continuous.eval_const _
+      ).integrable_of_hasCompactSupport
+      (hcζ.wedge_left.comp_left (g := fun ω : E [⋀^Fin (2 + n)]→L[ℝ] ℝ ↦ ω e) rfl)
+  -- Split `∫ φ_i ∧ ζ = ∫ (φ_i + ψ_i) ∧ ζ + ∫ (-ψ_i) ∧ ζ`.
+  have hsplit : ∀ᶠ i in l,
+      ∫ x, wedge (φ i x + ψ i x) (ζ x) e ∂e.addHaar + ∫ x, wedge (-ψ i x) (ζ x) e ∂e.addHaar =
+        ∫ x, wedge (φ i x) (ζ x) e ∂e.addHaar := by
+    filter_upwards [hφ, hψ] with i hφi hψi
+    rw [← integral_add (hint (ω := fun x ↦ φ i x + ψ i x) (hφi.add hψi))
+      (hint (ω := fun x ↦ -ψ i x) hψi.neg)]
+    congr 1 with x
+    rw [← add_apply, ← wedge_add_left, add_neg_cancel_right]
+  constructor
+  · intro h
+    simpa using (h.congr' (hsplit.mono fun _ h ↦ h.symm)).sub h₀
+  · intro h
+    simpa using (h₀.add h).congr' hsplit
+
 /-- **The cutoff currents and the curvature currents have the same limits.** Under the
 hypotheses of `TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero`,
 for every fixed `C²` test form `ζ` supported in `K`, the pairings `∫ Θ_i ∧ ζ` of the cutoff
@@ -479,27 +574,320 @@ theorem tendsto_integral_cutoffCurrent_wedge_iff (e : Module.Basis (Fin (2 + n))
     hζ hK hζK hr hδ hL1 hβ hgrad hDbar
   have hχ₀ : χ =ᶠ[𝓝 0] 0 := (eventually_lt_nhds hc).mono hχc
   have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
-  -- A continuous two-form pairs integrably with `ζ`.
-  have hint {φ : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hφ : ContDiff ℝ 0 φ) :
-      Integrable (fun x ↦ wedge (φ x) (ζ x) e) e.addHaar :=
-    ((hφ.wedge (hζ.of_le (by norm_num))).continuous.eval_const _).integrable_of_hasCompactSupport
-      (hcζ.wedge_left.comp_left (g := fun ω : E [⋀^Fin (2 + n)]→L[ℝ] ℝ ↦ ω e) rfl)
-  -- Split `∫ Θ_i ∧ ζ = ∫ (Θ_i - i F_(a_i)) ∧ ζ + ∫ i F_(a_i) ∧ ζ`.
-  have hsplit : ∀ᶠ i in l,
-      ∫ x, wedge (cutoffCurrent χ (b i) (α i) x + extDeriv (b i) x) (ζ x) e ∂e.addHaar +
-        ∫ x, wedge (-extDeriv (b i) x) (ζ x) e ∂e.addHaar =
-      ∫ x, wedge (cutoffCurrent χ (b i) (α i) x) (ζ x) e ∂e.addHaar := by
-    filter_upwards [hα, hb] with i hαi hbi
-    have hdb : ContDiff ℝ 0 (extDeriv (b i)) := contDiff_extDeriv hbi (by norm_num)
-    have hΘ : ContDiff ℝ 0 (cutoffCurrent χ (b i) (α i)) :=
-      contDiff_cutoffCurrent (n := 1) hαi hbi hχ hχ₀ (by norm_num)
-    rw [← integral_add (hint (hΘ.add hdb)) (hint hdb.neg)]
-    congr 1 with x
-    rw [← add_apply, ← wedge_add_left, add_neg_cancel_right]
-  constructor
-  · intro h
-    simpa using (h.congr' (hsplit.mono fun _ h ↦ h.symm)).sub h₀
-  · intro h
-    simpa using (h₀.add h).congr' hsplit
+  refine tendsto_integral_wedge_iff_of_tendsto_integral_add_wedge e hζ.continuous hcζ ?_ ?_ h₀
+  · filter_upwards [hα, hb] with i hαi hbi
+    exact contDiff_zero.1 (contDiff_cutoffCurrent (n := 1) hαi hbi hχ hχ₀ (by norm_num))
+  · filter_upwards [hb] with i hbi
+    exact contDiff_zero.1 (contDiff_extDeriv hbi (by norm_num))
+
+/-! ### The comparison after a linear change of coordinates -/
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- **The pulled-back pair.** For a continuous linear map `L`, the connection `L^* b` of the
+pulled-back pair `(L^* b, α ∘ L)` is `C¹`, and `L^* (Θ + db)` is the sum of its cutoff current and
+the differential of its connection. -/
+private theorem contDiff_and_compContinuousLinearMap_cutoffCurrent_add_extDeriv (L : E →L[ℝ] E)
+    (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b) (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
+    ContDiff ℝ 1 (fun x ↦ (b (L x)).compContinuousLinearMap L) ∧ ∀ x,
+      (cutoffCurrent χ b α (L x) + extDeriv b (L x)).compContinuousLinearMap L =
+        cutoffCurrent χ (fun x ↦ (b (L x)).compContinuousLinearMap L) (α ∘ L) x +
+          extDeriv (fun x ↦ (b (L x)).compContinuousLinearMap L) x := by
+  have hb' : ContDiff ℝ 1 fun x ↦ (b (L x)).compContinuousLinearMap L :=
+    contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_pullback_continuousLinearMap L hb.contDiffAt
+  refine ⟨hb', fun x ↦ ?_⟩
+  have h := cutoffCurrent_comp (f := L) (y := x) hα.contDiffAt hb.contDiffAt hχ hχ₀
+    L.contDiff.contDiffAt
+  simp only [L.fderiv] at h
+  rw [h, L.extDeriv_pullback (hb.differentiable one_ne_zero (L x))]
+  ext v
+  simp
+
+/-- **The comparison for a pulled-back pair.** There is a constant `C`, depending only on `J` and
+the basis `e`, with the following property. Let `L` be an invertible linear map of `E` commuting
+with `J`, such as the normal dilation `(z, W) ↦ (z, a W)` of a chart adapted to a curve, and let
+`χ`, `ζ`, `K`, `c`, `A₁` and `A₂` be as in
+`TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le`. Then
+
+`|∫ L^* (Θ - i F_a) ∧ ζ|`
+`  ≤ C |det L|⁻¹ (A₂ / c ∫_{L K} |1 - |α|²| + ‖L‖ A₁ / √c ∫_{L K} |∂bar_a α|)`,
+
+where `Θ - i F_a = Θ + db`. By `TauCeti.SeibergWitten.integral_cutoffCurrent_add_extDeriv_wedge_eq`
+the left side is `|∫ L^* (χ(|α|²) τ) ∧ dζ|`. The integrals on the right are over the image `L K`
+of the support, where the pulled-back current is read, and the change of coordinates costs only
+the Jacobian `|det L|⁻¹` and the norm of `L`. -/
+theorem exists_abs_integral_compContinuousLinearMap_cutoffCurrent_add_extDeriv_wedge_le
+    (e : Module.Basis (Fin (2 + n)) ℝ E) :
+    ∃ C, 0 ≤ C ∧ ∀ ⦃L : E →L[ℝ] E⦄ ⦃χ : ℝ → ℝ⦄ ⦃b : E → E [⋀^Fin 1]→L[ℝ] ℝ⦄ ⦃α : E → ℂ⦄
+      ⦃ζ : E → E [⋀^Fin n]→L[ℝ] ℝ⦄ ⦃K : Set E⦄ ⦃c A₁ A₂ : ℝ⦄,
+      LinearMap.det (L : E →ₗ[ℝ] E) ≠ 0 → (∀ v, L (J v) = J (L v)) → 0 < c →
+      (∀ t < c, χ t = 0) → (∀ t, |χ t| ≤ 1) → ContDiff ℝ 1 χ → ContDiff ℝ 2 α →
+      ContDiff ℝ 1 b → ContDiff ℝ 2 ζ → IsCompact K → tsupport ζ ⊆ K →
+      (∀ x, ‖extDeriv ζ x‖ ≤ A₁) → (∀ x, ‖fderiv ℝ (extDeriv ζ) x‖ ≤ A₂) →
+      |∫ x, wedge ((cutoffCurrent χ b α (L x) + extDeriv b (L x)).compContinuousLinearMap L)
+          (ζ x) e ∂e.addHaar| ≤
+        C * |LinearMap.det (L : E →ₗ[ℝ] E)|⁻¹ *
+          (A₂ / c * ∫ y in L '' K, |normSq (α y) - 1| ∂e.addHaar +
+            ‖L‖ * A₁ / √c * ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar) := by
+  obtain ⟨C, hC, hcmp⟩ := exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le J e
+  refine ⟨C, hC, ?_⟩
+  intro L χ b α ζ K c A₁ A₂ hL hLJ hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂
+  have hχ₀ : χ =ᶠ[𝓝 0] 0 := (eventually_lt_nhds hc).mono hχc
+  have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
+  -- The pulled-back pair `(L^* b, α ∘ L)` has cutoff current `L^* Θ`.
+  set b' : E → E [⋀^Fin 1]→L[ℝ] ℝ := fun x ↦ (b (L x)).compContinuousLinearMap L
+  obtain ⟨hb', hpull⟩ :=
+    contDiff_and_compContinuousLinearMap_cutoffCurrent_add_extDeriv L hα hb hχ hχ₀
+  simp_rw [hpull]
+  -- Change of variables: `∫_K f (L x) = |det L|⁻¹ ∫_{L K} f`.
+  set d := |LinearMap.det (L : E →ₗ[ℝ] E)|
+  have hcv (f : E → ℝ) : ∫ x in K, f (L x) ∂e.addHaar = d⁻¹ * ∫ y in L '' K, f y ∂e.addHaar := by
+    have h := LinearMap.integral_image_affine (L : E →ₗ[ℝ] E) 0 f K e.addHaar
+    simp only [zero_add, ContinuousLinearMap.coe_coe, smul_eq_mul, integral_const_mul] at h
+    rw [h, ← mul_assoc, inv_mul_cancel₀ (abs_pos.2 hL).ne', one_mul]
+  -- `∂bar` of the pulled-back pair is `∂bar_a α ∘ L`, of norm at most `‖L‖ |∂bar_a α|`.
+  have h₂ : ∫ x in K, ‖covariantDBar J b' (α ∘ L) x‖ ∂e.addHaar ≤
+      ‖L‖ * (d⁻¹ * ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar) := by
+    rw [← hcv fun y ↦ ‖covariantDBar J b α y‖, ← integral_const_mul]
+    refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) ((continuous_const.mul
+      ((continuous_covariantDBar J (hα.of_le one_le_two) hb.continuous).comp
+        L.continuous).norm).continuousOn.integrableOn_compact hK) (.of_forall fun x ↦ ?_)
+    have h := covariantDBar_comp J J (b := b) (f := L) (y := x) (hα.differentiable two_ne_zero _)
+      L.differentiableAt (by simpa only [L.fderiv] using hLJ)
+    simp only [L.fderiv] at h
+    simp only [b', h]
+    rw [mul_comm]
+    exact ContinuousLinearMap.opNorm_comp_le _ _
+  calc |∫ x, wedge (cutoffCurrent χ b' (α ∘ L) x + extDeriv b' x) (ζ x) e ∂e.addHaar|
+      ≤ C * (A₂ / c * ∫ x in K, |normSq ((α ∘ L) x) - 1| ∂e.addHaar +
+          A₁ / √c * ∫ x in K, ‖covariantDBar J b' (α ∘ L) x‖ ∂e.addHaar) :=
+        hcmp hc hχc hχ₁ hχ (hα.comp L.contDiff) hb' hζ hK hζK hA₁ hA₂
+    _ ≤ C * (A₂ / c * (d⁻¹ * ∫ y in L '' K, |normSq (α y) - 1| ∂e.addHaar) +
+          A₁ / √c * (‖L‖ * (d⁻¹ * ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar))) := by
+        rw [Function.comp_def, hcv fun y ↦ |normSq (α y) - 1|]
+        gcongr
+        exact h₂
+    _ = _ := by ring
+
+/-! ### The normal dilation
+
+In a chart `F × ℂ` adapted to a curve, with `F` the tangent directions and `ℂ` the normal line,
+the normal dilation is `Φ_a (z, W) = (z, a W)`, the continuous linear map
+`(ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)`. It commutes with `J` when
+both factors are `J`-invariant (`ContinuousLinearMap.prodMap_id_smul_id_apply_comm`), it has
+determinant `a²` (`ContinuousLinearMap.det_fst_prod_smul_snd`, after rewriting it with
+`ContinuousLinearMap.prodMap_id_smul_id_eq_fst_prod_smul_snd`) and, for `0 < a ≤ 1`, norm at most
+`1` (`ContinuousLinearMap.norm_prodMap_id_smul_id_le`). -/
+
+section NormalDilation
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+/-- **The comparison after the normal dilation, at large parameter.** Let `J` be an almost
+complex structure of `F × ℂ` preserving both factors. There is a constant `C₀`, depending only on
+`J` and the basis `e`, with the following property. Let `0 < a ≤ 1`, let `χ`, `ζ`, `K`, `c`, `A₁`
+and `A₂` be as in `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le`,
+and let the fields `(α, β)`, with connection `i b`, satisfy on the tube `Φ_a K` the coarse bounds of
+`TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_div_add_div_sqrt`
+at parameter `r > 0` with constant `C`, `2 C ≤ r`. Then, with `V` the measure of `K`,
+
+`|∫ Φ_a^* (Θ + db) ∧ ζ|`
+`  ≤ C₀ (A₂ / c (2 C + V) / (a² r) + A₁ / √c √V C (√(2 C (C + V)) + 1) / (a √r))`.
+
+With `h = (2 r)^(-1/2)` this is `O((h / a)² A₂ + (h / a) A₁)`, uniformly over all fields satisfying
+the bounds and all `0 < a ≤ 1`: Taubes's comparison of the dilated cutoff current `Φ_a^* Θ` with the
+dilated curvature current, whose test norms `A₁` and `A₂` are the `C¹` and `C²` norms of `ζ`. The
+tube `Φ_a K` has measure `a² V`, which is what turns the `L¹` and `L²` bounds of the coarse
+estimates into the factors `(h / a)²` and `h / a`. -/
+theorem exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le
+    (J : AlmostComplexStructure (F × ℂ)) (hJF : ∀ z : F, (J (z, 0)).2 = 0)
+    (hJN : ∀ w : ℂ, (J (0, w)).1 = 0) (e : Module.Basis (Fin (2 + n)) ℝ (F × ℂ)) :
+    ∃ C₀, 0 ≤ C₀ ∧ ∀ ⦃a : ℝ⦄ ⦃χ : ℝ → ℝ⦄ ⦃b : F × ℂ → (F × ℂ) [⋀^Fin 1]→L[ℝ] ℝ⦄
+      ⦃α : F × ℂ → ℂ⦄ ⦃β : F × ℂ → B⦄ ⦃ζ : F × ℂ → (F × ℂ) [⋀^Fin n]→L[ℝ] ℝ⦄ ⦃K : Set (F × ℂ)⦄
+      ⦃c A₁ A₂ C r : ℝ⦄, 0 < a → a ≤ 1 → 0 < c →
+      (∀ t < c, χ t = 0) → (∀ t, |χ t| ≤ 1) → ContDiff ℝ 1 χ → ContDiff ℝ 2 α →
+      ContDiff ℝ 1 b → ContDiff ℝ 2 ζ → IsCompact K → tsupport ζ ⊆ K →
+      (∀ x, ‖extDeriv ζ x‖ ≤ A₁) → (∀ x, ‖fderiv ℝ (extDeriv ζ) x‖ ≤ A₂) → 0 < r →
+      2 * C ≤ r →
+      IntegrableOn (fun x ↦ 1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2) ((fun x ↦ (x.1, a • x.2)) '' K) e.addHaar →
+      r * ∫ x in (fun x ↦ (x.1, a • x.2)) '' K, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂e.addHaar ≤ C →
+      (∀ x ∈ (fun x ↦ (x.1, a • x.2)) '' K,
+        ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖α x‖ ^ 2) 0 + C / r ^ 2) →
+      (∀ x ∈ (fun x ↦ (x.1, a • x.2)) '' K,
+        ‖covariantDeriv b α x‖ ^ 2 ≤ C * r * max (1 - ‖α x‖ ^ 2) 0 + C) →
+      √(∫ x in (fun x ↦ (x.1, a • x.2)) '' K, ‖covariantDBar J b α x‖ ^ 2 ∂e.addHaar) ≤
+        C / √r * (√(∫ x in (fun x ↦ (x.1, a • x.2)) '' K,
+          ‖covariantDeriv b α x‖ ^ 2 ∂e.addHaar) + 1) →
+      |∫ x, wedge
+        ((cutoffCurrent χ b α (x.1, a • x.2) + extDeriv b (x.1, a • x.2)).compContinuousLinearMap
+          ((ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ))) (ζ x) e
+          ∂e.addHaar| ≤
+        C₀ * (A₂ / c * (2 * C + e.addHaar.real K) / (a ^ 2 * r) + A₁ / √c * √(e.addHaar.real K) *
+          (C * (√(2 * C * (C + e.addHaar.real K)) + 1)) / (a * √r)) := by
+  obtain ⟨C₀, hC₀, hcmp⟩ :=
+    exists_abs_integral_compContinuousLinearMap_cutoffCurrent_add_extDeriv_wedge_le J e
+  refine ⟨C₀, hC₀, ?_⟩
+  intro a χ b α β ζ K c A₁ A₂ C r ha ha₁ hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂ hr hCr hδ hL1 hβ
+    hgrad hDbar
+  set L := (ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ) with hLdef
+  have hLK : (fun x ↦ (x.1, a • x.2)) '' K = L '' K :=
+    congrArg (· '' K) (funext fun x ↦ (ContinuousLinearMap.prodMap_id_smul_id_apply a x).symm)
+  rw [hLK] at hδ hL1 hβ hgrad hDbar
+  have hC : 0 ≤ C := (mul_nonneg hr.le (integral_nonneg fun _ ↦ abs_nonneg _)).trans hL1
+  have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
+  have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
+  have hdet : LinearMap.det (L : F × ℂ →ₗ[ℝ] F × ℂ) = a ^ 2 := by
+    rw [← ContinuousLinearMap.det, hLdef,
+      ContinuousLinearMap.prodMap_id_smul_id_eq_fst_prod_smul_snd,
+      ContinuousLinearMap.det_fst_prod_smul_snd,
+      Complex.finrank_real_complex]
+  have ha₂ : a ^ 2 ≤ 1 := pow_le_one₀ ha.le ha₁
+  -- The tube `Φ_a K` has measure `a² V`.
+  set V := e.addHaar.real K
+  have hV : 0 ≤ V := measureReal_nonneg
+  have hVL : e.addHaar.real (L '' K) = a ^ 2 * V := by
+    simp [V, measureReal_def, Measure.addHaar_image_continuousLinearMap, hdet, sq_nonneg]
+  obtain ⟨h₁, h₂⟩ := setIntegral_abs_normSq_sub_one_le_and_setIntegral_norm_covariantDBar_le J
+    hα hb (hK.image L.continuous) hr hCr hδ hL1 hβ hgrad hDbar
+  rw [hVL] at h₁ h₂
+  -- Since `a ≤ 1`, the tube is no larger than `K`, and `√(a² V) = a √V`.
+  have h₁' : ∫ y in L '' K, |normSq (α y) - 1| ∂e.addHaar ≤ (2 * C + V) / r :=
+    h₁.trans (by gcongr; exact mul_le_of_le_one_left hV ha₂)
+  have h₂' : ∫ y in L '' K, ‖covariantDBar J b α y‖ ∂e.addHaar ≤
+      a * (√V * (C * (√(2 * C * (C + V)) + 1))) / √r := by
+    refine h₂.trans ?_
+    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha.le, mul_assoc]
+    gcongr
+    exact mul_le_of_le_one_left hV ha₂
+  have hmain := hcmp (L := L) (by rw [hdet]; exact pow_ne_zero 2 ha.ne')
+    (ContinuousLinearMap.prodMap_id_smul_id_apply_comm J.toLinearMap hJF hJN a) hc hχc hχ₁ hχ hα
+    hb hζ hK hζK hA₁ hA₂
+  rw [hdet, abs_of_pos (pow_pos ha 2)] at hmain
+  simp only [hLdef, ContinuousLinearMap.prodMap_id_smul_id_apply] at hmain
+  calc _ ≤ _ := hmain
+    _ ≤ C₀ * (a ^ 2)⁻¹ * (A₂ / c * ((2 * C + V) / r) +
+          1 * A₁ / √c * (a * (√V * (C * (√(2 * C * (C + V)) + 1))) / √r)) := by
+        gcongr
+        exact ContinuousLinearMap.norm_prodMap_id_smul_id_le (by rwa [Real.norm_of_nonneg ha.le])
+    _ = _ := by
+        field_simp
+
+/-- **The dilated cutoff current and the dilated curvature current: the difference.** Let `J` be
+an almost complex structure of `F × ℂ` preserving both factors, and let `(α_i, β_i)`, with
+connections `i b_i`, be fields indexed along a filter `l`, with dilation factors `0 < a_i ≤ 1` and
+parameters `r_i` such that `a_i² r_i → ∞`, that is `h_i / a_i → 0` for `h_i = (2 r_i)^(-1/2)`.
+Suppose they eventually satisfy on the tubes `Φ_(a_i) K` the coarse bounds of
+`TauCeti.SeibergWitten.exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le` with
+a fixed constant `C`. Then for every fixed `C²` test form `ζ` supported in `K`,
+`∫ Φ_(a_i)^* (Θ_i + d b_i) ∧ ζ → 0`. No rate of `a_i` is assumed: `a_i` may stay fixed or
+tend to `0`. -/
+theorem tendsto_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_nhds_zero
+    (J : AlmostComplexStructure (F × ℂ)) (hJF : ∀ z : F, (J (z, 0)).2 = 0)
+    (hJN : ∀ w : ℂ, (J (0, w)).1 = 0) (e : Module.Basis (Fin (2 + n)) ℝ (F × ℂ)) {ι : Type*}
+    {l : Filter ι} {a : ι → ℝ} {b : ι → F × ℂ → (F × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → F × ℂ → ℂ}
+    {β : ι → F × ℂ → B} {r : ι → ℝ} {χ : ℝ → ℝ} {ζ : F × ℂ → (F × ℂ) [⋀^Fin n]→L[ℝ] ℝ}
+    {K : Set (F × ℂ)} {c C : ℝ} (hc : 0 < c) (hχc : ∀ t < c, χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
+    (hχ : ContDiff ℝ 1 χ) (hα : ∀ᶠ i in l, ContDiff ℝ 2 (α i))
+    (hb : ∀ᶠ i in l, ContDiff ℝ 1 (b i)) (hζ : ContDiff ℝ 2 ζ) (hK : IsCompact K)
+    (hζK : tsupport ζ ⊆ K) (ha : ∀ᶠ i in l, 0 < a i ∧ a i ≤ 1)
+    (har : Tendsto (fun i ↦ a i ^ 2 * r i) l atTop)
+    (hδ : ∀ᶠ i in l, IntegrableOn (fun x ↦ 1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2)
+      ((fun x ↦ (x.1, a i • x.2)) '' K) e.addHaar)
+    (hL1 : ∀ᶠ i in l, r i * ∫ x in (fun x ↦ (x.1, a i • x.2)) '' K,
+      |1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2| ∂e.addHaar ≤ C)
+    (hβ : ∀ᶠ i in l, ∀ x ∈ (fun x ↦ (x.1, a i • x.2)) '' K,
+      ‖β i x‖ ^ 2 ≤ C / r i * max (1 - ‖α i x‖ ^ 2) 0 + C / r i ^ 2)
+    (hgrad : ∀ᶠ i in l, ∀ x ∈ (fun x ↦ (x.1, a i • x.2)) '' K,
+      ‖covariantDeriv (b i) (α i) x‖ ^ 2 ≤ C * r i * max (1 - ‖α i x‖ ^ 2) 0 + C)
+    (hDbar : ∀ᶠ i in l,
+      √(∫ x in (fun x ↦ (x.1, a i • x.2)) '' K, ‖covariantDBar J (b i) (α i) x‖ ^ 2 ∂e.addHaar) ≤
+        C / √(r i) * (√(∫ x in (fun x ↦ (x.1, a i • x.2)) '' K,
+          ‖covariantDeriv (b i) (α i) x‖ ^ 2 ∂e.addHaar) + 1)) :
+    Tendsto (fun i ↦ ∫ x, wedge ((cutoffCurrent χ (b i) (α i) (x.1, a i • x.2) +
+        extDeriv (b i) (x.1, a i • x.2)).compContinuousLinearMap
+          ((ContinuousLinearMap.id ℝ F).prodMap (a i • ContinuousLinearMap.id ℝ ℂ))) (ζ x) e
+        ∂e.addHaar) l (𝓝 0) := by
+  obtain ⟨C₀, -, hbd⟩ :=
+    exists_abs_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_le (B := B) J hJF hJN e
+  -- Uniform bounds on `dζ` and its derivative.
+  have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
+  have hη : ContDiff ℝ 1 (extDeriv ζ) := contDiff_extDeriv hζ (by norm_num)
+  obtain ⟨A₁, hA₁⟩ := hη.continuous.bounded_above_of_compact_support hcζ.extDeriv
+  obtain ⟨A₂, hA₂⟩ := (hη.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
+    (hcζ.extDeriv.fderiv (𝕜 := ℝ))
+  set V := e.addHaar.real K
+  -- The bound of the previous theorem tends to zero as `a_i² r_i → ∞`.
+  have hg : Tendsto (fun i ↦ C₀ * (A₂ / c * (2 * C + V) / (a i ^ 2 * r i) + A₁ / √c * √V *
+      (C * (√(2 * C * (C + V)) + 1)) / √(a i ^ 2 * r i))) l (𝓝 0) := by
+    simpa using ((tendsto_const_nhds.div_atTop har).add
+      (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp har))).const_mul C₀
+  refine squeeze_zero_norm' ?_ hg
+  filter_upwards [hα, hb, ha, hδ, hL1, hβ, hgrad, hDbar, har.eventually_gt_atTop 0,
+    har.eventually_ge_atTop (2 * C)] with i hαi hbi ⟨hai, hai₁⟩ hδi hL1i hβi hgradi hDbari hpos h2C
+  -- Since `0 < a_i ≤ 1`, `r_i ≥ a_i² r_i`, so `r_i > 0` and `2 C ≤ r_i`.
+  have hri : 0 < r i := pos_of_mul_pos_right hpos (sq_nonneg _)
+  have hCri : 2 * C ≤ r i := h2C.trans (mul_le_of_le_one_left hri.le (pow_le_one₀ hai.le hai₁))
+  rw [Real.norm_eq_abs, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hai.le]
+  exact hbd hai hai₁ hc hχc hχ₁ hχ hαi hbi hζ hK hζK hA₁ hA₂ hri hCri hδi hL1i hβi hgradi hDbari
+
+/-- **The dilated cutoff currents and the dilated curvature currents have the same limits.** Under
+the hypotheses of
+`TauCeti.SeibergWitten.tendsto_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_nhds_zero`,
+in particular `0 < a_i ≤ 1` and `a_i² r_i → ∞`, for every fixed `C²` test form `ζ` supported in
+`K`, the pairings `∫ Φ_(a_i)^* Θ_i ∧ ζ` of the dilated cutoff currents converge to `T` exactly when
+the pairings `∫ Φ_(a_i)^* (-d b_i) ∧ ζ` of the dilated curvature
+currents do. So in the flat model, with a constant `J` preserving both factors of `F × ℂ` and the
+coarse bounds taken on the tubes, the weak limits of the dilated cutoff currents agree with those of
+the dilated curvature currents whenever `a_i² r_i → ∞`, that is `h / a → 0`. -/
+theorem tendsto_integral_prodMap_smul_cutoffCurrent_wedge_iff
+    (J : AlmostComplexStructure (F × ℂ)) (hJF : ∀ z : F, (J (z, 0)).2 = 0)
+    (hJN : ∀ w : ℂ, (J (0, w)).1 = 0) (e : Module.Basis (Fin (2 + n)) ℝ (F × ℂ)) {ι : Type*}
+    {l : Filter ι} {a : ι → ℝ} {b : ι → F × ℂ → (F × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → F × ℂ → ℂ}
+    {β : ι → F × ℂ → B} {r : ι → ℝ} {χ : ℝ → ℝ} {ζ : F × ℂ → (F × ℂ) [⋀^Fin n]→L[ℝ] ℝ}
+    {K : Set (F × ℂ)} {c C T : ℝ} (hc : 0 < c) (hχc : ∀ t < c, χ t = 0)
+    (hχ₁ : ∀ t, |χ t| ≤ 1) (hχ : ContDiff ℝ 1 χ) (hα : ∀ᶠ i in l, ContDiff ℝ 2 (α i))
+    (hb : ∀ᶠ i in l, ContDiff ℝ 1 (b i)) (hζ : ContDiff ℝ 2 ζ) (hK : IsCompact K)
+    (hζK : tsupport ζ ⊆ K) (ha : ∀ᶠ i in l, 0 < a i ∧ a i ≤ 1)
+    (har : Tendsto (fun i ↦ a i ^ 2 * r i) l atTop)
+    (hδ : ∀ᶠ i in l, IntegrableOn (fun x ↦ 1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2)
+      ((fun x ↦ (x.1, a i • x.2)) '' K) e.addHaar)
+    (hL1 : ∀ᶠ i in l, r i * ∫ x in (fun x ↦ (x.1, a i • x.2)) '' K,
+      |1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2| ∂e.addHaar ≤ C)
+    (hβ : ∀ᶠ i in l, ∀ x ∈ (fun x ↦ (x.1, a i • x.2)) '' K,
+      ‖β i x‖ ^ 2 ≤ C / r i * max (1 - ‖α i x‖ ^ 2) 0 + C / r i ^ 2)
+    (hgrad : ∀ᶠ i in l, ∀ x ∈ (fun x ↦ (x.1, a i • x.2)) '' K,
+      ‖covariantDeriv (b i) (α i) x‖ ^ 2 ≤ C * r i * max (1 - ‖α i x‖ ^ 2) 0 + C)
+    (hDbar : ∀ᶠ i in l,
+      √(∫ x in (fun x ↦ (x.1, a i • x.2)) '' K, ‖covariantDBar J (b i) (α i) x‖ ^ 2 ∂e.addHaar) ≤
+        C / √(r i) * (√(∫ x in (fun x ↦ (x.1, a i • x.2)) '' K,
+          ‖covariantDeriv (b i) (α i) x‖ ^ 2 ∂e.addHaar) + 1)) :
+    Tendsto (fun i ↦ ∫ x, wedge
+        ((cutoffCurrent χ (b i) (α i) (x.1, a i • x.2)).compContinuousLinearMap
+          ((ContinuousLinearMap.id ℝ F).prodMap (a i • ContinuousLinearMap.id ℝ ℂ))) (ζ x) e
+        ∂e.addHaar) l (𝓝 T) ↔
+      Tendsto (fun i ↦ ∫ x, wedge ((-extDeriv (b i) (x.1, a i • x.2)).compContinuousLinearMap
+        ((ContinuousLinearMap.id ℝ F).prodMap (a i • ContinuousLinearMap.id ℝ ℂ))) (ζ x) e
+        ∂e.addHaar) l (𝓝 T) := by
+  have h₀ := tendsto_integral_prodMap_smul_cutoffCurrent_add_extDeriv_wedge_nhds_zero J hJF hJN e
+    hc hχc hχ₁ hχ hα hb hζ hK hζK ha har hδ hL1 hβ hgrad hDbar
+  have hχ₀ : χ =ᶠ[𝓝 0] 0 := (eventually_lt_nhds hc).mono hχc
+  have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
+  -- The pullback by `Φ_a` preserves continuity.
+  have hpull {φ : F × ℂ → (F × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} (hφ : ContDiff ℝ 0 φ) (a : ℝ) :
+      Continuous fun x : F × ℂ ↦ (φ (x.1, a • x.2)).compContinuousLinearMap
+        ((ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)) := by
+    have h := contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_pullback_continuousLinearMap
+      ((ContinuousLinearMap.id ℝ F).prodMap (a • ContinuousLinearMap.id ℝ ℂ)) hφ.contDiffAt
+    simpa only [ContinuousLinearMap.prodMap_id_smul_id_apply] using h.continuous
+  -- The pullback by `Φ_a` is linear: it is the continuous linear map `compContinuousLinearMapCLM`.
+  simp only [← compContinuousLinearMapCLM_apply, map_add, map_neg] at h₀ ⊢
+  simp only [compContinuousLinearMapCLM_apply] at h₀ ⊢
+  refine tendsto_integral_wedge_iff_of_tendsto_integral_add_wedge e hζ.continuous hcζ ?_ ?_ h₀
+  · filter_upwards [hα, hb] with i hαi hbi
+    exact hpull (contDiff_cutoffCurrent (n := 1) hαi hbi hχ hχ₀ (by norm_num)) (a i)
+  · filter_upwards [hb] with i hbi
+    exact hpull (contDiff_extDeriv hbi (by norm_num)) (a i)
+
+end NormalDilation
 
 end TauCeti.SeibergWitten

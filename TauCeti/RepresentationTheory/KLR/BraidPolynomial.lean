@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Parameters
+public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 
 /-!
@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.MvPolynomial.DividedDifference
 `(Q i j (u',v) - Q i j (u,v))/(u' - u)` in the three independent variables `u,u',v`.
 It is defined without division, over every commutative ring. To use it on three adjacent
 strands, substitute `u = y_r`, `u' = y_(r+2)`, and `v = y_(r+1)`.
-The parameters are ungraded: the construction does not require `Q` to be homogeneous.
+The construction does not require `Q` to be homogeneous. For homogeneous parameters,
+`IsHomogeneous.braidPolynomial` gives the weighted degree of the defect.
 
 The polynomial vanishes for equal or disconnected colours. If the Cartan entry is `-1`,
 it is the leading scalar `t i j`. In particular this gives braid defects `1` and `-1` for
@@ -30,7 +31,7 @@ public section
 
 namespace TauCeti.KLR.Parameters
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 variable {I k k' : Type*} [CommRing k] [CommRing k']
   {A : SymmetrizableDatum I} (P : Parameters A k)
@@ -105,6 +106,33 @@ theorem braidPolynomial_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
 theorem braidPolynomial_map (f : k →+* k') (i j : I) :
     (P.map f).braidPolynomial i j = MvPolynomial.map f (P.braidPolynomial i j) := by
   simp [braidPolynomial]
+
+/-- For homogeneous parameters and connected colours the braid defect has degree
+`2dᵢ(-aᵢⱼ - 1)`. For equal or disconnected colours it vanishes.
+Variables `u,u',v` have dot degrees `2dᵢ,2dᵢ,2dⱼ`, respectively. -/
+theorem IsHomogeneous.braidPolynomial {P : Parameters A k} (hP : P.IsHomogeneous) (i j : I) :
+    (P.braidPolynomial i j).IsWeightedHomogeneous
+      ![2 * A.symmetrizer i, 2 * A.symmetrizer i, 2 * A.symmetrizer j]
+      (2 * (A.symmetrizer i * (edgeDegree A i j - 1))) := by
+  by_cases hij : i = j
+  · subst j
+    simp only [braidPolynomial_self]
+    exact isWeightedHomogeneous_zero _ _ _
+  by_cases hz : A.cartan i j = 0
+  · rw [braidPolynomial_of_cartan_eq_zero P hij hz]
+    exact isWeightedHomogeneous_zero _ _ _
+  have he : 0 < edgeDegree A i j := by
+    have := (edgeDegree_eq_zero_iff A hij).not.mpr hz
+    omega
+  have hd : 2 * (A.symmetrizer i * edgeDegree A i j) =
+      2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
+    have : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
+    calc
+      _ = 2 * (A.symmetrizer i * (edgeDegree A i j - 1 + 1)) := by rw [this]
+      _ = _ := by ring
+  have hQ := hP.Q i j
+  rw [hd] at hQ
+  exact hQ.firstDividedDifference
 
 -- The two orientations in type A₂ give opposite braid defects.
 example {i j : I} (h : i ≠ j) (hij : A.cartan i j = -1) (hji : A.cartan j i = -1)

@@ -28,6 +28,7 @@ cones, which lets chart transitions of a manifold with corners compare the corne
 
 ## Main results
 
+* `TauCeti.isClosed_tangentConeAt`: the tangent cone of any set at any point is closed.
 * `Submodule.tangentConeAt_eq`: the tangent cone of a closed subspace at one of its points is the
   subspace itself.
 * `TauCeti.uniqueDiffOn_pi_halfSpace`: a coordinate half-space is a set of unique differentiability.
@@ -62,6 +63,12 @@ public section
 open Filter Set Topology
 
 variable {𝕜 E : Type*}
+
+/-- The tangent cone of a set at a point is closed. -/
+theorem TauCeti.isClosed_tangentConeAt [AddCommGroup E] [SMul 𝕜 E] [TopologicalSpace E] {s : Set E}
+    {x : E} : IsClosed (tangentConeAt 𝕜 s x) := by
+  rw [tangentConeAt_eq_biInter_closure]
+  exact isClosed_biInter fun _ _ ↦ isClosed_closure
 
 namespace Submodule
 

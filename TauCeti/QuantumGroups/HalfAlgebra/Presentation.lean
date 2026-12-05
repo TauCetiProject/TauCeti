@@ -234,6 +234,15 @@ theorem halfSerreMk_ι (i : I) : halfSerreMk D q (ι K i) = halfSerreGenerator D
 theorem halfSerreMk_surjective : Function.Surjective (halfSerreMk D q) :=
   Ideal.Quotient.mkₐ_surjective K (halfSerreIdeal D q)
 
+/-- The simple generators generate `T / I_S`. -/
+theorem adjoin_range_halfSerreGenerator :
+    Algebra.adjoin K (Set.range (halfSerreGenerator D q)) = ⊤ := by
+  rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, AlgHom.range_eq_top]
+  have h : FreeAlgebra.lift K (halfSerreGenerator D q) = halfSerreMk D q := by
+    ext i; simp
+  rw [h]
+  exact halfSerreMk_surjective D q
+
 /-- A representative vanishes in `T / I_S` precisely when it lies in the quantum Serre ideal. -/
 @[simp]
 theorem halfSerreMk_eq_zero_iff (x : FreeAlgebra K I) :
@@ -300,6 +309,10 @@ theorem halfSerreAugmentation_halfSerreMk (x : FreeAlgebra K I) :
 theorem halfSerreAugmentation_generator (i : I) :
     halfSerreAugmentation D q (halfSerreGenerator D q i) = 0 :=
   halfSerreLift_generator _ _ _ _ i
+
+/-- `T / I_S` is nontrivial: its augmentation sends `1` to `1`. -/
+instance : Nontrivial (HalfSerre D q) :=
+  ⟨⟨1, 0, fun h => by simpa using congrArg (halfSerreAugmentation D q) h⟩⟩
 
 /-! ### The surjection onto the half quantum algebra -/
 

@@ -217,12 +217,6 @@ theorem trivialF2Map_evensNorm {n : ℕ} (x : continuousCohomology n (trivialF2 
 
 section CharTwo
 
-/-- A discrete commutative `K`-ring, as a smooth discrete representation over `ℤ`. -/
-private noncomputable abbrev ringCoeffs (K : Type u) [Group K] [TopologicalSpace K]
-    (A : Type u) [CommRing A] [TopologicalSpace A] [DiscreteTopology A] [MulSemiringAction K A]
-    [ContinuousSMul K A] : SmoothDiscreteTopRep.{0, u, u} ℤ K :=
-  ⟨ofDiscreteModule ℤ K A, ofDiscreteModule_isSmoothDiscrete ℤ K A⟩
-
 variable (A : Type u) [CommRing A] [TopologicalSpace A] [DiscreteTopology A]
   [MulSemiringAction G A] [ContinuousSMul G A] (hA : ∀ a : A, a + a = 0)
   (B : Type u) [CommRing B] [TopologicalSpace B] [DiscreteTopology B]
@@ -251,7 +245,8 @@ private theorem coeffComparison_smoothTensorInducedMulHom :
       ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf =
     smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s
         (ofSmoothDiscretePair
-          (X := ringCoeffs U.toSubgroup A) (Y := ringCoeffs V.toSubgroup B)
+          (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+          (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
           (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
             f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf))) ≫
       (smoothTensorInducedMulHom.{0, u, 0} V.toSubgroup V.isOpen' B s).hom := by
@@ -265,7 +260,8 @@ private theorem coeffComparison_smoothTensorInducedMulHom :
         (s.map (φ : H →* G) e he)).hom.hom (PiTensorProduct.tprod ℤ m)) =
     (smoothTensorInducedMulHom.{0, u, 0} V.toSubgroup V.isOpen' B s).hom.hom
       ((smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s
-        (ofSmoothDiscretePair (X := ringCoeffs U.toSubgroup A) (Y := ringCoeffs V.toSubgroup B)
+        (ofSmoothDiscretePair (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+          (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
           (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
             f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf)))).hom
         (PiTensorProduct.tprod ℤ m))
@@ -276,7 +272,8 @@ private theorem coeffComparison_smoothTensorInducedMulHom :
       m)).trans ?_
   refine Eq.trans ?_ ((congrArg _ (smoothTensorInducedPairHom_hom_apply_tprod.{0, u, u}
     U.isOpen' V.isOpen' φ hψ he s
-    (ofSmoothDiscretePair (X := ringCoeffs U.toSubgroup A) (Y := ringCoeffs V.toSubgroup B)
+    (ofSmoothDiscretePair (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+      (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
       (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
         f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf))) m)).trans
       (smoothTensorInducedMulHom_hom_hom_apply_tprod V.toSubgroup V.isOpen' B s _)).symm
@@ -285,8 +282,9 @@ private theorem coeffComparison_smoothTensorInducedMulHom :
   refine (Fintype.prod_equiv e _ _ fun j ↦ ?_).symm
   rw [Subgroup.leftTransversalRep_map_apply]
   refine Eq.trans (congrArg (fun b : B ↦ Subgroup.leftTransversalRep V.toSubgroup s j • b)
-    ((ofSmoothDiscretePair_apply (X := ringCoeffs U.toSubgroup A)
-      (Y := ringCoeffs V.toSubgroup B) (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
+    ((ofSmoothDiscretePair_apply (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+      (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B)
+      (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
         f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf)) (m (e j))).trans
       (ofDiscreteModulePair_hom_apply (ψ : V.toSubgroup →* U.toSubgroup)
         f.toAddMonoidHom.toIntLinearMap (map_smul_restrict φ ψ hψ A B hf) (m (e j))))) ?_
@@ -321,7 +319,8 @@ theorem map_evensNormCharTwo {n : ℕ}
   -- The carrier of `ofDiscreteModule ℤ K A` is `A` by definition, so `hA` and `hB` are the
   -- characteristic-two hypotheses on the coefficients of the tensor inductions.
   exact map_coeffMap_smoothTensorInducedDiagonalClass φ ψ hψ he s
-    (X := ringCoeffs U.toSubgroup A) (Y := ringCoeffs V.toSubgroup B) _
+    (X := SmoothDiscreteTopRep.of ℤ U.toSubgroup A)
+    (Y := SmoothDiscreteTopRep.of ℤ V.toSubgroup B) _
     (show ∀ a : (ofDiscreteModule ℤ U.toSubgroup A).V, a + a = 0 from hA)
     (show ∀ b : (ofDiscreteModule ℤ V.toSubgroup B).V, b + b = 0 from hB) _ _ _
     (coeffComparison_smoothTensorInducedMulHom φ ψ hψ he s A B hf) z hz

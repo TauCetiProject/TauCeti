@@ -18,6 +18,8 @@ Hilbert series of a polynomial ring in `d` variables.
 
 * `PowerSeries.mk_multichoose_eq_invOneSubPow`: `∑ₙ (d multichoose n) Xⁿ = (1 - X)⁻ᵈ`.
 * `PowerSeries.coeff_invOneSubPow_one`: every coefficient of `(1 - X)⁻¹` is one.
+* `PowerSeries.map_invOneSubPow`, `PowerSeries.map_invOneSubPow_zpow`: mapping coefficients along
+  a ring homomorphism preserves `(1 - X)⁻ᵈ` and its integer powers.
 -/
 
 public section
@@ -42,5 +44,22 @@ theorem mk_multichoose_eq_invOneSubPow (R : Type*) [CommRing R] (d : ℕ) :
 theorem coeff_invOneSubPow_one {R : Type*} [CommRing R] (n : ℕ) :
     coeff n (invOneSubPow R 1 : R⟦X⟧) = 1 := by
   simp [invOneSubPow_val_one_eq_invUnitSub_one, coeff_invUnitsSub]
+
+/-- Mapping coefficients along a ring homomorphism sends `(1 - X)⁻ᵈ` to `(1 - X)⁻ᵈ`. -/
+@[simp]
+theorem map_invOneSubPow {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (d : ℕ) :
+    map f (invOneSubPow R d : R⟦X⟧) = invOneSubPow S d := by
+  rw [← mk_multichoose_eq_invOneSubPow, ← mk_multichoose_eq_invOneSubPow]
+  ext n
+  simp
+
+/-- Mapping coefficients along a ring homomorphism sends each integer power of the unit
+`(1 - X)⁻ᵈ` to the same integer power. -/
+@[simp]
+theorem map_invOneSubPow_zpow {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (d : ℕ)
+    (k : ℤ) : map f (↑(invOneSubPow R d ^ k) : R⟦X⟧) = ↑(invOneSubPow S d ^ k) := by
+  have h : Units.map (map f : R⟦X⟧ →* S⟦X⟧) (invOneSubPow R d) = invOneSubPow S d :=
+    Units.ext (by simp)
+  rw [← h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
 
 end PowerSeries

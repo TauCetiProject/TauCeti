@@ -64,7 +64,10 @@ test function at every time, then the solutions are those for `f = 0`.
 
 * `TauCeti.SolenoidalW1p.gradientForm`: the form `(u, v) ↦ ∫ ⟪∇u, ∇v⟫` on `H¹_σ(E)`. On the diagonal
   it is `‖∇u‖²_{L²}`, with pointwise Hilbert–Schmidt norms
-  (`TauCeti.SolenoidalW1p.gradientForm_apply_self`).
+  (`TauCeti.SolenoidalW1p.gradientForm_apply_self`), and against a test field `φ` it is
+  `∫ ⟪∇u, ∇φ⟫` (`TauCeti.SolenoidalW1p.gradientForm_eq_integral`). Against a field `v` whose
+  weak derivative is the Leray projection of `D`, column by column, it is `∫ ⟪∇u, D⟫`
+  (`TauCeti.SolenoidalW1p.gradientForm_eq_integral_of_compLpL_eq`).
 * `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` on `H¹_σ(E)`, which
   represents `div F`: for a `C¹` compactly supported `F` it is `v ↦ ⟪div F, v⟫`
   (`TauCeti.SolenoidalW1p.divergenceL_apply_eq_inner_of_contDiff`).
@@ -233,17 +236,37 @@ theorem gradientForm_self_nonneg (u : SolenoidalW1p E 2 μ) : 0 ≤ gradientForm
   rw [gradientForm_apply_self]
   positivity
 
+open scoped Distributions in
+/-- Against an element `φ'` of `H¹_σ(E)` whose weak derivative is the class of the derivative of a
+test field `φ`, the gradient form is `∫ ⟪∇u, ∇φ⟫`. -/
+theorem gradientForm_eq_integral {φ : 𝓓((⊤ : Opens E), E)} {φ' : SolenoidalW1p E 2 μ}
+    (h : weakFDerivL E 2 μ φ' = TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+    (u : SolenoidalW1p E 2 μ) :
+    gradientForm μ u φ' =
+      ∫ x, (weakFDerivL E 2 μ u x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ := by
+  rw [gradientForm_apply_apply, h]
+  refine integral_congr_ae ?_
+  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := μ) (k := ⊤) le_top φ]
+    with x hx
+  rw [hx]
+
+/-- The gradient form dominates the squared `L²` norm of `∇v`: `‖∇v‖²_{L²} ≤ ∫ ‖∇v‖²_{HS}`, where
+the norm of `TauCeti.SolenoidalW1p.weakFDerivL` measures `∇v` pointwise in operator norm, which is
+at most the Hilbert–Schmidt norm. -/
+theorem norm_weakFDerivL_sq_le_gradientForm (v : SolenoidalW1p E 2 μ) :
+    ‖weakFDerivL E 2 μ v‖ ^ 2 ≤ gradientForm μ v v := by
+  rw [gradientForm_apply_self, ← Lp.integral_norm_sq_eq_norm_sq]
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
+    (Lp.memLp _).hilbertSchmidtNorm.integrable_sq (.of_forall fun x ↦ ?_)
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)) 2
+
 /-- **Gårding's inequality** for the gradient form: `ν ‖v‖²_{H¹} - ν ‖v‖²_{L²} ≤ ν ‖∇v‖²_{L²}`. The
 norm of `H¹_σ(E)` measures `∇v` in operator norm, which is at most the Hilbert–Schmidt norm. -/
 theorem mul_norm_sq_sub_le_smul_gradientForm {ν : ℝ} (hν : 0 ≤ ν) (v : SolenoidalW1p E 2 μ) :
     ν * ‖v‖ ^ 2 - ν * ‖toLpL E 2 μ v‖ ^ 2 ≤ (ν • gradientForm μ) v v := by
-  have hle : ‖weakFDerivL E 2 μ v‖ ^ 2 ≤ gradientForm μ v v := by
-    rw [gradientForm_apply_self, ← Lp.integral_norm_sq_eq_norm_sq]
-    refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-      (Lp.memLp _).hilbertSchmidtNorm.integrable_sq (.of_forall fun x ↦ ?_)
-    obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ E
-    exact pow_le_pow_left₀ (norm_nonneg _)
-      (norm_le_hilbertSchmidtNorm _ b (hilbertSchmidtEnergy_ne_top _ b)) 2
+  have hle := norm_weakFDerivL_sq_le_gradientForm v
   rw [smul_apply, smul_apply, smul_eq_mul, norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq]
   nlinarith
 
@@ -581,7 +604,7 @@ namespace SolenoidalW1p
 
 /-- If the weak derivative of `v ∈ H¹_σ(E)` is the Leray projection of `D`, column by column, then
 `∫ ⟪∇u, ∇v⟫ = ∫ ⟪∇u, D⟫` for every `u ∈ H¹_σ(E)`: the columns of `∇u` are solenoidal. -/
-private theorem gradientForm_eq_integral_of_compLpL_eq {μ : Measure E} [μ.IsAddHaarMeasure]
+theorem gradientForm_eq_integral_of_compLpL_eq {μ : Measure E} [μ.IsAddHaarMeasure]
     (u v : SolenoidalW1p E 2 μ) {D : Lp (E →L[ℝ] E) 2 μ}
     (hv : ∀ w, (apply ℝ E w).compLpL 2 μ (weakFDerivL E 2 μ v) =
       lerayProjection μ ((apply ℝ E w).compLpL 2 μ D)) :

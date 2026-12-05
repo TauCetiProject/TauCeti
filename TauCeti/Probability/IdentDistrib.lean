@@ -38,6 +38,9 @@ their indices, and controls the prefix maxima of variables with finite absolute 
   common law of finite `p`-th absolute moment, if the prefix length is eventually at most the
   `p`-th power of a divergent scale, the maximal norm over the prefix divided by that scale tends
   to zero almost surely.
+* `TauCeti.Probability.ae_tendsto_div_add_one_of_identDistrib` — for real variables with a common
+  law of finite `p`-th absolute moment and a normaliser with `n ≤ |a n| ^ p` eventually,
+  `X n / a (n + 1)` tends to zero almost surely.
 -/
 
 public section
@@ -134,6 +137,49 @@ theorem ae_eventually_forall_lt_norm_le_mul_of_identDistrib
     exact mul_le_mul_of_nonneg_right hk.le hs₀)
 
 end PrefixMaxima
+
+section NormalisedTerms
+
+open scoped Topology
+
+variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω}
+  {Q : Measure Ω'} {X : ℕ → Ω → ℝ} {Y : Ω' → ℝ}
+
+/-- For real variables with a common law with finite `p`-th moment and a normalising sequence `a`
+with `n ≤ |a n| ^ p` eventually, almost surely `X n / a (n + 1)` tends to `0`. -/
+theorem ae_tendsto_div_add_one_of_identDistrib (hX : ∀ i, IdentDistrib (X i) Y P Q)
+    {p : ℝ≥0} (hY : MemLp Y p Q) {a : ℕ → ℝ}
+    (ha : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≤ |a n| ^ (p : ℝ)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω / a (n + 1)) atTop (𝓝 0) := by
+  have ha' : ∀ᶠ n in atTop, ((n + 1 : ℕ) : ℝ) ≤ |a (n + 1)| ^ (p : ℝ) :=
+    (tendsto_add_atTop_nat 1).eventually ha
+  have hs : Tendsto (fun n ↦ |a (n + 1)|) atTop atTop := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · -- For `p = 0` the growth condition `n + 1 ≤ 1` fails eventually.
+      obtain ⟨n, hn⟩ := (ha'.and (eventually_ge_atTop 1)).exists
+      have := hn.1
+      norm_num at this
+      omega
+    have hp' : (0 : ℝ) < p := by positivity
+    refine tendsto_atTop_mono' atTop ?_ (((tendsto_rpow_atTop (inv_pos.2 hp')).comp
+      tendsto_natCast_atTop_atTop).comp (tendsto_add_atTop_nat 1))
+    filter_upwards [ha'] with n hn
+    rw [Function.comp_apply, Function.comp_apply,
+      ← Real.rpow_rpow_inv (abs_nonneg (a (n + 1))) hp'.ne']
+    exact Real.rpow_le_rpow (by positivity) hn (by positivity)
+  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX hY hs ha'] with ω hω
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  filter_upwards [hω (ε / 2) (by positivity)] with n hn
+  have hXn := hn n (Nat.lt_succ_self n)
+  rw [Real.norm_eq_abs] at hXn
+  rw [Real.dist_eq, sub_zero, abs_div]
+  rcases eq_or_ne (a (n + 1)) 0 with h0 | h0
+  · simp [h0, hε]
+  rw [div_lt_iff₀ (abs_pos.2 h0)]
+  exact hXn.trans_lt (mul_lt_mul_of_pos_right (half_lt_self hε) (abs_pos.2 h0))
+
+end NormalisedTerms
 
 end TauCeti.Probability
 

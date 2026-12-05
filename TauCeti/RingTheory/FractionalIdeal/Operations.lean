@@ -13,7 +13,7 @@ import TauCeti.RingTheory.PicardGroup.Submodule
 /-!
 # Operations on fractional ideals
 
-Two facts about Mathlib's `FractionalIdeal.ringEquivOfRingEquiv`, the transport of fractional
+Facts about Mathlib's `FractionalIdeal.ringEquivOfRingEquiv`, the transport of fractional
 ideals along a ring equivalence `f : R ≃+* R'` extended to fraction rings, and facts about
 fractional ideals: a fractional ideal and its integral numerator are invertible together, a
 fractional ideal whose underlying `A`-submodule has an `A`-submodule inverse for multiplication is
@@ -30,6 +30,10 @@ at pin `66889eada51a`, Apache 2.0, by Michael Stoll).
   fractional ideals of two fraction rings of `R` is transport along the identity.
 * `FractionalIdeal.ringEquivOfRingEquiv_coeIdeal`: transport sends the fractional ideal of an ideal
   `I` to that of `Ideal.map f I`.
+* `FractionalIdeal.ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff`: transport preserves and
+  reflects inclusions.
+* `FractionalIdeal.mem_ringEquivOfRingEquiv_iff`: `x` lies in the transport of `I` exactly when
+  its preimage under the induced isomorphism of fraction rings lies in `I`.
 * `FractionalIdeal.toPrincipalIdeal_eq_one_iff`: the principal-map kernel consists of base units.
 * `FractionalIdeal.toPrincipalIdeal_neg`: negating a generator preserves its principal ideal.
 * `FractionalIdeal.isUnit_num_iff`: a fractional ideal and its integral numerator are invertible
@@ -120,6 +124,27 @@ theorem ringEquivOfRingEquiv_coeIdeal (K L : Type*)
     obtain ⟨r, hr, rfl⟩ := (Ideal.mem_map_iff_of_surjective (f : R →+* R') f.surjective).mp hs
     exact ⟨algebraMap R K r, ⟨r, hr, rfl⟩, by
       erw [IsFractionRing.semilinearEquivOfRingEquiv_algebraMap]; rfl⟩
+
+/-- Transport of fractional ideals along a ring equivalence preserves and reflects inclusions. -/
+@[simp]
+theorem ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff {K L : Type*} [CommRing K]
+    [CommRing L] [Algebra R K] [Algebra R' L] [IsFractionRing R K] [IsFractionRing R' L]
+    {f : R ≃+* R'} {I J : FractionalIdeal R⁰ K} :
+    ringEquivOfRingEquiv K L f I ≤ ringEquivOfRingEquiv K L f J ↔ I ≤ J := by
+  -- `I ≤ J` means `I + J = J`, which an injective additive map preserves and reflects.
+  rw [← sup_eq_right, ← sup_eq_right (a := I), sup_eq_add, sup_eq_add, ← map_add,
+    (ringEquivOfRingEquiv K L f).injective.eq_iff]
+
+/-- An element lies in the transport of a fractional ideal `I` along `f` if and only if its
+preimage under the induced isomorphism of fraction rings lies in `I`. -/
+@[simp]
+theorem mem_ringEquivOfRingEquiv_iff {K L : Type*} [CommRing K] [CommRing L] [Algebra R K]
+    [Algebra R' L] [IsFractionRing R K] [IsFractionRing R' L] {f : R ≃+* R'}
+    {I : FractionalIdeal R⁰ K} {x : L} :
+    x ∈ ringEquivOfRingEquiv K L f I ↔ (IsFractionRing.ringEquivOfRingEquiv f).symm x ∈ I := by
+  rw [← spanSingleton_le_iff_mem, ← spanSingleton_le_iff_mem,
+    ← ringEquivOfRingEquiv_le_ringEquivOfRingEquiv_iff (L := L) (f := f),
+    ringEquivOfRingEquiv_spanSingleton, RingEquiv.apply_symm_apply]
 
 end RingEquiv
 

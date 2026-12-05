@@ -236,6 +236,24 @@ theorem hom_ext {f g : NilHeckeAlgebra R n →ₐ[R] A}
     (hx : ∀ i, f (x i) = g (x i)) (hd : ∀ r, f (d r) = g (d r)) : f = g :=
   RingQuot.ringQuot_ext' R f g <| FreeAlgebra.hom_ext <| funext <| Sum.rec hx hd
 
+omit [Algebra R A] in
+/-- Ring maps out of the nilHecke algebra are determined by their values on coefficients,
+dots and crossings. Unlike `hom_ext`, the maps need not preserve a fixed scalar action. -/
+@[ext high]
+theorem ringHom_ext {f g : NilHeckeAlgebra R n →+* A}
+    (hR : ∀ a, f (algebraMap R _ a) = g (algebraMap R _ a))
+    (hx : ∀ i, f (x i) = g (x i)) (hd : ∀ r, f (d r) = g (d r)) : f = g := by
+  apply RingHom.ext
+  intro z
+  obtain ⟨a, rfl⟩ := mkAlgHom_surjective z
+  induction a using FreeAlgebra.induction with
+  | grade0 a => simpa only [AlgHom.commutes] using hR a
+  | grade1 i => cases i with
+    | inl i => exact hx i
+    | inr r => exact hd r
+  | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
+  | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
+
 /-- The universal map is the unique algebra map with the specified generator values. -/
 theorem lift_unique (h : Relations X D) (f : NilHeckeAlgebra R n →ₐ[R] A)
     (hx : ∀ i, f (x i) = X i) (hd : ∀ r, f (d r) = D r) : f = lift X D h :=

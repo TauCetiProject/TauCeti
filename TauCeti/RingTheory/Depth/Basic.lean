@@ -23,6 +23,7 @@ import TauCeti.Data.ENat.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Basic depth of modules
@@ -708,6 +709,19 @@ theorem depth_eq_depth_of_bijective {T : Type*} [CommRing T] [IsLocalRing T] [Al
     ((Shrink.linearEquiv.{v} R (T ⧸ maximalIdeal T)).trans
       (k.symm.trans (Shrink.linearEquiv.{v} R (R ⧸ maximalIdeal R)).symm))
     (LinearEquiv.refl R M)
+
+omit [Small.{v} R] in
+/-- Dividing a Noetherian local ring `R` by an `R`-regular element `x` of its maximal ideal lowers
+its depth by exactly one: `depth (R ⧸ (x)) + 1 = depth R`, the depth of `R ⧸ (x)` being taken over
+itself. -/
+theorem depth_quotient_span_singleton_add_one_eq_depth [IsNoetherianRing R] {x : R}
+    (reg : IsSMulRegular R x) (hx : x ∈ maximalIdeal R) [IsLocalRing (R ⧸ Ideal.span {x})] :
+    depth (ModuleCat.of (R ⧸ Ideal.span {x}) (R ⧸ Ideal.span {x})) + 1 =
+      depth (ModuleCat.of R R) := by
+  have := isNoetherianRing_of_surjective R _ _ (Ideal.Quotient.mk_surjective (I := Ideal.span {x}))
+  rw [← depth_eq_depth_of_surjective (R := R) Ideal.Quotient.mk_surjective,
+    ← depth_eq_of_linearEquiv (QuotSMulTop.equivQuotSpanSingleton x)]
+  exact depth_quotSMulTop_succ_eq_depth reg hx
 
 end LocalDepth
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Exact
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Fold
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Homology
 public import TauCeti.LinearAlgebra.Determinant.Exact
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Exact
@@ -47,13 +48,16 @@ with `ξ h₁ = 1` (`HomologicalComplex.parityDetLineEquiv_tmul`). In particular
 `c₀`, `c₁` of `C₀`, `C₁`, the readout of `c₀ ⊗ c₁^*` is the ratio
 `[b₁ y₁ s₁ / c₁] · [b₀ y₀ s₀ / c₀]⁻¹` of the odd bracket by the even bracket times `h₀ ⊗ h₁^*`.
 
-For an acyclic complex the homology vanishes, its determinant lines are `⋀⁰ = K`, and the readout
-of `c₀ ⊗ c₁^*` is the torsion `HomologicalComplex.parityTorsion` of the based complex
+For ordered bases `c` of the chain spaces and `h` of the homology, the readout of `c₀ ⊗ c₁^*` is
+the torsion with based homology `HomologicalComplex.parityTorsionWithHomology` times `h₀ ⊗ h₁^*`
+(`HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul`). For an acyclic
+complex the homology vanishes, its determinant lines are `⋀⁰ = K`, and the readout of `c₀ ⊗ c₁^*`
+is the torsion `HomologicalComplex.parityTorsion` of the based complex
 (`HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`), normalized so that
 multiplication by `a` from the odd to the even degree has torsion `a⁻¹`. Unlike the torsion, which
 is `0` on a complex that is not acyclic, the readout is an isomorphism for every complex; it is the
 determinant-line refinement of the torsion of two-periodic complexes such as Floer–Novikov
-complexes.
+complexes, and the torsion with based homology is its value in bases.
 
 A bounded `ℤ`-graded complex `C` of finite-dimensional spaces, vanishing outside a finite set `S`
 of degrees, has a determinant readout too. Its parity fold `ChainComplex.parityFold C S` is the
@@ -64,10 +68,13 @@ of the fold with these identifications gives the canonical isomorphism
 
 `det C_ev ⊗ (det C_odd)^* ≃ det (∏_(j even) H_j) ⊗ (det (∏_(j odd) H_j))^*`
 
-(`ChainComplex.parityFoldDetLineEquiv`), defined for every bounded complex, acyclic or not. On an
-acyclic complex it sends the exterior products of chain bases built from bases of the `C_j` to the
-Reidemeister torsion `HomologicalComplex.reidemeisterTorsion` of `C` up to a sign, which depends on
-the orders of those bases and on the dimensions of the boundaries
+(`ChainComplex.parityFoldDetLineEquiv`), defined for every bounded complex, acyclic or not. It sends
+the exterior products of chain bases built from bases of the `C_j` to the torsion with based
+homology `HomologicalComplex.reidemeisterTorsionWithHomology` of `C` times the exterior products of
+the homology bases built from bases of the `H_j`, up to a sign, which depends on the orders of
+those bases and on the dimensions of the boundaries and the homology
+(`ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsionWithHomology_smul_or_eq_neg_smul`).
+On an acyclic complex this is the Reidemeister torsion `HomologicalComplex.reidemeisterTorsion`
 (`ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`).
 
 ## Main definitions
@@ -80,8 +87,13 @@ the orders of those bases and on the dimensions of the boundaries
 
 * `HomologicalComplex.parityDetLineEquiv_tmul`: its value on exterior products of bases made of
   boundaries, homology representatives and lifts.
+* `HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul`: the readout of
+  the chain bases is the torsion with based homology times the homology bases.
 * `HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`: on an acyclic complex, the
   readout of the chain bases is the torsion.
+* `ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsionWithHomology_smul_or_eq_neg_smul`:
+  on a bounded complex, the readout of the chain bases is the torsion with based homology times
+  the homology bases, up to sign.
 * `ChainComplex.parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul`: on an
   acyclic bounded complex, the readout of the chain bases is the Reidemeister torsion up to sign.
 
@@ -155,7 +167,8 @@ private def oddFourTermEquiv :
 the canonical isomorphism `det C₀ ⊗ (det C₁)^* ≃ det H₀ ⊗ (det H₁)^*`. It is the isomorphism of
 the exact sequence `0 → Z₀ → C₀ → C₁ → C₁ / B₁ → 0`, followed by the inverse transpose of that of
 `0 → H₁ → C₁ / B₁ → Z₀ → H₀ → 0`. Its value on exterior products is `parityDetLineEquiv_tmul`; on
-an acyclic complex it reads off the torsion (`parityDetLineEquiv_tmul_eq_parityTorsion_smul`). -/
+chain and homology bases it reads off the torsion with based homology
+(`parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul`). -/
 def parityDetLineEquiv :
     detLine K (C.X 0) ⊗[K] Dual K (detLine K (C.X 1)) ≃ₗ[K]
       detLine K (C.homology 0) ⊗[K] Dual K (detLine K (C.homology 1)) :=
@@ -391,72 +404,77 @@ theorem parityDetLineEquiv_tmul (hs₀ : ∀ l, (C.d 0 1).hom (s₀ l) = b₁ l)
     (fun φ' ↦ (oddFourTermEquiv_tmul hy₀ hy₁ hZ hQ hR hm₀ hm₁ φ' hξ₀).trans (by rw [e₁]))
     (e₀ ▸ hξ₀) hξ
 
-/-! ### Acyclic complexes -/
+/-! ### Complexes with based homology -/
 
 omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
-/-- The exterior product of a boundary basis followed by lifts is the bracket times the exterior
-product of the chain basis. -/
-private theorem ιMulti_append_eq_torsionBracket_smul {n : ZMod 2 → ℕ}
+/-- The exterior product of a boundary basis, homology representatives and lifts is the bracket
+with homology times the exterior product of the chain basis. -/
+private theorem ιMulti_append_eq_torsionBracketWithHomology_smul {n : ZMod 2 → ℕ}
     (c : ∀ i, Basis (Fin (n i)) K (C.X i)) {i j k : ZMod 2}
     (hi : (ComplexShape.up (ZMod 2)).prev j = i) (hk : (ComplexShape.up (ZMod 2)).next j = k)
-    (h : C.ExactAt j) {p q : ℕ} (b : Basis (Fin p) K (LinearMap.range (C.d i j).hom))
-    (b' : Basis (Fin q) K (LinearMap.range (C.d j k).hom)) (s : Fin q → C.X j)
-    (hs : ∀ l, (C.d j k).hom (s l) = b' l) {ω : detLine K (C.X j)}
+    {p m q : ℕ} (b : Basis (Fin p) K (LinearMap.range (C.d i j).hom))
+    (h : Basis (Fin m) K (C.homology j)) (y : Fin m → C.cycles j)
+    (hy : ∀ l, C.homologyπ j (y l) = h l) (b' : Basis (Fin q) K (LinearMap.range (C.d j k).hom))
+    (s : Fin q → C.X j) (hs : ∀ l, (C.d j k).hom (s l) = b' l) {ω : detLine K (C.X j)}
     (hω : (ω : ExteriorAlgebra K (C.X j)) = ExteriorAlgebra.ιMulti K (n j) (c j)) :
-    ExteriorAlgebra.ιMulti K (p + q) (Fin.append (fun l ↦ (b l : C.X j)) s) =
-      torsionBracket c hi hk h b b' s hs • (ω : ExteriorAlgebra K (C.X j)) := by
-  have hn := eq_add_of_exactAt c hi hk h b b'
-  rw [torsionBracket_eq_det_append c hi hk h b b' s hs hn, hω,
+    ExteriorAlgebra.ιMulti K (p + m + q)
+        (Fin.append (Fin.append (fun l ↦ (b l : C.X j)) fun l ↦ C.iCycles j (y l)) s) =
+      torsionBracketWithHomology c hi hk b h y hy b' s hs • (ω : ExteriorAlgebra K (C.X j)) := by
+  have hn := eq_add_add_of_homology c hi hk b h y hy b' s hs
+  rw [torsionBracketWithHomology_eq_det_append c hi hk b h y hy b' s hs hn, hω,
     ← TauCeti.ExteriorAlgebra.ιMulti_comp_cast hn]
   exact congrArg Subtype.val ((c j).exteriorPower_ιMulti_eq_det_smul _)
 
-omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
-/-- The bracket times the exterior product of the chain basis is the exterior product of the
-boundary basis, an empty family of homology representatives and the lifts. -/
-private theorem coe_torsionBracket_smul {n : ZMod 2 → ℕ} (c : ∀ i, Basis (Fin (n i)) K (C.X i))
-    {i j k : ZMod 2} (hi : (ComplexShape.up (ZMod 2)).prev j = i)
-    (hk : (ComplexShape.up (ZMod 2)).next j = k) (h : C.ExactAt j) {p q : ℕ}
-    (b : Basis (Fin p) K (LinearMap.range (C.d i j).hom))
-    (b' : Basis (Fin q) K (LinearMap.range (C.d j k).hom)) (s : Fin q → C.X j)
-    (hs : ∀ l, (C.d j k).hom (s l) = b' l) {ω : detLine K (C.X j)}
-    (hω : (ω : ExteriorAlgebra K (C.X j)) = ExteriorAlgebra.ιMulti K (n j) (c j)) :
-    ((torsionBracket c hi hk h b b' s hs • ω : detLine K (C.X j)) : ExteriorAlgebra K (C.X j)) =
-      ExteriorAlgebra.ιMulti K _ (Fin.append (Fin.append (fun l ↦ (b l : C.X j))
-        fun k : Fin 0 ↦ C.iCycles j (Fin.elim0 k)) s) := by
-  rw [Submodule.coe_smul, ← ιMulti_append_eq_torsionBracket_smul c hi hk h b b' s hs hω]
-  simp only [← ExteriorAlgebra.ιMulti_mul_ιMulti, ExteriorAlgebra.ιMulti_zero_apply, mul_one]
-
-/-- On an acyclic complex, the readout of the chain bases times the even bracket is the odd bracket
-times the readout of the empty homology bases. -/
-private theorem torsionBracket_smul_parityDetLineEquiv_tmul (h : C.Acyclic) {n : ZMod 2 → ℕ}
-    (c : ∀ i, Basis (Fin (n i)) K (C.X i)) {p q : ℕ}
-    (b₀ : Basis (Fin p) K (LinearMap.range (C.d 1 0).hom))
-    (b₁ : Basis (Fin q) K (LinearMap.range (C.d 0 1).hom)) (s₀ : Fin q → C.X 0)
-    (hs₀ : ∀ l, (C.d 0 1).hom (s₀ l) = b₁ l) (s₁ : Fin p → C.X 1)
-    (hs₁ : ∀ l, (C.d 1 0).hom (s₁ l) = b₀ l) {ω₀ : detLine K (C.X 0)}
+/-- **The determinant readout is the torsion with based homology.** Let `ω₀`, `ω₁` be the exterior
+products of ordered bases `c 0`, `c 1` of `C₀`, `C₁`, and `ξ₁` the functional on `det C₁` with
+`ξ₁ ω₁ = 1`. Let `η₀`, `η₁` be the exterior products of ordered bases `h 0`, `h 1` of the homology
+`H₀`, `H₁`, and `ξ` the functional on `det H₁` with `ξ η₁ = 1`. Then the readout sends `ω₀ ⊗ ξ₁` to
+`τ(C, c, h) • (η₀ ⊗ ξ)`, where `τ(C, c, h)` is the torsion
+`HomologicalComplex.parityTorsionWithHomology` of the complex with based homology. This holds
+whether or not `C` is acyclic. -/
+theorem parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul {n m : ZMod 2 → ℕ}
+    (c : ∀ i, Basis (Fin (n i)) K (C.X i)) (h : ∀ i, Basis (Fin (m i)) K (C.homology i))
+    {ω₀ : detLine K (C.X 0)}
     (hω₀ : (ω₀ : ExteriorAlgebra K (C.X 0)) = ExteriorAlgebra.ιMulti K (n 0) (c 0))
     {ω₁ : detLine K (C.X 1)}
     (hω₁ : (ω₁ : ExteriorAlgebra K (C.X 1)) = ExteriorAlgebra.ιMulti K (n 1) (c 1))
     {ξ₁ : Dual K (detLine K (C.X 1))} (hξ₁ : ξ₁ ω₁ = 1) {η₀ : detLine K (C.homology 0)}
-    (hη₀ : (η₀ : ExteriorAlgebra K (C.homology 0)) = 1) {η₁ : detLine K (C.homology 1)}
-    (hη₁ : (η₁ : ExteriorAlgebra K (C.homology 1)) = 1) {ξ : Dual K (detLine K (C.homology 1))}
-    (hξ : ξ η₁ = 1) :
-    torsionBracket c prev_zmod_two_zero next_zmod_two_zero (h 0) b₀ b₁ s₀ hs₀ •
-        C.parityDetLineEquiv (ω₀ ⊗ₜ ξ₁) =
-      torsionBracket c prev_zmod_two_one next_zmod_two_one (h 1) b₁ b₀ s₁ hs₁ • (η₀ ⊗ₜ ξ) := by
-  have : Subsingleton (C.homology 0) := ModuleCat.subsingleton_of_isZero (h 0).isZero_homology
-  have : Subsingleton (C.homology 1) := ModuleCat.subsingleton_of_isZero (h 1).isZero_homology
-  have hβ := coe_torsionBracket_smul c prev_zmod_two_zero next_zmod_two_zero (h 0) b₀ b₁ s₀ hs₀ hω₀
-  have hγ := coe_torsionBracket_smul c prev_zmod_two_one next_zmod_two_one (h 1) b₁ b₀ s₁ hs₁ hω₁
-  generalize torsionBracket c _ _ (h 0) b₀ b₁ s₀ hs₀ = B₀ at hβ ⊢
-  generalize torsionBracket c _ _ (h 1) b₁ b₀ s₁ hs₁ = B₁ at hγ ⊢
-  have hξB₁ : ξ₁ (B₁ • ω₁) = B₁ := by rw [map_smul, hξ₁, smul_eq_mul, mul_one]
-  rw [← map_smul, smul_tmul' B₀ ω₀ ξ₁]
-  exact (parityDetLineEquiv_tmul (C := C) (h₀ := Basis.empty _) (h₁ := Basis.empty _)
-    (y₀ := Fin.elim0) (y₁ := Fin.elim0) hs₀ hs₁ (fun k ↦ k.elim0) (fun k ↦ k.elim0) hβ hγ ξ₁
-    (by rw [hη₀, ExteriorAlgebra.ιMulti_zero_apply])
-    (by rw [hη₁, ExteriorAlgebra.ιMulti_zero_apply]) hξ).trans
-    (congrArg (· • (η₀ ⊗ₜ[K] ξ)) hξB₁)
+    (hη₀ : (η₀ : ExteriorAlgebra K (C.homology 0)) = ExteriorAlgebra.ιMulti K (m 0) (h 0))
+    {η₁ : detLine K (C.homology 1)}
+    (hη₁ : (η₁ : ExteriorAlgebra K (C.homology 1)) = ExteriorAlgebra.ιMulti K (m 1) (h 1))
+    {ξ : Dual K (detLine K (C.homology 1))} (hξ : ξ η₁ = 1) :
+    C.parityDetLineEquiv (ω₀ ⊗ₜ ξ₁) = C.parityTorsionWithHomology c h • (η₀ ⊗ₜ ξ) := by
+  -- Boundary bases, lifts and homology representatives, as opaque variables.
+  obtain ⟨p, b₀, s₁, hs₁⟩ : ∃ p, ∃ b₀ : Basis (Fin p) K (LinearMap.range (C.d 1 0).hom),
+      ∃ s₁ : Fin p → C.X 1, ∀ l, (C.d 1 0).hom (s₁ l) = b₀ l :=
+    ⟨_, _, _, chosenBoundaryLift_spec C c 1 0⟩
+  obtain ⟨q, b₁, s₀, hs₀⟩ : ∃ q, ∃ b₁ : Basis (Fin q) K (LinearMap.range (C.d 0 1).hom),
+      ∃ s₀ : Fin q → C.X 0, ∀ l, (C.d 0 1).hom (s₀ l) = b₁ l :=
+    ⟨_, _, _, chosenBoundaryLift_spec C c 0 1⟩
+  obtain ⟨y₀, hy₀⟩ : ∃ y₀ : Fin (m 0) → C.cycles 0, ∀ l, C.homologyπ 0 (y₀ l) = h 0 l :=
+    ⟨_, chosenCycle_spec C h 0⟩
+  obtain ⟨y₁, hy₁⟩ : ∃ y₁ : Fin (m 1) → C.cycles 1, ∀ l, C.homologyπ 1 (y₁ l) = h 1 l :=
+    ⟨_, chosenCycle_spec C h 1⟩
+  rw [parityTorsionWithHomology_eq c h b₀ b₁ y₀ hy₀ y₁ hy₁ s₀ hs₀ s₁ hs₁]
+  -- The bracket families are the brackets times the exterior products of the chain bases.
+  have hβ := ιMulti_append_eq_torsionBracketWithHomology_smul c
+    ((ComplexShape.up _).prev_eq' (CharTwo.add_self_eq_zero 1))
+    ((ComplexShape.up _).next_eq' (zero_add 1)) b₀ (h 0) y₀ hy₀ b₁ s₀ hs₀ hω₀
+  have hγ := ιMulti_append_eq_torsionBracketWithHomology_smul c
+    ((ComplexShape.up _).prev_eq' (zero_add 1))
+    ((ComplexShape.up _).next_eq' (CharTwo.add_self_eq_zero 1)) b₁ (h 1) y₁ hy₁ b₀ s₁ hs₁ hω₁
+  have hB₀ := torsionBracketWithHomology_ne_zero c
+    ((ComplexShape.up _).prev_eq' (CharTwo.add_self_eq_zero 1))
+    ((ComplexShape.up _).next_eq' (zero_add 1)) b₀ (h 0) y₀ hy₀ b₁ s₀ hs₀
+  generalize torsionBracketWithHomology c _ _ b₀ (h 0) y₀ hy₀ b₁ s₀ hs₀ = B₀ at hβ hB₀ ⊢
+  generalize torsionBracketWithHomology c _ _ b₁ (h 1) y₁ hy₁ b₀ s₁ hs₁ = B₁ at hγ ⊢
+  -- The value of the readout on the bracket families.
+  have key := parityDetLineEquiv_tmul (C := C) hs₀ hs₁ hy₀ hy₁ (β := B₀ • ω₀) (γ := B₁ • ω₁)
+    (by rw [Submodule.coe_smul, ← hβ]) (by rw [Submodule.coe_smul, ← hγ]) ξ₁ hη₀ hη₁ hξ
+  rw [map_smul, hξ₁, smul_eq_mul, mul_one, ← smul_tmul', map_smul] at key
+  rw [mul_comm, ← smul_smul, eq_inv_smul_iff₀ hB₀, key]
+
+/-! ### Acyclic complexes -/
 
 /-- **On an acyclic complex the determinant readout is the torsion.** Let `ω₀`, `ω₁` be the
 exterior products of ordered bases `c 0`, `c 1` of `C₀`, `C₁`, and `ξ₁` the functional on `det C₁`
@@ -474,18 +492,14 @@ theorem parityDetLineEquiv_tmul_eq_parityTorsion_smul (h : C.Acyclic) {n : ZMod 
     (hη₁ : (η₁ : ExteriorAlgebra K (C.homology 1)) = 1) {ξ : Dual K (detLine K (C.homology 1))}
     (hξ : ξ η₁ = 1) :
     C.parityDetLineEquiv (ω₀ ⊗ₜ ξ₁) = C.parityTorsion c • (η₀ ⊗ₜ ξ) := by
-  -- Boundary bases and lifts, as opaque variables.
-  obtain ⟨p, b₀, s₁, hs₁⟩ : ∃ p, ∃ b₀ : Basis (Fin p) K (LinearMap.range (C.d 1 0).hom),
-      ∃ s₁ : Fin p → C.X 1, ∀ l, (C.d 1 0).hom (s₁ l) = b₀ l :=
-    ⟨_, _, _, chosenBoundaryLift_spec C c 1 0⟩
-  obtain ⟨q, b₁, s₀, hs₀⟩ : ∃ q, ∃ b₁ : Basis (Fin q) K (LinearMap.range (C.d 0 1).hom),
-      ∃ s₀ : Fin q → C.X 0, ∀ l, (C.d 0 1).hom (s₀ l) = b₁ l :=
-    ⟨_, _, _, chosenBoundaryLift_spec C c 0 1⟩
-  have key := torsionBracket_smul_parityDetLineEquiv_tmul h c b₀ b₁ s₀ hs₀ s₁ hs₁ hω₀ hω₁ hξ₁ hη₀
-    hη₁ hξ
-  have hB₀ := torsionBracket_ne_zero c prev_zmod_two_zero next_zmod_two_zero (h 0) b₀ b₁ s₀ hs₀
-  rw [parityTorsion_eq h b₀ b₁ s₀ hs₀ s₁ hs₁, mul_comm, ← smul_smul, eq_inv_smul_iff₀ hB₀]
-  exact key
+  -- The homology vanishes, so its bases are empty.
+  have (i : ZMod 2) : Subsingleton (C.homology i) :=
+    ModuleCat.subsingleton_of_isZero (h i).isZero_homology
+  let e : ∀ i, Basis (Fin 0) K (C.homology i) := fun _ ↦ Basis.empty _
+  rw [← parityTorsionWithHomology_eq_parityTorsion c e h]
+  exact parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul c e hω₀ hω₁ hξ₁
+    (by rw [hη₀, ExteriorAlgebra.ιMulti_zero_apply])
+    (by rw [hη₁, ExteriorAlgebra.ιMulti_zero_apply]) hξ
 
 end HomologicalComplex
 
@@ -525,6 +539,76 @@ theorem parityFoldDetLineEquiv_apply
         ((C.parityFold S).parityDetLineEquiv t) :=
   (rfl)
 
+omit [FiniteDimensional K ((C.parityFold S).X 0)] [FiniteDimensional K ((C.parityFold S).X 1)] in
+/-- The element of the determinant line of the homology of the parity fold corresponding to the
+exterior product of a basis of a product of homologies of `C` is the exterior product of the
+corresponding basis of the homology of the fold. -/
+private theorem coe_detLineCongr_symm_parityFoldHomologyEquiv {k : ℤ → ℕ}
+    (h : ∀ j, Basis (Fin (k j)) K (C.homology j)) {μ : ZMod 2 → ℕ}
+    (f : ∀ r, (Σ j : parityFoldDegrees S r, Fin (k j)) ≃ Fin (μ r)) (r : ZMod 2)
+    {η : detLine K (∀ j : parityFoldDegrees S r, C.homology j)}
+    (hη : (η : ExteriorAlgebra K (∀ j : parityFoldDegrees S r, C.homology j)) =
+      ExteriorAlgebra.ιMulti K (μ r)
+        ((Pi.basis fun j : parityFoldDegrees S r ↦ h j).reindex (f r))) :
+    ((LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS r)).symm η :
+        ExteriorAlgebra K ((C.parityFold S).homology r)) =
+      ExteriorAlgebra.ιMulti K (μ r) (parityFoldHomologyBasis h f hS r) := by
+  rw [LinearEquiv.detLineCongr_symm, LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ hη]
+  congr 1
+  funext t
+  simp
+
+/-- **The determinant readout of a bounded complex is its torsion with based homology, up to
+sign.** Let `ω₀`, `ω₁` be the exterior products of the bases `ChainComplex.parityFoldBasis S c e`
+of the even and odd terms of the parity fold of `C`, made of ordered bases `c j` of the terms of `C`
+in the orders `e`, and `ξ₁` the functional on `det C_odd` with `ξ₁ ω₁ = 1`. Let `η₀`, `η₁` be the
+exterior products of the bases of the products of the even and odd homologies of `C` made of
+ordered bases `h j` of the homologies in the orders `f`, and `ξ` the functional with `ξ η₁ = 1`.
+Then the readout sends `ω₀ ⊗ ξ₁` to `± τ(C, c, h) • (η₀ ⊗ ξ)`, where `τ(C, c, h)` is the torsion
+`HomologicalComplex.reidemeisterTorsionWithHomology` of `C` with based homology; the sign depends
+on the orders `e`, `f` and on the dimensions of the boundaries and the homology. This holds
+whether or not `C` is acyclic. -/
+theorem parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsionWithHomology_smul_or_eq_neg_smul
+    {n : ℤ → ℕ} (c : ∀ j, Basis (Fin (n j)) K (C.X j)) {m : ZMod 2 → ℕ}
+    (e : ∀ r, (Σ j : parityFoldDegrees S r, Fin (n j)) ≃ Fin (m r)) {k : ℤ → ℕ}
+    (h : ∀ j, Basis (Fin (k j)) K (C.homology j)) {μ : ZMod 2 → ℕ}
+    (f : ∀ r, (Σ j : parityFoldDegrees S r, Fin (k j)) ≃ Fin (μ r))
+    {ω₀ : detLine K ((C.parityFold S).X 0)}
+    (hω₀ : (ω₀ : ExteriorAlgebra K ((C.parityFold S).X 0)) =
+      ExteriorAlgebra.ιMulti K (m 0) (parityFoldBasis S c e 0))
+    {ω₁ : detLine K ((C.parityFold S).X 1)}
+    (hω₁ : (ω₁ : ExteriorAlgebra K ((C.parityFold S).X 1)) =
+      ExteriorAlgebra.ιMulti K (m 1) (parityFoldBasis S c e 1))
+    {ξ₁ : Dual K (detLine K ((C.parityFold S).X 1))} (hξ₁ : ξ₁ ω₁ = 1)
+    {η₀ : detLine K (∀ j : parityFoldDegrees S 0, C.homology j)}
+    (hη₀ : (η₀ : ExteriorAlgebra K (∀ j : parityFoldDegrees S 0, C.homology j)) =
+      ExteriorAlgebra.ιMulti K (μ 0) ((Pi.basis fun j : parityFoldDegrees S 0 ↦ h j).reindex (f 0)))
+    {η₁ : detLine K (∀ j : parityFoldDegrees S 1, C.homology j)}
+    (hη₁ : (η₁ : ExteriorAlgebra K (∀ j : parityFoldDegrees S 1, C.homology j)) =
+      ExteriorAlgebra.ιMulti K (μ 1) ((Pi.basis fun j : parityFoldDegrees S 1 ↦ h j).reindex (f 1)))
+    {ξ : Dual K (detLine K (∀ j : parityFoldDegrees S 1, C.homology j))} (hξ : ξ η₁ = 1) :
+    parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) = C.reidemeisterTorsionWithHomology c h • (η₀ ⊗ₜ ξ) ∨
+      parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) =
+        -C.reidemeisterTorsionWithHomology c h • (η₀ ⊗ₜ ξ) := by
+  set e₁ := LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 1)
+  -- The readout of the fold, with the elements of the determinant lines of its homology that
+  -- correspond to `η₀`, `η₁` and `ξ`.
+  have key := parityDetLineEquiv_tmul_eq_parityTorsionWithHomology_smul (parityFoldBasis S c e)
+    (parityFoldHomologyBasis h f hS) hω₀ hω₁ hξ₁
+    (coe_detLineCongr_symm_parityFoldHomologyEquiv hS h f 0 hη₀)
+    (coe_detLineCongr_symm_parityFoldHomologyEquiv hS h f 1 hη₁) (ξ := e₁.dualMap ξ)
+    (by rw [LinearEquiv.dualMap_apply, LinearEquiv.apply_symm_apply, hξ])
+  have hval : parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) =
+      (C.parityFold S).parityTorsionWithHomology (parityFoldBasis S c e)
+        (parityFoldHomologyBasis h f hS) • (η₀ ⊗ₜ ξ) := by
+    rw [parityFoldDetLineEquiv_apply, key]
+    simp only [map_smul, TensorProduct.congr_tmul, ← LinearEquiv.dualMap_symm, e₁,
+      LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+  rcases parityTorsionWithHomology_parityFold_eq_reidemeisterTorsionWithHomology_or_eq_neg c e h f
+    hS with hτ | hτ
+  · exact Or.inl (by rw [hval, hτ])
+  · exact Or.inr (by rw [hval, hτ])
+
 /-- **On an acyclic bounded complex the determinant readout is the Reidemeister torsion, up to
 sign.** Let `C` be acyclic, with ordered bases `c j` of its terms, and let `ω₀`, `ω₁` be the
 exterior products of the bases `ChainComplex.parityFoldBasis S c e` of the even and odd terms of
@@ -551,30 +635,14 @@ theorem parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsion_smul_or_eq_neg_smul (
     {ξ : Dual K (detLine K (∀ j : parityFoldDegrees S 1, C.homology j))} (hξ : ξ η₁ = 1) :
     parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) = C.reidemeisterTorsion c • (η₀ ⊗ₜ ξ) ∨
       parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) = -C.reidemeisterTorsion c • (η₀ ⊗ₜ ξ) := by
-  -- Outside `S` the terms vanish, so their bases are empty.
-  have hn (j : ℤ) (hj : j ∉ S) : n j = 0 := by
-    have := ModuleCat.subsingleton_of_isZero (hS j hj)
-    simpa using (Module.finrank_eq_card_basis (c j)).symm.trans Module.finrank_zero_of_subsingleton
-  set e₀ := LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 0)
-  set e₁ := LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS 1)
-  -- The readout of the fold, with the elements of the determinant lines of its homology that
-  -- correspond to `η₀`, `η₁` and `ξ`.
-  have he (r : ZMod 2) (η : detLine K (∀ j : parityFoldDegrees S r, C.homology j))
-      (hη : (η : ExteriorAlgebra K (∀ j : parityFoldDegrees S r, C.homology j)) = 1) :
-      ((LinearEquiv.detLineCongr (parityFoldHomologyEquiv hS r)).symm η :
-        ExteriorAlgebra K ((C.parityFold S).homology r)) = 1 := by
-    rw [LinearEquiv.detLineCongr_symm, LinearEquiv.coe_detLineCongr, hη, map_one]
-  have key := parityDetLineEquiv_tmul_eq_parityTorsion_smul ((parityFold_acyclic_iff hS).2 h)
-    (parityFoldBasis S c e) hω₀ hω₁ hξ₁ (he 0 η₀ hη₀) (he 1 η₁ hη₁) (ξ := e₁.dualMap ξ)
-    (by rw [LinearEquiv.dualMap_apply, LinearEquiv.apply_symm_apply, hξ])
-  have hval : parityFoldDetLineEquiv hS (ω₀ ⊗ₜ ξ₁) =
-      (C.parityFold S).parityTorsion (parityFoldBasis S c e) • (η₀ ⊗ₜ ξ) := by
-    rw [parityFoldDetLineEquiv_apply, key]
-    simp only [map_smul, TensorProduct.congr_tmul, ← LinearEquiv.dualMap_symm, e₁,
-      LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
-  rcases homologicalComplex_parityTorsion_parityFold_eq_reidemeisterTorsion_or_eq_neg c e hn
-    with hτ | hτ
-  · exact Or.inl (by rw [hval, hτ])
-  · exact Or.inr (by rw [hval, hτ])
+  -- The homology vanishes, so its bases are empty.
+  have (j : ℤ) : Subsingleton (C.homology j) :=
+    ModuleCat.subsingleton_of_isZero (h j).isZero_homology
+  let h₀ : ∀ j, Basis (Fin 0) K (C.homology j) := fun _ ↦ Basis.empty _
+  let f₀ : ∀ r, (Σ _ : parityFoldDegrees S r, Fin 0) ≃ Fin 0 := fun _ ↦ Equiv.equivOfIsEmpty _ _
+  rw [← reidemeisterTorsionWithHomology_eq_reidemeisterTorsion (h := h₀) h]
+  exact parityFoldDetLineEquiv_tmul_eq_reidemeisterTorsionWithHomology_smul_or_eq_neg_smul hS c e
+    h₀ f₀ hω₀ hω₁ hξ₁ (by rw [hη₀, ExteriorAlgebra.ιMulti_zero_apply])
+    (by rw [hη₁, ExteriorAlgebra.ιMulti_zero_apply]) hξ
 
 end ChainComplex
