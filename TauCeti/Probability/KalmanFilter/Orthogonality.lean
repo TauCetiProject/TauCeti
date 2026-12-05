@@ -256,7 +256,7 @@ private theorem isErrorSpec_zero (h : M.IsSecondOrderModel P x y w v) :
     (Nat.not_lt_zero i), fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_w j)).sub_const_left hx _,
     fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_v j)).sub_const_left hx _⟩
   · simp [integral_sub (hx.integrable one_le_two) (integrable_const _), h.integral_init]
-  · simpa using ((h0.sub_const_left hx _).symm.sub_const_left hx _).symm
+  · exact (h0.sub_const_left hx _).sub_const_right hx _
 
 /-- The correction step: if `ε` is a prediction error at time `k` with covariance `Pk` and the
 observation noise `R k` is positive definite, then `(1 - K C) ε - K v k`, with `K` the Kalman gain

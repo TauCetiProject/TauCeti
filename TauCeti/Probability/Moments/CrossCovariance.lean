@@ -25,8 +25,9 @@ vector with itself is the covariance matrix of its law, hence positive semidefin
 
 ## Main results
 
-* `TauCeti.hasCrossCov_iff`: the defining property, and `TauCeti.HasCrossCov.unique`: the
-  cross-covariance matrix is unique.
+* `TauCeti.hasCrossCov_iff`: the defining property; `TauCeti.exists_hasCrossCov` and
+  `TauCeti.HasCrossCov.unique`: two square-integrable random vectors have a unique
+  cross-covariance matrix.
 * `TauCeti.HasCrossCov.symm`, `TauCeti.HasCrossCov.add_left`, `TauCeti.HasCrossCov.sub_left`,
   `TauCeti.HasCrossCov.add_right`, `TauCeti.HasCrossCov.sub_right`,
   `TauCeti.HasCrossCov.sub_const_left`, `TauCeti.HasCrossCov.sub_const_right`: the bilinearity of
@@ -36,6 +37,8 @@ vector with itself is the covariance matrix of its law, hence positive semidefin
 * `TauCeti.HasCrossCov.eq_covMatrix_map` and `TauCeti.HasCrossCov.posSemidef`: the
   cross-covariance of a square-integrable random vector with itself is the covariance matrix of its
   law, hence positive semidefinite.
+* `Matrix.memLp_toEuclideanLin` and `Matrix.integral_toEuclideanLin`: applying a matrix to a
+  square-integrable random vector.
 -/
 
 public section
@@ -45,18 +48,11 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Matrix
 open scoped RealInnerProductSpace
 
-namespace TauCeti
-
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {m n p : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
   {U U' : Ω → EuclideanSpace ℝ m} {V V' : Ω → EuclideanSpace ℝ n} {S S' : Matrix m n ℝ}
 
-omit [DecidableEq m] in
-/-- The random vectors `U` and `V` have the cross-covariance matrix `S`:
-`cov[⟪a, U⟫, ⟪b, V⟫] = ⟪a, S b⟫` for all fixed vectors `a` and `b`. -/
-def HasCrossCov (P : Measure Ω) (U : Ω → EuclideanSpace ℝ m)
-    (V : Ω → EuclideanSpace ℝ n) (S : Matrix m n ℝ) : Prop :=
-  ∀ a b, cov[fun ω ↦ ⟪a, U ω⟫, fun ω ↦ ⟪b, V ω⟫; P] = ⟪a, S.toEuclideanLin b⟫
+namespace Matrix
 
 omit [Fintype m] [DecidableEq m] in
 /-- Applying a matrix to a square-integrable random vector gives a square-integrable random
@@ -72,6 +68,17 @@ theorem integral_toEuclideanLin [Fintype p] (L : Matrix p n ℝ) (hV : Integrabl
     ∫ ω, L.toEuclideanLin (V ω) ∂P = L.toEuclideanLin (∫ ω, V ω ∂P) :=
   (LinearMap.toContinuousLinearMap L.toEuclideanLin).integral_comp_comm hV
 
+end Matrix
+
+namespace TauCeti
+
+omit [DecidableEq m] in
+/-- The random vectors `U` and `V` have the cross-covariance matrix `S`:
+`cov[⟪a, U⟫, ⟪b, V⟫] = ⟪a, S b⟫` for all fixed vectors `a` and `b`. -/
+def HasCrossCov (P : Measure Ω) (U : Ω → EuclideanSpace ℝ m)
+    (V : Ω → EuclideanSpace ℝ n) (S : Matrix m n ℝ) : Prop :=
+  ∀ a b, cov[fun ω ↦ ⟪a, U ω⟫, fun ω ↦ ⟪b, V ω⟫; P] = ⟪a, S.toEuclideanLin b⟫
+
 omit [DecidableEq m] in
 /-- The defining property of the cross-covariance matrix. -/
 theorem hasCrossCov_iff : HasCrossCov P U V S ↔
@@ -84,6 +91,24 @@ uncorrelated. -/
 theorem hasCrossCov_zero_iff :
     HasCrossCov P U V 0 ↔ ∀ a b, cov[fun ω ↦ ⟪a, U ω⟫, fun ω ↦ ⟪b, V ω⟫; P] = 0 := by
   simp [hasCrossCov_iff]
+
+omit [DecidableEq m] in
+/-- Two square-integrable random vectors have a cross-covariance matrix: its entry `(i, j)` is
+the covariance of the coordinates `U i` and `V j`. -/
+theorem exists_hasCrossCov [IsFiniteMeasure P] (hU : MemLp U 2 P) (hV : MemLp V 2 P) :
+    ∃ S, HasCrossCov P U V S := by
+  classical
+  refine ⟨.of fun i j ↦ cov[fun ω ↦ U ω i, fun ω ↦ V ω j; P], fun a b ↦ ?_⟩
+  have hUi i : MemLp (fun ω ↦ U ω i * a i) 2 P := by
+    simpa [EuclideanSpace.inner_single_left, mul_comm] using
+      hU.const_inner (𝕜 := ℝ) (EuclideanSpace.single i (a i))
+  have hVj j : MemLp (fun ω ↦ V ω j * b j) 2 P := by
+    simpa [EuclideanSpace.inner_single_left, mul_comm] using
+      hV.const_inner (𝕜 := ℝ) (EuclideanSpace.single j (b j))
+  simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
+  rw [covariance_fun_sum_fun_sum hUi hVj]
+  simp [covariance_mul_const_left, covariance_mul_const_right, ofLp_toLpLin, mulVec, dotProduct,
+    Finset.sum_mul, mul_right_comm _ (a _)]
 
 namespace HasCrossCov
 
