@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.RingTheory.Complex
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
-public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.LinearFirstGram
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.SkewHermitian
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # The skew-hermitian line `conj x * i * y` over `ℂ/ℝ`
@@ -110,7 +110,7 @@ theorem toMatrix₂_w : LinearMap.toMatrix₂ basisOne basisOne w.form = !![I] :
 
 /-- The linear-first form `w(y, x)` has Gram matrix `[i]`, the transpose of that of `w`. -/
 theorem toMatrix₂_flip_w : LinearMap.toMatrix₂ basisOne basisOne w.form.flip = !![I] := by
-  rw [toMatrix₂_flip_form, toMatrix₂_w]
+  rw [LinearMap.toMatrix₂_flip, toMatrix₂_w]
   ext i j
   simp
 
