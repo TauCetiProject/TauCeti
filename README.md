@@ -276,6 +276,55 @@ back through ancestors of your checkout to find the nearest published one. So ex
 right after a `lean-toolchain` bump, when no ancestor has been published under the new toolchain
 yet, and expect a hit at other times.
 
+### Building one module
+
+To read or build one module without fetching the whole library, check out only the files it
+imports and let Lake download just the outputs it needs. Start from a `main-YYYY-MM-DD` tag, which
+always has published outputs (see [Depending on Tau Ceti](#depending-on-tau-ceti)):
+
+```bash
+git clone --filter=blob:none --sparse --depth=1 --branch main-YYYY-MM-DD \
+  https://github.com/TauCetiProject/TauCeti.git
+cd TauCeti
+```
+
+Check out the module and, transitively, every Tau Ceti file it imports:
+
+```bash
+mod=TauCeti/Computability/Jump/Basic.lean
+git sparse-checkout set --no-cone /lakefile.toml /lake-manifest.json /lean-toolchain /TauCeti.lean "/$mod"
+prev=
+while missing=$(grep -rhoE '^(public )?(meta )?import (all )?TauCeti\.[A-Za-z0-9_.]+' TauCeti |
+    awk '{gsub(/\./, "/", $NF); print $NF ".lean"}' | sort -u |
+    while read -r f; do [ -e "$f" ] || echo "/$f"; done)
+  [ -n "$missing" ] && [ "$missing" != "$prev" ]; do
+  echo "$missing" | xargs git sparse-checkout add
+  prev=$missing
+done
+```
+
+Tell Lake about Tau Ceti's public cache once per machine, in `~/.lake/config.toml`:
+
+```toml
+[[cache.service]]
+name = "tauceti-public"
+kind = "s3"
+artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://cache.taucetiproject.org/revisions"
+```
+
+Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build:
+
+```bash
+lake exe cache get
+lake cache get --service=tauceti-public --repo=TauCetiProject/TauCeti --mappings-only --max-revs=100
+lake build TauCeti.Computability.Jump.Basic
+```
+
+Lake downloads the outputs of just the modules the build needs, and an edit rebuilds only the
+modules it affects. A file you add lies outside the sparse set; stage it with
+`git add --sparse <path>`.
+
 ## Roadmaps
 
 The roadmaps live in the [TauCetiRoadmap](https://github.com/TauCetiProject/TauCetiRoadmap)
