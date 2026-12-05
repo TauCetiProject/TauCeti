@@ -55,18 +55,18 @@ theorem criticalTwo_φ : criticalTwo φ = -2 := by
 theorem criticalTwo_star_φ : criticalTwo (star φ) = 1 := by
   simp [criticalTwo, star_φ_ne_self]
 
-/-- **The Check `μ = (-2, 1)` is critical for `{i ↦ I}`.** -/
+/-- The type `μ = (-2, 1)` is critical for `{i ↦ I}`. -/
 theorem criticalTwo_isCriticalFor : criticalTwo.IsCriticalFor Φ := by
   refine isCriticalFor_def.2 fun σ ↦ ?_
   rcases eq_or_eq_star σ with rfl | rfl <;> simp [mem_Φ_iff]
 
-/-- **The Check `a = 1`** for `μ = (-2, 1)`. -/
+/-- The derivative index of `μ = (-2, 1)` is `a = 1`. -/
 theorem derivIndex_criticalTwo : criticalTwo.derivIndex Φ = fun _ ↦ 1 := by
   funext σ
   rw [derivIndex_def, valueIndex_def, mem_Φ_iff.1 σ.property, criticalTwo_φ]
   rfl
 
-/-- **The Check `β = 1`** for `μ = (-2, 1)`. -/
+/-- The dual index of `μ = (-2, 1)` is `β = 1`. -/
 theorem dualIndex_criticalTwo : criticalTwo.dualIndex Φ = fun _ ↦ 1 := by
   funext σ
   rw [dualIndex_def, mem_star_Φ_iff.1 σ.property, criticalTwo_star_φ]

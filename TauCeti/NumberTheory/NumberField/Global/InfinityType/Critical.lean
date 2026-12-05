@@ -257,14 +257,14 @@ theorem coe_embeddingCharacter_apply [NumberField K] [Fintype Φ] [Fintype ↥(s
         ∏ σ : Φ, (σ : K →+* ℂ) x ^ μ.valueIndex Φ σ := by
   classical
   rw [AlgebraicInfinityType.coe_embeddingCharacter_apply, ← (Equiv.sumCompl (· ∈ Φ)).prod_comp,
-    Fintype.prod_sum_type, div_eq_mul_inv, mul_comm, ← Finset.prod_inv_distrib]
+    Fintype.prod_sum_type, div_eq_inv_mul, ← Finset.prod_inv_distrib]
   congr 1
+  · refine Fintype.prod_congr _ _ fun σ ↦ ?_
+    rw [Equiv.sumCompl_apply_inl, h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
   · exact Fintype.prod_equiv (Equiv.subtypeEquivRight fun _ ↦ CMType.mem_star.symm) _ _
       fun σ ↦ by
         rw [Equiv.sumCompl_apply_inr, Equiv.subtypeEquivRight_apply,
           h.apply_eq_dualIndex ⟨σ, CMType.mem_star.2 σ.property⟩, zpow_natCast]
-  · refine Fintype.prod_congr _ _ fun σ ↦ ?_
-    rw [Equiv.sumCompl_apply_inl, h.apply_eq_neg_valueIndex, zpow_neg, zpow_natCast]
 
 end IsCriticalFor
 
@@ -400,7 +400,8 @@ theorem isCritical_baseChange_iff {μ : AlgebraicInfinityType K} :
     (baseChange L μ).IsCritical ↔ μ.IsCritical := by
   refine ⟨fun h ↦ isCritical_iff.2 fun σ ↦ ?_, IsCritical.baseChange⟩
   have := isCritical_iff.1 h (ComplexEmbedding.lift L σ)
-  simpa [baseChange_apply, ComplexEmbedding.lift_comp_algebraMap] using this
+  rwa [baseChange_apply, baseChange_apply, ← RingHom.star_comp_right,
+    ComplexEmbedding.lift_comp_algebraMap] at this
 
 end BaseChange
 
