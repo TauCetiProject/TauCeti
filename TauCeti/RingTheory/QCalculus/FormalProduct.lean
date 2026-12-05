@@ -152,7 +152,7 @@ theorem formalQPochhammerTail_one : formalQPochhammerTail (1 : R) = pentagonalSe
 
 /-- The `D`-jet of Euler's pentagonal series agrees with the jet of the length-`D` self
 q-Pochhammer product at `X`. -/
-theorem jet_pentagonalSeries_eq_self_qPochhammer (D : ℕ) :
+theorem jet_pentagonalSeries_eq_jet_qPochhammer_self (D : ℕ) :
     jet R D (pentagonalSeries R) = jet R D (qPochhammer X X D) := by
   apply jet_eq_jet_iff.mpr
   intro d hd

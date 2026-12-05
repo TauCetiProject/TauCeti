@@ -28,8 +28,9 @@ power series over a commutative ring.
   coefficient cutoffs.
 * `TauCeti.rogersRamanujanSeries_mul_pentagonalSeries` and
   `TauCeti.rogersRamanujanSeriesTwo_mul_pentagonalSeries`: the two division-free limits.
-* `TauCeti.rogersRamanujanSeries_eq_theta_mul_invOfUnit` and
-  `TauCeti.rogersRamanujanSeriesTwo_eq_theta_mul_invOfUnit`: the two formal limits.
+* `TauCeti.rogersRamanujanSeries_eq_rogersRamanujanTheta_mul_invOfUnit` and
+  `TauCeti.rogersRamanujanSeriesTwo_eq_rogersRamanujanThetaTwo_mul_invOfUnit`:
+  the two formal limits.
 
 ## References
 
@@ -226,7 +227,7 @@ private theorem jet_schurGaussianSum_mul_pentagonal {c : ℤ}
       jet R D (schurThetaSeries R c) := by
   rw [finsum_eq_sum_of_support_subset _ (support_schurGaussianTerm_subset R m n D),
     map_mul, map_sum, sum_mul, jet_schurThetaSeries_eq_sum R hc₁ hc₂,
-    jet_pentagonalSeries_eq_self_qPochhammer]
+    jet_pentagonalSeries_eq_jet_qPochhammer_self]
   have hsubset : Icc (-(D : ℤ)) D ⊆ Icc (-((m + n + D + 1 : ℕ) : ℤ)) (↑(m + n + D + 1 : ℕ)) := by
     intro h hh
     simp only [mem_Icc, Nat.cast_add, Nat.cast_one] at hh ⊢
@@ -281,7 +282,7 @@ theorem rogersRamanujanSeriesTwo_mul_pentagonalSeries :
 
 /-- The first Schur limit identifies the unilateral series with the first bilateral
 theta series divided by the Euler series, as a formal identity over any commutative ring. -/
-theorem rogersRamanujanSeries_eq_theta_mul_invOfUnit :
+theorem rogersRamanujanSeries_eq_rogersRamanujanTheta_mul_invOfUnit :
     rogersRamanujanSeries R =
       rogersRamanujanTheta R * invOfUnit (pentagonalSeries R) 1 := by
   rw [← rogersRamanujanSeries_mul_pentagonalSeries R, mul_assoc,
@@ -289,7 +290,7 @@ theorem rogersRamanujanSeries_eq_theta_mul_invOfUnit :
 
 /-- The second Schur limit identifies the unilateral series with the second bilateral
 theta series divided by the Euler series, as a formal identity over any commutative ring. -/
-theorem rogersRamanujanSeriesTwo_eq_theta_mul_invOfUnit :
+theorem rogersRamanujanSeriesTwo_eq_rogersRamanujanThetaTwo_mul_invOfUnit :
     rogersRamanujanSeriesTwo R =
       rogersRamanujanThetaTwo R * invOfUnit (pentagonalSeries R) 1 := by
   rw [← rogersRamanujanSeriesTwo_mul_pentagonalSeries R, mul_assoc,
