@@ -71,15 +71,6 @@ theorem StochasticLE.map (h : StochasticLE μ ν) {f : α → β} (hf : Measurab
   intro s hs hu
   simpa only [Measure.map_apply hf hs] using h _ (hf hs) (hu.preimage hmono)
 
-/-- An almost surely ordered coupling implies stochastic comparison of its marginals. -/
-theorem IsCoupling.stochasticLE_of_ae_fst_le_snd {π : Measure (α × α)} (hπ : IsCoupling π μ ν)
-    (h : ∀ᵐ z ∂π, z.1 ≤ z.2) : StochasticLE μ ν := by
-  intro s hs hu
-  rw [← hπ.measure_prod_univ hs, ← hπ.measure_univ_prod hs]
-  apply measure_mono_ae
-  filter_upwards [h] with z hz hzs
-  exact ⟨mem_univ _, hu hz hzs.1⟩
-
 /-- Random variables on one space that are almost surely ordered have stochastically ordered
 laws. -/
 theorem stochasticLE_map_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → α}
@@ -88,6 +79,12 @@ theorem stochasticLE_map_of_ae_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure
   intro s hs hu
   rw [Measure.map_apply_of_aemeasurable hX hs, Measure.map_apply_of_aemeasurable hY hs]
   exact measure_mono_ae (h.mono fun _ hω hXs ↦ hu hω hXs)
+
+/-- An almost surely ordered coupling implies stochastic comparison of its marginals. -/
+theorem IsCoupling.stochasticLE_of_ae_fst_le_snd {π : Measure (α × α)} (hπ : IsCoupling π μ ν)
+    (h : ∀ᵐ z ∂π, z.1 ≤ z.2) : StochasticLE μ ν := by
+  rw [← hπ.measurePreserving_fst.map_eq, ← hπ.measurePreserving_snd.map_eq]
+  exact stochasticLE_map_of_ae_le measurable_fst.aemeasurable measurable_snd.aemeasurable h
 
 end Preorder
 

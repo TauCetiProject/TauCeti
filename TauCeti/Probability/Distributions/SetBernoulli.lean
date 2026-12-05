@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.SetBernoulli
+public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
 
@@ -166,37 +166,22 @@ theorem setBernoulli_real_setOf_subset_and_disjoint (p : I) {A B : Finset ι}
 
 /-! ### The monotone coupling -/
 
-/-- The indicator of the event `U < p`, for `U` uniform on `[0, 1]`, is a Bernoulli variable
-with parameter `p`. -/
-theorem map_volume_lt_eq_bernoulliMeasure (p : I) :
-    (volume : Measure I).map (· < p) = Ber(True, False, p) := by
-  have hm : Measurable fun x : I => x < p := measurableSet_setOfPred.1 measurableSet_Iio
-  refine eq_bernoulliMeasure ?_ ?_ ?_ ?_ <;> intro s hs hT hF <;> rw [map_apply hm hs]
-  · have : (· < p) ⁻¹' s = Set.univ := by
-      ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
-    simp [this]
-  · have : (· < p) ⁻¹' s = Set.Iio p := by
-      ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
-    rw [this, volume_Iio, ENNReal.ofReal_eq_coe_nnreal (nonneg p)]
-    rfl
-  · have : (· < p) ⁻¹' s = Set.Ici p := by
-      ext x
-      by_cases hx : x < p
-      · simp [hx, hT, hx.not_ge]
-      · simp [hx, hF, not_lt.1 hx]
-    rw [this, volume_Ici, ← coe_symm_eq, ENNReal.ofReal_eq_coe_nnreal (nonneg (σ p))]
-    rfl
-  · have : (· < p) ⁻¹' s = ∅ := by
-      ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
-    simp [this]
+/-- Whether an index `i` lies in `u` with coordinate `x` below `p` depends measurably on `x`. -/
+private theorem measurable_mem_and_lt (u : Set ι) (p : I) (i : ι) :
+    Measurable fun x : I => i ∈ u ∧ x < p :=
+  measurable_const.and (measurableSet_setOfPred.1 measurableSet_Iio)
+
+/-- The family of indicators of `i ∈ u ∧ U i < p` depends measurably on the family of
+coordinates `U`. -/
+private theorem measurable_pi_mem_and_lt (u : Set ι) (p : I) :
+    Measurable fun (U : ι → I) (i : ι) => i ∈ u ∧ U i < p :=
+  .of_eval fun i => (measurable_mem_and_lt u p i).comp (measurable_pi_apply i)
 
 /-- The set of indices `i ∈ u` whose coordinate lies below `p` depends measurably on the family of
 coordinates. -/
 private theorem measurable_setOf_mem_and_lt (u : Set ι) (p : I) :
     Measurable fun U : ι → I => {i | i ∈ u ∧ U i < p} :=
-  measurable_set_iff.2 fun i =>
-    measurable_const.and ((measurableSet_setOfPred.1 measurableSet_Iio).comp
-      (measurable_pi_apply i))
+  MeasurableEquiv.setOfPred.measurable.comp (measurable_pi_mem_and_lt u p)
 
 variable (u) in
 /-- **The monotone coupling.** If `U` is a family of independent uniform random variables on
@@ -206,14 +191,11 @@ in `p`. -/
 theorem map_infinitePi_volume_eq_setBernoulli (p : I) :
     (infinitePi fun _ : ι => (volume : Measure I)).map (fun U => {i | i ∈ u ∧ U i < p}) =
       setBer(u, p) := by
-  have hf (i : ι) : Measurable fun x : I => i ∈ u ∧ x < p :=
-    measurable_const.and (measurableSet_setOfPred.1 measurableSet_Iio)
-  have hU : Measurable fun (U : ι → I) (i : ι) => i ∈ u ∧ U i < p :=
-    .of_eval fun i => (hf i).comp (measurable_pi_apply i)
-  have hP : Measurable fun P : ι → Prop => {i | P i} := MeasurableEquiv.setOfPred.measurable
   have hcomp : (fun U : ι → I => {i | i ∈ u ∧ U i < p}) =
       (fun P : ι → Prop => {i | P i}) ∘ fun U i => i ∈ u ∧ U i < p := rfl
-  rw [hcomp, ← map_map hP hU, infinitePi_map_pi (μ := fun _ : ι => (volume : Measure I)) hf,
+  rw [hcomp, ← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
+    (measurable_pi_mem_and_lt u p),
+    infinitePi_map_pi (μ := fun _ : ι => (volume : Measure I)) (measurable_mem_and_lt u p),
     setBernoulli_eq_map]
   congr 2
   funext i
