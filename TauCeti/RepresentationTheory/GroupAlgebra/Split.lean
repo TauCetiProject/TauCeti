@@ -120,8 +120,6 @@ theorem nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarS
     (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) :
     Nonempty (SplitWedderburnAlgebraPresentation k (k[G] ⧸ Ring.jacobson k[G])) := by
   have := IsArtinianRing.of_finite k k[G]
-  have : IsSemisimpleRing (k[G] ⧸ Ring.jacobson k[G]) :=
-    IsArtinianRing.isSemisimpleRing_iff_jacobson.mpr (Ring.jacobson_quotient_jacobson k[G])
   exact IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_of_finrank_end_eq_one k _
     fun S _ ↦ finrank_end_eq_one_of_scalarSchur_of_surjective hk (Ideal.Quotient.mkₐ k _)
       (Ideal.Quotient.mkₐ_surjective k _) S
