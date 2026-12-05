@@ -50,7 +50,8 @@ admissible variations `δ`, each with a class `d(δ)`, whose Floer sections are 
   (`ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`).
 * **Cokernel detection along the cylinders near `w`.** On `W^{1,p}` of the cylinder,
   `2 < p < ∞`, let `x = (ξ, ξ_s, ξ_t)` be an increment at which `u = w + ξ` is a `C²` map whose
-  linearized Floer operator `D_u` is Fredholm. The derivative of `S` at `x` is `D_u`
+  linearized Floer operator `D_u` has closed range of finite codimension, as a Fredholm operator
+  does. The derivative of `S` at `x` is `D_u`
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerSobolevOperator`). If `d(δ)` is
   the class of the change `F(J, K_s + δ, K_t)(w) - F(J, K_s, K_t)(w) = -X_δ(w)` of the Floer
   operator at `w`, the direction `S_δ(x) - S(x) + d(δ)` of a variation `δ` is `-X_δ(u)`
@@ -78,8 +79,8 @@ surjectivity hypothesis `htotal` of the residual theorem
 `X` second countable, the Floer sections of class `Cⁿ` with `n` above the index of `D_x` at the
 zeros in `U`, `D_x` Fredholm at those zeros, and the bounds on the derivatives of `J` and of the
 zeroth-order terms. Once they hold, for residually many small weights every perturbed cylinder near
-`Z` is regular. The compactness of the moduli space, and the regularity and the Fredholm property
-of `D_u` at each of its points, are hypotheses.
+`Z` is regular. The compactness of the moduli space, and the regularity of `u` and the closed
+range of finite codimension of `D_u` at each of its points, are hypotheses.
 
 ## Main results
 
@@ -87,8 +88,9 @@ of `D_u` at each of its points, are hypotheses.
   finite family of variations makes the universal operator onto near a compact set of increments
   at which finitely many variations do so pointwise.
 * `TauCeti.SymplecticForm.exists_finset_range_fderiv_floerSection_sup_span_eq_top`: at an
-  increment where `w + ξ` is a `C²` map with Fredholm linearized operator, finitely many smooth
-  compactly supported variations make the universal operator onto.
+  increment where `w + ξ` is a `C²` map whose linearized operator has closed range of finite
+  codimension, finitely many smooth compactly supported variations make the universal operator
+  onto.
 * `exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_perturbedFloerSection`, in
   the namespace `TauCeti.SymplecticForm`: one finite family of smooth compactly supported
   variations makes the universal operator onto near a compact set of such increments.
@@ -243,7 +245,8 @@ map `w` satisfy the hypotheses of
 differentiable. Let `x = (ξ, ξ_s, ξ_t)` be an increment in `W^{1,p}` of the cylinder
 at which `u = w + ξ` has `∂t u = ∂t w + ξ_t` almost everywhere, essentially bounded, and along which
 over the open strip `ℝ × (0, 1)` the map `u` and `J` are `C²`, `J² = -1`, and `K_s`, `K_t` are
-`C³`. Suppose that the linearized Floer operator `D_u` on `W^{1,p}` is Fredholm. Let `W` be a
+`C³`. Suppose that the linearized Floer operator `D_u` on `W^{1,p}` has closed range of finite
+codimension, as it does when `D_u` is Fredholm. Let `W` be a
 neighbourhood of the graph of `u` over a nonempty open subset `O` of the open strip, and let
 `d(δK)` be the class of the change `F(J, K_s + δK, K_t)(w) - F(J, K_s, K_t)(w)` of the Floer
 operator at `w`, for every smooth variation `δK` of compact support over `O`.
@@ -283,7 +286,9 @@ theorem exists_finset_range_fderiv_floerSection_sup_span_eq_top [UniformConvexSp
     (hKtu : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1,
       ContDiffAt ℝ 3 (uncurry Kt) (z, w z + continuousValue p x z))
     (hu : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 (w + ⇑(continuousValue p x)) z)
-    (hFred : (ω.floerSobolevOperator p J Ks Kt (w + ⇑(continuousValue p x))).IsFredholm)
+    (hDc : IsClosed ((ω.floerSobolevOperator p J Ks Kt (w + ⇑(continuousValue p x))).range :
+      Set (Lp V p stripMeasure)))
+    (hDf : (ω.floerSobolevOperator p J Ks Kt (w + ⇑(continuousValue p x))).range.CoFG)
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOΩ : O ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
     {W : Set ((ℝ × ℝ) × V)} (hW : ∀ z ∈ O, W ∈ 𝓝 (z, w z + continuousValue p x z))
     {d : (ℝ × ℝ → V → ℝ) → Lp V p stripMeasure}
@@ -314,8 +319,7 @@ theorem exists_finset_range_fderiv_floerSection_sup_span_eq_top [UniformConvexSp
     inter_mem (hW z hz) (prod_mem_nhds (hO.mem_nhds hz) univ_mem)
   obtain ⟨t, ht, htop⟩ :=
     exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top
-      (ENNReal.one_lt_two.trans hp) hpt hJu hJJ hKsu hKtu hu hM hFred.isClosed_range
-      hFred.finite_coker hO hOne hOΩ hW'
+      (ENNReal.one_lt_two.trans hp) hpt hJu hJJ hKsu hKtu hu hM hDc hDf hO hOne hOΩ hW'
   choose δK hδK using fun g : t ↦ (mem_hamiltonianVariations (ω := ω)).1 (ht g.property)
   -- The direction of the variation `δK g` at `x` is `g`.
   have hdir (g : t) : ω.floerSection (continuousValue p) J (fun z y ↦ Ks z y + δK g z y) Kt w x -
@@ -344,8 +348,9 @@ map `u = w + ξ` satisfies the hypotheses of
 vector fields are differentiable along `u`, `∂t u = ∂t w + ξ_t` almost everywhere and is
 essentially bounded, over the open strip `ℝ × (0, 1)` the map `u` and `J` are `C²` along `u` with
 `J² = -1` and `K_s`, `K_t` are `C³` along `u`, and the linearized Floer operator `D_u` on `W^{1,p}`
-is Fredholm. Let `W` be a neighbourhood of the graphs of all these maps `u` over a nonempty open
-subset `O` of the open strip.
+has closed range of finite codimension, as it does when `D_u` is Fredholm. Let `W` be a
+neighbourhood of the graphs of all these maps `u` over a nonempty open subset `O` of the open
+strip.
 
 Then there are finitely many smooth variations `δKᵢ` of `K_s`, of compact support in `W`, with
 classes `dᵢ` of the changes `F(J, K_s + δKᵢ, K_t)(w) - F(J, K_s, K_t)(w)` of the Floer operator,
@@ -380,8 +385,10 @@ theorem exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_pertur
     (hKtu : ∀ x ∈ Z, ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1,
       ContDiffAt ℝ 3 (uncurry Kt) (z, w z + continuousValue p x z))
     (hu : ∀ x ∈ Z, ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 (w + ⇑(continuousValue p x)) z)
-    (hFred : ∀ x ∈ Z,
-      (ω.floerSobolevOperator p J Ks Kt (w + ⇑(continuousValue p x))).IsFredholm)
+    (hDc : ∀ x ∈ Z,
+      IsClosed ((ω.floerSobolevOperator p J Ks Kt (w + ⇑(continuousValue p x))).range :
+        Set (Lp V p stripMeasure)))
+    (hDf : ∀ x ∈ Z, (ω.floerSobolevOperator p J Ks Kt (w + ⇑(continuousValue p x))).range.CoFG)
     {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hOne : O.Nonempty) (hOΩ : O ⊆ univ ×ˢ Ioo (0 : ℝ) 1)
     {W : Set ((ℝ × ℝ) × V)} (hW : ∀ x ∈ Z, ∀ z ∈ O, W ∈ 𝓝 (z, w z + continuousValue p x z)) :
     ∃ (n : ℕ) (δK : Fin n → ℝ × ℝ → V → ℝ) (d : Fin n → Lp V p stripMeasure),
@@ -441,8 +448,8 @@ theorem exists_hamiltonianVariations_eventually_nhdsSet_surjective_fderiv_pertur
       obtain ⟨B', hB'⟩ := hxB x hxZ
       exact exists_finset_range_fderiv_floerSection_sup_span_eq_top hp hpt hJc hGc hJ'c hG'c hw
         hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs x (hXs x hxZ) (hXt x hxZ) (hx x hxZ) hB'
-        (hJu x hxZ) (hJJ x hxZ) (hKsu x hxZ) (hKtu x hxZ) (hu x hxZ) (hFred x hxZ) hO hOne hOΩ
-        (hW x hxZ) fun δK hδK ↦ hd δK (hδK.of_le (WithTop.coe_le_coe.2 le_top))
+        (hJu x hxZ) (hJJ x hxZ) (hKsu x hxZ) (hKtu x hxZ) (hu x hxZ) (hDc x hxZ) (hDf x hxZ)
+        hO hOne hOΩ (hW x hxZ) fun δK hδK ↦ hd δK (hδK.of_le (WithTop.coe_le_coe.2 le_top))
   refine ⟨n, δK, fun i ↦ d (δK i), fun i ↦ ⟨(hδK𝒱 i).1, (hδK𝒱 i).2.1,
     (hδK𝒱 i).2.2.trans inter_subset_left, ?_⟩, hev⟩
   exact hd _ (h𝒱₂ _ (hδK𝒱 i)) (hδK𝒱 i).2.1
