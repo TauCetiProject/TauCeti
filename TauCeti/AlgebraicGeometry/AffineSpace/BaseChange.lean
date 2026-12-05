@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
 /-!
 # Polynomial coordinates on base changes of affine space
@@ -26,6 +27,10 @@ open CategoryTheory Limits MvPolynomial
 namespace AlgebraicGeometry.AffineSpace
 
 variable (n : Type u) {S T : Scheme.{u}}
+
+/-- A universally closed map of bases induces a universally closed map of affine spaces. -/
+instance (g : T ⟶ S) [UniversallyClosed g] : UniversallyClosed (map n g) :=
+  MorphismProperty.of_isPullback (isPullback_map g).flip inferInstance
 
 /-- The polynomial coordinate map of `T ×_S 𝔸(n; S)` over `T`. -/
 def toΓBaseChange (g : T ⟶ S) :
