@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
-public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Hom
