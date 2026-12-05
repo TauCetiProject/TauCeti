@@ -252,7 +252,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 
 /-- **The derivatives of a Schwartz function are in `Lᵖ`.** Every classical derivative of a
 Schwartz function lies in `Lᵖ(μ)` for every `p` and every measure `μ` of temperate growth. -/
-theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
+theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (hp : p ≠ 0)
+    (μ : Measure E := by volume_tac)
     [hμ : μ.HasTemperateGrowth] :
     MemLp (iteratedFDeriv ℝ i u) p μ := by
   -- As for `SchwartzMap.eLpNorm_le_seminorm`, write `Dⁱ u = (1 + ‖x‖) ^ (-k) • (1 + ‖x‖) ^ k Dⁱ u`
@@ -263,7 +264,7 @@ theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (μ : M
     (u.smooth ⊤).continuous_iteratedFDeriv (by exact_mod_cast le_top)
   have hf' : AEStronglyMeasurable (fun x : E ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) μ :=
     ((continuous_const.add continuous_norm).pow k).smul hc |>.aestronglyMeasurable
-  refine memLp_iff.2 ?_
+  refine (memLp_iff_eLpNorm_of_ne_zero hp).2 ?_
   calc eLpNorm (iteratedFDeriv ℝ i u) p μ
       = eLpNorm ((fun x : E ↦ (1 + ‖x‖) ^ (-k : ℝ)) •
           fun x ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) p μ := by
@@ -291,9 +292,10 @@ theorem lpNorm_iteratedFDeriv_restrict_le_sum {F' : Type*} [NormedAddCommGroup F
       ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p μ := by
   have hcoe (j : ι) : ⇑(postcompCLM (L j) (G j)) = L j ∘ G j :=
     funext fun y ↦ postcompCLM_apply _ _ y
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hmem (j : ι) : MemLp (iteratedFDeriv ℝ a (L j ∘ G j)) p μ := by
     rw [← hcoe]
-    exact memLp_iteratedFDeriv _ a p μ
+    exact memLp_iteratedFDeriv _ a p hp0 μ
   have hD : iteratedFDeriv ℝ a (fun y ↦ ∑ j, (L j ∘ G j) y) = ∑ j, iteratedFDeriv ℝ a (L j ∘ G j) :=
     iteratedFDeriv_sum fun j _ ↦
       ((L j).contDiff.comp ((G j).smooth ⊤)).of_le (by exact_mod_cast le_top)
@@ -310,7 +312,7 @@ theorem lpNorm_iteratedFDeriv_restrict_le_sum {F' : Type*} [NormedAddCommGroup F
         lpNorm_sum_le (fun j _ ↦ hmem j) Fact.out
     _ ≤ ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p μ :=
         Finset.sum_le_sum fun j _ ↦ lpNorm_le_mul_lpNorm_of_ae_le_mul (hmem j).aestronglyMeasurable
-          (memLp_iteratedFDeriv (G j) a p μ) (ae_of_all _ fun y ↦
+          (memLp_iteratedFDeriv (G j) a p hp0 μ) (ae_of_all _ fun y ↦
             (L j).norm_iteratedFDeriv_comp_left ((G j).smooth ⊤).contDiffAt
               (by exact_mod_cast le_top))
 

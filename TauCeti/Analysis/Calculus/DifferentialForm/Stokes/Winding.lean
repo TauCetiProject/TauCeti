@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Contour.Winding.Number.Degree
 import TauCeti.Topology.Circle.Normalize
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
 # Cutoff integrals of phase forms around an annulus
