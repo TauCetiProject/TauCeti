@@ -90,13 +90,9 @@ private theorem surjOn_sampleImage_injective {ι κ : Type*} [Fintype ι] :
       (Set.powersetCard κ (Fintype.card ι)) := by
   intro t ht
   classical
-  have hc : Fintype.card ι = Fintype.card t := by
-    rw [Fintype.card_coe, Set.powersetCard.mem_iff.mp ht]
-  let e : ι ≃ t := Fintype.equivOfCardEq hc
-  refine ⟨fun i ↦ (e i : κ), Subtype.val_injective.comp e.injective, ?_⟩
-  ext k
-  rw [mem_sampleImage]
-  exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hk ↦ ⟨e.symm ⟨k, hk⟩, by simp⟩⟩
+  obtain ⟨e, he⟩ :=
+    Function.Embedding.exists_of_card_eq_finset (Set.powersetCard.mem_iff.mp ht).symm
+  exact ⟨e, e.injective, by rw [sampleImage_eq_image, ← map_eq_image, he]⟩
 
 /-- Forgetting the order of samples from the identity population gives the simple random
 sampling design. With too many draws from a finite population, or positive draws from an
@@ -186,43 +182,6 @@ private theorem normalized_card_filter_mem_mem
   simpa only [apply_ite, ENNReal.toReal_div, ENNReal.toReal_natCast] using
     congrArg ENNReal.toReal hprob
 
-open Classical in
-private theorem sum_mul_sums_over_subset {s t : Finset α} (ht : t ⊆ s) (w z : α → ℝ) :
-    (∑ i ∈ t, w i) * (∑ j ∈ t, z j) =
-      ∑ i ∈ s, ∑ j ∈ s, if i ∈ t ∧ j ∈ t then w i * z j else 0 := by
-  have he : s.filter (· ∈ t) = t := by
-    rw [filter_mem_eq_inter, inter_eq_right.mpr ht]
-  rw [← he, sum_filter, sum_filter, sum_mul_sum]
-  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
-  by_cases hi : i ∈ t <;> by_cases hj : j ∈ t <;> simp [hi, hj, he]
-
-open Classical in
-private theorem sum_mul_sum_with_diagonal (s : Finset α) (w z : α → ℝ) (p q : ℝ) :
-    (∑ i ∈ s, ∑ j ∈ s, w i * z j * (if i = j then p else q)) =
-      q * (∑ i ∈ s, w i) * (∑ i ∈ s, z i) + (p - q) * ∑ i ∈ s, w i * z i := by
-  have he (i j : α) : w i * z j * (if i = j then p else q) =
-      q * (w i * z j) + (if i = j then (p - q) * (w i * z i) else 0) := by
-    by_cases h : i = j
-    · subst j
-      simp only [ite_true]
-      ring
-    · simp [h, mul_comm q]
-  simp_rw [he, sum_add_distrib, Finset.sum_ite_eq, ← mul_sum]
-  have hdiag : (∑ i ∈ s, if i ∈ s then (p - q) * (w i * z i) else 0) =
-      (p - q) * ∑ i ∈ s, w i * z i := by
-    rw [mul_sum]
-    exact sum_congr rfl fun i hi ↦ ite_eq_left hi
-  rw [← sum_mul, hdiag]
-  ring
-
-private theorem expect_sub_expect_eq_sum_centered_div
-    {s t : Finset α} (w : α → ℝ) {n : ℕ} (ht : t.card = n) (h0 : 0 < n) :
-    (𝔼 i ∈ t, w i) - (𝔼 i ∈ s, w i) =
-      (∑ i ∈ t, (w i - 𝔼 j ∈ s, w j)) / (n : ℝ) := by
-  have hnr : (n : ℝ) ≠ 0 := by exact_mod_cast h0.ne'
-  rw [Finset.expect_eq_sum_div_card t, sum_sub_distrib, sum_const, nsmul_eq_mul,
-    ht, sub_div, mul_comm (n : ℝ), mul_div_cancel_right₀ _ hnr]
-
 private theorem finite_population_correction {n N : ℕ} (hn : n ≤ N)
     (h1 : n = 1 → N ≠ 1) :
     ((n : ℝ) / N - (n.choose 2 : ℝ) / N.choose 2) / ((n : ℝ) * n) =
@@ -298,25 +257,32 @@ private theorem integral_mul_sums_uniformOn_powersetCard
     (∫ t, ((∑ i ∈ t, w i) * (∑ j ∈ t, z j)) ∂uniformOn (s.powersetCard n : Set (Finset α))) =
       q * (∑ i ∈ s, w i) * (∑ j ∈ s, z j) + (p - q) * ∑ i ∈ s, w i * z i := by
   classical
-  dsimp only
-  rw [Finset.integral_uniformOn_finset, card_powersetCard, smul_eq_mul,
-    ← sum_mul_sum_with_diagonal]
-  have he :
-      (∑ t ∈ s.powersetCard n, (∑ i ∈ t, w i) * (∑ j ∈ t, z j)) =
-        ∑ i ∈ s, ∑ j ∈ s, ∑ t ∈ s.powersetCard n, if i ∈ t ∧ j ∈ t then w i * z j else 0 := by
-    calc
-      _ = ∑ t ∈ s.powersetCard n, ∑ i ∈ s, ∑ j ∈ s,
-          if i ∈ t ∧ j ∈ t then w i * z j else 0 :=
-        sum_congr rfl fun t ht ↦ sum_mul_sums_over_subset (mem_powersetCard.mp ht).1 w z
-      _ = _ := by
-        rw [sum_comm]
-        exact sum_congr rfl fun i _ ↦ sum_comm
-  rw [he, mul_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [mul_sum]
-  refine sum_congr rfl fun j hj ↦ ?_
-  rw [← sum_filter, sum_const, nsmul_eq_mul, ← normalized_card_filter_mem_mem hi hj hn]
-  ring
+  let : DecidableEq α := Classical.decEq α
+  intro p q
+  rw [Finset.integral_uniformOn_finset, card_powersetCard, smul_eq_mul]
+  calc
+    _ = (s.card.choose n : ℝ)⁻¹ * ∑ ij ∈ s ×ˢ s, ∑ t ∈ s.powersetCard n,
+          if ij.1 ∈ t ∧ ij.2 ∈ t then w ij.1 * z ij.2 else 0 := by
+      congr 1
+      rw [sum_comm]
+      refine sum_congr rfl fun t ht ↦ ?_
+      have hfilter : s.filter (· ∈ t) = t :=
+        (filter_mem_eq_inter ..).trans (inter_eq_right.mpr (mem_powersetCard.mp ht).1)
+      rw [← sum_filter, filter_product, hfilter, sum_product, sum_mul_sum]
+    _ = ∑ ij ∈ s ×ˢ s, w ij.1 * z ij.2 * (if ij.1 = ij.2 then p else q) := by
+      rw [mul_sum]
+      refine sum_congr rfl fun ij hij ↦ ?_
+      obtain ⟨hi, hj⟩ := mem_product.mp hij
+      rw [← sum_filter, sum_const, nsmul_eq_mul, ← normalized_card_filter_mem_mem hi hj hn]
+      ring
+    _ = _ := by
+      have hweight (ij : α × α) : w ij.1 * z ij.2 * (if ij.1 = ij.2 then p else q) =
+          q * (w ij.1 * z ij.2) + (if ij.1 = ij.2 then (p - q) * (w ij.1 * z ij.2) else 0) := by
+        split_ifs <;> ring
+      simp_rw [hweight, sum_add_distrib]
+      rw [← sum_filter, ← diag_eq_filter (s := s), sum_diag]
+      simp_rw [← mul_sum, sum_product, ← sum_mul_sum]
+      ring
 
 /-- The covariance of two sample means has the finite-population correction. Natural
 subtraction and total division give zero covariance for empty, full, and oversized samples. -/
@@ -343,8 +309,11 @@ theorem covariance_expect_uniformOn_powersetCard (s : Finset α) (w z : α → �
       rw [hμ]
       refine integral_uniformOn_powersetCard_eq_div s n fun t ht ↦ ?_
       have hcard := (mem_powersetCard.mp ht).2
-      rw [expect_sub_expect_eq_sum_centered_div w hcard h0,
-        expect_sub_expect_eq_sum_centered_div z hcard h0, div_mul_div_comm]
+      have hne : t.Nonempty := card_pos.mp (hcard.symm ▸ h0)
+      calc
+        _ = (𝔼 i ∈ t, w' i) * (𝔼 i ∈ t, z' i) := by
+          simp only [w', z', expect_sub_distrib, expect_const hne]
+        _ = _ := by simp only [Finset.expect_eq_sum_div_card, hcard, div_mul_div_comm]
     rw [he, hμ, integral_mul_sums_uniformOn_powersetCard s w' z' hlt.le]
     have hx : ∑ i ∈ s, w' i = 0 := by
       simp only [w', sum_sub_distrib, sum_const, card_smul_expect, sub_self]
