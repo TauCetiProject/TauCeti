@@ -48,7 +48,8 @@ nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts the tuple into c
 blocks, and the ordered product of the ordered products of the blocks is the ordered product of the
 tuple (`List.prod_ofFn_prod_ofFn_blocks`). Multiplying its last
 entry on the right by `e` multiplies the ordered product on the right by `e`. A tuple whose middle
-entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`.
+entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, the powers `z ^ mᵢ` of an
+element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`.
 
 ## Main results
 
@@ -78,6 +79,7 @@ entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_update_last_mul`: multiplying the last entry of a tuple on the right by `e`
   multiplies its ordered product on the right by `e`.
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
+* `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -325,6 +327,18 @@ theorem prod_ofFn_eq_mul_pow_mul {n : ℕ} {g : Fin (n + 2) → M} {c : M}
   rw [ofFn_succ, ofFn_succ', prod_cons, prod_concat]
   simp only [Fin.succ_castSucc, hmid, ofFn_const, prod_replicate, Fin.succ_last]
   rw [mul_assoc]
+
+/-- **Collecting powers of a commuting element.** If `z` commutes with every `xᵢ`, the ordered
+product of the `z ^ mᵢ * xᵢ` is `z ^ (m₀ + ⋯ + mₙ₋₁)` times the ordered product of the `xᵢ`. -/
+theorem prod_ofFn_zpow_mul {G : Type*} [Group G] {n : ℕ} {z : G} {x : Fin n → G}
+    (hx : ∀ i, Commute (x i) z) (m : Fin n → ℤ) :
+    (ofFn fun i ↦ z ^ m i * x i).prod = z ^ (∑ i, m i) * (ofFn x).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [ofFn_succ, prod_cons, ih (fun i ↦ hx i.succ), Fin.sum_univ_succ, zpow_add,
+      mul_assoc]
+    rw [← mul_assoc (x 0), ((hx 0).zpow_right _).eq, mul_assoc]
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Polynomial.Inductions
 
@@ -15,7 +16,8 @@ import Mathlib.Algebra.Polynomial.Inductions
 
 Since `ε² = 0`, evaluating a polynomial `p` at the dual-number unit `ε` keeps only its first two
 coefficients: the classical part of `p(ε)` is the constant coefficient of `p` and its
-infinitesimal part is the linear coefficient.
+infinitesimal part is the linear coefficient. More generally, over a commutative algebra `A`,
+evaluating at `a + ε` gives `p(a) + ε p′(a)`.
 
 Evaluation at `ε` kills `X²`, and over a commutative ring it identifies the quotient `R[X] ⧸ (X²)`
 with the dual numbers, the class of `X` going to `ε`. Rings presented as such quotients, such as
@@ -65,6 +67,26 @@ theorem fst_aeval_eps (p : R[X]) :
 theorem snd_aeval_eps (p : R[X]) :
     (aeval (eps : DualNumber B) p).snd = algebraMap R B (p.coeff 1) := by
   simp [aeval_eps, Algebra.algebraMap_eq_smul_one]
+
+/-- A polynomial evaluated at `a + ε` is `p(a) + ε p′(a)`. -/
+theorem aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
+    aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p =
+      TrivSqZeroExt.inl (aeval a p) + TrivSqZeroExt.inr (aeval a (derivative p)) := by
+  rw [aeval_add_of_sq_eq_zero p _ _ eps_pow_two, ← TrivSqZeroExt.inlAlgHom_apply R A A,
+    aeval_algHom_apply, aeval_algHom_apply]
+  simp [TrivSqZeroExt.inl_mul_eq_smul, inr_eq_smul_eps]
+
+/-- The classical part of a polynomial evaluated at `a + ε` is `p(a)`. -/
+@[simp]
+theorem fst_aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
+    (aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p).fst = aeval a p := by
+  simp [aeval_inl_add_eps]
+
+/-- The infinitesimal part of a polynomial evaluated at `a + ε` is `p′(a)`. -/
+@[simp]
+theorem snd_aeval_inl_add_eps {A : Type*} [CommRing A] [Algebra R A] (a : A) (p : R[X]) :
+    (aeval (TrivSqZeroExt.inl a + eps : DualNumber A) p).snd = aeval a (derivative p) := by
+  simp [aeval_inl_add_eps]
 
 end Eval
 
