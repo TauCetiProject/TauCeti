@@ -35,6 +35,9 @@ public section
 
 open Additive TensorProduct
 
+-- Use the tensor product's module structure consistently in the relations and quotient maps.
+attribute [local instance high] TensorProduct.instModule
+
 namespace TauCeti
 
 variable (A : Type*) [CommRing A]
@@ -91,9 +94,7 @@ theorem range_id_add_comm_le :
     LinearMap.range (LinearMap.id +
       (TensorProduct.comm ℤ (Additive Aˣ) (Additive Aˣ)).toLinearMap) ≤
         negUnitTensorRelations A := by
-  -- The range uses TensorProduct.instModule, but the relations use AddCommGroup.toIntModule;
-  -- erw identifies these integer module structures, whereas rw cannot match them.
-  erw [antisymSquare.range_id_add_comm ℤ (Additive Aˣ)]
+  rw [antisymSquare.range_id_add_comm ℤ (Additive Aˣ)]
   exact Submodule.span_le.2 (by
     rintro _ ⟨⟨a, b⟩, rfl⟩
     exact tmul_add_tmul_swap_mem a b)
@@ -118,9 +119,7 @@ theorem fromAntisym_surjective : Function.Surjective (fromAntisym A) :=
 theorem ker_fromAntisym :
     LinearMap.ker (fromAntisym A) = Submodule.span ℤ
       (Set.range fun u : Aˣ => antisymSquare.mk ℤ _ (ofMul u) (ofMul (-u))) := by
-  -- As in range_id_add_comm_le, TensorProduct.instModule and AddCommGroup.toIntModule
-  -- differ at rw transparency, so erw is needed for the quotient kernel formula.
-  erw [fromAntisym, Submodule.ker_mapQ, Submodule.comap_id,
+  rw [fromAntisym, Submodule.ker_mapQ, Submodule.comap_id,
     negUnitTensorRelations, Submodule.map_span]
   congr 1
   ext z
@@ -173,9 +172,7 @@ def map (f : A →+* B) : negUnitTensor A →ₗ[ℤ] negUnitTensor B :=
   lift ((mk B).comp (TensorProduct.map
     (Units.map (f : A →* B)).toAdditive.toIntLinearMap
     (Units.map (f : A →* B)).toAdditive.toIntLinearMap)) (fun u => by
-      -- TensorProduct.map uses TensorProduct.instModule, while mk uses
-      -- AddCommGroup.toIntModule; simp and rw cannot identify these at their transparency.
-      erw [LinearMap.comp_apply, TensorProduct.map_tmul]
+      rw [LinearMap.comp_apply, TensorProduct.map_tmul]
       simpa only [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive,
         Function.comp_apply, toMul_ofMul, Units.map_neg]
         using mk_tmul_neg (Units.map (f : A →* B) u))
@@ -186,9 +183,8 @@ theorem map_mk (f : A →+* B) (a b : Additive Aˣ) :
     map f (mk A (a ⊗ₜ[ℤ] b)) = mk B
       ((Units.map (f : A →* B)).toAdditive a ⊗ₜ[ℤ]
         (Units.map (f : A →* B)).toAdditive b) := by
-  rw [map, lift_mk]
-  -- As in map, erw reconciles TensorProduct.instModule with AddCommGroup.toIntModule.
-  erw [LinearMap.comp_apply, TensorProduct.map_tmul]
+  simp only [map, lift_mk, LinearMap.comp_apply, TensorProduct.map_tmul,
+    AddMonoidHom.coe_toIntLinearMap]
 
 /-- The identity ring homomorphism induces the identity. -/
 @[simp]
@@ -267,9 +263,7 @@ example : mk (ZMod 3) (ofMul (-1 : (ZMod 3)ˣ) ⊗ₜ[ℤ] ofMul (-1 : (ZMod 3)�
     exact (by decide : ∀ u : (ZMod 3)ˣ, χ (ofMul u) * χ (ofMul (-u)) = 0) u
   intro h
   have hd := congrArg (lift f hf) h
-  -- The lift uses AddCommGroup.toIntModule on ZMod 2, but TensorProduct.lift uses its
-  -- ring-induced integer module; erw matches these where rw and simp cannot.
-  erw [lift_mk, TensorProduct.lift.tmul] at hd
+  rw [lift_mk, TensorProduct.lift.tmul] at hd
   norm_num [LinearMap.compl₁₂_apply, LinearMap.mul_apply', χ] at hd
   exact (by decide : (-1 : (ZMod 3)ˣ) ≠ 1) hd
 
