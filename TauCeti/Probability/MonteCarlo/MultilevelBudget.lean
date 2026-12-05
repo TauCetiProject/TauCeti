@@ -25,6 +25,8 @@ proves the deterministic form of that theorem, with level ratio `2`.
 
 ## Main results
 
+* `TauCeti.multilevel_cost_ge_and_optimal`: the least cost under a variance budget for positive
+  real sample sizes, by finite-sum Cauchy–Schwarz.
 * `TauCeti.exists_multilevel_sampleSizes`: for `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` at the
   levels `l ≤ L`, some sample sizes `N l ≥ 1` give variance at most `ε² / 4` at cost at most
   `K ∑ 2^(γ l) + 4 ε⁻² (K ∑ 2^((γ - β) l / 2))²`.
@@ -130,6 +132,64 @@ private theorem natCeil_add_one_le_mul_neg_log {α K ε : ℝ} (hα : 0 < α) (h
     gcongr
     nlinarith
   linarith [add_mul ((log (2 * K) + 1) / (α * log 2)) 2 (-log ε)]
+
+/-- For a nonempty finite set `s` of levels with positive variances `V` and costs `C`, every
+positive real allocation with variance at most `ε ^ 2` for `ε ≠ 0` costs at least
+`(ε ^ 2)⁻¹ * (∑ l ∈ s, √(V l * C l)) ^ 2`. The allocation proportional to `√(V l / C l)`
+has variance exactly `ε ^ 2` and attains that cost. See Giles (2015), §1.3, (1.1). -/
+theorem multilevel_cost_ge_and_optimal {ι : Type*} (V C : ι → ℝ) {s : Finset ι}
+    (hs : s.Nonempty) (hV : ∀ l ∈ s, 0 < V l) (hC : ∀ l ∈ s, 0 < C l) {ε : ℝ}
+    (hε : ε ≠ 0) :
+    (∀ N : ι → ℝ, (∀ l ∈ s, 0 < N l) → (∑ l ∈ s, V l / N l) ≤ ε ^ 2 →
+      (ε ^ 2)⁻¹ * (∑ l ∈ s, √(V l * C l)) ^ 2 ≤ ∑ l ∈ s, N l * C l) ∧
+    ∃ N : ι → ℝ, (∀ l ∈ s, N l = (ε ^ 2)⁻¹ * √(V l / C l) * ∑ k ∈ s, √(V k * C k)) ∧
+      (∀ l ∈ s, 0 < N l) ∧ (∑ l ∈ s, V l / N l) = ε ^ 2 ∧
+      (∑ l ∈ s, N l * C l) = (ε ^ 2)⁻¹ * (∑ l ∈ s, √(V l * C l)) ^ 2 := by
+  set S := ∑ l ∈ s, √(V l * C l) with hSdef
+  have he : 0 < ε ^ 2 := sq_pos_of_ne_zero hε
+  refine ⟨?_, ?_⟩
+  · intro N hN hbudget
+    have hcost (l) (hl : l ∈ s) : 0 ≤ N l * C l := (mul_pos (hN l hl) (hC l hl)).le
+    rw [inv_mul_eq_div, div_le_iff₀ he]
+    calc
+      S ^ 2 ≤ (∑ l ∈ s, N l * C l) * ∑ l ∈ s, V l / N l := by
+        refine sum_sq_le_sum_mul_sum_of_sq_le_mul s hcost
+          (fun l hl => (div_pos (hV l hl) (hN l hl)).le) ?_
+        intro l hl
+        rw [sq_sqrt (mul_pos (hV l hl) (hC l hl)).le]
+        apply le_of_eq
+        field_simp [(hN l hl).ne']
+      _ ≤ (∑ l ∈ s, N l * C l) * ε ^ 2 :=
+        mul_le_mul_of_nonneg_left hbudget (sum_nonneg hcost)
+  · have hS : 0 < S := sum_pos (fun l hl => sqrt_pos.2 (mul_pos (hV l hl) (hC l hl))) hs
+    let N (l : ι) := (ε ^ 2)⁻¹ * √(V l / C l) * S
+    have hN (l) (hl : l ∈ s) : 0 < N l :=
+      mul_pos (mul_pos (inv_pos.2 he) (sqrt_pos.2 (div_pos (hV l hl) (hC l hl)))) hS
+    refine ⟨N, fun _ _ => rfl, hN, ?_, ?_⟩
+    · calc
+        ∑ l ∈ s, V l / N l = ∑ l ∈ s, (ε ^ 2 / S) * √(V l * C l) := by
+          refine sum_congr rfl fun l hl => (div_eq_iff (hN l hl).ne').2 ?_
+          have hprod : √(V l / C l) * √(V l * C l) = V l := by
+            rw [sqrt_div (hV l hl).le, sqrt_mul (hV l hl).le]
+            calc
+              _ = (√(V l) * √(V l)) * (√(C l) / √(C l)) := by ring
+              _ = V l := by rw [div_self (sqrt_pos.2 (hC l hl)).ne', mul_one,
+                mul_self_sqrt (hV l hl).le]
+          calc
+            V l = (ε ^ 2 / S * S * (ε ^ 2)⁻¹) * (√(V l / C l) * √(V l * C l)) := by
+              rw [div_mul_cancel₀ _ hS.ne', mul_inv_cancel₀ he.ne', one_mul, hprod]
+            _ = (ε ^ 2 / S * √(V l * C l)) * N l := by dsimp [N]; ring
+        _ = ε ^ 2 := by rw [← mul_sum, ← hSdef, div_mul_cancel₀ _ hS.ne']
+    · calc
+        ∑ l ∈ s, N l * C l = ∑ l ∈ s, ((ε ^ 2)⁻¹ * S) * √(V l * C l) := by
+          refine sum_congr rfl fun l hl => ?_
+          have hscale : √(V l / C l) * C l = √(V l * C l) := by
+            rw [sqrt_div (hV l hl).le, sqrt_mul (hV l hl).le, div_mul_eq_mul_div,
+              mul_div_assoc, div_sqrt]
+          calc
+            N l * C l = ((ε ^ 2)⁻¹ * S) * (√(V l / C l) * C l) := by dsimp [N]; ring
+            _ = _ := by rw [hscale]
+        _ = (ε ^ 2)⁻¹ * S ^ 2 := by rw [← mul_sum, ← hSdef]; ring
 
 /-- **Multilevel sample sizes.** Let `ε > 0`, let `L` be a finest level, and let the level
 variances and costs satisfy `V l ≤ K 2^(-β l)` and `C l ≤ K 2^(γ l)` for `l ≤ L`, with a constant
