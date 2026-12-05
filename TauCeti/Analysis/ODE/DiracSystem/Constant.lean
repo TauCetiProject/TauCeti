@@ -53,8 +53,9 @@ theorem diracFundamentalMatrix_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
 theorem diracFundamentalMatrix_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖ : ℂ) ^ 2) (t : ℝ) :
     diracFundamentalMatrix (fun _ ↦ c) t z = 1 + (t : ℂ) • diracCoeff (fun _ ↦ c) z 0 := by
   apply EquivLike.injective (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))
-  rw [toEuclideanCLM_diracFundamentalMatrix_const, propagator_const_eq_one_add_of_sq_eq_zero
-    (by rw [← map_mul, diracCoeff_mul_self, hz, sub_self, zero_smul, map_zero]), sub_zero]
+  rw [toEuclideanCLM_diracFundamentalMatrix_const,
+    propagator_const_eq_one_add_of_mul_self_eq_zero
+      (by rw [← map_mul, diracCoeff_mul_self, hz, sub_self, zero_smul, map_zero]), sub_zero]
   simp only [map_add, map_smul, map_one, RCLike.ofReal_eq_complex_ofReal]
 
 /-- **A constant potential at `z = 0`.** For a constant `c`,

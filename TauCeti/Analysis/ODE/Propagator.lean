@@ -68,7 +68,8 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
   scalar, `N_P(t, s) = f(t - s) + g(t - s) A` whenever `f' = μ g`, `g' = f`, `f 0 = 1`, `g 0 = 0`.
   Hence `TauCeti.propagator_const_eq_cosh_add_sinh`: for `A² = a²` with `a ≠ 0` real,
   `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A`; and
-  `TauCeti.propagator_const_eq_one_add_of_sq_eq_zero`: for `A² = 0`, `N_P(t, s) = 1 + (t - s) A`.
+  `TauCeti.propagator_const_eq_one_add_of_mul_self_eq_zero`: for `A² = 0`,
+  `N_P(t, s) = 1 + (t - s) A`.
 * `TauCeti.propagator_mul_mul`: for mutually inverse operators `C` and `C'`, the propagator of
   the conjugated coefficient `u ↦ C * P u * C'` is `C * N_P(t, s) * C'`.
 
@@ -410,7 +411,8 @@ theorem propagator_const_eq_cosh_add_sinh {A : E →L[𝕜] E} {a : ℝ} (ha : a
 
 /-- **Nilpotent constant coefficients.** If `A² = 0`, then `N_P(t, s) = 1 + (t - s) A` for the
 constant coefficient `A`. -/
-theorem propagator_const_eq_one_add_of_sq_eq_zero {A : E →L[𝕜] E} (hA : A * A = 0) (t s : ℝ) :
+theorem propagator_const_eq_one_add_of_mul_self_eq_zero {A : E →L[𝕜] E} (hA : A * A = 0)
+    (t s : ℝ) :
     propagator (fun _ ↦ A) t s = 1 + ((t - s : ℝ) : 𝕜) • A := by
   rw [propagator_const_eq_smul_one_add_smul (μ := 0) (f := fun _ ↦ 1) (g := fun u ↦ (u : 𝕜))
     (by rw [hA, zero_smul]) (fun u ↦ by simpa using hasDerivAt_const u (1 : 𝕜))

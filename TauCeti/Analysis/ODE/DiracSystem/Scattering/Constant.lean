@@ -23,6 +23,12 @@ of basis and the gauge of the scattering matrix gives the scattering matrix
 * `b(t, z) = e^{itz} c sinh(tκ) / κ`,
 * `ρ(t, z) = c sinh(tκ) / (κ cosh(tκ) - iz sinh(tκ))`.
 
+For `z² = |c|²` the fundamental matrix is `1 + t K`
+(`TauCeti.diracFundamentalMatrix_const_of_sq_eq`), and the same computation gives
+`a(t, z) = e^{itz} (1 - izt)`, `b(t, z) = e^{itz} t c` and `ρ(t, z) = c t / (1 - izt)`
+(`TauCeti.diracScatteringMatrix_const_of_sq_eq`, `TauCeti.diracScatteringA_const_of_sq_eq`,
+`TauCeti.diracScatteringB_const_of_sq_eq`, `TauCeti.diracScatteringRho_const_of_sq_eq`).
+
 At `z = 0` and `κ = |c|` the scattering matrix is
 `cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`
 (`TauCeti.diracScatteringMatrix_const_zero`), so `a(t, 0) = cosh(t|c|)` and
@@ -36,20 +42,16 @@ open Complex Matrix MeasureTheory Set ComplexConjugate
 
 namespace TauCeti
 
-/-- **The scattering matrix of a constant potential.** If `κ ≠ 0` and `κ² = |c|² - z²`, then with
-`C = cosh(tκ)` and `S = sinh(tκ) / κ`, `G(t, z)` is
+/-- The scattering matrix of a constant potential whose fundamental matrix is `C + S K` for the
+constant Dirac coefficient `K` is
 `[[e^{-itz} (C + iz S), e^{-itz} S conj c], [e^{itz} S c, e^{itz} (C - iz S)]]`. -/
-theorem diracScatteringMatrix_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
-    (hκ2 : κ ^ 2 = (‖c‖ : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+private theorem diracScatteringMatrix_const_of_eq (c z C S : ℂ) (t : ℝ)
+    (hM : diracFundamentalMatrix (fun _ ↦ c) t z = C • 1 + S • diracCoeff (fun _ ↦ c) z 0) :
     diracScatteringMatrix (fun _ ↦ c) t z =
-      !![exp (-I * (t * z)) * (cosh (t * κ) + I * z * (sinh (t * κ) / κ)),
-          exp (-I * (t * z)) * (sinh (t * κ) / κ) * conj c;
-        exp (I * (t * z)) * (sinh (t * κ) / κ) * c,
-          exp (I * (t * z)) * (cosh (t * κ) - I * z * (sinh (t * κ) / κ))] := by
+      !![exp (-I * (t * z)) * (C + I * z * S), exp (-I * (t * z)) * S * conj c;
+        exp (I * (t * z)) * S * c, exp (I * (t * z)) * (C - I * z * S)] := by
   rw [diracScatteringMatrix_eq_mul_diracFundamentalMatrix_mul continuousOn_const.integrableOn_uIcc,
-    diracFundamentalMatrix_const c z hκ hκ2 t, diracCoeff_def]
-  generalize cosh (t * κ) = C
-  generalize sinh (t * κ) / κ = S
+    hM, diracCoeff_def]
   generalize exp (-I * (t * z)) = e₁
   generalize exp (I * (t * z)) = e₂
   have hc : (c.re : ℂ) + c.im * I = c := re_add_im c
@@ -64,6 +66,18 @@ theorem diracScatteringMatrix_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
   · linear_combination (e₁ * C - e₁ * S * c.re) / 2 * I_sq + e₁ * S * hcc
   · linear_combination (e₂ * C - e₂ * S * c.re) / 2 * I_sq + e₂ * S * hc
   · linear_combination (e₂ * S * c.re - e₂ * C) / 2 * I_sq
+
+/-- **The scattering matrix of a constant potential.** If `κ ≠ 0` and `κ² = |c|² - z²`, then with
+`C = cosh(tκ)` and `S = sinh(tκ) / κ`, `G(t, z)` is
+`[[e^{-itz} (C + iz S), e^{-itz} S conj c], [e^{itz} S c, e^{itz} (C - iz S)]]`. -/
+theorem diracScatteringMatrix_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (‖c‖ : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracScatteringMatrix (fun _ ↦ c) t z =
+      !![exp (-I * (t * z)) * (cosh (t * κ) + I * z * (sinh (t * κ) / κ)),
+          exp (-I * (t * z)) * (sinh (t * κ) / κ) * conj c;
+        exp (I * (t * z)) * (sinh (t * κ) / κ) * c,
+          exp (I * (t * z)) * (cosh (t * κ) - I * z * (sinh (t * κ) / κ))] :=
+  diracScatteringMatrix_const_of_eq c z _ _ t (diracFundamentalMatrix_const c z hκ hκ2 t)
 
 /-- **The transmission function of a constant potential**:
 `a(t, z) = e^{itz} (cosh(tκ) - iz sinh(tκ) / κ)` for `κ ≠ 0` with `κ² = |c|² - z²`. -/
@@ -91,6 +105,37 @@ theorem diracScatteringRho_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
   rw [diracScatteringRho_def, diracScatteringA_const c z hκ hκ2, diracScatteringB_const c z hκ hκ2,
     mul_assoc, mul_div_mul_left _ _ (exp_ne_zero _)]
   field_simp
+
+/-- **The scattering matrix of a constant potential at `z² = |c|²`.** Then `G(t, z)` is
+`[[e^{-itz} (1 + izt), e^{-itz} t conj c], [e^{itz} t c, e^{itz} (1 - izt)]]`. -/
+theorem diracScatteringMatrix_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖ : ℂ) ^ 2) (t : ℝ) :
+    diracScatteringMatrix (fun _ ↦ c) t z =
+      !![exp (-I * (t * z)) * (1 + I * z * t), exp (-I * (t * z)) * t * conj c;
+        exp (I * (t * z)) * t * c, exp (I * (t * z)) * (1 - I * z * t)] :=
+  diracScatteringMatrix_const_of_eq c z 1 t t (by
+    rw [diracFundamentalMatrix_const_of_sq_eq c z hz t, one_smul])
+
+/-- **The transmission function of a constant potential at `z² = |c|²`**:
+`a(t, z) = e^{itz} (1 - izt)`. -/
+theorem diracScatteringA_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖ : ℂ) ^ 2) (t : ℝ) :
+    diracScatteringA (fun _ ↦ c) t z = exp (I * (t * z)) * (1 - I * z * t) := by
+  rw [diracScatteringA_def, diracScatteringMatrix_const_of_sq_eq c z hz]
+  simp
+
+/-- **The reflection numerator of a constant potential at `z² = |c|²`**:
+`b(t, z) = e^{itz} t c`. -/
+theorem diracScatteringB_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖ : ℂ) ^ 2) (t : ℝ) :
+    diracScatteringB (fun _ ↦ c) t z = exp (I * (t * z)) * t * c := by
+  rw [diracScatteringB_def, diracScatteringMatrix_const_of_sq_eq c z hz]
+  simp
+
+/-- **The reflection coefficient of a constant potential at `z² = |c|²`**:
+`ρ(t, z) = c t / (1 - izt)`. -/
+theorem diracScatteringRho_const_of_sq_eq (c z : ℂ) (hz : z ^ 2 = (‖c‖ : ℂ) ^ 2) (t : ℝ) :
+    diracScatteringRho (fun _ ↦ c) t z = c * t / (1 - I * z * t) := by
+  rw [diracScatteringRho_def, diracScatteringA_const_of_sq_eq c z hz,
+    diracScatteringB_const_of_sq_eq c z hz, mul_assoc, mul_div_mul_left _ _ (exp_ne_zero _),
+    mul_comm (t : ℂ)]
 
 /-- **Constant potentials at `z = 0`.** For the constant potential `q = c`, the scattering matrix
 at `z = 0` is `G(t, 0) = cosh(t|c|) + (sinh(t|c|) / |c|) [[0, conj c], [c, 0]]`. -/
