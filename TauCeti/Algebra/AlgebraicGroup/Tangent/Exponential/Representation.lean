@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 public import TauCeti.LinearAlgebra.End.Exp
 
 /-!
