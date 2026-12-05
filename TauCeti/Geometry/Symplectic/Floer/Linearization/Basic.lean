@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.Constructions.SumProd
 
 /-!
@@ -21,8 +22,11 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 `floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
-(`floerZerothOrder_add_apply`, `floerZerothOrder_add_sum_mul`) and `Cⁿ` in `(z, y)` when `J`
-is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We
+(`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`) and `Cⁿ`
+in `(z, y)` when `J` is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹`
+(`contDiff_uncurry_floerZerothOrder`). Adding a jointly `C¹` variation `δK` to `K_s` keeps it
+continuous (`continuous_floerZerothOrder_add`), and a jointly `C²` one subtracts `dX_{δK}` from its
+target derivative (`hasFDerivAt_floerZerothOrder_add`). We
 differentiate it along jointly `C²` families of maps and Hamiltonians and differentiable
 families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
@@ -278,6 +282,50 @@ theorem floerZerothOrder_add_apply (ω : SymplecticForm V) (J : ℝ × ℝ → V
   simp only [floerZerothOrder_def, h]
   abel
 
+/-- **The zeroth-order term of a varied Hamiltonian, as a vector field.** Where `K_s(z)` and
+`δK(z)` are differentiable, the zeroth-order term at `z` of `(J, K_s + δK, K_t)` is that of
+`(J, K_s, K_t)` minus the Hamiltonian vector field of `δK(z)`. -/
+theorem floerZerothOrder_add (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ}
+    (hKs : Differentiable ℝ (Ks z)) (hδK : Differentiable ℝ (δK z)) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z =
+      fun y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
+  funext fun _ ↦ ω.floerZerothOrder_add_apply J Kt (hKs _) (hδK _)
+
+section Variation
+
+open Function
+
+variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+  {δK : ℝ × ℝ → V → ℝ}
+
+/-- **The zeroth-order term of a variation is continuous.** If the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` is continuous in `(z, y)` and `K_s(z)` is
+differentiable, then so is the zeroth-order term `G - X_{δK}` of `(J, K_s + δK, K_t)`, for a jointly
+`C¹` variation `δK`. -/
+theorem continuous_floerZerothOrder_add (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 1 (uncurry δK)) :
+    Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)) := by
+  rw [show ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt = _ from funext fun z ↦
+    ω.floerZerothOrder_add J Kt (hKs z)
+      ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero)]
+  exact hGc.sub (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
+
+/-- **The target derivative of the zeroth-order term of a variation.** If the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` has the target derivative `G'(z, y)` at every `y` and
+`K_s(z)` is differentiable, then for a jointly `C²` variation `δK` the zeroth-order term of
+`(J, K_s + δK, K_t)` has the target derivative `G'(z, y) - dX_{δK(z)}(y)`. -/
+theorem hasFDerivAt_floerZerothOrder_add {G' : V → V →L[ℝ] V} {z : ℝ × ℝ}
+    (hG : ∀ y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' y) y)
+    (hKs : Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 2 (uncurry δK)) (y : V) :
+    HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z)
+      (G' y - fderiv ℝ (ω.hamiltonianVectorField (δK z)) y) y := by
+  have hX := ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z
+  rw [ω.floerZerothOrder_add J Kt hKs
+    ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)]
+  exact (hG y).sub (hX y).hasFDerivAt
+
+end Variation
 
 /-- **The zeroth-order term of the Floer operator is affine in `K_s`.** If `K_s(z)` and the
 variations `δKᵢ(z)` are differentiable at `y`, then the zeroth-order term
