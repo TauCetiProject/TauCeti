@@ -10,9 +10,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # The confluent Heun equation and its local solution at `0`
@@ -270,23 +271,6 @@ private theorem exists_frobDefect_eq :
     rw [frobDefect_add_two, ih, confluentHeunLocalCoeff_recurrence hj, sub_self, add_zero]
 
 /-! ### Convergence -/
-
-/-- A point of the open unit disc is not `1`. -/
-private theorem sub_one_ne_zero_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) : z - 1 ≠ 0 :=
-  sub_ne_zero.2 fun h ↦ by simp [h] at hz
-
-/-- A sequence `a, b, c, c, …` has power series sum `a + b z + c z² / (1 - z)` on the unit
-disc. -/
-private theorem hasSum_mul_pow_of_eq_add_two {u : ℕ → ℂ} {c z : ℂ} (hz : ‖z‖ < 1)
-    (hu : ∀ n, u (n + 2) = c) :
-    HasSum (fun s ↦ u s * z ^ s) (u 0 + u 1 * z + c * z ^ 2 / (1 - z)) := by
-  rw [← hasSum_nat_add_iff' 2]
-  convert (hasSum_geometric_of_norm_lt_one hz).mul_left (c * z ^ 2) using 1
-  · funext n
-    rw [hu, pow_add]
-    ring
-  · simp only [sum_range_succ, sum_range_zero]
-    ring
 
 /-- `z f(z) = γ + δ z/(z - 1) + ε z = γ + (ε - δ) z - δ z² - δ z³ - ⋯` on the unit disc. -/
 private theorem hasSum_frobF {z : ℂ} (hz : ‖z‖ < 1) (hz0 : z ≠ 0) :
