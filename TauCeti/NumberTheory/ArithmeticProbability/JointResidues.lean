@@ -58,23 +58,10 @@ namespace Probability
 
 variable {ι : Type*} [Fintype ι] {q : ι → ℕ} [∀ i, NeZero (q i)]
 
-omit [∀ i, NeZero (q i)] in
-/-- The event that the residue tuple of the sample is `a` is the event that its residue modulo the
-product of the moduli is the residue with residue tuple `a`. -/
-private lemma setOf_forall_natCast_eq (hq : Pairwise (Nat.Coprime on q)) (a : ∀ i, ZMod (q i)) :
-    {n : ℕ | ∀ i, (n : ZMod (q i)) = a i} =
-      {n : ℕ | (n : ZMod (∏ i, q i)) = (ZMod.prodEquivPi q hq).symm a} := by
-  ext n
-  simp only [Set.mem_ofPred_eq, RingEquiv.eq_symm_apply, map_natCast, funext_iff, Pi.natCast_apply]
-
-omit [∀ i, NeZero (q i)] in
-/-- A function of the residue tuple of `n` is a function of the residue of `n` modulo the product of
-the moduli. -/
-private lemma comp_prodEquivPi_natCast {α : Type*} (hq : Pairwise (Nat.Coprime on q))
-    (F : (∀ i, ZMod (q i)) → α) :
-    (fun n : ℕ => F fun i => (n : ZMod (q i))) = fun n : ℕ => F (ZMod.prodEquivPi q hq n) := by
-  ext n
-  rw [map_natCast, Pi.natCast_def]
+omit [Fintype ι] in
+/-- A product of nonzero moduli is nonzero. -/
+private instance neZero_prod (s : Finset ι) : NeZero (∏ i ∈ s, q i) :=
+  ⟨prod_ne_zero_iff.2 fun i _ => NeZero.ne (q i)⟩
 
 /-- Under the uniform probability measure on `{1, …, N}`, the residue tuple `a` modulo pairwise
 coprime moduli `q i` has probability `(⌊N / Q⌋ + 1_{(c - 1).val < N % Q}) / N`, where
@@ -85,8 +72,8 @@ theorem empiricalMeasure_add_one_real_forall_natCast_eq (hq : Pairwise (Nat.Copr
       (((m + 1) / ∏ i, q i : ℕ) +
           if ((ZMod.prodEquivPi q hq).symm a - 1).val < (m + 1) % ∏ i, q i then 1 else 0) /
         (m + 1 : ℝ) := by
-  have : NeZero (∏ i, q i) := ⟨prod_ne_zero_iff.2 fun i _ => NeZero.ne (q i)⟩
-  rw [setOf_forall_natCast_eq hq, empiricalMeasure_add_one_real_natCast_eq]
+  simp_rw [← ZMod.natCast_eq_prodEquivPi_symm_iff q hq]
+  rw [empiricalMeasure_add_one_real_natCast_eq]
 
 omit [∀ i, NeZero (q i)] in
 /-- Over a complete period, when the product `∏ i, q i` of pairwise coprime moduli divides `N`,
@@ -96,8 +83,8 @@ theorem empiricalMeasure_add_one_real_forall_natCast_eq_of_dvd
     (empiricalMeasure (· + 1) m : Measure ℕ).real {n | ∀ i, (n : ZMod (q i)) = a i} =
       ∏ i, (q i : ℝ)⁻¹ := by
   have : NeZero (∏ i, q i) := ⟨ne_zero_of_dvd_ne_zero (m.succ_ne_zero) h⟩
-  rw [setOf_forall_natCast_eq hq, empiricalMeasure_add_one_real_natCast_eq_of_dvd h,
-    Nat.cast_prod, ← prod_inv_distrib]
+  simp_rw [← ZMod.natCast_eq_prodEquivPi_symm_iff q hq]
+  rw [empiricalMeasure_add_one_real_natCast_eq_of_dvd h, Nat.cast_prod, ← prod_inv_distrib]
 
 variable [DecidableEq ι]
 
@@ -112,11 +99,10 @@ theorem sum_abs_empiricalMeasure_add_one_real_forall_natCast_eq_sub_prod_inv
           ∏ i, (q i : ℝ)⁻¹| =
       2 * ((m + 1) % ∏ i, q i : ℕ) * (∏ i, (q i : ℝ) - ((m + 1) % ∏ i, q i : ℕ)) /
         ((m + 1) * ∏ i, (q i : ℝ)) := by
-  have : NeZero (∏ i, q i) := ⟨prod_ne_zero_iff.2 fun i _ => NeZero.ne (q i)⟩
   rw [prod_inv_distrib, ← Nat.cast_prod,
     ← sum_abs_empiricalMeasure_add_one_real_natCast_eq_sub_inv,
     ← (ZMod.prodEquivPi q hq).symm.toEquiv.sum_comp]
-  simp_rw [setOf_forall_natCast_eq hq, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
+  simp_rw [← ZMod.natCast_eq_prodEquivPi_symm_iff q hq, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
 
 section Integral
 
@@ -129,12 +115,11 @@ theorem integral_empiricalMeasure_add_one_pi_natCast_eq_sum (hq : Pairwise (Nat.
     ∫ n, F (fun i => (n : ZMod (q i))) ∂(empiricalMeasure (· + 1) m : Measure ℕ) =
       ∑ a, (empiricalMeasure (· + 1) m : Measure ℕ).real {n | ∀ i, (n : ZMod (q i)) = a i} •
         F a := by
-  have : NeZero (∏ i, q i) := ⟨prod_ne_zero_iff.2 fun i _ => NeZero.ne (q i)⟩
-  rw [comp_prodEquivPi_natCast hq]
+  simp_rw [← ZMod.prodEquivPi_natCast q hq]
   refine (integral_empiricalMeasure_add_one_natCast_eq_sum m
     fun c => F (ZMod.prodEquivPi q hq c)).trans ?_
   rw [← (ZMod.prodEquivPi q hq).symm.toEquiv.sum_comp]
-  simp_rw [setOf_forall_natCast_eq hq]
+  simp_rw [← ZMod.natCast_eq_prodEquivPi_symm_iff q hq]
   simp
 
 /-- Over a complete period, when the product `∏ i, q i` of pairwise coprime moduli divides `N`,
@@ -159,9 +144,8 @@ theorem abs_integral_empiricalMeasure_add_one_pi_natCast_sub_le
         (∏ i, (q i : ℝ)⁻¹) * ∑ a, F a| ≤
       (U - L) * ((m + 1) % ∏ i, q i : ℕ) * (∏ i, (q i : ℝ) - ((m + 1) % ∏ i, q i : ℕ)) /
         ((m + 1) * ∏ i, (q i : ℝ)) := by
-  have : NeZero (∏ i, q i) := ⟨prod_ne_zero_iff.2 fun i _ => NeZero.ne (q i)⟩
-  rw [comp_prodEquivPi_natCast hq, prod_inv_distrib, ← Nat.cast_prod,
-    ← (ZMod.prodEquivPi q hq).toEquiv.sum_comp F]
+  simp_rw [← ZMod.prodEquivPi_natCast q hq]
+  rw [prod_inv_distrib, ← Nat.cast_prod, ← (ZMod.prodEquivPi q hq).toEquiv.sum_comp F]
   exact abs_integral_empiricalMeasure_add_one_natCast_sub_le m (fun _ => hL _) (fun _ => hU _)
 
 omit [DecidableEq ι] in

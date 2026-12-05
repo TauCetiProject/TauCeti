@@ -56,6 +56,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
 * `ZMod.sum_Ico_mul`: splitting an integer interval into complete residue blocks.
 * `ZMod.sum_ite_dvd_val`: summing over the representatives that are multiples of `n / m`.
+* `ZMod.prodEquivPi_natCast`, `ZMod.natCast_eq_prodEquivPi_symm_iff`: the Chinese remainder
+  equivalence sends the residue of `n` to its tuple of residues.
 * `ZMod.card_filter_forall_natCast_val`: counting independent conditions on coprime factors.
 * `ZMod.card_filter_range_forall_mem_primeFactors`: counting residue conditions at the primes of
   a squarefree modulus.
@@ -229,6 +231,20 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   rw [hfilter]
   refine Nat.eq_of_mul_eq_mul_left hp ?_
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
+
+/-- The Chinese remainder equivalence sends the residue of `n` modulo `∏ i, a i` to the tuple of its
+residues modulo the `a i`. -/
+theorem prodEquivPi_natCast {ι : Type*} [Fintype ι] (a : ι → ℕ)
+    (hcop : Pairwise (Nat.Coprime on a)) (n : ℕ) :
+    prodEquivPi a hcop n = fun i => (n : ZMod (a i)) := by
+  rw [map_natCast, Pi.natCast_def]
+
+/-- The residue of `n` modulo `∏ i, a i` is the residue with residue tuple `b` exactly when the
+residue of `n` modulo each `a i` is `b i`. -/
+theorem natCast_eq_prodEquivPi_symm_iff {ι : Type*} [Fintype ι] (a : ι → ℕ)
+    (hcop : Pairwise (Nat.Coprime on a)) (n : ℕ) (b : ∀ i, ZMod (a i)) :
+    (n : ZMod (∏ i, a i)) = (prodEquivPi a hcop).symm b ↔ ∀ i, (n : ZMod (a i)) = b i := by
+  rw [RingEquiv.eq_symm_apply, prodEquivPi_natCast, funext_iff]
 
 /-- **Counting independent conditions on coprime factors.** If the moduli `a i` are pairwise
 coprime, the residues modulo `∏ i, a i` whose reduction modulo each `a i` satisfies `Q i` are
