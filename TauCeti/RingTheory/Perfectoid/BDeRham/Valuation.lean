@@ -25,6 +25,8 @@ at the submonoid of kernel generators. It proves that `toBDeRhamPlus` intertwine
 that a generator of `ker (fontaineTheta R p)` maps to a generator of
 `ker (fontaineThetaBDeRhamPlus R p)` (`ker_fontaineThetaBDeRhamPlus_eq_span`) that becomes a unit
 in `BDeRham R p` (`isUnit_algebraMap_toBDeRhamPlus`).
+Ring homomorphisms out of `BDeRhamPlus R p` that kill the kernel of Fontaine's map are determined
+by their values on the image of `toBDeRhamPlus` (`bDeRhamPlus_ringHom_ext_of_ker_le`).
 
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
 Mathlib's `BDeRhamPlus` is a discrete valuation domain and `BDeRham` is a field. In particular,
@@ -241,6 +243,45 @@ theorem isUnit_algebraMap_toBDeRhamPlus {ξ : WittVector p (PreTilt R p)}
   rw [toBDeRhamPlus_eq_of]
   exact IsLocalization.map_units (M := bDeRhamDenominators R p) (BDeRham R p)
     ⟨_, algebraMap_mem_bDeRhamDenominators (ker_fontaineThetaInvertP_eq_span R p hξ)⟩
+
+-- `AdicCompletion.evalOneₐ_of` restated across the synonym `BDeRhamPlus R p` of the adic
+-- completion: `rw` with it fails at instance transparency, which does not unfold `BDeRhamPlus`.
+private theorem evalOne_algebraMap (y : Localization.Away (p : WittVector p (PreTilt R p))) :
+    AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p))
+      (algebraMap _ (BDeRhamPlus R p) y) = Ideal.Quotient.mk _ y :=
+  AdicCompletion.evalOneₐ_of _ y
+
+/-- Every element of `B_dR⁺(R)` is congruent modulo `ker θ` to an element of `A_inf(R)[1/p]`, namely
+to any representative of its first truncation. -/
+private theorem sub_algebraMap_mem_ker {x : BDeRhamPlus R p}
+    {y : Localization.Away (p : WittVector p (PreTilt R p))}
+    (hy : Ideal.Quotient.mk _ y =
+      AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x) :
+    x - algebraMap _ (BDeRhamPlus R p) y ∈ RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
+  rw [RingHom.mem_ker, map_sub, sub_eq_zero, fontaineThetaBDeRhamPlus_apply,
+    fontaineThetaBDeRhamPlus_apply, evalOne_algebraMap, hy]
+
+variable {R p} in
+/-- Two ring homomorphisms out of `B_dR⁺(R)` that kill `ker θ` agree as soon as they agree on the
+image of `A_inf(R) = W(R♭)`. -/
+theorem bDeRhamPlus_ringHom_ext_of_ker_le {A : Type*} [CommRing A]
+    {ψ₁ ψ₂ : BDeRhamPlus R p →+* A}
+    (h₁ : RingHom.ker (fontaineThetaBDeRhamPlus R p) ≤ RingHom.ker ψ₁)
+    (h₂ : RingHom.ker (fontaineThetaBDeRhamPlus R p) ≤ RingHom.ker ψ₂)
+    (h : ∀ w : WittVector p (PreTilt R p), ψ₁ (toBDeRhamPlus R p w) = ψ₂ (toBDeRhamPlus R p w)) :
+    ψ₁ = ψ₂ := by
+  have hloc : ψ₁.comp (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
+      (BDeRhamPlus R p)) = ψ₂.comp (algebraMap _ _) :=
+    IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p))) <|
+      RingHom.ext fun w ↦ by simpa only [RingHom.comp_apply, toBDeRhamPlus_apply] using h w
+  refine RingHom.ext fun x ↦ ?_
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
+    (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x)
+  have hk₁ := h₁ (sub_algebraMap_mem_ker R p hy)
+  have hk₂ := h₂ (sub_algebraMap_mem_ker R p hy)
+  rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hk₁ hk₂
+  rw [hk₁, hk₂]
+  exact congr($hloc y)
 
 end General
 

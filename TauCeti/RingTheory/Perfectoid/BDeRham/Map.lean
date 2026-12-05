@@ -146,23 +146,6 @@ private theorem ainfMap_comp (g : S →+* T) (f : R →+* S)
   simp only [ainfMap, invertPMap, PreTilt.map_comp, WittVector.map_comp]
   exact (IsLocalization.map_map _ _ x).symm
 
--- `AdicCompletion.evalOneₐ_of` restated across the synonym `BDeRhamPlus R p` of the adic
--- completion: `rw` with it fails at instance transparency, which does not unfold `BDeRhamPlus`.
-private theorem evalOne_algebraMap (y : Localization.Away (p : WittVector p (PreTilt R p))) :
-    AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p))
-      (algebraMap _ (BDeRhamPlus R p) y) = Ideal.Quotient.mk _ y :=
-  AdicCompletion.evalOneₐ_of _ y
-
-/-- Every element of `B_dR⁺(R)` is congruent modulo `ker θ` to an element of `A_inf(R)[1/p]`, namely
-to any representative of its first truncation. -/
-private theorem sub_algebraMap_mem_ker {x : BDeRhamPlus R p}
-    {y : Localization.Away (p : WittVector p (PreTilt R p))}
-    (hy : Ideal.Quotient.mk _ y =
-      AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x) :
-    x - algebraMap _ (BDeRhamPlus R p) y ∈ RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p) := by
-  rw [RingHom.mem_ker, map_sub, sub_eq_zero, TauCeti.fontaineThetaBDeRhamPlus_apply,
-    TauCeti.fontaineThetaBDeRhamPlus_apply, evalOne_algebraMap, hy]
-
 private theorem evalOne_map (f : R →+* S) (x : BDeRhamPlus R p) :
     AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP S p)) (map p f x) =
       Ideal.quotientMap _ (ainfMap p f) (ker_le_comap_ainfMap p f)
@@ -277,27 +260,6 @@ theorem smul_def (g : G) (x : BDeRhamPlus R p) :
 
 end Action
 
-/-- Two ring homomorphisms out of `B_dR⁺(R)` that kill `ker θ` agree as soon as they agree on the
-image of `A_inf(R) = W(R♭)`. -/
-private theorem ringHom_ext_of_ker_le {A : Type*} [CommRing A] {ψ₁ ψ₂ : BDeRhamPlus R p →+* A}
-    (h₁ : RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p) ≤ RingHom.ker ψ₁)
-    (h₂ : RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p) ≤ RingHom.ker ψ₂)
-    (h : ∀ w : WittVector p (PreTilt R p),
-      ψ₁ (TauCeti.toBDeRhamPlus R p w) = ψ₂ (TauCeti.toBDeRhamPlus R p w)) :
-    ψ₁ = ψ₂ := by
-  have hloc : ψ₁.comp (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
-      (BDeRhamPlus R p)) = ψ₂.comp (algebraMap _ _) :=
-    IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p))) <|
-      RingHom.ext fun w ↦ by simpa only [RingHom.comp_apply, TauCeti.toBDeRhamPlus_apply] using h w
-  refine RingHom.ext fun x ↦ ?_
-  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
-    (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) x)
-  have hk₁ := h₁ (sub_algebraMap_mem_ker p hy)
-  have hk₂ := h₂ (sub_algebraMap_mem_ker p hy)
-  rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hk₁ hk₂
-  rw [hk₁, hk₂]
-  exact congr($hloc y)
-
 section Residue
 
 variable {C C' : Type*} [Field C] [CharZero C] [Field C'] [CharZero C']
@@ -310,7 +272,7 @@ valuation subrings, then `B_dR⁺(O) → C` and `B_dR⁺(O') → C'` intertwine 
 theorem _root_.TauCeti.bDeRhamPlusResidue_map (φ : C →+* C') (f : O →+* O')
     (hf : ∀ r, (f r : C') = φ r) (x : BDeRhamPlus O p) :
     TauCeti.bDeRhamPlusResidue p C' O' (map p f x) = φ (TauCeti.bDeRhamPlusResidue p C O x) := by
-  refine congr($(ringHom_ext_of_ker_le p
+  refine congr($(TauCeti.bDeRhamPlus_ringHom_ext_of_ker_le
     (ψ₁ := (TauCeti.bDeRhamPlusResidue p C' O').comp (map p f))
     (ψ₂ := φ.comp (TauCeti.bDeRhamPlusResidue p C O)) (fun k hk ↦ ?_) (fun k hk ↦ ?_)
     (fun w ↦ ?_)) x)
@@ -435,11 +397,19 @@ noncomputable instance instMulSemiringAction : MulSemiringAction G (BDeRham R p)
 
 variable {G}
 
+/-- An element `g` of `G` acts on `B_dR(R)` by the extension of its action on `B_dR⁺(R)` through
+the localization. -/
+theorem smul_def (g : G) (x : BDeRham R p) :
+    g • x =
+      TauCeti.IsLocalization.localizationRingEnd (BDeRham R p) (isUnit_algebraMap_smul p G) g x :=
+  (rfl)
+
 /-- The localization map `B_dR⁺(R) → B_dR(R)` is `G`-equivariant. -/
 @[simp]
 theorem smul_algebraMap (g : G) (x : BDeRhamPlus R p) :
-    g • algebraMap (BDeRhamPlus R p) (BDeRham R p) x = algebraMap _ _ (g • x) :=
-  TauCeti.IsLocalization.localizationRingEnd_algebraMap _ _ g x
+    g • algebraMap (BDeRhamPlus R p) (BDeRham R p) x = algebraMap _ _ (g • x) := by
+  rw [BDeRham.smul_def]
+  exact TauCeti.IsLocalization.localizationRingEnd_algebraMap _ _ g x
 
 /-- An element `g` of `G` acts on `B_dR(R)` by the isomorphism induced by its action on `R`. -/
 theorem smul_eq_mapEquiv (g : G) (x : BDeRham R p) :
@@ -448,7 +418,7 @@ theorem smul_eq_mapEquiv (g : G) (x : BDeRham R p) :
     (j := MulSemiringAction.toRingHom G (BDeRham R p) g)
     (k := (mapEquiv p (MulSemiringAction.toRingEquiv G R g)).toRingHom) <|
       RingHom.ext fun y ↦ ?_) x)
-  simp [smul_def]
+  simp [BDeRhamPlus.smul_def]
 
 end Action
 
