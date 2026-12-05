@@ -32,7 +32,9 @@ vector `w` the function `v / w` is a coordinate of the polynomial ring of the ch
 hyperplane is reduced. If moreover `v` does not span `V`, the hyperplane is the reduced closure of
 the point of `ℙ(V)` given by the homogeneous prime ideal `(v)` of `Sym V`, hence integral. The
 hyperplane is then a prime divisor of `ℙ(V)` with ideal sheaf `𝒪(-1)`, which is how the Picard
-group of projective space is computed.
+group of projective space is computed. The hyperplanes of two linearly independent forms `v` and
+`w` meet properly: the generic point of `V₊(w)` lies in the chart `D₊(v)`, so `V₊(v)` restricts to
+an effective Cartier divisor on `V₊(w)`.
 
 ## Main declarations
 
@@ -45,6 +47,8 @@ group of projective space is computed.
 * `TauCeti.SymmetricAlgebra.isReduced_subscheme_hyperplaneIdeal` and
   `TauCeti.SymmetricAlgebra.isIntegral_subscheme_hyperplaneIdeal`: the hyperplane of a nonzero `v`
   is reduced, and integral when `v` does not span `V`.
+* `TauCeti.SymmetricAlgebra.isEffectiveCartier_comap_subschemeι_hyperplaneIdeal`: the hyperplanes
+  of two linearly independent linear forms meet properly.
 
 ## References
 
@@ -323,6 +327,20 @@ private theorem isIntegral_subscheme_hyperplaneIdeal_basis (i : κ) :
   rw [hyperplaneIdeal_eq_vanishingIdeal b i]
   infer_instance
 
+/-- For distinct basis vectors `b i` and `b j`, the hyperplane of `b i` meets the hyperplane of
+`b j` properly: the generic point of the hyperplane of `b j` lies in the chart `D₊(b i)`. -/
+private theorem isEffectiveCartier_comap_subschemeι_hyperplaneIdeal_basis {i j : κ} (hij : i ≠ j) :
+    ((hyperplaneIdeal k (b i)).comap (hyperplaneIdeal k (b j)).subschemeι).IsEffectiveCartier := by
+  have hI := isEffectiveCartier_hyperplaneIdeal k (b.ne_zero i)
+  rw [hyperplaneIdeal_eq_vanishingIdeal b j]
+  refine hI.comap_subschemeι_vanishingIdeal_closure_singleton fun hmem ↦ ?_
+  rw [← SetLike.mem_coe, coe_support_hyperplaneIdeal, Set.mem_compl_iff, SetLike.mem_coe,
+    Proj.mem_basicOpen, not_not] at hmem
+  have hm : ιₖ (b i) ∈ (Ideal.span {ιₖ (b j)} : Ideal (_root_.SymmetricAlgebra k V)) := hmem
+  rw [Ideal.mem_span_singleton, _root_.SymmetricAlgebra.ι_dvd_ι_iff] at hm
+  have hi : i ∉ ({j} : Set κ) := hij
+  exact b.linearIndependent.notMem_span_image hi (by simpa only [Set.image_singleton] using hm)
+
 end Basis
 
 variable (k) in
@@ -348,5 +366,23 @@ theorem isIntegral_subscheme_hyperplaneIdeal {v : V} (hv : v ≠ 0) (hV : k ∙ 
     rw [Subsingleton.elim j i]
     exact Submodule.mem_span_singleton_self _
   exact isIntegral_subscheme_hyperplaneIdeal_basis b i
+
+variable (k) in
+/-- **Two hyperplanes meet properly.** For linearly independent linear forms `v` and `w`, the
+hyperplane `V₊(v)` restricts to an effective Cartier divisor on the hyperplane `V₊(w)`: a local
+equation of `V₊(v)` is a nonzerodivisor on `V₊(w)`. -/
+theorem isEffectiveCartier_comap_subschemeι_hyperplaneIdeal {v w : V}
+    (h : LinearIndependent k ![v, w]) :
+    ((hyperplaneIdeal k v).comap (hyperplaneIdeal k w).subschemeι).IsEffectiveCartier := by
+  -- Extend `{v, w}` to a basis `b`, so that `v` and `w` are distinct basis vectors.
+  obtain ⟨κ, b, i, j, hij, rfl, rfl⟩ :
+      ∃ (κ : Type u) (b : Module.Basis κ k V) (i j : κ), i ≠ j ∧ b i = v ∧ b j = w := by
+    have hs := (linearIndepOn_id_range_iff h.injective).mpr h
+    refine ⟨_, Module.Basis.extend hs, ⟨v, hs.subset_extend _ ⟨0, rfl⟩⟩,
+      ⟨w, hs.subset_extend _ ⟨1, rfl⟩⟩, fun e ↦ zero_ne_one (h.injective ?_),
+      Module.Basis.extend_apply_self hs _, Module.Basis.extend_apply_self hs _⟩
+    simpa using congrArg Subtype.val e
+  have : Nontrivial κ := ⟨⟨i, j, hij⟩⟩
+  exact isEffectiveCartier_comap_subschemeι_hyperplaneIdeal_basis b hij
 
 end TauCeti.SymmetricAlgebra
