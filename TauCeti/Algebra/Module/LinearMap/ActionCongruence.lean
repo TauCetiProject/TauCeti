@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Divisibility.Basic
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.Algebra.Ring.Action.Basic
 
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
@@ -17,7 +18,8 @@ import Mathlib.Tactic.Module
 # Bounded-denominator congruence transfer for semilinear endomorphisms
 
 Elementary congruence transfer identities for a `φ`-semilinear endomorphism `ψ : M →ₛₗ[φ] M`
-over a commutative ring `B`:
+over a commutative ring `B`, together with the `MulSemiringAction` specialization on an arbitrary
+`B`-submodule `P`:
 
 * `LinearMap.sq_smul_map_sub_eq`: exact displacement identity
   `E ^ 2 • (ψ x - x) = v • (E • (ψ s - s) - (φ E - E) • s)` when `E = φ E * v` and `E • x = s`.
@@ -25,6 +27,8 @@ over a commutative ring `B`:
   `(φ E - E) • s` lie in a `B`-submodule `P`, then `E ^ 2 • (ψ x - x) ∈ P`.
 * `LinearMap.pow_two_mul_smul_map_sub_mem`: power-denominator transfer—if `φ E ∣ E`,
   `E ^ m • x = s`, `ψ s - s ∈ P`, and `(φ E - E) • s ∈ P`, then `E ^ (2 * m) • (ψ x - x) ∈ P`.
+* `TauCeti.pow_two_mul_smul_sub_mem`: `MulSemiringAction` specialization of
+  `LinearMap.pow_two_mul_smul_map_sub_mem` for an arbitrary `B`-submodule `P`.
 
 ## Provenance
 
@@ -82,3 +86,18 @@ theorem pow_two_mul_smul_map_sub_mem {φ : B →+* B} (ψ : M →ₛₗ[φ] M) {
   exact ψ.sq_smul_map_sub_mem hEm hx hs hEms
 
 end LinearMap
+
+namespace TauCeti
+
+/-- `MulSemiringAction` version of `LinearMap.pow_two_mul_smul_map_sub_mem` for an arbitrary
+`B`-submodule `P`. -/
+theorem pow_two_mul_smul_sub_mem {G B M : Type*} [Monoid G] [CommRing B] [MulSemiringAction G B]
+    [AddCommGroup M] [Module B M] [DistribMulAction G M] [SMulDistribClass G B M] (g : G)
+    {P : Submodule B M} {E : B} {m : ℕ} {x s : M} (hE : g • E ∣ E) (hx : E ^ m • x = s)
+    (hs : g • s - s ∈ P) (hEs : (g • E - E) • s ∈ P) :
+    E ^ (2 * m) • (g • x - x) ∈ P :=
+  LinearMap.pow_two_mul_smul_map_sub_mem (φ := MulSemiringAction.toRingHom G B g)
+    { toFun := (g • ·), map_add' := smul_add g, map_smul' := smul_distrib_smul g }
+    hE hx hs hEs
+
+end TauCeti

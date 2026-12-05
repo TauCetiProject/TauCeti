@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Module.LinearMap.ActionCongruence
 
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Ideal and action congruences across denominators
@@ -20,15 +21,13 @@ unit-denominator congruence descent:
 
 * `LinearMap.pow_two_mul_smul_map_sub_mem_ideal`: specialization of
   `LinearMap.pow_two_mul_smul_map_sub_mem` to `I • ⊤`.
-* `RingHom.toSemilinearMapOfAlgebra` and `RingHom.pow_two_mul_smul_map_sub_mem_span_singleton`:
-  semilinear view of an algebra-compatible ring endomorphism and transfer of principal-span
-  congruences across `E ^ m • x = algebraMap B K s`.
+* `RingHom.pow_two_mul_smul_map_sub_mem_span_singleton`: transfer of principal-span congruences
+  across `E ^ m • x = algebraMap B K s` for an algebra-compatible ring endomorphism.
 * `TauCeti.map_sub_mem_of_unit_mul_sub_mem`, `TauCeti.dvd_map_sub_of_unit_mul_sub`: descent of
   `φ y - y ∈ I` and `z ∣ φ y - y` across a `φ`-fixed unit `u` with `u * y - w ∈ I` (respectively
   `z ∣ u * y - w`).
-* `TauCeti.pow_two_mul_smul_sub_mem`, `TauCeti.pow_two_mul_smul_sub_mem_ideal`,
-  `TauCeti.pow_two_mul_smul_sub_mem_span_singleton`, `TauCeti.dvd_smul_sub_of_unit_mul_sub`:
-  `MulSemiringAction` specializations.
+* `TauCeti.pow_two_mul_smul_sub_mem_ideal`, `TauCeti.pow_two_mul_smul_sub_mem_span_singleton`,
+  `TauCeti.dvd_smul_sub_of_unit_mul_sub`: `MulSemiringAction` specializations.
 
 ## Provenance
 
@@ -56,22 +55,6 @@ end LinearMap
 
 namespace RingHom
 
-/-- View a ring endomorphism `ψ : K →+* K` compatible with `φ : B →+* B` along `algebraMap B K`
-as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`. -/
-def toSemilinearMapOfAlgebra {B K : Type*} [CommSemiring B] [Semiring K] [Algebra B K]
-    (ψ : K →+* K) {φ : B →+* B} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) :
-    K →ₛₗ[φ] K where
-  toFun := ψ
-  map_add' := map_add ψ
-  map_smul' b y := by rw [Algebra.smul_def, map_mul, hφψ, ← Algebra.smul_def]
-
-/-- `RingHom.toSemilinearMapOfAlgebra` agrees pointwise with the underlying ring homomorphism. -/
-@[simp]
-theorem toSemilinearMapOfAlgebra_apply {B K : Type*} [CommSemiring B] [Semiring K] [Algebra B K]
-    (ψ : K →+* K) {φ : B →+* B} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b))
-    (x : K) :
-    ψ.toSemilinearMapOfAlgebra hφψ x = ψ x := (rfl)
-
 /-- Algebra specialization of bounded-denominator congruence transfer: if `ψ : K →+* K` extends
 `φ : B →+* B` along `algebraMap B K`, `φ E ∣ E`, `d ∣ φ E - E`, `d ∣ φ s - s`, and
 `E ^ m • x = algebraMap B K s`, then `E ^ (2 * m) • (ψ x - x)` lies in the `B`-span of
@@ -97,7 +80,7 @@ theorem pow_two_mul_smul_map_sub_mem_span_singleton {B K : Type*} [CommRing B] [
     congr 1
     rw [hr]
     ring
-  exact ψ'.pow_two_mul_smul_map_sub_mem hE hx hs hEs
+  simpa [ψ'] using ψ'.pow_two_mul_smul_map_sub_mem hE hx hs hEs
 
 end RingHom
 
@@ -131,16 +114,6 @@ end IdealDecomposition
 section MulSemiringAction
 
 variable {G B : Type*} [Monoid G] [CommRing B] [MulSemiringAction G B]
-
-/-- `MulSemiringAction` version of `LinearMap.pow_two_mul_smul_map_sub_mem` for an arbitrary
-`B`-submodule `P`. -/
-theorem pow_two_mul_smul_sub_mem {M : Type*} [AddCommGroup M] [Module B M] [DistribMulAction G M]
-    [SMulDistribClass G B M] (g : G) {P : Submodule B M} {E : B} {m : ℕ} {x s : M}
-    (hE : g • E ∣ E) (hx : E ^ m • x = s) (hs : g • s - s ∈ P) (hEs : (g • E - E) • s ∈ P) :
-    E ^ (2 * m) • (g • x - x) ∈ P :=
-  LinearMap.pow_two_mul_smul_map_sub_mem (φ := MulSemiringAction.toRingHom G B g)
-    { toFun := (g • ·), map_add' := smul_add g, map_smul' := smul_distrib_smul g }
-    hE hx hs hEs
 
 /-- `MulSemiringAction` version of `LinearMap.pow_two_mul_smul_map_sub_mem_ideal`. -/
 theorem pow_two_mul_smul_sub_mem_ideal {M : Type*} [AddCommGroup M] [Module B M]
