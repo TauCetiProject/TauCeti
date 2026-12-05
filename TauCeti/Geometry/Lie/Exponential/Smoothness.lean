@@ -20,6 +20,8 @@ one-parameter-subgroup law.
 
 * `contMDiffAt_mulInvariantExp_modelSpace_zero`: the tangent-space exponential is smooth at zero.
 * `contMDiff_mulInvariantExp`: the tangent-space exponential is smooth everywhere.
+* `ContMDiff.mulInvariantExp_const_smul`: for a smooth `f : M → 𝔤`, the maps `x ↦ exp(t f(x))` are
+  smooth.
 * `contMDiff_lieExp`: the derivation-based Lie-group exponential is smooth everywhere.
 -/
 
@@ -350,6 +352,17 @@ theorem contMDiff_mulInvariantExp
     _ = mulInvariantExp (I := I) (G := G) (y : GroupLieAlgebra I G) := by
       congr 1
       rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (by exact_mod_cast hm0), one_smul]
+
+/-- For a smooth map `f : M → 𝔤` into the Lie algebra, the maps `x ↦ exp(t f(x))` are smooth. -/
+theorem ContMDiff.mulInvariantExp_const_smul
+    [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+    {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {f : M → E}
+    (hf : ContMDiff IM 𝓘(ℝ, E) ∞ f) (t : ℝ) :
+    ContMDiff IM I ∞ fun x ↦ mulInvariantExp (I := I) (G := G) (t • f x : GroupLieAlgebra I G) :=
+  contMDiff_mulInvariantExp.comp
+    ((contMDiff_const : ContMDiff IM 𝓘(ℝ) ∞ fun _ ↦ t).smul hf)
 
 /-- The derivation-based exponential of a finite-dimensional smooth Lie group is smooth. -/
 theorem contMDiff_lieExp

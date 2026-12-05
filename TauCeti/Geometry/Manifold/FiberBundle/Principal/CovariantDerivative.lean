@@ -40,8 +40,9 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCovariantExtDeriv`).
 * **The infinitesimal gauge action.** For a `𝔤`-valued function `ξ` on the total space, the maps
   `x ↦ exp(t ξ(x))` are gauge functions when `ξ` is tensorial
-  (`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). The gauge transformation
-  `Φ_t : x ↦ x · exp(t ξ(x))` pulls a connection form back to
+  (`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). The map
+  `Φ_t : x ↦ x · exp(t ξ(x))`, a gauge transformation when `ξ` is tensorial, pulls a connection
+  form back to
   `Φ_t^* A = Ad(exp(-t ξ)) A + exp(t ξ)^* θ`, for the left Maurer–Cartan form `θ`. The first term
   has velocity `-[ξ, A] = [A, ξ]` at `t = 0` and the second the differential `dξ`
   (`TauCeti.hasDerivAt_mpullback_mulInvariantExp_smul_leftMaurerCartanForm`), so
@@ -379,9 +380,10 @@ theorem mulInvariantExp_smul_mem_gaugeGroup
 
 omit [IB.Boundaryless] in
 /-- **The infinitesimal gauge action is the covariant derivative.** For a connection form `A` and a
-`𝔤`-valued function `ξ` on the total space, the gauge transformations `Φ_t : x ↦ x · exp(t ξ(x))`
-move `A` with velocity `d_A ξ = dξ + [A, ξ]` at `t = 0`:
-`d/dt|_(t=0) (Φ_t^* A)(v) = (d_A ξ)(v)`. -/
+smooth `𝔤`-valued function `ξ` on the total space, the maps `Φ_t : x ↦ x · exp(t ξ(x))` move `A`
+with velocity `d_A ξ = dξ + [A, ξ]` at `t = 0`: `d/dt|_(t=0) (Φ_t^* A)(v) = (d_A ξ)(v)`. When `ξ`
+is tensorial, the `Φ_t` are gauge transformations
+(`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). -/
 theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (x : ManifoldTotalSpace G P)
@@ -415,8 +417,10 @@ theorem hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul
 
 omit [IB.Boundaryless] in
 /-- **The infinitesimal generator of the left gauge action** is `ξ_A = -d_A ξ`. With the left
-convention `g · A = Φ_(g⁻¹)^* A`, the gauge transformations `g_t = exp(t ξ)` move a connection form
-`A` with velocity `-d_A ξ` at `t = 0`: `d/dt|_(t=0) (Φ_(g_t⁻¹)^* A)(v) = -(d_A ξ)(v)`. -/
+convention `g · A = Φ_(g⁻¹)^* A`, the maps `g_t = exp(t ξ)` move a connection form `A` with
+velocity `-d_A ξ` at `t = 0`: `d/dt|_(t=0) (Φ_(g_t⁻¹)^* A)(v) = -(d_A ξ)(v)`. When `ξ` is
+tensorial, the `g_t` are gauge functions
+(`TauCeti.PrincipalBundle.mulInvariantExp_smul_mem_gaugeGroup`). -/
 theorem hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) (x : ManifoldTotalSpace G P)

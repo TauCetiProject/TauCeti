@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Smoothness
 public import TauCeti.Geometry.Lie.MaurerCartan
+import TauCeti.Analysis.Calculus.Deriv.Mul
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
@@ -39,7 +40,6 @@ velocity `df` (`TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_mulInvaria
 
 ## Main results
 
-* `ContMDiff.mulInvariantExp_const_smul`: the maps `x ↦ exp(t f(x))` are smooth.
 * `TauCeti.mpullback_mulInvariantExp_smul_leftMaurerCartanForm_apply`:
   `(u_t^* θ)(v) = t Θ_(t f(x))(df(v))`.
 * `TauCeti.hasDerivAt_mpullback_mulInvariantExp_smul_leftMaurerCartanForm`:
@@ -66,13 +66,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
   {f : M → E}
 
-omit [IsManifold IM 1 M] in
-/-- For a smooth map `f : M → 𝔤` into the Lie algebra, the maps `x ↦ exp(t f(x))` are smooth. -/
-theorem _root_.ContMDiff.mulInvariantExp_const_smul (hf : ContMDiff IM 𝓘(ℝ, E) ∞ f) (t : ℝ) :
-    ContMDiff IM I ∞ fun x ↦ mulInvariantExp (I := I) (G := G) (t • f x : GroupLieAlgebra I G) :=
-  contMDiff_mulInvariantExp.comp
-    ((contMDiff_const : ContMDiff IM 𝓘(ℝ) ∞ fun _ ↦ t).smul hf)
-
 /-- **The Maurer–Cartan form along `exp(t f)`.** Writing `Θ = exp^* θ` for the pullback of the left
 Maurer–Cartan form along the exponential map `𝔤 → G`, the pullback of `θ` along
 `u_t = exp(t f)` is `(u_t^* θ)(v) = t Θ_(t f(x))(df(v))`. -/
@@ -88,7 +81,9 @@ theorem mpullback_mulInvariantExp_smul_leftMaurerCartanForm_apply
   set w : E := mfderiv IM 𝓘(ℝ, E) f x v
   have htf : MDifferentiableAt IM 𝓘(ℝ, E) (fun y ↦ t • f y) x :=
     (((contMDiff_const : ContMDiff IM 𝓘(ℝ) ∞ fun _ ↦ t).smul hf) x).mdifferentiableAt (by simp)
-  -- The chain rule for `u_t = exp ∘ (t f)`, whose inner map has differential `t df`.
+  -- The chain rule for `u_t = exp ∘ (t f)`, whose inner map has differential `t df`. The two
+  -- `show … from rfl` steps only refold the lambdas into the composite and the scalar multiple
+  -- `t • f` that `mfderiv_comp_apply` and `const_smul_mfderiv` match on syntactically.
   have hchain : mfderiv IM I (fun y ↦ mulInvariantExp (I := I) (G := G)
       (t • f y : GroupLieAlgebra I G)) x v = mfderiv 𝓘(ℝ, E) I e (t • f x) (t • w) := by
     rw [show (fun y ↦ mulInvariantExp (I := I) (G := G) (t • f y : GroupLieAlgebra I G)) =
@@ -112,28 +107,14 @@ theorem mpullback_mulInvariantExp_leftMaurerCartanForm_apply_zero (w : E) :
     (SmoothForm.mpullback _ (contMDiff_mulInvariantExp (I := I) (G := G))
       (leftMaurerCartanForm I G)).val 0 ![(w : TangentSpace 𝓘(ℝ, E) (0 : E))] = w := by
   set e : E → G := fun X ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G)
-  have he : ContMDiff 𝓘(ℝ, E) I ∞ e := contMDiff_mulInvariantExp
-  -- The exponential has derivative the identity at `0`: compare the line `t ↦ exp(t w)` with the
-  -- composite of `exp` and `t ↦ t w`.
-  have hde : mfderiv 𝓘(ℝ, E) I e 0 w = w := by
-    have h₁ := hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G) w
-    have he₀ : HasMFDerivAt 𝓘(ℝ, E) I e ((0 : ℝ) • w) (mfderiv 𝓘(ℝ, E) I e 0) := by
-      rw [zero_smul]
-      exact ((he 0).mdifferentiableAt (by simp)).hasMFDerivAt
-    have hl : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun t : ℝ ↦ t • w) 0
-        ((1 : ℝ →L[ℝ] ℝ).smulRight w) :=
-      hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id (0 : ℝ)).smul_const w)
-    have h₂ := DFunLike.congr_fun (h₁.mfderiv.symm.trans (he₀.comp (0 : ℝ) hl).mfderiv) 1
-    have h₃ : ((1 : ℝ →L[ℝ] ℝ).smulRight w) (1 : ℝ) = w := by simp
-    exact (congrArg (mfderiv 𝓘(ℝ, E) I e 0) h₃.symm).trans (h₂.symm.trans h₃)
-  -- The Maurer–Cartan form is the identity at the identity element.
-  have hθ : ∀ g : G, g = 1 → ∀ z : E, (leftMaurerCartanForm I G).val g ![z] = z := by
+  rw [(SmoothForm.mpullback_apply_one (F := E) e contMDiff_mulInvariantExp _ 0 w :),
+    hasMFDerivAt_mulInvariantExp_zero.mfderiv]
+  -- `θ` is evaluated at `exp 0`, which is `1` only propositionally; generalize the point so that
+  -- `leftMaurerCartanForm_apply_one` applies after substituting `mulInvariantExp_zero`.
+  have key : ∀ g : G, g = 1 → ∀ z : E, (leftMaurerCartanForm I G).val g ![z] = z := by
     rintro g rfl z
-    refine (leftMaurerCartanForm_apply (I := I) (G := G) 1 z).trans ?_
-    rw [show (fun y : G ↦ (1 : G)⁻¹ * y) = id from funext fun y ↦ by simp, mfderiv_id]
-    rfl
-  rw [(SmoothForm.mpullback_apply_one (F := E) e he _ 0 w :)]
-  exact (hθ (e 0) mulInvariantExp_zero _).trans hde
+    exact leftMaurerCartanForm_apply_one z
+  exact key _ mulInvariantExp_zero w
 
 /-- **The Maurer–Cartan form along exponentials varies by the differential of the generator.** For
 a smooth map `f : M → 𝔤`, the pullbacks of the left Maurer–Cartan form along `u_t = exp(t f)`
@@ -151,19 +132,18 @@ theorem hasDerivAt_mpullback_mulInvariantExp_smul_leftMaurerCartanForm
   have hg : ContinuousAt g 0 :=
     ((continuous_eval_const ![w]).comp (hΘ.comp (continuous_id.smul continuous_const))).continuousAt
   have hg₀ : g 0 = w := by
+    -- `g 0` evaluates `Θ` at `0 • f x`, which is `0` only propositionally, and the tangent vector's
+    -- type depends on the point; generalize the point before substituting `zero_smul`.
     have key : ∀ p : E, p = 0 → Θ.val p ![(w : TangentSpace 𝓘(ℝ, E) p)] = w := by
       rintro p rfl
       exact mpullback_mulInvariantExp_leftMaurerCartanForm_apply_zero (I := I) (G := G) w
     exact key _ (zero_smul ℝ (f x))
   simp_rw [mpullback_mulInvariantExp_smul_leftMaurerCartanForm_apply hf]
   -- The function is `t ↦ t g(t)`, whose derivative at `0` is `g(0)` since `g` is continuous there.
-  change HasDerivAt (fun t : ℝ ↦ t • g t) w 0
-  rw [← hg₀, hasDerivAt_iff_isLittleO_nhds_zero]
-  have h₁ : (fun h : ℝ ↦ g h - g 0) =o[𝓝 0] (fun _ ↦ (1 : ℝ)) :=
-    (Asymptotics.isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2 hg)
-  refine ((Asymptotics.isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul_isLittleO h₁).congr
-    (fun h ↦ ?_) fun h ↦ ?_
-  · simp only [zero_add, zero_smul, sub_zero, smul_sub]
-  · simp only [smul_eq_mul, mul_one]
+  -- `simp_rw` does not refold the `set` abbreviation `g`, so close the goal by `exact`, which
+  -- unfolds it.
+  have h := (hasDerivAt_id (0 : ℝ)).smul_of_eq_zero hg rfl
+  rw [one_smul, hg₀] at h
+  exact h
 
 end TauCeti
