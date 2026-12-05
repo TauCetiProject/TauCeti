@@ -70,7 +70,7 @@ theorem exists_sigmaDesc_app_eq {ι : Type (u + 1)} (Y : ι → CondensedSet.{u}
     ext
     simp [r]
   refine ⟨s.image Discrete.as, r.hom.app (op S) w, ?_⟩
-  rw [← h, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    ConcreteCategory.comp_apply]
+  rw [← h]
+  simp
 
 end CondensedSet

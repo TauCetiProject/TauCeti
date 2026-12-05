@@ -115,7 +115,7 @@ finite sum of its components.
 For an equivalence `e : β ≃ α` and a family `π a : X a ⟶ B`, the map out of `∐ (X ∘ e)` induced
 by `fun b ↦ π (e b)` is Mathlib's reindexing isomorphism `Sigma.reindex e X` followed by
 `Sigma.desc π` (`Sigma.reindex_hom_comp_desc`). In particular one of these maps out of a coproduct
-is an epimorphism when the other is (`Sigma.epi_desc_comp_equiv`), which transports joint
+is an epimorphism if and only if the other is (`Sigma.epi_desc_reindex_iff`), which transports joint
 epimorphy of a finite family to a family indexed by `Fin n`.
 -/
 
@@ -476,12 +476,11 @@ theorem reindex_hom_comp_desc :
   ext b
   simp only [Sigma.ι_reindex_hom_assoc, Sigma.ι_comp_desc]
 
-/-- If the map out of a coproduct induced by a family `π` is an epimorphism, so is the map induced
-by the family reindexed along an equivalence. -/
-theorem epi_desc_comp_equiv [hπ : Epi (Sigma.desc π)] :
-    Epi (Sigma.desc (f := X ∘ e) fun b ↦ π (e b)) := by
-  rw [← reindex_hom_comp_desc]
-  infer_instance
+/-- The map out of a coproduct induced by a family reindexed along an equivalence is an
+epimorphism if and only if the map induced by the original family `π` is. -/
+theorem epi_desc_reindex_iff :
+    Epi (Sigma.desc (f := X ∘ e) fun b ↦ π (e b)) ↔ Epi (Sigma.desc π) := by
+  rw [← reindex_hom_comp_desc, epi_comp_iff_of_epi]
 
 end Reindex
 
