@@ -24,7 +24,7 @@ The Frobenius cohomology of `M` is `Ext` over `S{F}` out of the unit module:
 * `Ext¹_{S{F}}(S, M) ≃ H¹ = M ⧸ (F - 1) M`;
 * `Extⁱ_{S{F}}(S, M) = 0` for `i ≥ 2` (`TauCeti.OreExtension.subsingleton_ext_unitModuleCat`),
   matching the vanishing of the Frobenius cohomology outside degrees `0` and `1`
-  (`TauCeti.FrobeniusModuleCat.isZero_homology`).
+  (`Module.End.isZero_subOneComplex_homology`).
 
 These come from the length-one resolution of the unit module by *right* multiplication by
 `F - 1` (`TauCeti.OreExtension.unitShortComplex`), which under `Hom_{S{F}}(S{F}, M) ≃ M` becomes

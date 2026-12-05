@@ -119,6 +119,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one`: the determinant-one identity in
   coordinates, with `intCast_fin_two_mul_sub_mul_eq_one` its cast from `SL₂(ℤ)` to any
   nonassociative ring.
+* `Matrix.SpecialLinearGroup.vecMul_symplectic`: right multiplication of row vectors by
+  `g ∈ SL₂(R)` preserves the symplectic form `(u, v) ↦ u₁ v₀ - u₀ v₁`.
 * `Matrix.SpecialLinearGroup.odd_apply_one_of_even_apply_zero`: in a row of an element of
   `SL₂(ℤ)` with even first entry, the second entry is odd.
 * `Matrix.SpecialLinearGroup.coe_GL_eq_mapGL`: the coercion of `SL(n, ℤ)` into `GL(n, S)` is
@@ -321,6 +323,16 @@ lemma vecMul_inv_apply_one {R : Type*} [CommRing R] (x : Fin 2 → R) (γ : SL(2
 lemma fin_two_mul_sub_mul_eq_one {R : Type*} [CommRing R] (g : SL(2, R)) :
     g 0 0 * g 1 1 - g 0 1 * g 1 0 = 1 := by
   simpa only [Matrix.det_fin_two] using g.det_coe
+
+/-- The symplectic form `(u, v) ↦ u₁ v₀ - u₀ v₁` on `R²` is invariant under `SL(2, R)`. -/
+lemma vecMul_symplectic {R : Type*} [CommRing R] (g : SL(2, R)) (u v : Fin 2 → R) :
+    (u ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 1 * (v ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 0 -
+        (u ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 0 * (v ᵥ* (g : Matrix (Fin 2) (Fin 2) R)) 1 =
+      u 1 * v 0 - u 0 * v 1 := by
+  have hdet := g.det_coe
+  rw [Matrix.det_fin_two] at hdet
+  simp only [vecMul, dotProduct, Fin.sum_univ_two]
+  linear_combination (u 1 * v 0 - u 0 * v 1) * hdet
 
 /-- The determinant-one identity for an element of `SL₂(ℤ)`, cast to any nonassociative ring. -/
 lemma intCast_fin_two_mul_sub_mul_eq_one {R : Type*} [NonAssocRing R] (g : SL(2, ℤ)) :

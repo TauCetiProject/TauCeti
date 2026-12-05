@@ -173,6 +173,14 @@ theorem injective_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = 
   subst hfe h₁ h₂
   rfl
 
+/-- Whether `HomotopyGroup.map` identifies two classes depends only on the underlying continuous
+map, not on the presentation of the target basepoint or its proof. -/
+theorem map_eq_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = f₂) (h₁ : f₁ x = y₁)
+    (h₂ : f₂ x = y₂) {a b : HomotopyGroup N X x} :
+    map f₁ h₁ a = map f₁ h₁ b ↔ map f₂ h₂ a = map f₂ h₂ b := by
+  subst hfe h₁ h₂
+  rfl
+
 /-- Whether `HomotopyGroup.map` is bijective depends only on the underlying continuous map, not on
 the presentation of the target basepoint or its proof. -/
 theorem bijective_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = f₂) (h₁ : f₁ x = y₁)
