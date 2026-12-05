@@ -37,6 +37,8 @@ families in any algebra, so they also transport representations.
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.1, for the two diagram reflections.
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2, for the relations.
+* The construction adapts `TauCeti.NilHeckeAlgebra.reverseOpEquiv` and
+  `TauCeti.NilHeckeAlgebra.strandRevEquiv` (`TauCeti/Algebra/NilHecke/Symmetries.lean`).
 * The opposite-algebra construction follows `TauCeti.InfiniteTypeAHeckeAlgebra.reverseOpEquiv`,
   and the strand reversal follows `TauCeti.TypeAHeckeAlgebra.strandRevEquiv`.
 -/
@@ -55,25 +57,13 @@ section Indices
 
 variable {n : ℕ}
 
-/-- Relabelling a colour sequence by an adjacent transposition twice is the identity. -/
-private theorem comp_swap_comp_swap (i : Fin n → I) (a b : Fin n) :
-    (i ∘ Equiv.swap a b) ∘ Equiv.swap a b = i := by
-  ext m
-  simp
-
-/-- A sequence with equal colours at two positions is fixed by their transposition. -/
-private theorem comp_swap_of_eq {i : Fin n → I} {a b : Fin n} (h : i a = i b) :
-    i ∘ Equiv.swap a b = i := by
-  rw [Equiv.comp_swap_eq_update, h]
-  simp [h]
-
 /-- The equal-colour correction is unchanged by exchanging the two colours it compares. -/
 private theorem ite_mul_e_comp_swap [DecidableEq I] {B : Type*} [Semiring B]
     (E : (Fin n → I) → B) (i : Fin n → I) (a b : Fin n) :
     (if i b = i a then (1 : B) else 0) * E (i ∘ Equiv.swap a b) =
       (if i a = i b then 1 else 0) * E i := by
   by_cases hab : i a = i b
-  · simp [hab, comp_swap_of_eq hab]
+  · simp [hab, (funext (Equiv.apply_swap_eq_self hab) : i ∘ Equiv.swap a b = i)]
   · simp [hab, Ne.symm hab]
 
 /-- The mirror of the right strand of crossing `r` is the left strand of the mirror crossing. -/
@@ -105,21 +95,23 @@ private theorem comp_swap_braid (i : Fin n → I) {r s : Fin (n - 1)} (hr : (r :
     ((i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ∘ Equiv.swap ⟨s, by omega⟩
         ⟨s + 1, by omega⟩) ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ =
       i ∘ Equiv.swap ⟨r, by omega⟩ ⟨s + 1, by omega⟩ := by
-  constructor <;>
-  · ext m
-    simp only [Function.comp_apply, Equiv.swap_apply_def]
-    congr 1
-    split_ifs <;> simp only [Fin.ext_iff, not_true_eq_false] at * <;> omega
+  have hrs : (⟨r + 1, by omega⟩ : Fin n) = ⟨s, by omega⟩ := Fin.ext hr
+  simp only [hrs, Function.comp_assoc, ← Equiv.Perm.coe_mul]
+  constructor
+  · rw [Equiv.swap_mul_swap_mul_swap (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega),
+      Equiv.swap_comm]
+  · rw [Equiv.swap_comm (⟨r, by omega⟩ : Fin n) ⟨s, by omega⟩,
+      Equiv.swap_comm (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩,
+      Equiv.swap_mul_swap_mul_swap (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega)]
 
 /-- Reversing the strands conjugates the transposition of crossing `r` to the mirror one. -/
 private theorem comp_rev_comp_swap (i : Fin n → I) (r : Fin (n - 1)) :
     (i ∘ Fin.rev) ∘ Equiv.swap ⟨r.rev, by have := r.rev.isLt; omega⟩
         ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ =
       (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ∘ Fin.rev := by
-  ext m
-  simp only [Function.comp_apply, Equiv.swap_apply_def]
-  congr 1
-  split_ifs <;> simp_all [Fin.ext_iff, Fin.val_rev] <;> omega
+  rw [Function.comp_assoc, ← Fin.rev_injective.swap_comp, rev_mk_rev, rev_mk_rev_succ,
+    Equiv.swap_comm]
+  rfl
 
 end Indices
 
@@ -135,7 +127,35 @@ variable {B : Type*} [Ring B] [Algebra k B]
 private theorem Relations.e_mul_psi (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
     (i : Fin n → I) :
     E i * Ψ r = Ψ r * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-  rw [h.crossing_idempotent, comp_swap_comp_swap]
+  rw [h.crossing_idempotent, Function.comp_assoc, ← Equiv.coe_trans, Equiv.swap_swap,
+    Equiv.coe_refl, Function.comp_id]
+
+/-- A dot to the left of a crossing moves to the left of a sequence idempotent by exchanging two
+colours. -/
+private theorem Relations.e_mul_y_mul_psi_comm (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
+    (a : Fin n) (i : Fin n → I) :
+    E i * (Y a * Ψ r) = Y a * Ψ r * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  rw [← mul_assoc, ← h.dot_idempotent, mul_assoc, h.e_mul_psi, mul_assoc]
+
+/-- A dot to the right of a crossing moves to the left of a sequence idempotent by exchanging two
+colours. -/
+private theorem Relations.e_mul_psi_mul_y_comm (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
+    (a : Fin n) (i : Fin n → I) :
+    E i * (Ψ r * Y a) = Ψ r * Y a * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  rw [← mul_assoc, h.e_mul_psi, mul_assoc, ← h.dot_idempotent, mul_assoc]
+
+omit [Fintype I] in
+/-- A dot–crossing relation at the exchanged sequence idempotent, whose two sides both move past
+the idempotent, holds with the original idempotent on the left. -/
+private theorem e_mul_eq_add_ite (r : Fin (n - 1)) (i : Fin n → I) {a b : B}
+    (ha : E i * a = a * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩))
+    (hb : E i * b = b * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩))
+    (hab : a * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) =
+      (b + if i ⟨r + 1, by omega⟩ = i ⟨r, by omega⟩ then 1 else 0) *
+        E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) :
+    E i * a = E i * (b + if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
+  rw [ha, hab, add_mul, ite_mul_e_comp_swap, mul_add, hb]
+  split_ifs <;> simp
 
 /-- The first dot–crossing relation with the sequence idempotent on the left. -/
 private theorem Relations.e_mul_y_mul_psi (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
@@ -145,14 +165,8 @@ private theorem Relations.e_mul_y_mul_psi (h : Relations (P := P) E Y Ψ) (r : F
         if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
   have hy := h.y_mul_psi r (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)
   simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right] at hy
-  have h₁ : E i * Y ⟨r + 1, by omega⟩ * Ψ r =
-      Y ⟨r + 1, by omega⟩ * Ψ r * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-    rw [← h.dot_idempotent, mul_assoc, h.e_mul_psi, mul_assoc]
-  have h₂ : E i * (Ψ r * Y ⟨r, by omega⟩) =
-      Ψ r * Y ⟨r, by omega⟩ * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-    rw [← mul_assoc, h.e_mul_psi, mul_assoc, ← h.dot_idempotent, mul_assoc]
-  rw [h₁, hy, add_mul, ite_mul_e_comp_swap, mul_add, h₂]
-  split_ifs <;> simp
+  rw [mul_assoc]
+  exact e_mul_eq_add_ite r i (h.e_mul_y_mul_psi_comm r _ i) (h.e_mul_psi_mul_y_comm r _ i) hy
 
 /-- The second dot–crossing relation with the sequence idempotent on the left. -/
 private theorem Relations.e_mul_psi_mul_y (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
@@ -162,14 +176,8 @@ private theorem Relations.e_mul_psi_mul_y (h : Relations (P := P) E Y Ψ) (r : F
         if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
   have hy := h.psi_mul_y r (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)
   simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right] at hy
-  have h₁ : E i * Ψ r * Y ⟨r + 1, by omega⟩ =
-      Ψ r * Y ⟨r + 1, by omega⟩ * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-    rw [h.e_mul_psi, mul_assoc, ← h.dot_idempotent, mul_assoc]
-  have h₂ : E i * (Y ⟨r, by omega⟩ * Ψ r) =
-      Y ⟨r, by omega⟩ * Ψ r * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-    rw [← mul_assoc, ← h.dot_idempotent, mul_assoc, h.e_mul_psi, mul_assoc]
-  rw [h₁, hy, add_mul, ite_mul_e_comp_swap, mul_add, h₂]
-  split_ifs <;> simp
+  rw [mul_assoc]
+  exact e_mul_eq_add_ite r i (h.e_mul_psi_mul_y_comm r _ i) (h.e_mul_y_mul_psi_comm r _ i) hy
 
 /-- A crossing moves to the left of a sequence idempotent inside a longer product. -/
 private theorem Relations.e_mul_psi_mul (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
@@ -206,9 +214,10 @@ private theorem Relations.e_mul_psi_mul_psi (h : Relations (P := P) E Y Ψ) (r :
     E i * Ψ r * Ψ r = E i * orderedProdEval (Y ∘ ![⟨r, by omega⟩, ⟨r + 1, by omega⟩])
       (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
   have hY : (Y ∘ ![⟨r, by omega⟩, ⟨r + 1, by omega⟩] : Fin 2 → B) =
-      ![Y ⟨r, by omega⟩, Y ⟨r + 1, by omega⟩] := by
-    ext a; fin_cases a <;> rfl
-  rw [h.e_mul_psi, mul_assoc, h.e_mul_psi, comp_swap_comp_swap, ← mul_assoc,
+      ![Y ⟨r, by omega⟩, Y ⟨r + 1, by omega⟩] :=
+    (FinVec.map_eq ..).symm
+  rw [h.e_mul_psi, mul_assoc, h.e_mul_psi, Function.comp_assoc, ← Equiv.coe_trans,
+    Equiv.swap_swap, Equiv.coe_refl, Function.comp_id, ← mul_assoc,
     h.quadratic, ← hY, (h.commute_e_orderedProdEval i _ _).eq]
 
 /-- The braid relation with the sequence idempotent on the left. -/
@@ -220,15 +229,16 @@ private theorem Relations.e_mul_braid_eq (h : Relations (P := P) E Y Ψ) {r s : 
           (P.braidPolynomial (i ⟨r, by omega⟩) (i ⟨s, by omega⟩))
       else 0 := by
   have hY : (Y ∘ ![⟨r, by omega⟩, ⟨s + 1, by omega⟩, ⟨s, by omega⟩] : Fin 3 → B) =
-      ![Y ⟨r, by omega⟩, Y ⟨s + 1, by omega⟩, Y ⟨s, by omega⟩] := by
-    ext a; fin_cases a <;> rfl
+      ![Y ⟨r, by omega⟩, Y ⟨s + 1, by omega⟩, Y ⟨s, by omega⟩] :=
+    (FinVec.map_eq ..).symm
   rw [h.e_mul_braid hr, h.braid hr]
   simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
   by_cases hc : i ⟨r, by omega⟩ = i ⟨s + 1, by omega⟩
   · have hs : Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨s + 1, by omega⟩ ⟨s, by omega⟩ =
         ⟨s, by omega⟩ :=
       Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff])
-    rw [ite_eq_left hc.symm, ite_eq_left hc, hs, comp_swap_of_eq hc, hc, ← hY,
+    rw [ite_eq_left hc.symm, ite_eq_left hc, hs,
+      (funext (Equiv.apply_swap_eq_self hc) : i ∘ Equiv.swap _ _ = i), hc, ← hY,
       (h.commute_e_orderedProdEval i _ _).eq]
   · rw [ite_eq_right (Ne.symm hc), ite_eq_right hc]
 
@@ -242,7 +252,8 @@ theorem Relations.op (h : Relations (P := P) E Y Ψ) :
   sum_idempotents := by rw [← Finset.op_sum, h.sum_idempotents, op_one]
   dot_idempotent r i := by rw [← op_mul, ← op_mul, h.dot_idempotent]
   crossing_idempotent r i := by
-    rw [← op_mul, ← op_mul, h.crossing_idempotent, comp_swap_comp_swap]
+    rw [← op_mul, ← op_mul, h.crossing_idempotent, Function.comp_assoc,
+      ← Equiv.coe_trans, Equiv.swap_swap, Equiv.coe_refl, Function.comp_id]
   dots r s := by rw [← op_mul, ← op_mul, h.dots]
   distant_dot r s h₀ h₁ := by rw [← op_mul, ← op_mul, h.distant_dot r s h₀ h₁]
   distant_crossing hr := by rw [← op_mul, ← op_mul, h.distant_crossing hr]
@@ -252,20 +263,31 @@ theorem Relations.op (h : Relations (P := P) E Y Ψ) :
     simpa [mul_assoc, apply_ite unop] using h.e_mul_psi_mul_y r i
   quadratic r i := unop_injective <| by
     have hv : (![MulOpposite.op (Y ⟨r, by omega⟩), MulOpposite.op (Y ⟨r + 1, by omega⟩)] :
-        Fin 2 → Bᵐᵒᵖ) = fun a => MulOpposite.op ((Y ∘ ![⟨r, by omega⟩, ⟨r + 1, by omega⟩]) a) := by
-      ext a; fin_cases a <;> rfl
+        Fin 2 → Bᵐᵒᵖ) = fun a => MulOpposite.op ((Y ∘ ![⟨r, by omega⟩, ⟨r + 1, by omega⟩]) a) :=
+      FinVec.map_eq (fun c => MulOpposite.op (Y c)) ![_, _]
     rw [hv, orderedProdEval_op_of_pairwise_commute (x := Y ∘ ![⟨r, by omega⟩, ⟨r + 1, by omega⟩])
       (fun a b _ => h.dots _ _)]
     simpa only [unop_mul, unop_op, ← mul_assoc] using h.e_mul_psi_mul_psi r i
   braid {r s} hr i := unop_injective <| by
     have hv : (![MulOpposite.op (Y ⟨r, by omega⟩), MulOpposite.op (Y ⟨s + 1, by omega⟩),
         MulOpposite.op (Y ⟨s, by omega⟩)] : Fin 3 → Bᵐᵒᵖ) =
-        fun a => MulOpposite.op ((Y ∘ ![⟨r, by omega⟩, ⟨s + 1, by omega⟩, ⟨s, by omega⟩]) a) := by
-      ext a; fin_cases a <;> rfl
+        fun a => MulOpposite.op ((Y ∘ ![⟨r, by omega⟩, ⟨s + 1, by omega⟩, ⟨s, by omega⟩]) a) :=
+      FinVec.map_eq (fun c => MulOpposite.op (Y c)) ![_, _, _]
     rw [hv, orderedProdEval_op_of_pairwise_commute
       (x := Y ∘ ![⟨r, by omega⟩, ⟨s + 1, by omega⟩, ⟨s, by omega⟩]) (fun a b _ => h.dots _ _)]
     simpa only [unop_mul, unop_sub, unop_op, apply_ite unop, unop_zero, ← mul_assoc] using
       h.e_mul_braid_eq hr i
+
+omit [Fintype I] in
+/-- Negating the crossing turns a dot–crossing relation at a reversed sequence idempotent into
+the opposite dot–crossing relation. -/
+private theorem neg_mul_e_rev_eq (r : Fin (n - 1)) (i : Fin n → I) {a b : B}
+    (h : a * E (i ∘ Fin.rev) =
+      (b + if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * E (i ∘ Fin.rev)) :
+    -b * E (i ∘ Fin.rev) =
+      (-a + if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * E (i ∘ Fin.rev) := by
+  rw [add_mul, neg_mul, neg_mul, h, add_mul]
+  abel
 
 /-- The first dot–crossing relation for the strand-reversed generators. -/
 private theorem Relations.strandRev_psi_mul_y (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
@@ -276,13 +298,8 @@ private theorem Relations.strandRev_psi_mul_y (h : Relations (P := P) E Y Ψ) (r
   have hy := h.y_mul_psi r.rev (i ∘ Fin.rev)
   simp only [Function.comp_apply, rev_mk_rev, rev_mk_rev_succ,
     @eq_comm _ (i ⟨r + 1, by omega⟩)] at hy
-  rw [rev_mk_succ, rev_mk]
-  have hy' : Ψ r.rev * Y ⟨r.rev, by have := r.rev.isLt; omega⟩ * E (i ∘ Fin.rev) =
-      Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ * Ψ r.rev * E (i ∘ Fin.rev) -
-        (if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * E (i ∘ Fin.rev) := by
-    rw [hy, add_mul, add_sub_cancel_right]
-  simp only [neg_mul, mul_neg, add_mul, hy']
-  abel
+  rw [rev_mk_succ, rev_mk, neg_mul, mul_neg]
+  exact neg_mul_e_rev_eq r i hy
 
 /-- The second dot–crossing relation for the strand-reversed generators. -/
 private theorem Relations.strandRev_y_mul_psi (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
@@ -293,13 +310,8 @@ private theorem Relations.strandRev_y_mul_psi (h : Relations (P := P) E Y Ψ) (r
   have hy := h.psi_mul_y r.rev (i ∘ Fin.rev)
   simp only [Function.comp_apply, rev_mk_rev, rev_mk_rev_succ,
     @eq_comm _ (i ⟨r + 1, by omega⟩)] at hy
-  rw [rev_mk_succ, rev_mk]
-  have hy' : Y ⟨r.rev, by have := r.rev.isLt; omega⟩ * Ψ r.rev * E (i ∘ Fin.rev) =
-      Ψ r.rev * Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ * E (i ∘ Fin.rev) -
-        (if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * E (i ∘ Fin.rev) := by
-    rw [hy, add_mul, add_sub_cancel_right]
-  simp only [neg_mul, mul_neg, add_mul, hy']
-  abel
+  rw [rev_mk_succ, rev_mk, neg_mul, mul_neg]
+  exact neg_mul_e_rev_eq r i hy
 
 /-- The quadratic relation for the strand-reversed generators. It uses
 `Q i j (u,v) = Q j i (v,u)`. -/
@@ -310,12 +322,8 @@ private theorem Relations.strandRev_quadratic (h : Relations (P := P) E Y Ψ) (r
         (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * E (i ∘ Fin.rev) := by
   rw [neg_mul_neg, h.quadratic, rev_mk, rev_mk_succ]
   simp only [Function.comp_apply, rev_mk_rev, rev_mk_rev_succ]
-  have hv : ![Y ⟨r.rev, by have := r.rev.isLt; omega⟩,
-      Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩] ∘ Equiv.swap 0 1 =
-      ![Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩,
-        Y ⟨r.rev, by have := r.rev.isLt; omega⟩] := by
-    ext a; fin_cases a <;> rfl
-  rw [← P.rename_swap_Q, orderedProdEval_rename_of_pairwise_commute (fun a b _ => ?_), hv]
+  rw [← P.rename_swap_Q, orderedProdEval_rename_of_pairwise_commute (fun a b _ => ?_),
+    Matrix.cons_cons_comp_swap_zero_one]
   fin_cases a <;> fin_cases b <;> exact h.dots _ _
 
 /-- The braid relation for the strand-reversed generators. It uses the symmetry of the braid
@@ -339,14 +347,8 @@ private theorem Relations.strandRev_braid (h : Relations (P := P) E Y Ψ) {r s :
   rw [hw, h.braid hs (i ∘ Fin.rev), rev_mk, rev_mk_succ, h₁]
   simp only [Function.comp_apply, rev_mk_rev, rev_mk_rev_succ, h₂]
   by_cases hc : i ⟨r, by omega⟩ = i ⟨s + 1, by omega⟩
-  · have hv : ![Y ⟨s.rev, by have := s.rev.isLt; omega⟩,
-        Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩,
-        Y ⟨r.rev, by have := r.rev.isLt; omega⟩] ∘ Equiv.swap 0 1 =
-        ![Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩,
-          Y ⟨s.rev, by have := s.rev.isLt; omega⟩,
-          Y ⟨r.rev, by have := r.rev.isLt; omega⟩] := by
-      ext a; fin_cases a <;> rfl
-    rw [ite_eq_left hc.symm, ite_eq_left hc, ← hc, ← hv,
+  · rw [ite_eq_left hc.symm, ite_eq_left hc, ← hc,
+      ← Matrix.cons_cons_comp_swap_zero_one (Y ⟨s.rev, by have := s.rev.isLt; omega⟩),
       ← orderedProdEval_rename_of_pairwise_commute (fun a b _ => ?_), P.braidPolynomial_def,
       MvPolynomial.rename_swap_firstDividedDifference]
     fin_cases a <;> fin_cases b <;> exact h.dots _ _
@@ -417,7 +419,10 @@ theorem reverseOpEquiv_psi (r : Fin (n - 1)) : reverseOpEquiv P n (psi r) = op (
 /-- Swapping the opposite algebra across horizontal reflection gives its inverse. -/
 @[simp]
 theorem reverseOpEquiv_opComm :
-    AlgEquiv.opComm (reverseOpEquiv P n) = (reverseOpEquiv P n).symm := (rfl)
+    AlgEquiv.opComm (reverseOpEquiv P n) = (reverseOpEquiv P n).symm :=
+  AlgEquiv.ext fun _ => by
+    simp [reverseOpEquiv, AlgEquiv.opComm_apply_apply, AlgEquiv.ofAlgHom_symm,
+      AlgEquiv.ofAlgHom_apply, AlgHom.opComm_apply_apply]
 
 /-- The inverse equivalence is horizontal reflection read in the opposite algebra. -/
 @[simp]
