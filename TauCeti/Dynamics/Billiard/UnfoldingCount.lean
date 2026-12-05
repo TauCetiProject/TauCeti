@@ -7,8 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.MirrorStructure.CellCount
 public import Mathlib.Algebra.Field.Rat
-public import Mathlib.Data.Rat.Cast.CharZero
-import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
