@@ -43,23 +43,6 @@ variable {S J : Type u} [CommRing S]
 local notation "ℬ" => MvPolynomial.homogeneousSubmodule J S
 local notation "𝒰" => Proj.twistingSheaf ℬ 1
 
-/-- A graded substitution of polynomial rings lies over the coefficient homomorphism given by
-its degree-zero part. -/
-private theorem map_toSpecCoeff_polynomial (F : ℬ →+*ᵍ 𝒜)
-    (hF : HomogeneousIdeal.irrelevant 𝒜 ≤ (HomogeneousIdeal.irrelevant ℬ).map F) :
-    Proj.map F hF ≫ Proj.toSpecCoeff ℬ = Proj.toSpecCoeff 𝒜 ≫
-      Spec.map (CommRingCat.ofHom
-        (MvPolynomial.constantCoeff.comp (F.toRingHom.comp MvPolynomial.C))) := by
-  rw [Proj.toSpecCoeff_def, Proj.map_toSpecZero_assoc, Proj.toSpecCoeff_def, Category.assoc,
-    ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
-  congr 3
-  refine RingHom.ext fun x ↦ Subtype.ext ?_
-  have hmem : F (MvPolynomial.C x) ∈ 𝒜 0 :=
-    F.map_mem ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr (MvPolynomial.isHomogeneous_C _ x))
-  rw [MvPolynomial.homogeneousSubmodule_zero] at hmem
-  obtain ⟨r, hr⟩ := Submodule.mem_one.mp hmem
-  simp [← hr]
-
 private theorem exists_pullbackIso_comp_map (F : ℬ →+*ᵍ 𝒜)
     (hF : HomogeneousIdeal.irrelevant 𝒜 ≤ (HomogeneousIdeal.irrelevant ℬ).map F) :
     ∃ φ : (Scheme.Modules.pullback (g ≫ Proj.map F hF)).obj 𝒰 ≅ L.obj, ∀ j,
@@ -70,9 +53,7 @@ private theorem exists_pullbackIso_comp_map (F : ℬ →+*ᵍ 𝒜)
   let p := Proj.map F hF
   let E := Proj.pullbackTwistingSheafIso F hF MvPolynomial.X
     MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top S J) 1
-  refine ⟨(((Scheme.Modules.pullbackComp g p).app 𝒰).symm ≪≫
-    (Scheme.Modules.pullback g).mapIso E) ≪≫ e, fun j ↦ ?_⟩
-  have hmap : E.hom.app ⊤ (p.pullbackSectionsLE 𝒰 ⊤ ⊤ p.preimage_top.ge
+  have hmap (j : J) : E.hom.app ⊤ (p.pullbackSectionsLE 𝒰 ⊤ ⊤ p.preimage_top.ge
         (Proj.polynomialCoordinateSection ⊤ j)) =
       Proj.toTwistingSheaf 𝒜 (n := (1 : ℤ)) (j := 1) rfl ⊤
         ⟨F (MvPolynomial.X j), F.map_mem (MvPolynomial.X_mem_homogeneousSubmodule j)⟩ := by
@@ -85,10 +66,10 @@ private theorem exists_pullbackIso_comp_map (F : ℬ →+*ᵍ 𝒜)
     rw [Proj.pullbackTwistingSheafIso_hom, Scheme.Hom.pullbackSectionsLE_top,
       Proj.polynomialCoordinateSection_def]
     exact h.trans hform
-  simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom]
-  rw [Hom.comp_app, ConcreteCategory.comp_apply,
-    Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE p 𝒰 ⊤ g ⊤ p.preimage_top.ge,
-    hmap, evalProjectiveLinearForm_apply]
+  obtain ⟨φ, hφ⟩ := p.exists_pullbackIso_comp_of_pullback E _ hmap g
+  refine ⟨φ ≪≫ e, fun j ↦ ?_⟩
+  rw [Iso.trans_hom, Hom.comp_app, ConcreteCategory.comp_apply, hφ,
+    evalProjectiveLinearForm_apply]
 
 /-- The linear forms substituted for the homogeneous coordinates by a graded map, evaluated on a
 generating family of sections, again generate the line bundle. -/
@@ -112,7 +93,7 @@ theorem projectiveMap_comp_map (F : ℬ →+*ᵍ 𝒜)
       (L.iSup_nonvanishingLocus_evalProjectiveLinearForm_eq_top s c hcover F hF) := by
   obtain ⟨φ, hφ⟩ := L.exists_pullbackIso_comp_map s c hcover F hF
   refine L.eq_projectiveMap_of_pullback _ _ (g ≫ Proj.map F hF) ?_ φ hφ
-  rw [Category.assoc, map_toSpecCoeff_polynomial, L.projectiveMap_toSpecCoeff_assoc,
+  rw [Category.assoc, Proj.map_toSpecCoeff_polynomial, L.projectiveMap_toSpecCoeff_assoc,
     ← Spec.map_comp, ← CommRingCat.ofHom_comp]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

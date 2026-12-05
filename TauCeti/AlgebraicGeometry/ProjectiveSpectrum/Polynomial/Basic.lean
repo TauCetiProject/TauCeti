@@ -24,6 +24,9 @@ For a singleton variable type the unique standard chart is the whole scheme, and
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
 schemes over an affine base.
 
+A graded substitution of polynomial rings induces a map of projective spectra lying over the
+coefficient homomorphism given by its degree-zero part.
+
 On a standard affine chart, the coordinate ratios generate the chart ring over the coefficient
 ring. Consequently, a morphism to polynomial projective space over the coefficient ring is
 determined by the pullbacks of the coordinate ratios on a cover. This chart argument adapts
@@ -126,6 +129,32 @@ theorem polynomialProjectiveEmbedding_projToSpec :
   intro r
   apply Subtype.ext
   simp
+
+section Map
+
+variable {R σ} {S τ : Type u} [CommRing S]
+
+/-- A graded substitution of polynomial rings lies over the coefficient homomorphism given by
+its degree-zero part. -/
+@[reassoc]
+theorem map_toSpecCoeff_polynomial
+    (F : MvPolynomial.homogeneousSubmodule τ S →+*ᵍ MvPolynomial.homogeneousSubmodule σ R)
+    (hF : HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule σ R) ≤
+      (HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule τ S)).map F) :
+    map F hF ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule τ S) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) ≫ Spec.map (CommRingCat.ofHom
+        (MvPolynomial.constantCoeff.comp (F.toRingHom.comp MvPolynomial.C))) := by
+  rw [toSpecCoeff_def, map_toSpecZero_assoc, toSpecCoeff_def, Category.assoc,
+    ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  congr 3
+  refine RingHom.ext fun x ↦ Subtype.ext ?_
+  have hmem : F (MvPolynomial.C x) ∈ MvPolynomial.homogeneousSubmodule σ R 0 :=
+    F.map_mem ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr (MvPolynomial.isHomogeneous_C _ x))
+  rw [MvPolynomial.homogeneousSubmodule_zero] at hmem
+  obtain ⟨r, hr⟩ := Submodule.mem_one.mp hmem
+  simp [← hr]
+
+end Map
 
 /-- A coordinate open pulls back to the polynomial standard open with the same index. -/
 @[simp]
@@ -241,13 +270,12 @@ theorem ext_of_appLE_awayXRatio (f g : Z ⟶ Proj (homogeneousSubmodule σ R))
     simp only [Spec.map_comp, ← ha, reassoc_of% (hr f (hf i)), reassoc_of% (hr g (hg i)), hbase]
   let : Algebra R Γ(Z, V i) := (c ≫ r f (hf i)).hom.toAlgebra
   let f' : Away (homogeneousSubmodule σ R) (X i) →ₐ[R] Γ(Z, V i) :=
-    { (r f (hf i)).hom with commutes' := fun _ ↦ rfl }
+    { toRingHom := (r f (hf i)).hom, commutes' := fun _ ↦ rfl }
   let g' : Away (homogeneousSubmodule σ R) (X i) →ₐ[R] Γ(Z, V i) :=
-    { (r g (hg i)).hom with commutes' := fun x ↦
+    { toRingHom := (r g (hg i)).hom, commutes' := fun x ↦
         (DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hc) x).symm }
   have hratio (j : σ) : f' (awayXRatio i j) = g' (awayXRatio i j) := by
-    change r f (hf i) (awayXRatio i j) = r g (hg i) (awayXRatio i j)
-    rw [CommRingCat.comp_apply, CommRingCat.comp_apply]
+    rw [AlgHom.coe_mk, AlgHom.coe_mk, CommRingCat.comp_apply, CommRingCat.comp_apply]
     exact h i j
   have he : f' = g' := AlgHom.ext_of_adjoin_eq_top
     (adjoin_range_awayXRatio i) (Set.eqOn_range.mpr (funext hratio))
