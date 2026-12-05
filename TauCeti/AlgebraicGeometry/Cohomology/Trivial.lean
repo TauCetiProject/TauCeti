@@ -73,6 +73,29 @@ def _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv
   (trivialCohomologyBaseLinearEquiv R X 0).trans
     ((cohomologyZeroBaseLinearEquiv R X _).trans (structureSheafSectionsBaseLinearEquiv R X))
 
+/-- The comparison sends a cohomology class to the corresponding section of the structure
+sheaf. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv_apply
+    (x : Cohomology (InvertibleSheaf.trivial X).obj 0) :
+    trivialCohomologyZeroBaseLinearEquiv R X x =
+      cohomologyZeroBaseLinearEquiv R X (SheafOfModules.unit X.ringCatSheaf)
+        (trivialCohomologyBaseLinearEquiv R X 0 x) := by
+  simp only [trivialCohomologyZeroBaseLinearEquiv, LinearEquiv.trans_apply,
+    structureSheafSectionsBaseLinearEquiv_apply]
+  rfl
+
+/-- The inverse comparison sends a global function to its cohomology class in the trivial
+line bundle. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.trivialCohomologyZeroBaseLinearEquiv_symm_apply
+    (s : Γ(X, ⊤)) :
+    (trivialCohomologyZeroBaseLinearEquiv R X).symm s =
+      (trivialCohomologyBaseLinearEquiv R X 0).symm
+        ((cohomologyZeroBaseLinearEquiv R X (SheafOfModules.unit X.ringCatSheaf)).symm s) := by
+  simp only [trivialCohomologyZeroBaseLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    structureSheafSectionsBaseLinearEquiv_symm_apply]
+
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Modules
