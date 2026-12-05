@@ -49,7 +49,9 @@ assumed: the momentum equation itself puts `∇p` in `L²`.
 * `TauCeti.IsEulerHsSolution`: `Hˢ` solutions of the Euler equations.
 * `TauCeti.IsEulerHsSolution.mono`: restriction to a smaller time interval.
 * `TauCeti.IsEulerHsSolution.contDiff`: `u t` is `Cᵏ` in space for `k < s - d / 2`.
+* `TauCeti.IsEulerHsSolution.differentiable_velocity`: `u t` is differentiable in space.
 * `TauCeti.IsEulerHsSolution.hasDerivWithinAt`: the momentum equation holds pointwise.
+* `TauCeti.IsEulerHsSolution.continuousOn_velocity`: `u · x` is continuous in time.
 * `TauCeti.IsEulerHsSolution.memLp_two`: `u t` is square integrable.
 * `TauCeti.IsEulerHsSolution.eLpNorm_eq`: **conservation of energy**, `‖u t‖₂ = ‖u a‖₂`.
 
@@ -235,6 +237,11 @@ theorem contDiff (h : IsEulerHsSolution hs a b u p) {k : ℕ} (hk : finrank ℝ 
   obtain ⟨w, -, -, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
   exact contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ hk (hu t ht)
 
+/-- The velocity of an `Hˢ` solution is differentiable in space at every time. -/
+theorem differentiable_velocity (h : IsEulerHsSolution hs a b u p) :
+    ∀ t ∈ Icc a b, Differentiable ℝ (u t) := fun _ ht ↦
+  (h.contDiff (k := 1) (by push_cast; linarith) ht).differentiable one_ne_zero
+
 /-- **The momentum equation holds pointwise**: `∂ₜu + (u·∇)u + ∇p = 0` at every point of
 `[a, b] × E`, with the time derivative taken within `[a, b]`. -/
 theorem hasDerivWithinAt (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc a b) (x : E) :
@@ -253,6 +260,11 @@ theorem hasDerivWithinAt (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t �
   rw [← hL']
   exact (L.hasFDerivAt.comp_hasDerivWithinAt t (hd t ht)).congr_of_mem
     (fun τ hτ ↦ (hL τ hτ).symm) ht
+
+/-- The velocity of an `Hˢ` solution is continuous in time at every point. -/
+theorem continuousOn_velocity (h : IsEulerHsSolution hs a b u p) (x : E) :
+    ContinuousOn (u · x) (Icc a b) :=
+  HasDerivWithinAt.continuousOn fun _ ht ↦ h.hasDerivWithinAt ht x
 
 /-- The velocity of an `Hˢ` solution is square integrable at every time. -/
 theorem memLp_two (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc a b) :
