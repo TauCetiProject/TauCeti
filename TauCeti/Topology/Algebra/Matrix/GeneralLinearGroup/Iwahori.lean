@@ -18,12 +18,12 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
-# Topology of pro-`p` Iwahori subgroups of `GL_m` over a valued field
+# Topology of Iwahori and pro-`p` Iwahori subgroups of `GL_m` over a valued field
 
 Let `K` be a valued field with valuation `v : Valuation K Γ₀` and valuation subring `𝒪`, and let
 `m` be a finite linearly ordered index type. This file characterizes membership in the image
-`I₁ ⊆ GL_m(K)` of `TauCeti.iwahoriOne m 𝒪` directly in terms of `Valued.v`, and establishes its
-openness and compactness:
+`I₁ ⊆ GL_m(K)` of `TauCeti.iwahoriOne m 𝒪` directly in terms of `Valued.v`, and establishes the
+openness and compactness of both `I₁` and the full Iwahori subgroup `TauCeti.iwahori m 𝒪`:
 
 * `TauCeti.mem_map_iwahoriOne_iff_valued`: membership in `I₁` expressed via `Valued.v`.
 * `TauCeti.map_mem_map_iwahoriOne_iff_of_isEquiv`: valuation-equivalent ring homs preserve and

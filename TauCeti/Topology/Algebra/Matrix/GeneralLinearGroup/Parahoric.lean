@@ -45,7 +45,7 @@ theorem isOpen_map_parahoricSubgroup (τ : m → α) :
     IsOpen (((parahoricSubgroup τ
       (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
       (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  rw [parahoricSubgroup_maximalIdeal_eq_comap_residue]
+  rw [← comap_generalLinearGroupMap_residue_blockTriangularGroup]
   exact isOpen_map_comap_residue (K := K) (blockTriangularGroup _ (OrderDual.toDual ∘ τ))
 
 /-- When `𝒪` is compact, `parahoricSubgroup τ (maximalIdeal 𝒪)` is compact in `GL_m(K)`. -/
@@ -54,7 +54,7 @@ theorem isCompact_map_parahoricSubgroup [CompactSpace (Valued.v (R := K)).valuat
     IsCompact (((parahoricSubgroup τ
       (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
       (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  rw [parahoricSubgroup_maximalIdeal_eq_comap_residue]
+  rw [← comap_generalLinearGroupMap_residue_blockTriangularGroup]
   exact isCompact_map_comap_residue (K := K) (blockTriangularGroup _ (OrderDual.toDual ∘ τ))
 
 end TauCeti

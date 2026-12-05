@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 import Mathlib.Topology.Algebra.Valued.ValuedField
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # `GL_n` of the valuation subring of a valued field
