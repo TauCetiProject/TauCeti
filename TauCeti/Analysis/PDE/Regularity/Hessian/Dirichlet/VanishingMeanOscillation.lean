@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
+import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 
 /-!
 # The `W^{2,p}` Dirichlet problem for coefficients of vanishing mean oscillation
@@ -243,18 +244,14 @@ private theorem exists_norm_le_mul_norm_lineMap_apply
   exact ⟨C, fun u hu0 => hC u _ hu0
     (ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t u)⟩
 
-/-- The Laplacian on `W^{2,p}(Ω)`, as a bounded operator into `Lᵖ(Ω)`. -/
-private theorem exists_laplacian (Omega : Opens E) :
-    ∃ T₀ : Wkp volume Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E)),
-      ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        T₀ u x = LinearMap.trace ℝ E (iteratedGradient 1 u x) := by
-  obtain ⟨T₀, hT₀⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
-    (μ := volume) (Omega := Omega) (A := fun _ => ContinuousLinearMap.id ℝ E) (Λ := 1)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => ContinuousLinearMap.norm_id_le) (b := 0)
-    (β := 0)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0)
-    aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-  exact ⟨T₀, fun u => (hT₀ u).mono fun x hx => by simpa using hx⟩
+/-- The weak Laplacian `W^{2,p}(Ω) → Lᵖ(Ω)` is the trace of the weak Hessian. -/
+private theorem valueL_comp_laplacianL_ae_eq_trace {Omega : Opens E} (u : Wkp volume Omega p 2) :
+    ∀ᵐ x ∂volume.restrict (Omega : Set E),
+      (valueL 0 ∘L laplacianL 0 :
+        Wkp volume Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E))) u x =
+        LinearMap.trace ℝ E (iteratedGradient 1 u x) :=
+  (value_laplacianL_zero_ae_eq_trace u).mono fun x hx => by
+    rw [ContinuousLinearMap.comp_apply, valueL_apply, hx]
 
 /-- The Dirichlet problem in `W^{2,p}` for VMO coefficients for `n + 1 < p`, by the method of
 continuity from the Laplacian. -/
@@ -276,7 +273,7 @@ private theorem existsUnique_of_memVMO_of_lt
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x := by
   have hp : 1 < p := (Nat.one_le_cast.2 (Nat.le_add_left 1 n)).trans_lt hpn
   -- The operators `T₀ = Δ` and `T₁ = L` on `W^{2,p}(Ω)`.
-  obtain ⟨T₀, hT₀⟩ := exists_laplacian (p := p) Omega
+  have hT₀ := valueL_comp_laplacianL_ae_eq_trace (p := p) (Omega := Omega)
   obtain ⟨T₁, hT₁⟩ := exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul (p := p)
     (Omega := Omega) hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
     (ae_of_all _ fun y => hAΛ y) hb hbβ hc hcκ
@@ -316,20 +313,15 @@ private theorem exists_compact_estimate_of_memVMO (hp : 1 < p) (hp_top : p ≠ �
       ∀ u, ‖u‖ ≤ C * ‖T.comp (firstOrderW1p0Submodule volume Omega p 1).subtypeL u‖ + ‖K u‖ := by
   obtain ⟨C, hC⟩ := exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph hp hp_top hΩ hbdry hA
     hAΛ hW hΩW hlam hell hb hbβ hc hcκ
-  set C' := max C 0
-  have hK' : IsCompactOperator (C' • Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) := by
-    simpa only [FunLike.coe_smul] using
-      (isCompactOperator_valueL_two_of_hasC11GraphBoundary (p := p) hΩ hbdry).smul C'
-  refine ⟨C', (C' • valueL 2).comp (firstOrderW1p0Submodule volume Omega p 1).subtypeL,
-    hK'.comp_clm _, fun u => ?_⟩
-  have h := hC u (T u) (mem_firstOrderW1p0Submodule.1 u.property)
+  set X := firstOrderW1p0Submodule volume Omega p 1
+  have hK : IsCompactOperator (valueL 2 ∘L X.subtypeL) := by
+    simpa only [ContinuousLinearMap.coe_comp] using
+      (isCompactOperator_valueL_two_of_hasC11GraphBoundary (p := p) hΩ hbdry).comp_clm X.subtypeL
+  refine (T.comp X.subtypeL).exists_compact_estimate_of_norm_le_mul_add_norm (C := C) hK fun u => ?_
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+    valueL_apply, ← Submodule.norm_coe u]
+  exact hC u (T u) (mem_firstOrderW1p0Submodule.1 u.property)
     ((eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT u _).1 rfl)
-  have hC' : 0 ≤ C' := le_max_right C 0
-  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, FunLike.coe_smul,
-    Pi.smul_apply, norm_smul, Real.norm_of_nonneg hC', ← Submodule.norm_coe u]
-  rw [valueL_apply]
-  linarith [mul_le_mul_of_nonneg_right (le_max_left C 0)
-    (add_nonneg (norm_nonneg (T u)) (norm_nonneg (value 2 (u : Wkp volume Omega p 2))))]
 
 /-- The operator `T` realizing `L` maps `X = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` onto `Lᵖ(Ω)` for every
 `1 < p < ∞`. Its range is closed by the estimate with compact error, and it contains the simple
@@ -441,7 +433,9 @@ private theorem bijective_comp_subtypeL_of_memVMO (hp : 1 < p) (hp_top : p ≠ �
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x) :
     Function.Bijective (T₁.comp (firstOrderW1p0Submodule volume Omega p 1).subtypeL) := by
   set X := firstOrderW1p0Submodule volume Omega p 1
-  obtain ⟨T₀, hT₀⟩ := exists_laplacian (p := p) Omega
+  have hT₀ := valueL_comp_laplacianL_ae_eq_trace (p := p) (Omega := Omega)
+  set T₀ : Wkp volume Omega p 2 →L[ℝ] Lp ℝ p (volume.restrict (Omega : Set E)) :=
+    valueL 0 ∘L laplacianL 0
   -- Every operator on the segment from the Laplacian to `L` is Fredholm from `X`.
   have hF (t : unitInterval) :
       ((1 - (t : ℝ)) • T₀.comp X.subtypeL + (t : ℝ) • T₁.comp X.subtypeL).IsFredholm := by
