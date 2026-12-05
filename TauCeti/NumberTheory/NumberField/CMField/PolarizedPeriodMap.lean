@@ -164,19 +164,22 @@ variable {x} {S S' : AddSubgroup (n → AdeleQuotient (𝓞 E) E)}
 
 /-- A vector of `V` lies in `Λ_S` exactly when it is `Q y` for some `y ∈ Eⁿ` with `[y]_g ∈ S`. -/
 theorem mem_latticeOver {u : V} :
-    u ∈ x.latticeOver S ↔ ∃ y, g.torsionClass y ∈ S ∧ x.periodPoint y = u :=
-  Iff.rfl
+    u ∈ x.latticeOver S ↔ ∃ y, g.torsionClass y ∈ S ∧ x.periodPoint y = u := by
+  rw [← SetLike.mem_coe, latticeOver, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe,
+    AddSubgroup.mem_map]
+  simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe]
 
 /-- The period point `Q y` lies in `Λ_S` exactly when `[y]_g ∈ S`. -/
 @[simp]
 theorem periodPoint_mem_latticeOver {y : n → E} :
     x.periodPoint y ∈ x.latticeOver S ↔ g.torsionClass y ∈ S :=
-  ⟨fun ⟨_, hy', h⟩ ↦ x.periodPoint_injective h ▸ hy', fun h ↦ ⟨y, h, rfl⟩⟩
+  ⟨fun h ↦ let ⟨_, hy', h⟩ := mem_latticeOver.mp h; x.periodPoint_injective h ▸ hy',
+    fun h ↦ mem_latticeOver.mpr ⟨y, h, rfl⟩⟩
 
 variable (x) in
 /-- `Λ_S` grows with `S`. -/
 theorem latticeOver_mono : Monotone x.latticeOver :=
-  fun _ _ h _ ⟨y, hy, hyu⟩ ↦ ⟨y, h hy, hyu⟩
+  fun _ _ h _ hu ↦ let ⟨y, hy, hyu⟩ := mem_latticeOver.mp hu; mem_latticeOver.mpr ⟨y, h hy, hyu⟩
 
 variable (x S) in
 /-- As an additive subgroup, `Λ_S` is the image under `y ↦ Q y` of the `y` with `[y]_g ∈ S`. -/
