@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Evalua
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Sections
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Topology.Sheaves.Exact
 
 /-!
 # The point-twist exact sequence for holomorphic bundles
@@ -25,10 +26,16 @@ so this is a short exact sequence of sheaves, even when evaluation on global sec
 not surjective. For a line bundle, the quotient has dimension one. This sequence is the
 point-twist step in the Riemann–Roch staircase for arbitrary holomorphic line bundles.
 
+The sequence API and the short-exactness proof follow
+`TauCeti.holomorphicStructureSheaf.pointEvaluationSequence` and
+`TauCeti.holomorphicStructureSheaf.isLimitPointEvaluationKernel` in
+`TauCeti.Geometry.Manifold.Complex.StructureSheaf.Evaluation`; both kernel arguments use
+`TopCat.Sheaf.isLimitKernelForkOfApp`.
+
 ## Main results
 
-* `TauCeti.holomorphicSectionSheaf.exact_pointTwistInclusion_evaluation_app`: exactness on
-  sections over every open set.
+* `TauCeti.holomorphicSectionSheaf.exact_pointTwistInclusion_evaluationToSkyscraper_app`:
+  exactness on sections over every open set.
 * `TauCeti.holomorphicSectionSheaf.pointTwistSequence_shortExact`: the short exact sequence
   of sheaves, whose maps are multiplication by the canonical section and fibre evaluation.
 
@@ -167,7 +174,7 @@ variable (p : X) [∀ U : Opens (TopCat.of X), Decidable (p ∈ U)]
 
 /-- On each open set, sections in the kernel of fibre evaluation on `V(p)` are exactly the
 images of sections of `V`. -/
-theorem exact_pointTwistInclusion_evaluation_app (U : Opens X) :
+theorem exact_pointTwistInclusion_evaluationToSkyscraper_app (U : Opens X) :
     Function.Exact ((pointTwistInclusion F V p).hom.app (op U))
       ((evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p).hom.app (op U)) := by
   intro t
@@ -179,7 +186,7 @@ theorem exact_pointTwistInclusion_evaluation_app (U : Opens X) :
 omit [CompleteSpace F] in
 /-- Multiplication by the canonical section followed by evaluation at its zero is zero. -/
 @[reassoc (attr := simp)]
-theorem pointTwistInclusion_comp_evaluation :
+theorem pointTwistInclusion_evaluationToSkyscraper :
     pointTwistInclusion F V p ≫ evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p =
       0 := by
   apply Sheaf.hom_ext
@@ -198,7 +205,7 @@ theorem pointTwistInclusion_comp_evaluation :
 def pointTwistSequence : ShortComplex (TopCat.Sheaf (ModuleCat ℂ) (TopCat.of X)) :=
   ShortComplex.mk (pointTwistInclusion F V p)
     (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p)
-    (pointTwistInclusion_comp_evaluation F V p)
+    (pointTwistInclusion_evaluationToSkyscraper F V p)
 
 omit [CompleteSpace F] in
 /-- The sections of `V` form the first object of the point-twist complex. -/
@@ -241,28 +248,17 @@ omit [CompleteSpace F] in
 theorem pointTwistSequence_def : pointTwistSequence F V p =
     ShortComplex.mk (pointTwistInclusion F V p)
       (evaluationToSkyscraper 𝓘(ℂ) F (pointTwistCore F V p).Fiber p)
-      (pointTwistInclusion_comp_evaluation F V p) := (rfl)
+      (pointTwistInclusion_evaluationToSkyscraper F V p) := (rfl)
 
 /-- **The point-twist short exact sequence** for a holomorphic vector bundle on a Riemann
 surface: its quotient is the fibre skyscraper of the twisted bundle at the twist point. -/
 theorem pointTwistSequence_shortExact : (pointTwistSequence F V p).ShortExact := by
   -- The definition is not exposed: unfold it so instance search finds `Mono` of the first arrow.
   rw [pointTwistSequence_def]
-  let f := pointTwistInclusion F V p
-  have hk : IsLimit (KernelFork.ofι f (pointTwistInclusion_comp_evaluation F V p)) := by
-    let T := sheafToPresheaf (Opens.grothendieckTopology (TopCat.of X)) (ModuleCat ℂ)
-    apply isLimitOfReflects T
-    apply evaluationJointlyReflectsLimits
-    intro U
-    letI := Functor.preservesZeroMorphisms_evaluation_obj (C := ModuleCat ℂ) U
-    have : (T ⋙ (evaluation _ (ModuleCat ℂ)).obj U).PreservesZeroMorphisms :=
-      Functor.preservesZeroMorphisms_comp T _
-    exact (KernelFork.isLimitMapConeEquiv
-      (KernelFork.ofι f (pointTwistInclusion_comp_evaluation F V p))
-      (T ⋙ (evaluation _ _).obj U)).symm <|
-      ModuleCat.isLimitKernelFork _ _
-        (exact_pointTwistInclusion_evaluation_app F V p U.unop)
-        (pointTwistInclusion_app_injective F V p U.unop)
+  have hk := TopCat.Sheaf.isLimitKernelForkOfApp _ _
+    (pointTwistInclusion_evaluationToSkyscraper F V p)
+    (exact_pointTwistInclusion_evaluationToSkyscraper_app F V p)
+    (pointTwistInclusion_app_injective F V p)
   exact { exact := ShortComplex.exact_of_f_is_kernel _ hk }
 
 end TauCeti.holomorphicSectionSheaf

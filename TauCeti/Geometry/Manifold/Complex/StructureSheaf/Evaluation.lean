@@ -10,6 +10,7 @@ public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Topology.Sheaves.Exact
 
 /-!
 # Evaluation of holomorphic sections at a point
@@ -214,22 +215,9 @@ theorem pointEvaluationSequence_def : pointEvaluationSequence I X p =
 /-- The ideal sheaf of `p` is the categorical kernel of point evaluation. -/
 def isLimitPointEvaluationKernel : IsLimit (KernelFork.ofι
     (vanishingSheafι I X (Finsupp.single p 1))
-    (vanishingSheafι_evaluationToSkyscraper I X p)) := by
-  let F := sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)
-  apply isLimitOfReflects F
-  apply evaluationJointlyReflectsLimits
-  intro U
-  -- Select the functor-category zero instance explicitly across the presheaf wrapper.
-  letI := Functor.preservesZeroMorphisms_evaluation_obj (C := ModuleCat ℂ) U
-  have : (F ⋙ (evaluation _ (ModuleCat ℂ)).obj U).PreservesZeroMorphisms :=
-    Functor.preservesZeroMorphisms_comp
-      (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)) _
-  exact (KernelFork.isLimitMapConeEquiv
-    (KernelFork.ofι (vanishingSheafι I X (Finsupp.single p 1))
-      (vanishingSheafι_evaluationToSkyscraper I X p))
-    (F ⋙ (evaluation _ _).obj U)).symm <|
-    ModuleCat.isLimitKernelFork _ _ (exact_vanishingSheafι_evaluationToSkyscraper_app I X p U.unop)
-      (vanishingSheafι_app_injective I X _ U.unop)
+    (vanishingSheafι_evaluationToSkyscraper I X p)) :=
+  TopCat.Sheaf.isLimitKernelForkOfApp _ _ _ (exact_vanishingSheafι_evaluationToSkyscraper_app I X p)
+    (vanishingSheafι_app_injective I X _)
 
 /-- Evaluation onto the skyscraper sheaf is an epimorphism. -/
 instance evaluationToSkyscraper_epi : Epi (evaluationToSkyscraper I X p) := by

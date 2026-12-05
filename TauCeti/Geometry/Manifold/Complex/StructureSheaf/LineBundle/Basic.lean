@@ -240,7 +240,8 @@ theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionShea
   s.property
 
 /-- Over a base without isolated points, two sections of the sheaf over an open set that agree
-off a point are equal. -/
+off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`, and the
+proof follows it. -/
 theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
     {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
     (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by

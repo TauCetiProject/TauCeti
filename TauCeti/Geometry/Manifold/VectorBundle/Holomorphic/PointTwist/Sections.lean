@@ -167,10 +167,10 @@ theorem contMDiffAt_of_eventually_pointTwistMul_eq {x z₀ : X} (hz₀ : z₀ �
   filter_upwards [hστ, isOpen_compl_singleton.mem_nhds hz₀] with z hz hzx
   rw [← hz, pointTwistDiv_pointTwistMul hzx]
 
-/-- **Local division by the canonical section.** If a section of `E(x)` is holomorphic at
-`x` and its leading coefficient vanishes, it is the product of a section holomorphic at `x`
-with the canonical section of `𝒪(x)`. The equality holds on the whole underlying section;
-no regularity away from `x` is required. -/
+/-- **Local division by the canonical section.** For `n ≠ 0` and a complete model fibre, if a
+section of `E(x)` is `C^n` at `x` and its leading coefficient vanishes, it is the product of a
+section `C^n` at `x` with the canonical section of `𝒪(x)`. The equality holds on the whole
+underlying section; no regularity away from `x` is required. -/
 theorem exists_contMDiffAt_pointTwistMul_eq [CompleteSpace F] (hn : n ≠ 0) {x : X}
     {τ : ∀ z, (pointTwistCore F E x).Fiber z}
     (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
