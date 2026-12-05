@@ -165,10 +165,8 @@ private theorem twistedEndpointPushforward_linearMap_lof_ofCube {Y : Type*} [Top
         (MoorePathFrom.endpoint X b).pathClass (MoorePathFrom.refl X b) p ≫
           eqToHom (congrArg FundamentalGroupoid.mk he)) a) := by
   subst hp hc
-  rw [cubicalChainModuleLinearMap_lof, NormalizedCubicalChain.map_ofCube,
-    twistedEndpointPushforward_lof, scalarPushforward_ofCube, ← ModuleCat.comp_apply,
-    ← L.map_comp]
-  simp
+  simp [cubicalChainModuleLinearMap_lof, NormalizedCubicalChain.map_ofCube,
+    twistedEndpointPushforward_lof, scalarPushforward_ofCube]
 
 /-- **The chain of a cell pushes forward to the transported characteristic cube**: the twisted end
 point push-forward of the chain `TauCeti.cellPathChain τ n j` of the `n`-cell `j`, with coefficient
@@ -261,6 +259,17 @@ private theorem twistedEndpointPushforward_cellPathChain_mem_supportedIn {n : �
       (mem_cubicalChainModuleSupportedIn_of_mem_pathFromChainSkeleton (k := y.1 + 1)
         (by push_cast; ring) h) a)
 
+/-- In the row of an `(n + 1)`-cell `x` of Brown's model, the twisted cell chain of a cell `y` of
+dimension other than `n` lies over the `(n - 1)`-skeleton in dimension `n`. -/
+private theorem twistedEndpointPushforward_cellPathChain_mem_supportedIn_of_mem_support {n : ℕ}
+    {x : cell C (n + 1)} {y : Σ k, cell C k}
+    (hy : y ∈ ((brownModel H R τ hC).cocycle.m ⟨n + 1, x⟩).support) (hk : y.1 ≠ n)
+    (a : L.obj (FundamentalGroupoid.mk b)) :
+    twistedEndpointPushforward L H n (cellPathChain H R τ y.1 y.2) a ∈
+      supportedIn L (skeletonLT C (n : ℕ∞) : Set X) n :=
+  twistedEndpointPushforward_cellPathChain_mem_supportedIn τ hC
+    (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.1 (brownModel_cocycle_m_mem_supported τ hC _ hy)) hk) n a
+
 /-- In Brown's model of a CW complex, the boundary of the twisted base chain `e_x^a` of an
 `(n + 1)`-cell `x` is, modulo the chains over the `(n - 1)`-skeleton, the combination of the
 push-forwards of the chains of the cells `y` in the row of `x` with the coefficients
@@ -275,8 +284,6 @@ private theorem brownModel_boundary_twistedBaseChain_sub_finsuppSum_mem_supporte
   refine Submodule.finsuppSum_mem _ _ _ _ fun y hy ↦ ?_
   -- The row of an `(n + 1)`-cell only involves cells `y` of dimension `≤ n`.
   obtain ⟨k, y⟩ := y
-  have hlt : k < n + 1 :=
-    brownModel_cocycle_m_mem_supported (H := H) τ hC ⟨n + 1, x⟩ (Finsupp.mem_support_iff.2 hy)
   by_cases hk : k = n
   · subst hk
     exact brownModel_twistedBaseChain_sub_mem_supportedIn τ hC ⟨k, y⟩ _
@@ -285,8 +292,8 @@ private theorem brownModel_boundary_twistedBaseChain_sub_finsuppSum_mem_supporte
     -- `omega` does not reduce the projection `⟨k, y⟩.1`, so the goal is restated with `k`.
     rw [(brownModel H R τ hC).twistedBaseChain_eq_zero (by change (n : ℤ) ≠ k; omega),
       LinearMap.zero_apply, zero_sub]
-    exact neg_mem (twistedEndpointPushforward_cellPathChain_mem_supportedIn τ hC
-      (y := ⟨k, y⟩) (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.1 hlt) hk) n _)
+    exact neg_mem (twistedEndpointPushforward_cellPathChain_mem_supportedIn_of_mem_support τ hC
+      (Finsupp.mem_support_iff.2 hy) hk _)
 
 /-- **The twisted cellular boundary formula modulo the `(n - 1)`-skeleton.** In Brown's model of a
 CW complex, the boundary of the twisted base chain `e_x^a` of an `(n + 1)`-cell `x` is, modulo the
@@ -327,10 +334,8 @@ theorem brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (n : ℕ)
     refine Submodule.sum_mem _ fun ⟨k, j⟩ hy ↦ ?_
     by_cases hk : k = n
     · simp [u, hk]
-    · have hlt : k < n + 1 := brownModel_cocycle_m_mem_supported (H := H) τ hC ⟨n + 1, x⟩ hy
-      simp only [u, hk, ↓reduceIte, sub_zero]
-      exact twistedEndpointPushforward_cellPathChain_mem_supportedIn τ hC
-        (y := ⟨k, j⟩) (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.1 hlt) hk) n _
+    · simp only [u, hk, ↓reduceIte, sub_zero]
+      exact twistedEndpointPushforward_cellPathChain_mem_supportedIn_of_mem_support τ hC hy hk _
   have hsum : row.sum (fun y α ↦
       twistedEndpointPushforward L H n (cellPathChain H R τ y.1 y.2) (op α • a)) =
       ∑ y ∈ row.support, u y + ∑ y ∈ row.support, (f y - u y) := by
