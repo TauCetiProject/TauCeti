@@ -18,7 +18,8 @@ import TauCeti.Topology.Instances.Matrix
 
 This file exposes the topology underlying Mathlib's `L∞` operator norm on finite matrices. Since
 matrix norms are scoped, consumers can select this topology locally without reconstructing the
-instance projection chain.
+instance projection chain. The norm is bounded by a nonnegative uniform bound on the row sums
+of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`).
 
 Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology. The `L∞`
 operator topology agrees with it definitionally (`Matrix.linftyOpTopologicalSpace_eq`), but it is
@@ -129,19 +130,29 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
 
-open scoped Matrix.Norms.Operator in
+section OperatorNormBounds
+
+open scoped Norms.Operator
+
+/-- A nonnegative uniform bound on the row sums of entry norms bounds the `L∞` operator norm. -/
+theorem linfty_opNorm_le_of_sum_norm_le {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ i, ∑ j, ‖A i j‖ ≤ c) : ‖A‖ ≤ c := by
+  rw [linfty_opNorm_def, ← Real.coe_toNNReal c hc, NNReal.coe_le_coe]
+  refine Finset.sup_le fun i _ ↦ ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_sum, Real.coe_toNNReal c hc]
+  simpa only [coe_nnNorm] using h i
+
 /-- A matrix whose entries have norm at most `c` has `L∞` operator norm at most `card n * c`. -/
 theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] [Fintype n]
     [SeminormedAddCommGroup α] {A : Matrix m n α} {c : ℝ} (hc : 0 ≤ c)
     (hA : ∀ i j, ‖A i j‖ ≤ c) : ‖A‖ ≤ Fintype.card n * c := by
-  have hsum (i : m) : ∑ j, ‖A i j‖₊ ≤ (Fintype.card n : NNReal) * c.toNNReal := by
-    calc ∑ j, ‖A i j‖₊ ≤ ∑ _j : n, c.toNNReal :=
-          Finset.sum_le_sum fun j _ ↦ by
-            rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hc]; exact hA i j
-      _ = (Fintype.card n : NNReal) * c.toNNReal := by simp
-  rw [linfty_opNorm_def]
-  exact (NNReal.coe_le_coe.mpr (Finset.sup_le fun i _ ↦ hsum i)).trans_eq
-    (by rw [NNReal.coe_mul, NNReal.coe_natCast, Real.coe_toNNReal _ hc])
+  refine linfty_opNorm_le_of_sum_norm_le (mul_nonneg (Nat.cast_nonneg _) hc) fun i ↦ ?_
+  calc
+    ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
+    _ = Fintype.card n * c := by simp
+
+end OperatorNormBounds
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/
 protected noncomputable abbrev linftyOpTopologicalSpace

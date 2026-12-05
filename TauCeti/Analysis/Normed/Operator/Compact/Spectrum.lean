@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Data.Set.Countable
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -26,10 +24,14 @@ eigenvectors `v n` with distinct eigenvalues `μ n`, the kernels of the operator
 from zero. On a complete ambient space, the Fredholm alternative then shows that the spectrum is
 countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
 each nonzero point `μ` forms a clopen part `{μ}` of the spectrum.
+On an infinite-dimensional space over a complete field, `IsCompactOperator.zero_mem_spectrum`
+uses `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
+requiring completeness of the space.
 
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* R. Kress, *Linear Integral Equations*, Theorem 3.9.
 -/
 
 public section
@@ -85,6 +87,17 @@ theorem countable_eigenvalues (hK : IsCompactOperator K) :
   · exact Or.inl hzero
   · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.mpr hzero)
     exact Or.inr (Set.mem_iUnion.mpr ⟨n, hμ, hn.le⟩)
+
+/-- Zero belongs to the spectrum of a compact operator on an infinite-dimensional normed space
+over a complete field, even when the space is not complete (Kress, Theorem 3.9). -/
+theorem zero_mem_spectrum [CompleteSpace 𝕜] (hK : IsCompactOperator K)
+    (hE : ¬FiniteDimensional 𝕜 E) : (0 : 𝕜) ∈ spectrum 𝕜 K := by
+  rw [spectrum.zero_mem_iff]
+  rintro ⟨u, rfl⟩
+  refine hE (hK.finiteDimensional_of_norm_le_mul_norm (C := ‖(↑u⁻¹ : E →L[𝕜] E)‖) ?_)
+  intro x
+  have h := (↑u⁻¹ : E →L[𝕜] E).le_opNorm ((u : E →L[𝕜] E) x)
+  simpa only [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] using h
 
 variable [CompleteSpace E]
 

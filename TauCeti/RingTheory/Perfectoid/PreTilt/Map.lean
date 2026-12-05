@@ -42,6 +42,8 @@ the corresponding constructions on the rings themselves.
 * `PreTilt.map p f : PreTilt A p →+* PreTilt B p`: the induced homomorphism of tilts.
 * `PreTilt.mapEquiv p e : PreTilt A p ≃+* PreTilt B p`: the induced isomorphism of tilts, for a
   ring isomorphism `e`.
+* `PreTilt.mapAlgHom hS hS' h`: for an `R`-algebra homomorphism `h : S → S'`, its tilt
+  `h♭` as an `R♭`-algebra homomorphism `S♭ → S'♭`.
 * `WittVector.mapTiltAlgHom hS hS' h`: for an `R`-algebra homomorphism `h : S → S'`, the
   Witt vectors `W(h♭)` of its tilt as a `W(R♭)`-algebra homomorphism `W(S♭) → W(S'♭)`.
 * `WittVector.fontaineThetaAlgHom hR hS`: for `p`-adically complete `R` and an
@@ -229,12 +231,75 @@ end PreTilt
 
 /-! ### Over a base
 
-Let `R → S` and `R → S'` be ring homomorphisms, and regard `W(S♭)` and `W(S'♭)` as
+Let `R → S` and `R → S'` be ring homomorphisms. Regarding `S♭` and `S'♭` as `R♭`-algebras through
+the tilts of the structure maps, the tilt of an `R`-algebra homomorphism `h : S → S'` is an
+`R♭`-algebra homomorphism `h♭ : S♭ → S'♭`. Similarly, regard `W(S♭)` and `W(S'♭)` as
 `W(R♭)`-algebras through the Witt vectors of the tilts of the structure maps. Then the Witt vectors
 of the tilt of an `R`-algebra homomorphism `h : S → S'` form a `W(R♭)`-algebra homomorphism
 `W(h♭) : W(S♭) → W(S'♭)`. If moreover `R` and `S` are `p`-adically complete, `R` is regarded as a
 `W(R♭)`-algebra through `θ_R`, and `S` through `R`, then naturality of Fontaine's map makes `θ_S`
 a `W(R♭)`-algebra homomorphism. -/
+
+namespace PreTilt
+
+variable {p : ℕ} [Fact p.Prime] {R S S' S'' : Type*} [CommRing R] [CommRing S] [CommRing S']
+  [CommRing S''] [Fact ¬IsUnit (p : R)] [Fact ¬IsUnit (p : S)] [Fact ¬IsUnit (p : S')]
+  [Fact ¬IsUnit (p : S'')] [Algebra R S] [Algebra R S'] [Algebra R S'']
+  [Algebra (PreTilt R p) (PreTilt S p)] [Algebra (PreTilt R p) (PreTilt S' p)]
+  [Algebra (PreTilt R p) (PreTilt S'' p)]
+
+/-- The tilt `h♭ : S♭ → S'♭` of an `R`-algebra homomorphism `h : S → S'`, as an
+`R♭`-algebra homomorphism, where `S♭` and `S'♭` are `R♭`-algebras through the tilts of the
+structure maps. -/
+noncomputable def mapAlgHom
+    (hS : algebraMap (PreTilt R p) (PreTilt S p) = PreTilt.map p (algebraMap R S))
+    (hS' : algebraMap (PreTilt R p) (PreTilt S' p) = PreTilt.map p (algebraMap R S'))
+    (h : S →ₐ[R] S') :
+    PreTilt S p →ₐ[PreTilt R p] PreTilt S' p where
+  __ := PreTilt.map p (h : S →+* S')
+  commutes' x := by
+    -- Rewrite the `toFun` field inherited from the ring map as its coercion.
+    simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
+      MonoidHom.coe_ofClass]
+    -- `h♭ ∘ (R → S)♭ = (h ∘ (R → S))♭ = (R → S')♭`.
+    rw [hS, hS', ← RingHom.comp_apply, ← PreTilt.map_comp, AlgHom.comp_algebraMap]
+
+/-- The underlying ring homomorphism of `mapAlgHom hS hS' h` is `h♭`. -/
+@[simp]
+theorem coe_mapAlgHom
+    (hS : algebraMap (PreTilt R p) (PreTilt S p) = PreTilt.map p (algebraMap R S))
+    (hS' : algebraMap (PreTilt R p) (PreTilt S' p) = PreTilt.map p (algebraMap R S'))
+    (h : S →ₐ[R] S') :
+    (mapAlgHom hS hS' h : PreTilt S p →+* PreTilt S' p) = PreTilt.map p (h : S →+* S') :=
+  (rfl)
+
+/-- `mapAlgHom hS hS' h` sends `x` to `h♭ x`. -/
+@[simp]
+theorem mapAlgHom_apply
+    (hS : algebraMap (PreTilt R p) (PreTilt S p) = PreTilt.map p (algebraMap R S))
+    (hS' : algebraMap (PreTilt R p) (PreTilt S' p) = PreTilt.map p (algebraMap R S'))
+    (h : S →ₐ[R] S') (x : PreTilt S p) :
+    mapAlgHom hS hS' h x = PreTilt.map p (h : S →+* S') x :=
+  (rfl)
+
+/-- The tilt of the identity is the identity. -/
+@[simp]
+theorem mapAlgHom_id
+    (hS : algebraMap (PreTilt R p) (PreTilt S p) = PreTilt.map p (algebraMap R S)) :
+    mapAlgHom hS hS (AlgHom.id R S) = AlgHom.id (PreTilt R p) (PreTilt S p) :=
+  AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_id p (A := S)) x
+
+/-- The tilt of a composite is the composite of the tilts. -/
+@[simp]
+theorem mapAlgHom_comp
+    (hS : algebraMap (PreTilt R p) (PreTilt S p) = PreTilt.map p (algebraMap R S))
+    (hS' : algebraMap (PreTilt R p) (PreTilt S' p) = PreTilt.map p (algebraMap R S'))
+    (hS'' : algebraMap (PreTilt R p) (PreTilt S'' p) = PreTilt.map p (algebraMap R S''))
+    (g : S' →ₐ[R] S'') (f : S →ₐ[R] S') :
+    mapAlgHom hS hS'' (g.comp f) = (mapAlgHom hS' hS'' g).comp (mapAlgHom hS hS' f) :=
+  AlgHom.ext fun x ↦ DFunLike.congr_fun (PreTilt.map_comp p (g : S' →+* S'') (f : S →+* S')) x
+
+end PreTilt
 
 namespace WittVector
 

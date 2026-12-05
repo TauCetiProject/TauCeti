@@ -65,8 +65,6 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_of_isAmple
     (hdim : topologicalKrullDim I.subscheme = 1) {a : LineBundleClass X} (ha : a.IsAmple) :
     0 < classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a := by
   have : Nontrivial I.subscheme := nontrivial_of_topologicalKrullDim_pos (by rw [hdim]; decide)
-  have : I.subscheme.IsProjectiveOver k :=
-    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim.le
   rw [classIntersectionNumber_inv_mk_toInvertibleSheaf k I hI hdim.le,

@@ -91,16 +91,8 @@ theorem exists_riemannianIsometry_prod_zeroLevel_of_isCompleteVectorField
     { toDiffeomorph := e
       inner_mfderiv' := by
         intro z v w
-        rw [ContMDiffRiemannianMetric.inner_riemannianBundle gP z v w,
-          ContMDiffRiemannianMetric.prodTangentSpace_inner,
-          ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_real]
-        obtain ⟨⟨a, v⟩, rfl⟩ := (tangentSpaceProdEquiv z).symm.surjective v
-        obtain ⟨⟨b, w⟩, rfl⟩ := (tangentSpaceProdEquiv z).symm.surjective w
-        simp only [ContinuousLinearEquiv.apply_symm_apply, hL]
-        rw [Flow.coe_zeroLevelProductDiffeomorph]
-        exact inner_mfderiv_globalFlow_mgradient_comp hc hkill hunit z
-          (hι.contMDiff.mdifferentiableAt (by simp))
-          (Filter.Eventually.of_forall fun z ↦ z.property) a b v w }
+        rw [ContMDiffRiemannianMetric.inner_riemannianBundle gP z v w]
+        exact inner_mfderiv_zeroLevelProductDiffeomorph hc hkill hunit hf hι gL hL z v w }
   refine ⟨Φ, ?_, ?_, ?_⟩
   · exact Flow.apply_zeroLevelProductDiffeomorph φ hφ hf hι hscalar
   · exact Flow.zeroLevelProductDiffeomorph_apply_zero φ hφ hf hι hscalar
@@ -188,10 +180,7 @@ theorem exists_riemannianIsometry_prod_zeroLevel
       (Subtype.val : L → M) _ _ z v w
   obtain ⟨e, he, hzeroSlice, hfst⟩ :=
     exists_riemannianIsometry_prod_zeroLevel_of_isCompleteVectorField hf hι hc
-      (((isMetricCompatible_leviCivitaConnection (M := M) I).isKillingField_iff_inner_self
-        (torsion_leviCivitaConnection_eq_zero I)).2
-          ⟨hgrad, fun x v ↦ by
-            simpa only [I.hessian_eq_inner_leviCivitaConnection_mgradient] using hzero x v v⟩)
+      (isKillingField_mgradient_of_hessian_apply_self_eq_zero hgrad (fun x v ↦ hzero x v v))
       hunit gL hL
   have hconn : ConnectedSpace L := by
     have hsurj : Surjective (fun x : M ↦ (e.symm x).2) := fun z ↦

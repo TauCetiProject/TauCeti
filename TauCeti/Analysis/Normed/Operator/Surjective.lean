@@ -64,6 +64,10 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
   `ContinuousLinearMap.exists_eventually_nhdsSet_rightInverse_norm_le`: along a continuous family
   of operators, right inverses persist near a point with twice the norm, and over a compact set of
   parameters they can be chosen with norms bounded by one constant.
+* `ContinuousLinearMap.exists_tendsto_mem_ker_of_comp_eq_id` and
+  `ContinuousLinearMap.exists_tendsto_mem_ker_of_surjective`: near an operator with a bounded
+  linear right inverse, for instance a surjection onto a finite-dimensional space, every vector of
+  its kernel is a limit of vectors of the kernels of nearby operators.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
@@ -307,6 +311,45 @@ theorem exists_eventually_nhdsSet_rightInverse_norm_le [CompleteSpace F] {X : Ty
   obtain ⟨x, hxt, Q', hQ', hQ'n⟩ := mem_iUnion₂.1 hy
   exact ⟨Q', hQ', hQ'n.trans (Finset.single_le_sum (f := fun x : K ↦ 2 * ‖Q x x.property‖)
     (fun _ _ ↦ by positivity) hxt)⟩
+
+/-- **Kernel vectors of nearby operators.** If operators `A a` tend along a filter to an operator
+`A₀` with a bounded linear right inverse, then every vector of the kernel of `A₀` is the limit of
+vectors `v a` with, eventually, `A a (v a) = 0`. -/
+theorem exists_tendsto_mem_ker_of_comp_eq_id [CompleteSpace F] {α : Type*}
+    {l : Filter α} {A : α → E →L[𝕜] F} {A₀ : E →L[𝕜] F} (hA : Filter.Tendsto A l (𝓝 A₀))
+    {Q₀ : F →L[𝕜] E} (hQ₀ : A₀.comp Q₀ = ContinuousLinearMap.id 𝕜 F) {x₀ : E} (hx₀ : A₀ x₀ = 0) :
+    ∃ v : α → E, Filter.Tendsto v l (𝓝 x₀) ∧ ∀ᶠ a in l, A a (v a) = 0 := by
+  -- Eventually `A a` has a right inverse `Q a` of norm `≤ 2 ‖Q₀‖`; then `v a = x₀ - Q a (A a x₀)`
+  -- lies in the kernel of `A a` and differs from `x₀` by at most `2 ‖Q₀‖ ‖A a x₀‖ → 0`.
+  have hev := hA.eventually (eventually_exists_rightInverse_norm_le continuousAt_id hQ₀)
+  choose! Q hQ using fun a (h : ∃ Q : F →L[𝕜] E,
+    (A a).comp Q = ContinuousLinearMap.id 𝕜 F ∧ ‖Q‖ ≤ 2 * ‖Q₀‖) ↦ h
+  have hAx : Filter.Tendsto (fun a ↦ A a x₀) l (𝓝 0) := by
+    have h := ((apply 𝕜 F x₀).continuous.tendsto A₀).comp hA
+    rw [Function.comp_def] at h
+    simpa [hx₀] using h
+  -- The correction `Q a (A a x₀)` tends to `0`.
+  have hcorr : Filter.Tendsto (fun a ↦ Q a (A a x₀)) l (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by simpa using hAx.norm.const_mul (2 * ‖Q₀‖))
+    filter_upwards [hev] with a ha
+    exact ((Q a).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (hQ a ha).2 (norm_nonneg _))
+  refine ⟨fun a ↦ x₀ - Q a (A a x₀), by simpa using tendsto_const_nhds.sub hcorr, ?_⟩
+  filter_upwards [hev] with a ha
+  have h := congrArg (fun L : F →L[𝕜] F ↦ L (A a x₀)) (hQ a ha).1
+  simp only [comp_apply, id_apply] at h
+  rw [map_sub, h, sub_self]
+
+/-- **Kernel vectors of operators near a surjection onto a finite-dimensional space.** If operators
+`A a` tend along a filter to a surjective operator `A₀` onto a finite-dimensional space, then every
+vector of the kernel of `A₀` is the limit of vectors `v a` with, eventually, `A a (v a) = 0`. -/
+theorem exists_tendsto_mem_ker_of_surjective [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 F] {α : Type*} {l : Filter α} {A : α → E →L[𝕜] F} {A₀ : E →L[𝕜] F}
+    (hA : Filter.Tendsto A l (𝓝 A₀)) (hA₀ : Surjective A₀) {x₀ : E} (hx₀ : A₀ x₀ = 0) :
+    ∃ v : α → E, Filter.Tendsto v l (𝓝 x₀) ∧ ∀ᶠ a in l, A a (v a) = 0 := by
+  have := FiniteDimensional.completeSpace 𝕜 F
+  obtain ⟨Q₀, hQ₀⟩ := A₀.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hA₀)
+  exact exists_tendsto_mem_ker_of_comp_eq_id hA hQ₀ hx₀
 
 /-- A continuous linear map and a vector together span the target exactly when the map extended
 by the line through the vector is surjective. -/

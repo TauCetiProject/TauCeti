@@ -109,7 +109,8 @@ estimates do not see the boundary.
 * `TauCeti.PDE.energyFormH1_const_right`: with no drift and no mass term, the form vanishes on a
   constant right argument.
 * `TauCeti.PDE.energyFormH1_comm_of_isSymm_ae`: symmetry of the drift-free energy form under an
-  almost everywhere symmetric principal coefficient.
+  almost everywhere symmetric principal coefficient, and
+  `TauCeti.PDE.energyFormH1_zero_drift_transpose_apply`: with no drift, `aᵀ(u, v) = a(v, u)`.
 * `TauCeti.PDE.energyFormH1L` and `TauCeti.PDE.energyFormH1L0`: the energy form bundled as a
   continuous bilinear map on `H¹(Ω)` and on `H¹₀(Ω)`, built from
   `TauCeti.PDE.energyFormLpVariable`, and
@@ -449,8 +450,7 @@ theorem jetLpL_apply_ae (u : W1p mu Omega 2) : jetLpL u =ᵐ[mu.restrict Omega] 
         (EuclideanSpace ℝ ι)).toContinuousLinearMap.compLpL 2 (mu.restrict Omega))
         (u : Sobolev1JetLp mu Omega 2) := (rfl)
   rw [hcomp, hjet]
-  simpa only [WithLp.prodContinuousLinearEquiv_apply] using
-    Prod.ext hvalue.symm hgradient.symm
+  simpa only [WithLp.prodContinuousLinearEquiv_apply] using Prod.ext hvalue.symm hgradient.symm
 
 /-- The squared gradient component of the Sobolev jet field is integrable. -/
 theorem integrable_norm_jetField_snd_sq (u : W1p mu Omega 2) :
@@ -512,8 +512,7 @@ theorem integral_norm_jetField_mul_le (u v : W1p mu Omega 2) :
     have hv : MemLp (jetField v) (ENNReal.ofReal (2 : ℝ)) (mu.restrict Omega) := by
       simpa using memLp_jetField v
     simpa only [Real.rpow_two, ← Real.sqrt_eq_rpow] using
-      (integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two
-        hu hv)
+      (integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two hu hv)
   refine hholder.trans (mul_le_mul ?_ ?_ (Real.sqrt_nonneg _) (norm_nonneg u))
   · exact Real.sqrt_le_iff.mpr ⟨norm_nonneg u, integral_norm_jetField_sq_le u⟩
   · exact Real.sqrt_le_iff.mpr ⟨norm_nonneg v, integral_norm_jetField_sq_le v⟩
@@ -788,6 +787,12 @@ theorem energyFormH1_comm_of_isSymm_ae
     energyFormH1 a 0 c u v = energyFormH1 a 0 c v u :=
   energyFormIntegral_zero_drift_comm_of_isSymm_ae ha
 
+/-- **The energy form of the transposed field.** With no drift, `aᵀ(u, v) = a(v, u)` on `H¹(Ω)`
+for any `c`: `z` solves `-∂ⱼ(aⁱʲ ∂ᵢz) + c z = g` weakly iff `a(v, z) = ∫_Ω g v` for all `v`. -/
+theorem energyFormH1_zero_drift_transpose_apply (u v : W1p mu Omega 2) :
+    energyFormH1 (fun x => (a x)ᵀ) 0 c u v = energyFormH1 a 0 c v u :=
+  energyFormIntegral_zero_drift_transpose_apply
+
 /-- The coefficient in
 `TauCeti.PDE.UniformlyEllipticOn.mul_norm_sq_le_energyFormH1_self_of_poincare` is positive under the
 smallness condition `βP < λ` relating the drift bound, the Poincaré constant and the ellipticity;
@@ -854,8 +859,7 @@ theorem integrable_energyIntegrand_jetField
     (u v : W1p mu Omega 2) :
     Integrable (fun x => energyIntegrand (a x) (b x) (c x) (jetField u x) (jetField v x))
       (mu.restrict Omega) := by
-  refine (hcoeff.integrable_bilinear_apply (Lp.memLp (jetLpL u))
-    (Lp.memLp (jetLpL v))).congr ?_
+  refine (hcoeff.integrable_bilinear_apply (Lp.memLp (jetLpL u)) (Lp.memLp (jetLpL v))).congr ?_
   filter_upwards [jetLpL_apply_ae u, jetLpL_apply_ae v] with x hu hv
   rw [hu, hv]
 
@@ -1154,8 +1158,7 @@ theorem norm_energyFormH1L_le_of_bounds
 def energyFormH1L0
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega)) :
     W1p0 mu Omega 2 →L[ℝ] W1p0 mu Omega 2 →L[ℝ] ℝ :=
-  (energyFormH1L hcoeff).bilinearComp
-    (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
+  (energyFormH1L hcoeff).bilinearComp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
     (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
 
 /-- The bundled `H¹₀` energy form evaluates to `energyFormH1` on the underlying Sobolev
@@ -1200,8 +1203,7 @@ theorem integrable_energyIntegrand_jetField
     (u v : W1p mu Omega 2) :
     Integrable (fun x => energyIntegrand (a x) (b x) (c x) (jetField u x) (jetField v x))
       (mu.restrict Omega) :=
-  PDE.integrable_energyIntegrand_jetField
-    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
+  PDE.integrable_energyIntegrand_jetField (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
       (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound) u v
 
 omit [mu.IsAddHaarMeasure] in

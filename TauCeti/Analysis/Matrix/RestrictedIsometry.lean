@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
+import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -37,18 +38,29 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
 * `Matrix.HasRIP.one_sub_mul_norm_le`: under the restricted isometry property of order `s + t`,
   if `u + ∑ₖ wₖ` is in the kernel, with `u` `s`-sparse, the `wₖ` `t`-sparse and `u` orthogonal
   to every `wₖ`, then `(1 - δ) ‖u‖ ≤ δ ∑ₖ ‖wₖ‖`.
+* `Matrix.HasRIP.abs_inner_le_sqrt`: sharpened restricted orthogonality,
+  `|⟪A x, A y⟫| ≤ √(δ² - r²) ‖x‖ ‖y‖` when moreover `‖A x‖² = (1 + r) ‖x‖²`.
+* `Matrix.HasRIP.mul_norm_le_of_sum_norm_le`: in the same setting, with `δ ≥ 0` and
+  `∑ₖ ‖wₖ‖ ≤ c + ‖u‖ / 4`, `(4 √(1 - δ²) - δ) ‖u‖ ≤ 4 δ c + 4 √(1 + δ) ‖A (u + ∑ₖ wₖ)‖`
+  (Foucart–Rauhut, proof of Thm 6.13).
 
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, Thm 2.13 (p. 49), Def 6.1 (p. 133) and Prop 6.3 (p. 135).
+  2013, Thm 2.13 (p. 49), Def 6.1 (p. 133), Prop 6.3 (p. 135) and
+  proof of Thm 6.13 (p. 144).
 
 The definition is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Nonparametric/Basic.lean`. The proof of `Matrix.HasRIP.abs_inner_le` is adapted from
 `abs_inner_apply_le_of_hasRestrictedIsometry` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`,
 and `Matrix.HasRIP.one_sub_mul_norm_le` isolates a step of the proof of
 `hasNullspaceProperty_of_hasRestrictedIsometry` in
-`CKSD/Nonparametric/SparseRecovery/Nullspace.lean`; the other proofs are new.
+`CKSD/Nonparametric/SparseRecovery/Nullspace.lean`. `Matrix.HasRIP.mul_norm_le_of_sum_norm_le`
+is adapted from `norm_le_ripNullspaceRho_mul_add_of_hasRestrictedIsometry` in
+`CKSD/Nonparametric/SparseRecovery/Robust.lean`; `Matrix.HasRIP.abs_inner_le_sqrt` follows
+`abs_inner_apply_le_sqrt_of_hasRestrictedIsometry` in
+`CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with the final step through the discriminant
+of a quadratic. The other proofs are new.
 -/
 
 public section
@@ -215,6 +227,138 @@ theorem one_sub_mul_norm_le {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ)
   rcases (norm_nonneg u).eq_or_lt with h | h
   · rw [← h, mul_zero]; exact hX
   · nlinarith
+
+/-- **Sharpened restricted orthogonality** (Foucart–Rauhut, proof of Thm 6.13). If `A` has the
+restricted isometry property of order `s + t` with constant `δ`, `x` is `s`-sparse, `y` is
+`t`-sparse, `x` and `y` are orthogonal and `‖A x‖² = (1 + r) ‖x‖²`, then
+`|⟪A x, A y⟫| ≤ √(δ² - r²) ‖x‖ ‖y‖`. -/
+theorem abs_inner_le_sqrt {t : ℕ} (hA : A.HasRIP (s + t) δ) {x y : EuclideanSpace ℝ ι}
+    (hx : hammingNorm (WithLp.ofLp x) ≤ s) (hy : hammingNorm (WithLp.ofLp y) ≤ t)
+    (hxy : ⟪x, y⟫ = 0) {r : ℝ} (hr : ‖toEuclideanLin A x‖ ^ 2 = (1 + r) * ‖x‖ ^ 2) :
+    |⟪toEuclideanLin A x, toEuclideanLin A y⟫| ≤ √(δ ^ 2 - r ^ 2) * ‖x‖ * ‖y‖ := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  rcases eq_or_ne y 0 with rfl | hy0
+  · simp
+  rcases le_or_gt δ 0 with hδ | hδ
+  · refine (hA.abs_inner_le hx hy hxy).trans ?_
+    have := mul_nonneg (norm_nonneg x) (norm_nonneg y)
+    nlinarith [Real.sqrt_nonneg (δ ^ 2 - r ^ 2)]
+  set X := ‖x‖
+  set Y := ‖y‖
+  set c := ⟪toEuclideanLin A x, toEuclideanLin A y⟫
+  have hX : 0 < X := norm_pos_iff.2 hx0
+  have hY : 0 < Y := norm_pos_iff.2 hy0
+  have hsp (a b : ℝ) : hammingNorm (WithLp.ofLp (a • x + b • y)) ≤ s + t := by
+    rw [WithLp.ofLp_add, WithLp.ofLp_smul, WithLp.ofLp_smul]
+    exact (TauCeti.hammingNorm_add_le _ _).trans (add_le_add
+      (hammingNorm_smul_le_hammingNorm.trans hx) (hammingNorm_smul_le_hammingNorm.trans hy))
+  have hn (a b : ℝ) : ‖a • x + b • y‖ ^ 2 = a ^ 2 * X ^ 2 + b ^ 2 * Y ^ 2 := by
+    simp only [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, hxy, norm_smul,
+      Real.norm_eq_abs, mul_pow, sq_abs]
+    ring
+  have hAn (a b : ℝ) : ‖toEuclideanLin A (a • x + b • y)‖ ^ 2 =
+      a ^ 2 * ((1 + r) * X ^ 2) + 2 * a * b * c + b ^ 2 * ‖toEuclideanLin A y‖ ^ 2 := by
+    simp only [map_add, map_smul, norm_add_sq_real, real_inner_smul_left,
+      real_inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, hr]
+    ring
+  -- The upper bound at `((δ + r) λ Y) x + X y` and the lower bound at `((δ - r) λ Y) x - X y`
+  -- combine to a quadratic in `λ` that is nonnegative everywhere.
+  have hquad (lam : ℝ) : 0 ≤ X ^ 2 * Y ^ 2 * (δ ^ 2 - r ^ 2) * (lam * lam) +
+      -2 * X * Y * c * lam + X ^ 2 * Y ^ 2 := by
+    have h1 := hA.norm_sq_le (hsp ((δ + r) * lam * Y) X)
+    have h2 := hA.le_norm_sq (hsp ((δ - r) * lam * Y) (-X))
+    rw [hn, hAn] at h1 h2
+    have h3 : 0 ≤ 2 * δ * (X ^ 2 * Y ^ 2 * (δ ^ 2 - r ^ 2) * (lam * lam) +
+        -2 * X * Y * c * lam + X ^ 2 * Y ^ 2) := by linarith
+    exact (mul_nonneg_iff_of_pos_left (by positivity)).1 h3
+  have hd := discrim_le_zero hquad
+  rw [discrim] at hd
+  have hc : c ^ 2 ≤ (δ ^ 2 - r ^ 2) * (X * Y) ^ 2 := by
+    have hXY : 0 < (X * Y) ^ 2 := pow_pos (mul_pos hX hY) 2
+    nlinarith
+  calc |c| ≤ √((δ ^ 2 - r ^ 2) * (X * Y) ^ 2) := Real.abs_le_sqrt hc
+    _ = √(δ ^ 2 - r ^ 2) * X * Y := by
+      rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (by positivity), mul_assoc]
+
+/-- The first step of the restricted isometry estimate of the leading block: with `u`, `w k`
+and `r` as in `Matrix.HasRIP.abs_inner_le_sqrt`,
+`‖A u‖² ≤ ‖A u‖ ‖A (u + ∑ₖ wₖ)‖ + √(δ² - r²) ‖u‖ ∑ₖ ‖wₖ‖`. -/
+theorem sq_norm_le_add {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ)
+    {u : EuclideanSpace ℝ ι} {w : κ → EuclideanSpace ℝ ι} {K : Finset κ}
+    (hu : hammingNorm (WithLp.ofLp u) ≤ s) (hw : ∀ k ∈ K, hammingNorm (WithLp.ofLp (w k)) ≤ t)
+    (huw : ∀ k ∈ K, ⟪u, w k⟫ = 0) {r : ℝ}
+    (hr : ‖toEuclideanLin A u‖ ^ 2 = (1 + r) * ‖u‖ ^ 2) :
+    ‖toEuclideanLin A u‖ ^ 2 ≤ ‖toEuclideanLin A u‖ * ‖toEuclideanLin A (u + ∑ k ∈ K, w k)‖ +
+      √(δ ^ 2 - r ^ 2) * ‖u‖ * ∑ k ∈ K, ‖w k‖ := by
+  have hinner : ⟪toEuclideanLin A u, toEuclideanLin A (u + ∑ k ∈ K, w k)⟫ =
+      ‖toEuclideanLin A u‖ ^ 2 + ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ := by
+    simp only [map_add, map_sum, inner_add_right, inner_sum, real_inner_self_eq_norm_sq]
+  have hb : ∑ k ∈ K, -(√(δ ^ 2 - r ^ 2) * ‖u‖ * ‖w k‖) ≤
+      ∑ k ∈ K, ⟪toEuclideanLin A u, toEuclideanLin A (w k)⟫ :=
+    Finset.sum_le_sum fun k hk ↦ (abs_le.1 (hA.abs_inner_le_sqrt hu (hw k hk) (huw k hk) hr)).1
+  rw [Finset.sum_neg_distrib, ← Finset.mul_sum] at hb
+  have := real_inner_le_norm (toEuclideanLin A u) (toEuclideanLin A (u + ∑ k ∈ K, w k))
+  linarith
+
+/-- **The restricted isometry estimate of the leading block** (Foucart–Rauhut, proof of
+Thm 6.13). Let `A` have the restricted isometry property of order `s + t` with constant
+`δ ≥ 0`, `u` be `s`-sparse, the `w k` be `t`-sparse and orthogonal to `u`, and
+`∑ₖ ‖wₖ‖ ≤ c + ‖u‖ / 4`. Then
+`(4 √(1 - δ²) - δ) ‖u‖ ≤ 4 δ c + 4 √(1 + δ) ‖A (u + ∑ₖ wₖ)‖`. -/
+theorem mul_norm_le_of_sum_norm_le {κ : Type*} {t : ℕ} (hA : A.HasRIP (s + t) δ) (hδ : 0 ≤ δ)
+    {u : EuclideanSpace ℝ ι} {w : κ → EuclideanSpace ℝ ι} {K : Finset κ}
+    (hu : hammingNorm (WithLp.ofLp u) ≤ s) (hw : ∀ k ∈ K, hammingNorm (WithLp.ofLp (w k)) ≤ t)
+    (huw : ∀ k ∈ K, ⟪u, w k⟫ = 0) {c : ℝ} (hc : ∑ k ∈ K, ‖w k‖ ≤ c + ‖u‖ / 4) :
+    (4 * √(1 - δ ^ 2) - δ) * ‖u‖ ≤
+      4 * δ * c + 4 * √(1 + δ) * ‖toEuclideanLin A (u + ∑ k ∈ K, w k)‖ := by
+  set z := ‖toEuclideanLin A (u + ∑ k ∈ K, w k)‖
+  set X := ∑ k ∈ K, ‖w k‖
+  have hX : 0 ≤ X := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hz : 0 ≤ z := norm_nonneg _
+  have hP := Real.sqrt_nonneg (1 + δ)
+  rcases (norm_nonneg u).eq_or_lt with h0 | h0
+  · rw [← h0] at hc ⊢
+    nlinarith
+  rcases le_or_gt 1 δ with h1 | h1
+  · rw [Real.sqrt_eq_zero'.2 (by nlinarith)]
+    nlinarith
+  set N := ‖u‖
+  set r := ‖toEuclideanLin A u‖ ^ 2 / N ^ 2 - 1
+  have hr : ‖toEuclideanLin A u‖ ^ 2 = (1 + r) * N ^ 2 := by
+    simp only [r]; field_simp; ring
+  have hlow : 1 - δ ≤ 1 + r := by
+    have := hA.le_norm_sq (hu.trans (by omega))
+    rw [hr] at this
+    exact le_of_mul_le_mul_right this (by positivity)
+  set q := √(1 + r)
+  have hq2 : q ^ 2 = 1 + r := Real.sq_sqrt (by linarith)
+  have hq : 0 < q := Real.sqrt_pos.2 (by linarith)
+  have hAu : ‖toEuclideanLin A u‖ = q * N := by
+    rw [← Real.sqrt_sq (norm_nonneg (toEuclideanLin A u)), hr, Real.sqrt_mul (by linarith),
+      Real.sqrt_sq h0.le]
+  have hmain := hA.sq_norm_le_add hu hw huw hr
+  rw [hAu] at hmain
+  -- Divide by `‖u‖`: `q² ‖u‖ ≤ q z + √(δ² - r²) X`.
+  have h2 : q ^ 2 * N ≤ q * z + √(δ ^ 2 - r ^ 2) * X :=
+    le_of_mul_le_mul_left (by nlinarith) h0
+  -- `√(δ² - r²) √(1 - δ²) ≤ q² δ`, since `(1 + r)² δ² - (δ² - r²)(1 - δ²) = (r + δ²)²`.
+  have hDR : √(δ ^ 2 - r ^ 2) * √(1 - δ ^ 2) ≤ q ^ 2 * δ := by
+    rw [← Real.sqrt_mul' _ (by nlinarith), hq2]
+    calc √((δ ^ 2 - r ^ 2) * (1 - δ ^ 2)) ≤ √(((1 + r) * δ) ^ 2) :=
+          Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (r + δ ^ 2)])
+      _ = (1 + r) * δ := Real.sqrt_sq (mul_nonneg (by linarith) hδ)
+  -- `√(1 - δ²) ≤ q √(1 + δ)`, since `1 - δ ≤ 1 + r`.
+  have hRq : √(1 - δ ^ 2) ≤ q * √(1 + δ) := by
+    rw [← Real.sqrt_mul (by linarith)]
+    exact Real.sqrt_le_sqrt (by nlinarith)
+  have e1 := mul_le_mul_of_nonneg_left hRq (by positivity : 0 ≤ 4 * q * z)
+  have e2 := mul_le_mul_of_nonneg_left hDR (by positivity : 0 ≤ 4 * X)
+  have e3 := mul_le_mul_of_nonneg_left hc (by positivity : 0 ≤ 4 * q ^ 2 * δ)
+  have e4 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ 4 * √(1 - δ ^ 2))
+  have h4 : q ^ 2 * ((4 * √(1 - δ ^ 2) - δ) * N) ≤ q ^ 2 * (4 * δ * c + 4 * √(1 + δ) * z) := by
+    nlinarith
+  exact le_of_mul_le_mul_left h4 (by positivity)
 
 end HasRIP
 

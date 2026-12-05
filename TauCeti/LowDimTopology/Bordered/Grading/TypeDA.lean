@@ -207,16 +207,12 @@ theorem IsGraded.boxCoeff_mem_homogeneousMatrices (hP : P.IsGraded Ag Bg gr l)
   refine Submodule.mem_iSup_of_mem ⟨h, ?_⟩ hb
   -- The degrees along the path multiply to `l_A ^ k`, which `π` turns into `l ^ k`, and
   -- `δ¹_{k+1}` contributes `l ^ (1 - k)`.
-  -- `Function.Semiconj f ga gb` is by definition `∀ x, f (ga x) = gb (f x)`, so `hπl u` is a
-  -- semiconjugacy; the ascription names the two actions so that `iterate_right` applies.
-  have hpow (j : ℕ) (u : U) (t : T) : π u ((lA : GA) ^ j • t) = l ^ j • π u t := by
-    simpa only [smul_iterate] using
-      (show Function.Semiconj (π u) ((lA : GA) • ·) (l • ·) from hπl u).iterate_right j t
   have hpath : (List.ofFn g).prod • grN (r (Fin.last k)) =
       (lA : GA) ^ k • grN (r 0) :=
     prod_ofFn_smul_eq_pow_smul (fun i ↦ Subgroup.mem_center_iff.mp lA.property (g i))
       (a := fun j ↦ grN (r j)) hg
-  rw [← hπB, hh, hπB, hπA, ← hrk, hpath, hpow, smul_smul, ← hr0]
+  rw [← hπB, hh, hπB, hπA, ← hrk, hpath, ← zpow_natCast (lA : GA) k, apply_zpow_smul (hπl _),
+    zpow_natCast l k, smul_smul, ← hr0]
   congr 1
   group
 
