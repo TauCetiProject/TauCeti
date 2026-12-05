@@ -13,8 +13,9 @@ import Mathlib.Topology.Metrizable.Urysohn
 /-!
 # Checks: topologically transitive flows
 
-* The unit-speed flow on the circle `UnitAddCircle` is topologically transitive, while its time-`1`
-  map is the identity, which is not: transitivity of the flow does not pass to its time-`t` maps.
+* The translation flow on the circle `AddCircle p` is topologically transitive; for the unit-speed
+  flow on `UnitAddCircle` the time-`1` map is the identity, which is not: transitivity of the flow
+  does not pass to its time-`t` maps.
 * The translation flow `x ↦ x + t` on `EReal`, a compact metrizable space without isolated points,
   is topologically transitive, since the orbit of `0` is the dense set of reals. No forward orbit
   is dense, as the forward orbit of `x` lies in `[x, ⊤]`. So a transitive flow on a compact metric
@@ -30,10 +31,10 @@ namespace TauCeti.Examples.FlowTransitive
 
 /-! ### The unit-speed flow on the circle -/
 
-/-- **Check.** The unit-speed flow on the circle is topologically transitive: every orbit is the
-whole circle. -/
-theorem isTopologicallyTransitive_translationFlow :
-    (AddCircle.translationFlow (1 : ℝ)).IsTopologicallyTransitive := by
+/-- **Check.** The translation flow on the circle `AddCircle p`, the flow on a periodic orbit of
+period `p`, is topologically transitive: every orbit is the whole circle. -/
+theorem isTopologicallyTransitive_translationFlow (p : ℝ) :
+    (AddCircle.translationFlow p).IsTopologicallyTransitive := by
   refine Flow.isTopologicallyTransitive_of_dense_orbit (x := 0) ?_
   convert dense_univ
   refine eq_univ_of_forall fun y ↦ ?_
