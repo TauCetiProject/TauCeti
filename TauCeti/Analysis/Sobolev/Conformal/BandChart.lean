@@ -29,7 +29,7 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
 
 * **The `L²` isometry.** By the change of variables formula
   (`TauCeti.ConformalBandChart.lintegral_eq`), `h ↦ (h / r) ∘ ψ` is a linear isometric
-  equivalence `TauCeti.ConformalBandChart.lp` from `L²` of the strip `ℝ × [0, 1]` onto `L²(U)`,
+  equivalence `TauCeti.ConformalBandChart.lpEquiv` from `L²` of the strip `ℝ × [0, 1]` onto `L²(U)`,
   with inverse `g ↦ r · (g ∘ φ)`. Since the `L²` norm of `D ξ` for a first-order operator
   `D = ∂s + J ∂t + C` is conformally invariant, this is the change of variables for the values of
   first-order operators.
@@ -64,7 +64,7 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
 ## Main definitions
 
 * `TauCeti.ConformalBandChart`: a conformal band chart of a domain of the plane.
-* `TauCeti.ConformalBandChart.lp`: the `L²` isometry between the strip and the domain.
+* `TauCeti.ConformalBandChart.lpEquiv`: the `L²` isometry between the strip and the domain.
 * `TauCeti.ConformalBandChart.transferCoeff`: the jet coefficient of the transfer.
 * `TauCeti.ConformalBandChart.transfer`: the transfer of `L²` jets along the chart.
 * `TauCeti.ConformalBandChart.transferH1`: the transfer as an operator from `W^{1,2}` of the
@@ -294,8 +294,8 @@ theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h 2 Str
   exact hh
 
 /-- Reading an `L²` function on `U` in the chart, multiplied by the conformal scale, as a linear
-isometry into `L²` of the strip. Its inverse is `ConformalBandChart.lp`. -/
-private def lpPull : Lp W 2 (volume.restrict U) →ₗᵢ[ℝ] Lp W 2 StripSobolev.stripMeasure where
+isometry into `L²` of the strip. Its inverse is `ConformalBandChart.lpEquiv`. -/
+private def pullLp : Lp W 2 (volume.restrict U) →ₗᵢ[ℝ] Lp W 2 StripSobolev.stripMeasure where
   toFun g := (Φ.memLp_smul_comp_chart (Lp.memLp g)).toLp _
   map_add' g h := by
     refine Lp.ext ?_
@@ -317,14 +317,14 @@ private def lpPull : Lp W 2 (volume.restrict U) →ₗᵢ[ℝ] Lp W 2 StripSobol
     rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp,
       Φ.eLpNorm_smul_comp_chart (Lp.aestronglyMeasurable g), Lp.norm_def]
 
-private theorem coeFn_lpPull (g : Lp W 2 (volume.restrict U)) :
-    Φ.lpPull g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) :=
+private theorem coeFn_pullLp (g : Lp W 2 (volume.restrict U)) :
+    Φ.pullLp g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) :=
   MemLp.coeFn_toLp (Φ.memLp_smul_comp_chart (Lp.memLp g))
 
-private theorem lpPull_toLp (h : Lp W 2 StripSobolev.stripMeasure) :
-    Φ.lpPull ((Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _) = h := by
+private theorem pullLp_toLp (h : Lp W 2 StripSobolev.stripMeasure) :
+    Φ.pullLp ((Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _) = h := by
   refine Lp.ext ?_
-  filter_upwards [Φ.coeFn_lpPull ((Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _),
+  filter_upwards [Φ.coeFn_pullLp ((Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _),
     Φ.quasiMeasurePreserving_chart.ae
       (MemLp.coeFn_toLp (Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h))),
     StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico ▸
@@ -333,38 +333,38 @@ private theorem lpPull_toLp (h : Lp W 2 StripSobolev.stripMeasure) :
 
 /-- **The `L²` isometry along a conformal band chart.** The chart `φ` identifies `L²` of the strip
 `ℝ × [0, 1]` isometrically with `L²(U)`: a function `h` on the strip goes to `z ↦ h(ζ) / r(ζ)`
-for the band coordinates `ζ` of `z` (`coeFn_lp`), and the inverse multiplies a function on `U`
-read in the chart by the conformal scale `r` (`coeFn_lp_symm`). This is the change of variables
+for the band coordinates `ζ` of `z` (`coeFn_lpEquiv`), and the inverse multiplies a function on `U`
+read in the chart by the conformal scale `r` (`coeFn_lpEquiv_symm`). This is the change of variables
 for the values of first-order operators, whose `L²` norm is conformally invariant. -/
-def lp : Lp W 2 StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W 2 (volume.restrict U) :=
-  (LinearIsometryEquiv.ofSurjective Φ.lpPull fun h ↦ ⟨_, Φ.lpPull_toLp h⟩).symm
+def lpEquiv : Lp W 2 StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W 2 (volume.restrict U) :=
+  (LinearIsometryEquiv.ofSurjective Φ.pullLp fun h ↦ ⟨_, Φ.pullLp_toLp h⟩).symm
 
 /-- The inverse of the `L²` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the conformal scale. -/
-theorem coeFn_lp_symm (g : Lp W 2 (volume.restrict U)) :
-    Φ.lp.symm g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) := by
-  rw [lp, LinearIsometryEquiv.symm_symm]
-  exact Φ.coeFn_lpPull g
+theorem coeFn_lpEquiv_symm (g : Lp W 2 (volume.restrict U)) :
+    Φ.lpEquiv.symm g =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ Φ.scale ζ • g (Φ.chart ζ) := by
+  rw [lpEquiv, LinearIsometryEquiv.symm_symm]
+  exact Φ.coeFn_pullLp g
 
 /-- The `L²` isometry along the chart reads a function on the strip in the band coordinates and
 divides it by the conformal scale. -/
-theorem coeFn_lp (h : Lp W 2 StripSobolev.stripMeasure) :
-    Φ.lp h =ᵐ[volume.restrict U] fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) := by
-  have heq : Φ.lp h = (Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _ := by
-    refine Φ.lp.symm.injective ?_
-    rw [LinearIsometryEquiv.symm_apply_apply, lp, LinearIsometryEquiv.symm_symm]
-    exact (Φ.lpPull_toLp h).symm
+theorem coeFn_lpEquiv (h : Lp W 2 StripSobolev.stripMeasure) :
+    Φ.lpEquiv h =ᵐ[volume.restrict U] fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) := by
+  have heq : Φ.lpEquiv h = (Φ.memLp_inv_smul_comp_bandCoord (Lp.memLp h)).toLp _ := by
+    refine Φ.lpEquiv.symm.injective ?_
+    rw [LinearIsometryEquiv.symm_apply_apply, lpEquiv, LinearIsometryEquiv.symm_symm]
+    exact (Φ.pullLp_toLp h).symm
   rw [heq]
   exact MemLp.coeFn_toLp _
 
 /-- Multiplication by a function `β` on `U` is, through the `L²` isometry along the chart,
 multiplication by `β` read in the chart. -/
-theorem lp_ae_eq_smul {β : ℝ × ℝ → ℝ} (g : Lp W 2 (volume.restrict U))
+theorem lpEquiv_ae_eq_smul {β : ℝ × ℝ → ℝ} (g : Lp W 2 (volume.restrict U))
     {f : Lp W 2 StripSobolev.stripMeasure}
-    (hf : f =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ β (Φ.chart ζ) • Φ.lp.symm g ζ) :
-    Φ.lp f =ᵐ[volume.restrict U] fun z ↦ β z • g z := by
-  filter_upwards [Φ.coeFn_lp f, Φ.quasiMeasurePreserving_bandCoord.ae hf,
-    Φ.quasiMeasurePreserving_bandCoord.ae (Φ.coeFn_lp_symm g), Φ.ae_ne_center]
+    (hf : f =ᵐ[StripSobolev.stripMeasure] fun ζ ↦ β (Φ.chart ζ) • Φ.lpEquiv.symm g ζ) :
+    Φ.lpEquiv f =ᵐ[volume.restrict U] fun z ↦ β z • g z := by
+  filter_upwards [Φ.coeFn_lpEquiv f, Φ.quasiMeasurePreserving_bandCoord.ae hf,
+    Φ.quasiMeasurePreserving_bandCoord.ae (Φ.coeFn_lpEquiv_symm g), Φ.ae_ne_center]
     with z h₁ h₂ h₃ hz
   rw [h₁, h₂, h₃, Φ.chart_bandCoord hz, smul_comm, inv_smul_smul₀ (Φ.scale_pos _).ne']
 
@@ -643,17 +643,18 @@ theorem transferSection_mem_testSection {β : ℝ × ℝ → ℝ} (hβ : ContDif
 
 /-- The **transfer of `L²` jets along a conformal band chart**, for the weight `ρ` and the cutoff
 `β`: a jet `(ξ, ∂s ξ, ∂t ξ)` on the strip is sent by the jet coefficient of the transfer
-(`transferCoeff`) and then by the `L²` isometry (`lp`) to `U`. Under the hypotheses of
+(`transferCoeff`) and then by the `L²` isometry (`lpEquiv`) to `U`. Under the hypotheses of
 `transfer_mem_H1`, it sends the jet of a test section `ξ` of the cylinder to the conformal jet of
 the transferred section (`transfer_jetLp_ae_eq`), so it maps `W^{1,2}` of the cylinder into
 `W^{1,2}_0(U)` (`transfer_mem_H1`). -/
 def transfer (ρ β : ℝ × ℝ → ℝ) :
     Lp (V × V × V) 2 StripSobolev.stripMeasure →L[ℝ] Lp (V × V × V) 2 (volume.restrict U) :=
-  (Φ.lp (W := V × V × V)).toContinuousLinearEquiv.toContinuousLinearMap.comp
+  (Φ.lpEquiv (W := V × V × V)).toContinuousLinearEquiv.toContinuousLinearMap.comp
     (jetOperator 2 StripSobolev.stripMeasure (Φ.transferCoeff ρ β))
 
 theorem transfer_apply (ρ β : ℝ × ℝ → ℝ) (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
-    Φ.transfer ρ β f = Φ.lp (jetOperator 2 StripSobolev.stripMeasure (Φ.transferCoeff ρ β) f) :=
+    Φ.transfer ρ β f =
+      Φ.lpEquiv (jetOperator 2 StripSobolev.stripMeasure (Φ.transferCoeff ρ β) f) :=
   (rfl)
 
 /-- The transfer of an `L²` jet along the chart reads it in the band coordinates. -/
@@ -662,7 +663,7 @@ theorem coeFn_transfer {ρ β : ℝ × ℝ → ℝ}
     (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
     Φ.transfer ρ β f =ᵐ[volume.restrict U] fun z ↦ (Φ.scale (Φ.bandCoord z))⁻¹ •
       Φ.transferCoeff ρ β (Φ.bandCoord z) (f (Φ.bandCoord z)) := by
-  filter_upwards [Φ.coeFn_lp (jetOperator 2 StripSobolev.stripMeasure (Φ.transferCoeff ρ β) f),
+  filter_upwards [Φ.coeFn_lpEquiv (jetOperator 2 StripSobolev.stripMeasure (Φ.transferCoeff ρ β) f),
     Φ.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hN f)] with z h₁ h₂
   rw [transfer_apply, h₁, h₂]
 
@@ -756,14 +757,14 @@ theorem jetOperator_transfer {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
     (f : Lp (V × V × V) 2 StripSobolev.stripMeasure) :
     jetOperator 2 (volume.restrict U) M (Φ.transfer ρ β f) =
-      Φ.lp (jetOperator 2 StripSobolev.stripMeasure
+      Φ.lpEquiv (jetOperator 2 StripSobolev.stripMeasure
         (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) f) := by
   have hMφ : MemLp (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) ∞
       StripSobolev.stripMeasure :=
     (hM.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart).clm_comp ∞ hN
   refine Lp.ext ?_
   filter_upwards [coeFn_jetOperator hM (Φ.transfer ρ β f), Φ.coeFn_transfer hN f,
-    Φ.coeFn_lp (jetOperator 2 StripSobolev.stripMeasure
+    Φ.coeFn_lpEquiv (jetOperator 2 StripSobolev.stripMeasure
       (fun ζ ↦ (M (Φ.chart ζ)).comp (Φ.transferCoeff ρ β ζ)) f),
     Φ.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hMφ f), Φ.ae_ne_center]
     with z h₁ h₂ h₃ h₄ hz

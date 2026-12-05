@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 
 /-!
 # Transfer between the cylinder and the pair of pants along an end chart
@@ -310,8 +311,8 @@ def endCutoff (q : Puncture) (T : ℝ) (z : ℝ × ℝ) : ℝ :=
 /-- The end cutoffs are smooth. -/
 theorem contDiff_endCutoff (q : Puncture) (T : ℝ) {n : ℕ∞} :
     ContDiff ℝ n (endCutoff q T) :=
-  (smoothTransition.contDiff_add_mul_norm_sub_sq _ _ _).comp
-    Complex.equivRealProdCLM.symm.contDiff
+  smoothTransition.contDiff_add_mul_norm_sub_sq_comp
+    (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) _ _ _
 
 /-- The end cutoffs are nonnegative. -/
 theorem endCutoff_nonneg (q : Puncture) (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCutoff q T z :=
@@ -320,16 +321,6 @@ theorem endCutoff_nonneg (q : Puncture) (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCu
 /-- The end cutoffs are at most one. -/
 theorem endCutoff_le_one (q : Puncture) (T : ℝ) (z : ℝ × ℝ) : endCutoff q T z ≤ 1 :=
   smoothTransition.le_one _
-
-/-- The derivative of the end cutoff is that of the radial cutoff on `ℂ`, composed with
-`Complex.equivRealProdCLM.symm`. -/
-private theorem fderiv_endCutoff (q : Puncture) (T : ℝ) (z : ℝ × ℝ) :
-    fderiv ℝ (endCutoff q T) z =
-      (fderiv ℝ (fun w : ℂ ↦ smoothTransition (endA q + endB q T * ‖w - q.endCenter‖ ^ 2))
-        (Complex.equivRealProdCLM.symm z)).comp
-        (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) :=
-  ((smoothTransition.hasFDerivAt_add_mul_norm_sub_sq _ _ _ _).differentiableAt.hasFDerivAt.comp z
-    (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).hasFDerivAt).fderiv
 
 private theorem abs_endA_le (q : Puncture) : |endA q| ≤ 2 := by
   unfold endA
@@ -418,9 +409,9 @@ theorem endCutoff_positiveEndChart_eq_one (q : Puncture) {T : ℝ} {ζ : ℝ × 
 beyond the height `T + 1` of the end. -/
 theorem fderiv_endCutoff_positiveEndChart_eq_zero (q : Puncture) {T : ℝ} {ζ : ℝ × ℝ}
     (h : ζ.1 ≤ T - 1 ∨ T + 1 ≤ ζ.1) : fderiv ℝ (endCutoff q T) (positiveEndChart q ζ) = 0 :=
-  by rw [fderiv_endCutoff, smoothTransition.fderiv_add_mul_norm_sub_sq_eq_zero
-    (h.imp (fun h ↦ (endArg_positiveEndChart_neg q h).le) (one_le_endArg_positiveEndChart q)),
-    ContinuousLinearMap.zero_comp]
+  smoothTransition.fderiv_add_mul_norm_sub_sq_comp_eq_zero
+    (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)
+    (h.imp (fun h ↦ (endArg_positiveEndChart_neg q h).le) (one_le_endArg_positiveEndChart q))
 
 /-- The end cutoff of `q` at the height `T` lives beyond the height `T - 1` of the end. -/
 private theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
@@ -474,22 +465,14 @@ private theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition
             |endCutoff q T z| := by ring
       _ ≤ 3 * 1 := mul_le_mul hsq (by unfold endCutoff; exact h1) (abs_nonneg _) (by norm_num)
       _ ≤ _ := by linarith
-  · have hw := smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_le hL q.endCenter
-      (endA q) (endB q T) (Φ z)
+  · have hw : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤
+        2 * L * (1 + |endA q|) * ‖Φ‖ :=
+      smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_comp_le hL Φ q.endCenter
+        (endA q) (endB q T) z
     have := abs_endA_le q
     have : 2 * L * (1 + |endA q|) * ‖Φ‖ ≤ L * (2 * ‖Φ‖ * 3) := by
       nlinarith [norm_nonneg Φ, mul_nonneg hL0 (norm_nonneg Φ)]
-    rw [fderiv_endCutoff]
-    calc ‖Φ z - q.endCenter‖ * ‖(fderiv ℝ (fun w : ℂ ↦
-            smoothTransition (endA q + endB q T * ‖w - q.endCenter‖ ^ 2)) (Φ z)).comp Φ‖
-        ≤ ‖Φ z - q.endCenter‖ * (‖fderiv ℝ (fun w : ℂ ↦
-            smoothTransition (endA q + endB q T * ‖w - q.endCenter‖ ^ 2)) (Φ z)‖ * ‖Φ‖) := by
-          gcongr
-          exact ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ 2 * L * (1 + |endA q|) * ‖Φ‖ := by
-          rw [← mul_assoc]
-          gcongr
-      _ ≤ _ := by linarith
+    linarith
 
 /-- Outside the truncation `S_{T+1}`, one end cutoff at the height `T ≥ 1` is one and the others
 vanish, so the end cutoffs sum to one. -/

@@ -64,7 +64,7 @@ translated `ι₂`. For `η ∈ L²(S)`, the pair-of-pants piece `(ξ₁, σ₁)
 `D' ξ₁ + ι₁ σ₁ = η` up to the error of `D'` against `D` below `R`, but beyond `R`, where `D'` is
 the cylinder operator, it does not solve anything. The cylinder piece corrects this:
 `(ξ₂, σ₂) = Q₂ h` solves the stabilized cylinder equation for the part `h` beyond `R` of
-`η - D' ξ₁ - ι₁ σ₁`, read along the end chart (`TauCeti.ConformalBandChart.lp`), and `ξ₂` is
+`η - D' ξ₁ - ι₁ σ₁`, read along the end chart (`TauCeti.ConformalBandChart.lpEquiv`), and `ξ₂` is
 cut off by the slowly varying cutoff `β_R(s) = ψ(2s / R - 1)` (`TauCeti.neckCutoff`), equal to `0`
 below `R / 2` and to `1` beyond `R`, before being transferred to `S`
 (`TauCeti.Floer.farEndTransfer`). Once `R ≥ T`, the translated sections `ι₂ σ₂` vanish below `R`,
@@ -125,14 +125,14 @@ variable {W S₁ S₂ : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 /-- **The stabilizers of the glued operator.** For a stabilizer `ι₁ : S₁ → L²(S)` of an operator
 on the pair of pants and a stabilizer `ι₂ : S₂ → L²` of an operator on the cylinder, the map
 `j_R (σ₁, σ₂) = ι₁ σ₁ + (ι₂ σ₂)(· - 2R, ·)`, the second term read on `S` along the positive end
-chart of `q` (`TauCeti.ConformalBandChart.lp`), stabilizes the operator obtained by gluing the
+chart of `q` (`TauCeti.ConformalBandChart.lpEquiv`), stabilizes the operator obtained by gluing the
 cylinder into the end `q` along a neck of length `2R`. -/
 def endGluedStabilizer (q : Puncture)
     (ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
     (ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure) (R : ℝ) :
     S₁ × S₂ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal) :=
   ι₁.coprod
-    (((positiveEndBandChart q).lp (W := W)).toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (((positiveEndBandChart q).lpEquiv (W := W)).toContinuousLinearEquiv.toContinuousLinearMap.comp
       ((translateLp (E := W) (p := 2) (-(2 * R))).toContinuousLinearEquiv.toContinuousLinearMap.comp
         ι₂))
 
@@ -143,7 +143,8 @@ theorem endGluedStabilizer_def (q : Puncture)
     (ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure) (R : ℝ) :
     endGluedStabilizer q ι₁ ι₂ R =
       ι₁.coprod
-        (((positiveEndBandChart q).lp (W := W)).toContinuousLinearEquiv.toContinuousLinearMap.comp
+        (ContinuousLinearMap.comp
+          ((positiveEndBandChart q).lpEquiv (W := W)).toContinuousLinearEquiv.toContinuousLinearMap
           ((translateLp (E := W) (p := 2)
             (-(2 * R))).toContinuousLinearEquiv.toContinuousLinearMap.comp ι₂)) :=
   (rfl)
@@ -155,7 +156,7 @@ theorem endGluedStabilizer_apply (q : Puncture)
     (ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict thricePuncturedSphereReal))
     (ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure) (R : ℝ) (σ : S₁ × S₂) :
     endGluedStabilizer q ι₁ ι₂ R σ =
-      ι₁ σ.1 + (positiveEndBandChart q).lp (translateLp (-(2 * R)) (ι₂ σ.2)) :=
+      ι₁ σ.1 + (positiveEndBandChart q).lpEquiv (translateLp (-(2 * R)) (ι₂ σ.2)) :=
   (rfl)
 
 end Stabilizer
@@ -190,7 +191,8 @@ private def endSpliceRhs (q : Puncture) (R : ℝ) (M' : ℝ × ℝ → V × V ×
     (Q₁ : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁) :
     Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ] Lp W 2 stripMeasure :=
-  ((positiveEndBandChart q).lp (W := W)).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+  ContinuousLinearMap.comp
+    ((positiveEndBandChart q).lpEquiv (W := W)).symm.toContinuousLinearEquiv.toContinuousLinearMap
     ((Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R)).comp
       (ContinuousLinearMap.id ℝ _ -
       (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
@@ -203,8 +205,9 @@ private theorem endSpliceRhs_apply (q : Puncture) (R : ℝ) (M' : ℝ × ℝ →
       ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁)
     (η : Lp W 2 (volume.restrict thricePuncturedSphereReal)) :
     endSpliceRhs q R M' ι₁ Q₁ η =
-      (positiveEndBandChart q).lp.symm (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R)
-        (η - (jetOperator 2 _ M' ((Q₁ η).1 : Lp (V × V × V) 2 _) + ι₁ (Q₁ η).2))) :=
+      (positiveEndBandChart q).lpEquiv.symm
+        (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R)
+          (η - (jetOperator 2 _ M' ((Q₁ η).1 : Lp (V × V × V) 2 _) + ι₁ (Q₁ η).2))) :=
   (rfl)
 
 /-- The **spliced inverse** of the stabilized glued operator: the right inverse `Q₁` of the
@@ -384,12 +387,12 @@ private theorem ae_norm_comp_transferCoeff_sub_le {q : Puncture}
   exact norm_add₃_le.trans (by nlinarith)
 
 /-- Read along the end chart, the cut-off to the part beyond the height `R` vanishes below `R`. -/
-private theorem ae_lp_symm_indicatorMultiplication_eq_zero (q : Puncture)
+private theorem ae_lpEquiv_symm_indicatorMultiplication_eq_zero (q : Puncture)
     (R : ℝ) (g : Lp W 2 (volume.restrict thricePuncturedSphereReal)) :
     ∀ᵐ ζ ∂stripMeasure, ζ.1 < R →
-      (positiveEndBandChart q).lp.symm
+      (positiveEndBandChart q).lpEquiv.symm
         (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) g) ζ = 0 := by
-  filter_upwards [(positiveEndBandChart q).coeFn_lp_symm
+  filter_upwards [(positiveEndBandChart q).coeFn_lpEquiv_symm
       (Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) g),
     (positiveEndBandChart q).quasiMeasurePreserving_chart.ae
       (Lp.indicatorMultiplication_ae (𝕜 := ℝ) (measurableSet_beyond q R) g)]
@@ -412,8 +415,8 @@ private theorem jetOperator_endSplice_sub_eq {q : Puncture} {R : ℝ}
     jetOperator 2 (volume.restrict thricePuncturedSphereReal) M'
         ((endSplice q R M' ι₁ Q₁ Q₂ hβ η).1 : Lp (V × V × V) 2 _) +
         (ι₁ (endSplice q R M' ι₁ Q₁ Q₂ hβ η).2.1 +
-          (positiveEndBandChart q).lp (ι₂ (endSplice q R M' ι₁ Q₁ Q₂ hβ η).2.2)) - η =
-      (positiveEndBandChart q).lp (jetOperator 2 stripMeasure
+          (positiveEndBandChart q).lpEquiv (ι₂ (endSplice q R M' ι₁ Q₁ Q₂ hβ η).2.2)) - η =
+      (positiveEndBandChart q).lpEquiv (jetOperator 2 stripMeasure
         (fun ζ ↦ (M' (positiveEndChart q ζ)).comp
             ((positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q 1) ζ))
           (cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ
@@ -428,7 +431,7 @@ private theorem jetOperator_endSplice_sub_eq {q : Puncture} {R : ℝ}
   set y := cutoffL 2 (contDiff_slowCutoff R) (fun _ ↦ abs_neckCutoff_le_one _ _) hβ (Q₂ P).1
   have hD'Tr := (positiveEndBandChart q).jetOperator_transfer
     (memLp_transferCoeff_endCutoff (V := V) q le_rfl) hM' (y : Lp (V × V × V) 2 stripMeasure)
-  have hchart : (positiveEndBandChart q).lp P =
+  have hchart : (positiveEndBandChart q).lpEquiv P =
       Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) f := by
     rw [hP, endSpliceRhs_apply, LinearIsometryEquiv.apply_symm_apply]
   have hχ : Lp.indicatorMultiplication ℝ 2 (measurableSet_beyond q R) f =
@@ -462,7 +465,7 @@ private theorem ae_endSpliceRhs_sub_eq_smul {q : Puncture} {R : ℝ} (hR : 0 < R
     simpa using congrArg (fun T ↦ T P) hQ₂
   have hP0 : ∀ᵐ ζ ∂stripMeasure, ζ.1 < R → P ζ = 0 := by
     rw [hP, endSpliceRhs_apply]
-    exact ae_lp_symm_indicatorMultiplication_eq_zero q R _
+    exact ae_lpEquiv_symm_indicatorMultiplication_eq_zero q R _
   rw [eq_sub_of_add_eq hNP]
   filter_upwards [Lp.coeFn_sub P (ι₂ (Q₂ P).2), hP0, hι₂ (Q₂ P).2] with ζ h₁ h₂ h₃
   by_cases hRζ : R ≤ ζ.1
@@ -505,7 +508,7 @@ private theorem norm_jetOperator_endSplice_sub_le {q : Puncture} {R L δ ε : �
     ‖jetOperator 2 (volume.restrict thricePuncturedSphereReal) M'
         ((endSplice q R M' ι₁ Q₁ Q₂ hβ η).1 : Lp (V × V × V) 2 _) +
         (ι₁ (endSplice q R M' ι₁ Q₁ Q₂ hβ η).2.1 +
-          (positiveEndBandChart q).lp (ι₂ (endSplice q R M' ι₁ Q₁ Q₂ hβ η).2.2)) - η‖ ≤
+          (positiveEndBandChart q).lpEquiv (ι₂ (endSplice q R M' ι₁ Q₁ Q₂ hβ η).2.2)) - η‖ ≤
       (δ * K₁ + (ε + 2 / R * L * (B' * τ)) * (K₂ * (1 + (B' + Kι) * K₁))) * ‖η‖ := by
   set P := endSpliceRhs q R M' ι₁ Q₁ η
   set f := η - (jetOperator 2 _ M'

@@ -38,9 +38,9 @@ parametrix of the two-ended cylinder
   bounded coefficient field `G` have a right inverse `Q`, and let `M` read along `φ'_q` with the
   cutoff `1` be within `ε` of `G` beyond a height `T₀`. For a cutoff `β` bounded by `B`, vanishing
   below `T₀` and with derivative supported in a compact range of heights, `D` applied to the
-  transfer of `Q h` is, through the `L²` isometry `TauCeti.ConformalBandChart.lp`,
+  transfer of `Q h` is, through the `L²` isometry `TauCeti.ConformalBandChart.lpEquiv`,
   `β(φ'_q) h + K h + E h` with `K` compact and `‖E‖ ≤ B ε ‖Q‖`
-  (`TauCeti.Floer.exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq`).
+  (`TauCeti.Floer.exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq`).
   Read along the chart, the coefficient field of `D` applied to the transfer splits as `β(φ'_q) G`,
   the cutoff term, which only reads values and vanishes outside a compact range of heights, so is
   compact by Rellich's theorem
@@ -257,9 +257,9 @@ of the end chart `φ'_q` of the end `q`, and with derivative vanishing there and
 
 for a compact operator `K` and an operator `E` of norm at most `B ε ‖Q‖`, on `L²` of the strip;
 here `ψ` is the inverse of the chart, and both sides are compared through the `L²` isometry
-`ConformalBandChart.lp`. So the transfer of `Q` inverts `D` on the end, up to a compact operator
-and an operator that is small when the cutoff lives far out. -/
-theorem exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq
+`ConformalBandChart.lpEquiv`. So the transfer of `Q` inverts `D` on the end, up to a compact
+operator and an operator that is small when the cutoff lives far out. -/
+theorem exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq
     (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
@@ -279,7 +279,7 @@ theorem exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq
       ‖(M (positiveEndChart q ζ)).comp
           ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) - G ζ‖ ≤ ε) :
     ∃ K E : Lp W 2 stripMeasure →L[ℝ] Lp W 2 stripMeasure, IsCompactOperator K ∧
-      ‖E‖ ≤ B * ε * ‖Q‖ ∧ ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+      ‖E‖ ≤ B * ε * ‖Q‖ ∧ ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
         (volume.restrict thricePuncturedSphereReal) M
             ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))) :
           ℝ × ℝ → W) =ᵐ[stripMeasure] fun ζ ↦ β (positiveEndChart q ζ) • h ζ + K h ζ + E h ζ := by
@@ -345,7 +345,7 @@ bounded operator `Q : L²(ℝ × S¹, V) → W^{1,2}(ℝ × S¹, V)` such that f
 cutoff `β` living far enough out on `q` (vanishing, with its derivative, on the part `s ≤ T₀` of the
 band of `φ'_q`, with derivative vanishing beyond some height `T₁`, and bounded by `B` as in
 `TauCeti.Floer.transfer_positiveEndBandChart_mem_H1`), `D` applied to the transfer `β · (Q h ∘ ψ)`
-along the end chart is the transfer by the `L²` isometry `TauCeti.ConformalBandChart.lp` of
+along the end chart is the transfer by the `L²` isometry `TauCeti.ConformalBandChart.lpEquiv` of
 `β(φ'_q) h + K h + E h`, with `K` compact and `‖E‖ ≤ B ε`. -/
 def HasEndParametrixPiece (q : Puncture) (M : ℝ × ℝ → V × V × V →L[ℝ] V) : Prop :=
   ∃ Q : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V, ∀ ε > 0, ∃ T₀ : ℝ,
@@ -359,7 +359,7 @@ def HasEndParametrixPiece (q : Puncture) (M : ℝ × ℝ → V × V × V →L[�
       (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ → β (positiveEndChart q ζ) = 0) →
       (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1 → fderiv ℝ β (positiveEndChart q ζ) = 0) →
       ∃ K E : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure, IsCompactOperator K ∧
-        ‖E‖ ≤ B * ε ∧ ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+        ‖E‖ ≤ B * ε ∧ ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
           (volume.restrict thricePuncturedSphereReal) M
               ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))) :
             ℝ × ℝ → V) =ᵐ[stripMeasure]
@@ -380,7 +380,7 @@ theorem hasEndParametrixPiece_def (q : Puncture) (M : ℝ × ℝ → V × V × V
           (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ → β (positiveEndChart q ζ) = 0) →
           (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1 → fderiv ℝ β (positiveEndChart q ζ) = 0) →
           ∃ K E : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure, IsCompactOperator K ∧
-            ‖E‖ ≤ B * ε ∧ ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+            ‖E‖ ≤ B * ε ∧ ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
               (volume.restrict thricePuncturedSphereReal) M
                   ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))) :
                 ℝ × ℝ → V) =ᵐ[stripMeasure]
@@ -542,7 +542,7 @@ theorem hasEndParametrixPiece_of_tendsto_endModelCoeff (q : Puncture)
   obtain ⟨T₀, hT₀⟩ := hMG ε' hε'
   refine ⟨T₀, fun {β B T₁} hβ hβS hB hβ₀ hdβ ↦ ?_⟩
   obtain ⟨K, E, hK, hE, hid⟩ :=
-    exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq q hM hG hQ
+    exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq q hM hG hQ
       hβ hβS hB hβ₀ hdβ hε'.le hT₀
   refine ⟨K, E, hK, hE.trans ?_, hid⟩
   have hB0 : 0 ≤ B :=

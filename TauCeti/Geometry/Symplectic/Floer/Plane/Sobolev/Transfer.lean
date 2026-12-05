@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import Mathlib.MeasureTheory.Function.Floor
@@ -142,7 +143,7 @@ theorem sq_endLiftScale_eq_sq_add_sq (ζ : ℝ × ℝ) :
 
 /-- The **end coordinates** of a point `z` of the plane in the end lift of the positive plane:
 `(log ‖w‖ / 2π, arg w / 2π)` for `w` the point `z` read in `ℂ`. Away from the pole the end lift
-recovers `z` from them (`realChart_positive_endLiftCoord`). -/
+recovers `z` from them (`realChart_positive_endCoord`). -/
 def endLiftCoord (z : ℝ × ℝ) : ℝ × ℝ :=
   ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re,
     (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
@@ -151,11 +152,6 @@ theorem endLiftCoord_apply (z : ℝ × ℝ) :
     endLiftCoord z = ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re,
       (positive.endCoord (Complex.equivRealProdCLM.symm z)).im) :=
   (rfl)
-
-/-- Away from the pole, the end lift inverts the end coordinates. -/
-theorem realChart_positive_endLiftCoord {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ 0) :
-    realChart positive.cylindricalEndLift (endLiftCoord z) = z :=
-  realChart_positive_endCoord hz
 
 theorem measurable_endLiftCoord : Measurable endLiftCoord := by
   unfold endLiftCoord
@@ -212,8 +208,8 @@ theorem apply_endLiftCoord_eq_apply_endBandCoord {α : Type*} {ξ : ℝ × ℝ �
 /-- Away from the pole, the end lift inverts the band coordinates. -/
 theorem realChart_positive_endBandCoord {z : ℝ × ℝ} (hz : Complex.equivRealProdCLM.symm z ≠ 0) :
     realChart positive.cylindricalEndLift (endBandCoord z) = z := by
-  rw [← apply_endLiftCoord_eq_apply_endBandCoord realChart_positive_add_one,
-    realChart_positive_endLiftCoord hz]
+  rw [← apply_endLiftCoord_eq_apply_endBandCoord realChart_positive_add_one]
+  exact realChart_positive_endCoord hz
 
 /-- The band coordinates invert the end lift on the band `ℝ × [0, 1)`. -/
 theorem endBandCoord_realChart_positive {ζ : ℝ × ℝ} (hζ : ζ.2 ∈ Ico (0 : ℝ) 1) :
@@ -296,19 +292,12 @@ theorem endCutoff_apply (T : ℝ) (z : ℝ × ℝ) :
       smoothTransition (-1 + Real.exp (-(4 * π * T)) * ‖Complex.equivRealProdCLM.symm z‖ ^ 2) :=
   (rfl)
 
-/-- The end cutoff is a radial cutoff on `ℂ` read in real coordinates. -/
-private theorem endCutoff_eq_comp (T : ℝ) :
-    endCutoff T = (fun w : ℂ ↦
-      smoothTransition (-1 + Real.exp (-(4 * π * T)) * ‖w - 0‖ ^ 2)) ∘
-        Complex.equivRealProdCLM.symm := by
-  funext z
-  simp [endCutoff]
-
 /-- The end cutoffs are smooth. -/
 theorem contDiff_endCutoff (T : ℝ) {n : ℕ∞} : ContDiff ℝ n (endCutoff T) := by
-  rw [endCutoff_eq_comp]
-  exact (smoothTransition.contDiff_add_mul_norm_sub_sq _ _ _).comp
-    Complex.equivRealProdCLM.symm.contDiff
+  have h := smoothTransition.contDiff_add_mul_norm_sub_sq_comp (n := n)
+    (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) 0 (-1) (Real.exp (-(4 * π * T)))
+  simp only [sub_zero] at h
+  exact h
 
 /-- The end cutoffs are nonnegative. -/
 theorem endCutoff_nonneg (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCutoff T z :=
@@ -317,17 +306,6 @@ theorem endCutoff_nonneg (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCutoff T z :=
 /-- The end cutoffs are at most one. -/
 theorem endCutoff_le_one (T : ℝ) (z : ℝ × ℝ) : endCutoff T z ≤ 1 :=
   smoothTransition.le_one _
-
-/-- The derivative of the end cutoff is that of the radial cutoff on `ℂ`, composed with
-`Complex.equivRealProdCLM.symm`. -/
-private theorem fderiv_endCutoff (T : ℝ) (z : ℝ × ℝ) :
-    fderiv ℝ (endCutoff T) z =
-      (fderiv ℝ (fun w : ℂ ↦ smoothTransition (-1 + Real.exp (-(4 * π * T)) * ‖w - 0‖ ^ 2))
-        (Complex.equivRealProdCLM.symm z)).comp
-        (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) := by
-  rw [endCutoff_eq_comp]
-  exact ((smoothTransition.hasFDerivAt_add_mul_norm_sub_sq _ _ _ _).differentiableAt.hasFDerivAt
-    |>.comp z (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).hasFDerivAt).fderiv
 
 /-- Read in the end lift, the argument of the end cutoff at the height `T` is
 `exp (4π (s - T)) - 1`. -/
@@ -360,23 +338,26 @@ private theorem one_le_endCutoffArg_realChart_positive {T : ℝ} {ζ : ℝ × �
 /-- The end cutoff at the height `T` vanishes below the height `T - 1` of the end lift. -/
 theorem endCutoff_realChart_positive_eq_zero {T : ℝ} {ζ : ℝ × ℝ} (h : ζ.1 ≤ T - 1) :
     endCutoff T (realChart positive.cylindricalEndLift ζ) = 0 := by
-  rw [endCutoff_eq_comp, comp_apply]
-  exact smoothTransition.zero_of_nonpos (endCutoffArg_realChart_positive_neg h).le
+  simpa only [endCutoff_apply, sub_zero] using
+    smoothTransition.zero_of_nonpos (endCutoffArg_realChart_positive_neg h).le
 
 /-- The end cutoff at the height `T` is one beyond the height `T + 1` of the end lift. -/
 theorem endCutoff_realChart_positive_eq_one {T : ℝ} {ζ : ℝ × ℝ} (h : T + 1 ≤ ζ.1) :
     endCutoff T (realChart positive.cylindricalEndLift ζ) = 1 := by
-  rw [endCutoff_eq_comp, comp_apply]
-  exact smoothTransition.one_of_one_le (one_le_endCutoffArg_realChart_positive h)
+  simpa only [endCutoff_apply, sub_zero] using
+    smoothTransition.one_of_one_le (one_le_endCutoffArg_realChart_positive h)
 
 /-- The derivative of the end cutoff at the height `T` vanishes below the height `T - 1` and
 beyond the height `T + 1` of the end lift. -/
 theorem fderiv_endCutoff_realChart_positive_eq_zero {T : ℝ} {ζ : ℝ × ℝ}
     (h : ζ.1 ≤ T - 1 ∨ T + 1 ≤ ζ.1) :
     fderiv ℝ (endCutoff T) (realChart positive.cylindricalEndLift ζ) = 0 := by
-  rw [fderiv_endCutoff, smoothTransition.fderiv_add_mul_norm_sub_sq_eq_zero
+  have h := smoothTransition.fderiv_add_mul_norm_sub_sq_comp_eq_zero
+    (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)
     (h.imp (fun h ↦ (endCutoffArg_realChart_positive_neg h).le)
-      one_le_endCutoffArg_realChart_positive), ContinuousLinearMap.zero_comp]
+      one_le_endCutoffArg_realChart_positive)
+  simp only [sub_zero] at h
+  exact h
 
 /-- **Bounds on the end cutoffs.** One positive bound for the end cutoffs at every height `T`, in
 the form of the bounds on the jet coefficient of the transfer along the end lift
@@ -404,20 +385,10 @@ theorem exists_endCutoff_bound :
         = ‖w‖ * √(cylindricalWeight z) * |endCutoff T z| := by ring
       _ ≤ 1 * 1 := mul_le_mul hρ hβ (abs_nonneg _) zero_le_one
       _ ≤ _ := by linarith
-  · have h := smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_le hL (0 : ℂ) (-1)
-      (Real.exp (-(4 * π * T))) (Complex.equivRealProdCLM.symm z)
-    rw [sub_zero] at h
-    rw [fderiv_endCutoff]
-    calc ‖Complex.equivRealProdCLM.symm z‖ * ‖(fderiv ℝ (fun w : ℂ ↦ smoothTransition
-            (-1 + Real.exp (-(4 * π * T)) * ‖w - 0‖ ^ 2)) (Complex.equivRealProdCLM.symm z)).comp
-              Φ‖
-        ≤ ‖Complex.equivRealProdCLM.symm z‖ * (‖fderiv ℝ (fun w : ℂ ↦ smoothTransition
-            (-1 + Real.exp (-(4 * π * T)) * ‖w - 0‖ ^ 2)) (Complex.equivRealProdCLM.symm z)‖ *
-              ‖Φ‖) := by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ 2 * L * (1 + |(-1 : ℝ)|) * ‖Φ‖ := by
-        rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
-      _ ≤ _ := by linarith
+  · have h := smoothTransition.norm_sub_mul_norm_fderiv_add_mul_norm_sub_sq_comp_le hL Φ 0 (-1)
+      (Real.exp (-(4 * π * T))) z
+    simp only [sub_zero] at h
+    exact h.trans (le_add_of_nonneg_left zero_le_one)
 
 end EndCutoff
 

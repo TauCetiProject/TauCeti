@@ -23,6 +23,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!

@@ -20,7 +20,7 @@ cylindrical weight, such as the linearized Floer operator
 `D`, an operator `P` with `D P - 1` compact, gives the finiteness of the cokernel
 (`ContinuousLinearMap.cofg_range_of_isCompactOperator_comp_sub_one`). It is spliced from local
 pieces: far out on each end an inverse of the end model of `D`
-(`TauCeti.Floer.exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq`),
+(`TauCeti.Floer.exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq`),
 and on the compact part of `S` the pieces constructed here. Each is the transfer, along an end
 chart `φ'_q` and with a cutoff `β` (`TauCeti.ConformalBandChart.transfer`), of an operator on the
 cylinder.
@@ -29,8 +29,8 @@ cylinder.
   bounded coefficient field `G` have a right inverse `Q`, and let the cutoff `β` live in a compact
   range of heights of the band of `φ'_q`. If, wherever `β ≠ 0`, the coefficient field of `D` read
   along `φ'_q` has the same principal part as `G`, then `D` applied to the transfer of `Q h` is,
-  through the `L²` isometry `TauCeti.ConformalBandChart.lp`, `β(φ'_q) h + K h` with `K` compact
-  (`exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq_of_principal`,
+  through the `L²` isometry `TauCeti.ConformalBandChart.lpEquiv`, `β(φ'_q) h + K h` with `K` compact
+  (`exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq_of_principal`,
   in the namespace `TauCeti.Floer`).
   Indeed the coefficient field of `D` applied to the transfer is `β(φ'_q) G` plus a field that only
   reads the value of a jet and vanishes outside a compact range of heights, which is compact by
@@ -140,8 +140,8 @@ and `s ≥ T₁` of the band of the end chart `φ'_q`. If, wherever `β ≠ 0`, 
 `D (β · (Q h ∘ ψ)) = φ'_q-transfer of (β(φ'_q) h + K h)`
 
 for a compact operator `K` on `L²` of the strip; here `ψ` is the inverse of the chart, and both
-sides are compared through the `L²` isometry `ConformalBandChart.lp`. -/
-theorem exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq_of_principal
+sides are compared through the `L²` isometry `ConformalBandChart.lpEquiv`. -/
+theorem exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq_of_principal
     (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     {G : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure)
@@ -161,7 +161,7 @@ theorem exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq_of_principal
           ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ (0, a, b)) =
         G ζ (0, a, b)) :
     ∃ K : Lp W 2 stripMeasure →L[ℝ] Lp W 2 stripMeasure, IsCompactOperator K ∧
-      ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+      ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
         (volume.restrict thricePuncturedSphereReal) M
             ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))) :
           ℝ × ℝ → W) =ᵐ[stripMeasure] fun ζ ↦ β (positiveEndChart q ζ) • h ζ + K h ζ := by
@@ -304,7 +304,7 @@ Then for every end `q` there are a neighbourhood `U` of `z₀` and a bounded ope
 `TauCeti.Floer.transfer_positiveEndBandChart_mem_H1`, and vanishing with its derivative on the parts
 `s ≤ T₀` and `s ≥ T₁` of the band of the end chart `φ'_q`), the linearized operator `D_u` applied to
 the transfer `β · (Q h ∘ ψ)` along `φ'_q` is the transfer by the `L²` isometry
-`TauCeti.ConformalBandChart.lp` of `β(φ'_q) h + K h`, with `K` compact. -/
+`TauCeti.ConformalBandChart.lpEquiv` of `β(φ'_q) h + K h`, with `K` compact. -/
 theorem
     exists_mem_nhds_forall_exists_isCompactOperator_jetOperator_floerConformalJetCoeff_transfer
     (ω : SymplecticForm V) (q : Puncture) {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -327,7 +327,7 @@ theorem
         (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1 → β (positiveEndChart q ζ) = 0) →
         (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1 → fderiv ℝ β (positiveEndChart q ζ) = 0) →
         ∃ K : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure, IsCompactOperator K ∧
-          ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+          ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
             (volume.restrict thricePuncturedSphereReal) (ω.floerConformalJetCoeff cylindricalWeight
               (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
                 ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))) :
@@ -371,7 +371,7 @@ theorem
   refine ⟨U, Metric.ball_mem_nhds z₀ hr, ContinuousLinearMap.inverse
     ((jetOperator 2 stripMeasure (G₀ + P)).comp (CylinderSobolev.H1 V).subtypeL),
     fun {β B T₀ T₁} hβ hβS hB hβU hβ₀ hdβ ↦ ?_⟩
-  refine exists_isCompactOperator_lp_symm_jetOperator_transfer_ae_eq_of_principal
+  refine exists_isCompactOperator_lpEquiv_symm_jetOperator_transfer_ae_eq_of_principal
     q hM (hG₀.add hPm) (fun h ↦ hA.self_apply_inverse h) hβ hβS hB hβ₀ hdβ
     (ae_of_all _ fun ζ hβζ a b ↦ ?_)
   -- Where `β ≠ 0` the correction is on, and the corrected model has the principal part of `M`.

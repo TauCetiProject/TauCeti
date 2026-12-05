@@ -39,8 +39,8 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   datum `H'_q(t) dt` with the structures `J(φ'_q(·), ·)`, `(a, b) = dφ'_q (1, 0)` and
   `r = 2π |φ'_q(ζ) - c_q|` is the conformal scale of the chart. Since `φ'_q` is holomorphic,
   `D_end (ξ ∘ φ'_q) = (a - b J) (D_u ξ) ∘ φ'_q`, and `(a - b J)⁻¹ = (a + b J) / r²`; the factor `r`
-  of the `L²` isometry `TauCeti.ConformalBandChart.lp` leaves `(a + b J) / r`, a rotation by the
-  structure `J`.
+  of the `L²` isometry `TauCeti.ConformalBandChart.lpEquiv` leaves `(a + b J) / r`, a rotation by
+  the structure `J`.
 * **The end model.** For loops `J_t` and `S_t`, the end model `TauCeti.Floer.endModelCoeff` is the
   coefficient field `r⁻¹ (a + b J_t) ∘ M(t)` of the stationary cylinder operator
   `∂s + J_t (∂t - S_t)` followed by the rotation `TauCeti.Floer.endModelRotation`. If the loops of

@@ -101,27 +101,27 @@ for `g ∈ L²(S)` and `h` its reading in the chart, `D (β · (Q h ∘ ψ))` mi
 private theorem jetOperator_transfer_sub_sub_ae_eq {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (q : Puncture) {β : ℝ × ℝ → ℝ} {Q : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V}
     {K E : Lp W 2 stripMeasure →L[ℝ] Lp W 2 stripMeasure}
-    (hid : ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+    (hid : ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
       (volume.restrict thricePuncturedSphereReal) M
           ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))) :
         ℝ × ℝ → W) =ᵐ[stripMeasure] fun ζ ↦ β (positiveEndChart q ζ) • h ζ + K h ζ + E h ζ)
     (g : Lp W 2 (volume.restrict thricePuncturedSphereReal)) :
     ⇑(jetOperator 2 (volume.restrict thricePuncturedSphereReal) M
         ((positiveEndBandChart q).transfer cylindricalWeight β
-          (Q ((positiveEndBandChart q).lp.symm g))) -
-      (positiveEndBandChart q).lp (K ((positiveEndBandChart q).lp.symm g)) -
-      (positiveEndBandChart q).lp (E ((positiveEndBandChart q).lp.symm g)))
+          (Q ((positiveEndBandChart q).lpEquiv.symm g))) -
+      (positiveEndBandChart q).lpEquiv (K ((positiveEndBandChart q).lpEquiv.symm g)) -
+      (positiveEndBandChart q).lpEquiv (E ((positiveEndBandChart q).lpEquiv.symm g)))
       =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦ β z • g z := by
-  set h := (positiveEndBandChart q).lp.symm g
+  set h := (positiveEndBandChart q).lpEquiv.symm g
   set X := jetOperator 2 (volume.restrict thricePuncturedSphereReal) M
       ((positiveEndBandChart q).transfer cylindricalWeight β (Q h))
-  have hX : X - (positiveEndBandChart q).lp (K h) - (positiveEndBandChart q).lp (E h) =
-      (positiveEndBandChart q).lp ((positiveEndBandChart q).lp.symm X - K h - E h) := by
+  have hX : X - (positiveEndBandChart q).lpEquiv (K h) - (positiveEndBandChart q).lpEquiv (E h) =
+      (positiveEndBandChart q).lpEquiv ((positiveEndBandChart q).lpEquiv.symm X - K h - E h) := by
     rw [map_sub, map_sub, LinearIsometryEquiv.apply_symm_apply]
   rw [hX]
-  refine (positiveEndBandChart q).lp_ae_eq_smul g ?_
-  filter_upwards [Lp.coeFn_sub ((positiveEndBandChart q).lp.symm X - K h) (E h),
-    Lp.coeFn_sub ((positiveEndBandChart q).lp.symm X) (K h), hid h] with ζ h₁ h₂ h₃
+  refine (positiveEndBandChart q).lpEquiv_ae_eq_smul g ?_
+  filter_upwards [Lp.coeFn_sub ((positiveEndBandChart q).lpEquiv.symm X - K h) (E h),
+    Lp.coeFn_sub ((positiveEndBandChart q).lpEquiv.symm X) (K h), hid h] with ζ h₁ h₂ h₃
   rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, positiveEndBandChart_chart]
   abel
 
@@ -152,7 +152,7 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
     (Q : ι → Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V)
     (K E : ι → Lp W 2 stripMeasure →L[ℝ] Lp W 2 stripMeasure)
     (hK : ∀ i, IsCompactOperator (K i)) (hE : ∑ i, ‖E i‖ < 1)
-    (hid : ∀ i h, ((positiveEndBandChart (q i)).lp.symm (jetOperator 2
+    (hid : ∀ i h, ((positiveEndBandChart (q i)).lpEquiv.symm (jetOperator 2
       (volume.restrict thricePuncturedSphereReal) M
           ((positiveEndBandChart (q i)).transfer cylindricalWeight (β i) (Q i h))) :
         ℝ × ℝ → W) =ᵐ[stripMeasure]
@@ -165,9 +165,10 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
   set D := (jetOperator 2 μS M).comp H.subtypeL
   -- The `L²` isometries along the end charts and their inverses, as operators.
   set tr : ι → Lp W 2 stripMeasure →L[ℝ] Lp W 2 μS := fun i ↦
-    ((positiveEndBandChart (q i)).lp (W := W)).toContinuousLinearEquiv.toContinuousLinearMap
+    ((positiveEndBandChart (q i)).lpEquiv (W := W)).toContinuousLinearEquiv.toContinuousLinearMap
   set rd : ι → Lp W 2 μS →L[ℝ] Lp W 2 stripMeasure := fun i ↦
-    ((positiveEndBandChart (q i)).lp (W := W)).symm.toContinuousLinearEquiv.toContinuousLinearMap
+    ((positiveEndBandChart (q i)).lpEquiv (W := W)).symm.toContinuousLinearEquiv
+      |>.toContinuousLinearMap
   -- The parametrix `P g = ∑ β_i · (Q_i (rd_i g) ∘ ψ_i)`.
   choose B hB using hB
   set A : ι → Lp W 2 μS →L[ℝ] Lp (V × V × V) 2 μS := fun i ↦
@@ -187,7 +188,7 @@ theorem cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one
   have hE' : ‖E'‖ < 1 := by
     refine (norm_sum_le _ _).trans_lt (lt_of_le_of_lt (Finset.sum_le_sum fun i _ ↦ ?_) hE)
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    set L := (positiveEndBandChart (q i)).lp (W := W)
+    set L := (positiveEndBandChart (q i)).lpEquiv (W := W)
     refine (mul_le_of_le_one_left (norm_nonneg _)
       L.toLinearIsometry.norm_toContinuousLinearMap_le).trans ?_
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
@@ -321,7 +322,7 @@ private theorem exists_endCutoff_pieces {M : ℝ × ℝ → V × V × V →L[ℝ
     (hend : ∀ q : Puncture, HasEndParametrixPiece q M) :
     ∃ T₀, ∀ T, T₀ ≤ T → ∀ q, ∃ (Q : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V)
       (K E : Lp V 2 stripMeasure →L[ℝ] Lp V 2 stripMeasure), IsCompactOperator K ∧
-        ‖E‖ ≤ 1 / 4 ∧ ∀ h, ((positiveEndBandChart q).lp.symm (jetOperator 2
+        ‖E‖ ≤ 1 / 4 ∧ ∀ h, ((positiveEndBandChart q).lpEquiv.symm (jetOperator 2
           (volume.restrict thricePuncturedSphereReal) M
               ((positiveEndBandChart q).transfer cylindricalWeight (endCutoff q T) (Q h))) :
                 ℝ × ℝ → V) =ᵐ[stripMeasure]
@@ -381,7 +382,7 @@ private theorem exists_frozen_piece (ω : SymplecticForm F)
         (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1 → β (positiveEndChart zero ζ) = 0) →
         (∀ ζ : ℝ × ℝ, ζ.1 ≤ T₀ ∨ T₁ ≤ ζ.1 → fderiv ℝ β (positiveEndChart zero ζ) = 0) →
         ∃ K : Lp F 2 stripMeasure →L[ℝ] Lp F 2 stripMeasure, IsCompactOperator K ∧
-          ∀ h, ((positiveEndBandChart zero).lp.symm (jetOperator 2
+          ∀ h, ((positiveEndBandChart zero).lpEquiv.symm (jetOperator 2
             (volume.restrict thricePuncturedSphereReal) (ω.floerConformalJetCoeff cylindricalWeight
               (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
                 ((positiveEndBandChart zero).transfer cylindricalWeight β (Q h))) :
@@ -428,7 +429,7 @@ private theorem exists_core_pieces (ω : SymplecticForm F)
           (√(cylindricalWeight z) * |γ i z|) ≤ B ∧
           ‖Complex.equivRealProdCLM.symm z - zero.endCenter‖ * ‖fderiv ℝ (γ i) z‖ ≤ B) ∧
       (∀ z, ∑ i, γ i z = 1 - ∑ q, endCutoff q T z) ∧ (∀ i, IsCompactOperator (K i)) ∧
-      ∀ i h, ((positiveEndBandChart zero).lp.symm (jetOperator 2
+      ∀ i h, ((positiveEndBandChart zero).lpEquiv.symm (jetOperator 2
         (volume.restrict thricePuncturedSphereReal) (ω.floerConformalJetCoeff cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
             ((positiveEndBandChart zero).transfer cylindricalWeight (γ i) (Q i h))) :
