@@ -9,11 +9,14 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
+import TauCeti.Probability.CentralLimitTheorem.CharFun
+import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Independence.IntInversion
+import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Gnedenko's local limit theorem for integer laws with a finite variance
@@ -77,53 +80,6 @@ section Analytic
 
 variable {χ g : ℝ → ℂ} {δ c η : ℝ}
 
-/-- On the window `|u| ≤ δ √n`, a bound `‖χ v‖ ≤ exp (-c v²)` for `|v| ≤ δ` gives
-`‖χ (u / √n) ^ n‖ ≤ exp (-c u²)`. -/
-private theorem norm_indicator_Icc_pow_sub_le
-    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) {n : ℕ} (hn : n ≠ 0) (u : ℝ) :
-    ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ ≤
-      Real.exp (-c * u ^ 2) + ‖g u‖ := by
-  refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
-  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  by_cases hu : u ∈ Set.Icc (-(δ * √n)) (δ * √n)
-  · rw [Set.indicator_of_mem hu, norm_pow]
-    have hv : |u / √n| ≤ δ := by
-      rw [abs_div, abs_of_pos hsn, div_le_iff₀ hsn]
-      exact abs_le.2 hu
-    calc ‖χ (u / √n)‖ ^ n ≤ Real.exp (-c * (u / √n) ^ 2) ^ n := by
-          gcongr
-          exact hsmall _ hv
-      _ = Real.exp (-c * u ^ 2) := by
-          rw [← Real.exp_natCast_mul, div_pow, Real.sq_sqrt (by positivity)]
-          field_simp
-  · rw [Set.indicator_of_notMem hu, norm_zero]
-    positivity
-
-/-- Dominated convergence on the central window `|u| ≤ δ √n`. -/
-private theorem tendsto_integral_norm_indicator_Icc_pow_sub (hχ : Continuous χ)
-    (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
-    (hδ : 0 < δ) (hc : 0 < c) (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) :
-    Tendsto (fun n : ℕ ↦ ∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) := by
-  have hlarge : Tendsto (fun n : ℕ ↦ δ * √(n : ℝ)) atTop atTop :=
-    (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop hδ
-  have key := tendsto_integral_filter_of_dominated_convergence (μ := volume) (l := atTop)
-    (F := fun (n : ℕ) u ↦ ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) (f := fun _ ↦ (0 : ℝ))
-    (fun u ↦ Real.exp (-c * u ^ 2) + ‖g u‖)
-    (.of_forall fun n ↦ ?_) ((eventually_ne_atTop 0).mono fun n hn ↦ .of_forall fun u ↦ ?_)
-    ((integrable_exp_neg_mul_sq hc).add hg.norm) (.of_forall fun u ↦ ?_)
-  · simpa using key
-  · exact ((((hχ.comp (continuous_id.div_const _)).pow n).aestronglyMeasurable.indicator
-      measurableSet_Icc).sub hg.1).norm
-  · rw [norm_norm]
-    exact norm_indicator_Icc_pow_sub_le hsmall hn u
-  · -- Eventually `u` lies in the window, where the integrand tends to `‖g u - g u‖ = 0`.
-    have h := ((hlim u).sub_const (g u)).norm
-    rw [sub_self, norm_zero] at h
-    refine h.congr' ((hlarge.eventually_ge_atTop |u|).mono fun n hn ↦ ?_)
-    simp only [Set.indicator_of_mem (show u ∈ Set.Icc _ _ from abs_le.1 hn)]
-
 /-- The pointwise comparison between the windows `|u| ≤ π √n` and `|u| ≤ δ √n`. -/
 private theorem norm_indicator_Ioc_pow_sub_le (hδπ : δ < π)
     (hη₀ : 0 ≤ η) (hfar : ∀ v, δ ≤ |v| → |v| ≤ π → ‖χ v‖ ≤ η) {n : ℕ} (hn : n ≠ 0) (u : ℝ) :
@@ -173,18 +129,11 @@ private theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Continuous χ
     · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
   have hlim₀ : Tendsto (fun n : ℕ ↦ (∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
       (fun u ↦ χ (u / √n) ^ n) u - g u‖) + 2 * π * (√n * η ^ n)) atTop (𝓝 0) := by
-    simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ hg hlim hδ hc hsmall).add
-      (hsqrt.const_mul (2 * π))
+    simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ.measurable hg hlim hδ hc
+      hsmall).add (hsqrt.const_mul (2 * π))
   refine squeeze_zero' (.of_forall fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)
     ((eventually_ne_atTop 0).mono fun n hn ↦ ?_) hlim₀
-  have hA : Integrable fun u ↦ ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖ :=
-    ((integrable_exp_neg_mul_sq hc).add hg.norm).mono' ((((hχ.comp
-      (continuous_id.div_const _)).pow n).aestronglyMeasurable.indicator
-      measurableSet_Icc).sub hg.1).norm
-      (.of_forall fun u ↦ by
-        rw [norm_norm]
-        exact norm_indicator_Icc_pow_sub_le hsmall hn u)
+  have hA := integrable_norm_indicator_Icc_pow_sub hχ.measurable hg hc hsmall n
   have hB : Integrable ((Set.Ioc (-(π * √n)) (π * √n)).indicator fun _ ↦ η ^ n) :=
     (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioc
   calc _ ≤ ∫ u, (‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ +
@@ -201,20 +150,6 @@ end Analytic
 /-! ### Local probabilities and the normal density -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- Centring and scaling:
-`charFun (P.map Y) t = exp (i t m) charFun (P.map ((Y - m) / σ)) (σ t)`. -/
-private theorem charFun_map_eq_cexp_mul_charFun_map_sub_div {Y : Ω → ℝ} (hY : AEMeasurable Y P)
-    (m : ℝ) {σ : ℝ} (hσ : σ ≠ 0) (t : ℝ) :
-    charFun (P.map Y) t = cexp (t * m * I) * charFun (P.map fun ω ↦ (Y ω - m) / σ) (σ * t) := by
-  rw [charFun_apply_real, charFun_apply_real, integral_map hY (by fun_prop),
-    integral_map (by fun_prop) (by fun_prop), ← integral_const_mul]
-  congr 1 with ω
-  rw [← Complex.exp_add]
-  congr 1
-  push_cast
-  field_simp
-  ring
 
 /-- Inversion on the integers after the substitution `t = u / √n`: if the characteristic function
 of `X 0` is `exp (i t m) χ(t)`, then
@@ -246,18 +181,6 @@ private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : �
     ring_nf
   rw [hint, hsub, hφn, real_smul]
   ring
-
-/-- The standardized variable `(Y - P[Y]) / √Var[Y]` has mean `0` and second moment `1`. -/
-private theorem integral_standardized_eq_zero_and_sq_eq_one [IsProbabilityMeasure P] {Y : Ω → ℝ}
-    (hY : MemLp Y 2 P) (hV : Var[Y; P] ≠ 0) :
-    P[fun ω ↦ (Y ω - P[Y]) / √Var[Y; P]] = 0 ∧
-      P[(fun ω ↦ (Y ω - P[Y]) / √Var[Y; P]) ^ 2] = 1 := by
-  constructor
-  · rw [integral_div, integral_sub (hY.integrable one_le_two) (integrable_const _)]
-    simp
-  · simp only [Pi.pow_apply, div_pow]
-    rw [integral_div, ← variance_eq_integral hY.aestronglyMeasurable.aemeasurable,
-      Real.sq_sqrt (variance_nonneg _ _), div_self hV]
 
 /-- The error of the local approximation at `k` is bounded, independently of `k`, by
 `(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
@@ -312,18 +235,6 @@ private theorem exists_norm_charFun_mul_le_exp [IsProbabilityMeasure P] {Z : Ω 
   refine (hball hσv).trans_eq ?_
   ring_nf
 
-/-- The central limit theorem for characteristic functions, rescaled: `ψ(σ u / √n)ⁿ` tends to the
-characteristic function `exp (-σ² u² / 2)` of the centred normal law of variance `σ²`. -/
-private theorem tendsto_charFun_mul_div_sqrt_pow [IsProbabilityMeasure P] {Z : Ω → ℝ}
-    (hZ : AEMeasurable Z P) (h0 : P[Z] = 0) (h1 : P[Z ^ 2] = 1) {σ : ℝ} (u : ℝ) :
-    Tendsto (fun n : ℕ ↦ charFun (P.map Z) (σ * (u / √n)) ^ n) atTop
-      (𝓝 (charFun (gaussianReal 0 (σ ^ 2).toNNReal) u)) := by
-  rw [charFun_gaussianReal, Real.coe_toNNReal _ (sq_nonneg σ)]
-  convert tendsto_charFun_inv_sqrt_mul_pow hZ h0 h1 (σ * u) using 3 with n
-  · ring_nf
-  · push_cast
-    ring_nf
-
 /-- **Gnedenko's local limit theorem for integer laws with a finite variance.** Let `X 0, X 1, …`
 be independent, identically distributed and integer valued, with the law of `X 0` of maximal span
 one and `X 0` square integrable, of mean `m` and variance `σ²`. Then, uniformly in `k : ℤ`,
@@ -345,15 +256,21 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
     (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
   -- `Z = (X 0 - m) / σ` is standardized, with characteristic function `ψ`, and `χ(t) = ψ(σ t)`.
   set Z := fun ω ↦ ((X 0 ω : ℝ) - m) / √V
-  obtain ⟨hZ0, hZ1⟩ := integral_standardized_eq_zero_and_sq_eq_one hX hV.ne'
+  have hZ0 : P[Z] = 0 := integral_sub_integral_div_sqrt_variance (hX.integrable one_le_two)
+  have hZ1 : P[Z ^ 2] = 1 := integral_sub_integral_div_sqrt_variance_sq hY hV.ne'
   have hZ : AEMeasurable Z P := by fun_prop
   set χ : ℝ → ℂ := fun t ↦ charFun (P.map Z) (√V * t)
   have hχ : Continuous χ := continuous_charFun.comp (continuous_const.mul continuous_id)
   have hφ (t : ℝ) : charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t =
       cexp (t * m * I) * χ t := by
-    rw [AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable
-      (hident 0).aemeasurable_fst]
-    exact charFun_map_eq_cexp_mul_charFun_map_sub_div hY m hσ.ne' t
+    have hmap : (P.map (X 0)).map (Int.cast : ℤ → ℝ) = (P.map Z).map fun z ↦ m + √V * z := by
+      rw [AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable
+        (hident 0).aemeasurable_fst, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hZ]
+      congr 1 with ω
+      simp only [Function.comp_apply, Z]
+      field_simp
+      ring
+    rw [hmap, charFun_map_affine, mul_comm (m : ℂ)]
   have hv : V.toNNReal ≠ 0 := by simpa using hV
   have hlim (u : ℝ) := tendsto_charFun_mul_div_sqrt_pow hZ hZ0 hZ1 (σ := √V) u
   rw [Real.sq_sqrt hV.le] at hlim
