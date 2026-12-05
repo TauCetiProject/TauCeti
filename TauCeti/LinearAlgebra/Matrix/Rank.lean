@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Idempotents
+import Mathlib.Algebra.Module.Projective
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -95,6 +96,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
+* `Matrix.rank_le_iff_exists_mul_mul_eq`: over a field, `A'.rank ≤ A.rank` iff
+  `U' * A * U = A'` for some matrices `U'` and `U`.
 * `Matrix.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose`: over a star-ordered field the
   kernel of `A` and the range of `Aᴴ` are complementary, and
   `Matrix.isCompl_iInf_ker_mulVecLin_iSup_range_mulVecLin_conjTranspose` is the same for a finite
@@ -827,6 +830,37 @@ theorem rank_le_iff_exists_eq_mul (A : Matrix m n K) (r : ℕ) :
   refine ⟨A.exists_eq_mul_of_rank_le, ?_⟩
   rintro ⟨L, R, rfl⟩
   exact (rank_mul_le_left L R).trans (by simpa using L.rank_le_card_width)
+
+/-- A matrix `A'` over a field has rank at most that of `A` if and only if `A'` factors through
+`A` on both sides: `U' * A * U = A'` for some matrices `U'` and `U`.
+
+Adapted from `New.exists_mul_mul_eq_of_rank_le` in
+`src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit
+`cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem rank_le_iff_exists_mul_mul_eq {M N : Type*} [Fintype M] [Fintype N]
+    {A : Matrix M N K} {A' : Matrix m n K} :
+    A'.rank ≤ A.rank ↔ ∃ (U' : Matrix m M K) (U : Matrix N n K), U' * A * U = A' := by
+  classical
+  have : Fintype n := Fintype.ofFinite n
+  refine ⟨fun h ↦ ?_, fun ⟨U', U, h⟩ ↦
+    h ▸ (rank_mul_le_left (U' * A) U).trans (rank_mul_le_right U' A)⟩
+  let R : Submodule K (M → K) := LinearMap.range A.mulVecLin
+  let R' : Submodule K (m → K) := LinearMap.range A'.mulVecLin
+  obtain ⟨J, hJ⟩ : ∃ J : R' →ₗ[K] R, Function.Injective J :=
+    finrank_le_iff_exists_linearMap.mp (by simpa only [R, R', finrank_range_mulVecLin] using h)
+  obtain ⟨lift, hlift⟩ : ∃ lift : R' →ₗ[K] N → K, A.mulVecLin.rangeRestrict ∘ₗ lift = J :=
+    Module.projective_lifting_property _ J A.mulVecLin.surjective_rangeRestrict
+  obtain ⟨L, hL⟩ : ∃ L : (M → K) →ₗ[K] R', L ∘ₗ R.subtype ∘ₗ J = .id :=
+    (R.subtype ∘ₗ J).exists_leftInverse_of_injective
+      (LinearMap.ker_eq_bot.mpr (R.injective_subtype.comp hJ))
+  have hleft (y : R') : L (A *ᵥ lift y) = y := by
+    have hJ_eq : A *ᵥ lift y = (J y : M → K) := congrArg Subtype.val (LinearMap.congr_fun hlift y)
+    rw [hJ_eq]
+    exact LinearMap.congr_fun hL y
+  refine ⟨(R'.subtype ∘ₗ L).toMatrix', (lift ∘ₗ A'.mulVecLin.rangeRestrict).toMatrix',
+    ext_iff_mulVec.mpr fun x ↦ ?_⟩
+  simp [← mulVec_mulVec, hleft]
 
 section StarOrderedField
 
