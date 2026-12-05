@@ -42,6 +42,15 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 * `detKernelPointsMulEquiv_splitFormDiagonalTorusPoints`: on points, `t` goes to
   `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)`.
 * `splitFormDiagonalTorus`: the morphism of group schemes from the split torus.
+
+## References
+
+* J. E. Humphreys, *Linear Algebraic Groups* (1975), §26.3, for the diagonal maximal tori of the
+  orthogonal groups.
+* B. Conrad, *Reductive group schemes*, Appendix C, for the special orthogonal group scheme of
+  the standard split form over any ring.
+* The construction follows
+  `TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.DiagonalTorus`.
 -/
 
 public section
@@ -73,25 +82,15 @@ theorem diagGL_torusCharacter_mem_detKernelPointsSubgroup_splitForm {A : Type w}
     · rfl
   · rw [diagGL_coe, det_diagonal, prod_torusCharacter_diagonalTorusWeight]
 
-/-- A coordinate morphism out of `O(GL_l)` kills a Hopf ideal exactly when, read as a point of
-`GL_l` with values in its target, it lies in the subgroup cut out by that ideal. -/
-private theorem toIdeal_le_ker_iff {K : _root_.CommHopfAlgCat.{u} R}
-    (I : HopfIdeal R (GeneralLinear.coordinateHopfAlgebra R l))
-    (f : GeneralLinear.coordinateHopfAlgebra R l ⟶ K) :
-    I.toIdeal ≤ RingHom.ker f.hom.toAlgHom.toRingHom ↔
-      GeneralLinear.pointsMulEquiv l (toConv f.hom.toAlgHom) ∈
-        GeneralLinear.hopfIdealPointsSubgroup l I K := by
-  rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply]
-  exact ⟨fun h x hx ↦ h (HopfIdeal.mem_toIdeal.mpr hx),
-    fun h x hx ↦ h x (HopfIdeal.mem_toIdeal.mp hx)⟩
-
 /-- The general-linear weight torus of `diagonalTorusWeight` kills the Hopf ideal of
 `ker(det) ⊆ O(q_l)`. -/
 theorem detKernelHopfIdeal_splitForm_toIdeal_le_ker_weightTorusCoordinateMap :
     (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l)).toIdeal ≤
       RingHom.ker (GeneralLinear.weightTorusCoordinateMap
         (R := R) (diagonalTorusWeight.{u} l)).hom.toAlgHom.toRingHom := by
-  rw [toIdeal_le_ker_iff, QuadraticOrthogonal.hopfIdealPointsSubgroup_detKernelHopfIdeal]
+  rw [← GeneralLinear.pointToGeneralLinear_mem_hopfIdealPointsSubgroup_iff_toIdeal_le_ker,
+    ← GeneralLinear.pointsMulEquiv_apply,
+    QuadraticOrthogonal.hopfIdealPointsSubgroup_detKernelHopfIdeal]
   -- The coordinate morphism is the image of the universal point of the torus.
   have h := GeneralLinear.pointsMulEquiv_mapPointsFunctor_weightTorusCoordinateMap
     (R := R) (diagonalTorusWeight.{u} l) (CommAlgCat.of R _) (toConv (AlgHom.id R _))
