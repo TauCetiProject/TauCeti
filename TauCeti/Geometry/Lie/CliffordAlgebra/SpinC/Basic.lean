@@ -15,8 +15,8 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 
 Equip the actual quotient `(Spin(n) × U(1)) / {1, (-1, -1)}` with the smooth quotient charts.
 The diagonal kernel is discrete, so the quotient inherits the Lie-group structure and the
-quotient map is a local diffeomorphism. The determinant character `[s,z] ↦ z²` and charge
-conjugation `[s, z] ↦ [s, z⁻¹]` are smooth.
+quotient map is a local diffeomorphism. The determinant character `[s,z] ↦ z²`, the central
+circle `z ↦ [1, z]` and charge conjugation `[s, z] ↦ [s, z⁻¹]` are smooth.
 These are the native quotient group and topology, not a replacement matrix carrier.
 
 The line `ℂ` with `Spinᶜ(n)` acting smoothly through the determinant character is
@@ -78,6 +78,15 @@ theorem contMDiff_detContinuousMonoidHom :
     funext (detContinuousMonoidHom_apply _ hQ)]
   exact contMDiff_realDet n hQ
 
+/-- The weight-one central circle `z ↦ [1, z]` is smooth into the actual Spinᶜ quotient. -/
+theorem contMDiff_realOfCircle :
+    ContMDiff (𝓡 1) (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) ∞
+      (ofCircle (realCliffordForm n 0) hQ) := by
+  rw [show ⇑(ofCircle (realCliffordForm n 0) hQ) =
+      mk (realCliffordForm n 0) hQ ∘ fun z : Circle ↦ (1, z) from
+    funext (ofCircle_apply _ hQ)]
+  exact (isLocalDiffeomorph_realMk n hQ).contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
+
 /-- Charge conjugation `[s, z] ↦ [s, z⁻¹]` is a smooth automorphism of the actual Spinᶜ
 quotient. -/
 theorem contMDiff_realChargeConj :
@@ -121,6 +130,13 @@ instance : DistribMulAction (spinCGroup (realCliffordForm n 0) hQ) (DetFiber n h
 /-- `Spinᶜ(n)` acts on the model determinant fiber by its determinant character. -/
 theorem smul_def (x : spinCGroup (realCliffordForm n 0) hQ) (w : DetFiber n hQ) :
     x • w = (det (realCliffordForm n 0) hQ x : ℂ) • w := (rfl)
+
+/-- The central circle acts on the model determinant fiber with weight two,
+`[1, z] • w = z² w`. -/
+@[simp]
+theorem ofCircle_smul (z : Circle) (w : DetFiber n hQ) :
+    ofCircle (realCliffordForm n 0) hQ z • w = ((z : ℂ) ^ 2) • w := by
+  rw [smul_def, ofCircle_apply, det_mk, Circle.coe_pow]
 
 /-- Under the identification with `ℂ`, `Spinᶜ(n)` acts by multiplication by its determinant
 character. -/
