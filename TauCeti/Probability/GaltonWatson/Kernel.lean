@@ -106,12 +106,16 @@ theorem gwKernel_apply (ν : Measure ℕ) (n : ℕ) : ν.gwKernel n = ν.convolu
 instance [IsProbabilityMeasure ν] : IsMarkovKernel ν.gwKernel :=
   ⟨fun n => by rw [gwKernel_apply]; infer_instance⟩
 
-instance [SFinite ν] (n : ℕ) : SFinite (ν.gwKernel n) := by
+instance (n : ℕ) : SFinite (ν.gwKernel n) := by
   rw [gwKernel_apply]; infer_instance
 
 /-- If every individual has exactly `m` children, `n` individuals have `n * m` children. -/
 theorem gwKernel_dirac (m n : ℕ) : (dirac m).gwKernel n = dirac (n * m) := by
   rw [gwKernel_apply, convolutionPower_dirac, smul_eq_mul]
+
+/-- An empty population has no offspring. -/
+theorem gwKernel_zero : ν.gwKernel 0 = dirac 0 := by
+  rw [gwKernel_apply, convolutionPower_zero]
 
 /-- A single individual has offspring with law `ν`. -/
 theorem gwKernel_one [SFinite ν] : ν.gwKernel 1 = ν := by
@@ -119,12 +123,12 @@ theorem gwKernel_one [SFinite ν] : ν.gwKernel 1 = ν := by
 
 /-- The branching property of one generation: the offspring of `j + k` individuals have the law of
 the sum of independent offspring of `j` and of `k` individuals. -/
-theorem gwKernel_add [SFinite ν] (j k : ℕ) : ν.gwKernel (j + k) = ν.gwKernel j ∗ ν.gwKernel k := by
+theorem gwKernel_add (j k : ℕ) : ν.gwKernel (j + k) = ν.gwKernel j ∗ ν.gwKernel k := by
   simp only [gwKernel_apply, convolutionPower_add]
 
 /-- The branching property after `n` generations: the descendants in generation `n` of `j + k`
 individuals have the law of the sum of independent descendants of `j` and of `k` individuals. -/
-theorem gwKernel_pow_apply_add [SFinite ν] (n j k : ℕ) :
+theorem gwKernel_pow_apply_add (n j k : ℕ) :
     (ν.gwKernel ^ n) (j + k) = (ν.gwKernel ^ n) j ∗ (ν.gwKernel ^ n) k := by
   induction n with
   | zero => simp [Kernel.one_def, Kernel.id_apply]
@@ -134,16 +138,12 @@ theorem gwKernel_pow_apply_add [SFinite ν] (n j k : ℕ) :
 
 /-- The state `0` is absorbing: a population with no individuals stays extinct. -/
 @[simp]
-theorem gwKernel_pow_apply_zero (n : ℕ) : (ν.gwKernel ^ n) 0 = dirac 0 := by
-  induction n with
-  | zero => simp [Kernel.one_def, Kernel.id_apply]
-  | succ n ih =>
-    rw [Nat.add_comm n 1, Kernel.pow_add, pow_one, Kernel.comp_apply, ih,
-      dirac_bind (Kernel.measurable _), gwKernel_apply, convolutionPower_zero]
+theorem gwKernel_pow_apply_zero (n : ℕ) : (ν.gwKernel ^ n) 0 = dirac 0 :=
+  Kernel.pow_apply_eq_dirac_of_apply_eq_dirac gwKernel_zero n
 
 /-- After `n` generations, the descendants of `j` individuals have the law of the sum of `j`
 independent copies of the descendants of one individual. -/
-theorem gwKernel_pow_apply [SFinite ν] (n j : ℕ) :
+theorem gwKernel_pow_apply (n j : ℕ) :
     (ν.gwKernel ^ n) j = ((ν.gwKernel ^ n) 1).convolutionPower j := by
   induction j with
   | zero => simp

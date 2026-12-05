@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.CategoryTheory.Monoidal.Internal.Module
 
@@ -21,7 +22,11 @@ For a commutative monoid object the sections form a commutative ring. Restrictio
 presheaf of commutative rings under the structure presheaf of `X`, and this presheaf is a sheaf.
 The commutative restriction maps, algebra homomorphisms and isomorphisms on sections
 (`CategoryTheory.CommMon.sectionsAlgHom`, `CategoryTheory.CommMon.sectionsAlgEquiv`) are those of
-the underlying monoid objects.
+the underlying monoid objects. A morphism of commutative algebras induces a morphism of section
+presheaves under the structure presheaf (`CategoryTheory.CommMon.sectionsPresheafMap`).
+`AlgebraicGeometry.Scheme.sectionsSheafFunctor` packages these maps in the category under the
+structure sheaf using `Functor.toUnder`. The affine extensionality lemmas use
+`TopCat.Sheaf.hom_ext` and the basis of affine opens.
 
 Conversely, a morphism of presheaves of section rings compatible with the structure maps is a
 morphism of commutative `𝒪ₓ`-algebras (`CategoryTheory.CommMon.homOfSectionsPresheaf`). This
@@ -390,6 +395,53 @@ lemma _root_.CategoryTheory.CommMon.sectionsAlgHom_comp {A B C : CommMon X.Modul
       (CommMon.sectionsAlgHom g U).comp (CommMon.sectionsAlgHom f U) :=
   Mon.sectionsAlgHom_comp f.hom g.hom U
 
+/-- A morphism of commutative sheaf algebras induces a morphism of their presheaves of rings. -/
+def _root_.CategoryTheory.CommMon.sectionsPresheafMap {A B : CommMon X.Modules}
+    (f : A ⟶ B) : A.sectionsPresheaf ⟶ B.sectionsPresheaf where
+  app U := CommRingCat.ofHom (CommMon.sectionsAlgHom f U.unop).toRingHom
+  naturality _ _ i := by
+    -- The bundled section rings use the ring instances from the sections functor on Γ.
+    exact CommRingCat.hom_ext
+      (RingHom.ext fun x ↦ CommMon.sectionsAlgHom_restrictSections f i.unop x)
+
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_app {A B : CommMon X.Modules}
+    (f : A ⟶ B) (U : X.Opensᵒᵖ) :
+    (CommMon.sectionsPresheafMap f).app U =
+      CommRingCat.ofHom (CommMon.sectionsAlgHom f U.unop).toRingHom :=
+  (rfl)
+
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_id (A : CommMon X.Modules) :
+    CommMon.sectionsPresheafMap (𝟙 A) = 𝟙 A.sectionsPresheaf := by
+  apply NatTrans.ext
+  funext U
+  simp only [CommMon.sectionsPresheafMap_app, CommMon.sectionsAlgHom_id, NatTrans.id_app,
+    AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, CommRingCat.ofHom_id]
+  -- The presheaf value is the bundled section ring.
+  rfl
+
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_comp {A B C : CommMon X.Modules}
+    (f : A ⟶ B) (g : B ⟶ C) :
+    CommMon.sectionsPresheafMap (f ≫ g) =
+      CommMon.sectionsPresheafMap f ≫ CommMon.sectionsPresheafMap g := by
+  apply NatTrans.ext
+  funext U
+  simp only [NatTrans.comp_app, CommMon.sectionsPresheafMap_app, CommMon.sectionsAlgHom_comp,
+    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
+  -- Both compositions use the same section rings, bundled by the presheaf or by `ofHom`.
+  rfl
+
+/-- Algebra morphisms commute with the structure map from the structure presheaf. -/
+@[reassoc (attr := simp)]
+lemma _root_.CategoryTheory.CommMon.toSectionsPresheaf_comp_sectionsPresheafMap
+    {A B : CommMon X.Modules} (f : A ⟶ B) :
+    A.toSectionsPresheaf ≫ CommMon.sectionsPresheafMap f = B.toSectionsPresheaf := by
+  ext U r
+  -- The bundled section rings have the same ring instances as the algebra homomorphism on Γ.
+  exact (CommMon.sectionsAlgHom f U).commutes r
+
 /-- The `Γ(X, U)`-algebra isomorphism of sections over `U` induced by an isomorphism of
 commutative `𝒪ₓ`-algebras: that of the underlying isomorphism of monoid objects. -/
 def _root_.CategoryTheory.CommMon.sectionsAlgEquiv {A B : CommMon X.Modules} (e : A ≅ B)
@@ -415,6 +467,76 @@ lemma _root_.CategoryTheory.CommMon.isSheaf_sectionsPresheaf :
   rw [TopCat.Presheaf.isSheaf_iff_isSheaf_comp (forget CommRingCat)]
   exact (TopCat.Presheaf.isSheaf_iff_isSheaf_comp (forget RingCat) _).mp
     A.toMon.isSheaf_sectionsPresheaf
+
+/-- The sheaf of section rings of a commutative algebra, equipped with its structure map
+from the structure sheaf. -/
+def _root_.AlgebraicGeometry.Scheme.sectionsSheafFunctor (X : Scheme.{u}) :
+    CommMon X.Modules ⥤ Under X.sheaf :=
+  let F : CommMon X.Modules ⥤ TopCat.Sheaf CommRingCat.{u} X :=
+    { obj := fun A ↦ ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩
+      map := fun f ↦ ⟨CommMon.sectionsPresheafMap f⟩
+      map_id := fun A ↦ Sheaf.hom_ext (CommMon.sectionsPresheafMap_id A)
+      map_comp := fun f g ↦ Sheaf.hom_ext (CommMon.sectionsPresheafMap_comp f g) }
+  F.toUnder X.sheaf (fun A ↦ ⟨A.toSectionsPresheaf⟩)
+    (fun f ↦ Sheaf.hom_ext (CommMon.toSectionsPresheaf_comp_sectionsPresheafMap f))
+
+/-- The section sheaf has the section rings and restriction maps of the given algebra. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_obj_right_obj (A : CommMon X.Modules) :
+    (X.sectionsSheafFunctor.obj A).right.obj = A.sectionsPresheaf :=
+  (rfl)
+
+/-- The structure map of the section sheaf is induced by the unit of the algebra. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_obj_hom_hom (A : CommMon X.Modules) :
+    (X.sectionsSheafFunctor.obj A).hom.hom ≫
+        eqToHom A.sectionsSheafFunctor_obj_right_obj = A.toSectionsPresheaf := by
+  have h : eqToHom A.sectionsSheafFunctor_obj_right_obj = 𝟙 A.sectionsPresheaf :=
+    eqToHom_refl _ _
+  exact (congrArg (A.toSectionsPresheaf ≫ ·) h).trans (Category.comp_id _)
+
+/-- On the underlying presheaves, the section sheaf functor applies the given map to sections. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsSheafFunctor_map_right_hom
+    {A B : CommMon X.Modules} (f : A ⟶ B) :
+    (X.sectionsSheafFunctor.map f).right.hom ≫ eqToHom B.sectionsSheafFunctor_obj_right_obj =
+      eqToHom A.sectionsSheafFunctor_obj_right_obj ≫ CommMon.sectionsPresheafMap f := by
+  have hA : eqToHom A.sectionsSheafFunctor_obj_right_obj = 𝟙 A.sectionsPresheaf :=
+    eqToHom_refl _ _
+  have hB : eqToHom B.sectionsSheafFunctor_obj_right_obj = 𝟙 B.sectionsPresheaf :=
+    eqToHom_refl _ _
+  let g := CommMon.sectionsPresheafMap f
+  have hRight : g ≫ eqToHom B.sectionsSheafFunctor_obj_right_obj = g :=
+    (congrArg (g ≫ ·) hB).trans (Category.comp_id g)
+  have hLeft : eqToHom A.sectionsSheafFunctor_obj_right_obj ≫ g = g :=
+    (congrArg (· ≫ g) hA).trans (Category.id_comp g)
+  exact hRight.trans hLeft.symm
+
+/-- Two morphisms into the presheaf of section rings of a commutative `𝒪ₓ`-algebra agree as soon
+as they agree on affine opens. -/
+lemma _root_.CategoryTheory.CommMon.sectionsPresheaf_hom_ext {F : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {f g : F ⟶ A.sectionsPresheaf}
+    (h : ∀ U : X.Opens, IsAffineOpen U → f.app (op U) = g.app (op U)) : f = g := by
+  have hB : TopologicalSpace.Opens.IsBasis (Set.range fun U : X.affineOpens ↦ (U : X.Opens)) := by
+    rw [Subtype.range_coe]
+    exact X.isBasis_affineOpens
+  exact TopCat.Sheaf.hom_ext F ⟨A.sectionsPresheaf, A.isSheaf_sectionsPresheaf⟩ hB
+    fun U ↦ h U.val U.property
+
+/-- A morphism of commutative `𝒪ₓ`-algebras is determined by the algebra maps it induces on
+sections over affine opens. -/
+lemma _root_.CategoryTheory.CommMon.hom_ext_of_isAffineOpen {A B : CommMon X.Modules}
+    {f g : A ⟶ B}
+    (h : ∀ U : X.Opens, IsAffineOpen U → CommMon.sectionsAlgHom f U = CommMon.sectionsAlgHom g U) :
+    f = g := by
+  have hp : CommMon.sectionsPresheafMap f = CommMon.sectionsPresheafMap g :=
+    B.sectionsPresheaf_hom_ext fun U hU ↦ by
+      rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app, h U hU]
+  refine CommMon.hom_ext_of_sectionsAlgHom fun U ↦ AlgHom.toRingHom_injective ?_
+  have hU := NatTrans.congr_app hp (op U)
+  rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app] at hU
+  simpa only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
+    using congrArg CommRingCat.Hom.hom hU
 
 variable {A} {B : CommMon X.Modules}
 
@@ -517,6 +639,26 @@ lemma _root_.CategoryTheory.CommMon.homOfSectionsPresheaf_hom_hom_app_apply
     (h : A.toSectionsPresheaf ≫ φ = B.toSectionsPresheaf) (U : X.Opens) (x : Γ(A.X, U)) :
     (CommMon.homOfSectionsPresheaf φ h).hom.hom.app U x = φ.app (op U) x :=
   (rfl)
+
+/-- The algebra morphism built from a morphism of section rings induces that morphism. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_homOfSectionsPresheaf
+    {A B : CommMon X.Modules} (φ : A.sectionsPresheaf ⟶ B.sectionsPresheaf)
+    (h : A.toSectionsPresheaf ≫ φ = B.toSectionsPresheaf) :
+    CommMon.sectionsPresheafMap (CommMon.homOfSectionsPresheaf φ h) = φ := by
+  ext U x
+  exact (CommMon.sectionsAlgHom_apply _ U.unop x).trans
+    (CommMon.homOfSectionsPresheaf_hom_hom_app_apply φ h U.unop x)
+
+/-- An algebra morphism is recovered from the morphism of section rings it induces. -/
+@[simp]
+lemma _root_.CategoryTheory.CommMon.homOfSectionsPresheaf_sectionsPresheafMap
+    {A B : CommMon X.Modules} (f : A ⟶ B) :
+    CommMon.homOfSectionsPresheaf (CommMon.sectionsPresheafMap f)
+      (CommMon.toSectionsPresheaf_comp_sectionsPresheafMap f) = f :=
+  CommMon.hom_ext_of_sectionsAlgHom fun U ↦ AlgHom.ext fun x ↦
+    (CommMon.sectionsAlgHom_apply _ U x).trans
+      (CommMon.homOfSectionsPresheaf_hom_hom_app_apply _ _ U x)
 
 /-- An isomorphism of presheaves of section rings compatible with the structure maps from the
 structure presheaf is an isomorphism of commutative `𝒪ₓ`-algebras. -/

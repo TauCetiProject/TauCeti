@@ -36,7 +36,7 @@ measures. This file proves the classical root-product formula
 
 for a family of roots `r : Fin n → R` over an arbitrary commutative ring, together with the
 consequences that read the formula: base change, and the criterion for a monic polynomial to be
-separable. It also gives the coefficient formula for the discriminant of a monic quartic. The
+separable. It also gives the coefficient formula for the discriminant of a quartic. The
 depressed specialization of that formula is used to compare a quartic with its cubic resolvent.
 
 ## Main results
@@ -105,12 +105,14 @@ depressed specialization of that formula is used to compare a quartic with its c
 * `Polynomial.Monic.resultant_deriv_eq_zero_iff`: over a field, the resultant of a monic
   polynomial and its derivative vanishes exactly when the polynomial is not separable.
 * `Polynomial.discr_eq_discrim_of_degree_eq_two`: the discriminant of a quadratic is Mathlib's
-  `discrim` of its coefficients, `b ^ 2 - 4ac`.
+  `discrim` of its coefficients, `b ^ 2 - 4ac`, and
+  `Polynomial.Monic.discr_eq_discrim_of_natDegree_eq_two` is its monic case `b ^ 2 - 4c`.
 * `Cubic.toPoly_discr`: the two discriminants of a cubic with nonzero leading coefficient agree,
   so that `Cubic.discr` and `Polynomial.discr` may be used interchangeably in degree three.
-* `Polynomial.Monic.discr_of_natDegree_eq_four`, `TauCeti.discr_depressedQuartic`: the
-  coefficient formula for a monic quartic and its depressed specialization, used to compare
-  quartic and resolvent discriminants.
+* `Polynomial.discr_of_natDegree_eq_four`, `Polynomial.Monic.discr_of_natDegree_eq_four`,
+  `TauCeti.discr_depressedQuartic`: the coefficient formula for a quartic, its monic case and
+  its depressed specialization, used to compare quartic and resolvent discriminants and to
+  identify the discriminant of a binary quartic form.
 * `Algebra.discr_powerBasis_eq_minpoly_discr`: the algebra discriminant of a power basis agrees
   with the polynomial discriminant of the minimal polynomial of its generator.
 ## Implementation notes
@@ -977,6 +979,12 @@ theorem discr_eq_discrim_of_degree_eq_two {f : R[X]} (hf : f.degree = 2) :
   rw [discr_of_degree_eq_two hf, discrim]
   ring
 
+/-- A monic quadratic `X ^ 2 + b X + c` has discriminant `discrim 1 b c = b ^ 2 - 4c`. -/
+theorem Monic.discr_eq_discrim_of_natDegree_eq_two {f : R[X]} (hm : f.Monic)
+    (hf : f.natDegree = 2) : f.discr = discrim 1 (f.coeff 1) (f.coeff 0) := by
+  have h2 : f.coeff 2 = 1 := hf ▸ hm.coeff_natDegree
+  rw [discr_eq_discrim_of_degree_eq_two ((degree_eq_iff_natDegree_eq_of_pos two_pos).mpr hf), h2]
+
 end Polynomial
 
 /-! ### Comparison with the discriminant of a cubic -/
@@ -995,7 +1003,7 @@ theorem toPoly_discr {P : Cubic R} (ha : P.a ≠ 0) : P.toPoly.discr = P.discr :
 
 end Cubic
 
-/-! ### The discriminant of a monic quartic -/
+/-! ### The discriminant of a quartic -/
 
 namespace Polynomial
 
@@ -1036,6 +1044,33 @@ private theorem sylvesterDeriv_of_natDegree_eq_four {f : R[X]}
         (by norm_num : (2 : R) + 1 = 3),
         (by norm_num : (3 : R) + 1 = 4)]
 
+/-- The discriminant of a quartic, expressed in terms of its coefficients. Writing
+`f = aX⁴ + bX³ + cX² + dX + e`, it is the sixteen-term form of degree six in `a, b, c, d, e`. -/
+theorem discr_of_natDegree_eq_four {f : R[X]} (hf : f.natDegree = 4) :
+    f.discr =
+      256 * f.coeff 4 ^ 3 * f.coeff 0 ^ 3 -
+        192 * f.coeff 4 ^ 2 * f.coeff 3 * f.coeff 1 * f.coeff 0 ^ 2 -
+        128 * f.coeff 4 ^ 2 * f.coeff 2 ^ 2 * f.coeff 0 ^ 2 +
+        144 * f.coeff 4 ^ 2 * f.coeff 2 * f.coeff 1 ^ 2 * f.coeff 0 -
+        27 * f.coeff 4 ^ 2 * f.coeff 1 ^ 4 +
+        144 * f.coeff 4 * f.coeff 3 ^ 2 * f.coeff 2 * f.coeff 0 ^ 2 -
+        6 * f.coeff 4 * f.coeff 3 ^ 2 * f.coeff 1 ^ 2 * f.coeff 0 -
+        80 * f.coeff 4 * f.coeff 3 * f.coeff 2 ^ 2 * f.coeff 1 * f.coeff 0 +
+        18 * f.coeff 4 * f.coeff 3 * f.coeff 2 * f.coeff 1 ^ 3 +
+        16 * f.coeff 4 * f.coeff 2 ^ 4 * f.coeff 0 -
+        4 * f.coeff 4 * f.coeff 2 ^ 3 * f.coeff 1 ^ 2 - 27 * f.coeff 3 ^ 4 * f.coeff 0 ^ 2 +
+        18 * f.coeff 3 ^ 3 * f.coeff 2 * f.coeff 1 * f.coeff 0 -
+        4 * f.coeff 3 ^ 3 * f.coeff 1 ^ 3 -
+        4 * f.coeff 3 ^ 2 * f.coeff 2 ^ 3 * f.coeff 0 +
+        f.coeff 3 ^ 2 * f.coeff 2 ^ 2 * f.coeff 1 ^ 2 := by
+  nontriviality R
+  let e : Fin (f.natDegree - 1 + f.natDegree) ≃ Fin 7 := finCongr (by omega)
+  rw [Polynomial.discr, ← Matrix.det_reindex_self e,
+    sylvesterDeriv_of_natDegree_eq_four hf, hf]
+  norm_num
+  eval_det
+  ring
+
 namespace Monic
 
 /-- The discriminant of a monic quartic, expressed in terms of its coefficients. -/
@@ -1053,15 +1088,9 @@ theorem discr_of_natDegree_eq_four {f : R[X]} (hmonic : f.Monic)
         4 * f.coeff 3 ^ 3 * f.coeff 1 ^ 3 -
         4 * f.coeff 3 ^ 2 * f.coeff 2 ^ 3 * f.coeff 0 +
         f.coeff 3 ^ 2 * f.coeff 2 ^ 2 * f.coeff 1 ^ 2 := by
-  nontriviality R
-  let e : Fin (f.natDegree - 1 + f.natDegree) ≃ Fin 7 := finCongr (by omega)
-  rw [Polynomial.discr, ← Matrix.det_reindex_self e,
-    sylvesterDeriv_of_natDegree_eq_four hf, hf]
-  norm_num
   have hc4 : f.coeff 4 = 1 := by
     rw [← hf, hmonic.coeff_natDegree]
-  eval_det
-  rw [hc4]
+  rw [Polynomial.discr_of_natDegree_eq_four hf, hc4]
   ring
 
 end Monic

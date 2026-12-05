@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Automorphism.IntLattice
 public import TauCeti.GroupTheory.Automorphism.Outer
-public import TauCeti.GroupTheory.Perm.Centralizer
+public import TauCeti.GroupTheory.Perm.Centralizer.Basic
 public import TauCeti.GroupTheory.Perm.Fin
 public import Mathlib.Data.ZMod.Aut
 
@@ -35,8 +35,8 @@ namespace TauCeti.OuterAutExamples
 open TauCeti Multiplicative
 
 /-- The outer automorphism group of the trivial group is trivial. -/
-instance subsingleton_outerAut_unit : Subsingleton (OuterAut Unit) :=
-  QuotientGroup.mk_surjective.subsingleton
+example : Subsingleton (OuterAut Unit) :=
+  inferInstance
 
 /-- **Every automorphism of `S₃` is inner**, so `OuterAut S₃` is trivial. -/
 instance subsingleton_outerAut_perm_fin_three : Subsingleton (OuterAut (Equiv.Perm (Fin 3))) := by

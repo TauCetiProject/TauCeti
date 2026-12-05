@@ -33,7 +33,10 @@ module indexed by generators of index exactly `p`. Under this identification its
 differential acts coordinatewise by the coefficient differential. These are the filtered-complex
 and associated-graded inputs to the spectral sequence of a twisted complex. Restriction to the
 generators of a fixed index gives a short exact sequence of the filtration stages and the
-zero-cocycle complex, with the restriction map as cokernel of the stage inclusion.
+zero-cocycle complex, with the restriction map as cokernel of the stage inclusion. For
+coefficients concentrated in degree zero, extension by zero identifies the families on the
+generators of one index with the chains of the corresponding total degree
+(`TauCeti.indexExtendEquivTwistedTotalGrading`).
 
 ## References
 
@@ -166,6 +169,16 @@ theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
       f :=
   funext fun x ↦ indexExtend_apply_of_eq (R := R) f x.property
 
+/-- A sum over all generators of terms that vanish where the family vanishes only sees the
+generators of index `p` when the family is extended by zero from them. -/
+theorem sum_indexExtend [Fintype P] {N : Type*} [AddCommMonoid N] (F : P → M → N)
+    (hF : ∀ x, F x 0 = 0) (f : {x : P // ind x = p} → M) :
+    ∑ x, F x (indexExtend R M ind p f x) = ∑ x : {x : P // ind x = p}, F x (f x) := by
+  rw [← Fintype.sum_subtype_add_sum_subtype (fun x ↦ ind x = p),
+    Fintype.sum_eq_zero (fun x : {x : P // ¬ind x = p} ↦ _)
+      fun x ↦ by rw [indexExtend_apply_of_ne f x.property, hF], add_zero]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [indexExtend_apply_of_eq f x.property]
+
 /-- A family extended by zero from the generators of index `p` lies in the `p`-th piece of the
 index filtration. -/
 theorem indexExtend_mem_twistedIndexFiltration (f : {x : P // ind x = p} → M) :
@@ -182,6 +195,49 @@ theorem indexExtend_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : �
   -- `{x | ind x = p}` is definitionally `{x : P // ind x = p}`.
   unfold indexExtend
   exact extendByZero_mem_twistedTotalGrading (S := {x | ind x = p}) hf
+
+/-- **Families on the generators of one index as chains of one total degree.** For coefficients
+concentrated in degree zero, the chains of total degree `n` for the grading `ind'` are the
+families supported on the generators sitting in degree `n`. When these are the generators of
+index `p` for `ind`, extension by zero identifies the families indexed by them with the chains of
+total degree `n`; the inverse restricts a chain to them. -/
+noncomputable def indexExtendEquivTwistedTotalGrading {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0) :
+    ({x : P // ind x = p} → M) ≃ₗ[R] twistedTotalGrading (trivialGrading R M) ind' n :=
+  LinearEquiv.ofLinearMap
+    (LinearMap.codRestrict _ (indexExtend R M ind p) fun g ↦
+      mem_twistedTotalGrading_iff.2 fun x ↦ (mem_trivialGrading_iff R M).2 <| by
+        by_cases hx : ind x = p
+        · exact Or.inl ((h x).1 hx)
+        · exact Or.inr (indexExtend_apply_of_ne g hx))
+    (LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) ∘ₗ Submodule.subtype _)
+    (LinearMap.ext fun g ↦ Subtype.ext <| funext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.codRestrict_apply, LinearMap.id_apply]
+      by_cases hx : ind x = p
+      · exact indexExtend_apply_of_eq _ hx
+      · rw [indexExtend_apply_of_ne _ hx]
+        rcases (mem_trivialGrading_iff R M).1 (mem_twistedTotalGrading_iff.1 g.property x) with
+          hn | hg
+        · exact (hx ((h x).2 hn)).elim
+        · exact hg.symm)
+    (LinearMap.ext fun g ↦ funLeft_indexExtend (R := R) g)
+
+/-- The identification of the families on the generators of index `p` with the chains of total
+degree `n` is extension by zero. -/
+@[simp]
+theorem coe_indexExtendEquivTwistedTotalGrading_apply {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0) (g : {x : P // ind x = p} → M) :
+    (indexExtendEquivTwistedTotalGrading (R := R) h g : P → M) = indexExtend R M ind p g :=
+  (rfl)
+
+/-- The inverse of the identification of the families on the generators of index `p` with the
+chains of total degree `n` restricts a chain to the generators of index `p`. -/
+@[simp]
+theorem indexExtendEquivTwistedTotalGrading_symm_apply {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0)
+    (g : twistedTotalGrading (trivialGrading R M) ind' n) (x : {x : P // ind x = p}) :
+    (indexExtendEquivTwistedTotalGrading (R := R) h).symm g x = (g : P → M) x :=
+  (rfl)
 
 end IndexExtend
 
@@ -221,13 +277,13 @@ theorem twistedDifferential_mem_twistedIndexFiltration {p : ℤ} {f : P → M}
     twistingSum_eq_zero_of_mem_twistedIndexFiltration m hm hf hy.le,
     (mem_twistedIndexFiltration_iff (R := R) ind).mp hf y hy, map_zero, zero_add]
 
-/-- At index `p`, the differential of an element of `F_p` is its coefficient differential.
-Every twisting contribution has strictly smaller generator index. -/
+/-- At every index at least `p`, the differential of an element of `F_p` is its coefficient
+differential. Every twisting contribution has strictly smaller generator index. -/
 theorem twistedDifferential_apply_of_mem_twistedIndexFiltration
     {p : ℤ} {f : P → M} (hf : f ∈ twistedIndexFiltration (R := R) (M := M) ind p)
-    {y : P} (hy : ind y = p) : twistedDifferential m ℳ dM f y = dM (f y) := by
+    {y : P} (hy : p ≤ ind y) : twistedDifferential m ℳ dM f y = dM (f y) := by
   rw [twistedDifferential_apply,
-    twistingSum_eq_zero_of_mem_twistedIndexFiltration m hm hf hy.ge, add_zero]
+    twistingSum_eq_zero_of_mem_twistedIndexFiltration m hm hf hy, add_zero]
 
 /-- Restriction to generators of index `p` intertwines the differential on `F_p` with the
 coefficient differential, which is the twisted differential of the zero cocycle. -/
@@ -238,10 +294,39 @@ theorem twistedDifferential_funLeft_val {p : ℤ} {f : P → M}
       LinearMap.funLeft R M Subtype.val (twistedDifferential m ℳ dM f) := by
   funext y
   rw [LinearMap.funLeft_apply, twistedDifferential_apply_of_mem_twistedIndexFiltration m hm dM
-    ((mem_twistedIndexFiltration_iff ind).mpr hf) y.property]
+    ((mem_twistedIndexFiltration_iff ind).mpr hf) y.property.ge]
   simp
 
 end Differential
+
+section DifferentialBelowTop
+
+variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
+  [CommRing R] [Semiring A] [AddCommGroup M] [Module R M]
+  [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M] [Fintype P]
+  {ind : P → ℤ} {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  (m : P → P → A) (hm : ∀ x y, ind x ≤ ind y → m x y = 0) (dM : M →ₗ[R] M)
+
+include hm in
+/-- Just below the top index `q + 1` of a vector `f` of total degree `n`, the twisted differential
+at `y` is the coefficient differential of `f y` plus twisting terms involving only the generators
+of index `q + 1`, with the Koszul sign of their degree `n + (q + 1)` in `ℳ`. -/
+theorem twistedDifferential_apply_eq_add_sum_of_forall_lt_eq_zero {n q : ℤ} {f : P → M}
+    (hfn : f ∈ twistedTotalGrading ℳ ind n) (hf : ∀ x, q + 1 < ind x → f x = 0) {y : P}
+    (hy : ind y = q) :
+    twistedDifferential m ℳ dM f y =
+      dM (f y) + ∑ x : {x // ind x = q + 1}, (n + (q + 1)).negOnePow • (op (m x y) • f x) := by
+  rw [twistedDifferential_apply, Finset.sum_congr_set {x | ind x = q + 1} _
+    (fun x ↦ op (m x y) • (InternalGrading.ofDecomposition ℳ).koszulTwist 1 (f x)) (fun _ _ ↦ rfl)
+    fun x hx ↦ (lt_or_gt_of_ne hx).elim
+      (fun hx ↦ by rw [hm x y (by omega), MulOpposite.op_zero, zero_smul])
+      fun hx ↦ by rw [hf x hx, map_zero, smul_zero]]
+  refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
+  have hx := mem_twistedTotalGrading_iff.1 hfn x
+  rw [x.property] at hx
+  rw [koszulTwist_one_eq_negOnePow_smul (R := R) hx, smul_comm]
+
+end DifferentialBelowTop
 
 section AssociatedGraded
 
@@ -388,7 +473,7 @@ theorem twistedIndexGradedEquiv_d
   | H f =>
     rw [twistedIndexGradedDifferential_mk, twistedIndexGradedEquiv_mk,
       twistedIndexGradedEquiv_mk]
-    exact twistedDifferential_apply_of_mem_twistedIndexFiltration m hm dM f.property x.property
+    exact twistedDifferential_apply_of_mem_twistedIndexFiltration m hm dM f.property x.property.ge
 
 /-- The induced associated graded differential squares to zero whenever the coefficient
 differential does. -/
@@ -619,7 +704,8 @@ noncomputable def twistedIndexCochainComplexProj (p : ℤ) :
       (twistedCochainComplexXEquiv (TwistingCocycle.mem_graded 0) (TwistingCocycle.twisting 0) hM
         (i + 1)).injective (Subtype.ext ?_))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      twistedCochainComplexXEquiv_d, twistedIndexCochainComplexXEquiv_d, LinearEquiv.coe_coe,
+      twistedCochainComplexXEquiv_d, twistedIndexCochainComplexXEquiv_d,
+          LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.restrict_apply]
     exact twistedDifferential_funLeft_val m.m m.one_sided dM
       (mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p i f).property).1

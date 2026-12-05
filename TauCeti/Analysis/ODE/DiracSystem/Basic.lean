@@ -44,8 +44,9 @@ initial value `(1, 0)`, and its second column `(B, D)` the Dirichlet solution, w
   (`TauCeti.diracFundamentalMatrix_zero`), and its integrand is interval integrable
   (`TauCeti.intervalIntegrable_diracCoeff_mulVec_diracFundamentalMatrix_mulVec`);
 * `TauCeti.continuousOn_diracFundamentalMatrix_apply`: the entries of `M_q(t, z)` are continuous
-  in `t` on `[0, T]` when `q` is integrable there, and even jointly continuous in `(t, z)` on
-  `[0, T] × ℂ` (`TauCeti.continuousOn_diracFundamentalMatrix_apply_prod`);
+  in `t` on closed intervals containing `0` on which `q` is integrable. They are also jointly
+  continuous in `(t, z)` on `[0, T] × ℂ` when `q` is integrable on `[0, T]`
+  (`TauCeti.continuousOn_diracFundamentalMatrix_apply_prod`);
 * `TauCeti.isDiracSolution_diracFundamentalMatrix_mulVec`: for every initial value `v`,
   `t ↦ M_q(t, z) v` solves the Dirac system;
 * `TauCeti.IsDiracSolution.eq_diracFundamentalMatrix_mulVec`: every solution is of this form, so
@@ -58,7 +59,8 @@ initial value `(1, 0)`, and its second column `(B, D)` the Dirichlet solution, w
   coefficient is trace-free (`TauCeti.trace_diracCoeff`), so a column of `M_q(t, z)` never
   vanishes (`TauCeti.norm_sq_add_norm_sq_diracFundamentalMatrix_pos`) and, for `t > 0`, its
   squared norm has positive integral over `[0, t]`
-  (`TauCeti.integral_norm_sq_diracFundamentalMatrix_pos`);
+  (`TauCeti.integral_norm_sq_diracFundamentalMatrix_pos`); the same holds for every solution
+  `M_q(t, z) y` with `y ≠ 0` (`TauCeti.integral_norm_sq_diracFundamentalMatrix_mulVec_pos`);
 * `TauCeti.diracFundamentalMatrix_zero_potential`: for `q = 0`,
   `M_0(t, z) = [[cos tz, -sin tz], [sin tz, cos tz]]`.
 
@@ -185,23 +187,36 @@ private theorem diracFundamentalMatrix_mulVec_eq (q : ℝ → ℂ) (t : ℝ) (z 
         t 0 (WithLp.toLp 2 v)) := by
   rw [← toEuclideanCLM_diracFundamentalMatrix, ofLp_toEuclideanCLM]
 
-/-- `t ↦ M_q(t, z) v` is continuous on `[0, T]` when `q` is integrable there. -/
-theorem continuousOn_diracFundamentalMatrix_mulVec (hq : IntegrableOn q (Icc 0 T)) (z : ℂ)
-    (v : Fin 2 → ℂ) : ContinuousOn (fun t ↦ diracFundamentalMatrix q t z *ᵥ v) (Icc 0 T) := by
-  rcases lt_or_ge T 0 with hT | hT
-  · simp [Icc_eq_empty_of_lt hT]
+/-- `t ↦ M_q(t, z) v` is continuous on a closed interval containing `0` when `q` is
+integrable there. -/
+theorem continuousOn_diracFundamentalMatrix_mulVec (hq : IntegrableOn q (Icc a b))
+    (h0 : 0 ∈ Icc a b) (z : ℂ) (v : Fin 2 → ℂ) :
+    ContinuousOn (fun t ↦ diracFundamentalMatrix q t z *ᵥ v) (Icc a b) := by
   simp_rw [diracFundamentalMatrix_mulVec_eq]
   exact (PiLp.continuous_ofLp 2 _).comp_continuousOn
-    ((continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq z)
-      (left_mem_Icc.2 hT)).clm_apply continuousOn_const)
+    ((continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq z) h0).clm_apply
+      continuousOn_const)
 
-/-- The entries `t ↦ M_q(t, z)ᵢⱼ` of the fundamental matrix are continuous on `[0, T]` when `q` is
-integrable there. -/
-theorem continuousOn_diracFundamentalMatrix_apply (hq : IntegrableOn q (Icc 0 T)) (z : ℂ)
-    (i j : Fin 2) : ContinuousOn (fun t ↦ diracFundamentalMatrix q t z i j) (Icc 0 T) := by
-  have := (continuous_apply i).comp_continuousOn
-    (continuousOn_diracFundamentalMatrix_mulVec hq z (Pi.single j 1))
-  simpa [Function.comp_def, mulVec_single] using this
+/-- For a solution `Y(s) = M_q(s, z) v`, `|Y₀(s)|² + |Y₁(s)|²` is interval integrable on
+`[0, t]` when `q` is integrable there. -/
+theorem intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) (v : Fin 2 → ℂ) :
+    IntervalIntegrable (fun s ↦ ‖(diracFundamentalMatrix q s z *ᵥ v) 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q s z *ᵥ v) 1‖ ^ 2) volume 0 t := by
+  have hc (i : Fin 2) := (continuous_apply i).comp_continuousOn
+    (continuousOn_diracFundamentalMatrix_mulVec hq (left_mem_Icc.2 ht) z v)
+  refine ContinuousOn.intervalIntegrable ?_
+  rw [uIcc_of_le ht]
+  exact (((hc 0).norm).pow 2).add (((hc 1).norm).pow 2)
+
+/-- Each entry of the fundamental matrix is continuous in time on a closed interval containing
+`0` on which the potential is integrable. -/
+theorem continuousOn_diracFundamentalMatrix_apply (hq : IntegrableOn q (Icc a b))
+    (h0 : 0 ∈ Icc a b) (z : ℂ) (i j : Fin 2) :
+    ContinuousOn (fun t ↦ diracFundamentalMatrix q t z i j) (Icc a b) := by
+  simpa only [Function.comp_def, mulVec_single_one, col_apply] using
+    (continuous_apply i).comp_continuousOn
+      (continuousOn_diracFundamentalMatrix_mulVec hq h0 z (Pi.single j 1))
 
 /-- **Joint continuity of the fundamental matrix.** If `q` is integrable on `[0, T]`, every entry
 of `M_q(t, z)` is continuous in `(t, z)` on `[0, T] × ℂ`. -/
@@ -285,8 +300,10 @@ theorem isDiracSolution_diracFundamentalMatrix_mulVec (hq : LocallyIntegrableOn 
   · have hmem : Icc 0 (t + 1) ∈ 𝓝[Ici 0] t := by
       rw [← Ici_inter_Iic]
       exact inter_mem_nhdsWithin _ (Iic_mem_nhds (by linarith))
-    exact ((continuousOn_diracFundamentalMatrix_mulVec (hqT (t + 1)) z v) t
-      ⟨ht, by linarith⟩).mono_of_mem_nhdsWithin hmem
+    have ht' : t ∈ Icc 0 (t + 1) := ⟨ht, by linarith⟩
+    have h0 := left_mem_Icc.2 (ht'.1.trans ht'.2)
+    exact (continuousOn_diracFundamentalMatrix_mulVec (hqT (t + 1)) h0 z v t ht')
+      |>.mono_of_mem_nhdsWithin hmem
   · simpa using diracFundamentalMatrix_mulVec_eq_add_integral (hqT t) (left_mem_Icc.2 ht)
       (right_mem_Icc.2 ht) z v
 
@@ -348,19 +365,42 @@ theorem det_diracFundamentalMatrix (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ) :
     det_propagator (integrableOn_toEuclideanCLM_diracCoeff hq z) left_mem_uIcc right_mem_uIcc]
   simp
 
+/-- A nonzero solution of the Dirac system never vanishes, since `det M_q(t, z) = 1`: if `q` is
+integrable on `[0, t]` (or `[t, 0]`) and `y ≠ 0`, then `|Y₀(t)|² + |Y₁(t)|² > 0` for
+`Y = M_q(t, z) y`. -/
+theorem norm_sq_add_norm_sq_diracFundamentalMatrix_mulVec_pos (hq : IntegrableOn q (uIcc 0 t))
+    (z : ℂ) {y : Fin 2 → ℂ} (hy : y ≠ 0) :
+    0 < ‖(diracFundamentalMatrix q t z *ᵥ y) 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q t z *ᵥ y) 1‖ ^ 2 := by
+  refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne fun h ↦ hy ?_
+  -- A vanishing sum of squares forces `M y = 0`, hence `y = 0` since `det M = 1`.
+  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
+  rw [sq_eq_zero_iff, norm_eq_zero] at h0 h1
+  refine eq_zero_of_mulVec_eq_zero (M := diracFundamentalMatrix q t z)
+    (by simp [det_diracFundamentalMatrix hq z]) ?_
+  ext i
+  fin_cases i <;> assumption
+
 /-- A column of the fundamental matrix never vanishes, since `det M_q(t, z) = 1`: if `q` is
 integrable on `[0, t]` (or `[t, 0]`), then `|X₀(t, z)|² + |X₁(t, z)|² > 0` for the `j`-th column
 `X = (X₀, X₁)`. -/
 theorem norm_sq_add_norm_sq_diracFundamentalMatrix_pos (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ)
     (j : Fin 2) :
     0 < ‖diracFundamentalMatrix q t z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q t z 1 j‖ ^ 2 := by
-  refine (add_nonneg (sq_nonneg _) (sq_nonneg _)).lt_of_ne fun h ↦ ?_
-  -- A vanishing sum of squares forces both entries of the column to vanish, against `det M = 1`.
-  obtain ⟨h0, h1⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h.symm
-  rw [sq_eq_zero_iff, norm_eq_zero] at h0 h1
-  have hdet := det_diracFundamentalMatrix hq z
-  rw [det_fin_two] at hdet
-  fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] at h0 h1 <;> simp [h0, h1] at hdet
+  simpa only [mulVec_single_one, col_apply] using
+    norm_sq_add_norm_sq_diracFundamentalMatrix_mulVec_pos hq z (Pi.single_ne_zero_iff.2 one_ne_zero)
+
+/-- For `t > 0`, `q` integrable on `[0, t]` and `y ≠ 0`, the solution `Y = M_q(·, z) y`
+satisfies `∫₀ᵗ |Y(s)|² ds > 0`. -/
+theorem integral_norm_sq_diracFundamentalMatrix_mulVec_pos (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 < t) (z : ℂ) {y : Fin 2 → ℂ} (hy : y ≠ 0) :
+    0 < ∫ s in (0 : ℝ)..t, (‖(diracFundamentalMatrix q s z *ᵥ y) 0‖ ^ 2 +
+      ‖(diracFundamentalMatrix q s z *ᵥ y) 1‖ ^ 2) := by
+  refine intervalIntegral.intervalIntegral_pos_of_pos_on
+    (intervalIntegrable_norm_sq_diracFundamentalMatrix_mulVec hq ht.le z y) (fun s hs ↦ ?_) ht
+  refine norm_sq_add_norm_sq_diracFundamentalMatrix_mulVec_pos (hq.mono_set ?_) z hy
+  rw [uIcc_of_le hs.1.le]
+  exact Icc_subset_Icc_right hs.2.le
 
 /-- For `t > 0` and `q` integrable on `[0, t]`, the `j`-th column `X` of the fundamental matrix
 satisfies `∫₀ᵗ |X(s, z)|² ds > 0`. -/
@@ -368,14 +408,9 @@ theorem integral_norm_sq_diracFundamentalMatrix_pos (hq : IntegrableOn q (Icc 0 
     (z : ℂ) (j : Fin 2) :
     0 < ∫ s in (0 : ℝ)..t,
       (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
-  have hc (i : Fin 2) := continuousOn_diracFundamentalMatrix_apply hq z i j
-  refine intervalIntegral.intervalIntegral_pos_of_pos_on ?_ (fun s hs ↦ ?_) ht
-  · refine ContinuousOn.intervalIntegrable ?_
-    rw [uIcc_of_le ht.le]
-    exact (((hc 0).norm).pow 2).add (((hc 1).norm).pow 2)
-  · refine norm_sq_add_norm_sq_diracFundamentalMatrix_pos (hq.mono_set ?_) z j
-    rw [uIcc_of_le hs.1.le]
-    exact Icc_subset_Icc_right hs.2.le
+  simpa only [mulVec_single_one, col_apply] using
+    integral_norm_sq_diracFundamentalMatrix_mulVec_pos hq ht z
+      (Pi.single_ne_zero_iff.2 one_ne_zero)
 
 /-- **The free Dirac system.** For the zero potential the fundamental matrix is the rotation
 `M_0(t, z) = [[cos tz, -sin tz], [sin tz, cos tz]]`. -/

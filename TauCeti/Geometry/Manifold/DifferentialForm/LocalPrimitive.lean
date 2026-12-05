@@ -119,7 +119,7 @@ theorem IsPrimitiveOn.add (hg : IsPrimitiveOn φ g U) (hh : IsPrimitiveOn ψ h V
   have hhy := (hh.mdifferentiableOn y hyV).mdifferentiableAt (hh.isOpen.mem_nhds hyV)
   rw [Pi.add_apply, ← hg.mextDeriv_eq y hyU, ← hh.mextDeriv_eq y hyV]
   ext v
-  simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.add_apply,
+  simp only [mextDeriv_ofFunction, _root_.add_apply,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply,
     mfderiv_add hgy hhy]
   -- `NormedSpace.fromTangentSpace` is the identity of `F`
@@ -288,6 +288,23 @@ theorem isPrimitiveOn_of_forall_eventuallyEq_add_const {f : M → F} (hV : IsOpe
   · exact ((((hg.mdifferentiableOn x hxU).mdifferentiableAt (hg.isOpen.mem_nhds hxU)).add
       mdifferentiableAt_const).congr_of_eventuallyEq hc).mdifferentiableWithinAt
   · rw [mextDeriv_ofFunction_eq_of_eventuallyEq_add_const hc, hg.mextDeriv_eq x hxU]
+
+/-- A `1`-form with a `C^(n + 1)` primitive is `C^n` at every point of its domain. -/
+theorem IsPrimitiveOn.contMDiffAt [IsManifold I 2 M] {n : ℕ∞ω}
+    (hprim : IsPrimitiveOn φ g U) (hg : ContMDiffOn I 𝓘(ℝ, F) (n + 1) g U)
+    {x : M} (hx : x ∈ U) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F) z (φ z)) x := by
+  have hU := hprim.isOpen
+  have h0 : ContMDiffOn I (I.prod 𝓘(ℝ, E [⋀^Fin 0]→L[ℝ] F)) (n + 1)
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 0]→L[ℝ] F) z
+        (RoughForm.ofFunction I g z)) U := fun y hy ↦
+    (contMDiffAt_ofFunction_iff.2 ((hg y hy).contMDiffAt (hU.mem_nhds hy))).contMDiffWithinAt
+  have hd := contMDiffOn_mextDerivWithin (n := n) _ h0 hU.uniqueMDiffOn
+    (by rw [hU.interior_eq]; exact subset_closure)
+  refine ((hd x hx).contMDiffAt (hU.mem_nhds hx)).congr_of_eventuallyEq ?_
+  filter_upwards [hU.mem_nhds hx] with y hy
+  rw [mextDerivWithin_of_isOpen hU hy, hprim.mextDeriv_eq y hy]
 
 /-- **A `1`-form with `C²` local primitives is closed.** If every point lies in an open set `U`
 carrying a primitive `g` of `φ` which is `C²` on `U`, then `dφ = 0`. This is the converse of

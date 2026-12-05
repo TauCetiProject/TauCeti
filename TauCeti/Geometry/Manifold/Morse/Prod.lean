@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import TauCeti.Analysis.Calculus.Morse.Prod
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Prod
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Morse.Index
@@ -55,8 +56,9 @@ for `g` at `y` combine to a Morse chart for the separated sum at `(x, y)`.
   `TauCeti.IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_comp_fst_add_comp_snd`: the
   Morse index of the separated sum is the sum of the indices.
 * `TauCeti.MorseChart.prod`: the product of Morse charts for `f` at `x` and `g` at `y` is a Morse
-  chart for the separated sum at `(x, y)`, with the coordinates of the two charts side by side
-  (`TauCeti.MorseChart.prodIndexEquiv`).
+  chart for the separated sum at `(x, y)`, the product of the underlying Morse–Bott charts
+  (`TauCeti.MorseBottChart.prod`), with the coordinates of the two charts side by side
+  (`TauCeti.MorseBottChart.prodIndexEquiv`).
 * `TauCeti.mem_criticalPoints_comp_fst_add_comp_snd_iff_chartedSpaceProd`,
   `TauCeti.criticalPoints_comp_fst_add_comp_snd_chartedSpaceProd` and
   `TauCeti.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd`: the critical set and the
@@ -252,46 +254,7 @@ attribute [local instance low] chartedSpaceProd
 
 attribute [local instance] isManifold_chartedSpaceProd
 
-variable (E E') in
-/-- The coordinates of `E × E'` in a product of Morse charts (`TauCeti.MorseChart.prod`) are
-indexed by those of `E` followed by those of `E'`. -/
-noncomputable def MorseChart.prodIndexEquiv [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] :
-    Fin (Module.finrank ℝ (E × E')) ≃ Fin (Module.finrank ℝ E) ⊕ Fin (Module.finrank ℝ E') :=
-  (finCongr Module.finrank_prod).trans finSumFinEquiv.symm
-
 namespace MorseChart
-
-section prodIndexEquiv
-
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
-
-/-- The coordinates of `E` come first among those of `E × E'`. -/
-@[simp]
-theorem prodIndexEquiv_symm_inl (j : Fin (Module.finrank ℝ E)) :
-    (prodIndexEquiv E E').symm (Sum.inl j) =
-      Fin.cast Module.finrank_prod.symm (Fin.castAdd _ j) := by
-  simp [prodIndexEquiv]
-
-/-- The coordinates of `E'` come last among those of `E × E'`. -/
-@[simp]
-theorem prodIndexEquiv_symm_inr (j : Fin (Module.finrank ℝ E')) :
-    (prodIndexEquiv E E').symm (Sum.inr j) =
-      Fin.cast Module.finrank_prod.symm (Fin.natAdd _ j) := by
-  simp [prodIndexEquiv]
-
-/-- The first coordinates of `E × E'` are those of `E`. -/
-@[simp]
-theorem prodIndexEquiv_cast_castAdd (j : Fin (Module.finrank ℝ E)) :
-    prodIndexEquiv E E' (Fin.cast Module.finrank_prod.symm (Fin.castAdd _ j)) = Sum.inl j := by
-  rw [← prodIndexEquiv_symm_inl, Equiv.apply_symm_apply]
-
-/-- The last coordinates of `E × E'` are those of `E'`. -/
-@[simp]
-theorem prodIndexEquiv_cast_natAdd (j : Fin (Module.finrank ℝ E')) :
-    prodIndexEquiv E E' (Fin.cast Module.finrank_prod.symm (Fin.natAdd _ j)) = Sum.inr j := by
-  rw [← prodIndexEquiv_symm_inr, Equiv.apply_symm_apply]
-
-end prodIndexEquiv
 
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N] {x : M} {y : N}
 
@@ -302,18 +265,10 @@ noncomputable def prod (φ : MorseChart E f x) (ψ : MorseChart E' g y) :
     MorseChart (E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (x, y) :=
   haveI := φ.finiteDimensional
   haveI := ψ.finiteDimensional
-  { toChart := φ.toChart.prod ψ.toChart
-    mem_maximalAtlas := by
-      have h := IsManifold.mem_maximalAtlas_prod φ.mem_maximalAtlas ψ.mem_maximalAtlas
-      rwa [← modelWithCornersSelf_prod] at h
-    mem_source := ⟨φ.mem_source, ψ.mem_source⟩
-    apply_self := by simp
-    coord := (φ.coord.prodCongr ψ.coord).trans
-      ((LinearEquiv.sumArrowLequivProdArrow _ _ ℝ ℝ).symm.trans
-        (LinearEquiv.funCongrLeft ℝ ℝ (prodIndexEquiv E E')))
-    weight i := Sum.elim φ.weight ψ.weight (prodIndexEquiv E E' i)
+  { toMorseBottChart := φ.toMorseBottChart.prod ψ.toMorseBottChart
     weight_eq_neg_one_or_eq_one i := by
-      rcases prodIndexEquiv E E' i with j | j
+      rw [MorseBottChart.prod_weight_apply]
+      rcases MorseBottChart.prodIndexEquiv E E' i with j | j
       · exact φ.weight_eq_neg_one_or_eq_one j
       · exact ψ.weight_eq_neg_one_or_eq_one j
     ncard_weight_neg := by
@@ -323,22 +278,24 @@ noncomputable def prod (φ : MorseChart E f x) (ψ : MorseChart E' g y) :
         ((φ.contMDiffAt φ.mem_source).contDiffAt_comp_extChartAt_symm.of_le (by simp))
         ((ψ.contMDiffAt ψ.mem_source).contDiffAt_comp_extChartAt_symm.of_le (by simp)),
         ← φ.ncard_weight_neg, ← ψ.ncard_weight_neg]
-      simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter]
-      rw [← Equiv.sum_comp (prodIndexEquiv E E').symm, Fintype.sum_sum_type]
-      simp
-    eq_quadratic p hp := by
-      obtain ⟨hp₁, hp₂⟩ := hp
-      simp only [Pi.add_apply, comp_apply, φ.eq_quadratic p.1 hp₁, ψ.eq_quadratic p.2 hp₂]
-      rw [← Equiv.sum_comp (prodIndexEquiv E E').symm, Fintype.sum_sum_type]
-      simp
-      ring }
+      simp only [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
+        MorseBottChart.prod_weight_apply]
+      rw [← Equiv.sum_comp (MorseBottChart.prodIndexEquiv E E').symm, Fintype.sum_sum_type]
+      simp }
 
 variable (φ : MorseChart E f x) (ψ : MorseChart E' g y)
+
+/-- The Morse–Bott chart underlying a product of Morse charts is the product of the underlying
+Morse–Bott charts. This is not a `simp` lemma: the `simp` lemmas `prod_toChart`,
+`prod_coord_apply` and `prod_weight_apply` compute with products of Morse charts directly. -/
+theorem toMorseBottChart_prod :
+    (φ.prod ψ).toMorseBottChart = φ.toMorseBottChart.prod ψ.toMorseBottChart := by
+  rw [prod]
 
 /-- The chart of a product of Morse charts is the product chart. -/
 @[simp]
 theorem prod_toChart : (φ.prod ψ).toChart = φ.toChart.prod ψ.toChart := by
-  rw [prod]
+  rw [toMorseBottChart_prod, MorseBottChart.prod_toChart]
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
 
@@ -346,28 +303,25 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
 the second. -/
 @[simp]
 theorem prod_coord_apply (v : E × E') (i : Fin (Module.finrank ℝ (E × E'))) :
-    (φ.prod ψ).coord v i = Sum.elim (φ.coord v.1) (ψ.coord v.2) (prodIndexEquiv E E' i) := by
-  rcases h : prodIndexEquiv E E' i with j | j <;> simp [prod, h]
+    (φ.prod ψ).coord v i =
+      Sum.elim (φ.coord v.1) (ψ.coord v.2) (MorseBottChart.prodIndexEquiv E E' i) := by
+  rw [toMorseBottChart_prod, MorseBottChart.prod_coord_apply]
 
 /-- A vector of `E × E'` with given coordinates in a product of Morse charts: its components have
 the coordinates of `E` and of `E'` respectively. -/
 @[simp]
 theorem prod_coord_symm_apply (c : Fin (Module.finrank ℝ (E × E')) → ℝ) :
     (φ.prod ψ).coord.symm c =
-      (φ.coord.symm fun j ↦ c ((prodIndexEquiv E E').symm (Sum.inl j)),
-        ψ.coord.symm fun j ↦ c ((prodIndexEquiv E E').symm (Sum.inr j))) := by
-  rw [LinearEquiv.symm_apply_eq]
-  ext i
-  obtain ⟨k, rfl⟩ := (prodIndexEquiv E E').symm.surjective i
-  rw [prod_coord_apply, Equiv.apply_symm_apply]
-  rcases k with j | j <;> simp
+      (φ.coord.symm fun j ↦ c ((MorseBottChart.prodIndexEquiv E E').symm (Sum.inl j)),
+        ψ.coord.symm fun j ↦ c ((MorseBottChart.prodIndexEquiv E E').symm (Sum.inr j))) := by
+  rw [toMorseBottChart_prod, MorseBottChart.prod_coord_symm_apply]
 
 /-- The weights of a product of Morse charts are those of the first chart followed by those of the
 second. -/
 @[simp]
 theorem prod_weight_apply (i : Fin (Module.finrank ℝ (E × E'))) :
-    (φ.prod ψ).weight i = Sum.elim φ.weight ψ.weight (prodIndexEquiv E E' i) := by
-  rw [prod]
+    (φ.prod ψ).weight i = Sum.elim φ.weight ψ.weight (MorseBottChart.prodIndexEquiv E E' i) := by
+  rw [toMorseBottChart_prod, MorseBottChart.prod_weight_apply]
 
 end MorseChart
 

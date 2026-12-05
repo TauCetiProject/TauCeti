@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
-public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Sheaf
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
+public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.Hom
 
 /-!
 # Composition after extension of an abelian band
@@ -19,7 +17,12 @@ isomorphisms descends to their extended torsors on a fixed slice site. Locally t
 The construction uses the existing isomorphism torsors and extension of structure group.
 Composition, identity and inversion are morphisms of sheaves; their laws hold on every object
 of the slice. Evaluation at its terminal object gives `ChangeBandFiber`, a groupoid with the
-positive coefficient action and the comparison functor `toChangeBandFiber`.
+positive coefficient action, simply transitive on parallel arrows, and the comparison functor
+`toChangeBandFiber`. Translation of the identity identifies the coefficients with every automorphism
+group (`changeBandFiberAutEquiv`). The comparison functor is essentially surjective, and fully
+faithful along an isomorphism of coefficient sheaves (`fullyFaithfulToChangeBandFiber`).
+Transport of the extended sheaves in their endpoints (`changeBandHomMap`) is
+composition with the images of the transporting arrows.
 
 The object and arrow universes of the site and the fibres remain independent. In particular
 the construction admits site objects in `Type (u+1)`, site arrows in `Type u`, and fibres in
@@ -54,46 +57,31 @@ private abbrev sourceEquiv (x y : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :=
 private abbrev bandMap :=
   (abelianSheafToGrpSheaf (J.over U)).map ((J.overPullback AddCommGrpCat U).map φ)
 
-private abbrev extendedTorsor (x y : F.obj (.mk (op U))) :=
-  (b.sourceTorsor x y).map (bandMap (U := U) φ)
-
 private abbrev coefficient (T : (Over U)ᵒᵖ) :=
   ((abelianSheafToGrpSheaf (J.over U)).obj
     ((J.overPullback AddCommGrpCat U).obj B)).obj.obj T
 
 private def chart {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (p : (F.presheafHom x y).obj T) :
-    coefficient (B := B) T ≃ (b.extendedTorsor φ x y).sheaf.obj.obj T :=
-  (Sheaf.Torsor.contractedProductObjEquiv (P := b.sourceTorsor x y)
-    (X := Sheaf.MulActionSheaf.mulRight (bandMap (U := U) φ)) (b.sourceEquiv x y T p)).trans
-      ((((sheafToPresheaf (J.over U) (Type v')).mapIso
-        ((b.sourceTorsor x y).contractedProductMulRightIso (bandMap (U := U) φ))).app T).toEquiv)
+    coefficient (B := B) T ≃ ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T :=
+  ((abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj B) T).symm.toEquiv.trans
+    Multiplicative.toAdd).trans (b.changeBandHomEquiv φ p)
 
 private lemma chart_apply {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (p : (F.presheafHom x y).obj T) (a : coefficient (B := B) T) :
-    b.chart φ p a = a • ((b.sourceTorsor x y).toMap (bandMap (U := U) φ)).hom.app T
-      (b.sourceEquiv x y T p) := by
-  calc
-    _ = ((((sheafToPresheaf (J.over U) (Type v')).mapIso
-        ((b.sourceTorsor x y).contractedProductMulRightIso (bandMap φ))).app T).toEquiv)
-          (Sheaf.Torsor.contractedProductMk (b.sourceEquiv x y T p) a) :=
-      congrArg _ (Sheaf.Torsor.contractedProductObjEquiv_apply
-        (X := Sheaf.MulActionSheaf.mulRight (bandMap φ)) (b.sourceEquiv x y T p) a)
-    _ = _ := Sheaf.Torsor.contractedProductMulRightIso_hom_hom_app_contractedProductMk
-      (φ := bandMap φ) (P := b.sourceTorsor x y) (b.sourceEquiv x y T p) a
+    b.chart φ p a = a • (b.toChangeBandHom φ x y).hom.app T p := by
+  dsimp only [chart]
+  erw [Equiv.trans_apply, Equiv.trans_apply, changeBandHomEquiv_apply]
+  exact b.changeBandHomMk_toAdd φ p a
 
 private lemma chart_map {x y : F.obj (.mk (op U))} {T T' : (Over U)ᵒᵖ}
     (f : T ⟶ T') (p : (F.presheafHom x y).obj T) (a : coefficient (B := B) T) :
-    (b.extendedTorsor φ x y).sheaf.obj.map f (b.chart φ p a) =
+    ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f (b.chart φ p a) =
       b.chart φ ((F.presheafHom x y).map f p)
         (((abelianSheafToGrpSheaf (J.over U)).obj
           ((J.overPullback AddCommGrpCat U).obj B)).obj.map f a) := by
-  simp only [chart_apply, Sheaf.Torsor.map_smul]
-  congr 1
-  exact (NatTrans.naturality_apply ((b.sourceTorsor x y).toMap (bandMap φ)).hom f
-    (b.sourceEquiv x y T p)).symm.trans
-      (congrArg (((b.sourceTorsor x y).toMap (bandMap φ)).hom.app T')
-        (b.sheafHomTorsorEquiv_map _ f p))
+  rw [chart_apply, Sheaf.Torsor.map_smul, chart_apply]
+  exact congrArg (_ • ·) (NatTrans.naturality_apply (b.toChangeBandHom φ x y).hom f p).symm
 
 private lemma chart_action {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (p : (F.presheafHom x y).obj T)
@@ -102,17 +90,17 @@ private lemma chart_action {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (a : coefficient (B := B) T) :
     b.chart φ (b.homAct p ((abelianSheafToGrpSheafObjEquiv _ T).symm g)) a =
       b.chart φ p (a * (bandMap φ).hom.app T g) := by
-  rw [chart_apply, chart_apply]
-  have h := Sheaf.Torsor.toMap_smul (bandMap φ) (b.sourceTorsor x y) g
-    (b.sourceEquiv x y T p)
-  rw [sheafHomTorsorEquiv_smul] at h
-  rw [h, mul_smul]
+  rw [chart_apply, chart_apply, ← b.sheafHomTorsor_smul
+    (IsGerbe.exists_covering_iso x y) g p]
+  rw [toChangeBandHom_def]
+  erw [Sheaf.Torsor.toMap_smul]
+  exact (mul_smul _ _ _).symm
 
 private def chartComp {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (p : (F.presheafHom x y).obj T) (q : (F.presheafHom y z).obj T)
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
-    (b.extendedTorsor φ x z).sheaf.obj.obj T :=
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.obj T :=
   b.chart φ ((presheafHomComp x y z).app T (p, q))
     ((b.chart φ p).symm s * (b.chart φ q).symm t)
 
@@ -139,8 +127,8 @@ private lemma exists_homAct_eq {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
 
 private lemma chartComp_change {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (p p' : (F.presheafHom x y).obj T) (q q' : (F.presheafHom y z).obj T)
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
     b.chartComp φ p q s t = b.chartComp φ p' q' s t := by
   obtain ⟨a, rfl⟩ := (b.chart φ p').surjective s
   obtain ⟨c, rfl⟩ := (b.chart φ q').surjective t
@@ -157,12 +145,12 @@ private lemma chartComp_change {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
 
 private lemma chartComp_map {x y z : F.obj (.mk (op U))} {T T' : (Over U)ᵒᵖ}
     (f : T ⟶ T') (p : (F.presheafHom x y).obj T) (q : (F.presheafHom y z).obj T)
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
-    (b.extendedTorsor φ x z).sheaf.obj.map f (b.chartComp φ p q s t) =
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.map f (b.chartComp φ p q s t) =
       b.chartComp φ ((F.presheafHom x y).map f p) ((F.presheafHom y z).map f q)
-        ((b.extendedTorsor φ x y).sheaf.obj.map f s)
-        ((b.extendedTorsor φ y z).sheaf.obj.map f t) := by
+        (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s)
+        (((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.map f t) := by
   obtain ⟨a, rfl⟩ := (b.chart φ p).surjective s
   obtain ⟨c, rfl⟩ := (b.chart φ q).surjective t
   rw [chartComp_chart, chart_map, chart_map, chart_map, chartComp_chart, map_mul]
@@ -188,26 +176,27 @@ private lemma compositionCover_mem (x y z : F.obj (.mk (op U))) (T : Over U) :
 
 private lemma ext_of_compositionCover (x y z : F.obj (.mk (op U)))
     {w v : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    {s t : (b.extendedTorsor φ w v).sheaf.obj.obj T}
+    {s t : ((b.changeBandHomFunctor φ U).obj (op w, v)).sheaf.obj.obj T}
     (h : ∀ (V : Over U) (f : V ⟶ T.unop), compositionCover (F := F) x y z T.unop f →
-      (b.extendedTorsor φ w v).sheaf.obj.map f.op s =
-        (b.extendedTorsor φ w v).sheaf.obj.map f.op t) : s = t :=
+      ((b.changeBandHomFunctor φ U).obj (op w, v)).sheaf.obj.map f.op s =
+        ((b.changeBandHomFunctor φ U).obj (op w, v)).sheaf.obj.map f.op t) : s = t :=
   (((isSheaf_iff_isSheaf_of_type _ _).1
-    (b.extendedTorsor φ w v).sheaf.property).isSeparated _
+    ((b.changeBandHomFunctor φ U).obj (op w, v)).sheaf.property).isSeparated _
       (compositionCover_mem (J := J) x y z T.unop)).ext h
 
 private def compositionFamily {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
-    Presieve.FamilyOfElements (b.extendedTorsor φ x z).sheaf.obj
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
+    Presieve.FamilyOfElements ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj
       (compositionCover (F := F) x y z T.unop).arrows :=
   fun _ f hf ↦ b.chartComp φ hf.1.some hf.2.some
-    ((b.extendedTorsor φ x y).sheaf.obj.map f.op s)
-    ((b.extendedTorsor φ y z).sheaf.obj.map f.op t)
+    (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s)
+    (((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.map f.op t)
 
 private lemma compositionFamily_compatible {x y z : F.obj (.mk (op U))}
-    {T : (Over U)ᵒᵖ} (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
+    {T : (Over U)ᵒᵖ}
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
     (b.compositionFamily φ s t).Compatible := by
   rw [Presieve.compatible_iff_sieveCompatible]
   intro V W f g hf
@@ -216,27 +205,28 @@ private lemma compositionFamily_compatible {x y z : F.obj (.mk (op U))}
   exact b.chartComp_change φ _ _ _ _ _ _
 
 private def compSection {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
-    (b.extendedTorsor φ x z).sheaf.obj.obj T :=
-  (((isSheaf_iff_isSheaf_of_type _ _).1 (b.extendedTorsor φ x z).sheaf.property)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.obj T :=
+  (((isSheaf_iff_isSheaf_of_type _ _).1 ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.property)
     _ (compositionCover_mem (J := J) x y z T.unop)).amalgamate
       (b.compositionFamily φ s t) (b.compositionFamily_compatible φ s t)
 
 private lemma compSection_restrict {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) {V : Over U} (f : V ⟶ T.unop)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) {V : Over U}
+    (f : V ⟶ T.unop)
     (hf : compositionCover (F := F) x y z T.unop f) :
-    (b.extendedTorsor φ x z).sheaf.obj.map f.op (b.compSection φ s t) =
+    ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.map f.op (b.compSection φ s t) =
       b.chartComp φ hf.1.some hf.2.some
-        ((b.extendedTorsor φ x y).sheaf.obj.map f.op s)
-        ((b.extendedTorsor φ y z).sheaf.obj.map f.op t) :=
+        (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s)
+        (((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.map f.op t) :=
   Presieve.IsSheafFor.valid_glue _ (b.compositionFamily_compatible φ s t) f hf
 
 private lemma compSection_chart {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (p : (F.presheafHom x y).obj T) (q : (F.presheafHom y z).obj T)
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
     b.compSection φ s t = b.chartComp φ p q s t := by
   apply b.ext_of_compositionCover φ x y z
   intro V f hf
@@ -244,15 +234,17 @@ private lemma compSection_chart {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ
   exact b.chartComp_change φ _ _ _ _ _ _
 
 private lemma compSection_map {x y z : F.obj (.mk (op U))} {T T' : (Over U)ᵒᵖ}
-    (f : T ⟶ T') (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
-    (b.extendedTorsor φ x z).sheaf.obj.map f (b.compSection φ s t) =
-      b.compSection φ ((b.extendedTorsor φ x y).sheaf.obj.map f s)
-        ((b.extendedTorsor φ y z).sheaf.obj.map f t) := by
+    (f : T ⟶ T')
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.map f (b.compSection φ s t) =
+      b.compSection φ (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s)
+        (((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.map f t) := by
   apply b.ext_of_compositionCover φ x y z
   intro V g hg
   calc
-    _ = (b.extendedTorsor φ x z).sheaf.obj.map (f ≫ g.op) (b.compSection φ s t) :=
+    _ = ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf.obj.map (f ≫ g.op)
+        (b.compSection φ s t) :=
       (Functor.map_comp_apply _ f g.op _).symm
     _ = _ := (b.compSection_restrict φ s t (g ≫ f.unop) hg).trans (by
       rw [b.compSection_restrict φ _ _ g hg]
@@ -265,8 +257,8 @@ private lemma compSection_mk {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
   (b.compSection_chart φ p q _ _).trans (b.chartComp_chart φ p q a c)
 
 private def idSection (x : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    (b.extendedTorsor φ x x).sheaf.obj.obj T :=
-  ((b.sourceTorsor x x).toMap (bandMap φ)).hom.app T (b.sourceEquiv x x T (𝟙 _))
+    ((b.changeBandHomFunctor φ U).obj (op x, x)).sheaf.obj.obj T :=
+  (b.toChangeBandHom φ x x).hom.app T (𝟙 _)
 
 private lemma idSection_chart (x : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
     b.idSection φ x T = b.chart φ (𝟙 ((F.map T.unop.hom.op.toLoc).toFunctor.obj x)) 1 := by
@@ -274,30 +266,31 @@ private lemma idSection_chart (x : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
 
 private lemma idSection_map (x : F.obj (.mk (op U))) {T T' : (Over U)ᵒᵖ}
     (f : T ⟶ T') :
-    (b.extendedTorsor φ x x).sheaf.obj.map f (b.idSection φ x T) = b.idSection φ x T' := by
+    ((b.changeBandHomFunctor φ U).obj (op x, x)).sheaf.obj.map f (b.idSection φ x T) =
+      b.idSection φ x T' := by
   unfold idSection
-  rw [← NatTrans.naturality_apply, sheafHomTorsorEquiv_map]
-  congr 2
-  exact pullHom_id_self T.unop.hom f.unop.left T'.unop.hom (Over.w f.unop)
+  erw [← NatTrans.naturality_apply]
+  exact congrArg ((b.toChangeBandHom φ x x).hom.app T')
+    (pullHom_id_self T.unop.hom f.unop.left T'.unop.hom (Over.w f.unop))
 
 private lemma idSection_comp {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
     b.compSection φ (b.idSection φ x T) s = s := by
   apply b.ext_of_compositionCover φ x y y
   intro V f hf
   rw [compSection_map, idSection_map]
   obtain ⟨a, ha⟩ := (b.chart φ hf.1.some).surjective
-    ((b.extendedTorsor φ x y).sheaf.obj.map f.op s)
+    (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s)
   rw [← ha, idSection_chart, compSection_mk, Category.id_comp, one_mul]
 
 private lemma compSection_id {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
     b.compSection φ s (b.idSection φ y T) = s := by
   apply b.ext_of_compositionCover φ x y y
   intro V f hf
   rw [compSection_map, idSection_map]
   obtain ⟨a, ha⟩ := (b.chart φ hf.1.some).surjective
-    ((b.extendedTorsor φ x y).sheaf.obj.map f.op s)
+    (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s)
   rw [← ha, idSection_chart, compSection_mk, Category.comp_id, mul_one]
 
 private lemma compSection_assoc_charts {w x y z : F.obj (.mk (op U))}
@@ -318,9 +311,9 @@ private lemma compSection_assoc_charts {w x y z : F.obj (.mk (op U))}
 private lemma compSection_assoc_anchors {w x y z : F.obj (.mk (op U))}
     {T : (Over U)ᵒᵖ} (p : (F.presheafHom w x).obj T)
     (q : (F.presheafHom x y).obj T) (r : (F.presheafHom y z).obj T)
-    (s : (b.extendedTorsor φ w x).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (v : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op w, x)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (v : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
     b.compSection φ (b.compSection φ s t) v = b.compSection φ s (b.compSection φ t v) := by
   obtain ⟨a, rfl⟩ := (b.chart φ p).surjective s
   obtain ⟨c, rfl⟩ := (b.chart φ q).surjective t
@@ -328,12 +321,12 @@ private lemma compSection_assoc_anchors {w x y z : F.obj (.mk (op U))}
   exact b.compSection_assoc_charts φ p q r a c d
 
 private lemma compSection_assoc {w x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ w x).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (r : (b.extendedTorsor φ y z).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op w, x)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (r : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T) :
     b.compSection φ (b.compSection φ s t) r = b.compSection φ s (b.compSection φ t r) := by
   apply (((isSheaf_iff_isSheaf_of_type _ _).1
-    (b.extendedTorsor φ w z).sheaf.property).isSeparated _
+    ((b.changeBandHomFunctor φ U).obj (op w, z)).sheaf.property).isSeparated _
       ((J.over U).intersection_covering
         (compositionCover_mem (J := J) w x y T.unop)
         (compositionCover_mem (J := J) x y z T.unop))).ext
@@ -369,12 +362,14 @@ private lemma chart_eq_idSection {x : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
   rw [hp, ha, ← idSection_chart]
 
 private def chartInverse {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (p : (F.presheafHom x y).obj T) (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
-    (b.extendedTorsor φ y x).sheaf.obj.obj T :=
+    (p : (F.presheafHom x y).obj T)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj.obj T :=
   b.chart φ (presheafHomInv (J := J) p) ((b.chart φ p).symm s)⁻¹
 
 private lemma chartInverse_right {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (p : (F.presheafHom x y).obj T) (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
+    (p : (F.presheafHom x y).obj T)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
     b.compSection φ s (b.chartInverse φ p s) = b.idSection φ x T := by
   obtain ⟨a, rfl⟩ := (b.chart φ p).surjective s
   dsimp only [chartInverse]
@@ -383,7 +378,8 @@ private lemma chartInverse_right {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (b.chart_eq_idSection φ _ _ (comp_presheafHomInv p) (mul_inv_cancel a))
 
 private lemma chartInverse_left {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (p : (F.presheafHom x y).obj T) (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
+    (p : (F.presheafHom x y).obj T)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
     b.compSection φ (b.chartInverse φ p s) s = b.idSection φ y T := by
   obtain ⟨a, rfl⟩ := (b.chart φ p).surjective s
   dsimp only [chartInverse]
@@ -392,8 +388,8 @@ private lemma chartInverse_left {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
     (b.chart_eq_idSection φ _ _ (presheafHomInv_comp p) (inv_mul_cancel a))
 
 private lemma inverse_unique {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t v : (b.extendedTorsor φ y x).sheaf.obj.obj T)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t v : ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj.obj T)
     (ht : b.compSection φ s t = b.idSection φ x T)
     (hv : b.compSection φ v s = b.idSection φ y T) : t = v := by
   calc
@@ -405,22 +401,23 @@ private lemma inverse_unique {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
 
 private lemma chartInverse_map {x y : F.obj (.mk (op U))} {T T' : (Over U)ᵒᵖ}
     (f : T ⟶ T') (p : (F.presheafHom x y).obj T) (p' : (F.presheafHom x y).obj T')
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
-    (b.extendedTorsor φ y x).sheaf.obj.map f (b.chartInverse φ p s) =
-      b.chartInverse φ p' ((b.extendedTorsor φ x y).sheaf.obj.map f s) := by
-  apply b.inverse_unique φ ((b.extendedTorsor φ x y).sheaf.obj.map f s)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj.map f (b.chartInverse φ p s) =
+      b.chartInverse φ p' (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s) := by
+  apply b.inverse_unique φ (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s)
   · rw [← compSection_map, chartInverse_right, idSection_map]
   · exact b.chartInverse_left φ p' _
 
 private def inverseFamily {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
-    Presieve.FamilyOfElements (b.extendedTorsor φ y x).sheaf.obj
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    Presieve.FamilyOfElements ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj
       (compositionCover (F := F) x y x T.unop).arrows :=
   fun _ f hf ↦ b.chartInverse φ hf.1.some
-    ((b.extendedTorsor φ x y).sheaf.obj.map f.op s)
+    (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s)
 
 private lemma inverseFamily_compatible {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) : (b.inverseFamily φ s).Compatible := by
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    (b.inverseFamily φ s).Compatible := by
   rw [Presieve.compatible_iff_sieveCompatible]
   intro V W f g hf
   dsimp only [inverseFamily]
@@ -429,21 +426,23 @@ private lemma inverseFamily_compatible {x y : F.obj (.mk (op U))} {T : (Over U)�
   exact b.chartInverse_map φ g.op _ _ _
 
 private def invSection {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
-    (b.extendedTorsor φ y x).sheaf.obj.obj T :=
-  (((isSheaf_iff_isSheaf_of_type _ _).1 (b.extendedTorsor φ y x).sheaf.property)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj.obj T :=
+  (((isSheaf_iff_isSheaf_of_type _ _).1 ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.property)
     _ (compositionCover_mem (J := J) x y x T.unop)).amalgamate
       (b.inverseFamily φ s) (b.inverseFamily_compatible φ s)
 
 private lemma invSection_restrict {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) {V : Over U} (f : V ⟶ T.unop)
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) {V : Over U}
+    (f : V ⟶ T.unop)
     (hf : compositionCover (F := F) x y x T.unop f) :
-    (b.extendedTorsor φ y x).sheaf.obj.map f.op (b.invSection φ s) =
-      b.chartInverse φ hf.1.some ((b.extendedTorsor φ x y).sheaf.obj.map f.op s) :=
+    ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj.map f.op (b.invSection φ s) =
+      b.chartInverse φ hf.1.some
+        (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s) :=
   Presieve.IsSheafFor.valid_glue _ (b.inverseFamily_compatible φ s) f hf
 
 private lemma comp_invSection {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
     b.compSection φ s (b.invSection φ s) = b.idSection φ x T := by
   apply b.ext_of_compositionCover φ x y x
   intro V f hf
@@ -451,7 +450,7 @@ private lemma comp_invSection {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
   exact b.chartInverse_right φ _ _
 
 private lemma invSection_comp {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
     b.compSection φ (b.invSection φ s) s = b.idSection φ y T := by
   apply b.ext_of_compositionCover φ x y x
   intro V f hf
@@ -459,10 +458,11 @@ private lemma invSection_comp {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
   exact b.chartInverse_left φ _ _
 
 private lemma invSection_map {x y : F.obj (.mk (op U))} {T T' : (Over U)ᵒᵖ}
-    (f : T ⟶ T') (s : (b.extendedTorsor φ x y).sheaf.obj.obj T) :
-    (b.extendedTorsor φ y x).sheaf.obj.map f (b.invSection φ s) =
-      b.invSection φ ((b.extendedTorsor φ x y).sheaf.obj.map f s) := by
-  apply b.inverse_unique φ ((b.extendedTorsor φ x y).sheaf.obj.map f s)
+    (f : T ⟶ T')
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf.obj.map f (b.invSection φ s) =
+      b.invSection φ (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s) := by
+  apply b.inverse_unique φ (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s)
   · rw [← compSection_map, comp_invSection, idSection_map]
   · exact b.invSection_comp φ _
 
@@ -476,7 +476,8 @@ private lemma invSection_mk {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
       (b.chart_eq_idSection φ _ _ p.inv_hom_id (inv_mul_cancel a))
 
 private lemma chart_mul {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (p : (F.presheafHom x y).obj T) (a c : coefficient (B := B) T) :
+    (p : (F.presheafHom x y).obj T)
+    (a c : coefficient (B := B) T) :
     a • b.chart φ p c = b.chart φ p (a * c) := by
   rw [chart_apply, chart_apply, mul_smul]
 
@@ -490,26 +491,26 @@ private lemma compSection_smul_charts {x y z : F.obj (.mk (op U))} {T : (Over U)
   exact mul_mul_mul_comm _ _ _ _
 
 private lemma compSection_smul {x y z : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}
-    (s : (b.extendedTorsor φ x y).sheaf.obj.obj T)
-    (t : (b.extendedTorsor φ y z).sheaf.obj.obj T) (a c : coefficient (B := B) T) :
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+    (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T)
+    (a c : coefficient (B := B) T) :
     b.compSection φ (a • s) (c • t) = (a * c) • b.compSection φ s t := by
   apply b.ext_of_compositionCover φ x y z
   intro V f hf
   simp only [compSection_map, Sheaf.Torsor.map_smul, map_mul]
   obtain ⟨d, hd⟩ := (b.chart φ hf.1.some).surjective
-    ((b.extendedTorsor φ x y).sheaf.obj.map f.op s)
+    (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f.op s)
   obtain ⟨e, he⟩ := (b.chart φ hf.2.some).surjective
-    ((b.extendedTorsor φ y z).sheaf.obj.map f.op t)
+    (((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.map f.op t)
   rw [← hd, ← he]
   exact b.compSection_smul_charts φ _ _ _ _ d e
 
 /-- Composition on the extended isomorphism sheaves on the fixed slice site.
 In local trivializations it sends `([p, a], [q, c])` to `[p ≫ q, a * c]`. -/
 def changeBandComp (x y z : F.obj (.mk (op U))) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    (P x y |>.map ψ).sheaf ⊗ (P y z |>.map ψ).sheaf ⟶ (P x z |>.map ψ).sheaf :=
+    ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf ⊗
+      ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf ⟶
+      ((b.changeBandHomFunctor φ U).obj (op x, z)).sheaf :=
   ObjectProperty.homMk
     { app T := TypeCat.ofHom fun p ↦ b.compSection φ p.1 p.2
       naturality T T' f := by
@@ -518,10 +519,7 @@ def changeBandComp (x y z : F.obj (.mk (op U))) :
 
 /-- The identity section of an extended isomorphism sheaf, represented by `[𝟙, 1]`. -/
 def changeBandId (x : F.obj (.mk (op U))) :
-    let P := b.sheafHomTorsor x x (IsGerbe.exists_covering_iso (J := J) x x)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    𝟙_ (Sheaf (J.over U) (Type v')) ⟶ (P.map ψ).sheaf :=
+    𝟙_ (Sheaf (J.over U) (Type v')) ⟶ ((b.changeBandHomFunctor φ U).obj (op x, x)).sheaf :=
   ObjectProperty.homMk
     { app T := TypeCat.ofHom fun _ ↦ b.idSection φ x T
       naturality T T' f := by
@@ -530,10 +528,8 @@ def changeBandId (x : F.obj (.mk (op U))) :
 
 /-- Inversion on extended isomorphism sheaves, locally `[p, a] ↦ [p⁻¹, a⁻¹]`. -/
 def changeBandInv (x y : F.obj (.mk (op U))) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    (P x y |>.map ψ).sheaf ⟶ (P y x |>.map ψ).sheaf :=
+    ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf ⟶
+      ((b.changeBandHomFunctor φ U).obj (op y, x)).sheaf :=
   ObjectProperty.homMk
     { app T := TypeCat.ofHom fun s ↦ b.invSection φ s
       naturality T T' f := by
@@ -546,40 +542,40 @@ lemma changeBandComp_toMap {x y z : F.obj (.mk (op U))} (T : (Over U)ᵒᵖ)
     (p : (F.presheafHom x y).obj T) (q : (F.presheafHom y z).obj T)
     (a c : ((abelianSheafToGrpSheaf (J.over U)).obj
       ((J.overPullback AddCommGrpCat U).obj B)).obj.obj T) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
     (b.changeBandComp φ x y z).hom.app T
-      (a • (P x y |>.toMap ψ).hom.app T p,
-      c • (P y z |>.toMap ψ).hom.app T q) =
-        (a * c) • (P x z |>.toMap ψ).hom.app T (p ≫ q) := by
+      (a • (b.toChangeBandHom φ x y).hom.app T p,
+      c • (b.toChangeBandHom φ y z).hom.app T q) =
+        (a * c) • (b.toChangeBandHom φ x z).hom.app T (p ≫ q) := by
   have h := (congrArg₂ (b.compSection φ)
     (b.chart_apply φ p a).symm (b.chart_apply φ q c).symm).trans
       ((b.compSection_mk φ p q a c).trans (b.chart_apply φ (p ≫ q) (a * c)))
-  simp only [sheafHomTorsorEquiv_apply] at h
   exact h
+
+/-- Composition of additive representatives adds their coefficients. -/
+lemma changeBandComp_mk {x y z : F.obj (.mk (op U))} (T : (Over U)ᵒᵖ)
+    (p : (F.presheafHom x y).obj T) (q : (F.presheafHom y z).obj T)
+    (a c : B.obj.obj (op T.unop.left)) :
+    (b.changeBandComp φ x y z).hom.app T
+      (b.changeBandHomMk φ p a, b.changeBandHomMk φ q c) =
+        b.changeBandHomMk φ (p ≫ q) (a + c) := by
+  simp only [changeBandHomMk_def]
+  erw [b.changeBandComp_toMap, ← map_mul]
+  rfl
 
 /-- The extension maps preserve composition of original local morphisms. -/
 lemma changeBandComp_toMap_toMap {x y z : F.obj (.mk (op U))} (T : (Over U)ᵒᵖ)
     (p : (F.presheafHom x y).obj T) (q : (F.presheafHom y z).obj T) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
     (b.changeBandComp φ x y z).hom.app T
-      ((P x y |>.toMap ψ).hom.app T p,
-      (P y z |>.toMap ψ).hom.app T q) =
-        (P x z |>.toMap ψ).hom.app T (p ≫ q) := by
+      ((b.toChangeBandHom φ x y).hom.app T p,
+      (b.toChangeBandHom φ y z).hom.app T q) =
+        (b.toChangeBandHom φ x z).hom.app T (p ≫ q) := by
   simpa only [one_mul, one_smul] using b.changeBandComp_toMap φ T p q 1 1
 
 /-- The identity is the image of the original identity morphism. -/
 lemma changeBandId_app (x : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    let P := b.sheafHomTorsor x x (IsGerbe.exists_covering_iso (J := J) x x)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
     (b.changeBandId φ x).hom.app T PUnit.unit =
-      (P.toMap ψ).hom.app T (𝟙 _) := by
-  intro P ψ
-  exact congrArg ((P.toMap ψ).hom.app T) (b.sheafHomTorsorEquiv_apply _ T (𝟙 _))
+      (b.toChangeBandHom φ x x).hom.app T (𝟙 _) := by
+  rfl
 
 /-- The inverse formula on local representatives. -/
 @[simp]
@@ -588,68 +584,63 @@ lemma changeBandInv_toMap {x y : F.obj (.mk (op U))} (T : (Over U)ᵒᵖ)
       (F.map T.unop.hom.op.toLoc).toFunctor.obj y)
     (a : ((abelianSheafToGrpSheaf (J.over U)).obj
       ((J.overPullback AddCommGrpCat U).obj B)).obj.obj T) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    (b.changeBandInv φ x y).hom.app T (a • (P x y |>.toMap ψ).hom.app T p.hom) =
-      a⁻¹ • (P y x |>.toMap ψ).hom.app T p.inv := by
+    (b.changeBandInv φ x y).hom.app T (a • (b.toChangeBandHom φ x y).hom.app T p.hom) =
+      a⁻¹ • (b.toChangeBandHom φ y x).hom.app T p.inv := by
   have h := (congrArg (b.invSection φ) (b.chart_apply φ p.hom a).symm).trans
       ((b.invSection_mk φ p a).trans (b.chart_apply φ p.inv a⁻¹))
-  simp only [sheafHomTorsorEquiv_apply] at h
   exact h
+
+/-- Inversion of an additive representative negates its coefficient. -/
+@[simp]
+lemma changeBandInv_mk {x y : F.obj (.mk (op U))} (T : (Over U)ᵒᵖ)
+    (p : (F.map T.unop.hom.op.toLoc).toFunctor.obj x ≅
+      (F.map T.unop.hom.op.toLoc).toFunctor.obj y)
+    (a : B.obj.obj (op T.unop.left)) :
+    (b.changeBandInv φ x y).hom.app T (b.changeBandHomMk φ p.hom a) =
+      b.changeBandHomMk φ p.inv (-a) := by
+  simp only [changeBandHomMk_def]
+  erw [b.changeBandInv_toMap, ← map_inv]
+  rfl
 
 /-- Composition of the extended sheaves is associative on every object of the slice. -/
 lemma changeBandComp_assoc (w x y z : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ (s : (P w x |>.map ψ).sheaf.obj.obj T) (t : (P x y |>.map ψ).sheaf.obj.obj T)
-      (r : (P y z |>.map ψ).sheaf.obj.obj T),
+    ∀
+    (s : ((b.changeBandHomFunctor φ U).obj (op w, x)).sheaf.obj.obj T)
+      (t : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+      (r : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T),
       (b.changeBandComp φ w y z).hom.app T ((b.changeBandComp φ w x y).hom.app T (s, t), r) =
         (b.changeBandComp φ w x z).hom.app T (s, (b.changeBandComp φ x y z).hom.app T (t, r)) := by
-  intro P ψ s t r
+  intro s t r
   exact b.compSection_assoc φ s t r
 
 /-- The identity section is a left identity for composition of extended sheaves. -/
 lemma changeBandId_comp (x y : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ s : (P x y |>.map ψ).sheaf.obj.obj T,
+    ∀ s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T,
       (b.changeBandComp φ x x y).hom.app T ((b.changeBandId φ x).hom.app T PUnit.unit, s) = s := by
-  intro P ψ s
+  intro s
   exact b.idSection_comp φ s
 
 /-- The identity section is a right identity for composition of extended sheaves. -/
 lemma changeBandComp_id (x y : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ s : (P x y |>.map ψ).sheaf.obj.obj T,
+    ∀ s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T,
       (b.changeBandComp φ x y y).hom.app T (s, (b.changeBandId φ y).hom.app T PUnit.unit) = s := by
-  intro P ψ s
+  intro s
   exact b.compSection_id φ s
 
 /-- An extended arrow followed by its inverse is the identity section. -/
 lemma changeBandComp_inv (x y : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ s : (P x y |>.map ψ).sheaf.obj.obj T,
+    ∀ s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T,
       (b.changeBandComp φ x y x).hom.app T (s, (b.changeBandInv φ x y).hom.app T s) =
         (b.changeBandId φ x).hom.app T PUnit.unit := by
-  intro P ψ s
+  intro s
   exact b.comp_invSection φ s
 
 /-- The inverse of an extended arrow followed by that arrow is the identity section. -/
 lemma changeBandInv_comp (x y : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ s : (P x y |>.map ψ).sheaf.obj.obj T,
+    ∀ s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T,
       (b.changeBandComp φ y x y).hom.app T ((b.changeBandInv φ x y).hom.app T s, s) =
         (b.changeBandId φ y).hom.app T PUnit.unit := by
-  intro P ψ s
+  intro s
   exact b.invSection_comp φ s
 
 /-- Composition adds the two coefficient translations. In particular its action has the
@@ -657,30 +648,95 @@ positive sign on both factors. -/
 lemma changeBandComp_smul (x y z : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
     (a c : ((abelianSheafToGrpSheaf (J.over U)).obj
       ((J.overPullback AddCommGrpCat U).obj B)).obj.obj T) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ (s : (P x y |>.map ψ).sheaf.obj.obj T) (t : (P y z |>.map ψ).sheaf.obj.obj T),
+    ∀
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T)
+      (t : ((b.changeBandHomFunctor φ U).obj (op y, z)).sheaf.obj.obj T),
       (b.changeBandComp φ x y z).hom.app T (a • s, c • t) =
         (a * c) • (b.changeBandComp φ x y z).hom.app T (s, t) := by
-  intro P ψ s t
+  intro s t
   exact b.compSection_smul φ s t a c
 
 /-- Inversion negates the coefficient translation on the extended isomorphism sheaves. -/
 lemma changeBandInv_smul (x y : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
     (a : ((abelianSheafToGrpSheaf (J.over U)).obj
       ((J.overPullback AddCommGrpCat U).obj B)).obj.obj T) :
-    let P := fun x y ↦ b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    ∀ s : (P x y |>.map ψ).sheaf.obj.obj T,
+    ∀ s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T,
       (b.changeBandInv φ x y).hom.app T (a • s) =
         a⁻¹ • (b.changeBandInv φ x y).hom.app T s := by
-  intro P ψ s
+  intro s
   apply b.inverse_unique φ (a • s)
   · exact b.comp_invSection φ _
   · rw [compSection_smul, inv_mul_cancel, one_smul]
     exact b.changeBandInv_comp φ x y T s
+
+/-- Transport of an extended Hom sheaf along arrows `u : x' ⟶ x` and `w : y ⟶ y'` of the original
+fibre: the action of `changeBandHomFunctor` on the pair `(u, w)`, locally
+`[p, c] ↦ [u ≫ p ≫ w, c]`. -/
+abbrev changeBandHomMap {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ x) (w : y ⟶ y') :
+    ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf ⟶
+      ((b.changeBandHomFunctor φ U).obj (op x', y')).sheaf :=
+  ((b.changeBandHomFunctor φ U).map (X := (op x, y)) (Y := (op x', y')) (u.op, w)).hom
+
+private lemma transport_naturality {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ x) (w : y ⟶ y')
+    {T T' : (Over U)ᵒᵖ} (f : T ⟶ T')
+    (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    (b.changeBandComp φ x' x y').hom.app T'
+        ((b.toChangeBandHom φ x' x).hom.app T' ((F.map T'.unop.hom.op.toLoc).toFunctor.map u),
+          (b.changeBandComp φ x y y').hom.app T'
+            (((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.map f s,
+              (b.toChangeBandHom φ y y').hom.app T'
+                ((F.map T'.unop.hom.op.toLoc).toFunctor.map w))) =
+      ((b.changeBandHomFunctor φ U).obj (op x', y')).sheaf.obj.map f
+        ((b.changeBandComp φ x' x y').hom.app T
+          ((b.toChangeBandHom φ x' x).hom.app T ((F.map T.unop.hom.op.toLoc).toFunctor.map u),
+            (b.changeBandComp φ x y y').hom.app T
+              (s, (b.toChangeBandHom φ y y').hom.app T
+                ((F.map T.unop.hom.op.toLoc).toFunctor.map w)))) := by
+  have h {z z' : F.obj (.mk (op U))} (m : z ⟶ z') :
+      (b.toChangeBandHom φ z z').hom.app T' ((F.map T'.unop.hom.op.toLoc).toFunctor.map m) =
+        ((b.changeBandHomFunctor φ U).obj (op z, z')).sheaf.obj.map f
+          ((b.toChangeBandHom φ z z').hom.app T ((F.map T.unop.hom.op.toLoc).toFunctor.map m)) := by
+    refine Eq.trans (congrArg _ ?_) (NatTrans.naturality_apply (b.toChangeBandHom φ z z').hom f _)
+    exact (pullHom_map m _ _ _ (Over.w f.unop)).symm
+  rw [h u, h w]
+  -- Sections of `changeBandComp` are composed by `compSection`.
+  exact (congrArg (b.compSection φ _) (b.compSection_map φ f _ _).symm).trans
+    (b.compSection_map φ f _ _).symm
+
+/-- Transport in the endpoints is composition, in the extended Hom sheaves, with the images of
+the transporting arrows. -/
+lemma changeBandHomMap_hom_app {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ x) (w : y ⟶ y')
+    (T : (Over U)ᵒᵖ) (s : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj.obj T) :
+    (b.changeBandHomMap φ u w).hom.app T s =
+      (b.changeBandComp φ x' x y').hom.app T
+        ((b.toChangeBandHom φ x' x).hom.app T ((F.map T.unop.hom.op.toLoc).toFunctor.map u),
+          (b.changeBandComp φ x y y').hom.app T
+            (s, (b.toChangeBandHom φ y y').hom.app T
+              ((F.map T.unop.hom.op.toLoc).toFunctor.map w))) := by
+  let g : ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf ⟶
+      ((b.changeBandHomFunctor φ U).obj (op x', y')).sheaf :=
+    ObjectProperty.homMk
+      { app T := TypeCat.ofHom fun s ↦ (b.changeBandComp φ x' x y').hom.app T
+          ((b.toChangeBandHom φ x' x).hom.app T ((F.map T.unop.hom.op.toLoc).toFunctor.map u),
+            (b.changeBandComp φ x y y').hom.app T
+              (s, (b.toChangeBandHom φ y y').hom.app T
+                ((F.map T.unop.hom.op.toLoc).toFunctor.map w)))
+        naturality T T' f := by
+          ext s
+          exact b.transport_naturality φ u w f s }
+  suffices h : b.changeBandHomMap φ u w = g from
+    congrArg (fun k ↦ k.hom.app T s) h
+  apply b.changeBandHom_hom_ext φ
+  intro T p c
+  refine (b.changeBandHomFunctor_map_mk φ (p := (op x, y)) (q := (op x', y')) (u.op, w)
+    T p c).trans ?_
+  -- Evaluate `g` at the representative.
+  change _ = (b.changeBandComp φ x' x y').hom.app T
+    (_, (b.changeBandComp φ x y y').hom.app T (_, _))
+  rw [← b.changeBandHomMk_zero, ← b.changeBandHomMk_zero, b.changeBandComp_mk, b.changeBandComp_mk,
+    add_zero, zero_add]
+  -- Both representatives are `F(T) u ≫ p ≫ F(T) w`, by definition of `presheafHom`.
+  rfl
 
 /-- The objects of the changed-band fibre over `U`. Morphisms are the sections over the
 terminal slice object of the extended isomorphism torsors. -/
@@ -693,10 +749,7 @@ structure ChangeBandFiber (b : F.AbelianBanding J A) (φ : A ⟶ B) (U : C) wher
 slice object. Its morphism types compute to these sections. -/
 instance changeBandFiberGroupoid : Groupoid.{v'} (b.ChangeBandFiber φ U) where
   Hom x y :=
-    let P := b.sheafHomTorsor x.obj y.obj (IsGerbe.exists_covering_iso (J := J) x.obj y.obj)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    (P.map ψ).sheaf.obj.obj (op (Over.mk (𝟙 U)))
+    ((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj.obj (op (Over.mk (𝟙 U)))
   id x := (b.changeBandId φ x.obj).hom.app _ PUnit.unit
   comp {x y z} s t := (b.changeBandComp φ x.obj y.obj z.obj).hom.app _ (s, t)
   inv {x y} s := (b.changeBandInv φ x.obj y.obj).hom.app _ s
@@ -711,11 +764,8 @@ namespace ChangeBandFiber
 /-- Arrows of the changed-band fibre as terminal sections of the extended Hom torsor.
 The groupoid defines its Hom types to be these sections, so this is the identity equivalence. -/
 def homEquiv (x y : b.ChangeBandFiber φ U) :
-    let P := b.sheafHomTorsor x.obj y.obj
-      (IsGerbe.exists_covering_iso (J := J) x.obj y.obj)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    (x ⟶ y) ≃ (P.map ψ).sheaf.obj.obj (op (Over.mk (𝟙 U))) :=
+    (x ⟶ y) ≃
+      ((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj.obj (op (Over.mk (𝟙 U))) :=
   Equiv.refl _
 
 /-- The fibre identity corresponds to the extended identity section. -/
@@ -740,13 +790,12 @@ lemma homEquiv_inv {x y : b.ChangeBandFiber φ U} (s : x ⟶ y) :
 end ChangeBandFiber
 
 /-- The comparison from original arrows to arrows with the extended band. -/
-def toChangeBandFiber : F.obj (.mk (op U)) ⥤ b.ChangeBandFiber φ U where
+-- Exposed so that the fibre object over `x` is `⟨x⟩` by definition, as needed to compare the
+-- pullbacks of its arrows with the images of pulled-back arrows.
+@[expose] def toChangeBandFiber : F.obj (.mk (op U)) ⥤ b.ChangeBandFiber φ U where
   obj x := ⟨x⟩
   map {x y} p :=
-    let P := b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
-    (P.toMap ψ).hom.app _ (F.presheafHomObjHomEquiv p)
+    (b.toChangeBandHom φ x y).hom.app _ (F.presheafHomObjHomEquiv p)
   map_id x := by
     exact (congrArg _ (F.presheafHomObjHomEquiv_id x)).trans
       (b.changeBandId_app φ x _).symm
@@ -757,12 +806,9 @@ def toChangeBandFiber : F.obj (.mk (op U)) ⥤ b.ChangeBandFiber φ U where
 /-- The positive action of `B(U)` on the arrows of the changed-band fibre. -/
 instance changeBandFiberMulAction (x y : b.ChangeBandFiber φ U) :
     MulAction (Multiplicative (B.obj.obj (op U))) (x ⟶ y) :=
-  let P := b.sheafHomTorsor x.obj y.obj (IsGerbe.exists_covering_iso (J := J) x.obj y.obj)
-  let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-    ((J.overPullback AddCommGrpCat U).map φ)
   let T := op (Over.mk (𝟙 U))
   let e := abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj B) T
-  letI : MulAction _ (x ⟶ y) := (P.map ψ).mulAction T
+  letI : MulAction _ (x ⟶ y) := ((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).mulAction T
   MulAction.compHom _ e.toMonoidHom
 
 /-- The arrow equivalence intertwines the positive coefficient action and the torsor action. -/
@@ -786,23 +832,88 @@ lemma changeBandFiber_smul_comp_smul {x y z : b.ChangeBandFiber φ U}
     (map_mul (abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj B)
       (op (Over.mk (𝟙 U)))) a c).symm
 
-/-- Composition of representatives at the terminal slice object multiplies their coefficients. -/
+/-- Translating the first factor of a composite translates the composite. -/
+@[simp, reassoc]
+lemma changeBandFiber_smul_comp {x y z : b.ChangeBandFiber φ U}
+    (a : Multiplicative (B.obj.obj (op U))) (s : x ⟶ y) (t : y ⟶ z) :
+    (a • s) ≫ t = a • (s ≫ t) := by
+  simpa using b.changeBandFiber_smul_comp_smul φ s t a 1
+
+/-- Translating the second factor of a composite translates the composite. -/
+@[simp, reassoc]
+lemma changeBandFiber_comp_smul {x y z : b.ChangeBandFiber φ U}
+    (a : Multiplicative (B.obj.obj (op U))) (s : x ⟶ y) (t : y ⟶ z) :
+    s ≫ (a • t) = a • (s ≫ t) := by
+  simpa using b.changeBandFiber_smul_comp_smul φ s t 1 a
+
+/-- Distinct coefficients translate an arrow of the changed-band fibre to distinct arrows. -/
+lemma changeBandFiber_smul_left_injective {x y : b.ChangeBandFiber φ U} (s : x ⟶ y) :
+    Function.Injective fun a : Multiplicative (B.obj.obj (op U)) ↦ a • s := fun a c h ↦ by
+  have h' := congrArg (ChangeBandFiber.homEquiv b φ x y) h
+  simp only [ChangeBandFiber.homEquiv_smul] at h'
+  exact (abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj B) _).injective
+    (((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).smul_left_injective _ h')
+
+/-- Any two parallel arrows of the changed-band fibre differ by a coefficient. -/
+instance isPretransitive_changeBandFiber (x y : b.ChangeBandFiber φ U) :
+    MulAction.IsPretransitive (Multiplicative (B.obj.obj (op U))) (x ⟶ y) where
+  exists_smul_eq s t := by
+    obtain ⟨g, hg⟩ := MulAction.exists_smul_eq
+      (((abelianSheafToGrpSheaf (J.over U)).obj
+        ((J.overPullback AddCommGrpCat U).obj B)).obj.obj (op (Over.mk (𝟙 U))))
+      (ChangeBandFiber.homEquiv b φ x y s) (ChangeBandFiber.homEquiv b φ x y t)
+    obtain ⟨a, rfl⟩ : ∃ a : Multiplicative (B.obj.obj (op U)), abelianSheafToGrpSheafObjEquiv
+        ((J.overPullback AddCommGrpCat U).obj B) (op (Over.mk (𝟙 U))) a = g :=
+      (abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj B) _).surjective g
+    exact ⟨a, (ChangeBandFiber.homEquiv b φ x y).injective
+      ((ChangeBandFiber.homEquiv_smul b φ a s).trans hg)⟩
+
+/-- The automorphisms of an object of the changed-band fibre over `U` are the coefficients `B(U)`,
+acting by translation of the identity. -/
+def changeBandFiberAutEquiv (x : b.ChangeBandFiber φ U) :
+    Multiplicative (B.obj.obj (op U)) ≃* Aut x :=
+  MulEquiv.ofBijective
+    ({ toFun := fun a ↦ .of
+        { hom := a • 𝟙 x
+          inv := a⁻¹ • 𝟙 x
+          hom_inv_id := by simp
+          inv_hom_id := by simp }
+       map_one' := by
+         ext
+         simp
+       map_mul' := fun a c ↦ by
+         ext
+         simp [mul_smul] } : Multiplicative (B.obj.obj (op U)) →* Aut x)
+    ⟨fun _ _ h ↦ b.changeBandFiber_smul_left_injective φ (𝟙 x) congr($(h).asIso.hom), fun e ↦ by
+      obtain ⟨a, ha⟩ := MulAction.exists_smul_eq (Multiplicative (B.obj.obj (op U))) (𝟙 x)
+        e.asIso.hom
+      exact ⟨a, Aut.ext (Iso.ext ha)⟩⟩
+
+/-- The automorphism of a coefficient is the translate of the identity. -/
 @[simp]
+lemma changeBandFiberAutEquiv_apply_asIso_hom (x : b.ChangeBandFiber φ U)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    (b.changeBandFiberAutEquiv φ x a).asIso.hom = a • 𝟙 x := (rfl)
+
+/-- Conjugation by an isomorphism preserves the automorphism of a coefficient. -/
+lemma autMulEquivOfIso_changeBandFiberAutEquiv {x y : b.ChangeBandFiber φ U} (e : x ≅ y)
+    (a : Multiplicative (B.obj.obj (op U))) :
+    Aut.autMulEquivOfIso e (b.changeBandFiberAutEquiv φ x a) = b.changeBandFiberAutEquiv φ y a := by
+  ext
+  simp
+
+/-- Composition of representatives at the terminal slice object multiplies their coefficients. -/
 lemma changeBandFiber_smul_toMap_comp_smul_toMap {x y z : b.ChangeBandFiber φ U}
     (p : (F.presheafHom x.obj y.obj).obj (op (Over.mk (𝟙 U))))
     (q : (F.presheafHom y.obj z.obj).obj (op (Over.mk (𝟙 U))))
     (a c : Multiplicative (B.obj.obj (op U))) :
-    let P := fun x y : b.ChangeBandFiber φ U ↦
-      b.sheafHomTorsor x.obj y.obj (IsGerbe.exists_covering_iso (J := J) x.obj y.obj)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
     let T := op (Over.mk (𝟙 U))
-    let s := (ChangeBandFiber.homEquiv b φ x y).symm ((P x y |>.toMap ψ).hom.app T p)
-    let t := (ChangeBandFiber.homEquiv b φ y z).symm ((P y z |>.toMap ψ).hom.app T q)
+    let s := (ChangeBandFiber.homEquiv b φ x y).symm ((b.toChangeBandHom φ x.obj y.obj).hom.app T p)
+    let t := (ChangeBandFiber.homEquiv b φ y z).symm ((b.toChangeBandHom φ y.obj z.obj).hom.app T q)
     let r := (ChangeBandFiber.homEquiv b φ x z).symm
-      ((P x z |>.toMap ψ).hom.app T (p ≫ q))
+      ((b.toChangeBandHom φ x.obj z.obj).hom.app T (p ≫ q))
     (a • s) ≫ (c • t) = (a * c) • r := by
-  intro P ψ T s t r
+  intro T s t r
   rw [b.changeBandFiber_smul_comp_smul]
   congr 1
   apply (ChangeBandFiber.homEquiv b φ x z).injective
@@ -826,17 +937,54 @@ lemma ChangeBandFiber.inv_smul {x y : b.ChangeBandFiber φ U}
 lemma toChangeBandFiber_obj (x : F.obj (.mk (op U))) :
     (b.toChangeBandFiber φ).obj x = ⟨x⟩ := (rfl)
 
-/-- After identifying its endpoints by `toChangeBandFiber_obj`, the comparison on arrows is
-the torsor extension map at the terminal slice object. -/
+/-- The comparison on arrows is the torsor extension map at the terminal slice object. -/
 @[simp]
 lemma ChangeBandFiber.homEquiv_toChangeBandFiber_map {x y : F.obj (.mk (op U))} (p : x ⟶ y) :
-    let P := b.sheafHomTorsor x y (IsGerbe.exists_covering_iso (J := J) x y)
-    let ψ := (abelianSheafToGrpSheaf (J.over U)).map
-      ((J.overPullback AddCommGrpCat U).map φ)
     homEquiv b φ ((b.toChangeBandFiber φ).obj x) ((b.toChangeBandFiber φ).obj y)
-      ((b.toChangeBandFiber φ).map p) = (by
-        rw [toChangeBandFiber_obj, toChangeBandFiber_obj]
-        exact (P.toMap ψ).hom.app (op (Over.mk (𝟙 U))) (F.presheafHomObjHomEquiv p)) := (rfl)
+      ((b.toChangeBandFiber φ).map p) =
+        (b.toChangeBandHom φ x y).hom.app (op (Over.mk (𝟙 U))) (F.presheafHomObjHomEquiv p) :=
+  (rfl)
+
+/-- The comparison functors to the changed-band fibres are essentially surjective: the two fibres
+have the same objects. -/
+instance essSurj_toChangeBandFiber : (b.toChangeBandFiber φ (U := U)).EssSurj where
+  mem_essImage x := ⟨x.obj, ⟨Iso.refl _⟩⟩
+
+/-- Along an isomorphism of coefficient sheaves the comparison with the changed-band fibre is
+fully faithful. -/
+def fullyFaithfulToChangeBandFiber [IsIso φ] :
+    (b.toChangeBandFiber φ (U := U)).FullyFaithful :=
+  let e (x y : F.obj (.mk (op U))) :
+      (x ⟶ y) ≃ ((b.toChangeBandFiber φ).obj x ⟶ (b.toChangeBandFiber φ).obj y) :=
+    F.presheafHomObjHomEquiv.trans ((((sheafToPresheaf (J.over U) (Type v')).mapIso
+      (asIso (b.toChangeBandHom φ x y))).app (op (Over.mk (𝟙 U)))).toEquiv.trans
+        (ChangeBandFiber.homEquiv b φ _ _).symm)
+  -- `e x y` is the action of the functor on arrows, by `homEquiv_toChangeBandFiber_map`.
+  have he {x y : F.obj (.mk (op U))} (p : x ⟶ y) : e x y p = (b.toChangeBandFiber φ).map p :=
+    (Equiv.symm_apply_eq _).2 (ChangeBandFiber.homEquiv_toChangeBandFiber_map b φ p).symm
+  { preimage := fun {x y} ↦ (e x y).symm
+    map_preimage := fun {x y} s ↦ (he _).symm.trans ((e x y).apply_symm_apply s)
+    preimage_map := fun {x y} p ↦ (congrArg (e x y).symm (he p).symm).trans
+      ((e x y).symm_apply_apply p) }
+
+/-- An arrow between images of original objects, conjugated by images of original arrows,
+corresponds to the transported section. -/
+lemma ChangeBandFiber.homEquiv_toChangeBandFiber_map_comp_comp
+    {x x' y y' : F.obj (.mk (op U))} (u : x' ⟶ x)
+    (s : (b.toChangeBandFiber φ).obj x ⟶ (b.toChangeBandFiber φ).obj y) (w : y ⟶ y') :
+    homEquiv b φ _ _ ((b.toChangeBandFiber φ).map u ≫ s ≫ (b.toChangeBandFiber φ).map w) =
+      (b.changeBandHomMap φ u w).hom.app (op (Over.mk (𝟙 U))) (homEquiv b φ _ _ s) := by
+  rw [homEquiv_comp, homEquiv_comp, b.changeBandHomMap_hom_app]
+  have h {z z' : F.obj (.mk (op U))} (m : z ⟶ z') :
+      homEquiv b φ _ _ ((b.toChangeBandFiber φ).map m) =
+        (b.toChangeBandHom φ z z').hom.app (op (Over.mk (𝟙 U)))
+          ((F.map (𝟙 U).op.toLoc).toFunctor.map m) :=
+    (homEquiv_toChangeBandFiber_map b φ m).trans
+      (congrArg ((b.toChangeBandHom φ z z').hom.app _) (presheafHomObjHomEquiv_eq_map F m))
+  rw [h u, h w]
+  -- The two sides write the structure map of the terminal slice object as `𝟙 U` and as
+  -- `(Over.mk (𝟙 U)).hom`.
+  rfl
 
 /-- The comparison intertwines the original band action with translation by its image under
 the homomorphism of coefficient sheaves. -/
@@ -850,8 +998,6 @@ lemma toChangeBandFiber_map_homAct {x y : F.obj (.mk (op U))} (p : x ⟶ y)
   apply (ChangeBandFiber.homEquiv b φ _ _).injective
   rw [ChangeBandFiber.homEquiv_smul]
   dsimp only [ChangeBandFiber.homEquiv, Equiv.refl]
-  let T := op (Over.mk (𝟙 U))
-  let a' : Multiplicative (((J.overPullback AddCommGrpCat U).obj A).obj.obj T) := a
   have h : F.presheafHomObjHomEquiv (b.homAct p a) =
       b.homAct (F.presheafHomObjHomEquiv p) a := by
     rw [presheafHomObjHomEquiv_eq_map, presheafHomObjHomEquiv_eq_map]
@@ -860,14 +1006,7 @@ lemma toChangeBandFiber_map_homAct {x y : F.obj (.mk (op U))} (p : x ⟶ y)
     simp only [op_id, Functor.map_id, AddCommGrpCat.id_apply, ofAdd_toAdd]
     rfl
   rw [h]
-  have hs := Sheaf.Torsor.toMap_smul (bandMap φ) (b.sourceTorsor x y)
-    (abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj A) T a')
-    (F.presheafHomObjHomEquiv p)
-  rw [b.sheafHomTorsor_smul (IsGerbe.exists_covering_iso (J := J) x y)
-    (abelianSheafToGrpSheafObjEquiv ((J.overPullback AddCommGrpCat U).obj A) T a')
-    (F.presheafHomObjHomEquiv p), MulEquiv.symm_apply_apply,
-    abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv] at hs
-  -- At the terminal slice object the restricted sheaf morphism has component `φ(U)`.
-  convert hs using 1 <;> rfl
+  exact (b.toChangeBandHom_homAct φ (F.presheafHomObjHomEquiv p) a.toAdd).trans
+    (b.changeBandHomMk_def φ (F.presheafHomObjHomEquiv p) _)
 
 end CategoryTheory.Pseudofunctor.AbelianBanding

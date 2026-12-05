@@ -59,7 +59,8 @@ theorem exists_finset_forall_one_lt_re_apply {S : Set (WeakDual 𝕜 E)} (hS : I
   -- A functional with real part at most one on `closedBall 0 ρ⁻¹` has norm at most `ρ`.
   obtain ⟨u, hu⟩ := hS.elim_finite_subfamily_closed
     (fun x : closedBall (0 : E) ρ⁻¹ ↦ {f : WeakDual 𝕜 E | re (f x) ≤ 1})
-    (fun x ↦ isClosed_le (continuous_re.comp (eval_continuous _)) continuous_const) <| by
+    (fun x ↦ isClosed_le (continuous_re.comp (WeakDual.continuous_eval continuous_id _))
+      continuous_const) <| by
       refine Set.disjoint_left.2 fun f hf hf' ↦ (hSρ f hf).not_ge ?_
       have := (StrongDual.re_apply_add_mul_norm_le_iff (f := toStrongDual f) (x := 0)
         (inv_nonneg.2 hρ.le)).2 fun y hy ↦ mem_iInter.1 hf' ⟨y, hy⟩
@@ -99,7 +100,8 @@ private theorem exists_seq_finset_forall_one_lt_re_apply {C : Set (WeakDual 𝕜
     have hS : IsCompact S :=
       (isCompact_closedBall (0 : StrongDual 𝕜 E) (r * (n + 1 + 1))).of_isClosed_subset
         ((hCR _).inter (isClosed_biInter fun x _ ↦
-          isClosed_le (continuous_re.comp (eval_continuous x)) continuous_const))
+          isClosed_le (continuous_re.comp (WeakDual.continuous_eval continuous_id x))
+            continuous_const))
         (inter_subset_left.trans inter_subset_right)
     obtain ⟨F, hF, hSF⟩ :=
       hS.exists_finset_forall_one_lt_re_apply (ρ := r * (n + 1)) (by positivity)
@@ -266,7 +268,7 @@ theorem isClosed_iff_forall_isClosed_inter_closedBall [CompleteSpace E] {C : Set
   obtain ⟨x, hx⟩ := hC'.exists_forall_one_le_re_apply hC'R hε hεC'
   -- The weak-star open set `{f | re (f x) < re (f₀ x) + 1}` contains `f₀` and misses `C`.
   obtain ⟨f, hfU, hfC⟩ := mem_closure_iff.1 hf₀ {f | re (f x) < re (f₀ x) + 1}
-    (isOpen_lt (continuous_re.comp (eval_continuous x)) continuous_const)
+    (isOpen_lt (continuous_re.comp (WeakDual.continuous_eval continuous_id x)) continuous_const)
     (mem_ofPred.2 (lt_add_one _))
   rw [mem_ofPred_eq] at hfU
   have : 1 ≤ re (f x) - re (f₀ x) := by

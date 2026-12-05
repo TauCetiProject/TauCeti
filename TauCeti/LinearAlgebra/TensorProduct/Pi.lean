@@ -186,7 +186,7 @@ private theorem piRightHom_bijective_of_finite_free (κ : Type*) [Finite κ] :
     TensorProduct.ext' fun x m ↦ by
       ext i k
       simp [e₁, e₂, e₃, Equiv.piComm, Function.swap]
-  rw [← e₂.bijective.of_comp_iff', ← LinearEquiv.coe_coe, ← LinearMap.coe_comp, h]
+  rw [← e₂.bijective.of_comp_iff', ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, h]
   exact LinearEquiv.bijective _
 
 variable {N : Type*} [AddCommGroup N] [Module R N]

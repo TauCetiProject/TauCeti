@@ -23,6 +23,8 @@ embedding `U(1) × U(m) → U(m + 1)`.
 
 ## Main definitions
 
+* `Matrix.fromBlocksFinSucc`: assembles a matrix from its top-left entry, the rest of the
+  first row and column, and its trailing block.
 * `Matrix.cornerBlockSucc`: the block-diagonal matrix `diag(c, B)` of size `m + 1`, with the scalar
   `c` in the corner indexed by `0`.
 
@@ -43,6 +45,42 @@ open scoped Matrix
 
 namespace Matrix
 
+variable {α : Type*} {m n : ℕ} in
+/-- Assemble a matrix from its top-left entry, the rest of its first row and column, and its
+trailing block. -/
+def fromBlocksFinSucc (a : α) (row : Fin n → α) (col : Fin m → α) (A : Matrix (Fin m) (Fin n) α) :
+    Matrix (Fin (m + 1)) (Fin (n + 1)) α :=
+  of (Fin.cons (Fin.cons a row) fun i ↦ Fin.cons (col i) (A i))
+
+section FromBlocksFinSucc
+
+variable {α : Type*} {m n : ℕ}
+  (a : α) (row : Fin n → α) (col : Fin m → α) (A : Matrix (Fin m) (Fin n) α)
+
+/-- The first row is prepended to the rows obtained by prepending the column entries to `A`. -/
+theorem fromBlocksFinSucc_def :
+    fromBlocksFinSucc a row col A = of (Fin.cons (Fin.cons a row) fun i ↦ Fin.cons (col i) (A i)) :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_zero_zero : fromBlocksFinSucc a row col A 0 0 = a :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_zero_succ (j : Fin n) : fromBlocksFinSucc a row col A 0 j.succ = row j :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_succ_zero (i : Fin m) : fromBlocksFinSucc a row col A i.succ 0 = col i :=
+  (rfl)
+
+@[simp]
+theorem fromBlocksFinSucc_succ_succ (i : Fin m) (j : Fin n) :
+    fromBlocksFinSucc a row col A i.succ j.succ = A i j :=
+  (rfl)
+
+end FromBlocksFinSucc
+
 variable {α : Type*} {m : ℕ}
 
 section Zero
@@ -53,7 +91,7 @@ variable [Zero α]
 and `B` on the indices `Fin.succ`. -/
 def cornerBlockSucc (c : α) (B : Matrix (Fin m) (Fin m) α) :
     Matrix (Fin (m + 1)) (Fin (m + 1)) α :=
-  of (Fin.cons (Fin.cons c 0) fun i ↦ Fin.cons 0 (B i))
+  fromBlocksFinSucc c 0 0 B
 
 /-- Defining formula for `Matrix.cornerBlockSucc` in terms of `Fin.cons`. -/
 theorem cornerBlockSucc_def (c : α) (B : Matrix (Fin m) (Fin m) α) :

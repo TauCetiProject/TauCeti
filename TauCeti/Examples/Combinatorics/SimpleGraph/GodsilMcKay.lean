@@ -33,7 +33,6 @@ instance : DecidableRel tree222.Adj := fun i j ↦ by unfold tree222; infer_inst
 /-- The Godsil–McKay partition of `T(2, 2, 2)` with the cell `{0, 1, 2, 3}`. -/
 def tree222Partition : tree222.GodsilMcKayPartition Unit where
   cell x := if x.val < 4 then some () else none
-  nonempty _ := ⟨0, rfl⟩
   equitable := by decide
   outside := by decide
 
