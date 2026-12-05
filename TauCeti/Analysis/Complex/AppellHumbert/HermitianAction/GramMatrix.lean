@@ -30,8 +30,8 @@ and let `b : Basis ι ℂ V` be a `ℂ`-basis of `V`. For each `a : R`, the Gram
 * `TauCeti.IsHermitianAction.conj_det_star_eq_det`: `conj (det (F (star c))) = det (F c)`.
 * `TauCeti.IsHermitianAction.conj_det_gramMatrix_of_star_eq_neg`: for skew-adjoint `a`,
   `conj (det (gramMatrix F B b a)) = (-1) ^ card ι * det (gramMatrix F B b a)`.
-* `TauCeti.IsHermitianAction.conj_det_gramMatrix_sub_star_pow_four`: the fourth power of
-  `det (gramMatrix F B b (c - star c))` is real.
+* `TauCeti.IsHermitianAction.conj_det_gramMatrix_pow_of_star_eq_neg`: for skew-adjoint `a` and
+  even `n`, `det (gramMatrix F B b a) ^ n` is fixed by complex conjugation.
 * `TauCeti.IsHermitianAction.det_neg_gramMatrix_mul`: determinant factorization of
   `-gramMatrix F B b (a * c)` in terms of `conj (det (F (star c)))`.
 * `TauCeti.IsHermitianAction.posDef_gramMatrix_star_mul`: `gramMatrix F B b (star a * a)` is
@@ -189,14 +189,13 @@ theorem conj_det_gramMatrix_of_star_eq_neg {ι : Type*} [Fintype ι] [DecidableE
   rw [← RCLike.star_def, ← Matrix.det_conjTranspose, h.gramMatrix_conjTranspose, ha,
     gramMatrix_neg, Matrix.det_neg]
 
-/-- Since `gramMatrix F B b (c - star c)` is skew-Hermitian, the fourth power of its determinant
-is fixed by complex conjugation. -/
-theorem conj_det_gramMatrix_sub_star_pow_four {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℂ V) (c : R) :
-    conj (gramMatrix F B b (c - star c)).det ^ 4 = (gramMatrix F B b (c - star c)).det ^ 4 := by
-  rw [h.conj_det_gramMatrix_of_star_eq_neg b (by simp), mul_pow, ← pow_mul,
-    mul_comm (Fintype.card ι), pow_mul]
-  norm_num
+/-- For skew-adjoint `a` (`star a = -a`) and even `n`, the `n`-th power of
+`det (gramMatrix F B b a)` is fixed by complex conjugation. -/
+theorem conj_det_gramMatrix_pow_of_star_eq_neg {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι ℂ V) {a : R} (ha : star a = -a) {n : ℕ} (hn : Even n) :
+    conj (gramMatrix F B b a).det ^ n = (gramMatrix F B b a).det ^ n := by
+  rw [h.conj_det_gramMatrix_of_star_eq_neg b ha, mul_pow, ← pow_mul, mul_comm (Fintype.card ι),
+    pow_mul, hn.neg_one_pow, one_pow, one_mul]
 
 /-- Determinant factorization of `-gramMatrix F B b (a * c)` in terms of `F (star c)`. -/
 theorem det_neg_gramMatrix_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
