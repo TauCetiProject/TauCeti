@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
-import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
@@ -73,79 +72,6 @@ open MeasureTheory ProbabilityTheory Filter Complex Real
 open scoped NNReal Topology
 
 namespace TauCeti.Probability
-
-/-! ### The analytic estimate -/
-
-section Analytic
-
-variable {χ g : ℝ → ℂ} {δ c η : ℝ}
-
-/-- The pointwise comparison between the windows `|u| ≤ π √n` and `|u| ≤ δ √n`. -/
-private theorem norm_indicator_Ioc_pow_sub_le (hδπ : δ < π)
-    (hη₀ : 0 ≤ η) (hfar : ∀ v, δ ≤ |v| → |v| ≤ π → ‖χ v‖ ≤ η) {n : ℕ} (hn : n ≠ 0) (u : ℝ) :
-    ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ ≤
-      ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ +
-        (Set.Ioc (-(π * √n)) (π * √n)).indicator (fun _ ↦ η ^ n) u := by
-  have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  by_cases hT : u ∈ Set.Ioc (-(π * √n)) (π * √n)
-  · by_cases hS : u ∈ Set.Icc (-(δ * √n)) (δ * √n)
-    · rw [Set.indicator_of_mem hT, Set.indicator_of_mem hS, Set.indicator_of_mem hT]
-      linarith [pow_nonneg hη₀ n]
-    · rw [Set.indicator_of_mem hT, Set.indicator_of_notMem hS, Set.indicator_of_mem hT, zero_sub,
-        norm_neg]
-      have hv : δ ≤ |u / √n| ∧ |u / √n| ≤ π := by
-        rw [abs_div, abs_of_pos hsn, le_div_iff₀ hsn, div_le_iff₀ hsn]
-        refine ⟨?_, abs_le.2 ⟨hT.1.le, hT.2⟩⟩
-        by_contra h
-        exact hS (abs_le.1 (not_le.1 h).le)
-      calc ‖χ (u / √n) ^ n - g u‖ ≤ ‖χ (u / √n) ^ n‖ + ‖g u‖ := norm_sub_le _ _
-        _ ≤ η ^ n + ‖g u‖ := by
-          rw [norm_pow]
-          gcongr
-          exact hfar _ hv.1 hv.2
-        _ = ‖g u‖ + η ^ n := add_comm _ _
-  · have hS : u ∉ Set.Icc (-(δ * √n)) (δ * √n) := fun hS ↦
-      hT ⟨by nlinarith [hS.1], by nlinarith [hS.2]⟩
-    rw [Set.indicator_of_notMem hT, Set.indicator_of_notMem hS, Set.indicator_of_notMem hT,
-      add_zero]
-
-/-- **The analytic core.** Let `χ` be continuous with `χ(u / √n)ⁿ → g(u)` pointwise, for an
-integrable `g`, with `‖χ(v)‖ ≤ exp (-c v²)` for `|v| ≤ δ`, and `‖χ(v)‖ ≤ η < 1` for
-`δ ≤ |v| ≤ π`. Then `∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - g(u)‖ du → 0`. -/
-private theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Continuous χ)
-    (hg : Integrable g) (hlim : ∀ u, Tendsto (fun n : ℕ ↦ χ (u / √n) ^ n) atTop (𝓝 (g u)))
-    (hδ : 0 < δ) (hδπ : δ < π) (hc : 0 < c)
-    (hsmall : ∀ v, |v| ≤ δ → ‖χ v‖ ≤ Real.exp (-c * v ^ 2)) (hη₀ : 0 ≤ η) (hη : η < 1)
-    (hfar : ∀ v, δ ≤ |v| → |v| ≤ π → ‖χ v‖ ≤ η) :
-    Tendsto (fun n : ℕ ↦ ∫ u, ‖(Set.Ioc (-(π * √n)) (π * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) atTop (𝓝 0) := by
-  -- The constant `ηⁿ` on the window `|u| ≤ π √n`, of length `2π √n`, has integral `→ 0`.
-  have hsqrt : Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) atTop (𝓝 0) := by
-    refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
-      (tendsto_self_mul_const_pow_of_lt_one hη₀ hη)
-    gcongr
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
-  have hlim₀ : Tendsto (fun n : ℕ ↦ (∫ u, ‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator
-      (fun u ↦ χ (u / √n) ^ n) u - g u‖) + 2 * π * (√n * η ^ n)) atTop (𝓝 0) := by
-    simpa using (tendsto_integral_norm_indicator_Icc_pow_sub hχ.measurable hg hlim hδ hc
-      hsmall).add (hsqrt.const_mul (2 * π))
-  refine squeeze_zero' (.of_forall fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _)
-    ((eventually_ne_atTop 0).mono fun n hn ↦ ?_) hlim₀
-  have hA := integrable_norm_indicator_Icc_pow_sub hχ.measurable hg hc hsmall n
-  have hB : Integrable ((Set.Ioc (-(π * √n)) (π * √n)).indicator fun _ ↦ η ^ n) :=
-    (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioc
-  calc _ ≤ ∫ u, (‖(Set.Icc (-(δ * √n)) (δ * √n)).indicator (fun u ↦ χ (u / √n) ^ n) u - g u‖ +
-        (Set.Ioc (-(π * √n)) (π * √n)).indicator (fun _ ↦ η ^ n) u) :=
-        integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hA.add hB)
-          (.of_forall (norm_indicator_Ioc_pow_sub_le hδπ hη₀ hfar hn))
-    _ = _ := by
-        rw [integral_add hA hB, integral_indicator_const _ measurableSet_Ioc,
-          Real.volume_real_Ioc_of_le (neg_le_self (by positivity)), smul_eq_mul]
-        ring
-
-end Analytic
 
 /-! ### Local probabilities and the normal density -/
 
