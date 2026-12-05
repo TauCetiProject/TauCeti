@@ -41,9 +41,14 @@ the identity for the generic matrices, whose entries are independent variables o
 * `Matrix.charpoly_kronecker_of_splits`, `Matrix.map_charpoly_kronecker`: if the characteristic
   polynomials of `A` and `B` split, possibly after mapping to a field, that of `A ⊗ₖ B` is the
   product of the `X - α * β` over pairs of roots.
+* `Matrix.map_charpoly_kronecker_companion`: the characteristic polynomial of the Kronecker
+  product of the companion matrices of two monic polynomials commutes with ring homomorphisms.
 * `Matrix.charpoly_kronecker_eq_companion`: over any commutative ring, the characteristic
   polynomial of `A ⊗ₖ B` is that of the Kronecker product of the companion matrices of the
   characteristic polynomials of `A` and `B`.
+* `Matrix.charpoly_kronecker_eq_map_companion`: if those characteristic polynomials are images of
+  monic polynomials `P` and `Q` under a ring homomorphism, that of `A ⊗ₖ B` is the image of that
+  of the Kronecker product of the companion matrices of `P` and `Q`.
 
 ## References
 
@@ -114,6 +119,15 @@ theorem map_charpoly_kronecker {K : Type*} [Field K] (φ : R →+* K) {A : Matri
   rw [← charpoly_map, map_kronecker, ← charpoly_map, ← charpoly_map]
   exact charpoly_kronecker_of_splits hA hB
 
+/-- Mapping along a ring homomorphism `φ` commutes with taking the characteristic polynomial of the
+Kronecker product of the companion matrices of monic polynomials `P` and `Q`. -/
+theorem map_charpoly_kronecker_companion {S : Type*} [CommRing S] [Nontrivial R] (φ : S →+* R)
+    {P Q : S[X]} (hP : P.Monic) (hQ : Q.Monic) :
+    (P.companion ⊗ₖ Q.companion).charpoly.map φ =
+      ((P.map φ).companion ⊗ₖ (Q.map φ).companion).charpoly := by
+  rw [← charpoly_map, map_kronecker, map_companion hP, map_companion hQ, kroneckerMap_reindex,
+    charpoly_reindex]
+
 /-- `Matrix.charpoly_kronecker_eq_companion` over a domain, by mapping to an algebraic closure of
 its fraction field. -/
 private theorem charpoly_kronecker_eq_companion_of_isDomain [IsDomain R] (A : Matrix m m R)
@@ -142,10 +156,18 @@ theorem charpoly_kronecker_eq_companion (A : Matrix m m R) (B : Matrix n n R) :
     (Sum.elim (fun x : m × m ↦ A x.1 x.2) fun x : n × n ↦ B x.1 x.2)
   have hA : Ag.map φ = A := by ext; simp [Ag, φ]
   have hB : Bg.map φ = B := by ext; simp [Bg, φ]
-  have h := congrArg (Polynomial.map φ) (charpoly_kronecker_eq_companion_of_isDomain Ag Bg)
-  rw [← charpoly_map, map_kronecker, hA, hB, ← charpoly_map, map_kronecker,
-    map_companion Ag.charpoly_monic, map_companion Bg.charpoly_monic, kroneckerMap_reindex,
-    charpoly_reindex, ← charpoly_map, ← charpoly_map, hA, hB] at h
-  exact h
+  rw [← hA, ← hB, charpoly_map, charpoly_map,
+    ← map_charpoly_kronecker_companion φ Ag.charpoly_monic Bg.charpoly_monic,
+    ← charpoly_kronecker_eq_companion_of_isDomain, ← charpoly_map, map_kronecker]
+
+/-- If the characteristic polynomials of `A` and `B` are the images under `φ : S →+* R` of monic
+polynomials `P` and `Q`, then that of `A ⊗ₖ B` is the image of that of the Kronecker product of the
+companion matrices of `P` and `Q`. -/
+theorem charpoly_kronecker_eq_map_companion {S : Type*} [CommRing S] (φ : S →+* R)
+    {A : Matrix m m R} {B : Matrix n n R} {P Q : S[X]} (hP : P.Monic) (hQ : Q.Monic)
+    (hA : A.charpoly = P.map φ) (hB : B.charpoly = Q.map φ) :
+    (A ⊗ₖ B).charpoly = (P.companion ⊗ₖ Q.companion).charpoly.map φ := by
+  nontriviality R
+  rw [charpoly_kronecker_eq_companion, hA, hB, map_charpoly_kronecker_companion φ hP hQ]
 
 end Matrix

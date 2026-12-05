@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
 
 /-!
@@ -124,10 +123,8 @@ theorem charpoly_tensorProduct_mem_lifts {S : Type*} [CommRing S] [Algebra S R]
   rw [← charpoly_toMatrix g e] at hQ
   -- The Kronecker product of the companion matrices of `P` and `Q` has the right charpoly.
   refine ⟨(P.companion ⊗ₖ Q.companion).charpoly, ?_⟩
-  rw [coe_mapRingHom, ← Matrix.charpoly_map, Matrix.map_kronecker,
-    Matrix.charpoly_kronecker_eq_companion, Matrix.charpoly_map, Matrix.charpoly_map,
-    charpoly_companion hPm, charpoly_companion hQm, hP, hQ,
-    ← Matrix.charpoly_kronecker_eq_companion, ← TensorProduct.toMatrix_map, charpoly_toMatrix]
+  rw [coe_mapRingHom, ← charpoly_toMatrix _ (b.tensorProduct e), TensorProduct.toMatrix_map,
+    Matrix.charpoly_kronecker_eq_map_companion _ hPm hQm hP.symm hQ.symm]
 
 end CommRing
 
