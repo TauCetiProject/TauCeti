@@ -99,6 +99,10 @@ theorem stratum_empty : C.stratum ∅ = ⊥ := by
 theorem stratum_singleton (i : C.ι) : C.stratum {i} = C.comp i := by
   simp [stratum]
 
+@[simp]
+theorem stratum_pair [DecidableEq C.ι] (i j : C.ι) : C.stratum {i, j} = C.comp i ⊔ C.comp j := by
+  rw [stratum_def, Finset.iSup_insert, Finset.iSup_singleton]
+
 theorem stratum_mono : Monotone C.stratum :=
   fun _ _ hJ ↦ biSup_mono fun _ hj ↦ hJ hj
 
@@ -273,8 +277,7 @@ theorem support_eq_bot_of_comp_eq (hC : C.IsTransverse) {i j : C.ι} (hij : i �
   classical
   refine eq_bot_iff.mpr fun x hx ↦ (?_ : False).elim
   have hpair : C.stratum {i, j} = C.stratum {i} := by
-    rw [stratum, stratum, Finset.iSup_insert, Finset.iSup_singleton, Finset.iSup_singleton, h,
-      sup_idem]
+    rw [stratum_pair, stratum_singleton, h, sup_idem]
   have hx₁ : x ∈ (C.stratum {i}).support := by rwa [stratum_singleton]
   have hx₂ : x ∈ (C.stratum {i, j}).support := by rwa [hpair]
   have h₁ := hC.ringKrullDim_stalk (Finset.singleton_nonempty i) hx₁

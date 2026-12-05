@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -178,10 +179,9 @@ theorem memW1pLoc_extend_target_inter_of_mem_maximalAtlas
   have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
   -- The chart change `e ∘ e'⁻¹` is `C¹` with invertible derivative on this open set.
   have hΦ := I.contDiffOn_extend_comp_extend_symm he' he
-  refine (hu.comp_contDiffOn_diffeo (Ω' := ⟨_, hΩ⟩) hΦ (fun y hy ↦ ?_) fun y hy ↦ ?_).congr
-    fun y hy ↦ ?_
+  refine (hu.comp_contDiffOn_diffeo (Ω' := ⟨_, hΩ⟩) hΦ (fun y hy ↦ ?_)
+    (e'.mapsTo_extend_comp_extend_symm I e)).congr fun y hy ↦ ?_
   · exact I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he' he (hΩ.interior_eq.symm ▸ hy)
-  · exact (e.extend I).map_source (e.extend_source (I := I) ▸ hy.2)
   · simp only [Function.comp_apply, e.extend_left_inv hy.2]
 
 /-- **Locality in charts.** If every point of the source of a chart `e'` of the `C¹` maximal atlas
@@ -199,22 +199,21 @@ theorem memW1pLoc_extend_of_forall_exists (he' : e' ∈ IsManifold.maximalAtlas 
 
 variable [IsManifold I 1 M]
 
-/-- A member of `W^{1,p}_loc` on a manifold is read as a member of the Euclidean class in every
-chart of the `C¹` maximal atlas, not only in the preferred charts. -/
-theorem MemW1pLocM.memW1pLoc_extend (hu : MemW1pLocM I p u)
-    (he : e ∈ IsManifold.maximalAtlas I 1 M) :
-    MemW1pLoc p ⟨(e.extend I).target, e.isOpen_extend_target⟩ (u ∘ (e.extend I).symm) :=
-  memW1pLoc_extend_of_forall_exists he fun x _ ↦
-    ⟨chartAt H x, IsManifold.chart_mem_maximalAtlas x, mem_chart_source H x,
-      memW1pLocM_iff_of_boundaryless.1 hu x⟩
-
 /-- `W^{1,p}_loc` membership on a manifold is membership of the representatives in every chart of
 the `C¹` maximal atlas. -/
 theorem memW1pLocM_iff_forall_mem_maximalAtlas :
     MemW1pLocM I p u ↔ ∀ e ∈ IsManifold.maximalAtlas I 1 M,
       MemW1pLoc p ⟨(e.extend I).target, e.isOpen_extend_target⟩ (u ∘ (e.extend I).symm) :=
-  ⟨fun hu _ he ↦ hu.memW1pLoc_extend he, fun h ↦ memW1pLocM_iff_of_boundaryless.2 fun x ↦
-    h _ (IsManifold.chart_mem_maximalAtlas x)⟩
+  memW1pLocM_iff_of_boundaryless.trans (forall_mem_iff_of_iUnion_source_eq_univ
+    (fun _ ↦ memW1pLoc_extend_of_forall_exists) IsManifold.chart_mem_maximalAtlas
+    (iUnion_source_chartAt H M)).symm
+
+/-- A member of `W^{1,p}_loc` on a manifold is read as a member of the Euclidean class in every
+chart of the `C¹` maximal atlas, not only in the preferred charts. -/
+theorem MemW1pLocM.memW1pLoc_extend (hu : MemW1pLocM I p u)
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) :
+    MemW1pLoc p ⟨(e.extend I).target, e.isOpen_extend_target⟩ (u ∘ (e.extend I).symm) :=
+  memW1pLocM_iff_forall_mem_maximalAtlas.1 hu e he
 
 /-- **Independence of the atlas.** If the sources of a family of charts of the `C¹` maximal atlas
 cover `M`, a function is in `W^{1,p}_loc` exactly when it is read as a member of the Euclidean
@@ -222,12 +221,9 @@ class in each of these charts. -/
 theorem memW1pLocM_iff_of_iUnion_source_eq_univ {ι : Sort*} {e : ι → OpenPartialHomeomorph M H}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas I 1 M) (hcover : ⋃ i, (e i).source = univ) :
     MemW1pLocM I p u ↔ ∀ i, MemW1pLoc p ⟨((e i).extend I).target, (e i).isOpen_extend_target⟩
-      (u ∘ ((e i).extend I).symm) := by
-  refine ⟨fun hu i ↦ hu.memW1pLoc_extend (he i), fun h ↦ memW1pLocM_iff_of_boundaryless.2
-    fun x ↦ ?_⟩
-  refine memW1pLoc_extend_of_forall_exists (IsManifold.chart_mem_maximalAtlas x) fun y _ ↦ ?_
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover ▸ mem_univ y)
-  exact ⟨e i, he i, hi, h i⟩
+      (u ∘ ((e i).extend I).symm) :=
+  memW1pLocM_iff_forall_mem_maximalAtlas.trans <|
+    forall_mem_iff_of_iUnion_source_eq_univ (fun _ ↦ memW1pLoc_extend_of_forall_exists) he hcover
 
 end Atlas
 

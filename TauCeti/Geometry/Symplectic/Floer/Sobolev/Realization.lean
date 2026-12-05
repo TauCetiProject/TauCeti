@@ -381,8 +381,9 @@ theorem memLp_top_floerJetCoeff (ω : SymplecticForm V) {J : ℝ × ℝ → V �
   have hcoeff (z : ℝ × ℝ) :=
     ω.floerJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z)
   rw [funext hcoeff]
-  exact memLp_top_firstOrderJetCoeff_flip_add hJc hJ'c hG'c hu
-    (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1)) hJC hJ'K hG'K huB
+  exact memLp_top_firstOrderJetCoeff_flip_add (.of_forall Set.mem_univ) hJc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hu (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1))
+    hJC hJ'K hG'K huB
 
 /-- For the datum `K = H_t dt`, the zeroth-order part of the linearized Floer operator is bounded
 by `‖dJ(u)‖ ‖∂t u - X_{H_t}(u)‖ + ‖J(u)‖ ‖dX_{H_t}(u)‖`. -/
