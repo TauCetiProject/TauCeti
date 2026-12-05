@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.CoverPreserving
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Moduli.WeilRestriction
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Moduli.WeilRestriction.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 
 import TauCeti.RingTheory.Ideal.Maps
@@ -102,8 +102,10 @@ theorem isSheaf_weilRestriction {F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u}
   exact (CommAlgCat.extendScalars.{u, u, u} A B).op.op_comp_isSheaf_of_isSheaf_type _ hF
 
 /-- Weil restriction as a functor from Zariski sheaves on `(CommAlgCat B)ᵒᵖ` to Zariski sheaves
-on `(CommAlgCat A)ᵒᵖ`. -/
-noncomputable def weilRestrictionSheafFunctor :
+on `(CommAlgCat A)ᵒᵖ`. Its body is exposed, like that of `weilRestrictionFunctor`, so that its
+values and morphisms are, definitionally, Weil restrictions of presheaves and of their
+morphisms. -/
+@[expose] noncomputable def weilRestrictionSheafFunctor :
     Sheaf (zariskiTopology B) (Type u) ⥤ Sheaf (zariskiTopology A) (Type u) :=
   (CommAlgCat.extendScalars.{u, u, u} A B).op.sheafPushforwardContinuous (Type u)
     (zariskiTopology A) (zariskiTopology B)
@@ -112,6 +114,13 @@ noncomputable def weilRestrictionSheafFunctor :
 of its underlying presheaf. -/
 lemma weilRestrictionSheafFunctor_obj_obj (F : Sheaf (zariskiTopology B) (Type u)) :
     ((weilRestrictionSheafFunctor A B).obj F).obj = weilRestriction A B F.obj :=
+  (rfl)
+
+/-- The Weil restriction of a morphism of Zariski sheaves is the Weil restriction of the
+underlying morphism of presheaves. -/
+@[simp]
+lemma weilRestrictionSheafFunctor_map_hom {F G : Sheaf (zariskiTopology B) (Type u)} (α : F ⟶ G) :
+    ((weilRestrictionSheafFunctor A B).map α).hom = (weilRestrictionFunctor A B).map α.hom :=
   (rfl)
 
 end TauCeti.FunctorOfPoints

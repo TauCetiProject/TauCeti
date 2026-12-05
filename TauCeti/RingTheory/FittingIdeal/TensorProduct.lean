@@ -13,7 +13,8 @@ import Mathlib.LinearAlgebra.TensorProduct.Projective
 # Closed conditions on a projective base change
 
 Let `B` be a projective `A`-algebra and `T` an `A`-algebra. For an ideal `I` of `B ⊗[A] T`, the
-content of `I` over `T` is an ideal `J` of `T` such that a map `φ : T → T'` of `A`-algebras kills
+content of `I` over `T` (the ideal of `1 × 1` minors of its image in `T ⊗[A] B`) is an ideal `J`
+of `T` such that a map `φ : T → T'` of `A`-algebras kills
 `J` exactly when `B ⊗ φ` kills `I` (`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`). This
 is the algebraic input to the Weil restriction of closed conditions along `A → B`. It follows
 from `IsBaseChange.minorsIdeal_one_le_ker_iff`, after writing `B ⊗[A] T'` as the base change of
@@ -33,8 +34,9 @@ namespace Ideal
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 /-- **Closed conditions descend along a projective algebra.** For `B` projective over `A` and an
-ideal `I` of `B ⊗[A] T`, there is an ideal `J` of `T`, the content of `I`, such that a map
-`φ : T → T'` of `A`-algebras kills `J` exactly when `B ⊗ φ` kills `I`. -/
+ideal `I` of `B ⊗[A] T`, there is an ideal `J` of `T` such that a map `φ : T → T'` of
+`A`-algebras kills `J` exactly when `B ⊗ φ` kills `I`. The proof takes for `J` the content of
+`I`. -/
 theorem exists_forall_tensorProduct_map_eq_zero_iff [Module.Projective A B] {T : Type*}
     [CommRing T] [Algebra A T] (I : Ideal (B ⊗[A] T)) :
     ∃ J : Ideal T, ∀ {T' : Type*} [CommRing T'] [Algebra A T'] (φ : T →ₐ[A] T'),

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Moduli.WeilRestriction
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Moduli.WeilRestriction.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosedSubfunctor
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.RingTheory.FittingIdeal.TensorProduct
@@ -21,9 +21,9 @@ is the subfunctor `T ↦ G(B ⊗[A] T)` of the Weil restriction of `F`, its rest
 
 * `TauCeti.FunctorOfPoints.weilRestrictionSubfunctor`: the Weil restriction of a subfunctor.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.weilRestrictionSubfunctor`: for `B` projective
-  over `A`, the Weil restriction of a closed subfunctor is closed. Where `G` is `V(I)` at a point
-  of `F(B ⊗[A] T)`, its Weil restriction is `V(J)` for the content `J ⊆ T` of `I`
-  (`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`).
+  over `A`, the Weil restriction of a closed subfunctor is closed. The proof describes it, where
+  `G` is `V(I)` at a point of `F(B ⊗[A] T)`, by an ideal of `T` obtained from
+  `Ideal.exists_forall_tensorProduct_map_eq_zero_iff` (the content of `I`).
 * `TauCeti.FunctorOfPoints.weilRestrictionUnitsBasePointsEquiv`: the `A`-points of the Weil
   restriction of `𝔾_m = unitsSubfunctor B` are `Bˣ`. Along `ℝ → ℂ` these are `ℂˣ`.
 * `TauCeti.FunctorOfPoints.weilRestrictionSubfunctor_openSubfunctor_X`: along `A → A[ε]`, the
@@ -86,12 +86,20 @@ lemma coe_weilRestrictionUnitsBasePointsEquiv_apply
     (weilRestrictionUnitsBasePointsEquiv A B x : B) = Algebra.TensorProduct.rid A B B x.val :=
   IsUnit.unit_spec _
 
+/-- The `A`-point of the Weil restriction of `𝔾_m` attached to a unit `b` of `B` is the image
+of `b` under `B ≅ B ⊗[A] A`. -/
+@[simp]
+lemma weilRestrictionUnitsBasePointsEquiv_symm_apply_coe (b : Bˣ) :
+    ((weilRestrictionUnitsBasePointsEquiv A B).symm b).val =
+      (Algebra.TensorProduct.rid A B B).symm b :=
+  (rfl)
+
 section Closed
 
 variable {A B} in
-/-- For `B` projective over `A`, the Weil restriction of a closed subfunctor is closed: at a
-point `x ∈ F(B ⊗[A] T)` where `G` is `V(I)`, its Weil restriction is `V(J)` for the content `J`
-of `I` (`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`). -/
+/-- For `B` projective over `A`, the Weil restriction of a closed subfunctor is closed. At a
+point `x ∈ F(B ⊗[A] T)` where `G` is `V(I)`, the proof takes the ideal of `T` given by
+`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`, the content of `I`. -/
 theorem IsClosedSubfunctor.weilRestrictionSubfunctor [Module.Projective A B]
     {F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u} {G : Subfunctor F} (hG : IsClosedSubfunctor G) :
     IsClosedSubfunctor (weilRestrictionSubfunctor A B G) := by
@@ -112,18 +120,6 @@ section DualNumber
 
 variable (A : Type u) [CommRing A]
 
-/-- A point `t = t₀ + t₁ε` of the Weil restriction of the affine line is a unit exactly when
-`t₀` is. -/
-lemma isUnit_dualNumberAffineLineHomEquiv_apply_X_iff (T : Type*) [CommRing T] [Algebra A T]
-    (g : MvPolynomial (Fin 2) A →ₐ[A] T) :
-    IsUnit (dualNumberAffineLineHomEquiv A T g Polynomial.X) ↔
-      IsUnit (g (MvPolynomial.X 0)) := by
-  rw [dualNumberAffineLineHomEquiv_apply_X, ← (MulEquiv.isUnit_map
-    ((Algebra.TensorProduct.comm A A[ε] T).trans
-      (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T)).toMulEquiv),
-    TrivSqZeroExt.isUnit_iff_isUnit_fst]
-  simp
-
 /-- Along `A → A[ε]`, the Weil restriction of the open subfunctor `D(t)` of the affine line
 `h_{A[ε][X]}` is the open subfunctor `D(t₀)` of the affine plane `h_{A[X₀, X₁]}`, pulled back
 along `weilRestrictionDualNumberAffineLineIso`. -/
@@ -137,15 +133,16 @@ theorem weilRestrictionSubfunctor_openSubfunctor_X :
   induction T using Opposite.rec with | op T => ?_
   induction T using Opposite.rec with | op T => ?_
   rw [mem_weilRestrictionSubfunctor_obj_iff, Subfunctor.preimage_obj, Set.mem_preimage]
+  -- `f` and its image are points of `h_{A[ε][X]}` and `h_{A[X₀, X₁]}`, that is, opposites of
+  -- algebra maps; `change` writes them as `φ.op`, the form `mem_openSubfunctor_span_singleton_iff`
+  -- matches, which `rw` cannot do since the point types are Weil restrictions
   change f.unop.op ∈ (openSubfunctor _ _).obj
       (op (op ((CommAlgCat.extendScalars.{u, u, u} A A[ε]).obj T))) ↔
     ((weilRestrictionDualNumberAffineLineIso A).hom.app (op (op T)) f).unop.op ∈
       (openSubfunctor _ _).obj (op (op T))
   rw [mem_openSubfunctor_span_singleton_iff, mem_openSubfunctor_span_singleton_iff,
-    weilRestrictionDualNumberAffineLineIso_hom_app, dualNumberAffineLineHomEquiv_symm_apply_X_zero,
-    ← TrivSqZeroExt.isUnit_iff_isUnit_fst, ← AlgEquiv.trans_apply]
-  exact (MulEquiv.isUnit_map ((Algebra.TensorProduct.comm A A[ε] T).trans
-    (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T)).toMulEquiv).symm
+    weilRestrictionDualNumberAffineLineIso_hom_app,
+    ← isUnit_dualNumberAffineLineHomEquiv_apply_X_iff, Equiv.apply_symm_apply]
 
 end DualNumber
 
