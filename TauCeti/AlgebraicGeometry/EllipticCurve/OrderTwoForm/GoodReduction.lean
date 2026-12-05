@@ -43,18 +43,11 @@ section Valuation
 
 variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
 
-private theorem valuation_le_one_of_disc_eq_one {c : K} (hdisc : v (c ^ 4 - 64) = 1) :
-    v c ≤ 1 := by
-  have hpow : v c ^ 4 ≤ 1 := by
-    calc v c ^ 4 = v ((c ^ 4 - 64) + 64) := by rw [← map_pow, sub_add_cancel]
-      _ ≤ max (v (c ^ 4 - 64)) (v (64 : K)) := v.map_add _ _
-      _ ≤ 1 := max_le hdisc.le (ofNat_mem v.integer 64)
-  exact (pow_le_one_iff (by decide : 4 ≠ 0)).mp hpow
-
 private theorem max_valuation_orderTwoFormDoubling_eq_one {c : K} (hdisc : v (c ^ 4 - 64) = 1)
     {w : K × K} (hw : max (v w.1) (v w.2) = 1) :
     max (v (orderTwoFormDoubling c w).1) (v (orderTwoFormDoubling c w).2) = 1 := by
-  lift c to v.integer using valuation_le_one_of_disc_eq_one v hdisc
+  lift c to v.integer using
+    v.map_le_one_of_map_pow_sub_le_one four_ne_zero hdisc.le (ofNat_mem v.integer 64)
   have hres : residue v.integer c ^ 4 - 64 ≠ 0 := by
     have hval : v ((c ^ 4 - 64 : v.integer) : K) = 1 := by exact_mod_cast hdisc
     simpa only [map_sub, map_pow, map_ofNat] using

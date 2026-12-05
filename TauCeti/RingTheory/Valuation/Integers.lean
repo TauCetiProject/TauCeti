@@ -58,6 +58,8 @@ inequality.
 * `Valuation.eventually_map_mul_pow_le_one`: for a strictly valuation-increasing tuple `s : m → Rˣ`
   on a finite preordered index type `m` with `[MulArchimedean Γ₀ˣ]`, the conjugated strictly
   upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation `≤ 1`.
+* `Valuation.map_le_one_of_map_pow_sub_le_one`: if `v (c ^ n - a) ≤ 1` and `v a ≤ 1` with
+  `n ≠ 0`, then `v c ≤ 1`.
 
 ## Provenance
 
@@ -225,6 +227,14 @@ theorem eventually_map_mul_pow_le_one {m : Type*} [Finite m] [Preorder m] {R Γ�
   rw [Valuation.mem_integer_iff, map_mul, map_pow, map_mul, mul_pow] at hk
   rw [map_mul, map_mul, map_pow, map_pow, mul_right_comm]
   exact hk
+
+/-- If `v (c ^ n - a) ≤ 1` and `v a ≤ 1` for some `n ≠ 0`, then `v c ≤ 1`: by the
+ultrametric inequality `c ^ n = (c ^ n - a) + a` has valuation at most `1`, hence so does `c`. -/
+theorem map_le_one_of_map_pow_sub_le_one {R : Type*} [Ring R] {v : Valuation R Γ₀} {c a : R}
+    {n : ℕ} (hn : n ≠ 0)
+    (h : v (c ^ n - a) ≤ 1) (ha : v a ≤ 1) : v c ≤ 1 := by
+  rw [← pow_le_one_iff hn, ← map_pow, ← sub_add_cancel (c ^ n) a]
+  exact (v.map_add _ _).trans (max_le h ha)
 
 /-- An element of `v.integer` lies in the maximal ideal iff its valuation is strictly less than
 `1`. -/
