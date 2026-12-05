@@ -10,7 +10,7 @@ import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.Moments.SubGaussian.SquaredSum
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Probability.Independence.Matrix
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Lower tails in a fixed matrix direction

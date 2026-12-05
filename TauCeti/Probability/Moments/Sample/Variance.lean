@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Moments.SampleMean
+public import TauCeti.Probability.Moments.Sample.Mean
 public import TauCeti.Probability.StrongLaw
 
 /-!

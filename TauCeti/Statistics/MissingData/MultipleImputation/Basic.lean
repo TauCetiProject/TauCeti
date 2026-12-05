@@ -9,7 +9,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Convex.FiniteMean
 import TauCeti.Probability.Moments.Mixture
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Rubin's combining rules for multiple imputation
