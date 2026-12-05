@@ -9,6 +9,7 @@ public import TauCeti.Probability.LittlewoodOfford.Concentration
 public import TauCeti.Probability.LittlewoodOfford.XNorm
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.MeasureTheory.Integral.Lebesgue.BallBound
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Concentration probabilities controlled by level sets of the x-norm

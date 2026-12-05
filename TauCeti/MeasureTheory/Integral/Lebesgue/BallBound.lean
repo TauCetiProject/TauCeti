@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Weighted integrals controlled by the integrals over balls
@@ -28,7 +29,6 @@ in their forward Littlewood–Offord theorem to integrals over unit discs.
 
 * `MeasureTheory.lintegral_mul_le_of_le_setLIntegral_closedBall`: the local-to-global bound
   `∫⁻ f φ ≤ C M ∫⁻ ψ`.
-* `Complex.volume_closedBall_one`: a closed unit disc in `ℂ` has volume `π`.
 * `Complex.lintegral_mul_ofReal_exp_neg_pi_mul_sq_norm_le`: on `ℂ`,
   `∫⁻ f(z) e^{-π |z|²} dz ≤ (2 e^π / π) M` when every closed unit disc carries `f`-mass at most
   `M`.
@@ -86,11 +86,6 @@ end MeasureTheory
 namespace Complex
 
 open MeasureTheory
-
-/-- A closed unit disc in `ℂ` has volume `π`. -/
-theorem volume_closedBall_one (z : ℂ) : volume (closedBall z 1) = ENNReal.ofReal π := by
-  rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ← ENNReal.ofReal_coe_nnreal,
-    NNReal.coe_real_pi]
 
 /-- **Gaussian averages on `ℂ` are controlled by integrals over unit discs.** If every closed unit
 disc carries `f`-mass at most `M`, then `∫⁻ f(z) e^{-π |z|²} dz ≤ (2 e^π / π) M`. -/
