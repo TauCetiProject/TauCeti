@@ -41,9 +41,10 @@ hyperplane `e = e ξ + η`, outside `S`. The estimate along chords of sections
 volume estimate for sections) then gives `λ (ε a)ⁿ ≤ C Λ (ε (a + η))ⁿ (2 η / a)`, which fails for
 small `η`.
 
-Exposed points of `Γ` are handled directly; an extreme point of `Γ` is a limit of exposed points
-of `Γ ∩ B̄(ξ, r)` by Straszewicz's theorem (`TauCeti.extremePoints_subset_closure_exposedPoints`),
-and these are exposed in `Γ` near themselves.
+Exposed points of `Γ` are handled directly; an extreme point `ξ` of `Γ` is a limit of exposed
+points of `Γ ∩ closedBall ξ r` by Straszewicz's theorem
+(`TauCeti.extremePoints_subset_closure_exposedPoints`), and these are exposed in `Γ` near
+themselves.
 
 ## Main statements
 
@@ -162,9 +163,9 @@ private lemma exists_mem_closedBall_ne {Γ : Set E} (hΓ : Convex ℝ Γ) {ξ x 
   · simpa [hs.ne', sub_eq_zero] using hxξ
 
 /-- **Sections localized near an exposed contact point.** Let `ξ` be a contact point exposed by `e`
-in `Γ ∩ B̄(ξ, ρ)`, and let the contact points on the sphere of radius `ρ` about `ξ` lie below
+in `Γ ∩ closedBall ξ ρ`, and let the contact points on the sphere of radius `ρ` about `ξ` lie below
 depth `a`. Then for every `η > 0` and small `ε > 0` the section at `ξ` with slope `ℓ + ε e` and
-height `ε a` lies in `B(ξ, ρ)` and below the hyperplane `e = e ξ + η`. -/
+height `ε a` lies in `ball ξ ρ` and below the hyperplane `e = e ξ + η`. -/
 private lemma exists_convexSection_subset (hu : ConvexOn ℝ Ω u) (huc : ContinuousOn u Ω)
     (hℓ : ∀ y ∈ Ω, ℓ y + c ≤ u y) {ξ : E} (hξ : u ξ = ℓ ξ + c) {ρ a η : ℝ} (hρ : 0 < ρ)
     (hρΩ : closedBall ξ ρ ⊆ Ω) (e : StrongDual ℝ E)
@@ -176,7 +177,7 @@ private lemma exists_convexSection_subset (hu : ConvexOn ℝ Ω u) (huc : Contin
   have hNo : IsOpen N := isOpen_ball.inter (isOpen_lt e.continuous continuous_const)
   have hξN : ξ ∈ N := ⟨mem_ball_self hρ, by simp only [mem_ofPred_eq]; linarith⟩
   have hv0 (y : E) (hy : y ∈ Ω) : 0 ≤ u y - ℓ y - c := by linarith [hℓ y hy]
-  -- `u - ℓ - c` is bounded below by `m > 0` on `B̄(ξ, ρ) ∩ {e ≥ e ξ - a} \ N`.
+  -- `u - ℓ - c` is bounded below by `m > 0` on `closedBall ξ ρ ∩ {e ≥ e ξ - a} \ N`.
   set K := closedBall ξ ρ ∩ {y | e ξ - a ≤ e y} ∩ Nᶜ
   have hK : IsCompact K := ((isCompact_closedBall ξ ρ).inter_right
     (isClosed_le continuous_const e.continuous)).inter_right hNo.isClosed_compl
@@ -203,7 +204,7 @@ private lemma exists_convexSection_subset (hu : ConvexOn ℝ Ω u) (huc : Contin
   have hyb : y ∈ closedBall ξ ρ :=
     closure_ball_subset_closedBall (closure_mono inter_subset_left (frontier_subset_closure hyfr))
   have hyN : y ∉ N := ((hNo.frontier_eq ▸ hyfr) : y ∈ closure N \ N).2
-  -- But `u - ℓ - c > ε (e (· - ξ) + a)` on `B̄(ξ, ρ) \ N`.
+  -- But `u - ℓ - c > ε (e (· - ξ) + a)` on `closedBall ξ ρ \ N`.
   by_cases hya : e ξ - a ≤ e y
   · have h1 := hmK y ⟨⟨hyb, hya⟩, hyN⟩
     have h2 : e y - e ξ ≤ ‖e‖ * ρ := by
@@ -232,7 +233,7 @@ private lemma convexOn_of_smul_le_mongeAmpereMeasure (hΩ : IsOpen Ω) {lam : �
 
 /-- **Caffarelli's contradiction.** Let `ξ` and `x₂` be contact points with `e x₂ = e ξ - a` for
 some `a > 0`, and suppose that for every `η > 0` the sections at `ξ` with the tilted slopes
-`ℓ + ε e`, `ε` small, and heights `ε a` lie in a closed ball `B̄(ξ, ρ) ⊆ Ω` and below the
+`ℓ + ε e`, `ε` small, and heights `ε a` lie in a closed ball `closedBall ξ ρ ⊆ Ω` and below the
 hyperplane `e = e ξ + η`. Then the Monge–Ampère measure is not pinched on `Ω`: the estimate along
 chords of sections fails at `ξ`, along the chord through the midpoint of `[x₂, ξ]`. -/
 private lemma false_of_forall_convexSection_subset (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u)
@@ -343,8 +344,8 @@ theorem eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure (hΩ : I
     (hξ : ξ ∈ {y ∈ Ω | u y = ℓ y + c}.extremePoints ℝ) : {y ∈ Ω | u y = ℓ y + c} = {ξ} := by
   have hu := convexOn_of_smul_le_mongeAmpereMeasure μ hΩ hlam hlo
   obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (hΩ.mem_nhds hξ.1.1)
-  -- `ξ` is an extreme point of the compact convex set `K = B̄(ξ, r) ∩ Γ`, hence a limit of exposed
-  -- points of `K`; one of them, `ξ'`, lies in `B(ξ, r)`, where `K` and `Γ` agree.
+  -- `ξ` is an extreme point of the compact convex set `K = closedBall ξ r ∩ Γ`, hence a limit of
+  -- exposed points of `K`; one of them, `ξ'`, lies in `ball ξ r`, where `K` and `Γ` agree.
   set K := closedBall ξ r ∩ {y ∈ Ω | u y = ℓ y + c}
   have hξK : ξ ∈ K.extremePoints ℝ := inter_extremePoints_subset_extremePoints_of_subset
     inter_subset_right ⟨⟨mem_closedBall_self hr.le, hξ.1⟩, hξ⟩
