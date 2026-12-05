@@ -304,7 +304,7 @@ theorem contDiffOn_chartConformalFactor :
   set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) (A.center i)
   have hφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ (fun x ↦ ⟪e.symm x (1 : ℂ), e.symm x (1 : ℂ)⟫)
       e.baseSet := fun x hx ↦
-    have hs := (e.contMDiffOn_section_symm (n := ∞) e.open_baseSet subset_rfl
+    have hs := (e.contMDiffOn_section_symm (n := ∞) subset_rfl
       (u := fun _ ↦ (1 : ℂ)) contMDiffOn_const).contMDiffAt (e.open_baseSet.mem_nhds hx)
     (hs.inner_bundle hs).contMDiffWithinAt
   rw [← contMDiffOn_iff_contDiffOn]
