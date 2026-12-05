@@ -51,6 +51,9 @@ does not change the total complex in these degrees.
   `HomologicalComplex₂.isIso_total_map_πStupidTrunc_f`: brutally truncating a double complex in
   its columns does not change its total complex in the degrees whose antidiagonal vanishes in the
   removed columns.
+* `HomologicalComplex₂.hasTotal_of_finite_setOf_not_isZero_X`: for any total complex shape, the
+  total complex exists when only finitely many columns are nonzero and each column meets each
+  antidiagonal in at most one term.
 * `HomologicalComplex₂.hasTotal_of_finite_antidiagonals`,
   `HomologicalComplex₂.hasTotal_of_isZero_X`: the total complex exists when every antidiagonal
   has finitely many nonzero terms, for instance when only finitely many columns are nonzero.
@@ -107,6 +110,22 @@ lemma isIso_ιTotal_of_isZero (L : HomologicalComplex₂ C c₁ c₂) [L.HasTota
         simp only [Set.mem_preimage, Set.mem_singleton_iff] at hpq
         exact hne (Subtype.ext (Prod.ext rfl (hπ (hpq.trans h.symm))))
       exact ((HomologicalComplex.eval C _ q').map_isZero (hL p hp)).isInitial
+
+omit [DecidableEq I₁₂] in
+/-- A double complex has a total complex in a category with finite coproducts when only finitely
+many of its columns are nonzero and each column meets each antidiagonal in at most one term. -/
+lemma hasTotal_of_finite_setOf_not_isZero_X [HasFiniteCoproducts C]
+    (L : HomologicalComplex₂ C c₁ c₂) (hL : {p | ¬ IsZero (L.X p)}.Finite)
+    (hπ : ∀ p, Function.Injective fun q ↦ ComplexShape.π c₁ c₂ c₁₂ (p, q)) :
+    L.HasTotal c₁₂ := fun n ↦
+  TauCeti.hasCoproduct_of_finite_setOf_not_isZero _ <| by
+    refine (hL.preimage (f := fun x : ComplexShape.π c₁ c₂ c₁₂ ⁻¹' {n} ↦ x.val.fst) ?_).subset ?_
+    · rintro ⟨⟨p, q⟩, hpq⟩ - ⟨⟨p', q'⟩, hpq'⟩ - (rfl : p = p')
+      simp only [Set.mem_preimage, Set.mem_singleton_iff] at hpq hpq'
+      obtain rfl : q = q' := hπ p (hpq.trans hpq'.symm)
+      rfl
+    · rintro ⟨⟨p, q⟩, hpq⟩ h hp
+      exact h ((HomologicalComplex.eval C _ q).map_isZero hp)
 
 variable (S : ShortComplex (HomologicalComplex₂ C c₁ c₂))
   [S.X₁.HasTotal c₁₂] [S.X₂.HasTotal c₁₂] [S.X₃.HasTotal c₁₂]
@@ -181,10 +200,10 @@ coproducts when its columns vanish outside `[a, b]`. -/
 lemma hasTotal_of_isZero_X [Preadditive C] [HasFiniteCoproducts C]
     (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
     (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) : L.HasTotal (ComplexShape.up ℤ) :=
-  hasTotal_of_finite_antidiagonals L fun _ ↦ (Set.finite_Icc a b).subset fun p hp ↦ by
-    by_contra h
-    exact hp ((HomologicalComplex.eval C _ _).map_isZero
-      (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
+  hasTotal_of_finite_setOf_not_isZero_X _ L ((Set.finite_Icc a b).subset fun p hp ↦ by
+      by_contra h
+      exact hp (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
+    fun _ _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h
 
 variable [Preadditive C] (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
   [L.HasTotal (ComplexShape.up ℤ)] (c : ℤ) (hL : ∀ p, p ≠ c → IsZero (L.X p))

@@ -71,28 +71,11 @@ variable [Preadditive C] [HasFiniteCoproducts C]
 has a total complex: each degree `r` meets each column in the single term `(p, r - p)`. -/
 lemma hasTotal_zmod_of_bounded
     {K : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up (ZMod n))}
-    (hK : CochainComplex.bounded _ K) : K.HasTotal (ComplexShape.up (ZMod n)) := fun r ↦ by
+    (hK : CochainComplex.bounded _ K) : K.HasTotal (ComplexShape.up (ZMod n)) := by
   obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X _ K).1 hK
-  refine TauCeti.hasCoproduct_of_finite_setOf_not_isZero _
-    ((s.finite_toSet.preimage (f := fun x : ComplexShape.π (ComplexShape.up ℤ)
-      (ComplexShape.up (ZMod n)) (ComplexShape.up (ZMod n)) ⁻¹' {r} ↦ x.val.fst) ?_).subset ?_)
-  · rintro ⟨⟨p, q⟩, hpq⟩ - ⟨⟨p', q'⟩, hpq'⟩ - (rfl : p = p')
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, ComplexShape.π_up_int_up_zmod] at hpq hpq'
-    obtain rfl : q = q' := add_left_cancel (hpq.trans hpq'.symm)
-    rfl
-  · rintro ⟨⟨p, q⟩, hpq⟩ h
-    by_contra hp
-    exact h ((HomologicalComplex.eval C _ q).map_isZero (hs p hp))
-
-/-- A double complex of `n`-periodic complexes whose columns vanish outside `[a, b]` has a total
-complex. -/
-lemma hasTotal_zmod_of_isZero_X
-    (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up (ZMod n))) (a b : ℤ)
-    (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) : L.HasTotal (ComplexShape.up (ZMod n)) :=
-  hasTotal_zmod_of_bounded <| (CochainComplex.bounded_iff_exists_finset_isZero_X _ L).2
-    ⟨Finset.Icc a b, fun p hp ↦ hL p (by
-      simp only [Finset.mem_Icc, not_and_or, not_le] at hp
-      omega)⟩
+  exact hasTotal_of_finite_setOf_not_isZero_X _ K
+    (s.finite_toSet.subset fun p hp ↦ by_contra fun h ↦ hp (hs p h))
+    fun _ _ _ h ↦ add_left_cancel (by simpa only [ComplexShape.π_up_int_up_zmod] using h)
 
 end HasFiniteCoproducts
 
@@ -200,7 +183,9 @@ theorem acyclic_total_zmod_of_bounded
       rcases lt_or_gt_of_ne hp with hp | hp
       · exact CochainComplex.isZero_stupidTrunc_embeddingUpIntGE_X L (b + 1) hp
       · exact L.isZero_stupidTrunc_X_of_isZero _ (CochainComplex.isZero_of_isStrictlyLE L _ p hp)
-    have := hasTotal_zmod_of_isZero_X _ (b + 1) (b + 1) fun p hp ↦ h₁ p (by omega)
+    have := hasTotal_of_finite_setOf_not_isZero_X (ComplexShape.up (ZMod n)) _
+      ((Set.finite_singleton (b + 1)).subset fun p hp ↦ by_contra fun h ↦ hp (h₁ p h))
+      fun _ _ _ h ↦ add_left_cancel (by simpa only [ComplexShape.π_up_int_up_zmod] using h)
     have := hasTotal_zmod_of_bounded (CochainComplex.bounded_stupidTrunc_embeddingUpIntLE hL b)
     exact (totalShortComplex_shortExact (ComplexShape.up (ZMod n))
       (CochainComplex.stupidTruncShortComplex L b)
