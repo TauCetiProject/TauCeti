@@ -29,7 +29,7 @@ Yamabe problem from below. This file compares the constants `Y_q` across exponen
 below the critical exponent they are attained.
 
 Hölder's inequality `(∫ |w| ^ q dV) ^ (2 / q) ≤ (∫ |w| ^ q' dV) ^ (2 / q') V ^ (2 / q - 2 / q')`
-for `q ≤ q'` drives everything:
+for `q ≤ q'` drives the comparison of the constants `Y_q`:
 
 * For `2 ≤ q ≤ pₙ`, comparing with `q = 2` bounds the scalar-curvature term below, so
   `Q^q ≥ -K V ^ (1 - 2 / q)` whenever `Scal_g ≥ -K` with `K ≥ 0`, and the constants `Y_q` are finite
