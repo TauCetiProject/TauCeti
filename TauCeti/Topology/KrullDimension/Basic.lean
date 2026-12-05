@@ -37,6 +37,8 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one`: on a T₀ space all
   of whose points have codimension at most one for the specialization order, a point of
   codimension one is closed.
+* `TauCeti.height_pos_of_not_isClosed_singleton`: on a T₀ space, a point that is not closed has
+  positive height for the specialization order.
 * `TauCeti.krullDim_le_topologicalKrullDim`: the Krull dimension of the specialization preorder
   is at most the topological Krull dimension.
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
@@ -123,6 +125,18 @@ theorem isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one {α : Ty
   · exact Set.mem_singleton _
   refine absurd (hdim y) (not_le.mpr ?_)
   simpa [hx] using Order.coheight_strictAnti (lt_of_le_of_ne hyx hne) (by simp [hx])
+
+attribute [local instance] specializationOrder in
+/-- On a T₀ space, a point that is not closed has a proper specialization, so its height for the
+specialization order is positive. -/
+theorem height_pos_of_not_isClosed_singleton {α : Type*} [TopologicalSpace α] [T0Space α]
+    {x : α} (hx : ¬ IsClosed ({x} : Set α)) : 0 < height x := by
+  rw [Order.height_pos]
+  intro hmin
+  refine hx (closure_eq_iff_isClosed.mp (Set.Subset.antisymm (fun y hy ↦ ?_) subset_closure))
+  -- `y ∈ closure {x}` says `y ≤ x` in the specialization order, so `y = x` by minimality.
+  have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
+  exact Set.mem_singleton_iff.mpr (le_antisymm hyx (hmin hyx))
 
 attribute [local instance] specializationPreorder in
 /-- The Krull dimension of a space for the specialization preorder is at most its topological

@@ -84,6 +84,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   then `V ∩ X_t` is affine for a section `t` over `W`;
 * `AlgebraicGeometry.Scheme.Modules.exists_mem_nonvanishingLocus_of_isAffineOpen`: every point of
   an affine open `U` lies in `X_s` for some section `s` over `U`;
+* `AlgebraicGeometry.Scheme.Modules.exists_finset_iSup_nonvanishingLocus_eq_top`: on a
+  quasi-compact scheme, finitely many nonvanishing loci from a pointwise cover already cover it;
 * `AlgebraicGeometry.Scheme.Modules.mem_nonvanishingLocus_sub`: subtracting a section vanishing
   at `x` from one generating at `x` leaves a section generating at `x`;
 * `AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSections` and
@@ -466,6 +468,20 @@ theorem exists_mem_nonvanishingLocus_of_isAffineOpen {U : X.Opens} (hU : IsAffin
   rw [SetLike.mem_coe, X.mem_basicOpen _ _ hx, map_pow]
   exact ((X.mem_basicOpen _ _ hx).mp hxf).pow n
 
+variable (M) in
+/-- **Finitely many nonvanishing loci cover a quasi-compact scheme.** If every point `x` of a
+quasi-compact scheme lies in the nonvanishing locus of a chosen global section `t x`, then the
+loci of finitely many of these sections already cover the scheme. -/
+theorem exists_finset_iSup_nonvanishingLocus_eq_top [CompactSpace X] (t : X → Γ(M, ⊤))
+    (ht : ∀ x, x ∈ M.nonvanishingLocus (t x)) :
+    ∃ T : Finset X, ⨆ x : T, M.nonvanishingLocus (t x) = ⊤ := by
+  obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover
+    (fun x ↦ (M.nonvanishingLocus (t x) : Set X)) (fun x ↦ (M.nonvanishingLocus (t x)).isOpen)
+    fun x _ ↦ Set.mem_iUnion.mpr ⟨x, ht x⟩
+  refine ⟨T, top_unique fun x _ ↦ ?_⟩
+  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hT (Set.mem_univ x))
+  exact Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hxy⟩
+
 section Pullback
 
 /-- **A section vanishes nowhere exactly where it is nonzero in the fibre.** A point `x` of `U`
@@ -653,6 +669,30 @@ theorem nonvanishingLocus_tensorPowSection {U : X.Opens} (s : Γ(M, U)) {k : ℕ
 end TensorPow
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}}
+
+/-- If global sections pull back surjectively, any nonvanishing locus of a global section of
+the pullback lies over the nonvanishing locus of a global section of the original bundle. -/
+theorem exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
+    (g : Y ⟶ X) (L : InvertibleSheaf X)
+    (hsurj : Function.Surjective (g.pullbackSectionsLE L.obj ⊤ ⊤ g.preimage_top.ge))
+    (t : Γ(((InvertibleSheaf.pullback g).obj L).obj, ⊤)) :
+    ∃ s : Γ(L.obj, ⊤), ∀ y : Y,
+      y ∈ ((InvertibleSheaf.pullback g).obj L).obj.nonvanishingLocus t →
+        g y ∈ L.obj.nonvanishingLocus s := by
+  let c := eqToIso (InvertibleSheaf.pullback_obj_obj g L)
+  obtain ⟨s, hs⟩ := hsurj (c.hom.app ⊤ t)
+  refine ⟨s, fun y hy ↦ ?_⟩
+  rw [← Scheme.Modules.nonvanishingLocus_hom_app c, ← hs,
+    g.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] at hy
+  exact hy
+
+end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 

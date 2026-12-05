@@ -60,6 +60,7 @@ slanted facet towards `0`, and, for `k ≠ p`, `e k* - e p*`, the edge in the sl
   `TauCeti.Toric.exists_activeSet_simplex_eq_some`: points lying on only one facet.
 * `TauCeti.Toric.isDelzant_simplex`: for `a > 0` and `κ` nonempty it is a Delzant polytope.
 * `TauCeti.Toric.none_notMem_activeSet_simplex_zero`,
+  `TauCeti.Toric.coe_map_some_eq_activeSet_simplex_zero`,
   `TauCeti.Toric.mem_activeSet_simplex_smul_proj_iff`: the facets active at the vertices.
 * `TauCeti.Toric.edgeBasis_simplex_zero`, `TauCeti.Toric.edgeBasis_simplex_smul_proj_none`,
   `TauCeti.Toric.edgeBasis_simplex_smul_proj_some`: the edge vectors at the vertices: `e k*` at
@@ -239,6 +240,16 @@ theorem none_notMem_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
       (simplexSupport a) 0 := by
   rw [← weightedSimplexNormal_one, activeSet_weightedSimplex_zero ha]
   simp
+
+/-- The corner `0` of the simplex is where its coordinate facets meet. -/
+theorem coe_map_some_eq_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
+    ((Finset.univ.map .some : Finset (Option κ)) : Set (Option κ)) =
+      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+        (simplexSupport a) 0 := by
+  ext o
+  cases o with
+  | none => exact iff_of_false (by simp) (none_notMem_activeSet_simplex_zero ha)
+  | some k => exact iff_of_true (by simp) (some_mem_activeSet_simplex_iff.2 (by simp))
 
 /-- The facets of the simplex active at the vertex `a e p*`: all of them except the coordinate
 facet `x (e p) = 0`. -/

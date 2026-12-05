@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Weak
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 
 /-!
 # The Hodge–Kodaira decomposition of `L²` forms

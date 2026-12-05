@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 
 /-!
 # Partial isometries between Hilbert spaces
@@ -49,6 +52,8 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
 * `LinearIsometry.isPartialIsometry_toContinuousLinearMap`,
   `LinearIsometry.isPartialIsometry_toLinearMap`: linear isometries are partial isometries, and
   `LinearIsometry.apply_adjoint_apply_of_mem_range`: `f f†` fixes the range of `f`.
+* `LinearMap.IsPartialIsometry.singularValues_eq`: the singular values of a finite-dimensional
+  partial isometry are `1`, repeated as often as its rank, followed by zeros.
 * `LinearMap.adjoint_comp_eq_zero_of_comp_adjoint_add_eq_id`: complementary final operators
   have orthogonal cross blocks if one block is a partial isometry.
 * `Submodule.exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero`: if `Kᗮ` is at
@@ -357,6 +362,23 @@ theorem isPartialIsometry_iff_norm_map :
   have := FiniteDimensional.completeSpace 𝕜 F
   simp [← isPartialIsometry_toContinuousLinearMap_iff,
     ContinuousLinearMap.isPartialIsometry_iff_norm_map]
+
+/-- The singular values of a finite-dimensional partial isometry are `1`, repeated as often as
+the rank, followed by zeros. -/
+theorem IsPartialIsometry.singularValues_eq (hu : u.IsPartialIsometry) (i : ℕ) :
+    u.singularValues i = if i < Module.finrank 𝕜 u.range then 1 else 0 := by
+  split_ifs with hi
+  · -- `σᵢ²` is a nonzero eigenvalue of the projection `u† u`, so it is `1`.
+    have hpos := u.singularValues_pos_iff_lt_finrank_range.2 hi
+    have hμ := (u.hasEigenvalue_adjoint_comp_self_sq_singularValues
+      (hi.trans_le u.finrank_range_le)).mem_spectrum
+    have h01 := hu.isStarProjection_adjoint_comp_self.isIdempotentElem.spectrum_subset 𝕜 hμ
+    have hsq : u.singularValues i ^ 2 = 1 := by
+      rcases h01 with h | h
+      · exact absurd h (by simpa using hpos.ne')
+      · exact_mod_cast Set.mem_singleton_iff.1 h
+    exact (pow_eq_one_iff_of_nonneg (u.singularValues_nonneg i) two_ne_zero).1 hsq
+  · exact u.singularValues_eq_zero_iff_le_finrank_range.2 (not_lt.1 hi)
 
 end FiniteDimensional
 

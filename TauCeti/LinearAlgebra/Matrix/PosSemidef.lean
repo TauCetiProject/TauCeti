@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
+import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.NegSemidef
 
 /-!
@@ -22,6 +24,8 @@ It also gives block matrix-vector constraints over commutative star-ordered ring
 proper star: a null vector of a diagonal block is a null vector of the block above or below it.
 In particular, a zero lower-right diagonal block forces both off-diagonal blocks to vanish.
 Over the same rings, `0 ≤ A ≤ B` forces every null vector of `B` to be a null vector of `A`.
+Over an ordered ring with trivial star, the sum of all entries of a positive-semidefinite matrix
+is at most its size times its trace.
 Over any partially ordered star ring in which addition is monotone (`AddLeftMono`), a block
 diagonal matrix `fromBlocks A 0 0 D` is positive semidefinite exactly when both of its diagonal
 blocks are; hence, in the Loewner order, two block matrices with the same off-diagonal blocks
@@ -61,6 +65,8 @@ is used in the affine Dynkin classification.
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
 * `TauCeti.posSemidef_iff_finite_sum`: the quadratic-form characterization.
+* `Matrix.posSemidef_iff_forall_posSemidef_submatrix`: an arbitrary-index matrix is positive
+  semidefinite exactly when all its submatrices at tuples of indices are.
 * `Matrix.PosSemidef.sum_entries_nonneg`: the sum of all entries of a finite positive-semidefinite
   matrix is nonnegative.
 * `TauCeti.posSemidef_schur_finset_prod` and `Matrix.PosSemidef.hadamard_pow`: finite Schur
@@ -80,6 +86,7 @@ is used in the affine Dynkin classification.
   when the lower-right diagonal block is zero.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
+* `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
@@ -250,6 +257,16 @@ theorem posSemidef_prod_symmDiff {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq α
   exact posSemidef_schur_finset_prod fun a _ => (hfactor a).submatrix Subtype.val
 
 end TauCeti
+
+/-- **Positive semidefiniteness through tuple submatrices.** A matrix indexed by an arbitrary
+type is positive semidefinite exactly when its submatrices at all tuples of indices are, repeated
+indices allowed. -/
+theorem Matrix.posSemidef_iff_forall_posSemidef_submatrix {S R : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] {K : Matrix S S R} :
+    PosSemidef K ↔ ∀ (n : ℕ) (x : Fin n → S), (K.submatrix x x).PosSemidef :=
+  (posSemidef_iff_submatrix_of_forall_finset (M := K) (fun p : Σ n, Fin n → S ↦ p.2)
+    fun s ↦ ⟨⟨_, Subtype.val ∘ s.equivFin.symm⟩, fun y hy ↦ ⟨s.equivFin ⟨y, hy⟩, by simp⟩⟩).trans
+      ⟨fun h n x ↦ h ⟨n, x⟩, fun h p ↦ h p.1 p.2⟩
 
 /-- Over a ring with trivial star, such as `ℝ`, the outer product `vecMulVec a a` is positive
 semidefinite. This is `Matrix.posSemidef_vecMulVec_self_star` without the `star`. -/
@@ -424,6 +441,23 @@ theorem posDef_add_smul_one {R n : Type*} [CommRing R] [PartialOrder R] [StarRin
 
 end Matrix.PosSemidef
 
+namespace Matrix.PosSemidef
+
+/-- Over an ordered ring with trivial star, the sum of all entries of a positive-semidefinite
+matrix is at most its size times its trace: `∑ i, ∑ j, A i j ≤ card n * trace A`. Equivalently,
+the quadratic form of `A` at the all-ones vector is at most `card n * trace A`. -/
+theorem sum_sum_le_card_mul_trace {n R : Type*} [Fintype n] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] {A : Matrix n n R}
+    (hA : A.PosSemidef) : ∑ i, ∑ j, A i j ≤ Fintype.card n * A.trace := by
+  classical
+  -- Apply the bound for the bilinear form of `A` to the sum of the standard basis vectors.
+  have hB : (Matrix.toBilin' A).IsNonneg := ⟨fun x ↦ by
+    simpa [Matrix.toBilin'_apply'] using hA.dotProduct_mulVec_nonneg x⟩
+  have h := hB.apply_sum_sum_le_card_mul_sum Finset.univ fun i ↦ Pi.single i 1
+  simp only [Matrix.toBilin'_single, Finset.univ_sum_single, Finset.card_univ] at h
+  simpa [Matrix.toBilin'_apply, Matrix.trace] using h
+
+end Matrix.PosSemidef
 namespace Matrix
 
 section BlockDiagonal

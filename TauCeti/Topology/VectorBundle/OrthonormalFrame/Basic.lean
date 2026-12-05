@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.GramSchmidt
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Topology.Maps.IsEmpty
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The orthonormal frame bundle of a Riemannian or Hermitian vector bundle
@@ -96,6 +97,9 @@ space of `E` (`TauCeti.OrthonormalFrameBundle.associatedHomeomorph`).
 * `TauCeti.OrthonormalFrameBundle.isProperMap_proj`: for a finite-dimensional frame domain,
   the projection of the frame bundle is proper,
   so the frames over a compact set of the base form a compact set.
+* `TauCeti.OrthonormalFrameBundle.exists_subseq_tendsto`: over a first-countable base with
+  finite-dimensional model fibre, frames over converging base points have a convergent subsequence
+  over the limiting point.
 * `TauCeti.OrthonormalFrameBundle.isOpenQuotientMap_totalSpaceMk_frame_apply`: applying frames to
   vectors is an open quotient map onto the total space of `E`.
 
@@ -654,6 +658,13 @@ theorem nonempty_linearEquiv (p : OrthonormalFrameBundle 𝕜 F E V) : Nonempty 
   ⟨p.frame.toLinearEquiv.trans ((trivializationAt F E p.proj).continuousLinearEquivAt 𝕜 p.proj
     (mem_baseSet_trivializationAt F E p.proj)).toLinearEquiv⟩
 
+omit [ContinuousFiberNorm F E] [CompleteSpace V] in
+/-- A frame in a bundle with finite-dimensional model fibre has finite-dimensional domain. -/
+theorem finiteDimensional [FiniteDimensional 𝕜 F] (p : OrthonormalFrameBundle 𝕜 F E V) :
+    FiniteDimensional 𝕜 V := by
+  obtain ⟨L⟩ := p.nonempty_linearEquiv
+  exact L.symm.finiteDimensional
+
 /-- When `V` has the dimension of the model fibre, the orthonormal frame bundle is locally trivial
 with fibre the unitary group of `V`, by trivializations equivariant for the right action. -/
 theorem exists_trivialization [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜 V]
@@ -664,6 +675,20 @@ theorem exists_trivialization [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜
   ⟨(trivializationAt F E x).orthonormalFrameBundle (Module.finBasisOfFinrankEq 𝕜 F h.symm)
       (stdOrthonormalBasis 𝕜 V),
     mem_baseSet_trivializationAt F E x, Trivialization.orthonormalFrameBundle_smul _ _ _⟩
+
+omit [CompleteSpace V] in
+/-- The orthonormal frame bundle of a finite-dimensional vector bundle over a first-countable
+base is first-countable. -/
+instance instFirstCountableTopology [FiniteDimensional 𝕜 F] [FirstCountableTopology B] :
+    FirstCountableTopology (OrthonormalFrameBundle 𝕜 F E V) where
+  nhds_generated_countable p := by
+    have : FiniteDimensional 𝕜 V := p.finiteDimensional
+    have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+    obtain ⟨L⟩ := p.nonempty_linearEquiv
+    obtain ⟨t, ht, -⟩ := exists_trivialization (E := E) L.finrank_eq p.proj
+    have hpt : p ∈ t.source := by rwa [t.source_eq]
+    rw [← t.toOpenPartialHomeomorph.symm_map_nhds_eq hpt]
+    infer_instance
 
 omit [CompleteSpace V] in
 /-- For a finite-dimensional frame domain, the orthonormal-frame projection is proper.
@@ -684,6 +709,17 @@ theorem isProperMap_proj [FiniteDimensional 𝕜 V] :
     have := FiniteDimensional.proper_rclike 𝕜 (V →L[𝕜] V)
     exact isProperMap_of_forall_exists_trivialization fun y ↦
       (exists_trivialization (E := E) L.finrank_eq y).imp fun _ ht ↦ ht.1
+
+omit [CompleteSpace V] in
+/-- A sequence of orthonormal frames over convergent base points admits a convergent subsequence
+whose limit lies over the limiting base point. -/
+theorem exists_subseq_tendsto [FiniteDimensional 𝕜 F] [FirstCountableTopology B]
+    {e : ℕ → OrthonormalFrameBundle 𝕜 F E V} {q : B}
+    (hq : Filter.Tendsto (fun i ↦ (e i).proj) Filter.atTop (𝓝 q)) :
+    ∃ (φ : ℕ → ℕ) (e₀ : OrthonormalFrameBundle 𝕜 F E V),
+      StrictMono φ ∧ e₀.proj = q ∧ Filter.Tendsto (e ∘ φ) Filter.atTop (𝓝 e₀) := by
+  have : FiniteDimensional 𝕜 V := (e 0).finiteDimensional
+  exact (isProperMap_proj (𝕜 := 𝕜) (F := F) (E := E) (V := V)).exists_subseq_tendsto hq
 
 /-- Applying frames to vectors is an open map from pairs of an orthonormal frame and a vector of
 `V` to the total space of `E`. -/

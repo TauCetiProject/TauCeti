@@ -182,11 +182,16 @@ theorem contDiff_collisionDiscriminant {n : WithTop ℕ∞} (ε : ℝ) :
   exact ((contDiff_fst.inner ℝ contDiff_snd).pow 2).sub
     ((contDiff_snd.norm_sq ℝ).mul ((contDiff_fst.norm_sq ℝ).sub contDiff_const))
 
+/-- The states of positive reduced discriminant form an open set. -/
+theorem isOpen_collisionDiscriminant_pos (ε : ℝ) :
+    IsOpen {p : E × E | 0 < collisionDiscriminant ε p.fst p.snd} :=
+  isOpen_lt continuous_const (contDiff_collisionDiscriminant (n := 0) ε).continuous
+
 /-- A positive reduced discriminant persists on a neighbourhood of displacement and velocity. -/
 theorem eventually_collisionDiscriminant_pos {ε : ℝ} {p : E × E}
     (hD : 0 < collisionDiscriminant ε p.fst p.snd) :
     ∀ᶠ z in 𝓝 p, 0 < collisionDiscriminant ε z.fst z.snd :=
-  (isOpen_lt continuous_const (contDiff_collisionDiscriminant (n := 0) ε).continuous).mem_nhds hD
+  (isOpen_collisionDiscriminant_pos ε).mem_nhds hD
 
 /-- For positive discriminant the collision time depends smoothly on displacement and velocity. -/
 theorem contDiffOn_collisionTime {n : WithTop ℕ∞} (ε : ℝ) :

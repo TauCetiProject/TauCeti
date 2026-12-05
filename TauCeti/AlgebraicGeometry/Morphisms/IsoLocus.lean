@@ -31,6 +31,8 @@ isomorphism over none of its open neighbourhoods.
   is an isomorphism over it.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_isoLocus`: `f` is an isomorphism over its
   iso locus, that is, over the complement of its centre.
+* `AlgebraicGeometry.Scheme.Hom.preimage_isoLocus_le_of_isPullback`: the inverse image of the
+  iso locus lies in the iso locus after base change.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_iff`, `AlgebraicGeometry.Scheme.Hom.mem_centre_iff`:
   the pointwise descriptions of the two loci.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
@@ -45,6 +47,8 @@ isomorphism over none of its open neighbourhoods.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus` adapts
   `QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean` of
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+  The base-change comparison adapts `QPainleve/AlgebraicGeometry/Morphisms/Pullback/IsoLocus.lean`
+  from the same project.
 -/
 
 public section
@@ -81,6 +85,20 @@ theorem le_isoLocus_iff (f : X ⟶ Y) {U : Y.Opens} : U ≤ f.isoLocus ↔ IsIso
   ⟨fun h ↦ IsZariskiLocalAtTarget.restrict_of_le (MorphismProperty.isomorphisms Scheme)
       (inferInstanceAs (IsIso (f ∣_ f.isoLocus))) h,
     fun h ↦ le_iSup_of_le ⟨U, h⟩ le_rfl⟩
+
+/-- A base change is an isomorphism over the inverse image of the original iso locus. -/
+theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
+    {g : P ⟶ Z} {a : P ⟶ X} {b : Z ⟶ Y}
+    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus := by
+  let U := f.isoLocus
+  have he : g ⁻¹ᵁ (b ⁻¹ᵁ U) = g ⁻¹ᵁ (b ⁻¹ᵁ U) ⊓ a ⁻¹ᵁ (f ⁻¹ᵁ U) := by
+    rw [← comp_preimage, ← comp_preimage, h.w, inf_idem]
+  have hr := isPullback_resLE h (US := U) (UT := f ⁻¹ᵁ U)
+    (UX := b ⁻¹ᵁ U) le_rfl le_rfl he
+  apply g.le_isoLocus_iff.mpr
+  simpa only [resLE_eq_morphismRestrict] using
+    hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
+      isIso_morphismRestrict_isoLocus f)
 
 /-- A point lies in the iso locus of `f` exactly when `f` is an isomorphism over one of its open
 neighbourhoods. -/

@@ -65,8 +65,16 @@ at its input.
 The off-diagonal condition holds in particular when each `s ↦ f · P (g s)` is the integral operator
 of a compactly supported kernel `K(x, y) : E_y → F_x` that is smooth in trivializations, for a
 measure with smooth densities in charts
-(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`): this is
-the sufficiency half of the description of the class by a kernel that is smooth off the diagonal.
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`).
+Conversely, for a measure that has nonvanishing smooth chart densities and is finite on compact
+sets, every operator of order `-∞` between the bundles, localized by compactly supported smooth
+functions, is such an integral operator
+(`TauCeti.exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport`), and the off-diagonal
+pieces `s ↦ f · P (g s)` of a classical pseudodifferential operator have order `-∞`. This gives
+Melrose's description of the class between bundles by a properly supported kernel that is smooth
+off the diagonal and by the chart compressions in one covering family of trivializing charts
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral`), the
+bundle version of `TauCeti.mem_classicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral`.
 
 ## Main results
 
@@ -78,6 +86,9 @@ the sufficiency half of the description of the class by a kernel that is smooth 
   characterization of the class.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral`: a
   sufficient criterion with smooth kernels off the diagonal.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral`: the
+  characterization of the class by a properly supported kernel that is smooth off the diagonal and
+  by the chart compressions in a covering family of trivializing charts.
 
 ## References
 
@@ -296,5 +307,74 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_atlas_of_apply_eq_int
     fun s x φ ↦ by
       rw [LinearMap.smul_apply, ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.comp_apply,
         LinearMap.smul_apply, LinearMap.id_apply, hfPg]
+
+/-- **Pseudodifferential operators between bundles, through one atlas and smooth kernels off the
+diagonal.** Let `M` be modelled on `ℝⁿ`, `n ≠ 0`, let `μ` be a measure on `M`, finite on compact
+sets, with a smooth nonvanishing density in every chart of the maximal atlas, and let `eᵢ` be charts
+of the maximal atlas whose sources cover `M`, the source of each `eᵢ` lying in the base sets of
+trivializations `tᵢ` of `E` and `t'ᵢ` of `F`. An operator `P : Γ(E) → Γ(F)` is a classical
+pseudodifferential operator of order `m` exactly when
+
+* it is properly supported;
+* for compactly supported smooth `f`, `g` with disjoint supports, `s ↦ f · P (g s)` is the integral
+  operator `s ↦ ∫ K(·, y) (s y) dμ(y)` of a kernel `K(x, y) : E_y → F_x` that vanishes off a compact
+  subset of `M × M` and is smooth in all pairs of trivializations;
+* for every `i` and all cutoffs `φ`, `ψ` in the target of `eᵢ`, the chart compression
+  `u ↦ φ · t'ᵢ (P (tᵢ⁻¹ ((ψ u) ∘ eᵢ))) ∘ eᵢ⁻¹` of `P` is the quantization of a classical symbol of
+  order `m` with values in `V →L[ℂ] W`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_iff_atlas_of_apply_eq_integral [NeZero n]
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
+          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
+    {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    {t' : ι → Trivialization W (π W F)} [∀ i, MemTrivializationAtlas (t' i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (hF : ∀ i, (e i).source ⊆ (t' i).baseSet)
+    (hcover : ∀ x : M, ∃ i, x ∈ (e i).source) :
+    P ∈ sectionClassicalPseudodifferentialOperators m ↔ IsSectionProperlySupported P ∧
+      (∀ f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport f →
+        HasCompactSupport g → Disjoint (tsupport f) (tsupport g) →
+          ∃ K : ∀ x y : M, E y →L[ℂ] F x,
+            (∀ (T : Trivialization V (π V E)) [MemTrivializationAtlas T]
+              (T' : Trivialization W (π W F)) [MemTrivializationAtlas T'] (v : V),
+                ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
+                  (fun p : M × M ↦ T'.continuousLinearMapAt ℂ p.1 (K p.1 p.2 (T.symmL ℂ p.2 v)))
+                  (T'.baseSet ×ˢ T.baseSet)) ∧
+            (∃ C : Set (M × M), IsCompact C ∧ ∀ x y, (x, y) ∉ C → K x y = 0) ∧
+            ∀ s x (φ : F x →L[ℂ] ℂ), φ (f x • P (g • s) x) = ∫ y, φ (K x y (s y)) ∂μ) ∧
+      ∀ (i : ι) (φ ψ : 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+        ∃ a : ClassicalSymbol n V W m, ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+          quantizeSchwartzValue a.toSymbol.coefficient u y =
+            φ y • (t' i).continuousLinearMapAt ℂ ((e i).symm y)
+              (P ((t i).chartCutoffSection (he i) (hE i) ψ u) ((e i).symm y)) := by
+  refine ⟨fun hP ↦ ?_, fun ⟨hP, hker, hchart⟩ ↦
+    mem_sectionClassicalPseudodifferentialOperators_of_atlas_of_apply_eq_integral
+      (fun e he ↦ (hμ e he).imp fun _ h ↦ ⟨h.1, h.2.2⟩) he hE hF hcover hP hker hchart⟩
+  obtain ⟨hP', -, hchart⟩ := (mem_sectionClassicalPseudodifferentialOperators_iff_atlas he hE hF
+    hcover).1 hP
+  refine ⟨hP', fun f g hf hg hfg ↦ ?_, hchart⟩
+  -- `s ↦ f · P (g s)` has order `-∞` by pseudolocality, and it is unchanged by compactly supported
+  -- cutoffs `χ` and `χ'` equal to `1` on the supports of `f` and `g`.
+  obtain ⟨χ, hχc, hχ⟩ :=
+    hf.isCompact.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  obtain ⟨χ', hχ'c, hχ'⟩ :=
+    hg.isCompact.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
+  obtain ⟨K, hK, hKc, hKs⟩ := exists_forall_smul_apply_smul_eq_integral_of_hasCompactSupport hμ
+    (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hP hfg)
+    (f := ContMDiffMap.ofReal χ) (g := ContMDiffMap.ofReal χ')
+    (ContMDiffMap.hasCompactSupport_ofReal.2 hχc) (ContMDiffMap.hasCompactSupport_ofReal.2 hχ'c)
+  refine ⟨K, hK, hKc, fun s x φ ↦ ?_⟩
+  -- `χ` and `χ'` disappear from `χ f P g χ'`, as they equal `1` on the supports of `f` and `g`.
+  have hχf : ContMDiffMap.ofReal χ * f = f := ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one
+    fun y hy ↦ hχ.self_of_nhdsSet y (subset_tsupport _ hy)
+  have hχ'g : ContMDiffMap.ofReal χ' * g = g := ContMDiffMap.ofReal_mul_eq_self_of_eqOn_one
+    fun y hy ↦ hχ'.self_of_nhdsSet y (subset_tsupport _ hy)
+  rw [← hKs s x φ, smul_comp_comp_smul_apply, smul_smul, ← mul_smul g, mul_comm g, hχ'g]
+  conv_lhs => rw [← hχf]
+  rw [ContMDiffMap.coe_mul, Pi.mul_apply]
 
 end TauCeti

@@ -42,6 +42,8 @@ The same unit steps summed along a list count the occurrences of each letter; in
 zero these counts determine a constant list.
 
 * `List.sum_map_single_one_apply`: `(l.map fun k ↦ single k 1).sum a = l.count a`.
+* `List.length_eq_degree_of_sum_map_single_one`: a list with sum of unit steps `ν` has length
+  `|ν|`.
 * `List.sum_map_single_one_eq_single_iff`: a list has the letter counts of `m` copies of `i`
   exactly when it is `m` copies of `i`.
 -/
@@ -193,5 +195,12 @@ theorem sum_map_single_one_eq_single_iff [CharZero R] {l : List α} {i : α} {m 
     exact eq_replicate_iff.2 ⟨hi, hall⟩
   · rintro rfl
     simp [map_replicate, sum_replicate, Finsupp.smul_single]
+
+
+/-- A list whose sum of unit steps in `α →₀ ℕ` is `ν` has length `|ν|`. -/
+theorem length_eq_degree_of_sum_map_single_one {ν : α →₀ ℕ} {l : List α}
+    (hl : (l.map fun k => Finsupp.single k 1).sum = ν) : l.length = ν.degree := by
+  subst hl
+  simp [map_list_sum, map_map, Function.comp_def, Finsupp.degree_single]
 
 end List
