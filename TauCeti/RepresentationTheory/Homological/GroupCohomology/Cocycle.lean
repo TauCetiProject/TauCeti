@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 import Mathlib.Tactic.Abel
@@ -66,6 +67,8 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
   `f`, as a homomorphism to the permutations of the representation, and
   `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
+* `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
+  along `f` is the coboundary of `x`, then `ρ (f g) x - x = F (f g)`.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -247,6 +250,17 @@ theorem coe_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : ⇑(d₀₁ToCocycl
 theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
     d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
   (rfl)
+
+open CategoryTheory in
+/-- If the restriction along `f` of a one-cocycle `F` is the coboundary of `x`, then
+`ρ (f g) x - x = F (f g)`. -/
+theorem apply_sub_eq_of_d₀₁_eq_mapCocycles₁ {K L : Type u} [Group K] [Group L]
+    {B : Rep.{u} k L} (f : K →* L) {F : cocycles₁ B} {x : B}
+    (hx : (d₀₁ (Rep.res f B)).hom x = mapCocycles₁ f (𝟙 _) F) (g : K) :
+    B.ρ (f g) x - x = F (f g) := by
+  have := congrFun hx g
+  rw [coe_mapCocycles₁] at this
+  simpa using this
 
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)

@@ -329,16 +329,6 @@ theorem exact_pushoutIDiff₀_pushoutIδ :
         simp [hw]
     exact ⟨-w, by rw [hF, coe_d₀₁ToCocycles₁]⟩
 
-/-- If the restriction along `f` of a one-cocycle `F` is the coboundary of `x`, then
-`ρ (f g) x - x = F (f g)`. -/
-private theorem apply_sub_eq_of_d₀₁_eq_mapCocycles₁ {K L : Type u} [Group K] [Group L]
-    {B : Rep.{u} k L} (f : K →* L) {F : cocycles₁ B} {x : B}
-    (hx : (d₀₁ (res f B)).hom x = mapCocycles₁ f (𝟙 _) F) (g : K) :
-    B.ρ (f g) x - x = F (f g) := by
-  have := congrFun hx g
-  rw [coe_mapCocycles₁] at this
-  simpa using this
-
 /-- **Exactness at `H¹(PushoutI φ, A)`.** A class restricts to zero on the base and on every
 factor exactly when it is in the image of the connecting map. -/
 theorem exact_pushoutIδ_pushoutIRes₁ : Function.Exact (pushoutIδ A) (pushoutIRes₁ A) := by
