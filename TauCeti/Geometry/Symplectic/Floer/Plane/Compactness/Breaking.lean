@@ -118,8 +118,9 @@ private theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_
   have hend (t₀ : ℝ) :=
     hω.contMDiff_and_isComplexLinearMap_and_integral_le_comp_realChart_positive_add hH hHs hJ
       (C := univ) (fun _ _ x _ ↦ hJt _ x) (isOpen_Ioi.prod isOpen_Ioo) (R := R) (t₀ := t₀)
-      (fun z (hz : z ∈ Ioi (max T₀ 2 - R) ×ˢ Ioo t₀ (t₀ + 1)) ↦
-        ⟨show max T₀ 2 < z.1 + R by linarith [mem_Ioi.1 hz.1], by simpa using hz.2⟩)
+      (fun z (hz : z ∈ Ioi (max T₀ 2 - R) ×ˢ Ioo t₀ (t₀ + 1)) ↦ by
+        simp only [mem_prod, mem_Ioi, mem_Ioo, Prod.fst_add, Prod.snd_add, add_zero] at hz ⊢
+        exact ⟨by linarith, hz.2⟩)
       hu hfl hE0 hE (mapsTo_univ _ _)
   -- The half-strip lies in the band `(max T₀ 2 - R, ∞) × (0, 1)` up to a null set.
   have hsub : Ici (max T₀ 2 - R + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume]
@@ -127,13 +128,13 @@ private theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_
     have h : Ici (max T₀ 2 - R + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume]
         Ioi (max T₀ 2 - R) ×ˢ Ico (0 : ℝ) 1 :=
       Eventually.of_forall fun y (hy : y ∈ Ici (max T₀ 2 - R + 1) ×ˢ Ico (0 : ℝ) 1) ↦
-        ⟨show max T₀ 2 - R < y.1 by linarith [mem_Ici.1 hy.1], hy.2⟩
+        ⟨mem_Ioi.2 (by linarith [mem_Ici.1 hy.1]), hy.2⟩
     rw [zero_add]
     exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
   have hnn := (ae_restrict_iff' (measurableSet_Ioi.prod measurableSet_Ioo)).2
     (ae_of_all volume fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ _) ((hend 0).2.1 y hy))
   exact ⟨fun z hz ↦ (hend (z.2 - 1 / 2)).2.1 z
-      ⟨show max T₀ 2 - R < z.1 by linarith, by constructor <;> linarith⟩,
+      ⟨mem_Ioi.2 (by linarith), mem_Ioo.2 ⟨by linarith, by linarith⟩⟩,
     (hend 0).2.2.1.mono_set_ae hsub,
     (setIntegral_mono_set (hend 0).2.2.1 hnn hsub).trans (hend 0).2.2.2⟩
 
