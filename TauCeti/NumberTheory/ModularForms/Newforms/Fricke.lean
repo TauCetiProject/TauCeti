@@ -321,7 +321,7 @@ theorem Newform.norm_frickePseudoEigenvalue (f : Newform N k) :
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp hsq
 
 /-- **The Fricke pseudo-eigenvalue is nonzero**, since it has absolute value `1`. -/
-theorem Newform.frickePseudoEigenvalue_ne_zero (f : Newform N k) :
+@[simp] theorem Newform.frickePseudoEigenvalue_ne_zero (f : Newform N k) :
     f.frickePseudoEigenvalue ≠ 0 :=
   norm_ne_zero_iff.mp (f.norm_frickePseudoEigenvalue.symm ▸ one_ne_zero)
 
