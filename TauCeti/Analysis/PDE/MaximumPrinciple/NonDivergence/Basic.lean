@@ -868,7 +868,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ} (hlam : 0 < lam)
     (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
-    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0)
     (hcont : ContinuousOn f (closure Ω)) (hcd : ∀ ⦃x⦄, x ∈ Ω → ContDiffAt ℝ 2 f x)
     (hL : ∀ ⦃x⦄, x ∈ Ω →
       |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
@@ -877,9 +877,12 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     ∀ ⦃x⦄, x ∈ closure Ω →
       |f x| ≤ (Real.exp ((β / lam + 1) * Metric.diam (closure Ω)) - 1) / lam * F := by
   intro x hx
+  -- `Ω` is nonempty, so `β` and `F` are nonnegative.
+  obtain ⟨y, hy⟩ : Ω.Nonempty := closure_nonempty_iff.1 ⟨x, hx⟩
   have h := abs_le_add_of_abs_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_abs_le_frontier
     (c := -c) (M := 0) hΩ.isCompact_closure hlam (fun _ hy ↦ ha (hint ▸ hy))
-    (fun _ hy ↦ hb (hint ▸ hy)) (fun _ hy ↦ neg_nonneg.2 (hc (hint ▸ hy))) hβ hF hcont
+    (fun _ hy ↦ hb (hint ▸ hy)) (fun _ hy ↦ neg_nonneg.2 (hc (hint ▸ hy)))
+    ((norm_nonneg _).trans (hb hy)) ((abs_nonneg _).trans (hL hy)) hcont
     (fun _ hy ↦ hcd (hint ▸ hy))
     (fun _ hy ↦ by simpa only [Pi.neg_apply, neg_mul, sub_neg_eq_add] using hL (hint ▸ hy))
     (fun _ hy ↦ by rw [hbdry (frontier_closure_subset hy), abs_zero]) hx
@@ -901,7 +904,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ}
     (hlam : 0 < lam)
     (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
-    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0)
     (hf : ContDiffOn ℝ 2 f Ω)
     (hL : ∀ ⦃x⦄, x ∈ Ω →
       |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
@@ -925,7 +928,7 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto
     · rw [Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
       exact tendsto_const_nhds
   have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
-    hΩ hint hlam ha hb hc hβ hF hg
+    hΩ hint hlam ha hb hc hg
     (fun y hy ↦ (hf.contDiffAt (hΩo.mem_nhds hy)).congr_of_eventuallyEq (hgf hy))
     (fun y hy ↦ by
       rw [(hgf hy).fderiv.fderiv_eq, (hgf hy).fderiv_eq, (hgf hy).eq_of_nhds]

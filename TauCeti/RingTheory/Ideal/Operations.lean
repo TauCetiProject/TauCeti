@@ -65,7 +65,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   the binary quadratic forms in its entries.
 * `Ideal.mem_span_singleton_pow_smul_top_iff`: on the ring itself, membership in `(π)^n • ⊤` is
   divisibility by `π ^ n`; `Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd` is the
-  same on an `R`-algebra `S`, with divisibility by `algebraMap R S π ^ n`.
+  same on an `R`-algebra `S`, with divisibility by `algebraMap R S π ^ n`, and
+  `Ideal.mem_span_natCast_pow_smul_top_iff` is its form for a natural number `π`.
 * `LinearMap.apply_mem_of_mem_smul_top`: a linear functional carries `I • M` into `I`.
 * `LinearMap.apply_mem_smul_top_of_mem_smul_top`: a linear map in `I • Hom(M, N)` has values in
   `I • N`.
@@ -249,6 +250,10 @@ theorem mem_span_range_fin_two_sq_iff (v : Fin 2 → R) {x : R} :
   rw [Fin.range_fin_two, mem_span_pair_sq]
   simp only [eq_comm]
 
+/-- Membership in the `n`-th power of the principal ideal `(π)` is divisibility by `π ^ n`. -/
+theorem mem_span_singleton_pow_iff (π x : R) (n : ℕ) : x ∈ span {π} ^ n ↔ π ^ n ∣ x := by
+  rw [span_singleton_pow, mem_span_singleton]
+
 /-- On the ring itself, membership in `(π)^n • ⊤` is divisibility by `π ^ n`. -/
 theorem mem_span_singleton_pow_smul_top_iff (π x : R) (n : ℕ) :
     x ∈ (span {π} ^ n • ⊤ : Submodule R R) ↔ π ^ n ∣ x := by
@@ -261,6 +266,12 @@ theorem mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd {S : Type*} [Comm
   rw [span_singleton_pow, Submodule.ideal_span_singleton_smul,
     Submodule.mem_smul_pointwise_iff_exists]
   simp [Algebra.smul_def, dvd_iff_exists_eq_mul_right, eq_comm]
+
+/-- On an `R`-algebra `S`, membership in `(p)^n • ⊤` for a natural number `p` is divisibility by
+`p ^ n` in `S`. -/
+theorem mem_span_natCast_pow_smul_top_iff {S : Type*} [CommSemiring S] [Algebra R S] (p n : ℕ)
+    (x : S) : x ∈ (span {(p : R)} ^ n • ⊤ : Submodule R S) ↔ (p : S) ^ n ∣ x := by
+  rw [mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
 
 end CommSemiring
 
@@ -956,3 +967,14 @@ theorem Ideal.IsPrime.pow_add_pow_notMem {R : Type*} [Ring R] {P : Ideal R}
   intro h
   exact hb (hP.mem_of_pow_mem n
     ((Ideal.add_mem_iff_right P (Ideal.pow_mem_of_mem P ha m hm)).mp h))
+
+/-- An additive homomorphism `φ : P →+ Q` annihilating `r • u a` for every `r ∈ I` and `a : A`
+vanishes on `I • Submodule.span R (Set.range u)`. -/
+theorem AddMonoidHom.map_eq_zero_of_mem_ideal_smul_span_range {R A P Q : Type*}
+    [CommSemiring R] [AddCommMonoid P] [Module R P] [AddCommMonoid Q]
+    (φ : P →+ Q) (I : Ideal R) (u : A → P) (hφ : ∀ r ∈ I, ∀ a, φ (r • u a) = 0) {x : P}
+    (hx : x ∈ I • Submodule.span R (Set.range u)) :
+    φ x = 0 := by
+  obtain ⟨s, hc, rfl⟩ := (Submodule.mem_ideal_smul_span_iff_exists_sum I u x).mp hx
+  rw [Finsupp.sum, map_sum]
+  exact Finset.sum_eq_zero fun a _ ↦ hφ _ (hc a) a

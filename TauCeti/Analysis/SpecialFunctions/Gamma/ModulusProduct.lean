@@ -28,6 +28,7 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
   `0 < x ≤ x′`.
 * `Real.norm_Gamma_mul_I_sq`: `|Γ(iy)|² = π / (y sinh(πy))` (DLMF 5.4.3).
 * `TauCeti.norm_Gamma_one_add_mul_I_sq`: `|Γ(1 + iy)|² = πy / sinh(πy)` for `y ≠ 0`.
+* `Nat.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
 
 ## Implementation notes
 
@@ -38,7 +39,8 @@ lines come from the reflection formula `Complex.Gamma_mul_Gamma_one_sub` and
 
 The proofs of DLMF 5.8.3 and 5.4.3 are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/Gamma/Products.lean` and
-`DLMF/Gamma/SpecialValues.lean`.
+`DLMF/Gamma/SpecialValues.lean`. The product for `|Γ(ℓ + 1 + iy)|²` is adapted from
+`DLMF/Coulomb/Basic/Properties.lean` (`norm_Gamma_nat_add_one_add_I_mul_sq`) in the same project.
 -/
 
 public section
@@ -161,5 +163,26 @@ theorem norm_Gamma_one_add_mul_I_sq {y : ℝ} (hy : y ≠ 0) :
   rw [add_comm, Gamma_add_one _ (mul_ne_zero hy' I_ne_zero), norm_mul, mul_pow,
     Real.norm_Gamma_mul_I_sq y, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, sq_abs]
   field_simp
+
+/-- `|Γ(ℓ + 1 + iη)|² = |Γ(1 + iη)|² ∏_{k=1}^{ℓ} (η² + k²)`. -/
+theorem _root_.Nat.norm_Gamma_natCast_add_one_add_mul_I_sq (ℓ : ℕ) (η : ℝ) :
+    ‖Gamma ((ℓ : ℂ) + 1 + η * I)‖ ^ 2 =
+      ‖Gamma (1 + η * I)‖ ^ 2 * ∏ k ∈ Finset.Icc 1 ℓ, (η ^ 2 + (k : ℝ) ^ 2) := by
+  have hp (n : ℕ) : ‖(ascPochhammer ℂ n).eval (1 + η * I)‖ ^ 2 =
+      ∏ k ∈ Finset.Icc 1 n, (η ^ 2 + (k : ℝ) ^ 2) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [ascPochhammer_succ_eval, norm_mul, mul_pow, ih,
+        Finset.prod_Icc_succ_top (by omega)]
+      congr 1
+      rw [Complex.sq_norm, show 1 + η * I + n = (((n : ℝ) + 1 : ℝ) : ℂ) + η * I by push_cast; ring,
+        Complex.normSq_add_mul_I, Nat.cast_succ]
+      ring
+  -- Put the Gamma argument in the order used by the vertical-line API.
+  have harg : (ℓ : ℂ) + 1 + η * I = 1 + η * I + ℓ := by ring
+  rw [harg, Gamma_add_natCast_eq_ascPochhammer_eval_mul
+    (ne_neg_natCast_of_re_pos (by simp : (0 : ℝ) < (1 + η * I : ℂ).re)) ℓ, norm_mul, mul_pow, hp]
+  ring
 
 end TauCeti

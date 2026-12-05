@@ -17,7 +17,8 @@ import TauCeti.Data.List.Rotate
 These lemmas bound the length of a cyclic reduction, relate cyclic reduction to the identity
 and give the length of a positive power. Words of constant sign are cyclically reduced, and being
 cyclically reduced is decidable. A nonzero power of an element is at least as long as the element
-(`FreeGroup.norm_le_norm_zpow`).
+(`FreeGroup.norm_le_norm_zpow`), and less than half of a nontrivial element cancels in its square
+(`FreeGroup.two_mul_cancelLength_self_lt`).
 
 If the reduced word of `x ≠ 1` is `c ++ v ++ c⁻¹` with `v` cyclically reduced, then the reduced
 word of `x ^ m` is `c ++ vᵐ ++ c⁻¹` for `m ≥ 1`. Its first `L` letters therefore do not depend on
@@ -159,6 +160,17 @@ theorem norm_le_norm_zpow (x : FreeGroup α) {n : ℤ} (hn : n ≠ 0) : norm x �
     exact norm_le_norm_pow x (by lia)
   · rw [zpow_neg, zpow_natCast, norm_inv_eq]
     exact norm_le_norm_pow x (by lia)
+
+/-- Less than half of a nontrivial element cancels against itself in its square. -/
+theorem two_mul_cancelLength_self_lt {x : FreeGroup α} (hx : x ≠ 1) :
+    2 * cancelLength x x < norm x := by
+  have h₁ := norm_pow_eq x one_pos
+  have h₂ := norm_pow_eq x (n := 2) (by omega)
+  have h₃ := length_reduceCyclically_toWord_pos_iff.2 hx
+  have h₄ := norm_mul_add_two_mul_cancelLength x x
+  rw [pow_one] at h₁
+  rw [← sq] at h₄
+  omega
 
 section Prefix
 

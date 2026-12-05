@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Analysis.PDE.Regularity.Smooth
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder

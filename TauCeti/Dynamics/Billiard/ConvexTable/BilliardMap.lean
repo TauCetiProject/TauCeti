@@ -55,6 +55,9 @@ the junk value `0` when `cos δ = -1` (`TauCeti.ConvexTable.billiardLift_fst_of_
   `TauCeti.ConvexTable.deriv_exitParam_pos`);
 * equivariance under the deck translations (`TauCeti.ConvexTable.billiardLift_add_zsmul`), so the
   billiard map is the quotient of the lift (`TauCeti.ConvexTable.billiardMap_mk`);
+* naturality under `TauCeti.ConvexTable.shift`: translating the base coordinate conjugates the
+  shifted lift to the original lift (`TauCeti.ConvexTable.eqOn_billiardLift_shift_comp`), with
+  coordinate formula `TauCeti.ConvexTable.billiardLift_shift`;
 * time reversal: `I ∘ T` reverses the oriented line of a state,
   `Λ(I(T(s, δ))) = −Λ(s, δ)` (`TauCeti.ConvexTable.orientedLine_billiardLift_fst_pi_sub`), and on
   the strip `F(I(F(s, δ))) = (s + ℓ, π − δ)`
@@ -189,9 +192,16 @@ theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
 /-! ### The exit parameter as an infimum -/
 
 /-- The unit vector `e = exp(iδ) τ(s)` satisfies `conj e * e = 1`. -/
-private theorem conj_mul_self (s δ : ℝ) :
+theorem conj_exp_mul_deriv_mul_self (s δ : ℝ) :
     conj (exp (δ * I) * deriv T s) * (exp (δ * I) * deriv T s) = 1 := by
   rw [← coe_orientedLine_fst, Circle.conj_coe_mul_self]
+
+/-- The exit point `γ(s₁)` lies on the line through `γ(s)` in the direction
+`e = exp(iδ) τ(s)`: on the strip, `e × (γ(s₁) − γ(s)) = 0`. -/
+theorem im_conj_exp_mul_deriv_mul_apply_exitParam_sub {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (conj (exp (δ * I) * deriv T s) * (T (T.exitParam s δ) - T s)).im = 0 := by
+  rw [T.apply_exitParam_sub_eq_norm_smul hδ, real_smul, mul_left_comm, im_ofReal_mul,
+    T.conj_exp_mul_deriv_mul_self, one_im, mul_zero]
 
 /-- The signed height `e × (γ(t) − γ(s))` of `γ(t)` over the line through `γ(s)` in the
 direction `e` has derivative `e × τ(t)` in `t`. -/
@@ -228,10 +238,7 @@ theorem im_conj_mul_sub_nonneg_iff {s δ t : ℝ} (hδ : δ ∈ Ioo 0 Real.pi)
   have hf : Continuous f := continuous_iff_continuousAt.2 fun t =>
     (T.hasDerivAt_im_conj_mul_sub e s t).continuousAt
   -- In `(s, s + ℓ)` the height vanishes only at `s₁`, where it crosses zero upwards.
-  have hf₁ : f s₁ = 0 := by
-    simp only [f, s₁, e]
-    rw [T.apply_exitParam_sub_eq_norm_smul hδ, real_smul, mul_left_comm, im_ofReal_mul,
-      T.conj_mul_self, one_im, mul_zero]
+  have hf₁ : f s₁ = 0 := T.im_conj_exp_mul_deriv_mul_apply_exitParam_sub hδ
   have hzero : ∀ u ∈ Ioo s (s + ℓ), f u = 0 → u = s₁ := fun u hu hfu => by
     have hmem : T u ∈ orientedLineSet (T.orientedLine s δ) := by
       rw [mem_orientedLineSet, ← mem_orientedLineSet.1 (T.apply_mem_orientedLineSet s δ),
@@ -350,7 +357,7 @@ theorem deriv_billiardLift_fst {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     conv_lhs => rw [← norm_mul_exp_arg_mul_I w, hnorm, harg, ofReal_one, one_mul]
   rw [← hw]
   simp only [w]
-  linear_combination (-deriv T (T.billiardLift (s, δ)).1) * T.conj_mul_self s δ
+  linear_combination (-deriv T (T.billiardLift (s, δ)).1) * T.conj_exp_mul_deriv_mul_self s δ
 
 /-- **The outgoing direction is the reflected incoming direction.** On the strip, the outgoing
 direction `exp(iδ₁) τ(s₁)` of the next state is the mirror image `τ(s₁)² conj e` of the incoming
@@ -360,7 +367,7 @@ theorem exp_mul_I_mul_deriv_billiardLift_fst {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
       deriv T (T.billiardLift (s, δ)).1 ^ 2 * conj (exp (δ * I) * deriv T s) := by
   rw [T.deriv_billiardLift_fst hδ]
   linear_combination (-(exp ((T.billiardLift (s, δ)).2 * I) ^ 2 * (exp (δ * I) * deriv T s))) *
-    T.conj_mul_self s δ
+    T.conj_exp_mul_deriv_mul_self s δ
 
 /-- **The derivative of the exit parameter in the angle.** On the strip,
 `∂s₁/∂δ = L / sin δ₁`, where `L = |γ(s₁) − γ(s)|` is the length of the chord and `(s₁, δ₁)` the
@@ -403,6 +410,25 @@ theorem billiardLift_add_zsmul {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) (m : �
 theorem billiardLift_add_period {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.billiardLift (s + ℓ, δ) = ((T.billiardLift (s, δ)).1 + ℓ, (T.billiardLift (s, δ)).2) := by
   simpa using T.billiardLift_add_zsmul hδ 1
+
+/-! ### Parameter shifts -/
+
+/-- For `δ ∈ (0, π)`, the lift of the shifted table `T.shift c` at `(s, δ)` is the lift of
+`T` at `(s + c, δ)` with `c` subtracted from the resulting base coordinate. -/
+theorem billiardLift_shift (c : ℝ) {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    (T.shift c).billiardLift (s, δ) =
+      ((T.billiardLift (s + c, δ)).1 - c, (T.billiardLift (s + c, δ)).2) := by
+  simp only [billiardLift_of_mem_Ioo _ hδ, exitParam_shift, deriv_shift, sub_add_cancel]
+
+/-- On the open strip, translation by `c` in the base coordinate conjugates the billiard lift
+of `T.shift c` to that of `T`. -/
+theorem eqOn_billiardLift_shift_comp (c : ℝ) :
+    EqOn ((Equiv.prodCongr (Equiv.addRight c) (Equiv.refl ℝ)) ∘ (T.shift c).billiardLift)
+      (T.billiardLift ∘ (Equiv.prodCongr (Equiv.addRight c) (Equiv.refl ℝ)))
+      (univ ×ˢ Ioo 0 Real.pi) := by
+  rintro ⟨s, δ⟩ h
+  have hδ : δ ∈ Ioo 0 Real.pi := h.2
+  simp [T.billiardLift_shift c hδ]
 
 /-! ### The billiard lift off the strip -/
 

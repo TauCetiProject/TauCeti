@@ -38,6 +38,8 @@ orthogonality measure `x^α e^{-x} dx`.
   any nontrivial `ℚ`-algebra, for every value of the parameter.
 * `Polynomial.leadingCoeff_laguerre`: the leading coefficient is `(-1)ⁿ / n!`.
 * `Polynomial.eval_zero_laguerre`: `Lₙ^{(α)}(0) = (α + 1)ₙ / n!`.
+* `Polynomial.map_laguerre`: a ring homomorphism of `ℚ`-algebras maps `Lₙ^{(α)}` to `Lₙ^{(f α)}`,
+  so for instance the real Laguerre polynomials are the complex ones restricted to `ℝ`.
 * `Polynomial.eval_laguerre_natCast_sub`: the binomial form
   `L_l^{(k-l)}(x) = ∑_{s ≤ min(k, l)} C(k, s) (-x)^{l-s} / (l - s)!` for natural `k` and `l`,
   over any field of characteristic zero (Miller, *Lie Theory and Special Functions*, §4-2; adapted
@@ -135,6 +137,19 @@ theorem leadingCoeff_laguerre (α : R) (n : ℕ) :
     (laguerre α n).leadingCoeff = algebraMap ℚ R ((-1) ^ n / n.factorial) := by
   nontriviality R
   rw [leadingCoeff, natDegree_laguerre, coeff_laguerre_self]
+
+/-- A ring homomorphism `f` between `ℚ`-algebras maps `Lₙ^{(α)}` to `Lₙ^{(f α)}`. -/
+@[simp]
+theorem map_laguerre {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α : R) (n : ℕ) :
+    (laguerre α n).map f = laguerre (f α) n := by
+  ext k
+  rw [coeff_map]
+  rcases le_or_gt k n with h | h
+  · rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ h,
+      coeff_laguerre_of_le_eq_algebraMap_mul_eval _ h, map_mul, map_mul, map_pow, map_neg,
+      map_one, RingHom.map_rat_algebraMap, ← eval_map_apply, ascPochhammer_map]
+    simp
+  · simp [h]
 
 /-- `L₀^{(α)} = 1`. -/
 @[simp]

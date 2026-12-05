@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.CharacteristicHomotopy
 public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
-public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.ReattachmentInv
+public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Inv
 
 /-!
 # Comparing families of Morse cell attachments over a compact parameter space

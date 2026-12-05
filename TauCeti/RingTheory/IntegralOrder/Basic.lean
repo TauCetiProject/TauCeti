@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.RingTheory.Trace.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -55,6 +56,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
   the integral closure of `R`.
+* `TauCeti.IntegralOrder.IsOrder.colon_integralClosure_ne_bot`: if the integral closure `𝒪_E` of
+  `R` is finitely generated, the conductor `(Λ : 𝒪_E)` of an order `Λ` is nonzero.
 * `TauCeti.IntegralOrder.toSubmodule_le_dualSubmodule_regularTraceForm`: over an integrally closed
   `R`, a subalgebra of integral elements lies in its own dual for the regular trace form.
 * `TauCeti.IntegralOrder.toSubmodule_le_span_dualBasis`: such a subalgebra containing an `F`-basis
@@ -164,6 +167,28 @@ theorem IsOrder.le_integralClosure {Λ : Subalgebra R E} (h : IsOrder F Λ) :
   fun _ hx => h.isIntegral hx
 
 end Commutative
+
+section Conductor
+
+variable {R F E : Type*} [CommRing R] [Field F] [Algebra R F] [IsFractionRing R F] [CommRing E]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E]
+
+/-- **The conductor of an order is nonzero.** Over a domain `R` with fraction field `F`, if the
+integral closure `𝒪_E` of `R` in `E` is a finitely generated `R`-module, then the conductor
+`(Λ : 𝒪_E)` of an `R`-order `Λ` in `E` is nonzero: some nonzero `r ∈ R` satisfies `r 𝒪_E ⊆ Λ`. -/
+theorem IsOrder.colon_integralClosure_ne_bot {Λ : Subalgebra R E} (h : IsOrder F Λ)
+    [Module.Finite R (integralClosure R E)] :
+    (Subalgebra.toSubmodule Λ).colon (integralClosure R E : Set E) ≠ ⊥ := by
+  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := F)).2 (Field.toIsField F)
+  have hfg := Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E)) |>.1
+    inferInstance
+  obtain ⟨r, hr, hrx⟩ := hfg.exists_smul_mem_of_le_span (F := F) (nonZeroDivisors R)
+    (M := Subalgebra.toSubmodule Λ) fun v _ => by simp [h.span_eq_top]
+  refine fun hbot => nonZeroDivisors.ne_zero hr ?_
+  rw [← Submodule.mem_bot R, ← hbot]
+  exact mem_colon.2 hrx
+
+end Conductor
 
 section Lattice
 

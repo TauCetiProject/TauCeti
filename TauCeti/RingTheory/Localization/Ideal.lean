@@ -44,6 +44,14 @@ The contraction of an extended ideal from a localization away from `r` is descri
 `IsLocalization.Away.algebraMap_mem_map_algebraMap_iff`: it consists of the elements which some
 power of `r` multiplies into the ideal, that is, the saturation of the ideal by `r`.
 
+An element which is a nonzerodivisor modulo an ideal stays a nonzerodivisor modulo the extension of
+that ideal to any localization (`Ideal.mem_map_of_algebraMap_mul_mem`).
+
+A maximal ideal of the localization `M⁻¹R` contracts to a prime of `R` maximal among those
+disjoint from `M`: every prime strictly containing the contraction meets `M`
+(`IsLocalization.not_disjoint_of_under_lt`). For the localization away from `r`, every such prime
+contains `r` (`IsLocalization.Away.mem_of_under_lt`).
+
 The kernel of the localization map at a prime `Q` lies in every prime contained in `Q`
 (`IsLocalization.AtPrime.ker_algebraMap_le`).
 
@@ -90,6 +98,18 @@ theorem exists_mem_map_eq_span_singleton {B S : Type*} [CommSemiring B] [CommSem
       (algebraMap B S t * algebraMap B S s) * IsLocalization.mk' S b s := by
     rw [map_mul, mul_assoc, mul_comm (algebraMap B S s), IsLocalization.mk'_spec]
   rw [hmul, span_singleton_mul_left_unit hu]
+
+/-- If `x` is a nonzerodivisor modulo `L`, that is, `x * a ∈ L` implies `a ∈ L`, then the image of
+`x` is a nonzerodivisor modulo the extension of `L` to a localization. -/
+theorem mem_map_of_algebraMap_mul_mem {B S : Type*} [CommSemiring B] [CommSemiring S]
+    [Algebra B S] (M : Submonoid B) [IsLocalization M S] {L : Ideal B} {x : B}
+    (hL : ∀ a, x * a ∈ L → a ∈ L) {z : S} (hz : algebraMap B S x * z ∈ L.map (algebraMap B S)) :
+    z ∈ L.map (algebraMap B S) := by
+  obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective M z
+  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_mem_map_algebraMap_iff] at hz
+  obtain ⟨t, ht, hta⟩ := hz
+  refine (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr ⟨t, ht, hL _ ?_⟩
+  rwa [mul_left_comm]
 
 variable {A : Type*} [CommRing A]
 
@@ -174,6 +194,25 @@ theorem exists_notMem_smul_le_span_singleton_of_map_eq [IsNoetherianRing A] {P :
 
 end Ideal
 
+namespace IsLocalization
+
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] (M : Submonoid R)
+  [IsLocalization M S]
+
+/-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization
+`M⁻¹R` meets `M`: the contraction is maximal among the primes disjoint from `M`. -/
+theorem not_disjoint_of_under_lt {𝔪 : Ideal S} [𝔪.IsMaximal] {Q : Ideal R} [Q.IsPrime]
+    (h : 𝔪.under R < Q) : ¬Disjoint (M : Set R) Q := by
+  intro hdisj
+  have hle : 𝔪 ≤ Q.map (algebraMap R S) :=
+    (IsLocalization.map_under M S 𝔪).ge.trans (Ideal.map_mono h.le)
+  have heq := ‹𝔪.IsMaximal›.eq_of_le
+    (IsLocalization.isPrime_of_isPrime_disjoint M S Q ‹_› hdisj).ne_top hle
+  refine h.ne ?_
+  rw [heq, IsLocalization.under_map_of_isPrime_disjoint M S ‹_› hdisj]
+
+end IsLocalization
+
 namespace IsLocalization.Away
 
 variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] (r : R)
@@ -185,6 +224,14 @@ theorem algebraMap_mem_map_algebraMap_iff (I : Ideal R) (x : R) :
     algebraMap R S x ∈ I.map (algebraMap R S) ↔ ∃ n : ℕ, r ^ n * x ∈ I := by
   simp [IsLocalization.algebraMap_mem_map_algebraMap_iff (Submonoid.powers r),
     Submonoid.mem_powers_iff]
+
+/-- A prime of `R` strictly containing the contraction of a maximal ideal of the localization away
+from `r` contains `r`: the contraction is maximal among the primes not containing `r`. -/
+theorem mem_of_under_lt {𝔪 : Ideal S} [𝔪.IsMaximal] {Q : Ideal R} [Q.IsPrime] (h : 𝔪.under R < Q) :
+    r ∈ Q := by
+  by_contra hr
+  exact IsLocalization.not_disjoint_of_under_lt (Submonoid.powers r) h
+    ((Ideal.disjoint_powers_iff_notMem_of_isPrime r).mpr hr)
 
 end IsLocalization.Away
 

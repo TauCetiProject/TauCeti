@@ -123,9 +123,9 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     coordinate changes, and open coordinate domains on `C^n` manifolds.
 * **Self-model, composite, and `M × 𝕜` charts**:
   - `ContMDiffAt.contDiffAt_comp_chartAt_symm`, `MDifferentiableAt.differentiableAt_chartAt_comp`,
-    `ContinuousAt.fderiv_chartAt_comp`, `TauCeti.fderiv_comp_chartAt_symm`,
+    `ContinuousAt.fderiv_chartAt_comp`, `TauCeti.mfderiv_chartAt_symm_self`,
+    `TauCeti.fderiv_comp_chartAt_symm`, `TauCeti.mdifferentiableAt_of_differentiableAt_comp_symm`,
     `TauCeti.ker_mvfderiv_eq_ker_fderiv_comp_chartAt_symm`,
-    `TauCeti.mdifferentiableAt_of_differentiableAt_comp_symm`,
     `TauCeti.eventually_differentiableAt_chart_comp_of_eventually_mdifferentiableAt`, and
     `TauCeti.eventually_mdifferentiableAt_chart_symm_comp_of_eventually_differentiableAt`:
     regularity, derivatives, kernels, and product-chart differentiability for manifolds modelled on
@@ -359,12 +359,8 @@ theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero (I : ModelWithCorn
     (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
     {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
     (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).det ≠ 0 := by
-  have hsrc := I.extendCoordChange_source_eq_target_inter_preimage φ' φ
-  rcases I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw) with
-    ⟨L, hL⟩
-  rw [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
-    interior_subset)] at hL
-  rw [← PartialEquiv.coe_trans, ← hL]
+  obtain ⟨L, hL⟩ := I.isInvertible_fderiv_extend_comp_extend_symm hn hφ' hφ hw
+  rw [← hL]
   exact L.toLinearEquiv.isUnit_det'.ne_zero
 
 /-- Differentiability of `(φ.extend I).symm` on `interior (φ.extend I).target` for `C^n` `φ`
@@ -1239,6 +1235,14 @@ theorem ContinuousAt.fderiv_chartAt_comp {g : F → N} {x : F} (hc : ContinuousA
     exact (ContinuousLinearMap.zero_comp _).symm
 
 namespace TauCeti
+
+/-- On a manifold modelled on its model space, the inverse of the preferred chart at `z` has the
+identity as its manifold derivative at the chart image of `z`. -/
+theorem mfderiv_chartAt_symm_self (z : N) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (chartAt E z).symm (chartAt E z z) = ContinuousLinearMap.id 𝕜 E := by
+  rw [← extChartAt_model_symm_eq_chartAt_symm (𝕜 := 𝕜),
+    ← extChartAt_model_apply_eq_chartAt_apply (𝕜 := 𝕜)]
+  exact (hasMFDerivAt_extChartAt_symm_self z).mfderiv
 
 /-- On a manifold modelled on its model space, the derivative of the preferred-chart coordinate
 expression is the vector-valued manifold derivative. Both sides are `0` when the map is not

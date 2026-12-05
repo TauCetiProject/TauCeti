@@ -35,6 +35,10 @@ coefficient (`Polynomial.coeff_le_coeff_mul`).
 For a bivariate polynomial `P : R[X][X]`, every coefficient `(P.coeff j).coeff i` is either zero
 or lies in the finite union `P.support.biUnion fun j ↦ (P.coeff j).coeffs`
 (`Polynomial.coeff_eq_zero_or_mem_biUnion_coeffs`).
+
+We also record basic nonvanishing facts for coefficients: a polynomial with a nonzero coefficient is
+nonzero (`Polynomial.ne_zero_of_coeff_ne_zero`), and any divisor of a polynomial with nonzero
+constant term has nonzero constant term (`Polynomial.coeff_zero_ne_zero_of_dvd`).
 -/
 
 public section
@@ -139,5 +143,16 @@ theorem coeff_eq_zero_or_mem_biUnion_coeffs {R : Type*} [Semiring R] [DecidableE
     · exact Or.inl hi
     · exact Or.inr (Finset.mem_biUnion.mpr ⟨j, hj, Polynomial.coeff_mem_coeffs hi⟩)
   · simp [Polynomial.notMem_support_iff.mp hj]
+
+/-- A polynomial with a nonzero coefficient is nonzero. -/
+theorem ne_zero_of_coeff_ne_zero {R : Type*} [Semiring R] {p : R[X]} {n : ℕ}
+    (h : p.coeff n ≠ 0) : p ≠ 0 :=
+  support_nonempty.mp ⟨n, mem_support_iff.mpr h⟩
+
+/-- Any divisor of a polynomial with nonzero constant term has nonzero constant term. -/
+theorem coeff_zero_ne_zero_of_dvd {R : Type*} [Semiring R] {p q : R[X]}
+    (hdvd : p ∣ q) (hq : q.coeff 0 ≠ 0) : p.coeff 0 ≠ 0 := by
+  obtain ⟨r, rfl⟩ := hdvd
+  exact left_ne_zero_of_mul (by rwa [← mul_coeff_zero])
 
 end Polynomial

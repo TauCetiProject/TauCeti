@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Measure.JointFiniteProjection
 public import TauCeti.NumberTheory.Padics.CongruenceQuotients
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap

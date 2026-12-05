@@ -103,6 +103,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   of `q_j` and the unstable manifold of `p_j` are exactly these open arcs.
 * `coe_mem_stableSet_circleCosTwoMin`, `coe_mem_unstableSet_circleCosTwoMax`: the point
   `r + j π + π / 4` lies on a trajectory from `p_j` to `q_j`.
+* `eq_of_mem_stableSet_circleCosTwoMin`, `eq_of_mem_unstableSet_circleCosTwoMax`: a point lies on
+  the stable manifold of at most one minimum and the unstable manifold of at most one maximum.
 * `morseTrajectorySlice_circleCosTwo_eq`: it is the only trajectory from `p_j` to `q_j`.
 * `signedMorseBoundaryCoeff_circleCosTwo`: the integral Morse differential for any orientations,
   in terms of the fundamental signs of the maxima and the augmentation signs of the minima.
@@ -158,6 +160,12 @@ private theorem eq_or_eq_of_manifoldMorseIndex_eq_zero (hδ : 0 < δ)
     | exact absurd rfl hi01
     | exact Or.inl (Subtype.ext (hi.trans hi₀.symm))
     | exact Or.inr (Subtype.ext (hi.trans hi₁.symm))
+
+/-- **The maxima have top index**: the Morse index `1` of a maximum is the dimension of the
+circle. -/
+theorem manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank (hδ : 0 < δ) (r : ℝ) (j : Fin 2) :
+    manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMaxCrit δ r j) = finrank ℝ ℝ :=
+  (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
 
 namespace IsAdaptedPseudoGradient
 
@@ -557,6 +565,26 @@ theorem coe_mem_unstableSet_circleCosTwoMax (hδ : 0 < δ)
   have hπ := Real.pi_pos
   (mem_unstableSet_circleCosTwoMax_iff hδ hX j).2 ⟨_, ⟨by linarith, by linarith⟩, rfl⟩
 
+/-- **A point flows to at most one minimum.** For every pseudo-gradient `X` adapted to a function on
+the circle, a point on the stable manifolds of the minima `q_i` and `q_l` of `cos (2 (θ - r))` has
+`l = i`. -/
+theorem eq_of_mem_stableSet_circleCosTwoMin {f : AddCircle (2 * π) → ℝ}
+    (hX : IsAdaptedPseudoGradient f X) {i l : Fin 2} {x : AddCircle (2 * π)}
+    (hi : x ∈ hX.flow.stableSet (circleCosTwoMin r i))
+    (hl : x ∈ hX.flow.stableSet (circleCosTwoMin r l)) : l = i :=
+  (circleCosTwoMin_inj r).1
+    (tendsto_nhds_unique (Flow.mem_stableSet.1 hl) (Flow.mem_stableSet.1 hi))
+
+/-- **A point comes from at most one maximum.** For every pseudo-gradient `X` adapted to a function
+on the circle, a point on the unstable manifolds of the maxima `p_i` and `p_l` of `cos (2 (θ - r))`
+has `l = i`. -/
+theorem eq_of_mem_unstableSet_circleCosTwoMax {f : AddCircle (2 * π) → ℝ}
+    (hX : IsAdaptedPseudoGradient f X) {i l : Fin 2} {x : AddCircle (2 * π)}
+    (hi : x ∈ hX.flow.unstableSet (circleCosTwoMax r i))
+    (hl : x ∈ hX.flow.unstableSet (circleCosTwoMax r l)) : l = i :=
+  (circleCosTwoMax_inj r).1
+    (tendsto_nhds_unique (Flow.mem_unstableSet.1 hl) (Flow.mem_unstableSet.1 hi))
+
 /-! ### The integral Morse differential for the orientation of the circle -/
 
 /-- **The trajectory from `p_j` to `q_j`.** For `δ > 0` and every adapted pseudo-gradient, there is
@@ -699,7 +727,7 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
   -- Reverse the orientations at the maxima of sign `-1` and at the minima of sign `1`.
   refine ⟨𝔬₀.reverse {p | hX.fundamentalSign 𝔬₀ oM p = -1 ∨ 𝔬₀.augmentationSign p = 1},
     fun j ↦ ?_, fun i ↦ ?_⟩
-  · have hj := (manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans (finrank_self ℝ).symm
+  · have hj := manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j
     have haug : 𝔬₀.augmentationSign (circleCosTwoMaxCrit δ r j) = 0 :=
       𝔬₀.augmentationSign_of_morseIndex_ne_zero (by rw [hj, finrank_self]; exact one_ne_zero)
     rw [fundamentalSign_reverse]
@@ -862,8 +890,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_circleCosTwo (hδ :
   set K := hX.signedMorseComplex 𝔬 hf R hsq
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   have hε (j : Fin 2) : ε j * ε j = 1 :=
-    fundamentalSign_mul_self ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans
-      (finrank_self ℝ).symm)
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
   -- The fundamental cycle `z = ε₀ p₀ + ε₁ p₁` spans the cycles, freely.
   set z := Finsupp.single (circleCosTwoMaxEquiv hδ r 0) (ε 0) +
     Finsupp.single (circleCosTwoMaxEquiv hδ r 1) (ε 1)
@@ -924,8 +951,7 @@ theorem mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff (hδ : 0 < δ)
   set ε : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oM (circleCosTwoMaxCrit δ r j) : R)
   set η : Fin 2 → R := fun i ↦ (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R)
   have hε (j : Fin 2) : ε j * ε j = 1 :=
-    fundamentalSign_mul_self ((manifoldMorseIndex_circleCosTwoMaxCrit hδ r j).trans
-      (finrank_self ℝ).symm)
+    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
   have hη (i : Fin 2) : η i * η i = 1 :=
     𝔬.augmentationSign_mul_self (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
   have hD (b) (i : Fin 2) : hX.signedMorseBoundaryAt 𝔬 hf R 0 b (circleCosTwoMinEquiv hδ r i) =

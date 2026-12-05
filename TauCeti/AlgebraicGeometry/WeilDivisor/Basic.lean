@@ -29,7 +29,8 @@ support is finite.
 * `WeilDivisor X`: finite formal integer sums of points of `X`, with `coeff` and `ofPoint`.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
-* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map;
+* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
+  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map.
   `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
   their kernels.
@@ -208,6 +209,13 @@ lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y
   simp [coeff, pushforward_apply, Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply,
     Finset.sum_filter]
 
+/-- Pushing a formal divisor forward along an injective map preserves the coefficient
+at the image of each point. -/
+lemma coeff_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
+    (D : WeilDivisor X) (x : X) :
+    coeff (pushforward f D) (f x) = coeff D x := by
+  simp only [coeff_eq_apply, pushforward_apply, Finsupp.mapDomain_apply_of_injective hf]
+
 lemma pushforward_zero (f : X → Y) : pushforward f (0 : WeilDivisor X) = 0 :=
   map_zero (pushforward f)
 
@@ -252,6 +260,13 @@ restriction of a divisor to the chart: the coefficients outside the image are di
 lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor Y) (x : X) :
     coeff (pullback hf D) x = coeff D (f x) :=
   Finsupp.comapDomain_apply f D hf.injOn x
+
+/-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
+support of the divisor. -/
+@[simp high, grind =]
+lemma mem_support_pullback {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} {x : X} :
+    x ∈ (pullback hf D).support ↔ f x ∈ D.support := by
+  simp only [mem_support_iff, coeff_pullback]
 
 @[simp]
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
@@ -310,22 +325,6 @@ lemma degree_apply (D : WeilDivisor X) : degree D = ∑ x ∈ D.support, D x :=
   rfl
 
 @[simp]
-lemma degree_zero : degree (0 : WeilDivisor X) = 0 :=
-  map_zero degree
-
-@[simp]
-lemma degree_add (D E : WeilDivisor X) : degree (D + E) = degree D + degree E :=
-  map_add degree D E
-
-@[simp]
-lemma degree_neg (D : WeilDivisor X) : degree (-D) = -degree D :=
-  map_neg degree D
-
-@[simp]
-lemma degree_sub (D E : WeilDivisor X) : degree (D - E) = degree D - degree E :=
-  map_sub degree D E
-
-@[simp]
 lemma degree_ofPoint (x : X) : degree (ofPoint x) = 1 := by
   simp [degree, ofPoint, Finsupp.degree_single]
 
@@ -359,25 +358,6 @@ lemma weightedDegree_eq_weight (w : X → ℤ) : weightedDegree w = Finsupp.weig
 lemma weightedDegree_apply (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D = D.sum fun x n => n * w x := by
   simp only [weightedDegree_eq_weight, Finsupp.weight_apply, smul_eq_mul]
-
-@[simp]
-lemma weightedDegree_zero (w : X → ℤ) : weightedDegree w (0 : WeilDivisor X) = 0 :=
-  map_zero (weightedDegree w)
-
-@[simp]
-lemma weightedDegree_add (w : X → ℤ) (D E : WeilDivisor X) :
-    weightedDegree w (D + E) = weightedDegree w D + weightedDegree w E :=
-  map_add (weightedDegree w) D E
-
-@[simp]
-lemma weightedDegree_neg (w : X → ℤ) (D : WeilDivisor X) :
-    weightedDegree w (-D) = -weightedDegree w D :=
-  map_neg (weightedDegree w) D
-
-@[simp]
-lemma weightedDegree_sub (w : X → ℤ) (D E : WeilDivisor X) :
-    weightedDegree w (D - E) = weightedDegree w D - weightedDegree w E :=
-  map_sub (weightedDegree w) D E
 
 @[simp]
 lemma weightedDegree_ofPoint (w : X → ℤ) (x : X) :

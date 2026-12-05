@@ -11,7 +11,6 @@ public import Mathlib.Order.Antichain
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Order.Dilworth.Basic
 
 /-!
 # Sperner-type consequences of a symmetric chain decomposition
@@ -21,13 +20,16 @@ Write `N k = #{x : α | grade ℕ x = k}` for the size of level `k`. Since each 
 level at most once, `N k` is the number of parts meeting level `k`; this turns statements about
 levels into statements about parts, whose shape is known. We deduce:
 
-* the **Sperner property**: every antichain has at most `N (R / 2)` elements, and `P` has exactly
-  `N (R / 2)` parts;
+* `P` has exactly `N (R / 2)` parts;
 * **symmetry and unimodality** of the rank numbers: `N (R - k) = N k` for `k ≤ R`, and `N` is
-  monotone on `[0, R / 2]` and antitone from `R / 2` on;
+  monotone on `[0, R / 2]`;
 * the **strong Sperner property**: a set containing no chain of `k + 1` elements has at most
   `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)` elements, the total size of the `k` largest levels when
   `k ≤ R + 1`.
+
+Together these say that `α` is a Peck order (`Finpartition.IsSymmetricChainDecomposition.isPeck`
+in `TauCeti.Order.Peck.Basic`), from which the Sperner property and the upper half of unimodality
+follow.
 
 ## Main results
 
@@ -35,12 +37,10 @@ levels into statements about parts, whose shape is known. We deduce:
   number of parts meeting level `k`.
 * `Finpartition.IsSymmetricChainDecomposition.card_parts`: the number of parts is the size of the
   middle level.
-* `Finpartition.IsSymmetricChainDecomposition.card_le_of_isAntichain`: the Sperner property.
 * `Finpartition.IsSymmetricChainDecomposition.card_filter_grade_eq_sub`: symmetry of the rank
   numbers.
-* `Finpartition.IsSymmetricChainDecomposition.monotoneOn_card_filter_grade_eq` and
-  `Finpartition.IsSymmetricChainDecomposition.antitoneOn_card_filter_grade_eq`: unimodality of the
-  rank numbers.
+* `Finpartition.IsSymmetricChainDecomposition.monotoneOn_card_filter_grade_eq`: unimodality of the
+  rank numbers, lower half.
 * `Finpartition.IsSymmetricChainDecomposition.card_le_sum_of_forall_isChain`: the strong Sperner
   property.
 
@@ -82,13 +82,6 @@ theorem card_parts : #P.parts = #{x : α | grade ℕ x = R / 2} := by
   rw [hP.card_filter_grade_eq, filter_true_of_mem fun c hc ↦
     (hP.existsUnique_mem_grade_eq_half hc).exists.imp fun _ ↦ id]
 
-/-- **Sperner property.** In a finite graded order with a symmetric chain decomposition of total
-rank `R`, no antichain has more elements than the middle level `R / 2`. -/
-theorem card_le_of_isAntichain {s : Finset α} (hs : IsAntichain (· ≤ ·) (s : Set α)) :
-    #s ≤ #{x : α | grade ℕ x = R / 2} :=
-  (hs.card_le_card_of_chainCover hP.isChain fun x _ ↦
-    ⟨P.part x, P.part_mem.2 (mem_univ x), P.mem_part_self.2 (mem_univ x)⟩).trans_eq hP.card_parts
-
 /-- **Symmetry of the rank numbers.** For `k ≤ R`, the levels `k` and `R - k` have the same
 size. -/
 theorem card_filter_grade_eq_sub {k : ℕ} (hk : k ≤ R) :
@@ -106,17 +99,6 @@ theorem monotoneOn_card_filter_grade_eq :
   refine card_le_card fun c hc ↦ ?_
   obtain ⟨hc, h⟩ := mem_filter.1 hc
   simp only [Set.mem_Iic] at hl
-  exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc h (mem_uIcc.2 (by omega))⟩
-
-/-- **Unimodality of the rank numbers, upper half.** The size of level `k` is antitone in `k` for
-`k ≥ R / 2`. -/
-theorem antitoneOn_card_filter_grade_eq :
-    AntitoneOn (fun k ↦ #{x : α | grade ℕ x = k}) (Set.Ici (R / 2)) := by
-  intro k hk l _ hkl
-  simp only [hP.card_filter_grade_eq]
-  refine card_le_card fun c hc ↦ ?_
-  obtain ⟨hc, h⟩ := mem_filter.1 hc
-  simp only [Set.mem_Ici] at hk
   exact mem_filter.2 ⟨hc, hP.exists_mem_grade_eq_of_mem_uIcc hc h (mem_uIcc.2 (by omega))⟩
 
 /-- The parts with at least `j ≥ 1` elements are among the parts meeting level `(R + 1 - j) / 2`,

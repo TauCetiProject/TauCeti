@@ -54,6 +54,7 @@ the coadjoint sphere of radius `r` has KKS area `4π r`, not its Euclidean area 
 
 ## Main results
 
+* `TauCeti.surjective_specialOrthogonalGroup_smul_sphere`: `SO(3)` acts transitively on `S²`.
 * `TauCeti.coadjointOrbitSphereDiffeomorph_mk`,
   `TauCeti.coadjointOrbitSphereDiffeomorph_symm_smul`,
   `TauCeti.coadjointOrbitSphereDiffeomorph_smul`: its values `[g] ↦ g • x₀` for the action of
@@ -186,22 +187,20 @@ private theorem stabilizer_specialOrthogonalThreeDualEquiv_smul :
     ← ofLp_coe_smul_sphere, smul_right_inj hr, (ofLp_injective 2).eq_iff, Subtype.coe_inj,
     MulAction.mem_stabilizer_iff]
 
-include hr in
-/-- `SO(3)` acts transitively on `S²`: `ν_(r y)` lies in the coadjoint orbit of `ν_(r x₀)`, the
-sphere of radius `|r|`. -/
-private theorem surjective_smul_sphere : Surjective fun g : SO₃ ↦ g • x₀ := fun y ↦ by
-  have hy : r • ofLp (y : ℝ³) ⬝ᵥ r • ofLp (y : ℝ³) =
-      r • ofLp (x₀ : ℝ³) ⬝ᵥ r • ofLp (x₀ : ℝ³) := by
-    simp only [smul_dotProduct, dotProduct_smul,
-      EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere y.property,
+/-- `SO(3)` acts transitively on `S²`: `ν_y` lies in the coadjoint orbit of `ν_(x₀)`, the unit
+sphere. -/
+theorem surjective_specialOrthogonalGroup_smul_sphere :
+    Surjective fun g : SO₃ ↦ g • x₀ := fun y ↦ by
+  have hy : ofLp (y : ℝ³) ⬝ᵥ ofLp (y : ℝ³) = ofLp (x₀ : ℝ³) ⬝ᵥ ofLp (x₀ : ℝ³) := by
+    rw [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere y.property,
       EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property]
   obtain ⟨g, hg⟩ :=
     specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff.2 hy
   dsimp only at hg
   rw [coadjointRepresentation_specialOrthogonalThreeDualEquiv,
-    specialOrthogonalThreeDualEquiv.injective.eq_iff, mulVec_smul] at hg
+    specialOrthogonalThreeDualEquiv.injective.eq_iff] at hg
   refine ⟨g, Subtype.ext ?_⟩
-  rw [coe_specialUnitaryGroup_smul_unitSphere, smul_right_injective _ hr hg, toLp_ofLp]
+  rw [coe_specialUnitaryGroup_smul_unitSphere, hg, toLp_ofLp]
 
 include hr in
 /-- The coadjoint orbit of `ν_(r x₀)` has dimension `2`. -/
@@ -234,7 +233,8 @@ def coadjointOrbitSphereDiffeomorph :
   (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).coadjointOrbitDiffeomorph
     (ContMDiffSMul.contMDiff_smul_const x₀)
     (stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
-    (mpullback_smul_sphere_smul_sphereAreaForm r x₀) (surjective_smul_sphere hr x₀)
+    (mpullback_smul_sphere_smul_sphereAreaForm r x₀)
+    (surjective_specialOrthogonalGroup_smul_sphere x₀)
     (finrank_quotientModelSpace_stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
 
 /-- The diffeomorphism sends the coset of `g` to the rotated point `g • x₀`. -/

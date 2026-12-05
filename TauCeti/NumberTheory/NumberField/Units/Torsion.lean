@@ -17,9 +17,9 @@ import TauCeti.Algebra.Group.PowMonoidHom
 
 The torsion subgroup of the units of a number field `K` is cyclic, so `K` contains a primitive
 root of unity of order `torsionOrder K`. That root generates a cyclotomic subfield of degree
-`φ(torsionOrder K)`, which bounds the totient of the torsion order by the degree of `K`. When the
-unit rank is zero, Dirichlet's unit theorem leaves only the torsion: every unit is a root of
-unity. These are the inputs to the count of roots of unity in a quadratic field.
+`φ(torsionOrder K)`, which bounds the totient of the torsion order by the degree of `K`. By
+Dirichlet's unit theorem, every unit is a root of unity if and only if the unit rank is zero. These
+are the inputs to the count of roots of unity in a quadratic field.
 
 The torsion of semireal fields, which needs neither finite degree nor Dirichlet's unit theorem,
 is in `TauCeti.NumberTheory.NumberField.Units.Basic`.
@@ -43,8 +43,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
-* `TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero`: with unit rank zero, every unit
-  is torsion.
+* `TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero`: every unit is torsion iff the
+  unit rank is zero.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff_coprime`: every torsion unit is an
   `n`-th power in `(𝓞 K)ˣ` iff `n` is coprime to `torsionOrder K`.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff`: for a prime `p`, every torsion
@@ -92,13 +92,12 @@ theorem totient_torsionOrder_le_finrank : (torsionOrder K).totient ≤ Module.fi
   simpa using hζ.lcm_totient_le_finrank hζ
     (Polynomial.cyclotomic.irreducible_rat (by simp [torsionOrder_pos]))
 
-/-- **With unit rank zero, every unit is a root of unity.** Dirichlet's unit theorem writes a
-unit as a torsion unit times a product over an empty fundamental system. -/
-theorem torsion_eq_top_of_rank_eq_zero (h : rank K = 0) : torsion K = ⊤ := by
-  have : IsEmpty (Fin (rank K)) := by
-    rw [h]
-    infer_instance
-  simpa [Set.range_eq_empty] using closure_fundSystem_sup_torsion_eq_top K
+/-- **Every unit is a root of unity if and only if the unit rank is zero.** By Dirichlet's unit
+theorem, `(𝓞 K)ˣ ⧸ torsion K` is a free `ℤ`-module of rank `rank K`, so it is trivial if and only
+if `rank K = 0`. -/
+theorem torsion_eq_top_iff_rank_eq_zero : torsion K = ⊤ ↔ rank K = 0 := by
+  rw [← finrank_modTorsion, Module.finrank_eq_zero_iff_of_free,
+    Additive.toMul.subsingleton_congr, QuotientGroup.subsingleton_iff]
 
 /-- Every torsion unit of `𝓞 K` is an `n`-th power in `(𝓞 K)ˣ` if and only if `n` is coprime to
 the torsion order of `K`. -/
@@ -230,7 +229,7 @@ imaginary quadratic field, every unit is a root of unity, so `u = w / 2` is the 
 subgroup `{±1}` in `𝓞_K^×`. -/
 theorem halfTorsionOrder_eq_index_zpowers_neg_one (hr : rank K = 0) :
     halfTorsionOrder K = (Subgroup.zpowers (-1 : (𝓞 K)ˣ)).index := by
-  rw [halfTorsionOrder_eq_relIndex_zpowers_neg_one, torsion_eq_top_of_rank_eq_zero hr,
+  rw [halfTorsionOrder_eq_relIndex_zpowers_neg_one, torsion_eq_top_iff_rank_eq_zero.2 hr,
     Subgroup.relIndex_top_right]
 
 end HalfTorsionOrder

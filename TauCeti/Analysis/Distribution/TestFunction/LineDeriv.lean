@@ -17,6 +17,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # Directional derivatives of test functions
@@ -72,10 +73,13 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
   `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
   normed space and acts continuously, obeys the product rule.
+* `TestFunction.sum_lineDerivCLM_lineDerivCLM_apply`: summing the second directional derivatives
+  of a `C^n` test function along an orthonormal basis, taken through `C^k` and `C^l` test
+  functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise to its classical Laplacian.
 * `TestFunction.laplacianCLM_apply`: the test-function Laplacian agrees pointwise with the
   classical Laplacian.
-* `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable when `u` is locally
-  integrable on `Ω`.
+* `TestFunction.integrable_laplacian_smul`: `x ↦ Δφ(x) • u x` is integrable for a `C^n` test
+  function `φ` on `Ω` with `2 ≤ n` when `u` is locally integrable on `Ω`.
 * `TestFunction.lineDerivCLM_apply_eq_inner`: `∂_{v} φ x = ⟪v, ∇φ x⟫` for a scalar `C^n` test
   function `φ`, with the derivative taken as a `C^k` test function, `k + 1 ≤ n`.
 * `TauCeti.exists_testFunction_mul`: for a `C^n` test function `φ` on `U`, `1 ≤ n`, and `ζ` that
@@ -327,25 +331,37 @@ theorem lineDerivOp_laplacianCLM (φ : 𝓓(Ω, F)) (v : E) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [lineDerivOp_comm, lineDerivOp_comm φ v]
 
+open Laplacian in
+/-- Summing the second directional derivatives of a `C^n` test function along an orthonormal basis,
+taken through `C^k` and `C^l` test functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise
+to its classical Laplacian. -/
+theorem sum_lineDerivCLM_lineDerivCLM_apply {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] [Fintype ι] {n k l : ℕ∞}
+    (φ : 𝓓^{n}(Ω, F)) (hk : k + 1 ≤ n) (hl : l + 1 ≤ k) (b : OrthonormalBasis ι ℝ E) (x : E) :
+    (∑ i, (lineDerivCLM 𝕜 (b i) (lineDerivCLM 𝕜 (b i) φ : 𝓓^{k}(Ω, F)) : 𝓓^{l}(Ω, F))) x =
+      Δ (φ : E → F) x := by
+  simpa only [sum_apply, lineDerivCLM_lineDerivCLM_apply φ hk hl] using
+    (TauCeti.laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b (φ : E → F) x).symm
+
 open InnerProductSpace Laplacian in
 /-- The test-function Laplacian agrees pointwise with the classical Laplacian. -/
 @[simp]
 theorem laplacianCLM_apply (φ : 𝓓(Ω, F)) (x : E) :
     (laplacianCLM ℝ E (𝓓(Ω, F)) φ) x = Δ (φ : E → F) x := by
-  simp only [LineDeriv.laplacianCLM, sum_apply,
-    ContinuousLinearMap.comp_apply, lineDerivOpCLM_eq_lineDerivCLM,
-    laplacian_eq_iteratedFDeriv_stdOrthonormalBasis, iteratedFDeriv_two_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
-  simp
+  simpa only [laplacianCLM_eq_sum (stdOrthonormalBasis ℝ E), lineDerivOp_eq_lineDerivCLM ℝ] using
+    φ.sum_lineDerivCLM_lineDerivCLM_apply (𝕜 := ℝ) le_top le_top (stdOrthonormalBasis ℝ E) x
 
 open MeasureTheory InnerProductSpace Laplacian in
-/-- The Laplacian of a test function on `Ω` scales a function locally integrable on `Ω` to a
-globally integrable one. -/
+/-- The Laplacian of a `C^n` test function on `Ω`, `2 ≤ n`, scales a function locally integrable on
+`Ω` to a globally integrable one. -/
 theorem integrable_laplacian_smul [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
-    (φ : 𝓓(Ω, ℝ)) {u : E → F} (hu : LocallyIntegrableOn u Ω μ) :
+    {n : ℕ∞} (φ : 𝓓^{n}(Ω, ℝ)) (hn : 2 ≤ n) {u : E → F} (hu : LocallyIntegrableOn u Ω μ) :
     Integrable (fun x ↦ Δ (φ : E → ℝ) x • u x) μ := by
-  simpa only [laplacianCLM_apply] using (laplacianCLM ℝ E 𝓓(Ω, ℝ) φ).integrable_smul hu
+  let b := stdOrthonormalBasis ℝ E
+  simpa only [φ.sum_lineDerivCLM_lineDerivCLM_apply (𝕜 := ℝ)
+      (one_add_one_eq_two.trans_le hn) (zero_add 1).le b] using
+    (∑ i, (lineDerivCLM ℝ (b i) (lineDerivCLM ℝ (b i) φ : 𝓓^{1}(Ω, ℝ)) :
+      𝓓^{0}(Ω, ℝ))).integrable_smul hu
 
 end TestFunction
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
-import TauCeti.Analysis.InnerProductSpace.LeastSquares
+import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.Matrix
 
