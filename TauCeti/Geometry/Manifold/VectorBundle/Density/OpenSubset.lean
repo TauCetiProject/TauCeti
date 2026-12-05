@@ -295,7 +295,7 @@ theorem contMDiff_openHomEquiv_symm :
 /-- Smooth sections of the intrinsic bundle-dual densities `Hom(V|_U, |Λ|_U)` of an open subset `U`
 are the smooth sections over `U` of the pulled-back ambient bundle-dual densities `Hom(V, |Λ|_M)`,
 through the fibrewise comparison `TauCeti.DensityBundle.openHomEquiv`. -/
-def openHomSectionEquiv :
+@[expose] def openHomSectionEquiv :
     Cₛ^∞⟮I; F →L[ℝ] ℝ, openHomBundle (I := I) (V := V) (U := U)⟯ ≃ₗ[ℝ]
       Cₛ^∞⟮I; F →L[ℝ] ℝ, pullbackAmbientHomBundle (I := I) (V := V) (U := U)⟯ :=
   ContMDiffSection.mapEquiv (fun x ↦ (openHomEquiv x).toLinearEquiv) contMDiff_openHomEquiv
@@ -307,7 +307,7 @@ densities of `U` and of `M` are the same functionals on `V x`. -/
 theorem openHomSectionEquiv_apply
     (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, openHomBundle (I := I) (V := V) (U := U)⟯) (x : U) :
     openHomSectionEquiv σ x = σ x :=
-  ContMDiffSection.mapEquiv_apply _ _ _ σ x
+  (ContMDiffSection.mapEquiv_apply _ _ _ σ x).trans (openHomEquiv_apply x _)
 
 /-- The inverse section comparison keeps the underlying fibrewise functionals. -/
 @[simp]

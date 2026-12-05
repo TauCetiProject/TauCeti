@@ -52,6 +52,10 @@ over `U` as over `M` (`TauCeti.RoughDensity.integralDensity_restrict`), so the i
 follows from the identity `∫ T(P S) = ∫ (Q T)(S)` on `M`. When `σ` has compact support, the roles
 are exchanged: extend `σ` by zero and choose `S` agreeing with `s` near the support of `σ`.
 
+This argument and the layout of the results follow the restriction of metric formal adjoints,
+`LinearMap.IsFormalAdjoint.restrictSectionDifferentialOperators` in
+`TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Restrict`.
+
 ## Main results
 
 * `LinearMap.IsDensityTranspose.restrictSectionDifferentialOperators`: the restriction of a
@@ -95,32 +99,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W I]
   {U : Opens M} {m k : ℕ}
 
-omit [T2Space M] [FiniteDimensional ℝ F'] [ContMDiffVectorBundle ∞ F' W I] in
-/-- The density obtained by pairing a section of `Hom(W, |Λ|)` with a section of `W` vanishes
-wherever the first factor does. -/
-private theorem tsupport_apply_subset_left
-    (τ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯) (t : ∀ x, W x) :
-    _root_.tsupport (α := Density E (Module.finrank ℝ E)) (fun x ↦ τ x (t x)) ⊆ τ.tsupport := by
-  rw [τ.tsupport_def]
-  refine closure_mono fun x hx ↦ ?_
-  rw [mem_ofPred_eq]
-  rintro hτ
-  exact Function.mem_support.1 hx (by rw [hτ]; exact zero_apply _)
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [FiniteDimensional ℝ F]
-  [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I] in
-/-- The density obtained by pairing a section of `Hom(V, |Λ|)` with a section of `V` vanishes
-wherever the second factor does. This is `ContMDiffSection.tsupport_clm_apply_subset` for the
-fibrewise varying density lines. -/
-private theorem tsupport_apply_subset_right (τ : ∀ x, V x →L[ℝ] DensityBundle I M x)
-    (t : Cₛ^∞⟮I; F, V⟯) :
-    _root_.tsupport (α := Density E (Module.finrank ℝ E)) (fun x ↦ τ x (t x)) ⊆ t.tsupport := by
-  rw [t.tsupport_def]
-  refine closure_mono fun x hx ↦ ?_
-  rw [mem_ofPred_eq]
-  rintro ht
-  exact Function.mem_support.1 hx (by rw [ht]; exact map_zero _)
-
 variable {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m}
   {Q : differentialOperators ℝ C^∞⟮I, M; ℝ⟯
     Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯
@@ -161,12 +139,14 @@ private theorem integralDensity_restrict_eq_of_isCompact_left
   have hP (x : U) := Opens.restrictSectionDifferentialOperators_apply_of_eventuallyEq P
     (x := x) (.of_forall hS)
   have hT (x : U) (hx : x ∈ s.tsupport) := eventually_nhdsSet_iff_forall.1 hTσ x hx
-  -- Both integrands are restrictions of densities on `M` supported in `U`.
+  -- Both integrands are restrictions of densities on `M` supported in `U`. Every density line
+  -- `DensityBundle I M x` is by definition `Density E n`, the common target of rough densities.
   refine (RoughDensity.integralDensity_eq_of_forall_eq (μ := fun x ↦ T x (P₀ S x))
-    ((tsupport_apply_subset_left T _).trans hTU) fun x ↦ ?_).trans <|
+    ((T.closure_clm_section_apply_ne_zero_subset _).trans hTU) fun x ↦ ?_).trans <|
     (h.integralDensity_eq S T (.inl hSc)).trans
       (RoughDensity.integralDensity_eq_of_forall_eq (μ := fun x ↦ Q₀ T x (S x))
-        ((tsupport_apply_subset_right _ S).trans hSU) fun x ↦ ?_).symm
+        ((S.tsupport_clm_apply_subset (G := Density E (Module.finrank ℝ E)) _).trans hSU)
+        fun x ↦ ?_).symm
   · by_cases hx : x ∈ s.tsupport
     · rw [hP x, (hT x hx).self_of_nhds, openHomSectionEquiv_apply]
       -- Both sides evaluate `σ x` on `(P S) x`, in the fibres of `W|_U` and `W` over `x`.
@@ -230,10 +210,10 @@ private theorem integralDensity_restrict_eq_of_isCompact_right
       rwa [← Subtype.val_injective hyx]
   -- Both integrands are restrictions of densities on `M` supported in `U`.
   refine (RoughDensity.integralDensity_eq_of_forall_eq (μ := fun x ↦ T x (P₀ S x))
-    ((tsupport_apply_subset_left T _).trans hTU) fun x ↦ ?_).trans <|
+    ((T.closure_clm_section_apply_ne_zero_subset _).trans hTU) fun x ↦ ?_).trans <|
     (h.integralDensity_eq S T (.inr hTc)).trans
       (RoughDensity.integralDensity_eq_of_forall_eq (μ := fun x ↦ Q₀ T x (S x))
-        ((tsupport_apply_subset_left (Q₀ T) _).trans
+        (((Q₀ T).closure_clm_section_apply_ne_zero_subset _).trans
           ((tsupport_differentialOperators_section_apply_subset Q.property T).trans hTU))
         fun x ↦ ?_).symm
   · rw [hT x, openHomSectionEquiv_apply]
