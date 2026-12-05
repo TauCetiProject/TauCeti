@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Bounde
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Ideal
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.UnitaryWeight
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Primitive Euler factors and central values of Hecke characters
