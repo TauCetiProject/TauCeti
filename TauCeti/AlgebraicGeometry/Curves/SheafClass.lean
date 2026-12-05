@@ -177,20 +177,19 @@ theorem slope_def (c : CurveSheafClass) :
     c.slope = if c.rank = 0 then ⊤ else ((c.degree / c.rank : ℚ) : WithTop ℚ) :=
   (rfl)
 
+@[simp]
 theorem slope_of_rank_eq_zero (h : c.rank = 0) : c.slope = ⊤ := by
   simp [slope, h]
 
+@[simp]
 theorem slope_of_rank_ne_zero (h : c.rank ≠ 0) :
     c.slope = ((c.degree / c.rank : ℚ) : WithTop ℚ) := by
   simp [slope, h]
 
 @[simp]
 theorem slope_eq_top_iff : c.slope = ⊤ ↔ c.rank = 0 := by
-  by_cases h : c.rank = 0
-  · simp [slope_of_rank_eq_zero h, h]
-  · simp [slope_of_rank_ne_zero h, h]
+  by_cases h : c.rank = 0 <;> simp [h]
 
-@[simp]
 theorem slope_zero : (0 : CurveSheafClass).slope = ⊤ :=
   slope_of_rank_eq_zero rfl
 
@@ -222,7 +221,7 @@ theorem slope_lt_slope_iff (hc : c.IsNonzeroEffective) (hc' : c'.IsNonzeroEffect
 theorem slope_le_slope_add_iff (hc' : c'.IsNonzeroEffective) :
     c.slope ≤ (c + c').slope ↔ c.slope ≤ c'.slope := by
   by_cases h : c.rank = 0
-  · simp [slope_of_rank_eq_zero h, h]
+  · simp [h]
   have hc : c.IsNonzeroEffective := .of_rank_ne_zero h
   rw [slope_le_slope_iff hc (hc.add hc'), slope_le_slope_iff hc hc', rank_add, degree_add]
   push_cast
@@ -274,6 +273,7 @@ theorem slope_add_le_max_slope (c c' : CurveSheafClass) :
       (le_max_left _ _)
 
 /-- A nonzero effective class has nonnegative slope exactly when its degree is nonnegative. -/
+@[simp]
 theorem slope_nonneg_iff (hc : c.IsNonzeroEffective) : 0 ≤ c.slope ↔ 0 ≤ c.degree := by
   by_cases h : c.rank = 0
   · simp [slope_of_rank_eq_zero h, (hc.degree_pos_of_rank_eq_zero h).le]
@@ -365,6 +365,7 @@ theorem eulerForm_add_right (g : ℕ) (c c₁ c₂ : CurveSheafClass) :
   ring
 
 /-- **Riemann–Roch**, numerically: `χ(𝒪_X, c) = deg c + (1 - g) rk c`. -/
+@[simp]
 theorem eulerForm_structureSheaf_left (g : ℕ) (c : CurveSheafClass) :
     eulerForm g ⟨1, 0⟩ c = c.degree + (1 - g) * c.rank := by
   simp only [eulerForm_def]
@@ -372,6 +373,7 @@ theorem eulerForm_structureSheaf_left (g : ℕ) (c : CurveSheafClass) :
   ring
 
 /-- The Euler form of a class with itself depends only on the rank: `χ(c, c) = (1 - g) rk c ²`. -/
+@[simp]
 theorem eulerForm_self (g : ℕ) (c : CurveSheafClass) :
     eulerForm g c c = (1 - g) * c.rank ^ 2 := by
   simp only [eulerForm_def]
