@@ -63,7 +63,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
   reals.
-* `TauCeti.mul_cpow_of_re_pos` -- the right-half-plane specialization.
+* `TauCeti.mul_cpow_of_re_pos` -- a principal power splits across a product of two numbers in the
+  open right half-plane, a special case of Mathlib's `Complex.mul_cpow`.
 * `TauCeti.div_cpow_of_arg_div_add_arg_mem` -- a principal power splits across a quotient
   `x / y` when the arguments of `x / y` and `y` add in the principal range.
 * `TauCeti.ofReal_pow_cpow` -- a principal power of a natural power of a nonnegative real
