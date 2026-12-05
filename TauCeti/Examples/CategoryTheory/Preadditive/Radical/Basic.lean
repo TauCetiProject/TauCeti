@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
 public import TauCeti.Algebra.Category.FGModuleCat.Semisimple
@@ -78,7 +79,8 @@ example {f g : FGModuleCat.of R R ⟶ FGModuleCat.of R R}
   ext
   simp only [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
     ObjectProperty.zero_hom, ModuleCat.hom_zero, LinearMap.zero_apply]
-  rw [hx g, hx f, ← ha, ← hb, mul_assoc, mul_mul_mul_comm, hε, mul_zero, mul_zero]
+  rw [hx g, hx f, ← ha, ← hb]
+  linear_combination (a * b) * hε
 
 include hm hε hε₀ in
 /-- **By contrast, the categorical `rad²(R, R)` is nonzero**: the composite `R ⟶ R/𝔪 ⟶ R`, which
