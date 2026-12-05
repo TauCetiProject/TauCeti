@@ -393,7 +393,7 @@ theorem exists_integrable_lip_bound
     [MeasurableSpace (Matrix.unitaryGroupOf J)]
     [BorelSpace (Matrix.unitaryGroupOf J)] (μ : Measure (Matrix.unitaryGroupOf J))
     [IsFiniteMeasureOnCompacts μ]
-    (hJJ : J * J = 1)
+    (hJJ : IsUnit J)
     (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) (α : bumps J)
     {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ} {C : ℝ}
     {N : Set (Matrix.unitaryGroupOf J)} (hN : IsCompact N) (hN_nhds : N ∈ 𝓝 (γ t)) :
@@ -404,7 +404,7 @@ theorem exists_integrable_lip_bound
         ‖α.val.val (y⁻¹ * γ s) • F y - α.val.val (y⁻¹ * γ t) • F y‖
           ≤ bound y * C * ‖s - t‖ := by
   have hemb := Matrix.unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_of_involution hJJ)
+    hJJ
   have : LocallyCompactSpace (Matrix.unitaryGroupOf J) := hemb.locallyCompactSpace
   obtain ⟨A, hA⟩ : ∃ A, smoothMatrixFunctions.restrictUnitary (J := J) A = α.val.val :=
     α.val.property
@@ -447,7 +447,8 @@ theorem integrable_bump_inv_smul (F : Matrix.unitaryGroupOf J → E)
 /-- Convolution with the continuous function `F`: the linear map that sends a bump
 function `α` to the function `g ↦ ∫ y, α y⁻¹ • F (g * y) ∂μ`. -/
 @[expose]
-noncomputable def smear (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) :
+noncomputable def smear [CompleteSpace E] (F : Matrix.unitaryGroupOf J → E)
+    (hF : Continuous F) :
     bumps J →ₗ[ℂ] Matrix.unitaryGroupOf J → E where
   toFun α g := ∫ y : Matrix.unitaryGroupOf J, α.val.val y⁻¹ • F (g * y) ∂μ
   map_add' := by
@@ -459,14 +460,15 @@ noncomputable def smear (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) 
 /-- The value of the convolution `smear μ F` of a bump function `α` at `g` is
 `∫ y, α y⁻¹ • F (g * y) ∂μ`. -/
 @[simp]
-theorem smear_apply (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) (α : bumps J)
+theorem smear_apply [CompleteSpace E] (F : Matrix.unitaryGroupOf J → E)
+    (hF : Continuous F) (α : bumps J)
     (g : Matrix.unitaryGroupOf J) :
     smear μ F hF α g = ∫ y : Matrix.unitaryGroupOf J, α.val.val y⁻¹ • F (g * y) ∂μ :=
   rfl
 
 /-- By left invariance of the measure, the convolution `smear μ F` of a bump function
 `β` at `g` is `∫ y, β (y⁻¹ * g) • F y ∂μ`, in which the variable `g` sits in `β`. -/
-theorem smear_apply_eq_integral_inv_mul [μ.IsMulLeftInvariant]
+theorem smear_apply_eq_integral_inv_mul [CompleteSpace E] [μ.IsMulLeftInvariant]
     (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) (β : bumps J)
     (g : Matrix.unitaryGroupOf J) :
     smear μ F hF β g
@@ -478,7 +480,7 @@ theorem smear_apply_eq_integral_inv_mul [μ.IsMulLeftInvariant]
 function `α`, the convolution `smear μ F α` along `γ` has at `t` the derivative
 `smear μ F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
 theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
-    [μ.IsMulLeftInvariant] [MeasurableMul (Matrix.unitaryGroupOf J)]
+    [CompleteSpace E] [μ.IsMulLeftInvariant] [MeasurableMul (Matrix.unitaryGroupOf J)]
     (F : Matrix.unitaryGroupOf J → E) (α : bumps J) (hF : Continuous F)
     {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
@@ -492,7 +494,7 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
   obtain ⟨C, hC⟩ := hγ.isBigO_sub.bound
   obtain ⟨N, hN, hN_nhds⟩ := exists_compact_mem_nhds (γ t)
   obtain ⟨bound, h_int_bound, h_lip⟩ :=
-    exists_integrable_lip_bound μ hJJ F hF α (C := C) hN hN_nhds
+    exists_integrable_lip_bound μ (isUnit_of_involution hJJ) F hF α (C := C) hN hN_nhds
   have h_diff (y : Matrix.unitaryGroupOf J) : HasDerivAt
       (fun s : ℝ ↦ α.val.val (y⁻¹ * γ s) • F y)
       ((rightDeriv hJ hJJ X α.val).val (y⁻¹ * γ t) • F y) t :=
@@ -535,7 +537,7 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
 function `α` is the smooth function `f`. Then for every matrix `X`, the convolution
 with the right derivative `bumpDeriv X α` is the right derivative of `f` along `X`. -/
 theorem rightDeriv_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
-    [μ.IsMulLeftInvariant]
+    [CompleteSpace E] [μ.IsMulLeftInvariant]
     (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) {α : bumps J}
     {f : smoothUnitaryFunctions J E}
     (hf : smear μ F hF α = f.val) (X : Matrix n n ℂ) :
