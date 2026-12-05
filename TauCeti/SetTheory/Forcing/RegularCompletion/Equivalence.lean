@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Antisymmetrization
+public import Mathlib.Order.Atoms
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -37,9 +38,13 @@ compatible.
 * `TauCeti.Forcing.CompletionMap.comp`: precomposition of a completion map with a dense map.
 * `TauCeti.Forcing.CompletionMap.trans`: postcomposition of a completion map with an order
   isomorphism.
-* `TauCeti.Forcing.CompletionMap.positiveCone`: the inclusion of the nonzero elements of a Boolean
+* `TauCeti.Forcing.CompletionMap.subtypeNeBot`: the inclusion of the nonzero elements of a Boolean
   algebra is a completion map.
+* `TauCeti.Forcing.CompletionMap.toProp`: the completion map into the two-element algebra `Prop`
+  of a nonempty preorder whose conditions are pairwise compatible.
 * `TauCeti.Forcing.ForcingEquivalent`: isomorphism of regular-open completions.
+* `TauCeti.Forcing.nonempty_regularCompletion_orderIso_iff`: `RO(P)` is isomorphic to a complete
+  Boolean algebra exactly when `P` has a completion map into it.
 * `TauCeti.Forcing.forcingEquivalent_iff_nonempty_completionMap`: `P` is forcing equivalent to `Q`
   exactly when `P` has a completion map into `RO(Q)`.
 * `TauCeti.Forcing.forcingEquivalent_of_dense`: a dense map induces a forcing equivalence.
@@ -109,7 +114,7 @@ variable (B) in
 completion map. For a complete Boolean algebra `B`, its
 `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso` identifies the regular-open completion of
 the nonzero elements of `B` with `B`. -/
-def positiveCone : CompletionMap {b : B // b ≠ ⊥} B where
+def subtypeNeBot : CompletionMap {b : B // b ≠ ⊥} B where
   toFun := Subtype.val
   monotone' _ _ h := h
   ne_bot' b := b.property
@@ -117,10 +122,23 @@ def positiveCone : CompletionMap {b : B // b ≠ ⊥} B where
   exists_le' b hb := ⟨⟨b, hb⟩, le_rfl⟩
 
 @[simp]
-theorem coe_positiveCone : ⇑(positiveCone B) = Subtype.val :=
+theorem coe_subtypeNeBot : ⇑(subtypeNeBot B) = Subtype.val :=
   (rfl)
 
 end BooleanAlgebra
+
+/-- The constant map with value `⊤` from a nonempty preorder in which any two conditions are
+compatible into the two-element algebra `Prop` is a completion map. -/
+def toProp [Nonempty P] (h : ∀ p q : P, ∃ r, r ≤ p ∧ r ≤ q) : CompletionMap P Prop where
+  toFun _ := ⊤
+  monotone' _ _ _ := le_rfl
+  ne_bot' _ := top_ne_bot
+  exists_le_le_of_inf_ne_bot' p q _ := h p q
+  exists_le' b hb := ⟨Classical.arbitrary P, ((eq_bot_or_eq_top b).resolve_left hb).ge⟩
+
+@[simp]
+theorem coe_toProp [Nonempty P] (h : ∀ p q : P, ∃ r, r ≤ p ∧ r ≤ q) : ⇑(toProp h) = fun _ ↦ ⊤ :=
+  (rfl)
 
 end CompletionMap
 
@@ -199,7 +217,7 @@ theorem forcingEquivalent_withTop_iff : ForcingEquivalent P (WithTop P) ↔ None
 /-- A preorder with a completion map into a Boolean algebra `B` is forcing equivalent to the nonzero
 elements of `B`, ordered as in `B`: the completion map is a dense map into them. In particular,
 a preorder is forcing equivalent to the nonzero elements of its regular-open completion. -/
-theorem CompletionMap.forcingEquivalent_positiveCone {B : Type*} [BooleanAlgebra B]
+theorem CompletionMap.forcingEquivalent_subtypeNeBot {B : Type*} [BooleanAlgebra B]
     (e : CompletionMap P B) : ForcingEquivalent P {b : B // b ≠ ⊥} :=
   forcingEquivalent_of_dense ⟨fun p ↦ ⟨e p, e.ne_bot p⟩, fun _ _ h ↦ OrderHomClass.mono e h⟩
     (fun _ _ ⟨s, hsp, hsp'⟩ ↦ e.inf_ne_bot_iff.1 (ne_bot_of_le_ne_bot s.property (le_inf hsp hsp')))
@@ -209,38 +227,36 @@ theorem CompletionMap.forcingEquivalent_positiveCone {B : Type*} [BooleanAlgebra
 Boolean algebra need not be complete. -/
 theorem CompletionMap.forcingEquivalent {B : Type*} [BooleanAlgebra B]
     (e : CompletionMap P B) (e' : CompletionMap Q B) : ForcingEquivalent P Q :=
-  e.forcingEquivalent_positiveCone.trans e'.forcingEquivalent_positiveCone.symm
+  e.forcingEquivalent_subtypeNeBot.trans e'.forcingEquivalent_subtypeNeBot.symm
+
+/-- The regular-open completion of `P` is isomorphic to a complete Boolean algebra `B` exactly when
+`P` has a completion map into `B`. -/
+theorem nonempty_regularCompletion_orderIso_iff {B : Type*} [CompleteBooleanAlgebra B] :
+    Nonempty (RegularCompletion P ≃o B) ↔ Nonempty (CompletionMap P B) :=
+  ⟨fun ⟨φ⟩ ↦ ⟨regularCompletionMap.trans φ⟩, fun ⟨e⟩ ↦ ⟨e.regularCompletionOrderIso⟩⟩
 
 /-- `P` is forcing equivalent to `Q` exactly when `P` has a completion map into `RO(Q)`. -/
 theorem forcingEquivalent_iff_nonempty_completionMap :
     ForcingEquivalent P Q ↔ Nonempty (CompletionMap P (RegularCompletion Q)) :=
-  ⟨fun ⟨φ⟩ ↦ ⟨regularCompletionMap.trans φ⟩, fun ⟨e⟩ ↦ e.forcingEquivalent regularCompletionMap⟩
+  nonempty_regularCompletion_orderIso_iff
 
 /-- A preorder has a completion map into the two-element algebra `Prop` exactly when it is nonempty
 and any two of its conditions are compatible. -/
 theorem nonempty_completionMap_prop_iff :
     Nonempty (CompletionMap P Prop) ↔ Nonempty P ∧ ∀ p q : P, ∃ r, r ≤ p ∧ r ≤ q := by
-  refine ⟨fun ⟨e⟩ ↦ ⟨?_, fun p q ↦ e.inf_ne_bot_iff.1 ?_⟩, fun ⟨⟨p₀⟩, h⟩ ↦ ⟨?_⟩⟩
+  refine ⟨fun ⟨e⟩ ↦ ⟨?_, fun p q ↦ e.inf_ne_bot_iff.1 ?_⟩, fun ⟨_, h⟩ ↦ ⟨CompletionMap.toProp h⟩⟩
   · obtain ⟨p, -⟩ := e.exists_le (b := ⊤) top_ne_bot
     exact ⟨p⟩
-  · have hp := e.ne_bot p
-    have hq := e.ne_bot q
-    simp only [ne_eq, Prop.bot_eq_false, eq_iff_iff, iff_false, not_not] at hp hq
-    simpa [Prop.bot_eq_false] using And.intro hp hq
-  · exact
-      { toFun _ := True
-        monotone' _ _ _ := le_rfl
-        ne_bot' _ := by simp [Prop.bot_eq_false]
-        exists_le_le_of_inf_ne_bot' p q _ := h p q
-        exists_le' _ hb := ⟨p₀, fun _ ↦ by simpa [Prop.bot_eq_false] using hb⟩ }
+  · rw [(eq_bot_or_eq_top (e p)).resolve_left (e.ne_bot p),
+      (eq_bot_or_eq_top (e q)).resolve_left (e.ne_bot q), inf_top_eq]
+    exact top_ne_bot
 
 /-- The regular-open completion of a preorder is the two-element algebra `Prop` exactly when the
 preorder is nonempty and any two of its conditions are compatible. In particular, the completion of
 the one-condition order is `Prop`. -/
 theorem nonempty_regularCompletion_orderIso_prop_iff :
     Nonempty (RegularCompletion P ≃o Prop) ↔ Nonempty P ∧ ∀ p q : P, ∃ r, r ≤ p ∧ r ≤ q := by
-  rw [← nonempty_completionMap_prop_iff]
-  exact ⟨fun ⟨φ⟩ ↦ ⟨regularCompletionMap.trans φ⟩, fun ⟨e⟩ ↦ ⟨e.regularCompletionOrderIso⟩⟩
+  rw [nonempty_regularCompletion_orderIso_iff, nonempty_completionMap_prop_iff]
 
 /-- A preorder is forcing equivalent to the one-condition order exactly when it is nonempty and any
 two of its conditions are compatible. -/

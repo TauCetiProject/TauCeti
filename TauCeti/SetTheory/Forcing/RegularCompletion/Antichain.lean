@@ -16,8 +16,8 @@ Boolean algebra `B`, for instance the canonical map `P → RO(P)`. This file tra
 combinatorics of incompatibility in `P` into the order of `B`:
 
 * two conditions are incompatible exactly when their images are disjoint, so the antichains of `P`
-  (for the incompatibility relation) are exactly the sets of conditions whose images are pairwise
-  disjoint, and the completion map is injective on each of them;
+  (sets of pairwise incompatible conditions) are exactly the sets of conditions whose images are
+  pairwise disjoint, and the completion map is injective on each of them;
 * when `B` is complete, a set `A` of conditions is predense below `p` (every strengthening of `p`
   is compatible with a member of `A`) exactly when the image of `p` lies below the supremum of the
   images of `A`, and `A` is predense exactly when that supremum is `⊤`;
@@ -99,8 +99,8 @@ theorem lift_mk_image_of_isAntichain (hA : IsAntichain (fun p q ↦ ∃ r, r ≤
   mk_image_eq_of_injOn_lift _ _ (e.injOn_of_isAntichain hA)
 
 include e in
-/-- Every antichain `S` of nonzero elements of `B` comes from an antichain of conditions of the
-same cardinality: choosing for each member of `S` a condition whose image lies below it. -/
+/-- For every antichain `S` of nonzero elements of `B` there is an antichain of conditions of the
+same cardinality. -/
 theorem exists_isAntichain_lift_mk_eq {S : Set B} (hS : ⊥ ∉ S) (hd : S.PairwiseDisjoint id) :
     ∃ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A ∧ lift.{v} #A = lift.{u} #S := by
   choose f hf using fun b : S ↦ e.exists_le (b := b) fun h ↦ hS (h ▸ b.property)
