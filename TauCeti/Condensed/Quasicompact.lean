@@ -101,6 +101,10 @@ private theorem exists_epi_of_isQuasicompact {X : CondensedSet.{u}} (hX : IsQuas
   -- Its members are indexed by `Fin n`, and their coproduct is the compact Hausdorff space `∐ T`.
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin s
   let T : Fin n → CompHaus.{u} := fun k ↦ (e.symm k).val.fst
+  -- `compHausToCondensed = (coherentTopology CompHaus).yoneda ⋙ Condensed.ulift` is
+  -- definitionally `uliftYoneda`, so its value at `T k` is `(T k).toCondensed`.
+  -- With `T k = (e.symm k).val.fst`, `using!` identifies the reindexed representable
+  -- family in `hs'` with these summands; the named rewrite identifies their Yoneda maps.
   have : Epi (Sigma.desc fun k ↦ (CompHaus.toCondensedHomEquiv (T k) X).symm (e.symm k).val.snd) :=
     by simpa only [CompHaus.toCondensedHomEquiv_def] using!
       (Sigma.epi_desc_reindex_iff e.symm _).2 hs'
