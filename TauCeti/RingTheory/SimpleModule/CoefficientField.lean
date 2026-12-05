@@ -94,26 +94,21 @@ theorem centralScalarRingHom_eq_zero_iff (R A S : Type*) [CommSemiring R] [Semir
 
 /-- A scalar `r` lies in the kernel of the scalar action of `R` on `S` if and only if it
 annihilates every element of `S` through the algebra map. -/
-theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommRing R] [Ring A] [Algebra R A]
-    [AddCommGroup S] [Module A S] (r : R) :
+theorem mem_ker_centralScalarRingHom_iff (R A S : Type*) [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid S] [Module A S] (r : R) :
     r ∈ RingHom.ker (centralScalarRingHom R A S) ↔ ∀ s : S, (algebraMap R A r) • s = 0 := by
   rw [RingHom.mem_ker]
   exact centralScalarRingHom_eq_zero_iff R A S r
 
-/-- The range of the scalar action of `R` on a module `S` over an `R`-algebra `A` has
-characteristic `ℓ`, for a prime `ℓ` killing the nontrivial module `S`. -/
-theorem charP_range_centralScalarRingHom {R A S : Type*} [CommRing R] [Ring A] [Algebra R A]
-    [AddCommGroup S] [Module A S] [Nontrivial S] {ℓ : ℕ} (hℓ : ℓ.Prime)
-    (hkill : ∀ s : S, ℓ • s = 0) :
-    CharP (centralScalarRingHom R A S).range ℓ := by
-  have hℓφ : centralScalarRingHom R A S (ℓ : R) = 0 := by
-    ext s
-    rw [centralScalarRingHom_apply, map_natCast, Nat.cast_smul_eq_nsmul]
-    exact hkill s
-  have hEnd : CharP (Module.End A S) ℓ := by
-    rw [CharP.charP_iff_prime_eq_zero hℓ, ← map_natCast (centralScalarRingHom R A S)]
-    exact hℓφ
-  exact SubsemiringClass.charP_iff.2 hEnd
+/-- A nontrivial module over a ring `A` whose elements are all killed by a prime `ℓ` has
+endomorphism ring of characteristic `ℓ`. -/
+theorem charP_end_of_nsmul_eq_zero {A S : Type*} [Ring A] [AddCommGroup S] [Module A S]
+    [Nontrivial S] {ℓ : ℕ} (hℓ : ℓ.Prime) (hkill : ∀ s : S, ℓ • s = 0) :
+    CharP (Module.End A S) ℓ := by
+  rw [CharP.charP_iff_prime_eq_zero hℓ]
+  ext s
+  rw [natCast_apply_eq_smul, LinearMap.zero_apply]
+  exact hkill s
 
 /-- **The coefficient field of a finite simple module.** Let `S` be a finite simple module over
 an `R`-algebra `A`, killed by a prime `ℓ`. Then some ideal `I` of `R` has `R ⧸ I` a finite
@@ -130,8 +125,9 @@ theorem exists_isField_quotient_forall_algebraMap_smul_eq_zero {R A S : Type*} [
     @Finite.of_injective _ _ (Finite.of_injective _ DFunLike.coe_injective) Subtype.val
       Subtype.val_injective
   have hKfield : IsField (centralScalarRingHom R A S).range := Finite.isDomain_to_isField _
+  have hEnd : CharP (Module.End A S) ℓ := charP_end_of_nsmul_eq_zero hℓ hkill
   have hcharK : CharP (centralScalarRingHom R A S).range ℓ :=
-    charP_range_centralScalarRingHom hℓ hkill
+    SubsemiringClass.charP_iff.2 hEnd
   -- Transport the field structure, finiteness and characteristic along the first
   -- isomorphism theorem.
   let e : R ⧸ RingHom.ker (centralScalarRingHom R A S) ≃+* (centralScalarRingHom R A S).range :=
