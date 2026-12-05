@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Basic
-import Mathlib.Data.Nat.Cast.Order.Basic
+import Mathlib.Data.Nat.Cast.Basic
 
 /-!
 # Comparing natural numbers with `ENat.map`
@@ -20,7 +20,7 @@ for example `ENat.map ((↑) : ℕ → ℝ)` reads a valuation with values in `�
 
 * `ENat.coe_le_map_iff`: for strictly monotone `f`, `f m ≤ k.map f ↔ m ≤ k`.
 * `ENat.coe_eq_map_iff`: for injective `f`, `f m = k.map f ↔ m = k`.
-* `ENat.map_cast_add`, `ENat.map_cast_natCast`: the cast `ℕ∞ → WithTop α` is additive, and
+* `ENat.map_natCast_add`, `ENat.map_natCast_natCast`: the cast `ℕ∞ → WithTop α` is additive, and
   sends a natural number `n` to `n`.
 -/
 
@@ -42,14 +42,15 @@ theorem coe_eq_map_iff (hf : Function.Injective f) :
     ((f m : α) : WithTop α) = k.map f ↔ (m : ℕ∞) = k := by
   induction k using ENat.recTopCoe <;> simp [hf.eq_iff, ENat.natCast_inj]
 
-/-- The cast `ℕ∞ → WithTop α` is additive. -/
-theorem map_cast_add [AddMonoidWithOne α] (a b : ℕ∞) :
-    (a + b).map ((↑) : ℕ → α) = a.map (↑) + b.map (↑) := by
-  induction a using ENat.recTopCoe <;> induction b using ENat.recTopCoe <;>
-    simp [← ENat.natCast_add]
+/-- The cast `ℕ∞ → WithTop α` is additive. This is `ENat.map_add` for the bundled cast
+`Nat.castAddMonoidHom α`, stated for the unbundled `Nat.cast`. -/
+@[simp]
+theorem map_natCast_add [AddMonoidWithOne α] (a b : ℕ∞) :
+    (a + b).map ((↑) : ℕ → α) = a.map (↑) + b.map (↑) :=
+  ENat.map_add (Nat.castAddMonoidHom α) a b
 
 /-- The cast `ℕ∞ → WithTop α` sends a natural number `n` to `n`. -/
-theorem map_cast_natCast [AddMonoidWithOne α] (n : ℕ) :
+theorem map_natCast_natCast [AddMonoidWithOne α] (n : ℕ) :
     (n : ℕ∞).map ((↑) : ℕ → α) = (n : WithTop α) := by
   rw [ENat.map_natCast, WithTop.coe_natCast]
 

@@ -76,8 +76,8 @@ variable (K) in
 /-- For `0 < n` and `j ≤ v_p(n)`, with `p` the residue characteristic of `K`, `p ^ j ≤ n`. -/
 private theorem ringChar_pow_le_of_le_padicValNat {j n : ℕ} (hn : 0 < n)
     (hj : j ≤ padicValNat (ringChar 𝓀[K]) n) : ringChar 𝓀[K] ^ j ≤ n :=
-  Nat.le_of_dvd hn ((pow_dvd_pow _ (hj.trans_eq (factorization_ringChar_eq_padicValNat K n).symm))
-    |>.trans (Nat.ordProj_dvd n _))
+  Nat.le_of_dvd hn (((CharP.char_is_prime 𝓀[K] _).pow_dvd_iff_le_factorization hn.ne').mpr
+    (hj.trans_eq (factorization_ringChar_eq_padicValNat K n).symm))
 
 /-- An Eisenstein generator of `L` has positive degree, the ramification index of `L/K`. -/
 private theorem natDegree_pos_of_adjoin_eq_top {φ : 𝒪[K][X]} (hφ : φ.IsEisensteinAt 𝓂[K])
@@ -136,14 +136,29 @@ private theorem normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le {φ : 
         addVal 𝒪[K] (ringChar 𝓀[K] : 𝒪[K]) + addVal 𝒪[K] (φ.coeff h)) + h) := by
   set p := ringChar 𝓀[K]
   have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
-  have hdvd : p ^ b ∣ h := (pow_dvd_pow p hb).trans (Nat.ordProj_dvd h p)
+  have hdvd : p ^ b ∣ h := (hp.pow_dvd_iff_le_factorization hh0).mpr hb
   have hle : p ^ b ≤ h := Nat.le_of_dvd (Nat.pos_of_ne_zero hh0) hdvd
   rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
     (Nat.one_le_pow b p hp.pos)]
   refine ENat.map_natCast_strictMono.monotone ((Finset.inf_le (Finset.mem_Icc.mpr ⟨hle, hhn⟩)).trans
     (le_of_eq ?_))
   rw [addVal_mul, addVal_natCast_eq_factorization_nsmul (Nat.choose_pos hle).ne',
-    Nat.factorization_choose_pow_of_le_factorization hp hh0 hb]
+    Nat.factorization_choose_pow_of_le_factorization hb]
+
+omit [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
+  [ValuativeExtension K L] in
+/-- The valuation of the leading term of `ρ_{p^j}`: `v_K(C(n, p^j) φ_n) = (ν - j) v_K(p)` for
+`j ≤ ν`, since `v_p(C(n, p^j)) = ν - j` by Kummer's theorem and `φ_n` is a unit. -/
+private theorem addVal_choose_pow_mul_coeff_natDegree {φ : 𝒪[K][X]}
+    (hφ : φ.IsEisensteinAt 𝓂[K]) (hn : 0 < φ.natDegree) {j : ℕ}
+    (hj : j ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree) :
+    addVal 𝒪[K] ((φ.natDegree.choose (ringChar 𝓀[K] ^ j) : 𝒪[K]) * φ.coeff φ.natDegree) =
+      (padicValNat (ringChar 𝓀[K]) φ.natDegree - j : ℕ) * addVal 𝒪[K] (ringChar 𝓀[K] : 𝒪[K]) := by
+  have hfac := factorization_ringChar_eq_padicValNat K φ.natDegree
+  rw [addVal_mul, addVal_natCast_eq_factorization_nsmul
+      (Nat.choose_pos (ringChar_pow_le_of_le_padicValNat K hn hj)).ne',
+    Nat.factorization_choose_pow_of_le_factorization (hj.trans_eq hfac.symm), coeff_natDegree,
+    addVal_eq_zero_iff.mpr hφ.isUnit_leadingCoeff, add_zero, hfac, nsmul_eq_mul]
 
 /-- The regularized term of `i_j` through the leading exponent: `v_L(ρ_{p^j}) ≤ (ν - j) n v_K(p)`
 for `j ≤ ν`, since `v_p(C(n, p^j)) = ν - j`. -/
@@ -155,14 +170,15 @@ private theorem normalizedRealAddVal_valuation_coeff_pow_le_map {φ : 𝒪[K][X]
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff (ringChar 𝓀[K] ^ j)) ≤
       ENat.map ((↑) : ℕ → ℝ) ((padicValNat (ringChar 𝓀[K]) φ.natDegree - j : ℕ) *
         (φ.natDegree * addVal 𝒪[K] (ringChar 𝓀[K] : 𝒪[K]))) := by
-  have hn := (natDegree_pos_of_adjoin_eq_top hφ hroot hgen).ne'
-  have hfac := factorization_ringChar_eq_padicValNat K φ.natDegree
-  have h := normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le hφ hroot hgen hn le_rfl
-    (hj.trans_eq hfac.symm)
-  rw [coeff_natDegree, addVal_eq_zero_iff.mpr hφ.isUnit_leadingCoeff, add_zero, hfac] at h
-  refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp
-    (h.trans_eq ?_)
-  rw [ENat.map_cast_add, ENat.map_cast_natCast, nsmul_eq_mul, mul_left_comm]
+  have hn := natDegree_pos_of_adjoin_eq_top hφ hroot hgen
+  have hph := ringChar_pow_le_of_le_padicValNat K hn hj
+  refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp ?_
+  rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
+    (Nat.one_le_pow j _ (CharP.char_is_prime 𝓀[K] _).pos), ← ENat.map_natCast_natCast,
+    ← ENat.map_natCast_add]
+  refine ENat.map_natCast_strictMono.monotone
+    ((Finset.inf_le (Finset.mem_Icc.mpr ⟨hph, le_rfl⟩)).trans_eq ?_)
+  rw [addVal_choose_pow_mul_coeff_natDegree hφ hn hj, mul_left_comm]
 
 omit [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
   [ValuativeExtension K L] in
@@ -175,19 +191,10 @@ private theorem indexOfInseparability_add_natDegree_le_natDegree {φ : 𝒪[K][X
       φ.natDegree * addVal 𝒪[K] ((φ.natDegree.choose (ringChar 𝓀[K] ^ j) : 𝒪[K]) *
         φ.coeff φ.natDegree) + φ.natDegree := by
   have h0 := indexOfInseparabilityAt_padicValNat hφ hn
-  set p := ringChar 𝓀[K]
-  have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
-  set n := φ.natDegree
-  have hph : p ^ j ≤ n := ringChar_pow_le_of_le_padicValNat K hn hj
-  have hfac : n.factorization p = padicValNat p n := factorization_ringChar_eq_padicValNat K n
-  have hi : indexOfInseparability φ j ≤
-      (padicValNat p n - j : ℕ) * (n * addVal 𝒪[K] (p : 𝒪[K])) := by
-    simpa [h0] using
-      indexOfInseparability_le (φ := φ) hj le_rfl
-  rw [addVal_mul, addVal_natCast_eq_factorization_nsmul (Nat.choose_pos hph).ne',
-    Nat.factorization_choose_pow_of_le_factorization hp hn.ne' (hj.trans_eq hfac.symm),
-    coeff_natDegree, addVal_eq_zero_iff.mpr hφ.isUnit_leadingCoeff, add_zero, hfac, nsmul_eq_mul,
-    mul_left_comm]
+  have hi : indexOfInseparability φ j ≤ (padicValNat (ringChar 𝓀[K]) φ.natDegree - j : ℕ) *
+      (φ.natDegree * addVal 𝒪[K] (ringChar 𝓀[K] : 𝒪[K])) := by
+    simpa [h0] using indexOfInseparability_le (φ := φ) hj le_rfl
+  rw [addVal_choose_pow_mul_coeff_natDegree hφ hn hj, mul_left_comm]
   exact add_le_add hi le_rfl
 
 omit [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L]
@@ -226,7 +233,7 @@ private theorem indexOfInseparability_add_natDegree_le_of_lt {φ : 𝒪[K][X]}
       addVal 𝒪[K] ((h.choose (p ^ j) : ℕ) : 𝒪[K]) := by
     rcases le_or_gt j a with hja | haj
     · rw [addVal_natCast_eq_factorization_nsmul (Nat.choose_pos hph).ne',
-        Nat.factorization_choose_pow_of_le_factorization hp hh0 hja, nsmul_eq_mul]
+        Nat.factorization_choose_pow_of_le_factorization hja, nsmul_eq_mul]
       exact mul_le_mul_left (by exact_mod_cast (by omega : j' - j ≤ a - j)) _
     · rw [show j' - j = 0 by rw [hj']; omega, Nat.cast_zero, zero_mul]
       exact zero_le
@@ -256,8 +263,8 @@ theorem map_indexOfInseparability_le_normalizedRealAddVal_valuation_coeff_ramifi
   have hn := natDegree_pos_of_adjoin_eq_top hφ hroot hgen
   refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp ?_
   rw [normalizedRealAddVal_valuation_coeff_add_natDegree_eq_map hφ hroot hgen
-    (Nat.one_le_pow j _ (CharP.char_is_prime 𝓀[K] _).pos), ← ENat.map_cast_natCast,
-    ← ENat.map_cast_add]
+    (Nat.one_le_pow j _ (CharP.char_is_prime 𝓀[K] _).pos), ← ENat.map_natCast_natCast,
+    ← ENat.map_natCast_add]
   refine ENat.map_natCast_strictMono.monotone (Finset.le_inf fun h hh ↦ ?_)
   obtain ⟨hph, hhn⟩ := Finset.mem_Icc.mp hh
   rcases eq_or_lt_of_le hhn with rfl | hhn
@@ -290,14 +297,14 @@ private theorem newtonPolygon_ramificationPolynomial_pow_le_of_dvd {j j' h : ℕ
   set a := h.factorization p
   have haj' : a ≤ j' := by
     by_contra hlt
-    exact hadm ⟨(pow_dvd_pow p (by omega)).trans (Nat.ordProj_dvd h p), hdvd⟩
+    exact hadm ⟨(hp.pow_dvd_iff_le_factorization hh0).mpr (by omega), hdvd⟩
   have hb := normalizedRealAddVal_valuation_coeff_pow_add_natDegree_le hφ hroot hgen hh0 hhn.le
     (min_le_left a j)
   have hcoeff : (valuation L).normalizedRealAddVal (ρ.coeff (p ^ min a j)) ≤
       ENat.map ((↑) : ℕ → ℝ) (n * addVal 𝒪[K] (φ.coeff h) + h - n) +
         ENat.map ((↑) : ℕ → ℝ) ((j' - j : ℕ) * (n * addVal 𝒪[K] (p : 𝒪[K]))) := by
     refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top n)).mp (hb.trans ?_)
-    rw [← ENat.map_cast_natCast n, ← ENat.map_cast_add, ← ENat.map_cast_add]
+    rw [← ENat.map_natCast_natCast n, ← ENat.map_natCast_add, ← ENat.map_natCast_add]
     refine ENat.map_natCast_strictMono.monotone ?_
     have hT : (n : ℕ∞) * addVal 𝒪[K] (φ.coeff h) + h - n + n =
         n * addVal 𝒪[K] (φ.coeff h) + h :=
@@ -330,14 +337,15 @@ theorem newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability
   by_cases htop : indexOfInseparability φ j = ⊤
   · simp [htop]
   obtain ⟨j', h, hjj', hj'ν, hhn, hadm, heq⟩ := exists_indexOfInseparability_eq htop
-  rw [heq, ENat.map_cast_add]
+  rw [heq, ENat.map_natCast_add]
   by_cases hdvd : ringChar 𝓀[K] ^ (j' + 1) ∣ φ.natDegree
   · exact newtonPolygon_ramificationPolynomial_pow_le_of_dvd hφ hroot hgen hj hjj' hhn hadm hdvd
   · -- `p ^ (j' + 1) ∤ n` forces `j' = ν`: use the leading exponent
     have hj'eq : j' = padicValNat (ringChar 𝓀[K]) φ.natDegree := le_antisymm hj'ν (by
       by_contra hlt
       rw [← factorization_ringChar_eq_padicValNat K] at hlt
-      exact hdvd ((pow_dvd_pow _ (by omega)).trans (Nat.ordProj_dvd _ _)))
+      exact hdvd (((CharP.char_is_prime 𝓀[K] _).pow_dvd_iff_le_factorization
+        (natDegree_pos_of_adjoin_eq_top hφ hroot hgen).ne').mpr (by omega)))
     subst hj'eq
     exact ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon_le _ _).trans
       ((normalizedRealAddVal_valuation_coeff_pow_le_map hφ hroot hgen hj).trans

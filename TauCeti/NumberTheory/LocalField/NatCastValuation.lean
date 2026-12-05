@@ -71,8 +71,6 @@ characteristic is the absolute ramification index of `K`.
   `q ^ natCastValuation K n hn` elements.
 * `TauCeti.IsDiscreteValuationRing.addVal_natCast`: the same valuation in the
   discrete-valuation-ring convention.
-* `TauCeti.IsDiscreteValuationRing.addVal_natCast_eq_factorization_nsmul`: in that convention,
-  `v(n) = v_p(n) v(p)` for every nonzero `n`, in either characteristic.
 
 ## References
 
@@ -367,22 +365,6 @@ variable (K) in
     span_natCast_eq_maximalIdeal_pow K n hn,
     multiplicity_pow_self_of_prime
       (Ideal.prime_of_isPrime (IsDiscreteValuationRing.not_a_field 𝒪[K]) inferInstance)]
-
-/-- The additive valuation of a nonzero natural number `n` in `𝒪[K]` is `v_p(n) v(p)` for the
-residue characteristic `p`. Unlike `TauCeti.IsDiscreteValuationRing.addVal_natCast`, this needs
-no hypothesis `(n : K) ≠ 0`: in equal characteristic both sides are `⊤` exactly when `p ∣ n`. -/
-theorem addVal_natCast_eq_factorization_nsmul {n : ℕ} (hn : n ≠ 0) :
-    _root_.IsDiscreteValuationRing.addVal 𝒪[K] (n : 𝒪[K]) =
-      n.factorization (ringChar 𝓀[K]) •
-        _root_.IsDiscreteValuationRing.addVal 𝒪[K] (ringChar 𝓀[K] : 𝒪[K]) := by
-  set p := ringChar 𝓀[K]
-  have hu : IsUnit ((n / p ^ n.factorization p : ℕ) : 𝒪[K]) :=
-    IsLocalRing.isUnit_natCast_iff_not_dvd.mpr
-      (Nat.not_dvd_ordCompl (CharP.char_is_prime 𝓀[K] p) hn)
-  conv_lhs => rw [← Nat.ordProj_mul_ordCompl_eq_self n p]
-  rw [Nat.cast_mul, Nat.cast_pow, _root_.IsDiscreteValuationRing.addVal_mul,
-    _root_.IsDiscreteValuationRing.addVal_pow,
-    _root_.IsDiscreteValuationRing.addVal_eq_zero_iff.mpr hu, add_zero]
 
 end IsDiscreteValuationRing
 

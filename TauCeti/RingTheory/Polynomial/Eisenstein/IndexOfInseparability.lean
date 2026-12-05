@@ -59,8 +59,6 @@ among these powers.
 
 * V. Heiermann, *De nouveaux invariants numériques pour les extensions totalement ramifiées de
   corps locaux*, J. Number Theory 59 (1996), 159–202, Definition 3.13 and Lemma 3.16.
-* M. Fried, *Arithmetical properties of function fields. II. The generalized Schur problem*,
-  Acta Arith. 25 (1974), 225–258.
 -/
 
 public section
@@ -249,14 +247,9 @@ theorem one_le_indexOfInseparability
             norm_cast
             omega
       _ ≤ _ := by gcongr
-  · have hp : 1 ≤ addVal R (p : R) := by
-      have hmem : (p : R) ∈ maximalIdeal R ^ 1 := by
-        rw [pow_one, mem_maximalIdeal, mem_nonunits_iff, ← residue_ne_zero_iff_isUnit, not_not,
-          map_natCast, ringChar.Nat.cast_ringChar]
-      simpa using (TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal
-        (n := 1)).mp hmem
-    refine le_add_left (le_trans ?_ (mul_le_mul' (Nat.one_le_cast.mpr (by omega))
-      (mul_le_mul' (Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr hn)) hp)))
+  · refine le_add_left (le_trans ?_ (mul_le_mul' (Nat.one_le_cast.mpr (by omega))
+      (mul_le_mul' (Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr hn))
+        (TauCeti.IsDiscreteValuationRing.one_le_addVal_natCast_ringChar R))))
     simp
 
 /-- **The vanishing index.** For an Eisenstein polynomial of positive degree, `i_j = 0` exactly

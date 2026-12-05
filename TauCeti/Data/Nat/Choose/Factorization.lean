@@ -24,7 +24,7 @@ Rewriting Kummer's carry condition (`Nat.factorization_choose`) at digit `i` as
   valuation at least `log p (m + k) - log p m`.
 * `Nat.not_dvd_choose_pow_factorization` and `Nat.dvd_choose_of_lt_pow_factorization`: divisibility
   of `n.choose i` by `p` at and below `p ^ (n.factorization p)`.
-* `Nat.factorization_choose_pow_of_le_factorization`: for `p ^ j ∣ n ≠ 0`,
+* `Nat.factorization_choose_pow_of_le_factorization`: for `j ≤ n.factorization p`,
   `(n.choose (p ^ j)).factorization p = n.factorization p - j`.
 
 ## References
@@ -109,12 +109,18 @@ theorem dvd_choose_of_lt_pow_factorization {p n i : ℕ} (hi0 : 1 ≤ i)
     exact hp.dvd_iff_one_le_factorization (choose_pos hle).ne' |>.mpr (by omega)
   · simp [factorization_eq_zero_of_not_prime _ hp] at hilt; omega
 
-/-- **Kummer's theorem at a prime power dividing `n`.** For `p` prime, `n ≠ 0` and
-`j ≤ n.factorization p`, adding `p ^ j` and `n - p ^ j` in base `p` carries exactly at the digits
-`j, …, n.factorization p - 1`, so `(n.choose (p ^ j)).factorization p = n.factorization p - j`. -/
-theorem factorization_choose_pow_of_le_factorization {p n j : ℕ} (hp : p.Prime) (hn : n ≠ 0)
+/-- **Kummer's theorem at a prime power dividing `n`.** For `j ≤ n.factorization p`, adding
+`p ^ j` and `n - p ^ j` in base `p` carries exactly at the digits `j, …, n.factorization p - 1`,
+so `(n.choose (p ^ j)).factorization p = n.factorization p - j`. If `p` is not prime or `n = 0`,
+then `j = 0` and both sides vanish. -/
+theorem factorization_choose_pow_of_le_factorization {p n j : ℕ}
     (hj : j ≤ n.factorization p) :
     (n.choose (p ^ j)).factorization p = n.factorization p - j := by
+  by_cases hp : p.Prime
+  swap
+  · simp [factorization_eq_zero_of_not_prime _ hp]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [choose_eq_zero_of_lt (pow_pos hp.pos j)]
   set a := n.factorization p
   have hpa : p ^ a ∣ n := ordProj_dvd n p
   have hpjn : p ^ j ∣ n := (pow_dvd_pow p hj).trans hpa
