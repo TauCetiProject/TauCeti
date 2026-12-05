@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.PiTopology
-import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Data.Int.Interval
-import Mathlib.RingTheory.HahnSeries.PowerSeries
 import TauCeti.Data.Int.MulPred
+import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.QCalculus.Jet
 
 /-!
@@ -33,35 +32,20 @@ open scoped PowerSeries.WithPiTopology
 
 namespace TauCeti
 
-private def hahnMonomialUnit (A : Type*) [CommRing A] :
-    Multiplicative ℤ →* (HahnSeries ℤ A)ˣ :=
-  let monomial : Multiplicative ℤ →* HahnSeries ℤ A :=
-    { toFun := fun i ↦ HahnSeries.single i.toAdd 1
-      map_one' := by simp
-      map_mul' := fun i j ↦ by simp [HahnSeries.single_mul_single] }
-  monomial.toHomUnits
-
-private theorem hahnMonomialUnit_zpow_val (A : Type*) [CommRing A] (k : ℤ) :
-    (((hahnMonomialUnit A (Multiplicative.ofAdd 1)) ^ k : (HahnSeries ℤ A)ˣ) : HahnSeries ℤ A) =
-      HahnSeries.single k 1 := by
-  rw [← map_zpow, ← Int.ofAdd_mul, one_mul, hahnMonomialUnit, MonoidHom.coe_toHomUnits]
-  rfl
-
 private theorem ofPowerSeries_monomial (A : Type*) [CommRing A] (u : Aˣ) (m : ℕ) :
     HahnSeries.ofPowerSeries ℤ A (PowerSeries.C (u : A) * PowerSeries.X ^ m) =
       ↑(Units.map (HahnSeries.C : A →+* HahnSeries ℤ A).toMonoidHom u *
-        (hahnMonomialUnit A (Multiplicative.ofAdd 1)) ^ (m : ℤ)) := by
-  rw [map_mul, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow, Units.val_mul,
-    hahnMonomialUnit_zpow_val, Units.coe_map]
-  rfl
+        (LaurentSeries.unitX : (HahnSeries ℤ A)ˣ) ^ (m : ℤ)) := by
+  simp only [map_mul, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow, Units.val_mul,
+    LaurentSeries.val_unitX_zpow, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
 
 private def triangularCharge (d e : ℕ) (k : ℤ) : ℤ :=
   (d : ℤ) * (k * (k + 1) / 2) - (e : ℤ) * k
 
 private theorem triangularCharge_nonneg {d e : ℕ} (he : e ≤ d) (k : ℤ) :
     0 ≤ triangularCharge d e k := by
-  have hrs := Int.two_mul_mul_sub_one_ediv_two (k + 1)
-  rw [add_sub_cancel_right, mul_comm (k + 1) k] at hrs
+  have hrs := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self k)
   have he' : (e : ℤ) ≤ d := by exact_mod_cast he
   unfold triangularCharge
   by_cases hk : 0 ≤ k
@@ -83,8 +67,7 @@ private theorem triangularCharge_abs_le {d e : ℕ} (hd : 0 < d) (he : e ≤ d) 
   have hpos := triangularCharge_nonneg he k
   have hd0 : (0 : ℤ) ≤ d := by positivity
   have he0 : (0 : ℤ) ≤ e := by positivity
-  have hrs := Int.two_mul_mul_sub_one_ediv_two (k + 1)
-  rw [add_sub_cancel_right, mul_comm (k + 1) k] at hrs
+  have hrs := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self k)
   have h : (k.natAbs : ℤ) ≤ triangularCharge d e k + 1 := by
     rw [Int.natCast_natAbs]
     unfold triangularCharge
@@ -128,7 +111,7 @@ private theorem prod_factors_eq_sum_charges {R : Type*} [CommRing R]
       ∑ r ∈ range (N + N + 1), chargeTerm a d e ((r : ℤ) - N) *
         gaussianBinomial (X ^ d : R⟦X⟧) (N + N) r := by
   let φ := HahnSeries.ofPowerSeries ℤ R
-  let v := hahnMonomialUnit R (Multiplicative.ofAdd 1)
+  let v : (HahnSeries ℤ R)ˣ := LaurentSeries.unitX
   let Cᵤ : Rˣ →* (HahnSeries ℤ R)ˣ := Units.map (HahnSeries.C : R →+* HahnSeries ℤ R).toMonoidHom
   let q := v ^ (d : ℤ)
   let s := Cᵤ a * v ^ (-(e : ℤ))
@@ -152,13 +135,15 @@ private theorem prod_factors_eq_sum_charges {R : Type*} [CommRing R]
     push_cast
     ring
   have hq : φ (X ^ d : R⟦X⟧) = ↑q := by
-    rw [HahnSeries.ofPowerSeries_X_pow]
-    exact (hahnMonomialUnit_zpow_val R d).symm
-  have hc (k : ℤ) : φ (chargeTerm a d e k) = ↑(s ^ k * q ^ (k * (k + 1) / 2)) := by
-    rw [chargeTerm, ofPowerSeries_monomial]
+    simp only [φ, q, v, HahnSeries.ofPowerSeries_X_pow, LaurentSeries.val_unitX_zpow]
+  have hc (k : ℤ) : φ (chargeTerm a d e k) =
+      (↑(s ^ k) : HahnSeries ℤ R) * (↑q : HahnSeries ℤ R) ^ (k * (k + 1) / 2).toNat := by
+    rw [chargeTerm, ofPowerSeries_monomial, ← Units.val_pow_eq_pow_val, ← Units.val_mul]
     congr 1
     dsimp only [s, q]
-    rw [map_zpow Cᵤ a k, mul_zpow, ← zpow_mul, ← zpow_mul, mul_assoc, ← zpow_add,
+    rw [map_zpow Cᵤ a k, mul_zpow, ← zpow_natCast (v ^ (d : ℤ)), ← zpow_mul, ← zpow_mul,
+      mul_assoc, ← zpow_add, Int.toNat_of_nonneg
+        (Int.ediv_nonneg (by simpa [mul_comm] using Int.zero_le_mul_sub_one (k + 1)) (by decide)),
       Int.toNat_of_nonneg (triangularCharge_nonneg he k)]
     congr 2
     unfold triangularCharge
@@ -166,7 +151,8 @@ private theorem prod_factors_eq_sum_charges {R : Type*} [CommRing R]
   have hφ : Function.Injective φ := HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := R)
   apply hφ
   simp only [map_mul, map_prod, map_sum, hu, hl, hc, map_gaussianBinomial, hq]
-  exact q.prod_one_add_zpow_eq_sum_bilateral_gaussianBinomial s N
+  simpa only [Units.val_mul, Units.val_pow_eq_pow_val] using
+    prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial (↑q : HahnSeries ℤ R) s N
 
 private def jacobiFactor {R : Type*} [CommRing R] (a : Rˣ) (d e i : ℕ) : R⟦X⟧ :=
   (1 - (X ^ d) ^ (i + 1)) * upperFactor a d e i * lowerFactor a d e i
@@ -257,8 +243,7 @@ private theorem hasProd_hasSum_jacobi {R : Type*} [CommRing R] [TopologicalSpace
 
 private theorem triangularCharge_quadratic (k : ℤ) :
     (triangularCharge 2 1 k).toNat = k.natAbs ^ 2 := by
-  have h := Int.two_mul_mul_sub_one_ediv_two (k + 1)
-  rw [add_sub_cancel_right, mul_comm (k + 1) k] at h
+  have h := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self k)
   have he : triangularCharge 2 1 k = k ^ 2 := by unfold triangularCharge; push_cast; nlinarith
   rw [he, ← Int.natCast_inj]
   simp [Int.toNat_of_nonneg (sq_nonneg k), sq_abs]
@@ -336,20 +321,26 @@ theorem exists_hasProd_hasSum_jacobiTripleProduct_triangular (a : Rˣ) :
   simpa only [jacobiFactor_triangular, chargeTerm_triangular] using
     hasProd_hasSum_jacobi a (d := 1) (e := 0) (by decide) (by decide)
 
+end Units
+
+namespace TauCeti.Diophantine
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R]
+
 /-- Jacobi's formal triple product with quadratic exponents. -/
-theorem jacobiTripleProduct [T2Space R] (a : Rˣ) :
+theorem jacobiTripleProduct [T2Space R] {a : Rˣ} :
     HasProd (fun n : ℕ ↦ (1 - X ^ (2 * n + 2)) * (1 + C (a : R) * X ^ (2 * n + 1)) *
       (1 + C (↑(a⁻¹) : R) * X ^ (2 * n + 1)))
       (∑' k : ℤ, C (↑(a ^ k) : R) * X ^ (k.natAbs ^ 2)) := by
-  obtain ⟨G, hprod, hsum⟩ := exists_hasProd_hasSum_jacobiTripleProduct a
+  obtain ⟨G, hprod, hsum⟩ := a.exists_hasProd_hasSum_jacobiTripleProduct
   exact hsum.tsum_eq.symm ▸ hprod
 
 /-- Jacobi's formal triple product with triangular exponents. -/
-theorem jacobiTripleProduct_triangular [T2Space R] (a : Rˣ) :
+theorem jacobiTripleProduct_triangular [T2Space R] {a : Rˣ} :
     HasProd (fun n : ℕ ↦ (1 - X ^ (n + 1)) * (1 + C (a : R) * X ^ (n + 1)) *
       (1 + C (↑(a⁻¹) : R) * X ^ n))
       (∑' k : ℤ, C (↑(a ^ k) : R) * X ^ ((k * (k + 1) / 2).toNat)) := by
-  obtain ⟨G, hprod, hsum⟩ := exists_hasProd_hasSum_jacobiTripleProduct_triangular a
+  obtain ⟨G, hprod, hsum⟩ := a.exists_hasProd_hasSum_jacobiTripleProduct_triangular
   exact hsum.tsum_eq.symm ▸ hprod
 
-end Units
+end TauCeti.Diophantine
