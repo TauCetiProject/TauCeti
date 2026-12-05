@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.Int.Finite
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diamond
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Recurrence
 public import TauCeti.NumberTheory.ModularForms.Integral.Basic
@@ -62,8 +63,6 @@ Hecke operators `Tₚ`.
   weight `k ≥ 1`.
 * `TauCeti.CuspForm.instFiniteDiamondIntegral`, `TauCeti.CuspForm.instFreeDiamondIntegral`: when
   `R` is a finitely generated abelian group, a finite free `ℤ`-module.
-* `TauCeti.CuspForm.instFiniteDiamondIntegralInt`, `TauCeti.CuspForm.instFreeDiamondIntegralInt`:
-  the integer-coefficient specialization is a finite free `ℤ`-module.
 * `TauCeti.CuspForm.mem_diamondIntegral_of_mem_integralAtCusps`: forms integral at every cusp
   lie in it.
 * `TauCeti.CuspForm.span_diamondIntegral_int_eq_span_diamondIntegral_rat`: the forms with
@@ -223,23 +222,6 @@ instance instFreeDiamondIntegral [Module.Finite ℤ R] : Module.Free ℤ (diamon
   inferInstance
 
 end Finite
-
-/-- The Deligne–Serre lattice is a finitely generated abelian group. -/
-instance instFiniteDiamondIntegralInt :
-    Module.Finite ℤ (diamondIntegral (Int.castRingHom ℂ).range N k) :=
-  -- the coefficient ring `ℤ ⊆ ℂ` is a quotient of `ℤ`
-  have : Module.Finite ℤ (Int.castRingHom ℂ).range :=
-    .of_surjective (Int.castRingHom ℂ).rangeRestrict.toIntAlgHom.toLinearMap
-      (Int.castRingHom ℂ).rangeRestrict_surjective
-  inferInstance
-
-/-- The Deligne–Serre lattice is a free abelian group. -/
-instance instFreeDiamondIntegralInt :
-    Module.Free ℤ (diamondIntegral (Int.castRingHom ℂ).range N k) :=
-  have : Module.Finite ℤ (Int.castRingHom ℂ).range :=
-    .of_surjective (Int.castRingHom ℂ).rangeRestrict.toIntAlgHom.toLinearMap
-      (Int.castRingHom ℂ).rangeRestrict_surjective
-  inferInstance
 
 /-- **Bounded denominators for the diamond translates.** The `ℂ`-span of the forms on `Γ₁(N)`
 whose diamond translates have integer coefficients at `∞` equals the `ℂ`-span of those whose
