@@ -65,7 +65,8 @@ theorem chartMetric_ofContDiff (x₀ z : E) :
     (ofContDiff b hb hsymm hnd).chartMetric x₀ z = b z := by
   ext u w
   rw [chartMetric_apply _ (by simp)]
-  simp only [trivializationAt_model_space_symm]
+  rw [← Trivialization.symmL_apply (R := ℝ) _ (by simp), trivializationAt_model_space_symmL,
+    ← Trivialization.symmL_apply (R := ℝ) _ (by simp), trivializationAt_model_space_symmL]
   -- The chart of the normed space is the identity, read in `E` and in `TangentSpace 𝓘(ℝ, E) z`.
   change b ((extChartAt 𝓘(ℝ, E) x₀).symm z) u w = b z u w
   simp

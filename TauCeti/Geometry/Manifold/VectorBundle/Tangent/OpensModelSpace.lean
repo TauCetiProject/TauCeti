@@ -24,7 +24,7 @@ star-shaped about `0` has differential `t • id`, and the straight-line contrac
   trivializations of an open subset of a normed space are the identity, and
   `TauCeti.Manifold.contMDiffAt_section_opens_model_space_iff`: so a field of bilinear maps there
   is a `C^n` section exactly when it is `C^n` as a map into the bilinear maps on the normed space.
-* `TauCeti.Manifold.trivializationAt_model_space_symm` and
+* `TauCeti.Manifold.trivializationAt_model_space_symmL` and
   `TauCeti.Manifold.contMDiff_section_model_space_iff`: the same for the whole normed space.
 * `StarConvex.opensHomothety`: the homothety `v ↦ t • v`, `t ∈ [0, 1]`, of an open set that is
   star-shaped about `0`, with differential `t • id` (`StarConvex.mfderiv_opensHomothety`).
@@ -87,11 +87,12 @@ theorem contMDiffAt_section_opens_model_space_iff {F : Type*} [NormedAddCommGrou
   -- Both sides are `b y v w`, read in `E` and in the tangent space `TangentSpace 𝓘(𝕜, E) y = E`.
   rfl
 
-/-- The tangent-bundle trivializations of a normed space are the identity. -/
-@[simp]
-theorem trivializationAt_model_space_symm (x y u : E) :
-    (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x).symm y u = u := by
-  rw [← Trivialization.symmL_apply (R := 𝕜) _ (by simp), TangentBundle.symmL_model_space]
+/-- The tangent-bundle trivializations of a normed space are the identity:
+`TangentBundle.symmL_model_space`, applied to a vector. Not a simp lemma: `simp` already rewrites
+its left-hand side by `TangentBundle.symmL_model_space`. -/
+theorem trivializationAt_model_space_symmL (x y u : E) :
+    (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x).symmL 𝕜 y u = u := by
+  rw [TangentBundle.symmL_model_space]
   -- `ContinuousLinearMap.id 𝕜 E u` is `u`, read in `E` and in `TangentSpace 𝓘(𝕜, E) y = E`.
   rfl
 
@@ -113,7 +114,9 @@ theorem contMDiffAt_section_model_space_iff {F : Type*} [NormedAddCommGroup F]
   simp only [hom_trivializationAt_apply]
   rw [inCoordinates_apply_eq₂ hy hy (by simp)]
   simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-    LinearMap.id_apply, trivializationAt_model_space_symm]
+    LinearMap.id_apply]
+  rw [← Trivialization.symmL_apply (R := 𝕜) _ hy, trivializationAt_model_space_symmL,
+    ← Trivialization.symmL_apply (R := 𝕜) _ hy, trivializationAt_model_space_symmL]
   -- Both sides are `b y v w`, read in `E` and in the tangent space `TangentSpace 𝓘(𝕜, E) y = E`.
   rfl
 

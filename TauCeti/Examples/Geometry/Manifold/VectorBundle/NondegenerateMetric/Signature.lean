@@ -24,8 +24,8 @@ Examples of constant nondegenerate metrics on normed spaces, which are
 * For a finite-dimensional real inner product space `E`, the Minkowski metric
   `((t, x), (s, y)) ↦ −ts + ⟪x, y⟫` on `ℝ × E`, given by the Lorentz form `TauCeti.lorentzForm`,
   has signature `(dim E, 1)`, so it is Lorentzian.
-* The Euclidean metric `⟪x, y⟫` on `E` has signature `(dim E, 0)`; on a real Hilbert space it is
-  strong.
+* The Euclidean metric `⟪x, y⟫` on `E`, Mathlib's `riemannianMetricVectorSpace E`, has signature
+  `(dim E, 0)`; on a real Hilbert space it is strong.
 * `−dt² − dx² + dy²` on `ℝ × (ℝ × ℝ)` is nondegenerate of signature `(1, 2)`, so it is not
   Lorentzian.
 * The product of two copies of `−dt² + dx²` has signature `(2, 2)`.
@@ -49,22 +49,31 @@ section Euclidean
 
 variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The Euclidean metric `⟪x, y⟫` on a real inner product space, as a constant metric of class
-`C^k`. -/
+/-- The Euclidean metric `⟪x, y⟫` on a real inner product space: the standard Riemannian metric
+`riemannianMetricVectorSpace E`, as a nondegenerate metric of class `C^k`. -/
 def euclidean (k : ℕ∞ω) : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := E) k :=
-  const (innerSL ℝ) (toBilinForm_innerSL (E := E) ▸ isSymm_innerₗ)
-    (toBilinForm_innerSL (E := E) ▸ nondegenerate_inner)
+  ((riemannianMetricVectorSpace E).ofLE le_top).toNondegenerateMetric
+
+/-- The Euclidean metric is the constant metric `innerSL ℝ`. -/
+private theorem euclidean_eq_const (k : ℕ∞ω) :
+    euclidean E k = const (innerSL ℝ) (toBilinForm_innerSL (E := E) ▸ isSymm_innerₗ)
+      (toBilinForm_innerSL (E := E) ▸ nondegenerate_inner) :=
+  ContMDiffNondegenerateMetric.ext fun _ _ _ ↦ by
+    simp only [euclidean, Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
+      Bundle.ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner, const_apply]
+    -- `fromTangentSpace` is the identity of `E`.
+    rfl
 
 /-- **Check.** A Euclidean metric has signature `(dim E, 0)`. -/
 theorem signature_euclidean [FiniteDimensional ℝ E] (k : ℕ∞ω) (x : E) :
     (euclidean E k).signature x = (Module.finrank ℝ E, 0) := by
-  rw [euclidean, signature_const]
+  rw [euclidean_eq_const, signature_const]
   simp [QuadraticForm.sigPos_eq_finrank_of_posDef posDef_toQuadraticMap_innerₗ,
     QuadraticForm.sigNeg_eq_zero_of_posDef posDef_toQuadraticMap_innerₗ]
 
-/-- **Check.** The constant inner product on a real Hilbert space is a strong metric. -/
+/-- **Check.** The inner product on a real Hilbert space is a strong metric. -/
 theorem isStrong_euclidean [CompleteSpace E] (k : ℕ∞ω) : (euclidean E k).IsStrong := by
-  rw [euclidean, isStrong_const_iff]
+  rw [euclidean_eq_const, isStrong_const_iff]
   exact ⟨(InnerProductSpace.toDual ℝ E).toContinuousLinearEquiv, by
     ext x y
     simp [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply ℝ]⟩
