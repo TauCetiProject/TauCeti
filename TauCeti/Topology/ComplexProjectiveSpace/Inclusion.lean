@@ -71,6 +71,18 @@ theorem sphereInclusion_smul (c : sphere (0 : ℂ) 1)
     sphereInclusion n (c • x) = c • sphereInclusion n x :=
   Subtype.ext (LinearIsometry.map_smul _ (c : ℂ) _)
 
+@[fun_prop]
+theorem continuous_sphereInclusion : Continuous (sphereInclusion n) :=
+  ((LinearIsometry.piLpExtendByZero 2 ℂ ℂ _).continuous.comp continuous_subtypeVal).subtype_mk _
+
+theorem sphereInclusion_injective : Function.Injective (sphereInclusion n) := fun _ _ h ↦
+  Subtype.ext ((LinearIsometry.piLpExtendByZero 2 ℂ ℂ _).injective (congrArg Subtype.val h))
+
+/-- Appending a zero last coordinate is a closed embedding of unit spheres
+`S²ⁿ⁺¹ → S²ⁿ⁺³`. -/
+theorem isClosedEmbedding_sphereInclusion : IsClosedEmbedding (sphereInclusion n) :=
+  (continuous_sphereInclusion n).isClosedEmbedding (sphereInclusion_injective n)
+
 /-- The only index `j` of `Fin (n + 2)` with `n + 1 ≤ j` is the last one. -/
 private theorem eq_last_of_le (j : Fin (n + 2)) (hj : n + 1 ≤ (j : ℕ)) : j = Fin.last (n + 1) :=
   Fin.ext (by have := j.is_lt; rw [Fin.val_last]; omega)
