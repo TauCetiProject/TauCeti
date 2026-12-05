@@ -111,9 +111,8 @@ private theorem mul_setLIntegral_ball_three_mul_le (f : E → F) (w : E → ℝ�
     t * ∫⁻ z in ball y (3 * r), w z ∂μ ≤
       3 ^ finrank ℝ E * ∫⁻ z in ball y r, ‖f z‖ₑ * uncenteredMaximalFunction μ w z ∂μ := by
   have hμ : μ (ball y (3 * r)) = 3 ^ finrank ℝ E * μ (ball y r) := by
-    rw [Measure.addHaar_ball_of_pos μ y (by positivity), Measure.addHaar_ball_of_pos μ y hr,
-      mul_pow, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by norm_num),
-      ENNReal.ofReal_ofNat, mul_assoc]
+    rw [Measure.addHaar_ball_mul_of_pos μ y three_pos, Measure.addHaar_ball_center μ y,
+      ENNReal.ofReal_pow zero_le_three, ENNReal.ofReal_ofNat]
   have htB : t * μ (ball y r) ≤ ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ := by
     rw [setLAverage_eq] at ht
     exact (ENNReal.mul_lt_of_lt_div ht).le
