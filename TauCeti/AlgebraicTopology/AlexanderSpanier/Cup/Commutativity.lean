@@ -110,11 +110,7 @@ theorem cohomologyCup_comm {p q n : ℕ} (h : p + q = n) (h' : q + p = n)
   rw [cohomologyCup_homologyπ]
   congr 1
   apply moduleCat_iCycles_injective
-  rw [map_zsmul, moduleCat_iCycles_cyclesMap_apply,
-    TauCeti.CochainComplex.iCycles_moduleCatCyclesMap₂,
-    TauCeti.CochainComplex.iCycles_moduleCatCyclesMap₂, moduleCat_iCycles_cyclesMap_apply,
-    moduleCat_iCycles_cyclesMap_apply, reverse_f_cup_reverse h', smul_smul, mul_comm q p,
-    ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_smul]
+  simp [reverse_f_cup_reverse h', smul_smul, mul_comm q p, ← pow_add]
 
 /-- **Odd classes square to zero** when `2` is invertible: by graded commutativity a class `α` of
 odd degree anticommutes with itself, `α ⌣ α = -(α ⌣ α)`, so `α ⌣ α = 0`. -/
@@ -161,10 +157,7 @@ theorem relativeCohomologyCupRight_comm {p q n : ℕ} (h : p + q = n) (h' : q + 
   rw [relativeCohomologyCup_homologyπ, ← map_zsmul]
   congr 1
   apply moduleCat_iCycles_injective
-  rw [map_zsmul, moduleCat_iCycles_cyclesMap_apply,
-    TauCeti.CochainComplex.iCycles_moduleCatCyclesMap₂,
-    TauCeti.CochainComplex.iCycles_moduleCatCyclesMap₂, moduleCat_iCycles_cyclesMap_apply,
-    moduleCat_iCycles_cyclesMap_apply, relativeReverse_f_relativeCupRight_relativeReverse A h]
+  simp [relativeReverse_f_relativeCupRight_relativeReverse A h]
 
 end Relative
 

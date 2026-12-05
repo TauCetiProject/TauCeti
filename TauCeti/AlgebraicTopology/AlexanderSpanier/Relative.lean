@@ -125,7 +125,7 @@ lemma restriction_f_relativeCochainComplexι_f_apply (n : ℕ)
     ((restriction R M A).f n).hom (((relativeCochainComplexι R M A).f n).hom c) = 0 := by
   rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
     relativeCochainComplexι_comp_restriction]
-  rfl
+  simp
 
 /-- The short complex of cochain complexes `C^*(X, A; M) ⟶ C^*(X; M) ⟶ C^*(A; M)`. -/
 abbrev shortComplex : ShortComplex (CochainComplex (ModuleCat.{max u v} R) ℕ) :=
