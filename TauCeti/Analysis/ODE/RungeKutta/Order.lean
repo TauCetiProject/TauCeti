@@ -147,6 +147,20 @@ theorem HasLocalOrder.hasAutonomousOrder {p : ℕ} (hT : T.HasLocalOrder p) :
     simpa [uncurry_def, comp_def] using hf.comp contDiff_snd
   simpa using hT d (fun _ ↦ f) u k 0 hf' hu hk hstage
 
+/-- A weighted sum `∑ i, a i • k h i` of the stages of a branch continuous at `h = 0` tends to
+its value at `h = 0`. -/
+private theorem tendsto_sum_smul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {k : ℝ → Fin s → E} (hk : ContinuousAt k 0) (a : Fin s → ℝ) :
+    Tendsto (fun h ↦ ∑ i, a i • k h i) (𝓝 0) (𝓝 (∑ i, a i • k 0 i)) :=
+  tendsto_finsetSum _ fun i _ ↦ (continuousAt_pi.1 hk i).tendsto.const_smul (a i)
+
+/-- For a branch continuous at `h = 0`, the increment `h • ∑ i, a i • k h i` is `O(h)`. -/
+private theorem isBigO_smul_sum_smul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {k : ℝ → Fin s → E} (hk : ContinuousAt k 0) (a : Fin s → ℝ) :
+    (fun h ↦ h • ∑ i, a i • k h i) =O[𝓝 0] fun h ↦ h := by
+  simpa using (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul
+    ((tendsto_sum_smul_of_continuousAt hk a).isBigO_one ℝ)
+
 /-- Every tableau has local order `0`: the solution and the step both move by `O(h)`. -/
 @[simp]
 theorem hasLocalOrder_zero : T.HasLocalOrder 0 := by
@@ -154,11 +168,7 @@ theorem hasLocalOrder_zero : T.HasLocalOrder 0 := by
   have hsol : (fun h ↦ u (t₀ + h) - u t₀) =O[𝓝 0] fun h ↦ h := by
     simpa [comp_def] using hu.self_of_nhds.isBigO_sub.comp_tendsto
       ((continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀))
-  have hstep : (fun h ↦ h • ∑ i, T.b i • k h i) =O[𝓝 0] fun h ↦ h := by
-    have hK : Tendsto (fun h ↦ ∑ i, T.b i • k h i) (𝓝 0) (𝓝 (∑ i, T.b i • k 0 i)) :=
-      tendsto_finsetSum _ fun i _ ↦ (continuousAt_pi.1 hk i).tendsto.const_smul (T.b i)
-    simpa using (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (hK.isBigO_one ℝ)
-  simpa [sub_add_eq_sub_sub] using hsol.sub hstep
+  simpa [sub_add_eq_sub_sub] using hsol.sub (isBigO_smul_sum_smul_of_continuousAt hk T.b)
 
 /-- Every tableau has autonomous order `0`. -/
 @[simp]
@@ -242,8 +252,7 @@ private theorem hasLocalOrder_one_of_sum_eq_one (hb : ∑ i, T.b i = 1) : T.HasL
     simp [z₀]
   -- Each stage of the branch differs from `f t₀ (u t₀)` by `O(h)`.
   have hstage' (i : Fin s) : (fun h ↦ f t₀ (u t₀) - k h i) =O[𝓝 0] fun h ↦ h := by
-    have hV : Tendsto (fun h ↦ ∑ j, T.A i j • k h j) (𝓝 0) (𝓝 (∑ j, T.A i j • k 0 j)) :=
-      tendsto_finsetSum _ fun j _ ↦ (continuousAt_pi.1 hk j).tendsto.const_smul (T.A i j)
+    have hV := tendsto_sum_smul_of_continuousAt hk (T.A i)
     have hZ : Tendsto (fun h ↦ (t₀ + T.c i * h, u t₀ + h • ∑ j, T.A i j • k h j)) (𝓝 0)
         (𝓝 z₀) := by
       refine Tendsto.prodMk_nhds ?_ ?_
@@ -254,7 +263,7 @@ private theorem hasLocalOrder_one_of_sum_eq_one (hb : ∑ i, T.b i = 1) : T.HasL
         fun h ↦ h := by
       simp only [z₀, Prod.mk_sub_mk, add_sub_cancel_left]
       refine (isBigO_const_mul_self (T.c i) _ _).prod_left ?_
-      simpa using (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (hV.isBigO_one ℝ)
+      exact isBigO_smul_sum_smul_of_continuousAt hk (T.A i)
     refine ((hg.comp_tendsto hZ).trans hlin).neg_left.congr' ?_ EventuallyEq.rfl
     filter_upwards [hstage] with h hh
     rw [isStage_iff.1 hh i]
