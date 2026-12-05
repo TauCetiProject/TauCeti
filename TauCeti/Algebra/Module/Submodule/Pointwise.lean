@@ -62,6 +62,8 @@ this file to restate both.
 * `Submodule.pointwise_smul_le_pointwise_smul_iff`,
   `Submodule.pointwise_smul_lt_pointwise_smul_iff`: a group acts on submodules by order
   automorphisms.
+* `Submodule.pointwise_smul_le_iff`, `Submodule.le_pointwise_smul_iff`: translating by a group
+  element moves across an inclusion as translation by its inverse.
 * `Submodule.pointwiseSMulCommClass`: pointwise actions of commuting monoids on submodules
   commute.
 * `Submodule.ideal_smul_pointwise_smul`: multiplying by an ideal commutes with a linear
@@ -184,6 +186,32 @@ theorem pointwise_smul_lt_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCo
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
     {g : G} {S T : Submodule R M} : g • S < g • T ↔ S < T := by
   simp only [lt_iff_le_not_ge, pointwise_smul_le_pointwise_smul_iff]
+
+/-- Translating a submodule by a group element into `T` is the same as lying in the translate of
+`T` by the inverse. -/
+theorem pointwise_smul_le_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : g • S ≤ T ↔ S ≤ g⁻¹ • T := by
+  rw [← pointwise_smul_le_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
+
+/-- A submodule lies in the translate of `T` by a group element exactly when its translate by the
+inverse lies in `T`. -/
+theorem le_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : S ≤ g • T ↔ g⁻¹ • S ≤ T := by
+  rw [← pointwise_smul_le_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
+
+/-- The strict form of `Submodule.pointwise_smul_le_iff`. -/
+theorem pointwise_smul_lt_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : g • S < T ↔ S < g⁻¹ • T := by
+  rw [← pointwise_smul_lt_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
+
+/-- The strict form of `Submodule.le_pointwise_smul_iff`. -/
+theorem lt_pointwise_smul_iff {R M G : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+    {g : G} {S T : Submodule R M} : S < g • T ↔ g⁻¹ • S < T := by
+  rw [← pointwise_smul_lt_pointwise_smul_iff (g := g⁻¹), inv_smul_smul]
 
 /-- The pointwise actions on submodules of two monoids acting by commuting linear maps
 commute. -/
