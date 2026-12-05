@@ -52,6 +52,9 @@ it. With `K = J` the hypothesis always holds, and the result says that the clutc
   have the same clutching numbers.
 * `TauCeti.Bundle.ContinuousComplexStructure.torusClutchingNumber_fiber_eq`: `J.Fiber` and
   `K.Fiber` have the same torus clutching numbers.
+* `TauCeti.Bundle.ContinuousComplexStructure.continuous_complexLinearPart_totalSpace`: the
+  complex-linear part of a continuous fibrewise linear map between two real vector bundles with
+  complex structures is continuous on total spaces.
 
 ## References
 
@@ -224,5 +227,36 @@ theorem torusClutchingNumber_fiber_eq_of_tames (ω : ∀ b, SymplecticForm (V b)
   exact SymplecticForm.Tames.injective_add (hJ b) (hK b) (by simp [hKv])
 
 end Tames
+
+/-! ### The complex-linear part of a fibrewise linear map -/
+
+section Hom
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
+  [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+
+/-- The complex-linear part `v ↦ (a v - K (a (J v))) / 2` of a fibrewise linear map `a` over
+`f : B → B'`, from the complex structure `J` to `K`, is continuous on total spaces when `a` is. -/
+theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure F' W)
+    {f : B → B'} (a : ∀ b, V b →ₗ[ℝ] W (f b))
+    (ha : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj) (a q.proj q.snd)) :
+    Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj)
+      (TauCeti.complexLinearPart (J q.proj : V q.proj →ₗ[ℝ] V q.proj)
+        (K' (f q.proj) : W (f q.proj) →ₗ[ℝ] W (f q.proj)) (a q.proj) q.snd) := by
+  have hJc := (continuous_hom_bundle_iff fun b ↦ J b).1 J.continuous
+  have hKc := (continuous_hom_bundle_iff fun b ↦ K' b).1 K'.continuous
+  have hA : Continuous fun q : TotalSpace F V ↦
+      TotalSpace.mk' F' (f q.proj) ((2⁻¹ : ℝ) • a q.proj q.snd) :=
+    continuous_const.smul_totalSpace ha
+  have hB : Continuous fun q : TotalSpace F V ↦
+      TotalSpace.mk' F' (f q.proj) ((-2⁻¹ : ℝ) • K' (f q.proj) (a q.proj (J q.proj q.snd))) :=
+    continuous_const.smul_totalSpace (hKc.comp (ha.comp hJc))
+  refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
+  rw [TauCeti.complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
+  rfl
+
+end Hom
 
 end TauCeti.Bundle.ContinuousComplexStructure

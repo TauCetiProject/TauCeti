@@ -69,19 +69,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 variable [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
 
-/-- The differential of the projection `[t, x] ↦ x` inverts the differential of each fibre
-inclusion `x ↦ [t, x]`. -/
-private theorem mfderiv_liftOfInvariant_mfderiv_mk (t : ℝ) (x : M) (v : TangentSpace I x) :
-    mfderiv (𝓘(ℝ).prod I) I (liftOfInvariant (Diffeomorph.refl I M ∞) id fun _ ↦ rfl)
-        (mk _ t x) (mfderiv I (𝓘(ℝ).prod I) (mk (Diffeomorph.refl I M ∞) t) x v) = v := by
-  have hcomp : (liftOfInvariant (Diffeomorph.refl I M ∞) id fun _ ↦ rfl) ∘
-      mk (Diffeomorph.refl I M ∞) t = id := funext (liftOfInvariant_mk _ _ t)
-  have h₂ := mfderiv_comp x
-    ((contMDiff_liftOfInvariant _ le_rfl (fun _ ↦ rfl) contMDiff_id).mdifferentiable (by simp) _)
-    ((contMDiff_mk (Diffeomorph.refl I M ∞) t).mdifferentiable (by simp) x)
-  rw [hcomp, mfderiv_id (I := I)] at h₂
-  exact (DFunLike.congr_fun h₂ v).symm
-
 /-! ### The vertical Chern number -/
 
 variable [FiniteDimensional ℝ E] [SigmaCompactSpace M] {σ : SmoothTwoForm I M}
@@ -102,6 +89,13 @@ theorem verticalTorusChernNumber_refl {J : SmoothAlmostComplexStructure I M} (hJ
       torusClutchingNumber G' (J.toContMDiff 0).toContinuousComplexStructure.Fiber
         ((⟨liftOfInvariant (Diffeomorph.refl I M ∞) id fun _ ↦ rfl,
           continuous_liftOfInvariant _ (fun _ ↦ rfl) continuous_id⟩ : C(_, M)).comp u) := by
+  -- The differential of the projection inverts the differential of each fibre inclusion.
+  have hinv (t : ℝ) (x : M) (v : TangentSpace I x) :
+      mfderiv (𝓘(ℝ).prod I) I (liftOfInvariant (Diffeomorph.refl I M ∞) id fun _ ↦ rfl)
+        (mk _ t x) (mfderiv I (𝓘(ℝ).prod I) (mk (Diffeomorph.refl I M ∞) t) x v) = v := by
+    rw [mfderiv_liftOfInvariant_mfderiv_mk _ le_rfl (fun _ ↦ rfl) (by simp) contMDiffAt_id,
+      mfderiv_id]
+    rfl
   -- The projection identifies `(V, σ_v)` with the pullback of `(TM, σ)`: every vertical vector at
   -- `[t, x]` is the image of a tangent vector at `x` under the fibre inclusion at time `t`.
   rw [verticalTorusChernNumber_def]
@@ -110,7 +104,7 @@ theorem verticalTorusChernNumber_refl {J : SmoothAlmostComplexStructure I M} (hJ
     ((contMDiff_liftOfInvariant _ le_rfl (fun _ ↦ rfl) contMDiff_id).of_le (by simp))
     (fun y w ↦ ?_) (fun y v hv w hw ↦ ?_) _ (fun x v hv ↦ ?_) G G' u hR hT).symm
   · obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective _ y
-    refine ⟨mfderiv I (𝓘(ℝ).prod I) (mk _ t) x w, ?_, mfderiv_liftOfInvariant_mfderiv_mk t x w⟩
+    refine ⟨mfderiv I (𝓘(ℝ).prod I) (mk _ t) x w, ?_, hinv t x w⟩
     rw [Function.uncurry_apply_pair, ← range_mfderiv_mk]
     exact LinearMap.mem_range_self _ w
   · obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective _ y
@@ -122,8 +116,8 @@ theorem verticalTorusChernNumber_refl {J : SmoothAlmostComplexStructure I M} (hJ
     -- The projection sends `[t, x]` to `x`, and its differential inverts that of `x ↦ [t, x]`.
     congr 1
     · exact liftOfInvariant_mk _ _ t x
-    · exact mfderiv_liftOfInvariant_mfderiv_mk t x a
-    · exact mfderiv_liftOfInvariant_mfderiv_mk t x b
+    · exact hinv t x a
+    · exact hinv t x b
   · rw [ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply,
       SmoothAlmostComplexStructure.toContMDiff_apply]
     exact SmoothTwoForm.tames_iff.1 hJ x v hv

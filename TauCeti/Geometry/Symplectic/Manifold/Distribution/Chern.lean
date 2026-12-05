@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Distribution
 public import TauCeti.Topology.VectorBundle.Complex.LinearPart
-import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The first Chern number of a symplectic distribution on tori
@@ -97,87 +95,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothTwoForm
 
-/-! ### The complex-linear part of a tame linear map -/
-
-section Fibrewise
-
-variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
-  {β : LinearMap.BilinForm ℝ W} {J : V →ₗ[ℝ] V} {K : W →ₗ[ℝ] W} {L : V →ₗ[ℝ] W}
-  (hJ : ∀ v, v ≠ 0 → 0 < β (L v) (L (J v)))
-
-include hJ in
-/-- A linear map `L` pulling a form `β` back to a form tamed by `J` is injective. -/
-private theorem injective_of_tames : Function.Injective L := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  by_contra hv₀
-  have hpos := hJ v hv₀
-  rw [hv, map_zero, LinearMap.zero_apply] at hpos
-  exact lt_irrefl _ hpos
-
-variable (hβ : β.IsAlt) (hK : ∀ w, w ≠ 0 → 0 < β w (K w))
-
-include hJ hβ hK in
-/-- If `L` pulls the alternating form `β` back to a form tamed by `J`, and `K` is tamed by `β`,
-then the complex-linear part `v ↦ (L v - K (L (J v))) / 2` of `L` is injective: if
-`L v = K (L (J v))`, then `β(L v, L (J v)) = -β(L (J v), K (L (J v))) ≤ 0`. -/
-private theorem injective_complexLinearPart_of_tames :
-    Function.Injective (complexLinearPart J K L) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  rw [complexLinearPart_apply, smul_eq_zero, sub_eq_zero] at hv
-  have hv' := hv.resolve_left (by norm_num)
-  by_contra hv₀
-  have hpos := hJ v hv₀
-  rw [hv'] at hpos
-  by_cases hb : L (J v) = 0
-  · rw [hb, map_zero] at hpos
-    exact lt_irrefl _ hpos
-  · linarith [hK _ hb, LinearMap.IsAlt.neg hβ (L (J v)) (K (L (J v)))]
-
-include hJ hβ hK in
-/-- If moreover `L` is surjective between finite-dimensional spaces, the complex-linear part of
-`L` is bijective, since `L` is then an isomorphism and the two spaces have the same dimension. -/
-private theorem bijective_complexLinearPart_of_tames [FiniteDimensional ℝ V]
-    [FiniteDimensional ℝ W] (hL : Function.Surjective L) :
-    Function.Bijective (complexLinearPart J K L) := by
-  have hdim := (LinearEquiv.ofBijective L ⟨injective_of_tames hJ, hL⟩).finrank_eq
-  have hinj := injective_complexLinearPart_of_tames hJ hβ hK
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩
-
-end Fibrewise
-
-section Continuity
-
-variable {B : Type*} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {V : B → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
-  [∀ b, TopologicalSpace (V b)] [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousSMul ℝ (V b)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
-  {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-  [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
-  [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-
-/-- The complex-linear part `v ↦ (a v - K (a (J v))) / 2` of a fibrewise linear map `a` over
-`f : B → B'`, from the complex structure `J` to `K`, is continuous on total spaces when `a` is. -/
-private theorem continuous_complexLinearPart_totalSpace (J : Bundle.ContinuousComplexStructure F V)
-    (K : Bundle.ContinuousComplexStructure F' W) {f : B → B'} (a : ∀ b, V b →ₗ[ℝ] W (f b))
-    (ha : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj) (a q.proj q.snd)) :
-    Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj)
-      (complexLinearPart (J q.proj : V q.proj →ₗ[ℝ] V q.proj)
-        (K (f q.proj) : W (f q.proj) →ₗ[ℝ] W (f q.proj)) (a q.proj) q.snd) := by
-  have hJc := (continuous_hom_bundle_iff fun b ↦ J b).1 J.continuous
-  have hKc := (continuous_hom_bundle_iff fun b ↦ K b).1 K.continuous
-  have hA : Continuous fun q : TotalSpace F V ↦
-      TotalSpace.mk' F' (f q.proj) ((2⁻¹ : ℝ) • a q.proj q.snd) :=
-    continuous_const.smul_totalSpace ha
-  have hB : Continuous fun q : TotalSpace F V ↦
-      TotalSpace.mk' F' (f q.proj) ((-2⁻¹ : ℝ) • K (f q.proj) (a q.proj (J q.proj q.snd))) :=
-    continuous_const.smul_totalSpace (hKc.comp (ha.comp hJc))
-  refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
-  rw [complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
-  rfl
-
-end Continuity
-
 /-! ### The complex-linear part of a symplectic identification -/
 
 section Comparison
@@ -231,8 +148,8 @@ private theorem bijective_complexDiff (y : N) : Function.Bijective (complexDiff 
   refine bijective_complexLinearPart_of_tames (β := (σ.bilinFormAt (f y)).restrict (D (f y)))
     (fun v hv ↦ ?_) (fun v ↦ SmoothForm.isAlt_bilinFormAt σ (f y) (v : TangentSpace I (f y)))
     (fun w hw ↦ ?_) fun w ↦ ?_
-  · change 0 < σ.bilinFormAt (f y) (mfderiv I' I f y v) (mfderiv I' I f y (K y v))
-    rw [SmoothForm.bilinFormAt_apply, hσf]
+  · rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, coe_diffInto,
+      coe_diffInto, SmoothForm.bilinFormAt_apply, hσf]
     exact hK y v hv
   · simpa using hJ (f y) w hw
   · obtain ⟨v, hv⟩ : (w : TangentSpace I (f y)) ∈ (mfderiv I' I f y).range := by
@@ -268,7 +185,7 @@ private theorem continuous_complexDiff (hf : ContMDiff I' I 1 f) :
         TotalSpace (Fin k → ℝ) fun x ↦ D x) :=
     (isEmbedding_totalSpace_subbundle E (Fin k → ℝ) D).continuous_iff.2
       (hf.continuous_tangentMap le_rfl)
-  exact continuous_complexLinearPart_totalSpace K J (diffInto hrange) h₁
+  exact K.continuous_complexLinearPart_totalSpace J (diffInto hrange) h₁
 
 end Comparison
 
@@ -326,9 +243,8 @@ private theorem bijective_complexDiffFrom (x : M) :
   have : FiniteDimensional ℝ (TangentSpace I' (g x)) := inferInstanceAs (FiniteDimensional ℝ E')
   refine bijective_complexLinearPart_of_tames (β := σ'.bilinFormAt (g x)) (fun v hv ↦ ?_)
     (SmoothForm.isAlt_bilinFormAt σ' (g x)) (fun w hw ↦ ?_) fun w ↦ ?_
-  · change 0 < σ'.bilinFormAt (g x) (mfderiv I I' g x v)
-      (mfderiv I I' g x (J x v : TangentSpace I x))
-    rw [SmoothForm.bilinFormAt_apply, hσg x _ v.property _ (J x v).property]
+  · rw [diffFrom_apply, diffFrom_apply, ContinuousLinearMap.coe_coe, SmoothForm.bilinFormAt_apply,
+      hσg x _ v.property _ (J x v).property]
     exact hJ x v hv
   · simpa using hK (g x) w hw
   · obtain ⟨v, hv, hvw⟩ := hsurj x w
@@ -357,7 +273,7 @@ private theorem continuous_complexDiffFrom (hg : ContMDiff I I' 1 g) :
     Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
       (TotalSpace.mk' E' (g q.proj) (complexDiffFrom J K q.proj q.snd) : TangentBundle I' N) :=
   -- The differential of `g`, on the subspace topology of the total space of `D`.
-  continuous_complexLinearPart_totalSpace J K (diffFrom I')
+  J.continuous_complexLinearPart_totalSpace K (diffFrom I')
     ((hg.continuous_tangentMap le_rfl).comp
       (isEmbedding_totalSpace_subbundle E (Fin k → ℝ) D).continuous)
 
