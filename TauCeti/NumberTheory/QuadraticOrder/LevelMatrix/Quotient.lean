@@ -419,13 +419,13 @@ theorem zpowers_neg_one_lt_unitPeriodMatrixSubgroup_iff {a b : ℤ} (hd : discr 
     obtain ⟨M, hM⟩ : ∃ M : periodMatrixGroup (a : ZMod N) (b : ZMod N),
         M ∈ unitPeriodMatrixSubgroup a b N ∧
           ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) 1 0 = 1 := by
-      have hz : IsUnit (⟨-(b / 2), 1⟩ : QuadraticAlgebra ℤ a b) := isUnit_iff_norm_isUnit.mpr <| by
-        rw [show norm (⟨-(b / 2), 1⟩ : QuadraticAlgebra ℤ a b) = 1 by
-          rw [norm_def]; linear_combination hn]
-        exact isUnit_one
-      refine ⟨unitPeriodMatrixHom a b N hz.unit, ⟨_, rfl⟩, ?_⟩
-      rw [coe_coe_unitPeriodMatrixHom, IsUnit.unit_spec]
-      simp
+      let u : (QuadraticAlgebra ℤ a b)ˣ := Unitary.toUnits
+        ⟨⟨-(b / 2), 1⟩, mem_unitary (by rw [norm_def]; linear_combination hn)⟩
+      refine ⟨unitPeriodMatrixHom a b N u, ?_, ?_⟩
+      · exact (mem_unitPeriodMatrixSubgroup_iff_exists_norm_eq_one hd.le).mpr
+          ⟨1, -(b / 2), hn, by rw [coe_coe_unitPeriodMatrixHom]; simp [u]⟩
+      · rw [coe_coe_unitPeriodMatrixHom]
+        simp [u]
     refine lt_of_le_of_ne (Subgroup.zpowers_le.mpr ⟨-1, by simp⟩) fun h ↦ ?_
     have := coe_apply_one_zero_of_mem_zpowers_neg_one (h ▸ hM.1)
     rw [hM.2] at this
@@ -450,20 +450,11 @@ theorem mem_unitPeriodMatrixSubgroup_neg_one_zero_iff {N : ℕ}
     have ht1 : -1 ≤ t := by nlinarith [sq_nonneg s]
     have ht2 : t ≤ 1 := by nlinarith [sq_nonneg s]
     interval_cases s <;> interval_cases t <;> norm_num at hn
-    -- the solutions `(s, t) = (-1, 0), (0, -1), (0, 1), (1, 0)`, in this order
-    · refine .inr (.inr (.inr ?_))
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inr (.inl ?_)
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inl ?_
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inr (.inr (.inl ?_))
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-  · rintro (h | h | h | h)
-    · exact ⟨0, 1, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
-    · exact ⟨0, -1, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
-    · exact ⟨1, 0, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
-    · exact ⟨-1, 0, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
+    all_goals simp [← Matrix.ext_iff, Fin.forall_fin_two]
+  · rintro (h | h | h | h) <;>
+      [refine ⟨0, 1, ?_, ?_⟩; refine ⟨0, -1, ?_, ?_⟩;
+        refine ⟨1, 0, ?_, ?_⟩; refine ⟨-1, 0, ?_, ?_⟩] <;>
+      norm_num [h, ← Matrix.ext_iff, Fin.forall_fin_two]
 
 /-- **The exceptional unit image at discriminant `-3`.** In `QuadraticAlgebra ℤ (-3) 3`, where
 `ω² = 3ω - 3` (so `ω = (3 + √-3) / 2` and `ω - 1` is a primitive sixth root of unity), the
@@ -489,25 +480,11 @@ theorem mem_unitPeriodMatrixSubgroup_neg_three_three_iff {N : ℕ}
     have ht1 : -2 ≤ t := by omega
     have ht2 : t ≤ 2 := by omega
     interval_cases s <;> interval_cases t <;> norm_num at hn
-    -- the solutions `(s, t) = (-1, 1), (-1, 2), (0, -1), (0, 1), (1, -2), (1, -1)`, in this order
-    · refine .inr (.inr (.inr (.inl ?_)))
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inr (.inr (.inr (.inr (.inr ?_))))
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inr (.inl ?_)
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inl ?_
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inr (.inr (.inr (.inr (.inl ?_))))
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-    · refine .inr (.inr (.inl ?_))
-      ext i j; fin_cases i <;> fin_cases j <;> norm_num
-  · rintro (h | h | h | h | h | h)
-    · exact ⟨0, 1, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
-    · exact ⟨0, -1, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
-    · exact ⟨1, -1, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> norm_num⟩
-    · exact ⟨-1, 1, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> norm_num⟩
-    · exact ⟨1, -2, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> norm_num⟩
-    · exact ⟨-1, 2, by norm_num, by rw [h]; ext i j; fin_cases i <;> fin_cases j <;> norm_num⟩
+    all_goals simp [← Matrix.ext_iff, Fin.forall_fin_two]
+  · rintro (h | h | h | h | h | h) <;>
+      [refine ⟨0, 1, ?_, ?_⟩; refine ⟨0, -1, ?_, ?_⟩;
+        refine ⟨1, -1, ?_, ?_⟩; refine ⟨-1, 1, ?_, ?_⟩;
+        refine ⟨1, -2, ?_, ?_⟩; refine ⟨-1, 2, ?_, ?_⟩] <;>
+      norm_num [h, ← Matrix.ext_iff, Fin.forall_fin_two]
 
 end QuadraticAlgebra
