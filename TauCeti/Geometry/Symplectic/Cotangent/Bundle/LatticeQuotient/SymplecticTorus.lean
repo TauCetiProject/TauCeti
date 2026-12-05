@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
+import TauCeti.Algebra.AddCircle
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.PeriodLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
@@ -189,12 +190,6 @@ private theorem torusActions_add_sum [DecidableEq ι]
   rw [Pi.add_apply, torusActions_apply, torusActions_apply]
   exact hv
 
-omit [Fact (0 < p)] in
-/-- Shifting a real number by an integer multiple of the period does not change its class. -/
-private theorem coe_add_intCast_mul (x : ℝ) (k : ℤ) : ((x + k * p : ℝ) : AddCircle p) = x := by
-  rw [AddCircle.coe_add, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero,
-    add_zero]
-
 /-- Translating a covector by a lattice vector does not change its comparison map. -/
 private theorem toTorusCover_add_sum
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) (k : ι → ℤ) :
@@ -205,7 +200,7 @@ private theorem toTorusCover_add_sum
   simp only [toTorusCover_eq, torusActions_add_sum]
   congr 1
   funext j
-  rw [Pi.add_apply, neg_add, ← neg_mul, ← Int.cast_neg, coe_add_intCast_mul]
+  rw [Pi.add_apply, neg_add, ← neg_mul, ← Int.cast_neg, AddCircle.coe_add_int_mul_period]
 
 /-- Raising the actions by `p m`, `m ∈ ℤ^ι`, does not change the class of a covector. -/
 private theorem mk_actionAngleCover_add (θ I : ι → ℝ) (m : ι → ℤ) :
@@ -219,19 +214,12 @@ private theorem mk_actionAngleCover_add (θ I : ι → ℝ) (m : ι → ℤ) :
 private def toTorus
     (z : LatticeQuotient (torusPeriodForm p) (isLocalFrameOn_torusPeriodForm (ι := ι) p)) :
     ι ⊕ ι → AddCircle p :=
-  Quotient.liftOn z (fun w ↦ toTorusCover p ((ofCotangent _).symm w)) fun z w h ↦ by
-    have hzw : mk (isLocalFrameOn_torusPeriodForm p) ((ofCotangent _).symm z) =
-        mk (isLocalFrameOn_torusPeriodForm p) ((ofCotangent _).symm w) := by
-      simpa only [mk_def, Equiv.apply_symm_apply] using Quotient.sound h
-    obtain ⟨k, hk⟩ := (mk_eq_mk_iff _).1 hzw
-    rw [hk]
-    exact toTorusCover_add_sum p _ k
+  lift _ (toTorusCover p) (toTorusCover_add_sum p) z
 
 private theorem toTorus_mk
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) :
-    toTorus p (mk (isLocalFrameOn_torusPeriodForm p) z) = toTorusCover p z := by
-  rw [mk_def]
-  exact congrArg (toTorusCover p) ((ofCotangent _).symm_apply_apply z)
+    toTorus p (mk (isLocalFrameOn_torusPeriodForm p) z) = toTorusCover p z :=
+  lift_mk _ _ _ z
 
 private theorem toTorus_mk_actionAngleCover (θ I : ι → ℝ) :
     toTorus p (mk (isLocalFrameOn_torusPeriodForm p) (actionAngleCover p (θ, I))) =
