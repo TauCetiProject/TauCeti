@@ -349,13 +349,17 @@ noncomputable def decompositionMap :
     (fun {S} hS ↦ decompositionInvariant.map_conflation
       ((ExactStructure.abelian_conflation S).mpr hS))
 
-/-- The decomposition map sends the class of a representation to the reduction class of the
-chosen stable lattice in it. -/
+/-- **The decomposition map on the class of a representation, in simp normal form.** The
+decomposition map sends the class of a finite-dimensional representation `V` to the
+reduction class of `V`, with the class of `V` written as the class of its associated
+group-algebra module `Representation.asModule V.ρ` — the form that the simp lemma
+`fdRepK0RingEquiv_of` rewrites `fdRepK0RingEquiv K G (ExactK0.of V)` to. -/
+@[simp]
 theorem decompositionMap_of_fdRep (V : FDRep K G) :
-    decompositionMap (O := O) (K := K) (G := G) (fdRepK0RingEquiv K G (ExactK0.of V)) =
-      reductionOfFDRep (O := O) (K := K) (G := G) V := by
-  rw [fdRepK0RingEquiv_of]
-  exact liftFDRepK0_of _ _ V
+    decompositionMap (O := O) (K := K) (G := G)
+        (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
+      reductionOfFDRep (O := O) (K := K) (G := G) V :=
+  liftFDRepK0_of _ _ V
 
 /-- **The decomposition map on a representation class.** For a finite-dimensional
 representation `ρ` of `G` over `K` and any `G`-stable full `O`-lattice `L` in it, the
@@ -379,7 +383,7 @@ theorem decompositionMap_of {V : Type u} [AddCommGroup V] [Module K V] [Module O
     rw [fdRepK0RingEquiv_of]
     exact (ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R := K[G])
       (Representation.asModuleLinearEquivOfEquiv (FDRep.ofShrinkEquiv ρ)))).symm
-  rw [hLHS, decompositionMap_of_fdRep]
+  rw [hLHS, fdRepK0RingEquiv_of, decompositionMap_of_fdRep]
   have := stableLattice_isFullLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ
   exact reductionK0_eq_of_equiv_of_isFullLattice
     (stableLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ) L
