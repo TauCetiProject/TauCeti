@@ -57,7 +57,11 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
   is scalar, whence `TauCeti.ker_toPermHom_onePoint_eq_center`, the kernel of the permutation
   representation of `GL₂(F)` on the projective line.
 * `OnePoint.instMulActionPGL`: the action of `PGL(2, K)` on `OnePoint K`, with `pglMk_smul` and its
-  faithfulness.
+  faithfulness, and `OnePoint.pglMk_smul_zero_eq_infty_iff` and `OnePoint.pglMk_smul_zero`: where
+  the class of `!![a, b; c, d]` sends `0`, in terms of its entries.
+* `OnePoint.inversion`: the Möbius transformation `z ↦ 1 / z` in `PGL(2, K)`, an involution
+  exchanging `0` and `∞`, with its action lemmas `OnePoint.inversion_smul_infty`,
+  `OnePoint.inversion_smul_zero` and `OnePoint.inversion_smul_coe`.
 * `OnePoint.instMulActionPSL`: the action of `PSL(2, K)` on `OnePoint K`, with `pslMk_smul`, and
   `equivProjectivization_pslMk_smul_eq_mk`, its effect on homogeneous coordinates.
 * `Matrix.ProjectiveSpecialLinearGroup.toPGL_smul`: the inclusion `PSL(2, K) → PGL(2, K)` is
@@ -212,6 +216,17 @@ lemma pglMk_smul (g : GL (Fin 2) K) (c : OnePoint K) :
     Matrix.ProjGenLinGroup.mk g • c = g • c :=
   Matrix.ProjGenLinGroup.mk_smul TauCeti.scalar_smul_onePoint_eq_self g c
 
+/-- The class in `PGL(2, K)` of `!![a, b; c, d]` sends `0` to `∞` exactly when `d = 0`. -/
+theorem pglMk_smul_zero_eq_infty_iff (g : GL (Fin 2) K) :
+    Matrix.ProjGenLinGroup.mk g • ((0 : K) : OnePoint K) = ∞ ↔ g 1 1 = 0 := by
+  simp
+
+/-- The class in `PGL(2, K)` of `!![a, b; c, d]` with `d ≠ 0` sends `0` to the affine point
+`b / d`. -/
+theorem pglMk_smul_zero {g : GL (Fin 2) K} (hg : g 1 1 ≠ 0) :
+    Matrix.ProjGenLinGroup.mk g • ((0 : K) : OnePoint K) = ((g 0 1 / g 1 1 : K) : OnePoint K) := by
+  simp [smul_some_eq_ite, hg]
+
 /-- **The action of `PGL(2, K)` on `OnePoint K` is faithful**: a matrix fixing every point of the
 projective line is central (`TauCeti.ker_toPermHom_onePoint_eq_center`), so it is trivial in
 `PGL(2, K)`. -/
@@ -226,6 +241,53 @@ instance : FaithfulSMul PGL(2, K) (OnePoint K) where
       Matrix.ProjGenLinGroup.mk_eq_one.mpr hcentre
     rw [map_mul, map_inv, inv_mul_eq_one] at hone
     exact hone.symm
+
+omit [DecidableEq K] in
+/-- The Möbius transformation `z ↦ 1 / z`, the class in `PGL(2, K)` of `!![0, 1; 1, 0]`. -/
+def inversion : PGL(2, K) :=
+  ProjGenLinGroup.mk
+    (GeneralLinearGroup.mkOfDetNeZero (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) K) (by simp))
+
+/-- The inversion `z ↦ 1 / z` sends `∞` to `0`. -/
+@[simp]
+theorem inversion_smul_infty :
+    (inversion (K := K)) • (∞ : OnePoint K) = ((0 : K) : OnePoint K) := by
+  simp [inversion, smul_infty_eq_ite]
+
+/-- The inversion `z ↦ 1 / z` sends `0` to `∞`. -/
+@[simp]
+theorem inversion_smul_zero :
+    (inversion (K := K)) • ((0 : K) : OnePoint K) = (∞ : OnePoint K) := by
+  simp [inversion]
+
+/-- The inversion `z ↦ 1 / z` sends a nonzero affine point `z` to `z⁻¹`. -/
+@[simp]
+theorem inversion_smul_coe {z : K} (hz : z ≠ 0) :
+    (inversion (K := K)) • (z : OnePoint K) = ((z⁻¹ : K) : OnePoint K) := by
+  simp [inversion, smul_some_eq_ite, hz]
+
+omit [DecidableEq K] in
+/-- The inversion `z ↦ 1 / z` is an involution. -/
+@[simp]
+theorem inversion_mul_self : (inversion (K := K)) * inversion = 1 := by
+  classical
+  refine FaithfulSMul.eq_of_smul_eq_smul (α := OnePoint K) fun y ↦ ?_
+  induction y using OnePoint.rec with
+  | infty => simp [mul_smul]
+  | coe z => by_cases hz : z = 0 <;> simp [mul_smul, hz]
+
+omit [DecidableEq K] in
+/-- The inversion `z ↦ 1 / z` is its own inverse. -/
+@[simp]
+theorem inv_inversion : (inversion (K := K))⁻¹ = inversion :=
+  inv_eq_of_mul_eq_one_right inversion_mul_self
+
+/-- The inversion `z ↦ 1 / z` sends exactly `0` to `∞`. -/
+theorem inversion_smul_eq_infty_iff (y : OnePoint K) :
+    (inversion (K := K)) • y = (∞ : OnePoint K) ↔ y = ((0 : K) : OnePoint K) := by
+  induction y using OnePoint.rec with
+  | infty => simp
+  | coe z => by_cases hz : z = 0 <;> simp [hz]
 
 /-- The projective special linear group `PSL(2, K)` acts on `OnePoint K`, via the canonical
 identification with `ℙ¹(K)`. -/
