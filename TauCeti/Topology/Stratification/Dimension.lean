@@ -295,7 +295,7 @@ private theorem exists_isOpen_continuousOn_injOn_notMem_interior
       -- The image lies in the closed half-space, whose interior is the open half `0 < x₀`.
       have hsub : (fun y ↦ (φ y).val) '' (O ∩ Y) ⊆ range (𝓡∂ (m + 1)) := by
         rintro _ ⟨z, -, rfl⟩
-        exact ⟨φ z, rfl⟩
+        exact ⟨φ z, modelWithCornersEuclideanHalfSpace_apply _⟩
       have hpos : 0 < (φ y).val 0 := by
         simpa [interior_range_modelWithCornersEuclideanHalfSpace] using interior_mono hsub hint
       rw [(hφ y hy).1] at hpos
