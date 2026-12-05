@@ -223,14 +223,27 @@ theorem eisensteinMultiplier_def (k : ℕ) :
 def eisensteinQExpansionRat (k : ℕ) : PowerSeries ℚ :=
   1 + PowerSeries.C (eisensteinMultiplier k) * divisorSumSeries (k - 1)
 
+/-- The rational Eisenstein series in terms of the divisor-sum series. -/
+theorem eisensteinQExpansionRat_def (k : ℕ) :
+    eisensteinQExpansionRat k =
+      1 + PowerSeries.C (eisensteinMultiplier k) * divisorSumSeries (k - 1) := (rfl)
+
 /-- The rational Eisenstein series has constant coefficient one and positive coefficients
 `-(2k/B_k) σ_{k-1}(n)`. -/
+@[simp]
 theorem eisensteinQExpansionRat_coeff (k n : ℕ) :
     (eisensteinQExpansionRat k).coeff n =
       if n = 0 then 1 else eisensteinMultiplier k * σ (k - 1) n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [eisensteinQExpansionRat]
-  · simp [eisensteinQExpansionRat, hn.ne']
+  · simp [eisensteinQExpansionRat_def]
+  · simp [eisensteinQExpansionRat_def, hn.ne']
+
+/-- The normalized rational Eisenstein series has constant term one. -/
+@[simp]
+theorem constantCoeff_eisensteinQExpansionRat (k : ℕ) :
+    PowerSeries.constantCoeff (eisensteinQExpansionRat k) = 1 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  simp
 
 /-- In even weight at least four, the rational Eisenstein series gives the analytic
 `q`-expansion of the normalized Eisenstein series. -/

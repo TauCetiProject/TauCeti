@@ -26,6 +26,8 @@ coefficient maps from the rational and `p`-adic integral series.
   valuation one at every odd prime.
 * `TauCeti.ModularForm.map_eisensteinQExpansionPadic`: the rational and integral series
   agree over `ℚ_[p]`.
+* `TauCeti.ModularForm.exists_rat_lift_qExpansion_E_and_eisensteinQExpansionPadic`: for
+  `p ≥ 5`, the analytic expansion and the integral lift come from a common rational series.
 * `TauCeti.ModularForm.norm_coeff_eisensteinQExpansionRat_le_one`: each rational
   coefficient is `p`-integral.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
@@ -40,7 +42,7 @@ coefficient maps from the rational and `p`-adic integral series.
 
 public noncomputable section
 
-open PowerSeries
+open UpperHalfPlane ModularForm PowerSeries
 
 namespace TauCeti.ModularForm
 
@@ -77,17 +79,24 @@ private theorem norm_eisensteinMultiplier_lt_one (hp₂ : p ≠ 2) :
   exact Padic.norm_ratCast_le_zpow_neg_iff.mpr
     (Or.inr (padicValRat_eisensteinMultiplier_eq_one hp₂).ge)
 
-private def eisensteinMultiplierPadic (hp₂ : p ≠ 2) : ℤ_[p] :=
+/-- The Eisenstein multiplier of weight `p-1` as a `p`-adic integer at an odd prime. -/
+def eisensteinMultiplierPadic (hp₂ : p ≠ 2) : ℤ_[p] :=
   ⟨(eisensteinMultiplier (p - 1) : ℚ_[p]), (norm_eisensteinMultiplier_lt_one hp₂).le⟩
 
+/-- The integral multiplier coerces to the rational multiplier in `ℚ_[p]`. -/
 @[simp]
-private theorem coe_eisensteinMultiplierPadic (hp₂ : p ≠ 2) :
-    (eisensteinMultiplierPadic hp₂ : ℚ_[p]) = (eisensteinMultiplier (p - 1) : ℚ_[p]) := rfl
+theorem coe_eisensteinMultiplierPadic (hp₂ : p ≠ 2) :
+    (eisensteinMultiplierPadic hp₂ : ℚ_[p]) = (eisensteinMultiplier (p - 1) : ℚ_[p]) := (rfl)
 
 /-- The integral `p`-adic lift of the rational Eisenstein series of weight `p-1`.
 For `p ≥ 5` this represents the analytic `q`-expansion. -/
 def eisensteinQExpansionPadic (hp₂ : p ≠ 2) : ℤ_[p]⟦X⟧ :=
   1 + C (eisensteinMultiplierPadic hp₂) * divisorSumSeries (p - 1 - 1)
+
+/-- The integral Eisenstein series in terms of the integral multiplier and divisor sums. -/
+theorem eisensteinQExpansionPadic_def (hp₂ : p ≠ 2) :
+    eisensteinQExpansionPadic hp₂ =
+      1 + C (eisensteinMultiplierPadic hp₂) * divisorSumSeries (p - 1 - 1) := (rfl)
 
 /-- The lift has the same coefficients as the rational series after embedding both into
 `ℚ_[p]`. -/
@@ -95,16 +104,34 @@ theorem map_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
     (eisensteinQExpansionPadic hp₂).map (algebraMap ℤ_[p] ℚ_[p]) =
       (eisensteinQExpansionRat (p - 1)).map (Rat.castHom ℚ_[p]) := by
   ext n
-  simp only [coeff_map, eisensteinQExpansionPadic, map_add, coeff_one, coeff_C_mul,
+  simp only [coeff_map, eisensteinQExpansionPadic_def, map_add, coeff_one, coeff_C_mul,
     coeff_divisorSumSeries, eisensteinQExpansionRat_coeff]
   by_cases hn : n = 0 <;> simp [hn, PadicInt.algebraMap_apply]
 
+/-- For a prime `p ≥ 5`, a common rational series gives the analytic expansion of `E_{p-1}`
+over `ℂ` and the integral lift after embedding it into `ℚ_[p]`. -/
+theorem exists_rat_lift_qExpansion_E_and_eisensteinQExpansionPadic (hp₅ : 5 ≤ p) :
+    ∃ S : ℚ⟦X⟧, S.map (Rat.castHom ℂ) = qExpansion 1 (E (k := p - 1) (by omega)) ∧
+      S.map (Rat.castHom ℚ_[p]) = (eisensteinQExpansionPadic (by omega : p ≠ 2)).map
+        (algebraMap ℤ_[p] ℚ_[p]) :=
+  ⟨eisensteinQExpansionRat (p - 1),
+    map_eisensteinQExpansionRat_eq_qExpansion_E (by omega)
+      ((Fact.out : p.Prime).even_sub_one (by omega)),
+    (map_eisensteinQExpansionPadic (by omega : p ≠ 2)).symm⟩
+
 /-- The rational coefficient gives the corresponding coefficient of the integral lift. -/
+@[simp]
 theorem eisensteinQExpansionPadic_coeff (hp₂ : p ≠ 2) (n : ℕ) :
     ((eisensteinQExpansionPadic hp₂).coeff n : ℚ_[p]) =
       ((eisensteinQExpansionRat (p - 1)).coeff n : ℚ_[p]) := by
   have h := congrArg (coeff n) (map_eisensteinQExpansionPadic hp₂)
   simpa only [coeff_map, PadicInt.algebraMap_apply, eq_ratCast] using h
+
+/-- The integral Eisenstein series has constant term one. -/
+@[simp]
+theorem constantCoeff_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
+    constantCoeff (eisensteinQExpansionPadic hp₂) = 1 := by
+  simp [eisensteinQExpansionPadic_def]
 
 /-- Every coefficient of the rational Eisenstein series of weight `p-1` is `p`-integral
 at an odd prime `p`. -/
@@ -120,6 +147,6 @@ theorem map_toZMod_eisensteinQExpansionPadic (hp₂ : p ≠ 2) :
   have hzero : PadicInt.toZMod (eisensteinMultiplierPadic hp₂) = 0 :=
     (PadicInt.toZMod_eq_zero_iff_dvd _).mpr
       ((PadicInt.norm_lt_one_iff_dvd _).mp (norm_eisensteinMultiplier_lt_one hp₂))
-  simp [eisensteinQExpansionPadic, hzero]
+  simp [eisensteinQExpansionPadic_def, hzero]
 
 end TauCeti.ModularForm
