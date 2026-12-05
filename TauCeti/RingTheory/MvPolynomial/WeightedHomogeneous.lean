@@ -158,6 +158,18 @@ section CommSemiring
 
 variable [CommSemiring R]
 
+attribute [local instance] weightedGradedAlgebra in
+/-- For the weighted grading, the component of the direct-sum decomposition, coerced back to
+polynomials, is the weighted homogeneous component. -/
+@[simp]
+theorem coe_decompose_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M] [DecidableEq M]
+    (w : σ → M) (φ : MvPolynomial σ R) (m : M) :
+    (DirectSum.decompose (weightedHomogeneousSubmodule R w) φ m : MvPolynomial σ R) =
+      weightedHomogeneousComponent w m φ := by
+  -- The weighted grading uses `weightedDecomposition` as its decomposition; rewriting exposes
+  -- its `decompose'` field so that the explicit component formula applies.
+  rw [← DirectSum.Decomposition.decompose'_eq, weightedDecomposition.decompose'_apply]
+
 /-- Evaluating a polynomial that is weighted homogeneous of weight `m`, along a ring homomorphism
 `f` with values in the graded piece `𝒜 0` of a graded ring, at elements `g i` of the graded pieces
 `𝒜 (w i)` gives an element of `𝒜 m`. -/

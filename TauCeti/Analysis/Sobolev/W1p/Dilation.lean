@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables
 import TauCeti.Algebra.GroupWithZero.Action.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.MeasureTheory.Function.Lp.Dilation
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
 # Dilations in `W^{1,p}`
