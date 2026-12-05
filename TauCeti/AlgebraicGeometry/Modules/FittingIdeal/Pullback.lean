@@ -29,11 +29,16 @@ on corresponding affine charts are related by the same extension-of-scalars iden
   of the corresponding Fitting ideal on the original chart.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_pullback`: Fitting ideal sheaves commute with
   arbitrary pullback.
+* `AlgebraicGeometry.Scheme.Modules.fittingIdeal_cokernel_pullback`: the same for the cokernel of
+  a map of quasicoherent modules.
 
 ## References
 
 * The Stacks Project, Tag 0C3C (Fitting ideals of quasicoherent modules).
 * The Stacks Project, Tag 07ZA (base change of Fitting ideals).
+* `fittingIdeal_cokernel_pullback` is adapted from [QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Modules/FittingIdeal.lean
 
 -/
 
@@ -173,5 +178,20 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.fittingIdeal_pullback
   rw [← fittingIdeal_pullback_fromSpec N U.property, he,
     fittingIdeal_pullback_SpecMap, fittingIdeal_pullback_fromSpec M V.property,
     ← Scheme.IdealSheafData.comap_comp, hcomm, Scheme.IdealSheafData.comap_comp]
+
+/-- The Fitting ideal sheaf of the cokernel of a map of quasi-coherent modules
+commutes with pullback. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.fittingIdeal_cokernel_pullback
+    {X Y : Scheme.{u}} (p : Y ⟶ X)
+    {M N : X.Modules} [M.IsQuasicoherent] [N.IsQuasicoherent] [N.IsFiniteType]
+    (f : M ⟶ N) (k : ℕ) :
+    (Limits.cokernel ((Scheme.Modules.pullback p).map f)).fittingIdeal
+        (fun U ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ U.val U.property) k =
+      ((Limits.cokernel f).fittingIdeal
+        (fun U ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ U.val U.property) k).comap p :=
+  (Scheme.Modules.fittingIdeal_congr
+    (fun U ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ U.val U.property)
+    (Limits.PreservesCokernel.iso (Scheme.Modules.pullback p) f).symm k).trans
+    (Scheme.Modules.fittingIdeal_pullback p _ k)
 
 end TauCeti
