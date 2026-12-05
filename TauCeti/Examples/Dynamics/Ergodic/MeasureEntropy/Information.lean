@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Checks: information quotients of itineraries
@@ -39,8 +40,9 @@ theorem fairBernoulli_iteratedPartitionLabel_preimage_singleton (n : ℕ) (x : �
     fairBernoulli (iteratedPartitionLabel (shift Bool) coordZero n ⁻¹'
       {iteratedPartitionLabel (shift Bool) coordZero n x}) = 2⁻¹ ^ n := by
   rw [iteratedPartitionLabel_shift_coordZero,
-    (measurePreserving_block_fairBit Fin.val_injective).measure_preimage
-      (measurableSet_singleton _).nullMeasurableSet, Measure.pi_singleton]
+    (measurePreserving_infinitePi_comp_of_injective (fun _ ↦ fairBit)
+      Fin.val_injective).measure_preimage (measurableSet_singleton _).nullMeasurableSet,
+    Measure.infinitePi_eq_pi, Measure.pi_singleton]
   simp
 
 /-- **Check.** On the fair Bernoulli shift the information of the atom of the length-`n`
