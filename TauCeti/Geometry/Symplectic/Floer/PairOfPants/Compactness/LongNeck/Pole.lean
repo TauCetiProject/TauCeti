@@ -83,33 +83,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsManifold I (⊤ : ℕ∞) M] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ}
 
-/-- **The data of the capped comparison family are standard beyond a fixed radius after the
-translation by the neck length.** For every `R`, let `χ_R` be the translation
-`TauCeti.ThricePuncturedSphere.Puncture.endShift ∞ (L(R))` by the neck length
-`L(R) = TauCeti.Floer.comparisonNeckLength R` along the output end. At every point `χ_R(w)` with
-`‖w‖ > 2 exp (6π)`, the perturbation `K_R` vanishes and the structure `J_R` is the base structure
-`J₀`. -/
-theorem cappedComparison_endShift_eq_of_lt_norm (h₀ : σ.Compatible J₀)
-    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t)) (R : ℝ)
-    {w : ℂ} (hw : 2 * Real.exp (6 * π) < ‖w‖) :
-    (∀ x, cappedComparisonPerturbation H R (Puncture.inf.endShift (comparisonNeckLength R) w) x =
-      0) ∧
-      h₀.cappedComparisonAlmostComplex J hJ R
-        (Puncture.inf.endShift (comparisonNeckLength R) w) = J₀ := by
-  set L := comparisonNeckLength R
-  -- The translation along the output end is the dilation by `exp (2π L)`.
-  have hχ : ‖Puncture.inf.endShift L w‖ = Real.exp (2 * π * L) * ‖w‖ := by
-    simp [Puncture.endShift_apply, Complex.norm_exp]
-  have hT : Puncture.inf.endShift L w ∉ truncation (L + 3) := by
-    refine notMem_truncation_of_lt_norm le_rfl ?_
-    calc 2 * Real.exp (2 * π * (L + 3)) = Real.exp (2 * π * L) * (2 * Real.exp (6 * π)) := by
-          rw [show 2 * π * (L + 3) = 2 * π * L + 6 * π by ring, Real.exp_add]; ring
-      _ < Real.exp (2 * π * L) * ‖w‖ := mul_lt_mul_of_pos_left hw (Real.exp_pos _)
-      _ = ‖Puncture.inf.endShift L w‖ := hχ.symm
-  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-  exact ⟨cappedPerturbation_eq_zero_of_notMem_truncation hT,
-    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _ hT⟩
-
 /-- **A solution of the capped comparison family near the pole `∞`, translated by the neck
 length.** Let `σ` be a two-form on `M` compatible with a smooth almost complex structure `J₀`, let
 the end structures `J q t` be tamed by `σ`, and let `H_q` be period-one `C¹` Hamiltonians with
@@ -176,7 +149,7 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_endShift_cap
   have hum (z : ℝ × ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z := (hu.mdifferentiable one_ne_zero) z
   -- At the image of a point of `S`, the comparison datum vanishes and the structure is `J₀`.
   have hstd {z : ℝ × ℝ} (hz : z ∈ S) :=
-    h₀.cappedComparison_endShift_eq_of_lt_norm (H := H) J hJ R (w := equivRealProdCLM.symm z)
+    h₀.cappedComparison_endShift_eq_of_lt_norm (Hb := H) J hJ R (w := equivRealProdCLM.symm z)
       (by simpa [S] using hz)
   have hK0 {z : ℝ × ℝ} (hz : z ∈ S) : Ks (χ z) = (fun _ ↦ 0) ∧ Kt (χ z) = fun _ ↦ 0 :=
     ⟨funext fun x ↦ by simp [Ks, χ, (hstd hz).1 x], funext fun x ↦ by simp [Kt, χ, (hstd hz).1 x]⟩
