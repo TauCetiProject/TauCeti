@@ -21,7 +21,7 @@ We build it as the colimit, in chain complexes, of the stages `u ^ (-r) CC⁻(M)
 (`TauCeti.MixedComplex.periodicCyclicStage M r`), whose term in degree `n` is
 `∏_{i ≥ 0} M_{n - 2 r + 2 i}`, the coefficient of `u ^ (i - r)` lying in `M_{n - 2 r + 2 i}`.
 This is the negative cyclic complex `CC⁻(M)` reindexed by `n ↦ n - 2 r`. The stage `r` includes
-into the stage `r + 1` (`TauCeti.MixedComplex.periodicCyclicStageMap`) by renumbering the
+into the stage `r + 1` (`TauCeti.MixedComplex.periodicCyclicStageInclusion`) by renumbering the
 coefficients, the coefficient of `u ^ (-(r + 1))` being zero. A morphism of mixed complexes acts
 on each stage compatibly with these inclusions, which makes `CP` a functor.
 
@@ -36,7 +36,7 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
   stage `r` in degree `n`.
 * `TauCeti.MixedComplex.periodicCyclicStageLift M c`: the morphism into a term of a stage with
   the coefficients `c`.
-* `TauCeti.MixedComplex.periodicCyclicStageMap M r`: the inclusion of the stage `r` into the
+* `TauCeti.MixedComplex.periodicCyclicStageInclusion M r`: the inclusion of the stage `r` into the
   stage `r + 1`.
 * `TauCeti.MixedComplex.periodicCyclic`: the periodic cyclic complex `CP(M)`, the colimit of the
   stages, in a preadditive category with products and colimits indexed by `ℕ`.
@@ -50,10 +50,10 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
 
 ## Main results
 
-* `TauCeti.MixedComplex.periodicCyclicStageMap_f_π_zero`,
-  `TauCeti.MixedComplex.periodicCyclicStageMap_f_π_succ`: the coefficients of the stage
+* `TauCeti.MixedComplex.periodicCyclicStageInclusion_f_π_zero`,
+  `TauCeti.MixedComplex.periodicCyclicStageInclusion_f_π_succ`: the coefficients of the stage
   inclusions.
-* `TauCeti.MixedComplex.periodicCyclicStageMap_comp_toPeriodicCyclic`: the maps to `CP(M)` are
+* `TauCeti.MixedComplex.periodicCyclicStageInclusion_comp_toPeriodicCyclic`: the maps to `CP(M)` are
   compatible with the stage inclusions.
 * `TauCeti.MixedComplex.toPeriodicCyclic_comp_periodicCyclicMap`: `CP(f)` restricts to `f` on
   each stage.
@@ -142,7 +142,7 @@ lemma periodicCyclicStage_d_π_succ (r : ℕ) (n m : ℤ) (i : ℕ) :
 /-- The inclusion `u ^ (-r) CC⁻(M) ⟶ u ^ (-(r + 1)) CC⁻(M)` of the stage `r` into the stage
 `r + 1`: it renumbers the coefficients, the new coefficient of `u ^ (-(r + 1))` being zero and
 that of `u ^ (j + 1 - (r + 1)) = u ^ (j - r)` being the coefficient `j` of the stage `r`. -/
-noncomputable def periodicCyclicStageMap (r : ℕ) :
+noncomputable def periodicCyclicStageInclusion (r : ℕ) :
     M.periodicCyclicStage r ⟶ M.periodicCyclicStage (r + 1) where
   f n := M.periodicCyclicStageLift fun
     | 0 => 0
@@ -152,21 +152,21 @@ noncomputable def periodicCyclicStageMap (r : ℕ) :
 
 /-- The `u ^ (-(r + 1))`-coefficient of the inclusion of the stage `r` is zero. -/
 @[reassoc (attr := simp)]
-lemma periodicCyclicStageMap_f_π_zero (r : ℕ) (n : ℤ) :
-    (M.periodicCyclicStageMap r).f n ≫ M.periodicCyclicStageπ (r + 1) n 0 = 0 :=
+lemma periodicCyclicStageInclusion_f_π_zero (r : ℕ) (n : ℤ) :
+    (M.periodicCyclicStageInclusion r).f n ≫ M.periodicCyclicStageπ (r + 1) n 0 = 0 :=
   M.periodicCyclicStageLift_π _ 0
 
 /-- The coefficient `j + 1` of the inclusion of the stage `r` is the coefficient `j` of the
 stage `r`. -/
 @[reassoc (attr := simp)]
-lemma periodicCyclicStageMap_f_π_succ (r : ℕ) (n : ℤ) (j : ℕ) :
-    (M.periodicCyclicStageMap r).f n ≫ M.periodicCyclicStageπ (r + 1) n (j + 1) =
+lemma periodicCyclicStageInclusion_f_π_succ (r : ℕ) (n : ℤ) (j : ℕ) :
+    (M.periodicCyclicStageInclusion r).f n ≫ M.periodicCyclicStageπ (r + 1) n (j + 1) =
       M.periodicCyclicStageπ r n j ≫ (M.complex.XIsoOfEq (by omega)).hom :=
   M.periodicCyclicStageLift_π _ (j + 1)
 
 /-- The sequence of stages `CC⁻(M) ⟶ u ^ (-1) CC⁻(M) ⟶ u ^ (-2) CC⁻(M) ⟶ ⋯`. -/
 noncomputable def periodicCyclicDiagram : ℕ ⥤ ChainComplex C ℤ :=
-  Functor.ofSequence M.periodicCyclicStageMap
+  Functor.ofSequence M.periodicCyclicStageInclusion
 
 /-- The term `r` of the sequence of stages is the stage `r`. -/
 lemma periodicCyclicDiagram_obj (r : ℕ) :
@@ -177,53 +177,54 @@ lemma periodicCyclicDiagram_obj (r : ℕ) :
 inclusion. -/
 @[simp]
 lemma periodicCyclicDiagram_map_succ (r : ℕ) :
-    M.periodicCyclicDiagram.map (homOfLE (Nat.le_add_right r 1)) = M.periodicCyclicStageMap r :=
+    M.periodicCyclicDiagram.map (homOfLE (Nat.le_add_right r 1)) =
+      M.periodicCyclicStageInclusion r :=
   Functor.ofSequence_map_homOfLE_succ _ r
 
-section StageHom
+section StageMap
 
 variable {M} {N P : MixedComplex C}
 
 /-- The chain map between the stages `r` induced by a morphism of mixed complexes: the map
 `CC⁻(f)` reindexed by `n ↦ n - 2 r`. -/
-noncomputable def periodicCyclicStageHom (f : M ⟶ N) (r : ℕ) :
+noncomputable def periodicCyclicStageMap (f : M ⟶ N) (r : ℕ) :
     M.periodicCyclicStage r ⟶ N.periodicCyclicStage r where
   f n := (negativeCyclicMap f).f (n - 2 * r)
   comm' _ _ _ := (negativeCyclicMap f).comm _ _
 
 /-- In degree `n`, the map induced on the stages `r` is `CC⁻(f)` in degree `n - 2 r`. -/
-lemma periodicCyclicStageHom_f (f : M ⟶ N) (r : ℕ) (n : ℤ) :
-    (periodicCyclicStageHom f r).f n = (negativeCyclicMap f).f (n - 2 * r) :=
+lemma periodicCyclicStageMap_f (f : M ⟶ N) (r : ℕ) (n : ℤ) :
+    (periodicCyclicStageMap f r).f n = (negativeCyclicMap f).f (n - 2 * r) :=
   (rfl)
 
 /-- The coefficients of the map induced on the stages by a morphism of mixed complexes. -/
 @[reassoc (attr := simp)]
-lemma periodicCyclicStageHom_f_π (f : M ⟶ N) (r : ℕ) (n : ℤ) (i : ℕ) :
-    (periodicCyclicStageHom f r).f n ≫ N.periodicCyclicStageπ r n i =
+lemma periodicCyclicStageMap_f_π (f : M ⟶ N) (r : ℕ) (n : ℤ) (i : ℕ) :
+    (periodicCyclicStageMap f r).f n ≫ N.periodicCyclicStageπ r n i =
       M.periodicCyclicStageπ r n i ≫ f.hom.f (n - 2 * r + 2 * i) :=
   negativeCyclicMap_f_π f _ i
 
 /-- The identity of a mixed complex induces the identity of each stage. -/
 @[simp]
-lemma periodicCyclicStageHom_id (r : ℕ) :
-    periodicCyclicStageHom (𝟙 M) r = 𝟙 (M.periodicCyclicStage r) := by
+lemma periodicCyclicStageMap_id (r : ℕ) :
+    periodicCyclicStageMap (𝟙 M) r = 𝟙 (M.periodicCyclicStage r) := by
   ext n : 1
   ext i
   simp
 
 /-- A composite of morphisms of mixed complexes induces the composite on each stage. -/
 @[simp, reassoc]
-lemma periodicCyclicStageHom_comp (f : M ⟶ N) (g : N ⟶ P) (r : ℕ) :
-    periodicCyclicStageHom (f ≫ g) r = periodicCyclicStageHom f r ≫ periodicCyclicStageHom g r := by
+lemma periodicCyclicStageMap_comp (f : M ⟶ N) (g : N ⟶ P) (r : ℕ) :
+    periodicCyclicStageMap (f ≫ g) r = periodicCyclicStageMap f r ≫ periodicCyclicStageMap g r := by
   ext n : 1
   ext i
   simp
 
 /-- The maps induced on the stages commute with the stage inclusions. -/
 @[reassoc]
-lemma periodicCyclicStageMap_comp_periodicCyclicStageHom (f : M ⟶ N) (r : ℕ) :
-    M.periodicCyclicStageMap r ≫ periodicCyclicStageHom f (r + 1) =
-      periodicCyclicStageHom f r ≫ N.periodicCyclicStageMap r := by
+lemma periodicCyclicStageInclusion_comp_periodicCyclicStageMap (f : M ⟶ N) (r : ℕ) :
+    M.periodicCyclicStageInclusion r ≫ periodicCyclicStageMap f (r + 1) =
+      periodicCyclicStageMap f r ≫ N.periodicCyclicStageInclusion r := by
   ext n : 1
   ext (_ | j) <;>
     simp [HomologicalComplex.XIsoOfEq_hom_naturality]
@@ -232,17 +233,17 @@ lemma periodicCyclicStageMap_comp_periodicCyclicStageHom (f : M ⟶ N) (r : ℕ)
 complexes. -/
 noncomputable def periodicCyclicDiagramMap (f : M ⟶ N) :
     M.periodicCyclicDiagram ⟶ N.periodicCyclicDiagram :=
-  NatTrans.ofSequence (periodicCyclicStageHom f) fun r ↦ by
+  NatTrans.ofSequence (periodicCyclicStageMap f) fun r ↦ by
     simp only [periodicCyclicDiagram_map_succ]
-    exact periodicCyclicStageMap_comp_periodicCyclicStageHom f r
+    exact periodicCyclicStageInclusion_comp_periodicCyclicStageMap f r
 
 /-- The component at `r` of the map of sequences of stages is the map induced on the stage `r`. -/
 @[simp]
 lemma periodicCyclicDiagramMap_app (f : M ⟶ N) (r : ℕ) :
-    (periodicCyclicDiagramMap f).app r = periodicCyclicStageHom f r :=
+    (periodicCyclicDiagramMap f).app r = periodicCyclicStageMap f r :=
   NatTrans.ofSequence_app _ _ _
 
-end StageHom
+end StageMap
 
 variable [HasColimitsOfShape ℕ C]
 
@@ -258,8 +259,8 @@ noncomputable def toPeriodicCyclic (r : ℕ) : M.periodicCyclicStage r ⟶ M.per
 
 /-- The maps from the stages to `CP(M)` are compatible with the stage inclusions. -/
 @[reassoc (attr := simp)]
-lemma periodicCyclicStageMap_comp_toPeriodicCyclic (r : ℕ) :
-    M.periodicCyclicStageMap r ≫ M.toPeriodicCyclic (r + 1) = M.toPeriodicCyclic r := by
+lemma periodicCyclicStageInclusion_comp_toPeriodicCyclic (r : ℕ) :
+    M.periodicCyclicStageInclusion r ≫ M.toPeriodicCyclic (r + 1) = M.toPeriodicCyclic r := by
   rw [toPeriodicCyclic, toPeriodicCyclic,
     ← colimit.w M.periodicCyclicDiagram (homOfLE (Nat.le_add_right r 1))]
   congr 1
@@ -275,7 +276,7 @@ lemma periodicCyclic_hom_ext {K : ChainComplex C ℤ} {f g : M.periodicCyclic �
 inclusions. -/
 noncomputable def periodicCyclicDesc {K : ChainComplex C ℤ}
     (g : ∀ r, M.periodicCyclicStage r ⟶ K)
-    (hg : ∀ r, M.periodicCyclicStageMap r ≫ g (r + 1) = g r) : M.periodicCyclic ⟶ K :=
+    (hg : ∀ r, M.periodicCyclicStageInclusion r ≫ g (r + 1) = g r) : M.periodicCyclic ⟶ K :=
   colimit.desc M.periodicCyclicDiagram
     { pt := K
       ι := NatTrans.ofSequence g fun r ↦ by
@@ -286,7 +287,7 @@ noncomputable def periodicCyclicDesc {K : ChainComplex C ℤ}
 @[reassoc (attr := simp)]
 lemma toPeriodicCyclic_periodicCyclicDesc {K : ChainComplex C ℤ}
     (g : ∀ r, M.periodicCyclicStage r ⟶ K)
-    (hg : ∀ r, M.periodicCyclicStageMap r ≫ g (r + 1) = g r) (r : ℕ) :
+    (hg : ∀ r, M.periodicCyclicStageInclusion r ≫ g (r + 1) = g r) (r : ℕ) :
     M.toPeriodicCyclic r ≫ M.periodicCyclicDesc g hg = g r :=
   colimit.ι_desc _ r
 
@@ -317,7 +318,7 @@ noncomputable def periodicCyclicMap (f : M ⟶ N) : M.periodicCyclic ⟶ N.perio
 @[reassoc (attr := simp)]
 lemma toPeriodicCyclic_comp_periodicCyclicMap (f : M ⟶ N) (r : ℕ) :
     M.toPeriodicCyclic r ≫ periodicCyclicMap f =
-      periodicCyclicStageHom f r ≫ N.toPeriodicCyclic r :=
+      periodicCyclicStageMap f r ≫ N.toPeriodicCyclic r :=
   colimit.ι_map (periodicCyclicDiagramMap f) r
 
 /-- The identity of a mixed complex induces the identity of `CP`. -/
