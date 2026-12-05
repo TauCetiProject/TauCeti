@@ -205,13 +205,9 @@ theorem localCodim_ofSpfMap [IsNoetherianRing A] [IsNoetherianRing B] (φ : A �
     (hφ : Continuous φ) (q : Spf.carrier B) :
     localCodim (ofSpfMap φ hφ) q =
       ((q : PrimeSpectrum B).asIdeal.comap φ).height - (q : PrimeSpectrum B).asIdeal.height := by
-  -- the local rings of `ofSpf A` are those of `Spf A`, by `ofSpf_toLocallyRingedSpace`, and
-  -- `Spf φ` sends `q` to `φ⁻¹ q`
-  have hbase : (ofSpfMap φ hφ).hom.base q = Spf.comap φ hφ q := by
-    rw [← forgetToLocallyRingedSpace_map, forgetToLocallyRingedSpace_map_ofSpfMap, Spf.map_base]
-    exact TopCat.ofHom_apply _ _
+  -- The local rings of `ofSpf A` are definitionally those of `Spf A`.
   refine localCodim_eq_sub ?_ (Spf.ringKrullDim_stalk_eq_height q)
-  rw [hbase]
+  rw [ofSpfMap_base_apply]
   exact (Spf.ringKrullDim_stalk_eq_height (Spf.comap φ hφ q)).trans
     (by rw [Spf.coe_comap_apply, PrimeSpectrum.comap_asIdeal])
 
