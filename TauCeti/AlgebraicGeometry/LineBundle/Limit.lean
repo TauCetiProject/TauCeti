@@ -506,14 +506,18 @@ private theorem exists_isAffineOpen_nonvanishingLocus_of_isAmple (hc : IsLimit c
   obtain ⟨k, g, hk⟩ := hc.exists_isAffineOpen_map_preimage
     (AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus (by simpa using isCompact_univ) t)
     (ht ▸ hs)
-  refine ⟨k, g ≫ f, n, hn, (PB (F.map g)).obj ((PB (F.map f)).obj K), ?_,
-    ((PB (F.map f)).obj K).pullbackSections (F.map g) t, ?_, ?_⟩
+  -- Use module sections directly: `InvertibleSheaf.pullback_obj_obj` identifies the
+  -- underlying sheaves definitionally, and `Scheme.Hom.preimage_top` identifies the opens.
+  let t' : Γ(((PB (F.map g)).obj ((PB (F.map f)).obj K)).obj, ⊤) :=
+    (F.map g).pullbackSections _ ⊤ t
+  have ht' : ((PB (F.map g)).obj ((PB (F.map f)).obj K)).obj.nonvanishingLocus t' =
+      F.map g ⁻¹ᵁ ((PB (F.map f)).obj K).obj.nonvanishingLocus t :=
+    (F.map g).nonvanishingLocus_pullbackSections t
+  refine ⟨k, g ≫ f, n, hn, (PB (F.map g)).obj ((PB (F.map f)).obj K), ?_, t', ?_, ?_⟩
   · rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, hK]
     simp
-  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections]
-    exact hk
-  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections,
-      ← Scheme.Hom.comp_preimage, c.w g, ht]
+  · exact ht' ▸ hk
+  · rw [ht', ← Scheme.Hom.comp_preimage, c.w g, ht]
     exact hx
 
 /-- **Ampleness descends to a finite stage of a limit.** Let `F` be a cofiltered diagram of
@@ -544,14 +548,18 @@ theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
   rw [Scheme.Hom.mem_preimage, TopologicalSpace.Opens.mem_iSup] at hz
   obtain ⟨y, hz⟩ := hz
   let e := F.map (fm ≫ g y)
-  refine ⟨n y.val, hn y.val, (PB e).obj (L y.val), ?_,
-    (L y.val).pullbackSections e (t y.val), ?_, ?_⟩
+  -- As above, the module pullback is the underlying bundled pullback by
+  -- `InvertibleSheaf.pullback_obj_obj`, with global domain given by `Scheme.Hom.preimage_top`.
+  let t' : Γ(((PB e).obj (L y.val)).obj, ⊤) := e.pullbackSections (L y.val).obj ⊤ (t y.val)
+  have ht' : ((PB e).obj (L y.val)).obj.nonvanishingLocus t' =
+      e ⁻¹ᵁ (L y.val).obj.nonvanishingLocus (t y.val) :=
+    e.nonvanishingLocus_pullbackSections (t y.val)
+  refine ⟨n y.val, hn y.val, (PB e).obj (L y.val), ?_, t', ?_, ?_⟩
   · rw [← LineBundleClass.pullback_mk, hL, LineBundleClass.pullback_pow,
       LineBundleClass.pullback_comp, ← Functor.map_comp, Category.assoc, hg]
-  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections,
+  · rw [ht',
       show e = F.map fm ≫ F.map (g y) from F.map_comp _ _, Scheme.Hom.comp_preimage]
     exact hz
-  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections]
-    exact (ht y.val).preimage e
+  · exact ht' ▸ (ht y.val).preimage e
 
 end CategoryTheory.Limits.IsLimit

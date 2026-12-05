@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
@@ -222,19 +222,6 @@ modules. -/
 lemma pullback_obj_obj (f : X ⟶ Y) (L : InvertibleSheaf Y) :
     ((pullback f).obj L).obj = (Scheme.Modules.pullback f).obj L.obj :=
   (rfl)
-
-/-- Pull back a global section of a line bundle to a global section of its bundled pullback,
-using `pullback_obj_obj` to identify the underlying sheaves. -/
-def pullbackSections (L : InvertibleSheaf Y) (f : X ⟶ Y) (s : Γ(L.obj, ⊤)) :
-    Γ(((pullback f).obj L).obj, ⊤) :=
-  (eqToIso (pullback_obj_obj f L)).inv.app ⊤
-    (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge s)
-
-/-- The bundled pullback of a global section is the module pullback transported through
-`pullback_obj_obj`. -/
-theorem pullbackSections_def (L : InvertibleSheaf Y) (f : X ⟶ Y) (s : Γ(L.obj, ⊤)) :
-    L.pullbackSections f s = (eqToIso (pullback_obj_obj f L)).inv.app ⊤
-      (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge s) := (rfl)
 
 /-- Pullback acts on a morphism of line bundles by the underlying module pullback. -/
 @[simp]

@@ -763,16 +763,6 @@ open LineBundleClass
 
 variable {X : Scheme.{u}}
 
-/-- The nonvanishing locus of a global section pulled back as a bundled line-bundle section is
-its original nonvanishing locus's preimage. -/
-@[simp]
-theorem nonvanishingLocus_pullbackSections {Y : Scheme.{u}} (L : InvertibleSheaf X)
-    (g : Y ⟶ X) (s : Γ(L.obj, ⊤)) :
-    ((pullback g).obj L).obj.nonvanishingLocus (L.pullbackSections g s) =
-      g ⁻¹ᵁ L.obj.nonvanishingLocus s := by
-  rw [pullbackSections_def, ← Iso.symm_hom, Scheme.Modules.nonvanishingLocus_hom_app,
-    Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
-
 /-- **Powers of a section.** A section `s₀` of a line bundle `L₀` gives, in every line bundle
 `L` of class `(mk L₀)ᵏ` with `k > 0`, a section with the same nonvanishing locus: the
 `k`-fold tensor product `s₀ ⊗ ⋯ ⊗ s₀`, transported along an isomorphism. -/
