@@ -14,10 +14,9 @@ public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Complex.NondegenerateZeroDegree
 import TauCeti.Analysis.InnerProductSpace.TwoDim
-import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Geometry.Manifold.VectorField.Chart.Riemannian
 
 /-!
 # The degree of a vector field around a nondegenerate zero of a surface
@@ -34,12 +33,13 @@ derivative of `X` at `p` (`TauCeti.eventually_degree_toBasedLoop_eq_zeroSign`). 
 nondegenerate zero, defined by the sign of the Jacobian, is the winding number of the field around
 the zero, measured by any such loop in a positively oriented frame.
 
-The proof reads the frame coefficients `c = ⟪t₀, X⟫ + ⟪t₁, X⟫ i` of `X` along `g` as a map of the
-plane vanishing at `0`. In the chart `φ` at `p` they are `A y (U (φ y))`, where `U` is the
-coordinate field of `X` and `A y` reads a vector of the trivialization at `p` in the frame at `y`.
-Since `U` vanishes at `φ p`, only the continuity of the frame enters the derivative
-(`HasFDerivWithinAt.clm_apply_of_eq_zero`): `c ∘ g` has at `0` the derivative `A p ∘ dU ∘ dg`,
-whose determinant is `det dU` times the determinant of `dg` read in the frame at `p`. The second
+The frame coefficients `c = ⟪t₀, X⟫ + ⟪t₁, X⟫ i` of `X`, composed with `g`, form a map of
+the plane vanishing at `0`. The metric-pairing product rule at a zero
+(`MDifferentiableAt.inner_bundle_of_eq_zero` and
+`MDifferentiableAt.mvfderiv_inner_bundle_apply_of_eq_zero`) gives the derivative of `c ∘ g` as
+`A ∘ DX ∘ dg`, where `DX = TauCeti.vectorFieldChartDerivative I X p` and
+`A v = ⟪t₀ p, v⟫ + ⟪t₁ p, v⟫ i`. Only continuity of the frame and metric enters this rule.
+The determinant is `det DX` times the determinant of `dg` read in the frame at `p`. The second
 factor is positive, because `g` preserves orientation and the frame is positively oriented. The
 planar theorem `HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det` then computes the degree of
 the direction loops of `c ∘ g`. These are the loops above: such a loop is `c / ‖X‖` along the
@@ -82,117 +82,47 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-! ### Frame coefficients near a point -/
 
-variable (t : Fin 2 → (x : M) → TangentSpace I x) (p : M)
+variable {t : Fin 2 → (x : M) → TangentSpace I x} {p : M}
 
-/-- The frame coefficients `⟪t₀ y, v⟫ + ⟪t₁ y, v⟫ i` of a vector `v` of the trivialization of the
-tangent bundle at `p`, read at `y`. -/
-private def frameCoeff (y : M) : E →L[ℝ] ℂ :=
-  ((innerSL ℝ (t 0 y)).smulRight (1 : ℂ) + (innerSL ℝ (t 1 y)).smulRight Complex.I).comp
-    ((trivializationAt E (TangentSpace I) p).symmL ℝ y)
-
-omit [FiniteDimensional ℝ E] in
-private theorem frameCoeff_apply (y : M) (v : E) :
-    frameCoeff t p y v = (inner ℝ (t 0 y) ((trivializationAt E (TangentSpace I) p).symmL ℝ y v) :
-      ℂ) + inner ℝ (t 1 y) ((trivializationAt E (TangentSpace I) p).symmL ℝ y v) * Complex.I := by
-  simp [frameCoeff, Complex.real_smul]
-
-variable {t p}
-
-omit [FiniteDimensional ℝ E] in
-/-- At `p` itself the trivialization at `p` is the identity, so `frameCoeff t p p` gives the
-frame coefficients at `p`. -/
-private theorem frameCoeff_self_apply (v : E) :
-    frameCoeff t p p v = (inner ℝ (t 0 p) v : ℂ) + inner ℝ (t 1 p) v * Complex.I := by
-  have h₁ := DFunLike.congr_fun (TangentBundle.symmL_trivializationAt_eq_core (I := I)
-    (mem_chart_source H p)) v
-  have h₂ : tangentCoordChange I p p p v = v := tangentCoordChange_self (mem_extChartAt_source p)
-  rw [frameCoeff_apply, h₁.trans h₂]
-
-/-- A frame continuous at `p` has frame coefficients continuous at `p`. -/
-private theorem continuousAt_frameCoeff
+/-- Combine the two metric-pairing derivatives at a zero into the complex coefficient map
+used by the planar degree theorem. -/
+private theorem hasFDerivAt_frame_pairing_comp [I.Boundaryless]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    (ht : ∀ i, ContinuousAt (fun x ↦ (t i x : TangentBundle I M)) p) :
-    ContinuousAt (frameCoeff t p) p := by
-  set T := trivializationAt E (TangentSpace I) p
-  have hpT : p ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt' p
-  -- The vector fields with constant coordinates `v` in `T` are continuous at `p`.
-  have hsymm (v : E) : ContinuousAt (fun y ↦ (T.symmL ℝ y v : TangentBundle I M)) p := by
-    refine (T.continuousAt_symm_prodMk_left hpT (v := v)).congr ?_
-    filter_upwards [T.open_baseSet.mem_nhds hpT] with y hy
-    rw [T.symmL_apply hy, T.mk_symm hy]
-  refine continuousAt_clm_apply.2 fun v ↦ ?_
-  simp only [frameCoeff_apply]
-  exact (Complex.continuous_ofReal.continuousAt.comp ((ht 0).inner_bundle (hsymm v))).add
-    ((Complex.continuous_ofReal.continuousAt.comp ((ht 1).inner_bundle (hsymm v))).mul
-      continuousAt_const)
-
-omit [FiniteDimensional ℝ E] in
-/-- On the chart at `p`, `frameCoeff t p y` reads the coordinate field of `X` at `y` back as the
-frame coefficients of `X y`. -/
-private theorem frameCoeff_mpullback_extChartAt_symm [I.Boundaryless]
-    (X : (x : M) → TangentSpace I x) {y : M} (hy : y ∈ (chartAt H p).source) :
-    frameCoeff t p y
-        (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I p).symm X (extChartAt I p y)) =
-      (inner ℝ (t 0 y) (X y) : ℂ) + inner ℝ (t 1 y) (X y) * Complex.I := by
-  have hy' : y ∈ (extChartAt I p).source := by rwa [extChartAt_source]
-  have hUy : VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I p).symm X (extChartAt I p y) =
-      tangentCoordChange I y p y (X y) := by
-    rw [VectorField.mpullback_extChartAt_symm_apply_eq_mfderiv X hy'
-      (by simp [I.range_eq_univ]), (hasMFDerivAt_extChartAt hy).mfderiv,
-      mfderiv_chartAt_eq_tangentCoordChange hy]
-    -- The two sides differ only in reading the tangent spaces as the model space `E`.
-    rfl
-  -- The trivialization at `p` inverts the derivative of the chart at `p`.
-  have hTy : (trivializationAt E (TangentSpace I) p).symmL ℝ y
-      (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I p).symm X (extChartAt I p y)) = X y := by
-    rw [hUy]
-    exact (DFunLike.congr_fun (TangentBundle.symmL_trivializationAt_eq_core (I := I) hy) _).trans
-      ((tangentCoordChange_comp ⟨⟨mem_extChartAt_source y, hy'⟩,
-        mem_extChartAt_source y⟩).trans (tangentCoordChange_self (mem_extChartAt_source y)))
-  exact (frameCoeff_apply t p y _).trans (by rw [hTy])
-
-/-- **The derivative of the frame coefficients at a zero.** Let `X` vanish at `p` and be
-differentiable there, let `t` be a frame continuous at `p`, and let `γ` be differentiable at `x₀`
-with `γ x₀ = p`. Then the frame coefficients `⟪t₀, X⟫ + ⟪t₁, X⟫ i` along `γ` have at `x₀` the
-derivative `frameCoeff t p p ∘ dU ∘ dφ ∘ dγ`, for the coordinate field `U` of `X` in the chart
-`φ` at `p`. -/
-private theorem hasFDerivAt_frameCoeff_comp [I.Boundaryless]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {X : (x : M) → TangentSpace I x}
+    {X : (x : M) → TangentSpace I x}
     (hX : MDifferentiableAt I I.tangent (fun x ↦ (X x : TangentBundle I M)) p) (hXp : X p = 0)
-    (ht : ∀ i, ContinuousAt (fun x ↦ (t i x : TangentBundle I M)) p) {γ : F → M} {x₀ : F}
-    (hγ : MDifferentiableAt 𝓘(ℝ, F) I γ x₀) (hγ₀ : γ x₀ = p) :
+    (ht : ∀ i, ContinuousAt (fun x ↦ (t i x : TangentBundle I M)) p)
+    {γ : ℂ → M} (hγ : MDifferentiableAt 𝓘(ℝ, ℂ) I γ 0) (hγ₀ : γ 0 = p) :
+    let L : ℂ →L[ℝ] ℂ :=
+      ((innerSL ℝ (t 0 p)).smulRight (1 : ℂ) +
+        (innerSL ℝ (t 1 p)).smulRight Complex.I).comp
+          ((vectorFieldChartDerivative I X p).toContinuousLinearMap.comp
+            (mfderiv 𝓘(ℝ, ℂ) I γ 0))
     HasFDerivAt
       (fun w ↦ (inner ℝ (t 0 (γ w)) (X (γ w)) : ℂ) + inner ℝ (t 1 (γ w)) (X (γ w)) * Complex.I)
-      ((frameCoeff t p p).comp
-        ((fderiv ℝ (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I p).symm X)
-          (extChartAt I p p)).comp
-            ((mfderiv I 𝓘(ℝ, E) (extChartAt I p) p).comp (mfderiv 𝓘(ℝ, F) I γ x₀)))) x₀ := by
+      L 0 := by
   subst hγ₀
-  set φ := extChartAt I (γ x₀)
-  set U := VectorField.mpullback 𝓘(ℝ, E) I φ.symm X with hUdef
-  -- The coordinate field `U` of `X` is differentiable at `φ p`, where it vanishes.
-  have hU : HasFDerivAt U (fderiv ℝ U (φ (γ x₀))) (φ (γ x₀)) := by
-    have h := hX.differentiableAt_mpullbackWithin_extChartAt_symm
-    rw [I.range_eq_univ, VectorField.mpullbackWithin_univ] at h
-    exact h.hasFDerivAt
-  have hU₀ : U (φ (γ x₀)) = 0 := by
-    rw [hUdef, VectorField.mpullback_extChartAt_symm_apply_eq_mfderiv X (mem_extChartAt_source _)
-      (by simp [I.range_eq_univ]), hXp]
-    exact map_zero _
-  have hφγ : HasFDerivAt (fun w ↦ φ (γ w))
-      ((mfderiv I 𝓘(ℝ, E) φ (γ x₀)).comp (mfderiv 𝓘(ℝ, F) I γ x₀)) x₀ :=
-    hasMFDerivAt_iff_hasFDerivAt.1 <|
-      (mdifferentiableAt_extChartAt (I := I) (mem_chart_source H _)).hasMFDerivAt.comp x₀
-        hγ.hasMFDerivAt
-  -- At a zero of `U`, the variation of the frame coefficients does not contribute.
-  have h := (HasFDerivWithinAt.clm_apply_of_eq_zero (s := univ)
-    ((continuousAt_frameCoeff ht).comp hγ.continuousAt).continuousWithinAt
-    (HasFDerivAt.comp (g := U) (f := fun w ↦ φ (γ w)) x₀ hU hφγ).hasFDerivWithinAt
-    hU₀).hasFDerivAt univ_mem
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [hγ.continuousAt.preimage_mem_nhds (chart_source_mem_nhds H (γ x₀))] with w hw
-  exact (frameCoeff_mpullback_extChartAt_symm X hw).symm
+  have h (i : Fin 2) := hX.inner_bundle_of_eq_zero hXp (ht i)
+  have hd (i : Fin 2) : HasFDerivAt ((fun y ↦ inner ℝ (X y) (t i y)) ∘ γ)
+      ((mvfderiv I (fun y ↦ inner ℝ (X y) (t i y)) (γ 0)).comp
+        (mfderiv 𝓘(ℝ, ℂ) I γ 0) : ℂ →L[ℝ] ℝ) 0 :=
+    hasMFDerivAt_iff_hasFDerivAt.1 ((h i).hasMFDerivAt.comp 0 hγ.hasMFDerivAt)
+  have hc := (Complex.ofRealCLM.hasFDerivAt.comp 0 (hd 0)).add
+    ((Complex.ofRealCLM.hasFDerivAt.comp 0 (hd 1)).mul_const Complex.I)
+  dsimp only
+  -- The tangent-space module instances reduce to those of the model spaces.
+  convert! hc using 1
+  · ext w
+    simp only [Pi.add_apply, Function.comp_apply, Complex.ofRealCLM_apply, real_inner_comm]
+  · ext w
+    -- Expose evaluation through the tangent-space module instances.
+    change (inner ℝ (t 0 (γ 0)) _ : ℝ) • (1 : ℂ) +
+      inner ℝ (t 1 (γ 0)) _ • Complex.I =
+      (mvfderiv I (fun y ↦ inner ℝ (X y) (t 0 y)) (γ 0) _ : ℂ) +
+        Complex.I * mvfderiv I (fun y ↦ inner ℝ (X y) (t 1 y)) (γ 0) _
+    simp only [Complex.real_smul, mul_one]
+    rw [hX.mvfderiv_inner_bundle_apply_of_eq_zero hXp (ht 0),
+      hX.mvfderiv_inner_bundle_apply_of_eq_zero hXp (ht 1), mul_comm Complex.I]
+    rfl
 
 omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
 /-- A unit complex number given by the frame coordinates of the direction `v / ‖v‖` of a vector
@@ -214,24 +144,24 @@ private theorem eq_frameCoeff_div_norm {y : M} {v : TangentSpace I y} {z : ℂ} 
 
 /-! ### The degree around a nondegenerate zero -/
 
-/-- **The sign of the derivative of the frame coefficients.** Let the frame `t` be
-positively oriented at `p`, and let `D : ℝ² ≃ T_p M` preserve orientation. If `Dh = D ∘ e` for the
-identification `e` of `ℂ` with `ℝ²` by `Complex.orthonormalBasisOneI`, then for every
-endomorphism `K` of the model space, `frameCoeff t p p ∘ K ∘ Dh` has determinant of the sign of
-`det K`. -/
-private theorem sign_det_frameCoeff_comp (o : Manifold.Orientation I M (Fin 2))
+/-- Positivity of the frame-coefficient determinant used in the zero-index comparison. -/
+private theorem det_framePairing_comp_pos (o : Manifold.Orientation I M (Fin 2))
     (hor : 0 < riemannianVolumeForm o p ![t 0 p, t 1 p])
     (D : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] TangentSpace I p)
     (hD : Orientation.map (Fin 2) D.toLinearEquiv
-      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation = o.orientationAt p)
-    (K : E →L[ℝ] E) {Dh : ℂ →L[ℝ] E}
-    (hDh : ∀ w, Dh w = D (Complex.orthonormalBasisOneI.repr w)) :
-    SignType.sign ((frameCoeff t p p).comp (K.comp Dh)).det =
-      SignType.sign (LinearMap.det (K : E →ₗ[ℝ] E)) := by
+      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation = o.orientationAt p) :
+    let B : ℂ ≃ₗ[ℝ] E := Complex.orthonormalBasisOneI.repr.toLinearEquiv.trans D.toLinearEquiv
+    let A := (innerSL ℝ (t 0 p)).smulRight (1 : ℂ) +
+      (innerSL ℝ (t 1 p)).smulRight Complex.I
+    0 < LinearMap.det (A.toLinearMap ∘ₗ (B : ℂ →ₗ[ℝ] E)) := by
   classical
   let := o.fact_finrank_tangentSpace p
   let B : ℂ ≃ₗ[ℝ] E := Complex.orthonormalBasisOneI.repr.toLinearEquiv.trans D.toLinearEquiv
-  let N := (frameCoeff t p p : E →ₗ[ℝ] ℂ) ∘ₗ (B : ℂ →ₗ[ℝ] E)
+  let A := (innerSL ℝ (t 0 p)).smulRight (1 : ℂ) +
+    (innerSL ℝ (t 1 p)).smulRight Complex.I
+  let N := A.toLinearMap ∘ₗ (B : ℂ →ₗ[ℝ] E)
+  -- Name the map in the conclusion before rewriting through its tangent-space instances.
+  change 0 < LinearMap.det N
   let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.map D.toLinearEquiv
   have hb : b.orientation = o.orientationAt p := by
     simpa [b, Module.Basis.orientation_map] using hD
@@ -247,30 +177,58 @@ private theorem sign_det_frameCoeff_comp (o : Manifold.Orientation I M (Fin 2))
           congrArg D (Complex.orthonormalBasisOneI.repr_self 1)
     rw [Orientation.areaForm_to_volumeForm, he]
     exact Orientation.volumeForm_apply_pos_iff.2 hb
-  have hNpos : 0 < LinearMap.det (N : ℂ →ₗ[ℝ] ℂ) := by
-    have h := (o.orientationAt p).areaForm_mul_areaForm (t 0 p) (t 1 p)
-      (D (Complex.orthonormalBasisOneI.repr 1))
-      (D (Complex.orthonormalBasisOneI.repr Complex.I))
-    have htpos : 0 < (o.orientationAt p).areaForm (t 0 p) (t 1 p) := by
-      simpa [Orientation.areaForm_to_volumeForm, riemannianVolumeForm_apply] using hor
-    have hdet : LinearMap.det (N : ℂ →ₗ[ℝ] ℂ) =
-        (o.orientationAt p).areaForm (t 0 p) (t 1 p) *
-          (o.orientationAt p).areaForm (D (Complex.orthonormalBasisOneI.repr 1))
-            (D (Complex.orthonormalBasisOneI.repr Complex.I)) := by
-      rw [h, ← LinearMap.det_toMatrix Complex.basisOneI]
-      simp only [Matrix.det_fin_two, LinearMap.toMatrix_apply]
-      simp [Complex.coe_basisOneI_repr, Complex.coe_basisOneI, N, B,
-        frameCoeff_self_apply]
-      -- B uses the tangent-space instances; evaluation agrees definitionally with D ∘ repr.
-      rfl
-    rw [hdet]
-    exact mul_pos htpos hvol
-  have hL : (((frameCoeff t p p).comp (K.comp Dh)) : ℂ →ₗ[ℝ] ℂ) =
+  have h := (o.orientationAt p).areaForm_mul_areaForm (t 0 p) (t 1 p)
+    (D (Complex.orthonormalBasisOneI.repr 1))
+    (D (Complex.orthonormalBasisOneI.repr Complex.I))
+  have htpos : 0 < (o.orientationAt p).areaForm (t 0 p) (t 1 p) := by
+    simpa [Orientation.areaForm_to_volumeForm, riemannianVolumeForm_apply] using hor
+  have hdet : LinearMap.det (N : ℂ →ₗ[ℝ] ℂ) =
+      (o.orientationAt p).areaForm (t 0 p) (t 1 p) *
+        (o.orientationAt p).areaForm (D (Complex.orthonormalBasisOneI.repr 1))
+          (D (Complex.orthonormalBasisOneI.repr Complex.I)) := by
+    rw [h, ← LinearMap.det_toMatrix Complex.basisOneI]
+    simp only [Matrix.det_fin_two, LinearMap.toMatrix_apply]
+    simp only [Complex.coe_basisOneI_repr, Complex.coe_basisOneI]
+    -- Evaluate the coefficient map through the model/tangent-space module instances.
+    change (A (B 1)).re * (A (B Complex.I)).im -
+      (A (B Complex.I)).re * (A (B 1)).im = _
+    have hA (v : E) : A v = (inner ℝ (t 0 p) v : ℂ) +
+        inner ℝ (t 1 p) v * Complex.I := by
+      -- The coefficient map uses the tangent-space module instance.
+      change (inner ℝ (t 0 p) v : ℝ) • (1 : ℂ) +
+        inner ℝ (t 1 p) v • Complex.I = _
+      simp [Complex.real_smul]
+    simp [hA, B]
+    rfl
+  rw [hdet]
+  exact mul_pos htpos hvol
+
+/-- **The sign of the derivative of the frame coefficients.** Let the frame `t` be
+positively oriented at `p`, and let `D : ℝ² ≃ T_p M` preserve orientation. If `Dh = D ∘ e` for the
+identification `e` of `ℂ` with `ℝ²` by `Complex.orthonormalBasisOneI`, then for every
+endomorphism `K` of the model space, the map
+`w ↦ ⟪t₀ p, K (Dh w)⟫ + ⟪t₁ p, K (Dh w)⟫ i` has determinant of the sign of `det K`. -/
+private theorem sign_det_frameCoeff_comp (o : Manifold.Orientation I M (Fin 2))
+    (hor : 0 < riemannianVolumeForm o p ![t 0 p, t 1 p])
+    (D : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] TangentSpace I p)
+    (hD : Orientation.map (Fin 2) D.toLinearEquiv
+      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation = o.orientationAt p)
+    (K : E →L[ℝ] E) {Dh : ℂ →L[ℝ] E}
+    (hDh : ∀ w, Dh w = D (Complex.orthonormalBasisOneI.repr w)) :
+    SignType.sign (((innerSL ℝ (t 0 p)).smulRight (1 : ℂ) +
+      (innerSL ℝ (t 1 p)).smulRight Complex.I).comp (K.comp Dh)).det =
+      SignType.sign (LinearMap.det (K : E →ₗ[ℝ] E)) := by
+  classical
+  let B : ℂ ≃ₗ[ℝ] E := Complex.orthonormalBasisOneI.repr.toLinearEquiv.trans D.toLinearEquiv
+  let A := (innerSL ℝ (t 0 p)).smulRight (1 : ℂ) +
+    (innerSL ℝ (t 1 p)).smulRight Complex.I
+  let N := A.toLinearMap ∘ₗ (B : ℂ →ₗ[ℝ] E)
+  have hNpos : 0 < LinearMap.det N := det_framePairing_comp_pos o hor D hD
+  have hL : ((A.comp (K.comp Dh)) : ℂ →ₗ[ℝ] ℂ) =
       N ∘ₗ ((B.symm : E →ₗ[ℝ] ℂ) ∘ₗ (K : E →ₗ[ℝ] E) ∘ₗ (B : ℂ →ₗ[ℝ] E)) := by
     ext w
     -- Expose evaluation of N = A ∘ B through the linear-map coercions to cancel B ∘ B⁻¹.
-    change (frameCoeff t p p) (K (Dh w)) =
-      (frameCoeff t p p) (B (B.symm (K (B w))))
+    change A (K (Dh w)) = A (B (B.symm (K (B w))))
     rw [B.apply_symm_apply, hDh]
     rfl
   have hconj := LinearMap.det_conj (K : E →ₗ[ℝ] E) B.symm
@@ -324,27 +282,27 @@ theorem eventually_degree_toBasedLoop_eq_zeroSign [I.Boundaryless]
     have h' := h.hasMFDerivAt.comp 0 e.toContinuousLinearEquiv.hasFDerivAt.hasMFDerivAt
     rwa [map_zero] at h'
   -- The frame coefficients `c` of `X` along `g ∘ e` vanish at `0`, with derivative `L` there.
-  set Dh : ℂ →L[ℝ] E := (mfderiv I 𝓘(ℝ, E) (extChartAt I (g 0)) (g 0)).comp
-    (mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ g (e w)) 0)
-  set L : ℂ →L[ℝ] ℂ := (frameCoeff t (g 0) (g 0)).comp
-    ((fderiv ℝ (VectorField.mpullback 𝓘(ℝ, E) I (extChartAt I (g 0)).symm X)
-      (extChartAt I (g 0) (g 0))).comp Dh)
+  set Dh := mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ g (e w)) 0
+  set L : ℂ →L[ℝ] ℂ := ((innerSL ℝ (t 0 (g 0))).smulRight (1 : ℂ) +
+    (innerSL ℝ (t 1 (g 0))).smulRight Complex.I).comp
+    ((vectorFieldChartDerivative I X (g 0)).toContinuousLinearMap.comp Dh)
   have hc : HasFDerivAt (fun w ↦ (inner ℝ (t 0 (g (e w))) (X (g (e w))) : ℂ) +
       inner ℝ (t 1 (g (e w))) (X (g (e w))) * Complex.I) L 0 :=
-    hasFDerivAt_frameCoeff_comp hX hXp ht hge.mdifferentiableAt (by rw [map_zero])
+    hasFDerivAt_frame_pairing_comp hX hXp ht hge.mdifferentiableAt (by rw [map_zero])
   have hc₀ : (inner ℝ (t 0 (g (e 0))) (X (g (e 0))) : ℂ) +
       inner ℝ (t 1 (g (e 0))) (X (g (e 0))) * Complex.I = 0 := by
     rw [map_zero, hXp]
     simp
   -- `det L` has the sign of `zeroDet I X (g 0)`.
   have hDh (w : ℂ) : Dh w = D (e w) := by
-    simp only [Dh, mfderiv_extChartAt_self, hge.mfderiv, ← hDc]
-    -- `id ∘ D ∘ e` applied to `w`; the composition lemmas do not fire through the tangent-space
+    simp only [Dh, hge.mfderiv, ← hDc]
+    -- `D ∘ e` applied to `w`; the composition lemmas do not fire through the tangent-space
     -- instances of `TangentSpace I (g 0)`, which is the model space `E` by definition.
     rfl
   have hsign : SignType.sign L.det = SignType.sign (zeroDet I X (g 0)) := by
     rw [sign_det_frameCoeff_comp o hor D hDo _ hDh,
-      zeroDet_eq_det_vectorFieldChartDerivative, vectorFieldChartDerivative_def]
+      zeroDet_eq_det_vectorFieldChartDerivative]
+    rfl
   have hL₀ : L.det ≠ 0 := by
     rwa [← sign_ne_zero, hsign, sign_ne_zero]
   -- By the planar theorem, small direction loops of `c` have degree `sign (det L)`. The loop `d`

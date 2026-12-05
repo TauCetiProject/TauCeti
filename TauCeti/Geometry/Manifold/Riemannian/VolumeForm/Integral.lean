@@ -277,8 +277,7 @@ nonnegative, on an oriented Riemannian manifold of positive dimension. -/
 theorem integralTopForm_smul_riemannianVolumeForm_nonneg [NeZero m] {f : M → ℝ}
     (hf : ∀ x, 0 ≤ f x) :
     0 ≤ integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) :=
-  integralTopForm_smul_nonneg o
-    (fun x c hc ↦ ((riemannianVolumeForm_apply_pos_iff o x c).2 hc).le) hf
+  integralTopForm_smul_nonneg o (fun x c hc ↦ (riemannianVolumeForm_apply_pos o x c hc).le) hf
 
 /-- Constant factors come out of the integral against the Riemannian volume form:
 `∫_M c f vol = c ∫_M f vol`. -/
@@ -335,7 +334,7 @@ theorem integralTopForm_smul_riemannianVolumeForm_mono [NeZero m] {f g : M → �
     integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) ≤
       integralTopForm o (fun x ↦ g x • riemannianVolumeForm o x) :=
   integralTopForm_smul_mono_of_compactSpace o (isSmoothForm_zero_riemannianVolumeForm o)
-    (fun x c hc ↦ ((riemannianVolumeForm_apply_pos_iff o x c).2 hc).le) hf hg hfg
+    (fun x c hc ↦ (riemannianVolumeForm_apply_pos o x c hc).le) hf hg hfg
 
 /-- **The `L²` pairing against a bounded form.** On a compact oriented Riemannian manifold, if a
 continuous `k`-form `α` has pointwise norm `|α| = √⟨α, α⟩ ≤ K`, then its `L²` pairing with a

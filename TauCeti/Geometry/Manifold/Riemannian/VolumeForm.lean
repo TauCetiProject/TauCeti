@@ -219,15 +219,15 @@ theorem abs_apply_le_abs_riemannianVolumeForm
     abs_mul, abs_mul, hvolb, mul_one]
   exact mul_le_of_le_one_right (abs_nonneg _) hωb
 
-/-- The Riemannian volume form is positive on a tangent basis exactly when it is positively
-oriented. -/
-theorem riemannianVolumeForm_apply_pos_iff
+/-- The Riemannian volume form is positive on every positively oriented tangent basis. -/
+theorem riemannianVolumeForm_apply_pos
     (o : Manifold.Orientation I M (Fin m)) (x : M)
-    (b : Module.Basis (Fin m) ℝ (TangentSpace I x)) :
-    0 < riemannianVolumeForm o x b ↔ b.orientation = o.orientationAt x := by
+    (c : Module.Basis (Fin m) ℝ (TangentSpace I x))
+    (hc : c.orientation = Manifold.Orientation.orientationAt o x) :
+    0 < riemannianVolumeForm o x c := by
   let := o.fact_finrank_tangentSpace x
   rw [riemannianVolumeForm_apply]
-  exact _root_.Orientation.volumeForm_apply_pos_iff
+  exact _root_.Orientation.volumeForm_apply_pos_iff.2 hc
 
 /-- **Pointwise comass inequality** on positively oriented tangent bases: in every degree `m : ℕ`,
 if `|ω(v)| ≤ 1` on every orthonormal `m`-frame `v` of `T_x M`, then `|ω(c)| ≤ dvol_g(c)` on every
@@ -240,7 +240,7 @@ theorem abs_apply_le_riemannianVolumeForm
     (hc : c.orientation = Manifold.Orientation.orientationAt o x) :
     |ω c| ≤ riemannianVolumeForm o x c :=
   (abs_apply_le_abs_riemannianVolumeForm o x ω hω c).trans_eq
-    (abs_of_pos ((riemannianVolumeForm_apply_pos_iff o x c).2 hc))
+    (abs_of_pos (riemannianVolumeForm_apply_pos o x c hc))
 
 /-- Signed pointwise comass inequality on positively oriented tangent bases: in every degree
 `m : ℕ`, if `|ω(v)| ≤ 1` on every orthonormal `m`-frame `v` of `T_x M`, then `ω(c) ≤ dvol_g(c)` on
