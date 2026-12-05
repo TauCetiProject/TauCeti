@@ -119,7 +119,7 @@ theorem exists_eLpNorm_bilin_le_eLpNormWkp_one (hp : 2 < p) (hq : 1 ≤ q) (hqp 
     (by positivity) (fun h => by rw [eLpNorm_congr_ae h, eLpNorm_zero]) fun hf hg => ?_
   rw [eLpNormWkp_zero] at hf ⊢
   obtain ⟨Dg, hDg, hDgq, hgΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
-  have hgq := memLp_of_eLpNormWkp_ne_top hg
+  have hgq := memLp_of_eLpNormWkp_ne_top hq0 hg
   rw [eLpNormWkp_zero] at hDgq hgΩ
   have hf : AEStronglyMeasurable f (volume.restrict U) :=
     (memLp_iff.2 (lt_top_iff_ne_top.2 hf)).aestronglyMeasurable
@@ -169,8 +169,8 @@ theorem exists_eLpNormWkp_one_bilin_le [FiniteDimensional ℝ F] [CompleteSpace 
     (by positivity) (fun h => by rw [eLpNormWkp_congr_ae h, eLpNormWkp_zero_fun]) fun hf hg => ?_
   obtain ⟨Df, hDf, hDfp, hfΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hf
   obtain ⟨Dg, hDg, hDgq, hgΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
-  have hfp := memLp_of_eLpNormWkp_ne_top hf
-  have hgq := memLp_of_eLpNormWkp_ne_top hg
+  have hfp := memLp_of_eLpNormWkp_ne_top hp0 hf
+  have hgq := memLp_of_eLpNormWkp_ne_top hq0 hg
   rw [eLpNormWkp_zero] at hDfp hfΩ hDgq hgΩ
   replace hDfp : MemLp Df p (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hDfp)
   replace hDgq : MemLp Dg q (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hDgq)

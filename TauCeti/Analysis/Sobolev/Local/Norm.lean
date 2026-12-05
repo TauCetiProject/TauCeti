@@ -80,10 +80,10 @@ theorem eLpNorm_le_eLpNormWkp : eLpNorm f p (volume.restrict U) ≤ eLpNormWkp p
   | zero => exact le_rfl
   | succ k => exact le_self_add
 
-/-- A function of finite `W^{k,p}` norm is `Lᵖ` on the set. -/
-theorem memLp_of_eLpNormWkp_ne_top (hf : eLpNormWkp p U k f ≠ ∞) :
+/-- A function of finite `W^{k,p}` norm is `Lᵖ` on the set, for a nonzero exponent. -/
+theorem memLp_of_eLpNormWkp_ne_top (hp : p ≠ 0) (hf : eLpNormWkp p U k f ≠ ∞) :
     MemLp f p (volume.restrict U) :=
-  memLp_iff.2 (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf))
+  (memLp_iff_eLpNorm_of_ne_zero hp).2 (eLpNorm_le_eLpNormWkp.trans_lt (lt_top_iff_ne_top.2 hf))
 
 /-- A function of zero `W^{k,p}` norm vanishes almost everywhere on the set. -/
 theorem ae_eq_zero_of_eLpNormWkp_eq_zero (hp : p ≠ 0) (hf : eLpNormWkp p U k f = 0) :

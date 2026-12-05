@@ -235,11 +235,12 @@ theorem eLorentzNorm_self {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm 
   rw [← eLpNorm_volume_Ioi_eq_eLpNorm_multHaar (μ.decreasingRearrangement (‖f ·‖ₑ)),
     Measure.eLpNorm_decreasingRearrangement μ hf.eNorm, eLpNorm_eNorm _ hf]
 
-/-- On the diagonal `q = p`, membership in `L^{p, p}(μ)` coincides with `MemLp f p μ`. -/
+/-- On the diagonal `q = p`, membership in `L^{p, p}(μ)` coincides with `MemLp f p μ`, for a
+nonzero exponent. -/
 @[simp]
-theorem memLorentz_self {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm ε'] {f : α → ε'} :
-    MemLorentz f p p μ ↔ MemLp f p μ := by
-  rw [MemLorentz, memLp_iff, eLorentzNorm_self]
+theorem memLorentz_self {ε' : Type*} [TopologicalSpace ε'] [ContinuousENorm ε'] {f : α → ε'}
+    (hp : p ≠ 0) : MemLorentz f p p μ ↔ MemLp f p μ := by
+  rw [MemLorentz, memLp_iff_eLpNorm_of_ne_zero hp, eLorentzNorm_self]
 
 /-- Positive powers of the extended norm rescale both Lorentz exponents:
 `‖‖f ·‖ₑ ^ r‖_{p, q} = ‖f‖_{p r, q r} ^ r`. -/

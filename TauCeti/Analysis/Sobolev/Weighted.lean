@@ -54,12 +54,12 @@ an asymptotically Euclidean chart; weak derivatives and the completion are not t
 * `TauCeti.memWeightedLp_const_compl_closedBall_iff`: a nonzero constant is in `Lᵖ_δ` of an
   exterior exactly when `0 < δ`.
 * `TauCeti.memWeightedLp_of_isBigO`: a measurable function that is `O(‖x‖ ^ (-t))` on an exterior
-  is in `Lᵖ_δ` for every `p` and `δ > -t`.
+  is in `Lᵖ_δ` for every `p ≠ 0` and `δ > -t`.
 * `TauCeti.memWeightedLp_top_of_isBigO`, `TauCeti.weightedELpNorm_norm_rpow_compl_closedBall_top`:
   at the endpoint `p = ∞` the same function is in `L∞_{-t}`, and `‖x‖ ^ (-t)` has norm `1` there.
 * `TauCeti.MemWeightedSobolev`, `TauCeti.weightedSobolevENorm`, and
   `TauCeti.memWeightedSobolev_of_isBigO`: a `Cᵏ` function whose derivatives of order `j ≤ k` are
-  `O(‖x‖ ^ (-t - j))` on an exterior is in `W^{k,p}_δ` for every `p` and `δ > -t`.
+  `O(‖x‖ ^ (-t - j))` on an exterior is in `W^{k,p}_δ` for every `p ≠ 0` and `δ > -t`.
 
 ## References
 
@@ -108,9 +108,9 @@ theorem memWeightedLp_iff_memLp {v : E → F} {p : ℝ≥0∞} {δ : ℝ} {μ : 
       MemLp (fun x => ‖x‖ ^ (-δ - Module.finrank ℝ E * p⁻¹.toReal) • v x) p μ :=
   Iff.rfl
 
-theorem memWeightedLp_iff {v : E → F} {p : ℝ≥0∞} {δ : ℝ} {μ : Measure E} :
+theorem memWeightedLp_iff {v : E → F} {p : ℝ≥0∞} {δ : ℝ} {μ : Measure E} (hp0 : p ≠ 0) :
     MemWeightedLp v p δ μ ↔ weightedELpNorm v p δ μ < ∞ := by
-  rw [memWeightedLp_iff_memLp, memLp_iff, weightedELpNorm_def]
+  rw [memWeightedLp_iff_memLp, memLp_iff_eLpNorm_of_ne_zero hp0, weightedELpNorm_def]
 
 /-- At the weight `δ = -n / p` the weight is identically `1`: `Lᵖ_δ` is plain `Lᵖ`. -/
 theorem weightedELpNorm_neg_finrank_mul (v : E → F) (p : ℝ≥0∞) (μ : Measure E) :
@@ -354,8 +354,8 @@ theorem memWeightedLp_const_compl_closedBall_iff [Nontrivial E] {p : ℝ≥0∞}
     rw [norm_one, mul_one]
 
 /-- **Decay implies weighted integrability.** A measurable function that is `O(‖x‖ ^ (-t))` on the
-exterior `{x | R < ‖x‖}`, `R > 0`, lies in `Lᵖ_δ` there for every `p` and every `δ > -t`. -/
-theorem memWeightedLp_of_isBigO {v : E → F} {p : ℝ≥0∞} {t δ R : ℝ} (hR : 0 < R)
+exterior `{x | R < ‖x‖}`, `R > 0`, lies in `Lᵖ_δ` there for every `p ≠ 0` and every `δ > -t`. -/
+theorem memWeightedLp_of_isBigO {v : E → F} {p : ℝ≥0∞} (hp0 : p ≠ 0) {t δ R : ℝ} (hR : 0 < R)
     (hδ : -t < δ) (hv : AEStronglyMeasurable v (μ.restrict (closedBall 0 R)ᶜ))
     (hO : v =O[𝓟 (closedBall 0 R)ᶜ] fun x => ‖x‖ ^ (-t)) :
     MemWeightedLp v p δ (μ.restrict (closedBall 0 R)ᶜ) := by
@@ -363,10 +363,7 @@ theorem memWeightedLp_of_isBigO {v : E → F} {p : ℝ≥0∞} {t δ R : ℝ} (h
   · exact (memWeightedLp_top_of_isBigO hR.le hv hO).mono_weight hR hδ.le
   obtain ⟨c, hc⟩ := isBigO_principal.1 hO
   have hmodel : MemWeightedLp (fun x : E => ‖x‖ ^ (-t)) p δ (μ.restrict (closedBall 0 R)ᶜ) := by
-    rcases eq_or_ne p 0 with rfl | hp0
-    · exact memWeightedLp_iff_memLp.2 (memLp_zero_iff.2
-        (by fun_prop : Measurable fun x : E => _).aestronglyMeasurable)
-    rw [memWeightedLp_iff, weightedELpNorm_norm_rpow_compl_closedBall hp0 hp hR hδ]
+    rw [memWeightedLp_iff hp0, weightedELpNorm_norm_rpow_compl_closedBall hp0 hp hR hδ]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top
   refine hmodel.of_le_mul (c := c) hv ?_
   filter_upwards [ae_restrict_mem isClosed_closedBall.measurableSet.compl] with x hx
@@ -407,11 +404,11 @@ theorem memWeightedSobolev_iff {v : E → F} {k : ℕ} {p : ℝ≥0∞} {δ : �
 /-- A function lies in `W^{k,p}_δ` exactly when it is `Cᵏ` on `U` and its weighted Sobolev norm
 is finite. -/
 theorem memWeightedSobolev_iff_weightedSobolevENorm_lt_top {v : E → F} {k : ℕ} {p : ℝ≥0∞}
-    {δ : ℝ} {U : Set E} {μ : Measure E} :
+    {δ : ℝ} {U : Set E} {μ : Measure E} (hp0 : p ≠ 0) :
     MemWeightedSobolev v k p δ U μ ↔
       ContDiffOn ℝ k v U ∧ weightedSobolevENorm v k p δ U μ < ∞ := by
   simp only [memWeightedSobolev_iff, weightedSobolevENorm_def, ENNReal.sum_lt_top,
-    Finset.mem_range, Nat.lt_succ_iff, memWeightedLp_iff]
+    Finset.mem_range, Nat.lt_succ_iff, memWeightedLp_iff hp0]
 
 namespace MemWeightedSobolev
 
@@ -453,11 +450,11 @@ end MemWeightedSobolev
 
 /-- **Decay implies weighted Sobolev regularity.** On the exterior `{x | R < ‖x‖}`, `R > 0`, a
 `Cᵏ` function whose derivatives of order `j ≤ k` are `O(‖x‖ ^ (-t - j))` lies in `W^{k,p}_δ` for
-every `p` and every `δ > -t`. This is the passage from the decay of the coefficients of a
+every `p ≠ 0` and every `δ > -t`. This is the passage from the decay of the coefficients of a
 metric in an asymptotically Euclidean chart to weighted Sobolev membership at a weight `-q` with
 `q < t`. -/
 theorem memWeightedSobolev_of_isBigO [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
-    [μ.IsAddHaarMeasure] {v : E → F} {k : ℕ} {p : ℝ≥0∞} {t δ R : ℝ} (hR : 0 < R)
+    [μ.IsAddHaarMeasure] {v : E → F} {k : ℕ} {p : ℝ≥0∞} (hp0 : p ≠ 0) {t δ R : ℝ} (hR : 0 < R)
     (hδ : -t < δ) (hv : ContDiffOn ℝ k v (closedBall 0 R)ᶜ)
     (hO : ∀ j ≤ k, iteratedFDeriv ℝ j v =O[𝓟 (closedBall 0 R)ᶜ] fun x => ‖x‖ ^ (-t - j)) :
     MemWeightedSobolev v k p δ (closedBall 0 R)ᶜ μ := by
@@ -471,7 +468,7 @@ theorem memWeightedSobolev_of_isBigO [FiniteDimensional ℝ E] [BorelSpace E] {�
       (isBigO_refl _ _)
     filter_upwards [mem_principal_self _] with x hx
     rw [iteratedFDerivWithin_of_isOpen j hU hx]
-  exact memWeightedLp_of_isBigO hR (by linarith)
+  exact memWeightedLp_of_isBigO hp0 hR (by linarith)
     (hcont.aestronglyMeasurable hU.measurableSet) hO'
 
 end TauCeti
