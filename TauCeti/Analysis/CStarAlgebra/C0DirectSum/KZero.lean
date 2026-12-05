@@ -63,8 +63,7 @@ theorem map_c0SumTrunc_apply (s : Finset ι) (x : UnitizationKZero ℂ (lp.c0Sum
   | insert j s hj ih =>
     rw [map_apply_eq_add_of_orthogonal (φ := (lp.c0SumSingle A j).comp (lp.c0SumEval A j))
       (ψ := lp.c0SumTrunc A s) (lp.c0SumTrunc_insert_apply hj)
-      (fun a b ↦ lp.c0SumSingle_mul_c0SumTrunc hj _ b), ih, Finset.sum_insert hj, map_comp,
-      AddMonoidHom.comp_apply]
+      (fun a b ↦ lp.c0SumSingle_mul_c0SumTrunc hj _ b), ih, Finset.sum_insert hj, map_map]
 
 /-- **Every class of `K₀` of a `c₀` direct sum comes from finitely many factors**: it is the sum
 over a finite set `s` of the images of its coordinates. -/
@@ -89,14 +88,12 @@ theorem eq_zero_of_forall_map_c0SumEval_eq_zero {x : UnitizationKZero ℂ (lp.c0
 `(eval_i)_* ∘ (single_i)_* = id`. -/
 @[simp] theorem map_c0SumEval_map_c0SumSingle (i : ι) (y : UnitizationKZero ℂ (A i)) :
     map (lp.c0SumEval A i) (map (lp.c0SumSingle A i) y) = y := by
-  rw [← AddMonoidHom.comp_apply, ← map_comp, lp.c0SumEval_comp_c0SumSingle, map_id,
-    AddMonoidHom.id_apply]
+  simp [map_map, lp.c0SumEval_comp_c0SumSingle]
 
 /-- On `K₀`, for `i ≠ j`, a class coming from the factor `A i` has zero coordinate in `A j`. -/
 @[simp] theorem map_c0SumEval_map_c0SumSingle_of_ne {i j : ι} (h : i ≠ j)
     (y : UnitizationKZero ℂ (A i)) : map (lp.c0SumEval A j) (map (lp.c0SumSingle A i) y) = 0 := by
-  rw [← AddMonoidHom.comp_apply, ← map_comp, lp.c0SumEval_comp_c0SumSingle_of_ne h,
-    map_zero, AddMonoidHom.zero_apply]
+  simp [map_map, lp.c0SumEval_comp_c0SumSingle_of_ne h]
 
 end UnitizationKZero
 
