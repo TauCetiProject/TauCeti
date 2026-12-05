@@ -22,11 +22,11 @@ import TauCeti.LinearAlgebra.End.Aeval
 
 Integrality lemmas complementing Mathlib's `IsIntegral` API: clearing denominators of integral
 elements by powers of a fixed element, module-finiteness from finitely many integral generators,
-and a variant of Mathlib's `isIntegral_trans` without a scalar tower. Mathlib's lemma transfers
-integrality down a tower `R → A → B`; the variant here only requires every element of the middle
-ring `P` to become integral over `R` once mapped into the ring `L` where the element lives, which
-is what happens when `R` and `P` both sit inside `L` without either being an algebra over the
-other.
+integrality over `ℤ` of elements of finite order, and a variant of Mathlib's `isIntegral_trans`
+without a scalar tower. Mathlib's lemma transfers integrality down a tower `R → A → B`; the variant
+here only requires every element of the middle ring `P` to become integral over `R` once mapped
+into the ring `L` where the element lives, which is what happens when `R` and `P` both sit inside
+`L` without either being an algebra over the other.
 
 ## Main results
 
@@ -43,6 +43,9 @@ other.
   `A` is generated as an `R`-algebra by a finite set of elements integral over `B` via `f`.
 * `IsIntegral.natCast_pow_mul_pow`: if `b x` is integral over `R` for a natural number
   `b`, then so is `b ^ n x ^ j` for `j ≤ n`.
+* `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
+* `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
+  of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
 * `Set.Finite.fg_adjoin_of_pairwise_commute`: finitely many pairwise commuting integral
   elements of a possibly noncommutative algebra generate a subalgebra that is a finitely generated
   module.
@@ -236,6 +239,20 @@ theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B]
   rw [← Algebra.top_toSubmodule, ← htop]
   exact fg_adjoin_of_finite hs hint
 
+/-- An algebra homomorphism is integral-valued if its values on a set of algebra generators
+are integral over the base ring. -/
+theorem AlgHom.isIntegral_of_adjoin_eq_top {R A B : Type*} [CommRing R] [Semiring A] [CommRing B]
+    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) {s : Set A} (hgen : Algebra.adjoin R s = ⊤)
+    (hs : ∀ x ∈ s, IsIntegral R (φ x)) (a : A) : IsIntegral R (φ a) := by
+  have hle : Algebra.adjoin R s ≤ (integralClosure R B).comap φ := by
+    apply Algebra.adjoin_le
+    intro x hx
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, mem_integralClosure_iff]
+    exact hs x hx
+  rw [hgen] at hle
+  have ha := hle (Algebra.mem_top : a ∈ (⊤ : Subalgebra R A))
+  rwa [Subalgebra.mem_comap, mem_integralClosure_iff] at ha
+
 /-- If `b x` is integral over `R` for a natural number `b`, then so is `b ^ n x ^ j` for
 `j ≤ n`. -/
 theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
@@ -246,6 +263,21 @@ theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Alge
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hj
   rw [pow_add, mul_assoc, ← (Nat.cast_commute b x).mul_pow, ← Nat.cast_pow, ← nsmul_eq_mul]
   exact (hbx.pow j).smul _
+
+/-- Every finite-order element of a ring is integral over `ℤ`: it is a root of the monic
+polynomial `X ^ orderOf x - 1`. -/
+theorem IsOfFinOrder.isIntegral {A : Type*} [Ring A] {x : A} (hx : IsOfFinOrder x) :
+    IsIntegral ℤ x :=
+  .of_pow hx.orderOf_pos (by simpa [pow_orderOf_eq_one] using isIntegral_one)
+
+/-- The values of a homomorphism from a finite monoid to the units of a ring are integral
+over `ℤ`. -/
+theorem MonoidHom.isIntegral_coe_apply {A G : Type*} [Ring A] [Monoid G] [Finite G]
+    (χ : G →* Aˣ) (g : G) : IsIntegral ℤ ((χ g : Aˣ) : A) :=
+  -- The powers of `χ g` lie in the finite range of `χ`, so `χ g` has finite order.
+  ((Units.coeHom A).isOfFinOrder <| finite_powers.1 <| (Set.finite_range χ).subset <| by
+    rintro _ ⟨k, rfl⟩
+    exact ⟨g ^ k, map_pow χ g k⟩).isIntegral
 
 open scoped IsMulCommutative in
 /-- **Finitely many commuting integral elements generate a finite subalgebra.** If `s` is a finite

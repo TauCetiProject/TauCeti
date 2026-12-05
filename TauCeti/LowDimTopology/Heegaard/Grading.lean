@@ -140,6 +140,8 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_infinityDifferential` and
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusDifferential`: the differentials
   have degree `-1`.
+* `TauCeti.HeegaardRegionSystem.exists_eq_add_two_mul_of_notMem_minusLattice`: the degree of a
+  homogeneous chain of `CF^∞` outside `CF⁻` is `gr(x) + 2 (k + 1)` for one of its generators `x`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
   `TauCeti.HeegaardRegionSystem.X_smul_mem_infinityGradedPiece` and
   `TauCeti.HeegaardRegionSystem.X_smul_mem_plusGrading_piece`: `U` has degree `-2`, and
@@ -594,6 +596,14 @@ theorem mem_infinityGradedPiece_iff {q : ℚ} {c : H.Generator →₀ (ZMod 2)[T
     c ∈ H.infinityGradedPiece gr q ↔ ∀ x (k : ℤ), (c x).coeff k ≠ 0 → gr x - 2 * k = q := by
   simpa using mem_coarsenGrading_infinityGradedPiece_iff (f := id) (k := q) (c := c)
 
+/-- Shifting a grading of the generators by `c` shifts the pieces of `CF^∞` by `c`: a chain has
+degree `q` for `gr + c` exactly when it has degree `q - c` for `gr`. -/
+theorem infinityGradedPiece_add_const (c q : ℚ) :
+    H.infinityGradedPiece (fun x => gr x + c) q = H.infinityGradedPiece gr (q - c) := by
+  ext y
+  simp only [mem_infinityGradedPiece_iff]
+  exact forall₃_congr fun x k _ => ⟨fun h => by linarith, fun h => by linarith⟩
+
 variable (H gr) in
 /-- The grading of `CF⁻` by a grading `gr` of the generators, in which `U ^ k x` has degree
 `gr(x) - 2 k`. -/
@@ -720,7 +730,7 @@ theorem mapRange_constantCoeff_mem_hatGrading_piece {q : ℚ} {c : H.Generator �
 /-- The chains of `CF^∞` with polynomial coefficients are spanned by the chains `U ^ k x` with
 `k ≥ 0`. -/
 private theorem mem_minusLattice_iff_mem_span {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]} :
-    c ∈ H.minusLattice ↔ c ∈ Submodule.span (ZMod 2)
+    c ∈ H.minusLattice (ZMod 2) ↔ c ∈ Submodule.span (ZMod 2)
       (Finsupp.basis (fun _ : H.Generator => AddMonoidAlgebra.basis ℤ (ZMod 2)) ''
         {i | 0 ≤ i.2}) := by
   rw [mem_minusLattice_iff, Module.Basis.mem_span_image]
@@ -738,31 +748,45 @@ variable (H gr) in
 /-- `CF⁻` is a homogeneous submodule of `CF^∞`: it contains the homogeneous components of each of
 its chains. -/
 theorem isHomogeneous_minusLattice :
-    DirectSum.SetLike.IsHomogeneous (H.infinityGrading gr).piece H.minusLattice := by
+    DirectSum.SetLike.IsHomogeneous (H.infinityGrading gr).piece (H.minusLattice (ZMod 2)) := by
   intro q c hc
   rw [mem_minusLattice_iff_mem_span] at hc ⊢
   refine InternalGrading.isHomogeneous_span (H.infinityGrading gr) _ ?_ q hc
   rintro _ ⟨i, -, rfl⟩
   exact ⟨gr i.1 - 2 * i.2, Submodule.subset_span ⟨i, rfl, rfl⟩⟩
 
+/-- **A chain of `CF^∞` outside `CF⁻` has a term of negative `U`-exponent.** If the chain has
+degree `q`, that term `U ^ j x`, `j < 0`, has degree `gr(x) - 2 j = q`, so `q = gr(x) + 2 (k + 1)`
+for a generator `x` on which the chain does not vanish and some `k : ℕ`. -/
+theorem exists_eq_add_two_mul_of_notMem_minusLattice {q : ℚ}
+    {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hc : c ∈ H.infinityGradedPiece gr q)
+    (hc0 : c ∉ H.minusLattice (ZMod 2)) : ∃ x, c x ≠ 0 ∧ ∃ k : ℕ, q = gr x + 2 * (k + 1) := by
+  simp only [mem_minusLattice_iff, Set.mem_range, exists_toLaurent_eq_iff, not_forall,
+    exists_prop] at hc0
+  obtain ⟨x, j, hj, hj0⟩ := hc0
+  obtain ⟨k, rfl⟩ : ∃ k : ℕ, j = -((k : ℤ) + 1) := ⟨(-j - 1).toNat, by omega⟩
+  have hq := mem_infinityGradedPiece_iff.mp hc x _ hj0
+  push_cast at hq
+  exact ⟨x, fun hx => hj0 (by simp [hx]), k, by linarith⟩
+
 variable (H gr) in
 /-- The grading of `CF⁺ = CF^∞ / CF⁻` by a grading `gr` of the generators: its degree-`q` piece is
 the image of that of `CF^∞`, and the class of `U ^ k x`, `k < 0`, has degree `gr(x) - 2 k`. -/
 noncomputable def plusGrading :
-    InternalGrading (ZMod 2) ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ℚ :=
-  (H.infinityGrading gr).quotient H.minusLattice (isHomogeneous_minusLattice H gr)
+    InternalGrading (ZMod 2) ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ℚ :=
+  (H.infinityGrading gr).quotient (H.minusLattice (ZMod 2)) (isHomogeneous_minusLattice H gr)
 
 /-- The degree-`q` piece of `CF⁺` is the image of the degree-`q` piece of `CF^∞`. -/
 @[simp]
 theorem plusGrading_piece (q : ℚ) :
     (H.plusGrading gr).piece q =
-      (H.infinityGradedPiece gr q).map (H.minusLattice.mkQ.restrictScalars (ZMod 2)) :=
+      (H.infinityGradedPiece gr q).map ((H.minusLattice (ZMod 2)).mkQ.restrictScalars (ZMod 2)) :=
   InternalGrading.quotient_piece _ _ _ q
 
 /-- A class of `CF⁺` has degree `q` exactly when it is the class of a chain of `CF^∞` of
 degree `q`. -/
 theorem mem_plusGrading_piece_iff {q : ℚ}
-    {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice} :
+    {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)} :
     y ∈ (H.plusGrading gr).piece q ↔
       ∃ c ∈ H.infinityGradedPiece gr q, Submodule.Quotient.mk c = y :=
   InternalGrading.mem_quotient_piece_iff _ _ _
@@ -770,13 +794,14 @@ theorem mem_plusGrading_piece_iff {q : ℚ}
 /-- The class of a chain of `CF^∞` of degree `q` has degree `q` in `CF⁺`. -/
 theorem mk_mem_plusGrading_piece {q : ℚ} {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]}
     (hc : c ∈ H.infinityGradedPiece gr q) :
-    (Submodule.Quotient.mk c : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ∈
+    (Submodule.Quotient.mk c : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ∈
       (H.plusGrading gr).piece q :=
   InternalGrading.mk_mem_quotient_piece _ _ _ hc
 
 /-- **`U` lowers the degree of `CF⁺` by two.** -/
 theorem X_smul_mem_plusGrading_piece {q : ℚ}
-    {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice} (hy : y ∈ (H.plusGrading gr).piece q) :
+    {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)}
+    (hy : y ∈ (H.plusGrading gr).piece q) :
     (X : (ZMod 2)[X]) • y ∈ (H.plusGrading gr).piece (q - 2) := by
   obtain ⟨c, hc, rfl⟩ := mem_plusGrading_piece_iff.mp hy
   rw [← Submodule.Quotient.mk_smul]
@@ -845,16 +870,16 @@ quotient map has degree `0` (`TauCeti.InternalGrading.isHomogeneous_mkQ`) also a
 theorem mk_mem_coarsenGrading_plusGrading_piece {κ : Type*} [AddMonoid κ] {f : ℚ → κ} {k : κ}
     {c : H.Generator →₀ (ZMod 2)[T;T⁻¹]}
     (hc : c ∈ coarsenGrading (H.infinityGradedPiece gr) f k) :
-    (Submodule.Quotient.mk c : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ∈
+    (Submodule.Quotient.mk c : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ∈
       coarsenGrading (H.plusGrading gr).piece f k := by
   simpa only [add_zero, Submodule.mkQ_apply, plusGrading] using
-    (((H.infinityGrading gr).isHomogeneous_mkQ H.minusLattice
+    (((H.infinityGrading gr).isHomogeneous_mkQ (H.minusLattice (ZMod 2))
       (isHomogeneous_minusLattice H gr)).coarsenGrading_zero f).map_mem hc
 
 /-- A class of `CF⁺` has coarsened degree `k` exactly when it is the class of a chain of `CF^∞` of
 coarsened degree `k`. -/
 theorem mem_coarsenGrading_plusGrading_piece_iff {κ : Type*} [AddMonoid κ] {f : ℚ → κ} {k : κ}
-    {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice} :
+    {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)} :
     y ∈ coarsenGrading (H.plusGrading gr).piece f k ↔
       ∃ c ∈ coarsenGrading (H.infinityGradedPiece gr) f k, Submodule.Quotient.mk c = y := by
   refine ⟨fun hy => ?_, fun ⟨c, hc, hcy⟩ => hcy ▸ mk_mem_coarsenGrading_plusGrading_piece hc⟩
@@ -866,7 +891,7 @@ theorem mem_coarsenGrading_plusGrading_piece_iff {κ : Type*} [AddMonoid κ] {f 
 
 /-- **`U` lowers the degree of `CF⁺` by two after coarsening** along an additive map `f`. -/
 theorem X_smul_mem_coarsenGrading_plusGrading_piece {κ : Type*} [AddMonoid κ] (f : ℚ →+ κ)
-    {k : κ} {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice}
+    {k : κ} {y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)}
     (hy : y ∈ coarsenGrading (H.plusGrading gr).piece f k) :
     (X : (ZMod 2)[X]) • y ∈ coarsenGrading (H.plusGrading gr).piece f (k + f (-2)) :=
   smul_mem_coarsenGrading (fun _ _ hy => by

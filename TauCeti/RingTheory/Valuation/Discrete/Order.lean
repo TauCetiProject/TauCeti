@@ -35,6 +35,9 @@ included where necessary.
 Along a field extension, a ramification formula `ord_w = e · ord_v` with `e > 0` makes `w` an
 extension of `v` in the sense of `Valuation.HasExtension`
 (`Valuation.HasExtension.of_ord_algebraMap_eq_mul`).
+The file also defines the valuation-power character `Valuation.powChar v u : Fˣ →* A`,
+`x ↦ u ^ WithZero.log (v x) = u ^ (-ord_v x)` (with simp lemma `Valuation.powChar_apply`),
+used to build modulus characters of the diagonal torus.
 -/
 
 public section
@@ -160,6 +163,23 @@ theorem ord_mul (v : _root_.Valuation F ℤᵐ⁰) {f g : F} (hf : v f ≠ 0) (h
 theorem ord_units_mul (v : _root_.Valuation F ℤᵐ⁰) (f g : Fˣ) :
     ord v ((f : F) * (g : F)) = ord v (f : F) + ord v (g : F) :=
   ord_mul v (f.isUnit.map v.toMonoidHom).ne_zero (g.isUnit.map v.toMonoidHom).ne_zero
+
+/-- The valuation-power character `Fˣ →* A` sending a unit `x` to `u ^ WithZero.log (v x)`
+(equivalently `u ^ (-v.ord x)`).
+
+Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
+PBC): `New.normAbsChar` (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`). -/
+def powChar {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) : Fˣ →* A where
+  toFun x := u ^ WithZero.log (v (x : F))
+  map_one' := by simp
+  map_mul' x y := by
+    rw [Units.val_mul, map_mul,
+      WithZero.log_mul (x.isUnit.map v).ne_zero (y.isUnit.map v).ne_zero, zpow_add]
+
+@[simp]
+theorem powChar_apply {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) (x : Fˣ) :
+    v.powChar u x = u ^ WithZero.log (v (x : F)) := by
+  rfl
 
 /-- The ultrametric inequality in additive form. The sum must lie outside the valuation
 support, where the order has its junk value. -/

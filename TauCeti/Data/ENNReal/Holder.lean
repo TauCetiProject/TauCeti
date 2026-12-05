@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.Basic.Real.ConjExponents
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Hölder exponent triples in `ℝ≥0∞`
@@ -20,13 +21,24 @@ supercritical exponents of planar Sobolev and Cauchy-transform estimates, while 
 conjugate to `p ≥ 2` is at most `2` and the exponent conjugate to `p < 2` is greater than `2`. An
 exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
 The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a
-Leibniz expansion of order `k` form a Hölder triple with `p`.
+Leibniz expansion of order `k` form a Hölder triple with `p`. For `p > 2`, the exponents `p` and
+`2p / (p - 2)` form a Hölder triple with `2`.
 
 ## Main declarations
 
 * `ENNReal.HolderTriple.of_le`: for `q ≤ p`, the triple `(p, (q⁻¹ - p⁻¹)⁻¹, q)`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
+* `ENNReal.HolderTriple.instFourFourTwo`: the triple `(4, 4, 2)`, as an instance.
+* `ENNReal.HolderTriple.instTwelveTwelveSix`: the triple `(12, 12, 6)`, with exponents coerced
+  from `ℝ≥0`, as an instance.
+* `ENNReal.HolderTriple.instFourTwoInvFourAddInvTwo`: the triple `(4, 2, s)` for
+  `1/s = 1/4 + 1/2`, as an instance.
+* `ENNReal.HolderTriple.instTwoAddFourDivNatCast`: the triple `(2 + 4 / d, 2 + 4 / d, 1 + 2 / d)`,
+  as an instance.
+* `ENNReal.HolderTriple.two_mul_div_sub_two`: for `p > 2`, the triple `(p, 2p / (p - 2), 2)`;
+  `NNReal.coe_two_mul_div_sub_two` and `NNReal.inv_coe_two_mul_div_sub_two` give the real value
+  of `2p / (p - 2)` and of its reciprocal `1 / 2 - 1 / p`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -44,6 +56,8 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
   for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
   increases.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
+* `ENNReal.holderConjugate_inv_four_add_inv_two`, `ENNReal.fact_one_le_inv_four_add_inv_two`: the
+  exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4` and at least `1`, as instances.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
@@ -84,6 +98,23 @@ theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} {j : ℕ} (hj : j ≠ 0) {i
 
 end ENNReal
 
+namespace NNReal
+
+/-- For `p > 2`, the exponent `2p / (p - 2)` computed in `ℝ≥0` agrees with its real value. -/
+theorem coe_two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
+    ((2 * p / (p - 2) : ℝ≥0) : ℝ) = 2 * p / (p - 2) := by
+  rw [NNReal.coe_div, NNReal.coe_mul, NNReal.coe_sub hp.le]
+  norm_num
+
+/-- For `p > 2`, the reciprocal of the exponent `2p / (p - 2)` is `1 / 2 - 1 / p`. -/
+theorem inv_coe_two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
+    ((2 * p / (p - 2) : ℝ≥0) : ℝ)⁻¹ = 2⁻¹ - (p : ℝ)⁻¹ := by
+  have hp' : (2 : ℝ) < p := by exact_mod_cast hp
+  rw [coe_two_mul_div_sub_two hp]
+  field_simp [(by linarith : (p : ℝ) - 2 ≠ 0)]
+
+end NNReal
+
 namespace ENNReal.HolderTriple
 
 /-- For `q ≤ p`, the exponent `r = (q⁻¹ - p⁻¹)⁻¹` satisfies `1/p + 1/r = 1/q`. -/
@@ -101,6 +132,31 @@ theorem exists_le_of_inv_add_inv_le {p q r : ℝ≥0∞} (hpqr : p⁻¹ + q⁻¹
   rw [inv_inv]
   exact ENNReal.le_sub_of_add_le_left (ENNReal.inv_ne_top.2 hp) hpqr
 
+/-- The product of two `L⁴` functions lies in `L²`: `1/4 + 1/4 = 1/2`. -/
+instance instFourFourTwo : HolderTriple 4 4 2 :=
+  ⟨by rw [inv_four_add_inv_four]⟩
+
+/-- The product of two `L^{12}` functions lies in `L^6`: `1/12 + 1/12 = 1/6`. The exponents are
+coerced from `ℝ≥0`, the form of the `MemLp` exponents of the `3 → 12 → 6` Sobolev bootstrap in
+dimension four. -/
+instance instTwelveTwelveSix :
+    HolderTriple ((12 : ℝ≥0) : ℝ≥0∞) ((12 : ℝ≥0) : ℝ≥0∞) ((6 : ℝ≥0) : ℝ≥0∞) :=
+  ⟨by exact_mod_cast (by norm_num : ((12 : ℝ≥0)⁻¹ + 12⁻¹ : ℝ≥0) = 6⁻¹)⟩
+
+/-- The product of an `L⁴` function and an `L²` function lies in `L^s` for `1/s = 1/4 + 1/2`. -/
+instance instFourTwoInvFourAddInvTwo : HolderTriple 4 2 (4⁻¹ + 2⁻¹)⁻¹ := .of 4 2
+
+/-- The product of two `L^{2 + 4 / d}` functions lies in `L^{1 + 2 / d}`, since
+`2 + 4 / d = 2 (1 + 2 / d)`. -/
+instance instTwoAddFourDivNatCast (n : ℕ) :
+    HolderTriple (2 + 4 / (n : ℝ≥0∞)) (2 + 4 / (n : ℝ≥0∞)) (1 + 2 / (n : ℝ≥0∞)) := by
+  have h : 2 + 4 / (n : ℝ≥0∞) = 2 * (1 + 2 / n) := by
+    rw [mul_add, mul_one, ← mul_div_assoc]
+    norm_num
+  refine ⟨?_⟩
+  rw [h, ENNReal.mul_inv (.inl two_ne_zero) (.inl ofNat_ne_top), ← add_mul,
+    ENNReal.inv_two_add_inv_two, one_mul]
+
 /-- If `1/p + 1/p = 1/r` and `r` is finite, then `p` is finite. For a triple `(p, q, r)` with
 `q ≠ p` this fails: `(∞, r, r)` is a Hölder triple. -/
 theorem ne_top_of_self {p r : ℝ≥0∞} [HolderTriple p p r] (hr : r ≠ ∞) : p ≠ ∞ := by
@@ -115,6 +171,17 @@ theorem natCast_mul_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) {i : ℕ} 
   rw [inv_inv, inv_inv, ENNReal.div_add_div_same, ← add_mul, ← Nat.cast_add,
     Nat.add_sub_cancel' hi, mul_comm, ENNReal.mul_div_cancel_right (by exact_mod_cast hk)
     (by simp)]
+
+/-- For `p > 2`, the exponents `p` and `2p / (p - 2)` form a Hölder triple with `2`: their
+reciprocals add up to `1 / 2`. -/
+theorem two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
+    HolderTriple p (2 * p / (p - 2) : ℝ≥0) 2 := by
+  have hp' : (2 : ℝ) < p := by exact_mod_cast hp
+  rw [← ENNReal.coe_ofNat, holderTriple_coe_iff two_ne_zero, ← NNReal.holderTriple_coe_iff,
+    NNReal.coe_two_mul_div_sub_two hp, NNReal.coe_ofNat, Real.holderTriple_iff]
+  refine ⟨?_, by linarith, div_pos (by linarith) (by linarith)⟩
+  field_simp
+  ring
 
 end ENNReal.HolderTriple
 
@@ -180,6 +247,16 @@ theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
   rw [← ENNReal.inv_two_add_inv_two]
   exact ENNReal.add_lt_add (ENNReal.inv_lt_inv.2 hp) (ENNReal.inv_lt_inv.2 hp)
+
+/-- The exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4`. It is the exponent of a product of
+an `L⁴` function and an `L²` function. -/
+instance holderConjugate_inv_four_add_inv_two : HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
+  ⟨by rw [inv_inv, inv_one, add_right_comm, inv_four_add_inv_four, inv_two_add_inv_two]⟩
+
+/-- The exponent `s` with `1/s = 1/4 + 1/2` is at least `1`, recorded as a `Fact` for use with `Lp`
+spaces. -/
+instance fact_one_le_inv_four_add_inv_two : Fact (1 ≤ (4⁻¹ + 2⁻¹ : ℝ≥0∞)⁻¹) :=
+  ⟨HolderConjugate.one_le _ 4⟩
 
 end ENNReal
 
