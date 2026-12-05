@@ -52,6 +52,11 @@ carries the normalized Haar measure of the first to that of the second.
   `TauCeti.EuclideanSpace.finBasis_addHaar_eq_smul_volume` — the Haar measure of
   `Module.finBasis ℝ (EuclideanSpace ℝ (Fin m))` is the positive constant multiple
   `finBasisAddHaarFactor m` of Lebesgue `volume`.
+* `TauCeti.EuclideanSpace.coordEquiv`, `TauCeti.EuclideanSpace.coordEquiv_finBasis`,
+  `TauCeti.EuclideanSpace.coordEquiv_symm_single`,
+  `TauCeti.EuclideanSpace.measurePreserving_coordEquiv_symm` — the continuous linear equivalence
+  sending `Module.finBasis ℝ E` to `EuclideanSpace.basisFun`, together with its basis formulas and
+  measure preservation from Lebesgue `volume` to `(Module.finBasis ℝ E).addHaar`.
 
 ## Attribution
 
@@ -293,6 +298,42 @@ theorem finBasis_addHaar_eq_smul_volume (m : ℕ) :
   rw [← Module.Basis.addHaar_reindex _ finσ, Module.Basis.addHaar_eq_smul_of_basis stdB,
     finBasisAddHaarFactor_def]
   simp only [stdB, finσ, OrthonormalBasis.addHaar_eq_volume, abs_inv]
+
+/-- The continuous linear equivalence from a finite-dimensional real normed space `E` to
+`EuclideanSpace ℝ (Fin (Module.finrank ℝ E))` sending the canonical basis `Module.finBasis ℝ E`
+to the standard orthonormal basis `EuclideanSpace.basisFun`. -/
+noncomputable def coordEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] :
+    E ≃L[ℝ] _root_.EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
+  ((Module.finBasis ℝ E).equiv
+    (_root_.EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ).toBasis
+    (Equiv.refl _)).toContinuousLinearEquiv
+
+/-- `coordEquiv E` sends the `k`-th vector of `Module.finBasis ℝ E` to the `k`-th standard basis
+vector of `EuclideanSpace ℝ (Fin (Module.finrank ℝ E))`. -/
+@[simp]
+theorem coordEquiv_finBasis (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (k : Fin (Module.finrank ℝ E)) :
+    coordEquiv E (Module.finBasis ℝ E k) = _root_.EuclideanSpace.single k 1 := by
+  simp [coordEquiv, _root_.EuclideanSpace.basisFun_apply]
+
+/-- `(coordEquiv E).symm` sends the `k`-th standard basis vector of
+`EuclideanSpace ℝ (Fin (Module.finrank ℝ E))` to the `k`-th vector of `Module.finBasis ℝ E`. -/
+@[simp]
+theorem coordEquiv_symm_single (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (k : Fin (Module.finrank ℝ E)) :
+    (coordEquiv E).symm (_root_.EuclideanSpace.single k 1) = Module.finBasis ℝ E k := by
+  apply (coordEquiv E).injective
+  rw [(coordEquiv E).apply_symm_apply, coordEquiv_finBasis]
+
+/-- `(coordEquiv E).symm` carries Lebesgue measure `volume` on
+`EuclideanSpace ℝ (Fin (Module.finrank ℝ E))` to the normalized Haar measure of
+`Module.finBasis ℝ E`. -/
+theorem measurePreserving_coordEquiv_symm (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    MeasurePreserving (coordEquiv E).symm volume (Module.finBasis ℝ E).addHaar := by
+  rw [← (_root_.EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ).addHaar_eq_volume]
+  exact Module.Basis.measurePreserving_equiv _ (Module.finBasis ℝ E) (Equiv.refl _)
 
 end TauCeti.EuclideanSpace
 

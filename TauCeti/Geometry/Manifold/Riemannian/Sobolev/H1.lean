@@ -95,6 +95,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
+namespace SobolevH1
+
+section MetricConversion
+
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+local instance instIsContinuousRiemannianBundleOfContMDiffOne
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+local instance instIsContinuousRiemannianBundleOfContMDiffInfty
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+end MetricConversion
+
+end SobolevH1
+
 variable (I M) in
 /-- The smooth functions on `M`, as the space on which the `H¹` inner product is defined before
 completion. -/

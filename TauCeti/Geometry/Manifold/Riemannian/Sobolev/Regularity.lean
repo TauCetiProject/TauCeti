@@ -84,7 +84,7 @@ dimension at most three lives in
 
 ## Attribution
 
-Adapted from the chart bridge, De Giorgi continuity and semilinear bootstrap of
+Adapted from the De Giorgi continuity argument of
 [TauCetiProject/TauCeti#40536](https://github.com/TauCetiProject/TauCeti/pull/40536).
 -/
 
@@ -92,6 +92,7 @@ public section
 
 open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TauCeti.MeasureTheory
   TopologicalSpace
+open TauCeti.EuclideanSpace (coordEquiv)
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
   Topology
 
@@ -114,34 +115,39 @@ omit [I.Boundaryless] [T2Space M] in
 /-- **De Giorgi continuity in a chart.** For `r ≥ 2` with `r > dim M / 2` and `f ∈ Lʳ(M)`, a weak
 solution `w ∈ H¹(M)` of `Δ⁺w = f` agrees almost everywhere on the chart neighbourhood of `d` with a
 function continuous there. -/
-private theorem ChartPDEData.exists_continuousOn_ae_eq [Nonempty (Fin (finrank ℝ E))] {p : M}
-    (d : ChartPDEData (I := I) p) {r : ℝ≥0} (hr : 2 ≤ r) (hrn : (finrank ℝ E : ℝ) < 2 * r)
+private theorem IsChartPDEData.exists_continuousOn_ae_eq [Nonempty (Fin (finrank ℝ E))] {p : M}
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
+    {r : ℝ≥0} (hr : 2 ≤ r) (hrn : (finrank ℝ E : ℝ) < 2 * r)
     {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) {w : SobolevH1 I M}
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
-    ∃ g : M → ℝ, ContinuousOn g (chartNbhd (I := I) p d.Ω) ∧
-      toLp w =ᵐ[(riemannianVolume I M).restrict (chartNbhd (I := I) p d.Ω)] g := by
+    ∃ g : M → ℝ, ContinuousOn g (chartNbhd (I := I) p Ω) ∧
+      toLp w =ᵐ[(riemannianVolume I M).restrict (chartNbhd (I := I) p Ω)] g := by
   -- In coordinates `w` solves a divergence-form equation with forcing `ρ · (f ∘ ψ) ∈ Lʳ`.
+  obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
   have hF_memLp := d.memLp_chartWeighted hf
-  have hcont_rep : ContinuousOn (preciseRepresentative volume (W1p.value (d.T w))) d.Ω :=
-    PDE.continuousOn_preciseRepresentative_of_forall_memLp hr (by simpa using hrn) d.hell
-      d.ha_meas (fun L _ hLΩ ↦ hF_memLp.mono_measure (Measure.restrict_mono hLΩ le_rfl))
+  have hcont_rep : ContinuousOn (preciseRepresentative volume (W1p.value (T w))) Ω :=
+    PDE.continuousOn_preciseRepresentative_of_forall_memLp hr (by simpa using hrn) hell
+      d.aestronglyMeasurable_chartMatrix
+      (fun L _ hLΩ ↦ hF_memLp.mono_measure (Measure.restrict_mono hLΩ le_rfl))
       fun φ ↦ by
-        obtain ⟨Φ, hD, hI⟩ := d.htest φ
-        exact (hD w).symm.trans ((hw Φ).trans ((hI f).trans (by simp_rw [← chartWeighted_apply])))
+        obtain ⟨Φ, hD, hI⟩ := d.exists_contMDiff_testFunction φ
+        exact (hD w).symm.trans ((hw Φ).trans (hI f))
   -- The precise representative, read back on `M`, is the continuous representative.
-  let g : M → ℝ := fun x ↦ preciseRepresentative volume (W1p.value (d.T w))
+  let g : M → ℝ := fun x ↦ preciseRepresentative volume (W1p.value (T w))
     (coordEquiv E (extChartAt I p x))
-  refine ⟨g, ?_, (ae_eq_restrict_chart_iff p d.hΩt).2 ?_⟩
+  refine ⟨g, ?_, (ae_eq_restrict_chartNbhd_iff p d.mapsTo_target).2 ?_⟩
   · exact hcont_rep.comp ((coordEquiv E).continuous.continuousOn.comp
-      ((continuousOn_extChartAt p).mono (chartNbhd_subset_source p d.Ω)) (mapsTo_univ _ _))
-      (mapsTo_coordEquiv_extChartAt_chartNbhd p d.Ω)
-  · filter_upwards [ae_restrict_mem d.Ω.isOpen.measurableSet,
-      (d.hTv w).symm, W1p.ae_eq_preciseRepresentative (d.T w)] with y hy h1 h2
+      ((continuousOn_extChartAt p).mono (chartNbhd_subset_source p Ω)) (mapsTo_univ _ _))
+      (mapsTo_coordEquiv_extChartAt_chartNbhd p Ω)
+  · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
+      (d.value_ae_eq w).symm, W1p.ae_eq_preciseRepresentative (T w)] with y hy h1 h2
     have hψg : g (chartInvMap (I := I) p y) =
-        preciseRepresentative volume (W1p.value (d.T w)) y := by
+        preciseRepresentative volume (W1p.value (T w)) y := by
       dsimp only [g]
-      rw [chartInvMap_apply, (extChartAt I p).right_inv (d.hΩt hy), (coordEquiv E).apply_symm_apply]
+      rw [chartInvMap_apply, (extChartAt I p).right_inv (d.mapsTo_target hy),
+        (coordEquiv E).apply_symm_apply]
     rw [h1, h2, hψg]
 
 /-- **De Giorgi continuity on `H¹(M)`.** Let `M` be a closed smooth manifold with a continuous
@@ -164,9 +170,9 @@ theorem exists_continuous_ae_eq_of_dirichletForm_eq {r : ℝ≥0} (hr : 2 ≤ r)
   -- Glue the continuous representatives found in charts.
   obtain ⟨u, hu, hwu⟩ := exists_contMDiff_ae_eq_of_locally (I := I) (I' := 𝓘(ℝ)) (n := 0)
     (μ := riemannianVolume I M) (u := (toLp w : M → ℝ)) fun p ↦ by
-      obtain ⟨d⟩ := nonempty_chartPDEData (I := I) p
+      obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
       obtain ⟨g, hg, hwg⟩ := d.exists_continuousOn_ae_eq hr hrn hf hw
-      exact ⟨_, (isOpen_chartNbhd p d.Ω).mem_nhds (mem_chartNbhd_self p d.hpΩ), g,
+      exact ⟨_, (isOpen_chartNbhd p Ω).mem_nhds (mem_chartNbhd_self p d.mem_domain), g,
         contMDiffOn_zero_iff.2 hg, hwg⟩
   exact ⟨u, contMDiff_zero_iff.1 hu, hwu⟩
 
@@ -184,10 +190,7 @@ section C1
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-local instance instIsContinuousRiemannianBundleOfContMDiffOne :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffOne
 
 /-- If `w ∈ H¹(M)` agrees almost everywhere with a smooth function `u` and solves `D(w, φ) = ∫ f φ`
 for a continuous function `f`, then `w = ofSmooth u` and `-laplaceBeltrami I u x = f x` holds
@@ -229,50 +232,42 @@ end C1
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-local instance instIsContinuousRiemannianBundleOfContMDiffInfty :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **Smoothness in a chart for `Δ⁺ + V`.** If `w ∈ H¹(M)` weakly solves `Δ⁺w + V w = f` with
 smooth `V` and `f`, then its reading in the coordinates of the chart data `d` agrees almost
 everywhere with a function smooth on the coordinate domain. -/
-private theorem ChartPDEData.exists_contDiffOn_ae_eq_of_dirichletForm_add_eq {p : M}
-    (d : ChartPDEData (I := I) p) {V f : M → ℝ} (hV : ContMDiff I 𝓘(ℝ) ∞ V)
+private theorem IsChartPDEData.exists_contDiffOn_ae_eq_of_dirichletForm_add_eq {p : M}
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
+    {V f : M → ℝ} (hV : ContMDiff I 𝓘(ℝ) ∞ V)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) {w : SobolevH1 I M}
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) +
         ∫ x, V x * toLp w x * φ x ∂riemannianVolume I M =
       ∫ x, f x * φ x ∂riemannianVolume I M) :
-    ∃ g : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ, ContDiffOn ℝ ∞ g d.Ω ∧
-      (fun y ↦ toLp w (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (d.Ω : Set _)] g := by
-  have hψ := contMDiffOn_chartInvMap p d.hΩt
-  have hρ := contDiffOn_chartVolumeDensity_chartInvMap p d.hΩt
-  have hc_eq : chartWeighted (I := I) p V =
-      fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
-        V (chartInvMap (I := I) p y) := funext (chartWeighted_apply p V)
-  have hc : ContDiffOn ℝ ∞ (chartWeighted (I := I) p V) d.Ω :=
-    hc_eq ▸ hρ.mul (hV.comp_contMDiffOn hψ).contDiffOn
+    ∃ g : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ, ContDiffOn ℝ ∞ g Ω ∧
+      (fun y ↦ toLp w (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (Ω : Set _)] g := by
+  obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
+  have hc : ContDiffOn ℝ ∞ (chartWeighted (I := I) p V) Ω :=
+    contDiffOn_chartWeighted p d.mapsTo_target hV.contMDiffOn
   -- The forcing `ρ (f ∘ ψ)` lies in every `W^{k,2}` near each point of the coordinate domain.
-  have hF_eq : chartWeighted (I := I) p f =
-      fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
-        f (chartInvMap (I := I) p y) := funext (chartWeighted_apply p f)
-  have hF : ContDiffOn ℝ ∞ (chartWeighted (I := I) p f) d.Ω :=
-    hF_eq ▸ hρ.mul (hf.comp_contMDiffOn hψ).contDiffOn
-  have hFk : ∀ x ∈ d.Ω, ∃ U : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))), x ∈ U ∧
+  have hF : ContDiffOn ℝ ∞ (chartWeighted (I := I) p f) Ω :=
+    contDiffOn_chartWeighted p d.mapsTo_target hf.contMDiffOn
+  have hFk : ∀ x ∈ Ω, ∃ U : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))), x ∈ U ∧
       ∀ k, ∃ Fk : Wkp volume U 2 k,
         (Wkp.value k Fk : _ → ℝ) =ᵐ[volume.restrict (U : Set _)] chartWeighted (I := I) p f :=
     fun x hx ↦ by
-      obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (d.Ω.isOpen.mem_nhds hx)
+      obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
       exact ⟨⟨ball x r, isOpen_ball⟩, mem_ball_self hr, fun k ↦
-        Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact k d.Ω.isOpen
+        Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact k Ω.isOpen
           (hF.of_le (by exact_mod_cast le_top)) (isCompact_closedBall x r) ball_subset_closedBall
           hrΩ⟩
-  obtain ⟨g, hg, hug⟩ := d.hell.exists_contDiffOn_ae_eq_of_contDiffOn
-    (contDiffOn_chartMatrix p d.hΩt) contDiffOn_const hc hFk
+  obtain ⟨g, hg, hug⟩ := hell.exists_contDiffOn_ae_eq_of_contDiffOn
+    (contDiffOn_chartMatrix p d.mapsTo_target) contDiffOn_const hc hFk
     (d.energyFormH1_eq_setIntegral_of_dirichletForm_add_eq hV.continuous
       (hf.continuous.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)) hw)
-  exact ⟨g, hg, (d.hTv w).symm.trans hug⟩
+  exact ⟨g, hg, (d.value_ae_eq w).symm.trans hug⟩
 
 /-- **Weak solutions of `Δ⁺w + V w = f` are smooth.** Let `M` be a closed smooth Riemannian
 manifold, of any dimension, and let the potential `V` and the forcing `f` be smooth on `M`. If
@@ -289,14 +284,14 @@ theorem exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_a
   -- Glue the smooth representatives found in charts.
   obtain ⟨u, hu, hwu⟩ := exists_contMDiff_ae_eq_of_locally (I := I) (I' := 𝓘(ℝ)) (n := ∞)
     (μ := riemannianVolume I M) (u := (toLp w : M → ℝ)) fun p ↦ by
-      obtain ⟨d⟩ := nonempty_chartPDEData (I := I) p
+      obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
       obtain ⟨g, hg, hwg⟩ := d.exists_contDiffOn_ae_eq_of_dirichletForm_add_eq hV hf hw
-      refine ⟨_, (isOpen_chartNbhd p d.Ω).mem_nhds (mem_chartNbhd_self p d.hpΩ),
+      refine ⟨_, (isOpen_chartNbhd p Ω).mem_nhds (mem_chartNbhd_self p d.mem_domain),
         fun x ↦ g (coordEquiv E (extChartAt I p x)), contMDiffOn_comp_coordEquiv_extChartAt p hg,
-        (ae_eq_restrict_chart_iff p d.hΩt).2 ?_⟩
-      filter_upwards [ae_restrict_mem d.Ω.isOpen.measurableSet, hwg] with y hy hgy
+        (ae_eq_restrict_chartNbhd_iff p d.mapsTo_target).2 ?_⟩
+      filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, hwg] with y hy hgy
       rw [chartInvMap_apply] at hgy ⊢
-      rw [(extChartAt I p).right_inv (d.hΩt hy), (coordEquiv E).apply_symm_apply]
+      rw [(extChartAt I p).right_inv (d.mapsTo_target hy), (coordEquiv E).apply_symm_apply]
       exact hgy
   let u' : C^∞⟮I, M; ℝ⟯ := ⟨u, hu⟩
   -- With `w = u`, the potential term moves to the forcing `f - V u`, which is continuous.

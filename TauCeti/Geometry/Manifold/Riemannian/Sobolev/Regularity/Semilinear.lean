@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Semilinear
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
 
 /-!
@@ -55,6 +56,7 @@ Adapted from the semilinear bootstrap of
 public section
 
 open Bundle Filter MeasureTheory Metric Module Riemannian.Tensor Set TopologicalSpace
+open TauCeti.EuclideanSpace (coordEquiv)
 open scoped ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix NNReal
   Topology
 
@@ -79,57 +81,56 @@ omit [I.Boundaryless] [T2Space M] in
 /-- **Semilinear smooth bootstrap in a chart.** In dimension at most three, a continuous
 representative `u` of a weak solution `w ∈ H¹(M)` of `Δ⁺w = A Φ(u) + C`, read in the coordinates of
 the chart data `d`, is smooth on the coordinate domain. -/
-private theorem ChartPDEData.contDiffOn_comp_chartInvMap_of_dirichletForm_eq {p : M}
-    (d : ChartPDEData (I := I) p) (hE : finrank ℝ E < 4)
+private theorem IsChartPDEData.contDiffOn_comp_chartInvMap_of_dirichletForm_eq {p : M}
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
+    (hE : finrank ℝ E < 4)
     {A C : M → ℝ} (hA : ContMDiff I 𝓘(ℝ) ∞ A) (hC : ContMDiff I 𝓘(ℝ) ∞ C)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {w : SobolevH1 I M} {u : M → ℝ}
     (hu_cont : Continuous u) (hwu : toLp w =ᵐ[riemannianVolume I M] u)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) =
       ∫ x, (A x * Φ (u x) + C x) * φ x ∂riemannianVolume I M) :
-    ContDiffOn ℝ ∞ (fun y ↦ u (chartInvMap (I := I) p y)) d.Ω := by
+    ContDiffOn ℝ ∞ (fun y ↦ u (chartInvMap (I := I) p y)) Ω := by
   -- In coordinates the equation reads `-div(a ∇(u ∘ ψ)) = A₀ Φ(u ∘ ψ) + C₀` with `A₀ = ρ (A ∘ ψ)`
   -- and `C₀ = ρ (C ∘ ψ)`, where `ψ` is the inverse chart and `ρ` the chart volume density.
-  let A₀ : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ :=
-    fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) * A (chartInvMap (I := I) p y)
-  let C₀ : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ :=
-    fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) * C (chartInvMap (I := I) p y)
-  have hψ := contMDiffOn_chartInvMap p d.hΩt
-  have hA₀ : ContDiffOn ℝ ∞ A₀ d.Ω :=
-    (contDiffOn_chartVolumeDensity_chartInvMap p d.hΩt).mul (hA.comp_contMDiffOn hψ).contDiffOn
-  have hC₀ : ContDiffOn ℝ ∞ C₀ d.Ω :=
-    (contDiffOn_chartVolumeDensity_chartInvMap p d.hΩt).mul (hC.comp_contMDiffOn hψ).contDiffOn
+  obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
+  have hψ := contMDiffOn_chartInvMap p d.mapsTo_target
+  have hA₀ : ContDiffOn ℝ ∞ (chartWeighted (I := I) p A) Ω :=
+    contDiffOn_chartWeighted p d.mapsTo_target hA.contMDiffOn
+  have hC₀ : ContDiffOn ℝ ∞ (chartWeighted (I := I) p C) Ω :=
+    contDiffOn_chartWeighted p d.mapsTo_target hC.contMDiffOn
   let F : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ :=
-    fun y ↦ A₀ y * Φ (u (chartInvMap (I := I) p y)) + C₀ y
+    fun y ↦ chartWeighted (I := I) p A y * Φ (u (chartInvMap (I := I) p y)) +
+      chartWeighted (I := I) p C y
   have hF_eq (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) :
-      chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
-        (A (chartInvMap (I := I) p y) * Φ (u (chartInvMap (I := I) p y)) +
-          C (chartInvMap (I := I) p y)) = F y := by
-    dsimp only [F, A₀, C₀]
+      chartWeighted (I := I) p (fun x ↦ A x * Φ (u x) + C x) y = F y := by
+    simp only [F, chartWeighted_apply]
     ring
   have hRHS_cont : Continuous fun x ↦ A x * Φ (u x) + C x :=
     (hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous
-  have hF_L2 : MemLp F 2 (volume.restrict (d.Ω : Set _)) :=
+  have hF_L2 : MemLp F 2 (volume.restrict (Ω : Set _)) :=
     (d.memLp_chartWeighted (hRHS_cont.memLp_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _))).ae_eq
-      (Filter.Eventually.of_forall fun y ↦ (chartWeighted_apply _ _ _).trans (hF_eq y))
-  have hu_test : ∀ φ : 𝓓(d.Ω, ℝ),
-      PDE.energyFormH1 (chartMatrix (I := I) p) 0 0 (d.T w)
-          (W1p.ofTestFunctionₗ volume d.Ω 2 φ) =
-        ∫ y in (d.Ω : Set _), F y * φ y := fun φ ↦ by
-    obtain ⟨Φt, hD, hI⟩ := d.htest φ
+      (HasCompactSupport.of_compactSpace _))).ae_eq (Filter.Eventually.of_forall hF_eq)
+  have hu_test : ∀ φ : 𝓓(Ω, ℝ),
+      PDE.energyFormH1 (chartMatrix (I := I) p) 0 0 (T w)
+          (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        ∫ y in (Ω : Set _), F y * φ y := fun φ ↦ by
+    obtain ⟨Φt, hD, hI⟩ := d.exists_contMDiff_testFunction φ
     refine (hD w).symm.trans ((hw Φt).trans ((hI fun x ↦ A x * Φ (u x) + C x).trans ?_))
     simp_rw [hF_eq]
   -- The equation extends from test functions to `H¹₀(Ω)`, as the Euclidean bootstrap requires.
   have hu_H10 := PDE.forall_energyFormH1_restrictL_eq_setIntegral
-    (le_rfl : d.Ω ≤ d.Ω) d.hcoeff hu_test hF_L2
-  have h_id : W1p.restrictL (le_rfl : d.Ω ≤ d.Ω) (d.T w) = d.T w :=
-    W1p.ext_value (Lp.ext (W1p.value_restrictL_ae le_rfl (d.T w)))
+    (le_rfl : Ω ≤ Ω) d.memLp_energyIntegrand hu_test hF_L2
+  have h_id : W1p.restrictL (le_rfl : Ω ≤ Ω) (T w) = T w :=
+    W1p.ext_value (Lp.ext (W1p.value_restrictL_ae le_rfl (T w)))
   rw [h_id] at hu_H10
-  have hTv_u : W1p.value (d.T w) =ᵐ[volume.restrict (d.Ω : Set _)]
+  have hTv_u : W1p.value (T w) =ᵐ[volume.restrict (Ω : Set _)]
       fun y ↦ u (chartInvMap (I := I) p y) :=
-    (d.hTv w).trans ((ae_eq_restrict_chart_iff p d.hΩt).1 (ae_restrict_of_ae hwu))
-  exact d.hell.contDiffOn_of_energyFormH1_eq (by simpa using hE) (contDiffOn_chartMatrix p d.hΩt)
-    hA₀ hC₀ hΦ (hu_cont.continuousOn.comp hψ.continuousOn (mapsTo_univ _ _)) hTv_u hu_H10
+    (d.value_ae_eq w).trans ((ae_eq_restrict_chartNbhd_iff p d.mapsTo_target).1
+      (ae_restrict_of_ae hwu))
+  exact hell.contDiffOn_of_energyFormH1_eq (by simpa using hE)
+    (contDiffOn_chartMatrix p d.mapsTo_target) hA₀ hC₀ hΦ
+    (hu_cont.continuousOn.comp hψ.continuousOn (mapsTo_univ _ _)) hTv_u hu_H10
 
 /-- Shared semilinear smooth bootstrap returning the `ContMDiff` proof together with
 `w = ofSmooth ⟨u, hu⟩` and the pointwise equation. -/
@@ -145,12 +146,12 @@ private theorem contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear (hE : f
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   -- Near `p`, `u` agrees with its smooth reading in the coordinates of a chart at `p`.
   have hu_smooth : ContMDiff I 𝓘(ℝ) ∞ u := fun p ↦ by
-    obtain ⟨d⟩ := nonempty_chartPDEData (I := I) p
+    obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
     have hcoord := d.contDiffOn_comp_chartInvMap_of_dirichletForm_eq hE hA hC hΦ hu_cont hwu hw
     refine ((contMDiffOn_comp_coordEquiv_extChartAt p hcoord).congr fun x hx ↦ ?_).contMDiffAt
-      ((isOpen_chartNbhd p d.Ω).mem_nhds (mem_chartNbhd_self p d.hpΩ))
+      ((isOpen_chartNbhd p Ω).mem_nhds (mem_chartNbhd_self p d.mem_domain))
     rw [chartInvMap_apply, (coordEquiv E).symm_apply_apply,
-      (extChartAt I p).left_inv (chartNbhd_subset_source p d.Ω hx)]
+      (extChartAt I p).left_inv (chartNbhd_subset_source p Ω hx)]
   have hcl := eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq (u := ⟨u, hu_smooth⟩)
     ((hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous) hwu hw
   exact ⟨hu_smooth, hcl.1, hcl.2⟩
