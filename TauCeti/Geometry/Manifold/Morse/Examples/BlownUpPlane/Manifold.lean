@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
-import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.Projectivization.AffineChart

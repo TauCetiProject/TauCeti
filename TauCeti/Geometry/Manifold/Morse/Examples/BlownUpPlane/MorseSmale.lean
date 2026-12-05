@@ -117,20 +117,18 @@ theorem coe_flow_mem_blownUpPlaneExceptionalSphere
     ((projectiveBlownUpPlaneCircleAction_pi_eq_self_iff y.property).2 (Or.inl hy))
   -- every point of the orbit of `y` is fixed by `σ`
   have hfix : ∀ s, (hX.flow s y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) ∈
-      blownUpPlaneExceptionalSphere ∪ blownUpPlaneProperTransform := fun s ↦ by
+      {x ∈ projectiveBlownUpPlane | projectiveBlownUpPlaneCircleAction π x = x} := fun s ↦ by
     have h : σ (hX.flow s y) = hX.flow s y := by
       rw [← IsAdaptedPseudoGradient.flow_apply_diffeomorph hX hX hσX, hσy]
-    exact (projectiveBlownUpPlaneCircleAction_pi_eq_self_iff (hX.flow s y).property).1 <|
-      (coe_projectiveBlownUpPlaneCircleDiffeomorph_apply π _).symm.trans (congrArg Subtype.val h)
+    exact ⟨(hX.flow s y).property,
+      (coe_projectiveBlownUpPlaneCircleDiffeomorph_apply π _).symm.trans (congrArg Subtype.val h)⟩
   have hcont : Continuous fun s ↦ (hX.flow s y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) :=
     continuous_subtypeVal.comp (hX.flow.continuous continuous_id continuous_const)
-  have hdisj := disjoint_blownUpPlaneExceptionalSphere_blownUpPlaneProperTransform
-  rcases isPreconnected_iff_subset_of_disjoint_closed.1 (isPreconnected_range hcont) _ _
-    isClosed_blownUpPlaneExceptionalSphere isClosed_blownUpPlaneProperTransform
-    (range_subset_iff.2 hfix) (by rw [hdisj.inter_eq, inter_empty]) with h | h
-  · exact h (mem_range_self t)
-  · refine absurd (h (mem_range_self 0)) (hdisj.notMem_of_mem_left ?_)
-    simpa only [Flow.map_zero_apply] using hy
+  have h := (isPreconnected_range hcont).subset_connectedComponentIn
+    (x := (y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ))) ⟨0, by simp only [Flow.map_zero_apply]⟩
+    (range_subset_iff.2 hfix)
+  rw [connectedComponentIn_eq_blownUpPlaneExceptionalSphere hy] at h
+  exact h (mem_range_self t)
 
 /-- **Trajectories inside the exceptional sphere join its two poles.** For `0 < ε`, let `X` be a
 pseudo-gradient adapted to the height and invariant under the half turn. Every point `y` of the
