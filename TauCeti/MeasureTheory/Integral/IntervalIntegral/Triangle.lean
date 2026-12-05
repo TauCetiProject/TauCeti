@@ -28,7 +28,8 @@ As a consequence, the second primitive `θ(t) = ∫_t^d (s - t) g(s) ds` of `g` 
 * `intervalIntegral.integral_integral_swap_triangle`: Fubini's theorem on a triangle.
 * `TauCeti.integrableOn_Icc_prod_Icc_of_norm_le_mul`: a pairing `Θ (y s) (z t)` bounded by
   `m (y s) ‖z t‖`, with `m ∘ y` integrable and `z` continuous, is integrable on the square, as
-  Fubini's theorem on a triangle requires.
+  Fubini's theorem on a triangle requires; `TauCeti.integrableOn_Icc_of_norm_le_mul` is the same
+  statement on the diagonal `t ↦ Θ (y t) (z t)`.
 * `TauCeti.integrableOn_setIntegral_Ioc_sub_smul`: the repeated integral
   `t ↦ ∫_{(c,t]} (t - s) b(s) ds` of a function `b` integrable on `[c, d]` is integrable there.
 * `TauCeti.setIntegral_integral_sub_smul_smul_eq`: the pairing identity
@@ -103,6 +104,21 @@ theorem integral_integral_swap_triangle {g : ℝ → ℝ → E} {c d : ℝ}
 end intervalIntegral
 
 namespace TauCeti
+
+/-- **Integrability of a pairing bounded by an integrable factor.** If a continuous `Θ` satisfies
+`‖Θ v w‖ ≤ m v * ‖w‖` with `m ≥ 0`, `m ∘ y` is integrable on `[a, b]` and `z` is continuous on
+`[a, b]`, then `t ↦ Θ (y t) (z t)` is integrable on `[a, b]`. -/
+theorem integrableOn_Icc_of_norm_le_mul {V Z : Type*} [NormedAddCommGroup V]
+    [NormedAddCommGroup Z] {Θ : V → Z → ℝ} (hΘ : Continuous (Function.uncurry Θ)) {m : V → ℝ}
+    (hm₀ : ∀ v, 0 ≤ m v) (hm : ∀ v w, ‖Θ v w‖ ≤ m v * ‖w‖) {a b : ℝ} {y : ℝ → V} {z : ℝ → Z}
+    (hy : AEStronglyMeasurable y (volume.restrict (Icc a b)))
+    (hmy : IntegrableOn (fun t ↦ m (y t)) (Icc a b)) (hz : ContinuousOn z (Icc a b)) :
+    IntegrableOn (fun t ↦ Θ (y t) (z t)) (Icc a b) := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hz
+  refine (hmy.mul_const C).mono' (hΘ.comp_aestronglyMeasurable
+    (hy.prodMk (hz.aestronglyMeasurable measurableSet_Icc))) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+  exact (hm _ _).trans (mul_le_mul_of_nonneg_left (hC t ht) (hm₀ _))
 
 /-- **Integrability on a square of a pairing bounded by an integrable factor.** If a continuous `Θ`
 satisfies `‖Θ v w‖ ≤ m v * ‖w‖` with `m ≥ 0`, `m ∘ y` is integrable on `[a, b]` and `z` is

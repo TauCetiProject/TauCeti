@@ -49,10 +49,12 @@ holds weakly on `(a, b)`, and `∫ ⟪u(t), φ⟫ → ∫ ⟪u₀, φ⟫` as `t 
 are paired by the Hilbert–Schmidt inner product, and `((u·∇)φ)(x) = Dφ(x) (u x)`. Since `φ` is
 solenoidal, the pressure does not appear, and the last term is `-∫ ⟪(u·∇)u, φ⟫` after an
 integration by parts that uses `div u = 0`. In this form the convective term is integrable for
-every `u ∈ L²(E; E)`, in every dimension. Formally, the space-time weak formulation
-`-∫∫ ⟪u, ∂ₜΦ⟫ + ν ∫∫ ⟪∇u, ∇Φ⟫ - ∫∫ ⟪u, (u·∇)Φ⟫ = ∫ ⟪u₀, Φ(a)⟫ + ∫∫ ⟪f, Φ⟫`, tested with the
-product fields `Φ(t, x) = ψ(t) φ(x)` for scalar test functions `ψ` on `[a, b)`, gives this
-formulation with time-independent test fields.
+every `u ∈ L²(E; E)`, in every dimension. For `a < b` and `f ∈ L¹(a, b; L²)` this definition is
+equivalent to the space-time weak formulation
+`-∫∫ ⟪u, ∂ₜΦ⟫ + ν ∫∫ ⟪∇u, ∇Φ⟫ - ∫∫ ⟪u, (u·∇)Φ⟫ = ∫ ⟪u₀, Φ(a)⟫ + ∫∫ ⟪f, Φ⟫`, tested with
+space-time fields `Φ` with divergence-free time slices
+(`TauCeti.isNavierStokesWeakSolution_iff_isNavierStokesSpaceTimeWeakSolution` in
+`TauCeti.Analysis.PDE.Incompressible.SpaceTimeWeakFormulation`).
 
 A Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) is a weak solution satisfying the energy
 inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫` for almost every `t`. For
@@ -73,8 +75,9 @@ solutions.
 
 * `TauCeti.IsNavierStokesWeakSolution`: weak solutions in the energy class.
 * `TauCeti.IsLerayHopfSolution`: weak solutions satisfying the energy inequality.
-* `TauCeti.integrable_integral_inner_and_hilbertSchmidtInner_and_inner_fderiv`: in the energy
-  class, the three terms of the weak formulation are integrable in time, and
+* `TauCeti.integrable_integral_inner_and_hilbertSchmidtInner_and_inner_fderiv`: for a finite
+  measure `ρ`, `u` essentially bounded in `L²` and `f ∈ L¹(ρ; L²)`, the three terms of the weak
+  formulation are `ρ`-integrable, and
   `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, so is the time
   derivative in the weak formulation.
 * `TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`: for
@@ -180,7 +183,6 @@ variable {ν a b : ℝ} {f : ℝ → Lp E 2 μ} {u₀ : (solenoidalLp E 2 μ).to
 
 /-! ### The terms of the weak formulation are integrable in time -/
 
-open scoped LineDeriv in
 /-- **The terms of the weak formulation are integrable in time.** Let `ρ` be a finite measure,
 `u` a path in `H¹_σ(E)` that is essentially bounded in `L²(E; E)` and `f ∈ L¹(ρ; L²)`. Then for
 every test field `φ` the three terms `∫ ⟪f, φ⟫`, `∫ ⟪∇u, ∇φ⟫` and `∫ ⟪u, (u·∇)φ⟫` of the weak
@@ -194,17 +196,15 @@ theorem integrable_integral_inner_and_hilbertSchmidtInner_and_inner_fderiv {α :
         (fderiv ℝ (φ : E → E) x) ∂μ) ρ ∧
       Integrable (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
         fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) ρ := by
-  set b := stdOrthonormalBasis ℝ E
   -- Green's formula moves the derivative of `u` onto `φ`, so `u ∈ L^∞(ρ; L²)` suffices.
   have hG (w : SolenoidalW1p E 2 μ) :=
-    (hasWeakFDerivOn w).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_sum_lineDerivOp
-      φ b
+    (hasWeakFDerivOn w).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacianCLM φ
   refine ⟨?_, ?_, ?_⟩
   · simp_rw [← TestFunction.inner_ambientToLp]
     exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
   · simp_rw [hG, ← TestFunction.inner_ambientToLp]
     exact (((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ
-      (∑ i, ∂_{b i} (∂_{b i} φ)))).integrable_comp (hu.integrable le_top)).neg
+      (LineDeriv.laplacianCLM ℝ E _ φ))).integrable_comp (hu.integrable le_top)).neg
   · set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
       (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
     simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]

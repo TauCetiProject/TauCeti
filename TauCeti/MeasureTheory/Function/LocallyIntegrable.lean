@@ -138,6 +138,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`: a function
   locally integrable on `s`, paired with a vector field with compact support in `s` that is
   continuous on its support, is integrable.
+* `MeasureTheory.LocallyIntegrable.integrable_inner_of_hasCompactSupport`: a locally integrable
+  function paired with a continuous compactly supported field is integrable.
 * `MeasureTheory.LocallyIntegrableOn.integrable_clm_apply_of_hasCompactSupport` and
   `MeasureTheory.LocallyIntegrableOn.integrable_smul_clm_apply_of_hasCompactSupport`: operator-field
   counterparts for `x ↦ A x (f x)` and `x ↦ φ x • A x (f x)`.
@@ -1024,6 +1026,25 @@ theorem integrable_inner_left_of_hasCompactSupport {f g : X → E}
       (ae_restrict_mem (isClosed_tsupport g).measurableSet)
 
 end MeasureTheory.LocallyIntegrableOn
+
+namespace MeasureTheory.LocallyIntegrable
+
+variable {X 𝕜 E : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {μ : Measure X}
+
+open scoped InnerProductSpace
+
+/-- The pairing `⟪f, g⟫` of a locally integrable function `f` with a continuous compactly supported
+`g` is integrable. -/
+theorem integrable_inner_of_hasCompactSupport {f g : X → E} (hf : LocallyIntegrable f μ)
+    (hg : Continuous g) (h'g : HasCompactSupport g) : Integrable (fun x ↦ ⟪f x, g x⟫_𝕜) μ := by
+  simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, RCLike.conjCLE_apply,
+    inner_conj_symm] using
+    (RCLike.conjCLE (K := 𝕜)).toContinuousLinearMap.integrable_comp
+      ((hf.locallyIntegrableOn univ).integrable_inner_left_of_hasCompactSupport hg.continuousOn h'g
+        (subset_univ _))
+
+end MeasureTheory.LocallyIntegrable
 
 namespace MeasureTheory.LocallyIntegrableOn
 

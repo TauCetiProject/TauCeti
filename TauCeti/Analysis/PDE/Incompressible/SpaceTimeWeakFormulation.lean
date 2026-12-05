@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Prod
@@ -31,8 +30,9 @@ divergence-free and whose support lies in `(-∞, b) × E`
 (`TauCeti.IsNavierStokesSpaceTimeWeakSolution`). For a divergence-free `u` the convective term
 `-∫ ⟪u, (u·∇)Φ⟫` is `∫ ⟪(u·∇)u, Φ⟫`, and the formulation is the one of Leray and Hopf.
 
-For `a ≤ b`, the space-time formulation follows from the definition for every field `Φ` that
-vanishes at time `b` (`TauCeti.IsNavierStokesWeakSolution.neg_integral_integral_inner_add_eq`).
+For `a ≤ b` and `f ∈ L¹(a, b; L²)`, the space-time formulation follows from the definition for
+every field `Φ` that vanishes at time `b`
+(`TauCeti.IsNavierStokesWeakSolution.neg_integral_integral_inner_add_eq`).
 The definition gives, along a weakly continuous representative `w` of `u` with `w a = u₀`, the
 identity `∫ ⟪w t, φ⟫ = ∫ ⟪u₀, φ⟫ + ∫ₐᵗ D(r, φ) dr` for each solenoidal test field `φ`, where
 `D(r, φ) = ∫ ⟪f r, φ⟫ - ν ∫ ⟪∇u r, ∇φ⟫ + ∫ ⟪u r, (u r·∇)φ⟫`. It is applied to the time slices of
@@ -50,11 +50,12 @@ value (`TauCeti.IsNavierStokesSpaceTimeWeakSolution.isNavierStokesWeakSolution`)
 ## Main declarations
 
 * `TauCeti.IsNavierStokesSpaceTimeWeakSolution`: the space-time weak formulation.
-* `TauCeti.IsNavierStokesWeakSolution.neg_integral_integral_inner_add_eq`: for `a ≤ b`, a weak
-  solution satisfies the space-time formulation for every test field vanishing at time `b`.
+* `TauCeti.IsNavierStokesWeakSolution.neg_integral_integral_inner_add_eq`: for `a ≤ b` and
+  `f ∈ L¹(a, b; L²)`, a weak solution satisfies the space-time formulation for every test field
+  vanishing at time `b`.
 * `TauCeti.IsNavierStokesWeakSolution.isNavierStokesSpaceTimeWeakSolution` and
   `TauCeti.IsNavierStokesSpaceTimeWeakSolution.isNavierStokesWeakSolution`: the two implications,
-  the second for `a < b`.
+  both for `f ∈ L¹(a, b; L²)` and the second for `a < b`.
 * `TauCeti.isNavierStokesWeakSolution_iff_isNavierStokesSpaceTimeWeakSolution`: for `a < b` and
   `f ∈ L¹(a, b; L²)`, the two formulations are equivalent.
 
@@ -134,6 +135,11 @@ private theorem slice_apply (Φ : 𝓓((⊤ : Opens (ℝ × E)), E)) (t : ℝ) (
     slice Φ t x = Φ (t, x) :=
   TestFunction.sliceRight_apply _ _ _
 
+/-- An interval integral over `a..b` with `a ≤ b` is the integral over `Ioo a b`. -/
+private theorem intervalIntegral_eq_integral_Ioo {a b : ℝ} (hab : a ≤ b) (g : ℝ → ℝ) :
+    ∫ t in a..b, g t = ∫ t in Ioo a b, g t := by
+  rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
+
 variable {ν : ℝ} {f : ℝ → Lp E 2 μ} {u : ℝ → SolenoidalW1p E 2 μ}
 
 /-- The weak-formulation derivative at time `r` pairs locally integrable fields with a test field
@@ -153,10 +159,8 @@ private theorem exists_weakDeriv_eq_sum {ι : Type*} [Fintype ι] (b : Orthonorm
     (((innerSL ℝ (b i)).comp_memLp' (Lp.memLp U)).smul (r := 1) (Lp.memLp U)).locallyIntegrable
       le_rfl
   have hI {w : E → E} (hw : LocallyIntegrable w μ) (ψ : 𝓓((⊤ : Opens E), E)) :
-      Integrable (fun x ↦ ⟪w x, ψ x⟫_ℝ) μ := by
-    simpa only [real_inner_comm] using
-      (hw.locallyIntegrableOn univ).integrable_inner_left_of_hasCompactSupport (𝕜 := ℝ)
-        ψ.continuous.continuousOn ψ.hasCompactSupport (subset_univ _)
+      Integrable (fun x ↦ ⟪w x, ψ x⟫_ℝ) μ :=
+    hw.integrable_inner_of_hasCompactSupport ψ.continuous ψ.hasCompactSupport
   refine ⟨f r, fun i x ↦ D x (b i), fun i x ↦ ⟪b i, U x⟫_ℝ • U x,
     (Lp.memLp (f r)).locallyIntegrable one_le_two, hG, hW, fun φ ↦ ?_⟩
   rw [weakDeriv, ← integral_finsetSum _ fun i _ ↦ hI (hG i) (∂_{b i} φ),
@@ -210,15 +214,12 @@ private theorem integrableOn_inner_slice {a b : ℝ} {y : ℝ → Lp E 2 μ}
     ((TestFunction.ambientToLp ℝ 2 μ).continuous.comp
       (TestFunction.continuous_sliceRight Ψ)).continuousOn
   have hy' : IntegrableOn y (Icc a b) := hy.congr_set_ae Ioo_ae_eq_Icc.symm
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hz
   simp_rw [← TestFunction.inner_ambientToLp]
-  refine ⟨integrableOn_Icc_prod_Icc_of_norm_le_mul (Θ := fun y z : Lp E 2 μ ↦ ⟪y, z⟫_ℝ)
+  exact ⟨integrableOn_Icc_prod_Icc_of_norm_le_mul (Θ := fun y z : Lp E 2 μ ↦ ⟪y, z⟫_ℝ)
     continuous_inner (fun _ ↦ norm_nonneg _) norm_inner_le_norm hy'.aestronglyMeasurable
-    hy'.norm hz, (hy.norm.mul_const C).mono' (hy.aestronglyMeasurable.inner
-      ((hz.mono Ioo_subset_Icc_self).aestronglyMeasurable measurableSet_Ioo))
-    ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦ ?_)⟩
-  exact (norm_inner_le_norm _ _).trans
-    (mul_le_mul_of_nonneg_left (hC t (Ioo_subset_Icc_self ht)) (norm_nonneg _))
+    hy'.norm hz, (integrableOn_Icc_of_norm_le_mul (Θ := fun y z : Lp E 2 μ ↦ ⟪y, z⟫_ℝ)
+    continuous_inner (fun _ ↦ norm_nonneg _) norm_inner_le_norm hy'.aestronglyMeasurable
+    hy'.norm hz).mono_set Ioo_subset_Icc_self⟩
 
 /-- For `u` essentially bounded in `L²`, the convective pairings `∫ ⟪u s, (u s·∇) Ψ t⟫` with the
 time slices of a space-time test field are integrable on the square `[a, b]²` and on the
@@ -251,19 +252,21 @@ private theorem integrableOn_inner_fderiv_slice {a b : ℝ}
     ((TestFunction.ambientToLp ℝ ∞ μ).continuous.comp
       ((TestFunction.fderivCLM ℝ ⊤ ⊤).continuous.comp
         (TestFunction.continuous_sliceRight Ψ))).continuousOn
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hz
-  have hU := hu.aestronglyMeasurable
+  have hU : AEStronglyMeasurable (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ))
+      (volume.restrict (Icc a b)) := by
+    rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
+    exact hu.aestronglyMeasurable
   have hU₂ : IntegrableOn (fun t ↦ ‖(toLpL E 2 μ (u t) : Lp E 2 μ)‖ ^ 2) (Ioo a b) :=
-    (memLp_two_iff_integrable_sq_norm hU).1 (hu.mono_exponent le_top)
+    (memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).1 (hu.mono_exponent le_top)
+  replace hU₂ := hU₂.congr_set_ae Ioo_ae_eq_Icc.symm
   simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]
   have hsq := integrableOn_Icc_prod_Icc_of_norm_le_mul
     (Θ := fun (y : Lp E 2 μ) (z : Lp (E →L[ℝ] E) ∞ μ) ↦ ⟪y, M z y⟫_ℝ) (m := fun y ↦ ‖y‖ ^ 2) hc
-    (fun _ ↦ by positivity) hM (by rwa [← Measure.restrict_congr_set Ioo_ae_eq_Icc])
-    (hU₂.congr_set_ae Ioo_ae_eq_Icc.symm) hz
-  refine ⟨hsq, (hU₂.mul_const C).mono' (hc.comp_aestronglyMeasurable (hU.prodMk
-      ((hz.mono Ioo_subset_Icc_self).aestronglyMeasurable measurableSet_Ioo)))
-    ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦ ?_)⟩
-  exact (hM _ _).trans (mul_le_mul_of_nonneg_left (hC t (Ioo_subset_Icc_self ht)) (by positivity))
+    (fun _ ↦ by positivity) hM hU hU₂ hz
+  have hdiag := integrableOn_Icc_of_norm_le_mul
+    (Θ := fun (y : Lp E 2 μ) (z : Lp (E →L[ℝ] E) ∞ μ) ↦ ⟪y, M z y⟫_ℝ) (m := fun y ↦ ‖y‖ ^ 2) hc
+    (fun _ ↦ by positivity) hM hU hU₂ hz
+  exact ⟨hsq, hdiag.mono_set Ioo_subset_Icc_self⟩
 
 omit [μ.IsAddHaarMeasure] [FiniteDimensional ℝ E] in
 /-- The fundamental theorem of calculus for the pairing of a locally integrable field with the
@@ -287,26 +290,26 @@ private theorem integral_weakDeriv_slice_lineDerivOp (r : ℝ) (Φ : 𝓓((⊤ :
     ((continuous_iff_continuousAt.2 fun τ ↦
       (hasDerivAt_weakDeriv_slice r _ τ).continuousAt).intervalIntegrable s t)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The vector Laplacian `∑ᵢ ∂_{b i} ∂_{b i}` of a time slice is the time slice of the spatial
-vector Laplacian. -/
-private theorem sum_lineDerivOp_slice_apply {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (Ψ : 𝓓((⊤ : Opens (ℝ × E)), E)) (t : ℝ) (x : E) :
-    (∑ i, ∂_{b i} (∂_{b i} (slice Ψ t))) x =
-      slice (∑ i, ∂_{((0 : ℝ), b i)} (∂_{((0 : ℝ), b i)} Ψ)) t x := by
-  simp only [_root_.sum_apply, lineDerivOp_slice, slice_apply]
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The Laplacian of a time slice is the time slice of the spatial vector Laplacian
+`∑ᵢ ∂_{(0, b i)} ∂_{(0, b i)}`, in an orthonormal basis `b`. -/
+private theorem laplacianCLM_slice {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (Ψ : 𝓓((⊤ : Opens (ℝ × E)), E)) (t : ℝ) :
+    LineDeriv.laplacianCLM ℝ E _ (slice Ψ t) =
+      slice (∑ i, ∂_{((0 : ℝ), b i)} (∂_{((0 : ℝ), b i)} Ψ)) t := by
+  ext x
+  simp only [LineDeriv.laplacianCLM_eq_sum b, _root_.sum_apply, lineDerivOp_slice, slice_apply]
 
 /-- The weak-formulation derivative with the viscous term integrated by parts:
-`∫ ⟪f, φ⟫ + ν ∫ ⟪u, ∑ᵢ ∂_{b i} ∂_{b i} φ⟫ + ∫ ⟪u, (u·∇)φ⟫`. -/
-private theorem weakDeriv_eq_add {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) (r : ℝ)
-    (φ : 𝓓((⊤ : Opens E), E)) :
+`∫ ⟪f, φ⟫ + ν ∫ ⟪u, Δφ⟫ + ∫ ⟪u, (u·∇)φ⟫`. -/
+private theorem weakDeriv_eq_add (r : ℝ) (φ : 𝓓((⊤ : Opens E), E)) :
     weakDeriv μ ν f u r φ = ∫ x, ⟪f r x, φ x⟫_ℝ ∂μ +
-      ν * ∫ x, ⟪(toLpL E 2 μ (u r) : Lp E 2 μ) x, (∑ i, ∂_{b i} (∂_{b i} φ)) x⟫_ℝ ∂μ +
+      ν * ∫ x, ⟪(toLpL E 2 μ (u r) : Lp E 2 μ) x, LineDeriv.laplacianCLM ℝ E _ φ x⟫_ℝ ∂μ +
       ∫ x, ⟪(toLpL E 2 μ (u r) : Lp E 2 μ) x,
         fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u r) : Lp E 2 μ) x)⟫_ℝ ∂μ := by
   rw [weakDeriv,
-    HasWeakFDerivOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_sum_lineDerivOp
-      (hasWeakFDerivOn (u r)) φ b]
+    HasWeakFDerivOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacianCLM
+      (hasWeakFDerivOn (u r)) φ]
   ring
 
 /-- **Splitting the weak-formulation derivative.** If the three terms of the weak formulation, for
@@ -347,7 +350,7 @@ private theorem integrableOn_weakDeriv_slice
   have h₂ := (integrableOn_inner_slice (hu.integrable le_top)
     (∑ i, ∂_{((0 : ℝ), b' i)} (∂_{((0 : ℝ), b' i)} Ψ))).1
   have h₃ := (integrableOn_inner_fderiv_slice hu Ψ).1
-  simp only [weakDeriv_eq_add b', sum_lineDerivOp_slice_apply]
+  simp only [weakDeriv_eq_add, laplacianCLM_slice b']
   exact (h₁.add (h₂.const_mul ν)).add h₃
 
 /-- **The weak formulation integrated in time.** Along a weakly continuous representative `w` of a
@@ -388,8 +391,7 @@ private theorem integral_integral_inner_slice_lineDerivOp_eq
   set W : ℝ → ℝ := fun t ↦ ∫ x, ⟪(w t : Lp E 2 μ) x, slice Ψ t x⟫_ℝ ∂μ
   have hUW : ∫ t in a..b, ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x, slice Ψ t x⟫_ℝ ∂μ =
       ∫ t in a..b, W t := by
-    rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab,
-      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
+    rw [intervalIntegral_eq_integral_Ioo hab, intervalIntegral_eq_integral_Ioo hab]
     exact integral_congr_ae (hwu.mono fun t ht ↦ by simp only [W, ht])
   have hWi : IntervalIntegrable W volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2
@@ -469,15 +471,14 @@ theorem neg_integral_integral_inner_add_eq (h : IsNavierStokesWeakSolution ν f 
     refine ((integrableOn_inner_slice (h.memLp_top.integrable le_top)
       (∑ i, ∂_{((0 : ℝ), b' i)} (∂_{((0 : ℝ), b' i)} Ψ))).2.neg).congr (ae_of_all _ fun t ↦ ?_)
     simp only [Pi.neg_apply,
-      HasWeakFDerivOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_sum_lineDerivOp
-        (hasWeakFDerivOn (u t)) _ b', sum_lineDerivOp_slice_apply]
+      HasWeakFDerivOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacianCLM
+        (hasWeakFDerivOn (u t)), laplacianCLM_slice b']
   have hsplit := integral_mul_weakDeriv (ν := ν) (s := Ioo a b) (fun _ ↦ 1) (slice Ψ)
     (by simpa only [one_mul] using hF) (by simpa only [one_mul] using hH)
     (by simpa only [one_mul] using hC)
   simp only [one_mul] at hsplit
-  rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab,
-    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo, hsplit] at core
-  have hΨ : (Ψ : ℝ × E → E) = Φ := rfl
+  rw [intervalIntegral_eq_integral_Ioo hab, intervalIntegral_eq_integral_Ioo hab, hsplit] at core
+  have hΨ : (Ψ : ℝ × E → E) = Φ := TestFunction.coe_mk
   simp only [slice_apply, TestFunction.lineDerivOp_apply_eq_fderiv, hsl, hΨ] at core
   linarith
 
@@ -578,8 +579,7 @@ private theorem hasWeakLineDerivOn_integral_inner
   have hψa : ψ a = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ (hψs h).1.false
   have key := integral_deriv_mul_eq h hf hφ hψ hψc (hψs.trans Ioo_subset_Iio_self)
   rw [hψa, zero_mul, neg_zero, zero_sub] at key
-  rw [intervalIntegral.integral_of_le hab.le, intervalIntegral.integral_of_le hab.le,
-    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
+  rw [intervalIntegral_eq_integral_Ioo hab.le, intervalIntegral_eq_integral_Ioo hab.le]
   simpa only [smul_eq_mul] using key
 
 /-- **The space-time weak formulation implies the weak formulation.** For `a < b` and
@@ -605,8 +605,8 @@ theorem IsNavierStokesSpaceTimeWeakSolution.isNavierStokesWeakSolution
   have hψb : ψ b = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl b (hψs h)
   have key := integral_deriv_mul_eq h hf hφ hψ hψc hψs
   have hibp := hw.integral_deriv_smul_eq_sub (hD φ) hv hgv hab.le (hψ.of_le (by simp))
-  rw [intervalIntegral.integral_of_le hab.le, intervalIntegral.integral_of_le hab.le,
-    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo, hψa, hψb] at hibp
+  rw [intervalIntegral_eq_integral_Ioo hab.le, intervalIntegral_eq_integral_Ioo hab.le, hψa,
+    hψb] at hibp
   have e : ∫ t in Ioo a b, deriv ψ t * ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x, φ x⟫_ℝ ∂μ =
       ∫ t in Ioo a b, deriv ψ t * v t :=
     integral_congr_ae (hgv.mono fun t ht ↦ by simp only [ht])

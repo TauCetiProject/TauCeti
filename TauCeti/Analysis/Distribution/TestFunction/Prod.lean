@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -54,8 +53,7 @@ kernels are tested. On an open subset `W` of the `L^p` product `WithLp p (E × D
   support `TestFunction.tsupport_sliceRight_subset`, derivative bound
   `TestFunction.norm_iteratedFDeriv_sliceRight_le`, derivatives
   `TestFunction.sliceRight_lineDerivOp_zero_prod` and continuity in `x`
-  (`TestFunction.continuous_sliceRight`). The slices of `∂_{(v, 0)} Φ` are divergence-free when
-  those of `Φ` are (`TestFunction.sliceRight_lineDerivOp_prod_zero_mem_solenoidalSubmodule`).
+  (`TestFunction.continuous_sliceRight`).
 * `TestFunction.tensor`: the tensor product `(x, y) ↦ φ x * ψ y` of complex test functions on
   `Ω` and `O`, with `TestFunction.tensor_apply`, its support `TestFunction.tsupport_tensor_subset`
   and its bilinearity. `TestFunction.postcompCLM_ofRealCLM_prodSMulCLM`: on real test functions it
@@ -340,44 +338,6 @@ theorem postcompCLM_ofRealCLM_prodSMulCLM (ψ : 𝓓(O, ℝ)) (φ : 𝓓(Ω, ℝ
   simp [mul_comm]
 
 end Tensor
-
-section Solenoidal
-
-open scoped InnerProductSpace
-
-variable {X H : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup H]
-  [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {W : Opens (X × H)} {U : Opens H}
-  {hU : MapsTo Prod.snd (W : Set (X × H)) U}
-
-/-- If every slice `y ↦ Φ (x, y)` of a test field `Φ` on `W ⊆ X × H` is divergence-free, then so is
-every slice of its derivative `∂_{(v, 0)} Φ` along the first factor: mixed partial derivatives
-commute. -/
-theorem sliceRight_lineDerivOp_prod_zero_mem_solenoidalSubmodule {Φ : 𝓓(W, H)}
-    (hΦ : ∀ x, sliceRight hU Φ x ∈ solenoidalSubmodule U) (v x : X) :
-    sliceRight hU (∂_{((v, 0) : X × H)} Φ) x ∈ solenoidalSubmodule U := by
-  set b := stdOrthonormalBasis ℝ H
-  rw [mem_solenoidalSubmodule_iff]
-  ext y
-  simp only [divergenceCLM_apply_eq_sum_inner b, ← sliceRight_lineDerivOp_zero_prod,
-    lineDerivOp_comm Φ _ ((v, 0) : X × H), sliceRight_apply, lineDerivOp_apply_eq_fderiv]
-  -- The divergence `∑ i, ⟪b i, ∂_{(0, b i)} Φ (x + τ v, y)⟫` of the slice at `x + τ v` vanishes,
-  -- and its derivative at `τ = 0` is the sum above.
-  have hℓ : HasDerivAt (fun τ : ℝ ↦ (x + τ • v, y)) (v, 0) 0 := by
-    have := (((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x).prodMk (hasDerivAt_const (0 : ℝ) y)
-    rwa [one_smul] at this
-  have hd : HasDerivAt (fun τ : ℝ ↦ ∑ i, ⟪b i, ∂_{((0 : X), b i)} Φ (x + τ • v, y)⟫_ℝ)
-      (∑ i, ⟪b i, fderiv ℝ ((∂_{((0 : X), b i)} Φ : 𝓓(W, H)) : X × H → H) (x, y) (v, 0)⟫_ℝ) 0 :=
-    HasDerivAt.fun_sum fun i _ ↦ (innerSL ℝ (b i)).hasFDerivAt.comp_hasDerivAt _
-      (((∂_{((0 : X), b i)} Φ).contDiff.differentiable (by simp) (x, y)).hasFDerivAt
-        |>.comp_hasDerivAt_of_eq _ hℓ (by simp))
-  have h₀ : (fun τ : ℝ ↦ ∑ i, ⟪b i, ∂_{((0 : X), b i)} Φ (x + τ • v, y)⟫_ℝ) = fun _ ↦ 0 := by
-    funext τ
-    have := congrArg (fun φ : 𝓓(U, ℝ) ↦ φ y) (mem_solenoidalSubmodule_iff.1 (hΦ (x + τ • v)))
-    simpa [divergenceCLM_apply_eq_sum_inner b, ← sliceRight_lineDerivOp_zero_prod] using this
-  rw [h₀] at hd
-  exact hd.unique (hasDerivAt_const 0 0)
-
-end Solenoidal
 
 end TestFunction
 
