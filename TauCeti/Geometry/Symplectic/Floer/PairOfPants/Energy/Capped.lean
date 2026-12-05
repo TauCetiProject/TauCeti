@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 
 /-!
 # The energy identity on the capped three-pole sphere
@@ -60,12 +62,19 @@ The same estimate holds over any measurable region containing the support of the
 regularity required only near that support. For a finite-energy solution with tame almost complex
 structures it gives the lower area bound `-2 (B₀ + B₁ + B_∞) ≤ ∫ u^* ω`
 (`SmoothTwoForm.IsNondegenerate.neg_two_mul_sum_le_integral_eval₂_of_cappedComparisonPerturbation`).
-These statements retain explicit integrability hypotheses on the energy and curvature. For a
-vector space target and a solution of the Floer equation of the comparison family, with area at
-most `A`, the energy over every region is at most `A + 2 (B₀ + B₁ + B_∞)`
-(`SymplecticForm.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le`), and the same
-holds for a manifold target when the curvature term is integrable as well
-(`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le`).
+These statements retain explicit integrability hypotheses on the energy and curvature, which a
+`C¹` map of the plane satisfies as soon as its symplectic area density is integrable. The datum
+vanishes outside the compact truncation, so its curvature is integrable along every continuous map
+(`SmoothTwoForm.IsNondegenerate.integrable_hamiltonianCurvature_of_isCompact`), and the energy
+density, which is the area density there, is integrable exactly when the area density is
+(`SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff`,
+and `SymplecticForm.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff` for a vector
+space target).
+Hence, for a solution of the Floer equation of the comparison family with integrable area density
+and area at most `A`, the energy over every region is at most `A + 2 (B₀ + B₁ + B_∞)`
+(`SymplecticForm.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le`, and for a
+manifold target
+`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le`).
 This is the energy bound, uniform in `R` for a fixed area, from which compactness of the comparison
 family over compact windows of `R` in the plane chart follows (in the namespace `SymplecticForm`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComparison`), and
@@ -90,6 +99,9 @@ and in a closed manifold, in the namespace `SmoothTwoForm.IsNondegenerate`,
   energy identity along the comparison family.
 * `SmoothTwoForm.IsNondegenerate.integral_hamiltonianCurvature_cappedPerturbation_le`: the area of
   a solution bounds its integrated curvature.
+* `SmoothTwoForm.IsNondegenerate.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff`,
+  `SymplecticForm.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff`: finite energy
+  is finite area along the comparison family.
 * [`SmoothTwoForm.IsNondegenerate.abs_setIntegral_floerEnergyDensity_cappedComparisonPerturbation_sub_le`](https://taucetiproject.org/docs/TauCeti/Geometry/Symplectic/Floer/PairOfPants/Energy/Capped.html#TauCeti.SmoothTwoForm.IsNondegenerate.abs_setIntegral_floerEnergyDensity_cappedComparisonPerturbation_sub_le):
   the energy bound over a measurable region containing the support of the comparison datum.
 * [`SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le`](https://taucetiproject.org/docs/TauCeti/Geometry/Symplectic/Floer/PairOfPants/Energy/Capped.html#TauCeti.SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le):
@@ -238,6 +250,29 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbation
   simp only [cappedComparisonPerturbation_def] at hE hR ⊢
   exact hω.integral_floerEnergyDensity_cappedPerturbation hH hHs _ _ hu hE hR
 
+/-- **Finite energy is finite area along the comparison family.** For period-one `C¹` Hamiltonians
+on a finite-dimensional manifold with a nondegenerate two-form and every `R`, the Floer energy
+density of a `C¹` map `u` of the plane for the datum `K_R` is integrable exactly when its symplectic
+area density `ω(∂ₛu, ∂ₜu)` is, since the datum vanishes outside a compact truncation of the pair
+of pants. -/
+theorem IsNondegenerate.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff
+    [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (R : ℝ)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
+    Integrable (ω.floerEnergyDensity
+      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u) ↔
+      Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
+  simp only [cappedComparisonPerturbation_def]
+  exact hω.integrable_floerEnergyDensity_iff_of_isCompact
+    (contMDiff_cappedPerturbation_apply hH hHs _ _ 1)
+    (contMDiff_cappedPerturbation_apply hH hHs _ _ Complex.I) (isCompact_preimage_truncation _)
+    (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz 1)
+    (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz Complex.I) hu
+
 /-- **The unperturbed end of the comparison family.** For `R = 0` the datum vanishes, and the
 energy density of any map of the plane is its symplectic area density. -/
 theorem floerEnergyDensity_cappedComparisonPerturbation_zero (ω : SmoothTwoForm I M)
@@ -379,10 +414,10 @@ theorem IsNondegenerate.neg_two_mul_sum_le_integral_eval₂_of_cappedComparisonP
   linarith [(abs_le.mp hbound).2]
 
 /-- **The energy of the comparison family on any region, for a manifold target.** For a
-nondegenerate two-form, period-one `C¹` Hamiltonians with `|H_q| ≤ B_q` and `R ≥ 0`, the Floer
-energy over any set of a `C¹` solution of the Floer equation of the comparison family, for tame
-almost complex structures, with integrable energy density and curvature term and symplectic area
-at most `A`, is at most `A + 2 (B₀ + B₁ + B_∞)`. -/
+nondegenerate two-form on a finite-dimensional manifold, period-one `C¹` Hamiltonians with
+`|H_q| ≤ B_q` and `R ≥ 0`, the Floer energy over any set of a `C¹` solution of the Floer equation of
+the comparison family, for tame almost complex structures, with integrable symplectic area density
+and symplectic area at most `A`, is at most `A + 2 (B₀ + B₁ + B_∞)`. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -395,14 +430,9 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedComparisonPerturbat
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z).toLinearMap)
-    (hE : Integrable (ω.floerEnergyDensity
-      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
-      u))
-    (hR : Integrable fun z ↦ ω.hamiltonianCurvature
-      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
-      z (u z))
+    (hA : Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
     (harea : ∫ z, (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) ≤ A) (S : Set (ℝ × ℝ)) :
@@ -410,6 +440,18 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedComparisonPerturbat
       (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
       u z ≤ A + 2 * ∑ q, B q := by
+  have hE := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs R hu).2 hA
+  have hR : Integrable fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
+      z (u z) := by
+    simp only [cappedComparisonPerturbation_def]
+    exact hω.integrable_hamiltonianCurvature_of_isCompact
+      (contMDiff_cappedPerturbation_apply hH hHs _ _ 1)
+      (contMDiff_cappedPerturbation_apply hH hHs _ _ Complex.I) (isCompact_preimage_truncation _)
+      (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz 1)
+      (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz Complex.I)
+      hu.continuous.continuousOn
   have hbound := hω.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le
     hH hHs hB hR₀ hu hE hR
   refine (setIntegral_le_integral hE (Filter.Eventually.of_forall fun z ↦
@@ -456,6 +498,25 @@ theorem setIntegral_floerEnergyDensity_cappedPerturbation (ω : SymplecticForm V
     (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz 1)
     (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz Complex.I)
     hD hTD hE
+
+/-- **Finite energy is finite area along the comparison family, for a vector space target.** For
+period-one `C¹` Hamiltonians on a symplectic vector space and every `R`, the Floer energy density of
+a `C¹` map `u` of the plane for the datum `K_R` is integrable exactly when its symplectic area
+density `ω(∂ₛu, ∂ₜu)` is. -/
+theorem integrable_floerEnergyDensity_cappedComparisonPerturbation_iff (ω : SymplecticForm V)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) (R : ℝ)
+    (hu : ContDiff ℝ 1 u) :
+    Integrable (ω.floerEnergyDensity
+      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
+      u) ↔
+      Integrable fun z ↦ ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) := by
+  simp only [cappedComparisonPerturbation_def]
+  exact ω.integrable_floerEnergyDensity_iff_of_isCompact
+    (contDiff_cappedPerturbation_apply hH hHs _ _ 1)
+    (contDiff_cappedPerturbation_apply hH hHs _ _ Complex.I) (isCompact_preimage_truncation _)
+    (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz 1)
+    (fun _ hz ↦ cappedPerturbation_apply_eq_zero_of_notMem_preimage_truncation hz Complex.I) hu
 
 /-- **The energy identity along the comparison family, for a vector space target.** For every
 member `K_R` of the comparison family, built from period-one `C¹` Hamiltonians on a symplectic
@@ -515,8 +576,8 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le
 /-- **The energy of the comparison family on any region.** For a symplectic vector space target,
 period-one `C¹` Hamiltonians with `|H_q| ≤ B_q`, an `ω`-compatible `J₀`, `ω`-tame end structures
 `J_q` and `R ≥ 0`, the Floer energy over any set of a `C¹` solution of the Floer equation of the
-comparison family with integrable energy density and symplectic area at most `A` is at most
-`A + 2 (B₀ + B₁ + B_∞)`. -/
+comparison family with integrable symplectic area density and symplectic area at most `A` is at
+most `A + 2 (B₀ + B₁ + B_∞)`. -/
 theorem setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le
     (ω : SymplecticForm V) {J₀ : AlmostComplexStructure V}
     {J : Puncture → ℝ → V → AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
@@ -529,16 +590,15 @@ theorem setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z : ℝ × ℝ →ₗ[ℝ] V))
-    (hint : Integrable (ω.floerEnergyDensity
-      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
-      u))
+    (hA : Integrable fun z ↦
+      ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag))
     (harea : ∫ z, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) ≤ A)
     (S : Set (ℝ × ℝ)) :
     ∫ z in S, ω.floerEnergyDensity
       (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedComparisonPerturbation H R (Complex.equivRealProdCLM.symm z) x Complex.I)
       u z ≤ A + 2 * ∑ q, B q := by
+  have hint := (ω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs R hu).2 hA
   have habs := ω.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le hH hHs hB hR
     hu hint
   refine (setIntegral_le_integral hint (Filter.Eventually.of_forall fun z ↦

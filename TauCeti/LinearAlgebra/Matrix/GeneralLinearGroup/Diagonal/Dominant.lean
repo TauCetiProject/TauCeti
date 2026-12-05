@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 
 /-!
 # Dominant diagonal matrices in `GL_m(R)` for a valuation
@@ -24,6 +25,10 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
   `i ↦ v (t i)` is monotone.
 * `Valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid`: if `v (ϖ : R) ≤ 1`, then
   `diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` lies in `v.dominantDiagSubmonoid m`.
+* `Valuation.dominantDiagSubmonoid_mul_comm`: elements of `v.dominantDiagSubmonoid m` commute
+  when `R` is commutative.
+* `ValuationSubring.unitDiag`: the monoid homomorphism embedding integral unit diagonal matrices
+  `d : m → Aˣ` into `A.valuation.dominantDiagSubmonoid m`.
 -/
 
 public section
@@ -71,4 +76,38 @@ theorem diagGL_ite_inv_mem_dominantDiagSubmonoid {R Γ₀ : Type*} [Ring R]
   · simp [hi, hi.trans hij]
   · by_cases hj : a ≤ j <;> simp [hi, hj, h1]
 
+/-- Elements of `v.dominantDiagSubmonoid m` commute when `R` is a commutative ring. -/
+theorem dominantDiagSubmonoid_mul_comm {R Γ₀ : Type*} [CommRing R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀)
+    {m : Type*} [Fintype m] [DecidableEq m] [Preorder m]
+    (s t : v.dominantDiagSubmonoid m) : s * t = t * s := by
+  obtain ⟨ds, -, hds⟩ := v.mem_dominantDiagSubmonoid_iff.mp s.property
+  obtain ⟨dt, -, hdt⟩ := v.mem_dominantDiagSubmonoid_iff.mp t.property
+  exact Subtype.ext <| by
+    simpa only [Submonoid.coe_mul, ← hds, ← hdt] using ((Commute.all ds dt).map diagGL).eq
+
 end Valuation
+
+namespace ValuationSubring
+
+variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [DecidableEq m]
+  [Preorder m]
+
+/-- The monoid homomorphism embedding integral unit diagonal matrices `diagGL d` (`d : m → Aˣ`)
+into the dominant diagonal submonoid `A.valuation.dominantDiagSubmonoid m` of `GL_m(K)`. -/
+def unitDiag : (m → Aˣ) →* A.valuation.dominantDiagSubmonoid m where
+  toFun d :=
+    ⟨diagGL fun i ↦ Units.map (algebraMap A K : A →* K) (d i),
+      (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun _ _ _ ↦ by simp⟩
+  map_one' := Subtype.ext <| by simp
+  map_mul' d e := Subtype.ext <| by
+    simp only [Submonoid.coe_mul, ← map_mul]
+    rfl
+
+/-- The underlying element of `GL_m(K)` of `A.unitDiag d` is `diagGL` of the mapped units. -/
+@[simp]
+theorem unitDiag_coe (d : m → Aˣ) :
+    (A.unitDiag d : GL m K) = diagGL fun i ↦ Units.map (algebraMap A K : A →* K) (d i) := by
+  rfl
+
+end ValuationSubring

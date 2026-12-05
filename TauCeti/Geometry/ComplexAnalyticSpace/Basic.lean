@@ -58,6 +58,8 @@ defines the same spaces as using finitely generated ideal sheaves.
 * `TauCeti.isComplexAnalyticSpace_iff`: the local-model condition, unfolded.
 * `TauCeti.isComplexAnalyticSpace_iff_exists_isOpenImmersion`: the local-model condition through
   open immersions of local models over `Spec (ULift ℂ)`.
+* `TauCeti.isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion`: the local-model condition
+  is local, through open immersions of complex analytic spaces over `Spec (ULift ℂ)`.
 * `TauCeti.closedAnalyticSubspace.uliftMap_comp_toOver_hom`: a morphism of closed analytic
   subspaces preserving constant functions lies over `Spec (ULift ℂ)`.
 * `TauCeti.isComplexAnalyticSpace_toOver`: each local model is a complex analytic space.
@@ -310,6 +312,21 @@ generated ideals `J` of holomorphic functions on open subsets `U` of `ℂⁿ`. M
 of locally ringed spaces over `Spec (ULift ℂ)`. -/
 abbrev ComplexAnalyticSpace : Type (u + 1) :=
   IsComplexAnalyticSpace.{u}.FullSubcategory
+
+/-- **The local-model condition is local.** A locally ringed space `X` over `Spec (ULift ℂ)` is a
+complex analytic space exactly when every point of `X` lies in the image of an open immersion over
+`Spec (ULift ℂ)` from some complex analytic space. -/
+theorem isComplexAnalyticSpace_iff_forall_exists_isOpenImmersion
+    (X : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace) :
+    IsComplexAnalyticSpace X ↔ ∀ x : X.left, ∃ (Y : ComplexAnalyticSpace.{u}) (f : Y.obj ⟶ X),
+      LocallyRingedSpace.IsOpenImmersion f.left ∧ x ∈ Set.range f.left.base := by
+  refine ⟨fun hX x ↦ ⟨⟨X, hX⟩, 𝟙 X, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (𝟙 _)),
+    x, rfl⟩, fun hX ↦ (isComplexAnalyticSpace_iff_exists_isOpenImmersion X).mpr fun x ↦ ?_⟩
+  obtain ⟨Y, f, hf, y, rfl⟩ := hX x
+  obtain ⟨n, U, J, hJ, g, hg, z, rfl⟩ :=
+    (isComplexAnalyticSpace_iff_exists_isOpenImmersion Y.obj).mp Y.property y
+  exact ⟨n, U, J, hJ, g ≫ f, inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (g.left ≫ f.left)),
+    z, rfl⟩
 
 /-- **The local models are complex analytic spaces.** The closed analytic subspace cut out by a
 finitely generated ideal of holomorphic functions on an open subset of `ℂⁿ`, at every universe,

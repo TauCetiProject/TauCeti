@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Group.Pi.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -30,6 +31,9 @@ commutativity. Over any ring in which two is a non-zero-divisor, the matrices co
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
 
+The diagonal projection off a finset — entry `0` at the indices in the finset and `1` at the
+others — is the diagonal matrix that zeroes the corresponding coordinates.
+
 ## Main results
 
 * `Matrix.dvd_diagonal_apply`: a scalar divides the entries of a diagonal matrix
@@ -47,6 +51,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `s : n → ℤˣ` is a unit over any ring.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
+* `Matrix.inv_diagonal_of_ne_zero`: over a field, `(diagonal v)⁻¹ = diagonal v⁻¹` when every
+  `v i` is nonzero.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
   vanishing `(i, j)` entry wherever that diagonal matrix separates `i` from `j`.
 * `TauCeti.commute_diagonal_of_apply_eq_zero`: conversely, a matrix vanishing wherever a diagonal
@@ -60,6 +66,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   bases exactly when it scales the corresponding basis vectors by the diagonal entries.
 * `Matrix.prod_pow_mul_apply_mul`: scaling rows and columns of `M` by `s` multiplies an entry
   monomial `∏ q, M q.1 q.2 ^ n q` by `∏ i, s i ^ ∑ j, (n (i, j) + n (j, i))`.
+* `Finset.projectionOff`: the diagonal matrix with entry `0` at the indices of a finset and
+  `1` at the others.
 -/
 
 public section
@@ -242,4 +250,39 @@ theorem prod_pow_mul_apply_mul {ι R : Type*} [Fintype ι] [CommMonoid R]
   simp_rw [hterm]
   rw [Finset.prod_mul_distrib, ← Finset.univ_product_univ, Finset.prod_product_mul_pow]
 
+/-- Over a field, the inverse of a diagonal matrix with nonzero diagonal entries is the diagonal
+matrix of their inverses. Mathlib's `Matrix.inv_diagonal` states it through `Ring.inverse`. -/
+theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field K] {v : n → K}
+    (hv : ∀ i, v i ≠ 0) : (diagonal v)⁻¹ = diagonal v⁻¹ :=
+  inv_eq_left_inv <| by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hv i))
+
 end Matrix
+
+namespace Finset
+
+/-- The diagonal matrix with entry `0` at the indices in `t` and `1` at the
+others: multiplying by it zeroes the coordinates in `t`.
+
+Adapted from `New.projectionOff` in `src/Lib/Adelic/Reduction/FiniteVolume.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh), where
+the projection is carried by an adelic frame; here it is the plain diagonal
+matrix over any type with `0` and `1`. -/
+def projectionOff {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (t : Finset ι) :
+    Matrix ι ι R :=
+  Matrix.diagonal fun i ↦ if i ∈ t then 0 else 1
+
+/-- The projection off `t` is the diagonal matrix with entry `0` at the indices
+in `t` and `1` at the others. -/
+theorem projectionOff_def {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (t : Finset ι) :
+    projectionOff t = Matrix.diagonal (fun i ↦ if i ∈ t then (0 : R) else 1) :=
+  (rfl)
+
+@[simp]
+theorem projectionOff_apply {ι R : Type*} [DecidableEq ι] [Zero R] [One R]
+    (t : Finset ι) (i j : ι) :
+    (projectionOff t i j : R) = if i = j then (if i ∈ t then 0 else 1) else 0 := by
+  simp [projectionOff, Matrix.diagonal_apply]
+
+end Finset

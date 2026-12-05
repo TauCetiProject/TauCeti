@@ -181,6 +181,14 @@ def topBotIsoCat : IsoCat TopPreservingᵒᵖ BotPreserving where
   unit_eq := topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp.symm
   counit_eq := botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
 
+/-- Taking left adjoints detects equality of top-preserving ordinal maps. -/
+instance : topPreservingOpToBotPreserving.Faithful :=
+  topBotIsoCat.toEquivalence.faithful_functor
+
+/-- Taking right adjoints detects equality of bottom-preserving ordinal maps. -/
+instance : botPreservingToTopPreservingOp.Faithful :=
+  topBotIsoCat.toEquivalence.faithful_inverse
+
 /-- Forward functor of `topBotIsoCat`. -/
 @[simp]
 theorem topBotIsoCat_functor :

@@ -31,6 +31,9 @@ abelian subalgebra.
 
 * The pairing of a form `δ` with `γ^∨` is `δ(γ^∨) = 2 δ(a) / B(a, a)`
   (`LinearMap.BilinForm.apply_coroot_eq_of_forall_apply_eq`).
+* The coroot is `B`-orthogonal to `ker γ`: `B(γ^∨, X) = 0` when `γ X = 0`
+  (`LinearMap.BilinForm.coroot_apply_eq_zero_of_apply_eq_zero`), and for a symmetric `B` also
+  `B(X, γ^∨) = 0` (`LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero`).
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
   (`LinearMap.BilinForm.coroot_ne_zero`).
@@ -102,6 +105,20 @@ theorem apply_coroot {γ : Dual K t} (hγ : γ ≠ 0) : γ (B.coroot hB γ) = 2 
   obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
   rw [apply_coroot_eq_of_forall_apply_eq hB ha, ← ha,
     mul_div_cancel_right₀ _ (apply_self_ne_zero_of_forall_apply_eq hB hγ ha)]
+
+/-- **The coroot is orthogonal to the kernel.** The coroot `γ^∨` satisfies `B(γ^∨, X) = 0` for
+every vector `X` of `t` on which `γ` vanishes. -/
+theorem coroot_apply_eq_zero_of_apply_eq_zero {γ : Dual K t} {X : t} (hX : γ X = 0) :
+    B (B.coroot hB γ) X = 0 := by
+  obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
+  rw [coroot_eq_of_forall_apply_eq hB ha, Submodule.coe_smul, map_smul, LinearMap.smul_apply,
+    ha X, hX, smul_zero]
+
+/-- **The coroot is orthogonal to the kernel, symmetric form.** For a symmetric form `B`, the
+coroot `γ^∨` satisfies `B(X, γ^∨) = 0` for every vector `X` of `t` on which `γ` vanishes. -/
+theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {X : t}
+    (hX : γ X = 0) : B X (B.coroot hB γ) = 0 :=
+  (hBs.eq _ _).trans (coroot_apply_eq_zero_of_apply_eq_zero hX)
 
 /-- **The reflection of a nonzero form is nonzero.** For `γ ≠ 0` and `δ ≠ 0`, the reflection
 `δ - δ(γ^∨) γ` is nonzero: evaluated at `γ^∨` it is `-δ(γ^∨)`, so if it vanished then

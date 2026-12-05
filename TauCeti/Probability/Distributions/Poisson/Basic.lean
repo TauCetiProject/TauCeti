@@ -49,6 +49,19 @@ theorem poissonMeasure_zero : poissonMeasure 0 = Measure.dirac 0 := by
 theorem poissonMeasure_real_singleton_zero (r : ℝ≥0) : Po(r).real {0} = exp (-(r : ℝ)) := by
   simp [poissonMeasure_real_singleton]
 
+/-- A point mass of size `max (1 - r) 0` at zero is dominated by the Poisson law of rate `r`. -/
+theorem smul_dirac_zero_le_poissonMeasure (r : ℝ≥0) :
+    ENNReal.ofReal (1 - (r : ℝ)) • Measure.dirac 0 ≤ poissonMeasure r := by
+  calc
+    _ ≤ (Po(r) {0}) • Measure.dirac 0 := by
+      have hmass : ENNReal.ofReal (1 - (r : ℝ)) ≤ Po(r) {0} := by
+        rw [← ofReal_measureReal, poissonMeasure_real_singleton_zero]
+        exact ENNReal.ofReal_le_ofReal (Real.one_sub_le_exp_neg _)
+      exact IsOrderedSMul.smul_le_smul_right _ _ hmass _
+    _ = (poissonMeasure r).restrict {0} := by
+      rw [Measure.restrict_singleton]
+    _ ≤ _ := Measure.restrict_le_self
+
 /-- A Poisson law puts all its mass at zero exactly at rate zero. -/
 theorem poissonMeasure_singleton_zero_eq_one_iff {r : ℝ≥0} : Po(r) {0} = 1 ↔ r = 0 := by
   rw [poissonMeasure_singleton, ENNReal.ofReal_eq_one]

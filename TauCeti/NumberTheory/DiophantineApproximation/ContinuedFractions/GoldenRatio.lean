@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Basic
+public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 public import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -79,6 +79,11 @@ continued fraction is `[1; 1, 1, …]`. -/
 theorem partDens_of_goldenRatio (n : ℕ) : (of φ).partDens.get? n = some 1 :=
   GenContFract.partDen_eq_s_b (s_of_goldenRatio n)
 
+/-- Every natural partial quotient of the golden ratio is one. -/
+@[simp]
+theorem _root_.Real.partQuot_goldenRatio (k : ℕ) : Real.partQuot φ k = 1 := by
+  simp [Real.partQuot_def]
+
 /-- The denominator continuants of the golden ratio are the Fibonacci numbers. -/
 @[simp]
 theorem dens_of_goldenRatio (n : ℕ) : (of φ).dens n = Nat.fib (n + 1) := by
@@ -113,6 +118,11 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
   have h := den_convergent φ n
   rw [dens_of_goldenRatio] at h
   exact_mod_cast h
+
+/-- The natural convergent denominators of the golden ratio are the Fibonacci numbers. -/
+@[simp]
+theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
+  simp [Real.convDen_def]
 
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]

@@ -11,7 +11,10 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
+import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -64,10 +67,18 @@ provided each element of its image lifts through `red`. The resulting representa
   if and only if every element of `K` fixes it.
 * `Subrepresentation.mem_weightSpace_toRepresentation_iff`: a vector of a subrepresentation lies
   in a restricted weight space if and only if its ambient coercion does.
+* `Subrepresentation.weightSpaceInclusion`, `Subrepresentation.coe_weightSpaceInclusion`,
+  `Subrepresentation.weightSpaceInclusion_injective`: the canonical injective linear inclusion
+  from a subrepresentation's restricted weight space into the ambient restricted weight space.
+* `Subrepresentation.isNoetherian_weightSpace_toRepresentation`,
+  `Subrepresentation.isNoetherian_invariants_toRepresentation`: restricted weight spaces and
+  invariants of a subrepresentation are noetherian whenever the ambient ones are.
 * `Representation.weightSpace_comp_toSubmonoid_subtype`: restricting to `K.toSubmonoid` gives
   the same weight space as restricting to `K`.
 * `Representation.mem_weightSpace_comp_subgroup_subtype_one_iff`: a vector is fixed by a subgroup
   `K` if and only if every element of `K` fixes it.
+* `Representation.weightSpace_eq_inf_of_retraction`: for a retraction `r ∘ a = id` with
+  `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, `V^L = V^{L₀} ⊓ V^{r.ker ⊓ L}`.
 * `Representation.trace_eq_finrank_weightSpace_mul_add`: the splitting of the trace.
 * `Representation.mem_weightSpace_comp_subgroupComap_iff`: membership in the
   pulled-back weight space in terms of arbitrary lifts.
@@ -77,6 +88,11 @@ provided each element of its image lifts through `red`. The resulting representa
 The lift action and its two supporting lemmas generalize `New.levelRep`,
 `New.apply_liftResidue_eq`, and `New.map_liftResidue_mem_levelSpace` in the `rh-new`
 development (`src/Lib/Adelic/Unitary/CongruenceLevels.lean`).
+`Representation.weightSpace_eq_inf_of_retraction` is adapted and generalized from the retraction
+splitting in `New.isCommutingHeckeFamily_of_isLocalRetraction` in
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -158,7 +174,7 @@ theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k 
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}
     {a : Module.End k V} (hv : v ∈ ρ.weightSpace c) (h_comm : ∀ g, Commute (ρ g) a) :
     a v ∈ ρ.weightSpace c := mem_weightSpace.mpr fun g ↦ by
-  rw [← mul_apply_eq_comp, (h_comm g).eq, mul_apply_eq_comp, mem_weightSpace.mp hv g, map_smul]
+  rw [(h_comm g).apply_apply, mem_weightSpace.mp hv g, map_smul]
 
 /-- The trace of `ρ g` splits along the vectors on which `G` acts through `c`. -/
 theorem trace_eq_finrank_weightSpace_mul_add {F V : Type*} [Field F] [AddCommGroup V]
@@ -210,6 +226,49 @@ theorem _root_.Subrepresentation.mem_weightSpace_toRepresentation_iff {H : Type*
   simp only [mem_weightSpace, MonoidHom.comp_apply, Subtype.ext_iff,
     Subrepresentation.coe_toRepresentation_apply, Submodule.coe_smul]
 
+/-- The canonical linear inclusion from a restricted weight space of a subrepresentation into the
+ambient restricted weight space. -/
+def _root_.Subrepresentation.weightSpaceInclusion {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k) :
+    weightSpace (S.toRepresentation.comp f) c →ₗ[k] weightSpace (ρ.comp f) c :=
+  LinearMap.restrict S.toSubmodule.subtype fun _ hx ↦
+    Subrepresentation.mem_weightSpace_toRepresentation_iff.mp hx
+
+/-- Applying `Subrepresentation.weightSpaceInclusion` forgets the subrepresentation membership. -/
+@[simp]
+theorem _root_.Subrepresentation.coe_weightSpaceInclusion {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k)
+    (x : weightSpace (S.toRepresentation.comp f) c) :
+    (S.weightSpaceInclusion f c x : V) = x.val := by
+  rfl
+
+/-- The inclusion of a subrepresentation's restricted weight space into the ambient restricted
+weight space is injective. -/
+theorem _root_.Subrepresentation.weightSpaceInclusion_injective {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k) :
+    Function.Injective (S.weightSpaceInclusion f c) :=
+  (Set.MapsTo.restrict_inj (f := S.toSubmodule.subtype)
+    (fun _ hx ↦ Subrepresentation.mem_weightSpace_toRepresentation_iff.mp hx)).mpr
+    S.toSubmodule.injective_subtype.injOn
+
+/-- A restricted weight space of a subrepresentation is noetherian whenever the ambient restricted
+weight space is noetherian. -/
+instance _root_.Subrepresentation.isNoetherian_weightSpace_toRepresentation {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k)
+    [IsNoetherian k (weightSpace (ρ.comp f) c)] :
+    IsNoetherian k (weightSpace (S.toRepresentation.comp f) c) :=
+  isNoetherian_of_injective (S.weightSpaceInclusion f c) (S.weightSpaceInclusion_injective f c)
+
+/-- The invariants of a restricted subrepresentation are noetherian whenever the ambient restricted
+invariants are noetherian. -/
+instance _root_.Subrepresentation.isNoetherian_invariants_toRepresentation {k G H V : Type*}
+    [CommRing k] [Monoid G] [Group H] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G)
+    [IsNoetherian k (invariants (ρ.comp f))] :
+    IsNoetherian k (invariants (S.toRepresentation.comp f)) := by
+  rw [← weightSpace_one] at *
+  infer_instance
+
 end Basic
 
 section Subgroup
@@ -238,6 +297,31 @@ theorem mem_weightSpace_comp_subgroup_subtype_one_iff {ρ : Representation k G V
     v ∈ weightSpace (ρ.comp K.subtype) 1 ↔ ∀ g ∈ K, ρ g v = v := by
   rw [← weightSpace_comp_toSubmonoid_subtype_one, mem_weightSpace_comp_subtype_one_iff]
   simp only [Subgroup.mem_toSubmonoid]
+
+/-- For a group retraction `r ∘ a = id` and subgroups `L₀ ≤ L.comap a` and `L ≤ L₀.comap r`, the
+`L`-fixed vectors split as the intersection of the `L₀`-fixed vectors (via `a`) and the
+`(r.ker ⊓ L)`-fixed vectors. -/
+theorem weightSpace_eq_inf_of_retraction {H : Type*} [Group H] (ρ : Representation k G V)
+    {a : H →* G} {r : G →* H} (hr : ∀ h, r (a h) = h) {L : Subgroup G} {L₀ : Subgroup H}
+    (hL₀ : L₀ ≤ L.comap a) (hL : L ≤ L₀.comap r) :
+    weightSpace (ρ.comp L.subtype) 1 =
+      weightSpace ((ρ.comp a).comp L₀.subtype) 1 ⊓ weightSpace (ρ.comp (r.ker ⊓ L).subtype) 1 := by
+  apply le_antisymm
+  · intro v hv
+    refine ⟨mem_weightSpace.mpr fun h ↦ by simpa using mem_weightSpace.mp hv ⟨a h, hL₀ h.property⟩,
+      mem_weightSpace.mpr fun g ↦ by simpa using mem_weightSpace.mp hv ⟨g, g.property.right⟩⟩
+  · rintro v ⟨hv_loc, hv_ker⟩
+    refine mem_weightSpace.mpr fun g ↦ ?_
+    have hrg : r g ∈ L₀ := hL g.property
+    have hker : (g : G) * (a (r g))⁻¹ ∈ r.ker ⊓ L :=
+      ⟨by simp [hr], L.mul_mem g.property (L.inv_mem (hL₀ hrg))⟩
+    have hfix_loc : ρ (a (r g)) v = v := by simpa using mem_weightSpace.mp hv_loc ⟨r g, hrg⟩
+    have hfix_ker : ρ ((g : G) * (a (r g))⁻¹) v = v := by
+      simpa using mem_weightSpace.mp hv_ker ⟨(g : G) * (a (r g))⁻¹, hker⟩
+    calc (ρ.comp L.subtype) g v = ρ ((g : G) * (a (r g))⁻¹) (ρ (a (r g)) v) := by
+          rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul,
+            inv_mul_cancel_right]
+      _ = (1 : L →* k) g • v := by rw [hfix_loc, hfix_ker]; simp
 
 end Subgroup
 

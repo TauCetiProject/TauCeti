@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
+public import TauCeti.Analysis.Sobolev.BesselPotential.Kernel
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -31,12 +35,23 @@ continuous linear operator `A` on tempered distributions that maps `H^{s,p}(E, G
 any two exponents `p` and `q`; the inclusion is the restriction of the identity. Taking `r = 0`
 gives the continuous inclusion `H^{s,p}(E, G) ⊆ H^{0,p}(E, G) = Lᵖ(E, G)` for `0 ≤ s`.
 
-For `p = 2` and a complex Hilbert space `F` the inclusion `H^s(E, F) ⊆ H^r(E, F)` has norm at most
-`1`. This is Plancherel's theorem: the `H^s` norm of `u` is the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u`
+The inclusion does not increase norms, for every `1 ≤ p ≤ ∞`
+(`BesselPotentialSpace.norm_inclusion_apply_le`). It sends `J^s u` to `J^r u = J^{-(s - r)} J^s u`,
+and for `δ > 0` the Bessel potential `J^{-δ}` is convolution with the Bessel kernel `G_δ`
+(`TauCeti.besselKernel`; `BesselPotentialSpace.coeFn_toLp_inclusion_ae_eq_convolution`). Since
+`G_δ` is nonnegative with mass one, Young's inequality makes `J^{-δ}` a contraction of `Lᵖ`
+(`TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm`). Convolution with `G_δ`
+also preserves integrals, so for `f ∈ L¹` the `L¹` norm of `J^{-δ} f` lies between `‖∫ f‖` and
+`‖f‖₁` (`BesselPotentialSpace.norm_integral_le_norm_inclusion_ofLp`); the two agree when
+`‖∫ f‖ = ‖f‖₁`, for instance for nonnegative `f`
+(`BesselPotentialSpace.norm_inclusion_ofLp_of_norm_integral_eq`).
+
+For `p = 2` and a complex Hilbert space `F`, Plancherel's theorem computes these norms on the
+Fourier side: the `H^s` norm of `u` is the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u`
 (`BesselPotentialSpace.norm_eq_of_smulLeftCLM_fourier_eq`), where `⟨ξ⟩ = (1 + ‖ξ‖ ^ 2) ^ (1 / 2)`,
-and `⟨ξ⟩ ^ r 𝓕 u = ⟨ξ⟩ ^ (r - s) ⟨ξ⟩ ^ s 𝓕 u` with `0 < ⟨ξ⟩ ^ (r - s) ≤ 1`. The same computation
-bounds every Fourier multiplier `H^s → H^r` whose symbol `g` satisfies
-`‖g ξ‖ ⟨ξ⟩ ^ r ≤ C ⟨ξ⟩ ^ s` (`BesselPotentialSpace.norm_le_of_toDistr_eq_fourierMultiplierCLM`).
+and `⟨ξ⟩ ^ r 𝓕 u = ⟨ξ⟩ ^ (r - s) ⟨ξ⟩ ^ s 𝓕 u`. The same computation bounds every Fourier
+multiplier `H^s → H^r` whose symbol `g` satisfies `‖g ξ‖ ⟨ξ⟩ ^ r ≤ C ⟨ξ⟩ ^ s`
+(`BesselPotentialSpace.norm_le_of_toDistr_eq_fourierMultiplierCLM`).
 
 Compactness properties of the inclusion, such as the Rellich theorem for distributions with a
 common compact support, are statements about this map.
@@ -71,7 +86,9 @@ common compact support, are statements about this map.
   of its inclusion, and `BesselPotentialSpace.coeFn_toLp_inclusion_add`,
   `BesselPotentialSpace.coeFn_toLp_inclusion_smul`: that function is additive and homogeneous
   almost everywhere; `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq`,
-  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq` and
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq`,
+  `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq_map_add`,
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq_map_sub` and
   `BesselPotentialSpace.coeFn_inclusionLp_smul_ae_eq` compute the `Lᵖ` function of a sum,
   difference or multiple from those of its terms.
 * `BesselPotentialSpace.toTemperedDistribution_toLp_inclusion`: for `s ≥ 0`, the inclusion into
@@ -80,13 +97,22 @@ common compact support, are statements about this map.
   (`BesselPotentialSpace.toBesselPotentialSpace_memSobolev_inclusionLp`).
 * `BesselPotentialSpace.toLp_inclusion_toBesselPotentialSpace`: for `s ≥ 0`, the `Lᵖ` function of
   the element of `H^{s,p}(E, G)` defined by an `Lᵖ` function `g` is `g`.
+* `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm`: for `δ > 0`,
+  `J^{-δ} f = G_δ ⋆ f` is an `Lᵖ` function of norm at most `‖f‖_p`;
+  `BesselPotentialSpace.toTemperedDistribution_toLp_inclusion_eq_besselPotential`: for `r ≤ s`,
+  the `Lᵖ` function of the inclusion of `u` in `H^{r,p}` is `J^{-(s - r)} J^s u`, and
+  `BesselPotentialSpace.coeFn_toLp_inclusion_ae_eq_convolution`: for `r < s`, it is
+  `G_{s - r} ⋆ J^s u`.
+* `BesselPotentialSpace.norm_inclusion_le`, `BesselPotentialSpace.norm_inclusionLp_le`: the
+  operator norms of `inclusion` and `inclusionLp` are at most `1`, and
+  `BesselPotentialSpace.norm_le_of_toDistr_eq`: an element of `H^{r,p}` with the tempered
+  distribution of `u ∈ H^{s,p}` has norm at most `‖u‖`;
+  `BesselPotentialSpace.norm_inclusion_le_and_ae_eq`: a finite family of elements of `H^{s,p}`
+  with given `Lᵖ` functions serves at every lower order.
+* `BesselPotentialSpace.norm_integral_le_norm_inclusion_ofLp`,
+  `BesselPotentialSpace.norm_inclusion_ofLp_of_norm_integral_eq`: the `L¹` norm of `J^{-δ} f`.
 * `BesselPotentialSpace.coeFn_fourier_toLp_inclusion`: for `p = 2`, on the Fourier side the
   inclusion `H^s ⊆ H^r` is multiplication by `⟨ξ⟩ ^ (r - s)`.
-* `BesselPotentialSpace.norm_inclusion_le`, `BesselPotentialSpace.norm_inclusionLp_le`: for `p = 2`
-  the operator norms of `inclusion` and `inclusionLp` are at most `1`, and
-  `BesselPotentialSpace.norm_le_of_toDistr_eq`: an element of `H^r` with the tempered distribution
-  of `u ∈ H^s` has norm at most `‖u‖`; `BesselPotentialSpace.norm_inclusion_le_and_ae_eq`: a
-  finite family of elements of `H^s` with given `L²` functions serves at every lower order.
 * `BesselPotentialSpace.norm_le_of_toDistr_eq_fourierMultiplierCLM`: for `p = 2`, the norm bound
   `‖v‖ ≤ C ‖u‖` when `v ∈ H^r` is the image of `u ∈ H^s` under a Fourier multiplier with symbol
   bounded by `C ⟨ξ⟩ ^ (s - r)`.
@@ -97,7 +123,7 @@ public section
 noncomputable section
 
 open MeasureTheory FourierTransform TemperedDistribution
-open scoped ENNReal SchwartzMap BesselPotentialSpace
+open scoped ENNReal SchwartzMap BesselPotentialSpace Convolution
 
 variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -170,8 +196,8 @@ end mapCLM
 
 /-- The inclusion `H^{s,p}(E, G) ⊆ H^{r,p}(E, G)` of Bessel-potential spaces for `r ≤ s`, as a
 continuous linear map: the restriction `BesselPotentialSpace.mapCLM` of the identity of `𝓢'(E, G)`.
-It keeps the underlying tempered distribution (`BesselPotentialSpace.toDistr_inclusion`), and for
-`p = 2` and a Hilbert space it has norm at most `1` (`BesselPotentialSpace.norm_inclusion_le`). -/
+It keeps the underlying tempered distribution (`BesselPotentialSpace.toDistr_inclusion`), and it
+has operator norm at most `1` for every `p` (`BesselPotentialSpace.norm_inclusion_le`). -/
 def inclusion (h : r ≤ s) : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G) :=
   mapCLM (.id ℂ _) fun u ↦ u.memSobolev_toDistr.of_le h
 
@@ -237,6 +263,15 @@ theorem inclusionLp_injective (hs : 0 ≤ s) :
 theorem ext_of_ae_eq_inclusionLp (hs : 0 ≤ s) {u v : H^{s, p}(E, G)}
     (huv : inclusionLp hs u =ᵐ[volume] inclusionLp hs v) : u = v :=
   inclusionLp_injective hs (Lp.ext huv)
+
+/-- Elements of Bessel-potential spaces of nonnegative orders, of possibly different orders and
+exponents, have the same tempered distribution exactly when their `Lᵖ` functions agree almost
+everywhere. -/
+theorem toDistr_eq_toDistr_iff_inclusionLp_ae_eq {t : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] (hs : 0 ≤ s)
+    (ht : 0 ≤ t) {u : H^{s, p}(E, G)} {v : H^{t, q}(E, G)} :
+    u.toDistr = v.toDistr ↔ inclusionLp hs u =ᵐ[volume] inclusionLp ht v := by
+  rw [← toTemperedDistribution_inclusionLp hs, ← toTemperedDistribution_inclusionLp ht]
+  exact Lp.toTemperedDistribution_eq_toTemperedDistribution_iff
 
 /-- The `Lᵖ` part of the inclusion of `u` in `H^{0,p}` is the inclusion of `u` into `Lᵖ`. -/
 @[simp]
@@ -312,6 +347,34 @@ theorem coeFn_inclusionLp_sub_ae_eq (hs : 0 ≤ s) {u v : H^{s, p}(E, G)} {F F' 
   rw [map_sub]
   exact (Lp.coeFn_sub _ _).trans (hu.sub hv)
 
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u + v` agrees `volume`-almost everywhere with
+`A · ((f + g) ·)`. -/
+theorem coeFn_inclusionLp_add_ae_eq_map_add {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u + v)) =ᵐ[volume] fun z ↦ A z ((f + g) z) := by
+  filter_upwards [coeFn_inclusionLp_add_ae_eq hs hu hv, (Lp.coeFn_add f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.add_apply, map_add]
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u - v` agrees `volume`-almost everywhere with
+`A · ((f - g) ·)`. -/
+theorem coeFn_inclusionLp_sub_ae_eq_map_sub {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ A z ((f - g) z) := by
+  filter_upwards [coeFn_inclusionLp_sub_ae_eq hs hu hv, (Lp.coeFn_sub f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.sub_apply, map_sub]
+
 /-- If the `Lᵖ` function of `u` is almost everywhere `F`, then that of `-u` is almost everywhere
 `-F`. -/
 theorem coeFn_inclusionLp_neg_ae_eq (hs : 0 ≤ s) {u : H^{s, p}(E, G)} {F : E → G}
@@ -365,17 +428,150 @@ theorem toLp_inclusion_toBesselPotentialSpace (h : 0 ≤ s) {f : 𝓢'(E, G)} (h
     (inclusion h hf.toBesselPotentialSpace).toLp = g := by
   rw [toLp_inclusion, inclusionLp_eq_iff, hg, MemSobolev.toBesselPotentialSpace_toDistr]
 
-section Hilbert
+section Contraction
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [CompleteSpace G] in
-/-- The Fourier multiplier `⟨ξ⟩ ^ (r - s)` of the inclusion `H^s ⊆ H^r`, `r ≤ s`, does not increase
-norms. -/
-private theorem norm_inclusion_weight_smul_le (h : r ≤ s) (x : E) (v : G) :
-    ‖(((1 + ‖x‖ ^ 2) ^ ((r - s) / 2) : ℝ) : ℂ) • v‖ ≤ ‖v‖ := by
-  rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  exact mul_le_of_le_one_left (norm_nonneg _)
-    (TauCeti.one_add_norm_sq_rpow_le_one x (sub_nonpos.2 h))
+/-- **The Bessel potential `J^{-δ}` is a contraction of `Lᵖ`.** For `δ > 0`, `1 ≤ p ≤ ∞` and
+`f ∈ Lᵖ`, the tempered distribution `J^{-δ} f` is the `Lᵖ` function `G_δ ⋆ f`, of norm at most
+`‖f‖_p`: the Bessel kernel `G_δ` is nonnegative with mass one. -/
+theorem _root_.TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm {δ : ℝ}
+    (hδ : 0 < δ) (f : Lp G p (volume : Measure E)) :
+    ∃ g : Lp G p (volume : Measure E), besselPotential E G (-δ) (f : 𝓢'(E, G)) = g ∧
+      g =ᵐ[volume] (fun y ↦ (TauCeti.besselKernel δ y : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ]
+        (f : E → G) ∧ ‖g‖ ≤ ‖f‖ := by
+  set K : E → ℂ := fun y ↦ (TauCeti.besselKernel δ y : ℂ)
+  have hK : Integrable K := (TauCeti.integrable_besselKernel hδ).ofReal
+  have hK₁ : eLpNorm K 1 volume = 1 := by
+    rw [eLpNorm_one_eq_lintegral_eNorm hK.aestronglyMeasurable,
+      ← ofReal_integral_norm_eq_lintegral_eNorm hK]
+    simp_rw [K, Complex.norm_real, Real.norm_of_nonneg (TauCeti.besselKernel_nonneg hδ _)]
+    rw [TauCeti.integral_besselKernel hδ, ENNReal.ofReal_one]
+  have hL : ‖ContinuousLinearMap.lsmul ℂ ℂ (E := G)‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 ContinuousLinearMap.opNorm_lsmul_le
+  have hbound : eLpNorm (K ⋆[ContinuousLinearMap.lsmul ℂ ℂ] (f : E → G)) p volume ≤
+      eLpNorm f p volume :=
+    calc eLpNorm (K ⋆[ContinuousLinearMap.lsmul ℂ ℂ] (f : E → G)) p volume
+        ≤ ‖ContinuousLinearMap.lsmul ℂ ℂ (E := G)‖ₑ * eLpNorm K 1 volume * eLpNorm f p volume :=
+          eLpNorm_convolution_le_of_inv_add_inv_eq _ le_rfl Fact.out (by rw [inv_one])
+            hK.aestronglyMeasurable (Lp.aestronglyMeasurable f)
+      _ ≤ eLpNorm f p volume := by
+          rw [hK₁, mul_one]
+          exact mul_le_of_le_one_left zero_le hL
+  have hsymbol : besselPotential E G (-δ) =
+      fourierMultiplierCLM G (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (-δ / 2) : ℝ) : ℂ)) := by
+    rw [besselPotential]
+  obtain ⟨g, hg, hgK, hgf⟩ := exists_fourierMultiplierCLM_toTemperedDistribution_eq_of_eLpNorm_le
+    hK (by fun_prop) (funext (TauCeti.fourier_besselKernel hδ)) f (Lp.eLpNorm_lt_top f).ne hbound
+  refine ⟨g, by rw [hsymbol]; exact hg, hgK, ?_⟩
+  rwa [← Lp.norm_def] at hgf
+
+/-- For `r ≤ s`, the `Lᵖ` function `J^r u` of the inclusion of `u ∈ H^{s,p}` in `H^{r,p}` is
+`J^{-(s - r)}` applied to the `Lᵖ` function `J^s u` of `u`, as tempered distributions. -/
+theorem toTemperedDistribution_toLp_inclusion_eq_besselPotential (h : r ≤ s)
+    (u : H^{s, p}(E, G)) :
+    ((inclusion h u).toLp : 𝓢'(E, G)) = besselPotential E G (-(s - r)) (u.toLp : 𝓢'(E, G)) := by
+  rw [← (inclusion h u).bessel_toDistr_eq_toLp, toDistr_inclusion,
+    ← u.besselPotential_neg_toLp_eq, besselPotential_besselPotential_apply,
+    show -s + r = -(s - r) by ring]
+
+/-- For `r < s`, the `Lᵖ` function of the inclusion of `u ∈ H^{s,p}` in `H^{r,p}` is the `Lᵖ`
+function `g` representing `J^{-(s - r)}` applied to that of `u`. -/
+private theorem toLp_inclusion_eq (h : r < s) (u : H^{s, p}(E, G))
+    {g : Lp G p (volume : Measure E)}
+    (hg : besselPotential E G (-(s - r)) (u.toLp : 𝓢'(E, G)) = g) :
+    (inclusion h.le u).toLp = g :=
+  Lp.toTemperedDistribution_injective <| by
+    -- `simp only` beta-reduces the injectivity goal to an equation of tempered distributions.
+    simp only
+    rw [toTemperedDistribution_toLp_inclusion_eq_besselPotential, hg]
+
+/-- **The inclusion is convolution with the Bessel kernel.** For `r < s` and `u ∈ H^{s,p}`, the
+`Lᵖ` function `J^r u` of the inclusion of `u` in `H^{r,p}` is `G_{s - r} ⋆ J^s u`. -/
+theorem coeFn_toLp_inclusion_ae_eq_convolution (h : r < s) (u : H^{s, p}(E, G)) :
+    ⇑(inclusion h.le u).toLp =ᵐ[volume]
+      (fun y ↦ (TauCeti.besselKernel (s - r) y : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ]
+        (u.toLp : E → G) := by
+  obtain ⟨g, hg, hgK, -⟩ := exists_besselPotential_neg_eq_and_norm_le_norm (sub_pos.2 h) u.toLp
+  rw [toLp_inclusion_eq h u hg]
+  exact hgK
+
+/-- **The inclusion `H^{s,p} ⊆ H^{r,p}`, `r ≤ s`, does not increase norms**, for every exponent
+`1 ≤ p ≤ ∞`. -/
+theorem norm_inclusion_apply_le (h : r ≤ s) (u : H^{s, p}(E, G)) : ‖inclusion h u‖ ≤ ‖u‖ := by
+  rcases h.eq_or_lt with rfl | hlt
+  · rw [inclusion_self]
+  obtain ⟨g, hg, -, hgu⟩ := exists_besselPotential_neg_eq_and_norm_le_norm (sub_pos.2 hlt) u.toLp
+  rw [← norm_toLp_eq, toLp_inclusion_eq hlt u hg, ← norm_toLp_eq u]
+  exact hgu
+
+/-- The inclusion `H^{s,p} ⊆ H^{r,p}`, `r ≤ s`, has operator norm at most `1`. -/
+theorem norm_inclusion_le (h : r ≤ s) :
+    ‖(inclusion h : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G))‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
+    simpa only [one_mul] using norm_inclusion_apply_le h u
+
+/-- The inclusion `H^{s,p} ⊆ Lᵖ`, `0 ≤ s`, does not increase norms. -/
+theorem norm_inclusionLp_apply_le (hs : 0 ≤ s) (u : H^{s, p}(E, G)) :
+    ‖inclusionLp hs u‖ ≤ ‖u‖ := by
+  rw [← toLp_inclusion, norm_toLp_eq]
+  exact norm_inclusion_apply_le hs u
+
+/-- The inclusion `H^{s,p} ⊆ Lᵖ`, `0 ≤ s`, has operator norm at most `1`. -/
+theorem norm_inclusionLp_le (hs : 0 ≤ s) :
+    ‖(inclusionLp hs : H^{s, p}(E, G) →L[ℂ] Lp G p (volume : Measure E))‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
+    simpa only [one_mul] using norm_inclusionLp_apply_le hs u
+
+/-- A finite family `u` of elements of `H^{s,p}(E, G)` with `Lᵖ` functions `g` (for `0 ≤ r ≤ s`)
+also serves, through the inclusion, at the lower order `r`: the included family has the same `Lᵖ`
+functions and no larger norm. -/
+theorem norm_inclusion_le_and_ae_eq {ι : Type*} [Fintype ι] (h : r ≤ s) (hr : 0 ≤ r)
+    {u : ι → H^{s, p}(E, G)} {g : ι → E → G}
+    (hu : ∀ a, ⇑(inclusionLp (hr.trans h) (u a)) =ᵐ[volume] g a) :
+    ‖fun a ↦ inclusion h (u a)‖ ≤ ‖u‖ ∧
+      ∀ a, ⇑(inclusionLp hr (inclusion h (u a))) =ᵐ[volume] g a :=
+  ⟨(pi_norm_le_iff_of_nonneg (norm_nonneg u)).2 fun a ↦
+      (norm_inclusion_apply_le h _).trans (norm_le_pi_norm u a),
+    fun a ↦ by rw [inclusionLp_inclusion]; exact hu a⟩
+
+/-- An element of `H^{r,p}` with the tempered distribution of `u ∈ H^{s,p}`, `r ≤ s`, is the image
+of `u` under the inclusion, so its norm is at most `‖u‖`. -/
+theorem norm_le_of_toDistr_eq (h : r ≤ s) {u : H^{s, p}(E, G)} {v : H^{r, p}(E, G)}
+    (huv : u.toDistr = v.toDistr) : ‖v‖ ≤ ‖u‖ := by
+  obtain rfl : v = inclusion h u := ext (by rw [toDistr_inclusion, huv])
+  exact norm_inclusion_apply_le h u
+
+/-- **A lower bound for the `L¹` norm of `J^{-δ} f`.** For `r ≤ s` and `f ∈ L¹`, the inclusion in
+`H^{r,1}` of the element of `H^{s,1}` defined by `f` (`BesselPotentialSpace.ofLp`) has norm at
+least `‖∫ f‖`. This holds because that inclusion is the function `J^{-(s - r)} f = G_{s - r} ⋆ f`,
+which has the same integral as `f`. -/
+theorem norm_integral_le_norm_inclusion_ofLp (h : r ≤ s) (f : Lp G 1 (volume : Measure E)) :
+    ‖∫ x, f x‖ ≤ ‖inclusion h (ofLp s f)‖ := by
+  rcases h.eq_or_lt with rfl | hlt
+  · rw [inclusion_self, ← norm_toLp_eq, toLp_ofLp, ← L1.integral_eq_integral]
+    exact L1.norm_integral_le f
+  set g := (inclusion h (ofLp s f)).toLp
+  have hK : Integrable fun y : E ↦ (TauCeti.besselKernel (s - r) y : ℂ) :=
+    (TauCeti.integrable_besselKernel (sub_pos.2 hlt)).ofReal
+  have hint : ∫ x, g x = ∫ x, f x := by
+    rw [integral_congr_ae (coeFn_toLp_inclusion_ae_eq_convolution hlt (ofLp s f)), toLp_ofLp,
+      integral_convolution (ContinuousLinearMap.lsmul ℂ ℂ) hK (L1.integrable_coeFn f),
+      integral_complex_ofReal, TauCeti.integral_besselKernel (sub_pos.2 hlt),
+      ContinuousLinearMap.lsmul_apply, Complex.ofReal_one, one_smul]
+  rw [← hint, ← norm_toLp_eq, ← L1.integral_eq_integral]
+  exact L1.norm_integral_le g
+
+/-- **The two norms of the element of `H^{s,1}` defined by `f` agree when `‖∫ f‖ = ‖f‖₁`**, for
+instance when `f` is nonnegative: for `r ≤ s`, its inclusion in `H^{r,1}` also has norm `‖f‖₁`. -/
+theorem norm_inclusion_ofLp_of_norm_integral_eq (h : r ≤ s) {f : Lp G 1 (volume : Measure E)}
+    (hf : ‖∫ x, f x‖ = ‖f‖) : ‖inclusion h (ofLp s f)‖ = ‖f‖ := by
+  refine le_antisymm ?_ (hf ▸ norm_integral_le_norm_inclusion_ofLp h f)
+  calc ‖inclusion h (ofLp s f)‖ ≤ ‖ofLp s f‖ := norm_inclusion_apply_le h _
+    _ = ‖f‖ := by rw [← norm_toLp_eq, toLp_ofLp]
+
+end Contraction
+
+section Hilbert
 
 /-- **The inclusion on the Fourier side.** For `r ≤ s` and `u ∈ H^s`, the `L²` Fourier transform
 of the `L²` part of `u`, viewed in `H^r`, is `⟨ξ⟩ ^ (r - s)` times that of `u`. -/
@@ -433,48 +629,6 @@ theorem norm_le_of_toDistr_eq_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTe
   exact Lp.norm_le_mul_norm_of_ae_le_mul (hmem.coeFn_toLp.mono fun x hx ↦ by
     rw [hx, norm_smul]
     exact mul_le_mul_of_nonneg_right (hw_le x) (norm_nonneg _))
-
-/-- For `p = 2` and a Hilbert space, the inclusion `H^s ⊆ H^r` does not increase norms. -/
-theorem norm_inclusion_apply_le (h : r ≤ s) (u : H^{s}(E, F)) : ‖inclusion h u‖ ≤ ‖u‖ := by
-  rw [← norm_fourier_toLp_eq, ← norm_fourier_toLp_eq u]
-  exact Lp.norm_le_norm_of_ae_le ((coeFn_fourier_toLp_inclusion h u).mono fun x hx ↦
-    hx ▸ norm_inclusion_weight_smul_le h x _)
-
-/-- For `p = 2` and a Hilbert space, the inclusion `H^s ⊆ H^r` has operator norm at most `1`. -/
-theorem norm_inclusion_le (h : r ≤ s) : ‖(inclusion h : H^{s}(E, F) →L[ℂ] H^{r}(E, F))‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
-    simpa only [one_mul] using norm_inclusion_apply_le h u
-
-/-- For `p = 2` and a Hilbert space, the inclusion `H^s ⊆ L²`, `0 ≤ s`, does not increase norms. -/
-theorem norm_inclusionLp_apply_le (hs : 0 ≤ s) (u : H^{s}(E, F)) : ‖inclusionLp hs u‖ ≤ ‖u‖ := by
-  rw [← toLp_inclusion, norm_toLp_eq]
-  exact norm_inclusion_apply_le hs u
-
-/-- For `p = 2` and a Hilbert space, the inclusion `H^s ⊆ L²`, `0 ≤ s`, has operator norm at
-most `1`. -/
-theorem norm_inclusionLp_le (hs : 0 ≤ s) :
-    ‖(inclusionLp hs : H^{s}(E, F) →L[ℂ] Lp F 2 (volume : Measure E))‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
-    simpa only [one_mul] using norm_inclusionLp_apply_le hs u
-
-/-- A finite family `u` of elements of `H^s(E, F)` with `L²` functions `g` (for `0 ≤ r ≤ s`) also
-serves, through the inclusion, at the lower order `r`: the included family has the same `L²`
-functions and no larger norm. -/
-theorem norm_inclusion_le_and_ae_eq {ι : Type*} [Fintype ι] (h : r ≤ s) (hr : 0 ≤ r)
-    {u : ι → H^{s}(E, F)} {g : ι → E → F}
-    (hu : ∀ a, ⇑(inclusionLp (hr.trans h) (u a)) =ᵐ[volume] g a) :
-    ‖fun a ↦ inclusion h (u a)‖ ≤ ‖u‖ ∧
-      ∀ a, ⇑(inclusionLp hr (inclusion h (u a))) =ᵐ[volume] g a :=
-  ⟨(pi_norm_le_iff_of_nonneg (norm_nonneg u)).2 fun a ↦
-      (norm_inclusion_apply_le h _).trans (norm_le_pi_norm u a),
-    fun a ↦ by rw [inclusionLp_inclusion]; exact hu a⟩
-
-/-- An element of `H^r` with the tempered distribution of `u ∈ H^s`, `r ≤ s`, is the image of `u`
-under the inclusion, so its norm is at most `‖u‖`. -/
-theorem norm_le_of_toDistr_eq (h : r ≤ s) {u : H^{s}(E, F)} {v : H^{r}(E, F)}
-    (huv : u.toDistr = v.toDistr) : ‖v‖ ≤ ‖u‖ := by
-  obtain rfl : v = inclusion h u := ext (by rw [toDistr_inclusion, huv])
-  exact norm_inclusion_apply_le h u
 
 end Hilbert
 

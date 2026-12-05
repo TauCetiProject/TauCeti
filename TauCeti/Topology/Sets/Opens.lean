@@ -37,6 +37,8 @@ indexed by.
   `TopologicalSpace.Opens.exists_mem_and_isCompact_closure` is the case of a point.
 * `TopologicalSpace.Opens.le_iSup_iff_subset_iUnion` : an open set lies below the supremum of a
   family of open sets exactly when their underlying sets cover it.
+* `TopologicalSpace.Opens.isBasis_setOf_exists_mem_subset` : the open sets contained in a member
+  of an open cover form a basis.
 * `TopologicalSpace.Opens.isEmpty_of_iSup_eq_top` : an empty family of open sets covers only the
   empty space.
 * `TopologicalSpace.Opens.eq_bot_of_not_nonempty` : an open set with no points is the empty open
@@ -132,6 +134,13 @@ sets cover it. -/
 theorem le_iSup_iff_subset_iUnion {ι : Sort*} {U : Opens X} {V : ι → Opens X} :
     U ≤ ⨆ i, V i ↔ (U : Set X) ⊆ ⋃ i, (V i : Set X) := by
   rw [← SetLike.coe_subset_coe, coe_iSup]
+
+/-- The open sets contained in a member of an open cover `𝒰` form a basis of the topology. -/
+theorem isBasis_setOf_exists_mem_subset {𝒰 : Set (Set X)} (h𝒰o : ∀ U ∈ 𝒰, IsOpen U)
+    (h𝒰c : ⋃₀ 𝒰 = Set.univ) : Opens.IsBasis {V : Opens X | ∃ U ∈ 𝒰, (V : Set X) ⊆ U} := by
+  refine Opens.isBasis_iff_nbhd.2 fun {O x} hx ↦ ?_
+  obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.1 (h𝒰c.symm ▸ Set.mem_univ x)
+  exact ⟨O ⊓ ⟨U, h𝒰o U hU⟩, ⟨U, hU, Set.inter_subset_right⟩, ⟨hx, hxU⟩, inf_le_left⟩
 
 /-- An empty family of open sets covers only the empty space. -/
 theorem isEmpty_of_iSup_eq_top {ι : Sort*} [IsEmpty ι] {U : ι → Opens X}
@@ -232,18 +241,8 @@ theorem IsCompact.preimage_val_of_pairwise_disjoint {X ι : Type*} [TopologicalS
     {U : ι → TopologicalSpace.Opens X} {A : Set X} (hA : IsCompact A)
     (hU : Pairwise fun i k ↦ Disjoint (A ∩ U i) (A ∩ U k)) (hAU : A ⊆ ⋃ i, (U i : Set X))
     (i : ι) : IsCompact ((Subtype.val : U i → X) ⁻¹' A) := by
-  -- `A` lies in `U i` together with the open union of the other `U k`, which misses `A ∩ U i`.
-  refine (U i).isOpenEmbedding'.isInducing.isCompact_preimage_of_subset_union
-    (V := ⋃ (k : ι) (_ : k ≠ i), (U k : Set X))
-    (isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ (U k).isOpen) hA (fun x hx ↦ ?_) ?_
-  · obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-    rw [Subtype.range_val]
-    by_cases hki : k = i
-    · exact .inl (hki ▸ hxk)
-    · exact .inr (mem_iUnion₂.2 ⟨k, hki, hxk⟩)
-  · rw [Subtype.range_val]
-    refine disjoint_left.2 fun x hx hxV ↦ ?_
-    obtain ⟨k, hki, hxk⟩ := mem_iUnion₂.1 hxV
-    exact disjoint_left.1 (hU hki) ⟨hx.1, hxk⟩ hx
+  rw [← preimage_inter_range, Subtype.range_val]
+  exact (U i).isOpenEmbedding'.isInducing.isCompact_preimage'
+    (hA.inter_of_subset_iUnion (fun k ↦ (U k).isOpen) hU hAU i) (by simp)
 
 end

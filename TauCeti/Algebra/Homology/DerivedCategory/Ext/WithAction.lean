@@ -82,6 +82,14 @@ lemma toExt_smul {P : C} {n : ℕ} (a : A) (x : ExtWithAction ρ P n) :
     toExt ρ (a • x) = (toExt ρ x).comp (mk₀ (ρ a).asHom) (add_zero n) :=
   smul_end_def (ρ a) (toExt ρ x)
 
+/-- Scalar multiplication on a class coming from an `Ext` group is postcomposition with
+the scalar endomorphism on the coefficients. -/
+@[simp]
+lemma smul_toExt_symm {P : C} {n : ℕ} (a : A) (y : Ext P F n) :
+    a • (toExt ρ).symm y = (toExt ρ).symm (y.comp (mk₀ (ρ a).asHom) (add_zero n)) := by
+  apply (toExt ρ).injective
+  rw [toExt_smul, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- Precomposition with `α : Ext P P' m` is `A`-linear. -/
 noncomputable def precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ} (h : m + n = n') :
     ExtWithAction ρ P' n →ₗ[A] ExtWithAction ρ P n' where

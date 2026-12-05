@@ -30,6 +30,7 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.continuous_fourierInv`: `𝓕⁻ f` is continuous for integrable `f`.
 * `Real.fourier_const_smul`, `Real.fourier_neg`: `𝓕 (c • f) = c • 𝓕 f` and `𝓕 (-f) = -𝓕 f`;
   `Real.fourierInv_const_smul`: `𝓕⁻ (c • f) = c • 𝓕⁻ f`.
+* `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
 * `Real.fourier_eq_zero_of_not_integrable`: the Fourier integral of a non-integrable function is
   `0`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
@@ -91,6 +92,16 @@ theorem fourierInv_const_smul (c : ℂ) (f : V → E) : 𝓕⁻ (c • f) = c �
 @[simp]
 theorem fourier_neg (f : V → E) : 𝓕 (-f) = -𝓕 f := by
   simpa only [neg_one_smul] using fourier_const_smul (-1) f
+
+/-- The Fourier integral of a function at the frequency `0` is its integral. -/
+@[simp]
+theorem fourier_apply_zero (f : V → E) : 𝓕 f 0 = ∫ v, f v := by
+  simp only [fourier_eq, inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul]
+
+/-- The inverse Fourier integral of a function at the point `0` is its integral. -/
+@[simp]
+theorem fourierInv_apply_zero (f : V → E) : 𝓕⁻ f 0 = ∫ v, f v := by
+  simp only [fourierInv_eq, inner_zero_right, AddChar.map_zero_eq_one, one_smul]
 
 /-- The Fourier integral of a function that is not integrable vanishes: its integrand
 `v ↦ 𝐞 (-⟪v, w⟫) • f v` is not integrable either, and the Bochner integral of a non-integrable

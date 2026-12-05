@@ -36,21 +36,39 @@ public import Mathlib.Analysis.RCLike.Basic
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
-* `RCLike.reCLM_comp_ofRealCLM`: taking the real part of a cast real number gives it back, as
-  continuous `ℝ`-linear maps.
+* `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
+  real number gives it back, and taking its imaginary part gives zero, as continuous `ℝ`-linear
+  maps.
 * `RCLike.ext_of_re_eq_of_re_I_mul_eq`: two scalars in `K` with equal real parts before and after
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
   homomorphisms from real-part equalities at `v` and `RCLike.I • v`.
+* `RCLike.eNorm_ofReal`: a real number cast to `K` keeps its extended norm.
+* `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
+  extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
+  extended norm `1`.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace RCLike
 
 open ComplexConjugate
 
 variable {K : Type*} [RCLike K]
+
+/-- A real number cast to `K` has the same extended norm as in `ℝ`: the cast form of
+`eNorm_algebraMap'`, for `norm_cast` and the `rclike_simps` set. -/
+@[rclike_simps, norm_cast]
+theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ :=
+  eNorm_algebraMap' K r
+
+/-- For a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has extended norm `a⁻¹`; at `a = ∞` both
+sides vanish. -/
+theorem eNorm_ofReal_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) : ‖((a.toReal⁻¹ : ℝ) : K)‖ₑ = a⁻¹ := by
+  rw [eNorm_ofReal, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 h₀)]
 
 /-- The norm of a scalar is at most the sum of the absolute values of its real and imaginary
 parts. -/
@@ -108,7 +126,7 @@ theorem continuousSMul_of_continuousConstSMul {M : Type*} [AddCommMonoid M] [Top
 theorem re_mem_Ioo_of_mem_ball {z z₀ : K} {δ : ℝ} (hz : z ∈ Metric.ball z₀ δ) :
     re z ∈ Set.Ioo (re z₀ - δ) (re z₀ + δ) := by
   simpa only [Real.ball_eq_Ioo, NNReal.coe_one, one_mul] using
-    lipschitzWith_re.mapsTo_ball one_ne_zero z₀ δ hz
+    lipschitzWith_one_re.mapsTo_ball one_ne_zero z₀ δ hz
 
 /-- Off the real axis, the real part of `z⁻¹` is at most `(2 * |im z|)⁻¹`. -/
 theorem inv_re_le_two_mul_abs_im_inv {z : K} (hz : im z ≠ 0) :
@@ -185,6 +203,12 @@ theorem apply_eq_of_re_eq_of_re_I_smul_eq {V F G : Type*} [SMul K V]
 /-- Taking the real part of a cast real number gives it back, as continuous `ℝ`-linear maps. -/
 @[simp]
 theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp
+
+/-- Taking the imaginary part of a cast real number gives zero, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
   ext
   simp
 

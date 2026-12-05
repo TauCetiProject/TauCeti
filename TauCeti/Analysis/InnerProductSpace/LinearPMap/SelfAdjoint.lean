@@ -50,6 +50,8 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.norm_smul_sub_sq`: the square-sum identity for a shift, and the
   graph-norm lower bounds `abs_im_mul_norm_le_norm_smul_sub` (equivalently the resolvent bound
   `norm_le_inv_abs_im_mul_norm_smul_sub`) and `norm_apply_le_mul_norm_smul_sub`.
+* `LinearPMap.IsFormalAdjoint.norm_apply_sq_le`: the interpolation inequality
+  `‖A x‖ ^ 2 ≤ ‖x‖ ‖A (A x)‖` of a symmetric map.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
@@ -438,6 +440,13 @@ theorem IsFormalAdjoint.norm_apply_le_mul_norm_smul_sub {A : E →ₗ.[𝕜] E}
         exact mul_le_mul_of_nonneg_left hxN (abs_nonneg _)
       · exact hA.norm_re_smul_sub_le_norm_smul_sub c x
     _ = (1 + |RCLike.re c| * |RCLike.im c|⁻¹) * ‖c • (x : E) - A x‖ := by ring
+
+/-- **The interpolation inequality for a symmetric operator.** If `A` is symmetric and both `x`
+and `A x` lie in the domain of `A`, then `‖A x‖ ^ 2 = re ⟪x, A (A x)⟫ ≤ ‖x‖ ‖A (A x)‖`. -/
+theorem IsFormalAdjoint.norm_apply_sq_le {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (x : A.domain) (hx : A x ∈ A.domain) : ‖A x‖ ^ 2 ≤ ‖(x : E)‖ * ‖A ⟨A x, hx⟩‖ := by
+  rw [@norm_sq_eq_re_inner 𝕜, hA x ⟨A x, hx⟩]
+  exact re_inner_le_norm _ _
 
 /-- The range of a nonreal shift of a closed, formally self-adjoint partial linear map is closed:
 the shift is bounded below by `|im c|` (`LinearPMap.isClosed_range_smul_sub_of_norm_le`). -/

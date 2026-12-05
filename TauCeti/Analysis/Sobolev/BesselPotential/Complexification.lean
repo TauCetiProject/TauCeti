@@ -1,0 +1,110 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+
+/-!
+# Real fields represented by elements of `Hˢ` with complexified values
+
+A real vector field `U : E → X` is measured in a Bessel-potential space through its
+complexification `x ↦ U x + i 0`, with values in the complex Hilbert space
+`WithLp 2 (Complexification X)`. This file records what it means for `U` to be the continuous
+representative of an element `w` of `H^s(E, WithLp 2 (Complexification X))`, `s > dim E / 2`,
+that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexification of `U`:
+
+* `BesselPotentialSpace.eq_complexificationReCLM_comp_toZeroAtInfty`: `U` is the real part of
+  the continuous representative of `w`;
+* `BesselPotentialSpace.fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > 1 + dim E / 2`, the derivative of `U` is the real part of the derivative of that
+  representative;
+* `BesselPotentialSpace.contDiff_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is `Cᵏ` for
+  `k < s - dim E / 2`;
+* `BesselPotentialSpace.coeFn_inclusionLp_ae_eq_complexificationOfReal`: the complexification of
+  `U` is almost everywhere the `L²` function of `w`;
+* `BesselPotentialSpace.eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`:
+  the `L²` norm of `U` is that of `w`;
+* `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
+  integrable.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Module WithLp
+open scoped BesselPotentialSpace
+
+namespace BesselPotentialSpace
+
+open TauCeti (Complexification nonneg_of_finrank_lt_two_mul)
+
+variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [CompleteSpace X] {s : ℝ} {w : H^{s}(E, WithLp 2 (Complexification X))} {U : E → X}
+
+/-- A real field whose complexification is the continuous representative of an element `w` of
+`Hˢ` is the real part of that representative. -/
+theorem eq_complexificationReCLM_comp_toZeroAtInfty (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    U = complexificationReCLM X ∘ toZeroAtInfty hs w := by
+  ext1 x
+  rw [Function.comp_apply, hw, complexificationReCLM_complexificationOfRealₗᵢ]
+
+/-- A real field whose complexification is the continuous representative of an element of `Hˢ`
+is `Cᵏ` for `k < s - dim E / 2`. -/
+theorem contDiff_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    {k : ℕ} (hk : finrank ℝ E + 2 * k < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    ContDiff ℝ k U := by
+  rw [eq_complexificationReCLM_comp_toZeroAtInfty hs hw]
+  exact_mod_cast (complexificationReCLM X).contDiff.comp (contDiff_toZeroAtInfty hk w)
+
+/-- For `s > 1 + dim E / 2`, the derivative of a real field whose complexification is the
+continuous representative of `w ∈ Hˢ` is the real part of the derivative of that
+representative. -/
+theorem fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
+    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ X (U x)) (x : E) :
+    fderiv ℝ U x = complexificationReCLM X ∘L fderiv ℝ (toZeroAtInfty (by linarith) w) x := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  rw [eq_complexificationReCLM_comp_toZeroAtInfty _ hw]
+  exact ((complexificationReCLM X).hasFDerivAt.comp x
+    ((contDiff_toZeroAtInfty hk w).differentiable one_ne_zero x).hasFDerivAt).fderiv
+
+/-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` represents
+the `L²` function of `w`. -/
+theorem coeFn_inclusionLp_ae_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    inclusionLp (nonneg_of_finrank_lt_two_mul hs) w =ᵐ[volume]
+      fun x ↦ complexificationOfRealₗᵢ X (U x) := by
+  filter_upwards [coeFn_inclusionLp_ae_eq_toZeroAtInfty (hs := hs)
+    (nonneg_of_finrank_lt_two_mul hs) w] with x hx
+  rw [hx, hw]
+
+/-- The `L²` norm of a real field whose complexification is the continuous representative of
+`w ∈ Hˢ` is the `L²` norm of `w`. -/
+theorem eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    eLpNorm U 2 volume = ‖inclusionLp (nonneg_of_finrank_lt_two_mul hs) w‖ₑ := by
+  rw [Lp.eNorm_def]
+  refine eLpNorm_congr_norm_ae
+    (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs (k := 0) (by simpa using hs)
+      hw).continuous.aestronglyMeasurable (Lp.aestronglyMeasurable _) ?_
+  filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw] with x hx
+  rw [hx, LinearIsometry.norm_map]
+
+/-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is square
+integrable. -/
+theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    MemLp U 2 volume := by
+  rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
+  exact eNorm_lt_top
+
+end BesselPotentialSpace

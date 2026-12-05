@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # The energy identity of a two-form split along a unit vector field
@@ -119,8 +120,8 @@ theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm
     rw [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def, hσ, hint]
   have key := (o.orientationAt x).alternatingFormInner_wedge_curryLeft_add_formHodgeStar hkk
     (hT x) (F x)
-  simp only [Pi.smul_apply, Pi.add_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.add_apply, smul_eq_mul, hFF, selfDualPart_apply, hwedge, hint,
+  simp only [Pi.smul_apply, Pi.add_apply, _root_.smul_apply,
+    _root_.add_apply, smul_eq_mul, hFF, selfDualPart_apply, hwedge, hint,
     map_smul, map_add, hodgeStar_apply] at key ⊢
   linear_combination riemannianVolumeForm o x v * key
 

@@ -16,7 +16,7 @@ import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Integer matrices acting on tori, and straight loops
@@ -148,7 +148,7 @@ variable {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℤ) (p : ℝ)
 
 /-- An integer matrix sends the straight loop of `n` to the straight loop of `A *ᵥ n`. -/
 theorem smulVecHom_comp_torusLoop (n : ι → ℤ) :
-    (A.smulVecHom (AddCircle p) : C(ι → AddCircle p, κ → AddCircle p)).comp
+    (ContinuousMap.ofClass (A.smulVecHom (AddCircle p))).comp
         (TauCeti.torusLoop (fun _ ↦ p) n).toContinuousMap =
       (TauCeti.torusLoop (fun _ ↦ p) (A *ᵥ n)).toContinuousMap := by
   ext t k

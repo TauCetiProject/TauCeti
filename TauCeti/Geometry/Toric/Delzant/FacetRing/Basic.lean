@@ -69,6 +69,8 @@ positive point class: the class `-2π ∑ j, c j D j` is `2π a` times the point
 
 * `TauCeti.Toric.mem_stanleyReisnerIdeal_iff`: the Stanley–Reisner ideal is the monomial ideal
   of the monomials whose facets form a nonface.
+* `TauCeti.Toric.sum_smul_mkₐ_X_mul_eq_zero`: a linear relation times a polynomial vanishes in
+  the facet ring, term by term.
 * `TauCeti.Toric.stanleyReisnerIdeal_add`, `TauCeti.Toric.facetIdeal_add`: translating the
   polyhedron does not change the ideals.
 * `TauCeti.Toric.mk_supportClass_add`: translating the polyhedron does not change the class of
@@ -196,6 +198,21 @@ theorem stanleyReisnerIdeal_le_facetIdeal : stanleyReisnerIdeal i u c k ≤ face
   le_sup_left
 
 variable {i u c k}
+
+variable (i u c) in
+/-- **Linear relations times a polynomial.** For a weight `φ` and a polynomial `p`, the class of
+`p ∑ l, φ (u l) D l` in the facet ring vanishes; written term by term,
+`∑ l, φ (u l) [D l p] = 0`. -/
+theorem sum_smul_mkₐ_X_mul_eq_zero (φ : N →+ k) (p : MvPolynomial ι k) :
+    ∑ l, φ (u l) • Ideal.Quotient.mkₐ k (facetIdeal i u c k) (X l * p) = 0 := by
+  have h : Ideal.Quotient.mkₐ k (facetIdeal i u c k) (p * linearRelation u k φ) = 0 := by
+    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mul_mem_left _ _
+      (linearRelationIdeal_le_facetIdeal i u c k (linearRelation_mem_linearRelationIdeal u k φ))
+  rw [linearRelation_def, Finset.mul_sum, map_sum] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [mul_left_comm, ← smul_eq_C_mul, map_smul, mul_comm p]
 
 omit [Fintype ι] in
 /-- The monomial of a nonface lies in the Stanley–Reisner ideal. -/

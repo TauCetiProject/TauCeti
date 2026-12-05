@@ -31,8 +31,12 @@ isomorphism over none of its open neighbourhoods.
   is an isomorphism over it.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_isoLocus`: `f` is an isomorphism over its
   iso locus, that is, over the complement of its centre.
+* `AlgebraicGeometry.Scheme.Hom.preimage_isoLocus_le_of_isPullback`: the inverse image of the
+  iso locus lies in the iso locus after base change.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_iff`, `AlgebraicGeometry.Scheme.Hom.mem_centre_iff`:
   the pointwise descriptions of the two loci.
+* `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
+  its iso locus.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -40,6 +44,11 @@ isomorphism over none of its open neighbourhoods.
 ## References
 
 * [Stacks Project, Definition 29.52.11](https://stacks.math.columbia.edu/tag/0AAZ).
+* `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
+  The base-change comparison adapts `QPainleve/AlgebraicGeometry/Morphisms/Pullback/IsoLocus.lean`
+  from the same project.
 -/
 
 public section
@@ -76,6 +85,20 @@ theorem le_isoLocus_iff (f : X ⟶ Y) {U : Y.Opens} : U ≤ f.isoLocus ↔ IsIso
   ⟨fun h ↦ IsZariskiLocalAtTarget.restrict_of_le (MorphismProperty.isomorphisms Scheme)
       (inferInstanceAs (IsIso (f ∣_ f.isoLocus))) h,
     fun h ↦ le_iSup_of_le ⟨U, h⟩ le_rfl⟩
+
+/-- A base change is an isomorphism over the inverse image of the original iso locus. -/
+theorem preimage_isoLocus_le_of_isPullback (f : X ⟶ Y) {P Z : Scheme.{u}}
+    {g : P ⟶ Z} {a : P ⟶ X} {b : Z ⟶ Y}
+    (h : IsPullback g a b f) : b ⁻¹ᵁ f.isoLocus ≤ g.isoLocus := by
+  let U := f.isoLocus
+  have he : g ⁻¹ᵁ (b ⁻¹ᵁ U) = g ⁻¹ᵁ (b ⁻¹ᵁ U) ⊓ a ⁻¹ᵁ (f ⁻¹ᵁ U) := by
+    rw [← comp_preimage, ← comp_preimage, h.w, inf_idem]
+  have hr := isPullback_resLE h (US := U) (UT := f ⁻¹ᵁ U)
+    (UX := b ⁻¹ᵁ U) le_rfl le_rfl he
+  apply g.le_isoLocus_iff.mpr
+  simpa only [resLE_eq_morphismRestrict] using
+    hr.isIso_fst_of_isIso (by simpa only [resLE_eq_morphismRestrict] using
+      isIso_morphismRestrict_isoLocus f)
 
 /-- A point lies in the iso locus of `f` exactly when `f` is an isomorphism over one of its open
 neighbourhoods. -/
@@ -123,6 +146,11 @@ theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
     Disjoint (U : Set Y) f.centre ↔ IsIso (f ∣_ U) := by
   rw [centre_def, Set.disjoint_compl_right_iff_subset, ← le_isoLocus_iff]
   rfl
+
+/-- A morphism is injective on the preimage of its iso locus. -/
+theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) :=
+  fun _ hx _ _ hxy ↦ (f.existsUnique_apply_eq_of_isIso_morphismRestrict f.isoLocus hx).unique
+    rfl hxy.symm
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]

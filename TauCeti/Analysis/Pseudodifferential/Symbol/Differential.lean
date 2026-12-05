@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
@@ -104,16 +105,27 @@ For the differential symbol of order `m`:
   (`TauCeti.ClassicalSymbol.map_quantizeSchwartzValue_ofDifferentialOperatorMatrix`), and the
   entries of its principal symbol are `i ^ m` times the geometric principal symbols of the entries
   of `D` (`TauCeti.ClassicalSymbol.coefficient_principal_ofDifferentialOperatorMatrix`). This is the
-  form a differential operator between vector bundles takes in a chart and in frames;
+  form a differential operator between vector bundles takes in a chart and in frames. Its full
+  symbol, its quantization and its principal symbol are those of the coordinate expression
+  `∑_{|α| ≤ m} c_α ∂^α` with the matrices `TauCeti.ClassicalSymbol.coordinateCoeffMatrix` of
+  coordinate coefficients of the entries
+  (`coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol`,
+  `quantizeSchwartzValue_ofDifferentialOperatorMatrix_eq_sum` and
+  `coefficient_principal_ofDifferentialOperatorMatrix_eq_differentialSymbol` in the namespace
+  `TauCeti.ClassicalSymbol`);
 * `TauCeti.ClassicalSymbol.negLaplacian`: the classical symbol of the negative Laplacian
   `-∑ⱼ ∂ⱼ²`, with full symbol `‖ξ‖²` (`TauCeti.ClassicalSymbol.coefficient_toSymbol_negLaplacian`)
   and principal symbol `HomogeneousSymbol.normRpow _ _ V 2`
-  (`TauCeti.ClassicalSymbol.principal_negLaplacian`); it is elliptic
+  (`TauCeti.ClassicalSymbol.principal_negLaplacian`) and no further homogeneous terms
+  (`TauCeti.ClassicalSymbol.term_negLaplacian_succ`); it is elliptic
   (`TauCeti.ClassicalSymbol.isElliptic_negLaplacian`), and its quantization is Mathlib's `-Δ` on
   Schwartz input (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_negLaplacian`);
 * `TauCeti.ClassicalSymbol.ofLinear`: the classical symbol of order `1` of a first-order operator
   `u ↦ -i ∑ⱼ L(eⱼ) ∂ⱼ u` with constant coefficients, given by a real-linear `L` of the frequency,
-  with full and principal symbol `L ξ` (`TauCeti.ClassicalSymbol.principal_ofLinear`); its
+  with full and principal symbol `L ξ` (`TauCeti.ClassicalSymbol.principal_ofLinear`) and no
+  further homogeneous terms (`TauCeti.ClassicalSymbol.term_ofLinear_succ`), so that its
+  remainder after `N ≥ 1` terms is `(1 - χ(ξ)) L ξ`
+  (`TauCeti.ClassicalSymbol.coefficient_remainder_ofLinear`); its
   quantization is this operator on Schwartz input
   (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofLinear`), and it is elliptic exactly when `L ξ`
   is invertible at every nonzero frequency (`TauCeti.ClassicalSymbol.isElliptic_ofLinear_iff`).
@@ -161,7 +173,7 @@ theorem isInvertible_differentialSymbol_filter_smul_id {E : Type*} [NormedAddCom
   simp_rw [smul_smul]
   rw [← Finset.sum_smul, hsum, ContinuousLinearMap.isInvertible_smul_iff
     (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) h)]
-  simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+  simp
 
 /-- **Differential symbols are polynomial in the frequency.** The frequency derivatives of the
 symbol of a differential operator along a word longer than the order of each of its summands
@@ -474,6 +486,14 @@ theorem principal_negLaplacian :
       Finset.filter_true_of_mem fun _ _ ↦ rfl, differentialSymbol_negLaplacian,
       coefficient_normRpow_of_ne_zero _ _ _ hξ, Real.rpow_two]
 
+/-- The full symbol `‖ξ‖²` of the negative Laplacian is homogeneous, so all its homogeneous terms
+after the principal one vanish. -/
+@[simp]
+theorem term_negLaplacian_succ (j : ℕ) : (negLaplacian n V).term (j + 1) = 0 :=
+  ext_of_ne_zero fun x ξ hξ ↦ by
+    rw [negLaplacian, coefficient_term_ofDifferentialSymbol _ _ _ _ _ _ _ hξ,
+      Finset.filter_false_of_mem fun _ _ ↦ by omega, differentialSymbol_empty, coefficient_zero]
+
 /-- **The Laplacian is elliptic.** -/
 theorem isElliptic_negLaplacian : (negLaplacian n V).IsElliptic := by
   rw [isElliptic_def, principal_negLaplacian]
@@ -503,6 +523,21 @@ theorem principal_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W)) :
   HomogeneousSymbol.ext_of_ne_zero fun x ξ hξ ↦ by
     rw [ofLinear, principal_ofContDiffHomogeneous,
       HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, HomogeneousSymbol.coefficient_ofLinear]
+
+/-- The full symbol `L ξ` is homogeneous of degree `1`, so all homogeneous terms of
+`ClassicalSymbol.ofLinear L` after the principal one vanish. -/
+@[simp]
+theorem term_ofLinear_succ (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W)) (j : ℕ) :
+    (ofLinear L).term (j + 1) = 0 := by
+  rw [ofLinear, term_ofContDiffHomogeneous_succ]
+
+/-- After any positive number of terms, the remainder of `ClassicalSymbol.ofLinear L` is
+`(1 - χ(ξ)) L ξ`. -/
+theorem coefficient_remainder_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W))
+    (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ} (hN : 1 ≤ N)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    ((ofLinear L).remainder χ N).coefficient p = (1 - χ p.2) • L p.2 := by
+  rw [ofLinear, coefficient_remainder_ofContDiffHomogeneous _ _ _ χ hN]
 
 /-- The full symbol `L ξ` is the differential symbol of `u ↦ -i ∑ⱼ L(eⱼ) ∂ⱼ u`. -/
 private theorem differentialSymbol_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W))
@@ -820,7 +855,7 @@ theorem isElliptic_ofDifferentialOperator_iff [Nontrivial V] :
   · intro h
     rw [ContinuousLinearMap.isInvertible_smul_iff (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
       (Complex.ofReal_ne_zero.2 h))]
-    simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+    simp
 
 /-! ### Matrices of differential operators -/
 
@@ -925,6 +960,73 @@ theorem map_quantizeSchwartzValue_ofDifferentialOperatorMatrix (ℓ : ℂ →L[�
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [map_quantizeSchwartzValue_ofDifferentialOperator]
   simp only [SchwartzMap.postcompCLM_apply, ContinuousLinearMap.proj_apply]
+
+/-- The coefficient maps of the coordinate expression `∑_{|α| ≤ m} c_α ∂^α` of a `κ × ι` matrix
+`D` of differential operators on `ℝⁿ`: `c_α(x)` is the matrix whose `(i, j)` entry is the
+coordinate coefficient of `D i j` (`TauCeti.ClassicalSymbol.coordinateCoeffMap`). -/
+def coordinateCoeffMatrix (α : Fin n → ℕ) (x : CoordinateSpace n) : (ι → ℂ) →L[ℂ] (κ → ℂ) :=
+  ∑ i, ∑ j, matrixEntryMap i j (coordinateCoeffMap ℂ (D i j) α x)
+
+/-- The `i`-th component of `c_α(x) u` is `∑ⱼ c_α^{ij}(x) uⱼ`. -/
+@[simp]
+theorem coordinateCoeffMatrix_apply (α : Fin n → ℕ) (x : CoordinateSpace n) (u : ι → ℂ) (i : κ) :
+    coordinateCoeffMatrix D α x u i = ∑ j, coordinateCoeffMap ℂ (D i j) α x (u j) := by
+  simp [coordinateCoeffMatrix, matrixEntryMap_apply, Pi.single_apply]
+
+/-- The coefficient maps of the coordinate expression of a matrix of differential operators are
+smooth. -/
+theorem contDiff_coordinateCoeffMatrix (α : Fin n → ℕ) :
+    ContDiff ℝ ∞ (coordinateCoeffMatrix D α) :=
+  ContDiff.sum fun i _ ↦ ContDiff.sum fun j _ ↦
+    (matrixEntryMap i j).contDiff.comp (contDiff_coordinateCoeffMap ℂ (D i j) α)
+
+/-- The differential symbol of the coordinate expression `∑_{α ∈ t} c_α ∂^α` of a matrix `D` acts
+entrywise by the differential symbols of the coordinate expressions of the entries. -/
+theorem differentialSymbol_coordinateCoeffMatrix_apply (t : Finset (Fin n → ℕ))
+    (p : CoordinateSpace n × CoordinateSpace n) (u : ι → ℂ) (i : κ) :
+    differentialSymbol t coordinateWord (coordinateCoeffMatrix D) p u i =
+      ∑ j, differentialSymbol t coordinateWord (coordinateCoeffMap ℂ (D i j)) p (u j) := by
+  simp only [differentialSymbol_def, FunLike.coe_sum, Finset.sum_apply,
+    FunLike.coe_smul, Pi.smul_apply, coordinateCoeffMatrix_apply, Finset.smul_sum]
+  exact Finset.sum_comm
+
+/-- **The coordinate expression of a matrix of differential operators.** The full symbol of
+`ofDifferentialOperatorMatrix D` is the differential symbol of `∑_{|α| ≤ m} c_α ∂^α`, with the
+matrices `c_α = coordinateCoeffMatrix D α` of coordinate coefficients of the entries. So the
+results on differential symbols, such as the parametrices of operators of Laplace type, apply to
+it. -/
+theorem coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol :
+    (ofDifferentialOperatorMatrix D).toSymbol.coefficient =
+      differentialSymbol (coordinateIndices n m) coordinateWord (coordinateCoeffMatrix D) := by
+  funext p
+  refine ContinuousLinearMap.ext fun u ↦ funext fun i ↦ ?_
+  rw [coefficient_toSymbol_ofDifferentialOperatorMatrix,
+    differentialSymbol_coordinateCoeffMatrix_apply]
+  simp_rw [coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol]
+
+/-- On Schwartz input `u`, the quantization of `ofDifferentialOperatorMatrix D` is the coordinate
+expression `∑_{|α| ≤ m} c_α ∂^α u` of `D`. -/
+theorem quantizeSchwartzValue_ofDifferentialOperatorMatrix_eq_sum
+    (u : 𝓢(CoordinateSpace n, ι → ℂ)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (ofDifferentialOperatorMatrix D).toSymbol.coefficient u x =
+      ∑ α ∈ coordinateIndices n m, coordinateCoeffMatrix D α x (∂^{coordinateWord α} u x) := by
+  rw [coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol,
+    quantizeSchwartzValue_differentialSymbol]
+
+/-- Away from `ξ = 0`, the principal symbol of `ofDifferentialOperatorMatrix D` is the differential
+symbol of the summands of order exactly `m` of the coordinate expression of `D`. -/
+theorem coefficient_principal_ofDifferentialOperatorMatrix_eq_differentialSymbol
+    {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    (ofDifferentialOperatorMatrix D).principal.coefficient (x, ξ) =
+      differentialSymbol {α ∈ coordinateIndices n m | ∑ i, α i = m} coordinateWord
+        (coordinateCoeffMatrix D) (x, ξ) := by
+  refine ContinuousLinearMap.ext fun u ↦ funext fun i ↦ ?_
+  rw [coefficient_principal_ofDifferentialOperatorMatrix D hξ,
+    differentialSymbol_coordinateCoeffMatrix_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← coefficient_principal_ofDifferentialOperator_eq_differentialSymbol _ hξ,
+    coefficient_principal_ofDifferentialOperator _ hξ]
+  simp
 
 end Matrix
 
