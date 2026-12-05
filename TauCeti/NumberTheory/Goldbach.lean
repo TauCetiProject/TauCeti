@@ -113,8 +113,7 @@ theorem oddGoldbachUpTo_iff_forall_le_floor :
   constructor
   · rintro h hn hodd h7
     obtain ⟨p, q, r, hp, hq, hr, rfl⟩ := h hodd h7 ((Nat.le_floor_iff' (by omega)).1 hn)
-    exact ⟨p, by omega, q, by omega, hp, hq, by rwa [Nat.add_assoc, Nat.add_sub_cancel_left,
-      Nat.add_sub_cancel_left]⟩
+    exact ⟨p, by omega, q, by omega, hp, hq, by rwa [show p + q + r - p - q = r by omega]⟩
   · rintro h hodd h7 hn
     obtain ⟨p, hpn, q, hqn, hp, hq, hr⟩ := h ((Nat.le_floor_iff' (by omega)).2 hn) hodd h7
     exact ⟨p, q, n - p - q, hp, hq, hr, by omega⟩
@@ -185,7 +184,9 @@ theorem oddGoldbachUpTo_of_primeGaps {Δ x₀ : ℝ}
   have hpx : p ≤ n - 4 := Nat.findGreatest_le _
   have hpodd : Odd p := hp.odd_of_ne_two (by omega)
   -- A nonempty interval forces `Δ > 0`.
-  rw [hx, mul_sub, mul_one, mul_one_div] at hqx
+  replace hqx : (n - 4 : ℝ) - (n - 4) / Δ < q := by
+    rw [hx] at hqx
+    linarith [show ((n : ℝ) - 4) * (1 - 1 / Δ) = (n - 4) - (n - 4) / Δ by ring]
   have hΔ : 0 < Δ := by
     by_contra hΔ
     have : (n - 4 : ℝ) / Δ ≤ 0 := div_nonpos_iff.2 (.inl ⟨by linarith, not_lt.1 hΔ⟩)
