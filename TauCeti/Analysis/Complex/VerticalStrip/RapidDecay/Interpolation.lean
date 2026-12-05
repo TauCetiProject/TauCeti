@@ -42,7 +42,7 @@ set `A` and nowhere on `A`.
 ## References
 
 * R. Beuzart-Plessis, Y. Liu, W. Zhang, X. Zhu, *Isolation of cuspidal spectrum, with application
-  to the Gan–Gross–Prasad conjecture*, Ann. of Math. (2) **194** (2021), §2.1, Proposition 2.4
+  to the Gan–Gross–Prasad conjecture*, Ann. of Math. (2) **194** (2021), §2.1, Proposition 2.4,
   Corollaries 2.5 and 2.6, and Remark 2.7.
 -/
 
@@ -125,9 +125,6 @@ theorem LinearIndependent.exists_hasRapidVerticalDecay_affine_lattice_interpolat
       (∀ x ∈ affineSpectralLattice a b, x ∉ A → ν x = 0) ∧ ∀ z ∈ A, ν z ≠ 0 := by
   obtain ⟨ν, hν, ⟨C, -, hC⟩, hzero, hA⟩ := hb.exists_affine_lattice_interpolation a A
   refine ⟨fun z ↦ ν z * Complex.exp (∑ i, z i ^ (2 * 3)), hν.mul (by fun_prop),
-    hasRapidVerticalDecay_mul_cexp_sum_pow (by decide) (by norm_num) hC, ?_,
+    hasRapidVerticalDecay_mul_cexp_sum_pow (by decide) (by norm_num) hC,
+    fun x hx hxA ↦ mul_eq_zero_of_left (hzero x hx hxA) _,
     fun z hz ↦ mul_ne_zero (hA z hz) (Complex.exp_ne_zero _)⟩
-  intro x hx hm
-  obtain ⟨m, rfl⟩ := mem_affineSpectralLattice.1 hx
-  simp only [← Int.cast_smul_eq_zsmul ℂ] at hm ⊢
-  rw [hzero m hm, zero_mul]
