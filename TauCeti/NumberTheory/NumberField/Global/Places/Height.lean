@@ -9,6 +9,8 @@ public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+public import TauCeti.RingTheory.Localization.DenIdeal
+import TauCeti.RingTheory.DedekindDomain.DenIdeal
 
 /-!
 # The logarithmic height as a sum over the places
@@ -59,6 +61,10 @@ normalized absolute value, `mulHeight x = ∏ᶠ v, max_i ‖x_i‖_v`.
   `TauCeti.GlobalNumberFields.two_mul_logHeight₁_eq_sum_abs_log_adicAbv_add_sum_mult_mul_abs_log`:
   the same identities as finite sums over the infinite places and a finite set `S` of finite
   places outside which `x` is a unit.
+* `NumberField.absNorm_denIdeal_eq_finprod_max`: the denominator ideal norm is the product
+  of finite absolute values clipped below at `1`.
+* `NumberField.prod_inv_finitePlace_le_prod_infinitePlace`: the product formula bounds the
+  inverse product over a finite set of finite places when the element is integral elsewhere.
 
 ## References
 
@@ -285,3 +291,83 @@ theorem abs_log_le_logHeight₁ (v : FinitePlace K) (x : K) : |log (v x)| ≤ lo
     ← FinitePlace.mk_apply, FinitePlace.mk_maximalIdeal] at h
 
 end NumberField.FinitePlace
+
+namespace NumberField
+
+variable {E : Type*} [Field E] [NumberField E]
+
+open Ideal in
+/-- The denominator norm of a field element is the product of its finite absolute values
+clipped below at `1`. -/
+theorem absNorm_denIdeal_eq_finprod_max (y : E) :
+    (absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ) =
+      ∏ᶠ v : FinitePlace E, max 1 (v y) := by
+  obtain rfl | hy := eq_or_ne y 0
+  · simp
+  obtain ⟨a, d, hd, rfl⟩ := IsFractionRing.div_surjective (𝓞 E) y
+  have hd₀ := nonZeroDivisors.ne_zero hd
+  have ha : a ≠ 0 := by rintro rfl; simp at hy
+  have hdk : (algebraMap (𝓞 E) E d) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hd₀
+  let I : Ideal (𝓞 E) := span {a} ⊔ span {d}
+  let D : Ideal (𝓞 E) := Algebra.denIdeal E (algebraMap (𝓞 E) E a / algebraMap (𝓞 E) E d)
+  have hID : D * I = span {d} := Algebra.denIdeal_div_mul_sup_span_singleton a hd₀
+  let f : Bool → 𝓞 E := fun i ↦ cond i a d
+  have hf : f ≠ 0 := fun h ↦ hd₀ (congrFun h false)
+  have hsup (v : FinitePlace E) : (⨆ i, v (f i)) = max (v a) (v d) := by
+    refine le_antisymm (ciSup_le ?_) (max_le ?_ ?_)
+    · intro i; cases i <;> simp [f]
+    · exact le_ciSup (Finite.bddAbove_range fun i : Bool ↦ v (f i)) true
+    · exact le_ciSup (Finite.bddAbove_range fun i : Bool ↦ v (f i)) false
+  have hI : span (Set.range f) = I := by
+    rw [span_range_eq_iSup, iSup_bool_eq]
+    simp [f, I]
+  have h := absNorm_mul_finprod_finitePlace_eq_one hf
+  simp only [hI, hsup] at h
+  have hn := congrArg (fun J : Ideal (𝓞 E) ↦ (absNorm J : ℝ)) hID
+  simp only [map_mul, Nat.cast_mul] at hn
+  have hnum : Function.HasFiniteMulSupport (fun v : FinitePlace E ↦ max (v a) (v d)) := by
+    exact Function.HasFiniteMulSupport.max
+      (FinitePlace.hasFiniteMulSupport (RingOfIntegers.coe_ne_zero_iff.mpr ha))
+      (FinitePlace.hasFiniteMulSupport hdk)
+  calc
+    (absNorm D : ℝ) = (absNorm I * ∏ᶠ v : FinitePlace E, max (v a) (v d)) * absNorm D := by
+      rw [h, one_mul]
+    _ = (∏ᶠ v : FinitePlace E, max (v a) (v d)) * absNorm (span {d}) := by
+      rw [← mul_rotate, hn, mul_comm]
+    _ = _ := by
+      have hdprod : (absNorm (span {d}) : ℝ) = (∏ᶠ v : FinitePlace E, v d)⁻¹ := by
+        rw [FinitePlace.prod_eq_inv_abs_norm_int hd₀, inv_inv, Ideal.absNorm_span_singleton]
+        rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+      simp_rw [map_div₀]
+      calc _ = (∏ᶠ v : FinitePlace E, max (v a) (v d) / v d) := by
+            rw [finprod_div_distrib hnum (FinitePlace.hasFiniteMulSupport hdk), hdprod,
+              div_eq_mul_inv]
+        _ = _ := finprod_congr fun v ↦ by
+          rw [← max_div_div_right (map_pos_of_ne_zero v hdk).le,
+            div_self (map_pos_of_ne_zero v hdk).ne', max_comm]
+
+/-- For an element integral outside `T`, the inverse product of its finite absolute values
+at `T` is bounded by the archimedean product, with the complex places counted twice. -/
+theorem prod_inv_finitePlace_le_prod_infinitePlace {T : Finset (FinitePlace E)} {y : E}
+    (hy : y ≠ 0) (hT : ∀ v ∉ T, v y ≤ 1) :
+    ∏ v ∈ T, (v y)⁻¹ ≤ ∏ v : InfinitePlace E, v y ^ v.mult := by
+  classical
+  have hfin : Function.HasFiniteMulSupport (fun v : FinitePlace E ↦ v y) :=
+    FinitePlace.hasFiniteMulSupport hy
+  have hnorm : (∏ᶠ v : FinitePlace E, v y)⁻¹ = ((|Algebra.norm ℚ y| : ℚ) : ℝ) := by
+    rw [FinitePlace.prod_eq_inv_abs_norm hy, Rat.cast_inv, inv_inv]
+  rw [InfinitePlace.prod_eq_abs_norm, ← hnorm, ← finprod_inv_distrib, ← finprod_mem_coe_finset]
+  rw [finprod_mem_def]
+  have hinv : Function.HasFiniteMulSupport (fun v : FinitePlace E ↦ (v y)⁻¹) :=
+    hfin.fun_comp inv_one
+  refine finprod_le_finprod₀ ?_ ?_ hinv ?_
+  · rw [Function.HasFiniteMulSupport, Set.mulSupport_mulIndicator]
+    exact T.finite_toSet.inter_of_left _
+  · intro v
+    by_cases hv : v ∈ T <;> simp [hv, inv_nonneg, apply_nonneg]
+  · intro v
+    by_cases hv : v ∈ T
+    · simp [hv]
+    · simpa [hv] using (one_le_inv₀ (map_pos_of_ne_zero v hy)).mpr (hT v hv)
+
+end NumberField

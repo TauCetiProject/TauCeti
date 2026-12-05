@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Localization.Defs
+import Mathlib.Algebra.Algebra.Basic
 
 /-!
 # The denominator ideal of an element of an algebra
@@ -55,7 +56,28 @@ lemma Algebra.denIdeal_def (x : K) :
   rw [Algebra.denIdeal, Submodule.mem_colon_singleton, Algebra.smul_def, Submodule.mem_one]
   exact exists_congr fun s ↦ eq_comm
 
+/-- Every scalar clears the denominator of zero. -/
+@[simp] lemma Algebra.denIdeal_zero : Algebra.denIdeal (R := R) K (0 : K) = ⊤ := by
+  rw [Algebra.denIdeal_def, Submodule.colon_singleton_zero]
+
 end Semiring
+
+/-- For a fraction with nonzero denominator in a faithful algebra over a semifield, its
+ denominator ideal consists of the scalars whose product with the numerator lies in `(d)`. -/
+lemma Algebra.denIdeal_div_eq_colon {K : Type*} [Semifield K] [Algebra R K] [FaithfulSMul R K]
+    (a : R) {d : R} (hd : d ≠ 0) :
+    Algebra.denIdeal K (algebraMap R K a / algebraMap R K d) = (Ideal.span {d}).colon {a} := by
+  have hinj := FaithfulSMul.algebraMap_injective R K
+  have hdk : algebraMap R K d ≠ 0 := (hinj.ne hd).trans_eq (map_zero _)
+  ext r
+  simp only [Algebra.mem_denIdeal_iff, Submodule.mem_colon_singleton, smul_eq_mul,
+    Ideal.mem_span_singleton']
+  constructor
+  · rintro ⟨s, hs⟩
+    rw [← mul_div_assoc, div_eq_iff hdk, ← map_mul, ← map_mul] at hs
+    exact ⟨s, (hinj hs).symm⟩
+  · rintro ⟨s, hs⟩
+    exact ⟨s, by rw [← mul_div_assoc, div_eq_iff hdk, ← map_mul, ← map_mul, hs]⟩
 
 section CommSemiring
 
