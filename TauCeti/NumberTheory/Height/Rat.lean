@@ -39,6 +39,8 @@ integers.
 ## Main results
 
 * `Rat.mulHeight_le_max_abs`: `H(x) ≤ maxᵢ |xᵢ|` for a nonzero integer tuple `x`.
+* `Rat.exists_eq_mul_abs_le_mulHeight`: conversely, an integer tuple `x` is `g y` for an integer
+  `g ≠ 0` and an integer tuple `y` with `|yᵢ| ≤ H(x)`.
 * `Rat.den_le_mulHeight₁`, `Rat.log_den_le_logHeight₁`: the denominator of a rational number is
   at most its height.
 * `Rat.abs_num_le_mulHeight₁`: likewise for the absolute value of the numerator.
@@ -106,6 +108,29 @@ theorem mulHeight_le_max_abs {x : ι → ℤ} (hx : x ≠ 0) :
   refine Int.cast_le.mpr (ciSup_mono (Finite.bddAbove_range _) fun i ↦ ?_)
   rw [hxy i (Finset.mem_univ i), abs_mul]
   exact le_mul_of_one_le_left (abs_nonneg _) (Int.one_le_abs hg)
+
+/-- **Primitive part of an integer tuple.** A tuple of integers `x` is `g y` for a nonzero integer
+`g` and a tuple of integers `y` whose entries are at most the height of `x`, viewed over `ℚ`, in
+absolute value. For `x ≠ 0` one may take `g = gcd(x)`, for which `H(x)` is the largest `|y i|`. -/
+theorem exists_eq_mul_abs_le_mulHeight (x : ι → ℤ) :
+    ∃ (g : ℤ) (y : ι → ℤ), g ≠ 0 ∧ (∀ i, x i = g * y i) ∧
+      ∀ i, |(y i : ℝ)| ≤ mulHeight (((↑) : ℤ → ℚ) ∘ x) := by
+  classical
+  have := Fintype.ofFinite ι
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨1, 0, one_ne_zero, fun i ↦ by simp, fun i ↦ by simp⟩
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
+  have : Nonempty ι := ⟨i₀⟩
+  obtain ⟨y, hxy, hy⟩ := Finset.univ.extract_gcd x Finset.univ_nonempty
+  have hg : Finset.univ.gcd x ≠ 0 := fun h ↦
+    hi₀ (Finset.gcd_eq_zero_iff.mp h i₀ (Finset.mem_univ _))
+  have hcast : ((↑) : ℤ → ℚ) ∘ x = ((Finset.univ.gcd x : ℤ) : ℚ) • (((↑) : ℤ → ℚ) ∘ y) := by
+    ext i
+    simp [hxy i (Finset.mem_univ i)]
+  refine ⟨_, y, hg, fun i ↦ hxy i (Finset.mem_univ i), fun i ↦ ?_⟩
+  rw [hcast, mulHeight_smul_eq_mulHeight _ (Int.cast_ne_zero.mpr hg),
+    mulHeight_eq_max_abs_of_gcd_eq_one hy, ← Int.cast_abs]
+  exact Int.cast_le.mpr (le_ciSup (f := fun i ↦ |y i|) (Finite.bddAbove_range _) i)
 
 /-- The logarithmic height of a tuple of integers, viewed as rational numbers, is at most the
 logarithm of the largest absolute value of its entries. -/

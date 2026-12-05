@@ -39,8 +39,10 @@ contribute more than one.
   `K`.
 * `NumberField.mulHeight_ringEquiv`: a ring isomorphism of number fields preserves relative height,
   together with the scalar and logarithmic versions.
+* `NumberField.prod_mulHeight₁_pow_eq`: a product of powers of relative heights as a product of
+  local factors over the places of `K`.
 * `NumberField.absMulHeight₁_eq_rpow`: for `x` in a number field `K`, the absolute height of `x` is
-  `H_K(x) ^ (1 / [K : ℚ])`.
+  `H_K(x) ^ (1 / [K : ℚ])`, and `NumberField.absMulHeight₁_pow_finrank`: `H(x) ^ [K : ℚ] = H_K(x)`.
 * `NumberField.one_le_absMulHeight₁`: the absolute height is at least one.
 * `NumberField.absMulHeight₁_eq_of_minpoly_eq`: equal rational minimal polynomials give equal
   absolute heights.
@@ -273,6 +275,27 @@ theorem logHeight₁_natCast (n : ℕ) :
   · have : NeZero n := ⟨hn.ne'⟩
     rw [logHeight₁_eq_log_mulHeight₁, mulHeight₁_natCast, Real.log_pow]
 
+/-- A product of powers of relative heights over a number field, written as a product of local
+factors: `∏ k, H_K(x_k) ^ N_k` is the product over the infinite places `w` of
+`(∏ k, max(w(x_k), 1) ^ N_k) ^ m_w`, with `m_w` the multiplicity of `w`, times the product over the
+finite places `v` of `∏ k, max(v(x_k), 1) ^ N_k`. -/
+theorem prod_mulHeight₁_pow_eq {κ : Type*} [Fintype κ] (x : κ → K) (N : κ → ℕ) :
+    ∏ k, mulHeight₁ (x k) ^ N k =
+      (∏ w : InfinitePlace K, (∏ k, max (w (x k)) 1 ^ N k) ^ w.mult) *
+        ∏ᶠ v : FinitePlace K, ∏ k, max (v (x k)) 1 ^ N k := by
+  simp only [NumberField.mulHeight₁_eq, mul_pow, Finset.prod_mul_distrib]
+  congr 1
+  · simp only [← Finset.prod_pow, ← pow_mul]
+    rw [Finset.prod_comm]
+    exact Finset.prod_congr rfl fun w _ ↦ Finset.prod_congr rfl fun k _ ↦ by rw [mul_comm]
+  · calc ∏ k, (∏ᶠ v : FinitePlace K, max (v (x k)) 1) ^ N k
+        = ∏ k, ∏ᶠ v : FinitePlace K, max (v (x k)) 1 ^ N k :=
+          Finset.prod_congr rfl fun k _ ↦
+            finprod_pow (FinitePlace.hasFiniteMulSupport_max_one (x k)) (N k)
+      _ = ∏ᶠ v : FinitePlace K, ∏ k, max (v (x k)) 1 ^ N k :=
+          (finprod_prod_comm Finset.univ (fun (v : FinitePlace K) k ↦ max (v (x k)) 1 ^ N k)
+            fun k _ ↦ (FinitePlace.hasFiniteMulSupport_max_one (x k)).pow (N k)).symm
+
 section RingEquiv
 
 variable {K' : Type*} [Field K'] [NumberField K']
@@ -321,6 +344,11 @@ theorem absMulHeight₁_eq_rpow (x : K) :
   have : (finrank ℚ⟮x⟯ K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
   push_cast
   field_simp
+
+/-- The `[K : ℚ]`-th power of the absolute height of an element `x` of a number field `K` is its
+height relative to `K`. -/
+theorem absMulHeight₁_pow_finrank (x : K) : absMulHeight₁ x ^ finrank ℚ K = mulHeight₁ x := by
+  rw [absMulHeight₁_eq_rpow, Real.rpow_inv_natCast_pow (mulHeight₁_nonneg _) finrank_pos.ne']
 
 /-- The absolute logarithmic height of an element `x` of a number field `K` is its logarithmic
 height relative to `K` divided by `[K : ℚ]`. -/
