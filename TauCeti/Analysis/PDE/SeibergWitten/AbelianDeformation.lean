@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.DeformationSymbol
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
@@ -57,6 +58,10 @@ annihilators are separate analytic requirements.
 
 ## Main results
 
+* `Manifold.Orientation.abelianDeformationSymbol_injective`: the pointwise symbol
+  `Orientation.abelianDeformationSymbol` is injective at nonzero covectors, by rescaling
+  `TauCeti.SeibergWitten.deformationSymbol`.
+
 * `TauCeti.SeibergWitten.abelianDeformationOperator_eq_zero_iff`: on a closed four-manifold,
   `T a = 0` exactly when `da = 0` and `d*a = 0`.
 * `TauCeti.SeibergWitten.ker_abelianDeformationOperator`: on a closed four-manifold, the kernel of
@@ -84,6 +89,49 @@ noncomputable section
 
 open Bundle
 open scoped Manifold ContDiff
+
+section PrincipalSymbol
+
+open Module Real exteriorPower
+open TauCeti.SeibergWitten
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)]
+
+namespace Orientation
+
+/-- The principal symbol of `(-2 d*, d⁺)` in an oriented four-dimensional inner product space.
+It rescales the function and bivector components of `deformationSymbol` by `2` and `√2 / 2`,
+respectively, with covectors identified with vectors by the inner product. -/
+def abelianDeformationSymbol (o : Orientation ℝ V (Fin 4)) (ξ : V) : V →ₗ[ℝ] ℝ × ⋀[ℝ]^2 V :=
+  (LinearEquiv.toLinearMap <|
+    (LinearEquiv.smulOfUnit (M := ℝ) (Units.mk0 (2 : ℝ) two_ne_zero)).prodCongr
+      (LinearEquiv.smulOfUnit (M := ⋀[ℝ]^2 V)
+        (Units.mk0 (√2 / 2 : ℝ)
+          (div_ne_zero (ne_of_gt (Real.sqrt_pos.2 zero_lt_two)) two_ne_zero)))) ∘ₗ
+    deformationSymbol o (Fact.out : finrank ℝ V = 4).symm ξ
+
+/-- `abelianDeformationSymbol` multiplies the normalized symbol's components by `2` and `√2 / 2`. -/
+@[simp]
+theorem abelianDeformationSymbol_apply (o : Orientation ℝ V (Fin 4)) (ξ v : V) :
+    o.abelianDeformationSymbol ξ v =
+      ((2 : ℝ) • (deformationSymbol o (Fact.out : finrank ℝ V = 4).symm ξ v).1,
+        (√2 / 2 : ℝ) • (deformationSymbol o (Fact.out : finrank ℝ V = 4).symm ξ v).2) := (rfl)
+
+end Orientation
+
+namespace TauCeti.SeibergWitten
+
+/-- The principal symbol `Orientation.abelianDeformationSymbol` of the abelian deformation operator
+is injective at every nonzero covector `ξ`. -/
+theorem _root_.Orientation.abelianDeformationSymbol_injective (o : Orientation ℝ V (Fin 4))
+    {ξ : V} (hξ : ξ ≠ 0) : Function.Injective (o.abelianDeformationSymbol ξ) := by
+  rw [Orientation.abelianDeformationSymbol, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact (LinearEquiv.injective _).comp (deformationSymbol_injective o _ hξ)
+
+end TauCeti.SeibergWitten
+
+end PrincipalSymbol
 
 namespace TauCeti.SeibergWitten
 
