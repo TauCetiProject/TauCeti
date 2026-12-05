@@ -35,6 +35,8 @@ discriminant.
 * D. A. Cox, *Primes of the Form x² + ny²*, §7.
 * Mathlib, `Mathlib.Algebra.QuadraticAlgebra.Int`, for the integral-closure criterion of
   `QuadraticAlgebra ℤ a b`.
+* The transport of that criterion along a change of generator, with the equations for `ω`, its
+  inverse and `algebraMap`, follows the earlier formalization by fzaiser in Tau Ceti PR #49136.
 -/
 
 public section
@@ -239,7 +241,7 @@ theorem span_toSubalgebra_eq_top (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
 `QuadraticAlgebra ℚ D 0`, sending `ω` to `(D + √D)/2`. It is Mathlib's standardization
 `QuadraticAlgebra.algEquivDiscrZero`, followed by relabelling its parameter
 `discr ((D - D²)/4) D` as `D`. -/
-def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
+private def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ) ≃ₐ[ℚ]
       QuadraticAlgebra ℚ (D : ℚ) 0 :=
   (QuadraticAlgebra.algEquivDiscrZero _ _).trans
@@ -252,13 +254,13 @@ def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 =
       (by simp))
 
 /-- The change of generator sends `ω` to the half-integral generator `(D + √D)/2`. -/
-@[simp] theorem integralModelToSquareRootModelAlgEquiv_omega (D : ℤ)
+@[simp] private theorem integralModelToSquareRootModelAlgEquiv_omega (D : ℤ)
     (hD : D % 4 = 0 ∨ D % 4 = 1) :
     integralModelToSquareRootModelAlgEquiv D hD ω = generator D := by
   ext <;> simp [integralModelToSquareRootModelAlgEquiv, generator, div_eq_inv_mul]
 
 /-- The inverse change of generator sends `√D` to `2ω - D`. -/
-@[simp] theorem integralModelToSquareRootModelAlgEquiv_symm_omega (D : ℤ)
+@[simp] private theorem integralModelToSquareRootModelAlgEquiv_symm_omega (D : ℤ)
     (hD : D % 4 = 0 ∨ D % 4 = 1) :
     (integralModelToSquareRootModelAlgEquiv D hD).symm (ω : QuadraticAlgebra ℚ (D : ℚ) 0) =
       (2 : ℚ) • (ω : QuadraticAlgebra ℚ (((D - D ^ 2) / 4 : ℤ) : ℚ) (D : ℚ)) -
@@ -271,7 +273,7 @@ def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 =
 
 /-- The change of generator carries the base change of the integral model to its embedding
 `TauCeti.QuadraticOrder.lift` in the square-root model. -/
-@[simp] theorem integralModelToSquareRootModelAlgEquiv_algebraMap (D : ℤ)
+@[simp] private theorem integralModelToSquareRootModelAlgEquiv_algebraMap (D : ℤ)
     (hD : D % 4 = 0 ∨ D % 4 = 1) (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
     integralModelToSquareRootModelAlgEquiv D hD
         (algebraMap (QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D)
@@ -282,9 +284,7 @@ def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 =
 
 /-- **The order `ℤ[(D + √D)/2]` is the ring of integers exactly when `D` is fundamental.** The
 subalgebra `TauCeti.QuadraticOrder.toSubalgebra D` of the model `ℚ(√D)` is the integral closure
-of `ℤ` if and only if `D` is a fundamental discriminant. This is Mathlib's
-`QuadraticAlgebra.Int.isIntegralClosure_iff`, transported along
-`TauCeti.QuadraticOrder.integralModelToSquareRootModelAlgEquiv`. -/
+of `ℤ` if and only if `D` is a fundamental discriminant. -/
 theorem toSubalgebra_eq_integralClosure_iff (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     toSubalgebra D hD = integralClosure ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) ↔
       Int.IsFundamentalDiscr D := by
