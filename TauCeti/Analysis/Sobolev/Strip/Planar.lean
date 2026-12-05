@@ -316,8 +316,8 @@ theorem norm_le_mul_sum_norm_planarW1pL {ι : Type*} [Fintype ι] (ℓ : ι → 
     have hsmul : (fun z ↦ (C : ℝ) * ‖J i z‖) = (C : ℝ) • fun z ↦ ‖J i z‖ := by
       ext z
       rw [Pi.smul_apply, smul_eq_mul]
-    rw [hsmul, eLpNorm_const_smul, eLpNorm_norm _ (Lp.aestronglyMeasurable _),
-      ENNReal.ofReal_mul C.coe_nonneg, ofReal_norm, Lp.eNorm_def, Real.eNorm_eq_ofReal C.coe_nonneg]
+    rw [hsmul, eLpNorm_const_smul, eLpNorm_norm _ (Lp.aestronglyMeasurable _)]
+    simp [Lp.eNorm_def, ENNReal.ofReal_mul C.coe_nonneg, Real.eNorm_eq_ofReal C.coe_nonneg]
   rw [← Submodule.norm_coe, Lp.norm_def, ← eLpNorm_comp_measurePreserving
     (Lp.aestronglyMeasurable _) hmp, Finset.mul_sum]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hbound.trans_eq ?_)
@@ -368,8 +368,8 @@ private theorem value_halfDiscReadingL_ae (ℓ : V →L[ℝ] ℝ) (g : WithLp 2 
       =ᵐ[volume.restrict (complexOpenStrip : Set ℂ)] fun z ↦ ℓ (f (z.re, z.im)).1 := by
     filter_upwards [value_planarW1pL_ae ℓ x,
       measurePreserving_equivRealProdCLM_complexOpenStrip.quasiMeasurePreserving.ae hf] with z h₁ h₂
-    simp only [h₁]
-    simp_all
+    rw [h₁]
+    simpa using congrArg (fun v ↦ ℓ v.1) h₂
   have hrestrict := (TauCeti.W1p.value_restrictL_ae hY (planarW1pL F₀ F₁ p ℓ x)).trans
     (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hY) hplanar)
   refine (TauCeti.W1p.value_compAffineIsometryEquivL_ae g hU _).trans ?_
@@ -403,6 +403,16 @@ private theorem halfDiscReadingL_mem (hp : p ≠ ∞) (hr : 0 < r) (ℓ : V →L
     intro w hw
     simpa only [jet_apply] using hvan ξ ξ.property w hw
 
+/-- The upper half-disc of radius `r ≤ 1` about a real point lies in the open strip of `ℂ`. -/
+private theorem upperHalfDisc_le_complexOpenStrip (c : ℝ) (hr : r ≤ 1) :
+    upperHalfDisc c r ≤ complexOpenStrip := fun z hz ↦ by
+  obtain ⟨hz, him⟩ : z ∈ ball (c : ℂ) r ∧ 0 < z.im := by
+    simpa [upperHalfDisc, Opens.mem_upperHalf] using hz
+  refine ⟨him, ?_⟩
+  have := (abs_im_le_norm (z - c)).trans_lt (mem_ball_iff_norm.1 hz)
+  simp only [sub_im, ofReal_im, sub_zero] at this
+  exact (le_abs_self _).trans_lt (this.trans_le hr)
+
 variable (F₀ F₁ p) in
 /-- **The reading of a strip section in a half-disc chart at the edge `t = 0`.** For
 `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}_F(ℝ × [0, 1], V)`, a functional `ℓ` on `V`, a real point `c` and
@@ -413,13 +423,7 @@ whose first coordinate is the normal one. This is `ℓ ∘ ξ` read in the chart
 (`TauCeti.StripSobolev.norm_halfDiscReadingAtZeroL_apply_le`). -/
 noncomputable def halfDiscReadingAtZeroL (ℓ : V →L[ℝ] ℝ) (c : ℝ) (hr : r ≤ 1) :
     W1p F₀ F₁ p →L[ℝ] TauCeti.W1p volume (halfDisc r) p :=
-  halfDiscReadingL ℓ (halfDiscChart c).symm (Y := upperHalfDisc c r) (fun z hz ↦ by
-      obtain ⟨hz, him⟩ : z ∈ ball (c : ℂ) r ∧ 0 < z.im := by
-        simpa [upperHalfDisc, Opens.mem_upperHalf] using hz
-      refine ⟨him, ?_⟩
-      have := (abs_im_le_norm (z - c)).trans_lt (mem_ball_iff_norm.1 hz)
-      simp only [sub_im, ofReal_im, sub_zero] at this
-      exact (le_abs_self _).trans_lt (this.trans_le hr))
+  halfDiscReadingL ℓ (halfDiscChart c).symm (upperHalfDisc_le_complexOpenStrip c hr)
     (halfDiscChart_symm_preimage (by simp) r)
 
 /-- The value of `TauCeti.StripSobolev.halfDiscReadingAtZeroL` is `w ↦ ℓ (ξ (c + w₂, w₁))`. -/
@@ -462,12 +466,9 @@ private noncomputable def reflectedHalfDisc (c r : ℝ) : Opens ℂ :=
 
 private theorem reflectedHalfDisc_le (c : ℝ) (hr : r ≤ 1) :
     reflectedHalfDisc c r ≤ complexOpenStrip := fun z hz ↦ by
-  obtain ⟨hz, him⟩ : stripReflection z ∈ ball (c : ℂ) r ∧ 0 < (stripReflection z).im := by
-    simpa [reflectedHalfDisc, upperHalfDisc, Opens.mem_upperHalf] using hz
-  rw [im_stripReflection] at him
-  have := (abs_im_le_norm (stripReflection z - c)).trans_lt (mem_ball_iff_norm.1 hz)
-  simp only [sub_im, ofReal_im, sub_zero, im_stripReflection] at this
-  exact ⟨by linarith [le_abs_self (1 - z.im)], by linarith⟩
+  have h := upperHalfDisc_le_complexOpenStrip c hr hz
+  rw [mem_complexOpenStrip, im_stripReflection] at h
+  exact ⟨by linarith [h.2], by linarith [h.1]⟩
 
 private theorem halfDiscChartAtOne_preimage (c r : ℝ) :
     (halfDisc r : Set (WithLp 2 (ℝ × ℝ))) = halfDiscChartAtOne c ⁻¹' reflectedHalfDisc c r := by
@@ -510,8 +511,7 @@ theorem halfDiscReadingAtOneL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ ∞
     halfDiscReadingAtOneL F₀ F₁ p ℓ c hr x ∈ TauCeti.W1p.halfDiscFlatTraceZeroSubmodule hp r := by
   refine halfDiscReadingL_mem hp hr₀ ℓ _ _ _ (fun ξ hξ w hw ↦ hℓ _ ?_) x
   have him : (halfDiscChartAtOne c w).im = 1 := by
-    rw [halfDiscChartAtOne, AffineIsometryEquiv.coe_trans, Function.comp_apply, im_stripReflection,
-      im_halfDiscChart_symm (by simp), (mem_halfDiscFlatSegment.1 hw).2, sub_zero]
+    simp [halfDiscChartAtOne, (mem_halfDiscFlatSegment.1 hw).2]
   rw [him]
   exact (mem_testSection_iff.1 hξ).2.2.1 _
 
