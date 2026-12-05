@@ -112,6 +112,7 @@ theorem IsFredholm.detLineEquivOfRegularity_def (hT : IsFredholm T)
 /-- **The identification of a regularity square preserves determinant signs.** It is induced by
 isomorphisms of kernels and cokernels, so an orientation of the determinant line of `T'` and its
 image in the determinant line of `T` have the same sign (`Module.Ray.detLineSign`). -/
+@[simp]
 theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
