@@ -73,6 +73,12 @@ noncomputable def sqrtCircle : AddCircle p → AddCircle p :=
 
 variable {p}
 
+/-- The inner radius of the bump, inside which it is one, is `p/8`. -/
+@[simp] theorem bump_rIn : (bump p).rIn = p / 8 := by rfl
+
+/-- The outer radius of the bump, outside which it vanishes, is `p/4`. -/
+@[simp] theorem bump_rOut : (bump p).rOut = p / 4 := by rfl
+
 /-- The closed support of a product with the bump lies in `(-p/2, p/2)`. -/
 theorem tsupport_bump_mul_subset (u : ℝ → ℝ) :
     tsupport (fun x ↦ bump p x * u x) ⊆ Ioo (-(p / 2)) (p / 2) := by
@@ -80,7 +86,7 @@ theorem tsupport_bump_mul_subset (u : ℝ → ℝ) :
   refine tsupport_mul_subset_left.trans ?_
   rw [ContDiffBump.tsupport_eq]
   intro x hx
-  rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, show (bump p).rOut = p / 4 from rfl] at hx
+  rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, bump_rOut] at hx
   obtain ⟨h1, h2⟩ := abs_le.1 hx
   constructor <;> linarith
 
@@ -89,7 +95,7 @@ theorem liftIco_bump_mul_coe {u : ℝ → ℝ} {x : ℝ} (hx : |x| ≤ p / 8) :
     AddCircle.liftIco p (-(p / 2)) (fun x ↦ bump p x * u x) x = u x := by
   have hp : 0 < p := Fact.out
   rw [AddCircle.liftIco_coe_apply, (bump p).one_of_mem_closedBall, one_mul]
-  · rw [Metric.mem_closedBall, Real.dist_eq, sub_zero]
+  · rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, bump_rIn]
     exact hx
   · obtain ⟨h1, h2⟩ := abs_le.1 hx
     constructor <;> linarith
