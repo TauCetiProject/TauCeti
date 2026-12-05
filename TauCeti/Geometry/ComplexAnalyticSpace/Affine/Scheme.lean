@@ -61,6 +61,9 @@ universe u
 variable {n : ℕ}
 
 local notation "𝒫" => MvPolynomial (Fin n) ℂ
+local notation "𝒰" => (⊤ : Opens (Fin n → ℂ))
+local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat)
+  (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰)
 
 namespace Ideal
 
@@ -86,6 +89,24 @@ theorem toComplexAnalyticSpace_left (I : Ideal 𝒫) :
       (closedAnalyticSubspace (toHolomorphic I)).ulift.{u} :=
   (congrArg Over.left (toComplexAnalyticSpace_obj.{u} I)).trans
     (closedAnalyticSubspace.toOver_left _)
+
+/-- The canonical identification of the affine analytic space with its lifted local model. -/
+def toComplexAnalyticSpaceLeftIso (I : Ideal 𝒫) :
+    (toComplexAnalyticSpace.{u} I).obj.left ≅
+      (closedAnalyticSubspace.toOver.{u} I.toHolomorphic).left :=
+  eqToIso (congrArg Over.left (toComplexAnalyticSpace_obj.{u} I))
+
+/-- The forward map of the local-model identification is transport along the object equality. -/
+@[simp]
+theorem toComplexAnalyticSpaceLeftIso_hom (I : Ideal 𝒫) :
+    (toComplexAnalyticSpaceLeftIso.{u} I).hom = eqToHom (toComplexAnalyticSpace_left.{u} I) :=
+  (rfl)
+
+/-- The inverse map of the local-model identification transports back to the affine space. -/
+@[simp]
+theorem toComplexAnalyticSpaceLeftIso_inv (I : Ideal 𝒫) :
+    (toComplexAnalyticSpaceLeftIso.{u} I).inv = eqToHom (toComplexAnalyticSpace_left.{u} I).symm :=
+  (rfl)
 
 /-- Polynomial classes as sections of the universe lift of the closed analytic subspace. -/
 private def polynomialQuotientToLiftedSections (I : Ideal 𝒫) :
@@ -148,7 +169,7 @@ def toComplexAnalyticSpaceHomeomorph (I : Ideal 𝒫) :
     (toComplexAnalyticSpace.{u} I).obj.left ≃ₜ ULift.{u} (closedAnalyticSubspace.zeroLocus
       (toHolomorphic I)) :=
   TopCat.homeoOfIso (LocallyRingedSpace.forgetToTop.mapIso
-    (eqToIso (toComplexAnalyticSpace_left.{u} I)))
+    (toComplexAnalyticSpaceLeftIso.{u} I))
 
 /-- The zero-locus homeomorphism acts by the canonical transport on the carrier.
 Use this equation explicitly when working with the transport. -/
@@ -156,6 +177,28 @@ theorem toComplexAnalyticSpaceHomeomorph_apply (I : Ideal 𝒫)
     (x : (toComplexAnalyticSpace.{u} I).obj.left) :
     toComplexAnalyticSpaceHomeomorph I x =
       (eqToHom (toComplexAnalyticSpace_left.{u} I)).base x :=
+  (rfl)
+
+/-- The stalk at a point of the affine analytic model is the holomorphic germ ring at the
+corresponding complex zero modulo the extended defining ideal. -/
+def toComplexAnalyticSpaceStalkEquiv (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    (toComplexAnalyticSpace.{u} I).obj.left.presheaf.stalk x ≃+*
+      ((𝒪).stalk (I.toComplexAnalyticSpaceLeftIso.hom.base x).down.val ⧸
+        (𝒪).stalkIdeal I.toHolomorphic (I.toComplexAnalyticSpaceLeftIso.hom.base x).down.val) :=
+  ((asIso (I.toComplexAnalyticSpaceLeftIso.hom.stalkMap x)).commRingCatIsoToRingEquiv.symm).trans
+    (closedAnalyticSubspace.toOverStalkEquiv I.toHolomorphic
+      (I.toComplexAnalyticSpaceLeftIso.hom.base x).down)
+
+/-- Compute the affine stalk equivalence by transporting to the local model and taking the
+class of the resulting germ. -/
+theorem toComplexAnalyticSpaceStalkEquiv_apply (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left)
+    (s : (toComplexAnalyticSpace.{u} I).obj.left.presheaf.stalk x) :
+    toComplexAnalyticSpaceStalkEquiv I x s =
+      closedAnalyticSubspace.toOverStalkEquiv I.toHolomorphic
+        (I.toComplexAnalyticSpaceLeftIso.hom.base x).down
+        ((asIso (I.toComplexAnalyticSpaceLeftIso.hom.stalkMap x)).inv s) :=
   (rfl)
 
 /-- A polynomial class belongs to the comparison point's prime ideal exactly when the
