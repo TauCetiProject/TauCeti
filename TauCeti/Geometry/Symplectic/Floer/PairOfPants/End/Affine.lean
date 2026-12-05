@@ -185,12 +185,14 @@ theorem det_fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a :
     (fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ).det =
       4 * Real.pi ^ 2 * ‖equivRealProdCLM.symm
         ((realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ) - (c + a * q.endCenter)‖ ^ 2 := by
-  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.det,
-    ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp, ← ContinuousLinearMap.det,
-    ← ContinuousLinearMap.det,
+  -- The Jacobian of a composition is the product of the Jacobians.
+  have hdet (f g : ℝ × ℝ →L[ℝ] ℝ × ℝ) : (f.comp g).det = f.det * g.det := by
+    simp only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp]
+  rw [fderiv_realChart_add_mul_comp_positiveEndChart, hdet,
     TauCeti.Complex.det_fderiv_realChart ((hasDerivAt_const_mul a).const_add c),
-    det_fderiv_positiveEndChart, comp_apply, TauCeti.Complex.equivRealProdCLM_symm_realChart,
-    add_sub_add_left_eq_sub, ← mul_sub, norm_mul, Complex.normSq_eq_norm_sq]
+    det_fderiv_positiveEndChart]
+  -- It remains to see `|a|² · 4π² |φ'_q(ζ) - c_q|² = 4π² |(c + a φ'_q(ζ)) - (c + a c_q)|²`.
+  simp [TauCeti.Complex.equivRealProdCLM_symm_realChart, ← mul_sub, Complex.normSq_eq_norm_sq]
   ring
 
 variable {M : Type*}
