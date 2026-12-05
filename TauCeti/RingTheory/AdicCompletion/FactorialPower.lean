@@ -424,10 +424,11 @@ theorem factorialIdempotent_eq_of_sub_mem_radical {t t' : S}
     have hrad : a * (1 - b) ∈ (I.map (algebraMap R S)).radical := by
       rw [radical_eq_sInf, Submodule.mem_sInf]
       rintro 𝔭 ⟨hI, h𝔭⟩
-      rw [← Quotient.eq_zero_iff_mem, map_mul, map_sub, map_one, hab 𝔭 h𝔭 hI, ← map_one
-        (Quotient.mk 𝔭), ← map_sub, ← map_mul, Quotient.eq_zero_iff_mem, mul_one_sub, hb.eq,
-        sub_self]
-      exact zero_mem _
+      -- Since `b * (1 - b) = 0`, `a * (1 - b) = (a - b) * (1 - b)`, and `a - b ∈ 𝔭`.
+      have hsplit : a * (1 - b) = (a - b) * (1 - b) := by
+        rw [sub_mul, hb.mul_one_sub_self, sub_zero]
+      rw [hsplit]
+      exact mul_mem_right _ _ (Quotient.eq.mp (hab 𝔭 h𝔭 hI))
     obtain ⟨m, hm⟩ := hrad
     have hmem : a * (1 - b) ∈ I.map (algebraMap R S) := by
       rw [← hf.pow_succ_eq m, pow_succ]

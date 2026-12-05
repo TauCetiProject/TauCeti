@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RingTheory.AdicCompletion.FactorialPower
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The Taylor–Wiles projector
@@ -150,11 +151,9 @@ theorem Quotient.mk_taylorWilesProjector_eq_one_iff_of_mem (𝔭 : Ideal S) [�
     rw [map_mul, map_sub, aeval_X, aeval_C] at h
     exact (IsPrime.mem_or_mem ‹_› h).resolve_right hq
   · -- Modulo `𝔭`, `V x` is `a x`, so `q x (V x)` is `q x (a x)`.
-    have key : Quotient.mk 𝔭 (aeval (V x) (q x)) =
-        Quotient.mk 𝔭 (algebraMap R S ((q x).eval (a x))) := by
-      rw [← aeval_algebraMap_apply_eq_algebraMap_eval, ← Quotient.mkₐ_eq_mk R,
-        ← aeval_algHom_apply, ← aeval_algHom_apply, Quotient.mkₐ_eq_mk, Quotient.eq.mpr hV]
-    rwa [← Quotient.eq_zero_iff_mem, ← key, Quotient.eq_zero_iff_mem]
+    have key := aeval_sub_algebraMap_eval_mul_mem (e := 1) (by rwa [mul_one] : _ ∈ 𝔭) (q x)
+    rw [mul_one] at key
+    simpa using sub_mem hq key
 
 /-- **Naturality of the Taylor–Wiles projector.** An algebra homomorphism into an `I`-adically
 separated commutative algebra carries the Taylor–Wiles projector of `V` to that of its image. -/
