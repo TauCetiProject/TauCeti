@@ -38,6 +38,11 @@ second tableau.
 
 ## Main results
 
+* `TauCeti.TypeAHeckeAlgebra.Tw_mul_Tw_inv_of_garnir_shuffle`: for a minimal row shuffle `v` in
+  the Garnir belt at a column inversion of `t`, the length-additive factorization
+  `T_(d(t) v) T_(v⁻¹) = T_(d(t))`. The second factor is indexed by the inverse permutation and can
+  differ from the algebra inverse of `T_v`; the factorization holds at every unit parameter
+  because the Coxeter lengths add exactly.
 * `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleBasis_mem_span_standard_sup`: straightening
   of the Dipper–James vectors.
 * `TauCeti.TypeAHeckeAlgebra.murphyElement_mem_span_standard_sup`: straightening of Murphy's
