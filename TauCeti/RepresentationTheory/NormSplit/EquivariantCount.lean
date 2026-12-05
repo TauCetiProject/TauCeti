@@ -44,7 +44,7 @@ change either.
 
 The main application compares a finitely generated abelian group `A` with an action of `Δ`, taken
 modulo its torsion, with the permutation lattice of a finite `Δ`-set `Z`. Linearly independent
-additive forms `Λ z` on `A`, for `z ∈ Z`, with values in a field of characteristic zero and
+additive forms `Λ z` on `A`, for `z ∈ Z`, with values in a domain of characteristic zero and
 permuted by `Δ` as `Z` is, identify the two lattices after extending scalars, provided the rank of
 `A` is at most the size of `Z`. This is the shape in which Dirichlet's unit theorem, with the
 logarithmic embeddings as forms, enters counts of Galois cocycles.
@@ -242,8 +242,7 @@ private theorem toMatrix_one_sub_averageLin (τ : V →+ V) (a : Δ →* Matrix 
   congr 1
   ext ⟨j, k'⟩ ⟨i, k⟩
   simp [LinearMap.toMatrix_apply, averageLin_apply, average_apply, Pi.single_apply,
-    Matrix.sum_apply]
-  simp [hs, fun (r : R[Δ]) (n : ℤ) (x : V) ↦ smul_comm r n x]
+    Matrix.sum_apply, hs, fun (r : R[Δ]) (n : ℤ) (x : V) ↦ smul_comm r n x]
 
 /-- The fixed vectors of the averaging operator form a space whose dimension is the multiplicity of
 `0` as a root of the characteristic polynomial of `avgMatrix a s`, after reducing its coefficients
@@ -369,26 +368,13 @@ private def torsionEquiv :
   toFun f := ⟨(Submodule.torsion ℤ A).liftQ f.val.toIntLinearMap
     (torsion_le_ker_toIntLinearMap f.property.2), fun g x ↦ by
       induction x using Submodule.Quotient.induction_on with
-      | H a =>
-        rw [Representation.quotientTorsion_mk, Representation.ofDistribMulAction_apply_apply,
-          Submodule.liftQ_apply, Submodule.liftQ_apply, AddMonoidHom.coe_toIntLinearMap]
-        exact f.property.1 g a⟩
+      | H a => simpa using f.property.1 g a⟩
   invFun f := ⟨(f.val ∘ₗ (Submodule.torsion ℤ A).mkQ).toAddMonoidHom,
-    fun g a ↦ by
-      have h := f.property g (Submodule.Quotient.mk a)
-      rw [Representation.quotientTorsion_mk, Representation.ofDistribMulAction_apply_apply] at h
-      rwa [LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, LinearMap.comp_apply,
-        Submodule.mkQ_apply, Submodule.mkQ_apply],
+    fun g a ↦ by simpa using f.property g (Submodule.Quotient.mk a),
     fun a ha ↦ by
       simp [(Submodule.Quotient.mk_eq_zero _).2 (mem_torsion_int_iff.2 ha)]⟩
-  left_inv f := Subtype.ext <| AddMonoidHom.ext fun a ↦ by
-    dsimp only
-    rw [LinearMap.toAddMonoidHom_coe, Submodule.liftQ_mkQ, AddMonoidHom.coe_toIntLinearMap]
-  right_inv f := Subtype.ext <| Submodule.linearMap_qext _ <| by
-    dsimp only
-    rw [Submodule.liftQ_mkQ]
-    exact LinearMap.ext fun a ↦ by
-      rw [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe]
+  left_inv f := by ext; simp
+  right_inv f := Subtype.ext <| Submodule.linearMap_qext _ <| by ext; simp
 
 end Torsion
 
@@ -412,9 +398,7 @@ private theorem torsionForm_quotientTorsion [DistribMulAction Δ A] {Z : Type*} 
     torsionForm (Λ z) ((Representation.ofDistribMulAction ℤ Δ A).quotientTorsion g x) =
       torsionForm (Λ (g⁻¹ • z)) x := by
   induction x using Submodule.Quotient.induction_on with
-  | H a =>
-    rw [Representation.quotientTorsion_mk, Representation.ofDistribMulAction_apply_apply,
-      torsionForm_mk, torsionForm_mk, ← hΛg g (g⁻¹ • z) a, smul_inv_smul]
+  | H a => simpa [torsionForm_mk] using hΛg g (g⁻¹ • z) a
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Linearly independent forms on `A` give linearly independent rows of values on a basis of the

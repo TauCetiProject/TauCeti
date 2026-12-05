@@ -93,9 +93,11 @@ theorem maxGenEigenspace_zero_eq_ker_of_ker_sq_eq (f : Module.End 𝕜 E)
     induction k with
     | zero => rw [pow_one]
     | succ k ih =>
+      -- `f ^ (k + 2) m = 0` means `f m ∈ ker (f ^ (k + 1)) = ker f`, that is `m ∈ ker (f ^ 2)`.
       ext m
-      rw [← hf, LinearMap.mem_ker, LinearMap.mem_ker, pow_succ, _root_.mul_apply_eq_comp,
-        ← LinearMap.mem_ker, ih, LinearMap.mem_ker, sq, _root_.mul_apply_eq_comp]
+      have h : f m ∈ LinearMap.ker (f ^ (k + 1)) ↔ f m ∈ LinearMap.ker f := by rw [ih]
+      rw [← hf]
+      simpa only [LinearMap.mem_ker, pow_succ _ (k + 1), sq, _root_.mul_apply_eq_comp] using h
   ext m
   simp only [mem_maxGenEigenspace, zero_smul, sub_zero]
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hm ↦ ⟨1, by simpa using hm⟩⟩
