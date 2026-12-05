@@ -7,22 +7,24 @@ module
 
 public import TauCeti.Algebra.BrauerGroup.Group
 public import TauCeti.Algebra.CentralSimple.Index
+import TauCeti.Algebra.BrauerGroup.Splitting
 
 /-!
 # Index of a Brauer class
 
 Matrix invariance of `TauCeti.Algebra.index` lets it descend to Mathlib’s `BrauerGroup` as
-`BrauerGroup.index`. The rule `BrauerGroup.index_mk` computes `index x` from any representative
-of the class `x`, in particular its central division representative. `BrauerGroup.index_one`
-computes the index of the identity class, and `BrauerGroup.index_pos` and
-`BrauerGroup.index_ne_zero` record positivity and nonvanishing.
+`TauCeti.BrauerGroup.index`. The rule `TauCeti.BrauerGroup.index_mk` computes the index from any
+representative, in particular the central division representative.
+`TauCeti.BrauerGroup.index_eq_one_iff` uses splitting over the base field to characterize the
+identity class, and `TauCeti.BrauerGroup.index_pos` and `TauCeti.BrauerGroup.index_ne_zero` record
+positivity and nonvanishing.
 -/
 
 public section
 
 universe u v
 
-namespace _root_.BrauerGroup
+namespace TauCeti.BrauerGroup
 
 variable {K : Type u} [Field K]
 
@@ -41,19 +43,26 @@ noncomputable def index (x : BrauerGroup.{u, v} K) : ℕ :=
 /-- The index of the class of a finite-dimensional central simple algebra `A` is the index
 of `A`. -/
 @[simp]
-theorem index_mk (A : CSA.{u, v} K) :
-    index (TauCeti.BrauerGroup.mk A) = TauCeti.Algebra.index K A := by
-  rw [index, TauCeti.BrauerGroup.mk, Quotient.liftOn_mk]
+theorem index_mk (A : CSA.{u, v} K) : index (mk A) = TauCeti.Algebra.index K A := by
+  rw [index, mk, Quotient.liftOn_mk]
 
 /-- The identity Brauer class has index one. -/
 @[simp]
 theorem index_one : index (1 : BrauerGroup.{u, u} K) = 1 := by
-  rw [← TauCeti.BrauerGroup.mk_base, index_mk]
+  rw [← mk_base, index_mk]
   exact (TauCeti.Algebra.index_eq_deg_of_divisionRing K).trans (TauCeti.Algebra.deg_self K)
+
+/-- A Brauer class has index one exactly when it is the identity class. -/
+@[simp]
+theorem index_eq_one_iff {x : BrauerGroup.{u, u} K} : index x = 1 ↔ x = 1 := by
+  induction x using BrauerGroup.inductionOn with
+  | h A =>
+    rw [index_mk, ← TauCeti.Algebra.isSplittingField_self_iff_index_eq_one]
+    exact (mk_eq_one_iff_isSplittingField K A).symm
 
 /-- The index of a Brauer class is positive. -/
 theorem index_pos (x : BrauerGroup.{u, v} K) : 0 < index x := by
-  induction x using TauCeti.BrauerGroup.inductionOn with
+  induction x using BrauerGroup.inductionOn with
   | h A =>
     rw [index_mk]
     exact TauCeti.Algebra.index_pos K A
@@ -63,4 +72,4 @@ theorem index_pos (x : BrauerGroup.{u, v} K) : 0 < index x := by
 theorem index_ne_zero (x : BrauerGroup.{u, v} K) : index x ≠ 0 :=
   (index_pos x).ne'
 
-end _root_.BrauerGroup
+end TauCeti.BrauerGroup
