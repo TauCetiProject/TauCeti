@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.GlobalDuality
+public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Place
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SelmerStructure.Comparison
 import TauCeti.Algebra.Group.Pi.Pairing
 import TauCeti.Algebra.Group.Subgroup.Pi
