@@ -102,11 +102,11 @@ theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff (hA : A.IsFormalAdjoint A)
       re_inner_nonneg := hpos
       add_left x y z := by simp only [LinearPMap.map_add, inner_add_left]
       smul_left x y r := by simp only [LinearPMap.map_smul, inner_smul_left] }
+  -- The `inner` field of `c` is the form `⟪A x, y⟫` by its definition above.
+  have hc (x y : A.domain) : c.inner x y = ⟪A x, (y : E)⟫_𝕜 := rfl
   have hAu : A u = 0 := hd.eq_zero_of_inner_left 𝕜 fun v hv ↦ by
     have hcs := @InnerProductSpace.Core.inner_mul_inner_self_le 𝕜 A.domain _ _ _ c u ⟨v, hv⟩
-    rw [InnerProductSpace.Core.norm_inner_symm (c := c) ⟨v, hv⟩ u] at hcs
-    change ‖⟪A u, v⟫_𝕜‖ * ‖⟪A u, v⟫_𝕜‖ ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜 * _ at hcs
-    rw [hu, zero_mul] at hcs
+    rw [InnerProductSpace.Core.norm_inner_symm (c := c) ⟨v, hv⟩ u, hc, hc, hc, hu, zero_mul] at hcs
     exact norm_eq_zero.1 (mul_self_eq_zero.1 (le_antisymm hcs (mul_self_nonneg _)))
   have hmem : (u : E) ∈ A.ker := coe_mem_ker_iff.2 hAu
   rw [hker, Submodule.mem_bot] at hmem
