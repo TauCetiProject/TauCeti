@@ -8,9 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 import TauCeti.Algebra.Squarefree
 import TauCeti.Examples.NumberTheory.NumberField.RestrictedRamification.Roots
-import TauCeti.Examples.NumberTheory.NumberField.RestrictedRamification.SqrtThree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.SquareClass.Rational
+import TauCeti.NumberTheory.NumberField.RestrictedRamification.Quadratic
 import TauCeti.NumberTheory.NumberField.Unramified.Subextension
 
 /-!
@@ -24,15 +24,17 @@ discriminant `-4`, `8` and `-8`.
 
 A quadratic subfield is `ℚ(x)` with `x² = a` a squarefree integer
 (`TauCeti.IntermediateField.exists_sq_mem_range_adjoin_simple_eq_of_finrank_eq_two`, then the
-squarefree part). An odd prime `p ∣ a` ramifies in `ℚ(x)`
-(`TauCeti.Examples.RestrictedRamification.notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd`),
-which is excluded. So `|a|` is a squarefree power of `2`, and `a ≠ 1` as `x ∉ ℚ`; hence
+squarefree part). An odd prime `p ∣ a` ramifies in `ℚ(x)` and lies below no place above `2`
+(`TauCeti.RestrictedRamification.notMem_maxUnramifiedOutside_of_sq_eq_of_dvd`), which is
+excluded. So `|a|` is a squarefree power of `2`, and `a ≠ 1` as `x ∉ ℚ`; hence
 `a ∈ {-1, 2, -2}` (`Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree`). Conversely the roots
 of `X² + 1`, `X² - 2` and `X² + 2` lie in `ℚ_S`
 (`Examples/NumberTheory/NumberField/RestrictedRamification/Roots.lean`).
 
 ## Main results
 
+* `TauCeti.Examples.RestrictedRamification.notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd`: an
+  odd prime dividing a squarefree radicand `a` keeps the root of `X² - a` out of `ℚ_S`.
 * `TauCeti.Examples.RestrictedRamification.unramifiedOutside_two_iff_of_finrank_eq_two`: a
   quadratic subfield of `Ω` is unramified outside `2` iff it is `ℚ(x)` with
   `x² ∈ {-1, 2, -2}`.
@@ -49,6 +51,21 @@ open scoped NumberField
 namespace TauCeti.Examples.RestrictedRamification
 
 open TauCeti.RestrictedRamification IsDedekindDomain
+
+/-- **An odd prime dividing a squarefree radicand keeps the root out of `ℚ_S`, `S` the places
+above `2`.** If `x² = a` with `a` a squarefree integer and an odd prime `p` divides `a`, then
+`x ∉ ℚ_S`: no place above `2` lies above `p`. -/
+theorem notMem_maxUnramifiedOutside_two_of_sq_eq_of_dvd {Ω : Type*} [Field Ω] [Algebra ℚ Ω]
+    {x : Ω} {a : ℤ} (hsf : Squarefree a) (hx : x ^ 2 = a) {p : ℕ} (hp : p.Prime) (hodd : Odd p)
+    (hpa : (p : ℤ) ∣ a) :
+    x ∉ maxUnramifiedOutside ℚ Ω {v | (2 : 𝓞 ℚ) ∈ v.asIdeal} := by
+  obtain ⟨m, rfl⟩ := hodd
+  refine notMem_maxUnramifiedOutside_of_sq_eq_of_dvd hsf hx hp hpa
+    fun v h2 hpv ↦ v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 ?_)
+  -- `2 ∈ v` and `2m + 1 ∈ v` give `1 ∈ v`.
+  convert sub_mem hpv (v.asIdeal.mul_mem_left (m : 𝓞 ℚ) h2) using 1
+  push_cast
+  ring
 
 variable {Ω : Type*} [Field Ω] [CharZero Ω]
 
