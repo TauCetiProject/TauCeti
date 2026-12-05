@@ -355,15 +355,15 @@ def homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : Y ≃ₜ 
 /-- The comparison retains the exterior point, with its original parametrization. -/
 @[simp]
 theorem homeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
-    (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x :=
-  S.desc_exteriorEmbedding _ _ _ x
+    (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x := by
+  simp [homeomorph, comparisonMap]
 
 /-- The comparison sends each replacement point to its counterpart in the other surgery. -/
 @[simp]
 theorem homeomorph_ballSphereEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
     (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
-    homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p :=
-  S.desc_ballSphereEmbedding _ _ _ p
+    homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p := by
+  simp [homeomorph, comparisonMap]
 
 /-- A homeomorphism agreeing with both whole-piece parametrizations is the comparison. -/
 theorem eq_homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') {e : Y ≃ₜ Y'}
