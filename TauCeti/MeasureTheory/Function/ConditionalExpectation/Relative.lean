@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteLimit
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 
@@ -17,7 +18,7 @@ Mathlib's conditional expectation `MeasureTheory.condExp` is defined for integra
 a sub-σ-algebra `m` whose trimmed measure `μ.trim hm` is σ-finite. This file sets up the notions
 needed to condition functions that are only integrable *locally* with respect to `m`, on a
 general measure space: for instance a function in `Lᵖ(μ)` for `1 < p < ∞` on an infinite measure
-space, or a constant function.
+space when `m` is the full σ-algebra, or a constant function when `μ.trim hm` is σ-finite.
 
 A function `f` is *σ-integrable with respect to `m`* (`TauCeti.SigmaIntegrable m f μ`) if the
 space is covered by countably many `m`-measurable sets on each of which `f` is integrable. For the
@@ -182,8 +183,8 @@ theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
 countable union of `m`-measurable sets of finite measure, is σ-integrable with respect to `m`. -/
 theorem sigmaIntegrable_of_aefinStronglyMeasurable_trim (hm : m ≤ m0)
     (hf : AEFinStronglyMeasurable f (μ.trim hm)) : SigmaIntegrable m f μ := by
-  obtain ⟨D, hD, -, hf0, hfD⟩ :=
-    @AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn _ _ _ m _ _ hf
+  -- `letI := m` makes instance synthesis use `m`, the σ-algebra of the trimmed measure, not `m0`.
+  obtain ⟨D, hD, -, hf0, hfD⟩ := letI := m; hf.exists_pairwise_disjoint_integrableOn
   have hDc : MeasurableSet[m] (⋃ n, D n)ᶜ := (MeasurableSet.iUnion hD).compl
   -- `f` vanishes almost everywhere off `⋃ n, D n`; add that set to every `D n`.
   refine ⟨fun n ↦ D n ∪ (⋃ k, D k)ᶜ, fun n ↦ (hD n).union hDc,
@@ -256,8 +257,7 @@ measure, that is, contained in an `m`-measurable null set. -/
 theorem congr_right (h : IsRelativeCondExp hm μ f g) (hgg' : g =ᵐ[μ.trim hm] g') :
     IsRelativeCondExp hm μ f g' :=
   have hgg'μ : g =ᵐ[μ] g' := ae_eq_of_ae_eq_trim hgg'
-  ⟨⟨_, h.aefinStronglyMeasurable_trim.finStronglyMeasurable_mk,
-    hgg'.symm.trans h.aefinStronglyMeasurable_trim.ae_eq_mk⟩, fun s hs hfs hg's ↦ by
+  ⟨letI := m; h.aefinStronglyMeasurable_trim.congr hgg', fun s hs hfs hg's ↦ by
     rw [← h.setIntegral_eq hs hfs (hg's.congr_fun_ae (ae_restrict_of_ae hgg'μ.symm)),
       integral_congr_ae (ae_restrict_of_ae hgg'μ)]⟩
 
