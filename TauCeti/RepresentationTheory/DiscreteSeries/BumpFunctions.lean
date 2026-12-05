@@ -90,7 +90,7 @@ theorem smoothUnitaryFunctions.continuous (f : smoothUnitaryFunctions J V) :
 /-! ### Bump functions and their right derivatives -/
 
 /-- The smooth complex functions with compact support on `U(J)`. -/
-abbrev bumps (J : Matrix n n ℂ) : Submodule ℂ (smoothUnitaryFunctions J ℂ) where
+def bumps (J : Matrix n n ℂ) : Submodule ℂ (smoothUnitaryFunctions J ℂ) where
   carrier := {β : smoothUnitaryFunctions J ℂ | HasCompactSupport β.val}
   add_mem' := HasCompactSupport.add
   zero_mem' := HasCompactSupport.zero
@@ -98,6 +98,7 @@ abbrev bumps (J : Matrix n n ℂ) : Submodule ℂ (smoothUnitaryFunctions J ℂ)
 
 /-- A smooth function on `U(J)` is a bump function if and only if it has
 compact support. -/
+@[simp]
 theorem mem_bumps_iff {β : smoothUnitaryFunctions J ℂ} :
     β ∈ bumps J ↔ HasCompactSupport β.val :=
   Iff.rfl
