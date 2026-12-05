@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
+public import TauCeti.NumericalAnalysis.Parabolic.Projection
 
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
+import TauCeti.Analysis.InnerProductSpace.NormGrowth
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
@@ -28,6 +32,9 @@ into an affine ODE in trial coordinates. Uniqueness uses
 `ODE_solution_unique_of_mem_Icc_right`, the interval result underlying `ODE_solution_unique`.
 For a normed trial space the problem is linear in the pair of forcing and solution:
 `TauCeti.PDE.IsSemidiscreteSolution.add`, `neg`, `sub` and `const_smul`.
+The estimate `TauCeti.PDE.semidiscrete_error_le` splits the error at the Ritz projection
+and uses `TauCeti.enorm_le_add_lintegral_of_inner_le` on the difference of the
+semidiscrete solution and the projected exact solution.
 
 See Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, (1.21).
 -/
@@ -285,3 +292,72 @@ theorem const_smul (hu : IsSemidiscreteSolution ι A S f u) (c : ℝ) :
     ring
 
 end TauCeti.PDE.IsSemidiscreteSolution
+
+namespace TauCeti.PDE
+
+open MeasureTheory
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- The spatial error is bounded by the initial projected error, the Ritz defect at the
+final time, and the integrated norm of the derivative Ritz defect. The form need only be
+nonnegative on the trial space. See Thomée, proof of Theorem 1.2, (1.23)–(1.29). -/
+theorem semidiscrete_error_le
+    {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {f : ℝ → H}
+    {u uh : ℝ → V} (huh : IsSemidiscreteSolution ι A S f uh)
+    (hu : DifferentiableOn ℝ u (Ici 0))
+    (heq : ∀ s ∈ Ici (0 : ℝ), ∀ v ∈ S,
+      ⟪ι (derivWithin u (Ici 0) s), ι v⟫_ℝ + A (u s) v = ⟪f s, ι v⟫_ℝ)
+    {R : V →L[ℝ] V} (hR : ∀ s ∈ Ici (0 : ℝ), IsRitzProjection A S (u s) (R (u s)))
+    (hpos : ∀ v ∈ S, 0 ≤ A v v) {t : ℝ} (ht : 0 ≤ t) :
+    ‖ι (uh t - u t)‖ₑ ≤ ‖ι (uh 0 - R (u 0))‖ₑ + ‖ι (R (u t) - u t)‖ₑ +
+      ∫⁻ s in Icc 0 t, ‖ι (R (derivWithin u (Ici 0) s) - derivWithin u (Ici 0) s)‖ₑ := by
+  let x (s : ℝ) := ι (uh s - R (u s))
+  let x' (s : ℝ) := ι (derivWithin uh (Ici 0) s - R (derivWithin u (Ici 0) s))
+  let d (s : ℝ) := ι (R (derivWithin u (Ici 0) s) - derivWithin u (Ici 0) s)
+  have hx (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt x (x' s) (Ici 0) s := by
+    have hRu : HasDerivWithinAt (R ∘ u) (R (derivWithin u (Ici 0) s)) (Ici 0) s :=
+      R.hasFDerivAt.comp_hasDerivWithinAt s (hu s hs).hasDerivWithinAt
+    have hd := (ι.comp_hasFDerivWithinAt
+      ((huh.differentiableOn s hs).hasDerivWithinAt.sub hRu).hasFDerivWithinAt).hasDerivWithinAt
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one,
+      Function.comp_def, Pi.sub_apply] using hd
+  have hrad (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) :
+      ⟪x s, x' s⟫_ℝ ≤ ‖d s‖ * ‖x s‖ := by
+    let v := uh s - R (u s)
+    have hv : v ∈ S := S.sub_mem (huh.mem_trial s hs) (hR s hs).mem
+    have hgal := huh.equation s hs v hv
+    have hstrong := heq s hs v hv
+    have hritz := (hR s hs).apply_eq v hv
+    have hform := hpos v hv
+    have henergy : ⟪x s, x' s⟫_ℝ = -⟪d s, x s⟫_ℝ - A v v := by
+      rw [real_inner_comm (x' s) (x s)]
+      simp only [x, x', d, v, map_sub, inner_sub_left, inner_sub_right, sub_apply]
+        at hgal hstrong hritz ⊢
+      linarith
+    have hi : -⟪d s, x s⟫_ℝ ≤ ‖d s‖ * ‖x s‖ := by
+      simpa only [inner_neg_left, norm_neg] using real_inner_le_norm (-d s) (x s)
+    linarith
+  let L : V →L[ℝ] UniformSpace.Completion H :=
+    UniformSpace.Completion.toComplL.comp (ι.comp (R - ContinuousLinearMap.id ℝ V))
+  have hm : AEMeasurable (fun s ↦ ‖d s‖) (volume.restrict (Icc 0 t)) := by
+    refine (stronglyMeasurable_derivWithin_Ici (L ∘ u)).norm.measurable.aemeasurable.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
+    have hd := L.hasFDerivAt.comp_hasDerivWithinAt s (hu s hs.1).hasDerivWithinAt
+    rw [(hd.mono (Ici_subset_Ici.2 hs.1)).derivWithin (uniqueDiffWithinAt_Ici s)]
+    exact UniformSpace.Completion.norm_coe (d s)
+  have hb : ‖x t‖ₑ ≤ ‖x 0‖ₑ + ∫⁻ s in Icc 0 t, ‖d s‖ₑ := by
+    simpa only [ofReal_norm] using enorm_le_add_lintegral_of_inner_le (x := x) (x' := x') ht
+      (fun s hs ↦ (hx s hs.1).hasFDerivWithinAt.continuousWithinAt.mono Icc_subset_Ici_self)
+      (fun s hs ↦ hasDerivWithinAt_iff_hasFDerivWithinAt.mpr
+        ((hx s hs.1.le).hasFDerivWithinAt.mono (Ioi_subset_Ici_iff.2 hs.1.le)))
+      hm (fun s _ ↦ norm_nonneg (d s)) (fun s hs ↦ hrad s hs.1.le)
+  calc
+    ‖ι (uh t - u t)‖ₑ = ‖x t + ι (R (u t) - u t)‖ₑ := by
+      rw [← map_add, sub_add_sub_cancel]
+    _ ≤ ‖x t‖ₑ + ‖ι (R (u t) - u t)‖ₑ := eNorm_add_le _ _
+    _ ≤ _ := by
+      simpa only [add_right_comm] using add_le_add_left hb ‖ι (R (u t) - u t)‖ₑ
+
+end TauCeti.PDE
