@@ -33,6 +33,7 @@ inverse of `V`, a frame in the sense of displays.
 
 ## Main results
 
+* `WittVector.coeff_frobenius_congr` gives the coordinate dependence needed for truncation.
 * `WittVector.map_frobenius` : `φ` is natural, `W(f) (φ x) = φ (W(f) x)` for every ring
   homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
@@ -57,6 +58,8 @@ inverse of `V`, a frame in the sense of displays.
   integer `p^n d` is the iterated Verschiebung `V^n d`.
 * `TauCeti.WittVector.continuous_frobenius` : `φ` is continuous for the `(p, [ϖ])`-adic topology.
 * `TauCeti.WittVector.continuous_frobeniusEquiv_symm` : so is `φ⁻¹`, for perfect `R`.
+* `WittVector.frobeniusAlgHom`, `WittVector.frobeniusAlgHom_apply` : promote
+  Witt-vector Frobenius to an `R`-algebra endomorphism when it fixes the image of `R`.
 
 ## References
 
@@ -70,6 +73,24 @@ namespace WittVector
 section Map
 
 variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+
+open Finset MvPolynomial in
+/-- Witt Frobenius coordinate `i` depends only on input coordinates through `i + 1`. -/
+theorem coeff_frobenius_congr {x y : WittVector p R} {i : ℕ}
+    (h : ∀ j ≤ i + 1, x.coeff j = y.coeff j) :
+    (frobenius x).coeff i = (frobenius y).coeff i := by
+  have hvars : (frobeniusPoly p i).vars ⊆ range (i + 2) := by
+    rw [← vars_map_of_injective (frobeniusPoly p i) (f := Int.castRingHom ℚ) Int.cast_injective,
+      map_frobeniusPoly, frobeniusPolyRat]
+    intro j hj
+    obtain ⟨k, hk, hj⟩ := mem_vars_aeval _ _ hj
+    have hk' := mem_range.mp (xInTermsOfW_vars_subset p i hk)
+    have hj' := mem_range.mp (wittPolynomial_vars_subset p ℚ (k + 1) hj)
+    exact mem_range.mpr (by omega)
+  rw [coeff_frobenius, coeff_frobenius]
+  exact eval₂Hom_congr' rfl (fun j hj _ ↦ h j (by
+    have := mem_range.mp (hvars hj)
+    omega)) rfl
 
 /-- The Witt-vector Frobenius is natural: `W(f) (φ x) = φ (W(f) x)` for every ring homomorphism
 `f : R →+* S`. -/
@@ -190,6 +211,29 @@ theorem mem_span_p_iff_exists_verschiebung [PerfectRing R p] {x : WittVector p R
   refine ⟨fun ⟨a, ha⟩ ↦ ⟨frobenius a, ?_⟩, fun ⟨y, hy⟩ ↦ ⟨(frobeniusEquiv p R).symm y, ?_⟩⟩
   · rw [verschiebung_eq_frobeniusEquiv_symm_mul, frobeniusEquiv_symm_frobenius, ha]
   · rw [← hy, verschiebung_eq_frobeniusEquiv_symm_mul]
+
+section AlgHom
+
+/-- The Witt-vector Frobenius `WittVector p K →+* WittVector p K` promoted to an `R`-algebra
+endomorphism when it fixes the image of `R`. -/
+noncomputable def frobeniusAlgHom {p : ℕ} [Fact p.Prime] {R K : Type*} [CommRing R] [CommRing K]
+    [Algebra R (_root_.WittVector p K)]
+    (hφ : ∀ r : R, frobenius (algebraMap R (_root_.WittVector p K) r) =
+      algebraMap R (_root_.WittVector p K) r) :
+    _root_.WittVector p K →ₐ[R] _root_.WittVector p K where
+  toRingHom := frobenius
+  commutes' := hφ
+
+/-- Applying `frobeniusAlgHom` agrees with Witt-vector Frobenius. -/
+@[simp]
+theorem frobeniusAlgHom_apply {p : ℕ} [Fact p.Prime] {R K : Type*} [CommRing R] [CommRing K]
+    [Algebra R (_root_.WittVector p K)]
+    (hφ : ∀ r : R, frobenius (algebraMap R (_root_.WittVector p K) r) =
+      algebraMap R (_root_.WittVector p K) r) (x : _root_.WittVector p K) :
+    frobeniusAlgHom hφ x = frobenius x := by
+  rfl
+
+end AlgHom
 
 end WittVector
 

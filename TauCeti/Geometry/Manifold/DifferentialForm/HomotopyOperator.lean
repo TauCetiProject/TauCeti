@@ -469,7 +469,7 @@ theorem homotopyOperator_add [IsManifold I 1 M]
         ({extChartAt I x₀ x₀} ×ˢ Icc (0 : ℝ) 1) :=
     (contDiffOn_mpullbackWithin_cylinder (r := 0) x₀ hsub hsu hχ).continuousOn.mono
       (prod_mono (singleton_subset_iff.2 hxs) subset_rfl)
-  rw [Pi.add_apply, key, key, key, mpullbackWithin_add]
+  rw [Pi.add_apply, key, key, key, map_add]
   exact cylinderHomotopy_add_apply (hc hφ) (hc hψ)
 
 /-- The homotopy operator commutes with subtraction of continuous forms, on a `C¹` manifold
@@ -524,6 +524,22 @@ theorem homotopyOperator_apply_apply [IsManifold I 1 M] [CompleteSpace F]
   -- `∂ₜ` followed by the included vectors, which unfolds definitionally to the displayed one.
   ((ContinuousAlternatingMap.apply ℝ E F v).intervalIntegral_comp_comm
     (intervalIntegrable_homotopyIntegrand hφ x)).symm
+
+/-- The integrand of `TauCeti.homotopyOperator_apply_apply` is interval integrable: for a
+continuous form `φ` on the cylinder, `t ↦ φ (x, t) (∂ₜ, (v 0, 0), …)` is interval integrable on
+`[0, 1]`. -/
+theorem intervalIntegrable_homotopyOperator_integrand_apply [IsManifold I 1 M]
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)}
+    (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ) (x : M) (v : Fin k → E) :
+    IntervalIntegrable (fun t ↦ φ (x, projIcc 0 1 zero_le_one t)
+      (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one t)))
+        fun i ↦ ((v i : E), (0 : EuclideanSpace ℝ (Fin 1))))) volume 0 1 :=
+  -- Evaluation at `v` is a continuous linear map; the evaluated integrand unfolds
+  -- definitionally to the displayed one.
+  ⟨(ContinuousAlternatingMap.apply ℝ E F v).integrable_comp
+      (intervalIntegrable_homotopyIntegrand hφ x).1,
+    (ContinuousAlternatingMap.apply ℝ E F v).integrable_comp
+      (intervalIntegrable_homotopyIntegrand hφ x).2⟩
 
 /-- **Naturality of the homotopy operator** for continuous forms. Pulling a continuous form on
 the cylinder, with values in a Banach space, back along `g × id` commutes with the homotopy
@@ -671,7 +687,7 @@ theorem mextDeriv_homotopyOperator_mpullback {E' H' N : Type*} [NormedAddCommGro
     mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
       mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
   rw [← mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv hΦ hθ,
-    hclosed, mpullback_zero, homotopyOperator_zero, add_zero]
+    hclosed, map_zero, homotopyOperator_zero, add_zero]
 
 /-! ### Forms vanishing at the ends of the cylinder, and the double cylinder -/
 

@@ -112,6 +112,24 @@ noncomputable instance : HasBinaryBiproducts (C × D) where
     { bicone := prodBinaryBicone P Q
       isBilimit := prodBinaryBiconeIsBilimit P Q }
 
+/-- The biproduct of a pair of objects in a product category is isomorphic to the
+pair of coordinate biproducts. -/
+noncomputable def _root_.CategoryTheory.prod.biprodIso (P Q : C × D) :
+    P ⊞ Q ≅ (P.1 ⊞ Q.1, P.2 ⊞ Q.2) :=
+  (biprod.uniqueUpToIso P Q (prodBinaryBiconeIsBilimit P Q)).symm
+
+/-- The coordinate biproduct comparison is induced by the two coordinate inclusions. -/
+@[simp]
+lemma _root_.CategoryTheory.prod.biprodIso_hom (P Q : C × D) :
+    (prod.biprodIso P Q).hom = biprod.desc (biprod.inl, biprod.inl) (biprod.inr, biprod.inr) :=
+  by rfl
+
+/-- The inverse coordinate biproduct comparison is induced by the two coordinate projections. -/
+@[simp]
+lemma _root_.CategoryTheory.prod.biprodIso_inv (P Q : C × D) :
+    (prod.biprodIso P Q).inv = biprod.lift (biprod.fst, biprod.fst) (biprod.snd, biprod.snd) :=
+  by rfl
+
 end BinaryBiproducts
 
 section AdditiveFunctors
@@ -186,8 +204,8 @@ noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C)
       inr := (0, 𝟙 X.2)
       inl_fst := by
         apply Prod.hom_ext
-        · simp [A]
-        · simp [A]
+        · exact Category.id_comp _
+        · exact (isZero_zero D).eq_of_src _ _
       inl_snd := by ext
       inr_fst := by ext
       inr_snd := by
@@ -199,7 +217,7 @@ noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C)
       (fun f g => (f.1, g.2))
       (fun f _ => by
         apply Prod.hom_ext
-        · simp [b, A]
+        · exact Category.comp_id _
         · exact (isZero_zero D).eq_of_tgt _ _)
       (fun _ g => by
         apply Prod.hom_ext
@@ -214,7 +232,7 @@ noncomputable def biprodComponentsIso (X : C × D) : (X.1, (0 : D)) ⊞ ((0 : C)
       (fun f g => (f.1, g.2))
       (fun f _ => by
         apply Prod.hom_ext
-        · simp [b, A]
+        · exact Category.id_comp _
         · exact (isZero_zero D).eq_of_src _ _)
       (fun _ g => by
         apply Prod.hom_ext

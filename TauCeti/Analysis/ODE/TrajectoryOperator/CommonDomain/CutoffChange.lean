@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint
+public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CutoffChange
 
 /-!
@@ -13,7 +13,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CutoffChange
 
 Let `ι : D →L[ℝ] H` embed a Banach space `D` into a Banach space `H`, and let `A(s) : D →L[ℝ] H`.
 Over the common domain `Lᵖ(ℝ, D) ∩ W^{1,p}(ℝ, H)` of
-`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint`, the extended operator
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic`, the extended operator
 
 `D_extended (ξ, v) = D_{A - w' ι} ξ + ∑ i, exp w • D_A (χ i • v i)`,
 

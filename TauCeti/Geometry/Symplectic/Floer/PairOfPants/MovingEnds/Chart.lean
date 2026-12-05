@@ -33,6 +33,8 @@ In the namespace `TauCeti.Floer`:
   of the bands `(T, ∞) × [0, 1)` of its ends.
 * `exists_forall_realChart_add_mul_positiveEndChart_notMem`: an end read through an affine map
   avoids a finite set of points beyond some height.
+* `exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff`: an end read through an affine map
+  lies in the plane minus the centres and a finite set beyond some height.
 -/
 
 public section
@@ -103,5 +105,20 @@ theorem exists_forall_realChart_add_mul_positiveEndChart_notMem (q : Puncture) {
   have h := hb (mem_image_of_mem _ hζP)
   rw [realChart_sub_div_realChart_add_mul ha, fst_positiveEndCoord_positiveEndChart] at h
   linarith
+
+/-- **An end read through an affine map eventually lies in the plane minus the centres and a finite
+set.** For the end of `q` read through `A(w) = c' + a' w` with `a' ≠ 0`, finitely many centres
+`c i` and a finite set `Z`, there is a height `b` such that the point `A(φ'_q(ζ))` lies in the
+plane minus the centres and `Z` whenever `ζ.1 > b`. -/
+theorem exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff [Finite ι] (q : Puncture)
+    {c' a' : ℂ} (ha' : a' ≠ 0) (c : ι → ℂ) (Z : Finset (ℝ × ℝ)) :
+    ∃ b : ℝ, ∀ ζ : ℝ × ℝ, b < ζ.1 → realChart (fun w ↦ c' + a' * w) (positiveEndChart q ζ) ∈
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} \ ↑Z := by
+  obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_notMem q ha'
+    (Z.finite_toSet.union (finite_range fun i ↦ Complex.equivRealProdCLM (c i)))
+  refine ⟨b, fun ζ hζ ↦ ?_⟩
+  have h := hb ζ hζ
+  simp only [mem_union, mem_range, not_or, not_exists] at h
+  exact ⟨fun i hi ↦ h.2 i (by rw [← hi, ContinuousLinearEquiv.apply_symm_apply]), h.1⟩
 
 end TauCeti.Floer

@@ -173,7 +173,7 @@ theorem map_span_exteriorAlgebra_eq_iff (f : M ≃ₗ[R] M) :
     ext v
     have hv := hann v
     rw [(b.map f).ι_mul_exteriorAlgebra_eq_zero_iff, b.ι_mul_exteriorAlgebra_eq_zero_iff] at hv
-    simpa only [Basis.coe_map, Function.comp_def, LinearEquiv.coe_coe] using hv
+    simpa only [Basis.coe_map, Function.comp_def, LinearEquiv.coe_toLinearMap] using hv
   · intro h
     apply le_antisymm (b.map_span_exteriorAlgebra_le s f.toLinearMap h.le)
     have hi : (span R (b '' (s : Set I))).map f.symm.toLinearMap =

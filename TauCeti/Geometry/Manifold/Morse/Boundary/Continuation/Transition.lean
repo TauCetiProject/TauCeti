@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Basic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # Continuation trajectories through the transition diffeomorphisms of the slab

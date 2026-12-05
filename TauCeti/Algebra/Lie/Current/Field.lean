@@ -205,6 +205,15 @@ theorem isSmooth_envelopingAction_iff :
   rw [isSmooth_iff, smoothModules_orderLeftIdeal_iff]
   simp only [envelopingAction_apply]
 
+/-- A module smooth for the natural-number cutoffs of the high-current ideals has a smooth
+current action. The natural cutoffs are cofinal among the integer cutoffs. -/
+theorem isSmooth_envelopingAction_of_smoothModules_natCast
+    (hM : smoothModules (fun N : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a N) (ModuleCat.of UK M)) :
+    IsSmooth (envelopingAction (M := M) Φ hΦ hΦs a) := by
+  apply (isSmooth_envelopingAction_iff Φ hΦ hΦs a).2
+  rw [← smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a]
+  exact hM
+
 /-- On a module over `U(ĝ) / (ι K - a)` which is smooth for the left ideals `I_N`, any two current
 fields are mutually local of order `2`. -/
 theorem isLocalOfOrder_currentField_envelopingAction

@@ -194,6 +194,10 @@ instance {R : Type*} [SMul R 𝕜] [SMul R (E →L[𝕜] F)] [IsScalarTower R �
 theorem toContinuousLinearMap_zero : (0 : g.Carrier).toContinuousLinearMap = 0 := rfl
 
 @[simp]
+theorem toContinuousLinearMap_eq_zero_iff {T : g.Carrier} : T.toContinuousLinearMap = 0 ↔ T = 0 :=
+  toContinuousLinearMap_injective.eq_iff' toContinuousLinearMap_zero
+
+@[simp]
 theorem toContinuousLinearMap_add (S T : g.Carrier) :
     (S + T).toContinuousLinearMap = S.toContinuousLinearMap + T.toContinuousLinearMap := rfl
 

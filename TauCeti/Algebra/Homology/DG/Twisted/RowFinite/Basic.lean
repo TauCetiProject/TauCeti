@@ -69,6 +69,7 @@ is a cycle.
 * `TwistingCocycle.toRowFinite` and
   `linearEquivFunOnFinite_rowFiniteTwistedDifferential`: recovery of the finite prototype
   through `Finsupp.linearEquivFunOnFinite`.
+* `TwistingCocycle.wellFounded_mem_support_toRowFinite`: a finite twisting cocycle is semi-free.
 
 ## References
 
@@ -912,6 +913,17 @@ theorem mem_indexRowSupport_iff (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q :
     {y : {y : P // ind y = q}} : y ∈ m.indexRowSupport q x ↔ m.m x y ≠ 0 := by
   simp [indexRowSupport]
 
+/-- An entry outside the row support of a generator vanishes. -/
+theorem m_eq_zero_of_notMem_indexRowSupport (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ}
+    {x : P} {y : {y : P // ind y = q}} (hy : y ∉ m.indexRowSupport q x) : m.m x y = 0 :=
+  not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)
+
+/-- The row support of a generator is contained in any finite set outside which its row
+vanishes. -/
+theorem indexRowSupport_subset (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ} {x : P}
+    {T : Finset {y : P // ind y = q}} (hT : ∀ y ∉ T, m.m x y = 0) : m.indexRowSupport q x ⊆ T :=
+  fun y hy ↦ Classical.byContradiction fun hyT ↦ m.mem_indexRowSupport_iff.1 hy (hT y hyT)
+
 end Basic
 
 section Differential
@@ -1087,6 +1099,15 @@ noncomputable def toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
 theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
+
+/-- **A finite twisting cocycle is semi-free**: it is one-sided and its indices are bounded below,
+so the row relation `y ∈ (m x).support` of its finite-support rows is well-founded. -/
+theorem wellFounded_mem_support_toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
+    WellFounded fun y x ↦ y ∈ (m.toRowFinite.m x).support := by
+  obtain ⟨p₀, hp₀⟩ : ∃ p₀ : ℤ, ∀ x, p₀ ≤ ind x :=
+    (Set.finite_range ind).bddBelow.imp fun _ h x ↦ h ⟨x, rfl⟩
+  exact m.toRowFinite.wellFounded_mem_support (fun x y hxy ↦ by simpa using m.one_sided x y hxy)
+    hp₀
 
 end TwistingCocycle
 

@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Complex.AbelLimit
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.CircleOfConvergence
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
 # Gauss's summation theorem

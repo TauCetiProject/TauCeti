@@ -123,6 +123,18 @@ theorem norm_iteratedCovariantDeriv_one :
     rw [iteratedCovariantDeriv_one_apply, continuousMultilinearCurryFin1_symm_apply]
   rw [h, LinearIsometryEquiv.norm_map]
 
+/-- The iterated covariant derivatives of the zero section vanish, for every connection. -/
+@[simp]
+theorem iteratedCovariantDeriv_zero_fun (n : ℕ) :
+    iteratedCovariantDeriv b (fun _ ↦ 0) n = 0 := by
+  induction n with
+  | zero =>
+    ext x m
+    simp
+  | succ n ih =>
+    ext x m
+    simp [iteratedCovariantDeriv_succ_apply, ih]
+
 /-! ### Regularity -/
 
 /-- The operator norm group structure on `E [×n]→L[ℝ] ℂ →L[ℝ] E [×(n + 1)]→L[ℝ] ℂ`, the
@@ -233,7 +245,7 @@ theorem iteratedCovariantDeriv_sub_phaseForm_mul (hu : ∀ y, ‖u y‖ = 1) (hu
       iteratedCovariantDeriv_succ_apply, ih', fderiv_fun_smul (hud y) (hT y)]
     simp only [_root_.add_apply, _root_.smul_apply,
       ContinuousLinearMap.smulRight_apply, smul_eq_mul, Pi.sub_apply,
-      ContinuousAlternatingMap.sub_apply, ofReal_sub,
+      sub_apply, ofReal_sub,
       fderiv_apply_eq_mul_I_mul_phaseForm (.of_forall hu) (m 0)]
     ring
 

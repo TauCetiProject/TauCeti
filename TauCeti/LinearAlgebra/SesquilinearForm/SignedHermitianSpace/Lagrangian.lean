@@ -67,18 +67,7 @@ theorem IsLagrangian.eq_of_le (hU : H.IsLagrangian U) {W : Submodule K V}
 /-- Isometries carry Lagrangians to Lagrangians. -/
 theorem IsLagrangian.map (hU : H.IsLagrangian U) (f : IsometryEquiv H H') :
     H'.IsLagrangian (U.map f.toLinearEquiv.toLinearMap) := by
-  ext v
-  obtain ⟨v, rfl⟩ := f.surjective v
-  simp only [Submodule.mem_orthogonalBilin, Submodule.mem_map]
-  constructor
-  · intro hv
-    refine ⟨v, hU.mem_iff.mpr ?_, rfl⟩
-    intro u hu
-    simpa using hv (f u) ⟨u, hu, rfl⟩
-  · rintro ⟨u, hu, huf⟩ w ⟨z, hz, rfl⟩
-    have huv : u = v := f.injective huf
-    subst u
-    simpa using hU.form_eq_zero hz hu
+  rw [isLagrangian_iff, ← f.map_orthogonalBilin, hU]
 
 /-- Isometric transport preserves and reflects the Lagrangian condition. -/
 @[simp]

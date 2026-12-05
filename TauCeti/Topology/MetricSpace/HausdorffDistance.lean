@@ -20,7 +20,12 @@ For a nonempty set in a pseudometric space, the extended distance `Metric.infEDi
 infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
-(`Metric.infDist_eq_iInf_norm_sub`).
+(`Metric.infDist_eq_iInf_norm_sub`). A bound `r ≤ C * dist x y` at every point `y`
+of a nonempty set passes to `r ≤ C * infDist x s` (`Metric.le_mul_infDist`); this is how
+quasi-optimality estimates against every element of a subspace become estimates against the
+distance to it.
+The distance from the center to a nonempty sphere is its radius
+(`Metric.infDist_center_sphere`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -50,6 +55,9 @@ point close to `A x` at a point `x ∈ K` where `d x` is small lies in `O`
 (`IsCompact.exists_pos_forall_mem_of_norm_le`). The proof bounds `‖d x‖ + infDist (A x) Oᶜ` below
 on `K`.
 
+On a compact set disjoint from a closed set `s`, the inverse extended distance
+`(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`).
+
 For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` has a point `z ∈ D`
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
 (`Isometry.exists_mem_dist_le_two_mul_dist_add`). This brings an approximation made in the ambient
@@ -62,6 +70,15 @@ open Filter Set Topology
 open scoped ENNReal NNReal
 
 namespace Metric
+
+/-- The distance from the center to a nonempty sphere is its radius. -/
+@[simp]
+theorem infDist_center_sphere {X : Type*} [PseudoMetricSpace X] {c : X} {r : ℝ}
+    (h : (sphere c r).Nonempty) : infDist c (sphere c r) = r := by
+  refine le_antisymm ?_
+    ((le_infDist h).mpr fun _ hz ↦ (mem_sphere'.mp hz).ge)
+  obtain ⟨y, hy⟩ := h
+  exact (infDist_le_dist_of_mem hy).trans_eq (mem_sphere'.mp hy)
 
 /-- For a nonempty set in a pseudometric space, the extended distance to it equals a nonnegative
 real number exactly when the real distance does. -/
@@ -90,6 +107,18 @@ theorem sInf_image_infDist_eq_toReal_biInf {X : Type*} [PseudoMetricSpace X] (S 
 theorem infDist_eq_iInf_norm_sub {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {x : E} :
     infDist x s = ⨅ y : s, ‖x - y‖ := by
   simp [infDist_eq_iInf, dist_eq_norm]
+
+/-- A bound `r ≤ C * dist x y` holding for every point `y` of a nonempty set `s`
+passes to the distance from `x` to `s`: `r ≤ C * infDist x s`. For `C = 1` this is one direction
+of Mathlib's `Metric.le_infDist`. -/
+theorem le_mul_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s : Set X} {r C : ℝ}
+    (hs : s.Nonempty) (h : ∀ y ∈ s, r ≤ C * dist x y) : r ≤ C * infDist x s := by
+  rcases le_or_gt 0 C with hC | hC
+  · have : Nonempty s := hs.to_subtype
+    rw [infDist_eq_iInf, Real.mul_iInf_of_nonneg hC]
+    exact le_ciInf fun y ↦ h y y.property
+  · obtain ⟨y, hy⟩ := hs
+    exact (h y hy).trans (mul_le_mul_of_nonpos_left (infDist_le_dist_of_mem hy) hC.le)
 
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
@@ -231,6 +260,17 @@ theorem IsCompact.exists_pos_forall_mem_of_norm_le {X F Y : Type*} [TopologicalS
   have hinf : infDist (A x) S ≤ dist y (A x) :=
     (infDist_le_dist_of_mem (hyS : y ∈ S)).trans_eq (dist_comm _ _)
   linarith [hmK x hx]
+
+open Metric in
+/-- The inverse distance to a closed set is bounded on a compact set disjoint from it. -/
+theorem IsCompact.exists_forall_inv_infEDist_le {X : Type*} [PseudoEMetricSpace X] {L s : Set X}
+    (hL : IsCompact L) (hs : IsClosed s) (hLs : Disjoint L s) :
+    ∃ C : ℝ≥0, ∀ x ∈ L, (infEDist x s)⁻¹ ≤ C := by
+  obtain ⟨r, hr, hrL⟩ := exists_pos_forall_lt_edist hL hs hLs
+  refine ⟨r⁻¹, fun x hx ↦ ?_⟩
+  have hle : (r : ℝ≥0∞) ≤ infEDist x s := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
+  rw [ENNReal.coe_inv hr.ne']
+  exact ENNReal.inv_le_inv.2 hle
 
 /-- For an isometry `ι : Z → E` of a nonempty space, a dense set `D ⊆ Z`, every `y : E` and every
 `r > 0`, there is `z ∈ D` with `dist s z ≤ 2 * dist (ι s) y + r` for every `s : Z`. -/

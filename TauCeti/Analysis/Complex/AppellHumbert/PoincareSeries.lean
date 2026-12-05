@@ -99,6 +99,21 @@ theorem factor_inv_mul_exp_eq (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
     D.complexBilinearPart_comm y (l : V)]
   ring
 
+/-- Translation law for the Poincaré series: `P_ξ (y + l) = e_l (y) P_ξ (y)` for `l ∈ L`,
+without positivity, finite-dimensionality, or discreteness assumptions. -/
+theorem poincareSeries_add (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
+    D.poincareSeries ξ (y + l) = D.factor l y * D.poincareSeries ξ y := by
+  have h (m : L) : (D.factor m (y + l))⁻¹ *
+      exp (D.complexBilinearPart (y + l + m) (y + l + m) / 2 + ξ (y + l + m)) =
+        D.factor l y * ((D.factor (m + l) y)⁻¹ *
+          exp (D.complexBilinearPart (y + ↑(m + l)) (y + ↑(m + l)) / 2 + ξ (y + ↑(m + l)))) := by
+    rw [D.factor_cocycle m l y, Submodule.coe_add, add_comm (m : V) l, ← add_assoc]
+    field_simp [D.factor_ne_zero]
+  simp only [poincareSeries_def, h, tsum_mul_left]
+  congr 1
+  exact (Equiv.addRight l).tsum_eq fun m ↦
+    (D.factor m y)⁻¹ * exp (D.complexBilinearPart (y + m) (y + m) / 2 + ξ (y + m))
+
 variable {D}
 
 /-- The terms of the Poincaré series are dominated, uniformly for `y` in a ball, by a Gaussian in
@@ -195,30 +210,19 @@ theorem IsPositive.summable_factor_inv_mul_exp (hD : D.IsPositive) (ξ : V →L[
 the series `P_ξ` converges to an entire function with `P_ξ (y + l) = e_l (y) P_ξ (y)`. -/
 theorem IsPositive.poincareSeries_mem_thetaSpace (hD : D.IsPositive) (ξ : V →L[ℂ] ℂ) :
     D.poincareSeries ξ ∈ D.thetaSpace := by
-  refine (mem_thetaSpace_iff _).mpr ⟨fun y₀ ↦ ?_, fun m y ↦ ?_⟩
-  · -- On a ball round `y₀` the series converges uniformly, by the Gaussian bound.
-    obtain ⟨c, hc, K, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le ξ (‖y₀‖ + 1)
-    have hu : Summable fun l : L ↦ K * Real.exp (-c * ‖(l : V)‖ ^ 2) := by
-      simpa using (ZLattice.summable_exp_neg_mul_norm_add_sq L hc 0).mul_left K
-    have htend := tendstoUniformlyOn_tsum hu (s := ball (0 : V) (‖y₀‖ + 1))
-      (f := fun l y ↦
-        (D.factor l y)⁻¹ * exp (D.complexBilinearPart (y + l) (y + l) / 2 + ξ (y + l)))
-      fun l y hy ↦ hK y (ball_subset_closedBall hy) l
-    have hdiff : DifferentiableOn ℂ (D.poincareSeries ξ) (ball (0 : V) (‖y₀‖ + 1)) :=
-      htend.differentiableOn (.of_forall fun t ↦ (Differentiable.fun_sum fun l _ ↦
-        D.differentiable_factor_inv_mul_exp ξ l).differentiableOn) isOpen_ball
-    exact hdiff.differentiableAt (isOpen_ball.mem_nhds (by simp))
-  · -- The cocycle law shifts the summation index by `m`.
-    have h (l : L) : (D.factor l (y + m))⁻¹ *
-        exp (D.complexBilinearPart (y + m + l) (y + m + l) / 2 + ξ (y + m + l)) =
-          D.factor m y * ((D.factor (l + m) y)⁻¹ *
-            exp (D.complexBilinearPart (y + ↑(l + m)) (y + ↑(l + m)) / 2 + ξ (y + ↑(l + m)))) := by
-      rw [D.factor_cocycle l m y, Submodule.coe_add, add_comm (l : V) m, ← add_assoc]
-      field_simp [D.factor_ne_zero]
-    simp only [poincareSeries_def, h, tsum_mul_left]
-    congr 1
-    exact (Equiv.addRight m).tsum_eq fun l ↦
-      (D.factor l y)⁻¹ * exp (D.complexBilinearPart (y + l) (y + l) / 2 + ξ (y + l))
+  refine (mem_thetaSpace_iff _).mpr ⟨fun y₀ ↦ ?_, fun m y ↦ D.poincareSeries_add ξ y m⟩
+  -- On a ball round `y₀` the series converges uniformly, by the Gaussian bound.
+  obtain ⟨c, hc, K, hK⟩ := hD.exists_norm_factor_inv_mul_exp_le ξ (‖y₀‖ + 1)
+  have hu : Summable fun l : L ↦ K * Real.exp (-c * ‖(l : V)‖ ^ 2) := by
+    simpa using (ZLattice.summable_exp_neg_mul_norm_add_sq L hc 0).mul_left K
+  have htend := tendstoUniformlyOn_tsum hu (s := ball (0 : V) (‖y₀‖ + 1))
+    (f := fun l y ↦
+      (D.factor l y)⁻¹ * exp (D.complexBilinearPart (y + l) (y + l) / 2 + ξ (y + l)))
+    fun l y hy ↦ hK y (ball_subset_closedBall hy) l
+  have hdiff : DifferentiableOn ℂ (D.poincareSeries ξ) (ball (0 : V) (‖y₀‖ + 1)) :=
+    htend.differentiableOn (.of_forall fun t ↦ (Differentiable.fun_sum fun l _ ↦
+      D.differentiable_factor_inv_mul_exp ξ l).differentiableOn) isOpen_ball
+  exact hdiff.differentiableAt (isOpen_ball.mem_nhds (by simp))
 
 /-- For a positive datum the Fourier coefficients `χ (l)⁻¹ exp (-(B - B₁) (l, l) / 2)` of the
 Poincaré series on the diagonal are absolutely summable. -/

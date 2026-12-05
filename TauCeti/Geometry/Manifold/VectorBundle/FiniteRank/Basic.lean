@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CoordinateHom
+public import TauCeti.Geometry.Manifold.VectorBundle.Core.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 
@@ -40,7 +41,10 @@ intertwined by a fixed continuous linear map:
   `FiniteRankBundleCore.contMDiff_totalSpaceMap_isoTrivialOfCoordChangeEqId_hom` show that trivial
   cores are `C^n` and that constant intertwining maps and identity-transition trivializations
   induce `C^n` maps and diffeomorphisms of total spaces without completeness assumptions on the
-  scalar field.
+  scalar field;
+* `FiniteRankBundleCore.isContMDiff_ofBundle` shows that the point-indexed coordinate core
+  `FiniteRankBundleCore.ofBundle 𝕜 r E` of a `C^n` vector bundle with model fibre `Fin r → 𝕜` is
+  `C^n`.
 
 ## References
 
@@ -159,6 +163,17 @@ theorem contMDiffOn_inChartCoordinates_of_comp_coordChange {E E' : FiniteRankBun
 /-- The trivial finite-rank core is smooth at every regularity. -/
 instance isContMDiff_trivial (r : ℕ) : (trivial 𝕜 B r).core.IsContMDiff I n where
   contMDiffOn_coordChange _ _ := contMDiffOn_const
+
+/-- **The finite-rank coordinate core of a `C^n` vector bundle is `C^n`.** For a bundle with model
+fibre `Fin r → 𝕜`, this is `TauCeti.isContMDiff_pointIndexedCore` for its presentation
+`FiniteRankBundleCore.ofBundle 𝕜 r E`; it makes the operations on finite-rank cores, such as
+`FiniteRankBundleCore.det`, available as `C^n` cores. -/
+instance isContMDiff_ofBundle {r : ℕ} {E : B → Type*}
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
+    [TopologicalSpace (TotalSpace (Fin r → 𝕜) E)] [FiberBundle (Fin r → 𝕜) E]
+    [VectorBundle 𝕜 (Fin r → 𝕜) E] [ContMDiffVectorBundle n (Fin r → 𝕜) E I] :
+    (ofBundle 𝕜 r E).core.IsContMDiff I n :=
+  inferInstanceAs ((pointIndexedCore 𝕜 (Fin r → 𝕜) E).IsContMDiff I n)
 
 section IsContMDiff
 

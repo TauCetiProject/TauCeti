@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeOperator
 public import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Algebra.Module.NatInt
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -136,8 +137,8 @@ theorem uOperator_apply_of_forall_mem {t : G} (ht : ∀ c ∈ C, t⁻¹ * c * t 
     rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
     exact ht c hc
   have hmem : ρ t v ∈ invariants (ρ.comp (C.map (MulAut.conj t)).subtype) := by
-    rw [← ρ.map_invariants_comp_subtype t C]
-    exact Submodule.mem_map_of_mem hv
+    simpa only [invariantsConjLinearEquiv_apply] using
+      (ρ.invariantsConjLinearEquiv C t ⟨v, hv⟩).property
   exact smoothAverage_apply_of_mem_invariants _ hC (invariants_comp_subtype_antitone hle hmem)
 
 /-- If `t C t⁻¹ ⊆ C` (for instance if `t` normalizes `C`), then `U_t (e_C v) = U_t v` for every
@@ -273,6 +274,15 @@ theorem uOperator_apply_mem_subrepresentation (W : Subrepresentation ρ) (t : G)
   rw [uOperator_apply]
   exact smoothAverage_apply_mem (ρ.comp C.subtype) hC (W.res C.subtype)
     (W.apply_mem_toSubmodule t hv)
+
+/-- The `U`-operator `invariantsUOperator C hC t` preserves the `C`-invariants
+`W.toSubmodule.submoduleOf V^C` of every subrepresentation `W`. -/
+theorem invariantsUOperator_apply_mem_submoduleOf (W : Subrepresentation ρ) (t : G)
+    {v : invariants (ρ.comp C.subtype)}
+    (hv : v ∈ W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))) :
+    ρ.invariantsUOperator C hC t v ∈ W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)) := by
+  rw [Submodule.submoduleOf, Submodule.mem_comap] at hv ⊢
+  simpa [coe_invariantsUOperator_apply] using ρ.uOperator_apply_mem_subrepresentation C hC W t hv
 
 section Eigenspace
 

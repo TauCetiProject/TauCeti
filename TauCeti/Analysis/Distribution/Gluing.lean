@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+public import TauCeti.Analysis.Distribution.Restriction
 public import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -45,10 +47,14 @@ on an open set is determined by its integrals against the tests supported there
 
 * `Distribution.eq_of_forall_comp_monoCLM_eq`: continuous linear maps on tests on `Ω` which agree
   after restriction to every member of an open cover are equal.
+* `Distribution.eq_of_forall_restrictCLM_eq`: the same for distributions, through their
+  restrictions.
 * `Distribution.existsUnique_gluing`: compatible continuous linear maps on the members of an open
   cover glue to a unique continuous linear map on the union.
 * `Distribution.existsUnique_gluing_of_isScalarTower`: the glued map of compatible `𝕜`-linear
   maps is `𝕜`-linear, for instance complex linear on complex test functions.
+* `Distribution.continuous_of_forall_restrictCLM`: a map into the distributions on `Ω` is
+  continuous when its restrictions to the members of an open cover are.
 * `IsOpen.eqOn_of_integral_smul_eq`: two functions continuous on an open set with the same
   integrals against the tests supported there agree on it.
 * `Distribution.apply_eq_integral_of_locally`: local integral representations by one locally
@@ -90,7 +96,8 @@ private theorem sum_cutoffCLM_eq
     (hχ' : ∀ i, ContDiff ℝ n (χ' i)) (hχU : ∀ i, tsupport (χ i) ∩ Ω ⊆ U i)
     (hχ'U : ∀ i, tsupport (χ' i) ∩ Ω ⊆ U i) (φ : 𝓓^{n}(Ω, F))
     (hs : ∀ x ∈ tsupport φ, ∑ i ∈ s, χ i x = 1) (hs' : ∀ x ∈ tsupport φ, ∑ j ∈ s', χ' j x = 1) :
-    ∑ i ∈ s, T i (cutoffCLM (hχ i) (hχU i) φ) = ∑ j ∈ s', T j (cutoffCLM (hχ' j) (hχ'U j) φ) := by
+    ∑ i ∈ s, T i (TestFunction.cutoffCLM (hχ i) (hχU i) φ) =
+      ∑ j ∈ s', T j (TestFunction.cutoffCLM (hχ' j) (hχ'U j) φ) := by
   -- Both sides equal the double sum of `T (χ i • χ' j • φ)`, evaluated on `U i` or on `U j`.
   have hprod (i j : ι) : ContDiff ℝ n (χ i * χ' j) := (hχ i).mul (hχ' j)
   have hprodl (i j : ι) : tsupport (χ i * χ' j) ∩ Ω ⊆ U i :=
@@ -101,22 +108,22 @@ private theorem sum_cutoffCLM_eq
   have hsplit {W : Opens E} {g : E → ℝ} {t : Finset ι} {c : ι → E → ℝ} (hg : ContDiff ℝ n g)
       (hgW : tsupport g ∩ Ω ⊆ W) (hc : ∀ i, ContDiff ℝ n (c i * g))
       (hcW : ∀ i, tsupport (c i * g) ∩ Ω ⊆ W) (ht : ∀ x ∈ tsupport φ, ∑ i ∈ t, c i x = 1) :
-      cutoffCLM hg hgW φ = ∑ i ∈ t, cutoffCLM (hc i) (hcW i) φ := by
+      TestFunction.cutoffCLM hg hgW φ = ∑ i ∈ t, TestFunction.cutoffCLM (hc i) (hcW i) φ := by
     ext x
     by_cases hx : x ∈ tsupport φ
     · simp [← Finset.sum_smul, ht x hx, mul_smul]
     · simp [image_eq_zero_of_notMem_tsupport hx]
-  calc ∑ i ∈ s, T i (cutoffCLM (hχ i) (hχU i) φ)
-      = ∑ i ∈ s, ∑ j ∈ s', T i (cutoffCLM (hprod i j) (hprodl i j) φ) := by
+  calc ∑ i ∈ s, T i (TestFunction.cutoffCLM (hχ i) (hχU i) φ)
+      = ∑ i ∈ s, ∑ j ∈ s', T i (TestFunction.cutoffCLM (hprod i j) (hprodl i j) φ) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [hsplit (hχ i) (hχU i) (c := χ') (fun j ↦ (hχ' j).mul (hχ i))
           (fun j ↦ by simpa only [mul_comm] using hprodl i j) hs', map_sum]
         exact Finset.sum_congr rfl fun j _ ↦ congrArg (T i) (TestFunction.ext fun x ↦ by
           simp [mul_comm])
-    _ = ∑ i ∈ s, ∑ j ∈ s', T j (cutoffCLM (hprod i j) (hprodr i j) φ) :=
+    _ = ∑ i ∈ s, ∑ j ∈ s', T j (TestFunction.cutoffCLM (hprod i j) (hprodr i j) φ) :=
         Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
           apply_eq_apply_of_coe_eq hT (by ext x; simp)
-    _ = ∑ j ∈ s', T j (cutoffCLM (hχ' j) (hχ'U j) φ) := by
+    _ = ∑ j ∈ s', T j (TestFunction.cutoffCLM (hχ' j) (hχ'U j) φ) := by
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [hsplit (hχ' j) (hχ'U j) (c := χ) (fun i ↦ hprod i j) (fun i ↦ hprodr i j) hs, map_sum]
@@ -136,6 +143,15 @@ theorem eq_of_forall_comp_monoCLM_eq (hU : ⨆ i, U i = Ω) {S S' : 𝓓^{n}(Ω,
     -- A test on `Ω` supported in `U i` is the extension of a test on `U i`.
     obtain ⟨ψ, rfl⟩ := exists_monoCLM_eq_of_tsupport_subset ℝ (hU ▸ le_iSup U i) hφ
     simpa [sub_eq_zero] using DFunLike.congr_fun (h i) ψ
+
+/-- **Locality of distributions.** Two distributions on `Ω` are equal if their restrictions to
+every member of an open cover `U` of `Ω` are equal. -/
+theorem eq_of_forall_restrictCLM_eq [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+    (hU : ⨆ i, U i = Ω) {T T' : 𝓓'^{n}(Ω, V)}
+    (h : ∀ i, (restrictCLM T : 𝓓'^{n}(U i, V)) = restrictCLM T') : T = T' :=
+  eq_of_forall_comp_monoCLM_eq hU fun i ↦ ContinuousLinearMap.ext fun φ ↦
+    (restrictCLM_apply T φ).symm.trans <|
+      (DFunLike.congr_fun (h i) φ).trans (restrictCLM_apply T' φ)
 
 variable [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [LocallyConvexSpace ℝ V]
 
@@ -161,16 +177,16 @@ theorem existsUnique_gluing (hU : ⨆ i, U i = Ω)
   -- The glued value on `φ`, computed with the cutoffs chosen for `tsupport φ`.
   let S₀ : 𝓓^{n}(Ω, F) → V := fun φ ↦
     ∑ i ∈ s _ φ.hasCompactSupport φ.tsupport_subset,
-      T i (cutoffCLM (hχ _ φ.hasCompactSupport φ.tsupport_subset i)
+      T i (TestFunction.cutoffCLM (hχ _ φ.hasCompactSupport φ.tsupport_subset i)
         (hχU _ φ.hasCompactSupport φ.tsupport_subset i) φ)
   -- With cutoffs summing to one on `tsupport φ`, the sum computes `S₀ φ`.
   have hS₀ (φ : 𝓓^{n}(Ω, F)) (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω)
       (hφK : tsupport φ ⊆ K) :
-      S₀ φ = ∑ i ∈ s K hK hKΩ, T i (cutoffCLM (hχ K hK hKΩ i) (hχU K hK hKΩ i) φ) :=
+      S₀ φ = ∑ i ∈ s K hK hKΩ, T i (TestFunction.cutoffCLM (hχ K hK hKΩ i) (hχU K hK hKΩ i) φ) :=
     sum_cutoffCLM_eq hT _ _ _ _ φ (hsum _ _ _) fun x hx ↦ hsum K hK hKΩ x (hφK hx)
   let S : 𝓓^{n}(Ω, F) →L[ℝ] V := TestFunction.limitCLM ℝ S₀
     (fun K hKΩ ↦ ∑ i ∈ s K K.isCompact hKΩ,
-      T i ∘L cutoffCLM (hχ K K.isCompact hKΩ i) (hχU K K.isCompact hKΩ i) ∘L
+      T i ∘L TestFunction.cutoffCLM (hχ K K.isCompact hKΩ i) (hχU K K.isCompact hKΩ i) ∘L
         ofSupportedInCLM ℝ hKΩ)
     (fun K hKΩ f ↦ by
       simpa using hS₀ (ofSupportedIn hKΩ f) K K.isCompact hKΩ f.tsupport_subset)
@@ -183,8 +199,9 @@ theorem existsUnique_gluing (hU : ⨆ i, U i = Ω)
     have hKΩ : tsupport ψ ⊆ Ω := ψ.tsupport_subset.trans (hUΩ i)
     have hloc (j : ι) : tsupport (χ _ hK hKΩ j) ∩ U i ⊆ U i := inter_subset_right
     rw [ContinuousLinearMap.comp_apply, hSapply, hS₀ _ _ hK hKΩ (by rw [hψΩ])]
-    calc ∑ j ∈ s _ hK hKΩ, T j (cutoffCLM (hχ _ hK hKΩ j) (hχU _ hK hKΩ j) (monoCLM ℝ ψ))
-        = ∑ j ∈ s _ hK hKΩ, T i (cutoffCLM (hχ _ hK hKΩ j) (hloc j) ψ) :=
+    calc ∑ j ∈ s _ hK hKΩ,
+          T j (TestFunction.cutoffCLM (hχ _ hK hKΩ j) (hχU _ hK hKΩ j) (monoCLM ℝ ψ))
+        = ∑ j ∈ s _ hK hKΩ, T i (TestFunction.cutoffCLM (hχ _ hK hKΩ j) (hloc j) ψ) :=
           Finset.sum_congr rfl fun j _ ↦
             apply_eq_apply_of_coe_eq hT (by ext x; simp [hψΩ])
       _ = T i ψ := by
@@ -233,6 +250,64 @@ theorem existsUnique_gluing_of_isScalarTower (hU : ⨆ i, U i = Ω)
   have h := eq_of_forall_comp_monoCLM_eq hU (S := S'.restrictScalars ℝ) (S' := S) fun i ↦
     ContinuousLinearMap.ext fun ψ ↦ (DFunLike.congr_fun (hS' i) ψ).trans (hSL i ψ).symm
   exact ContinuousLinearMap.ext fun φ ↦ DFunLike.congr_fun h φ
+
+/-! ### Continuity is local -/
+
+section Continuity
+
+open Filter
+open scoped Topology
+
+variable {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+  [ContinuousSMul ℝ W] [FiniteDimensional ℝ E]
+
+/-- **Continuity into distributions is local.** Let the open sets `U i` cover `Ω`. A map into the
+distributions on `Ω`, with their topology of uniform convergence on compact sets of tests, is
+continuous when its restrictions to all the `U i` are. On the tests supported in a compact set `K`,
+a distribution `T` is `∑ i, T|_{U i} (χ i •)` for finitely many smooth cutoffs `χ i` supported in
+`U i` and summing to one on `K`, and the right-hand side depends continuously on the
+restrictions. -/
+theorem continuous_of_forall_restrictCLM {X : Type*} [TopologicalSpace X] (hU : ⨆ i, U i = Ω)
+    {g : X → 𝓓'^{n}(Ω, W)}
+    (hg : ∀ i, Continuous fun x ↦ (restrictCLM (g x) : 𝓓'^{n}(U i, W))) : Continuous g := by
+  have hUΩ (i : ι) : U i ≤ Ω := hU ▸ le_iSup U i
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+  rw [ContinuousAt, ← tendsto_sub_nhds_zero_iff]
+  refine CompactConvergenceCLM.hasBasis_nhds_zero.tendsto_right_iff.2 fun ⟨Q, N⟩ ⟨hQ, hN⟩ ↦ ?_
+  -- Cutoffs subordinate to the cover summing to one on a compact set containing the supports of
+  -- the tests of `Q`.
+  obtain ⟨K, hKΩ, hQK⟩ := exists_compacts_forall_tsupport_subset_of_isCompact hQ
+  obtain ⟨s, χ, hχ, -, -, hsum⟩ := K.isCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one
+    (fun i ↦ (U i).isOpen) (by rwa [← Opens.coe_iSup, hU])
+  have hχn (i : ι) : ContDiff ℝ n (χ i) := (hχ i).1.of_le (by simp)
+  have hχU (i : ι) : tsupport (χ i) ∩ Ω ⊆ U i := inter_subset_left.trans (hχ i).2.2
+  -- Reassembling a distribution on `Ω` from its restrictions, by these cutoffs.
+  let L : 𝓓'^{n}(Ω, W) → 𝓓'^{n}(Ω, W) := fun T ↦ ∑ i ∈ s,
+    (TestFunction.cutoffCLM (F := ℝ) (hχn i) (hχU i)).precompCompactConvergenceCLM W
+      (restrictCLM T)
+  -- It does not change distributions on the tests supported in `K`.
+  have hL (T : 𝓓'^{n}(Ω, W)) {φ : 𝓓^{n}(Ω, ℝ)} (hφ : tsupport φ ⊆ K) : L T φ = T φ := by
+    have hφs : ∑ i ∈ s, monoCLM ℝ (TestFunction.cutoffCLM (hχn i) (hχU i) φ : 𝓓^{n}(U i, ℝ)) =
+        φ := by
+      ext x
+      by_cases hx : x ∈ tsupport φ
+      · simp [hUΩ, ← Finset.sum_mul, hsum x (hφ hx)]
+      · simp [hUΩ, image_eq_zero_of_notMem_tsupport hx]
+    have hLφ : L T φ = ∑ i ∈ s, T (monoCLM ℝ (TestFunction.cutoffCLM (hχn i) (hχU i) φ :
+        𝓓^{n}(U i, ℝ))) := by
+      rw [sum_apply]
+      exact Finset.sum_congr rfl fun i _ ↦ restrictCLM_apply T _
+    rw [hLφ, ← map_sum, hφs]
+  have hcont : Continuous fun x ↦ L (g x) :=
+    continuous_finsetSum _ fun i _ ↦ (ContinuousLinearMap.continuous _).comp (hg i)
+  have h := (tendsto_sub_nhds_zero_iff.2 (hcont.tendsto x₀)).eventually
+    ((CompactConvergenceCLM.hasBasis_nhds_zero (σ := RingHom.id ℝ)).mem_of_mem (i := (Q, N))
+      ⟨hQ, hN⟩)
+  filter_upwards [h] with x hx φ hφ
+  have := hx φ hφ
+  rwa [sub_apply, hL _ (hQK φ hφ), hL _ (hQK φ hφ), ← sub_apply] at this
+
+end Continuity
 
 end Distribution
 

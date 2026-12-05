@@ -9,14 +9,14 @@ public import Mathlib.Analysis.Convex.Uniform
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import Mathlib.Topology.MetricSpace.UniformConvergence
-import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.Equicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 
 /-!
 # The parametric Floer section over finitely many Hamiltonian variations
@@ -198,7 +198,7 @@ private theorem floerVariationTerm_eq_add_quasilinearSection
       (sSlotL X x),
     quasilinearSection_apply_ae (A := fun _ _ ↦ 0)
       (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (b := 0) (B := 0) (C := 0) (K := 0) he
-      continuous_const (continuous_neg.comp hXc) hw
+      (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn hw
       aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
       (fun _ ↦ LipschitzWith.const' _) (fun z ↦ (hXL z).neg) x,
     sSlotL_apply_ae x] with z h₁ h₂ h₃ h₄ h₅ h₆
@@ -225,7 +225,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
   have hq := hasStrictFDerivAt_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) he
-    continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
+    (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn
+    continuousOn_const (continuous_neg.comp hX'c).continuousOn hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -260,7 +261,8 @@ theorem hasStrictFDerivAt_floerVariationTerm
       (sSlotL X h),
     quasilinearLinearization_apply_ae (A := fun _ _ ↦ 0) (A' := fun _ _ ↦ 0)
       (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) (e := e)
-      continuous_const continuous_const (continuous_neg.comp hX'c) hw aestronglyMeasurable_const
+      (.of_forall mem_univ) continuousOn_const continuousOn_const
+      (continuous_neg.comp hX'c).continuousOn hw aestronglyMeasurable_const
       (fun _ ↦ by simp)
       (fun _ _ ↦ by simp) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
       (fun z y ↦ by simpa using hX'L z y) x₀ h,
@@ -312,9 +314,10 @@ theorem contDiff_two_floerVariationTerm
   have hq := contDiff_two_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (A'' := fun _ _ ↦ 0) (G'' := fun z y ↦ -X'' z y) (b := 0)
-    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he continuous_const
-    (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) continuous_const
-    (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
+    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he (.of_forall mem_univ)
+    continuousOn_const (continuous_neg.comp hXc).continuousOn continuousOn_const
+    (continuous_neg.comp hX'c).continuousOn continuousOn_const
+    (continuous_neg.comp hX''c).continuousOn hw aestronglyMeasurable_const (fun _ ↦ by simp)
     (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -480,18 +483,8 @@ theorem hasStrictFDerivAt_parametricFloerSection {x₀ : X} {l₀ : ι → ℝ}
       ((S' + ∑ i, l₀ i • T i).coprod
         (Fintype.linearCombination ℝ
           fun i ↦ ω.floerVariationTerm e (δK i) w x₀).toContinuousLinearMap) (x₀, l₀) := by
-  have hfst : HasStrictFDerivAt (Prod.fst : X × (ι → ℝ) → X)
-      (ContinuousLinearMap.fst ℝ X (ι → ℝ)) (x₀, l₀) := hasStrictFDerivAt_fst
-  have hl (i : ι) : HasStrictFDerivAt (fun y : X × (ι → ℝ) ↦ y.2 i)
-      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ X (ι → ℝ))) (x₀, l₀) :=
-    ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ X (ι → ℝ))).hasStrictFDerivAt
-  have h := (hS.comp (x₀, l₀) hfst).add
-    (HasStrictFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
-      (hl i).fun_smul ((hN i).comp (x₀, l₀) hfst))
   rw [parametricFloerSection_def]
-  convert h using 1
-  refine ContinuousLinearMap.ext fun ⟨h, m⟩ ↦ ?_
-  simp [Fintype.linearCombination_apply, Finset.sum_add_distrib, add_assoc]
+  exact hS.add_sum_smul_snd l₀ hN
 
 /-- **The derivative of the parametric Floer section at the parameter `0`.** If the Floer section
 is strictly differentiable at `x₀` with derivative `S'` and each variation term `Nᵢ` is strictly
@@ -517,9 +510,7 @@ theorem contDiff_parametricFloerSection {n : WithTop ℕ∞}
     (hN : ∀ i, ContDiff ℝ n (ω.floerVariationTerm e (δK i) w)) :
     ContDiff ℝ n (ω.parametricFloerSection e J Ks Kt δK w) := by
   rw [parametricFloerSection_def]
-  exact (hS.comp contDiff_fst).add (ContDiff.sum fun i _ ↦
-    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
-      (ContinuousLinearMap.snd ℝ X (ι → ℝ))).contDiff.fun_smul ((hN i).comp contDiff_fst))
+  exact hS.add_sum_smul_snd hN
 
 end Parametric
 
@@ -539,28 +530,13 @@ private theorem continuous_and_exists_hasFDerivAt_hamiltonianVectorField {δK : 
       ∃ (X' : ℝ × ℝ → V → V →L[ℝ] V) (L : ℝ≥0), Continuous (uncurry X') ∧
         (∀ z y, HasFDerivAt (ω.hamiltonianVectorField (δK z)) (X' z y) y) ∧
         (∀ z y, ‖X' z y‖ ≤ L) ∧ UniformEquicontinuous X' := by
-  set Φ : (ℝ × ℝ) × V → V := fun q ↦ ω.hamiltonianVectorField (δK q.1) q.2
-  have hΦ : ContDiff ℝ 1 Φ :=
-    ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by simpa [one_add_one_eq_two] using hδK)
-  have hΦc : HasCompactSupport Φ := HasCompactSupport.intro hc fun q hq ↦
-    ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry hq
-  set X' : ℝ × ℝ → V → V →L[ℝ] V :=
-    fun z y ↦ (fderiv ℝ Φ (z, y)).comp (ContinuousLinearMap.inr ℝ (ℝ × ℝ) V)
-  have hX'c : Continuous (uncurry X') :=
-    (hΦ.continuous_fderiv one_ne_zero).clm_comp continuous_const
-  have hX'cs : HasCompactSupport (uncurry X') :=
-    (hΦc.fderiv (𝕜 := ℝ)).comp_left
-      (g := fun T : (ℝ × ℝ) × V →L[ℝ] V ↦ T.comp (ContinuousLinearMap.inr ℝ (ℝ × ℝ) V))
-      (ContinuousLinearMap.zero_comp _)
-  obtain ⟨C, hC⟩ := hX'c.bounded_above_of_compact_support hX'cs
-  refine ⟨hΦ.continuous, X', C.toNNReal, hX'c, fun z y ↦ ?_,
-    fun z y ↦ (hC (z, y)).trans (Real.le_coe_toNNReal C), ?_⟩
-  · exact ((hΦ.differentiable one_ne_zero (z, y)).hasFDerivAt).comp y
-      (hasFDerivAt_prodMk_right z y)
-  · refine Metric.uniformEquicontinuous_iff.2 fun ε hε ↦ ?_
-    obtain ⟨δ, hδ, h⟩ :=
-      Metric.uniformContinuous_iff.1 (hX'cs.uniformContinuous_of_continuous hX'c) ε hε
-    exact ⟨δ, hδ, fun y y' hy z ↦ h (a := (z, y)) (b := (z, y')) (by simpa [Prod.dist_eq] using hy)⟩
+  have hΦ : ContDiff ℝ 1 fun q : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (δK q.1) q.2 :=
+    ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hδK])
+  obtain ⟨C, hC⟩ := ω.exists_bound_fderiv_hamiltonianVectorField hδK hc
+  exact ⟨hΦ.continuous, fun z y ↦ fderiv ℝ (ω.hamiltonianVectorField (δK z)) y, C,
+    ω.continuous_fderiv_hamiltonianVectorField_uncurry hδK,
+    fun z y ↦ (ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z y).hasFDerivAt, hC,
+    ω.uniformEquicontinuous_fderiv_hamiltonianVectorField hδK hc⟩
 
 /-- **The variation term of a compactly supported variation is `C¹`.** Let `e` give continuous
 representatives of the values of the elements of `X`, let `δK` be jointly `C²` with compact

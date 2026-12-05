@@ -18,6 +18,7 @@ import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.Polynomial.Monic.RootBound
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # The elementary symmetric chart is a homeomorphism

@@ -80,6 +80,8 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
   `(2 π)¹² Δ(τ)`.
 * `PeriodPair.weierstrassCurve_Δ`, `PeriodPair.weierstrassCurve_Δ_ne_zero`: the discriminant is
   `g₂³ - 27 g₃²`, and it is nonzero.
+* `PeriodPair.weierstrassCurve_c₄`, `PeriodPair.weierstrassCurve_c₆`: the invariants
+  `c₄ = 12 g₂` and `c₆ = 216 g₃`.
 * `PeriodPair.weierstrassCurve_j`, `UpperHalfPlane.weierstrassCurve_j_periodPair`: the
   `j`-invariant, and its identification with the modular invariant `TauCeti.ModularForm.j`.
 * `PeriodPair.weierstrassCurve_j_eq_1728_iff`, `PeriodPair.weierstrassCurve_j_eq_zero_iff`: the
@@ -213,6 +215,16 @@ lemma weierstrassCurve_Δ : L.weierstrassCurve.Δ = L.g₂ ^ 3 - 27 * L.g₃ ^ 2
   simp only [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄, WeierstrassCurve.b₆,
     WeierstrassCurve.b₈, weierstrassCurve_a₁, weierstrassCurve_a₂, weierstrassCurve_a₃,
     weierstrassCurve_a₄, weierstrassCurve_a₆]
+  ring
+
+/-- The invariant `c₄` of the Weierstrass curve of a lattice is `12 g₂`. -/
+lemma weierstrassCurve_c₄ : L.weierstrassCurve.c₄ = 12 * L.g₂ := by
+  rw [c₄_of_isShortNF, weierstrassCurve_a₄]
+  ring
+
+/-- The invariant `c₆` of the Weierstrass curve of a lattice is `216 g₃`. -/
+lemma weierstrassCurve_c₆ : L.weierstrassCurve.c₆ = 216 * L.g₃ := by
+  rw [c₆_of_isShortNF, weierstrassCurve_a₆]
   ring
 
 /-- Rescaling the lattice by `c` changes its Weierstrass curve by the variable change

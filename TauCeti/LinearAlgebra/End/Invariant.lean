@@ -11,9 +11,10 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
-public import TauCeti.LinearAlgebra.Prod
-import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.LinearAlgebra.Prod.Shear
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Endomorphisms on invariant subspaces and quotients
@@ -229,7 +230,7 @@ theorem exists_sylvester_eq {g T : Module.End k V} {C : Submodule k V}
       v ∈ C ⊔ LinearMap.range T)
     have hYc : Y c = 0 := by simp [Y, (Submodule.Quotient.mk_eq_zero C).2 hc]
     have hYw : Y (T w) = 0 := by
-      rw [← mul_apply_eq_comp, hYT.eq, mul_apply_eq_comp, ← LinearMap.mem_ker, hCT]
+      rw [hYT.apply_apply, ← LinearMap.mem_ker, hCT]
       exact (y (C.mkQ w)).prop
     simp [map_add, hYc, hYw]
   ext v
