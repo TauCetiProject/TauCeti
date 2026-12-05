@@ -72,11 +72,9 @@ theorem span_Tw_mul_parabolicEigenSum :
   let S := Submodule.span R (Set.range (fun d : {d : W // cs.IsMinimalCosetRep J d} ↦
     Tw q cs d * C))
   have hw (w : W) : Tw q cs w * C ∈ S := by
-    obtain ⟨⟨d, v⟩, rfl⟩ := (cs.minimalCosetRepProdParabolicEquiv J).surjective w
-    rw [minimalCosetRepProdParabolicEquiv_apply,
-      ← Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep d.property v.property), mul_assoc,
-      Tw_mul_parabolicEigenSum cs J (by simp [sub_mul]) v.property, mul_smul_comm]
-    exact S.smul_mem _ (Submodule.subset_span ⟨d, rfl⟩)
+    rw [Tw_mul_parabolicEigenSum_eq_smul_minimalCosetRep cs J (by simp [sub_mul])]
+    exact S.smul_mem _ (Submodule.subset_span
+      ⟨⟨_, cs.isMinimalCosetRep_minimalCosetRep J w⟩, rfl⟩)
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨d, rfl⟩
     exact (mem_permutationModule_iff cs J _).mpr ⟨Tw q cs d, rfl⟩
