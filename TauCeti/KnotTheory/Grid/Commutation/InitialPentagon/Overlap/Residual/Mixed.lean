@@ -9,6 +9,7 @@ public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Overlap.Initia
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Overlap.PentagonInitial.Mixed
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Overlap.Terminal.Partners
 public import TauCeti.KnotTheory.Grid.Commutation.TurnCut
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The residual mixed initial-side pentagon--rectangle terms of grid commutation
