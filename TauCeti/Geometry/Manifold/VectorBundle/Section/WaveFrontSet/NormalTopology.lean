@@ -73,6 +73,8 @@ result is a Euclidean operation applied to readings of the arguments.
   into `𝓓'_Γ` is local in the charts.
 * `TauCeti.BundleTest.ChartWaveFrontSpace.inclusionCLM`: the inclusion `𝓓'_Γ → 𝓓'_Γ'` for
   `Γ ⊆ Γ'`.
+* `TauCeti.BundleTest.ChartWaveFrontSpace.supportedIn`: the members of `𝓓'_Γ` supported in a
+  set.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace`: the space `𝓓'_Γ(M)` of scalar distributions
   with its normal topology.
 
@@ -456,6 +458,30 @@ def inclusionCLM (h : Γ ⊆ Γ') : ChartWaveFrontSpace R Γ →L[ℝ] ChartWave
 theorem toFunctional_inclusionCLM (h : Γ ⊆ Γ') (u : ChartWaveFrontSpace R Γ) :
     (inclusionCLM h u).toFunctional = u.toFunctional :=
   (rfl)
+
+section SupportedIn
+
+variable {C : Set M}
+
+variable (R Γ C) in
+/-- The members of `𝓓'_Γ` supported in `C`, with the topology induced by the normal topology. For
+distribution densities, this is the carrier of the pushforward along a map proper on `C`. -/
+def supportedIn : Submodule ℝ (ChartWaveFrontSpace R Γ) where
+  carrier := {u | dsupport ⇑u.toFunctional ⊆ C}
+  add_mem' {u v} hu hv := by
+    simp only [mem_ofPred_eq, toFunctional_add] at hu hv ⊢
+    exact (dsupport_add_subset _ _).trans (union_subset hu hv)
+  zero_mem' := by simp [dsupport_zero]
+  smul_mem' a u hu := by
+    simp only [mem_ofPred_eq, toFunctional_smul] at hu ⊢
+    exact (dsupport_smul_subset a _).trans hu
+
+@[simp]
+theorem mem_supportedIn {u : ChartWaveFrontSpace R Γ} :
+    u ∈ supportedIn R Γ C ↔ dsupport ⇑u.toFunctional ⊆ C :=
+  Iff.rfl
+
+end SupportedIn
 
 end ChartWaveFrontSpace
 

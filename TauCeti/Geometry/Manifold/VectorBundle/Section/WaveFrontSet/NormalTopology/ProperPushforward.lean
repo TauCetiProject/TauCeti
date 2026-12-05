@@ -51,21 +51,22 @@ compact set `K ⊆ c_α(dom c_α)`. On those test functions the reading of `f_* 
 `f_* (χ u)` for any cutoff `χ` equal to one near the compact set `C ∩ f⁻¹(c_α⁻¹(K))`, and
 `f_* (χ ·)` is continuous into `𝓓'_{f_* (Γ, supp χ)}(Y)`.
 
-The cone `f_* (Γ, supp χ)` is larger than `f_* (Γ, C)`: it also contains the covectors `(f x, η)`
-with `η ∘ D f(x) = 0` at the points `x ∈ supp χ` outside `C`. So a seminorm `‖·‖_{φ,V,N}` of the
-reading of the target, whose data avoid the reading of `f_* (Γ, C)` over `K = supp φ`, need not be
-a seminorm of the reading of `𝓓'_{f_* (Γ, supp χ)}(Y)`. It is one if `χ` is supported in the set
-of points `x` with `f x ∉ c_α⁻¹(K)` or `η ∘ D f(x) ≠ 0` for every nonzero covector `η` at `f x`
-read in `V`. That set is open: near a point it is read, through a chart `c_β` of `X`, as the set
-of points `z` at which the transpose of the derivative of `c_α ∘ f ∘ c_β⁻¹` vanishes on no nonzero
-vector of the closed cone `V`. It contains `C ∩ f⁻¹(c_α⁻¹(K))` because the data of the seminorm
-avoid `f_* (Γ, C)`. The covectors of `Γ` itself lie over `C`, so they contribute only covectors of
-`f_* (Γ, C)`.
+The cone `f_* (Γ, supp χ)` may contain covectors outside `f_* (Γ, C)`: the covectors `(f x, η)`
+with `η ≠ 0` and `η ∘ D f(x) = 0` at points `x ∈ supp χ` outside `C`. So a seminorm
+`‖·‖_{φ,V,N}` of the reading of the target, whose data avoid the reading of `f_* (Γ, C)` over
+`K = supp φ`, need not be a seminorm of the reading of `𝓓'_{f_* (Γ, supp χ)}(Y)`. It is one if
+`χ` is supported in the set of points `x` with `f x ∉ c_α⁻¹(K)` or `η ∘ D f(x) ≠ 0` for every
+nonzero covector `η` at `f x` read in `V`. That set is open: near a point it is read, through a
+chart `c_β` of `X`, as the set of points `z` at which the transpose of the derivative of
+`c_α ∘ f ∘ c_β⁻¹` vanishes on no nonzero vector of the closed cone `V`. It contains
+`C ∩ f⁻¹(c_α⁻¹(K))` because the data of the seminorm avoid `f_* (Γ, C)`. The covectors of `Γ`
+itself lie over `C`, so they contribute only covectors of `f_* (Γ, C)`.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.ChartWaveFrontSpace.supportedIn R Γ C`: the members of `𝓓'_Γ` supported in
-  `C`.
+* `TauCeti.BundleTest.ChartWaveFrontSpace.isProperOnSupport_of_mem_supportedIn`: a map proper on
+  `C` is proper on the support of every member of `𝓓'_Γ` supported in `C`
+  (`TauCeti.BundleTest.ChartWaveFrontSpace.supportedIn R Γ C`).
 * `TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`: the pushforward
   `f_* : supportedIn (densityChartReadings I) Γ C →L[ℝ] 𝓓'_{f_* (Γ, C)}(Y)`.
 * `TauCeti.BundleTest.DensityWaveFrontSpace.toFunctional_pushforwardCLM`: it is
@@ -100,7 +101,7 @@ namespace TauCeti.BundleTest
 
 open BundleDistribution
 
-/-! ### The functionals supported in a set -/
+/-! ### Properness on the support of the functionals supported in a set -/
 
 namespace ChartWaveFrontSpace
 
@@ -110,31 +111,12 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   {R : ChartReadings I F V} {Γ : Set (CotangentBundle I X)} {C : Set X}
 
-variable (R Γ C) in
-/-- The members of `𝓓'_Γ` supported in `C`, with the topology induced by the normal topology: for
-distribution densities, the carrier of the pushforward along a map proper on `C`
-(`TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`). -/
-def supportedIn : Submodule ℝ (ChartWaveFrontSpace R Γ) where
-  carrier := {u | dsupport ⇑u.toFunctional ⊆ C}
-  add_mem' {u v} hu hv := by
-    simp only [mem_ofPred_eq, toFunctional_add] at hu hv ⊢
-    exact (dsupport_add_subset _ _).trans (union_subset hu hv)
-  zero_mem' := by simp [dsupport_zero]
-  smul_mem' a u hu := by
-    simp only [mem_ofPred_eq, toFunctional_smul] at hu ⊢
-    exact (dsupport_smul_subset a _).trans hu
-
-@[simp]
-theorem mem_supportedIn {u : ChartWaveFrontSpace R Γ} :
-    u ∈ supportedIn R Γ C ↔ dsupport ⇑u.toFunctional ⊆ C :=
-  Iff.rfl
-
 omit [T2Space Y] in
 /-- A map proper on `C` is proper on the support of every member of `𝓓'_Γ` supported in `C`. -/
 theorem isProperOnSupport_of_mem_supportedIn {f : X → Y}
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) {u : ChartWaveFrontSpace R Γ}
     (hu : u ∈ supportedIn R Γ C) : IsProperOnSupport ⇑u.toFunctional f :=
-  isProperOnSupport_of_dsupport_subset hC hu
+  isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 hu)
 
 end ChartWaveFrontSpace
 
@@ -288,7 +270,8 @@ private theorem continuous_densityReading_pushforward
   refine ((Distribution.restrictCLM (n := ⊤) (F := ℂ)).continuous.comp
     (TauCeti.WaveFrontSpace.continuous_toDistribution.comp B.continuous)).congr fun u ↦ ?_
   ext ψ
-  have h := hχ _ (isProperOnSupport_of_mem_supportedIn hC u.property) u.property
+  have h := hχ _ (isProperOnSupport_of_mem_supportedIn hC u.property)
+    (mem_supportedIn.1 u.property)
     (TestFunction.monoCLM ℝ ψ) (by
       rw [TestFunction.coe_monoCLM_of_le le_rfl (interior_subset.trans (hKc z))]
       exact ψ.tsupport_subset.trans interior_subset)
@@ -384,7 +367,7 @@ def pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
     { toFun u := ChartWaveFrontSpace.mk
         (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
           (isProperOnSupport_of_mem_supportedIn hC u.property))
-        (waveFrontSet_pushforward_subset_covectorPushforward _ u.property
+        (waveFrontSet_pushforward_subset_covectorPushforward _ (mem_supportedIn.1 u.property)
           (u : DensityWaveFrontSpace Γ).waveFrontSet_toFunctional_subset)
       map_add' u v := ChartWaveFrontSpace.ext <| by
         simp only [Submodule.coe_add, ChartWaveFrontSpace.toFunctional_add]
