@@ -173,7 +173,7 @@ private noncomputable def fromIntegralClosure :
 omit [Algebra.IsIntegral R S] in
 private theorem localizationToField_fromIntegralClosure (b : integralClosure Rₚ L) :
     localizationToField Q hker (fromIntegralClosure P Rₚ Q hker hL b) = b :=
-  (integralClosure Rₚ L).toSubring.subtype.comp_codRestrictOfInjective_apply
+  (integralClosure Rₚ L).toSubring.subtype.codRestrictOfInjective_comp_apply
     (localizationToField Q hker) (localizationToField_injective Q hker)
     (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property) b
 

@@ -80,8 +80,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
-* `RingHom.codRestrictOfInjective`, `RingHom.comp_codRestrictOfInjective_apply`,
-  `RingHom.comp_codRestrictOfInjective`, `RingHom.eq_codRestrictOfInjective`: unique codomain
+* `RingHom.codRestrictOfInjective`, `RingHom.codRestrictOfInjective_comp_apply`,
+  `RingHom.codRestrictOfInjective_comp`, `RingHom.eq_codRestrictOfInjective`: unique codomain
   restriction of a ring homomorphism across an injective ring homomorphism whose range contains
   its image.
 
@@ -383,7 +383,7 @@ noncomputable def codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [N
 /-- Pointwise defining property of `RingHom.codRestrictOfInjective`:
 `ι (χ.codRestrictOfInjective ι hι h x) = χ x`. -/
 @[simp]
-theorem comp_codRestrictOfInjective_apply {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+theorem codRestrictOfInjective_comp_apply {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
     [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) (x : R) :
     ι (χ.codRestrictOfInjective ι hι h x) = χ x := by
@@ -394,11 +394,11 @@ theorem comp_codRestrictOfInjective_apply {R K L : Type*} [NonAssocSemiring R] [
 /-- Bundled factoring property of `RingHom.codRestrictOfInjective`:
 `ι.comp (χ.codRestrictOfInjective ι hι h) = χ`. -/
 @[simp]
-theorem comp_codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+theorem codRestrictOfInjective_comp {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
     [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) :
     ι.comp (χ.codRestrictOfInjective ι hι h) = χ :=
-  RingHom.ext (comp_codRestrictOfInjective_apply χ ι hι h)
+  RingHom.ext (codRestrictOfInjective_comp_apply χ ι hι h)
 
 /-- Uniqueness of `RingHom.codRestrictOfInjective`: any ring homomorphism `φ : R →+* K` satisfying
 `ι.comp φ = χ` equals `χ.codRestrictOfInjective ι hι h`. -/
@@ -406,6 +406,6 @@ theorem eq_codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssoc
     [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) (φ : R →+* K) (hφ : ι.comp φ = χ) :
     φ = χ.codRestrictOfInjective ι hι h :=
-  (RingHom.cancel_left hι).mp (hφ.trans (comp_codRestrictOfInjective χ ι hι h).symm)
+  (RingHom.cancel_left hι).mp (hφ.trans (codRestrictOfInjective_comp χ ι hι h).symm)
 
 end RingHom
