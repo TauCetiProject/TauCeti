@@ -11,6 +11,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.Diffeomorph
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 
 /-!
 # The principal symbol of an operator between bundles under diffeomorphisms
@@ -191,23 +192,13 @@ theorem sectionClassicalPrincipalSymbol_comp_comp_of_apply_eq
     sectionClassicalPrincipalSymbol m (B ∘ₗ P ∘ₗ A) (Φ x) ξ =
       β x ∘ₗ sectionClassicalPrincipalSymbol m P x
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ x)) ∘ₗ α x := by
-  -- The fibre maps make `A` and `B` semilinear over the composition with `Φ`.
-  have hA (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯)
-      (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯) :
-      A (g • s) = Φ.compRightComplexAlgEquiv g • A s := by
-    ext y
-    simp [hα]
-  have hB (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-      (h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      B (f • h) = Φ.symm.compRightComplexAlgEquiv f • B h := by
-    ext z
-    obtain ⟨y, rfl⟩ := Φ.surjective z
-    simp [hβ]
+  have hA := map_smul_eq_compRightComplexAlgEquiv_smul hα
   ext w
   obtain ⟨s', hs', -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
     (I := 𝓘(ℝ, CoordinateSpace n)) (F := V') (n := ∞) (Φ x) w univ_mem
   have h := sectionClassicalPrincipalSymbol_apply_eq_of_smul_eq Φ hP
-    (comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ hP hA hB) hβ
+    (comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ hP hA
+      (map_smul_eq_symm_compRightComplexAlgEquiv_smul hβ)) hβ
     (A s') s' (fun f ↦ by simp [hA]) x ξ
   rw [hs', hα, hs'] at h
   simpa using h
@@ -235,9 +226,8 @@ theorem sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining
   have hA (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯)
       (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       A (Φ.compRightComplexAlgEquiv g • s) = g • A s := by
-    ext z
-    obtain ⟨y, rfl⟩ := Φ.surjective z
-    simp [hα]
+    rw [map_smul_eq_symm_compRightComplexAlgEquiv_smul hα,
+      ← Diffeomorph.compRightComplexAlgEquiv_symm, AlgEquiv.symm_apply_apply]
   ext w
   obtain ⟨s, hs, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
     (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (n := ∞) x w univ_mem
