@@ -124,10 +124,10 @@ theorem exists_mixed_quasi_optimal_constant {α₀ β₀ : ℝ} (hα₀ : 0 < α
   calc ‖u - uh‖ + ‖p - ph‖ ≤ cu * infDist u (Vh : Set V) + cp * infDist p (Qh : Set Q) :=
         norm_sub_add_norm_sub_le_infDist hVh hα₀ hβ₀ hA hB hu huh
     _ ≤ (cu + cp) * (infDist u (Vh : Set V) + infDist p (Qh : Set Q)) := by
-        rw [mul_add (cu + cp)]
-        exact add_le_add
-          (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity)) hdU)
-          (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity)) hdP)
+        have hcu : 0 ≤ cu := by positivity
+        have hcp : 0 ≤ cp := by positivity
+        rw [mul_add (cu + cp), add_mul cu cp, add_mul cu cp]
+        linarith [mul_nonneg hcu hdP, mul_nonneg hcp hdU]
 
 end ContinuousLinearMap
 

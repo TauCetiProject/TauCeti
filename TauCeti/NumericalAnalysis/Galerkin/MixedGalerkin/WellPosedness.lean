@@ -87,17 +87,16 @@ theorem exists_mem_forall_apply_eq_of_forall_mem_discreteKernel [FiniteDimension
     (φ : Dual 𝕜 Vh) (hφ : ∀ v : Vh, v.val ∈ discreteKernel B Vh Qh → φ v = 0) :
     ∃ q ∈ Qh, ∀ v : Vh, φ v = B v q := by
   -- `b` as a linear map from `V_h` to the algebraic dual of `Q_h`; its kernel is `K_h`.
-  let b : Vh →ₗ[𝕜] Dual 𝕜 Qh := ContinuousLinearMap.coeLM 𝕜 ∘ₗ
-    (B.bilinearComp Vh.subtypeL Qh.subtypeL).toLinearMap
-  have hb (v : Vh) (q : Qh) : b v q = B v q := by simp [b]
+  let b := B.restrictPairing Vh Qh
   have hmem : φ ∈ (LinearMap.ker b).dualAnnihilator := by
     refine (Submodule.mem_dualAnnihilator _).2 fun v hv ↦ hφ v (mem_discreteKernel.2
       ⟨v.property, fun q hq ↦ ?_⟩)
-    rw [← hb v ⟨q, hq⟩, LinearMap.mem_ker.1 hv, LinearMap.zero_apply]
+    have hvq := LinearMap.congr_fun (LinearMap.mem_ker.1 hv) ⟨q, hq⟩
+    simpa [b] using hvq
   rw [LinearMap.dualAnnihilator_ker_eq_range_flip] at hmem
   obtain ⟨q, hq⟩ := hmem
   refine ⟨q, q.property, fun v ↦ ?_⟩
-  rw [← hq, LinearMap.flip_apply, hb]
+  rw [← hq, LinearMap.flip_apply, restrictPairing_apply]
 
 end ContinuousLinearMap
 
@@ -120,19 +119,24 @@ theorem exists_isDiscreteMixedSolution [FiniteDimensional 𝕜 Vh]
         (B.bilinearComp Vh.subtypeL Qh.subtypeL).flip).prod
         (B.bilinearComp Vh.subtypeL Qh.subtypeL ∘L
           ContinuousLinearMap.fst 𝕜 Vh Qh)) : Vh × Qh →L[𝕜] _).toLinearMap
+  have hTapply (x : Vh × Qh) : T x =
+      ((A.restrictPairing Vh Vh) x.1 + (B.restrictPairing Vh Qh).flip x.2,
+        B.restrictPairing Vh Qh x.1) := by
+    ext <;> simp [T]
   -- `T x` is the restriction of the data `(f, g)` exactly when `x` solves the discrete problem.
   have hT (x : Vh × Qh) (f : StrongDual 𝕜 V) (g : StrongDual 𝕜 Q) :
       T x = ((f.comp Vh.subtypeL).toLinearMap, (g.comp Qh.subtypeL).toLinearMap) ↔
         IsDiscreteMixedSolution A B Vh Qh f g x.1 x.2 := by
+    rw [hTapply, Prod.ext_iff]
     constructor
-    · intro h
+    · rintro ⟨h₁, h₂⟩
       refine ⟨x.1.property, x.2.property, fun v hv ↦ ?_, fun q hq ↦ ?_⟩
-      · simpa [T] using LinearMap.congr_fun (congrArg Prod.fst h) ⟨v, hv⟩
-      · simpa [T] using LinearMap.congr_fun (congrArg Prod.snd h) ⟨q, hq⟩
+      · simpa using LinearMap.congr_fun h₁ ⟨v, hv⟩
+      · simpa using LinearMap.congr_fun h₂ ⟨q, hq⟩
     · intro h
-      apply Prod.ext <;> ext v
-      · simpa [T] using h.first v v.property
-      · simpa [T] using h.second v v.property
+      constructor <;> ext v
+      · simpa using h.first v v.property
+      · simpa using h.second v v.property
   have hinj : Injective T := by
     refine (injective_iff_map_eq_zero T).2 fun x hx ↦ ?_
     have hx' := (hT x 0 0).1 (by rw [hx]; ext <;> simp)
@@ -166,10 +170,9 @@ theorem existsUnique_isDiscreteMixedSolution_iff [FiniteDimensional 𝕜 Vh] :
   -- `Q_h` finite-dimensional.
   have hβ : (∃ βh > (0 : ℝ), ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) ↔
       ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := by
-    refine ⟨fun h q hq hq0 ↦ ?_, fun h ↦ ?_⟩
-    · simpa using eq_zero_of_exists_infSup_restrict h ⟨q, hq⟩ (by
-        ext v
-        simpa using hq0 v v.property)
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · simpa [ContinuousLinearMap.ext_iff] using
+        eq_zero_of_exists_infSup_restrict h
     · have := B.flip.finiteDimensional_of_restrict_injective Qh Vh h
       rw [ContinuousLinearMap.exists_infSup_restrict_iff]
       simpa [ContinuousLinearMap.ext_iff] using h
