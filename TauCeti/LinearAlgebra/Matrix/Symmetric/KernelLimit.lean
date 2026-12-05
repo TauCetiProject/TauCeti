@@ -174,7 +174,7 @@ theorem abs_symmetricKernelLaw_sub_le (r n : ℕ) :
   set x : ℝ := q⁻¹ with hx_def
   have hx₀ : 0 < x := by positivity
   have hx₁ : x ≤ 2⁻¹ := inv_anti₀ two_pos hq
-  set G := ∏ i ∈ range n, (q ^ (i + 1) - 1)
+  set G := ∏ i ∈ range n, (q ^ (i + 1) - 1) with hG_def
   have hG : 1 ≤ G := one_le_prod₀ fun i _ ↦ by
     have := one_le_pow₀ (M₀ := ℝ) (a := q) hq₁ (n := i)
     rw [pow_succ]
@@ -197,8 +197,7 @@ theorem abs_symmetricKernelLaw_sub_le (r n : ℕ) :
       qPochhammer x x r / (qPochhammer (x ^ 2) (x ^ 2) ((r - n) / 2) * G) := by
     rw [symmetricKernelLaw_eq_prod F hnr, qPochhammer_self, qPochhammer_self]
     push_cast
-    -- the two sides agree up to the local abbreviations `q`, `x` and `G`
-    rfl
+    rw [← hq_def, ← hx_def, ← hG_def]
   have hP₁ : (symmetricKernelLaw F r n : ℝ) ≤ 1 := by
     exact_mod_cast symmetricKernelLaw_le_one F r n
   rw [hP] at hP₁ ⊢

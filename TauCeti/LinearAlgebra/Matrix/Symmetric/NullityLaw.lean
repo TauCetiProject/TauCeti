@@ -91,8 +91,8 @@ theorem symmetricKernelLaw_eq_natCard_rank {r n : ℕ} (h : n ≤ r) :
 theorem symmetricKernelLaw_eq_zero_of_lt {r n : ℕ} (h : r < n) : symmetricKernelLaw F r n = 0 := by
   rw [symmetricKernelLaw_def, div_eq_zero_iff, Nat.cast_eq_zero, Nat.card_eq_zero]
   refine Or.inl (Or.inl ⟨fun ⟨M, _, hM⟩ ↦ ?_⟩)
-  have := Submodule.finrank_le (LinearMap.ker M.mulVecLin)
-  rw [Module.finrank_fin_fun] at this
+  have := M.finrank_ker_mulVecLin_le_card
+  rw [Fintype.card_fin] at this
   omega
 
 /-- The symmetric nullity law is a probability, in particular nonnegative. -/
@@ -119,9 +119,8 @@ theorem sum_symmetricKernelLaw (r : ℕ) :
     (t := range (r + 1)) fun M _ ↦ ?_]
   · push_cast
     simp [filter_filter]
-  · have := Submodule.finrank_le (LinearMap.ker M.mulVecLin)
-    rw [Module.finrank_fin_fun] at this
-    exact mem_range.2 (Nat.lt_succ_of_le this)
+  · exact mem_range.2 (Nat.lt_succ_of_le ((M.finrank_ker_mulVecLin_le_card).trans_eq
+      (Fintype.card_fin r)))
 
 /-- The symmetric nullity law is a probability, in particular at most one. -/
 theorem symmetricKernelLaw_le_one (r n : ℕ) : symmetricKernelLaw F r n ≤ 1 := by
@@ -180,8 +179,8 @@ theorem symmetricKernelLaw_eq_prod {r n : ℕ} (h : n ≤ r) :
       (∏ i ∈ range ((r - n) / 2), (1 - (q⁻¹ ^ 2) ^ (i + 1)))⁻¹ := by
     rw [← prod_inv_distrib]
     refine prod_congr rfl fun i _ ↦ ?_
-    have := hpow (2 * i + 1)
-    rw [← pow_mul, inv_pow, show 2 * i + 1 + 1 = 2 * (i + 1) by ring] at *
+    have : 1 < q ^ (2 * (i + 1)) := one_lt_pow₀ hq (by omega)
+    rw [← pow_mul, inv_pow]
     field_simp
   have hGn : ∏ i ∈ range n, (q ^ (i + 1) - 1) ≠ 0 :=
     prod_ne_zero_iff.2 fun i _ ↦ (sub_pos.2 (hpow i)).ne'
