@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
