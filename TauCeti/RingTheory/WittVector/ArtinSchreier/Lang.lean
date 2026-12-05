@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.WittVector.PadicConstants
 
+import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.Algebra.Module.Submodule.Pointwise
-import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Jacobson.Finite
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
