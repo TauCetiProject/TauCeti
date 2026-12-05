@@ -207,8 +207,10 @@ private theorem coe_evenSingularCohomologyPiRingEquiv_symm
       (𝟙_ (ModuleCat.{0} ℤ)) (2 * i) : Type)) :
     ((evenSingularCohomologyPiRingEquiv p n).symm x :
         ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
-          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = toExteriorAlgebra p n x :=
-  (rfl)
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = toExteriorAlgebra p n x := by
+  rw [evenSingularCohomologyPiRingEquiv, RingEquiv.symm_symm]
+  exact (congrArg Subtype.val (RingEquiv.ofBijective_apply _ _ x)).trans
+    (AlgHom.coe_codRestrict _ _ _ x)
 
 /-- The inverse of `AddCircle.evenSingularCohomologyPiRingEquiv` sends a class of degree `2 i` to
 its preimage under the cup product map `⋀^(2i) H¹(Tⁿ; ℤ) ≃ H²ⁱ(Tⁿ; ℤ)`. -/
@@ -278,6 +280,20 @@ private theorem algebraMapInv_toExteriorAlgebra
         algebraMapInv_eq_zero_of_mem_exteriorPower (by omega) (Submodule.coe_mem _)]
   | add x y hx hy => simp [hx, hy]
 
+/-- A class of degree zero vanishes exactly when the constant term of its preimage in
+`⋀⁰ H¹(Tⁿ; ℤ)` does, since an element of `⋀⁰ H¹(Tⁿ; ℤ)` is the scalar given by its constant
+term. -/
+private theorem algebraMapInv_singularCohomologyPiExteriorPowerEquiv_zero_symm_eq_zero_iff
+    (a : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) (2 * 0)) :
+    algebraMapInv ((singularCohomologyPiExteriorPowerEquiv p n 0).symm a :
+        ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = 0 ↔ a = 0 := by
+  rw [← ExteriorAlgebra.algebraMap_eq_zero_iff ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1),
+    algebraMap_algebraMapInv_of_mem_exteriorPower_zero (Submodule.coe_mem _),
+    Submodule.coe_eq_zero, LinearEquiv.map_eq_zero_iff]
+
 /-- **The ideal of classes of positive degree** of the even cohomology ring `⨁ i, H²ⁱ(Tⁿ; ℤ)` of
 `Tⁿ = Fin n → ℝ / pℤ`: the classes whose component in `H⁰(Tⁿ; ℤ)` vanishes
 (`AddCircle.mem_evenSingularCohomologyPiAugmentationIdeal_iff`). It is the image of the ideal of
@@ -305,9 +321,7 @@ theorem mem_evenSingularCohomologyPiAugmentationIdeal_iff
   rw [evenSingularCohomologyPiAugmentationIdeal, ← Ideal.symm_apply_mem_of_equiv_iff,
     mem_evenAugmentationIdeal_iff, coe_evenSingularCohomologyPiRingEquiv_symm,
     algebraMapInv_toExteriorAlgebra,
-    ← (singularCohomologyPiExteriorPowerEquiv p n 0).symm.map_eq_zero_iff, ← Submodule.coe_eq_zero]
-  conv_rhs => rw [← algebraMap_algebraMapInv_of_mem_exteriorPower_zero (Submodule.coe_mem _)]
-  rw [algebraMap_eq_zero_iff]
+    algebraMapInv_singularCohomologyPiExteriorPowerEquiv_zero_symm_eq_zero_iff]
 
 end Augmentation
 
