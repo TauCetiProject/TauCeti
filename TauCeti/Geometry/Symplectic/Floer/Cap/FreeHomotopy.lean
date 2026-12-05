@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Disc
 import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
+import TauCeti.Analysis.SpecialFunctions.Complex.UnitCircleLoop
+import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
 # The area of a cap lifted along a smooth free homotopy of loops
@@ -48,12 +49,12 @@ computed in `TauCeti.Geometry.Symplectic.Floer.Cap.Disc`.
 * That raw cap is the trivial cap of the constant loop lifted along the free homotopy swept out by
   `u` run backwards, and lifting along the concatenation of that homotopy with `F` is lifting along
   each in turn (`TauCeti.Floer.RawCap.transportAlong_trans`). After a reparametrization of the time
-  of `F`, which does not change the lift
-  (`TauCeti.Floer.RawCap.transportAlong_eq_of_forall_apply_eq_apply`), this concatenation is the
-  image of the radial homotopy `(s, t) ↦ s e^{2π i t}` of the plane under the smooth map `v` that
-  sends `ρ e^{2π i t}` to the disc `u` for `ρ ≤ 1/2` and to the cylinder `f` for `ρ ≥ 1/2`, read in
-  polar coordinates. It is smooth across the circle `ρ = 1/2` because both pieces rest there, and
-  at the origin because `u` rests at its centre.
+  of `F`, which does not change the lift (`TauCeti.Floer.RawCap.transportAlong_reparamTime`), this
+  concatenation is the image of the radial homotopy `(s, t) ↦ s e^{2π i t}` of the plane
+  (`TauCeti.unitCircleRadialHomotopy`) under the smooth map `v` that sends `ρ e^{2π i t}` to the
+  disc `u` for `ρ ≤ 1/2` and to the cylinder `f` for `ρ ≥ 1/2`, read in polar coordinates. It is
+  smooth across the circle `ρ = 1/2` because both pieces rest there, and at the origin because `u`
+  rests at its centre.
 * The area of the resulting cap is the integral of `φ` over the cone
   `(s, t) ↦ v((1 - s) e^{2π i t})`
   (`TauCeti.Floer.RawCap.area_transportAlong_id_of_forall_apply_eq`), which splits into the
@@ -92,54 +93,25 @@ variable {E H M W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-/-! ### Collars -/
-
-/-- The reparametrization `s ↦ β (3 s - 1)` of the parameter interval, which rests at `0` for
-`s ≤ 1/3` and at `1` for `s ≥ 2/3`. -/
-private def collar (s : ℝ) : ℝ := smoothTransition (3 * s - 1)
-
-private theorem collar_of_le {s : ℝ} (hs : s ≤ 1 / 3) : collar s = 0 :=
-  smoothTransition.zero_of_nonpos (by linarith)
-
-private theorem collar_of_ge {s : ℝ} (hs : 2 / 3 ≤ s) : collar s = 1 :=
-  smoothTransition.one_of_one_le (by linarith)
-
-private theorem contDiff_collar : ContDiff ℝ ∞ collar :=
-  smoothTransition.contDiff.comp (by fun_prop)
-
-private theorem collar_zero : collar 0 = 0 :=
-  collar_of_le (by norm_num)
-
-private theorem collar_one : collar 1 = 1 :=
-  collar_of_ge (by norm_num)
-
-private theorem collar_mem (s : ℝ) : collar s ∈ unitInterval :=
-  ⟨smoothTransition.nonneg _, smoothTransition.le_one _⟩
-
-/-- The collar as a self-map of the unit interval. -/
-private def collarI (s : unitInterval) : unitInterval := ⟨collar s, collar_mem s⟩
-
-private theorem continuous_collarI : Continuous collarI :=
-  (contDiff_collar.continuous.comp continuous_subtypeVal).subtype_mk _
-
-private theorem collarI_zero : collarI 0 = 0 :=
-  Subtype.ext collar_zero
-
-private theorem collarI_one : collarI 1 = 1 :=
-  Subtype.ext collar_one
-
 variable {x y : M} {γ₀ : Ω M x} {γ₁ : Ω M y} {u : ℝ × ℝ → M}
 
-/-- A smooth based cap reparametrized by the collar is a smooth based cap. -/
+/-- A smooth based cap reparametrized by the collared smooth transition
+`TauCeti.collaredSmoothTransition`, which rests at `0` up to `1/4` and at `1` from `3/4` on, is a
+smooth based cap. -/
 private theorem isSmoothBasedCap_comp_collar (hu : IsSmoothBasedCap I γ₀ u) :
-    IsSmoothBasedCap I γ₀ (u ∘ Prod.map collar id) where
-  contMDiff := hu.contMDiff.comp (contDiff_collar.prodMap contDiff_id).contMDiff
-  apply_add_one z := hu.apply_add_one (collar z.1, z.2)
+    IsSmoothBasedCap I γ₀ (u ∘ Prod.map collaredSmoothTransition id) where
+  contMDiff := hu.contMDiff.comp
+    ((contDiff_collaredSmoothTransition le_rfl).prodMap contDiff_id).contMDiff
+  apply_add_one z := hu.apply_add_one (collaredSmoothTransition z.1, z.2)
   apply_zero t := by
-    simpa [collar_zero] using hu.apply_zero t
+    simpa [collaredSmoothTransition_eq_zero_of_le (show (0 : ℝ) ≤ 1 / 4 by norm_num)] using
+      hu.apply_zero t
   apply_one t := by
-    simpa [collar_one] using hu.apply_one t
-  apply_seam s := hu.apply_seam (collarI s)
+    simpa [collaredSmoothTransition_eq_one_of_ge (show (3 / 4 : ℝ) ≤ 1 by norm_num)] using
+      hu.apply_one t
+  apply_seam s := by
+    have h := hu.apply_seam (collaredSmoothTransitionUnit s)
+    rwa [coe_collaredSmoothTransitionUnit_eq] at h
 
 /-- The free homotopy of loops from the constant loop at the centre to `γ₀` swept out by a smooth
 based cap run backwards. -/
@@ -175,11 +147,13 @@ private theorem transportAlong_capHomotopy (hu : IsSmoothBasedCap I γ₀ u) :
 
 variable {f : ℝ × ℝ → M}
 
-/-- The map `(ρ, t) ↦ u (β (2 - 6ρ), t)` for `ρ ≤ 1/2` and `f (β (6ρ - 4), t)` for `ρ > 1/2`,
-read in polar coordinates `ρ e^{2π i t}` of the plane: the cap `u` on the disc of radius `1/2`,
-with its centre at the origin, and the cylinder `f` on the annulus `1/2 ≤ ρ ≤ 1`. -/
+/-- The map `(ρ, t) ↦ u (κ (1 - 2ρ), t)` for `ρ ≤ 1/2` and `f (κ (2ρ - 1), t)` for `ρ > 1/2`,
+where `κ` is the collared smooth transition `TauCeti.collaredSmoothTransition`, read in polar
+coordinates `ρ e^{2π i t}` of the plane: the cap `u` on the disc of radius `1/2`, with its centre at
+the origin, and the cylinder `f` on the annulus `1/2 ≤ ρ ≤ 1`. -/
 private def discMap (u f : ℝ × ℝ → M) (z : ℝ × ℝ) : M :=
-  if z.1 ≤ 1 / 2 then u (collar (1 - 2 * z.1), z.2) else f (collar (2 * z.1 - 1), z.2)
+  if z.1 ≤ 1 / 2 then u (collaredSmoothTransition (1 - 2 * z.1), z.2)
+  else f (collaredSmoothTransition (2 * z.1 - 1), z.2)
 
 variable (hu : IsSmoothBasedCap I γ₀ u) (hfp : ∀ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z)
   (hγ₀ : ∀ t : unitInterval, f (0, t) = γ₀ t)
@@ -193,27 +167,27 @@ private theorem apply_zero_eq (t : ℝ) : u (0, t) = f (0, t) :=
       exact fun t ht ↦
         (hu.apply_zero ⟨t, ht.1, ht.2.le⟩).trans (hγ₀ ⟨t, ht.1, ht.2.le⟩).symm) t
 
-/-- Below `ρ = 2/3` the glued map is the reparametrized cap. -/
-private theorem discMap_of_lt {z : ℝ × ℝ} (hz : z.1 < 2 / 3) :
-    discMap u f z = u (collar (1 - 2 * z.1), z.2) := by
+/-- Below `ρ = 5/8` the glued map is the reparametrized cap. -/
+private theorem discMap_of_lt {z : ℝ × ℝ} (hz : z.1 < 5 / 8) :
+    discMap u f z = u (collaredSmoothTransition (1 - 2 * z.1), z.2) := by
   rw [discMap]
   split_ifs with h
   · rfl
-  · rw [collar_of_le (by linarith), collar_of_le (by linarith),
-      apply_zero_eq hu hfp hγ₀]
+  · rw [collaredSmoothTransition_eq_zero_of_le (by linarith),
+      collaredSmoothTransition_eq_zero_of_le (by linarith), apply_zero_eq hu hfp hγ₀]
 
-/-- Above `ρ = 1/3` the glued map is the reparametrized cylinder. -/
-private theorem discMap_of_gt {z : ℝ × ℝ} (hz : 1 / 3 < z.1) :
-    discMap u f z = f (collar (2 * z.1 - 1), z.2) := by
+/-- Above `ρ = 3/8` the glued map is the reparametrized cylinder. -/
+private theorem discMap_of_gt {z : ℝ × ℝ} (hz : 3 / 8 < z.1) :
+    discMap u f z = f (collaredSmoothTransition (2 * z.1 - 1), z.2) := by
   rw [discMap]
   split_ifs with h
-  · rw [collar_of_le (by linarith), collar_of_le (by linarith),
-      apply_zero_eq hu hfp hγ₀]
+  · rw [collaredSmoothTransition_eq_zero_of_le (by linarith),
+      collaredSmoothTransition_eq_zero_of_le (by linarith), apply_zero_eq hu hfp hγ₀]
   · rfl
 
 /-- Near the origin the glued map rests at the centre of the cap. -/
-private theorem discMap_of_le {z : ℝ × ℝ} (hz : z.1 ≤ 1 / 6) : discMap u f z = x := by
-  rw [discMap_of_lt hu hfp hγ₀ (by linarith), collar_of_ge (by linarith),
+private theorem discMap_of_le {z : ℝ × ℝ} (hz : z.1 ≤ 1 / 8) : discMap u f z = x := by
+  rw [discMap_of_lt hu hfp hγ₀ (by linarith), collaredSmoothTransition_eq_one_of_ge (by linarith),
     hu.apply_one_eq_apply_zero (isSmoothBasedCap_refl (I := I) x)]
 
 omit hγ₀ in
@@ -229,17 +203,17 @@ private theorem discMap_apply_add_one (z : ℝ × ℝ) :
 private theorem contMDiff_discMap (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ (discMap u f) := by
   intro z
-  rcases lt_or_ge z.1 (2 / 3) with hz | hz
-  · have hev : discMap u f =ᶠ[𝓝 z] u ∘ Prod.map (fun s ↦ collar (1 - 2 * s)) id :=
+  rcases lt_or_ge z.1 (5 / 8) with hz | hz
+  · have hev : discMap u f =ᶠ[𝓝 z] u ∘ Prod.map (fun s ↦ collaredSmoothTransition (1 - 2 * s)) id :=
       (isOpen_lt continuous_fst continuous_const).eventually_mem hz |>.mono
         fun w hw ↦ discMap_of_lt hu hfp hγ₀ hw
-    exact (hu.contMDiff.comp ((contDiff_collar.comp (by fun_prop)).prodMap
-      contDiff_id).contMDiff z).congr_of_eventuallyEq hev
-  · have hev : discMap u f =ᶠ[𝓝 z] f ∘ Prod.map (fun s ↦ collar (2 * s - 1)) id :=
+    exact (hu.contMDiff.comp (((contDiff_collaredSmoothTransition le_rfl).comp
+      (by fun_prop)).prodMap contDiff_id).contMDiff z).congr_of_eventuallyEq hev
+  · have hev : discMap u f =ᶠ[𝓝 z] f ∘ Prod.map (fun s ↦ collaredSmoothTransition (2 * s - 1)) id :=
       (isOpen_lt continuous_const continuous_fst).eventually_mem
-        (by linarith : (1 / 3 : ℝ) < z.1) |>.mono fun w hw ↦ discMap_of_gt hu hfp hγ₀ hw
-    exact (hf.comp ((contDiff_collar.comp (by fun_prop)).prodMap
-      contDiff_id).contMDiff z).congr_of_eventuallyEq hev
+        (by linarith : (3 / 8 : ℝ) < z.1) |>.mono fun w hw ↦ discMap_of_gt hu hfp hγ₀ hw
+    exact (hf.comp (((contDiff_collaredSmoothTransition le_rfl).comp
+      (by fun_prop)).prodMap contDiff_id).contMDiff z).congr_of_eventuallyEq hev
 
 omit hγ₀ hu hfp
 
@@ -248,16 +222,6 @@ modulus `‖w‖` and its angle `arg w / (2π)`, written through the angular coo
 `0` of the thrice-punctured sphere, which is `-arg w / (2π)`. -/
 private def planeMap (u f : ℝ × ℝ → M) (w : ℂ) : M :=
   discMap u f (‖w‖, -(Puncture.zero.endCoord w).im)
-
-/-- The unit circle `t ↦ e^{2π i t}`. -/
-private def unitCircle (t : ℝ) : ℂ := circleMap 0 1 (2 * π * t)
-
-private theorem contDiff_unitCircle : ContDiff ℝ ∞ unitCircle :=
-  (contDiff_circleMap 0 1).comp (by fun_prop)
-
-private theorem unitCircle_periodic : Function.Periodic unitCircle 1 := fun t ↦ by
-  simp only [unitCircle, mul_add, mul_one]
-  exact periodic_circleMap 0 1 _
 
 include hu hfp hγ₀
 
@@ -269,7 +233,7 @@ private theorem contMDiff_planeMap (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f
   rcases eq_or_ne w 0 with rfl | hw
   · -- Near the origin the map rests at the centre of the cap.
     have hev : planeMap u f =ᶠ[𝓝 0] fun _ ↦ x := by
-      filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 6)] with w hw
+      filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by norm_num : (0 : ℝ) < 1 / 8)] with w hw
       exact discMap_of_le hu hfp hγ₀ (mem_ball_zero_iff.1 hw).le
     exact contMDiffAt_const.congr_of_eventuallyEq hev
   · -- Away from the origin, compose the polar coordinates with the glued map.
@@ -284,6 +248,11 @@ private theorem contMDiff_planeMap (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f
     have h := Puncture.zero.contMDiffAt_comp_im_endCoord hg hgs (by simpa using hw) ‖w‖
     have hpolar : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℝ)) ∞ (fun w : ℂ ↦ (w, ‖w‖)) w :=
       contMDiffAt_id.prodMk (contDiffAt_norm ℝ hw).contMDiffAt
+    -- The glued map in polar coordinates is `g` at the angular coordinate and the modulus.
+    have hpm : planeMap u f = fun w ↦ g (Puncture.zero.endCoord w).im ‖w‖ := by
+      funext w
+      simp only [planeMap, g]
+    rw [hpm]
     exact ContMDiffAt.comp (g := fun p : ℂ × ℝ ↦ g (Puncture.zero.endCoord p.1).im p.2) w h
       hpolar
 
@@ -292,7 +261,7 @@ modulus and the angle `t`. -/
 private theorem planeMap_smul_unitCircle {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
     planeMap u f (s • unitCircle t) = discMap u f (s, t) := by
   have hnorm : ‖s • unitCircle t‖ = s := by
-    simp [unitCircle, abs_of_nonneg hs]
+    simp [abs_of_nonneg hs]
   rcases hs.eq_or_lt with rfl | hs
   · rw [planeMap, hnorm, discMap_of_le hu hfp hγ₀ (by norm_num),
       discMap_of_le hu hfp hγ₀ (by norm_num)]
@@ -301,7 +270,7 @@ private theorem planeMap_smul_unitCircle {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
   have harg : -(Puncture.zero.endCoord (s • unitCircle t)).im = t - n * 1 := by
     have h2 : (s • unitCircle t - Puncture.zero.endCenter) / Puncture.zero.endScale =
         ((2 * s : ℝ) : ℂ) * Complex.exp (((2 * π * t : ℝ) : ℂ) * Complex.I) := by
-      simp only [unitCircle, circleMap_zero, Puncture.endCenter_zero, Puncture.endScale_zero,
+      simp only [unitCircle_def, circleMap_zero, Puncture.endCenter_zero, Puncture.endScale_zero,
         sub_zero, Complex.real_smul, Complex.ofReal_one, one_mul]
       push_cast
       ring
@@ -316,31 +285,6 @@ private theorem planeMap_smul_unitCircle {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
 
 omit hu hfp hγ₀
 
-/-- The unit circle as a loop of the plane. -/
-private def unitCircleLoop : Ω ℂ (unitCircle 0) where
-  toFun t := unitCircle t
-  continuous_toFun := contDiff_unitCircle.continuous.comp continuous_subtypeVal
-  source' := rfl
-  target' := by simpa using unitCircle_periodic 0
-
-/-- The radial homotopy `(s, t) ↦ s e^{2π i t}` of the plane, from the constant loop at the origin
-to the unit circle. -/
-private def radialHomotopy :
-    HomotopyWith (Path.refl (0 : ℂ)).toContinuousMap unitCircleLoop.toContinuousMap
-      fun g => g 0 = g 1 where
-  toFun q := (q.1 : ℝ) • unitCircle q.2
-  continuous_toFun := by
-    have := contDiff_unitCircle.continuous
-    fun_prop
-  map_zero_left t := by simp
-  map_one_left t := by simp [unitCircleLoop]
-  prop' s := by
-    simpa using congrArg ((s : ℝ) • ·) (unitCircle_periodic 0).symm
-
-private theorem radialHomotopy_apply (q : unitInterval × unitInterval) :
-    radialHomotopy q = (q.1 : ℝ) • unitCircle q.2 :=
-  rfl
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
   {φ : RoughForm I M W 2}
 
@@ -352,15 +296,19 @@ private theorem rectangleIntegral_planeMap_cone (hφ₀ : IsSmoothForm I 0 φ)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f) :
     rectangleIntegral φ (fun z ↦ planeMap u f ((1 - z.1) • unitCircle z.2 + z.1 • (0 : ℂ)))
         (0, 0) (1, 1) =
-      rectangleIntegral φ (u ∘ Prod.map collar id) (0, 0) (1, 1) -
+      rectangleIntegral φ (u ∘ Prod.map collaredSmoothTransition id) (0, 0) (1, 1) -
         rectangleIntegral φ f (0, 0) (1, 1) := by
   have hK1 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (discMap u f) :=
     (contMDiff_discMap hu hfp hγ₀ hf).of_le (by simp)
-  have huc₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ Prod.map collar id) :=
+  have huc₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ Prod.map collaredSmoothTransition id) :=
     (isSmoothBasedCap_comp_collar hu).contMDiff.of_le (by simp)
   have hf1 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f := hf.of_le (by simp)
+  have hκ₀ : collaredSmoothTransition 0 = 0 :=
+    collaredSmoothTransition_eq_zero_of_le (by norm_num)
+  have hκ₁ : collaredSmoothTransition 1 = 1 :=
+    collaredSmoothTransition_eq_one_of_ge (by norm_num)
   -- The cone is the glued map at `(1 - s, t)`, and the glued map is the cap on `[0, 1/2]` and the
-  -- cylinder on `[1/2, 1]`, each reparametrized affinely and by the collar.
+  -- cylinder on `[1/2, 1]`, each reparametrized affinely and by the collared smooth transition.
   rw [rectangleIntegral_congr (a := (0, 0)) (b := (1, 1))
       (v := discMap u f ∘ Prod.map (fun s ↦ 1 - s) id) fun z hz ↦ by
         simp only [uIcc_of_le zero_le_one, mem_prod, mem_Icc] at hz
@@ -369,19 +317,23 @@ private theorem rectangleIntegral_planeMap_cone (hφ₀ : IsSmoothForm I 0 φ)
     rectangleIntegral_comp_prodMap_one_sub hφ₀ hK1,
     ← rectangleIntegral_add_adjacent_fst hφ₀ hK1 (0, 0) (1, 1) (1 / 2),
     rectangleIntegral_congr (a := (0, 0)) (b := (1 / 2, 1))
-      (v := (u ∘ Prod.map collar id) ∘ Prod.map (fun s ↦ 1 - 2 * s) id) fun z hz ↦ by
+      (v := (u ∘ Prod.map collaredSmoothTransition id) ∘ Prod.map (fun s ↦ 1 - 2 * s) id)
+      fun z hz ↦ by
         simp only [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2), mem_prod, mem_Icc] at hz
         exact discMap_of_lt hu hfp hγ₀ (by linarith [hz.1.2]),
     rectangleIntegral_congr (a := (1 / 2, 0)) (b := (1, 1))
-      (v := (f ∘ Prod.map collar id) ∘ Prod.map (fun s ↦ 2 * s - 1) id) fun z hz ↦ by
+      (v := (f ∘ Prod.map collaredSmoothTransition id) ∘ Prod.map (fun s ↦ 2 * s - 1) id)
+      fun z hz ↦ by
         simp only [uIcc_of_le (by norm_num : (1 / 2 : ℝ) ≤ 1), mem_prod, mem_Icc] at hz
         exact discMap_of_gt hu hfp hγ₀ (by linarith [hz.1.1]),
     rectangleIntegral_comp_prodMap_of_contDiff hφ₀ huc₁ (by fun_prop),
     rectangleIntegral_comp_prodMap_of_contDiff hφ₀
-      (hf1.comp ((contDiff_collar.prodMap contDiff_id).contMDiff.of_le (by simp))) (by fun_prop),
-    rectangleIntegral_comp_prodMap_of_contDiff hφ₀ hf1 (contDiff_collar.of_le (by simp))]
-  norm_num [collar_zero, collar_one]
-  rw [rectangleIntegral_symm_fst φ (u ∘ Prod.map collar id) 0 0 1 1]
+      (hf1.comp (((contDiff_collaredSmoothTransition le_rfl).prodMap contDiff_id).contMDiff.of_le
+        (by simp))) (by fun_prop),
+    rectangleIntegral_comp_prodMap_of_contDiff hφ₀ hf1
+      (contDiff_collaredSmoothTransition (by simp))]
+  norm_num [hκ₀, hκ₁]
+  rw [rectangleIntegral_symm_fst φ (u ∘ Prod.map collaredSmoothTransition id) 0 0 1 1]
   abel
 
 include hu hfp in
@@ -393,35 +345,35 @@ private theorem area_transportAlong_homotopyClass_comp_collar (hφ : IsSmoothFor
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f) (hF : ∀ s t : unitInterval, F (s, t) = f (s, t))
     (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u) :
     RawCap.area φ h₁ (RawCap.transportAlong F (isSmoothBasedCap_comp_collar hu).homotopyClass) =
-      rectangleIntegral φ (u ∘ Prod.map collar id) (0, 0) (1, 1) -
+      rectangleIntegral φ (u ∘ Prod.map collaredSmoothTransition id) (0, 0) (1, 1) -
         rectangleIntegral φ f (0, 0) (1, 1) := by
   have hγ₀ (t : unitInterval) : f (0, t) = γ₀ t := by
     simpa using (hF 0 t).symm
-  -- The time of `F` reparametrized by the collar.
-  let F' : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1 :=
-    { toFun := fun q ↦ F (collarI q.1, q.2)
-      continuous_toFun := F.continuous.comp
-        ((continuous_collarI.comp continuous_fst).prodMk continuous_snd)
-      map_zero_left := fun t ↦ by simp [collarI_zero]
-      map_one_left := fun t ↦ by simp [collarI_one]
-      prop' := fun s ↦ F.prop (collarI s) }
-  have hF' (q : unitInterval × unitInterval) : F' q = f (collar q.1, q.2) := hF _ _
+  -- The time of `F` reparametrized by the collared smooth transition.
+  have hr : Continuous fun s : unitInterval ↦ collaredSmoothTransitionUnit s :=
+    continuous_collaredSmoothTransitionUnit.comp continuous_subtypeVal
+  have hr₀ : collaredSmoothTransitionUnit (0 : unitInterval) = 0 :=
+    collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num)
+  have hr₁ : collaredSmoothTransitionUnit (1 : unitInterval) = 1 :=
+    collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num)
+  set F' := F.reparamTime (fun s ↦ collaredSmoothTransitionUnit s) hr hr₀ hr₁
+  have hF' (q : unitInterval × unitInterval) : F' q = f (collaredSmoothTransition q.1, q.2) := by
+    rw [HomotopyWith.reparamTime_apply, hF, coe_collaredSmoothTransitionUnit_eq]
   -- The collared cap run backwards, followed by `F'`, is the image of the radial homotopy.
   have hcat (q : unitInterval × unitInterval) :
       ((capHomotopy (isSmoothBasedCap_comp_collar hu)).trans F') q =
-        planeMap u f (radialHomotopy q) := by
-    rw [radialHomotopy_apply, planeMap_smul_unitCircle hu hfp hγ₀ (unitInterval.nonneg q.1),
-      HomotopyWith.trans_apply]
+        planeMap u f (unitCircleRadialHomotopy q) := by
+    rw [unitCircleRadialHomotopy_apply,
+      planeMap_smul_unitCircle hu hfp hγ₀ (unitInterval.nonneg q.1), HomotopyWith.trans_apply]
     split_ifs with h
     · simp only [capHomotopy_apply, discMap, h, ↓reduceIte, Function.comp_apply,
         Prod.map_apply, id_eq]
     · simp only [hF', discMap, h, ↓reduceIte]
-  rw [← RawCap.transportAlong_eq_of_forall_apply_eq_apply F F' continuous_collarI collarI_zero
-    collarI_one (fun _ _ ↦ rfl), ← transportAlong_capHomotopy (isSmoothBasedCap_comp_collar hu),
-    ← RawCap.transportAlong_trans,
+  rw [← RawCap.transportAlong_reparamTime F hr hr₀ hr₁, ← transportAlong_capHomotopy
+    (isSmoothBasedCap_comp_collar hu), ← RawCap.transportAlong_trans,
     RawCap.area_transportAlong_id_of_forall_apply_eq hφ hdφ
-      (contMDiff_planeMap hu hfp hγ₀ hf) contDiff_unitCircle unitCircle_periodic
-      (fun _ ↦ rfl) radialHomotopy _ hcat h₁ 0,
+      (contMDiff_planeMap hu hfp hγ₀ hf) contDiff_unitCircle periodic_unitCircle
+      unitCircleLoop_apply unitCircleRadialHomotopy _ hcat h₁ 0,
     rectangleIntegral_planeMap_cone hu hfp hγ₀ (hφ.of_le (by simp)) hf]
 
 /-- **The area of a raw cap lifted along a smooth free homotopy of loops.** Let `F` be a free

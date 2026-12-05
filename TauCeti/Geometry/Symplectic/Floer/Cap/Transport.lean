@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.Homotopy
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.LoopTrans
+public import TauCeti.Topology.Homotopy.TimeReparam
 
 /-!
 # Transporting caps of loops along paths and along free homotopies of loops
@@ -435,8 +436,9 @@ the first cap to the same raw cap as the last one
 the planes of a moduli space, whose end loops start at the constant loop at the image of the pole
 (`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`); with a fixed start and a fixed cap
 this is `TauCeti.Floer.RawCap.transportAlong_eq_of_continuous`. Reparametrizing the time of a free
-homotopy by a self-map of `[0, 1]` fixing `0` and `1` is such a deformation, so it does not change
-the transport (`TauCeti.Floer.RawCap.transportAlong_eq_of_forall_apply_eq_apply`). -/
+homotopy by a self-map of `[0, 1]` fixing `0` and `1` (`ContinuousMap.HomotopyWith.reparamTime`) is
+such a deformation, so it does not change the transport
+(`TauCeti.Floer.RawCap.transportAlong_reparamTime`). -/
 
 section Deformation
 
@@ -508,38 +510,37 @@ theorem transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x}
   exact transportAlong_fromPath_mk_eq_of_continuous (x := fun _ ↦ x) (fun _ ↦ d)
     ((Path.continuous_uncurry_iff.2 d.continuous).comp continuous_snd) F hF
 
-/-- **Transport does not see a reparametrization of time.** If the free homotopy of loops `F'`
-passes through the loop of `F` at time `r s` at every time `s`, for a continuous `r : I → I`
-fixing `0` and `1`, then transport of raw caps along `F'` is transport along `F`. -/
-theorem transportAlong_eq_of_forall_apply_eq_apply {x : X} {γ₀ : Ω X x}
-    (F F' : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) {r : I → I}
-    (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1) (hF : ∀ s t, F' (s, t) = F (r s, t))
-    (D : RawCap γ₀) : transportAlong F' D = transportAlong F D := by
+/-- **Transport does not see a reparametrization of time.** Reparametrizing the time of a free
+homotopy of loops `F` by a continuous `r : I → I` fixing `0` and `1` does not change transport of
+raw caps along it. -/
+theorem transportAlong_reparamTime {x : X} {γ₀ : Ω X x}
+    (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) {r : I → I}
+    (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1) (D : RawCap γ₀) :
+    transportAlong (F.reparamTime r hr hr₀ hr₁) D = transportAlong F D := by
   -- The straight-line deformation `(1 - μ) r + μ id` of `r` to the identity fixes `0` and `1`.
-  let ρ : I × I → I := fun q ↦ ⟨(1 - q.1 : ℝ) • (r q.2 : ℝ) + (q.1 : ℝ) • (q.2 : ℝ),
-    convex_Icc (0 : ℝ) 1 (r q.2).property q.2.property (sub_nonneg.2 (unitInterval.le_one q.1))
-      (unitInterval.nonneg q.1) (sub_add_cancel 1 (q.1 : ℝ))⟩
-  have hρ : Continuous ρ := by fun_prop
+  let ρ : I → I → I := fun μ s ↦ ⟨(1 - μ : ℝ) • (r s : ℝ) + (μ : ℝ) • (s : ℝ),
+    convex_Icc (0 : ℝ) 1 (r s).property s.property (sub_nonneg.2 (unitInterval.le_one μ))
+      (unitInterval.nonneg μ) (sub_add_cancel 1 (μ : ℝ))⟩
+  have hρ : Continuous fun q : I × I ↦ ρ q.1 q.2 := by fun_prop
   let Φ : I → HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1 := fun μ ↦
-    { toFun := fun q ↦ F (ρ (μ, q.1), q.2)
-      continuous_toFun := F.continuous.comp ((hρ.comp (by fun_prop)).prodMk continuous_snd)
-      map_zero_left := fun t ↦ by simp [ρ, hr₀]
-      map_one_left := fun t ↦ by simp [ρ, hr₁]
-      prop' := fun s ↦ F.prop (ρ (μ, s)) }
-  have hΦ (μ : I) (q : I × I) : Φ μ q = F (ρ (μ, q.1), q.2) := rfl
-  have h₀ : Φ 0 = F' := HomotopyWith.ext fun q ↦ by
-    rw [hΦ, hF]
+    F.reparamTime (ρ μ) (hρ.comp (Continuous.prodMk_right μ)) (by ext; simp [ρ, hr₀])
+      (by ext; simp [ρ, hr₁])
+  have h₀ : Φ 0 = F.reparamTime r hr hr₀ hr₁ := HomotopyWith.ext fun q ↦ by
+    simp only [Φ, HomotopyWith.reparamTime_apply]
     congr 2
     ext
     simp [ρ]
   have h₁ : Φ 1 = F := HomotopyWith.ext fun q ↦ by
-    rw [hΦ]
+    simp only [Φ, HomotopyWith.reparamTime_apply]
     congr 2
     ext
     simp [ρ]
   rw [← h₀, ← h₁]
-  exact transportAlong_eq_of_continuous Φ
-    (F.continuous.comp ((hρ.comp (by fun_prop)).prodMk (by fun_prop))) D
+  refine transportAlong_eq_of_continuous Φ ?_ D
+  simp only [Φ, HomotopyWith.reparamTime_apply]
+  exact F.continuous.comp
+    ((hρ.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))).prodMk
+      (continuous_snd.comp continuous_snd))
 
 /-- **The trivial cap is transported to the same cap along a continuous family of free homotopies
 of loops** from constant loops `Path.refl (c μ)`, at a moving point `c μ`, to a fixed loop `γ₁`. -/
@@ -809,16 +810,15 @@ theorem transportAlong_eq_of_continuous
   induction q using induction_on with | h D =>
   rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_eq_of_continuous F hF]
 
-/-- **Transport does not see a reparametrization of time.** If the free homotopy of loops `F'`
-passes through the loop of `F` at time `r s` at every time `s`, for a continuous `r : I → I`
-fixing `0` and `1`, then transport of cap classes along `F'` is transport along `F`. -/
-theorem transportAlong_eq_of_forall_apply_eq_apply
-    (F F' : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) {r : I → I}
-    (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1) (hF : ∀ s t, F' (s, t) = F (r s, t))
-    (q : SphericalCapClass ω c γ₀) : transportAlong F' q = transportAlong F q := by
+/-- **Transport does not see a reparametrization of time.** Reparametrizing the time of a free
+homotopy of loops `F` by a continuous `r : I → I` fixing `0` and `1` does not change transport of
+cap classes along it. -/
+theorem transportAlong_reparamTime
+    (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) {r : I → I}
+    (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1) (q : SphericalCapClass ω c γ₀) :
+    transportAlong (F.reparamTime r hr hr₀ hr₁) q = transportAlong F q := by
   induction q using induction_on with | h D =>
-  rw [transportAlong_mk, transportAlong_mk,
-    RawCap.transportAlong_eq_of_forall_apply_eq_apply F F' hr hr₀ hr₁ hF]
+  rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_reparamTime F hr hr₀ hr₁]
 
 variable [PathConnectedSpace X]
 
