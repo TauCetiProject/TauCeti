@@ -63,17 +63,15 @@ theorem finrank_eq_one_of_sr_eq_smul_one (h : ρ.IsIrreducible) {a : ZMod n} {c 
     · rw [hc, LinearMap.smul_apply, one_apply_eq_self, map_smul, LinearMap.smul_apply,
         one_apply_eq_self]
     · rfl
-  -- `sr (a + 1)` is an involutive equivariant endomorphism, hence `±1` by Schur's lemma
-  let T : IntertwiningMap ρ ρ :=
-    (ρ (sr (a + 1))).intertwiningMap_of_isIntertwiningMap ρ ρ hint.isIntertwining
-  have hT : T * T = 1 := DFunLike.ext _ _ fun v ↦ by
-    simp [T, ← mul_apply_eq_comp, ← map_mul]
+  -- `sr (a + 1)` is an involution commuting with the image, hence `±1` by Schur's lemma
+  have hpm := h.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one
+    (fun g ↦ LinearMap.ext (hint.isIntertwining g)) (by rw [← map_mul, sr_mul_self, map_one])
   refine h.finrank_eq_one_of_closure_eq_top hS ?_
   rintro s (rfl | rfl)
   · exact ⟨c, hc⟩
-  · rcases h.eq_one_or_eq_neg_one_of_mul_self_eq_one hT with h1 | h1
-    · exact ⟨1, LinearMap.ext fun v ↦ by simpa [T] using DFunLike.congr_fun h1 v⟩
-    · exact ⟨-1, LinearMap.ext fun v ↦ by simpa [T] using DFunLike.congr_fun h1 v⟩
+  · rcases hpm with h1 | h1
+    · exact ⟨1, by rw [h1, one_smul]⟩
+    · exact ⟨-1, by rw [h1, neg_one_smul]⟩
 
 /-- **In a two-dimensional irreducible representation of a dihedral group, the eigenspaces of a
 reflection are lines.** For `μ * μ = 1`, the `μ`-eigenspace of `sr a` is neither `⊥`, since then
