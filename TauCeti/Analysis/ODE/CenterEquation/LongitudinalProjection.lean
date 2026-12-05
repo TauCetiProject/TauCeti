@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 import TauCeti.Analysis.Asymptotics.Lemmas
 
@@ -34,7 +33,7 @@ This file shows that, under the fold estimates, the term `σ Π_L' ξ` costs not
 * with the upper bound `‖v‖ = O(s⁻²)` as well, `s = O(σ^{1/2})`, so `σ ‖Π_L'‖ = O(σ^{1/2})`
   (`TauCeti.isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv_sqrt`), and eventually
   `σ ‖∇_s (Π_L ξ)‖ ≤ σ ‖Π_L ∇_s ξ‖ + C σ^{1/2} ‖ξ‖` uniformly in `ξ`
-  (`TauCeti.exists_forall_inv_norm_mul_norm_starProjectionSpanSingletonFDeriv_add_le`).
+  (`TauCeti.exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFDeriv_add_le`).
 
 The statements take `v` and `v'` as arbitrary functions with these growth rates; no
 differentiability is needed for the bounds themselves.
@@ -107,7 +106,8 @@ theorem isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv_sqrt {γ γ' : �
 all `ξ` and `ξ'`, the derivative `Π' ξ + Π ξ'` of the projection `Π ξ` onto `ℝ ∙ γ s`
 (`HasDerivAt.starProjection_span_singleton_apply`), with weight `σ = ‖γ s‖⁻¹`, satisfies
 `σ ‖Π' ξ + Π ξ'‖ ≤ σ ‖Π ξ'‖ + C σ^{1/2} ‖ξ‖`. -/
-theorem exists_forall_inv_norm_mul_norm_starProjectionSpanSingletonFDeriv_add_le {γ γ' : ℝ → E}
+theorem exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFDeriv_add_le
+    {γ γ' : ℝ → E}
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hγ₂ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
