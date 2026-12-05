@@ -32,8 +32,9 @@ along any `n = φ k` tending to infinity
 (`TauCeti.lozengeSlope_eq_of_tendsto_torusMeasure`): the two slope coordinates are cylinder masses,
 and the slopes of `μ^{s,t}_n` tend to `(s, t)`. Since cylinders are clopen, every weak limit point
 (cluster point) of `(μ^{s,t}_n)_n` gives such cylinder limits along a filter, so it lies in `𝒢_inv`
-and has slope `(s, t)` (`TauCeti.mem_lozengeGibbsInvariant_of_mapClusterPt_torusMeasure`). The
-space of probability measures on the compact space `TriEdge → Bool` is weakly compact, so a weak
+and has slope `(s, t)`
+(`TauCeti.mem_lozengeGibbsInvariant_and_lozengeSlope_eq_of_mapClusterPt_torusMeasure`). The space of
+probability measures on the compact space `TriEdge → Bool` is weakly compact, so a weak
 limit point exists, and the fibre of `𝒢_inv` over every `(s, t)` of the closed slope triangle is
 nonempty (`TauCeti.exists_mem_lozengeGibbsInvariant_lozengeSlope_eq`); with
 `TauCeti.isCompact_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq` and
@@ -47,8 +48,8 @@ convex. Ergodicity of the limit is not asserted.
 * `TauCeti.mem_lozengeGibbsInvariant_of_tendsto_torusMeasure`,
   `TauCeti.lozengeSlope_eq_of_tendsto_torusMeasure`: a cylinder limit of `μ^{s,t}_{φ k}` with
   `φ k → ∞` is an invariant lozenge Gibbs measure of slope `(s, t)`.
-* `TauCeti.mem_lozengeGibbsInvariant_of_mapClusterPt_torusMeasure`: so is every weak limit point
-  of `(μ^{s,t}_n)_n`.
+* `TauCeti.mem_lozengeGibbsInvariant_and_lozengeSlope_eq_of_mapClusterPt_torusMeasure`: so is
+  every weak limit point of `(μ^{s,t}_n)_n`.
 * `TauCeti.exists_mem_lozengeGibbsInvariant_lozengeSlope_eq`: for every `(s, t)` in the closed
   slope triangle there is an invariant lozenge Gibbs probability measure of slope `(s, t)`.
 
@@ -61,7 +62,7 @@ convex. Ergodicity of the limit is not asserted.
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology SymbolicDynamics
 
 namespace TauCeti
 
@@ -148,32 +149,24 @@ theorem lozengeSlope_eq_of_tendsto_torusMeasure {s t : ℝ} (hs : 0 ≤ s) (ht :
 /-- **Weak limit points of torus measures are invariant Gibbs measures of slope `(s, t)`.** For
 `(s, t)` in the closed slope triangle, let `μ_n` be probability measures equal to `μ^{s,t}_n` for
 all large `n`. Every weak limit point `ν` of `(μ_n)_n` is a translation-invariant lozenge Gibbs
-measure of slope `(s, t)`: along the filter of large `n` with `μ_n` near `ν`, the masses of the
+measure of slope `(s, t)`: along an ultrafilter of large `n` on which `μ_n → ν`, the masses of the
 clopen cylinders converge. -/
-theorem mem_lozengeGibbsInvariant_of_mapClusterPt_torusMeasure {s t : ℝ} (hs : 0 ≤ s)
-    (ht : 0 ≤ t) (hst : s + t ≤ 1) {μ : ℕ → ProbabilityMeasure (TriEdge → Bool)}
+theorem mem_lozengeGibbsInvariant_and_lozengeSlope_eq_of_mapClusterPt_torusMeasure {s t : ℝ}
+    (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t ≤ 1) {μ : ℕ → ProbabilityMeasure (TriEdge → Bool)}
     (hμ : ∀ᶠ n in atTop, (μ n : Measure (TriEdge → Bool)) = torusMeasure n s t)
     {ν : ProbabilityMeasure (TriEdge → Bool)} (hν : MapClusterPt ν atTop μ) :
     (ν : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant ∧
       lozengeSlope (ν : Measure (TriEdge → Bool)) = (s, t) := by
-  set l : Filter ℕ := atTop ⊓ comap μ (𝓝 ν)
-  have hl : l.NeBot := by
-    refine inf_neBot_iff.2 fun A hA B hB => ?_
-    obtain ⟨V, hV, hVB⟩ := mem_comap.1 hB
-    obtain ⟨n, hnV, hnA⟩ := ((mapClusterPt_iff_frequently.1 hν) V hV).and_eventually hA |>.exists
-    exact ⟨n, hnA, hVB hnV⟩
-  have hT : Tendsto μ l (𝓝 ν) := tendsto_iff_comap.2 inf_le_right
-  have hφ : Tendsto (fun n : ℕ => n) l atTop := tendsto_id.mono_left inf_le_left
+  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν
+  have hφ : Tendsto (fun n : ℕ => n) (U : Filter ℕ) atTop := tendsto_id.mono_left hU
   have hcyl : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun n => torusMeasure n s t {η | ∀ e ∈ E, η e = ω e}) l
-        (𝓝 ((ν : Measure (TriEdge → Bool)) {η | ∀ e ∈ E, η e = ω e})) := fun E ω => by
-    have hE : IsClopen {η : TriEdge → Bool | ∀ e ∈ E, η e = ω e} := by
-      simp only [ofPred_forall]
-      exact isClopen_biInter_finset fun e _ =>
-        (isClopen_discrete {ω e}).preimage (continuous_apply e)
+      Tendsto (fun n => torusMeasure n s t (FullShift.cylinder E ω)) (U : Filter ℕ)
+        (𝓝 ((ν : Measure (TriEdge → Bool)) (FullShift.cylinder E ω))) := fun E ω => by
+    have hE : IsClopen (FullShift.cylinder E ω) :=
+      ⟨FullShift.isClosed_cylinder E ω, FullShift.isOpen_cylinder E ω⟩
     refine (((ProbabilityMeasure.continuous_measure_of_isClopen hE).tendsto ν).comp
       hT).congr' ?_
-    filter_upwards [hμ.filter_mono inf_le_left] with n hn
+    filter_upwards [hμ.filter_mono hU] with n hn
     simp [hn]
   exact ⟨mem_lozengeGibbsInvariant_of_tendsto_torusMeasure hs ht hst hφ hcyl,
     lozengeSlope_eq_of_tendsto_torusMeasure hs ht hst hφ hcyl⟩
@@ -190,7 +183,8 @@ theorem exists_mem_lozengeGibbsInvariant_lozengeSlope_eq {s t : ℝ} (hs : 0 ≤
   let μ : ℕ → ProbabilityMeasure (TriEdge → Bool) := fun n =>
     ⟨torusMeasure (max n 1) s t, isProbabilityMeasure_torusMeasure (by omega) hs ht hst⟩
   obtain ⟨ν, hν⟩ := exists_clusterPt_of_compactSpace (map μ atTop)
-  refine ⟨ν, mem_lozengeGibbsInvariant_of_mapClusterPt_torusMeasure hs ht hst ?_ hν⟩
+  refine ⟨ν,
+    mem_lozengeGibbsInvariant_and_lozengeSlope_eq_of_mapClusterPt_torusMeasure hs ht hst ?_ hν⟩
   filter_upwards [eventually_ge_atTop 1] with n hn
   simp [μ, max_eq_left hn]
 
