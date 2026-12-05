@@ -45,8 +45,9 @@ A left inverse `S` of `T` modulo an error term gives the estimate
 `T` with `‖T‖ ≤ M`, `‖a v + b T v‖² ≤ (1 + M²) (a² + b²) ‖v‖²`
 (`ContinuousLinearMap.norm_smul_add_smul_apply_sq_le`), and over `ℝ` or `ℂ` an endomorphism `B`
 with `‖B‖ ≤ 1` satisfies `‖v • B f + conj v • f‖ ≤ 2 ‖v‖ ‖f‖`
-(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). The difference of two
-compositions obeys the three-term estimate
+(`ContinuousLinearMap.norm_smul_apply_add_conj_smul_le`). A real operator `L` satisfies
+`‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖` (`ContinuousLinearMap.norm_apply_inv_norm_smul_le`). The difference of
+two compositions obeys the three-term estimate
 `‖A' ∘ B' - A ∘ B‖ ≤ ‖A' - A‖ ‖B' - B‖ + ‖A' - A‖ ‖B‖ + ‖A‖ ‖B' - B‖`
 (`ContinuousLinearMap.enorm_comp_sub_comp_le` in extended norms,
 `ContinuousLinearMap.norm_comp_sub_comp_le` in operator norms). The conjugates `G ∘ K ∘ M` and
@@ -121,7 +122,8 @@ For a continuous linear map `c` valued in a normed algebra `𝕜'` over the scal
 of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` has norm at most `‖c‖ ‖f‖`
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
-`(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space.
+`(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -281,6 +283,14 @@ theorem norm_smul_apply_add_conj_smul_le {𝕜 E : Type*} [RCLike 𝕜] [Seminor
         rw [norm_smul, norm_smul, RCLike.norm_conj]
     _ ≤ 2 * ‖v‖ * ‖f‖ := by nlinarith [norm_nonneg v]
 
+/-- A real operator applied to the normalized vector `‖x‖⁻¹ • x` has norm at most its operator
+norm. -/
+theorem norm_apply_inv_norm_smul_le {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F) (x : E) :
+    ‖L (‖x‖⁻¹ • x)‖ ≤ ‖L‖ :=
+  (L.le_opNorm _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (TauCeti.norm_inv_norm_smul_le_one x))
+
 section SemilinearFamily
 
 variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
@@ -420,6 +430,14 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
     (opNorm_comp_comp_le _ _ _))
 
 section Inverse
+
+/-- An injective continuous linear map into a normed space separates points in its
+seminormed domain, so the existing seminorm is a norm. -/
+abbrev normedAddCommGroupOfInjective {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : E →L[𝕜] F) (hf : Function.Injective f) :
+    NormedAddCommGroup E :=
+  NormedAddCommGroup.ofSeparation fun x hx ↦ hf <|
+    (norm_eq_zero.mp (norm_image_of_norm_eq_zero f f.continuous (x := x) hx)).trans f.map_zero.symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -563,6 +581,10 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
     rw [smulRight_apply, norm_smul, mul_right_comm]
     gcongr
     exact c.le_opNorm x
+
+/-- The rank-one map `x ↦ x • f` on `𝕜'` has norm at most `‖f‖`. -/
+theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
+  (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
 
 end SmulRight
 

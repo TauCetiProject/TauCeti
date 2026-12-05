@@ -564,7 +564,7 @@ theorem exists_morseCellAttachment_deformation [Finite ι] (hfs : ContMDiff I �
       range Φ) :=
     ⟨fun x ↦ ⟨⟨x, x.property.1⟩, hrange ▸ x.property.2⟩,
       ((continuous_subtypeVal.subtype_mk _).subtype_mk _)⟩
-  refine ⟨(hΦ.isEmbedding.toHomeomorph.symm : C(range Φ, _)).comp (j.comp r), fun y ↦ ?_, ?_⟩
+  refine ⟨hΦ.isEmbedding.toHomeomorph.symm.toContinuousMap.comp (j.comp r), fun y ↦ ?_, ?_⟩
   · have hy : (Φ y : M) ∈ {x | f x ≤ c - ε} ∪
         ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0} := by
       have := mem_range_self (f := Φ) y
@@ -575,7 +575,7 @@ theorem exists_morseCellAttachment_deformation [Finite ι] (hfs : ContMDiff I �
       rfl
     exact (congrArg hΦ.isEmbedding.toHomeomorph.symm hjr).trans
       (hΦ.isEmbedding.toHomeomorph_symm_apply y)
-  · have hcomp : Φ.hom.comp ((hΦ.isEmbedding.toHomeomorph.symm : C(range Φ, _)).comp (j.comp r)) =
+  · have hcomp : Φ.hom.comp (hΦ.isEmbedding.toHomeomorph.symm.toContinuousMap.comp (j.comp r)) =
         (ContinuousMap.inclusion inter_subset_left).comp r := by
       ext x
       have h := congrArg Subtype.val (hΦ.isEmbedding.toHomeomorph.apply_symm_apply (j (r x)))
@@ -612,18 +612,11 @@ theorem IsMorse.exists_morseCellAttachment_deformation (hf : IsMorse I f) {δ : 
               (range (morseCellComparison (fun p ↦ (ψ p).toOpenPartialHomeomorph)
                 (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball
                 hψ)) := by
-  obtain ⟨ε, hε, hεδ, hband, ψ, hψ, hψp⟩ :=
-    hf.exists_admissible_morseCharts hδ hcompact (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  simp only [forall_and] at hψp
-  obtain ⟨hmem, -, hzero, hball, hψf⟩ := hψp
-  have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
-    (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  exact ⟨ε, hε, hεδ, ψ, hψ, fun p ↦ ⟨hmem p, hzero p⟩, _, _,
+  obtain ⟨_, ε, hε, hεδ, ψ, hψ, hψ₀, hball, hψf, hband, hcrit⟩ :=
+    hf.exists_morseCharts_of_isCompact hδ hcompact
+  exact ⟨ε, hε, hεδ, ψ, hψ, hψ₀, _, _,
     TauCeti.exists_morseCellAttachment_deformation hf.contMDiff ψ hψ _
-      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf
-      (hcompact.of_isClosed_subset (isClosed_Icc.preimage hf.contMDiff.continuous)
-        (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
-      fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx.1, hband hx⟩, hmem _⟩⟩
+      (fun _ ↦ manifoldMorseIndex_le_finrank) hε hball hψf hband hcrit⟩
 
 end Deformation
 

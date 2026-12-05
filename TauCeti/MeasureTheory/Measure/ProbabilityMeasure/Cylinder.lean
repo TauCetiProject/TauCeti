@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
 /-!
 # The weak topology on a closed set of configurations
@@ -24,12 +25,21 @@ instance in `Mathlib.MeasureTheory.Measure.Prokhorov`. This applies to the carri
 
 The traces on `X` of cylinder events `{ω : ω|_s ∈ t}`, for a finite `s ⊆ I`, are clopen, and
 measurable when `S` is countable (`TauCeti.isClopen_preimage_cylinder`,
-`TauCeti.measurableSet_preimage_cylinder`). For countable `I` and `S`, weak convergence of
-probability measures on `X` is convergence of the masses of these traces,
-`TauCeti.tendsto_iff_forall_tendsto_cylinder`. It suffices to test the traces of the cylinder sets
-`SymbolicDynamics.FullShift.cylinder s η = {x : x = η on s}`, which form a π-system
+`TauCeti.measurableSet_preimage_cylinder`). On the whole space `I → Bool` the single-coordinate
+events `{ω : ω i = true}` are clopen and measurable (`TauCeti.isClopen_setOf_apply_eq_true`,
+`TauCeti.measurableSet_setOf_apply_eq_true`).
+
+For countable `I` and `S`, weak convergence of probability measures on `X` is convergence of the
+masses of the traces of cylinder events,
+`TauCeti.tendsto_iff_forall_tendsto_cylinder`; in particular the mass of the trace of a cylinder
+event is a weakly continuous function of the measure
+(`TauCeti.continuous_measure_preimage_cylinder`). It suffices to test the traces of the
+cylinder sets `SymbolicDynamics.FullShift.cylinder s η = {x : x = η on s}`, which form a π-system
 (`SymbolicDynamics.FullShift.isPiSystem_cylinder`) containing arbitrarily small neighbourhoods of
-every point, `TauCeti.tendsto_of_forall_tendsto_fullShift_cylinder`.
+every point, `TauCeti.tendsto_of_forall_tendsto_fullShift_cylinder`. When the space of probability
+measures is compact, a family of probability measures has a weak limit as soon as the masses of the
+traces of the cylinder events prescribing a single pattern converge
+(`TauCeti.exists_tendsto_iff_forall_exists_tendsto_cylinder`).
 
 For `S = Bool` the *correlation functions* `ρ_F(μ) = μ{x : x = 1 on F}`, `F ⊆ I` finite
 (`MeasureTheory.ProbabilityMeasure.correlationFunction`), determine `μ`
@@ -87,6 +97,13 @@ theorem measurableSet_preimage_cylinder [Countable S] (s : Finset I) (t : Set (s
 
 variable [Countable I] [Countable S]
 
+/-- For countable `I` and `S`, the mass `μ(C)` of the trace of a cylinder event `C` is a weakly
+continuous function of the probability measure `μ` on `X`. -/
+theorem continuous_measure_preimage_cylinder (s : Finset I) (t : Set (s → S)) :
+    Continuous fun μ : ProbabilityMeasure X =>
+      (μ : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) :=
+  ProbabilityMeasure.continuous_measure_of_isClopen (isClopen_preimage_cylinder s t)
+
 /-- **Weak convergence from cylinder sets.** If the masses of the traces of all cylinder sets
 `{x : x = η on s}` converge, then the probability measures converge weakly. -/
 theorem tendsto_of_forall_tendsto_fullShift_cylinder {ι : Type*} {l : Filter ι}
@@ -124,7 +141,42 @@ theorem tendsto_iff_forall_tendsto_cylinder {ι : Type*} {l : Filter ι} [l.IsCo
     fun h => tendsto_of_forall_tendsto_fullShift_cylinder fun s η => ?_⟩
   simpa only [FullShift.cylinder_eq_cylinder_singleton] using h s {s.restrict η}
 
+/-- **Existence of a weak limit from cylinder events.** When the space of probability measures on
+a set of configurations is compact, a family of probability measures has a weak limit along a
+countably generated filter iff the masses of the traces of the cylinder events prescribing a single
+pattern converge. -/
+theorem exists_tendsto_iff_forall_exists_tendsto_cylinder [CompactSpace (ProbabilityMeasure X)]
+    {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {μ : ι → ProbabilityMeasure X} :
+    (∃ ν, Tendsto μ l (𝓝 ν)) ↔ ∀ (s : Finset I) (η : s → S), ∃ c, Tendsto
+      (fun i => (μ i : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s {η})) l (𝓝 c) := by
+  refine ⟨fun ⟨ν, hν⟩ s η =>
+    ⟨_, ((continuous_measure_preimage_cylinder s {η}).tendsto ν).comp hν⟩, fun h => ?_⟩
+  -- A weak cluster point has the limiting masses on cylinder events, so it is the weak limit.
+  obtain ⟨ν, hν⟩ := exists_clusterPt_of_compactSpace (map μ l)
+  refine ⟨ν, tendsto_of_forall_tendsto_fullShift_cylinder fun s η => ?_⟩
+  obtain ⟨c, hc⟩ := h s (s.restrict η)
+  have hνc := eq_of_nhds_neBot (ClusterPt.mono (MapClusterPt.tendsto_comp
+    ((continuous_measure_preimage_cylinder s {s.restrict η}).tendsto ν) hν) hc)
+  simp only [FullShift.cylinder_eq_cylinder_singleton, ProbabilityMeasure.coeFn_def]
+  rw [hνc]
+  exact (ENNReal.tendsto_toNNReal_iff (hνc ▸ measure_ne_top _ _)
+    (fun _ => measure_ne_top _ _)).2 hc
+
 end Alphabet
+
+section Coordinate
+
+/-- The configurations taking the value `true` at the index `i` form a measurable set. -/
+theorem measurableSet_setOf_apply_eq_true {I : Type*} (i : I) :
+    MeasurableSet {ω : I → Bool | ω i = true} :=
+  measurableSet_eq_fun (measurable_pi_apply i) measurable_const
+
+/-- The configurations taking the value `true` at the index `i` form a clopen set. -/
+theorem isClopen_setOf_apply_eq_true {I : Type*} (i : I) :
+    IsClopen {ω : I → Bool | ω i = true} :=
+  (isClopen_discrete {true}).preimage (continuous_apply i)
+
+end Coordinate
 
 end TauCeti
 

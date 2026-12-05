@@ -60,11 +60,8 @@ def euclideanHalfSpaceMetric :
   inducedRiemannianMetric (n := ω)
     (𝓡∂ n) (𝓡∂ n).contMDiff
     fun x v w h ↦ by
-      -- On the model space, the preferred extended chart is the model embedding itself.
-      have hx : ⇑(𝓡∂ n) =ᶠ[nhds x] extChartAt (𝓡∂ n) x :=
-        .of_eq (extChartAt_self_eq (I := 𝓡∂ n)).symm
-      rwa [mvfderiv_apply_of_eventuallyEq_extChartAt hx,
-        mvfderiv_apply_of_eventuallyEq_extChartAt hx] at h
+      rwa [mvfderiv_modelWithCorners_apply,
+        mvfderiv_modelWithCorners_apply] at h
 
 /-- The closed half-space is a Riemannian manifold with boundary for its Euclidean metric. -/
 instance instRiemannianBundleEuclideanHalfSpace :
@@ -99,12 +96,9 @@ theorem euclideanHalfSpaceMetric_inner (x : EuclideanHalfSpace n) (v w : Tangent
 theorem inner_tangentSpace_euclideanHalfSpace (x : EuclideanHalfSpace n)
     (v w : TangentSpace (𝓡∂ n) x) :
     ⟪v, w⟫ = @inner ℝ (EuclideanSpace ℝ (Fin n)) _ v w := by
-  -- On the model space, the preferred extended chart is the model embedding itself.
-  have hx : ⇑(𝓡∂ n) =ᶠ[nhds x] extChartAt (𝓡∂ n) x :=
-    .of_eq (extChartAt_self_eq (I := 𝓡∂ n)).symm
   rw [show ⟪v, w⟫ = (euclideanHalfSpaceMetric (n := n)).inner x v w from rfl,
-    euclideanHalfSpaceMetric_inner, mvfderiv_apply_of_eventuallyEq_extChartAt hx,
-    mvfderiv_apply_of_eventuallyEq_extChartAt hx]
+    euclideanHalfSpaceMetric_inner, mvfderiv_modelWithCorners_apply,
+    mvfderiv_modelWithCorners_apply]
 
 /-- The norm of a tangent vector of the closed half-space is its norm in
 `EuclideanSpace ℝ (Fin n)`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Schur complements and rank-one inverse updates
@@ -46,6 +47,9 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 * `Matrix.isUnit_add_vecMulVec_iff`: a rank-one update is invertible exactly when its
   Sherman–Morrison denominator is a unit.
 * `Matrix.inv_add_vecMulVec`: the Sherman–Morrison inverse formula over a commutative ring.
+* `Matrix.trace_inv_add_vecMulVec` and `Matrix.trace_inv_sub_smul_vecMulVec`: its trace form
+  over a field, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`, and the same for the
+  downdate `A - t v vᵀ`.
 * `Matrix.det_one_sub_mul_pow_comm`: `det (1 - (A * B) ^ k) = det (1 - (B * A) ^ k)` for `k ≠ 0`.
 
 ## References
@@ -174,6 +178,35 @@ theorem inv_add_vecMulVec (A : Matrix n n R) (hA : IsUnit A) (u v : n → R)
 
 end RankOne
 
+section RankOneTrace
+
+variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+
+/-- **Trace form of the Sherman–Morrison formula.** For invertible `A` with
+`1 + vᵀ A⁻¹ u ≠ 0`, `tr (A + u vᵀ)⁻¹ = tr A⁻¹ - vᵀ A⁻² u / (1 + vᵀ A⁻¹ u)`. -/
+theorem trace_inv_add_vecMulVec {A : Matrix n n K} (hA : IsUnit A) (u v : n → K)
+    (hd : 1 + v ⬝ᵥ (A⁻¹ *ᵥ u) ≠ 0) :
+    (A + vecMulVec u v)⁻¹.trace =
+      A⁻¹.trace - v ⬝ᵥ (A⁻¹ ^ 2 *ᵥ u) / (1 + v ⬝ᵥ (A⁻¹ *ᵥ u)) := by
+  rw [inv_add_vecMulVec A hA u v (isUnit_iff_ne_zero.mpr hd)]
+  simp [trace_vecMulVec, dotProduct_comm _ (v ᵥ* _), ← dotProduct_mulVec, sq, div_eq_inv_mul]
+
+/-- **Trace of the inverse of a rank-one downdate.** For invertible `A` with
+`t vᵀ A⁻¹ v ≠ 1`, `tr (A - t v vᵀ)⁻¹ = tr A⁻¹ + t vᵀ A⁻² v / (1 - t vᵀ A⁻¹ v)`. -/
+theorem trace_inv_sub_smul_vecMulVec {A : Matrix n n K} (hA : IsUnit A) (t : K) (v : n → K)
+    (h : t * (v ⬝ᵥ (A⁻¹ *ᵥ v)) ≠ 1) :
+    (A - t • vecMulVec v v)⁻¹.trace =
+      A⁻¹.trace + t * (v ⬝ᵥ (A⁻¹ ^ 2 *ᵥ v)) / (1 - t * (v ⬝ᵥ (A⁻¹ *ᵥ v))) := by
+  have hden : 1 + v ⬝ᵥ (A⁻¹ *ᵥ (-t • v)) = 1 - t * (v ⬝ᵥ (A⁻¹ *ᵥ v)) := by
+    simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]
+    ring
+  rw [sub_eq_add_neg, ← neg_smul, ← smul_vecMulVec,
+    trace_inv_add_vecMulVec hA _ _ (hden ▸ sub_ne_zero.mpr h.symm), hden]
+  simp only [mulVec_smul, dotProduct_smul, smul_eq_mul]
+  ring
+
+end RankOneTrace
+
 /-- The products `A * B` and `B * A` of rectangular matrices have the same `det (1 - · ^ k)` for
 every positive power `k`, generalizing `Matrix.det_one_sub_mul_comm` (the case `k = 1`). -/
 theorem det_one_sub_mul_pow_comm {m n R : Type*} [Fintype m] [Fintype n] [DecidableEq m]
@@ -209,16 +242,7 @@ theorem inv_inv_apply_self_eq_sub (A : Matrix n n K) (i : n)
       dotProduct,
       mulVec, Finset.mul_sum, Finset.sum_mul, mul_assoc]
     rw [Finset.sum_comm]
-  have hadj : adjugate A i i = B.det := by
-    have hblk : (A.updateRow i (Pi.single i 1)).submatrix e e =
-        fromBlocks 1 0 (A.submatrix (↑) (↑)) B := by
-      ext (⟨x, rfl⟩ | ⟨x, hx⟩) (⟨y, hy⟩ | ⟨y, hy⟩)
-      · simp [e, updateRow_apply, hy.symm]
-      · simp [e, updateRow_apply, hy]
-      · simp [e, updateRow_apply, hx, B]
-      · simp [e, updateRow_apply, hx, B]
-    rw [adjugate_apply, ← det_submatrix_equiv_self e, hblk, det_fromBlocks_zero₁₂, det_one,
-      one_mul]
+  have hadj : adjugate A i i = B.det := adjugate_apply_self_eq_det_submatrix A i
   have hB0 : B.det ≠ 0 := hB.ne_zero
   rw [inv_def, Matrix.smul_apply, hadj, hdet, Ring.inverse_eq_inv', smul_eq_mul, mul_comm,
     ← div_eq_mul_inv, inv_div, mul_div_cancel_left₀ s hB0]

@@ -26,8 +26,9 @@ constants. This file fixes the conformal weight
 
 `ρ(w) = |w|⁻² + |w - 1|⁻²` (`TauCeti.Floer.cylindricalWeight`),
 
-a conformal weight on `S` (`TauCeti.Floer.isWeight_cylindricalWeight`). The Sobolev space
-`TauCeti.ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight` of
+a conformal weight on `S` (`TauCeti.Floer.isWeight_cylindricalWeight`) invariant under the
+exchange `w ↦ 1 - w` of the two inputs (`TauCeti.Floer.cylindricalWeight_const_sub`). The Sobolev
+space `TauCeti.ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight` of
 `TauCeti.Analysis.Sobolev.Conformal` is then the completion of the compactly supported sections of
 `S` in a norm that agrees on the ends, up to constants, with the `W^{1,2}` norm of the cylindrical
 metric, and it comes with Rellich's theorem on compact subsets of `S` and Peetre's argument.
@@ -123,6 +124,13 @@ theorem isWeight_cylindricalWeight :
     exact add_pos (inv_pos.2 (Complex.normSq_pos.2 h₀))
       (inv_pos.2 (Complex.normSq_pos.2 (sub_ne_zero.2 h₁)))
 
+/-- The cylindrical weight `|w|⁻² + |w - 1|⁻²` is invariant under the exchange `w ↦ 1 - w` of the
+two inputs. -/
+theorem cylindricalWeight_const_sub (z : ℝ × ℝ) :
+    cylindricalWeight ((1, 0) - z) = cylindricalWeight z := by
+  simp [cylindricalWeight_apply, Complex.equivRealProdCLM_symm_prodMk_zero_sub, add_comm,
+    Complex.normSq_eq_norm_sq, norm_sub_rev]
+
 /-- The inverse of the cylindrical weight is continuous on the pair of pants. -/
 theorem continuousOn_inv_cylindricalWeight :
     ContinuousOn (fun z ↦ (cylindricalWeight z)⁻¹) thricePuncturedSphereReal :=
@@ -215,6 +223,13 @@ theorem inv_sqrt_cylindricalWeight_le_norm_sub_endCenter (q : Puncture) {z : ℝ
     (√(cylindricalWeight z))⁻¹ ≤ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ :=
   Real.inv_sqrt_le_of_inv_sq_le (norm_pos_iff.2 (sub_ne_zero.2 hz))
     (inv_norm_sub_endCenter_sq_le_cylindricalWeight q z)
+
+/-- The inverse distance `|z - c_q|⁻¹` to the center `c_q` of an end is at most the square root of
+the cylindrical weight. -/
+theorem inv_norm_sub_endCenter_le_sqrt_cylindricalWeight (q : Puncture) (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm z - q.endCenter‖⁻¹ ≤ √(cylindricalWeight z) :=
+  (le_abs_self _).trans (Real.abs_le_sqrt (by
+    rw [inv_pow]; exact inv_norm_sub_endCenter_sq_le_cylindricalWeight q z))
 
 /-- The cylindrical weight is positive at every point `φ'_q(ζ)` of an end chart, which is not the
 center of the end. -/

@@ -385,7 +385,7 @@ ramification index of `w` over `v`. -/
 @[simp]
 lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
     Valued.v (adicCompletionExtension K L v w x) =
-      Valued.v x ^ v.asIdeal.ramificationIdx' w.asIdeal := by
+      Valued.v x ^ w.asIdeal.ramificationIdx R := by
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
   rw [← adicCompletion.valued_toCompletion_apply L w (adicCompletionExtension K L v w x),
     toCompletion_adicCompletionExtension, ← adicCompletion.valued_toCompletion_apply K v x]
@@ -405,9 +405,6 @@ lemma valued_adicCompletionExtension (x : v.adicCompletion K) :
   rw [UniformSpace.Completion.map_coe
       (uniformContinuous_algebraMap_liesOver (K := K) (L := L) v w),
     Valued.valuedCompletion_apply, Valued.valuedCompletion_apply]
-  -- Mathlib's `valuation_liesOver` states the exponent as `w.asIdeal.ramificationIdx R`, which
-  -- `ramificationIdx'_eq_ramificationIdx` identifies with the `ramificationIdx'` used here.
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
   exact valuation_liesOver (K := K) L v w (WithVal.equiv (v.valuation K) a)
 
 /-- The extension maps the ring of integers of `K_v` into the ring of integers of `L_w`. -/
@@ -453,8 +450,7 @@ lemma comap_maximalIdeal_adicCompletionIntegersExtension :
         (WithZero (Multiplicative ℤ))))).symm
   rw [coe_adicCompletionIntegersExtension K L v w, valued_adicCompletionExtension]
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  exact pow_lt_one_iff
-    (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot)
+  exact pow_lt_one_iff (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne'
 
 end Extension
 

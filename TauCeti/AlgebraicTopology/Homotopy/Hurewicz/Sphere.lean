@@ -27,7 +27,8 @@ isomorphism `Hₙ₊₁(Iⁿ⁺¹, ∂Iⁿ⁺¹; R) ≅ Hₙ₊₁(Sⁿ⁺¹, N;
 (`TauCeti.isIso_singularHomologyMap_toCubeBoundaryPairHom_diskBoundaryGenLoop`,
 `TauCeti.isIso_singularHomologyMap_toCubeBoundaryPairHom_sphereGenLoop`). Transported along a
 homeomorphism `Sⁿ⁺¹ ≃ₜ X`, the class of the image of the tautological loop generates
-`Hₙ₊₁(X; ℤ)` (`TauCeti.zmultiples_hurewiczIntHom_map_sphereGenLoop`).
+`Hₙ₊₁(X; ℤ)` (`TauCeti.zmultiples_hurewiczIntHom_map_sphereGenLoop`), and the class of the
+tautological loop has infinite order in `πₙ₊₁(Sⁿ⁺¹)` (`TauCeti.orderOf_sphereGenLoopClass`).
 
 Every generalized loop factors through the tautological one
 (`GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop`, `GenLoop.map_toSphere_sphereGenLoop`), so this
@@ -357,7 +358,8 @@ instance isIso_hurewicz_sphereGenLoop :
     IsIso (GenLoop.hurewicz R (sphereGenLoop (n + 1))) := by
   let e : TopCat.diskBoundary.{0} (n + 2) ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 :=
     Homeomorph.ulift
-  let f : C(TopCat.diskBoundary.{0} (n + 2), sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) := e
+  let f : C(TopCat.diskBoundary.{0} (n + 2), sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
+    e.toContinuousMap
   have hN : f (diskBoundaryNorthPole.{0} (n + 1)) = sphereNorthPole (n + 1) :=
     diskBoundaryNorthPole_down.{0} (n + 1)
   have hloop : GenLoop.map f hN (diskBoundaryGenLoop.{0} (n + 1)) = sphereGenLoop (n + 1) := by
@@ -408,6 +410,22 @@ theorem exists_zsmul_hurewicz_sphereGenLoop
   AddSubgroup.mem_zmultiples_iff.1
     ((AddSubgroup.eq_top_iff' _).1 (zmultiples_hurewicz_sphereGenLoop n) b)
 
+/-- **The class `ιₙ₊₁` of the tautological loop has infinite order in `πₙ₊₁(Sⁿ⁺¹)`**: its
+integral Hurewicz class is the image of `1` under an isomorphism `ℤ ≅ Hₙ₊₁(Sⁿ⁺¹; ℤ)`, so no
+positive power of it is trivial. -/
+theorem orderOf_sphereGenLoopClass : orderOf (sphereGenLoopClass (n + 1)) = 0 := by
+  refine orderOf_eq_zero_iff'.2 fun m hm h ↦ hm.ne' ?_
+  -- The Hurewicz class of `ιᵐ` is `m` times that of `ι`, which is injective on `ℤ`.
+  have h' := congrArg (HomotopyGroup.hurewicz (ModuleCat.of ℤ ℤ) n) h
+  rw [HomotopyGroup.hurewicz_pow, HomotopyGroup.hurewicz_one, sphereGenLoopClass_def,
+    HomotopyGroup.hurewicz_mk] at h'
+  have h'' := congrArg (fun f ↦ f.hom (1 : ℤ)) h'
+  simp only [ModuleCat.hom_nsmul, LinearMap.smul_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
+    ← map_nsmul] at h''
+  have hinj := ((ConcreteCategory.isIso_iff_bijective
+    (GenLoop.hurewicz (ModuleCat.of ℤ ℤ) (sphereGenLoop (n + 1)))).1 inferInstance).1
+  simpa using hinj (a₁ := (m • 1 : ℤ)) (a₂ := 0) (h''.trans (map_zero _).symm)
+
 variable {n} in
 /-- **The top integral homology of a space homeomorphic to a sphere is cyclic**: for a
 homeomorphism `e : Sⁿ⁺¹ ≃ₜ X`, every class in `Hₙ₊₁(X; ℤ)` is an integer multiple of the integral
@@ -415,7 +433,7 @@ Hurewicz class of the image under `e` of the tautological loop. -/
 theorem zmultiples_hurewiczIntHom_map_sphereGenLoop {X : Type} [TopologicalSpace X]
     (e : sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1 ≃ₜ X) :
     AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom X (e (sphereNorthPole (n + 1))) n
-      (Additive.ofMul (HomotopyGroup.map (e : C(_, X)) rfl
+      (Additive.ofMul (HomotopyGroup.map e.toContinuousMap rfl
         (⟦sphereGenLoop (n + 1)⟧ : HomotopyGroup (Fin (n + 1)) _ _)))) = ⊤ := by
   -- By naturality, the class is the image of the generator of `Hₙ₊₁(Sⁿ⁺¹; ℤ)` under `e`.
   refine (congrArg AddSubgroup.zmultiples (HomotopyGroup.hurewiczIntHom_map _ rfl _)).trans <|

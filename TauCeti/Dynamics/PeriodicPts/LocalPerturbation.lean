@@ -29,7 +29,10 @@ identity near the later points `φ^[j] (ψ p)` of the orbit of `ψ p`
 (`Function.iterate_comp_eventuallyEq_iterate_comp`); pointwise, it suffices that `ψ` fixes these
 points (`Function.iterate_comp_apply_eq_iterate_apply`). In particular, if `ψ` is the translation by
 `c` near `p`, then near `p` the `k`-th iterate of `φ ∘ ψ` is `w ↦ φ^[k] (w + c)`
-(`Function.iterate_comp_eventuallyEq_comp_add`).
+(`Function.iterate_comp_eventuallyEq_comp_add`). A perturbation which fixes the first `n` points of
+an orbit leaves them unchanged (`Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq`), and
+one which is the identity near all of its points does not change the iterates near it
+(`Function.iterate_comp_eventuallyEq_iterate`).
 
 When `p` is a periodic point of period `k`, the derivative of `φ^[k]` at `p` is the linearized
 return map of its orbit. The return map of the perturbed map `φ ∘ ψ` is then the return map of
@@ -122,6 +125,28 @@ theorem iterate_comp_eventuallyEq_comp_add [Add X] [ContinuousAdd X] (hk : 0 < k
   exact (iterate_comp_eventuallyEq_iterate_comp hk
     ((continuous_id.add continuous_const).continuousAt.congr_of_eventuallyEq hadd) hφ hid).trans
     (hadd.fun_comp φ^[k])
+
+omit [TopologicalSpace X] in
+/-- **Orbits fixed by a perturbation.** If `ψ` fixes the orbit points `φ^[j] p` for `j < n`,
+then the `n`-th iterate of `φ ∘ ψ` at `p` is `φ^[n] p`. This is
+`Function.iterate_comp_apply_eq_iterate_apply` for a perturbation fixing `p`. -/
+theorem iterate_comp_apply_eq_of_forall_apply_iterate_eq {n : ℕ}
+    (hψ : ∀ j < n, ψ (φ^[j] p) = φ^[j] p) : (φ ∘ ψ)^[n] p = φ^[n] p := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rfl
+  have hp : ψ p = p := hψ 0 hn
+  rw [iterate_comp_apply_eq_iterate_apply hn fun j _ hj ↦ by rw [hp]; exact hψ j hj, hp]
+
+/-- **Iterates of a map perturbed away from an orbit.** If `ψ` is the identity near the orbit
+points `φ^[j] p` for `j < n`, and `φ` is continuous at them, then near `p` the `n`-th iterate of
+`φ ∘ ψ` is that of `φ`. -/
+theorem iterate_comp_eventuallyEq_iterate {n : ℕ} (hφ : ∀ j < n, ContinuousAt φ (φ^[j] p))
+    (hid : ∀ j < n, ψ =ᶠ[𝓝 (φ^[j] p)] id) : (φ ∘ ψ)^[n] =ᶠ[𝓝 p] φ^[n] := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rfl
+  have hψ : ψ =ᶠ[𝓝 p] id := hid 0 hn
+  exact (iterate_comp_eventuallyEq_of_eventuallyEq_id hn hψ.eq_of_nhds
+    (continuousAt_id.congr hψ.symm) hφ fun j _ hj ↦ hid j hj).trans (hψ.fun_comp φ^[n])
 
 end Function
 

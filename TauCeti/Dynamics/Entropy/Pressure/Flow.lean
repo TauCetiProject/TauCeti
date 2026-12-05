@@ -9,8 +9,8 @@ public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.Dynamics.Entropy.Pressure
+public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Dynamics.Flow.Basic
 
 /-!
 # Topological pressure of continuous flows
@@ -35,11 +35,15 @@ flow pressure is the topological entropy of the time-`1` map.
 ## Main results
 
 * `TauCeti.intervalIntegrable_comp_flow`: `s ↦ F (ϕ s x)` is interval integrable.
+* `TauCeti.intervalIntegral_comp_flow_add`: orbit integrals split at an intermediate time.
 * `TauCeti.continuous_flowTimeOnePotential`: `F₁` is continuous.
 * `TauCeti.birkhoffSum_flowTimeOnePotential`: `birkhoffSum (ϕ 1) F₁ n x = ∫ s in 0..n, F (ϕ s x)`.
 * `TauCeti.flowTopologicalPressure_zero`: `flowTopologicalPressure ϕ 0 = coverEntropy (ϕ 1) univ`.
 * `TauCeti.flowTopologicalPressure_mono`, `TauCeti.flowTopologicalPressure_add_const`:
   monotonicity in the potential and `P(ϕ, F + c) = P(ϕ, F) + c`.
+* `TauCeti.intervalIntegral_comp_timeChange`, `TauCeti.flowTimeOnePotential_timeChange`: orbit
+  integrals of `c • F` for the time change `t ↦ ϕ (c * t)` are orbit integrals of `F` for `ϕ` over
+  segments `c` times as long.
 * `TauCeti.flowTopologicalPressure_id`: for the trivial flow, `F₁ = F` and the flow pressure is the
   pressure of the identity map.
 
@@ -80,6 +84,17 @@ theorem intervalIntegrable_comp_flow {E : Type*} [NormedAddCommGroup E] (F : C(X
     IntervalIntegrable (fun s ↦ F (ϕ s x)) μ a b :=
   (F.continuous.comp' (ϕ.continuous_eval_const x)).intervalIntegrable a b
 
+/-- The integral of `F` along the flow line from `x` over `[0, a + b]` splits at time `a`, with
+the second integral taken along the flow line from `ϕ a x`. -/
+theorem intervalIntegral_comp_flow_add (a b : ℝ) (x : X) :
+    (∫ s in (0 : ℝ)..(a + b), F (ϕ s x)) =
+      (∫ s in (0 : ℝ)..a, F (ϕ s x)) + ∫ s in (0 : ℝ)..b, F (ϕ s (ϕ a x)) := by
+  have hshift : (∫ s in (0 : ℝ)..b, F (ϕ s (ϕ a x))) = ∫ s in a..(a + b), F (ϕ s x) := by
+    simp_rw [← ϕ.map_add]
+    rw [intervalIntegral.integral_comp_add_right (fun s ↦ F (ϕ s x)), zero_add, add_comm b]
+  rw [hshift, integral_add_adjacent_intervals
+    (intervalIntegrable_comp_flow ϕ F x _ _) (intervalIntegrable_comp_flow ϕ F x _ _)]
+
 /-- The Birkhoff sums of `F₁` under the time-`1` map are the integrals of `F` along flow segments
 of integer length. -/
 theorem birkhoffSum_flowTimeOnePotential (n : ℕ) (x : X) :
@@ -88,12 +103,22 @@ theorem birkhoffSum_flowTimeOnePotential (n : ℕ) (x : X) :
   | zero => simp
   | succ n ih =>
     have hit : (ϕ 1)^[n] x = ϕ n x := by rw [← ϕ.map_nsmul, nsmul_one]
-    have hseg : flowTimeOnePotential ϕ F ((ϕ 1)^[n] x) = ∫ s in (n : ℝ)..(n + 1), F (ϕ s x) := by
-      rw [flowTimeOnePotential_def, hit]
-      simp_rw [← ϕ.map_add]
-      rw [intervalIntegral.integral_comp_add_right (fun s ↦ F (ϕ s x)), zero_add, add_comm]
-    rw [birkhoffSum_succ_apply, ih, hseg, Nat.cast_succ, integral_add_adjacent_intervals
-      (intervalIntegrable_comp_flow ϕ F x _ _) (intervalIntegrable_comp_flow ϕ F x _ _)]
+    rw [birkhoffSum_succ_apply, ih, hit, Nat.cast_succ, intervalIntegral_comp_flow_add,
+      flowTimeOnePotential_def]
+
+/-- The integral of `c • F` along the segment `[0,t]` of the time change by `c` is the integral of
+`F` along the segment `[0,c * t]` of the original flow. -/
+theorem intervalIntegral_comp_timeChange (c t : ℝ) (x : X) :
+    ∫ s in (0 : ℝ)..t, (c • F) (ϕ.timeChange c s x) = ∫ s in (0 : ℝ)..c * t, F (ϕ s x) := by
+  simp only [Flow.timeChange_apply, ContinuousMap.smul_apply, intervalIntegral.integral_smul,
+    smul_integral_comp_mul_left (fun s ↦ F (ϕ s x)), mul_zero]
+
+/-- The time-`1` potential of `c • F` for the time change by `c` is the integral of `F` along the
+flow segment of length `c`. -/
+@[simp]
+theorem flowTimeOnePotential_timeChange (c : ℝ) (x : X) :
+    flowTimeOnePotential (ϕ.timeChange c) (c • F) x = ∫ s in (0 : ℝ)..c, F (ϕ s x) := by
+  rw [flowTimeOnePotential_def, intervalIntegral_comp_timeChange, mul_one]
 
 end Potential
 

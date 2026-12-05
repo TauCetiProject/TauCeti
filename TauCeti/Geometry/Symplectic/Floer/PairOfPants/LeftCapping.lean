@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
@@ -50,9 +51,12 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   `s > 0` of the input end at `1` lies in the disc `|w - 1| < 1/2`
   (`TauCeti.Floer.norm_sub_one_lt_of_pos_fst_positiveEndCoord_one`), the part `s > 0` of the
   output end recentred at `c` lies off the disc `|w - c| ≤ 2`
-  (`TauCeti.Floer.two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub`), and the coordinate of
-  that end is bounded above on every compact set
-  (`TauCeti.Floer.exists_forall_fst_positiveEndCoord_inf_sub_le`);
+  (`TauCeti.Floer.two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub`), hence off the point `1`
+  for `0 ≤ c ≤ 1` (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one`), and the
+  coordinate of that end is bounded above on every compact set
+  (`TauCeti.Floer.exists_forall_fst_positiveEndCoord_inf_sub_le`), so a compact subset of `ℂ ∖ {1}`
+  lies below some height of the input end and of the recentred output end
+  (`TauCeti.Floer.exists_forall_notMem_of_isCompact_capped`);
 * off the disc `‖w‖ < 3/2` its member `c` at `w + c` is the pair-of-pants datum at `w`
   (`TauCeti.Floer.cappedExchangePerturbation_add`); in real coordinates, it is the pair-of-pants
   datum on the part `s > 0` of the input end at `1`
@@ -78,7 +82,10 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   map is at most `B_0 + (B_0 + B_1 + B_∞)`, uniformly in `c` and in the neck length
   (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`);
   the symplectic vector space case is
-  `TauCeti.SymplecticForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`;
+  `TauCeti.SymplecticForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`.
+  Hence the integral of its curvature over any set has absolute value at most
+  `B_0 + (B_0 + B_1 + B_∞)`
+  (`TauCeti.SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le`);
 * for a manifold target with a two-form `ω` and `R ≥ max (L - 1) 2`, its curvature vanishes on
   `ℂ ∖ {1}` outside the truncation `TauCeti.ThricePuncturedSphere.exchangeTruncation c R`
   (`TauCeti.SmoothTwoForm.hamiltonianCurvature_cappedExchangePerturbation_eq_zero`); the
@@ -299,16 +306,6 @@ theorem norm_sub_one_lt_of_pos_fst_positiveEndCoord_one {z : ℝ × ℝ}
   rw [fst_positiveEndCoord, endSign_one, one_mul]
   exact re_endCoord_nonpos_of_le_norm_sub_endCenter (by decide) (by rwa [endCenter_one])
 
-/-- Beyond the height `0` of the input end, a point of the capped surface lies in the pair of
-pants `S = ℂ ∖ {0, 1}`. -/
-theorem mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord_one {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 1) (h : 0 < (positiveEndCoord one z).1) :
-    z ∈ thricePuncturedSphereReal := by
-  refine mem_thricePuncturedSphereReal_iff.2 ⟨fun h0 ↦ ?_, hz⟩
-  have h₁ := norm_sub_one_lt_of_pos_fst_positiveEndCoord_one h
-  rw [h0, zero_sub, norm_neg, norm_one] at h₁
-  norm_num at h₁
-
 /-- Beyond the height `0` of the output end recentred at `c`, points lie off the closed disc
 `|w - c| ≤ 2` bounded by the circle `s = 0` of that end. -/
 theorem two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub {z : ℝ × ℝ}
@@ -319,6 +316,22 @@ theorem two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub {z : ℝ × ℝ}
     exact lt_irrefl _ hz
   have h := (lt_fst_positiveEndCoord_inf_iff h0).1 hz
   rwa [mul_zero, exp_zero, mul_one, TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h
+
+/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, points lie in the capped
+surface `ℂ ∖ {1}`: the chart `c + φ'_∞` maps the part `s > 0` off the point `1`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0)) ≠ 1 := by
+  have h := two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub (c := c)
+    (z := positiveEndChart inf ζ + (c, 0)) (by
+      rw [add_sub_cancel_right, fst_positiveEndCoord_positiveEndChart]
+      exact hζ)
+  have h₂ := Complex.norm_sub_ofReal_le_norm_sub_one_add_one hc₀ (by linarith)
+    (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0)))
+  intro h1
+  rw [h1] at h h₂
+  rw [sub_self, norm_zero] at h₂
+  linarith
 
 /-- The coordinate `-s` of the output end recentred at `c` is bounded above on every compact
 set. -/
@@ -334,6 +347,35 @@ theorem exists_forall_fst_positiveEndCoord_inf_sub_le {K : Set (ℝ × ℝ)} (hK
   -- `M ≤ |M| ≤ 2 exp (2π|M|)`, from `exp x ≥ 1 + x`.
   have h₁ := add_one_le_exp (2 * π * |M|)
   nlinarith [le_abs_self M, abs_nonneg M, two_le_pi]
+
+/-- **A compact subset of the capped surface stays below some height of its ends.** For a compact
+set `K` of the capped surface `ℂ ∖ {1}` and any `c`, there is a positive height `R` such that no
+point of the pair of pants beyond `R` on the input end at `1` lies in `K`, and every point beyond
+`R` on the output end, moved by `c`, lies in `ℂ ∖ {1}` but not in `K`. -/
+theorem exists_forall_notMem_of_isCompact_capped {K : Set (ℝ × ℝ)} (hK : IsCompact K)
+    (hKU : K ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1}) (c : ℝ) :
+    ∃ R, 0 < R ∧
+      (∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord one z).1 → z ∉ K) ∧
+      ∀ z : ℝ × ℝ, R ≤ (positiveEndCoord inf z).1 →
+        Complex.equivRealProdCLM.symm (z + (c, 0)) ≠ 1 ∧ z + (c, 0) ∉ K := by
+  -- The coordinate of the input end is continuous on `ℂ ∖ {1}`, so it is bounded on `K`.
+  obtain ⟨N₁, hN₁⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦ (positiveEndCoord one z).1)
+    fun z hz ↦ (continuousAt_fst_positiveEndCoord one
+      (by rw [endCenter_one]; exact hKU hz)).continuousWithinAt
+  -- The coordinate of the output end recentred at `c` is bounded on `K ∪ {1}`.
+  obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := c)
+    (hK.union (isCompact_singleton (x := ((1 : ℝ), (0 : ℝ)))))
+  refine ⟨max (max N₁ N + 1) 1, lt_max_of_lt_right one_pos, fun z _ hR hzK ↦ ?_, fun z hR ↦ ?_⟩
+  · linarith [(Real.le_norm_self _).trans (hN₁ z hzK), le_max_left N₁ N,
+      le_max_left (max N₁ N + 1) 1]
+  -- On the output end, a point beyond the height `N` moved by `c` lies off `K ∪ {1}`.
+  · have hnot : z + (c, 0) ∉ K ∪ {((1 : ℝ), (0 : ℝ))} := fun h ↦ by
+      have := hN _ h
+      rw [add_sub_cancel_right] at this
+      linarith [le_max_right N₁ N, le_max_left (max N₁ N + 1) 1]
+    refine ⟨fun h ↦ hnot (Or.inr ?_), fun h ↦ hnot (Or.inl h)⟩
+    rw [mem_singleton_iff, ← Complex.equivRealProdCLM.symm.injective.eq_iff, h]
+    simp [Complex.ext_iff]
 
 /-- Beyond the height `1` of the end at `0`, points lie in the disc `|w| < 1/4`. -/
 theorem norm_lt_of_one_lt_fst_positiveEndCoord_zero {z : ℝ × ℝ}
@@ -577,6 +619,19 @@ theorem contMDiffAt_cappedExchangePerturbation {n : ℕ∞} (hH : ∀ q, Periodi
   exact (hcap.comp (c, (w, x)) contMDiffAt_snd).add
     (contMDiffAt_negativePlanePerturbation_sub (hH inf) (hHs inf) _)
 
+/-- **Each member of the family is smooth on `S`.** For period-one Hamiltonians of class `C^n` on
+`ℝ × M` and neck length `L > 4`, the member `c` of the family is `C^n` jointly in the domain point
+and the target point at every point of the thrice-punctured sphere `S = ℂ ∖ {0, 1}`, given in real
+coordinates. -/
+theorem contMDiffAt_cappedExchangePerturbation_apply {n : ℕ∞} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (H q))) (hL : 4 < L) (c : ℝ) :
+    ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
+      (fun p : ℂ × M ↦ cappedExchangePerturbation H L c p.1 p.2)
+      (Complex.equivRealProdCLM.symm z, x) :=
+  fun _ hz x ↦ (contMDiffAt_cappedExchangePerturbation hH hHs hL c
+    (mem_thricePuncturedSphereReal_iff.1 hz).2 x).comp
+      (f := fun p : ℂ × M ↦ (c, p)) _ (contMDiffAt_const.prodMk contMDiffAt_id)
+
 /-- **The components of the family are smooth in the parameter.** For period-one Hamiltonians of
 class `C^n` on `ℝ × M` and neck length `L > 4`, each component of the family is `C^n` jointly in
 the parameter `c`, the point of the capped domain `ℂ ∖ {1}`, in real coordinates, and the target
@@ -673,6 +728,27 @@ theorem lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le (ω :
         simpa only [update_inf_zero, update_of_ne (show zero ≠ inf by decide)] using hBin
     _ = ENNReal.ofReal (B zero) + ∑ q, ENNReal.ofReal (B q) := by
         simp [Puncture.sum_univ, add_assoc]
+
+/-- **The integrated curvature of the input-exchange family capped at `0` is bounded uniformly.**
+For bounded period-one `C¹` Hamiltonians, `|H_q| ≤ B_q`, `L > 4` and `0 ≤ c ≤ 1`, the integral over
+any set of the curvature of the member `c` along any map is at most `B_0 + (B_0 + B_1 + B_∞)` in
+absolute value. -/
+theorem abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le
+    (ω : SmoothTwoForm I M) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (u : ℝ × ℝ → M) (s : Set (ℝ × ℝ)) :
+    |∫ z in s, ω.hamiltonianCurvature
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
+          Complex.I) z (u z)| ≤
+      B zero + ∑ q, B q := by
+  have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 (u 0))
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q)),
+    ← Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_add (hB₀ zero) (Finset.sum_nonneg fun q _ ↦ hB₀ q),
+    ENNReal.ofReal_sum_of_nonneg fun q _ ↦ hB₀ q]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
+    (ω.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hL hB hc₀ hc₁ u))
 
 /-- **The curvature of the capped family vanishes outside the truncation.** For period-one `C¹`
 Hamiltonians `H_q` on a manifold `M` with a two-form `ω`, `L > 2`, `0 ≤ c ≤ 1` and

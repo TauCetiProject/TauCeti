@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -34,6 +35,10 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
+  variable, every vector expands in a dual basis of a finite basis.
+* `LinearMap.separatingLeft_of_isUnit_toMatrix₂`: for an injective `σ`, a form semilinear for `σ`
+  in its first variable with an invertible Gram matrix is left-separating.
 -/
 
 public section
@@ -131,5 +136,44 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
     exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+
+section DualBasis
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+  (B : V →ₛₗ[σ] V →ₗ[K] K)
+
+/-- **Expansion in a dual basis.** For an involution `σ`, a form `B` separating in its first
+variable, a finite basis `b` and a dual basis `e` for `B`, every vector is
+`x = ∑ j, σ (B x (b j)) • e j`. -/
+theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι K V) {e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) (x : V) :
+    x = ∑ j, σ (B x (b j)) • e j := by
+  rw [← sub_eq_zero]
+  refine hB _ fun y ↦ ?_
+  have : B (x - ∑ j, σ (B x (b j)) • e j) = 0 := by
+    refine b.ext fun k ↦ ?_
+    simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
+  rw [this, LinearMap.zero_apply]
+
+end DualBasis
+
+open Matrix in
+/-- **A form with an invertible Gram matrix is left-separating**, for a form semilinear in its
+first variable for an injective `σ`: the conjugated coordinates of a vector orthogonal to
+everything lie in the left kernel of the Gram matrix. Injectivity is needed: for the endomorphism
+`σ : X ↦ 0` of `k[X]`, the form `σ x * y` on `k[X]` has Gram matrix `(1)` but pairs `X` to
+zero. -/
+theorem separatingLeft_of_isUnit_toMatrix₂ {R M ι : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Fintype ι] [DecidableEq ι] {σ : R →+* R} (hσ : Function.Injective σ)
+    {B : M →ₛₗ[σ] M →ₗ[R] R} (b : Module.Basis ι R M) (hB : IsUnit (toMatrix₂ b b B)) :
+    B.SeparatingLeft := by
+  intro u hu
+  have hvec : (σ ∘ b.equivFun u) ᵥ* toMatrix₂ b b B = 0 := by
+    ext j
+    have h := dotProduct_toMatrix₂_mulVec b b B (b.equivFun u) (Pi.single j 1)
+    simpa [hu, vecMul_apply] using h
+  have hzero := vecMul_injective_of_isUnit hB (hvec.trans (zero_vecMul _).symm)
+  exact b.repr.injective (Finsupp.ext fun i ↦ hσ (by simpa using congrFun hzero i))
 
 end LinearMap

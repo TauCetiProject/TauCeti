@@ -9,10 +9,10 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.Algebra.Order.Field.Pi
+public import TauCeti.Algebra.Order.GroupWithZero.Pi
 public import TauCeti.Analysis.Matrix.MulVecNorm
 public import TauCeti.LinearAlgebra.Eigenspace.Matrix
-public import TauCeti.LinearAlgebra.Matrix.MulVec
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Connected
 
 /-!
@@ -101,7 +101,8 @@ vector `y`, then `t ≤ r`. -/
 theorem le_of_smul_le_mulVec (hA : ∀ i j, 0 ≤ A i j) (hv : ∀ i, 0 < v i)
     (hAv : A *ᵥ v ≤ r • v) (hy : 0 ≤ y) (hy0 : y ≠ 0) (h : t • y ≤ A *ᵥ y) : t ≤ r := by
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  obtain ⟨i, hyc, hyi⟩ := TauCeti.exists_le_smul_of_pos hv j y
+  have : Nonempty n := ⟨j⟩
+  obtain ⟨i, hyc, hyi⟩ := TauCeti.exists_le_smul_of_pos hv y
   set c := y i / v i
   have hc : 0 < c := (mul_pos_iff_of_pos_right (hv j)).mp <| by
     simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
@@ -135,7 +136,8 @@ theorem exists_pos_eq_smul_of_mulVec_eq_smul (hA : ∀ i j, 0 < A i j) (hv : ∀
     ∃ c : K, 0 < c ∧ w = c • v := by
   obtain rfl := eq_of_mulVec_eq_smul_of_nonneg hA hv hAv hw hw0 hAw
   obtain ⟨j, -⟩ := Function.ne_iff.1 hw0
-  obtain ⟨i, hwc, hwi⟩ := TauCeti.exists_le_smul_of_pos hv j w
+  have : Nonempty n := ⟨j⟩
+  obtain ⟨i, hwc, hwi⟩ := TauCeti.exists_le_smul_of_pos hv w
   set c := w i / v i
   -- Equality in row `i` of the comparison forces equality in every coordinate, since each
   -- coefficient in that row is strictly positive.

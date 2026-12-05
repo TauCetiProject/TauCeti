@@ -15,7 +15,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Unitization of completely positive contractions
@@ -56,6 +55,9 @@ continuous `2`-positive map is the limit of `‖φ e‖` along any increasing ap
   `A⁺¹ →CP B` when the target is already unital.
 * `CompletelyPositiveMap.unitalExtension_unique`: this is the unique unital completely positive
   map agreeing with the original map on the embedded algebra.
+* `CompletelyPositiveMap.unitizationCompression`: for `e ∈ A`, the completely positive compression
+  `x ↦ e⋆ x e` of `A⁺¹` into the ideal `A`, a contraction when `e` is
+  (`CompletelyPositiveMap.norm_unitizationCompression_apply_le`).
 
 ## References
 
@@ -252,7 +254,7 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 /-- The extension `λ + a ↦ λ • 1 + φ a` of a completely positive contraction to the unitization
 of its domain, with values in its original unital target. -/
 noncomputable def unitalExtension (φ : A →CP B) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) : A⁺¹ →CP B :=
-  (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  (CompletelyPositiveMap.ofClass
     (Unitization.starLift (NonUnitalStarAlgHom.id ℂ B))).comp (φ.unitization hφ)
 
 /-- The extension sends the scalar coordinate to a scalar multiple of the target unit. -/
@@ -302,5 +304,40 @@ theorem unitalExtension_map_mul_sub (φ : A →CP B) (hφ : ∀ a, ‖φ a‖ �
     map_add, map_smul, mul_add, add_mul, smul_mul_assoc, mul_smul_comm, one_mul, mul_one,
     smul_add, smul_smul, mul_comm]
   abel
+
+section Compression
+
+open Unitization
+
+/-- For `e ∈ A`, the compression `x ↦ e⋆ x e` of the unitization `A⁺¹` into `A`, as a completely
+positive map: the products `e⋆ x e` lie in the ideal `A` of `A⁺¹`, and compressing a positive
+matrix over `A⁺¹` gives a positive matrix over `A`
+(`CStarMatrix.star_left_conjugate_unitization_nonneg`). -/
+noncomputable def unitizationCompression (e : A) : A⁺¹ →CP A where
+  toLinearMap := sndHom ℂ ℂ A ∘ₗ LinearMap.mulLeftRight ℂ (star (e : A⁺¹), (e : A⁺¹))
+  map_cstarMatrix_nonneg' k M hM := by
+    convert CStarMatrix.star_left_conjugate_unitization_nonneg hM e using 1
+    ext i j
+    simp [add_mul, smul_mul_assoc, add_comm]
+
+theorem unitizationCompression_apply (e : A) (x : A⁺¹) :
+    unitizationCompression e x = (star (e : A⁺¹) * x * e).snd :=
+  (rfl)
+
+@[simp]
+theorem unitizationCompression_apply_inr (e a : A) :
+    unitizationCompression e (a : A⁺¹) = star e * a * e := by
+  simp [unitizationCompression_apply, ← inr_star, ← inr_mul]
+
+/-- For a contraction `e`, the compression `x ↦ e⋆ x e` is a contraction. -/
+theorem norm_unitizationCompression_apply_le {e : A} (he : ‖e‖ ≤ 1) (x : A⁺¹) :
+    ‖unitizationCompression e x‖ ≤ ‖x‖ := by
+  rw [← norm_inr (𝕜 := ℂ), unitizationCompression_apply, inr_snd_of_fst_eq_zero (by simp)]
+  calc ‖star (e : A⁺¹) * x * e‖ ≤ ‖star (e : A⁺¹)‖ * ‖x‖ * ‖(e : A⁺¹)‖ := norm_mul₃_le
+    _ ≤ 1 * ‖x‖ * 1 := by
+      gcongr <;> simpa [norm_star, norm_inr] using he
+    _ = ‖x‖ := by ring
+
+end Compression
 
 end CompletelyPositiveMap

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Convex.SingularSet
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalLine.HausdorffDimension
 import TauCeti.Analysis.Convex.Separation
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
 # Singular sets and effective-domain frontiers of convex functions in finite dimension
@@ -18,7 +18,7 @@ import TauCeti.Analysis.Convex.SubgradientImage
 Let `E` be a finite-dimensional real inner product space and let `f : E → EReal` have convex real
 epigraph and never take the value `⊥`. By Rockafellar's differentiability criterion
 (`TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` in
-`TauCeti.Analysis.Convex.SubgradientImage`), at an interior point `x` of the effective domain
+`TauCeti.Analysis.Convex.Subgradient.Image`), at an interior point `x` of the effective domain
 `D = {x | f x ≠ ⊤}`, the real representative `x' ↦ (f x').toReal` is differentiable at `x`
 precisely when the subdifferential `∂f(x)` for the inner product contains at most one vector.
 
@@ -148,7 +148,8 @@ private theorem frontier_subset_not_subsingleton_subdifferential_indicator
       {x : E | ¬ (subdifferential (innerₗ E)
         (fun z => if z ∈ closure C then (0 : EReal) else ⊤) x).Subsingleton} := by
   intro x hx
-  obtain ⟨y, hy0, hy⟩ := hC.exists_ne_zero_forall_closure_inner_sub_nonpos hx
+  obtain ⟨y, hy0, hy⟩ :=
+    hC.exists_ne_zero_forall_closure_inner_sub_nonpos (closure_nonempty_iff.1 ⟨x, hx.1⟩) hx.2
   refine fun hsub => hy0 (hsub ?_ ?_)
   · exact (mem_subdifferential_ite_iff (innerₗ E) (u := 0) hx.1).2 fun z hz => by
       simpa only [Pi.zero_apply, zero_add, innerₗ_apply_apply] using hy z hz

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Laurent
@@ -35,6 +36,7 @@ Taking entrywise coefficients commutes with multiplication by constant matrices 
 In particular, linear coefficients of matrix-valued curves commute with constant conjugation.
 Right multiplication by a pencil `A + X B` sends coefficient `d + 1` to the combination of
 coefficients `d + 1` and `d` against `A` and `B` (`Matrix.map_coeff_mul_map_C_add_X_smul`).
+The entrywise derivative of the identity matrix vanishes (`Matrix.map_derivative_one`).
 
 Evaluating a polynomial in a matrix commutes with applying a ring homomorphism to the coefficients
 and to the entries (`Matrix.aeval_map`), and with conjugate transposition
@@ -91,14 +93,15 @@ matrices `A` and `B`, that is `A * V = V * B`, then it intertwines every polynom
 theorem aeval_mul_eq_mul_aeval {m : Type*} [Fintype m] [DecidableEq m] [CommSemiring R]
     {A : Matrix n n R} {B : Matrix m m R} {V : Matrix n m R} (h : A * V = V * B) (q : R[X]) :
     aeval A q * V = V * aeval B q := by
-  have hA (C : Matrix n n R) : toLin' C = toLinAlgEquiv' C :=
-    LinearMap.ext fun v ↦ by rw [toLin'_apply, toLinAlgEquiv'_apply]
-  have hB (C : Matrix m m R) : toLin' C = toLinAlgEquiv' C :=
-    LinearMap.ext fun v ↦ by rw [toLin'_apply, toLinAlgEquiv'_apply]
-  have hAV := congr(toLin' $h)
-  rw [toLin'_mul, toLin'_mul, hA, hB] at hAV
+  have hA (C : Matrix n n R) : C.mulVecLin = toLinAlgEquiv' C :=
+    LinearMap.ext fun v ↦ by rw [mulVecLin_apply, toLinAlgEquiv'_apply]
+  have hB (C : Matrix m m R) : C.mulVecLin = toLinAlgEquiv' C :=
+    LinearMap.ext fun v ↦ by rw [mulVecLin_apply, toLinAlgEquiv'_apply]
+  have hAV := congr(mulVecLin $h)
+  rw [mulVecLin_mul, mulVecLin_mul, hA, hB] at hAV
   apply toLin'.injective
-  rw [toLin'_mul, toLin'_mul, hA, hB, ← aeval_algHom_apply, ← aeval_algHom_apply]
+  rw [toLin'_apply', toLin'_apply', mulVecLin_mul, mulVecLin_mul, hA, hB,
+    ← aeval_algHom_apply, ← aeval_algHom_apply]
   exact Module.End.aeval_comp_of_comp_eq hAV q
 
 /-- The conjugate transpose of a polynomial `p` evaluated at a square matrix `A` is the polynomial
@@ -154,6 +157,13 @@ theorem map_coeff_mul_map_C_add_X_smul [Semiring R] {m p : Type*}
   ext i j
   simp only [Matrix.map_apply, Matrix.add_apply, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
     coeff_add, finsetSum_coeff, ← mul_assoc, coeff_mul_C, coeff_mul_X]
+
+omit [Fintype n] in
+/-- The entrywise derivative of the identity polynomial matrix vanishes. -/
+@[simp]
+theorem map_derivative_one [Semiring R] : (1 : Matrix n n R[X]).map derivative = 0 := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
 
 variable [CommRing R]
 

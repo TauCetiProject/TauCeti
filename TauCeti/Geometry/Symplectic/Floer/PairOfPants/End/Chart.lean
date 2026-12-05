@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
@@ -58,7 +59,9 @@ apply to all three ends.
 * `TauCeti.Floer.lt_fst_positiveEndCoord_inf_iff`: away from `0`, the output end lies beyond `r`
   exactly off the disc `‖w‖ ≤ 2 exp (2πr)`; so beyond the height `1` it lies off the disc
   `‖w‖ ≤ 8` (`TauCeti.Floer.eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf`), and off the disc
-  `‖w‖ ≤ 2` it lies in `S` (`TauCeti.Floer.mem_thricePuncturedSphereReal_of_two_le_norm`).
+  `‖w‖ ≤ 2` it lies in `S` (`TauCeti.Floer.mem_thricePuncturedSphereReal_of_two_le_norm`). The
+  exchange `w ↦ 1 - w` maps `S` onto itself
+  (`TauCeti.Floer.const_sub_mem_thricePuncturedSphereReal_iff`).
 * `TauCeti.Floer.isCompact_preimage_truncation`,
   `TauCeti.Floer.preimage_truncation_subset_thricePuncturedSphereReal`,
   `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates the
@@ -123,6 +126,8 @@ apply to all three ends.
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
   preserving, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in `t`, so loops read
   far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
+* `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
+  `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.positiveEndChart_endSign_mul_endCoord`,
   `TauCeti.Floer.exists_endCoord_positiveEndChart`: the signed end coordinates `(±Re ζ_q, ±Im ζ_q)`
   invert the positive end chart, up to an integer shift of the angular coordinate.
@@ -201,6 +206,13 @@ theorem mem_thricePuncturedSphereReal_iff {z : ℝ × ℝ} :
     z ∈ thricePuncturedSphereReal ↔
       Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1 := Iff.rfl
 
+/-- The exchange `z ↦ (1, 0) - z`, which is `w ↦ 1 - w` on `ℂ`, maps `S` onto itself. -/
+theorem const_sub_mem_thricePuncturedSphereReal_iff (z : ℝ × ℝ) :
+    (1, 0) - z ∈ thricePuncturedSphereReal ↔ z ∈ thricePuncturedSphereReal := by
+  simp only [mem_thricePuncturedSphereReal_iff, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+    Complex.ofReal_one, ne_eq, sub_eq_zero, sub_eq_self]
+  tauto
+
 /-- A point at distance at least `2` from `0` lies in `S`. -/
 theorem mem_thricePuncturedSphereReal_of_two_le_norm {z : ℝ × ℝ}
     (hz : 2 ≤ ‖Complex.equivRealProdCLM.symm z‖) : z ∈ thricePuncturedSphereReal := by
@@ -223,9 +235,7 @@ theorem isConnected_thricePuncturedSphereReal : IsConnected thricePuncturedSpher
     ext z
     simp [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_eq, Prod.mk_zero_zero]
   rw [hS]
-  refine (Set.toFinite _).countable.isConnected_compl_of_one_lt_rank ?_
-  rw [rank_prod', Module.rank_self, one_add_one_eq_two]
-  exact Cardinal.one_lt_two
+  exact (Set.toFinite _).countable.isConnected_compl_of_one_lt_rank (by simp [one_add_one_eq_two])
 
 /-- The signed longitudinal coordinate `±s` of the end `q` is continuous in real coordinates away
 from the center of the end. -/
@@ -346,6 +356,19 @@ theorem continuousAt_fst_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
 theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ n (fun w ↦ (positiveEndCoord q w).1) z :=
   contDiffAt_fst_positiveEndCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
+
+/-- If a map vanishes on `S` beyond the height `R₀` of an end `q`, it vanishes with its derivative
+at every point of `S` strictly beyond the height `R₀` of `q`. -/
+theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ → V} {R₀ : ℝ}
+    {q : Puncture}
+    (hd₀ : ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
+    (hR : R₀ < (positiveEndCoord q z).1) : d z = 0 ∧ fderiv ℝ d z = 0 := by
+  have hev : d =ᶠ[nhds z] 0 := by
+    filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
+      (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.eventually
+        (lt_mem_nhds hR)] with w hw hwR using hd₀ w hw hwR.le
+  exact ⟨hev.eq_of_nhds, by rw [hev.fderiv_eq]; simp⟩
 
 /-- In real coordinates, a point lies in the truncation `S_T` exactly when it lies in `S` and its
 longitudinal positive end coordinate on every end is at most `T`. -/
@@ -580,9 +603,8 @@ theorem equivRealProdCLM_symm_endChart (q : Puncture) (z : ℝ × ℝ) :
 
 /-- The end chart of `q` avoids the center of the end. -/
 theorem equivRealProdCLM_symm_endChart_ne_endCenter (q : Puncture) (z : ℝ × ℝ) :
-    Complex.equivRealProdCLM.symm (endChart q z) ≠ q.endCenter := by
-  rw [equivRealProdCLM_symm_endChart]
-  exact sub_ne_zero.1 (q.cylindricalEndLift_sub_endCenter_ne_zero _)
+    Complex.equivRealProdCLM.symm (endChart q z) ≠ q.endCenter :=
+  equivRealProdCLM_symm_endChart q z ▸ sub_ne_zero.1 (q.cylindricalEndLift_sub_endCenter_ne_zero _)
 
 /-- The end chart of `0` lands in `ℂ ∖ {0}`. -/
 theorem equivRealProdCLM_symm_endChart_zero_ne_zero (z : ℝ × ℝ) :
@@ -622,9 +644,7 @@ theorem mem_endStrip_iff {q : Puncture} {z : ℝ × ℝ} :
 
 /-- Points of the strip of an end have positive signed longitudinal coordinate. -/
 theorem endSign_mul_pos_of_mem_endStrip {q : Puncture} {z : ℝ × ℝ}
-    (hz : z ∈ endStrip q) : 0 < q.endSign * z.1 := by
-  have h : 1 / 2 < q.endSign * z.1 := hz.1
-  linarith
+    (hz : z ∈ endStrip q) : 0 < q.endSign * z.1 := lt_trans (by norm_num) hz.1
 
 /-- The derivative of the end chart is multiplication by the derivative of the end lift. -/
 theorem hasFDerivAt_endChart (q : Puncture) (z : ℝ × ℝ) :
@@ -644,15 +664,13 @@ theorem fderiv_endChart_apply (q : Puncture) (z v : ℝ × ℝ) :
     fderiv ℝ (endChart q) z v = Complex.equivRealProdCLM
       (deriv q.cylindricalEndLift (Complex.equivRealProdCLM.symm z) *
         Complex.equivRealProdCLM.symm v) := by
-  rw [(hasFDerivAt_endChart q z).fderiv]
-  simp [mul_comm]
+  simp [(hasFDerivAt_endChart q z).fderiv, mul_comm]
 
 /-- The end charts are holomorphic: their derivatives are complex linear. -/
 theorem isComplexLinearMap_fderiv_endChart (q : Puncture) (z : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
       (fderiv ℝ (endChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
-  rw [isComplexLinearMap_iff_apply]
-  intro v
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_
   simp only [ContinuousLinearMap.coe_coe, fderiv_endChart_apply,
     AlmostComplexStructure.product_apply]
   apply Prod.ext <;>
@@ -743,11 +761,9 @@ theorem perturbationPullback_endChart_stdComplexLineReal_of_le {X : Type*}
 /-- The end chart is injective on every band `ℝ × [t₀, t₀ + 1)` of angular width one: two points
 with the same image differ by an integer multiple of `i`. -/
 theorem injOn_endChart_univ_prod_Ico (q : Puncture) (t₀ : ℝ) :
-    InjOn (endChart q) (univ ×ˢ Ico t₀ (t₀ + 1)) := by
-  intro a ha b hb hab
-  have h := q.injOn_cylindricalEndLift t₀ (by simpa using ha.2) (by simpa using hb.2)
-    (Complex.equivRealProdCLM.injective hab)
-  exact Complex.equivRealProdCLM.symm.injective h
+    InjOn (endChart q) (univ ×ˢ Ico t₀ (t₀ + 1)) := fun _ ha _ hb hab ↦
+  Complex.equivRealProdCLM.symm.injective <| q.injOn_cylindricalEndLift t₀ (by simpa using ha.2)
+    (by simpa using hb.2) (Complex.equivRealProdCLM.injective hab)
 
 /-- The end lift is injective on the strip `endStrip q`, whose angular coordinate ranges over one
 period. -/
@@ -791,8 +807,7 @@ theorem image_endChart_prod_Ico {q : Puncture} {P : Set ℝ} (hP : ∀ s ∈ P, 
     endChart q '' (P ×ˢ Ico 0 1) =
       {z | z ∈ thricePuncturedSphereReal ∧
         (q.endCoord (Complex.equivRealProdCLM.symm z)).re ∈ P} := by
-  ext z
-  constructor
+  refine Set.ext fun z ↦ ⟨?_, ?_⟩
   · rintro ⟨ζ, ⟨hζ, -⟩, rfl⟩
     exact ⟨endChart_mem_thricePuncturedSphereReal (hP _ hζ).le, by rwa [re_endCoord_endChart]⟩
   · rintro ⟨hz, hzP⟩
@@ -853,9 +868,8 @@ theorem preimage_truncation_inter_eq_image_endChart (q : Puncture) {c : ℝ} (hc
         (q.endCoord (Complex.equivRealProdCLM.symm z)).re)]
 
 /-- The strip of an end is measurable. -/
-theorem measurableSet_endStrip (q : Puncture) : MeasurableSet (endStrip q) := by
-  rw [endStrip_def]
-  exact (measurableSet_lt measurable_const (measurable_const.mul measurable_id)).prod
+theorem measurableSet_endStrip (q : Puncture) : MeasurableSet (endStrip q) :=
+  endStrip_def q ▸ (measurableSet_lt measurable_const (measurable_const.mul measurable_id)).prod
     measurableSet_Ico
 
 /-- The end charts preserve orientation. -/
@@ -886,8 +900,7 @@ theorem det_fderiv_endChart (q : Puncture) (z : ℝ × ℝ) :
 /-- The three end strips have disjoint images. -/
 theorem pairwise_disjoint_image_endChart :
     Pairwise (Disjoint on fun q ↦ endChart q '' endStrip q) := by
-  intro q r hqr
-  refine Set.disjoint_left.2 ?_
+  refine fun q r hqr ↦ Set.disjoint_left.2 ?_
   rintro z ⟨ζ, hζ, rfl⟩ ⟨ζ', hζ', h⟩
   rw [endChart_apply, endChart_apply] at h
   refine cylindricalEndLift_ne_cylindricalEndLift hqr ?_ ?_
@@ -915,14 +928,20 @@ theorem endChart_eq_positiveEndChart (q : Puncture) (s t : ℝ) :
     endChart q (q.endSign * s, t) = positiveEndChart q (s, q.endSign * t) := by
   rw [positiveEndChart_mk, ← mul_assoc, endSign_mul_self, one_mul]
 
+/-- The positive end chart of `q` is the real chart of `w ↦ φ_q(ε_q w)`, for the sign `ε_q`. -/
+theorem positiveEndChart_eq_realChart (q : Puncture) : positiveEndChart q =
+    TauCeti.Complex.realChart fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w) := by
+  funext z
+  rw [positiveEndChart_apply, endChart_eq_realChart, TauCeti.Complex.realChart_apply,
+    TauCeti.Complex.realChart_apply, map_smul, Complex.real_smul]
+
 /-- The end loop `t ↦ u(φ_q(±s, t))` is the loop of `u ∘ φ'_q` at the height `s`, read with the
 time `±t` of the end. -/
 theorem comp_endChart_eq_comp_positiveEndChart {α : Type*} (u : ℝ × ℝ → α) (q : Puncture)
     (s : ℝ) :
     (fun t ↦ u (endChart q (q.endSign * s, t))) =
-      (fun t ↦ (u ∘ positiveEndChart q) (s, t)) ∘ fun t ↦ q.endSign * t := by
-  funext t
-  simp only [comp_apply, endChart_eq_positiveEndChart]
+      (fun t ↦ (u ∘ positiveEndChart q) (s, t)) ∘ fun t ↦ q.endSign * t :=
+  funext fun t ↦ by simp only [comp_apply, endChart_eq_positiveEndChart]
 
 /-- A family which is `J_q(t, u)` along the end `q` beyond `T₀` is `J_q(±t, u)` in the positive end
 chart. -/
@@ -990,10 +1009,8 @@ theorem fderiv_comp_endChart {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     (u : ℝ × ℝ → E) (z : ℝ × ℝ) :
     fderiv ℝ (u ∘ endChart q) z =
       q.endSign • fderiv ℝ (u ∘ positiveEndChart q) (q.endSign • z) := by
-  have h : u ∘ endChart q = fun z ↦ (u ∘ positiveEndChart q) (q.endSign • z) := by
-    funext z
-    simp [positiveEndChart_apply, smul_smul]
-  rw [h, fderiv_comp_smul]
+  rw [show u ∘ endChart q = fun z ↦ (u ∘ positiveEndChart q) (q.endSign • z) from
+    funext fun z ↦ by simp [positiveEndChart_apply, smul_smul], fderiv_comp_smul]
 
 theorem contDiff_positiveEndChart (q : Puncture) (n : WithTop ℕ∞) :
     ContDiff ℝ n (positiveEndChart q) :=
@@ -1012,8 +1029,7 @@ theorem isComplexLinearMap_fderiv_positiveEndChart (q : Puncture) (z : ℝ × �
       (fderiv ℝ (positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
   have h := (isComplexLinearMap_iff_apply _ _ _).1 (isComplexLinearMap_fderiv_endChart q
     (q.endSign • z))
-  rw [isComplexLinearMap_iff_apply]
-  intro v
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_
   simp only [ContinuousLinearMap.coe_coe, fderiv_positiveEndChart_apply] at h ⊢
   rw [h, map_smul]
 
@@ -1037,9 +1053,8 @@ theorem det_fderiv_positiveEndChart_pos (q : Puncture) (z : ℝ × ℝ) :
 
 /-- The positive end chart of `q` avoids the center of the end. -/
 theorem equivRealProdCLM_symm_positiveEndChart_ne_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
-    Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ≠ q.endCenter := by
-  rw [positiveEndChart_apply]
-  exact equivRealProdCLM_symm_endChart_ne_endCenter q _
+    Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ≠ q.endCenter :=
+  positiveEndChart_apply q ζ ▸ equivRealProdCLM_symm_endChart_ne_endCenter q _
 
 /-- The **conformal scale** `2π |φ'_q(ζ) - c_q|` of the positive end chart `φ'_q` at `ζ`, where
 `c_q` is the center of the end: the derivative of `φ'_q` at `ζ` is a rotation followed by
@@ -1095,18 +1110,16 @@ theorem fderiv_positiveEndChart_ne_zero (q : Puncture) (ζ : ℝ × ℝ) :
 /-- The first coordinate of the image of `(1, 0)` under the derivative of the positive end chart
 is at most the conformal scale in absolute value. -/
 theorem abs_fst_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
-    |(fderiv ℝ (positiveEndChart q) ζ (1, 0)).1| ≤ positiveEndChartScale q ζ := by
-  refine abs_le_of_sq_le_sq ?_ (positiveEndChartScale_pos q ζ).le
-  rw [sq_positiveEndChartScale_eq_sq_add_sq]
-  exact le_add_of_nonneg_right (sq_nonneg _)
+    |(fderiv ℝ (positiveEndChart q) ζ (1, 0)).1| ≤ positiveEndChartScale q ζ :=
+  abs_le_of_sq_le_sq ((le_add_of_nonneg_right (sq_nonneg _)).trans_eq
+    (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm) (positiveEndChartScale_pos q ζ).le
 
 /-- The second coordinate of the image of `(1, 0)` under the derivative of the positive end chart
 is at most the conformal scale in absolute value. -/
 theorem abs_snd_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
-    |(fderiv ℝ (positiveEndChart q) ζ (1, 0)).2| ≤ positiveEndChartScale q ζ := by
-  refine abs_le_of_sq_le_sq ?_ (positiveEndChartScale_pos q ζ).le
-  rw [sq_positiveEndChartScale_eq_sq_add_sq]
-  exact le_add_of_nonneg_left (sq_nonneg _)
+    |(fderiv ℝ (positiveEndChart q) ζ (1, 0)).2| ≤ positiveEndChartScale q ζ :=
+  abs_le_of_sq_le_sq ((le_add_of_nonneg_left (sq_nonneg _)).trans_eq
+    (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm) (positiveEndChartScale_pos q ζ).le
 
 /-- The point `±(ζ + (L, 0))` of `ℂ` is the point `±ζ` translated by `±L`. -/
 private theorem equivRealProdCLM_symm_endSign_smul_add_fst (q : Puncture) (ζ : ℝ × ℝ) (L : ℝ) :
@@ -1151,9 +1164,15 @@ theorem positiveEndChartScale_inv_smul_fderiv_positiveEndChart_eq_of_snd_eq (q :
 
 /-- The positive end chart sends the part `s > 0` of the end into `S`. -/
 theorem positiveEndChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ × ℝ}
-    (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal := by
-  refine endChart_mem_thricePuncturedSphereReal ?_
-  simpa [← mul_assoc] using hz.le
+    (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by simpa [← mul_assoc] using hz.le)
+
+/-- A map `Cⁿ` on `S` is `Cⁿ` at the points `φ'_q(ζ)` of the end `q` with `ζ.1 > 0`. -/
+theorem contDiffAt_positiveEndChart_of_contDiffOn {n : WithTop ℕ∞} {u : ℝ × ℝ → V} {q : Puncture}
+    {ζ : ℝ × ℝ} (hu : ContDiffOn ℝ n u thricePuncturedSphereReal) (hζ : 0 < ζ.1) :
+    ContDiffAt ℝ n u (positiveEndChart q ζ) :=
+  hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+    (positiveEndChart_mem_thricePuncturedSphereReal hζ))
 
 /-- The positive end chart inverts the signed end coordinates `(±Re ζ_q, ±Im ζ_q)` at every point
 `z` other than the center of the end `q`. -/
@@ -1176,8 +1195,7 @@ theorem exists_endCoord_positiveEndChart (q : Puncture) (y : ℝ × ℝ) :
     q.exists_endCoord_cylindricalEndLift (↑(q.endSign * s) + ↑(q.endSign * t) * Complex.I)
   rw [positiveEndChart_mk, endChart_mk, ContinuousLinearEquiv.symm_apply_apply, hk]
   rcases q.endSign_eq_one_or_eq_neg_one with h | h
-  · exact ⟨k, by simp [h]⟩
-  · exact ⟨-k, by simp [h, add_comm]⟩
+  exacts [⟨k, by simp [h]⟩, ⟨-k, by simp [h, add_comm]⟩]
 
 /-- The positive end chart is an open map. -/
 theorem isOpenMap_positiveEndChart (q : Puncture) : IsOpenMap (positiveEndChart q) := by
@@ -1200,17 +1218,13 @@ theorem injOn_positiveEndChart (q : Puncture) (t₀ : ℝ) :
   intro a ha b hb hab
   -- The reflection `v ↦ ±v` keeps the angular coordinates within distance one of each other, so
   -- both reflected points lie in the band of width one starting at the smaller of them.
-  have hd : |q.endSign * a.2 - q.endSign * b.2| < 1 := by
+  obtain ⟨hab₁, hab₂⟩ := abs_sub_lt_iff.1 (show |q.endSign * a.2 - q.endSign * b.2| < 1 by
     rw [← mul_sub, abs_mul, abs_endSign, one_mul, abs_sub_lt_iff]
-    constructor <;> linarith [ha.2.1, ha.2.2, hb.2.1, hb.2.2]
-  obtain ⟨hab₁, hab₂⟩ := abs_sub_lt_iff.1 hd
+    constructor <;> linarith [ha.2.1, ha.2.2, hb.2.1, hb.2.2])
   refine smul_right_injective _ q.endSign_ne_zero (injOn_endChart_univ_prod_Ico q
     (min (q.endSign * a.2) (q.endSign * b.2)) ⟨mem_univ _, ?_, ?_⟩ ⟨mem_univ _, ?_, ?_⟩ hab) <;>
-    simp only [Prod.smul_snd, smul_eq_mul]
-  · exact min_le_left _ _
-  · rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1]
-  · exact min_le_right _ _
-  · rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1]
+    simp only [Prod.smul_snd, smul_eq_mul] <;>
+    rcases min_cases (q.endSign * a.2) (q.endSign * b.2) with h | h <;> linarith [h.1, h.2]
 
 /-! ### The positive end coordinates invert the positive end chart -/
 
@@ -1221,6 +1235,18 @@ theorem positiveEndChart_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
   rw [positiveEndChart_apply, positiveEndCoord_apply, smul_smul, endSign_mul_self, one_smul,
     endChart_apply, ContinuousLinearEquiv.symm_apply_apply, q.cylindricalEndLift_endCoord hz,
     ContinuousLinearEquiv.apply_symm_apply]
+
+/-- Beyond a positive height of an end, the positive end chart inverts the end coordinates. -/
+theorem positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord {q : Puncture} {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord q z).1) : positiveEndChart q (positiveEndCoord q z) = z :=
+  positiveEndChart_positiveEndCoord q
+    (q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by rwa [← fst_positiveEndCoord]))
+
+/-- A point beyond a positive height of an end lies on the pair of pants `S`. -/
+theorem mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord {q : Puncture} {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord q z).1) : z ∈ thricePuncturedSphereReal :=
+  positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord hz ▸
+    positiveEndChart_mem_thricePuncturedSphereReal hz
 
 /-- The positive end coordinates recover a point of the cylinder from its image under the positive
 end chart, up to an integer shift of the angular coordinate. -/
@@ -1280,8 +1306,7 @@ coordinates and at the band coordinates of a point. -/
 theorem apply_positiveEndCoord_eq_apply_endBandCoord {α : Type*} {ξ : ℝ × ℝ → α}
     (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t)) (q : Puncture) (z : ℝ × ℝ) :
     ξ (positiveEndCoord q z) = ξ (endBandCoord q z) := by
-  have hper : Periodic (fun t ↦ ξ ((positiveEndCoord q z).1, t)) 1 := hξp _
-  rw [endBandCoord_apply, Periodic.apply_fract hper, Prod.mk.eta]
+  rw [endBandCoord_apply, Periodic.apply_fract (f := fun t ↦ ξ (_, t)) (hξp _), Prod.mk.eta]
 
 /-- Away from the center of the end, the positive end chart inverts the band coordinates. -/
 theorem positiveEndChart_endBandCoord (q : Puncture) {z : ℝ × ℝ}
@@ -1303,30 +1328,24 @@ theorem endBandCoord_positiveEndChart (q : Puncture) {ζ : ℝ × ℝ} (hζ : ζ
 of the end removed. -/
 theorem image_positiveEndChart_univ_prod_Ico (q : Puncture) :
     positiveEndChart q '' ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) =
-      {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := by
-  ext z
-  constructor
-  · rintro ⟨ζ, -, rfl⟩
-    exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
-  · intro hz
-    exact ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩
+      {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := Set.ext fun z ↦
+  ⟨fun ⟨ζ, _, hζ⟩ ↦ hζ ▸ equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ,
+    fun hz ↦ ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩⟩
 
 /-- Every point of `S` lies in the truncation `S_T` or, for some end `q`, in the image under the
 positive end chart `φ'_q` of the band `(T, ∞) × [0, 1)`. -/
 theorem subset_preimage_truncation_union_iUnion_image_positiveEndChart (T : ℝ) :
     thricePuncturedSphereReal ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation T ∪
       ⋃ q, positiveEndChart q '' (Ioi T ×ˢ Ico 0 1) := by
-  intro z hz
-  by_cases hzT : Complex.equivRealProdCLM.symm z ∈ truncation T
-  · exact Or.inl hzT
+  refine fun z hz ↦ (mem_union _ _ _).2 <| or_iff_not_imp_left.2 fun hzT ↦ ?_
   obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
   set ζ := positiveEndCoord q z
   -- Move the angular coordinate into `[0, 1)` by an integer shift.
   have hper : Periodic (fun t ↦ positiveEndChart q (ζ.1, t)) 1 := positiveEndChart_add_one q ζ.1
   have h := hper.sub_int_mul_eq (x := ζ.2) ⌊ζ.2⌋
   rw [mul_one, ← Int.fract] at h
-  refine Or.inr (mem_iUnion.2 ⟨q, (ζ.1, Int.fract ζ.2),
-    ⟨hq, Int.fract_nonneg _, Int.fract_lt_one _⟩, h.trans ?_⟩)
+  refine mem_iUnion.2 ⟨q, (ζ.1, Int.fract ζ.2), ⟨hq, Int.fract_nonneg _, Int.fract_lt_one _⟩,
+    h.trans ?_⟩
   exact positiveEndChart_positiveEndCoord q
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
 
@@ -1360,29 +1379,25 @@ theorem positiveEndHamiltonian_apply {X : Type*} (H : Puncture → ℝ → X →
 
 /-- On an input end, the end Hamiltonian in the positive end chart is `H_q`. -/
 theorem positiveEndHamiltonian_of_endSign_eq_one {X : Type*} (H : Puncture → ℝ → X → ℝ)
-    {q : Puncture} (h : q.endSign = 1) : positiveEndHamiltonian H q = H q := by
-  funext t x
-  simp only [positiveEndHamiltonian_apply, h, one_mul]
+    {q : Puncture} (h : q.endSign = 1) : positiveEndHamiltonian H q = H q :=
+  funext₂ fun t x ↦ by simp only [positiveEndHamiltonian_apply, h, one_mul]
 
 /-- On the output end, the end Hamiltonian in the positive end chart is the reversed Hamiltonian
 `(t, x) ↦ -H_q(-t, x)`. -/
 theorem positiveEndHamiltonian_of_endSign_eq_neg_one {X : Type*} (H : Puncture → ℝ → X → ℝ)
-    {q : Puncture} (h : q.endSign = -1) : positiveEndHamiltonian H q = fun t x ↦ -H q (-t) x := by
-  funext t x
-  simp only [positiveEndHamiltonian_apply, h, neg_one_mul]
+    {q : Puncture} (h : q.endSign = -1) : positiveEndHamiltonian H q = fun t x ↦ -H q (-t) x :=
+  funext₂ fun t x ↦ by simp only [positiveEndHamiltonian_apply, h, neg_one_mul]
 
 /-- Passing to the positive end chart twice gives back the end Hamiltonian:
 `(H'_q)'(t, x) = ±(±H_q(±(±t), x)) = H_q(t, x)`. -/
 @[simp]
 theorem positiveEndHamiltonian_positiveEndHamiltonian {X : Type*} (H : Puncture → ℝ → X → ℝ)
-    (q : Puncture) : positiveEndHamiltonian (positiveEndHamiltonian H) q = H q := by
-  funext t x
-  simp only [positiveEndHamiltonian_apply, endSign_mul_endSign_mul]
+    (q : Puncture) : positiveEndHamiltonian (positiveEndHamiltonian H) q = H q :=
+  funext₂ fun t x ↦ by simp only [positiveEndHamiltonian_apply, endSign_mul_endSign_mul]
 
 theorem periodic_positiveEndHamiltonian {X : Type*} {H : Puncture → ℝ → X → ℝ} {q : Puncture}
     (hH : Periodic (H q) 1) : Periodic (positiveEndHamiltonian H q) 1 := by
-  intro t
-  funext x
+  refine fun t ↦ funext fun x ↦ ?_
   rcases q.endSign_eq_one_or_eq_neg_one with h | h <;>
     simp only [positiveEndHamiltonian_apply, h, mul_add, mul_one, one_mul, neg_one_mul,
       ← sub_eq_add_neg, hH.sub_eq, hH _]
@@ -1463,11 +1478,8 @@ theorem perturbation_positiveEndChart_eq_mul_of_le {X : Type*}
     K (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v =
       q.endAngularForm (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) v *
         H q (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).im x := by
-  have hre : T₀ ≤ q.endSign *
-      (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).re := by
-    rw [positiveEndChart_apply, re_endCoord_endChart]
-    simpa [← mul_assoc] using hζ
-  rw [hKH _ x hre, smul_apply, smul_eq_mul, mul_comm]
+  rw [hKH _ x (by simpa [positiveEndChart_apply, re_endCoord_endChart, ← mul_assoc] using hζ),
+    smul_apply, smul_eq_mul, mul_comm]
 
 /-- Where `K = H_q(t) dt` on the end `q` and the Hamiltonians `H_q(t)` are differentiable, the
 components of `K` at the point `φ'_q(ζ)` of the end are differentiable in the target point. -/

@@ -488,8 +488,8 @@ private theorem exists_forall_setIntegral_comp_positiveEndChart_le_comp_exchange
           (u ∘ exchangeMap c) ξ z‖ ^ 2 := by
   have hΦS {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
       exchangeMap c z ∈ thricePuncturedSphereReal :=
-    (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ z).2 hz
-  have hΦc : ContDiff ℝ 1 (exchangeMap c) := (contDiff_exchangeMap c).of_le one_le_two
+    (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) z).2 hz
+  have hΦc : ContDiff ℝ 1 (exchangeMap c) := contDiff_exchangeMap c
   -- Beyond `R₂` on the output end, `Φ_c` is the translation by `c` and the hypotheses apply.
   set R₂ := max R₁ 2
   have hR₂ {z : ℝ × ℝ} (hz : R₂ ≤ (positiveEndCoord inf z).1) :
@@ -529,9 +529,9 @@ private theorem exists_forall_setIntegral_comp_positiveEndChart_le_comp_exchange
   have hδ' : TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
         ((u ∘ exchangeMap c) ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1) :=
-    hδ.congr (eventually_gt_atTop 1 |>.mono fun s hs t _ ↦ by
-      have h := comp_exchangeMap_comp_positiveEndChart_eventuallyEq (c := c) u (ζ := (s, t)) hs
-      simp only [sliceDefect_def, h.fderiv_eq, h.eq_of_nhds])
+    hδ.congr (eventually_gt_atTop 1 |>.mono fun s hs t _ ↦
+      (comp_exchangeMap_comp_positiveEndChart_eventuallyEq (c := c) u (ζ := (s, t))
+        hs).sliceDefect_eq.symm)
   exact ω.exists_forall_setIntegral_comp_positiveEndChart_le_mul_integral_floerLinearization hH hHs
     inf hX hx hnd hJe hJex hJeq' (fun _ _ _ ↦ ⟨rfl, rfl⟩) hJ'
     (fun z hz ↦ (hu (exchangeMap c z) (hΦS hz)).comp z hΦc.contDiffAt) hF' hux' hδ'

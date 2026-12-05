@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Binomial
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Rescale
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -64,6 +64,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.binomialPow_add`, `PowerSeries.binomialPow_binomialPow`,
   `PowerSeries.binomialPow_mul`, `PowerSeries.derivative_binomialPow`,
   `PowerSeries.mul_derivative_binomialPow`: `R`-module laws and chain rules for `binomialPow`.
+* `PowerSeries.coeff_one_binomialPow`, `PowerSeries.coeff_two_binomialPow`: the linear and
+  quadratic coefficients of `binomialPow`.
 * `PowerSeries.subst_binomialPow`, `PowerSeries.rescale_binomialPow`,
   `PowerSeries.map_binomialPow`, `PowerSeries.binomialPow_algebraMap`,
   `PowerSeries.binomialPow_left_inj`, `PowerSeries.trunc_binomialPow_eq_trunc_binomialPow_iff`:
@@ -472,6 +474,13 @@ theorem binomialPow_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) (r :
 theorem coeff_one_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
     coeff 1 (f.binomialPow r) = r • coeff 1 f := by
   rw [binomialPow_def, coeff_one_subst (by simp [hf])]; simp [Algebra.smul_def]
+
+/-- The quadratic coefficient of `f.binomialPow r`, for `f` with `constantCoeff f = 1`, is
+`r • coeff 2 f + Ring.choose r 2 • coeff 1 f ^ 2`. -/
+theorem coeff_two_binomialPow {f : A⟦X⟧} (hf : constantCoeff f = 1) (r : R) :
+    coeff 2 (f.binomialPow r) = r • coeff 2 f + Ring.choose r 2 • coeff 1 f ^ 2 := by
+  rw [binomialPow_def, coeff_two_subst (by simp [hf])]
+  simp [binomialSeries_coeff, coeff_one]
 
 /-- **Chain rule for formal binomial powers**:
 `d⁄dX (f.binomialPow r) = r • (f.binomialPow (r - 1) * d⁄dX f)`. -/

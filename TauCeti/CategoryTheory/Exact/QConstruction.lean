@@ -89,7 +89,7 @@ variable (E : ExactStructure C)
 /-- **Quillen's Q-construction** of an exact category. Its objects are those of `C`, and its
 morphisms `X ⟶ Y` are the isomorphism classes of spans `X ↞ M ↣ Y` whose left leg is a
 deflation and whose right leg is an inflation. -/
-def QConstruction : Type u :=
+@[expose] def QConstruction : Type u :=
   Truncation (SpanBicat C E.deflations E.inflations)
 
 namespace QConstruction
@@ -99,23 +99,23 @@ noncomputable instance : Category.{max u v} E.QConstruction :=
   inferInstanceAs (Category (Truncation (SpanBicat C E.deflations E.inflations)))
 
 /-- The object of the Q-construction attached to an object of `C`. -/
-noncomputable def mk (X : C) : E.QConstruction :=
+@[expose] noncomputable def mk (X : C) : E.QConstruction :=
   ⟨⟨X⟩⟩
 
 variable {E} in
 /-- The object of `C` underlying an object of the Q-construction. -/
-noncomputable def obj (Z : E.QConstruction) : C :=
+@[expose] noncomputable def obj (Z : E.QConstruction) : C :=
   Z.as.of
 
 /-- The object of `C` underlying `mk E X` is `X`. -/
 @[simp]
 theorem obj_mk (X : C) : (mk E X).obj = X :=
-  (rfl)
+  rfl
 
 /-- Every object of the Q-construction is `mk E` of its underlying object. -/
 @[simp]
 theorem mk_obj (Z : E.QConstruction) : mk E Z.obj = Z :=
-  (rfl)
+  rfl
 
 /-- Induction principle for objects of the Q-construction: a property holding for every object
 coming from `C` holds for every object. -/

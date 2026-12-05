@@ -8,10 +8,15 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.Data.Fin.Parity
 
 /-!
 # Products, powers and idempotents of block matrices
+
+`Matrix.fromBlocks_offDiagonal_submatrix_sumMap` computes the restriction of a
+zero-diagonal block matrix with opposite transpose blocks along maps preserving the summands.
 
 The difference of the two products of block matrices can be computed block by block.
 `Matrix.fromBlocks_mul_sub_mul` records this calculation without requiring an associative
@@ -48,6 +53,10 @@ blocks. Its off-diagonal block is the finite convolution of the powers of the tw
 blocks with the original off-diagonal block. This holds over semirings, including zeroth powers
 and empty blocks.
 
+In a block matrix `fromBlocks 0 B C 0` with zero diagonal blocks, a step of nonzero weight switches
+between the two blocks of indices, so a walk whose steps all have nonzero weight alternates between
+them.
+
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
@@ -59,11 +68,16 @@ and empty blocks.
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
+* `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
+  on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
 * `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
+* `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
+  nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
+  times.
 * `Matrix.fromBlocks₁₁NonUnitalStarAlgHom`: the corner embedding `y ↦ fromBlocks y 0 0 0` as a
   non-unital `⋆`-algebra homomorphism.
 * `AlgHom.fromBlocks ρ₁ ρ₂`: the block-diagonal representation `x ↦ diag(ρ₁ x, ρ₂ x)` of two
@@ -72,6 +86,8 @@ and empty blocks.
   block-diagonal matrix is blockwise congruence.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
+* `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
+  by its two blocks.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -88,9 +104,20 @@ and empty blocks.
 
 * B. Blackadar, *K-Theory for Operator Algebras*, Chapter III, §4.
 * J. Rosenberg, *Algebraic K-Theory and Its Applications*, Chapter 1.
+* The alternation of walks in `fromBlocks 0 B C 0` follows the parity lemma of the closed Tau Ceti
+  pull request [#45943](https://github.com/TauCetiProject/TauCeti/pull/45943).
 -/
 
 namespace Matrix
+
+/-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
+respects the summands restricts the upper-right block and preserves the negative transpose. -/
+public theorem fromBlocks_offDiagonal_submatrix_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
+    (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) :
+    (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ ofLex) (Sum.map f g ∘ ofLex) =
+      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix ofLex ofLex := by
+  rw [← submatrix_submatrix, fromBlocks_submatrix_sumMap]
+  simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
 
 section OrthogonalSum
 
@@ -190,6 +217,30 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
   rw [toBlocks₁₁_mul, hC, Matrix.mul_zero, add_zero]
 
 end ToBlocksMul
+
+section ToBlocksMulVec
+
+variable {m n l o α : Type*} [NonUnitalNonAssocSemiring α]
+
+/-- For `v` vanishing on the second summand, `M *ᵥ v` restricted to the first summand is the
+upper-left block of `M` applied to the restriction of `v`. -/
+public theorem toBlocks₁₁_mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {v : l ⊕ o → α} (hv : v ∘ Sum.inr = 0) :
+    M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (M *ᵥ v) ∘ Sum.inl := by
+  have hv' (j : o) : v (Sum.inr j) = 0 := congrFun hv j
+  funext i
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv', toBlocks₁₁]
+
+/-- For `w` vanishing on the second summand, `w ᵥ* M` restricted to the first summand is the
+restriction of `w` times the upper-left block of `M`. -/
+public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {w : m ⊕ n → α} (hw : w ∘ Sum.inr = 0) :
+    (w ∘ Sum.inl) ᵥ* M.toBlocks₁₁ = (w ᵥ* M) ∘ Sum.inl := by
+  have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
+  funext j
+  simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+end ToBlocksMulVec
 
 section ToBlocksLinear
 
@@ -334,6 +385,19 @@ public theorem fromBlocks_zero₂₁_pow {R m n : Type*} [Semiring R]
       have := Finset.mem_range.mp hi
       omega
     rw [Matrix.mul_assoc, ← pow_succ, hidx]
+
+/-- **Walks of nonzero weight in a block matrix with zero diagonal blocks alternate.** If every
+step of `w` has nonzero weight in `fromBlocks 0 B C 0`, then each step switches between the blocks
+`m` and `n`, so `w t` is in the block of `w 0` exactly when `t` is even. -/
+public theorem isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero {m n α : Type*} [Zero α]
+    {B : Matrix m n α} {C : Matrix n m α} {k : ℕ} {w : Fin (k + 1) → m ⊕ n}
+    (hw : ∀ t : Fin k, fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) ≠ 0) (t : Fin (k + 1)) :
+    (w t).isLeft = (w 0).isLeft ↔ Even (t : ℕ) := by
+  refine Fin.apply_eq_apply_zero_iff_even (b := fun t ↦ (w t).isLeft) (fun t ↦ ?_) t
+  -- Reverting the weight hypothesis lets the case split on both endpoints rewrite it too.
+  have ht := hw t
+  revert ht
+  rcases w t.castSucc with a | a <;> rcases w t.succ with b | b <;> simp
 
 /-- `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism on a finite dependent family of
 square matrix algebras over an `R`-algebra `α`. -/
@@ -537,3 +601,53 @@ public theorem sumHeight_lt_of_fromBlocks [Fintype X] [Zero A] {D : Matrix X X A
 end SumHeight
 
 end TauCeti
+
+namespace Matrix
+
+variable {R a b m n : Type*} [AddCommMonoid R] [Mul R] [Fintype m]
+
+/-- The first rows of a product are the product of the first rows with the right factor. -/
+public theorem toRows₁_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₁ = A.toRows₁ * B := by
+  ext i j
+  simp only [toRows₁, of_apply, Matrix.mul_apply]
+
+/-- The last rows of a product are the product of the last rows with the right factor. -/
+public theorem toRows₂_mul (A : Matrix (a ⊕ b) m R) (B : Matrix m n R) :
+    (A * B).toRows₂ = A.toRows₂ * B := by
+  ext i j
+  simp only [toRows₂, of_apply, Matrix.mul_apply]
+
+/-- The first columns of a product are the left factor times the first columns. -/
+public theorem toCols₁_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₁ = A * B.toCols₁ := by
+  ext i j
+  simp only [toCols₁, of_apply, Matrix.mul_apply]
+
+/-- The last columns of a product are the left factor times the last columns. -/
+public theorem toCols₂_mul (A : Matrix n m R) (B : Matrix m (a ⊕ b) R) :
+    (A * B).toCols₂ = A * B.toCols₂ := by
+  ext i j
+  simp only [toCols₂, of_apply, Matrix.mul_apply]
+
+end Matrix
+
+namespace Matrix
+
+variable {α l m n p : Type*}
+
+/-- The first block of columns of `M` is `fromRows B C` exactly when the left blocks of `M` are
+`B` (upper) and `C` (lower). -/
+public theorem toCols₁_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B : Matrix m l α}
+    {C : Matrix n l α} : M.toCols₁ = fromRows B C ↔ M.toBlocks₁₁ = B ∧ M.toBlocks₂₁ = C := by
+  have hM : M.toCols₁ = fromRows M.toBlocks₁₁ M.toBlocks₂₁ := by ext (i | i) j <;> rfl
+  rw [hM, fromRows_ext_iff]
+
+/-- The last block of columns of `M` is `fromRows B C` exactly when the right blocks of `M` are
+`B` (upper) and `C` (lower). -/
+public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B : Matrix m p α}
+    {C : Matrix n p α} : M.toCols₂ = fromRows B C ↔ M.toBlocks₁₂ = B ∧ M.toBlocks₂₂ = C := by
+  have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
+  rw [hM, fromRows_ext_iff]
+
+end Matrix

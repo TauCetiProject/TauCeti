@@ -32,6 +32,10 @@ absolutely continuous with respect to `|μ|`.
   `ν (s i) → 0`.
 * `MeasureTheory.VectorMeasure.apply_sdiff_of_variation_eq_zero`: `μ (s \ t) = μ s` when
   `|μ| t = 0`.
+* `MeasureTheory.VectorMeasure.apply_eq_of_ae_eq`: `μ s = μ t` when `s` and `t` agree
+  `|μ|`-almost everywhere.
+* `MeasureTheory.VectorMeasure.variation_codRestrict`: regarding a vector measure as a measure in
+  a submodule containing its values does not change its variation.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_le`: `|φ ∘ μ| ≤ ‖φ‖₊ • |μ|`.
 * `MeasureTheory.VectorMeasure.variation_mapRangeL_absolutelyContinuous`: `|φ ∘ μ| ≪ |μ|`.
 
@@ -79,6 +83,17 @@ theorem apply_sdiff_of_variation_eq_zero {s t : Set X} (hs : MeasurableSet s)
   rw [← of_add_of_sdiff (ht.inter hs) hs Set.inter_subset_right, h0, zero_add,
     Set.sdiff_inter_self_eq_sdiff]
 
+/-- A vector measure takes the same value on two measurable sets that agree up to a set of zero
+variation. -/
+theorem apply_eq_of_ae_eq {s t : Set X} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hst : s =ᵐ[μ.variation] t) : μ s = μ t := by
+  obtain ⟨hst', hts'⟩ := ae_eq_set.1 hst
+  have hst0 : μ (s \ t) = 0 :=
+    (variation_apply_eq_zero (hs.diff ht)).1 hst' _ subset_rfl (hs.diff ht)
+  have hts0 : μ (t \ s) = 0 :=
+    (variation_apply_eq_zero (ht.diff hs)).1 hts' _ subset_rfl (ht.diff hs)
+  rw [← of_sdiff_of_sdiff_eq_zero hs ht hts0, hst0, zero_add]
+
 /-- **`ε`–`δ` absolute continuity of a vector measure.** A vector measure of finite variation has
 variation absolutely continuous with respect to a positive measure `ν` exactly when `‖μ s‖ₑ` is
 uniformly small on the sets `s` of small `ν`-measure. The measure `ν` is arbitrary. This is the
@@ -121,6 +136,26 @@ theorem tendsto_apply_of_variation_absolutelyContinuous {μ : VectorMeasure X F}
     Filter.Tendsto (fun i => μ (s i)) l (nhds 0) :=
   tendsto_zero_iff_eNorm_tendsto_zero.2 <|
     tendsto_eNorm_apply_of_variation_absolutelyContinuous h hs
+
+/-- Regarding a vector measure with values in a submodule as a measure in that submodule does not
+change its variation. -/
+@[simp]
+theorem variation_codRestrict {R : Type*} [Ring R] [Module R F] (μ : VectorMeasure X F)
+    (p : Submodule R F) (h : ∀ s, μ s ∈ p) : (μ.codRestrict p h).variation = μ.variation := by
+  have heq : ∀ s, ‖μ.codRestrict p h s‖ₑ = ‖μ s‖ₑ := fun s => by
+    rw [← ofReal_norm, ← ofReal_norm, ← Submodule.norm_coe, coe_codRestrict_apply]
+  exact le_antisymm
+    (variation_le_of_forall_eNorm_le fun s _ => (heq s).trans_le (eNorm_measure_le_variation μ s))
+    (variation_le_of_forall_eNorm_le fun s _ =>
+      (heq s).symm.trans_le (eNorm_measure_le_variation _ s))
+
+/-- Regarding a vector measure of finite variation as a measure in a submodule containing its
+values gives a vector measure of finite variation. -/
+instance isFiniteMeasure_variation_codRestrict {R : Type*} [Ring R] [Module R F]
+    (μ : VectorMeasure X F) (p : Submodule R F) (h : ∀ s, μ s ∈ p)
+    [IsFiniteMeasure μ.variation] : IsFiniteMeasure (μ.codRestrict p h).variation := by
+  rw [variation_codRestrict]
+  infer_instance
 
 end Normed
 

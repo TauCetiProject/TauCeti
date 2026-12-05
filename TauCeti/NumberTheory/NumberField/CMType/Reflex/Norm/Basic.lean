@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.LinearAlgebra.Determinant.SMul
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Representation
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange.Norm
 
 /-!
 # The reflex norm on rational points
@@ -40,13 +41,22 @@ infinite then `V` is not finitely generated over `E` and the determinant is the 
   `k` has infinite degree.
 * `TauCeti.CMType.reflexNorm_apply_of_coe_eq_singleton`: for a one-element type `Φ = {φ}` on a
   number field, `N_Φ(φ c) = c`.
+* `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a number field `E` and a subfield
+  `k ⊆ ℂ` containing `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne,
+  *Complex Multiplication*, Proposition 1.23). If `V` is the representation of `E` over `E*` with
+  the type trace, then `k ⊗_{E*} V` is a representation over `k` with the type trace
+  (`TauCeti.CMType.trace_baseChangeModule_eq_typeTrace`), and the determinants over `E` on these
+  are compared by `TauCeti.smulDet_baseChange`.
 
 ## References
 
-* J. S. Milne, *Complex Multiplication*, §1, Proposition 1.21, p.15, and p.16.
+* J. S. Milne, *Complex Multiplication*, §1, Proposition 1.21, p.15, and p.16, Proposition 1.23,
+  p.16.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti.CMType
 
@@ -126,6 +136,29 @@ theorem reflexNorm_eq_smulDet_compHom (Φ : CMType E) (hk : Φ.reflexField ≤ k
   exact hρ c
 
 end FormallyUnramified
+
+section FiniteEmbeddings
+
+variable {E : Type*} [CommRing E] [Finite (E →+* ℂ)]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The base change of a representation with the type trace.** If `V` is a finite-dimensional
+representation of `E` over the reflex field `E*` with the type trace, then so is `k ⊗_{E*} V`
+over a subfield `k ⊆ ℂ` containing `E*`. -/
+theorem trace_baseChangeModule_eq_typeTrace (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) {V : Type*} [AddCommGroup V] [Module Φ.reflexField V] [Module E V]
+    [SMulCommClass E Φ.reflexField V] [FiniteDimensional Φ.reflexField V]
+    (hV : ∀ c : E, (LinearMap.trace Φ.reflexField V
+      (DistribSMul.toLinearMap Φ.reflexField V c) : ℂ) = Φ.typeTrace c) (c : E) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    (LinearMap.trace k (k ⊗[Φ.reflexField] V)
+      (DistribSMul.toLinearMap k (k ⊗[Φ.reflexField] V) c) : ℂ) = Φ.typeTrace c := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  rw [toLinearMap_baseChangeModule, LinearMap.trace_baseChange, ← hV,
+    RingHom.algebraMap_toAlgebra]
+  exact IntermediateField.coe_inclusion hk _
+
+end FiniteEmbeddings
 
 section Field
 
@@ -212,6 +245,21 @@ theorem reflexNorm_apply_of_coe_eq_singleton {Φ : CMType E} {φ : E →+* ℂ}
     rw [hψ, smul_eq_mul, show ψ c = a from Subtype.ext ((hψφ c).trans ha.symm)]
   rw [reflexNorm_eq_smulDet Φ le_rfl Φ.reflexField htrace, smulDet_eq_pow_of_smul_eq hsmul, hdim,
     pow_one]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing
+the reflex field `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}`. If `k` has infinite
+degree, both sides are the junk value `1`. -/
+theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) (a : k) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
+  obtain ⟨V, _, _, _, _, _, _, _, hV, -, -⟩ := Φ.exists_reflexNorm_eq_smulDet le_rfl
+  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[Φ.reflexField] V)
+      (Φ.trace_baseChangeModule_eq_typeTrace hk hV),
+    reflexNorm_eq_smulDet Φ le_rfl V hV, smulDet_baseChange]
 
 end Field
 

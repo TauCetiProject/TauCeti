@@ -86,6 +86,45 @@ instance : preservesTop.IsMultiplicative where
 instance : preservesEndpoints.IsMultiplicative :=
   inferInstanceAs (preservesBot ⊓ preservesTop).IsMultiplicative
 
+/-- If a composite preserves the least vertex, its second factor does too. -/
+instance : preservesBot.HasOfPrecompProperty ⊤ where
+  of_precomp f g _ h := by
+    rw [preservesBot_iff] at h ⊢
+    exact le_antisymm ((g.toOrderHom.monotone (Fin.zero_le _)).trans h.le) (Fin.zero_le _)
+
+/-- If a composite preserves the greatest vertex, its second factor does too. -/
+instance : preservesTop.HasOfPrecompProperty ⊤ where
+  of_precomp f g _ h := by
+    rw [preservesTop_iff] at h ⊢
+    exact le_antisymm (Fin.le_last _) (h.ge.trans (g.toOrderHom.monotone (Fin.le_last _)))
+
+/-- Least-vertex preservation can be cancelled along an injective second factor. -/
+instance : preservesBot.HasOfPostcompProperty (MorphismProperty.monomorphisms SimplexCategory) where
+  of_postcomp f g hg h := by
+    have : Mono g := hg
+    have hg₀ := preservesBot.of_precomp (W' := ⊤) f g (by trivial) h
+    rw [preservesBot_iff] at h hg₀ ⊢
+    exact (mono_iff_injective.mp ‹Mono g›) (h.trans hg₀.symm)
+
+/-- Greatest-vertex preservation can be cancelled along an injective second factor. -/
+instance : preservesTop.HasOfPostcompProperty (MorphismProperty.monomorphisms SimplexCategory) where
+  of_postcomp f g hg h := by
+    have : Mono g := hg
+    have hg₁ := preservesTop.of_precomp (W' := ⊤) f g (by trivial) h
+    rw [preservesTop_iff] at h hg₁ ⊢
+    exact (mono_iff_injective.mp ‹Mono g›) (h.trans hg₁.symm)
+
+/-- If a composite preserves both endpoints, its second factor does too. -/
+instance : preservesEndpoints.HasOfPrecompProperty ⊤ :=
+  inferInstanceAs ((preservesBot ⊓ preservesTop).HasOfPrecompProperty
+    (⊤ : MorphismProperty SimplexCategory))
+
+/-- Endpoint preservation can be cancelled along an injective second factor. -/
+instance : preservesEndpoints.HasOfPostcompProperty
+    (MorphismProperty.monomorphisms SimplexCategory) :=
+  inferInstanceAs ((preservesBot ⊓ preservesTop).HasOfPostcompProperty
+    (MorphismProperty.monomorphisms SimplexCategory))
+
 /-! ### Faces and degeneracies -/
 
 lemma toOrderHom_δ_apply {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
@@ -170,6 +209,11 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
 
+/-- Every restricted coface `BotPreserving.δ i` is a section of `BotPreserving.σ i`. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
+  WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_succ
+
 end BotPreserving
 
 namespace TopPreserving
@@ -204,6 +248,11 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
+
+/-- Every restricted coface `TopPreserving.δ i` is a section of `TopPreserving.σ i`. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
+  WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_self
 
 end TopPreserving
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist.Free
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist.Tensor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 
 /-!
@@ -30,16 +32,21 @@ The general twist provides the rest of the API: twisting is functorial in `s` an
 (`TauCeti.OrthonormalFrameLift.twistEquiv`), so the equivalence class of `s.twist L` depends only on
 the equivalence class of `s` and the isomorphism class of `L`, and it commutes with pullback
 (`TauCeti.OrthonormalFrameLift.twistPullbackEquiv`). Twisting by the trivial bundle changes nothing
-(`TauCeti.SpinCStructure.twistTrivialEquiv`): `[(p, w), a] ↦ p • [1, w] a`.
+(`TauCeti.SpinCStructure.twistTrivialEquiv`): `[(p, w), a] ↦ p • [1, w] a`. Twisting by `L` and
+then by `L'` is twisting by the tensor product `L ⊗ L'` (`TauCeti.PrincipalBundle.Tensor`)
+(`TauCeti.SpinCStructure.twistTwistTensorEquiv`).
 
 This is the action of the isomorphism classes of complex line bundles on the equivalence classes
-of `Spinᶜ` structures. Twisting preserves the orientation induced by `s`; on the classes of
-`Spinᶜ` structures inducing a fixed orientation the action is free and transitive. The
-isomorphism classes of complex line bundles are identified with Čech `H²(X; ℤ)` for paracompact
-Hausdorff bases, and with singular `H²(X; ℤ)` for CW complexes. None of these statements is
-proved here. Writing `E` for the Hermitian line associated to `L`, the determinant line of
-`s.twist L` is that of `s` tensored with `E ⊗ E`, and each half-spinor bundle is that of `s`
-tensored with `E` (`TauCeti.SpinCStructure.determinantLineTwistEquiv`,
+of `Spinᶜ` structures. The stabilizer of every class is the class of the trivial bundle: the twist
+`s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
+(`TauCeti.SpinCStructure.nonempty_twist_equiv_self_iff`), because the kernel of the rotation
+homomorphism `Spinᶜ(n) → SO(n)` is exactly the central circle. The following are not proved here:
+twisting preserves the orientation induced by `s`; on the classes of `Spinᶜ` structures inducing
+a fixed orientation the action is moreover transitive; and the isomorphism classes of complex line
+bundles are identified with Čech `H²(X; ℤ)` for paracompact Hausdorff bases, and with singular
+`H²(X; ℤ)` for CW complexes. Writing `E` for the Hermitian line associated to `L`, the
+determinant line of `s.twist L` is that of `s` tensored with `E ⊗ E`, and each half-spinor bundle
+is that of `s` tensored with `E` (`TauCeti.SpinCStructure.determinantLineTwistEquiv`,
 `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv`, in
 `TauCeti.Topology.VectorBundle.SpinStructure.Twist.Spinor`).
 
@@ -48,6 +55,12 @@ tensored with `E` (`TauCeti.SpinCStructure.determinantLineTwistEquiv`,
 * `TauCeti.SpinCStructure.twist`: the twist of a `Spinᶜ` structure by a principal `U(1)`-bundle.
 * `TauCeti.SpinCStructure.twistTrivialEquiv`: the twist by the trivial bundle is equivalent to
   the `Spinᶜ` structure.
+* `TauCeti.SpinCStructure.twistTwistTensorEquiv`: `(s.twist L).twist L' ≃ s.twist (L ⊗ L')`.
+
+## Main results
+
+* `TauCeti.SpinCStructure.nonempty_twist_equiv_self_iff`: `s.twist L ≃ s` exactly when `L` is
+  trivial.
 
 ## References
 
@@ -97,6 +110,46 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X Circle)).Equ
     (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
     spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
     (spinCGroup.mulCircle_comp_inl _ _)
+
+variable (L) in
+/-- **Twisting a `Spinᶜ` structure fixes it only by a trivial line**: the twist of a `Spinᶜ`
+structure `s` by a principal `U(1)`-bundle `L` is equivalent to `s` exactly when `L` is trivial,
+that is, has a global trivialization. This holds because the kernel of the rotation homomorphism
+`Spinᶜ(n) → SO(n)` is exactly the central circle
+(`CliffordAlgebra.spinCGroup.mem_ker_toSpecialOrthogonal_iff`); it is the case `μ = mulCircle` of
+`TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`. So twisting by a nontrivial line
+changes the `Spinᶜ` structure, also when the line has a torsion first Chern class. -/
+theorem nonempty_twist_equiv_self_iff :
+    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization Circle L) := by
+  have hι : (fun w : Circle ↦ spinCGroup.mulCircle _ hQ (1, w)) = spinCGroup.ofCircle _ hQ :=
+    funext fun w ↦ by rw [spinCGroup.mulCircle_apply, one_mul]
+  refine OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (spinCGroup.mulCircle _ hQ)
+    (spinCGroup.continuous_mulCircle _ _)
+    (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
+    spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
+    (spinCGroup.mulCircle_comp_inl _ _) (fun g hg ↦ ?_) ?_
+  · obtain ⟨w, rfl⟩ := (spinCGroup.mem_ker_toSpecialOrthogonal_iff _ hQ
+      (nondegenerate_realCliffordForm n 0) g).1 (OneMemClass.coe_eq_one.1 hg)
+    exact ⟨w, congrFun hι w⟩
+  · rw [hι]
+    exact ((spinCGroup.continuous_ofCircle _ hQ).isClosedEmbedding
+      (spinCGroup.ofCircle_injective _ hQ)).isEmbedding
+
+variable (L) in
+/-- **Twisting twice is twisting by the tensor product**: for principal `U(1)`-bundles `L` and
+`L'`, `(s.twist L).twist L' ≃ s.twist (L ⊗ L')`, by
+`[([(p, l), 1], l'), 1] ↦ [(p, [(l, l'), 1]), 1]`
+(`TauCeti.OrthonormalFrameLift.twistTwistTensorEquiv_toEquiv_inl`). -/
+noncomputable abbrev twistTwistTensorEquiv (L' : X → Type)
+    [TopologicalSpace (TotalSpace Circle L')] [∀ x, TopologicalSpace (L' x)]
+    [FiberBundle Circle L'] [∀ x, MulAction Circleᵐᵒᵖ (L' x)] [PrincipalBundle Circle L'] :
+    ((s.twist L).twist L').Equiv (s.twist (Tensor Circle L L')) :=
+  OrthonormalFrameLift.twistTwistTensorEquiv s L L' (spinCGroup.mulCircle _ hQ)
+    (spinCGroup.continuous_mulCircle _ _)
+    (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
+    spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
+    -- the central circle acts: `(a [1, z]) [1, w] = a [1, z w]`
+    (fun a z w ↦ by simp only [spinCGroup.mulCircle_apply, map_mul, mul_assoc])
 
 end SpinCStructure
 

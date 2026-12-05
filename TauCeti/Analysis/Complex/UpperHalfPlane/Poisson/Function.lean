@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Poisson
+public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -39,6 +40,10 @@ times the density of the Poisson measure:
 
 * `TauCeti.upperHalfPlanePoissonIntegralFun`: the Poisson integral `P[h]` of a complex function.
 * `TauCeti.upperHalfPlanePoissonIntegralFun_const`: `P[c] = c` on the upper half-plane.
+* `TauCeti.lpPairing_upperHalfPlanePoissonKernel`: on `L^p` with `1 ≤ p`, `P[h](z)` is the Hölder
+  pairing of `h` with the Poisson kernel, so it is a continuous linear functional of `h`.
+* `TauCeti.isPoissonFinite_withDensity_inv_norm_sq_of_le`: if `‖h‖ ≥ δ > 0` on `ℝ`, then
+  `dx / |h(x)|²` is Poisson-finite.
 * `TauCeti.enorm_upperHalfPlanePoissonIntegralFun_le`: `P[h]` is dominated by the Poisson integral
   of the measure `|h| dx`.
 * `TauCeti.integrable_upperHalfPlanePoissonKernel_smul`: for `h ∈ L¹(Π)` the integrand of `P[h]` is
@@ -103,6 +108,20 @@ theorem upperHalfPlanePoissonIntegralFun_congr_ae {h g : ℝ → ℂ} (hhg : h =
   rw [upperHalfPlanePoissonIntegralFun_def, upperHalfPlanePoissonIntegralFun_def]
   exact integral_congr_ae (hhg.mono fun x hx ↦ congrArg _ hx)
 
+/-- On `L^p` with `1 ≤ p`, the Poisson integral at a point of the upper half-plane is the Hölder
+pairing with the Poisson kernel in the conjugate space `L^q`. In particular `h ↦ P[h](z)` is a
+continuous linear functional on `L^p`. -/
+theorem lpPairing_upperHalfPlanePoissonKernel {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [q.HolderConjugate p] {z : ℂ} (hz : 0 < z.im) (h : Lp ℂ p (volume : Measure ℝ)) :
+    (ContinuousLinearMap.mul ℂ ℂ).lpPairing volume q p
+        ((memLp_upperHalfPlanePoissonKernel_ofReal hz Fact.out).toLp _) h =
+      upperHalfPlanePoissonIntegralFun h z := by
+  rw [ContinuousLinearMap.lpPairing_eq_integral, upperHalfPlanePoissonIntegralFun_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(memLp_upperHalfPlanePoissonKernel_ofReal hz (q := q) Fact.out).coeFn_toLp]
+    with x hx
+  rw [ContinuousLinearMap.mul_apply', hx, Complex.real_smul]
+
 /-- **The Poisson integral reproduces constants**: `P[c](z) = c` on the upper half-plane. -/
 theorem upperHalfPlanePoissonIntegralFun_const (c : ℂ) {z : ℂ} (hz : 0 < z.im) :
     upperHalfPlanePoissonIntegralFun (fun _ ↦ c) z = c := by
@@ -121,6 +140,27 @@ theorem isPoissonFinite_withDensity_enorm {E : Type*} [NormedAddCommGroup E] [No
   dsimp only
   rw [norm_smul, Real.norm_of_nonneg (by positivity), NNReal.smul_def, smul_eq_mul, coe_nnNorm,
     mul_comm]
+
+/-- For a real `f` integrable for the Poisson measure, the measure `f⁺(x) dx` is
+Poisson-finite. -/
+theorem isPoissonFinite_withDensity_ofReal {f : ℝ → ℝ}
+    (hf : Integrable f upperHalfPlanePoissonMeasure) :
+    IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) :=
+  (isPoissonFinite_withDensity_enorm hf).mono
+    (withDensity_mono (.of_forall fun x ↦ Real.ofReal_le_eNorm (f x)))
+
+/-- If `h` is measurable and `‖h x‖ ≥ δ > 0` on the real axis, then the measure `dx / |h(x)|²` is
+Poisson-finite. -/
+theorem isPoissonFinite_withDensity_inv_norm_sq_of_le {E : Type*} [NormedAddCommGroup E]
+    {h : ℝ → E} (hh : AEStronglyMeasurable h upperHalfPlanePoissonMeasure) {δ : ℝ} (hδ : 0 < δ)
+    (hle : ∀ x, δ ≤ ‖h x‖) :
+    IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (‖h x‖ ^ 2)⁻¹) := by
+  refine isPoissonFinite_withDensity_ofReal <| Integrable.of_bound
+    (hh.norm.aemeasurable.pow_const 2).inv.aestronglyMeasurable (δ ^ 2)⁻¹
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  gcongr
+  exact hle x
 
 /-- **`P[h]` is dominated by the Poisson integral of `|h| dx`.** On the open upper half-plane,
 `‖P[h](z)‖ₑ ≤ ∫ P(z, x) |h(x)| dx`. -/

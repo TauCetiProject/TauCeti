@@ -190,6 +190,23 @@ theorem negRoots_rationalRootSystem :
       negRoots (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht) := by
   rw [← compl_posRoots, posRoots_rationalRootSystem, compl_posRoots]
 
+/-- The rational root of `-γ` is the negative of the rational root of `γ`. -/
+theorem root_rationalRootSystem_reflectionPerm_self (γ : Fin t.numRoots) :
+    (t.rationalRootSystem ht).root ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) =
+      -(t.rationalRootSystem ht).root γ := by
+  rw [← reflectionPerm_rationalRootSystem, RootPairing.root_reflectionPerm_self]
+
+/-- A root `γ` is negative and different from `-α` exactly when `-γ` is positive and different
+from `α`, for the pinned rational base. -/
+theorem mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots (α γ : Fin t.numRoots) :
+    γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) \
+        {(t.simplyConnectedRootDatum ht).reflectionPerm α α} ↔
+      (t.simplyConnectedRootDatum ht).reflectionPerm γ γ ∈
+        posRoots (t.rationalRootSystem ht) (t.rationalBase ht) \ {α} := by
+  simpa only [reflectionPerm_rationalRootSystem] using
+    (reflectionPerm_self_mem_posRoots_diff_singleton_iff (t.rationalRootSystem ht)
+      (t.rationalBase ht) α γ).symm
+
 instance instIsCrystallographicRationalRootSystem : (t.rationalRootSystem ht).IsCrystallographic :=
   isCrystallographic_rootPairingBaseChange ..
 

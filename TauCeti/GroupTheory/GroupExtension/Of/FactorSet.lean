@@ -250,6 +250,12 @@ theorem equivProd_symm_apply {α : FactorSet G M} (p : M × G) :
     (equivProd α).symm p = ⟨p.1, p.2⟩ :=
   (rfl)
 
+/-- The cardinality of a factor-set extension is the product of the cardinalities of its
+coefficient group and quotient group. -/
+@[simp]
+theorem natCard (α : FactorSet G M) : Nat.card α.Extension = Nat.card M * Nat.card G := by
+  rw [Nat.card_congr (equivProd α), Nat.card_prod]
+
 variable {α : FactorSet G M}
 
 instance [Finite G] [Finite M] : Finite α.Extension :=
@@ -378,6 +384,11 @@ theorem inl_injective : Function.Injective (inl α) := fun _ _ h => congrArg Ext
 theorem range_inl_eq_ker_rightHom : (inl α).range = (rightHom α).ker :=
   le_antisymm ((MonoidHom.range_le_ker_iff (inl α) (rightHom α)).2 (by ext a; simp))
     fun x hx => ⟨x.left, by ext <;> simp_all [MonoidHom.mem_ker]⟩
+
+/-- An element of the extension lies in the image of `inl` exactly when its `G`-coordinate is
+`1`. -/
+theorem mem_range_inl_iff {x : α.Extension} : x ∈ (inl α).range ↔ x.right = 1 := by
+  rw [range_inl_eq_ker_rightHom, MonoidHom.mem_ker, rightHom_apply]
 
 theorem rightHom_surjective : Function.Surjective (rightHom α) := fun g => ⟨⟨1, g⟩, rfl⟩
 

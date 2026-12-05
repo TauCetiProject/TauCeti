@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commute.Hom
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.Submonoid.Operations
@@ -24,7 +25,8 @@ For a homomorphism `f : M × N →* P` into a group, the triangular map
 surjective. The additive version gives the same criterion for additive homomorphisms, without
 any scalar or topological assumptions. For a homomorphism `f : M →* P` into a commutative group,
 the kernel of `(m, p) ↦ f m * p` is the graph of `m ↦ (f m)⁻¹`, so it is isomorphic to `M`, and
-more generally its fibre over `p` is the graph of `m ↦ p / f m`.
+more generally its fibre over `p` is the graph of `m ↦ p / f m`. A homomorphism out of `M` that
+kills the second factor of a splitting `M ≃* N × P` only sees the first factor.
 
 The file also records the value and the inverse of a product `MulEquiv.prodCongr` of two
 multiplicative isomorphisms, which Mathlib states only for the underlying `Equiv.prodCongr`, the
@@ -48,6 +50,12 @@ identities as the product of the two factors.
   if and only if `f.comp (MonoidHom.inr M N)` is.
 * `MonoidHom.preimage_coprod_id_singleton`: the fibre of `(m, p) ↦ f m * p` over `p` is the graph
   of `m ↦ p / f m`.
+* `MonoidHom.commute_apply_mk_one_apply_one_mk`: a homomorphism out of `M × N` sends the two
+  factors to commuting elements.
+* `MonoidHom.apply_mk_one_apply_one_mk`: for an action `f : M × N →* MulAut G`, acting by `(1, n)`
+  and then by `(m, 1)` is acting by `(m, n)`.
+* `MonoidHom.apply_eq_apply_symm_fst_of_forall`: a homomorphism killing the second factor of a
+  splitting `e : M ≃* N × P` only depends on the first component of `e x`.
 * `MulEquiv.prodCongr_apply`, `MulEquiv.prodCongr_symm`: the product of two isomorphisms acts
   componentwise, and its inverse is the product of the inverses.
 * `MulEquiv.iterate_prodCongr_eq_id`: the product of two automorphisms of order dividing `m` has
@@ -109,6 +117,26 @@ theorem surjective_fst_prod_iff (f : M × N →* P) :
   · obtain ⟨n, hn⟩ := h ((f (m, 1))⁻¹ * p)
     exact ⟨(m, n), by simpa [eq_inv_mul_iff_mul_eq, ← map_mul] using hn⟩
 
+section ProductAction
+
+variable {M N : Type*} [MulOneClass M] [MulOneClass N]
+
+/-- A homomorphism out of a product sends the two factors to commuting elements. -/
+@[to_additive /-- An additive homomorphism out of a product sends the two factors to additively
+commuting elements. -/]
+theorem commute_apply_mk_one_apply_one_mk {P : Type*} [MulOneClass P] (f : M × N →* P) (m : M)
+    (n : N) : Commute (f (m, 1)) (f (1, n)) :=
+  (commute_inl_inr m n).map f
+
+/-- For an action `f : M × N →* MulAut G` of a product, acting by `(1, n)` and then by `(m, 1)`
+is acting by `(m, n)`. -/
+@[simp]
+theorem apply_mk_one_apply_one_mk {G : Type*} [Mul G] (f : M × N →* MulAut G) (m : M) (n : N)
+    (x : G) : f (m, 1) (f (1, n) x) = f (m, n) x := by
+  rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+
+end ProductAction
+
 section MkerCoprodId
 
 variable {M P : Type*} [MulOneClass M] [CommGroup P]
@@ -149,6 +177,17 @@ theorem preimage_coprod_id_singleton (f : M →* P) (p : P) :
     exact mul_div_cancel _ _
 
 end MkerCoprodId
+
+/-- If `e : M ≃* N × P` splits `M` and a homomorphism `f` kills the second factor of `e`, then
+`f x` only depends on the first component of `e x`. -/
+@[to_additive /-- If `e : M ≃+ N × P` splits `M` and an additive homomorphism `f` kills the second
+factor of `e`, then `f x` only depends on the first component of `e x`. -/]
+theorem apply_eq_apply_symm_fst_of_forall {M N P Q : Type*} [MulOneClass M] [MulOneClass N]
+    [MulOneClass P] [MulOneClass Q] (e : M ≃* N × P) (f : M →* Q)
+    (hf : ∀ p, f (e.symm (1, p)) = 1) (x : M) : f x = f (e.symm ((e x).1, 1)) := by
+  have hx : x = e.symm ((e x).1, 1) * e.symm (1, (e x).2) := by
+    rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, MulEquiv.symm_apply_apply]
+  conv_lhs => rw [hx, map_mul, hf, mul_one]
 
 end MonoidHom
 
@@ -218,6 +257,52 @@ theorem ofProdCoprod_symm_apply (x : A × B) :
       inl x.1 * inr x.2 := (rfl)
 
 end ofProdCoprod
+
+section
+
+variable {X Y P A B : Type*} [One X] [One Y] [CommGroup P] [Group A] [Group B]
+  {p : X × Y → P} {a : X → A} {b : Y → B}
+  (hp : Subgroup.closure (Set.range p) = ⊤)
+  (ha : Subgroup.closure (Set.range a) = ⊤) (hb : Subgroup.closure (Set.range b) = ⊤)
+  (h : ∀ z, p z = p (z.1, 1) * p (1, z.2))
+  (fst : P →* A) (snd : P →* B) (inl : A →* P) (inr : B →* P)
+  (hfst : ∀ z, fst (p z) = a z.1) (hsnd : ∀ z, snd (p z) = b z.2)
+  (hinl : ∀ x, inl (a x) = p (x, 1)) (hinr : ∀ y, inr (b y) = p (1, y))
+
+/-- The identities of `MulEquiv.ofProdCoprod` can be checked on generating families
+indexed by `X`, `Y`, and `X × Y`, using the decomposition into components padded by `1`. -/
+@[to_additive ofProdCoprodOfGenerators
+/-- The identities of `AddEquiv.ofProdCoprod` can be checked on generating families
+indexed by `X`, `Y`, and `X × Y`, using the decomposition into components padded by `0`. -/]
+def ofProdCoprodOfGenerators : P ≃* A × B :=
+  have hpone : p (1, 1) = 1 :=
+    left_eq_mul.mp (h (1, 1))
+  have hza : a 1 = 1 := by rw [← hfst (1, 1), hpone, map_one]
+  have hzb : b 1 = 1 := by rw [← hsnd (1, 1), hpone, map_one]
+  ofProdCoprod fst snd inl inr
+    (MonoidHom.eq_of_eqOn_dense hp (by
+      rintro _ ⟨z, rfl⟩
+      simpa only [MonoidHom.comp_apply, MonoidHom.coprod_apply, MonoidHom.prod_apply,
+        MonoidHom.id_apply, hfst, hsnd, hinl, hinr] using (h z).symm))
+    (MonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hfst]))
+    (MonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hfst, hza]))
+    (MonoidHom.eq_of_eqOn_dense ha (by rintro _ ⟨x, rfl⟩; simp [hinl, hsnd, hzb]))
+    (MonoidHom.eq_of_eqOn_dense hb (by rintro _ ⟨y, rfl⟩; simp [hinr, hsnd]))
+
+/-- The forward equivalence `ofProdCoprodOfGenerators` is given by the two projections. -/
+@[to_additive (attr := simp) ofProdCoprodOfGenerators_apply]
+theorem ofProdCoprodOfGenerators_apply (z : P) :
+    ofProdCoprodOfGenerators hp ha hb h fst snd inl inr hfst hsnd hinl hinr z =
+      (fst z, snd z) := (rfl)
+
+/-- The inverse equivalence `ofProdCoprodOfGenerators` multiplies the two inclusions. -/
+@[to_additive (attr := simp) ofProdCoprodOfGenerators_symm_apply
+/-- The inverse equivalence `ofProdCoprodOfGenerators` adds the two inclusions. -/]
+theorem ofProdCoprodOfGenerators_symm_apply (z : A × B) :
+    (ofProdCoprodOfGenerators hp ha hb h fst snd inl inr hfst hsnd hinl hinr).symm z =
+      inl z.1 * inr z.2 := (rfl)
+
+end
 
 end MulEquiv
 

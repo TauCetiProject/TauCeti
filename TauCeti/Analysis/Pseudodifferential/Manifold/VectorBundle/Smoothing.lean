@@ -48,6 +48,8 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`: an operator has order
   `-∞` exactly when it is properly supported and its entries have order `-∞`.
+* `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order
+  `-∞` exactly when it has every order `m - N`, `N ∈ ℕ`.
 * `TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the chart
   compressions of an operator of order `-∞` are quantizations of smoothing symbols.
 * `TauCeti.smul_mem_sectionSmoothingPseudodifferentialOperators`,
@@ -59,6 +61,8 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 * `TauCeti.smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`: pseudolocality.
 * `TauCeti.smul_sub_smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators`: localization,
   `ρ P` and `ρ P χ` differ by an operator of order `-∞` when `χ = 1` near the support of `ρ`.
+* `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_smul_comp_smul_mem`: order
+  `-∞` is local, decided by the compressions `φ P ψ` by cutoffs in the charts of a covering family.
 
 ## References
 
@@ -129,6 +133,22 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry :
     mem_smoothingPseudodifferentialOperators_iff]
   exact ⟨fun hP ↦ ⟨(hP 0).1, fun t _ ψ hψ v t' _ χ hχ ℓ m ↦ (hP m).2 t ψ hψ v t' χ hχ ℓ⟩,
     fun hP m ↦ ⟨hP.1, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ hP.2 t ψ hψ v t' χ hχ ℓ m⟩⟩
+
+/-- **Operators of order `-∞` through the orders `m - N`.** For any real `m`, an operator between
+bundles has order `-∞` exactly when it is a classical pseudodifferential operator of order `m - N`
+for every natural number `N`. Classical orders only embed in integer steps, so this is not the
+definition: its entries have order `m - N` for every `N`, hence order `-∞`
+(`TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_mem`). -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem (m : ℝ) :
+    P ∈ sectionSmoothingPseudodifferentialOperators ↔
+      ∀ N : ℕ, P ∈ sectionClassicalPseudodifferentialOperators (m - N) := by
+  refine ⟨fun hP N ↦
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _ hP,
+    fun h ↦ mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
+      ⟨(mem_sectionClassicalPseudodifferentialOperators_iff.1 (h 0)).1,
+        fun t _ ψ hψ v t' _ χ hχ ℓ ↦ (mem_smoothingPseudodifferentialOperators_iff_forall_mem m).2
+          fun N ↦ (mem_sectionClassicalPseudodifferentialOperators_iff.1 (h N)).2 t ψ hψ v t' χ hχ
+            ℓ⟩⟩
 
 /-- **Multiplication on the left.** If `P` has order `-∞` between bundles, then so does
 `s ↦ g P s` for every complex-valued smooth function `g`. -/
@@ -228,6 +248,35 @@ theorem smul_sub_smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators 
   rw [hdiff]
   exact smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hP
     (disjoint_tsupport_iff_eventuallyEq.2 (hχ.mono fun x hx ↦ by simp [hx]))
+
+/-! ### Order `-∞` is a local property -/
+
+/-- **Order `-∞` is local.** Let `e` be a family of charts of the maximal atlas whose sources cover
+`M`. A classical pseudodifferential operator `P` between bundles has order `-∞` as soon as, for
+every chart of the family and all cutoffs `φ`, `ψ` in it, the compression `s ↦ φ · P (ψ s)` has
+order `-∞`, with `φ` and `ψ` read on `M` through the chart. Each matrix entry of `P` then
+satisfies the scalar criterion
+`TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem`. -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_smul_comp_smul_mem
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {m : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hcover : ∀ x, ∃ i, x ∈ (e i).source)
+    (h : ∀ i (φ ψ : 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      (e i).complexCutoffPullback (he i) φ 1 •
+          (P ∘ₗ ((e i).complexCutoffPullback (he i) ψ 1 • LinearMap.id)) ∈
+        sectionSmoothingPseudodifferentialOperators) :
+    P ∈ sectionSmoothingPseudodifferentialOperators := by
+  refine mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
+    ⟨(mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1,
+      fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
+  refine mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ) he hcover
+    fun i φ₁ ψ₁ ↦ ?_
+  rw [← sectionEntry_smul_comp_smul]
+  exact (mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.1 (h i φ₁ ψ₁)).2
+    t ψ hψ v t' χ hχ ℓ
 
 /-! ### Operators of order `-∞` form a two-sided ideal -/
 
