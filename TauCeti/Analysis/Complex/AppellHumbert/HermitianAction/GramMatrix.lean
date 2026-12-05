@@ -158,7 +158,7 @@ theorem posDef_gramMatrix_star_mul {ι : Type*} [Finite ι] (b : Basis ι ℂ V)
     (gramMatrix F B b (star a * a)).PosDef :=
   have := Fintype.ofFinite ι
   Matrix.PosDef.of_dotProduct_mulVec_pos
-    (h.isHermitian_gramMatrix b (by simp [IsSelfAdjoint])) fun x hx ↦ by
+    (h.isHermitian_gramMatrix b (IsSelfAdjoint.star_mul_self a)) fun x hx ↦ by
       rw [h.star_dotProduct_mulVec_gramMatrix, map_mul, mul_apply_eq_comp, ← h.apply_map]
       exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (ha (by simpa using h0)))
 
@@ -200,8 +200,8 @@ theorem conj_det_gramMatrix_of_star_eq_neg {ι : Type*} [Fintype ι] [DecidableE
 theorem conj_det_gramMatrix_pow_of_star_eq_neg {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Basis ι ℂ V) {a : R} (ha : star a = -a) {n : ℕ} (hn : Even n) :
     conj (gramMatrix F B b a).det ^ n = (gramMatrix F B b a).det ^ n := by
-  rw [h.conj_det_gramMatrix_of_star_eq_neg b ha, mul_pow, ← pow_mul, mul_comm (Fintype.card ι),
-    pow_mul, hn.neg_one_pow, one_pow, one_mul]
+  rw [h.conj_det_gramMatrix_of_star_eq_neg b ha, mul_pow, ← pow_mul,
+    (hn.mul_left _).neg_one_pow, one_mul]
 
 /-- Determinant factorization of `-gramMatrix F B b (a * c)` in terms of `F (star c)`. -/
 theorem det_neg_gramMatrix_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
