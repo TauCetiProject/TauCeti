@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.ModularUnit
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Cusp.LogarithmicOrder
+import TauCeti.Data.Int.Cast.Divisibility
 
 /-!
 # Orders of Siegel modular units at cusps
@@ -58,7 +59,7 @@ theorem order_siegelMeromorphicFunction_ofCusp {N : ℕ} [NeZero N]
     (WithTop.coe_untop₀_of_ne_top ((MeromorphicFunction.order _).ne_top_iff.mpr hF)).symm
   have hlim := tendsto_log_norm_finitePart_div_log_norm_qParam D F hn
   have hprod := tendsto_log_norm_prod_siegelFunction_zpow_smul_div_log_norm_q s
-    (fun i j ↦ (a i j : ℝ) / N) m (fun i hi _ ↦ div_ne_intCast (h.not_dvd i hi)) γ
+    (fun i j ↦ (a i j : ℝ) / N) m (fun i hi _ ↦ Int.fun_cast_div_ne (h.not_dvd i hi)) γ
   have hnorm (τ : ℍ) :
       Real.log ‖F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • τ)))‖ /
           Real.log ‖Function.Periodic.qParam D.width τ‖ / N =
