@@ -19,8 +19,8 @@ functions `uⱼ(x) = eⱼ` on `E`:
 
 * are in `W^{1,p}_loc` with weak derivative `0`, as constants (`TauCeti.hasWeakFDerivOn_const`,
   `TauCeti.memW1pLoc_const`; see the examples at the end of this file), with the same `Lᵖ` norm on
-  every set as the constant function `1` (`TauCeti.Examples.eLpNorm_ellTwoConst`), so they are
-  bounded in every `W^{1,p}` norm;
+  every set as the constant function `1` (`TauCeti.Examples.eLpNorm_ellTwoConst`), so on any set
+  of finite measure (e.g. a ball) they are bounded in every `W^{1,p}` norm;
 * are pairwise at distance `√2` at every point, `‖eⱼ - eₖ‖ = √2` for `j ≠ k`
   (`lp.dist_single_one_eq_sqrt_two`);
 * hence have no subsequence converging in `Lᵖ` on a set of positive measure, for `p ≠ 0`
@@ -78,12 +78,12 @@ theorem not_tendsto_eLpNorm_ellTwoConst_sub {ν : Measure X} {p : ℝ≥0∞} (h
     have := ae_neBot.2 hμB
     obtain ⟨_, hx⟩ := ((eLpNorm_eq_zero_iff hp).1 h0).exists
     simp at hx
-  refine TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated hc
+  refine TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated (f := ellTwoConst X) hc
     (Eventually.of_forall fun m ↦ (eventually_ne_atTop m).mono fun n hmn ↦ ?_) hφ
-  refine (eLpNorm_congr_norm_ae aestronglyMeasurable_const
-    (aestronglyMeasurable_const.sub aestronglyMeasurable_const) (ae_of_all _ fun _ ↦ ?_)).le
-  change ‖√2‖ = ‖(lp.single 2 m 1 - lp.single 2 n 1 : lp (fun _ : ℕ ↦ ℝ) 2)‖
-  rw [← dist_eq_norm, lp.dist_single_one_eq_sqrt_two hmn.symm, Real.norm_of_nonneg (by positivity)]
+  refine (eLpNorm_congr_norm_ae aestronglyMeasurable_const (by fun_prop)
+    (ae_of_all _ fun _ ↦ ?_)).le
+  rw [Pi.sub_apply, ← dist_eq_norm, lp.dist_single_one_eq_sqrt_two hmn.symm,
+    Real.norm_of_nonneg (by positivity)]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]

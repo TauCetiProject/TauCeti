@@ -219,8 +219,8 @@ theorem tendsto_integral_norm_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGr
   rw [eLpNorm_one_eq_lintegral_eNorm hf, integral_norm_eq_lintegral_eNorm hf]
 
 /-- If, for all large `m`, the terms `f n` with `n` large stay at `Lᵖ` distance at least `ε` from
-`f m`, then no subsequence of `f` converges in `Lᵖ`. This holds for every exponent `p`, through
-the quasi-triangle inequality `eLpNorm_sub_le'`, and on every measure. -/
+`f m`, then no subsequence of `f` converges in `Lᵖ`. This holds for every exponent `p` and every
+measure `μ`. -/
 theorem not_tendsto_eLpNorm_sub_of_separated {E : Type*} [NormedAddCommGroup E] {μ : Measure Ω}
     {f : ℕ → Ω → E} {ε : ℝ≥0∞} {p : ℝ≥0∞} (hε : 0 < ε)
     (hsep : ∀ᶠ m in atTop, ∀ᶠ n in atTop, ε ≤ eLpNorm (f m - f n) p μ) {φ : ℕ → ℕ}
