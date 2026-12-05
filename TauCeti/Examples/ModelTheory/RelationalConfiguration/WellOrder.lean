@@ -31,12 +31,9 @@ example : ∃ h : IsWellOrder ℕ
       (codeRel leSymb (@ofStructure Language.order ℕ (relStructure leSymb (· < ·) 0))),
     @Ordinal.type ℕ _ h = Ordinal.omega0 := by
   -- the code interprets the order symbol by `<`
-  have hS (x y : ℕ) :
-      codeRel leSymb (@ofStructure Language.order ℕ (relStructure leSymb (· < ·) 0)) x y ↔
-        x < y :=
-    codeRel_ofStructure_relStructure leSymb (· < ·) 0 x y
   let f : codeRel leSymb (@ofStructure Language.order ℕ (relStructure leSymb (· < ·) 0)) ≃r
-      (· < · : ℕ → ℕ → Prop) := ⟨Equiv.refl ℕ, fun {x y} => (hS x y).symm⟩
+      (· < · : ℕ → ℕ → Prop) :=
+    ⟨Equiv.refl ℕ, fun {x y} => (codeRel_ofStructure_relStructure leSymb (· < ·) 0 x y).symm⟩
   have hwo := f.toRelEmbedding.isWellOrder
   exact ⟨hwo, (Ordinal.type_eq.2 ⟨f⟩).trans Ordinal.type_nat_lt⟩
 
@@ -44,15 +41,11 @@ example : ∃ h : IsWellOrder ℕ
 example : @ofStructure Language.order ℕ (relStructure leSymb
       (fun x y => Equiv.intEquivNat.symm x < Equiv.intEquivNat.symm y) 0) ∉
     wellOrderClass leSymb := by
-  -- the code interprets the order symbol by the order of `ℤ`
-  have hS (x y : ℕ) : codeRel leSymb (@ofStructure Language.order ℕ (relStructure leSymb
-      (fun x y => Equiv.intEquivNat.symm x < Equiv.intEquivNat.symm y) 0)) x y ↔
-        Equiv.intEquivNat.symm x < Equiv.intEquivNat.symm y :=
-    codeRel_ofStructure_relStructure leSymb _ 0 x y
   intro h
   refine (wellFounded_iff_isEmpty_descending_chain.1 (mem_wellOrderClass.1 h).wf).false
     ⟨fun n => Equiv.intEquivNat (-(n : ℤ)), fun n => ?_⟩
-  simp [hS]
+  -- the code interprets the order symbol by the order of `ℤ`
+  simp
 
 -- `(ℕ, ≤)`: not strict, and the constant sequence `0, 0, …` is a branch of its descending tree.
 example : ¬ IsWellFounded
