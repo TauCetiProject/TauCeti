@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.ModEq
-public import Mathlib.Order.Fin.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 
 /-!
 # Symmetric weight vectors for level-one classical groups
 
-`TauCeti.ModularForm.ClassicalWeightVector` uses doubled integer coordinates with the same
-parity to encode half-integral weights with integral differences.
+`TauCeti.ModularForm.ClassicalWeightVector` uses a self-dual `TauCeti.DominantWeight` for
+the doubled integer coordinates and requires them to have the same parity.
 `TauCeti.ModularForm.ClassicalWeightVector.IsRegular` tests adjacent drops; the pairwise
 characterization gives the regularity condition of Chenevier–Taïbi, §1.2 and §2.2 of
 *Discrete series multiplicities for classical groups over ℤ and level 1 algebraic cusp forms*.
@@ -23,33 +23,41 @@ public section
 namespace TauCeti.ModularForm
 
 /-- A weakly decreasing symmetric vector of half-integer weights with integral differences,
-represented by its doubled integer coordinates. The common parity of the doubled coordinates
-says exactly that their pairwise differences are divisible by two. -/
+represented by a self-dual dominant weight of doubled integer coordinates. The common parity
+of those coordinates says exactly that their pairwise differences are divisible by two. -/
+@[ext]
 structure ClassicalWeightVector (m : ℕ) where
-  /-- Build a weight vector from doubled coordinates satisfying the order, symmetry and
-  parity conditions. -/
-  ofDoubledCoords ::
-  /-- Twice each weight, in decreasing order. -/
-  doubledCoords : Fin m → ℤ
-  /-- The coordinates are weakly decreasing. -/
-  antitone : Antitone doubledCoords
-  /-- Reversing the vector negates each coordinate. -/
-  symmetric (i : Fin m) : doubledCoords i.rev = -doubledCoords i
+  /-- The dominant weight of doubled integer coordinates. -/
+  toDominantWeight : DominantWeight m
+  /-- Reversal and negation fix the dominant weight. -/
+  dual_eq : toDominantWeight.dual = toDominantWeight
   /-- All doubled coordinates have the same parity. -/
-  modEq_two (i j : Fin m) : doubledCoords i ≡ doubledCoords j [ZMOD 2]
+  modEq_two (i j : Fin m) : toDominantWeight.val i ≡ toDominantWeight.val j [ZMOD 2]
 
 namespace ClassicalWeightVector
 
 variable {m : ℕ}
 
+/-- Twice each weight, in decreasing order. -/
+abbrev doubledCoords (w : ClassicalWeightVector m) : Fin m → ℤ :=
+  w.toDominantWeight.val
+
+/-- Evaluating a doubled coordinate evaluates the underlying dominant weight. -/
+@[simp]
+theorem doubledCoords_apply (w : ClassicalWeightVector m) (i : Fin m) :
+    w.doubledCoords i = w.toDominantWeight.val i :=
+  rfl
+
+/-- Reversing the vector negates each doubled coordinate. -/
+theorem symmetric (w : ClassicalWeightVector m) (i : Fin m) :
+    w.doubledCoords i.rev = -w.doubledCoords i := by
+  simpa only [doubledCoords_apply, DominantWeight.dual_apply, Fin.rev_rev] using
+    (congrArg (fun l => l.val i.rev) w.dual_eq).symm
+
 /-- A weight vector is determined by its doubled integer coordinates. -/
 theorem doubledCoords_injective :
-    Function.Injective (doubledCoords : ClassicalWeightVector m → Fin m → ℤ) := by
-  intro a b hab
-  cases a
-  cases b
-  cases hab
-  rfl
+    Function.Injective (doubledCoords : ClassicalWeightVector m → Fin m → ℤ) :=
+  Subtype.val_injective.comp (fun _ _ h => ClassicalWeightVector.ext h)
 
 /-- A vector is regular if each adjacent pair strictly decreases, except that no strict drop is
 required across the midpoint when the dimension is divisible by four. -/
@@ -58,8 +66,7 @@ def IsRegular (w : ClassicalWeightVector m) : Prop :=
     ¬ (4 ∣ m ∧ (i : ℕ) + 1 = m / 2) → w.doubledCoords j < w.doubledCoords i
 
 /-- Regularity is exactly the adjacent-drop condition on the doubled coordinates. -/
-@[simp]
-theorem isRegular_def (w : ClassicalWeightVector m) :
+theorem isRegular_iff_adjacent_drop (w : ClassicalWeightVector m) :
     w.IsRegular ↔ ∀ ⦃i j : Fin m⦄, (i : ℕ) + 1 = j →
       ¬ (4 ∣ m ∧ (i : ℕ) + 1 = m / 2) → w.doubledCoords j < w.doubledCoords i :=
   Iff.rfl
@@ -78,9 +85,9 @@ theorem isRegular_iff_no_repeated_coordinates_except_central_zero (w : Classical
       by_contra hn
       have hdrop : w.doubledCoords b < w.doubledCoords a := h hab (by simpa only [hab] using hn)
       exact hdrop.not_ge (calc
-        w.doubledCoords a ≤ w.doubledCoords i := w.antitone ha
+        w.doubledCoords a ≤ w.doubledCoords i := w.toDominantWeight.antitone ha
         _ = w.doubledCoords j := heq
-        _ ≤ w.doubledCoords b := w.antitone hb)
+        _ ≤ w.doubledCoords b := w.toDominantWeight.antitone hb)
     let k : Fin m := ⟨(i : ℕ) + 1, by omega⟩
     let l : Fin m := ⟨(j : ℕ) - 1, by omega⟩
     have hik : (i : ℕ) + 1 = k := rfl
@@ -101,7 +108,7 @@ theorem isRegular_iff_no_repeated_coordinates_except_central_zero (w : Classical
       intro heq
       obtain ⟨hdiv, hmid, _⟩ := h hlt heq
       exact hnot ⟨hdiv, hmid⟩
-    exact lt_of_le_of_ne (w.antitone hlt.le) (Ne.symm hne)
+    exact lt_of_le_of_ne (w.toDominantWeight.antitone hlt.le) (Ne.symm hne)
 
 end ClassicalWeightVector
 
