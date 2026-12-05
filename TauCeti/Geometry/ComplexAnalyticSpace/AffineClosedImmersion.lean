@@ -97,7 +97,7 @@ theorem toComplexAnalyticSpaceHomeomorph_affineClosedInclusion {I J : Ideal 𝒫
 
 /-- The point formula in the local model identifies the base points of the two input stalks
 in the affine stalk comparison. -/
-theorem affineClosedInclusion_base_eq {I J : Ideal 𝒫} (h : I ≤ J)
+theorem toComplexAnalyticSpaceLeftIso_hom_base_affineClosedInclusion {I J : Ideal 𝒫} (h : I ≤ J)
     (x : (J.toComplexAnalyticSpace.{u}).obj.left) :
     I.toComplexAnalyticSpaceLeftIso.hom.base ((affineClosedInclusion h).hom.left.base x) =
       ULift.up (Set.inclusion (closedAnalyticSubspace.zeroLocus_anti_mono
@@ -121,8 +121,8 @@ theorem isClosedEmbedding_affineClosedInclusion_base {I J : Ideal 𝒫} (h : I �
 /-- In the canonical local-model stalk coordinates, the affine closed inclusion sends a germ
 class to its class modulo the larger extended ideal. The stalk maps of the affine identifications
 transport the input and output. The equality `hw` aligns the input stalk using
-`affineClosedInclusion_base_eq`. -/
-theorem affineClosedInclusion_stalkMap {I J : Ideal 𝒫} (h : I ≤ J)
+`toComplexAnalyticSpaceLeftIso_hom_base_affineClosedInclusion`. -/
+theorem toOverStalkEquiv_stalkMap_affineClosedInclusion {I J : Ideal 𝒫} (h : I ≤ J)
     (x : (J.toComplexAnalyticSpace.{u}).obj.left) :
     let eI := I.toComplexAnalyticSpaceLeftIso.{u}
     let eJ := J.toComplexAnalyticSpaceLeftIso.{u}
