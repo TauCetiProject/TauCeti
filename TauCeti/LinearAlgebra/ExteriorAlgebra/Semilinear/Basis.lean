@@ -17,8 +17,9 @@ linearly ordered types with `f (b i) = b' (j i)` for an order embedding `j : ι 
 `b'.ExteriorAlgebra (s.map j.toEmbedding)` (`ExteriorAlgebra.semilinearMap_basis`), acts on
 coordinates by `a` inside the range of `Finset.map j.toEmbedding`
 (`ExteriorAlgebra.basis_repr_semilinearMap_map`), and vanishes outside it
-(`ExteriorAlgebra.basis_repr_semilinearMap_of_notMem_range`). Consequently, `semilinearMap f`
-inherits injectivity from injectivity of `a` (`ExteriorAlgebra.semilinearMap_injective_of_basis`),
+(`ExteriorAlgebra.basis_repr_semilinearMap_of_notMem_range`). Without any order assumptions on
+the index types, `semilinearMap f` inherits injectivity from injectivity of `a` whenever `f` sends
+`b` into `b'` along an embedding `j : ι ↪ κ` (`ExteriorAlgebra.semilinearMap_injective_of_basis`),
 and surjectivity from surjectivity of `a` whenever every basis vector of `b'` lies in the range
 of `f` (`ExteriorAlgebra.semilinearMap_surjective_of_basis`).
 
@@ -100,35 +101,36 @@ theorem basis_repr_semilinearMap_self (b' : Module.Basis ι R' M') (h : ∀ i, f
   have hs : s.map (OrderIso.refl ι).toOrderEmbedding.toEmbedding = s := by ext; simp
   simpa [hs] using basis_repr_semilinearMap_map f b b' (OrderIso.refl ι).toOrderEmbedding h x s
 
-/-- If `a` is injective and `f (b i) = b' (j i)`, `semilinearMap f` is injective. -/
-theorem semilinearMap_injective_of_basis (b' : Module.Basis κ R' M') (j : ι ↪o κ)
-    (h : ∀ i, f (b i) = b' (j i)) (ha : Function.Injective a) :
-    Function.Injective (semilinearMap f) := by
-  intro x y hxy
-  apply b.ExteriorAlgebra.repr.injective; ext s; apply ha
-  rw [← basis_repr_semilinearMap_map f b b' j h x s,
-    ← basis_repr_semilinearMap_map f b b' j h y s, hxy]
-
 end Basis
 
-section BasisSurjective
+section BasisProperties
+
+/-- If `a` is injective and `f (b i) = b' (j i)` for an embedding `j : ι ↪ κ`, then
+`semilinearMap f` is injective. -/
+theorem semilinearMap_injective_of_basis {ι : Type w₁} {κ : Type w₂} (f : M →ₛₗ[a] M')
+    (b : Module.Basis ι R M) (b' : Module.Basis κ R' M') (j : ι ↪ κ)
+    (h : ∀ i, f (b i) = b' (j i)) (ha : Function.Injective a) :
+    Function.Injective (semilinearMap f) := by
+  classical
+  let : LinearOrder κ := WellOrderingRel.isWellOrder.linearOrder
+  let : LinearOrder ι := LinearOrder.lift' j j.injective
+  let j' : ι ↪o κ := ⟨j, Iff.rfl⟩
+  intro x y hxy
+  apply b.ExteriorAlgebra.repr.injective; ext s; apply ha
+  rw [← basis_repr_semilinearMap_map f b b' j' h x s,
+    ← basis_repr_semilinearMap_map f b b' j' h y s, hxy]
 
 /-- If `a` is surjective and every basis vector `b' k` lies in the range of `f`, then
 `semilinearMap f` is surjective. -/
 theorem semilinearMap_surjective_of_basis {κ : Type w₂} (f : M →ₛₗ[a] M')
     (b' : Module.Basis κ R' M') (h : ∀ k, b' k ∈ Set.range f) (ha : Function.Surjective a) :
     Function.Surjective (semilinearMap f) := by
-  refine semilinearMap_surjective f ha fun y ↦ ?_
-  choose r hr using fun k ↦ ha (b'.repr y k)
-  choose m hm using h
-  refine ⟨∑ k ∈ (b'.repr y).support, r k • m k, ?_⟩
-  rw [map_sum]
-  calc ∑ k ∈ (b'.repr y).support, f (r k • m k)
-      = ∑ k ∈ (b'.repr y).support, b'.repr y k • b' k :=
-        Finset.sum_congr rfl fun k _ ↦ by rw [map_smulₛₗ, hr, hm]
-    _ = y := by
-        simpa [Finsupp.linearCombination_apply, Finsupp.sum] using b'.linearCombination_repr y
+  have : RingHomSurjective a := ⟨ha⟩
+  exact semilinearMap_surjective f ha <| LinearMap.range_eq_top.mp <|
+    eq_top_iff.mpr <| b'.span_eq ▸ Submodule.span_le.mpr <| by
+      rintro _ ⟨k, rfl⟩
+      exact h k
 
-end BasisSurjective
+end BasisProperties
 
 end ExteriorAlgebra
