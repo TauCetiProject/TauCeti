@@ -443,11 +443,11 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associa
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, hZ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
     h0 hτC hu hfl hx hxout hA hAtop
   -- The energy density of each solution is nonnegative, so it is integrable.
-  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_associativityPerturbation hH
-    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
-    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
-    ((hu k).of_le (by norm_num))
-    (fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ (hτC k) y hy _) (hfl k y hy)) (hA k)
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   -- The energy of each solution is at most its topological energy plus the curvature bound.
   have hEb (k : ℕ) := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le
     hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG

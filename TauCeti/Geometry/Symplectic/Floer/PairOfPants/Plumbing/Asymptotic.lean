@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The energy identity on the whole plumbed four-punctured sphere
@@ -177,30 +178,19 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation
   set T : ℕ → Set (ℝ × ℝ) :=
     fun n ↦ Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L (n + L / 2)
   have hL0 : 0 < L := by linarith
-  have hPm : MeasurableSet P := (isOpen_plumbedSphere q L).measurableSet
   have hTP (n : ℕ) : T n ⊆ P := fun z hz ↦ plumbedTruncation_subset hq hL0 _ hz
-  have hres (n : ℕ) : (volume.restrict P).restrict (T n) = volume.restrict (T n) := by
-    rw [Measure.restrict_restrict (measurableSet_preimage_plumbedTruncation q L _),
-      inter_eq_left.2 (hTP n)]
-  -- The truncations `Σ_R`, `R ≥ L/2`, exhaust `Σ_L`.
-  have hφ : AECover (volume.restrict P) atTop T := by
-    refine aecover_restrict_of_ae_imp hPm (ae_of_all _ fun z hz ↦ ?_) fun n ↦
-      measurableSet_preimage_plumbedTruncation q L _
-    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_plumbedTruncation hq hL0).superset hz)
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
-    exact preimage_mono (plumbedTruncation_mono q L (by linarith)) hR
-  -- A Hamiltonian term along a boundary circle is bounded by the bound on its Hamiltonian.
-  have hint {f : ℝ → ℝ} {C : ℝ} (hf : ∀ t, |f t| ≤ C) : |∫ t in (0 : ℝ)..1, f t| ≤ C := by
-    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1)
-      fun t _ ↦ (Real.norm_eq_abs (f t)).trans_le (hf t)
-  refine hφ.integrable_of_integral_bounded_of_nonneg_ae ((∫ z in P,
+  refine integrableOn_of_setIntegral_le_of_nonneg (l := atTop) (C := (∫ z in P,
       |(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) +
       (∑ r ∈ Finset.univ.erase inf, Ba r + ∑ r ∈ Finset.univ.erase q, Bb r) +
-      (∑ r, Ba r + ∑ r, Bb r)) (fun n ↦ ?_) ((ae_restrict_iff' hPm).2 (ae_of_all _ he))
-    (Eventually.of_forall fun n ↦ ?_)
+      (∑ r, Ba r + ∑ r, Bb r)) (isOpen_plumbedSphere q L).measurableSet
+    (fun n ↦ measurableSet_preimage_plumbedTruncation q L _) hTP (fun z hz ↦ ?_) he
+    (fun n ↦ ?_) (fun n ↦ ?_)
+  · -- The truncations `Σ_R`, `R ≥ L/2`, exhaust `Σ_L`.
+    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_plumbedTruncation hq hL0).superset hz)
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
+    exact preimage_mono (plumbedTruncation_mono q L (by linarith)) hR
   · -- On each compact truncation the energy density is integrable.
-    rw [IntegrableOn, hres]
     exact hω.integrableOn_floerEnergyDensity (isOpen_plumbedSphere q L) hu
       (contMDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL 1)
       (contMDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL Complex.I)
@@ -209,17 +199,17 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation
         hu.continuousOn).mono_set (hTP n))
   · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
     -- circles, up to the bound on the curvature.
-    rw [hres]
     have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_plumbedTruncation_sub_le hq hHa hHb
       hHas hHbs hab hL (R := n + L / 2) (by linarith [n.cast_nonneg (α := ℝ)]) hBa hBb hu)).2
     rw [sub_sub, sub_le_iff_le_add] at h
     refine h.trans ((add_le_add le_rfl (add_le_add ?_ (add_le_add
-      (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans (hint fun t ↦ hBa r t _))
+      (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans
+        (intervalIntegral.abs_integral_zero_one_le fun t _ ↦ hBa r t _))
       (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans ?_)))).trans_eq (add_comm _ _))
     · exact (le_abs_self _).trans (abs_integral_le_integral_abs.trans (setIntegral_mono_set
         hA.abs (ae_of_all _ fun _ ↦ abs_nonneg _) (Eventually.of_forall (hTP n))))
     · rw [abs_mul, abs_endSign, one_mul]
-      exact hint fun t ↦ hBb r t _
+      exact intervalIntegral.abs_integral_zero_one_le fun t _ ↦ hBb r t _
 
 /-- **The energy identity on the plumbed four-punctured sphere, for a manifold target.** Plumb the
 output end of a pair of pants with bounded period-one `C¹` Hamiltonians `Ha` into the input end

@@ -302,12 +302,12 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
       exact hκ _ h,
     fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   -- The energy density of each solution is nonnegative, so it is integrable.
-  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_associativityPerturbation hH
-    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
-    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
-    ((hu k).of_le (by norm_num))
-    (fun y hy ↦ floerEnergyDensity_nonneg hω (hJt (τ k, y) (hCW _ (hτC k) y hy) hy _)
-      (hfl k y hy)) (hA k)
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt (τ k, y) (hCW _ (hτC k) y hy) hy _)
+      (hfl k)
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := hacc hτC hu hfl hx hxout hA hAtop
   refine ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,

@@ -274,11 +274,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
       (fun τ hτ s t x hs ↦ hJe' τ hτ s t x ((le_max_left _ _).trans hs)) he he_inj
   refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   -- The energy density of each solution is nonnegative, so it is integrable.
-  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_associativityPerturbation hH
-    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
-    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
-    ((hu k).of_le (by norm_num))
-    (fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ (hτC k) y hy _) (hfl k y hy)) (hA k)
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   -- The energy is at most the topological energy plus the curvature bound of the family.
   exact hconv (p := τ) (E := A + (∑ i, B i + Bout + 2 * (BG + BG'))) hτC hu hfl hE fun k ↦ by
     have hbd := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH

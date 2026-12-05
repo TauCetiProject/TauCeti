@@ -214,11 +214,11 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_assoc
       (fun τ hτ z hz ↦ hJt τ hτ z (hDc τ hτ z hz)) hκ hJc hbs hbt
   refine ⟨δ, hδ, fun Ω τ u x xout A hΩ hΩD hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
   -- The energy density of each solution is nonnegative, so it is integrable.
-  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_associativityPerturbation hH
-    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
-    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
-    ((hu k).of_le (by norm_num))
-    (fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ (hτC k) y hy _) (hfl k y hy)) (hA k)
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   have hΩS (k : ℕ) : Ω ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i} :=
     fun z hz ↦ hDc _ (hτC k) z (hΩD hz)

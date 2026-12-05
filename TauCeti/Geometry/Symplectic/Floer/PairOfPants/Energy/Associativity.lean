@@ -69,6 +69,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`: a nonnegative
   energy density, such as that of a Floer solution for tame structures, is integrable as soon as
   the area density is, for every member of the family.
+* `IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap`:
+  in particular the energy density of a Floer solution for tame structures is integrable.
 * `IsNondegenerate.neg_sum_add_le_integral_add_of_associativityPerturbation`: the lower bound on
   the topological energy of a Floer solution, which needs no finite-energy hypothesis.
 
@@ -523,6 +525,50 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbatio
   · exact hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_one_lt hH hHs hHout hHouts
       hG' hG's hL hτ hB hBout hBG' hu he hA
 
+/-- **The energy density of a solution along the associativity family is integrable, for a
+manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the sphere minus its
+punctures for the member `K` of the associativity family at `τ` and almost complex structures
+`J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form, with integrable area density,
+under the hypotheses of `IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`.
+Its energy density is nonnegative, hence integrable. -/
+theorem
+IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap
+    (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L) (τ : ℝ)
+    {B : Fin 3 → ℝ} {Bout BG BG' : ℝ} (hB : ∀ i t x, |H i t x| ≤ B i)
+    (hBout : ∀ t x, |Hout t x| ≤ Bout) (hBG : ∀ t x, |G t x| ≤ BG)
+    (hBG' : ∀ t x, |G' t x| ≤ BG') {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
+      (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
+            1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
+            Complex.I) u z).toLinearMap) :
+    IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
+          Complex.I) u)
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
+  hω.integrableOn_floerEnergyDensity_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
+    hL τ hB hBout hBG hBG' hu (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)) hA
+
 /-- **The topological energy of a solution along the associativity family is bounded below, for a
 manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the sphere minus its
 punctures for the member `K` of the associativity family at `τ` and almost complex structures
@@ -573,12 +619,12 @@ theorem IsNondegenerate.neg_sum_add_le_integral_add_of_associativityPerturbation
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) := by
-  have he (z) (hz) := floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hE₀ := setIntegral_nonneg (μ := volume)
-    (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet he
+    (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).measurableSet fun z hz ↦
+    floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   -- The energy density is nonnegative, so it is integrable.
-  have hE := hω.integrableOn_floerEnergyDensity_associativityPerturbation hH hHs hHout hHouts hG
-    hGs hG' hG's hL τ hB hBout hBG hBG' hu he hA
+  have hE := hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+    hHs hHout hHouts hG hGs hG' hG's hL τ hB hBout hBG hBG' hu hA hJ hfloer
   have h := (abs_le.1
     (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH hHs hHout hHouts hG hGs
       hG' hG's hL τ hB hBout hBG hBG' hu hx hxout hE hA)).2

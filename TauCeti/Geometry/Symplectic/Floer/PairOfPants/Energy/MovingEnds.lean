@@ -15,7 +15,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Separation.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The energy identity on spheres with moving input ends
@@ -1219,31 +1220,20 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
     fun n ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a (n + 1)
   have hPo : IsOpen P := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
   have hTP (n : ℕ) : T n ⊆ P := fun z hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
-  have hTm (n : ℕ) : MeasurableSet (T n) :=
-    (isCompact_preimage_puncturedSphereTruncation c a _).isClosed.measurableSet
-  have hres (n : ℕ) : (volume.restrict P).restrict (T n) = volume.restrict (T n) := by
-    rw [Measure.restrict_restrict (hTm n), inter_eq_left.2 (hTP n)]
-  -- The truncations `Σ_R`, `R ≥ 1`, exhaust the sphere minus its punctures.
-  have hφ : AECover (volume.restrict P) atTop T := by
-    refine aecover_restrict_of_ae_imp hPo.measurableSet (ae_of_all _ fun z hz ↦ ?_) hTm
+  refine integrableOn_of_setIntegral_le_of_nonneg (l := atTop) (C := (∫ z in P,
+      |(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) + (∑ i, B i + Bout) +
+      (∑ i, B i + Bout)) hPo.measurableSet
+    (fun n ↦ (isCompact_preimage_puncturedSphereTruncation c a _).isClosed.measurableSet) hTP
+    (fun z hz ↦ ?_) he (fun n ↦ ?_) (fun n ↦ ?_)
+  · -- The truncations `Σ_R`, `R ≥ 1`, exhaust the sphere minus its punctures.
     obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_puncturedSphereTruncation ha).superset hz)
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
     exact preimage_mono (puncturedSphereTruncation_mono (by linarith)) hR
-  -- A Hamiltonian term along a boundary circle is bounded by the bound on its Hamiltonian.
-  have hint {f : ℝ → ℝ} {C : ℝ} (hf : ∀ t, |f t| ≤ C) : |∫ t in (0 : ℝ)..1, f t| ≤ C := by
-    simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1)
-      fun t _ ↦ (Real.norm_eq_abs (f t)).trans_le (hf t)
-  refine hφ.integrable_of_integral_bounded_of_nonneg_ae ((∫ z in P,
-      |(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) + (∑ i, B i + Bout) +
-      (∑ i, B i + Bout)) (fun n ↦ ?_) ((ae_restrict_iff' hPo.measurableSet).2 (ae_of_all _ he))
-    (Eventually.of_forall fun n ↦ ?_)
-  · rw [IntegrableOn, hres]
-    exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
+  · exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
       hHouts ha hsep hout hPo (hTP n) hu
   · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
     -- circles, up to the bound on the curvature.
-    rw [hres]
     have hR : (1 : ℝ) ≤ n + 1 := by linarith [n.cast_nonneg (α := ℝ)]
     have h := (abs_le.1
       (hω.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le hH hHs
@@ -1257,7 +1247,8 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
       rw [abs_mul, abs_of_nonneg (smoothTransition.nonneg _)]
       refine (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans
         ((abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ ↦ hint fun t ↦ hB i t _)) (hint fun t ↦ hBout t _)))
+          (Finset.sum_le_sum fun i _ ↦ intervalIntegral.abs_integral_zero_one_le
+            fun t _ ↦ hB i t _)) (intervalIntegral.abs_integral_zero_one_le fun t _ ↦ hBout t _)))
 
 /-- **The topological energy of a solution on the whole sphere with moving input ends is bounded
 below, for a manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the
