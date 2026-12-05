@@ -35,6 +35,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
+  domination of its matrix and the entrywise absolute values of its arguments.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -94,6 +96,19 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+/-- Entrywise domination of `|A i j|` by `B i j` bounds the absolute value of the bilinear form
+of `A` by the bilinear form of `B` on the entrywise absolute values of its arguments. -/
+theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
+    [Ring R] [LinearOrder R] [IsOrderedRing R] (A : Matrix m n R) {B : Matrix m n R}
+    (h : ∀ i j, |A i j| ≤ B i j) (x : m → R) (y : n → R) :
+    |x ⬝ᵥ (A *ᵥ y)| ≤ (fun i ↦ |x i|) ⬝ᵥ (B *ᵥ fun j ↦ |y j|) := by
+  simp only [dot_mulVec_eq_sum_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  simp only [abs_mul]
+  gcongr
+  exact h i j
 
 /-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
 over `s`. -/

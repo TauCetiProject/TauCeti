@@ -167,6 +167,18 @@ theorem homEquivAlgHom_symm_apply_val {R A B : Type u}
   -- The inverse equivalence forgets the algebra structure and applies `Spec.map` definitionally.
   (rfl)
 
+/-- The algebra homomorphism associated to the spectrum of a ring map over the base
+has that ring map as its underlying homomorphism. -/
+@[simp]
+theorem homEquivAlgHom_apply_specMap_toRingHom {R A B : Type u}
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (g : CommRingCat.of A ⟶ CommRingCat.of B)
+    (hg : Spec.map g ≫ Spec.algebraMap R A = Spec.algebraMap R B) :
+    (homEquivAlgHom ⟨Spec.map g, hg⟩ : A →+* B) = g.hom := by
+  have h := congrArg Subtype.val (homEquivAlgHom.symm_apply_apply ⟨Spec.map g, hg⟩)
+  rw [homEquivAlgHom_symm_apply_val] at h
+  exact congrArg CommRingCat.Hom.hom (Spec.map_injective h)
+
 end AlgebraicGeometry.Spec
 
 namespace AlgebraicGeometry.Scheme.Hom

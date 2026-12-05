@@ -74,6 +74,7 @@ differential of `HF̂` is a finite count.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.finite_region`: a diagram has finitely many regions.
 * `TauCeti.HeegaardRegionSystem.boundary_boundary_eq_zero`: the full boundary of every region
   chain is a cycle.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary_eq_zero_iff`: a `1`-chain on the `α`-arcs is a
@@ -296,6 +297,27 @@ theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
 @[simp]
 theorem beta_betaNext_symm (p : Point) : H.beta (H.betaNext.symm p) = H.beta p := by
   simpa using (H.beta_betaNext (H.betaNext.symm p)).symm
+
+include H in
+/-- A diagram has finitely many regions: each region lies on a side of one of the finitely many
+arcs, unless there are no arcs and only one region. -/
+theorem finite_region : Finite Region := by
+  have := H.pointFintype
+  by_cases hP : IsEmpty Point
+  · have : Subsingleton Region := ⟨fun r s => by
+      rcases H.regionCovered r with ⟨p, -⟩ | ⟨-, h⟩
+      · exact (hP.false p).elim
+      · exact h.elim r s⟩
+    infer_instance
+  · refine Finite.of_surjective
+      (fun c : Point × Fin 4 => ![H.alphaLeft c.1, H.alphaRight c.1, H.betaLeft c.1,
+        H.betaRight c.1] c.2) fun r => ?_
+    rcases H.regionCovered r with ⟨p, h | h | h | h⟩ | ⟨h, -⟩
+    · exact ⟨(p, 0), h⟩
+    · exact ⟨(p, 1), h⟩
+    · exact ⟨(p, 2), h⟩
+    · exact ⟨(p, 3), h⟩
+    · exact (hP h).elim
 
 section WithBasepoints
 

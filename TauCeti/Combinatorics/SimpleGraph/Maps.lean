@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
 /-!
 # Pulling simple graphs back and pushing them forward
@@ -52,7 +53,10 @@ reflects adjacency, so a bijective one is an automorphism (`SimpleGraph.Hom.isoO
 * `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
   many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
-  corresponding range subtype vertex.
+  corresponding range subtype vertex;
+* `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
+  `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
+  with exactly one edge each are isomorphic.
 -/
 
 public section
@@ -278,5 +282,36 @@ theorem exists_compHom_smul_eq_mapEdgeSet {Γ : Type*} [Monoid Γ] (τ : Γ →*
   fun g => ⟨τ g, fun _ => rfl⟩
 
 end Iso
+
+/-! ### Graphs with one edge -/
+
+section OneEdge
+
+variable {G H : SimpleGraph V}
+
+/-- A graph whose only edge is `s(a, b)` is isomorphic to a graph on the same vertex type whose
+only edge is `s(c, d)`: some permutation of the vertices carries `a, b` to `c, d`. -/
+theorem nonempty_iso_of_edgeSet_eq_singleton {a b c d : V} (hab : a ≠ b) (hcd : c ≠ d)
+    (hG : G.edgeSet = {s(a, b)}) (hH : H.edgeSet = {s(c, d)}) : Nonempty (G ≃g H) := by
+  -- The symmetric group acts `2`-transitively, so some `σ` carries `a, b` to `c, d`.
+  obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm V, σ a = c ∧ σ b = d := by
+    simpa only [Equiv.Perm.smul_def] using
+      MulAction.is_two_pretransitive_iff.1 (Equiv.Perm.isMultiplyPretransitive V 2) hab hcd
+  -- `Sym2.map σ` is injective, so `s(σ x, σ y) = s(σ a, σ b)` exactly when `s(x, y) = s(a, b)`.
+  refine ⟨⟨σ, fun {x y} => ?_⟩⟩
+  simp [← mem_edgeSet, hG, hH, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
+
+/-- Any two graphs on the same vertex type with exactly one edge each are isomorphic. -/
+theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
+    (hH : H.edgeSet.ncard = 1) : Nonempty (G ≃g H) := by
+  obtain ⟨e, he⟩ := Set.ncard_eq_one.1 hG
+  obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
+  induction e with | _ a b => ?_
+  induction e' with | _ c d => ?_
+  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
+  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
+  exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
+
+end OneEdge
 
 end SimpleGraph
