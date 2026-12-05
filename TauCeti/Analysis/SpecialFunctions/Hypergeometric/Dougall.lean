@@ -206,8 +206,8 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
     rcases hab with h | h <;>
       filter_upwards [eventually_Gamma_add_neg_natCast_eq_zero (N := N) h] with k hk <;>
         rw [hk] <;> simp
-  push Not at hab
-  obtain ⟨ha, hb⟩ := hab
+  obtain ⟨ha, hb⟩ : a ∈ integerComplement ∧ b ∈ integerComplement := by
+    simpa [mem_integerComplement_iff, not_or, eq_comm] using hab
   have hq := ((summable_nat_add_iff N).2 (summable_norm_Gamma_quotient_natCast_add
     (p := 1 - c) (q := ((1 - x₁ : ℝ) : ℂ)) (r := 1 - a) (s := 1 - b)
     (by simp only [add_re, sub_re, one_re, ofReal_re] at hx ⊢; linarith))).mul_left
@@ -215,14 +215,15 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   refine hq.congr fun k => ?_
   set m : ℕ := k + N
   have hm : (m : ℝ) = k + N := by simp [m]
-  have hA := norm_Gamma_mul_norm_sin_pi_mul (s := a - m) fun j h =>
-    ha (m - j) (by push_cast; linear_combination h)
-  have hB := norm_Gamma_mul_norm_sin_pi_mul (s := b - m) fun j h =>
-    hb (m - j) (by push_cast; linear_combination h)
+  have hA := norm_Gamma_mul_norm_sin_pi_mul (s := a - m) fun j => by
+    simpa [sub_eq_add_neg] using
+      Ne.symm (not_exists.mp ((add_intCast_mem_integerComplement (-(m : ℤ))).2 ha) (-(j : ℤ)))
+  have hB := norm_Gamma_mul_norm_sin_pi_mul (s := b - m) fun j => by
+    simpa [sub_eq_add_neg] using
+      Ne.symm (not_exists.mp ((add_intCast_mem_integerComplement (-(m : ℤ))).2 hb) (-(j : ℤ)))
   have hC := (norm_Gamma_mul_norm_sin_pi_mul (s := m + (1 - c))
     (ne_neg_natCast_of_re_pos (by
-      simp only [add_re, sub_re, natCast_re, one_re]
-      rw [hm]
+      simp only [add_re, sub_re, natCast_re, one_re, hm]
       linarith))).symm
   have hsin (z : ℂ) : ‖sin (π * (z - m))‖ = ‖sin (π * z)‖ := by
     simpa only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg] using
@@ -241,8 +242,8 @@ private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}
   have hnorm : ‖Gamma ((m : ℂ) + ((1 - x₁ : ℝ) : ℂ))‖ = Real.Gamma (1 - x₁ + m) := by
     rw [show (m : ℂ) + ((1 - x₁ : ℝ) : ℂ) = ((1 - x₁ + m : ℝ) : ℂ) by push_cast; ring,
       Gamma_ofReal, norm_real, Real.norm_of_nonneg hpos.le]
-  have hsa := norm_ne_zero_iff.2 (sin_pi_mul_ne_zero (x := a) fun ⟨n, hn⟩ => ha n hn.symm)
-  have hsb := norm_ne_zero_iff.2 (sin_pi_mul_ne_zero (x := b) fun ⟨n, hn⟩ => hb n hn.symm)
+  have hsa := norm_ne_zero_iff.2 (sin_pi_mul_ne_zero ha)
+  have hsb := norm_ne_zero_iff.2 (sin_pi_mul_ne_zero hb)
   rw [mul_comm π, ← div_eq_iff Real.pi_ne_zero] at hA hB
   rw [hw]
   simp only [Int.cast_neg, Int.cast_natCast, ← sub_eq_add_neg, norm_mul, hnorm, ← hA, ← hB]
@@ -330,8 +331,10 @@ theorem mul_dougallTerm_add_one_sub_mul_dougallTerm (ha : ∀ n : ℤ, a ≠ n) 
     (d : ℂ) (n : ℤ) :
     (d - a) * (d - b) * dougallTerm a b c (d + 1) n - (c + d - a - b - 1) * dougallTerm a b c d n =
       dougallTerm a b (c - 1) d (n + 1) - dougallTerm a b (c - 1) d n := by
-  have hA : a + n ≠ 0 := fun h => ha (-n) (by push_cast; linear_combination h)
-  have hB : b + n ≠ 0 := fun h => hb (-n) (by push_cast; linear_combination h)
+  have hA := integerComplement_add_ne_zero (x := a)
+    (by simpa [mem_integerComplement_iff, eq_comm] using ha) n
+  have hB := integerComplement_add_ne_zero (x := b)
+    (by simpa [mem_integerComplement_iff, eq_comm] using hb) n
   have e1 : Gamma (a + ((n + 1 : ℤ) : ℂ)) = (a + n) * Gamma (a + n) := by
     rw [show a + ((n + 1 : ℤ) : ℂ) = (a + n) + 1 by push_cast; ring, Gamma_add_one _ hA]
   have e2 : Gamma (b + ((n + 1 : ℤ) : ℂ)) = (b + n) * Gamma (b + n) := by
@@ -412,8 +415,16 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
   set α := a + 1 - m
   set β := b + 1 - m
   set γ := c + 1 - m
-  have hαn : ∀ k : ℕ, α ≠ -k := fun k h => ha (m - 1 - k) (by push_cast; linear_combination h)
-  have hβn : ∀ k : ℕ, β ≠ -k := fun k h => hb (m - 1 - k) (by push_cast; linear_combination h)
+  have hα : α ∈ integerComplement := by
+    simpa [α, Int.cast_sub, sub_eq_add_neg, add_assoc] using
+      (add_intCast_mem_integerComplement (x := a) (1 - m)).2
+        (by simpa [mem_integerComplement_iff, eq_comm] using ha)
+  have hβ : β ∈ integerComplement := by
+    simpa [β, Int.cast_sub, sub_eq_add_neg, add_assoc] using
+      (add_intCast_mem_integerComplement (x := b) (1 - m)).2
+        (by simpa [mem_integerComplement_iff, eq_comm] using hb)
+  have hαn (k : ℕ) : α ≠ -k := by simpa using Ne.symm (not_exists.mp hα (-(k : ℤ)))
+  have hβn (k : ℕ) : β ≠ -k := by simpa using Ne.symm (not_exists.mp hβ (-(k : ℤ)))
   -- only the terms with `n + m > 0`, `n = k + 1 - m`, survive
   set g : ℕ → ℤ := fun k => k + 1 - m
   have hginj : Function.Injective g := fun i j h => by simpa [g] using h
@@ -439,10 +450,12 @@ theorem hasSum_dougallTerm_intCast (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n : ℤ
     linarith
   convert (hasSum_coeff_regularizedGaussHGFunSeries_one hre).mul_left (Gamma α * Gamma β) using 1
   -- reflection: `Γ(α) = π / sin (π α) / Γ(m - a)`, and likewise for `β`
-  have rα := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - α) fun k h => ha (m + k)
-    (by simp only [α] at h; push_cast; linear_combination -h))).2 (Gamma_mul_Gamma_one_sub α)
-  have rβ := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - β) fun k h => hb (m + k)
-    (by simp only [β] at h; push_cast; linear_combination -h))).2 (Gamma_mul_Gamma_one_sub β)
+  have rα := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - α) fun k => by
+    simpa [sub_eq_iff_eq_add, eq_neg_add_iff_add_eq, add_comm] using
+      not_exists.mp hα (1 + (k : ℤ)))).2 (Gamma_mul_Gamma_one_sub α)
+  have rβ := (eq_mul_inv_iff_mul_eq₀ (Gamma_ne_zero (s := 1 - β) fun k => by
+    simpa [sub_eq_iff_eq_add, eq_neg_add_iff_add_eq, add_comm] using
+      not_exists.mp hβ (1 + (k : ℤ)))).2 (Gamma_mul_Gamma_one_sub β)
   have hsin : sin (π * α) * sin (π * β) = sin (π * a) * sin (π * b) := by
     simpa [α, β, add_sub_assoc] using sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast a b (1 - m)
   rw [show γ - α - β = c + m - a - b - 1 by simp only [α, β, γ]; ring,
@@ -663,6 +676,6 @@ theorem hasSum_dougall {a b c d : ℂ} (ha : ∀ n : ℤ, a ≠ n) (hb : ∀ n :
   -- `heq` is stated for the beta-redex `(fun d => ...) d`; `show` reads it at `d`
   have hS := (summable_dougallTerm h).hasSum
   rw [show ∑' n : ℤ, dougallTerm a b c d n = R d from heq] at hS
-  exact hS
+  simpa only [← dougallTerm_def] using hS
 
 end Complex
