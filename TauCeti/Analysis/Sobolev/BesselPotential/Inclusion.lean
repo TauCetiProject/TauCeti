@@ -86,7 +86,9 @@ common compact support, are statements about this map.
   of its inclusion, and `BesselPotentialSpace.coeFn_toLp_inclusion_add`,
   `BesselPotentialSpace.coeFn_toLp_inclusion_smul`: that function is additive and homogeneous
   almost everywhere; `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq`,
-  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq` and
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq`,
+  `BesselPotentialSpace.coeFn_inclusionLp_add_ae_eq_map_add`,
+  `BesselPotentialSpace.coeFn_inclusionLp_sub_ae_eq_map_sub` and
   `BesselPotentialSpace.coeFn_inclusionLp_smul_ae_eq` compute the `Lᵖ` function of a sum,
   difference or multiple from those of its terms.
 * `BesselPotentialSpace.toTemperedDistribution_toLp_inclusion`: for `s ≥ 0`, the inclusion into
@@ -335,6 +337,34 @@ theorem coeFn_inclusionLp_sub_ae_eq (hs : 0 ≤ s) {u v : H^{s, p}(E, G)} {F F' 
     ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ F z - F' z := by
   rw [map_sub]
   exact (Lp.coeFn_sub _ _).trans (hu.sub hv)
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u + v` agrees `volume`-almost everywhere with
+`A · ((f + g) ·)`. -/
+theorem coeFn_inclusionLp_add_ae_eq_map_add {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u + v)) =ᵐ[volume] fun z ↦ A z ((f + g) z) := by
+  filter_upwards [coeFn_inclusionLp_add_ae_eq hs hu hv, (Lp.coeFn_add f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.add_apply, map_add]
+
+/-- If the `Lᵖ` functions of `u` and `v` agree `volume`-almost everywhere with `A · (f ·)` and
+`A · (g ·)` for `f, g ∈ L^{q}(μ; V)`, where `A z : V →+ G` is additive at each point and
+`ae volume ≤ ae μ`, then the `Lᵖ` function of `u - v` agrees `volume`-almost everywhere with
+`A · ((f - g) ·)`. -/
+theorem coeFn_inclusionLp_sub_ae_eq_map_sub {V : Type*} [NormedAddCommGroup V] {q : ℝ≥0∞}
+    {μ : Measure E} (hμ : ae (volume : Measure E) ≤ ae μ) (hs : 0 ≤ s) (A : E → V →+ G)
+    {u v : H^{s, p}(E, G)} {f g : Lp V q μ}
+    (hu : ⇑(inclusionLp hs u) =ᵐ[volume] fun z ↦ A z (f z))
+    (hv : ⇑(inclusionLp hs v) =ᵐ[volume] fun z ↦ A z (g z)) :
+    ⇑(inclusionLp hs (u - v)) =ᵐ[volume] fun z ↦ A z ((f - g) z) := by
+  filter_upwards [coeFn_inclusionLp_sub_ae_eq hs hu hv, (Lp.coeFn_sub f g).filter_mono hμ]
+    with z hz hfg
+  rw [hz, hfg, Pi.sub_apply, map_sub]
 
 /-- If the `Lᵖ` function of `u` is almost everywhere `F`, then that of `-u` is almost everywhere
 `-F`. -/
