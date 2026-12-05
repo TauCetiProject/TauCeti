@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
@@ -192,11 +193,8 @@ theorem card_fiber_eq_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
 
 /-- The fibres of a covering over reachable vertices have the same size. -/
 theorem card_fiber_eq_of_reachable (hf : f.IsCovering) {x y : W} (h : H.Reachable x y) :
-    Nat.card (f ⁻¹' {x}) = Nat.card (f ⁻¹' {y}) := by
-  obtain ⟨p⟩ := h
-  induction p with
-  | nil => rfl
-  | cons h _ ih => exact (hf.card_fiber_eq_of_adj h).trans ih
+    Nat.card (f ⁻¹' {x}) = Nat.card (f ⁻¹' {y}) :=
+  h.apply_eq_apply (f := fun x ↦ Nat.card (f ⁻¹' {x})) fun _ _ hxy ↦ hf.card_fiber_eq_of_adj hxy
 
 /-- **Fibres of a covering.** A covering of a preconnected graph has fibres of constant size. -/
 theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Preconnected) :
