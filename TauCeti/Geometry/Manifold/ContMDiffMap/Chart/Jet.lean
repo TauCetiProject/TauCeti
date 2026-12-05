@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Derivatives on manifold chart domains
@@ -219,6 +220,28 @@ theorem chartIteratedFDeriv_neg (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (x : M) (m
   exact (chartIteratedFDerivLinearMap_apply x m hm (-f)).symm.trans
     ((map_neg (chartIteratedFDerivLinearMap (F := F) x m hm) f).trans
       (congrArg (- ·) (chartIteratedFDerivLinearMap_apply x m hm f)))
+
+/-- The coordinate derivatives of positive order of a constant map vanish. -/
+@[simp]
+theorem chartIteratedFDeriv_const_of_ne_zero (v : F) (x : M) {m : ℕ} (hm : m ≤ n) (hm0 : m ≠ 0) :
+    chartIteratedFDeriv (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x m hm = 0 := by
+  ext z : 1
+  rw [chartIteratedFDeriv_self_target_apply, ContinuousMap.zero_apply,
+    show (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) ∘ (extChartAt I x).symm = fun _ ↦ v from
+      funext fun _ ↦ const_apply v _,
+    iteratedFDerivWithin_const_of_ne hm0, Pi.zero_apply]
+
+/-- Each coordinate derivative of order `m ≤ n` of a constant map does not depend on the point. -/
+theorem chartIteratedFDeriv_const_eq (v : F) (x : M) {m : ℕ} (hm : m ≤ n)
+    (z w : (extChartAt I x).target) :
+    chartIteratedFDeriv (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x m hm z =
+      chartIteratedFDeriv (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x m hm w := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · ext u
+    simp only [chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply,
+      Function.comp_apply, const_apply]
+  · rw [chartIteratedFDeriv_const_of_ne_zero v x hm hm0, ContinuousMap.zero_apply,
+      ContinuousMap.zero_apply]
 
 section Restrict
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.Sard.EqualDimension
@@ -33,9 +34,15 @@ and `ψ = h⁻¹` for a homeomorphism `h` of open sets and a continuous map `f` 
 all lie in the domain of `h`, it gives `i(h ∘ f ∘ h⁻¹) = i(f)`
 (`ContinuousMap.fixedPointIndex_eq_of_openPartialHomeomorph`): the fixed-point index is invariant
 under topological changes of coordinates, whether or not they preserve orientation, and not only
-under smooth ones. Its intended use is to show that an index of self-maps of a manifold, computed
-in charts, does not depend on the chart, even when the charts are merely topological, such as the
-piecewise linear charts of a triangulation; that manifold index is not constructed here.
+under smooth ones. The same holds for the local fixed-point index at a fixed point `x` of `f` and
+a homeomorphism `h` defined near `x`, conjugating `f` to `g` near `x`: the local index of `g` at
+`h x` is that of `f` at `x` (`ContinuousMap.localFixedPointIndex_eq_of_openPartialHomeomorph`).
+At an isolated fixed point, both local indices are the indices of the restrictions of `f` and `g`
+to small neighbourhoods matched by `h` whose only fixed points are `x` and `h x`; at a fixed point
+which is not isolated both vanish. This shows that the local fixed-point index of a self-map of a
+manifold, computed in charts, does not depend on the chart, even when the charts are merely
+topological, such as the piecewise linear charts of a triangulation
+(`TauCeti.chartLocalFixedPointIndex_eq_localFixedPointIndex`).
 
 For differentiable maps, the proof perturbs `ψ` to `ψ + v` for a small vector `v`. Let
 `C ⊆ V ∩ ψ⁻¹(U)` be a compact neighbourhood of the fixed points of `φ ∘ ψ`. For `v` small, the
@@ -62,6 +69,10 @@ two maps, `φ` is replaced by a smooth map as well, and the differentiable case 
   their natural domains agree.
 * `ContinuousMap.fixedPointIndex_eq_of_openPartialHomeomorph`: the fixed-point index is
   invariant under conjugation by a homeomorphism of open sets.
+* `ContinuousMap.localFixedPointIndex_eq_of_openPartialHomeomorph`: the local fixed-point index is
+  invariant under conjugation, near the fixed point, by a homeomorphism of open sets.
+* `ContinuousMap.localFixedPointIndex_eq_of_hasStrictFDerivAt`: in particular, under conjugation by
+  a map with invertible strict derivative at the fixed point.
 
 ## References
 
@@ -554,5 +565,145 @@ theorem fixedPointIndex_eq_of_openPartialHomeomorph {f : C(U, E₁)} {F : E₁ �
   -- The inclusion `U₁ → U` does not move points of `E₁`.
   rw [comp_apply, hf]
   exact (e.left_inv (hU₁.subset z.property).2).symm
+
+
+/-! ### The local index under topological changes of coordinates -/
+
+omit [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂] in
+/-- **The fixed points of a conjugate.** If `F` maps a set `W ⊆ e.source` into `e.source` and its
+only fixed point in `W` is `x`, then the only fixed point of the conjugate `e ∘ F ∘ e⁻¹` on an open
+set `V' ⊆ e(W)` is `e x`. -/
+private theorem setOf_apply_eq_eq_singleton_of_openPartialHomeomorph
+    {e : OpenPartialHomeomorph E₁ E₂} {W : Set E₁} {F : E₁ → E₁} {x : E₁}
+    (hW : ∀ y ∈ W, y ∈ e.source ∧ F y ∈ e.source ∧ (F y = y → y = x)) (hxW : x ∈ W)
+    (hFx : F x = x) (hV' : (V' : Set E₂) ⊆ e.target ∩ e.symm ⁻¹' W) {g : C(V', E₂)}
+    (hg : ∀ w : V', g w = e (F (e.symm w))) (hxV' : e x ∈ V') :
+    {w : V' | g w = w} = {⟨e x, hxV'⟩} := by
+  ext w
+  have hwt := hV' w.property
+  refine ⟨fun hw ↦ ?_, ?_⟩
+  · obtain ⟨hys, hfys, hiso⟩ := hW _ hwt.2
+    have hFy : F (e.symm w) = e.symm w :=
+      e.injOn hfys hys (by rw [← hg, e.right_inv hwt.1]; exact hw)
+    exact Subtype.ext (by rw [← e.right_inv hwt.1, hiso hFy])
+  · rintro rfl
+    rw [mem_ofPred_eq, hg, e.left_inv (hW x hxW).1, hFx]
+
+/-- **The local index under a topological change of coordinates, at an isolated fixed point.**
+Suppose that, near the fixed point `x` of `f`, the points `y` lie in `U` and in `e.source`, `e y`
+lies in `V`, `f y` lies in `e.source`, `e` conjugates `f` to `g`, and `x` is the only fixed point
+of `f`. Then `g` has the local index of `f` at `e x`. -/
+private theorem localFixedPointIndex_eq_of_openPartialHomeomorph_of_eventually {f : C(U, E₁)}
+    {g : C(V, E₂)} {x : U} (hx : f x = x) {e : OpenPartialHomeomorph E₁ E₂} (hxV : e x ∈ V)
+    (h : ∀ᶠ y in 𝓝 (x : E₁), ∃ hyU : y ∈ U, y ∈ e.source ∧ f ⟨y, hyU⟩ ∈ e.source ∧
+      ∃ hyV : e y ∈ V, g ⟨e y, hyV⟩ = e (f ⟨y, hyU⟩) ∧ (f ⟨y, hyU⟩ = y → y = x)) :
+    g.localFixedPointIndex ⟨e x, hxV⟩ = f.localFixedPointIndex x := by
+  obtain ⟨t, ht, hto, hxt⟩ := _root_.eventually_nhds_iff.1 h
+  -- `W` is an open neighbourhood of `x` on which all the conditions hold, and `F` extends `f`.
+  set W : Opens E₁ := ⟨t, hto⟩
+  have hWU : W ≤ U := fun y hy ↦ (ht y hy).1
+  set fW : C(W, E₁) := f.comp (inclusion hWU)
+  have hfW (z : W) : fW z = f ⟨z, hWU z.property⟩ := rfl
+  classical
+  let F : E₁ → E₁ := fun y ↦ if hy : y ∈ U then f ⟨y, hy⟩ else y
+  have hF (z : W) : fW z = F z := by simp [F, hfW, hWU z.property]
+  have hWF (y : E₁) (hy : y ∈ t) : y ∈ e.source ∧ F y ∈ e.source ∧ (F y = y → y = x) := by
+    obtain ⟨hyU, hys, hfys, -, -, hiso⟩ := ht y hy
+    simpa only [F, hyU, ↓reduceDIte] using ⟨hys, hfys, hiso⟩
+  -- On `W`, the only fixed point of `f` is `x`.
+  have hfixW : {z : W | fW z = z} = {⟨x, hxt⟩} := by
+    ext z
+    refine ⟨fun hz ↦ ?_, ?_⟩
+    · obtain ⟨_, _, _, _, _, hiso⟩ := ht z z.property
+      exact Subtype.ext (hiso hz)
+    rintro rfl
+    exact hx
+  -- The conjugate of `f` lives on `V₂ = e(W)`, which lies in `V`.
+  set V₂ : Opens E₂ := ⟨e.target ∩ e.symm ⁻¹' t, e.isOpen_inter_preimage_symm hto⟩
+  have hsymm (w : V₂) : e.symm w ∈ W := w.property.2
+  have hV₂V : V₂ ≤ V := fun w hw ↦ by
+    obtain ⟨_, _, _, hyV, _⟩ := ht _ hw.2
+    simpa [e.right_inv hw.1] using hyV
+  set g₂ : C(V₂, E₂) := g.comp (inclusion hV₂V)
+  have hg₂ (w : V₂) : g₂ w = e (F (e.symm w)) := by
+    obtain ⟨hyU, -, -, hyV, hyconj, -⟩ := ht _ (hsymm w)
+    rw [← hF ⟨_, hsymm w⟩, hfW, ← hyconj]
+    exact congrArg g (Subtype.ext (e.right_inv w.property.1).symm)
+  have hxV₂ : e x ∈ V₂ := ⟨e.map_source (hWF x hxt).1, by simpa [e.left_inv (hWF x hxt).1]⟩
+  have hFx : F x = x := by simpa only [F, x.property, ↓reduceDIte] using hx
+  -- The indices of `f` on `W` and of its conjugate on `V₂` agree.
+  have hW := fixedPointIndex_eq_of_openPartialHomeomorph (f := fW) hF
+    (fun z _ ↦ (hWF z z.property).1) (V := V₂) (g := g₂) ?_ hg₂
+  · have hfixV₂ :=
+      setOf_apply_eq_eq_singleton_of_openPartialHomeomorph hWF hxt hFx subset_rfl hg₂ hxV₂
+    rwa [fW.fixedPointIndex_eq_localFixedPointIndex hfixW,
+      g₂.fixedPointIndex_eq_localFixedPointIndex hfixV₂, localFixedPointIndex_comp_inclusion,
+      localFixedPointIndex_comp_inclusion] at hW
+  · ext w
+    simp only [Opens.coe_mk, mem_inter_iff, mem_preimage, SetLike.mem_coe, V₂]
+    exact ⟨fun hw ↦ ⟨hw.1, hw.2, (hWF _ hw.2).2.1⟩, fun hw ↦ ⟨hw.1, hw.2.1⟩⟩
+
+/-- **The local fixed-point index is invariant under topological changes of coordinates.** Let
+`f : U → E₁` and `g : V → E₂` be continuous maps of open sets and `x` a fixed point of `f`. If a
+homeomorphism `e` from an open set `e.source ∋ x` of `E₁` onto an open set of `E₂` conjugates `f`
+to `g` near `x`, that is `g (e z) = e (f z)` for `z` near `x`, then the local fixed-point index of
+`g` at `e x` is that of `f` at `x`. Neither `e` nor `f` needs to be differentiable, and `e` need
+not preserve orientation. -/
+theorem localFixedPointIndex_eq_of_openPartialHomeomorph {f : C(U, E₁)} {g : C(V, E₂)} {x : U}
+    (hx : f x = x) {e : OpenPartialHomeomorph E₁ E₂} (hxe : (x : E₁) ∈ e.source) (hxV : e x ∈ V)
+    (hconj : ∀ᶠ z : U in 𝓝 x, ∀ hz : e z ∈ V, g ⟨e z, hz⟩ = e (f z)) :
+    g.localFixedPointIndex ⟨e x, hxV⟩ = f.localFixedPointIndex x := by
+  -- The conditions of the isolated case, except the isolation, hold near `x`.
+  have hfx : ∀ᶠ z : U in 𝓝 x, f z ∈ e.source :=
+    f.continuous.continuousAt.preimage_mem_nhds (e.open_source.mem_nhds (by rwa [hx]))
+  rw [nhds_subtype_eq_comap, Filter.eventually_comap] at hconj hfx
+  have hbase : ∀ᶠ y in 𝓝 (x : E₁), ∀ hyU : y ∈ U, y ∈ e.source ∧ f ⟨y, hyU⟩ ∈ e.source ∧
+      ∃ hyV : e y ∈ V, g ⟨e y, hyV⟩ = e (f ⟨y, hyU⟩) := by
+    filter_upwards [e.open_source.mem_nhds hxe, (e.continuousAt hxe).preimage_mem_nhds
+      (V.isOpen.mem_nhds hxV), hconj, hfx] with y hys hyV hyc hyf hyU
+    exact ⟨hys, hyf ⟨y, hyU⟩ rfl, hyV, hyc ⟨y, hyU⟩ rfl hyV⟩
+  have hU : ∀ᶠ y in 𝓝 (x : E₁), y ∈ U := U.isOpen.mem_nhds x.property
+  -- If `x` is an isolated fixed point of `f`, the isolated case applies.
+  have key (hiso : ∀ᶠ y in 𝓝 (x : E₁), ∀ hyU : y ∈ U, f ⟨y, hyU⟩ = y → y = x) :
+      g.localFixedPointIndex ⟨e x, hxV⟩ = f.localFixedPointIndex x := by
+    refine localFixedPointIndex_eq_of_openPartialHomeomorph_of_eventually hx hxV ?_
+    filter_upwards [hU, hbase, hiso] with y hyU hy hyiso
+    obtain ⟨hys, hfys, hyV, hyc⟩ := hy hyU
+    exact ⟨hyU, hys, hfys, hyV, hyc, hyiso hyU⟩
+  by_cases hf : ∀ᶠ z in 𝓝[≠] x, f z ≠ z
+  · -- `x` is an isolated fixed point of `f`.
+    refine key ?_
+    rw [eventually_nhdsWithin_iff, nhds_subtype_eq_comap, Filter.eventually_comap] at hf
+    filter_upwards [hf] with y hy hyU hfy
+    by_contra hne
+    exact hy ⟨y, hyU⟩ rfl (fun h ↦ hne (congrArg Subtype.val h)) hfy
+  by_cases hg : ∀ᶠ w in 𝓝[≠] (⟨e x, hxV⟩ : V), g w ≠ w
+  · -- `e x` is an isolated fixed point of `g`, so `x` is one of `f`.
+    refine key ?_
+    rw [eventually_nhdsWithin_iff, nhds_subtype_eq_comap, Filter.eventually_comap] at hg
+    filter_upwards [(e.continuousAt hxe).eventually hg, hbase] with y hy hyb hyU hfy
+    obtain ⟨hys, -, hyV, hyc⟩ := hyb hyU
+    have hfix : g ⟨e y, hyV⟩ = e y := by rw [hyc, hfy]
+    by_contra hne
+    refine hy ⟨e y, hyV⟩ rfl (fun h ↦ hne (e.injOn hys hxe ?_)) hfix
+    exact congrArg Subtype.val h
+  -- Otherwise neither fixed point is isolated, and both indices vanish.
+  rw [Filter.not_eventually] at hf hg
+  rw [g.localFixedPointIndex_of_frequently_eq (hg.mono fun _ h ↦ not_not.1 h),
+    f.localFixedPointIndex_of_frequently_eq (hf.mono fun _ h ↦ not_not.1 h)]
+
+
+/-- **The local fixed-point index is invariant under smooth changes of coordinates.** If a map
+`h : E₁ → E₂` with invertible strict derivative at a fixed point `x` of `f` conjugates `f` to `g`
+near `x`, that is `g (h z) = h (f z)` for `z` near `x`, then the local fixed-point index of `g` at
+`h x` is that of `f` at `x`. This holds whether or not `h` preserves orientation. -/
+theorem localFixedPointIndex_eq_of_hasStrictFDerivAt {f : C(U, E₁)} {g : C(V, E₂)} {x : U}
+    (hx : f x = x) {h : E₁ → E₂} {A : E₁ ≃L[ℝ] E₂} (hh : HasStrictFDerivAt h (A : E₁ →L[ℝ] E₂) x)
+    (hxV : h x ∈ V) (hconj : ∀ᶠ z : U in 𝓝 x, ∀ hz : h z ∈ V, g ⟨h z, hz⟩ = h (f z)) :
+    g.localFixedPointIndex ⟨h x, hxV⟩ = f.localFixedPointIndex x := by
+  -- By the inverse function theorem, `h` is a homeomorphism near `x`.
+  obtain ⟨e, hxe, rfl⟩ : ∃ e : OpenPartialHomeomorph E₁ E₂, (x : E₁) ∈ e.source ∧ ⇑e = h :=
+    ⟨_, hh.mem_toOpenPartialHomeomorph_source, hh.toOpenPartialHomeomorph_coe⟩
+  exact localFixedPointIndex_eq_of_openPartialHomeomorph hx hxe hxV hconj
 
 end ContinuousMap

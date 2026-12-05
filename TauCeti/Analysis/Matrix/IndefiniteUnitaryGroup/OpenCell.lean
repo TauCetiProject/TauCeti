@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-import TauCeti.Analysis.Matrix.DeterminantBound.Lipschitz
+public import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
-import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -34,10 +33,10 @@ field `1 - |ξ(Z)|² = g_1(Z) / |D_{ϱ+1}|²` for invertible `Z`
 (`Matrix.openCellNu_eq_sqrt_gramDisc_div`): a matrix lies in the open cell exactly when
 `g_1(Z) > 0` (`TauCeti.Matrix.mem_besselOpenCell_iff_gramDisc_pos`), so the open cell is open
 (`TauCeti.Matrix.isOpen_besselOpenCell`), and `ν` is positive there (`Matrix.openCellNu_pos`).
-Bounds on the entries and a lower bound for `g_1(Z)` then bound `Z`, its inverse (through the
-adjugate) and `ν(Z)⁻¹`, and since the square of the norm of the determinant is Lipschitz on
-entrywise bounded matrices (`Matrix.abs_norm_det_sq_sub_le`), the same holds on a small ball
-around `Z`.
+Bounds on the matrix size and a lower bound for `g_1(Z)` control `‖Z‖`, `‖Z⁻¹‖` and `ν(Z)⁻¹`.
+The determinant and the corner minor have separate Lipschitz constants on an operator-norm ball
+of any radius (`Matrix.abs_gramDisc_sub_le_l2_opNorm`). This lets the cell bounds persist on a
+small ball around `Z`.
 
 ## Main definitions
 
@@ -53,7 +52,7 @@ around `Z`.
   through the discriminant.
 * `Matrix.isBoundedInCell_of_inv_le_gramDisc`: if `ϱ + 1 ≤ M`, the entries of `Z` have norm at
   most `M²` and `g_1(Z) ≥ M⁻¹`, then `Z` is bounded in the cell by every `T ≥ M ^ (8 (ϱ + 1))`.
-* `Matrix.gramDisc_div_two_le_and_isBoundedInCell`: if moreover `M ≥ 8 (ϱ + 1)` and
+* `Matrix.gramDisc_div_two_le_and_isBoundedInCell`: if moreover `M ≥ 2` and
   `P ≥ M ^ (9 (ϱ + 1))`, every `Z'` with `‖Z' - Z‖ ≤ P⁻⁶` has `g_1(Z') ≥ g_1(Z) / 2` and is bounded
   in the cell by `P`.
 
@@ -64,8 +63,10 @@ the big cell. The statements follow the formal proof in the folder `grh` of
 https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, file
 `New/Spanning/Bessel/OpenCellBound.lean`, declarations
 `New.RealPlace.isBoundedInCell_of_inv_le_gramDiscReal` and
-`New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`, with the definition
-`New.RealPlace.gramDiscReal` of `New/Spanning/Bessel/Basic.lean`.
+`New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`. The normalized discriminant,
+its factorization and the cell characterization follow `New.RealPlace.gramDiscReal` (defined in
+`New/Spanning/Bessel/Basic.lean`), `New.RealPlace.gramDiscReal_eq_norm_det_sq_mul` and
+`New.RealPlace.mem_openCell_iff` at the same revision.
 -/
 
 public section
@@ -94,6 +95,20 @@ def gramDisc (N : ℝ) (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) : ℝ :=
 theorem gramDisc_def (N : ℝ) (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) :
     gramDisc N Z = ‖Z.det‖ ^ 2 - N ^ 2 * ‖(Z.submatrix castSucc castSucc).det‖ ^ 2 :=
   (rfl)
+
+/-- Left lower and right upper unitriangular multiplication preserve the frame discriminant. -/
+theorem gramDisc_mul_mul_of_blockUnitriangular
+    (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) (N : ℝ)
+    {L U : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
+    (hL : L.BlockUnitriangular OrderDual.toDual) (hU : U.BlockUnitriangular id) :
+    gramDisc N (L * Z * U) = gramDisc N Z := by
+  have hfull : (L * Z * U).det = Z.det := by
+    simpa only [Fin.castLE_rfl, submatrix_id_id] using
+      det_submatrix_castLE_mul_mul (M := Z) hL hU (Nat.le_refl (ϱ + 1))
+  have hcorner : ((L * Z * U).submatrix castSucc castSucc).det =
+      (Z.submatrix castSucc castSucc).det :=
+    det_submatrix_castLE_mul_mul hL hU (Nat.le_succ ϱ)
+  simp only [gramDisc_def, hfull, hcorner]
 
 /-- The number `ν(Z) = (1 - |ξ(Z)|²) ^ (1/2)`, where `ξ(Z)` is the last diagonal entry of `Z⁻¹`.
 It is positive on the open cell. -/
@@ -139,6 +154,7 @@ section NormedField
 variable [NormedField 𝕜]
 
 /-- A matrix lies in the open cell exactly when its discriminant `g_1(Z)` is positive. -/
+@[simp]
 theorem mem_besselOpenCell_iff_gramDisc_pos {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} :
     Z ∈ besselOpenCell 𝕜 ϱ ↔ 0 < gramDisc 1 Z := by
   rw [mem_besselOpenCell_iff, isUnit_iff_isUnit_det, isUnit_iff_ne_zero, inv_apply_last_last,
@@ -184,15 +200,23 @@ section NormedField
 
 variable [NormedField 𝕜]
 
-/-- For an invertible `Z`, `ν(Z) = g_1(Z) ^ (1/2) / |det Z|`. -/
+/-- For a nonsingular `Z`, `g_N(Z) = ‖det Z‖² (1 - N² ‖ξ(Z)‖²)`, where `ξ(Z)` is the last
+diagonal entry of `Z⁻¹`. -/
+theorem gramDisc_eq_norm_det_sq_mul (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) (N : ℝ)
+    (hZ : Z.det ≠ 0) :
+    gramDisc N Z = ‖Z.det‖ ^ 2 * (1 - N ^ 2 * ‖Z⁻¹ (last ϱ) (last ϱ)‖ ^ 2) := by
+  rw [gramDisc_def, inv_apply_last_last, Ring.inverse_eq_inv', ← div_eq_inv_mul, norm_div]
+  field_simp [norm_ne_zero_iff.mpr hZ]
+
+/-- For an invertible `Z`, `ν(Z) = g_1(Z) ^ (1/2) / |det Z|`, where `ν(Z)` is the square root
+of one minus the squared norm of the last diagonal entry of `Z⁻¹`. -/
 theorem openCellNu_eq_sqrt_gramDisc_div {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
     (hZ : IsUnit Z) : openCellNu Z = √(gramDisc 1 Z) / ‖Z.det‖ := by
-  have hD : 0 < ‖Z.det‖ := norm_pos_iff.2 ((isUnit_iff_isUnit_det Z).1 hZ).ne_zero
-  rw [openCellNu_def, inv_apply_last_last, Ring.inverse_eq_inv', ← div_eq_inv_mul, norm_div,
-    ← Real.sqrt_sq hD.le, ← Real.sqrt_div' _ (by positivity)]
-  congr 1
-  field_simp
-  simp [gramDisc_def]
+  have hdet := ((isUnit_iff_isUnit_det Z).1 hZ).ne_zero
+  have hD := norm_ne_zero_iff.mpr hdet
+  rw [Z.gramDisc_eq_norm_det_sq_mul 1 hdet, one_pow, one_mul,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), mul_comm, mul_div_cancel_right₀ _ hD,
+    openCellNu_def]
 
 end NormedField
 
@@ -210,68 +234,96 @@ theorem isBoundedInCell_iff {P : ℝ} {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 
 
 /-! ### Bounds from the entries and the discriminant -/
 
-/-- If the entries of `Z` have norm at most `c ≥ 1` and `s ^ 2 ≤ g_1(Z)`, then `Z` is bounded in
-the cell by every `P` with `(ϱ + 1) c ≤ P` and `(ϱ + 1)! c ^ (ϱ + 1) ≤ P s` (these force
-`s > 0`). -/
-private theorem isBoundedInCell_of_norm_apply_le {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
-    {c s P : ℝ} (hc : 1 ≤ c) (hZ : ∀ i j, ‖Z i j‖ ≤ c) (hg : s ^ 2 ≤ gramDisc 1 Z)
-    (hP₁ : (ϱ + 1) * c ≤ P) (hP₂ : (ϱ + 1).factorial * c ^ (ϱ + 1) ≤ P * s) :
-    IsBoundedInCell P Z := by
-  have hP : 0 < P := (mul_pos (by positivity) (zero_lt_one.trans_le hc)).trans_le hP₁
-  have hs : 0 < s := pos_of_mul_pos_right ((by positivity : (0 : ℝ) < _).trans_le hP₂) hP.le
-  have hcell := mem_besselOpenCell_iff_gramDisc_pos.2 ((pow_pos hs 2).trans_le hg)
-  have hg' : s ^ 2 ≤ ‖Z.det‖ ^ 2 - ‖(Z.submatrix castSucc castSucc).det‖ ^ 2 := by
-    simpa [gramDisc_def] using hg
-  have hsD : s ≤ ‖Z.det‖ := le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _)
-    (by linarith [sq_nonneg ‖(Z.submatrix castSucc castSucc).det‖])
-  have hDpos : 0 < ‖Z.det‖ := hs.trans_le hsD
-  have hsg : s ≤ √(gramDisc 1 Z) := (Real.le_sqrt' hs).2 hg
-  have hdet : ‖Z.det‖ ≤ (ϱ + 1).factorial * c ^ (ϱ + 1) := by
-    simpa using norm_det_le_factorial_mul_pow hZ
-  refine isBoundedInCell_iff.2 ⟨hcell, ?_, ?_, ?_⟩
-  · simpa using (l2_opNorm_le_card_mul_of_norm_apply_le hZ).trans (by simpa using hP₁)
-  · rw [inv_def, Ring.inverse_eq_inv', norm_smul, norm_inv, inv_mul_le_iff₀ hDpos]
-    calc ‖Z.adjugate‖ ≤ (ϱ + 1) * (ϱ.factorial * c ^ ϱ) := by
-          simpa using l2_opNorm_le_card_mul_of_norm_apply_le (norm_adjugate_apply_le hZ)
-      _ ≤ (ϱ + 1).factorial * c ^ (ϱ + 1) := by
-          rw [Nat.factorial_succ, Nat.cast_mul, mul_assoc]
-          push_cast
-          gcongr
-          omega
-      _ ≤ P * s := hP₂
-      _ ≤ ‖Z.det‖ * P := by rw [mul_comm ‖Z.det‖]; exact mul_le_mul_of_nonneg_left hsD hP.le
-  · rw [openCellNu_eq_sqrt_gramDisc_div (mem_besselOpenCell_iff.1 hcell).1, inv_div,
-      div_le_iff₀ (hs.trans_le hsg)]
-    exact hdet.trans (hP₂.trans (mul_le_mul_of_nonneg_left hsg hP.le))
+/-- On the open cell the inverse operator norm is at most the `(ϱ + 1)`-dimensional
+matrix norm to the power `ϱ`, divided by the square root of the normalized discriminant. -/
+theorem norm_inv_le_of_gramDisc_pos (Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜)
+    (hZ : 0 < gramDisc 1 Z) : ‖Z⁻¹‖ ≤ ‖Z‖ ^ ϱ / √(gramDisc 1 Z) := by
+  have hdetBound : √(gramDisc 1 Z) ≤ ‖Z.det‖ := by
+    rw [Real.sqrt_le_left (norm_nonneg _), gramDisc_def]
+    exact sub_le_self _ (by positivity)
+  simpa only [Fintype.card_fin, Nat.add_sub_cancel] using
+    Z.l2_opNorm_inv_le_of_le_norm_det (Real.sqrt_pos.2 hZ) hdetBound
 
-/-- The discriminant moves by at most `4 ((ϱ + 1)!)² (ϱ + 1) c ^ (2 (ϱ + 1)) ε` between two
-matrices whose entries have norm at most `c ≥ 1` and differ by at most `ε`. -/
-private theorem abs_gramDisc_sub_le {Z Z' : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} {c ε : ℝ}
-    (hc : 1 ≤ c) (hZ : ∀ i j, ‖Z i j‖ ≤ c) (hZ' : ∀ i j, ‖Z' i j‖ ≤ c)
-    (hZZ' : ∀ i j, ‖Z' i j - Z i j‖ ≤ ε) :
-    |gramDisc 1 Z' - gramDisc 1 Z| ≤
-      4 * (ϱ + 1).factorial ^ 2 * (ϱ + 1) * c ^ (2 * (ϱ + 1)) * ε := by
-  have hε : 0 ≤ ε := (norm_nonneg _).trans (hZZ' 0 0)
-  have h₁ := abs_norm_det_sq_sub_le hZ' hZ hZZ'
-  have h₂ := abs_norm_det_sq_sub_le (A := Z'.submatrix castSucc castSucc)
-    (B := Z.submatrix castSucc castSucc) (fun _ _ ↦ hZ' _ _) (fun _ _ ↦ hZ _ _)
-    (fun _ _ ↦ hZZ' _ _)
-  simp only [Fintype.card_fin] at h₁ h₂
-  -- Both bounds are at most half of the claimed one, since `c ≥ 1`.
-  have h₃ : 2 * ((ϱ + 1).factorial : ℝ) ^ 2 * (ϱ + 1 : ℕ) * c ^ (2 * (ϱ + 1) - 1) * ε ≤
-      2 * (ϱ + 1).factorial ^ 2 * (ϱ + 1 : ℕ) * c ^ (2 * (ϱ + 1)) * ε := by
-    gcongr
-    omega
-  have h₄ : 2 * (ϱ.factorial : ℝ) ^ 2 * ϱ * c ^ (2 * ϱ - 1) * ε ≤
-      2 * (ϱ + 1).factorial ^ 2 * (ϱ + 1 : ℕ) * c ^ (2 * (ϱ + 1)) * ε := by
-    gcongr <;> omega
-  rw [gramDisc_def, gramDisc_def, one_pow, one_mul, one_mul]
-  calc _ = |(‖Z'.det‖ ^ 2 - ‖Z.det‖ ^ 2) - (‖(Z'.submatrix castSucc castSucc).det‖ ^ 2 -
-        ‖(Z.submatrix castSucc castSucc).det‖ ^ 2)| := by congr 1; ring
-    _ ≤ _ := abs_sub _ _
-    _ ≤ _ := by push_cast at h₁ h₃ h₄ ⊢; linarith
+/-- The discriminant is Lipschitz on the zero-centered closed Euclidean operator-norm ball of
+radius `R`. Its constant is the sum of the full determinant and weighted corner constants. -/
+theorem abs_gramDisc_sub_le_l2_opNorm (N : ℝ)
+    {A B : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
+    {R : ℝ} (hA : ‖A‖ ≤ R) (hB : ‖B‖ ≤ R) :
+    |gramDisc N A - gramDisc N B| ≤
+      (2 * (ϱ + 1 : ℝ) * R ^ (ϱ + (ϱ + 1)) + N ^ 2 * (2 * ϱ * R ^ (ϱ - 1 + ϱ))) * ‖A - B‖ := by
+  have hsub (X : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜) :
+      ‖X.submatrix castSucc castSucc‖ ≤ ‖X‖ :=
+    l2_opNorm_submatrix_le X (castSucc_injective ϱ) (castSucc_injective ϱ)
+  have hdiff : ‖(A.submatrix castSucc castSucc) - (B.submatrix castSucc castSucc)‖ ≤ ‖A - B‖ := by
+    simpa only [submatrix_sub, Pi.sub_apply] using hsub (A - B)
+  have hfull := abs_norm_det_sq_sub_le_l2_opNorm hA hB
+  have hcorner := abs_norm_det_sq_sub_le_l2_opNorm ((hsub A).trans hA) ((hsub B).trans hB)
+  simp only [Fintype.card_fin, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, mul_assoc,
+    ← pow_add] at hfull hcorner
+  have hR := (norm_nonneg A).trans hA
+  rw [gramDisc_def, gramDisc_def, sub_sub_sub_comm, ← mul_sub, add_mul, mul_assoc (N ^ 2)]
+  refine (abs_sub _ _).trans (add_le_add (by simpa only [mul_assoc] using hfull) ?_)
+  rw [abs_mul, abs_of_nonneg (sq_nonneg N)]
+  refine mul_le_mul_of_nonneg_left (hcorner.trans ?_) (sq_nonneg N)
+  simp only [mul_assoc]
+  gcongr
 
-/-! ### Bounds in the cell -/
+/-- For `R ≥ 1` the normalized discriminant is Lipschitz on the closed operator-norm ball of
+radius `R` with constant `4 * (ϱ + 1) * R ^ (2 * (ϱ + 1))`. -/
+private theorem abs_gramDisc_one_sub_le_of_one_le {A B : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
+    {R : ℝ} (hR : 1 ≤ R) (hA : ‖A‖ ≤ R) (hB : ‖B‖ ≤ R) :
+    |gramDisc 1 A - gramDisc 1 B| ≤ 4 * (ϱ + 1 : ℝ) * R ^ (2 * (ϱ + 1)) * ‖A - B‖ := by
+  refine (abs_gramDisc_sub_le_l2_opNorm 1 hA hB).trans ?_
+  rw [one_pow, one_mul]
+  calc
+    _ ≤ (2 * (ϱ + 1 : ℝ) * R ^ (2 * (ϱ + 1)) + 2 * (ϱ + 1 : ℝ) * R ^ (2 * (ϱ + 1))) *
+        ‖A - B‖ := by
+      gcongr
+      · omega
+      · exact le_add_of_nonneg_right zero_le_one
+      · omega
+    _ = _ := by ring
+
+/-- Convert the entrywise bound at scale `M` into an operator-norm bound. -/
+private theorem l2_opNorm_le_cube_of_norm_apply_le {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
+    {M : ℝ} (hM : (ϱ + 1 : ℝ) ≤ M) (hZ : ∀ i j, ‖Z i j‖ ≤ M ^ 2) : ‖Z‖ ≤ M ^ 3 := by
+  calc
+    ‖Z‖ ≤ (ϱ + 1 : ℝ) * M ^ 2 := by
+      simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+        l2_opNorm_le_card_mul_of_norm_apply_le hZ
+    _ ≤ M ^ 3 := by rw [pow_succ' M 2]; gcongr
+
+/-- Convert an operator-norm bound and a discriminant margin into uniform bounds in the cell. -/
+private theorem isBoundedInCell_of_norm_le {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} {M : ℝ}
+    (hM : 1 ≤ M) (hZ : ‖Z‖ ≤ M ^ 4) (hg : (M ^ 2)⁻¹ ≤ gramDisc 1 Z) :
+    IsBoundedInCell (M ^ (8 * (ϱ + 1))) Z := by
+  have hM₀ : 0 < M := zero_lt_one.trans_le hM
+  have hpos : 0 < gramDisc 1 Z := (by positivity : 0 < (M ^ 2)⁻¹).trans_le hg
+  have hcell := mem_besselOpenCell_iff_gramDisc_pos.2 hpos
+  have hs : (√(gramDisc 1 Z))⁻¹ ≤ M := by
+    have h := Real.sqrt_le_sqrt hg
+    rw [Real.sqrt_inv, Real.sqrt_sq hM₀.le] at h
+    exact (inv_le_comm₀ hM₀ (Real.sqrt_pos.2 hpos)).1 h
+  have hpow (j : ℕ) : ‖Z‖ ^ j ≤ M ^ (4 * j) := by
+    rw [pow_mul]
+    exact pow_le_pow_left₀ (norm_nonneg _) hZ _
+  refine ⟨hcell, hZ.trans (pow_le_pow_right₀ hM (by omega)), ?_, ?_⟩
+  · calc
+      ‖Z⁻¹‖ ≤ ‖Z‖ ^ ϱ * (√(gramDisc 1 Z))⁻¹ := by
+        simpa only [div_eq_mul_inv] using Z.norm_inv_le_of_gramDisc_pos hpos
+      _ ≤ M ^ (4 * ϱ) * M := by gcongr; exact hpow _
+      _ ≤ M ^ (8 * (ϱ + 1)) := by
+        rw [← pow_succ]
+        exact pow_le_pow_right₀ hM (by omega)
+  · rw [openCellNu_eq_sqrt_gramDisc_div (mem_besselOpenCell_iff.1 hcell).1, inv_div, div_eq_mul_inv]
+    calc
+      _ ≤ M ^ (4 * (ϱ + 1)) * M := by
+        gcongr
+        exact Z.norm_det_le_l2_opNorm_pow.trans
+          (by simpa only [Fintype.card_fin] using hpow (ϱ + 1))
+      _ ≤ M ^ (8 * (ϱ + 1)) := by
+        rw [← pow_succ]
+        exact pow_le_pow_right₀ hM (by omega)
 
 /-- **Bounded in the cell.** If `ϱ + 1 ≤ M`, the entries of `Z` have norm at most `M²` and
 `g_1(Z) ≥ M⁻¹`, then `Z` is bounded in the cell by every `T ≥ M ^ (8 (ϱ + 1))`. -/
@@ -279,97 +331,70 @@ theorem isBoundedInCell_of_inv_le_gramDisc {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ +
     {M T : ℝ} (hn : ϱ + 1 ≤ M) (hZ : ∀ i j, ‖Z i j‖ ≤ M ^ 2) (hg : M⁻¹ ≤ gramDisc 1 Z)
     (hT : M ^ (8 * (ϱ + 1)) ≤ T) : IsBoundedInCell T Z := by
   have hM : 1 ≤ M := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
-  have hM0 : 0 < M := zero_lt_one.trans_le hM
-  have hfac := Nat.cast_factorial_le_pow_of_le (n := ϱ + 1) (by push_cast; exact hn)
-  refine isBoundedInCell_of_norm_apply_le (s := M⁻¹) (one_le_pow₀ hM) hZ ?_ ?_ ?_
-  · refine le_trans ?_ hg
-    rw [inv_pow, inv_le_inv₀ (by positivity) hM0]
-    exact le_self_pow₀ hM two_ne_zero
-  · calc (ϱ + 1) * M ^ 2 ≤ M * M ^ 2 := by gcongr
-      _ = M ^ 3 := by ring
-      _ ≤ M ^ (8 * (ϱ + 1)) := pow_le_pow_right₀ hM (by omega)
-      _ ≤ T := hT
-  · rw [le_mul_inv_iff₀ hM0, ← pow_mul]
-    calc ((ϱ + 1).factorial : ℝ) * M ^ (2 * (ϱ + 1)) * M
-        ≤ M ^ (ϱ + 1) * M ^ (2 * (ϱ + 1)) * M ^ 1 := by gcongr; rw [pow_one]
-      _ = M ^ (3 * (ϱ + 1) + 1) := by rw [← pow_add, ← pow_add]; congr 1; ring
-      _ ≤ M ^ (8 * (ϱ + 1)) := pow_le_pow_right₀ hM (by omega)
-      _ ≤ T := hT
+  have hnorm := (l2_opNorm_le_cube_of_norm_apply_le hn hZ).trans
+    (pow_le_pow_right₀ hM (by decide : 3 ≤ 4))
+  have hdisc := (inv_anti₀ (by positivity) (le_self_pow₀ hM two_ne_zero)).trans hg
+  obtain ⟨hc, h₁, h₂, h₃⟩ := isBoundedInCell_of_norm_le hM hnorm hdisc
+  exact ⟨hc, h₁.trans hT, h₂.trans hT, h₃.trans hT⟩
 
-/-- The numerical inequality behind the second assertion: for `M ≥ 8 (ϱ + 1)` and
-`P ≥ M ^ (9 (ϱ + 1))`, the bound of `abs_gramDisc_sub_le` with `c = 2 M²` and `ε = P⁻⁶` is at most
-`(2 M)⁻¹`. -/
-private theorem four_mul_factorial_sq_mul_le {M P : ℝ} (hM : 8 * (ϱ + 1) ≤ M)
-    (hP : M ^ (9 * (ϱ + 1)) ≤ P) :
-    4 * ((ϱ + 1).factorial : ℝ) ^ 2 * (ϱ + 1) * (2 * M ^ 2) ^ (2 * (ϱ + 1)) * (P ^ 6)⁻¹ ≤
-      (2 * M)⁻¹ := by
-  have hϱ : (0 : ℝ) ≤ ϱ := Nat.cast_nonneg ϱ
-  have hM1 : 1 ≤ M := by linarith [hϱ]
-  have hn : ((ϱ + 1 : ℕ) : ℝ) ≤ M := by push_cast; linarith [hϱ]
-  have hfac := Nat.cast_factorial_le_pow_of_le hn
-  have hP0 : 0 < P := (pow_pos (zero_lt_one.trans_le hM1) _).trans_le hP
-  have h2 : 2 * M ^ 2 ≤ M ^ 3 := by
-    rw [pow_succ, mul_comm 2]; exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg M)
-  have h54 : 54 * (ϱ + 1) = 9 * (ϱ + 1) * 6 := by ring
-  have hP6 : M ^ (54 * (ϱ + 1)) ≤ P ^ 6 := by
-    rw [h54, pow_mul]
-    gcongr
-  rw [mul_inv_le_iff₀ (by positivity), inv_mul_eq_div, le_div_iff₀ (by positivity)]
-  calc 4 * ((ϱ + 1).factorial : ℝ) ^ 2 * (ϱ + 1) * (2 * M ^ 2) ^ (2 * (ϱ + 1)) * (2 * M)
-      = 8 * ((ϱ + 1).factorial : ℝ) ^ 2 * (ϱ + 1) * (2 * M ^ 2) ^ (2 * (ϱ + 1)) * M := by ring
-    _ ≤ M * (M ^ (ϱ + 1)) ^ 2 * M * (M ^ 3) ^ (2 * (ϱ + 1)) * M := by
+/-- At the chosen scale the discriminant loss on the small operator-norm ball is at most
+`M⁻¹ / 2`, using radius `M ^ 4` for the enclosing zero-centered ball. -/
+private theorem gramDisc_perturbation_loss {Z Z' : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} {M P : ℝ}
+    (hM : (ϱ + 1 : ℝ) ≤ M) (hM₂ : 2 ≤ M) (hP : M ^ (9 * (ϱ + 1)) ≤ P)
+    (hZ : ‖Z‖ ≤ M ^ 4) (hZ' : ‖Z'‖ ≤ M ^ 4) (hd : ‖Z' - Z‖ ≤ (P ^ 6)⁻¹) :
+    |gramDisc 1 Z' - gramDisc 1 Z| ≤ M⁻¹ / 2 := by
+  have hM₁ : 1 ≤ M := by linarith
+  have hP₁ : 1 ≤ P := (one_le_pow₀ hM₁).trans hP
+  have hscale : 8 * M ^ (8 * (ϱ + 1) + 2) ≤ P ^ 6 := by
+    calc
+      _ ≤ M ^ 3 * M ^ (8 * (ϱ + 1) + 2) := by
         gcongr
-        · linarith
-        · linarith
-    _ = M ^ (8 * (ϱ + 1) + 3) := by rw [← pow_mul, ← pow_mul]; ring
-    _ ≤ M ^ (54 * (ϱ + 1)) := pow_le_pow_right₀ hM1 (by omega)
-    _ ≤ P ^ 6 := hP6
+        exact (by norm_num : (8 : ℝ) = 2 ^ 3).le.trans (by gcongr)
+      _ ≤ (M ^ (9 * (ϱ + 1))) ^ 6 := by
+        rw [← pow_add, ← pow_mul]
+        exact pow_le_pow_right₀ hM₁ (by omega)
+      _ ≤ _ := by gcongr
+  refine (abs_gramDisc_one_sub_le_of_one_le (one_le_pow₀ hM₁) hZ' hZ).trans ?_
+  have hexp : 4 * (2 * (ϱ + 1)) = 8 * (ϱ + 1) := by omega
+  rw [← pow_mul, hexp]
+  refine (mul_le_mul_of_nonneg_left hd (by positivity)).trans ?_
+  rw [← div_eq_mul_inv, ← one_div, div_div, div_le_div_iff₀ (by positivity) (by positivity),
+    one_mul]
+  calc
+    _ ≤ (4 * M * M ^ (8 * (ϱ + 1))) * (M * 2) := by gcongr
+    _ = 8 * M ^ (8 * (ϱ + 1) + 2) := by rw [pow_add]; ring
+    _ ≤ _ := hscale
 
 /-- **Bounded in the cell near `Z`.** If the entries of `Z` have norm at most `M²`,
-`g_1(Z) ≥ M⁻¹`, `M ≥ 8 (ϱ + 1)` and `P ≥ M ^ (9 (ϱ + 1))`, then every `Z'` with
+`g_1(Z) ≥ M⁻¹`, `M ≥ max 2 (ϱ + 1)` and `P ≥ M ^ (9 (ϱ + 1))`, then every `Z'` with
 `‖Z' - Z‖ ≤ P⁻⁶` has `g_1(Z') ≥ g_1(Z) / 2` and is bounded in the cell by `P`. -/
 theorem gramDisc_div_two_le_and_isBoundedInCell {Z Z' : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜}
-    {M P : ℝ} (hZ : ∀ i j, ‖Z i j‖ ≤ M ^ 2) (hg : M⁻¹ ≤ gramDisc 1 Z) (hM : 8 * (ϱ + 1) ≤ M)
+    {M P : ℝ} (hZ : ∀ i j, ‖Z i j‖ ≤ M ^ 2) (hg : M⁻¹ ≤ gramDisc 1 Z)
+    (hM : (ϱ + 1 : ℝ) ≤ M) (hM₂ : 2 ≤ M)
     (hP : M ^ (9 * (ϱ + 1)) ≤ P) (hZ' : ‖Z' - Z‖ ≤ (P ^ 6)⁻¹) :
     gramDisc 1 Z / 2 ≤ gramDisc 1 Z' ∧ IsBoundedInCell P Z' := by
-  have hM1 : 1 ≤ M := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
-  have hP1 : 1 ≤ P := (one_le_pow₀ hM1).trans hP
-  have hε : (P ^ 6)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hP1)
-  have hd (i j) : ‖Z' i j - Z i j‖ ≤ (P ^ 6)⁻¹ := by
-    simpa only [Matrix.sub_apply] using ((Z' - Z).norm_apply_le_l2_opNorm i j).trans hZ'
-  have hM2 : 1 ≤ M ^ 2 := one_le_pow₀ hM1
-  have hc : 1 ≤ 2 * M ^ 2 := by linarith
-  have hZ₂ (i j) : ‖Z i j‖ ≤ 2 * M ^ 2 := (hZ i j).trans (by linarith)
-  have hn : (ϱ : ℝ) + 1 ≤ M := by linarith [(Nat.cast_nonneg ϱ : (0 : ℝ) ≤ ϱ)]
-  have h2M : 2 * M ≤ M ^ 2 := by
-    rw [sq]
-    exact mul_le_mul_of_nonneg_right (by linarith) (by linarith)
-  have h2 : 2 * M ^ 2 ≤ M ^ 3 := by
-    rw [pow_succ, mul_comm 2]; exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg M)
-  have hZ'₂ (i j) : ‖Z' i j‖ ≤ 2 * M ^ 2 := by
-    have h := norm_add_le (Z i j) (Z' i j - Z i j)
-    rw [add_sub_cancel] at h
-    linarith [hZ i j, hd i j]
-  have hΔ := (abs_gramDisc_sub_le hc hZ₂ hZ'₂ hd).trans
-    (four_mul_factorial_sq_mul_le hM hP)
+  have hM₁ : 1 ≤ M := by linarith
+  have hP₁ : 1 ≤ P := (one_le_pow₀ hM₁).trans hP
+  have hZ₃ := l2_opNorm_le_cube_of_norm_apply_le hM hZ
+  have hZ₄ := hZ₃.trans (pow_le_pow_right₀ hM₁ (by decide : 3 ≤ 4))
+  have hZ'₄ : ‖Z'‖ ≤ M ^ 4 := calc
+    ‖Z'‖ ≤ ‖Z' - Z‖ + ‖Z‖ := by simpa only [sub_add_cancel] using norm_add_le (Z' - Z) Z
+    _ ≤ 1 + M ^ 3 := add_le_add (hZ'.trans (inv_le_one_of_one_le₀ (one_le_pow₀ hP₁))) hZ₃
+    _ ≤ 2 * M ^ 3 := by linarith [one_le_pow₀ hM₁ (n := 3)]
+    _ ≤ M ^ 4 := by rw [pow_succ' M 3]; gcongr
+  have hdelta := gramDisc_perturbation_loss hM hM₂ hP hZ₄ hZ'₄ hZ'
   have hhalf : gramDisc 1 Z / 2 ≤ gramDisc 1 Z' := by
-    rw [mul_inv] at hΔ
-    linarith [(abs_le.1 hΔ).1]
-  refine ⟨hhalf, isBoundedInCell_of_norm_apply_le (s := (2 * M)⁻¹) hc hZ'₂ ?_ ?_ ?_⟩
-  · have h₁ : (2 * M)⁻¹ ^ 2 ≤ (2 * M)⁻¹ :=
-      pow_le_of_le_one (by positivity) (inv_le_one_of_one_le₀ (by linarith)) two_ne_zero
-    have h₂ : (2 * M)⁻¹ = M⁻¹ / 2 := by rw [mul_inv]; ring
-    linarith
-  · calc (ϱ + 1) * (2 * M ^ 2) ≤ M * M ^ 3 := by gcongr
-      _ = M ^ 4 := by ring
-      _ ≤ M ^ (9 * (ϱ + 1)) := pow_le_pow_right₀ hM1 (by omega)
-      _ ≤ P := hP
-  · have hfac := Nat.cast_factorial_le_pow_of_le (M := M) (n := ϱ + 1) (by push_cast; exact hn)
-    rw [le_mul_inv_iff₀ (by positivity)]
-    calc ((ϱ + 1).factorial : ℝ) * (2 * M ^ 2) ^ (ϱ + 1) * (2 * M)
-        ≤ M ^ (ϱ + 1) * (M ^ 3) ^ (ϱ + 1) * M ^ 2 := by gcongr
-      _ = M ^ (4 * (ϱ + 1) + 2) := by rw [← pow_mul]; ring
-      _ ≤ M ^ (9 * (ϱ + 1)) := pow_le_pow_right₀ hM1 (by omega)
-      _ ≤ P := hP
+    linarith [(abs_le.mp hdelta).1]
+  have hdisc : (M ^ 2)⁻¹ ≤ gramDisc 1 Z' := calc
+    _ ≤ M⁻¹ / 2 := by
+      rw [← one_div M, div_div, one_div]
+      apply inv_anti₀ (by positivity)
+      rw [pow_two]
+      gcongr
+    _ ≤ gramDisc 1 Z / 2 := by gcongr
+    _ ≤ _ := hhalf
+  have htarget : M ^ (8 * (ϱ + 1)) ≤ P := (pow_le_pow_right₀ hM₁ (by omega)).trans hP
+  obtain ⟨hc, h₁, h₂, h₃⟩ := isBoundedInCell_of_norm_le hM₁ hZ'₄ hdisc
+  exact ⟨hhalf, hc, h₁.trans htarget, h₂.trans htarget, h₃.trans htarget⟩
 
 end Matrix

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.Existence
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GeneralData
+import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
@@ -119,10 +120,14 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [Dec
           HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
               (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal
             α v Omega := by
-  obtain ⟨α, C, hα, hα1, hC, hlin⟩ :=
-    hΩ.exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam) hr
-      hrn hq hqn
-  refine ⟨α, C, hα, hα1, hC, fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
+  obtain ⟨α₀, hα₀, hlin⟩ :=
+    hΩ.exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam)
+  -- Any exponent below `α₀` and the two Morrey gains will do.
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card ι)) hrn hqn
+  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨α, C, hα, hαq.le.trans (sub_le_self _ (by positivity)), hC,
+    fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
   -- The coefficient frozen at `u` is measurable and uniformly elliptic with the constants `λ, Λ`.
   exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm

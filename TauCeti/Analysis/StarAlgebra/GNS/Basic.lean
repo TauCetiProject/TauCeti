@@ -32,6 +32,9 @@ constant keeps the null space (`StarPositiveFunctional.nullSubmodule_smulOfNonne
 (`TauCeti.map_star_mul_mul_self_eq_zero`), and
 `StarPositiveFunctional.algebraicPositiveLinearMap` realizes a unital positive functional as the
 positive vector functional at `cyclicVector` on `Module.End ℂ φ.GNS`.
+A positive functional on a unital star algebra vanishes if its value at `1` is zero
+(`StarPositiveFunctional.apply_eq_zero_of_apply_one_eq_zero`), in particular when `-1` is a
+star-square (`StarPositiveFunctional.apply_eq_zero_of_star_mul_self_eq_neg_one`).
 
 The seminormed construction uses Mathlib's `PreInnerProductSpace.Core`, as in
 `PositiveLinearMap.PreGNS`, followed by `SeparationQuotient` and its inner-product instance.
@@ -413,6 +416,24 @@ namespace StarPositiveFunctional
 
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   (φ : StarPositiveFunctional A)
+
+/-- A positive functional on a unital star algebra vanishes at every element if it vanishes at
+`1`. -/
+theorem apply_eq_zero_of_apply_one_eq_zero (hφ : φ 1 = 0) (x : A) : φ x = 0 := by
+  have hsq : φ (star (1 : A) * 1) = 0 := by
+    simpa only [star_one, mul_one] using hφ
+  have hx : φ (star (star x) * 1) = 0 :=
+    (φ.apply_star_mul_self_eq_zero_iff 1).mp hsq (star x)
+  simpa only [star_star, mul_one] using hx
+
+/-- A positive functional vanishes at every element if `-1` is a star-square. -/
+theorem apply_eq_zero_of_star_mul_self_eq_neg_one {a : A} (ha : star a * a = -1) (x : A) :
+    φ x = 0 := by
+  have hnonneg : 0 ≤ φ 1 := by
+    simpa only [star_one, mul_one, toLinearMap_apply] using φ.square_nonneg 1
+  have hneg : 0 ≤ -φ 1 := by
+    simpa only [ha, map_neg, toLinearMap_apply] using φ.square_nonneg a
+  exact φ.apply_eq_zero_of_apply_one_eq_zero (le_antisymm (nonpos_of_neg_nonneg hneg) hnonneg) x
 
 /-- A positive functional preserves the involution. -/
 @[simp]

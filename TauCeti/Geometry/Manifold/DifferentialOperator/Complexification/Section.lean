@@ -75,6 +75,19 @@ theorem complexifyLinearMap_oneTmulLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ
     complexifyLinearMap D (oneTmulLinearMap I F r V s) = oneTmulLinearMap I G r' W (D s) := by
   simp [complexifyLinearMap_apply]
 
+/-- A complex-linear operator between complexified sections is the complexification of `D`
+exactly when it agrees with `D` on the sections included from the real bundle: the real and
+imaginary inclusions of the real sections span the complexified sections over `ℂ`. -/
+theorem eq_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    {Q : Γℂ⟮F, V; r⟯ →ₗ[ℂ] Γℂ⟮G, W; r'⟯} :
+    Q = complexifyLinearMap D ↔
+      ∀ s, Q (oneTmulLinearMap I F r V s) = oneTmulLinearMap I G r' W (D s) := by
+  refine ⟨fun h s ↦ by rw [h, complexifyLinearMap_oneTmulLinearMap], fun h ↦ ?_⟩
+  refine LinearMap.ext fun σ ↦ ?_
+  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ,
+    ← I_smul_oneTmulLinearMap, map_add, map_add, map_smul, map_smul, h, h,
+    complexifyLinearMap_oneTmulLinearMap, complexifyLinearMap_oneTmulLinearMap]
+
 /-- On a section included as an imaginary part, complexification evaluates to the imaginary
 inclusion of the original result. -/
 @[simp]
@@ -98,6 +111,17 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
     imaginaryPartLinearMap I G r' W (complexifyLinearMap D s) =
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
+
+/-- Complexification commutes with composition of section operators. -/
+theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    {U : M → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
+    [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace K U)]
+    [FiberBundle K U] [VectorBundle ℝ K U]
+    [∀ x, TopologicalSpace (ℂ ⊗[ℝ] U x)] [∀ x, TauCeti.IsComplexificationTopology (U x)]
+    (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) (D' : Cₛ^r'⟮I; G, W⟯ →ₗ[ℝ] Cₛ^r''⟮I; K, U⟯) :
+    complexifyLinearMap (D' ∘ₗ D) = complexifyLinearMap D' ∘ₗ complexifyLinearMap D := by
+  refine LinearMap.ext fun s ↦ (ContMDiffSection.complexificationEquivProd I K r'' U).injective ?_
+  apply Prod.ext <;> simp
 
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/

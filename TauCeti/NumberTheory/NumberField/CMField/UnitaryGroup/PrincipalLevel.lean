@@ -112,6 +112,18 @@ theorem mem_principalUnitaryLevel_iff {N : Ideal (𝓞 E)} {g : finiteAdelicUnit
     GeneralLinearGroup.mem_ker_map_quotientMk_iff]
   exact ⟨fun ⟨h, hh, hg⟩ ↦ ⟨h, hg, hh⟩, fun ⟨h, hg, hh⟩ ↦ ⟨h, hh, hg⟩⟩
 
+open FiniteAdeleRing in
+/-- An integral scalar matrix is in the principal level of `I` exactly when its scalar
+is congruent to `1` modulo the completed ideal. -/
+theorem mem_principalUnitaryLevel_iff_of_eq_integralGL_scalar [Nonempty ι]
+    {g : finiteAdelicUnitaryGroup E ι} {a : (integralAdeles (𝓞 E) E)ˣ}
+    (hg : (g : GL ι 𝔸ᶠ[E]) = integralGL E ι (GeneralLinearGroup.scalar ι a))
+    (I : Ideal (𝓞 E)) :
+    g ∈ principalUnitaryLevel E ι I ↔ (a : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E I := by
+  rw [principalUnitaryLevel_def, Subgroup.mem_subgroupOf, hg,
+    Subgroup.mem_map_iff_mem (integralGL_injective E ι),
+    GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff]
+
 variable (E ι) in
 /-- A principal level is contained in `K₀`. -/
 theorem principalUnitaryLevel_le_integralAdelicUnitaryGroup (N : Ideal (𝓞 E)) :

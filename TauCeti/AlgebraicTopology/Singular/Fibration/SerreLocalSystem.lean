@@ -54,7 +54,11 @@ fibres by the maps it induces (`CategoryTheory.CommSq.serreFiberLocalSystemMap`)
 isomorphism when the maps of fibres are weak homotopy equivalences, as for the base change of a
 Serre fibration. A linear map of coefficient modules likewise maps the local system of fibre
 homology with coefficients in one to that with coefficients in the other
-(`TauCeti.TopCat.serreFiberLocalSystemMapCoeff`).
+(`TauCeti.TopCat.serreFiberLocalSystemMapCoeff`). For a map `f` over the identity of `B`, the
+morphism of the local systems restricted to a subspace `C ⊆ B`
+(`TauCeti.TopCat.serreFiberLocalSystemOnMap`) acts on the fibre over each point of `C` by the map
+induced by `f`; these are the coefficient maps of the cellular chains of `C` under which the first
+page of the Serre spectral sequence is natural in `f`.
 
 ## Main definitions
 
@@ -68,6 +72,8 @@ homology with coefficients in one to that with coefficients in the other
   of Serre fibrations.
 * `TauCeti.TopCat.serreFiberLocalSystemMapCoeff`: the morphism of local systems induced by a map of
   coefficient modules.
+* `TauCeti.TopCat.serreFiberLocalSystemOnMap`: the morphism of the local systems restricted to a
+  subspace induced by a map of Serre fibrations over the base.
 
 ## Main results
 
@@ -657,3 +663,50 @@ theorem isIso_serreFiberLocalSystemMap (h : ∀ b, (sq.fiberMap b).hom.IsWeakHom
   infer_instance
 
 end CategoryTheory.CommSq
+
+/-! ### Maps of Serre fibrations over the base, on a subspace -/
+
+namespace TauCeti.TopCat
+
+variable {E E' B : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+  (C : Set B) (R : Type u) [Ring R] (hp : serreFibrations p) (hp' : serreFibrations p')
+
+/-- **The morphism of local systems of fibre homology induced by a map over the base, on a
+subspace.** A map `f : E ⟶ E'` with `f ≫ p' = p` between Serre fibrations over `B` maps the local
+system `b ↦ Hq(p⁻¹(b); R)` restricted to `C ⊆ B` to the corresponding local system of `p'`, acting
+on the fibre over each point of `C` by the map induced by the restriction of `f` to the fibres
+(`TauCeti.TopCat.serreFiberLocalSystemOnMap_app`). It is the restriction to `C` of
+`CategoryTheory.CommSq.serreFiberLocalSystemMap` for the square of `f` over the identity of `B`. -/
+def serreFiberLocalSystemOnMap (hf : f ≫ p' = p) (q : ℕ) :
+    serreFiberLocalSystemOn C R hp q ⟶ serreFiberLocalSystemOn C R hp' q :=
+  -- The universes and the type of the morphism being restricted are given explicitly: without them
+  -- elaboration times out unifying the pullback along `𝟙 B` with the one along
+  -- `ContinuousMap.id B` inside the restriction functor.
+  (LocalCoefficientSystem.pullback.{u, u, u, u} (R := R) (X := TopCat.of C) (Y := B)
+      ⟨Subtype.val, continuous_subtypeVal⟩).map
+    (((CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberLocalSystemMap hp hp'
+        (ModuleCat.of R R) q ≫
+      (LocalCoefficientSystem.pullbackIdIso B).hom.app
+        (serreFiberLocalSystem hp' (ModuleCat.of R R) q) :
+      serreFiberLocalSystem hp (ModuleCat.of R R) q ⟶
+        serreFiberLocalSystem hp' (ModuleCat.of R R) q))
+
+/-- On the fibre over a point `b` of `C`, the morphism of local systems induced by a map `f` over
+the base is the map induced on homology by the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f`. -/
+@[simp]
+theorem serreFiberLocalSystemOnMap_app (hf : f ≫ p' = p) (q : ℕ)
+    (x : FundamentalGroupoid (TopCat.of C)) :
+    (serreFiberLocalSystemOnMap C R hp hp' hf q).app x =
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk x.as.val)).hom ≫
+        ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
+          (f.preimageMap hf {x.as.val}) ≫
+        (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk x.as.val)).inv := by
+  rw [serreFiberLocalSystemOnMap, LocalCoefficientSystem.pullback_map_app, NatTrans.comp_app,
+    CommSq.serreFiberLocalSystemMap_app, LocalCoefficientSystem.pullbackIdIso_hom_app_app,
+    CommSq.fiberMap_eq_preimageMap _ hf]
+  -- The trailing identity is on the fibre of the pullback of the local system of `p'` along
+  -- `𝟙 B`, which is the fibre of `p'` over the same point only up to unfolding the pullback, so
+  -- `rw [Category.comp_id]` does not see it and the identity is removed definitionally.
+  exact Category.comp_id _
+
+end TauCeti.TopCat

@@ -37,6 +37,8 @@ Dirichlet boundary data, as needed in weak comparison arguments.
   by `(u - k)⁺ ∈ W^{1,p}_0(Ω)`, persists at every higher level.
 * `TauCeti.W1p.posPartAbove_mem_w1p0Submodule_of_sub_mem`: if `u - g ∈ W^{1,p}_0(Ω)` and `g ≤ k`,
   then `(u - k)⁺ ∈ W^{1,p}_0(Ω)`.
+* `TauCeti.W1p.posPart_sub_mem_w1p0Submodule_of_le`: if `v - g ∈ W^{1,p}_0(Ω)` and
+  `b ≤ g` almost everywhere, then `(b - v)⁺ ∈ W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.contDiffComp_mem_w1p0Submodule`: a Lipschitz `C¹` function `F` with `F 0 = 0` maps
   `W^{1,p}_0(Ω)` into itself.
 * `TauCeti.W1p.exists_mem_w1p0Submodule_value_eq_sq_div`: the truncated squares
@@ -247,6 +249,22 @@ theorem W1p.posPart_sub_mem_w1p0Submodule (hp : p ≠ ∞) {u v : W1p mu Omega p
   simp only [Function.comp_apply, id_eq, W1p.value_posPart, hx, hsub, Pi.sub_apply,
     W1p.value_ofTestFunctionₗ, hphi, image_eq_zero_of_notMem_tsupport hxK, zero_sub]
   exact max_eq_right (neg_nonpos.2 hvx)
+
+/-- If `v` has the boundary values of `g` and `b ≤ g` almost everywhere on the domain,
+then `(b - v)⁺` has zero boundary values. -/
+theorem W1p.posPart_sub_mem_w1p0Submodule_of_le (hp : p ≠ ∞) {b v g : W1p mu Omega p}
+    (hvg : v - g ∈ w1p0Submodule mu Omega p)
+    (hbg : W1p.value b ≤ᵐ[mu.restrict Omega] W1p.value g) :
+    W1p.posPart hp (b - v) ∈ w1p0Submodule mu Omega p := by
+  have hgv : g - v ∈ w1p0Submodule mu Omega p := by
+    rw [← neg_sub]
+    exact (w1p0Submodule mu Omega p).toSubmodule.neg_mem hvg
+  have hgb : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (g - b) x := by
+    filter_upwards [W1p.value_sub_ae g b, hbg] with x hx hle
+    rw [hx, Pi.sub_apply]
+    exact sub_nonneg.mpr hle
+  rw [show b - v = (g - v) - (g - b) by abel]
+  exact W1p.posPart_sub_mem_w1p0Submodule hp hgv hgb
 
 /-- **Functions squeezed below a zero-boundary function have zero boundary values.** If
 `u ∈ W^{1,p}_0(Ω)` and `v ∈ W^{1,p}(Ω)` satisfy `0 ≤ v ≤ u` almost everywhere, then

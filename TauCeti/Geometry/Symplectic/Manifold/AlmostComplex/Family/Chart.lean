@@ -468,7 +468,7 @@ theorem chartField_comp_symm_chartAt (J : ContMDiffAlmostComplexStructureFamily 
     funext w
     simp [extChartAt]
   · refine Filter.EventuallyEq.of_eq ?_
-    rw [OpenPartialHomeomorph.coe_symm_extendTrans_refl]
+    rw [OpenPartialHomeomorph.coe_extendTrans_refl_symm]
     funext w
     simp [extChartAt]
 

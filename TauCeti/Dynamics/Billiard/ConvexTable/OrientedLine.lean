@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
 # Oriented lines and the phase cylinder of a convex table
@@ -236,24 +237,20 @@ theorem isOpen_setOf_orientedLineSet_inter_interior_nonempty :
   isOpen_setOf_orientedLineSet_inter_nonempty isOpen_interior
 
 /-- `Λ` on `AddCircle ℓ × ℝ`. -/
-def addCircleOrientedLine (x : AddCircle ℓ × ℝ) : Circle × ℝ :=
-  (T.periodic_orientedLine x.2).lift x.1
+def addCircleOrientedLine : C(AddCircle ℓ × ℝ, Circle × ℝ) :=
+  AddCircle.liftProd T.orientedLine T.continuous_orientedLine T.periodic_orientedLine
 
 @[simp]
 theorem addCircleOrientedLine_mk (s δ : ℝ) :
     T.addCircleOrientedLine ((s : AddCircle ℓ), δ) = T.orientedLine s δ :=
-  (T.periodic_orientedLine δ).lift_coe s
-
-theorem continuous_addCircleOrientedLine : Continuous T.addCircleOrientedLine :=
-  ((QuotientAddGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap
-    (X := ℝ × ℝ)).continuous_iff.2 T.continuous_orientedLine
+  AddCircle.liftProd_coe _ _ _ s δ
 
 /-- `Λ` on the compact closed cylinder `AddCircle ℓ × [0, π]`. -/
 private def closedLine (x : AddCircle ℓ × Icc 0 Real.pi) : Circle × ℝ :=
   T.addCircleOrientedLine (x.1, x.2)
 
 private theorem continuous_closedLine : Continuous T.closedLine :=
-  T.continuous_addCircleOrientedLine.comp (continuous_fst.prodMk
+  T.addCircleOrientedLine.continuous.comp (continuous_fst.prodMk
     (continuous_subtypeVal.comp continuous_snd))
 
 /-- The set of oriented lines meeting the interior of `Ω`. -/

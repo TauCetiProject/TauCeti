@@ -142,7 +142,7 @@ theorem tensorFiltration_mul_le
   rw [tensorFiltration, tensorFiltration]
   simp only [Submodule.iSup_mul, Submodule.mul_iSup, iSup_le_iff]
   intro k l hkl i j hij
-  refine (Submodule.map₂_tmul_mul_le (F i) (F k) (G j) (G l)).trans ?_
+  refine (Submodule.map₂_mk_mul_map₂_mk (F i) (F k) (G j) (G l)).le.trans ?_
   refine (Submodule.map₂_le_map₂ (hF i k) (hG j l)).trans ?_
   exact Submodule.map₂_le.mpr fun x hx y hy ↦
     tmul_mem_tensorFiltration (by omega) hx hy

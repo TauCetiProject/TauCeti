@@ -54,6 +54,8 @@ coefficient identity for each half.
   lemma: it rewrites the derivative of a Jacobi polynomial whose index is a successor `n + 1` to
   that scalar multiple. An index that is only known to be positive is not matched.
 * `Polynomial.X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one`: the raising relation.
+* `Polynomial.one_sub_X_sq_mul_derivative_derivative_jacobi`: the Jacobi differential equation
+  (DLMF Table 18.8.1), valid for arbitrary parameters.
 
 ## References
 
@@ -188,5 +190,26 @@ theorem X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one (α β : R) (n : �
     mul_smul_comm, ← smul_sub]
   congr 1
   linear_combination raising_jacobiSum α β n
+
+/-- The Jacobi differential equation (DLMF Table 18.8.1), valid for arbitrary parameters `α β`
+over a commutative ℚ-algebra. -/
+theorem one_sub_X_sq_mul_derivative_derivative_jacobi (α β : R) (n : ℕ) :
+    (1 - X ^ 2) * derivative (derivative (jacobi α β n)) +
+      (C (β - α) - C (α + β + 2) * X) * derivative (jacobi α β n) +
+      C (n * (n + α + β + 1)) * jacobi α β n = 0 := by
+  rcases n with _ | n
+  · simp [jacobi_zero]
+  · have h := X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one α β n
+    have hHalf : algebraMap ℚ R[X] (1 / 2) * 2 = 1 := by
+      rw [← map_ofNat (algebraMap ℚ R[X]) 2, ← map_mul]
+      norm_num
+    rw [derivative_jacobi, derivative_smul, derivative_C_mul]
+    simp only [nsmul_eq_mul, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat,
+      map_add, map_one] at h
+    simp only [Algebra.smul_def, Nat.cast_add, Nat.cast_one, map_add, map_sub, map_mul,
+      map_one, map_ofNat, map_natCast]
+    linear_combination
+      -(algebraMap ℚ R[X] (1 / 2) * (n + C α + C β + 2)) * h -
+        (n + 1) * (n + C α + C β + 2) * jacobi α β (n + 1) * hHalf
 
 end Polynomial

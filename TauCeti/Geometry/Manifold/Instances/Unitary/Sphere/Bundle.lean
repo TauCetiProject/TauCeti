@@ -113,8 +113,9 @@ theorem contMDiff_specialUnitarySphereMap :
     ContMDiff (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1)) ∞
       (specialUnitarySphereMap (𝕜 := ℂ) n) := by
   -- `A ↦ A e₀` is the orbit map of `e₀`, the image of the identity matrix.
-  convert specialUnitaryGroup.contMDiff_smul_unitSphere (specialUnitarySphereMap (𝕜 := ℂ) n 1)
-    using 1
+  convert ContMDiffSMul.contMDiff_smul_const (I := specialUnitaryGroup.model (Fin (1 + n)) ℂ)
+    (I' := 𝓡 (2 * n + 1)) (n := ∞) (G := specialUnitaryGroup (Fin (1 + n)) ℂ)
+    (specialUnitarySphereMap (𝕜 := ℂ) n 1) using 1
   ext A : 2
   ext i
   simp [coe_specialUnitarySphereMap, mulVec, dotProduct, Matrix.one_apply]

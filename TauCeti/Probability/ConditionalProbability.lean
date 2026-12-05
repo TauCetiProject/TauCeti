@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.Probability.Kernel.MeasurableLIntegral
-import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Interval
@@ -66,6 +66,7 @@ elementary coupling bound between a law and its conditioning.
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
 * `ProbabilityTheory.instNullSingletonClass_cond`
+* `ProbabilityTheory.integral_cond_eq_setAverage` — integrals under conditioning are set averages
 * `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral`
 * `Measurable.cond`, `Measurable.cond_const`, and `Measurable.cond_preimage_Ioc` (with the
   corresponding `Icc`, `Ioo`, and `Ico` forms)
@@ -139,6 +140,13 @@ theorem cond_apply_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s 
     [Decidable (y ∈ s)] : μ[{y} | s] = if y ∈ s then (μ s)⁻¹ * μ {y} else 0 := by
   split_ifs with hy <;> simp [cond_apply' (measurableSet_singleton y), hy]
 
+/-- The integral of a function against the conditional measure `μ[|s]` is its average over `s`
+with respect to `μ`. No measurability or finiteness assumption on `s` is needed. -/
+theorem integral_cond_eq_setAverage {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : Measure Ω) (s : Set Ω) (f : Ω → E) :
+    ∫ x, f x ∂μ[|s] = ⨍ x in s, f x ∂μ := by
+  rw [setAverage_eq', cond]
+
 /-- Scaling an integral under a conditional measure by the finite mass of the conditioning
 event recovers the corresponding set integral. -/
 theorem _root_.MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral
@@ -147,7 +155,7 @@ theorem _root_.MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral
     (h : μ s ≠ ⊤) :
     (μ s).toNNReal • ∫ x, f x ∂cond μ s = ∫ x in s, f x ∂μ := by
   have haverage := measure_smul_setAverage f h
-  rw [setAverage_eq', ← cond, Measure.real, ← ENNReal.coe_toNNReal_eq_toReal] at haverage
+  rw [← integral_cond_eq_setAverage, Measure.real, ← ENNReal.coe_toNNReal_eq_toReal] at haverage
   simpa only [NNReal.smul_def] using haverage
 
 /-! ### Measurability in a law and a conditioning event -/

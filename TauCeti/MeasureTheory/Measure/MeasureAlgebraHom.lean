@@ -43,6 +43,8 @@ the indicator class of `θ s`, which is the subject of `TauCeti.IsMeasureAlgebra
 * `TauCeti.IsMeasureAlgebraHom.union_ae_eq`: compatibility with unions.
 * `TauCeti.IsMeasureAlgebraHom.exists_inverse`: a homomorphism that is onto up to null sets has an
   inverse homomorphism.
+* `TauCeti.IsMeasureAlgebraHom.measure_univ_le`: a σ-finite target of a homomorphism that is onto
+  up to null sets has total mass at most that of the source.
 * `TauCeti.IsMeasureAlgebraHom.id`, `TauCeti.IsMeasureAlgebraHom.comp` and
   `MeasureTheory.MeasurePreserving.isMeasureAlgebraHom_preimage`: identity, composition and
   preimages along measure-preserving maps.
@@ -166,6 +168,19 @@ theorem exists_inverse
     have hθs := hθ.measurableSet hs hμs
     have hνθs := hθ.measure_ne_top hs hμs
     exact (hθ.ae_eq_iff (hηm _ hθs hνθs) (hημ _ hθs hνθs) hs hμs).1 (hθη _ hθs hνθs)
+
+/-- If every measurable set of finite `ν`-measure agrees up to a null set with an image `θ s`,
+then a σ-finite measure `ν` has total mass at most that of `μ`: every measurable set of finite
+`ν`-measure has the measure of a measurable subset of `S`. -/
+theorem measure_univ_le [SigmaFinite ν]
+    (hsurj : ∀ t, MeasurableSet t → ν t ≠ ∞ → ∃ s, MeasurableSet s ∧ μ s ≠ ∞ ∧ θ s =ᵐ[ν] t) :
+    ν univ ≤ μ univ := by
+  rw [← iUnion_spanningSets ν, (monotone_spanningSets ν).measure_iUnion]
+  refine iSup_le fun n ↦ ?_
+  obtain ⟨s, hs, hμs, hst⟩ :=
+    hsurj _ (measurableSet_spanningSets ν n) (measure_spanningSets_lt_top ν n).ne
+  rw [← measure_congr hst, hθ.measure_eq hs hμs]
+  exact measure_mono (subset_univ s)
 
 end IsMeasureAlgebraHom
 

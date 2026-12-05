@@ -8,6 +8,10 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.Grp.TensorProduct
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Objectwise tensor products of functors to abelian groups
@@ -19,18 +23,25 @@ action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_m
 `CategoryTheory.objectwiseTensor.map_app_app_tmul`, and it commutes with restriction along a
 functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
-`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`).
+`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`). Given a compatible family of global
+sections `ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the natural transformation
+`S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
 
 A functor *has flat values* (`CategoryTheory.Functor.HasFlatValues`) if all its values are flat
-`ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction, and tensoring
-with such a functor, on either side, is exact.
+`ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction and passage to
+subfunctors (`CategoryTheory.Functor.HasFlatValues.of_mono`); tensoring with such a functor, on
+either side, is exact, and objectwise tensoring on the left with any functor preserves short exact
+sequences whose quotient has flat values (`CategoryTheory.objectwiseTensor.shortExact_map_obj`).
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, files
   `src/Lib/Cohomology/Hodge/CupProduct.lean` (declarations `New.Variety.abTensor`,
-  `New.Variety.HasFlatValues`); Apache 2.0, Copyright 2026 Anthropic, PBC. The definitions and
-  the exactness of tensoring with flat values are adapted from these declarations.
+  `New.Variety.HasFlatValues`), `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
+  (`New.Variety.abTensor_shortExact`), and `src/Lib/Cohomology/TorsionTheories.lean`
+  (subfunctor closure of flat values in `New.Variety.exists_isTensorClass`); Apache 2.0,
+  Copyright 2026 Anthropic, PBC. The definitions, closure properties, and exactness of tensoring
+  with flat values are adapted from these declarations.
 -/
 
 public section
@@ -167,6 +178,32 @@ instance (N : C ⥤ AddCommGrpCat.{w}) : ((objectwiseTensor C).flip.obj N).Addit
 
 end objectwiseTensor
 
+/-- Given a compatible family of global sections `ε c ∈ T.obj c` of `T : C ⥤ AddCommGrpCat.{w}`,
+the natural transformation `S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`. -/
+noncomputable def tensorSectionNatTrans {T : C ⥤ AddCommGrpCat.{w}}
+    (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d) :
+    𝟭 (C ⥤ AddCommGrpCat.{w}) ⟶ (objectwiseTensor C).flip.obj T where
+  app S :=
+    { app c := AddCommGrpCat.ofHom
+        ((TensorProduct.mk ℤ (S.obj c) (T.obj c)).flip (ε c)).toAddMonoidHom
+      naturality _ _ f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun s ↦
+        (congrArg ((S.map f s) ⊗ₜ[ℤ] ·) (hε f)).symm }
+  naturality _ _ _ := NatTrans.ext <| funext fun _ ↦ AddCommGrpCat.hom_ext <|
+    AddMonoidHom.ext fun _ ↦ rfl
+
+/-- Evaluation of `tensorSectionNatTrans` on an element `s : S.obj c`. -/
+-- The `show` normalizes the implicit domain `(𝟭 _).obj S` and codomain
+-- `((objectwiseTensor C).flip.obj T).obj S` (via `Functor.id_obj` and `Functor.flip_obj_obj`)
+-- so that the left-hand side is in `simp`-normal form (`simpNF`).
+@[simp]
+theorem tensorSectionNatTrans_app_app_apply {T : C ⥤ AddCommGrpCat.{w}}
+    (ε : ∀ c : C, T.obj c) (hε : ∀ {c d : C} (f : c ⟶ d), T.map f (ε c) = ε d)
+    (S : C ⥤ AddCommGrpCat.{w}) (c : C) (s : S.obj c) :
+    (show S.obj c ⟶ (((objectwiseTensor C).obj S).obj T).obj c from
+      ((tensorSectionNatTrans ε hε).app S).app c) s =
+      (s ⊗ₜ[ℤ] ε c : S.obj c ⊗[ℤ] T.obj c) :=
+  (rfl)
+
 /-- A functor to abelian groups *has flat values* if each of its values is a flat `ℤ`-module. -/
 class Functor.HasFlatValues (F : C ⥤ AddCommGrpCat.{w}) : Prop where
   /-- Each value of `F` is a flat `ℤ`-module. -/
@@ -180,6 +217,18 @@ instance {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C) (F : C ⥤ AddCommGrp
     [F.HasFlatValues] :
     (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).obj F).HasFlatValues :=
   inferInstanceAs (φ ⋙ F).HasFlatValues
+
+/-- A subfunctor of a flat-valued functor `C ⥤ AddCommGrpCat` has flat values, since subgroups of
+torsion-free abelian groups are torsion-free and hence `ℤ`-flat. -/
+lemma Functor.HasFlatValues.of_mono {M N : C ⥤ AddCommGrpCat.{w}} (f : M ⟶ N) [Mono f]
+    [N.HasFlatValues] : M.HasFlatValues := by
+  refine ⟨fun c ↦ ?_⟩
+  have := Functor.HasFlatValues.flat (F := N) c
+  have : Module.IsTorsionFree ℤ (M.obj c) :=
+    Function.Injective.moduleIsTorsionFree (f.app c)
+      ((AddCommGrpCat.mono_iff_injective _).mp inferInstance)
+      (fun r m ↦ _root_.map_zsmul (f.app c).hom r m)
+  infer_instance
 
 /-- Tensoring on the left with a functor of flat values is exact. -/
 private lemma exact_tensorLeft (M : C ⥤ AddCommGrpCat.{w}) [M.HasFlatValues] :
@@ -212,5 +261,59 @@ instance (N : C ⥤ AddCommGrpCat.{w}) [N.HasFlatValues] :
 
 instance (N : C ⥤ AddCommGrpCat.{w}) [N.HasFlatValues] :
     PreservesFiniteColimits ((objectwiseTensor C).flip.obj N) := (exact_tensorRight N).2
+
+/-- A short exact sequence in `C ⥤ AddCommGrpCat` whose quotient has flat values stays short exact
+after objectwise tensoring on the left with any functor `K : C ⥤ AddCommGrpCat`. -/
+lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) [S.X₃.HasFlatValues] (K : C ⥤ AddCommGrpCat.{w}) :
+    (S.map ((objectwiseTensor C).obj K)).ShortExact := by
+  have hSc (c : C) := hS.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
+  have hsurj (c : C) : Function.Surjective (S.g.app c) :=
+    (AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g
+  have hex (c : C) : Function.Exact (S.f.app c) (S.g.app c) :=
+    (ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact
+  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_)
+    (fun c ↦ lTensor_exact (K.obj c) (hex c) (hsurj c))
+    (fun c ↦ LinearMap.lTensor_surjective (K.obj c) (hsurj c))
+  have := Functor.HasFlatValues.flat (F := S.X₃) c
+  exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
+    (hsurj c) (S.f.app c).hom.toIntLinearMap
+    ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
+
+/-- The short complex of endofunctors on `C' ⥤ AddCommGrpCat` obtained by pulling back a short
+complex `T` along `φ : C' ⥤ C` and applying `(objectwiseTensor C').flip`. -/
+noncomputable abbrev objectwiseTensor.flipShortComplex {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) :
+    ShortComplex ((C' ⥤ AddCommGrpCat.{w}) ⥤ (C' ⥤ AddCommGrpCat.{w})) :=
+  ShortComplex.mk
+    ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
+    ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
+    (by
+      rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
+      exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
+        (objectwiseTensor C').flip).map_zero _ _))
+
+/-- For any short complex `T`, evaluating `objectwiseTensor.flipShortComplex φ T` at
+`S : C' ⥤ AddCommGrpCat` agrees with mapping the pulled-back complex by
+`(objectwiseTensor C').obj S`. -/
+lemma objectwiseTensor.map_flip_evaluation_eq {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) (S : C' ⥤ AddCommGrpCat.{w}) :
+    (objectwiseTensor.flipShortComplex φ T).map ((evaluation _ _).obj S) =
+      (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).map
+        ((objectwiseTensor C').obj S) :=
+  rfl
+
+/-- Pulling back a short exact sequence `T` with flat-valued quotient along `φ : C' ⥤ C` and
+applying `(objectwiseTensor C').flip` evaluated at any `S : C' ⥤ AddCommGrpCat` preserves short
+exactness. -/
+lemma objectwiseTensor.shortExact_map_flip_evaluation {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) {T : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hT : T.ShortExact) [T.X₃.HasFlatValues]
+    (S : C' ⥤ AddCommGrpCat.{w}) :
+    ((objectwiseTensor.flipShortComplex φ T).map ((evaluation _ _).obj S)).ShortExact := by
+  rw [objectwiseTensor.map_flip_evaluation_eq]
+  have : (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).X₃.HasFlatValues :=
+    inferInstanceAs (φ ⋙ T.X₃).HasFlatValues
+  exact objectwiseTensor.shortExact_map_obj
+    (hT.map_of_exact ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)) S
 
 end CategoryTheory

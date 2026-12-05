@@ -17,6 +17,8 @@ monoidal structure on `AugmentedSimplexCategory` to obtain functors with codomai
 their maps, including maps out of the empty ordinal. The object and functor
 definitions compute so that vertex formulas have literal finite ordinals as their
 domains and codomains; their map formulas are also exported explicitly.
+Ordinal sum also preserves finite-order Galois connections, keeping the same
+order of the two blocks in both adjoints.
 -/
 
 public section
@@ -45,6 +47,28 @@ lemma tensorHomOf_apply_natAdd {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A 
       ((g.toOrderHom i).natAdd (Y.len + 1)).cast (Nat.succ_add Y.len (B.len + 1)) := by
   ext
   simp [tensorHomOf, Fin.addCases]
+
+/-- Ordinal sum of two finite-order Galois connections is a Galois connection.
+The left and right adjoints keep the same order of the two vertex blocks. -/
+theorem galoisConnection_tensorHomOf {X Y A B : SimplexCategory}
+    {f : X ⟶ Y} {f' : Y ⟶ X} {g : A ⟶ B} {g' : B ⟶ A}
+    (hf : GaloisConnection f.toOrderHom f'.toOrderHom)
+    (hg : GaloisConnection g.toOrderHom g'.toOrderHom) :
+    GaloisConnection (tensorHomOf f g).toOrderHom (tensorHomOf f' g').toOrderHom := by
+  intro i j
+  obtain ⟨i, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add X.len (A.len + 1))).surjective i
+  obtain ⟨j, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add Y.len (B.len + 1))).surjective j
+  induction i using Fin.addCases <;> induction j using Fin.addCases
+  · simp only [tensorHomOf_apply_castAdd, Fin.le_def, Fin.val_cast, Fin.val_castAdd]
+    exact hf _ _
+  · simp only [tensorHomOf_apply_castAdd, tensorHomOf_apply_natAdd,
+      Fin.le_def, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
+    constructor <;> intro <;> omega
+  · simp only [tensorHomOf_apply_castAdd, tensorHomOf_apply_natAdd,
+      Fin.le_def, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
+    constructor <;> intro h <;> omega
+  · simpa only [tensorHomOf_apply_natAdd, Fin.le_def, Fin.val_cast,
+      Fin.val_natAdd, Nat.add_le_add_iff_left] using hg _ _
 
 end AugmentedSimplexCategory
 
@@ -246,3 +270,42 @@ lemma ordinalSumLeftObj_assoc (X : SimplexCategory) (A B : AugmentedSimplexCateg
   simp [Nat.add_assoc]
 
 end SimplexCategory
+
+namespace AugmentedSimplexCategory
+
+/-- The right summand inclusion shifts a vertex by the cardinality of the left summand. -/
+@[simp]
+lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :
+    (toOrderHom (inr X Y) i).val = X.card + i.val := by
+  cases Y with
+  | star => exact i.elim0
+  | of Y =>
+    cases X with
+    | star =>
+      simp only [inr, MonoidalCategoryStruct.whiskerRight,
+        MonoidalCategoryStruct.leftUnitor, tensorHom, leftUnitor, Iso.refl_inv]
+      -- `erw` unfolds the augmented tensor and inclusion wrappers to expose the identity.
+      erw [Category.id_comp, toOrderHom_id]
+      simp only [card_star, Nat.zero_add]
+      -- The remaining coercion is the identity order hom on the nonempty ordinal.
+      erw [OrderHom.id_coe]
+      rfl
+    | of X =>
+      -- `erw` unfolds the augmented inclusion to Mathlib's nonempty simplex inclusion.
+      -- The resulting Fin casts and natAdd compute to the sum of the vertex values.
+      erw [toOrderHom_of, inr'_eval]
+      rfl
+
+/-- Left ordinal sum with a sum is the composite of the two left-sum functors,
+with the right summand applied first. This is an equality of functors. -/
+lemma tensorLeft_tensor (X Y : AugmentedSimplexCategory) :
+    tensorLeft (X ⊗ Y) = tensorLeft Y ⋙ tensorLeft X := by
+  refine Functor.ext_of_iso (tensorLeftTensor X Y) (fun Z ↦ ?_) (fun Z ↦ ?_)
+  · -- Evaluate the left-tensor functors to compare the cardinalities of their objects.
+    change (X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z)
+    rw [← ofCard_card ((X ⊗ Y) ⊗ Z), ← ofCard_card (X ⊗ (Y ⊗ Z))]
+    simp only [card_tensorObj, Nat.add_assoc]
+  · -- The associator is eqToHom on three nonempty ordinals and the identity otherwise.
+    cases X <;> cases Y <;> cases Z <;> rfl
+
+end AugmentedSimplexCategory

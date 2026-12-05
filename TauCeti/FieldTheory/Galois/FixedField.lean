@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.FieldTheory.Normal.Embeddings
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -94,6 +95,8 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
 * `IntermediateField.finiteDimensional_fixedField` and `IntermediateField.isGalois_fixedField`:
   Artin's theorem on the fixed field of a finite subgroup, with no hypothesis on `M / K`
+* `IntermediateField.finiteIndex_fixingSubgroup`: a finite-degree intermediate field has a
+  finite-index fixing subgroup
 * `IntermediateField.finite_of_finiteDimensional_fixedField`
 * `IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isClosed` and
   `IntermediateField.finiteDimensional_fixedField_of_isOpen`: the infinite Galois correspondence
@@ -441,6 +444,15 @@ of the automorphism group of the finite extension `M / E`. -/
 instance finite_fixingSubgroup (E : IntermediateField K M) [FiniteDimensional E M] :
     Finite (fixingSubgroup E) :=
   .of_equiv _ (fixingSubgroupEquiv E).symm.toEquiv
+
+/-- The fixing subgroup of a finite-degree intermediate field has finite index, with no
+hypothesis on `M / K`. -/
+instance finiteIndex_fixingSubgroup (E : IntermediateField K M) [FiniteDimensional K E] :
+    E.fixingSubgroup.FiniteIndex := by
+  rw [← E.fieldRange_val, ← TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup E.val]
+  have : Finite ((M ≃ₐ[K] M) ⧸ MulAction.stabilizer (M ≃ₐ[K] M) E.val) :=
+    .of_equiv _ (MulAction.orbitEquivQuotientStabilizer (M ≃ₐ[K] M) E.val)
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 /-- **A group of automorphisms whose fixed field has finite codegree is finite.** Thus a subgroup
 of `K`-automorphisms cannot be infinite when `M` is finite over its fixed field. -/

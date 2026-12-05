@@ -61,6 +61,9 @@ enters inductions over the open subsets of a space.
   `TauCeti.eq_zero_and_eq_zero_of_singularHomologyMap_inclusion_eq_of_disjoint`: morphisms or
   module-valued homology classes on two disjoint open subsets that agree in their union both
   vanish.
+* `TauCeti.singularHomologyFunctor_map_eq_zero_iff_of_iSup_eq_top`: a map out of a union of
+  pairwise disjoint open subsets induces zero on homology exactly when each of its restrictions
+  does.
 * `TopPair.isColimitCofanSingularChainComplex` and `TopPair.isColimitCofanSingularHomology`: the
   same for the relative singular chains and relative singular homology of `∐ᵢ (Xᵢ, Aᵢ)`.
 * `TopPair.isColimitCofanSingularHomologyOfIsColimit`: relative singular homology carries every
@@ -419,6 +422,42 @@ theorem eq_zero_and_eq_zero_of_singularHomologyMap_inclusion_eq_of_disjoint
   exact ⟨hp1.symm.trans (hp2.trans (by simp)), hq2.symm.trans (hq1.trans (by simp))⟩
 
 end DisjointPair
+
+section MapEqZero
+
+variable {s} {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  [HasExactColimitsOfShape (Discrete ι) C] (R : C) {k : ℕ}
+
+/-- **A map vanishes on homology when it vanishes on every piece.** Let `M` be the union of
+pairwise disjoint open subsets `s i`. A continuous map `f` out of `M` induces the
+zero map on `Hₖ(−; R)` exactly when each of its restrictions to the `s i` does. -/
+theorem singularHomologyFunctor_map_eq_zero_iff_of_iSup_eq_top (hs : Pairwise (Disjoint on s))
+    (hM : ⨆ i, s i = ⊤) {X : Type w} [TopologicalSpace X] (f : C(M, X)) :
+    ((AlgebraicTopology.singularHomologyFunctor C k).obj R).map (ofHom f) = 0 ↔
+      ∀ i, ((AlgebraicTopology.singularHomologyFunctor C k).obj R).map
+        (ofHom (f.comp (ContinuousMap.subtypeVal (s i : Set M)))) = 0 := by
+  let F := (AlgebraicTopology.singularHomologyFunctor C k).obj R
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · rw [ofHom_comp, F.map_comp, h, comp_zero]
+  · -- `M` is the union `⨆ i, s i`, whose homology is the coproduct of the homologies of the `s i`.
+    let e : of M ≅ of ↥(⨆ i, s i) := isoOfHomeo
+      ((Homeomorph.Set.univ M).symm.trans (Homeomorph.setCongr (by rw [hM, Opens.coe_top])))
+    rw [← cancel_epi (F.map e.inv)]
+    refine (isColimitCofanSingularHomologyOpens s C R k hs).hom_ext
+      fun ⟨i⟩ ↦ ?_
+    -- The leg at `i` followed by `e.inv` and `f` is the map induced by the restriction of `f`.
+    have hleg : ofHom ⟨Opens.inclusion (le_iSup s i), continuous_inclusion _⟩ ≫ e.inv ≫
+        ofHom f = ofHom (f.comp (ContinuousMap.subtypeVal (s i : Set M))) := by
+      ext; rfl
+    have hF := congrArg F.map hleg
+    rw [F.map_comp, F.map_comp, h i] at hF
+    -- `rw` collapses `F.map e.inv ≫ 0`. The remaining `0` starts at `F.obj (of ↥(⨆ i, s i))`, but
+    -- the leg ends at the cofan point, which is that object only after unfolding
+    -- `singularHomologyFunctor`, so `comp_zero` needs `Y` named to match.
+    rw [comp_zero]
+    exact hF.trans (comp_zero (Y := F.obj (of ↥(⨆ i, s i)))).symm
+
+end MapEqZero
 
 end Opens
 

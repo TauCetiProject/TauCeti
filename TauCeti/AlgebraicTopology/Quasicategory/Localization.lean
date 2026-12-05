@@ -141,6 +141,18 @@ lemma precomp_comp {D' : SSet.{u}} (f : C ⟶ D)
   rw [← cancel_mono (functorsInverting W E).ι, precomp_ι, Category.assoc, precomp_ι, pre_map,
     NatTrans.comp_app]
 
+/-- In the category of quasicategories, precomposition with `f ≫ g` is precomposition with `g`
+followed by precomposition with `f`. -/
+lemma homMk_precomp_comp {D' : SSet.{u}} (f : C ⟶ D)
+    (hf : ∀ w ∈ W, IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f))) (g : D ⟶ D') (E : SSet.{u})
+    [Quasicategory E] :
+    (ObjectProperty.homMk (precomp (f ≫ g) (isIso_homotopyCategoryHomMk_map_comp W hf g) E) :
+      (⟨(ihom D').obj E, inferInstance⟩ : QCat.{u}) ⟶ ⟨functorsInverting W E, inferInstance⟩) =
+    ObjectProperty.homMk (Y := (⟨(ihom D).obj E, inferInstance⟩ : QCat.{u})) ((pre g).app E) ≫
+      ObjectProperty.homMk (precomp f hf E) := by
+  ext1
+  exact precomp_comp f hf g E
+
 private noncomputable def precompFamilyOfSubcomplex (A : ((ihom C).obj D).Subcomplex) (E : SSet.{u})
     (hA : ∀ v : (A : SSet) _⦋0⦌, ∀ g : D ⟶ E, ∀ w ∈ W,
       ((Edge.mk' w).map (ihomObj₀Equiv C D v.val ≫ g)).IsEquivalence) :
@@ -273,26 +285,17 @@ theorem comp_iff [Quasicategory D] {D' : SSet.{u}} [Quasicategory D'] {f : C ⟶
     (hg : QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨D', inferInstance⟩)
       (ObjectProperty.homMk g)) :
     IsLocalization (f ≫ g) W ↔ IsLocalization f W := by
-  -- Precomposition with `f ≫ g` is precomposition with `g`, a categorical equivalence, followed
-  -- by precomposition with `f`.
-  have key (hf : ∀ w ∈ W, IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f))) (E : SSet.{u})
-      [Quasicategory E] :
-      (ObjectProperty.homMk (functorsInverting.precomp (f ≫ g)
-          (isIso_homotopyCategoryHomMk_map_comp W hf g) E) :
-        (⟨(ihom D').obj E, inferInstance⟩ : QCat.{u}) ⟶ ⟨functorsInverting W E, inferInstance⟩) =
-      ObjectProperty.homMk (Y := (⟨(ihom D).obj E, inferInstance⟩ : QCat.{u})) ((pre g).app E) ≫
-        ObjectProperty.homMk (functorsInverting.precomp f hf E) := by
-    ext1
-    exact functorsInverting.precomp_comp f hf g E
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- The equivalence `ho g` reflects isomorphisms.
     have : (mapHomotopyCategory g).IsEquivalence := hg.isEquivalence_mapHomotopyCategory
     have hf (w) (hw : w ∈ W) : IsIso (HomotopyCategory.homMk ((Edge.mk' w).map f)) := by
       rw [← isIso_iff_of_reflects_iso _ (mapHomotopyCategory g), mapHomotopyCategory_map_homMk]
       exact h.isIso_homotopyCategoryHomMk_map w hw
-    exact ⟨hf, fun E _ ↦ (hg.pre_app E).of_comp_left (key hf E ▸ h.isCategoricalEquivalence E)⟩
+    exact ⟨hf, fun E _ ↦ (hg.pre_app E).of_comp_left
+      (functorsInverting.homMk_precomp_comp f hf g E ▸ h.isCategoricalEquivalence E)⟩
   · exact ⟨isIso_homotopyCategoryHomMk_map_comp W h.isIso_homotopyCategoryHomMk_map g, fun E _ ↦
-      key h.isIso_homotopyCategoryHomMk_map E ▸ (hg.pre_app E).comp (h.isCategoricalEquivalence E)⟩
+      functorsInverting.homMk_precomp_comp f h.isIso_homotopyCategoryHomMk_map g E ▸
+        (hg.pre_app E).comp (h.isCategoricalEquivalence E)⟩
 
 /-- Precomposition with `f` factors through the homotopy category of the full subcategory
 of functors inverting `W`. -/

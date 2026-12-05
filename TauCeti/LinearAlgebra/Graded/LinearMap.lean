@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GradedMulAction
+public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 public import Mathlib.Algebra.Module.Submodule.Range
@@ -39,10 +40,15 @@ The multilinear counterpart, and the degree calculus for substitution, are in
 * `LinearMap.IsHomogeneous`: a linear map shifts homogeneous degree by a fixed amount.
 * `LinearMap.IsHomogeneous.restrict`: restriction of a degree-zero homogeneous map to each piece.
 * `LinearMap.homogeneousSubmodule`: the submodule of linear maps of a fixed degree.
+* `LinearMap.IsHomogeneous.ad`: commutation with a homogeneous endomorphism as a linear map
+  between homogeneous submodules.
 
 ## Main results
 
 * `LinearMap.IsHomogeneous.comp`: degrees add under composition of linear maps.
+* `LinearMap.IsHomogeneous.comp_sub_comp`: the degree of a commutator is the sum of the degrees.
+* `LinearMap.IsHomogeneous.mem_ker_ad_iff`: the kernel of the graded adjoint map consists of the
+  endomorphisms commuting with the fixed endomorphism.
 * `LinearMap.IsHomogeneous.pow`: the `k`-th power of an endomorphism of degree `q` has degree
   `k • q`.
 * `LinearMap.isHomogeneous_span_iff`: a linear map out of a module whose pieces are spanned by
@@ -340,5 +346,52 @@ theorem IsHomogeneous.reindex {f : M →ₗ[R] N} {𝒜 : ι → σM} {ℬ : ι 
   rwa [add_right_comm] at h
 
 end Reindex
+
+section Commutator
+
+variable {R M ι σ : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommSemigroup ι]
+  [SetLike σ M] [AddSubgroupClass σ M]
+
+/-- The commutator `N ∘ X - X ∘ N` of endomorphisms of degrees `q` and `p` has degree `p + q`. -/
+theorem IsHomogeneous.comp_sub_comp {𝒜 : ι → σ} {N X : Module.End R M} {p q : ι}
+    (hN : IsHomogeneous N 𝒜 𝒜 q) (hX : IsHomogeneous X 𝒜 𝒜 p) :
+    IsHomogeneous (N ∘ₗ X - X ∘ₗ N) 𝒜 𝒜 (p + q) :=
+  (hN.comp hX).sub (add_comm q p ▸ hX.comp hN)
+
+end Commutator
+
+section Ad
+
+attribute [local instance] LieRing.ofAssociativeRing
+
+variable {K V ι : Type*} [CommRing K] [AddCommGroup V] [Module K V]
+  [AddCommSemigroup ι] {𝒜 : ι → Submodule K V}
+
+/-- For `N` of degree `q`, the commutator `X ↦ N ∘ X - X ∘ N` as a linear map from the
+endomorphisms of degree `p` to those of degree `r = p + q`. -/
+def IsHomogeneous.ad {N : Module.End K V} {q : ι} (hN : IsHomogeneous N 𝒜 𝒜 q)
+    {p r : ι} (hr : p + q = r) :
+    homogeneousSubmodule (R := K) (S := K) 𝒜 𝒜 p →ₗ[K]
+      homogeneousSubmodule (R := K) (S := K) 𝒜 𝒜 r :=
+  (LieAlgebra.ad K (Module.End K V) N).restrict fun _ hX ↦
+    mem_homogeneousSubmodule.mpr (hr ▸ hN.comp_sub_comp (mem_homogeneousSubmodule.mp hX))
+
+@[simp]
+theorem IsHomogeneous.coe_ad_apply {N : Module.End K V} {q : ι} (hN : IsHomogeneous N 𝒜 𝒜 q)
+    {p r : ι} (hr : p + q = r) (X : homogeneousSubmodule (R := K) (S := K) 𝒜 𝒜 p) :
+    (hN.ad hr X : Module.End K V) = N ∘ₗ X - X ∘ₗ N :=
+  (rfl)
+
+/-- An endomorphism lies in the kernel of `IsHomogeneous.ad` for `N` exactly when it commutes
+with `N`. -/
+-- Prefer the commutation predicate to the generic kernel equation.
+@[simp high]
+theorem IsHomogeneous.mem_ker_ad_iff {N : Module.End K V} {q : ι} (hN : IsHomogeneous N 𝒜 𝒜 q)
+    {p r : ι} (hr : p + q = r) {X : homogeneousSubmodule (R := K) (S := K) 𝒜 𝒜 p} :
+    X ∈ ker (hN.ad hr) ↔ Commute N X := by
+  rw [mem_ker, ← Submodule.coe_eq_zero, coe_ad_apply, ← Module.End.mul_eq_comp,
+    ← Module.End.mul_eq_comp, ← Ring.lie_def, ← commute_iff_lie_eq]
+
+end Ad
 
 end LinearMap

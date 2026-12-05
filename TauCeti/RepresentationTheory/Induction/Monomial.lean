@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Induction.Character
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import Mathlib.GroupTheory.Nilpotent
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.Nilpotent
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.Clifford.FullInertia
@@ -114,8 +115,7 @@ theorem exists_character_eq_indClassFun_of_isNilpotent [IsAlgClosed k] [CharZero
   -- Clifford: `W` is induced from an irreducible representation of the inertia group.
   obtain ⟨U, hU, -, ⟨e⟩⟩ := exists_simple_liesOver_inertia_nonempty_iso_indFDRep V W
     (liesOver_of_ne_bot W A.subtype hσ.1)
-  have hcard : Nat.card (inertia V) < n :=
-    hn ▸ (Subgroup.card_lt_of_lt (lt_top_iff_ne_top.mpr hT)).trans_eq Subgroup.card_top
+  have hcard : Nat.card (inertia V) < n := hn ▸ (inertia V).card_lt_card_of_ne_top hT
   obtain ⟨L₀, χ, hχ⟩ := ih _ hcard U rfl
   obtain ⟨L, hLT, rfl⟩ : ∃ L ≤ inertia V, L.subgroupOf (inertia V) = L₀ :=
     ⟨L₀.map (inertia V).subtype, Subgroup.map_subtype_le L₀,

@@ -46,6 +46,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 
 ## Main results
 
+* `AffineEquiv.semidirectSubgroup_top`: `AffineEquiv.semidirectSubgroup W ⊤` is the preimage of
+  `W` under the linear part.
 * `AffineEquiv.apply_eq_linear_vsub_vadd`: an affine equivalence is determined by its linear part
   and its value at a base point, `f x = f.linear (x -ᵥ a) +ᵥ f a`.
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
@@ -61,6 +63,10 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 * `AffineEquiv.linearHom_surjective`: every linear automorphism is a linear part.
 * `AffineEquiv.mul_constVAdd_mul_inv`: conjugation by `g` carries the translation by `v` to the
   translation by `g.linear v`.
+* `AffineEquiv.autCongr`: conjugation by an affine equivalence `e : P₁ ≃ᵃ[k] P₂`, as an isomorphism
+  `(P₁ ≃ᵃ[k] P₁) ≃* (P₂ ≃ᵃ[k] P₂)`. It carries the translation by `v` to the translation by
+  `e.linear v` (`AffineEquiv.autCongr_constVAdd`), and the group of translations of `P₁` onto that
+  of `P₂` (`AffineEquiv.map_autCongr_range_constVAddHom`).
 * `TauCeti.coe_stabilizer_affineEquiv`, `TauCeti.coe_stabilizer_affineEquiv_zero`: the stabilizer
   of `a` in `P ≃ᵃ[k] P` is the range of `e ↦ AffineEquiv.ofLinearEquiv e a a`, and the stabilizer
   of `0` in `V ≃ᵃ[k] V` is the range of `LinearEquiv.toAffineEquiv`.
@@ -124,6 +130,17 @@ theorem mem_semidirectSubgroup_iff {W : Subgroup (V₁ ≃ₗ[k] V₁)} {L : Add
     {hL : ∀ w ∈ W, ∀ v ∈ L, w v ∈ L} {f : V₁ ≃ᵃ[k] V₁} :
     f ∈ semidirectSubgroup W L hL ↔ f.linear ∈ W ∧ f 0 ∈ L :=
   Iff.rfl
+
+/-- When every translation part is allowed, `AffineEquiv.semidirectSubgroup W ⊤` is the group of
+affine automorphisms with linear part in `W`, the preimage of `W` under the linear part
+`AffineEquiv.linearHom`. -/
+@[simp]
+theorem semidirectSubgroup_top {W : Subgroup (V₁ ≃ₗ[k] V₁)}
+    {hL : ∀ w ∈ W, ∀ v ∈ (⊤ : AddSubgroup V₁), w v ∈ (⊤ : AddSubgroup V₁)} :
+    semidirectSubgroup W ⊤ hL = W.comap linearHom :=
+  Subgroup.ext fun f ↦ by
+    rw [mem_semidirectSubgroup_iff, Subgroup.mem_comap, linearHom_apply,
+      and_iff_left (AddSubgroup.mem_top _)]
 
 /-- An affine equivalence `g` between modules is the affine map of its linear part if and only if
 it sends `0` to `0`. -/
@@ -249,6 +266,75 @@ theorem mul_constVAdd_mul_inv (g : P ≃ᵃ[k] P) (v : V) :
   simp [inv_def]
 
 end Translation
+
+section AutCongr
+
+variable {P₁ P₂ : Type*} [AddTorsor V₁ P₁] [AddTorsor V₂ P₂]
+
+/-- Conjugation by an affine equivalence `e : P₁ ≃ᵃ[k] P₂`, as an isomorphism between the groups
+of affine automorphisms of `P₁` and of `P₂`: `f` is sent to `e ∘ f ∘ e.symm`. It is the counterpart
+for affine equivalences of `LinearEquiv.autCongr` and of Mathlib's `Equiv.permCongrHom`. -/
+def autCongr (e : P₁ ≃ᵃ[k] P₂) : (P₁ ≃ᵃ[k] P₁) ≃* (P₂ ≃ᵃ[k] P₂) where
+  toFun f := (e.symm.trans f).trans e
+  invFun g := (e.trans g).trans e.symm
+  left_inv f := by ext; simp
+  right_inv g := by ext; simp
+  map_mul' f g := by ext; simp
+
+/-- Conjugating `f` by `e` sends `x` to `e (f (e.symm x))`. -/
+@[simp]
+theorem autCongr_apply_apply (e : P₁ ≃ᵃ[k] P₂) (f : P₁ ≃ᵃ[k] P₁) (x : P₂) :
+    autCongr e f x = e (f (e.symm x)) :=
+  (rfl)
+
+/-- The inverse of conjugation by `e` is conjugation by `e.symm`. -/
+@[simp]
+theorem autCongr_symm (e : P₁ ≃ᵃ[k] P₂) : (autCongr e).symm = autCongr e.symm :=
+  (rfl)
+
+/-- Conjugation by the identity affine equivalence is the identity isomorphism. -/
+@[simp]
+theorem autCongr_refl : autCongr (refl k P₁) = MulEquiv.refl (P₁ ≃ᵃ[k] P₁) := by
+  ext
+  simp
+
+/-- Conjugating by `e₁` and then by `e₂` is conjugating by the composite `e₁.trans e₂`. -/
+@[simp]
+theorem autCongr_trans {V₃ P₃ : Type*} [AddCommGroup V₃] [Module k V₃] [AddTorsor V₃ P₃]
+    (e₁ : P₁ ≃ᵃ[k] P₂) (e₂ : P₂ ≃ᵃ[k] P₃) :
+    (autCongr e₁).trans (autCongr e₂) = autCongr (e₁.trans e₂) := by
+  ext f x
+  -- Both sides send `x` to `e₂ (e₁ (f (e₁.symm (e₂.symm x))))`.
+  rfl
+
+/-- The linear part of the conjugate of `f` by `e` sends `v` to
+`e.linear (f.linear (e.linear.symm v))`. -/
+@[simp]
+theorem linear_autCongr_apply (e : P₁ ≃ᵃ[k] P₂) (f : P₁ ≃ᵃ[k] P₁) (v : V₂) :
+    (autCongr e f).linear v = e.linear (f.linear (e.linear.symm v)) :=
+  (rfl)
+
+/-- Conjugating the translation by `v` by an affine equivalence `e` gives the translation by
+`e.linear v`. -/
+@[simp]
+theorem autCongr_constVAdd (e : P₁ ≃ᵃ[k] P₂) (v : V₁) :
+    autCongr e (constVAdd k P₁ v) = constVAdd k P₂ (e.linear v) := by
+  ext x
+  simp
+
+/-- Conjugation by an affine equivalence from `P₁` to `P₂` carries the group of translations of
+`P₁` onto the group of translations of `P₂`. -/
+@[simp]
+theorem map_autCongr_range_constVAddHom (e : P₁ ≃ᵃ[k] P₂) :
+    (constVAddHom k P₁).range.map (autCongr e : (P₁ ≃ᵃ[k] P₁) →* P₂ ≃ᵃ[k] P₂) =
+      (constVAddHom k P₂).range := by
+  ext g
+  simp only [Subgroup.mem_map, MonoidHom.mem_range, exists_exists_eq_and, constVAddHom_apply,
+    MonoidHom.coe_ofClass, autCongr_constVAdd]
+  exact ⟨fun ⟨v, h⟩ ↦ ⟨.ofAdd (e.linear v.toAdd), h⟩,
+    fun ⟨v, h⟩ ↦ ⟨.ofAdd (e.linear.symm v.toAdd), by simpa using h⟩⟩
+
+end AutCongr
 
 section Ring
 

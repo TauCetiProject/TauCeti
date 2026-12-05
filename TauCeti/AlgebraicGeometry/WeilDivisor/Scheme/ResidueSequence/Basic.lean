@@ -462,7 +462,7 @@ theorem finiteDimensional_cohomology_sheaf_add_ofPoint (hclosed : IsClosed ({(y 
     rw [residueShortComplex_X₃]
     exact Scheme.finiteDimensional_cohomology_skyscraperResidueField k hy i
   rw [← residueShortComplex_X₂ (g := Additive.toMul g) hg]
-  exact Scheme.Modules.finiteDimensional_cohomology_X₂ k X
+  exact Scheme.Modules.finite_cohomology_X₂ k X
     (residueShortComplex_shortExact (g := Additive.toMul g) hclosed hg) i
 
 /-- **Removing a point preserves finite-dimensionality of cohomology.** If `y` is a closed
@@ -487,13 +487,13 @@ theorem finiteDimensional_cohomology_sheaf_of_add_ofPoint
   | zero =>
     -- `H⁰(X, 𝒪_X(D))` embeds into `H⁰(X, 𝒪_X(D + y))`.
     have := hS.mono_f
-    exact Scheme.Modules.finiteDimensional_cohomology_zero_of_mono k X S.f
+    exact Scheme.Modules.finite_cohomology_zero_of_mono k S.f
   | succ i =>
     have : FiniteDimensional k (Scheme.Modules.Cohomology S.X₃ i) := by
       dsimp only [S]
       rw [residueShortComplex_X₃]
       exact Scheme.finiteDimensional_cohomology_skyscraperResidueField k hy i
-    exact Scheme.Modules.finiteDimensional_cohomology_X₁ k X hS i (i + 1) rfl
+    exact Scheme.Modules.finite_cohomology_X₁ k X hS i (i + 1) rfl
 
 /-- **Finite-dimensionality of cohomology is unchanged by adding a point.** For a closed
 codimension-one point `y` with finite residue field over `k`, `Hⁱ(X, 𝒪_X(D + y))` is

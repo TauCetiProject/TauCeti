@@ -680,7 +680,7 @@ theorem prod_successiveMinimum_pow_mul_measure_le_two_pow_mul_covolume
     simp
   let Bbody : ConvexBody (ι → mixedSpace K) := ⟨B, hBc, hBk, hne.mono interior_subset⟩
   have hB0 : (0 : ι → mixedSpace K) ∈ interior (Bbody : Set (ι → mixedSpace K)) :=
-    hBc.zero_mem_interior_of_symmetric hBs hne
+    (hBc.zero_mem_interior_iff_interior_nonempty hBs).2 hne
   have hprod := Λ.prod_successiveMinimum_pow_le_prod_successiveMin hB0
   calc ENNReal.ofReal (∏ l : Fin (Fintype.card ι), Λ.successiveMinimum B l ^ finrank ℚ K) * μ B
       ≤ ENNReal.ofReal (∏ m, ZLattice.successiveMin Λ.mixedImage Bbody m) * μ B := by

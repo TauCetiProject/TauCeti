@@ -23,7 +23,9 @@ the grid restriction of `F(t, ·)`.
   `P v (j) = Σᵢ [(2n)⁻¹ (v(j+eᵢ) + v(j−eᵢ)) − (k/2h) aᵢ(j) (v(j+eᵢ) − v(j−eᵢ))]`
   (`friedrichsOp_apply`), and for `n ≥ 1`, `h ≠ 0` it is
   `P v = v + (h²/2n) Σᵢ D₊ᵢD₋ᵢ v − k Σᵢ aᵢ D₀ᵢ v` (`friedrichsOp_eq`), the identity plus a
-  second-order diffusion term and a centred transport term;
+  second-order diffusion term and a centred transport term; for all `h` and `n` it is
+  `P v = Σᵢ (2n)⁻¹ (τ_{eᵢ} v + τ_{−eᵢ} v) − k Σᵢ aᵢ D₀ᵢ v` (`friedrichsOp_eq_sum_sub_smul_sum`),
+  averaging minus centred transport;
 * `friedrichsStep h k a b g v = P v + k (g − b v)` is one step `Q` of the scheme;
 * `friedrichsIter h k a b g u₀ m` is the iterate `u^m`, with `u⁰ = u₀` and
   `u^{m+1} = Q_{t_m} u^m`, using the coefficients `a m`, `b m` and the source `g m` at step `m`.
@@ -93,6 +95,20 @@ theorem friedrichsOp_eq {h : ℝ} (hn : n ≠ 0) (hh : h ≠ 0) (k : ℝ)
   rw [hR, friedrichsOp_apply, Finset.sum_congr rfl fun i _ ↦ hterm i]
   ext c
   simp [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.smul_sum, hn']
+
+/-- The Friedrichs operator is averaging minus centred transport:
+`P v = Σᵢ (2n)⁻¹ (τ_{eᵢ} v + τ_{−eᵢ} v) − k Σᵢ aᵢ D₀ᵢ v`. -/
+theorem friedrichsOp_eq_sum_sub_smul_sum (h k : ℝ)
+    (a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) :
+    friedrichsOp h k a v =
+      ∑ i, (2 * n : ℝ)⁻¹ • (shift (Pi.single i 1) v + shift (-Pi.single i 1) v) -
+        k • ∑ i, fieldMulVec (a i) (ctrQuot h (Pi.single i 1) v) := by
+  ext j : 1
+  simp only [friedrichsOp_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
+    Finsupp.add_apply, shift_apply, fieldMulVec_apply, ctrQuot_apply, mulVec_smul, Finset.smul_sum,
+    ← Finset.sum_sub_distrib, ← sub_eq_add_neg]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_smul, div_eq_mul_inv]
 
 /-! ### One step and the iterates -/
 
@@ -199,24 +215,25 @@ theorem abs_le_of_mem_support_friedrichsStep {J : ℤ} {v g : State n N}
   intro j hj l
   by_contra! hl
   refine Finsupp.mem_support_iff.1 hj ?_
-  have hzero {w : State n N} (hw : ∀ j ∈ w.support, ∀ i, |j i| ≤ J) : w j = 0 :=
-    Finsupp.notMem_support_iff.1 fun hmem ↦ (hw j hmem l).not_gt (by linarith)
+  have hzero {w : State n N} (hw : j ∈ w.support → |j l| ≤ J + 1) : w j = 0 :=
+    Finsupp.notMem_support_iff.1 fun hmem ↦ (hw hmem).not_gt hl
   have hs1 (i : Fin n) : |(Pi.single i 1 : Fin n → ℤ) l| ≤ 1 := by
     rcases eq_or_ne l i with rfl | hli
     · simp
     · simp [hli]
-  have hp (i : Fin n) : v (j + Pi.single i 1) = 0 := by
-    rw [← shift_apply, ← Finsupp.notMem_support_iff]
-    intro hmem
-    linarith [abs_le_of_mem_support_shift hv _ j hmem l, hs1 i]
-  have hm (i : Fin n) : v (j - Pi.single i 1) = 0 := by
-    rw [sub_eq_add_neg, ← shift_apply, ← Finsupp.notMem_support_iff]
-    intro hmem
-    have := abs_le_of_mem_support_shift hv _ j hmem l
-    rw [Pi.neg_apply, abs_neg] at this
-    linarith [hs1 i]
-  rw [friedrichsStep_apply, hzero hv, hzero hg]
-  simp [hp, hm]
+  have hp (i : Fin n) : shift (Pi.single i 1) v j = 0 :=
+    hzero fun hm ↦ (abs_le_of_mem_support_shift hv _ j hm l).trans (add_le_add_right (hs1 i) J)
+  have hm (i : Fin n) : shift (-Pi.single i 1) v j = 0 := by
+    refine hzero fun hmem ↦ (abs_le_of_mem_support_shift hv _ j hmem l).trans ?_
+    simpa only [Pi.neg_apply, abs_neg] using add_le_add_right (hs1 i) J
+  have hctr (i : Fin n) : ctrQuot h (Pi.single i 1) v j = 0 :=
+    hzero fun hm ↦ (abs_le_of_mem_support_ctrQuot hv h _ j hm l).trans (add_le_add_right (hs1 i) J)
+  have hvj : v j = 0 := hzero fun hm ↦ (hv j hm l).trans (by lia)
+  have hgj : g j = 0 := hzero fun hm ↦ (hg j hm l).trans (by lia)
+  rw [friedrichsStep_def, friedrichsOp_eq_sum_sub_smul_sum]
+  simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
+    fieldMulVec_apply, hp, hm, hctr, hvj, hgj, add_zero, smul_zero, mulVec_zero,
+    Finset.sum_const_zero, sub_zero]
 
 /-- **Support of the iterates.** If the initial state and every source vanish outside the box
 `|jᵢ| ≤ J`, then the `m`th iterate vanishes outside the box `|jᵢ| ≤ J + m`. -/

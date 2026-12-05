@@ -35,7 +35,7 @@ theorem isHomogeneous_span_of_gradedSMul (s : Set M)
   classical
   intro p x hx
   obtain ⟨n, c, g, rfl⟩ := Submodule.mem_span_set'.mp hx
-  rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [DirectSum.coe_decompose_sum]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   obtain ⟨d, hd⟩ := hs (g i) (g i).property
   have h := _root_.DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 G.piece hd

@@ -18,7 +18,7 @@ import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
@@ -216,16 +216,16 @@ theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
 /-- Every class of `ℂˣ / q^ℤ` is represented by an exponential `e^(2π i x)`. -/
 private lemma surjective_mk_comp_expTwoPiIMulHom (q : ℂˣ) :
     Function.Surjective ((QuotientGroup.mk' (Subgroup.zpowers q)).toAdditive.comp
-      TauCeti.UpperHalfPlane.expTwoPiIMulHom) :=
-  (QuotientGroup.mk'_surjective _).comp TauCeti.UpperHalfPlane.surjective_expTwoPiIMulHom
+      TauCeti.expTwoPiIMulHom) :=
+  (QuotientGroup.mk'_surjective _).comp TauCeti.surjective_expTwoPiIMulHom
 
 /-- The exponential `e^(2π i x)` is a power of `q = e^(2π i z)` exactly when `x ∈ ℤ z + ℤ`. -/
 private lemma lattice_eq_ker_expTwoPiIMulHom (z : ℍ) {q : ℂˣ}
     (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
     z.periodPair.lattice.toAddSubgroup = ((QuotientGroup.mk' (Subgroup.zpowers q)).toAdditive.comp
-      TauCeti.UpperHalfPlane.expTwoPiIMulHom).ker := by
+      TauCeti.expTwoPiIMulHom).ker := by
   ext x
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, TauCeti.UpperHalfPlane.expTwoPiIMulHom_apply,
+  rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, TauCeti.expTwoPiIMulHom_apply,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul, ofMul_eq_zero, QuotientGroup.mk'_apply,
     QuotientGroup.eq_one_iff, mem_zpowers_iff_mem_lattice_periodPair z hq rfl]
   rfl
@@ -248,7 +248,7 @@ theorem latticeQuotientEquivZPowers_mk (z : ℍ) {q : ℂˣ}
     latticeQuotientEquivZPowers z hq x =
       .ofMul ↑(Units.mk0 (cexp (2 * π * Complex.I * x)) (Complex.exp_ne_zero _)) := by
   rw [latticeQuotientEquivZPowers, QuotientAddGroup.liftEquiv_mk, AddMonoidHom.comp_apply,
-    TauCeti.UpperHalfPlane.expTwoPiIMulHom_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    TauCeti.expTwoPiIMulHom_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
     QuotientGroup.mk'_apply]
 
 /-- The inverse of `UpperHalfPlane.latticeQuotientEquivZPowers` sends the class of `e^(2π i x)` to
@@ -853,6 +853,10 @@ lemma coe_latticeSMulEquiv (l : L.lattice) : (L.latticeSMulEquiv c l : ℂ) = c 
 lemma mul_mem_lattice_smul_iff {x : ℂ} : (c : ℂ) * x ∈ (c • L).lattice ↔ x ∈ L.lattice := by
   rw [lattice_smul, Submodule.mem_map]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ mul_right_injective₀ c.ne_zero hyx ▸ hy, fun h ↦ ⟨x, h, rfl⟩⟩
+
+/-- The lattice of `c • L` consists of the products `c w` with `w` in the lattice of `L`. -/
+lemma mem_lattice_smul_iff {z : ℂ} : z ∈ (c • L).lattice ↔ ∃ w ∈ L.lattice, (c : ℂ) * w = z := by
+  simp [lattice_smul]
 
 /-- **The index as a determinant.** If `c ω₁ = a ω₁' + b ω₂'` and `c ω₂ = e ω₁' + f ω₂'`, then
 `[Λ' : c Λ] = |a f - b e|`. -/

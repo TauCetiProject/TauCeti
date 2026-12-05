@@ -98,7 +98,7 @@ private theorem map_transition_range_baseChange_subtype_ker :
     (LinearMap.range ((LinearMap.ker (Hom.left φ)).subtype.baseChange L)).map
         (E.transition : _ →ₗ[L] _) =
       LinearMap.range ((LinearMap.ker (Hom.right φ)).subtype.baseChange L) := by
-  rw [← LinearMap.baseChange_range, ← LinearMap.baseChange_range, Submodule.range_subtype,
+  rw [LinearMap.range_baseChange, LinearMap.range_baseChange, Submodule.range_subtype,
     Submodule.range_subtype, ← LinearMap.ker_baseChange_of_surjective L _ hφ₁,
     ← LinearMap.ker_baseChange_of_surjective L _ hφ₂, map_transition_ker_baseChange]
 
@@ -152,7 +152,7 @@ private theorem range_baseChange_right_kerHom :
   -- `kerHom` is the inclusion of the kernel, but its source is stated through `kerData`.
   have hr : LinearMap.range ((LinearMap.ker (Hom.right φ)).subtype.baseChange L) =
       LinearMap.ker ((Hom.right φ).baseChange L) := by
-    rw [← LinearMap.baseChange_range, Submodule.range_subtype,
+    rw [LinearMap.range_baseChange, Submodule.range_subtype,
       LinearMap.ker_baseChange_of_surjective L _ hφ₂]
   exact hr
 

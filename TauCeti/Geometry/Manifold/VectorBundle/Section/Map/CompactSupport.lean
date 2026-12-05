@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 
 /-!
 # Continuous transport of compactly supported sections and native bundle tests
@@ -18,6 +19,13 @@ compact-support topologies (`ContMDiffSection.mapCompactlySupportedCLE`) and nat
 tests (`TauCeti.BundleTest.mapCLE`). The frames and domains are arbitrary. Only the comparison
 with native bundle tests needs a covering family and a locally compact base model. No
 completeness or finite-dimensionality of the fibre models is required.
+
+More generally, let `g : X → M` be a smooth map and `ϕ x : V (g x) → V' x` fibre maps forming a
+smooth map from the pullback bundle `g*V` to a bundle `V'` over `X`. A linear map of bundle tests
+given by `s ↦ (x ↦ ϕ x (s (g x)))` is continuous as soon as it sends the tests supported in each
+compact set to tests supported in a fixed compact set
+(`TauCeti.BundleTest.continuous_of_apply_eq_pullback`): on sections it is the pullback along `g`
+followed by the fibre maps, both continuous for the compact derivative topologies.
 -/
 
 public noncomputable section
@@ -228,5 +236,74 @@ theorem tsupport_mapCLE (s : BundleTest I F V) :
   congr 1
   ext x
   simp only [Set.mem_ofPred_eq, mapCLE_apply, LinearEquiv.map_ne_zero_iff]
+
+/-! ### Pointwise operations along a smooth map -/
+
+section Pullback
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyCompactSpace E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+  {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [LocallyCompactSpace EX]
+  [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+  [IsManifold IX ∞ X]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {V' : X → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+  [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+  [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' IX]
+
+/-- **Continuity of pointwise operations along a smooth map.** Let `g : X → M` be a smooth map and
+`ϕ x : V (g x) → V' x` fibre maps which form a smooth map from the pullback bundle `g*V` to `V'`.
+A linear map `T` from the bundle tests of `V` to those of `V'` given by `(T s)(x) = ϕ x (s (g x))`
+is continuous for the test topologies, provided it sends the tests supported in each compact set
+to tests supported in a fixed compact set. -/
+theorem continuous_of_apply_eq_pullback (g : C^∞⟮IX, X; I, M⟯)
+    (ϕ : ∀ x, ((ContinuousMap.ofClass g) *ᵖ V) x → V' x)
+    (hϕ : ContMDiff (IX.prod 𝓘(ℝ, F)) (IX.prod 𝓘(ℝ, F')) ∞
+      (fun p : TotalSpace F ((ContinuousMap.ofClass g) *ᵖ V) ↦
+        (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F' V')))
+    (T : BundleTest I F V →ₗ[ℝ] BundleTest IX F' V') (hT : ∀ s x, T s x = ϕ x (s (g x)))
+    (hsupp : ∀ K : Compacts M, ∃ L : Compacts X, ∀ s : BundleTest I F V,
+      closure {x | s x ≠ 0} ⊆ K → closure {x | T s x ≠ 0} ⊆ L) :
+    Continuous T := by
+  let e : M → Trivialization F (π F V) := fun x ↦ trivializationAt F V x
+  let U : M → Opens M := fun x ↦ ⟨_, (e x).open_baseSet⟩
+  let eX := fun x ↦ (e x).pullback (ContinuousMap.ofClass g)
+  let UX := fun x ↦ Opens.comap (ContinuousMap.ofClass g) (U x)
+  have hUX : ∀ x, (UX x : Set X) ⊆ (eX x).baseSet := fun _ _ hx ↦ hx
+  let e' := fun x : X ↦ trivializationAt F' V' x
+  let U' : X → Opens X := fun x ↦ ⟨_, (e' x).open_baseSet⟩
+  let _ := frameTopology (I := I) (n := ∞) e U fun _ ↦ subset_rfl
+  let _ := frameTopology (I := IX) (n := ∞) eX UX hUX
+  let _ := frameTopology (I := IX) (n := ∞) e' U' fun _ ↦ subset_rfl
+  -- On sections, `T` is the pullback along `g` followed by the fibre maps `ϕ`, continuous for the
+  -- frame topologies.
+  have hP : Continuous fun s : Cₛ^∞⟮I; F, V⟯ ↦ ContMDiffSection.map ϕ hϕ (s.pullback g) :=
+    (continuous_map_frameTopology _ _ eX UX hUX e' U' (fun _ ↦ subset_rfl)
+      fun x ↦ ⟨g x, mem_baseSet_trivializationAt F V (g x)⟩).comp
+      (continuous_pullback_frameTopology e U (fun _ ↦ subset_rfl) g)
+  -- It sends the stage of tests supported in `K` into the stage of sections supported in `L`.
+  refine (continuous_iff_continuous_comp _).2 fun K ↦ ?_
+  obtain ⟨L, hL⟩ := hsupp K
+  refine ((continuous_ofSupportedIn (F := F') L).comp
+    ((hP.comp continuous_subtypeVal).subtype_mk fun s ↦ mem_supportedIn.2 ?_)).congr fun s ↦ ?_
+  · have hs : closure {x | ofCompactlySupported I F V (ofSupportedIn K s) x ≠ 0} ⊆ K := by
+      simpa [tsupport_def] using mem_supportedIn.1 s.property
+    rw [Function.comp_apply, tsupport_def]
+    refine (closure_mono fun x hx ↦ ?_).trans (hL _ hs)
+    rw [Set.mem_ofPred_eq, ContMDiffSection.map_apply] at hx
+    simpa [hT, pullback_apply] using hx
+  · ext x
+    refine Eq.trans ?_ (hT _ x).symm
+    simp only [Function.comp_apply, LinearEquiv.symm_apply_apply, ofSupportedIn_apply,
+      ContMDiffSection.map_apply]
+    -- The fibre of `g*V` at `x` is `V (g x)`.
+    erw [pullback_apply]
+
+end Pullback
 
 end TauCeti.BundleTest

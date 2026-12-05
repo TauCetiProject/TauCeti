@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import TauCeti.Analysis.BoxIntegral.Integrability
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -246,10 +247,14 @@ theorem boxBoundarySum_update_add_boxBoundarySum_update {a b : Fin (n + 1) → �
     have htr : t ∈ Icc ((a ∘ i.succAbove) r) ((b ∘ i.succAbove) r) := by
       simpa only [Function.comp_apply, hr] using ht
     simp only [Function.update_of_ne hik, hcomp]
+    have hd : AEDisjoint (volume : Measure (Fin n → ℝ))
+        (Icc (a ∘ i.succAbove) (Function.update (b ∘ i.succAbove) r t))
+        (Icc (Function.update (a ∘ i.succAbove) r t) (b ∘ i.succAbove)) :=
+      aeDisjoint_Icc_update (a ∘ i.succAbove) (b ∘ i.succAbove) r t
     rw [sub_add_sub_comm,
-      setIntegral_Icc_update_add_setIntegral_Icc_update r htr
+      setIntegral_Icc_update_add_setIntegral_Icc_update r htr hd
         (f := fun x ↦ F i (i.insertNth (b i) x)) (hFb i hik),
-      setIntegral_Icc_update_add_setIntegral_Icc_update r htr
+      setIntegral_Icc_update_add_setIntegral_Icc_update r htr hd
         (f := fun x ↦ F i (i.insertNth (a i) x)) (hFa i hik)]
 
 /-- Rectangular subdivision additivity of `boxBoundarySum` for fields continuous on

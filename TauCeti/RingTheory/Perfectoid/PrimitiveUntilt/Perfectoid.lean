@@ -118,7 +118,7 @@ theorem sharp_mem_untiltPlus_iff (hξ : ξ.IsPrimitive) {x : R} :
   have hξ₀ : ϖ ∣ ξ.coeff 0 := (dvd_pow_self ϖ hp.out.ne_zero).trans hξ₀p
   set J := Ideal.span {ξ}
   obtain ⟨m, hm⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-    hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x
+    hϖ.isTopologicallyNilpotent (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x
   suffices ∀ (k : ℕ) (y : R), sharp p P J y ∈ untiltPlus p P J → y * (ϖ : R) ^ k ∈ P.plus →
       y ∈ P.plus from this m x hx hm
   intro k
@@ -299,9 +299,11 @@ private noncomputable def toTiltHom [Fact ξ.IsPrimitive] :
       -- Clear denominators with a power of a pseudouniformiser `ϖ` and reduce to `P.plus`.
       obtain ⟨ϖ, hϖ⟩ := P.isRingOfIntegralElements.exists_isPseudoUniformizer
       obtain ⟨kx, hkx⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-        hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen x
+        hϖ.isTopologicallyNilpotent
+          (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) x
       obtain ⟨ky, hky⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-        hϖ.isTopologicallyNilpotent P.isRingOfIntegralElements.isOpen y
+        hϖ.isTopologicallyNilpotent
+          (P.isRingOfIntegralElements.isOpen.mem_nhds P.plus.zero_mem) y
       set k := max kx ky
       have hpow_mem (z : R) (k₀ : ℕ) (hk₀ : z * (ϖ : R) ^ k₀ ∈ P.plus) (hle : k₀ ≤ k) :
           z * (ϖ : R) ^ k ∈ P.plus := by
@@ -447,7 +449,7 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   intro y
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (isPseudoUniformizer_sharp (J := J) w.isPseudoUniformizer).isTopologicallyNilpotent
-    isOpen_untiltPlus (uniformTilt.coeff p A 0 y)
+    (isOpen_untiltPlus.mem_nhds (zero_mem _)) (uniformTilt.coeff p A 0 y)
   have hz_pb (n : ℕ) :
       IsPowerBounded (uniformTilt.coeff p A n (toTiltHom ((ϖ : R) ^ k) * y)) := by
     refine IsPowerBounded.of_pow (pow_ne_zero n hp.out.ne_zero) ?_

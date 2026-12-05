@@ -131,6 +131,23 @@ variable {B A : CommAlgCat.{u} R}
 abbrev corepresentablePoint (x : (yoneda.obj (op B)).obj (op (op A))) : B →ₐ[R] A :=
   x.unop.hom
 
+/-- The `A`-points of `h_B` are the `R`-algebra maps `B → A`. -/
+@[expose] def corepresentablePointEquiv : (yoneda.obj (op B)).obj (op (op A)) ≃ (B →ₐ[R] A) where
+  toFun x := corepresentablePoint x
+  invFun f := (CommAlgCat.ofHom f).op
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+lemma corepresentablePointEquiv_apply (x : (yoneda.obj (op B)).obj (op (op A))) :
+    corepresentablePointEquiv x = x.unop.hom :=
+  (rfl)
+
+@[simp]
+lemma corepresentablePointEquiv_symm_apply_unop_hom (f : B →ₐ[R] A) :
+    (corepresentablePointEquiv.symm f : (yoneda.obj (op B)).obj (op (op A))).unop.hom = f :=
+  (rfl)
+
 /-- The action of an algebra map `f` on points of `h_B` is postcomposition with `f`. -/
 @[simp]
 lemma yoneda_map_op_op_unop {X Y : CommAlgCat.{u} R} (f : X ⟶ Y)
