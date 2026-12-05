@@ -20,7 +20,7 @@ derivatives of the entries of a matrix coefficient `A` on `ℝⁿ`, uniformly in
 * `dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le`: if every entry of `A` is `C^r` with
   derivatives of order at most `r` bounded by `M`, then the restriction `a = A ∘ gridPoint h`
   satisfies `|(D₊^γ a)(j) ξ|² ≤ (N M)² |ξ|²` for `|γ| ≤ r`;
-* `dotProduct_mulVec_sub_le_of_fwdQuotFun`: a bound `Λ` on the first difference quotients in
+* `dotProduct_sub_mulVec_le_of_fwdQuotFun`: a bound `Λ` on the first difference quotients in
   direction `i` gives the lattice Lipschitz bound with `L = Λ`.
 
 The ingredients are that difference quotients commute with taking an entry
@@ -63,7 +63,7 @@ theorem dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le {M : ℝ} {r : �
 /-- **The lattice Lipschitz bound from first difference quotients.** For `h > 0` and `Λ ≥ 0`, if
 the first difference quotients of `a` in direction `i` satisfy
 `|(D₊ᵢ a)(j) ξ|² ≤ Λ² |ξ|²`, then `⟪(a(j + eᵢ) − a(j − eᵢ)) ξ, ξ⟫ ≤ 2hΛ |ξ|²`. -/
-theorem dotProduct_mulVec_sub_le_of_fwdQuotFun {h Λ : ℝ} (hh : 0 < h) (hΛ : 0 ≤ Λ) {i : Fin n}
+theorem dotProduct_sub_mulVec_le_of_fwdQuotFun {h Λ : ℝ} (hh : 0 < h) (hΛ : 0 ≤ Λ) {i : Fin n}
     {a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
     (ha : ∀ j (ξ : Fin N → ℝ), (fwdQuotFun h (Pi.single i 1) a j *ᵥ ξ) ⬝ᵥ
       (fwdQuotFun h (Pi.single i 1) a j *ᵥ ξ) ≤ Λ ^ 2 * (ξ ⬝ᵥ ξ))
