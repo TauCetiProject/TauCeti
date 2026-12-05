@@ -215,7 +215,7 @@ theorem mem_polynomialFunctions_self_iff {f : C(R, R)} :
   rw [mem_polynomialFunctions_iff_exists_polynomial]
   exact exists_congr fun P ↦ by
     rw [show (⟨algebraMap R R, continuous_algebraMap R R⟩ : C(R, R)) =
-      ContinuousMap.id R from ContinuousMap.ext fun x ↦ rfl, ContinuousMap.comp_id]
+      ContinuousMap.id R from ContinuousMap.ext fun x ↦ by simp, ContinuousMap.comp_id]
 
 end Semiring
 

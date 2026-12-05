@@ -66,8 +66,7 @@ theorem eval_mem_polynomialFunctions_iff (c : AnalyticStage p h E) :
       ∀ᶠ n in atTop, (amiceEquiv p h S).symm c n = 0 := by
   rw [mem_polynomialFunctions_iff_eventually_mahlerEquiv_eq_zero]
   refine eventually_congr (.of_forall fun n ↦ ?_)
-  rw [amiceEquiv_symm_apply, smul_eq_zero, inv_eq_zero, Nat.cast_eq_zero]
-  simp [factorial_ne_zero]
+  simp [amiceEquiv_symm_apply, factorial_ne_zero]
 
 /-- Every polynomial function on `ℤ_p` is analytic on the discs of every level `h`: it is the
 evaluation of a coefficient vector in `LA_h(E)`. -/
