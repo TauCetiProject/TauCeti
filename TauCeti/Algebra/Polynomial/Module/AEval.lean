@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Polynomial evaluation modules
@@ -94,15 +95,13 @@ the units of `Module.End R M`: the stabilizer of `f` under conjugation is isomor
 of `R[X]`-linear automorphisms of `AEval' f`, a unit `u` acting by `u` on `M`. -/
 noncomputable def stabilizerMulEquiv :
     stabilizer (ConjAct (Module.End R M)ˣ) f ≃* (AEval' f ≃ₗ[R[X]] AEval' f) where
-  toFun u := (linearEquivEquivIntertwining f f).symm ⟨toLinearEquiv (ofConjAct u.val), fun m ↦ by
-    have h : ((ofConjAct u.val : (Module.End R M)ˣ) : Module.End R M) * f =
-        f * (ofConjAct u.val : (Module.End R M)ˣ) := by
-      rw [← Units.mul_inv_eq_iff_eq_mul, ← units_smul_def, mem_stabilizer_iff.1 u.property]
-    exact LinearMap.congr_fun h m⟩
+  toFun u := (linearEquivEquivIntertwining f f).symm ⟨toLinearEquiv (ofConjAct u.val), fun m ↦
+    LinearMap.congr_fun ((units_smul_eq_self_iff _ f).1 (mem_stabilizer_iff.1 u.property)).eq m⟩
   invFun Φ := ⟨toConjAct (ofLinearEquiv (linearEquivEquivIntertwining f f Φ).val), by
-    rw [mem_stabilizer_iff, units_smul_def, ofConjAct_toConjAct, Units.mul_inv_eq_iff_eq_mul]
+    rw [mem_stabilizer_iff, units_smul_eq_self_iff, ofConjAct_toConjAct]
     exact LinearMap.ext (linearEquivEquivIntertwining f f Φ).property⟩
-  left_inv u := Subtype.ext rfl
+  left_inv u := Subtype.ext <| ofConjAct.injective <| Units.ext <| LinearMap.ext fun m ↦ by
+    simp [ofLinearEquiv, toLinearEquiv]
   right_inv Φ := by
     ext x
     obtain ⟨m, rfl⟩ := (AEval'.of f).surjective x

@@ -14,9 +14,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RingTheory.Nilpotent.SubMulAction
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
-import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.Nilpotent.Card
 
@@ -171,13 +169,7 @@ theorem nilpotentMass_eq_qPochhammer :
   set q := Nat.card K
   have hq : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   -- `|GLₙ(K)| = q ^ (n²) (q⁻¹; q⁻¹)ₙ`.
-  have hGL : (Nat.card (GL (Fin n) K) : ℚ) =
-      (q : ℚ) ^ (n * n) * qPochhammer (q : ℚ)⁻¹ (q : ℚ)⁻¹ n := by
-    have := Fintype.ofFinite K
-    rw [Matrix.card_GL_field, ← Nat.card_eq_fintype_card,
-      Nat.cast_prod_pow_sub_pow Nat.card_pos n n,
-      Fin.prod_univ_eq_prod_range (fun i ↦ (q : ℚ) ^ n - (q : ℚ) ^ i),
-      ← prod_range_pow_sub_pow_div_pow hq, mul_div_cancel₀ _ (pow_ne_zero _ hq)]
+  have hGL := natCast_natCard_GL_eq_pow_mul_qPochhammer hq n
   have hP : qPochhammer (q : ℚ)⁻¹ (q : ℚ)⁻¹ n ≠ 0 := by
     have : (Nat.card (GL (Fin n) K) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
     rw [hGL] at this

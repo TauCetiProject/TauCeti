@@ -29,6 +29,8 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 -- Non-public: `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one` factors each difference `q ^ n - q ^ i`.
 import TauCeti.Data.Nat.Pow
+-- Non-public: `Nat.cast_prod_pow_sub_pow` casts the product of differences `q ^ n - q ^ i`.
+import TauCeti.Data.Nat.Cast.Basic
 -- Non-public: the divisibility result uses extension by the identity.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -74,6 +76,8 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
+* `TauCeti.natCast_natCard_GL_eq_pow_mul_qPochhammer`: `|GLₙ(𝔽_q)| = q^{n²} (q⁻¹; q⁻¹)_n` in
+  any field where `q ≠ 0`.
 * `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
   general linear groups.
 * `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
@@ -182,6 +186,19 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
     field_simp
   _ = qPochhammer q⁻¹ q⁻¹ n := by
     simpa [qPochhammer_self] using Finset.prod_range_add_sub_eq (fun j => 1 - q⁻¹ ^ j) 0 n
+
+variable {F} in
+/-- **The order of `GLₙ` over a finite field as a q-Pochhammer product**: if `F` has `q`
+elements and `q` is nonzero in a field `K`, then `|GLₙ(F)| = q^{n²} (q⁻¹; q⁻¹)_n` in `K`. -/
+theorem natCast_natCard_GL_eq_pow_mul_qPochhammer {K : Type*} [Field K]
+    (hq : (Nat.card F : K) ≠ 0) (n : ℕ) :
+    (Nat.card (GL (Fin n) F) : K) =
+      (Nat.card F : K) ^ (n * n) * qPochhammer (Nat.card F : K)⁻¹ (Nat.card F : K)⁻¹ n := by
+  have : Finite F := Nat.finite_of_card_ne_zero fun h ↦ hq (by rw [h, Nat.cast_zero])
+  have := Fintype.ofFinite F
+  rw [Matrix.card_GL_field, ← Nat.card_eq_fintype_card, Nat.cast_prod_pow_sub_pow Nat.card_pos n n,
+    Fin.prod_univ_eq_prod_range (fun i ↦ (Nat.card F : K) ^ n - (Nat.card F : K) ^ i),
+    ← prod_range_pow_sub_pow_div_pow hq, mul_div_cancel₀ _ (pow_ne_zero _ hq)]
 
 /-- The order of a product of general linear groups is bounded by the number of tuples of
 underlying matrices. The coefficient semirings need not be fields. -/
