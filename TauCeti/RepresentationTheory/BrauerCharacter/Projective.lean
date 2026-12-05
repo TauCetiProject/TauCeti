@@ -20,8 +20,8 @@ Let `k` be an algebraically closed field of characteristic `p`, `G` a finite gro
 identification of the prime-to-`p` roots of unity of `k` with those of a field `L` of
 characteristic zero. The **projective character** of a projective `k[G]`-module is its Brauer
 character: for the projective cover `P_φ` of a simple module `S_φ` this is the function `Φ_φ`
-of Webb's §9.5 and §10.2 — under the admissibility condition of
-`ModularCharactersAndBlocks` §2.1, that the order of every `p`-regular element divides `m`.
+of Webb's §9.5 and §10.2 — under the admissibility condition that the order of every
+`p`-regular element divides `m`.
 Under that condition the ordinary character of a lift of `P_φ` to a `p`-modular system agrees
 with the Brauer character of `P_φ` on the `p`-regular elements
 (`Representation.brauerCharacter_baseChange_eq_character`) and both vanish off them
@@ -95,6 +95,7 @@ noncomputable def Equiv.ofAsModuleEquiv
     rw [Representation.single_smul, Representation.single_smul, one_smul, one_smul] at h
     exact h)
 
+
 end Representation
 
 namespace Subrepresentation
@@ -117,7 +118,7 @@ theorem quotientMkIntertwiningMap_apply (v : V) :
 
 end Subrepresentation
 
-namespace Representation
+namespace Subrepresentation
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V] {ρ : Representation k G V} (σ : Subrepresentation ρ)
@@ -127,7 +128,7 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
 /-- The Jordan–Hölder multiplicity of the module carried by a subrepresentation is the
 multiplicity of the associated submodule. -/
-theorem Subrepresentation.jordanHolderMultiplicity_toRepresentation :
+theorem jordanHolderMultiplicity_toRepresentation :
     TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.toRepresentation.asModule S =
       TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.asSubmodule S :=
   TauCeti.jordanHolderMultiplicity_eq_of_linearEquiv σ.asModuleEquivAsSubmodule S
@@ -135,7 +136,7 @@ theorem Subrepresentation.jordanHolderMultiplicity_toRepresentation :
 /-- The Jordan–Hölder multiplicity of `ρ.asModule` is the sum of the multiplicities of the
 module carried by a subrepresentation and of the module carried by the quotient
 representation. -/
-theorem Subrepresentation.jordanHolderMultiplicity_eq_add_toRepresentation_quotient :
+theorem jordanHolderMultiplicity_eq_add_toRepresentation_quotient :
     TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) ρ.asModule S =
       TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.toRepresentation.asModule S +
         TauCeti.jordanHolderMultiplicity (MonoidAlgebra k G) σ.quotient.asModule S := by
@@ -164,7 +165,7 @@ theorem Subrepresentation.jordanHolderMultiplicity_eq_add_toRepresentation_quoti
 omit [IsNoetherian (MonoidAlgebra k G) ρ.asModule] [IsArtinian (MonoidAlgebra k G) ρ.asModule] in
 /-- If the submodule carried by a subrepresentation is nonzero, the underlying space of the
 subrepresentation has positive finite rank. -/
-theorem Subrepresentation.finrank_toSubmodule_pos
+theorem finrank_toSubmodule_pos
     (hbot : (⊥ : Submodule (MonoidAlgebra k G) ρ.asModule) < σ.asSubmodule) :
     0 < Module.finrank k σ.toSubmodule := by
   obtain ⟨x, hxU, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (ne_bot_of_gt hbot)
@@ -178,7 +179,7 @@ omit [FiniteDimensional k V] [IsNoetherian (MonoidAlgebra k G) ρ.asModule]
   [IsArtinian (MonoidAlgebra k G) ρ.asModule] in
 /-- If the submodule carried by a subrepresentation is not the top submodule, neither is
 the underlying submodule of the ambient space. -/
-theorem Subrepresentation.toSubmodule_lt_top
+theorem toSubmodule_lt_top
     (htop : σ.asSubmodule < ⊤) : σ.toSubmodule < ⊤ := by
   refine lt_of_le_of_ne le_top (fun htop' ↦ ?_)
   apply htop.ne
@@ -197,7 +198,7 @@ omit [IsNoetherian (MonoidAlgebra k G) ρ.asModule] [IsArtinian (MonoidAlgebra k
 /-- The Brauer character of a representation is the sum of the Brauer character of the
 representation on a subrepresentation and the Brauer character of the quotient
 representation. -/
-theorem Subrepresentation.brauerCharacter_eq_toRepresentation_add_quotient
+theorem brauerCharacter_eq_toRepresentation_add_quotient
     {L : Type*} [CommRing L] {m : ℕ} [NeZero m] (p : ℕ)
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (g : G) :
     ρ.brauerCharacter p τ g =
@@ -209,9 +210,9 @@ theorem Subrepresentation.brauerCharacter_eq_toRepresentation_add_quotient
   have h2 : ρ.quotient σ.toSubmodule (fun g' _ hw ↦
       σ.apply_mem_toSubmodule g' hw) = σ.quotient := rfl
   rw [← h1, ← h2]
-  exact brauerCharacter_eq_subrepresentation_add_quotient p τ ρ _ _ g
+  exact _root_.Representation.brauerCharacter_eq_subrepresentation_add_quotient p τ ρ _ _ g
 
-end Representation
+end Subrepresentation
 
 namespace Representation
 
@@ -495,8 +496,8 @@ noncomputable def simpleRep (i : I) : _root_.Representation k G ↥(S i).obj :=
 `k[G]`-module `P i` is its Brauer character: the function `G → L` recording the eigenvalue
 data of the group elements, through the fixed identification `τ` of the prime-to-`p` roots of
 unity. For the projective cover of a simple module this is the function `Φ_φ` of Webb's §9.5
-and §10.2: under the admissibility condition of §2.1 (the order of every `p`-regular element
-divides `m`) it is the restriction to the `p`-regular elements of the ordinary character of
+and §10.2: under the admissibility condition that the order of every `p`-regular element
+divides `m`, it is the restriction to the `p`-regular elements of the ordinary character of
 any lift of `P i` to a `p`-modular system; for inadmissible `m` the eigenvalues outside the
 `m`-th roots of unity are truncated by the lift along `τ`. -/
 noncomputable def projectiveCharacter (i : I) : G → L :=
@@ -526,8 +527,8 @@ theorem projectiveCharacter_one (i : I) :
 
 omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
   [IsArtinianRing (MonoidAlgebra k G)] in
-/-- **Values are sums of roots of unity.** Under the admissibility condition of §2.1 — the
-order of every `p`-regular element divides `m` — and when `k` contains a primitive `m`-th
+/-- **Values are sums of roots of unity.** Under the admissibility condition — the order of
+every `p`-regular element divides `m` — and when `k` contains a primitive `m`-th
 root of unity, the value of a projective character at a `p`-regular element is a sum of
 `m`-th roots of unity of `L`, one for each dimension of the projective module: no eigenvalue
 of a `p`-regular element is truncated by the lift along `τ`. It is under this condition that
@@ -546,7 +547,8 @@ omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] in
 character of the projective cover `P j` is the sum over the simple modules `S i` of the Cartan
 matrix entry `C i j`, times the irreducible Brauer character of `S i`. This is the `p`-regular
 shadow of the identity `Φ j = ∑ χ, d χ j • χ` over a `p`-modular system (under the
-admissibility condition of §2.1, as in `TauCeti.projectiveCharacter_eq_sum_rootsOfUnity`):
+admissibility condition that the order of every `p`-regular element divides `m`, as in
+`TauCeti.projectiveCharacter_eq_sum_rootsOfUnity`):
 expanding each ordinary
 character `χ` on the `p`-regular elements in the irreducible Brauer characters turns the
 decomposition numbers `d χ j` into the Cartan entries `∑ χ, d χ i • d χ j = (Dᵀ D) i j`. -/
