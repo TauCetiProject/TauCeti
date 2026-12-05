@@ -28,7 +28,8 @@ and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mu
 `MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws;
 the product of two indicator classes is the indicator class of the rectangle
-(`MeasureTheory.Lp.prodMul_indicatorConstLp`).
+(`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
+constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
 The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
 is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
 multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
@@ -210,6 +211,15 @@ theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : MeasurableSet s
     indicatorConstLp_coeFn (p := p) (hs := hs.prod ht) (c := c * d)] with z hz h₁ h₂ h₃
   rw [hz, h₁, h₂, h₃]
   by_cases hz₁ : z.1 ∈ s <;> by_cases hz₂ : z.2 ∈ t <;> simp [Set.mem_prod, hz₁, hz₂]
+
+/-- For finite measures, the product of the constant classes `c` and `d` is the constant class
+`c * d`. -/
+@[simp]
+theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c d : A) :
+    prodMul (Lp.const p μ c) (Lp.const p ν d) = Lp.const p (μ.prod ν) (c * d) := by
+  rw [← indicatorConstLp_univ (μ := μ) (c := c), ← indicatorConstLp_univ (μ := ν) (c := d),
+    prodMul_indicatorConstLp]
+  simp only [Set.univ_prod_univ, indicatorConstLp_univ]
 
 section SMul
 

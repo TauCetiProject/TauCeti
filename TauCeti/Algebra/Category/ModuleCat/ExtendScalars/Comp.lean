@@ -39,7 +39,9 @@ comparison isomorphisms of scalar extensions (`CategoryTheory.Functor.scalarExte
 
 * `ModuleCat.extendScalarsComp'`: extension of scalars along a ring morphism equal to a composite.
 * `ModuleCat.extendScalarsComp'_assoc` and `ModuleCat.extendScalarsComp'_hom_comp_id`: its
-  coherences.
+  coherences, and `ModuleCat.extendScalarsComp'_assoc_inv_app` and
+  `ModuleCat.extendScalarsComp'_comp_id_inv_app`: the same coherences for the inverses, in
+  component form along ring morphisms only propositionally equal to the composites.
 * `CategoryTheory.Functor.scalarExtension`: the scalar extension of a module-valued functor.
 -/
 
@@ -149,6 +151,52 @@ theorem extendScalarsComp'_hom_comp_id (h₁₂ : f₁₂ = f₂₂.comp f₁₂
 
 
 /-! ### Conjugation by the composition isomorphisms of extension of scalars -/
+
+section CoherenceInv
+
+variable {R₄ : Type u} [CommRing R₄]
+
+/-- The cocycle condition for the inverses of the isomorphisms `extendScalarsComp'`, along three
+composable ring morphisms `R₁ → R₂ → R₃ → R₄` and ring morphisms propositionally equal to their
+composites. -/
+theorem extendScalarsComp'_assoc_inv_app (f₁₂ : R₁ →+* R₂) (f₂₃ : R₂ →+* R₃) (f₃₄ : R₃ →+* R₄)
+    (f₁₃ : R₁ →+* R₃) (f₂₄ : R₂ →+* R₄) (f₁₄ f₁₄' : R₁ →+* R₄) (h₁₃ : f₁₃ = f₂₃.comp f₁₂)
+    (h₂₄ : f₂₄ = f₃₄.comp f₂₃) (h₁₄ : f₁₄ = f₂₄.comp f₁₂) (h₁₄' : f₁₄' = f₃₄.comp f₁₃)
+    (N : ModuleCat.{u} R₁) :
+    (extendScalarsComp' f₁₂ f₂₄ f₁₄ h₁₄).inv.app N =
+      (extendScalarsComp' f₂₃ f₃₄ f₂₄ h₂₄).hom.app ((extendScalars f₁₂).obj N) ≫
+        (extendScalars f₃₄).map ((extendScalarsComp' f₁₂ f₂₃ f₁₃ h₁₃).inv.app N) ≫
+          (extendScalarsComp' f₁₃ f₃₄ f₁₄' h₁₄').inv.app N ≫
+            eqToHom (by rw [h₁₄, h₁₄', h₂₄, h₁₃]; rfl) := by
+  subst h₁₃ h₂₄ h₁₄ h₁₄'
+  have := NatTrans.congr_app (extendScalars_assoc f₁₂ f₂₃ f₃₄) N
+  simp only [extendScalarsComp'_rfl, eqToHom_refl, Category.comp_id]
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_inv_app, Category.comp_id] at this
+  rw [← cancel_epi ((extendScalarsComp f₁₂ (f₃₄.comp f₂₃)).hom.app N), Iso.hom_inv_id_app,
+    ← reassoc_of% this]
+  rw [← Functor.map_comp_assoc, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id, Category.id_comp,
+    Iso.hom_inv_id_app]
+  -- `(f₃₄.comp f₂₃).comp f₁₂` and `f₃₄.comp (f₂₃.comp f₁₂)` are equal by `RingHom.comp_assoc`,
+  -- which is `rfl`.
+  rfl
+
+/-- The unit condition for the inverses of the isomorphisms `extendScalarsComp'`: along a ring
+endomorphism equal to the identity, it is the unitor `extendScalarsId'`. -/
+theorem extendScalarsComp'_comp_id_inv_app (f₁₂ : R₁ →+* R₂) (f₂₂ : R₂ →+* R₂) (f₁₂' : R₁ →+* R₂)
+    (hf₂₂ : f₂₂ = RingHom.id R₂) (h : f₁₂' = f₂₂.comp f₁₂) (N : ModuleCat.{u} R₁) :
+    (extendScalarsComp' f₁₂ f₂₂ f₁₂' h).inv.app N =
+      (extendScalarsId' hf₂₂).hom.app ((extendScalars f₁₂).obj N) ≫
+        eqToHom (by rw [h, hf₂₂]; rfl) := by
+  subst h hf₂₂
+  have := NatTrans.congr_app (extendScalars_comp_id f₁₂) N
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
+    NatTrans.id_app] at this
+  simp only [extendScalarsComp'_rfl, extendScalarsId'_rfl, eqToHom_refl, Category.comp_id]
+  rw [← cancel_epi ((extendScalarsComp f₁₂ (RingHom.id R₂)).hom.app N), Iso.hom_inv_id_app]
+  exact this.symm
+
+end CoherenceInv
 
 section Conjugation
 

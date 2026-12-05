@@ -58,6 +58,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 
 ## Main results
 
+* `Multiset.prod_map_cpow_sub` -- a product of `w ^ (x - c)` over a multiset `a` equals
+  `w ^ (a.sum - a.card * c)` for `w ≠ 0`.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
   reals.
@@ -109,6 +111,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
 * `Complex.mul_cpow_sub_one` -- `x * x ^ (s - 1) = x ^ s` for `x ≠ 0`.
 * `Complex.exp_log_add_mul` -- split an exponential at a principal logarithm.
+* `Complex.I_cpow`, `Complex.neg_I_cpow` -- the principal powers `i ^ s = e^{s π i / 2}` and
+  `(-i) ^ s = e^{-s π i / 2}`.
 * `Complex.cpow_neg_half_mul_self`, `Complex.cpow_neg_half_mul_eq_cpow_half`,
   `Complex.neg_cpow_half_eq_or_eq_neg` -- algebraic identities for principal `±1/2` powers,
   including at `w = 0`, and the sign dichotomy `(-w) ^ (1/2) = ±(I * w ^ (1/2))`.
@@ -170,6 +174,22 @@ The derivative `TauCeti.hasDerivAt_sub_div_sub_cpow` is adapted from the lean-DL
 -/
 
 public section
+
+namespace Multiset
+
+/-- For `w ≠ 0`, `∏_{x ∈ a} w^(x − c) = w^(Σ a − |a| c)`. -/
+theorem prod_map_cpow_sub (a : Multiset ℂ) (c : ℂ) {w : ℂ} (hw : w ≠ 0) :
+    (a.map fun x => w ^ (x - c)).prod = w ^ (a.sum - a.card * c) := by
+  induction a using Multiset.induction_on with
+  | empty => simp
+  | cons x a ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, ih, ← Complex.cpow_add _ _ hw, Multiset.sum_cons,
+      Multiset.card_cons]
+    congr 1
+    push_cast
+    ring
+
+end Multiset
 
 open Complex ComplexConjugate Filter
 open scoped Topology
@@ -757,11 +777,29 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
 
+/-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
+theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :
+    (t : ℂ) * ((t ^ 2 : ℝ) : ℂ) ^ w = (t : ℂ) ^ (2 * w + 1) := by
+  have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+  rw [sq, ofReal_mul, ofReal_mul_cpow ht.le, cpow_add _ _ ht0, cpow_one, two_mul,
+    cpow_add _ _ ht0]
+  ring
+
 /-- An exponential based at a principal logarithm splits into a principal power and the
 exponential of the remaining summand. -/
 theorem exp_log_add_mul {z : ℂ} (hz : z ≠ 0) (w e : ℂ) :
     exp ((log z + w) * e) = z ^ e * exp (w * e) := by
   rw [add_mul, exp_add, cpow_def_of_ne_zero hz]
+
+/-- The principal power of `I` is `I ^ s = exp (s π i / 2)`, since `log I = π i / 2`. -/
+theorem I_cpow (s : ℂ) : I ^ s = exp (s * Real.pi * I / 2) := by
+  rw [cpow_def_of_ne_zero I_ne_zero, log_I]
+  ring_nf
+
+/-- The principal power of `-I` is `(-I) ^ s = exp (-(s π i / 2))`, since `log (-I) = -π i / 2`. -/
+theorem neg_I_cpow (s : ℂ) : (-I) ^ s = exp (-(s * Real.pi * I / 2)) := by
+  rw [cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I]
+  ring_nf
 
 /-- The product of two principal powers `w ^ (-1/2)` is `w⁻¹`, including at `w = 0`. -/
 theorem cpow_neg_half_mul_self (w : ℂ) : w ^ (-(1 / 2) : ℂ) * w ^ (-(1 / 2) : ℂ) = w⁻¹ := by

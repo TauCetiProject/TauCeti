@@ -15,6 +15,9 @@ import TauCeti.Data.Fin.Parity
 /-!
 # Products, powers and idempotents of block matrices
 
+`Matrix.fromBlocks_offDiagonal_submatrix_sumMap` computes the restriction of a
+zero-diagonal block matrix with opposite transpose blocks along maps preserving the summands.
+
 The difference of the two products of block matrices can be computed block by block.
 `Matrix.fromBlocks_mul_sub_mul` records this calculation without requiring an associative
 or unital coefficient ring.
@@ -65,6 +68,8 @@ them.
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
+* `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
+  on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
@@ -104,6 +109,15 @@ them.
 -/
 
 namespace Matrix
+
+/-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
+respects the summands restricts the upper-right block and preserves the negative transpose. -/
+public theorem fromBlocks_offDiagonal_submatrix_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
+    (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) :
+    (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ ofLex) (Sum.map f g ∘ ofLex) =
+      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix ofLex ofLex := by
+  rw [← submatrix_submatrix, fromBlocks_submatrix_sumMap]
+  simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
 
 section OrthogonalSum
 
@@ -203,6 +217,30 @@ public theorem toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero {β : Type*} [NonUni
   rw [toBlocks₁₁_mul, hC, Matrix.mul_zero, add_zero]
 
 end ToBlocksMul
+
+section ToBlocksMulVec
+
+variable {m n l o α : Type*} [NonUnitalNonAssocSemiring α]
+
+/-- For `v` vanishing on the second summand, `M *ᵥ v` restricted to the first summand is the
+upper-left block of `M` applied to the restriction of `v`. -/
+public theorem toBlocks₁₁_mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {v : l ⊕ o → α} (hv : v ∘ Sum.inr = 0) :
+    M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (M *ᵥ v) ∘ Sum.inl := by
+  have hv' (j : o) : v (Sum.inr j) = 0 := congrFun hv j
+  funext i
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv', toBlocks₁₁]
+
+/-- For `w` vanishing on the second summand, `w ᵥ* M` restricted to the first summand is the
+restriction of `w` times the upper-left block of `M`. -/
+public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    {w : m ⊕ n → α} (hw : w ∘ Sum.inr = 0) :
+    (w ∘ Sum.inl) ᵥ* M.toBlocks₁₁ = (w ᵥ* M) ∘ Sum.inl := by
+  have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
+  funext j
+  simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+end ToBlocksMulVec
 
 section ToBlocksLinear
 

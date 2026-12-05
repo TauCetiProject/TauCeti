@@ -368,11 +368,4 @@ theorem eq_bot_iff_surjective_singleton {ι : Type*} (K : AbstractSimplicialComp
   · obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
     exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr ⟨i, (congrArg Subtype.val hi).symm⟩
 
-/-- A complex with finitely many faces has finitely many vertices, since every vertex spans a
-singleton face. -/
-theorem finite_of_finite_face {ι : Type*} (K : AbstractSimplicialComplex ι)
-    [Finite (TauCeti.SetLike.Face K)] : Finite ι :=
-  Finite.of_injective (fun i : ι => (⟨{i}, K.singleton_mem i⟩ : TauCeti.SetLike.Face K))
-    fun _ _ h => Finset.singleton_injective (congrArg Subtype.val h)
-
 end AbstractSimplicialComplex

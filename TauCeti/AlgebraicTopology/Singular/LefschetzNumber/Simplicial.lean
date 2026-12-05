@@ -43,8 +43,7 @@ the traces of `T` on chains and on homology.
 
 This is the homological half of the proof of the Lefschetz fixed point theorem; the geometric half
 compares the diagonal entries of `T`, which record how the simplices of `K` are carried into
-themselves, with the fixed points of `φ`
-(`TauCeti.AlgebraicTopology.Singular.LefschetzNumber.FixedPoint`).
+themselves, with the fixed points of `φ`.
 
 ## References
 
