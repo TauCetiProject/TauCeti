@@ -12,9 +12,9 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
 
 For an Appell–Humbert datum `D` on a complex normed space `V` with subgroup `L`, the **torsion
 value** of a function `f : V → ℂ` at `u ∈ V` is `D.torsionValue f u := D.twistedTranslate u f 0`,
-which equals `exp (-(D.form u u / 2)) * f u` (`TauCeti.AppellHumbertData.torsionValue_eq`). Its
-valuation at a torsion point `x ∈ L.torsionPoints` is `thetaSize L v D.form f x`
-(`TauCeti.AppellHumbertData.valuation_torsionValue_eq_thetaSize`).
+which equals `exp (-(D.form u u / 2)) * f u` (`TauCeti.AppellHumbertData.torsionValue_eq`). Since
+`torsionValue` unfolds by `rfl`, its valuation at a torsion point `x ∈ L.torsionPoints` is
+`thetaSize L v D.form f x` by `TauCeti.AppellHumbertData.thetaSize_eq_valuation_twistedTranslate`.
 
 This file proves the multiplicativity of `torsionValue` under addition and `ℕ`-scaling of
 Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`), its Heisenberg
@@ -34,7 +34,7 @@ file `grh/src/Lib/CM/Integrality/TorsionValues.lean`), generalized from `CMLatti
 public noncomputable section
 
 open Complex Submodule
-open scoped NNReal Real
+open scoped Real
 
 namespace TauCeti.AppellHumbertData
 
@@ -75,12 +75,6 @@ theorem torsionValue_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) 
       exp (-(π * I * D.riemannForm u v)) * D.torsionValue f (u + v) := by
   rw [torsionValue_def, torsionValue_def, twistedTranslate_twistedTranslate, Pi.smul_apply,
     smul_eq_mul]
-
-/-- At a torsion point `x`, the valuation of `D.torsionValue f x` is `thetaSize L v D.form f x`. -/
-theorem valuation_torsionValue_eq_thetaSize (v : Valuation ℂ ℝ≥0) (D : AppellHumbertData L)
-    (f : V → ℂ) (x : L.torsionPoints) :
-    v (D.torsionValue f x) = thetaSize L v D.form f x := by
-  rw [torsionValue_def, thetaSize_eq_valuation_twistedTranslate]
 
 /-- For torsion points `u, v ∈ L.torsionPoints`, the Heisenberg phase relating the torsion values
 of `D.twistedTranslate v f` at `u` and `f` at `u + v` is a root of unity, so every valuation takes
