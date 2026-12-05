@@ -30,8 +30,8 @@ The map `h` only involves `b` and `b'` where `χ ≠ 0`, so they need only be de
 `U` containing the projection of the closed support of `χ`. When `χ` is `C^n` and `d = b' - b` is
 `C^n` on such a `U`, the map `h` is `C^n` on all of `E × F` (`TauCeti.contDiff_graphCutoffMap`).
 Its displacement `h - id` is `c`-Lipschitz as soon as `‖Dχ‖ ‖d‖ + |χ| ‖Dd‖ ≤ c` on the closed
-support of `χ` (`TauCeti.lipschitzWith_graphCutoffMap_sub`), and for `c < 1` and `1 ≤ n` the map
-`h` is then a `C^n` diffeomorphism of `E × F`
+support of `χ` (`TauCeti.lipschitzWith_graphCutoffMap_sub_self`), and for `c < 1` and `1 ≤ n`
+the map `h` is then a `C^n` diffeomorphism of `E × F`
 (`TauCeti.exists_diffeomorph_coe_eq_graphCutoffMap`), being a Lipschitz-small perturbation of the
 identity (`LipschitzWith.idAddDiffeomorph`).
 
@@ -52,8 +52,8 @@ close to the identity is in turn realized by an isotopy through the displacement
 
 * `TauCeti.graphCutoffMap`: the map `(x, y) ↦ (x, y + χ (x, y) • d x)`.
 * `TauCeti.image_graphCutoffMap_graphOn`: it moves one graph onto the other where `χ = 1`.
-* `TauCeti.contDiff_graphCutoffMap`, `TauCeti.lipschitzWith_graphCutoffMap_sub`: its smoothness
-  and the Lipschitz bound on its displacement.
+* `TauCeti.contDiff_graphCutoffMap`, `TauCeti.lipschitzWith_graphCutoffMap_sub_self`: its
+  smoothness and the Lipschitz bound on its displacement.
 * `TauCeti.exists_diffeomorph_coe_eq_graphCutoffMap`: it is a diffeomorphism when its displacement
   is Lipschitz with constant less than one.
 * `TauCeti.exists_cutoff_forall_graphCutoffMap`: a cutoff adapted to a compact piece of a graph,
@@ -144,44 +144,41 @@ theorem contDiff_graphCutoffMap {n : WithTop ℕ∞} {U : Set E} (hχ : ContDiff
 differentiable on an open set `U` containing the projection of the closed support of `χ`, and
 `‖Dχ‖ ‖d‖ + |χ| ‖Dd‖ ≤ c` on that closed support, then `z ↦ h z - z` is `c`-Lipschitz for the
 graph cutoff map `h`. -/
-theorem lipschitzWith_graphCutoffMap_sub {U : Set E} {c : ℝ≥0} (hχ : Differentiable ℝ χ)
+theorem lipschitzWith_graphCutoffMap_sub_self {U : Set E} {c : ℝ≥0} (hχ : Differentiable ℝ χ)
     (hd : DifferentiableOn ℝ d U) (hU : IsOpen U) (hχU : tsupport χ ⊆ Prod.fst ⁻¹' U)
     (hc : ∀ z ∈ tsupport χ, ‖fderiv ℝ χ z‖ * ‖d z.1‖ + |χ z| * ‖fderiv ℝ d z.1‖ ≤ c) :
     LipschitzWith c fun z ↦ graphCutoffMap χ d z - z := by
-  -- Over `U` the derivative of the vertical displacement is at most `‖Dχ‖ ‖d‖ + |χ| ‖Dd‖`.
-  have hder : ∀ z : E × F, z.1 ∈ U → ∃ w : E × F →L[ℝ] F,
-      HasFDerivAt (fun z : E × F ↦ χ z • d z.1) w z ∧
-        ‖w‖ ≤ ‖fderiv ℝ χ z‖ * ‖d z.1‖ + |χ z| * ‖fderiv ℝ d z.1‖ := fun z hz ↦ by
-    have hdz : HasFDerivAt (fun z : E × F ↦ d z.1)
-        ((fderiv ℝ d z.1).comp (ContinuousLinearMap.fst ℝ E F)) z :=
-      ((hd.differentiableAt (hU.mem_nhds hz)).hasFDerivAt).comp z hasFDerivAt_fst
-    refine ⟨_, (hχ z).hasFDerivAt.fun_smul hdz, ?_⟩
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, Real.norm_eq_abs, ContinuousLinearMap.norm_smulRight_apply, add_comm]
+  -- The graph cutoff map is the cutoff perturbation of the vertical shift `f z = z + (0, d z.1)`.
+  set f : E × F → E × F := fun z ↦ z + (0, d z.1)
+  have hh : (fun z ↦ graphCutoffMap χ d z - z) = fun z ↦ (z + χ z • (f z - z)) - z := by
+    ext z <;> simp [f]
+  -- Over `U` the shift differs from the identity by `(0, Dd)`, of norm `‖Dd‖`.
+  have hf : ∀ z : E × F, z.1 ∈ U → HasFDerivAt f (ContinuousLinearMap.id ℝ (E × F) +
+      (0 : E × F →L[ℝ] E).prod ((fderiv ℝ d z.1).comp (ContinuousLinearMap.fst ℝ E F))) z :=
+    fun z hz ↦ (hasFDerivAt_id z).add <| (hasFDerivAt_const 0 z).prodMk <|
+      (hd.differentiableAt (hU.mem_nhds hz)).hasFDerivAt.comp z hasFDerivAt_fst
+  have hdiff : Differentiable ℝ fun z ↦ z + χ z • (f z - z) := fun z ↦ by
+    by_cases hz : z ∈ tsupport χ
+    · exact differentiableAt_id.add
+        ((hχ z).smul ((hf z (hχU hz)).differentiableAt.sub differentiableAt_id))
+    · refine differentiableAt_id.congr_of_eventuallyEq ?_
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with w hw
+      simp [hw]
+  rw [hh]
+  refine lipschitzWith_of_nnNorm_fderiv_le (hdiff.fun_sub differentiable_fun_id) fun z ↦ ?_
+  rw [← NNReal.coe_le_coe, coe_nnNorm, fderiv_fun_sub (hdiff z) differentiableAt_fun_id,
+    fderiv_fun_id]
+  by_cases hz : z ∈ tsupport χ
+  · refine ((hχ z).norm_fderiv_cutoff_perturbation_sub_id_le
+      (hf z (hχU hz)).differentiableAt).trans (le_trans ?_ (hc z hz))
+    rw [(hf z (hχU hz)).fderiv, add_sub_cancel_left, ContinuousLinearMap.opNorm_prod, add_comm]
+    simp only [f, add_sub_cancel_left, Prod.norm_def, norm_zero, Real.norm_eq_abs,
+      max_eq_right (norm_nonneg _)]
     gcongr
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
       (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ E F))
-  -- Off the closed support of `χ` the vertical displacement vanishes near the point.
-  have hzero : ∀ z ∉ tsupport χ,
-      HasFDerivAt (fun z : E × F ↦ χ z • d z.1) (0 : E × F →L[ℝ] F) z := fun z hz ↦
-    (hasFDerivAt_const (0 : F) z).congr_of_eventuallyEq <| by
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with w hw
-      simp [hw]
-  have hdiff : Differentiable ℝ fun z : E × F ↦ χ z • d z.1 := fun z ↦ by
-    by_cases hz : z ∈ tsupport χ
-    · obtain ⟨w, hw, -⟩ := hder z (hχU hz)
-      exact hw.differentiableAt
-    · exact (hzero z hz).differentiableAt
-  have hlip : LipschitzWith c fun z : E × F ↦ χ z • d z.1 :=
-    lipschitzWith_of_nnNorm_fderiv_le hdiff fun z ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm]
-      by_cases hz : z ∈ tsupport χ
-      · obtain ⟨w, hw, hwle⟩ := hder z (hχU hz)
-        rw [hw.fderiv]
-        exact hwle.trans (hc z hz)
-      · rw [(hzero z hz).fderiv, norm_zero]
-        exact c.coe_nonneg
-  simpa using (LipschitzWith.const (0 : E)).prodMk hlip
+  · rw [fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport hz, sub_self, norm_zero]
+    exact c.coe_nonneg
 
 /-- **The graph cutoff map is a diffeomorphism.** Let `χ` be `C^n`, `1 ≤ n`, and let `d` be `C^n`
 on an open set `U` containing the projection of the closed support of `χ`, on Banach spaces. If
@@ -195,7 +192,7 @@ theorem exists_diffeomorph_coe_eq_graphCutoffMap [CompleteSpace E] [CompleteSpac
     ∃ h : (E × F) ≃ₘ^n⟮𝓘(ℝ, E × F), 𝓘(ℝ, E × F)⟯ (E × F),
       ⇑h = graphCutoffMap χ d ∧ ∀ z, (h.symm z).1 = z.1 := by
   have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
-  have hlip := lipschitzWith_graphCutoffMap_sub (hχ.differentiable hn0)
+  have hlip := lipschitzWith_graphCutoffMap_sub_self (hχ.differentiable hn0)
     (hd.differentiableOn hn0) hU hχU hc
   have hu : ContDiff ℝ n fun z ↦ graphCutoffMap χ d z - z :=
     (contDiff_graphCutoffMap hχ hd hU hχU).sub contDiff_id
@@ -269,7 +266,7 @@ theorem exists_cutoff_forall_graphCutoffMap [FiniteDimensional ℝ E] [FiniteDim
     (hχ.of_le (by exact_mod_cast le_top)) hd hU (fun z hz ↦ (hsupp hz).2) hbound hc1
   refine ⟨h, hh, ?_⟩
   rw [hh]
-  exact (lipschitzWith_graphCutoffMap_sub (hχ.differentiable (by simp))
+  exact (lipschitzWith_graphCutoffMap_sub_self (hχ.differentiable (by simp))
     (hd.differentiableOn hn0) hU (fun z hz ↦ (hsupp hz).2) hbound).weaken (min_le_left _ _)
 
 end Normed
