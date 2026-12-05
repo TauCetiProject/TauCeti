@@ -240,14 +240,17 @@ def changeFrameSectionsEquiv (J : RightAutomorphyFactor G X H) (b : X → H) :
 theorem changeFrameSectionsEquiv_apply (J : RightAutomorphyFactor G X H) (b : X → H)
     (f : J.sections R V) (x : X) :
     (changeFrameSectionsEquiv J b f : X → V) x = (b x)⁻¹ • (f : X → V) x :=
-  AutomorphyFactor.changeFrameSectionsEquiv_apply J.toLeftOp b⁻¹ f x
+  -- `LinearEquiv.trans` with `LinearEquiv.ofEq` does not change the underlying function, so by
+  -- `rfl` the value is that of the left isomorphism for the frame `b⁻¹`, evaluated at `x`.
+  (AutomorphyFactor.changeFrameSectionsEquiv_apply J.toLeftOp b⁻¹ f x).trans <| by
+    rw [Pi.inv_apply]
 
 @[simp]
 theorem changeFrameSectionsEquiv_symm_apply (J : RightAutomorphyFactor G X H) (b : X → H)
     (f : (J.changeFrame b).sections R V) (x : X) :
-    ((changeFrameSectionsEquiv J b).symm f : X → V) x = b x • (f : X → V) x :=
-  (AutomorphyFactor.changeFrameSectionsEquiv_symm_apply J.toLeftOp b⁻¹ _ x).trans <|
-    congrArg (· • (f : X → V) x) (inv_inv (b x))
+    ((changeFrameSectionsEquiv J b).symm f : X → V) x = b x • (f : X → V) x := by
+  obtain ⟨f, rfl⟩ := (changeFrameSectionsEquiv J b).surjective f
+  simp
 
 end Sections
 
