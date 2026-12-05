@@ -143,8 +143,8 @@ private theorem exists_sub_three_mem [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.a
   rcases Ideal.IsPrime.mem_or_mem ‹_› hmem with h | h
   · exact ⟨b, hb, hneg h⟩
   rcases Ideal.IsPrime.mem_or_mem ‹_› h with h | h
-  · exact ⟨z * b, by rw [mul_pow, hz3, hb, one_mul], hneg h⟩
-  · exact ⟨z ^ 2 * b, by rw [mul_pow, ← pow_mul, pow_mul', hz3, one_pow, hb, one_mul], hneg h⟩
+  · exact ⟨z * b, mul_pow_three_eq_two hz3 hb, hneg h⟩
+  · exact ⟨z ^ 2 * b, pow_mul_pow_three_eq_two hz3 hb 2, hneg h⟩
 
 /-- **The decomposition group fixes the cube root of `2` that is `≡ 3 mod Q`.** -/
 private theorem smul_eq_of_mem_decompositionGroup (hQv : Q.under (𝓞 ℚ) = v.asIdeal)

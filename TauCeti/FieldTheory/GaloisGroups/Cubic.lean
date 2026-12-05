@@ -175,33 +175,34 @@ theorem mem_rootSet_X_pow_three_sub_two {L : Type*} [CommRing L] [IsDomain L] [A
     {x : L} : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L ↔ x ^ 3 = 2 := by
   simpa only [map_ofNat] using mem_rootSet_X_pow_sub_C (F := ℚ) (a := 2) (x := x) three_ne_zero
 
-variable {K : Type*} [Field K]
-
-/-- A cube root of `2` in a field of characteristic zero is nonzero. -/
-theorem ne_zero_of_pow_three_eq_two [CharZero K] {β : K} (hβ : β ^ 3 = 2) : β ≠ 0 := by
+/-- A cube root of `2` in a semiring of characteristic zero is nonzero. -/
+theorem ne_zero_of_pow_three_eq_two {K : Type*} [Semiring K] [CharZero K] {β : K}
+    (hβ : β ^ 3 = 2) : β ≠ 0 := by
   rintro rfl
   norm_num at hβ
 
 /-- Multiplying a cube root of `2` by a power of a cube root of unity gives a cube root of `2`. -/
-theorem pow_mul_pow_three_eq_two {ζ β : K} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) (i : ℕ) :
-    (ζ ^ i * β) ^ 3 = 2 := by
+theorem pow_mul_pow_three_eq_two {K : Type*} [CommSemiring K] {ζ β : K} (hζ : ζ ^ 3 = 1)
+    (hβ : β ^ 3 = 2) (i : ℕ) : (ζ ^ i * β) ^ 3 = 2 := by
   rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul, hβ]
 
 /-- Multiplying a cube root of `2` by a cube root of unity gives a cube root of `2`. -/
-theorem mul_pow_three_eq_two {ζ β : K} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) : (ζ * β) ^ 3 = 2 := by
+theorem mul_pow_three_eq_two {K : Type*} [CommSemiring K] {ζ β : K} (hζ : ζ ^ 3 = 1)
+    (hβ : β ^ 3 = 2) : (ζ * β) ^ 3 = 2 := by
   rw [mul_pow, hζ, one_mul, hβ]
 
 /-- In a field of characteristic zero, every cube root of `2` is `ζ ^ i * β₀` for a fixed cube
 root `β₀`, a primitive cube root of unity `ζ` and some `i < 3`. -/
-theorem exists_eq_pow_mul_of_pow_three_eq_two [CharZero K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
-    {β β₀ : K} (hβ : β ^ 3 = 2) (hβ₀ : β₀ ^ 3 = 2) : ∃ i < 3, β = ζ ^ i * β₀ := by
+theorem exists_eq_pow_mul_of_pow_three_eq_two {K : Type*} [Field K] [CharZero K] {ζ : K}
+    (hζ : IsPrimitiveRoot ζ 3) {β β₀ : K} (hβ : β ^ 3 = 2) (hβ₀ : β₀ ^ 3 = 2) :
+    ∃ i < 3, β = ζ ^ i * β₀ := by
   obtain ⟨i, hi, h⟩ := hζ.eq_pow_of_pow_eq_one (ξ := β / β₀)
     (by rw [div_pow, hβ, hβ₀, div_self two_ne_zero])
   exact ⟨i, hi, by rw [h, div_mul_cancel₀ _ (ne_zero_of_pow_three_eq_two hβ₀)]⟩
 
 /-- `X³ - 2` is the minimal polynomial over `ℚ` of each of its roots. -/
-theorem minpoly_eq_X_pow_three_sub_two [Algebra ℚ K] {β : K} (hβ : β ^ 3 = 2) :
-    minpoly ℚ β = X ^ 3 - 2 :=
+theorem minpoly_eq_X_pow_three_sub_two {K : Type*} [Ring K] [Nontrivial K] [Algebra ℚ K] {β : K}
+    (hβ : β ^ 3 = 2) : minpoly ℚ β = X ^ 3 - 2 :=
   (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_three_sub_two
     (by rw [map_sub, map_pow, aeval_X, hβ, map_ofNat, sub_self]) (by monicity!)).symm
 
