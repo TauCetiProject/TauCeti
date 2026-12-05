@@ -455,7 +455,7 @@ private theorem tendsto_log_norm_sq_of_sectionValue_eq_mul {h : ℂ → ℂ}
 /-- **The maximum principle for the ratio.** If `α_x = h α_{y₁} α_{y₂}` for vortices `x`, `y₁`, `y₂`
 with `|α| → 1` at infinity and a nowhere-vanishing `C²` factor `h`, and the zeros of
 `α_{y₁} α_{y₂}` have empty interior, then `|h| ≤ 1`. -/
-private theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
+theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
     (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
     (hy₂sol : ∀ z, equation y₂ z = 0)
@@ -517,8 +517,9 @@ theorem exists_contDiff_sectionValue_eq_mul_mul_of_add {k : ℕ∞} (hk : 1 ≤ 
     (isZeroMultiplicity_iff.1 (isZeroMultiplicity_sectionValue_mulField hm₁ hm₂))
   exact ⟨h, hh, hh₀, fun z ↦ by rw [hα z, sectionValue_mulField]⟩
 
-/-- The zeros of `α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
-private theorem dense_setOf_sectionValue_mul_ne_zero {D₁ D₂ : Multiset ℂ}
+/-- **The product of two sections with finite divisors is nonzero on a dense set.** The zeros of
+`α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
+theorem dense_setOf_sectionValue_mul_ne_zero {D₁ D₂ : Multiset ℂ}
     (hD₁ : IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁))
     (hD₂ : IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂)) :
     Dense {z | sectionValue y₁ z * sectionValue y₂ z ≠ 0} := by

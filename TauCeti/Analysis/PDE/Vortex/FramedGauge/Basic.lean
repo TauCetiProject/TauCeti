@@ -29,7 +29,9 @@ unweighted Sobolev space. The smooth group here is not a Banach completion.
 A function `g` that is smooth near infinity and tends to one is made positive near infinity by a
 smooth framed gauge (`TauCeti.Vortex.exists_framedGaugeGroup_mul_eq_norm`). The gauge is `v / |v|`
 for `v = 1 + χ (conj g - 1)`, with `χ` a cutoff equal to one outside a large disc, so no logarithm
-of the phase is chosen.
+of the phase is chosen. When `g` is smooth and nowhere zero on the whole plane, the gauge
+`exp (-i arg g) = |g| / g` makes it positive everywhere
+(`TauCeti.Vortex.exp_neg_arg_mem_framedGaugeGroup`).
 
 The linear part `gaugeLinearAction` fixes the connection variation and rotates its section
 variation. At each point it is the linear isometry `TauCeti.Vortex.gaugeFrame (u z)` of `ℝ⁴`,
@@ -1003,6 +1005,30 @@ theorem exists_framedGaugeGroup_mul_eq_norm {g : ℂ → ℂ}
   rw [hu z, hvz, Complex.norm_conj, div_mul_eq_mul_div, conj_mul',
     div_eq_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hgz))]
   ring
+
+/-- A circle-valued map `u` with `u h = |h|` for a nowhere-vanishing `h : ℂ → ℂ` is `|h| / h`, so it
+is as regular as `h`. -/
+theorem contDiff_coe_of_mul_eq_norm {n : WithTop ℕ∞} {h : ℂ → ℂ} {u : ℂ → Circle}
+    (hh : ContDiff ℝ n h) (hh₀ : ∀ z, h z ≠ 0) (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) :
+    ContDiff ℝ n fun z ↦ (u z : ℂ) := by
+  have : (fun z ↦ (u z : ℂ)) = fun z ↦ (‖h z‖ : ℂ) * (h z)⁻¹ :=
+    funext fun z ↦ by rw [← hu z, mul_inv_cancel_right₀ (hh₀ z)]
+  rw [this]
+  exact (ofRealCLM.contDiff.comp (hh.norm ℝ hh₀)).mul (hh.inv hh₀)
+
+/-- **A framed gauge making a nowhere-vanishing function positive.** If `g : ℂ → ℂ` is smooth,
+nowhere zero and tends to one at infinity, then the gauge `exp (-i arg g) = |g| / g`, which
+satisfies `exp (-i arg g) g = |g|` everywhere (`Circle.exp_neg_arg_mul_self`), is a smooth framed
+gauge, although `arg g` itself need not be continuous. -/
+theorem exp_neg_arg_mem_framedGaugeGroup {g : ℂ → ℂ} (hg : ContDiff ℝ ∞ g) (hg₀ : ∀ z, g z ≠ 0)
+    (hgt : Tendsto g (cocompact ℂ) (𝓝 1)) :
+    (fun z ↦ Circle.exp (-arg (g z))) ∈ framedGaugeGroup := by
+  refine (mem_framedGaugeGroup _).2
+    ⟨contDiff_coe_of_mul_eq_norm hg hg₀ fun z ↦ Circle.exp_neg_arg_mul_self (g z), ?_⟩
+  have harg : Tendsto (fun z ↦ -arg (g z)) (cocompact ℂ) (𝓝 0) := by
+    simpa only [arg_one, neg_zero, Function.comp_def] using
+      ((continuousAt_arg one_mem_slitPlane).tendsto.comp hgt).neg
+  simpa only [Circle.exp_zero, Function.comp_def] using (Circle.exp.continuous.tendsto 0).comp harg
 
 /-- **The framed gauge action is free at a field with nowhere dense zeros.** If the section of
 `y` is nonzero on a dense set, then a smooth framed gauge is determined by its action on `y`. -/
