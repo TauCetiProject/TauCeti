@@ -318,7 +318,6 @@ omit [Finite G] in
 /-- The identification of extension of scalars with scalar extension of the
 representation, on pure tensors: the balanced tensor `s ⊗ p` maps to the action of `s` on
 the image of `1 ⊗ p`. -/
-@[simp]
 theorem balancedExtensionMonoidAlgebraEquiv_tmul (s : K[G]) (p : M) :
     balancedExtensionMonoidAlgebraEquiv K
         (BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K)) s p) =
