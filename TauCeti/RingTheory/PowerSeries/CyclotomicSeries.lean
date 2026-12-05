@@ -218,8 +218,7 @@ theorem map_cyclotomicSeriesUnit (f : R →+* S) {a : ℕ} (ha : IsUnit (a : R))
 (`smoothingSeries_spec`), formally `1 / X - a / ((1 + X) ^ a - 1)`. It is the quotient
 `∑ₙ f_a[n + 1] Xⁿ` of `f_a - a` by `X`, multiplied by the unit inverse of `f_a`. -/
 def smoothingSeries (a : ℕ) (ha : IsUnit (a : R)) : R⟦X⟧ :=
-  mk (fun n ↦ coeff (n + 1) (cyclotomicSeries a : R⟦X⟧)) *
-    ↑(isUnit_cyclotomicSeries_iff.2 ha).unit⁻¹
+  mk (fun n ↦ coeff (n + 1) (cyclotomicSeries a : R⟦X⟧)) * ↑(cyclotomicSeriesUnit a ha)⁻¹
 
 /-- The defining equation `X f_a F_a = f_a - a` of the smoothing series. -/
 theorem smoothingSeries_spec (a : ℕ) (ha : IsUnit (a : R)) :
@@ -228,12 +227,12 @@ theorem smoothingSeries_spec (a : ℕ) (ha : IsUnit (a : R)) :
   rw [constantCoeff_cyclotomicSeries] at hQ
   rw [smoothingSeries, hQ]
   linear_combination (X * mk fun n ↦ coeff (n + 1) (cyclotomicSeries a : R⟦X⟧)) *
-    (isUnit_cyclotomicSeries_iff.2 ha).mul_val_inv
+    cyclotomicSeries_mul_inv_cyclotomicSeriesUnit a ha
 
 /-- Without the factor `X`: `f_a F_a` is the quotient `∑ₙ f_a[n + 1] Xⁿ` of `f_a - a` by `X`. -/
 theorem cyclotomicSeries_mul_smoothingSeries (a : ℕ) (ha : IsUnit (a : R)) :
     cyclotomicSeries a * smoothingSeries a ha = mk fun n ↦ coeff (n + 1) (cyclotomicSeries a) := by
-  rw [smoothingSeries, mul_left_comm, (isUnit_cyclotomicSeries_iff.2 ha).mul_val_inv, mul_one]
+  rw [smoothingSeries, mul_left_comm, cyclotomicSeries_mul_inv_cyclotomicSeriesUnit, mul_one]
 
 /-- The smoothing series is the unique solution `F` of `X f_a F = f_a - a`. -/
 theorem eq_smoothingSeries_iff {a : ℕ} (ha : IsUnit (a : R)) {F : R⟦X⟧} :
