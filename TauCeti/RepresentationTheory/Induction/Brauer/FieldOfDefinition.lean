@@ -60,10 +60,6 @@ theorem indVirtualCharacters_eq_map_of_isPrimitiveRoot {L : Type w} [Field L] [A
     (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
     indVirtualCharacters L G P =
       (indVirtualCharacters K G P).map ((algebraMap K L).toAddMonoidHom.compLeft G) := by
-  -- Scalar extension of coefficients is postcomposition with the algebra map.
-  have hcomp (X : Type v) (h : X → K) :
-      (algebraMap K L).toAddMonoidHom.compLeft X h = (algebraMap K L).toAddMonoidHom ∘ h :=
-    funext fun x ↦ by simp [AddMonoidHom.compLeft_apply]
   apply le_antisymm
   · rw [indVirtualCharacters_le_iff]
     intro S hS ψ hψ
@@ -74,12 +70,14 @@ theorem indVirtualCharacters_eq_map_of_isPrimitiveRoot {L : Type w} [Field L] [A
     obtain ⟨ψ₀, hψ₀, rfl⟩ := AddSubgroup.mem_map.mp hψ
     refine AddSubgroup.mem_map.mpr
       ⟨Subgroup.indClassFun S ψ₀, indClassFun_mem_indVirtualCharacters hS hψ₀, ?_⟩
-    rw [hcomp, hcomp, Subgroup.indClassFun_comp]
+    exact (Subgroup.indClassFun_comp S (algebraMap K L).toAddMonoidHom ψ₀).symm
   · rw [AddSubgroup.map_le_iff_le_comap, indVirtualCharacters_le_iff]
     intro S hS ψ hψ
-    rw [AddSubgroup.mem_comap, hcomp, ← Subgroup.indClassFun_comp, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass]
-    exact indClassFun_mem_indVirtualCharacters hS
+    rw [AddSubgroup.mem_comap]
+    change (algebraMap K L).toAddMonoidHom ∘ Subgroup.indClassFun S ψ ∈
+      indVirtualCharacters L G P
+    rw [← Subgroup.indClassFun_comp]
+    simpa using indClassFun_mem_indVirtualCharacters hS
       ((algebraMap K L).comp_mem_virtualCharacters hψ)
 
 /-- **Brauer's induction theorem over a field of definition.** Let `K` be a field of
@@ -93,13 +91,11 @@ theorem indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoo
     indVirtualCharacters K G (fun E ↦ IsElementary E) = virtualCharacters K G := by
   refine le_antisymm indVirtualCharacters_le_virtualCharacters fun f hf ↦ ?_
   let ι := (algebraMap K (AlgebraicClosure K)).toAddMonoidHom.compLeft G
-  have hι (h : G → K) : ι h = algebraMap K (AlgebraicClosure K) ∘ h :=
-    funext fun x ↦ by simp [ι, AddMonoidHom.compLeft_apply]
   have hιinj : Function.Injective ι := fun g₁ g₂ h ↦
-    (algebraMap K (AlgebraicClosure K)).injective.comp_left (by rwa [hι, hι] at h)
+    (algebraMap K (AlgebraicClosure K)).injective.comp_left (by exact h)
   have hfL : ι f ∈ (indVirtualCharacters K G (fun E ↦ IsElementary E)).map ι := by
     rw [← indVirtualCharacters_eq_map_of_isPrimitiveRoot _ hζ hG,
-      indVirtualCharacters_eq_virtualCharacters_isElementary, hι]
+      indVirtualCharacters_eq_virtualCharacters_isElementary]
     exact (algebraMap K (AlgebraicClosure K)).comp_mem_virtualCharacters hf
   exact (AddSubgroup.mem_map_iff_mem hιinj).mp hfL
 
