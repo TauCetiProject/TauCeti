@@ -37,9 +37,11 @@ extend uniquely via `LieEquiv.ofIsCompl` to a reductive Cartan involution of `L`
 * `LieEquiv.isReductiveCartanInvolution_ofIsCompl_iff`: an automorphism built from `(θZ, θD)` on
   `Z(L) ⊕ [L, L]` is a reductive Cartan involution iff `θZ` is involutive and `θD` is a Cartan
   involution.
-* `LieEquiv.IsReductiveCartanInvolution.hasCentralRadical` and
-  `LieEquiv.IsReductiveCartanInvolution.isCompl_center_derivedSeries`: a reductive Cartan
-  involution over an ordered field forces `L` to be reductive and split as `Z(L) ⊕ [L, L]`.
+* `LieEquiv.IsReductiveCartanInvolution.hasCentralRadical`,
+  `LieEquiv.IsReductiveCartanInvolution.isCompl_center_derivedSeries`, and
+  `LieEquiv.IsReductiveCartanInvolution.exists_center_add_derived_of_apply_eq_neg`: a reductive
+  Cartan involution over an ordered field forces `L` to be reductive, splits `L = Z(L) ⊕ [L, L]`,
+  and splits `-1`-eigenvectors as `z + d` with `z ∈ Z(L)` a `-1`-eigenvector and `d ∈ [L, L]`.
 * `LieEquiv.IsCartanInvolution.isReductiveCartanInvolution` and
   `LieEquiv.IsReductiveCartanInvolution.isCartanInvolution_iff_center_eq_bot`: comparison with
   semisimple Cartan involutions.
@@ -138,6 +140,32 @@ theorem isCompl_center_derivedSeries (hθ : θ.IsReductiveCartanInvolution) :
     IsCompl (center K L) (derivedSeries K L 1) :=
   have := hθ.isKilling_derivedSeries
   TauCeti.isCompl_center_derivedSeries_of_isKilling_derivedSeries K L
+
+/-- An element `X` in the `-1`-eigenspace of a reductive Cartan involution `θ` splits as `z + d`
+with `z ∈ Z(L)`, `d ∈ [L, L]`, and `θ z = -z`. -/
+theorem exists_center_add_derived_of_apply_eq_neg (hθ : θ.IsReductiveCartanInvolution) {X : L}
+    (hX : θ X = -X) :
+    ∃ z ∈ center K L, ∃ d ∈ derivedSeries K L 1, X = z + d ∧ θ z = -z := by
+  have hcompl := hθ.isCompl_center_derivedSeries
+  have hmemSup : X ∈ (center K L).toSubmodule ⊔ (derivedSeries K L 1).toSubmodule := by
+    rw [(LieSubmodule.isCompl_toSubmodule.mpr hcompl).sup_eq_top]
+    trivial
+  obtain ⟨z, hz, d, hd, hzd⟩ := Submodule.mem_sup.1 hmemSup
+  have hθz_mem : θ z ∈ center K L := θ.apply_mem_center_iff.2 hz
+  have hθd_mem : θ d ∈ derivedSeries K L 1 := (θ.apply_mem_derivedSeries_iff 1).2 hd
+  have hθsum : θ z + θ d = -z + -d := by
+    rw [← map_add, hzd, hX, ← hzd, neg_add]
+  have hdiff : θ z - -z = -d - θ d :=
+    eq_sub_of_add_eq (by rw [sub_neg_eq_add, add_right_comm, hθsum]; abel)
+  have hmemZ : θ z - -z ∈ center K L := (center K L).sub_mem hθz_mem (neg_mem hz)
+  have hmemD : θ z - -z ∈ derivedSeries K L 1 := by
+    rw [hdiff]
+    exact (derivedSeries K L 1).sub_mem (neg_mem hd) hθd_mem
+  have hz_eq_neg : θ z = -z :=
+    sub_eq_zero.1
+      ((Submodule.disjoint_def.1 (LieSubmodule.disjoint_toSubmodule.mpr hcompl.disjoint))
+        _ hmemZ hmemD)
+  exact ⟨z, hz, d, hd, hzd.symm, hz_eq_neg⟩
 
 end IsReductiveCartanInvolution
 
