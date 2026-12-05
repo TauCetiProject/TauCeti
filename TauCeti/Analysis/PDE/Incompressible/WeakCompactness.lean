@@ -45,7 +45,7 @@ such as the energy bound in `L^∞(a, b; L²)`, pass to weak limits
 
 * `TauCeti.SolenoidalW1p.surjective_inclusionInDoubleDual`: `W^{1,q}_σ(E)` is reflexive.
 * `TauCeti.SolenoidalW1p.surjective_inclusionInDoubleDual_Lp`: `Lᵖ(ν; W^{1,q}_σ(E))` is reflexive.
-* `TauCeti.SolenoidalW1p.exists_subseq_tendsto_toWeakSpace`: a sequence bounded in
+* `TauCeti.SolenoidalW1p.tendsto_subseq_toWeakSpace_of_eLpNorm_le`: a sequence bounded in
   `Lᵖ(ν; W^{1,q}_σ(E))` has a weakly convergent subsequence.
 
 ## References
@@ -161,7 +161,7 @@ theorem surjective_inclusionInDoubleDual_Lp {α : Type*} [MeasurableSpace α] (�
 /-- **Weak compactness in `Lᵖ(ν; W^{1,q}_σ(E))`.** For `1 < p, q < ∞`, a sequence of functions
 `u n : α → W^{1,q}_σ(E)` bounded in `Lᵖ(ν; W^{1,q}_σ(E))` has a subsequence converging weakly in
 `Lᵖ(ν; W^{1,q}_σ(E))` to some `v` in that space. -/
-theorem exists_subseq_tendsto_toWeakSpace {α : Type*} [MeasurableSpace α] {ν : Measure α}
+theorem tendsto_subseq_toWeakSpace_of_eLpNorm_le {α : Type*} [MeasurableSpace α] {ν : Measure α}
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) (hq : 1 < q) (hq_top : q ≠ ∞)
     {u : ℕ → α → SolenoidalW1p E q μ} (hu : ∀ n, MemLp (u n) p ν) {M : ℝ≥0}
     (hM : ∀ n, eLpNorm (u n) p ν ≤ M) :
