@@ -5,32 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import TauCeti.Analysis.Complex.CanonicalProduct.RankBound
-public import TauCeti.Analysis.Complex.FiniteOrder
-import Mathlib.Analysis.Analytic.Polynomial
-import TauCeti.Analysis.Complex.CanonicalProduct.FiniteRank
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.MvPolynomial.L1Norm
-import TauCeti.Analysis.Normed.Ring.PowSubPow
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
-# Rapid decay on vertical strips and interpolation of polynomial zero fibres
+# Rapid decay on vertical strips
 
 A function `ν` on `ℂⁿ = ι → ℂ` decays rapidly on vertical strips
 (`TauCeti.HasRapidVerticalDecay`) if on every strip `‖Re z‖ ≤ M`, for the sup norm of the real
-parts, `(1 + ‖z‖) ^ r * ‖ν z‖` is bounded for every `r : ℕ`. Such functions are the spectral
-symbols from which Schwartz multipliers on real reductive groups are built, so one needs entire
-functions with prescribed zeros and this decay.
+parts, `(1 + ‖z‖) ^ r * ‖ν z‖` is bounded for every `r : ℕ`. Entire functions with this decay and
+prescribed zeros are used to construct the spectral symbols from which Schwartz multipliers on real
+reductive groups are built.
 
-The damping factor `exp (∑ i, z i ^ (2 * m))` with `m` odd has real part
+The damping factor `exp (∑ i, z i ^ (2 * m))` with `m` odd has exponent of real part at most
 `-‖z‖ ^ (2 * m) + O((1 + ‖z‖) ^ (2 * m - 1))` on each vertical strip, because
-`(i y) ^ (2 * m) = -y ^ (2 * m)`. It therefore beats every bound `exp (C * (1 + ‖z‖) ^ D)`
-with `D < 2 * m` there (`TauCeti.hasRapidVerticalDecay_mul_cexp_sum_pow`), and it has no zeros.
-Composing an entire function `ψ` of finite order with a polynomial `q` gives such a bound, so
-`ψ (q z) * exp (∑ i, z i ^ (2 * m))` is an entire, rapidly vertically decreasing function whose
-zero set is exactly `q⁻¹ (ψ⁻¹ 0)`. Applied to a canonical product, this realizes `q⁻¹ Λ` as
-such a zero set for every set `Λ ⊆ ℂ` of finite rank.
+`(i y) ^ (2 * m) = -y ^ (2 * m)`; since `‖exp w‖ = exp (Re w)`, the factor has norm at most
+`exp (-‖z‖ ^ (2 * m) + O((1 + ‖z‖) ^ (2 * m - 1)))` there. It therefore beats every bound
+`exp (C * (1 + ‖z‖) ^ D)` with `D < 2 * m` there (`TauCeti.hasRapidVerticalDecay_mul_cexp_sum_pow`),
+and it has no zeros. Its use to interpolate polynomial zero fibres is in
+`TauCeti.Analysis.Complex.VerticalStrip.RapidDecay.Interpolation`.
 
 ## Main definitions
 
@@ -39,14 +35,10 @@ such a zero set for every set `Λ ⊆ ℂ` of finite rank.
 ## Main results
 
 * `TauCeti.HasRapidVerticalDecay.mul_of_norm_le`: rapid decay survives multiplication by a
-  function of polynomial growth on vertical strips.
+  function of polynomial growth on vertical strips, in particular by a polynomial
+  (`TauCeti.HasRapidVerticalDecay.mul_eval`).
 * `TauCeti.hasRapidVerticalDecay_mul_cexp_sum_pow`: the damping factor turns a bound
   `exp (C * (1 + ‖z‖) ^ D)` into rapid vertical decay.
-* `TauCeti.exists_differentiable_hasRapidVerticalDecay_eq_zero_iff`: for `ψ` entire of finite
-  order and a polynomial `q`, some entire rapidly vertically decreasing `ν` vanishes exactly
-  where `ψ (q z) = 0`.
-* `Set.HasRankBound.exists_differentiable_hasRapidVerticalDecay_eq_zero_iff`: the same for
-  the zero set `q⁻¹ Λ` with `Λ` of finite rank.
 
 ## References
 
@@ -76,7 +68,8 @@ theorem hasRapidVerticalDecay_def : HasRapidVerticalDecay ν ↔ ∀ M : ℝ, �
   Iff.rfl
 
 /-- The zero function decays rapidly on vertical strips. -/
-theorem hasRapidVerticalDecay_zero : HasRapidVerticalDecay (0 : (ι → ℂ) → ℂ) :=
+@[simp]
+theorem hasRapidVerticalDecay_zero : HasRapidVerticalDecay fun _ : ι → ℂ ↦ (0 : ℂ) :=
   fun _ _ ↦ ⟨0, fun _ _ ↦ by simp⟩
 
 namespace HasRapidVerticalDecay
@@ -124,6 +117,13 @@ theorem const_mul (hν : HasRapidVerticalDecay ν) (c : ℂ) :
     HasRapidVerticalDecay fun z ↦ c * ν z :=
   hν.mul_of_norm_le (μ := fun _ ↦ c) fun _ ↦ ⟨‖c‖, 0, fun _ _ ↦ by simp⟩
 
+/-- Rapid vertical decay survives multiplication by a polynomial, which grows at most like
+`(1 + ‖z‖) ^ deg p`. -/
+theorem mul_eval (hν : HasRapidVerticalDecay ν) (p : MvPolynomial ι ℂ) :
+    HasRapidVerticalDecay fun z ↦ eval z p * ν z :=
+  hν.mul_of_norm_le (μ := fun z ↦ eval z p) fun _ ↦
+    ⟨p.l1Norm, p.totalDegree, fun z _ ↦ p.norm_eval_le_l1Norm_mul_one_add_norm_pow z⟩
+
 end HasRapidVerticalDecay
 
 /-! ### The damping factor -/
@@ -135,24 +135,22 @@ private theorem re_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {w : ℂ} (hw : |w.re
   have hy : |w.im| ≤ ‖w‖ := abs_im_le_norm w
   have hmax : max ‖w‖ ‖I * w.im‖ = ‖w‖ := by simpa using hy
   -- The imaginary part alone contributes `-|Im w| ^ (2 * m)`.
+  have hI2m : I ^ (2 * m) = -1 := by rw [pow_mul, I_sq, hm.neg_one_pow]
   have hI : ((I * w.im) ^ (2 * m)).re = -|w.im| ^ (2 * m) := by
-    rw [mul_pow, pow_mul, I_sq, hm.neg_one_pow, (even_two_mul m).pow_abs, ← ofReal_pow,
-      neg_one_mul, neg_re, ofReal_re]
+    rw [mul_pow, hI2m]
+    simp [← ofReal_pow, (even_two_mul m).pow_abs]
   -- Replacing `I * Im w` by `w` changes the power by at most `|Re w| (2 m) ‖w‖ ^ (2 m - 1)`.
   have hdiff : ‖w ^ (2 * m) - (I * w.im) ^ (2 * m)‖ ≤ M * (2 * m) * ‖w‖ ^ (2 * m - 1) := by
     refine (norm_pow_sub_pow_le _ _ _).trans ?_
     have hsub : w - I * w.im = w.re := by apply Complex.ext <;> simp
     rw [hsub, hmax, norm_real, Real.norm_eq_abs]
     push_cast
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hw (by positivity))
-      (by positivity)
+    gcongr
   have hnorm : ‖w‖ ^ (2 * m) - |w.im| ^ (2 * m) ≤ M * (2 * m) * ‖w‖ ^ (2 * m - 1) := by
-    refine (le_abs_self _).trans ((abs_pow_sub_pow_le _ _ _).trans ?_)
-    have hre : ‖w‖ - |w.im| ≤ |w.re| := by linarith [norm_le_abs_re_add_abs_im w]
-    rw [abs_of_nonneg (sub_nonneg.mpr hy), abs_norm, abs_abs, max_eq_left hy]
+    have hre : ‖w‖ - |w.im| ≤ M := by linarith [norm_le_abs_re_add_abs_im w]
+    refine (pow_sub_pow_le_of_nonneg (norm_nonneg _) (abs_nonneg _) _).trans ?_
     push_cast
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (hre.trans hw) (by positivity))
-      (by positivity)
+    gcongr
   have hre := re_le_norm (w ^ (2 * m) - (I * w.im) ^ (2 * m))
   rw [sub_re, hI] at hre
   linarith
@@ -170,9 +168,8 @@ private theorem re_sum_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {z : ι → ℂ}
   have hsup : ‖z‖ ^ (2 * m) ≤ ∑ i, ‖z i‖ ^ (2 * m) := by
     rcases isEmpty_or_nonempty ι with hι | hι
     · simp [Subsingleton.elim z 0, hm.pos.ne']
-    · obtain ⟨i, -, hi⟩ := exists_mem_eq_sup univ univ_nonempty fun i ↦ ‖z i‖₊
-      have hzi : ‖z‖ = ‖z i‖ := by rw [Pi.norm_def, hi, coe_nnNorm]
-      rw [hzi]
+    · obtain ⟨⟨i, hi⟩, -⟩ := IsGreatest.pi_norm z
+      rw [← hi]
       exact single_le_sum (f := fun i ↦ ‖z i‖ ^ (2 * m)) (fun _ _ ↦ by positivity) (mem_univ i)
   have hsum : ∑ i, ‖z i‖ ^ (2 * m - 1) ≤ Fintype.card ι * ‖z‖ ^ (2 * m - 1) := by
     simpa using sum_le_card_nsmul univ (fun i ↦ ‖z i‖ ^ (2 * m - 1)) _
@@ -192,12 +189,12 @@ private theorem re_sum_pow_le {m : ℕ} (hm : Odd m) {M : ℝ} {z : ι → ℂ}
 `u ≥ B'`. -/
 private theorem mul_one_add_pow_sub_pow_succ_le {B t : ℝ} (hB : 0 ≤ B) (ht : 0 ≤ t) (n : ℕ) :
     B * (1 + t) ^ n - t ^ (n + 1) ≤ (B + (n + 1)) ^ (n + 1) := by
+  have hshift : 1 + t - t = 1 := add_sub_cancel_right 1 t
+  -- Replacing `t` by `1 + t` costs at most `(n + 1) (1 + t) ^ n`.
+  have hstep : (1 + t) ^ (n + 1) - t ^ (n + 1) ≤ (n + 1) * (1 + t) ^ n := by
+    simpa [hshift] using pow_sub_pow_le_of_nonneg (a := 1 + t) (by positivity) ht (n + 1)
   set u := 1 + t
   have hu : 0 ≤ u := by positivity
-  have htu : u ^ (n + 1) - t ^ (n + 1) ≤ (n + 1) * u ^ n := by
-    have h := (le_abs_self _).trans (abs_pow_sub_pow_le u t (n + 1))
-    rwa [show u - t = 1 by ring, abs_one, abs_of_nonneg hu, abs_of_nonneg ht,
-      max_eq_left (by linarith : t ≤ u), one_mul, Nat.add_sub_cancel, Nat.cast_succ] at h
   set B' := B + (n + 1)
   have hB' : 0 ≤ B' := by positivity
   have hpoly : B' * u ^ n - u ^ (n + 1) ≤ B' ^ (n + 1) := by
@@ -265,67 +262,6 @@ theorem hasRapidVerticalDecay_cexp_sum_sq :
     HasRapidVerticalDecay fun z : ι → ℂ ↦ cexp (∑ i, z i ^ 2) := by
   simpa using hasRapidVerticalDecay_mul_cexp_sum_pow (ι := ι) (Φ := fun _ ↦ 1) (C := 0) (D := 0)
     odd_one (by norm_num) fun _ ↦ by simp
-
-/-! ### Interpolation of polynomial zero fibres -/
-
-/-- **Interpolation of a polynomial zero fibre**, for `ψ` with an explicit growth bound: if `ψ` is
-entire with `‖ψ w‖ ≤ exp (C * (1 + ‖w‖) ^ d)` and `q` is a polynomial, some entire function
-decaying rapidly on vertical strips vanishes exactly where `ψ (q z) = 0`. -/
-theorem exists_differentiable_hasRapidVerticalDecay_eq_zero_iff_of_norm_le {ψ : ℂ → ℂ}
-    (hψ : Differentiable ℂ ψ) {C : ℝ} {d : ℕ}
-    (hbound : ∀ w, ‖ψ w‖ ≤ Real.exp (C * (1 + ‖w‖) ^ d)) (q : MvPolynomial ι ℂ) :
-    ∃ ν : (ι → ℂ) → ℂ, Differentiable ℂ ν ∧ HasRapidVerticalDecay ν ∧
-      ∀ z, ν z = 0 ↔ ψ (eval z q) = 0 := by
-  set e := q.totalDegree
-  set L := q.l1Norm
-  have hL : 0 ≤ L := l1Norm_nonneg q
-  -- The polynomial grows at most like `(1 + ‖z‖) ^ e`.
-  have hq : ∀ z : ι → ℂ, 1 + ‖eval z q‖ ≤ (1 + L) * (1 + ‖z‖) ^ e := by
-    intro z
-    have hmax : max 1 ‖z‖ ≤ 1 + ‖z‖ := max_le (by linarith [norm_nonneg z]) (by linarith)
-    have hpow : 1 ≤ (1 + ‖z‖) ^ e := one_le_pow₀ (by linarith [norm_nonneg z])
-    have h : ‖eval z q‖ ≤ L * (1 + ‖z‖) ^ e :=
-      (norm_eval_le_l1Norm_mul_max_one_pow q z).trans (by gcongr)
-    nlinarith
-  -- Hence `ψ ∘ q` satisfies a bound of the same shape, with exponent `d * e`.
-  have hcomp : ∀ z : ι → ℂ,
-      ‖ψ (eval z q)‖ ≤ Real.exp (max C 0 * (1 + L) ^ d * (1 + ‖z‖) ^ (d * e)) := by
-    intro z
-    calc
-      ‖ψ (eval z q)‖ ≤ Real.exp (C * (1 + ‖eval z q‖) ^ d) := hbound _
-      _ ≤ Real.exp (max C 0 * (1 + ‖eval z q‖) ^ d) := by gcongr; exact le_max_left C 0
-      _ ≤ Real.exp (max C 0 * ((1 + L) * (1 + ‖z‖) ^ e) ^ d) := by
-        gcongr
-        exact hq z
-      _ = _ := by rw [mul_pow, ← pow_mul, mul_comm e d, mul_assoc]
-  refine ⟨fun z ↦ ψ (eval z q) * cexp (∑ i, z i ^ (2 * (2 * (d * e) + 1))), ?_,
-    hasRapidVerticalDecay_mul_cexp_sum_pow (odd_two_mul_add_one _) (by omega) hcomp,
-    fun z ↦ by simp [exp_ne_zero]⟩
-  have hq' : Differentiable ℂ fun z : ι → ℂ ↦ eval z q :=
-    differentiableOn_univ.mp (AnalyticOnNhd.eval_mvPolynomial q).differentiableOn
-  exact (hψ.comp hq').mul (by fun_prop)
-
-/-- **Interpolation of a polynomial zero fibre.** If `ψ` is entire of finite order and `q` is a
-polynomial on `ι → ℂ`, some entire function decaying rapidly on vertical strips vanishes exactly
-on `q⁻¹ (ψ⁻¹ 0)`. -/
-theorem exists_differentiable_hasRapidVerticalDecay_eq_zero_iff {ψ : ℂ → ℂ}
-    (hψ : Differentiable ℂ ψ) (horder : IsFiniteOrder ψ) (q : MvPolynomial ι ℂ) :
-    ∃ ν : (ι → ℂ) → ℂ, Differentiable ℂ ν ∧ HasRapidVerticalDecay ν ∧
-      ∀ z, ν z = 0 ↔ ψ (eval z q) = 0 :=
-  let ⟨_, _, _, hbound⟩ := horder.exists_norm_le_exp_mul_one_add_norm_pow hψ.continuous
-  exists_differentiable_hasRapidVerticalDecay_eq_zero_iff_of_norm_le hψ hbound q
-
-/-- **Interpolation of the pullback of a set of finite rank.** If `Λ ⊆ ℂ` has a rank bound and `q`
-is a polynomial on `ι → ℂ`, some entire function decaying rapidly on vertical strips vanishes
-exactly on `q⁻¹ Λ`. It is obtained from the canonical product of `Λ`. -/
-theorem _root_.Set.HasRankBound.exists_differentiable_hasRapidVerticalDecay_eq_zero_iff
-    {Λ : Set ℂ} {p : ℕ} (h : Λ.HasRankBound p) (q : MvPolynomial ι ℂ) :
-    ∃ ν : (ι → ℂ) → ℂ, Differentiable ℂ ν ∧ HasRapidVerticalDecay ν ∧
-      ∀ z, ν z = 0 ↔ eval z q ∈ Λ := by
-  obtain ⟨ν, hν, hdecay, hzero⟩ :=
-    exists_differentiable_hasRapidVerticalDecay_eq_zero_iff_of_norm_le
-      h.differentiable_canonicalProduct h.norm_canonicalProduct_le_exp q
-  exact ⟨ν, hν, hdecay, fun z ↦ (hzero z).trans h.canonicalProduct_eq_zero_iff⟩
 
 end TauCeti
 

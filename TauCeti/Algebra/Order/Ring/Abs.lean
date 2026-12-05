@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -18,7 +20,9 @@ continuity of multiplication used when a measure is compared with its own square
 `|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at most `|b - c|`. Finally, `|a| ≤ a b`
 with `0 ≤ b` forces `0 ≤ a`.
 
-Everything is stated for any linearly ordered ring, commutative or not.
+Everything above is stated for any linearly ordered ring, commutative or not. In a linearly
+ordered commutative ring, the tangent-line bound `aⁿ - bⁿ ≤ (a - b) n aⁿ⁻¹` holds for all
+`a, b ≥ 0` (`TauCeti.pow_sub_pow_le_of_nonneg`).
 -/
 
 public section
@@ -68,5 +72,24 @@ theorem abs_sub_mul_le_of_abs_le_one {a b c d : R} (hd : |d| ≤ 1) :
     _ ≤ |a - d * b| + |b - c| := by
       rw [abs_mul]
       exact add_le_add_right (mul_le_of_le_one_left (abs_nonneg _) hd) _
+
+/-- **Tangent-line bound for powers.** For `0 ≤ a` and `0 ≤ b`,
+`a ^ n - b ^ n ≤ (a - b) * n * a ^ (n - 1)`: the graph of `x ↦ x ^ n` on `[0, ∞)` lies above its
+tangent line at `a`. For `b ≤ a` this is a one-sided form of `abs_pow_sub_pow_le`. -/
+theorem pow_sub_pow_le_of_nonneg {S : Type*} [CommRing S] [LinearOrder S] [IsOrderedRing S]
+    {a b : S} (ha : 0 ≤ a) (hb : 0 ≤ b) (n : ℕ) :
+    a ^ n - b ^ n ≤ (a - b) * n * a ^ (n - 1) := by
+  -- `a ^ n - b ^ n = (a - b) * ∑ i < n, a ^ i * b ^ (n - 1 - i)`, and each term of the sum is
+  -- compared with `a ^ i * a ^ (n - 1 - i) = a ^ (n - 1)`.
+  have hsum : ∑ i ∈ Finset.range n, a ^ i * a ^ (n - 1 - i) = n * a ^ (n - 1) := by
+    rw [Finset.sum_congr rfl fun i hi ↦ by
+        rw [← pow_add, Nat.add_sub_cancel' (Nat.le_sub_one_of_lt (Finset.mem_range.mp hi))],
+      Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  rw [← geom_sum₂_mul, mul_comm, mul_assoc, ← hsum]
+  rcases le_total b a with h | h
+  · refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun _ _ ↦ ?_) (sub_nonneg.mpr h)
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hb h _) (pow_nonneg ha _)
+  · refine mul_le_mul_of_nonpos_left (Finset.sum_le_sum fun _ _ ↦ ?_) (sub_nonpos.mpr h)
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha h _) (pow_nonneg ha _)
 
 end TauCeti
