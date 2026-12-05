@@ -72,19 +72,13 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The cylinder inside the strip -/
 
-/-- A test section of the cylinder is a test section of the strip with no boundary condition. -/
-theorem testSection_le_stripTestSection :
-    testSection V ≤ StripSobolev.testSection (⊤ : Submodule ℝ V) ⊤ := fun _ hξ ↦
-  let ⟨h2, _, hR⟩ := mem_testSection_iff.1 hξ
-  StripSobolev.mem_testSection_iff.2 ⟨h2, fun _ ↦ trivial, fun _ ↦ trivial, hR⟩
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 variable (V p) in
 /-- **`W^{1,p}` of the cylinder lies in `W^{1,p}` of the strip with free boundary values**: both
 are closures of jets in `Lᵖ(ℝ × [0, 1], V × V × V)`, of fewer test sections for the cylinder. -/
 theorem W1p_le_stripW1p : W1p V p ≤ StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p :=
-  jetClosure_mono testSection_le_stripTestSection
+  jetClosure_mono testSection_le_strip
 
 variable (V p) in
 /-- The inclusion of `W^{1,p}` of the cylinder into `W^{1,p}` of the strip with free boundary

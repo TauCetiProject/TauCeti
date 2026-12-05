@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
@@ -157,14 +158,6 @@ theorem comp_add_snd_mem_testSection (hξ : ξ ∈ testSection V) (a : ℝ) :
     exact hξper s (t + a)
   · simpa using hR s (t + a) hs
 
-/-- The jet of a map of period one in `t` is unchanged when `t` is replaced by its fractional
-part. -/
-theorem jet_fract_of_periodic (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t)) (s t : ℝ) :
-    jet ξ (s, Int.fract t) = jet ξ (s, t) := by
-  have hper : Function.Periodic (fun t ↦ jet ξ (s, t)) 1 := jet_add_one_of_periodic hξp s
-  have h := hper.sub_int_mul_eq ⌊t⌋ (x := t)
-  rwa [mul_one, Int.self_sub_floor] at h
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 variable (p) in
@@ -179,7 +172,9 @@ theorem rotateLp_jetLp (a : ℝ) (ξ : testSection V) :
     (measurePreserving_rotateStripMap a).quasiMeasurePreserving.ae_eq_comp (coeFn_jetLp p ξ),
     coeFn_jetLp p ⟨_, comp_add_snd_mem_testSection ξ.property a⟩] with z h₁ h₂ h₃
   simp only [Function.comp_apply, rotateStripMap_apply] at h₂
-  rw [h₁, h₃, jet_comp_add_right, h₂, jet_fract_of_periodic hper]
+  rw [h₁, h₃, jet_comp_add_right, h₂,
+    Function.Periodic.apply_fract (f := fun t ↦ jet (ξ : ℝ × ℝ → V) (z.1, t))
+      (jet_add_one_of_periodic hper z.1)]
   congr 1
   ext <;> simp
 
