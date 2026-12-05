@@ -134,7 +134,7 @@ theorem topologicalKrullDim_spa_field (hK : IsRingOfIntegralElements Kplus)
       = krullDim {S : {S : ValuationSubring K // V ≤ S} // S ≠ ⊤} + 1 :=
         congrArg (· + 1) (krullDim_eq_of_orderIso (overringOrderIsoIrreducibleCloseds V hK)).symm
     _ = krullDim (WithTop {S : {S : ValuationSubring K // V ≤ S} // S ≠ ⊤}) :=
-        krullDim_WithTop.symm
+        krullDim_withTop.symm
     _ = krullDim {S : ValuationSubring K // V ≤ S} :=
         krullDim_eq_of_orderIso WithTop.subtypeOrderIso
     _ = krullDim (PrimeSpectrum V)ᵒᵈ := (krullDim_eq_of_orderIso V.primeSpectrumOrderEquiv).symm
@@ -147,9 +147,8 @@ end ValuationRing
 section PowerBounded
 
 /-- **`Spa(K, K°)` has dimension zero.** For a normed field `K` with an ultrametric
-norm, `Spa(K, K°)` is a single point: every point compares elements of `K` by their norms
-(`TauCeti.ValuationSpectrum.vle_iff_norm_le_of_mem_spa`), and the closed unit ball `K°` is a
-valuation subring of `K` other than `K`. -/
+norm, `Spa(K, K°)` is a single point, the canonical norm point
+`TauCeti.ValuationSpectrum.normSpaPoint`. -/
 theorem topologicalKrullDim_spa_powerBoundedSubring {K : Type*} [NormedField K]
     [IsUltrametricDist K] :
     topologicalKrullDim (spa (powerBoundedSubring K)) = 0 := by
