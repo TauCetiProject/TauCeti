@@ -44,6 +44,8 @@ by the suspension vector field `T = ∂_t`
   suspension orbit through `x` form a continuous path in the tangent bundle.
 * `TauCeti.SmoothMappingTorus.mfderivMkEquiv`: the differential of the fibre inclusion
   `x ↦ [t, x]` as a linear isomorphism of `T_x M` onto the vertical tangent space at `[t, x]`.
+* `TauCeti.SmoothMappingTorus.finrank_ker_mfderiv_proj`: each vertical tangent space has
+  dimension `dim E`.
 * `TauCeti.SmoothMappingTorus.contMDiff_totalSpace_mfderivMkEquiv`: the vertical vectors
   `d[t, ·]ₓ v` depend smoothly on `t` and on `v ∈ T M`, as points of the vertical bundle.
 * `TauCeti.SmoothMappingTorus.mk_mfderivMkEquiv_congr`: a vertical vector `d[t, ·]ₓ v` only
@@ -141,6 +143,13 @@ theorem mfderiv_mk_mfderivMkEquiv_symm_apply (t : ℝ) (x : M)
     (w : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) (mk φ t x)).ker) :
     mfderiv I (𝓘(ℝ).prod I) (mk φ t) x ((mfderivMkEquiv φ t x).symm w) = w := by
   rw [← coe_mfderivMkEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The vertical tangent spaces `ker dp_y` of the mapping torus have the dimension of the model
+space `E` of the fibre. -/
+theorem finrank_ker_mfderiv_proj (y : SmoothMappingTorus φ) :
+    finrank ℝ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker = finrank ℝ E := by
+  obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ y
+  exact (mfderivMkEquiv φ t x).finrank_eq.symm
 
 /-- The differentials `dι_t v` of the fibre inclusions `ι_t : x ↦ [t, x]` depend smoothly on `t`
 and on the tangent vector `v` of `M`, as points of the total space of the vertical bundle. -/

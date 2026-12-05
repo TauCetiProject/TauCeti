@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus.EulerClass
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
-import Mathlib.Geometry.Manifold.GroupLieAlgebra
+import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
 # The first Chern class of a symplectic suspension
@@ -217,16 +217,6 @@ private theorem update_const_finCongr_symm_one {W : Type*} {n : ℕ} (h : n = 2)
   funext i
   fin_cases i <;> rfl
 
-omit [FiniteDimensional ℝ E] in
-/-- The vertical tangent spaces of a mapping torus of a surface are planes. -/
-private theorem finrank_ker_mfderiv_proj (hE : finrank ℝ E = 2) (y : SmoothMappingTorus φ) :
-    finrank ℝ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker = 2 := by
-  obtain ⟨⟨⟨s, t⟩, x⟩, h⟩ := suspensionCover_surjective φ ((0 : UnitAddCircle), y)
-  rw [suspensionCover_apply, Prod.mk.injEq] at h
-  obtain ⟨-, rfl⟩ := h
-  rw [← (mfderivMkEquiv φ t x).finrank_eq]
-  exact hE
-
 variable (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (ℝ × (ℝ × E)) = 2 * finrank ℂ G)]
 
@@ -278,42 +268,34 @@ private theorem continuous_totalSpaceMk_fiberEquiv_symm {Z : Type*} [Topological
     |>.congr fun z ↦ ?_
   rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply]
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- A tangent vector `(a, b)` of `(ℝ / ℤ) × Y_φ`, as a point of the tangent bundle of the product,
+is the image of the pair of points `(⟨x.1, a⟩, ⟨x.2, b⟩)` of the tangent bundles of the factors. -/
+private theorem mk_tangentSpaceProdEquiv_symm (x : UnitAddCircle × SmoothMappingTorus φ)
+    (a : TangentSpace 𝓘(ℝ) x.1) (b : TangentSpace (𝓘(ℝ).prod I) x.2) :
+    (⟨x, (Manifold.tangentSpaceProdEquiv x).symm (a, b)⟩ :
+        TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ)) =
+      (equivTangentBundleProd 𝓘(ℝ) UnitAddCircle (𝓘(ℝ).prod I) (SmoothMappingTorus φ)).symm
+        (⟨x.1, a⟩, ⟨x.2, b⟩) := by
+  rw [Manifold.tangentSpaceProdEquiv_symm_apply]
+  -- Both sides are `⟨(x.1, x.2), (a, b)⟩` once `equivTangentBundleProd` is unfolded.
+  rfl
+
 /-- The vector field `∂_s` is continuous. -/
 private theorem continuous_circleVector :
     Continuous fun x : UnitAddCircle × SmoothMappingTorus φ ↦
       TotalSpace.mk' G x (circleVector (hK := hK) (hs := hs) (ht := ht) x) := by
-  -- The unit vector field of the circle is its invariant vector field, translations having
-  -- derivative one.
-  have hc : Continuous fun u : UnitAddCircle ↦ (⟨u, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ) UnitAddCircle) :=
-    (contMDiff_addInvariantVectorField (I := 𝓘(ℝ)) (G := UnitAddCircle) (1 : ℝ)).continuous.congr
-      fun u ↦ by
-        congr 1
-        -- The invariant vector field is the derivative at `0` of the translation by `u`.
-        change mfderiv 𝓘(ℝ) 𝓘(ℝ) (u + ·) (0 : UnitAddCircle) (1 : ℝ) = (1 : ℝ)
-        rw [show (u + ·) = (· + u) from funext fun w ↦ add_comm u w,
-          AddCircle.mfderiv_add_right]
-        rfl
+  have hc :
+      Continuous fun u : UnitAddCircle ↦ (⟨u, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ) UnitAddCircle) := by
+    simpa only [AddCircle.timeVectorField_apply] using
+      (AddCircle.contMDiff_timeVectorField 1 (n := 0)).continuous
   refine continuous_totalSpaceMk_fiberEquiv_symm G (g := id) ?_
   refine ((contMDiff_equivTangentBundleProd_symm (n := ∞)).continuous.comp
     ((hc.comp continuous_fst).prodMk
       ((Bundle.contMDiff_zeroSection ℝ (TangentSpace (𝓘(ℝ).prod I) :
         SmoothMappingTorus φ → Type) (IB := 𝓘(ℝ).prod I) (n := 0)).continuous.comp
         continuous_snd))).congr fun x ↦ ?_
-  rw [Manifold.tangentSpaceProdEquiv_symm_apply]
-  -- Both sides are `⟨(x.1, x.2), (1, 0)⟩` once `equivTangentBundleProd` is unfolded.
-  rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The vertical lift as a point of the tangent bundle of the product. -/
-private theorem mk_verticalLift (x : UnitAddCircle × SmoothMappingTorus φ)
-    (v : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) x.2).ker) :
-    (⟨x, verticalLift x v⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-        (UnitAddCircle × SmoothMappingTorus φ)) =
-      (equivTangentBundleProd 𝓘(ℝ) UnitAddCircle (𝓘(ℝ).prod I) (SmoothMappingTorus φ)).symm
-        (⟨x.1, 0⟩, ⟨x.2, (v : TangentSpace (𝓘(ℝ).prod I) x.2)⟩) := by
-  rw [verticalLift_apply, Manifold.tangentSpaceProdEquiv_symm_apply]
-  -- Both sides are `⟨(s, y), (0, v)⟩` once `equivTangentBundleProd` is unfolded.
-  rfl
+  exact (mk_tangentSpaceProdEquiv_symm x _ _).symm
 
 /-- The vertical lift is continuous on the total space of the pullback of the vertical bundle to
 `(ℝ / ℤ) × Y_φ`. -/
@@ -336,7 +318,7 @@ private theorem continuous_verticalLift :
     ((((Bundle.contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ) : UnitAddCircle → Type)
       (IB := 𝓘(ℝ)) (n := 0)).continuous.comp continuous_fst).comp hproj).prodMk hV)).congr
         fun p ↦ ?_
-  exact (mk_verticalLift p.proj p.snd).symm
+  exact (mk_tangentSpaceProdEquiv_symm p.proj _ _).symm
 
 /-- The wedge `v ↦ ∂_s ∧ v` is continuous on total spaces. -/
 private theorem continuous_verticalWedge (hG : finrank ℂ G = 2) :
@@ -385,7 +367,7 @@ private def verticalWedgeEquiv (hG : finrank ℂ G = 2) (hE : finrank ℝ E = 2)
     (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) x.2).ker ≃L[ℝ]
       DetBundle ℂ G (tangentComplexStructure hK hs ht).Fiber x :=
   haveI : FiniteDimensional ℝ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) x.2).ker :=
-    Module.finite_of_finrank_eq_succ (finrank_ker_mfderiv_proj hE x.2)
+    Module.finite_of_finrank_eq_succ ((finrank_ker_mfderiv_proj φ x.2).trans hE)
   haveI : FiniteDimensional ℂ (DetBundle ℂ G (tangentComplexStructure hK hs ht).Fiber x) :=
     Module.finite_of_finrank_eq_succ (DetBundle.finrank_eq_one ℂ G _ x)
   haveI : IsModuleTopology ℝ ℂ := isModuleTopologyOfFiniteDimensional
@@ -394,7 +376,7 @@ private def verticalWedgeEquiv (hG : finrank ℂ G = 2) (hE : finrank ℝ E = 2)
   let e := LinearEquiv.ofBijective (verticalWedge hK hs ht G hG x)
     ⟨injective_verticalWedge G hG x,
       (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
-        rw [finrank_ker_mfderiv_proj hE, finrank_real_eq_two_mul_finrank_complex,
+        rw [finrank_ker_mfderiv_proj φ, hE, finrank_real_eq_two_mul_finrank_complex,
           DetBundle.finrank_eq_one])).1 (injective_verticalWedge G hG x)⟩
   -- The vertical plane is finite dimensional and the determinant line carries its module topology,
   -- so both directions are continuous.
