@@ -202,8 +202,8 @@ theorem lipschitzWith_gradient_tiltedTorusHeight (ε : ℝ) :
     simpa using h
   · rw [← NNReal.coe_le_coe]
     push_cast
-    linarith [max_le (a := (3 : ℝ)) (b := 1 + ‖ε‖) (c := 3 + ‖ε‖) (by linarith [norm_nonneg ε])
-      (by linarith)]
+    linarith [max_le (show (3 : ℝ) ≤ 3 + ‖ε‖ by linarith [norm_nonneg ε])
+      (show 1 + ‖ε‖ ≤ 3 + ‖ε‖ by linarith)]
 
 /-! ### Critical points and their Morse indices -/
 
@@ -266,19 +266,27 @@ private theorem hessD_ne_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) : h
   exact cos_ne_zero_of_fderiv_eq_zero hz
     ((mul_eq_zero.1 this).resolve_left (by positivity))
 
+/-- At a critical point, the determinant of the Hessian of the `sumAddProd` form is
+`hessA z * hessD ε z`, since the off-diagonal entry vanishes. -/
+private theorem hessDet_eq_of_fderiv_eq_zero (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) :
+    (deriv (deriv fun x ↦ 2 * Real.cos x) (z 0) + deriv (deriv Real.cos) (z 0) * Real.cos (z 1)) *
+        (deriv (deriv fun y ↦ ε * Real.sin y) (z 1) +
+          Real.cos (z 0) * deriv (deriv Real.cos) (z 1)) -
+      (deriv Real.cos (z 0) * deriv Real.cos (z 1)) ^ 2 = hessA z * hessD ε z := by
+  rw [(hessB_eq z).trans (hess_of_fderiv_eq_zero hz).2.1, hessA_eq, hessD_eq]
+  ring
+
 /-- **The critical points are nondegenerate.** -/
 theorem isNondegenerateCriticalPoint_tiltedTorusHeight
     (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) :
     IsNondegenerateCriticalPoint (tiltedTorusHeight ε) z := by
-  have ha := hessA_ne_zero hz
-  have hb := (hess_of_fderiv_eq_zero hz).2.1
-  have hd := hessD_ne_zero hz
+  have hdet := hessDet_eq_of_fderiv_eq_zero hz
+  have hne := mul_ne_zero (hessA_ne_zero hz) (hessD_ne_zero hz)
   rw [tiltedTorusHeight_eq_sumAddProd] at hz ⊢
   refine (isNondegenerateCriticalPoint_sumAddProd_iff contDiff_two_mul_cos.contDiffAt
     (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt).2
     ⟨hz, ?_⟩
-  rw [(hessB_eq z).trans hb, hessA_eq, hessD_eq]
-  simpa using mul_ne_zero ha hd
+  rwa [hdet]
 
 /-- **The tilted torus height is a Morse function**: every critical point is nondegenerate. -/
 theorem hasNondegenerateCriticalPointsOn_tiltedTorusHeight :
@@ -302,17 +310,16 @@ theorem morseIndex_tiltedTorusHeight_of_cos_lt_zero (hz : fderiv ℝ (tiltedToru
       linear_combination (-(hessA z * hessD ε z)) * hx
     rw [heq]
     exact hprod
-  have hb := (hess_of_fderiv_eq_zero hz).2.1
   rw [tiltedTorusHeight_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_one contDiff_two_mul_cos.contDiffAt
     (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
-    (by rw [(hessB_eq z).trans hb, hessA_eq, hessD_eq]; linarith)
+    (by rw [hessDet_eq_of_fderiv_eq_zero hz]; linarith)
 
 /-- **The maxima.** A critical point with `cos x = 1` and `cos y > 0` has Morse index `2`. -/
 theorem morseIndex_tiltedTorusHeight_of_cos_eq_one_of_cos_pos
     (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) (hx : Real.cos (z 0) = 1)
     (hy : 0 < Real.cos (z 1)) : morseIndex (tiltedTorusHeight ε) z = 2 := by
-  obtain ⟨ha, hb, hd⟩ := hess_of_fderiv_eq_zero hz
+  obtain ⟨ha, -, hd⟩ := hess_of_fderiv_eq_zero hz
   rw [hx, mul_one] at ha hd
   have hd' : hessD ε z < 0 := by rw [hd]; nlinarith [sq_nonneg ε]
   have ha' : hessA z < 0 := by rw [ha]; linarith
@@ -320,13 +327,13 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_one_of_cos_pos
   exact morseIndex_sumAddProd_eq_two contDiff_two_mul_cos.contDiffAt
     (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
     (by rwa [hessA_eq])
-    (by rw [(hessB_eq z).trans hb, hessA_eq, hessD_eq]; nlinarith [mul_pos_of_neg_of_neg ha' hd'])
+    (by rw [hessDet_eq_of_fderiv_eq_zero hz]; nlinarith [mul_pos_of_neg_of_neg ha' hd'])
 
 /-- **The minima.** A critical point with `cos x = -1` and `cos y > 0` has Morse index `0`. -/
 theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
     (hz : fderiv ℝ (tiltedTorusHeight ε) z = 0) (hx : Real.cos (z 0) = -1)
     (hy : 0 < Real.cos (z 1)) : morseIndex (tiltedTorusHeight ε) z = 0 := by
-  obtain ⟨ha, hb, hd⟩ := hess_of_fderiv_eq_zero hz
+  obtain ⟨ha, -, hd⟩ := hess_of_fderiv_eq_zero hz
   rw [hx, mul_neg_one, neg_inj] at ha hd
   have hd' : 0 < hessD ε z := by rw [hd]; positivity
   have ha' : 0 < hessA z := by rw [ha]; linarith
@@ -334,7 +341,7 @@ theorem morseIndex_tiltedTorusHeight_of_cos_eq_neg_one_of_cos_pos
   exact morseIndex_sumAddProd_eq_zero contDiff_two_mul_cos.contDiffAt
     (contDiff_mul_sin ε).contDiffAt Real.contDiff_cos.contDiffAt Real.contDiff_cos.contDiffAt
     (by rwa [hessA_eq])
-    (by rw [(hessB_eq z).trans hb, hessA_eq, hessD_eq]; nlinarith [mul_pos ha' hd'])
+    (by rw [hessDet_eq_of_fderiv_eq_zero hz]; nlinarith [mul_pos ha' hd'])
 
 /-! ### The saddle connection of the upright torus -/
 
@@ -345,22 +352,20 @@ private noncomputable def axisPoint (a : ℝ) : EuclideanSpace ℝ (Fin 2) :=
 /-- The trajectory `(2 arctan eᵗ, π)` of the upright torus height, along the invariant line
 `y = π`. -/
 private noncomputable def saddleConnection (t : ℝ) : EuclideanSpace ℝ (Fin 2) :=
-  (2 * Real.arctan (Real.exp t)) • EuclideanSpace.single 0 1 +
-    Real.pi • EuclideanSpace.single 1 1
+  axisPoint (Real.arctan (Real.exp t))
 
 @[simp]
 private theorem saddleConnection_apply_zero (t : ℝ) :
     saddleConnection t 0 = 2 * Real.arctan (Real.exp t) := by
-  simp [saddleConnection]
+  simp [saddleConnection, axisPoint]
 
 @[simp]
 private theorem saddleConnection_apply_one (t : ℝ) : saddleConnection t 1 = Real.pi := by
-  simp [saddleConnection]
+  simp [saddleConnection, axisPoint]
 
 private theorem saddleConnection_eq_comp :
-    saddleConnection = axisPoint ∘ (Real.arctan ∘ Real.exp) := by
-  funext t
-  simp only [saddleConnection, axisPoint, Function.comp_apply]
+    saddleConnection = axisPoint ∘ (Real.arctan ∘ Real.exp) :=
+  rfl
 
 private theorem isIntegralCurve_saddleConnection :
     IsIntegralCurve saddleConnection fun _ w ↦ -∇ (tiltedTorusHeight 0) w := by
