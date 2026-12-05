@@ -11,6 +11,7 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Topology.Algebra.Field
@@ -110,48 +111,44 @@ private theorem X_pow_five_dvd_strangDefect [CharZero 𝕂] (A B : 𝔸) : X ^ 5
   X_pow_dvd_iff.mpr fun _ hd ↦ (Nat.lt_succ_iff_lt_or_eq.mp hd).elim
     (coeff_strangDefect_of_lt_four A B) fun h ↦ h ▸ coeff_strangDefect_four A B
 
-variable (𝕂) in
-/-- Evaluation of a polynomial with coefficients in `𝔸` at the central element `algebraMap 𝕂 𝔸 t`,
-as a ring homomorphism. -/
-private def evalAt (t : 𝕂) : 𝔸[X] →+* 𝔸 :=
-  eval₂RingHom' (RingHom.id 𝔸) (algebraMap 𝕂 𝔸 t) fun a ↦ (Algebra.commutes t a).symm
+/-- Evaluation at `algebraMap 𝕂 𝔸 t` sends the monomial `a X ^ n` to `t ^ n • a`. -/
+private theorem evalAlgebraMapRingHom_monomial (t : 𝕂) (n : ℕ) (a : 𝔸) :
+    evalAlgebraMapRingHom 𝔸 t (monomial n a) = t ^ n • a := by
+  rw [evalAlgebraMapRingHom_apply, eval_monomial, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
 
-/-- `evalAt 𝕂 t` is evaluation at `algebraMap 𝕂 𝔸 t`. -/
-private theorem evalAt_apply (t : 𝕂) (P : 𝔸[X]) : evalAt 𝕂 t P = P.eval (algebraMap 𝕂 𝔸 t) :=
-  rfl
-
-/-- `evalAt 𝕂 t` sends the monomial `a X ^ n` to `t ^ n • a`. -/
-private theorem evalAt_monomial (t : 𝕂) (n : ℕ) (a : 𝔸) :
-    evalAt 𝕂 t (monomial n a) = t ^ n • a := by
-  rw [evalAt_apply, eval_monomial, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
-
-/-- `evalAt 𝕂 t` commutes with the truncated exponential. -/
-private theorem evalAt_expTrunc (t : 𝕂) (P : 𝔸[X]) :
-    evalAt 𝕂 t (expTrunc 𝕂 P) = expTrunc 𝕂 (evalAt 𝕂 t P) := by
-  have h (c : 𝕂) (Q : 𝔸[X]) : evalAt 𝕂 t (c • Q) = c • evalAt 𝕂 t Q := eval_smul ..
+/-- Evaluation at `algebraMap 𝕂 𝔸 t` commutes with the truncated exponential. -/
+private theorem evalAlgebraMapRingHom_expTrunc (t : 𝕂) (P : 𝔸[X]) :
+    evalAlgebraMapRingHom 𝔸 t (expTrunc 𝕂 P) = expTrunc 𝕂 (evalAlgebraMapRingHom 𝔸 t P) := by
+  have h (c : 𝕂) (Q : 𝔸[X]) :
+      evalAlgebraMapRingHom 𝔸 t (c • Q) = c • evalAlgebraMapRingHom 𝔸 t Q := by
+    simp only [evalAlgebraMapRingHom_apply, eval_smul]
   simp only [expTrunc, map_add, map_one, map_pow, h]
 
 end Algebraic
 
 /-- The evaluation of a fixed polynomial at `algebraMap 𝕂 𝔸 t` is continuous in `t`. -/
-private theorem continuous_evalAt {𝕂 𝔸 : Type*} [NormedField 𝕂] [SeminormedRing 𝔸]
-    [NormedAlgebra 𝕂 𝔸] (P : 𝔸[X]) : Continuous fun t ↦ evalAt 𝕂 t P :=
-  P.continuous.comp (continuous_algebraMap 𝕂 𝔸)
+private theorem continuous_evalAlgebraMapRingHom {𝕂 𝔸 : Type*} [NormedField 𝕂]
+    [SeminormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] (P : 𝔸[X]) :
+    Continuous fun t : 𝕂 ↦ evalAlgebraMapRingHom 𝔸 t P := by
+  simp only [evalAlgebraMapRingHom_apply]
+  exact P.continuous.comp (continuous_algebraMap 𝕂 𝔸)
 
 variable {𝕂 𝔸 : Type*} [NontriviallyNormedField 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
 /-- The exponential of a polynomial without constant term, evaluated at `algebraMap 𝕂 𝔸 t`,
 agrees with the evaluation of its truncated exponential polynomial up to `O(t ^ 5)`. -/
-private theorem isBigO_exp_evalAt_sub_evalAt_expTrunc [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝔸]
+private theorem isBigO_exp_evalAlgebraMapRingHom_sub [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝔸]
     (P : 𝔸[X]) (hP : P.coeff 0 = 0) :
-    (fun t ↦ exp (evalAt 𝕂 t P) - evalAt 𝕂 t (expTrunc 𝕂 P)) =O[𝓝 0] fun t ↦ t ^ 5 := by
+    (fun t : 𝕂 ↦ exp (evalAlgebraMapRingHom 𝔸 t P) - evalAlgebraMapRingHom 𝔸 t (expTrunc 𝕂 P))
+      =O[𝓝 0] fun t ↦ t ^ 5 := by
   let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
-  have h1 : (fun t ↦ evalAt 𝕂 t P) =O[𝓝 0] fun t ↦ t ^ 1 :=
-    isBigO_eval_algebraMap_of_X_pow_dvd (by rwa [pow_one, X_dvd_iff])
+  have h1 : (fun t : 𝕂 ↦ evalAlgebraMapRingHom 𝔸 t P) =O[𝓝 0] fun t ↦ t ^ 1 := by
+    simpa only [evalAlgebraMapRingHom_apply] using
+      isBigO_eval_algebraMap_of_X_pow_dvd (𝕂 := 𝕂) (by rwa [pow_one, X_dvd_iff])
   refine ((isBigO_exp_comp_sub_sum_range 𝕂 ?_ 5).trans (h1.norm_left.pow 5)).congr
     (fun t ↦ ?_) fun t ↦ by rw [← pow_mul]
   · exact h1.trans_tendsto ((continuous_pow 1).tendsto' 0 0 (by simp))
-  · rw [evalAt_expTrunc]
+  · rw [evalAlgebraMapRingHom_expTrunc]
     simp [expTrunc, Finset.sum_range_succ, Nat.factorial]
 
 /-- **The symmetric Baker--Campbell--Hausdorff formula to third order.** In a complete normed
@@ -164,17 +161,19 @@ theorem exp_strang_sub_exp_isBigO [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝔸]
           (1 / 12 : 𝕂) • (B * (B * A - A * B) - (B * A - A * B) * B)))) =O[𝓝 0]
       fun t ↦ t ^ 5 := by
   let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
-  have hO1 (P : 𝔸[X]) : (fun t ↦ evalAt 𝕂 t P) =O[𝓝 0] fun _ ↦ (1 : 𝕂) :=
-    (continuous_evalAt P).continuousAt.tendsto.isBigO_one 𝕂
-  have hexpO1 (P : 𝔸[X]) : (fun t ↦ exp (evalAt 𝕂 t P)) =O[𝓝 0] fun _ ↦ (1 : 𝕂) :=
-    ((exp_analytic (𝕂 := 𝕂) (evalAt 𝕂 0 P)).continuousAt.comp (f := fun t ↦ evalAt 𝕂 t P)
-      (continuous_evalAt P).continuousAt).tendsto.isBigO_one 𝕂
+  have hO1 (P : 𝔸[X]) : (fun t : 𝕂 ↦ evalAlgebraMapRingHom 𝔸 t P) =O[𝓝 0] fun _ ↦ (1 : 𝕂) :=
+    (continuous_evalAlgebraMapRingHom P).continuousAt.tendsto.isBigO_one 𝕂
+  have hexpO1 (P : 𝔸[X]) :
+      (fun t : 𝕂 ↦ exp (evalAlgebraMapRingHom 𝔸 t P)) =O[𝓝 0] fun _ ↦ (1 : 𝕂) :=
+    ((exp_analytic (𝕂 := 𝕂) (evalAlgebraMapRingHom 𝔸 (0 : 𝕂) P)).continuousAt.comp
+      (f := fun t : 𝕂 ↦ evalAlgebraMapRingHom 𝔸 t P)
+      (continuous_evalAlgebraMapRingHom P).continuousAt).tendsto.isBigO_one 𝕂
   set P : 𝔸[X] := monomial 1 ((1 / 2 : 𝕂) • A)
   set Q : 𝔸[X] := monomial 1 B
   set S : 𝔸[X] := monomial 1 (A + B) + monomial 3 (strangCorrection 𝕂 A B)
-  have hP := isBigO_exp_evalAt_sub_evalAt_expTrunc (𝕂 := 𝕂) P (by simp [P, coeff_monomial])
-  have hQ := isBigO_exp_evalAt_sub_evalAt_expTrunc (𝕂 := 𝕂) Q (by simp [Q, coeff_monomial])
-  have hS := isBigO_exp_evalAt_sub_evalAt_expTrunc (𝕂 := 𝕂) S (by simp [S, coeff_monomial])
+  have hP := isBigO_exp_evalAlgebraMapRingHom_sub (𝕂 := 𝕂) P (by simp [P, coeff_monomial])
+  have hQ := isBigO_exp_evalAlgebraMapRingHom_sub (𝕂 := 𝕂) Q (by simp [Q, coeff_monomial])
+  have hS := isBigO_exp_evalAlgebraMapRingHom_sub (𝕂 := 𝕂) S (by simp [S, coeff_monomial])
   -- the product of the three exponentials agrees with the product of the truncations
   have h₁ := hP.mul ((hexpO1 Q).mul (hexpO1 P))
   have h₂ := ((hO1 (expTrunc 𝕂 P)).mul hQ).mul (hexpO1 P)
@@ -182,12 +181,12 @@ theorem exp_strang_sub_exp_isBigO [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝔸]
   simp only [mul_one, one_mul] at h₁ h₂ h₃
   have h₄ := isBigO_eval_algebraMap_of_X_pow_dvd (𝕂 := 𝕂) (X_pow_five_dvd_strangDefect (𝕂 := 𝕂) A B)
   refine ((((h₁.add h₂).add h₃).add h₄).sub hS).congr (fun t ↦ ?_) fun t ↦ by ring
-  have eP : evalAt 𝕂 t P = (t / 2) • A := by
-    rw [evalAt_monomial, pow_one, smul_smul, mul_one_div]
-  have eQ : evalAt 𝕂 t Q = t • B := by rw [evalAt_monomial, pow_one]
-  have eS : evalAt 𝕂 t S = t • (A + B) + t ^ 3 • strangCorrection 𝕂 A B := by
-    rw [map_add, evalAt_monomial, evalAt_monomial, pow_one]
-  rw [← evalAt_apply, strangDefect, map_sub, map_mul, map_mul, ← eP, ← eQ]
+  have eP : evalAlgebraMapRingHom 𝔸 t P = (t / 2) • A := by
+    rw [evalAlgebraMapRingHom_monomial, pow_one, smul_smul, mul_one_div]
+  have eQ : evalAlgebraMapRingHom 𝔸 t Q = t • B := by rw [evalAlgebraMapRingHom_monomial, pow_one]
+  have eS : evalAlgebraMapRingHom 𝔸 t S = t • (A + B) + t ^ 3 • strangCorrection 𝕂 A B := by
+    rw [map_add, evalAlgebraMapRingHom_monomial, evalAlgebraMapRingHom_monomial, pow_one]
+  rw [← evalAlgebraMapRingHom_apply 𝔸, strangDefect, map_sub, map_mul, map_mul, ← eP, ← eQ]
   simp only [strangCorrection] at eS
   rw [← eS]
   noncomm_ring
