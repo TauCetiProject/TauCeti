@@ -146,6 +146,16 @@ variable {ϱ} (T : Matrix μ μ R)
 
 end SplitGram
 
+/-- Mapping a split Gram matrix maps its middle block and leaves the hyperbolic pairs unchanged. -/
+@[simp]
+theorem map_splitGram {R A F : Type*} [Zero R] [One R] [Zero A] [One A] [FunLike F R A]
+    [ZeroHomClass F R A] [OneHomClass F R A] (f : F) (ϱ : ℕ) {μ : Type*}
+    (T : Matrix μ μ R) : (splitGram ϱ T).map f = splitGram ϱ (T.map f) := by
+  have h (a b : Fin ϱ) : f ((1 : Matrix (Fin ϱ) (Fin ϱ) R) a b) =
+      (1 : Matrix (Fin ϱ) (Fin ϱ) A) a b :=
+    congrFun₂ (Matrix.map_one f (map_zero f) (map_one f)) a b
+  ext (a | i | a) (b | j | b) <;> simp [Matrix.map_apply, h]
+
 /-- The split form of a hermitian matrix is hermitian. -/
 theorem isHermitian_splitGram {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ : ℕ} {μ : Type*}
     {T : Matrix μ μ R} (hT : T.IsHermitian) : (splitGram ϱ T).IsHermitian := by
