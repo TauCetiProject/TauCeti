@@ -164,14 +164,6 @@ theorem isoModSerre_wittIdealSheafInclusion_iff (hX : (p : Γ(X, ⊤)) = 0)
   rwa [isKilledBy_cokernel_wittIdealSheafInclusion_iff p hX h (pow_ne_zero c hp.out.ne_zero),
     Nat.factorization_pow_self hp.out]
 
-/-- If `J ^ n ≤ I`, then `a ^ p ^ n ∈ I(U)` for every affine open `U` and every `a ∈ J(U)`. -/
-private theorem pow_pow_mem_ideal_of_pow_le {I J : X.IdealSheafData} {n : ℕ} (hn : J ^ n ≤ I)
-    (U : X.affineOpens) {a : Γ(X, U)} (ha : a ∈ J.ideal U) : a ^ p ^ n ∈ I.ideal U := by
-  -- `a ^ p ^ n ∈ J(U) ^ n`, since `n ≤ p ^ n`.
-  refine hn U ?_
-  rw [ideal_pow, Pi.pow_apply]
-  exact Ideal.pow_le_pow_right (Nat.lt_pow_self hp.out.one_lt).le (Ideal.pow_mem_pow ha _)
-
 /-- **Witt ideal sheaves agree up to bounded torsion along a power.** If `p` vanishes on `X` and
 `I ≤ J` are ideal sheaves with `J ^ n ≤ I` for some `n`, then the inclusion `WI ⟶ WJ` is an
 isomorphism modulo the sheaves of bounded torsion. -/
@@ -179,7 +171,8 @@ theorem isoModSerre_wittIdealSheafInclusion_of_pow_le (hX : (p : Γ(X, ⊤)) = 0
     {I J : X.IdealSheafData} (h : I ≤ J) {n : ℕ} (hn : J ^ n ≤ I) :
     (isBoundedTorsion _).isoModSerre (wittIdealSheafInclusion p h) :=
   (isoModSerre_wittIdealSheafInclusion_iff p hX h).2
-    ⟨n, fun U _ ha ↦ pow_pow_mem_ideal_of_pow_le p hn U ha⟩
+    -- `n ≤ p ^ n`, so `a ^ p ^ n ∈ I(U)` for every `a ∈ J(U)`.
+    ⟨n, fun U _ ha ↦ pow_mem_ideal_of_pow_le hn (Nat.lt_pow_self hp.out.one_lt).le U ha⟩
 
 /-- **Witt ideal sheaves of powers.** If `p` vanishes on `X`, then for `n ≠ 0` the inclusion
 `W(Iⁿ) ⟶ WI` is an isomorphism modulo the sheaves of bounded torsion. -/
@@ -234,7 +227,8 @@ theorem isoModSerre_wittVectorSheafRestrict_of_isNilpotent (hX : (p : Γ(X, ⊤)
   obtain ⟨n, hn⟩ := hJ
   refine (isoModSerre_wittVectorSheafRestrict_iff p hX J).2 ⟨n, fun U a ha ↦ ?_⟩
   -- `J ^ n = 0`, so `a ^ p ^ n` is a section of the zero ideal sheaf.
-  have han := pow_pow_mem_ideal_of_pow_le p (hn.trans zero_eq_bot).le U ha
+  have han :=
+    pow_mem_ideal_of_pow_le (hn.trans zero_eq_bot).le (Nat.lt_pow_self hp.out.one_lt).le U ha
   rwa [ideal_bot, Pi.bot_apply, Ideal.mem_bot] at han
 
 end AlgebraicGeometry.Scheme.IdealSheafData
