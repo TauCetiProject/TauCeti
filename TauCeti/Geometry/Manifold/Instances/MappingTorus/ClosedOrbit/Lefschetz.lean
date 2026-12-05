@@ -11,7 +11,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.Dynamics.PeriodicPts.PeriodicPair
 import TauCeti.RingTheory.NovikovSeries.OrbitZeta.Univariate
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # The univariate orbit zeta function of a mapping torus and the Lefschetz zeta function
