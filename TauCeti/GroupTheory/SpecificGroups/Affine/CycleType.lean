@@ -118,7 +118,8 @@ theorem period_eq_orderOf_right {g : AffineGroup F} {c x : F} (hc : g • c = c)
     have hcn : g ^ n • c = c :=
       pow_smul_eq_iff_period_dvd.mpr (by rw [period_eq_one_iff.mpr hc]; exact one_dvd n)
     have h := smul_sub_smul (g ^ n) x c
-    have hr : (g ^ n).right = g.right ^ n := map_pow SemidirectProduct.rightHom g n
+    have hr : (g ^ n).right = g.right ^ n := by
+      rw [← SemidirectProduct.rightHom_eq_right]; exact map_pow _ g n
     rw [hcn, hr] at h
     refine ⟨fun hx => ?_, fun h1 => ?_⟩
     · rw [hx] at h
