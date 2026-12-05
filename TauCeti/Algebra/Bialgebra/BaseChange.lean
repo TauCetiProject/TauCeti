@@ -124,6 +124,14 @@ namespace BialgEquiv
 variable {R A H G : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [Semiring H] [Semiring G] [_root_.Bialgebra R H] [_root_.Bialgebra R G]
 
+private theorem coe_tensorProduct_map (e : H ≃ₐc[R] G) :
+    ⇑(Bialgebra.TensorProduct.map (BialgHom.id A A) e.toBialgHom) =
+      ⇑(e.toLinearEquiv.baseChange R A H G) := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul a h => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 variable (A) in
 /-- **Base change of a bialgebra equivalence.** An equivalence `e : H ≃ₐc[R] G` of bialgebras over
 `R` induces an equivalence `A ⊗[R] H ≃ₐc[A] A ⊗[R] G` of bialgebras over a commutative `R`-algebra
@@ -131,11 +139,8 @@ variable (A) in
 (`BialgEquiv.coe_baseChange`). -/
 noncomputable def baseChange (e : H ≃ₐc[R] G) : A ⊗[R] H ≃ₐc[A] A ⊗[R] G :=
   BialgEquiv.ofBijective (Bialgebra.TensorProduct.map (BialgHom.id A A) e.toBialgHom) <| by
-    convert (e.toLinearEquiv.baseChange R A H G).bijective using 1
-    ext x
-    induction x using TensorProduct.inductionOn with
-    | tmul a h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+    rw [coe_tensorProduct_map]
+    exact (e.toLinearEquiv.baseChange R A H G).bijective
 
 /-- The base change of a bialgebra equivalence on pure tensors. -/
 @[simp]
@@ -147,10 +152,7 @@ theorem baseChange_tmul (e : H ≃ₐc[R] G) (a : A) (h : H) :
 equivalence. -/
 theorem coe_baseChange (e : H ≃ₐc[R] G) :
     ⇑(e.baseChange A) = ⇑(e.toLinearEquiv.baseChange R A H G) := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul a h => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [baseChange, coe_ofBijective, coe_tensorProduct_map]
 
 end BialgEquiv
 

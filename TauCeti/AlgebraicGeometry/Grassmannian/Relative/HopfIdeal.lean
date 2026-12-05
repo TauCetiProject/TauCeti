@@ -171,6 +171,16 @@ theorem comap_grassmannianι_grassmannianHopfIdealLocus (U : X.affineOpens) :
   rw [comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus]
   exact comap_grassmannianι_grassmannianIdealLocus E _ _ (hopfPointIdeal_restrict E k H e φ hφ) U
 
+/-- Transporting the affine chart of the relative Hopf-ideal locus to `G(k, H U)` gives the
+affine Hopf-ideal locus of `H U`. -/
+theorem comap_schemeIsoOfLinearEquiv_inv_grassmannianι_grassmannianHopfIdealLocus
+    (U : X.affineOpens) :
+    (grassmannianHopfIdealLocus E k H e φ hφ).comap
+        ((schemeIsoOfLinearEquiv k (e U)).inv ≫ grassmannianι E k U) =
+      schemeHopfIdealLocus Γ(X, U.val) (H U) k := by
+  rw [comap_comp, comap_grassmannianι_grassmannianHopfIdealLocus, ← comap_comp,
+    Iso.inv_hom_id, comap_id]
+
 /-- **The closed subscheme of Hopf ideals over an affine open.** For an affine open `U` of `X`, the
 part of `grassmannianHopfIdealLocus` over `U` is the closed subscheme of Hopf ideals of the
 Grassmannian scheme `G(k, H U)` over `Spec Γ(X, U)`: the square formed by `Spec Γ(X, U) ⟶ X` and
@@ -180,9 +190,9 @@ theorem isPullback_grassmannianHopfIdealLocus_fromSpec (U : X.affineOpens) :
       (subschemeMap (schemeHopfIdealLocus Γ(X, U.val) (H U) k)
         (grassmannianHopfIdealLocus E k H e φ hφ)
         ((schemeIsoOfLinearEquiv k (e U)).inv ≫ grassmannianι E k U)
-        (le_map_iff_comap_le.2 (by
-          rw [comap_comp, comap_grassmannianι_grassmannianHopfIdealLocus, ← comap_comp,
-            Iso.inv_hom_id, comap_id])))
+        (le_map_iff_comap_le.2
+          (comap_schemeIsoOfLinearEquiv_inv_grassmannianι_grassmannianHopfIdealLocus
+            E k H e φ hφ U).le))
       ((schemeHopfIdealLocus Γ(X, U.val) (H U) k).subschemeι ≫ toSpec Γ(X, U.val) (H U) k)
       ((grassmannianHopfIdealLocus E k H e φ hφ).subschemeι ≫ grassmannianToBase E k)
       U.property.fromSpec := by
@@ -192,8 +202,8 @@ theorem isPullback_grassmannianHopfIdealLocus_fromSpec (U : X.affineOpens) :
     .of_horiz_isIso ⟨by rw [Category.comp_id, schemeIsoOfLinearEquiv_inv,
       schemeIsoOfLinearEquiv_hom_toSpec]⟩
   refine isPullback_subschemeMap_of_eq ?_ ?_
-  · rw [comap_comp, comap_grassmannianι_grassmannianHopfIdealLocus, ← comap_comp, Iso.inv_hom_id,
-      comap_id]
+  · exact (comap_schemeIsoOfLinearEquiv_inv_grassmannianι_grassmannianHopfIdealLocus
+      E k H e φ hφ U).symm
   · simpa only [Category.id_comp] using
       h₁.paste_horiz (isPullback_grassmannianι_fromSpec E k U).flip
 
