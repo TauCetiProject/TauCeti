@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Topology.CellularSet.Basic
 import Mathlib.Topology.Compactification.OnePoint.Sphere
-import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.CellularSet.InverseSet.Sphere
 import TauCeti.Topology.Compactness.Normed
@@ -43,9 +42,6 @@ space is homeomorphic to `Sᵐ` exactly when it is compact, Hausdorff and covere
 homeomorphic to `ℝᵐ` (`TauCeti.nonempty_homeomorph_sphere_iff_exists_two_euclidean_opens`). The
 examples at the end of the file show that neither `m > 0` nor compactness can be dropped: a point
 is covered twice by `ℝ⁰` but is not `S⁰`, and `ℝᵐ` is covered twice by itself but is not compact.
-They also show that the cover is a real condition on compact Hausdorff spaces: the closed ball
-`Dᵐ` and the wedge `Sᵐ ∨ Sᵐ`, `m > 0`, have no such cover, since a point of the boundary sphere
-of `Dᵐ` and the wedge point of `Sᵐ ∨ Sᵐ` have no neighbourhood homeomorphic to `ℝᵐ`.
 
 ## Main results
 
@@ -230,46 +226,6 @@ example {m : ℕ} (hm : 0 < m) :
   have : Nontrivial (EuclideanSpace ℝ (Fin m)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hm)
   exact fun ⟨h, _⟩ ↦ (noncompact_univ (EuclideanSpace ℝ (Fin m))) h.isCompact_univ
-
-/-- The cover by two open sets homeomorphic to `ℝᵐ` cannot be dropped from
-`TauCeti.nonempty_homeomorph_sphere_of_two_euclidean_opens`: the closed ball `Dᵐ`, `m > 0`, is
-compact and Hausdorff but has no such cover. A point of its boundary sphere has no neighbourhood
-in `Dᵐ` homeomorphic to `ℝᵐ`, since such a neighbourhood would lie in the open ball
-(`Homeomorph.image_val_subset_interior`). -/
-example {m : ℕ} (hm : 0 < m) :
-    CompactSpace (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1) ∧
-      T2Space (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1) ∧
-      ¬∃ U V : Set (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1), IsOpen U ∧ IsOpen V ∧
-        U ∪ V = univ ∧ Nonempty (U ≃ₜ EuclideanSpace ℝ (Fin m)) ∧
-          Nonempty (V ≃ₜ EuclideanSpace ℝ (Fin m)) := by
-  refine ⟨inferInstance, inferInstance, ?_⟩
-  rintro ⟨U, V, -, -, hUV, ⟨eU⟩, ⟨eV⟩⟩
-  have : Nontrivial (EuclideanSpace ℝ (Fin m)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by simpa using hm)
-  obtain ⟨p, hp⟩ := (NormedSpace.sphere_nonempty (x := (0 : EuclideanSpace ℝ (Fin m)))).2
-    zero_le_one
-  have hp' : p ∉ interior (closedBall (0 : EuclideanSpace ℝ (Fin m)) 1) := by
-    rw [interior_closedBall _ one_ne_zero]
-    exact (mem_ball.1 · |>.ne (mem_sphere.1 hp))
-  have hE : finrank ℝ (EuclideanSpace ℝ (Fin m)) = finrank ℝ (EuclideanSpace ℝ (Fin m)) := rfl
-  rcases eq_univ_iff_forall.1 hUV ⟨p, sphere_subset_closedBall hp⟩ with h | h
-  · exact hp' (eU.image_val_subset_interior hE ⟨_, h, rfl⟩)
-  · exact hp' (eV.image_val_subset_interior hE ⟨_, h, rfl⟩)
-
-/-- The wedge `Sᵐ ∨ Sᵐ`, `m > 0`, is compact and Hausdorff but has no cover by two open sets
-homeomorphic to `ℝᵐ`: its wedge point has no open neighbourhood homeomorphic to `ℝᵐ`
-(`TauCeti.WedgeSum.base_notMem_of_homeomorph`). -/
-example {m : ℕ} (hm : 0 < m) (p : sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) :
-    CompactSpace (WedgeSum fun _ : Bool ↦ p) ∧ T2Space (WedgeSum fun _ : Bool ↦ p) ∧
-      ¬∃ U V : Set (WedgeSum fun _ : Bool ↦ p), IsOpen U ∧ IsOpen V ∧ U ∪ V = univ ∧
-        Nonempty (U ≃ₜ EuclideanSpace ℝ (Fin m)) ∧ Nonempty (V ≃ₜ EuclideanSpace ℝ (Fin m)) := by
-  refine ⟨inferInstance, inferInstance, ?_⟩
-  rintro ⟨U, V, hU, hV, hUV, ⟨eU⟩, ⟨eV⟩⟩
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1) := ⟨by simp⟩
-  have hF : 0 < finrank ℝ (EuclideanSpace ℝ (Fin m)) := by simpa using hm
-  rcases eq_univ_iff_forall.1 hUV (WedgeSum.base _) with h | h
-  · exact WedgeSum.base_notMem_of_homeomorph Bool.false_ne_true rfl rfl hF hU eU h
-  · exact WedgeSum.base_notMem_of_homeomorph Bool.false_ne_true rfl rfl hF hV eV h
 
 end Converse
 

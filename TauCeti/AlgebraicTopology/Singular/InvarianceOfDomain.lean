@@ -7,10 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.JordanBrouwer
 public import Mathlib.Topology.Compactification.OnePoint.Sphere
-public import TauCeti.Topology.WedgeSum
-import Mathlib.Topology.Algebra.Module.PerfectSpace
 import TauCeti.Analysis.Normed.Module.Connected
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.Connected.PathConnected
 
 /-!
@@ -28,12 +25,6 @@ point of `A` lies in the interior of `A` exactly when its image lies in the inte
 (`Homeomorph.coe_apply_mem_interior_iff`), and likewise for frontiers
 (`Homeomorph.coe_apply_mem_frontier_iff`). This identifies, for instance, the boundary surface of
 a handlebody embedded in a `3`-manifold with the frontier of its image.
-
-It also detects points with no neighbourhood homeomorphic to `ℝᵐ`, showing that a space is not a
-topological manifold. Within a subset `A` of an `m`-manifold, a neighbourhood homeomorphic to `ℝᵐ`
-lies in the interior of `A`, so the boundary sphere of a closed ball `Dᵐ` has none. And where two
-`m`-manifolds `m > 0` meet in a single point, such as the wedge point of `Sᵐ ∨ Sᵐ`, both would be
-neighbourhoods of that point inside such a neighbourhood, making the point isolated.
 
 The proof is the one in Hatcher. Embed the target `F` in the sphere `Sⁿ`, its one-point
 compactification (`onePointEquivSphereOfFinrankEq`). For a closed ball `D` in the domain on which
@@ -75,14 +66,6 @@ directions of `E` would cross the same values near `p`, contradicting injectivit
   connected manifold of the same dimension is surjective.
 * `Homeomorph.coe_apply_mem_interior_iff` and `Homeomorph.coe_apply_mem_frontier_iff`: a
   homeomorphism between subsets of such manifolds matches their interiors and their frontiers.
-* `Homeomorph.image_val_subset_interior`: a subset of `A` homeomorphic to a manifold of the
-  ambient dimension lies in the interior of `A`, so a frontier point of `A`, such as a point of the
-  boundary sphere of a closed ball, has no neighbourhood in `A` homeomorphic to `ℝᵐ`.
-* `TauCeti.notMem_of_range_inter_range_eq_singleton`: a point where the images of two continuous
-  injections of `m`-manifolds, `m > 0`, meet and nowhere else has no open neighbourhood
-  homeomorphic to an `m`-manifold; in particular the wedge point of a wedge sum of two such
-  manifolds has none (`TauCeti.WedgeSum.base_notMem_of_homeomorph`), so `Sᵐ ∨ Sᵐ` is not a
-  manifold.
 * `IsOpen.finrank_le_of_continuousOn_of_injOn`: **invariance of dimension**, a map continuous and
   injective on a nonempty open subset of `ℝᵐ` with values in `ℝⁿ` forces `m ≤ n`.
 * `Topology.IsOpenEmbedding.finrank_le_of_isEmbedding` and `Topology.IsOpenEmbedding.finrank_eq`:
@@ -392,97 +375,7 @@ theorem coe_apply_mem_frontier_iff (e : A ≃ₜ B) (hEF : finrank ℝ E = finra
       true_and,
     e.coe_apply_mem_interior_iff hEF]
 
-omit [FiniteDimensional ℝ F] in
-/-- **A Euclidean neighbourhood lies in the interior.** Let `A` be a subset of a topological
-manifold `M` without boundary, charted on a finite-dimensional real normed space. A subset `U` of
-`A` homeomorphic to a topological manifold `N` without boundary of the same dimension lies in the
-interior of `A`. So no point of `A` on the frontier of `A`, such as a point of the boundary sphere
-of a closed ball, has a neighbourhood in `A` homeomorphic to `ℝᵐ`. -/
-theorem image_val_subset_interior {U : Set A} (e : U ≃ₜ N) (hEF : finrank ℝ E = finrank ℝ F) :
-    (Subtype.val '' U : Set M) ⊆ interior A := by
-  -- Read back into `M`, `e.symm` is a continuous injection `N → M` with image `U`.
-  let g : N → M := fun y ↦ ((e.symm y : A) : M)
-  have hg : Continuous g :=
-    continuous_subtypeVal.comp (continuous_subtypeVal.comp e.symm.continuous)
-  have hginj : Injective g := fun y z h ↦ e.symm.injective (Subtype.ext (Subtype.ext h))
-  have hrange : range g = Subtype.val '' U := by
-    ext p
-    refine ⟨?_, ?_⟩
-    · rintro ⟨y, rfl⟩
-      exact ⟨_, (e.symm y).property, rfl⟩
-    · rintro ⟨a, ha, rfl⟩
-      exact ⟨e ⟨a, ha⟩, by simp [g]⟩
-  rw [← hrange]
-  exact interior_maximal (by rintro _ ⟨y, rfl⟩; exact (e.symm y : A).property)
-    (hg.isOpenEmbedding_of_injective hginj hEF.symm).isOpen_range
-
 end Homeomorph
-
-namespace TauCeti
-
-variable {E' M' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace M']
-  [ChartedSpace E' M'] [TopologicalSpace X]
-
-omit [FiniteDimensional ℝ E] in
-/-- **Two manifolds meeting in a single point.** Let `f : M → X` and `f' : M' → X` be continuous
-injections of topological manifolds without boundary of the same dimension `m > 0` into a space
-`X`, whose ranges meet exactly in the point `x`. Then no open neighbourhood of `x` is homeomorphic
-to a topological manifold `N` without boundary of dimension `m`. Otherwise, by invariance of
-domain, the images of `M` and `M'` would both be neighbourhoods of `x`, and `x` would be an
-isolated point. The wedge point of `Sᵐ ∨ Sᵐ` is the basic example
-(`TauCeti.WedgeSum.base_notMem_of_homeomorph`). -/
-theorem notMem_of_range_inter_range_eq_singleton {f : M → X} {f' : M' → X} (hf : Continuous f)
-    (hinj : Injective f) (hf' : Continuous f') (hinj' : Injective f') {x : X}
-    (hx : range f ∩ range f' = {x}) {U : Set X} (hU : IsOpen U) (e : U ≃ₜ N)
-    (hEF : finrank ℝ E = finrank ℝ F) (hE'F : finrank ℝ E' = finrank ℝ F)
-    (hF : 0 < finrank ℝ F) : x ∉ U := by
-  intro hxU
-  -- By invariance of domain, the parts of the two ranges inside `U` are open.
-  have h : IsOpen (f '' (f ⁻¹' U)) :=
-    (hU.preimage hf).image_of_continuousOn_of_injOn_of_mapsTo hU e hf.continuousOn hinj.injOn
-      (fun _ h ↦ h) hEF
-  have h' : IsOpen (f' '' (f' ⁻¹' U)) :=
-    (hU.preimage hf').image_of_continuousOn_of_injOn_of_mapsTo hU e hf'.continuousOn
-      hinj'.injOn (fun _ h ↦ h) hE'F
-  -- They meet exactly in `x`, so `x` is isolated in `U`, hence `e ⟨x, hxU⟩` is isolated in `N`.
-  have hxx : x ∈ range f ∩ range f' := hx.symm ▸ mem_singleton x
-  have hsingle : f '' (f ⁻¹' U) ∩ f' '' (f' ⁻¹' U) = {x} := by
-    refine (hx ▸ inter_subset_inter (image_subset_range _ _) (image_subset_range _ _)).antisymm ?_
-    rw [singleton_subset_iff, image_preimage_eq_inter_range, image_preimage_eq_inter_range]
-    exact ⟨⟨hxU, hxx.1⟩, hxU, hxx.2⟩
-  have hopen : IsOpen ({e ⟨x, hxU⟩} : Set N) := by
-    have := e.isOpenMap _ ((hsingle ▸ h.inter h').preimage continuous_subtypeVal)
-    rwa [show (Subtype.val ⁻¹' {x} : Set U) = {⟨x, hxU⟩} by ext; simp [Subtype.ext_iff],
-      image_singleton] at this
-  have : Nontrivial F := Module.nontrivial_of_finrank_pos hF
-  have : PerfectSpace F := perfectSpace_of_module ℝ F
-  have : PerfectSpace N := ChartedSpace.perfectSpace (H := F)
-  exact (PerfectSpace.not_isolated _).ne ((isOpen_singleton_iff_punctured_nhds _).1 hopen)
-
-namespace WedgeSum
-
-variable {ι : Type*} {Y : ι → Type*} [∀ i, TopologicalSpace (Y i)] {y : ∀ i, Y i}
-
-omit [FiniteDimensional ℝ E] in
-/-- **The wedge point is not Euclidean.** If two summands of a wedge sum are topological manifolds
-without boundary of dimension `m > 0`, then no open neighbourhood of the wedge point is
-homeomorphic to a topological manifold without boundary of dimension `m`. So `Sᵐ ∨ Sᵐ` is not a
-topological manifold, although it is compact and Hausdorff. -/
-theorem base_notMem_of_homeomorph {i j : ι} [ChartedSpace E (Y i)] [ChartedSpace E' (Y j)]
-    (hij : i ≠ j) (hEF : finrank ℝ E = finrank ℝ F) (hE'F : finrank ℝ E' = finrank ℝ F)
-    (hF : 0 < finrank ℝ F) {U : Set (WedgeSum y)} (hU : IsOpen U) (e : U ≃ₜ N) : base y ∉ U := by
-  refine notMem_of_range_inter_range_eq_singleton (incl y i).continuous (incl_injective i)
-    (incl y j).continuous (incl_injective j) ?_ hU e hEF hE'F hF
-  refine Subset.antisymm ?_ (singleton_subset_iff.2
-    ⟨⟨y i, incl_apply_self i⟩, y j, incl_apply_self j⟩)
-  rintro _ ⟨⟨a, rfl⟩, b, hb⟩
-  rcases incl_eq_incl_iff.1 hb with ⟨-, rfl⟩ | h
-  · exact incl_apply_self i
-  · exact absurd (congrArg Sigma.fst h).symm hij
-
-end WedgeSum
-
-end TauCeti
 
 omit [FiniteDimensional ℝ E] in
 /-- **Invariance of dimension for continuous injections.** If a map from a real normed space `E`
