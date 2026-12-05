@@ -29,12 +29,16 @@ For a CW complex, Brown's construction gives a model with one generator for each
 (`TauCeti.brownModel`), and for the circle the two-cell resolution `TauCeti.loopCellCocycle` is one
 (`TauCeti.loopCellBrownModel`). This file shows that a Brown model does not depend on the choices
 made to build it: any two Brown models of the same space at the same point, for instance those of
-two CW structures or of two choices of paths to the cells, are homologous, so their twisted
-complexes with coefficients in every DG right module are homotopy equivalent
-(`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`). The equivalence is compatible with the
-comparisons with `C_*(P_b B; R)`, up to a specified homotopy. A Brown model can be moved to any
-other phantom parameter `H` of the chains on the path space (`TauCeti.BrownModel.changePhantom`),
-so the models built with two phantom parameters are homologous too. Every Brown model computes the
+two CW structures or of two choices of paths to the cells, are homologous
+(`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`), even when their generators live in
+different universes. When the generators share a universe (after relabelling both models along
+`Equiv.ulift.symm` into the larger of the two universes with
+`TauCeti.RowFiniteHomologous.reindex` if needed), their twisted complexes with
+coefficients in every DG right module are therefore homotopy equivalent. The homology is
+compatible with the comparisons with `C_*(P_b B; R)`, up to a specified homotopy. A Brown model
+can be moved to any other phantom parameter `H` of the chains on the path space
+(`TauCeti.BrownModel.changePhantom`), so the models built with two phantom parameters are
+homologous too. Every Brown model computes the
 derived tensor product with the ground ring
 (`TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedTensor`, in
 `TauCeti.AlgebraicTopology.DGLocalSystem.Path.DerivedTensor`).
@@ -78,7 +82,7 @@ noncomputable section
 
 open Finsupp
 
-universe uB uH uH' uR uP
+universe uB uH uH' uR uP uQ
 
 namespace TauCeti
 
@@ -180,14 +184,17 @@ theorem changePhantom_comparison {H' : Type uH'} (M : BrownModel B b H' R P ind)
   (rfl)
 
 /-- **Brown models are unique up to homotopy.** Two Brown models `M` and `M'` of the chains on the
-based path space, with generators in the same universe, are homologous: there are continuation
-cocycles in both directions whose composites are homotopic to the identities, so the twisted
-complexes of `M` and `M'` with coefficients in every DG right module are homotopy equivalent
-(`TauCeti.RowFiniteHomologous.homotopyEquiv`). The continuation cocycle `ν` from `M` to `M'` is
-compatible with the comparisons: a homotopy `k`, of degree `-1` and given on the generators, joins
-the comparison of `M` to the comparison of `M'` composed with `ν`. This applies to the models of
-two CW structures on the same space, or of two choices of paths to the cells. -/
-theorem exists_rowFiniteHomologous_homotopy {Q : Type uP} {indQ : Q → ℤ}
+based path space, with generators in any two universes, are homologous: there are continuation
+cocycles in both directions whose composites are homotopic to the identities. When the generators
+share a universe (otherwise first relabel both models along `Equiv.ulift.symm` into
+`Type (max uP uQ)` with `TauCeti.RowFiniteHomologous.reindex`),
+the twisted complexes of `M` and `M'` with coefficients in every DG right module are therefore
+homotopy equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`). The continuation cocycle `ν`
+from `M` to `M'` is compatible with the comparisons: a homotopy `k`, of degree `-1` and given on
+the generators, joins the comparison of `M` to the comparison of `M'` composed with `ν`. This
+applies to the models of two CW structures on the same space, or of two choices of paths to the
+cells. -/
+theorem exists_rowFiniteHomologous_homotopy {Q : Type uQ} {indQ : Q → ℤ}
     (M : BrownModel B b H R P ind) (M' : BrownModel B b H R Q indQ) :
     ∃ (E : RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle M'.cocycle)
       (k : P → cubicalChainModule (MoorePathFrom B b) H R),

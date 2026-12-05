@@ -39,10 +39,14 @@ sequence is exact at every nonzero covector** (`TauCeti.HomogeneousSymbol.exact_
 de Rham complex is an elliptic complex, and its Laplacians are elliptic
 (`TauCeti.HomogeneousSymbol.isElliptic_hodgeLaplacian_extDeriv`).
 
-A single exterior derivative is not elliptic in general: on functions, `σ(d)(ξ) : ℂ → E_ℂ` has
-the one-dimensional image `ℂ ξ`, so it is invertible only in dimension at most one
-(`TauCeti.HomogeneousSymbol.isElliptic_extDeriv_zero_iff`). For instance on `ℝ²` the symbol at
-`ξ = (1, 0)` has image spanned by `dx`, while on `ℝ` it is the invertible scalar `i ξ`.
+A single exterior derivative is not elliptic in general: on functions, `σ(d)(ξ) : ℂ → E_ℂ` sends
+`1` to `i ξ`, with `ξ` read as a `1`-form
+(`TauCeti.HomogeneousSymbol.coefficient_extDeriv_zero_toLp_ofReal_one`), so its image is the line
+`ℂ ξ` (`TauCeti.HomogeneousSymbol.range_coefficient_extDeriv_zero`), of dimension `1` for `ξ ≠ 0`
+(`TauCeti.HomogeneousSymbol.finrank_range_coefficient_extDeriv_zero`). It is therefore invertible
+only in dimension at most one (`TauCeti.HomogeneousSymbol.isElliptic_extDeriv_zero_iff`). For
+instance on `ℝ²` the symbol at `ξ = (1, 0)` has image spanned by `dx`, while on `ℝ` it is the
+invertible scalar `i ξ`.
 
 ## References
 
@@ -172,6 +176,54 @@ theorem injective_extDeriv_zero {x : X} {ξ : E} (hξ : ξ ≠ 0) :
   have h := (isElliptic_iff.1 isElliptic_adjoint_comp_extDeriv_zero x ξ hξ).injective
   rw [coefficient_comp, ContinuousLinearMap.coe_comp] at h
   exact h.of_comp
+
+/-- On functions, the symbol of the exterior derivative at `ξ` sends the constant `1`, the
+complexification of `1 ∈ ⋀⁰ E ≃ ℝ` (`exteriorPower.zeroEquiv`), to `i ξ`, the covector `ξ` read as
+a `1`-form through `⋀¹ E ≃ E` (`exteriorPower.oneEquiv`). -/
+theorem coefficient_extDeriv_zero_toLp_ofReal_one (p : X × E) :
+    (extDeriv X E 0).coefficient p
+        (WithLp.toLp 2 (Complexification.ofReal ((exteriorPower.zeroEquiv ℝ E).symm 1))) =
+      Complex.I •
+        WithLp.toLp 2 (Complexification.ofReal ((exteriorPower.oneEquiv ℝ E).symm p.2)) := by
+  have h : ExteriorAlgebra.wedgeLeft p.2 0 ((exteriorPower.zeroEquiv ℝ E).symm 1) =
+      (exteriorPower.oneEquiv ℝ E).symm p.2 := by
+    rw [exteriorPower.zeroEquiv_symm_apply, one_smul, ExteriorAlgebra.wedgeLeft_ιMulti,
+      exteriorPower.oneEquiv_symm_apply]
+    congr 1
+    funext i
+    rw [Fin.fin_one_eq_zero i, Fin.cons_zero]
+  rw [coefficient_extDeriv, smul_apply,
+    ContinuousLinearMap.complexifyL2_toLp_ofReal, LinearMap.coe_toContinuousLinearMap', h]
+
+/-- On functions, the symbol `i ξ` of the exterior derivative has a one-dimensional image at every
+nonzero covector. -/
+theorem finrank_range_coefficient_extDeriv_zero {x : X} {ξ : E} (hξ : ξ ≠ 0) :
+    finrank ℂ (LinearMap.range ((extDeriv X E 0).coefficient (x, ξ)).toLinearMap) = 1 := by
+  rw [LinearMap.finrank_range_of_inj (injective_extDeriv_zero hξ)]
+  simp [WithLp.finrank_complexification]
+
+/-- **The image of the symbol of the exterior derivative on functions**: the image of
+`σ(d)(x, ξ) : ℂ → E_ℂ` is the complex line spanned by `ξ`, read as a `1`-form through `⋀¹ E ≃ E`
+(`exteriorPower.oneEquiv`). At `ξ = 0` both sides are `0`. -/
+theorem range_coefficient_extDeriv_zero (x : X) (ξ : E) :
+    LinearMap.range ((extDeriv X E 0).coefficient (x, ξ)).toLinearMap =
+      (ℂ ∙ WithLp.toLp 2 (Complexification.ofReal ((exteriorPower.oneEquiv ℝ E).symm ξ)) :
+        Submodule ℂ (WithLp 2 (Complexification (⋀[ℝ]^(0 + 1) E)))) := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · rw [(extDeriv X E 0).zero_covector x]
+    simp
+  set w : WithLp 2 (Complexification (⋀[ℝ]^(0 + 1) E)) :=
+    WithLp.toLp 2 (Complexification.ofReal ((exteriorPower.oneEquiv ℝ E).symm ξ))
+  have hw : w ≠ 0 := fun h ↦ hξ <| by
+    simpa [w] using congrArg (fun z ↦ exteriorPower.oneEquiv ℝ E z.ofLp.re) h
+  have hle : ℂ ∙ w ≤ LinearMap.range ((extDeriv X E 0).coefficient (x, ξ)).toLinearMap := by
+    rw [Submodule.span_singleton_le_iff_mem]
+    refine ⟨-Complex.I • WithLp.toLp 2
+      (Complexification.ofReal ((exteriorPower.zeroEquiv ℝ E).symm 1)), ?_⟩
+    rw [map_smul, ContinuousLinearMap.coe_coe, coefficient_extDeriv_zero_toLp_ofReal_one]
+    simp [w, smul_smul]
+  refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
+  rw [finrank_span_singleton hw, finrank_range_coefficient_extDeriv_zero hξ]
 
 /-- **The exterior derivative on functions is elliptic only in dimension at most one.** At a
 nonzero covector `ξ`, `σ(d)(ξ) : ℂ → E_ℂ` is injective with one-dimensional image, so it is

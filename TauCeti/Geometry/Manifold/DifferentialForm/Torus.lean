@@ -93,7 +93,8 @@ volume form is the constant `1`, so a point factor `T^0` does not contribute to 
   to `∑ k, (Aᵀ b)_k • dt_k`.
 * `TauCeti.torusVolumeForm_apply`, `TauCeti.torusVolumeForm_apply_ne_zero`: the determinant
   formula for the volume form, which vanishes nowhere, and its two-dimensional case
-  `TauCeti.torusVolumeForm_fin_two_apply`, `dt₀ ∧ dt₁ (v, w) = v₀ w₁ - w₀ v₁`;
+  `TauCeti.torusVolumeForm_fin_two_apply`, `dt₀ ∧ dt₁ (v, w) = v₀ w₁ - w₀ v₁`, with
+  `TauCeti.wedge_torusTimeForm_zero_one` identifying it with the wedge of the two time forms;
   `TauCeti.torusVolumeForm_apply_eq_apply_zero`,
   `TauCeti.smul_torusVolumeForm_apply_eq_apply_zero`: its coefficients, and those of its constant
   multiples, are constant.
@@ -378,6 +379,11 @@ theorem torusVolumeForm_fin_two_apply (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)
     (torusVolumeForm p).val x ![v, w] = v 0 * w 1 - w 0 * v 1 := by
   rw [torusVolumeForm_apply, Matrix.det_fin_two]
   simp
+
+/-- On a two-torus the volume form is the wedge `dt₀ ∧ dt₁` of the two coordinate time forms. -/
+theorem wedge_torusTimeForm_zero_one (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)] :
+    RoughForm.wedge (torusTimeForm p 0).val (torusTimeForm p 1).val = (torusVolumeForm p).val := by
+  rw [torusVolumeForm_def, SmoothForm.coe_wedgeFamily, RoughForm.wedgeFamily_two]
 
 /-- The volume form of the torus has constant coefficients in the product charts: at every point
 it is the same alternating map of `Fin n → ℝ` as at `0`. -/

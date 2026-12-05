@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
-public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Attachment
+public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Inv
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -54,6 +54,15 @@ relative to the image of `Φⱼ`. From this:
 * for three chart families the reattachment maps compose up to homotopy relative to the lower
   sublevel.
 
+When every `h i` is a linear isometry `e i` of the disc, as for the polar factors of the
+transitions of two Morse charts, no left inverse of `Φ₀` is needed: the reattachment map of the
+inverse isometries `(e i)⁻¹` and of the reversed homotopies `(t, x) ↦ K i (1 - t, (e i)⁻¹ x)` is
+a homotopy inverse of `E` relative to the lower sublevel. This is the inverse
+`TauCeti.fiberwiseCellReattachmentInv` of a fiberwise reattachment map over a point. Then `E` is a
+homotopy equivalence relative to `M_{c-ε}` for charts whose targets contain the closed ball of
+radius `√ε`, rather than `√(2ε)`, with no smoothness of `f`, compactness of the band or charts
+around its critical points.
+
 ## Main definitions
 
 * `TauCeti.morseCellReattachment`: the reattachment map
@@ -74,6 +83,9 @@ relative to the image of `Φⱼ`. From this:
 * `TauCeti.exists_homotopicRel_morseCellReattachment_comp`: **Milnor's Lemma 3.6 for Morse
   cells.** For admissible chart families, the reattachment map is a homotopy equivalence relative
   to the lower sublevel.
+* `TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_linearIsometryEquiv`: when the
+  self-maps of the discs are linear isometries, the reattachment map is a homotopy equivalence
+  relative to the lower sublevel, with no hypothesis on the comparison maps.
 
 ## References
 
@@ -216,6 +228,44 @@ private theorem morseCellAttachmentOfFiberwise_morseCellAttachmentToFiberwise
     rw [morseCellAttachmentToFiberwise_morseCellAttachmentCell,
       morseCellAttachmentOfFiberwise_fiberwiseCellAttachmentCell]
 
+private theorem morseCellAttachmentToFiberwise_morseCellAttachmentOfFiberwise
+    (y : fiberwiseCellAttachment (morseFiberwiseAttachingMap φ k hk hε hball hf)) :
+    morseCellAttachmentToFiberwise φ k hk hε hball hf
+      (morseCellAttachmentOfFiberwise φ k hk hε hball hf y) = y := by
+  refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) y
+  · rw [morseCellAttachmentOfFiberwise_fiberwiseCellAttachmentIncl,
+      morseCellAttachmentToFiberwise_morseCellAttachmentIncl, morseFiberwiseBase_apply]
+    exact congrArg _ (Prod.ext rfl (Homeomorph.apply_symm_apply _ x.2))
+  · rw [morseCellAttachmentOfFiberwise_fiberwiseCellAttachmentCell,
+      morseCellAttachmentToFiberwise_morseCellAttachmentCell]
+
+@[reassoc]
+private theorem morseCellAttachmentOfFiberwise_comp_morseCellAttachmentToFiberwise :
+    morseCellAttachmentOfFiberwise φ k hk hε hball hf ≫
+        morseCellAttachmentToFiberwise φ k hk hε hball hf = 𝟙 _ := by
+  ext y
+  exact morseCellAttachmentToFiberwise_morseCellAttachmentOfFiberwise φ k hk hε hball hf y
+
+/-- A self-map of the fiberwise cell attachment over a point which is homotopic to the identity
+relative to the lower sublevel, read on the cell attachment of `φ`, is homotopic to the identity
+relative to the lower sublevel. -/
+private theorem homotopicRel_morseCellAttachmentToFiberwise_comp_comp
+    {F : fiberwiseCellAttachment (morseFiberwiseAttachingMap φ k hk hε hball hf) ⟶
+      fiberwiseCellAttachment (morseFiberwiseAttachingMap φ k hk hε hball hf)}
+    (hF : F.hom.HomotopicRel (ContinuousMap.id _)
+      (range (fiberwiseCellAttachmentIncl (morseFiberwiseAttachingMap φ k hk hε hball hf)))) :
+    (morseCellAttachmentToFiberwise φ k hk hε hball hf ≫ F ≫
+        morseCellAttachmentOfFiberwise φ k hk hε hball hf).hom.HomotopicRel (ContinuousMap.id _)
+      (range (morseCellAttachmentIncl φ k hk hε hball hf)) := by
+  have h := ((hF.comp_continuousMap (morseCellAttachmentOfFiberwise φ k hk hε hball hf).hom).precomp
+    (morseCellAttachmentToFiberwise φ k hk hε hball hf).hom).mono
+    (T := range (morseCellAttachmentIncl φ k hk hε hball hf)) (by
+      rintro _ ⟨x, rfl⟩
+      exact ⟨_, (morseCellAttachmentToFiberwise_morseCellAttachmentIncl _ _ _ _ _ _ x).symm⟩)
+  convert h using 1
+  exact ContinuousMap.ext fun y ↦
+    (morseCellAttachmentOfFiberwise_morseCellAttachmentToFiberwise φ k hk hε hball hf y).symm
+
 /-- The comparison map of `φ` is the comparison map of the fiberwise cell attachment over a point,
 read in `M_{c+ε}`. -/
 private theorem morseCellComparison_morseCellAttachmentOfFiberwise
@@ -301,6 +351,32 @@ private def morseFiberwiseReattachment :
     (fun i ↦ (h i).hom.comp ContinuousMap.snd) (mapsTo_morseFiberwise k h hh)
     (morseFiberwiseHomotopy φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K)
     (morseFiberwiseHomotopy_mem φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK)
+
+/-- The inverse over a point of the reattachment map along linear isometries `e i` of the discs:
+the reattachment map of the inverse isometries and of the reversed homotopies. -/
+private def morseFiberwiseReattachmentInv
+    (e : ∀ i, EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
+    (he : ∀ i w, ((h i w).down : EuclideanSpace ℝ (Fin (k i))) = e i w.down) :
+    fiberwiseCellAttachment (morseFiberwiseAttachingMap φ₀ k hk hε hball₀ hf₀) ⟶
+      fiberwiseCellAttachment (morseFiberwiseAttachingMap φ₁ k hk hε hball₁ hf₁) :=
+  fiberwiseCellReattachmentInv (morseFiberwiseAttachingMap φ₀ k hk hε hball₀ hf₀)
+    (morseFiberwiseAttachingMap φ₁ k hk hε hball₁ hf₁)
+    (morseFiberwiseCharacteristicMap φ₀ k hk hε hball₀ hf₀)
+    (morseFiberwiseCharacteristicMap φ₁ k hk hε hball₁ hf₁)
+    (morseFamilyCharacteristicMap_diskBoundaryInclusion (P := PUnit.{u + 1}) _ k hk hε _ _ _)
+    (morseFamilyCharacteristicMap_diskBoundaryInclusion (P := PUnit.{u + 1}) _ k hk hε _ _ _)
+    (fun i ↦ (h i).hom.comp ContinuousMap.snd)
+    (morseFiberwiseHomotopy φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K)
+    (morseFiberwiseHomotopy_mem φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK) (fun i _ ↦ e i)
+    (fun i _ w ↦ he i w)
+
+private theorem morseFiberwiseReattachmentInv_fiberwiseCellAttachmentIncl
+    (e : ∀ i, EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
+    (he : ∀ i w, ((h i w).down : EuclideanSpace ℝ (Fin (k i))) = e i w.down)
+    (x : PUnit.{u + 1} × {y : {x | f x ≤ c + ε} | f y ≤ c - ε}) :
+    morseFiberwiseReattachmentInv φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK e he
+        (fiberwiseCellAttachmentIncl _ x) = fiberwiseCellAttachmentIncl _ x :=
+  fiberwiseCellReattachmentInv_fiberwiseCellAttachmentIncl _ _ _ _ _ _ _ _ _ _ _ x
 
 /-- **The reattachment map** `E : M_{c-ε} ∪_{α₁} ⨆ᵢ D^{k i} → M_{c-ε} ∪_{α₀} ⨆ᵢ D^{k i}` of a
 family of self-maps `h i` of the disc pairs `(D^{k i}, ∂D^{k i})` and of homotopies of maps of pairs
@@ -584,6 +660,88 @@ theorem exists_homotopicRel_morseCellReattachment_comp_of_leftInverse
     rintro _ ⟨x, rfl⟩
     exact ⟨x, (leftInverse_morseCellComparison_morseCellAttachmentIncl φ₀ φ₁ k hk hε hball₀ hball₁
       hf₀ hf₁ hg₁ x).symm⟩
+
+variable (e : ∀ i, EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)))
+  (he : ∀ i w, ((h i w).down : EuclideanSpace ℝ (Fin (k i))) = e i w.down)
+
+private theorem homotopicRel_morseFiberwiseReattachment_comp_morseFiberwiseReattachmentInv :
+    (morseFiberwiseReattachment φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h hh K hK ≫
+        morseFiberwiseReattachmentInv φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK e
+          he).hom.HomotopicRel (ContinuousMap.id _)
+      (range (fiberwiseCellAttachmentIncl (morseFiberwiseAttachingMap φ₁ k hk hε hball₁ hf₁))) := by
+  obtain ⟨G, -⟩ := exists_homotopyRel_fiberwiseCellReattachment_comp_fiberwiseCellReattachmentInv
+      (morseFiberwiseAttachingMap φ₀ k hk hε hball₀ hf₀)
+      (morseFiberwiseAttachingMap φ₁ k hk hε hball₁ hf₁)
+      (morseFiberwiseCharacteristicMap φ₀ k hk hε hball₀ hf₀)
+      (morseFiberwiseCharacteristicMap φ₁ k hk hε hball₁ hf₁)
+      (morseFamilyCharacteristicMap_diskBoundaryInclusion (P := PUnit.{u + 1}) _ k hk hε _ _ _)
+      (morseFamilyCharacteristicMap_diskBoundaryInclusion (P := PUnit.{u + 1}) _ k hk hε _ _ _)
+      (fun i ↦ (h i).hom.comp ContinuousMap.snd) (mapsTo_morseFiberwise k h hh)
+      (morseFiberwiseHomotopy φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K)
+      (morseFiberwiseHomotopy_mem φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK) (fun i _ ↦ e i)
+      (fun i _ w ↦ he i w)
+  exact ⟨G⟩
+
+private theorem homotopicRel_morseFiberwiseReattachmentInv_comp_morseFiberwiseReattachment :
+    (morseFiberwiseReattachmentInv φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK e he ≫
+        morseFiberwiseReattachment φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h hh K hK).hom.HomotopicRel
+      (ContinuousMap.id _)
+      (range (fiberwiseCellAttachmentIncl (morseFiberwiseAttachingMap φ₀ k hk hε hball₀ hf₀))) := by
+  obtain ⟨G, -⟩ := exists_homotopyRel_fiberwiseCellReattachmentInv_comp_fiberwiseCellReattachment
+      (morseFiberwiseAttachingMap φ₀ k hk hε hball₀ hf₀)
+      (morseFiberwiseAttachingMap φ₁ k hk hε hball₁ hf₁)
+      (morseFiberwiseCharacteristicMap φ₀ k hk hε hball₀ hf₀)
+      (morseFiberwiseCharacteristicMap φ₁ k hk hε hball₁ hf₁)
+      (morseFamilyCharacteristicMap_diskBoundaryInclusion (P := PUnit.{u + 1}) _ k hk hε _ _ _)
+      (morseFamilyCharacteristicMap_diskBoundaryInclusion (P := PUnit.{u + 1}) _ k hk hε _ _ _)
+      (fun i ↦ (h i).hom.comp ContinuousMap.snd) (mapsTo_morseFiberwise k h hh)
+      (morseFiberwiseHomotopy φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K)
+      (morseFiberwiseHomotopy_mem φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK) (fun i _ ↦ e i)
+      (fun i _ w ↦ he i w)
+  exact ⟨G⟩
+
+include e he in
+/-- **Reattachment along isometries of the discs is a homotopy equivalence relative to the lower
+sublevel.** Suppose that each self-map `h i` of the disc is a linear isometry `e i`, as for the
+polar factors of the transitions in Milnor's comparison of two charts, for which
+`TauCeti.exists_homotopy_morseCharacteristicMap_polarFactor` supplies the homotopies `K i`. Then
+the reattachment map
+`E` has a homotopy inverse `E'` which is the identity on the lower sublevel, with `E' ∘ E` and
+`E ∘ E'` homotopic to the identities relative to the lower sublevel. The inverse is the
+reattachment map of the inverse isometries `(e i)⁻¹` and of the reversed homotopies
+`(t, x) ↦ K i (1 - t, (e i)⁻¹ x)`, the inverse `TauCeti.fiberwiseCellReattachmentInv` over a point.
+Unlike `TauCeti.exists_homotopicRel_morseCellReattachment_comp_of_leftInverse`, this needs no left
+inverse of the handle-to-cell comparisons, so Milnor's cell attachment theorem and its hypotheses
+(smoothness, a compact band, charts covering its critical points) do not enter. -/
+theorem exists_homotopicRel_morseCellReattachment_comp_of_linearIsometryEquiv :
+    ∃ E' : morseCellAttachment φ₀ k hk hε hball₀ hf₀ ⟶ morseCellAttachment φ₁ k hk hε hball₁ hf₁,
+      morseCellAttachmentIncl φ₀ k hk hε hball₀ hf₀ ≫ E' =
+          morseCellAttachmentIncl φ₁ k hk hε hball₁ hf₁ ∧
+        (morseCellReattachment φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h hh K hK ≫ E').hom.HomotopicRel
+          (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₁ k hk hε hball₁ hf₁)) ∧
+        (E' ≫ morseCellReattachment φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h hh K hK).hom.HomotopicRel
+          (ContinuousMap.id _) (range (morseCellAttachmentIncl φ₀ k hk hε hball₀ hf₀)) := by
+  refine ⟨morseCellAttachmentToFiberwise φ₀ k hk hε hball₀ hf₀ ≫
+    morseFiberwiseReattachmentInv φ₀ φ₁ k hk hε hball₀ hball₁ hf₀ hf₁ h K hK e he ≫
+      morseCellAttachmentOfFiberwise φ₁ k hk hε hball₁ hf₁, ?_, ?_, ?_⟩
+  · ext x
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      morseCellAttachmentToFiberwise_morseCellAttachmentIncl,
+      morseFiberwiseReattachmentInv_fiberwiseCellAttachmentIncl,
+      morseCellAttachmentOfFiberwise_fiberwiseCellAttachmentIncl,
+      morseFiberwiseBaseInv_morseFiberwiseBase]
+  · have hE := homotopicRel_morseCellAttachmentToFiberwise_comp_comp φ₁ k hk hε hball₁ hf₁
+      (homotopicRel_morseFiberwiseReattachment_comp_morseFiberwiseReattachmentInv φ₀ φ₁ k hk hε
+        hball₀ hball₁ hf₀ hf₁ h hh K hK e he)
+    simp only [morseCellReattachment, Category.assoc,
+      morseCellAttachmentOfFiberwise_comp_morseCellAttachmentToFiberwise_assoc] at hE ⊢
+    exact hE
+  · have hE := homotopicRel_morseCellAttachmentToFiberwise_comp_comp φ₀ k hk hε hball₀ hf₀
+      (homotopicRel_morseFiberwiseReattachmentInv_comp_morseFiberwiseReattachment φ₀ φ₁ k hk hε
+        hball₀ hball₁ hf₀ hf₁ h hh K hK e he)
+    simp only [morseCellReattachment, Category.assoc,
+      morseCellAttachmentOfFiberwise_comp_morseCellAttachmentToFiberwise_assoc] at hE ⊢
+    exact hE
 
 end Comparison
 

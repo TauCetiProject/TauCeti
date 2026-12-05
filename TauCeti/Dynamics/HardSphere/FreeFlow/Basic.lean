@@ -15,6 +15,10 @@ Free transport adds the covered time-scaled velocity to each position and leaves
 fixed. This is the free motion in Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*,
 Chapter 4, and Bodineau, Gallagher, Saint-Raymond and Simonella, *Statistical dynamics of a hard
 sphere gas: fluctuating Boltzmann equation and large deviations*, §1.1.
+
+Since `freeFlow_apply` leaves the velocity field unchanged, `simp only [freeFlow_apply]`
+proves conservation of any observable of that field, including `totalMomentum` and `kineticEnergy`
+from `TauCeti.Dynamics.HardSphere.Configurations.Velocity`.
 -/
 
 public section
@@ -51,6 +55,11 @@ def freeFlow (d : ℕ) (X : Type*) [NormedAddCommGroup X] [ProperSpace X] [Measu
 @[simp]
 theorem freeFlow_apply (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
     freeFlow d X N t Z i = ((Z i).1 + cover (t • (Z i).2), (Z i).2) := (rfl)
+
+/-- The free flow keeps every velocity. -/
+theorem freeFlow_snd (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
+    (freeFlow d X N t Z i).2 = (Z i).2 := by
+  rw [freeFlow_apply]
 
 /-- Free flow commutes with relabelling. -/
 theorem freeFlow_comp (t : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))

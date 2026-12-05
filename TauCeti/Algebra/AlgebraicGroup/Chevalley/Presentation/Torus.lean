@@ -53,6 +53,8 @@ All declarations are in the namespace `TauCeti.DynkinType`.
   generators at every root.
 * `commute_steinbergCoroot_simpleIndex`: `H_{αᵢ}(s)` commutes with every coroot word.
 * `steinbergTorus_conj_steinbergRootSubgroup`: the action of the torus on the root generators.
+* `range_steinbergTorus_le_normalizer_steinbergSubsystemSubgroup`: the torus normalizes every
+  root-set subgroup.
 * `steinbergLift_steinbergTorus`: Steinberg's homomorphism carries `T` to the torus of `G_sc(t)`.
 * `steinbergTorus_injective` and `injOn_steinbergLift_range_steinbergTorus`.
 
@@ -282,6 +284,21 @@ theorem steinbergTorus_conj_steinbergRootSubgroup (γ : Fin t.numRoots) (s : Fin
   | mulSingle i x =>
     rw [steinbergTorus_mulSingle, steinbergCoroot_simpleIndex_conj_steinbergRootSubgroup,
       torusCharacter_mulSingle, ← RootPairing.root_coroot'_eq_pairing, coroot'_simpleIndex_apply]
+
+/-- **The torus normalizes every root-set subgroup** `Û_S` of Steinberg's presented group, over
+every commutative ring. -/
+theorem range_steinbergTorus_le_normalizer_steinbergSubsystemSubgroup (S : Set (Fin t.numRoots)) :
+    (t.steinbergTorus ht A).range ≤
+      Subgroup.normalizer (t.steinbergSubsystemSubgroup ht A S : Set _) := by
+  have hS : t.steinbergSubsystemSubgroup ht A S =
+      Subgroup.closure (⋃ γ ∈ S, ((t.steinbergRootSubgroup ht A γ).range : Set _)) := by
+    simp_rw [Subgroup.closure_iUnion, Subgroup.closure_eq, steinbergSubsystemSubgroup_def]
+  rw [hS]
+  refine Subgroup.le_normalizer_closure_iff.mpr ?_
+  rintro _ ⟨s, rfl⟩ _ hg
+  obtain ⟨γ, hγ, a, rfl⟩ := Set.mem_iUnion₂.mp hg
+  rw [← ofAdd_toAdd a, steinbergTorus_conj_steinbergRootSubgroup]
+  exact Subgroup.subset_closure (Set.mem_iUnion₂.mpr ⟨γ, hγ, _, rfl⟩)
 
 /-- **Steinberg's homomorphism carries the torus of `St` to the torus of `G_sc(t)`**: the point
 with parameter `s` goes to the point with the same parameter, both tori being parametrized in

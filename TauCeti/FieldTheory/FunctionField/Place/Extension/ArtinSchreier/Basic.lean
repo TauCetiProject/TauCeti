@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
 
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # Total ramification at a prime-to-characteristic Artin–Schreier pole

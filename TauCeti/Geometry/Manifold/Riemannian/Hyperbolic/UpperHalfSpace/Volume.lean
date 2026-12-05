@@ -96,8 +96,7 @@ private theorem chartVolumeDensity_eq (α x : UpperHalfSpace E) :
       (height x ^ (Module.finrank ℝ E + 1))⁻¹ * √(Matrix.gram ℝ (Module.finBasis ℝ P)).det := by
   have h : ((height x ^ 2)⁻¹) ^ Module.finrank ℝ P =
       ((height x ^ (Module.finrank ℝ E + 1))⁻¹) ^ 2 := by
-    rw [(WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq, Module.finrank_prod, Module.finrank_self,
-      ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
+    rw [finrank_model E, ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
   have := (height_pos x).le
   rw [chartVolumeDensity_def, chartGramMatrix_eq, Matrix.det_smul, Fintype.card_fin, h,
     Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
@@ -127,7 +126,7 @@ private theorem map_coe_riemannianVolume_of_eq_borel [m : MeasurableSpace P] [Bo
   have hpos : MeasurableSet {p : P | 0 < p.snd} :=
     (isOpen_lt continuous_const (WithLp.continuous_snd 2 E ℝ)).measurableSet
   -- Every chart of the upper half-space is defined everywhere; use the one at `(0, 1)`.
-  let α : UpperHalfSpace E := mk (WithLp.toLp 2 (0, 1)) (by simp)
+  let α : UpperHalfSpace E := basePoint
   ext t ht
   rw [hemb.map_apply, withDensity_apply _ ht, Measure.restrict_restrict ht,
     riemannianVolume_apply_of_subset (α := α) (by simp), chartRiemannianVolume_apply _

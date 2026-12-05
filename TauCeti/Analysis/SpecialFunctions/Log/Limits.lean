@@ -6,18 +6,22 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
 # Limits of the logarithm
 
 The logarithmic scale of a fixed nonzero numerator divided by a variable approaching zero
 tends to infinity. This supplies the diverging scale in logarithmic cutoff estimates. In the other
-direction, `log (y + 1)` grows sublinearly.
+direction, `log (y + 1)` grows sublinearly. At `0`, the product `log x · log (1 - x)` tends to `0`;
+this fixes the constant in Euler's reflection formula for the dilogarithm.
 
 ## Main results
 
 * `Real.tendsto_log_div_nhdsNE_zero`: for `δ ≠ 0`, `log (δ / ε) → ∞` as `ε → 0`, `ε ≠ 0`.
 * `Real.tendsto_log_add_one_div_atTop`: `log (y + 1) / y → 0` as `y → ∞`.
+* `Real.tendsto_log_mul_log_one_sub_nhdsGT_zero`: `log x · log (1 - x) → 0` as `x → 0+`.
 
 Adapted from Giada Franz’s formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory),
@@ -26,7 +30,7 @@ Adapted from Giada Franz’s formalization in
 
 public section
 
-open Filter Topology
+open Filter Set Topology
 
 namespace Real
 
@@ -49,4 +53,33 @@ theorem tendsto_log_add_one_div_atTop :
   refine h.congr fun y ↦ ?_
   simp
 
+/-- `log x · log (1 - x) → 0` as `x → 0+`. This fixes the constant in Euler's reflection formula
+for the dilogarithm. -/
+theorem tendsto_log_mul_log_one_sub_nhdsGT_zero :
+    Tendsto (fun x : ℝ ↦ log x * log (1 - x)) (𝓝[>] 0) (𝓝 0) := by
+  have h := ((tendsto_log_mul_rpow_nhdsGT_zero zero_lt_one).const_mul 2).abs
+  rw [mul_zero, abs_zero] at h
+  refine squeeze_zero_norm' ?_ h
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
+  have h1 : |log (1 - x)| ≤ 2 * x := by
+    rw [abs_of_nonpos (log_nonpos (by linarith [hx.2]) (by linarith [hx.1]))]
+    exact neg_log_one_sub_le_two_mul hx.1.le hx.2.le
+  simp only [norm_mul, Real.norm_eq_abs, rpow_one, abs_mul, abs_two, abs_of_pos hx.1]
+  calc |log x| * |log (1 - x)| ≤ |log x| * (2 * x) :=
+        mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
+    _ = 2 * (|log x| * x) := by ring
+
 end Real
+
+namespace TauCeti
+
+/-- If `|x|` tends to infinity along `l`, an eventual lower bound on `V x / log |x|`
+implies the corresponding lower bound on `V x`. -/
+theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V : ℝ → ℝ} {c : ℝ}
+    (habs : Tendsto (fun x : ℝ ↦ |x|) l atTop)
+    (hV : ∀ᶠ x in l, c ≤ V x / Real.log |x|) :
+    ∀ᶠ x in l, c * Real.log |x| ≤ V x := by
+  filter_upwards [hV, habs.eventually_gt_atTop 1] with x hx hxlarge
+  exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
+
+end TauCeti

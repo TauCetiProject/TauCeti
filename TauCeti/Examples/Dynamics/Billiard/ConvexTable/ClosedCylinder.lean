@@ -59,14 +59,8 @@ example (R : ℝ) [Fact (0 < 2 * Real.pi * R)] (s : ℝ) :
 /-- The billiard lift is junk on `δ = π`: no point of the curve lies on or to the left of the
 line through `γ(s)` in the direction `−τ(s)`, so the infimum is `sInf ∅ = 0`, not `s + ℓ`. -/
 example {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) (s : ℝ) :
-    (T.billiardLift (s, Real.pi)).1 = 0 := by
-  rw [billiardLift_fst_eq_sInf]
-  convert Real.sInf_empty using 2
-  refine Set.eq_empty_of_forall_notMem fun t ⟨ht, h⟩ => ?_
-  have hpos := T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht
-  rw [exp_pi_mul_I] at h
-  simp only [map_neg, neg_mul, neg_im, one_mul] at h
-  linarith
+    (T.billiardLift (s, Real.pi)).1 = 0 :=
+  T.billiardLift_fst_of_cos_eq_neg_one Real.cos_pi
 
 /-- In the coordinate `v = cos δ` the boundary circle `v = 1` is fixed. -/
 example {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) (s : ℝ) :
