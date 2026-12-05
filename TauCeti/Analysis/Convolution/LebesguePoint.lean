@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: almost every point is a Lebesgue point for open balls.
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 -- Proof-only: averages are invariant under the measure-preserving map `y ↦ x - y`.
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 -- Proof-only: the approximate-identity estimate for dilated kernels at a Lebesgue value.
 import TauCeti.MeasureTheory.Integral.Dilation
 
