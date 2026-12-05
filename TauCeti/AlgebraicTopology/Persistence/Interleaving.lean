@@ -407,6 +407,15 @@ theorem interleavingDist_eq_zero {V W : PersistenceModule R} (e : V ≅ W) :
   nonpos_iff_eq_zero.1 <| by
     simpa using (isInterleaved_zero_iff.2 ⟨e⟩).interleavingDist_le
 
+/-- Being `ε`-interleaved is invariant under isomorphism in both arguments. -/
+theorem isInterleaved_congr {V W V' W' : PersistenceModule R} {ε : ℝ≥0} (e : V ≅ V')
+    (e' : W ≅ W') : IsInterleaved V W ε ↔ IsInterleaved V' W' ε := by
+  have key : ∀ {V W V' W' : PersistenceModule R}, (V ≅ V') → (W ≅ W') →
+      IsInterleaved V W ε → IsInterleaved V' W' ε := fun e e' h => by
+    simpa using ((Interleaving.ofIso e.symm).isInterleaved.trans h).trans
+      (Interleaving.ofIso e').isInterleaved
+  exact ⟨key e e', key e.symm e'.symm⟩
+
 /-- The interleaving distance is invariant under isomorphism in both arguments. -/
 theorem interleavingDist_congr {V W V' W' : PersistenceModule R} (e : V ≅ V') (e' : W ≅ W') :
     interleavingDist V W = interleavingDist V' W' := by
