@@ -115,10 +115,7 @@ theorem exists_injective_comp_of_surjective {f g : V →ₗ[K] W} (hf : Function
   -- A map whose kernel is complementary to `C` is injective along `C.subtype ∘ e`.
   have hinj (h : V →ₗ[K] W) (hhC : IsCompl (ker h) C) :
       Function.Injective (h ∘ₗ C.subtype ∘ₗ e.toLinearMap) := by
-    refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
-    have h0 : ((e w : C) : V) = 0 :=
-      Submodule.disjoint_def.1 hhC.disjoint _ (mem_ker.2 hw) (e w).property
-    simpa using h0
+    exact (LinearMap.injective_domRestrict_iff.mpr hhC.disjoint.symm).comp e.injective
   exact ⟨C.subtype ∘ₗ e.toLinearMap, hinj f hfC, hinj g hgC⟩
 
 end LinearMap
