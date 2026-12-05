@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.RingTheory.Grassmannian.Basic
 
 /-!
@@ -134,19 +134,12 @@ change along an `R`-algebra map `f : A → B`. -/
 theorem map_prodBaseChange (f : A →ₐ[R] B) (N₁ : G(k, A ⊗[R] M; A))
     (N₂ : G(l, A ⊗[R] N; A)) :
     map f (prodBaseChange N₁ N₂) = prodBaseChange (map f N₁) (map f N₂) := by
-  -- distributing the tensor product over `M × N` commutes with extension of scalars along `f`
-  have key (x : A ⊗[R] (M × N)) : prodRight R B B M N (f.toLinearMap.rTensor (M × N) x) =
-      (f.toLinearMap.rTensor M (prodRight R A A M N x).1,
-        f.toLinearMap.rTensor N (prodRight R A A M N x).2) := by
-    induction x with
-    | tmul a m => simp
-    | add x y hx hy => simp only [map_add, hx, hy, Prod.fst_add, Prod.snd_add, Prod.mk_add_mk]
   -- both are points of the same Grassmannian, so one inclusion suffices
   refine eq_of_le ?_
   rw [map_toSubmodule_eq_span, Submodule.span_le]
   rintro _ ⟨x, hx, rfl⟩
   rw [SetLike.mem_coe, mem_prodBaseChange_iff] at hx ⊢
-  rw [key]
+  rw [prodRight_rTensor (S := A)]
   exact ⟨rTensor_mem_map f hx.1, rTensor_mem_map f hx.2⟩
 
 end BaseChange

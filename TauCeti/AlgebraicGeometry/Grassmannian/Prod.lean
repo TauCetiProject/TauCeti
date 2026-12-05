@@ -94,11 +94,10 @@ theorem pullbackAffinePoint_induction
       motive (pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
         ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm)))
     {B : CommRingCat.{u}} (a : Spec B ⟶ pullback (toSpec R M k) (toSpec R N l)) : motive a := by
-  obtain ⟨φ, hφ⟩ := Spec.map_surjective (a ≫ pullback.fst _ _ ≫ toSpec R M k)
-  let _ : Algebra R B := φ.hom.toAlgebra
-  obtain ⟨N₁, N₂, rfl⟩ := exists_pullbackLift_eq (A := B) a
-    (hφ.symm.trans (by rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]))
-  exact lift B N₁ N₂
+  induction a using Scheme.affinePointOver_induction (pullback.fst _ _ ≫ toSpec R M k) with
+  | over A a ha =>
+    obtain ⟨N₁, N₂, rfl⟩ := exists_pullbackLift_eq a ha
+    exact lift A N₁ N₂
 
 variable (R M N k l) in
 /-- **The direct-sum morphism of Grassmannian schemes.** The morphism
@@ -113,8 +112,8 @@ noncomputable def schemeProdHom :
       ((schemeHomEquiv R N l A).symm
         ⟨a ≫ pullback.snd _ _, by rw [Category.assoc, ← pullback.condition, ha]⟩)))
     fun A B _ _ _ _ f a ha hb ↦ by
-      rw [← toSchemeHom_map, map_prodBaseChange]
-      congr 2 <;> exact (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp [toSchemeHom_map]))
+      obtain ⟨N₁, N₂, rfl⟩ := exists_pullbackLift_eq a ha
+      simp [← toSchemeHom_map]
 
 /-- **The direct-sum morphism on points.** The pair of morphisms classifying points `N₁` and `N₂`
 over an `R`-algebra `A`, followed by `schemeProdHom`, classifies their direct sum. -/
@@ -124,8 +123,7 @@ theorem lift_toSchemeHom_comp_schemeProdHom {A : Type u} [CommRing A] [Algebra R
     pullback.lift (toSchemeHom N₁) (toSchemeHom N₂)
       ((toSchemeHom_toSpec N₁).trans (toSchemeHom_toSpec N₂).symm) ≫ schemeProdHom R M N k l =
       toSchemeHom (prodBaseChange N₁ N₂) :=
-  (Scheme.comp_homOfAffinePointsOver _ _ _ _ (by simp)).trans <| by
-    congr 2 <;> exact (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+  (Scheme.comp_homOfAffinePointsOver _ _ _ _ (by simp)).trans (by simp)
 
 /-- **Uniqueness of the direct-sum morphism.** A morphism
 `G(k, M) ×_{Spec R} G(l, N) ⟶ G(k + l, M × N)` sending every pair of points `(N₁, N₂)` over every
