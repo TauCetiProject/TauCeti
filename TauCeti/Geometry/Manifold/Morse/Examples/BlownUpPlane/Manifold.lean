@@ -755,8 +755,9 @@ theorem isClosedEmbedding_blownUpPlaneExceptionalSphereEmbedding :
 /-- The circle action on `ℂP² × ℂP¹` is holomorphic, indeed `C^r` over `ℂ` for every `r`. -/
 theorem contMDiff_projectiveBlownUpPlaneCircleAction (t : ℝ) (r : ℕ∞ω) :
     ContMDiff (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)) (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)) r
-      (projectiveBlownUpPlaneCircleAction t) :=
-  (contMDiff_map _ _ r).prodMap (contMDiff_map _ _ r)
+      (projectiveBlownUpPlaneCircleAction t) := by
+  rw [projectiveBlownUpPlaneCircleAction_eq_prodMap]
+  exact (contMDiff_map _ _ r).prodMap (contMDiff_map _ _ r)
 
 /-- The rotation by `t` of the blown-up plane is holomorphic. -/
 private theorem contMDiff_restrict_projectiveBlownUpPlaneCircleAction (t : ℝ) (r : ℕ∞ω) :

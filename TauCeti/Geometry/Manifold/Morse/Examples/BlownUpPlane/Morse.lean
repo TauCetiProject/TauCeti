@@ -40,9 +40,10 @@ exactly the four fixed points of the circle action
 
 where `E = {[0 : 1 : 0]} × ℂP¹` is the exceptional sphere. The two poles of `E` are thus
 nondegenerate critical points of the same index `2`. This is an input of the classical observation
-that the height admits no invariant Morse–Smale metric: the gradient of the height for an
-invariant metric is tangent to `E`, so its gradient lines inside `E` join two critical points of
-equal index (`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.MorseSmale`). All the Morse
+that the height admits no invariant Morse–Smale metric: the flow of a pseudo-gradient invariant
+under the half turn of the circle action preserves `E`
+(`TauCeti.coe_flow_mem_blownUpPlaneExceptionalSphere`), so its orbits inside `E` join two critical
+points of equal index (`TauCeti.not_isMorseSmale_projectiveBlownUpPlaneHeight`). All the Morse
 indices are even, so the height is nevertheless a perfect Morse function
 (`TauCeti.isPerfectMorse_projectiveBlownUpPlaneHeight`), and in each degree `n` the homology
 `Hₙ(B; R)` is the coproduct of one copy of `R` for each critical point of index `n`, for
