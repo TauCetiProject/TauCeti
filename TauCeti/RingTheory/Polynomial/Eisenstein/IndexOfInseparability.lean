@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.PadicValNat
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 
@@ -87,17 +87,11 @@ def indexOfInseparabilityAt (φ : R[X]) (j : ℕ) : ℕ∞ :=
 generator of a totally ramified extension `L` of degree `n`, `n v(p)` is the valuation of `p` in
 `L`; it is `⊤` in equal characteristic. The index is `⊤` for `j > v_p(n)`. -/
 def indexOfInseparability (φ : R[X]) (j : ℕ) : ℕ∞ :=
-  (Finset.Icc j (padicValNat (ringChar (ResidueField R)) φ.natDegree)).inf fun j' ↦
+  (Finset.Icc j (φ.natDegree.factorization (ringChar (ResidueField R)))).inf fun j' ↦
     indexOfInseparabilityAt φ j' +
       (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R))
 
 variable {φ : R[X]} {j : ℕ}
-
-/-- For the residue characteristic `p` and `n ≠ 0`, `p ^ k ∣ n` exactly when `k ≤ v_p(n)`. -/
-private theorem ringChar_pow_dvd_iff_le_padicValNat {k n : ℕ} (hn : n ≠ 0) :
-    ringChar (ResidueField R) ^ k ∣ n ↔ k ≤ padicValNat (ringChar (ResidueField R)) n := by
-  rw [Nat.padicValNat_def]
-  exact Nat.pow_dvd_iff_le_multiplicity CharP.ringChar_ne_one hn
 
 /-- Unfolding `TauCeti.indexOfInseparabilityAt`. -/
 theorem indexOfInseparabilityAt_def (φ : R[X]) (j : ℕ) :
@@ -111,7 +105,7 @@ theorem indexOfInseparabilityAt_def (φ : R[X]) (j : ℕ) :
 /-- Unfolding `TauCeti.indexOfInseparability`. -/
 theorem indexOfInseparability_def (φ : R[X]) (j : ℕ) :
     indexOfInseparability φ j =
-      (Finset.Icc j (padicValNat (ringChar (ResidueField R)) φ.natDegree)).inf fun j' ↦
+      (Finset.Icc j (φ.natDegree.factorization (ringChar (ResidueField R)))).inf fun j' ↦
         indexOfInseparabilityAt φ j' +
           (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R)) :=
   (rfl)
@@ -141,7 +135,7 @@ theorem antitone_indexOfInseparabilityAt (φ : R[X]) : Antitone (indexOfInsepara
 `i_{j'}^π + (j' - j) n v(p)` with `j ≤ j' ≤ v_p(n)`. -/
 theorem le_indexOfInseparability_iff {a : ℕ∞} :
     a ≤ indexOfInseparability φ j ↔
-      ∀ j', j ≤ j' → j' ≤ padicValNat (ringChar (ResidueField R)) φ.natDegree →
+      ∀ j', j ≤ j' → j' ≤ φ.natDegree.factorization (ringChar (ResidueField R)) →
         a ≤ indexOfInseparabilityAt φ j' +
           (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R)) := by
   simp [indexOfInseparability_def, and_imp]
@@ -149,34 +143,34 @@ theorem le_indexOfInseparability_iff {a : ℕ∞} :
 /-- `i_j` is at most each regularized term `i_{j'}^π + (j' - j) n v(p)` with
 `j ≤ j' ≤ v_p(n)`. -/
 theorem indexOfInseparability_le {j' : ℕ} (hjj' : j ≤ j')
-    (hj' : j' ≤ padicValNat (ringChar (ResidueField R)) φ.natDegree) :
+    (hj' : j' ≤ φ.natDegree.factorization (ringChar (ResidueField R))) :
     indexOfInseparability φ j ≤ indexOfInseparabilityAt φ j' +
       (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R)) :=
   le_indexOfInseparability_iff.mp le_rfl j' hjj' hj'
 
 /-- `i_j ≤ i_j^π` for `j ≤ v_p(n)`. -/
 theorem indexOfInseparability_le_indexOfInseparabilityAt
-    (hj : j ≤ padicValNat (ringChar (ResidueField R)) φ.natDegree) :
+    (hj : j ≤ φ.natDegree.factorization (ringChar (ResidueField R))) :
     indexOfInseparability φ j ≤ indexOfInseparabilityAt φ j := by
   simpa using indexOfInseparability_le (le_refl j) hj
 
 /-- The indices of inseparability beyond `v_p(n)` are `⊤`. -/
 theorem indexOfInseparability_eq_top
-    (hj : padicValNat (ringChar (ResidueField R)) φ.natDegree < j) :
+    (hj : φ.natDegree.factorization (ringChar (ResidueField R)) < j) :
     indexOfInseparability φ j = ⊤ :=
   top_le_iff.mp (le_indexOfInseparability_iff.mpr fun _ hjj' hj' ↦ by omega)
 
 /-- A finite index of inseparability is attained: `i_j = n v(φ_h) + h - n + (j' - j) n v(p)` for
 some `j ≤ j' ≤ v_p(n)` and some exponent `h < n` with `\bar v_p(h) ≤ j'`. -/
 theorem exists_indexOfInseparability_eq (hj : indexOfInseparability φ j ≠ ⊤) :
-    ∃ j' h, j ≤ j' ∧ j' ≤ padicValNat (ringChar (ResidueField R)) φ.natDegree ∧
+    ∃ j' h, j ≤ j' ∧ j' ≤ φ.natDegree.factorization (ringChar (ResidueField R)) ∧
       h < φ.natDegree ∧ ¬ (ringChar (ResidueField R) ^ (j' + 1) ∣ h ∧
         ringChar (ResidueField R) ^ (j' + 1) ∣ φ.natDegree) ∧
       indexOfInseparability φ j = φ.natDegree * addVal R (φ.coeff h) + h - φ.natDegree +
         (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R)) := by
   rw [indexOfInseparability_def] at hj ⊢
   obtain ⟨j', hj', hj'eq⟩ := Finset.exists_mem_eq_inf
-    (Finset.Icc j (padicValNat (ringChar (ResidueField R)) φ.natDegree))
+    (Finset.Icc j (φ.natDegree.factorization (ringChar (ResidueField R))))
     (Finset.nonempty_of_ne_empty fun h ↦ hj (by rw [h, Finset.inf_empty])) fun j' ↦
       indexOfInseparabilityAt φ j' +
         (j' - j : ℕ) * (φ.natDegree * addVal R (ringChar (ResidueField R) : R))
@@ -196,7 +190,7 @@ theorem exists_indexOfInseparability_eq (hj : indexOfInseparability φ j ≠ ⊤
 /-- **Monotonicity of the indices of inseparability**: `i_{j'} ≤ i_j` for `j ≤ j' ≤ v_p(n)`. -/
 theorem antitoneOn_indexOfInseparability (φ : R[X]) :
     AntitoneOn (indexOfInseparability φ)
-      (Set.Iic (padicValNat (ringChar (ResidueField R)) φ.natDegree)) := by
+      (Set.Iic (φ.natDegree.factorization (ringChar (ResidueField R)))) := by
   intro j _ j' hj' hjj'
   refine le_indexOfInseparability_iff.mpr fun k _ hk ↦ ?_
   rcases le_or_gt j' k with hj'k | hkj'
@@ -212,32 +206,34 @@ include hφ
 
 /-- For an Eisenstein polynomial of positive degree, the last auxiliary index vanishes:
 `i_ν^π = 0` for `ν = v_p(n)`, from the term `n v(φ_0) - n = 0` of the constant coefficient. -/
-theorem indexOfInseparabilityAt_padicValNat (hn : 0 < φ.natDegree) :
-    indexOfInseparabilityAt φ (padicValNat (ringChar (ResidueField R)) φ.natDegree) = 0 := by
+theorem indexOfInseparabilityAt_factorization (hn : 0 < φ.natDegree) :
+    indexOfInseparabilityAt φ (φ.natDegree.factorization (ringChar (ResidueField R))) = 0 := by
   refine le_antisymm ((indexOfInseparabilityAt_le hn fun h ↦ ?_).trans_eq ?_) zero_le
-  · exact absurd ((ringChar_pow_dvd_iff_le_padicValNat hn.ne').mp h.2) (by omega)
+  · exact absurd ((ringChar_pow_dvd_iff_le_factorization (ResidueField R) hn.ne').mp h.2)
+      (by omega)
   rw [addVal_uniformizer (hφ.irreducible_coeff_zero hn), mul_one, Nat.cast_zero, add_zero,
     tsub_self]
 
 /-- For an Eisenstein polynomial of positive degree, the last index of inseparability vanishes:
 `i_ν = 0` for `ν = v_p(n)`. -/
-theorem indexOfInseparability_padicValNat (hn : 0 < φ.natDegree) :
-    indexOfInseparability φ (padicValNat (ringChar (ResidueField R)) φ.natDegree) = 0 :=
+theorem indexOfInseparability_factorization (hn : 0 < φ.natDegree) :
+    indexOfInseparability φ (φ.natDegree.factorization (ringChar (ResidueField R))) = 0 :=
   le_antisymm ((indexOfInseparability_le_indexOfInseparabilityAt le_rfl).trans_eq
-    (indexOfInseparabilityAt_padicValNat hφ hn)) zero_le
+    (indexOfInseparabilityAt_factorization hφ hn)) zero_le
 
 /-- For an Eisenstein polynomial, the indices of inseparability before the last are positive:
 `1 ≤ i_j` for `j < v_p(n)`. -/
 theorem one_le_indexOfInseparability
-    (hj : j < padicValNat (ringChar (ResidueField R)) φ.natDegree) :
+    (hj : j < φ.natDegree.factorization (ringChar (ResidueField R))) :
     1 ≤ indexOfInseparability φ j := by
   set p := ringChar (ResidueField R)
-  have hn : φ.natDegree ≠ 0 := fun h ↦ by simp [h, Nat.padicValNat_def] at hj
+  have hn : φ.natDegree ≠ 0 := fun h ↦ by simp [h] at hj
   refine le_indexOfInseparability_iff.mpr fun j' hjj' hj' ↦ ?_
   rcases eq_or_lt_of_le hjj' with rfl | hlt
   · rw [Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
     refine le_indexOfInseparabilityAt_iff.mpr fun h hh hadm ↦ ?_
-    have hpn : p ^ (j + 1) ∣ φ.natDegree := (ringChar_pow_dvd_iff_le_padicValNat hn).mpr hj
+    have hpn : p ^ (j + 1) ∣ φ.natDegree :=
+      (ringChar_pow_dvd_iff_le_factorization (ResidueField R) hn).mpr hj
     have h0 : h ≠ 0 := by
       rintro rfl
       exact hadm ⟨dvd_zero _, hpn⟩
@@ -255,9 +251,10 @@ theorem one_le_indexOfInseparability
 /-- **The vanishing index.** For an Eisenstein polynomial of positive degree, `i_j = 0` exactly
 for `j = v_p(n)`. -/
 theorem indexOfInseparability_eq_zero_iff (hn : 0 < φ.natDegree) :
-    indexOfInseparability φ j = 0 ↔ j = padicValNat (ringChar (ResidueField R)) φ.natDegree := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ indexOfInseparability_padicValNat hφ hn⟩
-  rcases lt_trichotomy j (padicValNat (ringChar (ResidueField R)) φ.natDegree) with hlt | heq | hgt
+    indexOfInseparability φ j = 0 ↔ j = φ.natDegree.factorization (ringChar (ResidueField R)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ indexOfInseparability_factorization hφ hn⟩
+  rcases lt_trichotomy j (φ.natDegree.factorization (ringChar (ResidueField R))) with
+    hlt | heq | hgt
   · simpa [h] using one_le_indexOfInseparability hφ hlt
   · exact heq
   · simp [indexOfInseparability_eq_top hgt] at h
@@ -268,14 +265,14 @@ end Eisenstein
 coefficient of `X ^ n - π` contributes, so the indices of inseparability are
 `i_j = (v_p(n) - j) n v(p)` for `j ≤ v_p(n)`: for `X ^ 4 - 2` over `ℤ_2` they are `8, 4, 0`. -/
 theorem indexOfInseparability_X_pow_sub_C {π : R} (hπ : Irreducible π) {n : ℕ} (hn : 0 < n)
-    (hj : j ≤ padicValNat (ringChar (ResidueField R)) n) :
+    (hj : j ≤ n.factorization (ringChar (ResidueField R))) :
     indexOfInseparability (X ^ n - C π) j =
-      (padicValNat (ringChar (ResidueField R)) n - j : ℕ) *
+      (n.factorization (ringChar (ResidueField R)) - j : ℕ) *
         (n * addVal R (ringChar (ResidueField R) : R)) := by
   set p := ringChar (ResidueField R)
   have hdeg : (X ^ n - C π).natDegree = n := natDegree_X_pow_sub_C π
   refine le_antisymm ?_ (le_indexOfInseparability_iff.mpr fun j' hjj' hj' ↦ ?_)
-  · have hat := indexOfInseparabilityAt_padicValNat
+  · have hat := indexOfInseparabilityAt_factorization
       (isEisensteinAt_X_pow_sub_C_of_irreducible hπ hn) (hn.trans_eq hdeg.symm)
     rw [hdeg] at hat
     refine (indexOfInseparability_le hj (by rw [hdeg])).trans (le_of_eq ?_)
@@ -286,7 +283,8 @@ theorem indexOfInseparability_X_pow_sub_C {π : R} (hπ : Irreducible π) {n : �
     · have hat : indexOfInseparabilityAt (X ^ n - C π) j' = ⊤ := by
         refine top_le_iff.mp (le_indexOfInseparabilityAt_iff.mpr fun h hh hadm ↦ ?_)
         rw [hdeg] at hh hadm ⊢
-        have hpn : p ^ (j' + 1) ∣ n := (ringChar_pow_dvd_iff_le_padicValNat hn.ne').mpr hlt
+        have hpn : p ^ (j' + 1) ∣ n :=
+          (ringChar_pow_dvd_iff_le_factorization (ResidueField R) hn.ne').mpr hlt
         have h0 : h ≠ 0 := by
           rintro rfl
           exact hadm ⟨dvd_zero _, hpn⟩
