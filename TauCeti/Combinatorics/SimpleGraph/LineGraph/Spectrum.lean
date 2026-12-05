@@ -8,8 +8,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 
 /-!
@@ -172,11 +172,10 @@ theorem adjSpectrum_lineGraph_of_isRegular {k : ℕ} (hG : G.IsRegularOfDegree k
     G.lineGraph.adjSpectrum = G.adjSpectrum.map (fun θ : ℝ ↦ θ + k - 2) +
       Multiset.replicate (k * Fintype.card V / 2 - Fintype.card V) (-2 : ℝ) := by
   have hcount : Fintype.card V * k = 2 * Fintype.card G.edgeSet := by
-    simpa only [hG.degree_eq, sum_const, card_univ, smul_eq_mul, ← G.card_edgeSet]
-      using G.sum_degrees_eq_twice_card_edges
+    rw [G.card_edgeSet, hG.two_mul_card_edgeFinset]
   have hle : Fintype.card V ≤ Fintype.card G.edgeSet := by
-    have h := Nat.mul_le_mul_left (Fintype.card V) hk
-    omega
+    rw [G.card_edgeSet]
+    exact hG.card_le_card_edgeFinset hk
   have hcard : Fintype.card G.edgeSet = k * Fintype.card V / 2 := by
     rw [Nat.mul_comm k, hcount]
     omega
