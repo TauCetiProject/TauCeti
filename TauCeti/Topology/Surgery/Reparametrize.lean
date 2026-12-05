@@ -50,8 +50,7 @@ theorem norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion
     let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
       ((T p).1, ⟨(T p).2, mem_sphere_zero_iff_norm.mpr hp⟩)
     have hq : sphereBallBoundaryInclusion q = T p :=
-      Prod.ext (sphereBallBoundaryInclusion_fst q)
-        (Subtype.ext (coe_sphereBallBoundaryInclusion_snd q))
+      sphereBallBoundaryInclusion_mk_of_norm_eq_one (T p) hp
     obtain ⟨q0, hq0⟩ := hQsurj q
     have he : sphereBallBoundaryInclusion q0 = p := hTinj <| by
       rw [hT, hq0, hq]
@@ -61,8 +60,7 @@ theorem norm_snd_eq_one_iff_of_sphereBallBoundaryInclusion
     let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
       (p.1, ⟨p.2, mem_sphere_zero_iff_norm.mpr hp⟩)
     have hq : sphereBallBoundaryInclusion q = p :=
-      Prod.ext (sphereBallBoundaryInclusion_fst q)
-        (Subtype.ext (coe_sphereBallBoundaryInclusion_snd q))
+      sphereBallBoundaryInclusion_mk_of_norm_eq_one p hp
     rw [← hq, hT, coe_sphereBallBoundaryInclusion_snd]
     exact mem_sphere_zero_iff_norm.mp (Q q).2.property
 
@@ -171,8 +169,7 @@ def reparametrize (S : SphereSurgery hφ Y)
           T Q hQsurj hT φ) x, hx⟩, ⟨R p, hp⟩⟩
     obtain ⟨q0, hq0⟩ := hQsurj q
     refine ⟨q0, ?_⟩
-    change S.ballSphereEmbedding (R (ballSphereBoundaryInclusion q0)) = y
-    rw [hR, hq0]
+    rw [Function.comp_apply, Function.comp_apply, hR, hq0]
     exact hq
 
 section Evaluation
