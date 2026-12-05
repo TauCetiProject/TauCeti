@@ -950,25 +950,18 @@ theorem IsOfType.of_forall_apply_eq_neg {J' : V →L[ℝ] V} {ω : V [⋀^Fin k]
       Finset.sum_neg_distrib, hw]
     module⟩
 
-/-- The argument behind `IsOfType.apply_update_eq_I_smul`, stated for any map `J'` that agrees
-with `-J` pointwise, so it also applies where `-J` itself is unavailable as a continuous linear
-map. -/
-private theorem IsOfType.apply_update_eq_I_smul_of_forall_apply_eq_neg {J' : V →L[ℝ] V}
-    (hJ' : ∀ v, J' v = -J v) (hJ : ∀ v, J (J v) = -v)
+/-- For `J² = -1`, a form of type `(k,0)` is complex-linear in each argument for `J`:
+applying `J` to one argument multiplies the value by `I`. -/
+theorem IsOfType.apply_update_eq_I_smul (hJ : ∀ v, J (J v) = -v)
     {ω : V [⋀^Fin k]→L[ℝ] F} (h : ω.IsOfType J k 0) (v : Fin k → V) (i : Fin k) :
     ω (Function.update v i (J (v i))) = I • ω v := by
-  -- For `J' = -J` the form has type `(0,k)`, so it is conjugate-linear in each argument.
+  -- `J³` is a continuous linear map agreeing with `-J`, for which the form has type `(0,k)`, so
+  -- it is conjugate-linear in each argument.
+  have hJ' (w : V) : (J ∘L J ∘L J) w = -J w := hJ (J w)
   have := (h.of_forall_apply_eq_neg hJ').apply_update_eq_neg_I_smul
     (fun w ↦ by simp [hJ', hJ]) v i
   rw [hJ', ← coe_toAlternatingMap, AlternatingMap.map_update_neg, neg_smul, neg_inj] at this
   exact this
-
-/-- For `J² = -1`, a form of type `(k,0)` is complex-linear in each argument for `J`:
-applying `J` to one argument multiplies the value by `I`. -/
-theorem IsOfType.apply_update_eq_I_smul [IsTopologicalAddGroup V] (hJ : ∀ v, J (J v) = -v)
-    {ω : V [⋀^Fin k]→L[ℝ] F} (h : ω.IsOfType J k 0) (v : Fin k → V) (i : Fin k) :
-    ω (Function.update v i (J (v i))) = I • ω v :=
-  h.apply_update_eq_I_smul_of_forall_apply_eq_neg (J' := -J) (fun _ ↦ rfl) hJ v i
 
 /-- A form on which applying `J` to any one argument multiplies the value by `I` has type
 `(k,0)`. -/
@@ -1002,9 +995,7 @@ theorem IsOfType.map_update_smul (h : ω.IsOfType (I • ContinuousLinearMap.id 
     (v : Fin k → U) (i : Fin k) (c : ℂ) :
     ω (Function.update v i (c • v i)) = c • ω v := by
   have hI : ω (Function.update v i (I • v i)) = I • ω v := by
-    simpa using h.apply_update_eq_I_smul_of_forall_apply_eq_neg
-      (J' := (-I) • ContinuousLinearMap.id ℝ U) (fun w ↦ by simp [neg_smul])
-      (fun w ↦ by simp [smul_smul]) v i
+    simpa using h.apply_update_eq_I_smul (fun w ↦ by simp [smul_smul]) v i
   rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
     ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul c (ω v)]
 
