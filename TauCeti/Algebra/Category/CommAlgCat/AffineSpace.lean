@@ -112,18 +112,21 @@ lemma unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc (d : 
       (unimodular.{u, 0, w} k (Fin (d + 1))).preimage (affineSpace.snoc k d) := by
   -- `⊗` on `CommAlgCat k ⥤ Type _` is pointwise `Prod`, with `fst`/`snd` acting as
   -- `Prod.fst`/`Prod.snd`.
-  rintro A ⟨v, x⟩ (hv | hx)
-  · simp only [Subfunctor.preimage_obj, Set.mem_preimage, Functor.Monoidal.fst_app] at hv
-    simp only [Subfunctor.preimage_obj, Set.mem_preimage]
-    refine (mem_unimodular_iff k (v := Fin.snoc v (x 0))).mpr
-      (eq_top_mono (Ideal.span_mono ?_) ((mem_unimodular_iff k (v := v)).mp hv))
-    dsimp only [affineSpace] at v x
-    simp [Fin.range_snoc, Set.subset_insert]
-  · simp only [Subfunctor.preimage_obj, Set.mem_preimage, Functor.Monoidal.snd_app] at hx
-    simp only [Subfunctor.preimage_obj, Set.mem_preimage]
-    refine (mem_unimodular_iff k (v := Fin.snoc v (x 0))).mpr
-      (eq_top_mono (Ideal.span_mono ?_) ((mem_unimodular_iff k (v := x)).mp hx))
-    dsimp only [affineSpace] at v x
-    simp [Fin.range_snoc, Set.range_unique]
+  have hsnoc {A : Type w} [CommRing A] (v : Fin d → A) (a : A)
+      (h : Ideal.span (Set.range v) = ⊤ ∨ Ideal.span {a} = ⊤) :
+      Ideal.span (Set.range (Fin.snoc v a)) = ⊤ :=
+    h.elim
+      (eq_top_mono <| Ideal.span_mono <| by simp [Fin.range_snoc, Set.subset_insert])
+      (eq_top_mono <| Ideal.span_mono <| by simp [Fin.range_snoc])
+  rintro A ⟨v, x⟩ h
+  dsimp only [affineSpace_obj] at v x
+  simp only [Subfunctor.preimage_obj, Set.mem_preimage]
+  refine (mem_unimodular_iff k (v := Fin.snoc v (x 0))).mpr (hsnoc v (x 0) (h.imp ?_ ?_))
+  · intro hv
+    simp only [Subfunctor.preimage_obj, Set.mem_preimage, Functor.Monoidal.fst_app] at hv
+    exact (mem_unimodular_iff k (v := v)).mp hv
+  · intro hx
+    simp only [Subfunctor.preimage_obj, Set.mem_preimage, Functor.Monoidal.snd_app] at hx
+    simpa only [Set.range_unique, Fin.default_eq_zero] using (mem_unimodular_iff k (v := x)).mp hx
 
 end TauCeti.CommAlgCat
