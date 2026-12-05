@@ -16,8 +16,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 For a graph `G` on `n` vertices with independence number `α` and chromatic number `χ`, the
 fractional chromatic number satisfies `n / α ≤ χ_f ≤ χ`. Summing the covering constraints of a
 fractional colouring `w` gives `n ≤ α Σ_s w s`, since every set of nonzero weight is a coclique
-and so has at most `α` vertices; and the colour classes of a proper colouring with `k` colours,
-each of weight `1`, form a fractional colouring of total weight `k`.
+and so has at most `α` vertices. A proper colouring with `k` colours is a homomorphism into the
+complete graph on `k` vertices, so homomorphism monotonicity and the vertex-count bound give
+`χ_f ≤ k`.
 
 ## Main results
 
@@ -67,17 +68,13 @@ theorem IsFractionalColoring.card_le_indepNum_mul_sum (hw : G.IsFractionalColori
           (hw.nonneg s)
     _ = G.indepNum * ∑ s, w s := (mul_sum _ _ _).symm
 
-/-- **A proper colouring is a fractional colouring.** A proper colouring of `G` with colours in
-a finite type `α` gives `χ_f(G) ≤ |α|`: its colour classes, each of weight `1`, form a fractional
-colouring of total weight `|α|`. -/
+/-- A proper colouring of `G` with colours in a finite type `α` gives `χ_f(G) ≤ |α|`: it is a
+homomorphism into the complete graph on `α`, whose fractional chromatic number is at most
+`|α|` by the vertex-count bound. -/
 theorem Coloring.fractionalChromaticNumber_le [Fintype α] (C : G.Coloring α) :
     G.fractionalChromaticNumber ≤ Fintype.card α := by
   classical
-  obtain ⟨w, hw, hsum⟩ := exists_isFractionalColoring_sum_eq_of_cover
-    (fun i : α ↦ univ.filter fun x ↦ C x = i) (fun _ ↦ (1 : ℝ)) (fun _ ↦ zero_le_one)
-    (fun i _ ↦ by rw [coe_filter_univ]; exact C.isIndepSet_colorClass i)
-    (fun x ↦ by simp [filter_eq])
-  simpa [hsum] using fractionalChromaticNumber_le_sum hw
+  exact (fractionalChromaticNumber_mono_of_hom C).trans (fractionalChromaticNumber_le_card _)
 
 /-- A graph colourable with `k` colours has fractional chromatic number at most `k`. -/
 theorem Colorable.fractionalChromaticNumber_le {k : ℕ} (h : G.Colorable k) :
