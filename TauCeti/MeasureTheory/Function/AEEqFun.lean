@@ -188,7 +188,8 @@ open scoped Topology
 
 section LinearLimit
 
-variable {S X Y ι 𝕜 : Type*} [MeasurableSpace S] {μ : Measure S} [NormedAddCommGroup Y]
+variable {S X Y ι 𝕜 : Type*} [MeasurableSpace S] {μ : Measure S} [AddCommMonoid Y]
+  [TopologicalSpace Y] [ContinuousAdd Y] [TopologicalSpace.PseudoMetrizableSpace Y] [T2Space Y]
   [Countable ι] [SemilatticeSup ι] [Nonempty ι] [Semiring 𝕜] [Module 𝕜 Y]
   [ContinuousConstSMul 𝕜 Y]
 
