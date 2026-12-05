@@ -59,12 +59,13 @@ over the factors, so matrix splittings of a tensor product assemble over such a 
   `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
   `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
   `piMatrixNonemptyExtend_single`, `piMatrixNonemptyExtend_restrict`).
-* `Matrix.piMatrixIntertwiner`: the intertwining matrix
-  `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` between two maps out of
-  `Π i, Matrix (d i) (d i) R`, together with its defining equation (`piMatrixIntertwiner_def`)
-  and multiplication, composition, and intertwining rules (`piMatrixIntertwiner_mul_map_single`,
-  `map_single_mul_piMatrixIntertwiner`, `piMatrixIntertwiner_mul_piMatrixIntertwiner`,
-  `mul_piMatrixIntertwiner`).
+* `Matrix.piMatrixIntertwiner`: the matrix
+  `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` constructed from two maps out of
+  `Π i, Matrix (d i) (d i) R`, which intertwines non-unital algebra homomorphisms over a
+  commutative semiring (`mul_piMatrixIntertwiner`), together with its defining equation
+  (`piMatrixIntertwiner_def`) and multiplication and composition rules
+  (`piMatrixIntertwiner_mul_map_single`, `map_single_mul_piMatrixIntertwiner`,
+  `piMatrixIntertwiner_mul_piMatrixIntertwiner`).
 
 ## Provenance
 
@@ -374,8 +375,10 @@ variable {R ι N n : Type*} {d : ι → Type*} [Semiring R] [Fintype ι] [Decida
   [FunLike F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
   [FunLike F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
 
-/-- The intertwining matrix `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` between
-two maps `f` and `f'` out of `Π i, M_{d i}(R)`. -/
+/-- The matrix `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` constructed from
+two maps `f` and `f'` out of `Π i, M_{d i}(R)`. When `f` and `f'` are non-unital algebra
+homomorphisms over a commutative semiring, it intertwines `f` and `f'`
+(see `mul_piMatrixIntertwiner`). -/
 def piMatrixIntertwiner (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) :
     Matrix N n R :=
   ∑ i, ∑ a : d i,
@@ -389,6 +392,7 @@ theorem piMatrixIntertwiner_def (f : F) (f' : F') (b : ∀ i, d i) (U : ι → M
   (rfl)
 
 /-- Multiplying `piMatrixIntertwiner f f' b U` on the right by `f' (E^i_{a, c})`. -/
+@[simp]
 theorem piMatrixIntertwiner_mul_map_single
     [MulHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
     [ZeroHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
@@ -407,6 +411,7 @@ theorem piMatrixIntertwiner_mul_map_single
     simp [hmul]
 
 /-- Multiplying `piMatrixIntertwiner f f' b U` on the left by `f (E^i_{a, c})`. -/
+@[simp]
 theorem map_single_mul_piMatrixIntertwiner
     [MulHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
     [ZeroHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
