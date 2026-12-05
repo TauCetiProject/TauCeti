@@ -50,6 +50,11 @@ namespace TauCeti
 noncomputable def richardsonEta (ν : ℕ) : ℝ :=
   (ν : ℝ) ^ ν / ((ν : ℝ) + 1) ^ (ν + 1)
 
+/-- The defining closed formula `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`. -/
+theorem richardsonEta_def (ν : ℕ) :
+    richardsonEta ν = (ν : ℝ) ^ ν / ((ν : ℝ) + 1) ^ (ν + 1) := by
+  rw [richardsonEta]
+
 @[simp]
 theorem richardsonEta_zero : richardsonEta 0 = 1 := by
   simp [richardsonEta]
@@ -64,8 +69,8 @@ theorem richardsonEta_pos (ν : ℕ) : 0 < richardsonEta ν := by
 theorem richardsonEta_eq_inv_mul_one_sub_inv_pow (ν : ℕ) :
     richardsonEta ν = ((ν : ℝ) + 1)⁻¹ * (1 - ((ν : ℝ) + 1)⁻¹) ^ ν := by
   have hν : (ν : ℝ) + 1 ≠ 0 := by positivity
-  rw [richardsonEta, show 1 - ((ν : ℝ) + 1)⁻¹ = ν / (ν + 1) by field_simp; ring, div_pow,
-    pow_succ]
+  have h : 1 - ((ν : ℝ) + 1)⁻¹ = ν / (ν + 1) := by field_simp; ring
+  rw [richardsonEta, h, div_pow, pow_succ]
   field_simp
 
 /-- For every real `x ≤ 1`, `x (1 - x) ^ ν ≤ η₀(ν)` (Hackbusch, Lemma 11.23(a), scalar case,
@@ -96,8 +101,8 @@ theorem mul_one_sub_pow_le_richardsonEta {x : ℝ} (h1 : x ≤ 1) (ν : ℕ) :
     _ ≤ Real.exp ((ν + 1) * x - 1) * ((ν : ℝ) ^ ν * Real.exp ((ν + 1) * (1 - x) - ν)) :=
         mul_le_mul hx hyν (by positivity) (by positivity)
     _ = (ν : ℝ) ^ ν := by
-        rw [mul_left_comm, ← Real.exp_add,
-          show ((ν : ℝ) + 1) * x - 1 + ((ν + 1) * (1 - x) - ν) = 0 by ring, Real.exp_zero, mul_one]
+        have hsum : ((ν : ℝ) + 1) * x - 1 + ((ν + 1) * (1 - x) - ν) = 0 := by ring
+        rw [mul_left_comm, ← Real.exp_add, hsum, Real.exp_zero, mul_one]
 
 /-- `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on `[0, 1]` (Hackbusch, Lemma 11.23(a),
 scalar case, with its maximiser `x = 1 / (ν + 1)`). -/
