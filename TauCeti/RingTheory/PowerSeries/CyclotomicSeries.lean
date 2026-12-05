@@ -307,6 +307,7 @@ theorem X_mul_cyclotomicSeries_mul_mahlerLogDeriv_cyclotomicSeriesUnit (a : ℕ)
 /-- The logarithmic derivative of the cyclotomic unit series is `Δ(u_a) = (a - 1) - F_a`, where
 `F_a` is the smoothing series, the unique solution of `X f_a F_a = f_a - a`
 (`PowerSeries.eq_smoothingSeries_iff`). -/
+@[simp]
 theorem mahlerLogDeriv_cyclotomicSeriesUnit (a : ℕ) (ha : IsUnit (a : R)) :
     mahlerLogDeriv (cyclotomicSeriesUnit a ha) = a - 1 - smoothingSeries a ha := by
   have hF := smoothingSeries_spec a ha
