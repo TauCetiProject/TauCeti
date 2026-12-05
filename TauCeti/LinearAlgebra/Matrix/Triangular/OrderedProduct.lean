@@ -82,28 +82,6 @@ open Finset
 
 variable {T R : Type*} [Fintype T] [PartialOrder T]
 
-/-- A matrix that is lower triangular for a partial order on the indices maps a vector supported
-on an upper set to a vector supported on that upper set. -/
-theorem mulVec_apply_eq_zero_of_isUpperSet [NonUnitalNonAssocSemiring R] {Y : Matrix T T R}
-    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) {U : Set T} (hU : IsUpperSet U) {v : T → R}
-    (hv : ∀ s, s ∉ U → v s = 0) {s : T} (hs : s ∉ U) : (Y *ᵥ v) s = 0 := by
-  simp only [mulVec, dotProduct]
-  refine sum_eq_zero fun r _ ↦ ?_
-  by_cases hr : r ∈ U
-  · rw [hY s r fun hrs ↦ hs (hU hrs hr), zero_mul]
-  · rw [hv r hr, mul_zero]
-
-/-- A matrix that is lower triangular for a partial order on the indices acts on the coordinate
-of a minimal element of the support of a vector by its diagonal entry. -/
-theorem mulVec_apply_of_minimal [NonUnitalNonAssocSemiring R] {Y : Matrix T T R}
-    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) {U : Set T} {v : T → R} (hv : ∀ s, s ∉ U → v s = 0)
-    {m : T} (hm : ∀ r ∈ U, r ≤ m → r = m) : (Y *ᵥ v) m = Y m m * v m := by
-  simp only [mulVec, dotProduct]
-  refine sum_eq_single m (fun r _ hrm ↦ ?_) (by simp)
-  by_cases hr : r ∈ U
-  · rw [hY m r fun hrm' ↦ hrm (hm r hr hrm'), zero_mul]
-  · rw [hv r hr, mul_zero]
-
 variable [Semiring R] [DecidableEq T]
 
 /-- **Products over an upper set kill it**: let `F u` be pairwise commuting matrices, lower
