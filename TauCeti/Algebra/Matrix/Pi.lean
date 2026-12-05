@@ -2,11 +2,6 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
-
-* `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
-  `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
-  `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
-  `piMatrixNonemptyExtend_single`, `piMatrixNonemptyExtend_restrict`).
 -/
 module
 
@@ -59,6 +54,10 @@ over the factors, so matrix splittings of a tensor product assemble over such a 
 
 * `TauCeti.piLeftMatrixEquiv`: `A i`-algebra isomorphisms `A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)`
   assemble into one `(∀ i, A i) ⊗[R] B ≃ₐ[∀ i, A i] Matrix n n (∀ i, A i)`.
+* `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
+  `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
+  `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
+  `piMatrixNonemptyExtend_single`, `piMatrixNonemptyExtend_restrict`).
 
 ## References
 
