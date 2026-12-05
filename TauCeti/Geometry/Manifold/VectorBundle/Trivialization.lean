@@ -408,6 +408,15 @@ theorem contMDiffOn_section_symm {U : Set B} (hU : IsOpen U) (hUe : U ⊆ e.base
     ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symm x (u x))) U :=
   (e.contMDiffOn_section_iff hU hUe).mpr (hu.congr fun x hx ↦ by simp [e.apply_mk_symm (hUe hx)])
 
+/-- A `C^n` family of model-fibre vectors, read through the linear inverse of an atlas
+trivialization, is a `C^n` section on any subset of its base set. -/
+theorem contMDiffOn_section_symmL {U : Set B} (hUe : U ⊆ e.baseSet)
+    {u : B → F} (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
+    ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x))) U :=
+  (e.contMDiffOn_iff (fun _ hx ↦ e.mem_source.mpr (hUe hx))).mpr
+    ⟨contMDiffOn_id, hu.congr fun x hx ↦ by
+      rw [e.symmL_apply (hUe hx), e.apply_mk_symm (hUe hx)]⟩
+
 /-- **A `C^n` family of vectors of the model fibre supported in the base set of a trivialization is
 a global `C^n` section.** If the topological support of `u` lies in the base set of an atlas
 trivialization `e`, the section `x ↦ e.symmL 𝕜 x (u x)`, which vanishes off the base set, is
@@ -418,9 +427,7 @@ theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n
   refine contMDiff_of_locally_contMDiffOn fun x ↦ ?_
   by_cases hx : x ∈ e.baseSet
   · refine ⟨e.baseSet, e.open_baseSet, hx, ?_⟩
-    refine (e.contMDiffOn_section_symm e.open_baseSet subset_rfl hu.contMDiffOn).congr
-      fun y hy ↦ ?_
-    rw [e.symmL_apply hy]
+    exact e.contMDiffOn_section_symmL subset_rfl hu.contMDiffOn
   · -- Off the support of `u` the section is the zero section.
     refine ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl, fun h ↦ hx (hue h), ?_⟩
     refine (Bundle.contMDiff_zeroSection 𝕜 E).contMDiffOn.congr fun y hy ↦ ?_

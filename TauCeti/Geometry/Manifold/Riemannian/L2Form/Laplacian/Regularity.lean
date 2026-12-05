@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian
+public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 
