@@ -11,10 +11,12 @@ public import TauCeti.RingTheory.Nullstellensatz
 /-!
 # Multiplication eigenvalues for zero-dimensional ideals
 
-The converse uses residue-field evaluation from `Ideal.exists_mem_zeroLocus_of_isMaximal`.
-For a finite-dimensional quotient, `MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus` gives
-an eigenvalue of multiplication at each such point via `AlgHom.apply_mem_spectrum`.
-Over an algebraically closed field, `Ideal.hasEigenvalue_lmul_iff` gives the converse.
+For a finite-dimensional polynomial quotient `MvPolynomial σ K ⧸ I` over a field `K`,
+evaluating `f` at a point of `zeroLocus K I` gives an eigenvalue of multiplication
+by the class of `f` (`MvPolynomial.hasEigenvalue_lmul_of_mem_zeroLocus`).
+When `K` is algebraically closed, these values are exactly the eigenvalues:
+this is the eigenvalue theorem (Cox, *Stickelberger and the Eigenvalue Theorem*),
+stated as `MvPolynomial.hasEigenvalue_lmul_iff`.
 -/
 
 public section
@@ -40,9 +42,9 @@ theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ K : Type*} [Field K]
 finite-dimensional quotient by `I` has eigenvalue `μ` exactly when `f` takes the value `μ`
 at some point of `zeroLocus K I`. This is the eigenvalue theorem (Cox,
 *Stickelberger and the Eigenvalue Theorem*, Theorem 1.1). -/
-theorem _root_.Ideal.hasEigenvalue_lmul_iff {σ K : Type*} [Field K] [IsAlgClosed K]
-    (I : Ideal (MvPolynomial σ K)) [Module.Finite K (MvPolynomial σ K ⧸ I)]
-    (f : MvPolynomial σ K) (μ : K) :
+theorem hasEigenvalue_lmul_iff {σ K : Type*} [Field K] [IsAlgClosed K]
+    (f : MvPolynomial σ K) (I : Ideal (MvPolynomial σ K))
+    [Module.Finite K (MvPolynomial σ K ⧸ I)] (μ : K) :
     (Algebra.lmul K (MvPolynomial σ K ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ ↔
       ∃ a ∈ zeroLocus K I, eval a f = μ := by
   constructor

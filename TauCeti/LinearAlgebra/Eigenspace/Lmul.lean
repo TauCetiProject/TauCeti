@@ -10,8 +10,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 /-!
 # Eigenvalues of left multiplication
 
-`Algebra.hasEigenvalue_lmul_iff_mem_spectrum` relates eigenvalues of left multiplication to
-the spectrum of the multiplying element via `Algebra.lmul_isUnit_iff`.
+For a finite-dimensional algebra `A` over a field `K`, the eigenvalues of left
+multiplication by `x` are exactly the spectrum of `x`
+(`Algebra.hasEigenvalue_lmul_iff_mem_spectrum`).
 -/
 
 public section
