@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
 public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 
@@ -167,14 +168,22 @@ theorem demazure_X_mul_of_ne (h : i ≠ j) {l : σ} (hi : l ≠ i) (hj : l ≠ j
     (f : MvPolynomial σ R) : demazure R h (X l * f) = X l * demazure R h f := by
   simp [demazure_mul, demazure_X_of_ne h hi hj, Equiv.swap_apply_of_ne_of_ne hi hj]
 
-/-- Renaming variables transports a divided difference to the renamed ordered pair. -/
-theorem rename_demazure (h : i ≠ j) (w : Equiv.Perm σ) (f : MvPolynomial σ R) :
-    rename w (demazure R h f) =
-      demazure R (w.injective.ne h) (rename w f) := by
+/-- Injectively renaming variables transports a divided difference to the renamed ordered
+pair. -/
+theorem rename_demazure {τ : Type*} [DecidableEq τ] {e : σ → τ} (h : i ≠ j)
+    (he : Function.Injective e) (f : MvPolynomial σ R) :
+    rename e (demazure R h f) = demazure R (he.ne h) (rename e f) := by
   symm
-  apply (demazure_eq_iff (w.injective.ne h)).2
-  have key := congrArg (rename w) (X_sub_X_mul_demazure h f)
-  simpa only [map_mul, map_sub, rename_X, rename_rename, ← w.injective.swap_comp] using key
+  apply (demazure_eq_iff (he.ne h)).2
+  have key := congrArg (rename e) (X_sub_X_mul_demazure h f)
+  simpa only [map_mul, map_sub, rename_X, rename_rename, ← he.swap_comp] using key
+
+/-- Applying the transposition first negates the divided difference. -/
+@[simp]
+theorem demazure_rename_swap (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure R h (rename (Equiv.swap i j) f) = -demazure R h f := by
+  rw [demazure_eq_iff, rename_leftInverse (Equiv.swap_apply_self i j), mul_neg,
+    X_sub_X_mul_demazure, neg_sub]
 
 /-- Reversing the ordered pair negates the divided difference. -/
 theorem demazure_reverse (h : i ≠ j) : demazure R h.symm = -demazure R h := by
@@ -194,7 +203,7 @@ theorem demazure_comm {k l : σ} (h : i ≠ j) (hkl : k ≠ l)
   apply (isRegular_X_sub_X (R := R) hkl).left
   dsimp only
   have he := congrArg (demazure R h) (X_sub_X_mul_demazure hkl f)
-  have hr := rename_demazure h (Equiv.swap k l) f
+  have hr := rename_demazure h (Equiv.swap k l).injective f
   simp only [Equiv.swap_apply_of_ne_of_ne hik hil,
     Equiv.swap_apply_of_ne_of_ne hjk hjl] at hr
   simp only [map_sub, demazure_mul, demazure_X_of_ne h hik.symm hjk.symm,
@@ -290,10 +299,26 @@ noncomputable def demazureSymmetric (h : i ≠ j) :
 theorem demazureSymmetric_apply (h : i ≠ j) (f : MvPolynomial σ R) :
     demazureSymmetric R h f = demazure R h f := (rfl)
 
+/-- Divided differences over symmetric polynomials square to zero. -/
+@[simp]
+theorem demazureSymmetric_mul_self (h : i ≠ j) :
+    demazureSymmetric R h * demazureSymmetric R h = 0 := by
+  apply LinearMap.ext
+  intro f
+  simp only [mul_apply_eq_comp, demazureSymmetric_apply, demazure_demazure,
+    LinearMap.zero_apply]
+
 /-- Dividing the square of the first variable gives the sum of the transposed variables. -/
 @[simp]
 theorem demazure_X_left_sq (h : i ≠ j) : demazure R h (X i ^ 2) = X i + X j := by
   simp [pow_two, demazure_mul]
+
+/-- Dividing a power of the first variable gives the complete homogeneous polynomial in the two
+transposed variables. -/
+theorem demazure_X_left_pow (h : i ≠ j) (m : ℕ) :
+    demazure R h (X i ^ m) = ∑ a ∈ Finset.range m, X i ^ a * X j ^ (m - 1 - a) := by
+  rw [demazure_eq_iff, (Commute.all _ _).mul_geom_sum₂, map_pow, rename_X,
+    Equiv.swap_apply_left]
 
 /-- The product of the two transposed variables has zero divided difference. -/
 @[simp]

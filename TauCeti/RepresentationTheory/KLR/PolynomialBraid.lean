@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.RingTheory.MvPolynomial.DividedDifference
-public import TauCeti.RingTheory.MvPolynomial.Demazure
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -116,7 +116,7 @@ private theorem polynomialCrossing_braid_left (F : I → I → MvPolynomial (Fin
   simpa only [Equiv.Perm.coe_mul, Function.comp_apply, Equiv.swap_apply_left,
     Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hab hac,
     Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm] using
-    rename_demazure hab (Equiv.swap a b * Equiv.swap b c) f
+    rename_demazure hab (Equiv.swap a b * Equiv.swap b c).injective f
 
 private theorem polynomialCrossing_braid_right (F : I → I → MvPolynomial (Fin 2) k)
     {i j : I} (hij : i ≠ j) (f : MvPolynomial σ k) :
@@ -146,7 +146,7 @@ private theorem polynomialCrossing_braid_right (F : I → I → MvPolynomial (Fi
   simpa only [Equiv.Perm.coe_mul, Function.comp_apply, Equiv.swap_apply_left,
     Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hab hac,
     Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm] using
-    rename_demazure hbc (Equiv.swap b c * Equiv.swap a b) f
+    rename_demazure hbc (Equiv.swap b c * Equiv.swap a b).injective f
 
 private theorem polynomialCrossing_braid_outer (F : I → I → MvPolynomial (Fin 2) k)
     (Q : I → I → MvPolynomial (Fin 2) k) {i j : I} (hij : i ≠ j)
@@ -161,9 +161,9 @@ private theorem polynomialCrossing_braid_outer (F : I → I → MvPolynomial (Fi
   simp only [polynomialCrossing_apply_of_ne F hij, polynomialCrossing_apply_of_ne F hij.symm,
     polynomialCrossing_self, LinearMap.neg_apply, map_neg, Matrix.vecCons]
   -- Express both paths using the divided difference in the outside variables.
-  have hl := rename_demazure (R := k) hab (Equiv.swap b c)
+  have hl := rename_demazure (R := k) hab (Equiv.swap b c).injective
     (rename ![c, b] (F j i) * rename (Equiv.swap b c) f)
-  have hh := rename_demazure (R := k) hbc (Equiv.swap a b)
+  have hh := rename_demazure (R := k) hbc (Equiv.swap a b).injective
     (rename ![b, a] (F i j) * rename (Equiv.swap a b) f)
   simp only [map_mul, rename_rename, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq,
     Equiv.swap_apply_left, Equiv.swap_apply_right,
