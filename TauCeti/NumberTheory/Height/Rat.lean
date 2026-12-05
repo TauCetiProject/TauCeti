@@ -38,6 +38,8 @@ integers.
 
 ## Main results
 
+* `Rat.exists_eq_mul_mulHeight_eq_iSup_abs`: a nonzero integer tuple `x` is `g y` for an integer
+  `g ≠ 0` and an integer tuple `y` with `H(x) = maxᵢ |yᵢ|`.
 * `Rat.mulHeight_le_max_abs`: `H(x) ≤ maxᵢ |xᵢ|` for a nonzero integer tuple `x`.
 * `Rat.exists_eq_mul_abs_le_mulHeight`: conversely, an integer tuple `x` is `g y` for an integer
   `g ≠ 0` and an integer tuple `y` with `|yᵢ| ≤ H(x)`.
@@ -88,7 +90,7 @@ variable {ι : Type*} [Finite ι]
 
 /-- A nonzero tuple of integers `x` is `g y` for a nonzero integer `g` and a tuple of integers `y`
 such that the height of `x`, viewed over `ℚ`, is the largest `|y i|`. One takes `g = gcd(x)`. -/
-private theorem exists_eq_mul_mulHeight_eq_iSup_abs {x : ι → ℤ} (hx : x ≠ 0) :
+theorem exists_eq_mul_mulHeight_eq_iSup_abs {x : ι → ℤ} (hx : x ≠ 0) :
     ∃ (g : ℤ) (y : ι → ℤ), g ≠ 0 ∧ (∀ i, x i = g * y i) ∧
       mulHeight (((↑) : ℤ → ℚ) ∘ x) = ↑(⨆ i, |y i|) := by
   classical
