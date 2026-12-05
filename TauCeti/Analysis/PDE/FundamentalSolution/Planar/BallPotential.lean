@@ -347,11 +347,9 @@ theorem lipschitzWith_fderiv_setIntegral_ball_planarNewtonianKernel_sub (c : ℂ
     exact LipschitzWith.const' 0
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
   rw [fderiv_setIntegral_ball_planarNewtonianKernel_sub hR,
-    fderiv_setIntegral_ball_planarNewtonianKernel_sub hR,
-    dist_eq_norm, ← smul_sub, ← map_sub, sub_sub_sub_cancel_right, norm_smul, innerSL_apply_norm,
-    ← dist_eq_norm, NNReal.coe_inv, NNReal.coe_ofNat, norm_neg, norm_inv, Real.norm_ofNat]
-  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
-  simpa using (lipschitzWith_one_ite_inversion c hR.le).dist_le_mul x y
+    fderiv_setIntegral_ball_planarNewtonianKernel_sub hR]
+  simpa [dist_eq_norm, ← smul_sub, ← map_sub, norm_smul, -neg_smul] using
+    (lipschitzWith_one_ite_inversion c hR.le).dist_le_mul x y
 
 /-- The point `x + t (x - c)` of the line through `c` and `x` is `(1 + t) (x - c)` from `c`. -/
 private theorem add_smul_sub_sub (x c : ℂ) (t : ℝ) : x + t • (x - c) - c = (1 + t) • (x - c) := by
@@ -374,8 +372,8 @@ private theorem fderiv_setIntegral_ball_planarNewtonianKernel_sub_add_smul_apply
     rw [norm_add_smul_sub_sub hx, abs_of_nonneg (by linarith)]
     nlinarith [hx ▸ norm_nonneg (x - c)]
   rw [(hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hle).fderiv,
-    FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, add_smul_sub_sub,
-    real_inner_smul_left, real_inner_self_eq_norm_sq, hx, smul_eq_mul]
+    add_smul_sub_sub]
+  simp [hx, -Complex.inner, -Complex.real_smul, -map_sub]
   ring
 
 /-- Outside the circle, the derivative of the potential of a disc in the direction `x - c` of a
@@ -388,9 +386,8 @@ private theorem fderiv_setIntegral_ball_planarNewtonianKernel_sub_add_smul_apply
     rw [norm_add_smul_sub_sub hx, abs_of_nonneg (by linarith)]
     nlinarith
   rw [(hasFDerivAt_setIntegral_ball_planarNewtonianKernel_sub_of_le_norm_sub hR.le hge).fderiv,
-    FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, norm_add_smul_sub_sub hx,
-    abs_of_nonneg (by linarith), add_smul_sub_sub, real_inner_smul_left, real_inner_self_eq_norm_sq,
-    hx, smul_eq_mul]
+    norm_add_smul_sub_sub hx, add_smul_sub_sub]
+  simp [abs_of_nonneg (by linarith : 0 ≤ 1 + t), hx, -Complex.inner, -Complex.real_smul, -map_sub]
   field_simp
 
 /-- **The Newtonian potential of a disc is not twice differentiable on the circle.** For `R > 0`
