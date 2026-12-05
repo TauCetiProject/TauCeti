@@ -242,13 +242,14 @@ theorem isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange :
   obtain ⟨p, rfl⟩ := mk_surjective (realCliffordForm n 0) hQ x
   exact (hcover p).of_comp_right (isLocalDiffeomorph_realMk n hQ p)
 
-/-- The differential at the identity of `[s, z] ↦ (π(s), z²)`, an isomorphism
-`spinᶜ(n) ≃ so(n) × u(1)` of tangent Lie algebras. -/
+/-- The differential at the identity of `[s, z] ↦ (π(s), z²)`, a continuous linear isomorphism
+`spinᶜ(n) ≃L[ℝ] so(n) × u(1)` between the tangent Lie algebras. -/
 def realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
     GroupLieAlgebra IC G ≃L[ℝ] GroupLieAlgebra IT
       (SpecialOrthogonalUnitsRange(n) × Circle) :=
-  (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1)
-    |>.mfderivToContinuousLinearEquiv (by simp)
+  (realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _)
+    |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+      (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) (by simp)
 
 /-- The isomorphism `spinᶜ(n) ≃ so(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²)`. -/
@@ -257,9 +258,6 @@ theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
         GroupLieAlgebra IC G →L[ℝ]
           GroupLieAlgebra IT (SpecialOrthogonalUnitsRange(n) × Circle)) =
       (realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _).groupLieAlgebraMap IC IT :=
-  ContinuousLinearMap.ext fun ξ ↦
-    (DFunLike.congr_fun ((isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1)
-      |>.mfderivToContinuousLinearEquiv_coe (by simp)) ξ).trans
-      (MonoidHom.groupLieAlgebraMap_apply _ _ ξ).symm
+  MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
 
 end CliffordAlgebra.spinCGroup
