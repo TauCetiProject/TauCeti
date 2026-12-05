@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.Flavor.LongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Basic
-import Mathlib.RingTheory.Localization.BaseChange
-import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 
 /-!
 # The integral long exact sequences relating `HF̂`, `HF⁻`, `HF^∞` and `HF⁺`
@@ -267,13 +265,12 @@ into `CF^∞` is the localization of `CF⁻` at the powers of `U = X`, and homol
 localization. -/
 theorem isLocalizedModule_signedMinusToInfinity :
     IsLocalizedModule (Submonoid.powers (X : ℤ[X])) (H.signedMinusToInfinity h) :=
-  LinearMap.isLocalizedModule_homologyMap _ _ _ _ _
+  isLocalizedModule_homologyMap_mapRange signedInfinityDifferential_mapRange_toLaurent h
 
 /-- **The kernel of `HF⁻ → HF^∞` is the `U`-power torsion of the integral `HF⁻`.** -/
 theorem signedMinusToInfinity_eq_zero_iff (a : H.signedMinusHomology ε χ h) :
-    H.signedMinusToInfinity h a = 0 ↔ ∃ k : ℕ, (X : ℤ[X]) ^ k • a = 0 := by
-  have := isLocalizedModule_signedMinusToInfinity h
-  exact IsLocalizedModule.Away.eq_zero_iff _
+    H.signedMinusToInfinity h a = 0 ↔ ∃ k : ℕ, (X : ℤ[X]) ^ k • a = 0 :=
+  homologyMap_mapRange_eq_zero_iff signedInfinityDifferential_mapRange_toLaurent h a
 
 end Homology
 
@@ -335,8 +332,7 @@ exactly when it is divisible by `U`. -/
 theorem exact_X_smul_signedMinusToHat :
     Function.Exact (fun a : H.signedMinusHomology ε χ h => (X : ℤ[X]) • a)
       (H.signedMinusToHat hfin h) :=
-  LinearMap.exact_smul_homologyMap h _ isRegular_X.left.isSMulRegular.finsupp
-    reduceU_surjective exact_X_smul_reduceU _
+  exact_X_smul_homologyMap_reduceU (mapRange_constantCoeff_signedMinusDifferential hfin) h
 
 /-- **Exactness at `HF̂`.** A class of the integral `HF̂` comes from `HF⁻` exactly when its
 Bockstein vanishes. -/
@@ -355,16 +351,15 @@ theorem exact_signedHatToMinus_X_smul :
 theorem subsingleton_signedHatHomology_iff_bijective_X_smul_signedMinusHomology :
     Subsingleton (H.signedHatHomology ε χ (signedHatDifferential_comp_self_eq_zero hfin h)) ↔
       Function.Bijective fun a : H.signedMinusHomology ε χ h => (X : ℤ[X]) • a :=
-  (exact_X_smul_signedMinusToHat hfin h).subsingleton_iff_bijective_smul
-    (exact_signedMinusToHat_signedHatToMinus hfin h) (exact_signedHatToMinus_X_smul hfin h)
+  subsingleton_homology_iff_bijective_X_smul_minus
+    (mapRange_constantCoeff_signedMinusDifferential hfin) h
 
 /-- **`HF⁻ → HF̂` is onto exactly when the integral `HF⁻` has no `U`-torsion**: by exactness, the
 Bockstein map vanishes exactly when `U` is injective on `HF⁻`. -/
 theorem signedMinusToHat_surjective_iff :
     Function.Surjective (H.signedMinusToHat hfin h) ↔
       IsSMulRegular (H.signedMinusHomology ε χ h) (X : ℤ[X]) :=
-  LinearMap.homologyMap_surjective_iff_isSMulRegular h _ isRegular_X.left.isSMulRegular.finsupp
-    reduceU_surjective exact_X_smul_reduceU _
+  homologyMap_reduceU_surjective_iff (mapRange_constantCoeff_signedMinusDifferential hfin) h
 
 end MinusHat
 
@@ -447,9 +442,8 @@ theorem exact_signedPlusToHat_signedHatToPlusHomology :
 theorem subsingleton_signedHatHomology_iff_bijective_X_smul_signedPlusHomology :
     Subsingleton (H.signedHatHomology ε χ (signedHatDifferential_comp_self_eq_zero hfin h)) ↔
       Function.Bijective fun y : H.signedPlusHomology ε χ h => (X : ℤ[X]) • y :=
-  (exact_X_smul_signedPlusToHat hfin h).subsingleton_iff_bijective_smul
-    (exact_signedPlusToHat_signedHatToPlusHomology hfin h)
-    (exact_signedHatToPlusHomology_X_smul hfin h)
+  subsingleton_homology_iff_bijective_X_smul_plus signedInfinityDifferential_mapRange_toLaurent
+    signedPlusDifferential_mk (mapRange_constantCoeff_signedMinusDifferential hfin) h
 
 end HatPlus
 
@@ -498,9 +492,8 @@ theorem exact_signedPlusToMinus_signedMinusToInfinity :
 /-- **The image of `HF⁺ → HF⁻` is the `U`-power torsion of the integral `HF⁻`**, its reduced part:
 by exactness it is the kernel of the localization `HF⁻ → HF^∞`. -/
 theorem mem_range_signedPlusToMinus_iff (a : H.signedMinusHomology ε χ h) :
-    a ∈ LinearMap.range (H.signedPlusToMinus h) ↔ ∃ k : ℕ, (X : ℤ[X]) ^ k • a = 0 := by
-  rw [LinearMap.mem_range, ← signedMinusToInfinity_eq_zero_iff h]
-  exact ((exact_signedPlusToMinus_signedMinusToInfinity h) a).symm
+    a ∈ LinearMap.range (H.signedPlusToMinus h) ↔ ∃ k : ℕ, (X : ℤ[X]) ^ k • a = 0 :=
+  mem_range_homologyPlusToMinus_iff _ _ h a
 
 end MinusPlus
 

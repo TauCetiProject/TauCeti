@@ -47,7 +47,9 @@ constant coefficient. In the sequence through `HF̂` and `HF⁺`, the inclusion 
 `R`-linear, so it is taken on `CF⁺` regarded over `R`, whose homology is `HF⁺` again
 (`LinearMap.homologyRestrictScalarsEquiv`); then `U` is semilinear from `R` to `R[X]`. As a
 consequence of either triangle, `HF̂` vanishes exactly when `U` acts bijectively on `HF⁻`, and
-exactly when it acts bijectively on `HF⁺` (`Function.Exact.subsingleton_iff_bijective_smul`).
+exactly when it acts bijectively on `HF⁺` (`Function.Exact.subsingleton_iff_bijective_smul`). These
+corollaries, and the description of the image of `HF⁺ → HF⁻` as the `U`-power torsion of `HF⁻`,
+are also proved once for any coefficients and matrix.
 
 As throughout `TauCeti.LowDimTopology.Heegaard.MinusDifferential`, these are homologies of counts of
 domains. The minus differential squaring to zero is a hypothesis, and the sequences through `HF̂`
@@ -73,6 +75,11 @@ differential modulo `U`.
   `TauCeti.HeegaardRegionSystem.exact_X_smul_homologyPlusToHat` and
   `TauCeti.HeegaardRegionSystem.exact_homologyPlusToHat_homologyHatToPlus`: the exact triangle of
   `HF̂` and `HF⁺`, for any coefficients and matrix.
+* `TauCeti.HeegaardRegionSystem.homologyMap_reduceU_surjective_iff`,
+  `TauCeti.HeegaardRegionSystem.subsingleton_homology_iff_bijective_X_smul_minus`,
+  `TauCeti.HeegaardRegionSystem.subsingleton_homology_iff_bijective_X_smul_plus` and
+  `TauCeti.HeegaardRegionSystem.mem_range_homologyPlusToMinus_iff`: the corollaries below, for any
+  coefficients and matrix.
 * `TauCeti.HeegaardRegionSystem.exact_X_smul_minusToHat`,
   `TauCeti.HeegaardRegionSystem.exact_minusToHat_hatToMinus` and
   `TauCeti.HeegaardRegionSystem.exact_hatToMinus_X_smul`: the exact triangle of `HF⁻` and `HF̂`.
@@ -119,7 +126,8 @@ The three short exact sequences hold for any coefficient ring `R` and any linear
 `CF^∞`, the quotient map onto `CF⁺` and setting `U = 0`
 (`TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`). So the maps of the long exact sequences
 are defined here in that generality, and the exactness of the triangle of `HF̂` and `HF⁺`, which has
-to be transported along `LinearMap.homologyRestrictScalarsEquiv`, is proved here once. The
+to be transported along `LinearMap.homologyRestrictScalarsEquiv`, is proved here once, together
+with the corollaries of the triangles. The
 mod-two flavors below, and the signed flavors over `ℤ`
 (`TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`), are instances. -/
 
@@ -175,6 +183,32 @@ theorem exact_homologyHatToMinus_X_smul :
     Function.Exact (H.homologyHatToMinus hdh h) (fun a : dm.homology h => (X : R[X]) • a) :=
   LinearMap.exact_bockstein_smul h _ isRegular_X.left.isSMulRegular.finsupp
     reduceU_surjective exact_X_smul_reduceU _
+
+/-- **Exactness at the source of `H(dm) → H(dh)`.** A class of `H(dm)` vanishes in `H(dh)` exactly
+when it is divisible by `U`. -/
+theorem exact_X_smul_homologyMap_reduceU :
+    Function.Exact (fun a : dm.homology h => (X : R[X]) • a)
+      (LinearMap.homologyMap H.reduceU h (comp_self_eq_zero_of_mapRange_constantCoeff_apply hdh h)
+        (reduceU_comp hdh)) :=
+  LinearMap.exact_smul_homologyMap h _ isRegular_X.left.isSMulRegular.finsupp
+    reduceU_surjective exact_X_smul_reduceU _
+
+/-- **`H(dm) → H(dh)` is onto exactly when `H(dm)` has no `U`-torsion**: by exactness, the
+Bockstein map vanishes exactly when `U` is injective on `H(dm)`. -/
+theorem homologyMap_reduceU_surjective_iff :
+    Function.Surjective (LinearMap.homologyMap H.reduceU h
+        (comp_self_eq_zero_of_mapRange_constantCoeff_apply hdh h) (reduceU_comp hdh)) ↔
+      IsSMulRegular (dm.homology h) (X : R[X]) :=
+  LinearMap.homologyMap_surjective_iff_isSMulRegular h _ isRegular_X.left.isSMulRegular.finsupp
+    reduceU_surjective exact_X_smul_reduceU _
+
+/-- **`H(dh)` vanishes exactly when `U` acts bijectively on `H(dm)`**, by the exact triangle of
+`H(dm)` and `H(dh)`. -/
+theorem subsingleton_homology_iff_bijective_X_smul_minus :
+    Subsingleton (dh.homology (comp_self_eq_zero_of_mapRange_constantCoeff_apply hdh h)) ↔
+      Function.Bijective fun a : dm.homology h => (X : R[X]) • a :=
+  (exact_X_smul_homologyMap_reduceU hdh h).subsingleton_iff_bijective_smul
+    (exact_homologyMap_reduceU_homologyHatToMinus hdh h) (exact_homologyHatToMinus_X_smul hdh h)
 
 variable (H) in
 /-- The map `H(dh) → H(dp)` induced by the inclusion `TauCeti.HeegaardRegionSystem.hatToPlus` of
@@ -287,6 +321,16 @@ theorem exact_homologyPlusToHat_homologyHatToPlus :
     LinearEquiv.map_eq_zero_iff]
   exact hδ x
 
+/-- **`H(dh)` vanishes exactly when `U` acts bijectively on `H(dp)`**, by the exact triangle of
+`H(dh)` and `H(dp)`. -/
+theorem subsingleton_homology_iff_bijective_X_smul_plus :
+    Subsingleton (dh.homology (comp_self_eq_zero_of_mapRange_constantCoeff_apply hdh h)) ↔
+      Function.Bijective
+        fun y : dp.homology (comp_self_eq_zero_of_apply_mk hdi hdp h) => (X : R[X]) • y :=
+  (exact_X_smul_homologyPlusToHat hdi hdp hdh h).subsingleton_iff_bijective_smul
+    (exact_homologyPlusToHat_homologyHatToPlus hdi hdp hdh h)
+    (exact_homologyHatToPlus_X_smul hdi hdp hdh h)
+
 variable (H) in
 /-- The connecting map `H(dp) → H(dm)` of `0 → CF⁻ → CF^∞ → CF⁺ → 0`, as an `R[X]`-linear map: the
 class of the image of `b` in `CF⁺`, where `di b` is a chain `a` with polynomial coefficients, goes
@@ -332,6 +376,13 @@ theorem exact_homologyPlusToMinus_homologyMap_mapRange :
         (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h)
         (mapRange_linearMap_comp hdi)) :=
   LinearMap.exact_homologyδ_homologyMap _ _ _ _ _ _ _ _
+
+/-- **The image of `H(dp) → H(dm)` is the `U`-power torsion of `H(dm)`**: by exactness it is the
+kernel of the localization of `H(dm)` at the powers of `U`. -/
+theorem mem_range_homologyPlusToMinus_iff (a : dm.homology h) :
+    a ∈ LinearMap.range (H.homologyPlusToMinus hdi hdp h) ↔ ∃ k : ℕ, (X : R[X]) ^ k • a = 0 := by
+  rw [LinearMap.mem_range, ← homologyMap_mapRange_eq_zero_iff hdi h]
+  exact ((exact_homologyPlusToMinus_homologyMap_mapRange hdi hdp h) a).symm
 
 end Generic
 
@@ -391,8 +442,7 @@ theorem hatToMinus_homologyπ {a b : H.Generator →₀ (ZMod 2)[X]}
 is divisible by `U`. -/
 theorem exact_X_smul_minusToHat :
     Function.Exact (fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a) (H.minusToHat hfin h) :=
-  LinearMap.exact_smul_homologyMap h _ isRegular_X.left.isSMulRegular.finsupp
-    reduceU_surjective exact_X_smul_reduceU _
+  exact_X_smul_homologyMap_reduceU (mapRange_constantCoeff_minusDifferential hfin) h
 
 /-- **Exactness at `HF̂`.** A class of `HF̂` comes from `HF⁻` exactly when its Bockstein
 vanishes. -/
@@ -410,16 +460,14 @@ theorem exact_hatToMinus_X_smul :
 theorem subsingleton_hatHomology_iff_bijective_X_smul_minusHomology :
     Subsingleton (H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h)) ↔
       Function.Bijective fun a : H.minusHomology χ h => (X : (ZMod 2)[X]) • a :=
-  (exact_X_smul_minusToHat hfin h).subsingleton_iff_bijective_smul
-    (exact_minusToHat_hatToMinus hfin h) (exact_hatToMinus_X_smul hfin h)
+  subsingleton_homology_iff_bijective_X_smul_minus (mapRange_constantCoeff_minusDifferential hfin) h
 
 /-- **`HF⁻ → HF̂` is onto exactly when `HF⁻` has no `U`-torsion**: by exactness, the Bockstein map
 vanishes exactly when `U` is injective on `HF⁻`. -/
 theorem minusToHat_surjective_iff :
     Function.Surjective (H.minusToHat hfin h) ↔
       IsSMulRegular (H.minusHomology χ h) (X : (ZMod 2)[X]) :=
-  LinearMap.homologyMap_surjective_iff_isSMulRegular h _ isRegular_X.left.isSMulRegular.finsupp
-    reduceU_surjective exact_X_smul_reduceU _
+  homologyMap_reduceU_surjective_iff (mapRange_constantCoeff_minusDifferential hfin) h
 
 end MinusHat
 
@@ -497,8 +545,8 @@ theorem exact_plusToHat_hatToPlusHomology :
 theorem subsingleton_hatHomology_iff_bijective_X_smul_plusHomology :
     Subsingleton (H.hatHomology χ (hatDifferential_comp_self_eq_zero hfin h)) ↔
       Function.Bijective fun y : H.plusHomology χ h => (X : (ZMod 2)[X]) • y :=
-  (exact_X_smul_plusToHat hfin h).subsingleton_iff_bijective_smul
-    (exact_plusToHat_hatToPlusHomology hfin h) (exact_hatToPlusHomology_X_smul hfin h)
+  subsingleton_homology_iff_bijective_X_smul_plus infinityDifferential_mapRange_toLaurent
+    plusDifferential_mk (mapRange_constantCoeff_minusDifferential hfin) h
 
 end HatPlus
 
@@ -541,9 +589,8 @@ theorem exact_plusToMinus_minusToInfinity :
 /-- **The image of `HF⁺ → HF⁻` is the `U`-power torsion of `HF⁻`**, the reduced part
 `HF⁻_red`: by exactness it is the kernel of the localization `HF⁻ → HF^∞`. -/
 theorem mem_range_plusToMinus_iff (a : H.minusHomology χ h) :
-    a ∈ LinearMap.range (H.plusToMinus h) ↔ ∃ k : ℕ, (X : (ZMod 2)[X]) ^ k • a = 0 := by
-  rw [LinearMap.mem_range, ← minusToInfinity_eq_zero_iff h]
-  exact ((exact_plusToMinus_minusToInfinity h) a).symm
+    a ∈ LinearMap.range (H.plusToMinus h) ↔ ∃ k : ℕ, (X : (ZMod 2)[X]) ^ k • a = 0 :=
+  mem_range_homologyPlusToMinus_iff _ _ h a
 
 end MinusPlus
 
