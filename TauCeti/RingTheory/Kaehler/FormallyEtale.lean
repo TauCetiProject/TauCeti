@@ -58,10 +58,18 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   étale over the polynomial ring on those elements;
 * `Module.Basis.etale_quotient_span_range`: the common zero locus of such elements is étale over
   the base.
+* `AlgHom.nonempty_basis_kaehler_of_formallyEtale_mvPolynomial` and
+  `AlgHom.nonempty_equiv_of_formallyEtale_mvPolynomial`: a formally étale `k`-algebra map
+  `MvPolynomial σ k →ₐ[k] A` induces a `σ`-indexed `A`-basis of `Ω[A⁄k]`, so for nontrivial `A`
+  any two formally étale polynomial coordinate systems have the same cardinality.
 
 ## References
 
 * The Stacks Project, Tag 00S2, for the Jacobi–Zariski sequence.
+* `AlgHom.nonempty_basis_kaehler_of_formallyEtale_mvPolynomial` and
+  `AlgHom.nonempty_equiv_of_formallyEtale_mvPolynomial` are adapted and generalized from `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/General/Geometry/EtaleCharts.lean` (`EtaleChart.nonempty_basis_kaehler`).
 -/
 
 public section

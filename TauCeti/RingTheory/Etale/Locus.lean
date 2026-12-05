@@ -42,6 +42,9 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   instance a discrete valuation ring, and `S_q` is a domain but not a field, then flatness is
   automatic, so `S` is étale over `R` at `q` as soon as it is unramified there. This is the case of
   dimension one of purity of the branch locus.
+* `Algebra.isEtaleAt_bot_of_isSeparable`, `Algebra.exists_etale_away_of_isSeparable`: a domain `A`
+  over `S` with separable fraction-field extension over `Frac(S)` is étale at `⊥`, and when
+  finitely presented over `S` becomes étale after inverting a nonzero element `δ : A`.
 
 ## References
 
@@ -51,6 +54,10 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   from flatness and a smooth fibre.
 * [The Stacks Project, Lemma 58.21.4 (0BMB)](https://stacks.math.columbia.edu/tag/0BMB), purity of
   the branch locus, whose proof starts from the case of dimension one.
+* `Algebra.isEtaleAt_bot_of_isSeparable` and `Algebra.exists_etale_away_of_isSeparable` are
+  adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), file `src/Lib/Cohomology/PointClass/LinearIndependence.lean`
+  (`exists_etale_away_of_isAlgebraic`).
 -/
 
 public section
