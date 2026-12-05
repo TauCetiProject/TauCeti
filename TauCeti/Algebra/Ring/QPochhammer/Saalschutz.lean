@@ -74,7 +74,7 @@ private theorem saalschutzTerm_inner (a b c q : R) (k m : ℕ) :
     rw [qPochhammer_succ', pow_succ, mul_assoc (a * b * c)]
   simp only [saalschutzTerm, saalschutzBoundary, gaussianBinomial_succ_succ,
     e₁, e₂, e₃, hp, hshift, qPochhammer_succ, pow_succ]
-  have hadj := gaussianBinomial_adjacent q (k + 1 + m) k
+  have hadj := gaussianBinomial_succ_right_eq q (k + 1 + m) k
   rw [e₃, pow_succ, pow_succ] at hadj
   linear_combination
     (-c * (1 - a * q ^ k) * (1 - b * q ^ k) * (1 - c * q ^ m) *

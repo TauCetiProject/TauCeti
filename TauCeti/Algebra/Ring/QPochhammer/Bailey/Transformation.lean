@@ -183,19 +183,21 @@ private theorem baileyStepDenom_mul_inv {a q : R} {ρ₁ ρ₂ : Rˣ}
     qPochhammer_add _ q r m, qPochhammer_add _ q r m]
   ring
 
+private def baileyStepWeight (a q : R) (ρ₁ ρ₂ : Rˣ) (j : ℕ) : R :=
+  qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j * baileyStepRatio a q ρ₁ ρ₂ ^ j
+
 private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (r m : ℕ) :
-    let t := baileyStepRatio a q ρ₁ ρ₂
-    let W := fun j ↦ qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j * t ^ j
-    ∑ j ∈ range (m + 1), W (r + j) * qPochhammer t q (m - j) *
+    ∑ j ∈ range (m + 1), baileyStepWeight a q ρ₁ ρ₂ (r + j) *
+      qPochhammer (baileyStepRatio a q ρ₁ ρ₂) q (m - j) *
       ↑((v.denom (r + m) * u.base (m - j))⁻¹) *
       ↑((u.base j * u.shifted (r + r + j))⁻¹) =
-        W r * ↑((v.denom r)⁻¹) * ↑((u.base m * u.shifted (r + r + m))⁻¹) := by
-  dsimp only
+        baileyStepWeight a q ρ₁ ρ₂ r * ↑((v.denom r)⁻¹) *
+          ↑((u.base m * u.shifted (r + r + m))⁻¹) := by
   set t := baileyStepRatio a q ρ₁ ρ₂
   set A := (ρ₁ : R) * q ^ r
   set B := (ρ₂ : R) * q ^ r
-  set W := qPochhammer (ρ₁ : R) q r * qPochhammer (ρ₂ : R) q r * t ^ r
+  set W := baileyStepWeight a q ρ₁ ρ₂ r
   have ht := baileyStepRatio_mul (a := a) (q := q) ρ₁ ρ₂ r
   have hA := baileyStepRatio_mul_left (a := a) (q := q) ρ₁ ρ₂ r
   have hB := baileyStepRatio_mul_left (a := a) (q := q) ρ₂ ρ₁ r
@@ -215,7 +217,7 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
           qPochhammer t q (m - j) * qPochhammer (A * B * t * q ^ j) q (m - j)) := by
       refine sum_congr rfl fun j hj ↦ ?_
       have hj' : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
-      rw [qPochhammer_add _ q r j, qPochhammer_add _ q r j, pow_add]
+      rw [baileyStepWeight, qPochhammer_add _ q r j, qPochhammer_add _ q r j, pow_add]
       have hShift := baileyShifted_mul_inv (a * q) q u.shifted u.coe_shifted (r + r) hj'
       rw [← ht] at hShift
       calc
@@ -223,7 +225,7 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
             ((u.base m : R) * ↑((u.base j * u.base (m - j))⁻¹)) *
             ((u.shifted (r + r + m) : R) * ↑((u.shifted (r + r + j))⁻¹)) *
             (W * qPochhammer A q j * qPochhammer B q j * t ^ j * qPochhammer t q (m - j)) := by
-          simp only [mul_inv_rev, Units.val_mul]
+          simp only [mul_inv_rev, Units.val_mul, W, baileyStepWeight, t]
           ring
         _ = _ := by
           rw [Units.mul_inv, one_mul, baileyBase_mul_inv q u.base u.coe_base hj', hShift]
@@ -247,19 +249,19 @@ theorem mem_baileyPair_baileyStepAlpha_baileyStepBeta {a q : R} {ρ₁ ρ₂ : R
     (baileyStepAlpha v α, baileyStepBeta u v β) ∈ baileyPair u := by
   rw [mem_baileyPair_iff_forall] at h ⊢
   intro n
-  let t := baileyStepRatio a q ρ₁ ρ₂
-  let W := fun j ↦ qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j * t ^ j
-  let f := fun r j ↦ α r * (W (r + j) * qPochhammer t q (n - (r + j)) *
+  let f := fun r j ↦ α r * (baileyStepWeight a q ρ₁ ρ₂ (r + j) *
+    qPochhammer (baileyStepRatio a q ρ₁ ρ₂) q (n - (r + j)) *
     ↑((v.denom n * u.base (n - (r + j)))⁻¹) * ↑((u.base j * u.shifted (r + r + j))⁻¹))
   calc
     _ = ∑ j ∈ range (n + 1), ∑ r ∈ range (j + 1), f r (j - r) := by
-      unfold baileyStepBeta
+      rw [baileyStepBeta_apply]
       refine sum_congr rfl fun j _ ↦ ?_
       rw [h j, sum_mul, sum_mul, sum_mul]
       refine sum_congr rfl fun r hr ↦ ?_
       have hr' : r ≤ j := Nat.lt_succ_iff.mp (mem_range.mp hr)
-      dsimp only [f, W, t]
+      dsimp only [f]
       rw [Nat.add_sub_cancel' hr', show r + r + (j - r) = j + r by omega]
+      rw [← baileyStepWeight]
       ring
     _ = ∑ r ∈ range (n + 1), ∑ j ∈ range (n + 1 - r), f r j := sum_range_diag_flip _ _
     _ = _ := by
@@ -269,9 +271,8 @@ theorem mem_baileyPair_baileyStepAlpha_baileyStepBeta {a q : R} {ρ₁ ρ₂ : R
       dsimp only [f]
       simp only [show r + m + 1 - r = m + 1 by omega, Nat.add_sub_add_left,
         show r + m + r = r + r + m by omega, show r + m - r = m by omega]
-      rw [← mul_sum]
-      simpa only [baileyStepAlpha, W, t, mul_assoc] using
-        congrArg (fun y ↦ α r * y) (baileyStep_inner u v r m)
+      rw [← mul_sum, baileyStep_inner, baileyStepAlpha_apply, ← baileyStepWeight]
+      ring
 
 /-- The finite Bailey step as a linear endomorphism of the native Bailey-pair module.
 Different parameter choices can be composed on the same pair module. -/

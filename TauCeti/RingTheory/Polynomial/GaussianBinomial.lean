@@ -305,7 +305,7 @@ theorem gaussianBinomial_succ_succ' {R : Type*} [Semiring R] (t : R) (n k : ℕ)
 
 /-- The two Gaussian binomials at adjacent lower indices agree after multiplication by their
 respective factors `1 - t^(k+1)` and `1 - t^(n-k)`. -/
-theorem gaussianBinomial_adjacent {R : Type*} [Ring R] (t : R) (n k : ℕ) :
+theorem gaussianBinomial_succ_right_eq {R : Type*} [Ring R] (t : R) (n k : ℕ) :
     (1 - t ^ (k + 1)) * gaussianBinomial t n (k + 1) =
       (1 - t ^ (n - k)) * gaussianBinomial t n k := by
   simp only [sub_mul, one_mul, sub_eq_sub_iff_add_eq_add]
