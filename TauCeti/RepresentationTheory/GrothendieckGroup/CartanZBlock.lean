@@ -97,7 +97,7 @@ theorem not_isIrrZ_iff : ¬ IsIrrZ a T ↔ ∀ x : T, a • x = x := by
   simp [IsIrrZ]
 
 /-- Membership in `Irr_z` depends only on the isomorphism class of the module. -/
-theorem LinearEquiv.isIrrZ_iff (e : T ≃ₗ[R] T') : IsIrrZ a T ↔ IsIrrZ a T' :=
+theorem _root_.LinearEquiv.isIrrZ_iff (e : T ≃ₗ[R] T') : IsIrrZ a T ↔ IsIrrZ a T' :=
   ⟨fun ⟨x, hx⟩ ↦ ⟨e x, fun h ↦ hx (e.injective (by rw [map_smul, h]))⟩,
     fun ⟨x, hx⟩ ↦ ⟨e.symm x, fun h ↦ hx (by
       have h2 := congrArg e h
