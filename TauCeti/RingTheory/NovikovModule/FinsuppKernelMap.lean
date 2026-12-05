@@ -29,7 +29,6 @@ kernels gives a chain homotopy between their maps
 
 ## Main results
 
-* `TauCeti.NovikovModule.kernelComp_assoc`: composing kernels with finite rows is associative.
 * `TauCeti.NovikovModule.finsuppKernelMap_comp`: composition of maps is composition of kernels.
 * `TauCeti.NovikovModule.isHomogeneous_finsuppKernelMap`: a kernel of degree `c` gives a map of
   degree `c`.
@@ -73,24 +72,6 @@ theorem finsuppKernelMap_apply (a : S₁ →₀ R) (q : S₀) :
   simp only [Finsupp.smul_apply, Finsupp.ofSupportFinite_coe, smul_eq_mul]
   exact (finsum_eq_sum_of_support_subset _ fun p hp ↦ Finsupp.mem_support_iff.2
     (left_ne_zero_of_mul (Function.mem_support.1 hp))).symm
-
-/-- **Associativity of composite kernels.** Composing kernels is associative when the rows of the
-first two kernels are finite combinations; the third kernel is arbitrary. -/
-theorem kernelComp_assoc {S₃ : Type*} {m' : S₀ → S₂ → R} (m'' : S₂ → S₃ → R)
-    (hm : ∀ p, (support (m p)).Finite) (hm' : ∀ p, (support (m' p)).Finite) :
-    kernelComp (kernelComp m m') m'' = kernelComp m (kernelComp m' m'') := by
-  ext p r
-  have hF {g : S₀ → R} (hg : ∀ s, g s ≠ 0 → m p s ≠ 0) : support g ⊆ (hm p).toFinset :=
-    fun s hs ↦ (hm p).mem_toFinset.2 (hg s hs)
-  simp only [kernelComp_apply]
-  rw [finsum_eq_sum_of_support_subset _ (hF fun s ↦ left_ne_zero_of_mul),
-    finsum_congr fun q ↦ by rw [finsum_mul' _ _ ((hm p).subset fun s ↦ left_ne_zero_of_mul),
-      finsum_eq_sum_of_support_subset _ (hF fun s ↦ left_ne_zero_of_mul ∘ left_ne_zero_of_mul)],
-    finsum_sum_comm _ (fun q s ↦ m p s * m' s q * m'' q r) fun s _ ↦
-      (hm' s).subset fun q ↦ right_ne_zero_of_mul ∘ left_ne_zero_of_mul]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [mul_finsum' _ _ ((hm' s).subset fun q ↦ left_ne_zero_of_mul)]
-  simp only [mul_assoc]
 
 /-- **Composition of maps is composition of kernels.** -/
 theorem finsuppKernelMap_comp {m' : S₀ → S₂ → R} (hm' : ∀ p, (support (m' p)).Finite) :
