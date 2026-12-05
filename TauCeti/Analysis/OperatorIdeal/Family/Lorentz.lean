@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Weighted
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass
 public import TauCeti.Analysis.OperatorIdeal.SymmetricGauge.Lorentz
-import TauCeti.Analysis.Asymptotics.Sum.Rpow
 
 /-!
 # The Lorentz operator ideals `L^(p,1)`
@@ -150,29 +149,21 @@ theorem lorentz_one : lorentz.{u, v, w} 𝕜 1 le_rfl = traceClass 𝕜 := by
 theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F} {r : ℕ}
     (hT : T.rank ≤ r) :
     (lorentz 𝕜 p hp).gauge T ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖ₑ := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
   -- Only the first `r` approximation numbers are nonzero, and each is at most `‖T‖`.
   have hzero (j : ℕ) (hj : j ∉ Finset.range r) :
       ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * T.singularValue j = 0 := by
     rw [ContinuousLinearMap.singularValue_eq_zero_of_rank_le
       (hT.trans (Nat.cast_le.2 (not_lt.1 (Finset.mem_range.not.1 hj)))), ENNReal.coe_zero,
       mul_zero]
-  -- The weights sum to at most `p r^(1/p)`.
-  have hweights : ∑ j ∈ Finset.range r, ((j : ℝ) + 1) ^ (1 / p - 1) ≤ p * (r : ℝ) ^ (1 / p) := by
-    have h := sum_range_add_one_rpow_le (α := 1 / p - 1) (by linarith [one_div_pos.2 hp0])
-      (sub_nonpos.2 (div_le_one_of_le₀ hp hp0.le)) r
-    simpa [div_div_eq_mul_div, mul_comm] using h
   rw [gauge_lorentz, tsum_eq_sum hzero, eNorm_eq_nnNorm]
   calc ∑ j ∈ Finset.range r, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * T.singularValue j
       ≤ ∑ j ∈ Finset.range r, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * ‖T‖₊ := by
         gcongr with j
         exact T.singularValue_le_nnnorm j
-    _ = ENNReal.ofReal (∑ j ∈ Finset.range r, ((j : ℝ) + 1) ^ (1 / p - 1)) * ‖T‖₊ := by
-        rw [← Finset.sum_mul, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
-        congr 2 with j
-        rw [← ENNReal.ofReal_coe_nnreal]
-        norm_cast
-    _ ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖₊ := by gcongr
+    _ ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖₊ := by
+        rw [← Finset.sum_mul]
+        gcongr
+        exact SymmetricGauge.sum_range_lorentzWeight_le hp r
 
 /-- **Trace-class interpolation estimate.** Every bounded map satisfies
 `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, with `‖T‖₁` the nuclear (trace-class) gauge. At

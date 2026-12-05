@@ -29,6 +29,8 @@ tail at most `(N + 1)^(1/p - 1) ∑ⱼ a j`, which are at most `p` times and onc
 
 ## Main results
 
+* `TauCeti.SymmetricGauge.sum_range_lorentzWeight_le`: the first `N` Lorentz weights sum to at most
+  `p N^(1/p)`.
 * `TauCeti.SymmetricGauge.extend_lorentzGauge`: on antitone sequences the extended Lorentz gauge
   is the weighted series.
 * `TauCeti.SymmetricGauge.lorentzGauge_le_of_le`,
@@ -57,6 +59,26 @@ theorem antitone_lorentzWeight {p : ℝ} (hp : 1 ≤ p) :
     Antitone fun j : ℕ ↦ ((j : ℝ≥0) + 1) ^ (1 / p - 1) := fun i j hij ↦
   NNReal.rpow_le_rpow_of_nonpos (by positivity) (by gcongr)
     (sub_nonpos.2 (div_le_one_of_le₀ hp (zero_le_one.trans hp)))
+
+/-- A Lorentz weight `(j + 1) ^ (1 / p - 1)`, coerced to `ℝ≥0∞`, is `ENNReal.ofReal` of the same
+real power. -/
+theorem coe_lorentzWeight_eq_ofReal (p : ℝ) (j : ℕ) :
+    ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) =
+      ENNReal.ofReal (((j : ℝ) + 1) ^ (1 / p - 1)) := by
+  rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow]
+  norm_cast
+
+/-- **The first `N` Lorentz weights** sum to at most `p N^(1/p)`:
+`∑_{j<N} (j + 1) ^ (1 / p - 1) ≤ p N^(1/p)`. -/
+theorem sum_range_lorentzWeight_le {p : ℝ} (hp : 1 ≤ p) (N : ℕ) :
+    ∑ j ∈ Finset.range N, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) ≤
+      ENNReal.ofReal (p * (N : ℝ) ^ (1 / p)) := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have h := TauCeti.sum_range_add_one_rpow_le (α := 1 / p - 1)
+    (by linarith [one_div_pos.2 hp0]) (sub_nonpos.2 (div_le_one_of_le₀ hp hp0.le)) N
+  simp only [coe_lorentzWeight_eq_ofReal]
+  rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
+  exact ENNReal.ofReal_le_ofReal (by simpa [div_div_eq_mul_div, mul_comm] using h)
 
 /-- The Lorentz weights decrease in the exponent: for `1 ≤ p ≤ q`,
 `(j + 1) ^ (1 / q - 1) ≤ (j + 1) ^ (1 / p - 1)`. -/
@@ -118,26 +140,17 @@ private theorem tsum_lorentzWeight_mul_le_add {p : ℝ} (hp : 1 ≤ p) {a : ℕ 
     ∑' j : ℕ, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * a j ≤
       ENNReal.ofReal (p * (N : ℝ) ^ (1 / p)) * a 0 +
         ENNReal.ofReal (((N : ℝ) + 1) ^ (1 / p - 1)) * ∑' j, a j := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hw (j : ℕ) : ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) =
-      ENNReal.ofReal (((j : ℝ) + 1) ^ (1 / p - 1)) := by
-    rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow]
-    norm_cast
   rw [← CompleteLattice.summable.sum_add_tsum_nat_add' (k := N)]
   gcongr ?_ + ?_
   · -- The head: `N` terms, each at most `a 0`, against weights summing to at most `p N^(1/p)`.
-    have hsum : ∑ j ∈ Finset.range N, ((j : ℝ) + 1) ^ (1 / p - 1) ≤ p * (N : ℝ) ^ (1 / p) := by
-      have h := TauCeti.sum_range_add_one_rpow_le (α := 1 / p - 1)
-        (by linarith [one_div_pos.2 hp0]) (sub_nonpos.2 (div_le_one_of_le₀ hp hp0.le)) N
-      simpa [div_div_eq_mul_div, mul_comm] using h
     calc ∑ j ∈ Finset.range N, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * a j
         ≤ ∑ j ∈ Finset.range N, ((((j : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * a 0 := by
           gcongr with j
           exact ha (Nat.zero_le j)
-      _ = ENNReal.ofReal (∑ j ∈ Finset.range N, ((j : ℝ) + 1) ^ (1 / p - 1)) * a 0 := by
-          rw [← Finset.sum_mul, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
-          simp only [hw]
-      _ ≤ ENNReal.ofReal (p * (N : ℝ) ^ (1 / p)) * a 0 := by gcongr
+      _ ≤ ENNReal.ofReal (p * (N : ℝ) ^ (1 / p)) * a 0 := by
+          rw [← Finset.sum_mul]
+          gcongr
+          exact sum_range_lorentzWeight_le hp N
   · -- The tail: every weight is at most the `N`-th one, and the shifted sum is at most the sum.
     calc ∑' j, ((((((j + N : ℕ) : ℝ≥0) + 1) ^ (1 / p - 1)) : ℝ≥0) : ℝ≥0∞) * a (j + N)
         ≤ ∑' j, ((((N : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * a (j + N) :=
@@ -148,7 +161,8 @@ private theorem tsum_lorentzWeight_mul_le_add {p : ℝ} (hp : 1 ≤ p) {a : ℕ 
       _ ≤ ((((N : ℝ≥0) + 1) ^ (1 / p - 1) : ℝ≥0) : ℝ≥0∞) * ∑' j, a j :=
           mul_le_mul_of_nonneg_left (tsum_comp_le_tsum_of_injective (add_left_injective N) a)
             zero_le
-      _ = ENNReal.ofReal (((N : ℝ) + 1) ^ (1 / p - 1)) * ∑' j, a j := by rw [hw]
+      _ = ENNReal.ofReal (((N : ℝ) + 1) ^ (1 / p - 1)) * ∑' j, a j := by
+          rw [coe_lorentzWeight_eq_ofReal]
 
 /-- **Choice of the cut.** For `0 < m ≤ s` and the cut `N = ⌊s / m⌋₊`, the split bound
 `p N^(1/p) m + (N + 1)^(1/p - 1) s` is at most `(p + 1) s^(1/p) m^(1 - 1/p)`. -/
@@ -198,17 +212,25 @@ theorem extend_lorentzGauge_le_tsum_rpow_mul_rpow (p : ℝ) (hp : 1 ≤ p) {a : 
     push Not
     exact ⟨fun h ↦ absurd h h0.ne', fun _ ↦ sub_nonneg.2 (div_le_one_of_le₀ hp hp0.le)⟩
   have h0top : a 0 ≠ ∞ := ne_top_of_le_ne_top hS h0S
-  set m := (a 0).toReal with hm_def
-  set s := (∑' j, a j).toReal with hs_def
+  set m := (a 0).toReal
+  set s := (∑' j, a j).toReal
   have hm : 0 < m := ENNReal.toReal_pos h0.ne' h0top
   have hms : m ≤ s := ENNReal.toReal_mono hS h0S
-  refine (tsum_lorentzWeight_mul_le_add hp ha ⌊s / m⌋₊).trans ?_
   -- Transfer the real inequality `mul_floor_rpow_add_le` through `ENNReal.ofReal`.
-  rw [← ENNReal.ofReal_toReal h0top, ← ENNReal.ofReal_toReal hS, ← hm_def, ← hs_def,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity),
-    ENNReal.ofReal_rpow_of_nonneg (hm.trans_le hms).le h1p.le, ENNReal.ofReal_rpow_of_pos hm,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  have hlhs : ENNReal.ofReal (p * (⌊s / m⌋₊ : ℝ) ^ (1 / p)) * a 0 +
+      ENNReal.ofReal (((⌊s / m⌋₊ : ℝ) + 1) ^ (1 / p - 1)) * ∑' j, a j =
+        ENNReal.ofReal
+          (p * (⌊s / m⌋₊ : ℝ) ^ (1 / p) * m + ((⌊s / m⌋₊ : ℝ) + 1) ^ (1 / p - 1) * s) := by
+    rw [ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_mul (p := p * _) (by positivity), ENNReal.ofReal_mul (p := (_ + 1) ^ _)
+        (by positivity), ENNReal.ofReal_toReal h0top, ENNReal.ofReal_toReal hS]
+  have hrhs : ENNReal.ofReal (p + 1) * (∑' j, a j) ^ (1 / p) * a 0 ^ (1 - 1 / p) =
+      ENNReal.ofReal ((p + 1) * s ^ (1 / p) * m ^ (1 - 1 / p)) := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_rpow_of_nonneg (hm.trans_le hms).le h1p.le, ← ENNReal.ofReal_rpow_of_pos hm,
+      ENNReal.ofReal_toReal h0top, ENNReal.ofReal_toReal hS]
+  refine (tsum_lorentzWeight_mul_le_add hp ha ⌊s / m⌋₊).trans ?_
+  rw [hlhs, hrhs]
   exact ENNReal.ofReal_le_ofReal (mul_floor_rpow_add_le hp hm hms)
 
 end TauCeti.SymmetricGauge
