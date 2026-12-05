@@ -11,6 +11,7 @@ import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # The linearized commutator relation in `SU(r)`
@@ -53,12 +54,49 @@ first-order deformations of `x` inside the relation set, therefore has real dime
 the space of first-order deformations (the Zariski tangent space) of the framed representation
 variety at a point with trivial trace-free infinitesimal stabilizer.
 
+At a reducible tuple the image of `L_x` is smaller, by exactly the infinitesimal centralizer
+`𝔷(x) ⊆ 𝔰𝔲(r)` of the tuple, the trace-free skew-Hermitian matrices commuting with every `Aⱼ`
+and `Bⱼ` (`TauCeti.infinitesimalCentralizer`). For the Killing form of `𝔰𝔲(r)`, which is
+nondegenerate, the orthogonal complement of the image of `L_x` on `𝔰𝔲(r)^{2g}` is `𝔷(x)`
+(`TauCeti.orthogonal_range_commutatorProductLinearizationSpecialUnitary`), and the image is the
+orthogonal complement of `𝔷(x)` (`TauCeti.range_commutatorProductLinearizationSpecialUnitary`).
+This is again Goldman's annihilator computation, read on the real form: the trace of a product of
+two elements of `𝔰𝔲(r)` is real, and every value of `L_x` is a value on `𝔰𝔲(r)^{2g}` plus `i`
+times another.
+Hence, at every tuple `x`, the kernel of `L_x` on `𝔰𝔲(r)^{2g}` has real dimension
+`(2g - 1)(r² - 1) + dim 𝔷(x)`
+(`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary_eq_add`).
+
+Simultaneous conjugation of `x` by `exp(t X)` gives, to first order, the *infinitesimal
+conjugation* `δ_x X = (Aⱼ⁻¹ X Aⱼ - X, Bⱼ⁻¹ X Bⱼ - X)ⱼ` (`TauCeti.infinitesimalConjugation`), whose
+kernel is `𝔷(x)` (`TauCeti.ker_infinitesimalConjugation`). The linearized relation moves the
+commutator product `P` along it by `L_x (δ_x X) = X - P X P⁻¹`
+(`TauCeti.coe_commutatorProductLinearizationSpecialUnitary_infinitesimalConjugation`), a telescoping
+sum over the prefix products. On a twisted relation set `P` is scalar, so every infinitesimal
+conjugation lies in the kernel of `L_x`
+(`TauCeti.range_infinitesimalConjugation_le_ker_commutatorProductLinearizationSpecialUnitary`), and
+the sequence
+
+`0 → 𝔰𝔲(r) ⧸ 𝔷(x) → ker L_x → ker L_x ⧸ range δ_x → 0`
+
+counts the deformations of `x` modulo conjugation: `ker L_x ⧸ range δ_x` has real dimension
+`(2g - 2)(r² - 1) + 2 dim 𝔷(x)`
+(`TauCeti.finrank_quotient_range_infinitesimalConjugation_eq_add`). For the untwisted relation
+`P = 1`, the kernel of `L_x` is the space of group `1`-cocycles of the surface group with
+coefficients in `𝔰𝔲(r)` twisted by `Ad x`, written through their values on the generators, the
+values of `δ_x` are the coboundaries and `𝔷(x)` is `H⁰`; the two dimension counts are then
+`dim Z¹ = (2g - 1) dim 𝔨 + dim H⁰` and `dim H¹ = (2g - 2) dim 𝔨 + 2 dim H⁰` for `𝔨 = 𝔰𝔲(r)`.
+
 ## Main definitions
 
 * `TauCeti.commutatorPrefix`: the ordered product of the first `j` commutators of a tuple.
 * `TauCeti.commutatorProductLinearization`: the right-trivialized linearization `L_x` of the
   commutator product, a complex-linear map `(Mₙ(ℂ) × Mₙ(ℂ))^g → Mₙ(ℂ)`.
 * `TauCeti.commutatorProductLinearizationSpecialUnitary`: its restriction `𝔰𝔲(r)^{2g} → 𝔰𝔲(r)`.
+* `TauCeti.infinitesimalCentralizer`: the elements of `𝔰𝔲(r)` commuting with every entry of a
+  tuple.
+* `TauCeti.infinitesimalConjugation`: the infinitesimal conjugation `𝔰𝔲(r) → 𝔰𝔲(r)^{2g}` at a
+  tuple.
 
 ## Main results
 
@@ -69,11 +107,28 @@ variety at a point with trivial trace-free infinitesimal stabilizer.
 * `TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`,
   `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`: there, the linearized
   relation on `𝔰𝔲(r)^{2g}` is onto `𝔰𝔲(r)`, with kernel of dimension `(2g - 1)(r² - 1)`.
+* `TauCeti.orthogonal_range_commutatorProductLinearizationSpecialUnitary`,
+  `TauCeti.range_commutatorProductLinearizationSpecialUnitary`,
+  `TauCeti.finrank_range_commutatorProductLinearizationSpecialUnitary_add`: at any tuple, the
+  image of the linearized relation on `𝔰𝔲(r)^{2g}` and the infinitesimal centralizer are each
+  other's Killing orthogonals, of complementary dimensions.
+* `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary_add`,
+  `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary_eq_add`: at any tuple, the
+  kernel has dimension `(2g - 1)(r² - 1) + dim 𝔷(x)`.
+* `TauCeti.ker_infinitesimalConjugation`,
+  `TauCeti.coe_commutatorProductLinearizationSpecialUnitary_infinitesimalConjugation`,
+  `TauCeti.range_infinitesimalConjugation_le_ker_commutatorProductLinearizationSpecialUnitary`:
+  infinitesimal conjugation has kernel `𝔷(x)`, moves the commutator product by `X - P X P⁻¹`, and
+  lands in the kernel of the linearized relation on a twisted relation set.
+* `TauCeti.finrank_quotient_range_infinitesimalConjugation_add`,
+  `TauCeti.finrank_quotient_range_infinitesimalConjugation_eq_add`: on a twisted relation set, the
+  deformations modulo infinitesimal conjugation have dimension `(2g - 2)(r² - 1) + 2 dim 𝔷(x)`.
 
 ## References
 
 * W. M. Goldman, *The symplectic nature of fundamental groups of surfaces*, Advances in
-  Mathematics 54 (1984), 200–225, §3 (Proposition 3.7 and its proof).
+  Mathematics 54 (1984), 200–225, §1 (the cocycles `Z¹(π; 𝔤_{Ad φ})` of a surface group and
+  their dimension) and §3 (Proposition 3.7 and its proof).
 * K. Wehrheim and C. T. Woodward, *Floer field theory for coprime rank and degree*,
   arXiv:1601.04924, §3 (Theorem 3.3.3).
 -/
@@ -528,25 +583,324 @@ theorem commutatorProductLinearizationSpecialUnitary_surjective
   rw [commutatorProductLinearization_suPart, hv]
   exact skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra Z)
 
+/-! ### The infinitesimal centralizer and the image of the linearization -/
+
+/-- The **infinitesimal centralizer** of a tuple `x = (A₁, B₁, …, A_g, B_g)` in `SU(r)`: the
+trace-free skew-Hermitian matrices commuting with every `Aⱼ` and `Bⱼ`. It is the subspace of
+`𝔰𝔲(r)` fixed by conjugation by every entry of `x`, that is, the invariants `H⁰` of the adjoint
+representation of the subgroup generated by the entries of `x`. -/
+def infinitesimalCentralizer
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    Submodule ℝ (specialUnitaryLieAlgebra (Fin r)) where
+  carrier := {Y | ∀ j, Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+    Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).2 : Matrix (Fin r) (Fin r) ℂ)}
+  add_mem' hY hZ j := ⟨(hY j).1.add_left (hZ j).1, (hY j).2.add_left (hZ j).2⟩
+  zero_mem' _ := ⟨Commute.zero_left _, Commute.zero_left _⟩
+  smul_mem' c _ hY j := ⟨(hY j).1.smul_left c, (hY j).2.smul_left c⟩
+
+@[simp]
+theorem mem_infinitesimalCentralizer_iff
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    {Y : specialUnitaryLieAlgebra (Fin r)} :
+    Y ∈ infinitesimalCentralizer x ↔
+      ∀ j, Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+        Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).2 : Matrix (Fin r) (Fin r) ℂ) :=
+  Iff.rfl
+
+/-- A complex matrix is its skew-Hermitian part plus `i` times the skew-Hermitian part of `-i M`. -/
+private theorem skewAdjointPart_add_I_smul_skewAdjointPart (M : Matrix (Fin r) (Fin r) ℂ) :
+    (skewAdjointPart ℝ M : Matrix (Fin r) (Fin r) ℂ) +
+      Complex.I • (skewAdjointPart ℝ (-Complex.I • M) : Matrix (Fin r) (Fin r) ℂ) = M := by
+  rw [skewAdjointPart_eq_I_smul_imaginaryPart, skewAdjointPart_eq_I_smul_imaginaryPart,
+    imaginaryPart_smul]
+  simpa [smul_smul, add_comm] using realPart_add_I_smul_imaginaryPart M
+
+/-- A matrix pairing to zero with every value of the linearized relation on `𝔰𝔲(r)` pairs to zero
+with every value of the complex linearized relation: every value of `L_x` is a value on
+trace-free skew-Hermitian matrices plus `i` times another. -/
+private theorem trace_mul_commutatorProductLinearization_eq_zero_of_forall_re
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    {Y : specialUnitaryLieAlgebra (Fin r)}
+    (hY : ∀ w, ((Y : Matrix (Fin r) (Fin r) ℂ) *
+      commutatorProductLinearizationSpecialUnitary x w).trace.re = 0)
+    (v : Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) :
+    ((Y : Matrix (Fin r) (Fin r) ℂ) * commutatorProductLinearization x v).trace = 0 := by
+  have hreal (w) : ((Y : Matrix (Fin r) (Fin r) ℂ) *
+      commutatorProductLinearizationSpecialUnitary x w).trace = 0 := by
+    have him := Matrix.im_trace_mul_eq_zero_of_conjTranspose_eq_neg
+      (conjTranspose_coe_specialUnitaryLieAlgebra Y)
+      (conjTranspose_coe_specialUnitaryLieAlgebra
+        (commutatorProductLinearizationSpecialUnitary x w))
+    exact Complex.ext (hY w) (by simpa using him)
+  -- The value of `L_x` on `v` is `L_x (w₁) + i L_x (w₂)` for tuples `w₁`, `w₂` in `𝔰𝔲(r)`.
+  have hsu (u : Fin g → Matrix (Fin r) (Fin r) ℂ × Matrix (Fin r) (Fin r) ℂ) :
+      (skewAdjointPart ℝ (commutatorProductLinearization x u) : Matrix (Fin r) (Fin r) ℂ) =
+        commutatorProductLinearizationSpecialUnitary x
+          (fun j ↦ (specialUnitaryPart (Fin r) (u j).1, specialUnitaryPart (Fin r) (u j).2)) := by
+    rw [coe_commutatorProductLinearizationSpecialUnitary_apply,
+      commutatorProductLinearization_suPart]
+  rw [← skewAdjointPart_add_I_smul_skewAdjointPart (commutatorProductLinearization x v),
+    ← map_smul, hsu, hsu, Matrix.mul_add, Matrix.mul_smul, trace_add, trace_smul, hreal, hreal,
+    smul_zero, add_zero]
+
+/-- **The annihilator of the image of the linearized relation on `𝔰𝔲(r)`.** For the Killing form
+of `𝔰𝔲(r)`, the orthogonal complement of the image of the linearized relation
+`𝔰𝔲(r)^{2g} → 𝔰𝔲(r)` at any tuple `x` is the infinitesimal centralizer of `x`. -/
+theorem orthogonal_range_commutatorProductLinearizationSpecialUnitary
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    (killingForm ℝ (specialUnitaryLieAlgebra (Fin r))).orthogonal
+      (LinearMap.range (commutatorProductLinearizationSpecialUnitary x)) =
+      infinitesimalCentralizer x := by
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · exact Subsingleton.elim _ _
+  have hr2 : (2 * r : ℝ) ≠ 0 := by positivity
+  ext Y
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff, killingForm_specialUnitaryLieAlgebra_apply,
+    Fintype.card_fin, mul_eq_zero, hr2, false_or, trace_mul_comm _ (Y : Matrix (Fin r) (Fin r) ℂ),
+    mem_infinitesimalCentralizer_iff]
+  refine ⟨fun hY ↦ (forall_trace_mul_commutatorProductLinearization_eq_zero_iff x Y).mp
+    (trace_mul_commutatorProductLinearization_eq_zero_of_forall_re x hY), fun hY w ↦ ?_⟩
+  rw [coe_commutatorProductLinearizationSpecialUnitary_apply,
+    (forall_trace_mul_commutatorProductLinearization_eq_zero_iff x Y).mpr hY, Complex.zero_re]
+
+/-- **The image of the linearized relation on `𝔰𝔲(r)`.** At any tuple `x`, the image of the
+linearized relation `𝔰𝔲(r)^{2g} → 𝔰𝔲(r)` is the orthogonal complement of the infinitesimal
+centralizer of `x` for the Killing form of `𝔰𝔲(r)`. -/
+theorem range_commutatorProductLinearizationSpecialUnitary
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    LinearMap.range (commutatorProductLinearizationSpecialUnitary x) =
+      (killingForm ℝ (specialUnitaryLieAlgebra (Fin r))).orthogonal
+        (infinitesimalCentralizer x) := by
+  rw [← orthogonal_range_commutatorProductLinearizationSpecialUnitary,
+    LinearMap.BilinForm.orthogonal_orthogonal
+      (nondegenerate_killingForm_specialUnitaryLieAlgebra (Fin r))
+      (LieModule.traceForm_isSymm ℝ _ _).isRefl]
+
+/-- **The rank of the linearized relation.** At any tuple `x`, the image of the linearized relation
+`𝔰𝔲(r)^{2g} → 𝔰𝔲(r)` and the infinitesimal centralizer of `x` have complementary dimensions in
+`𝔰𝔲(r)`. -/
+theorem finrank_range_commutatorProductLinearizationSpecialUnitary_add
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    finrank ℝ (LinearMap.range (commutatorProductLinearizationSpecialUnitary x)) +
+      finrank ℝ (infinitesimalCentralizer x) = r * r - 1 := by
+  rw [← orthogonal_range_commutatorProductLinearizationSpecialUnitary,
+    LinearMap.BilinForm.finrank_orthogonal
+      (nondegenerate_killingForm_specialUnitaryLieAlgebra (Fin r)),
+    finrank_specialUnitaryLieAlgebra, Fintype.card_fin]
+  have := Submodule.finrank_le (LinearMap.range (commutatorProductLinearizationSpecialUnitary x))
+  rw [finrank_specialUnitaryLieAlgebra, Fintype.card_fin] at this
+  omega
+
+/-- **Dimension of the first-order deformations at any tuple.** At every tuple `x` in `SU(r)`,
+reducible or not, the kernel of the linearized relation on `𝔰𝔲(r)^{2g}` has real dimension
+`(2g - 1)(r² - 1) + dim 𝔷(x)`, where `𝔷(x)` is the infinitesimal centralizer of `x`. Stated here
+without subtraction, so that it also holds for `g = 0`; see
+`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary_eq_add` for `g ≠ 0`. -/
+theorem finrank_ker_commutatorProductLinearizationSpecialUnitary_add
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)) + (r * r - 1) =
+      2 * g * (r * r - 1) + finrank ℝ (infinitesimalCentralizer x) := by
+  have h := LinearMap.finrank_range_add_finrank_ker (commutatorProductLinearizationSpecialUnitary x)
+  have hz := finrank_range_commutatorProductLinearizationSpecialUnitary_add x
+  simp only [Module.finrank_pi_fintype, Module.finrank_prod, finrank_specialUnitaryLieAlgebra,
+    Fintype.card_fin, Finset.sum_const, Finset.card_univ, smul_eq_mul] at h
+  have h2 : g * (r * r - 1 + (r * r - 1)) = 2 * g * (r * r - 1) := by ring
+  omega
+
+/-- **Dimension of the first-order deformations at any tuple**, for positive genus: the kernel of
+the linearized relation on `𝔰𝔲(r)^{2g}` at a tuple `x` has real dimension
+`(2g - 1)(r² - 1) + dim 𝔷(x)`. This is Goldman's dimension `(2g - 1) dim G + dim 𝔷(x)` of the
+Zariski tangent space of the representation variety, for `G = SU(r)`. -/
+theorem finrank_ker_commutatorProductLinearizationSpecialUnitary_eq_add (hg : g ≠ 0)
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)) =
+      (2 * g - 1) * (r * r - 1) + finrank ℝ (infinitesimalCentralizer x) := by
+  have h := finrank_ker_commutatorProductLinearizationSpecialUnitary_add x
+  have hle : r * r - 1 ≤ 2 * g * (r * r - 1) :=
+    Nat.le_mul_of_pos_left _ (by omega)
+  rw [Nat.sub_mul, one_mul]
+  omega
+
 /-- **Dimension of the linearized relation set.** At a tuple `x` whose trace-free centralizer
 vanishes, for instance a point of the coprime twisted relation set
 (`TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`), the kernel of the linearized relation
-on `𝔰𝔲(r)^{2g}` has real dimension `(2g - 1)(r² - 1)`. -/
+on `𝔰𝔲(r)^{2g}` has real dimension `(2g - 1)(r² - 1)`. This is the case of a vanishing
+infinitesimal centralizer in `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary_add`.
+-/
 theorem finrank_ker_commutatorProductLinearizationSpecialUnitary
     {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
     (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
       Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
     finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)) =
       (2 * g - 1) * (r * r - 1) := by
-  have h := LinearMap.finrank_range_add_finrank_ker (commutatorProductLinearizationSpecialUnitary x)
-  rw [LinearMap.range_eq_top.mpr (commutatorProductLinearizationSpecialUnitary_surjective hcent)]
-    at h
-  simp only [finrank_top, Module.finrank_pi_fintype, Module.finrank_prod,
-    finrank_specialUnitaryLieAlgebra, Fintype.card_fin, Finset.sum_const, Finset.card_univ,
-    smul_eq_mul] at h
-  have h2 : g * (r * r - 1 + (r * r - 1)) = 2 * (g * (r * r - 1)) := by ring
-  rw [h2] at h
-  rw [Nat.sub_mul, one_mul, mul_assoc]
+  have hz : infinitesimalCentralizer x = ⊥ := (Submodule.eq_bot_iff _).mpr fun Y hY ↦
+    Subtype.ext (hcent Y hY (trace_coe_specialUnitaryLieAlgebra Y))
+  have h := finrank_ker_commutatorProductLinearizationSpecialUnitary_add x
+  rw [hz, finrank_bot] at h
+  rw [Nat.sub_mul, one_mul]
+  omega
+
+/-! ### Infinitesimal conjugation -/
+
+/-- **Infinitesimal conjugation** at a tuple `x = (A₁, B₁, …, A_g, B_g)` in `SU(r)`: the
+real-linear map `𝔰𝔲(r) → 𝔰𝔲(r)^{2g}`,
+
+`X ↦ (Aⱼ⁻¹ X Aⱼ - X, Bⱼ⁻¹ X Bⱼ - X)ⱼ`.
+
+Conjugating `x` by `exp(t X)` moves `Aⱼ` to `Aⱼ (1 + t (Aⱼ⁻¹ X Aⱼ - X))` to first order, so this
+is the first-order effect of simultaneous conjugation, read in the left-translation coordinates of
+`TauCeti.commutatorProductLinearizationSpecialUnitary`. Its values are the coboundaries of the
+deformation theory of `x`. -/
+noncomputable def infinitesimalConjugation
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    specialUnitaryLieAlgebra (Fin r) →ₗ[ℝ]
+      (Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) :=
+  LinearMap.pi fun j ↦
+    ((specialUnitaryAdjoint (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
+        (x j).1⁻¹)).toLinearMap - LinearMap.id).prod
+      ((specialUnitaryAdjoint (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
+        (x j).2⁻¹)).toLinearMap - LinearMap.id)
+
+@[simp]
+theorem coe_infinitesimalConjugation_apply_fst
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (X : specialUnitaryLieAlgebra (Fin r)) (j : Fin g) :
+    ((infinitesimalConjugation x X j).1 : Matrix (Fin r) (Fin r) ℂ) =
+      star ((x j).1 : Matrix (Fin r) (Fin r) ℂ) * X * (x j).1 - X := by
+  simp [infinitesimalConjugation, ← star_eq_inv]
+
+@[simp]
+theorem coe_infinitesimalConjugation_apply_snd
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (X : specialUnitaryLieAlgebra (Fin r)) (j : Fin g) :
+    ((infinitesimalConjugation x X j).2 : Matrix (Fin r) (Fin r) ℂ) =
+      star ((x j).2 : Matrix (Fin r) (Fin r) ℂ) * X * (x j).2 - X := by
+  simp [infinitesimalConjugation, ← star_eq_inv]
+
+/-- The kernel of infinitesimal conjugation at `x` is the infinitesimal centralizer of `x`. -/
+theorem ker_infinitesimalConjugation
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    LinearMap.ker (infinitesimalConjugation x) = infinitesimalCentralizer x := by
+  ext X
+  simp only [LinearMap.mem_ker, mem_infinitesimalCentralizer_iff, funext_iff, Pi.zero_apply,
+    Prod.ext_iff, Prod.fst_zero, Prod.snd_zero, ← Subtype.coe_inj,
+    coe_infinitesimalConjugation_apply_fst, coe_infinitesimalConjugation_apply_snd,
+    ZeroMemClass.coe_zero, sub_eq_zero, ← conjAut_inv_apply, conjAut_inv_apply_eq_self_iff]
+
+/-- Conjugation by an element of `SU(r)` as the automorphism `conjAut`. -/
+private theorem conjAut_apply (u : specialUnitaryGroup (Fin r) ℂ) (M : Matrix (Fin r) (Fin r) ℂ) :
+    conjAut u M = (u : Matrix (Fin r) (Fin r) ℂ) * M * star (u : Matrix (Fin r) (Fin r) ℂ) := by
+  rw [conjAut, MonoidHom.comp_apply, Unitary.conjStarAlgAut_apply, Submonoid.coe_inclusion]
+
+/-- One summand of `L_x` on an infinitesimal conjugation: with `p` the prefix product before the
+pair `(A, B)`, it is `Ad_p X - Ad_{p ⁅A, B⁆} X`. -/
+private theorem linearization_summand_conj (p A B : specialUnitaryGroup (Fin r) ℂ)
+    (X : Matrix (Fin r) (Fin r) ℂ) :
+    conjAut (p * A) (star (A : Matrix (Fin r) (Fin r) ℂ) * X * A - X) -
+        conjAut (p * A * B) (star (A : Matrix (Fin r) (Fin r) ℂ) * X * A - X) +
+        conjAut (p * A * B) (star (B : Matrix (Fin r) (Fin r) ℂ) * X * B - X) -
+        conjAut (p * ⁅A, B⁆ * B) (star (B : Matrix (Fin r) (Fin r) ℂ) * X * B - X) =
+      conjAut p X - conjAut (p * ⁅A, B⁆) X := by
+  have hinv (u : specialUnitaryGroup (Fin r) ℂ) :
+      star (u : Matrix (Fin r) (Fin r) ℂ) * X * u = conjAut u⁻¹ X := by
+    rw [map_inv, conjAut_inv_apply]
+  simp only [hinv, map_sub, ← StarAlgEquiv.mul_apply, ← map_mul]
+  have h₁ : p * A * A⁻¹ = p := by group
+  have h₂ : p * A * B * B⁻¹ = p * A := by group
+  have h₃ : p * ⁅A, B⁆ * B * B⁻¹ = p * ⁅A, B⁆ := by group
+  have h₄ : p * ⁅A, B⁆ * B = p * A * B * A⁻¹ := by rw [commutatorElement_def]; group
+  rw [h₁, h₂, h₃, h₄]
+  abel
+
+/-- **The linearized relation on infinitesimal conjugations.** Infinitesimal conjugation of a tuple
+`x` with commutator product `P` by `X` moves `P` to first order by `X - P X P⁻¹`:
+`L_x (δ X) = X - P X P⁻¹`. -/
+theorem coe_commutatorProductLinearizationSpecialUnitary_infinitesimalConjugation
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (X : specialUnitaryLieAlgebra (Fin r)) :
+    (commutatorProductLinearizationSpecialUnitary x (infinitesimalConjugation x X) :
+        Matrix (Fin r) (Fin r) ℂ) =
+      X - (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) * X *
+        star (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) := by
+  rw [coe_commutatorProductLinearizationSpecialUnitary_apply, commutatorProductLinearization_apply]
+  simp only [coe_infinitesimalConjugation_apply_fst, coe_infinitesimalConjugation_apply_snd,
+    ← conjAut_apply]
+  -- Each summand is a difference of conjugations by consecutive prefix products, so the sum
+  -- telescopes from `p₀ = 1` to `p_g = P`.
+  have hsum (j : Fin g) :
+      conjAut (commutatorPrefix x j * (x j).1)
+          (star ((x j).1 : Matrix (Fin r) (Fin r) ℂ) * X * (x j).1 - X) -
+        conjAut (commutatorPrefix x j * (x j).1 * (x j).2)
+          (star ((x j).1 : Matrix (Fin r) (Fin r) ℂ) * X * (x j).1 - X) +
+        conjAut (commutatorPrefix x j * (x j).1 * (x j).2)
+          (star ((x j).2 : Matrix (Fin r) (Fin r) ℂ) * X * (x j).2 - X) -
+        conjAut (commutatorPrefix x (j + 1) * (x j).2)
+          (star ((x j).2 : Matrix (Fin r) (Fin r) ℂ) * X * (x j).2 - X) =
+      conjAut (commutatorPrefix x j) (X : Matrix (Fin r) (Fin r) ℂ) -
+        conjAut (commutatorPrefix x (j + 1)) X := by
+    rw [commutatorPrefix_succ]
+    exact linearization_summand_conj _ _ _ _
+  rw [Finset.sum_congr rfl fun j _ ↦ hsum j,
+    Fin.sum_univ_eq_sum_range (fun n ↦ conjAut (commutatorPrefix x n) (X : Matrix _ _ ℂ) -
+      conjAut (commutatorPrefix x (n + 1)) X), Finset.sum_range_sub', commutatorPrefix_zero,
+    commutatorPrefix_of_le x le_rfl, map_one, StarAlgEquiv.one_apply, conjAut_apply]
+
+/-- On a twisted relation set, where the commutator product is a scalar matrix, every infinitesimal
+conjugation is a first-order deformation: the coboundaries are cocycles. -/
+theorem range_infinitesimalConjugation_le_ker_commutatorProductLinearizationSpecialUnitary {ζ : ℂ}
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hx : x ∈ relationSet r ζ g) :
+    LinearMap.range (infinitesimalConjugation x) ≤
+      LinearMap.ker (commutatorProductLinearizationSpecialUnitary x) := by
+  rintro _ ⟨X, rfl⟩
+  have hP : Commute (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) X := by
+    rw [mem_relationSet.mp hx]
+    exact (Commute.one_left _).smul_left ζ
+  rw [LinearMap.mem_ker, ← Subtype.coe_inj,
+    coe_commutatorProductLinearizationSpecialUnitary_infinitesimalConjugation, hP.eq,
+    Matrix.mul_assoc, specialUnitaryGroup.mul_star_self, Matrix.mul_one, sub_self,
+    ZeroMemClass.coe_zero]
+
+/-- **Dimension of the deformations modulo conjugation, at any point of a relation set.** For `x`
+in a twisted relation set, the first-order deformations of `x` modulo infinitesimal conjugations,
+`ker L_x ⧸ range δ_x`, have real dimension `(2g - 2)(r² - 1) + 2 dim 𝔷(x)`. Stated here without
+subtraction, so that it also holds for `g = 0`; see
+`TauCeti.finrank_quotient_range_infinitesimalConjugation_eq_add` for `g ≠ 0`. -/
+theorem finrank_quotient_range_infinitesimalConjugation_add {ζ : ℂ}
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hx : x ∈ relationSet r ζ g) :
+    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x) ⧸
+        (LinearMap.range (infinitesimalConjugation x)).comap
+          (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)).subtype) +
+        2 * (r * r - 1) =
+      2 * g * (r * r - 1) + 2 * finrank ℝ (infinitesimalCentralizer x) := by
+  have hq := Submodule.finrank_quotient_add_finrank
+    ((LinearMap.range (infinitesimalConjugation x)).comap
+      (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)).subtype)
+  have hle := range_infinitesimalConjugation_le_ker_commutatorProductLinearizationSpecialUnitary hx
+  rw [(Submodule.comapSubtypeEquivOfLe hle).finrank_eq] at hq
+  have hδ := LinearMap.finrank_range_add_finrank_ker (infinitesimalConjugation x)
+  rw [ker_infinitesimalConjugation, finrank_specialUnitaryLieAlgebra, Fintype.card_fin] at hδ
+  have hk := finrank_ker_commutatorProductLinearizationSpecialUnitary_add x
+  omega
+
+/-- **Dimension of the deformations modulo conjugation**, for positive genus: for `x` in a twisted
+relation set, `ker L_x ⧸ range δ_x` has real dimension `(2g - 2)(r² - 1) + 2 dim 𝔷(x)`. For the
+untwisted relation set `ζ = 1` this is the Euler characteristic count
+`dim H¹ = (2g - 2) dim G + 2 dim H⁰` of the group cohomology of the surface group with
+coefficients in `𝔰𝔲(r)` twisted by `Ad x`, for `G = SU(r)`. -/
+theorem finrank_quotient_range_infinitesimalConjugation_eq_add (hg : g ≠ 0) {ζ : ℂ}
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hx : x ∈ relationSet r ζ g) :
+    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x) ⧸
+        (LinearMap.range (infinitesimalConjugation x)).comap
+          (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)).subtype) =
+      (2 * g - 2) * (r * r - 1) + 2 * finrank ℝ (infinitesimalCentralizer x) := by
+  have h := finrank_quotient_range_infinitesimalConjugation_add hx
+  have hle : 2 * (r * r - 1) ≤ 2 * g * (r * r - 1) :=
+    Nat.mul_le_mul_right _ (by omega)
+  rw [Nat.sub_mul]
   omega
 
 end TauCeti
