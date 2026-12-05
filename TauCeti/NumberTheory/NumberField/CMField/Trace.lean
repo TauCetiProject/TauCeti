@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -69,8 +70,8 @@ theorem trace_mul_star_nonneg (x : K) : 0 ≤ Algebra.trace ℚ K (x * star x) :
 `K⁺`, since `[K : K⁺] = 2`. -/
 theorem trace_algebraMap_maximalRealSubfield (y : K⁺) :
     Algebra.trace ℚ K (algebraMap K⁺ K y) = 2 * Algebra.trace ℚ K⁺ y := by
-  rw [← Algebra.trace_trace (S := K⁺), Algebra.trace_algebraMap,
-    Algebra.IsQuadraticExtension.finrank_eq_two, map_nsmul, two_nsmul, two_mul]
+  rw [TauCeti.Algebra.trace_algebraMap_tower, Algebra.IsQuadraticExtension.finrank_eq_two,
+    two_nsmul, two_mul]
 
 /-- `Tr_{K/ℚ}(x · conj x) = 2 Tr_{K⁺/ℚ}(x · conj x)`. -/
 theorem trace_mul_star_eq_two_mul_trace_maximalRealSubfield (x : K) :

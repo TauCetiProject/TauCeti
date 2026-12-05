@@ -179,9 +179,14 @@ def congr (e : E ≃⋆+* E') : (E →ₗ⋆[E] E) ≃ₗ[ℚ] (E' →ₗ⋆[E']
   ((equivSelf E).restrictScalars ℚ).trans
     (e.toRingEquiv.toRatAlgEquiv.toLinearEquiv.trans ((equivSelf E').restrictScalars ℚ).symm)
 
-@[simp]
 theorem congr_apply_one (e : E ≃⋆+* E') (f : E →ₗ⋆[E] E) : congr e f 1 = e (f 1) := by
   simp [congr]
+
+@[simp]
+theorem congr_apply (e : E ≃⋆+* E') (f : E →ₗ⋆[E] E) (x : E') :
+    congr e f x = e (f (e.symm x)) := by
+  rw [apply_eq_mul_star, congr_apply_one, apply_eq_mul_star f (e.symm x), map_mul, map_star,
+    StarRingEquiv.apply_symm_apply]
 
 /-- Transport along the identity is the identity. -/
 @[simp]
@@ -198,16 +203,11 @@ theorem congr_trans {E'' : Type*} [CommRing E''] [StarRing E''] [Algebra ℚ E''
 theorem congr_symm (e : E ≃⋆+* E') : (congr e).symm = congr e.symm :=
   LinearEquiv.ext fun f ↦ (congr e).symm_apply_eq.mpr <| LinearMap.ext_ring (by simp)
 
-theorem congr_apply (e : E ≃⋆+* E') (f : E →ₗ⋆[E] E) (x : E') :
-    congr e f x = e (f (e.symm x)) := by
-  rw [apply_eq_mul_star, congr_apply_one, apply_eq_mul_star f (e.symm x), map_mul, map_star,
-    StarRingEquiv.apply_symm_apply]
-
 /-- Transport preserves composition: the composite of two transported maps is the transport
 `e ∘ (f ∘ g) ∘ e⁻¹` of the composite. -/
 theorem congr_comp_congr_apply (e : E ≃⋆+* E') (f g : E →ₗ⋆[E] E) (x : E') :
     ((congr e f).comp (congr e g) : E' →ₗ[E'] E') x = e ((f.comp g : E →ₗ[E] E) (e.symm x)) := by
-  simp [congr_apply]
+  simp
 
 /-- Transport along a star ring isomorphism preserves the trace form. -/
 theorem traceForm_congr (e : E ≃⋆+* E') (f g : E →ₗ⋆[E] E) :
