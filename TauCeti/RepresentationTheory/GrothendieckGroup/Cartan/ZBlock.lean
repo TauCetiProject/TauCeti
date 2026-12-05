@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RingTheory.Artinian.FiniteLength
 public import TauCeti.RingTheory.CompositionSeries.Multiplicity
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
@@ -37,7 +37,8 @@ Consequently the Cartan matrix is block diagonal for the partition of the index 
 
 ## Main definitions
 
-* `TauCeti.IsIrrZ`: a simple module lies in `Irr_z` for a central element `a`.
+* `TauCeti.IsIrrZ`: a module lies in `Irr_z` for an element `a` when `a` does not act
+  on it as the identity.
 * `TauCeti.cartanZBlock`: the diagonal block of the Cartan matrix at `Irr_z`.
 * `TauCeti.cartanOneBlock`: the complementary diagonal block.
 
@@ -45,10 +46,10 @@ Consequently the Cartan matrix is block diagonal for the partition of the index 
 
 * `TauCeti.isIrrZ_iff_bijective_smulLeft_sub_one`: on a simple module, membership in `Irr_z`
   is bijectivity of `a - 1`.
-* `TauCeti.bijective_smulLeft_sub_one_of_isIrrZ`: the action of `a - 1` on a projective cover
+* `TauCeti.bijective_smulLeft_sub_one_of_isIrrZ`: the action of `a - 1` on a cover
   of a simple module in `Irr_z` is bijective.
-* `TauCeti.isNilpotent_smulLeft_sub_one_of_not_isIrrZ`: the action of `a - 1` on a projective
-  cover of a simple module outside `Irr_z` is nilpotent.
+* `TauCeti.isNilpotent_smulLeft_sub_one_of_not_isIrrZ`: the action of `a - 1` on a cover
+  of a simple module outside `Irr_z` is nilpotent.
 * `TauCeti.jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ` and
   `TauCeti.jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ`: composition factors of
   `P j` lie entirely in `Irr_z` or entirely outside it, according to `S j`.
@@ -67,25 +68,24 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.ObjectProperty
 
-universe u v
+universe u v w
 
 variable {R : Type u} [Ring R]
 
 /-! ### The `Irr_z` predicate -/
 
-/-- A module `T` lies in **`Irr_z`** for a central element `a` of `R` when `a` does not act on
+/-- A module `T` lies in **`Irr_z`** for an element `a` of `R` when `a` does not act on
 `T` as the identity: some vector is moved by `a`. For a simple module `T` this is the condition
 that `a - 1` is bijective on `T` (`TauCeti.isIrrZ_iff_bijective_smulLeft_sub_one`). -/
 def IsIrrZ (a : R) (T : Type v) [AddCommGroup T] [Module R T] : Prop :=
   ∃ x : T, a • x ≠ x
 
-variable {T T' : Type v} [AddCommGroup T] [Module R T] [AddCommGroup T'] [Module R T'] {a : R}
+variable {T : Type v} [AddCommGroup T] [Module R T] {a : R}
+variable {T' : Type w} [AddCommGroup T'] [Module R T']
 
 /-- A difference of central elements is central: `a - 1` is central when `a` is. -/
-theorem sub_one_mem_center (ha : a ∈ Set.center R) : a - 1 ∈ Set.center R := by
-  rw [Set.mem_center_iff] at ha ⊢
-  exact ⟨fun g ↦ (ha.comm g).sub_left (Commute.one_left g), fun b c ↦ (mul_assoc _ _ _).symm,
-    fun b c ↦ mul_assoc _ _ _⟩
+theorem sub_one_mem_center (ha : a ∈ Set.center R) : a - 1 ∈ Set.center R :=
+  (Subring.center R).sub_mem ha (Subring.center R).one_mem
 
 /-- `Irr_z` membership is the existence of a vector on which `a` does not act as the
 identity. -/
@@ -131,8 +131,8 @@ theorem isIrrZ_iff_bijective_smulLeft_sub_one (ha : a ∈ Set.center R) [IsSimpl
       apply h.injective
       rw [Module.End.smulLeft_apply, map_zero, sub_smul, one_smul, hax, sub_self]
 
-/-- Outside `Irr_z`, a central element acts on a simple module as the identity, so `a - 1`
-acts as zero. -/
+/-- Outside `Irr_z`, `a` acts as the identity, so the scalar endomorphism `a - 1` is
+zero. -/
 theorem smulLeft_sub_one_eq_zero_of_not_isIrrZ (ha : a ∈ Set.center R)
     (hT : ¬ IsIrrZ a T) :
     Module.End.smulLeft (M := T) (a - 1) (sub_one_mem_center ha) = 0 := by
@@ -143,6 +143,7 @@ theorem smulLeft_sub_one_eq_zero_of_not_isIrrZ (ha : a ∈ Set.center R)
 /-! ### Scalar actions on subquotients -/
 
 variable {M : Type v} [AddCommGroup M] [Module R M]
+variable {N : Type v} [AddCommGroup N] [Module R N]
 
 /-- Powers of a scalar endomorphism are scalar multiplications by the powers. -/
 theorem smulLeft_pow_apply (c : R) (hc : c ∈ Set.center R) (n : ℕ) (x : M) :
@@ -151,6 +152,23 @@ theorem smulLeft_pow_apply (c : R) (hc : c ∈ Set.center R) (n : ℕ) (x : M) :
     funext fun x ↦ Module.End.smulLeft_apply c hc x
   rw [pow_apply_eq_iterate, hfun]
   exact smul_iterate_apply c n x
+
+/-- A linear map intertwines the scalar endomorphisms of a central element: both composites
+are multiplication by the central scalar `a - 1`. -/
+theorem _root_.LinearMap.comp_smulLeft_sub_one (f : M →ₗ[R] N) (a : R)
+    (ha : a ∈ Set.center R) :
+    f ∘ₗ (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) : Module.End R M) =
+      (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) : Module.End R N) ∘ₗ f := by
+  ext x
+  simp [Module.End.smulLeft_apply, map_smul]
+
+/-- Iterating the intertwining of a linear map with the scalar endomorphism `a - 1`. -/
+theorem _root_.LinearMap.smulLeft_sub_one_pow_apply (f : M →ₗ[R] N) (a : R)
+    (ha : a ∈ Set.center R) (n : ℕ) (x : M) :
+    ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) : Module.End R N) ^ n) (f x) =
+      f (((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) : Module.End R M) ^ n) x) :=
+  LinearMap.congr_fun (Module.End.commute_pow_left_of_commute
+    (LinearMap.comp_smulLeft_sub_one f a ha).symm n) x
 
 /-- A nilpotent scalar action kills every simple subquotient: the induced scalar on the
 subquotient is nilpotent there, and a nilpotent endomorphism of a simple module is zero. -/
@@ -203,7 +221,7 @@ theorem isIrrZ_of_isSMulRegular_smulLeft_subquotient (ha : a ∈ Set.center R) [
     (sub_one_mem_center ha)).mp hreg) N P inferInstance
   exact ⟨x, fun hax ↦ hx (by rw [sub_smul, one_smul, hax, sub_self])⟩
 
-/-! ### The action on projective covers -/
+/-! ### The action on covers -/
 
 variable [IsArtinianRing R]
 variable {I : Type v}
@@ -218,38 +236,11 @@ variable (π : ∀ j, (P j).obj →ₗ[R] (S j).obj)
 variable (hπ : ∀ j, Function.Surjective (π j))
 variable (a) (ha : a ∈ Set.center R)
 
-omit hS [IsArtinianRing R] in
-/-- The scalar endomorphism `a - 1` of a projective commutes with its covering map: both sides
-are multiplication by the central scalar `a - 1`. -/
-theorem projectiveCover_comp_smulLeft_sub_one (j : I) :
-    (π j) ∘ₗ (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (P j).obj) =
-      (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) ∘ₗ (π j) := by
-  ext x
-  simp [Module.End.smulLeft_apply, map_smul]
-
-omit hS [IsArtinianRing R] in
-/-- Iterating the commutation of a covering map with the scalar endomorphism `a - 1`. -/
-theorem projectiveCover_comp_smulLeft_sub_one_pow (j : I) (n : ℕ) (x : (P j).obj) :
-    ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (S j).obj) ^ n) ((π j) x) =
-      (π j) (((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
-        Module.End R (P j).obj) ^ n) x) :=
-  LinearMap.congr_fun (Module.End.commute_pow_left_of_commute
-    (projectiveCover_comp_smulLeft_sub_one a P S π ha j).symm n) x
-
 include hind hπ in
-/-- **The action of `a - 1` on a projective cover of a simple module in `Irr_z` is bijective.**
-Fitting's lemma leaves nilpotent or bijective; nilpotence would descend along the covering map
-to the simple top, where `a - 1` is bijective. -/
+/-- **The action of `a - 1` on a cover of a simple module in `Irr_z` is bijective.** -/
 theorem bijective_smulLeft_sub_one_of_isIrrZ (j : I) (hj : IsIrrZ a (S j).obj) :
     Function.Bijective (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
       Module.End R (P j).obj) := by
-  have : Module.Finite R (P j).obj := (finiteProjectiveModules_iff.mp (P j).property).1
-  have hfl : IsFiniteLength R (P j).obj := isFiniteLength_of_finite R _
-  have : IsNoetherian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).1
-  have : IsArtinian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).2
   rcases (hind j).isNilpotent_or_bijective
       (Module.End.smulLeft (a - 1) (sub_one_mem_center ha)) with hnil | hbij
   · exfalso
@@ -265,22 +256,16 @@ theorem bijective_smulLeft_sub_one_of_isIrrZ (j : I) (hj : IsIrrZ a (S j).obj) :
     obtain ⟨x, hx⟩ := (hπ j) y
     have h0 : ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
         Module.End R (S j).obj) ^ n) y = 0 := by
-      rw [← hx, projectiveCover_comp_smulLeft_sub_one_pow a P S π ha j n x, hn]
+      rw [← hx, LinearMap.smulLeft_sub_one_pow_apply (π j) a ha n x, hn]
       simp
     exact hy (hTbij.1 (by rw [h0]; simp))
   · exact hbij
 
 include hind hπ in
-/-- **The action of `a - 1` on a projective cover of a simple module outside `Irr_z` is
-nilpotent.** Fitting's lemma leaves nilpotent or bijective; bijectivity would force the
-covering map, which kills `a - 1` on the top, to vanish. -/
+/-- **The action of `a - 1` on a cover of a simple module outside `Irr_z` is nilpotent.** -/
 theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ (j : I) (hj : ¬ IsIrrZ a (S j).obj) :
     IsNilpotent (Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
       Module.End R (P j).obj) := by
-  have : Module.Finite R (P j).obj := (finiteProjectiveModules_iff.mp (P j).property).1
-  have hfl : IsFiniteLength R (P j).obj := isFiniteLength_of_finite R _
-  have : IsNoetherian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).1
-  have : IsArtinian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).2
   rcases (hind j).isNilpotent_or_bijective
       (Module.End.smulLeft (a - 1) (sub_one_mem_center ha)) with hnil | hbij
   · exact hnil
@@ -292,7 +277,7 @@ theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ (j : I) (hj : ¬ IsIrrZ a (S 
         ((Module.End.smulLeft (a - 1) (sub_one_mem_center ha) :
           Module.End R (P j).obj) x) = 0 := by
       intro x
-      have h := LinearMap.congr_fun (projectiveCover_comp_smulLeft_sub_one a P S π ha j) x
+      have h := LinearMap.congr_fun (LinearMap.comp_smulLeft_sub_one (π j) a ha) x
       rw [LinearMap.comp_apply, LinearMap.comp_apply, hT] at h
       simpa using h
     have : Nontrivial (S j).obj := IsSimpleModule.nontrivial R _
@@ -304,9 +289,7 @@ theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ (j : I) (hj : ¬ IsIrrZ a (S 
 /-! ### Composition factors of projective covers -/
 
 include hind π hπ ha in
-/-- **Composition factors of `P j` lie in `Irr_z` when `S j` does**: if a simple module outside
-`Irr_z` occurred in `P j`, the bijective action of `a - 1` on `P j` would be nonzero on that
-factor, contradicting its simplicity dichotomy. -/
+/-- **Composition factors of `P j` lie in `Irr_z` when `S j` does.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
     (hi : ¬ IsIrrZ a (S i).obj) (hj : IsIrrZ a (S j).obj) :
     jordanHolderMultiplicity R
@@ -314,10 +297,6 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
         (finiteProjectiveModules_iff.mp (P j).property).1⟩ : FGModuleCat.{u} R)
       (S i) = 0 := by
   by_contra hne
-  have : Module.Finite R (P j).obj := (finiteProjectiveModules_iff.mp (P j).property).1
-  have hfl : IsFiniteLength R (P j).obj := isFiniteLength_of_finite R _
-  have : IsNoetherian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).1
-  have : IsArtinian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).2
   have hne' : jordanHolderMultiplicity R (P j).obj (S i).obj ≠ 0 := hne
   obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R (P j).obj
   rw [jordanHolderMultiplicity_ne_zero_iff s hbot htop] at hne'
@@ -331,9 +310,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
   exact hi ((LinearEquiv.isIrrZ_iff e).mp hF)
 
 include hind π hπ ha in
-/-- **No composition factor of `P j` lies in `Irr_z` when `S j` does not**: if a simple module
-in `Irr_z` occurred in `P j`, the nilpotent action of `a - 1` on `P j` would kill that factor,
-contradicting its simplicity dichotomy. -/
+/-- **No composition factor of `P j` lies in `Irr_z` when `S j` does not.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ (i j : I)
     (hi : IsIrrZ a (S i).obj) (hj : ¬ IsIrrZ a (S j).obj) :
     jordanHolderMultiplicity R
@@ -341,10 +318,6 @@ theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ (i j : I)
         (finiteProjectiveModules_iff.mp (P j).property).1⟩ : FGModuleCat.{u} R)
       (S i) = 0 := by
   by_contra hne
-  have : Module.Finite R (P j).obj := (finiteProjectiveModules_iff.mp (P j).property).1
-  have hfl : IsFiniteLength R (P j).obj := isFiniteLength_of_finite R _
-  have : IsNoetherian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).1
-  have : IsArtinian R (P j).obj := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).2
   have hne' : jordanHolderMultiplicity R (P j).obj (S i).obj ≠ 0 := hne
   obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R (P j).obj
   rw [jordanHolderMultiplicity_ne_zero_iff s hbot htop] at hne'
@@ -391,9 +364,9 @@ theorem cartanOneBlock_apply (i j : {j // ¬ IsIrrZ a (S j).obj}) :
 
 include π hπ ha in
 open Classical in
-/-- **The Cartan determinant factors over the `Irr_z` partition**: ordering the simple modules
-with `Irr_z` first makes the Cartan matrix block diagonal, so its determinant is the product of
-the determinants of the two blocks. -/
+/-- **The Cartan determinant factors over the `Irr_z` partition**: the determinant of the
+Cartan matrix is the product of the determinants of its `Irr_z` block and its complementary
+block. -/
 theorem cartanMatrix_det_eq :
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det =
       (cartanZBlock a P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det *
