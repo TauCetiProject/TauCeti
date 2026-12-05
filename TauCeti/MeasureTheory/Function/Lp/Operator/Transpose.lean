@@ -29,7 +29,9 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
   `‖Aᵀ‖ = ‖A‖` (`ContinuousLinearMap.norm_l2Transpose`) and `(Aᵀ)ᵀ = A`
   (`ContinuousLinearMap.l2Transpose_l2Transpose`).
 * `ContinuousLinearMap.l2Transpose_comp`, `ContinuousLinearMap.l2Transpose_id`,
-  `ContinuousLinearMap.l2Transpose_adjoint`: `(A B)ᵀ = Bᵀ Aᵀ`, `1ᵀ = 1` and `(A†)ᵀ = (Aᵀ)†`.
+  `ContinuousLinearMap.l2Transpose_adjoint`: `(A B)ᵀ = Bᵀ Aᵀ`, `1ᵀ = 1` and `(A†)ᵀ = (Aᵀ)†`, with
+  `ContinuousLinearMap.l2Transpose_mul` and `ContinuousLinearMap.l2Transpose_one` for operators
+  on one space.
 * `MeasureTheory.Lp.l2Transpose_multiplicationOperator`: a multiplication operator is its own
   transpose, `D_fᵀ = D_f`, while its adjoint is `D_{conj f}`.
 * `TauCeti.l2Transpose_integralOperatorL2`: the transpose of the integral operator of
@@ -186,6 +188,17 @@ theorem l2Transpose_id :
   ContinuousLinearMap.ext fun f ↦ by
     simp only [l2Transpose_apply, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply,
       star_star]
+
+/-- The transpose reverses multiplication of operators on one space: `(A * B)ᵀ = Bᵀ * Aᵀ`. -/
+@[simp]
+theorem l2Transpose_mul (A B : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ) :
+    l2Transpose (A * B) = l2Transpose B * l2Transpose A :=
+  l2Transpose_comp A B
+
+/-- The transpose of the unit operator is the unit operator. -/
+@[simp]
+theorem l2Transpose_one : l2Transpose (1 : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ) = 1 :=
+  l2Transpose_id
 
 /-- The adjoint of the transpose is `J A J`. -/
 theorem adjoint_l2Transpose_apply (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (g : Lp 𝕜 2 ν) :
