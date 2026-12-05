@@ -18,7 +18,7 @@ degree-homogeneity formulas for Yoneda powers `x ^ n`.
 
 * `CategoryTheory.Abelian.Ext.pow`: explicit iterated homogeneous Yoneda power
   `e.pow n : Ext.{w} X X (d * n)` of a homogeneous class `e : Ext.{w} X X d`.
-* `CategoryTheory.Abelian.TotalExt.pow_mk₀`: powers of degree-zero endomorphism classes.
+* `CategoryTheory.Abelian.TotalExt.mk₀_pow`: powers of degree-zero endomorphism classes.
 * `CategoryTheory.Abelian.TotalExt.pow_comp_eq_comp_pow`: intertwining of Yoneda powers across
   possibly distinct objects `X, Y`.
 * `CategoryTheory.Abelian.TotalExt.comp_pow_eq_comp_pow_comp_pow`,
@@ -26,7 +26,7 @@ degree-homogeneity formulas for Yoneda powers `x ^ n`.
   when `comp s y = comp (comp x s) m` and `Commute y m`, and its postcomposed form.
 * `CategoryTheory.Abelian.TotalExt.comp_map_comp_pow_eq`: intertwining of projected Yoneda powers
   under an exact functor `G : C ⥤ D`.
-* `CategoryTheory.Abelian.TotalExt.pow_of`, `CategoryTheory.Abelian.TotalExt.comp_pow_of`:
+* `CategoryTheory.Abelian.TotalExt.of_pow`, `CategoryTheory.Abelian.TotalExt.comp_of_pow_of`:
   identification of `(DirectSum.of _ d e) ^ n` and `comp ((DirectSum.of _ d e) ^ n) (of _ k π)`
   with `e.pow n`.
 
@@ -75,7 +75,7 @@ end Ext
 namespace TotalExt
 
 /-- The `n`-th Yoneda power of `mk₀ f.asHom` for `f : End X` is `mk₀ (f ^ n).asHom`. -/
-theorem pow_mk₀ {X : C} (f : End X) (n : ℕ) :
+theorem mk₀_pow {X : C} (f : End X) (n : ℕ) :
     (mk₀ f.asHom : TotalExt.{w} X X) ^ n = mk₀ (f ^ n).asHom := by
   simpa [mk₀RingHom_apply, ← MulOpposite.op_pow] using (map_pow (mk₀RingHom X) (.op f) n).symm
 
@@ -159,18 +159,22 @@ theorem comp_map_comp_pow_eq {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt
 /-- The `n`-th Yoneda power of a homogeneous degree-`d` class is homogeneous of degree `d * n`,
 equal to `DirectSum.of _ (d * n) (e.pow n)`. -/
 @[simp]
-theorem pow_of {X : C} {d : ℕ} (e : Ext.{w} X X d) (n : ℕ) :
+theorem of_pow {X : C} {d : ℕ} (e : Ext.{w} X X d) (n : ℕ) :
     (of _ d e : TotalExt.{w} X X) ^ n = of _ (d * n) (e.pow n) := by
   induction n with
-  | zero => rw [pow_zero, one_eq_mk₀_id]; rfl
-  | succ n ih => rw [pow_succ, ih, mul_eq_comp, comp_of_of _ _ rfl]; rfl
+  | zero =>
+    -- `mk₀` unfolds to `of _ 0 (Ext.mk₀ ·)` and `d * 0 = 0` definitionally in `ℕ`.
+    rw [pow_zero, one_eq_mk₀_id, Ext.pow_zero]
+    rfl
+  | succ n ih =>
+    rw [pow_succ, ih, mul_eq_comp, comp_of_of _ _ (Nat.mul_succ d n).symm, Ext.pow_succ]
 
 /-- Composing `(of _ d e) ^ n` with a homogeneous degree-`k` class yields the homogeneous class
 `of _ (d * n + k) ((e.pow n).comp π rfl)`. -/
-theorem comp_pow_of {X Y : C} {d k : ℕ} (e : Ext.{w} X X d) (π : Ext.{w} X Y k) (n : ℕ) :
+theorem comp_of_pow_of {X Y : C} {d k : ℕ} (e : Ext.{w} X X d) (π : Ext.{w} X Y k) (n : ℕ) :
     comp ((of _ d e : TotalExt.{w} X X) ^ n) (of _ k π) =
       of _ (d * n + k) ((e.pow n).comp π rfl) := by
-  rw [pow_of, comp_of_of]
+  rw [of_pow, comp_of_of]
 
 end TotalExt
 
