@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Measure.Atlas
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Measurable differential coefficients of a map between manifolds
@@ -101,9 +102,13 @@ theorem isChartMeasurableMFDeriv_modelWithCornersSelf_iff {u : E → E'}
   have hcoeff (x₀ : E) (y₀ : E') :
       chartTangentHom 𝓘(ℝ, E) 𝓘(ℝ, E') (chartAt E x₀) (chartAt E' y₀) u Du = Du := by
     ext y v
-    simp only [chartAt_self_eq, chartTangentHom_refl]
-    -- `NormedSpace.fromTangentSpace` is Mathlib's identification of `TangentSpace 𝓘(ℝ, E) x` with
-    -- `E`, which is the identity by definition (Mathlib states no `_apply` lemma for it).
+    simp only [chartAt_self_eq, chartTangentHom_refl, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, NormedSpace.fromTangentSpace_apply,
+      NormedSpace.fromTangentSpace_symm_apply]
+    -- Both sides are now `Du y v`, typed in `TangentSpace 𝓘(ℝ, E') (u y)` on the left and in `E'`
+    -- on the right, where the statement of `hcoeff` reads `Du` as a map into `E →L[ℝ] E'`. The
+    -- types agree only by the definition of `TangentSpace`, the identification the statement
+    -- itself makes, so the goal is closed by `rfl`.
     rfl
   have hdom (x₀ : E) (y₀ : E') : chartPreimageDomain 𝓘(ℝ, E) 𝓘(ℝ, E') x₀ y₀ u = univ := by
     ext; simp
