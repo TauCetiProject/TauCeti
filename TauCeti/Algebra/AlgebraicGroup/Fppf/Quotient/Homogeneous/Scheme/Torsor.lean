@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 
 /-!
 # The kernel pair of a represented homogeneous quotient
@@ -44,7 +45,10 @@ variable {R : Type u} [CommRing R] (H : CommHopfAlgCat.{u} R) (I : HopfIdeal R H
 variable {X : Over (Spec (CommRingCat.of R))}
   (e : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
 
-/-- The morphism `(g, n) ↦ gn` in the right action of the closed subgroup on `G`. -/
+/-- The morphism `(g, n) ↦ gn` in the right action of the closed subgroup on `G`.
+The subgroup inclusion is the underlying morphism of
+`TauCeti.CommHopfAlgCat.quotientSpecι`, expressed on ordinary spectra by
+`CommHopfAlgCat.quotientSpecι_hom_hom`. -/
 def representedQuotientRightAction :
     (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⊗
       (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R)) ⟶
@@ -64,9 +68,21 @@ theorem lift_comp_representedQuotientRightAction {T : Over (Spec (CommRingCat.of
         (Spec (CommRingCat.of R))) := by
   simp [representedQuotientRightAction, MonObj.comp_mul]
 
+/-- On affine points, the right action multiplies by the image of the subgroup point. -/
+@[reassoc]
+theorem lift_mapMulEquiv_comp_representedQuotientRightAction (A : CommAlgCat.{u} R)
+    (g : HopfAlgebra.points (R := R) (H := H) A)
+    (n : HopfAlgebra.points (R := R) (H := quotient H I) A) :
+    lift (Spec.mapMulEquiv g) (Spec.mapMulEquiv n) ≫ representedQuotientRightAction H I =
+      Spec.mapMulEquiv (g * quotientPointsHom H I A n) := by
+  rw [lift_comp_representedQuotientRightAction,
+    ← mapMulEquiv_mapDomain A (mkQuotient H I).hom n,
+    ← coe_quotientPointsHom H I A]
+  exact (map_mul Spec.mapMulEquiv g (quotientPointsHom H I A n)).symm
+
 /-- The right subgroup action fixes the represented quotient projection. -/
 @[reassoc (attr := simp)]
-theorem representedQuotientRightAction_comp_projection :
+theorem representedQuotientRightAction_comp_representedQuotientProjection :
     representedQuotientRightAction H I ≫ representedQuotientProjection H I e =
       fst _ _ ≫ representedQuotientProjection H I e := by
   apply CommAlgCat.over_hom_ext_of_spec
@@ -75,9 +91,7 @@ theorem representedQuotientRightAction_comp_projection :
   let n := Spec.mapMulEquiv.symm (p ≫ snd _ _)
   have hp : p = lift (Spec.mapMulEquiv g) (Spec.mapMulEquiv n) := by
     apply CartesianMonoidalCategory.hom_ext _ _ <;> simp [g, n]
-  rw [hp, lift_comp_representedQuotientRightAction_assoc,
-    ← mapMulEquiv_mapDomain A (mkQuotient H I).hom n,
-    ← coe_quotientPointsHom H I A, ← map_mul, lift_fst_assoc]
+  rw [hp, lift_mapMulEquiv_comp_representedQuotientRightAction_assoc, lift_fst_assoc]
   exact mapMulEquiv_mul_comp_representedQuotientProjection H I e g
     ⟨quotientPointsHom H I A n, quotientPointsHom_mem_quotientPointsSubgroup H I A n⟩
 
@@ -87,17 +101,12 @@ private theorem rightAction_hom_ext {T : Over (Spec (CommRingCat.of R))}
     (hfst : p ≫ fst _ _ = p' ≫ fst _ _)
     (hact : p ≫ representedQuotientRightAction H I =
       p' ≫ representedQuotientRightAction H I) : p = p' := by
-  have : IsClosedImmersion (Spec.map
-      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)) :=
-    IsClosedImmersion.spec_of_surjective _ (mkQuotient_surjective H I)
-  -- Give the underlying monomorphism explicitly because `asOver` hides it from instance search.
+  apply CartesianMonoidalCategory.hom_ext _ _ hfst
   have : Mono ((Spec.map
       (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-      (Spec (CommRingCat.of R))) :=
-    @Over.mono_of_mono_left _ _ _ _ _ _
-      (inferInstanceAs (Mono (Spec.map
-        (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom))))
-  apply CartesianMonoidalCategory.hom_ext _ _ hfst
+      (Spec (CommRingCat.of R))) := by
+    rw [← quotientSpecι_hom_hom]
+    exact quotientSpecι_hom_mono H I
   apply (cancel_mono ((Spec.map
     (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
     (Spec (CommRingCat.of R)))).1
@@ -114,29 +123,27 @@ theorem isPullback_representedQuotientTorsor :
     sheafToPresheaf (CommAlgCat.fppfTopology R) (Type (u + 1))
   apply IsPullback.of_map_of_faithful F
   apply IsPullback.of_forall_isPullback_app
-  intro A
-  let T := (Spec (CommRingCat.of A.unop.unop)).asOver (Spec (CommRingCat.of R))
-  let G := (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))
-  let N := (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R))
-  -- Write out affine evaluation so rewriting does not unfold the points-sheaf construction.
-  change IsPullback
-    (↾fun p : ULift.{u + 1, u} (T ⟶ G ⊗ N) ↦ ULift.up (p.down ≫ fst G N))
-    (↾fun p : ULift.{u + 1, u} (T ⟶ G ⊗ N) ↦
-      ULift.up (p.down ≫ representedQuotientRightAction H I))
-    (↾fun g : ULift.{u + 1, u} (T ⟶ G) ↦
-      ULift.up (g.down ≫ representedQuotientProjection H I e))
-    (↾fun g : ULift.{u + 1, u} (T ⟶ G) ↦
-      ULift.up (g.down ≫ representedQuotientProjection H I e))
-  rw [Types.isPullback_iff]
+  rintro ⟨⟨A⟩⟩
+  have hmap {Y Z : Over (Spec (CommRingCat.of R))} (f : Y ⟶ Z) :
+      (F.map f).app (op (op A)) =
+        (↾fun p : ULift.{u + 1, u}
+          ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ Y) ↦
+          ULift.up (p.down ≫ f)) := by
+    apply ConcreteCategory.hom_ext
+    rintro ⟨p⟩
+    exact CommAlgCat.pointsSheafFunctor_map_hom_app f (op (op A)) p
+  simp only [hmap]
+  erw [Types.isPullback_iff]
   refine ⟨?_, ?_, ?_⟩
   · apply ConcreteCategory.hom_ext _ _
     intro p
     exact ULift.ext (congrArg (fun f ↦ p.down ≫ f)
-      (representedQuotientRightAction_comp_projection H I e).symm)
+      (representedQuotientRightAction_comp_representedQuotientProjection H I e).symm)
   · rintro ⟨p⟩ ⟨p'⟩ ⟨hp, ha⟩
     exact ULift.ext (rightAction_hom_ext H I
       (congrArg ULift.down hp) (congrArg ULift.down ha))
-  · rintro ⟨g⟩ ⟨g'⟩ h
+  · rintro ⟨g : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ _⟩
+      ⟨g' : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ _⟩ h
     let x := Spec.mapMulEquiv.symm g
     let y := Spec.mapMulEquiv.symm g'
     have hxy : Spec.mapMulEquiv x ≫ representedQuotientProjection H I e =
@@ -150,11 +157,8 @@ theorem isPullback_representedQuotientTorsor :
     · apply ULift.ext
       have hh : lift g (Spec.mapMulEquiv (S := quotient H I) n) ≫
           representedQuotientRightAction H I = g' := by
-        rw [lift_comp_representedQuotientRightAction,
-          ← mapMulEquiv_mapDomain A.unop.unop (mkQuotient H I).hom n,
-          ← coe_quotientPointsHom H I A.unop.unop]
         have hg : g = Spec.mapMulEquiv x := (Spec.mapMulEquiv.apply_symm_apply _).symm
-        rw [hg, ← map_mul, hn, mul_inv_cancel_left]
+        rw [hg, lift_mapMulEquiv_comp_representedQuotientRightAction, hn, mul_inv_cancel_left]
         exact Spec.mapMulEquiv.apply_symm_apply _
       exact hh
 
@@ -187,7 +191,7 @@ theorem representedQuotientTorsorIso_inv_fst :
 /-- Multiplying the coordinates of the inverse torsor isomorphism recovers the second
 ambient group point. -/
 @[reassoc (attr := simp)]
-theorem representedQuotientTorsorIso_inv_rightAction :
+theorem representedQuotientTorsorIso_inv_representedQuotientRightAction :
     (representedQuotientTorsorIso H I e).inv ≫ representedQuotientRightAction H I =
       pullback.snd _ _ :=
   (isPullback_representedQuotientTorsor H I e).isoPullback_inv_snd
