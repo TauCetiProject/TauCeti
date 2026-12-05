@@ -25,8 +25,7 @@ and records its basic properties:
 * on `EuclideanSpace ℝ ι`, `T^m_y u` is a polynomial function of total degree at most `m`, for
   every real-valued `u : EuclideanSpace ℝ ι → ℝ` and every `y`;
 * a polynomial function of total degree at most `m` is its own Taylor polynomial of degree `m` at
-  every centre. As a consequence, the space `TauCeti.polynomialsDegLE ι m` of such functions is
-  invariant under translations.
+  every centre.
 
 Averaging `T^m_y u` over centres `y` in a ball against a bump function gives the averaged Taylor
 polynomial used in polynomial approximation of Sobolev functions (Bramble–Hilbert estimates); the
@@ -40,7 +39,6 @@ integral remainder is the starting point of the Sobolev representation formula f
   degree `m` lies in `polynomialsDegLE ι m`.
 * `TauCeti.taylorPolynomial_eq_of_mem_polynomialsDegLE`: polynomial functions of degree at most `m`
   are fixed by taking the Taylor polynomial of degree `m`.
-* `TauCeti.comp_add_mem_polynomialsDegLE`: translation invariance of `polynomialsDegLE ι m`.
 
 ## References
 
@@ -122,22 +120,6 @@ theorem taylorPolynomial_eq_of_mem_polynomialsDegLE {m : ℕ} {q : EuclideanSpac
   rw [iteratedFDeriv_eq_zero_of_mem_polynomialsDegLE (Nat.lt_succ_self m) hq] at h
   have h0 : q x - taylorPolynomial m q y x = 0 := by simpa using h
   exact (sub_eq_zero.1 h0).symm
-
-omit [Fintype ι] in
-/-- **Translation invariance.** Translating a polynomial function of total degree at most `m` on
-`EuclideanSpace ℝ ι` gives a polynomial function of total degree at most `m`. -/
-theorem comp_add_mem_polynomialsDegLE [Finite ι] {m : ℕ}
-    {q : EuclideanSpace ℝ ι → ℝ} (hq : q ∈ polynomialsDegLE ι m) (c : EuclideanSpace ℝ ι) :
-    (fun x ↦ q (x + c)) ∈ polynomialsDegLE ι m := by
-  let := Fintype.ofFinite ι
-  -- Expand `q` around `c` as a partial sum of the series `k ↦ (1/k!) D^k q(c)`.
-  let p : FormalMultilinearSeries ℝ (EuclideanSpace ℝ ι) ℝ :=
-    fun k ↦ (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k q c
-  have hexp : (fun x ↦ q (x + c)) = p.partialSum (m + 1) := by
-    ext x
-    conv_lhs => rw [← taylorPolynomial_eq_of_mem_polynomialsDegLE hq c]
-    simp [taylorPolynomial_apply, FormalMultilinearSeries.partialSum, p]
-  simpa [hexp] using p.partialSum_mem_polynomialsDegLE (m + 1)
 
 /-- On `EuclideanSpace ℝ ι`, the Taylor polynomial of degree `m` of any real-valued function, at
 any centre, is a polynomial function of total degree at most `m`. -/

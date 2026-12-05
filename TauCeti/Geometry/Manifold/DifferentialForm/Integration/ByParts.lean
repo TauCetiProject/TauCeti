@@ -69,18 +69,20 @@ theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + 
   -- The two terms of the Leibniz rule for `d (η ∧ ψ)`, in degree `j + (k + 1)`.
   set A : RoughForm I M ℝ (j + (k + 1)) :=
     LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h₁ ((mextDeriv η).wedge ψ)
-  set B : RoughForm I M ℝ (j + (k + 1)) := η.wedge (mextDeriv ψ)
+  set B : RoughForm I M ℝ (j + (k + 1)) := η.wedge (mextDeriv ψ) with hBdef
   have hA : IsSmoothForm I 0 A :=
     (RoughForm.isSmoothForm_cast_iff h₁).2 (hη.continuous_mextDeriv.wedge (hψ.of_le (by simp)))
   have hcA : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ) A) := by
     refine hcψ.of_isClosed_subset (isClosed_tsupport _) ?_
-    rw [RoughForm.tsupport_cast h₁]
-    exact RoughForm.tsupport_wedge_subset_right _ _
+    rw [RoughForm.tsupport_cast h₁, RoughForm.wedge_def]
+    exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
   have hcB : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ)
-      ((-1 : ℝ) ^ j • B)) :=
-    hcψ.of_isClosed_subset (isClosed_tsupport _)
-      ((RoughForm.tsupport_smul_subset _ B).trans
-        ((RoughForm.tsupport_wedge_subset_right _ _).trans (RoughForm.tsupport_mextDeriv_subset ψ)))
+      ((-1 : ℝ) ^ j • B)) := by
+    refine hcψ.of_isClosed_subset (isClosed_tsupport _)
+      ((RoughForm.tsupport_smul_subset _ B).trans (subset_trans ?_
+        (RoughForm.tsupport_mextDeriv_subset ψ)))
+    rw [hBdef, RoughForm.wedge_def]
+    exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
   -- The Leibniz rule `d (η ∧ ψ) = dη ∧ ψ + (-1) ^ j η ∧ dψ`.
   have hL : mextDeriv (η.wedge ψ) = A + (-1 : ℝ) ^ j • B := by
     funext x
@@ -93,10 +95,12 @@ theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + 
   -- Stokes' theorem for the compactly supported `C¹` form `η ∧ ψ`.
   have hS : integralTopForm o (mextDeriv (η.wedge ψ)) = 0 :=
     integralTopForm_mextDeriv_eq_zero (n := j + k) o (hη.wedge hψ)
-      (hcψ.of_isClosed_subset (isClosed_tsupport _) (RoughForm.tsupport_wedge_subset_right _ _))
+      (hcψ.of_isClosed_subset (isClosed_tsupport _) (by
+        rw [RoughForm.wedge_def]
+        exact RoughForm.tsupport_wedgeWith_subset_right _ _ _))
   rw [hL, integralTopForm_add o hA (((hη.of_le (by simp)).wedge
       hψ.continuous_mextDeriv).smul _) hcA hcB, integralTopForm_smul,
-    integralTopForm_cast h₁] at hS
+    ← integralTopForm_reindex_finCongr h₁.symm] at hS
   have hsq : ((-1 : ℝ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
   linear_combination (-1 : ℝ) ^ j * hS - integralTopForm o B * hsq
 

@@ -409,18 +409,6 @@ def wedge (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
 theorem wedge_def (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
     φ.wedge ψ = φ.wedgeWith (ContinuousLinearMap.mul ℝ ℝ) ψ := (rfl)
 
-/-- The real rough-form wedge is supported in the support of its first form. -/
-theorem tsupport_wedge_subset_left (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
-    _root_.tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) (φ.wedge ψ) ⊆
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ :=
-  tsupport_wedgeWith_subset_left _ φ ψ
-
-/-- The real rough-form wedge is supported in the support of its second form. -/
-theorem tsupport_wedge_subset_right (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
-    _root_.tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) (φ.wedge ψ) ⊆
-      _root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) ψ :=
-  tsupport_wedgeWith_subset_right _ φ ψ
-
 /-- Evaluation of the real-valued rough-form wedge in every degree. -/
 theorem wedge_apply (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l)
     (x : M) (v : Fin (k + l) → TangentSpace I x) :

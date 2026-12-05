@@ -188,7 +188,8 @@ theorem integralTopForm_cast_mextDerivₗ_wedge (o : Manifold.Orientation I M (F
     rw [SmoothForm.cast_apply, RoughForm.cast_apply, SmoothForm.coe_wedge, mextDerivₗ_apply]
   have hbp := integralTopForm_wedge_mextDeriv (j := k) (k := l) o (α.isSmoothForm.of_le (by simp))
     (a.isSmoothForm.of_le (by simp)) ((mem_compactlySupportedForms ..).mp ha)
-  rw [hcast, integralTopForm_cast, SmoothForm.coe_wedge, mextDerivₗ_apply, hbp]
+  rw [hcast, ← integralTopForm_reindex_finCongr (add_right_comm k 1 l).symm, SmoothForm.coe_wedge,
+    mextDerivₗ_apply, hbp]
   have hsq : ((-1 : ℝ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
   linear_combination (-integralTopForm (o.reindex (finCongr (add_right_comm k 1 l).symm))
     ((mextDeriv α.val).wedge a.val)) * hsq

@@ -163,16 +163,6 @@ theorem inChartAt_sub (μ ν : RoughDensity I M m) (b : Basis (Fin m) ℝ E) (α
     (μ - ν).inChartAt b α = μ.inChartAt b α - ν.inChartAt b α := by
   rw [sub_eq_add_neg, inChartAt_add, inChartAt_neg, ← sub_eq_add_neg]
 
-/-- Transporting the values of a rough density along an equality of degrees reindexes the basis on
-which its chart coefficients are read. -/
-theorem inChartAt_cast {n : ℕ} (h : m = n) (μ : RoughDensity I M m) (b : Basis (Fin n) ℝ E)
-    (α : M) (y : E) :
-    inChartAt (fun x ↦ LinearEquiv.cast (R := ℝ)
-      (M := fun q ↦ Density (TangentSpace I x) q) h (μ x)) b α y =
-      μ.inChartAt (b.reindex (finCongr h.symm)) α y := by
-  subst h
-  simp
-
 /-- The constant top form given by the determinant of a model basis. Its chart coefficients
 are the determinants of the derivatives of the inverse charts. -/
 private def detForm (b : Basis (Fin m) ℝ E) : RoughForm I M ℝ m :=
