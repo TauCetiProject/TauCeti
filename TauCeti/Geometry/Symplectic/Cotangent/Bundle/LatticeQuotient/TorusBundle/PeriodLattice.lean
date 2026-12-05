@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.Localized
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
@@ -141,6 +140,7 @@ theorem mem_periodLattice_iff (b : B) {β : E →L[ℝ] ℝ} :
 
 /-- **The period lattice of `T*B/Λ` is `Λ`**: the torus bundle of a closed lattice family is the
 torus bundle of its own period lattice. -/
+@[simp]
 theorem periodLattice_eq (b : B) :
     (isLagrangianTorusFibration_proj hΛ hc).periodLattice
         (isSymplectic_symplecticForm hΛ hc).isClosed b = Λ b :=

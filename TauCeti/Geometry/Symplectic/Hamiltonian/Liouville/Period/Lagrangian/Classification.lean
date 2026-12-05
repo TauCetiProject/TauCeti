@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.PeriodLattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
 # Torus bundle models of a regular Lagrangian torus fibration
