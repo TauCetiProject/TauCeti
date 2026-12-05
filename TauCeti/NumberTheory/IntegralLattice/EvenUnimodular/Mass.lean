@@ -23,8 +23,8 @@ where `B_k` are the Bernoulli numbers. This file defines that product,
 positive even `m`, and evaluates it exactly in ranks `8`, `16` and `24`, with two-sided bounds for
 `2 M_n` in ranks `32` and `40`. These are the values that turn the mass into class counts: a
 lattice of positive rank has at least the two automorphisms `±1`, so `2 M_n` bounds the number of
-classes from below, and a list of distinct classes whose reciprocal automorphism orders sum to
-`M_n` is the complete list.
+classes from below (`TauCeti.IntegralLattice.two_mul_mass_le_classNumber`), and a list of distinct
+classes whose reciprocal automorphism orders sum to `M_n` is the complete list.
 
 The identification of `TauCeti.bernoulliFullMass (n / 2)` with `TauCeti.IntegralLattice.mass` is
 proved here only in rank eight, where the genus is the single class of `E₈`
@@ -45,8 +45,6 @@ zero lattice.
   `8 · 10⁵¹ < 2 M₄₀ < 9 · 10⁵¹`.
 * `TauCeti.IntegralLattice.IsPosDef.mass_eq_bernoulliFullMass_four`: the mass of the genus of a
   positive definite even unimodular lattice of rank eight is `M₈`.
-* `TauCeti.IntegralLattice.IsPosDef.two_mul_mass_le_classNumber`: twice the mass of a positive
-  definite lattice of positive rank is a lower bound for its class number.
 
 ## References
 
@@ -151,38 +149,6 @@ theorem IsPosDef.mass_eq_bernoulliFullMass_four (hL : L.IsPosDef) (hLe : L.IsEve
       hLu isUnimodular_typeE₈RootLattice
       (by rw [hn, finrank_carrier, finrank_fin_fun])
   rw [h.mass_eq, mass_typeE₈RootLattice, bernoulliFullMass_four]
-
-/-- Twice the mass of a positive definite lattice of positive rank is at most its class number:
-each class has distinct isometries `id` and `-id`. -/
-theorem IsPosDef.two_mul_mass_le_classNumber (hL : L.IsPosDef) (hn : 0 < finrank ℤ L) :
-    2 * L.mass ≤ (L.classNumber : ℚ) := by
-  classical
-  have : FiniteDimensional ℚ V := L.finiteDimensional
-  have : Nontrivial V := finrank_pos_iff.mp (L.finrank_carrier ▸ hn)
-  obtain ⟨x, hx⟩ := exists_ne (0 : V)
-  have hneg : -x ≠ x := by
-    intro he
-    have hz : (2 : ℚ) • x = 0 := by
-      rwa [two_smul, ← neg_eq_iff_add_eq_zero]
-    exact hx ((smul_eq_zero.mp hz).resolve_left two_ne_zero)
-  have hgen : L.genusClasses.Finite := hL.finite_genusClasses
-  rw [mass_def, finsum_mem_eq_finite_toFinset_sum _ hgen, Finset.mul_sum,
-    classNumber_def, Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hgen]
-  calc
-    _ ≤ ∑ _c ∈ hgen.toFinset, (1 : ℚ) := by
-      refine Finset.sum_le_sum fun c hc ↦ ?_
-      have hcgen : L.SameGenus c.out := mem_genusClasses_iff.mp (hgen.mem_toFinset.mp hc)
-      have : Finite (Isometry c.out c.out) := (hcgen.isPosDef_iff.mp hL).finite_isometry
-      have : Nontrivial (Isometry c.out c.out) := ⟨⟨Isometry.neg _, Isometry.refl _, by
-        intro he
-        apply hneg
-        simpa only [Isometry.neg_apply, Isometry.refl_apply] using
-          congrArg (fun e : Isometry c.out c.out ↦ e x) he⟩⟩
-      have hcard : (2 : ℚ) ≤ Nat.card (Isometry c.out c.out) := by
-        exact_mod_cast (Finite.one_lt_card : 2 ≤ Nat.card (Isometry c.out c.out))
-      rw [← div_eq_mul_inv]
-      exact (div_le_one (by positivity)).mpr hcard
-    _ = _ := by simp
 
 end IntegralLattice
 
