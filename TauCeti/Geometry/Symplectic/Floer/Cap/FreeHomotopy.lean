@@ -95,54 +95,6 @@ variable {E H M W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 variable {x y : M} {γ₀ : Ω M x} {γ₁ : Ω M y} {u : ℝ × ℝ → M}
 
-/-- A smooth based cap reparametrized by the collared smooth transition
-`TauCeti.collaredSmoothTransition`, which rests at `0` up to `1/4` and at `1` from `3/4` on, is a
-smooth based cap. -/
-private theorem isSmoothBasedCap_comp_collar (hu : IsSmoothBasedCap I γ₀ u) :
-    IsSmoothBasedCap I γ₀ (u ∘ Prod.map collaredSmoothTransition id) where
-  contMDiff := hu.contMDiff.comp
-    ((contDiff_collaredSmoothTransition le_rfl).prodMap contDiff_id).contMDiff
-  apply_add_one z := hu.apply_add_one (collaredSmoothTransition z.1, z.2)
-  apply_zero t := by
-    simpa [collaredSmoothTransition_eq_zero_of_le (show (0 : ℝ) ≤ 1 / 4 by norm_num)] using
-      hu.apply_zero t
-  apply_one t := by
-    simpa [collaredSmoothTransition_eq_one_of_ge (show (3 / 4 : ℝ) ≤ 1 by norm_num)] using
-      hu.apply_one t
-  apply_seam s := by
-    have h := hu.apply_seam (collaredSmoothTransitionUnit s)
-    rwa [coe_collaredSmoothTransitionUnit_eq] at h
-
-/-- The free homotopy of loops from the constant loop at the centre to `γ₀` swept out by a smooth
-based cap run backwards. -/
-private def capHomotopy (hu : IsSmoothBasedCap I γ₀ u) :
-    HomotopyWith (Path.refl x).toContinuousMap γ₀.toContinuousMap fun g => g 0 = g 1 where
-  toFun q := u (1 - q.1, q.2)
-  continuous_toFun := hu.contMDiff.continuous.comp (by fun_prop)
-  map_zero_left t := by
-    simpa using hu.apply_one t
-  map_one_left t := by
-    simpa using hu.apply_zero t
-  prop' s := by
-    simpa using (hu.apply_add_one (1 - s, 0)).symm
-
-private theorem capHomotopy_apply (hu : IsSmoothBasedCap I γ₀ u) (q : unitInterval × unitInterval) :
-    capHomotopy hu q = u (1 - q.1, q.2) :=
-  rfl
-
-/-- The raw cap of a smooth based cap is the trivial cap lifted along the free homotopy swept out
-by the cap run backwards. -/
-private theorem transportAlong_capHomotopy (hu : IsSmoothBasedCap I γ₀ u) :
-    RawCap.transportAlong (capHomotopy hu) (𝟙 _) = hu.homotopyClass := by
-  have hseam (s : unitInterval) : capHomotopy hu (s, 0) = x := by
-    simpa [capHomotopy_apply] using hu.apply_seam (unitInterval.symm s)
-  have hpath : (capHomotopy hu).loopPath hseam = hu.comp_prodMap_one_sub.toPath :=
-    Path.ext <| funext fun s ↦ Path.ext <| funext fun t ↦ by
-      simp [capHomotopy_apply, IsSmoothBasedHomotopy.toPath_apply]
-  rw [RawCap.transportAlong_of_forall_eq _ hseam, hpath, Category.comp_id,
-    ← IsSmoothBasedHomotopy.homotopyClass_def,
-    IsSmoothBasedHomotopy.homotopyClass_comp_prodMap_one_sub, IsIso.inv_inv]
-
 /-! ### The disc glued from a cap and a cylinder -/
 
 variable {f : ℝ × ℝ → M}
@@ -301,7 +253,7 @@ private theorem rectangleIntegral_planeMap_cone (hφ₀ : IsSmoothForm I 0 φ)
   have hK1 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (discMap u f) :=
     (contMDiff_discMap hu hfp hγ₀ hf).of_le (by simp)
   have huc₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ Prod.map collaredSmoothTransition id) :=
-    (isSmoothBasedCap_comp_collar hu).contMDiff.of_le (by simp)
+    hu.comp_prodMap_collaredSmoothTransition.contMDiff.of_le (by simp)
   have hf1 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f := hf.of_le (by simp)
   have hκ₀ : collaredSmoothTransition 0 = 0 :=
     collaredSmoothTransition_eq_zero_of_le (by norm_num)
@@ -344,7 +296,8 @@ private theorem area_transportAlong_homotopyClass_comp_collar (hφ : IsSmoothFor
     (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f) (hF : ∀ s t : unitInterval, F (s, t) = f (s, t))
     (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u) :
-    RawCap.area φ h₁ (RawCap.transportAlong F (isSmoothBasedCap_comp_collar hu).homotopyClass) =
+    RawCap.area φ h₁
+        (RawCap.transportAlong F hu.comp_prodMap_collaredSmoothTransition.homotopyClass) =
       rectangleIntegral φ (u ∘ Prod.map collaredSmoothTransition id) (0, 0) (1, 1) -
         rectangleIntegral φ f (0, 0) (1, 1) := by
   have hγ₀ (t : unitInterval) : f (0, t) = γ₀ t := by
@@ -361,16 +314,17 @@ private theorem area_transportAlong_homotopyClass_comp_collar (hφ : IsSmoothFor
     rw [HomotopyWith.reparamTime_apply, hF, coe_collaredSmoothTransitionUnit_eq]
   -- The collared cap run backwards, followed by `F'`, is the image of the radial homotopy.
   have hcat (q : unitInterval × unitInterval) :
-      ((capHomotopy (isSmoothBasedCap_comp_collar hu)).trans F') q =
+      (hu.comp_prodMap_collaredSmoothTransition.freeHomotopy.trans F') q =
         planeMap u f (unitCircleRadialHomotopy q) := by
     rw [unitCircleRadialHomotopy_apply,
       planeMap_smul_unitCircle hu hfp hγ₀ (unitInterval.nonneg q.1), HomotopyWith.trans_apply]
     split_ifs with h
-    · simp only [capHomotopy_apply, discMap, h, ↓reduceIte, Function.comp_apply,
+    · simp only [IsSmoothBasedCap.freeHomotopy_apply, discMap, h, ↓reduceIte, Function.comp_apply,
         Prod.map_apply, id_eq]
     · simp only [hF', discMap, h, ↓reduceIte]
-  rw [← RawCap.transportAlong_reparamTime F hr hr₀ hr₁, ← transportAlong_capHomotopy
-    (isSmoothBasedCap_comp_collar hu), ← RawCap.transportAlong_trans,
+  rw [← RawCap.transportAlong_reparamTime F hr hr₀ hr₁,
+    ← hu.comp_prodMap_collaredSmoothTransition.transportAlong_freeHomotopy,
+    ← RawCap.transportAlong_trans,
     RawCap.area_transportAlong_id_of_forall_apply_eq hφ hdφ
       (contMDiff_planeMap hu hfp hγ₀ hf) contDiff_unitCircle periodic_unitCircle
       unitCircleLoop_apply unitCircleRadialHomotopy _ hcat h₁ 0,
@@ -391,7 +345,7 @@ theorem RawCap.area_transportAlong_of_forall_apply_eq (hφ : IsSmoothForm I 1 φ
     RawCap.area φ h₁ (RawCap.transportAlong F D) =
       RawCap.area φ h₀ D - rectangleIntegral φ f (0, 0) (1, 1) := by
   obtain ⟨u, hu⟩ := id h₀
-  have huc := isSmoothBasedCap_comp_collar hu
+  have huc := hu.comp_prodMap_collaredSmoothTransition
   -- Changing `D` changes both sides by the integral over the same sphere, so it suffices to
   -- take for `D` the raw cap of the collared cap `u`.
   have : Nonempty (RawCap γ₀) := ⟨D⟩

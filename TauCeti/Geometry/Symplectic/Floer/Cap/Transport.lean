@@ -513,6 +513,7 @@ theorem transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x}
 /-- **Transport does not see a reparametrization of time.** Reparametrizing the time of a free
 homotopy of loops `F` by a continuous `r : I → I` fixing `0` and `1` does not change transport of
 raw caps along it. -/
+@[simp]
 theorem transportAlong_reparamTime {x : X} {γ₀ : Ω X x}
     (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) {r : I → I}
     (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1) (D : RawCap γ₀) :
@@ -813,6 +814,7 @@ theorem transportAlong_eq_of_continuous
 /-- **Transport does not see a reparametrization of time.** Reparametrizing the time of a free
 homotopy of loops `F` by a continuous `r : I → I` fixing `0` and `1` does not change transport of
 cap classes along it. -/
+@[simp]
 theorem transportAlong_reparamTime
     (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) {r : I → I}
     (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1) (q : SphericalCapClass ω c γ₀) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Loop
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
@@ -423,6 +424,25 @@ theorem comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
     IsSmoothBasedCap I γ.symm (u ∘ Prod.map id Neg.neg) := by
   -- The reverse of the constant loop is the constant loop.
   simpa only [Path.refl_symm] using IsSmoothBasedHomotopy.comp_prodMap_neg hu
+
+/-- **The collared cap.** For a smooth based cap `u` of `γ`, the map
+`(s, t) ↦ u (collaredSmoothTransition s, t)`, which rests at `γ` for `s ≤ 1/4` and at the centre
+for `s ≥ 3/4`, is a smooth based cap of `γ`
+(`TauCeti.collaredSmoothTransition`). -/
+theorem comp_prodMap_collaredSmoothTransition (hu : IsSmoothBasedCap I γ u) :
+    IsSmoothBasedCap I γ (u ∘ Prod.map collaredSmoothTransition id) where
+  contMDiff := hu.contMDiff.comp
+    ((contDiff_collaredSmoothTransition le_rfl).prodMap contDiff_id).contMDiff
+  apply_add_one z := hu.apply_add_one (collaredSmoothTransition z.1, z.2)
+  apply_zero t := by
+    simpa [collaredSmoothTransition_eq_zero_of_le (show (0 : ℝ) ≤ 1 / 4 by norm_num)] using
+      hu.apply_zero t
+  apply_one t := by
+    simpa [collaredSmoothTransition_eq_one_of_ge (show (3 / 4 : ℝ) ≤ 1 by norm_num)] using
+      hu.apply_one t
+  apply_seam s := by
+    have h := hu.apply_seam (collaredSmoothTransitionUnit s)
+    rwa [coe_collaredSmoothTransitionUnit_eq] at h
 
 /-- **The raw cap of the reflected cap is the reflected raw cap.** The homotopy class of the
 reflected cap `(s, t) ↦ u (s, -t)` of `γ.symm` is the reflection `TauCeti.Floer.RawCap.reflect` of
