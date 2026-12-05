@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.CohenMacaulay.Ring
 public import Mathlib.RingTheory.Ideal.Height
 
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
-import TauCeti.RingTheory.CohenMacaulay.Catenary
+import TauCeti.RingTheory.CohenMacaulay.Codimension
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -37,10 +37,10 @@ For a noetherian adic ring `A` and an ideal `𝔞`, the local ring of `Spf A` at
 has dimension `ht 𝔭`, so the local codimension of `Spf (A ⧸ 𝔞) → Spf A` at `𝔭` is
 `ht 𝔭 - ht (𝔭 / 𝔞)`. This is always at least `ht 𝔞`
 (`Ideal.height_add_height_map_quotientMk_le`), so the codimension of `Spf (A ⧸ 𝔞)` in `Spf A` is at
-least the height of `𝔞`. If `A` is Cohen–Macaulay, heights add along chains of primes, and at a
-maximal ideal containing a minimal prime `𝔮` of `𝔞` the local codimension is at most `ht 𝔮`. Since
-every maximal ideal is open, the codimension of `Spf (A ⧸ 𝔞)` in `Spf A` is then the height of
-`𝔞`. Without the Cohen–Macaulay hypothesis the inequality can be strict: in
+least the height of `𝔞`. If `A` is Cohen–Macaulay, the infimum of `ht 𝔭 - ht (𝔭 / 𝔞)` over
+maximal ideals containing `𝔞` is `ht 𝔞` (`Ideal.iInf_isMaximal_height_sub_height_map_quotientMk`).
+Every maximal ideal is open, so the codimension of `Spf (A ⧸ 𝔞)` in `Spf A` is then `ht 𝔞`.
+Without the Cohen–Macaulay hypothesis the inequality can be strict. In
 `k⟦x, y, z⟧ ⧸ (x z, y z)`, a plane and a line through the origin, the line `V(x, y)` has height
 `0` but codimension `1`.
 
@@ -51,8 +51,9 @@ every maximal ideal is open, the codimension of `Spf (A ⧸ 𝔞)` in `Spf A` is
 
 ## Main results
 
-* `TauCeti.FormalScheme.coe_localCodim_add_ringKrullDim_stalk`: the local codimension is the
-  difference of the dimensions of the local rings.
+* `TauCeti.FormalScheme.coe_localCodim_add_ringKrullDim_stalk`: if the source stalk has dimension
+  at most that of the target stalk, its dimension plus the local codimension equals the target
+  stalk dimension.
 * `TauCeti.FormalScheme.codim_eq_top_iff`: over a locally noetherian formal scheme, the
   codimension is `⊤` exactly for an empty source.
 * `TauCeti.FormalScheme.codim_le_codim_comp`: precomposing with a morphism that is surjective on
@@ -239,25 +240,15 @@ theorem codim_ofSpfMap_quotientMk [Ring.IsCohenMacaulay A] (𝔞 : Ideal A) :
     codim (ofSpfMap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous) =
       𝔞.height := by
   refine le_antisymm ?_ (height_le_codim_ofSpfMap_quotientMk 𝔞)
-  rw [Ideal.height_eq_inf_minimalPrimes]
-  refine le_iInf₂ fun Q hQ ↦ ?_
-  have := hQ.1.1
-  -- a maximal ideal `m ⊇ Q` gives a closed point of `Spf (A ⧸ 𝔞)`
-  obtain ⟨m, hm, hQm⟩ := Ideal.exists_le_maximal Q Ideal.IsPrime.ne_top'
-  have hmk : (m.map (Ideal.Quotient.mk 𝔞)).comap (Ideal.Quotient.mk 𝔞) = m :=
-    Ideal.comap_map_mk (hQ.1.2.trans hQm)
+  rw [← Ideal.iInf_isMaximal_height_sub_height_map_quotientMk 𝔞]
+  refine le_iInf₂ fun m hm ↦ le_iInf fun h𝔞m ↦ ?_
   have : (m.map (Ideal.Quotient.mk 𝔞)).IsMaximal :=
-    (Ideal.map_eq_top_or_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective hm).resolve_left
-      fun h ↦ hm.ne_top (by rw [← hmk, h, Ideal.comap_top])
+    Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
+      (Ideal.mk_ker.trans_le h𝔞m)
   refine (codim_le_localCodim
     (ofSpfMap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous)
     (Spf.pointOfIsMaximal (m.map (Ideal.Quotient.mk 𝔞)))).trans ?_
-  rw [localCodim_ofSpfMap]
-  -- heights add along `Q ⊆ m` in the Cohen–Macaulay ring `A`, and `ht (m / Q) ≤ ht (m / 𝔞)`
-  rw [Spf.pointOfIsMaximal_asIdeal, hmk, tsub_le_iff_right,
-    ← Module.IsCohenMacaulay.height_add_height_map_quotientMk
-    (Ring.IsCohenMacaulay.isCohenMacaulay_localization m) hQm]
-  exact add_le_add_right (Ideal.height_map_quotientMk_le_height_map_quotientMk hQ.1.2 hQm) _
+  rw [localCodim_ofSpfMap, Spf.pointOfIsMaximal_asIdeal, Ideal.comap_map_mk h𝔞m]
 
 end Spf
 
