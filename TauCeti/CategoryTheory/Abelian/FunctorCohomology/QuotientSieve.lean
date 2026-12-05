@@ -156,15 +156,10 @@ theorem map_eq_zero_of_extComparison_injective [φ.Full]
     (h_dies : ∀ (d : C') (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d → (φ ⋙ F).map f x = 0) :
     F.map q x = 0 := by
   refine R.map_eq_zero_of_quotientSieve φ e_A e_b q h_mem ?_ x h_dies
-  intro x₁ x₂ h
-  have h0 : Functor.extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
-      (𝟙 (φ ⋙ (H_b ⋙ AddCommGrpCat.free))) 0 (Ext.mk₀ ((e_b.freeHomAddEquiv F).symm x₁)) =
-      Functor.extComparison.{t, t'} φ (𝟙 (φ ⋙ F))
-      (𝟙 (φ ⋙ (H_b ⋙ AddCommGrpCat.free))) 0 (Ext.mk₀ ((e_b.freeHomAddEquiv F).symm x₂)) := by
-    rw [Functor.extComparison_id_mk₀, Functor.extComparison_id_mk₀]
-    exact congrArg Ext.mk₀ h
-  exact (e_b.freeHomAddEquiv F).symm.injective
-    (Ext.addEquiv₀.symm.injective (by simpa only [Ext.addEquiv₀_symm_apply] using h_inj0 h0))
+  have h_whisker : Function.Injective (fun f : (H_b ⋙ AddCommGrpCat.free) ⟶ F ↦ φ.whiskerLeft f) :=
+    fun f₁ f₂ h ↦ Ext.addEquiv₀.symm.injective <| h_inj0 <| Ext.addEquiv₀.injective <| by
+      simpa only [Functor.extComparison_id_zero_addEquiv₀, AddEquiv.apply_symm_apply] using h
+  exact h_whisker.comp (e_b.freeHomAddEquiv F).symm.injective
 
 include e_b in
 /-- Corollary of `Subfunctor.precomp_whiskerRight_ι_surjective_of_quotientSieve` when the
@@ -185,15 +180,13 @@ theorem precomp_whiskerRight_ι_surjective_of_extComparison_surjective
   have : H_b.IsCorepresentable := ⟨b, ⟨e_b⟩⟩
   refine R.precomp_whiskerRight_ι_surjective_of_quotientSieve φ e_A e_b q h_factor h_mem
     ?_ ?_ h_onto n
-  · intro f
-    obtain ⟨y, hy⟩ := h_surj 0 (Ext.mk₀ f)
-    obtain ⟨g, rfl⟩ := Ext.addEquiv₀.symm.surjective y
-    refine ⟨e_b.freeHomAddEquiv F g, ?_⟩
-    dsimp only
-    rw [AddEquiv.symm_apply_apply]
-    apply Ext.addEquiv₀.symm.injective
-    rw [Ext.addEquiv₀_symm_apply, Functor.extComparison_id_mk₀] at hy
-    simpa only [Ext.addEquiv₀_symm_apply] using hy
+  · have h_whisker : Function.Surjective
+        (fun f : (H_b ⋙ AddCommGrpCat.free) ⟶ F ↦ φ.whiskerLeft f) := fun f ↦ by
+      obtain ⟨e, he⟩ := h_surj 0 (Ext.addEquiv₀.symm f)
+      exact ⟨Ext.addEquiv₀ e, by
+        simpa only [Functor.extComparison_id_zero_addEquiv₀, AddEquiv.apply_symm_apply]
+          using congrArg Ext.addEquiv₀ he⟩
+    exact h_whisker.comp (e_b.freeHomAddEquiv F).symm.surjective
   · intro m
     have := Ext.subsingleton_of_projective.{t} (H_b ⋙ AddCommGrpCat.free) F m
     exact (h_surj (m + 1)).subsingleton

@@ -110,7 +110,69 @@ section QuotientSieve
 variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
   {H_A : C' ⥤ Type w} {A : C'} (e_A : H_A.CorepresentableBy A)
   {H_b : C ⥤ Type w} {b : C} (e_b : H_b.CorepresentableBy b)
-  (R : Subfunctor H_A) (q : φ.obj A ⟶ b)
+  (q : φ.obj A ⟶ b)
+
+/-- Given a full and faithful functor `φ : C' ⥤ C` and a morphism `q : φ.obj A ⟶ b`,
+precomposition with `q` followed by lifting along `φ` defines a natural transformation
+`φ ⋙ H_b ⟶ H_A`. -/
+noncomputable def quotientSieveHom [φ.Full] [φ.Faithful] : (φ ⋙ H_b) ⟶ H_A where
+  app d := TypeCat.ofHom fun x ↦ e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x))
+  naturality {d d'} f := ConcreteCategory.hom_ext _ _ fun x ↦ by
+    simp only [Functor.comp_map, ConcreteCategory.comp_apply, TypeCat.hom_ofHom,
+      TypeCat.Fun.coe_mk]
+    rw [← e_A.homEquiv_comp, ← e_b.homEquiv_symm_comp, ← Category.assoc, φ.preimage_comp,
+      φ.preimage_map]
+
+/-- Evaluating `quotientSieveHom` on `x : H_b.obj (φ.obj d)` lifts `q ≫ e_b.homEquiv.symm x`
+along `φ` and applies `e_A.homEquiv`. -/
+@[simp]
+theorem quotientSieveHom_app_apply [φ.Full] [φ.Faithful] (d : C') (x : H_b.obj (φ.obj d)) :
+    ConcreteCategory.hom (X := H_b.obj (φ.obj d)) (Y := H_A.obj d)
+      ((quotientSieveHom φ e_A e_b q).app d) x =
+      e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) :=
+  (rfl)
+
+variable (R : Subfunctor H_A)
+
+/-- When `R` consists of morphisms whose images under `φ` factor uniquely through `q`,
+`quotientSieveHom` is a monomorphism. -/
+theorem mono_quotientSieveHom [φ.Full] [φ.Faithful]
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
+      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
+      e_A.homEquiv f ∈ R.obj d) :
+    Mono (quotientSieveHom φ e_A e_b q) := by
+  have : ∀ d, Mono ((quotientSieveHom φ e_A e_b q).app d) := fun d ↦
+    (mono_iff_injective _).mpr fun x₁ x₂ hx ↦ by
+      simp only [Functor.comp_obj, quotientSieveHom_app_apply] at hx
+      have hpre : φ.preimage (q ≫ e_b.homEquiv.symm x₁) =
+          φ.preimage (q ≫ e_b.homEquiv.symm x₂) := e_A.homEquiv.injective hx
+      have hmem : e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x₂)) ∈ R.obj d :=
+        h_mem _ _ (φ.map_preimage _).symm
+      obtain ⟨g, _, huniq⟩ := h_factor _ hmem
+      have h1 : e_b.homEquiv.symm x₁ = g := huniq _ (by rw [← hpre, φ.map_preimage])
+      have h2 : e_b.homEquiv.symm x₂ = g := huniq _ (φ.map_preimage _).symm
+      exact e_b.homEquiv.symm.injective (h1.trans h2.symm)
+  exact NatTrans.mono_of_mono_app _
+
+/-- When `R` consists of morphisms whose images under `φ` factor uniquely through `q`, the range
+of `quotientSieveHom` is `R`. -/
+theorem range_quotientSieveHom [φ.Full] [φ.Faithful]
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
+      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
+      e_A.homEquiv f ∈ R.obj d) :
+    range (quotientSieveHom φ e_A e_b q) = R :=
+  Subfunctor.ext (funext fun d ↦ Set.ext fun y ↦ by
+    constructor
+    · rintro ⟨x, rfl⟩
+      simp only [Functor.comp_obj, quotientSieveHom_app_apply]
+      exact h_mem _ _ (φ.map_preimage _).symm
+    · intro hy
+      obtain ⟨g, hg, _⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
+      refine ⟨e_b.homEquiv g, ?_⟩
+      simp only [Functor.comp_obj, quotientSieveHom_app_apply, Equiv.symm_apply_apply, hg,
+        φ.preimage_map, Equiv.apply_symm_apply])
 
 /-- When `φ : C' ⥤ C` is full and faithful and a sieve `R : Subfunctor H_A` consists of those
 morphisms `f : A ⟶ d` for which `φ.map f` factors uniquely through `q : φ.obj A ⟶ b`, composition
@@ -121,34 +183,21 @@ noncomputable def quotientSieveIso [φ.Full] [φ.Faithful]
     (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
       e_A.homEquiv f ∈ R.obj d) :
     (φ ⋙ H_b) ≅ R.toFunctor :=
-  let p : (φ ⋙ H_b) ⟶ H_A :=
-    { app d := TypeCat.ofHom fun x ↦ e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x))
-      naturality {d d'} f := ConcreteCategory.hom_ext _ _ fun x ↦ by
-        simp only [Functor.comp_map, ConcreteCategory.comp_apply, TypeCat.hom_ofHom,
-          TypeCat.Fun.coe_mk]
-        rw [← e_A.homEquiv_comp, ← e_b.homEquiv_symm_comp, ← Category.assoc, φ.preimage_comp,
-          φ.preimage_map] }
-  have : ∀ d, Mono (p.app d) := fun d ↦
-    (mono_iff_injective (p.app d)).mpr fun x₁ x₂ hx ↦ by
-      have hpre : φ.preimage (q ≫ e_b.homEquiv.symm x₁) =
-          φ.preimage (q ≫ e_b.homEquiv.symm x₂) := e_A.homEquiv.injective hx
-      have hmem : e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x₂)) ∈ R.obj d :=
-        h_mem _ _ (φ.map_preimage _).symm
-      obtain ⟨g, _, huniq⟩ := h_factor _ hmem
-      have h1 : e_b.homEquiv.symm x₁ = g := huniq _ (by rw [← hpre, φ.map_preimage])
-      have h2 : e_b.homEquiv.symm x₂ = g := huniq _ (φ.map_preimage _).symm
-      exact e_b.homEquiv.symm.injective (h1.trans h2.symm)
-  have : Mono p := NatTrans.mono_of_mono_app p
-  have hrange : range p = R := Subfunctor.ext (funext fun d ↦ Set.ext fun y ↦ by
-    constructor
-    · rintro ⟨x, rfl⟩
-      exact h_mem _ _ (φ.map_preimage _).symm
-    · intro hy
-      obtain ⟨g, hg, _⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
-      refine ⟨e_b.homEquiv g, ?_⟩
-      simp only [p, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Equiv.symm_apply_apply, hg,
-        φ.preimage_map, Equiv.apply_symm_apply])
-  isoOfRangeEq p hrange
+  have := R.mono_quotientSieveHom φ e_A e_b q h_factor h_mem
+  isoOfRangeEq (quotientSieveHom φ e_A e_b q)
+    (R.range_quotientSieveHom φ e_A e_b q h_factor h_mem)
+
+/-- Composing the forward map of `quotientSieveIso` with `R.ι` recovers `quotientSieveHom`. -/
+@[reassoc (attr := simp)]
+theorem quotientSieveIso_hom_ι [φ.Full] [φ.Faithful]
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
+      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
+      e_A.homEquiv f ∈ R.obj d) :
+    (R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom ≫ R.ι =
+      quotientSieveHom φ e_A e_b q :=
+  have := R.mono_quotientSieveHom φ e_A e_b q h_factor h_mem
+  isoOfRangeEq_hom_ι _ (R.range_quotientSieveHom φ e_A e_b q h_factor h_mem)
 
 /-- Evaluating the forward map of `quotientSieveIso` on `x : H_b.obj (φ.obj d)` lifts
 `q ≫ e_b.homEquiv.symm x` along `φ` and applies `e_A.homEquiv`. -/
@@ -162,13 +211,10 @@ theorem quotientSieveIso_hom_app_apply [φ.Full] [φ.Faithful]
     (ConcreteCategory.hom (X := H_b.obj (φ.obj d)) (Y := ↥(R.obj d))
       ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom.app d) x).val =
       e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) := by
-  have h : ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom ≫ R.ι).app d x =
-      e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) := by
-    dsimp only [quotientSieveIso]
-    rw [isoOfRangeEq_hom_ι]
-    simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (R.quotientSieveIso_hom_ι φ e_A e_b q h_factor h_mem) d) x
   simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, ι_app, TypeCat.hom_ofHom,
-    TypeCat.Fun.coe_mk] using h
+    TypeCat.Fun.coe_mk, Functor.comp_obj, quotientSieveHom_app_apply] using h
 
 /-- The inverse of `quotientSieveIso` at `y : R.toFunctor.obj d` sends `y` to the unique
 morphism `g : b ⟶ φ.obj d` factoring `φ.map (e_A.homEquiv.symm y.val)` through `q`. -/
