@@ -144,7 +144,7 @@ theorem isUnit_diagonal_intCast_units {R : Type*} [Ring R] (s : n → ℤˣ) :
   isUnit_diagonal_iff.2 (Pi.isUnit_iff.2 fun i ↦ (s i).isUnit.map (Int.castRingHom R))
 
 /-- The sign matrix `J = diagonal (fun i ↦ (ε i : R))` for `ε : n → ℤˣ` satisfies `J * J = 1`. -/
-theorem diagonal_intCast_units_mul_self {R : Type*} [Ring R] (ε : n → ℤˣ) :
+theorem diagonal_intCast_units_mul_self {R : Type*} [NonAssocRing R] (ε : n → ℤˣ) :
     diagonal (fun i ↦ (ε i : R)) * diagonal (fun i ↦ (ε i : R)) = 1 := by
   rw [diagonal_mul_diagonal, ← diagonal_one]
   congr 1
