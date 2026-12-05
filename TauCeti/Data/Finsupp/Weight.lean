@@ -15,6 +15,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Algebra.Order.Ring.Int
 public import TauCeti.Data.Finsupp.Order
+public import TauCeti.Data.Finsupp.MapDomain
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Finsupp.Fin
 import Mathlib.Algebra.Module.BigOperators
@@ -44,7 +45,15 @@ All the blocks of the second factor of `ι × κ` are read off at once from the 
 More generally, for a block map `b : σ → τ`, the indicator weight of the fibre over `h` is the value
 at `h` of the pushforward `Finsupp.mapDomain b`.
 
+Reindexing by an index equivalence identifies the weight fibres for the pulled-back weights.
+For nonzero natural weights, a finite degree sublevel gives a finite weight fibre, even when
+the full variable type is infinite.
+
 ## Main results
+
+* `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
+* `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
+  have finite fibres of the given weight.
 
 * `Finsupp.weight_toFinsupp`: multiset multiplicities recover the sum of entry weights.
 * `Finsupp.prod_pow_eq_pow_degree`: `∏ a ^ tᵢ = a ^ degree t`.
@@ -115,7 +124,32 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
 
 public section
 
+namespace Equiv
+
+section FinsuppWeight
+
+variable {σ τ A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
+
+/-- Reindexing is a bijection between the corresponding weight fibres. -/
+def finsuppWeightEquiv (e : σ ≃ τ) (w : τ → M) (j : M) :
+    {d : σ →₀ A // Finsupp.weight (w ∘ e) d = j} ≃ {d : τ →₀ A // Finsupp.weight w d = j} :=
+  Equiv.subtypeEquiv (Finsupp.equivCongrLeft e) fun d ↦ by
+    simp only [Finsupp.equivCongrLeft_apply, Finsupp.equivMapDomain_eq_mapDomain,
+      Finsupp.weight_mapDomain]
+
+/-- The underlying exponent function is reindexed by the canonical Finsupp map. -/
+@[simp] theorem finsuppWeightEquiv_apply (e : σ ≃ τ) (w : τ → M) (j : M)
+    (d : {d : σ →₀ A // Finsupp.weight (w ∘ e) d = j}) :
+    (finsuppWeightEquiv e w j d).val = Finsupp.equivMapDomain e d.val := by
+  simp only [finsuppWeightEquiv, Equiv.subtypeEquiv_apply, Finsupp.equivCongrLeft_apply]
+
+
+end FinsuppWeight
+
+end Equiv
+
 namespace Finsupp
+
 
 /-- The weight of the multiplicity function of a multiset is the sum of its entry weights. -/
 @[simp]
@@ -515,6 +549,28 @@ theorem finite_weightedStrip (B N : ℕ) :
   · simp
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
+
+/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
+theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    {d : σ →₀ ℕ | weight w d = n}.Finite := by
+  classical
+  let s : Set σ := {x | w x ≤ n}
+  let e : s ↪ σ := Function.Embedding.subtype _
+  have : Finite s := hfin.to_subtype
+  refine ((finite_of_nat_weight_eq (fun x : s => w x) (fun x => hw x) n).image
+    (embDomain e)).subset ?_
+  intro d hd
+  have hs : ↑d.support ⊆ Set.range e := by
+    intro x hx
+    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
+    exact ⟨⟨x, hxw⟩, rfl⟩
+  refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
+  rw [Set.mem_ofPred_eq]
+  calc
+    _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
+      simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
+    _ = n := by rw [embDomain_comapDomain hs]; exact hd
 
 end Finsupp
 
