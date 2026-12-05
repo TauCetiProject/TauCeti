@@ -279,9 +279,10 @@ theorem regularizedHGFun_zero_singleton_mul_sub_mul (ν x : ℂ) :
   rw [hconst]
   simp only [zero_mul, sub_zero, regularizedHGFun_zero, regularizedHGFunCoeff_zero_singleton,
     Nat.factorial_zero, Nat.cast_one, one_mul, Nat.cast_zero, add_zero]
-  have h := Gamma_mul_Gamma_one_sub (-ν)
-  rw [show 1 - -ν = ν + 1 by ring, mul_neg, sin_neg] at h
-  rw [← mul_inv, mul_comm, h, inv_div, neg_div]
+  have h : Gamma (ν + 1) * Gamma (-ν) = -(π / sin (π * ν)) := by
+    simpa [mul_add, sin_add_pi, div_neg] using Gamma_mul_Gamma_one_sub (ν + 1)
+  rw [← mul_inv, h]
+  simp
 
 /-- For all complex `c`, `ν` and `w`, the product `w ^ ν ₀F₁(; ν + 1; c w²)` is the sum of the
 series `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))`, with the principal complex power, including at

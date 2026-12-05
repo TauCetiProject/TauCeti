@@ -25,6 +25,9 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
 
 * `Complex.hasDerivAt_hankelH1`, `Complex.hasDerivAt_hankelH2`, `Complex.hasDerivAt_hankelH1'`,
   `Complex.hasDerivAt_hankelH2'`: the derivatives (DLMF 10.6.2).
+* `Complex.analyticOnNhd_hankelH1`, `Complex.analyticOnNhd_hankelH2`: holomorphy on the slit plane.
+* `Complex.differentiable_hankelH1_left`, `Complex.differentiable_hankelH2_left`: entire dependence
+  on the order at nonzero argument.
 * `Complex.hankelH1_ode`, `Complex.hankelH2_ode`: Bessel's equation.
 * `Complex.hankelH1_sub_one_add_hankelH1_add_one`, `Complex.hankelH1_sub_one_sub_hankelH1_add_one`
   and their `H⁽²⁾` analogues: DLMF 10.6.1.
@@ -65,6 +68,36 @@ theorem hankelH1_def (ν z : ℂ) : hankelH1 ν z = besselJ ν z + I * besselY �
 
 /-- The defining formula `H⁽²⁾_ν(z) = J_ν(z) − i Y_ν(z)` (DLMF 10.4.3). -/
 theorem hankelH2_def (ν z : ℂ) : hankelH2 ν z = besselJ ν z - I * besselY ν z := (rfl)
+
+/-- `H⁽¹⁾_ν` is holomorphic on the slit plane, for every order `ν`. -/
+theorem analyticOnNhd_hankelH1 (ν : ℂ) : AnalyticOnNhd ℂ (hankelH1 ν) slitPlane := by
+  rw [funext (hankelH1_def ν)]
+  intro z hz
+  exact (analyticAt_besselJ ν hz).add (analyticAt_const.mul (analyticOnNhd_besselY ν z hz))
+
+/-- `H⁽²⁾_ν` is holomorphic on the slit plane, for every order `ν`. -/
+theorem analyticOnNhd_hankelH2 (ν : ℂ) : AnalyticOnNhd ℂ (hankelH2 ν) slitPlane := by
+  rw [funext (hankelH2_def ν)]
+  intro z hz
+  exact (analyticAt_besselJ ν hz).sub (analyticAt_const.mul (analyticOnNhd_besselY ν z hz))
+
+/-- For `z ≠ 0`, `H⁽¹⁾_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_hankelH1_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => hankelH1 ν z := by
+  have h := (differentiable_besselJ_left hz).add
+    ((differentiable_besselY_left hz).const_mul I)
+  have heq : (fun ν => hankelH1 ν z) = _ := funext fun ν => hankelH1_def ν z
+  rw [heq]
+  exact h
+
+/-- For `z ≠ 0`, `H⁽²⁾_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_hankelH2_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => hankelH2 ν z := by
+  have h := (differentiable_besselJ_left hz).sub
+    ((differentiable_besselY_left hz).const_mul I)
+  have heq : (fun ν => hankelH2 ν z) = _ := funext fun ν => hankelH2_def ν z
+  rw [heq]
+  exact h
 
 /-- The derivative of `H⁽¹⁾_ν` on the slit plane: `H⁽¹⁾_ν′(z) = (ν/z) H⁽¹⁾_ν(z) − H⁽¹⁾_{ν+1}(z)`. -/
 theorem hasDerivAt_hankelH1 (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
