@@ -68,6 +68,10 @@ local data on the preimage cover.
   `(f ≫ g)^* ⊣ (f ≫ g)_*` through the units of `g` and `f`, and
   `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app` the
   unit along a morphism equal to the identity;
+* `AlgebraicGeometry.Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_comp`: transposing
+  along `g` and then along `f` is transposing along `f ≫ g`, and its consequence
+  `pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm` transposes across a
+  commutative square;
 * `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
@@ -392,6 +396,17 @@ theorem restrictFunctorIsoPullback_unit {X Y : Scheme.{u}} (j : X ⟶ Y)
   rw [← j.app_appIso_inv U]
   exact (Iso.inv_hom_id_apply (j.appIso (j ⁻¹ᵁ U)) (j.app U s)).symm
 
+/-- Along an open immersion `j`, transposing `x : M ⟶ j_* N` along `j^* ⊣ j_*` and reading the
+result on the restriction `M|_X ≅ j^* M` is transposing `x` along the restriction adjunction. -/
+lemma restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules} (x : M ⟶ (pushforward j).obj N) :
+    (restrictFunctorIsoPullback j).hom.app M ≫
+        ((pullbackPushforwardAdjunction j).homEquiv _ _).symm x =
+      ((restrictAdjunction j).homEquiv _ _).symm x := by
+  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, restrictFunctorIsoPullback,
+    ← Adjunction.leftAdjointUniq_hom_app_counit (restrictAdjunction j)
+      (pullbackPushforwardAdjunction j), NatTrans.naturality_assoc]
+
 /-- Along the identity, `𝟙^* 𝒪_X ≅ 𝒪_X` is the identity isomorphism of pullback. -/
 lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
     (pullbackObjUnitIso (𝟙 X)).hom = (pullbackId X).hom.app _ := by
@@ -477,6 +492,80 @@ lemma unit_comp_pushforward_map_pullbackComp_inv_app (f : X ⟶ Y) (g : Y ⟶ Z)
   rw [conjugateEquiv_pullbackComp_inv] at h
   rw [← h, Adjunction.comp_unit_app, Category.assoc]
   rfl
+
+/-- **Transposing along a composite.** Transposing `γ : M ⟶ g_* f_* N` along `g^* ⊣ g_*` and then
+along `f^* ⊣ f_*` is transposing `γ`, read in `(f ≫ g)_* N`, along `(f ≫ g)^* ⊣ (f ≫ g)_*`,
+through `f^* g^* ≅ (f ≫ g)^*`. -/
+lemma pullbackPushforwardAdjunction_homEquiv_symm_comp (f : X ⟶ Y) (g : Y ⟶ Z) {M : Z.Modules}
+    {N : X.Modules} (γ : M ⟶ (pushforward g).obj ((pushforward f).obj N)) :
+    ((pullbackPushforwardAdjunction f).homEquiv _ _).symm
+        (((pullbackPushforwardAdjunction g).homEquiv _ _).symm γ) =
+      (pullbackComp f g).hom.app M ≫
+        ((pullbackPushforwardAdjunction (f ≫ g)).homEquiv _ _).symm
+          (γ ≫ (pushforwardComp f g).hom.app N) := by
+  have h := Adjunction.homEquiv_conjugateEquiv
+    ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
+    (pullbackPushforwardAdjunction (f ≫ g)) (pullbackComp f g).inv
+    (((pullbackPushforwardAdjunction f).homEquiv _ _).symm
+      (((pullbackPushforwardAdjunction g).homEquiv _ _).symm γ))
+  rw [conjugateEquiv_pullbackComp_inv, Adjunction.comp_homEquiv, Equiv.trans_apply,
+    Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h
+  rw [h, Equiv.symm_apply_apply, Iso.hom_inv_id_app_assoc]
+
+/-- Transposing `x : M ⟶ f_* N`, read in `f'_* N` for `f = f'`, along `f'^* ⊣ f'_*` is transposing
+`x` along `f^* ⊣ f_*`, read on `f'^* M = f^* M`. -/
+lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app {f f' : X ⟶ Y}
+    (e : f = f') {M : Y.Modules} {N : X.Modules} (x : M ⟶ (pushforward f).obj N) :
+    ((pullbackPushforwardAdjunction f').homEquiv _ _).symm (x ≫ (pushforwardCongr e).hom.app N) =
+      (pullbackCongr e).inv.app M ≫ ((pullbackPushforwardAdjunction f).homEquiv _ _).symm x := by
+  subst e
+  have : (pushforwardCongr (rfl : f = f)).hom.app N = 𝟙 _ :=
+    Scheme.Modules.hom_ext _ _ fun U ↦ by simp
+  simp [this, pullbackCongr]
+
+variable {W : Scheme.{u}} in
+/-- **Transposing across a commutative square.** Let `t ≫ r = l ≫ b`. A morphism
+`M ⟶ r_* t_* N` assembled from `x : M ⟶ b_* M'` and `y : M' ⟶ l_* N` through
+`b_* l_* = (l ≫ b)_* = (t ≫ r)_* = r_* t_*` transposes, along `r` and then along `t`, to the
+transpose of `x` pulled back along `l`, followed by the transpose of `y`, read through
+`t^* r^* ≅ (t ≫ r)^* = (l ≫ b)^* ≅ l^* b^*`. -/
+lemma pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm {t : W ⟶ X} {r : X ⟶ Z}
+    {l : W ⟶ Y} {b : Y ⟶ Z} (sq : t ≫ r = l ≫ b) {M : Z.Modules} {M' : Y.Modules}
+    {N : W.Modules} (x : M ⟶ (pushforward b).obj M') (y : M' ⟶ (pushforward l).obj N) :
+    ((pullbackPushforwardAdjunction t).homEquiv _ _).symm
+        (((pullbackPushforwardAdjunction r).homEquiv _ _).symm
+          (x ≫ (pushforward b).map y ≫ (pushforwardComp l b).hom.app N ≫
+            (pushforwardCongr sq.symm).hom.app N ≫ (pushforwardComp t r).inv.app N)) =
+      (pullbackComp t r).hom.app M ≫ (pullbackCongr sq.symm).inv.app M ≫
+        (pullbackComp l b).inv.app M ≫
+          (pullback l).map (((pullbackPushforwardAdjunction b).homEquiv _ _).symm x) ≫
+            ((pullbackPushforwardAdjunction l).homEquiv _ _).symm y := by
+  rw [pullbackPushforwardAdjunction_homEquiv_symm_comp]
+  simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
+  rw [← Category.assoc, ← Category.assoc,
+    pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app,
+    ← Iso.inv_hom_id_app_assoc (pullbackComp l b) M
+      (((pullbackPushforwardAdjunction (l ≫ b)).homEquiv _ _).symm _),
+    ← pullbackPushforwardAdjunction_homEquiv_symm_comp, Adjunction.homEquiv_naturality_right_symm,
+    Adjunction.homEquiv_naturality_left_symm]
+
+variable {W : Scheme.{u}} in
+/-- Let `t ≫ r = l ≫ b`. If `c : M ⟶ r_* t_* N` is assembled from `x : M ⟶ b_* M'` and
+`y : M' ⟶ l_* N` through `b_* l_* = (l ≫ b)_* = (t ≫ r)_* = r_* t_*`, and the transposes of `x` and
+`y` are isomorphisms, then so is the transpose of `c` along `r` and then along `t`. -/
+lemma isIso_homEquiv_symm_homEquiv_symm_of_comm {t : W ⟶ X} {r : X ⟶ Z}
+    {l : W ⟶ Y} {b : Y ⟶ Z} (sq : t ≫ r = l ≫ b) {M : Z.Modules} {M' : Y.Modules}
+    {N : W.Modules} {c : M ⟶ (pushforward r).obj ((pushforward t).obj N)}
+    {x : M ⟶ (pushforward b).obj M'} {y : M' ⟶ (pushforward l).obj N}
+    (hc : c = x ≫ (pushforward b).map y ≫ (pushforwardComp l b).hom.app N ≫
+        (pushforwardCongr sq.symm).hom.app N ≫ (pushforwardComp t r).inv.app N)
+    (hx : IsIso (((pullbackPushforwardAdjunction b).homEquiv _ _).symm x))
+    (hy : IsIso (((pullbackPushforwardAdjunction l).homEquiv _ _).symm y)) :
+    IsIso (((pullbackPushforwardAdjunction t).homEquiv _ _).symm
+        (((pullbackPushforwardAdjunction r).homEquiv _ _).symm c)) := by
+  subst hc
+  rw [pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm sq]
+  infer_instance
 
 /-- Over an open on which a scheme morphism is an isomorphism, its pullback unit is
 an isomorphism on sections. -/
