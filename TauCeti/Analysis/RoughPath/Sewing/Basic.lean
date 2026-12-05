@@ -761,7 +761,6 @@ theorem HasPartitionLimit.unique {s t : ℝ} {I J : E} (hst : s ≤ t)
     (hI : HasPartitionLimit Ξ s t I) (hJ : HasPartitionLimit Ξ s t J) : I = J :=
   tendsto_nhds_unique (hI.tendsto_dyadicSum hst) (hJ.tendsto_dyadicSum hst)
 
-
 /-- **Reparametrization of partition limits.** Let `τ` be monotone and uniformly continuous on
 `[s, t]`, and let `Ξ'` agree with `Ξ` after the change of variables: `Ξ' (τ x) (τ y) = Ξ x y` for
 `s ≤ x ≤ y ≤ t`. Then a partition limit of `Ξ'` over `[τ s, τ t]` is a partition limit of `Ξ`

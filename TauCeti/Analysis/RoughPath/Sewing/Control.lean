@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RoughPath.Control
-public import TauCeti.Analysis.RoughPath.Sewing
+public import TauCeti.Analysis.RoughPath.Sewing.Basic
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.UniformSpace.HeineCantor
 
@@ -29,15 +29,11 @@ constant `K = 1 / (1 - 2 ^ (1 - θ))`.
 
 ## Main results
 
-* `TauCeti.sewing_spec_comp`: the sewing lemma for a germ read on a clock: if
-  `Ξ x y = Ξ' (τ x) (τ y)` for a continuous monotone `τ` and a germ `Ξ'` of Hölder type, then
-  `sewing Ξ` is additive, within `C / (1 - 2 ^ (1 - θ)) * (τ t - τ s) ^ θ` of `Ξ`, and the limit
-  of the Riemann sums of `Ξ`.
-* `TauCeti.ControlOn.exists_germ_comp_clock`: a germ with defect at most `ω(s, t) ^ θ` is read on
-  the clock `ω(c, ·) + ε id` as a germ with defect at most `(ρ - σ) ^ θ`.
-* `TauCeti.sewing_spec_control`: the sewing lemma with a control: additivity, the error bound
-  `‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ω(s, t) ^ θ`, and convergence of the Riemann
-  sums.
+* `TauCeti.sewing_add_adjacent_control`: `sewing Ξ` is additive.
+* `TauCeti.norm_sewing_sub_le_control`: the error bound
+  `‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ω(s, t) ^ θ`.
+* `TauCeti.hasPartitionLimit_sewing_control`: the Riemann sums of `Ξ` converge to `sewing Ξ`.
+* `TauCeti.sewing_spec_control`: the three statements together.
 
 ## References
 
@@ -63,7 +59,7 @@ variable {E : Type*} [NormedAddCommGroup E] {θ c d : ℝ} {τ : ℝ → ℝ} {�
 let `Ξ x y = Ξ' (τ x) (τ y)` for `c ≤ x ≤ y ≤ d`. Then `sewing Ξ` is additive on the simplex of
 `[c, d]`, it is within `C / (1 - 2 ^ (1 - θ)) * (τ t - τ s) ^ θ` of `Ξ s t`, and it is the limit of
 the Riemann sums of `Ξ` along partitions of `[s, t]` of vanishing mesh. -/
-theorem sewing_spec_comp [CompleteSpace E] {C : ℝ} {Ξ' : ℝ → ℝ → E} (hθ : 1 < θ)
+private theorem sewing_spec_comp [CompleteSpace E] {C : ℝ} {Ξ' : ℝ → ℝ → E} (hθ : 1 < θ)
     (hτ : MonotoneOn τ (Icc c d)) (hτc : ContinuousOn τ (Icc c d))
     (hδ : ∀ σ μ ρ, τ c ≤ σ → σ ≤ μ → μ ≤ ρ → ρ ≤ τ d →
       ‖Ξ' σ ρ - Ξ' σ μ - Ξ' μ ρ‖ ≤ C * (ρ - σ) ^ θ)
@@ -103,7 +99,8 @@ theorem sewing_spec_comp [CompleteSpace E] {C : ℝ} {Ξ' : ℝ → ℝ → E} (
 `a ≤ s ≤ u ≤ t ≤ b`. The clock `τ r = ω(c, r) + ε r` is strictly increasing and continuous on
 `[c, d]`, and some germ `Ξ'` with defect at most `(ρ - σ) ^ θ` for `τ c ≤ σ ≤ μ ≤ ρ ≤ τ d`
 satisfies `Ξ' (τ s) (τ t) = Ξ s t` for `c ≤ s ≤ t ≤ d`. -/
-theorem ControlOn.exists_germ_comp_clock {a b : ℝ} (ω : ControlOn ℝ (Icc a b)) (hθ : 0 ≤ θ)
+private theorem ControlOn.exists_germ_comp_clock {a b : ℝ} (ω : ControlOn ℝ (Icc a b))
+    (hθ : 0 ≤ θ)
     (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
       ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ (ω.toFun s t : ℝ) ^ θ)
     (hac : a ≤ c) (hdb : d ≤ b) {ε : ℝ} (hε : 0 < ε) :
@@ -156,46 +153,92 @@ theorem ControlOn.exists_germ_comp_clock {a b : ℝ} (ω : ControlOn ℝ (Icc a 
         (by nlinarith [hε, sub_nonneg.2 hxz]) hθ)
   · exact congrArg₂ Ξ (hgτ s ⟨hs, hst.trans ht⟩) (hgτ t ⟨hs.trans hst, ht⟩)
 
+section Control
+
+variable [CompleteSpace E] {a b : ℝ}
+
+/-- The sewing lemma with a control, on `[c, d] ⊆ [a, b]` with the clock `ω(c, ·) + ε id`:
+additivity and partition limits on the simplex of `[c, d]`, and the error bound at `(c, d)` with
+`ω(c, d) + ε (d - c)` in place of `ω(c, d)`. -/
+private theorem sewing_spec_clock (hθ : 1 < θ) (ω : ControlOn ℝ (Icc a b))
+    (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+      ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ (ω.toFun s t : ℝ) ^ θ)
+    (hac : a ≤ c) (hdb : d ≤ b) (hcd : c ≤ d) {ε : ℝ} (hε : 0 < ε) :
+    (∀ s u t, c ≤ s → s ≤ u → u ≤ t → t ≤ d →
+      sewing Ξ s t = sewing Ξ s u + sewing Ξ u t) ∧
+    ‖sewing Ξ c d - Ξ c d‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ((ω.toFun c d : ℝ) + ε * (d - c)) ^ θ ∧
+    (∀ s t, c ≤ s → s ≤ t → t ≤ d → HasPartitionLimit Ξ s t (sewing Ξ s t)) := by
+  obtain ⟨hm, hc, Ξ', hδ', hΞ⟩ := ω.exists_germ_comp_clock (by linarith) hδ hac hdb hε
+  have h := sewing_spec_comp (C := 1) hθ hm.monotoneOn hc
+    (fun σ μ ρ h₁ h₂ h₃ h₄ ↦ (hδ' σ μ ρ h₁ h₂ h₃ h₄).trans_eq (one_mul _).symm) hΞ
+  have hb := h.2.1 c d le_rfl hcd le_rfl
+  simp only [ω.zero_diag, NNReal.coe_zero, zero_add] at hb
+  rw [add_sub_assoc, ← mul_sub] at hb
+  exact ⟨h.1, hb, h.2.2⟩
+
+/-- **The sewing lemma with a control**, additivity: if `ω` is a control on `[a, b]`, `θ > 1`,
+and `‖Ξ s t - Ξ s u - Ξ u t‖ ≤ ω(s, t) ^ θ` for `a ≤ s ≤ u ≤ t ≤ b`, then
+`sewing Ξ s u + sewing Ξ u t = sewing Ξ s t` for `a ≤ s ≤ u ≤ t ≤ b`. -/
+theorem sewing_add_adjacent_control (hθ : 1 < θ) (ω : ControlOn ℝ (Icc a b))
+    (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+      ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ (ω.toFun s t : ℝ) ^ θ)
+    {s u t : ℝ} (hs : a ≤ s) (hsu : s ≤ u) (hut : u ≤ t) (ht : t ≤ b) :
+    sewing Ξ s u + sewing Ξ u t = sewing Ξ s t :=
+  ((sewing_spec_clock hθ ω hδ hs ht (hsu.trans hut) one_pos).1 s u t le_rfl hsu hut le_rfl).symm
+
+/-- **The sewing lemma with a control**, error bound (Friz–Victoir, Lemma 6.2, for the constant):
+if `ω` is a control on `[a, b]`, `θ > 1`, and `‖Ξ s t - Ξ s u - Ξ u t‖ ≤ ω(s, t) ^ θ` for
+`a ≤ s ≤ u ≤ t ≤ b`, then `‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ω(s, t) ^ θ` for
+`a ≤ s ≤ t ≤ b`. -/
+theorem norm_sewing_sub_le_control (hθ : 1 < θ) (ω : ControlOn ℝ (Icc a b))
+    (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+      ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ (ω.toFun s t : ℝ) ^ θ)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    ‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * (ω.toFun s t : ℝ) ^ θ := by
+  -- The bound holds with `ω(s, t) + ε (t - s)` for every `ε > 0`; let `ε → 0`.
+  have hcont : ContinuousAt (fun ε : ℝ ↦
+      1 / (1 - 2 ^ (1 - θ)) * ((ω.toFun s t : ℝ) + ε * (t - s)) ^ θ) 0 :=
+    ((continuous_const.add (continuous_id.mul continuous_const)).continuousAt.rpow_const
+      (Or.inr (by linarith))).const_mul _
+  have h := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  simp only [zero_mul, add_zero] at h
+  exact ge_of_tendsto h (eventually_nhdsWithin_of_forall fun ε hε ↦
+    (sewing_spec_clock hθ ω hδ hs ht hst hε).2.1)
+
+/-- **The sewing lemma with a control**, partition sums: if `ω` is a control on `[a, b]`, `θ > 1`,
+and `‖Ξ s t - Ξ s u - Ξ u t‖ ≤ ω(s, t) ^ θ` for `a ≤ s ≤ u ≤ t ≤ b`, then the Riemann sums of `Ξ`
+along partitions of `[s, t]` converge to `sewing Ξ s t` as the mesh tends to zero, for
+`a ≤ s` and `t ≤ b`. -/
+theorem hasPartitionLimit_sewing_control (hθ : 1 < θ) (ω : ControlOn ℝ (Icc a b))
+    (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
+      ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ (ω.toFun s t : ℝ) ^ θ)
+    {s t : ℝ} (hs : a ≤ s) (ht : t ≤ b) : HasPartitionLimit Ξ s t (sewing Ξ s t) := by
+  rcases lt_or_ge t s with hts | hst
+  · -- When `t < s` there are no partitions of `[s, t]`.
+    refine hasPartitionLimit_iff.2 fun _ _ ↦
+      ⟨1, one_pos, fun _ u hu hu0 hun _ ↦ absurd ?_ hts.not_ge⟩
+    rw [← hu0, ← hun]
+    exact hu (Fin.zero_le _)
+  · exact (sewing_spec_clock hθ ω hδ hs ht hst one_pos).2.2 s t le_rfl hst le_rfl
+
 /-- **The sewing lemma with a control** (Lyons–Caruana–Lévy, Theorem 4.3; Friz–Victoir,
 Lemma 6.2, for the constant). Let `ω` be a control on `[a, b]`, `θ > 1`, and let the defect of
 `Ξ` satisfy `‖Ξ s t - Ξ s u - Ξ u t‖ ≤ ω(s, t) ^ θ` for `a ≤ s ≤ u ≤ t ≤ b`. Then `sewing Ξ` is
 additive on the simplex of `[a, b]`, `‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ω(s, t) ^ θ`,
 and the Riemann sums of `Ξ` along partitions of `[s, t]` converge to `sewing Ξ s t` as the mesh
 tends to zero. -/
-theorem sewing_spec_control [CompleteSpace E] {a b : ℝ} (hθ : 1 < θ)
-    (ω : ControlOn ℝ (Icc a b))
+theorem sewing_spec_control (hθ : 1 < θ) (ω : ControlOn ℝ (Icc a b))
     (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
       ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ (ω.toFun s t : ℝ) ^ θ) :
     (∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b →
       sewing Ξ s t = sewing Ξ s u + sewing Ξ u t) ∧
     (∀ s t, a ≤ s → s ≤ t → t ≤ b →
       ‖sewing Ξ s t - Ξ s t‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * (ω.toFun s t : ℝ) ^ θ) ∧
-    (∀ s t, a ≤ s → s ≤ t → t ≤ b → HasPartitionLimit Ξ s t (sewing Ξ s t)) := by
-  -- On `[c, d] ⊆ [a, b]`, read `Ξ` on the clock `ω(c, ·) + ε id`.
-  have key (c d : ℝ) (hac : a ≤ c) (hdb : d ≤ b) (hcd : c ≤ d) (ε : ℝ) (hε : 0 < ε) :
-      (∀ s u t, c ≤ s → s ≤ u → u ≤ t → t ≤ d →
-        sewing Ξ s t = sewing Ξ s u + sewing Ξ u t) ∧
-      ‖sewing Ξ c d - Ξ c d‖ ≤ 1 / (1 - 2 ^ (1 - θ)) * ((ω.toFun c d : ℝ) + ε * (d - c)) ^ θ ∧
-      (∀ s t, c ≤ s → s ≤ t → t ≤ d → HasPartitionLimit Ξ s t (sewing Ξ s t)) := by
-    obtain ⟨hm, hc, Ξ', hδ', hΞ⟩ := ω.exists_germ_comp_clock (by linarith) hδ hac hdb hε
-    have h := sewing_spec_comp (C := 1) hθ hm.monotoneOn hc
-      (fun σ μ ρ h₁ h₂ h₃ h₄ ↦ (hδ' σ μ ρ h₁ h₂ h₃ h₄).trans_eq (one_mul _).symm) hΞ
-    have hb := h.2.1 c d le_rfl hcd le_rfl
-    simp only [ω.zero_diag, NNReal.coe_zero, zero_add] at hb
-    rw [add_sub_assoc, ← mul_sub] at hb
-    exact ⟨h.1, hb, h.2.2⟩
-  refine ⟨fun s u t hs hsu hut ht ↦ ?_, fun s t hs hst ht ↦ ?_, fun s t hs hst ht ↦ ?_⟩
-  · exact (key a b le_rfl le_rfl (hs.trans (hsu.trans (hut.trans ht))) 1 one_pos).1
-      s u t hs hsu hut ht
-  · -- The bound holds with `ω(s, t) + ε (t - s)` for every `ε > 0`; let `ε → 0`.
-    have hcont : ContinuousAt (fun ε : ℝ ↦
-        1 / (1 - 2 ^ (1 - θ)) * ((ω.toFun s t : ℝ) + ε * (t - s)) ^ θ) 0 :=
-      ((continuous_const.add (continuous_id.mul continuous_const)).continuousAt.rpow_const
-        (Or.inr (by linarith))).const_mul _
-    have h := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    simp only [zero_mul, add_zero] at h
-    exact ge_of_tendsto h (eventually_nhdsWithin_of_forall fun ε hε ↦
-      (key s t hs ht hst ε hε).2.1)
-  · exact (key a b le_rfl le_rfl (hs.trans (hst.trans ht)) 1 one_pos).2.2 s t hs hst ht
+    (∀ s t, a ≤ s → s ≤ t → t ≤ b → HasPartitionLimit Ξ s t (sewing Ξ s t)) :=
+  ⟨fun _ _ _ hs hsu hut ht ↦ (sewing_add_adjacent_control hθ ω hδ hs hsu hut ht).symm,
+    fun _ _ hs hst ht ↦ norm_sewing_sub_le_control hθ ω hδ hs hst ht,
+    fun _ _ hs _ ht ↦ hasPartitionLimit_sewing_control hθ ω hδ hs ht⟩
+
+end Control
 
 end TauCeti
