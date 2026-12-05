@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
-import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
+import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 
 /-!
 # Multivariate power series over a regular local ring
