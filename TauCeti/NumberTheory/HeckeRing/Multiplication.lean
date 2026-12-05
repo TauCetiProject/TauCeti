@@ -138,6 +138,13 @@ lemma single_mul_single {H : Subgroup G} [IsHeckeTriple Δ H H]
     single R D₁ a * single R D₂ b = a • b • structureConstants R H H H D₁.rep D₂.rep :=
   mul_single_single R D₁ D₂ a b
 
+/-- The product of two basis elements with coefficient one is the function of structure constants
+at their representatives. -/
+lemma single_one_mul_single_one {H : Subgroup G} [IsHeckeTriple Δ H H]
+    (D₁ D₂ : HeckeCoset Δ H H) :
+    single R D₁ 1 * single R D₂ 1 = structureConstants R H H H D₁.rep D₂.rep := by
+  rw [single_mul_single, one_smul, one_smul]
+
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity
 at most one, then the product of the two basis elements is the third basis element.

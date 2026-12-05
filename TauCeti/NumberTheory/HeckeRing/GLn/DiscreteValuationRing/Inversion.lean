@@ -40,6 +40,8 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
+* `HeckeRing.GLn.minusculeDiag_two_two_mem`: a submonoid of `GL₂(K)` containing `GL₂(R)` and
+  `η₁` contains the scalar `η₂ = π`.
 
 ## References
 
@@ -108,6 +110,18 @@ theorem minusculeDiag_self_mul_inv_mem_doubleCoset (π : Kˣ) {j : ℕ} (hj : j 
   rw [minusculeDiag_self_mul_inv_eq π hj]
   exact mem_doubleCoset.mpr ⟨_, inv_mem (permutationGL_mem_integralGL _), _,
     permutationGL_mem_integralGL _, rfl⟩
+
+/-- A submonoid `Δ` containing `GL₂(R)` and `η = diag(π, 1)` contains the scalar matrix `π`: it is
+`(w η w⁻¹) η` for the permutation matrix `w ∈ GL₂(R)`. -/
+theorem minusculeDiag_two_two_mem {π : Kˣ} {Δ : Submonoid (GL (Fin 2) K)}
+    (hΔ : (integralGL R K (Fin 2)).toSubmonoid ≤ Δ) (hη : minusculeDiag π 2 1 ∈ Δ) :
+    minusculeDiag π 2 2 ∈ Δ := by
+  have hw (σ : Equiv.Perm (Fin 2)) : permutationGL (k := K) σ ∈ Δ :=
+    hΔ (permutationGL_mem_integralGL (R := R) σ)
+  have h := minusculeDiag_self_mul_inv_eq π (n := 2) (j := 1) (by norm_num)
+  rw [mul_inv_eq_iff_eq_mul] at h
+  rw [h]
+  exact mul_mem (mul_mem (mul_mem (by simpa using hw Fin.revPerm⁻¹) hη) (hw _)) hη
 
 section Units
 

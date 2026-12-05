@@ -994,6 +994,12 @@ lemma degree_eq_natCard_decompQuotient (D : HeckeCoset Δ H₁ H₂) :
     D.degree = Nat.card (DecompQuotient H₁ H₂ (D.rep : G)) :=
   (rfl)
 
+/-- The degree at an explicit representative counts its decomposition quotient:
+`deg(H₁gH₂) = #(H₁ ⧸ (H₁ ∩ gH₂g⁻¹))` for any `g`, not only the chosen `rep`. -/
+lemma degree_mk_eq_natCard_decompQuotient (g : Δ) :
+    (HeckeCoset.mk H₁ H₂ g).degree = Nat.card (DecompQuotient H₁ H₂ (g : G)) :=
+  degree_mk g
+
 variable [IsHeckeTriple Δ H₁ H₂]
 
 /-- Under the Hecke-triple hypothesis the decomposition quotient is finite, so the degree is

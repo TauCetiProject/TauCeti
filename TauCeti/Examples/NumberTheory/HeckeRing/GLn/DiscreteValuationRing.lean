@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Commutativity
-public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.RankTwo
 
 /-!
@@ -79,21 +78,19 @@ example (π : Kˣ) :
       single ℤ (minusculeCoset R π 1 0) 1 :=
   single_minusculeCoset_self_mul_single_inv ℤ π le_rfl
 
--- `n = 2`: `T² = T(ϖ²) + (q + 1) S` over a nonarchimedean local field.
+-- `n = 2`: `T² = T(ϖ²) + (q + 1) S` over a nonarchimedean local field, for a uniformizer `ϖ` of
+-- `𝒪[L]` with image `π` in `L`.
 example (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-    {ϖ : 𝒪[L]} (hϖ : Irreducible ϖ) :
-    single ℤ (minusculeCoset 𝒪[L] (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 1) 1 *
-        single ℤ (minusculeCoset 𝒪[L] (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 1) 1 =
+    {ϖ : 𝒪[L]} (hϖ : Irreducible ϖ) {π : Lˣ} (hπ : algebraMap 𝒪[L] L ϖ = π) :
+    single ℤ (minusculeCoset 𝒪[L] π 2 1) 1 * single ℤ (minusculeCoset 𝒪[L] π 2 1) 1 =
       single ℤ (HeckeCoset.mk (integralGL 𝒪[L] L (Fin 2)) (integralGL 𝒪[L] L (Fin 2))
-          ⟨minusculeDiag (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 1 ^ 2,
-            Submonoid.mem_top _⟩) 1 +
-        single ℤ (minusculeCoset 𝒪[L] (Units.mk0 (ϖ : L) (by simpa using hϖ.ne_zero)) 2 2)
-          (Nat.card 𝓀[L] + 1 : ℤ) :=
-  single_minusculeCoset_two_one_mul_self ℤ hϖ rfl
+          ⟨minusculeDiag π 2 1 ^ 2, Submonoid.mem_top _⟩) 1 +
+        single ℤ (minusculeCoset 𝒪[L] π 2 2) (Nat.card 𝓀[L] + 1 : ℤ) :=
+  single_minusculeCoset_two_one_mul_self ℤ hϖ hπ
 
 -- `n = 2`, `q = 3`: `T(ϖ²)` has `q² + q = 12` cosets.
 example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
     (HeckeCoset.mk (integralGL R K (Fin 2)) (integralGL R K (Fin 2))
       ⟨minusculeDiag π 2 1 ^ 2, Submonoid.mem_top _⟩).degree = 12 := by
-  rw [degree_mk_minusculeDiag_two_one_sq hϖ hπ, hq]
+  rw [degree_mk_minusculeDiag_two_one_sq hϖ hπ (Submonoid.mem_top _), hq]
   norm_num
