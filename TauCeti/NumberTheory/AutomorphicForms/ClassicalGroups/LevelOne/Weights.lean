@@ -13,6 +13,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 
 `TauCeti.ModularForm.ClassicalWeightVector` uses a self-dual `TauCeti.DominantWeight` for
 the doubled integer coordinates and requires them to have the same parity.
+`TauCeti.ModularForm.ClassicalWeightVector.ofDoubledCoords` constructs the vector directly
+from coordinates with these properties.
 `TauCeti.ModularForm.ClassicalWeightVector.IsRegular` tests adjacent drops; the pairwise
 characterization gives the regularity condition of Chenevier–Taïbi, §1.2 and §2.2 of
 *Discrete series multiplicities for classical groups over ℤ and level 1 algebraic cusp forms*.
@@ -58,6 +60,30 @@ theorem symmetric (w : ClassicalWeightVector m) (i : Fin m) :
 theorem doubledCoords_injective :
     Function.Injective (doubledCoords : ClassicalWeightVector m → Fin m → ℤ) :=
   Subtype.val_injective.comp (fun _ _ h => ClassicalWeightVector.ext h)
+
+/-- Construct a weight vector from weakly decreasing doubled integer coordinates that are
+negated by reversal and have common parity. -/
+def ofDoubledCoords (a : Fin m → ℤ) (ha : Antitone a)
+    (hs : ∀ i, a i.rev = -a i) (hp : ∀ i j, a i ≡ a j [ZMOD 2]) :
+    ClassicalWeightVector m where
+  toDominantWeight := ⟨a, ha⟩
+  dual_eq := Subtype.ext (funext fun i => calc
+    (DominantWeight.dual ⟨a, ha⟩).val i = -a i.rev := DominantWeight.dual_apply ⟨a, ha⟩ i
+    _ = a i := (congrArg Neg.neg (hs i)).trans (neg_neg _))
+  modEq_two := hp
+
+/-- Taking doubled coordinates after construction recovers the input function. -/
+@[simp]
+theorem doubledCoords_ofDoubledCoords (a : Fin m → ℤ) (ha : Antitone a)
+    (hs : ∀ i, a i.rev = -a i) (hp : ∀ i j, a i ≡ a j [ZMOD 2]) :
+    (ofDoubledCoords a ha hs hp).doubledCoords = a := by
+  rw [ofDoubledCoords]
+
+/-- Constructing a weight vector from its own doubled coordinates recovers the vector. -/
+@[simp]
+theorem ofDoubledCoords_doubledCoords (w : ClassicalWeightVector m) :
+    ofDoubledCoords w.doubledCoords w.toDominantWeight.antitone w.symmetric w.modEq_two = w :=
+  doubledCoords_injective (doubledCoords_ofDoubledCoords ..)
 
 /-- A vector is regular if each adjacent pair strictly decreases, except that no strict drop is
 required across the midpoint when the dimension is divisible by four. -/
