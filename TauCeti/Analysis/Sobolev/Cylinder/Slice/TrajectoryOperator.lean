@@ -16,7 +16,8 @@ import TauCeti.Topology.Instances.AddCircle.Coe
 # Cylinder operators as trajectory operators on paths of loops
 
 Let `F` be a finite-dimensional complex inner product space and `S : ℝ → C(S¹, F →L[ℝ] F)` a
-continuous bounded path of loops of real-linear maps. The linear Cauchy–Riemann operator
+path of loops of real-linear maps, with essentially bounded coefficients. The linear
+Cauchy–Riemann operator
 
 `D ξ = ∂s ξ + i (∂t ξ - S(s, t) ξ)`
 
@@ -41,6 +42,8 @@ loops `S(s)` applied to the slices of `ξ` (`TauCeti.CylinderSobolev.ae_sliceLp�
 
 * `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`: the trajectory operator
   of the path of slices of `x` is the path of slices of `D x`.
+* `TauCeti.CylinderSobolev.memLp_top_of_ae_apply_eq`: the coefficient field of `D` is essentially
+  bounded when `S` is continuous and bounded.
 
 ## References
 
@@ -67,7 +70,7 @@ variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {M : ℝ × ℝ →
 
 /-- The coefficient field of `∂s + i (∂t - S(s, t))` on jets is essentially bounded on the
 cylinder for a continuous bounded path `S`. -/
-private theorem memLp_of_ae_apply_eq (hS : Continuous S) (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
+theorem memLp_top_of_ae_apply_eq (hS : Continuous S) (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1)) :
     MemLp M ∞ stripMeasure := by
   obtain ⟨K, hK⟩ := hSb
@@ -75,7 +78,8 @@ private theorem memLp_of_ae_apply_eq (hS : Continuous S) (hSb : ∃ K, ∀ s t, 
   have hC : Continuous fun z : ℝ × ℝ ↦
       -((Complex.I • ContinuousLinearMap.id ℝ F).comp (S z.1 z.2)) :=
     (continuous_const.clm_comp hSc).neg
-  have hbound := memLp_top_firstOrderJetCoeff (Complex.I • ContinuousLinearMap.id ℝ F)
+  have hbound := memLp_top_firstOrderJetCoeff
+    (memLp_top_const (μ := stripMeasure) (Complex.I • ContinuousLinearMap.id ℝ F))
     (memLp_top_of_bound (μ := stripMeasure) hC.aestronglyMeasurable
       (‖Complex.I • ContinuousLinearMap.id ℝ F‖ * K) (ae_of_all _ fun z ↦ by
         rw [norm_neg]
@@ -104,12 +108,12 @@ local instance instCompleteSpaceSliceTrajectoryOperator : CompleteSpace F :=
   FiniteDimensional.completeSpace ℂ F
 
 /-- **Slicing intertwines the cylinder operator with the trajectory operator.** Let `S` be a
-continuous bounded path of loops of real-linear maps of `F`, let `M` be the coefficient field on
-jets of `D = ∂s + i (∂t - S(s, t))`, and let `AL` be the `L∞` class of the asymptotic operators
-`A(s) = i (d/dt - S(s))`. For `x ∈ W^{1,2}(ℝ × S¹, F)`, the trajectory operator
-`u ↦ (ι ∘ u)' + A(s) u` of the path of slices of `x` is the path of slices of `D x`. -/
-theorem familyDomainTrajectoryOperator_sliceH1L_ae_eq (hS : Continuous S)
-    (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
+path of loops of real-linear maps of `F`, let `M` be an essentially bounded coefficient field on
+jets of `D = ∂s + i (∂t - S(s, t))` (for instance for a continuous bounded `S`,
+`TauCeti.CylinderSobolev.memLp_top_of_ae_apply_eq`), and let `AL` be the `L∞` class of the
+asymptotic operators `A(s) = i (d/dt - S(s))`. For `x ∈ W^{1,2}(ℝ × S¹, F)`, the trajectory
+operator `u ↦ (ι ∘ u)' + A(s) u` of the path of slices of `x` is the path of slices of `D x`. -/
+theorem familyDomainTrajectoryOperator_sliceH1L_ae_eq (hMm : MemLp M ∞ stripMeasure)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
     {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
     (hAL : AL =ᵐ[μ₀] fun s ↦ Complex.I • CircleSobolev.loopOperator 1 (S s)) (x : H1 F) :
@@ -125,7 +129,7 @@ theorem familyDomainTrajectoryOperator_sliceH1L_ae_eq (hS : Continuous S)
         (derivSL 2 x + Complex.I • derivTL 2 x - jetOperator 2 stripMeasure M x),
       Lp.coeFn_sub (derivSL 2 x + Complex.I • derivTL 2 x) (jetOperator 2 stripMeasure M x),
       Lp.coeFn_add (derivSL 2 x) (Complex.I • derivTL 2 x), Lp.coeFn_smul Complex.I (derivTL 2 x),
-      coeFn_jetOperator (memLp_of_ae_apply_eq hS hSb hM) (x : Lp (F × F × F) 2 stripMeasure),
+      coeFn_jetOperator hMm (x : Lp (F × F × F) 2 stripMeasure),
       hM, coeFn_valueL x, coeFn_derivSL x, coeFn_derivTL x] with z h₁ h₂ h₃ h₄ hD hMz hv hs ht
     simp only [h₁, h₂, h₃, h₄, hD, hMz, hv, hs, ht, Pi.smul_apply, Pi.sub_apply, Pi.add_apply]
     exact neg_I_smul_add_I_smul_sub _ _ _
@@ -137,7 +141,7 @@ theorem familyDomainTrajectoryOperator_sliceH1L_ae_eq (hS : Continuous S)
     ae_restrict_of_ae (ae_weakFDeriv_sliceH1L_apply_one x),
     ae_restrict_of_ae (ae_derivative_prev_sliceH1L x),
     ae_restrict_of_ae (ae_inclusion_prev_sliceH1L x),
-    ae_restrict_of_ae (ae_sliceLpₗᵢ_eq_mulLoopL2 hS hSb hg),
+    ae_restrict_of_ae (ae_sliceLpₗᵢ_eq_mulLoopL2 hg),
     ae_restrict_of_ae (Lp.coeFn_sub (sliceLpₗᵢ (derivSL 2 x) + Complex.I • sliceLpₗᵢ (derivTL 2 x))
       (Complex.I • sliceLpₗᵢ g)),
     ae_restrict_of_ae (Lp.coeFn_add (sliceLpₗᵢ (derivSL 2 x))
