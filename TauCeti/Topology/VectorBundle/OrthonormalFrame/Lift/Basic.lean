@@ -171,6 +171,14 @@ theorem toFrame_mk (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
     s.toFrame ⟨x, p⟩ = ⟨x, s.frameAt p⟩ :=
   (s.exists_toFrame_eq_mk ⟨x, p⟩).choose_spec
 
+/-- A continuous local section `r` of the principal bundle of a lift has continuous frames
+`y ↦ s.frameAt (r y)`. -/
+theorem continuousOn_mk_frameAt (s : OrthonormalFrameLift F E n G ρ) {U : Set X}
+    {r : ∀ y, s.P y} (hr : ContinuousOn (fun y ↦ TotalSpace.mk' G y (r y)) U) :
+    ContinuousOn (fun y ↦
+      (⟨y, s.frameAt (r y)⟩ : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin n)))) U :=
+  (s.continuous_toFrame.comp_continuousOn hr).congr fun y _ ↦ (s.toFrame_mk (r y)).symm
+
 /-- **Equivariance of the frames**: the frame of `p • g` sends `v` to the frame of `p` applied to
 `ρ g v`. -/
 theorem frameAt_smul (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) (g : G)
