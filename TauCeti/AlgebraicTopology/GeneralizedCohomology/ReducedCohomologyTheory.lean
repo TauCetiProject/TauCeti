@@ -34,6 +34,9 @@ of natural transformations in every degree commuting with the suspension isomorp
 degreewise natural family is not enough. Reduced cohomology theories and their morphisms form a
 category.
 
+The structure and its morphisms follow the shape of Mathlib's `TopPair.HomologyPretheory`
+and `TopPair.HomologyPretheory.Hom` in `Mathlib.AlgebraicTopology.EilenbergSteenrod`.
+
 The value of a theory on a one-point space vanishes
 (`TauCeti.ReducedCohomologyTheory.isZero_obj_of_subsingleton`): the one-point space is the wedge
 of the empty family, whose value is an empty product. Consequently a based map that is constant
