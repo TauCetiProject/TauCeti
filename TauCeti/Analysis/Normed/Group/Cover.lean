@@ -26,8 +26,8 @@ import TauCeti.Topology.MetricSpace.CoveringNumbers
 * `Metric.IsSeparated.card_add_eq_mul_card`: packing by disjoint translates. If the points of `C`
   are more than `2 ρ` apart and every element of `S` has norm at most `ρ`, then the sums `c + s`
   are pairwise distinct, so `#(C + S) = #C * #S`.
-* `Metric.exists_isCover_card_mul_card_le_card_add` and
-  `Metric.packingNumber_two_mul_mul_card_le_card_add`: for a finite set `A` and such an `S`, `A`
+* `Finset.exists_isCover_card_mul_card_le_card_add` and
+  `Finset.packingNumber_two_mul_mul_card_le_card_add`: for a finite set `A` and such an `S`, `A`
   has a `2 ρ`-net `C ⊆ A` whose cardinality is the packing number of `A` at scale `2 ρ` and with
   `#C * #S ≤ #(A + S)`. In particular, that packing number times `#S` is at most `#(A + S)`.
 
@@ -94,7 +94,7 @@ theorem Metric.IsSeparated.card_add_eq_mul_card {E : Type*} [SeminormedAddGroup 
 /-- **Nets from packing.** If every element of `S` has norm at most `ρ`, then a finite set `A` has
 a `2 ρ`-net `C ⊆ A` with as many elements as the packing number of `A` at scale `2 ρ` and with
 `#C * #S ≤ #(A + S)`. -/
-theorem Metric.exists_isCover_card_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
+theorem Finset.exists_isCover_card_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
     [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E} (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
     ∃ C : Finset E, C ⊆ A ∧ IsCover (2 * ρ) (A : Set E) C ∧
       (#C : ℕ∞) = packingNumber (2 * ρ) (A : Set E) ∧ #C * #S ≤ #(A + S) := by
@@ -109,9 +109,9 @@ theorem Metric.exists_isCover_card_mul_card_le_card_add {E : Type*} [SeminormedA
 /-- **Packing bound.** If every element of `S` has norm at most `ρ`, then the packing number of a
 finite set `A` at scale `2 ρ`, times `#S`, is at most `#(A + S)`: the translates of `S` by a
 `2 ρ`-separated subset of `A` are disjoint subsets of `A + S`. -/
-theorem Metric.packingNumber_two_mul_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
+theorem Finset.packingNumber_two_mul_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
     [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E} (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
     packingNumber (2 * ρ) (A : Set E) * #S ≤ #(A + S) := by
-  obtain ⟨C, -, -, hC, hCS⟩ := exists_isCover_card_mul_card_le_card_add A hS
+  obtain ⟨C, -, -, hC, hCS⟩ := A.exists_isCover_card_mul_card_le_card_add hS
   rw [← hC]
   exact_mod_cast hCS
