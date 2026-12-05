@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Finset.SampleVariance
+public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Moments.Sample.Mean
 public import TauCeti.Probability.StrongLaw
 
@@ -13,7 +13,7 @@ public import TauCeti.Probability.StrongLaw
 # The sample variance: unbiasedness and strong consistency
 
 The algebraic definition and identities of `TauCeti.sampleVariance` are in
-`TauCeti.Algebra.BigOperators.Finset.SampleVariance`.
+`TauCeti.Analysis.Convex.FiniteMean`.
 
 For `r ≥ 2` real random variables that are square-integrable, pairwise independent, and have a
 common mean and a common variance `v`, the sample variance has expectation `v`. For a pairwise
