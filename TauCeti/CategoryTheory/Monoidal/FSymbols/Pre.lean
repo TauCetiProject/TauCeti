@@ -142,7 +142,6 @@ def PentagonAt (P : PreFSymbols R N) (A B C D E : ι) : Prop :=
           P.F B C D s ⟨t, x, z⟩ ⟨r, k, m⟩
 
 /-- The entrywise equation characterizing the pentagon at fixed outer indices. -/
-@[simp]
 theorem pentagonAt_iff (P : PreFSymbols R N) (A B C D E : ι) :
     P.PentagonAt A B C D E ↔
       ∀ (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))

@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pre
 
 /-!
-# Fusion rules, F-symbols and R-symbols
+# F-symbols and R-symbols
 
 A linear monoidal category whose objects are finite direct sums of simple objects `S_a`, each with
 endomorphisms the base ring, can be described by finite data. Fix a finite index set `ι` of simple
@@ -33,9 +33,11 @@ unit of a monoidal category commute.
 ## Main definitions
 
 * `TauCeti.FusionRules ι`: a unit index `unit : ι` and multiplicities `N : ι → ι → ι → ℕ`
-  satisfying the unit laws `N_{ua}^b = N_{au}^b = [a = b]`.
+  satisfying the unit laws `N_{ua}^b = N_{au}^b = [a = b]`
+  (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
 * `TauCeti.FusionRules.Left` and `TauCeti.FusionRules.Right`: the row and column index types
-  `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and `Σ f, Fin N_{bc}^f × Fin N_{af}^d` of `F^{abc}_d`.
+  `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and `Σ f, Fin N_{bc}^f × Fin N_{af}^d` of `F^{abc}_d`
+  (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
 * `TauCeti.PreFSymbols R N`: invertible F-matrices satisfying the triangle, before imposing
   the pentagon (imported from `TauCeti.CategoryTheory.Monoidal.FSymbols.Pre`).
 * `TauCeti.FSymbols R N`: matrices `F^{abc}_d` with two-sided inverses `(F^{abc}_d)⁻¹`,
