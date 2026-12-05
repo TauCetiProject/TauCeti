@@ -254,8 +254,8 @@ private theorem exists_continuousOn_ae_eq_abs_le_of_isEmpty [IsEmpty ι] (k : �
   have hnorm : seminorm k 0 (Nat.zero_le k) u =
       |value k u x| * (μ univ).toReal ^ (1 / p.toReal) := by
     rw [seminorm_zero_apply, Lp.norm_def, hg, eLpNorm_const _ (zero_lt_one.trans_le Fact.out).ne'
-      (by rwa [Ne, Measure.restrict_eq_zero, hμΩ]), Measure.restrict_apply_univ, hμΩ,
-      ENNReal.toReal_mul, ENNReal.toReal_rpow, toReal_eNorm, Real.norm_eq_abs]
+      (by rwa [Ne, Measure.restrict_eq_zero, hμΩ])]
+    simp [hμΩ, ENNReal.toReal_mul, ENNReal.toReal_rpow]
   rw [Fin.sum_univ_succ]
   simp only [Fin.val_zero, CharP.cast_eq_zero, Fintype.card_eq_zero, zero_div, sub_zero,
     Real.rpow_zero, one_mul]
