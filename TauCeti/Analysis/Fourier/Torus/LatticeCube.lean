@@ -46,8 +46,6 @@ with Fourier type on the torus.
 
 ## Main results
 
-* `TauCeti.fourier_indicator_Icc_one`: the Fourier transform of the indicator of an interval
-  `[α, β]` is `(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)`.
 * `TauCeti.fourier_indicator_cube`: the Fourier transform of a vector times the indicator of the
   cube `a ([0, 1]ᵈ - k)`.
 * `TauCeti.fourier_sum_indicator_cube`, `TauCeti.norm_fourier_sum_indicator_cube`: the Fourier
@@ -73,40 +71,6 @@ open TauCeti.UnitAddTorus (proj proj_apply)
 open scoped ENNReal Real RealInnerProductSpace FourierTransform
 
 namespace TauCeti
-
-/-! ### The interval -/
-
-/-- The Fourier transform of the indicator of the interval `[α, β]` is
-`(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)`. -/
-theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
-    𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w =
-      (β - α) * (cexp (-(π * (α + β) * w : ℝ) * I) * Real.sinc (π * (β - α) * w)) := by
-  obtain ⟨a, ha, rfl⟩ : ∃ a, 0 ≤ a ∧ β = α + a := ⟨β - α, by linarith, by ring⟩
-  have hexp : cexp (-(π * (α + (α + a)) * w : ℝ) * I) =
-      cexp (-(2 * π * α * w : ℝ) * I) * cexp (-(π * a * w : ℝ) * I) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  rw [add_sub_cancel_left, hexp, fourier_indicator_Icc_eq_intervalIntegral hαβ]
-  simp only [Pi.one_apply, smul_eq_mul, mul_one]
-  rcases ha.eq_or_lt with rfl | ha
-  · simp
-  -- Substitute `x = α + a s`, `s ∈ [0, 1]`, and integrate the exponential.
-  have hsplit (s : ℝ) : cexp (↑(-2 * π * (α + a * s) * w) * I) =
-      cexp (-(2 * π * α * w : ℝ) * I) * cexp (2 * (-(π * a * w) : ℝ) * I * s) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  have hsub := intervalIntegral.integral_comp_add_mul
-    (fun x : ℝ ↦ cexp (↑(-2 * π * x * w) * I)) ha.ne' α (a := 0) (b := 1)
-  simp only [mul_zero, add_zero, mul_one, hsplit, intervalIntegral.integral_const_mul,
-    Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc, Real.sinc_neg] at hsub
-  rw [eq_inv_smul_iff₀ ha.ne', Complex.real_smul] at hsub
-  rw [← hsub]
-  push_cast
-  ring
 
 /-! ### Cubes -/
 
@@ -261,12 +225,19 @@ private theorem fourier_sum_indicator_cube_smul (a r : ℝ) (c : (d → ℤ) →
         {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator (fun _ ↦ r • y) u) =
       r • 𝓕 (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
         {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator (fun _ ↦ y) u) := by
-  ext ξ
-  simp only [indicator_const_smul_apply, ← Finsupp.smul_sum, Real.fourier_eq, Pi.smul_apply,
-    ← integral_smul]
-  congr 1
-  ext v
-  rw [smul_comm]
+  have h := VectorFourier.fourierIntegral_const_smul 𝐞 volume (innerₗ (EuclideanSpace ℝ d))
+    (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
+      {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator (fun _ ↦ y) u) (r : ℂ)
+  rw [Complex.coe_smul, Complex.coe_smul] at h
+  refine (congrArg 𝓕 ?_).trans h
+  ext u
+  simp only [indicator_const_smul_apply, ← Finsupp.smul_sum, Pi.smul_apply]
+
+/-- The trigonometric polynomial `∑ₖ eₖ • c k` on the torus is continuous. -/
+private theorem continuous_finsupp_sum_mFourier_smul (c : (d → ℤ) →₀ X) :
+    Continuous fun t : UnitAddTorus d ↦ c.sum fun k y ↦ mFourier k t • y := by
+  simp only [Finsupp.sum]
+  fun_prop
 
 /-- The Fourier transform of a function constant on the lattice cubes `a ([0, 1]ᵈ - k)` is
 continuous. -/
@@ -276,15 +247,10 @@ private theorem continuous_fourier_sum_indicator_cube [CompleteSpace X] {a : ℝ
         {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator
           (fun _ ↦ r • y) u) := by
   rw [fourier_sum_indicator_cube_smul, funext (fourier_sum_indicator_cube ha c)]
-  have hcoord (j : d) : Continuous fun ξ : EuclideanSpace ℝ d ↦ ξ j := PiLp.continuous_apply 2 _ j
-  refine continuous_const.smul (Continuous.smul (continuous_const.mul
-    (continuous_finsetProd _ fun j _ ↦ ?_)) ?_)
-  · exact (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
-      (continuous_const.mul (hcoord j))).neg.mul continuous_const)).mul
-      (Complex.continuous_ofReal.comp (Real.continuous_sinc.comp (continuous_const.mul (hcoord j))))
-  · simp only [Finsupp.sum]
-    exact continuous_finsetSum _ fun k _ ↦ ((mFourier k).continuous.comp
-      (proj.continuous.comp (continuous_const_smul a))).smul continuous_const
+  have := Real.continuous_sinc
+  have := (continuous_finsupp_sum_mFourier_smul c).comp
+    (proj.continuous.comp (continuous_const_smul a))
+  exact Continuous.const_smul (by fun_prop) r
 
 /-- **The `L^q` norm of the Fourier transform of a function constant on lattice cubes.** For
 `a > 0` and `q > 1`, the integral of `‖𝓕 f‖^q` for the function `f` equal to `c k` on the cube
@@ -300,10 +266,8 @@ theorem lintegral_rpow_eNorm_fourier_sum_indicator_cube [CompleteSpace X] {a : �
         ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1},
           ENNReal.ofReal (∏ j, sincPeriodicSum q (v j)) *
             ‖c.sum fun k y ↦ mFourier k (proj v) • y‖ₑ ^ q := by
-  set P : UnitAddTorus d → X := fun t ↦ c.sum fun k y ↦ mFourier k t • y with hP
-  have hPc : Continuous P := by
-    simp only [hP, Finsupp.sum]
-    fun_prop
+  set P : UnitAddTorus d → X := fun t ↦ c.sum fun k y ↦ mFourier k t • y
+  have hPc : Continuous P := continuous_finsupp_sum_mFourier_smul c
   -- The integrand, as a function of `η = a ξ`.
   set W : EuclideanSpace ℝ d → ℝ≥0∞ := fun η ↦
     (∏ j, ENNReal.ofReal (|Real.sinc (π * η j)| ^ q)) * ‖P (proj η)‖ₑ ^ q with hW
@@ -315,14 +279,18 @@ theorem lintegral_rpow_eNorm_fourier_sum_indicator_cube [CompleteSpace X] {a : �
   have hpt (ξ : EuclideanSpace ℝ d) : ‖𝓕 (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
       {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator (fun _ ↦ y) u)
         ξ‖ₑ ^ q = ENNReal.ofReal (a ^ (q * Fintype.card d)) * W (a • ξ) := by
-    rw [← ofReal_norm, norm_fourier_sum_indicator_cube ha,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith),
-      Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) (by positivity),
-      ← Real.finsetProd_rpow _ _ (fun j _ ↦ abs_nonneg _), ← Real.rpow_natCast,
-      ← Real.rpow_mul ha.le, ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_prod_of_nonneg (fun j _ ↦ by positivity),
-      ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith), ofReal_norm]
-    simp only [hW, hP, PiLp.smul_apply, smul_eq_mul, mul_assoc, mul_comm (Fintype.card d : ℝ) q]
+    -- The real identity `‖𝓕 f ξ‖ ^ q = a ^ (q d) ((∏ⱼ |sinc (π a ξⱼ)| ^ q) ‖P (a ξ)‖ ^ q)`.
+    have hreal : (a ^ Fintype.card d * (∏ j, |Real.sinc (π * a * ξ j)|) *
+        ‖P (proj (a • ξ))‖) ^ q = a ^ (q * Fintype.card d) *
+          ((∏ j, |Real.sinc (π * (a • ξ) j)| ^ q) * ‖P (proj (a • ξ))‖ ^ q) := by
+      rw [mul_comm q, Real.rpow_mul ha.le, Real.rpow_natCast,
+        Real.finsetProd_rpow _ _ fun j _ ↦ abs_nonneg _]
+      simp (disch := positivity) only [Real.mul_rpow, PiLp.smul_apply, smul_eq_mul, mul_assoc]
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith),
+      norm_fourier_sum_indicator_cube ha, hreal]
+    simp (disch := positivity) only [hW, ENNReal.ofReal_mul, ← ofReal_norm,
+      ENNReal.ofReal_rpow_of_nonneg]
+    rw [ENNReal.ofReal_prod_of_nonneg fun j _ ↦ by positivity]
   -- Folding `ℝᵈ` onto the unit cube by the periodicity of `P`.
   have hfold (v : EuclideanSpace ℝ d) : ∑' n : d → ℤ, W (v + latticePoint n) =
       ENNReal.ofReal (∏ j, sincPeriodicSum q (v j)) * ‖P (proj v)‖ₑ ^ q := by
@@ -341,7 +309,7 @@ theorem lintegral_rpow_eNorm_fourier_sum_indicator_cube [CompleteSpace X] {a : �
       finrank_euclideanSpace, lintegral_smul_measure, smul_eq_mul, abs_inv]
   simp_rw [hpt]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hscale,
-    TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint hWm]
+    TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint hWm.aemeasurable]
   simp_rw [hfold]
   rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), abs_of_pos (by positivity),
     ← Real.rpow_natCast, ← Real.rpow_neg_one, ← Real.rpow_mul ha.le, ← Real.rpow_add ha]
@@ -350,17 +318,32 @@ theorem lintegral_rpow_eNorm_fourier_sum_indicator_cube [CompleteSpace X] {a : �
 
 /-! ### Comparison with the torus -/
 
-/-- With values normalized by `a^(-d/p)`, where `1 / p + 1 / q = 1`, the integral of the `q`-th
-power of the norm of the Fourier transform is the weighted integral over the unit cube. -/
-private theorem lintegral_rpow_eNorm_fourier_sum_indicator_cube_toReal [CompleteSpace X]
+/-- The `L^q` norm of the trigonometric polynomial `∑ₖ eₖ • c k` on the torus, as the `1/q`-th
+power of an integral over the unit cube `(0, 1]ᵈ`. -/
+private theorem eLpNorm_finsupp_sum_mFourier_smul_eq {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq_top : q ≠ ∞)
+    (c : (d → ℤ) →₀ X) :
+    eLpNorm (fun t : UnitAddTorus d ↦ c.sum fun k y ↦ mFourier k t • y) q volume =
+      (∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1},
+        ‖c.sum fun k y ↦ mFourier k (proj v) • y‖ₑ ^ q.toReal) ^ (1 / q.toReal) := by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top
+      (continuous_finsupp_sum_mFourier_smul c).aestronglyMeasurable,
+    TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj fun t ↦
+      ‖c.sum fun k y ↦ mFourier k t • y‖ₑ ^ q.toReal]
+
+/-- With values normalized by `a^(-d/p)`, where `1 / p + 1 / q = 1`, the `L^q` norm of the Fourier
+transform is the `1/q`-th power of the weighted integral over the unit cube `(0, 1]ᵈ`. -/
+private theorem eLpNorm_fourier_sum_indicator_cube_eq [CompleteSpace X]
     {p q : ℝ≥0∞} {a : ℝ} (ha : 0 < a) (hpq : p⁻¹ + q⁻¹ = 1) (hq : 1 < q) (hq_top : q ≠ ∞)
     (c : (d → ℤ) →₀ X) :
-    ∫⁻ ξ, ‖𝓕 (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
+    eLpNorm (𝓕 fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
         {u : EuclideanSpace ℝ d | ∀ j, u j / a + k j ∈ Icc (0 : ℝ) 1}.indicator
-          (fun _ ↦ (a ^ (-(Fintype.card d : ℝ) / p.toReal) : ℝ) • y) u) ξ‖ₑ ^ q.toReal =
-      ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1},
+          (fun _ ↦ (a ^ (-(Fintype.card d : ℝ) / p.toReal) : ℝ) • y) u) q volume =
+      (∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1},
         ENNReal.ofReal (∏ j, sincPeriodicSum q.toReal (v j)) *
-          ‖c.sum fun k y ↦ mFourier k (proj v) • y‖ₑ ^ q.toReal := by
+          ‖c.sum fun k y ↦ mFourier k (proj v) • y‖ₑ ^ q.toReal) ^ (1 / q.toReal) := by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (zero_lt_one.trans hq).ne' hq_top
+    (continuous_fourier_sum_indicator_cube ha _ c).aestronglyMeasurable]
+  congr 1
   have hq' : 1 < q.toReal := by
     simpa using ENNReal.toReal_strict_mono hq_top hq
   have hpq' : p.toReal⁻¹ + q.toReal⁻¹ = 1 := by
@@ -400,17 +383,9 @@ theorem sincLower_rpow_mul_eLpNorm_le_eLpNorm_fourier_sum_indicator_cube {a : �
           (fun _ ↦ (a ^ (-(Fintype.card d : ℝ) / p.toReal) : ℝ) • y) u) q volume := by
   have hq' : 1 < q.toReal := by
     simpa using ENNReal.toReal_strict_mono hq_top hq
-  have hq0 : q ≠ 0 := (zero_lt_one.trans hq).ne'
-  have hPc : Continuous fun t : UnitAddTorus d ↦ c.sum fun k y ↦ mFourier k t • y := by
-    simp only [Finsupp.sum]
-    fun_prop
-  have hFc := continuous_fourier_sum_indicator_cube ha (a ^ (-(Fintype.card d : ℝ) / p.toReal)) c
   have hC := sincLower_pos hq'
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hPc.aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hFc.aestronglyMeasurable,
-    lintegral_rpow_eNorm_fourier_sum_indicator_cube_toReal ha hpq hq hq_top,
-    TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj
-      (hPc.eNorm.measurable.pow_const _),
+  rw [eLpNorm_finsupp_sum_mFourier_smul_eq (zero_lt_one.trans hq).ne' hq_top,
+    eLpNorm_fourier_sum_indicator_cube_eq ha hpq hq hq_top,
     div_eq_mul_one_div (Fintype.card d : ℝ), Real.rpow_mul hC.le, Real.rpow_natCast,
     ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
     ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
@@ -434,16 +409,8 @@ theorem eLpNorm_fourier_sum_indicator_cube_le {a : ℝ} (ha : 0 < a) (hpq : p⁻
   have hq1 : 1 < q := lt_of_lt_of_le (by norm_num) hq
   have hq' : 2 ≤ q.toReal := by
     simpa using ENNReal.toReal_mono hq_top hq
-  have hq0 : q ≠ 0 := (zero_lt_one.trans hq1).ne'
-  have hPc : Continuous fun t : UnitAddTorus d ↦ c.sum fun k y ↦ mFourier k t • y := by
-    simp only [Finsupp.sum]
-    fun_prop
-  have hFc := continuous_fourier_sum_indicator_cube ha (a ^ (-(Fintype.card d : ℝ) / p.toReal)) c
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hPc.aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top hFc.aestronglyMeasurable,
-    lintegral_rpow_eNorm_fourier_sum_indicator_cube_toReal ha hpq hq1 hq_top,
-    TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj
-      (hPc.eNorm.measurable.pow_const _)]
+  rw [eLpNorm_fourier_sum_indicator_cube_eq ha hpq hq1 hq_top,
+    eLpNorm_finsupp_sum_mFourier_smul_eq (zero_lt_one.trans hq1).ne' hq_top]
   refine ENNReal.rpow_le_rpow (lintegral_mono fun v ↦ ?_) (by positivity)
   refine mul_le_of_le_one_left zero_le (ENNReal.ofReal_le_one.2 ?_)
   exact Finset.prod_le_one₀ (fun j _ ↦ sincPeriodicSum_nonneg _ _)

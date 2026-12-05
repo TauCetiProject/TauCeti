@@ -54,10 +54,8 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint`: unfolding, the integral
   over `ℝᵈ` is the integral over the half-open unit cube `(0, 1]ᵈ` of the sum over the lattice
   translates, since these translates of the cube tile `ℝᵈ`.
-* `TauCeti.UnitAddTorus.measurePreserving_proj_restrict_Ioc`,
-  `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj`: the projection carries Lebesgue
-  measure on `(0, 1]ᵈ` to the volume of the torus, so integrals over the torus are integrals of
-  lifts over `(0, 1]ᵈ`.
+* `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj`: integrals over the torus are
+  integrals of lifts over `(0, 1]ᵈ`.
 -/
 
 public section
@@ -273,7 +271,7 @@ variable [Fintype d]
 `(0, 1]ᵈ` of the sum of `F` over the lattice translates, since these translates of the cube tile
 `ℝᵈ`. -/
 theorem lintegral_eq_setLIntegral_tsum_add_latticePoint {F : EuclideanSpace ℝ d → ℝ≥0∞}
-    (hF : Measurable F) :
+    (hF : AEMeasurable F) :
     ∫⁻ v, F v = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1},
       ∑' n : d → ℤ, F (v + latticePoint n) := by
   set cube := {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}
@@ -293,34 +291,23 @@ theorem lintegral_eq_setLIntegral_tsum_add_latticePoint {F : EuclideanSpace ℝ 
     simpa only [sub_add_cancel] using h
   rw [← setLIntegral_univ, ← hunion, lintegral_iUnion hS hdisj]
   simp_rw [htrans]
-  exact (lintegral_tsum fun n ↦ (hF.comp (measurable_add_const _)).aemeasurable).symm
+  exact (lintegral_tsum fun n ↦
+    (hF.comp_quasiMeasurePreserving
+      (measurePreserving_add_right volume (latticePoint n)).quasiMeasurePreserving).restrict).symm
 
-/-- The projection carries Lebesgue measure on the half-open unit cube `(0, 1]ᵈ` to the volume of
-the torus. -/
-theorem measurePreserving_proj_restrict_Ioc :
-    MeasurePreserving proj (volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1})
-      volume := by
-  have h := (PiLp.volume_preserving_ofLp d).restrict_preimage
-    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc (a := (0 : ℝ)) (b := 1))
-  have hpre : (WithLp.ofLp : EuclideanSpace ℝ d → d → ℝ) ⁻¹' univ.pi (fun _ ↦ Ioc (0 : ℝ) 1) =
-      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} := by
-    ext v
-    simp
-  rw [hpre] at h
-  have hcoe : MeasurePreserving (fun x : d → ℝ ↦ fun i ↦ (x i : UnitAddCircle))
-      (volume.restrict (univ.pi fun _ ↦ Ioc (0 : ℝ) 1)) volume := by
-    refine ⟨(continuous_pi fun i ↦ (AddCircle.continuous_mk' 1).comp
-      (continuous_apply i)).measurable, ?_⟩
-    have hmap := UnitAddTorus.map_coe_restrict_pi_Ioc (d := d) 0 1
-    simp only [Pi.zero_apply, zero_add, Nat.cast_one, one_pow, one_smul] at hmap
-    rw [hmap, UnitAddTorus.volume_eq_pi_haarAddCircle]
-  exact hcoe.comp h
-
-/-- The integral of a measurable function over the torus is the integral of its lift over the
-half-open unit cube `(0, 1]ᵈ`. -/
-theorem lintegral_eq_setLIntegral_comp_proj {H : UnitAddTorus d → ℝ≥0∞} (hH : Measurable H) :
-    ∫⁻ t, H t = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}, H (proj v) :=
-  (measurePreserving_proj_restrict_Ioc.lintegral_comp hH).symm
+/-- The integral of a function over the torus is the integral of its lift over the half-open unit
+cube `(0, 1]ᵈ`. -/
+theorem lintegral_eq_setLIntegral_comp_proj (H : UnitAddTorus d → ℝ≥0∞) :
+    ∫⁻ t, H t = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}, H (proj v) := by
+  have hae : {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} =ᵐ[volume]
+      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+    have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
+      (Measure.pi_Ioc_ae_eq_pi_Icc (s := univ) (f := fun _ ↦ (0 : ℝ)) (g := fun _ ↦ 1))
+    convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
+  have h := setLIntegral_cube_comp_proj_add H 0
+  simp only [add_zero] at h
+  rw [Measure.restrict_congr_set hae, h, volume_eq_pi_haarAddCircle]
+  rfl
 
 end Unfolding
 
