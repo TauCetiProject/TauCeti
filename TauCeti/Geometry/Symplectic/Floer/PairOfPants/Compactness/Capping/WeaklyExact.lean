@@ -165,10 +165,9 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_capping_ne_zero_of_isWeakly
   have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
     obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
     have hW₀ : (L₀, z) ∈ W := hCW ⟨hL₀, hZS hz⟩
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hωW (hJt _ hW₀) (hJ₀ _ hW₀)
-      (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ L₀ hL₀ z (hZS hz)).not_ge hκw
+    exact (hκ L₀ hL₀ z (hZS hz)).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hωW
+      (hJt _ hW₀) (hJ₀ _ hW₀) (hw.of_le (by simp)) hwhol
+      (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
   subst hZ
   simp only [Finset.coe_empty, sdiff_empty] at hv hconv hpt hdconv hvfl hint_v
   simp only [Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hvE
