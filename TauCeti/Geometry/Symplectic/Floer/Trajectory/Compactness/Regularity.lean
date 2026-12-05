@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
@@ -59,10 +60,11 @@ The `C¹` statement applies the elliptic `C¹` convergence theorem for Floer sol
 domains, `contMDiffOn_and_isComplexLinearMap_of_eventually_subset` in the same namespace, on the
 open set of points off the translates of `Z` (`TauCeti.isOpen_setOf_fract_snd_notMem`): every such
 point has a neighbourhood which eventually lies in the half-cylinders, and the compactness theorem
-bounds the energy densities on compact sets there. The energy densities then converge off the
-translates of `Z` (`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`),
-and so do their restrictions to the half-cylinders, which agree with them on every disc
-eventually. The energy accounting on the cylinder
+bounds the energy densities on compact sets there. The restrictions of the energy densities to
+the half-cylinders then converge off the translates of `Z`
+(`tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`, in the namespace
+`TauCeti.SmoothTwoForm`), and they agree with the densities on every disc eventually. The energy
+accounting on the cylinder
 (`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic`),
 applied to these restrictions, which are nonnegative and of period one in `t`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.indicator_floerEnergyDensity_nonneg`,
@@ -94,6 +96,25 @@ section OfEnds
 
 variable {Ks Kt : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- The Hamiltonian vector field of a `C³` perturbation, read in a chart and as a constant family
+over the one-point parameter space `Unit`, is `C²`. -/
+private lemma contDiffOn_hamiltonianVectorFieldInChartAt_unit (hω : ω.IsNondegenerate)
+    {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K)) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry fun (_ : Unit) ↦ K))
+      ((univ ×ˢ univ) ×ˢ (extChartAt I α).target) :=
+  contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α)
+    fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+
+/-- If `σₖ → -∞`, every point has a neighbourhood which eventually lies in the half-cylinders
+`s ≥ σₖ`. -/
+private lemma exists_mem_nhds_eventually_subset_Ici_prod {σ : ℕ → ℝ}
+    (hσ : Tendsto σ atTop atBot) (y : ℝ × ℝ) :
+    ∃ N ∈ 𝓝 y, ∀ᶠ n in atTop, N ⊆ Ici (σ n) ×ˢ (univ : Set ℝ) :=
+  ⟨ball y 1, ball_mem_nhds y one_pos,
+    (hσ.eventually_le_atBot (y.1 - 1)).mono fun _ hn ↦ Prod.ball_subset_Ici_prod hn⟩
 
 /-- **Floer solutions on half-cylinders with data independent of `s` near the ends converge in `C¹`
 off finitely many bubbling points.** Let `ω` be a nondegenerate two-form on a compact boundaryless
@@ -162,14 +183,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
   refine ⟨δ, hδ, fun σ u E₀ hσ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt⟩ :=
     h0 hσ (fun k ↦ (hu k).of_le (by norm_cast)) hper hfl hint hE
-  have hσφ := hσ.comp hφ.tendsto_atTop
   -- The data, as a constant family over a one-point parameter space.
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ univ) ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨mem_univ _, hq.2⟩
-  have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
-      (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := Unit)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α) (hπ α)
   -- Off the translates of `Z` every point has a neighbourhood which eventually lies in the
   -- half-cylinders and on which the energy densities are bounded, so the elliptic `C¹`
   -- convergence theorem on varying domains applies there.
@@ -178,11 +195,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
       (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (isOpen_setOf_fract_snd_notMem Z) isCompact_univ
       (isOpen_univ.prod isOpen_univ)
       (fun α _ ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
-      (hX hKs) (hX hKt) he.continuous.continuousOn he_inj.injOn (p := fun _ ↦ ())
-      tendsto_const_nhds (Ω := fun n ↦ Ici (σ (φ n)) ×ˢ univ)
-      (fun y _ ↦ ⟨Ioi (y.1 - 1) ×ˢ univ, (isOpen_Ioi.prod isOpen_univ).mem_nhds
-        ⟨sub_one_lt y.1, mem_univ _⟩, (hσφ.eventually_le_atBot (y.1 - 1)).mono
-          fun n hn z hz ↦ ⟨hn.trans hz.1.out.le, mem_univ _⟩⟩)
+      (contDiffOn_hamiltonianVectorFieldInChartAt_unit hω hKs)
+      (contDiffOn_hamiltonianVectorFieldInChartAt_unit hω hKt) he.continuous.continuousOn
+      he_inj.injOn (p := fun _ ↦ ()) tendsto_const_nhds (Ω := fun n ↦ Ici (σ (φ n)) ×ˢ univ)
+      (fun y _ ↦ exists_mem_nhds_eventually_subset_Ici_prod (hσ.comp hφ.tendsto_atTop) y)
       (fun _ _ _ ↦ ⟨mem_univ _, mem_univ _⟩) (fun _ _ ↦ ⟨mem_univ _, mem_univ _⟩)
       (fun _ z _ ↦ hJt z) (fun z _ ↦ hJt z) (fun n ↦ (hu (φ n)).contMDiffOn)
       (fun _ ↦ mapsTo_univ _ _) (fun n z hz ↦ hfl (φ n) z hz.1)
@@ -265,17 +281,6 @@ theorem
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hvper, hconv, hpt, hdconv, hvfl⟩ :=
     h1 hσ hu hper hfl hint hE
   have hσφ := hσ.comp hφ.tendsto_atTop
-  -- Off the translates of `Z` the energy densities converge to that of `v`.
-  have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
-      (α : M) : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α K)
-        (univ ×ˢ (extChartAt I α).target) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt)
-      α).continuousOn
-  have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (U := univ) isCompact_univ
-    (fun α _ ↦ hX hKs α) (fun α _ ↦ hX hKt α) he.continuous.continuousOn he_inj.injOn
-    (isOpen_setOf_fract_snd_notMem Z) (subset_univ _)
-    (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
   -- The energy is accounted for with the densities restricted to the half-cylinders, which are
   -- nonnegative and of period one in `t`, with energy at most `E₀` over the strip. On every disc
   -- they eventually agree with the densities.
@@ -287,13 +292,19 @@ theorem
       indicator_of_mem (Prod.ball_subset_Ici_prod hn hz) _
   have hf (n : ℕ) := periodic_and_integrableOn_and_setIntegral_indicator_le hKsper hKtper
     (hper (φ n)) (hint (φ n)) (hE (φ n))
+  -- Off the translates of `Z` they converge to the energy density of `v`.
   have hflim : TendstoLocallyUniformlyOn f (ω.floerEnergyDensity Ks Kt v) atTop
-      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := by
-    rw [tendstoLocallyUniformlyOn_iff_filter] at hdens ⊢
-    refine fun y hy ↦ (hdens y hy).congr ?_
-    filter_upwards [(heq y 1).prod_mk (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds y one_pos))]
-      with p hp
-    exact (hp.1 hp.2).symm
+      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} :=
+    tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
+      (Ks := fun _ : Unit ↦ Ks) (Kt := fun _ : Unit ↦ Kt) (W := univ ×ˢ univ) isCompact_univ
+      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_unit hω hKs α).continuousOn)
+      (fun α _ ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_unit hω hKt α).continuousOn)
+      he.continuous.continuousOn he_inj.injOn (isOpen_setOf_fract_snd_notMem Z)
+      (p := fun _ ↦ ()) tendsto_const_nhds
+      (fun _ _ ↦ (isOpen_univ.prod isOpen_univ).mem_nhds ⟨mem_univ _, mem_univ _⟩)
+      (fun y _ ↦ exists_mem_nhds_eventually_subset_Ici_prod hσφ y)
+      (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
+      (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
   obtain ⟨ψ, m, hψ, hvint, hδm, hm, hmE⟩ :=
     exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic (e := f) hZ
       (fun n ↦ indicator_floerEnergyDensity_nonneg hω hJt (hfl (φ n)))
