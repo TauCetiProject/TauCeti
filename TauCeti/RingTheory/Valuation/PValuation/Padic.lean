@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PValuation.Basic
+public import TauCeti.RingTheory.Valuation.PValuation.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 
 /-!
@@ -21,6 +21,22 @@ public section
 
 namespace TauCeti
 
+namespace Padic
+
+/-- The valuation subring of the multiplicative p-adic valuation is the ring of p-adic integers. -/
+theorem mulValuation_toSubring_eq_padicInt (p : ℕ) [Fact p.Prime] :
+    (Padic.mulValuation (p := p)).valuationSubring.toSubring = PadicInt.subring p := by
+  ext x
+  rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff,
+    PadicInt.mem_subring_iff]
+  calc
+    Padic.mulValuation x ≤ 1 ↔ ¬ Padic.mulValuation (1 : ℚ_[p]) < Padic.mulValuation x := by
+      rw [map_one, not_lt]
+    _ ↔ ¬ ‖(1 : ℚ_[p])‖ < ‖x‖ := (not_congr Padic.norm_lt_norm_iff_mulValuation_lt).symm
+    _ ↔ ‖x‖ ≤ 1 := by rw [norm_one, not_lt]
+
+end Padic
+
 /-- The multiplicative p-adic valuation on `ℚ_[p]` has p-rank one. -/
 theorem isPValuation_padic (p : ℕ) [Fact p.Prime] :
     IsPValuation p 1 (Padic.mulValuation (p := p)).valuationSubring where
@@ -28,16 +44,8 @@ theorem isPValuation_padic (p : ℕ) [Fact p.Prime] :
   charZero := inferInstance
   rank_pos := Nat.zero_lt_one
   card_quotient := by
-    have he : (Padic.mulValuation (p := p)).valuationSubring.toSubring =
-        PadicInt.subring p := by
-      ext x
-      simp only [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff,
-        PadicInt.mem_subring_iff]
-      simpa only [not_lt, norm_one, map_one] using
-        (not_congr (Padic.norm_lt_norm_iff_mulValuation_lt (x := 1) (y := x))).symm
-    -- `PadicInt` and the valuation subring carry the ring structures of these subrings.
     let e : (Padic.mulValuation (p := p)).valuationSubring ≃+* ℤ_[p] :=
-      RingEquiv.subringCongr he
+      RingEquiv.subringCongr (Padic.mulValuation_toSubring_eq_padicInt p)
     let eq : ((Padic.mulValuation (p := p)).valuationSubring ⧸ Ideal.span {(p :
         (Padic.mulValuation (p := p)).valuationSubring)}) ≃+*
         (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p])}) :=
