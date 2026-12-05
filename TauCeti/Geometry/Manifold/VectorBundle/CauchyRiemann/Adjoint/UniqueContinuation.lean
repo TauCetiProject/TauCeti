@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Adjoi
 import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Topology.DiscreteSubset
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -256,15 +257,8 @@ theorem IsRealCauchyRiemannOperator.eventually_eq_zero_or_eventually_ne_zero_of_
         nhdsWithin_le_nhds (isOpen_ball.mem_nhds (mem_ball_self hρ))] with z hz hzb
       by_contra hz0
       exact hz ⟨hzb, fun h ↦ h hz0⟩
-    -- The chart is injective near `x`, so it maps a punctured neighbourhood of `x` into a
-    -- punctured neighbourhood of `A.chart i x`.
-    have hc : Tendsto (A.chart i) (𝓝[≠] x) (𝓝[≠] A.chart i x) := by
-      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        (((A.chart i).continuousAt (A.dom_subset_chart_source i hxi)).mono_left
-          nhdsWithin_le_nhds) ?_
-      filter_upwards [nhdsWithin_le_nhds hN, self_mem_nhdsWithin] with x' hx' hx'x
-      exact fun h ↦ hx'x ((A.chart i).injOn (A.dom_subset_chart_source i hx'.1)
-        (A.dom_subset_chart_source i hxi) h)
+    -- The chart maps a punctured neighbourhood of `x` into one of `A.chart i x`.
+    have hc := (A.chart i).tendsto_nhdsNE (A.dom_subset_chart_source i hxi)
     refine Or.inr ?_
     filter_upwards [hc.eventually hev, nhdsWithin_le_nhds hN] with x' hx' hx'N
     exact fun h ↦ hx' ((coord_apply_one_eq_zero_iff A hη01 hx'N.1).2 h)
