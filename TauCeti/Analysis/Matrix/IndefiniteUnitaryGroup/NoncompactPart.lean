@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Frobenius-norm identities for compact and noncompact block parts
@@ -95,7 +96,7 @@ theorem two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [F
   have h_form : A * (J * Aᴴ * J) = 1 := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc,
       mul_diagonal_mul_conjTranspose_eq_of_conjTranspose_mul_diagonal_mul_eq ε hA,
-      diagonal_units_coe_mul_self]
+      TauCeti.diagonal_units_coe_mul_self]
   have h_signed : ∑ j : n, (‖A i j‖ ^ 2 - 2 * ‖noncompactPart ε A i j‖ ^ 2) = 1 := by
     have h_entry : RCLike.re ((A * (J * Aᴴ * J)) i i) = 1 := by simp [h_form]
     rw [← h_entry, Matrix.mul_apply, map_sum]
