@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 public import TauCeti.RingTheory.PowerSeries.MahlerDerivation
 
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+
 /-!
 # The smoothing series as a Laurent series and after substituting `exp X - 1`
 
@@ -124,13 +126,6 @@ section Exp
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
 
-/-- `exp X - 1` is `X` times a unit: its quotient by `X` has constant coefficient `1`. -/
-theorem exists_isUnit_exp_sub_one_eq_X_mul : ∃ U : A⟦X⟧, IsUnit U ∧ exp A - 1 = X * U := by
-  refine ⟨mk fun n ↦ coeff (n + 1) (exp A), ?_, ?_⟩
-  · rw [isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
-    simp
-  · simpa using sub_const_eq_X_mul_shift (exp A)
-
 /-- After substituting `exp X - 1`, the cyclotomic series clears the denominator `exp X - 1` to
 `exp (a X) - 1`. -/
 theorem exp_sub_one_mul_subst_exp_sub_one_cyclotomicSeries (a : ℕ) :
@@ -163,7 +158,7 @@ theorem X_mul_subst_exp_sub_one_smoothingSeries (a : ℕ) (ha : IsUnit (a : A)) 
   have hBa : rescale (a : A) B * (rescale (a : A) (exp A) - 1) = (a : A⟦X⟧) * X := by
     simpa [E, rescale_X, map_natCast] using congrArg (rescale (a : A)) hB
   -- `E = X U` with `U` a unit, and `g` is a unit since its constant coefficient is `a`.
-  obtain ⟨U, hU⟩ := exists_isUnit_exp_sub_one_eq_X_mul (A := A)
+  obtain ⟨U, hU⟩ := exists_isUnit_exp_sub_one_eq_X_mul (R := A)
   have hg : IsUnit g := by
     rw [isUnit_iff_constantCoeff]
     have h0 : constantCoeff E = 0 := by simp [E]
