@@ -57,16 +57,13 @@ theorem torsionValue_eq (D : AppellHumbertData L) (f : V → ℂ) (u : V) :
 /-- Adding Appell–Humbert data multiplies torsion values of products of functions. -/
 theorem torsionValue_add_mul (D₁ D₂ : AppellHumbertData L) (f g : V → ℂ) (u : V) :
     (D₁ + D₂).torsionValue (f * g) u = D₁.torsionValue f u * D₂.torsionValue g u := by
-  simp only [torsionValue_eq, form_add, add_apply, Pi.mul_apply, add_div, neg_add, exp_add]
-  ring
+  simpa only [torsionValue_def, Pi.mul_apply] using congrFun (D₁.twistedTranslate_mul D₂ u f g) 0
 
 /-- Scaling an Appell–Humbert datum by `k : ℕ` raises the torsion value of `f ^ k` to the
 `k`-th power. -/
 theorem torsionValue_nsmul_pow (D : AppellHumbertData L) (k : ℕ) (f : V → ℂ) (u : V) :
     (k • D).torsionValue (f ^ k) u = D.torsionValue f u ^ k := by
-  simp only [torsionValue_eq, form_nsmul, smul_apply, nsmul_eq_mul, Pi.pow_apply, mul_pow,
-    ← exp_natCast_mul]
-  ring_nf
+  simpa only [torsionValue_def, Pi.pow_apply] using congrFun (D.twistedTranslate_pow u f k) 0
 
 /-- Twisting `f` by `v` shifts the torsion value at `u` to `u + v` up to the Heisenberg phase
 `exp (-(π * I * D.riemannForm u v))`. -/
