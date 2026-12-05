@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -52,6 +52,13 @@ so it has finite quotient and lies in only finitely many maximal ideals of `O`
   a nonzero ideal of an order coprime to the conductor is an invertible fractional ideal.
 * `NumberFieldOrder.mkPic_comp_integralIdealsAwayConductorToInvertible_surjective`:
   every class of `Pic O` is the class of a nonzero ideal of `O` coprime to the conductor.
+
+## Provenance
+
+Xiangmiao Yin contributed the lemmas on conjugation and primes away from the index in
+[Tau Ceti #52291](https://github.com/TauCetiProject/TauCeti/pull/52291) and the conductor
+coprimality lemmas used in the norm criterion in
+[Tau Ceti #52641](https://github.com/TauCetiProject/TauCeti/pull/52641).
 
 ## References
 

@@ -51,6 +51,8 @@ constant is not determined by the goal.
 * `UpperHalfPlane.isBigO_aeval_num_denom`: along the imaginary axis, a polynomial in the
   numerator and denominator of a Möbius transformation grows at most polynomially.
 
+## Provenance
+
 Ported from the AINTLIB `LeanModularForms` project
 (`LeanModularForms/Modularforms/ResToImagAxis.lean`, Chris Birkbeck,
 <https://github.com/CBirkbeck/AINTLIB/tree/main/projects/LeanModularForms>), with the
