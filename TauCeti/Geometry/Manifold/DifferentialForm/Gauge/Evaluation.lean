@@ -81,10 +81,10 @@ private theorem mvfderiv_eq_of_gaugeCovariantDeriv_eq_zero {ξ : SmoothForm I M 
     (hξ : gaugeCovariantDeriv β A ξ = 0) (x : M) (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ ξ.val y 0) x v = RoughForm.mapCoeff (-β) A.val x ![v] (ξ.val x 0) := by
   have h := congrArg (fun φ : SmoothForm I M 𝔨 1 ↦ φ.val x ![v]) hξ
-  rw [gaugeCovariantDeriv_val, SmoothBundleForm.val_zero_apply, ← mextDerivₗ_apply,
+  simp only [gaugeCovariantDeriv_val, SmoothBundleForm.val_zero_apply, ← mextDerivₗ_apply,
     mextDerivₗ_zero_apply] at h
-  rw [RoughForm.mapCoeff_apply, neg_apply, neg_apply,
-    eq_neg_iff_add_eq_zero, h]
+  simp only [RoughForm.mapCoeff_apply, neg_apply]
+  exact eq_neg_iff_add_eq_zero.2 h
 
 /-- **Parallel sections are determined by one value.** On a preconnected manifold, two `𝔨`-valued
 functions that are parallel for the covariant derivative `d_A ξ = dξ + [A, ξ]` and agree at one
@@ -103,7 +103,7 @@ theorem eq_of_gaugeCovariantDeriv_eq_zero [PreconnectedSpace M] {ξ η : SmoothF
 
 /-- **Evaluation of parallel sections at a point.** The linear map sending a section `ξ` in the
 space `H⁰_A` of parallel sections of `d_A` to its value `ξ(x₀) ∈ 𝔨`. -/
-@[expose] def kerGaugeCovariantDerivEval (A : SmoothForm I M 𝔨 1) (x₀ : M) :
+def kerGaugeCovariantDerivEval (A : SmoothForm I M 𝔨 1) (x₀ : M) :
     LinearMap.ker (gaugeCovariantDeriv β A) →ₗ[ℝ] 𝔨 where
   toFun ξ := (ξ : SmoothForm I M 𝔨 0).val x₀ 0
   map_add' _ _ := rfl
@@ -113,7 +113,7 @@ space `H⁰_A` of parallel sections of `d_A` to its value `ξ(x₀) ∈ 𝔨`. -
 theorem kerGaugeCovariantDerivEval_apply (A : SmoothForm I M 𝔨 1) (x₀ : M)
     (ξ : LinearMap.ker (gaugeCovariantDeriv β A)) :
     kerGaugeCovariantDerivEval β A x₀ ξ = (ξ : SmoothForm I M 𝔨 0).val x₀ 0 :=
-  rfl
+  (rfl)
 
 /-- **Evaluation at a point embeds the parallel sections in `𝔨`.** On a preconnected manifold,
 evaluation at any point `x₀` is injective on the space `H⁰_A` of parallel sections of `d_A`. -/
@@ -121,15 +121,20 @@ theorem kerGaugeCovariantDerivEval_injective [PreconnectedSpace M] (A : SmoothFo
     (x₀ : M) : Function.Injective (kerGaugeCovariantDerivEval β A x₀) := fun ξ η h ↦
   Subtype.ext <| eq_of_gaugeCovariantDeriv_eq_zero β ξ.property η.property h
 
+/-- On the empty manifold every form is zero, so the space `H⁰_A` of parallel sections is
+trivial. -/
+private theorem subsingleton_ker_gaugeCovariantDeriv [IsEmpty M] :
+    Subsingleton (LinearMap.ker (gaugeCovariantDeriv β A)) :=
+  ⟨fun _ _ ↦ Subtype.ext <| SmoothBundleForm.ext fun x ↦ isEmptyElim x⟩
+
 /-- **The parallel sections form a finite-dimensional space.** On a preconnected manifold, the
 space `H⁰_A` of sections parallel for `d_A` is finite-dimensional when `𝔨` is, since evaluation at
 a point embeds it in `𝔨`. -/
 instance finiteDimensional_ker_gaugeCovariantDeriv [PreconnectedSpace M]
     [FiniteDimensional ℝ 𝔨] : FiniteDimensional ℝ (LinearMap.ker (gaugeCovariantDeriv β A)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · -- On the empty manifold every form is zero, so the zero map is injective.
-    exact Module.Finite.of_injective (0 : LinearMap.ker (gaugeCovariantDeriv β A) →ₗ[ℝ] 𝔨)
-      fun ξ η _ ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ isEmptyElim x
+  · have := subsingleton_ker_gaugeCovariantDeriv (I := I) β (A := A)
+    infer_instance
   · exact Module.Finite.of_injective _ (kerGaugeCovariantDerivEval_injective β A x₀)
 
 /-- **The parallel sections form a space of dimension at most `dim 𝔨`.** On a preconnected
@@ -138,11 +143,8 @@ point. -/
 theorem finrank_ker_gaugeCovariantDeriv_le [PreconnectedSpace M] [FiniteDimensional ℝ 𝔨] :
     Module.finrank ℝ (LinearMap.ker (gaugeCovariantDeriv β A)) ≤ Module.finrank ℝ 𝔨 := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-  · -- On the empty manifold every form is zero, so `H⁰_A` is trivial.
-    have : Subsingleton (LinearMap.ker (gaugeCovariantDeriv β A)) :=
-      ⟨fun ξ η ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ isEmptyElim x⟩
-    rw [Module.finrank_zero_of_subsingleton]
-    exact Nat.zero_le _
+  · have := subsingleton_ker_gaugeCovariantDeriv (I := I) β (A := A)
+    simp [Module.finrank_zero_of_subsingleton]
   · exact LinearMap.finrank_le_finrank_of_injective (kerGaugeCovariantDerivEval_injective β A x₀)
 
 end Parallel
@@ -161,8 +163,7 @@ theorem eq_one_of_mgaugeAction_eq_self [PreconnectedSpace M] {g : (C^∞⟮I, M;
   -- Both `g` and the constant `1` are parallel for the commutator bracket, and they agree at `x₀`.
   have h := eq_of_gaugeCovariantDeriv_eq_zero _ ((mgaugeAction_eq_self_iff g A).1 hg)
     ((mgaugeAction_eq_self_iff 1 A).1 (mgaugeAction_one A)) (x₀ := x₀)
-    (by rw [SmoothForm.coe_ofFunction, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply,
-      RoughForm.ofFunction_apply, h₀, Units.val_one, ContMDiffMap.coe_one, Pi.one_apply])
+    (by simp [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, h₀])
   refine Units.ext (ContMDiffMap.ext fun x ↦ ?_)
   simpa only [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply] using
     congrArg (fun φ : SmoothForm I M 𝔸 0 ↦ φ.val x 0) h
@@ -178,8 +179,7 @@ theorem eq_of_mgaugeAction_eq_mgaugeAction [PreconnectedSpace M]
   have hfix : mgaugeAction (h⁻¹ * g) A = A := by
     rw [mgaugeAction_mul, hgh, ← mgaugeAction_mul, inv_mul_cancel, mgaugeAction_one]
   have hbased : ((h⁻¹ * g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x₀ = 1 := by
-    rw [Units.val_mul, ContMDiffMap.coe_mul, Pi.mul_apply, h₀,
-      ContMDiffMap.coe_inv_mul_coe_apply]
+    simp [h₀, ContMDiffMap.coe_inv_mul_coe_apply]
   exact (inv_mul_eq_one.1 (eq_one_of_mgaugeAction_eq_self hfix hbased)).symm
 
 end Based
