@@ -61,9 +61,9 @@ equivalence with the product of the two coordinate spaces.
 `Matrix.entryMask` is adapted from `New.entryMask`
 (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalised
-from square complex matrices to rectangular matrices over any topological semiring: each entry
-of the output is the corresponding entry of the input or `0`, so the map is continuous
-entrywise in the product topology.
+from square complex matrices to rectangular matrices with entries in any topological module
+over a semiring: each entry of the output is the corresponding entry of the input or `0`, so the
+map is continuous entrywise in the product topology.
 -/
 
 public section
