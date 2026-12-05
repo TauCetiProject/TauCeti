@@ -145,11 +145,18 @@ noncomputable def positivePolynomialLoopToPolynomialLoop :
     positivePolynomialLoopGroup.{u, v, w} k H ⟶ polynomialLoopGroup k H :=
   Functor.whiskerRight (CommAlgCat.toLaurent k) (pointsFunctor (H := H))
 
+/-- The homomorphism `L_poly⁺G → L_poly G` is the points functor whiskered with
+`R[t] → R[t, t⁻¹]`. -/
+theorem positivePolynomialLoopToPolynomialLoop_def :
+    positivePolynomialLoopToPolynomialLoop.{u, v, w} k H =
+      Functor.whiskerRight (CommAlgCat.toLaurent k) (pointsFunctor (H := H)) :=
+  (rfl)
+
 /-- The homomorphism `L_poly⁺G(R) → L_poly G(R)` is the inclusion
 `TauCeti.Cocharacter.ofPolyPoint` of points over `R[t]` into points over `R[t, t⁻¹]`. -/
 lemma positivePolynomialLoopToPolynomialLoop_app_hom (R : CommAlgCat.{w} k) :
     ((positivePolynomialLoopToPolynomialLoop k H).app R).hom = Cocharacter.ofPolyPoint R := by
-  rw [positivePolynomialLoopToPolynomialLoop, whiskerRight_pointsFunctor_app_hom,
+  rw [positivePolynomialLoopToPolynomialLoop_def, whiskerRight_pointsFunctor_app_hom,
     CommAlgCat.toLaurent_app_hom, Cocharacter.ofPolyPoint_def]
 
 /-- A positive polynomial loop is determined by the polynomial loop it defines. -/
@@ -162,12 +169,18 @@ noncomputable def positivePolynomialLoopToPositiveLoop :
     positivePolynomialLoopGroup.{u, v, w} k H ⟶ positiveLoopGroup k H :=
   Functor.whiskerRight (CommAlgCat.coeToPowerSeries k) (pointsFunctor (H := H))
 
+/-- The homomorphism `L_poly⁺G → L⁺G` is the points functor whiskered with `R[t] → R⟦t⟧`. -/
+theorem positivePolynomialLoopToPositiveLoop_def :
+    positivePolynomialLoopToPositiveLoop.{u, v, w} k H =
+      Functor.whiskerRight (CommAlgCat.coeToPowerSeries k) (pointsFunctor (H := H)) :=
+  (rfl)
+
 /-- The homomorphism `L_poly⁺G(R) → L⁺G(R)` composes a positive polynomial loop with
 `R[t] → R⟦t⟧`. -/
 lemma positivePolynomialLoopToPositiveLoop_app_hom (R : CommAlgCat.{w} k) :
     ((positivePolynomialLoopToPositiveLoop k H).app R).hom =
       AlgHom.mapValue ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) := by
-  rw [positivePolynomialLoopToPositiveLoop, whiskerRight_pointsFunctor_app_hom,
+  rw [positivePolynomialLoopToPositiveLoop_def, whiskerRight_pointsFunctor_app_hom,
     CommAlgCat.coeToPowerSeries_app_hom]
 
 /-- A positive polynomial loop is determined by the positive formal loop it defines. -/
@@ -179,12 +192,19 @@ theorem positivePolynomialLoopToPositiveLoop_app_injective (R : CommAlgCat.{w} k
 noncomputable def polynomialLoopToLoop : polynomialLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
   Functor.whiskerRight (CommAlgCat.toLaurentSeries k) (pointsFunctor (H := H))
 
+/-- The homomorphism `L_poly G → LG` is the points functor whiskered with `R[t, t⁻¹] → R⸨t⸩`. -/
+theorem polynomialLoopToLoop_def :
+    polynomialLoopToLoop.{u, v, w} k H =
+      Functor.whiskerRight (CommAlgCat.toLaurentSeries k) (pointsFunctor (H := H)) :=
+  (rfl)
+
 /-- The homomorphism `L_poly G(R) → LG(R)` composes a polynomial loop with
 `R[t, t⁻¹] → R⸨t⸩`. -/
 lemma polynomialLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
     ((polynomialLoopToLoop k H).app R).hom =
       AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom (R := R) k) := by
-  rw [polynomialLoopToLoop, whiskerRight_pointsFunctor_app_hom, CommAlgCat.toLaurentSeries_app_hom]
+  rw [polynomialLoopToLoop_def, whiskerRight_pointsFunctor_app_hom,
+    CommAlgCat.toLaurentSeries_app_hom]
 
 /-- A polynomial loop is determined by the formal loop it defines. -/
 theorem polynomialLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
@@ -197,8 +217,8 @@ formal loop through `L_poly G` and through `L⁺G`. -/
 theorem positivePolynomialLoopToPolynomialLoop_comp_polynomialLoopToLoop :
     positivePolynomialLoopToPolynomialLoop.{u, v, w} k H ≫ polynomialLoopToLoop k H =
       positivePolynomialLoopToPositiveLoop k H ≫ positiveLoopToLoop k H := by
-  rw [positivePolynomialLoopToPolynomialLoop, polynomialLoopToLoop,
-    positivePolynomialLoopToPositiveLoop, positiveLoopToLoop, ← Functor.whiskerRight_comp,
+  rw [positivePolynomialLoopToPolynomialLoop_def, polynomialLoopToLoop_def,
+    positivePolynomialLoopToPositiveLoop_def, positiveLoopToLoop_def, ← Functor.whiskerRight_comp,
     ← Functor.whiskerRight_comp, CommAlgCat.toLaurent_comp_toLaurentSeries]
 
 /-- The square of inclusions of loop groups commutes on each positive polynomial loop. -/
