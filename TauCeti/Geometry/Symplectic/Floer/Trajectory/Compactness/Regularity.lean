@@ -319,13 +319,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
   refine ⟨δ, hδ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   -- The solutions solve the Floer equation on the half-cylinders `s ≥ -k`, with energy at most
   -- `E₀` over the half-strips, since the energy densities are nonnegative.
-  have hsub (k : ℕ) : Ici (-(k : ℝ)) ×ˢ Ico (0 : ℝ) 1 ⊆ univ ×ˢ Ico 0 1 :=
-    prod_mono (subset_univ _) subset_rfl
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hvC1, hvper, hconv, hpt, hdconv, hvfl, -, -⟩ :=
     h1 (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) hu hper (fun k z _ ↦ hfl k z)
-      (fun k ↦ (hint k).mono_set (hsub k)) fun k ↦ (setIntegral_mono_set (hint k)
-        (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z))
-        (hsub k).eventuallySubset).trans (hE k)
+      (fun k ↦ (integrableOn_and_setIntegral_Ici_prod_le hω hJt (hfl k) (hint k) (hE k) _).1)
+      fun k ↦ (integrableOn_and_setIntegral_Ici_prod_le hω hJt (hfl k) (hint k) (hE k) _).2
   exact ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hvC1, hvper, hconv, hpt, hdconv, hvfl⟩
 
 /-- **The energy of the limit of Floer cylinders with data independent of `s` near the ends, and of

@@ -490,7 +490,7 @@ private theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_fins
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- A solution on the whole cylinder is a solution on every half-cylinder `s ≥ a`, with energy at
 most its energy over the strip `ℝ × [0, 1)` on the half-strip `[a, ∞) × [0, 1)`. -/
-private theorem integrableOn_and_setIntegral_Ici_prod_le (hω : ω.IsNondegenerate)
+theorem integrableOn_and_setIntegral_Ici_prod_le (hω : ω.IsNondegenerate)
     (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M} {E₀ : ℝ}
     (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
