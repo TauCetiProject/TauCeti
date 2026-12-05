@@ -11,11 +11,12 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Smooth maps on a manifold form a Montel space
 
-Let `M` be a boundaryless manifold modelled on a finite-dimensional real normed space and `F` a
+Let `M` be a manifold with corners modelled on a finite-dimensional real normed space and `F` a
 finite-dimensional real normed space. This file proves that the smooth maps `M → F`, with the
 weak Whitney topology of uniform convergence of every coordinate derivative on compact subsets of
 chart targets, form a Montel space: every closed von Neumann bounded set of smooth maps is compact
@@ -35,8 +36,9 @@ every coordinate derivative restricted to every compact subset of a chart target
 supremum-norm spaces of continuous maps. Let `s` be closed and bounded.
 
 * **Equicontinuity.** A bound on the derivatives of order `m + 1` on compact sets is a local
-  Lipschitz bound for the derivatives of order `m`, by the mean value inequality, so the
-  coordinate derivatives of order `m` of the maps in `s` are equicontinuous
+  Lipschitz bound for the derivatives of order `m`, by the mean value inequality on small
+  closed balls intersected with the convex model range. Thus the coordinate derivatives of order
+  `m` of the maps in `s` are equicontinuous
   (`ContMDiffMap.equicontinuous_chartIteratedFDeriv_of_isVonNBounded`). This is where smoothness,
   rather than finite regularity, is used.
 * **Arzelà–Ascoli and Tychonoff.** The values of these derivatives lie in a closed ball of a
@@ -56,56 +58,54 @@ supremum-norm spaces of continuous maps. Let `s` be closed and bounded.
 public section
 
 open Set Filter Topology Bornology
-open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
+open scoped Manifold ContDiff NNReal TauCeti.ManifoldWeakWhitney
 
 namespace ContMDiffMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- On a boundaryless manifold modelled on a finite-dimensional real space, the coordinate
+/-- On a manifold with corners modelled on a finite-dimensional real space, the coordinate
 derivatives of each order of a von Neumann bounded set of smooth maps are equicontinuous on each
 chart target. -/
 theorem equicontinuous_chartIteratedFDeriv_of_isVonNBounded {s : Set C^∞⟮I, M; 𝓘(ℝ, F), F⟯}
     (hs : IsVonNBounded ℝ s) (x : M) (m : ℕ) (hm : m ≤ ∞) :
     Equicontinuous fun f : s ↦ ⇑(chartIteratedFDeriv (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) x m hm) := by
-  set T := (extChartAt I x).target
-  have hT : IsOpen T := isOpen_extChartAt_target x
-  have hbd := isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le.mp hs x (m + 1)
-    (ENat.natCast_le_of_coe_top_le_withTop le_rfl (m + 1))
-  -- The chart derivatives are derivatives within the chart target, read on the target.
+  let T := (extChartAt I x).target
   have hcoe (k : ℕ) (hk : k ≤ ∞) (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (y : T) :
       chartIteratedFDeriv f x k hk y =
         iteratedFDerivWithin ℝ k (writtenInExtChartAt I 𝓘(ℝ, F) x f) T y :=
     chartIteratedFDeriv_apply f x k hk y
-  let u : s → E → E [×m]→L[ℝ] F := fun f ↦
-    iteratedFDerivWithin ℝ m (writtenInExtChartAt I 𝓘(ℝ, F) x (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯)) T
-  have hu : EquicontinuousOn u T := by
-    refine TauCeti.equicontinuousOn_of_forall_isCompact_norm_fderiv_le hT (fun f ↦ ?_)
-      fun C hC hCT ↦ ?_
-    · exact ((f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯).contMDiff.comp_contMDiffOn
-        (contMDiffOn_extChartAt_symm x)).contDiffOn.differentiableOn_iteratedFDerivWithin
-        (ENat.natCast_lt_of_coe_top_le_withTop le_rfl m) (uniqueDiffOn_extChartAt_target x)
-    · -- The coordinate set `C` as a compact subset of the chart target.
-      have hK : IsCompact (Subtype.val ⁻¹' C : Set T) := by
-        rw [Topology.IsEmbedding.subtypeVal.isCompact_iff, Subtype.image_preimage_coe,
-          inter_eq_right.mpr hCT]
-        exact hC
-      obtain ⟨R, hR⟩ := hbd ⟨_, hK⟩
-      refine ⟨R, fun f y hy ↦ ?_⟩
-      rw [← fderivWithin_of_isOpen hT (hCT hy), norm_fderivWithin_iteratedFDerivWithin]
-      have hRy := hR f f.property ⟨y, hCT hy⟩ hy
-      rw [hcoe] at hRy
-      exact hRy
-  convert (equicontinuous_restrict_iff u).mpr hu using 1
+  let u (f : s) := iteratedFDerivWithin ℝ m
+    (writtenInExtChartAt I 𝓘(ℝ, F) x (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯)) T
+  have hd (f : s) : DifferentiableOn ℝ (u f) T :=
+    ((f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯).contMDiff.comp_contMDiffOn
+      (contMDiffOn_extChartAt_symm x)).contDiffOn.differentiableOn_iteratedFDerivWithin
+      (ENat.natCast_lt_of_coe_top_le_withTop le_rfl m) (uniqueDiffOn_extChartAt_target x)
+  have he : Equicontinuous (fun f : s ↦ fun y : T ↦ u f y) := by
+    apply (equicontinuous_restrict_iff u).mpr
+    apply TauCeti.equicontinuousOn_of_forall_isCompact_norm_fderivWithin_le
+      I.isClosed_range I.convex_range (extChartAt_target_subset_range x)
+      (fun _ hy ↦ extChartAt_target_mem_nhdsWithin_of_mem hy) hd
+    intro C hC hCT
+    obtain ⟨R, hR⟩ := isVonNBounded_iff_forall_exists_norm_chartIteratedFDeriv_le.mp hs x
+      (m + 1) (ENat.natCast_le_of_coe_top_le_withTop le_rfl (m + 1))
+      (Topology.IsInducing.subtypeVal.preimageCompacts hC
+        (by simpa only [Subtype.range_coe_subtype, ofPred_mem_eq] using hCT))
+    refine ⟨R, fun f y hy ↦ ?_⟩
+    have hb := hR f f.property ⟨y, hCT hy⟩ hy
+    rw [hcoe] at hb
+    rw [norm_fderivWithin_iteratedFDerivWithin]
+    exact hb
+  convert he using 1
   funext f y
   exact hcoe m hm f y
 
 variable [FiniteDimensional ℝ F]
 
-/-- On a boundaryless manifold modelled on a finite-dimensional real space, every closed von
+/-- On a manifold with corners modelled on a finite-dimensional real space, every closed von
 Neumann bounded set of smooth maps into a finite-dimensional real space is compact in the weak
 Whitney topology. -/
 theorem montelSpace_manifoldWeakWhitney : MontelSpace ℝ C^∞⟮I, M; 𝓘(ℝ, F), F⟯ where

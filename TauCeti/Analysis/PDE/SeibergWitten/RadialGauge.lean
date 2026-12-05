@@ -215,10 +215,11 @@ theorem exists_strictMono_tendstoLocallyUniformlyOn_radialGauge [FiniteDimension
     exact add_le_add (hC n y hy) (mul_le_mul (hM n y hy) (hA n y hy) (norm_nonneg _)
       ((norm_nonneg _).trans (hM n y hy)))
   -- Arzelà–Ascoli, first for the connections and then for the sections.
-  have hcequi : EquicontinuousOn c s := equicontinuousOn_of_forall_isCompact_norm_fderiv_le hso hc
-    fun K hK hKs ↦ isLocallyBoundedOn_def.1 hDc K hKs hK
-  have hβequi : EquicontinuousOn β s := equicontinuousOn_of_forall_isCompact_norm_fderiv_le hso hβ
-    fun K hK hKs ↦ hDβ K hK hKs
+  have hcequi : EquicontinuousOn c s :=
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hso hc fun K hK hKs ↦
+      isLocallyBoundedOn_def.1 hDc K hKs hK
+  have hβequi : EquicontinuousOn β s :=
+    equicontinuousOn_of_forall_isCompact_norm_fderiv_le hso hβ hDβ
   obtain ⟨φ₁, hφ₁, b', hb'⟩ := hcequi.exists_strictMono_tendstoLocallyUniformlyOn hso
     fun y hy ↦ (hcb.exists_forall_norm_le hy).elim fun M hM ↦
       ⟨closedBall 0 M, isCompact_closedBall 0 M, fun n ↦ mem_closedBall_zero_iff.2 (hM n)⟩

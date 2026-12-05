@@ -113,7 +113,9 @@ private theorem equicontinuous_iteratedFDeriv
       |>.differentiableWithinAt
   · intro K hK hKΩ
     obtain ⟨B, _, hB⟩ := norm_iteratedFDeriv_le_on_compact hΩ f hf hbound hK hKΩ (m + 1)
-    exact ⟨B, fun j x hx ↦ by rw [norm_fderiv_iteratedFDeriv]; exact hB j x hx⟩
+    exact ⟨B, fun j x hx ↦ by
+      rw [norm_fderiv_iteratedFDeriv]
+      exact hB j x hx⟩
 
 private theorem exists_locallyUniform_jet_limits
     [FiniteDimensional ℝ E]
