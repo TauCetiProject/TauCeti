@@ -107,6 +107,7 @@ theorem IsGloballyGenerated.pullback {a : LineBundleClass Y} (ha : a.IsGloballyG
 
 /-- Along an isomorphism of schemes, the pullback of a class is globally generated exactly when
 the class is. -/
+@[simp]
 theorem isGloballyGenerated_pullback_iff_of_isIso (f : X ⟶ Y) [IsIso f] {a : LineBundleClass Y} :
     (LineBundleClass.pullback f a).IsGloballyGenerated ↔ a.IsGloballyGenerated := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.pullback f⟩
