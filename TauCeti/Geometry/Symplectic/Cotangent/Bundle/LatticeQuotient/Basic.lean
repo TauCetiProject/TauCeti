@@ -479,6 +479,23 @@ theorem lift_mk {X : Sort*} (f : CotangentBundle I B → X)
     (z : CotangentBundle I B) : lift hα f hf (mk hα z) = f z :=
   congrArg f ((ofCotangent hα).symm_apply_apply z)
 
+/-- The descended map lifts `f` through the quotient map. -/
+theorem lift_comp_mk {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z) :
+    lift hα f hf ∘ mk hα = f :=
+  funext (lift_mk hα f hf)
+
+/-- A map out of `T*B/Λ` that lifts `f` is the descended map. -/
+theorem lift_unique {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z)
+    {g : LatticeQuotient α hα → X} (hg : g ∘ mk hα = f) : g = lift hα f hf :=
+  funext fun y ↦ by
+    obtain ⟨z, rfl⟩ := mk_surjective hα y
+    rw [lift_mk]
+    exact congrFun hg z
+
 /-- The quotient map `T*B → T*B/Λ` is continuous. -/
 theorem continuous_mk : Continuous (mk hα) := continuous_quot_mk
 

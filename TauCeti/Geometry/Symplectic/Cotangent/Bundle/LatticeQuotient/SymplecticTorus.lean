@@ -281,20 +281,23 @@ def torusDiffeomorph :
       ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)⟯ (ι ⊕ ι → AddCircle p) :=
   (isLocalDiffeomorph_toTorus p).diffeomorphOfBijective (bijective_toTorus p)
 
+/-- The diffeomorphism is the comparison map `toTorus`. -/
+private theorem coe_torusDiffeomorph : ⇑(torusDiffeomorph (ι := ι) p) = toTorus p :=
+  IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
+
 /-- The diffeomorphism sends the class of a covector `ξ` to `([-I(ξ)], π ξ)`. -/
 @[simp]
 theorem torusDiffeomorph_mk [DecidableEq ι]
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) :
     torusDiffeomorph p (mk (isLocalFrameOn_torusPeriodForm p) z) =
       Sum.elim (fun j ↦ ((-torusActions p z j : ℝ) : AddCircle p)) z.proj := by
-  rw [torusDiffeomorph, IsLocalDiffeomorph.coe_diffeomorphOfBijective, toTorus_mk, toTorusCover_eq]
+  rw [coe_torusDiffeomorph, toTorus_mk, toTorusCover_eq]
 
 /-- The diffeomorphism sends the class of `κ(φ, I) = ∑ j, I_j dφ_j` to `([-I], [φ])`. -/
 theorem torusDiffeomorph_mk_actionAngleCover (φ I : ι → ℝ) :
     torusDiffeomorph p (mk (isLocalFrameOn_torusPeriodForm p) (actionAngleCover p (φ, I))) =
       Sum.elim (fun j ↦ ((-I j : ℝ) : AddCircle p)) fun j ↦ (φ j : AddCircle p) := by
-  rw [torusDiffeomorph, IsLocalDiffeomorph.coe_diffeomorphOfBijective,
-    toTorus_mk_actionAngleCover]
+  rw [coe_torusDiffeomorph, toTorus_mk_actionAngleCover]
 
 /-- The inverse diffeomorphism sends `(θ, φ)` to the class of the covector `-∑ j, θ_j dφ_j` at
 `[φ]`, with momenta `p_φ = -θ`. -/
@@ -332,8 +335,7 @@ theorem mpullback_torusDiffeomorph_torusSymplecticForm :
         (symplecticForm (isLocalFrameOn_torusPeriodForm p) (isClosed_torusPeriodForm p)) := by
     rw [SmoothForm.mpullback_mpullback_of_comp_eq hΨ.contMDiff (torusDiffeomorph p).contMDiff
       contMDiff_id (isLocalDiffeomorph_torusCoverMap p).contMDiff
-      (by rw [torusDiffeomorph, IsLocalDiffeomorph.coe_diffeomorphOfBijective]
-          exact toTorus_comp_mk_comp_actionAngleCover p),
+      (by rw [coe_torusDiffeomorph]; exact toTorus_comp_mk_comp_actionAngleCover p),
       SmoothForm.mpullback_id, LinearMap.id_apply, mpullback_torusCoverMap_torusSymplecticForm,
       ← mpullback_mk_symplecticForm (isLocalFrameOn_torusPeriodForm p)
         (isClosed_torusPeriodForm p), SmoothForm.mpullback_mpullback]
