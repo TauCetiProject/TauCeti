@@ -68,6 +68,9 @@ space, and the product law computes the orientation of a product such as
 
 ## Main results
 
+* `TauCeti.SymplecticForm.orientation_rescale_of_neg_of_even`,
+  `TauCeti.SymplecticForm.orientation_rescale_of_neg_of_odd`: rescaling by `c < 0` keeps the
+  symplectic orientation when half the dimension is even and reverses it when it is odd.
 * `TauCeti.SymplecticForm.orientation_prod`: the symplectic orientation of a direct sum is the
   product of the symplectic orientations.
 * `TauCeti.SymplecticForm.orientation_stdSymplecticForm_real`: the standard symplectic form on
@@ -80,6 +83,9 @@ space, and the product law computes the orientation of a product such as
   structure have the same symplectic orientation.
 * `TauCeti.AlmostComplexStructure.orientation_eq_of_tames`: the complex orientation of `J` is the
   symplectic orientation of any form taming `J`.
+* `TauCeti.AlmostComplexStructure.orientation_eq_basis_orientation`,
+  `TauCeti.AlmostComplexStructure.orientation_eq_basis_orientation_four`: a basis
+  `(v₁, J v₁, …, vₙ, J vₙ)` indexed by `Fin (2 * n)` induces the complex orientation of `J`.
 * `TauCeti.AlmostComplexStructure.map_orientation`: complex linear equivalences carry complex
   orientations to complex orientations.
 * `TauCeti.AlmostComplexStructure.orientation_ofComplexModule`: on a complex vector space, the
@@ -179,6 +185,22 @@ theorem orientation_rescale_of_pos (ω : SymplecticForm V) {c : ℝ} (hc : 0 < c
     (hk : finrank ℝ V = k) : (ω.rescale c hc.ne').orientation hk = ω.orientation hk := by
   rw [orientation_rescale, Module.Ray.units_smul_of_pos]
   simpa using pow_pos hc _
+
+/-- Negative rescaling preserves the symplectic orientation when half the dimension, `k / 2`, is
+even. -/
+theorem orientation_rescale_of_neg_of_even (ω : SymplecticForm V) {c : ℝ} (hc : c < 0)
+    (he : Even (k / 2)) (hk : finrank ℝ V = k) :
+    (ω.rescale c hc.ne).orientation hk = ω.orientation hk := by
+  rw [orientation_rescale, Module.Ray.units_smul_of_pos]
+  simpa using he.pow_pos hc.ne
+
+/-- Negative rescaling reverses the symplectic orientation when half the dimension, `k / 2`, is
+odd. -/
+theorem orientation_rescale_of_neg_of_odd (ω : SymplecticForm V) {c : ℝ} (hc : c < 0)
+    (ho : Odd (k / 2)) (hk : finrank ℝ V = k) :
+    (ω.rescale c hc.ne).orientation hk = -ω.orientation hk := by
+  rw [orientation_rescale, Module.Ray.units_smul_of_neg]
+  simpa using ho.pow_neg hc
 
 /-- **The symplectic orientation of a direct sum** `ω₁ ⊕ ω₂` is the product of the symplectic
 orientations of `ω₁` and `ω₂`. -/
@@ -389,6 +411,34 @@ theorem orientation_reindex (J : AlmostComplexStructure V) {n : ℕ}
     (h : n * 2 = k) :
     (b.reindex (finProdFinEquiv.trans (finCongr h))).orientation = J.orientation hk := by
   rw [J.exists_tames.choose_spec.orientation_reindex hb hk h, orientation]
+
+/-- **Interleaved adapted bases are positive for the complex orientation.** A basis `b` indexed by
+`Fin (2 * n)` with `b (2i + 1) = J (b (2i))` for every `i`, that is
+`(v₁, J v₁, …, vₙ, J vₙ)`, induces the complex orientation of `J`. -/
+theorem orientation_eq_basis_orientation (J : AlmostComplexStructure V) {n : ℕ}
+    {b : Basis (Fin (2 * n)) ℝ V}
+    (hb : ∀ i : Fin n, b ⟨2 * i.val + 1, by omega⟩ = J (b ⟨2 * i.val, by omega⟩))
+    (hk : finrank ℝ V = 2 * n) : J.orientation hk = b.orientation := by
+  have h : n * 2 = 2 * n := Nat.mul_comm n 2
+  -- `b`, listed by pairs `(i, j) ↦ b (2i + j)`, is adapted to `J`.
+  have hb' : ∀ i : Fin n, b.reindex (finProdFinEquiv.trans (finCongr h)).symm (i, 1) =
+      J (b.reindex (finProdFinEquiv.trans (finCongr h)).symm (i, 0)) := fun i ↦ by
+    have h₀ : finProdFinEquiv.trans (finCongr h) (i, 0) = ⟨2 * i.val, by omega⟩ :=
+      Fin.ext <| by simp [finProdFinEquiv_apply_val, Nat.mul_comm]
+    have h₁ : finProdFinEquiv.trans (finCongr h) (i, 1) = ⟨2 * i.val + 1, by omega⟩ :=
+      Fin.ext <| by simp [finProdFinEquiv_apply_val, Nat.mul_comm, Nat.add_comm]
+    simp only [Basis.reindex_apply, Equiv.symm_symm, h₀, h₁, hb]
+  rw [← J.orientation_reindex hb' hk h]
+  congr 1
+  exact Basis.eq_of_apply_eq fun i ↦ by
+    simp only [Basis.reindex_apply, Equiv.symm_symm, Equiv.apply_symm_apply]
+
+/-- **Adapted bases of a four-dimensional space are positive.** A basis `(v₀, J v₀, v₂, J v₂)` of
+a four-dimensional space induces the complex orientation of `J`. -/
+theorem orientation_eq_basis_orientation_four (J : AlmostComplexStructure V)
+    {b : Basis (Fin 4) ℝ V} (h₀ : J (b 0) = b 1) (h₂ : J (b 2) = b 3) (hk : finrank ℝ V = 4) :
+    J.orientation hk = b.orientation :=
+  J.orientation_eq_basis_orientation (n := 2) (fun i ↦ by fin_cases i <;> simp [h₀, h₂]) hk
 
 /-- **The complex orientation is natural.** A real linear equivalence `e : V ≃ₗ[ℝ] W` that is
 complex linear from `J` to `J'` (`e ∘ J = J' ∘ e`) carries the complex orientation of `J` to that

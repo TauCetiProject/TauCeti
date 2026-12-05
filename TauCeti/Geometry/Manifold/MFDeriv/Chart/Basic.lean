@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -64,6 +64,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior`, and
     `OpenPartialHomeomorph.contDiffOn_extend_comp`: nonvanishing Jacobian determinant, interior
     differentiability, and `C^n` coordinate-expression regularity on chart overlaps.
+  - `OpenPartialHomeomorph.hasMFDerivAt_extend_symm_comp_add`: composing the inverse chart
+    with an affine map of derivative `dψ ∘ P` through the chart of `x` recovers derivative `P`.
 * **Boundaryless manifolds**:
   - `ContMDiffAt.contDiffAt_writtenInExtChartAt`,
     `MDifferentiableAt.differentiableAt_writtenInExtChartAt`,
@@ -99,10 +101,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `TauCeti.fderiv_comp_extChartAt_symm_injective`,
     `TauCeti.mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero`,
     `TauCeti.mvfderiv_eq_iff_fderiv_comp_extChartAt_symm_eq`,
-    `TauCeti.eventually_mfderiv_eq_zero_iff_extChartAt_symm`, and
-    `TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: compare
-    differentials, zeros, injectivity, critical points, and (for boundaryless sources) Fréchet
-    derivative norms across arbitrary charts for maps into a normed space.
+    and `TauCeti.eventually_mfderiv_eq_zero_iff_extChartAt_symm`: compare differentials, zeros,
+    injectivity, and critical points across arbitrary charts for maps into a normed space.
   - `TauCeti.fderivWithin_comp_extChartAt_symm`,
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
@@ -123,9 +123,9 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     coordinate changes, and open coordinate domains on `C^n` manifolds.
 * **Self-model, composite, and `M × 𝕜` charts**:
   - `ContMDiffAt.contDiffAt_comp_chartAt_symm`, `MDifferentiableAt.differentiableAt_chartAt_comp`,
-    `ContinuousAt.fderiv_chartAt_comp`, `TauCeti.fderiv_comp_chartAt_symm`,
+    `ContinuousAt.fderiv_chartAt_comp`, `TauCeti.mfderiv_chartAt_symm_self`,
+    `TauCeti.fderiv_comp_chartAt_symm`, `TauCeti.mdifferentiableAt_of_differentiableAt_comp_symm`,
     `TauCeti.ker_mvfderiv_eq_ker_fderiv_comp_chartAt_symm`,
-    `TauCeti.mdifferentiableAt_of_differentiableAt_comp_symm`,
     `TauCeti.eventually_differentiableAt_chart_comp_of_eventually_mdifferentiableAt`, and
     `TauCeti.eventually_mdifferentiableAt_chart_symm_comp_of_eventually_differentiableAt`:
     regularity, derivatives, kernels, and product-chart differentiability for manifolds modelled on
@@ -359,15 +359,8 @@ theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero (I : ModelWithCorn
     (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
     {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
     (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).det ≠ 0 := by
-  have hsrc : (I.extendCoordChange φ' φ).source =
-      (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
-    rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
-      φ.extend_source]
-  rcases I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw) with
-    ⟨L, hL⟩
-  rw [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
-    interior_subset)] at hL
-  rw [← PartialEquiv.coe_trans, ← hL]
+  obtain ⟨L, hL⟩ := I.isInvertible_fderiv_extend_comp_extend_symm hn hφ' hφ hw
+  rw [← hL]
   exact L.toLinearEquiv.isUnit_det'.ne_zero
 
 /-- Differentiability of `(φ.extend I).symm` on `interior (φ.extend I).target` for `C^n` `φ`
@@ -386,6 +379,43 @@ theorem OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior
       mfderiv 𝓘(𝕜, E) I (φ.extend I).symm z :=
   mfderivWithin_of_mem_nhds
     (Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 hz) φ.extend_target_subset_range)
+
+/-- In a boundaryless model, the inverse of an extended chart cancels its derivative in
+an affine parametrization centered at the chart of `x`. -/
+theorem OpenPartialHomeomorph.hasMFDerivAt_extend_symm_comp_add
+    {𝕜 E H M C : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup C] [NormedSpace 𝕜 C]
+    [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
+    [TopologicalSpace M] [ChartedSpace H M] (e : OpenPartialHomeomorph M H)
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) {x : M} (hx : x ∈ e.source) (P : C →L[𝕜] E) :
+    HasMFDerivAt 𝓘(𝕜, C) I
+      ((e.extend I).symm ∘ fun v ↦
+        -- Addition is in the model space, not in the tangent-space type alias.
+        e.extend I x + (show E from mfderiv I 𝓘(𝕜, E) (e.extend I) x (P v)))
+      0 P := by
+  let A : E →L[𝕜] E := mfderiv I 𝓘(𝕜, E) (e.extend I) x
+  let a := A.comp P
+  let g : C → E := fun v ↦ e.extend I x + a v
+  have hg0 : g 0 = e.extend I x := by simp [g]
+  have hg : HasMFDerivAt 𝓘(𝕜, C) 𝓘(𝕜, E) g 0 a :=
+    (a.hasFDerivAt.const_add (e.extend I x) : HasFDerivAt g a 0).hasMFDerivAt
+  have ht : e.extend I x ∈ (e.extend I).target := (e.extend I).map_source (by simpa using hx)
+  have hd : MDifferentiableAt 𝓘(𝕜, E) I (e.extend I).symm (g 0) := by
+    simpa only [hg0, I.range_eq_univ, mdifferentiableWithinAt_univ] using
+      mdifferentiableWithinAt_extend_symm he ht
+  -- The tangent spaces in the inverse-chart identity are the model spaces.
+  let D (z : E) : E →L[𝕜] E := mfderiv 𝓘(𝕜, E) I (e.extend I).symm z
+  have hcomp : (D (e.extend I x)).comp A = ContinuousLinearMap.id 𝕜 E := by
+    have h := mfderivWithin_extend_symm_comp_mfderiv_extend' he hx
+    rw [I.range_eq_univ, mfderivWithin_univ] at h
+    convert h using 1
+    rfl
+  have hda : (D (g 0)).comp a = P := by
+    simp only [hg0, a, ← ContinuousLinearMap.comp_assoc, hcomp, ContinuousLinearMap.id_comp]
+  have hderiv : HasMFDerivAt 𝓘(𝕜, C) I ((e.extend I).symm ∘ g) 0 ((D (g 0)).comp a) :=
+    hd.hasMFDerivAt.comp 0 hg
+  have hP : HasMFDerivAt 𝓘(𝕜, C) I ((e.extend I).symm ∘ g) 0 P := hda ▸ hderiv
+  exact hP
 
 /-- `C^n` regularity of `ψ'.extend I' ∘ f ∘ (ψ.extend I).symm` on the chart overlap domain. -/
 theorem OpenPartialHomeomorph.contDiffOn_extend_comp {n : ℕ∞ω}
@@ -802,47 +832,6 @@ theorem eventually_mfderiv_eq_zero_iff_extChartAt_symm {P : Type*} [TopologicalS
   rw [mfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero hs hg']
   exact hu.trans (φ.symm_apply_eq hs ht).symm
 
-/-- **Bounds on the differential read in a chart do not depend on the chart.** On a boundaryless
-manifold, if `f` is `C¹` at `x` and `e` is a chart of the `C¹` maximal atlas whose source contains
-`x`, then near `x` the ordinary Fréchet derivative of the coordinate expression of `f` in `e` has
-norm at most a fixed multiple of that of its coordinate expression in the preferred extended chart
-at `x`. The constant bounds the derivative of the change of coordinates near the image of `x`. -/
-theorem exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm
-    [I.Boundaryless] {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M)
-    (hx : x ∈ e.source) (hf : ContMDiffAt I 𝓘(𝕜, F) 1 f x) :
-    ∃ K > 0, ∀ᶠ y in 𝓝 x, ‖fderiv 𝕜 (f ∘ (e.extend I).symm) (e.extend I y)‖ ≤
-      K * ‖fderiv 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y)‖ := by
-  -- The change of coordinates `T` from `e` to the preferred chart is `C¹` near `e.extend I x`.
-  set T := I.extendCoordChange e (chartAt H x)
-  have hT : ContDiffOn 𝕜 1 T T.source :=
-    I.contDiffOn_extendCoordChange he (IsManifold.chart_mem_maximalAtlas x)
-  have hTe (y) (hy : y ∈ e.source ∩ (chartAt H x).source) :
-      T (e.extend I y) = extChartAt I x y := by
-    rw [OpenPartialHomeomorph.extend_coe, Function.comp_apply, extChartAt_coe, Function.comp_apply]
-    exact I.extendCoordChange_apply hy.1
-  have hTx : T.source ∈ 𝓝 (e.extend I x) := by
-    rw [OpenPartialHomeomorph.extend_coe, Function.comp_apply]
-    exact I.extendCoordChange_source_mem_nhds hx (mem_chart_source H x)
-  -- Near `e.extend I x`, the expression of `f` in `e` is its expression in the preferred chart
-  -- composed with `T`, and that expression is differentiable along `T`.
-  have hcomp : f ∘ (e.extend I).symm =ᶠ[𝓝 (e.extend I x)] (f ∘ (extChartAt I x).symm) ∘ T := by
-    rw [OpenPartialHomeomorph.extend_coe, Function.comp_apply]
-    exact (I.extend_symm_comp_extendCoordChange_eventuallyEq hx
-      (mem_chart_source H x)).symm.fun_comp f
-  have hd := hf.contDiffAt_comp_extChartAt_symm.eventually (by simp)
-  rw [← hTe x ⟨hx, mem_chart_source H x⟩] at hd
-  obtain ⟨K, hK, hKb⟩ := exists_norm_fderiv_comp_le_mul_norm_fderiv hcomp
-    (Filter.mem_of_superset (I.isOpen_extendCoordChange_source.mem_nhds (mem_of_mem_nhds hTx))
-      fun w hw ↦ ((hT.contDiffAt (I.isOpen_extendCoordChange_source.mem_nhds hw)).differentiableAt
-        one_ne_zero))
-    ((hT.contDiffAt hTx).fderiv_right (m := 0) le_rfl).continuousAt
-    ((hT.contDiffAt hTx).continuousAt.eventually
-      (hd.mono fun w hw ↦ hw.differentiableAt one_ne_zero))
-  refine ⟨K, hK, ?_⟩
-  filter_upwards [(e.continuousAt_extend (I := I) hx).eventually hKb, e.open_source.mem_nhds hx,
-    chart_source_mem_nhds H x] with y hy hye hyc
-  rwa [hTe y ⟨hye, hyc⟩] at hy
-
 end SourceCharts
 
 /-- The derivative of a model-valued map in an arbitrary preferred chart is its actual
@@ -1246,6 +1235,14 @@ theorem ContinuousAt.fderiv_chartAt_comp {g : F → N} {x : F} (hc : ContinuousA
     exact (ContinuousLinearMap.zero_comp _).symm
 
 namespace TauCeti
+
+/-- On a manifold modelled on its model space, the inverse of the preferred chart at `z` has the
+identity as its manifold derivative at the chart image of `z`. -/
+theorem mfderiv_chartAt_symm_self (z : N) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (chartAt E z).symm (chartAt E z z) = ContinuousLinearMap.id 𝕜 E := by
+  rw [← extChartAt_model_symm_eq_chartAt_symm (𝕜 := 𝕜),
+    ← extChartAt_model_apply_eq_chartAt_apply (𝕜 := 𝕜)]
+  exact (hasMFDerivAt_extChartAt_symm_self z).mfderiv
 
 /-- On a manifold modelled on its model space, the derivative of the preferred-chart coordinate
 expression is the vector-valued manifold derivative. Both sides are `0` when the map is not

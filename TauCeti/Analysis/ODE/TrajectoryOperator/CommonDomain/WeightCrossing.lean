@@ -20,7 +20,8 @@ unweighted trajectory operator of the path of shifts `s ↦ B - w'(s) ι`, the o
 here; the conjugation itself is carried out in finite dimensions in
 `TauCeti.Analysis.ODE.EnergyEstimate.Weighted`. When the slope `w'` tends to `c₋` at `-∞` and to
 `c₊` at `∞`, with `B - c₋ ι` and `B - c₊ ι` invertible, the trajectory operator of the path of
-shifts is Fredholm, and this file computes its index:
+shifts is Fredholm (`TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_sub_smul`),
+and this file computes its index:
 
 `ind = N(c₊, c₋) - N(c₋, c₊)`,
 
@@ -41,8 +42,12 @@ the index by the number of eigenvalues crossed by `c₊`
 moves `c₋` down, which decreases the index by the number of eigenvalues crossed by `c₋`
 (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot`),
 counted with multiplicity. In particular, as the weight increases through one eigenvalue at either
-end, the index decreases by its multiplicity. This extends to a compactly embedded common domain
-the finite-dimensional statement
+end, the index decreases by its multiplicity. When the limits `c₋ < c₊` of the slope enclose a
+single eigenvalue `c`, the index is minus its multiplicity
+(`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank`); for
+`c = 0` this is the index of a decay weight `e^(δ |s|)` at an end where `B` has a kernel, with `δ`
+inside the gap between `0` and the other eigenvalues. This extends to a compactly embedded common
+domain the finite-dimensional statement
 `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_add_finrank_pointSpectralSubspace_Ico`, where the
 eigenvalues below a slope can be counted outright. For the Floer asymptotic operator, whose
 eigenvalues accumulate at both `±∞`, the eigenvalues below a slope cannot be counted, and only
@@ -52,12 +57,16 @@ those between two slopes are.
 
 In the namespace `TauCeti.WeakDerivStep`:
 
+* `isFredholm_familyDomainTrajectoryOperator_sub_smul`: the trajectory operator of the path of
+  shifts `B - λ(s) ι` is Fredholm.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum`: the index of the
   trajectory operator of the path of shifts `B - λ(s) ι` is the signed number of eigenvalues
   between the limits of `λ`.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atTop`,
   `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot`: moving the limit of the
   slope outward at one end decreases the index by the number of eigenvalues crossed.
+* `index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank`: limits of the slope enclosing a
+  single eigenvalue give the index minus its multiplicity.
 
 ## References
 
@@ -103,6 +112,34 @@ private theorem eventually_forall_mem_uIcc_isInvertible_sub_smul {l : Filter ℝ
   exact abs_sub_left_of_mem_uIcc (uIcc_comm (lam s) c ▸ hc')
 
 variable [CompleteSpace H]
+
+/-- **The path of shifts of a symmetric operator is Fredholm.** Let `ι : D → H` be a compact
+operator from a Banach space into a real Hilbert space and `B : D → H` an operator symmetric
+through `ι`. Let `λ` be a continuous real function with limits `c₋` at `-∞` and `c₊` at `∞`, at
+which the shifts `B - c₋ • ι` and `B - c₊ • ι` are invertible. Then
+`u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` from `L²(ℝ, D) ∩ W^{1,2}(ℝ, H)` to `L²(ℝ, H)` is Fredholm. -/
+theorem isFredholm_familyDomainTrajectoryOperator_sub_smul (hι : IsCompactOperator ι)
+    (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) {lam : ℝ → ℝ} (hlam : Continuous lam)
+    {cbot ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
+    (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
+    {AL : Lp (D →L[ℝ] H) ∞ μ₀} (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
+    (familyDomainTrajectoryOperator (p := 2) ι AL).IsFredholm := by
+  refine isFredholm_familyDomainTrajectoryOperator_of_forall_symm hι (fun s x y ↦ ?_) hBbot hBtop
+    hAL (tendsto_const_nhds.sub (hbot.smul_const ι)) (tendsto_const_nhds.sub (htop.smul_const ι))
+    fun T ↦ ?_
+  · simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
+  -- On a bounded interval the shifts differ from `B - c₊ • ι` by a bounded multiple of `ι`.
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-T) T) hlam.continuousOn
+  refine ⟨C + |ctop|, .of_forall fun s hs x ↦ ?_⟩
+  have hdiff : ((B - lam s • ι) - (B - ctop • ι)) x = (ctop - lam s) • ι x := by
+    simp [sub_smul]
+  rw [hdiff, norm_smul, Real.norm_eq_abs]
+  gcongr
+  calc |ctop - lam s| ≤ |ctop| + |lam s| := abs_sub _ _
+    _ ≤ C + |ctop| := by
+      rw [add_comm]
+      gcongr
+      exact Real.norm_eq_abs _ ▸ hC s (Ioo_subset_Icc_self hs)
 
 /-- **The index of the trajectory operator of a path of shifts.** Let `ι : D → H` be a compact
 operator from a Banach space into a real Hilbert space and `B : D → H` an operator symmetric
@@ -199,5 +236,25 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finsum_atBot
       (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hBtop),
     Ioo_eq_empty_of_le hle, finsum_mem_empty]
   ring
+
+/-- **Crossing a single eigenvalue.** Let `λ` be a continuous slope with limits `c₋` at `-∞` and
+`c₊` at `∞`, and let `c ∈ (c₋, c₊)` be the only possible eigenvalue of the pencil `B x = c' • ι x`
+in `[c₋, c₊]`: every other shift `B - c' • ι` with `c'` there is invertible. Then the trajectory
+operator of `B - λ ι` has index `-dim ker (B - c • ι)`. For `c = 0` and `B` not invertible, these
+are the slopes `∓δ` of a decay weight `e^(δ |s|)` with `δ` smaller than the gap between `0` and
+the other eigenvalues. -/
+theorem index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank
+    (hι : IsCompactOperator ι) (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) {lam : ℝ → ℝ}
+    (hlam : Continuous lam) {cbot c ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot))
+    (htop : Tendsto lam atTop (𝓝 ctop)) (hc : c ∈ Ioo cbot ctop)
+    (hgap : ∀ c' ∈ Icc cbot ctop, c' ≠ c → (B - c' • ι).IsInvertible)
+    (AL : Lp (D →L[ℝ] H) ∞ μ₀) (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
+    (familyDomainTrajectoryOperator (p := 2) ι AL).index = -(finrank ℝ (B - c • ι).ker : ℤ) := by
+  have hle : cbot ≤ ctop := (hc.1.trans hc.2).le
+  rw [index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
+      (hgap cbot (left_mem_Icc.2 hle) hc.1.ne) (hgap ctop (right_mem_Icc.2 hle) hc.2.ne') AL hAL,
+    Ioo_eq_empty_of_le hle, finsum_mem_empty, zero_sub,
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank hc fun c' hc' hne ↦
+      ker_sub_smul_eq_bot (hgap c' (Ioo_subset_Icc_self hc') hne)]
 
 end TauCeti.WeakDerivStep

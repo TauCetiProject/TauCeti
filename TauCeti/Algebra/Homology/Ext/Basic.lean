@@ -28,20 +28,19 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
-* in degree zero, composition with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under
-  `CategoryTheory.Abelian.Ext.addEquiv₀` to composition with `f`
-  (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
+* in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
+  `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
+  with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
+  to composition with `f` (`TauCeti.ext_addEquiv₀_mk₀_comp` and `TauCeti.ext_addEquiv₀_comp_mk₀`);
 * the vanishing of `Extⁿ(X, Y)` when either of the two objects is a zero object, and its transport
   along an isomorphism of the first argument (`TauCeti.ext_eq_zero_of_iso`);
 * precomposition with a morphism that factors through a projective object kills `Extⁿ⁺¹`
   (`TauCeti.ext_mk₀_comp_eq_zero_of_projective`), so `r` annihilates `Extⁿ⁺¹(X, Z)` when
   `r • 𝟙 X` factors through a projective object (`TauCeti.ext_smul_eq_zero_of_projective`);
 * short exact cokernel sequences, the cokernel sequence of the chosen embedding into an injective
-  object with the morphisms of such sequences extending a given morphism
-  (`TauCeti.injectiveCokernelSequenceMap`), a dimension-shift criterion for vanishing of the next
-  `Ext` group, and dimension-shifting induction on `Ext`
-  (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives` and
-  `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
+  object, a dimension-shift criterion for vanishing of the next `Ext` group, and
+  dimension-shifting induction on `Ext` (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
+  and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
 * Mathlib's long exact `Ext` sequences of a short exact sequence `S`, repackaged as
   `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
   `TauCeti.exact_precomp` for `CategoryTheory.Abelian.Ext.postcomp` and
@@ -222,44 +221,6 @@ lemma injectiveCokernelSequence_shortExact (Y : C) :
     (injectiveCokernelSequence Y).ShortExact :=
   cokernelSequence_shortExact _
 
-omit [HasExt C] in
-/-- A morphism `f : Y ⟶ Y'` extends to a morphism between the cokernel sequences of the chosen
-embeddings of `Y` and `Y'` into injective objects. Its middle component is a factorization of
-`f` followed by the embedding of `Y'` through the embedding of `Y`, which exists because the
-target is injective; its last component is the induced map of cokernels. The extension is a
-choice, not unique. -/
-noncomputable def injectiveCokernelSequenceMap {Y Y' : C} (f : Y ⟶ Y') :
-    injectiveCokernelSequence Y ⟶ injectiveCokernelSequence Y' where
-  τ₁ := f
-  τ₂ := Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y)
-  τ₃ := cokernel.map (Injective.ι Y) (Injective.ι Y') f
-    (Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y))
-    (Injective.comp_factorThru _ _).symm
-  comm₁₂ := (Injective.comp_factorThru _ _).symm
-  comm₂₃ := (cokernel.π_desc _ _ _).symm
-
-omit [HasExt C] in
-@[simp]
-lemma injectiveCokernelSequenceMap_τ₁ {Y Y' : C} (f : Y ⟶ Y') :
-    (injectiveCokernelSequenceMap f).τ₁ = f :=
-  (rfl)
-
-omit [HasExt C] in
-@[simp]
-lemma injectiveCokernelSequenceMap_τ₂ {Y Y' : C} (f : Y ⟶ Y') :
-    (injectiveCokernelSequenceMap f).τ₂ =
-      Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y) :=
-  (rfl)
-
-omit [HasExt C] in
-@[simp]
-lemma injectiveCokernelSequenceMap_τ₃ {Y Y' : C} (f : Y ⟶ Y') :
-    (injectiveCokernelSequenceMap f).τ₃ =
-      cokernel.map (Injective.ι Y) (Injective.ι Y') f
-        (Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y))
-        (Injective.comp_factorThru _ _).symm :=
-  (rfl)
-
 /-- The dimension-shift criterion specialised to the chosen embedding into an injective object. -/
 lemma subsingleton_ext_succ_of_injectiveCokernelSequence (X Y : C) (n : ℕ)
     (hzero : ∀ x₃ : Ext X (injectiveCokernelSequence Y).X₃ n,
@@ -432,6 +393,11 @@ end TauCeti
 namespace CategoryTheory.Abelian.Ext
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+/-- `Ext.addEquiv₀` is left inverse to `Ext.mk₀`. -/
+@[simp]
+theorem addEquiv₀_mk₀ {X Y : C} (f : X ⟶ Y) : addEquiv₀ (mk₀ f) = f := by
+  rw [← addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- `Ext.mk₀` takes differences of morphisms to differences. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Etale
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Blowing up the singular subscheme of a relative curve
@@ -29,6 +30,9 @@ isomorphism of the blowups along the singular subschemes, the unique morphism ly
 * `AlgebraicGeometry.Scheme.eq_of_blowupToBase_singularLocus_eq_of_mem_smoothLocus` and
   `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_one_of_mem_smoothLocus`:
   one point of the blowup lies over each smooth point.
+* `AlgebraicGeometry.Scheme.isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top`: for a smooth
+  curve, the blowup along the singular subscheme is an isomorphism; so it is irreducible when the
+  curve is (`AlgebraicGeometry.Scheme.irreducibleSpace_blowup_singularLocus_of_smoothLocus_eq_top`).
 * `AlgebraicGeometry.Scheme.singularLocusBlowupIso`: the isomorphism of the blowups of two
   isomorphic relative curves along their singular subschemes, lying over the isomorphism of curves
   (`AlgebraicGeometry.Scheme.singularLocusBlowupIso_hom_blowupToBase`) and the unique such
@@ -70,12 +74,8 @@ theorem eq_of_blowupToBase_singularLocus_eq_of_mem_smoothLocus
     (hb : (X.singularLocus R).blowupToBase b ∈ (X ↘ Spec (.of R)).smoothLocus) : b = b' := by
   let U := (X ↘ Spec (.of R)).smoothLocus
   let f := (X.singularLocus R).blowupToBase
-  have := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus (R := R)
-  have hb' : f b' ∈ U := h ▸ hb
-  have := (f ∣_ U).homeomorph.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩)
-    (Subtype.ext ((morphismRestrict_base_coe f U ⟨b, hb⟩).trans
-      (h.trans (morphismRestrict_base_coe f U ⟨b', hb'⟩).symm)))
-  exact congr(($this).val)
+  have : IsIso (f ∣_ U) := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus
+  exact (f.existsUnique_apply_eq_of_isIso_morphismRestrict U hb).unique rfl h.symm
 
 /-- **One point of the blowup lies over each smooth point.** Blowing up the singular subscheme of
 a syntomic relative curve changes nothing over its smooth locus. -/
@@ -93,6 +93,27 @@ theorem natCard_preimage_blowupToBase_singularLocus_eq_one_of_mem_smoothLocus
   have hb' : f b'.val = x := b'.property
   exact X.eq_of_blowupToBase_singularLocus_eq_of_mem_smoothLocus (hb'.trans hbx.symm)
     (by rwa [hb'])
+
+/-- **Blowing up the singular subscheme of a smooth curve changes nothing.** If the smooth locus
+of a syntomic relative curve is all of it, the blowup along its singular subscheme is an
+isomorphism. -/
+theorem isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top
+    {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    [SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R))]
+    (hs : (X ↘ Spec (.of R)).smoothLocus = ⊤) : IsIso (X.singularLocus R).blowupToBase := by
+  have := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus (R := R)
+  exact (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := MorphismProperty.isomorphisms Scheme)
+    (fun _ : Unit ↦ (X ↘ Spec (.of R)).smoothLocus) (by simp [hs])).2 fun _ ↦ this
+
+/-- The blowup of a smooth irreducible syntomic relative curve along its singular subscheme is
+irreducible. -/
+theorem irreducibleSpace_blowup_singularLocus_of_smoothLocus_eq_top
+    {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    [SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R))] [IrreducibleSpace X]
+    (hs : (X ↘ Spec (.of R)).smoothLocus = ⊤) :
+    IrreducibleSpace (X.singularLocus R).blowup := by
+  have := X.isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top hs
+  exact (X.singularLocus R).blowupToBase.homeomorph.irreducibleSpace_iff.2 ‹_›
 
 /-! ### Isomorphisms of relative curves -/
 

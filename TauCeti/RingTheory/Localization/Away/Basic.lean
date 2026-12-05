@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.Tactic.Ring
 
 /-!
 # The fraction `t/s` in an away localisation
@@ -83,6 +86,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
   `Localization.awayMap` is compatible with the maps from `A`.
+* `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
+  of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
+  (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
 
 ## Provenance
 
@@ -666,4 +672,59 @@ theorem isScalarTower_awayMap {A : Type*} [CommSemiring A] (B : Type*) [CommSemi
     simp only [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq]
     exact IsScalarTower.algebraMap_apply A B _ a
 
+/-- The ring homomorphism `R[1/n] →+* S[1/n]` induced by a ring homomorphism `f : R →+* S`
+for any `n : ℕ`. -/
+noncomputable def awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    Localization.Away (n : R) →+* Localization.Away (n : S) :=
+  IsLocalization.map (M := Submonoid.powers (n : R)) (T := Submonoid.powers (n : S))
+    (Localization.Away (n : S)) f (Submonoid.powers_le.mpr (by simp))
+
+@[simp]
+theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (x : R) :
+    awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) x) =
+      algebraMap S (Localization.Away (n : S)) (f x) :=
+  IsLocalization.map_eq _ x
+
+theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :
+    awayNatCastMap n f (IsLocalization.mk' (Localization.Away (n : R)) x y) =
+      IsLocalization.mk' (Localization.Away (n : S)) (f x)
+        (⟨f y, (Submonoid.powers_le.mpr (by simp) :
+          Submonoid.powers (n : R) ≤ (Submonoid.powers (n : S)).comap f) y.property⟩ :
+          Submonoid.powers (n : S)) :=
+  IsLocalization.map_mk' _ x y
+
+@[simp]
+theorem awayNatCastMap_id {R : Type*} [CommSemiring R] (n : ℕ) :
+    awayNatCastMap n (RingHom.id R) = RingHom.id (Localization.Away (n : R)) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
+  ext x; simp
+
+theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+    (n : ℕ) (g : S →+* T) (f : R →+* S) :
+    awayNatCastMap n (g.comp f) = (awayNatCastMap n g).comp (awayNatCastMap n f) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
+  ext x; simp
+
 end Localization
+
+namespace IsLocalization.Away
+
+/-- In a localization `D` of `B` away from `t` with `algebraMap B D t = τ : Dˣ`, every element
+`x : D` lies in the image of `B` (`IsLocalization.IsInteger B`) after multiplying by `τ ^ j` for
+all sufficiently large `j : ℤ`. -/
+theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [Algebra B D]
+    (t : B) [IsLocalization.Away t D] (τ : Dˣ) (hτ : algebraMap B D t = τ) (x : D) :
+    ∀ᶠ j : ℤ in Filter.atTop, IsLocalization.IsInteger B (((τ ^ j : Dˣ) : D) * x) := by
+  obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : B), x * algebraMap B D t ^ n = algebraMap B D a :=
+    IsLocalization.Away.surj t x
+  filter_upwards [Filter.mem_atTop (n : ℤ)] with j hj
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (n : ℤ) + m = j := Int.le.dest hj
+  refine ⟨a * t ^ m, ?_⟩
+  simp only [map_mul, map_pow, hτ, zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val]
+  rw [← ha, hτ]
+  ring
+
+end IsLocalization.Away

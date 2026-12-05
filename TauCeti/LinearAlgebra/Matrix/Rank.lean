@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Idempotents
+import Mathlib.Algebra.Module.Projective
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
@@ -41,6 +42,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `(p + 1) × (p + 1)` minor vanishes.
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
+* `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
+  its number of columns.
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
@@ -78,6 +81,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
+* `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
+  has rank exactly one.
 * `Matrix.IsIdempotentElem.rank_one_sub_add_rank`, `Matrix.IsIdempotentElem.rank_add` and
   `Matrix.OrthogonalIdempotents.rank_sum`: over a field, the ranks of `e` and `1 - e` add up to
   the size of the matrix, and the rank of a sum of orthogonal idempotent matrices is the sum of
@@ -91,6 +96,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
+* `Matrix.rank_le_iff_exists_mul_mul_eq`: over a field, `A'.rank ≤ A.rank` iff
+  `U' * A * U = A'` for some matrices `U'` and `U`.
 * `Matrix.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose`: over a star-ordered field the
   kernel of `A` and the range of `Aᴴ` are complementary, and
   `Matrix.isCompl_iInf_ker_mulVecLin_iSup_range_mulVecLin_conjTranspose` is the same for a finite
@@ -124,7 +131,7 @@ theorem ker_mulVecLin_row_replacement_lt {K p q : Type*} [CommRing K] [IsDomain 
       δ *ᵥ v - Function.update (0 : p → K) i ((δ *ᵥ v) i) +
         Function.update (0 : p → K) i (c * (β *ᵥ v) i) := by
     simp [Matrix.add_mulVec, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, single_mulVec]
-  refine IsConcreteLE.lt_iff_le_and_exists.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
+  refine lt_iff_le_and_exists_mem_notMem.mpr ⟨fun v hv ↦ ?_, w, by simpa using hw, fun hw' ↦ ?_⟩
   · simp only [LinearMap.mem_ker, mulVecLin_apply, hmulVec] at hv ⊢
     -- Off `i` the new matrix agrees with `δ`, and at `i` it reads `c (β v)ᵢ`.
     have hoff (m : p) (hm : m ≠ i) : (δ *ᵥ v) m = 0 := by
@@ -193,6 +200,15 @@ theorem rank_sub_le_one_of_row_eq {R m n : Type*} [CommRing R] [StrongRankCondit
       simp [vecMulVec_apply, hk, heq]
   rw [hsub]
   exact rank_vecMulVec_le _ _
+
+/-- A rank-one product `vecMulVec w v` with a unit entry has rank exactly one. -/
+theorem rank_vecMulVec_eq_one_of_isUnit {R m n : Type*} [CommRing R] [StrongRankCondition R]
+    [Finite n] {w : m → R} {v : n → R} {i : m} {j : n} (h : IsUnit (vecMulVec w v i j)) :
+    (vecMulVec w v).rank = 1 := by
+  refine le_antisymm (rank_vecMulVec_le w v) ?_
+  have hsub := rank_submatrix_le (vecMulVec w v) (fun _ : Unit ↦ i) fun _ : Unit ↦ j
+  rwa [rank_of_isUnit _ ((isUnit_iff_isUnit_det _).2 (by simpa [det_unique] using h)),
+    Fintype.card_unit] at hsub
 
 section LinearIndependent
 
@@ -331,6 +347,20 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
+
+/-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
+vector lies in its kernel. -/
+theorem rank_lt_card_iff_exists_mulVec_eq_zero {K m ι : Type*} [Field K] [Fintype ι]
+    (A : Matrix m ι K) : A.rank < Fintype.card ι ↔ ∃ v ≠ 0, A *ᵥ v = 0 := by
+  rw [← Nat.sub_pos_iff_lt, ← finrank_ker_mulVecLin, Nat.pos_iff_ne_zero, ne_eq,
+    Submodule.finrank_eq_zero, ← ne_eq, Submodule.ne_bot_iff]
+  simp only [LinearMap.mem_ker, mulVecLin_apply]
+  exact ⟨fun ⟨v, hv, h0⟩ => ⟨v, h0, hv⟩, fun ⟨v, h0, hv⟩ => ⟨v, hv, h0⟩⟩
+
+/-- The kernel of a matrix over a field has dimension at most its number of columns. -/
+theorem finrank_ker_mulVecLin_le_card {K m ι : Type*} [Field K] [Fintype ι] (A : Matrix m ι K) :
+    Module.finrank K (LinearMap.ker A.mulVecLin) ≤ Fintype.card ι :=
+  A.finrank_ker_mulVecLin ▸ Nat.sub_le _ _
 
 /-- The kernel of a matrix over a field with independent rows has dimension equal to its
 number of columns minus its number of rows. -/
@@ -778,7 +808,7 @@ theorem exists_eq_mul_fin_rank (A : Matrix m n K) :
     ext v i
     simp [l, r, LinearMap.comp_apply]
   refine ⟨LinearMap.toMatrix' l, LinearMap.toMatrix' r, ?_⟩
-  rw [← LinearMap.toMatrix'_comp, h, ← toLin'_apply', LinearMap.toMatrix'_toLin']
+  rw [← LinearMap.toMatrix'_comp, h, Matrix.toMatrix'_mulVecLin]
 
 /-- A rank bound gives a factorization through `Fin r`, padding an exact-rank factorization
 with zero columns and rows when necessary. -/
@@ -800,6 +830,37 @@ theorem rank_le_iff_exists_eq_mul (A : Matrix m n K) (r : ℕ) :
   refine ⟨A.exists_eq_mul_of_rank_le, ?_⟩
   rintro ⟨L, R, rfl⟩
   exact (rank_mul_le_left L R).trans (by simpa using L.rank_le_card_width)
+
+/-- A matrix `A'` over a field has rank at most that of `A` if and only if `A'` factors through
+`A` on both sides: `U' * A * U = A'` for some matrices `U'` and `U`.
+
+Adapted from `New.exists_mul_mul_eq_of_rank_le` in
+`src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit
+`cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem rank_le_iff_exists_mul_mul_eq {M N : Type*} [Fintype M] [Fintype N]
+    {A : Matrix M N K} {A' : Matrix m n K} :
+    A'.rank ≤ A.rank ↔ ∃ (U' : Matrix m M K) (U : Matrix N n K), U' * A * U = A' := by
+  classical
+  have : Fintype n := Fintype.ofFinite n
+  refine ⟨fun h ↦ ?_, fun ⟨U', U, h⟩ ↦
+    h ▸ (rank_mul_le_left (U' * A) U).trans (rank_mul_le_right U' A)⟩
+  let R : Submodule K (M → K) := LinearMap.range A.mulVecLin
+  let R' : Submodule K (m → K) := LinearMap.range A'.mulVecLin
+  obtain ⟨J, hJ⟩ : ∃ J : R' →ₗ[K] R, Function.Injective J :=
+    finrank_le_iff_exists_linearMap.mp (by simpa only [R, R', finrank_range_mulVecLin] using h)
+  obtain ⟨lift, hlift⟩ : ∃ lift : R' →ₗ[K] N → K, A.mulVecLin.rangeRestrict ∘ₗ lift = J :=
+    Module.projective_lifting_property _ J A.mulVecLin.surjective_rangeRestrict
+  obtain ⟨L, hL⟩ : ∃ L : (M → K) →ₗ[K] R', L ∘ₗ R.subtype ∘ₗ J = .id :=
+    (R.subtype ∘ₗ J).exists_leftInverse_of_injective
+      (LinearMap.ker_eq_bot.mpr (R.injective_subtype.comp hJ))
+  have hleft (y : R') : L (A *ᵥ lift y) = y := by
+    have hJ_eq : A *ᵥ lift y = (J y : M → K) := congrArg Subtype.val (LinearMap.congr_fun hlift y)
+    rw [hJ_eq]
+    exact LinearMap.congr_fun hL y
+  refine ⟨(R'.subtype ∘ₗ L).toMatrix', (lift ∘ₗ A'.mulVecLin.rangeRestrict).toMatrix',
+    ext_iff_mulVec.mpr fun x ↦ ?_⟩
+  simp [← mulVec_mulVec, hleft]
 
 section StarOrderedField
 

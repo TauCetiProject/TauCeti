@@ -38,6 +38,7 @@ integrates term by term against an `L¹` function.
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
   of points into `fourier n x * fourier n y` and `fourier n x * fourier (-n) y`.
+* `TauCeti.contDiff_fourier_coe`: the lift `x ↦ e^{2πinx/T}` of `fourier n` to `ℝ` is smooth.
 * `TauCeti.norm_two_pi_I_mul_intCast_div`: `‖2πin/T‖ = 2π/T |n|` for `T > 0`.
 * `TauCeti.norm_fourier_coe_sub_le`: `‖e_n φ - e_n ψ‖ ≤ ‖2πin/T‖ |φ - ψ|` for real `φ, ψ`.
 * `TauCeti.norm_fourier_coe_sub_sub_le`: the second-order bound
@@ -79,13 +80,13 @@ variable {T : ℝ}
 
 Not `@[simp]`, because `simp` already reduces the left-hand side via `fourier_apply` and
 `Circle.norm_coe`. -/
-theorem norm_fourier_apply (k : ℤ) (x : AddCircle T) : ‖fourier k x‖ = 1 := by
-  rw [fourier_apply]
+theorem norm_fourier_apply (k : ℤ) (x : AddCircle T) : ‖AddCircle.fourier k x‖ = 1 := by
+  rw [AddCircle.fourier_apply]
   exact Circle.norm_coe _
 
 /-- Raising a Fourier monomial to the `m`-th power multiplies its frequency by `m`. -/
 theorem fourier_pow (k : ℤ) (m : ℕ) :
-    fourier (T := T) k ^ m = fourier (T := T) (m * k) := by
+    AddCircle.fourier (T := T) k ^ m = AddCircle.fourier (T := T) (m * k) := by
   induction m with
   | zero =>
     ext x
@@ -93,41 +94,50 @@ theorem fourier_pow (k : ℤ) (m : ℕ) :
   | succ m ih =>
     ext x
     rw [pow_succ, ContinuousMap.mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
-      fourier_add]
+      AddCircle.fourier_add]
 
 /-- The `m`-th power of the fundamental Fourier monomial `fourier 1` is `fourier m`. -/
 theorem fourier_one_pow (m : ℕ) :
-    fourier (T := T) 1 ^ m = fourier (T := T) (m : ℤ) := by
+    AddCircle.fourier (T := T) 1 ^ m = AddCircle.fourier (T := T) (m : ℤ) := by
   simpa using fourier_pow (T := T) 1 m
 
 /-- The Fourier monomials are multiplicative in the index as elements of `C(AddCircle T, ℂ)`. -/
-theorem fourier_add_eq_mul (m n : ℤ) : fourier (T := T) (m + n) = fourier m * fourier n := by
+theorem fourier_add_eq_mul (m n : ℤ) :
+    AddCircle.fourier (T := T) (m + n) = AddCircle.fourier m * AddCircle.fourier n := by
   ext x
-  rw [fourier_add, ContinuousMap.mul_apply]
+  rw [AddCircle.fourier_add, ContinuousMap.mul_apply]
 
 /-- The adjoint of the Fourier monomial `fourier n` in `C(AddCircle T, ℂ)` is `fourier (-n)`. -/
 @[simp]
-theorem star_fourier (n : ℤ) : star (fourier (T := T) n) = fourier (-n) := by
+theorem star_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) = AddCircle.fourier (-n) := by
   ext x
-  rw [ContinuousMap.star_apply, Complex.star_def, ← fourier_neg]
+  rw [ContinuousMap.star_apply, Complex.star_def, ← AddCircle.fourier_neg]
 
 /-- Pointwise, the `m`-th power of the fundamental Fourier monomial is the monomial
 of natural frequency `m`. -/
 theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
-    fourier 1 x ^ m = fourier (m : ℤ) x := by
+    AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
   simpa only [ContinuousMap.pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
 
 /-- A Fourier monomial turns a sum of points into a product:
 `fourier n (x + y) = fourier n x * fourier n y`. -/
 theorem fourier_apply_add (n : ℤ) (x y : AddCircle T) :
-    fourier n (x + y) = fourier n x * fourier n y := by
+    AddCircle.fourier n (x + y) = AddCircle.fourier n x * AddCircle.fourier n y := by
   simp [AddCircle.toCircle_add]
 
 /-- A Fourier monomial turns a difference of points into `fourier n x * fourier (-n) y`. -/
 theorem fourier_apply_sub (n : ℤ) (x y : AddCircle T) :
-    fourier n (x - y) = fourier n x * fourier (-n) y := by
+    AddCircle.fourier n (x - y) = AddCircle.fourier n x * AddCircle.fourier (-n) y := by
   simp [sub_eq_add_neg, AddCircle.toCircle_add]
+
+/-- The lift `x ↦ e^{2πinx/T}` of a Fourier monomial to `ℝ` is smooth. -/
+@[fun_prop]
+theorem contDiff_fourier_coe (n : ℤ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k fun x : ℝ ↦ AddCircle.fourier n (x : AddCircle T) := by
+  have h : ContDiff ℝ k fun x : ℝ ↦ (x : ℂ) := Complex.ofRealCLM.contDiff
+  simp only [AddCircle.fourier_coe_apply]
+  fun_prop
 
 /-- The frequency factor `2πin/T` by which differentiation multiplies the Fourier monomial
 `fourier n` (`hasDerivAt_fourier`) has norm `2π/T |n|`. -/
@@ -140,34 +150,37 @@ theorem norm_two_pi_I_mul_intCast_div (hT : 0 < T) (n : ℤ) :
 /-- The Fourier monomial `x ↦ e^{2πinx/T}` is Lipschitz in a real parameter with constant
 `‖2πin/T‖`. -/
 theorem norm_fourier_coe_sub_le (n : ℤ) (φ ψ : ℝ) :
-    ‖fourier n (φ : AddCircle T) - fourier n (ψ : AddCircle T)‖ ≤
+    ‖AddCircle.fourier n (φ : AddCircle T) - AddCircle.fourier n (ψ : AddCircle T)‖ ≤
       ‖(2 * π * I * n / T : ℂ)‖ * |φ - ψ| := by
   have h := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun y : ℝ ↦ fourier n (y : AddCircle T)) (s := Set.univ)
-    (fun y _ ↦ (hasDerivAt_fourier T n y).hasDerivWithinAt)
-    (fun y _ ↦ by rw [norm_mul, fourier_apply, Circle.norm_coe, mul_one]) (Set.mem_univ ψ)
+    (f := fun y : ℝ ↦ AddCircle.fourier n (y : AddCircle T)) (s := Set.univ)
+    (fun y _ ↦ (AddCircle.hasDerivAt_fourier T n y).hasDerivWithinAt)
+    (fun y _ ↦ by rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one]) (Set.mem_univ ψ)
     (Set.mem_univ φ)
   rwa [Real.norm_eq_abs] at h
 
 /-- The Fourier monomial agrees with its tangent line to second order in a real parameter:
 `‖e_n φ - e_n ψ - (φ - ψ) (2πin/T) e_n ψ‖ ≤ ‖2πin/T‖² |φ - ψ|²`. -/
 theorem norm_fourier_coe_sub_sub_le (n : ℤ) (φ ψ : ℝ) :
-    ‖fourier n (φ : AddCircle T) - fourier n (ψ : AddCircle T) -
-        (φ - ψ) * (2 * π * I * n / T * fourier n (ψ : AddCircle T))‖ ≤
+    ‖AddCircle.fourier n (φ : AddCircle T) - AddCircle.fourier n (ψ : AddCircle T) -
+        (φ - ψ) * (2 * π * I * n / T * AddCircle.fourier n (ψ : AddCircle T))‖ ≤
       ‖(2 * π * I * n / T : ℂ)‖ ^ 2 * |φ - ψ| ^ 2 := by
   set c : ℂ := 2 * π * I * n / T
   -- The error `y ↦ e_n y - e_n ψ - (y - ψ) c e_n ψ` vanishes at `ψ`, and its derivative
   -- `c (e_n y - e_n ψ)` has norm at most `‖c‖² |φ - ψ|` between `ψ` and `φ`.
   have h := (convex_uIcc ψ φ).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun y : ℝ ↦ fourier n (y : AddCircle T) - fourier n (ψ : AddCircle T) -
-      ((y : ℂ) - ψ) * (c * fourier n (ψ : AddCircle T)))
-    (f' := fun y ↦ c * fourier n (y : AddCircle T) - c * fourier n (ψ : AddCircle T))
+    (f := fun y : ℝ ↦ AddCircle.fourier n (y : AddCircle T) -
+      AddCircle.fourier n (ψ : AddCircle T) -
+      ((y : ℂ) - ψ) * (c * AddCircle.fourier n (ψ : AddCircle T)))
+    (f' := fun y ↦ c * AddCircle.fourier n (y : AddCircle T) -
+      c * AddCircle.fourier n (ψ : AddCircle T))
     (C := ‖c‖ ^ 2 * |φ - ψ|) (fun y _ ↦ ?_) (fun y hy ↦ ?_) Set.left_mem_uIcc
     Set.right_mem_uIcc
   · simpa [Real.norm_eq_abs, sq, mul_assoc] using h
-  · have := ((hasDerivAt_fourier T n y).sub_const (fourier n (ψ : AddCircle T))).sub
+  · have := ((AddCircle.hasDerivAt_fourier T n y).sub_const
+      (AddCircle.fourier n (ψ : AddCircle T))).sub
       (((hasDerivAt_id y).ofReal_comp.sub_const (ψ : ℂ)).mul_const
-        (c * fourier n (ψ : AddCircle T)))
+        (c * AddCircle.fourier n (ψ : AddCircle T)))
     convert this.hasDerivWithinAt using 1
     · funext y
       simp only [Pi.sub_apply, id]
@@ -179,20 +192,20 @@ theorem norm_fourier_coe_sub_sub_le (n : ℤ) (φ ψ : ℝ) :
 /-- The Fourier monomial is Lipschitz on the circle with constant `‖2πin/T‖`, measured from `0`:
 `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖`, where `‖h‖` is the distance from `h` to `0`. -/
 theorem norm_fourier_sub_one_le (n : ℤ) (h : AddCircle T) :
-    ‖fourier n h - 1‖ ≤ ‖(2 * π * I * n / T : ℂ)‖ * ‖h‖ := by
+    ‖AddCircle.fourier n h - 1‖ ≤ ‖(2 * π * I * n / T : ℂ)‖ * ‖h‖ := by
   obtain ⟨t, ht, hnorm⟩ := h.exists_coe_eq_and_abs_eq_norm
-  simpa only [QuotientAddGroup.mk_zero, fourier_eval_zero, sub_zero, ht, hnorm] using
+  simpa only [QuotientAddGroup.mk_zero, AddCircle.fourier_eval_zero, sub_zero, ht, hnorm] using
     norm_fourier_coe_sub_le (T := T) n t 0
 
 /-- `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`, where the half angle `π n x / T` lies
 between `π / 6` and `π / 3` in absolute value. -/
 theorem one_le_norm_fourier_sub_one (hT : 0 < T) {n : ℤ} (hn : n ≠ 0) {x : ℝ}
     (hx₁ : T / (6 * |(n : ℝ)|) ≤ x) (hx₂ : x ≤ T / (3 * |(n : ℝ)|)) :
-    1 ≤ ‖fourier n (x : AddCircle T) - 1‖ := by
+    1 ≤ ‖AddCircle.fourier n (x : AddCircle T) - 1‖ := by
   have hexp : (2 * π * I * n * x / T : ℂ) = I * ((2 * π * n * x / T : ℝ) : ℂ) := by
     push_cast
     ring
-  rw [fourier_coe_apply, hexp, Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul,
+  rw [AddCircle.fourier_coe_apply, hexp, Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul,
     Real.norm_two, Real.norm_eq_abs]
   set y := 2 * π * n * x / T / 2
   -- The angle `|y| = π |n| x / T` lies between `π / 6` and `π / 3`.
@@ -226,25 +239,27 @@ terms of the integration by parts cancel because `y ↦ e_{-n}(y) e_m(F y)` is `
 theorem integral_fourier_mul_deriv_fourier_comp {F F' : ℝ → ℝ}
     (hF : ∀ x, HasDerivAt F (F' x) x) (hper : ∀ x, F (x + T) = F x + T) (hF'c : Continuous F')
     (m n : ℤ) :
-    ∫ y in (0 : ℝ)..T, fourier (-n) (y : AddCircle T) *
-        ((F' y : ℂ) * (2 * π * I * m / T * fourier m (F y : AddCircle T))) =
-      2 * π * I * n / T * ∫ y in (0 : ℝ)..T, fourier (-n) (y : AddCircle T) *
-        fourier m (F y : AddCircle T) := by
+    ∫ y in (0 : ℝ)..T, AddCircle.fourier (-n) (y : AddCircle T) *
+        ((F' y : ℂ) * (2 * π * I * m / T * AddCircle.fourier m (F y : AddCircle T))) =
+      2 * π * I * n / T * ∫ y in (0 : ℝ)..T, AddCircle.fourier (-n) (y : AddCircle T) *
+        AddCircle.fourier m (F y : AddCircle T) := by
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  have he (k : ℤ) : Continuous fun y : ℝ ↦ fourier k (y : AddCircle T) :=
-    (fourier k).continuous.comp continuous_quotient_mk'
-  have hv (y : ℝ) : HasDerivAt (fun y : ℝ ↦ fourier m (F y : AddCircle T))
-      ((F' y : ℂ) * (2 * π * I * m / T * fourier m (F y : AddCircle T))) y := by
+  have he (k : ℤ) : Continuous fun y : ℝ ↦ AddCircle.fourier k (y : AddCircle T) :=
+    (AddCircle.fourier k).continuous.comp continuous_quotient_mk'
+  have hv (y : ℝ) : HasDerivAt (fun y : ℝ ↦ AddCircle.fourier m (F y : AddCircle T))
+      ((F' y : ℂ) * (2 * π * I * m / T * AddCircle.fourier m (F y : AddCircle T))) y := by
     rw [← real_smul]
-    exact (hasDerivAt_fourier T m (F y)).scomp y (hF y)
+    exact (AddCircle.hasDerivAt_fourier T m (F y)).scomp y (hF y)
   have hIBP := intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
-    (v := fun y ↦ fourier m (F y : AddCircle T)) (he _).continuousOn ((he m).comp hFc).continuousOn
-    (fun y _ ↦ hasDerivAt_fourier T (-n) y) (fun y _ ↦ hv y)
+    (v := fun y ↦ AddCircle.fourier m (F y : AddCircle T)) (he _).continuousOn
+    ((he m).comp hFc).continuousOn
+    (fun y _ ↦ AddCircle.hasDerivAt_fourier T (-n) y) (fun y _ ↦ hv y)
     ((continuous_const.mul (he _)).intervalIntegrable 0 T)
     (((continuous_ofReal.comp hF'c).mul
       (continuous_const.mul ((he m).comp hFc))).intervalIntegrable 0 T)
-  have hend : fourier (-n) ((T : ℝ) : AddCircle T) * fourier m (F T : AddCircle T) =
-      fourier (-n) ((0 : ℝ) : AddCircle T) * fourier m (F 0 : AddCircle T) := by
+  have hend :
+      AddCircle.fourier (-n) ((T : ℝ) : AddCircle T) * AddCircle.fourier m (F T : AddCircle T) =
+      AddCircle.fourier (-n) ((0 : ℝ) : AddCircle T) * AddCircle.fourier m (F 0 : AddCircle T) := by
     rw [show F T = F 0 + T by simpa using hper 0, AddCircle.coe_add, AddCircle.coe_period,
       add_zero, AddCircle.coe_zero]
   simp_rw [mul_assoc (2 * π * I * ((-n : ℤ) : ℂ) / T)] at hIBP
@@ -259,8 +274,8 @@ open MeasureTheory AddCircle
 /-- For `‖c‖ < 1` the geometric kernel `(1 - c * e_m)⁻¹` is continuous on the circle, since
 `c * e_m` never equals `1`. -/
 theorem continuous_inv_one_sub_mul_fourier {c : ℂ} (hc : ‖c‖ < 1) (m : ℤ) :
-    Continuous fun t : AddCircle T ↦ (1 - c * fourier m t)⁻¹ :=
-  (continuous_const.sub (continuous_const.mul (fourier m).continuous)).inv₀ fun t h ↦
+    Continuous fun t : AddCircle T ↦ (1 - c * AddCircle.fourier m t)⁻¹ :=
+  (continuous_const.sub (continuous_const.mul (AddCircle.fourier m).continuous)).inv₀ fun t h ↦
     hc.ne (by simpa [norm_fourier_apply] using congrArg norm (sub_eq_zero.1 h).symm)
 
 variable [Fact (0 < T)]
@@ -269,13 +284,14 @@ variable [Fact (0 < T)]
 gives the series `∑ n, c ^ n * f̂ (-(n * m))` of its Fourier coefficients. -/
 theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
     (hf : Integrable f haarAddCircle) {c : ℂ} (hc : ‖c‖ < 1) (m : ℤ) :
-    HasSum (fun n : ℕ ↦ c ^ n * fourierCoeff f (-(n * m)))
-      (∫ t, (1 - c * fourier m t)⁻¹ * f t ∂haarAddCircle) := by
-  have hpow (n : ℕ) (t : AddCircle T) : (fourier m t : ℂ) ^ n = fourier (n * m) t := by
+    HasSum (fun n : ℕ ↦ c ^ n * AddCircle.fourierCoeff f (-(n * m)))
+      (∫ t, (1 - c * AddCircle.fourier m t)⁻¹ * f t ∂haarAddCircle) := by
+  have hpow (n : ℕ) (t : AddCircle T) :
+      (AddCircle.fourier m t : ℂ) ^ n = AddCircle.fourier (n * m) t := by
     rw [← fourier_pow, ContinuousMap.pow_apply]
-  set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (fourier (n * m) t * f t) with hF
+  set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (AddCircle.fourier (n * m) t * f t) with hF
   have hF_int (n : ℕ) : Integrable (F n) haarAddCircle :=
-    (hf.bdd_mul (c := 1) (fourier _).continuous.aestronglyMeasurable
+    (hf.bdd_mul (c := 1) (AddCircle.fourier _).continuous.aestronglyMeasurable
       (ae_of_all _ fun t ↦ (norm_fourier_apply _ t).le)).const_mul _
   have hF_norm (n : ℕ) : ∫ t, ‖F n t‖ ∂haarAddCircle = ‖c‖ ^ n * ∫ t, ‖f t‖ ∂haarAddCircle := by
     simp only [hF, norm_mul, norm_pow, norm_fourier_apply, one_mul]
@@ -283,11 +299,13 @@ theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
   have hsum := hasSum_integral_of_summable_integral_norm hF_int (by
     simp_rw [hF_norm]
     exact (summable_geometric_of_lt_one (norm_nonneg _) hc).mul_right _)
-  have hcoeff (n : ℕ) : ∫ t, F n t ∂haarAddCircle = c ^ n * fourierCoeff f (-(n * m)) := by
-    rw [integral_const_mul, fourierCoeff, neg_neg]
+  have hcoeff (n : ℕ) :
+      ∫ t, F n t ∂haarAddCircle = c ^ n * AddCircle.fourierCoeff f (-(n * m)) := by
+    rw [integral_const_mul, AddCircle.fourierCoeff, neg_neg]
     simp only [smul_eq_mul]
-  have hker (t : AddCircle T) : ∑' n, F n t = (1 - c * fourier m t)⁻¹ * f t := by
-    have hg : HasSum (fun n : ℕ ↦ (c * fourier m t) ^ n) (1 - c * fourier m t)⁻¹ :=
+  have hker (t : AddCircle T) : ∑' n, F n t = (1 - c * AddCircle.fourier m t)⁻¹ * f t := by
+    have hg :
+        HasSum (fun n : ℕ ↦ (c * AddCircle.fourier m t) ^ n) (1 - c * AddCircle.fourier m t)⁻¹ :=
       hasSum_geometric_of_norm_lt_one (by rwa [norm_mul, norm_fourier_apply, mul_one])
     refine ((hg.mul_right (f t)).congr_fun fun n ↦ ?_).tsum_eq
     simp only [hF, mul_pow, hpow, mul_assoc]
@@ -314,7 +332,8 @@ monomial of the opposite index: `mFourier n (x - y) = mFourier n x * mFourier (-
 theorem mFourier_apply_sub (n : d → ℤ) (x y : UnitAddTorus d) :
     mFourier n (x - y) = mFourier n x * mFourier (-n) y := by
   rw [sub_eq_add_neg, mFourier_apply_add]
-  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, fourier_apply, smul_neg, neg_smul]
+  simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
+      neg_smul]
 
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]
@@ -333,7 +352,7 @@ variable {d : Type*} [Fintype d]
 `exp (2πi ∑ i, n i * x i)`. -/
 theorem mFourier_coe_apply (n : d → ℤ) (x : d → ℝ) :
     mFourier n (fun i ↦ (x i : UnitAddCircle)) = cexp (2 * π * I * ∑ i, (n i : ℂ) * x i) := by
-  simp only [mFourier, ContinuousMap.coe_mk, fourier_coe_apply, ← Complex.exp_sum]
+  simp only [mFourier, ContinuousMap.coe_mk, AddCircle.fourier_coe_apply, ← Complex.exp_sum]
   rw [Finset.mul_sum]
   refine congrArg cexp (Finset.sum_congr rfl fun i _ ↦ ?_)
   push_cast
@@ -428,7 +447,8 @@ theorem mFourier_smulVecHom (A : Matrix d d' ℤ) (n : d → ℤ) (θ : UnitAddT
 integer matrix `A` is the monomial `mFourier (Aᵀ *ᵥ n)`. -/
 @[simp]
 theorem mFourier_comp_smulVecHom (A : Matrix d d' ℤ) (n : d → ℤ) :
-    (mFourier n).comp (A.smulVecHom UnitAddCircle : C(UnitAddTorus d', UnitAddTorus d)) =
+    (mFourier n).comp (ContinuousMap.ofClass (A.smulVecHom UnitAddCircle) :
+        C(UnitAddTorus d', UnitAddTorus d)) =
       mFourier (Aᵀ *ᵥ n) := by
   ext θ
   simp

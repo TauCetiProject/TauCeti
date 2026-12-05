@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.LinearAlgebra.Dual.Annihilator
+import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -46,6 +47,8 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
 ## Main declarations
 
 * `ContinuousLinearMap.ker_precomp_eq_orthogonalBilin_range`: `ker T* = (range T)ᗮ`.
+* `ContinuousLinearMap.topologicalClosure_range_eq_orthogonalBilin_ker_precomp`: over real or
+  complex scalars, the closure of `range T` in a polynormable codomain is `(ker T*)_⊥`.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
@@ -55,6 +58,8 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
   is surjective.
 * `ContinuousLinearMap.isClosed_range_precomp_iff`: the closed-range theorem.
 * `ContinuousLinearMap.bijective_precomp_iff`: a map is bijective iff its transpose is.
+* `ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective`: a bounded bilinear form
+  `B : E →L[𝕜] F⋆` on a Banach space that is onto `F⋆` satisfies the inf-sup condition.
 * `ContinuousLinearMap.kerPrecompEquivKerDualMap`: for closed range of finite codimension, the
   kernel of the transpose is the kernel of the algebraic dual map.
 
@@ -112,6 +117,21 @@ theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T)
     hT.equalizer f.continuous g.continuous (funext fun x ↦ DFunLike.congr_fun hfg x)
 
 end Algebraic
+
+/-- Over real or complex scalars, the closure of the range of `T` in a polynormable codomain
+is the preannihilator of the kernel of its transpose `precomp 𝕜 T`. -/
+theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
+    [NormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+    [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
+    [PolynormableSpace 𝕜 F] (T : E →L[𝕜] F) :
+    @Submodule.topologicalClosure 𝕜 F _ _ _ _ _
+      (PolynormableSpace.isTopologicalAddGroup 𝕜 F).toContinuousAdd T.range =
+      (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker.orthogonalBilin
+        (topDualPairing 𝕜 F) := by
+  rw [T.ker_precomp_eq_orthogonalBilin_range]
+  symm
+  exact T.range.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
 
 section HahnBanach
 
@@ -289,6 +309,25 @@ theorem bijective_precomp_iff [CompleteSpace F] (T : E →L[𝕜] F) :
     · obtain ⟨x, rfl⟩ := hT.2 y
       exact DFunLike.congr_fun hfg x
     · exact ⟨f.comp e.symm.toContinuousLinearMap, ext fun x ↦ by simp [e]⟩
+
+/-- **Inf-sup condition from surjectivity.** If a bounded bilinear form `B : E →L[𝕜] F⋆` on a
+Banach space `E` is onto `F⋆`, then its transpose is bounded below: `β ‖q‖ ≤ ‖B.flip q‖` for some
+`β > 0`. This is the converse of
+`TauCeti.exists_apply_eq_and_mul_norm_le_of_mul_norm_le_norm_flip`, and needs no reflexivity. -/
+theorem exists_pos_mul_norm_le_norm_flip_of_surjective
+    (B : E →L[𝕜] StrongDual 𝕜 F) (hB : Surjective B) :
+    ∃ β > 0, ∀ q, β * ‖q‖ ≤ ‖B.flip q‖ := by
+  -- The open mapping theorem gives preimages `u` of `g` with `‖u‖ ≤ C ‖g‖`, and then
+  -- `‖g q‖ = ‖B.flip q u‖ ≤ C ‖B.flip q‖ ‖g‖`.
+  obtain ⟨C, hC, hpre⟩ := B.exists_preimage_norm_le hB
+  refine ⟨C⁻¹, inv_pos.2 hC, fun q ↦ ?_⟩
+  rw [inv_mul_le_iff₀ hC]
+  refine NormedSpace.norm_le_dual_bound 𝕜 q (by positivity) fun g ↦ ?_
+  obtain ⟨u, rfl, hu⟩ := hpre g
+  calc ‖B u q‖ = ‖B.flip q u‖ := by rw [flip_apply]
+    _ ≤ ‖B.flip q‖ * ‖u‖ := (B.flip q).le_opNorm u
+    _ ≤ ‖B.flip q‖ * (C * ‖B u‖) := by gcongr
+    _ = C * ‖B.flip q‖ * ‖B u‖ := by ring
 
 end Complete
 

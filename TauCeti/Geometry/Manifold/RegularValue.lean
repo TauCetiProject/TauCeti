@@ -47,8 +47,8 @@ to manifolds, including manifolds with boundary or corners.
   map to an open set of regular points is a regular value.
 * `TauCeti.IsRegularValue.comp`: precomposing with a map regular on the fibre preserves regular
   values.
-* `TauCeti.exists_isRegularValue_forall_mem_Ioc`: a continuous real function on a compact
-  manifold takes all its values strictly above one regular value and at most another.
+* `TauCeti.exists_isRegularValue_forall_mem_Ioo`: a continuous real function on a compact
+  manifold takes all its values strictly between two regular values.
 * `TauCeti.isRegularPoint_iff_surjective_fderivWithin`: regularity read in arbitrary charts.
 * `TauCeti.isRegularPoint_iff_surjective_fderiv_extChartAt`: the same on a boundaryless source,
   with the Fréchet derivative of the coordinate expression.
@@ -229,6 +229,12 @@ scalar field using `mvfderiv`. No differentiability hypothesis is needed. -/
 theorem isRegularPoint_iff_mvfderiv_ne_zero {g : M → 𝕜} :
     IsRegularPoint I 𝓘(𝕜) g x ↔ mvfderiv I g x ≠ 0 := by
   rw [isRegularPoint_iff_surjective_mvfderiv, ContinuousLinearMap.surjective_iff_ne_zero]
+
+/-- The manifold derivative of a scalar function does not vanish on a regular level. -/
+theorem IsRegularValue.mfderiv_ne_zero {g : M → 𝕜} {c : 𝕜} (hc : IsRegularValue I 𝓘(𝕜) g c)
+    (hx : g x = c) : mfderiv I 𝓘(𝕜) g x ≠ 0 := fun h ↦
+  isRegularPoint_iff_mvfderiv_ne_zero.1 (hc.isRegularPoint hx) (by simp only [mvfderiv, h,
+    ContinuousLinearMap.comp_zero])
 
 /-- For a map between normed spaces, a regular point is a point at which the Fréchet derivative
 is surjective. -/
@@ -434,6 +440,21 @@ theorem IsRegularPoint.finrank_ker_mfderiv_add_finrank (h : IsRegularPoint I J f
   rw [LinearMap.range_eq_top.2 h, finrank_top, finrank_tangentSpace, finrank_tangentSpace] at this
   rw [← this, add_comm]
 
+/-- At a regular point the target is at most as large as the source: `dim N ≤ dim M`. Thus a
+nonempty regular fibre has the dimension `dim M - dim N` without truncation of the natural-number
+subtraction. -/
+theorem IsRegularPoint.finrank_le (h : IsRegularPoint I J f x) :
+    Module.finrank 𝕜 E' ≤ Module.finrank 𝕜 E := by
+  have := h.finrank_ker_mfderiv_add_finrank
+  omega
+
+/-- At a regular point the kernel of the derivative has dimension `dim M - dim N`, the
+subtraction being exact by `TauCeti.IsRegularPoint.finrank_le`. -/
+theorem IsRegularPoint.finrank_ker_mfderiv (h : IsRegularPoint I J f x) :
+    Module.finrank 𝕜 ((mfderiv I J f x).ker) = Module.finrank 𝕜 E - Module.finrank 𝕜 E' := by
+  have := h.finrank_ker_mfderiv_add_finrank
+  omega
+
 /-- **The tangent space of a regular level.** Let `g : P → M` map into the level `f ⁻¹' {y}` near
 `p`, with injective derivative at `p`, from a manifold of the dimension of the level. If `g p` is a
 regular point of `f`, the tangent image of `g` at `p` is the kernel of the derivative of `f`. -/
@@ -508,13 +529,14 @@ theorem IsRegularPoint.finrank_ker_fderiv_comp_extChartAt_symm
 
 end Boundaryless
 
-/-- On a compact manifold, a continuous real function `f` has values `a < f ≤ b` everywhere that
-are regular values, lying outside its range, so that the band `f⁻¹[a, b]` is all of `M`. -/
-theorem exists_isRegularValue_forall_mem_Ioc {E H M : Type*} [NormedAddCommGroup E]
+/-- On a compact manifold, a continuous real function `f` has bounds `a ≤ b` with `a < f x < b`
+for every `x`. Lying outside the range of `f`, both are regular values, and the band `f⁻¹[a, b]`
+is all of `M`. -/
+theorem exists_isRegularValue_forall_mem_Ioo {E H M : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
     [ChartedSpace H M] [CompactSpace M] {f : M → ℝ} (hf : Continuous f) :
     ∃ a b : ℝ, a ≤ b ∧ IsCompact (f ⁻¹' Icc a b) ∧ IsRegularValue I 𝓘(ℝ) f a ∧
-      IsRegularValue I 𝓘(ℝ) f b ∧ ∀ x, f x ∈ Ioc a b := by
+      IsRegularValue I 𝓘(ℝ) f b ∧ ∀ x, f x ∈ Ioo a b := by
   obtain ⟨l, hl⟩ := (isCompact_range hf).bddBelow
   obtain ⟨t, ht⟩ := (isCompact_range hf).bddAbove
   have ha (x : M) : l - 1 < f x := by linarith [hl (mem_range_self x)]
@@ -522,7 +544,7 @@ theorem exists_isRegularValue_forall_mem_Ioc {E H M : Type*} [NormedAddCommGroup
     lt_max_of_lt_left (by linarith [ht (mem_range_self x)])
   exact ⟨l - 1, max (t + 1) (l - 1), le_max_right _ _, (isClosed_Icc.preimage hf).isCompact,
     isRegularValue_of_notMem_range fun ⟨x, hx⟩ ↦ (ha x).ne' hx,
-    isRegularValue_of_notMem_range fun ⟨x, hx⟩ ↦ (hb x).ne hx, fun x ↦ ⟨ha x, (hb x).le⟩⟩
+    isRegularValue_of_notMem_range fun ⟨x, hx⟩ ↦ (hb x).ne hx, fun x ↦ ⟨ha x, hb x⟩⟩
 
 section LocalDiffeomorph
 
@@ -599,5 +621,13 @@ theorem isRegularValue_transContinuousLinearEquiv_left_iff (e : E ≃L[𝕜] E')
       one_ne_zero (J := J) (f := f) (y := y)
 
 end LocalDiffeomorph
+
+/-- A value is regular for the negative of a vector-valued map exactly when its negative
+is regular for the original map. -/
+@[simp]
+theorem isRegularValue_neg_iff {g : M → E'} {c : E'} :
+    IsRegularValue I 𝓘(𝕜, E') (-g) c ↔ IsRegularValue I 𝓘(𝕜, E') g (-c) := by
+  simpa [Pi.neg_comp] using
+    (ContinuousLinearEquiv.neg 𝕜 : E' ≃L[𝕜] E').comp_isRegularValue_iff (g := g) (z := -c)
 
 end TauCeti

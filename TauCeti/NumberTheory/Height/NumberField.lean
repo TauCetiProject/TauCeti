@@ -39,8 +39,10 @@ contribute more than one.
   `K`.
 * `NumberField.mulHeight_ringEquiv`: a ring isomorphism of number fields preserves relative height,
   together with the scalar and logarithmic versions.
+* `NumberField.prod_mulHeight₁_pow_eq`: a product of powers of relative heights as a product of
+  local factors over the places of `K`.
 * `NumberField.absMulHeight₁_eq_rpow`: for `x` in a number field `K`, the absolute height of `x` is
-  `H_K(x) ^ (1 / [K : ℚ])`.
+  `H_K(x) ^ (1 / [K : ℚ])`, and `NumberField.absMulHeight₁_pow_finrank`: `H(x) ^ [K : ℚ] = H_K(x)`.
 * `NumberField.one_le_absMulHeight₁`: the absolute height is at least one.
 * `NumberField.absMulHeight₁_eq_of_minpoly_eq`: equal rational minimal polynomials give equal
   absolute heights.
@@ -53,6 +55,9 @@ contribute more than one.
 * `NumberField.mulHeight_le_prod_of_forall_le_one`: the height of a nonzero tuple with absolute
   value at most `1` at every finite place outside a finite set `S₀` is at most the product of its
   local sup norms over the infinite places and `S₀`.
+* `NumberField.one_le_mulHeight_mul_prod_of_apply_le`: the product formula for a nonzero `a`
+  bounded at every place by a multiple of the sup norm of a tuple `x`, the multiple being `1`
+  outside the infinite places and a finite set `S₀`.
 
 ## References
 
@@ -138,6 +143,54 @@ theorem mulHeight_le_prod_of_forall_le_one {x : ι → K} (S₀ : Finset (Finite
       (fun v ↦ Real.iSup_nonneg fun i ↦ apply_nonneg _ _)
       fun v hv ↦ Real.iSup_le (hxS₀ v hv) zero_le_one
 
+/-- **The product formula against a tuple.** Let `a ≠ 0` and let `x` be a tuple. If `a` is at
+most `B v` times the sup norm of `x` at every infinite place and at every place of a finite set
+`S₀` of finite places, and at most the sup norm of `x` at every other finite place, then
+`1 ≤ H(x) · ∏_w B w ^ mult w · ∏_{v ∈ S₀} B v`. -/
+theorem one_le_mulHeight_mul_prod_of_apply_le {x : ι → K} {a : K} (ha : a ≠ 0)
+    (S₀ : Finset (FinitePlace K)) (B : AbsoluteValue K ℝ → ℝ)
+    (hinf : ∀ v : InfinitePlace K, v a ≤ B v.val * ⨆ i, v (x i))
+    (hfin : ∀ v ∈ S₀, v a ≤ B v.val * ⨆ i, v (x i))
+    (hout : ∀ v : FinitePlace K, v ∉ S₀ → v a ≤ ⨆ i, v (x i)) :
+    1 ≤ mulHeight x * ((∏ v : InfinitePlace K, B v.val ^ v.mult) * ∏ v ∈ S₀, B v.val) := by
+  classical
+  -- A zero tuple has sup norm `0`, which the bound at an infinite place excludes.
+  have hx : x ≠ 0 := by
+    rintro rfl
+    obtain ⟨w⟩ : Nonempty (InfinitePlace K) := inferInstance
+    have h := hinf w
+    simp only [Pi.zero_apply, map_zero, Real.iSup_const_zero, mul_zero] at h
+    exact (h.trans_lt (w.pos_iff.2 ha)).false
+  set B' : FinitePlace K → ℝ := fun v ↦ if v ∈ S₀ then B v.val else 1 with hB'_def
+  have hsupp : Function.mulSupport B' ⊆ S₀ := fun v hv ↦ by
+    by_contra h
+    exact hv (ite_eq_right h)
+  have hB' : B'.HasFiniteMulSupport := S₀.finite_toSet.subset hsupp
+  have hX := FinitePlace.hasFiniteMulSupport_iSup hx
+  have hfin' : ∏ᶠ v : FinitePlace K, v a ≤
+      (∏ v ∈ S₀, B v.val) * ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
+    rw [← Finset.prod_congr rfl fun v hv ↦ ite_eq_left hv, ← finprod_eq_prod_of_mulSupport_subset B'
+      hsupp, ← finprod_mul_distrib hB' hX]
+    refine finprod_le_finprod₀ (FinitePlace.hasFiniteMulSupport ha) (fun v ↦ apply_nonneg _ _)
+      (hB'.mul hX) fun v ↦ ?_
+    by_cases hv : v ∈ S₀
+    · simpa only [hB'_def, ite_eq_left hv] using hfin v hv
+    · simpa only [hB'_def, ite_eq_right hv, one_mul] using hout v hv
+  have hinf' : ∏ v : InfinitePlace K, v a ^ v.mult ≤
+      (∏ v : InfinitePlace K, B v.val ^ v.mult) *
+        ∏ v : InfinitePlace K, (⨆ i, v (x i)) ^ v.mult := by
+    rw [← Finset.prod_mul_distrib]
+    exact Finset.prod_le_prod₀ (fun v _ ↦ pow_nonneg (apply_nonneg _ _) _) fun v _ ↦
+      (mul_pow (B v.val) _ v.mult).symm ▸ pow_le_pow_left₀ (apply_nonneg _ _) (hinf v) _
+  rw [mulHeight_eq hx, ← prod_abs_eq_one ha]
+  calc (∏ v : InfinitePlace K, v a ^ v.mult) * ∏ᶠ v : FinitePlace K, v a
+      ≤ ((∏ v : InfinitePlace K, B v.val ^ v.mult) *
+          ∏ v : InfinitePlace K, (⨆ i, v (x i)) ^ v.mult) *
+        ((∏ v ∈ S₀, B v.val) * ∏ᶠ v : FinitePlace K, ⨆ i, v (x i)) :=
+        mul_le_mul hinf' hfin' (finprod_nonneg fun v ↦ apply_nonneg _ _)
+          ((Finset.prod_nonneg fun v _ ↦ pow_nonneg (apply_nonneg _ _) _).trans hinf')
+    _ = _ := by ring
+
 /-- The degree formula for a tuple of algebraic integers. -/
 private theorem mulHeight_algebraMap_coe (y : ι → 𝓞 K) :
     mulHeight (fun i ↦ algebraMap K L (y i)) = mulHeight (fun i ↦ (y i : K)) ^ finrank K L := by
@@ -222,6 +275,27 @@ theorem logHeight₁_natCast (n : ℕ) :
   · have : NeZero n := ⟨hn.ne'⟩
     rw [logHeight₁_eq_log_mulHeight₁, mulHeight₁_natCast, Real.log_pow]
 
+/-- A product of powers of relative heights over a number field, written as a product of local
+factors: `∏ k, H_K(x_k) ^ N_k` is the product over the infinite places `w` of
+`(∏ k, max(w(x_k), 1) ^ N_k) ^ m_w`, with `m_w` the multiplicity of `w`, times the product over the
+finite places `v` of `∏ k, max(v(x_k), 1) ^ N_k`. -/
+theorem prod_mulHeight₁_pow_eq {κ : Type*} [Fintype κ] (x : κ → K) (N : κ → ℕ) :
+    ∏ k, mulHeight₁ (x k) ^ N k =
+      (∏ w : InfinitePlace K, (∏ k, max (w (x k)) 1 ^ N k) ^ w.mult) *
+        ∏ᶠ v : FinitePlace K, ∏ k, max (v (x k)) 1 ^ N k := by
+  simp only [NumberField.mulHeight₁_eq, mul_pow, Finset.prod_mul_distrib]
+  congr 1
+  · simp only [← Finset.prod_pow, ← pow_mul]
+    rw [Finset.prod_comm]
+    exact Finset.prod_congr rfl fun w _ ↦ Finset.prod_congr rfl fun k _ ↦ by rw [mul_comm]
+  · calc ∏ k, (∏ᶠ v : FinitePlace K, max (v (x k)) 1) ^ N k
+        = ∏ k, ∏ᶠ v : FinitePlace K, max (v (x k)) 1 ^ N k :=
+          Finset.prod_congr rfl fun k _ ↦
+            finprod_pow (FinitePlace.hasFiniteMulSupport_max_one (x k)) (N k)
+      _ = ∏ᶠ v : FinitePlace K, ∏ k, max (v (x k)) 1 ^ N k :=
+          (finprod_prod_comm Finset.univ (fun (v : FinitePlace K) k ↦ max (v (x k)) 1 ^ N k)
+            fun k _ ↦ (FinitePlace.hasFiniteMulSupport_max_one (x k)).pow (N k)).symm
+
 section RingEquiv
 
 variable {K' : Type*} [Field K'] [NumberField K']
@@ -232,7 +306,7 @@ theorem mulHeight_ringEquiv (e : K ≃+* K') (x : ι → K) : mulHeight (e ∘ x
   let _ : Algebra K K' := e.toRingHom.toAlgebra
   have h := mulHeight_algebraMap (L := K') x
   -- `algebraMap K K'` is `e` by `RingHom.algebraMap_toAlgebra`, so `rwa` closes `h` up to `rfl`.
-  rwa [← (AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl).toLinearEquiv.finrank_eq, finrank_self,
+  rwa [← (AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl).toLinearEquiv.finrank_eq, finrank_self,
     pow_one] at h
 
 /-- A ring isomorphism of number fields preserves the multiplicative height of elements. -/
@@ -270,6 +344,11 @@ theorem absMulHeight₁_eq_rpow (x : K) :
   have : (finrank ℚ⟮x⟯ K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
   push_cast
   field_simp
+
+/-- The `[K : ℚ]`-th power of the absolute height of an element `x` of a number field `K` is its
+height relative to `K`. -/
+theorem absMulHeight₁_pow_finrank (x : K) : absMulHeight₁ x ^ finrank ℚ K = mulHeight₁ x := by
+  rw [absMulHeight₁_eq_rpow, Real.rpow_inv_natCast_pow (mulHeight₁_nonneg _) finrank_pos.ne']
 
 /-- The absolute logarithmic height of an element `x` of a number field `K` is its logarithmic
 height relative to `K` divided by `[K : ℚ]`. -/

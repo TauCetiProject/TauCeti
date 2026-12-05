@@ -8,10 +8,9 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.Node.Localization
 public import TauCeti.RingTheory.KrullDimension.Polynomial
-import Mathlib.Data.Finsupp.MonomialOrder
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.KrullDimension.Regular
-import Mathlib.RingTheory.MvPolynomial.MonomialOrder
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
 # Krull dimension of a node at its closed point
@@ -37,22 +36,11 @@ open scoped nonZeroDivisors
 
 variable {R : Type*} [CommRing R]
 
-/-- The node equation `xy - c` is a nonzerodivisor of `R[x, y]` for every commutative ring `R`,
-since its lexicographic leading coefficient is one. -/
+/-- The node equation `xy - c` is a nonzerodivisor of `R[x, y]` for every commutative ring `R`. -/
 theorem X_mul_X_sub_C_mem_nonZeroDivisors (c : R) :
     (X 0 * X 1 - C c : MvPolynomial (Fin 2) R) ∈ (MvPolynomial (Fin 2) R)⁰ := by
-  nontriviality R
-  let m : MonomialOrder (Fin 2) := MonomialOrder.lex
-  have hm : m.Monic (X 0 * X 1 - C c : MvPolynomial (Fin 2) R) := by
-    rw [sub_eq_add_neg, ← map_neg]
-    refine (m.monic_X.mul m.monic_X).add_of_lt ?_
-    rw [m.degree_C, m.degree_mul_of_left_mem_nonZeroDivisors (by simp) (X_ne_zero _),
-      m.degree_X, m.degree_X, map_zero]
-    refine (m.zero_le _).lt_of_ne' ?_
-    rw [Ne, m.toSyn_eq_zero_iff]
-    simp
-  exact m.mem_nonZeroDivisors_of_leadingCoeff_mem_nonZeroDivisors
-    (hm.leadingCoeff_eq_one ▸ one_mem _)
+  rw [X, X, monomial_mul_monomial, one_mul]
+  exact monomial_one_sub_C_mem_nonZeroDivisors (by simp) c
 
 section IsNoetherianRing
 

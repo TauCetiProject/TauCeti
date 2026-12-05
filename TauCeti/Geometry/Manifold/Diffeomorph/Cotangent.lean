@@ -49,9 +49,10 @@ differential of `x ↦ g⁻¹ • x` depends smoothly on `g`. This **cotangent-l
 action on `M` (`TauCeti.CotangentBundle.proj_smul`), preserves the pairing of covectors with
 tangent vectors (`TauCeti.CotangentBundle.smul_snd_apply_mfderiv`) and the zero section, and the
 cotangent lift of each `x ↦ g • x` is the action of `g` on `T*M`
-(`Diffeomorph.cotangent_constSmul`). Cotangent lifts are equivariant for these actions: the
-cotangent lift of a diffeomorphism intertwines the lifted actions exactly when the diffeomorphism
-intertwines the actions on the base (`Diffeomorph.cotangent_smul`,
+(`Diffeomorph.cotangent_constSmul`). The cotangent-lifted action of a subgroup is the restriction
+of that of `G` (`TauCeti.CotangentBundle.subgroup_smul_def`). Cotangent lifts are equivariant for
+these actions: the cotangent lift of a diffeomorphism intertwines the lifted actions exactly when
+the diffeomorphism intertwines the actions on the base (`Diffeomorph.cotangent_smul`,
 `Diffeomorph.forall_cotangent_smul_iff`). The cotangent lift of a free action is free
 (`TauCeti.CotangentBundle.instIsCancelSMul`), and that of a proper action is proper
 (`TauCeti.CotangentBundle.properSMul`), since the bundle projection is equivariant.
@@ -250,6 +251,14 @@ theorem smul_eq_mk (g : G) (z : CotangentBundle I M) :
   rw [smul_def, Diffeomorph.cotangent_apply, Diffeomorph.coe_constSmul_symm,
     Diffeomorph.coe_constSmul]
 
+/-- The cotangent lift of the action of a subgroup `S` is the cotangent-lifted action of its
+elements as elements of `G`. -/
+theorem subgroup_smul_def {S : Subgroup G} [ContMDiffConstSMul I ∞ S M] (k : S)
+    (z : CotangentBundle I M) : k • z = (k : G) • z := by
+  rw [smul_eq_mk, smul_eq_mk]
+  -- `k • x` and `k⁻¹ • x` on `M` are `↑k • x` and `(↑k)⁻¹ • x` by definition.
+  rfl
+
 /-- The cotangent-lifted action covers the action on the base. -/
 @[simp]
 theorem proj_smul (g : G) (z : CotangentBundle I M) : (g • z).proj = g • z.proj := by
@@ -278,7 +287,7 @@ theorem smul_zeroSection (g : G) (x : M) :
       zeroSection (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) (g • x) :=
   CotangentBundle.ext (proj_smul g _) fun v ↦ (smul_snd_apply g _ v).trans <| by
     rw [zeroSection_snd, zeroSection_snd]
-    exact (zero_apply _).trans (zero_apply _).symm
+    rfl
 
 /-- The cotangent lift of a smooth group action is a group action. -/
 instance instMulAction : MulAction G (CotangentBundle I M) where

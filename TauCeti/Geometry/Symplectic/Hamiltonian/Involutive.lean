@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -278,7 +278,7 @@ theorem exists_mem_ker_mfderiv_notMem_span (hreg : IsRegularPoint I 𝓘(ℝ, ι
       (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker :=
     Submodule.span_le.2 <| Set.range_subset_iff.2 fun j ↦
       (hamiltonianVectorField_mem_ker_mfderiv_iff hreg.mdifferentiableAt j).2 fun i ↦ hcomm i j
-  refine IsConcreteLE.exists_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank hSK ?_)
+  refine exists_mem_notMem_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank hSK ?_)
   have h1 := hreg.finrank_ker_mfderiv_add_finrank
   rw [finrank_fintype_fun_eq_card] at h1
   rw [hσ.finrank_span_hamiltonianVectorField hreg]

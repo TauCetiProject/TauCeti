@@ -144,7 +144,7 @@ private theorem comp {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^
     fun s x ξ hS ↦ by simpa [sub_sub] using hR'' _ x ξ (hR₁'' s x ξ hS)⟩
   -- The intermediate test function `D₂ φ`.
   obtain ⟨χ, hχ⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff) (hf ▸ h₂.1 f)
+    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff).contDiffOn (hf ▸ h₂.1 f)
   rw [hR φ χ f hf hχ, hR₁ χ ψ (D₂ f) hχ.symm hψ]
 
 private theorem add {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {k : ℕ}
@@ -156,9 +156,9 @@ private theorem add {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^�
   refine ⟨R₁ + R₂, fun φ ψ f hf hψ ↦ ?_, fun x ξ hS ↦ (hR₁' x ξ hS).add (hR₂' x ξ hS),
     fun s x ξ hS ↦ (hR₁'' s x ξ hS).add (hR₂'' s x ξ hS)⟩
   obtain ⟨ψ₁, hψ₁⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₁ f).contMDiff) (hf ▸ h₁.1 f)
+    (contMDiff_iff_contDiff.1 (D₁ f).contMDiff).contDiffOn (hf ▸ h₁.1 f)
   obtain ⟨ψ₂, hψ₂⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff) (hf ▸ h₂.1 f)
+    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff).contDiffOn (hf ▸ h₂.1 f)
   have hψ' : ψ = ψ₁ + ψ₂ := TestFunction.ext fun x ↦ by simp [hψ, hψ₁, hψ₂]
   simp [hR₁ φ ψ₁ f hf hψ₁, hR₂ φ ψ₂ f hf hψ₂, hψ']
 
@@ -279,7 +279,8 @@ theorem _root_.TestFunction.exists_coe_eq_apply_of_mem_differentialOperators
     (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
       C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
     {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯} (hf : ⇑f = φ) : ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
-  TestFunction.exists_coe_eq_of_tsupport_subset (contMDiff_iff_contDiff.1 (D f).contMDiff)
+  TestFunction.exists_coe_eq_of_tsupport_subset
+    (contMDiff_iff_contDiff.1 (D f).contMDiff).contDiffOn
     (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
 
 /-- **Uniqueness of transposes by differential operators.** For a differential operator `D` on

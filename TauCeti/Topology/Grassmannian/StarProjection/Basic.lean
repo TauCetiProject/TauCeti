@@ -190,15 +190,33 @@ theorem coe_spanLine (w : E) (hw : w ≠ 0) :
 /-- The value of `spanLine 𝕜 w hw` is the projection `v ↦ ‖w‖⁻² ⟪w, v⟫ w`. -/
 theorem coe_spanLine_eq_inv_norm_sq_smul (w : E) (hw : w ≠ 0) :
     (spanLine 𝕜 w hw : E →L[𝕜] E) = (‖w‖ ^ 2 : 𝕜)⁻¹ • InnerProductSpace.rankOne 𝕜 w w := by
-  ext1 v
-  rw [coe_spanLine, Submodule.starProjection_singleton]
-  simp [div_eq_inv_mul, mul_smul]
+  rw [coe_spanLine, Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne]
 
 /-- For a unit vector `w`, the value of `spanLine 𝕜 w hw` is the projection `v ↦ ⟪w, v⟫ w`. -/
 theorem coe_spanLine_of_norm_eq_one {w : E} (hw : w ≠ 0) (h : ‖w‖ = 1) :
     (spanLine 𝕜 w hw : E →L[𝕜] E) = InnerProductSpace.rankOne 𝕜 w w := by
   rw [coe_spanLine_eq_inv_norm_sq_smul, h]
   simp
+
+/-- The range of the projector `spanLine 𝕜 w hw` is the line `span {w}`. -/
+theorem range_coe_spanLine (w : E) (hw : w ≠ 0) :
+    (spanLine 𝕜 w hw : E →L[𝕜] E).range = 𝕜 ∙ w := by
+  rw [coe_spanLine, Submodule.range_starProjection]
+
+/-- **Every line is spanned by a unit vector**: each point of `G(E, 1)` is `spanLine 𝕜 w hw` for
+some `w` with `‖w‖ = 1`. -/
+theorem exists_norm_eq_one_eq_spanLine (P : grassmannian 𝕜 E 1) :
+    ∃ (w : E) (hw : w ≠ 0), ‖w‖ = 1 ∧ P = spanLine 𝕜 w hw := by
+  have hP := finrank_range P.property
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (p := (P : E →L[𝕜] E).range) fun h ↦ by
+      rw [h, finrank_bot] at hP
+      exact zero_ne_one hP
+  have hnx : (‖x‖ : 𝕜) ≠ 0 := by simpa using hx0
+  refine ⟨(‖x‖⁻¹ : 𝕜) • x, smul_ne_zero (inv_ne_zero hnx) hx0, ?_, ext_range ?_⟩
+  · exact norm_smul_inv_norm hx0
+  · rw [range_coe_spanLine, Submodule.span_singleton_smul_eq (IsUnit.mk0 _ (inv_ne_zero hnx))]
+    exact eq_span_singleton_of_mem_of_finrank_eq_one hP hx hx0
 
 /-- The line `span {w t}` depends continuously on `t` when `w` is continuous and nonvanishing. -/
 theorem continuous_spanLine {α : Type*} [TopologicalSpace α] {w : α → E} (hw : Continuous w)
@@ -314,7 +332,7 @@ theorem forall_range_le_iff_eq_top {S : Submodule 𝕜 E} (hk : k ≠ 0)
     (∀ Q : grassmannian 𝕜 E k, (Q : E →L[𝕜] E).range ≤ S) ↔ S = ⊤ := by
   refine ⟨fun h ↦ ?_, fun h _ ↦ h ▸ le_top⟩
   by_contra hS
-  obtain ⟨v, -, hvS⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.2 hS)
+  obtain ⟨v, -, hvS⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.2 hS)
   obtain ⟨T, hvT, hT⟩ := Submodule.exists_mem_rank_eq v hk hkE
   have : FiniteDimensional 𝕜 T := Module.finite_of_rank_eq_nat hT
   refine hvS <| h ⟨T.starProjection, starProjection_mem (finrank_eq_of_rank_eq hT)⟩ ?_

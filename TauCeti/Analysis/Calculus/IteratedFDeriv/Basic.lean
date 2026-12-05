@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Iterated derivatives of iterated derivatives
@@ -42,8 +43,9 @@ Where a function `ζ` equals one on a neighbourhood of a point, every iterated d
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
 (`TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior`), and at a point of
 which `s` is a neighbourhood every iterated derivative of `s.indicator g` is that of `g`
-(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). Bounded derivatives up
-to a finite order have a common bound
+(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). Hölder bounds for iterated derivatives agree
+for maps equal on an open set (`HolderOnWith.iteratedFDeriv_congr_of_isOpen`). Bounded
+derivatives up to a finite order have a common bound
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists`, and for derivatives of positive
 order `TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_one_le`), and such a
 common bound is nonnegative and bounds the function itself
@@ -71,6 +73,8 @@ zeroth derivative of `f` is `O(ρ)` exactly when `f` is
 `n`-th derivative is `O(ρ)`, the `(n + 1)`-th derivative of `f` is `O(ρ)`
 (`TauCeti.isBigO_iteratedFDeriv_succ_of_eventuallyEq`); for power bounds the order goes up by one
 (`TauCeti.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`).
+Derivatives within `s ∩ u`, for an open set `u` on which `s` agrees with a subset `t`, are
+derivatives within `t` at points of `u` (`TauCeti.iteratedFDerivWithin_inter_open_of_subset`).
 -/
 
 public section
@@ -78,6 +82,17 @@ public section
 open scoped NNReal Topology
 
 namespace TauCeti
+
+/-- A Hölder bound for an iterated derivative only depends on the function on the open set
+where the bound is imposed. -/
+theorem _root_.HolderOnWith.iteratedFDeriv_congr_of_isOpen
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f g : E → F} {s : Set E} {K α : ℝ≥0} {k : ℕ}
+    (hf : HolderOnWith K α (iteratedFDeriv 𝕜 k f) s) (hs : IsOpen s) (hfg : Set.EqOn f g s) :
+    HolderOnWith K α (iteratedFDeriv 𝕜 k g) s :=
+  hf.congr fun x hx ↦ by
+    have h : f =ᶠ[𝓝 x] g := Filter.eventually_of_mem (hs.mem_nhds hx) fun _ hy ↦ hfg hy
+    exact (h.iteratedFDeriv 𝕜 k).eq_of_nhds
 
 section CurryFin2
 
@@ -497,5 +512,15 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- If `t ⊆ s` and `s` agrees with `t` on an open set `u`, then derivatives within `s ∩ u` at a
+point of `u` are derivatives within `t`. -/
+theorem iteratedFDerivWithin_inter_open_of_subset
+    {f : E → F} {s t u : Set E} {x : E} (hts : t ⊆ s) (hst : s ∩ u ⊆ t) (hu : IsOpen u)
+    (hx : x ∈ u) (n : ℕ) :
+    iteratedFDerivWithin 𝕜 n f (s ∩ u) x = iteratedFDerivWithin 𝕜 n f t x := by
+  have h : s ∩ u = t ∩ u :=
+    Set.Subset.antisymm (fun w hw ↦ ⟨hst hw, hw.2⟩) fun w hw ↦ ⟨hts hw.1, hw.2⟩
+  rw [h, iteratedFDerivWithin_inter_open hu hx]
 
 end TauCeti

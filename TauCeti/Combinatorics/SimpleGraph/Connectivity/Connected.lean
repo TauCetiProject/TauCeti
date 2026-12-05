@@ -16,7 +16,11 @@ vertices of a diagram by `Fin n` so that every nonzero vertex has a neighbour wi
 number is what makes connectedness of the Dynkin diagrams, finite and affine alike, a short check.
 
 Graphs with the same reachability relation have canonically equivalent connected components.
+The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
+For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
+images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
+lies in the same component.
 Deleting any vertex leaves each connected component not containing it as a single component.
 
 ## Main results
@@ -27,6 +31,8 @@ Deleting any vertex leaves each connected component not containing it as a singl
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
+  a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
   vertex leaves each other connected component intact.
 * `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
@@ -59,11 +65,53 @@ def connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
     (G.connectedComponentEquivOfReachableEq h).symm (H.connectedComponentMk v) =
       G.connectedComponentMk v := (rfl)
 
+/-- The equivalence of connected components between graphs with equal reachability does not change
+the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (C : G.ConnectedComponent) :
+    (G.connectedComponentEquivOfReachableEq h C).supp = C.supp := by
+  ext v
+  rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.mem_supp_iff,
+    ← connectedComponentEquivOfReachableEq_mk G h, Equiv.apply_eq_iff_eq]
+
+/-- The inverse equivalence of connected components between graphs with equal reachability does not
+change the vertex set of a component. -/
+@[simp] theorem supp_connectedComponentEquivOfReachableEq_symm {V : Type*} (G : SimpleGraph V)
+    {H : SimpleGraph V} (h : G.Reachable = H.Reachable) (D : H.ConnectedComponent) :
+    ((G.connectedComponentEquivOfReachableEq h).symm D).supp = D.supp := by
+  rw [← supp_connectedComponentEquivOfReachableEq G h, Equiv.apply_symm_apply]
+
 /-- **No vertex of a nontrivial connected component is isolated in it.** In a connected component
 with at least two vertices, every vertex is adjacent to another vertex of the component. -/
 theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph V}
     (C : G.ConnectedComponent) [Nontrivial C] (i : C) : ∃ j, C.toSimpleGraph.Adj i j :=
   C.connected_toSimpleGraph.preconnected.exists_adj_of_nontrivial i
+
+/-! ### Components of a graph on a subset -/
+
+/-- A vertex lies in the image in `V` of the support of a component `c` of a graph on `s` exactly
+when it lies in `s` and its component is `c`. -/
+theorem ConnectedComponent.mem_image_val_supp_iff {V : Type*} {s : Set V} {H : SimpleGraph s}
+    {c : H.ConnectedComponent} {v : V} :
+    v ∈ Subtype.val '' c.supp ↔ ∃ h : v ∈ s, H.connectedComponentMk ⟨v, h⟩ = c := by
+  simp [ConnectedComponent.mem_supp_iff]
+
+/-- Two components of a graph on `s` whose supports have a common image in `V` are equal. -/
+theorem ConnectedComponent.eq_of_mem_image_val_supp {V : Type*} {s : Set V} {H : SimpleGraph s}
+    {c d : H.ConnectedComponent} {v : V} (hc : v ∈ Subtype.val '' c.supp)
+    (hd : v ∈ Subtype.val '' d.supp) : c = d := by
+  obtain ⟨_, rfl⟩ := mem_image_val_supp_iff.mp hc
+  obtain ⟨_, rfl⟩ := mem_image_val_supp_iff.mp hd
+  rfl
+
+/-- A `G`-neighbour in `s` of a vertex of a component `c` of the subgraph induced on `s` lies
+in `c`. -/
+theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGraph V} {s : Set V}
+    {c : (G.induce s).ConnectedComponent} {u v : V} (hu : u ∈ Subtype.val '' c.supp)
+    (huv : G.Adj u v) (hv : v ∈ s) : v ∈ Subtype.val '' c.supp := by
+  obtain ⟨hus, rfl⟩ := mem_image_val_supp_iff.mp hu
+  exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
+    (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
 
 /-! ### Components after deleting a vertex -/
 

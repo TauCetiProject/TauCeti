@@ -14,6 +14,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # The exact sequence of a closed subscheme
@@ -42,13 +43,18 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
 * `Scheme.IdealSheafData.pushforwardSubschemeMap`: for `I ≤ J`, the restriction
   `ι_* 𝒪_{V(I)} ⟶ ι_* 𝒪_{V(J)}` of functions to the smaller closed subscheme, through which
   `𝒪_X ⟶ ι_* 𝒪_{V(J)}` factors
-  (`Scheme.IdealSheafData.toPushforwardSubscheme_pushforwardSubschemeMap`).
+  (`Scheme.IdealSheafData.toPushforwardSubscheme_pushforwardSubschemeMap`). On sections it is the
+  pullback of functions along the inclusion `V(J) ⟶ V(I)`
+  (`Scheme.IdealSheafData.pushforwardSubschemeMap_app`).
 * `Scheme.IdealSheafData.isQuasicoherent_sheaf`: the ideal sheaf `I` is quasi-coherent.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Section II.5: the ideal sheaf `𝓘_Y` of a closed subscheme
   `Y` is the kernel of `𝒪_X ⟶ i_* 𝒪_Y`, which is surjective (Proposition II.5.9).
+* The section formula `Scheme.IdealSheafData.pushforwardSubschemeMap_app` is adapted from
+  [QPainleve's quotients of ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Quotient.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -181,6 +187,43 @@ lemma pushforwardSubschemeMap_comp {K : X.IdealSheafData} (h : I ≤ J) (h' : J 
       pushforwardSubschemeMap (h.trans h') := by
   rw [← cancel_epi I.toPushforwardSubscheme, toPushforwardSubscheme_pushforwardSubschemeMap_assoc,
     toPushforwardSubscheme_pushforwardSubschemeMap, toPushforwardSubscheme_pushforwardSubschemeMap]
+
+/-- On sections over `U`, the restriction `ι_* 𝒪_{V(I)} ⟶ ι_* 𝒪_{V(J)}` is the pullback of
+functions along the inclusion `V(J) ⟶ V(I)` of closed subschemes. -/
+lemma pushforwardSubschemeMap_app (h : I ≤ J) (U : X.Opens)
+    (s : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
+    (pushforwardSubschemeMap h).app U s =
+      (inclusion h).appLE (I.subschemeι ⁻¹ᵁ U) (J.subschemeι ⁻¹ᵁ U)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι])) s := by
+  -- The pullback of functions along `inclusion h`, pushed forward to `X`, is a morphism `ψ`
+  -- with the same composite from `𝒪_X` as `pushforwardSubschemeMap h`.
+  have hab : inclusion h ≫ I.subschemeι = J.subschemeι := inclusion_subschemeι h
+  let ψ : I.pushforwardSubscheme ⟶ J.pushforwardSubscheme :=
+    (Scheme.Modules.pushforward I.subschemeι).map
+        (SheafOfModules.unitToPushforwardObjUnit (inclusion h).toRingCatSheafHom) ≫
+      (Scheme.Modules.pushforwardComp (inclusion h) I.subschemeι).hom.app
+        (SheafOfModules.unit J.subscheme.ringCatSheaf) ≫
+      (Scheme.Modules.pushforwardCongr hab).hom.app (SheafOfModules.unit J.subscheme.ringCatSheaf)
+  have happ (V : X.Opens) (t : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ V)) :
+      ψ.app V t = (inclusion h).appLE (I.subschemeι ⁻¹ᵁ V) (J.subschemeι ⁻¹ᵁ V)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, hab])) t :=
+    TauCeti.AlgebraicGeometry.pushforward_composite_app (inclusion h) I.subschemeι J.subschemeι hab
+      (SheafOfModules.unit J.subscheme.ringCatSheaf) (SheafOfModules.unit I.subscheme.ringCatSheaf)
+      (SheafOfModules.unitToPushforwardObjUnit (inclusion h).toRingCatSheafHom) V t
+  have hψ : pushforwardSubschemeMap h = ψ := by
+    refine (cancel_epi I.toPushforwardSubscheme).mp
+      ((toPushforwardSubscheme_pushforwardSubschemeMap h).trans ?_)
+    refine (Scheme.Modules.hom_ext _ _ fun V ↦ ConcreteCategory.hom_ext _ _ fun t ↦ ?_).symm
+    have hle : J.subschemeι ⁻¹ᵁ V ≤ inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ V :=
+      le_of_eq (by rw [← Scheme.Hom.comp_preimage, hab])
+    have hcomp : I.subschemeι.app V ≫ (inclusion h).appLE (I.subschemeι ⁻¹ᵁ V)
+        (J.subschemeι ⁻¹ᵁ V) hle = J.subschemeι.app V :=
+      (Scheme.Hom.comp_appLE (inclusion h) I.subschemeι V (J.subschemeι ⁻¹ᵁ V) hle).symm.trans
+        (by simpa only [hab] using Scheme.Hom.appLE_eq_app (f := J.subschemeι) (U := V))
+    exact (congrArg (ψ.app V) (I.toPushforwardSubscheme_app t)).trans ((happ V _).trans
+      ((DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hcomp) t).trans
+        (J.toPushforwardSubscheme_app t).symm))
+  exact (congrArg (fun f ↦ f.app U s) hψ).trans (happ U s)
 
 end PushforwardSubschemeMap
 

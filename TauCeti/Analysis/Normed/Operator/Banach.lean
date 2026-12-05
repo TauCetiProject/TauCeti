@@ -51,6 +51,8 @@ of more regular functions, then the solution is bounded in the smaller space by 
   continuous linear map.
 * `ContinuousLinearMap.exists_norm_le_of_range_le_range`: under the same hypotheses, the solutions
   `y` of `g y = f x` are bounded by a constant multiple of `‖x‖`.
+* `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq`: if moreover `f` is
+  injective and the two ranges are equal, `g⁻¹ ∘ f` is a continuous linear equivalence.
 * `LinearMap.continuous_of_injective_comp_eq`: by the closed graph theorem, a linear map `e`
   between Banach spaces is continuous when `g ∘ e = f` for continuous maps `f` and `g` into a
   Hausdorff space with `g` injective.
@@ -221,6 +223,19 @@ theorem exists_norm_le_of_range_le_range (f : E →L[𝕜] F) (g : G →L[𝕜] 
   refine ⟨‖h‖, norm_nonneg _, fun x y hxy ↦ ?_⟩
   obtain rfl : y = h x := hg (hxy.trans (DFunLike.congr_fun hgh x).symm)
   exact h.le_opNorm x
+
+/-- **Continuous linear equivalence from equal ranges.** Let `f : E →L[𝕜] F` and `g : G →L[𝕜] F`
+be injective continuous linear maps out of Banach spaces with the same range. Then `g⁻¹ ∘ f` is a
+continuous linear equivalence `e : E ≃L[𝕜] G` with `g ∘ e = f`, by the closed graph theorem
+applied in both directions (`ContinuousLinearMap.exists_comp_eq_of_range_le_range`). -/
+theorem exists_continuousLinearEquiv_comp_eq_of_range_eq (f : E →L[𝕜] F) (g : G →L[𝕜] F)
+    (hf : Injective f) (hg : Injective g) (hfg : f.range = g.range) :
+    ∃ e : E ≃L[𝕜] G, g.comp (e : E →L[𝕜] G) = f := by
+  obtain ⟨h, hgh⟩ := exists_comp_eq_of_range_le_range f g hg hfg.le
+  obtain ⟨h', hfh'⟩ := exists_comp_eq_of_range_le_range g f hf hfg.ge
+  refine ⟨.ofContinuousLinearMap h h' (ext fun y ↦ hg ?_) (ext fun x ↦ hf ?_), hgh⟩
+  · exact (DFunLike.congr_fun hgh (h' y)).trans (DFunLike.congr_fun hfh' y)
+  · exact (DFunLike.congr_fun hfh' (h x)).trans (DFunLike.congr_fun hgh x)
 
 end ContinuousLinearMap
 

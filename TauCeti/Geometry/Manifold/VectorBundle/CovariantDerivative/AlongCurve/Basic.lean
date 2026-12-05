@@ -328,7 +328,7 @@ theorem alongCurve_const_smul (c : 𝕜) (t : 𝕜) :
 theorem alongCurveWithin_zero (s : Set 𝕜) (t : 𝕜) :
     alongCurveWithin cov γ (fun r : 𝕜 ↦ (0 : TangentSpace I (γ r))) s t = 0 := by
   rw [alongCurveWithin_apply, alongCurveInChartWithin_apply, sectionCoord_fun_zero (γ := γ)]
-  simp only [derivWithin_fun_const, Pi.zero_apply, map_zero, zero_apply, add_zero]
+  simp only [derivWithin_zero, Pi.zero_apply, map_zero, zero_apply, add_zero]
 
 /-- The unrestricted moving-chart candidate of the zero field is zero. -/
 @[simp]

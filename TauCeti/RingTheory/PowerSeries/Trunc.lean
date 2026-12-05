@@ -34,6 +34,8 @@ This file collects facts used to compare power series to a finite order `m`:
 * `PowerSeries.trunc_eq_trunc_iff`: `trunc m φ = trunc m ψ ↔ ∀ n < m, coeff n φ = coeff n ψ`.
 * `PowerSeries.coe_trunc_eq_self_of_coeff_eq_zero`: a series vanishing from degree `m` on is its
   `m`-truncation.
+* `PowerSeries.exists_coe_eq_iff`: a series is a polynomial exactly when its coefficients vanish
+  from some degree on.
 * `PowerSeries.trunc_mul_eq_of_trunc_eq`, `PowerSeries.trunc_pow_eq_of_trunc_eq`,
   `PowerSeries.trunc_prod_eq_of_trunc_eq`: the `m`-th truncation of a product, power, or finite
   product depends only on `trunc m` of the factors.
@@ -67,6 +69,8 @@ This file collects facts used to compare power series to a finite order `m`:
   the truncation below `n` evaluates like any polynomial with the same coefficients below `n`.
 * `PowerSeries.coeff_eval_trunc`: low coefficients of `Q.eval (trunc N f)` agree with those of
   `Polynomial.aeval f Q`.
+* `PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`: the coefficient of degree `n ≠ 0` of `f ^ m`
+  through the truncation of `f` below `n`.
 * `PowerSeries.coeff_eq_of_eq_trunc_add_X_pow_mul`: coefficient formula for a truncation-plus-tail
   decomposition `f = trunc N f + X ^ N * (C g₀ + u)`.
 * `PowerSeries.exists_mul_toPowerSeries_shift`: shifting the starting index of a generating series
@@ -115,6 +119,15 @@ theorem coe_trunc_eq_self_of_coeff_eq_zero {m : ℕ} {φ : R⟦X⟧} (h : ∀ n,
   rw [Polynomial.coeff_coe, coeff_trunc]
   split_ifs with hn
   exacts [rfl, (h n (not_lt.mp hn)).symm]
+
+/-- A power series is (the image of) a polynomial exactly when its coefficients vanish from some
+degree on. -/
+theorem exists_coe_eq_iff {φ : R⟦X⟧} :
+    (∃ p : Polynomial R, (p : R⟦X⟧) = φ) ↔ ∃ m, ∀ n, m ≤ n → coeff n φ = 0 := by
+  refine ⟨?_, fun ⟨m, h⟩ ↦ ⟨trunc m φ, coe_trunc_eq_self_of_coeff_eq_zero h⟩⟩
+  rintro ⟨p, rfl⟩
+  exact ⟨p.natDegree + 1, fun n hn ↦ by
+    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]⟩
 
 /-- Equality of truncations at `m` implies equality of truncations at any `n ≤ m`. -/
 theorem trunc_eq_of_trunc_eq_of_le {n m : ℕ} {φ ψ : R⟦X⟧} (h : trunc m φ = trunc m ψ)
@@ -413,6 +426,24 @@ theorem coeff_eval_trunc (Q : Polynomial (Polynomial R)) (f : R⟦X⟧) {N i : �
   have h0 := X_pow_dvd_iff.mp hdvd i hi
   rw [map_sub, Polynomial.coeff_coe, sub_eq_zero] at h0
   exact h0.symm
+
+/-- For `n ≠ 0`, the coefficient of degree `n` of `f ^ m` is that of `t ^ m`, where `t` is the
+truncation of `f` below `n`, plus `m f(0) ^ (m - 1)` times the coefficient of degree `n` of `f`. -/
+theorem coeff_pow_eq_coeff_trunc_pow_add (f : R⟦X⟧) {n : ℕ} (hn : n ≠ 0) (m : ℕ) :
+    coeff n (f ^ m) = coeff n (((trunc n f : Polynomial R) : R⟦X⟧) ^ m) +
+      m * constantCoeff f ^ (m - 1) * coeff n f := by
+  set t : R⟦X⟧ := ((trunc n f : Polynomial R) : R⟦X⟧)
+  set q : R⟦X⟧ := mk fun i ↦ coeff (i + n) f
+  have hft : f - t = X ^ n * q := sub_eq_of_eq_add (eq_X_pow_mul_shift_add_trunc n f)
+  have ht0 : constantCoeff t = constantCoeff f := by
+    rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply,
+      coeff_coe_trunc_of_lt (Nat.pos_of_ne_zero hn)]
+  -- `f ^ m - t ^ m = (∑ fⁱ t^(m - 1 - i)) (f - t)`, whose constant factor is `m f(0) ^ (m - 1)`.
+  rw [← sub_eq_iff_eq_add', ← map_sub, ← (Commute.all f t).geom_sum₂_mul, hft, mul_left_comm,
+    coeff_X_pow_mul']
+  simp only [le_refl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
+    map_sum, map_pow, ht0, geom_sum₂_self]
+  simp [q]
 
 end CommRing
 

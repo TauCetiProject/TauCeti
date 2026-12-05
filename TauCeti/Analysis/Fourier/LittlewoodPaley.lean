@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.L2Multiplier
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -66,7 +67,8 @@ Both families are *dyadic*: the pieces are smooth, the `i`-th one is supported i
 `2 ^ e i` for an injective `e` with values in `ℤ`, its derivatives of order `k` are
 `O(2^{-k e i})`, and the sums of squares of the pieces are bounded. The proof works for any dyadic
 family, uniformly over its finite sets `s` of indices, and passes to the full square sum by monotone
-convergence (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`).
+convergence (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`). For a general dyadic family this is
+`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic`.
 
 The truncation `f ↦ (Δᵢ f)_{i ∈ s}` (`MeasureTheory.Lp.lpPi`) is a bounded operator
 `L²(V, F) → L²(V, ℓ²(F))` and the inequality is the Calderón–Zygmund theorem for it, applied
@@ -112,8 +114,11 @@ argument holds for any family of operators on `L²` with these properties
 ## Homogeneous blocks on `Lᵖ`
 
 The last section bounds a single homogeneous block `Pⱼ`, whose symbol is the dilate
-`ψ₀ (2^{-j} ·)` (`ContDiffBump.ae_eq_littlewoodPaley_zero_comp_smul`), on every `Lᵖ`,
-`1 ≤ p ≤ ∞`, uniformly in the scale: `‖Pⱼ f‖_p ≤ ‖𝓕⁻ ψ₀‖₁ ‖f‖_p` for `f ∈ L²`
+`ψ₀ (2^{-j} ·)` (`ContDiffBump.ae_eq_littlewoodPaley_zero_comp_smul`), so that its kernel has
+`‖𝓕⁻ ψⱼ‖_r = (2^j)^{n - n/r} ‖𝓕⁻ ψ₀‖_r` (`ContDiffBump.eLpNorm_fourierInv_littlewoodPaley`) and
+in particular `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` (`ContDiffBump.eLpNorm_one_fourierInv_littlewoodPaley_eq`).
+The block is bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in the scale:
+`‖Pⱼ f‖_p ≤ ‖𝓕⁻ ψ₀‖₁ ‖f‖_p` for `f ∈ L²`
 (`ContDiffBump.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le`), and `‖Pⱼ‖ ≤ 1` on `L²`
 (`ContDiffBump.norm_fourierMultiplierCLM_littlewoodPaley_le`). In dimension `0` every block
 vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`). The blocks near `Pⱼ`
@@ -688,6 +693,43 @@ theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le
   exact exists_eLpNorm_tsum_le hP hp hp_top
 
 open LittlewoodPaleySquare in
+/-- **The square function inequality for a dyadic family of symbols.** Let `V` be a
+finite-dimensional real inner product space, let `1 < p < ∞`, and let `ψᵢ` be real smooth symbols
+indexed by `i : ι`, with an injective labelling `a : ι → ℤ` of the indices by scales, such that
+`ψᵢ` vanishes outside the ball of radius `2 ^ a i * R`, its derivatives of order `k` are bounded by
+`B_k / (2 ^ a i) ^ k` uniformly in `i`, and the sums of squares `∑ᵢ ψᵢ ξ ²` are bounded uniformly in
+`ξ` and in the finite set of indices. Let `Δᵢ` be the `L²` Fourier multipliers with these symbols.
+For every complex Hilbert space `F` there is a constant `C` such that for every `f ∈ L²(V, F)`,
+
+`‖(∑ᵢ ‖Δᵢ f‖²)^{1/2}‖_p ≤ C ‖f‖_p`.
+
+Each symbol enters as any element of `L^∞` almost everywhere equal to `ψᵢ`. The Littlewood–Paley
+pieces are the main example (`TauCeti.exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le`);
+weighted pieces such as `2^{js} ⟨ξ⟩^{-s} ψⱼ` give the Bessel-potential norms. -/
+theorem exists_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow_le_of_dyadic
+    [MeasurableSpace V] [BorelSpace V] [CompleteSpace F] {ι : Type*} {ψ : ι → V → ℝ}
+    {a : ι → ℤ} (ha : Function.Injective a) (hψ : ∀ i, ContDiff ℝ ∞ (ψ i)) {R : ℝ}
+    (hR : ∀ i ξ, ψ i ξ ≠ 0 → ‖ξ‖ < 2 ^ a i * R)
+    (hderiv : ∀ k : ℕ, ∃ B, 0 ≤ B ∧ ∀ i ξ, ‖iteratedFDeriv ℝ k (ψ i) ξ‖ ≤ B / (2 ^ a i) ^ k)
+    (hsum : ∃ L : ℕ, ∀ (s : Finset ι) (ξ : V), ∑ i ∈ s, ψ i ξ ^ 2 ≤ L)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ C : ℝ≥0, ∀ m : ι → Lp ℂ (∞ : ℝ≥0∞) (volume : Measure V),
+      (∀ i, m i =ᵐ[volume] fun ξ ↦ (ψ i ξ : ℂ)) →
+      ∀ f : Lp F 2 (volume : Measure V),
+        eLpNorm (fun x ↦ (∑' i, ‖Lp.fourierMultiplierCLM F (m i) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
+          volume ≤ C * eLpNorm f p volume := by
+  -- Each symbol vanishes outside a closed ball, so it is a Schwartz function.
+  have hc : ∀ i, HasCompactSupport fun ξ ↦ (ψ i ξ : ℂ) := fun i ↦
+    HasCompactSupport.intro (isCompact_closedBall (0 : V) (2 ^ a i * R)) fun ξ hξ ↦ by
+      by_contra h
+      exact hξ (mem_closedBall_zero_iff.2 (hR i ξ (by exact_mod_cast h)).le)
+  set σ : ι → 𝓢(V, ℂ) := fun i ↦
+    (hc i).toSchwartzMap (Complex.ofRealCLM.contDiff.comp (hψ i))
+  obtain ⟨e, hP⟩ := IsDyadic.of_scale ha (σ := σ)
+    (fun _ _ ↦ HasCompactSupport.toSchwartzMap_toFun _ _ _) hψ hR hderiv hsum
+  exact exists_eLpNorm_tsum_le hP hp hp_top
+
+open LittlewoodPaleySquare in
 /-- **The `L²` Littlewood–Paley inequality.** Let `V` be a finite-dimensional real inner product
 space, let `φ` be a smooth bump function on `V`, and let `Δⱼ` be the `L²` Fourier multipliers with
 the pieces `ψⱼ` of the inhomogeneous Littlewood–Paley partition as symbols. For every complex
@@ -956,6 +998,34 @@ theorem memLp_ofReal_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
   rw [← coe_littlewoodPaleySchwartz]
   exact (littlewoodPaleySchwartz φ j).memLp p volume
 
+/-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
+they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure V) :
+    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
+  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
+    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
+
+/-- **The `Lʳ` norms of the homogeneous kernels.** Since `𝓕⁻ ψⱼ = 2^{jn} 𝓕⁻ ψ₀ (2^j ·)` in
+dimension `n`, the `Lʳ` norm of `𝓕⁻ ψⱼ` is `(2^j)^{n - n/r}` times that of `𝓕⁻ ψ₀`, for every
+`j ∈ ℤ`, where `1/∞ = 0`. -/
+theorem eLpNorm_fourierInv_littlewoodPaley (j : ℤ) (r : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) r volume =
+      ENNReal.ofReal
+          ((2 ^ j : ℝ) ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / r.toReal)) *
+        eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) r volume := by
+  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
+  exact TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
+    (zpow_pos two_pos j) r
+
+/-- At `p = 1` dilation does not change the `L¹` norm of the kernel: `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` for
+every `j ∈ ℤ`. -/
+theorem eLpNorm_one_fourierInv_littlewoodPaley_eq (j : ℤ) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 1 volume =
+      eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume := by
+  -- At `r = 1` the dilation factor `(2^j)^{n - n / r}` is `1`.
+  rw [φ.eLpNorm_fourierInv_littlewoodPaley j 1]
+  simp
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- **The homogeneous Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in the scale.** For
@@ -969,12 +1039,7 @@ theorem eLpNorm_fourierMultiplierCLM_littlewoodPaley_le {j : ℤ}
       eLpNorm (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))) 1 volume * eLpNorm f p volume := by
   rw [eq_toLp_littlewoodPaleySchwartz φ hm]
   refine ((littlewoodPaleySchwartz φ j).eLpNorm_fourierMultiplierCLM_toLp_le f hp).trans_eq ?_
-  have h : (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) =
-      fun ξ ↦ (fun η ↦ (φ.littlewoodPaley 0 η : ℂ)) (((2 : ℝ) ^ j)⁻¹ • ξ) :=
-    funext fun ξ ↦ by rw [littlewoodPaley_apply_eq_littlewoodPaley_zero_apply]
-  rw [coe_littlewoodPaleySchwartz, h, TauCeti.eLpNorm_fourierInv_comp_inv_smul
-    (fun η ↦ (φ.littlewoodPaley 0 η : ℂ)) (zpow_pos two_pos j)]
-  simp
+  rw [coe_littlewoodPaleySchwartz, φ.eLpNorm_one_fourierInv_littlewoodPaley_eq j]
 
 /-- The homogeneous Littlewood–Paley block `Pⱼ` has norm at most `1` on `L²`. -/
 theorem norm_fourierMultiplierCLM_littlewoodPaley_le {j : ℤ}

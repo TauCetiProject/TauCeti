@@ -31,6 +31,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
+* `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
+  identity as a homomorphism over the base.
 * `IsScalarTower.of_algebraMap_rightInverse`: a tower `R → S → M` gives a tower `S → R → M` when
   `algebraMap S R` is a right inverse of `algebraMap R S`.
 * `Algebra.restrictScalars_eq`: an `R`-algebra structure on `A` compatible with the `S`-algebra
@@ -45,9 +47,17 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `R` preserves its `A`-annihilator.
 * `Module.IsTorsionBySet.span`: if `s ⊆ A` annihilates `N`, it also annihilates the `R`-span of
   `N`.
+* `SMulCommClass.of_isScalarTower_of_isScalarTower`: consecutive scalar towers `R → S → N` and
+  `S → K → N` with `K` a commutative monoid induce `SMulCommClass R K N`.
 -/
 
 public section
+
+/-- The structure map of an algebra to itself is the identity as a homomorphism over the base. -/
+@[simp]
+theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] : IsScalarTower.toAlgHom R S S = AlgHom.id R S :=
+  AlgHom.ext fun s ↦ Algebra.algebraMap_self_apply s
 
 variable {R S A B C : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
   [Semiring C] [Algebra R S] [Algebra S A] [Algebra S B] [Algebra S C] [Algebra R A] [Algebra R B]
@@ -136,3 +146,13 @@ theorem Module.IsTorsionBySet.span {A R M : Type*} [CommSemiring A] [Semiring R]
   rw [SetLike.mem_coe, Module.mem_annihilator]
   rintro ⟨x, hx⟩
   exact Subtype.ext (Submodule.mem_annihilator.mp ha' x hx)
+
+/-- Consecutive scalar towers `R → S → N` and `S → K → N` with `S` a monoid and `K` a
+commutative monoid induce `SMulCommClass R K N`. -/
+theorem SMulCommClass.of_isScalarTower_of_isScalarTower {R : Type*} (S : Type*) {K N : Type*}
+    [SMul R S] [SMul S K] [Monoid S] [CommMonoid K] [SMul R N] [MulAction S N] [MulAction K N]
+    [IsScalarTower R S N] [IsScalarTower S K N] :
+    SMulCommClass R K N where
+  smul_comm r k n := by
+    rw [← one_smul S (k • n), ← smul_assoc, ← one_smul K (k • n), ← smul_assoc, smul_comm,
+      smul_assoc, one_smul, smul_assoc, one_smul]

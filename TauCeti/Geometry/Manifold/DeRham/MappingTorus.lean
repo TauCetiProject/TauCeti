@@ -137,6 +137,16 @@ theorem timePeriodHom_singularHomologyMap_mk (t : ℝ)
   rw [timePeriodHom_singularHomologyMap (contMDiff_mk φ t), mpullback_mk_timeForm]
   simp
 
+/-- **Classes of the fibre have time period zero.** `N` vanishes on the image of `H₁(M; ℤ)` under
+the inclusion `y ↦ [0, y]` of the fibre. -/
+@[simp]
+theorem timePeriodHom_singularHomologyMap_fiberInclusion
+    (c : ((singularChains ℤ).obj (TopCat.of M)).homology 1) :
+    timePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ) c) = 0 := by
+  rw [show fiberInclusion φ = ⟨mk φ 0, (contMDiff_mk φ 0).continuous⟩ from
+    ContinuousMap.ext fun y ↦ fiberInclusion_apply y]
+  exact timePeriodHom_singularHomologyMap_mk φ 0 c
+
 /-- **The time period factors through the circle.** `N` is the period of the time form `dt₁` of
 `ℝ / ℤ` on the image of a class under the projection `p : Y_φ → ℝ / ℤ`. -/
 theorem timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj
@@ -177,6 +187,13 @@ theorem intCast_intTimePeriodHom
     (intTimePeriodHom φ c : ℝ) = timePeriodHom φ c :=
   (exists_timePeriodHom_eq_intCast φ c).choose_spec.symm
 
+/-- Classes of the fibre have integral time period zero. -/
+@[simp]
+theorem intTimePeriodHom_singularHomologyMap_fiberInclusion
+    (c : ((singularChains ℤ).obj (TopCat.of M)).homology 1) :
+    intTimePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ) c) = 0 :=
+  Int.cast_injective (α := ℝ) (by simp)
+
 /-- The integral time period rescales time periods by `1`: it is an exponent map along which
 Novikov series indexed by `H₁(Y_φ; ℤ)` push forward to series in one variable. -/
 theorem exists_period_rescale_intTimePeriodHom :
@@ -190,17 +207,8 @@ projection to the circle `ℝ / ℤ` winds `d` times around it. -/
 @[simp]
 theorem timePeriodHom_closedOrbitHomologyClass {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x) :
     timePeriodHom φ (closedOrbitHomologyClass hx) = d := by
-  have hd : (d : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) := ⟨d, by simp⟩
-  have hcomp :
-      (⟨proj φ, (contMDiff_proj φ).continuous⟩ : C(SmoothMappingTorus φ, UnitAddCircle)).comp
-        ⟨closedOrbit φ hx, continuous_closedOrbit hx⟩ =
-      ⟨AddCircle.coverMap hd, AddCircle.continuous_coverMap hd⟩ := by
-    ext θ
-    induction θ using QuotientAddGroup.induction_on with
-    | H t => simp [closedOrbit_coe, proj_mk]
-  rw [timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj, closedOrbitHomologyClass_def,
-    ← ContinuousMap.singularHomologyMap_comp, hcomp,
-    AddCircle.singularHomologyMap_coverMap_fundamentalClass hd d (by simp), map_zsmul,
+  rw [timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj,
+    singularHomologyMap_proj_closedOrbitHomologyClass, map_zsmul,
     AddCircle.homologyPeriodHom_timeForm_fundamentalClass]
   simp
 

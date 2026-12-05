@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -26,17 +27,24 @@ for `0 < t ≤ 1` (`TauCeti.closedBall_add_smul_sub_subset_interior_of_forall_st
 set `K` has its closed `δ`-thickening inside `ball z (r / 2)` and `t * (dist x z + r / 2) ≤ δ`,
 that translated closed ball either lies in `interior s` or is disjoint from `K`
 (`TauCeti.closedBall_add_smul_sub_subset_interior_or_disjoint_of_forall_starConvex`). For a
-convex set containing `ball x r`, this yields `Convex.ball_add_smul_sub_subset`. For a convex set
-`s` containing `ball z ρ` and a point `x ∈ closure s`, the homothety with centre `x` and ratio
-`r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball z ρ` into `interior s ∩ ball x r`
-(`Convex.ball_add_smul_sub_subset_interior_inter_ball`), and when `x` is not interior the
-homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
+convex set containing `ball x r`, this yields `Convex.ball_add_smul_sub_subset`. A set star-convex
+at a single point `x` and containing `ball c r` contains the image of that ball under every
+homothety with centre `x` and ratio `0 ≤ t ≤ 1` (`StarConvex.ball_add_smul_sub_subset`). For a
+convex set `s` containing `ball z ρ` and a point `x ∈ closure s`, the homothety with centre `x`
+and ratio `r / R`, for `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, sends `ball z ρ` into
+`interior s ∩ ball x r` (`Convex.ball_add_smul_sub_subset_interior_inter_ball`), and when `x` is
+not interior the homothety with the opposite ratio sends it into `sᶜ ∩ ball x r`
 (`Convex.ball_sub_smul_sub_subset_compl_inter_ball`).
 
 Similarly, in a proper real normed space, if a set `Ω` is star-convex about every point of
 `Metric.ball x₀ ρ`, then for every strictly smaller radius `r < ρ` and every `x ∈ Ω`, the closed
 convex hull `closure (convexHull ℝ (insert x (Metric.closedBall x₀ r)))` is contained in `Ω`
 (`TauCeti.closure_convexHull_insert_closedBall_subset_of_forall_starConvex`).
+
+A function compared at nearby points of a closed ball is compared at any two of its points: if
+`φ w ≤ C * φ w'` for `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`, then
+`φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`, by convexity of the ball
+(`TauCeti.le_pow_mul_of_forall_mem_closedBall`).
 
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
@@ -154,8 +162,46 @@ theorem closure_convexHull_insert_closedBall_subset_of_forall_starConvex
     {Ω : Set E} {x x₀ : E} {r ρ : ℝ} (hr : r < ρ) (hx : x ∈ Ω)
     (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y Ω) :
     closure (convexHull ℝ (insert x (closedBall x₀ r))) ⊆ Ω :=
-  (isCompact_closedBall x₀ r).closure_convexHull_insert_subset_of_forall_starConvex
-    (convex_closedBall x₀ r) Subset.rfl hx fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
+  ((convex_closedBall x₀ r).convexHull_eq.symm ▸ isCompact_closedBall x₀ r)
+    |>.closure_convexHull_insert_subset_of_forall_starConvex (subset_convexHull ℝ _) hx
+      fun y hy ↦ hstar y (closedBall_subset_ball hr hy)
+
+/-- **Chains of points in a ball.** In a real seminormed space, let `C ≥ 0` and `m > 0`, and
+suppose that `φ w ≤ C * φ w'` for all `w, w' ∈ closedBall x₀ r` at distance at most `2 r / m`.
+Then `φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`: the segment from `z` to `z'` is a
+chain of `m` steps of length at most `2 r / m`. -/
+theorem le_pow_mul_of_forall_mem_closedBall {φ : E → ℝ} {x₀ : E} {r C : ℝ} {m : ℕ} (hC : 0 ≤ C)
+    (hm : 0 < m)
+    (h : ∀ w ∈ closedBall x₀ r, ∀ w' ∈ closedBall x₀ r, dist w w' ≤ 2 * r / m → φ w ≤ C * φ w')
+    {z z' : E} (hz : z ∈ closedBall x₀ r) (hz' : z' ∈ closedBall x₀ r) :
+    φ z ≤ C ^ m * φ z' := by
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have hmem : ∀ j : ℕ, j ≤ m → AffineMap.lineMap z z' ((j : ℝ) / m) ∈ closedBall x₀ r :=
+    fun j hj => (convex_closedBall x₀ r).lineMap_mem hz hz'
+      ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hj) hm'.le⟩
+  have hzz : dist z z' ≤ 2 * r := (dist_triangle_right z z' x₀).trans
+    (by linarith [mem_closedBall.1 hz, mem_closedBall.1 hz'])
+  -- Along the segment, `φ z ≤ C ^ j * φ (lineMap z z' (j / m))` for `j ≤ m`.
+  have key : ∀ j : ℕ, j ≤ m → φ z ≤ C ^ j * φ (AffineMap.lineMap z z' ((j : ℝ) / m)) := by
+    intro j
+    induction j with
+    | zero => intro _; simp
+    | succ j ih =>
+      intro hj
+      have hstep : (j : ℝ) / m - (j + 1) / m = -(1 / m) := by field_simp; ring
+      have hdist : dist (AffineMap.lineMap z z' ((j : ℝ) / m))
+          (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) ≤ 2 * r / m := by
+        rw [dist_lineMap_lineMap, Real.dist_eq, Nat.cast_succ, hstep, abs_neg,
+          abs_of_pos (by positivity)]
+        calc 1 / m * dist z z' ≤ 1 / m * (2 * r) := by gcongr
+          _ = 2 * r / m := by ring
+      calc φ z ≤ C ^ j * φ (AffineMap.lineMap z z' ((j : ℝ) / m)) := ih (by omega)
+        _ ≤ C ^ j * (C * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m))) :=
+            mul_le_mul_of_nonneg_left (h _ (hmem j (by omega)) _ (hmem (j + 1) hj) hdist)
+              (pow_nonneg hC j)
+        _ = C ^ (j + 1) * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) := by ring
+  have := key m le_rfl
+  rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
 
 end TauCeti
 
@@ -182,6 +228,39 @@ theorem Convex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup E] [
     (ht₀ : 0 ≤ t) (ht : t ≤ 1) : Metric.ball (x + t • (y - x)) ((1 - t) * r) ⊆ s :=
   (TauCeti.ball_add_smul_sub_subset_interior_of_forall_starConvex
     (fun _ hz => hs.starConvex (hball hz)) (subset_closure hy) ht₀ ht).trans interior_subset
+
+/-- A set star-convex at `x` and containing the ball `ball c r` contains the ball of radius
+`t * r` about `x + t • (c - x)` for every `0 ≤ t ≤ 1`, the image of `ball c r` under the homothety
+with centre `x` and ratio `t`. -/
+theorem StarConvex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set E} {x c : E} {r t : ℝ} (hs : StarConvex ℝ x s)
+    (hball : Metric.ball c r ⊆ s) (ht₀ : 0 ≤ t) (ht : t ≤ 1) :
+    Metric.ball (x + t • (c - x)) (t * r) ⊆ s := by
+  rcases ht₀.eq_or_lt with rfl | ht₀
+  · simp
+  -- The ball is the image of `ball c r` under the homothety with centre `x` and ratio `t`.
+  have h := Metric.image_homothety_ball c x r ht₀.ne'
+  simp only [Real.norm_of_nonneg ht₀.le, AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add,
+    add_comm _ x] at h
+  rw [← h]
+  rintro _ ⟨z, hz, rfl⟩
+  simpa only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm _ x] using
+    hs.add_smul_sub_mem (hball hz) ht₀.le ht
+
+/-- A convex combination stays in the set when the weighted displacement of one
+point fits inside the weighted ball around the other point. -/
+theorem Convex.smul_add_smul_mem_of_norm_sub_lt {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} (hS : Convex ℝ S) {f x z : E} {a r : ℝ}
+    (hf : f ∈ S) (hball : Metric.ball z r ⊆ S) (ha : 0 ≤ a) (ha₁ : a ≤ 1)
+    (herror : (1 - a) * ‖x - f‖ < a * r) :
+    (1 - a) • x + a • z ∈ S := by
+  apply hS.ball_add_smul_sub_subset hball hf (sub_nonneg.mpr ha₁) (sub_le_self _ ha)
+  rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel]
+  have heq : (1 - a) • x + a • z - (z + (1 - a) • (f - z)) =
+      (1 - a) • (x - f) := by
+    rw [smul_sub]
+    module
+  rwa [heq, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr ha₁)]
 
 /-- Let `s` be a convex set containing `ball z ρ`, and let `x ∈ closure s`. For
 `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, the image of `ball z ρ` under the homothety with centre `x` and

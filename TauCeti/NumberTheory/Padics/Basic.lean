@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.Analysis.Normed.Module.Finite.Dual
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Basic instances for the `p`-adic numbers
@@ -35,13 +35,17 @@ by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
 
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
-when the structure map `ℚ_[p] → K` is. For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
+when the structure map `ℚ_[p] → K` is; in a nontrivial `K` the prime `p` is nonzero
+(`TauCeti.natCast_p_ne_zero`). For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
 by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
 (`TauCeti.exists_norm_padicIntAlgebraMap_le`), and when `‖1‖ ≤ 1`
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
-is an isometry (`TauCeti.isometry_padicIntAlgebraMap`), the norm of a natural number in `K` is its
+is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
+map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is its
 `p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`), so `p` itself has norm `p⁻¹`
-(`TauCeti.norm_natCast_p`), and a nonzero integer `n` has norm at least
+(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`), any element
+of `K` is carried into the closed unit ball by some power of `p`
+(`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
 `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; for natural numbers in a normed division
 ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
@@ -64,6 +68,10 @@ instance (p : ℕ) [Fact (Nat.Prime p)] : Nontrivial ℚ_[p] :=
 /-- Two is invertible in the `p`-adic field, including when `p = 2`. -/
 instance instInvertibleTwoPadic (p : ℕ) [Fact (Nat.Prime p)] : Invertible (2 : ℚ_[p]) :=
   invertibleOfNonzero two_ne_zero
+
+/-- For a prime `p`, `(1 : ℝ) < (p : ℝ)`. -/
+theorem one_lt_natCast_p {p : ℕ} [Fact (Nat.Prime p)] : (1 : ℝ) < p :=
+  Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
 
 /-- The scalar action of `ℤ_[p]` on `ℚ_[p]` is multiplication by the inclusion, so it multiplies
 norms. This also provides the contractive action `IsBoundedSMul ℤ_[p] ℚ_[p]`. -/
@@ -155,6 +163,11 @@ theorem continuous_padicIntAlgebraMap [TopologicalSpace K] (h : Continuous (alge
   rw [padicIntAlgebraMap_def, RingHom.coe_comp]
   exact h.comp PadicInt.isEmbedding_coe_ringHom.continuous
 
+/-- In a nontrivial `ℚ_p`-algebra, the prime `p` is nonzero. -/
+theorem natCast_p_ne_zero [Nontrivial K] : (p : K) ≠ 0 := by
+  rw [← map_natCast (algebraMap ℚ_[p] K)]
+  exact (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+
 end Algebra
 
 section NormedAlgebra
@@ -170,6 +183,14 @@ theorem norm_padicIntAlgebraMap_eq_mul_norm_one (a : ℤ_[p]) :
 theorem norm_padicIntAlgebraMap [NormOneClass K] (a : ℤ_[p]) :
     ‖padicIntAlgebraMap p K a‖ = ‖a‖ := by
   rw [norm_padicIntAlgebraMap_eq_mul_norm_one, norm_one, mul_one]
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the structure map `ℤ_p → K` of a compatible
+`ℤ_p`-algebra structure preserves norms. -/
+@[simp]
+theorem _root_.PadicInt.norm_algebraMap [NormOneClass K] [Algebra ℤ_[p] K]
+    [IsScalarTower ℤ_[p] ℚ_[p] K] (a : ℤ_[p]) : ‖algebraMap ℤ_[p] K a‖ = ‖a‖ := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] K, PadicInt.algebraMap_apply,
+    ← padicIntAlgebraMap_apply, norm_padicIntAlgebraMap]
 
 /-- In a seminormed `ℚ_p`-algebra, the structure map `ℤ_p → K` is bounded:
 `‖padicIntAlgebraMap p K a‖ ≤ ‖(1 : K)‖ * ‖a‖`. -/
@@ -196,6 +217,20 @@ theorem norm_natCast_eq_norm_padic [NormOneClass K] (m : ℕ) : ‖(m : K)‖ = 
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_p]
+
+/-- In a seminormed `ℚ_p`-algebra `K`, multiplying any `x : K` by a sufficiently large power of
+`p` puts it in the closed unit ball. -/
+theorem exists_pow_mul_norm_le_one (x : K) : ∃ m : ℕ, ‖(p : K) ^ m * x‖ ≤ 1 := by
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (‖(1 : K)‖ * ‖x‖) (one_lt_natCast_p (p := p))
+  refine ⟨m, ?_⟩
+  have hpm : ‖(p : K) ^ m‖ = ((p : ℝ) ^ m)⁻¹ * ‖(1 : K)‖ := by
+    rw [← map_natCast (algebraMap ℚ_[p] K), ← map_pow, norm_algebraMap, norm_pow, Padic.norm_p,
+      inv_pow]
+  have hle : ‖(p : K) ^ m * x‖ ≤ ((p : ℝ) ^ m)⁻¹ * (‖(1 : K)‖ * ‖x‖) := by
+    refine (norm_mul_le _ _).trans ?_
+    rw [hpm, mul_assoc]
+  exact hle.trans <| (inv_mul_le_iff₀
+    (pow_pos (zero_lt_one.trans (one_lt_natCast_p (p := p))) m)).2 (by simpa using hm.le)
 
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, an integer `n` has norm at least `1 / |n|`,
 because the `p`-part of `n` divides `n`. For `n = 0` both sides are `0` by the convention

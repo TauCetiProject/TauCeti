@@ -103,12 +103,24 @@ colimit cofan (`Cofan.isColimitOfEquiv`), and a cofan whose summands each decomp
 is a colimit whenever the resulting sigma-indexed cofan is a colimit
 (`Cofan.isColimitOfIsColimitSigma`, converse to `Cofan.isColimitTrans`).
 
+A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
+the coproduct of the family reindexed along an equivalence of index types is
+(`Sigma.isIso_desc_comp_equiv_iff`), since the two differ by the isomorphism `Sigma.reindex`.
+
 ## Finite partial sums of projections onto summands
 
 In a preadditive category, the endomorphism `∑ j ∈ t, Sigma.π g j ≫ Sigma.ι g j` of a coproduct
 `∐ g` is the identity on each summand indexed by `t` (`Sigma.ι_comp_sum_π_comp_ι`). Since a vector
 of a coproduct of modules or representations lies in finitely many summands, this computes it as the
 finite sum of its components.
+
+## Reindexing the map out of a coproduct
+
+For an equivalence `e : β ≃ α` and a family `π a : X a ⟶ B`, the map out of `∐ (X ∘ e)` induced
+by `fun b ↦ π (e b)` is Mathlib's reindexing isomorphism `Sigma.reindex e X` followed by
+`Sigma.desc π` (`Sigma.reindex_hom_comp_desc`). In particular one of these maps out of a coproduct
+is an epimorphism if and only if the other is (`Sigma.epi_desc_reindex_iff`), which transports joint
+epimorphy of a finite family to a family indexed by `Fin n`.
 -/
 
 public section
@@ -455,4 +467,42 @@ theorem ι_comp_sum_π_comp_ι {C : Type*} [Category* C] [Preadditive C] {β : T
   · intro j _ hj
     rw [Sigma.ι_π_of_ne_assoc _ (Ne.symm hj), zero_comp]
 
+section Reindex
+
+variable {C : Type*} [Category* C] {α β : Type*} (e : β ≃ α) {B : C} {X : α → C}
+  (π : (a : α) → X a ⟶ B) [HasCoproduct X] [HasCoproduct (X ∘ e)]
+
+/-- Reindexing a coproduct along an equivalence and then mapping out of it by `Sigma.desc π` is
+the map out of the reindexed coproduct induced by the reindexed family. -/
+@[reassoc (attr := simp)]
+theorem reindex_hom_comp_desc :
+    (Sigma.reindex e X).hom ≫ Sigma.desc π = Sigma.desc (f := X ∘ e) fun b ↦ π (e b) := by
+  ext b
+  simp only [Sigma.ι_reindex_hom_assoc, Sigma.ι_comp_desc]
+
+/-- The map out of a coproduct induced by a family reindexed along an equivalence is an
+epimorphism if and only if the map induced by the original family `π` is. -/
+theorem epi_desc_reindex_iff :
+    Epi (Sigma.desc (f := X ∘ e) fun b ↦ π (e b)) ↔ Epi (Sigma.desc π) := by
+  rw [← reindex_hom_comp_desc, epi_comp_iff_of_epi]
+
+end Reindex
+
+/-- A morphism out of a coproduct given by a family of morphisms is an isomorphism exactly when the
+morphism out of the coproduct of the family reindexed along an equivalence of index types is. -/
+theorem isIso_desc_comp_equiv_iff {C : Type*} [Category* C] {β γ : Type*} (e : β ≃ γ)
+    {X : γ → C} [HasCoproduct X] [HasCoproduct (X ∘ e)] {Y : C} (F : ∀ c, X c ⟶ Y) :
+    IsIso (Sigma.desc (f := X ∘ e) fun b ↦ F (e b)) ↔ IsIso (Sigma.desc F) := by
+  rw [← reindex_hom_comp_desc, isIso_comp_left_iff]
+
 end CategoryTheory.Limits.Sigma
+
+namespace CategoryTheory.Limits.IsColimit
+
+/-- For any colimit cocone over a diagram whose objects admit a coproduct, the induced map from the
+coproduct of the diagram's values to the colimit point is an epimorphism. -/
+theorem epi_sigmaDesc {J C : Type*} [Category* J] [Category* C] {D : J ⥤ C}
+    [HasCoproduct D.obj] {c : Cocone D} (hc : IsColimit c) : Epi (Sigma.desc c.ι.app) :=
+  ⟨fun _ _ w ↦ hc.hom_ext fun j ↦ by simpa using Sigma.ι D.obj j ≫= w⟩
+
+end CategoryTheory.Limits.IsColimit

@@ -258,6 +258,12 @@ theorem monomial_zero_one : (monomial 0 1 : ClosedAnnulusRing R r s) = 1 :=
   congrArg coeffEquiv.symm <|
     IsConvolutionRing.monomial_zero_one (S := closedAnnulusCoeff R r s)
 
+/-- A Laurent monomial with a unit coefficient is a unit on the closed annulus. -/
+theorem isUnit_monomial (n : ℤ) {a : R} (ha : IsUnit a) :
+    IsUnit (monomial n a : ClosedAnnulusRing R r s) :=
+  (IsConvolutionRing.isUnit_monomial (S := closedAnnulusCoeff R r s) n ha).map
+    (coeffEquiv (R := R) (r := r) (s := s)).ringEquiv.symm
+
 /-- The maximum of the two endpoint Gauss norms is submultiplicative. -/
 private theorem max_gaussNorm_mul_le (f g : ClosedAnnulusRing R r s) :
     max (laurentGaussNorm r ((f * g : ClosedAnnulusRing R r s) : ℤ → R))
@@ -474,6 +480,20 @@ theorem monomial_zero_left (c : R) :
     (monomial 0 c : ClosedAnnulusRing R r s) = algebraMap R (ClosedAnnulusRing R r s) c :=
   congrArg coeffEquiv.symm <|
     IsConvolutionRing.monomial_zero_left (S := closedAnnulusCoeff R r s) c
+
+/-- Left multiplication by a constant multiplies the Laurent monomial's coefficient. -/
+@[simp]
+theorem algebraMap_mul_monomial (a : R) (n : ℤ) (b : R) :
+    algebraMap R (ClosedAnnulusRing R r s) a * monomial n b = monomial n (a * b) :=
+  congrArg coeffEquiv.symm <|
+    IsConvolutionRing.algebraMap_mul_monomial (S := closedAnnulusCoeff R r s) a n b
+
+/-- Right multiplication by a constant multiplies the Laurent monomial's coefficient. -/
+@[simp]
+theorem monomial_mul_algebraMap (n : ℤ) (a b : R) :
+    monomial n a * algebraMap R (ClosedAnnulusRing R r s) b = monomial n (a * b) :=
+  congrArg coeffEquiv.symm <|
+    IsConvolutionRing.monomial_mul_algebraMap (S := closedAnnulusCoeff R r s) n a b
 
 @[simp]
 theorem coe_smul (c : R) (f : ClosedAnnulusRing R r s) :

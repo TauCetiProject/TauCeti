@@ -60,7 +60,9 @@ The perturbation enters the operator only through its zeroth-order part, so chan
 compact disc is a compact perturbation of the operator, which changes neither the Fredholm property
 nor the index (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_eqOn`,
 `TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_eqOn`). No path of perturbations
-is needed, and the new perturbation need not be of the form of a PSS plane over the disc.
+is needed, and the new perturbation need not be of the form of a PSS plane over the disc. Its
+coefficient field on conformal jets is essentially bounded as well
+(`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_pssPlane_perturbation`).
 
 Every PSS plane is the positive plane for a rescaled Hamiltonian
 (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), so the statement covers the negative plane as
@@ -194,7 +196,8 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_almostComplex (ω : S
   -- so does every `J_μ`.
   have hend (μ : ℝ) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
       pathAlmostComplex h₀ hJt hJ't (μ, z) = J z :=
-    funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun ((hJr z hz).trans (hJr' z hz).symm) y)
+    pathAlmostComplex_eq_of_eqOn h₀ (S := {z | r < ‖Complex.equivRealProdCLM.symm z‖})
+      (fun z hz ↦ (hJr z hz).trans (hJr' z hz).symm) μ hz
   have hJμ (μ : ℝ) (z : ℝ × ℝ) : ContDiffAt ℝ 3 (fun q : (ℝ × ℝ) × V ↦
       (pathAlmostComplex h₀ hJt hJ't (μ, q.1) q.2).toLinearMap.toContinuousLinearMap) (z, u z) :=
     -- The structure at a fixed `μ` is the path composed with the slice `(z, y) ↦ ((μ, z), y)`;
@@ -375,6 +378,56 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_map (ω : SymplecticF
   simpa only [projIcc_left, projIcc_right, zero_smul, add_zero, one_smul, add_sub_cancel] using
     hT.index_eq_of_preconnectedSpace (fun ν ↦ (hfam ν).1) 1 0
 
+/-- **The coefficient field of a PSS plane is bounded for any Hamiltonian perturbation over the
+disc.** Let `u` and `J` be as in `memLp_floerConformalJetCoeff_of_finite_energy_positive`, and let
+`(K_s, K_t)` be any Hamiltonian perturbation of the plane equal to that of the positive PSS plane on
+the end `‖w‖ > r` and `C²` along `u`. Then the coefficient field of the linearized operator `D_u` of
+`(J, K_s, K_t)` on conformal jets, for the cylindrical weight of the plane, is essentially bounded.
+The map `u` need not solve the Floer equation of `(K_s, K_t)` over the disc. -/
+theorem memLp_floerConformalJetCoeff_of_pssPlane_perturbation (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 3 (uncurry H)) {L : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) {K : Set V}
+    (hK : IsCompact K) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 2 fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Tames (Jq t y))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ} {u : ℝ × ℝ → V}
+    (hJ : ∀ z, ContDiffAt ℝ 1
+      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hJr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
+    (hu : ContDiff ℝ 1 u) (hur : ContDiffOn ℝ 3 u {z | r < ‖Complex.equivRealProdCLM.symm z‖})
+    (huK : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K)
+    (hF : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedFDeriv
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          z : ℝ × ℝ →ₗ[ℝ] V))
+    (hE : ∫⁻ z in {z | r < ‖Complex.equivRealProdCLM.symm z‖},
+      ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z) ≠ ⊤)
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hKsr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      Ks z = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (hKtr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      Kt z = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) :
+    MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞ (volume.restrict univ) :=
+  -- The perturbations differ from those of the PSS plane only over the compact disc `‖w‖ ≤ r`.
+  ω.memLp_floerConformalJetCoeff_of_eqOn MeasurableSet.univ
+    (ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH hHs hL hK hJq hJqper hJqK hJ hJr
+      hu hur huK hF hE hnd)
+    (ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight (fun z _ ↦ hJ z)
+      (fun z _ ↦ hKs z) (fun z _ ↦ hKt z) hu.contDiffOn)
+    (isCompact_setOf_norm_equivRealProdCLM_symm_le r) (subset_univ _)
+    (fun z hz ↦ (hKsr z (not_le.1 hz.2)).symm) (fun z hz ↦ (hKtr z (not_le.1 hz.2)).symm)
+
 /-- **The index of a PSS plane does not depend on the Hamiltonian perturbation over the disc.**
 Let `u` be a `C³` solution of the Floer equation of the positive PSS plane for `H` on the end
 `‖w‖ > r`, with finite energy there and nondegenerate asymptotics, for structures `J` as in
@@ -440,10 +493,10 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_pertur
       (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) Kt
       (univ \ {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ r}) :=
     fun z hz ↦ (hKtr z (not_le.1 hz.2)).symm
-  have hM' := ω.memLp_floerConformalJetCoeff_of_eqOn MeasurableSet.univ hM
-    (ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight
-      (fun z _ ↦ (hJ z).of_le (by norm_num)) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z)
-      (hu.of_le (by norm_num)).contDiffOn) hdisc (subset_univ _) hKs' hKt'
+  have hM' := ω.memLp_floerConformalJetCoeff_of_pssPlane_perturbation hH
+    (hHs.of_le (by norm_num)) hL hK hJq hJqper (fun t y hy ↦ (hJqK t y hy).tames)
+    (fun z ↦ (hJ z).of_le (by norm_num)) hJr (hu.of_le (by norm_num)) hu.contDiffOn huK hF hE hnd
+    hKs hKt hKsr hKtr
   exact ⟨(ω.isFredholm_floerConformalSobolevOperator_iff_of_eqOn isWeight_cylindricalWeight hM hM'
       hdisc (subset_univ _) hKs' hKt').2 hD,
     ω.index_floerConformalSobolevOperator_eq_of_eqOn isWeight_cylindricalWeight hM hM' hdisc

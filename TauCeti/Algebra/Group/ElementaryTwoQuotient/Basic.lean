@@ -77,6 +77,10 @@ names around it. The cardinality identity is still expressed through the squarin
   `TauCeti.two_pow_twoRank_dvd_card`: the quotient cardinality and its rank form divide `|G|`.
 * `TauCeti.twoRank_eq_of_mulEquiv` and `TauCeti.twoRank_le_twoRank_of_surjective`: the 2-rank is
   invariant under isomorphisms and monotonic under surjections.
+* `MonoidHom.ker_elementaryTwoQuotientMap_eq_range_elementaryTwoQuotientMap`: elementary-2
+  quotients preserve exactness at `G` of `F → G → H → 1`.
+* `MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap`: a surjection drops the 2-rank by
+  the dimension of the kernel of the induced map on elementary-2 quotients.
 * `MonoidHom.twoRank_le_twoRank_add_of_card_ker_le_two_pow`: a surjection with a kernel of order at
   most `2 ^ n` drops the 2-rank by at most `n`, via
   `MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker`.
@@ -543,6 +547,23 @@ theorem _root_.MonoidHom.exists_mem_ker_elementaryTwoQuotientMk_eq (f : G →* H
   · rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, hh, mul_inv_cancel]
   · rw [elementaryTwoQuotientMk_mul, elementaryTwoQuotientMk_inv, hy, neg_zero, add_zero]
 
+/-- **Elementary-2 quotients preserve exactness in the middle.** If `f : G →* H` is surjective and
+the range of `g : F →* G` is the kernel of `f`, then the kernel of `G / G² → H / H²` is the image
+of `F / F² → G / G²`: a class dying in `H / H²` has a representative in `ker f`
+(`MonoidHom.exists_mem_ker_elementaryTwoQuotientMk_eq`), hence in the range of `g`. -/
+theorem _root_.MonoidHom.ker_elementaryTwoQuotientMap_eq_range_elementaryTwoQuotientMap
+    {F : Type*} [CommGroup F] (f : G →* H) (hf : Function.Surjective f) (g : F →* G)
+    (hgf : g.range = f.ker) :
+    LinearMap.ker (elementaryTwoQuotientMap f) = LinearMap.range (elementaryTwoQuotientMap g) := by
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · obtain ⟨y, hy, rfl⟩ := f.exists_mem_ker_elementaryTwoQuotientMk_eq hf (LinearMap.mem_ker.mp hx)
+    obtain ⟨z, rfl⟩ := MonoidHom.mem_range.mp (hgf.ge hy)
+    exact ⟨elementaryTwoQuotientMk z, elementaryTwoQuotientMap_mk g z⟩
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨z, rfl⟩ := elementaryTwoQuotientMk_surjective x
+    rw [LinearMap.mem_ker, elementaryTwoQuotientMap_mk, elementaryTwoQuotientMap_mk,
+      MonoidHom.mem_ker.mp (hgf.le (MonoidHom.mem_range.mpr ⟨z, rfl⟩)), elementaryTwoQuotientMk_one]
+
 /-- **The defect of the induced map is bounded by the kernel.** For a surjective `f : G →* H` the
 kernel of `G / G² → H / H²` is the image of `ker f`, so it has at most `|ker f|` elements. -/
 theorem _root_.MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker (f : G →* H)
@@ -555,6 +576,17 @@ theorem _root_.MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker (f : G �
     fun x => by
       obtain ⟨g, hg, hgx⟩ := f.exists_mem_ker_elementaryTwoQuotientMk_eq hf x.property
       exact ⟨⟨g, hg⟩, Subtype.ext hgx⟩
+
+/-- **The 2-rank drops by the dimension of the kernel.** For a surjective `f : G →* H` with
+`G / G²` finite-dimensional over `ZMod 2`, the 2-rank of `H` plus the dimension of the kernel of
+the induced map `G / G² → H / H²` is the 2-rank of `G`. -/
+theorem _root_.MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap
+    [Module.Finite (ZMod 2) (ElementaryTwoQuotient G)] (f : G →* H) (hf : Function.Surjective f) :
+    twoRank H + Module.finrank (ZMod 2) (LinearMap.ker (elementaryTwoQuotientMap f)) =
+      twoRank G := by
+  have hrn := LinearMap.finrank_range_add_finrank_ker (elementaryTwoQuotientMap f)
+  rw [LinearMap.range_eq_top.mpr (elementaryTwoQuotientMap_surjective f hf), finrank_top] at hrn
+  rw [twoRank_def, twoRank_def, ← hrn]
 
 /-- **A surjection with a small kernel barely drops the 2-rank.** If `f : G →* H` is surjective
 with `|ker f| ≤ 2 ^ n`, then `twoRank G ≤ twoRank H + n`. Together with
@@ -578,10 +610,7 @@ theorem _root_.MonoidHom.twoRank_le_twoRank_add_of_card_ker_le_two_pow
         (f.card_ker_elementaryTwoQuotientMap_le_card_ker hf).trans hn
       rw [Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod] at hcard
       exact (Nat.pow_le_pow_iff_right one_lt_two).mp hcard
-    -- Rank-nullity for the induced map, whose range is everything.
-    have hrn := LinearMap.finrank_range_add_finrank_ker (elementaryTwoQuotientMap f)
-    rw [LinearMap.range_eq_top.mpr (elementaryTwoQuotientMap_surjective f hf), finrank_top] at hrn
-    rw [twoRank_def, twoRank_def, ← hrn]
+    have hrn := f.twoRank_add_finrank_ker_elementaryTwoQuotientMap hf
     omega
   · rw [twoRank_def, Module.finrank_of_not_finite hfin]
     exact Nat.zero_le _
@@ -593,10 +622,8 @@ theorem _root_.MonoidHom.twoRank_eq_twoRank_iff_ker_le_square
     [Module.Finite (ZMod 2) (ElementaryTwoQuotient G)] (f : G →* H)
     (hf : Function.Surjective f) :
     twoRank H = twoRank G ↔ MonoidHom.ker f ≤ Subgroup.square G := by
-  have hrn := LinearMap.finrank_range_add_finrank_ker (elementaryTwoQuotientMap f)
-  rw [LinearMap.range_eq_top.mpr (elementaryTwoQuotientMap_surjective f hf), finrank_top] at hrn
-  rw [twoRank_def, twoRank_def, ← hrn, left_eq_add, Submodule.finrank_eq_zero,
-    LinearMap.ker_eq_bot']
+  rw [← f.twoRank_add_finrank_ker_elementaryTwoQuotientMap hf, left_eq_add,
+    Submodule.finrank_eq_zero, LinearMap.ker_eq_bot']
   constructor
   · intro h g hg
     rw [Subgroup.mem_square, ← elementaryTwoQuotientMk_eq_zero_iff]

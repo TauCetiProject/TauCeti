@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
@@ -12,6 +13,7 @@ import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Range
+import TauCeti.Algebra.Homology.Subobject
 
 /-!
 # The top column of the index spectral sequence of a twisted complex
@@ -42,6 +44,13 @@ most `q` exactly when its component at `x` vanishes in `H(ℳ)`
 (`TauCeti.TwistingCocycle.topComponentCohomology_eq_zero_iff`), exactly when it vanishes on the top
 column of the limit page
 (`TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`).
+
+Both maps are natural in the coefficients. A morphism `f : ℳ → 𝒩` of DG right modules acts on the
+twisted complexes coefficientwise (`TauCeti.TwistingCocycle.twistedCochainComplexMap`), which
+commutes with the restriction to the generators of top index
+(`TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`); so the component at `x`
+of the image of a class is the image under `f` of its component at `x`, in `H(𝒩)`
+(`TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`).
 
 For the twisted complex of a Morse function with a unique maximum `x_max` of index `n`, the
 evaluation is the projection onto the coefficient of `x_max`, which the reference uses to compute
@@ -74,6 +83,10 @@ and does not prove the identification of the restriction with the shriek map.
   index, a class has zero component exactly when it comes from the generators of lower index.
 * `TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero`: and
   exactly when it vanishes on the top column of the limit page.
+* `TauCeti.TwistingCocycle.topIndexRestriction_twistedCochainComplexMap`,
+  `TauCeti.TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap`: the
+  restriction to the generators of top index and the component at one of them are natural in the
+  coefficients.
 
 ## References
 
@@ -186,9 +199,7 @@ theorem indexToTopColumnEInfty_eq_zero_iff {k : ℤ}
       (homologyMap (m.topIndexRestriction dM hM hq) k).hom α = 0 := by
   rw [CochainComplex.filtrationToTopColumnEInfty_eq_zero_iff,
     homologyMap_topIndexRestriction_eq_zero_iff, m.twistedIndexSubobject_eq_mk hM q,
-    ← Subobject.underlyingIso_hom_comp_eq_mk, homologyMap_comp, ModuleCat.hom_comp,
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top_of_surjective _
-      ((ModuleCat.epi_iff_surjective _).1 inferInstance))]
+    Subobject.range_homologyMap_mk_arrow_hom]
 
 /-- **The top column of the limit page embeds in the top column of the first page.** The
 restriction to the generators of top index factors through the projection onto the top column of
@@ -287,7 +298,7 @@ theorem topComponentCohomology_homologyπ (x : {x // ind x = q + 1}) {k : ℤ}
       Submodule.Quotient.mk ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM k f : P → M) x,
         hM.mem_cycles.mpr (m.dM_twistedCochainComplexXEquiv_apply_eq_zero dM hM hq x f hf)⟩ := by
   rw [topComponentCohomology, LinearMap.comp_apply, homologyMap_homologyπ_moduleCatCyclesMk,
-    LinearEquiv.coe_coe, shiftedModuleComplexHomologyEquiv_homologyπ]
+    LinearEquiv.coe_toLinearMap, shiftedModuleComplexHomologyEquiv_homologyπ]
   exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
 
 /-- `topComponentCohomology` vanishes on the class of a cycle `f` exactly when the component `f x`
@@ -311,7 +322,7 @@ theorem topComponentCohomology_eq_zero_iff (x : {x // ind x = q + 1})
     (α : (m.twistedCochainComplex dM hM).homology k) :
     m.topComponentCohomology dM hM hq x k α = 0 ↔
       α ∈ LinearMap.range (homologyMap (m.twistedIndexCochainComplexι hM q) k).hom := by
-  rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [topComponentCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.map_eq_zero_iff, m.homologyMap_topComponent_eq_zero_iff dM hM hq x hx]
 
 /-- **Classes detected on the top column, by their component at the top generator.** If `x` is the
@@ -325,5 +336,49 @@ theorem indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero
       m.topComponentCohomology dM hM hq x k α = 0 := by
   rw [indexToTopColumnEInfty_eq_zero_iff, homologyMap_topIndexRestriction_eq_zero_iff,
     m.topComponentCohomology_eq_zero_iff dM hM hq x hx]
+
+/-! ### Naturality in the coefficients -/
+
+section Coefficients
+
+variable {N : Type uM} [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
+  [SMulCommClass R Aᵐᵒᵖ N] {𝒩 : ℤ → Submodule R N} [DirectSum.Decomposition 𝒩]
+  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒩] (dN : N →ₗ[R] N)
+  (hN : IsDGRightModule h 𝒩 dN)
+
+/-- **Restriction to the generators of top index is natural in the coefficients**: it commutes
+with the morphisms of twisted complexes induced by a morphism `f : ℳ → 𝒩` of DG right modules,
+which act on the coefficients. -/
+@[reassoc]
+theorem topIndexRestriction_twistedCochainComplexMap (f : DGRightModuleHom hM hN) :
+    m.topIndexRestriction dM hM hq ≫
+        (0 : TwistingCocycle 𝒜 d {x // ind x = q + 1} fun x ↦ ind x).twistedCochainComplexMap
+          hM hN f =
+      m.twistedCochainComplexMap hM hN f ≫ m.topIndexRestriction dN hN hq :=
+  TwistingCocycle.twistedCochainComplex_hom_ext hN _ fun n g ↦ by
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+      twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply, topIndexRestriction_f_apply]
+    funext y
+    simp only [Function.comp_apply, LinearMap.funLeft_apply]
+
+/-- **The component at a generator of top index is natural in the coefficients**: for a morphism
+`f : ℳ → 𝒩` of DG right modules, the component at `x` of the image of a class under the induced
+morphism of twisted complexes is the image under `f` of its component at `x`, in `H(𝒩)`. -/
+@[simp]
+theorem coe_topComponentCohomology_homologyMap_twistedCochainComplexMap
+    (f : DGRightModuleHom hM hN) (x : {x // ind x = q + 1}) {k : ℤ}
+    (α : (m.twistedCochainComplex dM hM).homology k) :
+    (m.topComponentCohomology dN hN hq x k
+        ((homologyMap (m.twistedCochainComplexMap hM hN f) k).hom α) : hN.Cohomology) =
+      f.cohomologyMap (m.topComponentCohomology dM hM hq x k α) := by
+  obtain ⟨z, hz, rfl⟩ :=
+    (m.twistedCochainComplex dM hM).exists_homologyπ_moduleCatCyclesMk_eq (k + 1) (by simp) α
+  rw [homologyMap_homologyπ_moduleCatCyclesMk, topComponentCohomology_homologyπ,
+    topComponentCohomology_homologyπ, DGRightModuleHom.cohomologyMap_mk]
+  congr 1
+  ext
+  simp [DGRightModuleHom.cyclesMap_apply_coe]
+
+end Coefficients
 
 end TauCeti.TwistingCocycle

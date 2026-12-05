@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import Mathlib.LinearAlgebra.Contraction
+import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Ideal.Cotangent
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The cotangent space at the identity
@@ -34,10 +36,11 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   space and counit-valued derivations.
 * `Derivation.tangentScalarExtensionEquiv`: scalar extension of the
   cotangent dual when the cotangent space is finite projective.
-* `TauCeti.Bialgebra.cotangentSpaceMap` and `Derivation.dualCotangentMap`: a bialgebra morphism
-  `φ : A →ₐc[R] A'` maps cotangent spaces covariantly, hence their duals contravariantly; the
-  dual map is the differential of `Spec A' → Spec A` and agrees with precomposition of
-  derivations (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
+* `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
+  morphisms (`TauCeti.Bialgebra.cotangentSpaceMap_id`, `TauCeti.Bialgebra.cotangentSpaceMap_comp`).
+* `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
+  `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
+  (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
 
@@ -67,35 +70,26 @@ abbrev AugmentationIdeal :=
 the augmentation ideal `ker ε` modulo its square. -/
 abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 
-/-- The linear displacement of an element from the scalar selected by the counit. -/
-private noncomputable def counitDisplacement : A →ₗ[R] A :=
-  LinearMap.id - (Algebra.linearMap R A).comp (counit (R := R))
-
-/-- The counit displacement regarded as an element of the augmentation ideal. -/
-private noncomputable def augmentationProjection : A →ₗ[R] AugmentationIdeal R A :=
-  (counitDisplacement R A).codRestrict ((AugmentationIdeal R A).restrictScalars R)
-    fun a => by simp [AugmentationIdeal, counitDisplacement]
-
 /-- The first-order displacement from the identity, sending `a` to the class of
 `a - ε(a)` in the augmentation ideal modulo its square. -/
-noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A where
-  __ := ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
-    (augmentationProjection R A)
+noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
+  ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
+    (((LinearEquiv.ofEq (RingHom.ker (_root_.Bialgebra.counitAlgHom R A))
+      (AugmentationIdeal R A)
+      (RingHom.ker_coe_toRingHom (_root_.Bialgebra.counitAlgHom R A)).symm).restrictScalars
+        R).toLinearMap.comp
+      (_root_.Bialgebra.counitAlgHom R A).augmentationProjection)
 
 /-- The cotangent map is the class of the displacement from the counit. -/
 lemma cotangentMap_apply (a : A) :
     cotangentMap R A a =
       (AugmentationIdeal R A).toCotangent
         ⟨a - algebraMap R A (counit (R := R) a), by simp⟩ := by
-  rw [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  simp only [cotangentMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
   apply (AugmentationIdeal R A).toCotangent.congr_arg
-  apply Subtype.ext
-  calc
-    ((augmentationProjection R A a : AugmentationIdeal R A) : A) =
-        counitDisplacement R A a := LinearMap.codRestrict_apply _ _ a
-    _ = _ := by
-      rw [counitDisplacement, LinearMap.sub_apply, LinearMap.id_apply,
-        LinearMap.comp_apply, Algebra.linearMap_apply]
+  ext
+  simp
 
 /-- The cotangent map vanishes on the unit of the coordinate algebra. -/
 @[simp]
@@ -126,20 +120,22 @@ lemma cotangentMap_mul (a b : A) :
     cotangentMap R A (a * b) =
       counit (R := R) a • cotangentMap R A b +
         counit (R := R) b • cotangentMap R A a := by
+  let ε := _root_.Bialgebra.counitAlgHom R A
+  have hmul : (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) ∈
+      AugmentationIdeal R A ^ 2 := by
+    rw [pow_two]
+    exact Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
+  have hsub : a * b - algebraMap R A (counit (R := R) (a * b)) -
+      (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
+        counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
+      (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) := by
+    rw [sub_eq_iff_eq_add']
+    simpa [ε] using congrArg Subtype.val (ε.augmentationProjection_mul a b)
   rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
   apply (AugmentationIdeal R A).toCotangent_eq.mpr
-  rw [pow_two]
-  let x : AugmentationIdeal R A :=
-    ⟨a - algebraMap R A (counit (R := R) a), by simp⟩
-  let y : AugmentationIdeal R A :=
-    ⟨b - algebraMap R A (counit (R := R) b), by simp⟩
-  have hxy : (x : A) * (y : A) ∈
-      AugmentationIdeal R A * AugmentationIdeal R A :=
-    Ideal.mul_mem_mul x.prop y.prop
-  convert hxy using 1
-  · dsimp [x, y]
-    simp only [_root_.Bialgebra.counit_mul, Algebra.smul_def, map_mul]
-    ring
+  simp only [Submodule.coe_add, Submodule.coe_smul_of_tower]
+  rw [hsub]
+  exact hmul
 
 /-- The preimage of the augmentation ideal of `K` under a bialgebra map `f : H → K` is the
 augmentation ideal of `H`, because `f` commutes with the counits. -/
@@ -167,6 +163,13 @@ noncomputable def cotangentSpaceMap (φ : A →ₐc[R] A') :
     show x ∈ (AugmentationIdeal R A').comap (φ : A →ₐ[R] A') from
       (BialgHom.comap_augmentationIdeal φ).ge hx
 
+/-- The cotangent map sends the class of an augmentation element to the class of its image. -/
+@[simp]
+lemma cotangentSpaceMap_toCotangent (φ : A →ₐc[R] A') (x : AugmentationIdeal R A) :
+    cotangentSpaceMap φ ((AugmentationIdeal R A).toCotangent x) =
+      (AugmentationIdeal R A').toCotangent ⟨φ x, φ.comap_augmentationIdeal.ge x.property⟩ := by
+  simp only [cotangentSpaceMap, Ideal.mapCotangent_toCotangent, _root_.BialgHom.coe_toAlgHom]
+
 /-- The cotangent map sends the displacement of `a` from the identity to that of `φ a`. -/
 @[simp]
 lemma cotangentSpaceMap_cotangentMap (φ : A →ₐc[R] A') (a : A) :
@@ -175,6 +178,48 @@ lemma cotangentSpaceMap_cotangentMap (φ : A →ₐc[R] A') (a : A) :
   congr 1
   ext
   simp [CoalgHomClass.counit_comp_apply, AlgHomClass.commutes]
+
+/-- `BialgHom.id` induces `LinearMap.id` on the augmentation cotangent space. -/
+@[simp]
+lemma cotangentSpaceMap_id : cotangentSpaceMap (BialgHom.id R A) = LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R A x
+  simp only [cotangentSpaceMap_cotangentMap, _root_.BialgHom.coe_id, id_eq, LinearMap.id_apply]
+
+/-- `cotangentSpaceMap` preserves composition `ψ.comp φ` of bialgebra homomorphisms,
+so it reverses composition of the corresponding affine group scheme morphisms. -/
+lemma cotangentSpaceMap_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
+    (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
+    cotangentSpaceMap (ψ.comp φ) = cotangentSpaceMap ψ ∘ₗ cotangentSpaceMap φ := by
+  apply LinearMap.ext
+  intro x
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R A x
+  simp only [LinearMap.comp_apply, cotangentSpaceMap_cotangentMap, _root_.BialgHom.coe_comp,
+    Function.comp_apply]
+
+/-- Injectivity on the cotangent space at the counit is equivalent to reflection of
+membership in the square of the augmentation ideal. -/
+theorem _root_.BialgHom.cotangentSpaceMap_injective_iff_comap_augmentationIdeal_sq_le
+    (f : A →ₐc[R] A') :
+    Function.Injective (cotangentSpaceMap f) ↔
+      ((AugmentationIdeal R A') ^ 2).comap f ≤ (AugmentationIdeal R A) ^ 2 := by
+  constructor
+  · intro hinj x hx
+    have hsq := Ideal.mem_comap.mp hx
+    have hfx : f x ∈ AugmentationIdeal R A' := (Ideal.pow_le_self (by decide : 2 ≠ 0)) hsq
+    have hx' : x ∈ AugmentationIdeal R A := f.comap_augmentationIdeal.le (Ideal.mem_comap.mpr hfx)
+    apply ((AugmentationIdeal R A).toCotangent_eq_zero ⟨x, hx'⟩).mp
+    apply hinj
+    rw [map_zero, cotangentSpaceMap_toCotangent]
+    exact ((AugmentationIdeal R A').toCotangent_eq_zero _).mpr hsq
+  · intro h
+    apply LinearMap.ker_eq_bot.mp (LinearMap.ker_eq_bot'.mpr ?_)
+    intro v hv
+    obtain ⟨x, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective v
+    rw [cotangentSpaceMap_toCotangent] at hv
+    exact ((AugmentationIdeal R A).toCotangent_eq_zero x).mpr
+      (h (Ideal.mem_comap.mpr (((AugmentationIdeal R A').toCotangent_eq_zero _).mp hv)))
 
 end Map
 
@@ -391,54 +436,82 @@ lemma dualCotangentMap_cotangentLinearEquiv_symm (φ : A →ₐc[R] A')
 /-- The differential of the identity is the identity. -/
 @[simp]
 lemma dualCotangentMap_id : dualCotangentMap (BialgHom.id R A) = LinearMap.id := by
-  ext y : 1
-  apply (cotangentLinearEquiv (R := R) (A := A) (B := R)).injective
-  rw [cotangentLinearEquiv_dualCotangentMap, derivationComp_id, LinearMap.id_apply,
-    LinearMap.id_apply]
+  rw [dualCotangentMap, TauCeti.Bialgebra.cotangentSpaceMap_id, LinearMap.dualMap_id]
 
 /-- The differential is contravariantly functorial. -/
 lemma dualCotangentMap_comp (ψ : A' →ₐc[R] A'') (φ : A →ₐc[R] A') :
     dualCotangentMap (ψ.comp φ) = dualCotangentMap φ ∘ₗ dualCotangentMap ψ := by
-  ext y : 1
-  apply (cotangentLinearEquiv (R := R) (A := A) (B := R)).injective
-  rw [LinearMap.comp_apply, cotangentLinearEquiv_dualCotangentMap,
-    cotangentLinearEquiv_dualCotangentMap, cotangentLinearEquiv_dualCotangentMap,
-    derivationComp_comp, LinearMap.comp_apply]
+  exact (congrArg LinearMap.dualMap (TauCeti.Bialgebra.cotangentSpaceMap_comp ψ φ)).trans
+    (LinearMap.dualMap_comp_dualMap _ _).symm
 
 /-- The differential of a bialgebra equivalence, as a linear equivalence of Lie algebras written
 as duals of augmentation cotangent spaces. -/
 noncomputable def dualCotangentEquiv (e : A ≃ₐc[R] A') :
     Module.Dual R (Bialgebra.CotangentSpace R A') ≃ₗ[R]
       Module.Dual R (Bialgebra.CotangentSpace R A) :=
-  LinearEquiv.ofLinearMap (dualCotangentMap (e : A →ₐc[R] A'))
-    (dualCotangentMap (e.symm : A' →ₐc[R] A))
+  LinearEquiv.ofLinearMap (dualCotangentMap e.toBialgHom)
+    (dualCotangentMap e.symm.toBialgHom)
     (by rw [← dualCotangentMap_comp, BialgEquiv.symm_comp, dualCotangentMap_id])
     (by rw [← dualCotangentMap_comp, BialgEquiv.comp_symm, dualCotangentMap_id])
 
 @[simp]
 lemma dualCotangentEquiv_apply (e : A ≃ₐc[R] A')
     (y : Module.Dual R (Bialgebra.CotangentSpace R A')) :
-    dualCotangentEquiv e y = dualCotangentMap (e : A →ₐc[R] A') y :=
+    dualCotangentEquiv e y = dualCotangentMap e.toBialgHom y :=
   (rfl)
 
 @[simp]
 lemma dualCotangentEquiv_symm_apply (e : A ≃ₐc[R] A')
     (y : Module.Dual R (Bialgebra.CotangentSpace R A)) :
-    (dualCotangentEquiv e).symm y = dualCotangentMap (e.symm : A' →ₐc[R] A) y :=
+    (dualCotangentEquiv e).symm y = dualCotangentMap e.symm.toBialgHom y :=
   (rfl)
 
 lemma coe_dualCotangentEquiv (e : A ≃ₐc[R] A') :
     (dualCotangentEquiv e : Module.Dual R (Bialgebra.CotangentSpace R A') →ₗ[R]
-      Module.Dual R (Bialgebra.CotangentSpace R A)) = dualCotangentMap (e : A →ₐc[R] A') :=
+      Module.Dual R (Bialgebra.CotangentSpace R A)) = dualCotangentMap e.toBialgHom :=
   (rfl)
 
 /-- The differential of a bialgebra equivalence is bijective on cotangent duals. -/
 lemma _root_.BialgEquiv.dualCotangentMap_bijective (e : A ≃ₐc[R] A') :
-    Function.Bijective (dualCotangentMap (e : A →ₐc[R] A')) := by
-  simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_coe] using
+    Function.Bijective (dualCotangentMap e.toBialgHom) := by
+  simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_toLinearMap] using
     (dualCotangentEquiv e).bijective
 
 end Functoriality
+
+section Field
+
+variable {k H K : Type*} [Field k] [CommRing H] [Bialgebra k H] [CommRing K] [Bialgebra k K]
+
+/-- If the map on augmentation cotangent spaces is injective, precomposition with the bialgebra
+map is surjective on derivations at the counit with values in any coefficient algebra. -/
+theorem _root_.BialgHom.derivationComp_surjective_of_cotangentSpaceMap_injective
+    (f : H →ₐc[k] K) (hf : Function.Injective (Bialgebra.cotangentSpaceMap f))
+    (B : Type*) [Ring B] [Algebra k B] : Function.Surjective (derivationComp (B := B) f) := by
+  obtain ⟨s, hs⟩ := (Bialgebra.cotangentSpaceMap f).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr hf)
+  intro d
+  obtain ⟨v, rfl⟩ := (cotangentLinearEquiv (R := k) (A := H) (B := B)).surjective d
+  refine ⟨cotangentLinearEquiv (v.comp s), ?_⟩
+  rw [← cotangentLinearEquiv_comp_cotangentSpaceMap]
+  congr 1
+  rw [LinearMap.comp_assoc, hs, LinearMap.comp_id]
+
+/-- A bialgebra morphism over a field is injective on cotangent spaces at the counit exactly
+when its differential is surjective on base-field-valued tangent vectors. -/
+theorem _root_.BialgHom.cotangentSpaceMap_injective_iff_derivationComp_surjective
+    (f : H →ₐc[k] K) :
+    Function.Injective (Bialgebra.cotangentSpaceMap f) ↔
+      Function.Surjective (derivationComp (B := k) f) := by
+  refine ⟨fun h ↦ f.derivationComp_surjective_of_cotangentSpaceMap_injective h k, fun h ↦ ?_⟩
+  apply LinearMap.dualMap_surjective_iff.mp
+  intro v
+  obtain ⟨d, hd⟩ := h (cotangentLinearEquiv v)
+  obtain ⟨w, rfl⟩ := (cotangentLinearEquiv (R := k) (A := K) (B := k)).surjective d
+  refine ⟨w, (cotangentLinearEquiv (R := k) (A := H) (B := k)).injective ?_⟩
+  simpa only [dualCotangentMap] using (cotangentLinearEquiv_dualCotangentMap f w).trans hd
+
+end Field
 
 section ScalarExtension
 

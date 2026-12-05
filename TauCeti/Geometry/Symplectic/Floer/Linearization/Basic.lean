@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.Constructions.SumProd
 
 /-!
@@ -19,9 +21,14 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 `K = H_t dt` and `J_t` independent of `s` it commutes with translations in `s`
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
-`floerOperator_eq_add_floerZerothOrder`), which is `Cⁿ` in `(z, y)` when `J` is `Cⁿ` and the
-Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We differentiate it along
-jointly `C²` families of maps and Hamiltonians and differentiable families of endomorphisms.
+`floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
+(`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`) and `Cⁿ`
+in `(z, y)` when `J` is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹`
+(`contDiff_uncurry_floerZerothOrder`). Adding a jointly `C¹` variation `δK` to `K_s` keeps it
+continuous (`continuous_floerZerothOrder_add`), and a jointly `C²` one subtracts `dX_{δK}` from its
+target derivative (`hasFDerivAt_floerZerothOrder_add`). We
+differentiate it along jointly `C²` families of maps and Hamiltonians and differentiable
+families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
 independent parameter variations of `K` and `J`. Domain dependence of the coefficients is
 allowed; the derivative is at a fixed domain point. Along a line `J + q Y` of endomorphism fields
@@ -123,7 +130,7 @@ theorem integral_mul_norm_fun_smul_sq_le {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] {D : (ℝ × ℝ → E) → ℝ × ℝ → F} {S : Set (ℝ × ℝ)}
     {w : ℝ × ℝ → ℝ} (hw : ∀ z, 0 ≤ w z) {K : Set (ℝ × ℝ)} (hK : IsCompact K) {f : ℝ × ℝ → ℝ}
     (hfK : ∀ z ∈ S, fderiv ℝ f z ≠ 0 → z ∈ K) {b : ℝ × ℝ → ℝ}
-    {M B Λ : ℝ} (hM : ∀ z ∈ K, ‖fderiv ℝ f z‖ ≤ M) (hB : ∀ z ∈ K, b z ≤ B) (hΛ₀ : 0 ≤ Λ)
+    {M B Λ : ℝ} (hM : ∀ z ∈ K, ‖fderiv ℝ f z‖ ≤ M) (hB : ∀ z ∈ K, b z ≤ B)
     (hΛ : ∀ z ∈ K, w z ≤ Λ) {ξ : ℝ × ℝ → E} (hξ : Continuous ξ)
     (hD : ∀ z ∈ S, ∀ M' B' : ℝ, ‖fderiv ℝ f z‖ ≤ M' → b z ≤ B' →
       ‖D (fun w ↦ f w • ξ w) z‖ ^ 2 ≤
@@ -140,11 +147,15 @@ theorem integral_mul_norm_fun_smul_sq_le {E F : Type*} [NormedAddCommGroup E]
         refine integral_mono hfξi ((hξi.const_mul 2).add (hind.const_mul _)) fun z ↦ ?_
         have hind₀ : 0 ≤ K.indicator (fun z ↦ ‖ξ z‖ ^ 2) z :=
           indicator_nonneg (fun _ _ ↦ sq_nonneg _) z
+        have hΛind : 0 ≤ Λ * K.indicator (fun z ↦ ‖ξ z‖ ^ 2) z := by
+          by_cases hzK : z ∈ K
+          · exact mul_nonneg ((hw z).trans (hΛ z hzK)) hind₀
+          · simp [indicator_of_notMem hzK]
         by_cases hzS : z ∈ S
         · by_cases hz : fderiv ℝ f z = 0
           · have h := hD z hzS 0 (b z) (by simp [hz]) le_rfl
             simp only [zero_mul, zero_pow two_ne_zero, mul_zero, add_zero] at h
-            nlinarith [mul_nonneg (mul_nonneg (sq_nonneg c) hΛ₀) hind₀,
+            nlinarith [mul_nonneg (sq_nonneg c) hΛind,
               mul_le_mul_of_nonneg_left h (hw z)]
           · have hzK := hfK z hzS hz
             have h := hD z hzS M B (hM z hzK) (hB z hzK)
@@ -152,8 +163,7 @@ theorem integral_mul_norm_fun_smul_sq_le {E F : Type*} [NormedAddCommGroup E]
             nlinarith [mul_le_mul_of_nonneg_left h (hw z), mul_le_mul_of_nonneg_right (hΛ z hzK)
               (mul_nonneg (sq_nonneg c) (sq_nonneg ‖ξ z‖))]
         · rw [hD₀ z hzS, norm_zero, zero_pow two_ne_zero, mul_zero]
-          have := hw z
-          positivity
+          nlinarith [mul_nonneg (hw z) (sq_nonneg ‖D ξ z‖), mul_nonneg (sq_nonneg c) hΛind]
     _ = _ := by
         rw [integral_add (hξi.const_mul 2) (hind.const_mul _), integral_const_mul,
           integral_const_mul, integral_indicator hK.measurableSet]
@@ -256,6 +266,95 @@ theorem floerOperator_eq_add_floerZerothOrder (ω : SymplecticForm V)
         ω.floerZerothOrder J Ks Kt z (u z) := by
   rw [floerOperator_def, floerZerothOrder_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
     map_sub]
+  abel
+
+/-- **The zeroth-order term of a varied Hamiltonian.** Where `K_s(z)` and `δK(z)` are
+differentiable, the zeroth-order term `-X_{K_s} - J X_{K_t}` of the Floer operator of
+`(J, K_s + δK, K_t)` is that of `(J, K_s, K_t)` minus the Hamiltonian vector field of `δK(z)`. -/
+theorem floerZerothOrder_add_apply (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {y : V}
+    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : DifferentiableAt ℝ (δK z) y) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z y =
+      ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y := by
+  have h : ω.hamiltonianVectorField (fun y ↦ Ks z y + δK z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK z) y :=
+    ω.hamiltonianVectorField_add hKs hδK
+  simp only [floerZerothOrder_def, h]
+  abel
+
+/-- **The zeroth-order term of a varied Hamiltonian, as a vector field.** Where `K_s(z)` and
+`δK(z)` are differentiable, the zeroth-order term at `z` of `(J, K_s + δK, K_t)` is that of
+`(J, K_s, K_t)` minus the Hamiltonian vector field of `δK(z)`. -/
+theorem floerZerothOrder_add (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ}
+    (hKs : Differentiable ℝ (Ks z)) (hδK : Differentiable ℝ (δK z)) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z =
+      fun y ↦ ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y :=
+  funext fun _ ↦ ω.floerZerothOrder_add_apply J Kt (hKs _) (hδK _)
+
+section Variation
+
+open Function
+
+variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+  {δK : ℝ × ℝ → V → ℝ}
+
+/-- **The zeroth-order term of a variation is continuous.** If the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` is continuous in `(z, y)` and `K_s(z)` is
+differentiable, then so is the zeroth-order term `G - X_{δK}` of `(J, K_s + δK, K_t)`, for a jointly
+`C¹` variation `δK`. -/
+theorem continuous_floerZerothOrder_add (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 1 (uncurry δK)) :
+    Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)) := by
+  rw [show ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt = _ from funext fun z ↦
+    ω.floerZerothOrder_add J Kt (hKs z)
+      ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero)]
+  exact hGc.sub (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
+
+/-- **The target derivative of the zeroth-order term of a variation.** If the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` has the target derivative `G'(z, y)` at every `y` and
+`K_s(z)` is differentiable, then for a jointly `C²` variation `δK` the zeroth-order term of
+`(J, K_s + δK, K_t)` has the target derivative `G'(z, y) - dX_{δK(z)}(y)`. -/
+theorem hasFDerivAt_floerZerothOrder_add {G' : V → V →L[ℝ] V} {z : ℝ × ℝ}
+    (hG : ∀ y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' y) y)
+    (hKs : Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 2 (uncurry δK)) (y : V) :
+    HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z)
+      (G' y - fderiv ℝ (ω.hamiltonianVectorField (δK z)) y) y := by
+  have hX := ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z
+  rw [ω.floerZerothOrder_add J Kt hKs
+    ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)]
+  exact (hG y).sub (hX y).hasFDerivAt
+
+end Variation
+
+/-- **The zeroth-order term of the Floer operator is affine in `K_s`.** If `K_s(z)` and the
+variations `δKᵢ(z)` are differentiable at `y`, then the zeroth-order term
+`G = -X_{K_s} - J X_{K_t}` of the data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` at `(z, y)` is
+`G + ∑ cᵢ (Gᵢ - G)`, where `Gᵢ` is the zeroth-order term of `(J, K_s + δKᵢ, K_t)`. -/
+theorem floerZerothOrder_add_sum_mul {ι : Type*} [Fintype ι] (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ)
+    {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ) {z : ℝ × ℝ} {y : V}
+    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i, DifferentiableAt ℝ (δK i z) y) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z y =
+      ω.floerZerothOrder J Ks Kt z y + ∑ i, c i •
+        (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y -
+          ω.floerZerothOrder J Ks Kt z y) := by
+  have hc (i : ι) : DifferentiableAt ℝ (fun y ↦ c i * δK i z y) y := (hδK i).const_mul (c i)
+  have hX : ω.hamiltonianVectorField (fun y ↦ Ks z y + ∑ i, c i * δK i z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
+    rw [← Pi.add_def (Ks z) fun y ↦ ∑ i, c i * δK i z y,
+      ω.hamiltonianVectorField_add hKs (DifferentiableAt.fun_sum fun i _ ↦ hc i),
+      ω.hamiltonianVectorField_fun_sum fun i _ ↦ hc i]
+    simp only [hamiltonianVectorField_const_mul]
+  have hXi (i : ι) : ω.hamiltonianVectorField (fun y ↦ Ks z y + δK i z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK i z) y :=
+    ω.hamiltonianVectorField_add hKs (hδK i)
+  have hi (i : ι) : -(ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK i z) y) -
+        J z y (ω.hamiltonianVectorField (Kt z) y) -
+      (-ω.hamiltonianVectorField (Ks z) y - J z y (ω.hamiltonianVectorField (Kt z) y)) =
+        -ω.hamiltonianVectorField (δK i z) y := by
+    abel
+  simp only [floerZerothOrder_def, hX, hXi, hi, smul_neg, Finset.sum_neg_distrib]
   abel
 
 /-- **Smoothness of the zeroth-order term.** If `J` is `Cⁿ` and the Hamiltonians `K_s` and `K_t`
@@ -530,6 +629,28 @@ theorem floerLinearizationCoeff_eq_zero_of_eq_base (ω : SymplecticForm V)
   have hKt : Kt z = fun _ ↦ 0 := funext hKt₀
   ext v
   simp [floerLinearizationCoeff_apply, hJ, hKs, hKt, hamiltonianVectorField_const]
+
+/-- **Changing the Hamiltonian `K_t` in the zeroth-order part.** For the same structures and the
+same `K_s`, the zeroth-order parts of the linearized Floer operators of `K_t` and `K'_t` at `z`
+differ by at most `‖dJ(u)‖ ‖X_{K_t}(u) - X_{K'_t}(u)‖ + ‖J(u)‖ ‖dX_{K_t}(u) - dX_{K'_t}(u)‖`, with
+`J`, `X` and their derivatives taken at `z` and `u z`. -/
+theorem norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt Kt' : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks Kt' u z‖ ≤
+      ‖fderiv ℝ (J z) (u z)‖ *
+          ‖ω.hamiltonianVectorField (Kt z) (u z) - ω.hamiltonianVectorField (Kt' z) (u z)‖ +
+        ‖J z (u z)‖ * ‖fderiv ℝ (ω.hamiltonianVectorField (Kt z)) (u z) -
+          fderiv ℝ (ω.hamiltonianVectorField (Kt' z)) (u z)‖ := by
+  have h : ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks Kt' u z =
+      (fderiv ℝ (J z) (u z)).flip
+          (ω.hamiltonianVectorField (Kt' z) (u z) - ω.hamiltonianVectorField (Kt z) (u z)) -
+        (J z (u z)).comp (fderiv ℝ (ω.hamiltonianVectorField (Kt z)) (u z) -
+          fderiv ℝ (ω.hamiltonianVectorField (Kt' z)) (u z)) := by
+    simp only [floerLinearizationCoeff, map_sub, comp_sub]
+    abel
+  rw [h]
+  refine (norm_sub_le _ _).trans (add_le_add ((le_opNorm _ _).trans_eq ?_) (opNorm_comp_le _ _))
+  rw [opNorm_flip, norm_sub_rev]
 
 /-- The linearized Floer operator is `∂s ξ + J(z, u z) ∂t ξ` plus its zeroth-order part
 `floerLinearizationCoeff`. -/
@@ -855,7 +976,7 @@ theorem exists_integral_norm_floerLinearization_smul_sq_le_of_tsupport_subset
     (D := ω.floerLinearization J Ks Kt u) (S := Set.univ) (w := fun _ ↦ 1)
     (b := fun z ↦ ‖J z (u z)‖) (fun _ ↦ zero_le_one) hK
     (fun z _ h ↦ by_contra fun hz ↦ h (hβK z hz)) (fun z hz ↦ (hM z hz).trans (le_max_left _ _))
-    (fun z hz ↦ (hB z hz).trans (le_max_left _ _)) zero_le_one (fun _ _ ↦ le_rfl) hξ.continuous
+    (fun z hz ↦ (hB z hz).trans (le_max_left _ _)) (fun _ _ ↦ le_rfl) hξ.continuous
     (fun z _ _ _ hM' hB' ↦ ω.norm_floerLinearization_fun_smul_sq_le J Ks Kt u ξ
       (hβ.differentiable one_ne_zero z) (hξ.differentiable one_ne_zero z)
       (abs_le.2 ⟨by linarith [(hβ1 z).1], (hβ1 z).2⟩) hM' hB')
@@ -893,7 +1014,6 @@ theorem aestronglyMeasurable_floerOperator (ω : SymplecticForm V)
     {u : ℝ × ℝ → V} {μ : MeasureTheory.Measure (ℝ × ℝ)}
     (hu : MeasureTheory.AEStronglyMeasurable u μ) :
     MeasureTheory.AEStronglyMeasurable (ω.floerOperator J Ks Kt u) μ := by
-  borelize V
   have hS := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hKs).continuous
   have hT := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hKt).continuous
   have hpt : Continuous fun q : (ℝ × ℝ) × V × V × V ↦ (q.1, q.2.1) :=
@@ -904,7 +1024,7 @@ theorem aestronglyMeasurable_floerOperator (ω : SymplecticForm V)
     (continuous_snd.snd.fst.sub (hS.comp hpt)).add
       ((hJ.comp hpt).clm_apply (continuous_snd.snd.snd.sub (hT.comp hpt)))
   have hd (e : ℝ × ℝ) : MeasureTheory.AEStronglyMeasurable (fun z ↦ fderiv ℝ u z e) μ :=
-    (measurable_fderiv_apply_const ℝ _ e).aestronglyMeasurable
+    aestronglyMeasurable_fderiv_apply_const ℝ u e
   rw [funext (ω.floerOperator_def J Ks Kt u)]
   exact hG.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk
     (hu.prodMk ((hd stdComplexLineReal).prodMk (hd stdComplexLineImag))))

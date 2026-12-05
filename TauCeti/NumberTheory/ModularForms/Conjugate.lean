@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.MulChar.Lemmas
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 /-!
 # The conjugate form `f_ρ(τ) = conj (f (-conj τ))`
@@ -134,12 +134,6 @@ theorem qExpansion_slash_J {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F �
 
 section Congruence
 
-lemma conjJ_mem_Gamma0 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) : conjJ γ ∈ Gamma0 N := by
-  simpa [Gamma0_mem] using hγ
-
-lemma conjJ_mem_Gamma1 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) : conjJ γ ∈ Gamma1 N := by
-  simpa [Gamma1_mem] using hγ
-
 /-- `conjJ` leaves the lower-right entry, hence the diamond label, alone. -/
 lemma Gamma0Map_conjJ {N : ℕ} (γ : ↥(Gamma0 N)) :
     (Gamma0Map N).toHomUnits ⟨conjJ γ, conjJ_mem_Gamma0 γ.property⟩ = (Gamma0Map N).toHomUnits γ
@@ -164,6 +158,10 @@ theorem Gamma1_map_le_conjAct_inv_J (N : ℕ) :
   rintro _ ⟨γ, hγ, rfl⟩
   rw [mem_conjAct_inv_J_iff, J_mul_mapGL_mul_J]
   exact ⟨_, conjJ_mem_Gamma1 hγ, rfl⟩
+
+/-- Conjugation by `J` preserves the full modular group. -/
+theorem SL_le_conjAct_inv_J : 𝒮ℒ ≤ ConjAct.toConjAct J⁻¹ • 𝒮ℒ := by
+  simpa only [Gamma1_one_map_eq_SL] using Gamma1_map_le_conjAct_inv_J 1
 
 end Congruence
 

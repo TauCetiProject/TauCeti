@@ -36,10 +36,22 @@ indexing `E^r_{k,q}`, with `E¹_{k,q} = Hq+k(p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹); R)
 * so `dⁿ` is injective when `Hq+n(E; R) = 0`
   (`TauCeti.TopCat.mono_sphereSerreSpectralSequence_page_d`) and surjective when
   `Hq+n-1(E; R) = 0` (`TauCeti.TopCat.epi_sphereSerreSpectralSequence_page_d`).
+* the corner `Eⁿ⁺¹_{0,0}` of the last page is `H₀(E; R)` for every Serre fibration
+  (`TauCeti.TopCat.sphereSerreSpectralSequencePageXIsoHomologyZero`), and the object
+  `Eⁿ⁺¹_{n,q}` of the top column is `Hq+n(E; R)` for every map when the fibre over the pole has
+  no homology in degree `n + q` (`TauCeti.TopCat.sphereSerreSpectralSequencePageXIsoHomologyTop`),
+  since then the pieces of the filtration of `Hq+n(E; R)` below the top cell, which come from the
+  fibre over the pole, vanish
+  (`TauCeti.TopCat.isZero_serreSpectralObject_abutmentFiltration_of_lt_sphere`).
+* for `n ≥ 1` and a Serre fibration whose fibres over the centres of the two cells are totally
+  disconnected, such as a covering map, every page vanishes outside the positions `(0, 0)` and
+  `(n, 0)`
+  (`TauCeti.TopCat.isZero_sphereSerreSpectralSequence_page_X_of_totallyDisconnectedSpace`).
 
 These are the statements of the Wang sequence of a fibration over a sphere read on the spectral
-sequence. Only the identification of the column `n` uses that `p` is a Serre fibration: the shape
-of the spectral sequence comes from the filtration alone.
+sequence. The two columns come from the filtration alone. Only the identification of the column `n`
+on the first page, that of the corner `Eⁿ⁺¹_{0,0}` and the vanishing of the first page below the
+row `0` use that `p` is a Serre fibration.
 
 ## Indexing
 
@@ -179,6 +191,19 @@ theorem sphereSerreSpectralSequencePageXIsoFirstPageX_hom (r : ℤ) (hr : 2 ≤ 
         (isZero_sphereSerreSpectralSequence_page_two_X_of_rel h p R r hrn pq hb)).hom :=
   (rfl)
 
+/-- From the stage `n` on, the filtration of `E` by the preimages of the skeleta of `Sⁿ` is
+constant, equal to `E`, so its consecutive quotients have no homology. -/
+private lemma isZero_singularHomology_preimageSkeleton_succ_sphere {i : ℤ} (hi : n ≤ i) (k : ℕ) :
+    letI := sphereRelCWComplex h
+    IsZero ((TopPair.ofInclusion (monotone_preimageSkeleton (C := univ) p
+      (Int.le_add_one le_rfl) : preimageSkeleton univ p i ⊆
+        preimageSkeleton univ p (i + 1))).singularHomology (ModuleCat.of R R) k) := by
+  let _ := sphereRelCWComplex h
+  rw [TopPair.isZero_singularHomology_ofInclusion_congr _ _ subset_rfl
+    (preimageSkeleton_sphereRelCWComplex_of_le h p (by lia))
+    (preimageSkeleton_sphereRelCWComplex_of_le h p hi) k]
+  exact TopPair.isZero_singularHomology_ofInclusion_self _ _ k
+
 /-- **The page `n + 2` of the Serre spectral sequence of a map to `Sⁿ` is its last.** From the page
 `n + 2` on, every differential at a position `pq` in the column `0` or `n` joins it to an empty
 column, so the object at `pq` is the same on every later page. In particular it is the graded piece
@@ -204,12 +229,7 @@ theorem isZero_sphereSerreSpectralSequence_page_X_of_isZero (pq : ℤ × ℤ)
     (ModuleCat.of R R) (monotone_preimageSkeleton (C := univ) p)
     (fun _ hK ↦ exists_subset_preimageSkeleton_of_isCompact p.hom.continuous (subset_univ _) hK)
     (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia : (-1 : ℤ) < 0)) (n + 3 + m) (by lia)
-    pq (by lia) fun i hi k _ ↦ by
-      -- The stages `E_i ⊆ E_{i+1}` of the filtration are both `E` for `i ≥ n`.
-      rw [TopPair.isZero_singularHomology_ofInclusion_congr _ _ subset_rfl
-        (preimageSkeleton_sphereRelCWComplex_of_le h p (by lia))
-        (preimageSkeleton_sphereRelCWComplex_of_le h p (by lia)) k]
-      exact TopPair.isZero_singularHomology_ofInclusion_self _ _ k
+    pq (by lia) fun _ hi k _ ↦ isZero_singularHomology_preimageSkeleton_succ_sphere h p R (by lia) k
   refine IsZero.of_iso (IsZero.of_epi (cokernel.π _) (IsZero.of_mono
     ((filteredSpaceSpectralObject (ModuleCat.of R R)
       (monotone_preimageSkeleton (C := univ) p)).abutmentFiltrationι _ _) ?_)) e
@@ -276,6 +296,155 @@ theorem epi_sphereSerreSpectralSequence_page_d (hn : 1 ≤ n) (r : ℤ) (hr : r 
         (by lia)).eq_of_tgt _ _)
   rw [Prod.snd_add]
   lia
+
+/-! ### The corners of the last page -/
+
+/-- On the page `n + 2` of the Serre spectral sequence of a map to `Sⁿ`, the object at `pq` is the
+graded piece `F_{b+1} H / F_b H` of the filtration of the abutment in degree `a + b`, for every
+`pq = (a, b)` with `-1 ≤ b ≤ n - 1`. -/
+private def sphereSerreSpectralSequencePageXIsoGraded (pq : ℤ × ℤ) (hb : -1 ≤ pq.2)
+    (hbn : pq.2 ≤ n - 1) :
+    letI := sphereRelCWComplex h
+    ((sphereSerreSpectralSequence h p R).page (n + 2)).X pq ≅
+      cokernel ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+        R).abutmentFiltrationMap pq.2 (pq.1 + pq.2)) :=
+  letI := sphereRelCWComplex h
+  filteredSpaceSpectralSequencePageXIsoGradedOfExhaustive (ModuleCat.of R R)
+    (monotone_preimageSkeleton (C := univ) p)
+    (fun _ hK ↦ exists_subset_preimageSkeleton_of_isCompact p.hom.continuous (subset_univ _) hK)
+    (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia : (-1 : ℤ) < 0)) (n + 2) (by lia)
+    pq (by lia) fun _ hi k _ ↦
+      isZero_singularHomology_preimageSkeleton_succ_sphere h p R (by lia) k
+
+/-- **Below the top cell, the filtration of the homology of `E` comes from the fibre over the
+pole.** For `0 ≤ b < n`, the stage `b` of the filtration of `E` is the fibre `p⁻¹(x₀)` over the
+pole, so the piece `F_b Hₘ(E; R)` of the filtration of the abutment of the Serre spectral sequence
+of a map to `Sⁿ` vanishes when `Hₘ(p⁻¹(x₀); R)` does. For `b < 0` the stage is empty and
+`F_b Hₘ(E; R)` is zero anyway. -/
+theorem isZero_serreSpectralObject_abutmentFiltration_of_lt_sphere {m : ℕ}
+    (hF : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+      (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))))
+    {b : ℤ} (hb : b < n) :
+    letI := sphereRelCWComplex h
+    IsZero ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+      R).abutmentFiltration b (-m)) := by
+  let _ := sphereRelCWComplex h
+  rcases lt_or_ge b 0 with hb₀ | hb₀
+  · exact CochainComplex.isZero_filtrationAbutmentFiltration _ _
+      (singularChainFiltration_eq_bot (ModuleCat.of R R)
+        (preimageSkeleton_sphereRelCWComplex_of_neg h p hb₀)) _
+  -- The stage `b` of the filtration of `E` is the fibre over the pole, whose homology vanishes.
+  have hZ : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+      (ModuleCat.of R R)).obj (_root_.TopCat.of (preimageSkeleton univ p b))) :=
+    hF.of_iso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+      (ModuleCat.of R R)).mapIso (_root_.TopCat.isoOfHomeo (Homeomorph.setCongr
+        (preimageSkeleton_sphereRelCWComplex_of_lt h p hb₀ hb))))
+  have hrange := range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom
+    (ModuleCat.of R R) (monotone_preimageSkeleton (C := univ) p) b m
+  -- The source of `SSet.homologyMap` is by definition `Hₘ` of the stage `b`, so the map is zero.
+  rw [show SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (preimageSkeleton univ p b)).map)
+      (ModuleCat.of R R) m = 0 from hZ.eq_of_src _ _, ModuleCat.hom_zero,
+    LinearMap.range_zero] at hrange
+  -- So the embedding of `F_b` into `Hₘ(E; R)` is zero, and `F_b` vanishes.
+  exact IsZero.of_mono_eq_zero _ ((Preadditive.IsIso.comp_right_eq_zero _ _).1
+    (ModuleCat.hom_ext (LinearMap.range_eq_bot.1 hrange)))
+
+/-- On the page `n + 2` of the Serre spectral sequence of a map to `Sⁿ`, the object at a position
+`pq = (a, b)` with `-1 ≤ b ≤ n - 1` and `a + b = -m` is `Hₘ(E; R)` when the piece `F_b Hₘ(E; R)`
+of the filtration of the abutment vanishes and `F_{b+1} Hₘ(E; R)` is everything: the graded piece
+`F_{b+1} Hₘ / F_b Hₘ` is then all of `Hₘ(E; R)`. -/
+private def sphereSerreSpectralSequencePageXIsoHomology (pq : ℤ × ℤ) (hb : -1 ≤ pq.2)
+    (hbn : pq.2 ≤ n - 1) {m : ℕ} (ha : pq.1 + pq.2 = -m)
+    (hF : letI := sphereRelCWComplex h
+      IsZero ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+        R).abutmentFiltration pq.2 (-m)))
+    (hι : letI := sphereRelCWComplex h
+      IsIso ((serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p
+        R).abutmentFiltrationι (pq.2 + 1) (-m))) :
+    ((sphereSerreSpectralSequence h p R).page (n + 2)).X pq ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+        (ModuleCat.of R R)).obj E :=
+  letI := sphereRelCWComplex h
+  let X := serreSpectralObject (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) p R
+  haveI := X.isIso_cokernel_π_abutmentFiltrationMap_of_isZero hF
+  sphereSerreSpectralSequencePageXIsoGraded h p R pq hb hbn ≪≫
+    eqToIso (by rw [ha]) ≪≫ (asIso (cokernel.π (X.abutmentFiltrationMap pq.2 (-m)))).symm ≪≫
+    asIso (X.abutmentFiltrationι (pq.2 + 1) (-m)) ≪≫
+    chainFiltrationAbutmentIso _ (monotone_preimageSkeleton (C := univ) p) m
+
+variable {p} in
+/-- **The bottom corner of the Serre spectral sequence of a Serre fibration over `Sⁿ`.** On the
+page `n + 2`, the last one, the object at the classical position `(0, 0)` is `H₀(E; R)`: it is the
+piece `F₀ H₀(E; R)` of the filtration of the abutment, the image of the homology of the fibre over
+the pole, which is everything. -/
+def sphereSerreSpectralSequencePageXIsoHomologyZero (hp : serreFibrations p) (pq : ℤ × ℤ)
+    (hb : pq.2 = -1) (ha : pq.1 + pq.2 = 0) :
+    ((sphereSerreSpectralSequence h p R).page (n + 2)).X pq ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) 0).obj
+        (ModuleCat.of R R)).obj E :=
+  letI := sphereRelCWComplex h
+  sphereSerreSpectralSequencePageXIsoHomology h p R pq (by lia) (by lia) (by lia)
+    (hb ▸ CochainComplex.isZero_filtrationAbutmentFiltration _ _
+      (singularChainFiltration_eq_bot (ModuleCat.of R R)
+        (preimageSkeleton_sphereRelCWComplex_of_neg h p (by lia : (-1 : ℤ) < 0))) _)
+    (isIso_serreSpectralObject_abutmentFiltrationι hp R univ (subset_univ _) 0 (by lia))
+
+/-- **The top column of the last page of the Serre spectral sequence of a map to `Sⁿ`.** On the
+page `n + 2`, the last one, the object at the classical position `(n, q)` is `Hₘ(E; R)`, for
+`m = n + q`, when the fibre over the pole has no homology in degree `m`: then `Hₘ(E; R)` has nothing
+in the pieces of its filtration below the top cell. -/
+def sphereSerreSpectralSequencePageXIsoHomologyTop {m : ℕ}
+    (hF : IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+      (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))))
+    (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -m) :
+    ((sphereSerreSpectralSequence h p R).page (n + 2)).X pq ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) m).obj
+        (ModuleCat.of R R)).obj E :=
+  letI := sphereRelCWComplex h
+  sphereSerreSpectralSequencePageXIsoHomology h p R pq (by lia) (by lia) ha
+    (isZero_serreSpectralObject_abutmentFiltration_of_lt_sphere h p R hF (by lia))
+    (isIso_filteredSpaceAbutmentFiltrationι_of_exhaustive (ModuleCat.of R R)
+      (monotone_preimageSkeleton (C := univ) p)
+      (fun _ hK ↦ exists_subset_preimageSkeleton_of_isCompact p.hom.continuous (subset_univ _) hK)
+      m fun _ hi ↦ isZero_singularHomology_preimageSkeleton_succ_sphere h p R (by lia) m)
+
+/-! ### Fibrations with totally disconnected fibres -/
+
+variable {p} in
+/-- **The Serre spectral sequence of a fibration over `Sⁿ` with totally disconnected fibres.** For
+`n ≥ 1` and a Serre fibration `p` over `Sⁿ` whose fibres over the two centres of cells, the pole and
+the centre `x₁` of the `n`-cell, are totally disconnected, such as a covering map, every page from
+the first one on (the pages numbered `r ≥ 2`) vanishes outside the classical positions `(0, 0)` and
+`(n, 0)`, which are `(1, -1)` and `(1 - 2n, n - 1)` in Mathlib's indexing. -/
+theorem isZero_sphereSerreSpectralSequence_page_X_of_totallyDisconnectedSpace (hn : 1 ≤ n)
+    (hp : serreFibrations p)
+    [TotallyDisconnectedSpace (p ⁻¹' {spherePolePoint h} : Set E)]
+    [TotallyDisconnectedSpace (p ⁻¹' {sphereTopCellCenter h} : Set E)] (r : ℤ) (hr : 2 ≤ r)
+    (pq : ℤ × ℤ) (h₀ : pq ≠ (1, -1)) (h₁ : pq ≠ (1 - 2 * (n : ℤ), (n : ℤ) - 1)) :
+    IsZero (((sphereSerreSpectralSequence h p R).page r).X pq) := by
+  let _ := sphereRelCWComplex h
+  refine (sphereSerreSpectralSequence h p R).isZero_page_X_of_le le_rfl ?_ r hr
+  obtain ⟨a, b⟩ := pq
+  -- Below the row `0` the first page vanishes.
+  by_cases hq : 0 ≤ a + 2 * b
+  · exact isZero_serreSpectralSequence_page_two_X hp R univ (a, b) hq
+  simp only [ne_eq, Prod.mk.injEq, not_and] at h₀ h₁ hq
+  rcases eq_or_ne b (-1) with rfl | hb₀
+  · -- The column `0` is the homology of the fibre over the pole, in degree `1 - a ≠ 0`.
+    exact (AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace _
+      (1 - a).toNat (ModuleCat.of R R) (_root_.TopCat.of (p ⁻¹' {spherePolePoint h} : Set E))
+      (by lia)).of_iso
+        (sphereSerreSpectralSequenceFirstPageXIsoPole h p R hn _ (a, -1) rfl (by simp; lia))
+  rcases eq_or_ne b (n - 1) with rfl | hb₁
+  · -- The column `n` is the homology of the fibre over the centre of the `n`-cell, in degree
+    -- `1 - 2n - a ≠ 0`.
+    exact (AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace _
+      (1 - 2 * n - a).toNat (ModuleCat.of R R)
+      (_root_.TopCat.of (p ⁻¹' {sphereTopCellCenter h} : Set E)) (by lia)).of_iso
+        (sphereSerreSpectralSequenceFirstPageXIsoTopCell h R hp hn _ (a, n - 1) rfl
+          (by simp; lia))
+  -- The other columns of the first page are empty.
+  exact isZero_sphereSerreSpectralSequence_page_two_X h p R (a, b) hb₀ hb₁
 
 end TopCat
 

@@ -15,7 +15,8 @@ import Mathlib.Analysis.Normed.Group.Uniform
 /-!
 # Bowen covering estimates for additive endomorphisms
 
-Every Bowen ball of a continuous additive endomorphism is a translate of the ball at zero.
+The Bowen ball at zero of a map fixing zero consists of the points whose iterates stay small in
+norm. Every Bowen ball of a continuous additive endomorphism is a translate of the ball at zero.
 A dynamical net packs disjoint translates of this ball. Its cardinality is therefore bounded by
 the reciprocal of the ball's Haar probability. The comparison between dynamical nets and covers
 also bounds the cardinality of a spanning set at twice the radius.
@@ -25,6 +26,21 @@ public section
 
 open Dynamics ExpGrowth Filter MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal Function SetRel
+
+namespace Dynamics
+
+variable {G : Type*} [SeminormedAddCommGroup G]
+
+/-- The Bowen ball at zero of a map fixing zero is the set of points whose first `n` iterates
+have norm below `r`. -/
+theorem dynEntourage_dist_lt_ball_zero {T : G → G} (hT : T 0 = 0) (r : ℝ) (n : ℕ) :
+    (dynEntourage T {p | dist p.1 p.2 < r} n).ball 0 = {x | ∀ k < n, ‖T^[k] x‖ < r} := by
+  ext x
+  simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq]
+  refine forall₂_congr fun k _ ↦ ?_
+  rw [Function.iterate_fixed hT k, dist_zero_right]
+
+end Dynamics
 
 namespace AddMonoidHom
 

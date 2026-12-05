@@ -21,6 +21,8 @@ scaled outer product of two coordinate vectors as a matrix unit, and
 and `1 + d Eₖₗ` with `j ≠ k`, whose cross term vanishes. `LinearMap.apply_eq_sum_sum_smul_single`
 expands a linear map on matrices along the matrix units, and
 `Matrix.submodule_eq_top_of_single_one_mem` shows that the matrix units span all matrices.
+`Matrix.mem_of_forall_single_mem` sends a matrix into a subgroup under a sum-to-product map
+when each single-entry part lands in the subgroup.
 
 `Matrix.singleNonUnitalAlgHom` bundles the diagonal corner `x ↦ Matrix.single r r x` as a nonunital
 algebra homomorphism, and `Matrix.singleNonUnitalStarRingHom` bundles the same corner as a
@@ -41,7 +43,9 @@ Two off-diagonal matrix units witness that transposition does not preserve all p
 corresponding matrix unit. For a homomorphism `f` out of `Mₙ(R)`,
 `Matrix.map_single_mul_map_single` says that the images of the matrix units multiply like matrix
 units, and `Matrix.star_map_single` that a `⋆`-homomorphism maps the adjoint `Eⱼᵢ` of `Eᵢⱼ` to the
-adjoint of its image.
+adjoint of its image. `Matrix.piMatrix_eq_sum_single` decomposes any element of a finite product of
+matrix algebras `Π i, Matrix (d i) (d i) R` into blockwise matrix units
+`Pi.single i (single a c 1)`.
 -/
 
 /-- The product of two matrix units vanishes unless their inner indices agree. -/
@@ -109,6 +113,19 @@ public theorem Matrix.not_forall_transpose_mul (n R : Type*) [Fintype n] [Nontri
 
 public section
 namespace Matrix
+
+/-- A map from matrices to a group carrying sums to products sends a matrix into a subgroup `H`
+when it sends each single-entry part `single a b (X a b)` of the matrix into `H`. -/
+theorem mem_of_forall_single_mem {α G : Type*} [AddCommMonoid α] [Group G] {H : Subgroup G}
+    {m k : Type*} [Finite m] [DecidableEq m] [Finite k] [DecidableEq k] {φ : Matrix m k α → G}
+    (hadd : ∀ X Y, φ (X + Y) = φ X * φ Y) {X : Matrix m k α}
+    (hX : ∀ a b, φ (single a b (X a b)) ∈ H) : φ X ∈ H := by
+  have h0 : φ 0 = 1 := mul_eq_left.1 (by rw [← hadd 0 0, add_zero])
+  cases nonempty_fintype m
+  cases nonempty_fintype k
+  rw [matrix_eq_sum_single X, ← Fintype.sum_prod_type']
+  exact Finset.sum_induction _ (φ · ∈ H) (fun _ _ hY hZ ↦ hadd _ _ ▸ mul_mem hY hZ)
+    (h0 ▸ one_mem H) fun p _ ↦ hX p.1 p.2
 
 /-- A matrix with off-diagonal blocks `A` and `Aᴴ` and zero diagonal blocks is a sum of
 pairs of conjugate-transposed matrix units. The block `A` may be rectangular. -/
@@ -265,5 +282,20 @@ theorem star_map_single [StarRing R] [Star B] [StarHomClass F (Matrix n n R) B] 
     (i j : n) : star (f (single i j 1)) = f (single j i 1) := by
   rw [← map_star, star_eq_conjTranspose, conjTranspose_single, star_one]
 end MapSingle
+
+/-- Every element of `Π i, Matrix (d i) (d i) R` decomposes as a linear combination of the
+blockwise matrix units `Pi.single i (single a c 1)`. -/
+theorem piMatrix_eq_sum_single {R ι : Type*} {d : ι → Type*} [Semiring R] [Fintype ι]
+    [DecidableEq ι] [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)]
+    (z : Π i, Matrix (d i) (d i) R) :
+    z = ∑ i, ∑ a : d i, ∑ c : d i, z i a c • Pi.single i (single a c (1 : R)) := by
+  conv_lhs => rw [← Finset.univ_sum_single z]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  conv_lhs => rw [← AddMonoidHom.single_apply (f := fun j ↦ Matrix (d j) (d j) R) i (z i),
+    Matrix.matrix_eq_sum_single (z i)]
+  simp only [map_sum, AddMonoidHom.single_apply]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [← Pi.single_smul, Matrix.smul_single, smul_eq_mul, mul_one]
+
 end Matrix
 end

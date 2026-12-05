@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.GroupTheory.Submonoid.Center
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # Products along lists in a noncommutative monoid
@@ -22,12 +22,13 @@ the set `V x` attached to its first entry.
 
 `List.prod_map_mul` splits the product of a list of pairwise products `f i * g i` into the product
 of the `f i` times the product of the `g i`, in a commutative monoid. The same splitting holds in
-any monoid as soon as the second factors are central, since each `g i` can then be moved past the
-remaining first factors. Erasing an entry whose image is `1` does not change the product of the
-images, in any monoid. Two orderings of a list have the same product of images when every pair of
-entries whose relative order differs has commuting images. When the images pairwise commute, the
-product of their `n`-th powers is the `n`-th power of their product. The components of a product
-along a list of pairs are the products of the components.
+any monoid as soon as each `g i` commutes with the first factors `f j` of the later entries, since
+each `g i` can then be moved past the remaining first factors. Erasing an entry whose image is `1`
+does not change the product of the images, in any monoid. Two orderings of a list have the same
+product of images when every pair of entries whose relative order differs has commuting images.
+When the images pairwise commute, the product of their `n`-th powers is the `n`-th power of their
+product. The components of a product along a list of pairs are the products of the components,
+for any multiplication and unit on the factors.
 
 In a commutative monoid (and additively in an `AddCommMonoid`), products indexed by the positions
 `i : Fin l.length` of a list split across concatenation (`List.prod_get_append`), reduce on a
@@ -42,14 +43,20 @@ Additively, the differences of consecutive entries sum to `b - a`
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
-entries are multiplied together first (`Fin.contractNth`), by associativity.
+entries are multiplied together first (`Fin.contractNth`), by associativity. More generally, a
+nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts the tuple into consecutive, possibly empty,
+blocks, and the ordered product of the ordered products of the blocks is the ordered product of the
+tuple (`List.prod_ofFn_prod_ofFn_blocks`). Multiplying its last
+entry on the right by `e` multiplies the ordered product on the right by `e`. A tuple whose middle
+entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, the powers `z ^ mᵢ` of an
+element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`.
 
 ## Main results
 
 * `List.prod_map_mem_of_isChain`: along a nonempty `r`-chain `x :: l`, the product of the `f y`
   lies in `V x`, when each `f y` lies in `V y` and `f y * V z ⊆ V y` for entries with `r y z`.
-* `List.prod_map_mul_of_mem_center`: `∏ (f i * g i) = (∏ f i) * (∏ g i)` along a list, when
-  `g i` lies in the center for every entry `i` of the list.
+* `List.prod_map_mul_of_pairwise_commute`: `∏ (f i * g i) = (∏ f i) * (∏ g i)` along a list,
+  when each `g i` commutes with the `f j` of the later entries `j`.
 * `List.prod_map_erase_of_eq_one`: `∏_{i ∈ l.erase a} f i = ∏_{i ∈ l} f i` when `f a = 1`.
 * `List.prod_map_eq_of_perm`: two orderings of the same entries have the same product of images if
   the images of every inverted pair commute.
@@ -65,8 +72,14 @@ entries are multiplied together first (`Fin.contractNth`), by associativity.
   `b / a` (sum `b - a`).
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
+* `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
+  blocks is the ordered product of the tuple.
 * `List.prod_ofFn_contractNth`: contracting two adjacent entries of a tuple by multiplication does
   not change its ordered product.
+* `List.prod_ofFn_update_last_mul`: multiplying the last entry of a tuple on the right by `e`
+  multiplies its ordered product on the right by `e`.
+* `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
+* `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -100,18 +113,19 @@ end IsChain
 
 variable {ι M : Type*} [Monoid M]
 
-/-- **Splitting a product of pairwise products with central second factors.** Along a list, the
-product of the `f i * g i` is the product of the `f i` times the product of the `g i`, provided
-`g i` is central for every entry `i` of the list. -/
-theorem prod_map_mul_of_mem_center (l : List ι) (f g : ι → M)
-    (hg : ∀ i ∈ l, g i ∈ Submonoid.center M) :
+/-- **Splitting a product of pairwise products.** Along a list, the product of the `f i * g i` is
+the product of the `f i` times the product of the `g i`, provided each `g i` commutes with `f j`
+for every entry `j` after `i` in the list. -/
+theorem prod_map_mul_of_pairwise_commute {l : List ι} {f g : ι → M}
+    (hl : l.Pairwise fun i j ↦ Commute (g i) (f j)) :
     (l.map fun i ↦ f i * g i).prod = (l.map f).prod * (l.map g).prod := by
   induction l with
-  | nil => rw [map_nil, prod_nil, map_nil, prod_nil, map_nil, prod_nil, one_mul]
+  | nil => simp
   | cons a l ih =>
-    rw [map_cons, prod_cons, ih fun i hi ↦ hg i (mem_cons_of_mem a hi), map_cons, prod_cons,
-      map_cons, prod_cons, mul_assoc, mul_assoc, ← mul_assoc (g a),
-      ← Submonoid.mem_center_iff.mp (hg a mem_cons_self), mul_assoc]
+    rw [pairwise_cons] at hl
+    rw [map_cons, prod_cons, ih hl.2, map_cons, prod_cons, map_cons, prod_cons, mul_assoc,
+      mul_assoc, ← mul_assoc (g a), (Commute.list_prod_right _ _ (forall_mem_map.2 hl.1)).eq,
+      mul_assoc]
 
 /-- Erasing an entry `a` with `f a = 1` from a list does not change the product of the images
 under `f`. -/
@@ -242,6 +256,51 @@ theorem prod_ofFn_mul_prod_ofFn {n k : ℕ} (hk : k ≤ n) (b : Fin n → M) :
   rw [← prod_take_mul_prod_drop (ofFn b) k]
   congr 2 <;> apply ext_getElem <;> simp [hk]
 
+/-- The ordered product of the entries `bᵢ, …, bⱼ₋₁` of a tuple is the product of the window
+`((ofFn b).drop i).take (j - i)` of its list. -/
+theorem prod_ofFn_eq_prod_take_drop_ofFn {n : ℕ} (b : Fin n → M) {i j : ℕ} (h : j ≤ n) :
+    (ofFn fun l : Fin (j - i) => b ⟨i + l, by have := l.isLt; omega⟩).prod =
+      (((ofFn b).drop i).take (j - i)).prod := by
+  congr 1
+  apply ext_getElem
+  · simp only [length_ofFn, length_take, length_drop]
+    omega
+  · intro m h₁ h₂
+    simp
+
+/-- **The ordered product along a nondecreasing cut of a list.** If `x₀ ≤ x₁ ≤ ⋯ ≤ x_k`, the
+ordered product, over the blocks of the cut, of the products of the windows of `l` from `xₜ` to
+`xₜ₊₁` is the product of the window from `x₀` to `x_k`. -/
+theorem prod_ofFn_prod_take_drop (l : List M) :
+    ∀ {k : ℕ} (x : Fin (k + 1) → ℕ), (∀ t : Fin k, x t.castSucc ≤ x t.succ) →
+      (ofFn fun t : Fin k =>
+          ((l.drop (x t.castSucc)).take (x t.succ - x t.castSucc)).prod).prod =
+        ((l.drop (x 0)).take (x (Fin.last k) - x 0)).prod
+  | 0, x, _ => by simp
+  | k + 1, x, hx => by
+    rw [ofFn_succ', prod_concat]
+    have ih := prod_ofFn_prod_take_drop l (k := k) (fun t => x t.castSucc)
+      (fun t => by simpa using hx t.castSucc)
+    simp only [Fin.castSucc_zero] at ih
+    simp only [Fin.succ_castSucc, ih, Fin.succ_last, ← prod_append]
+    -- The two windows are consecutive.
+    have hlast := hx (Fin.last k)
+    rw [Fin.succ_last] at hlast
+    rw [take_drop_append_take_drop l (Fin.monotone_iff_le_succ.mpr hx (Fin.zero_le _)) hlast]
+
+/-- **The ordered product along a cut.** If `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts `b₀, …, bₙ₋₁` into
+the consecutive, possibly empty, blocks `b_{xₜ}, …, b_{xₜ₊₁ - 1}`, the ordered product of the
+ordered products of the blocks is `b₀ ⋯ bₙ₋₁`. -/
+theorem prod_ofFn_prod_ofFn_blocks {n k : ℕ} (b : Fin n → M) (x : Fin (k + 1) → Fin (n + 1))
+    (hx : ∀ t : Fin k, x t.castSucc ≤ x t.succ) (h₀ : x 0 = 0) (hk : x (Fin.last k) = Fin.last n) :
+    (ofFn fun t : Fin k => (ofFn fun l : Fin ((x t.succ : ℕ) - x t.castSucc) =>
+        b ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩).prod).prod =
+      (ofFn b).prod := by
+  simp only [fun t : Fin k => prod_ofFn_eq_prod_take_drop_ofFn b (i := x t.castSucc)
+    (Nat.lt_succ_iff.mp (x t.succ).isLt)]
+  rw [prod_ofFn_prod_take_drop _ (fun t => (x t : ℕ)) fun t => hx t, h₀, hk]
+  simp [take_of_length_le]
+
 /-- **Contracting two adjacent entries does not change the ordered product**:
 `b₀ ⋯ (bₗ bₗ₊₁) ⋯ bₙ = b₀ ⋯ bₙ`. This is `Fin.partialProd_contractNth_castSucc` for the final
 partial products. -/
@@ -250,6 +309,36 @@ theorem prod_ofFn_contractNth {n : ℕ} (b : Fin (n + 1) → M) (l : Fin n) :
     (ofFn (Fin.contractNth l.castSucc (· * ·) b)).prod = (ofFn b).prod := by
   rw [← Fin.partialProd_last_eq_prod_ofFn, ← Fin.partialProd_last_eq_prod_ofFn,
     Fin.partialProd_contractNth_castSucc]
+
+/-- **Multiplying the last entry of a tuple on the right** multiplies its ordered product on the
+right: `b₀ ⋯ bₙ₋₁ (bₙ e) = (b₀ ⋯ bₙ) e`. -/
+theorem prod_ofFn_update_last_mul {n : ℕ} (b : Fin (n + 1) → M) (e : M) :
+    (ofFn (Function.update b (Fin.last n) (b (Fin.last n) * e))).prod = (ofFn b).prod * e := by
+  rw [ofFn_succ', ofFn_succ' b, prod_concat, prod_concat, Function.update_self, ← mul_assoc]
+  simp only [ne_eq, Fin.castSucc_ne_last, not_false_eq_true, Function.update_of_ne]
+
+/-- The ordered product of a tuple `(g₀, c, …, c, gₙ₊₁)`, with `n` middle entries equal to `c`,
+is `g₀ cⁿ gₙ₊₁`. -/
+@[to_additive /-- The sum of a tuple `(g₀, c, …, c, gₙ₊₁)`, with `n` middle entries equal to `c`,
+is `g₀ + n • c + gₙ₊₁`. -/]
+theorem prod_ofFn_eq_mul_pow_mul {n : ℕ} {g : Fin (n + 2) → M} {c : M}
+    (hmid : ∀ l : Fin n, g l.succ.castSucc = c) :
+    (ofFn g).prod = g 0 * c ^ n * g (Fin.last (n + 1)) := by
+  rw [ofFn_succ, ofFn_succ', prod_cons, prod_concat]
+  simp only [Fin.succ_castSucc, hmid, ofFn_const, prod_replicate, Fin.succ_last]
+  rw [mul_assoc]
+
+/-- **Collecting powers of a commuting element.** If `z` commutes with every `xᵢ`, the ordered
+product of the `z ^ mᵢ * xᵢ` is `z ^ (m₀ + ⋯ + mₙ₋₁)` times the ordered product of the `xᵢ`. -/
+theorem prod_ofFn_zpow_mul {G : Type*} [Group G] {n : ℕ} {z : G} {x : Fin n → G}
+    (hx : ∀ i, Commute (x i) z) (m : Fin n → ℤ) :
+    (ofFn fun i ↦ z ^ m i * x i).prod = z ^ (∑ i, m i) * (ofFn x).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [ofFn_succ, prod_cons, ih (fun i ↦ hx i.succ), Fin.sum_univ_succ, zpow_add,
+      mul_assoc]
+    rw [← mul_assoc (x 0), ((hx 0).zpow_right _).eq, mul_assoc]
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as
@@ -270,20 +359,24 @@ end List
 
 namespace Prod
 
-variable {M N : Type*} [Monoid M] [Monoid N]
+variable {M N : Type*} [Mul M] [One M] [Mul N] [One N]
 
 /-- The first component of a product along a list of pairs is the product of the first
 components. -/
 @[to_additive (attr := simp) /-- The first component of a sum along a list of pairs is the sum of
 the first components. -/]
-theorem fst_list_prod (l : List (M × N)) : l.prod.1 = (l.map Prod.fst).prod :=
-  map_list_prod (MonoidHom.fst M N) l
+theorem fst_list_prod (l : List (M × N)) : l.prod.1 = (l.map Prod.fst).prod := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.prod_cons, fst_mul, ih, List.map_cons, List.prod_cons]
 
 /-- The second component of a product along a list of pairs is the product of the second
 components. -/
 @[to_additive (attr := simp) /-- The second component of a sum along a list of pairs is the sum of
 the second components. -/]
-theorem snd_list_prod (l : List (M × N)) : l.prod.2 = (l.map Prod.snd).prod :=
-  map_list_prod (MonoidHom.snd M N) l
+theorem snd_list_prod (l : List (M × N)) : l.prod.2 = (l.map Prod.snd).prod := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.prod_cons, snd_mul, ih, List.map_cons, List.prod_cons]
 
 end Prod

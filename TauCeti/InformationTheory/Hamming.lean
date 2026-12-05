@@ -9,8 +9,9 @@ public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Pi
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing
@@ -35,15 +36,18 @@ Two words that agree on a finite set `s` of coordinates are at distance at most
 `Fintype.card ι - #s` (`TauCeti.hammingDist_le_card_sub_card_of_restrict_eq`).
 
 The file also records that Hamming weight and distance on a function whose domain is a disjoint
-union split as sums over the two coordinate types. Weight also splits over a retained coordinate
-set and its complement. These identities let constructions assembled from independent coordinate
-blocks reduce their Hamming data to the data of the blocks.
+union split as sums over the two coordinate types, and that on `Fin (n + 1)` they split off the
+first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight also splits
+over a retained coordinate set and its complement. These identities let constructions assembled
+from independent coordinate blocks reduce their Hamming data to the data of the blocks.
 
 It also proves that Hamming distance and Hamming weight are invariant under relabelling a finite
 coordinate type along an equivalence, and evaluates a product over the coordinates of a word which
 only depends on which coordinates vanish; this is how weight monomials `X^(n - wt x) Y^(wt x)`
 factor over the coordinates. For set indicators, weight is cardinality and distance is the
-cardinality of the symmetric difference.
+cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
+finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
+its weight is at most `1`.
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
 `∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
@@ -57,6 +61,13 @@ lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
 ordered pairs of words plus `∑_i ∑_a m_{i,a}²` is `n |C|²`, where `m_{i,a}` is the number of words
 with letter `a` at `i` and `a` ranges over any finite set of letters that contains the letters of
 `C` at `i` (`Finset.sum_sum_hammingDist_add_sum_sum_sq`); the Plotkin bound uses it.
+
+This file also proves that changing one coordinate moves a word by distance at most one (exactly
+one when the value changes), that two words with a subsingleton index type are at distance at
+most one, and that two words at distance
+at most `k + 1` are joined through a word at distance at most `1` from the first and `k` from the
+second (`TauCeti.exists_hammingDist_le_one_and_hammingDist_le`), the step of an induction along a
+path of single-coordinate changes.
 -/
 
 public section
@@ -115,6 +126,19 @@ theorem hammingNorm_eq_ncard_support (x : ι → A) : hammingNorm x = (support x
 theorem hammingNorm_eq_card_toFinset_support (x : ι → A) [Fintype (support x)] :
     hammingNorm x = (support x).toFinset.card := by
   rw [hammingNorm_eq_ncard_support, Set.ncard_eq_toFinset_card']
+
+/-- The restriction `(B : Set ι).indicator x` of a word to a finite set `B` of coordinates,
+which replaces the coordinates outside `B` by zero, has weight at most `#B`. -/
+theorem hammingNorm_indicator_le (B : Finset ι) (x : ι → A) :
+    hammingNorm ((B : Set ι).indicator x) ≤ B.card := by
+  rw [hammingNorm_eq_ncard_support, ← Set.ncard_coe_finset B]
+  exact Set.ncard_le_ncard Set.support_indicator_subset B.finite_toSet
+
+/-- `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`. -/
+theorem hammingNorm_single_le_one [DecidableEq ι] (i : ι) (a : A) :
+    hammingNorm (Pi.single i a : ι → A) ≤ 1 := by
+  rw [hammingNorm_eq_ncard_support, ← Set.ncard_singleton i]
+  exact Set.ncard_le_ncard Pi.support_single_subset (Set.finite_singleton i)
 
 /-- A word whose support is contained in the support of another word has at most its weight. -/
 theorem hammingNorm_le_hammingNorm_of_support_subset {B : Type*} [Zero B] [DecidableEq B]
@@ -292,6 +316,31 @@ theorem hammingNorm_sumElim {A : Type*} [Fintype ι] [Fintype κ] [DecidableEq A
     hammingNorm (Sum.elim x y) = hammingNorm x + hammingNorm y :=
   hammingNorm_sumRec (β := fun _ ↦ A) x y
 
+/-- The Hamming distance between two words on `Fin (n + 1)` is the distance between their tails,
+plus one if their first letters differ. -/
+theorem hammingDist_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, DecidableEq (X i)]
+    (a b : X 0) (x y : ∀ i : Fin n, X i.succ) :
+    hammingDist (Fin.cons a x : ∀ i, X i) (Fin.cons b y) =
+      hammingDist x y + if a = b then 0 else 1 := by
+  simp only [hammingDist, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases h : a = b <;> simp [h, add_comm]
+
+/-- The Hamming distance between two words is the distance between their tails, plus one if
+their first letters differ. -/
+theorem hammingDist_eq_hammingDist_tail_add {n : ℕ} {X : Fin (n + 1) → Type*}
+    [∀ i, DecidableEq (X i)] (x y : ∀ i, X i) :
+    hammingDist x y = hammingDist (Fin.tail x) (Fin.tail y) + if x 0 = y 0 then 0 else 1 := by
+  simpa only [Fin.cons_self_tail] using
+    hammingDist_cons (x 0) (y 0) (Fin.tail x) (Fin.tail y)
+
+/-- The Hamming weight of a word on `Fin (n + 1)` is the weight of its tail, plus one if its first
+letter is nonzero. -/
+theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i)]
+    [∀ i, DecidableEq (X i)] (a : X 0) (x : ∀ i : Fin n, X i.succ) :
+    hammingNorm (Fin.cons a x : ∀ i, X i) = hammingNorm x + if a = 0 then 0 else 1 := by
+  simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases h : a = 0 <;> simp [h, add_comm]
+
 /-- Hamming weight splits over a retained coordinate set and its complement. -/
 theorem hammingNorm_eq_domRestrict_add_domRestrict_compl {A : ι → Type*} [Fintype ι]
     [∀ i, Zero (A i)] [∀ i, DecidableEq (A i)]
@@ -384,6 +433,62 @@ theorem _root_.Finset.sum_sum_hammingDist_add_sum_sum_sq {ι : Type*} {β : ι �
   ring
 
 end Codes
+
+/-! ### Changing one coordinate -/
+
+section Update
+
+variable {ι : Type*} {β : ι → Type*} [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (β i)]
+
+/-- Changing one coordinate of a word moves it by Hamming distance at most `1`. -/
+theorem hammingDist_update_le_one (x : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update x i b) ≤ 1 := by
+  refine Finset.card_le_one.2 fun j hj k hk ↦ ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj hk
+  by_contra hjk
+  rcases eq_or_ne j i with rfl | hj'
+  · exact hk (Function.update_of_ne (Ne.symm hjk) b x).symm
+  · exact hj (Function.update_of_ne hj' b x).symm
+
+/-- Replacing one coordinate by a different value moves a word by Hamming distance exactly `1`. -/
+@[simp]
+theorem hammingDist_update_eq_one (x : ∀ i, β i) (i : ι) {b : β i} (h : x i ≠ b) :
+    hammingDist x (Function.update x i b) = 1 := by
+  apply Nat.le_antisymm (hammingDist_update_le_one x i b)
+  exact hammingDist_pos.2 (Function.ne_update_self_iff.2 h)
+
+/-- Copying into `x` a coordinate at which `x` and `y` differ lowers their Hamming distance by
+exactly one. -/
+theorem hammingDist_update_add_one {x y : ∀ i, β i} {i : ι} (h : x i ≠ y i) :
+    hammingDist (Function.update x i (y i)) y + 1 = hammingDist x y := by
+  have hset : ({j | Function.update x i (y i) j ≠ y j} : Finset ι) =
+      ({j | x j ≠ y j} : Finset ι).erase i := by
+    ext j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [hj]
+  rw [hammingDist, hset, Finset.card_erase_add_one (by simpa using h), hammingDist]
+
+omit [DecidableEq ι] in
+/-- Two words over a subsingleton index type, such as data sets of one record, are at Hamming
+distance at most `1`. -/
+theorem hammingDist_le_one_of_subsingleton [Subsingleton ι] (x y : ∀ i, β i) :
+    hammingDist x y ≤ 1 :=
+  hammingDist_le_card_fintype.trans (Fintype.card_le_one_iff_subsingleton.2 ‹_›)
+
+omit [DecidableEq ι] in
+/-- Two words at Hamming distance at most `k + 1` are joined through a word at distance at most
+`1` from the first and at most `k` from the second. -/
+theorem exists_hammingDist_le_one_and_hammingDist_le {x y : ∀ i, β i} {k : ℕ}
+    (h : hammingDist x y ≤ k + 1) : ∃ z, hammingDist x z ≤ 1 ∧ hammingDist z y ≤ k := by
+  classical
+  by_cases hxy : x = y
+  · exact ⟨x, by simp, by simp [hxy]⟩
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
+    have := hammingDist_update_add_one hi
+    exact ⟨Function.update x i (y i), hammingDist_update_le_one x i (y i), by omega⟩
+
+end Update
 
 end TauCeti
 
