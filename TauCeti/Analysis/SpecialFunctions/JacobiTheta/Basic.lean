@@ -134,6 +134,14 @@ theorem jacobiThetaFour_undef (z : ℂ) {τ : ℂ} (hτ : τ.im ≤ 0) : jacobiT
 
 /-! ### The bilateral Fourier series -/
 
+/-- The product of two theta series is the double series of the products of their terms. -/
+theorem hasSum_jacobiTheta₂_term_mul {u v τ : ℂ} (hτ : 0 < τ.im) :
+    HasSum (fun p : ℤ × ℤ => jacobiTheta₂_term p.1 u τ * jacobiTheta₂_term p.2 v τ)
+      (jacobiTheta₂ u τ * jacobiTheta₂ v τ) :=
+  (hasSum_jacobiTheta₂_term u hτ).mul (hasSum_jacobiTheta₂_term v hτ)
+    (summable_mul_of_summable_norm (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff u τ).2 hτ))
+      (summable_norm_iff.2 ((summable_jacobiTheta₂_term_iff v τ).2 hτ)))
+
 /-- The bilateral Fourier series `θ₁(z|τ) = -i ∑_{n∈ℤ} (-1)ⁿ q^{(n+½)²} e^{(2n+1)iz}`, stated for
 `i θ₁(z|τ)` (Whittaker–Watson §21.11; DLMF 20.2.1). -/
 theorem hasSum_int_jacobiThetaOne (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :

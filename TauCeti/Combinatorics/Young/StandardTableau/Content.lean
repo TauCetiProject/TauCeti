@@ -330,6 +330,18 @@ theorem swap_ne_self (k : ℕ) (hk : k + 1 < μ.card) (h) : T.swap k hk h ≠ T 
 theorem swap_swap (k : ℕ) (hk : k + 1 < μ.card) (h h') : (T.swap k hk h).swap k hk h' = T :=
   toTableau_injective (by simp)
 
+/-- Transposing commutes with exchanging the labels `k` and `k + 1`; transposition negates the
+axial distance, so the exchange is allowed on both sides. -/
+theorem transpose_swap (k : ℕ) (hk : k + 1 < μ.card) (h) (hk' : k + 1 < μ.transpose.card) (h') :
+    (T.swap k hk h).transpose = T.transpose.swap k hk' h' := by
+  refine toTableau_injective ?_
+  rw [transpose_toTableau, toTableau_swap, toTableau_swap, transpose_toTableau,
+    YoungTableau.transpose_relabel]
+  congr 1
+  ext x
+  simp only [Equiv.permCongr_apply, finCongr_apply, finCongr_symm, Equiv.swap_apply_def]
+  split_ifs <;> simp_all [Fin.ext_iff]
+
 /-! ### Restoring a deleted corner -/
 
 variable {c : ℕ × ℕ}
