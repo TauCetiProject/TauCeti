@@ -63,6 +63,8 @@ which a natural number generates a positive power of the maximal ideal has chara
 * `Irreducible.notMem_maximalIdeal_sq`: a uniformizer does not lie in `𝔪 ^ 2`.
 * `TauCeti.IsDiscreteValuationRing.infinite`: a discrete valuation ring is infinite, since the
   powers of a uniformizer are pairwise distinct.
+* `TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map`: a ring map to a semiring
+  that sends a uniformizer `x` to a non-nilpotent element is injective.
 * `TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero`: a ring map to a reduced semiring
   that sends a uniformizer `x` to a nonzero element is injective.
 * `TauCeti.IsDiscreteValuationRing.injective_algebraMap_of_irreducible`: the algebra map to a
@@ -264,14 +266,20 @@ section Map
 
 variable {T F : Type*} [FunLike F S T] {x : S}
 
-/-- A ring map from a discrete valuation ring to a reduced semiring is injective as soon as it
-does not kill a uniformizer. -/
-theorem injective_of_map_ne_zero [Semiring T] [IsReduced T] [RingHomClass F S T] (f : F)
-    (hx : Irreducible x) (hfx : f x ≠ 0) : Function.Injective f := by
+/-- A ring map from a discrete valuation ring to a semiring is injective as soon as the image of
+a uniformizer is not nilpotent. -/
+theorem injective_of_not_isNilpotent_map [Semiring T] [RingHomClass F S T] (f : F)
+    (hx : Irreducible x) (hfx : ¬IsNilpotent (f x)) : Function.Injective f := by
   refine (injective_iff_map_eq_zero f).mpr fun t ht ↦ by_contra fun ht₀ ↦ ?_
   obtain ⟨j, w, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ht₀ hx
   rw [map_mul, map_pow, (w.isUnit.map f).mul_right_eq_zero] at ht
-  exact pow_ne_zero j hfx ht
+  exact hfx ⟨j, ht⟩
+
+/-- A ring map from a discrete valuation ring to a reduced semiring is injective as soon as it
+does not kill a uniformizer. -/
+theorem injective_of_map_ne_zero [Semiring T] [IsReduced T] [RingHomClass F S T] (f : F)
+    (hx : Irreducible x) (hfx : f x ≠ 0) : Function.Injective f :=
+  injective_of_not_isNilpotent_map f hx (by rwa [isNilpotent_iff_eq_zero])
 
 /-- Let `f` be a ring map from a discrete valuation ring to a cancellative commutative semiring
 sending a uniformizer `x` to a nonzero nonunit. Then `f a` divides `f b` exactly when `a`
