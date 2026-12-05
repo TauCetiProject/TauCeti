@@ -364,6 +364,7 @@ theorem topIndexRestriction_twistedCochainComplexMap (f : DGRightModuleHom hM hN
 /-- **The component at a generator of top index is natural in the coefficients**: for a morphism
 `f : ℳ → 𝒩` of DG right modules, the component at `x` of the image of a class under the induced
 morphism of twisted complexes is the image under `f` of its component at `x`, in `H(𝒩)`. -/
+@[simp]
 theorem coe_topComponentCohomology_homologyMap_twistedCochainComplexMap
     (f : DGRightModuleHom hM hN) (x : {x // ind x = q + 1}) {k : ℤ}
     (α : (m.twistedCochainComplex dM hM).homology k) :

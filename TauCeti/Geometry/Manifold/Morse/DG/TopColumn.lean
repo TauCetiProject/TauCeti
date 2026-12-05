@@ -42,11 +42,14 @@ the image of a class is the image under `φ` of its component at the maximum
 (`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap`).
 So a class whose component at the maximum stays nonzero under `φ` is sent to a class with nonzero
 component at the maximum
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_homologyMap_ne_zero`). For the morphism
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_homologyMap_ne_zero`); the hypothesis that
+`φ` keeps the component nonzero is needed, since `φ` may kill it. Applied to the morphism
 `TauCeti.fibrationLocalSystemMap` induced by a map of fibrations over the base, these are the
-statements that the reference proves for the shriek map of the inclusion of a point: its
-naturality under maps of fibrations (Proposition 2.12), and the consequence that such maps send
-classes living over the fundamental class to such classes (Corollary 2.13).
+Morse-side algebraic input to the reference's naturality of the shriek map of the inclusion of a
+point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
+on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. They give these
+statements only once the component at the maximum is identified with the shriek map, which is
+still open.
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
@@ -78,8 +81,8 @@ not made here.
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5, 2.6 and 2.12 and
-  Corollary 2.13.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5 and 2.6; the
+  coefficient naturality here is the Morse-side input to Proposition 2.12 and Corollary 2.13.
 -/
 
 public section
@@ -246,6 +249,7 @@ of DG Morse complexes, which applies `φ` to the coefficient of every critical p
 under `φ` of its component at the maximum. In the homological grading, the two
 composites `H_k(M; 𝓕) → H_{k - n}(𝓕) → H_{k - n}(𝓖)` and `H_k(M; 𝓕) → H_k(M; 𝓖) → H_{k - n}(𝓖)`
 agree. -/
+@[simp]
 theorem coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap
     {𝓖 : DGLocalSystem Y y₀ R} (φ : 𝓕 ⟶ 𝓖) {k : ℤ}
     (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
