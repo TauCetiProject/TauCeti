@@ -72,8 +72,7 @@ open Finset
 
 namespace TauCeti
 
-variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
-  [AddCommGroup M] [Module R M]
+variable {R A B M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 namespace AInfinityBimodule
 
@@ -81,7 +80,8 @@ namespace AInfinityBimodule
 
 section UngradedAct
 
-variable {AA : AInfinityAlgebra R A} {BB : AInfinityAlgebra R B} (MM : AInfinityBimodule AA BB M)
+variable [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+  {AA : AInfinityAlgebra R A} {BB : AInfinityAlgebra R B} (MM : AInfinityBimodule AA BB M)
 
 /-- The operation `m_{i,1,j}` of an `A∞` bimodule, with its `i` left inputs first and its `j`
 right inputs second: a multilinear map in the left inputs with values in the multilinear maps in
@@ -108,6 +108,31 @@ private theorem taylor_tmul_of_tprod_of_charTwo [CharP R 2] (i j : ℕ) (a : Fin
   simp only [taylor_tmul_of_tprod, InternalGrading.koszulTwist_eq_id_of_charTwo,
     LinearMap.id_apply, ungradedAct_apply]
 
+/-- In characteristic two, the operations `m_{i,1,k}` with left inputs `a`, evaluated at `x`, are
+the Taylor map with left word `a` and bimodule input `x` on pure right words. -/
+private theorem ungradedAct_apply_eq_taylor_of_charTwo [CharP R 2] (i : ℕ) (a : Fin i → A) (x : M)
+    (k : ℕ) (b : Fin k → B) :
+    MM.ungradedAct i k a b x =
+      (MM.taylor ∘ₗ TensorProduct.mk R _ (TensorWords R B)
+        (TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x)).compMultilinearMap
+        ((TensorWords.of R B k).compMultilinearMap (PiTensorProduct.tprod R)) b := by
+  simp only [← taylor_tmul_of_tprod_of_charTwo, LinearMap.compMultilinearMap_apply,
+    LinearMap.comp_apply, TensorProduct.mk_apply]
+
+end UngradedAct
+
+end AInfinityBimodule
+
+/- The ungraded relations (`TauCeti.UngradedAInfinityBimodule`) are stated over algebras, so from
+here on the carriers are rings. -/
+variable [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+
+namespace AInfinityBimodule
+
+section UngradedComp
+
+variable {AA : AInfinityAlgebra R A} {BB : AInfinityAlgebra R B} (MM : AInfinityBimodule AA BB M)
+
 /-- In characteristic two, the left family of the operations `m_{k,1,j}` with right inputs `b`,
 evaluated at `x`, is the Taylor map with bimodule input `x` and right word `b` on pure left
 words. -/
@@ -121,17 +146,6 @@ private theorem ungradedBimoduleLeftFamily_apply_eq_taylor_of_charTwo [CharP R 2
   simp only [ungradedBimoduleLeftFamily_apply, ← taylor_tmul_of_tprod_of_charTwo,
     LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.flip_apply,
     TensorProduct.mk_apply]
-
-/-- In characteristic two, the operations `m_{i,1,k}` with left inputs `a`, evaluated at `x`, are
-the Taylor map with left word `a` and bimodule input `x` on pure right words. -/
-private theorem ungradedAct_apply_eq_taylor_of_charTwo [CharP R 2] (i : ℕ) (a : Fin i → A) (x : M)
-    (k : ℕ) (b : Fin k → B) :
-    MM.ungradedAct i k a b x =
-      (MM.taylor ∘ₗ TensorProduct.mk R _ (TensorWords R B)
-        (TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x)).compMultilinearMap
-        ((TensorWords.of R B k).compMultilinearMap (PiTensorProduct.tprod R)) b := by
-  simp only [← taylor_tmul_of_tprod_of_charTwo, LinearMap.compMultilinearMap_apply,
-    LinearMap.comp_apply, TensorProduct.mk_apply]
 
 /-- In characteristic two, the composite terms of the square of the bar differential on a pure word,
 two operations applied in succession, are the composite terms of the ungraded relation. -/
@@ -156,7 +170,7 @@ private theorem sum_sum_taylor_tmul_taylor_subword_of_charTwo [CharP R 2] (i j :
     taylor_tmul_of_tprod_of_charTwo, taylor_tmul_of_tprod_of_charTwo]
   simp only [zero_add]
 
-end UngradedAct
+end UngradedComp
 
 /-! ### The Stasheff relations in characteristic two -/
 
