@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.CompletedTensorPower
 public import TauCeti.Analysis.InnerProductSpace.DirectLimit
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry.DirectedSystem
@@ -41,20 +42,14 @@ universe u v
 
 namespace IncompleteTensorProduct
 
-private structure Hilbert (𝕜 : Type u) [RCLike 𝕜] : Type (max u v + 1) where
-  carrier : Type (max u v)
-  [normedAddCommGroup : NormedAddCommGroup carrier]
-  [innerProductSpace : InnerProductSpace 𝕜 carrier]
-  [completeSpace : CompleteSpace carrier]
-
-attribute [local instance] Hilbert.normedAddCommGroup Hilbert.innerProductSpace
-  Hilbert.completeSpace
+attribute [local instance] BundledHilbert.normedAddCommGroup BundledHilbert.innerProductSpace
+  BundledHilbert.completeSpace
 
 variable (𝕜 : Type u) [RCLike 𝕜] (H : ℕ → Type v)
   [∀ n, NormedAddCommGroup (H n)] [∀ n, InnerProductSpace 𝕜 (H n)]
 
-private def prefixAux : ℕ → Hilbert.{u, v} 𝕜
-  | 0 => ⟨EuclideanSpace 𝕜 (ULift.{v} Unit)⟩
+private def prefixAux : ℕ → BundledHilbert.{u, v} 𝕜
+  | 0 => ⟨CompletedTensorPower 𝕜 (H 0) 0⟩
   | n + 1 => ⟨Completion ((prefixAux n).carrier ⊗[𝕜] H n)⟩
 
 /-- The completed Hilbert tensor product of the first `n` factors, with scalar zero prefix. -/
@@ -72,7 +67,7 @@ namespace Prefix
 
 /-- The empty tensor prefix is canonically the scalar field. -/
 def zeroEquiv : Prefix 𝕜 H 0 ≃ₗᵢ[𝕜] 𝕜 :=
-  (OrthonormalBasis.singleton (ULift.{v} Unit) 𝕜).repr.symm
+  CompletedTensorPower.zeroEquiv 𝕜 (H 0)
 
 /-- The successor tensor prefix is the completed tensor of the preceding prefix and next factor. -/
 def succEquiv (n : ℕ) : Prefix 𝕜 H (n + 1) ≃ₗᵢ[𝕜] Completion (Prefix 𝕜 H n ⊗[𝕜] H n) :=
@@ -143,19 +138,30 @@ theorem step_apply (n : ℕ) (x : Prefix 𝕜 H n) : step 𝕜 H ξ n x = tensor
 
 /-- The isometric transition map between any two ordered finite prefixes. -/
 def transition {m n : ℕ} (h : m ≤ n) : Prefix 𝕜 H m →ₗᵢ[𝕜] Prefix 𝕜 H n :=
-  LinearIsometry.seqComp (step 𝕜 H ξ) h
+  seqTransIsometry (step 𝕜 H ξ) h
 
 instance directedSystem_transition :
     DirectedSystem (Prefix 𝕜 H) (fun _ _ h ↦ ⇑(transition 𝕜 H ξ h)) :=
-  LinearIsometry.directedSystem_seqComp _
+  directedSystem_seqTransIsometry _
 
 @[simp]
 theorem transition_self (n : ℕ) : transition 𝕜 H ξ (le_refl n) = LinearIsometry.id :=
-  LinearIsometry.seqComp_self _ _
+  seqTransIsometry_self _ _
 
 @[simp]
-theorem transition_succ (n : ℕ) : transition 𝕜 H ξ (Nat.le_succ n) = step 𝕜 H ξ n :=
-  LinearIsometry.seqComp_le_succ _ _
+theorem transition_le_succ (n : ℕ) : transition 𝕜 H ξ (Nat.le_succ n) = step 𝕜 H ξ n :=
+  seqTransIsometry_le_succ _ _
+
+/-- Append the next reference-vector step to a prefix transition. -/
+theorem transition_succ_apply {m n : ℕ} (h : m ≤ n) (h' : m ≤ n + 1) (x : Prefix 𝕜 H m) :
+    transition 𝕜 H ξ h' x = step 𝕜 H ξ n (transition 𝕜 H ξ h x) :=
+  seqTransIsometry_succ_apply _ h h' x
+
+/-- Prefix transitions compose along increasing stages. -/
+@[simp]
+theorem transition_transition {m n k : ℕ} (hmn : m ≤ n) (hnk : n ≤ k) (x : Prefix 𝕜 H m) :
+    transition 𝕜 H ξ hnk (transition 𝕜 H ξ hmn x) = transition 𝕜 H ξ (hmn.trans hnk) x :=
+  seqTransIsometry_comp_apply _ hmn hnk x
 
 /-- The reference tensor in a finite prefix. -/
 def reference (n : ℕ) : Prefix 𝕜 H n := pure 𝕜 H (fun i ↦ ξ i) n
@@ -169,21 +175,18 @@ theorem reference_succ (n : ℕ) :
     reference 𝕜 H ξ (n + 1) = step 𝕜 H ξ n (reference 𝕜 H ξ n) := by
   simp [reference]
 
+/-- Every finite reference tensor is a unit vector. -/
 @[simp]
 theorem norm_reference (n : ℕ) : ‖reference 𝕜 H ξ n‖ = 1 := by
   induction n with
   | zero => simp
   | succ n ih => simpa only [reference_succ, LinearIsometry.norm_map] using ih
 
+/-- Prefix transitions carry each reference tensor to the reference tensor at the target stage. -/
 @[simp]
 theorem transition_reference {m n : ℕ} (h : m ≤ n) :
-    transition 𝕜 H ξ h (reference 𝕜 H ξ m) = reference 𝕜 H ξ n := by
-  induction n, h using Nat.le_induction with
-  | base => simp
-  | succ n h ih =>
-    simp only [transition] at ih
-    rw [transition, LinearIsometry.seqComp_succ _ h, LinearIsometry.coe_comp,
-      Function.comp_apply, ih, reference_succ]
+    transition 𝕜 H ξ h (reference 𝕜 H ξ m) = reference 𝕜 H ξ n :=
+  seqTransIsometry_apply_eq _ (fun n ↦ (reference_succ 𝕜 H ξ n).symm) h
 
 end Prefix
 
@@ -211,12 +214,12 @@ def ofPrefix (n : ℕ) : Prefix 𝕜 H n →ₗᵢ[𝕜] IncompleteTensorProduct
 @[simp]
 theorem ofPrefix_transition {m n : ℕ} (h : m ≤ n) (x : Prefix 𝕜 H m) :
     ofPrefix 𝕜 H ξ n (Prefix.transition 𝕜 H ξ h x) = ofPrefix 𝕜 H ξ m x :=
-  HilbertDirectLimit.of_map _ _ h x
+  HilbertDirectLimit.of_f _ _ h x
 
 @[simp]
 theorem ofPrefix_tensor_reference (n : ℕ) (x : Prefix 𝕜 H n) :
     ofPrefix 𝕜 H ξ (n + 1) (Prefix.tensor 𝕜 H n x (ξ n)) = ofPrefix 𝕜 H ξ n x := by
-  rw [← Prefix.step_apply, ← Prefix.transition_succ]
+  rw [← Prefix.step_apply, ← Prefix.transition_le_succ]
   exact ofPrefix_transition 𝕜 H ξ (Nat.le_succ n) x
 
 /-- The finite prefixes have dense union in the reference component. -/
@@ -226,11 +229,13 @@ theorem dense_iUnion_range_ofPrefix : Dense (⋃ n, Set.range (ofPrefix 𝕜 H �
 /-- The infinite tensor of the reference vectors. -/
 def reference : IncompleteTensorProduct 𝕜 H ξ := ofPrefix 𝕜 H ξ 0 (Prefix.reference 𝕜 H ξ 0)
 
+/-- Every finite reference prefix represents the infinite reference tensor. -/
 @[simp]
 theorem ofPrefix_reference (n : ℕ) :
     ofPrefix 𝕜 H ξ n (Prefix.reference 𝕜 H ξ n) = reference 𝕜 H ξ := by
   rw [← Prefix.transition_reference 𝕜 H ξ (Nat.zero_le n), ofPrefix_transition, reference]
 
+/-- The infinite reference tensor is a unit vector. -/
 @[simp]
 theorem norm_reference : ‖reference 𝕜 H ξ‖ = 1 := by
   simp [reference]
@@ -239,20 +244,11 @@ variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [Complete
   (g : ∀ n, Prefix 𝕜 H n →ₗᵢ[𝕜] K)
   (hg : ∀ n x, g (n + 1) (Prefix.step 𝕜 H ξ n x) = g n x)
 
-omit [CompleteSpace K] in
-include hg in
-private theorem compatible {m n : ℕ} (h : m ≤ n) (x : Prefix 𝕜 H m) :
-    g n (Prefix.transition 𝕜 H ξ h x) = g m x := by
-  induction n, h using Nat.le_induction with
-  | base => simp
-  | succ n h ih =>
-    rw [Prefix.transition, LinearIsometry.seqComp_succ _ h, LinearIsometry.coe_comp,
-      Function.comp_apply, hg]
-    exact ih
-
 /-- Extend a compatible family of prefix isometries to the incomplete Hilbert tensor product. -/
 def lift : IncompleteTensorProduct 𝕜 H ξ →ₗᵢ[𝕜] K :=
-  HilbertDirectLimit.lift _ _ g (fun _ _ h x ↦ compatible 𝕜 H ξ g hg h x)
+  HilbertDirectLimit.lift _ _ g (fun _ _ h x ↦
+    comp_seqTransIsometry_apply_of_comp_eq (Prefix.step 𝕜 H ξ)
+      (fun n ↦ LinearIsometry.ext (hg n)) h x)
 
 @[simp]
 theorem lift_ofPrefix (n : ℕ) (x : Prefix 𝕜 H n) :

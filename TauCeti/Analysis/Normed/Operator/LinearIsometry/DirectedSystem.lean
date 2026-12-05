@@ -21,44 +21,81 @@ The iteration uses `Nat.leRecOn`, following the sequential star-homomorphism con
 
 public section
 
-namespace LinearIsometry
+namespace TauCeti
 
 variable {𝕜 : Type*} [Semiring 𝕜] {E : ℕ → Type*}
   [∀ n, SeminormedAddCommGroup (E n)] [∀ n, Module 𝕜 (E n)]
   (α : ∀ n, E n →ₗᵢ[𝕜] E (n + 1))
 
 /-- The composite transition isometry along a sequential system, from stage `m` to stage `n`. -/
-def seqComp {m n : ℕ} (h : m ≤ n) : E m →ₗᵢ[𝕜] E n :=
+def seqTransIsometry {m n : ℕ} (h : m ≤ n) : E m →ₗᵢ[𝕜] E n :=
   Nat.leRecOn (motive := fun k ↦ E m →ₗᵢ[𝕜] E k) h
     (fun {k} g ↦ (α k).comp g) (LinearIsometry.id : E m →ₗᵢ[𝕜] E m)
 
 @[simp]
-theorem seqComp_self {n : ℕ} (h : n ≤ n) : seqComp α h = LinearIsometry.id := by
+theorem seqTransIsometry_self {n : ℕ} (h : n ≤ n) : seqTransIsometry α h = LinearIsometry.id := by
   exact Nat.leRecOn_self (motive := fun k ↦ E n →ₗᵢ[𝕜] E k)
     (next := fun {k} g ↦ (α k).comp g) (LinearIsometry.id : E n →ₗᵢ[𝕜] E n)
 
 /-- Append one more step to a composite transition. -/
-theorem seqComp_succ {m n : ℕ} (h : m ≤ n) (h' : m ≤ n + 1) :
-    seqComp α h' = (α n).comp (seqComp α h) := by
+theorem seqTransIsometry_succ {m n : ℕ} (h : m ≤ n) (h' : m ≤ n + 1) :
+    seqTransIsometry α h' = (α n).comp (seqTransIsometry α h) := by
   exact Nat.leRecOn_succ (motive := fun k ↦ E m →ₗᵢ[𝕜] E k) h
     (next := fun {k} g ↦ (α k).comp g) (LinearIsometry.id : E m →ₗᵢ[𝕜] E m)
 
+/-- Applying a transition ending at a successor appends the final step. -/
+theorem seqTransIsometry_succ_apply {m n : ℕ} (h : m ≤ n) (h' : m ≤ n + 1) (x : E m) :
+    seqTransIsometry α h' x = α n (seqTransIsometry α h x) :=
+  DFunLike.congr_fun (seqTransIsometry_succ α h h') x
+
 @[simp]
-theorem seqComp_le_succ (n : ℕ) : seqComp α (Nat.le_succ n) = α n := by
-  rw [seqComp_succ α le_rfl, seqComp_self, LinearIsometry.comp_id]
+theorem seqTransIsometry_le_succ (n : ℕ) : seqTransIsometry α (Nat.le_succ n) = α n := by
+  rw [seqTransIsometry_succ α le_rfl, seqTransIsometry_self, LinearIsometry.comp_id]
 
 /-- Transition isometries compose along an increasing triple of stages. -/
 @[simp]
-theorem seqComp_comp {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
-    (seqComp α hjk).comp (seqComp α hij) = seqComp α (hij.trans hjk) := by
+theorem seqTransIsometry_comp {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    (seqTransIsometry α hjk).comp (seqTransIsometry α hij) =
+      seqTransIsometry α (hij.trans hjk) := by
   induction k, hjk using Nat.le_induction with
-  | base => rw [seqComp_self, LinearIsometry.id_comp]
+  | base => rw [seqTransIsometry_self, LinearIsometry.id_comp]
   | succ k hjk ih =>
-    rw [seqComp_succ α hjk, seqComp_succ α (hij.trans hjk),
+    rw [seqTransIsometry_succ α hjk, seqTransIsometry_succ α (hij.trans hjk),
       LinearIsometry.comp_assoc, ih]
 
-instance directedSystem_seqComp : DirectedSystem E (fun _ _ h ↦ ⇑(seqComp α h)) where
-  map_self _ x := by simp
-  map_map _ _ _ hij hjk x := DFunLike.congr_fun (seqComp_comp α hij hjk) x
+/-- Composite transitions act by successive application. -/
+@[simp]
+theorem seqTransIsometry_comp_apply {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (x : E i) :
+    seqTransIsometry α hjk (seqTransIsometry α hij x) = seqTransIsometry α (hij.trans hjk) x :=
+  DFunLike.congr_fun (seqTransIsometry_comp α hij hjk) x
 
-end LinearIsometry
+/-- Sequential transition isometries form a directed system. -/
+instance directedSystem_seqTransIsometry :
+    DirectedSystem E (fun _ _ h ↦ ⇑(seqTransIsometry α h)) where
+  map_self _ x := by simp
+  map_map _ _ _ hij hjk x := DFunLike.congr_fun (seqTransIsometry_comp α hij hjk) x
+
+/-- A family of isometries compatible with each step is compatible with every transition. -/
+theorem comp_seqTransIsometry_of_comp_eq {F : Type*} [SeminormedAddCommGroup F] [Module 𝕜 F]
+    {g : ∀ n, E n →ₗᵢ[𝕜] F} (hg : ∀ n, (g (n + 1)).comp (α n) = g n)
+    {m n : ℕ} (h : m ≤ n) : (g n).comp (seqTransIsometry α h) = g m := by
+  induction n, h using Nat.le_induction with
+  | base => rw [seqTransIsometry_self, LinearIsometry.comp_id]
+  | succ n h ih =>
+    rw [seqTransIsometry_succ α h, ← LinearIsometry.comp_assoc, hg, ih]
+
+/-- Elementwise compatibility of a step-compatible family along composite transitions. -/
+theorem comp_seqTransIsometry_apply_of_comp_eq {F : Type*}
+    [SeminormedAddCommGroup F] [Module 𝕜 F] {g : ∀ n, E n →ₗᵢ[𝕜] F}
+    (hg : ∀ n, (g (n + 1)).comp (α n) = g n) {m n : ℕ} (h : m ≤ n) (x : E m) :
+    g n (seqTransIsometry α h x) = g m x :=
+  DFunLike.congr_fun (comp_seqTransIsometry_of_comp_eq α hg h) x
+
+/-- A family of vectors carried to the next vector by each step is preserved by transitions. -/
+theorem seqTransIsometry_apply_eq {x : ∀ n, E n} (hx : ∀ n, α n (x n) = x (n + 1))
+    {m n : ℕ} (h : m ≤ n) : seqTransIsometry α h (x m) = x n := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n h ih => rw [seqTransIsometry_succ_apply α h, ih, hx]
+
+end TauCeti

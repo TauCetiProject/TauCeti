@@ -65,11 +65,14 @@ private def core : InnerProductSpace.Core 𝕜 (DirectLimit H f) where
     have hv : inner 𝕜 v v = 0 := (innerAux_mk H f i v v).symm.trans h
     rw [inner_self_eq_zero.mp hv, ← DirectLimit.zero_def i]
 
+/-- The norm on a direct limit of linear isometries, inherited isometrically from each stage. -/
 @[no_expose]
 instance instNormedAddCommGroupIsometric : NormedAddCommGroup (DirectLimit H f) :=
   letI := core H f
   InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := 𝕜)
 
+/-- For linear-isometric transitions, pair representatives at a common stage to obtain
+the direct-limit inner product. -/
 @[no_expose]
 instance instInnerProductSpaceIsometric : InnerProductSpace 𝕜 (DirectLimit H f) :=
   InnerProductSpace.ofCore (core H f).toCore
@@ -82,6 +85,16 @@ theorem inner_mk (i : ι) (x y : H i) :
 /-- Each stage embeds isometrically into the algebraic direct limit. -/
 def ofIsometry (i : ι) : H i →ₗᵢ[𝕜] DirectLimit H f :=
   (DirectLimit.Module.of 𝕜 ι H f i).isometryOfInner (inner_mk H f i)
+
+/-- The stage isometry has the same underlying map as the algebraic stage embedding. -/
+@[simp]
+theorem ofIsometry_apply (i : ι) (x : H i) :
+    ofIsometry H f i x = DirectLimit.Module.of 𝕜 ι H f i x := (rfl)
+
+/-- The norm of a representative is its norm at its original stage. -/
+@[simp]
+theorem norm_mk (i : ι) (x : H i) : ‖(⟦⟨i, x⟩⟧ : DirectLimit H f)‖ = ‖x‖ :=
+  (ofIsometry H f i).norm_map x
 
 end DirectLimit
 
@@ -98,10 +111,12 @@ def of (i : ι) : H i →ₗᵢ[𝕜] HilbertDirectLimit H f :=
   Completion.toComplₗᵢ.comp (DirectLimit.ofIsometry H f i)
 
 theorem of_apply (i : ι) (x : H i) :
-    of H f i x = (DirectLimit.Module.of 𝕜 ι H f i x : Completion (DirectLimit H f)) := (rfl)
+    of H f i x = (DirectLimit.Module.of 𝕜 ι H f i x : Completion (DirectLimit H f)) := by
+  simp only [of, LinearIsometry.coe_comp, Function.comp_apply,
+    DirectLimit.ofIsometry_apply, Completion.coe_toComplₗᵢ]
 
 @[simp]
-theorem of_map {i j : ι} (h : i ≤ j) (x : H i) :
+theorem of_f {i j : ι} (h : i ≤ j) (x : H i) :
     of H f j (f i j h x) = of H f i x := by
   simp only [of_apply, DirectLimit.Module.of_f]
 
@@ -113,10 +128,10 @@ theorem dense_iUnion_range : Dense (⋃ i, Set.range (of H f i)) := by
     simp only [Set.mem_iUnion, Set.mem_range]
     constructor
     · rintro ⟨i, v, rfl⟩
-      exact ⟨DirectLimit.Module.of 𝕜 ι H f i v, rfl⟩
+      exact ⟨DirectLimit.Module.of 𝕜 ι H f i v, (of_apply H f i v).symm⟩
     · rintro ⟨v, rfl⟩
       obtain ⟨i, w, rfl⟩ := DirectLimit.exists_eq_mk f v
-      exact ⟨i, w, rfl⟩
+      exact ⟨i, w, by rw [of_apply, DirectLimit.Module.of_apply]⟩
   rw [hr]
   exact Completion.denseRange_coe
 
@@ -135,7 +150,8 @@ def lift : HilbertDirectLimit H f →ₗᵢ[𝕜] K :=
 @[simp]
 theorem lift_of (i : ι) (x : H i) : lift H f g hg (of H f i x) = g i x := by
   rw [of_apply, lift, LinearIsometry.fromCompletion_apply_coe]
-  rfl
+  simp only [LinearMap.coe_isometryOfInner, DirectLimit.Module.lift_of,
+    LinearIsometry.coe_toLinearMap]
 
 /-- A continuous map out of a Hilbert direct limit is determined by its values on every stage. -/
 theorem continuous_ext {F : Type*} [TopologicalSpace F] [T2Space F]
