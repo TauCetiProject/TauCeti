@@ -106,7 +106,7 @@ namespace TauCeti
 
 variable {k : Type u} [CommRing k]
 
-/-- **The fundamental classes of a product are the cross products of those of its factors.** Let
+/-- **The cross product of fundamental classes is a fundamental class of the product.** Let
 `j₁ : N₁ → X₁` and `j₂ : N₂ → X₂` be open embeddings into `T₁` spaces, with `N₁` a manifold of
 dimension `p`, and let `μ₁ ∈ Hₚ(X₁, X₁ ∖ j₁(N₁); k)` and `μ₂ ∈ H_q(X₂, X₂ ∖ j₂(N₂); k)` generate the
 local homology of `Xᵢ` at the image of every point of `Nᵢ`. Then the image of their cross product
