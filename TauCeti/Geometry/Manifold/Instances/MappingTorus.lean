@@ -153,6 +153,10 @@ instance {m : ℕ∞ω} [IsManifold I m M] : IsManifold (𝓘(ℝ).prod I) m (Co
 /-- The identification of `ℝ × M` with the cover of the mapping torus of `φ`. -/
 def ofProd : ℝ × M ≃ Cover φ := Equiv.refl _
 
+/-- The identification `ofProd φ` is the identity of `ℝ × M`, of which `Cover φ` is a type
+synonym. -/
+theorem ofProd_apply (p : ℝ × M) : ofProd φ p = p := (rfl)
+
 /- `Cover φ` carries the topology and the manifold structure of `ℝ × M`, and `ofProd φ` is the
 identity of `ℝ × M`, so its regularity is that of the identity map. -/
 
