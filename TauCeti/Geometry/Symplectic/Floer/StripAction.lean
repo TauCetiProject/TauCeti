@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Homotopy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
