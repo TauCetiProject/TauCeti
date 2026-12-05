@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.SymmetricEnergy
 import TauCeti.Analysis.Sobolev.W1p.Density

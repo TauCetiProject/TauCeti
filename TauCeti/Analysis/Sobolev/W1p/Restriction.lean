@@ -29,7 +29,9 @@ interior regularity arguments pass from a weak solution on `Ω` to smaller open 
 * `TauCeti.W1p.restrictL`: the contractive restriction map from `W^{1,p}(Ω)` to
   `W^{1,p}(U)` for `U ⊆ Ω`.
 * `TauCeti.W1p.value_restrictL` and `TauCeti.W1p.gradient_restrictL`: restriction commutes with
-  the value and weak-gradient projections; their `_ae` variants identify representatives.
+  the value and weak-gradient projections; their `_ae` variants (`W1p.value_restrictL_ae`,
+  `W1p.value_restrictL_ae_of_subset`, `W1p.setIntegral_comp_value_restrictL`) identify
+  representatives and set integrals of compositions on subsets of `U`.
 * `TauCeti.W1p.value_restrictL_add_const_ae`: the value of a restriction shifted by a constant.
 * `TauCeti.W1p.value_restrictL_ae_eq_zero_of_notMem`: a function vanishing off a set still vanishes
   off it after restriction.
@@ -219,6 +221,21 @@ theorem W1p.value_restrictL_ae (hU : U ≤ Omega) (u : W1p mu Omega p) :
   exact Lp.coeFn_LpToLpOfMeasureLeSMul (by simp)
     (by simpa only [one_smul] using
       Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hU)) (W1p.value u)
+
+/-- Restriction keeps the same value representative almost everywhere on every subset of `U`. -/
+theorem W1p.value_restrictL_ae_of_subset (hU : U ≤ Omega) (hS : S ⊆ (U : Set E))
+    (u : W1p mu Omega p) :
+    W1p.value (W1p.restrictL hU u) =ᵐ[mu.restrict S] W1p.value u :=
+  ae_restrict_of_ae_restrict_of_subset hS (W1p.value_restrictL_ae hU u)
+
+/-- Composing a restricted Sobolev function with any map `f : ℝ → F` has the same Bochner
+integral over any subset `S ⊆ U` as composing the original function with `f`. -/
+theorem W1p.setIntegral_comp_value_restrictL {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hU : U ≤ Omega) (hS : S ⊆ (U : Set E)) (u : W1p mu Omega p)
+    (f : ℝ → F) :
+    ∫ x in S, f (W1p.value (W1p.restrictL hU u) x) ∂mu =
+      ∫ x in S, f (W1p.value u x) ∂mu :=
+  integral_congr_ae ((W1p.value_restrictL_ae_of_subset hU hS u).mono fun _ hx => congrArg f hx)
 
 /-- Restricting `u` to `U` and adding the constant `c` gives the value `u + c` almost everywhere
 on `U`. -/

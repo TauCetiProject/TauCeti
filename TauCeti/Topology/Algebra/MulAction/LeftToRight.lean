@@ -65,6 +65,14 @@ theorem coe_homeomorph : ⇑(homeomorph G X) = equiv G X :=
 theorem coe_homeomorph_symm : ⇑(homeomorph G X).symm = (equiv G X).symm :=
   (rfl)
 
+@[fun_prop]
+theorem continuous_equiv : Continuous (equiv G X) :=
+  (homeomorph G X).continuous
+
+@[fun_prop]
+theorem continuous_equiv_symm : Continuous (equiv G X).symm :=
+  (homeomorph G X).symm.continuous
+
 /-- `LeftToRightAction G X` inherits Hausdorffness from `X`. -/
 instance instT2Space [T2Space X] : T2Space (LeftToRightAction G X) :=
   (homeomorph G X).t2Space

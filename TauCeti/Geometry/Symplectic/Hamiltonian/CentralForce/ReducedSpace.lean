@@ -19,8 +19,8 @@ from the centre of force is the punctured phase space `M = {(q, p) ∈ ℂ × �
 (`TauCeti.puncturedPhaseSpace ℂ`) with the restriction `σ` of the standard symplectic form
 `ω₀ = dq₁ ∧ dp₁ + dq₂ ∧ dp₂`. The circle acts on it by rotating positions and momenta, and this
 action is Hamiltonian with moment map `μ(x) = L(x) ψ₀`, where `L = q₁ p₂ - q₂ p₁` is the angular
-momentum and `ψ₀(ξ) = Im (ι_* ξ)` for the inclusion `ι : Circle → ℂ`
-(`TauCeti.hamiltonianTorusData_angularMomentum_puncturedPhaseSpace`). This file computes its
+momentum and `ψ₀(ξ) = Im (ι_* ξ)` for the inclusion `ι : Circle → ℂ` (`TauCeti.imCircleLieAlgebra`,
+`TauCeti.hamiltonianTorusData_angularMomentum_puncturedPhaseSpace`). This file computes its
 Marsden–Weinstein–Meyer reduced spaces.
 
 The rotations act freely and properly on `M`
@@ -112,18 +112,12 @@ theorem mem_radialPhaseSpace {x : ℝ × ℝ} : x ∈ radialPhaseSpace ↔ 0 < x
 
 /-! ### The levels of the rotational moment map -/
 
-/-- The functional `ψ₀(ξ) = Im (ι_* ξ)` on the Lie algebra of the circle, for the inclusion
-`ι : Circle → ℂ`; the rotational moment map is `x ↦ L(x) ψ₀`. -/
-local notation "ψ₀" => (ContinuousLinearMap.toLinearMap
-  (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1) :
-    Module.Dual ℝ (GroupLieAlgebra (𝓡 1) Circle))
-
 /-- The standard symplectic form of the punctured planar phase space. -/
 local notation "σL" => SmoothForm.mpullback (Subtype.val : 𝕄 → ℂ × ℂ) contMDiff_subtypeVal
   (SymplecticForm.constSmooth (stdSymplecticForm (V := ℂ)))
 
 /-- The rotational moment map. -/
-local notation "μL" => fun x : 𝕄 ↦ angularMomentum 1 I (x : ℂ × ℂ) • ψ₀
+local notation "μL" => fun x : 𝕄 ↦ angularMomentum 1 I (x : ℂ × ℂ) • imCircleLieAlgebra
 
 private theorem isSymplectic_σL : SmoothTwoForm.IsSymplectic (σL) :=
   SmoothTwoForm.IsSymplectic.mpullback_subtype_val (SymplecticForm.isSymplectic_constSmooth _) _
@@ -145,39 +139,30 @@ instance (h : SmoothTwoForm.IsEquivariantMomentMap (σL) μL)
       (h.levelSubMulAction c) :=
   h.isCancelSMul_levelSubMulAction fun x _ ↦ stabilizer_circle_puncturedPhaseSpace_eq_bot x
 
-private theorem ψ₀_apply_mfderiv_circleExp : ψ₀ (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = 1 :=
-  -- `ψ₀` is the imaginary part of the derivative of the inclusion, which sends the generator of
-  -- `t ↦ exp (t i)` to `i`. The coercion `Circle → ℂ` inside `ψ₀` only typechecks after unfolding
-  -- `Circle` to its subtype, so `rw` and `simp` cannot evaluate `ψ₀`: the term is closed by the
-  -- defining equations of `toLinearMap`, `∘L` and `imCLM`, which hold by `rfl`.
-  (congrArg im mvfderiv_coe_mfderiv_circleExp).trans I_im
-
 /-- **The levels of the rotational moment map are the levels of the angular momentum.** A state of
 the punctured planar phase space lies on the level of `ℓ ψ₀` exactly when its angular momentum is
 `ℓ`. -/
 theorem mem_levelSubMulAction_angularMomentum_iff
     {h : SmoothTwoForm.IsEquivariantMomentMap (σL) μL} {ℓ : ℝ} {x : 𝕄} :
-    x ∈ h.levelSubMulAction (ℓ • ψ₀) ↔ angularMomentum 1 I (x : ℂ × ℂ) = ℓ := by
+    x ∈ h.levelSubMulAction (ℓ • imCircleLieAlgebra) ↔ angularMomentum 1 I (x : ℂ × ℂ) = ℓ := by
   rw [h.mem_levelSubMulAction]
-  refine ⟨fun hx ↦ smul_left_injective ℝ (m := ψ₀) (fun h0 ↦ ?_) hx, fun hx ↦ by rw [hx]⟩
-  -- `ψ₀ ≠ 0`, as it takes the value `1` on the generator of `t ↦ exp (t i)`.
-  have := ψ₀_apply_mfderiv_circleExp
-  rw [h0] at this
-  exact zero_ne_one ((LinearMap.zero_apply _).symm.trans this)
+  exact ⟨fun hx ↦ smul_left_injective ℝ imCircleLieAlgebra_ne_zero hx, fun hx ↦ by rw [hx]⟩
 
 /-! ### The reduced spaces -/
 
 section ReducedSpace
 
 variable {ℓ : ℝ} {h : SmoothTwoForm.IsEquivariantMomentMap (σL) μL}
-  (hreg : ∀ x : 𝕄, angularMomentum 1 I (x : ℂ × ℂ) • ψ₀ = ℓ • ψ₀ → Surjective (h.differential x))
+  (hreg : ∀ x : 𝕄, angularMomentum 1 I (x : ℂ × ℂ) • imCircleLieAlgebra = ℓ • imCircleLieAlgebra →
+    Surjective (h.differential x))
   {n : ℕ} (hn : finrank ℝ (ℂ × ℂ) - finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = n)
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   (d : Lie.EmbeddedLieSubgroupData (𝓡 1)
-    ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • ψ₀)) F)
+    ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • imCircleLieAlgebra)) F)
 
 /-- The radius and radial momentum of a state on the level of `ℓ ψ₀`. -/
-private def levelRadialProjection (z : h.levelSubMulAction (ℓ • ψ₀)) : radialPhaseSpace :=
+private def levelRadialProjection (z : h.levelSubMulAction (ℓ • imCircleLieAlgebra)) :
+    radialPhaseSpace :=
   ⟨radialProjection ((z : 𝕄) : ℂ × ℂ), by
     rw [mem_radialPhaseSpace, radialProjection_fst]
     exact norm_pos_iff.2 (mem_puncturedPhaseSpace.1 (z : 𝕄).property)⟩
@@ -205,12 +190,13 @@ private theorem levelRadialProjection_surjective :
 
 /-- Two states on the level have the same radius and radial momentum exactly when they lie in the
 same orbit. -/
-private theorem levelRadialProjection_eq_iff (z z' : h.levelSubMulAction (ℓ • ψ₀)) :
+private theorem levelRadialProjection_eq_iff (z z' : h.levelSubMulAction (ℓ • imCircleLieAlgebra)) :
     levelRadialProjection z = levelRadialProjection z' ↔
       (Quotient.mk _ z : MulAction.orbitRel.Quotient
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • ψ₀))
-        (h.levelSubMulAction (ℓ • ψ₀))) = Quotient.mk _ z' := by
-  have hL (z : h.levelSubMulAction (ℓ • ψ₀)) : angularMomentum 1 I ((z : 𝕄) : ℂ × ℂ) = ℓ :=
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • imCircleLieAlgebra))
+        (h.levelSubMulAction (ℓ • imCircleLieAlgebra))) = Quotient.mk _ z' := by
+  have hL (z : h.levelSubMulAction (ℓ • imCircleLieAlgebra)) :
+      angularMomentum 1 I ((z : 𝕄) : ℂ × ℂ) = ℓ :=
     mem_levelSubMulAction_angularMomentum_iff.1 z.property
   rw [Quotient.eq, h.orbitRel_levelSubMulAction_iff, MulAction.orbitRel_apply,
     MulAction.mem_orbit_iff, exists_circle_smul_eq_iff, hL, hL, levelRadialProjection,
@@ -221,19 +207,19 @@ include hreg hn d in
 /-- The reduced space at angular momentum `ℓ` is recognized as `(T*(0, ∞), dr ∧ dp_r)` through
 the radius and the radial momentum. -/
 private theorem exists_reducedSpace_diffeomorph :
-    letI := h.levelSubMulActionChartedSpace (ℓ • ψ₀) hreg hn
-    letI := h.orbitRelQuotientChartedSpace (ℓ • ψ₀) hreg hn d
+    letI := h.levelSubMulActionChartedSpace (ℓ • imCircleLieAlgebra) hreg hn
+    letI := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
     haveI := h.isManifold_levelSubMulAction hreg hn
     haveI := h.isManifold_orbitRelQuotient hreg hn d
     ∃ Φ : MulAction.orbitRel.Quotient
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • ψ₀))
-        (h.levelSubMulAction (ℓ • ψ₀)) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
-          𝓘(ℝ, ℝ × ℝ)⟯ radialPhaseSpace,
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • imCircleLieAlgebra))
+        (h.levelSubMulAction (ℓ • imCircleLieAlgebra))
+        ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)), 𝓘(ℝ, ℝ × ℝ)⟯ radialPhaseSpace,
       (∀ z, Φ (Quotient.mk _ z) = levelRadialProjection z) ∧
       ∀ η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
           (MulAction.orbitRel.Quotient
-            ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • ψ₀))
-            (h.levelSubMulAction (ℓ • ψ₀))),
+            ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • imCircleLieAlgebra))
+            (h.levelSubMulAction (ℓ • imCircleLieAlgebra))),
         SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
             η =
           SmoothForm.mpullback Subtype.val
@@ -241,9 +227,9 @@ private theorem exists_reducedSpace_diffeomorph :
         SmoothForm.mpullback Φ Φ.contMDiff
           (SmoothForm.mpullback (Subtype.val : radialPhaseSpace → ℝ × ℝ) contMDiff_subtypeVal
             (SymplecticForm.constSmooth (stdSymplecticForm (V := ℝ)))) = η := by
-  let := h.levelSubMulActionChartedSpace (ℓ • ψ₀) hreg hn
+  let := h.levelSubMulActionChartedSpace (ℓ • imCircleLieAlgebra) hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
-  let := h.orbitRelQuotientChartedSpace (ℓ • ψ₀) hreg hn d
+  let := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
   have := h.isManifold_orbitRelQuotient hreg hn d
   have hι := (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
   have hp := h.isSubmersion_quotientMk_levelSubMulAction hreg hn d
@@ -266,7 +252,7 @@ private theorem exists_reducedSpace_diffeomorph :
     -- Both sides pull back along `z ↦ radialProjection z`, through `radialPhaseSpace` or not.
     exact SmoothForm.mpullback_congr _ _ rfl _
   -- The reduced space has dimension `4 - 1 - 1 = 2`.
-  obtain ⟨z₀⟩ : Nonempty (h.levelSubMulAction (ℓ • ψ₀)) :=
+  obtain ⟨z₀⟩ : Nonempty (h.levelSubMulAction (ℓ • imCircleLieAlgebra)) :=
     (levelRadialProjection_surjective ⟨(1, 0), by simp⟩).nonempty
   have hdim : finrank ℝ (ProperSMul.QuotientModelSpace F (Fin n → ℝ)) = finrank ℝ (ℝ × ℝ) := by
     have := h.finrank_quotientModelSpace_add_finrank_add_finrank_lieAnnihilator hreg hn d
@@ -296,18 +282,19 @@ The hypotheses `h` and `hreg` are those of the atlas: they hold by
 `TauCeti.hamiltonianTorusData_angularMomentum_puncturedPhaseSpace` and
 `TauCeti.differential_surjective_angularMomentum_puncturedPhaseSpace`. -/
 def angularMomentumReducedSpaceDiffeomorph :
-    letI := h.orbitRelQuotientChartedSpace (ℓ • ψ₀) hreg hn d
+    letI := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
     MulAction.orbitRel.Quotient
-        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • ψ₀))
-        (h.levelSubMulAction (ℓ • ψ₀)) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)),
-          𝓘(ℝ, ℝ × ℝ)⟯ radialPhaseSpace :=
+        ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • imCircleLieAlgebra))
+        (h.levelSubMulAction (ℓ • imCircleLieAlgebra))
+        ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)), 𝓘(ℝ, ℝ × ℝ)⟯ radialPhaseSpace :=
   (exists_reducedSpace_diffeomorph hreg hn d).choose
 
 /-- **The reduced space at angular momentum `ℓ`, in coordinates.** The diffeomorphism
 `μ⁻¹(ℓ ψ₀) / S¹ ≅ (0, ∞) × ℝ` sends the orbit of a state `(q, p)` of angular momentum `ℓ` to its
 radius and radial momentum `(‖q‖, ⟪q, p⟫ / ‖q‖)`. -/
-theorem coe_angularMomentumReducedSpaceDiffeomorph_mk (z : h.levelSubMulAction (ℓ • ψ₀)) :
-    letI := h.orbitRelQuotientChartedSpace (ℓ • ψ₀) hreg hn d
+theorem coe_angularMomentumReducedSpaceDiffeomorph_mk
+    (z : h.levelSubMulAction (ℓ • imCircleLieAlgebra)) :
+    letI := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
     (angularMomentumReducedSpaceDiffeomorph h hreg hn d (Quotient.mk _ z) : ℝ × ℝ) =
       radialProjection ((z : 𝕄) : ℂ × ℂ) :=
   congrArg Subtype.val ((exists_reducedSpace_diffeomorph hreg hn d).choose_spec.1 z)
@@ -320,14 +307,14 @@ the orbit projection `π` and the inclusion `i` of the level into the punctured 
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So the reduced space is symplectomorphic to the
 cotangent bundle `(T*(0, ∞), dr ∧ dp_r)` of the radial half-line. -/
 theorem mpullback_angularMomentumReducedSpaceDiffeomorph :
-    letI := h.levelSubMulActionChartedSpace (ℓ • ψ₀) hreg hn
-    letI := h.orbitRelQuotientChartedSpace (ℓ • ψ₀) hreg hn d
+    letI := h.levelSubMulActionChartedSpace (ℓ • imCircleLieAlgebra) hreg hn
+    letI := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
     haveI := h.isManifold_levelSubMulAction hreg hn
     haveI := h.isManifold_orbitRelQuotient hreg hn d
     ∀ η : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
         (MulAction.orbitRel.Quotient
-          ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • ψ₀))
-          (h.levelSubMulAction (ℓ • ψ₀))),
+          ((Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer (ℓ • imCircleLieAlgebra))
+          (h.levelSubMulAction (ℓ • imCircleLieAlgebra))),
       SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
           η =
         SmoothForm.mpullback Subtype.val
@@ -343,8 +330,8 @@ momentum `ℓ`, a central-force Hamiltonian `H = ‖p‖² / (2m) + U(‖q‖)` 
 `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` of the image of the orbit in `(0, ∞) × ℝ`, with the effective
 potential `U_ℓ(r) = ℓ² / (2 m r²) + U(r)`. -/
 theorem centralForceHamiltonian_effectivePotential_angularMomentumReducedSpaceDiffeomorph_mk
-    (m : ℝ) (U : ℝ → ℝ) (z : h.levelSubMulAction (ℓ • ψ₀)) :
-    letI := h.orbitRelQuotientChartedSpace (ℓ • ψ₀) hreg hn d
+    (m : ℝ) (U : ℝ → ℝ) (z : h.levelSubMulAction (ℓ • imCircleLieAlgebra)) :
+    letI := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
     centralForceHamiltonian m (effectivePotential m ℓ U)
         (angularMomentumReducedSpaceDiffeomorph h hreg hn d (Quotient.mk _ z) : ℝ × ℝ) =
       centralForceHamiltonian m U ((z : 𝕄) : ℂ × ℂ) := by

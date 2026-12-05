@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 
+import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
 import TauCeti.Analysis.Convex.PermutationOrbit
 
@@ -37,6 +38,9 @@ stochastic averaging (`ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`); its
 form for antitone tuples on `Fin n` is `TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq`.
 Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subset sum
 (`TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`), and `t ↦ t`, `t ↦ -t` detect the total.
+For strictly convex `φ`, equality holds in Karamata's inequality only for rearrangements: write
+`x` as a convex combination of rearrangements of `y`; equality forces equality in Jensen's
+inequality at every coordinate, so every rearrangement of positive weight agrees with `x`.
 
 ## Main results
 
@@ -50,6 +54,8 @@ Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subs
 * `TauCeti.majorizes_iff_exists_doublyStochastic`: the Hardy–Littlewood–Pólya theorem.
 * `TauCeti.Majorizes.sum_le_sum_of_convexOn`: Karamata's inequality.
 * `TauCeti.majorizes_iff_forall_convexOn`: majorization is the order tested by convex functions.
+* `TauCeti.Majorizes.sum_eq_sum_iff_of_strictConvexOn`: for strictly convex `φ`, equality holds
+  in Karamata's inequality exactly when `x` is a rearrangement of `y`.
 
 ## References
 
@@ -61,6 +67,13 @@ Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subs
 * J. Karamata, *Sur une inégalité relative aux fonctions convexes*, Publ. Math. Univ. Belgrade
   **1** (1932), 145–148.
 * R. Rado, *An inequality*, J. London Math. Soc. **27** (1952), 1–6.
+* P. S. Bullen, *Handbook of Means and Their Inequalities*, Kluwer (2003), Chapter I, Theorem 10
+  (p. 30).
+
+The equality case of Karamata's inequality is adapted from `IsMajorizedBy.sum_strictConvex_eq_iff`
+in `CKMA/Analysis/Convex/Majorization.lean` of the lean-CKMA project,
+https://github.com/bjbraams/lean-CKMA, restated for majorization by largest subset sums on an
+arbitrary finite index type.
 -/
 
 public section
@@ -166,5 +179,37 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
           gcongr ?_ + _
           exact h _ hφ
       _ = maxSubsetSum i y := hc
+
+/-- **Equality case of Karamata's inequality.** If `x` is majorized by `y` and `φ` is strictly
+convex on a set `s` containing the coordinates of `y`, then `∑ i, φ (x i) = ∑ i, φ (y i)` exactly
+when `x` is a rearrangement `y ∘ σ` of `y`. -/
+theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {β : Type*} [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module ℝ β] [IsStrictOrderedModule ℝ β] {x y : ι → ℝ}
+    (hxy : Majorizes x y) {s : Set ℝ} {φ : ℝ → β} (hφ : StrictConvexOn ℝ s φ)
+    (hy : ∀ i, y i ∈ s) :
+    ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
+  refine ⟨fun h ↦ ?_, fun ⟨σ, hσ⟩ ↦ hσ ▸ Equiv.sum_comp σ fun i ↦ φ (y i)⟩
+  -- Write `x` as a convex combination of rearrangements `y ∘ τ k` of `y`.
+  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hx⟩ :=
+    mem_convexHull_iff_exists_fintype.1 ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)
+  choose τ hτ using hz
+  have hxi (i : ι) : x i = ∑ k, w k • y (τ k i) := by
+    simp [← hx, ← hτ]
+  have hmem (i : ι) : ∀ k ∈ (univ : Finset κ), y (τ k i) ∈ s := fun _ _ ↦ hy _
+  -- Jensen's inequality at every coordinate, with equality after summing over the coordinates.
+  have hle (i : ι) : φ (x i) ≤ ∑ k, w k • φ (y (τ k i)) := by
+    rw [hxi i]
+    exact hφ.convexOn.map_sum_le (fun k _ ↦ hw₀ k) hw₁ (hmem i)
+  have htot : ∑ i, ∑ k, w k • φ (y (τ k i)) = ∑ i, φ (y i) := by
+    rw [sum_comm]
+    simp_rw [← smul_sum, Equiv.sum_comp (τ _) fun i ↦ φ (y i), ← sum_smul, hw₁, one_smul]
+  have heq := (sum_eq_sum_iff_of_le fun i _ ↦ hle i).1 (h.trans htot.symm)
+  obtain ⟨k₀, hk₀⟩ : ∃ k, w k ≠ 0 := by
+    by_contra! h₀
+    simp [h₀] at hw₁
+  refine ⟨τ k₀, funext fun i ↦ ?_⟩
+  have hi := heq i (mem_univ i)
+  rw [hxi i] at hi ⊢
+  exact ((hφ.map_sum_eq_iff' (fun k _ ↦ hw₀ k) hw₁ (hmem i)).1 hi k₀ (mem_univ _) hk₀).symm
 
 end TauCeti

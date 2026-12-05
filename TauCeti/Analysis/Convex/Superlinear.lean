@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Analysis.Convex.Differentiability
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
@@ -22,7 +22,8 @@ original function is differentiable; when the function is differentiable, the co
 gradient is the two-sided inverse of its gradient.
 
 The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate`
-and `TauCeti.Analysis.Convex.Subdifferential`. Tilted minima are attained on compact sublevels.
+and `TauCeti.Analysis.Convex.Subdifferential.Basic`. Tilted minima are attained on compact
+sublevels.
 Continuity of the minimizer uses the local boundedness of
 conjugate subgradients and `IsCompact.tendsto_nhds_of_unique_mapClusterPt`.
 

@@ -40,7 +40,7 @@ The multiplicity of `0` is exactly `2`. The Neumann Laplacian `-Δ_∅` has a ke
 * `TauCeti.Examples.NeumannTwoIntervals.card_connectedComponents_twoIntervals`: it has two
   connected components, the component of `5/2` being `(2, 3)`
   (`TauCeti.Examples.NeumannTwoIntervals.connectedComponentIn_twoIntervals_fiveHalves`).
-* `TauCeti.Examples.NeumannTwoIntervals.finrank_ker_gradientL_twoIntervals`: the Sobolev
+* `TauCeti.Examples.NeumannTwoIntervals.finrank_ker_gradient_twoIntervals`: the Sobolev
   functions on it with vanishing weak gradient form a space of dimension `2`, for every `p`.
 * `TauCeti.Examples.NeumannTwoIntervals.forall_energyFormH1_eq_zero_iff_twoIntervals`: the
   Neumann kernel on it consists of the combinations `a 1_{(0,1)} + b 1_{(2,3)}`.
@@ -52,10 +52,10 @@ The multiplicity of `0` is exactly `2`. The Neumann Laplacian `-Δ_∅` has a ke
 * `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero`:
   the min–max values `λ₀` and `λ₁` of `-Δ` with `Γ = ∅` both vanish, since the functions of
   vanishing gradient lie in `H¹_∅(Ω)`
-  (`ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals`, in the same namespace).
+  (`ker_gradient_le_w1pVanishingOnSubmodule_empty_twoIntervals`, in the same namespace).
 * `TauCeti.Examples.NeumannTwoIntervals.finrank_ker_mixedOperator_laplacian_empty_twoIntervals`:
   the kernel of the Neumann Laplacian `-Δ_∅` on `Ω` has dimension `2`.
-* `TauCeti.Examples.NeumannTwoIntervals.isCompactOperator_valueL_twoIntervals`: the value map
+* `TauCeti.Examples.NeumannTwoIntervals.isCompactOperator_value_twoIntervals`: the value map
   `W^{1,p}(Ω) → Lᵖ(Ω)` is compact.
 * `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero_iff`:
   `λₖ(∅) = 0` exactly when `k < 2`.
@@ -162,7 +162,7 @@ instance instFiniteConnectedComponentsTwoIntervals :
   Nat.finite_of_card_ne_zero (by rw [card_connectedComponents_twoIntervals]; norm_num)
 
 /-- **The kernel of the weak gradient on `(0, 1) ∪ (2, 3)` has dimension `2`.** -/
-theorem finrank_ker_gradientL_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+theorem finrank_ker_gradient_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     finrank ℝ (LinearMap.ker (W1p.gradient : W1p volume twoIntervals p →L[ℝ]
         Lp (EuclideanSpace ℝ (Fin 1)) p
           (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap) = 2 := by
@@ -254,7 +254,7 @@ private theorem unitBump_eq_zero {c : ℝ} {x : EuclideanSpace ℝ (Fin 1)} (hx 
 
 /-- **On `(0, 1) ∪ (2, 3)` the functions of vanishing gradient lie in `H¹_∅(Ω)`.** Such a function
 is `a 1_{(0,1)} + b 1_{(2,3)}`, which agrees on `Ω` with a combination of two smooth bumps. -/
-theorem ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals :
+theorem ker_gradient_le_w1pVanishingOnSubmodule_empty_twoIntervals :
     LinearMap.ker (W1p.gradient : W1p volume twoIntervals 2 →L[ℝ]
         Lp (EuclideanSpace ℝ (Fin 1)) 2
           (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap ≤
@@ -294,8 +294,8 @@ theorem finrank_ker_mixedOperator_laplacian_empty_twoIntervals :
   rw [PDE.ker_mixedOperator_laplacian_eq_map (empty_disjoint _),
     ← (Submodule.equivMapOfInjective _ W1pVanishingOn.valueL_injective _).finrank_eq,
     (Submodule.comapSubtypeEquivOfLe
-      ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
-    finrank_ker_gradientL_twoIntervals]
+      ker_gradient_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
+    finrank_ker_gradient_twoIntervals]
 
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the first two mixed eigenvalues of `-Δ` vanish:**
 `λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence, and exactly twice by
@@ -312,18 +312,18 @@ theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k �
   · simpa [W, G] using hv
   · rw [← (Submodule.equivMapOfInjective _ W1pVanishingOn.valueL_injective W).finrank_eq,
       (Submodule.comapSubtypeEquivOfLe
-        ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
-      finrank_ker_gradientL_twoIntervals]
+        ker_gradient_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
+      finrank_ker_gradient_twoIntervals]
     omega
 
 /-! ### The Rellich property and the multiplicity of `0` -/
 
 /-- **Rellich compactness on `(0, 1) ∪ (2, 3)`.** For `1 ≤ p ≤ ∞` the value map
 `W^{1,p}(Ω) → Lᵖ(Ω)` is compact, since it is compact on each of the two intervals. -/
-theorem isCompactOperator_valueL_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+theorem isCompactOperator_value_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     IsCompactOperator (W1p.value (mu := volume) (Omega := twoIntervals) (p := p)) :=
-  W1p.isCompactOperator_value_sup PDE.isCompactOperator_valueL_intervalDomain
-    PDE.isCompactOperator_valueL_intervalDomain
+  W1p.isCompactOperator_value_sup PDE.isCompactOperator_value_intervalDomain
+    PDE.isCompactOperator_value_intervalDomain
 
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the mixed eigenvalues of `-Δ` from `λ₂` on are
 positive:** `Ω` has two connected components, so the functions of vanishing gradient span only
@@ -331,7 +331,7 @@ two dimensions of `H¹(Ω)`. -/
 theorem mixedEigenvalue_laplacian_empty_twoIntervals_pos {k : ℕ} (hk : 2 ≤ k) :
     0 < PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k :=
   PDE.mixedEigenvalue_laplacian_pos_of_card_le (empty_disjoint _)
-    isCompactOperator_valueL_twoIntervals
+    isCompactOperator_value_twoIntervals
     ⟨_, intervalDomain_zero_one_subset half_mem_intervalDomain⟩
     (card_connectedComponents_twoIntervals.trans_le hk)
 

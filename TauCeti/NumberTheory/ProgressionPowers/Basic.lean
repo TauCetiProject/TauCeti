@@ -17,6 +17,10 @@ power with prime exponent. Its terms are nonzero. A prime at least the progressi
 divides at most one term by `Int.eq_of_dvd_progressionTerm_of_length_le`, so the exponent
 divides each term's valuation at that prime.
 
+The strict three-term progression triples `progressionTriples k` index the triples of terms
+`(n + i d, n + j d, n + h d)` that are themselves in arithmetic progression, `i + h = 2 j`; each
+such triple of terms gives a Frey curve.
+
 The predicates `PrimitiveSolution.H` and `PrimitiveSolution.HPlus` impose a
 `Real.exp` lower bound on the exponent and successive lower bounds on the length.
 
@@ -100,5 +104,47 @@ theorem dvd_padicValInt_progressionTerm (h : n.gcd d = 1)
     ℓ ∣ padicValInt q (n.progressionTerm d i) :=
   Finset.dvd_padicValInt_of_prod_eq_pow (Finset.mem_range.mpr hi) hp hprod fun hqi _ hj hqj ↦
     Int.eq_of_dvd_progressionTerm_of_length_le h hq (Finset.mem_range.mp hj) hi hqj hqi
+
+/-- The triples `(i, j, h)` of indices below `k` in strict arithmetic progression: `i < j` and
+`i + h = 2 j`, so that `i < j < h` with equal positive spacing. -/
+def progressionTriples (k : ℕ) : Finset (ℕ × ℕ × ℕ) :=
+  (Finset.range k ×ˢ Finset.range k ×ˢ Finset.range k).filter
+    fun t ↦ t.1 < t.2.1 ∧ t.1 + t.2.2 = 2 * t.2.1
+
+variable {j h : ℕ}
+
+@[simp]
+theorem mem_progressionTriples :
+    (i, j, h) ∈ progressionTriples k ↔ i < k ∧ j < k ∧ h < k ∧ i < j ∧ i + h = 2 * j := by
+  simp [progressionTriples, and_assoc]
+
+/-- The indices of a progression triple are strictly increasing. -/
+theorem lt_and_lt_of_mem_progressionTriples (hm : (i, j, h) ∈ progressionTriples k) :
+    i < j ∧ j < h := by
+  rw [mem_progressionTriples] at hm
+  omega
+
+/-- The two gaps of a progression triple are equal and positive. -/
+theorem sub_eq_sub_of_mem_progressionTriples (hm : (i, j, h) ∈ progressionTriples k) :
+    j - i = h - j ∧ 0 < j - i := by
+  rw [mem_progressionTriples] at hm
+  omega
+
+theorem progressionTriples_mono : Monotone progressionTriples := by
+  intro k K hk ⟨i, j, h⟩
+  simp only [mem_progressionTriples]
+  omega
+
+/-- There are progression triples below `k` exactly when `k ≥ 3`. -/
+@[simp]
+theorem progressionTriples_eq_empty_iff : progressionTriples k = ∅ ↔ k ≤ 2 := by
+  refine ⟨fun he ↦ not_lt.mp fun hk ↦ ?_, fun hk ↦ ?_⟩
+  · have : (0, 1, 2) ∈ progressionTriples k := by
+      rw [mem_progressionTriples]
+      omega
+    simp [he] at this
+  · ext ⟨i, j, h⟩
+    simp only [mem_progressionTriples, Finset.notMem_empty, iff_false]
+    omega
 
 end TauCeti.ProgressionPowers

@@ -29,6 +29,7 @@ Minkowski form is its underlying bilinear form.
 
 * `TauCeti.toBilinForm_lorentzForm`: the bilinear form of `lorentzForm` is `minkowskiForm E`.
 * `TauCeti.minkowskiForm_apply_self`: `minkowskiForm E v v = -v.1 ^ 2 + ‖v.2‖ ^ 2`.
+* `TauCeti.ker_minkowskiForm`: the Minkowski form has trivial radical, in every dimension.
 * `TauCeti.isLorentzian_minkowskiForm`: the Minkowski form of a finite-dimensional inner product
   space is Lorentzian.
 * `TauCeti.isLorentzian_minkowskiForm_iff`: the Minkowski form is Lorentzian exactly when `E` is
@@ -95,6 +96,15 @@ theorem isSymm_minkowskiForm : (minkowskiForm E).IsSymm :=
   ⟨fun v w ↦ by
     rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply,
       ContinuousLinearMap.toBilinForm_apply, lorentzForm_comm]⟩
+
+/-- The Minkowski form has trivial radical, in every dimension. -/
+@[simp]
+theorem ker_minkowskiForm : LinearMap.ker (minkowskiForm E) = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
+  have hv' := LinearMap.mem_ker.mp hv
+  have h1 : v.1 = 0 := by simpa using congr($hv' (1, 0))
+  have h2 : v.2 = 0 := by simpa using congr($hv' (0, v.2))
+  exact Prod.ext h1 h2
 
 /-- The Minkowski form of a finite-dimensional inner product space is Lorentzian: the time
 direction `(1, 0)` has square `-1` and the form is the inner product on its orthogonal complement

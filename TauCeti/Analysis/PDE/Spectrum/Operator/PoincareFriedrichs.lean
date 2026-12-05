@@ -130,7 +130,7 @@ private theorem garding_of_poincare
     (1 - kappa * P ^ 2) / (P ^ 2 + 1) * ‖(v : W1p mu Omega 2)‖ ^ 2 ≤
       energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (v : W1p mu Omega 2) +
         -kappa * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 :=
-  mul_norm_sq_le_of_gradient_sub_value_bound (A := 1) (B := kappa) (by linarith)
+  W1p.mul_norm_sq_le_of_gradient_sub_value_bound (A := 1) (B := kappa) (by linarith)
     (by rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq]; linarith)
     (hP _ v.property)
 

@@ -19,12 +19,14 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Integrability of logarithms
@@ -64,6 +66,10 @@ For a finite measure, that logarithmic moment suffices for integrability of the 
 kernel `log (x² + t²) / 2` at nonzero height. Taking the absolute-value pushforward of a real
 measure preserves integrability and the integral of the real logarithm.
 
+A continuous nowhere-vanishing function `g` on a second-countable space with `g → 1` at infinity
+has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1 - g|` where
+`g ≥ 1 / 2`.
+
 ## Main declarations
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
@@ -94,6 +100,8 @@ measure preserves integrability and the integral of the real logarithm.
   integrates the regularized logarithmic kernel at each nonzero height.
 * `MeasureTheory.Measure.integrable_log_map_abs_iff`, `MeasureTheory.Measure.integral_log_map_abs`:
   integrability and the integral of `Real.log` are invariant under the absolute-value pushforward.
+* `TauCeti.integrable_log_of_integrable_one_sub`: a continuous nowhere-vanishing `g` with `g → 1`
+  at infinity and `1 - g` integrable has integrable `log g`.
 
 ## References
 
@@ -274,13 +282,8 @@ integrable. -/
 theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] (z : E) :
-    LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ := by
-  -- The kernel is `log ‖·‖` composed with the measure-preserving reflection `w ↦ z - w`.
-  have hmap : μ.map (Homeomorph.subLeft z) = μ := (μ.measurePreserving_sub_left z).map_eq
-  have hloc : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) (μ.map (Homeomorph.subLeft z)) := by
-    rw [hmap]
-    exact locallyIntegrable_log_norm
-  exact (locallyIntegrable_map_homeomorph _).1 hloc
+    LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
+  locallyIntegrable_log_norm.comp_sub_left z
 
 /-- Every natural power `t ↦ (log t) ^ k` of the real logarithm is interval integrable on every
 interval. For `k = 1` this is Mathlib's `intervalIntegrable_log'`. -/
@@ -525,5 +528,27 @@ theorem not_intervalIntegrable_mul_one_sub_log_inv :
       (tendsto_log_nhdsGT_zero.mono_left (nhdsWithin_mono _ Ioc_subset_Ioi_self)))
   · exact ((isBigO_refl _ _).neg_left).congr' (hderiv.mono fun r hr ↦ hr.deriv.symm)
       EventuallyEq.rfl
+
+/-- A continuous nowhere-vanishing real function `g` with `g → 1` at infinity and `1 - g`
+integrable has integrable logarithm. Where `g ≥ 1 / 2`, which holds off a compact set,
+`|log g| ≤ 2 |1 - g|`; on compact sets `log g` is continuous, hence integrable. -/
+theorem integrable_log_of_integrable_one_sub {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [R1Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} [IsLocallyFiniteMeasure μ] {g : X → ℝ} (hg : Continuous g)
+    (hg₀ : ∀ x, g x ≠ 0) (hglim : Tendsto g (cocompact X) (𝓝 1))
+    (hgi : Integrable (fun x ↦ 1 - g x) μ) :
+    Integrable (fun x ↦ Real.log (g x)) μ := by
+  refine LocallyIntegrable.integrable_of_isBigO_cocompact (hg.log hg₀).locallyIntegrable
+    (Asymptotics.IsBigO.of_bound 2 ?_) (hgi.integrableAtFilter _)
+  filter_upwards [hglim.eventually (eventually_ge_nhds (by norm_num : (1 / 2 : ℝ) < 1))]
+    with x hx
+  have hpos : 0 < g x := by linarith
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_le]
+  have hlog := Real.log_le_sub_one_of_pos hpos
+  have hinv := Real.one_sub_inv_le_log_of_pos hpos
+  have hinv₂ : (g x)⁻¹ - 1 ≤ 2 * |1 - g x| := by
+    rw [inv_eq_one_div, div_sub_one hpos.ne', div_le_iff₀ hpos]
+    nlinarith [le_abs_self (1 - g x), abs_nonneg (1 - g x)]
+  constructor <;> linarith [neg_abs_le (1 - g x), le_abs_self (1 - g x)]
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.ActionSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
+public import TauCeti.Algebra.Homology.DG.Twisted.Map
 public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyFunctorOfHomotopy
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
@@ -55,6 +56,8 @@ least `a`, the algebraic content of the tautological long exact sequence of symp
   cocycles which are functorial up to parametrized cocycles.
 * `TauCeti.ContinuationSystem.homologyFunctor`: their cohomology in degree `n`, a functor on `ι`.
 * `TauCeti.ContinuationSystem.const`: the constant system of a single twisting cocycle.
+* `TauCeti.ContinuationSystem.map`: the image of a continuation system under a morphism of DG
+  algebras, such as the classical system of an augmentation.
 * `TauCeti.ContinuationSystem.Subsystem`: sets of generators spanning subcomplexes throughout.
 * `TauCeti.ContinuationSystem.Subsystem.toSub`, `TauCeti.ContinuationSystem.Subsystem.toQuotient`:
   the continuation systems of their subcomplexes and of the quotient complexes.
@@ -88,7 +91,7 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti
 
-universe w uR uA uM uP
+universe w uR uA uB uM uP
 
 variable {R : Type uR} {A : Type uA} {M : Type uM}
   [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [Module R M]
@@ -202,6 +205,49 @@ theorem homologyFunctor_const_map (n : ℤ) {i j : ι} (g : i ⟶ j) :
   exact hn
 
 end Const
+
+/-! ### Images under morphisms of differential graded algebras -/
+
+section Map
+
+variable {B : Type uB} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+  {dB : B →ₗ[R] B} {hB : IsDGAlgebra ℬ dB} (f : DGAlgHom h hB)
+
+/-- The **image of a continuation system** under a morphism `f` of differential graded algebras:
+the same generators, with the images of its twisting cocycles and of its continuation cocycles.
+For an augmentation `ε`, the image is the system of classical complexes with scalar entries
+`ε(m x y)` and `ε(ν x y)`. The body is exposed: the continuation and parametrized cocycles of the
+image are typed by its cocycles, which are definitionally the images of those of `S`. -/
+@[expose]
+def map : ContinuationSystem.{w, uR, uB, uP} ℬ dB hB ι where
+  P := S.P
+  ind := S.ind
+  m i := (S.m i).map f
+  ν _ _ hij := (S.ν hij).map f
+  nonempty_refl i := (S.nonempty_refl i).map fun η ↦ by
+    rw [← ContinuationCocycle.map_refl]
+    exact η.map f
+  nonempty_comp _ _ _ hij hjk := (S.nonempty_comp hij hjk).map fun η ↦ by
+    rw [← ContinuationCocycle.map_comp]
+    exact η.map f
+
+@[simp]
+theorem map_P (i : ι) : (S.map f).P i = S.P i :=
+  (rfl)
+
+@[simp]
+theorem map_ind (i : ι) : (S.map f).ind i = S.ind i :=
+  (rfl)
+
+@[simp]
+theorem map_m (i : ι) : (S.map f).m i = (S.m i).map f :=
+  (rfl)
+
+@[simp]
+theorem map_ν {i j : ι} (hij : i ≤ j) : (S.map f).ν hij = (S.ν hij).map f :=
+  (rfl)
+
+end Map
 
 /-! ### Subsystems -/
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.GroupTheory.AlmostConjugate
+public import TauCeti.RepresentationTheory.Induction.Permutation
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.GroupTheory.Perm.FixedBy
@@ -24,7 +26,18 @@ the convention of `TauCeti.Subgroup.almostConjugate_iff_forall_natCard_fixedBy_e
 element `g` fixes the coset `xH` exactly when `x⁻¹ g x ∈ H`. As `H₁` is the stabilizer of `2` and
 `H₂` the stabilizer of `0`, each coset space is `Fin 3` with its natural action of `S₃`. The
 coset permutation characters are therefore `3, 1, 0` on the identity, the transpositions and the
-three-cycles.
+three-cycles. Over any field `k` these are the values of the character of the permutation
+representation `k[S₃ ⧸ Hᵢ]` (`char_ofMulAction_quotient_H₁`, `char_ofMulAction_quotient_H₂`).
+
+Equal characters do not see the convention, but the fixed cosets themselves do. The transposition
+`(0 1)` fixes exactly the identity coset among the cosets of `H₁`
+(`fixedBy_swap_zero_one_quotient_H₁`), while among the cosets of `H₂` it fixes only `(0 2)H₂` and
+not the identity coset (`fixedBy_swap_zero_one_quotient_H₂`).
+
+## References
+
+* J.-P. Serre, *Linear Representations of Finite Groups*, Springer GTM 42 (1977), §2.3, Exercise
+  2.6 (the character of a permutation representation is the number of fixed points).
 -/
 
 public section
@@ -110,5 +123,72 @@ example {g : Perm (Fin 3)} (hg : g.IsThreeCycle) :
 example : H₁.AlmostConjugate H₂ :=
   Subgroup.almostConjugate_iff_forall_natCard_fixedBy_eq.2 fun g ↦ by
     rw [natCard_fixedBy_quotient_H₁, natCard_fixedBy_quotient_H₂]
+
+/-! ### The permutation representations `k[S₃ ⧸ Hᵢ]` -/
+
+section Character
+
+variable (k : Type*) [Field k]
+
+/-- **The character of the permutation representation `k[S₃ ⧸ ⟨(0 1)⟩]`** at `g` is the number of
+points of `Fin 3` fixed by `g`. -/
+theorem char_ofMulAction_quotient_H₁ (g : Perm (Fin 3)) :
+    (Representation.ofMulAction k (Perm (Fin 3)) (Perm (Fin 3) ⧸ H₁)).character g =
+      Nat.card (fixedBy (Fin 3) g) := by
+  rw [char_ofMulAction, ← natCard_fixedBy_quotient_H₁,
+    Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ mem_fixedBy.symm)]
+
+/-- **The character of the permutation representation `k[S₃ ⧸ ⟨(1 2)⟩]`** at `g` is the number of
+points of `Fin 3` fixed by `g`. -/
+theorem char_ofMulAction_quotient_H₂ (g : Perm (Fin 3)) :
+    (Representation.ofMulAction k (Perm (Fin 3)) (Perm (Fin 3) ⧸ H₂)).character g =
+      Nat.card (fixedBy (Fin 3) g) := by
+  rw [char_ofMulAction, ← natCard_fixedBy_quotient_H₂,
+    Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ mem_fixedBy.symm)]
+
+-- The character of `k[S₃ ⧸ ⟨(0 1)⟩]` is `3, 1, 0` on the identity, transpositions, three-cycles.
+example : (Representation.ofMulAction k (Perm (Fin 3)) (Perm (Fin 3) ⧸ H₁)).character 1 = 3 := by
+  rw [char_ofMulAction_quotient_H₁, natCard_fixedBy_fin_three_one, Nat.cast_ofNat]
+
+example {g : Perm (Fin 3)} (hg : g.IsSwap) :
+    (Representation.ofMulAction k (Perm (Fin 3)) (Perm (Fin 3) ⧸ H₁)).character g = 1 := by
+  rw [char_ofMulAction_quotient_H₁, natCard_fixedBy_fin_three_of_isSwap hg, Nat.cast_one]
+
+example {g : Perm (Fin 3)} (hg : g.IsThreeCycle) :
+    (Representation.ofMulAction k (Perm (Fin 3)) (Perm (Fin 3) ⧸ H₁)).character g = 0 := by
+  rw [char_ofMulAction_quotient_H₁, natCard_fixedBy_fin_three_of_isThreeCycle hg, Nat.cast_zero]
+
+end Character
+
+/-! ### The left action on cosets -/
+
+/-- For a transposition `τ` of `S₃`, the cosets of `⟨τ⟩` fixed by `g` are exactly the coset `y⟨τ⟩`
+when `x⁻¹ g x ∈ {1, τ}` holds exactly for the `x` with `x⁻¹ y ∈ {1, τ}`. Both conditions are
+decidable statements about `S₃`, so instances are checked by enumeration. -/
+private theorem fixedBy_quotient_zpowers_eq_singleton {τ : Perm (Fin 3)} (hτ : τ.IsSwap)
+    (g y : Perm (Fin 3))
+    (h : ∀ x : Perm (Fin 3),
+      (x⁻¹ * g * x = 1 ∨ x⁻¹ * g * x = τ) ↔ (x⁻¹ * y = 1 ∨ x⁻¹ * y = τ)) :
+    fixedBy (Perm (Fin 3) ⧸ Subgroup.zpowers τ) g = {(y : Perm (Fin 3) ⧸ Subgroup.zpowers τ)} := by
+  ext q
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [mem_fixedBy, smul_quotientGroup_mk_eq_self_iff, Set.mem_singleton_iff, QuotientGroup.eq,
+    Subgroup.mem_zpowers_iff_of_orderOf_eq_two hτ.orderOf,
+    Subgroup.mem_zpowers_iff_of_orderOf_eq_two hτ.orderOf]
+  exact h x
+
+/-- Among the cosets of `⟨(0 1)⟩`, the transposition `(0 1)` fixes exactly the identity coset. -/
+theorem fixedBy_swap_zero_one_quotient_H₁ :
+    fixedBy (Perm (Fin 3) ⧸ H₁) (swap 0 1 : Perm (Fin 3)) =
+      {((1 : Perm (Fin 3)) : Perm (Fin 3) ⧸ H₁)} :=
+  fixedBy_quotient_zpowers_eq_singleton (Perm.swap_isSwap_iff.2 (by decide)) _ _ (by decide)
+
+/-- Among the cosets of `⟨(1 2)⟩`, the transposition `(0 1)` fixes exactly the coset
+`(0 2)⟨(1 2)⟩`, and not the identity coset: the action is by left multiplication, under which
+`g` fixes `x⟨(1 2)⟩` exactly when `x⁻¹ g x ∈ ⟨(1 2)⟩`. -/
+theorem fixedBy_swap_zero_one_quotient_H₂ :
+    fixedBy (Perm (Fin 3) ⧸ H₂) (swap 0 1 : Perm (Fin 3)) =
+      {((swap 0 2 : Perm (Fin 3)) : Perm (Fin 3) ⧸ H₂)} :=
+  fixedBy_quotient_zpowers_eq_singleton (Perm.swap_isSwap_iff.2 (by decide)) _ _ (by decide)
 
 end TauCeti.Examples.AlmostConjugateSymmetricThree

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
-import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
@@ -139,32 +138,20 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
       HolderOnWith C₀ γ₀ v (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  obtain ⟨r, hnr, hrq⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hqn
-  have hnr' : (n : ℝ) + 1 < r := by exact_mod_cast hnr
-  have hcard : (Fintype.card (Fin (n + 1)) : ℝ) = n + 1 := by simp
-  have : (0 : ℝ) ≤ n := n.cast_nonneg
-  obtain ⟨γ₀, C₀, hγ₀, -, -, hDG⟩ := hLip.exists_ae_eq_and_holderOnWith_quasilinear
-    (mu := volume) hΩ (lam := lam) (Lam := Lam) (r := r) (q := n + 3)
-    (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by rw [hcard]; linarith)
-    (by push_cast; linarith) (by rw [hcard]; push_cast; linarith)
+  obtain ⟨r, γ₀, C₀, hrq, hγ₀, -, -, hDG⟩ :=
+    hLip.exists_le_and_ae_eq_and_holderOnWith_quasilinear (mu := volume) hΩ lam Lam
+      (by simpa using hqn)
   obtain ⟨hAΩ, hAm, hAc⟩ := caratheodory_of_holderOnWith hα hA hAx hAs
   have hGtop : MemLp G ⊤ (volume.restrict Ω) :=
     hG.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure
-  -- The equation holds against all of `H¹₀(Ω)`.
-  have hell := UniformlyEllipticOn.apply_of_forall hAΩ (W1p.value u)
-  have hint : MemLp (fun x => energyIntegrand (A x (W1p.value u x)) 0 0) ⊤ (volume.restrict Ω) :=
-    memLp_energyIntegrand_of_bounds hell.upper_nonneg
-      ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
-        (hAc.mono fun _ hx => hx.continuousAt)) aestronglyMeasurable_const
-      aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
-      (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
-  have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl hint hu
-    (hGtop.mono_exponent le_top) (hf.mono_exponent hq2)
   -- `w` is Lipschitz on the bounded set `Ω`, so it is bounded there.
   obtain ⟨K₀, hw0⟩ := ((holderOnWith_one.2 hwL).isBounded_image hΩ).exists_norm_le
   obtain ⟨v₀, huv₀, hv₀⟩ := hDG (u := u) (g := g) (G := w) (K₀ := K₀.toNNReal) (K₁ := K₁)
-    (F := fun x => -G x) hAΩ hAm hAc (hf.mono_exponent hrq.le) (hGtop.neg.mono_exponent le_top)
-    hug (fun φ => by simpa only [W1p.restrictL_self] using hw φ) hgw hwL
+    (F := fun x => -G x) hAΩ hAm hAc (hf.mono_exponent hrq) (hGtop.neg.mono_exponent le_top)
+    hug (fun φ => by
+      simpa only [sub_zero] using energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner
+        hAΩ hAm hAc (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top)
+        (hf.mono_exponent hq2) hu φ) hgw hwL
     fun x hx => (hw0 _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)
   obtain ⟨v₁, hv₁₀, hv₁⟩ := hv₀.exists_eqOn_holderOnWith_closure hγ₀
   exact ⟨γ₀, _, v₁, hγ₀, huv₀.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet

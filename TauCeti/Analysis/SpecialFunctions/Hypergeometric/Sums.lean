@@ -12,7 +12,7 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -42,7 +42,7 @@ is a nonpositive integer. Meanwhile, the exterior condition `max ‖z₀‖ ‖z
 and keeps `z⁻¹` off `[1, ∞)`.
 
 Building on the terminating-polynomial API in
-`TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic` and
+`TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss` and
 `Complex.eulerIntegral_neg_natCast` in
 `TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic`, this file proves that for
 any `z₀ ≠ 0` and all complex parameters `a`, `b`, `c`, the DLMF 15.15.1 series converges absolutely

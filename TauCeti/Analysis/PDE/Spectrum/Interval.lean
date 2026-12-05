@@ -142,7 +142,7 @@ Dirichlet eigenvalue `λₖ(a, b)`.
   `TauCeti.PDE.isLeast_exists_ne_zero_forall_inner_gradient_eq_intervalDomain_left`: the weak
   mixed eigenvalues of `-Δ` on `(a, b)` with Dirichlet part `Γ = {a}`, tested on `H¹_Γ(a, b)`, are
   `{((2k + 1) π / (2 (b - a)))² | k ≥ 0}`, with least element `(π / (2 (b - a)))²`.
-* `TauCeti.PDE.isCompactOperator_valueL_intervalDomain`: Rellich compactness of
+* `TauCeti.PDE.isCompactOperator_value_intervalDomain`: Rellich compactness of
   `W^{1,p}(a, b) → Lᵖ(a, b)`.
 * `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff`: the
   eigenvalues of the Neumann resolvent `(-Δ_∅ + 1)⁻¹` on `(a, b)` are the numbers
@@ -852,7 +852,7 @@ theorem isLeast_exists_ne_zero_forall_inner_gradient_eq_intervalDomain_left (hab
 /-- **Rellich compactness on an interval.** For `1 ≤ p ≤ ∞`, the value map
 `W^{1,p}(a, b) → Lᵖ(a, b)` is a compact operator, since the interval is a ball of the line
 (`TauCeti.PDE.coe_intervalDomain_eq_ball`). -/
-theorem isCompactOperator_valueL_intervalDomain {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+theorem isCompactOperator_value_intervalDomain {p : ℝ≥0∞} [Fact (1 ≤ p)] :
     IsCompactOperator (W1p.value (mu := volume) (Omega := intervalDomain a b) (p := p)) := by
   have h : intervalDomain a b =
       ⟨Metric.ball (lineEquiv ((a + b) / 2)) ((b - a) / 2), Metric.isOpen_ball⟩ :=
@@ -869,7 +869,7 @@ theorem spectrum_mixedOperator_laplacian_empty_intervalDomain (hab : a < b) :
       (Omega := intervalDomain a b) (1 : Matrix (Fin 1) (Fin 1) ℝ)) ∅).spectrum =
       {kappa | ∃ k : ℕ, kappa = (k * π / (b - a)) ^ 2} := by
   rw [spectrum_mixedOperator_laplacian (empty_disjoint _)
-    isCompactOperator_valueL_intervalDomain]
+    isCompactOperator_value_intervalDomain]
   ext kappa
   exact exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab
 
@@ -947,7 +947,7 @@ theorem isLeast_rayleigh_meanZero_intervalDomain (hab : a < b) :
         r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2}
       ((π / (b - a)) ^ 2) := by
   obtain ⟨kappa, h1, h2⟩ := exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero
-    isCompactOperator_valueL_intervalDomain (isPreconnected_intervalDomain a b)
+    isCompactOperator_value_intervalDomain (isPreconnected_intervalDomain a b)
     (nonempty_intervalDomain_iff.2 hab)
   rwa [h1.unique (isLeast_neumannEigenvalue_pos_intervalDomain hab)] at h2
 
@@ -969,7 +969,7 @@ theorem forall_inner_gradient_eq_iff_intervalDomain (u : W1p volume (intervalDom
     obtain rfl : u = 0 := W1p.ext_value <| Lp.ext <| by simp [h0, Filter.EventuallyEq]
     simp [h0]
   exact forall_inner_gradient_eq_iff_of_isLeast_neumannEigenvalue_pos
-    isCompactOperator_valueL_intervalDomain (isPreconnected_intervalDomain a b)
+    isCompactOperator_value_intervalDomain (isPreconnected_intervalDomain a b)
     (isLeast_neumannEigenvalue_pos_intervalDomain hab) u
 
 /-- **The second Neumann eigenvalue of an interval is attained by the first cosine mode.** Some

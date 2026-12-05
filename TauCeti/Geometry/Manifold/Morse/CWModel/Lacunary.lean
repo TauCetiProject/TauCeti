@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.AlgebraicTopology.Cellular.Lacunary
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Proper
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 
 /-!
 # The lacunary principle for the homology of a Morse function
@@ -132,14 +133,13 @@ theorem IsMorse.nonempty_singularHomology_iso_sigma [CompactSpace M] (hf : IsMor
     {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) :
     Nonempty (((singularHomologyFunctor A n).obj R).obj (TopCat.of M) ≅
       ∐ fun _ : ↥{x ∈ criticalPoints I f | manifoldMorseIndex I f x = n} ↦ R) := by
-  obtain ⟨W, _, _, _, hfin, ⟨e⟩, c⟩ := hf.exists_finite_cwComplex_homotopyEquiv
+  obtain ⟨W, _, _, _, hfin, e, c, -⟩ := hf.exists_finite_cwComplex_homotopyEquiv
   -- The model is finite, so its cell coproducts are finite, hence exact.
   have := Abelian.hasFiniteBiproducts (C := A)
   have : ∀ m, HasExactColimitsOfShape (Discrete (cell (univ : Set W) m)) A := fun m ↦
     have := hfin.finite_cell m
     inferInstance
-  exact nonempty_singularHomology_iso_sigma_of_homotopyEquiv e.symm (fun m ↦ (c m).some) hsucc
-    hpred R
+  exact nonempty_singularHomology_iso_sigma_of_homotopyEquiv e.symm c hsucc hpred R
 
 /-- **The lacunary principle for a proper Morse function.** Let `f` be a proper Morse function
 bounded below on a boundaryless manifold. If `f` has no critical points of index `n` or none of
