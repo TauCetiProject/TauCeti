@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The sign-refined torsion of a based two-periodic complex
@@ -42,7 +43,8 @@ differentials vanishes it is the torsion itself: the zero complex has sign-refin
 by multiplication by `a` from the odd to the even space has sign-refined torsion `a⁻¹`
 (`HomologicalComplex.signRefinedParityTorsion_of_d_zero_one`). Since the ranks do not depend on
 the bases, it changes under a change of bases by the same determinants as the torsion
-(`HomologicalComplex.signRefinedParityTorsion_eq_mul_det`), and it is natural under scalar
+(`HomologicalComplex.signRefinedParityTorsion_eq_mul_det`), it is invariant under isomorphisms of
+based complexes (`HomologicalComplex.signRefinedParityTorsion_map`), and it is natural under scalar
 extension (`HomologicalComplex.map_signRefinedParityTorsion`).
 
 Over a reduced Artinian ring `Q`, the finite product of its residue fields, the componentwise
@@ -53,7 +55,8 @@ along `A → Q → Q ⧸ m`, as for the componentwise torsion
 `HomologicalComplex.componentwiseParityTorsion`. It differs from the componentwise torsion by an
 element `ε` with `ε * ε = 1`, a sign in each component
 (`HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul`), and has the same
-zero pattern, normalization, field case, naturality and basis-change formula.
+zero pattern, normalization, field case, naturality, basis-change formula and invariance under
+isomorphisms.
 
 ## Main definitions
 
@@ -69,7 +72,11 @@ zero pattern, normalization, field case, naturality and basis-change formula.
 * `HomologicalComplex.signRefinedParityTorsion_of_d_zero_one`,
   `HomologicalComplex.signRefinedParityTorsion_of_d_one_zero`,
   `HomologicalComplex.signRefinedParityTorsion_eq_one`: the two-term and zero complexes.
-* `HomologicalComplex.signRefinedParityTorsion_eq_mul_det`: the basis-change formula.
+* `HomologicalComplex.signRefinedParityTorsion_eq_mul_det`,
+  `HomologicalComplex.signRefinedParityTorsion_reindex`: the basis-change formula, and its case of
+  reordered bases.
+* `HomologicalComplex.signRefinedParityTorsion_map`: invariance under isomorphisms of based
+  complexes.
 * `HomologicalComplex.signRefinedParityTorsion_biprod`: the sign-refined torsion is multiplicative
   on direct sums, with no sign.
 * `HomologicalComplex.map_signRefinedParityTorsion`: scalar extension along a homomorphism of
@@ -82,6 +89,10 @@ zero pattern, normalization, field case, naturality and basis-change formula.
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_mul_det`: the components, zero
   pattern, field case, naturality and basis-change formula of the componentwise sign-refined
   torsion.
+* `HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq`,
+  `HomologicalComplex.componentwiseSignRefinedParityTorsion_reindex`,
+  `HomologicalComplex.componentwiseSignRefinedParityTorsion_map`: invariance under a change of
+  coefficient ring preserving the matrices, reordering of the bases, and isomorphisms.
 
 ## References
 
@@ -128,6 +139,7 @@ theorem signRefinedParityTorsion_eq_zero_iff : C.signRefinedParityTorsion c = 0 
   simp [signRefinedParityTorsion_def]
 
 /-- The sign-refined torsion of a two-periodic complex that is not acyclic is `0`. -/
+@[simp]
 theorem signRefinedParityTorsion_of_not_acyclic (h : ¬C.Acyclic) :
     C.signRefinedParityTorsion c = 0 :=
   signRefinedParityTorsion_eq_zero_iff.2 h
@@ -135,6 +147,12 @@ theorem signRefinedParityTorsion_of_not_acyclic (h : ¬C.Acyclic) :
 /-- The sign-refined torsion of an acyclic two-periodic complex is nonzero. -/
 theorem signRefinedParityTorsion_ne_zero (h : C.Acyclic) : C.signRefinedParityTorsion c ≠ 0 :=
   fun h₀ ↦ signRefinedParityTorsion_eq_zero_iff.1 h₀ h
+
+/-- A based two-periodic complex whose even and odd bases have different sizes is not acyclic, so
+its sign-refined torsion is `0`. -/
+theorem signRefinedParityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) :
+    C.signRefinedParityTorsion c = 0 := by
+  rw [signRefinedParityTorsion_def, parityTorsion_eq_zero_of_ne h, mul_zero]
 
 /-- A two-periodic complex one of whose two differentials vanishes has sign-refined torsion equal
 to its torsion. -/
@@ -181,6 +199,16 @@ theorem signRefinedParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin (n i)) F (C.
   rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def, parityTorsion_eq_mul_det c,
     mul_assoc]
 
+variable (c) in
+/-- Reordering the bases `c i` of `C` by permutations `σ i` multiplies the sign-refined torsion by
+the product of the signs of `σ 0` and `σ 1`. -/
+theorem signRefinedParityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.signRefinedParityTorsion (fun i ↦ (c i).reindex (σ i)) =
+      C.signRefinedParityTorsion c *
+        (((Equiv.Perm.sign (σ 0) : ℤ) : F) * ((Equiv.Perm.sign (σ 1) : ℤ) : F)) := by
+  rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def, parityTorsion_reindex c,
+    mul_assoc]
+
 /-- **Scalar extension of the sign-refined torsion.** Let `φ : F →+* K` be a homomorphism of
 fields, and let `D` be a two-periodic complex of vector spaces over `K` with bases `e i` in which
 the matrices of the differentials are the images under `φ` of the matrices of the differentials of
@@ -223,7 +251,7 @@ theorem signRefinedParityTorsion_biprod (c₁ : ∀ i, Basis (Fin (n₁ i)) F (C
   set b₃ := finrank F (LinearMap.range (C₃.d 1 0).hom)
   have h : (a₁ + a₃) * (b₁ + b₃) + (a₃ * b₁ + b₃ * a₁) =
       a₁ * b₁ + a₃ * b₃ + 2 * (a₃ * b₁ + b₃ * a₁) := by ring
-  rw [← mul_assoc, ← pow_add, h, pow_add, pow_mul, neg_one_sq, one_pow, mul_one, pow_add]
+  rw [← mul_assoc, ← pow_add, h, TauCeti.neg_one_pow_add_two_mul, pow_add]
   ring
 
 end Biprod
@@ -298,10 +326,19 @@ theorem componentwiseSignRefinedParityTorsion_eq_one (h₀ : n 0 = 0) (h₁ : n 
   (eq_componentwiseSignRefinedParityTorsion_iff.2 fun _ ↦ by
     rw [map_one, signRefinedParityTorsion_eq_one h₀ h₁]).symm
 
+/-- A based two-periodic complex whose even and odd bases have different sizes has componentwise
+sign-refined torsion `0`: no coordinate base change to a field is acyclic. -/
+theorem componentwiseSignRefinedParityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) :
+    C.componentwiseSignRefinedParityTorsion c f = 0 :=
+  componentwiseSignRefinedParityTorsion_eq_zero_iff.2 fun _ ↦
+    signRefinedParityTorsion_eq_zero_iff.1
+      (signRefinedParityTorsion_eq_zero_of_ne (c := C.matrixBaseChangeBasis c _) h)
+
 /-- **The componentwise sign-refined torsion is a componentwise sign times the componentwise
-torsion.** There is `ε : Q` with `ε * ε = 1`, equal to `(-1) ^ (r₀ r₁)` in each residue field for
-the ranks `r₀`, `r₁` of the differentials of the base change there, with
-`τ'(C) = ε · τ(C)`. -/
+torsion.** There is `ε : Q` with `ε * ε = 1`, so that `ε` is `±1` in each residue field of `Q`,
+with `τ'(C) = ε · τ(C)`. In each residue field where the base change of `C` is acyclic, this forces
+`ε` to be `(-1) ^ (r₀ r₁)` for the ranks `r₀`, `r₁` of the differentials of the base change there;
+in the other residue fields both torsions vanish and `ε` is unconstrained there. -/
 theorem exists_componentwiseSignRefinedParityTorsion_eq_mul :
     ∃ ε : Q, ε * ε = 1 ∧
       C.componentwiseSignRefinedParityTorsion c f = ε * C.componentwiseParityTorsion c f :=
@@ -347,6 +384,26 @@ theorem map_componentwiseSignRefinedParityTorsion {Q' : Type*} [CommRing Q'] [Is
       rw [toMatrix_matrixBaseChange_d, toMatrix_matrixBaseChange_d, Matrix.map_map,
         RingHom.coe_comp]
 
+/-- The componentwise sign-refined torsion is invariant under a change of coefficient ring of the
+complex which preserves the matrices of the differentials: if the differentials of a based
+two-periodic complex `(C', c')` over `A'` have the images under `h : A →+* A'` of the matrices of
+the differentials of `C`, then the componentwise sign-refined torsion of `C'` along `f'` is the
+componentwise sign-refined torsion of `C` along `f' ∘ h`. -/
+theorem componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq {A' : Type*} [CommRing A']
+    {C' : HomologicalComplex (ModuleCat A') (ComplexShape.up (ZMod 2))}
+    {c' : ∀ i, Basis (Fin (n i)) A' (C'.X i)} (h : A →+* A')
+    (hd : ∀ i j, LinearMap.toMatrix (c' i) (c' j) (C'.d i j).hom =
+      (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map h)
+    (f' : A' →+* Q) :
+    C'.componentwiseSignRefinedParityTorsion c' f' =
+      C.componentwiseSignRefinedParityTorsion c (f'.comp h) :=
+  eq_componentwiseSignRefinedParityTorsion_iff.2 fun m ↦ by
+    rw [mk_componentwiseSignRefinedParityTorsion]
+    -- Both coordinate base changes have the same differential matrices, so their sign-refined
+    -- torsions agree by scalar extension along the identity.
+    exact (map_signRefinedParityTorsion (RingHom.id _) fun i j ↦ by
+      simp [hd, Matrix.map_map, Function.comp_assoc]).symm
+
 variable (c) in
 /-- The basis-change formula for the componentwise sign-refined torsion: replacing the bases
 `c i` of `C` by `c' i` multiplies it by `f [c'₀ / c₀] · f [c₁ / c'₁]`, where `[c'ᵢ / cᵢ]` is the
@@ -359,6 +416,61 @@ theorem componentwiseSignRefinedParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin
       signRefinedParityTorsion_def, parityTorsion_matrixBaseChange_eq_mul_det _ c c',
       finrank_range_matrixBaseChange_d_eq _ c c', finrank_range_matrixBaseChange_d_eq _ c c',
       RingHom.comp_apply, RingHom.comp_apply, mul_assoc]).symm
+
+/-- Reordering the bases `c i` of a two-periodic complex by permutations `σ i` multiplies the
+componentwise sign-refined torsion by the product of the signs of `σ 0` and `σ 1`. -/
+theorem componentwiseSignRefinedParityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.componentwiseSignRefinedParityTorsion (fun i ↦ (c i).reindex (σ i)) f =
+      C.componentwiseSignRefinedParityTorsion c f *
+        (((Equiv.Perm.sign (σ 0) * Equiv.Perm.sign (σ 1) : ℤˣ) : ℤ) : Q) := by
+  rw [componentwiseSignRefinedParityTorsion_eq_mul_det (c := c)]
+  congr 1
+  simp only [Basis.coe_reindex, Basis.det_reindex, AlternatingMap.map_perm, Basis.det_self,
+    Equiv.Perm.sign_symm]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 0)) with h₀ | h₀ <;>
+    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with h₁ | h₁ <;>
+    simp [h₀, h₁]
+
+/-- Enumerating bases `b i` of a two-periodic complex by bijections `σ i` instead of `σ' i`
+multiplies the componentwise sign-refined torsion by the product of the signs of the permutations
+`(σ' i).symm.trans (σ i)` of `Fin (n i)`, for `i = 0, 1`. -/
+theorem componentwiseSignRefinedParityTorsion_reindex_eq_reindex_mul_sign {κ : ZMod 2 → Type*}
+    (b : ∀ i, Basis (κ i) A (C.X i)) (σ σ' : ∀ i, κ i ≃ Fin (n i)) :
+    C.componentwiseSignRefinedParityTorsion (fun i ↦ (b i).reindex (σ i)) f =
+      C.componentwiseSignRefinedParityTorsion (fun i ↦ (b i).reindex (σ' i)) f *
+        (((Equiv.Perm.sign ((σ' 0).symm.trans (σ 0)) *
+          Equiv.Perm.sign ((σ' 1).symm.trans (σ 1)) : ℤˣ) : ℤ) : Q) := by
+  have h : (fun i ↦ (b i).reindex (σ i)) =
+      fun i ↦ ((b i).reindex (σ' i)).reindex ((σ' i).symm.trans (σ i)) :=
+    funext fun i ↦ Basis.eq_of_apply_eq fun l ↦ by simp
+  rw [h]
+  exact componentwiseSignRefinedParityTorsion_reindex fun i ↦ (σ' i).symm.trans (σ i)
+
+/-- **Invariance of the componentwise sign-refined torsion under isomorphisms of based
+complexes.** Transporting the bases `c i` of a two-periodic complex `C` along an isomorphism
+`e : C ≅ D` gives bases of `D` in which `D` has the componentwise sign-refined torsion of `C`. -/
+theorem componentwiseSignRefinedParityTorsion_map
+    {D : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} (e : C ≅ D) :
+    D.componentwiseSignRefinedParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) f =
+      C.componentwiseSignRefinedParityTorsion c f := by
+  rw [componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq (c := c) (RingHom.id A)
+    (fun i j ↦ ?_) f, RingHom.comp_id]
+  -- In the transported bases the differentials of `D` have the matrices of those of `C`.
+  ext k l
+  have h := (Hom.isoApp e i).hom_inv_id_apply (c i l)
+  simp only [Hom.isoApp_hom, Hom.isoApp_inv] at h
+  simp [LinearMap.toMatrix_apply, Basis.map_repr, ← Hom.comm_apply, h]
+
+/-- The sign-refined torsion is invariant under isomorphisms of based two-periodic complexes:
+transporting the bases `c i` of `C` along an isomorphism `e : C ≅ D` gives bases of `D` for which
+`D` has the same sign-refined torsion as `C`. -/
+theorem signRefinedParityTorsion_map {F : Type*} [Field F]
+    {C D : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))}
+    (c : ∀ i, Basis (Fin (n i)) F (C.X i)) (e : C ≅ D) :
+    D.signRefinedParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) =
+      C.signRefinedParityTorsion c := by
+  rw [← componentwiseSignRefinedParityTorsion_id, componentwiseSignRefinedParityTorsion_map,
+    componentwiseSignRefinedParityTorsion_id]
 
 end Componentwise
 

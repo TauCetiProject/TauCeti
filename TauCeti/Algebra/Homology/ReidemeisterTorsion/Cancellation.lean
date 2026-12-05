@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.SignRefined
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.SignRefined
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Cons
 import TauCeti.RingTheory.Artinian.EquivPi
@@ -496,14 +497,10 @@ theorem signRefinedParityTorsion_eq_of_cancel_one_zero
       ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0)⁻¹ * D.signRefinedParityTorsion e := by
   rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def,
     parityTorsion_eq_of_cancel_one_zero hφ hφ' ha, finrank_range_d_eq_of_cancel hφ hφ' ha,
-    finrank_range_d_eq_add_one_of_cancel hφ hφ' ha, mul_add, mul_one, pow_add]
-  -- The rank `q` of `D.d 0 1` enters twice, and `(-1) ^ q * (-1) ^ q = 1`.
-  have hq : (-1 : F) ^ finrank F (LinearMap.range (D.d 0 1).hom) *
-      (-1) ^ finrank F (LinearMap.range (D.d 0 1).hom) = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  linear_combination ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0)⁻¹ *
-      (-1 : F) ^ (finrank F (LinearMap.range (D.d 0 1).hom) *
-        finrank F (LinearMap.range (D.d 1 0).hom)) * D.parityTorsion e * hq
+    finrank_range_d_eq_add_one_of_cancel hφ hφ' ha, mul_add_one, pow_add]
+  -- The rank `q` of `D.d 0 1` enters twice, and the two signs `(-1) ^ q` cancel.
+  simp only [mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+  ring
 
 /-- **The sign-refined torsion after cancelling a pair joined by the even-to-odd differential.**
 Under the hypotheses of `HomologicalComplex.parityTorsion_eq_of_cancel_zero_one`, with `a` the
@@ -517,14 +514,10 @@ theorem signRefinedParityTorsion_eq_of_cancel_zero_one
       (c 1).repr ((C.d 0 1).hom (c 0 0)) 0 * D.signRefinedParityTorsion e := by
   rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def,
     parityTorsion_eq_of_cancel_zero_one hφ hφ' ha, finrank_range_d_eq_of_cancel hφ hφ' ha,
-    finrank_range_d_eq_add_one_of_cancel hφ hφ' ha, add_mul, one_mul, pow_add]
-  -- The rank `q` of `D.d 1 0` enters twice, and `(-1) ^ q * (-1) ^ q = 1`.
-  have hq : (-1 : F) ^ finrank F (LinearMap.range (D.d 1 0).hom) *
-      (-1) ^ finrank F (LinearMap.range (D.d 1 0).hom) = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  linear_combination (c 1).repr ((C.d 0 1).hom (c 0 0)) 0 *
-      (-1 : F) ^ (finrank F (LinearMap.range (D.d 0 1).hom) *
-        finrank F (LinearMap.range (D.d 1 0).hom)) * D.parityTorsion e * hq
+    finrank_range_d_eq_add_one_of_cancel hφ hφ' ha, add_one_mul, pow_add]
+  -- The rank `q` of `D.d 1 0` enters twice, and the two signs `(-1) ^ q` cancel.
+  simp only [mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+  ring
 
 end Field
 
