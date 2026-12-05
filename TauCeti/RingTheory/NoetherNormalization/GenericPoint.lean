@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.NoetherNormalization.Cone
 import TauCeti.RingTheory.Ideal.MinimalPrime.Colon
@@ -40,26 +41,36 @@ theorem exists_generic_noetherNormalization {k A ι : Type*} [Field k] [Infinite
     {w₀ : ι → A} (hw₀ : ∃ i : ι, w₀ i ∉ P) :
     ∃ (q : Ideal A) (_ : q.IsPrime) (β : A) (κ : Localization.Away β →ₐ[k] q.ResidueField)
       (n : ℕ) (Λ : Fin (n + 1) → ι → k) (u : (Localization.Away β)ˣ),
-      q ≤ P ∧ Function.Injective κ ∧
+      q ∈ minimalPrimes A ∧ q ≤ P ∧ Function.Injective κ ∧
       κ.comp (IsScalarTower.toAlgHom k A (Localization.Away β)) =
         IsScalarTower.toAlgHom k A q.ResidueField ∧
       (let w : ι → Localization.Away β := fun i ↦ ↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i)
        (∑ i, Λ 0 i • w i = 1) ∧ IsNoetherNormalization k Λ (κ ∘ w) ∧
        LiesOnCone k (κ ∘ w) (fun i ↦ algebraMap A q.ResidueField (w₀ i))) := by
-  obtain ⟨q, hq_prime, γ, hqP, hψ_iff, hψγ⟩ := P.exists_minimalPrime_residueField_colon
+  obtain ⟨q, hq_prime, γ, hq_min, hqP, _, hψ_iff, hψγ⟩ := P.exists_minimalPrime_residueField_colon
   let ψ : A →ₐ[k] q.ResidueField := IsScalarTower.toAlgHom k A q.ResidueField
+  have hψ_iff' : ∀ x : A, ψ.toRingHom x = 0 ↔ x * γ = 0 := fun x ↦ by
+    simpa [ψ, AlgHom.coe_toRingHom, IsScalarTower.coe_toAlgHom'] using hψ_iff x
+  have hψγ' : ψ γ ≠ 0 := by simpa [ψ, IsScalarTower.coe_toAlgHom'] using hψγ
   obtain ⟨i₀, hi₀⟩ := hw₀
   have hψw₀_ne : (fun i : ι ↦ ψ (w₀ i)) ≠ 0 := fun hzero ↦ hi₀ <| hqP <| by
-    rw [← Ideal.ker_algebraMap_residueField q, RingHom.mem_ker]; exact congrFun hzero i₀
+    rw [← Ideal.ker_algebraMap_residueField q, RingHom.mem_ker]
+    simpa [ψ, IsScalarTower.coe_toAlgHom'] using congrFun hzero i₀
   obtain ⟨n, Λ, hΛ₀, hΛ⟩ := exists_isNoetherNormalization (k := k) hψw₀_ne
   let c : A := ∑ i, Λ 0 i • w₀ i
   have hψc : ψ c ≠ 0 := by simpa [c, map_sum, map_smul] using hΛ₀
   let β : A := γ * c
-  have hunit_β : IsUnit (ψ.toRingHom β) := by rw [map_mul]; exact (mul_ne_zero hψγ hψc).isUnit
+  have hunit_β : IsUnit (ψ β) := by rw [map_mul]; exact (mul_ne_zero hψγ' hψc).isUnit
+  have hunit_β_ring : IsUnit (ψ.toRingHom β) := by
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]; exact hunit_β
   let κ : Localization.Away β →ₐ[k] q.ResidueField :=
     IsLocalization.Away.liftAlgHom (S := Localization.Away β) (f := ψ) β hunit_β
   have hκ_comp : κ.comp (IsScalarTower.toAlgHom k A (Localization.Away β)) = ψ := by
-    ext x; exact IsLocalization.Away.lift_eq (S := Localization.Away β) β hunit_β x
+    ext x
+    simp [κ, IsLocalization.Away.lift_eq]
+  have hκ_inj : Function.Injective κ := by
+    simpa only [κ, IsLocalization.Away.coe_liftAlgHom] using
+      ψ.toRingHom.injective_away_lift_of_mul_eq_zero hψ_iff' hunit_β_ring
   have hβ_unit : IsUnit (algebraMap A (Localization.Away β) (γ * c)) :=
     IsLocalization.Away.algebraMap_isUnit (S := Localization.Away β) β
   have hc_unit : IsUnit (algebraMap A (Localization.Away β) c) :=
@@ -69,8 +80,7 @@ theorem exists_generic_noetherNormalization {k A ι : Type*} [Field k] [Infinite
   have hκw_eq : (fun i ↦ κ (↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i))) =
       κ (u⁻¹ : (Localization.Away β)ˣ) • fun i ↦ ψ (w₀ i) := by
     ext i; rw [map_mul, Pi.smul_apply, smul_eq_mul]; congr 1; exact AlgHom.congr_fun hκ_comp (w₀ i)
-  refine ⟨q, hq_prime, β, κ, n, Λ, u, hqP,
-    ψ.toRingHom.injective_away_lift_of_mul_eq_zero hψ_iff hunit_β, hκ_comp, ?_, ?_, ?_⟩
+  refine ⟨q, hq_prime, β, κ, n, Λ, u, hq_min, hqP, hκ_inj, hκ_comp, ?_, ?_, ?_⟩
   · have hsum : ∑ i, Λ 0 i • (↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i)) =
         ↑u⁻¹ * IsScalarTower.toAlgHom k A (Localization.Away β) c := by
       simp [c, map_sum, map_smul, Finset.mul_sum]
