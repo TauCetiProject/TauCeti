@@ -89,16 +89,20 @@ theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : Type*} [Field K
     {M : Matrix m m K} (hM : M ∈ Submodule.span K (Set.range r))
     (htr : ∀ g : G, (M * r g).trace = 0) : M = 0 := by
   let e := Matrix.toLinAlgEquiv' (R := K) (n := m)
+  have he_toLin (A : Matrix m m K) : e A = Matrix.toLin' A := by
+    ext v i
+    simp [e, Matrix.toLinAlgEquiv'_apply]
+  have he_mulVec (A : Matrix m m K) : e A = A.mulVecLin := by
+    ext v i
+    simp [e, Matrix.toLinAlgEquiv'_apply]
   refine e.injective (map_zero e ▸ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
     (Representation.ofMatrix r) ?_ fun g ↦ ?_)
   · have hrange : (e : Matrix m m K → Module.End K (m → K)) '' Set.range r =
         Set.range (Representation.ofMatrix r) := by
       ext x
-      simp [e]; rfl
+      simp [Representation.ofMatrix_apply, he_toLin]
     simpa [hrange] using Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hM
-  · rw [Representation.ofMatrix_apply]
-    have hmul : e M * Matrix.toLin' (r g) = e (M * r g) := map_mul e M (r g) |>.symm
-    rw [hmul]
+  · rw [Representation.ofMatrix_apply, ← he_toLin (r g), ← map_mul e M (r g), he_mulVec]
     exact (Matrix.trace_mulVecLin_eq (M * r g)).trans (htr g)
 
 end MonoidHom
