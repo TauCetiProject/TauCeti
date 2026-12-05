@@ -79,9 +79,11 @@ by multiplication by the **conformal scale** `r(ζ) = 2π |φ'_q(ζ) - c_q|`
   after the first-order operator on the strip with coefficient field
   `ζ ↦ M(φ'_q(ζ)) ∘ endTransferCoeff q β ζ` (`TauCeti.Floer.jetOperator_endTransfer`). This holds
   for every `L²` jet, so the operator on `S` read along an end chart is a first-order operator on
-  the strip with an essentially bounded coefficient field. For the linearized Floer operator of a
-  pair of pants, this coefficient field and its convergence to a model built from the stationary
-  cylinder operator at the asymptotic orbit are in
+  the strip with an essentially bounded coefficient field. Conversely, the operator on `S` applied
+  to an `L²` jet and read back along the chart by the inverse isometry is the operator of
+  `M ∘ φ'_q` on the read jet (`TauCeti.Floer.positiveEndChartLp_symm_jetOperator`). For the
+  linearized Floer operator of a pair of pants, this coefficient field and its convergence to a
+  model built from the stationary cylinder operator at the asymptotic orbit are in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model`.
 
 ## References
@@ -899,6 +901,26 @@ theorem jetOperator_endTransfer {W : Type*} [NormedAddCommGroup W] [NormedSpace 
     ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with z h₁ h₂ h₃ h₄ hz
   rw [h₁, h₂, h₃, h₄, map_smul, ContinuousLinearMap.comp_apply,
     positiveEndChart_endBandCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)]
+
+/-- **First-order operators read along an end chart.** The value of a first-order operator on `S`
+with an essentially bounded coefficient field `M` on conformal jets, read along the positive end
+chart of `q` (`(TauCeti.Floer.positiveEndChartLp q).symm`), is the first-order operator on the
+strip with the coefficient field `M ∘ φ'_q` applied to the jet read along the chart. -/
+theorem positiveEndChartLp_symm_jetOperator {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (q : Puncture) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
+    (f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) :
+    (positiveEndChartLp q).symm (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f) =
+      jetOperator 2 StripSobolev.stripMeasure (fun ζ ↦ M (positiveEndChart q ζ))
+        ((positiveEndChartLp q).symm f) := by
+  have hMφ : MemLp (fun ζ ↦ M (positiveEndChart q ζ)) ∞ StripSobolev.stripMeasure :=
+    hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart q)
+  refine Lp.ext ?_
+  filter_upwards [coeFn_positiveEndChartLp_symm q
+      (jetOperator 2 (volume.restrict thricePuncturedSphereReal) M f),
+    coeFn_jetOperator hMφ ((positiveEndChartLp q).symm f), coeFn_positiveEndChartLp_symm q f,
+    (quasiMeasurePreserving_positiveEndChart q).ae (coeFn_jetOperator hM f)] with ζ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, map_smul]
 
 end Transfer
 
