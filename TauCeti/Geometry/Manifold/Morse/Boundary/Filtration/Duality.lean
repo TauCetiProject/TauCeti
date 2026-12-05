@@ -330,7 +330,7 @@ def cohomologyEquivNegHomology [s.OrdConnected] [t.OrdConnected] (hst : -s = t) 
       (C.bijective_cochainToNegChain hf hst (by omega)))
     -- No critical point has index `n + 1`, for `f` or for `-f`.
     (by
-      have := isEmpty_morseGenerators_finrank_add_one (E := E) (f := f) s
+      have := isEmpty_morseGenerators_of_finrank_lt (E := E) (f := f) (Nat.lt_succ_self _) s
       have : Subsingleton ((C.complexOn s).X (finrank ℝ E + 1) ⟶ ModuleCat.of R (ULift.{u} R)) :=
         ⟨fun a b ↦ ((ModuleCat.isZero_iff_subsingleton).2
           (inferInstanceAs (Subsingleton (MorseGenerators E f _ s →₀ R)))).eq_of_src a b⟩
@@ -338,7 +338,7 @@ def cohomologyEquivNegHomology [s.OrdConnected] [t.OrdConnected] (hst : -s = t) 
       -- `ChainComplex.linearYonedaObj`, so the instance is supplied explicitly.
       exact @ModuleCat.isZero_of_subsingleton R _ _ this)
     (by
-      have := isEmpty_morseGenerators_finrank_add_one (E := E) (f := -f) t
+      have := isEmpty_morseGenerators_of_finrank_lt (E := E) (f := -f) (Nat.lt_succ_self _) t
       rw [complexOn_X, ModuleCat.isZero_iff_subsingleton]
       infer_instance)
     hik |>.toLinearEquiv

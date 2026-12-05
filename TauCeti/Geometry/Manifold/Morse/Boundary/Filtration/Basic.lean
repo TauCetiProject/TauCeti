@@ -162,10 +162,10 @@ theorem coe_univEquiv_symm_apply {n : ℕ}
 
 end MorseGenerators
 
-/-- No critical point has Morse index `dim M + 1`, whatever its critical value. -/
-theorem isEmpty_morseGenerators_finrank_add_one (s : Set ℝ) :
-    IsEmpty (MorseGenerators E f (finrank ℝ E + 1) s) :=
-  ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt (Nat.lt_succ_self _)).ne p.property.1⟩
+/-- No critical point has Morse index above `dim M`, whatever its critical value. -/
+theorem isEmpty_morseGenerators_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < n) (s : Set ℝ) :
+    IsEmpty (MorseGenerators E f n s) :=
+  ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt hn).ne p.property.1⟩
 
 variable (E f) in
 /-- **A boundary coefficient system** for `f` with coefficients in a ring `R`: a matrix of
