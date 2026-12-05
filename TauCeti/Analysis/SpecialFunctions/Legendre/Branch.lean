@@ -70,7 +70,7 @@ theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
 theorem one_sub_sq_cpow {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) (s : ℂ) :
     (1 - z ^ 2) ^ s = (1 - z) ^ s * (1 + z) ^ s := by
   rw [show 1 - z ^ 2 = (1 - z) * (1 + z) by ring]
-  refine TauCeti.mul_cpow_of_arg_add_mem (Ioo_subset_Ioc_self
+  refine Complex.mul_cpow (Ioo_subset_Ioc_self
     (arg_add_arg_mem_Ioo_of_im_mul_nonpos hz₁ hz₂ ?_)) s
   simp only [sub_im, one_im, add_im, zero_sub, zero_add, neg_mul, neg_nonpos]
   exact mul_self_nonneg _
@@ -122,7 +122,7 @@ theorem add_one_div_sub_one_cpow {z : ℂ} (hz : z - 1 ∈ slitPlane) (s : ℂ) 
 theorem sq_sub_one_cpow {z : ℂ} (hre : 0 < z.re) (s : ℂ) :
     (z ^ 2 - 1) ^ s = (z - 1) ^ s * (z + 1) ^ s := by
   rw [show z ^ 2 - 1 = (z - 1) * (z + 1) by ring]
-  exact TauCeti.mul_cpow_of_arg_add_mem (arg_sub_one_add_arg_add_one_mem_Ioc hre) s
+  exact Complex.mul_cpow (arg_sub_one_add_arg_add_one_mem_Ioc hre) s
 
 /-- On the positive real axis the product `(x - 1)^s (x + 1)^s` is the principal power of the
 real number `x² - 1`, which is nonnegative on `[1, ∞)`. -/

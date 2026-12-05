@@ -342,6 +342,30 @@ theorem eq_ofRealSobolevFunction_of_ae {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p
   inclusionLp_injective hs <| Lp.ext <|
     hw.trans (coeFn_inclusionLp_ofRealSobolevFunction hs hf).symm
 
+/-- `ofRealSobolevFunction` is additive. -/
+theorem ofRealSobolevFunction_add {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) {f g : E → ℝ}
+    (hf : f ∈ realSobolevFunctions E s p) (hg : g ∈ realSobolevFunctions E s p) :
+    ofRealSobolevFunction hs (add_mem hf hg) =
+      ofRealSobolevFunction hs hf + ofRealSobolevFunction hs hg := by
+  refine (eq_ofRealSobolevFunction_of_ae hs _ ?_).symm
+  filter_upwards [Lp.coeFn_add (inclusionLp hs (ofRealSobolevFunction hs hf))
+      (inclusionLp hs (ofRealSobolevFunction hs hg)),
+    coeFn_inclusionLp_ofRealSobolevFunction hs hf,
+    coeFn_inclusionLp_ofRealSobolevFunction hs hg] with x h h₁ h₂
+  rw [map_add, h, Pi.add_apply, h₁, h₂]
+  simp
+
+/-- `ofRealSobolevFunction` is homogeneous for real scalars. -/
+theorem ofRealSobolevFunction_smul {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) (t : ℝ)
+    {f : E → ℝ} (hf : f ∈ realSobolevFunctions E s p) :
+    ofRealSobolevFunction hs (Submodule.smul_mem _ t hf) =
+      (t : ℂ) • ofRealSobolevFunction hs hf := by
+  refine (eq_ofRealSobolevFunction_of_ae hs _ ?_).symm
+  filter_upwards [Lp.coeFn_smul (t : ℂ) (inclusionLp hs (ofRealSobolevFunction hs hf)),
+    coeFn_inclusionLp_ofRealSobolevFunction hs hf] with x h h₁
+  rw [map_smul, h, Pi.smul_apply, h₁]
+  simp
+
 /-- **Classical derivatives of real elements of `H^{s+1,p}`.** For `1 < p < ∞` and `s ≥ 0`, if the
 `Lᵖ` function of `u ∈ H^{s+1,p}(E)` is almost everywhere a real `C¹` function `f`, then the `Lᵖ`
 function of the derivative `∂_v u ∈ H^{s,p}(E)` is almost everywhere its classical derivative
