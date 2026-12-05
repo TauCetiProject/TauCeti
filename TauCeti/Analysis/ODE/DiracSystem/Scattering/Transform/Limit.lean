@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Modulation
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 
 For a potential `q` square-integrable on `[0, ∞)` and `z` in the open upper half-plane, the
 finite-time translation, modulation and dilation rules of the scattering functions
-(Transform.lean) pass to the infinite-time data `a(∞, ·)`, `b(∞, ·)` and the non-linear Fourier
-transform `q^ = ρ(∞, ·)`:
+(Transform/Basic.lean) pass to the infinite-time data `a(∞, ·)`, `b(∞, ·)` and the non-linear
+Fourier transform `q^ = ρ(∞, ·)`:
 
 * **translation**, for `t₀ ≥ 0` and `q^{t₀}(u) = q(u - t₀) 1_{u ≥ t₀}`:
   `a_{q^{t₀}}(∞, z) = a_q(∞, z)` and `(q^{t₀})^(z) = e^{2izt₀} q^(z)`
