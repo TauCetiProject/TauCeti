@@ -384,15 +384,15 @@ example {T : Type*} [TopologicalSpace T] [Nonempty T] :
       Symbol n V V (repeatedOrder 0))) fun j _ => twoTerms j :=
   isContinuousAsymptoticSum_const_iff.2 isAsymptoticSum_three_twoTerms
 
-/-- For every other continuous asymptotic sum `b'` of the constant families `1, 2, 0, 0, …`, each
-`b' τ - 3` is smoothing, since `b' - 3` is a continuous family of smoothing symbols. -/
+/-- Every other continuous asymptotic sum `b'` of the constant families `1, 2, 0, 0, …` differs
+from `3` by a continuous family of smoothing symbols. -/
 example {T : Type*} [TopologicalSpace T] [Nonempty T] {b' : T → Symbol n V V (repeatedOrder 0)}
-    (hb' : IsContinuousAsymptoticSum b' fun j _ => twoTerms j) (τ : T) :
-    (b' τ - (3 : ℂ) • const (ContinuousLinearMap.id ℂ V)).IsSmoothing := by
+    (hb' : IsContinuousAsymptoticSum b' fun j _ => twoTerms j) :
+    IsContinuousSmoothing (b' - fun _ => (3 : ℂ) • const (ContinuousLinearMap.id ℂ V)) := by
   have h3 := (isContinuousAsymptoticSum_const_iff (T := T)).2
     (isAsymptoticSum_three_twoTerms (n := n) (V := V))
-  exact ((h3.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub
-    tendsto_repeatedOrder_atBot).1 hb').isSmoothing τ
+  exact (h3.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub
+    tendsto_repeatedOrder_atBot).1 hb'
 
 /-! ### Classical expansions of polynomial symbols -/
 
