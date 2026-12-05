@@ -94,6 +94,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
+* `Matrix.rank_le_iff_exists_mul_mul_eq`: over a field, `A'.rank ≤ A.rank` iff
+  `U' * A * U = A'` for some matrices `U'` and `U`.
 * `Matrix.isCompl_ker_mulVecLin_range_mulVecLin_conjTranspose`: over a star-ordered field the
   kernel of `A` and the range of `Aᴴ` are complementary, and
   `Matrix.isCompl_iInf_ker_mulVecLin_iSup_range_mulVecLin_conjTranspose` is the same for a finite
@@ -814,7 +816,12 @@ theorem rank_le_iff_exists_eq_mul (A : Matrix m n K) (r : ℕ) :
   exact (rank_mul_le_left L R).trans (by simpa using L.rank_le_card_width)
 
 /-- A matrix `A'` over a field has rank at most that of `A` if and only if `A'` factors through
-`A` on both sides: `U' * A * U = A'` for some matrices `U'` and `U`. -/
+`A` on both sides: `U' * A * U = A'` for some matrices `U'` and `U`.
+
+Adapted from `New.exists_mul_mul_eq_of_rank_le` in
+`src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit
+`cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem rank_le_iff_exists_mul_mul_eq {M N : Type*} [Fintype M] [Fintype N]
     {A : Matrix M N K} {A' : Matrix m n K} :
     A'.rank ≤ A.rank ↔ ∃ (U' : Matrix m M K) (U : Matrix N n K), U' * A * U = A' := by
