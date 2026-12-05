@@ -36,7 +36,11 @@ These facts hold for every weighted symmetric gauge (see
 them to the weights `(j + 1) ^ (1 / p - 1)`.
 
 A bounded map of rank at most `r` has `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖`: only its first `r` approximation
-numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) ≤ p r^(1/p)`.
+numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) ≤ p r^(1/p)`. A
+trace-class operator has `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, the interpolation
+estimate between the trace norm and the operator norm; it is the Lorentz-gauge estimate
+`TauCeti.SymmetricGauge.extend_lorentzGauge_le_tsum_rpow_mul_rpow` applied to the antitone
+approximation numbers, whose sum is `‖T‖₁` and whose first term is `‖T‖`.
 
 ## Main declarations
 
@@ -51,6 +55,8 @@ numbers are nonzero, each is at most `‖T‖`, and `∑_{j=1}^{r} j^(1/p - 1) �
 * `TauCeti.OperatorIdealFamily.lorentz_one`: `L^(1,1)` is the trace-class family.
 * `TauCeti.OperatorIdealFamily.gauge_lorentz_le_of_rank_le`: `‖T‖_(p,1) ≤ p r^(1/p) ‖T‖` for
   `rank T ≤ r`.
+* `TauCeti.OperatorIdealFamily.gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow`:
+  `‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`.
 * `TauCeti.SymmetricOperatorIdealFamily.lorentz`: the adjoint-invariant diagonal family.
 
 ## References
@@ -167,6 +173,19 @@ theorem gauge_lorentz_le_of_rank_le (p : ℝ) (hp : 1 ≤ p) {T : E →L[𝕜] F
         rw [← ENNReal.ofReal_coe_nnreal]
         norm_cast
     _ ≤ ENNReal.ofReal (p * (r : ℝ) ^ (1 / p)) * ‖T‖₊ := by gcongr
+
+/-- **Trace-class interpolation estimate.** Every bounded map satisfies
+`‖T‖_(p,1) ≤ (p + 1) ‖T‖₁^(1/p) ‖T‖^(1 - 1/p)`, with `‖T‖₁` the nuclear (trace-class) gauge. At
+`p = 1` the sharp form is the equality `‖T‖_(1,1) = ‖T‖₁` of `lorentz_one`. -/
+theorem gauge_lorentz_le_nuclearENorm_rpow_mul_enorm_rpow (p : ℝ) (hp : 1 ≤ p)
+    (T : E →L[𝕜] F) :
+    (lorentz 𝕜 p hp).gauge T ≤
+      ENNReal.ofReal (p + 1) * T.nuclearENorm ^ (1 / p) * ‖T‖ₑ ^ (1 - 1 / p) := by
+  have ha : Antitone fun j ↦ (T.singularValue j : ℝ≥0∞) := fun _ _ hij ↦
+    ENNReal.coe_le_coe.2 (T.antitone_singularValue hij)
+  rw [gauge_lorentz, ← SymmetricGauge.extend_lorentzGauge p hp ha,
+    ContinuousLinearMap.nuclearENorm_def, eNorm_eq_nnNorm, ← T.singularValue_zero]
+  exact SymmetricGauge.extend_lorentzGauge_le_tsum_rpow_mul_rpow p hp ha
 
 end OperatorIdealFamily
 
