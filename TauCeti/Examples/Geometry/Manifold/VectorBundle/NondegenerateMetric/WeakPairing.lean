@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # A weak pairing on `ℓ²`
@@ -112,16 +113,11 @@ theorem norm_weakPairing_single_le (j : ℕ) :
 /-- The flat map of the weak pairing on `ℓ²` is not a continuous linear isomorphism
 onto the continuous dual, although the pairing is positive definite. -/
 theorem not_isInvertible_weakPairing : ¬weakPairing.IsInvertible := by
-  rintro ⟨e, he⟩
-  let C := ‖(e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2)‖
-  obtain ⟨j, hj⟩ := exists_nat_gt C
-  have hle : ‖(lp.single 2 j 1 : Ell2)‖ ≤ C * ‖weakPairing (lp.single 2 j 1)‖ := by
-    have := (e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2).le_opNorm (weakPairing (lp.single 2 j 1))
-    rw [← he] at this ⊢
-    simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] using this
+  intro h
+  obtain ⟨j, hj⟩ := exists_nat_gt ‖weakPairing.inverse‖
   have hpos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-  have := hle.trans (mul_le_mul_of_nonneg_left (norm_weakPairing_single_le j)
-    (norm_nonneg (e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2)))
+  have := (h.norm_le_norm_inverse_mul_norm (lp.single 2 j 1)).trans
+    (mul_le_mul_of_nonneg_left (norm_weakPairing_single_le j) (norm_nonneg _))
   rw [lp.norm_single (by norm_num), norm_one, le_mul_inv_iff₀ hpos] at this
   linarith
 
