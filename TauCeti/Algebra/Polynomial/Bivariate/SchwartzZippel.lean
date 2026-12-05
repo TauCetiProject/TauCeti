@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Bivariate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.LinearAlgebra.Matrix.MulVec
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Algebra.MvPolynomial.SchwartzZippel
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst

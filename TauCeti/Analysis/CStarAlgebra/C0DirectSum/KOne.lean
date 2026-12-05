@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.C0DirectSum
-public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
-public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Tendsto
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Sum
 
 /-!
 # `K₁` of `c₀` direct sums
@@ -23,9 +22,8 @@ its images under the coordinate projections `eval_i`
 
 The truncations `P_s`, `s` a finite set of indices, keep the coordinates in `s`. They are
 orthogonal sums of the star homomorphisms `a ↦ aᵢ`, placed back in the factor `A i`, so
-`(P_s)_* = ∏ i ∈ s, (single_i ∘ eval_i)_*`
-(`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`), and they converge pointwise to the
-identity, so for every class `x`, eventually `(P_s)_* x = x`
+`(P_s)_* = ∏ i ∈ s, (single_i ∘ eval_i)_*` (`TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`),
+and they converge pointwise to the identity, so for every class `x`, eventually `(P_s)_* x = x`
 (`TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`). Hence every class is the product
 of finitely many classes coming from the factors, and it is determined by its coordinates.
 
@@ -64,8 +62,8 @@ theorem map_c0SumTrunc_apply (s : Finset ι) (x : UnitizationKOne ℂ (lp.c0Sum 
   induction s using Finset.induction_on with
   | empty => simp
   | insert j s hj ih =>
-    rw [map_apply_eq_mul_of_mul_eq_zero (α := (lp.c0SumSingle A j).comp (lp.c0SumEval A j))
-      (β := lp.c0SumTrunc A s) (lp.c0SumTrunc_insert_apply hj)
+    rw [map_apply_eq_mul_of_orthogonal (φ := (lp.c0SumSingle A j).comp (lp.c0SumEval A j))
+      (ψ := lp.c0SumTrunc A s) (lp.c0SumTrunc_insert_apply hj)
       (fun a b ↦ lp.c0SumSingle_mul_c0SumTrunc hj _ b), ih, Finset.prod_insert hj, map_comp,
       MonoidHom.comp_apply]
 

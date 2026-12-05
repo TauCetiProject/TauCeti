@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.TensorPower.Flat
 
 /-!
 # Further results on exterior powers
@@ -61,8 +62,8 @@ by vectors of that submodule does not change the product.
   target have a nonzero exterior product.
 * `exteriorPower.ιMulti_append_subtype_ne_zero`: linearly independent families in two disjoint
   subspaces have a nonzero joint exterior product.
-* `exteriorPower.toTensorPower_injective_of_projective`: antisymmetrization is injective for
-  projective modules in every characteristic, without factorial invertibility.
+* `exteriorPower.toTensorPower_injective_of_flat`: antisymmetrization is injective for flat
+  modules in every characteristic, without factorial invertibility.
 * `exteriorPower.range_toTensorPower`: the image of the antisymmetrization is the image of the
   antisymmetrization operator on the tensor power.
 * `exteriorPower.map_apply_ιMulti_two`, `exteriorPower.map_apply_map_of_comp_eq` and
@@ -292,41 +293,6 @@ theorem range_toTensorPower :
 
 end FromTensorPower
 
-/-! ### Antisymmetrization of projective modules -/
-
-section Antisymmetrization
-
-variable [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- Pairing with a pure exterior product of linear forms factors through the
-antisymmetrization into the tensor power. -/
-theorem pairingDual_ιMulti_apply {n : ℕ} (g : Fin n → Module.Dual R M) (x : ⋀[R]^n M) :
-    pairingDual R M n (ιMulti R n g) x =
-      TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
-  simp [pairingDual, alternatingMapToDual]
-
-/-- Antisymmetrization embeds every exterior power of a projective module into its tensor power,
-over any commutative ring, without requiring the factorial to be invertible. -/
-theorem toTensorPower_injective_of_projective [Module.Projective R M] {n : ℕ} :
-    Function.Injective (toTensorPower R M n) := by
-  classical
-  -- For the free module `M →₀ R`, each exterior-basis coordinate factors through
-  -- antisymmetrization.
-  have hfree : Function.Injective (toTensorPower R (M →₀ R) n) := by
-    let : LinearOrder M := linearOrderOfSTO WellOrderingRel
-    intro x y h
-    apply ((Finsupp.basisSingleOne (R := R) (ι := M)).exteriorPower n).repr.injective
-    ext s
-    rw [basis_repr_apply, basis_repr_apply]
-    simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
-  -- `M` is a retract of `M →₀ R`, and antisymmetrization is natural.
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
-  have hnat := LinearMap.congr_fun (toTensorPower_comp_map n s)
-  simp only [LinearMap.comp_apply] at hnat
-  exact fun x y h ↦ map_injective (n := n) _ hs (hfree (by rw [hnat, hnat, h]))
-
-end Antisymmetrization
-
 /-! ### Exterior products of `n` vectors in degree `n` -/
 
 section Family
@@ -495,6 +461,54 @@ theorem exists_map_subtype_eq_of_directed {n : ℕ} {A : Type*} [CommGroup A] {�
     AlternatingMap.map_smul_univ, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 end Bijective
+
+/-! ### Antisymmetrization of flat modules -/
+
+section Antisymmetrization
+
+variable [CommRing R]
+
+/-- Pairing with a pure exterior product of linear forms factors through the
+antisymmetrization into the tensor power. -/
+theorem pairingDual_ιMulti_apply [AddCommGroup M] [Module R M] {n : ℕ}
+    (g : Fin n → Module.Dual R M) (x : ⋀[R]^n M) :
+    pairingDual R M n (ιMulti R n g) x =
+      TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
+  simp [pairingDual, alternatingMapToDual]
+
+private theorem toTensorPower_injective_fin {k n : ℕ} :
+    Function.Injective (toTensorPower R (Fin k → R) n) := by
+  intro x y h
+  apply ((Pi.basisFun R (Fin k)).exteriorPower n).repr.injective
+  ext s
+  rw [basis_repr_apply, basis_repr_apply]
+  simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
+
+/-- Antisymmetrization embeds every exterior power of a flat module into its tensor power, over
+any commutative ring, without requiring the factorial to be invertible. -/
+theorem toTensorPower_injective_of_flat [AddCommGroup M] [Module R M] [Module.Flat R M] {n : ℕ} :
+    Function.Injective (toTensorPower R M n) := by
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨W, _, xW, rfl⟩ := exists_finite_mem_range_map x
+  obtain ⟨k, g, hg⟩ := Module.Finite.exists_fin' R W
+  obtain ⟨x₀, rfl⟩ := map_surjective (n := n) hg xW
+  set f : (Fin k → R) →ₗ[R] M := W.subtype ∘ₗ g
+  have hfx : PiTensorProduct.map (fun _ : Fin n ↦ f) (toTensorPower R (Fin k → R) n x₀) = 0 := by
+    have hcomp := LinearMap.congr_fun (toTensorPower_comp_map n f) x₀
+    simp only [LinearMap.comp_apply, f, map_comp] at hcomp
+    rw [← hcomp, hx]
+  obtain ⟨l, a, f', hf', ha⟩ :=
+    Module.Flat.exists_factorization_of_tensorPower_map_eq_zero f _ hfx
+  have ha0 : map n a x₀ = 0 := toTensorPower_injective_fin <| by
+    have hcomp := LinearMap.congr_fun (toTensorPower_comp_map n a) x₀
+    simp only [LinearMap.comp_apply, ha] at hcomp
+    rw [hcomp, map_zero]
+  have hmap := LinearMap.congr_fun (map_comp (n := n) a f') x₀
+  simp only [LinearMap.comp_apply, hf', f, map_comp, ha0, map_zero] at hmap
+  exact hmap
+
+end Antisymmetrization
 
 /-! ### Exterior powers of equal degree -/
 
