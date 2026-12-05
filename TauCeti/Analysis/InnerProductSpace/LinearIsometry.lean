@@ -49,7 +49,7 @@ diffeomorphisms.
   the scalar line first.
 * `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
   space of dimension `dim E + 1`.
-* `LinearIsometry.leftInverseProj`: the contractive left inverse obtained by orthogonal
+* `LinearIsometry.orthogonalLeftInverse`: the contractive left inverse obtained by orthogonal
   projection onto the range, without completeness of the ambient space.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
@@ -134,46 +134,46 @@ variable [CompleteSpace E]
 /-- The contractive left inverse of a linear isometry from a complete inner product space,
 obtained by orthogonally projecting onto its range and applying the inverse isometry. The
 ambient inner product space need not be complete. -/
-def leftInverseProj (f : E →ₗᵢ[𝕜] F) : F →L[𝕜] E :=
+def orthogonalLeftInverse (f : E →ₗᵢ[𝕜] F) : F →L[𝕜] E :=
   f.equivRange.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
     (LinearMap.range f.toLinearMap).orthogonalProjectionOnto
 
 /-- The orthogonal left inverse recovers the source coordinate of an isometric image. -/
 @[simp]
-theorem leftInverseProj_apply_self (f : E →ₗᵢ[𝕜] F) (x : E) :
-    f.leftInverseProj (f x) = x := by
-  simp only [leftInverseProj, ContinuousLinearMap.comp_apply,
+theorem orthogonalLeftInverse_apply_self (f : E →ₗᵢ[𝕜] F) (x : E) :
+    f.orthogonalLeftInverse (f x) = x := by
+  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     ← f.equivRange_apply_coe x, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
     LinearIsometryEquiv.symm_apply_apply]
 
 /-- Composing the orthogonal left inverse with the isometry is the identity operator. -/
 @[simp]
-theorem leftInverseProj_comp_self (f : E →ₗᵢ[𝕜] F) :
-    f.leftInverseProj ∘L f.toContinuousLinearMap = .id 𝕜 E := by
+theorem orthogonalLeftInverse_comp_self (f : E →ₗᵢ[𝕜] F) :
+    f.orthogonalLeftInverse ∘L f.toContinuousLinearMap = .id 𝕜 E := by
   ext x
-  exact f.leftInverseProj_apply_self x
+  exact f.orthogonalLeftInverse_apply_self x
 
 /-- Applying the isometry after its orthogonal left inverse gives the orthogonal projection
 onto its range. -/
 @[simp]
-theorem apply_leftInverseProj (f : E →ₗᵢ[𝕜] F) (v : F) :
-    f (f.leftInverseProj v) =
+theorem apply_orthogonalLeftInverse (f : E →ₗᵢ[𝕜] F) (v : F) :
+    f (f.orthogonalLeftInverse v) =
       ((LinearMap.range f.toLinearMap).orthogonalProjectionOnto v : F) := by
-  simp only [leftInverseProj, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, ← f.equivRange_apply_coe,
     LinearIsometryEquiv.apply_symm_apply]
 
 /-- The orthogonal left inverse vanishes on vectors orthogonal to the range. -/
-theorem leftInverseProj_apply_of_mem_orthogonal (f : E →ₗᵢ[𝕜] F) {v : F}
-    (hv : v ∈ (LinearMap.range f.toLinearMap)ᗮ) : f.leftInverseProj v = 0 := by
-  simp only [leftInverseProj, ContinuousLinearMap.comp_apply,
+theorem orthogonalLeftInverse_apply_of_mem_orthogonal (f : E →ₗᵢ[𝕜] F) {v : F}
+    (hv : v ∈ (LinearMap.range f.toLinearMap)ᗮ) : f.orthogonalLeftInverse v = 0 := by
+  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
     Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal hv, map_zero]
 
 /-- The orthogonal left inverse of a linear isometry is contractive. -/
-theorem norm_leftInverseProj_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
-    ‖f.leftInverseProj v‖ ≤ ‖v‖ := by
-  simp only [leftInverseProj, ContinuousLinearMap.comp_apply,
+theorem norm_orthogonalLeftInverse_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
+    ‖f.orthogonalLeftInverse v‖ ≤ ‖v‖ := by
+  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     LinearIsometryEquiv.norm_map]
   exact (LinearMap.range f.toLinearMap).norm_orthogonalProjectionOnto_apply_le v

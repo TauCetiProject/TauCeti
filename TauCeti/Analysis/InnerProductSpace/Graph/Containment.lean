@@ -35,15 +35,15 @@ theorem IsPreconnected.subset_image_of_isometry_graph
     (horth : ∀ y ∈ ball 0 ρ, w y ∈ (LinearMap.range L.toLinearMap)ᗮ)
     (hgraph : ∀ y ∈ ball 0 ρ, f (σ y) = c + L y + w y) :
     U ⊆ σ '' ball 0 ρ := by
-  let a (x : X) := L.leftInverseProj (f x - c)
+  let a (x : X) := L.orthogonalLeftInverse (f x - c)
   have haD : MapsTo a U (ball 0 ρ) := by
     intro x hx
-    exact mem_ball_zero_iff.2 ((L.norm_leftInverseProj_apply_le _).trans_lt
+    exact mem_ball_zero_iff.2 ((L.norm_orthogonalLeftInverse_apply_le _).trans_lt
       (by simpa only [mem_ball, dist_eq_norm] using hfball hx))
   have hleft : LeftInvOn a σ (ball 0 ρ) := by
     intro y hy
     dsimp only [a]
-    simp [hgraph y hy, L.leftInverseProj_apply_of_mem_orthogonal (horth y hy)]
+    simp [hgraph y hy, L.orthogonalLeftInverse_apply_of_mem_orthogonal (horth y hy)]
   exact hU.subset_image_of_leftInvOn hσ
-    (L.leftInverseProj.continuous.comp_continuousOn (hf.sub continuousOn_const))
+    (L.orthogonalLeftInverse.continuous.comp_continuousOn (hf.sub continuousOn_const))
     haD hleft hopen hmeets
