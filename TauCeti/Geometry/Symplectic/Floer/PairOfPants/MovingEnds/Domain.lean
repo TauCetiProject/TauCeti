@@ -66,14 +66,50 @@ noncomputable def movingEndCoord (c a : ι → ℂ) : Option ι → ℝ × ℝ �
   | none, z => (positiveEndCoord inf z).1
   | some i, z => (zero.endCoord ((Complex.equivRealProdCLM.symm z - c i) / a i)).re
 
+/-- The longitudinal coordinate of the output end is the first positive end coordinate at `∞`. -/
+@[simp]
+theorem movingEndCoord_none (c a : ι → ℂ) (z : ℝ × ℝ) :
+    movingEndCoord c a none z = (positiveEndCoord inf z).1 :=
+  (rfl)
+
+/-- The longitudinal coordinate of the input end `i` is the real part of the end coordinate at `0`
+of `(w - c i) / a i`. -/
+@[simp]
+theorem movingEndCoord_some (c a : ι → ℂ) (i : ι) (z : ℝ × ℝ) :
+    movingEndCoord c a (some i) z =
+      (zero.endCoord ((Complex.equivRealProdCLM.symm z - c i) / a i)).re :=
+  (rfl)
+
 /-- The chart of the end `e` of a sphere with moving input ends. -/
-@[expose] noncomputable def movingEndChart (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ × ℝ
+noncomputable def movingEndChart (c a : ι → ℂ) : Option ι → ℝ × ℝ → ℝ × ℝ
   | none => positiveEndChart inf
   | some i => realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
 
+/-- The chart of the output end is the positive end chart at `∞`. -/
+@[simp]
+theorem movingEndChart_none (c a : ι → ℂ) : movingEndChart c a none = positiveEndChart inf :=
+  (rfl)
+
+/-- The chart of the input end `i` is `realChart (z ↦ c i + a i φ₀(z))`. -/
+@[simp]
+theorem movingEndChart_some (c a : ι → ℂ) (i : ι) :
+    movingEndChart c a (some i) = realChart fun z ↦ c i + a i * zero.cylindricalEndLift z :=
+  (rfl)
+
 /-- The sphere with moving input ends, in real coordinates: the plane minus the centers. -/
-@[expose] noncomputable def movingEndsDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
+noncomputable def movingEndsDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
   {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+
+/-- Membership in `movingEndsDomain c`. -/
+@[simp]
+theorem mem_movingEndsDomain {z : ℝ × ℝ} :
+    z ∈ movingEndsDomain c ↔ ∀ i, Complex.equivRealProdCLM.symm z ≠ c i :=
+  Iff.rfl
+
+/-- Unfolding `movingEndsDomain c` as a set of points avoiding all centers. -/
+theorem movingEndsDomain_def (c : ι → ℂ) :
+    movingEndsDomain c = {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
+  (rfl)
 
 /-- The sphere with moving input ends is open in `ℝ × ℝ`. -/
 theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) :
@@ -81,8 +117,31 @@ theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) :
   isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
 
 /-- The truncation `Σ_T` of a sphere with moving input ends, in real coordinates. -/
-@[expose] noncomputable def movingEndsTruncation (c a : ι → ℂ) (T : ℝ) : Set (ℝ × ℝ) :=
+noncomputable def movingEndsTruncation (c a : ι → ℂ) (T : ℝ) : Set (ℝ × ℝ) :=
   Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T
+
+/-- Membership in `movingEndsTruncation c a T`. -/
+@[simp]
+theorem mem_movingEndsTruncation {T : ℝ} {z : ℝ × ℝ} :
+    z ∈ movingEndsTruncation c a T ↔
+      Complex.equivRealProdCLM.symm z ∈ puncturedSphereTruncation c a T :=
+  Iff.rfl
+
+/-- Unfolding `movingEndsTruncation c a T` as the preimage of `puncturedSphereTruncation c a T`. -/
+theorem movingEndsTruncation_def (c a : ι → ℂ) (T : ℝ) :
+    movingEndsTruncation c a T =
+      Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T :=
+  (rfl)
+
+/-- The truncation `Σ_T` of a sphere with moving input ends is compact. -/
+theorem isCompact_movingEndsTruncation (c a : ι → ℂ) (T : ℝ) :
+    IsCompact (movingEndsTruncation c a T) :=
+  isCompact_preimage_puncturedSphereTruncation c a T
+
+/-- The truncation `Σ_T` of a sphere with moving input ends lies in the sphere. -/
+theorem movingEndsTruncation_subset (ha : ∀ i, a i ≠ 0) (T : ℝ) :
+    movingEndsTruncation c a T ⊆ movingEndsDomain c :=
+  preimage_puncturedSphereTruncation_subset ha T
 
 /-- The truncation `Σ_T` of a sphere with moving input ends grows with `T`. -/
 theorem movingEndsTruncation_mono (c a : ι → ℂ) {T T' : ℝ} (h : T ≤ T') :
@@ -95,7 +154,7 @@ theorem movingEndCoord_movingEndChart {e : Option ι} (ha : ∀ i, e = some i �
   cases e with
   | none => exact fst_positiveEndCoord_positiveEndChart inf ζ
   | some i =>
-    simp only [movingEndCoord, movingEndChart, equivRealProdCLM_symm_realChart,
+    simp only [movingEndCoord_some, movingEndChart_some, equivRealProdCLM_symm_realChart,
       add_sub_cancel_left, mul_div_cancel_left₀ _ (ha i rfl), re_endCoord_cylindricalEndLift]
     simp [Complex.equivRealProdCLM_symm_apply]
 
@@ -111,7 +170,7 @@ private theorem contDiff_movingEndChart (e : Option ι) {n : WithTop ℕ∞} :
 theorem movingEndCoord_none_le {r : ℝ} (hr : 0 ≤ r) {z : ℝ × ℝ}
     (hz : ‖Complex.equivRealProdCLM.symm z‖ ≤ 2 * Real.exp (2 * π * r)) :
     movingEndCoord c a none z ≤ r := by
-  simp only [movingEndCoord, fst_positiveEndCoord, endSign_inf, neg_one_mul]
+  simp only [movingEndCoord_none, fst_positiveEndCoord, endSign_inf, neg_one_mul]
   exact neg_re_endCoord_inf_le hr hz
 
 /-- A point beyond the height `0` of the output end is not `0`. -/
@@ -142,7 +201,7 @@ private theorem movingEndCoord_some_le_iff {i : ι} (hai : a i ≠ 0) {r : ℝ} 
     movingEndCoord c a (some i) z ≤ r ↔
       ‖a i‖ * Real.exp (-(2 * π * r)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - c i‖ := by
   have hapos := norm_pos_iff.2 hai
-  simp only [movingEndCoord]
+  simp only [movingEndCoord_some]
   rw [re_endCoord_le_iff (by decide) (sub_div_ne_endCenter_zero hai hz), endCenter_zero, sub_zero,
     norm_div, le_div_iff₀ hapos]
   constructor <;> intro h <;> linarith
@@ -153,8 +212,15 @@ private theorem movingEndCoord_some_eq_zero {i : ι} {z : ℝ × ℝ}
     movingEndCoord c a (some i) z = 0 := by
   have h0 : (zero.endCoord 0).re = 0 := by rw [← endCenter_zero, re_endCoord_endCenter]
   rcases h with hai | hzi
-  · simp [movingEndCoord, hai, h0]
-  · simp [movingEndCoord, hzi, h0]
+  · simp [movingEndCoord_some, hai, h0]
+  · simp [movingEndCoord_some, hzi, h0]
+
+/-- Beyond height `0` on the input end `i`, its scale is nonzero and the point avoids `c i`. -/
+private theorem ne_zero_and_ne_of_pos_movingEndCoord_some {i : ι} {z : ℝ × ℝ}
+    (h : 0 < movingEndCoord c a (some i) z) :
+    a i ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ c i :=
+  ⟨fun h0 ↦ by rw [movingEndCoord_some_eq_zero (.inl h0)] at h; linarith,
+    fun h0 ↦ by rw [movingEndCoord_some_eq_zero (.inr h0)] at h; linarith⟩
 
 /-- The longitudinal coordinate of an end is smooth away from the center of the end. -/
 theorem contDiffAt_movingEndCoord {e : Option ι} {z : ℝ × ℝ}
@@ -211,10 +277,7 @@ theorem movingEndCoord_le_one_of_ne
     linarith [hout j, norm_sub_norm_le w (c j)]
   | some i =>
     -- Beyond height `1` of input end `i`, `a i ≠ 0`, `w ≠ c i`, and `‖w - c i‖ < ‖a i‖ / 2`.
-    have hai : a i ≠ 0 := fun h0 ↦ by
-      rw [movingEndCoord_some_eq_zero (.inl h0)] at h; linarith
-    have hwi : w ≠ c i := fun h0 ↦ by
-      rw [movingEndCoord_some_eq_zero (.inr h0)] at h; linarith
+    obtain ⟨hai, hwi⟩ := ne_zero_and_ne_of_pos_movingEndCoord_some (zero_lt_one.trans h)
     have hapos := norm_pos_iff.2 hai
     have hi : ‖w - c i‖ < ‖a i‖ / 2 := by
       have h' := (not_congr (movingEndCoord_some_le_iff (r := 1) hai hwi)).1 h.not_ge
@@ -234,7 +297,6 @@ at most `T` on every end, and conversely. -/
 theorem mem_movingEndsTruncation_iff (ha : ∀ i, a i ≠ 0) {T : ℝ} (hT : 0 ≤ T) {z : ℝ × ℝ} :
     z ∈ movingEndsTruncation c a T ↔
       z ∈ movingEndsDomain c ∧ ∀ e, movingEndCoord c a e z ≤ T := by
-  set w := Complex.equivRealProdCLM.symm z
   constructor
   · intro hz
     have hU : z ∈ movingEndsDomain c := fun i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
@@ -246,8 +308,8 @@ theorem mem_movingEndsTruncation_iff (ha : ∀ i, a i ≠ 0) {T : ℝ} (hT : 0 �
   · rintro ⟨hU, he⟩
     refine mem_puncturedSphereTruncation.2
       ⟨fun i ↦ (movingEndCoord_some_le_iff (ha i) (hU i)).1 (he (some i)), ?_⟩
-    rcases eq_or_ne w 0 with h0 | h0
-    · rw [show Complex.equivRealProdCLM.symm z = 0 from h0, norm_zero]
+    rcases eq_or_ne (Complex.equivRealProdCLM.symm z) 0 with h0 | h0
+    · rw [h0, norm_zero]
       positivity
     · exact not_lt.1 fun h ↦ (he none).not_gt ((lt_fst_positiveEndCoord_inf_iff h0).2 h)
 
@@ -280,14 +342,11 @@ theorem exists_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
     have h0 : Complex.equivRealProdCLM.symm z ≠ inf.endCenter := by
       rw [endCenter_inf]
       exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none h
-    exact ⟨endBandCoord inf z, by simp [movingEndCoord, endBandCoord_apply],
+    exact ⟨endBandCoord inf z, by simp [movingEndCoord_none, endBandCoord_apply],
       positiveEndChart_endBandCoord inf h0⟩
   | some i =>
-    have hai : a i ≠ 0 := fun h0 ↦ by
-      rw [movingEndCoord_some_eq_zero (.inl h0)] at h; linarith
-    have hzi : Complex.equivRealProdCLM.symm z ≠ c i := fun h0 ↦ by
-      rw [movingEndCoord_some_eq_zero (.inr h0)] at h; linarith
-    exact ⟨_, by simp [movingEndCoord], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
+    obtain ⟨hai, hzi⟩ := ne_zero_and_ne_of_pos_movingEndCoord_some h
+    exact ⟨_, by simp [movingEndCoord_some], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
 
 /-! ### Integrability of energy densities on the ends -/
 
@@ -298,24 +357,34 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- A `C¹` section with compact support in the sphere has integrable `W^{1,2}` energy density in
 the chart of every end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far out on the
 end. -/
-private theorem integrableOn_sobolevDensity_comp_movingEndChart (ha : ∀ i, a i ≠ 0)
+private theorem integrableOn_sobolevDensity_comp_movingEndChart
     {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
     (hξU : tsupport ξ ⊆ movingEndsDomain c) (e : Option ι) (b : ℝ) :
     IntegrableOn (sobolevDensity (ξ ∘ movingEndChart c a e)) (Ioi b ×ˢ Icc 0 1) := by
-  obtain ⟨N, hN⟩ := exists_forall_movingEndCoord_le (a := a) hξc.isCompact hξU e
-  refine integrableOn_sobolevDensity_of_eventuallyEq_zero
-    (continuous_sobolevDensity (hξ.comp (contDiff_movingEndChart e))) (N := N) (fun ζ hζ ↦ ?_) b
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
-  rw [Pi.zero_apply, Function.comp_apply]
-  refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
-  have := hN _ h
-  rw [movingEndCoord_movingEndChart (fun i _ ↦ ha i)] at this
-  exact (lt_irrefl _) (hζ'.trans_le this)
+  by_cases ha : ∀ i, e = some i → a i ≠ 0
+  · obtain ⟨N, hN⟩ := exists_forall_movingEndCoord_le (a := a) hξc.isCompact hξU e
+    refine integrableOn_sobolevDensity_of_eventuallyEq_zero
+      (continuous_sobolevDensity (hξ.comp (contDiff_movingEndChart e))) (N := N) (fun ζ hζ ↦ ?_) b
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
+    rw [Pi.zero_apply, Function.comp_apply]
+    refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
+    have := hN _ h
+    rw [movingEndCoord_movingEndChart ha] at this
+    exact (lt_irrefl _) (hζ'.trans_le this)
+  · push Not at ha
+    obtain ⟨i, rfl, hai⟩ := ha
+    have hzero : ξ ∘ movingEndChart c a (some i) = 0 := by
+      funext ζ
+      rw [Function.comp_apply, Pi.zero_apply]
+      refine image_eq_zero_of_notMem_tsupport fun h ↦ hξU h i ?_
+      simp [movingEndChart_some, hai, equivRealProdCLM_symm_realChart]
+    rw [hzero, funext sobolevDensity_zero]
+    exact integrableOn_zero
 
 /-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere, a `C¹` covector field with compact
 support in the sphere has integrable `W^{1,2}` energy density in the chart of every end, read as the
 pulled-back form, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
-private theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart (ha : ∀ i, a i ≠ 0)
+private theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart
     {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
     (hJ : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
     (hu : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 u z) {η : ℝ × ℝ → V →L[ℝ] ℝ}
@@ -323,54 +392,64 @@ private theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart (ha 
     (e : Option ι) (b : ℝ) :
     IntegrableOn (sobolevDensity (covectorPullback (movingEndChart c a e) J u η))
       (Ioi b ×ˢ Icc 0 1) := by
-  obtain ⟨N, hN⟩ := exists_forall_movingEndCoord_le (a := a) hηc.isCompact hηU e
-  refine integrableOn_sobolevDensity_of_eventuallyEq_zero
-    (continuous_sobolevDensity_covectorPullback (contDiff_movingEndChart e) hJ hu hη hηU)
-    (N := N) (fun ζ hζ ↦ ?_) b
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
-  rw [Pi.zero_apply]
-  refine covectorPullback_eq_zero_of_apply_eq_zero _ J u
-    (image_eq_zero_of_notMem_tsupport fun h ↦ ?_)
-  have := hN _ h
-  rw [movingEndCoord_movingEndChart (fun i _ ↦ ha i)] at this
-  exact (lt_irrefl _) (hζ'.trans_le this)
+  by_cases ha : ∀ i, e = some i → a i ≠ 0
+  · obtain ⟨N, hN⟩ := exists_forall_movingEndCoord_le (a := a) hηc.isCompact hηU e
+    refine integrableOn_sobolevDensity_of_eventuallyEq_zero
+      (continuous_sobolevDensity_covectorPullback (contDiff_movingEndChart e) hJ hu hη hηU)
+      (N := N) (fun ζ hζ ↦ ?_) b
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
+    rw [Pi.zero_apply]
+    refine covectorPullback_eq_zero_of_apply_eq_zero _ J u
+      (image_eq_zero_of_notMem_tsupport fun h ↦ ?_)
+    have := hN _ h
+    rw [movingEndCoord_movingEndChart ha] at this
+    exact (lt_irrefl _) (hζ'.trans_le this)
+  · push Not at ha
+    obtain ⟨i, rfl, hai⟩ := ha
+    have hzero : covectorPullback (movingEndChart c a (some i)) J u η = 0 := by
+      funext ζ
+      rw [Pi.zero_apply]
+      refine covectorPullback_eq_zero_of_apply_eq_zero _ J u
+        (image_eq_zero_of_notMem_tsupport fun h ↦ hηU h i ?_)
+      simp [movingEndChart_some, hai, equivRealProdCLM_symm_realChart]
+    rw [hzero, funext sobolevDensity_zero]
+    exact integrableOn_zero
 
 /-- A `C¹` section with compact support in the sphere with moving input ends, the plane minus the
 centers `c i`, has integrable `W^{1,2}` energy density in the chart
 `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i`, over every half-cylinder
 `(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
-theorem integrableOn_sobolevDensity_comp_realChart_of_movingEnds (ha : ∀ i, a i ≠ 0)
+theorem integrableOn_sobolevDensity_comp_realChart_of_movingEnds
     {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
-    (hξU : tsupport ξ ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (i : ι) (b : ℝ) :
+    (hξU : tsupport ξ ⊆ movingEndsDomain c) (i : ι) (b : ℝ) :
     IntegrableOn
       (sobolevDensity (ξ ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z))
       (Ioi b ×ˢ Icc 0 1) :=
-  integrableOn_sobolevDensity_comp_movingEndChart ha hξ hξc hξU (some i) b
+  integrableOn_sobolevDensity_comp_movingEndChart hξ hξc hξU (some i) b
 
 /-- A `C¹` section with compact support in the sphere with moving input ends, the plane minus the
 centers `c i`, has integrable `W^{1,2}` energy density in the positive end chart `φ'_∞` of the
 output end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
-theorem integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds (ha : ∀ i, a i ≠ 0)
+theorem integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds
     {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
-    (hξU : tsupport ξ ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
+    (hξU : tsupport ξ ⊆ movingEndsDomain c) (b : ℝ) :
     IntegrableOn (sobolevDensity (ξ ∘ positiveEndChart inf)) (Ioi b ×ˢ Icc 0 1) :=
-  integrableOn_sobolevDensity_comp_movingEndChart ha hξ hξc hξU none b
+  integrableOn_sobolevDensity_comp_movingEndChart (a := fun _ ↦ 1) hξ hξc hξU none b
 
 /-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere with moving input ends, the plane minus
 the centers `c i`, a `C¹` covector field with compact support there has integrable `W^{1,2}`
 energy density, read as the pulled-back form (`TauCeti.Floer.covectorPullback`) in the chart
 `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i`, over every half-cylinder
 `(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
-theorem integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds (ha : ∀ i, a i ≠ 0)
+theorem integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
     {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
+    (hJ : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 u z)
     {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
-    (hηU : tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (i : ι) (b : ℝ) :
+    (hηU : tsupport η ⊆ movingEndsDomain c) (i : ι) (b : ℝ) :
     IntegrableOn (sobolevDensity (covectorPullback
       (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) J u η)) (Ioi b ×ˢ Icc 0 1) :=
-  integrableOn_sobolevDensity_covectorPullback_movingEndChart ha hJ hu hη hηc hηU (some i) b
+  integrableOn_sobolevDensity_covectorPullback_movingEndChart hJ hu hη hηc hηU (some i) b
 
 /-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere with moving input ends, the plane minus
 the centers `c i`, a `C¹` covector field with compact support there has integrable `W^{1,2}`
@@ -378,15 +457,15 @@ energy density, read as the pulled-back form (`TauCeti.Floer.covectorPullback`) 
 end chart `φ'_∞` of the output end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far
 out on the end. -/
 theorem integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds
-    (ha : ∀ i, a i ≠ 0) {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 u z)
     {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
-    (hηU : tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
+    (hηU : tsupport η ⊆ movingEndsDomain c) (b : ℝ) :
     IntegrableOn (sobolevDensity (covectorPullback (positiveEndChart inf) J u η))
       (Ioi b ×ˢ Icc 0 1) :=
-  integrableOn_sobolevDensity_covectorPullback_movingEndChart ha hJ hu hη hηc hηU none b
+  integrableOn_sobolevDensity_covectorPullback_movingEndChart (a := fun _ ↦ 1) hJ hu hη hηc hηU
+    none b
 
 end Integrability
 

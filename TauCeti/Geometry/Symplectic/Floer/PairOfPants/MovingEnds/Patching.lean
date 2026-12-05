@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
-public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.InteriorEstimate
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Compactness.Normed
@@ -41,7 +38,12 @@ regular and compatible along a map `u` into a finite-dimensional symplectic vect
   (`exists_forall_setIntegral_sobolevDensity_le_mul_setIntegral_floerLinearizationAdjoint_add`),
   using the same cutoffs.
 
-The end geometry is in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain`, the
+The patching (the cutoffs, the end and core pieces and their estimates, and the patching at one
+height) follows the proof for the pair of pants of
+`exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization_add_of_ends`, and
+its counterpart for the formal adjoint, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`, adapted to moving ends. The end
+geometry is in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain`, the
 domain-independent patching steps are shared through
 `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`, and the application to the moving-ends
 datum `TauCeti.Floer.puncturedSpherePerturbation` is in
@@ -124,8 +126,9 @@ private theorem hasFDerivAt_movingEndCutoff (R₀ : ℝ) {e : Option ι}
     HasFDerivAt (movingEndCutoff c a R₀ e)
       (deriv Real.smoothTransition (2 * (movingEndCoord c a e z - R₀) - 1) •
         (2 : ℝ) • fderiv ℝ (movingEndCoord c a e) z) z :=
-  ((((contDiffAt_movingEndCoord (n := 1) (fun i _ _ ↦ hz i) h₀).differentiableAt
-    one_ne_zero).hasFDerivAt.sub_const R₀).const_mul 2 |>.sub_const 1).smoothTransition
+  ((((contDiffAt_movingEndCoord (n := 1) (fun i _ _ ↦ mem_movingEndsDomain.1 hz i)
+    h₀).differentiableAt one_ne_zero).hasFDerivAt.sub_const R₀).const_mul 2
+    |>.sub_const 1).smoothTransition
 
 /-- The cutoff of an end is smooth on the sphere, for `R₀ ≥ 0`. At `0`, where the coordinate of
 the output end is not smooth, the cutoff of the output end vanishes near the point. -/
@@ -135,8 +138,8 @@ private theorem contDiffAt_movingEndCutoff {R₀ : ℝ} (hR₀ : 0 ≤ R₀)
   rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hR₀ e z with h₀ | h₀
   · exact contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq h₀
   · exact Real.smoothTransition.contDiff.contDiffAt.comp z
-      ((contDiffAt_const.mul ((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀).sub
-        contDiffAt_const)).sub contDiffAt_const)
+      ((contDiffAt_const.mul ((contDiffAt_movingEndCoord (fun i _ _ ↦ mem_movingEndsDomain.1 hz i)
+        h₀).sub contDiffAt_const)).sub contDiffAt_const)
 
 /-- Away from the collar `R₀ ≤ s_e ≤ R₀ + 1`, the cutoff of the end `e` is locally constant. -/
 private theorem mem_Icc_of_fderiv_movingEndCutoff_ne_zero {R₀ : ℝ}
@@ -263,7 +266,7 @@ private theorem tsupport_movingEndCutoff_smul_subset {R₀ R : ℝ} (hR₀ : 0 <
     rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero (c := c) (a := a) hR₀.le e z with h₀ | h₀
     · filter_upwards [h₀] with w hw
       simp [hw]
-    filter_upwards [(contDiffAt_movingEndCoord (n := 0) (fun i _ _ ↦ hzU i)
+    filter_upwards [(contDiffAt_movingEndCoord (n := 0) (fun i _ _ ↦ mem_movingEndsDomain.1 hzU i)
       h₀).continuousAt.eventually (Iio_mem_nhds h)] with w hw
     simp [movingEndCutoff_eq_zero (le_of_lt hw)]
   obtain ⟨ζ, hζ, hζz⟩ := exists_movingEndChart_eq (by linarith)
@@ -281,7 +284,7 @@ private theorem tsupport_movingCoreCutoff_smul_subset {R₀ : ℝ} (hR₀ : 1 �
   -- Beyond `R₀ + 1 > 0` on the output end, the point is not `0`.
   have h₀ :=
     equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord ((by linarith : (0 : ℝ) < R₀ + 1).trans h)
-  filter_upwards [(contDiffAt_movingEndCoord (n := 0) (fun i _ _ ↦ hzU i)
+  filter_upwards [(contDiffAt_movingEndCoord (n := 0) (fun i _ _ ↦ mem_movingEndsDomain.1 hzU i)
       h₀).continuousAt.eventually (Ioi_mem_nhds h)] with w hw
   simp [movingCoreCutoff_eq_zero hsep hout hR₀ (le_of_lt hw)]
 
@@ -360,7 +363,7 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
         2 * (M * (1 + B)) ^ 2 * ∫ z in movingEndsTruncation c a (R₀ + 1), ‖ξ z‖ ^ 2) := by
   have hβξ := contDiff_movingEndCutoff_smul (a := a) (R₀ := R₀) (by linarith) e hξ hξU
   have hD := ω.integral_norm_floerLinearization_fun_smul_sq_le (isOpen_movingEndsDomain c) hJ hKs
-    hKt hu (isCompact_preimage_puncturedSphereTruncation c a _)
+    hKt hu (isCompact_movingEndsTruncation c a _)
     (fun z hz ↦ contDiffAt_movingEndCutoff (by linarith) e hz)
     (fun z _ ↦ abs_le.2 ⟨by linarith [movingEndCutoff_nonneg (c := c) (a := a) R₀ e z],
       movingEndCutoff_le_one R₀ e z⟩)
@@ -374,8 +377,12 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
     (hend hβξ (hξc.mono (support_smul_subset_right _ ξ))
       (tsupport_movingEndCutoff_smul_subset (by linarith) hRe hξU)).trans ?_
   · cases e with
-    | none => exact integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds ha hθ hθc hθU 2
-    | some i => exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds ha hθ hθc hθU i 2
+    | none =>
+      rw [movingEndChart_none]
+      exact integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hθ hθc hθU 2
+    | some i =>
+      rw [movingEndChart_some]
+      exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ hθc hθU i 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 
@@ -409,8 +416,8 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_a
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u ξ z‖ ^ 2) +
           ∫ z in movingEndsTruncation c a (R₀ + 1), ‖ξ z‖ ^ 2) := by
   set K := movingEndsTruncation c a (R₀ + 1)
-  have hK : IsCompact K := isCompact_preimage_puncturedSphereTruncation c a _
-  have hKU : K ⊆ movingEndsDomain c := preimage_puncturedSphereTruncation_subset ha _
+  have hK : IsCompact K := isCompact_movingEndsTruncation c a _
+  have hKU : K ⊆ movingEndsDomain c := movingEndsTruncation_subset ha _
   set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
   -- Bounds for `J` along `u` and for the derivatives of the cutoffs on `K`.
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦ J' z (u z))
@@ -445,7 +452,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_a
       C₀ * (2 * X + 2 * c' ^ 2 * Y + Y) + Y :=
     (ω.setIntegral_sobolevDensity_le_mul_integral_floerLinearization_smul_add (J := J')
       (isOpen_movingEndsDomain c) hJ hKs hKt hu
-      (isCompact_preimage_puncturedSphereTruncation c a R₀).measurableSet hK
+      (isCompact_movingEndsTruncation c a R₀).measurableSet hK
       (movingEndsTruncation_mono c a (by linarith)) hKU
       (fun z hz ↦ contDiffAt_movingCoreCutoff (by linarith) hz)
       (fun _ _ ↦ abs_movingCoreCutoff_le_one hsep hout hR₀.le)
@@ -490,7 +497,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
         2 * (M * (1 + B)) ^ 2 * Λ * ∫ z in movingEndsTruncation c a (R₀ + 1), ‖η z‖ ^ 2) := by
   have hβη := contDiff_movingEndCutoff_smul (a := a) (R₀ := R₀) (by linarith) e hη hηU
   have hD := ω.integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le
-    (isOpen_movingEndsDomain c) hJ hKs hKt hu (isCompact_preimage_puncturedSphereTruncation c a _)
+    (isOpen_movingEndsDomain c) hJ hKs hKt hu (isCompact_movingEndsTruncation c a _)
     (fun z hz ↦ contDiffAt_movingEndCutoff (by linarith) e hz)
     (fun z _ ↦ abs_le.2 ⟨by linarith [movingEndCutoff_nonneg (c := c) (a := a) R₀ e z],
       movingEndCutoff_le_one R₀ e z⟩)
@@ -506,10 +513,12 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
       (tsupport_movingEndCutoff_smul_subset (by linarith) hRe hηU)).trans ?_
   · cases e with
     | none =>
-      exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds ha hJ hu
+      rw [movingEndChart_none]
+      exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds hJ hu
         hθ hθc hθU 2
     | some i =>
-      exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds ha hJ hu hθ hθc
+      rw [movingEndChart_some]
+      exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds hJ hu hθ hθc
         hθU i 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
@@ -549,8 +558,8 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_a
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) +
           ∫ z in movingEndsTruncation c a (R₀ + 1), ‖η z‖ ^ 2) := by
   set K := movingEndsTruncation c a (R₀ + 1)
-  have hK : IsCompact K := isCompact_preimage_puncturedSphereTruncation c a _
-  have hKU : K ⊆ movingEndsDomain c := preimage_puncturedSphereTruncation_subset ha _
+  have hK : IsCompact K := isCompact_movingEndsTruncation c a _
+  have hKU : K ⊆ movingEndsDomain c := movingEndsTruncation_subset ha _
   set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
   -- Bounds on `K` for `J` along `u`, for the derivatives of the cutoffs, and for `w` and `w⁻¹`.
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦ J' z (u z))
@@ -582,7 +591,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_a
       C₀ * (Λ * (2 * X + 2 * c' ^ 2 * Λ * Y) + Y) :=
     (ω.setIntegral_sobolevDensity_le_mul_integral_mul_norm_floerLinearizationAdjoint_smul_add
       (J := J') (isOpen_movingEndsDomain c) hJ hKs hKt hu
-      (isCompact_preimage_puncturedSphereTruncation c a R₀).measurableSet hK
+      (isCompact_movingEndsTruncation c a R₀).measurableSet hK
       (movingEndsTruncation_mono c a (by linarith)) hKU
       (fun z hz ↦ contDiffAt_movingCoreCutoff (by linarith) hz)
       (fun _ _ ↦ abs_movingCoreCutoff_le_one hsep hout hR₀.le)
@@ -624,15 +633,12 @@ theorem
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1
+    (hJ : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hKs : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
-    (hKt : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
-    (hc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ω.Compatible (J z (u z)))
+    (hKs : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hu : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 u z)
+    (hc : ∀ z ∈ movingEndsDomain c, ω.Compatible (J z (u z)))
     {C R : ι → ℝ}
     (hend : ∀ i ⦃ξ : ℝ × ℝ → V⦄, ContDiff ℝ 2 ξ → HasCompactSupport ξ →
       tsupport ξ ⊆
@@ -648,16 +654,14 @@ theorem
         Cout * ∫ z, ‖ω.floerLinearization
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u ξ z‖ ^ 2) :
     ∃ C', 0 ≤ C' ∧ ∃ T, 2 ≤ T ∧ ∀ ⦃ξ : ℝ × ℝ → V⦄, ContDiff ℝ 2 ξ → HasCompactSupport ξ →
-      tsupport ξ ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} →
+      tsupport ξ ⊆ movingEndsDomain c →
       (∑ i, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
           sobolevDensity (ξ ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) +
         (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (ξ ∘ positiveEndChart inf) ζ) +
-        ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T,
-          sobolevDensity ξ z ≤
+        ∫ z in movingEndsTruncation c a T, sobolevDensity ξ z ≤
         C' * ((∫ z, ‖ω.floerLinearization
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u ξ z‖ ^ 2) +
-          ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a (T + 1),
-            ‖ξ z‖ ^ 2) := by
+          ∫ z in movingEndsTruncation c a (T + 1), ‖ξ z‖ ^ 2) := by
   -- Index the ends by `Option ι`, with `none` the output end.
   let Ce : Option ι → ℝ := fun e ↦ e.elim Cout C
   let Re : Option ι → ℝ := fun e ↦ e.elim Rout R
@@ -667,10 +671,14 @@ theorem
         Ce e * ∫ z, ‖ω.floerLinearization
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u ξ z‖ ^ 2 := by
     cases e with
-    | none => exact hendOut hξ hξc hξR
-    | some i => exact hend i hξ hξc hξR
+    | none =>
+      rw [movingEndChart_none] at hξR ⊢
+      exact hendOut hξ hξc hξR
+    | some i =>
+      rw [movingEndChart_some] at hξR ⊢
+      exact hend i hξ hξc hξR
   obtain ⟨C', hC', T, hT, hest⟩ := exists_forall_sum_setIntegral_add_setIntegral_le_of_forall_le
-    (K := movingEndsTruncation c a) (isCompact_preimage_puncturedSphereTruncation c a)
+    (K := movingEndsTruncation c a) (isCompact_movingEndsTruncation c a)
     (fun _ _ h ↦ movingEndsTruncation_mono c a h) (r := 2) (S := movingEndsDomain c) (R := Re)
     (G := fun e ξ ↦ ξ ∘ movingEndChart c a e) fun _ hR₀ hR ↦
       ω.exists_forall_sum_setIntegral_add_setIntegral_le_of_movingEnds_aux ha hsep hout hJ hKs hKt
@@ -678,7 +686,7 @@ theorem
   refine ⟨C', hC', T, hT, fun ξ hξ hξc hξU ↦ ?_⟩
   have h := hest hξ hξc hξU
   rw [Fintype.sum_option] at h
-  simp only [movingEndChart, movingEndsTruncation] at h
+  simp only [movingEndChart_none, movingEndChart_some] at h
   linarith
 
 /-- **Patching end estimates into the semi-Fredholm estimate of the formal adjoint on a sphere with
@@ -711,18 +719,15 @@ theorem
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1
+    (hJ : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hKs : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
-    (hKt : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
-    (hc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ω.Compatible (J z (u z)))
+    (hKs : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hu : ∀ z ∈ movingEndsDomain c, ContDiffAt ℝ 1 u z)
+    (hc : ∀ z ∈ movingEndsDomain c, ω.Compatible (J z (u z)))
     {w : ℝ × ℝ → ℝ} (hw : ∀ z, 0 ≤ w z)
-    (hwc : ContinuousOn w {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})
-    (hwU : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → 0 < w z) {C R : ι → ℝ}
+    (hwc : ContinuousOn w (movingEndsDomain c))
+    (hwU : ∀ z ∈ movingEndsDomain c, 0 < w z) {C R : ι → ℝ}
     (hend : ∀ i ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆
         realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) '' (Ioi (R i) ×ˢ univ) →
@@ -739,18 +744,16 @@ theorem
         Cout * ∫ z, w z * ‖ω.floerLinearizationAdjoint
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
     ∃ C', 0 ≤ C' ∧ ∃ T, 2 ≤ T ∧ ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η →
-      HasCompactSupport η → tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} →
+      HasCompactSupport η → tsupport η ⊆ movingEndsDomain c →
       (∑ i, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback
           (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
         (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart inf)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
-        ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T,
-          sobolevDensity η z ≤
+        ∫ z in movingEndsTruncation c a T, sobolevDensity η z ≤
         C' * ((∫ z, w z * ‖ω.floerLinearizationAdjoint
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) +
-          ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a (T + 1),
-            ‖η z‖ ^ 2) := by
+          ∫ z in movingEndsTruncation c a (T + 1), ‖η z‖ ^ 2) := by
   -- Index the ends by `Option ι`, with `none` the output end.
   let Ce : Option ι → ℝ := fun e ↦ e.elim Cout C
   let Re : Option ι → ℝ := fun e ↦ e.elim Rout R
@@ -762,10 +765,14 @@ theorem
         Ce e * ∫ z, w z * ‖ω.floerLinearizationAdjoint
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2 := by
     cases e with
-    | none => exact hendOut hη hηc hηR
-    | some i => exact hend i hη hηc hηR
+    | none =>
+      rw [movingEndChart_none] at hηR ⊢
+      exact hendOut hη hηc hηR
+    | some i =>
+      rw [movingEndChart_some] at hηR ⊢
+      exact hend i hη hηc hηR
   obtain ⟨C', hC', T, hT, hest⟩ := exists_forall_sum_setIntegral_add_setIntegral_le_of_forall_le
-    (K := movingEndsTruncation c a) (isCompact_preimage_puncturedSphereTruncation c a)
+    (K := movingEndsTruncation c a) (isCompact_movingEndsTruncation c a)
     (fun _ _ h ↦ movingEndsTruncation_mono c a h) (r := 2) (S := movingEndsDomain c) (R := Re)
     (G := fun e η ↦ covectorPullback (movingEndChart c a e)
       (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) fun _ hR₀ hR ↦
@@ -774,7 +781,7 @@ theorem
   refine ⟨C', hC', T, hT, fun η hη hηc hηU ↦ ?_⟩
   have h := hest hη hηc hηU
   rw [Fintype.sum_option] at h
-  simp only [movingEndChart, movingEndsTruncation] at h
+  simp only [movingEndChart_none, movingEndChart_some] at h
   linarith
 
 end TauCeti.SymplecticForm
