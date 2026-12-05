@@ -112,6 +112,8 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   mean oscillation of order `r^κ`, on a set with density bounded below.
 * `norm_setAverage_closedBall_restrict_le_sqrt`: an `L²` bound bounds the averages, on a set with
   density bounded below.
+* `enorm_setAverage_closedBall_restrict_le_mul_eLpNorm`: for `p ≥ 1`, an `Lᵖ` bound bounds the
+  averages, on a set with density bounded below.
 * `mul_sq_norm_setAverage_ball_inter_le`: on a set with density at least `c` in a ball, the
   square norm of the average over the ball is controlled by the square integral over a larger ball.
 * `exists_setIntegral_ball_inter_norm_sq_le_mul_div_pow`: square mean oscillation decaying like
@@ -714,6 +716,29 @@ theorem norm_setAverage_closedBall_restrict_le_sqrt {S : Set E} {t Φ : ℝ} (hc
   exact (mul_le_mul_of_nonneg_right (μ.mul_measureReal_ball_le_measureReal_ball_inter_iff.2 hd)
     (sq_nonneg _)).trans (h1.trans h2)
 
+omit [Nontrivial E] in
+/-- **Averages bounded by a Lebesgue norm, on a set with the measure density property.** Let
+`p ≥ 1` and `c > 0`. If `Ω` has density at least `c` in `closedBall x r`, `r > 0`, then the
+average of `g` over `closedBall x r` for `μ.restrict Ω` has norm at most
+`(c rⁿ μ(B(0, 1)))^(-1/p) ‖g‖_{Lᵖ(Ω)}`, where `n` is the dimension. -/
+theorem enorm_setAverage_closedBall_restrict_le_mul_eLpNorm {x : E} {p r : ℝ} (hp : 1 ≤ p)
+    (hc : 0 < c) (hr : 0 < r) (hd : (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω)) :
+    ‖⨍ y in closedBall x r, g y ∂μ.restrict Ω‖ₑ ≤
+      ENNReal.ofReal ((c * r ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1)) ^ (-p⁻¹)) *
+        eLpNorm g (ENNReal.ofReal p) (μ.restrict Ω) := by
+  have hp0 : 0 < p := one_pos.trans_le hp
+  have hX : 0 < c * r ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1) :=
+    mul_pos (by positivity) (measureReal_closedBall_pos μ 0 one_pos)
+  -- Hölder's inequality on the ball, whose measure the density of `Ω` bounds below.
+  have h := enorm_setAverage_le (mu := μ.restrict Ω) (s := closedBall x r) (f := g)
+    (ENNReal.one_le_ofReal.2 hp)
+  rw [ENNReal.toReal_ofReal hp0.le] at h
+  refine h.trans ?_
+  rw [← ENNReal.ofReal_rpow_of_pos hX, ENNReal.rpow_neg, ENNReal.rpow_neg]
+  exact mul_le_mul' (ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow
+    (μ.ofReal_mul_rpow_mul_le_addHaar_restrict_closedBall x hr hd) (inv_nonneg.2 hp0.le)))
+    (eLpNorm_restrict_le _ _ _ _)
+
 /-- **The average over a ball inside a dense set.** If `Ω` has density at least `c` in
 `closedBall z s`, `0 < s ≤ R`, and `∫_{B(z, R) ∩ Ω} ‖g‖² ≤ V`, then the average `g_s` of `g` over
 `ball z s ∩ Ω` satisfies `c (s / R)ⁿ μ(B(z, R)) ‖g_s‖² ≤ V`, where `n` is the dimension. -/
@@ -1209,8 +1234,7 @@ theorem setAverage_norm_sub_le_of_campanatoSeminormPow_le {M : ℝ≥0} {α r : 
   set ω := μ.real (closedBall (0 : E) 1)
   set n : ℝ := (finrank ℝ E : ℝ)
   have hp0 : 0 < p := one_pos.trans_le hp
-  have hω : 0 < ω :=
-    ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
+  have hω : 0 < ω := measureReal_closedBall_pos μ 0 one_pos
   have hA : 0 ≤ A := average_nonneg fun _ ↦ norm_nonneg _
   -- Hölder's inequality on the ball.
   have h₁ : ENNReal.ofReal A ^ p ≤ (μ.restrict Ω (closedBall x r))⁻¹ *

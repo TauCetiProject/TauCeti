@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Holder.Normed
 public import TauCeti.MeasureTheory.Function.Campanato
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
-import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Campanato's characterization with equivalent norms
@@ -23,17 +22,19 @@ Campanato space `𝓛^{p,λ}(Ω)`, `λ = n + p α`, with the functions agreeing 
 
 `‖f‖_{Lᵖ(Ω)} + [f]_{p,λ}`
 
-is equivalent to the norm `‖g‖_∞ + [g]_α` of the bounded Hölder space `C^{0,α}(closure Ω)`
-(`TauCeti.HolderSpace α (closure Ω) F`) of the continuous representative `g` of `f`, where
-`[f]_{p,λ}` is the `p`-th root of `TauCeti.MeasureTheory.campanatoSeminormPow`:
+bounds, up to a constant, the norm `‖g‖_∞ + [g]_α` of the bounded Hölder space
+`C^{0,α}(closure Ω)` (`TauCeti.HolderSpace α (closure Ω) F`) of the continuous representative `g`
+of `f`, where `[f]_{p,λ}` is the `p`-th root of `TauCeti.MeasureTheory.campanatoSeminormPow`. When
+`μ(Ω) < ∞` the converse bound is finite too, so the two norms are equivalent; when `μ(Ω) = ∞` only
+the first bound carries information. In the namespace `TauCeti.MeasureTheory`:
 
-* `TauCeti.MeasureTheory.exists_holderSpace_ae_eq_and_enorm_le_eLpNorm_add_campanatoSeminormPow`:
-  there is a constant `C`, depending only on `μ`, `c`, `ρ`, `p` and `α`, such that every
-  `f ∈ Lᵖ(Ω)` with `[f]_{p,λ} < ∞` agrees almost everywhere on `Ω` with some
-  `g ∈ C^{0,α}(closure Ω)` with `‖g‖ ≤ C (‖f‖_{Lᵖ(Ω)} + [f]_{p,λ})`;
-* `TauCeti.MeasureTheory.eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm`: conversely, for
-  every set `Ω` and every `p > 0`, a function agreeing almost everywhere on `Ω` with a bounded
-  `α`-Hölder function `g` on a set containing `Ω` satisfies
+* `exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow`: there is
+  a constant `C`, depending only on `μ`, `c`, `ρ`, `p` and `α`, such that every `f ∈ Lᵖ(Ω)`
+  with `[f]_{p,λ} < ∞` agrees almost everywhere on `Ω` with some `g ∈ C^{0,α}(closure Ω)` with
+  `‖g‖ ≤ C (‖f‖_{Lᵖ(Ω)} + [f]_{p,λ})`;
+* `eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm`: conversely, for every null-measurable
+  set `Ω` and every `p > 0`, a function agreeing almost everywhere on `Ω` with a bounded `α`-Hölder
+  function `g` on a set containing `Ω` satisfies
   `‖f‖_{Lᵖ(Ω)} + [f]_{p,λ} ≤ (μ(Ω)^{1/p} + 2^α μ(B(0, 1))^{1/p}) ‖g‖`.
 
 On a bounded set `Ω` the Lebesgue norm is needed on the left: the Campanato seminorm vanishes on
@@ -67,41 +68,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {Ω : Set E} {c : ℝ≥0} {p : ℝ}
 
-/-- **Averages bounded by a Lebesgue norm, on a set with the measure density property.** Let
-`p ≥ 1` and `c > 0`. If `Ω` has density at least `c` in `closedBall x r`, `r > 0`, then the
-average of `f` over `closedBall x r` for `μ.restrict Ω` has norm at most
-`(c rⁿ μ(B(0, 1)))^(-1/p) ‖f‖_{Lᵖ(Ω)}`, where `n` is the dimension. -/
-theorem enorm_setAverage_closedBall_restrict_le_mul_eLpNorm {x : E} {r : ℝ} (hp : 1 ≤ p)
-    (hc : 0 < c) (hr : 0 < r) (hd : (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω)) :
-    ‖⨍ y in closedBall x r, f y ∂μ.restrict Ω‖ₑ ≤
-      ENNReal.ofReal ((c * r ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1)) ^ (-p⁻¹)) *
-        eLpNorm f (ENNReal.ofReal p) (μ.restrict Ω) := by
-  have hp0 : 0 < p := one_pos.trans_le hp
-  set X : ℝ := c * r ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1)
-  have hX : 0 < X := mul_pos (by positivity)
-    (ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne)
-  -- Hölder's inequality on the ball, whose measure the density of `Ω` bounds below.
-  have h := enorm_setAverage_le (mu := μ.restrict Ω) (s := closedBall x r) (f := f)
-    (ENNReal.one_le_ofReal.2 hp)
-  rw [ENNReal.toReal_ofReal hp0.le] at h
-  refine h.trans ?_
-  rw [← ENNReal.ofReal_rpow_of_pos hX, ENNReal.rpow_neg, ENNReal.rpow_neg]
-  exact mul_le_mul' (ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow
-    (μ.ofReal_mul_rpow_mul_le_addHaar_restrict_closedBall x hr hd) (inv_nonneg.2 hp0.le)))
-    (eLpNorm_restrict_le _ _ _ _)
-
 /-- The Hölder representative behind
-`exists_holderSpace_ae_eq_and_enorm_le_eLpNorm_add_campanatoSeminormPow`. With real bounds `L` on
-the Lebesgue norm of `f` and `M` on its mean oscillation constant below the scale `ρ`, the precise
-representative of `f` for `μ.restrict Ω` agrees on `Ω` with an element of `C^{0,α}(closure Ω)` of
-norm at most `a L + D M ρ^α + 2 · 2^α (D M + a L ρ^(-α))`, where `a = (c ρⁿ μ(B(0, 1)))^(-1/p)` and
-`D = 2ⁿ / (c (1 - 2^(-α)))`: the first two terms bound its supremum and the last its Hölder
-constant. -/
+`exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow`. With real
+bounds `L` on the Lebesgue norm of `f` and `M` on its mean oscillation constant below the scale
+`ρ`, the precise representative of `f` for `μ.restrict Ω` agrees on `Ω` with an element of
+`C^{0,α}(closure Ω)` of norm at most `a L + D M ρ^α + 2 · 2^α (D M + a L ρ^(-α))`, where
+`a = (c ρⁿ μ(B(0, 1)))^(-1/p)` and `D = 2ⁿ / (c (1 - 2^(-α)))` (the caller supplies `0 ≤ D`): the
+first two terms bound its supremum and the last its Hölder constant. -/
 private lemma exists_holderSpace_eq_preciseRepresentative_and_norm_le [CompleteSpace F]
     {α : ℝ≥0} {ρ L M : ℝ} (hα : 0 < α) (hp : 1 ≤ p) (hc : 0 < c) (hρ : 0 < ρ)
     (hdens : ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → r ≤ ρ →
       (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω))
     (hf : LocallyIntegrable f (μ.restrict Ω)) (hL0 : 0 ≤ L) (hM0 : 0 ≤ M)
+    (hD : (0 : ℝ) ≤ 2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ)))))
     (hL : eLpNorm f (ENNReal.ofReal p) (μ.restrict Ω) ≤ ENNReal.ofReal L)
     (hosc : ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → r ≤ ρ →
       ⨍ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ ∂μ.restrict Ω ≤
@@ -116,9 +95,6 @@ private lemma exists_holderSpace_eq_preciseRepresentative_and_norm_le [CompleteS
   set a : ℝ := (c * ρ ^ (finrank ℝ E : ℝ) * μ.real (closedBall 0 1)) ^ (-p⁻¹)
   set D : ℝ := 2 ^ finrank ℝ E / (c * (1 - 2 ^ (-(α : ℝ))))
   have ha : 0 ≤ a := Real.rpow_nonneg (by positivity) _
-  have hD : 0 ≤ D := div_nonneg (by positivity)
-    (mul_nonneg c.property (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos one_le_two
-      (neg_nonpos.2 (NNReal.coe_nonneg α)))))
   have hfρ : ∀ x, IntegrableOn f (closedBall x ρ) (μ.restrict Ω) := fun x ↦
     hf.integrableOn_isCompact (isCompact_closedBall x ρ)
   -- The Lebesgue norm bounds the averages over the balls of radius `ρ`.
@@ -151,8 +127,8 @@ with an element `g` of the bounded Hölder space `C^{0,α}(closure Ω)` of norm
 
 where `[f]_{p,λ}` is the `p`-th root of `campanatoSeminormPow`. The set `Ω` need not be bounded.
 -/
-theorem exists_holderSpace_ae_eq_and_enorm_le_eLpNorm_add_campanatoSeminormPow [CompleteSpace F]
-    {α : ℝ≥0} {ρ : ℝ} (hα : 0 < α) (hp : 1 ≤ p) (hc : 0 < c) (hρ : 0 < ρ)
+theorem exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow
+    [CompleteSpace F] {α : ℝ≥0} {ρ : ℝ} (hα : 0 < α) (hp : 1 ≤ p) (hc : 0 < c) (hρ : 0 < ρ)
     (hΩ : NullMeasurableSet Ω μ)
     (hdens : ∀ x ∈ Ω, ∀ r : ℝ, 0 < r → r ≤ ρ →
       (c : ℝ≥0∞) * μ (closedBall x r) ≤ μ (closedBall x r ∩ Ω)) :
@@ -170,8 +146,7 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_eLpNorm_add_campanatoSeminormPow [
   set b : ℝ := (c * ω) ^ (-p⁻¹)
   set C₁ : ℝ := a * (1 + 2 * 2 ^ (α : ℝ) * ρ ^ (-(α : ℝ)))
   set C₂ : ℝ := b * D * (ρ ^ (α : ℝ) + 2 * 2 ^ (α : ℝ))
-  have hω : 0 < ω :=
-    ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
+  have hω : 0 < ω := measureReal_closedBall_pos μ 0 one_pos
   have hD : 0 ≤ D := div_nonneg (by positivity)
     (mul_nonneg c.property (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos one_le_two
       (neg_nonpos.2 (NNReal.coe_nonneg α)))))
@@ -191,7 +166,7 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_eLpNorm_add_campanatoSeminormPow [
     rw [Real.div_rpow Mp.coe_nonneg (by positivity), div_eq_mul_inv, mul_comm,
       ← Real.rpow_neg (by positivity)]
   obtain ⟨g, hg, hgS⟩ := exists_holderSpace_eq_preciseRepresentative_and_norm_le
-    (M := ((Mp : ℝ) / (c * ω)) ^ p⁻¹) hα hp hc hρ hdens hloc hL0 (by positivity) hL.le
+    (M := ((Mp : ℝ) / (c * ω)) ^ p⁻¹) hα hp hc hρ hdens hloc hL0 (by positivity) hD hL.le
     fun x hx r hr hrρ ↦ setAverage_norm_sub_le_of_campanatoSeminormPow_le hp hc
       (ENNReal.coe_toNNReal hfin).ge hx hr (hdens x hx r hr hrρ)
   refine ⟨g, ?_, ?_⟩
@@ -209,9 +184,10 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_eLpNorm_add_campanatoSeminormPow [
       ENNReal.ofReal ((Mp : ℝ) ^ p⁻¹) := by
     rw [← ENNReal.ofReal_rpow_of_nonneg Mp.coe_nonneg (inv_nonneg.2 hp0.le),
       ENNReal.ofReal_coe_nnreal, ENNReal.coe_toNNReal hfin]
-  rw [← ofReal_norm, hL, hcamp, ← ENNReal.ofReal_add hL0 hm0, ← ENNReal.ofReal_coe_nnreal,
-    Real.coe_toNNReal _ (add_nonneg hC₁ hC₂), ← ENNReal.ofReal_mul (add_nonneg hC₁ hC₂)]
-  exact ENNReal.ofReal_le_ofReal hreal
+  calc ‖g‖ₑ = ENNReal.ofReal ‖g‖ := (ofReal_norm g).symm
+    _ ≤ ENNReal.ofReal ((C₁ + C₂) * (L + (Mp : ℝ) ^ p⁻¹)) := ENNReal.ofReal_le_ofReal hreal
+    _ = _ := by rw [ENNReal.ofReal_mul (add_nonneg hC₁ hC₂), ENNReal.ofReal_add hL0 hm0, ← hL,
+      ← hcamp]; rfl
 
 /-- **Campanato's characterization with norms, from the Hölder space to the Campanato space.** Let
 `p > 0` and let `Ω ⊆ s` be a null-measurable set. If `f` agrees almost everywhere on `Ω` with an
@@ -260,11 +236,13 @@ theorem eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm [CompleteSpace F] {α
           ENNReal.rpow_le_rpow (campanatoSeminormPow_le_of_holderOnWith hp.le hΩ hH hhm)
             (inv_nonneg.2 hp.le)
       _ = 2 ^ (α : ℝ) * μ (closedBall 0 1) ^ p⁻¹ * ‖g‖ₑ := by
+        -- Taking the `p`-th root undoes the `p`-th power of the Hölder constant `2^α ‖g‖`.
+        have hK : ((2 ^ (α : ℝ) * ‖g‖₊ : ℝ) ^ p) ^ p⁻¹ = 2 ^ (α : ℝ) * ‖g‖₊ :=
+          Real.rpow_rpow_inv (by positivity) hp.ne'
         rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp.le),
-          ENNReal.ofReal_rpow_of_nonneg (by positivity) (inv_nonneg.2 hp.le),
-          ← Real.rpow_mul (by positivity), mul_inv_cancel₀ hp.ne', Real.rpow_one,
-          ENNReal.ofReal_mul (by positivity), coe_nnNorm, ofReal_norm,
-          ← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
+          ENNReal.ofReal_rpow_of_nonneg (by positivity) (inv_nonneg.2 hp.le), hK,
+          ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_pos two_pos]
+        simp only [ENNReal.ofReal_ofNat, coe_nnNorm, ofReal_norm]
         ring
 
 end MeasureTheory
