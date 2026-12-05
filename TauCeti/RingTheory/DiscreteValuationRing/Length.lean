@@ -75,6 +75,11 @@ theorem length_quotient_eq_multiplicity (I : Ideal R) (hI : I ≠ ⊥) :
   exact (Ring.ord_eq_addVal _).trans
     (TauCeti.IsDiscreteValuationRing.addVal_eq_multiplicity_span_singleton hgen)
 
+/-- The quotient of a discrete valuation ring by a nonzero ideal has finite length. -/
+theorem length_quotient_ne_top (I : Ideal R) (hI : I ≠ ⊥) : Module.length R (R ⧸ I) ≠ ⊤ := by
+  rw [length_quotient_eq_multiplicity I hI]
+  exact ENat.natCast_ne_top _
+
 /-- A nonzero ideal `I` of a discrete valuation ring is the power of the maximal ideal whose
 exponent is the length of `R ⧸ I`. -/
 theorem eq_maximalIdeal_pow_length_quotient (I : Ideal R) (hI : I ≠ ⊥) :
