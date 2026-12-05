@@ -51,10 +51,10 @@ part needs.
   the box `‖s‖∞ ≤ R` has at most `(R + 1) · #g(S)` elements, for every map `g` whose fibres on
   `S` lie in the fibres of such a map.
 * `TauCeti.ncard_setOf_prod_zpow_eq_one_abs_le_le` and
-  `TauCeti.ncard_le_ncard_image_mul_add_one`: the same two counts for
+  `TauCeti.ncard_le_ncard_image_mul_add_one_of_prod_zpow`: the same two counts for
   `s ↦ α₁ ^ s₁ ⋯ αₘ ^ sₘ`, when `α₁, …, αₘ` generate a subgroup of rank at least `m - 1` of a
   commutative group.
-* `TauCeti.ncard_nsmul_le_ncard_image_mul_add_one`: the second count for the
+* `TauCeti.ncard_nsmul_le_ncard_image_mul_add_one_of_prod_zpow`: the second count for the
   `k`-fold sumset `k • A` of a set `A` in the box `‖s‖∞ ≤ R`, the form in which it applies
   to the columns `((S - S) ∩ V)[m + 1]` of Waldschmidt's rank argument.
 
@@ -187,7 +187,7 @@ same image under `s ↦ α₁ ^ s₁ ⋯ αₘ ^ sₘ`. If the differences of `S
 absolute value at most `R`, then `S` has at most `(R + 1) · #g(S)` elements. This is the subgroup
 obstruction's count in Waldschmidt's rank argument, for `g` the quotient map of an obstruction
 subgroup with trivial torus part. -/
-theorem ncard_le_ncard_image_mul_add_one {C : Type*} (α : Fin m → G)
+theorem ncard_le_ncard_image_mul_add_one_of_prod_zpow {C : Type*} (α : Fin m → G)
     (hα : m ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)
     (g : (Fin m → ℤ) → C) {S : Set (Fin m → ℤ)} {R : ℕ}
     (hg : ∀ s ∈ S, ∀ t ∈ S, g s = g t → ∏ j, α j ^ s j = ∏ j, α j ^ t j)
@@ -204,7 +204,7 @@ theorem ncard_le_ncard_image_mul_add_one {C : Type*} (α : Fin m → G)
 have the same image under `s ↦ α₁ ^ s₁ ⋯ αₘ ^ sₘ`. If every point of `A ⊆ ℤ^m` has coordinates of
 absolute value at most `R`, then `k • A` has at most `(2kR + 1) · #g(k • A)` points.
 In Waldschmidt's rank argument, `A = (S - S) ∩ V` and `k = m + 1`. -/
-theorem ncard_nsmul_le_ncard_image_mul_add_one {C : Type*} (α : Fin m → G)
+theorem ncard_nsmul_le_ncard_image_mul_add_one_of_prod_zpow {C : Type*} (α : Fin m → G)
     (hα : m ≤ finrank ℤ (Submodule.span ℤ (range fun j ↦ Additive.ofMul (α j))) + 1)
     (g : (Fin m → ℤ) → C) {A : Set (Fin m → ℤ)} {k : ℕ}
     (hg : ∀ s ∈ k • A, ∀ t ∈ k • A, g s = g t → ∏ j, α j ^ s j = ∏ j, α j ^ t j)
@@ -216,7 +216,7 @@ theorem ncard_nsmul_le_ncard_image_mul_add_one {C : Type*} (α : Fin m → G)
     have h := nsmul_Icc_subset (fun _ : Fin m ↦ -(R : ℤ)) (fun _ ↦ (R : ℤ)) k
       (nsmul_subset_nsmul_left hA hs)
     exact abs_le.mpr (by simpa [nsmul_eq_mul] using And.intro (h.1 i) (h.2 i))
-  refine ncard_le_ncard_image_mul_add_one α hα g hg fun s hs t ht i ↦ ?_
+  refine ncard_le_ncard_image_mul_add_one_of_prod_zpow α hα g hg fun s hs t ht i ↦ ?_
   calc |s i - t i| ≤ |s i| + |t i| := abs_sub _ _
     _ ≤ k * R + k * R :=
         add_le_add (hbox hs i) (hbox ht i)

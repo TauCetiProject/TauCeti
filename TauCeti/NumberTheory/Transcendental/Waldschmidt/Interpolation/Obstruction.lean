@@ -106,7 +106,8 @@ private theorem mul_pow_le_mul_pow_mul_ncard_image_mkQ_waldschmidtPoint (b : Fin
     (finrank K V + 1) * T₀ ^ finrank K V ≤
       (finrank K W' + 1) * T₀ ^ finrank K W' * ((fun s ↦ W'.mkQ (waldschmidtPoint b s)) ''
         ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V})).ncard := by
-  obtain ⟨hAfin, hAne⟩ := finite_and_nonempty_sub_inter hS V
+  have hAfin := finite_sub_inter (finite_of_ncard_pos hS) V
+  have hAne := nonempty_of_mem (zero_mem_sub_inter (nonempty_of_ncard_ne_zero hS.ne') V)
   have hdW' : finrank K W' ≤ finrank K V :=
     finrank_map_waldschmidtPointMap_sup b hV.mem ▸ Submodule.finrank_mono hW'
   rcases hW'.lt_or_eq with hlt | rfl
@@ -141,7 +142,8 @@ private theorem mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPo
           ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V})).ncard) := by
   set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
   have hpos : 0 < S.ncard := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  obtain ⟨hAfin, hAne⟩ := finite_and_nonempty_sub_inter hpos V
+  have hAfin := finite_sub_inter (finite_of_ncard_pos hpos) V
+  have hAne := nonempty_of_mem (zero_mem_sub_inter (nonempty_of_ncard_ne_zero hpos.ne') V)
   have hNU : 0 < ((fun s ↦ U.mkQ (waldschmidtPoint b s)) '' A).ncard :=
     (hAne.image _).ncard_pos (hAfin.image _)
   by_cases he : Pi.single 0 1 ∈ U
@@ -286,7 +288,8 @@ theorem mul_pow_mul_lt_add_one_mul_ncard_image_mul_pow [CharZero K] (b : Fin (n 
       simp only [Pi.sub_apply]
       rw [abs_le]
       omega
-    have hfib := ncard_le_ncard_image_mul_add_one α hα g (fun s _ t _ h ↦ congrArg Prod.snd h) hR
+    have hfib := ncard_le_ncard_image_mul_add_one_of_prod_zpow α hα g
+      (fun s _ t _ h ↦ congrArg Prod.snd h) hR
     rw [Nat.sub_add_cancel hT₀] at hfib
     calc _ < (S₀ + 1) * A.ncard := hA
       _ ≤ (S₀ + 1) * ((g '' A).ncard * T₀) := Nat.mul_le_mul_left _ hfib

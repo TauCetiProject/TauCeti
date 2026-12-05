@@ -31,8 +31,8 @@ homomorphism `π_V ∘ cast`, whose kernel is the set of integer points lying in
 ## Main results
 
 * `AddMonoidHom.ncard_image_le_ncard_image_mkQ_mul_ncard_image_sub_inter`: the inequality above.
-* `TauCeti.finite_and_nonempty_sub_inter`: for a nonempty finite `S`, the set `(S - S) ∩ V` is
-  finite and contains `0`.
+* `TauCeti.finite_sub_inter` and `TauCeti.zero_mem_sub_inter`: for a finite `S`, the set
+  `(S - S) ∩ V` is finite, and for a nonempty `S` it contains `0`.
 * `TauCeti.mul_pow_mul_lt_mul_ncard_sub_inter`: with `m = #ι` and `d = dim V`, the inequality
   `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)` turns `(m + 1) T₀^m x < y #S` into
   `(d + 1) T₀^d x < y #((S - S) ∩ V)`.
@@ -71,17 +71,18 @@ end AddMonoidHom
 
 namespace TauCeti
 
-/-- If `S ⊆ ℤ^ι` is nonempty and finite, the set `(S - S) ∩ V` of differences of elements of `S`
-lying in a submodule `V ⊆ K^ι` is finite and contains `0`. -/
-theorem finite_and_nonempty_sub_inter {S : Set (ι → ℤ)} (hS : 0 < S.ncard)
-    (V : Submodule K (ι → K)) :
-    ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).Finite ∧
-      ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).Nonempty := by
-  have hfin : S.Finite := finite_of_ncard_pos hS
-  obtain ⟨s, hs⟩ := (ncard_pos hfin).mp hS
-  exact ⟨(hfin.sub hfin).inter_of_left _, 0, ⟨s, hs, s, hs, sub_self s⟩, by
-    simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
-    exact V.zero_mem⟩
+/-- If `S ⊆ ℤ^ι` is finite, so is the set `(S - S) ∩ V` of differences of elements of `S` lying
+in a submodule `V ⊆ K^ι`. -/
+theorem finite_sub_inter {S : Set (ι → ℤ)} (hS : S.Finite) (V : Submodule K (ι → K)) :
+    ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).Finite :=
+  (hS.sub hS).inter_of_left _
+
+/-- If `S ⊆ ℤ^ι` is nonempty, the set `(S - S) ∩ V` of differences of elements of `S` lying in a
+submodule `V ⊆ K^ι` contains `0`. -/
+theorem zero_mem_sub_inter {S : Set (ι → ℤ)} (hS : S.Nonempty) (V : Submodule K (ι → K)) :
+    (0 : ι → ℤ) ∈ (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V} := ⟨hS.zero_mem_sub, by
+  simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
+  exact V.zero_mem⟩
 
 /-- With `m = #ι` and `d = dim V`, the inequality `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)` (in the
 applications, that of a residual subspace in Waldschmidt's rank argument) turns

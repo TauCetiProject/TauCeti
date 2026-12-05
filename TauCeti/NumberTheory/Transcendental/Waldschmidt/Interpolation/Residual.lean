@@ -170,13 +170,11 @@ theorem mul_pow_lt_mul_ncard_image_mkQ_nsmul_of_isWaldschmidtResidual
       (finrank K V' + 1) * ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) ''
         (k • ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}))).ncard := by
   set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
-  have hA : A.Finite := (hS.sub hS).inter_of_left _
+  have hA : A.Finite := finite_sub_inter hS V
   -- For empty `S` every subspace satisfies the inequality, against the minimality of `V`.
   have hSne : S.Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦
     (hV.finrank_le V' hcV' (by simp [h])).not_gt hlt
-  have h0 : (0 : Fin (n + 1) → ℤ) ∈ A := ⟨hSne.zero_mem_sub, by
-    simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
-    exact V.zero_mem⟩
+  have h0 : (0 : Fin (n + 1) → ℤ) ∈ A := zero_mem_sub_inter hSne V
   refine (mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual hS hV hcV' hlt).trans_le
     (Nat.mul_le_mul_left _ (Set.ncard_le_ncard (Set.image_mono (Set.subset_nsmul h0 hk))
       ((hA.nsmul k).image _)))
