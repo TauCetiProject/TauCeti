@@ -121,7 +121,8 @@ theorem laurentEval_pow_toralParityFamily (hv : IsGenericQuantumParameter (laure
         (toralParityFamily K q n) =
       (if (n : ZMod 2) = q then 1 else laurentParameter K ^ k) *
         algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k n) := by
-  have h := laurentEval_pow_toralBinomialPolynomial_zero (K := K) k (quantumFactorial_ne_zero hv n)
+  have h := laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter (K := K) k
+    (quantumFactorial_ne_zero hv n)
   by_cases hq : (n : ZMod 2) = q
   · simp only [toralParityFamily_of_eq hq, hq, ↓reduceIte, h, one_mul]
   · simp only [toralParityFamily_of_ne hq, hq, ↓reduceIte, map_mul, h, laurentEval_T_one,
