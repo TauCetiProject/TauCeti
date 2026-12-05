@@ -216,6 +216,12 @@ theorem hom_id (D : FiniteIsocrystal.{u} σ) : (𝟙 D : D ⟶ D).hom = LinearMa
 @[simp]
 theorem hom_comp (f : D ⟶ D') (g : D' ⟶ D'') : (f ≫ g).hom = g.hom.comp f.hom := (rfl)
 
+/-- Morphisms of finite isocrystals intertwine the iterates of the Frobenii. -/
+@[simp]
+theorem Hom.hom_frobenius_iterate (f : D ⟶ D') (k : ℕ) (x : D) :
+    f.hom (D.frobenius^[k] x) = D'.frobenius^[k] (f.hom x) :=
+  Function.Semiconj.iterate_right f.hom_frobenius k x
+
 /-- Morphisms of finite isocrystals also intertwine the inverse Frobenii. -/
 @[simp]
 theorem hom_frobeniusEquiv_symm (f : D ⟶ D') (x : D) :

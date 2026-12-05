@@ -181,7 +181,7 @@ theorem standardBlockLift_hom_single_zero (v : D) (hv : D.frobenius^[r] v = π ^
 theorem standardBlock_hom_single (f : standardBlock σ hπ s r ⟶ D) (i : Fin r) :
     f.hom (Pi.single i 1) = D.frobenius^[i] (f.hom (Pi.single 0 1)) := by
   rw [← standardBlock_frobenius_iterate_single_zero (σ := σ) (hπ := hπ) (s := s) i,
-    Semiconj.iterate_right f.hom_frobenius]
+    Hom.hom_frobenius_iterate]
 
 /-- Morphisms out of `D(s, r)` are determined by their value on `e_0`. -/
 theorem standardBlock_hom_ext {f g : standardBlock σ hπ s r ⟶ D}
@@ -192,8 +192,7 @@ theorem standardBlock_hom_ext {f g : standardBlock σ hπ s r ⟶ D}
 /-- The value on `e_0` of a morphism out of `D(s, r)` satisfies `Φ^r v = π ^ s • v`. -/
 theorem standardBlock_frobenius_iterate_rank_hom_single_zero (f : standardBlock σ hπ s r ⟶ D) :
     D.frobenius^[r] (f.hom (Pi.single 0 1)) = π ^ s • f.hom (Pi.single 0 1) := by
-  rw [← Semiconj.iterate_right f.hom_frobenius, standardBlock_frobenius_iterate_rank_single_zero,
-    map_smul]
+  rw [← Hom.hom_frobenius_iterate, standardBlock_frobenius_iterate_rank_single_zero, map_smul]
 
 /-- Endomorphisms of `D(s, r)` are determined by their value on `e_0`. -/
 theorem standardBlock_end_ext {f g : End (standardBlock σ hπ s r)}
@@ -446,7 +445,7 @@ private theorem shiftPowSum_bijective (hσπ : σ π = π) :
   set w := f.asHom.hom (Pi.single (Fin.rev 0) 1)
   have hw : ∀ j, w j ∈ fixedField (Subgroup.zpowers (σ ^ r)) := by
     refine (standardBlock_frobenius_iterate_rank_eq_smul_iff (hπ := hπ) (s := s) hσπ w).1 ?_
-    rw [← Semiconj.iterate_right f.asHom.hom_frobenius,
+    rw [← Hom.hom_frobenius_iterate,
       (standardBlock_frobenius_iterate_rank_eq_smul_iff hσπ _).2 fun j => ?_, map_smul]
     rw [Pi.single_apply]
     split_ifs
