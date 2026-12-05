@@ -23,7 +23,10 @@ chosen to be an invariant ball for an averaged inner product, inside any prescri
 neighbourhood of the fixed point. `ContRepresentation.mulActionOpens` restricts the linear
 action to any invariant open subset, with its inclusion formula and smoothness theorem. On an open
 subset, the germ kernel of a linear action at any point is the kernel of the representation
-(`ContRepresentation.map_eq_one_iff_mem_germKernel`).
+(`ContRepresentation.map_eq_one_iff_mem_germKernel`). `ContRepresentation.subMulActionRange`
+views a subset on which the group acts through the representation as a sub-action of the image of
+the representation in the general linear group, with the same orbits
+(`ContRepresentation.orbitRel_subMulActionRange_iff`).
 
 This upgrades topological linearization to smooth local models. No faithfulness is required:
 the linear representation has exactly the original ineffective germ kernel.
@@ -103,6 +106,47 @@ theorem map_eq_one_iff_mem_germKernel (σ : ContRepresentation 𝕜 G E)
       rw [← hσ]
       exact congrArg Subtype.val hv
     rw [← (σ g).fderiv (x := (z : E)), hev.fderiv_eq, fderiv_id, ContinuousLinearMap.one_def]
+
+/-- The element `σ g` of the image of `σ` in the general linear group acts on `E` as `σ g`. This
+holds by definition: the subgroup acts through the unit `σ g`, whose underlying map is `σ g`. -/
+private theorem toHomUnits_range_mk_smul (σ : ContRepresentation 𝕜 G E) (g : G) (v : E) :
+    (⟨σ.toMonoidHom.toHomUnits g, g, rfl⟩ : σ.toMonoidHom.toHomUnits.range) • v = σ g v := rfl
+
+/-- Let a group act on a subset `B` of `E` through a continuous representation `σ`. Then `B` is
+also a sub-action of the image of `σ` in the general linear group of `E`. -/
+@[expose] def subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+    (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) :
+    SubMulAction σ.toMonoidHom.toHomUnits.range E where
+  carrier := B
+  smul_mem' := by
+    rintro ⟨_, g, rfl⟩ v hv
+    rw [toHomUnits_range_mk_smul, ← hσ g ⟨v, hv⟩]
+    exact (g • (⟨v, hv⟩ : B)).property
+
+/-- The sub-action `ContRepresentation.subMulActionRange` has the original subset as carrier. -/
+@[simp]
+theorem coe_subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+    (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) :
+    (σ.subMulActionRange hσ : Set E) = B := rfl
+
+/-- Let a group `G` act on a subset `B` of `E` through a continuous representation `σ`. Then two
+points of `B` lie in the same orbit of the image of `σ` in the general linear group exactly when
+they lie in the same `G`-orbit. -/
+theorem orbitRel_subMulActionRange_iff (σ : ContRepresentation 𝕜 G E) {B : Set E}
+    [MulAction G B] (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v)
+    (v w : σ.subMulActionRange hσ) :
+    MulAction.orbitRel σ.toMonoidHom.toHomUnits.range (σ.subMulActionRange hσ) v w ↔
+      MulAction.orbitRel G B ⟨v, v.property⟩ ⟨w, w.property⟩ := by
+  rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
+    MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨⟨_, g, rfl⟩, hg⟩
+    refine ⟨g, Subtype.ext ?_⟩
+    rw [hσ, ← hg, SubMulAction.val_smul, toHomUnits_range_mk_smul]
+  · rintro ⟨g, hg⟩
+    refine ⟨⟨σ.toMonoidHom.toHomUnits g, g, rfl⟩, Subtype.ext ?_⟩
+    rw [SubMulAction.val_smul, toHomUnits_range_mk_smul]
+    exact (hσ g _).symm.trans (congrArg Subtype.val hg)
 
 end ContRepresentation
 

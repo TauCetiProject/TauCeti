@@ -241,11 +241,9 @@ theorem isOpen_range_of_mk_eq_isomorphismClassesMk_comp {X : Type*} {f : X → C
       Quotient (isIsomorphicSetoid C) :=
     Quotient.map Subtype.val fun _ _ h ↦ h
   have hrange : range φ = range φU := by
-    rw [← Quotient.mk_surjective.range_comp φ, ← Quotient.mk_surjective.range_comp φU,
-      show φ ∘ Quotient.mk r = Quotient.mk _ ∘ f from funext hφ,
-      show φU ∘ Quotient.mk _ = Quotient.mk _ ∘ ((↑) : range f → C) from
-        funext fun _ ↦ Quotient.map_mk _ _ _, range_comp,
-      range_comp, Subtype.range_coe]
+    ext c
+    simp only [mem_range, Quotient.exists, hφ, φU, Quotient.map_mk, Subtype.exists,
+      exists_prop, exists_exists_eq_and]
   rw [hrange]
   exact isOpen_range_of_mk_eq_isomorphismClassesMk hU htr fun _ ↦ rfl
 
@@ -391,10 +389,10 @@ theorem exists_linear_isotropy_action_isInduction_of_proper_source_target
     isOpen_range_of_mk_eq_isomorphismClassesMk_comp hU htr fun _ ↦ rfl⟩
   -- The arrows labelled `g` are parametrized by their sources near `z`, so the arrow `g` is
   -- ineffective exactly when its label fixes every point near `z`.
-  have hlr (v : B) : (⟨_, _, F.map ((ActionCategory.totalEquiv (Aut x) B).symm (g, v)).hom⟩ :
-      Quiver.Total C).left = (⟨_, _, F.map ((ActionCategory.totalEquiv (Aut x) B).symm
-        (g, v)).hom⟩ : Quiver.Total C).right ↔ g • v = v := by
-    simp only [ActionCategory.totalEquiv_symm_apply_left,
+  let a (v : B) : Quiver.Total C :=
+    ⟨_, _, F.map ((ActionCategory.totalEquiv (Aut x) B).symm (g, v)).hom⟩
+  have hlr (v : B) : (a v).left = (a v).right ↔ g • v = v := by
+    simp only [a, ActionCategory.totalEquiv_symm_apply_left,
       ActionCategory.totalEquiv_symm_apply_right, hobj, hfopen.injective.eq_iff]
     exact eq_comm
   rw [← hcentre g, mem_ineffectiveArrows_iff, ← (hbopen g).map_nhds_eq, Filter.eventually_map,
@@ -432,31 +430,17 @@ theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Qui
   obtain ⟨σ, B, _, z, φ, hz, hsmul, hker, hφx, hφ, hφo⟩ :=
     exists_linear_isotropy_action_isInduction_of_proper_source_target hp hs ht hu hc x
   let ρ : Aut x →* (E →L[ℝ] E)ˣ := σ.toMonoidHom.toHomUnits
-  -- The linear group `ρ.range` acts on `E` through the representation `σ`.
-  -- This holds by definition: the subgroup action is that of the unit `ρ g`, whose underlying
-  -- linear map is `σ g`.
-  have hρ (g : Aut x) (v : E) : (⟨ρ g, g, rfl⟩ : ρ.range) • v = σ g v := rfl
-  let Bs : SubMulAction ρ.range E :=
-    { carrier := B
-      smul_mem' := by
-        rintro ⟨_, g, rfl⟩ v hv
-        rw [hρ, ← hsmul g ⟨v, hv⟩]
-        exact (g • (⟨v, hv⟩ : B)).property }
+  -- The linear group `ρ.range` acts on `B` through the representation `σ`.
+  let Bs : SubMulAction ρ.range E := σ.subMulActionRange hsmul
   have h₀ : (0 : E) ∈ Bs := hz ▸ z.property
   -- `Bs` and `B` are the same subspace of `E`, with the same orbits.
   let ι : DSmoothEquiv Bs B :=
     ⟨Equiv.subtypeEquivRight fun _ ↦ Iff.rfl, dSmooth_subtype_val.subtype_mk _,
       dSmooth_subtype_val.subtype_mk _⟩
+  -- By definition, `ι v` is `v` regarded as a point of `B`.
   have hι (v : Bs) : (ι v : E) = v := rfl
-  have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) := by
-    rw [orbitRel_apply, orbitRel_apply, mem_orbit_iff, mem_orbit_iff]
-    constructor
-    · rintro ⟨⟨_, g, rfl⟩, hg⟩
-      exact ⟨g, Subtype.ext (by rw [hsmul, hι, hι, ← hρ]; exact congrArg Subtype.val hg)⟩
-    · rintro ⟨g, hg⟩
-      refine ⟨⟨ρ g, g, rfl⟩, Subtype.ext ?_⟩
-      rw [SubMulAction.val_smul, hρ, ← hι w, ← hsmul g (ι w)]
-      exact congrArg Subtype.val hg
+  have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) :=
+    σ.orbitRel_subMulActionRange_iff hsmul v w
   let e := ι.quotientCongr hrel
   have := finite_aut_of_proper_source_target hp hs.isLocalHomeomorph x
   refine ⟨ρ, Bs, h₀, φ ∘ e, .of_surjective _ ρ.rangeRestrict_surjective, fun g ↦ ?_, B.isOpen,
