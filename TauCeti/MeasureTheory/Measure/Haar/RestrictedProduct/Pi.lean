@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Integral
 public import TauCeti.Topology.Algebra.RestrictedProduct.Pi
-import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Finite powers of restricted products of Haar measures
