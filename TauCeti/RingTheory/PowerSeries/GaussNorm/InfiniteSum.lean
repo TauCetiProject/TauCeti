@@ -137,18 +137,16 @@ theorem isRestricted_mk_tsum_coeff_of_tendsto_gaussNorm_zero (hc : 0 ≤ c)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg hc i)),
     PowerSeries.coeff_mk]
   refine lt_of_le_of_lt ?_ (half_lt_self hε)
-  by_cases hsum : Summable fun k ↦ (a k).coeff i
-  · have hbound (k : ι) : ‖(a k).coeff i‖ * c ^ i ≤ ε / 2 := by
-      by_cases hk : k ∈ hfin.toFinset
-      · exact (hN i hi k hk).le
-      · have hlt : (a k).gaussNorm norm c < ε / 2 := by simpa [hfin] using hk
-        exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted (ha k)) i).trans
-          hlt.le
-    have hclosed : IsClosed {x : R | ‖x‖ * c ^ i ≤ ε / 2} :=
-      isClosed_le (continuous_norm.mul continuous_const) continuous_const
-    exact hclosed.mem_of_tendsto hsum.hasSum <| Eventually.of_forall fun s ↦ by
-      simpa only [Set.mem_ofPred_eq, map_sum] using
-        norm_coeff_sum_mul_pow_le s a i (half_pos hε).le fun k _ ↦ hbound k
-  · simp [tsum_eq_zero_of_not_summable hsum, (half_pos hε).le]
+  have hbound (k : ι) : ‖(a k).coeff i‖ * c ^ i ≤ ε / 2 := by
+    by_cases hk : k ∈ hfin.toFinset
+    · exact (hN i hi k hk).le
+    · have hlt : (a k).gaussNorm norm c < ε / 2 := by simpa [hfin] using hk
+      exact (PowerSeries.le_gaussNorm norm c _ (hasGaussNorm_of_isRestricted (ha k)) i).trans hlt.le
+  rcases (pow_nonneg hc i).eq_or_lt with h0 | hpos
+  · rw [← h0, mul_zero]
+    exact (half_pos hε).le
+  · rw [← le_div_iff₀ hpos]
+    exact IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun k ↦
+      (le_div_iff₀ hpos).2 (hbound k)
 
 end TauCeti.PowerSeries
