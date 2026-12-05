@@ -34,6 +34,8 @@ derivatives are `aᵢ xᵢ`; over `ℝ` its second derivative is the diagonal bi
   `v ↦ ∑ᵢ aᵢ xᵢ vᵢ`.
 * `TauCeti.deriv_mul_sq_div_two`, `TauCeti.deriv_deriv_mul_sq_div_two`: the first and second
   derivatives `c y` and `c` of a summand `y ↦ c y² / 2`.
+* `TauCeti.deriv_sq_div_two`: over any nontrivially normed field, `y ↦ y² / 2` has derivative
+  `y`.
 * `TauCeti.fderiv_diagonalQuadratic_apply_single`: the partial derivatives of
   `∑ᵢ aᵢ xᵢ² / 2` are `aᵢ xᵢ`.
 * `TauCeti.fderiv_fderiv_diagonalQuadratic_apply`: its second derivative is diagonal.
@@ -91,6 +93,11 @@ theorem hasFDerivAt_diagonalQuadratic [NeZero (2 : 𝕜)] (a x : ι → 𝕜) :
   convert hs.const_mul (2 : 𝕜)⁻¹ using 1
   ext v
   simp [Finset.mul_sum, mul_left_comm (2 : 𝕜)⁻¹, mul_assoc, two_ne_zero]
+
+/-- The derivative of `y ↦ y² / 2` is `y`. -/
+theorem deriv_sq_div_two [NeZero (2 : 𝕜)] : deriv (fun y : 𝕜 ↦ y ^ 2 / 2) = fun y ↦ y :=
+  funext fun y ↦ ((hasDerivAt_pow 2 y).div_const 2).deriv.trans <| by
+    simp [mul_div_cancel_left₀ y (NeZero.ne (2 : 𝕜))]
 
 end Field
 

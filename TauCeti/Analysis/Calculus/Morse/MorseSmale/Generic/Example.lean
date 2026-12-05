@@ -176,9 +176,6 @@ private theorem deriv_deriv_potC : deriv (deriv potC) =
 private theorem deriv_potD : deriv potD = fun y ↦ 2 * y / (1 + y ^ 2) ^ 2 :=
   funext fun y ↦ (hasDerivAt_potD y).deriv
 
-private theorem deriv_sq_div_two : deriv (fun y : ℝ ↦ y ^ 2 / 2) = fun y ↦ y :=
-  funext fun y ↦ by simp
-
 private theorem deriv_deriv_potD :
     deriv (deriv potD) = fun y ↦ 2 * (1 - 3 * y ^ 2) / (1 + y ^ 2) ^ 3 := by
   rw [deriv_potD]
