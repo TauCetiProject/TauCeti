@@ -232,6 +232,27 @@ end IsActionNonincreasing
 
 /-! ### The image of the sublevel direct limit -/
 
+/-- **The sublevel cohomology at an index.** When the actions are not raised, the image of the
+cohomology of the subcomplex of the generators of action `< a` at `i` is the level `a` of the
+action filtration at `i`. -/
+theorem IsActionNonincreasing.range_sublevel_homologyι_app
+    {act : ∀ i, S.P i → ℝ} (hS : S.IsActionNonincreasing act) (a : ℝ) (i : ι) :
+    LinearMap.range (((hS.sublevel a).homologyι hM n).app i).hom =
+      (S.m i).actionHomologyFiltration hM (act i) n a := by
+  rw [Subsystem.homologyι_app]
+  -- The carrier of the sublevel subsystem is `{x | act i x < a}`, up to its decidability.
+  let dec : DecidablePred (· ∈ {x | act i x < a}) := inferInstance
+  have key : ∀ (s : Set (S.P i)) [DecidablePred (· ∈ s)], s = {x | act i x < a} →
+      ∀ (h0 : ∀ x y, x ∈ s → y ∉ s → (S.m i).m x y = 0),
+      LinearMap.range (HomologicalComplex.homologyMap
+        ((ContinuationCocycle.ofRestrict (S.m i) h.map_one_eq_zero s h0).continuationHom hM)
+          n).hom = (S.m i).actionHomologyFiltration hM (act i) n a := by
+    rintro s inst rfl h0
+    obtain rfl : inst = dec := Subsingleton.elim _ _
+    exact (TwistingCocycle.actionHomologyFiltration_eq_range_homologyMap (m := S.m i)
+      (hM := hM) (hS.m_eq_zero i) n a).symm
+  exact key _ (hS.sublevel_carrier a i) _
+
 /-- **The action filtration as the image of the sublevel limit.** When the actions are not raised,
 the generators of action `< a` form a subsystem, and for a colimit `c'` of its cohomology, the
 part `SH^{<a}` of action below `a`, the level `a` of the action filtration of a cocone `c` is the
@@ -246,26 +267,11 @@ theorem IsActionNonincreasing.range_desc_eq_actionHomologyFiltration
   rw [LinearMap.range_eq_map, ← ModuleCat.iSup_range_eq_top_of_isColimit hc', Submodule.map_iSup,
     actionHomologyFiltration_def]
   refine iSup_congr fun i ↦ ?_
-  -- The image of the sublevel cohomology at `i` is the level `a` at `i`.
-  have hι : LinearMap.range (((hS.sublevel a).homologyι hM n).app i).hom =
-      (S.m i).actionHomologyFiltration hM (act i) n a := by
-    rw [Subsystem.homologyι_app]
-    -- The carrier of the sublevel subsystem is `{x | act i x < a}`, up to its decidability.
-    let dec : DecidablePred (· ∈ {x | act i x < a}) := inferInstance
-    have key : ∀ (s : Set (S.P i)) [DecidablePred (· ∈ s)], s = {x | act i x < a} →
-        ∀ (h0 : ∀ x y, x ∈ s → y ∉ s → (S.m i).m x y = 0),
-        LinearMap.range (HomologicalComplex.homologyMap
-          ((ContinuationCocycle.ofRestrict (S.m i) h.map_one_eq_zero s h0).continuationHom hM)
-            n).hom = (S.m i).actionHomologyFiltration hM (act i) n a := by
-      rintro s inst rfl h0
-      obtain rfl : inst = dec := Subsingleton.elim _ _
-      exact (TwistingCocycle.actionHomologyFiltration_eq_range_homologyMap (m := S.m i)
-        (hM := hM) (hS.m_eq_zero i) n a).symm
-    exact key _ (hS.sublevel_carrier a i) _
   -- On the leg at `i`, the induced map is the inclusion of the sublevel subcomplex followed by
   -- the leg of `c`.
   rw [← LinearMap.range_comp, ← ModuleCat.hom_comp, hc'.fac, Cocone.precompose_obj_ι,
-    NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.range_comp, hι]
+    NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.range_comp,
+    IsActionNonincreasing.range_sublevel_homologyι_app S hM hS a i]
   -- The two sides differ only in how the source of the leg at `i` is written.
   rfl
 
