@@ -40,8 +40,9 @@ the greatest `j` with `β j ≤ i` satisfies the same condition, so it is the in
   opposites arranged as `Δᵒᵖ ⥤ Δ`, factored through `Δ_∂`.
 * `TauCeti.AugmentedSimplexCategory.cut : Δ₊ᵒᵖ ⥤ Δ_∂`, which extends `II.toEndpointPreserving`
   to the empty ordinal by sending it to `⦋0⦌` (`inclusion_op_comp_cut`, `cut_map_hom`,
-  `cut_map_hom_of`), its explicit inverse `TauCeti.AugmentedSimplexCategory.uncut`, the two
-  identities `cut_comp_uncut` and `uncut_comp_cut`, and the resulting isomorphism of categories
+  `cut_map_hom_of`, `card_inclusion_cut_obj`), its explicit inverse
+  `TauCeti.AugmentedSimplexCategory.uncut`, the two identities
+  `cut_comp_uncut` and `uncut_comp_cut`, and the resulting isomorphism of categories
   `TauCeti.AugmentedSimplexCategory.cutIsoCat`.
 
 ## References
@@ -257,11 +258,17 @@ lemma cut_map_hom_of {U W : SimplexCategory}
     (φ : (.of U : AugmentedSimplexCategory) ⟶ .of W) :
     (cut.map φ.op).hom =
       mkHom (cutOrderHom (WithInitial.down φ).toOrderHom) := by
-  apply _root_.SimplexCategory.Hom.ext
-  rw [cut_map_hom_toOrderHom]
+  rw [cut_map_hom]
+  -- `cut.obj (op (.of _))` is `EndpointPreserving.mk (_.len + 1)`, so `mkHom` matches directly.
   dsimp only [cut_obj, EndpointPreserving.mk, Quiver.Hom.unop_op, unop_op, card_of]
   rw [toOrderHom_of]
-  rfl
+
+/-- The cardinality of the cut interval of `X`, viewed in `AugmentedSimplexCategory`,
+is `X.unop.card + 1`. -/
+lemma card_inclusion_cut_obj (X : AugmentedSimplexCategoryᵒᵖ) :
+    (_root_.AugmentedSimplexCategory.inclusion.obj (cut.obj X).obj).card = X.unop.card + 1 := by
+  simp only [cut_obj, _root_.AugmentedSimplexCategory.inclusion_obj, EndpointPreserving.mk,
+    card_of]
 
 /-- On nonempty ordinals, `cut` is the Gabriel–Zisman functor `II`. -/
 lemma inclusion_op_comp_cut : inclusion.op ⋙ cut = II.toEndpointPreserving :=

@@ -85,16 +85,13 @@ theorem swapPath_g : swapPath g = f := (rfl)
 /-- Precomposing an exchanged positive endopath with `f` moves `f` to the right. -/
 theorem f_comp_swapPath (a : plus ⟶ plus) : f ≫ swapPath a = a ≫ f := by
   apply WalkingAdjunctionQuiver.length_injective
-  exact (Path.length_comp f (swapPath a)).trans <|
-    (congrArg (f.length + ·) (length_swapPath a)).trans <|
-      (Nat.add_comm _ _).trans (Path.length_comp a f).symm
+  erw [Path.length_comp, Path.length_comp, length_swapPath, Nat.add_comm]
+  rfl
 
 /-- Postcomposing an exchanged positive endopath with `g` moves `g` to the left. -/
 theorem swapPath_comp_g (a : plus ⟶ plus) : swapPath a ≫ g = g ≫ a := by
   apply WalkingAdjunctionQuiver.length_injective
-  exact (Path.length_comp (swapPath a) g).trans <|
-    (congrArg (· + g.length) (length_swapPath a)).trans <|
-      (Nat.add_comm _ _).trans (Path.length_comp g a).symm
+  erw [Path.length_comp, Path.length_comp, length_swapPath, Nat.add_comm]
 
 /-- The exchange keeps the number of alternating pairs in each of the four path types. -/
 @[simp]

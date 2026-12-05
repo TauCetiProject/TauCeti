@@ -152,18 +152,9 @@ theorem minus_endomorphism_cases (r : minus ⟶ minus) :
     obtain ⟨n⟩ := X
     refine Or.inr ⟨n, (minusSimplex_obj_of n).trans ?_⟩
     apply WalkingAdjunctionQuiver.length_injective
-    have h1 : ((g ≫ f).loopPow (n + 1)).length = (n + 1) * (g.length + f.length) :=
-      (Quiver.Path.length_loopPow _ _).trans
-        (congrArg ((n + 1) * ·) (Quiver.Path.length_comp g f))
-    have h2 : (g ≫ ((f ≫ g).loopPow n ≫ f)).length =
-        g.length + (n * (f.length + g.length) + f.length) :=
-      (Quiver.Path.length_comp g _).trans <|
-        congrArg (g.length + ·) <|
-          (Quiver.Path.length_comp _ f).trans <|
-            congrArg (· + f.length) <|
-              (Quiver.Path.length_loopPow _ _).trans
-                (congrArg (n * ·) (Quiver.Path.length_comp f g))
-    rw [h1, h2, length_f, length_g]
+    erw [Quiver.Path.length_loopPow, Quiver.Path.length_comp, Quiver.Path.length_comp,
+      Quiver.Path.length_comp, Quiver.Path.length_loopPow, Quiver.Path.length_comp,
+      length_f]
     omega
 
 /-- Every negative endopath and every cell are uniquely represented by an opposite

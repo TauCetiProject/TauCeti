@@ -24,9 +24,9 @@ model of its negative endomorphisms. Diagrammatic composition reverses the
 order of the factors: the bottom-preserving factor forms the first block.
 The identification with walking-adjunction cells is separate from this
 construction. The file also identifies the cut image of left whiskering a
-`forgetBot` morphism (`inclusion_map_cut_map_forgetBot`,
-`cut_map_whiskerLeft_forgetBot`) with a disjoint ordinal sum against the
-top-preserving adjoint `botPreservingToTopPreservingOp`.
+`forgetBot` morphism (`inclusion_cut_obj_forgetBot`, `cut_obj_tensorObj_forgetBot`,
+`inclusion_map_cut_map_forgetBot`, `cut_map_whiskerLeft_forgetBot`) with a disjoint
+ordinal sum against the top-preserving adjoint `botPreservingToTopPreservingOp`.
 
 The underlying ordinal sum is Robin Carlier's monoidal structure on
 `AugmentedSimplexCategory` in Mathlib; no new monotone-map construction is needed.
@@ -167,25 +167,37 @@ private lemma cutOrderHom_forgetBot {X Y : BotPreserving} (f : X ⟶ Y) :
           (BotPreserving.hom_toOrderHom_zero f) (x := b) (y := k)).trans Fin.le_def
     omega
 
+/-- The cut interval of `forgetBot.obj X`, viewed in `AugmentedSimplexCategory`, equals
+`ofCard 1 ⊗ inclusion.obj (botPreservingToTopPreservingOp.obj X).unop.obj`. -/
+lemma inclusion_cut_obj_forgetBot (X : BotPreserving) :
+    inclusion.obj (cut.obj (op (forgetBot.obj X))).obj =
+      ofCard 1 ⊗ inclusion.obj (botPreservingToTopPreservingOp.obj X).unop.obj :=
+  eq_of_card_eq (by
+    simp only [card_inclusion_cut_obj, forgetBot_obj, card_tensorObj, card_ofCard,
+      botPreservingToTopPreservingOp_obj]
+    dsimp only [inclusion, WithInitial.incl]
+    simp only [card_of]
+    omega)
+
+/-- The cut interval of `A ⊗ forgetBot.obj X` equals the disjoint ordinal sum of
+`BotPreserving.mk A.card` and `(botPreservingToTopPreservingOp.obj X).unop`. -/
+lemma cut_obj_tensorObj_forgetBot (A : AugmentedSimplexCategory) (X : BotPreserving) :
+    cut.obj (op (A ⊗ forgetBot.obj X)) =
+      botTopOrdinalSum.obj
+        (BotPreserving.mk A.card, (botPreservingToTopPreservingOp.obj X).unop) := by
+  apply WideSubcategory.ext; apply _root_.SimplexCategory.ext
+  rw [cut_obj]
+  dsimp only [unop_op, EndpointPreserving.mk, botTopOrdinalSum, len_mk, tensorObjOf]
+  simp only [card_tensorObj, forgetBot_obj, card_of, botPreservingToTopPreservingOp_obj,
+    Nat.add_assoc]
+
 /-- Under `cut`, forgetting bottom preservation corresponds to left whiskering with the
 singleton `ofCard 1` and passing to the right adjoint in `TopPreservingᵒᵖ`. -/
 lemma inclusion_map_cut_map_forgetBot {X Y : BotPreserving} (f : X ⟶ Y) :
     inclusion.map (cut.map (forgetBot.map f).op).hom =
-      eqToHom (eq_of_card_eq (by
-        dsimp only [inclusion, WithInitial.incl]
-        rw [cut_obj]
-        dsimp only [unop_op, EndpointPreserving.mk]
-        simp only [forgetBot_obj, card_of, card_tensorObj, card_ofCard,
-          botPreservingToTopPreservingOp_obj]
-        omega)) ≫
+      eqToHom (inclusion_cut_obj_forgetBot Y) ≫
       (ofCard 1 ◁ inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom) ≫
-      eqToHom (eq_of_card_eq (by
-        dsimp only [inclusion, WithInitial.incl]
-        rw [cut_obj]
-        dsimp only [unop_op, EndpointPreserving.mk]
-        simp only [forgetBot_obj, card_of, card_tensorObj, card_ofCard,
-          botPreservingToTopPreservingOp_obj]
-        omega)) := by
+      eqToHom (inclusion_cut_obj_forgetBot X).symm := by
   have h := congrArg inclusion.map (cutOrderHom_forgetBot f)
   apply eq_of_heq
   refine (heq_of_eq ?_).trans ((heq_of_eq h).trans ?_)
@@ -204,26 +216,19 @@ and the top-preserving adjoint `(botPreservingToTopPreservingOp.map f).unop`. -/
 lemma cut_map_whiskerLeft_forgetBot (A : AugmentedSimplexCategory)
     {X Y : BotPreserving} (f : X ⟶ Y) :
     cut.map (A ◁ forgetBot.map f).op =
-      eqToHom (by
-        apply WideSubcategory.ext; apply _root_.SimplexCategory.ext
-        rw [cut_obj]
-        dsimp only [unop_op, EndpointPreserving.mk, botTopOrdinalSum, len_mk, tensorObjOf]
-        simp only [card_tensorObj, forgetBot_obj, card_of, botPreservingToTopPreservingOp_obj,
-          Nat.add_assoc]) ≫
+      eqToHom (cut_obj_tensorObj_forgetBot A Y) ≫
       botTopOrdinalSum.map
         (𝟙 (BotPreserving.mk A.card) ×ₘ (botPreservingToTopPreservingOp.map f).unop) ≫
-      eqToHom (by
-        apply WideSubcategory.ext; apply _root_.SimplexCategory.ext
-        rw [cut_obj]
-        dsimp only [unop_op, EndpointPreserving.mk, botTopOrdinalSum, len_mk, tensorObjOf]
-        simp only [card_tensorObj, forgetBot_obj, card_of, botPreservingToTopPreservingOp_obj,
-          Nat.add_assoc]) := by
+      eqToHom (cut_obj_tensorObj_forgetBot A X).symm := by
+  -- Reduce via the faithful embedding into `AugmentedSimplexCategory`.
   let I : EndpointPreserving ⥤ AugmentedSimplexCategory :=
     wideSubcategoryInclusion _ ⋙ inclusion
   have : I.Faithful := inferInstanceAs (wideSubcategoryInclusion _ ⋙ inclusion).Faithful
   apply I.map_injective
+  -- Commute `cut` past `A ◁ _` and evaluate `cut` on `forgetBot.map f`.
   have h1 := inclusion_map_cut_map_whiskerLeft A (forgetBot.map f)
   have h2 := inclusion_map_cut_map_forgetBot f
+  -- Merge the nested left whiskers `A ◁ (ofCard 1 ◁ _)` via `tensorLeft_tensor`.
   have ht' : (A ◁ (ofCard 1 ◁
       inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom)) ≍
       ((A ⊗ ofCard 1) ◁ inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom) :=
@@ -241,6 +246,7 @@ lemma cut_map_whiskerLeft_forgetBot (A : AugmentedSimplexCategory)
   refine ht'.trans ?_
   refine (congr_arg_heq (fun X ↦ X ◁
     inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom) hcard).trans ?_
+  -- Identify the right-hand side with the image of `botTopOrdinalSum.map`.
   rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   dsimp only [I]
