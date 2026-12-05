@@ -30,10 +30,11 @@ bounded operators.
   `s > n / 2`, sending `u` to its continuous representative, and `BesselPotentialSpace.toBCF` is
   the same embedding into the bounded continuous functions. Its image is `C^k` for
   `s > k + n / 2`, with derivatives of order at most `k` bounded by a constant times `‖u‖_{H^s}`.
-  For `s > 1 + n / 2` it is therefore Lipschitz with constant a multiple of `‖u‖_{H^s}`
+  The value `u x` of the continuous representative is jointly continuous in `u` and `x`
+  (`BesselPotentialSpace.continuous_toZeroAtInfty_apply`). For `s > 1 + n / 2` the embedding is
+  moreover Lipschitz with constant a multiple of `‖u‖_{H^s}`
   (`BesselPotentialSpace.exists_lipschitzWith_toZeroAtInfty`), and its derivative at `x` is
-  jointly continuous in `u` and `x` (`BesselPotentialSpace.continuous_fderiv_toZeroAtInfty`), as
-  is its value (`BesselPotentialSpace.continuous_toZeroAtInfty_apply`).
+  jointly continuous in `u` and `x` (`BesselPotentialSpace.continuous_fderiv_toZeroAtInfty`).
   It turns multiplication by a Schwartz function `φ` into pointwise multiplication
   (`BesselPotentialSpace.toZeroAtInfty_smulLeftCLM_apply`). A continuous function representing
   `u` is bounded by the sup norm of this embedding
@@ -306,8 +307,8 @@ theorem exists_lipschitzWith_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
   obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le (F := F) hk
   refine ⟨C.toNNReal, fun u ↦ lipschitzWith_of_nnNorm_fderiv_le
     ((contDiff_toZeroAtInfty hk u).differentiable one_ne_zero) fun x ↦ ?_⟩
-  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mul, Real.coe_toNNReal _ hC, coe_nnNorm]
-  simpa using hbound u 1 le_rfl x
+  rw [← NNReal.coe_le_coe]
+  simpa [hC] using hbound u 1 le_rfl x
 
 /-- **The derivative of the Sobolev embedding is jointly continuous.** For `s > 1 + dim E / 2`,
 the derivative at `x` of the Sobolev embedding of `u ∈ H^s` is jointly continuous in `u` and `x`:
@@ -322,9 +323,8 @@ theorem continuous_fderiv_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
   refine continuous_prod_of_continuous_lipschitzWith _ C.toNNReal
     (fun u ↦ (contDiff_toZeroAtInfty hk u).continuous_fderiv one_ne_zero) fun x ↦ ?_
   refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ hC, ← fderiv_sub (hd u x) (hd v x),
-    ← FunLike.coe_sub, ← map_sub]
-  simpa using hbound (u - v) 1 le_rfl x
+  rw [dist_eq_norm, ← fderiv_sub (hd u x) (hd v x)]
+  simpa [dist_eq_norm, hC] using hbound (u - v) 1 le_rfl x
 
 /-! ### The embedding into `C^k` functions with a fixed compact support -/
 

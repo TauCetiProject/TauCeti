@@ -93,14 +93,20 @@ theorem exists_lipschitzWith (h : IsEulerHsSolution hs a b u p) :
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hM t ht).trans (Real.le_coe_toNNReal M)
 
+/-- For a path `w` in `Hˢ`, continuous on `[a, b]`, the real part of the continuous
+representative of `w t` at `x` is jointly continuous on `[a, b] × E`. -/
+private theorem continuousOn_re_toZeroAtInfty {σ : ℝ} (hσ : (finrank ℝ E : ℝ) < 2 * σ)
+    {w : ℝ → H^{σ}(E, WithLp 2 (Complexification E))} (hw : ContinuousOn w (Icc a b)) :
+    ContinuousOn (fun q : ℝ × E ↦ complexificationReCLM E (toZeroAtInfty hσ (w q.1) q.2))
+      (Icc a b ×ˢ univ) :=
+  (complexificationReCLM E).continuous.comp_continuousOn
+    ((continuous_toZeroAtInfty_apply hσ).comp_continuousOn (hw.prodMap continuousOn_id))
+
 /-- The velocity of an `Hˢ` solution is jointly continuous on `[a, b] × E`. -/
 theorem continuousOn_uncurry (h : IsEulerHsSolution hs a b u p) :
     ContinuousOn (Function.uncurry u) (Icc a b ×ˢ univ) := by
   obtain ⟨w, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
-  refine ((complexificationReCLM E).continuous.comp_continuousOn
-    ((continuous_toZeroAtInfty_apply (by linarith)).comp_continuousOn
-      ((hw.comp continuousOn_fst mapsTo_fst_prod).prodMk continuousOn_snd))).congr
-    fun ⟨t, x⟩ hq ↦ ?_
+  refine (continuousOn_re_toZeroAtInfty (by linarith) hw).congr fun ⟨t, x⟩ hq ↦ ?_
   simp [hu t hq.1]
 
 /-- The spatial derivative of the velocity of an `Hˢ` solution is jointly continuous on
@@ -111,7 +117,7 @@ theorem continuousOn_fderiv (h : IsEulerHsSolution hs a b u p) :
   have hs₂ : (finrank ℝ E : ℝ) + 2 < 2 * s := by linarith
   refine ((continuousOn_const (c := complexificationReCLM E)).clm_comp
     ((continuous_fderiv_toZeroAtInfty hs₂).comp_continuousOn
-      ((hw.comp continuousOn_fst mapsTo_fst_prod).prodMk continuousOn_snd))).congr fun q hq ↦ ?_
+      (hw.prodMap continuousOn_id))).congr fun q hq ↦ ?_
   exact fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal hs₂ (hu q.1 hq.1) q.2
 
 /-- The pressure gradient of an `Hˢ` solution is jointly continuous on `[a, b] × E`: by the
@@ -120,28 +126,18 @@ theorem continuousOn_gradient (h : IsEulerHsSolution hs a b u p) :
     ContinuousOn (fun q : ℝ × E ↦ ∇ (p q.1) q.2) (Icc a b ×ˢ univ) := by
   obtain ⟨w, w', -, hw', -, -, heq⟩ := h.exists_hasDerivWithinAt
   have hs₁ : (finrank ℝ E : ℝ) < 2 * (s - 1) := by linarith
-  -- The real field `-((u·∇)u + ∇p)` represented by `w'`.
-  have hV : ContinuousOn
-      (fun q : ℝ × E ↦ complexificationReCLM E (toZeroAtInfty hs₁ (w' q.1) q.2))
-      (Icc a b ×ˢ univ) :=
-    (complexificationReCLM E).continuous.comp_continuousOn
-      ((continuous_toZeroAtInfty_apply hs₁).comp_continuousOn
-        ((hw'.comp continuousOn_fst mapsTo_fst_prod).prodMk continuousOn_snd))
-  refine (hV.neg.sub (h.continuousOn_fderiv.clm_apply h.continuousOn_uncurry)).congr
-    fun ⟨t, x⟩ hq ↦ ?_
+  -- The real field `-((u·∇)u + ∇p)` is represented by `w'`.
+  refine ((continuousOn_re_toZeroAtInfty hs₁ hw').neg.sub
+    (h.continuousOn_fderiv.clm_apply h.continuousOn_uncurry)).congr fun ⟨t, x⟩ hq ↦ ?_
   simp only [Pi.sub_apply, Pi.neg_apply, Function.uncurry_apply_pair, heq t hq.1,
     complexificationReCLM_complexificationOfRealₗᵢ]
   abel
 
-/-- The velocity of an `Hˢ` solution is differentiable in space at every time. -/
-private theorem differentiable_velocity (h : IsEulerHsSolution hs a b u p) :
-    ∀ t ∈ Icc a b, Differentiable ℝ (u t) := fun _ ht ↦
-  (h.contDiff (k := 1) (by push_cast; linarith) ht).differentiable one_ne_zero
-
-/-- The velocity of an `Hˢ` solution is continuous in time at every point. -/
-private theorem continuousOn_velocity (h : IsEulerHsSolution hs a b u p) (x : E) :
-    ContinuousOn (u · x) (Icc a b) :=
-  HasDerivWithinAt.continuousOn fun _ hs ↦ h.hasDerivWithinAt hs x
+/-- The momentum equation `TauCeti.IsEulerHsSolution.hasDerivWithinAt`, quantified over
+`[a, b] × E` in the form taken as a hypothesis by the classical theorems on the flow. -/
+private theorem hasDerivWithinAt_velocity (h : IsEulerHsSolution hs a b u p) :
+    ∀ t ∈ Icc a b, ∀ x, HasDerivWithinAt (u · x) (-(fderiv ℝ (u t) x (u t x) + ∇ (p t) x))
+      (Icc a b) t := fun _ ht ↦ h.hasDerivWithinAt ht
 
 /-! ### The flow -/
 
@@ -192,7 +188,7 @@ theorem adjoint_comp_vorticity_comp_fderiv (h : IsEulerHsSolution hs a b u p)
         fderiv ℝ (X t) x = vorticity (u a) x := by
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   exact hX.adjoint_comp_vorticity_comp_fderiv hK h.differentiable_velocity h.continuousOn_fderiv
-    h.differentiable h.continuousOn_gradient (fun _ hs ↦ h.hasDerivWithinAt hs) ht x
+    h.differentiable h.continuousOn_gradient h.hasDerivWithinAt_velocity ht x
 
 /-- **Kelvin's circulation theorem for `Hˢ` solutions.** If `X` is the flow of an `Hˢ` solution
 of the Euler equations, then for a `C¹` loop `γ`, the circulation of `u t` around the loop
@@ -204,7 +200,7 @@ theorem curveIntegral_map_innerSL_eq (h : IsEulerHsSolution hs a b u p)
       ∫ᶜ y in γ, innerSL ℝ (u a y) := by
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   exact hX.curveIntegral_map_innerSL_eq hK h.differentiable_velocity h.continuousOn_fderiv
-    h.differentiable h.continuousOn_gradient (fun _ hs ↦ h.hasDerivWithinAt hs) ht γ hγ
+    h.differentiable h.continuousOn_gradient h.hasDerivWithinAt_velocity ht γ hγ
 
 end General
 
@@ -226,7 +222,7 @@ theorem eq_fderiv_apply_of_vorticity_eq (h : IsEulerHsSolution hs a b u p)
     ω = fderiv ℝ (X t) x ω₀ := by
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   exact hX.eq_fderiv_apply_of_vorticity_eq hK h.differentiable_velocity h.continuousOn_fderiv
-    h.differentiable h.continuousOn_gradient (fun _ hs ↦ h.hasDerivWithinAt hs)
+    h.differentiable h.continuousOn_gradient h.hasDerivWithinAt_velocity
     h.trace_fderiv_eq_zero ht hω₀ hω
 
 end Three
@@ -247,7 +243,7 @@ theorem scalarVorticity_flow_eq (h : IsEulerHsSolution hs a b u p) (hX : IsFlowO
     o.scalarVorticity (u t) (X t x) = o.scalarVorticity (u a) x := by
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   exact o.scalarVorticity_flow_eq hX hK h.differentiable_velocity h.continuousOn_fderiv
-    h.differentiable h.continuousOn_gradient (fun _ hs ↦ h.hasDerivWithinAt hs)
+    h.differentiable h.continuousOn_gradient h.hasDerivWithinAt_velocity
     h.trace_fderiv_eq_zero ht x
 
 /-- **Conservation of the distribution of the vorticity of a planar `Hˢ` solution.** The
@@ -259,7 +255,7 @@ theorem map_scalarVorticity_eq (h : IsEulerHsSolution hs a b u p) (ht : t ∈ Ic
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   obtain ⟨X, hX, -⟩ := h.exists_isFlowOn
   exact o.map_scalarVorticity_eq hX hK h.differentiable_velocity h.continuousOn_fderiv
-    h.differentiable h.continuousOn_gradient (fun _ hs ↦ h.hasDerivWithinAt hs)
+    h.differentiable h.continuousOn_gradient h.hasDerivWithinAt_velocity
     h.trace_fderiv_eq_zero μ ht
 
 /-- For an `Hˢ` solution of the Euler equations in the plane, a function `Φ` of the scalar
@@ -272,7 +268,7 @@ theorem integrable_comp_scalarVorticity_iff (h : IsEulerHsSolution hs a b u p) (
   obtain ⟨X, hX, -⟩ := h.exists_isFlowOn
   exact o.integrable_comp_scalarVorticity_iff hX hK h.differentiable_velocity
     h.continuousOn_fderiv h.differentiable h.continuousOn_gradient
-    (fun _ hs ↦ h.hasDerivWithinAt hs) h.trace_fderiv_eq_zero μ ht Φ
+    h.hasDerivWithinAt_velocity h.trace_fderiv_eq_zero μ ht Φ
 
 /-- **Conservation of the integrals of functions of the vorticity of a planar `Hˢ` solution.**
 For an `Hˢ` solution of the Euler equations in the plane, the integral `∫ Φ(ω)` of a function `Φ`
@@ -285,7 +281,7 @@ theorem integral_comp_scalarVorticity_eq (h : IsEulerHsSolution hs a b u p) (ht 
   obtain ⟨X, hX, -⟩ := h.exists_isFlowOn
   exact o.integral_comp_scalarVorticity_eq hX hK h.differentiable_velocity
     h.continuousOn_fderiv h.differentiable h.continuousOn_gradient
-    (fun _ hs ↦ h.hasDerivWithinAt hs) h.trace_fderiv_eq_zero μ ht Φ
+    h.hasDerivWithinAt_velocity h.trace_fderiv_eq_zero μ ht Φ
 
 /-- **Conservation of the `L^q` norms of the vorticity of a planar `Hˢ` solution.** For an `Hˢ`
 solution of the Euler equations in the plane, the `L^q` norm of the scalar vorticity,
@@ -296,7 +292,7 @@ theorem eLpNorm_scalarVorticity_eq (h : IsEulerHsSolution hs a b u p) (ht : t �
   obtain ⟨K, hK⟩ := h.exists_lipschitzWith
   obtain ⟨X, hX, -⟩ := h.exists_isFlowOn
   exact o.eLpNorm_scalarVorticity_eq hX hK h.differentiable_velocity h.continuousOn_fderiv
-    h.differentiable h.continuousOn_gradient (fun _ hs ↦ h.hasDerivWithinAt hs)
+    h.differentiable h.continuousOn_gradient h.hasDerivWithinAt_velocity
     h.trace_fderiv_eq_zero μ ht q
 
 end Plane
