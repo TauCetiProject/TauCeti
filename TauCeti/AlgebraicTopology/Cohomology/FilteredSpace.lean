@@ -73,7 +73,10 @@ on `X (p - 1)`.
   `Hⁿ(X' p, X' (p - 1)) ⟶ Hⁿ(X p, X (p - 1))` induced by `g`
   (`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_naturality`), so it is an
   isomorphism from the first page on as soon as `g` induces isomorphisms on the cohomology of the
-  steps (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f`).
+  steps (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f`). The same pullback of
+  cochains induces a morphism of the spectral objects
+  (`TauCeti.filteredSpaceCohomologySpectralObjectMap`), which is the map `Hⁿ(g)` on the abutments
+  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`).
 
 Filtering the total space of a fibration by the preimages of the skeleta of the base gives the
 cohomology Serre spectral sequence, with `E₁^{p,q} = H^{p+q}(Eₚ, Eₚ₋₁)` and first differential the
@@ -933,6 +936,40 @@ theorem isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f
   have := h p n
   rw [e]
   infer_instance
+
+include hX hX' g hg in
+/-- **The morphism of spectral objects of the cohomology spectral sequences of a map of filtered
+spaces.** A continuous map `g : Y ⟶ Y'` carrying each `X q` into `X' q` pulls back the cochains of
+`Y'` vanishing on `X' (p - 1)` to cochains of `Y` vanishing on `X (p - 1)`, and so induces a
+morphism from the spectral object of the filtration of `Y'` to that of the filtration of `Y`, built
+from the same morphism of filtered cochain complexes as
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap`. On the abutments it is the map `Hⁿ(g)`
+(`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). -/
+abbrev filteredSpaceCohomologySpectralObjectMap :
+    filteredSpaceCohomologySpectralObject R k M hX' ⟶
+      filteredSpaceCohomologySpectralObject R k M hX :=
+  CochainComplex.spectralObjectMap (CochainComplex.filtrationFunctorMap _ _
+    (extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
+    fun t ↦ factors_singularCochainFiltration R k M g hg (-t - 1))
+
+/-- **The morphism of spectral objects of a map of filtered spaces on the abutment.** Let
+`g : Y ⟶ Y'` carry each `X q` into `X' q`. Under the identifications
+`TauCeti.filteredSpaceCohomologyAbutmentIso` of the abutments in degree `n` with `Hⁿ(Y')` and
+`Hⁿ(Y)`, the morphism of spectral objects induced by `g` is the map `Hⁿ(g)` in singular
+cohomology. -/
+@[reassoc]
+theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
+    ((filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX').hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (filteredSpaceCohomologyAbutmentIso R k M hX n).hom =
+      (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫ TopCat.singularCohomologyMap g n := by
+  rw [filteredSpaceCohomologyAbutmentIso, filteredSpaceCohomologyAbutmentIso]
+  -- The homology objects of the extended complexes carry `HasHomology` instances that `rw` does
+  -- not identify, so the square is assembled as a term.
+  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
+    (CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
+      _ _ _)).trans <| (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·)
+      (extendHomologyIso_hom_naturality _ _ _)).trans (Category.assoc _ _ _).symm
 
 end Naturality
 
