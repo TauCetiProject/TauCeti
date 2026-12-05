@@ -28,6 +28,8 @@ through any injective one whose range contains its range.
   range preserves `TwoSidedIdeal.ker`.
 * `NonUnitalStarAlgHom.exists_comp_eq_of_range_le`: if `φ.range ≤ ψ.range` with `ψ` injective,
   then `φ` factors as `ψ.comp g`.
+* `StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top`: a set generating an algebra over `R`
+  also generates it as a `⋆`-algebra over `R`.
 
 ## Implementation notes
 
@@ -135,3 +137,18 @@ theorem ker_rangeRestrict (f : A →⋆ₐ[R] B) :
 end Ker
 
 end StarAlgHom
+
+namespace StarAlgebra
+
+variable {R A : Type*} [CommSemiring R] [StarRing R] [Semiring A] [Algebra R A] [StarRing A]
+  [StarModule R A]
+
+/-- If `s` generates `A` as an `R`-algebra, then `s` also generates `A` as a `⋆`-algebra over `R`.
+-/
+theorem adjoin_eq_top_of_algebra_adjoin_eq_top {s : Set A} (hs : Algebra.adjoin R s = ⊤) :
+    StarAlgebra.adjoin R s = ⊤ :=
+  StarSubalgebra.toSubalgebra_eq_top.mp <| eq_top_iff.mpr <| by
+    rw [← hs]
+    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin R s hx
+
+end StarAlgebra

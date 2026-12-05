@@ -47,6 +47,7 @@ an involutive automorphism of `H` whose fixed points are the unitary elements of
   for a homomorphism `φ` each of whose values commutes with the adjoint of every value.
 * `Units.mem_unitary_iff_star_eq_inv`: a unit `u` is unitary if and only if `star u = u⁻¹`
   in `R`.
+* `Units.star_sub_inv_of_mem_unitary`: for a unitary unit `u`, `u - u⁻¹` is skew-adjoint.
 * `TauCeti.starInv`: the involutive automorphism `g ↦ (star g)⁻¹` of a star group, whose fixed
   points are the unitary subgroup (`TauCeti.mem_unitarySubgroup_iff_starInv_eq`).
 * `Subgroup.unitaryInfEquiv`: the unitary elements of a subgroup `H` of `Mˣ` are the unitary

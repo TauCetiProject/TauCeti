@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Star.Subalgebra
 public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
+import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # The unit-circle involution on the infinite type-A Hecke algebra
@@ -159,6 +161,11 @@ theorem star_braidHom {n : ℕ} (b : BraidGroup n) :
     star (braidHom R q n b : InfiniteTypeAHeckeAlgebra R q) = ↑(braidHom R q n b)⁻¹ :=
   Units.mem_unitary_iff_star_eq_inv.1 (braidHom_mem_unitary b)
 
+/-- The generators `T q i` generate `InfiniteTypeAHeckeAlgebra R q` as a `⋆`-algebra over `R`. -/
+theorem starAdjoin_range_T :
+    StarAlgebra.adjoin R (Set.range (T (R := R) q)) = ⊤ :=
+  StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top (adjoin_range_T (R := R) (q := q))
+
 section UniversalProperty
 
 variable {A : Type*} [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
@@ -227,5 +234,45 @@ theorem signCharacter_star (x : InfiniteTypeAHeckeAlgebra R q) :
     simpa only [signCharacter_T, ← Units.mem_unitary_iff_star_eq_inv.1 hq.out, Unitary.coe_neg,
       Unitary.coe_star] using
       (-star ⟨(q : R), hq.out⟩ : unitary R).prop) x
+
+/-- In the unit-circle fiber, `indexCharacter` (`T i ↦ q`) is a `⋆`-algebra homomorphism. -/
+def indexCharacterStarAlgHom : InfiniteTypeAHeckeAlgebra R q →⋆ₐ[R] R :=
+  { indexCharacter R q with map_star' := indexCharacter_star }
+
+@[simp]
+theorem indexCharacterStarAlgHom_apply (x : InfiniteTypeAHeckeAlgebra R q) :
+    indexCharacterStarAlgHom x = indexCharacter R q x := (rfl)
+
+@[simp]
+theorem toAlgHom_indexCharacterStarAlgHom :
+    (indexCharacterStarAlgHom (R := R) (q := q)).toAlgHom = indexCharacter R q := (rfl)
+
+/-- In the unit-circle fiber, `signCharacter` (`T i ↦ -q⁻¹`) is a `⋆`-algebra homomorphism. -/
+def signCharacterStarAlgHom : InfiniteTypeAHeckeAlgebra R q →⋆ₐ[R] R :=
+  { signCharacter R q with map_star' := signCharacter_star }
+
+@[simp]
+theorem signCharacterStarAlgHom_apply (x : InfiniteTypeAHeckeAlgebra R q) :
+    signCharacterStarAlgHom x = signCharacter R q x := (rfl)
+
+@[simp]
+theorem toAlgHom_signCharacterStarAlgHom :
+    (signCharacterStarAlgHom (R := R) (q := q)).toAlgHom = signCharacter R q := (rfl)
+
+/-- In the unit-circle fiber, `star (T i + q⁻¹) = T i + q⁻¹`, so the eigenprojection
+`P = (q + q⁻¹)⁻¹ • (T i + q⁻¹)` is a star projection whenever `s = q + q⁻¹` is a unit. -/
+theorem isStarProjection_eigenprojection (s : Rˣ) (hs : (s : R) = q + ↑q⁻¹) (i : ℕ) :
+    IsStarProjection ((↑s⁻¹ : R) • (T q i + algebraMap R _ (↑q⁻¹ : R))) where
+  isIdempotentElem := isIdempotentElem_eigenprojection s hs i
+  isSelfAdjoint := by
+    have hsinv : IsSelfAdjoint (↑s⁻¹ : R) :=
+      IsSelfAdjoint.of_mul_eq_one (hs ▸ by
+        simpa only [Units.mem_unitary_iff_star_eq_inv.mp hq.out] using
+          IsSelfAdjoint.add_star_self (q : R)) s.mul_inv
+    have hT : IsSelfAdjoint (T q i + algebraMap R _ (↑q⁻¹ : R)) := by
+      rw [IsSelfAdjoint, star_add, UnitCircle.star_T, val_inv_unitT, ← algebraMap_star_comm,
+        Units.star_inv_eq_of_mem_unitary hq.out, map_sub]
+      abel
+    rw [IsSelfAdjoint, star_smul, hsinv.star_eq, hT.star_eq]
 
 end TauCeti.InfiniteTypeAHeckeAlgebra.UnitCircle

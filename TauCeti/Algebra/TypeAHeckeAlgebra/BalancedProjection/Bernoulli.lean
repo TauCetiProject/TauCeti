@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.MarkovTrace
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Zero
 import TauCeti.Algebra.MvPolynomial.Supported
 import TauCeti.RingTheory.TraceFunctional.Radical
@@ -33,10 +34,10 @@ to the number of distinct generators occurring in it
 
 Conversely, the normalization, traciality and the Markov property with parameter `η` determine
 the trace: every normalized tracial Markov functional with parameter `η` is the Bernoulli trace
-(`TauCeti.BalancedProjectionAlgebra.eq_bernoulliTrace`). This is the uniqueness of normalized
-tracial Markov functionals for every `τ` (`TauCeti.BalancedProjectionAlgebra.eq_of_markov`), which
-uses that the stage of the first `n + 2` strands is spanned by the stage `A` of the first `n + 1`
-strands and the products `a * e n * b` with `a, b ∈ A`
+(`TauCeti.BalancedProjectionAlgebra.eq_bernoulliTrace`). This is the uniqueness of Markov traces
+for every `τ` (`TauCeti.BalancedProjectionAlgebra.IsMarkovTrace.unique`), which uses that the stage
+of the first `n + 2` strands is spanned by the stage `A` of the first `n + 1` strands and the
+products `a * e n * b` with `a, b ∈ A`
 (`TauCeti.BalancedProjectionAlgebra.toSubmodule_stage_add_two`).
 The algebraic presentation at `τ = 0` is not commutative, but its representations by projections
 in a ring with a proper star, such as a C⋆-algebra, have commutative image
@@ -58,12 +59,12 @@ number of variables occurring in it.
 ## Main results
 
 * `TauCeti.BalancedProjectionAlgebra.bernoulliTrace_one`,
-  `TauCeti.BalancedProjectionAlgebra.bernoulliTrace_mul_comm` and
-  `TauCeti.BalancedProjectionAlgebra.bernoulliTrace_mul_e`: the Bernoulli trace is a normalized
+  `TauCeti.BalancedProjectionAlgebra.bernoulliTrace_mul_comm`,
+  `TauCeti.BalancedProjectionAlgebra.bernoulliTrace_mul_e`, and
+  `TauCeti.BalancedProjectionAlgebra.isMarkovTrace_bernoulliTrace`: the Bernoulli trace is a
   Markov trace.
 * `TauCeti.BalancedProjectionAlgebra.bernoulliTrace_eq_sum`: the Bernoulli product expansion.
-* `TauCeti.BalancedProjectionAlgebra.eq_bernoulliTrace`: uniqueness among normalized tracial
-  Markov functionals.
+* `TauCeti.BalancedProjectionAlgebra.eq_bernoulliTrace`: uniqueness among Markov traces.
 * `TauCeti.BalancedProjectionAlgebra.apply_map_eq_bernoulliTrace_of_isStarProjection`: uniqueness
   of the Markov functionals through representations by projections.
 
@@ -233,6 +234,12 @@ theorem bernoulliTrace_mul_e {n : ℕ} {w : BalancedProjectionAlgebra R (0 : R)}
 theorem bernoulliTrace_e (n : ℕ) : bernoulliTrace η (e 0 n) = η := by
   simpa using bernoulliTrace_mul_e η (one_mem (stage R 0 (n + 1)))
 
+/-- The Bernoulli trace is a Markov trace with parameter `η`. -/
+theorem isMarkovTrace_bernoulliTrace : IsMarkovTrace η (bernoulliTrace η) where
+  map_one := bernoulliTrace_one η
+  map_mul_comm := bernoulliTrace_mul_comm η
+  map_mul_e := bernoulliTrace_mul_e η
+
 /-- A product of generators is represented by the monomial whose exponents count the occurrences
 of each generator. -/
 private theorem toBool_prod_map_e (l : List ℕ) :
@@ -325,13 +332,10 @@ section Uniqueness
 
 variable {η : R} {μ : BalancedProjectionAlgebra R (0 : R) →ₗ[R] R}
 
-/-- **Uniqueness of the Bernoulli trace.** A normalized tracial functional with the Markov property
-for the parameter `η` is the Bernoulli trace. -/
-theorem eq_bernoulliTrace (h1 : μ 1 = 1) (htrace : ∀ x y, μ (x * y) = μ (y * x))
-    (hmarkov : ∀ {n w}, w ∈ stage R 0 (n + 1) → μ (w * e 0 n) = η * μ w) :
-    μ = bernoulliTrace η :=
-  eq_of_markov h1 htrace hmarkov (bernoulliTrace_one η) (bernoulliTrace_mul_comm η)
-    (bernoulliTrace_mul_e η)
+/-- **Uniqueness of the Bernoulli trace.** A Markov trace with parameter `η` is the Bernoulli
+trace. -/
+theorem eq_bernoulliTrace (hμ : IsMarkovTrace η μ) : μ = bernoulliTrace η :=
+  hμ.unique (isMarkovTrace_bernoulliTrace η)
 
 variable {A F M : Type*} [Semiring A] [Algebra R A]
   [FunLike F (BalancedProjectionAlgebra R (0 : R)) A]
@@ -344,10 +348,11 @@ theorem apply_map_eq_bernoulliTrace (φ : F) (hφ : ∀ i, Commute (φ (e 0 i)) 
     {ν : M} (h1 : ν 1 = 1)
     (hmarkov : ∀ {n w}, w ∈ stage R 0 (n + 1) → ν (φ (w * e 0 n)) = η * ν (φ w))
     (x : BalancedProjectionAlgebra R (0 : R)) : ν (φ x) = bernoulliTrace η x := by
-  have h := eq_bernoulliTrace (η := η) (μ := LinearMap.ofClass ν ∘ₗ (AlgHom.ofClass φ).toLinearMap)
-    (by simpa using h1)
-    (fun x y ↦ by simpa using congr_arg ν (commute_map_of_commute_map_e_succ φ hφ x y).eq)
-    (fun hw ↦ by simpa using hmarkov hw)
+  have h := eq_bernoulliTrace
+    (⟨by simpa using h1,
+      fun x y ↦ by simpa using congr_arg ν (commute_map_of_commute_map_e_succ φ hφ x y).eq,
+      fun hw ↦ by simpa using hmarkov hw⟩ :
+      IsMarkovTrace η (LinearMap.ofClass ν ∘ₗ (AlgHom.ofClass φ).toLinearMap))
   simpa using congr($h x)
 
 /-- **Uniqueness of the Markov state at `τ = 0`.** A normalized Markov functional with parameter
@@ -366,8 +371,7 @@ theorem apply_map_eq_bernoulliTrace_of_isStarProjection {A F M : Type*} [Ring A]
 generator to `c`. -/
 theorem bernoulliTrace_eq_character {c : R} (hc : IsIdempotentElem c) :
     bernoulliTrace c = (character (τ := (0 : R)) c hc).toLinearMap :=
-  (eq_bernoulliTrace (by simp) (fun _ _ ↦ by simp [mul_comm])
-    (fun {_ _} _ ↦ by simp [mul_comm])).symm
+  (eq_bernoulliTrace (isMarkovTrace_character c hc)).symm
 
 end Uniqueness
 

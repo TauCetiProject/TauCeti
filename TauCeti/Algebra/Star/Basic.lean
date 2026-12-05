@@ -71,6 +71,11 @@ equivalence of complex vector spaces is real-linear.
   fixes the unit `-1`.
 * `RingHom.star_comp_right`: conjugating a ring homomorphism into a star ring commutes with
   precomposition.
+* `Algebra.commute_star_algebraMap_left`, `Algebra.commute_star_algebraMap_right`: starred scalars
+  are central without requiring a star structure on the base ring.
+* `IsStarNormal.algebraMap`, `IsStarNormal.add_algebraMap`, `IsStarNormal.algebraMap_add`,
+  `IsStarNormal.sub_algebraMap`, `IsStarNormal.algebraMap_sub`: scalars are normal and shifting
+  normal elements by scalars preserves normality.
 -/
 
 public section
@@ -337,3 +342,63 @@ theorem star_comp_right (ψ : S →+* R) (f : T →+* S) : star (ψ.comp f) = (s
   (rfl)
 
 end RingHom
+
+namespace Algebra
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarMul A]
+
+/-- The involution of a scalar `algebraMap R A r` commutes on the left with every element of `A`,
+without requiring a star structure on `R`. -/
+theorem commute_star_algebraMap_left (r : R) (x : A) :
+    Commute (star (algebraMap R A r)) x :=
+  (Algebra.commute_algebraMap_left r (star x)).star_left
+
+/-- The involution of a scalar `algebraMap R A r` commutes on the right with every element of `A`,
+without requiring a star structure on `R`. -/
+theorem commute_star_algebraMap_right (r : R) (x : A) :
+    Commute x (star (algebraMap R A r)) :=
+  (Algebra.commute_algebraMap_right r (star x)).star_right
+
+end Algebra
+
+namespace IsStarNormal
+
+section Semiring
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Every scalar `algebraMap R A r` is normal in `A`, without requiring a star structure on `R`.
+-/
+instance algebraMap [StarMul A] (r : R) : IsStarNormal (algebraMap R A r) :=
+  ⟨Algebra.commute_star_algebraMap_left r _⟩
+
+/-- Adding a scalar on the right preserves normality, without requiring a star structure on `R`. -/
+theorem add_algebraMap [StarRing A] {a : A} [IsStarNormal a] (r : R) :
+    IsStarNormal (a + Algebra.algebraMap R A r) :=
+  (Algebra.commute_star_algebraMap_right r a).isStarNormal_add
+
+/-- Adding a scalar on the left preserves normality, without requiring a star structure on `R`. -/
+theorem algebraMap_add [StarRing A] (r : R) {a : A} [IsStarNormal a] :
+    IsStarNormal (Algebra.algebraMap R A r + a) :=
+  (Algebra.commute_algebraMap_left r (star a)).isStarNormal_add
+
+end Semiring
+
+section Ring
+
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] [StarRing A]
+
+/-- Subtracting a scalar preserves normality, without requiring a star structure on `R`. -/
+theorem sub_algebraMap {a : A} [IsStarNormal a] (r : R) :
+    IsStarNormal (a - Algebra.algebraMap R A r) :=
+  (Algebra.commute_star_algebraMap_right r a).isStarNormal_sub
+
+/-- Subtracting a normal element from a scalar is normal, without requiring a star structure on
+`R`. -/
+theorem algebraMap_sub (r : R) {a : A} [IsStarNormal a] :
+    IsStarNormal (Algebra.algebraMap R A r - a) :=
+  (Algebra.commute_algebraMap_left r (star a)).isStarNormal_sub
+
+end Ring
+
+end IsStarNormal

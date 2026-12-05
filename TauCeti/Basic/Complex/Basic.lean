@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Basic.Complex.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Complex expressions with real coefficients
@@ -18,7 +19,8 @@ as a real coefficient times the imaginary part of its argument. This reduces ima
 estimates at division points to real inequalities.
 
 For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal_sq_ne_zero`), as
-needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
+needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`. Similarly, for a self-adjoint
+complex unit `q`, `q + q⁻¹ ≠ 0` (`Complex.add_inv_ne_zero_of_isSelfAdjoint`).
 
 Multiplying a complex number by a natural number scales its imaginary part by that natural
 number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`).
@@ -114,6 +116,15 @@ theorem subsingleton_one_sub_ofReal_mul_eq_zero (z : ℂ) :
       exact eq_comm
     rw [hpre]
     exact Set.subsingleton_singleton.preimage ((mul_left_injective₀ hz).comp ofReal_injective)
+
+/-- For a self-adjoint complex unit `q`, `q + q⁻¹ ≠ 0`. -/
+theorem add_inv_ne_zero_of_isSelfAdjoint {q : ℂˣ} (hq : IsSelfAdjoint (q : ℂ)) :
+    (q : ℂ) + ↑q⁻¹ ≠ 0 := by
+  obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.mp hq
+  intro h0
+  have hcomplex : 1 + (r : ℂ) ^ 2 = 0 := by
+    simpa only [← hr, h0, mul_zero] using (Units.val_mul_val_add_val_inv q).symm
+  exact one_add_ofReal_sq_ne_zero r hcomplex
 
 /-- The real part of a complex multiple `c • u` of a complex function is the real combination
 `Re c • Re u + (−Im c) • Im u`. -/

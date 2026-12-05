@@ -133,6 +133,17 @@ theorem toLinearMap_ofPositiveLinearMap {C : Type*} [NonUnitalRing C] [PartialOr
     (ofPositiveLinearMap ω).toLinearMap = ω.toLinearMap :=
   (rfl)
 
+/-- Every complex-valued `⋆`-algebra character defines a `StarPositiveFunctional`. -/
+def ofStarAlgHom {F : Type*} [FunLike F A ℂ] [NonUnitalAlgHomClass F ℂ A ℂ]
+    [StarHomClass F A ℂ] (χ : F) : StarPositiveFunctional A :=
+  (ofPositiveLinearMap (.id ℂ ℂ)).comp χ
+
+@[simp]
+theorem ofStarAlgHom_apply {F : Type*} [FunLike F A ℂ] [NonUnitalAlgHomClass F ℂ A ℂ]
+    [StarHomClass F A ℂ] (χ : F) (a : A) :
+    ofStarAlgHom χ a = χ a :=
+  (rfl)
+
 /-- A positive functional scaled by a nonnegative complex number `c`, `a ↦ c * φ a`. -/
 def smulOfNonneg (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤ c) :
     StarPositiveFunctional A where
@@ -413,6 +424,18 @@ theorem map_star_mul_mul_self_eq_zero {C F : Type*} [NonUnitalRing C] [PartialOr
 end NonUnital
 
 namespace StarPositiveFunctional
+
+section Ring
+
+variable {A : Type*} [Ring A] [Module ℂ A] [StarRing A] [StarModule ℂ A]
+  [IsScalarTower ℂ A A] (φ : StarPositiveFunctional A)
+
+/-- Left multiplication by `1` acts as the identity on the algebraic GNS space. -/
+@[simp]
+theorem leftMul_one : φ.leftMul (1 : A) = LinearMap.id :=
+  φ.classMap_ext fun b => by simp
+
+end Ring
 
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   (φ : StarPositiveFunctional A)
