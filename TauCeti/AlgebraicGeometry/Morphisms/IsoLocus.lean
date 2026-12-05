@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -42,6 +45,9 @@ isomorphism over none of its open neighbourhoods.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.centre_comp`: the centre of a composite `f ≫ g` is the centre of
+  `g` together with the image of the centre of `f`, for `f` surjective onto a reduced scheme and
+  `g` separated and universally closed.
 
 ## References
 
@@ -51,6 +57,9 @@ isomorphism over none of its open neighbourhoods.
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
   The base-change comparison and the cartesian-square criterion adapt
   `QPainleve/AlgebraicGeometry/Morphisms/Pullback/IsoLocus.lean` from the same project.
+* `AlgebraicGeometry.Scheme.Hom.centre_comp` adapts `centre_comp` of
+  [`QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -189,5 +198,41 @@ theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocu
 theorem centre_eq_empty_iff (f : X ⟶ Y) : f.centre = ∅ ↔ IsIso f := by
   rw [← isoLocus_eq_top_iff, centre_def, Set.compl_empty_iff, ← TopologicalSpace.Opens.coe_top,
     SetLike.coe_set_eq]
+
+/-- **The centre of a composite.** For a surjective `f : X ⟶ Y` onto a reduced scheme and a
+separated, universally closed `g : Y ⟶ Z`, for instance a composite of two proper birational
+contractions, the composite `f ≫ g` fails to be an isomorphism exactly over the centre of `g` and
+over the image of the centre of `f`. -/
+theorem centre_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y]
+    [IsSeparated g] [UniversallyClosed g] : (f ≫ g).centre = g.centre ∪ g '' f.centre := by
+  apply compl_injective
+  ext z
+  simp only [Set.compl_union, Set.mem_inter_iff, compl_centre, SetLike.mem_coe]
+  constructor
+  · intro hz
+    -- Over the iso locus `U` of `f ≫ g`, the restriction of `f` is a surjective closed immersion
+    -- onto a reduced scheme, hence an isomorphism, and then so is the restriction of `g`.
+    let U := (f ≫ g).isoLocus
+    have hcomp : IsIso (f ∣_ (g ⁻¹ᵁ U) ≫ g ∣_ U) :=
+      morphismRestrict_comp f g U ▸ (f ≫ g).le_isoLocus_iff.mp le_rfl
+    have : IsClosedImmersion (f ∣_ (g ⁻¹ᵁ U)) := .of_comp _ (g ∣_ U)
+    have : Surjective (f ∣_ (g ⁻¹ᵁ U)) :=
+      MorphismProperty.of_isPullback (isPullback_morphismRestrict f _).flip ‹Surjective f›
+    have hfIso : IsIso (f ∣_ (g ⁻¹ᵁ U)) := isIso_of_isClosedImmersion_of_surjective _
+    have hgIso : IsIso (g ∣_ U) := IsIso.of_isIso_comp_left (f ∣_ (g ⁻¹ᵁ U)) _
+    refine ⟨g.le_isoLocus_iff.mpr hgIso hz, ?_⟩
+    rintro ⟨y, hy, rfl⟩
+    rw [centre_def] at hy
+    exact hy (f.le_isoLocus_iff.mpr hfIso (g.mem_preimage.mpr hz))
+  · rintro ⟨hz, hImage⟩
+    -- Away from the closed set `g(f.centre)`, both restrictions are isomorphisms.
+    let W : Z.Opens := ⟨(g '' f.centre)ᶜ, (g.isClosedMap _ f.isClosed_centre).isOpen_compl⟩
+    let U := g.isoLocus ⊓ W
+    have hV : g ⁻¹ᵁ U ≤ f.isoLocus := fun y hy ↦ by
+      by_contra hnot
+      exact (g.mem_preimage.mp hy).2 ⟨y, by rwa [centre_def], rfl⟩
+    refine (f ≫ g).mem_isoLocus_iff.mpr ⟨U, ⟨hz, hImage⟩, ?_⟩
+    rw [morphismRestrict_comp]
+    exact IsIso.comp_isIso' (f.le_isoLocus_iff.mp hV) (g.le_isoLocus_iff.mp inf_le_left)
 
 end AlgebraicGeometry.Scheme.Hom
