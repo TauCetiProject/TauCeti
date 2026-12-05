@@ -74,7 +74,7 @@ theorem prod_pow_mem_monomialSpan (x : ι → A) {e : ι → ℕ} {n : ℕ}
   subset_span ⟨e, he, rfl⟩
 
 /-- Increasing the total exponent bound increases the monomial span. -/
-theorem monotone_monomialSpan (x : ι → A) : Monotone (monomialSpan K x) := by
+theorem monomialSpan_monotone (x : ι → A) : Monotone (monomialSpan K x) := by
   intro m n h
   exact span_mono (Set.image_mono fun _ he ↦ he.trans h)
 
@@ -145,11 +145,11 @@ theorem monomialSpan_finrank_sub_one_eq_top [FiniteDimensional K A] (x : ι → 
   by_contra htop
   have hstrict (n : ℕ) (hn : n < finrank K A) :
       monomialSpan K x n < monomialSpan K x (n + 1) := by
-    refine lt_of_le_of_ne (monotone_monomialSpan x (Nat.le_succ n)) ?_
+    refine lt_of_le_of_ne (monomialSpan_monotone x (Nat.le_succ n)) ?_
     intro heq
     have h := adjoin_le_monomialSpan_of_eq_succ x heq.symm
     rw [hx, Algebra.top_toSubmodule, top_le_iff] at h
-    exact htop (top_unique (h ▸ monotone_monomialSpan x (by omega)))
+    exact htop (top_unique (h ▸ monomialSpan_monotone x (by omega)))
   have hdim : ∀ n ≤ finrank K A, n + 1 ≤ finrank K (monomialSpan K x n) := by
     intro n hn
     induction n with
