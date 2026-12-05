@@ -14,6 +14,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
 import TauCeti.Dynamics.PeriodicPts.Preperiodic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -137,8 +138,7 @@ theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism
       Lp ℂ 2 (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) :=
     fun k ↦ Lp.compMeasurePreservingₗᵢ ℂ _ (hT.iterate k)
   have hU (k : ℕ) (g) : Lp.compMeasurePreserving _ (hT.iterate k) g = U k g :=
-    Subtype.ext <| (Lp.compMeasurePreserving_val g _).trans
-      (Lp.compMeasurePreservingₗᵢ_apply_coe ..).symm
+    (Lp.compMeasurePreservingₗᵢ_apply ℂ _ _).symm
   simp only [hU]
   set e0 := mFourierLp (d := ι) 2 0
   set Φ : ℕ → Lp ℂ 2 (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle) → ℂ := fun k g ↦ ⟪f, U k g⟫_ℂ

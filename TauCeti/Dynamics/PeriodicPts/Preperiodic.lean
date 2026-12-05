@@ -31,8 +31,8 @@ many of them are `K`-rational.
 * `Function.isPreperiodicPt_iff_finite_forwardOrbit`: `x` is preperiodic iff its forward orbit is
   finite; `Function.isPreperiodicPt_iff_not_injective`: iff the iterates of `x` are not pairwise
   distinct.
-* `Function.tendsto_iterate_cofinite_of_not_isPreperiodicPt`: the iterates of a wandering point
-  leave every finite set.
+* `Function.tendsto_iterate_cofinite_of_not_isPreperiodicPt`: the iterates of a non-preperiodic
+  point leave every finite set.
 * `Function.isPreperiodicPt_apply_iff`: preperiodicity is invariant along forward orbits.
 * `Function.isPreperiodicPt_iterate_iff`: for `k > 0`, `x` is preperiodic for `f^[k]` iff it is
   preperiodic for `f`.
@@ -171,7 +171,8 @@ theorem IsPreperiodicPt.finite_forwardOrbit (hx : IsPreperiodicPt f x) :
     (forwardOrbit f x).Finite :=
   isPreperiodicPt_iff_finite_forwardOrbit.1 hx
 
-/-- The iterates of a wandering (not preperiodic) point leave every finite set. -/
+/-- The iterates of a point that is not preperiodic (whose forward orbit is infinite) leave every
+finite set. -/
 theorem tendsto_iterate_cofinite_of_not_isPreperiodicPt (hx : ¬IsPreperiodicPt f x) :
     Tendsto (fun n : ℕ ↦ f^[n] x) atTop cofinite :=
   Nat.cofinite_eq_atTop ▸ (not_not.1 (isPreperiodicPt_iff_not_injective.not.1 hx)).tendsto_cofinite
