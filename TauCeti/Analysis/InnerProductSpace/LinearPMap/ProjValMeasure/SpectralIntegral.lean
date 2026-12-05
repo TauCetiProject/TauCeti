@@ -75,7 +75,7 @@ private theorem spectralIntegral_spectralPVM_mem_graph (hA : IsSelfAdjoint A)
 /-- The coordinate spectral integral of the canonical real PVM equals the original
 self-adjoint partial operator, with equality of their full domains and actions. -/
 @[simp]
-theorem _root_.IsSelfAdjoint.spectralIntegral_spectralPVM (hA : IsSelfAdjoint A) :
+theorem _root_.IsSelfAdjoint.spectralIntegral_ofReal_spectralPVM (hA : IsSelfAdjoint A) :
     (A.spectralPVM hA).spectralIntegral (fun s : ℝ => (s : ℂ))
       Complex.continuous_ofReal.measurable = A := by
   let P : ProjValMeasure ℝ H := A.spectralPVM hA
