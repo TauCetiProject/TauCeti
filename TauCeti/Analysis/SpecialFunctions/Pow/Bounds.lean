@@ -147,6 +147,8 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.rpow_le_rpow_sub_sub_one_rpow_div` and `Real.add_one_rpow_sub_rpow_div_le_rpow`: unit
   backward- and forward-difference bounds on `t ↦ t ^ (α + 1) / (α + 1)` comparing with `x ^ α`
   for `α ≤ 0`.
+* `Real.rpow_add_one_sub_one_le_mul_sum_range`: the telescoped forward-difference bound
+  `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)` for `0 ≤ β ≤ 1`.
 * `Real.add_rpow_le_max_two_rpow_mul`: `(x + t) ^ β ≤ max 1 (2 ^ β) * x ^ β` for `0 ≤ t ≤ x`
   and every real `β`.
 * `Real.rpow_sub_rpow_neg_le`: `b ^ ε - b ^ (-ε) ≤ 2 (b - 1) ε` for `0 < b` and `0 ≤ ε ≤ 1`.
@@ -166,6 +168,9 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `TauCeti.one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one` and
   `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
   `(1 + ‖x‖) ^ p ≤ 2 ^ |p| (1 + ‖y‖) ^ p` when `x` and `y` are at distance at most `1`.
+* `TauCeti.abs_norm_add_rpow_sub_norm_rpow_le`: the elementary Brezis–Lieb inequality
+  `|‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` for `0 ≤ p` and
+  `0 < δ`.
 * `TauCeti.rpow_mul_rpow_le_max`, `Prod.norm_fst_rpow_mul_norm_snd_rpow_le`, and
   `TauCeti.le_rpow_mul_rpow_mul_of_forall_pos`: `a ^ (1 - x) * b ^ x ≤ max a b` on `[0, 1]`, its
   product-seminorm corollary `‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖`, and right-continuity at `ε = 0`
@@ -357,6 +362,19 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- For `0 ≤ β ≤ 1`, `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)`,
+obtained by summing the concave tangent-line inequality over unit intervals. -/
+theorem rpow_add_one_sub_one_le_mul_sum_range {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (n : ℕ) :
+    ((n : ℝ) + 1) ^ β - 1 ≤ β * ∑ k ∈ Finset.range n, ((k : ℝ) + 1) ^ (β - 1) := by
+  have htel := Finset.sum_range_sub (fun k : ℕ ↦ ((k : ℝ) + 1) ^ β) n
+  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_add, one_rpow] at htel
+  rw [← htel, Finset.mul_sum]
+  refine Finset.sum_le_sum fun k _ ↦ ?_
+  have h := rpow_le_rpow_add_mul_rpow_sub_one_mul_sub
+    (u := (k : ℝ) + 1 + 1) (v := (k : ℝ) + 1) hβ0 hβ1 (by positivity) (by positivity)
+  rw [add_sub_cancel_left, mul_one] at h
+  linarith
 
 /-- For `t ∈ [0, 1]` and any exponent `r`, `(1 - t) ^ r + t ^ r` is positive: at least one of the
 two bases is positive. -/
@@ -731,6 +749,42 @@ theorem one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one {E : Type*}
     _ ≤ (2 : ℝ) ^ |p| * (1 + ‖y‖) ^ p := by
         gcongr
         linarith
+
+/-- **The elementary Brezis–Lieb inequality.** For `0 ≤ p` and `δ > 0`, the `p`-th power of the
+norm changes by at most `((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` when `a` is added to
+`b`. The first coefficient tends to `0` with `δ`. -/
+theorem abs_norm_add_rpow_sub_norm_rpow_le {E : Type*} [SeminormedAddGroup E] {p δ : ℝ}
+    (hp : 0 ≤ p) (hδ : 0 < δ) (a b : E) :
+    |‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) * ‖b‖ ^ p + (1 + δ⁻¹) ^ p * ‖a‖ ^ p := by
+  -- `(s + t) ^ p ≤ (1 + δ) ^ p s ^ p + (1 + δ⁻¹) ^ p t ^ p`: one of `s + t ≤ (1 + δ) s` and
+  -- `s + t ≤ (1 + δ⁻¹) t` holds.
+  have key {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+      (s + t) ^ p ≤ (1 + δ) ^ p * s ^ p + (1 + δ⁻¹) ^ p * t ^ p := by
+    rcases le_or_gt t (δ * s) with h | h
+    · calc (s + t) ^ p ≤ ((1 + δ) * s) ^ p := Real.rpow_le_rpow (by positivity) (by linarith) hp
+        _ = (1 + δ) ^ p * s ^ p := Real.mul_rpow (by positivity) hs
+        _ ≤ _ := le_add_of_nonneg_right (by positivity)
+    · have h' : s < δ⁻¹ * t := (lt_inv_mul_iff₀ hδ).2 h
+      calc (s + t) ^ p ≤ ((1 + δ⁻¹) * t) ^ p :=
+            Real.rpow_le_rpow (by positivity) (by linarith) hp
+        _ = (1 + δ⁻¹) ^ p * t ^ p := Real.mul_rpow (by positivity) ht
+        _ ≤ _ := le_add_of_nonneg_left (by positivity)
+  have hη : 0 ≤ (1 + δ) ^ p - 1 := sub_nonneg.2 (Real.one_le_rpow (by linarith) hp)
+  rw [abs_sub_le_iff]
+  constructor
+  · have hab : ‖a + b‖ ≤ ‖b‖ + ‖a‖ := (norm_add_le a b).trans_eq (add_comm _ _)
+    have h := (Real.rpow_le_rpow (norm_nonneg _) hab hp).trans (key (norm_nonneg b) (norm_nonneg a))
+    linarith
+  · rcases le_total ‖a + b‖ ‖b‖ with hab | hab
+    · have hb : ‖b‖ ≤ ‖a + b‖ + ‖a‖ := by
+        simpa [add_comm ‖a + b‖] using norm_add_le (-a) (a + b)
+      have h := (Real.rpow_le_rpow (norm_nonneg _) hb hp).trans
+        (key (norm_nonneg (a + b)) (norm_nonneg a))
+      have h' := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hab hp) hη
+      linarith
+    · have := Real.rpow_le_rpow (norm_nonneg _) hab hp
+      have : 0 ≤ ((1 + δ) ^ p - 1) * ‖b‖ ^ p + (1 + δ⁻¹) ^ p * ‖a‖ ^ p := by positivity
+      linarith
 
 /-- For `0 ≤ a`, `0 ≤ b`, and `x ∈ [0, 1]`, the geometric interpolant `a ^ (1 - x) * b ^ x` is at
 most `max a b`. -/

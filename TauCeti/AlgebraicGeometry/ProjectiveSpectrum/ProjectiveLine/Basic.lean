@@ -827,18 +827,9 @@ the fractions `c / 1` of the constants. -/
 theorem awayToSection_algebraMap (i : Fin 2) (c : R) :
     Proj.awayToSection 𝒜 (coord R i) (algebraMap R _ c) =
       (projectiveLine R ↘ Spec (.of R)).appLE ⊤ _ le_top ((Scheme.ΓSpecIso (.of R)).inv c) := by
-  -- restricting to the image of the chart and applying `chartSectionsEquiv` is injective
-  have hinj : Function.Injective fun x ↦ chartSectionsEquiv R i
-      ((projectiveLine R).presheaf.map (eqToHom (image_awayι_top R i)).op x) :=
-    (chartSectionsEquiv R i).injective.comp (ConcreteCategory.bijective_of_isIso _).1
-  have h := chartSectionsEquiv_appLE R i ((Scheme.ΓSpecIso (.of R)).inv c)
-  rw [Iso.inv_hom_id_apply] at h
-  -- both sides go to the constant polynomial `c`
-  refine hinj <| (chartSectionsEquiv_awayToSection R i _).trans <|
-    ((awayEquivPolynomial R i).commutes c).trans <|
-      (congrFun (congrArg DFunLike.coe Polynomial.algebraMap_eq) c).trans <|
-        h.symm.trans (congrArg _ ?_)
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_map _ _ _) _).symm
+  -- the structure morphism is `toSpecCoeff`, rewritten by `simp` under the inclusion proof
+  simp only [Proj.over_eq_toSpecCoeff_homogeneousSubmodule]
+  exact (Proj.toSpecCoeff_appLE_basicOpen 𝒜 (coord_mem R i) one_pos c).symm
 
 /-- On every open of the projective line, the restriction of the constant global function `r`
 takes the value `r` in every localization. -/

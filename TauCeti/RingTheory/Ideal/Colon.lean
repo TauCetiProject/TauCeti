@@ -27,6 +27,7 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
 
 * `Submodule.le_annihilator_quotient_iff`: an ideal annihilates a quotient exactly when its
   multiples of the ambient module lie in the submodule.
+* `Submodule.mem_annihilator_quotient_iff`: the same for an element.
 * `Submodule.comap_colon_singleton`: the ideal `(N : x)` of `R` is the preimage of the ideal
   `(N : x)` of `S`.
 * `Ideal.comap_colon_of_surjective`: pullback along a surjective ring homomorphism commutes with
@@ -58,6 +59,13 @@ theorem Submodule.le_annihilator_quotient_iff {R M : Type*} [Ring R] [AddCommGro
   rw [Submodule.annihilator_quotient, Submodule.smul_le]
   simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_colon, Submodule.mem_top, Set.mem_univ,
     forall_true_left]
+
+/-- An element annihilates a quotient exactly when it carries the ambient module into the
+submodule being quotiented out. -/
+theorem Submodule.mem_annihilator_quotient_iff {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {N : Submodule R M} {r : R} :
+    r ∈ Module.annihilator R (M ⧸ N) ↔ ∀ x, r • x ∈ N := by
+  simp [Submodule.annihilator_quotient, Submodule.mem_colon]
 
 variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid M]
   [Module R M] [Module S M] [IsScalarTower R S M]

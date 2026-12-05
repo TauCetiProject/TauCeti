@@ -43,7 +43,9 @@ Two off-diagonal matrix units witness that transposition does not preserve all p
 corresponding matrix unit. For a homomorphism `f` out of `Mₙ(R)`,
 `Matrix.map_single_mul_map_single` says that the images of the matrix units multiply like matrix
 units, and `Matrix.star_map_single` that a `⋆`-homomorphism maps the adjoint `Eⱼᵢ` of `Eᵢⱼ` to the
-adjoint of its image.
+adjoint of its image. `Matrix.piMatrix_eq_sum_single` decomposes any element of a finite product of
+matrix algebras `Π i, Matrix (d i) (d i) R` into blockwise matrix units
+`Pi.single i (single a c 1)`.
 -/
 
 /-- The product of two matrix units vanishes unless their inner indices agree. -/
@@ -280,5 +282,20 @@ theorem star_map_single [StarRing R] [Star B] [StarHomClass F (Matrix n n R) B] 
     (i j : n) : star (f (single i j 1)) = f (single j i 1) := by
   rw [← map_star, star_eq_conjTranspose, conjTranspose_single, star_one]
 end MapSingle
+
+/-- Every element of `Π i, Matrix (d i) (d i) R` decomposes as a linear combination of the
+blockwise matrix units `Pi.single i (single a c 1)`. -/
+theorem piMatrix_eq_sum_single {R ι : Type*} {d : ι → Type*} [Semiring R] [Fintype ι]
+    [DecidableEq ι] [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)]
+    (z : Π i, Matrix (d i) (d i) R) :
+    z = ∑ i, ∑ a : d i, ∑ c : d i, z i a c • Pi.single i (single a c (1 : R)) := by
+  conv_lhs => rw [← Finset.univ_sum_single z]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  conv_lhs => rw [← AddMonoidHom.single_apply (f := fun j ↦ Matrix (d j) (d j) R) i (z i),
+    Matrix.matrix_eq_sum_single (z i)]
+  simp only [map_sum, AddMonoidHom.single_apply]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [← Pi.single_smul, Matrix.smul_single, smul_eq_mul, mul_one]
+
 end Matrix
 end
