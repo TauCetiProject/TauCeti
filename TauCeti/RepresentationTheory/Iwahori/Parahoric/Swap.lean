@@ -43,6 +43,10 @@ trivially.
 
 * `Representation.exists_parahoric_invariant_and_swap_sum`: existence of the `P_m`-invariant vector
   `y` and `P'_m`-invariant vector `z` with the swap-sum formulas above.
+* `Representation.apply_permutationGL_swap_self`: the trivial transposition `Equiv.swap m m` acts
+  as the identity on any `GL_n(A)`-representation.
+* `Representation.exists_parahoric_invariant_and_swap_sum_split`: variant taking
+  `TauCeti.parahoricSubgroupMinCol`-invariance and splitting the `j = m` term out of `φ y`.
 
 ## References
 
