@@ -20,6 +20,10 @@ isomorphisms (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isTerm
 particular one that holds for a zero object
 (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_containsZero`).
 
+In a category with zero morphisms, zero objects are closed under limits of any shape
+(`CategoryTheory.ObjectProperty.isClosedUnderLimitsOfShape_isZero`), hence under finite products
+(`CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_isZero`).
+
 For a property closed under isomorphisms, closure under binary products only has to be checked on
 one limit binary fan for each pair of objects satisfying the property
 (`CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_exists_isLimit`), and in a category

@@ -127,7 +127,7 @@ example : ¬ IsIdempotentComplete (SingleObj (k × k)) := by
   intro h
   obtain ⟨_, i, e, hie, hei⟩ := h.idempotents_split (SingleObj.star _) ((1, 0) : k × k) (by
     rw [SingleObj.comp_as_mul]
-    exact (Prod.isIdempotentElem_one_zero).eq)
+    exact (IsIdempotentElem.one.prodMk .zero).eq)
   rw [SingleObj.comp_as_mul, SingleObj.id_as_one] at hie
   rw [SingleObj.comp_as_mul] at hei
   -- The morphisms `i` and `e` are elements of the commutative ring `k × k`, so they commute.
@@ -146,7 +146,7 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split (E.obj (SingleObj.star _))
     (E.map ((1, 0) : k × k)) (by
       rw [← E.map_comp, SingleObj.comp_as_mul]
-      exact congrArg E.map (Prod.isIdempotentElem_one_zero).eq)
+      exact congrArg E.map (IsIdempotentElem.one.prodMk .zero).eq)
   -- The trace of `i ≫ p = 𝟙 Y` is `(n, n)`, and that of `p ≫ i = (1, 0)` is `(1, 0)`.
   -- Morphisms of `SingleObj (k × k)` are elements of `k × k`, composed by reversed multiplication.
   have htr : ∑ a, (i ≫ p) a a = ∑ b, (p ≫ i) b b := by

@@ -53,6 +53,7 @@ indecomposability of the left ideal it generates.
   (`TauCeti.isIndecomposableModule_iff_isLocalRing_end`) read through the previous theorem.
 * `TauCeti.isPrimitiveIdempotent_one_iff` and `TauCeti.isPrimitiveIdempotent_one`: `1` is primitive
   exactly when the ring has no idempotents besides `0` and `1`, which holds in a local ring.
+* `IsIdempotentElem.prodMk`: a pair of idempotents is an idempotent of the product.
 * `TauCeti.IsPrimitiveIdempotent.prod_mk_zero` and `TauCeti.IsPrimitiveIdempotent.prod_zero_mk`:
   `(e, 0)` and `(0, e)` are primitive in `R × S` when `e` is primitive in the corresponding factor.
 
@@ -404,21 +405,10 @@ end Ring
 
 universe w
 
-namespace Prod
-
-variable {R : Type u} {S : Type w}
-
-/-- `(1, 0)` is idempotent in `R × S`. -/
-theorem isIdempotentElem_one_zero [Semiring R] [Semiring S] :
-    IsIdempotentElem ((1, 0) : R × S) := by
-  simp [IsIdempotentElem]
-
-/-- `(0, 1)` is idempotent in `R × S`. -/
-theorem isIdempotentElem_zero_one [Semiring R] [Semiring S] :
-    IsIdempotentElem ((0, 1) : R × S) := by
-  simp [IsIdempotentElem]
-
-end Prod
+/-- A pair of idempotents is an idempotent of the product. -/
+theorem _root_.IsIdempotentElem.prodMk {M : Type u} {N : Type w} [Mul M] [Mul N] {a : M} {b : N}
+    (ha : IsIdempotentElem a) (hb : IsIdempotentElem b) : IsIdempotentElem (a, b) :=
+  Prod.ext ha.eq hb.eq
 
 namespace IsPrimitiveIdempotent
 
@@ -429,7 +419,7 @@ of `(e, 0)` into orthogonal idempotents, the first components decompose `e`, and
 components vanish. -/
 theorem prod_mk_zero {e : R} (h : IsPrimitiveIdempotent e) :
     IsPrimitiveIdempotent ((e, 0) : R × S) where
-  isIdempotentElem := Prod.ext h.isIdempotentElem.eq (mul_zero 0)
+  isIdempotentElem := h.isIdempotentElem.prodMk .zero
   ne_zero h0 := h.ne_zero congr(Prod.fst $h0)
   eq_zero_or_eq_zero_of_add {e₁ e₂} h₁ h₂ h₁₂ h₂₁ hsum := by
     -- The second components `b`, `d` are idempotents with `b + d = 0` and `b * d = d * b = 0`, so

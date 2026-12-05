@@ -29,7 +29,8 @@ when the functor is so on `X ⟶ X`
 
 An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`), and
 conversely a nonzero object in a category with zero morphisms has more than one endomorphism
-(`TauCeti.nontrivial_end_of_not_isZero`).
+(`TauCeti.nontrivial_end_of_not_isZero`). A zero object has a single endomorphism
+(`CategoryTheory.Limits.IsZero.subsingleton_end`).
 -/
 
 public section
