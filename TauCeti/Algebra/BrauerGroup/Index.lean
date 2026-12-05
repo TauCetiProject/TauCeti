@@ -11,21 +11,19 @@ public import TauCeti.Algebra.CentralSimple.Index
 /-!
 # Index of a Brauer class
 
-The matrix invariance of `TauCeti.Algebra.index` lets it descend to Mathlib’s `BrauerGroup` as
-`BrauerGroup.index` in the root namespace, so a class `x` has index `x.index`.
-The computation rule `BrauerGroup.index_mk` identifies it with the algebra index of any
-representative, in particular the central division representative.
-`BrauerGroup.index_one` computes the index of the identity class, and `BrauerGroup.index_pos`
-and `BrauerGroup.index_ne_zero` record positivity and nonvanishing.
+Matrix invariance of `TauCeti.Algebra.index` lets it descend to Mathlib’s `BrauerGroup` as
+`TauCeti.BrauerGroup.index`. The rule `TauCeti.BrauerGroup.index_mk` computes `index x`
+from any representative of the class `x`, in particular its central division representative.
+`TauCeti.BrauerGroup.index_one` computes the index of the identity class, and
+`TauCeti.BrauerGroup.index_pos` and `TauCeti.BrauerGroup.index_ne_zero` record positivity
+and nonvanishing.
 -/
 
 public section
 
 universe u v
 
-open TauCeti
-
-namespace BrauerGroup
+namespace TauCeti.BrauerGroup
 
 variable {K : Type u} [Field K]
 
@@ -65,4 +63,4 @@ theorem index_pos (x : BrauerGroup.{u, v} K) : 0 < index x := by
 theorem index_ne_zero (x : BrauerGroup.{u, v} K) : index x ≠ 0 :=
   (index_pos x).ne'
 
-end BrauerGroup
+end TauCeti.BrauerGroup
