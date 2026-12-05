@@ -24,8 +24,9 @@ and initial value `u₀ ∈ L²_σ(E)` (`TauCeti.IsNavierStokesWeakSolution`) is
 
 for almost every `t ∈ (0, T)`, with the Duhamel integral taken in `L⁴(E; E)`
 (`TauCeti.IsNavierStokesMildSolutionAE`). By Ladyzhenskaya's inequality the solution lies in
-`L⁴(0, T; L⁴)`, which in the plane is the Prodi–Serrin class `2/4 + 2/4 = 1`, so it is the only
-mild solution there with the datum `u₀`. Together with the continuity of planar weak solutions in
+`L⁴(0, T; L⁴)` (`TauCeti.IsNavierStokesWeakSolution.memLp_four_of_finrank_eq_two`), which in
+the plane is the Prodi–Serrin class `2/4 + 2/4 = 1`, so it is the only mild solution there with
+the datum `u₀`. Together with the continuity of planar weak solutions in
 `L²` (`TauCeti.IsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_finrank_eq_two`), this
 identifies the weak solution with the mild solution in `C([0, T]; L²) ∩ L⁴((0, T) × E)`.
 
@@ -40,9 +41,6 @@ every `t`. The embedding `TauCeti.WeakDerivStep.toLpFourL` of `H¹(E; E)` into `
 * `TauCeti.IsNavierStokesWeakSolution.isLinearStokesSolution`: in dimension `d ∈ {2, 3, 4}`, a
   weak solution of the Navier–Stokes equations solves the linear Stokes system with the matrix
   force `-(u ⊗ u)`.
-* `TauCeti.IsNavierStokesWeakSolution.memLp_eight_div_finrank`,
-  `TauCeti.IsNavierStokesWeakSolution.memLp_four_of_finrank_eq_two`: in dimension
-  `d ∈ {2, 3, 4}` a weak solution lies in `L^{8/d}(0, T; L⁴)`, so in `L⁴(0, T; L⁴)` in the plane.
 * `TauCeti.IsNavierStokesWeakSolution.isNavierStokesMildSolutionAE_of_finrank_eq_two`: in the
   plane a weak solution with no force is a mild solution at almost every time.
 * `TauCeti.IsNavierStokesWeakSolution.ae_eq_of_isNavierStokesMildSolutionAE_of_finrank_eq_two`:
@@ -51,7 +49,7 @@ every `t`. The embedding `TauCeti.WeakDerivStep.toLpFourL` of `H¹(E; E)` into `
 ## The argument
 
 Since `div u = 0`, the convective term `B(u, u) = ℙ (u · ∇) u` is the functional
-`v ↦ ∫ ⟪u ⊗ u, ∇v⟫` on `H¹_σ(E)`, which is `-div (u ⊗ u)`. So the Gelfand-triple equation
+`v ↦ -∫ ⟪u ⊗ u, ∇v⟫` on `H¹_σ(E)`, which is `div (u ⊗ u)`. So the Gelfand-triple equation
 `∂ₜu = νΔu - B(u, u)` of a weak solution says that `u` solves the linear Stokes system with the
 matrix force `F = -(u ⊗ u)`. In the plane `F ∈ L²(0, T; L²)` by Ladyzhenskaya's inequality, so
 Duhamel's formula for the linear Stokes system with a divergence force
@@ -116,16 +114,6 @@ variable {ν a b T : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {U : ℝ → Lp E 4 (volume : Measure E)}
 
-/-- An `L⁴` path that agrees with `u` almost everywhere in space is its image under the embedding
-of `H¹` into `L⁴`. -/
-private theorem ae_eq_toLpFourL (hd : finrank ℝ E ∈ Icc 2 4) {μ : Measure ℝ}
-    (huU : ∀ᵐ t ∂μ, ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
-    ∀ᵐ t ∂μ, U t = WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (u t)) := by
-  filter_upwards [huU] with t ht
-  refine Lp.ext (ht.symm.trans (EventuallyEq.trans (.of_forall fun x ↦ ?_)
-    (WeakDerivStep.coeFn_toLpFourL hd _).symm))
-  simp [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL]
-
 /-- **Weak solutions solve the linear Stokes system.** In dimension `d ∈ {2, 3, 4}`, let
 `f ∈ L¹(a, b; L²)`. A weak solution `u` of the Navier–Stokes equations on `(a, b)` is a weak
 solution of the linear Stokes system `∂ₜu - νΔu + ∇p = f + div F` with the matrix force
@@ -141,45 +129,13 @@ theorem isLinearStokesSolution (hd : finrank ℝ E ∈ Icc 2 4)
     refine (((h.hasWeakLineDerivOn_gelfandDual hd hf).clm_comp (apply ℝ ℝ v)).congr_ae
       (.of_forall fun t ↦ ?_)).congr_ae_deriv ?_
     · simp only [apply_apply, gelfandDual_apply, Submodule.coe_inner]
-    filter_upwards [ae_eq_toLpFourL hd huU] with t ht
+    filter_upwards [huU] with t ht
+    have ht : U t = WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (u t)) :=
+      Lp.ext (ht.symm.trans (coeFn_toLpL_ae_eq_toLpFourL hd (u t)))
     simp only [apply_apply, add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,
       gelfandDual_toLpL_solenoidalProjection_apply, map_neg, ht,
       convectiveFormL_apply_apply_eq_divergenceL hd]
     ring
-
-/-- **Weak solutions lie in `L^{8/d}(a, b; L⁴)`.** In dimension `d ∈ {2, 3, 4}`, Ladyzhenskaya's
-inequality puts a weak solution in `L^{8/d}(a, b; L⁴)`, that is in `L⁴(a, b; L⁴)` for `d = 2` and
-in `L^{8/3}(a, b; L⁴)` for `d = 3`: so does every `L⁴` path `U` that agrees with `u` almost
-everywhere in space at almost every time. -/
-theorem memLp_eight_div_finrank (hd : finrank ℝ E ∈ Icc 2 4)
-    (h : IsNavierStokesWeakSolution ν f u₀ a b u)
-    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
-    MemLp U (8 / finrank ℝ E) (volume.restrict (Ioo a b)) := by
-  have hu : AEStronglyMeasurable (fun t ↦ subtypeₗᵢ E 2 volume (u t))
-      (volume.restrict (Ioo a b)) :=
-    (subtypeₗᵢ E 2 volume).continuous.comp_aestronglyMeasurable h.memLp.aestronglyMeasurable
-  refine (WeakDerivStep.memLp_toLpFourL_comp hd hu ?_ ?_).ae_eq
-    ((ae_eq_toLpFourL hd huU).mono fun _ h ↦ h.symm)
-  · refine h.memLp_top.of_le (by simpa only [WeakDerivStep.prevL_apply] using
-      (WeakDerivStep.prevL _).continuous.comp_aestronglyMeasurable hu) (.of_forall fun t ↦ ?_)
-    rw [coe_toLpL_apply, WeakDerivStep.norm_topBaseL, ContinuousLinearMap.id_apply]
-  · refine h.memLp.of_le (by simpa only [WeakDerivStep.weakFDerivL_apply] using
-      (WeakDerivStep.weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
-      (.of_forall fun t ↦ ?_)
-    rw [← (subtypeₗᵢ E 2 volume).norm_map (u t)]
-    exact WeakDerivStep.norm_weakFDeriv_le _ _
-
-/-- **Weak solutions in the plane lie in `L⁴(a, b; L⁴)`**, by Ladyzhenskaya's inequality: so does
-every `L⁴` path `U` that agrees with `u` almost everywhere in space at almost every time. -/
-theorem memLp_four_of_finrank_eq_two (hd : finrank ℝ E = 2)
-    (h : IsNavierStokesWeakSolution ν f u₀ a b u)
-    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
-    MemLp U 4 (volume.restrict (Ioo a b)) := by
-  have h₈ := h.memLp_eight_div_finrank (by rw [hd]; norm_num) huU
-  rwa [hd, Nat.cast_ofNat, show (8 : ℝ≥0∞) / 2 = 4 from
-    ((ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 (by norm_num)).symm] at h₈
 
 /-- In the plane, the operator `e^{ντΔ} ℙ div` from `L²` to `L^q`, `2 ≤ q ≤ 4`, applied to tensor
 products of `L⁴` fields, is bounded by a multiple of `τ^{-3/4}` for `0 < τ < T`. Its norm is of
@@ -198,12 +154,13 @@ private theorem exists_norm_oseenConvolutionL_tensorLpL_le (hd : finrank ℝ E =
   refine ⟨(C * ν ^ (e - 3 / 4) * T ^ e).toNNReal, fun τ hτ x y ↦ ?_⟩
   have hτ₀ := hτ.1
   have h := hb (mul_pos hν hτ₀) hq
-  rw [hd, ENNReal.toReal_ofNat, Real.mul_rpow hν.le hτ₀.le,
-    show -(1 / 2 : ℝ) - ((2 : ℕ) : ℝ) / 2 * (1 / 2 - 1 / q.toReal) = e - 3 / 4 by
-      rw [he_def]; push_cast; ring] at h
+  -- The exponent of the operator norm, `-1/2 - (d/2)(1/2 - 1/q)` with `d = 2`, is `e - 3/4`.
+  have hexp : -(1 / 2 : ℝ) - ((2 : ℕ) : ℝ) / 2 * (1 / 2 - 1 / q.toReal) = e - 3 / 4 := by
+    rw [he_def]; push_cast; ring
+  rw [hd, ENNReal.toReal_ofNat, Real.mul_rpow hν.le hτ₀.le, hexp] at h
   have hτe : τ ^ (e - 3 / 4) ≤ T ^ e * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) := by
-    rw [show e - 3 / 4 = e + -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) by norm_num; ring,
-      Real.rpow_add hτ₀]
+    have hsplit : e - 3 / 4 = e + -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) := by norm_num; ring
+    rw [hsplit, Real.rpow_add hτ₀]
     gcongr
     exact hτ.2.le
   rw [Real.coe_toNNReal _ (by have := hτ₀.trans hτ.2; positivity)]

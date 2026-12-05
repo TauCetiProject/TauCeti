@@ -95,6 +95,10 @@ solutions.
 * `TauCeti.IsNavierStokesWeakSolution.hasWeakLineDerivOn_gelfandDual`: for `d ∈ {2, 3, 4}`, the
   time derivative `ν Δu - B(u, u) + ℙf` in `(H¹_σ)*`, which lies in `L^{4/d}(a, b; (H¹_σ)*)`
   (`IsNavierStokesWeakSolution.memLp_neg_smul_gradientForm_sub_convectiveFormL_add_gelfandDual`).
+* `TauCeti.IsNavierStokesWeakSolution.memLp_eight_div_finrank`,
+  `TauCeti.IsNavierStokesWeakSolution.memLp_four_of_finrank_eq_two`: for `d ∈ {2, 3, 4}`, by
+  Ladyzhenskaya's inequality a weak solution lies in `L^{8/d}(a, b; L⁴)`, so in `L⁴(a, b; L⁴)` in
+  the plane.
 * `TauCeti.IsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_finrank_eq_two` and
   `TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_finrank_eq_two`: in
   dimension two, a weak solution is continuous with values in `L²_σ(E)` and satisfies the energy
@@ -514,7 +518,7 @@ section Volume
 
 variable {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
-  {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
+  {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {U : ℝ → Lp E 4 (volume : Measure E)}
 
 namespace IsNavierStokesWeakSolution
 
@@ -527,6 +531,41 @@ theorem memLp_convectiveFormL (hd : finrank ℝ E ∈ Icc 2 4)
       (volume.restrict (Ioo a b)) :=
   memLp_convectiveFormL_comp hd h.memLp.aestronglyMeasurable h.memLp_top
     ((weakFDerivL E 2 volume).comp_memLp' h.memLp)
+
+/-- **Weak solutions lie in `L^{8/d}(a, b; L⁴)`.** In dimension `d ∈ {2, 3, 4}`, Ladyzhenskaya's
+inequality puts a weak solution in `L^{8/d}(a, b; L⁴)`, that is in `L⁴(a, b; L⁴)` for `d = 2` and
+in `L^{8/3}(a, b; L⁴)` for `d = 3`: so does every `L⁴` path `U` that agrees with `u` almost
+everywhere in space at almost every time. -/
+theorem memLp_eight_div_finrank (hd : finrank ℝ E ∈ Icc 2 4)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
+    MemLp U (8 / finrank ℝ E) (volume.restrict (Ioo a b)) := by
+  have hu : AEStronglyMeasurable (fun t ↦ subtypeₗᵢ E 2 volume (u t))
+      (volume.restrict (Ioo a b)) :=
+    (subtypeₗᵢ E 2 volume).continuous.comp_aestronglyMeasurable h.memLp.aestronglyMeasurable
+  refine (WeakDerivStep.memLp_toLpFourL_comp hd hu ?_ ?_).ae_eq
+    (huU.mono fun t ht ↦ Lp.ext ((coeFn_toLpL_ae_eq_toLpFourL hd (u t)).symm.trans ht))
+  · refine h.memLp_top.of_le (by simpa only [WeakDerivStep.prevL_apply] using
+      (WeakDerivStep.prevL _).continuous.comp_aestronglyMeasurable hu) (.of_forall fun t ↦ ?_)
+    rw [coe_toLpL_apply, WeakDerivStep.norm_topBaseL, ContinuousLinearMap.id_apply]
+  · refine h.memLp.of_le (by simpa only [WeakDerivStep.weakFDerivL_apply] using
+      (WeakDerivStep.weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
+      (.of_forall fun t ↦ ?_)
+    rw [← (subtypeₗᵢ E 2 volume).norm_map (u t)]
+    exact WeakDerivStep.norm_weakFDeriv_le _ _
+
+/-- **Weak solutions in the plane lie in `L⁴(a, b; L⁴)`**, by Ladyzhenskaya's inequality: so does
+every `L⁴` path `U` that agrees with `u` almost everywhere in space at almost every time. -/
+theorem memLp_four_of_finrank_eq_two (hd : finrank ℝ E = 2)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
+    MemLp U 4 (volume.restrict (Ioo a b)) := by
+  have h₈ := h.memLp_eight_div_finrank (by rw [hd]; norm_num) huU
+  have h₈₂ : (8 : ℝ≥0∞) / 2 = 4 :=
+    ((ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 (by norm_num)).symm
+  rwa [hd, Nat.cast_ofNat, h₈₂] at h₈
 
 /-- For a solenoidal test field `φ`, the pairings of a weak solution in its weak formulation are
 the values at the element `v` of `H¹_σ(E)` given by `φ` of the functionals of the Gelfand triple:
