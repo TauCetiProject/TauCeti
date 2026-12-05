@@ -7,12 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Index
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The Maslov index of a finite product of loops
 
-For a finite family of loops `Λ i` of maximal totally real subspaces of a complex normed space `E`,
-the product `t ↦ ∏ᵢ Λ i t` is a loop of maximal totally real subspaces of `ι → E`
+For a finite family of loops `Λ i` of maximal totally real subspaces of complex normed spaces
+`E i`, the product `t ↦ ∏ᵢ Λ i t` is a loop of maximal totally real subspaces of `∀ i, E i`
 (`TauCeti.TotallyRealLoop.pi`). This file proves the finite form of the **direct-sum axiom** of the
 Maslov index,
 
@@ -26,7 +27,7 @@ diagonal boundary conditions `⊕ᵢ e^{i kᵢ θ / 2} ℝ` of the Cauchy–Riem
 The proof follows the two-factor case. The Maslov phase is multiplicative: an automorphism carrying
 `∏ᵢ L i` to `∏ᵢ L' i` can be chosen block diagonal, with blocks `A i` carrying `L i` to `L' i`, and
 the determinant of a block diagonal map is the product of the block determinants
-(`LinearMap.det_pi`), so `ρ(∏ᵢ L i, ∏ᵢ L' i) = ∏ᵢ ρ(L i, L' i)`
+(`LinearMap.det_piMap`), so `ρ(∏ᵢ L i, ∏ᵢ L' i) = ∏ᵢ ρ(L i, L' i)`
 (`TauCeti.IsMaximalTotallyReal.maslovPhase_pi`). Hence the sum of continuous angle functions of the
 phase loops of the factors is an angle function of the phase loop of the product, and its total
 change is the sum of theirs.
@@ -58,32 +59,32 @@ namespace TauCeti
 
 namespace IsMaximalTotallyReal
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [Module ℂ E] [IsScalarTower ℝ ℂ E]
-  [FiniteDimensional ℂ E] {ι : Type*} [Fintype ι]
+variable {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, Module ℝ (E i)]
+  [∀ i, Module ℂ (E i)] [∀ i, IsScalarTower ℝ ℂ (E i)] [∀ i, FiniteDimensional ℂ (E i)]
 
 /-- **The Maslov phase of a product is the product of the phases:**
 `ρ(∏ᵢ L i, ∏ᵢ L' i) = ∏ᵢ ρ(L i, L' i)`. -/
-theorem maslovPhase_pi {L L' : ι → Submodule ℝ E}
-    (hL : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) (L i))
-    (hL' : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) (L' i)) :
+theorem maslovPhase_pi {L L' : ∀ i, Submodule ℝ (E i)}
+    (hL : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ) (L i))
+    (hL' : ∀ i,
+      IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ) (L' i)) :
     (isMaximalTotallyReal_pi hL).maslovPhase (isMaximalTotallyReal_pi hL') =
       ∏ i, (hL i).maslovPhase (hL' i) := by
   choose A hA using fun i => (hL i).exists_linearEquiv_map_eq (hL' i)
   have hP := isMaximalTotallyReal_pi hL
-  let P : (ι → E) ≃ₗ[ℂ] (ι → E) := LinearEquiv.piCongrRight A
+  let P : (∀ i, E i) ≃ₗ[ℂ] (∀ i, E i) := LinearEquiv.piCongrRight A
   -- The block diagonal `P` of the `A i` carries `∏ᵢ L i` onto `∏ᵢ L' i`.
   have hsub : Submodule.pi Set.univ L' =
-      (Submodule.pi Set.univ L).map ((P : (ι → E) →ₗ[ℂ] (ι → E)).restrictScalars ℝ) := by
-    have h : (P : (ι → E) →ₗ[ℂ] (ι → E)).restrictScalars ℝ =
-        LinearMap.piMap fun i => (A i : E →ₗ[ℂ] E).restrictScalars ℝ :=
+      (Submodule.pi Set.univ L).map ((P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ) := by
+    have h : (P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ =
+        LinearMap.piMap fun i => (A i : E i →ₗ[ℂ] E i).restrictScalars ℝ :=
       congrArg (LinearMap.restrictScalars ℝ) (LinearEquiv.toLinearMap_piCongrRight A)
     rw [h, LinearMap.piMap_map_pi]
     exact congrArg _ (funext fun i => (hA i).symm)
   -- The determinant of the block diagonal is the product of the block determinants.
-  have hdet : LinearMap.det (P : (ι → E) →ₗ[ℂ] (ι → E)) =
-      ∏ i, LinearMap.det (A i : E →ₗ[ℂ] E) := by
-    rw [← LinearMap.det_pi]
-    exact congrArg _ (LinearEquiv.toLinearMap_piCongrRight A)
+  have hdet : LinearMap.det (P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)) =
+      ∏ i, LinearMap.det (A i : E i →ₗ[ℂ] E i) := by
+    rw [LinearEquiv.toLinearMap_piCongrRight, LinearMap.det_piMap]
   rw [hP.maslovPhase_congr (isMaximalTotallyReal_pi hL') (hP.map_linearEquiv P) hsub,
     hP.maslovPhase_map, hdet, map_prod, ← Finset.prod_div_distrib]
   refine Finset.prod_congr rfl fun i _ => ?_
@@ -96,11 +97,12 @@ namespace TotallyRealLoop
 
 section
 
-variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E] {ι : Type*} [Fintype ι]
+variable {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, SeminormedAddCommGroup (E i)]
+  [∀ i, NormedSpace ℂ (E i)]
 
 /-- The loop of products of a finite family of loops of maximal totally real subspaces: the direct
-sum `t ↦ ∏ᵢ Λ i t` of the loops `Λ i`, in the product `ι → E` of copies of the ambient space. -/
-noncomputable def pi (Λ : ι → TotallyRealLoop E) : TotallyRealLoop (ι → E) where
+sum `t ↦ ∏ᵢ Λ i t` of the loops `Λ i`, in the product `∀ i, E i` of their ambient spaces. -/
+noncomputable def pi (Λ : ∀ i, TotallyRealLoop (E i)) : TotallyRealLoop (∀ i, E i) where
   toFun t := Submodule.pi Set.univ fun i => Λ i t
   exists_frame := by
     classical
@@ -109,17 +111,17 @@ noncomputable def pi (Λ : ι → TotallyRealLoop E) : TotallyRealLoop (ι → E
       fun t => ContinuousLinearEquiv.piCongrRight fun i => A i t, ?_, fun t => ?_⟩
     · -- The block diagonal frame is the sum of its blocks, each continuous in `t`.
       have h : (fun t => (ContinuousLinearEquiv.piCongrRight (fun i => A i t) :
-          (ι → E) →L[ℂ] (ι → E))) = fun t => ∑ i, ContinuousLinearMap.single ℂ (fun _ : ι => E) i ∘L
-            (A i t : E →L[ℂ] E) ∘L ContinuousLinearMap.proj i := by
+          (∀ i, E i) →L[ℂ] (∀ i, E i))) = fun t => ∑ i, ContinuousLinearMap.single ℂ E i ∘L
+            (A i t : E i →L[ℂ] E i) ∘L ContinuousLinearMap.proj i := by
         funext t
         ext x j
-        simp [Finset.sum_apply, Pi.single_apply]
+        simp [Finset.sum_apply]
       rw [h]
       exact continuous_finsetSum _ fun i _ =>
         continuous_const.clm_comp ((hAc i).clm_comp continuous_const)
     · have h : ((ContinuousLinearEquiv.piCongrRight fun i => A i t).toLinearEquiv :
-          (ι → E) →ₗ[ℂ] (ι → E)).restrictScalars ℝ =
-          LinearMap.piMap fun i => ((A i t).toLinearEquiv : E →ₗ[ℂ] E).restrictScalars ℝ :=
+          (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ =
+          LinearMap.piMap fun i => ((A i t).toLinearEquiv : E i →ₗ[ℂ] E i).restrictScalars ℝ :=
         congrArg (LinearMap.restrictScalars ℝ)
           (LinearEquiv.toLinearMap_piCongrRight fun i => (A i t).toLinearEquiv)
       rw [h, LinearMap.piMap_map_pi]
@@ -128,20 +130,20 @@ noncomputable def pi (Λ : ι → TotallyRealLoop E) : TotallyRealLoop (ι → E
     congrArg _ (funext fun i => (Λ i).toFun_zero_eq_toFun_one)
 
 @[simp]
-theorem pi_apply (Λ : ι → TotallyRealLoop E) (t : I) :
+theorem pi_apply (Λ : ∀ i, TotallyRealLoop (E i)) (t : I) :
     pi Λ t = Submodule.pi Set.univ fun i => Λ i t :=
   (rfl)
 
 end
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  {ι : Type*} [Fintype ι]
+variable {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+  [∀ i, NormedSpace ℂ (E i)] [∀ i, FiniteDimensional ℂ (E i)]
 
 /-- **The loop of Maslov phases of a product is the product of the loops of Maslov phases:** read
 as a complex number, the phase of the product at `t` is the product of the phases at `t`. -/
 /- Not a `simp` lemma, for the reason given at `TauCeti.TotallyRealLoop.maslovPhasePath_prod_apply`:
 `maslovPhasePath_apply` normalizes the left-hand side first. -/
-theorem maslovPhasePath_pi_apply (Λ : ι → TotallyRealLoop E) (t : I) :
+theorem maslovPhasePath_pi_apply (Λ : ∀ i, TotallyRealLoop (E i)) (t : I) :
     ((pi Λ).maslovPhasePath t : ℂ) = ∏ i, ((Λ i).maslovPhasePath t : ℂ) := by
   simp only [maslovPhasePath_apply]
   exact IsMaximalTotallyReal.maslovPhase_pi (fun i => (Λ i).isMaximalTotallyReal 0)
@@ -151,7 +153,7 @@ theorem maslovPhasePath_pi_apply (Λ : ι → TotallyRealLoop E) (t : I) :
 product of a finite family of loops of maximal totally real subspaces is the sum of their Maslov
 indices. -/
 @[simp]
-theorem maslovIndex_pi (Λ : ι → TotallyRealLoop E) :
+theorem maslovIndex_pi (Λ : ∀ i, TotallyRealLoop (E i)) :
     (pi Λ).maslovIndex = ∑ i, (Λ i).maslovIndex := by
   -- Continuous angle functions of the phase loops of the factors.
   have hlift (i : ι) : ∃ θ : I → ℝ, Continuous θ ∧
