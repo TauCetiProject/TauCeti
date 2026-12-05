@@ -13,6 +13,7 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.Algebra.AlgebraicGroup.Trivial
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Formal loop groups and their congruence subgroups
@@ -165,10 +166,7 @@ variable (k H) in
 intersect trivially: a positive loop congruent to `1` modulo every `t ^ N` is `1`. -/
 theorem iInf_congruenceSubgroup_span_X_pow :
     ⨅ N : ℕ, congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) = ⊥ := by
-  -- `R⟦t⟧` is `t`-adically Hausdorff, so the ideals `(t ^ N)` intersect in `0`.
-  have h := (inferInstance : IsHausdorff (Ideal.span {(X : R⟦X⟧)}) R⟦X⟧).iInf_pow_smul
-  simp only [Ideal.span_singleton_pow, smul_eq_mul, Ideal.mul_top] at h
-  rw [← congruenceSubgroup_iInf, h, congruenceSubgroup_bot]
+  rw [← congruenceSubgroup_iInf, PowerSeries.iInf_span_X_pow_eq_bot, congruenceSubgroup_bot]
 
 variable {R} in
 /-- A coefficient map `f : R →ₐ[k] S` carries `K_N(R)` into `K_N(S)`. -/
