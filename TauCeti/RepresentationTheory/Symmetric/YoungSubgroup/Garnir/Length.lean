@@ -29,34 +29,6 @@ namespace TauCeti
 
 open YoungTableau
 
-private theorem mem_rowGarnirBelt_of_inv_lt {μ : YoungDiagram} {i j : ℕ}
-    (hc : (i + 1, j) ∈ μ) {v : Equiv.Perm (Fin μ.card)}
-    (hv : v ∈ (permCoxeterSystem μ.card).parabolic (rowGarnirParabolicSet μ i j))
-    {a b : Fin μ.card} (hab : a < b) (hinv : v⁻¹ b < v⁻¹ a) :
-    a ∈ (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j ∧
-      b ∈ (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j := by
-  let f := intervalLevel (n := μ.card) (μ.readingIndex (i, j))
-    (μ.readingIndex (i + 1, j))
-  have hm : v⁻¹ ∈ fiberSubgroup f := by
-    apply parabolic_levelParabolicSet_le_fiberSubgroup f
-    have hs : levelParabolicSet f = rowGarnirParabolicSet μ i j := by
-      ext k
-      simp only [f, levelParabolicSet_intervalLevel, mem_rowGarnirParabolicSet,
-        Set.mem_ofPred_eq]
-    rw [hs]
-    exact inv_mem hv
-  have ha := mem_fiberSubgroup.mp hm a
-  have hb := mem_fiberSubgroup.mp hm b
-  have hle := monotone_intervalLevel (μ.readingIndex (i, j))
-    (μ.readingIndex (i + 1, j)) hinv.le
-  dsimp only [f] at ha hb
-  rw [hb, ha] at hle
-  simp only [intervalLevel_def] at hle
-  rw [mem_rowGarnirBelt_rowSuperstandard_iff hc,
-    mem_rowGarnirBelt_rowSuperstandard_iff hc]
-  have := Fin.lt_def.mp hab
-  omega
-
 namespace RowStandardTableau
 
 variable {μ : YoungDiagram}
@@ -73,9 +45,8 @@ theorem rowYoungConjugator_lt_of_garnir_shuffle (t : RowStandardTableau μ) {i j
     {a b : Fin μ.card} (hab : a < b) (hvab : v⁻¹ b < v⁻¹ a) :
     rowYoungConjugator t.toTableau b < rowYoungConjugator t.toTableau a := by
   let r := (StandardYoungTableau.rowSuperstandard μ).toTableau
-  have hrows (k : Fin μ.card) : rowIndex r k = youngBlock (shapePartition μ) k := by
-    simpa only [r, rowYoungConjugator_rowSuperstandard, Equiv.Perm.one_apply] using
-      rowIndex_rowYoungConjugator r k
+  have hrows (k : Fin μ.card) : rowIndex r k = youngBlock (shapePartition μ) k :=
+    YoungTableau.rowIndex_rowSuperstandard μ k
   have hvm : (permCoxeterSystem μ.card).IsMinimalCosetRep
       (youngParabolicSet (shapePartition μ)) v⁻¹ :=
     (permCoxeterSystem μ.card).isMinimalCosetRep_iff.mpr fun k hk hd =>
@@ -84,25 +55,36 @@ theorem rowYoungConjugator_lt_of_garnir_shuffle (t : RowStandardTableau μ) {i j
     intro he
     rw [hrows, hrows] at he
     exact (isMinimalCosetRep_youngParabolicSet_iff _ _).mp hvm (Fin.ext he) hab |>.not_gt hvab
-  obtain ⟨ha, hb⟩ := mem_rowGarnirBelt_of_inv_lt hc hv hab hvab
-  have hmono := StandardYoungTableau.monotone_rowIndex_rowSuperstandard hab.le
-  obtain ⟨har, _haj⟩ | ⟨har, _haj⟩ := mem_rowGarnirBelt.mp ha <;>
-    obtain ⟨hbr, _hbj⟩ | ⟨hbr, _hbj⟩ := mem_rowGarnirBelt.mp hb
-  all_goals try { exact (hne (har.trans hbr.symm)).elim }
+  have hv' : v⁻¹ ∈ (permCoxeterSystem μ.card).parabolic
+      {k | μ.readingIndex (i, j) ≤ (k : ℕ) ∧ (k : ℕ) + 1 ≤ μ.readingIndex (i + 1, j)} := by
+    simpa only [← mem_rowGarnirParabolicSet, Set.ofPred_mem_eq] using inv_mem hv
+  have hbelts := mem_Icc_of_inversion_of_mem_parabolic_interval hv' hab hvab
+  simp only [Set.mem_Icc] at hbelts
+  rw [← mem_rowGarnirBelt_rowSuperstandard_iff hc,
+    ← mem_rowGarnirBelt_rowSuperstandard_iff hc] at hbelts
+  obtain ⟨ha, hb⟩ := hbelts
+  have hmono : rowIndex r a ≤ rowIndex r b :=
+    StandardYoungTableau.monotone_rowIndex_rowSuperstandard hab.le
+  rcases mem_rowGarnirBelt.mp ha with ⟨har, haj⟩ | ⟨har, _⟩ <;>
+    rcases mem_rowGarnirBelt.mp hb with ⟨hbr, hbj⟩ | ⟨hbr, hbj⟩
+  · exact (hne (har.trans hbr.symm)).elim
   · apply t.lt_of_mem_rowGarnirBelt_sdiff_rowGarnirUpper hc hinv
     · apply mem_rowGarnirUpper.mpr
       rw [rowIndex_rowYoungConjugator, ← hrows, colIndex_rowYoungConjugator]
-      exact ⟨har, _haj⟩
+      exact ⟨har, haj⟩
     · apply mem_rowGarnirBelt_sdiff_rowGarnirUpper.mpr
       apply mem_rowGarnirLower.mpr
       rw [rowIndex_rowYoungConjugator, ← hrows, colIndex_rowYoungConjugator]
-      exact ⟨hbr, _hbj⟩
-  · simp only [r] at hne
+      exact ⟨hbr, hbj⟩
+  · -- Reading order cannot place a lower-row label before an upper-row label.
+    rw [har, hbr] at hmono
     omega
+  · exact (hne (har.trans hbr.symm)).elim
 
 /-- A minimal row shuffle in an inverted Garnir belt cancels exactly its Coxeter length
 from the tableau conjugator. The product need not itself be a row-standard conjugator. -/
-theorem length_rowYoungConjugator_mul_garnir_shuffle (t : RowStandardTableau μ) {i j : ℕ}
+theorem length_rowYoungConjugator_mul_add_length_of_garnir_shuffle
+    (t : RowStandardTableau μ) {i j : ℕ}
     (hc : (i + 1, j) ∈ μ)
     (hinv : t ⟨(i + 1, j), hc⟩ < t ⟨(i, j), μ.up_left_mem (by omega) le_rfl hc⟩)
     {v : Equiv.Perm (Fin μ.card)}

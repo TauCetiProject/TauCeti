@@ -14,7 +14,8 @@ public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Garnir.Length
 Let `r` carry the row-reading tableau to a row-standard tableau with a column inversion,
 and let `v` be a minimal row shuffle in its row-reading Garnir belt. Then
 `T_(r v) T_(v⁻¹) = T_r`. The second factor is indexed by the inverse permutation;
-it is not the inverse of `T_v`. This distinction is essential in integral straightening.
+it can differ from the algebra inverse of `T_v`. This distinction is essential in integral
+straightening.
 
 The factorization extracts a shuffle term from the tableau vector before applying a Garnir
 relation. It holds over every commutative ring and every unit Hecke parameter, including
@@ -46,7 +47,7 @@ theorem Tw_mul_Tw_inv_of_garnir_shuffle {R : Type*} [CommRing R] (q : Rˣ)
         Tw q (permCoxeterSystem μ.card) v⁻¹ =
       (Tw q (permCoxeterSystem μ.card) (rowYoungConjugator t.toTableau) :
         TypeAHeckeAlgebra R q μ.card) := by
-  have hlen := t.length_rowYoungConjugator_mul_garnir_shuffle hc hinv hv hmin
+  have hlen := t.length_rowYoungConjugator_mul_add_length_of_garnir_shuffle hc hinv hv hmin
   have he := Tw_mul_Tw (q := q) (permCoxeterSystem μ.card)
     (v := rowYoungConjugator t.toTableau * v) (w := v⁻¹)
     (by simpa only [mul_inv_cancel_right, CoxeterSystem.length_inv] using hlen.symm)
