@@ -95,18 +95,27 @@ theorem IsEffectiveCartier.isRegularLocalRing_stalk_of_mem_support
   exact .of_ringEquiv (IsLocalization.algEquiv P.primeCompl
     (Localization.AtPrime P) (X.presheaf.stalk x)).toRingEquiv
 
-/-- A regular effective Cartier divisor has order one at every point of its support. -/
+/-- An effective Cartier divisor has order one at the image of a point where its local ring
+is regular. -/
 @[simp]
-theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCartier)
-    [TauCeti.AlgebraicGeometry.IsRegular I.subscheme] {x : X} (hx : x ∈ I.support) :
-    I.stalkOrder x = 1 := by
-  have := hI.isRegularLocalRing_stalk_of_mem_support
-    (fun _ ↦ inferInstance) hx
-  obtain ⟨z, rfl⟩ := (I.range_subschemeι ▸ hx : x ∈ Set.range I.subschemeι)
+theorem IsEffectiveCartier.stalkOrder_subschemeι_eq_one_of_isRegularLocalRing
+    (hI : I.IsEffectiveCartier) (z : I.subscheme)
+    [IsRegularLocalRing (I.subscheme.presheaf.stalk z)] :
+    I.stalkOrder (I.subschemeι z) = 1 := by
+  have hx : I.subschemeι z ∈ I.support := by
+    rw [← SetLike.mem_coe, ← I.range_subschemeι]
+    exact Set.mem_range_self z
   have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸
       I.stalkIdeal (I.subschemeι z)) :=
     .of_ringEquiv (I.stalkQuotientStalkIdealEquiv z).symm
   obtain ⟨a, ha, heq⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
+  have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸ Ideal.span {a}) :=
+    heq ▸ ‹IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸ _)›
+  have ham : a ∈ IsLocalRing.maximalIdeal (X.presheaf.stalk (I.subschemeι z)) :=
+    IsLocalRing.le_maximalIdeal ((I.mem_support_iff_stalkIdeal_ne_top _).mp hx)
+      (heq ▸ Ideal.mem_span_singleton_self a)
+  have := TauCeti.IsRegularLocalRing.of_quotient_nonZeroDivisor _ ham
+    (isLeftRegular_iff_isRegular.mp ha.isLeftRegular).mem_nonZeroDivisors
   have hne : I.stalkIdeal (I.subschemeι z) ≠ ⊥ := by
     rw [heq, ne_eq, Ideal.span_singleton_eq_bot]
     exact ha.isLeftRegular.ne_zero
@@ -116,5 +125,13 @@ theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCar
     lt_of_not_ge fun h ↦ hb₂ (((I.natCast_le_stalkOrder_iff _ 2).mp h) hb)
   have hle := (I.one_le_stalkOrder_iff _).mpr hx
   exact le_antisymm (Order.le_of_lt_add_one hlt) hle
+
+/-- A regular effective Cartier divisor has order one at every point of its support. -/
+@[simp]
+theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCartier)
+    [TauCeti.AlgebraicGeometry.IsRegular I.subscheme] {x : X} (hx : x ∈ I.support) :
+    I.stalkOrder x = 1 := by
+  obtain ⟨z, rfl⟩ := (I.range_subschemeι ▸ hx : x ∈ Set.range I.subschemeι)
+  exact hI.stalkOrder_subschemeι_eq_one_of_isRegularLocalRing z
 
 end AlgebraicGeometry.Scheme.IdealSheafData
