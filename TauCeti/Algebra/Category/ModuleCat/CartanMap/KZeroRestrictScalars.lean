@@ -32,10 +32,10 @@ consumer of restriction of scalars on `G₀`.
 
 ## Main results
 
-* `RingHom.cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit`: the commutation,
+* `RingHom.cartanMap_comp_fromSplit_comp_finiteProjectiveModulesK0Restrict`: the commutation,
   as an equality of homomorphisms, with the projective `K₀`-groups in their split
   description compared with the exact `K₀`-groups through `ExactK0.fromSplit`.
-* `RingHom.cartanMap_finiteProjectiveModulesK0Restrict_fromSplit`: the pointwise form.
+* `RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict`: the pointwise form.
 -/
 
 public section
@@ -56,7 +56,7 @@ generated projective `S`-module along `f` and then applying the Cartan map of `R
 applying the Cartan map of `S` and then restricting the resulting finitely generated module
 along `f`. The projective `K₀`-groups are taken in their split description, compared with the
 exact `K₀`-groups through `ExactK0.fromSplit`. -/
-theorem cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit :
+theorem cartanMap_comp_fromSplit_comp_finiteProjectiveModulesK0Restrict :
     (cartanMap R).comp
         ((ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)).comp
           (f.finiteProjectiveModulesK0Restrict hfin hproj)) =
@@ -72,16 +72,17 @@ theorem cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit :
       ⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr
         (finiteProjectiveModules_iff.mp P.property).1⟩).symm
 
-/-- Pointwise form of `RingHom.cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit`:
+/-- Pointwise form of `RingHom.cartanMap_comp_fromSplit_comp_finiteProjectiveModulesK0Restrict`:
 the Cartan map commutes with restriction of scalars on the class of every finitely generated
 projective `S`-module. -/
 @[simp]
-theorem cartanMap_finiteProjectiveModulesK0Restrict_fromSplit
+theorem cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
     (x : SplitK0.{u} (finiteProjectiveModules S).FullSubcategory) :
     cartanMap R (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure R)
         (f.finiteProjectiveModulesK0Restrict hfin hproj x)) =
       f.finiteModulesK0Restrict hfin
         (cartanMap S (ExactK0.fromSplit.{u} (finiteProjectiveModulesExactStructure S) x)) :=
-  DFunLike.congr_fun (f.cartanMap_comp_finiteProjectiveModulesK0Restrict_fromSplit hfin hproj) x
+  DFunLike.congr_fun
+    (f.cartanMap_comp_fromSplit_comp_finiteProjectiveModulesK0Restrict hfin hproj) x
 
 end RingHom
