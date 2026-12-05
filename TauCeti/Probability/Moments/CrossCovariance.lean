@@ -197,15 +197,15 @@ theorem map_add_left [Fintype p] [IsFiniteMeasure P]
 
 omit [DecidableEq m] in
 /-- Subtracting a constant from the first random vector does not change the cross-covariance. -/
-theorem sub_const_left [IsProbabilityMeasure P] (hU : MemLp U 2 P)
+theorem sub_const_left [IsProbabilityMeasure P] (hU : Integrable U P)
     (c : EuclideanSpace ℝ m) (h : HasCrossCov P U V S) : HasCrossCov P (fun ω ↦ U ω - c) V S :=
   fun a b ↦ by
     simp_rw [inner_sub_right]
-    rw [covariance_sub_const_left ((hU.const_inner a).integrable one_le_two), h]
+    rw [covariance_sub_const_left (hU.const_inner a), h]
 
 omit [DecidableEq m] in
 /-- Subtracting a constant from the second random vector does not change the cross-covariance. -/
-theorem sub_const_right [IsProbabilityMeasure P] (hV : MemLp V 2 P)
+theorem sub_const_right [IsProbabilityMeasure P] (hV : Integrable V P)
     (c : EuclideanSpace ℝ n) (h : HasCrossCov P U V S) : HasCrossCov P U (fun ω ↦ V ω - c) S := by
   classical
   simpa using (h.symm.sub_const_left hV c).symm

@@ -194,7 +194,7 @@ private theorem predError_succ_eq (k : ℕ) (ω : Ω) :
   rw [predMean_succ, h.state_succ k ω, map_sub]
   abel
 
-variable [IsProbabilityMeasure P]
+variable [IsFiniteMeasure P]
 
 /-- The state `x i` is uncorrelated with the process noises from time `i` on. -/
 theorem hasCrossCov_state_w {i j : ℕ} (hij : i ≤ j) : HasCrossCov P (x i) (w j) 0 := by
@@ -226,9 +226,11 @@ theorem hasCrossCov_obs_v {i j : ℕ} (hij : i < j) : HasCrossCov P (y i) (v j) 
   simpa using HasCrossCov.map_add_left (M.C i) (h.memLp_state i) (h.memLp_v i) (h.memLp_v j)
     (h.hasCrossCov_state_v i j) (h.hasCrossCov_v_v hij.ne)
 
-omit h
+omit h [IsFiniteMeasure P]
 
 /-! ### The induction on the errors -/
+
+variable [IsProbabilityMeasure P]
 
 /-- The second-order description of an estimation error `e` of the state `x k` with covariance
 `S`: `e` is square integrable with mean zero, has covariance `S` and cross-covariance `S` with the
@@ -251,12 +253,13 @@ private structure IsErrorSpec (P : Measure Ω) (x : ℕ → Ω → EuclideanSpac
 private theorem isErrorSpec_zero (h : M.IsSecondOrderModel P x y w v) :
     IsErrorSpec P x y w v (fun ω ↦ x 0 ω - M.m₀) M.P₀ 0 0 0 0 := by
   have hx := h.memLp_init
+  have hxi := hx.integrable one_le_two
   have h0 : HasCrossCov P (x 0) (x 0) M.P₀ := hasCrossCov_iff.mpr h.cov_init
-  refine ⟨hx.sub (memLp_const _), ?_, ?_, h0.sub_const_left hx _, fun i hi ↦ absurd hi
-    (Nat.not_lt_zero i), fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_w j)).sub_const_left hx _,
-    fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_v j)).sub_const_left hx _⟩
-  · simp [integral_sub (hx.integrable one_le_two) (integrable_const _), h.integral_init]
-  · exact (h0.sub_const_left hx _).sub_const_right hx _
+  refine ⟨hx.sub (memLp_const _), ?_, ?_, h0.sub_const_left hxi _, fun i hi ↦ absurd hi
+    (Nat.not_lt_zero i), fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_w j)).sub_const_left hxi _,
+    fun j _ ↦ (hasCrossCov_zero_iff.mpr (h.cov_init_v j)).sub_const_left hxi _⟩
+  · simp [integral_sub hxi (integrable_const _), h.integral_init]
+  · exact (h0.sub_const_left hxi _).sub_const_right hxi _
 
 /-- The correction step: if `ε` is a prediction error at time `k` with covariance `Pk` and the
 observation noise `R k` is positive definite, then `(1 - K C) ε - K v k`, with `K` the Kalman gain
