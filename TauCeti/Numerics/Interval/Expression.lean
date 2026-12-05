@@ -5,6 +5,7 @@ Authors: Tau Ceti
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Data.List.Nodup
 public import Mathlib.Order.Interval.Basic
 public import Mathlib.Topology.Algebra.Ring.Real
@@ -57,6 +58,14 @@ theorem fst_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
 theorem box_mono {ι : Type*} {X Y : ι → NonemptyInterval ℝ}
     (hXY : ∀ i, X i ≤ Y i) : box X ⊆ box Y :=
   fun _ hx ↦ mem_box.mpr fun i ↦ NonemptyInterval.coe_subset_coe.mpr (hXY i) (mem_box.mp hx i)
+
+/-- A box is compact. -/
+theorem isCompact_box {ι : Type*} (X : ι → NonemptyInterval ℝ) : IsCompact (box X) :=
+  isCompact_univ_pi fun i ↦ by rw [NonemptyInterval.coe_def]; exact isCompact_Icc
+
+/-- A box is convex. -/
+theorem convex_box {ι : Type*} (X : ι → NonemptyInterval ℝ) : Convex ℝ (box X) :=
+  convex_pi fun i _ ↦ by rw [NonemptyInterval.coe_def]; exact convex_Icc _ _
 
 /-- Real arithmetic expressions, with a specified domain for each unary function. -/
 inductive IntervalExpr (ι : Type*)
