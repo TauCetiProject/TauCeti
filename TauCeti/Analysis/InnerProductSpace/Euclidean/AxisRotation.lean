@@ -403,7 +403,9 @@ theorem dotProduct_cross_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x a b : ℝ³)
     WithLp.ofLp (axisRotate w x) ⬝ᵥ WithLp.ofLp (axisRotate w a) ⨯₃ WithLp.ofLp (axisRotate w b) =
       WithLp.ofLp x ⬝ᵥ WithLp.ofLp a ⨯₃ WithLp.ofLp b := by
   have hw' := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hw)
-  simp [dotProduct, Fin.sum_univ_three, cross_apply]
+  simp only [dotProduct, cross_apply, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue,
+    axisRotate_apply_one, axisRotate_apply_two, axisRotate_apply_zero, Fin.sum_univ_three,
+    cons_val_zero, cons_val_one, cons_val]
   linear_combination
     (x 0 * (a 1 * b 2 - a 2 * b 1) + x 1 * (a 2 * b 0 - a 0 * b 2) +
       x 2 * (a 0 * b 1 - a 1 * b 0)) * hw'

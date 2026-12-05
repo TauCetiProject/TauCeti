@@ -94,10 +94,17 @@ angle `θ` acts as `e^{iθ} ∈ Circle`, that is, as `axisRotate (e^{iθ})`. -/
 local instance circleMulAction : MulAction 𝕋 (sphere (0 : ℝ³) 1) :=
   MulAction.compHom _ (AddCircle.toCircle_addChar (T := 2 * Real.pi)).toMonoidHom
 
+/-- The angle `θ` acts on the sphere as the element `e^{iθ}` of `Circle`. This is the defining
+equation of the action pulled back by `MulAction.compHom` (`MulAction.compHom_smul_def`). -/
+theorem smul_def (θ : 𝕋) (x : sphere (0 : ℝ³) 1) :
+    θ • x = AddCircle.toCircle_addChar.toMonoidHom θ • x :=
+  MulAction.compHom_smul_def _ θ x
+
 /-- The angle `θ` acts on the sphere as the rotation by `e^{iθ}` about the first axis. -/
 theorem coe_smul (θ : 𝕋) (x : sphere (0 : ℝ³) 1) :
-    ((θ • x : sphere (0 : ℝ³) 1) : ℝ³) = axisRotate (AddCircle.toCircle θ.toAdd : ℂ) x :=
-  (rfl)
+    ((θ • x : sphere (0 : ℝ³) 1) : ℝ³) = axisRotate (AddCircle.toCircle θ.toAdd : ℂ) x := by
+  rw [smul_def, TauCeti.SphereRotation.coe_smul, AddChar.toMonoidHom_apply,
+    AddCircle.toCircle_addChar, AddChar.coe_mk]
 
 /-- The rotation `(θ, x) ↦ θ • x` of the sphere is jointly smooth. -/
 local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (sphere (0 : ℝ³) 1) where
@@ -107,6 +114,7 @@ local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (
     have hsmul : ContMDiff ((𝓡 1).prod (𝓡 2)) (𝓡 2) ∞
         fun p : Circle × sphere (0 : ℝ³) 1 ↦ p.1 • p.2 :=
       contMDiff_smul
+    simp_rw [smul_def]
     exact hsmul.comp ((hθ.comp contMDiff_fst).prodMk contMDiff_snd)
 
 /-! ### The poles -/
@@ -151,7 +159,7 @@ private theorem equatorPoint_notMem_poles : equatorPoint ∉ poles := by
 theorem smul_eq_self_iff {θ : 𝕋} {x : sphere (0 : ℝ³) 1} : θ • x = x ↔ θ = 1 ∨ x ∈ poles := by
   have hinj : Function.Injective (AddCircle.toCircle_addChar (T := 2 * Real.pi)).toMonoidHom :=
     (AddCircle.injective_toCircle Real.two_pi_pos.ne').comp Multiplicative.toAdd.injective
-  rw [mem_poles_iff,
+  rw [smul_def, mem_poles_iff,
     EuclideanSpace.apply_one_eq_zero_and_apply_two_eq_zero_iff_of_mem_sphere x.property,
     ← (injective_iff_map_eq_one' _).1 hinj θ]
   exact TauCeti.SphereRotation.smul_eq_self_iff (z := AddCircle.toCircle_addChar.toMonoidHom θ)
