@@ -254,11 +254,11 @@ property. Let `uₖ` be smooth solutions on the plane of the Floer equation for 
 perturbation of `p` given by `H`, with energy at most `E ≥ 0`, and let `Rₖ → ∞` be heights. Then
 there are a subsequence `ψ`, a finite set `Z` in the strip `ℝ × [0, 1)` with `#Z * δ ≤ E`, and a
 map `v` of period one in `t`, `C¹` off the translates `Z + (0, n)` of `Z` and solving there the
-Floer equation for the datum `ε H(ε t) dt` and the structures `J_∞(t)`, with energy at most `E`
-over the strip, such that the translated ends `u_{ψ n}(ℓ(z + (R_{ψ n}, 0)))` converge to `v` off
-the translates of `Z`, locally uniformly after applying `e`, and the loops of `v` converge
-uniformly after applying `e`, and pointwise in `M`, to a one-periodic orbit `x₋` of `ε H(ε t)` as
-`s → -∞` and to a one-periodic orbit `x₊` as `s → ∞`. -/
+Floer equation for the datum `ε H(ε t) dt` and the structures `J_∞(t)`, whose energy density is
+integrable over the strip with integral at most `E`, such that the translated ends
+`u_{ψ n}(ℓ(z + (R_{ψ n}, 0)))` converge to `v` off the translates of `Z`, locally uniformly after
+applying `e`, and the loops of `v` converge uniformly after applying `e`, and pointwise in `M`, to a
+one-periodic orbit `x₋` of `ε H(ε t)` as `s → -∞` and to a one-periodic orbit `x₊` as `s → ∞`. -/
 theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_comp_realChart_positive
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H)) {T₀ : ℝ}
@@ -296,6 +296,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_com
           IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (v y))
             (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x) v
               y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+          (fun w x ↦ p.endSign * H (p.endSign * w.2) x) v) (univ ×ˢ Ico 0 1) ∧
         ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
           (fun w x ↦ p.endSign * H (p.endSign * w.2) x) v y ≤ E ∧
         (∃ x ∈ periodicSolutions
@@ -317,7 +319,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_com
   have hJ' (α : M) :=
     (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hHs' hJend α).1
-  exact ⟨ψ, Z, v, hψ, hZ, hcard, hvC1, hvper, hconv, hvfl, hvE,
+  exact ⟨ψ, Z, v, hψ, hZ, hcard, hvC1, hvper, hconv, hvfl, hvint, hvE,
     hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates hHs'
       (p.periodic_endSign_mul hH) hJ' he he_inj hde hc hJc hnd hvC1 hvper hvfl hvint,
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates hHs'
