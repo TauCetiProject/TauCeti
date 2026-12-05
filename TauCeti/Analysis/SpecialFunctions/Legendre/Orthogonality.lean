@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -33,14 +32,11 @@ which gives `(2n + 5) ∫ Pₙ₊₂² = (2n + 3) ∫ Pₙ₊₁²`.
 
 ## Main results
 
-* `Polynomial.integral_eval_mul_eval_iterate_derivative`: `n`-fold integration by parts for
-  polynomials, `∫ₐᵇ p · w⁽ⁿ⁾ = (-1)ⁿ ∫ₐᵇ p⁽ⁿ⁾ · w` when `w, …, w⁽ⁿ⁻¹⁾` vanish at `a` and `b`.
 * `Polynomial.integral_eval_mul_shiftedLegendre_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real
   polynomial `q` of degree `< n`.
 * `Real.integral_legP_mul_legP_of_ne`, `Real.integral_legP_mul_self`: orthogonality and the norms
   `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
 * `Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
-* `Complex.legP_ofReal`: the complex Legendre polynomial at a real point is the real one.
 * `Complex.integral_legP_mul_legP`: the orthogonality relation for the complex values `Pₙ(x)`
   used in the rest of the Legendre theory.
 
@@ -70,26 +66,6 @@ open scoped Nat
 
 namespace Polynomial
 
-/-- **Iterated integration by parts for polynomials.** If `w` and its derivatives of order `< k`
-vanish at `a` and at `b`, then `∫ₐᵇ p · w⁽ᵏ⁾ = (-1)ᵏ ∫ₐᵇ p⁽ᵏ⁾ · w` for every real polynomial `p`. -/
-theorem integral_eval_mul_eval_iterate_derivative {a b : ℝ} (p w : ℝ[X]) {k : ℕ}
-    (ha : ∀ j < k, (derivative^[j] w).eval a = 0) (hb : ∀ j < k, (derivative^[j] w).eval b = 0) :
-    ∫ x in a..b, p.eval x * (derivative^[k] w).eval x =
-      (-1) ^ k * ∫ x in a..b, (derivative^[k] p).eval x * w.eval x := by
-  induction k generalizing p with
-  | zero => simp
-  | succ k ih =>
-    have hibp := integral_mul_deriv_eq_deriv_mul (a := a) (b := b)
-      (fun x _ => Polynomial.hasDerivAt p x)
-      (fun x _ => Polynomial.hasDerivAt (derivative^[k] w) x)
-      ((Polynomial.continuous (derivative p)).intervalIntegrable _ _)
-      ((Polynomial.continuous (derivative (derivative^[k] w))).intervalIntegrable _ _)
-    rw [Function.iterate_succ_apply', hibp, ha k k.lt_succ_self, hb k k.lt_succ_self,
-      ih _ (fun j hj => ha j (hj.trans k.lt_succ_self))
-        (fun j hj => hb j (hj.trans k.lt_succ_self)),
-      ← Function.iterate_succ_apply, pow_succ]
-    ring
-
 /-- The Legendre polynomial `Pₙ(x)` is `(2ⁿ n!)⁻¹ (d/dx)ⁿ (x² - 1)ⁿ` (Rodrigues' formula, read as
 an identity of real functions). -/
 private theorem eval_shiftedLegendre_eq_iterate_derivative (n : ℕ) (x : ℝ) :
@@ -112,21 +88,6 @@ theorem integral_eval_mul_shiftedLegendre_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q
   simp
 
 end Polynomial
-
-namespace Complex
-
-/-- The complex Legendre polynomial `Pₙ(x)` at a real point `x` is the real number `Pₙ(x)`. -/
-theorem legP_ofReal (n : ℕ) (x : ℝ) :
-    ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
-      ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) := by
-  have hmap : (shiftedLegendre n).map (Int.castRingHom ℂ) =
-      ((shiftedLegendre n).map (Int.castRingHom ℝ)).map ofRealHom := by
-    rw [Polynomial.map_map]
-    congr 1
-  rw [hmap, eval_map, show (1 - (x : ℂ)) / 2 = ofRealHom ((1 - x) / 2) by simp,
-    eval₂_at_apply, ofRealHom_eq_coe]
-
-end Complex
 
 namespace Real
 

@@ -35,6 +35,7 @@ is the principal power, because both factors have positive real part.
 
 ## Main results
 
+* `Complex.legP_ofReal`: the complex Legendre polynomial at a real point is the real one.
 * `Complex.legP_succ_succ`: Bonnet's recurrence for `Pₙ(z) = P*ₙ((1 - z)/2)` at complex arguments.
 * `Complex.mk_legP_sq_mul_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1` in `ℂ⟦X⟧`.
 * `Complex.hasSum_legP_mul_pow`: **the generating function** (DLMF 14.7.19 and its complex form
@@ -83,6 +84,17 @@ theorem legP_one (z : ℂ) :
   simp only [shiftedLegendre_one, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul,
     Polynomial.map_ofNat, Polynomial.map_X, eval_sub, eval_one, eval_mul, eval_ofNat, eval_X]
   ring
+
+/-- The complex Legendre polynomial `Pₙ(x)` at a real point `x` is the real number `Pₙ(x)`. -/
+theorem legP_ofReal (n : ℕ) (x : ℝ) :
+    ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
+      ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) := by
+  have hmap : (shiftedLegendre n).map (Int.castRingHom ℂ) =
+      ((shiftedLegendre n).map (Int.castRingHom ℝ)).map ofRealHom := by
+    rw [Polynomial.map_map]
+    congr 1
+  rw [hmap, eval_map, ← ofReal_one, ← ofReal_sub, ← ofReal_ofNat, ← ofReal_div,
+    ← ofRealHom_eq_coe, eval₂_at_apply, ofRealHom_eq_coe]
 
 /-- Bonnet's recurrence for the Legendre polynomials at `z`:
 `(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
