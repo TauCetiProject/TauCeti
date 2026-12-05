@@ -19,7 +19,13 @@ additive Haar measure. For `1 ≤ p < ∞` and `s ≠ 0`, the norm power `x ↦ 
 (`TauCeti.memW1pLoc_norm_rpow_iff`). When the exponent condition holds, the function is in the
 class on every open set (`TauCeti.memW1pLoc_norm_rpow`), with weak derivative its classical
 derivative `s ‖x‖ ^ (s - 2) ⟪x, ·⟫` (`TauCeti.hasWeakFDerivOn_norm_rpow`), of norm
-`|s| ‖x‖ ^ (s - 1)`.
+`|s| ‖x‖ ^ (s - 1)`. When it fails, the function is in the class on no open set containing the
+origin (`TauCeti.not_memW1pLoc_norm_rpow`).
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, second edition, Section 5.2 (the example
+  `|x| ^ (-α)` on the unit ball).
 -/
 
 public section
@@ -51,19 +57,36 @@ theorem memW1pLoc_norm_rpow (hp1 : 1 ≤ p) (hp : p ≠ ∞)
     (ae_of_all _ fun x ↦ (norm_rpow_smul_innerSL_le s x).trans (le_of_eq ?_))
   rw [Real.norm_of_nonneg (by positivity)]
 
+/-- For `s ≠ 0`, if `(s - 1) p ≤ -d`, `d` the dimension of a nontrivial space, then
+`x ↦ ‖x‖ ^ s` is not in `W^{1,p}_loc` on any open set containing the origin. The hypothesis
+forces `0 < p < ∞`. -/
+theorem not_memW1pLoc_norm_rpow [Nontrivial E] {Ω : Opens E} (h0 : (0 : E) ∈ Ω) (hs0 : s ≠ 0)
+    (hs : (s - 1) * p.toReal ≤ -(finrank ℝ E : ℝ)) :
+    ¬ MemW1pLoc p Ω (fun x : E ↦ ‖x‖ ^ s) μ := by
+  intro h
+  have hd : (0 : ℝ) < finrank ℝ E := by exact_mod_cast finrank_pos
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    simp only [ENNReal.toReal_zero, mul_zero] at hs
+    linarith
+  have hp : p ≠ ∞ := by
+    rintro rfl
+    simp only [ENNReal.toReal_top, mul_zero] at hs
+    linarith
+  obtain ⟨_, D, hD, hDp⟩ := memW1pLoc_iff.1 h
+  obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds h0)
+  -- The weak derivative is `p`-integrable on a closed ball about the origin inside `Ω`.
+  have hint := (memLpLoc_iff.1 hDp _ hrΩ (isCompact_closedBall 0 r)).integrable_norm_rpow hp0 hp
+  exact hs.not_gt <| hD.neg_finrank_lt_sub_one_mul_of_integrableOn hs0 hr
+    (ball_subset_closedBall.trans hrΩ) (IntegrableOn.mono_set hint ball_subset_closedBall)
+
 /-- **Local `W^{1,p}` membership of a norm power.** For `1 ≤ p < ∞`, `s ≠ 0` and an open `Ω`
 containing the origin of a nontrivial space of dimension `d`, `x ↦ ‖x‖ ^ s` is in `W^{1,p}_loc`
 on `Ω` exactly when `(s - 1) p > -d`. -/
 theorem memW1pLoc_norm_rpow_iff [Nontrivial E] (hp1 : 1 ≤ p) (hp : p ≠ ∞) {Ω : Opens E}
     (h0 : (0 : E) ∈ Ω) (hs0 : s ≠ 0) :
-    MemW1pLoc p Ω (fun x : E ↦ ‖x‖ ^ s) μ ↔ -(finrank ℝ E : ℝ) < (s - 1) * p.toReal := by
-  refine ⟨fun h ↦ ?_, fun hs ↦ memW1pLoc_norm_rpow hp1 hp hs Ω⟩
-  obtain ⟨_, D, hD, hDp⟩ := memW1pLoc_iff.1 h
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
-  obtain ⟨r, hr, hrΩ⟩ := nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds h0)
-  -- The weak derivative is `p`-integrable on a closed ball about the origin inside `Ω`.
-  have hint := (memLpLoc_iff.1 hDp _ hrΩ (isCompact_closedBall 0 r)).integrable_norm_rpow hp0 hp
-  exact hD.neg_finrank_lt_sub_one_mul_of_integrableOn hs0 hr (ball_subset_closedBall.trans hrΩ)
-    (IntegrableOn.mono_set hint ball_subset_closedBall)
+    MemW1pLoc p Ω (fun x : E ↦ ‖x‖ ^ s) μ ↔ -(finrank ℝ E : ℝ) < (s - 1) * p.toReal :=
+  ⟨fun h ↦ not_le.1 fun hs ↦ not_memW1pLoc_norm_rpow h0 hs0 hs h,
+    fun hs ↦ memW1pLoc_norm_rpow hp1 hp hs Ω⟩
 
 end TauCeti
