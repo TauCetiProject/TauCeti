@@ -114,10 +114,8 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_eq_zero
     (LineBundleClass.pullback f b⁻¹)
   rw [LineBundleClass.intersectionNumber_pullback,
     ← Scheme.IdealSheafData.subschemeMap_subschemeι _ I f (I.le_map_comap f),
-    LineBundleClass.intersectionNumber_def, ← LineBundleClass.pullback_comp,
-    LineBundleClass.pullback_inv I.subschemeι, hb, inv_one, LineBundleClass.pullback_one,
-    LineBundleClass.eulerDegree_one, neg_zero, LineBundleClass.pullback_inv, inv_inv] at h
-  exact h
+    LineBundleClass.intersectionNumber_def, ← LineBundleClass.pullback_comp] at h
+  simpa [LineBundleClass.pullback_inv, hb] using h
 
 /-- **Fibres over divisors with trivial Picard group do not meet numerically.** Let `f : X ⟶ C` be
 a morphism from a projective scheme over `k`, let `D = V(I)` be a closed subscheme of `C` with
@@ -236,6 +234,16 @@ section Product
 variable (k : Type u) [Field k] {X C C' : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] {f : X ⟶ C} {g : X ⟶ C'}
 
+omit [X.Over (Spec (.of k))] [X.IsProjectiveOver k] in
+/-- The fibre of a product over a rational point of `C` is homeomorphic to `C'`, so it has
+dimension at most one when `C'` does. -/
+private theorem topologicalKrullDim_comap_subscheme_le_of_isPullback
+    (h : IsPullback f g (C ↘ Spec (.of k)) (C' ↘ Spec (.of k))) {I : C.IdealSheafData}
+    [IsIso (I.subschemeι ≫ C ↘ Spec (.of k))] (hC' : topologicalKrullDim C' ≤ 1) :
+    topologicalKrullDim (I.comap f).subscheme ≤ 1 := by
+  have := I.isIso_comap_subschemeι_comp_of_isPullback h
+  rwa [((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq]
+
 /-- **The fibre of a product over a rational point pairs with classes as their degree.** Let
 `X = C ×_k C'` be a projective scheme over `k`, the fibre product of `C` and `C'` over `k` with
 projections `f` and `g`, and let `I` cut out a `k`-rational point `P` of `C`, that is let `V(I)` map
@@ -250,11 +258,9 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_inv_of_isPullb
     classIntersectionNumber k X (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹
       (LineBundleClass.pullback g a)⁻¹ = -LineBundleClass.eulerDegree k a := by
   -- The fibre `F` is the base change of the rational point `V(I) ≅ Spec k` along `C' ⟶ Spec k`.
-  have : IsIso ((I.comap f).subschemeι ≫ g) :=
-    ((Scheme.IdealSheafData.isPullback_comap_subschemeι I f).flip.paste_vert h).isIso_snd_of_isIso
-  have hdim : topologicalKrullDim (I.comap f).subscheme ≤ 1 := by
-    rwa [((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq]
-  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k _ hF hdim,
+  have := I.isIso_comap_subschemeι_comp_of_isPullback h
+  rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k _ hF
+      (topologicalKrullDim_comap_subscheme_le_of_isPullback k h hC'),
     LineBundleClass.intersectionNumber_pullback, LineBundleClass.intersectionNumber_def,
     LineBundleClass.eulerDegree_pullback_of_isIso _ (by
       rw [Category.assoc, comp_over g (Spec (.of k)),
@@ -271,21 +277,11 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_self_eq_zero_of_isPullb
     (hF : (I.comap f).IsEffectiveCartier) (hC' : topologicalKrullDim C' ≤ 1) :
     classIntersectionNumber k X (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹
       (LineBundleClass.mk hF.toInvertibleSheaf)⁻¹ = 0 := by
-  have : IsIso ((I.comap f).subschemeι ≫ g) :=
-    ((Scheme.IdealSheafData.isPullback_comap_subschemeι I f).flip.paste_vert h).isIso_snd_of_isIso
-  have hdim : topologicalKrullDim (I.comap f).subscheme ≤ 1 := by
-    rwa [((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq]
   -- The rational point `V(I) ≅ Spec k` has a single point, so its Picard group is trivial.
   have : Subsingleton I.subscheme :=
     (I.subschemeι ≫ C ↘ Spec (.of k)).homeomorph.injective.subsingleton
-  have : Subsingleton (LineBundleClass I.subscheme) :=
-    ⟨fun a b ↦ by
-      obtain ⟨t⟩ : Nonempty I.subscheme :=
-        (I.subschemeι ≫ C ↘ Spec (.of k)).homeomorph.nonempty_congr.mpr inferInstance
-      have ht (y : I.subscheme) : y ⤳ t := by rw [Subsingleton.elim y t]
-      rw [LineBundleClass.eq_one_of_forall_specializes ht a,
-        LineBundleClass.eq_one_of_forall_specializes ht b]⟩
-  exact classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_self_eq_zero k f hF hdim hI
+  exact classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_self_eq_zero k f hF
+    (topologicalKrullDim_comap_subscheme_le_of_isPullback k h hC') hI
 
 /-- **The two fibre classes of a product meet once.** Let `X = C ×_k C'` be a projective scheme over
 `k`, the fibre product of `C` and `C'` over `k` with projections `f` and `g`, where `C'` has
