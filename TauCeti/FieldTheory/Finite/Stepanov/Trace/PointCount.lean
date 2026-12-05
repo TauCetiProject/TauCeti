@@ -13,6 +13,14 @@ import TauCeti.Algebra.Polynomial.HasseDeriv
 
 A nonzero auxiliary polynomial has multiplicity at least `M` at each zero. The resulting
 parameterized bound applies to shifted trace polynomials, including nonzero trace fibers.
+
+## References
+
+* S. A. Stepanov, *On the number of points of a hyperelliptic curve over a finite prime field*,
+  Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171–1181.
+* W. M. Schmidt, *Zur Methode von Stepanov*, Acta Arith. 24 (1973), 347–367.
+* W. M. Schmidt, *Equations over Finite Fields: An Elementary Approach*, Lecture Notes in
+  Mathematics 536, Springer (1976), Chapter I, pp. 3–37.
 -/
 
 public section
@@ -24,17 +32,26 @@ namespace Polynomial
 
 /-- A polynomial of leading degree `m k` with the derivative budget of a trace polynomial
 satisfies the Stepanov zero-count bound when the field order is `q k`. -/
-theorem mul_card_filter_trace_aux_le {E : Type*} [Field E] [Fintype E] [DecidableEq E]
-    {S : E[X]} {q k m D J M : ℕ} (hk : 0 < k) (hQ : Nat.card E = q * k)
-    (hm : q.Coprime m) (hS : S ≠ 0) (hd : S.natDegree = m * k)
+theorem mul_card_filter_eval_eq_zero_le_of_natDegree_hasseDeriv_le
+    {E : Type*} [Field E] [Fintype E] [DecidableEq E]
+    {S : E[X]} {q k m D J M : ℕ} (hQ : Nat.card E = q * k)
+    (hm : q.Coprime m) (hd : S.natDegree = m * k)
     (hder : ∀ ℓ, 0 < ℓ → (hasseDeriv ℓ S).natDegree ≤ ℓ * m) (hD : D < k)
-    (hM : M ≤ Nat.card E) (hcount : ∑ ℓ ∈ range M, (ℓ * m + D + J) < q * J * (D + 1)) :
+    (hcount : ∑ ℓ ∈ range M, (ℓ * m + D + J) < q * J * (D + 1)) :
     M * (univ.filter fun x : E ↦ S.eval x = 0).card ≤
       D + (q - 1) * (m * k) + (J - 1) * Nat.card E := by
-  obtain ⟨B, ⟨u, hu⟩, hB, hvan⟩ := exists_ne_zero_trace_interpolation S hder hM hcount
+  have hMJ : M * J < (q * (D + 1)) * J := calc
+    M * J = ∑ _ℓ ∈ range M, J := by simp
+    _ ≤ ∑ ℓ ∈ range M, (ℓ * m + D + J) := sum_le_sum fun ℓ _ ↦ Nat.le_add_left _ _
+    _ < (q * (D + 1)) * J := by rwa [mul_right_comm]
+  have hM : M ≤ Nat.card E := by
+    rw [hQ]
+    exact (Nat.lt_of_mul_lt_mul_right hMJ).le.trans (Nat.mul_le_mul_left _ hD)
+  obtain ⟨B, ⟨u, hu⟩, hB, hvan⟩ :=
+    exists_ne_zero_and_forall_eval_hasseDeriv_sum_mul_X_pow_eq_zero S hder hM hcount
   have hne : ∑ u, B u * S ^ (u.1 : ℕ) * X ^ ((u.2 : ℕ) * Nat.card E) ≠ 0 := by
     rw [hQ]
-    exact fun h ↦ hu ((sum_mul_pow_trace_mul_X_pow_eq_zero_iff hk hm hS hd B
+    exact fun h ↦ hu ((sum_mul_pow_mul_X_pow_eq_zero_iff hm hd B
       (fun v ↦ (hB v).trans_lt hD)).mp h u)
   apply (mul_card_le_natDegree_of_forall_eval_hasseDeriv_eq_zero hne
     (fun x hx ↦ hvan x (mem_filter.mp hx).2)).trans
@@ -52,8 +69,7 @@ may lie in the extension. -/
 theorem mul_card_filter_trace_eval_eq_le (F : Type*) [Field F] [Finite F]
     {E : Type*} [Field E] [Fintype E] [Algebra F E] [DecidableEq F] (f : E[X]) (b : F)
     {n m D J M : ℕ} (hn : Module.finrank F E = n + 1) (hm : f.natDegree = m)
-    (hpos : 0 < m) (hcop : (Nat.card F).Coprime m) (hD : D < Nat.card F ^ n)
-    (hM : M ≤ Nat.card E)
+    (hcop : (Nat.card F).Coprime m) (hD : D < Nat.card F ^ n)
     (hcount : ∑ ℓ ∈ range M, (ℓ * m + D + J) < Nat.card F * J * (D + 1)) :
     M * (univ.filter fun x : E ↦ Algebra.trace F E (f.eval x) = b).card ≤
       D + (Nat.card F - 1) * (m * Nat.card F ^ n) + (J - 1) * Nat.card E := by
@@ -66,10 +82,7 @@ theorem mul_card_filter_trace_eval_eq_le (F : Type*) [Field F] [Finite F]
     simpa only [Nat.card_eq_fintype_card, hn, pow_succ'] using
       (Module.card_eq_pow_finrank (K := F) (V := E))
   have hd : S.natDegree = m * Nat.card F ^ n := by
-    rw [natDegree_sub_C, natDegree_frobeniusTracePoly_succ h₁ _ (hm ▸ hpos), hm, mul_comm]
-  have hne : S ≠ 0 := fun h ↦ by
-    have hh : 0 < S.natDegree := hd.symm ▸ Nat.mul_pos hpos (pow_pos (by omega) _)
-    simp [h] at hh
+    rw [natDegree_sub_C, natDegree_frobeniusTracePoly_succ h₁, hm, mul_comm]
   have hder (ℓ : ℕ) (hℓ : 0 < ℓ) : (hasseDeriv ℓ S).natDegree ≤ ℓ * m := by
     obtain ⟨p, hp, a, hprime, hcard⟩ := FiniteField.card' F
     let : Fact p.Prime := ⟨hprime⟩
@@ -77,10 +90,9 @@ theorem mul_card_filter_trace_eval_eq_le (F : Type*) [Field F] [Finite F]
     simp only [S, T, map_sub, hasseDeriv_C _ _ hℓ, sub_zero, Nat.card_eq_fintype_card, hcard]
     simpa only [hm] using natDegree_hasseDeriv_frobeniusTracePoly_le p a (n + 1) f hℓ
   have he (x : E) : S.eval x = 0 ↔ Algebra.trace F E (f.eval x) = b := by
-    change (T - C (algebraMap F E b)).eval x = 0 ↔ _
-    simp only [T, eval_sub, eval_C, sub_eq_zero, ← hn, eval_frobeniusTracePoly]
+    simp only [S, T, eval_sub, eval_C, sub_eq_zero, ← hn, eval_frobeniusTracePoly]
     exact (algebraMap F E).injective.eq_iff
-  simpa only [he] using mul_card_filter_trace_aux_le (S := S) (by positivity) hq hcop hne hd
-    hder hD hM hcount
+  simpa only [he] using mul_card_filter_eval_eq_zero_le_of_natDegree_hasseDeriv_le (S := S)
+    hq hcop hd hder hD hcount
 
 end Polynomial
