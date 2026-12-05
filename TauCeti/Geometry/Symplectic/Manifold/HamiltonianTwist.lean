@@ -390,9 +390,14 @@ private theorem exists_mul_mem_compactHamiltonianGroup_insert [DecidableEq M] {�
     by_cases hxa : x = p a
     · rw [hxa, hΦa_a]
     · exact (hΦa_id (Finset.mem_erase.2 ⟨hxa, hx⟩)).eq_of_nhds
+  -- The points of `O` left free by the new support avoid `p a` and the `p i`, `i ∈ t`.
+  have hsub_t : O \ (insert a t).image p ⊆ O \ t.image p :=
+    Finset.sdiff_subset_sdiff le_rfl (Finset.image_subset_image (Finset.subset_insert a t))
+  have hsub_a : O \ (insert a t).image p ⊆ O.erase (p a) := fun x hx ↦ Finset.mem_erase.2
+    ⟨fun e ↦ (Finset.mem_sdiff.1 hx).2 (e ▸ Finset.mem_image_of_mem p ha), Finset.sdiff_subset hx⟩
   refine ⟨Φt * Φa, mul_mem hΦt hΦa, ⟨Kt ∪ Ka, hKt.union hKa, union_subset
-    (fun x hx ↦ ⟨(hKtU hx).1, fun h ↦ (hKtU hx).2 (by simp_all)⟩)
-    (fun x hx ↦ ⟨(hKaU hx).1, fun h ↦ (hKaU hx).2 (by simp_all)⟩), fun x hx ↦ ?_⟩,
+    (fun x hx ↦ ⟨(hKtU hx).1, fun h ↦ (hKtU hx).2 (hsub_t h)⟩)
+    (fun x hx ↦ ⟨(hKaU hx).1, fun h ↦ (hKaU hx).2 (hsub_a h)⟩), fun x hx ↦ ?_⟩,
     fun x hx ↦ ?_, fun i hi n hn ↦ ?_⟩
   · rw [mem_union, not_or] at hx
     rw [Diffeomorph.mul_apply, hΦaK x hx.2, hΦtK x hx.1]
