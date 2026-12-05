@@ -11,12 +11,13 @@ import Mathlib.Data.Nat.Choose.Vandermonde
 /-!
 # Power series whose coefficients multiply like divided powers
 
-A sequence `(γₙ)` in a commutative semiring multiplies like divided powers when
+A sequence `(γₙ)` in a semiring multiplies like divided powers when
 `γₘ * γₙ = (m + n).choose m • γₘ₊ₙ` for all `m` and `n`; these are the multiplication relations
 of a divided power structure, and the coefficients of `exp(a X) = ∑ (aⁿ / n!) Xⁿ` satisfy them
 over a `ℚ`-algebra. This file proves that the power series whose coefficients multiply like
-divided powers are closed under multiplication. The proof is the Vandermonde identity
-`Nat.add_choose_eq`, and divides by no factorial.
+divided powers are closed under multiplication, provided the coefficients of the two factors
+commute with each other (automatic over a commutative semiring). The proof is the Vandermonde
+identity `Nat.add_choose_eq`, and divides by no factorial.
 
 This closure is what makes the divided-power exponential `∑ₙ γₙ(x) Xⁿ` of a sum of elements
 satisfy the multiplication relations again, as in the base change of divided power algebras.
@@ -24,7 +25,8 @@ satisfy the multiplication relations again, as in the base change of divided pow
 ## Main declarations
 
 * `PowerSeries.coeff_mul_coeff_mul_eq_choose_nsmul`: if the coefficients of `f` and of `g`
-  multiply like divided powers, then so do those of `f * g`.
+  multiply like divided powers and commute with each other, then those of `f * g` multiply like
+  divided powers.
 -/
 
 public section
@@ -33,14 +35,15 @@ namespace PowerSeries
 
 open Finset
 
-variable {A : Type*} [CommSemiring A]
+variable {A : Type*} [Semiring A]
 
 /-- If the coefficients of `f` and of `g` multiply like divided powers, that is
-`fₘ * fₙ = (m + n).choose m • fₘ₊ₙ` and likewise for `g`, then so do the coefficients of
-`f * g`. -/
+`fₘ * fₙ = (m + n).choose m • fₘ₊ₙ` and likewise for `g`, and every coefficient of `f` commutes
+with every coefficient of `g`, then the coefficients of `f * g` multiply like divided powers. -/
 theorem coeff_mul_coeff_mul_eq_choose_nsmul {f g : A⟦X⟧}
     (hf : ∀ m n, coeff m f * coeff n f = (m + n).choose m • coeff (m + n) f)
-    (hg : ∀ m n, coeff m g * coeff n g = (m + n).choose m • coeff (m + n) g) (m n : ℕ) :
+    (hg : ∀ m n, coeff m g * coeff n g = (m + n).choose m • coeff (m + n) g)
+    (hfg : ∀ i j, Commute (coeff i f) (coeff j g)) (m n : ℕ) :
     coeff m (f * g) * coeff n (f * g) = (m + n).choose m • coeff (m + n) (f * g) := by
   -- The term of the double sum indexed by `x ∈ antidiagonal m` and `p ∈ antidiagonal (m + n)`.
   set F : ℕ × ℕ → ℕ × ℕ → A := fun x p ↦
@@ -67,7 +70,7 @@ theorem coeff_mul_coeff_mul_eq_choose_nsmul {f g : A⟦X⟧}
       = ∑ x ∈ antidiagonal m, ∑ y ∈ antidiagonal n, F x (x + y) := by
         refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
         simp only [hF, Prod.fst_add, Prod.snd_add]
-        rw [mul_mul_mul_comm, hf, hg, smul_mul_smul_comm]
+        rw [(hfg y.1 x.2).symm.mul_mul_mul_comm, hf, hg, smul_mul_smul_comm]
     _ = ∑ p ∈ antidiagonal (m + n), ∑ x ∈ antidiagonal m, F x p := by
         rw [sum_congr rfl hx, sum_comm]
     _ = _ := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Distribution
-public import TauCeti.Geometry.Manifold.Distribution.Coorientation
+public import TauCeti.Geometry.Manifold.Distribution.Coorientation.Quotient
 import TauCeti.Geometry.Manifold.Distribution.Coorientation.Neighborhood
 
 /-!
@@ -26,7 +26,12 @@ coorientation of a contact form (`TauCeti.IsContactDistribution.exists_isContact
 `TauCeti.IsContactDistribution.exists_isContactForm_coorientation_eq`). On a nonempty connected
 manifold a coorientable contact structure has exactly two coorientations, those of `α` and `-α` for
 any contact form `α` defining it (`TauCeti.IsCoorientation.ncard_setOf_isCoorientation`,
-`TauCeti.SmoothForm.coorientation_neg`).
+`TauCeti.SmoothForm.coorientation_neg`). Equivalently, a coorientation is an orientation of the
+contact line `L`, a continuous choice of a positive side of the contact hyperplanes
+(`TauCeti.IsContMDiffDistribution.isCoorientation_iff_exists_vectorBundleOrientation_quotient`), so
+a global contact form exists exactly when `L` is orientable
+(`exists_isContactForm_kerDistribution_eq_iff_nonempty_vectorBundleOrientation_quotient`, in the
+namespace `TauCeti.IsContactDistribution`).
 
 These statements specialize the results for smooth hyperplane fields in
 `TauCeti.Geometry.Manifold.Distribution.Coorientation`: a one-form with kernel a contact structure
@@ -53,6 +58,9 @@ even when `ξ` is not coorientable on all of `M`.
   trivial.
 * `TauCeti.IsContactDistribution.exists_isContactForm_coorientation_eq`: every coorientation of a
   contact structure is the coorientation of a contact form.
+* `exists_isContactForm_kerDistribution_eq_iff_nonempty_vectorBundleOrientation_quotient`, in the
+  namespace `TauCeti.IsContactDistribution`: a contact structure is the kernel of a global contact
+  form exactly when its contact line `TM ⧸ ξ` is orientable.
 * `TauCeti.IsContactDistribution.exists_isContactForm_kerDistribution_eq_iff_exists_isCoorientation`
   states that a contact structure is the kernel of a global contact form exactly when it has a
   coorientation.
@@ -197,6 +205,29 @@ theorem exists_isContactForm_kerDistribution_eq_iff_exists_isCoorientation
   · exact ⟨fun _ ↦ ⟨isEmptyElim, isCoorientation_iff.2 isEmptyElim⟩, fun _ ↦ ⟨0, isEmptyElim⟩⟩
   exact (hD.isContMDiffDistribution.exists_isCoorientation_iff hD.finrank_sub_one_add_one).symm
 
+/-- **A contact structure is the kernel of a global contact form exactly when its contact line is
+orientable.** On a nonempty Hausdorff σ-compact manifold, a contact structure `D` is the kernel of a
+contact form exactly when its contact line `L = TM ⧸ D`
+(`TauCeti.IsContMDiffDistribution.quotientPrebundle`) has an orientation. The orientations of `L`
+are the coorientations of `D`
+(`TauCeti.IsContMDiffDistribution.isCoorientation_iff_exists_vectorBundleOrientation_quotient`). -/
+theorem exists_isContactForm_kerDistribution_eq_iff_nonempty_vectorBundleOrientation_quotient
+    [Nonempty M] (hD : IsContactDistribution I ∞ D) :
+    haveI : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+    letI := (hD.isContMDiffDistribution.quotientPrebundle hD.finrank_sub_one_add_one
+      ).totalSpaceTopology
+    letI := (hD.isContMDiffDistribution.quotientPrebundle hD.finrank_sub_one_add_one
+      ).toFiberBundle
+    letI := (hD.isContMDiffDistribution.quotientPrebundle hD.finrank_sub_one_add_one
+      ).toVectorBundle
+    (∃ α : SmoothForm I M ℝ 1, α.IsContactForm ∧ α.kerDistribution = D) ↔
+      Nonempty (VectorBundleOrientation (Fin 1 → ℝ) (fun x ↦ TangentSpace I x ⧸ D x) (Fin 1)) := by
+  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+  simp only [hD.isContactForm_and_kerDistribution_eq_iff]
+  exact hD.isContMDiffDistribution
+    |>.exists_smoothForm_ker_eq_iff_nonempty_vectorBundleOrientation_quotient
+      hD.finrank_sub_one_add_one
+
 end IsContactDistribution
 
 /-- **A contact structure with a trivial contact line along a subset is defined by a contact form
@@ -217,14 +248,17 @@ theorem IsContactDistribution.exists_opens_isContactForm_pos_smul [T2Space M]
   rcases isEmpty_or_nonempty M with hM | hM
   · have : IsManifold I (∞ + 1) (⊤ : TopologicalSpace.Opens M) :=
       IsManifold.of_le (n := ∞) (by simp)
-    obtain ⟨hαc, hαD⟩ := (hD.comp_subtypeVal (by simp) ⊤).isContactForm_and_kerDistribution_eq_iff
-      (α := 0).2 fun y ↦ isEmptyElim (y : M)
+    have hDtop : IsContactDistribution I ∞ (fun y : (⊤ : TopologicalSpace.Opens M) ↦ D y) :=
+      hD.comp_subtypeVal (by simp) ⊤
+    obtain ⟨hαc, hαD⟩ := hDtop.isContactForm_and_kerDistribution_eq_iff (α := 0).2
+      fun y ↦ isEmptyElim (y : M)
     exact ⟨⊤, fun _ ⟨q, _⟩ ↦ isEmptyElim (ι q), 0, hαc, hαD, fun q ↦ isEmptyElim (ι q)⟩
   obtain ⟨W, hιW, α, hα, hpos⟩ := hD.isContMDiffDistribution.exists_opens_smoothForm_pos_smul
     hD.finrank_sub_one_add_one hι hσ hσ₀ hσD
   have : IsManifold I (∞ + 1) W := IsManifold.of_le (n := ∞) (by simp)
-  obtain ⟨hαc, hαD⟩ :=
-    (hD.comp_subtypeVal (by simp) W).isContactForm_and_kerDistribution_eq_iff.2 hα
+  have hDW : IsContactDistribution I ∞ (fun y : W ↦ D y) :=
+    hD.comp_subtypeVal (by simp) W
+  obtain ⟨hαc, hαD⟩ := hDW.isContactForm_and_kerDistribution_eq_iff.2 hα
   exact ⟨W, hιW, α, hαc, hαD, hpos⟩
 
 end TauCeti

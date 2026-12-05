@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
 
 /-!
@@ -50,12 +52,15 @@ fraction `x / y` has value at most that of `x' / y'` exactly when `x' y ∣ x y'
 
 Total divisibility passes to localizations and quotients: an element outside an ideal divides
 every element of it, and so localizations and quotients of a valuation ring are valuation rings
-as soon as they are domains.
+as soon as they are domains. Similarly, the saturation of a subalgebra with totally ordered
+divisibility by its nonzerodivisors is a (pre-)valuation ring.
 
 ## Main results
 
 * `TauCeti.ValuationRing.isSquare_one_add_four_mul_iff`: `1 + 4c` is a square if and only if
   `c = t ^ 2 + t` for some `t`.
+* `IsRegular.isSquare_sq_mul_iff`: in a commutative monoid with total divisibility, multiplying by
+  the square of a regular element preserves and reflects being a square.
 * `TauCeti.ValuationRing.isInteger_of_isInteger_algebraMap`: an element of `K` whose image in `L`
   lies in a ring `S` dominating `R` already lies in `R`.
 * `Irreducible.maximalIdeal_eq_of_preValuationRing`: an irreducible element
@@ -77,11 +82,21 @@ as soon as they are domains.
 * `TauCeti.PreValuationRing.of_isLocalization` and `TauCeti.ValuationRing.of_isLocalization`:
   localizations of (pre)valuation rings are (pre)valuation rings. There are instances for
   `Localization M` and for quotients `R ⧸ I`.
+* `Subalgebra.preValuationRing_saturation` and `Subalgebra.valuationRing_saturation`: the
+  saturation of a subalgebra with totally ordered divisibility in an ambient cancellative semiring
+  (or integral domain) by its nonzerodivisors is a pre-valuation (resp. valuation) ring.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter II, §5.
 * O. T. O'Meara, *Introduction to Quadratic Forms*, §63A.
+
+## Provenance
+
+`Subalgebra.preValuationRing_saturation` and `Subalgebra.valuationRing_saturation` are adapted from
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Descent/AlmostDescent.lean` (`valuationRing_saturation_range`).
 -/
 
 public section
@@ -111,6 +126,20 @@ theorem isSquare_one_add_four_mul_iff (h2 : IsRegular (2 : R)) {c : R} :
     exact hu.mul_right_dvd.mpr dvd_rfl
   -- With `y = 1 + 2 * t`, the equation `y * y = 1 + 4 * c` is `4 * (t ^ 2 + t) = 4 * c`.
   exact ⟨t, (h2.mul h2).left <| by linear_combination -hy - (y + 1 + 2 * t) * ht⟩
+
+/-- In a commutative monoid with total divisibility, multiplying by the square of a regular element
+does not change whether an element is a square. -/
+theorem _root_.IsRegular.isSquare_sq_mul_iff {R : Type*} [CommMonoid R] [PreValuationRing R]
+    {a x : R} (ha : IsRegular a) : IsSquare (a ^ 2 * x) ↔ IsSquare x := by
+  refine ⟨fun ⟨y, hyy⟩ ↦ ?_, fun ⟨z, hz⟩ ↦ ⟨a * z, by rw [hz, sq]; ac_rfl⟩⟩
+  rcases _root_.ValuationRing.dvd_total a y with ⟨z, rfl⟩ | ⟨w, rfl⟩
+  · exact ⟨z, (ha.mul ha).left <| by dsimp only; rw [← sq, hyy, sq]; ac_rfl⟩
+  · have hy : IsRegular y := ha.of_mul_left
+    have h1 : w * w * x = 1 := (hy.mul hy).left <| by
+      calc y * y * (w * w * x) = (y * w) ^ 2 * x := by rw [sq]; ac_rfl
+        _ = y * y * 1 := by rw [hyy, mul_one]
+    exact ⟨w * x, by calc x = w * w * x * x := by rw [h1, one_mul]
+      _ = w * x * (w * x) := by ac_rfl⟩
 
 section Domination
 
@@ -258,6 +287,35 @@ end ValuationRing
 
 end TauCeti
 
+/-- The saturation of a subalgebra of a cancellative commutative semiring whose elements have
+totally ordered divisibility in the ambient semiring by its nonzerodivisors is a pre-valuation
+ring. -/
+theorem Subalgebra.preValuationRing_saturation {S A : Type*} [CommSemiring S] [CommSemiring A]
+    [IsCancelMulZero A] [Algebra S A] (T : Subalgebra S A)
+    (hT : ∀ x ∈ T, ∀ y ∈ T, x ∣ y ∨ y ∣ x) :
+    PreValuationRing (T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) := by
+  refine PreValuationRing.iff_dvd_total.mpr ⟨fun y z ↦ ?_⟩
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact .inl ⟨1, Subsingleton.elim _ _⟩
+  obtain ⟨v, ⟨hvT, hvnzd⟩, hvy⟩ := y.property
+  obtain ⟨v', ⟨hv'T, hv'nzd⟩, hv'z⟩ := z.property
+  have key {a b : T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left} {c d : A}
+      (hc : c ∈ nonZeroDivisors A) (hd : d ∈ nonZeroDivisors A)
+      (h : c * (d * (a : A)) ∣ d * (c * (b : A))) : a ∣ b := by
+    have h' : c * d * (a : A) ∣ c * d * (b : A) := by convert h using 1 <;> ring
+    exact T.dvd_saturation_of_coe_dvd
+      ((mul_dvd_mul_iff_left (nonZeroDivisors.ne_zero (mul_mem hc hd))).mp h')
+  exact (hT _ (mul_mem hv'T hvy) _ (mul_mem hvT hv'z)).imp (key hv'nzd hvnzd) (key hvnzd hv'nzd)
+
+/-- The saturation of a subalgebra of an integral domain whose elements have totally ordered
+divisibility in the ambient domain by its nonzerodivisors is a valuation ring. -/
+theorem Subalgebra.valuationRing_saturation {S A : Type*} [CommRing S] [CommRing A]
+    [IsDomain A] [Algebra S A] (T : Subalgebra S A)
+    (hT : ∀ x ∈ T, ∀ y ∈ T, x ∣ y ∨ y ∣ x) :
+    ValuationRing (T.saturation (T.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) :=
+  have := T.preValuationRing_saturation hT
+  {}
+
 /-- In a valuation ring a proper radical ideal is prime. -/
 theorem Ideal.IsRadical.isPrime_of_ne_top {S : Type*} [CommSemiring S] [PreValuationRing S]
     {I : Ideal S} (hI : I.IsRadical) (htop : I ≠ ⊤) : I.IsPrime := by
@@ -266,6 +324,7 @@ theorem Ideal.IsRadical.isPrime_of_ne_top {S : Type*} [CommSemiring S] [PreValua
   obtain ⟨c, rfl⟩ | ⟨c, rfl⟩ := ValuationRing.dvd_total x y
   · exact .inr (hI ⟨2, by simpa [pow_two, mul_assoc, mul_left_comm] using I.mul_mem_right c hxy⟩)
   · exact .inl (hI ⟨2, by simpa [pow_two, mul_assoc, mul_left_comm] using I.mul_mem_right c hxy⟩)
+
 namespace ValuationRing
 
 variable {A K : Type*} [CommRing A] [IsDomain A] [ValuationRing A] [Field K] [Algebra A K]
@@ -278,7 +337,7 @@ theorem valuation_apply (z : K) : valuation A K z = Quotient.mk'' z :=
 
 /-- Every element of the value group of a valuation ring is a value of its valuation. -/
 theorem valuation_surjective : Function.Surjective (valuation A K) :=
-  fun a ↦ Quotient.inductionOn' a fun z ↦ ⟨z, (valuation_apply z).symm⟩
+  fun a ↦ Quotient.inductionOn a fun z ↦ ⟨z, (valuation_apply z).symm⟩
 
 /-- In a valuation ring `A` with fraction field `K`, the fraction `x / y` has value at most that of
 `x' / y'` exactly when `x' y` divides `x y'`. -/

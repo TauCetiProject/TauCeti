@@ -8,12 +8,15 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Topology.OpenPartialHomeomorph.Composition
 
 /-!
 # The almost complex structure of a complex manifold
@@ -56,6 +59,12 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   `AlmostComplexStructure.ofComplexModule`.
 * `TauCeti.isPseudoholomorphicAt_ofComplexManifold_iff` and its variants within a set, on a set
   and everywhere: pseudoholomorphic maps between complex manifolds are the holomorphic maps.
+* `TauCeti.IsPseudoholomorphicOn.differentiableOn_comp`: a composition of pseudoholomorphic maps
+  between complex normed spaces through an almost complex manifold is complex differentiable.
+* `MDifferentiableOn.differentiableOn_symm_trans_of_isPseudoholomorphicAt`: pseudoholomorphic
+  charts with real differentiable inverses have holomorphic transitions. This generalizes
+  `IsIsothermalChart.differentiableOn_symm_trans` from `Complex/Isothermal.lean`, using
+  `OpenPartialHomeomorph.MDifferentiable.isPseudoholomorphicAt_symm` and the composition lemma.
 * `TauCeti.isPseudoholomorphic_ofComplexManifold_subtype_val`,
   `TauCeti.isPseudoholomorphic_ofComplexManifold_inclusion`: inclusions of open subsets are
   pseudoholomorphic.
@@ -63,6 +72,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   complex line `ℝ × ℝ` is pseudoholomorphic.
 * `TauCeti.mfderiv_symm_apply_I_of_mem_maximalAtlas`: for a holomorphic chart of a complex curve,
   the coordinate vector `∂ₜ` is `j ∂ₛ`.
+* `TauCeti.mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas`: the inverse of a
+  holomorphic chart of a complex curve, read on `ℝ × ℝ`, solves `∂ₜu = j ∂ₛu`.
 * `MDifferentiableAt.mfderiv_ofComplexManifold_apply`: the real differential of a holomorphic map
   commutes with the almost complex structures.
 * `TauCeti.mdifferentiableAt_iff_mvfderiv_ofComplexManifold_apply`: a real differentiable complex
@@ -80,7 +91,7 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 
 public section
 
-open Bundle Set Filter VectorField
+open Bundle FiberBundle Set Filter VectorField
 open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
 
 noncomputable section
@@ -192,6 +203,16 @@ theorem continuousLinearMapAt_trivializationAt_ofComplexManifold {c x : M}
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     T.symmL_continuousLinearMapAt hb] at h
   simpa using h
+
+/-- The complex structure in a holomorphic chart is multiplication by `i`
+on the chart target. -/
+theorem inChart_ofComplexManifold {x : M} {z : E}
+    (hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target) :
+    (ofComplexManifold E M).inChart x z = Complex.I • ContinuousLinearMap.id ℝ E := by
+  rw [inChart_def]
+  have hs : (extChartAt 𝓘(ℝ, E) x).symm z ∈ (chartAt E x).source :=
+    by simpa only [extChartAt_source] using (extChartAt 𝓘(ℝ, E) x).map_target hz
+  exact inTangentCoordinates_ofComplexManifold hs
 
 /-- On a complex normed space `E` viewed as a manifold over itself, `ofComplexManifold E E` is the
 constant smooth almost complex structure given by multiplication by `i`. -/
@@ -323,6 +344,49 @@ theorem _root_.MDifferentiableAt.mfderiv_ofComplexManifold_apply
 
 end Pseudoholomorphic
 
+section ComplexModelSpace
+
+variable {F G H' X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ F H'}
+  [TopologicalSpace X] [ChartedSpace H' X] [IsManifold I ∞ X]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] {J : SmoothAlmostComplexStructure I X}
+
+/-- A composition of pseudoholomorphic maps through an almost complex manifold is complex
+differentiable on the source set if the outer spaces are complex normed spaces with their
+canonical structures and the inner map takes its source set into the outer map's source set. -/
+theorem IsPseudoholomorphicOn.differentiableOn_comp {f : X → G} {r : Set X}
+    (hf : IsPseudoholomorphicOn J (ofComplexManifold G G) f r)
+    {g : E → X} {s : Set E}
+    (hg : IsPseudoholomorphicOn (ofComplexManifold E E) J g s)
+    (hgs : Set.MapsTo g s r) : DifferentiableOn ℂ (f ∘ g) s :=
+  mdifferentiableOn_iff_differentiableOn.mp
+    (isPseudoholomorphicOn_ofComplexManifold_iff.mp (hf.comp hg hgs))
+
+/-- The transition from `e`, a chart with real differentiable inverse, to `e'` is holomorphic on
+the overlap if both charts carry the same almost complex structure `J` to multiplication by `i`
+on their sources. The two charts can take values in different complex normed spaces. -/
+theorem _root_.MDifferentiableOn.differentiableOn_symm_trans_of_isPseudoholomorphicAt
+    {e : OpenPartialHomeomorph X E} {e' : OpenPartialHomeomorph X G}
+    (he : MDifferentiableOn 𝓘(ℝ, E) I e.symm e.target)
+    (h : ∀ x ∈ e.source, IsPseudoholomorphicAt J (ofComplexManifold E E) e x)
+    (h' : ∀ x ∈ e'.source, IsPseudoholomorphicAt J (ofComplexManifold G G) e' x) :
+    DifferentiableOn ℂ (e.symm.trans e') (e.symm.trans e').source := by
+  have hed : e.MDifferentiable I 𝓘(ℝ, E) :=
+    ⟨fun x hx ↦ (h x hx).mdifferentiableAt.mdifferentiableWithinAt, he⟩
+  have hinv : IsPseudoholomorphicOn (ofComplexManifold E E) J e.symm
+      (e.symm.trans e').source := by
+    apply isPseudoholomorphicOn_iff.mpr
+    intro z hz
+    have hze := (OpenPartialHomeomorph.mem_target_and_mem_source_of_mem_symm_trans_source hz).1
+    exact (hed.isPseudoholomorphicAt_symm hze (h _ (e.map_target hze))).isPseudoholomorphicWithinAt
+  have hout : IsPseudoholomorphicOn J (ofComplexManifold G G) e' e'.source :=
+    isPseudoholomorphicOn_iff.mpr fun x hx ↦ (h' x hx).isPseudoholomorphicWithinAt
+  rw [OpenPartialHomeomorph.coe_trans]
+  exact hout.differentiableOn_comp hinv fun _ hz ↦
+    (OpenPartialHomeomorph.mem_target_and_mem_source_of_mem_symm_trans_source hz).2
+
+end ComplexModelSpace
+
 /-- The identification `Complex.equivRealProdCLM` of `ℂ` with `ℝ × ℝ` is pseudoholomorphic from
 the complex structure of `ℂ` to the standard structure `(a, b) ↦ (-b, a)` of `ℝ × ℝ`
 (`SmoothAlmostComplexStructure.product ℝ`). -/
@@ -356,6 +420,36 @@ theorem mfderiv_symm_apply_I_of_mem_maximalAtlas {X : Type*} [TopologicalSpace X
   have h := (mdifferentiableAt_symm_of_mem_maximalAtlas hφ hz).mfderiv_ofComplexManifold_apply
     (1 : ℂ)
   rwa [ofComplexManifold_apply (M := ℂ), smul_eq_mul, mul_one] at h
+
+/-- **Chart inverses solve the Cauchy–Riemann equation.** For a holomorphic chart `φ` of a complex
+curve `X`, the chart inverse read on the plane `ℝ × ℝ ≅ ℂ`, `u(s, t) = φ⁻¹(s + it)`, satisfies
+`∂ₜu = j ∂ₛu` at every point of the target, where `j` is the almost complex structure of `X`. -/
+theorem mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas {X : Type*}
+    [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X] {φ : OpenPartialHomeomorph X ℂ}
+    (hφ : φ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ∈ φ.target) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ φ.symm (Complex.equivRealProdCLM.symm y)) z
+        stdComplexLineImag =
+      ofComplexManifold ℂ X (φ.symm (Complex.equivRealProdCLM.symm z))
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ φ.symm (Complex.equivRealProdCLM.symm y)) z
+          stdComplexLineReal) := by
+  have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (Complex.equivRealProdCLM.symm z) :=
+    by simpa using (mdifferentiableAt_symm_of_mem_maximalAtlas hφ hz).restrictScalars ℝ
+  have h := (hd.hasMFDerivAt.comp z
+    (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt).mfderiv
+  rw [Function.comp_def] at h
+  -- The derivative of the composite applies the derivative of the chart inverse to the complex
+  -- number `v.1 + i v.2`, which is `1` on `∂ₛ` and `i` on `∂ₜ`.
+  have h₁ (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+      (fun y ↦ φ.symm (Complex.equivRealProdCLM.symm y)) z v =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (Complex.equivRealProdCLM.symm z)
+        (Complex.equivRealProdCLM.symm v) := by
+    -- `ContinuousLinearMap.comp_apply` does not rewrite here, because the composite is typed
+    -- between tangent spaces; the application of a composite unfolds by definition.
+    rw [h]
+    rfl
+  rw [h₁, h₁, equivRealProdCLM_symm_stdComplexLineImag, equivRealProdCLM_symm_stdComplexLineReal]
+  exact mfderiv_symm_apply_I_of_mem_maximalAtlas hφ hz
 
 /-- A real differentiable complex valued function on a complex manifold is holomorphic at a point
 exactly when its real differential there is complex linear: it takes `j v` to `i` times its value
@@ -444,5 +538,30 @@ theorem nijenhuis_ofComplexManifold : (ofComplexManifold E M).nijenhuis = 0 := b
   exact key _ _ _ _
 
 end SmoothAlmostComplexStructure
+
+/-- The complex structure commutes near a point with the constant-coordinate extension in its
+preferred complex chart. -/
+theorem SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq (x : M)
+    (v : TangentSpace 𝓘(ℝ, E) x) :
+    (fun y ↦ ofComplexManifold E M y (extend E (E := TangentSpace 𝓘(ℝ, E)) v y)) =ᶠ[𝓝 x]
+      extend E (E := TangentSpace 𝓘(ℝ, E)) (ofComplexManifold E M x v) := by
+  filter_upwards [chart_source_mem_nhds E x] with y hy
+  have hy' : y ∈ (extChartAt 𝓘(ℝ, E) x).source := by simpa only [extChartAt_source] using hy
+  obtain ⟨e, he⟩ := isInvertible_mfderiv_extChartAt hy'
+  have hinj : Function.Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x) y) :=
+    he ▸ e.injective
+  apply hinj
+  have ha : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (chartAt E x) y :=
+    mdifferentiableAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas x) hy
+  have h := ha.mfderiv_ofComplexManifold_apply (extend E (E := TangentSpace 𝓘(ℝ, E)) v y)
+  have hec : ⇑(extChartAt 𝓘(ℝ, E) x) = ⇑(chartAt E x) :=
+    funext fun y ↦ extChartAt_model_apply_eq_chartAt_apply y
+  have hr := Manifold.mfderiv_extChartAt_extend (I := 𝓘(ℝ, E)) (ofComplexManifold E M x v) hy
+  have hv := Manifold.mfderiv_extChartAt_extend (I := 𝓘(ℝ, E)) v hy
+  rw [hec] at hr hv ⊢
+  have h' := h.trans (SmoothAlmostComplexStructure.ofComplexManifold_apply (M := E) _ _)
+  rw [hv] at h'
+  have hJv := SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) (M := M) x (v : E)
+  exact h'.trans (hJv.symm.trans hr.symm)
 
 end TauCeti

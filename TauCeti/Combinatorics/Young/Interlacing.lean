@@ -43,7 +43,7 @@ way keeps every type non-dependent, so the resulting sum decomposition
 
 * `YoungDiagram.InterlacedBy`: `InterlacedBy μ ν` says that `ν` interlaces `μ`, that is
   `μ.rowLen (i + 1) ≤ ν.rowLen i` and `ν.rowLen i ≤ μ.rowLen i` for every `i`.  The shape being
-  interlaced is written first, as in `TauCeti.Interlaces` for integer sequences.
+  interlaced is written first, unlike `TauCeti.Interlaces` for finite sequences.
 * `YoungDiagram.interlacingShapes`: the shapes interlacing `μ` with at most `n` rows.
 * `TauCeti.BoundedSSYT.restrictShape`: the cells of `μ` whose entry is smaller than `n`.
 * `TauCeti.BoundedSSYT.restrict` and `TauCeti.BoundedSSYT.extend`: erasing the cells carrying the
@@ -87,8 +87,8 @@ variable {μ ν : _root_.YoungDiagram}
 two sequences of row lengths alternate, `μ₀ ≥ ν₀ ≥ μ₁ ≥ ν₁ ≥ ⋯`.  Equivalently `ν ⊆ μ` and the
 skew shape `μ / ν` is a horizontal strip: no column of `μ` contains two of its cells.
 
-As for the integer sequences of `TauCeti.Interlaces`, the shape being interlaced is written
-first. -/
+The shape being interlaced is written first; the finite sequences of `TauCeti.Interlaces` are
+written the other way round. -/
 def InterlacedBy (μ ν : _root_.YoungDiagram) : Prop :=
   ∀ i, μ.rowLen (i + 1) ≤ ν.rowLen i ∧ ν.rowLen i ≤ μ.rowLen i
 
@@ -435,7 +435,7 @@ theorem restrictShape_extend (h : YoungDiagram.InterlacedBy μ ν) (T : BoundedS
   ext c
   obtain ⟨i, j⟩ := c
   simp only [_root_.YoungDiagram.mem_cells, mem_restrictShape, extend_apply]
-  grind [IsConcreteLE.le_iff.mp h.le, entry_lt]
+  grind [IsMemLE.le_iff_mem_imp_mem.mp h.le, entry_lt]
 
 /-- **The branching bijection, fibrewise.**  The tableaux of shape `μ` in the letters `{0, …, n}`
 whose sub-shape of small entries is a given `ν` are exactly the tableaux of shape `ν` in the

@@ -30,7 +30,8 @@ submodule is closed under negation, and when `I` has finite quotient `M ⧸ I`, 
 viewed as a `ℤ`-submodule, exactly when multiplication by the unit and by its inverse both
 preserve it.
 
-Membership in a pointwise translate under a group action is tested by the inverse action, and a
+Membership in a pointwise translate under a group action is tested by the inverse action, and
+translation by a nonzero element of a group with zero preserves and reflects membership. A
 group acts on submodules by order automorphisms, so an element stabilizes a submodule exactly when
 it and its inverse both carry the submodule into itself. Pointwise actions of commuting monoids on
 submodules commute, and commute with multiplication by an ideal.
@@ -51,6 +52,8 @@ this file to restate both.
 
 * `Submodule.mem_pointwise_smul_iff_inv_smul_mem`: membership in `g • N` is equivalent to
   membership of `g⁻¹ • x` in `N`.
+* `Submodule.smul_mem_pointwise_smul_iff₀`: for `a ≠ 0` in a group with zero,
+  `a • x ∈ a • S ↔ x ∈ S`.
 * `Submodule.comap_restrictScalars_units_smul`: pulling back along a `K`-linear map commutes with
   the homothety by `t ∈ Kˣ`.
 * `Submodule.finite_pointwise_smul_of_finite_quotient`: if `M ⧸ I` and `a • (I ⊓ D)` are finite,
@@ -81,6 +84,8 @@ this file to restate both.
 * `Submodule.surjective_smul_quotient_of_sup_smul_top_eq_top`: if `P + r M = M`, then `r` acts
   surjectively on `M ⧸ S` for every `S ≥ P`.
 * `Submodule.neg_smul_eq_smul`: over a ring of scalars, `(-a) • N = a • N`.
+* `Submodule.smul_top_eq_span_singleton`: pointwise scaling of `⊤ : Submodule R R` by `e` equals
+  `Ideal.span {e}`.
 * `Ideal.span_singleton_eq_op_smul_top`: the left ideal `A e` is `MulOpposite.op e • ⊤`.
 * `Submodule.mem_stabilizer_units_iff`: a unit `u` of a ring stabilizes an additive subgroup `L`
   under the pointwise action exactly when multiplication by `u` and by `u⁻¹` carries `L` into
@@ -98,6 +103,15 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {R M G : Type*} [Semiring R] [AddCom
     [Module R M] [Group G] [DistribMulAction G M] [SMulCommClass G R M]
     {N : Submodule R M} {g : G} {x : M} : x ∈ g • N ↔ g⁻¹ • x ∈ N := by
   rw [← SetLike.mem_coe, coe_pointwise_smul, Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
+
+/-- Translating by a nonzero element of a group with zero preserves and reflects membership:
+`a • x ∈ a • S ↔ x ∈ S`. This is the submodule form of
+`AddSubmonoid.smul_mem_pointwise_smul_iff₀`. -/
+@[simp]
+theorem smul_mem_pointwise_smul_iff₀ {R M G₀ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [GroupWithZero G₀] [DistribMulAction G₀ M] [SMulCommClass G₀ R M] {a : G₀}
+    (ha : a ≠ 0) (S : Submodule R M) (x : M) : a • x ∈ a • S ↔ x ∈ S := by
+  rw [← SetLike.mem_coe, coe_pointwise_smul, Set.smul_mem_smul_set_iff₀ ha, SetLike.mem_coe]
 
 /-- Pulling back along a `K`-linear map commutes with homotheties: `f⁻¹(tS) = t · f⁻¹(S)` for an
 `O`-submodule `S` and `t ∈ Kˣ`. -/
@@ -334,10 +348,16 @@ theorem mem_stabilizer_units_iff {R : Type*} [Ring R] {L : Submodule ℤ R} {u :
     u ∈ MulAction.stabilizer Rˣ L ↔
       (∀ l ∈ L, (u : R) * l ∈ L) ∧ ∀ l ∈ L, ((u⁻¹ : Rˣ) : R) * l ∈ L := by
   have hle {v : Rˣ} : v • L ≤ L ↔ ∀ l ∈ L, (v : R) * l ∈ L := by
-    simp [IsConcreteLE.le_iff, mem_smul_pointwise_iff_exists, Units.smul_def]
+    simp [IsMemLE.le_iff_mem_imp_mem, mem_smul_pointwise_iff_exists, Units.smul_def]
   exact mem_stabilizer_iff_smul_le.trans (and_congr hle hle)
 
 end Ring
+
+/-- Pointwise scaling of `⊤ : Submodule R R` by a single element `e : R` equals the principal ideal
+`Ideal.span {e}`. -/
+theorem smul_top_eq_span_singleton {R : Type*} [CommSemiring R] (e : R) :
+    e • (⊤ : Submodule R R) = Ideal.span {e} :=
+  (singleton_set_smul (⊤ : Submodule R R) e).symm.trans (set_smul_top_eq_span {e})
 
 end Submodule
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -715,6 +716,32 @@ theorem pairOfPantsCoreChart_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
   have h := truncation_subset 0 (pairOfPantsCoreChart_mem_preimage_truncation z)
   rwa [mem_thricePuncturedSphereReal_iff]
 
+/-- The core chart lies at height at most `0` on every end. -/
+theorem fst_positiveEndCoord_pairOfPantsCoreChart_nonpos (p : Puncture) (z : ℝ × ℝ) :
+    (positiveEndCoord p (pairOfPantsCoreChart z)).1 ≤ 0 :=
+  (mem_preimage_truncation_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation z)).2 p
+
+open Puncture in
+/-- The circles at height `0` of the three ends lie at height at most `0` on every end. -/
+theorem fst_positiveEndCoord_endChart_zero_nonpos (q p : Puncture) (t : ℝ) :
+    (positiveEndCoord q (endChart p (0, t))).1 ≤ 0 := by
+  rcases eq_or_ne q inf with rfl | hq
+  · exact fst_positiveEndCoord_inf_endChart_zero_nonpos p t
+  rcases eq_or_ne p q with rfl | hpq
+  · simp [fst_positiveEndCoord_endChart]
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
+  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hq ?_
+  have hw := norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter p t
+  rcases eq_or_ne p inf with rfl | hp
+  · -- The circle at height `0` of the output end is the circle `‖w‖ = 2`.
+    rw [endCenter_inf, sub_zero, endScale_inf, show ‖(2 : ℂ)‖ = 2 by norm_num] at hw
+    have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (endChart inf (0, t))) q.endCenter
+    linarith [q.norm_endCenter_le_one]
+  · have := one_sub_norm_sub_endCenter_le hp hq hpq.symm
+      (Complex.equivRealProdCLM.symm (endChart p (0, t)))
+    rw [hw, norm_endScale hp] at this
+    linarith
+
 /-- **The input loop of the core chart.** For `s = 0` the core chart runs through the collared
 concatenation of the end charts of the input ends `0` and `1` at height `0`, the circles of
 radius `1/2` about `0` and about `1`, both starting at `1/2`. -/
@@ -723,6 +750,14 @@ theorem pairOfPantsCoreChart_mk_zero (t : ℝ) :
       (fun z ↦ endChart Puncture.one (0, z.2)) (0, t) :=
   loopwiseTrans_congr (fun _ hr ↦ coreLobe_quarter_mk_zero hr)
     (fun _ hr ↦ coreLobe_three_quarters_mk_zero hr)
+
+/-- The end circles of the two input ends at height `0` start at `1/2`, where they touch. -/
+theorem endChart_mk_zero_zero {q : Puncture} (hq : q ≠ .inf) :
+    endChart q (0, 0) = (1 / 2, 0) := by
+  cases q
+  · simp [endChart_mk, Complex.equivRealProdCLM_apply]
+  · norm_num [endChart_mk, Complex.equivRealProdCLM_apply]
+  · exact absurd rfl hq
 
 /-- For `s ≤ 0` the core chart is constant in `s`: it runs through its input loop. -/
 theorem pairOfPantsCoreChart_mk_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
@@ -1009,6 +1044,16 @@ theorem isLoopCylinder_comp_pairOfPantsCoreChart {u : ℝ × ℝ → M}
     simp only [Function.comp_def]
   apply_one _ := Function.comp_apply
 
+omit [TopologicalSpace M] in
+/-- Maps ending at `s = 1` at the loops of `u` along the input ends at height `0`, placed side by
+side, end where the core of `u` starts. -/
+private theorem loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart {u D₀ D₁ : ℝ × ℝ → M}
+    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) (t : ℝ) :
+    loopwiseTrans D₀ D₁ (1, t) = (u ∘ pairOfPantsCoreChart) (0, t) := by
+  rw [Function.comp_apply, pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
+  exact loopwiseTrans_congr (fun r _ ↦ h₀ r) (fun r _ ↦ h₁ r)
+
 /-- **Gluing discs of the inputs to the core.** Let `u` be a map of the pair of pants `S` into a
 manifold `M`, `C¹` on `S`, and let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1`
 at the loops of `u` along the circles of the input ends `0` and `1` at height `0`, and share
@@ -1029,11 +1074,9 @@ theorem rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart
       rectangleIntegral φ D₀ (0, 0) (1, 1) + rectangleIntegral φ D₁ (0, 0) (1, 1) -
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have hmatch (t : ℝ) : loopwiseTrans D₀ D₁ (1, t) = (u ∘ pairOfPantsCoreChart) (0, t) := by
-    rw [Function.comp_apply, pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
-    exact loopwiseTrans_congr (fun r _ ↦ h₀ r) (fun r _ ↦ h₁ r)
   rw [rectangleIntegral_rectangleTrans hφ (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
-    (contMDiff_comp_pairOfPantsCoreChart hu) hmatch 0 1,
+    (contMDiff_comp_pairOfPantsCoreChart hu)
+    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁) 0 1,
     rectangleIntegral_loopwiseTrans hφ hD₀ hD₁ h₀₁ h₁₀ 0 1,
     rectangleIntegral_comp_pairOfPantsCoreChart hφ hu, ← sub_eq_add_neg]
 
@@ -1251,6 +1294,21 @@ theorem pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal (z : ℝ × ℝ)
     pairOfPantsOutputCylinder z ∈ thricePuncturedSphereReal :=
   mem_thricePuncturedSphereReal_of_two_le_norm (norm_symm_pairOfPantsOutputCylinder z).ge
 
+open Puncture in
+/-- The output cylinder lies at height at most `0` on every end. -/
+theorem fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos (p : Puncture) (z : ℝ × ℝ) :
+    (positiveEndCoord p (pairOfPantsOutputCylinder z)).1 ≤ 0 := by
+  have hn := norm_symm_pairOfPantsOutputCylinder z
+  rcases eq_or_ne p inf with rfl | hp
+  · refine fst_positiveEndCoord_inf_le_of_norm_le (fun h ↦ ?_) (by rw [hn]; simp)
+    rw [h, norm_zero] at hn
+    norm_num at hn
+  rw [fst_positiveEndCoord, endSign_eq_one hp, one_mul]
+  refine re_endCoord_nonpos_of_le_norm_sub_endCenter hp ?_
+  have := norm_sub_norm_le (Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z))
+    p.endCenter
+  linarith [p.norm_endCenter_le_one]
+
 /-- **The output cylinder starts at the output loop of the core chart.** -/
 theorem pairOfPantsOutputCylinder_mk_zero (t : ℝ) :
     pairOfPantsOutputCylinder (0, t) = pairOfPantsCoreChart (1, t) := by
@@ -1308,6 +1366,14 @@ theorem isLoopCylinder_comp_pairOfPantsOutputCylinder {u : ℝ × ℝ → M}
   apply_zero t := by rw [Function.comp_apply, pairOfPantsOutputCylinder_mk_zero]
   apply_one t := by rw [Function.comp_apply, pairOfPantsOutputCylinder_mk_one]
 
+omit [TopologicalSpace M] in
+/-- A map followed by the core of `u` ends where the output cylinder of `u` starts. -/
+private theorem rectangleTrans_comp_pairOfPantsCoreChart_mk_one (w u : ℝ × ℝ → M) (t : ℝ) :
+    rectangleTrans w (u ∘ pairOfPantsCoreChart) (1, t) =
+      (u ∘ pairOfPantsOutputCylinder) (0, t) := by
+  rw [rectangleTrans_apply_one, Function.comp_apply, Function.comp_apply,
+    pairOfPantsOutputCylinder_mk_zero]
+
 /-! ### Discs of the output end loop glued from discs of the input end loops -/
 
 /-- The **disc of the output end loop glued from discs of the input end loops** along a map `u`
@@ -1326,6 +1392,30 @@ theorem pairOfPantsGluedDisc_def (D₀ D₁ u : ℝ × ℝ → M) :
       rectangleTrans (rectangleTrans (loopwiseTrans D₀ D₁) (u ∘ pairOfPantsCoreChart))
         (u ∘ pairOfPantsOutputCylinder) :=
   (rfl)
+
+omit [TopologicalSpace M] in
+/-- The glued disc ends at `s = 1` at the loop of `u` along the output end at height `0`. -/
+@[simp]
+theorem pairOfPantsGluedDisc_mk_one (D₀ D₁ u : ℝ × ℝ → M) (t : ℝ) :
+    pairOfPantsGluedDisc D₀ D₁ u (1, t) = u (endChart Puncture.inf (0, t)) := by
+  rw [pairOfPantsGluedDisc_def, rectangleTrans_apply_one, Function.comp_apply,
+    pairOfPantsOutputCylinder_mk_one]
+
+/-- **The glued disc is `Cⁿ`.** Let `u` be a map of the pair of pants into a manifold `M`, `Cⁿ` on
+`S`, and let `D₀` and `D₁` be `Cⁿ` maps of the plane which end at `s = 1` at the loops of `u` along
+the input ends `0` and `1` at height `0` and share their seam. Then the glued disc is `Cⁿ`. -/
+theorem contMDiff_pairOfPantsGluedDisc {n : ℕ∞} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
+    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n D₁)
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
+    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (pairOfPantsGluedDisc D₀ D₁ u) := by
+  exact contMDiff_rectangleTrans (contMDiff_rectangleTrans (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
+    (contMDiff_comp_pairOfPantsCoreChart hu)
+    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁))
+    (contMDiff_comp_pairOfPantsOutputCylinder hu)
+    (rectangleTrans_comp_pairOfPantsCoreChart_mk_one _ u)
 
 /-- **The glued disc is a disc of the output end loop.** Let `u` be a map of the pair of pants
 into a manifold `M`, `C²` on `S`, and let `D₀` and `D₁` be discs centred at a common point `x`
@@ -1366,16 +1456,12 @@ theorem rectangleIntegral_pairOfPantsGluedDisc [IsManifold I 1 M] {φ : RoughFor
       rectangleIntegral φ D₀ (0, 0) (1, 1) + rectangleIntegral φ D₁ (0, 0) (1, 1) -
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have hmatch (t : ℝ) : loopwiseTrans D₀ D₁ (1, t) = (u ∘ pairOfPantsCoreChart) (0, t) := by
-    rw [Function.comp_apply, pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
-    exact loopwiseTrans_congr (fun r _ ↦ h₀ r) (fun r _ ↦ h₁ r)
   have hfirst := contMDiff_rectangleTrans (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
-    (contMDiff_comp_pairOfPantsCoreChart hu) hmatch
+    (contMDiff_comp_pairOfPantsCoreChart hu)
+    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁)
   rw [pairOfPantsGluedDisc, rectangleIntegral_rectangleTrans hφ hfirst
       (contMDiff_comp_pairOfPantsOutputCylinder hu)
-      (fun t ↦ by
-        rw [rectangleTrans_apply_one, Function.comp_apply, Function.comp_apply,
-          pairOfPantsOutputCylinder_mk_zero]) 0 1,
+      (rectangleTrans_comp_pairOfPantsCoreChart_mk_one _ u) 0 1,
     rectangleIntegral_comp_pairOfPantsOutputCylinder hu,
     rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart hφ hu hD₀ hD₁ h₀₁ h₁₀
       h₀ h₁, add_zero]

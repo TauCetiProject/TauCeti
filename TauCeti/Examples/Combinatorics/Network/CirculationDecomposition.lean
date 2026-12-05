@@ -104,9 +104,9 @@ public theorem exists_loop_circulation_decomposition :
         ∃ c ∈ D.cycles, (⟨0, 0, ()⟩ : Σ _ _ : Fin 2, Unit) ∈ c.walk.arrows := by
   refine ⟨circulation, circulation_nonneg, isCirculation_circulation, rfl,
     ⟨circulationDecomposition⟩, fun D ↦ ?_⟩
-  have hpaths := D.paths_eq_nil isCirculation_circulation
+  have hpaths := D.paths_eq_nil_iff.2 isCirculation_circulation
   have hcycles : D.cycleAssignment = circulation := by
-    simpa [PathCycleDecomposition.pathAssignment_def, hpaths] using
+    simpa [D.pathAssignment_eq_zero_of_paths_eq_nil hpaths] using
       D.pathAssignment_add_cycleAssignment
   refine ⟨hpaths, hcycles, ?_⟩
   by_contra h

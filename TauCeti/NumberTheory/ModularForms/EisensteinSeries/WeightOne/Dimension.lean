@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # The weight-one cusp–Eisenstein decomposition with nebentypus

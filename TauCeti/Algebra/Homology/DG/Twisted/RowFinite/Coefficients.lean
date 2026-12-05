@@ -33,7 +33,9 @@ The characteristic formula on a homogeneous elementary vector is
 `D(single x α) = single x (dM α) + (-1)^|α| ∑_y single y (α · m x y)`,
 where the sum is over the finite support of the row. The tensor identification preserves
 total degree. For finite `P`, the finite-support/function equivalence recovers the existing
-finite twisted differential with the same right action and Koszul sign.
+finite twisted differential with the same right action and Koszul sign. With the algebra itself
+as coefficients, acting by right multiplication, the twisted complex is the free module `K_m`
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -82,7 +84,7 @@ theorem finsuppScalarRight_mem_rowFiniteTotalGrading {n : ℤ}
     _ ≤ (rowFiniteTotalGrading ℳ ind n).comap (finsuppScalarRight R A M P).toLinearMap) hz
   rw [InternalGrading.ofDecomposition_piece] at hα hg
   rw [mem_rowFiniteTotalGrading_iff] at hg
-  rw [Submodule.mem_comap, LinearEquiv.coe_coe, mk_apply, mem_rowFiniteTotalGrading_iff]
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, mk_apply, mem_rowFiniteTotalGrading_iff]
   intro y
   rw [finsuppScalarRight_tmul_apply]
   have := op_smul_mem_of_mem_graded (hg y) hα
@@ -153,6 +155,24 @@ theorem coefficientDifferential_single (x : P) {q : ℤ} {α : M} (hα : α ∈ 
     m.differential_single_one hA]
   rw [negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast]
   simp
+
+/-- **With coefficients in the algebra itself, the twisted complex is the free module `K_m`.** For
+`A` acting on itself by right multiplication (`TauCeti.IsDGAlgebra.isDGRightModule`), the
+coefficient differential is the differential of the free left module `K_m = P →₀ A`,
+`D(single x a) = single x (d a) + (-1)^|a| a • m x`. -/
+theorem coefficientDifferential_isDGRightModule :
+    m.coefficientDifferential hA.isDGRightModule =
+      rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := dA) m.m := by
+  classical
+  refine Finsupp.lhom_ext fun x a ↦ ?_
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous q a =>
+    rw [m.coefficientDifferential_single _ x a.property,
+      rowFiniteTwistedDifferential_single _ x a.property]
+    conv_rhs => rw [← Finsupp.sum_single (m.m x), Finsupp.smul_sum]
+    simp [Finsupp.smul_single]
+  | add a a' ha ha' => rw [Finsupp.single_add, map_add, map_add, ha, ha']
 
 /-- On an elementary vector at `x`, the twisting part of the differential is carried by the
 generators occurring in the row of `x`: it vanishes at every `z` with `m x z = 0`. -/
@@ -362,6 +382,29 @@ theorem coefficientCochainComplexXEquiv_d (n : ℤ) (x : (m.coefficientCochainCo
         (((m.coefficientCochainComplex hM).d n (n + 1)).hom x) : P →₀ M) =
       m.coefficientDifferential hM (m.coefficientCochainComplexXEquiv hM n x) :=
   gradedCochainComplexXEquiv_d n x
+
+/-- Under `coefficientCochainComplexXEquiv`, `x` is a cocycle of the coefficient complex exactly
+when its coefficient vector is a cycle of the coefficient differential. -/
+theorem coefficientCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
+    (x : (m.coefficientCochainComplex hM).X p) :
+    ((m.coefficientCochainComplex hM).d p q).hom x = 0 ↔
+      m.coefficientDifferential hM (m.coefficientCochainComplexXEquiv hM p x) = 0 :=
+  gradedCochainComplex_d_eq_zero_iff hpq x
+
+/-- The component of total degree `q + 1` of a coefficient boundary `D v` is the coefficient
+boundary of the component of total degree `q` of `v`. -/
+theorem coefficientDifferential_decompose (v : P →₀ M) (q : ℤ) :
+    m.coefficientDifferential hM (decompose (rowFiniteTotalGrading ℳ ind) v q) =
+      decompose (rowFiniteTotalGrading ℳ ind) (m.coefficientDifferential hM v) (q + 1) :=
+  (m.isHomogeneous_coefficientDifferential hM).map_decompose q v
+
+/-- A term `x` of degree `q` of the coefficient complex is a boundary as soon as its coefficient
+vector is a coefficient boundary `D v` of any vector `v`, homogeneous or not. -/
+theorem mem_range_coefficientCochainComplex_d_of_coefficientDifferential_eq {p q : ℤ}
+    (hpq : p + 1 = q) (x : (m.coefficientCochainComplex hM).X q) {v : P →₀ M}
+    (hv : m.coefficientDifferential hM v = m.coefficientCochainComplexXEquiv hM q x) :
+    x ∈ LinearMap.range ((m.coefficientCochainComplex hM).d p q).hom :=
+  mem_range_gradedCochainComplex_d_of_eq hpq x hv
 
 section CoefficientMap
 
