@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Borel
 
 /-!
@@ -74,12 +74,6 @@ theorem comapOfSurjective_splitFormBorelHopfIdeal :
       UpperTriangular.orthogonalHopfIdeal R l :=
   CommHopfAlgCat.comapOfSurjective_inv_hom _ _
 
-/-- Conjugation by an invertible diagonal matrix preserves upper triangularity. -/
-private theorem diag_conj_mem_upperTriangularGroup_iff {A : Type*} [CommRing A]
-    {d g : GL (Fin l) A} (hd : d ∈ upperTriangularGroup (Fin l) A) :
-    d * g * d⁻¹ ∈ upperTriangularGroup (Fin l) A ↔ g ∈ upperTriangularGroup (Fin l) A := by
-  rw [Subgroup.mul_mem_cancel_right _ (inv_mem hd), Subgroup.mul_mem_cancel_left _ hd]
-
 /-- **The Borel subgroup of `ker(det) ⊆ O(q_l)` on points**: a point lies in it exactly when its
 matrix is upper triangular. -/
 theorem mem_quotientPointsSubgroup_splitFormBorelHopfIdeal_iff (A : Type v) [CommRing A]
@@ -104,13 +98,16 @@ theorem mem_quotientPointsSubgroup_splitFormBorelHopfIdeal_iff (A : Type v) [Com
     ((CommHopfAlgCat.Hom.mapPointsFunctor e.inv).app (CommAlgCat.of R A) g)
   rw [← CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, e.hom_inv_id,
     CommHopfAlgCat.Hom.mapPointsFunctor_id, NatTrans.id_app] at h
+  -- `δ⁻¹` is diagonal, hence upper triangular, so conjugating by it preserves upper triangularity.
+  have hd : GeneralLinearGroup.map (algebraMap R A) (splitDelta R l)⁻¹ ∈
+      upperTriangularGroup (Fin l) A := by
+    rw [map_inv, ← UpperTriangularGroup.coe_map _ ⟨_, splitDelta_mem_upperTriangularGroup R l⟩]
+    exact inv_mem (Subtype.prop _)
+  -- The identity of `GrpCat` applied to `g` is `g` by definition. `ConcreteCategory.id_apply`
+  -- cannot rewrite it, since its carrier `pointsFunctor.obj ↧A` is not syntactically that of `g`.
   rw [UpperTriangular.mem_quotientPointsSubgroup_orthogonalHopfIdeal_iff,
     show (pointsMulEquiv R l (A := A) g : GL (Fin l) A) = _ from h,
-    diag_conj_mem_upperTriangularGroup_iff]
-  -- `δ⁻¹` is diagonal, hence upper triangular.
-  rw [map_inv]
-  refine inv_mem (UpperTriangularGroup.mem_iff.mpr fun i j hji ↦ ?_)
-  simp [coe_splitDelta, Matrix.diagonal_apply_ne _ (ne_of_gt (show j < i from hji))]
+    Subgroup.mul_mem_cancel_right _ (inv_mem hd), Subgroup.mul_mem_cancel_left _ hd]
 
 /-- **`ker(det) ⊆ O(q_l)` has a Borel subgroup over every commutative ring in which `2` is
 invertible**: the image of the upper triangular subgroup of `SO_l^J` under the split-form

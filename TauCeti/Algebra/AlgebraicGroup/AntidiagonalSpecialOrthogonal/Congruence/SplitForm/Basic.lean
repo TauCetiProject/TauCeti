@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Split
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Congruence.Basic
@@ -158,6 +159,12 @@ theorem coe_splitDelta_inv [Invertible (2 : R)] :
   ext i
   rw [Pi.inv_apply]
   split_ifs <;> simp
+
+variable (R l) in
+/-- The diagonal matrix `δ` is upper triangular. -/
+theorem splitDelta_mem_upperTriangularGroup [Invertible (2 : R)] :
+    splitDelta R l ∈ upperTriangularGroup (Fin l) R :=
+  diagGL_mem_upperTriangularGroup _
 
 /-- **`x` preserves `q_l` exactly when `δ⁻¹ x δ` preserves `J_l`**, when `2` is invertible. -/
 theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
