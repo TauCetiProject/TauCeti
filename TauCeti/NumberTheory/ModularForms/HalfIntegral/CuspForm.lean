@@ -64,7 +64,7 @@ public section
 
 open Complex Filter Asymptotics CongruenceSubgroup ModularForm
 open UpperHalfPlane hiding I
-open scoped Real Topology MatrixGroups ModularForm
+open scoped Real Topology MatrixGroups ModularForm Manifold
 
 namespace TauCeti
 
@@ -261,6 +261,36 @@ theorem IsCuspForm.exists_bound [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf
   rw [le_div_iff₀ (Real.rpow_pos_of_pos z.im_pos _)]
   exact Real.le_sqrt_of_sq_le hbd
 
+/-- **Coefficient bound from a growth bound.** If `f : ℍ → ℂ` has period `h > 0`, is holomorphic and
+bounded at `i∞`, and satisfies `|f(z)| ≤ C / Im(z)^e`, then the coefficients of its `q`-expansion
+are `O(n^e)`: integrate over the horizontal line at height `1/n`. This is the estimate of Mathlib's
+`qExpansion_coeff_isBigO_of_norm_isBigO`, which needs no modularity. -/
+private theorem qExpansion_coeff_isBigO_of_norm_le {f : ℍ → ℂ} {h : ℝ} (hh : 0 < h)
+    (hfper : Function.Periodic (f ∘ ofComplex) h) (hfhol : MDiff f) (hfbdd : IsBoundedAtImInfty f)
+    {C e : ℝ} (hC : ∀ z : ℍ, ‖f z‖ ≤ C / z.im ^ e) :
+    (fun n : ℕ ↦ (qExpansion h f).coeff n) =O[atTop] fun n ↦ (n : ℝ) ^ e := by
+  refine IsBigO.of_bound (Real.exp (2 * π / h) * C) ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  -- the coefficient is the integral over the horizontal line at height `1/n`
+  rw [qExpansion_coeff_eq_intervalIntegral hh hfper hfhol hfbdd n (inv_pos.mpr hn'),
+    norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg hn'.le _), norm_div, norm_one, norm_real,
+    Real.norm_of_nonneg hh.le]
+  refine (mul_le_mul_of_nonneg_left (intervalIntegral.norm_integral_le_of_norm_le_const
+    (C := Real.exp (2 * π / h) * (C * (n : ℝ) ^ e)) fun u _ ↦ ?_) (by positivity)).trans_eq
+    (by rw [sub_zero, abs_of_pos hh]; field_simp)
+  have him : ((u : ℂ) + (n : ℝ)⁻¹ * I).im = (n : ℝ)⁻¹ := by simp
+  have hq : ‖1 / Function.Periodic.qParam h ((u : ℂ) + (n : ℝ)⁻¹ * I) ^ n‖ =
+      Real.exp (2 * π / h) := by
+    rw [norm_div, norm_one, norm_pow, Function.Periodic.norm_qParam, ← Real.exp_natCast_mul, him]
+    simp [field, ← Real.exp_neg]
+  have hbd (w : ℍ) (hw : (w : ℂ) = (u : ℂ) + (n : ℝ)⁻¹ * I) : ‖f w‖ ≤ C * (n : ℝ) ^ e := by
+    have h := hC w
+    rwa [← UpperHalfPlane.coe_im, hw, him, Real.inv_rpow hn'.le, div_inv_eq_mul] at h
+  rw [norm_mul, hq]
+  gcongr
+  exact hbd _ rfl
+
 /-- **The trivial bound for the coefficients of a cusp form.** On a subgroup `Γ` of finite index
 in `SL(2, ℤ)` containing `T`, the Fourier coefficients of a cusp form of weight `k + 1/2` satisfy
 `a(n) = O(n^{(2k+1)/4})`. -/
@@ -268,28 +298,9 @@ theorem IsCuspForm.coeff_isBigO [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf
     (hT : ModularGroup.T ∈ Γ) :
     (fun n : ℕ ↦ coeff f n) =O[atTop] fun n ↦ (n : ℝ) ^ ((2 * k + 1 : ℝ) / 4) := by
   obtain ⟨C, hC⟩ := hf.exists_bound
-  refine IsBigO.of_bound (Real.exp (2 * π) * C) ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have ht : (0 : ℝ) < (n : ℝ)⁻¹ := inv_pos.mpr hn'
-  -- the coefficient is the integral over the horizontal line at height `1/n`
-  rw [coeff_natCast_eq_qExpansion_coeff f hT, qExpansion_coeff_eq_intervalIntegral one_pos
-    (f.periodic_comp_ofComplex hT) f.holo f.isBoundedAtImInfty n ht]
-  simp only [ofReal_one, div_one, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg hn'.le _)]
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const fun u _ ↦ ?_).trans_eq
-    (by rw [sub_zero, abs_one, mul_one])
-  have him : ((u : ℂ) + (n : ℝ)⁻¹ * I).im = (n : ℝ)⁻¹ := by simp
-  have hq :
-      ‖1 / Function.Periodic.qParam 1 ((u : ℂ) + (n : ℝ)⁻¹ * I) ^ n‖ = Real.exp (2 * π) := by
-    simp [Function.Periodic.norm_qParam, ← Real.exp_natCast_mul, ← Real.exp_neg]
-    field_simp
-  have hbd (w : ℍ) (hw : (w : ℂ) = (u : ℂ) + (n : ℝ)⁻¹ * I) :
-      ‖f w‖ ≤ C * (n : ℝ) ^ ((2 * k + 1 : ℝ) / 4) := by
-    have h := hC w
-    rwa [← UpperHalfPlane.coe_im, hw, him, Real.inv_rpow hn'.le, div_inv_eq_mul] at h
-  rw [norm_mul, hq, mul_assoc]
-  gcongr
-  exact hbd _ rfl
+  simpa only [coeff_natCast_eq_qExpansion_coeff f hT] using
+    qExpansion_coeff_isBigO_of_norm_le one_pos (f.periodic_comp_ofComplex hT) f.holo
+      f.isBoundedAtImInfty hC
 
 end HalfIntegralForm
 
