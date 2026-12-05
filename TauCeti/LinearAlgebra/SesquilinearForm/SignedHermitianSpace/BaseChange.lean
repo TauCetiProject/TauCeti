@@ -131,7 +131,7 @@ noncomputable def IsometryEquiv.baseChange (f : IsometryEquiv H₁ H₂) :
 @[simp]
 theorem IsometryEquiv.baseChange_tmul (f : IsometryEquiv H₁ H₂) (a : K') (x : V₁) :
     f.baseChange (K' := K') (σ' := σ') (hσ := hσ) (a ⊗ₜ x) = a ⊗ₜ f x :=
-  (rfl)
+  LinearEquiv.baseChange_tmul (e := f.toLinearEquiv) (a := a) (m := x)
 
 /-- **Base change preserves isometry.** -/
 theorem Equivalent.baseChange (h : Equivalent H₁ H₂) :
