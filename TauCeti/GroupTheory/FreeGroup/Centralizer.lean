@@ -18,12 +18,12 @@ import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 # Centralizers in free groups
 
 Mathlib's `FreeGroup.centralizer_of` says that the centralizer of a generator `of a` of a free
-group is the cyclic subgroup it generates, and `IsFreeGroup.center_eq_bot_or_top` says that the
-centre of a free group is trivial or everything. Consequently, an element commuting with two
-distinct generators is trivial, nonzero powers of distinct generators do not commute, and a free
-group with a nontrivial central element is commutative. Mathlib's `IsFreeGroup.commute_trans`
-says that commutation is transitive on the nontrivial elements of a free group, and
-`IsFreeGroup.isCyclic_centralizer` that the centralizer of a nontrivial element is cyclic.
+group is the cyclic subgroup it generates. Consequently, an element commuting with two distinct
+generators is trivial, and nonzero powers of distinct generators do not commute. Mathlib's
+`IsFreeGroup.center_eq_bot_or_top` says that the centre of a free group is trivial or everything,
+`IsFreeGroup.commute_trans` that commutation is transitive on the nontrivial elements of a free
+group, and `IsFreeGroup.isCyclic_centralizer` that the centralizer of a nontrivial element is
+cyclic.
 
 These are the facts from which maximal roots of elements of a free group are built, in
 `TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic`. Unique roots in a free group come from
@@ -43,8 +43,6 @@ arbitrarily small fraction of the lengths of the powers.
 * `FreeGroup.eq_one_of_commute_of_of_commute_of`: an element commuting with two distinct generators
   is trivial.
 * `FreeGroup.commute_of_zpow_of_zpow_iff`: nonzero powers of distinct generators do not commute.
-* `IsFreeGroup.isMulCommutative_of_mem_center`: a free group with a nontrivial central element is
-  commutative.
 * `FreeGroup.commute_of_take_toWord_pow_eq`: if the reduced words of `u ^ L` and `v ^ L` have the
   same first `L` letters for one `L ≥ ‖u‖ ‖v‖`, then `u` and `v` commute.
 * `FreeGroup.exists_forall_commonPrefixLength_lt`: for noncommuting `u` and `v` and every `λ`,
@@ -73,24 +71,6 @@ theorem eq_one_of_commute_of_of_commute_of {a b : α} (hab : a ≠ b) {z : FreeG
   obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.1 (commute_of_iff.mp ha.symm)
   obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (commute_of_iff.mp hb.symm)
   rw [(eq_of_of_zpow_eq_of_zpow hab hn.symm).1, zpow_zero]
-
-end FreeGroup
-
-namespace IsFreeGroup
-
-variable {G : Type*} [Group G] [IsFreeGroup G]
-
-/-- A free group with a nontrivial central element is commutative. -/
-theorem isMulCommutative_of_mem_center {x : G} (hx : x ∈ Subgroup.center G) (hx1 : x ≠ 1) :
-    IsMulCommutative G :=
-  Subgroup.center_eq_top_iff.1 <| center_eq_bot_or_top.resolve_left fun h ↦
-    hx1 (by rwa [h, Subgroup.mem_bot] at hx)
-
-end IsFreeGroup
-
-namespace FreeGroup
-
-variable {α : Type*}
 
 /-- Nonzero powers of distinct generators of a free group do not commute: `of a ^ m` and
 `of b ^ n` commute only when `m = 0` or `n = 0`. -/
