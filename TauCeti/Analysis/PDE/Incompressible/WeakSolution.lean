@@ -13,6 +13,7 @@ import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.PDE.Incompressible.Convective.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Holder
@@ -50,10 +51,12 @@ holds weakly on `(a, b)`, and `∫ ⟪u(t), φ⟫ → ∫ ⟪u₀, φ⟫` as `t 
 are paired by the Hilbert–Schmidt inner product, and `((u·∇)φ)(x) = Dφ(x) (u x)`. Since `φ` is
 solenoidal, the pressure does not appear, and the last term is `-∫ ⟪(u·∇)u, φ⟫` after an
 integration by parts that uses `div u = 0`. In this form the convective term is integrable for
-every `u ∈ L²(E; E)`, in every dimension. Formally, the space-time weak formulation
-`-∫∫ ⟪u, ∂ₜΦ⟫ + ν ∫∫ ⟪∇u, ∇Φ⟫ - ∫∫ ⟪u, (u·∇)Φ⟫ = ∫ ⟪u₀, Φ(a)⟫ + ∫∫ ⟪f, Φ⟫`, tested with the
-product fields `Φ(t, x) = ψ(t) φ(x)` for scalar test functions `ψ` on `[a, b)`, gives this
-formulation with time-independent test fields.
+every `u ∈ L²(E; E)`, in every dimension. For `a < b` and `f ∈ L¹(a, b; L²)` this definition is
+equivalent to the space-time weak formulation
+`-∫∫ ⟪u, ∂ₜΦ⟫ + ν ∫∫ ⟪∇u, ∇Φ⟫ - ∫∫ ⟪u, (u·∇)Φ⟫ = ∫ ⟪u₀, Φ(a)⟫ + ∫∫ ⟪f, Φ⟫`, tested with
+space-time fields `Φ` with divergence-free time slices
+(`TauCeti.isNavierStokesWeakSolution_iff_isNavierStokesSpaceTimeWeakSolution` in
+`TauCeti.Analysis.PDE.Incompressible.SpaceTimeWeakFormulation`).
 
 A Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) is a weak solution satisfying the energy
 inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫` for almost every `t`. For
@@ -81,8 +84,12 @@ are determined by their initial value.
 
 * `TauCeti.IsNavierStokesWeakSolution`: weak solutions in the energy class.
 * `TauCeti.IsLerayHopfSolution`: weak solutions satisfying the energy inequality.
-* `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, the time
-  derivative in the weak formulation is integrable on `(a, b)`.
+* `TauCeti.integrable_integral_inner_of_integrable`: for `f ∈ L¹(ρ; L²)`, the force term of the
+  weak formulation is `ρ`-integrable; `TauCeti.integrable_integral_hilbertSchmidtInner_fderiv` and
+  `TauCeti.integrable_integral_inner_fderiv_apply`: for a finite measure `ρ` and `u` essentially
+  bounded in `L²`, so are the viscous and convective terms, and
+  `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, so is the time
+  derivative in the weak formulation.
 * `TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`: for
   `f ∈ L¹(a, b; L²)`, a weak solution has a representative `w`, weakly continuous on `[a, b]` with
   values in `L²_σ(E)`, with `w a = u₀`.
@@ -214,37 +221,44 @@ structure IsLerayHopfSolution (ν : ℝ) (f : ℝ → Lp E 2 μ)
 variable {ν a b : ℝ} {f : ℝ → Lp E 2 μ} {u₀ : (solenoidalLp E 2 μ).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 μ}
 
-/-! ### The terms of the weak formulation as continuous functions of the solution -/
-
-section Pairings
-
-variable (φ : 𝓓((⊤ : Opens E), E))
+/-! ### The terms of the weak formulation are integrable in time -/
 
 omit [FiniteDimensional ℝ E] in
-/-- The convective term `∫ ⟪v, (v·∇)φ⟫` is the quadratic form `⟪v, M v⟫` of the bounded operator
-`M v = (v·∇)φ` on `L²(E; E)`. -/
-private theorem integral_inner_fderiv_apply_eq (v : Lp E 2 μ) :
-    ∫ x, ⟪v x, fderiv ℝ (φ : E → E) x (v x)⟫_ℝ ∂μ =
-      ⟪v, (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-        (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(ContinuousLinearMap.id ℝ (E →L[ℝ] E)).coeFn_holder (r := 2)
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v,
-    TestFunction.coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
-  rw [holderL_apply_apply, h₁, id_apply, h₂]
+/-- **The force term of the weak formulation is integrable in time.** For `f ∈ L¹(ρ; L²)` and
+every test field `φ`, the pairing `t ↦ ∫ ⟪f t, φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_inner_of_integrable {α : Type*} [MeasurableSpace α] {ρ : Measure α}
+    {f : α → Lp E 2 μ} (hf : Integrable f ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) ρ := by
+  simp_rw [← TestFunction.inner_ambientToLp]
+  exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
 
-/-- The viscous term `∫ ⟪∇w, ∇φ⟫` is a continuous linear functional of `w ∈ H¹_σ(E)`. -/
-private theorem integral_hilbertSchmidtInner_eq (w : SolenoidalW1p E 2 μ) :
-    ∫ x, (weakFDerivL E 2 μ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ =
-      (hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2 (weakFDerivL E 2 μ w)
-        (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) := by
-  rw [lpPairing_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (k := ⊤) le_top φ] with x hx
-  simp [hx]
+/-- **The viscous term of the weak formulation is integrable in time.** Let `ρ` be a finite
+measure and `u` a path in `H¹_σ(E)` that is essentially bounded in `L²(E; E)`. Then for every
+test field `φ` the term `t ↦ ∫ ⟪∇u t, ∇φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_hilbertSchmidtInner_fderiv {α : Type*} [MeasurableSpace α]
+    {ρ : Measure α} [IsFiniteMeasure ρ] {u : α → SolenoidalW1p E 2 μ}
+    (hu : MemLp (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ)) ∞ ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner
+      (fderiv ℝ (φ : E → E) x) ∂μ) ρ := by
+  -- Green's formula moves the derivative of `u` onto `φ`, so `u ∈ L^∞(ρ; L²)` suffices.
+  have hG (w : SolenoidalW1p E 2 μ) :=
+    (hasWeakFDerivOn w).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacianCLM φ
+  simp_rw [hG]
+  exact (integrable_integral_inner_of_integrable (hu.integrable le_top)
+    (LineDeriv.laplacianCLM ℝ E _ φ)).neg
 
-end Pairings
+/-- **The convective term of the weak formulation is integrable in time.** Let `ρ` be a finite
+measure and `u` a path in `H¹_σ(E)` that is essentially bounded in `L²(E; E)`. Then for every
+test field `φ` the term `t ↦ ∫ ⟪u t, (u t·∇)φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_inner_fderiv_apply {α : Type*} [MeasurableSpace α] {ρ : Measure α}
+    [IsFiniteMeasure ρ] {u : α → SolenoidalW1p E 2 μ}
+    (hu : MemLp (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ)) ∞ ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
+      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) ρ := by
+  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
+    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+  simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]
+  exact ((innerSL ℝ).memLp_of_bilin ∞ hu (M.comp_memLp' hu)).integrable le_top
 
 namespace IsNavierStokesWeakSolution
 
@@ -262,24 +276,9 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
         ν * ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ +
         ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
           fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
-    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
-  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
-  have h₁ : IntegrableOn (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [← TestFunction.inner_ambientToLp]
-    exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
-  have h₂ : IntegrableOn (fun t ↦ ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner
-      (fderiv ℝ (φ : E → E) x) ∂μ) (Ioo a b) := by
-    simp_rw [integral_hilbertSchmidtInner_eq]
-    exact ((((hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2).flip
-      (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))).comp
-        (weakFDerivL E 2 μ)).integrable_comp (h.memLp.integrable one_le_two)
-  have h₃ : IntegrableOn (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
-      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [integral_inner_fderiv_apply_eq]
-    exact ((innerSL ℝ).memLp_of_bilin ∞ h.memLp_top (M.comp_memLp' h.memLp_top)).integrable le_top
-  exact (h₁.sub (h₂.const_mul ν)).add h₃
+  exact ((integrable_integral_inner_of_integrable hf φ).sub
+    ((integrable_integral_hilbertSchmidtInner_fderiv h.memLp_top φ).const_mul ν)).add
+    (integrable_integral_inner_fderiv_apply h.memLp_top φ)
 
 /-- **A weak solution is weakly continuous in time.** If `f ∈ L¹(a, b; L²)`, then a weak solution
 agrees almost everywhere on `(a, b)` with a function `w` with values in `L²_σ(E)` such that
