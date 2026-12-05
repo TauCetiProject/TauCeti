@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Pointwise.Set.Finite
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Data.Set.Card
@@ -13,12 +12,13 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 import TauCeti.Combinatorics.Additive.ImageCard
 
 /-!
-# Counting integer points through their classes modulo a subspace
+# Counting integer points through their classes modulo a submodule
 
-Let `S ⊆ ℤ^ι` be a finite set of integer points and `V ⊆ K^ι` a subspace over a field `K`, and
-write `π_V : K^ι → K^ι / V` for the quotient map, applied to integer points through the coordinate
-cast `ℤ^ι → K^ι`. Two points of `S` in the same class modulo `V` differ by a point of
-`(S - S) ∩ V`, so for every additive map `f` out of `ℤ^ι`,
+Let `S ⊆ ℤ^ι` be a finite set of integer points and `V ⊆ K^ι` a submodule over a ring `K`
+(in the applications, a subspace over a field), and write `π_V : K^ι → K^ι / V` for the quotient
+map, applied to integer points through the coordinate cast `ℤ^ι → K^ι`. Two points of `S` in the
+same class modulo `V` differ by a point of `(S - S) ∩ V`, so for every additive map `f` out of
+`ℤ^ι`,
 
 `#f(S) ≤ #π_V(S) · #f((S - S) ∩ V)`.
 
@@ -37,11 +37,11 @@ public section
 open Set
 open scoped Pointwise
 
-variable {ι K : Type*} [Field K]
+variable {ι K : Type*} [Ring K]
 
 namespace AddMonoidHom
 
-/-- **Counting through the classes modulo `V`.** For a finite set `S ⊆ ℤ^ι`, a subspace
+/-- **Counting through the classes modulo `V`.** For a finite set `S ⊆ ℤ^ι`, a submodule
 `V ⊆ K^ι` and an additive map `f` out of `ℤ^ι`, the images of the elements of `S` in one class
 modulo `V` are translates of images of elements of `(S - S) ∩ V`, so
 `#f(S) ≤ #π_V(S) · #f((S - S) ∩ V)`. -/
@@ -66,7 +66,7 @@ end AddMonoidHom
 namespace TauCeti
 
 /-- If `S ⊆ ℤ^ι` is nonempty and finite, the set `(S - S) ∩ V` of differences of elements of `S`
-lying in a subspace `V ⊆ K^ι` is finite and contains `0`. -/
+lying in a submodule `V ⊆ K^ι` is finite and contains `0`. -/
 theorem finite_and_nonempty_sub_inter {S : Set (ι → ℤ)} (hS : 0 < S.ncard)
     (V : Submodule K (ι → K)) :
     ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}).Finite ∧
