@@ -16,11 +16,8 @@ import TauCeti.Analysis.InnerProductSpace.Clarkson
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
-import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 
 /-!
@@ -184,36 +181,6 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate {𝕜 : Type*} [RC
     hpow _ (norm_nonneg (f + g)), hpow _ (norm_nonneg (f - g))] at h
   exact (Real.rpow_inv_le_mul_iff (by positivity) zero_le_two (by positivity) hr₀).1 h
 
-/-- The extremal function `x ↦ ‖u x‖ ^ (p - 2) u x` of `u ∈ Lᵖ`, `1 < p < ∞`, as an element `Φ` of
-the conjugate space `L^q`: `⟪u, Φ⟫ = ‖u‖ ^ p` pointwise and `‖Φ‖ ^ q ≤ ‖u‖ ^ p`. -/
-private theorem exists_lp_inner_eq_norm_rpow {𝕜 : Type*} [RCLike 𝕜] {q : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p.toReal) (u : Lp 𝕜 p μ) :
-    ∃ Φ : Lp 𝕜 q μ, ‖Φ‖ ^ q.toReal ≤ ‖u‖ ^ p.toReal ∧
-      ∀ᵐ x ∂μ, ⟪u x, Φ x⟫_𝕜 = ((‖u x‖ ^ p.toReal : ℝ) : 𝕜) := by
-  have hp_top : p ≠ ∞ := by rintro rfl; norm_num at hp
-  set r := p.toReal
-  let w (x : α) : 𝕜 := ((‖u x‖ ^ (r - 2) : ℝ) : 𝕜) • u x
-  have hw : eLpNorm w q μ ≤ eLpNorm u p μ ^ (r - 1) :=
-    TauCeti.eLpNorm_le_eLpNorm_rpow_toReal_sub_one hp_top
-      ((by fun_prop : Measurable fun c : 𝕜 => ((‖c‖ ^ (r - 2) : ℝ) : 𝕜) • c).comp_aemeasurable
-        (Lp.aestronglyMeasurable u).aemeasurable).aestronglyMeasurable
-      (ae_of_all _ fun x => TauCeti.norm_ofReal_rpow_sub_two_smul_le r (u x))
-  have hmem : MemLp w q μ := memLp_iff.2 (hw.trans_lt
-    (ENNReal.rpow_lt_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u)))
-  refine ⟨hmem.toLp, ?_, ?_⟩
-  · have h : ‖hmem.toLp‖ ≤ ‖u‖ ^ (r - 1) := by
-      rw [Lp.norm_toLp, Lp.norm_def, ENNReal.toReal_rpow]
-      exact ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg (by linarith)
-        (Lp.eLpNorm_ne_top u)) hw
-    calc ‖hmem.toLp‖ ^ q.toReal ≤ (‖u‖ ^ (r - 1)) ^ q.toReal :=
-          Real.rpow_le_rpow (norm_nonneg _) h ENNReal.toReal_nonneg
-      _ = ‖u‖ ^ r := by
-          rw [← Real.rpow_mul (norm_nonneg u),
-            (ENNReal.HolderConjugate.toReal hp).sub_one_mul_conj]
-  · filter_upwards [hmem.coeFn_toLp] with x hx
-    rw [hx]
-    exact TauCeti.inner_ofReal_rpow_sub_two_smul (by linarith) (u x)
-
 /-- The scalar step of the duality argument for Clarkson's mixed inequality: for Hölder conjugates
 `r` and `q`, if `S ≤ a₁ b₁ + a₂ b₂` and `b₁ ^ r + b₂ ^ r ≤ 2 S ^ (r - 1)`, then
 `S ≤ 2 (a₁ ^ q + a₂ ^ q) ^ (r - 1)`. -/
@@ -264,9 +231,10 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le {𝕜 : 
   have : p.HolderConjugate q' := ENNReal.HolderConjugate.of_toReal (by rwa [hq'])
   have : Fact (1 ≤ q') := ⟨ENNReal.HolderConjugate.one_le q' p⟩
   -- Test `f + g` and `f - g` against their extremal functions `Φ` and `Ψ` in `L^q`.
-  obtain ⟨Φ, hΦ, hΦu⟩ := exists_lp_inner_eq_norm_rpow (q := q') hpq.lt (f + g)
-  obtain ⟨Ψ, hΨ, hΨv⟩ := exists_lp_inner_eq_norm_rpow (q := q') hpq.lt (f - g)
-  rw [hq'] at hΦ hΨ
+  have hext := exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul 𝕜 (H := 𝕜) (μ := μ) (q := q')
+    hpt.ne
+  obtain ⟨Φ, hΦ, -, hΦu⟩ := hext (f + g)
+  obtain ⟨Ψ, hΨ, -, hΨv⟩ := hext (f - g)
   have hpair : ∀ᵐ x ∂μ, ⟪f x, (Φ + Ψ) x⟫_𝕜 + ⟪g x, (Φ - Ψ) x⟫_𝕜 =
       ((‖(f + g) x‖ ^ r : ℝ) : 𝕜) + ((‖(f - g) x‖ ^ r : ℝ) : 𝕜) := by
     filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g, Lp.coeFn_add Φ Ψ, Lp.coeFn_sub Φ Ψ,
@@ -278,17 +246,17 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le {𝕜 : 
   have hint (h : Lp 𝕜 p μ) : Integrable (fun x => ((‖h x‖ ^ r : ℝ) : 𝕜)) μ :=
     ((Lp.memLp h).integrable_norm_rpow hp0.ne' hpt.ne).ofReal
   set S := ‖f + g‖ ^ r + ‖f - g‖ ^ r
+  -- Integrating `hpair` expresses `S` through the two pairings.
   have hS : ((S : ℝ) : 𝕜) = ∫ x, ⟪f x, (Φ + Ψ) x⟫_𝕜 ∂μ + ∫ x, ⟪g x, (Φ - Ψ) x⟫_𝕜 ∂μ := by
     rw [← integral_add ((Lp.memLp f).integrable_inner_of_holderConjugate (Lp.memLp _))
       ((Lp.memLp g).integrable_inner_of_holderConjugate (Lp.memLp _)), integral_congr_ae hpair,
-      integral_add (hint _) (hint _), integral_ofReal, integral_ofReal,
-      Lp.integral_norm_rpow_eq_norm_rpow hp0.ne' hpt.ne,
-      Lp.integral_norm_rpow_eq_norm_rpow hp0.ne' hpt.ne, RCLike.ofReal_add]
+      integral_add (hint _) (hint _)]
+    simp only [integral_ofReal, r, Lp.integral_norm_rpow_eq_norm_rpow hp0.ne' hpt.ne, S,
+      RCLike.ofReal_add]
   -- Hölder's inequality for the pairing of `Lᵖ` with `L^q`.
   have hH (u : Lp 𝕜 p μ) (v : Lp 𝕜 q' μ) : ‖∫ x, ⟪u x, v x⟫_𝕜 ∂μ‖ ≤ ‖u‖ * ‖v‖ := by
-    rw [← toReal_eNorm, Lp.norm_def, Lp.norm_def, ← ENNReal.toReal_mul]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top u) (Lp.eLpNorm_ne_top v))
-      TauCeti.enorm_integral_inner_le
+    rw [← MemLp.innerLpCLM_apply (Lp.memLp u)]
+    exact ((Lp.memLp u).innerLpCLM 𝕜).le_of_opNorm_le (MemLp.norm_innerLpCLM_le _) v
   have hS0 : 0 ≤ S := by positivity
   refine le_two_mul_rpow_of_le_add_mul hpq hS0 (norm_nonneg f) (norm_nonneg g)
     (norm_nonneg (Φ + Ψ)) (norm_nonneg (Φ - Ψ)) ?_ ?_
@@ -299,8 +267,11 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le {𝕜 : 
       (by rw [hq']; exact hpq.symm) (by rw [hq']; nlinarith [hpq.sub_one_mul_conj, hpq.symm.pos])
       Φ Ψ
     rw [hq'] at hc
+    have hpow {u : Lp 𝕜 p μ} {v : Lp 𝕜 q' μ} (h : ‖v‖ ≤ ‖u‖ ^ (r - 1)) : ‖v‖ ^ q ≤ ‖u‖ ^ r := by
+      rw [← hpq.sub_one_mul_conj, Real.rpow_mul (norm_nonneg u)]
+      exact Real.rpow_le_rpow (norm_nonneg v) h hpq.symm.nonneg
     exact hc.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (by positivity)
-      (add_le_add hΦ hΨ) (by linarith)) zero_le_two)
+      (add_le_add (hpow hΦ) (hpow hΨ)) (by linarith)) zero_le_two)
 
 section UniformConvex
 

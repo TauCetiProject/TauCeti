@@ -28,8 +28,8 @@ from the parallelogram identity, superadditivity of `t ↦ t ^ (q / 2)` on `[0, 
 mean inequality `(s + t) ^ r ≤ 2 ^ (r - 1) * (s ^ r + t ^ r)`. Integrating it gives Clarkson's
 inequality for `Lᵖ` spaces, `2 ≤ p < ∞`, and with it their uniform convexity.
 
-For `0 ≤ q ≤ 2` the same two ingredients, with subadditivity and concavity of `t ↦ t ^ (q / 2)`
-in place of superadditivity and convexity, give the reverse bound
+For `0 ≤ q ≤ 2`, the parallelogram identity together with concavity and subadditivity of
+`t ↦ t ^ (q / 2)` gives instead the upper bound
 `‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ q + ‖b‖ ^ q)`.
 
 For complex scalars and Hölder conjugates `1 < p ≤ 2` and `q`, the second inequality
@@ -58,17 +58,25 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpaceable E]
 
+/-- `x ^ q = (x ^ 2) ^ (q / 2)` for `0 ≤ x`, the form in which the parallelogram identity enters
+both pointwise Clarkson inequalities. -/
+private theorem rpow_eq_sq_rpow_div_two {x : ℝ} (hx : 0 ≤ x) (q : ℝ) :
+    x ^ q = (x ^ 2) ^ (q / 2) := by
+  rw [Real.rpow_div_two_eq_sqrt _ (sq_nonneg x), Real.sqrt_sq hx]
+
+/-- The parallelogram identity with squared norms. -/
+private theorem norm_add_sq_add_norm_sub_sq (a b : E) :
+    ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
+  simpa only [sq] using InnerProductSpaceable.parallelogram_identity a b
+
 /-- **The pointwise Clarkson inequality.** For `2 ≤ q` and vectors `a`, `b` of a normed group
 satisfying the parallelogram identity,
 `‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q)`. -/
 theorem norm_add_rpow_add_norm_sub_rpow_le {q : ℝ} (hq : 2 ≤ q) (a b : E) :
     ‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q) := by
   have hr : 1 ≤ q / 2 := by linarith
-  have hsq (x : E) : ‖x‖ ^ q = (‖x‖ ^ 2) ^ (q / 2) := by
-    rw [← Real.rpow_natCast_mul (norm_nonneg x)]
-    norm_num [mul_div_cancel₀]
-  have hpar : ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
-    simpa only [sq] using InnerProductSpaceable.parallelogram_identity a b
+  have hsq (x : E) := rpow_eq_sq_rpow_div_two (norm_nonneg x) q
+  have hpar := norm_add_sq_add_norm_sub_sq a b
   calc ‖a + b‖ ^ q + ‖a - b‖ ^ q
       = (‖a + b‖ ^ 2) ^ (q / 2) + (‖a - b‖ ^ 2) ^ (q / 2) := by rw [hsq, hsq]
     _ ≤ (‖a + b‖ ^ 2 + ‖a - b‖ ^ 2) ^ (q / 2) :=
@@ -89,11 +97,8 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_two_mul {q : ℝ} (hq₀ : 0 ≤ q) (
     (a b : E) : ‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ q + ‖b‖ ^ q) := by
   have hs₀ : 0 ≤ q / 2 := by linarith
   have hs₁ : q / 2 ≤ 1 := by linarith
-  have hsq (x : E) : ‖x‖ ^ q = (‖x‖ ^ 2) ^ (q / 2) := by
-    rw [← Real.rpow_natCast_mul (norm_nonneg x)]
-    norm_num [mul_div_cancel₀]
-  have hpar : ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
-    simpa only [sq] using InnerProductSpaceable.parallelogram_identity a b
+  have hsq (x : E) := rpow_eq_sq_rpow_div_two (norm_nonneg x) q
+  have hpar := norm_add_sq_add_norm_sub_sq a b
   -- Concavity of `t ↦ t ^ (q / 2)` at the midpoint of `‖a + b‖ ^ 2` and `‖a - b‖ ^ 2`.
   have hmid : 1 / 2 * (‖a + b‖ ^ 2) ^ (q / 2) + 1 / 2 * (‖a - b‖ ^ 2) ^ (q / 2) ≤
       (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by
