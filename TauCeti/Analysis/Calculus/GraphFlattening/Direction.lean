@@ -60,7 +60,9 @@ which, for `w` with values in any real normed space, gives Hölder and sup bound
 `TauCeti.norm_fderiv_fderiv_comp_shearAlong_le`). A shear by a `G`-Lipschitz function is
 `(1 + G)`-Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so it maps balls about `y₀` into balls
 about its image with radii scaled by `1 + G` (`TauCeti.dist_shearAlong_le`,
-`TauCeti.dist_shearAlong_lt`), and composing with it preserves Hölder
+`TauCeti.dist_shearAlong_lt`), carries preimages of ball intersections cleanly
+(`TauCeti.preimage_shearAlong_inter_ball_subset`,
+`TauCeti.preimage_shearAlong_inter_ball_inter_ball_eq`), and composing with it preserves Hölder
 continuity (`TauCeti.holderOnWith_comp_shearAlong`).
 -/
 
@@ -167,6 +169,21 @@ theorem dist_shearAlong_lt (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : Lipschitz
     {r : ℝ} (hy : dist y y₀ < r) : dist (shearAlong γ ν y) (shearAlong γ ν y₀) < (1 + G) * r :=
   (dist_shearAlong_le hν hγ le_rfl).trans_lt (by gcongr)
 
+/-- **The flattened image of a smaller ball.** For a `G`-Lipschitz height `γ` invariant along `ν`
+with `‖ν‖ ≤ 1`, if `r ≤ ρ` and `(1 + G) r ≤ s`, the preimage of `Ω ∩ B(x₀, r)` under the shear
+`Φ = shearAlong γ ν` lies in the preimage of `Ω ∩ B(x₀, ρ)` and in the ball of radius `s` about
+`Ψ x₀`, for the inverse shear `Ψ = shearAlong (-γ) ν`. -/
+theorem preimage_shearAlong_inter_ball_subset (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : LipschitzWith G γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {Ω : Set E} {x₀ : E} {ρ r s : ℝ} (hr : r ≤ ρ)
+    (hrs : (1 + G) * r ≤ s) :
+    shearAlong γ ν ⁻¹' (Ω ∩ Metric.ball x₀ r) ⊆
+      shearAlong γ ν ⁻¹' (Ω ∩ Metric.ball x₀ ρ) ∩ Metric.ball (shearAlong (-γ) ν x₀) s :=
+  fun _ ⟨hyΩ, hyb⟩ => by
+    refine ⟨⟨hyΩ, Metric.ball_subset_ball hr hyb⟩, ?_⟩
+    have h := dist_shearAlong_lt hν hγ.neg hyb
+    rw [shearAlong_neg_shearAlong hγν] at h
+    exact h.trans_le hrs
+
 /-- A function Hölder on `t`, composed with a shear by a `G`-Lipschitz function that maps `s` into
 `t`, is Hölder on `s`, the constant multiplied by `(1 + G)^α`. -/
 theorem holderOnWith_comp_shearAlong {F : Type*} [PseudoMetricSpace F] (hν : ‖ν‖ ≤ 1)
@@ -177,6 +194,30 @@ theorem holderOnWith_comp_shearAlong {F : Type*} [PseudoMetricSpace F] (hν : �
   rwa [mul_one] at h
 
 end Lipschitz
+
+section InnerProductLipschitz
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : E → ℝ} {ν : E}
+
+/-- **Inside a small ball, the flattened region is the half-space.** If `γ` is `G`-Lipschitz and
+invariant along a unit vector `ν`, `Ω` agrees inside `B(x₀, ρ)` with the region `{γ x < ⟪x, ν⟫}`
+above the graph of `γ`, and `(1 + G) r ≤ ρ`, then inside the ball of radius `r` about `Ψ x₀`, for
+the inverse shear `Ψ = shearAlong (-γ) ν`, the preimage of `Ω ∩ B(x₀, ρ)` under the shear
+`Φ = shearAlong γ ν` is the half-space `{0 < ⟪y, ν⟫}`. -/
+theorem preimage_shearAlong_inter_ball_inter_ball_eq (hν : ‖ν‖ = 1) {G : ℝ≥0}
+    (hγ : LipschitzWith G γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {Ω : Set E} {x₀ : E}
+    {ρ r : ℝ} (hΩ : ∀ x ∈ Metric.ball x₀ ρ, x ∈ Ω ↔ γ x < ⟪x, ν⟫_ℝ) (hr : (1 + G) * r ≤ ρ) :
+    shearAlong γ ν ⁻¹' (Ω ∩ Metric.ball x₀ ρ) ∩ Metric.ball (shearAlong (-γ) ν x₀) r =
+      {y | 0 < ⟪y, ν⟫_ℝ} ∩ Metric.ball (shearAlong (-γ) ν x₀) r := by
+  refine Set.ext fun y => and_congr_left fun hy => ?_
+  have hb : shearAlong γ ν y ∈ Metric.ball x₀ ρ := by
+    have h := dist_shearAlong_lt hν.le hγ hy
+    rw [shearAlong_shearAlong_neg hγν] at h
+    exact h.trans_le hr
+  rw [mem_preimage, mem_inter_iff, and_iff_left hb, hΩ _ hb, mem_ofPred_eq, ← sub_pos,
+    real_inner_shearAlong_sub hν hγν]
+
+end InnerProductLipschitz
 
 section Derivative
 
