@@ -65,7 +65,7 @@ Breuil–Kisin charts and Kisin modules.
   `TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero`,
   `TauCeti.WittVector.not_frobeniusEquiv_pow_dvd_natCast`:
   `ker θ_n = φⁿ(ker θ)`, `ker θ_n = (φⁿ(ξ)) ↔ ker θ = (ξ)`, when `ker θ = (ξ)` we have
-  `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`, and if moreover `(p : A) ≠ 0`, `φⁿ(ξ) ∤ p`.
+  `φⁿ(ξ) ∣ a ↔ θ_n(a) = 0`, and if moreover `(m : A) ≠ 0`, `φⁿ(ξ) ∤ m`.
 * `TauCeti.WittVector.coeff_zero_eq_zero_of_forall_fontaineThetaShifted_eq_zero`,
   `TauCeti.WittVector.mem_iInf_ker_fontaineThetaShifted_of_natCast_mul`,
   `TauCeti.WittVector.iInf_ker_fontaineThetaShifted_eq_bot`,
@@ -242,12 +242,12 @@ theorem frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero {ξ : 𝕎 A♭}
   rw [← mem_span_singleton, ← ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow h n,
     RingHom.mem_ker]
 
-/-- If `ker θ = (ξ)` and `(p : A) ≠ 0`, then no Frobenius translate `φⁿ(ξ)` divides `p`. -/
+/-- If `ker θ = (ξ)` and `(m : A) ≠ 0`, then no Frobenius translate `φⁿ(ξ)` divides `m`. -/
 theorem not_frobeniusEquiv_pow_dvd_natCast {ξ : 𝕎 A♭}
-    (h : RingHom.ker (fontaineTheta A p) = span {ξ}) (hp : (p : A) ≠ 0) (n : ℕ) :
-    ¬(frobeniusEquiv p A♭ ^ n) ξ ∣ (p : 𝕎 A♭) := by
+    (h : RingHom.ker (fontaineTheta A p) = span {ξ}) {m : ℕ} (hm : (m : A) ≠ 0) (n : ℕ) :
+    ¬(frobeniusEquiv p A♭ ^ n) ξ ∣ (m : 𝕎 A♭) := by
   rw [frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero h n, map_natCast]
-  exact hp
+  exact hm
 
 /-- If every `θ_n` kills `a`, then the zeroth Witt coordinate `a.coeff 0` vanishes. -/
 theorem coeff_zero_eq_zero_of_forall_fontaineThetaShifted_eq_zero {a : 𝕎 A♭}
