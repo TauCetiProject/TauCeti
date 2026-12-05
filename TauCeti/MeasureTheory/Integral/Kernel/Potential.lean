@@ -27,10 +27,13 @@ any filter with a countable basis; the quantitative estimates need no topology o
 A kernel `G x y` on a bounded set `s` that is dominated by a translation kernel, `|G x y| ≤
 |K (x - y)| + C` with `K` only locally integrable, still integrates against integrable weights:
 `(x, y) ↦ G x y * g y` is integrable on `s × s`
-(`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`). Green kernels of bounded
-domains are dominated in this way by the fundamental solution, which is locally integrable but not
-integrable. For a symmetric kernel `G`, Fubini's theorem moves `G` from a bounded weight `ψ`
-supported in `s` onto `f`: `∫_s f(x) ∫ G(x, y) ψ(y) dy dx = ∫_s ψ(y) ∫_s G(y, x) f(x) dx dy`
+(`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`), and the integral operator
+`g ↦ ∫_s G(·, y) g(y) dy` is bounded on `L¹(s)`
+(`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`). Green kernels
+of bounded domains are dominated in this way by the fundamental solution, which is locally
+integrable but not integrable. For a symmetric kernel `G`, Fubini's theorem moves `G` from a
+bounded weight `ψ` supported in `s` onto `f`:
+`∫_s f(x) ∫ G(x, y) ψ(y) dy dx = ∫_s ψ(y) ∫_s G(y, x) f(x) dx dy`
 (`MeasureTheory.Integrable.setIntegral_mul_integral_mul_comm`).
 -/
 
@@ -323,6 +326,42 @@ theorem integrable_uncurry_mul_of_abs_le {K : E → ℝ} (hK : LocallyIntegrable
     _ < ⊤ := by
         rw [lintegral_const_mul' _ _ hM.ne]
         exact ENNReal.mul_lt_top hM hg.2
+
+/-- **Integral operators with a locally integrable singularity are bounded on `L¹`.** Let `s` be a
+bounded measurable set and let the kernel `G` satisfy `|G x y| ≤ |K (x - y)| + C` at distinct
+points `x, y` of `s`, where `K` is locally integrable. Then there is a finite `M` with
+`‖x ↦ ∫_s G x y g y dy‖_{L¹(s)} ≤ M ‖g‖_{L¹(s)}` for every `g` that is a.e.-strongly measurable on
+`s`. -/
+theorem exists_eLpNorm_setIntegral_mul_le_of_abs_le {K : E → ℝ} (hK : LocallyIntegrable K μ)
+    {s : Set E} (hs : MeasurableSet s) (hsb : Bornology.IsBounded s) {C : ℝ} {G : E → E → ℝ}
+    (hGm : AEStronglyMeasurable (Function.uncurry G) ((μ.restrict s).prod (μ.restrict s)))
+    (hG : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → |G x y| ≤ |K (x - y)| + C) :
+    ∃ M : ENNReal, M ≠ ⊤ ∧ ∀ g : E → ℝ, AEStronglyMeasurable g (μ.restrict s) →
+      eLpNorm (fun x ↦ ∫ y in s, G x y * g y ∂μ) 1 (μ.restrict s) ≤
+        M * eLpNorm g 1 (μ.restrict s) := by
+  obtain ⟨R, hR⟩ := hsb.subset_closedBall 0
+  refine ⟨(∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s,
+    (ENNReal.add_lt_top.2 ⟨(hK.integrableOn_isCompact (isCompact_closedBall _ _)).2,
+      ENNReal.mul_lt_top eNorm_lt_top hsb.measure_lt_top⟩).ne, fun g hg ↦ ?_⟩
+  have hGg : AEStronglyMeasurable (Function.uncurry fun x y ↦ G x y * g y)
+      ((μ.restrict s).prod (μ.restrict s)) :=
+    hGm.mul hg.comp_snd
+  have hint : AEStronglyMeasurable (fun x ↦ ∫ y in s, G x y * g y ∂μ) (μ.restrict s) :=
+    hGg.integral_prod_right'
+  rw [eLpNorm_one_eq_lintegral_eNorm hint, eLpNorm_one_eq_lintegral_eNorm hg]
+  calc ∫⁻ x in s, ‖∫ y in s, G x y * g y ∂μ‖ₑ ∂μ
+      ≤ ∫⁻ x in s, ∫⁻ y in s, ‖G x y * g y‖ₑ ∂μ ∂μ :=
+        lintegral_mono fun x ↦ eNorm_integral_le_lintegral_eNorm _
+    _ = ∫⁻ y in s, (∫⁻ x in s, ‖G x y‖ₑ ∂μ) * ‖g y‖ₑ ∂μ := by
+        rw [lintegral_lintegral_swap hGg.eNorm]
+        refine lintegral_congr fun y ↦ ?_
+        simp_rw [eNorm_mul]
+        exact lintegral_mul_const' _ _ eNorm_ne_top
+    _ ≤ _ := by
+        rw [← lintegral_const_mul'' _ hg.aemeasurable.eNorm]
+        refine setLIntegral_mono' hs fun y hy ↦ ?_
+        gcongr
+        exact setLIntegral_enorm_le_of_abs_le hs hR hG hy
 
 end LocallyIntegrable
 

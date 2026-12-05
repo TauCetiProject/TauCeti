@@ -176,39 +176,13 @@ theorem exists_eLpNorm_setIntegral_ballGreenKernel_mul_le :
       eLpNorm (fun x ↦ ∫ y in ball 0 1, ballGreenKernel (n + 1) x y * g y) 1
           (volume.restrict (ball 0 1)) ≤
         C * eLpNorm g 1 (volume.restrict (ball 0 1)) := by
-  set B := ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
   obtain ⟨z, hz⟩ : ∃ z : EuclideanSpace ℝ (Fin (n + 1)), ‖z‖ = 2 :=
     ⟨EuclideanSpace.single 0 2, by simp⟩
-  refine ⟨(∫⁻ t, ‖(ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 2).indicator
-      (newtonianKernel (n + 1)) t‖ₑ) + ‖newtonianKernel (n + 1) z‖ₑ * volume B, ?_,
-    fun g hg ↦ ?_⟩
-  · refine ENNReal.add_ne_top.2 ⟨?_, ENNReal.mul_ne_top eNorm_ne_top measure_ball_lt_top.ne⟩
-    exact (integrable_indicator_ball_newtonianKernel (n + 1) 0 2).hasFiniteIntegral.ne
-  have hGm : AEMeasurable (fun p : EuclideanSpace ℝ (Fin (n + 1)) × _ ↦
-      ‖ballGreenKernel (n + 1) p.1 p.2‖ₑ * ‖g p.2‖ₑ)
-      ((volume.restrict B).prod (volume.restrict B)) :=
-    (measurable_ballGreenKernel (n + 1)).eNorm.aemeasurable.mul
-      (hg.aemeasurable.eNorm.comp_snd)
-  have hGg : AEStronglyMeasurable (fun x ↦ ∫ y in B, ballGreenKernel (n + 1) x y * g y)
-      (volume.restrict B) :=
-    ((measurable_ballGreenKernel (n + 1)).aestronglyMeasurable.mul
-      hg.comp_snd).integral_prod_right'
-  rw [eLpNorm_one_eq_lintegral_eNorm hGg, eLpNorm_one_eq_lintegral_eNorm hg]
-  calc ∫⁻ x in B, ‖∫ y in B, ballGreenKernel (n + 1) x y * g y‖ₑ
-      ≤ ∫⁻ x in B, ∫⁻ y in B, ‖ballGreenKernel (n + 1) x y‖ₑ * ‖g y‖ₑ :=
-        lintegral_mono fun x ↦ (eNorm_integral_le_lintegral_eNorm _).trans_eq
-          (lintegral_congr fun y ↦ eNorm_mul _ _)
-    _ = ∫⁻ y in B, (∫⁻ x in B, ‖ballGreenKernel (n + 1) x y‖ₑ) * ‖g y‖ₑ := by
-        rw [lintegral_lintegral_swap hGm]
-        refine lintegral_congr fun y ↦ ?_
-        have hmeas : Measurable fun x ↦ ballGreenKernel (n + 1) x y :=
-          (measurable_ballGreenKernel (n + 1)).comp (measurable_id.prodMk measurable_const)
-        exact lintegral_mul_const'' _ hmeas.eNorm.aemeasurable
-    _ ≤ _ := by
-        rw [← lintegral_const_mul'' _ hg.aemeasurable.eNorm]
-        refine setLIntegral_mono' measurableSet_ball fun y hy ↦ ?_
-        gcongr
-        exact setLIntegral_enorm_ballGreenKernel_le hy hz
+  refine (locallyIntegrable_newtonianKernel (n + 1)).exists_eLpNorm_setIntegral_mul_le_of_abs_le
+    measurableSet_ball isBounded_ball (C := |newtonianKernel (n + 1) z|)
+    (measurable_ballGreenKernel _).aestronglyMeasurable fun x hx y hy hxy => ?_
+  rw [newtonianKernel_sub_comm _ x y]
+  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm hz
 
 end Integrals
 

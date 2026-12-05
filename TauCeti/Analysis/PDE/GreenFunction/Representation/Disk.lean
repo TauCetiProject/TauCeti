@@ -116,12 +116,6 @@ section Smooth
 
 variable {f : EuclideanSpace ℝ (Fin 2) → ℝ}
 
-/-- The Newtonian potential in the coordinates `e`: `((Φ ∘ e) ⋆ f)(x) = ∫ Φ(e y - e x) f(y) dy`. -/
-private theorem planarNewtonianKernel_comp_convolution_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    ((planarNewtonianKernel ∘ e) ⋆ f) x = ∫ y, planarNewtonianKernel (e y - e x) * f y := by
-  rw [convolution_eq_swap]
-  simp [planarNewtonianKernel_sub_comm (e x)]
-
 /-- The reflected logarithmic term does not vanish at a point of the closed disk and a point of
 the open disk. -/
 private theorem one_sub_conj_mul_ne_zero {x y : EuclideanSpace ℝ (Fin 2)} (hx : ‖x‖ ≤ 1)
