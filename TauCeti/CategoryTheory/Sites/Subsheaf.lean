@@ -25,6 +25,7 @@ namespace CategoryTheory.Subfunctor
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} (G : Subfunctor F)
 
 /-- A section lies in the sheafification of `G` iff its sieve in `G` is a covering sieve. -/
+@[simp]
 theorem mem_sheafify_iff (J : GrothendieckTopology C) {U : Cᵒᵖ} (s : F.obj U) :
     s ∈ (G.sheafify J).obj U ↔ G.sieveOfSection s ∈ J (Opposite.unop U) :=
   Iff.rfl

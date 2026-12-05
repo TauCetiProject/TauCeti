@@ -441,11 +441,11 @@ theorem jointlySurjectiveZariski_idempotentComponent :
   fin_cases k
   · refine ⟨false, ?_⟩
     rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
-    simp only [Bool.false_eq_true, ↓reduceIte]
+    simp only [Bool.false_eq_true, ↓reduceIte, CommAlgCat.hom_comp, AlgHom.comp_apply]
     exact kill _ _ (by rw [mul_comm]; exact hmul)
   · refine ⟨true, ?_⟩
     rw [yoneda_obj_op_map_op_op, mem_idempotentComponent_iff]
-    simp only [↓reduceIte]
+    simp only [↓reduceIte, CommAlgCat.hom_comp, AlgHom.comp_apply]
     exact kill _ _ hmul
 
 end Idempotent
