@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.UnitBall
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.AlgebraicTopology.Disk
-public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Attachment
+public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Topology.Circle.Degree

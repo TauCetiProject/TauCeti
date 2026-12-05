@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Distribution.Graph
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Hom
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Graph connections on products of vector spaces
