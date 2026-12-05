@@ -16,8 +16,11 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 Let `β₁, …, βₙ` be elements of a `K`-algebra whose `q`-th powers lie in `K`. Every monomial
 `∏ βⱼ ^ eⱼ` is a `K`-multiple of the reduced monomial `∏ βⱼ ^ (eⱼ % q)`, so the `qⁿ` reduced
 monomials, with exponents `0 ≤ rⱼ < q`, span `K[β₁, …, βₙ]`. Hence `[K[β] : K] ≤ qⁿ`, and when
-equality holds, which is what Kummer independence of the classes of the `βⱼ ^ q` in `Kˣ ⧸ (Kˣ)^q`
-gives, the reduced monomials are linearly independent over `K`.
+equality holds the reduced monomials are linearly independent over `K`. Equality is a hypothesis
+here: in a general `K`-algebra it does not follow from Kummer independence. It does when the `βⱼ`
+lie in a field extension of `K`, `K` contains a primitive `q`-th root of unity, and the classes of
+the `βⱼ ^ q` in `Kˣ ⧸ (Kˣ)^q` generate a subgroup of order `qⁿ`; see
+`TauCeti.FieldTheory.Kummer.Independent`.
 
 In Yu's `p`-adic method this independence is how Kummer conjugates separate support classes: an
 algebraic relation `∑_r c_r ∏ βⱼ ^ rⱼ = 0` with `c_r ∈ K` forces every `c_r` to vanish.
