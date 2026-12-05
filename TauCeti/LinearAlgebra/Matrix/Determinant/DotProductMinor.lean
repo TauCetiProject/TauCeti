@@ -108,15 +108,9 @@ theorem sum_neg_one_pow_mul_vecMul_mul_det_submatrix_succAbove
     ∑ j : Fin (d + 1), (-1 : R) ^ (i.val + j.val) * (f ᵥ* A) j *
         (A.submatrix i.succAbove j.succAbove).det =
       f i * A.det := by
-  have h := sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove Aᵀ f i
-  rw [det_transpose] at h
-  rw [← h]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hsub : (Aᵀ.submatrix j.succAbove i.succAbove).det =
-      (A.submatrix i.succAbove j.succAbove).det := by
-    rw [← det_transpose, transpose_submatrix, transpose_transpose]
-  have hdot : Aᵀ j ⬝ᵥ f = (f ᵥ* A) j := by simp [vecMul, dotProduct, mul_comm]
-  rw [hsub, hdot, add_comm i.val j.val]
+  simpa only [← transpose_submatrix, det_transpose, ← mulVec_transpose, mulVec,
+    add_comm _ i.val] using
+    sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove Aᵀ f i
 
 /-- Column-dual maximal-minor cocycle identity: for any `d × (d + 1)` matrix `B` and vector
 `f : Fin d → R`, the alternating sum of the `d × d` maximal minors of `B` weighted by `(f ᵥ* B) j`
@@ -125,12 +119,8 @@ theorem sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove_eq_zero
     (B : Matrix (Fin d) (Fin (d + 1)) R) (f : Fin d → R) :
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (f ᵥ* B) j *
         (B.submatrix id j.succAbove).det = 0 := by
-  rw [← sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero Bᵀ f]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hsub : (Bᵀ.submatrix j.succAbove id).det = (B.submatrix id j.succAbove).det := by
-    rw [← det_transpose, transpose_submatrix, transpose_transpose]
-  have hdot : Bᵀ j ⬝ᵥ f = (f ᵥ* B) j := by simp [vecMul, dotProduct, mul_comm]
-  rw [hsub, hdot]
+  simpa only [← transpose_submatrix, det_transpose, ← mulVec_transpose, mulVec] using
+    sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero Bᵀ f
 
 /-- If `f ᵥ* B = 1` for a `d × (d + 1)` matrix `B`, then the alternating sum of its `d × d`
 maximal minors vanishes. -/
