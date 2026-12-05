@@ -67,19 +67,32 @@ theorem semilinearMap_basis_self (b' : Module.Basis ι R' M') (h : ∀ i, f (b i
   have hs : s.map (OrderIso.refl ι).toOrderEmbedding.toEmbedding = s := by ext; simp
   simpa [hs] using semilinearMap_basis f b b' (OrderIso.refl ι).toOrderEmbedding h s
 
-/-- If `f (b i) = b' (j i)` for an order embedding `j`, the `t`-coordinate of `semilinearMap f x`
-in `b'.ExteriorAlgebra` is the sum of `a (b.ExteriorAlgebra.repr x s)` over `s` in the support of
-`b.ExteriorAlgebra.repr x` mapping to `t`. -/
+/-- If `f (b i) = b' (j i)` for an order embedding `j`, the representation of `semilinearMap f x`
+in `b'.ExteriorAlgebra` is obtained by applying `a` to the coordinates of `b.ExteriorAlgebra.repr x`
+and embedding their indices along `Finset.map j.toEmbedding`. -/
 theorem basis_repr_semilinearMap (b' : Module.Basis κ R' M') (j : ι ↪o κ)
-    (h : ∀ i, f (b i) = b' (j i)) (x : ExteriorAlgebra R M) (t : Finset κ) :
-    b'.ExteriorAlgebra.repr (semilinearMap f x) t =
-      ∑ s ∈ (b.ExteriorAlgebra.repr x).support,
-        if s.map j.toEmbedding = t then a (b.ExteriorAlgebra.repr x s) else 0 := by
+    (h : ∀ i, f (b i) = b' (j i)) (x : ExteriorAlgebra R M) :
+    b'.ExteriorAlgebra.repr (semilinearMap f x) =
+      Finsupp.embDomain (Finset.mapEmbedding j.toEmbedding).toEmbedding
+        (Finsupp.mapRange a (map_zero a) (b.ExteriorAlgebra.repr x)) := by
+  ext t
   rw [← Module.Basis.coord_apply]
   conv_lhs => rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply,
     Finsupp.sum, map_sum]
   simp only [semilinearMap_smul, semilinearMap_basis f b b' j h, map_sum, map_smul,
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul, mul_boole]
+  by_cases ht : ∃ s : Finset ι, s.map j.toEmbedding = t
+  · rcases ht with ⟨s, rfl⟩
+    rw [Finset.sum_eq_single s]
+    · simpa [Finset.mapEmbedding_apply] using
+        (Finsupp.embDomain_apply_self (Finset.mapEmbedding j.toEmbedding).toEmbedding
+          (Finsupp.mapRange a (map_zero a) (b.ExteriorAlgebra.repr x)) s).symm
+    · exact fun _ _ hts ↦ ite_eq_right fun hmap ↦
+        (hts (Finset.map_injective j.toEmbedding hmap)).elim
+    · exact fun hs ↦ by simp [Finsupp.notMem_support_iff.mp hs]
+  · rw [Finset.sum_eq_zero fun s _ ↦ ite_eq_right fun hmap ↦ (ht ⟨s, hmap⟩).elim]
+    exact (Finsupp.embDomain_of_notMem_range _ _ _
+      (by simpa [Finset.mapEmbedding_apply] using ht)).symm
 
 /-- If `f (b i) = b' (j i)` for an order embedding `j`, the `(s.map j.toEmbedding)`-coordinate of
 `semilinearMap f x` in `b'.ExteriorAlgebra` is `a` applied to the `s`-coordinate of `x`. -/
@@ -87,10 +100,10 @@ theorem basis_repr_semilinearMap_map (b' : Module.Basis κ R' M') (j : ι ↪o �
     (h : ∀ i, f (b i) = b' (j i)) (x : ExteriorAlgebra R M) (s : Finset ι) :
     b'.ExteriorAlgebra.repr (semilinearMap f x) (s.map j.toEmbedding) =
       a (b.ExteriorAlgebra.repr x s) := by
-  rw [basis_repr_semilinearMap f b b' j h, Finset.sum_eq_single s]
-  · simp
-  · exact fun _ _ hts ↦ ite_eq_right fun hmap ↦ (hts (Finset.map_injective j.toEmbedding hmap)).elim
-  · exact fun hs ↦ by simp [Finsupp.notMem_support_iff.mp hs]
+  rw [basis_repr_semilinearMap f b b' j h]
+  simpa [Finset.mapEmbedding_apply] using
+    Finsupp.embDomain_apply_self (Finset.mapEmbedding j.toEmbedding).toEmbedding
+      (Finsupp.mapRange a (map_zero a) (b.ExteriorAlgebra.repr x)) s
 
 /-- If `f (b i) = b' (j i)` for an order embedding `j`, `semilinearMap f x` has zero coordinate in
 `b'.ExteriorAlgebra` at every `t ∉ Set.range (Finset.map j.toEmbedding)`. -/
@@ -99,7 +112,7 @@ theorem basis_repr_semilinearMap_of_notMem_range (b' : Module.Basis κ R' M') (j
     (ht : t ∉ Set.range (Finset.map j.toEmbedding)) :
     b'.ExteriorAlgebra.repr (semilinearMap f x) t = 0 := by
   rw [basis_repr_semilinearMap f b b' j h]
-  exact Finset.sum_eq_zero fun s _ ↦ ite_eq_right fun hmap ↦ (ht ⟨s, hmap⟩).elim
+  exact Finsupp.embDomain_of_notMem_range _ _ _ (by simpa [Finset.mapEmbedding_apply] using ht)
 
 /-- If `f (b i) = b' i` for all `i`, `semilinearMap f` acts coordinatewise by `a`. -/
 theorem basis_repr_semilinearMap_self (b' : Module.Basis ι R' M') (h : ∀ i, f (b i) = b' i)
@@ -119,9 +132,12 @@ theorem semilinearMap_injective_of_basis {ι : Type w₁} {κ : Type w₂} (f : 
     (h : ∀ i, f (b i) = b' (j i)) (ha : Function.Injective a) :
     Function.Injective (semilinearMap f) := by
   classical
+  -- `Module.Basis.ExteriorAlgebra` requires linear orders on the index types, whereas the
+  -- conclusion is order-independent; choose a well-order on `κ` and pull it back along `j`.
   let : LinearOrder κ := WellOrderingRel.isWellOrder.linearOrder
   let : LinearOrder ι := LinearOrder.lift' j j.injective
-  let j' : ι ↪o κ := ⟨j, Iff.rfl⟩
+  -- `j i₁ ≤ j i₂ ↔ i₁ ≤ i₂` holds by definition of `LinearOrder.lift'`.
+  let j' : ι ↪o κ := OrderEmbedding.ofMapLEIff j (fun _ _ ↦ Iff.rfl)
   intro x y hxy
   apply b.ExteriorAlgebra.repr.injective; ext s; apply ha
   rw [← basis_repr_semilinearMap_map f b b' j' h x s,

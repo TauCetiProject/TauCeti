@@ -203,7 +203,8 @@ theorem coe_semilinearMapExteriorPower (f : M →ₛₗ[a] M') (d : ℕ) (x : �
 @[simp]
 theorem semilinearMapExteriorPower_ιMulti (f : M →ₛₗ[a] M') (d : ℕ) (v : Fin d → M) :
     semilinearMapExteriorPower f d (exteriorPower.ιMulti R d v) =
-      exteriorPower.ιMulti R' d (f ∘ v) := by exact Subtype.ext (semilinearMap_ιMulti f v)
+      exteriorPower.ιMulti R' d (f ∘ v) :=
+  Subtype.ext (by simp [exteriorPower.ιMulti_apply_coe])
 
 /-- Composition law for `semilinearMapExteriorPower` on two composable semilinear maps. -/
 theorem semilinearMapExteriorPower_comp {R'' : Type u₃} {M'' : Type v₃} [CommRing R'']
@@ -284,10 +285,9 @@ theorem semilinearMap_id :
   simp
 
 /-- The identity linear map induces the identity on `⋀[R]^d M`. -/
-@[simp]
 theorem semilinearMapExteriorPower_id (d : ℕ) :
-    semilinearMapExteriorPower (LinearMap.id : M →ₗ[R] M) d = LinearMap.id :=
-  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+    semilinearMapExteriorPower (LinearMap.id : M →ₗ[R] M) d = LinearMap.id := by
+  simp
 
 end Id
 
