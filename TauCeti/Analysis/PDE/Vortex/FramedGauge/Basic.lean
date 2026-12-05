@@ -858,12 +858,14 @@ private theorem mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul
       g z * (((y z 1 : ℂ) - I * y z 0) / 2) +
         (2 : ℂ)⁻¹ * ((fderiv ℝ g z 1 : ℂ) + I * (fderiv ℝ g z I : ℂ)) :=
     mul_right_cancel₀ hy₀ (by linear_combination hD)
-  have hre := congrArg Complex.re hc
-  have him := congrArg Complex.im hc
-  simp only [Fin.isValue, mul_re, div_ofNat_re, sub_re, ofReal_re, I_re, zero_mul, I_im, ofReal_im,
-    mul_zero, sub_self, sub_zero, div_ofNat_im, sub_im, mul_im, one_mul, zero_add, zero_sub, add_re,
-    inv_re, re_ofNat, normSq_ofNat, div_self_mul_self', add_zero, inv_im, im_ofNat, neg_zero,
-    zero_div, add_im] at hre him
+  -- The real and imaginary parts of `2 hc` are the two component equations.
+  have hz : (⟨g z * (x z 1 - y z 1) - fderiv ℝ g z 1, -(g z * (x z 0 - y z 0)) - fderiv ℝ g z I⟩ :
+      ℂ) = 0 := by
+    rw [mk_eq_add_mul_I]
+    push_cast
+    linear_combination 2 * hc
+  obtain ⟨hre, him⟩ := Complex.ext_iff.1 hz
+  simp only [zero_re, zero_im] at hre him
   constructor <;> linarith
 
 /-- **The connections of two holomorphic fields whose sections differ by a real factor.** Let `x`
@@ -887,7 +889,8 @@ theorem smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul
       fderiv ℝ g z 1 • imCLM - fderiv ℝ g z I • reCLM := by
   obtain ⟨h₀, h₁⟩ := mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul hxp hxq hyp hyq hg hx hy hα hy₀
   ext v
-  simp [connectionDifferenceCLM_apply]
+  simp only [connectionDifferenceCLM_apply, smul_add, add_apply, smul_apply, reCLM_apply,
+    smul_eq_mul, imCLM_apply, sub_apply]
   linear_combination v.re * h₀ + v.im * h₁
 
 /-- Covariant derivatives transform by multiplication by the circle-valued gauge. -/

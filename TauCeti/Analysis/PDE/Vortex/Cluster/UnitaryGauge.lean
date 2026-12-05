@@ -189,6 +189,19 @@ theorem exists_sectionValue_eq_mul_mul_and_exp_neg_arg_mem_framedGaugeGroup {m�
 
 /-! ### Uniform estimates for separated clusters -/
 
+/-- At a point where `α_{y₁} α_{y₂} ≠ 0`, a relative lower bound
+`(1 - ε) |α_{y₁}|² |α_{y₂}|² ≤ |α_x|²` for `α_x = h α_{y₁} α_{y₂}` gives `1 - ε ≤ |h|²`. -/
+private theorem one_sub_le_sq_norm_of_sectionValue_eq_mul_of_ne_zero {h : ℂ → ℂ} {ε : ℝ} {z : ℂ}
+    (hα : sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
+    (hlow : (1 - ε) * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) ≤
+      ‖sectionValue x z‖ ^ 2)
+    (hz : sectionValue y₁ z * sectionValue y₂ z ≠ 0) :
+    1 - ε ≤ ‖h z‖ ^ 2 := by
+  rw [hα, norm_mul, norm_mul, mul_pow, mul_pow] at hlow
+  refine le_of_mul_le_mul_right hlow ?_
+  rw [← mul_pow, ← norm_mul]
+  exact pow_pos (norm_pos_iff.2 hz) 2
+
 /-- **Uniform comparison of the sections in the unitary gauge.** For all degrees `m₁` and `m₂` and
 every rate `0 ≤ c < 1 / 2` there is a constant `K` with the following property. Let `y₁` and `y₂`
 be smooth plane vortices with the degree-`m₁` and degree-`m₂` end framings and zero divisors `D₁`
@@ -236,14 +249,13 @@ theorem exists_norm_sectionValue_gaugeTransform_sub_sectionValue_mulField_le_mul
     hδ z
   have hup := norm_sectionValue_le_mul_of_add hx hy₁' hy₂' hxsol hy₁sol hy₂sol hxlim hy₁lim hy₂lim
     hD hD₁ hD₂ z
-  rw [hα z, norm_mul, norm_mul] at hlow hup
+  have hhK := one_sub_le_sq_norm_of_sectionValue_eq_mul_of_ne_zero (hα z) hlow
+    (by rwa [← norm_mul, norm_ne_zero_iff] at h0)
+  rw [hα z, norm_mul, norm_mul] at hup
   -- `|h| ≤ 1` and `1 - K ε ≤ |h|²`, so `|1 - |h|| ≤ 1 - |h|² ≤ K ε`.
   have hh₁ : ‖h z‖ ≤ 1 := by nlinarith
   have hh₂ : 1 - max K 0 * ε ≤ ‖h z‖ ^ 2 := by
-    have : 1 - K * ε ≤ ‖h z‖ ^ 2 := by
-      have hs2 : 0 < (‖sectionValue y₁ z‖ * ‖sectionValue y₂ z‖) ^ 2 := by positivity
-      nlinarith
-    nlinarith [mul_le_mul_of_nonneg_right (le_max_left K 0) (Real.exp_pos (-(c * δ))).le]
+    linarith [mul_le_mul_of_nonneg_right (le_max_left K 0) (Real.exp_pos (-(c * δ))).le]
   have hs₁ := sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z
   have hs₂ := sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
   have hn₁ : ‖sectionValue y₁ z‖ ≤ 1 := by nlinarith [norm_nonneg (sectionValue y₁ z)]
@@ -302,7 +314,7 @@ private theorem norm_sq_gaugeTransform_sub_mulField_le {D₁ D₂ : Multiset ℂ
         fderiv ℝ (fun w ↦ ‖h w‖) w I ^ 2) := by
     rw [norm_gradient_sq_eq_fderiv_one_sq_add_fderiv_I_sq,
       fderiv_fun_pow 2 (hg.differentiable (by norm_num) w)]
-    simp
+    simp only [Nat.add_one_sub_one, pow_one, nsmul_eq_mul, Nat.cast_ofNat, smul_apply, smul_eq_mul]
     ring
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_four, hgrad]
   simp only [PiLp.sub_apply, Real.norm_eq_abs, sq_abs]
@@ -339,14 +351,9 @@ private theorem one_sub_le_sq_norm_of_sectionValue_eq_mul {h : ℂ → ℂ} {ε 
     (hlow : ∀ z, (1 - ε) * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) ≤
       ‖sectionValue x z‖ ^ 2) (z : ℂ) :
     1 - ε ≤ ‖h z‖ ^ 2 := by
-  refine le_on_closure (g := fun w ↦ ‖h w‖ ^ 2) (fun w hw ↦ ?_) continuousOn_const
-    (hh.norm.pow 2).continuousOn (hS.closure_eq ▸ Set.mem_univ z)
-  have hlw := hlow w
-  rw [hα w, norm_mul, norm_mul, mul_pow, mul_pow] at hlw
-  have hw' : 0 < ‖sectionValue y₁ w‖ ^ 2 * ‖sectionValue y₂ w‖ ^ 2 := by
-    rw [← mul_pow, ← norm_mul]
-    exact pow_pos (norm_pos_iff.2 hw) 2
-  nlinarith
+  exact le_on_closure (g := fun w ↦ ‖h w‖ ^ 2)
+    (fun w hw ↦ one_sub_le_sq_norm_of_sectionValue_eq_mul_of_ne_zero (hα w) (hlow w) hw)
+    continuousOn_const (hh.norm.pow 2).continuousOn (hS.closure_eq ▸ Set.mem_univ z)
 
 /-- **Uniform `L²` comparison of the fields in the unitary gauge.** For all degrees `m₁` and `m₂`
 and every rate `0 < c < 1 / 2` there are constants `K` and `δ₀` with the following property. Let
