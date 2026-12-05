@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import Mathlib.CategoryTheory.Widesubcategory
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 
 /-!
 # Endpoint-preserving maps in the simplex category
@@ -127,14 +128,8 @@ instance : preservesEndpoints.HasOfPostcompProperty
 
 /-! ### Faces and degeneracies -/
 
-lemma toOrderHom_δ_apply {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
-    (δ i).toOrderHom j = i.succAbove j := rfl
-
-lemma toOrderHom_σ_apply {n : ℕ} (i : Fin (n + 1)) (j : Fin (n + 2)) :
-    (σ i).toOrderHom j = i.predAbove j := rfl
-
 lemma preservesBot_σ {n : ℕ} (i : Fin (n + 1)) : preservesBot (σ i) := by
-  simp [preservesBot_iff, toOrderHom_σ_apply]
+  simp [preservesBot_iff]
 
 lemma preservesTop_σ {n : ℕ} (i : Fin (n + 1)) : preservesTop (σ i) := by
   simp [preservesTop_iff, toOrderHom_σ_apply]

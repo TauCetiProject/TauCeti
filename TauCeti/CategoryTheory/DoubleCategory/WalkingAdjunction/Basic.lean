@@ -77,8 +77,40 @@ theorem length_f : f.length = 1 := (rfl)
 @[simp]
 theorem length_g : g.length = 1 := (rfl)
 
-/-- A negative alternating path with `n` pairs followed by `g` has length `2 * n + 1`. -/
+/-- The empty path at any object of the walking adjunction has length zero. -/
 @[simp]
+theorem length_id (a : WalkingAdjunction) : Path.length (𝟙 a) = 0 :=
+  Path.length_nil
+
+/-- Concatenating paths in the walking adjunction adds their lengths. -/
+@[simp]
+theorem length_comp {a b c : WalkingAdjunction} (p : a ⟶ b) (q : b ⟶ c) :
+    (p ≫ q).length = p.length + q.length :=
+  Path.length_comp p q
+
+/-- Every endopath in the walking adjunction has even length. -/
+@[simp]
+theorem length_mod_two_self {a : WalkingAdjunction} (p : a ⟶ a) : p.length % 2 = 0 := by
+  have h := Path.walkingAdjunction_length_mod_two p
+  cases a <;> simpa using h
+
+/-- Every path between distinct objects of the walking adjunction has odd length. -/
+theorem length_mod_two_of_ne {a b : WalkingAdjunction} (hab : a ≠ b) (p : a ⟶ b) :
+    p.length % 2 = 1 := by
+  have h := Path.walkingAdjunction_length_mod_two p
+  cases a <;> cases b <;> first | exact absurd rfl hab | simpa using h
+
+/-- The `n`-th power of the positive alternating loop `f ≫ g` has length `2 * n`. -/
+theorem length_fg_loopPow (n : ℕ) : ((f ≫ g).loopPow n).length = 2 * n := by
+  erw [Path.length_loopPow, Path.length_comp, length_f]
+  omega
+
+/-- The `n`-th power of the negative alternating loop `g ≫ f` has length `2 * n`. -/
+theorem length_gf_loopPow (n : ℕ) : ((g ≫ f).loopPow n).length = 2 * n := by
+  erw [Path.length_loopPow, Path.length_comp, length_g]
+  omega
+
+/-- A negative alternating path with `n` pairs followed by `g` has length `2 * n + 1`. -/
 theorem length_loopPow_comp_g (n : ℕ) : ((g ≫ f).loopPow n ≫ g).length = 2 * n + 1 := by
   -- Reduce the named endpoints to the free-path endpoints for the length formulas.
   erw [Path.length_comp, Path.length_loopPow, Path.length_comp, length_f]
