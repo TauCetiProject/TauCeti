@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Belyi.GaloisAction
 public import TauCeti.FieldTheory.FunctionField.Belyi.Polynomial.Bundled
 
+import TauCeti.Algebra.Ring.Action.Group
+
 /-!
 # The Galois action on polynomial Belyi pairs
 
@@ -117,9 +119,8 @@ theorem smul_mk_eq_mk_iff_of_aeval (g : G) (hx : k⟮x⟯ = ⊤)
     {q' : k[X]} (hy : k⟮y⟯ = ⊤) (hq' : algebraMap (RatFunc k) B' RatFunc.X = aeval y q') :
     g • mk B = mk B' ↔
       ∃ a b : k, a ≠ 0 ∧ q'.comp (C a * X + C b) = q.map (MulSemiringAction.toRingHom G k g) := by
-  have hg : ((MulSemiringAction.toRingEquiv G k g : k ≃+* k) : k →+* k) =
-      MulSemiringAction.toRingHom G k g := RingHom.ext fun _ ↦ by simp
-  rw [smul_def, conj_mk_eq_mk_iff_of_aeval _ hx hq hy hq', hg]
+  rw [smul_def, conj_mk_eq_mk_iff_of_aeval _ hx hq hy hq',
+    TauCeti.MulSemiringAction.toRingHom_toRingEquiv]
 
 end IsoClass
 

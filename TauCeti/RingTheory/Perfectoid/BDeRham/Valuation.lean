@@ -238,9 +238,9 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span {ξ : WittVector p (PreTilt R p)}
 theorem isUnit_algebraMap_toBDeRhamPlus {ξ : WittVector p (PreTilt R p)}
     (hξ : RingHom.ker (fontaineTheta R p) = span {ξ}) :
     IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) (toBDeRhamPlus R p ξ)) := by
+  rw [toBDeRhamPlus_eq_of]
   exact IsLocalization.map_units (M := bDeRhamDenominators R p) (BDeRham R p)
-    ⟨toBDeRhamPlus R p ξ, Submonoid.subset_closure
-      ⟨_, ker_fontaineThetaInvertP_eq_span R p hξ, (toBDeRhamPlus_eq_of R p ξ).symm⟩⟩
+    ⟨_, algebraMap_mem_bDeRhamDenominators (ker_fontaineThetaInvertP_eq_span R p hξ)⟩
 
 end General
 
@@ -362,10 +362,9 @@ theorem bDeRham_isField : IsField (BDeRham R p) := by
   have ht0 : t ≠ 0 := fun ht ↦ IsDiscreteValuationRing.not_a_field A
     ((IsLocalRing.eq_maximalIdeal hmax).symm.trans (span_singleton_eq_bot.mpr ht))
   have ht : Irreducible t := ((span_singleton_prime ht0).mp hmax.isPrime).irreducible
-  have htM : t ∈ M := Submonoid.subset_closure ⟨ξ, hker, rfl⟩
+  have htM : t ∈ M := algebraMap_mem_bDeRhamDenominators hker
   have hM : M ≤ nonZeroDivisors A := by
-    apply Submonoid.closure_le.mpr
-    rintro _ ⟨a, ha, rfl⟩
+    refine bDeRhamDenominators_le_iff.mpr fun a ha ↦ ?_
     have hassoc : Associated t (AdicCompletion.of I _ a : A) := by
       have h := congrArg (Ideal.map (algebraMap _ A)) ha
       rw [map_span, Set.image_singleton] at h
