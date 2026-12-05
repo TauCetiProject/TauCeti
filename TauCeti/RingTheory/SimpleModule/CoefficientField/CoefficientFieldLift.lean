@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Lift
-public import TauCeti.RingTheory.SimpleModule.CoefficientField
+public import TauCeti.RingTheory.SimpleModule.CoefficientField.CoefficientField
 
 /-!
 # Lifting a simple monoid-algebra module to its coefficient field
