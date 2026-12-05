@@ -118,6 +118,10 @@ finite-product form of `MeasureTheory.Measure.prod_apply_symm`.
 the factors by `c i` scales the product measure by `∏ i, c i`. Together they expand the `n`-fold
 product of a mixture of laws into products of its components.
 
+**Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
+product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
+`MeasureTheory.Measure.volume_eq_prod`.
+
 ## Main statements
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
@@ -166,7 +170,9 @@ product of a mixture of laws into products of its components.
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
-  predicate.
+  predicate;
+* `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
+  the product volumes.
 
 ## Implementation
 
@@ -799,5 +805,14 @@ theorem measurePreserving_piFinPair (μ : ∀ k, Measure (α k)) [∀ k, SigmaFi
   intro z
   rw [MeasurableEquiv.piFinPair_apply]
   rfl
+
+/-- The volume on a finite product of pairs is the product over the coordinates of the product
+volumes on the pairs. -/
+theorem volume_pi_prod_eq_pi {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasureSpace (α i)]
+    [∀ i, MeasureSpace (β i)] :
+    (volume : Measure (∀ i, α i × β i)) =
+      Measure.pi fun i ↦ (volume : Measure (α i)).prod (volume : Measure (β i)) := by
+  rw [volume_pi]
+  exact congrArg Measure.pi (funext fun _ ↦ Measure.volume_eq_prod _ _)
 
 end MeasureTheory

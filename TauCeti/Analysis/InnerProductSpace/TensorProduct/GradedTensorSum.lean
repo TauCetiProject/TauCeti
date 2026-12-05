@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SquareResolvent
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+import TauCeti.Order.Northcott.Comparison
 
 /-!
 # The graded tensor sum `S ⊗ 1 + Γ ⊗ T` of two self-adjoint operators
@@ -48,6 +50,12 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
   is the closed span of the `b i ⊗ c j` with `λ i = 0` and `μ j = 0`
   (`HilbertBasis.ker_gradedTensorSum`), and `dim ker D = dim ker S · dim ker T`
   (`HilbertBasis.finrank_ker_gradedTensorSum`).
+* **Compact resolvent.** If `S` and `T` have compact resolvent, so has `D`
+  (`HilbertBasis.hasCompactResolvent_gradedTensorSum`). The square `D² = S² ⊗ 1 + 1 ⊗ T²` is a
+  diagonal operator whose coefficients `λ i ² + μ j ²` have only finitely many members below every
+  bound, so it has compact resolvent, and a symmetric operator whose square has compact
+  resolvent has compact resolvent
+  (`LinearPMap.IsFormalAdjoint.hasCompactResolvent_of_hasCompactResolvent_sq`).
 
 ## Main definitions
 
@@ -64,6 +72,8 @@ with `1 ⊗ T` and anticommutes with `S ⊗ 1`, by `HilbertBasis.map_mem_graph_d
   `HilbertBasis.gradedTensorSum_apply_gradedTensorSum`: `D² = S² ⊗ 1 + 1 ⊗ T²`.
 * `HilbertBasis.ker_gradedTensorSum`, `HilbertBasis.finrank_ker_gradedTensorSum`: the kernel of
   `D` and its dimension.
+* `HilbertBasis.hasCompactResolvent_gradedTensorSum`: `D` has compact resolvent when `S` and `T`
+  have.
 
 ## References
 
@@ -602,6 +612,32 @@ theorem gradedTensorSum_apply_gradedTensorSum {u : Completion (E ⊗[𝕜] F)}
         ⟨u, (mem_domainPow_two_gradedTensorSum hΓ2 hΓb).1 hu⟩ :=
   (image_iff _).2 (mem_graph_diagonalPMap_gradedTensorSum_apply (c := c) (mu := mu) hΓ2 hΓb
     ⟨u, domainPow_succ_le_domain _ 1 hu⟩ (domainPow_succ_le_domain _ 0 (apply_mem_domainPow hu)))
+
+/-! ### Compact resolvent -/
+
+/-- **Compact resolvent of the graded tensor sum.** If `S = b.diagonalPMap λ` and
+`T = c.diagonalPMap μ` have compact resolvent, then so has `D = S ⊗ 1 + Γ ⊗ T`, for a grading `Γ`
+that only connects `b i` to basis vectors `b k` with `λ k = -λ i`: its square
+`S² ⊗ 1 + 1 ⊗ T²` has compact resolvent. -/
+theorem hasCompactResolvent_gradedTensorSum
+    (hS : (b.diagonalPMap fun i ↦ (lam i : 𝕜)).HasCompactResolvent)
+    (hT : (c.diagonalPMap fun j ↦ (mu j : 𝕜)).HasCompactResolvent) :
+    (b.gradedTensorSum c lam mu Γ).HasCompactResolvent := by
+  -- `x ^ 2` is Northcott when `|x|` is, since `|x| ≤ x ^ 2 + 1`.
+  have hsq (x : ℝ) : ‖(x : 𝕜)‖ ≤ x ^ 2 + 1 := by
+    rw [RCLike.norm_ofReal]
+    nlinarith [abs_nonneg x, sq_abs x]
+  have := (b.hasCompactResolvent_diagonalPMap_iff _).1 hS
+  have := (c.hasCompactResolvent_diagonalPMap_iff _).1 hT
+  have : Northcott fun i ↦ lam i ^ 2 :=
+    Northcott.of_le_add (h := fun i ↦ ‖(lam i : 𝕜)‖) 1 fun i ↦ hsq (lam i)
+  have : Northcott fun j ↦ mu j ^ 2 :=
+    Northcott.of_le_add (h := fun j ↦ ‖(mu j : 𝕜)‖) 1 fun j ↦ hsq (mu j)
+  exact (isFormalAdjoint_gradedTensorSum hΓ hΓb).hasCompactResolvent_of_hasCompactResolvent_sq
+    (Submodule.ext fun _ ↦ mem_domainPow_two_gradedTensorSum hΓ2 hΓb)
+    (fun _ hu ↦ gradedTensorSum_apply_gradedTensorSum hΓ2 hΓb hu)
+    (hasCompactResolvent_diagonalPMap_tensorProduct b c (lam := fun i ↦ lam i ^ 2)
+      (mu := fun j ↦ mu j ^ 2))
 
 end Grading
 

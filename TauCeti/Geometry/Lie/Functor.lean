@@ -41,6 +41,8 @@ Lie-group exponential.
   homomorphism preserves the Lie bracket.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap`: `lieMap` is the
   differential at the identity, read through the canonical equivalences.
+* `ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap`: a homomorphism with surjective
+  Lie map has surjective differential at every point.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap`: the differential formula
   in the model vector space.
 * `lieMap_id`, `lieMap_comp`: the identity and composition laws.
@@ -193,6 +195,22 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap
   change e' (e'.symm (φ.toMonoidHom.groupLieAlgebraMap I I' (e D))) = _
   rw [e'.apply_symm_apply]
   exact φ.toMonoidHom.groupLieAlgebraMap_apply I (e D)
+
+/-- **A smooth homomorphism with surjective Lie map has surjective differential at every point.**
+The Lie map is the differential at the identity, read on left-invariant derivations. -/
+theorem ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : Surjective (lieMap φ)) (g : G) :
+    Surjective (mfderiv I I' φ g) :=
+  φ.surjective_mfderiv_of_surjective_groupLieAlgebraMap (fun Y ↦ by
+    obtain ⟨D, hD⟩ := hφ ((leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).symm Y)
+    refine ⟨leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D, ?_⟩
+    have h := leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap φ D
+    rw [hD, LieEquiv.apply_symm_apply] at h
+    rw [MonoidHom.groupLieAlgebraMap_apply]
+    exact h.symm) g
 
 /-- `lieMap` is the differential at the identity of the homomorphism, read through the canonical
 equivalences between left-invariant derivations and tangent spaces at the identity. -/

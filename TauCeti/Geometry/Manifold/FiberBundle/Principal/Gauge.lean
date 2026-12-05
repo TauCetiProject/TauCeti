@@ -66,6 +66,24 @@ This is the pullback action, a right action. Applied to `u⁻¹`, these formulas
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
 `Ad(u) A - (du) u⁻¹`, with curvature `Ad(u) F_A`.
 
+**Stabilizers.** A constant gauge function `c` in the centre of `G` fixes every connection form,
+`Φ_c^* A = A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`):
+`Ad(c⁻¹)` is the identity and `c^* θ = 0`. For a commutative group, `Φ_u^* A = A + u^* θ`, and
+`u^* θ` vanishes exactly when `u` is locally constant
+(`TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`), so the gauge functions fixing a connection
+are the locally constant ones
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff`). Such a gauge function
+is constant along the fibres
+(`TauCeti.PrincipalBundle.apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative`), so over a
+preconnected base it is constant
+(`TauCeti.PrincipalBundle.exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant`). Hence the
+stabilizer of every connection is the group of constant gauge functions, a copy of `G`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`), and
+the based gauge functions, those equal to `1` at a point, act freely on connections
+(`TauCeti.PrincipalBundle.IsConnectionForm.eq_one_of_mpullback_gaugeMap_eq_self`). For the circle
+this is the stabilizer of the connection of a reducible Seiberg–Witten configuration `(A, 0)`.
+
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.gaugeGroup`: the gauge group, as a subgroup of the maps `P → G`.
@@ -92,6 +110,13 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
   tensorial forms of type `Ad` back to tensorial forms.
 * `TauCeti.PrincipalBundle.gaugePullback_one`, `TauCeti.PrincipalBundle.gaugePullback_mul`: the
   pullback of tensorial forms is a right action of the gauge group.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`:
+  constant central gauge functions fix every connection form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`: for
+  a commutative group over a preconnected base, the stabilizer of a connection form is the group of
+  constant gauge functions.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_one_of_mpullback_gaugeMap_eq_self`: the based gauge
+  functions act freely on connection forms.
 
 ## References
 
@@ -241,6 +266,13 @@ theorem apply_op_smul_of_mem_gaugeGroup {u : ManifoldTotalSpace G P → G}
     (hu : u ∈ gaugeGroup G P IB IG) (g : G) (x : ManifoldTotalSpace G P) :
     u (op g • x) = g⁻¹ * u x * g :=
   hu.2 g x
+
+/-- A gauge function of a commutative structure group is constant along the fibres:
+`u (x · g) = g⁻¹ u(x) g = u(x)`. -/
+theorem apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative [IsMulCommutative G]
+    {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (g : G)
+    (x : ManifoldTotalSpace G P) : u (op g • x) = u x := by
+  rw [apply_op_smul_of_mem_gaugeGroup hu, mul_comm' g⁻¹ (u x), inv_mul_cancel_right]
 
 /-- **Gauge functions from central functions on the base.** A smooth map from the base to the
 centre of `G`, composed with the projection, is a gauge function. -/
@@ -636,5 +668,94 @@ theorem gaugePullback_one : gaugePullback (k := k) (1 : gaugeGroup G P IB IG) = 
           rw [OneMemClass.coe_one, gaugeMap_one]), SmoothForm.mpullback_id, LinearMap.id_apply]
 
 end Connection
+
+/-! ### Stabilizers of connections -/
+
+section Stabilizer
+
+variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **A locally constant gauge function of a commutative group over a preconnected base is
+constant.** It is constant along the fibres, so it is the pullback of a function on the base,
+which is locally constant because the projection is a quotient map. -/
+theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [IsMulCommutative G]
+    [PreconnectedSpace B] {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
+    (hlc : IsLocallyConstant u) : ∃ c : G, u = fun _ ↦ c := by
+  -- Two points of a fibre differ by the right action, which does not change `u`.
+  have hfib : ∀ x y : TotalSpace G P, x.proj = y.proj →
+      u (ManifoldTotalSpace.homeomorph G P x) = u (ManifoldTotalSpace.homeomorph G P y) := by
+    rintro ⟨b, p⟩ ⟨b', q⟩ (rfl : b = b')
+    rw [← smul_division (G := G) p q]
+    exact (apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative hu _ _).symm.trans
+      (congrArg u (ManifoldTotalSpace.smul_homeomorph _ _))
+  obtain ⟨h, ⟨-, hh⟩, -⟩ :=
+    ManifoldTotalSpace.existsUnique_contMDiff_comp_proj_eq (contMDiff_of_mem_gaugeGroup hu) hfib
+  -- The descended function is locally constant, since `π` is a quotient map.
+  have hh' : IsLocallyConstant h := fun s ↦ by
+    rw [← (FiberBundle.isQuotientMap_proj G P).isOpen_preimage]
+    rw [← Set.preimage_comp, show h ∘ TotalSpace.proj = u ∘ ManifoldTotalSpace.homeomorph G P
+      from funext hh]
+    exact hlc.comp_continuous (ManifoldTotalSpace.homeomorph G P).continuous s
+  obtain ⟨c, hc⟩ := hh'.exists_eq_const
+  refine ⟨c, funext fun x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  rw [← hh y, hc]
+  rfl
+
+namespace IsConnectionForm
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- **Constant central gauge transformations fix every connection form**: for `c` in the centre
+of `G`, `Φ_c^* A = Ad(c⁻¹) A + c^* θ = A`, since `Ad(c⁻¹)` is the identity and the constant map has
+vanishing differential. -/
+theorem mpullback_gaugeMap_const_eq_self_of_mem_center (hA : IsConnectionForm A) {c : G}
+    (hc : c ∈ Subgroup.center G) :
+    SmoothForm.mpullback (gaugeMap fun _ ↦ c) (contMDiff_gaugeMap contMDiff_const) A = A := by
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_gaugeMap_apply_sub_mpullback_apply (u := fun _ ↦ c) contMDiff_const x v
+  rw [(mpullback_leftMaurerCartanForm_eq_zero_iff (u := fun _ ↦ c) contMDiff_const).2
+      (IsLocallyConstant.const c),
+    Lie.adjointContinuousLinearMap_eq_id_of_mem_center (Subgroup.inv_mem _ hc)] at h
+  -- `Ad(c⁻¹)` is the identity of `GroupLieAlgebra IG G`, whose elements are those of the fibre
+  -- `EG` only by definition, so `id_apply` is stated there.
+  simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
+    h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
+
+/-- **The gauge functions fixing a connection, for a commutative group**: `Φ_u^* A = A` exactly
+when `u` is locally constant, since `Φ_u^* A = A + u^* θ`. -/
+theorem mpullback_gaugeMap_eq_self_iff [IsMulCommutative G] (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A = A ↔ IsLocallyConstant u := by
+  rw [hA.mpullback_gaugeMap_of_isMulCommutative hu, add_eq_left,
+    mpullback_leftMaurerCartanForm_eq_zero_iff]
+
+/-- **The stabilizer of a connection, for a commutative group over a preconnected base**: a gauge
+function fixes a connection form exactly when it is constant. So the stabilizer of every
+connection is the group `G` of constant gauge functions, the centralizer of its holonomy. -/
+theorem mpullback_gaugeMap_eq_self_iff_exists_eq_const [IsMulCommutative G] [PreconnectedSpace B]
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A = A ↔
+      ∃ c : G, u = fun _ ↦ c := by
+  rw [hA.mpullback_gaugeMap_eq_self_iff (contMDiff_of_mem_gaugeGroup hu)]
+  refine ⟨exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant hu, ?_⟩
+  rintro ⟨c, rfl⟩
+  exact IsLocallyConstant.const c
+
+/-- **The based gauge group acts freely on connections**, for a commutative group over a
+preconnected base: a gauge function fixing a connection form and equal to `1` at one point is
+`1`. -/
+theorem eq_one_of_mpullback_gaugeMap_eq_self [IsMulCommutative G] [PreconnectedSpace B]
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
+    (h : SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu))
+      A = A) {x₀ : ManifoldTotalSpace G P} (hx₀ : u x₀ = 1) : u = 1 := by
+  obtain ⟨c, rfl⟩ := (hA.mpullback_gaugeMap_eq_self_iff_exists_eq_const hu).1 h
+  exact funext fun _ ↦ hx₀
+
+end IsConnectionForm
+
+end Stabilizer
 
 end TauCeti.PrincipalBundle

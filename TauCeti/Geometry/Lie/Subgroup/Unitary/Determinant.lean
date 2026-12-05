@@ -142,6 +142,12 @@ theorem coe_detCircleSmoothHom :
       (unitaryGroup n ℂ) Circle) = detCircle :=
   (rfl)
 
+@[simp]
+theorem toMonoidHom_detCircleSmoothHom :
+    (detCircleSmoothHom : ContMDiffMonoidMorphism (Unitary.model (Matrix n n ℂ)) (𝓡 1) ∞
+      (unitaryGroup n ℂ) Circle).toMonoidHom = detCircle :=
+  (rfl)
+
 /-! ### A smooth section of the determinant -/
 
 /-- The section `z ↦ diag(1, …, z, …, 1)` of the determinant, with `z` in position `i`, is

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.StandardTableau.Reading
+public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.RepresentationTheory.Symmetric.RowColumnSubgroup
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
 
@@ -233,6 +234,34 @@ theorem rowIndex_rowSuperstandard (μ : YoungDiagram) (k : Fin μ.card) :
       youngBlock (shapePartition μ) k := by
   have h := rowIndex_rowYoungConjugator (StandardYoungTableau.rowSuperstandard μ).toTableau k
   rwa [rowYoungConjugator_rowSuperstandard, Equiv.Perm.one_apply] at h
+
+/-- In the column-superstandard tableau, the column index is the consecutive-block index
+of the transpose partition, with labels transported through equality of diagram sizes. -/
+@[simp]
+theorem colIndex_colSuperstandard (μ : YoungDiagram) (k : Fin μ.card) :
+    colIndex (StandardYoungTableau.colSuperstandard μ).toTableau k =
+      youngBlock (shapePartition μ.transpose)
+        (Fin.cast (YoungDiagram.card_transpose μ).symm k) := by
+  have h := rowIndex_transpose (StandardYoungTableau.colSuperstandard μ).toTableau
+    (Fin.cast (YoungDiagram.card_transpose μ).symm k)
+  rw [← StandardYoungTableau.transpose_toTableau,
+    StandardYoungTableau.transpose_colSuperstandard, rowIndex_rowSuperstandard] at h
+  simpa using h.symm
+
+/-- The column numbers of successive labels in the column-superstandard tableau never decrease. -/
+theorem monotone_colIndex_colSuperstandard (μ : YoungDiagram) :
+    Monotone (colIndex (StandardYoungTableau.colSuperstandard μ).toTableau) := by
+  intro a b hab
+  simp only [colIndex_colSuperstandard]
+  exact youngBlock_mono (shapePartition μ.transpose) hab
+
+/-- The columns of the column-reading tableau form a standard parabolic subgroup. -/
+theorem parabolic_levelParabolicSet_colIndex_colSuperstandard (μ : YoungDiagram) :
+    (permCoxeterSystem μ.card).parabolic
+        (levelParabolicSet (colIndex (StandardYoungTableau.colSuperstandard μ).toTableau)) =
+      colSubgroup (StandardYoungTableau.colSuperstandard μ).toTableau := by
+  rw [parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_colIndex_colSuperstandard μ),
+    colSubgroup_def]
 
 /-- **The row group of the row-superstandard tableau is `youngSubgroup (shapePartition μ)`.** -/
 @[simp]

@@ -8,12 +8,14 @@ module
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
-# Ambient regularity along a regular effective Cartier divisor
+# Regular immersions and ambient regularity for effective Cartier divisors
 
+An effective Cartier divisor is a regular immersion of codimension one.
 If an effective Cartier divisor on a locally Noetherian scheme has regular local rings,
 then the ambient local rings at points of the divisor are regular. No regularity is required
 away from the divisor. This supplies the local regularity condition needed to extend covers
@@ -35,7 +37,26 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-variable {X : Scheme.{u}} [IsLocallyNoetherian X] {I : X.IdealSheafData}
+variable {X : Scheme.{u}} {I : X.IdealSheafData}
+
+/-- The closed immersion of an effective Cartier divisor is regular of codimension one. -/
+theorem IsEffectiveCartier.isRegularImmersion_subschemeι (hI : I.IsEffectiveCartier) :
+    I.subschemeι.IsRegularImmersion 1 := by
+  rw [Scheme.Hom.isRegularImmersion_iff_of_isClosedImmersion, ker_subschemeι, isLocallyRegular_iff]
+  intro x hx
+  obtain ⟨U, hxU, a, ha, hspan⟩ := (isEffectiveCartier_iff I).mp hI x
+  refine ⟨U, hxU, [a], rfl, ?_, ?_⟩
+  · rw [RingTheory.Sequence.isRegular_iff, RingTheory.Sequence.isWeaklyRegular_singleton_iff]
+    refine ⟨?_, ?_⟩
+    · exact ha.isLeftRegular.isSMulRegular
+    · rw [Ideal.smul_eq_mul, Ideal.mul_top, Ideal.ofList_singleton, ← hspan]
+      exact fun he ↦ by
+        have hmem := (mem_support_iff_of_mem hxU).mp hx
+        rw [← he, Submodule.top_coe, Scheme.zeroLocus_univ] at hmem
+        exact hmem hxU
+  · simpa only [Ideal.ofList_singleton] using hspan
+
+variable [IsLocallyNoetherian X]
 
 /-- If an effective Cartier divisor has regular local rings, then the ambient local rings
 at all points of its support are regular. The ambient scheme need not be regular off the

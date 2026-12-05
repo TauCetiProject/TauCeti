@@ -18,6 +18,8 @@ monoidal structure on `AugmentedSimplexCategory` to obtain functors with codomai
 their maps, including maps out of the empty ordinal. The object and functor
 definitions compute so that vertex formulas have literal finite ordinals as their
 domains and codomains; their map formulas are also exported explicitly.
+Ordinal sum also preserves finite-order Galois connections, keeping the same
+order of the two blocks in both adjoints.
 -/
 
 public section
@@ -68,6 +70,28 @@ lemma tensorHomOf_toOrderHom_val {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : 
         (X.len + 1)).cast (Nat.succ_add X.len (A.len + 1)) := Fin.ext (by simp; omega)
     conv_lhs => rw [hk', tensorHomOf_apply_natAdd]
     simp [hk]
+
+/-- Ordinal sum of two finite-order Galois connections is a Galois connection.
+The left and right adjoints keep the same order of the two vertex blocks. -/
+theorem galoisConnection_tensorHomOf {X Y A B : SimplexCategory}
+    {f : X ⟶ Y} {f' : Y ⟶ X} {g : A ⟶ B} {g' : B ⟶ A}
+    (hf : GaloisConnection f.toOrderHom f'.toOrderHom)
+    (hg : GaloisConnection g.toOrderHom g'.toOrderHom) :
+    GaloisConnection (tensorHomOf f g).toOrderHom (tensorHomOf f' g').toOrderHom := by
+  intro i j
+  obtain ⟨i, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add X.len (A.len + 1))).surjective i
+  obtain ⟨j, rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add Y.len (B.len + 1))).surjective j
+  induction i using Fin.addCases <;> induction j using Fin.addCases
+  · simp only [tensorHomOf_apply_castAdd, Fin.le_def, Fin.val_cast, Fin.val_castAdd]
+    exact hf _ _
+  · simp only [tensorHomOf_apply_castAdd, tensorHomOf_apply_natAdd,
+      Fin.le_def, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
+    constructor <;> intro <;> omega
+  · simp only [tensorHomOf_apply_castAdd, tensorHomOf_apply_natAdd,
+      Fin.le_def, Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
+    constructor <;> intro h <;> omega
+  · simpa only [tensorHomOf_apply_natAdd, Fin.le_def, Fin.val_cast,
+      Fin.val_natAdd, Nat.add_le_add_iff_left] using hg _ _
 
 end AugmentedSimplexCategory
 
