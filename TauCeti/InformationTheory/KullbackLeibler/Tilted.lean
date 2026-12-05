@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 
 /-!
-# Relative entropy against an exponentially tilted reference
+# Relative entropy and exponential tilting
 
 Let `ν` be a probability measure and `f ≥ 0` a measurable potential. The tilted measure
 `ν.tilted (-f)` is the Gibbs probability measure `Z⁻¹ e^{-f} ν`, where `Z = ∫ e^{-f} dν` lies in
@@ -31,8 +31,14 @@ measures is always integrable, so an integrable upper bound makes the ratio inte
 This is the change-of-reference step behind entropic optimal transport, where `f` is the cost
 divided by the temperature and `ν` is the product of the two marginals.
 
+The relative entropy of the tilt itself is also computed: for an integrable exponential
+and a potential integrable under the tilt, it is the tilted mean of the potential minus the
+logarithm of the normalizing constant. Mathlib's `log_rnDeriv_tilted_left_self` supplies the
+logarithmic density identity.
+
 ## Main statements
 
+* `TauCeti.klDiv_tilted_self`: relative entropy of a tilt with respect to its base measure.
 * `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log`: the change-of-reference identity
   `klDiv μ (ν.tilted (-f)) + ENNReal.ofReal (-log Z) = ∫⁻ x, ENNReal.ofReal (f x) ∂μ + klDiv μ ν`.
 
@@ -50,6 +56,24 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {f : α → ℝ}
+
+/-- The relative entropy of an exponential tilt with respect to its base probability measure.
+The potential must be integrable under the tilted measure, and its exponential under the base
+measure. -/
+theorem klDiv_tilted_self [IsProbabilityMeasure μ]
+    (hf : Integrable (fun x ↦ exp (f x)) μ) (hft : Integrable f (μ.tilted f)) :
+    klDiv (μ.tilted f) μ =
+      ENNReal.ofReal (∫ x, f x ∂(μ.tilted f) - log (∫ x, exp (f x) ∂μ)) := by
+  have := isProbabilityMeasure_tilted hf
+  have hac := tilted_absolutelyContinuous μ f
+  have hllr : llr (μ.tilted f) μ =ᵐ[μ.tilted f]
+      fun x ↦ f x - log (∫ x, exp (f x) ∂μ) :=
+    hac.ae_le (log_rnDeriv_tilted_left_self hf)
+  have hi : Integrable (llr (μ.tilted f) μ) (μ.tilted f) :=
+    (hft.sub (integrable_const _)).congr hllr.symm
+  rw [klDiv_of_ac_of_integrable hac hi, integral_congr_ae hllr,
+    integral_sub hft (integrable_const _)]
+  simp
 
 /-- **Change of reference to a Gibbs measure.** For probability measures `μ` and `ν` and a
 nonnegative potential `f`, the relative entropy of `μ` against the Gibbs measure
