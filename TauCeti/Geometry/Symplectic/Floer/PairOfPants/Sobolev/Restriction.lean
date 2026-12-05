@@ -220,6 +220,47 @@ theorem memLp_endRestrictCoeff (q : Puncture) :
           (positiveEndChartScale_pos q ζ).ne').aestronglyMeasurable).smul_const _)
   exact memLp_top_of_bound hmeas 3 (ae_of_all _ (norm_endRestrictCoeff_le q))
 
+/-- **The transfer inverts the restriction on jets.** The jet coefficient of the transfer along the
+end chart with the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff`) is a left inverse of the
+coefficient field of the restriction: a conformal jet read along the chart and transferred back is
+the jet itself. -/
+theorem transferCoeff_one_comp_endRestrictCoeff (q : Puncture) (ζ : ℝ × ℝ) :
+    ((positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ).comp
+        (endRestrictCoeff q ζ) =
+      ContinuousLinearMap.id ℝ (V × V × V) := by
+  have hab := sq_positiveEndChartScale_eq_sq_add_sq q ζ
+  have hr : positiveEndChartScale q ζ ≠ 0 := (positiveEndChartScale_pos q ζ).ne'
+  have hs : positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)) ≠ 0 :=
+    (lt_of_lt_of_le (by positivity) (two_mul_pi_le_positiveEndChartScale_mul_sqrt q ζ)).ne'
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, ConformalBandChart.transferCoeff_apply,
+    endRestrictCoeff_apply, ContinuousLinearMap.id_apply]
+  simp only [positiveEndBandChart_chart, positiveEndBandChart_scale, fderiv_const_apply,
+    zero_apply, mul_zero, zero_smul, zero_add, mul_one]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · rw [smul_smul, mul_inv_cancel₀ hs, one_smul]
+  · simp only [smul_add, smul_smul]
+    match_scalars <;> field_simp <;> linarith
+  · simp only [smul_add, smul_smul]
+    match_scalars <;> field_simp <;> linarith
+
+/-- **The transfer inverts the restriction on jets**, pointwise: a conformal jet read along the end
+chart and transferred back with the cutoff `1` is the jet itself. Not a simp lemma: simp rewrites
+the inner `TauCeti.Floer.endRestrictCoeff q ζ v` first (`TauCeti.Floer.endRestrictCoeff_apply`). -/
+theorem transferCoeff_one_endRestrictCoeff_apply (q : Puncture) (ζ : ℝ × ℝ) (v : V × V × V) :
+    (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ
+      (endRestrictCoeff q ζ v) = v :=
+  congr($(transferCoeff_one_comp_endRestrictCoeff q ζ) v)
+
+/-- **The far-end transfer inverts the restriction on jets.** Beyond the height `T + 1`, a
+conformal jet read along the end chart and transferred back with the end cutoff at the height `T`
+is the jet itself. -/
+theorem transferCoeff_endCutoff_endRestrictCoeff_of_add_one_le {q : Puncture} {T : ℝ}
+    {ζ : ℝ × ℝ} (hζ : T + 1 ≤ ζ.1) (v : V × V × V) :
+    (positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q T) ζ
+      (endRestrictCoeff q ζ v) = v := by
+  rw [transferCoeff_endCutoff_of_add_one_le hζ, transferCoeff_one_endRestrictCoeff_apply]
+
 end Coeff
 
 /-! ### Test sections read along an end chart -/
