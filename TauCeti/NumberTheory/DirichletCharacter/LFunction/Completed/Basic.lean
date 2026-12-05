@@ -25,7 +25,8 @@ completion `ZMod.completedLFunction₀`. The functions themselves are Mathlib's,
 of representative. The conjugation comparison is asserted only away from the possible poles at zero
 and one. A character and its primitive character have the same gamma factor
 (`DirichletCharacter.gammaFactor_primitiveCharacter`). The reciprocal of the gamma factor is
-entire, so along a differentiable map the gamma factor vanishes only at isolated points
+entire, so along a differentiable map the gamma factor vanishes only at isolated points,
+provided the composed gamma factor is nonzero at some point
 (`DirichletCharacter.eventually_gammaFactor_comp_ne_zero`). For a primitive nonprincipal character,
 Mathlib's completed functional equation also gives the functional equation of the uncompleted
 `L`-function on `Re s < 1` (`DirichletCharacter.IsPrimitive.LFunction_eq_rootNumber_mul_cpow_mul`).
@@ -68,8 +69,8 @@ theorem gammaFactor_ne_zero_of_re_pos
 omit [NeZero N] in
 /-- **The archimedean factor along a differentiable map has isolated zeros.** If `e` is
 differentiable on `ℂ` and `χ.gammaFactor (e z₀) ≠ 0` at some point `z₀`, then near every point,
-off that point, `χ.gammaFactor ∘ e` does not vanish. Its zeros are where `e` meets the poles of
-`Gammaℝ`, at which Mathlib's value is `0`. -/
+off that point, `χ.gammaFactor ∘ e` does not vanish. Its zeros occur when `Gammaℝ (e z)` (for even
+`χ`) or `Gammaℝ (e z + 1)` (for odd `χ`) takes Mathlib's total value `0` at a pole. -/
 theorem eventually_gammaFactor_comp_ne_zero {e : ℂ → ℂ} (he : Differentiable ℂ e) {z₀ : ℂ}
     (hz₀ : χ.gammaFactor (e z₀) ≠ 0) (s : ℂ) : ∀ᶠ z in 𝓝[≠] s, χ.gammaFactor (e z) ≠ 0 := by
   have hφ : AnalyticOnNhd ℂ (fun z ↦ (χ.gammaFactor (e z))⁻¹) Set.univ := fun z _ ↦
