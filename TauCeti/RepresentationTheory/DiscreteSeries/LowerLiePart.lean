@@ -9,31 +9,30 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.Algebra.Lie.Unitary.Form
-public import TauCeti.LinearAlgebra.Matrix.EntryMask
+public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 
 /-!
-# Entry masks and the lower Lie part for `U(ε)`
+# The lower Lie part for `U(ε)`
 
 Let `n` be a finite index type, `ε, ε' : n → ℤˣ` sign vectors and `o : n → ℤ` an ordering
-of the indices. This file builds the entry-mask layer of the holomorphic discrete series
-of `U(ε)`:
+of the indices. The lower Lie part `lowerLiePart ε ε' o c` is a real-linear map from complex
+matrices into the unitary Lie algebra `𝔲(J)` of `J = TauCeti.Fock.signMatrix ε`: it takes the
+part of a matrix strictly below the diagonal for `o` inside the blocks of `ε'`, adds `c` times
+its diagonal, and projects the result to `𝔲(J)` by `N ↦ N - J Nᴴ J`. It is built from the
+entry masks `Matrix.entryMask` of `TauCeti/Topology/Algebra/Module/Matrix.lean`.
 
-* `Matrix.entryMask` (in `TauCeti/LinearAlgebra/Matrix/EntryMask.lean`): the continuous
-  linear map keeping the entries `(i, j)` of a matrix that satisfy a decidable relation
-  and putting `0` elsewhere.
 * `TauCeti.DiscreteSeries.lowerMask ε' o`: the part of a matrix strictly below the
   diagonal for the order `o`, inside the blocks of `ε'`.
 * `TauCeti.DiscreteSeries.lowerLiePart ε ε' o c`: the real linear map
   `X ↦ N - J Nᴴ J`, where `J = TauCeti.Fock.signMatrix ε` and `N` is
   `lowerMask ε' o X` plus `c` times the diagonal of `X`; its values lie in the unitary
   Lie algebra `Matrix.unitaryLieAlgebraOf J`
-  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLie`).
+  (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`).
 
 ## Provenance
 
-Adapted from `New.entryMask` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) and
-`New.lowerMask`, `New.lowerLiePart`, `New.lowerLiePart_mem_unitaryLie`
+Adapted from `New.lowerMask`, `New.lowerLiePart`, `New.lowerLiePart_mem_unitaryLie`
 (`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`) of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
 with one formulation change: the source's Lie algebra `New.unitaryLie (signMatrix ε)`
@@ -83,28 +82,10 @@ theorem lowerLiePart_apply (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ) (Z :
   simp [lowerLiePart, starL'_apply, Matrix.star_eq_conjTranspose]
 
 /-- The values of `lowerLiePart` lie in the unitary Lie algebra of `U(diag ε)`. -/
-theorem lowerLiePart_mem_unitaryLie (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
+theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
     (Z : Matrix n n ℂ) :
-    lowerLiePart ε ε' o c Z ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε) := by
-  have J_sq : TauCeti.Fock.signMatrix ε * TauCeti.Fock.signMatrix ε = 1 :=
-    TauCeti.Fock.signMatrix_mul_signMatrix
-  have J_herm : (TauCeti.Fock.signMatrix ε)ᴴ = TauCeti.Fock.signMatrix ε :=
-    TauCeti.Fock.conjTranspose_signMatrix
-  rw [Matrix.mem_unitaryLieAlgebraOf_iff, lowerLiePart_apply]
-  have h_left : ((lowerMask ε' o Z + c • Matrix.entryMask Eq Z)
-        - TauCeti.Fock.signMatrix ε * (lowerMask ε' o Z + c • Matrix.entryMask Eq Z)ᴴ
-          * TauCeti.Fock.signMatrix ε)ᴴ * TauCeti.Fock.signMatrix ε
-      = (lowerMask ε' o Z + c • Matrix.entryMask Eq Z)ᴴ * TauCeti.Fock.signMatrix ε
-        - TauCeti.Fock.signMatrix ε * (lowerMask ε' o Z + c • Matrix.entryMask Eq Z) := by
-    simp [conjTranspose_sub, conjTranspose_mul, J_herm, Matrix.sub_mul, Matrix.mul_assoc,
-      J_sq]
-  have h_right : TauCeti.Fock.signMatrix ε
-        * ((lowerMask ε' o Z + c • Matrix.entryMask Eq Z)
-          - TauCeti.Fock.signMatrix ε * (lowerMask ε' o Z + c • Matrix.entryMask Eq Z)ᴴ
-            * TauCeti.Fock.signMatrix ε)
-      = TauCeti.Fock.signMatrix ε * (lowerMask ε' o Z + c • Matrix.entryMask Eq Z)
-        - (lowerMask ε' o Z + c • Matrix.entryMask Eq Z)ᴴ * TauCeti.Fock.signMatrix ε := by
-    simp only [Matrix.mul_sub, ← Matrix.mul_assoc, J_sq, Matrix.one_mul]
-  rw [h_left, h_right, neg_sub]
+    lowerLiePart ε ε' o c Z ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε) :=
+  lowerLiePart_apply ε ε' o c Z ▸ sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf
+    TauCeti.Fock.conjTranspose_signMatrix TauCeti.Fock.signMatrix_mul_signMatrix _
 
 end TauCeti.DiscreteSeries

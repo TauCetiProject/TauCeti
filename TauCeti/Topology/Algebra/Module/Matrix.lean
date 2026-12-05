@@ -53,6 +53,17 @@ equivalence with the product of the two coordinate spaces.
 * `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
 * `Matrix.fromBlocks₁₂CLM`: insertion into the upper-right block as a continuous linear map.
+* `Matrix.entryMask r`: the continuous linear map keeping the entries `(i, j)` of a matrix
+  with `r i j` and putting `0` elsewhere.
+
+## Provenance
+
+`Matrix.entryMask` is adapted from `New.entryMask`
+(`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalised
+from square complex matrices to rectangular matrices over any topological semiring: each entry
+of the output is the corresponding entry of the input or `0`, so the map is continuous
+entrywise in the product topology.
 -/
 
 public section
@@ -158,6 +169,33 @@ def fromBlocks₁₂CLM :
     fromBlocks₁₂CLM 𝕜 (n := n) (l := l) A = fromBlocks 0 A 0 0 := by rfl
 
 end Blocks
+
+section EntryMask
+
+variable {m n : Type*} [Semiring R] [TopologicalSpace R]
+
+/-- The continuous linear map that keeps the entries `(i, j)` of a matrix satisfying
+`r i j` and puts `0` elsewhere. -/
+def entryMask (r : m → n → Prop) [DecidableRel r] : Matrix m n R →L[R] Matrix m n R where
+  toFun Z := of fun i j ↦ if r i j then Z i j else 0
+  map_add' Z W := by
+    ext i j
+    by_cases h : r i j <;> simp [h]
+  map_smul' c Z := by
+    ext i j
+    by_cases h : r i j <;> simp [h]
+  cont := continuous_matrix fun i j ↦ by
+    by_cases h : r i j
+    · simpa [h] using continuous_id.matrix_elem i j
+    · simpa [h] using (continuous_const : Continuous fun _ : Matrix m n R ↦ (0 : R))
+
+/-- The entry mask keeps the entry `(i, j)` when `r i j` holds and puts `0` otherwise. -/
+@[simp]
+theorem entryMask_apply (r : m → n → Prop) [DecidableRel r] (Z : Matrix m n R) (i : m) (j : n) :
+    entryMask r Z i j = if r i j then Z i j else 0 :=
+  (rfl)
+
+end EntryMask
 
 section MulVecCLM
 
