@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKe
 
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -90,15 +91,6 @@ theorem partialMinusculeCosets_zero_right (R : Type*) [CommRing R] {K : Type*} [
   obtain ⟨U, hU⟩ := inv_mem hg
   exact ⟨U.val a b, by rw [← hU, GeneralLinearGroup.map_apply]⟩
 
-/-- An entry of `(x * y)⁻¹` lies in the range of `algebraMap R K` whenever every summand of the
-matrix product `y⁻¹ * x⁻¹` does. -/
-private theorem mul_inv_entry_mem_range {R : Type*} [CommRing R] {K : Type*} [Field K]
-    [Algebra R K] {n : ℕ} {x y : GL (Fin n) K} {a b : Fin n}
-    (h : ∀ c : Fin n, y⁻¹.val a c * x⁻¹.val c b ∈ Set.range (algebraMap R K)) :
-    (x * y)⁻¹.val a b ∈ Set.range (algebraMap R K) := by
-  rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply]
-  exact Subring.sum_mem (algebraMap R K).range fun c _ ↦ h c
-
 /-- `partialMinusculeCosets R π n m j` is invariant under right multiplication by `GL_n(R)`. -/
 theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : Type*} [Field K]
     [Algebra R K] {π : Kˣ} {n m j : ℕ} {g l : GL (Fin n) K} (hl : l ∈ integralGL R K (Fin n)) :
@@ -108,7 +100,7 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
     rintro x y ⟨U, rfl⟩ ⟨hxD, hxcols⟩
     have hU : GeneralLinearGroup.map (algebraMap R K) U ∈ integralGL R K (Fin n) := ⟨U, rfl⟩
     refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff_right hU).mpr hxD, fun i c hc ↦
-      mul_inv_entry_mem_range fun k ↦
+      GeneralLinearGroup.mul_inv_entry_mem (s := (algebraMap R K).range) fun k ↦
         Subring.mul_mem (algebraMap R K).range
           ⟨U⁻¹.val i k, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩ (hxcols k c hc)⟩
   exact ⟨fun h ↦ by simpa using hstep (g * l) l⁻¹ (inv_mem hl) h, hstep g l hl⟩
@@ -163,7 +155,7 @@ theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : al
     have hu' : GeneralLinearGroup.map (algebraMap R K) u ∈ integralGL R K (Fin n) := ⟨u, rfl⟩
     refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff hu').mpr hxD, fun a b hb ↦ ?_⟩
     obtain ⟨B, hB⟩ := exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag hπ hxD
-    refine mul_inv_entry_mem_range fun c ↦ ?_
+    refine GeneralLinearGroup.mul_inv_entry_mem (s := (algebraMap R K).range) fun c ↦ ?_
     by_cases hc : (c : ℕ) < m
     · exact Subring.mul_mem (algebraMap R K).range (hxcols a c hc)
         ⟨u⁻¹.val c b, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩
