@@ -6,20 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
+public import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.RepresentationTheory.RestrictScalars
 
+import Mathlib.Algebra.MonoidAlgebra.MapDomain
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Data.Matrix.Finite
 import TauCeti.Data.Matrix.Torsion
-import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Finite free quotients of group rings from families of algebra homomorphisms
@@ -44,7 +44,7 @@ pullback representations of `τ s`.
 
 ## References
 
-* Adapted and generalized from `New.Period.groupRingHom`, `New.Period.viaGroupRing`,
+* Adapted and generalized from `New.Period.groupRingHom`,
   `New.Period.finite_range_pi_groupRingHom`, and `New.Period.exists_finite_groupRing_quotient` in
   `grh/src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of `grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -205,19 +205,6 @@ end Columns
 section Pullback
 variable (O : Type*) [CommSemiring O] {K G Δ : Type*} [CommSemiring K] [Algebra O K]
   [Monoid G] [Monoid Δ]
-
-/-- Pullback of a `K`-linear representation `ρ : Representation K G V` along
-`w : Δ →* MonoidAlgebra O G`, acting via `ρ.asAlgebraHom` after base change along
-`algebraMap O K`. -/
-noncomputable def viaGroupRing {V : Type*} [AddCommMonoid V] [Module K V]
-    (w : Δ →* MonoidAlgebra O G) (ρ : Representation K G V) : Representation K Δ V :=
-  ρ.asAlgebraHom.toRingHom.toMonoidHom.comp
-    ((MonoidAlgebra.mapRingHom (M := G) (algebraMap O K)).toMonoidHom.comp w)
-
-@[simp] theorem viaGroupRing_apply {V : Type*} [AddCommMonoid V] [Module K V]
-    (w : Δ →* MonoidAlgebra O G) (ρ : Representation K G V) (g : Δ) (v : V) :
-    viaGroupRing O w ρ g v =
-      ρ.asAlgebraHom (MonoidAlgebra.mapRingHom (M := G) (algebraMap O K) (w g)) v := by rfl
 
 /-- Each column evaluation intertwines `rangeGroupRingPiHomLeftMul` with `viaGroupRing` applied
 to the matrix representation `τ s`. -/
