@@ -46,6 +46,13 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
   {F N : C ⥤ AddCommGrpCat.{w}}
 
+/-- Left whiskering by the identity functor acts as the identity on `TotalExt`. -/
+lemma map_whiskeringLeft_id (x : TotalExt.{t} N F) :
+    map ((Functor.whiskeringLeft C C AddCommGrpCat.{w}).obj (𝟭 C)) x = x :=
+  -- `(Functor.whiskeringLeft C C _).obj (𝟭 C)` is definitionally `𝟭 (C ⥤ AddCommGrpCat.{w})`,
+  -- and `𝟭 C ⋙ N`, `𝟭 C ⋙ F` are definitionally `N`, `F`.
+  map_id x
+
 /-- Naturality of `TotalExt.map` along left whiskering of a natural transformation `η : φ ⟶ ψ`. -/
 lemma comp_map_whiskeringLeft_mk₀_whiskerRight {φ ψ : C' ⥤ C} (η : φ ⟶ ψ)
     (x : TotalExt.{t} N F) :
@@ -107,9 +114,10 @@ pull-back along `α`. -/
 lemma totalExtComparison_id_apply (β : F ⟶ G) (α : M ⟶ N) (x : TotalExt.{t} N F) :
     totalExtComparison.{t, t} (𝟭 C) β α x =
       TotalExt.comp (TotalExt.mk₀ α) (TotalExt.comp x (TotalExt.mk₀ β)) := by
-  rw [totalExtComparison_apply]
-  exact congrArg (fun y ↦ TotalExt.comp (TotalExt.mk₀ α) (TotalExt.comp y (TotalExt.mk₀ β)))
-    (TotalExt.map_id x)
+  rw [totalExtComparison_apply, TotalExt.map_whiskeringLeft_id]
+  -- `((whiskeringLeft C C _).obj (𝟭 C)).obj N` and `((whiskeringLeft C C _).obj (𝟭 C)).obj F`
+  -- are definitionally `N` and `F`.
+  rfl
 
 /-- Total comparison maps are natural in the source. -/
 lemma mk₀_comp_totalExtComparison (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') {a' : M' ⟶ N'}
