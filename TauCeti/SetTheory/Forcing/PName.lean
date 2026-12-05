@@ -130,6 +130,9 @@ theorem eta (τ : PName.{u, w} P) : mk τ.Index τ.child τ.cond = τ := by
 def IsChild (σ τ : PName.{u, w} P) : Prop :=
   ∃ i, τ.child i = σ
 
+theorem isChild_iff {σ τ : PName.{u, w} P} : IsChild σ τ ↔ ∃ i, τ.child i = σ :=
+  Iff.rfl
+
 theorem isChild_child (τ : PName.{u, w} P) (i : τ.Index) : IsChild (τ.child i) τ :=
   ⟨i, rfl⟩
 
@@ -160,6 +163,14 @@ def subnameClosure (N : Set (PName.{u, w} P)) : Set (PName.{u, w} P) :=
 
 variable {N M : Set (PName.{u, w} P)} {σ τ : PName.{u, w} P}
 
+theorem subnameClosed_iff : SubnameClosed N ↔ ∀ τ ∈ N, ∀ i, τ.child i ∈ N :=
+  Iff.rfl
+
+/-- A subname-closed family contains the children of its members. -/
+theorem SubnameClosed.child_mem (hN : SubnameClosed N) (hτ : τ ∈ N) (i : τ.Index) :
+    τ.child i ∈ N :=
+  hN hτ i
+
 theorem mem_subnameClosure_iff :
     σ ∈ subnameClosure N ↔ ∃ τ ∈ N, Relation.ReflTransGen IsChild σ τ :=
   Iff.rfl
@@ -178,7 +189,7 @@ theorem SubnameClosed.mem_of_reflTransGen (hN : SubnameClosed N) (hτ : τ ∈ N
   | refl => exact hτ
   | head hab _ ih =>
     obtain ⟨i, rfl⟩ := hab
-    exact hN ih i
+    exact hN.child_mem ih i
 
 /-- The subname closure of `N` is the least subname-closed family containing `N`. -/
 theorem SubnameClosed.subnameClosure_subset (hM : SubnameClosed M) (h : N ⊆ M) :
@@ -232,7 +243,7 @@ each member of such a valuation is equivalent to the valuation of a member of th
 theorem SubnameClosed.exists_mem_equiv_val_of_mem_val (hN : SubnameClosed N) (hτ : τ ∈ N)
     {G : Set P} {z : PSet.{w}} (hz : z ∈ τ.val G) : ∃ σ ∈ N, z.Equiv (σ.val G) := by
   obtain ⟨i, -, hi⟩ := mem_val_iff.1 hz
-  exact ⟨τ.child i, hN hτ i, hi⟩
+  exact ⟨τ.child i, hN.child_mem hτ i, hi⟩
 
 end PName
 
@@ -298,15 +309,37 @@ condition `cond i`. For a forcing poset coded in a ground model, with `code` lis
 its conditions and `cond` decoding them, this is the canonical name of the generic filter: its
 valuation at a set of conditions containing `⊤` consists of the codes of the conditions in that set
 (`TauCeti.Forcing.PName.mem_val_generic_iff`). -/
+-- Exposed so that the statements of `child_generic` and `cond_generic`, which identify
+-- `(generic cond code).Index` with `ι`, typecheck in downstream modules.
+@[expose]
 def generic [Top P] {ι : Type w} (cond : ι → P) (code : ι → PSet.{w}) : PName.{u, w} P :=
   mk ι (fun i ↦ (code i).toPName) cond
+
+theorem generic_def [Top P] {ι : Type w} (cond : ι → P) (code : ι → PSet.{w}) :
+    generic cond code = mk ι (fun i ↦ (code i).toPName) cond :=
+  (rfl)
+
+@[simp]
+theorem index_generic [Top P] {ι : Type w} (cond : ι → P) (code : ι → PSet.{w}) :
+    (generic cond code).Index = ι :=
+  (rfl)
+
+@[simp]
+theorem child_generic [Top P] {ι : Type w} (cond : ι → P) (code : ι → PSet.{w}) :
+    (generic cond code).child = fun i ↦ (code i).toPName :=
+  (rfl)
+
+@[simp]
+theorem cond_generic [Top P] {ι : Type w} (p : ι → P) (code : ι → PSet.{w}) :
+    (generic p code).cond = p :=
+  (rfl)
 
 /-- The valuation of the generic name at a set `G` of conditions containing `⊤` consists of the
 codes of the conditions in `G`. -/
 theorem mem_val_generic_iff [Top P] {ι : Type w} {cond : ι → P} {code : ι → PSet.{w}} {G : Set P}
     (hG : ⊤ ∈ G) {z : PSet.{w}} :
     z ∈ (generic cond code).val G ↔ ∃ i, cond i ∈ G ∧ z.Equiv (code i) := by
-  simp only [generic, mem_val_iff, child_mk, cond_mk]
+  simp only [mem_val_iff, child_generic, cond_generic]
   exact exists_congr fun i ↦ and_congr_right fun _ ↦
     ⟨fun h ↦ h.trans ((code i).toPName_val_equiv hG),
       fun h ↦ h.trans ((code i).toPName_val_equiv hG).symm⟩
