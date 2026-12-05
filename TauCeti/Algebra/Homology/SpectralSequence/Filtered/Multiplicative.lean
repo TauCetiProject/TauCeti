@@ -13,22 +13,22 @@ public import TauCeti.Algebra.Homology.ModuleCat.Bilinear
 # Products on the first two pages of a multiplicatively filtered complex
 
 Let `K` be an `ℕ`-indexed cochain complex of modules over a commutative ring `R` with a decreasing
-filtration `F^s K`, `s ∈ ℤ`, by subcomplexes (`TauCeti.CochainComplex.SubmoduleFiltration`). Its
+filtration `F^s K`, `s ∈ ℤ`, by subcomplexes (`CochainComplex.SubmoduleFiltration`). Its
 spectral sequence starts with the page
 
-`E₁^{s,n} = Hⁿ(F^s K / F^{s+1} K)`   (`TauCeti.CochainComplex.SubmoduleFiltration.firstPage`)
+`E₁^{s,n} = Hⁿ(F^s K / F^{s+1} K)`   (`CochainComplex.SubmoduleFiltration.firstPage`)
 
 in filtration degree `s` and total degree `n`, whose differential `d₁ : E₁^{s,n} → E₁^{s+1,n+1}` is
 the connecting map of the short exact sequence of complexes
 
 `0 ⟶ F^{s+1}/F^{s+2} ⟶ F^s/F^{s+2} ⟶ F^s/F^{s+1} ⟶ 0`
 
-(`TauCeti.CochainComplex.SubmoduleFiltration.firstPageD`). This is McCleary's description of the
+(`CochainComplex.SubmoduleFiltration.firstPageD`). This is McCleary's description of the
 first page; the same description of the first differential of the spectral sequence of a
 filtration by subobjects is `CochainComplex.spectralSequence_first_page_d_eq`, which is not compared
 with the construction here. The differentials compose to zero
-(`TauCeti.CochainComplex.SubmoduleFiltration.firstPageD_comp_firstPageD`), and the second page is
-`E₂^{s,n} = ker d₁ / im d₁` (`TauCeti.CochainComplex.SubmoduleFiltration.secondPage`).
+(`CochainComplex.SubmoduleFiltration.firstPageD_comp_firstPageD`), and the second page is
+`E₂^{s,n} = ker d₁ / im d₁` (`CochainComplex.SubmoduleFiltration.secondPage`).
 
 Now let `K₁`, `K₂`, `K₀` be three filtered complexes and `μ : K₁ × K₂ → K₀` a family of bilinear
 products obeying the Leibniz rule `d (μ a b) = μ (d a) b + (-1)ᵖ μ a (d b)`, as for the products of
@@ -39,9 +39,9 @@ spectral sequence comes from such a product. Then:
 
 * `μ` induces products of the quotient complexes `F^s/F^{s'}`, again obeying the Leibniz rule,
   and hence a product `E₁^{s,p} × E₁^{t,q} → E₁^{s+t,p+q}` on the first page
-  (`TauCeti.CochainComplex.SubmoduleFiltration.firstPageProduct`);
+  (`CochainComplex.SubmoduleFiltration.firstPageProduct`);
 * `d₁` is a derivation for it
-  (`TauCeti.CochainComplex.SubmoduleFiltration.firstPageD_firstPageProduct`):
+  (`CochainComplex.SubmoduleFiltration.firstPageD_firstPageProduct`):
 
   `d₁ (x y) = (d₁ x) y + (-1)ᵖ x (d₁ y)`   for `x` of total degree `p`,
 
@@ -50,9 +50,9 @@ spectral sequence comes from such a product. Then:
 * so the product of two `d₁`-cycles is a `d₁`-cycle, and the product of a `d₁`-cycle with a
   `d₁`-boundary, in either order, is a `d₁`-boundary. The product descends to the second page,
   `E₂^{s,p} × E₂^{t,q} → E₂^{s+t,p+q}`
-  (`TauCeti.CochainComplex.SubmoduleFiltration.secondPageProduct`), computed on classes by the
+  (`CochainComplex.SubmoduleFiltration.secondPageProduct`), computed on classes by the
   product on the first page
-  (`TauCeti.CochainComplex.SubmoduleFiltration.secondPageProduct_mk`).
+  (`CochainComplex.SubmoduleFiltration.secondPageProduct_mk`).
 
 The filtration is given degreewise by submodules rather than by subobjects of `K` in the category of
 complexes, as in `CochainComplex.filtrationFunctor`, because multiplicativity is a condition on
@@ -60,7 +60,7 @@ elements.
 
 ## Main definitions
 
-In the namespace `TauCeti.CochainComplex.SubmoduleFiltration`:
+In the namespace `CochainComplex.SubmoduleFiltration`:
 
 * `quotient`: the quotient complex `F^s K / F^{s'} K`.
 * `firstPage`, `firstPageD`: the first page and its differential.
@@ -87,17 +87,19 @@ public section
 noncomputable section
 
 open CategoryTheory Limits HomologicalComplex
+open TauCeti.CochainComplex (moduleCatHomologyMap₂ moduleCatCyclesMap₂
+  moduleCatHomologyMap₂_homologyπ δ_moduleCatHomologyMap₂)
 
 universe u v
 
-namespace TauCeti.CochainComplex
+namespace CochainComplex
 
 variable {R : Type u} [CommRing R]
 
 /-- A decreasing filtration `F^s K`, `s ∈ ℤ`, of an `ℕ`-indexed cochain complex of modules `K` by
 subcomplexes, given in each degree `n` by submodules `F^s Kⁿ`. -/
 @[ext]
-structure SubmoduleFiltration (K : _root_.CochainComplex (ModuleCat.{v} R) ℕ) where
+structure SubmoduleFiltration (K : CochainComplex (ModuleCat.{v} R) ℕ) : Type v where
   /-- The submodule `F^s Kⁿ`. -/
   F : ℤ → ∀ n : ℕ, Submodule R (K.X n)
   /-- The filtration is decreasing: `F^{s'} ⊆ F^s` for `s ≤ s'`. -/
@@ -109,7 +111,7 @@ namespace SubmoduleFiltration
 
 section Quotient
 
-variable {K : _root_.CochainComplex (ModuleCat.{v} R) ℕ} (𝓕 : SubmoduleFiltration K)
+variable {K : CochainComplex (ModuleCat.{v} R) ℕ} (𝓕 : SubmoduleFiltration K)
 
 /-- The differential of `K` restricted to the subcomplex `F^s K`. -/
 def restrictD (s : ℤ) (n : ℕ) : 𝓕.F s n →ₗ[R] 𝓕.F s (n + 1) :=
@@ -146,15 +148,15 @@ theorem quotientD_comp_quotientD (s s' : ℤ) (n : ℕ) :
 
 /-- The quotient complex `F^s K / F^{s'} K`. For `s ≤ s'` this is the quotient of the subcomplex
 `F^s K` by the subcomplex `F^{s'} K`; in general it is the quotient by `F^s K ∩ F^{s'} K`. -/
-abbrev quotient (s s' : ℤ) : _root_.CochainComplex (ModuleCat.{v} R) ℕ :=
-  _root_.CochainComplex.of (fun n ↦ ModuleCat.of R (𝓕.QuotientX s s' n))
+abbrev quotient (s s' : ℤ) : CochainComplex (ModuleCat.{v} R) ℕ :=
+  CochainComplex.of (fun n ↦ ModuleCat.of R (𝓕.QuotientX s s' n))
     (fun n ↦ ModuleCat.ofHom (𝓕.quotientD s s' n)) fun n ↦ by
       rw [← ModuleCat.ofHom_comp, 𝓕.quotientD_comp_quotientD]
       rfl
 
 theorem quotient_d (s s' : ℤ) (n : ℕ) :
     (𝓕.quotient s s').d n (n + 1) = ModuleCat.ofHom (𝓕.quotientD s s' n) :=
-  _root_.CochainComplex.of_d (fun n ↦ ModuleCat.of R (𝓕.QuotientX s s' n))
+  CochainComplex.of_d (fun n ↦ ModuleCat.of R (𝓕.QuotientX s s' n))
     (fun n ↦ ModuleCat.ofHom (𝓕.quotientD s s' n)) n
 
 theorem quotient_d_mk (s s' : ℤ) (n : ℕ) (x : 𝓕.F s n) :
@@ -197,7 +199,7 @@ theorem quotientMap_comp_quotientMap {a a' b b' c c' : ℤ} (hb : b ≤ a) (hb' 
 The index `b'` is a second name for `b`, so that the third term can be written as a graded piece
 `F^s/F^{s+1}` while the first one is `F^{s'}/F^{s'+1}` with `s' = s + 1`. -/
 abbrev shortComplex (a b b' c : ℤ) (hab : a ≤ b) (hb : b = b') (hbc : b ≤ c) :
-    ShortComplex (_root_.CochainComplex (ModuleCat.{v} R) ℕ) where
+    ShortComplex (CochainComplex (ModuleCat.{v} R) ℕ) where
   X₁ := 𝓕.quotient b c
   X₂ := 𝓕.quotient a c
   X₃ := 𝓕.quotient a b'
@@ -251,10 +253,10 @@ end Quotient
 
 section Pages
 
-variable {K : _root_.CochainComplex (ModuleCat.{v} R) ℕ} (𝓕 : SubmoduleFiltration K)
+variable {K : CochainComplex (ModuleCat.{v} R) ℕ} (𝓕 : SubmoduleFiltration K)
 
 /-- The graded piece `F^s K / F^{s+1} K`. -/
-abbrev gr (s : ℤ) : _root_.CochainComplex (ModuleCat.{v} R) ℕ :=
+abbrev gr (s : ℤ) : CochainComplex (ModuleCat.{v} R) ℕ :=
   𝓕.quotient s (s + 1)
 
 /-- **The first page** `E₁^{s,n} = Hⁿ(F^s K / F^{s+1} K)` of the spectral sequence of the
@@ -274,6 +276,12 @@ connecting map of the short exact sequence `0 ⟶ F^{s'}/F^{s'+1} ⟶ F^s/F^{s'+
 def firstPageD (s s' : ℤ) (hs : s + 1 = s') (n n' : ℕ) (hn : n + 1 = n') :
     𝓕.firstPage s n ⟶ 𝓕.firstPage s' n' :=
   (𝓕.shortExact_gr s s' hs).δ n n' hn
+
+/-- The first differential is the connecting map of the short exact sequence
+`0 ⟶ F^{s'}/F^{s'+1} ⟶ F^s/F^{s'+1} ⟶ F^s/F^{s+1} ⟶ 0`. -/
+theorem firstPageD_eq (s s' : ℤ) (hs : s + 1 = s') (n n' : ℕ) (hn : n + 1 = n') :
+    𝓕.firstPageD s s' hs n n' hn = (𝓕.shortExact_gr s s' hs).δ n n' hn :=
+  (rfl)
 
 /-- The first differentials compose to zero: `d₁ ∘ d₁ = 0`. -/
 @[reassoc (attr := simp)]
@@ -299,7 +307,7 @@ theorem firstPageD_comp_firstPageD (s s' s'' : ℤ) (hs : s + 1 = s') (hs' : s' 
   have hg : homologyMap (𝓕.quotientMap (le_refl s') (show s' + 1 ≤ s'' + 1 by omega)) n' ≫
       𝓕.firstPageD s' s'' hs' n' n'' hn' = 0 :=
     (𝓕.shortExact_gr s' s'' hs').comp_δ n' n'' hn'
-  rw [firstPageD, ← hφ, Category.assoc, hg, comp_zero]
+  rw [firstPageD_eq, ← hφ, Category.assoc, hg, comp_zero]
 
 /-- The `d₁`-cycles of `E₁^{s,n}`: the kernel of `d₁ : E₁^{s,n} → E₁^{s+1,n+1}`. -/
 def firstPageCycles (s : ℤ) (n : ℕ) : Submodule R (𝓕.firstPage s n) :=
@@ -320,6 +328,7 @@ theorem mem_firstPageBoundaries_succ_iff {s : ℤ} {n : ℕ} (x : 𝓕.firstPage
       ∃ w, (𝓕.firstPageD (s - 1) s (by omega) n (n + 1) rfl).hom w = x :=
   Iff.rfl
 
+@[simp]
 theorem firstPageBoundaries_zero (s : ℤ) : 𝓕.firstPageBoundaries s 0 = ⊥ :=
   (rfl)
 
@@ -340,7 +349,7 @@ end Pages
 
 section Product
 
-variable {K₁ K₂ K₀ : _root_.CochainComplex (ModuleCat.{v} R) ℕ}
+variable {K₁ K₂ K₀ : CochainComplex (ModuleCat.{v} R) ℕ}
   {𝓕₁ : SubmoduleFiltration K₁} {𝓕₂ : SubmoduleFiltration K₂} {𝓕₀ : SubmoduleFiltration K₀}
   (μ : ∀ p q n : ℕ, p + q = n → K₁.X p →ₗ[R] K₂.X q →ₗ[R] K₀.X n)
   (hμ : ∀ (p q n : ℕ) (h : p + q = n) (a : K₁.X p) (b : K₂.X q),
@@ -400,12 +409,51 @@ theorem quotient_d_quotientProduct {s s' t t' u u' : ℤ} (hu : u ≤ s + t) (hu
           (((𝓕₂.quotient t t').d q (q + 1)).hom b) := by
   obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
   obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  simp only [_root_.CochainComplex.of_d, ModuleCat.hom_ofHom, quotientD_mk]
+  simp only [CochainComplex.of_d, ModuleCat.hom_ofHom, quotientD_mk]
   rw [quotientProduct_mk, quotientProduct_mk, quotientProduct_mk, quotientD_mk,
     ← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_add]
   congr 1
   ext
   simp [hμ]
+
+/-- The products of quotient complexes are compatible with the maps induced by inclusions on the
+target: mapping `F^u/F^{u'} ⟶ F^v/F^{v'}` after the product into `F^u/F^{u'}` is the product into
+`F^v/F^{v'}`. -/
+theorem quotientMap_f_quotientProduct {s s' t t' u u' v v' : ℤ} (hu : u ≤ s + t)
+    (hu₁ : u' ≤ s' + t) (hu₂ : u' ≤ s + t') (hv : v ≤ u) (hv' : v' ≤ u') (p q n : ℕ)
+    (h : p + q = n) (a : 𝓕₁.QuotientX s s' p) (b : 𝓕₂.QuotientX t t' q) :
+    ((𝓕₀.quotientMap hv hv').f n).hom (quotientProduct μ hμF hu hu₁ hu₂ p q n h a b) =
+      quotientProduct μ hμF (hv.trans hu) (hv'.trans hu₁) (hv'.trans hu₂) p q n h a b := by
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
+  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
+  rw [quotientProduct_mk, quotientMap_f_mk, quotientProduct_mk]
+  congr 1
+
+/-- The products of quotient complexes are compatible with the maps induced by inclusions on the
+left factor: the product of the image of `a` under `F^σ/F^{σ'} ⟶ F^s/F^{s'}` is the product of
+`a`. -/
+theorem quotientProduct_quotientMap_f_left {σ σ' s s' t t' u u' : ℤ} (hs : s ≤ σ)
+    (hs' : s' ≤ σ') (hu : u ≤ s + t) (hu₁ : u' ≤ s' + t) (hu₂ : u' ≤ s + t') (p q n : ℕ)
+    (h : p + q = n) (a : 𝓕₁.QuotientX σ σ' p) (b : 𝓕₂.QuotientX t t' q) :
+    quotientProduct μ hμF hu hu₁ hu₂ p q n h (((𝓕₁.quotientMap hs hs').f p).hom a) b =
+      quotientProduct μ hμF (by omega) (by omega) (by omega) p q n h a b := by
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
+  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
+  rw [quotientMap_f_mk, quotientProduct_mk, quotientProduct_mk]
+  congr 1
+
+/-- The products of quotient complexes are compatible with the maps induced by inclusions on the
+right factor: the product with the image of `b` under `F^τ/F^{τ'} ⟶ F^t/F^{t'}` is the product
+with `b`. -/
+theorem quotientProduct_quotientMap_f_right {τ τ' s s' t t' u u' : ℤ} (ht : t ≤ τ)
+    (ht' : t' ≤ τ') (hu : u ≤ s + t) (hu₁ : u' ≤ s' + t) (hu₂ : u' ≤ s + t') (p q n : ℕ)
+    (h : p + q = n) (a : 𝓕₁.QuotientX s s' p) (b : 𝓕₂.QuotientX τ τ' q) :
+    quotientProduct μ hμF hu hu₁ hu₂ p q n h a (((𝓕₂.quotientMap ht ht').f q).hom b) =
+      quotientProduct μ hμF (by omega) (by omega) (by omega) p q n h a b := by
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
+  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
+  rw [quotientMap_f_mk, quotientProduct_mk, quotientProduct_mk]
+  congr 1
 
 /-- The product of graded pieces `F^s/F^{s+1} × F^t/F^{t+1} → F^u/F^{u+1}`, `u = s + t`. -/
 abbrev grProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
@@ -417,7 +465,7 @@ abbrev grProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
 def firstPageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
     𝓕₁.firstPage s p →ₗ[R] 𝓕₂.firstPage t q →ₗ[R] 𝓕₀.firstPage u n :=
   moduleCatHomologyMap₂ (grProduct μ hμF s t u hu)
-    (fun p q n h ↦ quotient_d_quotientProduct μ hμ hμF _ _ _ p q n h) p q n h
+    (quotient_d_quotientProduct μ hμ hμF (by omega) (by omega) (by omega)) p q n h
 
 /-- The product on the first page on classes: the class of the product of representing cycles of
 the graded pieces. -/
@@ -427,7 +475,7 @@ theorem firstPageProduct_homologyπ (s t u : ℤ) (hu : s + t = u) (p q n : ℕ)
     firstPageProduct μ hμ hμF s t u hu p q n h ((𝓕₁.gr s).homologyπ p a)
         ((𝓕₂.gr t).homologyπ q b) =
       (𝓕₀.gr u).homologyπ n (moduleCatCyclesMap₂ (grProduct μ hμF s t u hu)
-        (fun p q n h ↦ quotient_d_quotientProduct μ hμ hμF _ _ _ p q n h) p q n h a b) :=
+        (quotient_d_quotientProduct μ hμ hμF (by omega) (by omega) (by omega)) p q n h a b) :=
   moduleCatHomologyMap₂_homologyπ _ _ p q n h a b
 
 /-- **The first differential is a derivation** of the product on the first page: for `x` in
@@ -444,30 +492,23 @@ theorem firstPageD_firstPageProduct {s s' t t' u u' : ℤ} (hs : s + 1 = s') (ht
           ((𝓕₂.firstPageD t t' ht q q' hq).hom y) := by
   subst hs ht hu hu' hp hq h hn
   -- The products of `F^s/F^{s+2} × F^t/F^{t+2} → F^{s+t}/F^{s+t+2}` lift those of the graded
-  -- pieces, and their products with elements of the kernels lie in the kernel.
-  exact δ_moduleCatHomologyMap₂ (𝓕₁.shortExact_gr s (s + 1) rfl)
+  -- pieces, and their products with elements of the kernels lie in the kernel: all three
+  -- compatibilities are instances of the naturality of `quotientProduct` under `quotientMap`.
+  refine δ_moduleCatHomologyMap₂ (𝓕₁.shortExact_gr s (s + 1) rfl)
     (𝓕₂.shortExact_gr t (t + 1) rfl) (𝓕₀.shortExact_gr (s + t) (s + t + 1) rfl)
     (quotientProduct μ hμF le_rfl (by omega) (by omega))
-    (fun p q n h ↦ quotient_d_quotientProduct μ hμ hμF _ _ _ p q n h)
+    (quotient_d_quotientProduct μ hμ hμF (by omega) (by omega) (by omega))
     (grProduct μ hμF s t (s + t) rfl)
-    (fun p q n h ↦ quotient_d_quotientProduct μ hμ hμF _ _ _ p q n h)
+    (quotient_d_quotientProduct μ hμ hμF (by omega) (by omega) (by omega))
     (grProduct μ hμF (s + 1) t (s + t + 1) (by omega))
-    (fun p q n h ↦ quotient_d_quotientProduct μ hμ hμF _ _ _ p q n h)
+    (quotient_d_quotientProduct μ hμ hμF (by omega) (by omega) (by omega))
     (grProduct μ hμF s (t + 1) (s + t + 1) (by omega))
-    (fun p q n h ↦ quotient_d_quotientProduct μ hμ hμF _ _ _ p q n h)
-    (fun p q n h a b ↦ by
-      obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-      obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-      rfl)
-    (fun p q n h a b ↦ by
-      obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-      obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-      rfl)
-    (fun p q n h a b ↦ by
-      obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-      obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-      rfl)
-    p q (p + q) rfl x y
+    (quotient_d_quotientProduct μ hμ hμF (by omega) (by omega) (by omega))
+    ?_ ?_ ?_ p q (p + q) rfl x y
+  all_goals
+    intros
+    rw [quotientMap_f_quotientProduct, quotientProduct_quotientMap_f_left,
+      quotientProduct_quotientMap_f_right]
 
 include hμ in
 /-- The product of two `d₁`-cycles is a `d₁`-cycle. -/
@@ -487,7 +528,7 @@ theorem firstPageProduct_mem_firstPageBoundaries_left {s t u : ℤ} (hu : s + t 
     firstPageProduct μ hμ hμF s t u hu p q n h x y ∈ 𝓕₀.firstPageBoundaries u n := by
   cases p with
   | zero =>
-    rw [firstPageBoundaries_zero, Submodule.mem_bot] at hx
+    simp only [firstPageBoundaries_zero, Submodule.mem_bot] at hx
     simp [hx]
   | succ p =>
     obtain rfl : n = (p + q) + 1 := by omega
@@ -506,7 +547,7 @@ theorem firstPageProduct_mem_firstPageBoundaries_right {s t u : ℤ} (hu : s + t
     firstPageProduct μ hμ hμF s t u hu p q n h x y ∈ 𝓕₀.firstPageBoundaries u n := by
   cases q with
   | zero =>
-    rw [firstPageBoundaries_zero, Submodule.mem_bot] at hy
+    simp only [firstPageBoundaries_zero, Submodule.mem_bot] at hy
     simp [hy]
   | succ q =>
     obtain rfl : n = (p + q) + 1 := by omega
@@ -517,7 +558,7 @@ theorem firstPageProduct_mem_firstPageBoundaries_right {s t u : ℤ} (hu : s + t
     rw [map_zsmul, firstPageD_firstPageProduct μ hμ hμF (s' := s + 1) (t := t - 1) (t' := t)
       (u := u - 1) (u' := u) rfl (by omega) (by omega) (by omega) rfl rfl rfl rfl,
       (𝓕₁.mem_firstPageCycles_iff x).1 hx, map_zero, LinearMap.zero_apply, zero_add,
-      smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
+      smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
 
 /-- The product of `d₁`-cycles `ker d₁ × ker d₁ → ker d₁`. -/
 def firstPageCyclesProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
@@ -527,6 +568,13 @@ def firstPageCyclesProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p +
       firstPageProduct_mem_firstPageCycles μ hμ hμF hu h x.property y.property⟩)
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
+
+@[simp]
+theorem coe_firstPageCyclesProduct_apply (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
+    (x : 𝓕₁.firstPageCycles s p) (y : 𝓕₂.firstPageCycles t q) :
+    (firstPageCyclesProduct μ hμ hμF s t u hu p q n h x y : 𝓕₀.firstPage u n) =
+      firstPageProduct μ hμ hμF s t u hu p q n h x y :=
+  (rfl)
 
 /-- **The product on the second page** `E₂^{s,p} × E₂^{t,q} → E₂^{u,n}`, for `u = s + t` and
 `n = p + q`, induced by the product on the first page. -/
@@ -556,4 +604,4 @@ end Product
 
 end SubmoduleFiltration
 
-end TauCeti.CochainComplex
+end CochainComplex
