@@ -18,13 +18,16 @@ Let `J` be a Hermitian involution, the Gram matrix of a Hermitian form, and let
 `U(J) = Matrix.unitaryGroupOf J`. This file records the calculus of the foundation
 layer's `TauCeti.rightDeriv` on smooth functions on `U(J)`:
 
+* `TauCeti.smoothUnitaryFunctions.continuous`: a smooth function on `U(J)` is
+  continuous.
 * `TauCeti.mem_unitaryLieAlgebraOf_of_hasDerivAt`: the logarithmic derivative of a
   curve in `U(J)` lies in the unitary Lie algebra `𝔲(J)`.
 * `TauCeti.hasDerivAt_rightDeriv_of_hasDerivAt` and
   `TauCeti.hasDerivAt_rightDeriv_expU`: the chain rule along a curve whose
   logarithmic derivative is a matrix `X`, and along the one-parameter subgroups
   `t ↦ g * expU (t • Y)`.
-* `TauCeti.rightDeriv_apply_eq_of_hasFDerivAt` and `TauCeti.rightDeriv_comp_clm`:
+* `TauCeti.rightDeriv_apply_eq_of_hasFDerivAt` and
+  `TauCeti.rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq`:
   right derivatives are computed by any smooth extension to matrices, and are local.
 
 ## Provenance
@@ -32,7 +35,7 @@ layer's `TauCeti.rightDeriv` on smooth functions on `U(J)`:
 Adapted from the chain-rule part of
 `src/Lib/DiscreteSeries/FlenstedJensen/RightDerivatives.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC):
-`New.hasDerivAt_curve`, `New.hasDerivAt_rightDeriv_expU`,
+`New.SmoothU.continuous`, `New.hasDerivAt_curve`, `New.hasDerivAt_rightDeriv_expU`,
 `New.rightDeriv_apply_eq_of_hasFDerivAt` and `New.rightDeriv_comp_clm`, with the
 formulation changes described in the provenance of
 `TauCeti.RepresentationTheory.DiscreteSeries.BumpFunctions`: the group is
@@ -55,6 +58,21 @@ namespace TauCeti
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+/-! ### Smooth functions on the group are continuous -/
+
+/-- A smooth function on `U(J)` is continuous. -/
+@[fun_prop]
+theorem smoothUnitaryFunctions.continuous (f : smoothUnitaryFunctions J V) :
+    Continuous f.val := by
+  obtain ⟨F, rfl⟩ := smoothMatrixFunctions.restrictUnitary.surjective_rangeRestrict f
+  have hfun : (smoothMatrixFunctions.restrictUnitary.rangeRestrict F).val
+      = fun g : Matrix.unitaryGroupOf J ↦ F.val g.val.val :=
+    funext fun g ↦ smoothMatrixFunctions.restrictUnitary_apply F g
+  rw [hfun]
+  exact (smoothMatrixFunctions.differentiable_coe F).continuous.comp
+    Matrix.unitaryGroupOf.continuous_val
+
 
 /-- If a curve `γ` in `U(J)` has matrix derivative `(γ t) * X` at `t`, then `X` lies in
 the unitary Lie algebra `𝔲(J)`: differentiating `γ(s)ᴴ * J * γ(s) = J` at `t` gives
@@ -170,7 +188,7 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt (hJ : Jᴴ = J) (hJJ : J * J = 1)
 
 /-- Right derivatives of smooth functions on `U(J)` are local and commute with
 continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`. -/
-theorem rightDeriv_comp_clm (hJ : Jᴴ = J) (hJJ : J * J = 1)
+theorem rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq (hJ : Jᴴ = J) (hJJ : J * J = 1)
     {X : Matrix n n ℂ} {f : smoothUnitaryFunctions J V}
     {f' : smoothUnitaryFunctions J ℂ} {g : Matrix.unitaryGroupOf J}
     (L : V →L[ℂ] ℂ) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :

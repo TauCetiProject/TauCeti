@@ -15,8 +15,6 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv
 public import TauCeti.RepresentationTheory.DiscreteSeries.UnitaryLie
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 
@@ -27,10 +25,11 @@ Let `J` be a Hermitian involution, the Gram matrix of a Hermitian form, and let
 `U(J) = Matrix.unitaryGroupOf J`. This file builds the bump-function and smearing layer
 on `U(J)`:
 
-* `TauCeti.smoothUnitaryFunctions.continuous`: a smooth function on `U(J)` is continuous.
-* The chain rule and locality lemmas for `rightDeriv` used below
-  (`TauCeti.hasDerivAt_rightDeriv_of_hasDerivAt`, `TauCeti.rightDeriv_comp_clm`) live
-  in `TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv`.
+* The continuity, chain rule and locality lemmas for smooth functions on `U(J)` used
+  below (`TauCeti.smoothUnitaryFunctions.continuous`,
+  `TauCeti.hasDerivAt_rightDeriv_of_hasDerivAt`,
+  `TauCeti.rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq`) live in
+  `TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv`.
 * `TauCeti.bumps`: the smooth functions on `U(J)` with compact support.
 * `TauCeti.bumpDeriv`: the action of `𝔤𝔩_n(ℂ)` on bump functions by right derivatives.
 * `TauCeti.smear`: for a continuous `F` and a measure `μ` on `U(J)`, the convolution
@@ -43,7 +42,6 @@ on `U(J)`:
 Adapted from the bump-convolution part of
 `src/Lib/DiscreteSeries/FlenstedJensen/RightDerivatives.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC):
-`New.SmoothU.continuous`,
 `New.DiscreteSeries.Bumps`, `New.DiscreteSeries.bumpDeriv`,
 `New.DiscreteSeries.norm_bump_smul_sub_le_indicator`,
 `New.DiscreteSeries.integrable_bump_inv_smul`, `New.DiscreteSeries.smear`,
@@ -71,21 +69,6 @@ namespace TauCeti
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-
-/-! ### Smooth functions on the group are continuous -/
-
-/-- A smooth function on `U(J)` is continuous. -/
-@[fun_prop]
-theorem smoothUnitaryFunctions.continuous (f : smoothUnitaryFunctions J V) :
-    Continuous f.val := by
-  obtain ⟨F, rfl⟩ := smoothMatrixFunctions.restrictUnitary.surjective_rangeRestrict f
-  have hfun : (smoothMatrixFunctions.restrictUnitary.rangeRestrict F).val
-      = fun g : Matrix.unitaryGroupOf J ↦ F.val g.val.val :=
-    funext fun g ↦ smoothMatrixFunctions.restrictUnitary_apply F g
-  rw [hfun]
-  exact (smoothMatrixFunctions.differentiable_coe F).continuous.comp
-    Matrix.unitaryGroupOf.continuous_val
-
 
 /-! ### Bump functions and their right derivatives -/
 
@@ -120,8 +103,8 @@ theorem rightDeriv_mem_bumps (hJ : Jᴴ = J) (hJJ : J * J = 1) (X : Matrix n n �
   refine HasCompactSupport.intro hα fun y hy ↦ ?_
   have h_germ : α.val =ᶠ[𝓝 y] (0 : ℂ →L[ℂ] ℂ) ∘ α.val :=
     notMem_tsupport_iff_eventuallyEq.1 hy
-  have h_eq := (rightDeriv_comp_clm hJ hJJ (X := X) (f := α) (f' := α) (g := y) 0
-    h_germ).eq_of_nhds
+  have h_eq := (rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq hJ hJJ (X := X)
+    (f := α) (f' := α) (g := y) 0 h_germ).eq_of_nhds
   simpa using h_eq
 
 /-- The action of `𝔤𝔩_n(ℂ)` on bump functions by right derivatives, as a bare Lie
