@@ -322,14 +322,22 @@ def homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : Y ≃ₜ 
 @[simp]
 theorem homeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
     (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x := by
-  simp [homeomorph]
+  change S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
+    ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
+    S'.exteriorEmbedding_sphereExteriorBoundaryInclusion (S.exteriorEmbedding x) =
+      S'.exteriorEmbedding x
+  exact S.desc_exteriorEmbedding _ _ _ x
 
 /-- The comparison retains the full replacement point. -/
 @[simp]
 theorem homeomorph_ballSphereEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
     (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
     homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p := by
-  simp [homeomorph]
+  change S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
+    ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
+    S'.exteriorEmbedding_sphereExteriorBoundaryInclusion (S.ballSphereEmbedding p) =
+      S'.ballSphereEmbedding p
+  exact S.desc_ballSphereEmbedding _ _ _ p
 
 end comparison
 
