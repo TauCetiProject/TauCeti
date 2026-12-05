@@ -157,8 +157,8 @@ theorem fourierRestrictionWeight_add_le (h w : Ξ → ℝ) (b τ₀ τ : ℝ) (�
     fourierRestrictionWeight h w b (τ + τ₀, ξ) ≤
       2 ^ |b| * (1 + τ₀ ^ 2) ^ |b| * fourierRestrictionWeight h w b (τ, ξ) := by
   have hP := one_add_norm_add_sq_rpow_le_mul (2 * b) (τ - h ξ) τ₀
-  simp only [Real.norm_eq_abs, sq_abs, abs_mul, abs_two] at hP
-  rw [show 2 * b / 2 = b by ring, show 2 * |b| / 2 = |b| by ring] at hP
+  simp only [Real.norm_eq_abs, sq_abs, abs_mul, abs_two,
+    mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] at hP
   rw [fourierRestrictionWeight_apply, fourierRestrictionWeight_apply, add_sub_right_comm]
   calc w ξ ^ 2 * (1 + (τ - h ξ + τ₀) ^ 2) ^ b
       ≤ w ξ ^ 2 * (2 ^ |b| * (1 + (τ - h ξ) ^ 2) ^ b * (1 + τ₀ ^ 2) ^ |b|) :=
