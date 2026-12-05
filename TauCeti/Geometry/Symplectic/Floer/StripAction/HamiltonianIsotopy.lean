@@ -82,43 +82,6 @@ variable {E HM : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalS
   {I : ModelWithCorners ℝ E HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ∞ M] {Φ : Diffeotopy I ∞ M}
 
-namespace Diffeotopy
-
-/-- A function of time given by `K u = c + ∫₀ᵘ (θ(X_v (φ_v x)) - F (x, v)) dv` on `[0, 1]` has, at
-every interior time `t`, the derivative `θ(X_t (φ_t x)) - F (x, t)`. -/
-private theorem hasDerivAt_of_eq_add_integral (θ : SmoothForm I M ℝ 1)
-    {F : M × unitInterval → ℝ} (hF : Continuous F) (x : M) {K : ℝ → ℝ} {c : ℝ}
-    (hK : ∀ u ∈ Icc (0 : ℝ) 1, K u = c +
-      ∫ v in (0 : ℝ)..u, (θ.val (Φ (projIcc 0 1 zero_le_one v, x))
-          (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one v) (Φ (projIcc 0 1 zero_le_one v, x))) -
-        F (x, projIcc 0 1 zero_le_one v)))
-    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    HasDerivAt K (θ.val (Φ (projIcc 0 1 zero_le_one t, x))
-        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one t) (Φ (projIcc 0 1 zero_le_one t, x))) -
-      F (x, projIcc 0 1 zero_le_one t)) t := by
-  have hFc : Continuous fun v ↦ F (x, projIcc 0 1 zero_le_one v) :=
-    hF.comp (continuous_const.prodMk continuous_projIcc)
-  have hint : IntervalIntegrable (fun v ↦ θ.val (Φ (projIcc 0 1 zero_le_one v, x))
-        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one v) (Φ (projIcc 0 1 zero_le_one v, x))) -
-      F (x, projIcc 0 1 zero_le_one v)) volume 0 t := by
-    refine IntervalIntegrable.sub ((Φ.intervalIntegrable_apply_velocity θ x).mono_set ?_)
-      (hFc.intervalIntegrable 0 t)
-    rw [uIcc_of_le ht.1.le, uIcc_of_le zero_le_one]
-    exact Icc_subset_Icc le_rfl ht.2.le
-  have hcont : ContinuousOn (fun v ↦ θ.val (Φ (projIcc 0 1 zero_le_one v, x))
-        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one v) (Φ (projIcc 0 1 zero_le_one v, x))) -
-      F (x, projIcc 0 1 zero_le_one v)) (Ioo 0 1) := fun v hv ↦
-    ((Φ.continuousAt_apply_velocity θ x hv).sub hFc.continuousAt).continuousWithinAt
-  -- The fundamental theorem of calculus, on the interior of `[0, 1]` where `K` is the integral.
-  refine ((intervalIntegral.integral_hasDerivAt_right hint
-    (hcont.stronglyMeasurableAtFilter isOpen_Ioo t ht)
-    ((Φ.continuousAt_apply_velocity θ x ht).sub hFc.continuousAt)).const_add
-      c).congr_of_eventuallyEq ?_
-  filter_upwards [Ioo_mem_nhds ht.1 ht.2] with u hu
-  exact hK u (Ioo_subset_Icc_self hu)
-
-end Diffeotopy
-
 namespace SmoothTwoForm.IsNondegenerate
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
@@ -178,7 +141,7 @@ theorem IsExactLagrangianMap.exists_movingPrimitiveTerm_eq_of_hasHamiltonian {f 
   have hβs : (β s : ℝ) ∈ Ioo (0 : ℝ) 1 := by
     by_contra hβs
     exact hb0 (deriv_coe_eq_zero_of_coe_notMem_Ioo β hβs)
-  have hK := Diffeotopy.hasDerivAt_of_eq_add_integral θ hΦ.contMDiff.continuous (f y)
+  have hK := Φ.hasDerivAt_of_eq_add_integral θ hΦ.contMDiff.continuous (f y)
     (K := fun u ↦ k (y, projIcc 0 1 zero_le_one u)) (c := h y)
     (fun u hu ↦ (hkint y _).trans (by rw [projIcc_of_mem _ hu])) hβs
   have hfun : (fun t : unitInterval ↦ k (y, t)) =
@@ -243,15 +206,13 @@ theorem
     (i₀ := fun _ ↦ i₀) (f₀ := fun _ y ↦ -h₀ y) (i₁ := fun s y ↦ Φ (β s, f₁ y))
     (f₁ := fun s y ↦ -k (y, β s)) (hi₀.comp mdifferentiable_snd) (hh₀.neg.comp contMDiff_snd)
     -- Both boundary maps pull `-θ` back to `d` of the negated primitive: the pullback is linear,
-    -- and `d (-p) = d ((-1) • p) = -d p`.
+    -- and `d (-p) = -d p`.
     (fun _ ↦ by
-      rw [Submodule.coe_neg, map_neg, hL₀, ← neg_one_smul ℝ (mextDeriv _), ← mextDeriv_smul,
-        ← RoughForm.ofFunction_smul]
-      exact congrArg _ (congrArg _ (funext fun y ↦ neg_one_smul ℝ (h₀ y)))) hc₀ hi₁ hk₁
+      rw [Submodule.coe_neg, map_neg, hL₀, ← mextDeriv_neg, ← RoughForm.ofFunction_neg]
+      rfl) hc₀ hi₁ hk₁
     (fun s ↦ by
-      rw [Submodule.coe_neg, map_neg, hkL (β s), ← neg_one_smul ℝ (mextDeriv _), ← mextDeriv_smul,
-        ← RoughForm.ofFunction_smul]
-      exact congrArg _ (congrArg _ (funext fun y ↦ neg_one_smul ℝ (k (y, β s))))) hc₁ hab hu₀ hu₁
+      rw [Submodule.coe_neg, map_neg, hkL (β s), ← mextDeriv_neg, ← RoughForm.ofFunction_neg]
+      rfl) hc₁ hab hu₀ hu₁
   rw [key, Submodule.coe_neg]
   -- The first Lagrangian is fixed, and the second has the moving-primitive terms `hK`.
   simp only [movingPrimitiveTerm_const, intervalIntegral.integral_zero, hK,

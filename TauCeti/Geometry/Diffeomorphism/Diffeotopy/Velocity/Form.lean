@@ -34,6 +34,9 @@ pullbacks `φ_t^* θ` along a Hamiltonian isotopy.
   times.
 * `TauCeti.Diffeotopy.intervalIntegrable_apply_velocity`: `u ↦ θ(X_u (φ_u x))` is interval
   integrable on `[0, 1]`.
+* `TauCeti.Diffeotopy.hasDerivAt_of_eq_add_integral`: a function of time
+  `c + ∫₀ᵘ (θ(X_v (φ_v x)) - F (x, v)) dv` has the derivative `θ(X_t (φ_t x)) - F (x, t)` at
+  interior times.
 -/
 
 public section
@@ -107,6 +110,40 @@ theorem intervalIntegrable_apply_velocity (θ : SmoothForm J M ℝ 1) (x : M) :
   rw [hf]
   exact intervalIntegrable_homotopyOperator_integrand_apply
     ((Φ.isSmoothForm_mpullback_cylinderMap θ).of_le (by simp)) x 0
+
+/-- The fundamental theorem of calculus for the time integrals of `θ` on the velocity field: a
+function of time given by `K u = c + ∫₀ᵘ (θ(X_v (φ_v x)) - F (x, v)) dv` on `[0, 1]` has, at
+every interior time `t`, the derivative `θ(X_t (φ_t x)) - F (x, t)`. -/
+theorem hasDerivAt_of_eq_add_integral (θ : SmoothForm J M ℝ 1)
+    {F : M × unitInterval → ℝ} (hF : Continuous F) (x : M) {K : ℝ → ℝ} {c : ℝ}
+    (hK : ∀ u ∈ Icc (0 : ℝ) 1, K u = c +
+      ∫ v in (0 : ℝ)..u, (θ.val (Φ (projIcc 0 1 zero_le_one v, x))
+          (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one v) (Φ (projIcc 0 1 zero_le_one v, x))) -
+        F (x, projIcc 0 1 zero_le_one v)))
+    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt K (θ.val (Φ (projIcc 0 1 zero_le_one t, x))
+        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one t) (Φ (projIcc 0 1 zero_le_one t, x))) -
+      F (x, projIcc 0 1 zero_le_one t)) t := by
+  have hFc : Continuous fun v ↦ F (x, projIcc 0 1 zero_le_one v) :=
+    hF.comp (continuous_const.prodMk continuous_projIcc)
+  have hint : IntervalIntegrable (fun v ↦ θ.val (Φ (projIcc 0 1 zero_le_one v, x))
+        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one v) (Φ (projIcc 0 1 zero_le_one v, x))) -
+      F (x, projIcc 0 1 zero_le_one v)) MeasureTheory.volume 0 t := by
+    refine IntervalIntegrable.sub ((Φ.intervalIntegrable_apply_velocity θ x).mono_set ?_)
+      (hFc.intervalIntegrable 0 t)
+    rw [uIcc_of_le ht.1.le, uIcc_of_le zero_le_one]
+    exact Icc_subset_Icc le_rfl ht.2.le
+  have hcont : ContinuousOn (fun v ↦ θ.val (Φ (projIcc 0 1 zero_le_one v, x))
+        (fun _ ↦ Φ.velocity (projIcc 0 1 zero_le_one v) (Φ (projIcc 0 1 zero_le_one v, x))) -
+      F (x, projIcc 0 1 zero_le_one v)) (Ioo 0 1) := fun v hv ↦
+    ((Φ.continuousAt_apply_velocity θ x hv).sub hFc.continuousAt).continuousWithinAt
+  -- The fundamental theorem of calculus, on the interior of `[0, 1]` where `K` is the integral.
+  refine ((intervalIntegral.integral_hasDerivAt_right hint
+    (hcont.stronglyMeasurableAtFilter isOpen_Ioo t ht)
+    ((Φ.continuousAt_apply_velocity θ x ht).sub hFc.continuousAt)).const_add
+      c).congr_of_eventuallyEq ?_
+  filter_upwards [Ioo_mem_nhds ht.1 ht.2] with u hu
+  exact hK u (Ioo_subset_Icc_self hu)
 
 end Diffeotopy
 
