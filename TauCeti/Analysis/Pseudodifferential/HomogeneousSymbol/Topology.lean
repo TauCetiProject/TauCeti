@@ -540,6 +540,8 @@ def cutoffSymbolSubCLM :
       exact (h.comp L.continuous).const_smul C
     · rw [Seminorm.comp_apply, Symbol.seminormFamily_apply, smul_apply, Seminorm.comp_apply,
         NNReal.smul_def, smul_eq_mul]
+      -- Unfolding `C` reduces its coercion to the real constant of the bound below.
+      simp only [C]
       exact Symbol.seminorm_le_of_coefficient_eq_zero (a := L a) (b := cutoffSymbolSub m' χ χ' a)
         (by simp [cutoffSymbolSub, L])
         (fun _ _ hξ => by simpa [L] using

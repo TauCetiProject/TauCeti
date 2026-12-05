@@ -155,8 +155,8 @@ instance instLocallyConvexSpace : LocallyConvexSpace ℝ (ClassicalSymbol n V W 
 its full symbol, the remainder after no terms, which the seminorms of `S^m` separate. -/
 instance instT1Space : T1Space (ClassicalSymbol n V W m) := by
   refine withSeminorms.T1_of_separating fun a ha => ?_
-  have h0 : a.remainder default 0 ≠ 0 := fun h => ha <| ext <| Symbol.ext <| funext fun p => by
-    simpa using congrArg (fun s => s.coefficient p) h
+  have h0 : a.remainder default 0 ≠ 0 := fun h => ha <| ext <| by
+    rw [← inclusion_remainder_zero default a, h, map_zero, toSymbol_zero]
   obtain ⟨⟨K, α, β⟩, hi⟩ := Symbol.withSeminorms.separating_of_T1 _ h0
   exact ⟨(.inr (default, 0), K, α, β), by simpa using hi⟩
 
@@ -210,10 +210,8 @@ def toSymbolCLM : ClassicalSymbol n V W m →L[ℂ] Symbol n V W m :=
   { toLinearMap := f
     cont := WithSeminorms.continuous_of_isBounded withSeminorms Symbol.withSeminorms f
       fun ⟨K, α, β⟩ => ⟨{(Sum.inr (default, 0), K, α, β)}, 1, fun a => by
-        -- The full symbol is the remainder after no terms.
-        have h := a.inclusion_remainder default 0
-        rw [Finset.sum_range_zero, sub_zero] at h
-        simpa [f, ← h] using Symbol.seminorm_inclusion_le _ K α β (a.remainder default 0)⟩ }
+        simpa [f] using
+          Symbol.seminorm_inclusion_le (m' := m) (by simp) K α β (a.remainder default 0)⟩ }
 
 @[simp]
 theorem toSymbolCLM_apply (a : ClassicalSymbol n V W m) : toSymbolCLM n V W m a = a.toSymbol := by
@@ -283,20 +281,6 @@ section Operations
 
 variable (χ : FrequencyCutoff (CoordinateSpace n))
 
-/-- The leading term of the classical symbol `χ(ξ) a(x, ξ)` is `a`. -/
-private theorem term_zero_ofHomogeneous
-    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
-    (ofHomogeneous χ a).term 0 = a.castDegree (by simp) := by
-  ext1
-  rw [← coefficient_principal, principal_ofHomogeneous, coefficient_castDegree]
-
-/-- The remainder of the classical symbol `χ(ξ) a(x, ξ)` after its leading term vanishes. -/
-private theorem remainder_ofHomogeneous_succ
-    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (N : ℕ) :
-    (ofHomogeneous χ a).remainder χ (N + 1) = 0 :=
-  Symbol.ext <| funext fun p => by
-    simp [Finset.sum_range_succ', term_zero_ofHomogeneous]
-
 /-- **Continuous quantization of principal symbols.** The classical symbol `χ(ξ) a(x, ξ)` of a
 homogeneous symbol `a` of degree `m` depends continuously on `a`. -/
 theorem continuous_ofHomogeneous :
@@ -304,15 +288,11 @@ theorem continuous_ofHomogeneous :
       ClassicalSymbol n V W m) := by
   refine (continuous_iff_of_cutoff χ).2 ⟨fun j => ?_, fun N => ?_⟩
   · cases j with
-    | zero => simpa only [term_zero_ofHomogeneous] using continuous_castDegree (V := V) (W := W) _
+    | zero => simpa only [term_ofHomogeneous_zero] using continuous_castDegree (V := V) (W := W) _
     | succ j => simpa only [term_ofHomogeneous_succ] using continuous_const
   · cases N with
     | zero =>
-      -- Before any term is removed, the remainder is the cut-off term itself.
-      have h (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
-          (ofHomogeneous χ a).remainder χ 0 = Symbol.inclusion (by simp) (cutoffSymbol χ a) :=
-        Symbol.ext <| funext fun p => by simp
-      simp only [h]
+      simp only [remainder_ofHomogeneous_zero]
       exact (Symbol.continuous_inclusion _).comp (continuous_cutoffSymbol V W m χ)
     | succ N => simpa only [remainder_ofHomogeneous_succ] using continuous_const
 
@@ -340,28 +320,6 @@ theorem principalCLM_comp_ofHomogeneousCLM :
 
 variable (k : ℕ) (hk : m' = m - k) (b : ClassicalSymbol n V W m')
 
-/-- After `k + M` terms, the remainder of the inclusion of a classical symbol `b` of order
-`m - k` is the remainder of `b` after `M` terms. -/
-theorem remainder_inclusion_add (M : ℕ) :
-    (inclusion k hk b).remainder χ (k + M) =
-      Symbol.inclusion (le_of_eq (by rw [hk]; push_cast; ring)) (b.remainder χ M) :=
-  Symbol.ext <| funext fun p => by
-    simp only [coefficient_remainder, toSymbol_inclusion, Symbol.coefficient_inclusion,
-      Finset.sum_range_add]
-    rw [Finset.sum_eq_zero fun j hj => by
-      simp [term_inclusion_of_lt k hk b (Finset.mem_range.1 hj)], zero_add]
-    simp
-
-/-- Before `k` terms, the remainder of the inclusion of a classical symbol `b` of order `m - k` is
-the full symbol of `b`. -/
-theorem remainder_inclusion_of_lt {N : ℕ} (hN : N < k) :
-    (inclusion k hk b).remainder χ N =
-      Symbol.inclusion (by rw [hk]; gcongr) b.toSymbol :=
-  Symbol.ext <| funext fun p => by
-    simp only [coefficient_remainder, toSymbol_inclusion, Symbol.coefficient_inclusion]
-    rw [Finset.sum_eq_zero fun j hj => by
-      simp [term_inclusion_of_lt k hk b ((Finset.mem_range.1 hj).trans hN)], sub_zero]
-
 /-- The inclusion of the classical symbols of order `m - k` into those of order `m` is
 continuous. -/
 theorem continuous_inclusion : Continuous (inclusion (n := n) (V := V) (W := W) k hk) := by
@@ -387,16 +345,6 @@ def inclusionCLM : ClassicalSymbol n V W m' →L[ℂ] ClassicalSymbol n V W m wh
 @[simp]
 theorem inclusionCLM_apply : inclusionCLM n V W k hk b = inclusion k hk b :=
   (rfl)
-
-/-- The remainders of the tail `a - χ(ξ) a_m` for the same cutoff are those of `a` after one
-more term. -/
-theorem remainder_tail (a : ClassicalSymbol n V W m) (N : ℕ) :
-    (a.tail χ).remainder χ N =
-      Symbol.inclusion (le_of_eq (by push_cast; ring)) (a.remainder χ (N + 1)) :=
-  Symbol.ext <| funext fun p => by
-    simp only [coefficient_remainder, coefficient_toSymbol_tail, term_tail,
-      coefficient_castDegree, Symbol.coefficient_inclusion, Finset.sum_range_succ' _ N]
-    abel
 
 /-- Removing the leading term of a classical symbol is continuous. -/
 theorem continuous_tail : Continuous (tail χ : ClassicalSymbol n V W m → _) := by

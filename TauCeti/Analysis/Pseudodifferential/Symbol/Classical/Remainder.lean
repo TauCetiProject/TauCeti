@@ -11,7 +11,11 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 # Remainders of classical symbols
 
 The remainder `a - ∑_{j<N} χ(ξ) a_{m-j}` after `N` terms is linear in the classical symbol `a`
-(`TauCeti.ClassicalSymbol.remainderLinearMap`).
+(`TauCeti.ClassicalSymbol.remainderLinearMap`). The remainders of the classical symbol
+`χ(ξ) a(x, ξ)` of a homogeneous symbol, of the inclusion of a classical symbol of lower order, and
+of the tail `a - χ(ξ) a_m` are computed explicitly
+(`TauCeti.ClassicalSymbol.remainder_ofHomogeneous_succ`,
+`TauCeti.ClassicalSymbol.remainder_inclusion_add`, `TauCeti.ClassicalSymbol.remainder_tail`).
 
 If every homogeneous term of a classical symbol `a` from index `K` on vanishes, then its remainder
 `a - ∑_{j<N} χ(ξ) a_{m-j}` after `N ≥ K` terms equals its remainder after `K` terms
@@ -134,5 +138,68 @@ theorem remainderLinearMap_apply : remainderLinearMap n V W m χ N a = a.remaind
   (rfl)
 
 end Linear
+
+/-! ### The remainders of particular classical symbols -/
+
+section Remainders
+
+variable (χ : FrequencyCutoff (CoordinateSpace n))
+
+/-- The remainder after no terms, included in the symbols of order `m`, is the full symbol. -/
+@[simp]
+theorem inclusion_remainder_zero (a : ClassicalSymbol n V W m) :
+    Symbol.inclusion (by simp) (a.remainder χ 0) = a.toSymbol :=
+  Symbol.ext <| funext fun p => by simp
+
+/-- Before any term is removed, the remainder of the classical symbol `χ(ξ) a(x, ξ)` is the
+cut-off term itself. -/
+@[simp]
+theorem remainder_ofHomogeneous_zero
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
+    (ofHomogeneous χ a).remainder χ 0 = Symbol.inclusion (by simp) (cutoffSymbol χ a) :=
+  Symbol.ext <| funext fun p => by simp
+
+/-- The remainder of the classical symbol `χ(ξ) a(x, ξ)` after its leading term vanishes. -/
+@[simp]
+theorem remainder_ofHomogeneous_succ
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (N : ℕ) :
+    (ofHomogeneous χ a).remainder χ (N + 1) = 0 :=
+  Symbol.ext <| funext fun p => by simp [Finset.sum_range_succ']
+
+variable {m' : ℝ} (k : ℕ) (hk : m' = m - k) (b : ClassicalSymbol n V W m')
+
+/-- After `k + M` terms, the remainder of the inclusion of a classical symbol `b` of order
+`m - k` is the remainder of `b` after `M` terms. -/
+theorem remainder_inclusion_add (M : ℕ) :
+    (inclusion k hk b).remainder χ (k + M) =
+      Symbol.inclusion (le_of_eq (by rw [hk]; push_cast; ring)) (b.remainder χ M) :=
+  Symbol.ext <| funext fun p => by
+    simp only [coefficient_remainder, toSymbol_inclusion, Symbol.coefficient_inclusion,
+      Finset.sum_range_add]
+    rw [Finset.sum_eq_zero fun j hj => by
+      simp [term_inclusion_of_lt k hk b (Finset.mem_range.1 hj)], zero_add]
+    simp
+
+/-- Before `k` terms, the remainder of the inclusion of a classical symbol `b` of order `m - k` is
+the full symbol of `b`. -/
+theorem remainder_inclusion_of_lt {N : ℕ} (hN : N < k) :
+    (inclusion k hk b).remainder χ N =
+      Symbol.inclusion (by rw [hk]; gcongr) b.toSymbol :=
+  Symbol.ext <| funext fun p => by
+    simp only [coefficient_remainder, toSymbol_inclusion, Symbol.coefficient_inclusion]
+    rw [Finset.sum_eq_zero fun j hj => by
+      simp [term_inclusion_of_lt k hk b ((Finset.mem_range.1 hj).trans hN)], sub_zero]
+
+/-- The remainders of the tail `a - χ(ξ) a_m` for the same cutoff are those of `a` after one
+more term. -/
+theorem remainder_tail (a : ClassicalSymbol n V W m) (N : ℕ) :
+    (a.tail χ).remainder χ N =
+      Symbol.inclusion (le_of_eq (by push_cast; ring)) (a.remainder χ (N + 1)) :=
+  Symbol.ext <| funext fun p => by
+    simp only [coefficient_remainder, coefficient_toSymbol_tail, term_tail,
+      coefficient_castDegree, Symbol.coefficient_inclusion, Finset.sum_range_succ' _ N]
+    abel
+
+end Remainders
 
 end TauCeti.ClassicalSymbol
