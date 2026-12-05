@@ -124,6 +124,15 @@ theorem swap_apply_lt_swap_apply {α : Type*} [LinearOrder α] {a b i j : α}
     split_ifs <;>
     first | exact absurd ⟨‹_›, ‹_›⟩ hne | order
 
+/-- An adjacent transposition `(a b)` (`a ⋖ b`) in a linear order preserves and reflects the
+strict order of every pair other than `(a, b)` and `(b, a)`. -/
+theorem swap_apply_lt_swap_apply_iff {α : Type*} [LinearOrder α] {a b i j : α}
+    (hab : a ⋖ b) (hne : ¬(i = a ∧ j = b)) (hne' : ¬(i = b ∧ j = a)) :
+    swap a b i < swap a b j ↔ i < j := by
+  refine ⟨fun hlt => ?_, fun hlt => swap_apply_lt_swap_apply hab hlt hne⟩
+  simpa only [swap_apply_self] using swap_apply_lt_swap_apply hab hlt fun h =>
+    hne' ⟨by simpa using congrArg (swap a b) h.1, by simpa using congrArg (swap a b) h.2⟩
+
 /-- Equivalences `e : α ≃ β` intertwining `f : α → γ` and `g : β → γ` correspond to
 families of equivalences between the corresponding fibers `{a // f a = c} ≃ {b // g b = c}`. -/
 def fiberEquiv {α β γ : Type*} (f : α → γ) (g : β → γ) :
