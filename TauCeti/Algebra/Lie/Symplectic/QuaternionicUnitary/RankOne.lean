@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.Symplectic.QuaternionicUnitary.Cartan
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Algebra.Lie.Symplectic.Basic
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Dual.Basic
 
@@ -294,7 +293,7 @@ theorem rankOneSpRootMatrix_inr_inr_none_inl_inr_some (c : ℝ) (z w : r → ℂ
 
 /-- The entries of `rankOneSpRootMatrix c z w` between two indices of `0, 0', n + 0, n + 0'`, or
 between two indices of `j, n + j` (`j : r`), are zero. -/
-theorem rankOneSpRootMatrix_eq_zero (c : ℝ) (z w : r → ℂ)
+theorem rankOneSpRootMatrix_apply_eq_zero (c : ℝ) (z w : r → ℂ)
     {α β : (Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)}
     (h : (∃ i, α = .inl (.inr (some i)) ∨ α = .inr (.inr (some i))) ↔
       ∃ j, β = .inl (.inr (some j)) ∨ β = .inr (.inr (some j))) :
@@ -309,11 +308,14 @@ theorem rankOneSpRootMatrix_mem (c : ℝ) (z w : r → ℂ) :
     rankOneSpRootMatrix r c z w ∈ quaternionicUnitaryLieAlgebra Unit (Option r) := by
   refine mem_quaternionicUnitaryLieAlgebra_iff_forall.mpr
     ⟨fun a b ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_, fun α β ↦ ?_⟩
-  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix_eq_zero]
-  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix_eq_zero]
-  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;> simp [rankOneSpRootMatrix_eq_zero]
+  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;>
+      simp [rankOneSpRootMatrix_apply_eq_zero]
+  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;>
+      simp [rankOneSpRootMatrix_apply_eq_zero]
+  · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;>
+      simp [rankOneSpRootMatrix_apply_eq_zero]
   · rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
-      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix_eq_zero]
+      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix_apply_eq_zero]
 
 variable (r) in
 /-- The real-linear map `(z, w) ↦ rankOneSpRootMatrix c z w`; for `c = ±1` its range is
@@ -323,11 +325,12 @@ noncomputable def rankOneSpRootMap (c : ℝ) :
   toFun x := ⟨rankOneSpRootMatrix r c x.1 x.2, rankOneSpRootMatrix_mem c x.1 x.2⟩
   map_add' x y := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
-      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpRootMatrix_eq_zero] <;> ring
+      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
+      simp [rankOneSpRootMatrix_apply_eq_zero] <;> ring
   map_smul' t x := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
       rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-      simp [rankOneSpRootMatrix_eq_zero, Complex.real_smul] <;> ring
+      simp [rankOneSpRootMatrix_apply_eq_zero, Complex.real_smul] <;> ring
 
 /-- The underlying matrix of `rankOneSpRootMap c x`. -/
 @[simp]
@@ -354,7 +357,7 @@ theorem lie_rankOneSpRootMap {c : ℝ} (hc : c * c = 1) (x : (r → ℂ) × (r �
   rw [coe_lie_rankOneSpElement_apply, SetLike.val_smul, Matrix.smul_apply, Complex.real_smul]
   rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
     rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-    simp [rankOneSpRootMatrix_eq_zero, ← mul_assoc, hc']
+    simp [rankOneSpRootMatrix_apply_eq_zero, ← mul_assoc, hc']
 
 /-! ### The root spaces `𝔤_{±2λ}` -/
 
@@ -485,7 +488,7 @@ theorem rankOneSpDoubleRootMatrix_inr_inr_none_inl_inr_none (c t : ℝ) (v : ℂ
 
 /-- The entries of `rankOneSpDoubleRootMatrix c t v` in a row or a column `j` or `n + j`
 (`j : r`) are zero. -/
-theorem rankOneSpDoubleRootMatrix_eq_zero (c t : ℝ) (v : ℂ)
+theorem rankOneSpDoubleRootMatrix_apply_eq_zero (c t : ℝ) (v : ℂ)
     {α β : (Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)}
     (h : (∃ i, α = .inl (.inr (some i)) ∨ α = .inr (.inr (some i))) ∨
       ∃ j, β = .inl (.inr (some j)) ∨ β = .inr (.inr (some j))) :
@@ -501,13 +504,14 @@ theorem rankOneSpDoubleRootMatrix_mem (c t : ℝ) (v : ℂ) :
   refine mem_quaternionicUnitaryLieAlgebra_iff_forall.mpr
     ⟨fun a b ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_, fun α β ↦ ?_⟩
   · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | _) <;>
-      simp [rankOneSpDoubleRootMatrix_eq_zero]
+      simp [rankOneSpDoubleRootMatrix_apply_eq_zero]
   · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | _) <;>
-      simp [rankOneSpDoubleRootMatrix_eq_zero]
+      simp [rankOneSpDoubleRootMatrix_apply_eq_zero]
   · rcases a with ⟨⟩ | (_ | a) <;> rcases b with ⟨⟩ | (_ | b) <;>
-      simp [rankOneSpDoubleRootMatrix_eq_zero]
+      simp [rankOneSpDoubleRootMatrix_apply_eq_zero]
   · rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
-      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;> simp [rankOneSpDoubleRootMatrix_eq_zero]
+      rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
+      simp [rankOneSpDoubleRootMatrix_apply_eq_zero]
 
 variable (r) in
 /-- The real-linear map `(t, v) ↦ rankOneSpDoubleRootMatrix c t v`; for `c = ±1` its range is
@@ -518,11 +522,11 @@ noncomputable def rankOneSpDoubleRootMap (c : ℝ) :
   map_add' x y := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
       rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-      simp [rankOneSpDoubleRootMatrix_eq_zero] <;> ring
+      simp [rankOneSpDoubleRootMatrix_apply_eq_zero] <;> ring
   map_smul' t x := Subtype.ext <| Matrix.ext fun α β ↦ by
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
       rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-      simp [rankOneSpDoubleRootMatrix_eq_zero, Complex.real_smul] <;> ring
+      simp [rankOneSpDoubleRootMatrix_apply_eq_zero, Complex.real_smul] <;> ring
 
 /-- The underlying matrix of `rankOneSpDoubleRootMap c x`. -/
 @[simp]
@@ -553,7 +557,7 @@ theorem lie_rankOneSpDoubleRootMap {c : ℝ} (hc : c * c = 1) (x : ℝ × ℂ) :
   rcases mul_self_eq_one_iff.mp hc with rfl | rfl <;>
     rcases α with (⟨⟩ | (_ | a)) | (⟨⟩ | (_ | a)) <;>
     rcases β with (⟨⟩ | (_ | b)) | (⟨⟩ | (_ | b)) <;>
-    simp [rankOneSpDoubleRootMatrix_eq_zero] <;> ring
+    simp [rankOneSpDoubleRootMatrix_apply_eq_zero] <;> ring
 
 /-! ### Eigenvectors of `ad H` -/
 
@@ -787,9 +791,9 @@ theorem eq_rankOneSpRootMap_add_of_lie_rankOneSpElement_eq_smul {d : ℝ} (hd : 
   rw [AddMemClass.coe_add, Matrix.add_apply, coe_rankOneSpRootMap, coe_rankOneSpDoubleRootMap]
   rcases α with (⟨⟨⟩⟩ | (_ | i)) | (⟨⟨⟩⟩ | (_ | i)) <;>
     rcases β with (⟨⟨⟩⟩ | (_ | j)) | (⟨⟨⟩⟩ | (_ | j)) <;>
-    simp [rankOneSpRootMatrix_eq_zero, rankOneSpDoubleRootMatrix_eq_zero, ← ha, hf, he, hb, hm,
-      hn, e1, e2, hjj1, hjj2, ← s1, ← u2, ← u3, ← u4, ← u5, u6', ← u7, ← u8, ← u9, ← u10, c1, c2,
-      c3, c4, hS3, map_ofNat]
+    simp [rankOneSpRootMatrix_apply_eq_zero, rankOneSpDoubleRootMatrix_apply_eq_zero, ← ha, hf, he,
+      hb, hm, hn, e1, e2, hjj1, hjj2, ← s1, ← u2, ← u3, ← u4, ← u5, u6', ← u7, ← u8, ← u9, ← u10,
+      c1, c2, c3, c4, hS3, map_ofNat]
 
 /-- The first row of an eigenvector of `ad H` with eigenvalue `d`, `d² ≠ 1`, vanishes on the
 columns `j : r` of both copies. -/
@@ -968,29 +972,13 @@ theorem rankOneSpCartan_le_cartanP :
   rcases α with (⟨⟨⟩⟩ | (_ | a)) | (⟨⟨⟩⟩ | (_ | a)) <;>
     rcases β with (⟨⟨⟩⟩ | (_ | b)) | (⟨⟨⟩⟩ | (_ | b)) <;> simp
 
-/-- A Hermitian element of `𝔰𝔭(1, r + 1)` anticommutes with the Gram matrix: its entries between
-indices of the same weight vanish. -/
-private theorem apply_eq_zero_of_conjTranspose_eq
-    {X : quaternionicUnitaryLieAlgebra Unit (Option r)}
-    (hXp : (X : Matrix ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r))
-      ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)) ℂ)ᴴ = X) (α β)
-    (h : quaternionicUnitaryWeight α = quaternionicUnitaryWeight β) : X.val β α = 0 := by
-  have h2 := (mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property).2.2.2 α β
-  rw [show star (X.val α β) = X.val β α by simpa using congrFun (congrFun hXp β) α, h] at h2
-  have h3 : (quaternionicUnitaryWeight β + quaternionicUnitaryWeight β) * X.val β α = 0 := by
-    linear_combination h2
-  rcases β with (_ | _) | (_ | _) <;>
-    simp only [quaternionicUnitaryWeight_inl_inl, quaternionicUnitaryWeight_inl_inr,
-      quaternionicUnitaryWeight_inr_inl, quaternionicUnitaryWeight_inr_inr, mul_eq_zero,
-      add_self_eq_zero, neg_eq_zero, one_ne_zero, false_or] at h3 <;> exact h3
-
 /-- A Hermitian element of `𝔰𝔭(1, r + 1)` commuting with `H` is a real multiple of `H`. -/
 private theorem mem_rankOneSpCartan_of_lie_eq_zero
     {X : quaternionicUnitaryLieAlgebra Unit (Option r)} (hX : ⁅rankOneSpElement r, X⁆ = 0)
     (hXp : (X : Matrix ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r))
       ((Unit ⊕ Option r) ⊕ (Unit ⊕ Option r)) ℂ)ᴴ = X) : X ∈ rankOneSpCartan r := by
   have herm (α β) : star (X.val β α) = X.val α β := by simpa using congrFun (congrFun hXp α) β
-  have hz := apply_eq_zero_of_conjTranspose_eq hXp
+  have hz := apply_eq_zero_of_mem_quaternionicUnitaryLieAlgebra_of_isHermitian X.property hXp
   obtain ⟨hS2, -, hS3, -⟩ := mem_quaternionicUnitaryLieAlgebra_iff_forall.mp X.property
   have s1 := apply_inl_inl_inr_inr_none_of_mem_rankOneSp X
   have hX0 : ⁅rankOneSpElement r, X⁆ = (0 : ℝ) • X := hX.trans (zero_smul ℝ X).symm

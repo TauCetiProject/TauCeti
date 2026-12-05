@@ -42,6 +42,8 @@ scalar (`Matrix.mem_range_scalar_of_commute_sp`), and a scalar symplectic matrix
 * `TauCeti.mem_quaternionicUnitaryLieAlgebra_iff_forall`: membership in `𝔰𝔭(p, q)` entrywise: the
   blocks `B` and `C` of `X = [[A, B], [C, D]]` are symmetric, `D = -Aᵀ`, and
   `conj X_(α, β) k_α = -k_β X_(β, α)` for the diagonal `k` of `K`.
+* `TauCeti.apply_eq_zero_of_mem_quaternionicUnitaryLieAlgebra_of_isHermitian`: the entries of a
+  Hermitian element of `𝔰𝔭(p, q)` between two indices of the same weight vanish.
 * `TauCeti.conjTranspose_mem_quaternionicUnitaryLieAlgebra`: `𝔰𝔭(p, q)` is closed under conjugate
   transpose.
 * `TauCeti.center_quaternionicUnitaryLieAlgebra_eq_bot`: the centre of `𝔰𝔭(p, q)` is trivial.
@@ -239,6 +241,21 @@ theorem mem_quaternionicUnitaryLieAlgebra_iff_forall
     quaternionicUnitaryGram_eq_diagonal]
   simp only [← Matrix.ext_iff, Matrix.neg_apply, conjTranspose_apply, mul_diagonal, diagonal_mul]
   exact Iff.rfl.and (Iff.rfl.and (Iff.rfl.and ⟨fun h α β ↦ h β α, fun h β α ↦ h α β⟩))
+
+/-- A Hermitian element of `𝔰𝔭(p, q)` anticommutes with the Gram matrix `K`, so its entries
+between two indices of the same weight vanish. -/
+theorem apply_eq_zero_of_mem_quaternionicUnitaryLieAlgebra_of_isHermitian
+    {X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ}
+    (hX : X ∈ quaternionicUnitaryLieAlgebra p q) (hXh : X.IsHermitian) (α β)
+    (h : quaternionicUnitaryWeight α = quaternionicUnitaryWeight β) : X α β = 0 := by
+  have h2 := (mem_quaternionicUnitaryLieAlgebra_iff_forall.mp hX).2.2.2 β α
+  rw [hXh.apply α β, ← h] at h2
+  have h3 : (quaternionicUnitaryWeight α + quaternionicUnitaryWeight α) * X α β = 0 := by
+    linear_combination h2
+  rcases α with (_ | _) | (_ | _) <;>
+    simp only [quaternionicUnitaryWeight_inl_inl, quaternionicUnitaryWeight_inl_inr,
+      quaternionicUnitaryWeight_inr_inl, quaternionicUnitaryWeight_inr_inr, mul_eq_zero,
+      add_self_eq_zero, neg_eq_zero, one_ne_zero, false_or] at h3 <;> exact h3
 
 /-- A matrix commuting with every element of `𝔰𝔭(p, q)` commutes with every element of the
 complex symplectic Lie algebra `𝔰𝔭_{2(p+q)}(ℂ)`. -/
