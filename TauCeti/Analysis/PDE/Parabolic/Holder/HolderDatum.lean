@@ -38,6 +38,14 @@ to `E × [δ, T]` has `‖v‖ ≤ C δ^(-(1 + α) / 2)`
 (`TauCeti.exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one`), so the weighted norm
 `δ^(1 + α/2) ‖v‖` is at most `C √δ` and tends to `0`
 (`TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`).
+On a nontrivial space these rates are attained: for small `δ` the parabolic Hölder seminorm
+of the Hessian is `[D²v]_{α,par} ≥ c δ^(-(1 + α) / 2)`
+(`TauCeti.exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one`), since
+already the Hessian of the time slice `u(δ)` has no smaller Hölder constant
+(`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`), and so
+`δ^(1 + α/2) ‖v‖ ≥ c √δ`
+(`TauCeti.exists_le_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one`). The
+weight `δ^(1 + α/2)` therefore leaves exactly the factor `√δ` for this datum.
 
 ## The argument
 
@@ -285,6 +293,61 @@ theorem exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm
     _ = C * (δ ^ (1 + (α : ℝ) / 2) * δ ^ (-(1 + (α : ℝ)) / 2)) := by ring
     _ = C * √δ := by
         rw [← Real.rpow_add hδ, Real.sqrt_eq_rpow]; ring_nf
+
+/-- **The Hessian seminorm of the heat flow of `min ‖x‖ 1` on `E × [δ, T]` is at least of order
+`δ^(-(1 + α)/2)`.** On a nontrivial space, for small `δ > 0` and every `T > δ`, the restriction `v`
+of the heat flow of `min ‖x‖ 1` to `E × [δ, T]` has parabolic `α`-Hölder seminorm of its spatial
+Hessian `[D²v]_{α,par} ≥ c δ^(-(1 + α)/2)`. Together with
+`TauCeti.exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one`, which bounds the whole
+norm `‖v‖` by `C δ^(-(1 + α)/2)`, for `α ≤ 1` this seminorm is of order exactly
+`δ^(-(1 + α)/2)`. -/
+theorem exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one
+    [Nontrivial E] (α : ℝ≥0) :
+    ∃ c > 0, ∃ δ₀ > 0, ∀ {δ T : ℝ}, 0 < δ → δ ≤ δ₀ → ∀ (hδT : δ < T)
+      (v : ParabolicC2HolderSpace α E ℝ hδT),
+      (∀ p, v p = heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) (p : ParabolicSpaceTime E).time
+        (p : ParabolicSpaceTime E).space) →
+      c * δ ^ (-(1 + (α : ℝ)) / 2) ≤
+        nnHolderNorm α ((spatialSecondFDerivL v).toBoundedContinuousFunction : _ → _) := by
+  obtain ⟨c, hc, t₀, ht₀, h⟩ :=
+    exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one (E := E) α
+  refine ⟨c, hc, t₀, ht₀, fun {δ T} hδ hδ₀ hδT v hv => h hδ hδ₀ ?_⟩
+  -- The spatial slice of `v` at the time `δ` is the heat flow at time `δ`.
+  set t : Icc δ T := ⟨δ, left_mem_Icc.2 hδT.le⟩
+  have hslice : (fun x ↦ v (slabMk x t)) = heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) δ :=
+    funext fun x ↦ by rw [hv, time_slabMk, space_slabMk]
+  simpa only [hslice] using v.holderWith_iteratedFDeriv_two_spatialSlice t
+
+/-- **The weighted norm of the heat flow of `min ‖x‖ 1` is at least of order `√δ`.** On a
+nontrivial space, for small `δ > 0` and every `T > δ`, the restriction `v` of the heat flow of
+`min ‖x‖ 1` to `E × [δ, T]` satisfies `δ^(1 + α/2) ‖v‖ ≥ c √δ`. Together with
+`TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`, for
+`α ≤ 1` the weighted norm is bounded above and below by multiples of `√δ`. -/
+theorem exists_le_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one
+    [Nontrivial E] (α : ℝ≥0) :
+    ∃ c > 0, ∃ δ₀ > 0, ∀ {δ T : ℝ}, 0 < δ → δ ≤ δ₀ → ∀ (hδT : δ < T)
+      (v : ParabolicC2HolderSpace α E ℝ hδT),
+      (∀ p, v p = heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) (p : ParabolicSpaceTime E).time
+        (p : ParabolicSpaceTime E).space) →
+      c * √δ ≤ δ ^ (1 + (α : ℝ) / 2) * ‖v‖ := by
+  obtain ⟨c, hc, δ₀, hδ₀, h⟩ :=
+    exists_le_nnHolderNorm_spatialSecondFDerivL_heatCauchyPotential_min_norm_one (E := E) α
+  refine ⟨c, hc, δ₀, hδ₀, fun {δ T} hδ hδδ₀ hδT v hv => ?_⟩
+  -- The Hessian seminorm is one of the terms of the norm.
+  have hle : (nnHolderNorm α ((spatialSecondFDerivL v).toBoundedContinuousFunction : _ → _) : ℝ)
+      ≤ ‖v‖ := by
+    rw [ParabolicC2HolderSpace.norm_def]
+    linarith [norm_nonneg (valueL v), norm_nonneg (spatialFDerivL v),
+      norm_nonneg (spatialSecondFDerivL v).toBoundedContinuousFunction,
+      norm_nonneg (timeDerivL v).toBoundedContinuousFunction,
+      (nnHolderNorm α ((timeDerivL v).toBoundedContinuousFunction : _ → _)).coe_nonneg]
+  have hw : δ ^ (1 + (α : ℝ) / 2) * δ ^ (-(1 + (α : ℝ)) / 2) = √δ := by
+    rw [← Real.rpow_add hδ, Real.sqrt_eq_rpow]; ring_nf
+  calc c * √δ = δ ^ (1 + (α : ℝ) / 2) * (c * δ ^ (-(1 + (α : ℝ)) / 2)) := by
+        rw [← hw]; ring
+    _ ≤ δ ^ (1 + (α : ℝ) / 2) * ‖v‖ := by
+        gcongr
+        exact (h hδ hδδ₀ hδT v hv).trans hle
 
 end MinNormOne
 
