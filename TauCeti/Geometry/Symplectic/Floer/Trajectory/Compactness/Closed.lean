@@ -582,8 +582,7 @@ theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cy
       (univ ×ˢ (extChartAt I α).target) ∧
     ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
       (univ ×ˢ (extChartAt I α).target) := by
-  refine ⟨?_, hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦ (hH.comp
-    ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α⟩
+  refine ⟨?_, hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd hH α⟩
   rw [funext (Floer.almostComplexInChartAt_comp (I := I) (α := α) (J := J) Prod.snd)]
   exact (hJ α).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
     fun _ hp ↦ ⟨mem_univ _, hp.2⟩
