@@ -14,21 +14,16 @@ public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.SchurMul
 
 Let `q : G →* PGL_ι(R)`, with `ι` nonempty and every unit of `R` having all roots. The obstruction
 `o_D(q) ∈ H²(G, μ_D)` to lifting `q` to `G_D = {A | det A ∈ D}` (`TauCeti.detLiftObstruction`)
-maps, under the inclusion `μ_D → Rˣ` (`TauCeti.detSubgroupKernelInclusion`), to the class in the
-Schur multiplier `H²(G, Rˣ)` of any projective representation `ρ` with factor set `α` on a module
-`V` with basis `b` whose image in `PGL_ι(R)` is `q`
-(`TauCeti.map_detLiftObstruction_eq_cohomologyClass`).
+maps, under the inclusion `μ_D → Rˣ` (`MonoidHom.toTrivialMulDistribMulActionHom`, equivariant
+for the trivial actions of `G`), to the class in the Schur multiplier `H²(G, Rˣ)` of any
+projective representation `ρ` with factor set `α` on a module `V` with basis `b` whose image in
+`PGL_ι(R)` is `q` (`TauCeti.map_detLiftObstruction_eq_cohomologyClass`).
 
 The proof reads a normalized section of the pullback of `G_D → PGL_ι(R)` along `q` as a projective
 representation on `V` through `b` (`TauCeti.IsProjectiveRep.of_toGL_symm`): its factor set is the
 factor set of the section, included into `Rˣ`, and its image in `PGL_ι(R)` is `q`. Two projective
 representations with the same image in `PGL_ι(R)` have the same class
 (`TauCeti.IsProjectiveRep.cohomologyClass_eq_of_toPGL_eq`).
-
-## Main definitions
-
-* `TauCeti.detSubgroupKernelInclusion ι D G`: the inclusion `μ_D → Rˣ`, equivariant for the trivial
-  actions of `G`.
 
 ## Main results
 
@@ -54,15 +49,6 @@ section Obstruction
 
 variable (ι : Type*) [Fintype ι] {R : Type} [CommRing R] (D : Subgroup Rˣ) (G : Type) [Group G]
 
-/-- The inclusion `μ_D → Rˣ`, equivariant for the trivial actions of `G`. -/
-def detSubgroupKernelInclusion : detSubgroupKernel ι D →*[G] Rˣ :=
-  { (detSubgroupKernel ι D).subtype with map_smul' := fun _ _ => rfl }
-
-@[simp]
-theorem detSubgroupKernelInclusion_apply (ζ : detSubgroupKernel ι D) :
-    detSubgroupKernelInclusion ι D G ζ = ζ :=
-  (rfl)
-
 variable {ι D G} [DecidableEq ι] [Nonempty ι] [RootableBy Rˣ ℕ]
 
 /-- **The image of `o_D(q)` in the Schur multiplier.** For a projective representation `ρ` on a
@@ -72,7 +58,8 @@ theorem map_detLiftObstruction_eq_cohomologyClass (q : G →* PGL(ι, R)) {V : T
     [AddCommGroup V] [Module R V] (b : Module.Basis ι R V) {ρ : G → V ≃ₗ[R] V}
     {α : G → G → Rˣ} (h : IsProjectiveRep ρ α) (hq : h.toPGL b = q) :
     groupCohomology.map (MonoidHom.id G)
-        (detSubgroupKernelInclusion ι D G).toRepHom 2 (detLiftObstruction ι D q) =
+        ((detSubgroupKernel ι D).subtype.toTrivialMulDistribMulActionHom G).toRepHom 2
+          (detLiftObstruction ι D q) =
       h.cohomologyClass := by
   let : FaithfulSMul R V := .of_injective _ b.equivFun.symm.injective
   have hS := range_detSubgroupExtension_inl_le_center ι D
