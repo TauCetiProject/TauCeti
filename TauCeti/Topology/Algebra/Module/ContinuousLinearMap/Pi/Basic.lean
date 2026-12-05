@@ -154,12 +154,12 @@ theorem LinearIndependent.continuousLinearMap_pi_surjective {K M ι : Type*} [Fi
 which are linearly independent (`Module.Dual.linearIndependent_proj`), under the dual map of `L`,
 which is injective since `L` is surjective. -/
 theorem ContinuousLinearMap.linearIndependent_proj_comp_of_surjective {R M S : Type*}
-    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [AddCommGroup M] [Module R M]
+    [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] [AddCommMonoid M] [Module R M]
     [TopologicalSpace M] {L : M →L[R] S → R} (hL : Function.Surjective L) :
     LinearIndependent R fun s : S ↦ (ContinuousLinearMap.proj s).comp L :=
   .of_comp (ContinuousLinearMap.coeLM R) <|
-    (Module.Dual.linearIndependent_proj R S).map' (L : M →ₗ[R] S → R).dualMap
-      (LinearMap.ker_eq_bot.2 (LinearMap.dualMap_injective_of_surjective hL))
+    (Module.Dual.linearIndependent_proj R S).map_injOn (L : M →ₗ[R] S → R).dualMap
+      (LinearMap.dualMap_injective_of_surjective hL).injOn
 
 end Surjective
 

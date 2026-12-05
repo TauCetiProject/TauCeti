@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.Geometry.Manifold.Corners.TransverseCut
+public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
 public import TauCeti.Topology.MetricSpace.CyclicDistanceCut
 import TauCeti.Geometry.Manifold.Measure.Differentiable
@@ -323,42 +324,60 @@ theorem forall_dist_lt_of_sq_sub_sq_nonneg {q : Fin (n + 1) → M}
     dist (q i) (q (i - 1)) < ρ :=
   ((sq_le_sq₀ dist_nonneg (hδ i).le).1 (sub_nonneg.1 (hq i))).trans_lt (hδρ i)
 
+/-- The atlas `TauCeti.transverseCutChartedSpace` of the squared cut
+`{q | ∀ i, 0 ≤ δᵢ² - d(qᵢ, qᵢ₋₁)²}`. -/
+private noncomputable abbrev squaredCutChartedSpace :
+    ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E))
+      {q : Fin (n + 1) → M | ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2} :=
+  transverseCutChartedSpace (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
+    (n := (n + 1) * finrank ℝ E) (by simp) (by simp [Module.finrank_pi_fintype])
+    (isOpen_setOf_forall_dist_sub_one_lt ρ) (contMDiffOn_sq_sub_dist_sq hρ δ)
+    (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg hδ hδρ hq)
+    (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
+
 /-- **The atlas of Abouzaid's distance cut.** Let `ρ` be a radius at which every tangent ball of
 `M` is a normal domain, and let the cut-offs `δᵢ` lie in `(0, ρ)` and be regular: every cyclic
 tuple is a regular point of the lengths of the edges it saturates. Then the distance cut
 `𝓛ⁿM = {q ∈ Mⁿ⁺¹ | d(qᵢ, qᵢ₋₁) ≤ δᵢ}` (`TauCeti.cyclicDistanceCut`) is the set cut out of `Mⁿ⁺¹`
 by the transverse inequalities `δᵢ² - d(qᵢ, qᵢ₋₁)² ≥ 0` (`TauCeti.cyclicDistanceCut_eq_setOf_sq`),
 and this is its atlas of corner charts, modelled on the quadrant of dimension `(n + 1) dim M`: the
-preferred charts `TauCeti.transverseCutChartAt` of that set, read through the identification
-`Homeomorph.setCongr` of the two sets. -/
+atlas `TauCeti.transverseCutChartedSpace` of that set, pulled back
+(`Homeomorph.pullbackChartedSpace`) along the identification `Homeomorph.setCongr` of the two
+sets. -/
 @[irreducible]
 noncomputable def cyclicDistanceCutChartedSpace :
     ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) (cyclicDistanceCut (X := M) δ) :=
-  let e := Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le)
-  let c := transverseCutChartAt (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
-    (by simp) (by simp [Module.finrank_pi_fintype]) (isOpen_setOf_forall_dist_sub_one_lt ρ)
-    (contMDiffOn_sq_sub_dist_sq hρ δ) (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg hδ hδρ hq)
-    (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
-  { atlas := range fun q ↦ e.toOpenPartialHomeomorph ≫ₕ c (e q)
-    chartAt q := e.toOpenPartialHomeomorph ≫ₕ c (e q)
-    mem_chart_source q := by simpa using mem_transverseCutChartAt_source _ _ _ _ _ _ (e q)
-    chart_mem_atlas := mem_range_self }
+  letI := squaredCutChartedSpace hρ hδ hδρ hreg
+  (Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦
+    (hδ i).le)).pullbackChartedSpace
+
+/-- The atlas of the distance cut is that of the squared cut, pulled back along
+`Homeomorph.setCongr`. -/
+private theorem cyclicDistanceCutChartedSpace_eq :
+    cyclicDistanceCutChartedSpace hρ hδ hδρ hreg =
+      let := squaredCutChartedSpace hρ hδ hδρ hreg
+      (Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦
+        (hδ i).le)).pullbackChartedSpace := by
+  unfold cyclicDistanceCutChartedSpace
+  rfl
 
 /-- The preferred chart of the distance cut at `q` is the preferred chart
-`TauCeti.transverseCutChartAt` of the squared cut at `q`, read through `Homeomorph.setCongr`. -/
+`TauCeti.transverseCutChartAt` of the squared cut at `q`, precomposed with
+`Homeomorph.setCongr`. -/
 @[simp]
 theorem cyclicDistanceCutChartedSpace_chartAt (q : cyclicDistanceCut (X := M) δ) :
     @chartAt _ _ _ _ (cyclicDistanceCutChartedSpace hρ hδ hδρ hreg) q =
       (Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦
-          (hδ i).le)).toOpenPartialHomeomorph ≫ₕ
-        transverseCutChartAt (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
+          (hδ i).le)).transOpenPartialHomeomorph
+        (transverseCutChartAt (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
           (by simp) (by simp [Module.finrank_pi_fintype]) (isOpen_setOf_forall_dist_sub_one_lt ρ)
           (contMDiffOn_sq_sub_dist_sq hρ δ)
           (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg hδ hδρ hq)
           (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
-          (Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le) q) := by
-  unfold cyclicDistanceCutChartedSpace
-  rfl
+          (Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le) q)) := by
+  let := squaredCutChartedSpace hρ hδ hδρ hreg
+  rw [cyclicDistanceCutChartedSpace_eq, Homeomorph.pullbackChartedSpace_chartAt,
+    transverseCutChartedSpace_chartAt]
 
 /-- The atlas of the distance cut consists exactly of its preferred charts. -/
 @[simp]
@@ -366,10 +385,11 @@ theorem cyclicDistanceCutChartedSpace_atlas :
     @atlas _ _ _ _ (cyclicDistanceCutChartedSpace hρ hδ hδρ hreg) =
       range fun q : cyclicDistanceCut (X := M) δ ↦
         @chartAt _ _ _ _ (cyclicDistanceCutChartedSpace hρ hδ hδρ hreg) q := by
-  ext e
   simp only [cyclicDistanceCutChartedSpace_chartAt]
-  unfold cyclicDistanceCutChartedSpace
-  rfl
+  let := squaredCutChartedSpace hρ hδ hδρ hreg
+  rw [cyclicDistanceCutChartedSpace_eq, Homeomorph.pullbackChartedSpace_atlas,
+    transverseCutChartedSpace_atlas, ← range_comp]
+  exact ((Homeomorph.setCongr _).surjective.range_comp _).symm
 
 /-- **Abouzaid's distance cut is a manifold with corners** (Abouzaid, Lemma 3.2.6). For regular
 cut-offs in `(0, ρ)`, below a radius `ρ` at which every tangent ball of `M` is a normal domain, the
@@ -378,53 +398,30 @@ distance cut `𝓛ⁿM` is a smooth manifold with corners for its atlas
 theorem isManifold_cyclicDistanceCut :
     letI := cyclicDistanceCutChartedSpace hρ hδ hδρ hreg
     IsManifold (𝓡c ((n + 1) * finrank ℝ E)) ∞ (cyclicDistanceCut (X := M) δ) := by
-  let := cyclicDistanceCutChartedSpace hρ hδ hδρ hreg
-  set e := Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le)
-  have hT := isManifold_transverseCut (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
-    (n := (n + 1) * finrank ℝ E) (by simp) (by simp [Module.finrank_pi_fintype])
-    (isOpen_setOf_forall_dist_sub_one_lt ρ) (contMDiffOn_sq_sub_dist_sq hρ δ)
-    (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg hδ hδρ hq)
-    (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
-  refine { compatible := ?_ }
-  intro _ _ hx hy
-  rw [cyclicDistanceCutChartedSpace_atlas] at hx hy
-  obtain ⟨x, rfl⟩ := hx
-  obtain ⟨y, rfl⟩ := hy
-  -- The identification `e` cancels in the change of charts, which is one of the squared cut.
-  simp only [cyclicDistanceCutChartedSpace_chartAt]
-  rw [← Homeomorph.transOpenPartialHomeomorph_eq_trans,
-    ← Homeomorph.transOpenPartialHomeomorph_eq_trans,
-    Homeomorph.transOpenPartialHomeomorph_symm_trans]
-  exact hT.compatible (by simp) (by simp)
+  let := squaredCutChartedSpace hρ hδ hδρ hreg
+  have : IsManifold (𝓡c ((n + 1) * finrank ℝ E)) ∞
+      {q : Fin (n + 1) → M | ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2} :=
+    isManifold_transverseCut (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) _ _ _ _ _ _
+  rw [cyclicDistanceCutChartedSpace_eq]
+  exact Homeomorph.pullback_isManifold _ _ _
 
 /-- The inclusion of the distance cut into `Mⁿ⁺¹` is smooth for its atlas of corner charts. -/
 theorem contMDiff_subtypeVal_cyclicDistanceCut :
     letI := cyclicDistanceCutChartedSpace hρ hδ hδρ hreg
     ContMDiff (𝓡c ((n + 1) * finrank ℝ E)) (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) ∞
       (Subtype.val : cyclicDistanceCut (X := M) δ → Fin (n + 1) → M) := by
-  let := cyclicDistanceCutChartedSpace hρ hδ hδρ hreg
-  let := transverseCutChartedSpace (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
-    (n := (n + 1) * finrank ℝ E) (by simp) (by simp [Module.finrank_pi_fintype])
-    (isOpen_setOf_forall_dist_sub_one_lt ρ) (contMDiffOn_sq_sub_dist_sq hρ δ)
-    (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg hδ hδρ hq)
-    (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
-  intro x
-  rw [contMDiffAt_iff]
-  simp only [extChartAt, cyclicDistanceCutChartedSpace_chartAt]
-  refine ⟨continuous_subtypeVal.continuousAt, ?_⟩
-  -- In charts, the inclusion of the distance cut is that of the squared cut, since the
-  -- identification `e` of the two sets does not move points.
-  set e := Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le)
-  obtain ⟨-, hT⟩ := contMDiffAt_iff.1 (contMDiff_subtypeVal_transverseCut
-    (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞) (n := (n + 1) * finrank ℝ E)
-    _ _ _ _ _ _ (e x))
-  simp only [extChartAt, transverseCutChartedSpace_chartAt] at hT
-  have he (y) : (e y : Fin (n + 1) → M) = y := rfl
-  have he' (y) : (e.symm y : Fin (n + 1) → M) = y := rfl
-  convert hT using 1
-  · ext z
-    simp [he, he']
-  · simp
+  let := squaredCutChartedSpace hρ hδ hδρ hreg
+  rw [cyclicDistanceCutChartedSpace_eq]
+  -- The inclusion of the distance cut is that of the squared cut after the identification
+  -- `Homeomorph.setCongr` of the two sets, which does not move points.
+  have hT : ContMDiff (𝓡c ((n + 1) * finrank ℝ E)) (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) ∞
+      (Subtype.val : {q : Fin (n + 1) → M | ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2} →
+        Fin (n + 1) → M) :=
+    contMDiff_subtypeVal_transverseCut _ _ _ _ _ _
+  let e := Homeomorph.setCongr (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le)
+  let := e.pullbackChartedSpace (H := EuclideanQuadrant ((n + 1) * finrank ℝ E))
+  have hcomp := hT.comp (e.pullbackDiffeomorph _ _).contMDiff
+  rwa [Homeomorph.coe_pullbackDiffeomorph] at hcomp
 
 end Atlas
 
