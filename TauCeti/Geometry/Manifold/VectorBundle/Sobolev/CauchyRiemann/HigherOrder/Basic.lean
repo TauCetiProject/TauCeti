@@ -186,18 +186,11 @@ theorem chartValueL_sobolevSuccL_ofContMDiffSection_ae
     A.tangentHom.sectionChartData.chartValueL μ p k i
         ((hD.sobolevSuccL A hDs μ p k (SobolevSection.ofContMDiffSection A μ p (k + 1) s) :
           SobolevSection A.tangentHom μ p k) : A.tangentHom.sectionChartData.SobolevData μ p k)
-      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (D s) := by
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (D s) :=
   have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
-  have hcoord := SobolevSection.chartValueL_ofContMDiffSection_ae A μ p (k + 1) s i
-  have hc : ContDiffOn ℝ 1 (A.coord i s) (A.image i) :=
-    ((A.contDiffOn_coord s.contMDiff i).of_le (by exact_mod_cast Nat.le_add_left 1 k)).mono
-      (A.image_subset_target_inter_preimage_baseSet i)
-  filter_upwards [chartValueL_sobolevSuccL_ae A hD hDs μ p k _
-      ((hc.hasWeakFDerivOn_fderiv (μ := μ) (Ω := A.image i)).congr_ae hcoord.symm),
-    hcoord, ae_restrict_mem (A.image i).isOpen.measurableSet] with y h hc' hy
-  rw [h, hc']
-  exact (A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hy
-    ((s.contMDiff _).mdifferentiableAt (by simp))).symm
+  chartValueL_firstOrderSobolevSuccL_ofContMDiffSection_ae (fun s _ _ hz ↦
+    A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
+      ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
 
 /-- **Zeroth-order perturbations.** The realizations at order `k + 1` of two smooth real
 Cauchy–Riemann operators `D` and `D'` differ by a zeroth-order term: in chart `i`, the difference
