@@ -13,10 +13,11 @@ import TauCeti.Algebra.Module.Injective.DivisionRing
 /-!
 # Auslander's defect formula for the upper triangular algebra
 
-Let `T₂(k)` be the algebra of upper triangular `2 × 2` matrices over a field `k`, with the simple
-projective first column `S₁ = P₁`, the second column `P₂` and the simple top `S₂` of `P₂`, on
-which a matrix acts by its lower right entry. Let `δ : 0 → S₁ → P₂ → S₂ → 0` be the sequence given
-by the first-column inclusion and the lower right entry; it is almost split, with `τ S₂ = S₁`.
+Let `T₂(k)` be the algebra of upper triangular `2 × 2` matrices over a commutative ring `k`, with
+the projective first column `S₁ = P₁`, the second column `P₂` and its quotient `S₂ = k`, on which
+a matrix acts by its lower right entry. Let `δ : 0 → S₁ → P₂ → S₂ → 0` be the sequence given by
+the first-column inclusion and the lower right entry. When `k` is a field, `S₁` and `S₂` are the
+simple modules, `S₂` is the top of `P₂`, and `δ` is almost split, with `τ S₂ = S₁`.
 
 We test Auslander's defect formula `D δ^*(X) ≅ δ_*(D Tr X)`
 (`Function.Exact.dualContravariantDefectEquivCovariantDefect`), with `D = Hom_k(-, k)`:
@@ -27,6 +28,9 @@ We test Auslander's defect formula `D δ^*(X) ≅ δ_*(D Tr X)`
   `δ^*(S₁) = 0`;
 * the swapped formula `D δ_*(X) ≅ δ^*(D Tr X)` fails at `X = S₁`: no map `P₂ → S₁` is nonzero,
   so `δ_*(S₁) = End(S₁) = k`, while `Tr S₁ = 0` for this presentation.
+
+Everything is proved over a commutative ring `k` (the failure of the swapped formula needs `k`
+nonzero), except the two checks that go through the defect formula, which assume a field.
 
 ## References
 
@@ -53,7 +57,7 @@ local notation "T₂" => Matrix.blockTriangularSubalgebra k k (_root_.id : Fin 2
 -- group structure.
 attribute [local instance high] Ring.toSemiring
 
-/-- The first column, the simple projective module `S₁`. -/
+/-- The first column, the projective module `S₁`. -/
 local notation "S₁" => (Ideal.span {diagonalUnit k 0} : Ideal (T₂))
 
 /-- The second column, the projective module `P₂`. -/
@@ -63,7 +67,7 @@ section CommRing
 
 variable [CommRing k]
 
-/-! ### The simple module `S₂` -/
+/-! ### The module `S₂` -/
 
 /-- The lower right entry of an upper triangular matrix, as an algebra map. -/
 def lowerRightEntry : T₂ →ₐ[k] k where
@@ -83,7 +87,7 @@ theorem lowerRightEntry_diagonalUnit_one : lowerRightEntry k (diagonalUnit k 1) 
 theorem lowerRightEntry_upperUnit : lowerRightEntry k (upperUnit k) = 0 := by
   simp [entry_upperUnit]
 
-/-- The simple module `S₂`: the ring `k`, on which an upper triangular matrix acts by its lower
+/-- The module `S₂`: the ring `k`, on which an upper triangular matrix acts by its lower
 right entry. -/
 @[expose] def SecondSimple : Type u := k
 
@@ -146,7 +150,7 @@ theorem hom_ext {M : Type*} [AddCommGroup M] [Module T₂ M] [Module k M] [IsSca
 
 end SecondSimple
 
-/-- The lower right entry, as the projection `P₂ → S₂` of the second column onto its top. -/
+/-- The lower right entry, as the projection `P₂ → S₂` of the second column. -/
 def secondSimpleProj : (P₂) →ₗ[T₂] SecondSimple k where
   toFun x := SecondSimple.of k (lowerRightEntry k x)
   map_add' x y := by rw [Submodule.coe_add, map_add, SecondSimple.of_add]
@@ -220,7 +224,7 @@ def contravariantDefectSecondSimpleEquiv :
     rw [hom_secondSimple_secondColumn_eq_zero k g, map_zero, LinearMap.zero_apply])) ≪≫ₗ
     endSecondSimpleEquiv k
 
-/-! ### The simple projective `S₁` -/
+/-! ### The projective module `S₁` -/
 
 /-- The corner `e₁₁ T₂ e₀₀` is zero: its elements live in the lower left entry. -/
 theorem cornerSubmodule_diagonalUnit_one_diagonalUnit_zero_eq_bot :
