@@ -36,9 +36,10 @@ The same holds for Floer data `K = K_s ds + K_t dt` and structures `J(z, x)` tha
 long as they equal cylindrical data `H_t dt` and `J_t` for `s ≤ a`, respectively for `s ≥ b`: the
 limit then converges at that end to a `1`-periodic orbit of that `H`
 (`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends` and
-`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends`). These are
-the data of the compactness theorem
-`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`, and of the
+`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends`). They apply
+to the limit given by the compactness theorem
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends` when its
+data near the end are cylindrical (`K_s = 0`, `K_t = H_t` and `J = J_t` there), as for the
 continuation cylinders between two Hamiltonians
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit`). No regularity of the data
 away from the end is needed, and the theorems for cylindrical data above are their case `a = b = 0`.
@@ -154,10 +155,11 @@ for `s ≤ a`, such as the continuation homotopy from `H` to another Hamiltonian
 `Z` be a finite set and let `v` be `C¹` off the translates `Z + (0, n)` of `Z`, of period one in
 `t`, solving the Floer equation `(dv - X_K)^{0,1} = 0` for `J(z, v)` there, with integrable energy
 density over the strip `ℝ × [0, 1)`. This is the form of the limit of a sequence of solutions given
-by `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`, once
-its regularity is known. Then there is a `1`-periodic orbit `x₋` of `H` such that the loops
-`t ↦ v(s, t)` converge to `x₋` as `s → -∞`, pointwise in `M` and uniformly after applying `e`. No
-regularity of `K` and `J(z, x)` away from the end is assumed. -/
+by `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends`, when its
+data near the end are `H_t dt` and `J_t`, once its regularity is known. Then there is a
+`1`-periodic orbit `x₋` of `H` such that the loops `t ↦ v(s, t)` converge to `x₋` as `s → -∞`,
+pointwise in `M` and uniformly after applying `e`. No regularity of `K` and `J(z, x)` away from the
+end is assumed. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 4 (uncurry H))
     (hHper : Periodic H 1)
@@ -204,10 +206,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_transla
 of `s` near that end.** Under the hypotheses of
 `exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends` on `H`,
 `J_t` and `e`, let the Floer data `K = K_s ds + K_t dt` and `J(z, x)` equal `H_t dt` and `J_t`
-for `s ≥ b`, and let `v` be a `C¹` solution off the translates of a finite set `Z`, of period one in
-`t`, with integrable energy density over the strip `ℝ × [0, 1)`. Then there is a `1`-periodic orbit
-`x₊` of `H` such that the loops `t ↦ v(s, t)` converge to `x₊` as `s → ∞`, pointwise in `M` and
-uniformly after applying `e`. -/
+for `s ≥ b`, as for the limit given by
+`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_translates_of_ends` when its
+data near this end are cylindrical, and let `v` be a `C¹` solution off the translates of a finite
+set `Z`, of period one in `t`, with integrable energy density over the strip `ℝ × [0, 1)`. Then
+there is a `1`-periodic orbit `x₊` of `H` such that the loops `t ↦ v(s, t)` converge to `x₊` as
+`s → ∞`, pointwise in `M` and uniformly after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_of_ends
     (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 4 (uncurry H))
     (hHper : Periodic H 1)

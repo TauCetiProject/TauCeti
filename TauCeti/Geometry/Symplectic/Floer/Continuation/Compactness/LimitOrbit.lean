@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
@@ -43,9 +42,9 @@ The proof applies, at each end, the theorem for Floer data independent of `s` ne
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit`), with the end data `H₀`,
 `J_{(0, t)}` at `s ≤ 0` and `H₁`, `J_{(1, t)}` at `s ≥ 1`. Only these two end structures need to
 be `C³`, tame and of period one in `t`; nothing is assumed of `J` between the ends. Each end
-structure is uniformly tame: its tameness constant over the compact interval `t ∈ [0, 1]`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le`) serves every
-`t`, by periodicity in `t`.
+structure is uniformly tame: its tameness constant over the compact interval `t ∈ [0, 1]` serves
+every `t`, by periodicity in `t` (`exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic`, in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 The Floer cylinders that break off between the solutions and their limit along the two ends, and
 the bubbles at the points of `Z`, are not treated here.
@@ -122,8 +121,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_co
       ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1,
         TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ x) atTop ∧
           ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
-  -- Each end structure `t ↦ J (σ, t)` is uniformly tame: its tameness constant over `t ∈ [0, 1]`
-  -- serves every `t`, by periodicity in `t`.
+  -- Each end structure `t ↦ J (σ, t)` is uniformly tame, by periodicity in `t`.
   have hJc (σ : ℝ) (hJσ : ∀ α, ContDiffOn ℝ 3
       (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (σ, z.2))
       (univ ×ˢ (extChartAt I α).target))
@@ -131,13 +129,13 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_co
       (hJσper : Periodic (fun t ↦ J (σ, t)) 1) :
       ∃ c > 0, ∀ t x (w : TangentSpace I x),
         c * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J (σ, t) x w) := by
-    obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
-      ((isCompact_singleton (x := (0 : ℝ))).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
-      isCompact_univ (fun α _ ↦ (hJσ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJσt z.2 x) he
-    refine ⟨c, hc, fun t x w ↦ ?_⟩
-    rw [← hJσper.apply_fract t]
-    exact hJc (0, Int.fract t) ⟨rfl, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩ x (mem_univ x) w
+    obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJσper
+      isCompact_univ (fun α _ ↦ ((hJσ α).continuousOn.comp
+        (f := fun p : ℝ × E ↦ (((0 : ℝ), p.1), p.2)) (s := Icc 0 1 ×ˢ (extChartAt I α).target)
+        (by fun_prop) fun p hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
+          Floer.almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J (σ, z.2)) (fun t ↦ (0, t)) p)
+      (fun t _ x _ ↦ hJσt t x) he
+    exact ⟨c, hc, fun t x ↦ hJc t x (mem_univ x)⟩
   obtain ⟨c₀, hc₀, hJc₀⟩ := hJc 0 hJ₀s hJ₀t hJ₀per
   obtain ⟨c₁, hc₁, hJc₁⟩ := hJc 1 hJ₁s hJ₁t hJ₁per
   exact ⟨hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_of_ends
