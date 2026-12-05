@@ -57,9 +57,9 @@ This file defines `δ₀` on smooth differential forms and proves two foundation
   `ker δ₀ = ker d ⊓ ker d*`.
 * `TauCeti.SeibergWitten.asdDeformationOperator_commutator_eq_deformationSymbol`: the commutator of
   `δ₀` with `· ∧ f` computes `deformationSymbol` fibrewise.
-* `Manifold.Orientation.abelianDeformationOperator_commutator`: the same commutator for
-  `abelianDeformationOperator` computes `Orientation.abelianDeformationSymbol` using
-  `deformationTargetRescale`.
+* `TauCeti.SeibergWitten.abelianDeformationOperator_commutator_eq_abelianDeformationSymbol`:
+  the commutator with `· ∧ f` at `x` equals `Orientation.abelianDeformationSymbol` at `(df)ₓ`
+  applied to `aₓ`, using the Riesz and `alternatingFormEquiv` identifications.
 
 ## References
 
@@ -365,7 +365,7 @@ theorem asdDeformationOperator_commutator_eq_deformationSymbol (a : SmoothForm I
 /-- The commutator of `abelianDeformationOperator` with multiplication by `f` computes
 `abelianDeformationSymbol` at `(df)ₓ` applied to `aₓ`, using the Riesz identification for
 one-forms and `alternatingFormEquiv` for two-forms. -/
-theorem _root_.Manifold.Orientation.abelianDeformationOperator_commutator
+theorem abelianDeformationOperator_commutator_eq_abelianDeformationSymbol
     (a : SmoothForm I M ℝ 1)
     (f : SmoothForm I M ℝ 0) (x : M) :
     (((abelianDeformationOperator o (SmoothForm.wedge a f) -
