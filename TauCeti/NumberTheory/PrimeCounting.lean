@@ -64,6 +64,8 @@ of a function of `max(a₁, a₂)` is a sum over the primes `a ≤ n`, each coun
 * `Nat.prod_primesLE_eq_prod_range_nth`: a product over the primes `p ≤ n` is the product over
   the first `π n` primes.
 * `Nat.card_filter_Icc_prime`: the number of primes in `[l, u]` is `π(u) - π'(l)`.
+* `Nat.cast_primeCounting_eq_sum_Ioc_ite`: `π n` is the sum of the prime indicator over
+  `0 < k ≤ n`.
 * `Nat.primeCounting_le_self`, `Nat.primeCounting_floor_add_sub_le_add_one`: there are at most
   `n` primes `p ≤ n`, and at most `y + 1` primes in an interval `(x, x + y]`.
 * `Nat.primeCounting_floor_add_sub_le_max`: an interval `(x, x + y]` with `x < 0` contains no
@@ -85,6 +87,12 @@ open Filter Finset
 open scoped Topology
 
 namespace Nat
+
+/-- The prime count `π(n)` as a sum of the prime indicator over the positive integers `k ≤ n`. -/
+theorem cast_primeCounting_eq_sum_Ioc_ite {R : Type*} [AddCommMonoidWithOne R] (n : ℕ) :
+    (primeCounting n : R) = ∑ k ∈ Ioc 0 n, if k.Prime then (1 : R) else 0 := by
+  rw [← primesLE_card_eq_primeCounting, primesLE_eq_filter_Ioc_zero, card_eq_sum_ones,
+    Nat.cast_sum, sum_filter, Nat.cast_one]
 
 /-- Filtering `Nat.primesLE n` by `· < k` gives the primes below `min (n + 1) k`. -/
 theorem primesLE_filter_lt_eq_primesBelow_min (n k : ℕ) :

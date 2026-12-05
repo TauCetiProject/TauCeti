@@ -239,6 +239,20 @@ theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B]
   rw [← Algebra.top_toSubmodule, ← htop]
   exact fg_adjoin_of_finite hs hint
 
+/-- An algebra homomorphism is integral-valued if its values on a set of algebra generators
+are integral over the base ring. -/
+theorem AlgHom.isIntegral_of_adjoin_eq_top {R A B : Type*} [CommRing R] [Semiring A] [CommRing B]
+    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) {s : Set A} (hgen : Algebra.adjoin R s = ⊤)
+    (hs : ∀ x ∈ s, IsIntegral R (φ x)) (a : A) : IsIntegral R (φ a) := by
+  have hle : Algebra.adjoin R s ≤ (integralClosure R B).comap φ := by
+    apply Algebra.adjoin_le
+    intro x hx
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, mem_integralClosure_iff]
+    exact hs x hx
+  rw [hgen] at hle
+  have ha := hle (Algebra.mem_top : a ∈ (⊤ : Subalgebra R A))
+  rwa [Subalgebra.mem_comap, mem_integralClosure_iff] at ha
+
 /-- If `b x` is integral over `R` for a natural number `b`, then so is `b ^ n x ^ j` for
 `j ≤ n`. -/
 theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]

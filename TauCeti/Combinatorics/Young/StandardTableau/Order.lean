@@ -50,6 +50,8 @@ distinct tabloids, and that is how
   cells.
 * `TauCeti.StandardYoungTableau.isAddable_initialDiagram`: the cutoff cell is addable to its initial
   diagram.
+* `TauCeti.StandardYoungTableau.addCell_initialDiagram_eq_of_last`: adding the largest-label
+  cell to its initial diagram recovers the whole shape.
 * `TauCeti.exists_standardYoungTableau_toTableau_eq_iff`: conversely, a tableau whose labels
   increase down each column and along each row is standard.
 * `TauCeti.StandardYoungTableau.rowIndex_injective`: a standard Young tableau is determined by the
@@ -70,6 +72,32 @@ open YoungTableau
 namespace StandardYoungTableau
 
 variable {μ : YoungDiagram}
+
+/-- Two standard tableaux of the same shape are equal if the cells of every label except
+possibly the largest agree. -/
+theorem ext_of_cell_eq_except_last (T U : StandardYoungTableau μ)
+    (h : ∀ i : Fin μ.card, i.val + 1 < μ.card →
+      (rowIndex T.toTableau i, colIndex T.toTableau i) =
+        (rowIndex U.toTableau i, colIndex U.toTableau i)) : T = U := by
+  apply toTableau_injective
+  apply Equiv.symm_bijective.injective
+  have hold (i : Fin μ.card) (hi : i.val + 1 < μ.card) :
+      T.toTableau.symm i = U.toTableau.symm i := by
+    apply Subtype.ext
+    simpa only [rowIndex_def, colIndex_def, Prod.mk.eta] using h i hi
+  apply Equiv.ext
+  intro i
+  by_cases hi : i.val + 1 < μ.card
+  · exact hold i hi
+  · obtain ⟨j, hj⟩ := U.toTableau.symm.surjective (T.toTableau.symm i)
+    by_cases hji : j = i
+    · simpa only [hji] using hj.symm
+    · have hjlt : j.val + 1 < μ.card := by
+        have := j.isLt
+        have := i.isLt
+        have : j.val ≠ i.val := fun h ↦ hji (Fin.ext h)
+        omega
+      exact (hji (T.toTableau.symm.injective ((hold j hjlt).trans hj))).elim
 
 /-! ### Comparing two labels in a common row or column -/
 
@@ -200,6 +228,20 @@ theorem isAddable_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
     simp only [← toTableau_apply T, Equiv.apply_symm_apply] at hlt
     exact mem_initialDiagram.mpr
       ⟨_, hlt, Prod.ext (rowIndex_apply _ _) (colIndex_apply _ _)⟩
+
+/-- Adding the cell carrying the largest label to its initial diagram recovers the whole
+shape. -/
+theorem addCell_initialDiagram_eq_of_last (T : StandardYoungTableau μ) (i : Fin μ.card)
+    (hi : i.val + 1 = μ.card) :
+    YoungDiagram.addCell (T.initialDiagram i)
+      (rowIndex T.toTableau i, colIndex T.toTableau i) = μ := by
+  have hc := T.isAddable_initialDiagram i
+  apply YoungDiagram.ext
+  apply Finset.eq_of_subset_of_card_le
+  · exact YoungDiagram.addCell_le_iff.mpr
+      ⟨fun _ hd ↦ (YoungDiagram.mem_strictSublevel.mp hd).1,
+        rowIndex_colIndex_mem T.toTableau i⟩
+  · simp only [hc.card_addCell, card_initialDiagram, hi, le_refl]
 
 end StandardYoungTableau
 

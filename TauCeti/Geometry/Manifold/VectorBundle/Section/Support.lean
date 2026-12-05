@@ -28,7 +28,9 @@ on the support acts as the identity. These operations provide the support stages
 localizations used in test sections and their inductive-limit topologies.
 
 For fields of continuous linear maps `η : ∀ x, V x →L[𝕜] G`,
-`ContMDiffSection.tsupport_clm_apply_subset` bounds the pairing support by the section support.
+`ContMDiffSection.tsupport_clm_apply_subset` bounds the pairing support by the section support,
+and `ContMDiffSection.closure_clm_section_apply_ne_zero_subset` bounds the support of a section of
+continuous linear maps evaluated on any field by the support of that section.
 `ContMDiffSection.continuousOn_clm_apply` gives continuity of the pairing on a set `U`,
 and `ContMDiffSection.continuous_clm_apply_of_tsupport_subset` gives global continuity
 when the section is supported in an open `U`. Continuity of the field on `U` means
@@ -128,6 +130,19 @@ theorem tsupport_clm_apply_subset (s : Cₛ^n⟮I; F, V⟯) (η : ∀ x, V x →
   apply closure_minimal _ s.isClosed_tsupport
   exact Function.support_subset_iff'.2 fun x hx ↦ by
     simp [s.eq_zero_of_notMem_tsupport hx]
+
+/-- Evaluating a `C^n` section of continuous linear maps on any field does not enlarge the
+support of the section. The targets `G x` may vary with the base point, so the evaluation is a
+section of `G` and its support is the closure of its nonzero locus. -/
+theorem closure_clm_section_apply_ne_zero_subset {W G : M → Type*} [∀ x, AddCommMonoid (W x)]
+    [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, AddCommMonoid (G x)]
+    [∀ x, Module 𝕜 (G x)] [∀ x, TopologicalSpace (G x)]
+    [∀ x, TopologicalSpace (W x →L[𝕜] G x)]
+    [TopologicalSpace (TotalSpace F fun x ↦ W x →L[𝕜] G x)]
+    [FiberBundle F fun x ↦ W x →L[𝕜] G x]
+    (τ : Cₛ^n⟮I; F, fun x ↦ W x →L[𝕜] G x⟯) (t : ∀ x, W x) :
+    closure {x | τ x (t x) ≠ 0} ⊆ τ.tsupport :=
+  closure_mono fun x hx hτ ↦ hx (by rw [hτ]; rfl)
 
 /-- A field of continuous linear maps evaluates continuously on a `C^n` section on its
 continuity domain. -/

@@ -913,6 +913,15 @@ theorem inner_map_apply_right {B G : Type*} [Star B] [FunLike G B (AdjointableMa
     inner A x (φ b y) = inner A (φ (star b) x) y := by
   rw [map_star, inner_star_left]
 
+/-- If `S` intertwines two star-preserving maps into adjointable operators, `S φ(b) = φ'(b) S`,
+then so does its adjoint: `S* φ'(b) = φ(b) S*`. -/
+theorem adjoint_comp_eq_comp_adjoint {B G G' : Type*} [InvolutiveStar B]
+    [FunLike G B (AdjointableMap A E E)] [StarHomClass G B (AdjointableMap A E E)]
+    [FunLike G' B (AdjointableMap A F F)] [StarHomClass G' B (AdjointableMap A F F)]
+    {φ : G} {φ' : G'} {S : AdjointableMap A E F} (hS : ∀ b, S.comp (φ b) = (φ' b).comp S)
+    (b : B) : S.adjoint.comp (φ' b) = (φ b).comp S.adjoint := by
+  simpa [map_star, ← star_eq_adjoint, eq_comm] using congrArg adjoint (hS (star b))
+
 /-- An endomorphism `T : AdjointableMap A E E` is self-adjoint if and only if
 `⟪T x, y⟫_A = ⟪x, T y⟫_A` for all `x, y : E`. -/
 theorem isSelfAdjoint_iff_forall_inner_eq (T : AdjointableMap A E E) :
@@ -1003,6 +1012,13 @@ theorem adjoint_comp_self_nonneg (S : AdjointableMap A E F) :
   nonneg_iff_forall_inner_nonneg.mpr fun x ↦ by
     rw [comp_apply, S.adjoint_inner_right]
     exact inner_self_nonneg
+
+/-- `T* T ≤ ‖T‖ ^ 2` in the C⋆-algebra `AdjointableMap A E E`, for a rectangular adjointable map
+`T : AdjointableMap A E F`. -/
+theorem adjoint_comp_self_le_algebraMap_norm_sq (T : AdjointableMap A E F) :
+    T.adjoint.comp T ≤ algebraMap ℝ (AdjointableMap A E E) (‖T‖ ^ 2) := by
+  simpa using IsSelfAdjoint.le_algebraMap_norm_self (T.adjoint.comp T)
+    (adjoint_comp_self_nonneg T).isSelfAdjoint
 
 /-- Congruence of positivity along a rectangular adjointable map `S : AdjointableMap A E F`: if
 `0 ≤ T` on `F`, then `0 ≤ S* ∘ T ∘ S` on `E`. -/
