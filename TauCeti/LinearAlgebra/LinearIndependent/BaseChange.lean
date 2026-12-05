@@ -104,9 +104,9 @@ theorem linearIndependent_algebraMap_comp_iff_of_field {K S ι ι' : Type*} [Fie
     infer_instance
   exact linearIndependent_algebraMap_comp_iff_of_flat
 
-/-- **Spanning specializes to a faithful field.** If the images in a field `k` of a family `v` of
-coordinate vectors over a commutative ring `A` span `ι → k`, then their images span `ι → K` for
-every field `K` into which `A` embeds. -/
+/-- **Spanning passes from any field to a faithful one.** If the images in a field `k` of a
+family `v` of coordinate vectors over a commutative ring `A` span `ι → k`, then their images span
+`ι → K` for every field `K` into which `A` embeds. -/
 theorem span_range_algebraMap_comp_eq_top_of_span_eq_top {A k K X ι : Type*} [CommRing A]
     [Field k] [Field K] [Algebra A k] [Algebra A K] [FaithfulSMul A K] [Finite ι]
     {v : X → ι → A} (h : Submodule.span k (Set.range fun x ↦ algebraMap A k ∘ v x) = ⊤) :
@@ -123,11 +123,10 @@ theorem span_range_algebraMap_comp_eq_top_of_span_eq_top {A k K X ι : Type*} [C
     rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.linearIndependent_row_iff_isUnit]
     exact hli.comp e e.injective
   have hK : LinearIndependent K (C.map (algebraMap A K)).row := by
-    rw [Matrix.linearIndependent_row_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
-      ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    rw [Matrix.linearIndependent_row_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+    simp only [← RingHom.mapMatrix_apply, ← RingHom.map_det] at hk ⊢
     intro h0
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      (FaithfulSMul.algebraMap_eq_zero_iff A K).mp h0, map_zero] at hk
+    rw [(FaithfulSMul.algebraMap_eq_zero_iff A K).mp h0, map_zero] at hk
     exact not_isUnit_zero hk
   refine eq_top_mono (Submodule.span_mono ?_) (hK.span_eq_top_of_card_eq_finrank' (by simp))
   rintro _ ⟨i, rfl⟩

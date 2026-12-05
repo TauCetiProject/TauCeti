@@ -22,8 +22,9 @@ import TauCeti.RepresentationTheory.Lattice
 # Representations over a principal ideal domain are determined by their closed fibres
 
 Let `A` be a principal ideal domain whose Jacobson radical is zero: a field, or a principal ideal
-domain with infinitely many maximal ideals (`TauCeti.Ring.jacobson_eq_bot_of_infinite`), such as
-`ℤ` or a polynomial ring `L[T]` over a field. Let `ρ` and `σ` be representations of a monoid `G`
+domain with infinitely many maximal ideals
+(`TauCeti.Ring.jacobson_eq_bot_of_infinite_setOf_isMaximal`), such as `ℤ` or a polynomial ring
+`L[T]` over a field. Let `ρ` and `σ` be representations of a monoid `G`
 on finite free `A`-modules `V` and `W`. If at every maximal ideal `m` the fibre of `ρ` over the
 residue field `κ(m)` is absolutely irreducible and equivalent to the fibre of `σ`, then `ρ` and `σ`
 are equivalent over `A`
@@ -47,7 +48,7 @@ with equal traces need not be equivalent.
   its matrix entries gives one that is nonzero on every closed fibre
   (`Representation.IntertwiningMap.exists_eq_smul_and_baseChange_ne_zero`). By Schur's lemma it is
   bijective on every closed fibre, so its determinant lies in no maximal ideal and it is an
-  isomorphism (`Representation.nonempty_equiv_of_baseChange_ne_zero`).
+  isomorphism (`Representation.IntertwiningMap.nonempty_equiv_of_baseChange_ne_zero`).
 
 An `A`-algebra `E` acting `A`-linearly and commuting with `G` is covered by taking for the
 monoid the product of `G` with the multiplicative monoid of `E`, acting by `(e, g) ↦ e ∘ ρ g`.
@@ -64,8 +65,9 @@ congruent to `1` have equivalent reductions but, in general, different determina
   equivalent closed fibres over a ring with zero Jacobson radical have the same traces.
 * `Representation.IntertwiningMap.exists_eq_smul_and_baseChange_ne_zero`: over a principal ideal
   domain, a nonzero intertwining map is a multiple of one that is nonzero on every closed fibre.
-* `Representation.nonempty_equiv_of_baseChange_ne_zero`: an intertwining map that is nonzero on
-  every closed fibre between representations with irreducible closed fibres is an equivalence.
+* `Representation.IntertwiningMap.nonempty_equiv_of_baseChange_ne_zero`: an intertwining map that
+  is nonzero on every closed fibre between representations with irreducible closed fibres is an
+  equivalence.
 * `Representation.nonempty_equiv_of_nonempty_equiv_baseChange_residueField`: the rigidity theorem.
 
 ## References
@@ -128,9 +130,8 @@ theorem trace_eq_of_nonempty_equiv_baseChange_residueField (hA : Ring.jacobson A
     (h : ∀ (m : Ideal A) [m.IsMaximal],
       Nonempty ((baseChange m.ResidueField ρ).Equiv (baseChange m.ResidueField σ))) (g : G) :
     LinearMap.trace A V (ρ g) = LinearMap.trace A W (σ g) := by
-  rw [← sub_eq_zero, ← Ideal.mem_bot, ← hA, ← Ideal.jacobson_bot]
-  refine Ideal.mem_sInf.mpr fun m ⟨_, hm⟩ ↦ ?_
-  have : m.IsMaximal := hm
+  rw [← sub_eq_zero, ← Ideal.mem_bot, ← hA, Ring.jacobson_eq_sInf_isMaximal]
+  refine Ideal.mem_sInf.mpr fun m (hm : m.IsMaximal) ↦ ?_
   obtain ⟨e⟩ := h m
   -- The fibre operators are conjugate, so their traces, the reductions of the traces, agree.
   have := LinearMap.trace_conj' (baseChange m.ResidueField ρ g) e.toLinearEquiv
@@ -155,7 +156,7 @@ theorem IntertwiningMap.exists_eq_smul_and_baseChange_ne_zero [IsDomain A] [IsPr
   let c := Submodule.IsPrincipal.generator I
   choose N hN using fun i j ↦ (Submodule.IsPrincipal.mem_iff_eq_smul_generator I).mp
     (Ideal.subset_span ⟨(i, j), rfl⟩ : M i j ∈ I)
-  replace hN (i j) : M i j = N i j * c := hN i j
+  replace hN (i j) : M i j = N i j * c := (hN i j).trans (smul_eq_mul ..)
   have hc : c ≠ 0 := fun hc0 ↦ hf <| IntertwiningMap.ext <| (LinearMap.toMatrix bV bW).injective <|
     Matrix.ext fun i j ↦ (hN i j).trans (by simp [hc0])
   let φ : V →ₗ[A] W := Matrix.toLin bV bW (Matrix.of N)
@@ -179,9 +180,11 @@ theorem IntertwiningMap.exists_eq_smul_and_baseChange_ne_zero [IsDomain A] [IsPr
 /-- **An intertwining map that is nonzero on every closed fibre is an equivalence** when the closed
 fibres of both representations are irreducible. By Schur's lemma it is bijective on every closed
 fibre, so its determinant lies in no maximal ideal. -/
-theorem nonempty_equiv_of_baseChange_ne_zero (φ : IntertwiningMap ρ σ)
-    (hρ : ∀ (m : Ideal A) [m.IsMaximal], (baseChange m.ResidueField ρ).IsIrreducible)
-    (hσ : ∀ (m : Ideal A) [m.IsMaximal], (baseChange m.ResidueField σ).IsIrreducible)
+theorem IntertwiningMap.nonempty_equiv_of_baseChange_ne_zero (φ : IntertwiningMap ρ σ)
+    (hρ : ∀ (m : Ideal A) [m.IsMaximal],
+      (Representation.baseChange m.ResidueField ρ).IsIrreducible)
+    (hσ : ∀ (m : Ideal A) [m.IsMaximal],
+      (Representation.baseChange m.ResidueField σ).IsIrreducible)
     (hφ : ∀ (m : Ideal A) [m.IsMaximal], φ.baseChange m.ResidueField ≠ 0) :
     Nonempty (ρ.Equiv σ) := by
   classical
@@ -243,7 +246,7 @@ theorem nonempty_equiv_of_nonempty_equiv_baseChange_residueField [IsDomain A]
   have hf : f ≠ 0 := fun hf0 ↦ smul_ne_zero (nonZeroDivisors.coe_ne_zero s) hv <| by
     simpa [hf0] using (hff' v).symm
   obtain ⟨-, φ, -, hφ⟩ := f.exists_eq_smul_and_baseChange_ne_zero hf
-  exact nonempty_equiv_of_baseChange_ne_zero φ (fun m _ ↦ (hρ m).isIrreducible)
+  exact φ.nonempty_equiv_of_baseChange_ne_zero (fun m _ ↦ (hρ m).isIrreducible)
     (fun m _ ↦ (hσ m).isIrreducible) hφ
 
 end Representation

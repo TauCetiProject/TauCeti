@@ -21,8 +21,8 @@ then zero, which is how a congruence modulo every maximal ideal becomes an equal
 
 ## Main results
 
-* `TauCeti.Ring.jacobson_eq_bot_of_infinite`: a Noetherian ring of dimension at most one with
-  infinitely many maximal ideals has zero Jacobson radical.
+* `TauCeti.Ring.jacobson_eq_bot_of_infinite_setOf_isMaximal`: a Noetherian ring of dimension at
+  most one with infinitely many maximal ideals has zero Jacobson radical.
 -/
 
 public section
@@ -32,7 +32,7 @@ namespace TauCeti.Ring
 /-- **A Noetherian ring of dimension at most one with infinitely many maximal ideals has zero
 Jacobson radical.** A nonzero element lies in only finitely many maximal ideals, the minimal primes
 over the principal ideal it generates. -/
-theorem jacobson_eq_bot_of_infinite {A : Type*} [CommRing A] [IsNoetherianRing A]
+theorem jacobson_eq_bot_of_infinite_setOf_isMaximal {A : Type*} [CommRing A] [IsNoetherianRing A]
     [_root_.Ring.DimensionLEOne A] (h : {m : Ideal A | m.IsMaximal}.Infinite) :
     _root_.Ring.jacobson A = ⊥ := by
   refine eq_bot_iff.mpr fun a ha ↦ Ideal.mem_bot.mpr <| by_contra fun ha0 ↦ h ?_
