@@ -17,8 +17,8 @@ and a nonzero commutative `k`-algebra `L`, the endomorphism ring of the base-cha
 the endomorphism ring of `ρ` has over `k`
 (`Representation.finrank_end_asModule_baseChange`).
 
-In particular, `ρ` has a one-dimensional endomorphism ring if and only if its base change
-does (`Representation.finrank_end_asModule_baseChange_eq_one_iff`): the Schurian condition
+In particular, by `Representation.finrank_end_asModule_baseChange`, `ρ` has a
+one-dimensional endomorphism ring if and only if its base change does: the Schurian condition
 of having a one-dimensional endomorphism ring is preserved and reflected by every nonzero
 commutative `k`-algebra. (This condition alone does not imply simplicity for a general monoid
 representation; for a simple module it is the endomorphism-ring half of absolute
@@ -31,9 +31,6 @@ ring `k` still has endomorphism ring of dimension one, over any nonzero commutat
 
 * `Representation.finrank_end_asModule_baseChange`: the dimension of the endomorphism ring
   of a finite-dimensional representation is unchanged by scalar extension.
-* `Representation.finrank_end_asModule_baseChange_eq_one_iff`: a finite-dimensional
-  representation has a one-dimensional endomorphism ring if and only if its base change
-  to any nonzero commutative `k`-algebra does.
 
 ## References
 
@@ -61,15 +58,5 @@ theorem finrank_end_asModule_baseChange (ρ : Representation k G V) :
   rw [← (IntertwiningMap.equivAlgEnd (baseChange L ρ)).toLinearEquiv.finrank_eq,
     ← (IntertwiningMap.equivAlgEnd ρ).toLinearEquiv.finrank_eq]
   exact finrank_intertwiningMap_baseChange ρ ρ
-
-/-- **The Schurian condition is preserved and reflected by scalar extension.** A
-finite-dimensional representation of a monoid over a field has a one-dimensional
-endomorphism ring if and only if its base change to any nonzero commutative `k`-algebra
-does. For a simple representation this is the endomorphism-ring half of absolute simplicity;
-the condition on its own does not imply simplicity. -/
-theorem finrank_end_asModule_baseChange_eq_one_iff (ρ : Representation k G V) :
-    Module.finrank L (Module.End L[G] (baseChange L ρ).asModule) = 1 ↔
-      Module.finrank k (Module.End k[G] ρ.asModule) = 1 := by
-  rw [finrank_end_asModule_baseChange]
 
 end Representation
