@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Continuity of the pullback of scalar distributions in the normal topology
@@ -168,8 +167,8 @@ theorem exists_restrictCLM_chartReading_pullback (α : X) {z : E}
   have hκ : ContDiffOn ℝ ∞ (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm) W :=
     f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
       (contMDiffOn_baseSetChart _ (f x))
-  have hσsurj : ∀ w ∈ B, Surjective (fderiv ℝ σ w) := fun w hw ↦
-    (σ.isInvertible_fderiv_of_contDiffOn hσ.1 hσ.2 (by simp) (hBσ hw)).surjective
+  have hσsurj : ∀ w ∈ B, Surjective (fderiv ℝ σ w) :=
+    surjective_fderiv_scalarDensityChart_symm_trans x α hBσ
   have hgκ : EqOn (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I α).symm)
       ((scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm) ∘ σ) B :=
     fun w hw ↦ by simp only [comp_apply, hsymm w hw]

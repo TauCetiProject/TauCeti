@@ -40,22 +40,24 @@ source `TauCeti.chartSource` at a point is an open subset of the manifold; a pro
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
 (`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`).
-Consequently, the slices of a coordinate expression of a function on `M × 𝕜` are the slices of the
+Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
-`TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the last coordinate
-passes to coordinate expressions (`TauCeti.eventually_comp_extChartAt_symm_eq`).
+`TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
+(second factor) passes to coordinate expressions (`TauCeti.eventually_comp_extChartAt_symm_eq`).
 
 Coordinate changes transport images of subsets of chart overlaps and are injective there,
 without differentiability assumptions, and they take values in the range of the model; for a
 boundaryless model, their domains are open. A compact coordinate set of a chart is covered by
 finitely many compact pieces, each in the overlap with one of a given family of charts at points of
 the manifold. On an open subset, extended chart targets lie in the ambient chart targets, and
-inverse charts agree through inclusion on the smaller target; on an open subset of a normed space
-all charts coincide and the inverse charts fix the points of the subset. Near a chart point the
-inverse charts of nested open subsets likewise differ only by the inclusion. When the model vector
-space is also a real normed space, every chart point has a neighbourhood within the model range,
-inside the chart target, that is convex over `ℝ` and has unique derivatives over the field of the
-model, so that flat calculus applies even when the manifold has boundary.
+inverse charts agree through inclusion on the smaller target. The ambient chart at a point of an
+open subset, restricted to that subset, has the same extended target and, up to inclusion, the same
+inverse as the inherited chart. On an open subset of a normed space all charts coincide and the
+inverse charts fix the points of the subset. Near a chart point the inverse charts of nested open
+subsets likewise differ only by the inclusion. When the model vector space is also a real normed
+space, every chart point has a neighbourhood within the model range, inside the chart target, that
+is convex over `ℝ` and has unique derivatives over the field of the model, so that flat calculus
+applies even when the manifold has boundary.
 
 ## Main results
 
@@ -65,7 +67,7 @@ model, so that flat calculus applies even when the manifold has boundary.
 * `TauCeti.extChartAt_prod_modelSpace_apply` and `TauCeti.extChartAt_prod_modelSpace_symm_apply`:
   the extended chart of `M × E'` for a normed space `E'` is the identity on `E'`.
 * `TauCeti.comp_extChartAt_symm_prodMk_left`, `TauCeti.comp_extChartAt_symm_prodMk_right` and
-  `TauCeti.eventually_comp_extChartAt_symm_eq`: slices of coordinate expressions on `M × 𝕜`.
+  `TauCeti.eventually_comp_extChartAt_symm_eq`: slices of coordinate expressions on `M × E'`.
 * `TauCeti.extChartAt_model_symm_eq_chartAt_symm`,
   `TauCeti.extChartAt_model_apply_eq_chartAt_apply`: on a manifold modelled on its model space, the
   preferred extended chart is the preferred chart.
@@ -237,35 +239,38 @@ theorem extChartAt_prod_modelSpace_symm_apply {E' : Type*} [NormedAddCommGroup E
   simp only [extChartAt_prod, PartialEquiv.prod_coe_symm, extChartAt_model_space_eq_id,
     PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
 
-/-- The slice of the coordinate expression of `f : M × 𝕜 → α` in the preferred chart at `z`
+/-- The slice of the coordinate expression of `f : M × E' → α` in the preferred chart at `z`
 through the chart image of a point `x` of the chart source is the slice of `f` through `x`. -/
-theorem comp_extChartAt_symm_prodMk_left {α : Type*} {f : M × 𝕜 → α} (z : M × 𝕜) {x : M}
+theorem comp_extChartAt_symm_prodMk_left {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {α : Type*} {f : M × E' → α} (z : M × E') {x : M}
     (hx : x ∈ (extChartAt I z.1).source) :
-    (fun s ↦ (f ∘ (extChartAt (I.prod 𝓘(𝕜)) z).symm) ((extChartAt I z.1 x, s))) =
+    (fun s ↦ (f ∘ (extChartAt (I.prod 𝓘(𝕜, E')) z).symm) (extChartAt I z.1 x, s)) =
       fun s ↦ f (x, s) := by
   funext s
   simp only [Function.comp_apply, extChartAt_prod_modelSpace_symm_apply,
     (extChartAt I z.1).left_inv hx]
 
-/-- The slice of the coordinate expression of `f : M × 𝕜 → α` in the preferred chart at `z` at a
-fixed last coordinate `s` is the coordinate expression of the slice of `f` at `s`. -/
-theorem comp_extChartAt_symm_prodMk_right {α : Type*} {f : M × 𝕜 → α} (z : M × 𝕜) (s : 𝕜) :
-    (fun v ↦ (f ∘ (extChartAt (I.prod 𝓘(𝕜)) z).symm) (v, s)) =
+/-- The slice of the coordinate expression of `f : M × E' → α` in the preferred chart at `z`
+at a fixed second component `s : E'` is the coordinate expression of the slice of `f` at `s`. -/
+theorem comp_extChartAt_symm_prodMk_right {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {α : Type*} {f : M × E' → α} (z : M × E') (s : E') :
+    (fun v ↦ (f ∘ (extChartAt (I.prod 𝓘(𝕜, E')) z).symm) (v, s)) =
       (fun x ↦ f (x, s)) ∘ (extChartAt I z.1).symm := by
   funext v
   simp only [Function.comp_apply, extChartAt_prod_modelSpace_symm_apply]
 
-/-- A function on `M × 𝕜` independent of the last coordinate near `(p, t₀)` has a coordinate
-expression in the preferred chart at `(p, t₀)` independent of the last coordinate near the chart
+/-- A function on `M × E'` independent of the `E'` component near `(p, t₀)` has a coordinate
+expression in the preferred chart at `(p, t₀)` independent of the `E'` component near the chart
 image of `(p, t₀)`. -/
-theorem eventually_comp_extChartAt_symm_eq {α : Type*} {f : M × 𝕜 → α} {p : M} {t₀ : 𝕜}
+theorem eventually_comp_extChartAt_symm_eq {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {α : Type*} {f : M × E' → α} {p : M} {t₀ : E'}
     (hf : ∀ᶠ z in 𝓝 (p, t₀), f z = f (z.1, t₀)) :
     ∀ᶠ w in 𝓝 (extChartAt I p p, t₀),
-      (f ∘ (extChartAt (I.prod 𝓘(𝕜)) (p, t₀)).symm) w =
-        (f ∘ (extChartAt (I.prod 𝓘(𝕜)) (p, t₀)).symm) (w.1, t₀) := by
-  have ht : Filter.Tendsto (extChartAt (I.prod 𝓘(𝕜)) (p, t₀)).symm (𝓝 (extChartAt I p p, t₀))
-      (𝓝 (p, t₀)) := by
-    have hc := (continuousAt_extChartAt_symm (I := I.prod 𝓘(𝕜)) (p, t₀)).tendsto
+      (f ∘ (extChartAt (I.prod 𝓘(𝕜, E')) (p, t₀)).symm) w =
+        (f ∘ (extChartAt (I.prod 𝓘(𝕜, E')) (p, t₀)).symm) (w.1, t₀) := by
+  have ht : Filter.Tendsto (extChartAt (I.prod 𝓘(𝕜, E')) (p, t₀)).symm
+      (𝓝 (extChartAt I p p, t₀)) (𝓝 (p, t₀)) := by
+    have hc := (continuousAt_extChartAt_symm (I := I.prod 𝓘(𝕜, E')) (p, t₀)).tendsto
     rwa [extChartAt_to_inv, extChartAt_prod_modelSpace_apply] at hc
   filter_upwards [ht.eventually hf] with w hw
   simp only [Function.comp_apply, extChartAt_prod_modelSpace_symm_apply] at hw ⊢
@@ -450,6 +455,24 @@ theorem extendCoordChange_chartAt_coe_apply {U₁ U₂ : Opens M} (x₁ : U₁) 
       extChartAt I x₂ (⟨((extChartAt I x₁).symm z : M), hy₂⟩ : U₂) := by
   rw [I.extendCoordChange_chartAt_apply, ← U₁.coe_extChartAt_symm_apply x₁ hz,
     U₂.extChartAt_apply x₂]
+
+/-- The chart `chartAt H z` restricted to an open set `U ∋ z` has the same extended target as the
+chart at `z` that `U` inherits from `M`. -/
+theorem extend_restr_chartAt_target (U : Opens M) {z : M} (hzU : z ∈ U) :
+    (((chartAt H z).restr U).extend I).target = (extChartAt I (⟨z, hzU⟩ : U)).target := by
+  rw [U.extChartAt_target_eq]
+  ext w
+  simp [U.isOpen.interior_eq, and_assoc, and_comm, and_left_comm]
+
+/-- On the target of the chart at `z` that an open set `U ∋ z` inherits, the inverse of the
+restricted chart `(chartAt H z).restr U`, extended, is the inverse of the inherited chart followed
+by the inclusion. -/
+theorem extend_restr_chartAt_symm_apply (U : Opens M) {z : M} (hzU : z ∈ U) {w : E}
+    (hw : w ∈ (extChartAt I (⟨z, hzU⟩ : U)).target) :
+    (((chartAt H z).restr U).extend I).symm w = ((extChartAt I (⟨z, hzU⟩ : U)).symm w : M) := by
+  rw [U.coe_extChartAt_symm_apply _ hw]
+  simp only [extChartAt, OpenPartialHomeomorph.extend_coe_symm,
+    OpenPartialHomeomorph.restr_symm_apply, Function.comp_apply]
 
 end TopologicalSpace.Opens
 
@@ -1002,6 +1025,13 @@ structure CompactChartAtlas (I : ModelWithCorners 𝕜 E H) (M : Type*) [Topolog
       (extChartAt I (center i)).target) ∈ interior (piece i : Set (extChartAt I (center i)).target)
 
 attribute [instance] CompactChartAtlas.fintype
+
+/-- The compact pieces of a compact chart atlas cover the manifold. -/
+theorem CompactChartAtlas.piece_cover (A : CompactChartAtlas I M) (y : M) :
+    ∃ i, ∃ hy : y ∈ (extChartAt I (A.center i)).source,
+      (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
+        (extChartAt I (A.center i)).target) ∈ A.piece i :=
+  (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩
 
 /-- **Existence of compact chart atlases.** A compact manifold modelled on a locally compact space
 has a compact chart atlas. -/

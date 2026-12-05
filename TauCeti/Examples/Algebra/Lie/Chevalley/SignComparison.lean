@@ -134,8 +134,7 @@ theorem eq_or_eq_twist_highestRootSign (c' : glThreeDatum.ChevalleyConstants) :
   rcases Int.units_eq_one_or (s (idx 0 2 (by decide))) with h | h
   · left
     obtain rfl : s = 1 := signs_ext hs (fun _ ↦ rfl) h01 h12 h
-    refine ChevalleyConstants.ext_of_mem_range fun i j ⟨k, hk⟩ ↦ ?_
-    simp [c.twist_structConst_of_root_eq_add 1 hs hk]
+    exact c.twist_one
   · right
     obtain rfl : s = highestRootSign :=
       signs_ext hs highestRootSign_reflectionPerm (by simp [h01, highestRootSign])

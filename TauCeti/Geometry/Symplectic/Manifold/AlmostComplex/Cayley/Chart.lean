@@ -453,29 +453,6 @@ theorem isUnit_one_add_of_mem_compatibleCayleyBall {x : M}
     IsUnit (1 + η x) :=
   isUnit_one_add_of_mem_cayleyBall hσ (SymplecticForm.compatibleCayleyBall_subset_cayleyBall hC)
 
-omit [FiniteDimensional ℝ E] in
-/-- For `J₀` tamed by `σ`, a section with values in the Cayley balls of `σ` at `J₀` keeps its values
-there when multiplied by a scalar of absolute value at most `1`: the Cayley balls are balanced. -/
-theorem smul_mem_cayleyBall
-    (h₀ : ∀ x, (hσ.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
-    (hη : ∀ x, (η x).toLinearMap ∈
-      (hσ.symplecticFormAt x).cayleyBall (J₀.almostComplexStructureAt x))
-    {s : ℝ} (hs : |s| ≤ 1) (x : M) :
-    ((s • η) x).toLinearMap ∈
-      (hσ.symplecticFormAt x).cayleyBall (J₀.almostComplexStructureAt x) := by
-  rw [ContMDiffSection.coe_smul, Pi.smul_apply, ContinuousLinearMap.toLinearMap_smul]
-  exact (h₀ x).balanced_cayleyBall.smul_mem (by rwa [Real.norm_eq_abs]) (hη x)
-
-/-- The Cayley coordinate at `J₀` of a `Cⁿ` structure tamed by `σ` takes its values in the Cayley
-balls of `σ` at `J₀`. -/
-theorem cayleyCoord_apply_mem_cayleyBall
-    (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
-    (hJ : ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)) (x : M) :
-    (J₀.cayleyCoord J (fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (hJ x)) x).toLinearMap ∈
-      (hσ.symplecticFormAt x).cayleyBall (J₀.almostComplexStructureAt x) := by
-  rw [cayleyCoord_apply, ← cayley_almostComplexStructureAt]
-  exact (h₀ x).cayley_mem_cayleyBall (hJ x)
-
 variable (J₀) in
 /-- **The Cayley chart of tame structures.** Let `J₀` be a `Cⁿ` almost complex structure
 compatible with a nondegenerate two-form `σ`. The Cayley parametrization is a bijection from the
@@ -490,7 +467,9 @@ def tameCayleyEquiv (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.alm
     (tames_cayleyParam_iff hσ (h₀ x) (mul_eq_neg_mul_of_mem_cayleyBall hσ (η.property x))
       fun x ↦ isUnit_one_add_of_mem_cayleyBall hσ (η.property x)).2 (η.property x)⟩
   invFun J := ⟨J₀.cayleyCoord J fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x),
-    cayleyCoord_apply_mem_cayleyBall hσ h₀ J.property⟩
+    fun x ↦ by
+      rw [cayleyCoord_apply, ← cayley_almostComplexStructureAt]
+      exact (h₀ x).cayley_mem_cayleyBall (J.property x)⟩
   left_inv η := Subtype.ext (cayleyCoord_cayleyParam
     (fun x ↦ mul_eq_neg_mul_of_mem_cayleyBall hσ (η.property x))
     fun x ↦ isUnit_one_add_of_mem_cayleyBall hσ (η.property x))

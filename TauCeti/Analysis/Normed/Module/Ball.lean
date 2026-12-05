@@ -32,6 +32,9 @@ scalars and their action. Balls and closed balls require `0 < ‖c‖`; spheres 
 pulls `Metric.ball (c • x) (‖c‖ * r)` back to `Metric.ball x r`
 (`TauCeti.preimage_smul_ball_smul_norm`).
 
+For `r ≠ 0`, the blow-up map `y ↦ x + r • y` pulls `closedBall x (|r| * ρ)` back to
+`closedBall 0 ρ` (`TauCeti.preimage_add_smul_closedBall`); for `r > 0` it pulls `closedBall x ρ`
+back to `closedBall 0 (ρ / r)` (`TauCeti.preimage_add_smul_closedBall_div`).
 Sets that agree on `ball x (r * R)` have preimages under the blow-up map `y ↦ x + r • y`,
 `r > 0`, that agree on `ball 0 R` (`TauCeti.preimage_add_smul_inter_ball_eq`), and hence the same
 symmetric difference with any set inside it (`TauCeti.preimage_add_smul_symmDiff_inter_eq`).
@@ -74,7 +77,9 @@ For `t ≥ 0`, the outer parallel set `K + t • closedBall 0 1` of a compact se
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
-zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`).
+zero into the ball of radius `ρ` once `‖c‖ * R < ρ` (`TauCeti.smul_mem_ball_zero_of_norm_mul_lt`),
+and `t • v`, for a unit vector `v` and `0 ≤ t < R`, lies in the ball of radius `R`
+(`TauCeti.smul_mem_ball_zero_of_norm_eq_one`).
 
 A closed ball of positive radius is homeomorphic to the closed unit ball by a rescaling that
 matches the boundary spheres (`TauCeti.exists_homeomorph_closedBall_one_norm_eq`).
@@ -154,6 +159,19 @@ open scoped symmDiff
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E} {r R : ℝ}
 
+/-- The blow-up map `y ↦ x + r • y`, `r ≠ 0`, pulls `Metric.closedBall x (|r| * ρ)` back to
+`Metric.closedBall 0 ρ`. -/
+theorem preimage_add_smul_closedBall (x : E) (hr : r ≠ 0) (ρ : ℝ) :
+    (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
+  simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
+    preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
+
+/-- The blow-up map `y ↦ x + r • y`, `r > 0`, pulls `Metric.closedBall x ρ` back to
+`Metric.closedBall 0 (ρ / r)`. -/
+theorem preimage_add_smul_closedBall_div (x : E) (hr : 0 < r) (ρ : ℝ) :
+    (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x ρ = Metric.closedBall 0 (ρ / r) := by
+  rw [← preimage_add_smul_closedBall x hr.ne' (ρ / r), abs_of_pos hr, mul_div_cancel₀ _ hr.ne']
+
 /-- Sets that agree on `Metric.ball x (r * R)` have preimages under `y ↦ x + r • y`, `r > 0`, that
 agree on `Metric.ball 0 R`. -/
 theorem preimage_add_smul_inter_ball_eq {a b : Set E} (hr : 0 < r)
@@ -206,6 +224,12 @@ theorem smul_mem_ball_zero_of_norm_mul_lt {c : 𝕜} {R ρ : ℝ} (hc : ‖c‖ 
   rw [mem_ball_zero_iff] at hz ⊢
   rw [norm_smul]
   exact (mul_le_mul_of_nonneg_left hz.le (norm_nonneg c)).trans_lt hc
+
+/-- A vector `t • v` with `‖v‖ = 1` and `0 ≤ t < R` lies in the ball of radius `R` about zero. -/
+theorem smul_mem_ball_zero_of_norm_eq_one {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] {v : F} {t R : ℝ} (hv : ‖v‖ = 1) (ht : 0 ≤ t) (htR : t < R) :
+    t • v ∈ ball (0 : F) R := by
+  simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht, hv] using htR
 
 end SMulBall
 
@@ -551,6 +575,15 @@ theorem exists_pos_add_smul_notMem_closedBall (z x : E) {v : E} (hv : ‖v‖ �
   have hsub : T • v - (x - z) = z + T • v - x := by abel
   rw [hsub, norm_smul, Real.norm_of_nonneg hT_pos.le, hnorm, norm_sub_rev x z] at htri
   linarith [le_max_left R 0]
+
+/-- **A ray along a vector of nonzero norm leaves every bounded set**: a sufficiently large positive
+ray parameter pushes `z` outside `s`. -/
+theorem _root_.Bornology.IsBounded.exists_pos_add_smul_notMem {s : Set E}
+    (hs : Bornology.IsBounded s) (z : E) {v : E} (hv : ‖v‖ ≠ 0) :
+    ∃ T : ℝ, 0 < T ∧ z + T • v ∉ s := by
+  obtain ⟨R, hR⟩ := hs.subset_closedBall 0
+  obtain ⟨T, hT, hTR⟩ := exists_pos_add_smul_notMem_closedBall z 0 hv R
+  exact ⟨T, hT, fun h ↦ hTR (hR h)⟩
 
 end Escape
 

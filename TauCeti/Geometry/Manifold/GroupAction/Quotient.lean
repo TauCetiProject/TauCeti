@@ -915,6 +915,23 @@ theorem orbitRelQuotientDiffeomorph_mk (hm : m ≤ ∞) (φ : G ≃* G₂)
   exact TauCeti.MulAction.orbitRelQuotientCongr_mk φ e.toEquiv he x
 
 variable (I I₂) in
+/-- The diffeomorphism of orbit spaces induced by an equivariant diffeomorphism `e` is the map of
+orbit spaces induced by `e` as an equivariant map. -/
+theorem coe_orbitRelQuotientDiffeomorph (hm : m ≤ ∞) (φ : G ≃* G₂)
+    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g • x) = φ g • e x) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+    ⇑(orbitRelQuotientDiffeomorph I I₂ hm φ e he) =
+      MulActionHom.orbitRelQuotientMap (⟨e, he⟩ : M →ₑ[φ] M₂) := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+  funext q
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [MulActionHom.orbitRelQuotientMap_mk]
+    exact orbitRelQuotientDiffeomorph_mk I I₂ hm φ e he x
+
+variable (I I₂) in
 /-- The inverse of `orbitRelQuotientDiffeomorph` sends `[y]` to `[e.symm y]`. -/
 @[simp]
 theorem orbitRelQuotientDiffeomorph_symm_mk (hm : m ≤ ∞) (φ : G ≃* G₂)
@@ -1394,6 +1411,23 @@ theorem orbitRelQuotientDiffeomorph_mk (hm : m ≤ ∞) (φ : G ≃+ G₂)
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
   exact TauCeti.AddAction.orbitRelQuotientCongr_mk φ e.toEquiv he x
+
+variable (I I₂) in
+/-- The diffeomorphism of orbit spaces induced by an equivariant diffeomorphism `e` is the map of
+orbit spaces induced by `e` as an equivariant map. -/
+theorem coe_orbitRelQuotientDiffeomorph (hm : m ≤ ∞) (φ : G ≃+ G₂)
+    (e : M ≃ₘ^m⟮I', I₂'⟯ M₂) (he : ∀ (g : G) (x : M), e (g +ᵥ x) = φ g +ᵥ e x) :
+    letI := orbitRelQuotientChartedSpace I G I' M
+    letI := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+    ⇑(orbitRelQuotientDiffeomorph I I₂ hm φ e he) =
+      AddActionHom.orbitRelQuotientMap (⟨e, he⟩ : AddActionHom φ M M₂) := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
+  funext q
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [AddActionHom.orbitRelQuotientMap_mk]
+    exact orbitRelQuotientDiffeomorph_mk I I₂ hm φ e he x
 
 variable (I I₂) in
 /-- The inverse of `orbitRelQuotientDiffeomorph` sends `[y]` to `[e.symm y]`. -/

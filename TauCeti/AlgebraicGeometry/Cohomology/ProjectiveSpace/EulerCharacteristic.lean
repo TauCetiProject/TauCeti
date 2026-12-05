@@ -8,8 +8,11 @@ module
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
+public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TopDual
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
 # Euler characteristics of the twisting sheaves on projective space
@@ -32,6 +35,9 @@ in between. On the projective plane this is the quadratic formula
 * `Module.Basis.eulerCharBelow_twistingSheaf`: `χ(ℙ^{n+1}, 𝒪(m)) = Ring.choose (m + n + 1) (n + 1)`.
 * `Module.Basis.two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three`:
   `2 χ(ℙ², 𝒪(m)) = (m + 1)(m + 2)`.
+* `TauCeti.SymmetricAlgebra.two_mul_eulerCharBelow_zpow_twistingSheaf_one`: the same formula
+  for the `m`-th power `hᵐ` of the hyperplane class `h = [𝒪(1)]` in the group of line-bundle
+  classes.
 
 ## References
 
@@ -135,3 +141,25 @@ theorem two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three (b : Basis κ k M)
   linear_combination -h
 
 end Module.Basis
+
+namespace TauCeti.SymmetricAlgebra
+
+variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
+
+local notation "𝒮" => homogeneousSubmodule k V
+
+/-- On the projective plane, twice the Euler characteristic of the `m`-th power of the
+hyperplane class is `(m + 1)(m + 2)`. -/
+theorem two_mul_eulerCharBelow_zpow_twistingSheaf_one (hV : Module.finrank k V = 3)
+    (m : ℤ) :
+    2 * TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow k
+        (TauCeti.AlgebraicGeometry.LineBundleClass.mk
+          ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m) 3 =
+      (m + 1) * (m + 2) := by
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
+  rw [← lineBundleClass_twistingSheaf_eq_zpow k V,
+    TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_mk]
+  exact (Module.finBasisOfFinrankEq k V hV).two_mul_eulerCharBelow_twistingSheaf_of_card_eq_three
+    (Fintype.card_fin 3) m
+
+end TauCeti.SymmetricAlgebra

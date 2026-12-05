@@ -63,7 +63,9 @@ For a bundle with model fibre `Fin n → 𝕜`, the determinant line agrees with
 `TauCeti.FiniteRankBundleCore.det` of its point-indexed coordinate core
 `TauCeti.FiniteRankBundleCore.ofBundle 𝕜 n E`: the total space of the reconstructed core is
 homeomorphic to that of `det E`, linearly on each fibre
-(`TauCeti.DetBundle.ofBundleDetHomeomorph`).
+(`TauCeti.DetBundle.ofBundleDetHomeomorph`). In the preferred trivializations at every point
+this identification is the fixed coordinate `FiniteRankBundleCore.detCoord` of the rank-one model
+fibre (`TauCeti.DetBundle.trivializationAt_ofBundleDetFiberEquiv`).
 
 ## Main definitions
 
@@ -796,34 +798,65 @@ variable [TopologicalSpace B] [CompleteSpace 𝕜] {n : ℕ} [∀ x, Topological
   [VectorBundle 𝕜 (Fin n → 𝕜) E]
 
 omit [CompleteSpace 𝕜] in
-/-- The single coordinate of the model fibre of the determinant line of a finite-rank core, which
-has rank one. -/
-private def detCoord (A : FiniteRankBundleCore 𝕜 B) : (Fin A.det.rank → 𝕜) ≃L[𝕜] 𝕜 :=
-  (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ 𝕜) (finCongr A.rank_det)).trans
-    (ContinuousLinearEquiv.funUnique (Fin 1) 𝕜 𝕜)
-
-omit [CompleteSpace 𝕜] in
 variable (E) in
 /-- The fibre of the reconstructed determinant core of `FiniteRankBundleCore.ofBundle 𝕜 n E` over
 `x` is identified with the fibre of `det E` through the preferred chart coordinate at `x`. -/
 def ofBundleDetFiberEquiv (x : B) :
     (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.Fiber x ≃L[𝕜] DetBundle 𝕜 (Fin n → 𝕜) E x :=
-  (detCoord (FiniteRankBundleCore.ofBundle 𝕜 n E)).trans
+  (FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord.trans
     (chartCoord (trivializationAt (Fin n → 𝕜) E x)
       (mem_baseSet_trivializationAt (Fin n → 𝕜) E x)).symm.toContinuousLinearEquivOfIsModuleTopology
 
 omit [CompleteSpace 𝕜] in
-private theorem ofBundleDetFiberEquiv_apply (x : B)
+/-- `TauCeti.DetBundle.ofBundleDetFiberEquiv` reads the single coordinate
+`FiniteRankBundleCore.detCoord` of a vector of the core fibre as a vector of `det E` through the
+preferred chart coordinate at `x`. -/
+@[simp]
+theorem ofBundleDetFiberEquiv_apply (x : B)
     (v : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.Fiber x) :
     ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x v = (chartCoord (trivializationAt (Fin n → 𝕜) E x)
       (mem_baseSet_trivializationAt (Fin n → 𝕜) E x)).symm
-        (detCoord (FiniteRankBundleCore.ofBundle 𝕜 n E) v) := by
+        ((FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord v) := by
   -- The core fibre is an opaque alias for its model space; `trans_apply` cannot synthesize its
   -- module instance before this conversion unfolds the continuous-linear composition.
   change (chartCoord (trivializationAt (Fin n → 𝕜) E x)
     (mem_baseSet_trivializationAt (Fin n → 𝕜) E x)).symm.toContinuousLinearEquivOfIsModuleTopology
-      (detCoord (FiniteRankBundleCore.ofBundle 𝕜 n E) v) = _
+      ((FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord v) = _
   rw [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
+
+omit [CompleteSpace 𝕜] in
+/-- The inverse of `TauCeti.DetBundle.ofBundleDetFiberEquiv` reads a vector of `det E` in the
+preferred chart coordinate at `x` and places it as the single coordinate
+`FiniteRankBundleCore.detCoord` of the core fibre. -/
+@[simp]
+theorem ofBundleDetFiberEquiv_symm_apply (x : B) (w : DetBundle 𝕜 (Fin n → 𝕜) E x) :
+    (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x).symm w =
+      (FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord.symm
+        (chartCoord (trivializationAt (Fin n → 𝕜) E x)
+          (mem_baseSet_trivializationAt (Fin n → 𝕜) E x) w) := by
+  refine (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x).symm_apply_eq.2
+    ((ofBundleDetFiberEquiv_apply x _).trans ?_).symm
+  rw [ContinuousLinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- **The comparison with the determinant of finite-rank cores in charts.** In the preferred
+trivializations at any point `a`, the fibrewise identification
+`TauCeti.DetBundle.ofBundleDetFiberEquiv` reads as the fixed coordinate
+`FiniteRankBundleCore.detCoord` of the rank-one model fibre. -/
+theorem trivializationAt_ofBundleDetFiberEquiv {a x : B}
+    (hx : x ∈ (trivializationAt (Fin n → 𝕜) E a).baseSet)
+    (v : (FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.Fiber x) :
+    (trivializationAt 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E) a
+      ⟨x, ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E x v⟩).2 =
+      (FiniteRankBundleCore.ofBundle 𝕜 n E).detCoord
+        ((FiniteRankBundleCore.ofBundle 𝕜 n E).det.core.localTriv a ⟨x, v⟩).2 := by
+  set A := FiniteRankBundleCore.ofBundle 𝕜 n E
+  have hsmul (c : 𝕜) (w : Fin A.det.rank → 𝕜) :
+      A.detCoord ((c • ContinuousLinearMap.id 𝕜 _) w) = c * A.detCoord w := by
+    simp
+  -- Reconstructed-core fibres are aliases of the model; expose them for the coordinate formula.
+  erw [trivializationAt_eq, trivialization_apply_mk _ hx, VectorBundleCore.localTriv_apply,
+    A.det.indexAt_eq, FiniteRankBundleCore.coordChange_det_ofBundle, hsmul,
+    ofBundleDetFiberEquiv_apply, chartCoord_chartCoord_symm]
 
 variable (E) in
 /-- **Comparison with the determinant of finite-rank cores.** For a bundle `E` with model fibre
@@ -837,22 +870,15 @@ def ofBundleDetHomeomorph :
     set A := FiniteRankBundleCore.ofBundle 𝕜 n E
     refine FiberBundle.continuous_of_forall_trivialization _ (fun _ ↦ rfl) fun p ↦ ?_
     refine ⟨A.det.core.localTriv p.proj,
-      trivializationAt 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E) p.proj, fun _ ↦ detCoord A,
+      trivializationAt 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E) p.proj, fun _ ↦ A.detCoord,
       A.det.mem_baseSet_self p.proj, mem_baseSet_trivializationAt 𝕜 _ p.proj,
-      (detCoord A).continuous.continuousAt.comp
+      A.detCoord.continuous.continuousAt.comp
         ((A.det.core.localTriv p.proj).continuousOn.continuousAt
           ((A.det.core.localTriv p.proj).open_source.mem_nhds
             ((A.det.core.mem_localTriv_source _ _).2 (A.det.mem_baseSet_self p.proj)))).snd, ?_⟩
     rintro ⟨x, v⟩ (_hx : x ∈ A.det.core.baseSet p.proj)
       (hx' : x ∈ (trivializationAt (Fin n → 𝕜) E p.proj).baseSet)
-    simp only [trivializationAt_eq]
-    have hsmul (c : 𝕜) (w : Fin A.det.rank → 𝕜) :
-        detCoord A ((c • ContinuousLinearMap.id 𝕜 _) w) = c * detCoord A w := by
-      simp
-    -- Reconstructed-core fibres are aliases of the model; expose them for the coordinate formula.
-    erw [trivialization_apply_mk _ hx', VectorBundleCore.localTriv_apply, A.det.indexAt_eq,
-      FiniteRankBundleCore.coordChange_det_ofBundle, hsmul, ofBundleDetFiberEquiv_apply,
-      chartCoord_chartCoord_symm]
+    exact trivializationAt_ofBundleDetFiberEquiv hx' v
 
 @[simp]
 theorem ofBundleDetHomeomorph_apply
@@ -860,6 +886,12 @@ theorem ofBundleDetHomeomorph_apply
     ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E p =
       ⟨p.proj, ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj p.snd⟩ :=
   bundleHomeomorph_apply _ _ p
+
+@[simp]
+theorem ofBundleDetHomeomorph_symm_apply (p : TotalSpace 𝕜 (DetBundle 𝕜 (Fin n → 𝕜) E)) :
+    (ofBundleDetHomeomorph (𝕜 := 𝕜) (n := n) E).symm p =
+      ⟨p.proj, (ofBundleDetFiberEquiv (𝕜 := 𝕜) (n := n) E p.proj).symm p.snd⟩ :=
+  bundleHomeomorph_symm_apply _ _ p
 
 end FiniteRank
 

@@ -105,6 +105,13 @@ theorem apply_form_self (x : V) : σ (H.form x x) = ε • H.form x x := by
   conv_rhs => rw [H.form_swap x x]
   rw [smul_smul, Int.units_mul_self, one_smul]
 
+/-- The value of a signed hermitian form on two scaled vectors:
+`h(c x, d y) = σ c * (d * h(x, y))`. -/
+theorem form_smul_smul (c d : K) (x y : V) :
+    H.form (c • x) (d • y) = σ c * (d * H.form x y) := by
+  simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+  ring
+
 /-- A signed hermitian form separates on the right as well. -/
 theorem separatingRight : H.form.SeparatingRight := fun w hw ↦
   H.separatingLeft w fun v ↦ H.isRefl _ _ (hw v)
