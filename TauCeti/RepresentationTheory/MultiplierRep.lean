@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Group.MeasurableEquiv
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Multiplier representations on `L²`
@@ -87,14 +88,6 @@ theorem multiplierRep_unique {U V : ContRepresentation 𝕜 G (Lp 𝕜 p μ)}
     (hV : ∀ g f, (V g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) : U = V :=
   DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ((hU g f).trans (hV g f).symm)
 
-/-- A sequence converging in `Lᵖ` has a subsequence converging almost everywhere. -/
-private theorem exists_subseq_tendsto_ae {u : ℕ → Lp 𝕜 p μ} {f : Lp 𝕜 p μ}
-    (hu : Tendsto u atTop (𝓝 f)) :
-    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun i ↦ u (ns i) x) atTop (𝓝 (f x)) :=
-  (tendstoInMeasure_of_tendsto_eLpNorm (f := fun n ↦ (u n : X → 𝕜))
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' u f).1 hu)).exists_seq_tendsto_ae
-
 /-- **The multiplier operator has a closed graph.** If `uₙ → f` and `vₙ → y` in `Lᵖ(μ)` with
 `vₙ = T(g) uₙ` almost everywhere, and `g⁻¹ • ·` pulls null sets back to null sets, then
 `y = T(g) f` almost everywhere. -/
@@ -103,8 +96,9 @@ private theorem ae_eq_multiplierAction_of_tendsto {g : G}
     (hu : Tendsto u atTop (𝓝 f)) (hv : Tendsto v atTop (𝓝 y))
     (huv : ∀ n, (v n : X → 𝕜) =ᵐ[μ] multiplierAction α g (u n)) :
     (y : X → 𝕜) =ᵐ[μ] multiplierAction α g f := by
-  obtain ⟨ns, hns, hvy⟩ := exists_subseq_tendsto_ae hv
-  obtain ⟨ms, hms, hux⟩ := exists_subseq_tendsto_ae (hu.comp hns.tendsto_atTop)
+  obtain ⟨ns, hns, hvy⟩ := (tendstoInMeasure_of_tendsto_Lp hv).exists_seq_tendsto_ae
+  obtain ⟨ms, hms, hux⟩ :=
+    (tendstoInMeasure_of_tendsto_Lp (hu.comp hns.tendsto_atTop)).exists_seq_tendsto_ae
   filter_upwards [hvy, hq.eventually hux, ae_all_iff.2 huv] with x hx hgx hall
   refine tendsto_nhds_unique (hx.comp hms.tendsto_atTop) ?_
   simp only [Function.comp_def, hall, multiplierAction_apply]
@@ -148,11 +142,13 @@ theorem exists_multiplierRepresentation (hα : IsMultiplierCocycle α)
   refine ⟨.ofMonoidHom { toFun := operator, map_one' := ?_, map_mul' := ?_ }, hact⟩
   · refine ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
     filter_upwards [hact 1 f] with x hx
+    -- By definition `operator 1 f` is `act 1 f`, and the identity map sends `f` to `f`.
     change (act 1 f : X → 𝕜) x = f x
     rw [hx, multiplierAction_apply, hα.apply_one, one_mul, inv_one, one_smul]
   · refine fun g h ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ?_
     filter_upwards [hact (g * h) f, hact g (act h f), (hquasi g⁻¹).eventually (hact h f)]
       with x hl hg hh
+    -- Unfold `operator` and the composition of continuous linear maps to `act`.
     change (act (g * h) f : X → 𝕜) x = (act g (act h f) : X → 𝕜) x
     rw [hl, hg, multiplierAction_apply, multiplierAction_apply, hh, multiplierAction_apply,
       hα.apply_mul, mul_inv_rev, mul_smul, mul_assoc]
@@ -162,13 +158,6 @@ end Existence
 section Unitary
 
 variable [RCLike 𝕜] [MeasurableConstSMul G X] {μ : Measure X} {α : G → X → 𝕜}
-
-/-- The squared `L²` seminorm as a lower Lebesgue integral. -/
-private theorem lintegral_eNorm_sq_eq {f : X → 𝕜} (hf : AEStronglyMeasurable f μ) :
-    ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ = eLpNorm f 2 μ ^ 2 := by
-  rw [eLpNorm_eq_eLpNorm' (by norm_num) (by simp) hf]
-  simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two] using
-    (lintegral_rpow_eNorm_eq_rpow_eLpNorm' (μ := μ) (f := f) (q := 2) (by norm_num))
 
 /-- **Change of variables.** The squared `L²` norm of `T(g) f` is that of `f` for the measure
 `|α g|² μ` transported by `x ↦ g⁻¹ • x`. -/
@@ -184,8 +173,9 @@ private theorem lintegral_eNorm_multiplierAction_sq (hαm : ∀ g, Measurable (�
 private theorem aestronglyMeasurable_multiplierAction {ρ : G → X → ℝ≥0∞}
     (hαm : ∀ g, Measurable (α g)) (hρ : μ.IsQuasiInvariantWith ρ) (g : G) {f : X → 𝕜}
     (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (multiplierAction α g f) μ := by
-  rw [show multiplierAction α g f = α g * (f ∘ (g⁻¹ • ·)) from
-    funext (multiplierAction_apply α g f)]
+  have hT : multiplierAction α g f = α g * (f ∘ (g⁻¹ • ·)) :=
+    funext (multiplierAction_apply α g f)
+  rw [hT]
   exact (hαm g).aestronglyMeasurable.mul (hf.comp_quasiMeasurePreserving
     (hρ.quasiMeasurePreserving_smul g⁻¹))
 
@@ -237,8 +227,9 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
   constructor
   · rintro ⟨U, hU, hformula⟩ g
     have hmap := map_withDensity_eq_of_lintegral_eq hαm hρ g fun f ↦ by
-      rw [lintegral_eNorm_sq_eq (hmeas g f), ← eLpNorm_congr_ae (hformula g f),
-        lintegral_eNorm_sq_eq (Lp.aestronglyMeasurable f), ← Lp.eNorm_def, ← Lp.eNorm_def,
+      rw [← eLpNorm_two_sq_eq_lintegral (hmeas g f), ← eLpNorm_congr_ae (hformula g f),
+        ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f), ← Lp.eNorm_def,
+        ← Lp.eNorm_def,
         eNorm_eq_iff_norm_eq.mpr (hU.norm_map g f)]
     have hw : (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2) = μ.withDensity (ρ g) := by
       rw [← hρ.map_smul g]
@@ -250,11 +241,12 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
   · intro h
     have hnorm (g : G) (f : Lp 𝕜 2 μ) :
         eLpNorm (multiplierAction α g f) 2 μ ^ 2 = ‖f‖ₑ ^ 2 := by
-      rw [← lintegral_eNorm_sq_eq (hmeas g f), lintegral_eNorm_multiplierAction_sq hαm,
+      rw [eLpNorm_two_sq_eq_lintegral (hmeas g f), lintegral_eNorm_multiplierAction_sq hαm,
         withDensity_congr_ae (h g), ← hρ.map_smul g]
+      -- `MeasurableEquiv.smul g⁻¹` is definitionally the inverse of `MeasurableEquiv.smul g`.
       change ∫⁻ x, ‖f x‖ₑ ^ 2 ∂(μ.map (MeasurableEquiv.smul g)).map
         (MeasurableEquiv.smul g).symm = _
-      rw [MeasurableEquiv.map_symm_map, lintegral_eNorm_sq_eq (Lp.aestronglyMeasurable f),
+      rw [MeasurableEquiv.map_symm_map, ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
         Lp.eNorm_def]
     have hMem (g : G) (f : Lp 𝕜 2 μ) : MemLp (multiplierAction α g f) 2 μ := by
       refine memLp_iff.mpr (lt_top_iff_ne_top.mpr fun heq ↦ ?_)
