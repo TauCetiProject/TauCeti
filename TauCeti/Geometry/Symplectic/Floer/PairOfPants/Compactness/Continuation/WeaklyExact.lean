@@ -74,8 +74,8 @@ tame over compact subsets of `W` over `S = ℂ ∖ {0, 1}`, cylindrical beyond `
 with every frozen structure `J_p(z, ·)`, `p ∈ C`, `z ∈ S`, a smooth almost complex structure; and
 `e : M → F` is an injective `C¹` map into a normed space, such as the Whitney embedding. Let `uₖ`
 be smooth solutions of `(du - X_{K_{L(pₖ)}})^{0,1} = 0` on `S` for `J_{pₖ}(z, u)` and parameters
-`pₖ ∈ C`, whose end loops converge pointwise to loops `xₖ q`, with integrable Floer energy and area
-densities over `S` and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`.
+`pₖ ∈ C`, whose end loops converge pointwise to loops `xₖ q`, with integrable area densities over
+`S` and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `A`.
 Then no bubbling occurs: there are a subsequence `φ`, a limit `p₀ ∈ C` of the `p_{φ n}` and a map
 `v` such that, along `φ`,
 
@@ -119,10 +119,6 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeak
           (u k) z).toLinearMap)
     (hx : ∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t)))
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-        Complex.I) (u k)) thricePuncturedSphereReal)
     (harea : ∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -168,6 +164,12 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_of_isWeak
   obtain ⟨_, -, κ, hκ, hcomp⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pantsContinuation hG hH hGs
       hHs hGB hHB hΔ hL hW hC hCW hJ hJt hJc hJ₀ hJe he he_inj
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt (p k, z) (hCW ⟨hpC k, hz⟩) hz _) (hfl k)
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, m, hZS, -, -, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v, -,
     -, hvE, hbub⟩ := hcomp hpC hu hfl hx hint harea htop
   -- A bubbling point `z` would carry a bubble of area at least the quantum `κ(p₀, z) > 0` and at
