@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Sqrt
 public import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 public import TauCeti.Probability.Moments.SubGamma
@@ -65,19 +66,7 @@ theorem HasSubgammaMGF.integral_sub_le_sqrt_klDiv [IsProbabilityMeasure μ]
     simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at hb
     dsimp [mgf] at hm
     linarith
-  by_cases hd : d ≤ 0
-  · exact hd.trans (sqrt_nonneg _)
-  have hq : ∀ t : ℝ, 0 ≤ (v : ℝ) / 2 * (t * t) + (-d) * t + D := by
-    intro t
-    by_cases ht0 : 0 ≤ t
-    · nlinarith [ht t ht0]
-    · have : 0 ≤ -d * t := mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
-      have hs : 0 ≤ (v : ℝ) / 2 * (t * t) :=
-        mul_nonneg (by positivity) (mul_self_nonneg t)
-      linarith
-  have hdisc := discrim_le_zero hq
-  dsimp [discrim] at hdisc
-  exact le_sqrt_of_sq_le (by nlinarith)
+  exact (le_sqrt_two_mul_iff_forall_mul_le hD v.coe_nonneg).2 ht
 
 /-- The truncated log moment bound in the reverse direction of the transportation lemma. -/
 private theorem log_mgf_min_le_of_forall_klDiv [IsProbabilityMeasure μ]
@@ -94,7 +83,7 @@ private theorem log_mgf_min_le_of_forall_klDiv [IsProbabilityMeasure μ]
     filter_upwards [] with x
     rw [norm_of_nonneg (exp_nonneg _)]
     exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (min_le_right _ _) ht)
-  let ν := μ.tilted (fun x ↦ t * W x)
+  set ν := μ.tilted (fun x ↦ t * W x) with hν
   have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted he
   have hZν : Integrable Z ν := (integrable_tilted_iff he Z).2 (by
     simpa only [smul_eq_mul] using hZ.bdd_mul he.aestronglyMeasurable hb)
@@ -102,7 +91,7 @@ private theorem log_mgf_min_le_of_forall_klDiv [IsProbabilityMeasure μ]
   have hfin : klDiv ν μ ≠ ∞ := klDiv_tilted_left_ne_top (hWν.const_mul t)
   have hD : (klDiv ν μ).toReal = t * ∫ x, W x ∂ν - log (mgf W μ t) := by
     have hid := toReal_klDiv_tilted_right (hWν.const_mul t) he hfin
-    change (klDiv ν ν).toReal = _ at hid
+    rw [← hν] at hid
     simp only [klDiv_self, ENNReal.toReal_zero, integral_const_mul] at hid
     dsimp [mgf]
     linarith
@@ -110,14 +99,8 @@ private theorem log_mgf_min_le_of_forall_klDiv [IsProbabilityMeasure μ]
     have := integral_mono hWν hZν (fun x ↦ min_le_left _ _)
     have := h ν inferInstance hfin hZν
     linarith
-  have hs := sq_sqrt (by positivity : 0 ≤ 2 * (v : ℝ) * (klDiv ν μ).toReal)
-  have hv := v.coe_nonneg
-  have hD0 : 0 ≤ (klDiv ν μ).toReal := ENNReal.toReal_nonneg
-  have hy : t * √(2 * (v : ℝ) * (klDiv ν μ).toReal) ≤
-      (klDiv ν μ).toReal + v * t ^ 2 / 2 := by
-    rcases hv.eq_or_lt with hv0 | hv0
-    · simp [← hv0, hD0]
-    · nlinarith [sq_nonneg ((v : ℝ) * t - √(2 * (v : ℝ) * (klDiv ν μ).toReal))]
+  have hy := (le_sqrt_two_mul_iff_forall_mul_le ENNReal.toReal_nonneg v.coe_nonneg).1
+    (le_refl √(2 * (v : ℝ) * (klDiv ν μ).toReal)) t ht
   nlinarith [mul_le_mul_of_nonneg_left hmean ht]
 
 /-- Removing the truncation in the reverse direction also establishes exponential integrability. -/
