@@ -29,8 +29,9 @@ the starting point of every convergence proof for it.
 The factorizations are arbitrary: the predicates `TauCeti.IsQRIteration` and
 `TauCeti.IsShiftedQRIteration` record any sequence of QR factorizations, not the output of a
 particular algorithm, and no statement here needs `A` or `A - s k • 1` to be nonsingular.
-Unitary matrices are Mathlib's `unitary` over a commutative star ring, which covers the complex
-unitary and the real orthogonal case at once.
+Unitary matrices are Mathlib's `unitary` over a star semiring, which covers the complex
+unitary and the real orthogonal case at once. The similarity identities hold in any star monoid
+for a chain of unitary conjugations; the shifted iteration needs commutative entries.
 
 ## Main definitions
 
@@ -42,6 +43,9 @@ unitary and the real orthogonal case at once.
 
 ## Main results
 
+* `TauCeti.eq_star_mul_mul_of_succ_eq_star_mul_mul`: in a star monoid, a chain of unitary
+  conjugations `B (k + 1) = star (Q k) * B k * Q k` is the conjugation
+  `B k = star (P k) * B 0 * P k` by the accumulated product.
 * `TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul`: a shifted QR step `R * Q + s • 1` from
   `H - s • 1 = Q * R` with unitary `Q` is the unitary similarity `Qᴴ * H * Q`.
 * `TauCeti.IsShiftedQRIteration.eq_conjTranspose_mul_mul`: `B k = (P k)ᴴ * A * P k`.
@@ -123,6 +127,25 @@ theorem accumulatedR_mem {S : Type*} [SetLike S M] [SubmonoidClass S M] {s : S} 
     {k : ℕ} (hR : ∀ j < k, R j ∈ s) : accumulatedR R k ∈ s :=
   list_prod_mem <| by simpa using hR
 
+/-- If each `B (k + 1) = star (Q k) * B k * Q k` with `Q k` unitary, then the accumulated
+product `P k = Q 0 * ⋯ * Q (k - 1)` intertwines `B 0` with `B k`: `B 0 * P k = P k * B k`. -/
+theorem mul_accumulatedQ_of_succ_eq_star_mul_mul [StarMul M] {B Q : ℕ → M}
+    (hQ : ∀ k, Q k ∈ unitary M) (hB : ∀ k, B (k + 1) = star (Q k) * B k * Q k) (k : ℕ) :
+    B 0 * accumulatedQ Q k = accumulatedQ Q k * B k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [accumulatedQ_succ, ← mul_assoc, ih, hB]
+    simp [mul_assoc, ← mul_assoc (Q k) (star (Q k)), Unitary.mul_star_self_of_mem (hQ k)]
+
+/-- If each `B (k + 1) = star (Q k) * B k * Q k` with `Q k` unitary, then `B k` is the
+conjugate `star (P k) * B 0 * P k` by the accumulated product `P k = Q 0 * ⋯ * Q (k - 1)`. -/
+theorem eq_star_mul_mul_of_succ_eq_star_mul_mul [StarMul M] {B Q : ℕ → M}
+    (hQ : ∀ k, Q k ∈ unitary M) (hB : ∀ k, B (k + 1) = star (Q k) * B k * Q k) (k : ℕ) :
+    B k = star (accumulatedQ Q k) * B 0 * accumulatedQ Q k := by
+  rw [mul_assoc, mul_accumulatedQ_of_succ_eq_star_mul_mul hQ hB, ← mul_assoc,
+    Unitary.star_mul_self_of_mem (accumulatedQ_mem (s := unitary M) fun j _ ↦ hQ j), one_mul]
+
 end Accumulated
 
 /-! ### QR iterations -/
@@ -141,8 +164,7 @@ theorem shiftedQRStep_eq_conjTranspose_mul_mul {H Q R : Matrix n n α} (s : α)
   have hs : Qᴴ * Q = 1 := Unitary.star_mul_self_of_mem hQ
   have hR : R = Qᴴ * (H - s • 1) := by
     rw [hQR, ← Matrix.mul_assoc, hs, Matrix.one_mul]
-  rw [hR, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hs,
-    sub_add_cancel]
+  simp [hR, Matrix.mul_sub, Matrix.sub_mul, hs]
 
 end Step
 
@@ -168,7 +190,50 @@ structure IsQRIteration (A : Matrix n n α) (B Q R : ℕ → Matrix n n α) : Pr
 
 end Defs
 
-section Similarity
+namespace IsQRIteration
+
+variable [Semiring α] [StarRing α] {A : Matrix n n α} {B Q R : ℕ → Matrix n n α}
+
+/-- One step of a QR iteration is a unitary similarity: `B (k + 1) = (Q k)ᴴ * B k * Q k`. -/
+theorem succ_eq_conjTranspose_mul_mul [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
+    B (k + 1) = (Q k)ᴴ * B k * Q k := by
+  have hs : (Q k)ᴴ * Q k = 1 := Unitary.star_mul_self_of_mem (h.mem_unitary k)
+  rw [h.succ, h.eq_mul, ← Matrix.mul_assoc, hs, Matrix.one_mul]
+
+/-- The accumulated unitary factor `Q 0 * ⋯ * Q (k - 1)` of a QR iteration is unitary. -/
+theorem accumulatedQ_mem_unitary [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
+    accumulatedQ Q k ∈ unitary (Matrix n n α) :=
+  accumulatedQ_mem fun j _ ↦ h.mem_unitary j
+
+/-- The accumulated triangular factor `R (k - 1) * ⋯ * R 0` of a QR iteration is upper
+triangular. -/
+theorem isUpperTriangular_accumulatedR [LinearOrder n]
+    (h : IsQRIteration A B Q R) (k : ℕ) : (accumulatedR R k).IsUpperTriangular :=
+  accumulatedR_mem (s := blockTriangularSubsemiring α id) fun j _ ↦ h.isUpperTriangular j
+
+/-- The accumulated unitary factor intertwines `A` with the iterates of a QR iteration:
+`A * P k = P k * B k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
+theorem mul_accumulatedQ [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
+    A * accumulatedQ Q k = accumulatedQ Q k * B k :=
+  h.zero ▸ mul_accumulatedQ_of_succ_eq_star_mul_mul h.mem_unitary h.succ_eq_conjTranspose_mul_mul k
+
+/-- The iterates of a QR iteration are unitarily similar to `A`:
+`B k = (P k)ᴴ * A * P k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
+theorem eq_conjTranspose_mul_mul [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
+    B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
+  h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.mem_unitary h.succ_eq_conjTranspose_mul_mul k
+
+/-- The accumulated factors of a QR iteration are a QR factorization of the powers of `A`:
+`A ^ k = P k * U k` for `P k = Q 0 * ⋯ * Q (k - 1)` and `U k = R (k - 1) * ⋯ * R 0`. -/
+theorem pow_eq_accumulatedQ_mul_accumulatedR [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
+    A ^ k = accumulatedQ Q k * accumulatedR R k := by
+  induction k with
+  | zero => simp
+  | succ k ih => simp [pow_succ', ih, ← mul_assoc, h.mul_accumulatedQ, h.eq_mul]
+
+end IsQRIteration
+
+section Shifted
 
 variable [LT n] [CommRing α] [StarRing α]
 
@@ -221,22 +286,14 @@ theorem accumulatedQ_mem_unitary (h : IsShiftedQRIteration A s B Q R) (k : ℕ) 
 /-- The accumulated unitary factor intertwines `A` with the iterates:
 `A * P k = P k * B k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem mul_accumulatedQ (h : IsShiftedQRIteration A s B Q R) (k : ℕ) :
-    A * accumulatedQ Q k = accumulatedQ Q k * B k := by
-  induction k with
-  | zero => simp [h.zero]
-  | succ k ih =>
-    have hQ : Q k * (Q k)ᴴ = 1 := Unitary.mul_star_self_of_mem (h.mem_unitary k)
-    rw [accumulatedQ_succ, ← Matrix.mul_assoc, ih, h.succ_eq_conjTranspose_mul_mul,
-      Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (Q k), ← Matrix.mul_assoc (Q k), hQ,
-      Matrix.one_mul]
+    A * accumulatedQ Q k = accumulatedQ Q k * B k :=
+  h.zero ▸ mul_accumulatedQ_of_succ_eq_star_mul_mul h.mem_unitary h.succ_eq_conjTranspose_mul_mul k
 
 /-- The iterates of a shifted QR iteration are unitarily similar to `A`:
 `B k = (P k)ᴴ * A * P k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem eq_conjTranspose_mul_mul (h : IsShiftedQRIteration A s B Q R) (k : ℕ) :
-    B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k := by
-  have hP : (accumulatedQ Q k)ᴴ * accumulatedQ Q k = 1 :=
-    Unitary.star_mul_self_of_mem (h.accumulatedQ_mem_unitary k)
-  rw [Matrix.mul_assoc, h.mul_accumulatedQ, ← Matrix.mul_assoc, hP, Matrix.one_mul]
+    B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
+  h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.mem_unitary h.succ_eq_conjTranspose_mul_mul k
 
 /-- The accumulated factors of a shifted QR iteration are a QR factorization of the product of
 the shifted matrices: `(A - s (k - 1) • 1) * ⋯ * (A - s 0 • 1) = P k * U k` for
@@ -247,49 +304,13 @@ theorem accumulatedR_sub_smul_one_eq_mul (h : IsShiftedQRIteration A s B Q R) (k
   | zero => simp
   | succ k ih =>
     have hP : (A - s k • 1) * accumulatedQ Q k = accumulatedQ Q k * (B k - s k • 1) := by
-      rw [Matrix.sub_mul, h.mul_accumulatedQ, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
-        Matrix.one_mul, Matrix.mul_one]
-    rw [accumulatedR_succ, ih, ← Matrix.mul_assoc, hP, h.sub_smul_one_eq_mul, accumulatedQ_succ,
-      accumulatedR_succ, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
+      simp [Matrix.sub_mul, Matrix.mul_sub, h.mul_accumulatedQ]
+    rw [accumulatedR_succ, ih, ← mul_assoc, hP, h.sub_smul_one_eq_mul]
+    simp [mul_assoc]
 
 end IsShiftedQRIteration
 
-namespace IsQRIteration
-
-variable {A : Matrix n n α} {B Q R : ℕ → Matrix n n α}
-
-/-- The iterates of a QR iteration are unitarily similar to `A`:
-`B k = (P k)ᴴ * A * P k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
-theorem eq_conjTranspose_mul_mul (h : IsQRIteration A B Q R) (k : ℕ) :
-    B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
-  h.isShiftedQRIteration.eq_conjTranspose_mul_mul k
-
-/-- The accumulated factors of a QR iteration are a QR factorization of the powers of `A`:
-`A ^ k = P k * U k` for `P k = Q 0 * ⋯ * Q (k - 1)` and `U k = R (k - 1) * ⋯ * R 0`. -/
-theorem pow_eq_accumulatedQ_mul_accumulatedR (h : IsQRIteration A B Q R) (k : ℕ) :
-    A ^ k = accumulatedQ Q k * accumulatedR R k := by
-  simpa using h.isShiftedQRIteration.accumulatedR_sub_smul_one_eq_mul k
-
-end IsQRIteration
-
-end Similarity
-
-section Factors
-
-variable [Semiring α] [StarRing α] {A : Matrix n n α} {B Q R : ℕ → Matrix n n α}
-
-/-- The accumulated unitary factor `Q 0 * ⋯ * Q (k - 1)` of a QR iteration is unitary. -/
-theorem IsQRIteration.accumulatedQ_mem_unitary [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
-    accumulatedQ Q k ∈ unitary (Matrix n n α) :=
-  accumulatedQ_mem fun j _ ↦ h.mem_unitary j
-
-/-- The accumulated triangular factor `R (k - 1) * ⋯ * R 0` of a QR iteration is upper
-triangular. -/
-theorem IsQRIteration.isUpperTriangular_accumulatedR [LinearOrder n]
-    (h : IsQRIteration A B Q R) (k : ℕ) : (accumulatedR R k).IsUpperTriangular :=
-  accumulatedR_mem (s := blockTriangularSubsemiring α id) fun j _ ↦ h.isUpperTriangular j
-
-end Factors
+end Shifted
 
 /-- The accumulated triangular factor `R (k - 1) * ⋯ * R 0` of a shifted QR iteration is upper
 triangular. -/
