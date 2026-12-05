@@ -27,10 +27,10 @@ The average of a nonnegative function integrable on `t` over a subset `s ⊆ t` 
 `μ t / μ s` times its average over `t` (`TauCeti.setAverage_le_div_mul_setAverage_of_subset`), the
 real-valued form of `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`.
 
-A function bounded below by `t ≥ 0` almost everywhere on a set of positive finite measure has
-`p`-th power mean at least `t`: `t ≤ (⨍_s g ^ p) ^ (1 / p)` for every `p > 0`
-(`TauCeti.le_setAverage_rpow_rpow_inv_of_ae_le`). This is the inequality
-`ess inf_s g ≤ (⨍_s g ^ p) ^ (1 / p)` stated without an essential infimum.
+A function `g` bounded below by `t ≥ 0` almost everywhere on a set `s` of positive finite measure,
+with `g ^ p` integrable on `s`, has `p`-th power mean at least `t`:
+`t ≤ (⨍_s g ^ p) ^ (1 / p)` for every `p > 0` (`TauCeti.le_setAverage_rpow_rpow_inv_of_ae_le`).
+This is the inequality `ess inf_s g ≤ (⨍_s g ^ p) ^ (1 / p)` stated without an essential infimum.
 
 An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k > 0`, gives
 `⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).

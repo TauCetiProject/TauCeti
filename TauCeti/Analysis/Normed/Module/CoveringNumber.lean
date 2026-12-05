@@ -293,9 +293,9 @@ theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ 
     (by simpa using isSeparated_maximalSeparatedSet)
     (by simpa using maximalSeparatedSet_subset.trans hA)
 
-/-- For real radii `r ≥ 0` and `ε > 0`, the closed ball of radius `r` about `x` in a
-finite-dimensional real seminormed space contains at most `(1 + 2 r / ε) ^ dim E` points such that
-every point of the ball lies within distance `ε` of one of them. This is
+/-- For real radii `R ≥ 0` and `δ > 0`, the closed ball of radius `R` about `y` in a
+finite-dimensional real seminormed space contains at most `(1 + 2 R / δ) ^ dim E` points such that
+every point of the ball lies within distance `δ` of one of them. This is
 `TauCeti.exists_finset_isCover_of_subset_closedBall` for the ball itself, with real radii and
 distances. -/
 theorem exists_finset_subset_closedBall_forall_dist_le {y : E} {R δ : ℝ} (hR : 0 ≤ R)

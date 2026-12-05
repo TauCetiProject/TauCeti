@@ -39,16 +39,17 @@ exponents and the dimension, and on the normalization of the Haar measure. All o
   which is `α`-Hölder on every set `K` whose closed `R`-thickening lies in `Ω`, with constant
   `C R^(-α) (1 + γR²/λ) R^(-n/2) ‖u‖_{L²(Ω)}`
   (`TauCeti.PDE.IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder`),
-  and with a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lʳ`, `r > n/2`, `F ∈ L^q`, `q > n`, the data enter
-  through `‖f‖_{Lʳ} / λ` and `‖F‖_{L^q} / λ` with their Morrey gains (Gilbarg–Trudinger,
-  Theorem 8.24). In particular the precise representative is continuous on `Ω`
+  and with a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lʳ`, `r > 1`, `r > n/2`, `F ∈ L^q`, `q > 2`, `q > n`,
+  the data enter through `‖f‖_{Lʳ} / λ` and `‖F‖_{L^q} / λ` with their Morrey gains
+  (Gilbarg–Trudinger, Theorem 8.24). In particular the precise representative is continuous on `Ω`
   (`TauCeti.PDE.IsUniformlyEllipticAE.continuousOn_preciseRepresentative_lowerOrder`).
 * **Moser's weak Harnack and Harnack inequalities.** On balls with `βr ≤ σλ` and `γr² ≤ σλ`, a
   nonnegative weak supersolution satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for
   `(n - 2) s < n`, and a nonnegative weak solution satisfies `u(y) ≤ C u(x)` for almost every
   `x, y ∈ B(x₀, r)`, with no sign condition on `c` (Gilbarg–Trudinger, Theorems 8.18 and 8.20).
-  With a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lᵖ`, `p > n/2`, `F ∈ L^q`, `q > n`, and `c ≥ 0`, the
-  same holds with `u(x)` replaced by `u(x) + (r^(2 - n/p) ‖f‖_{Lᵖ} + r^(1 - n/q) ‖F‖_{L^q}) / λ`
+  With a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lᵖ`, `p > 1`, `p > n/2`, `F ∈ L^q`, `q > 2`, `q > n`,
+  and `c ≥ 0`, the same holds with `u(x)` replaced by
+  `u(x) + (r^(2 - n/p) ‖f‖_{Lᵖ} + r^(1 - n/q) ‖F‖_{L^q}) / λ`
   (in the same namespace, the theorems with the suffix `_add_lowerOrder_of_memLp_add_divergence`).
 * **The strong maximum principle.** On a connected `Ω`, a weak subsolution with `u ≤ M` and
   `c M ≥ 0` which attains the essential supremum `M` near a point, or on a compact subset, is
