@@ -205,13 +205,16 @@ section Tower
 
 variable {R : Type*} [SMul R L] [SMul R D] [IsScalarTower R L D] [SMulCommClass G R L]
 
+variable (L) in
+include L in
+/-- The semilinear action of `H` on `D` commutes with scalars on which `G` acts trivially. -/
+private theorem smul_comm_of_tower (h : H) (r : R) (x : D) : h • r • x = r • h • x := by
+  rw [← smul_one_smul L r x, ← smul_one_smul L r (h • x), smul_distrib_smul h (r • (1 : L)) x,
+    setLike_smul_def H h (r • (1 : L)), smul_comm (h : G) r (1 : L), smul_one]
+
 /-- Scalars on which `G` acts trivially act pointwise on the coinduced module. -/
 instance : SMul R (SemilinearCoind L H D) :=
-  ⟨fun r ψ ↦ ⟨fun g ↦ r • ψ g, fun h g ↦ by
-    rw [map_mul_left, ← smul_one_smul L r (h • ψ g), ← smul_one_smul L r (ψ g),
-      smul_distrib_smul h (r • (1 : L)) (ψ g)]
-    congr 1
-    rw [setLike_smul_def H h (r • (1 : L)), smul_comm, smul_one]⟩⟩
+  ⟨fun r ψ ↦ ⟨fun g ↦ r • ψ g, fun h g ↦ by rw [map_mul_left, smul_comm_of_tower L]⟩⟩
 
 @[simp]
 theorem smul_apply_of_tower (r : R) (ψ : SemilinearCoind L H D) (g : G) : (r • ψ) g = r • ψ g :=
