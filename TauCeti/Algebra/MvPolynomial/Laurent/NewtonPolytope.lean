@@ -393,7 +393,7 @@ section CrossPolytope
 variable [Semiring R] [Fintype K]
 
 /-- The exponents of `∑ᵢ (x_i + x_i⁻¹)` are the unit vectors `eᵢ` and their opposites `-eᵢ`. -/
-theorem coeff_support_sum_X_add_inv [DecidableEq K] [Nontrivial R] :
+theorem support_coeff_sum_X_add_inv [DecidableEq K] [Nontrivial R] :
     (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K)) :
       LaurentRing R K).coeff.support =
       Finset.univ.image (fun i => Finsupp.single i 1) ∪
@@ -422,7 +422,7 @@ theorem newtonPolytope_sum_X_add_inv [Nontrivial R] :
     newtonPolytope (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K)) :
       LaurentRing R K) = l1Ball K := by
   classical
-  rw [newtonPolytope_def, coeff_support_sum_X_add_inv, l1Ball_eq_convexHull]
+  rw [newtonPolytope_def, support_coeff_sum_X_add_inv, l1Ball_eq_convexHull]
   simp [Set.image_union, ← Set.range_comp, Function.comp_def, latticePoint_single]
 
 variable (R) in

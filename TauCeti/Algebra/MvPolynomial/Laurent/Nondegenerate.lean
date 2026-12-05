@@ -105,10 +105,17 @@ theorem coeff_facePolynomial_of_notMem (h : latticePoint m ∉ σ) :
   classical
   simp [coeff_facePolynomial, h]
 
+private theorem facePolynomial_eq_ofCoeff_filter
+    [DecidablePred fun m : K →₀ ℤ ↦ latticePoint m ∈ σ] :
+    facePolynomial φ σ = .ofCoeff (φ.coeff.filter fun m ↦ latticePoint m ∈ σ) := by
+  rw [facePolynomial]
+  congr
+
 /-- The exponents of `φ_σ` are the exponents of `φ` lying in `σ`. -/
 theorem mem_support_facePolynomial_iff :
     m ∈ (facePolynomial φ σ).coeff.support ↔ m ∈ φ.coeff.support ∧ latticePoint m ∈ σ := by
-  by_cases h : latticePoint m ∈ σ <;> simp [h]
+  classical
+  rw [facePolynomial_eq_ofCoeff_filter, coeff_ofCoeff, Finsupp.support_filter, Finset.mem_filter]
 
 theorem support_facePolynomial_subset :
     (facePolynomial φ σ).coeff.support ⊆ φ.coeff.support :=
@@ -117,23 +124,17 @@ theorem support_facePolynomial_subset :
 /-- `φ_σ = φ` when every exponent of `φ` lies in `σ`. -/
 theorem facePolynomial_eq_self (h : ∀ m ∈ φ.coeff.support, latticePoint m ∈ σ) :
     facePolynomial φ σ = φ := by
-  ext m
-  by_cases hm : latticePoint m ∈ σ
-  · rw [coeff_facePolynomial_of_mem hm]
-  · rw [coeff_facePolynomial_of_notMem hm, eq_comm, ← Finsupp.notMem_support_iff]
-    exact fun h' ↦ hm (h m h')
+  classical
+  rw [facePolynomial_eq_ofCoeff_filter, (Finsupp.filter_eq_self_iff _ _).2
+    fun m hm ↦ h m (Finsupp.mem_support_iff.2 hm), ofCoeff_coeff]
 
 /-- `φ_σ = 0` exactly when no exponent of `φ` lies in `σ`. -/
 theorem facePolynomial_eq_zero_iff :
     facePolynomial φ σ = 0 ↔ ∀ m ∈ φ.coeff.support, latticePoint m ∉ σ := by
-  refine ⟨fun h m hm hmσ ↦ ?_, fun h ↦ ?_⟩
-  · simpa [h] using mem_support_facePolynomial_iff.2 ⟨hm, hmσ⟩
-  · ext m
-    by_cases hm : latticePoint m ∈ σ
-    · rw [coeff_facePolynomial_of_mem hm, coeff_zero, Finsupp.zero_apply,
-        ← Finsupp.notMem_support_iff]
-      exact fun h' ↦ h m h' hm
-    · rw [coeff_facePolynomial_of_notMem hm, coeff_zero, Finsupp.zero_apply]
+  classical
+  rw [facePolynomial_eq_ofCoeff_filter, AddMonoidAlgebra.ofCoeff_eq_zero,
+    Finsupp.filter_eq_zero_iff]
+  simp only [Finsupp.mem_support_iff, ne_eq, not_imp_not]
 
 @[simp]
 theorem facePolynomial_univ : facePolynomial φ Set.univ = φ :=
@@ -144,23 +145,24 @@ theorem facePolynomial_empty : facePolynomial φ ∅ = 0 :=
   facePolynomial_eq_zero_iff.2 fun _ _ ↦ id
 
 @[simp]
-theorem facePolynomial_zero : facePolynomial (0 : LaurentRing R K) σ = 0 :=
-  facePolynomial_eq_zero_iff.2 fun _ hm ↦ absurd hm (by simp)
+theorem facePolynomial_zero : facePolynomial (0 : LaurentRing R K) σ = 0 := by
+  classical
+  simp [facePolynomial_eq_ofCoeff_filter, Finsupp.filter_zero]
 
 @[simp]
 theorem facePolynomial_add :
     facePolynomial (φ + ψ) σ = facePolynomial φ σ + facePolynomial ψ σ := by
-  ext m
-  by_cases hm : latticePoint m ∈ σ <;> simp [hm]
+  classical
+  simp only [facePolynomial_eq_ofCoeff_filter, AddMonoidAlgebra.coeff_add, Finsupp.filter_add,
+    ofCoeff_add]
 
 theorem facePolynomial_single [Decidable (latticePoint m ∈ σ)] (r : R) :
     facePolynomial (single m r) σ = if latticePoint m ∈ σ then single m r else 0 := by
-  have h (m' : K →₀ ℤ) (hm' : m' ∈ (single m r).coeff.support) : m' = m := by
-    rw [coeff_single] at hm'
-    exact Finset.mem_singleton.1 (Finsupp.support_single_subset hm')
+  classical
+  rw [facePolynomial_eq_ofCoeff_filter, coeff_single]
   split_ifs with hm
-  · exact facePolynomial_eq_self fun m' hm' ↦ h m' hm' ▸ hm
-  · exact facePolynomial_eq_zero_iff.2 fun m' hm' ↦ h m' hm' ▸ hm
+  · rw [Finsupp.filter_single_of_pos (fun m ↦ latticePoint m ∈ σ) hm, ofCoeff_single]
+  · rw [Finsupp.filter_single_of_neg (fun m ↦ latticePoint m ∈ σ) hm, ofCoeff_zero]
 
 end Semiring
 
@@ -366,7 +368,7 @@ theorem isNewtonNondegenerate_sum_X_add_inv [Fintype K] :
   obtain ⟨m, hm, hmσ⟩ := exists_mem_support_latticePoint_mem_of_isExposed hσ hne h0
   have : Nontrivial R := nontrivial_of_ne (φ.coeff m) 0 (Finsupp.mem_support_iff.1 hm)
   obtain ⟨j, hj⟩ : ∃ j, m = Finsupp.single j 1 ∨ m = -Finsupp.single j 1 := by
-    rw [hφ, coeff_support_sum_X_add_inv] at hm
+    rw [hφ, support_coeff_sum_X_add_inv] at hm
     simp only [Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and] at hm
     obtain ⟨j, rfl⟩ | ⟨j, rfl⟩ := hm
     exacts [⟨j, .inl rfl⟩, ⟨j, .inr rfl⟩]
