@@ -29,9 +29,10 @@ exponential; it fails, for instance, at `ν = 1000`, `d = ν + 3/2`, `z = iy` wi
 `y²/4 = ν + 3/2`, where the printed bound is `2/3` and `ϑ = 1.0294…` (the corrected bound is
 `(2/3)(e − 1) = 1.1455…`).
 
-On other sheets (DLMF 11.4.16–11.4.17): the entire factor is even in `z`, so
+For the principal-branch forms of DLMF 11.4.16–11.4.17, the entire factor is even in `z`, so
 `𝐇_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐇_ν(z)` and `𝐋_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐋_ν(z)` for `m ∈ ℤ`,
-whenever the principal phase of `z e^{mπi}` is `ph z + mπ`.
+whenever the principal phase of `z e^{mπi}` is `ph z + mπ`. This condition restricts `m` to
+`{−1, 0, 1}`.
 
 ## Main results
 
@@ -39,7 +40,7 @@ whenever the principal phase of `z e^{mπi}` is `ph z + mπ`.
   normalized entire factor `Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x)`.
 * `Complex.struveH_relative_bound`: DLMF 11.4.14 with the corrected bound 11.4.15.
 * `Complex.struveH_mul_exp_intCast_mul_pi_mul_I`,
-  `Complex.struveL_mul_exp_intCast_mul_pi_mul_I`: DLMF 11.4.16–11.4.17.
+  `Complex.struveL_mul_exp_intCast_mul_pi_mul_I`: principal-branch forms of DLMF 11.4.16–11.4.17.
 
 ## References
 
@@ -90,7 +91,8 @@ private theorem norm_struve_term_le {ν x : ℂ} {d : ℝ} (hd : 0 < d)
   calc _ ≤ ‖x‖ ^ (n + 1) / (3 / 2 * ((n + 1)! : ℝ) * d ^ (n + 1)) :=
         div_le_div_of_nonneg_left (by positivity) (by positivity) (mul_le_mul
           (by simpa using
-            (TauCeti.mul_factorial_le_norm_ascPochhammer_eval (a := 3 / 2) (by norm_num) n))
+            (TauCeti.mul_factorial_le_norm_ascPochhammer_eval (R := ℂ) (a := 3 / 2)
+              (by norm_num) n))
           (TauCeti.pow_le_norm_ascPochhammer_eval hd.le fun k _ => hdν k) (by positivity)
           (norm_nonneg _))
     _ = _ := by
@@ -116,6 +118,14 @@ private theorem norm_struve_term_two_lt {ν x : ℂ} (hx : x ≠ 0) {d : ℝ} (h
       field_simp
       norm_num [Nat.factorial]
 
+/-- A positive uniform lower bound on the factors excludes the nonpositive integer poles. -/
+private theorem ne_neg_natCast_of_le_norm {ν : ℂ} {d : ℝ} (hd : 0 < d)
+    (hdν : ∀ n : ℕ, d ≤ ‖ν + 3 / 2 + n‖) : ∀ m : ℕ, ν + 3 / 2 ≠ -m := by
+  intro m h
+  have h' := hdν m
+  rw [h, neg_add_cancel, norm_zero] at h'
+  linarith
+
 /-- **The relative bound for the Struve series.** If `d > 0` and `d ≤ |ν + 3/2 + n|` for every
 `n ∈ ℕ`, then for `x ≠ 0` the normalized entire factor of the Struve functions satisfies
 `|Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x) − 1| < (2/3)(exp(|x|/d) − 1)`. -/
@@ -123,10 +133,7 @@ theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt {ν x : ℂ} (hx : 
     (hd : 0 < d) (hdν : ∀ n : ℕ, d ≤ ‖ν + 3 / 2 + n‖) :
     ‖Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x - 1‖ <
       2 / 3 * (Real.exp (‖x‖ / d) - 1) := by
-  have hν : ∀ m : ℕ, ν + 3 / 2 ≠ -m := fun m h => by
-    have h' := hdν m
-    rw [h, neg_add_cancel, norm_zero] at h'
-    linarith
+  have hν := ne_neg_natCast_of_le_norm hd hdν
   set T : ℕ → ℂ := fun k => x ^ k / ((ascPochhammer ℂ k).eval (3 / 2) *
     (ascPochhammer ℂ k).eval (ν + 3 / 2))
   have ht : HasSum (fun n => T (n + 1))
@@ -154,10 +161,7 @@ theorem struveH_relative_bound {ν z : ℂ} (hz : z ≠ 0) {d : ℝ} (hd : 0 < d
     (hdν : ∀ n : ℕ, d ≤ ‖ν + 3 / 2 + n‖) :
     ∃ θ : ℂ, struveH ν z = 2 * (z / 2) ^ (ν + 1) * ((Real.sqrt π : ℂ) * Gamma (ν + 3 / 2))⁻¹ *
       (1 + θ) ∧ ‖θ‖ < 2 / 3 * (Real.exp (‖z‖ ^ 2 / (4 * d)) - 1) := by
-  have hν : Gamma (ν + 3 / 2) ≠ 0 := Gamma_ne_zero fun m h => by
-    have h' := hdν m
-    rw [h, neg_add_cancel, norm_zero] at h'
-    linarith
+  have hν : Gamma (ν + 3 / 2) ≠ 0 := Gamma_ne_zero (ne_neg_natCast_of_le_norm hd hdν)
   have hΓ : Gamma (3 / 2 : ℂ) = (Real.sqrt π : ℂ) / 2 := by
     rw [show (3 / 2 : ℂ) = ((3 / 2 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal,
       Real.Gamma_three_halves]
@@ -185,7 +189,7 @@ private theorem mul_exp_div_two_cpow {z : ℂ} {m : ℤ}
   rw [hrot, TauCeti.mul_exp_mul_I_cpow_of_arg_eq, ← he, mul_comm s]
   rw [← hrot, h2, harg, h2]
 
-/-- `(z e^{mπi})² = z²` for every integer `m`. -/
+/-- `(z e^{mπi}/2)² = (z/2)²` for every integer `m`. -/
 private theorem mul_exp_intCast_mul_pi_mul_I_div_two_sq (z : ℂ) (m : ℤ) :
     (z * exp (m * π * I) / 2) ^ 2 = (z / 2) ^ 2 := by
   have he : exp (m * π * I) ^ 2 = 1 := by
@@ -193,17 +197,16 @@ private theorem mul_exp_intCast_mul_pi_mul_I_div_two_sq (z : ℂ) (m : ℤ) :
       exp_int_mul_two_pi_mul_I]
   rw [div_pow, mul_pow, he, mul_one, div_pow]
 
-/-- **The Struve function on other sheets** (DLMF 11.4.16): `𝐇_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐇_ν(z)`
-for every integer `m` and every `z` such that the principal phase of `z e^{mπi}` is `ph z + mπ`. -/
+/-- **Principal-branch form of DLMF 11.4.16:** `𝐇_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐇_ν(z)` when the
+principal phase of `z e^{mπi}` is `ph z + mπ`. This condition restricts `m` to `{−1, 0, 1}`. -/
 theorem struveH_mul_exp_intCast_mul_pi_mul_I (ν z : ℂ) {m : ℤ}
     (harg : arg (z * exp (m * π * I)) = arg z + m * π) :
     struveH ν (z * exp (m * π * I)) = exp ((ν + 1) * (m * π * I)) * struveH ν z := by
   rw [struveH_def, struveH_def, mul_exp_intCast_mul_pi_mul_I_div_two_sq, mul_exp_div_two_cpow harg,
     mul_assoc]
 
-/-- **The modified Struve function on other sheets** (DLMF 11.4.17):
-`𝐋_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐋_ν(z)` for every integer `m` and every `z` such that the principal
-phase of `z e^{mπi}` is `ph z + mπ`. -/
+/-- **Principal-branch form of DLMF 11.4.17:** `𝐋_ν(z e^{mπi}) = e^{(ν+1)mπi} 𝐋_ν(z)` when the
+principal phase of `z e^{mπi}` is `ph z + mπ`. This condition restricts `m` to `{−1, 0, 1}`. -/
 theorem struveL_mul_exp_intCast_mul_pi_mul_I (ν z : ℂ) {m : ℤ}
     (harg : arg (z * exp (m * π * I)) = arg z + m * π) :
     struveL ν (z * exp (m * π * I)) = exp ((ν + 1) * (m * π * I)) * struveL ν z := by
