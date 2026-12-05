@@ -86,8 +86,7 @@ theorem inner_coupledVector {d₁ d₂ d d' i i' : ℕ} (hd : IsTriad d₁ d₂ 
   have hsum := congrArg Complex.ofReal (sum_clebschGordan_mul_clebschGordan hd hi
     (d' := d') (i' := i'))
   simp only [← Fin.sum_univ_eq_sum_range] at hsum
-  convert hsum using 1
-  split_ifs <;> rfl
+  simpa only [apply_ite, Complex.ofReal_one, Complex.ofReal_zero] using hsum
 
 /-- The coupled basis index: an admissible spin `d₁ + d₂ - 2k` and a magnetic index in that
 spin. The parametrization by `k` lists every admissible spin exactly once. -/
