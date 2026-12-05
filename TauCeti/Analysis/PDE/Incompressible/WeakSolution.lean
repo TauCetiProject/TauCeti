@@ -573,14 +573,9 @@ theorem memLp_eight_div_finrank (hd : finrank ℝ E ∈ Icc 2 4)
     (subtypeₗᵢ E 2 volume).continuous.comp_aestronglyMeasurable h.memLp.aestronglyMeasurable
   refine (WeakDerivStep.memLp_toLpFourL_comp hd hu ?_ ?_).ae_eq
     (huU.mono fun t ht ↦ Lp.ext ((coeFn_toLpL_ae_eq_toLpFourL hd (u t)).symm.trans ht))
-  · refine h.memLp_top.of_le (by simpa only [WeakDerivStep.prevL_apply] using
-      (WeakDerivStep.prevL _).continuous.comp_aestronglyMeasurable hu) (.of_forall fun t ↦ ?_)
-    rw [coe_toLpL_apply, WeakDerivStep.norm_topBaseL, ContinuousLinearMap.id_apply]
-  · refine h.memLp.of_le (by simpa only [WeakDerivStep.weakFDerivL_apply] using
-      (WeakDerivStep.weakFDerivL _).continuous.comp_aestronglyMeasurable hu)
-      (.of_forall fun t ↦ ?_)
-    rw [← (subtypeₗᵢ E 2 volume).norm_map (u t)]
-    exact WeakDerivStep.norm_weakFDeriv_le _ _
+  · exact memLp_prev_subtypeₗᵢ_comp h.memLp.aestronglyMeasurable h.memLp_top
+  · exact memLp_weakFDeriv_subtypeₗᵢ_comp h.memLp.aestronglyMeasurable
+      ((weakFDerivL E 2 volume).comp_memLp' h.memLp)
 
 /-- **Weak solutions in the plane lie in `L⁴(a, b; L⁴)`**, by Ladyzhenskaya's inequality: so does
 every `L⁴` path `U` that agrees with `u` almost everywhere in space at almost every time. -/
