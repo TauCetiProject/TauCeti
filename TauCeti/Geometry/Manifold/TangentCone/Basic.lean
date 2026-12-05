@@ -28,7 +28,9 @@ carried onto the tangent cone in that chart by the derivative of the transition 
 (`TauCeti.image_mtangentConeAt_eq_tangentConeAt`). The velocity of an integral curve that stays
 in `s` lies in it (`IsMIntegralCurveAt.mem_mtangentConeAt`). At an accumulation point of `s` it
 contains a nonzero vector when the model space is proper
-(`TauCeti.mtangentConeAt_nonempty_of_properSpace`). The derivative of a map within `s` carries it
+(`TauCeti.mtangentConeAt_nonempty_of_properSpace`). On a manifold without boundary, the tangent
+cone of a neighbourhood of `y` is the whole model space
+(`TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`). The derivative of a map within `s` carries it
 into the tangent cone of the image of `s` (`HasMFDerivWithinAt.mapsTo_mtangentConeAt`), so a map
 with surjective derivative carries transverse sets to transverse sets
 (`HasMFDerivAt.span_mtangentConeAt_image_sup_eq_top`), and when the dimensions agree the tangent
@@ -64,6 +66,8 @@ at `y`.
   chart.
 * `TauCeti.mtangentConeAt_nonempty_of_properSpace`: at an accumulation point of the set, the
   tangent cone contains a nonzero vector.
+* `TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`, `TauCeti.span_mtangentConeAt_eq_top_of_mem_nhds`:
+  the tangent cone of a neighbourhood is the whole model space.
 * `IsMIntegralCurveAt.mem_mtangentConeAt`: the velocity of an integral curve lies in the tangent
   cone of every set the curve stays in.
 * `HasMFDerivWithinAt.mapsTo_mtangentConeAt`: the derivative of a map within a set maps the
@@ -160,6 +164,25 @@ theorem mtangentConeAt_nonempty_of_properSpace [ProperSpace E] {s : Set M} {y : 
     extChartAt_target_subset_range y ((extChartAt I y).map_source hwsrc)⟩
 
 end Defs
+
+section Nhds
+
+variable {𝕜 E M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace M] [ChartedSpace E M] {s : Set M} {y : M}
+
+/-- **The tangent cone of a neighbourhood is everything.** On a manifold modelled on `E` without
+boundary, the tangent cone of a neighbourhood of `y` at `y` is the whole model space. -/
+theorem mtangentConeAt_eq_univ_of_mem_nhds (hs : s ∈ 𝓝 y) :
+    mtangentConeAt 𝓘(𝕜, E) s y = univ := by
+  rw [mtangentConeAt_def, modelWithCornersSelf_coe, range_id, inter_univ]
+  exact tangentConeAt_of_mem_nhds (extChartAt_preimage_mem_nhds hs)
+
+/-- The tangent cone of a neighbourhood of `y` spans the whole tangent space at `y`. -/
+theorem span_mtangentConeAt_eq_top_of_mem_nhds (hs : s ∈ 𝓝 y) :
+    Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y) = ⊤ := by
+  rw [mtangentConeAt_eq_univ_of_mem_nhds hs, Submodule.span_univ]
+
+end Nhds
 
 end TauCeti
 
@@ -730,9 +753,8 @@ theorem exists_isSliceChart_chart_inter_preimage_zero (hn : n ≠ 0) {V : Set E}
   have hs : IsSliceChart ((chartAt E y).restr U) ((⊤ : Submodule 𝕜 E) : Set E) U := by
     rw [Submodule.top_coe, isSliceChart_univ_iff, (chartAt E y).restr_source' _ hU]
     exact inter_subset_right
-  have hTU : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) U y) = ⊤ := by
-    rw [mtangentConeAt_def, tangentConeAt_of_mem_nhds, Submodule.span_univ]
-    exact Filter.inter_mem (extChartAt_preimage_mem_nhds (hU.mem_nhds hyU)) (by simp)
+  have hTU : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) U y) = ⊤ :=
+    span_mtangentConeAt_eq_top_of_mem_nhds (hU.mem_nhds hyU)
   have htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) U y) ⊔ (mvfderiv 𝓘(𝕜, E) (G ∘ χ) y).ker =
       ⊤ := by
     rw [hTU]
