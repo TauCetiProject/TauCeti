@@ -120,6 +120,7 @@ noncomputable def ofSpfMap (φ : A →+* B) (hφ : Continuous φ) : ofSpf B ⟶ 
     forgetToLocallyRingedSpace.map (ofSpfMap φ hφ) = Spf.map φ hφ := (rfl)
 
 /-- On points, the morphism induced by a continuous ring homomorphism pulls back open primes. -/
+@[simp]
 theorem ofSpfMap_base_apply (φ : A →+* B) (hφ : Continuous φ) (q : Spf.carrier B) :
     (ofSpfMap φ hφ).hom.base q = Spf.comap φ hφ q := by
   rw [← forgetToLocallyRingedSpace_map, forgetToLocallyRingedSpace_map_ofSpfMap, Spf.map_base]

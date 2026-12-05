@@ -58,6 +58,8 @@ Without the Cohen–Macaulay hypothesis the inequality can be strict. In
   codimension is `⊤` exactly for an empty source.
 * `TauCeti.FormalScheme.codim_le_codim_comp`: precomposing with a morphism that is surjective on
   local rings does not lower the codimension.
+* `TauCeti.FormalScheme.localCodim_eq_of_isOpenImmersion`: local codimension agrees at corresponding
+  points in a commuting square with vertical open immersions.
 * `TauCeti.FormalScheme.localCodim_ofSpfMap`: for a continuous homomorphism `φ` of noetherian
   adic rings, the local codimension of `Spf φ` at `𝔮` is `ht (φ⁻¹ 𝔮) - ht 𝔮`.
 * `TauCeti.FormalScheme.height_le_codim_ofSpfMap_quotientMk`: `Spf (A ⧸ 𝔞)` has codimension at
@@ -133,8 +135,9 @@ theorem localCodim_lt_top [IsNoetherianRing (X.presheaf.stalk (f.hom.base z))] :
   (tsub_le_self.trans_lt (Ideal.height_lt_top_of_isPrime)).trans_eq' (localCodim_def f z)
 
 @[simp]
-theorem localCodim_id (x : X) : localCodim (𝟙 X) x = 0 :=
-  tsub_self _
+theorem localCodim_id (x : X) : localCodim (𝟙 X) x = 0 := by
+  rw [localCodim_def, InducedCategory.id_hom, LocallyRingedSpace.id_toHom,
+    PresheafedSpace.id_base, TopCat.id_app, tsub_self]
 
 /-- Precomposing with a morphism `g : Z ⟶ Y` that is surjective on the local ring at `z` does not
 lower the local codimension: `𝒪_{Z,z}` is a quotient of `𝒪_{Y,g(z)}`, so it has no larger
@@ -147,7 +150,34 @@ theorem localCodim_le_localCodim_comp (g : Z ⟶ Y) (f : Y ⟶ X) (z : Z)
     rw [← WithBot.coe_le_coe, maximalIdeal_height_eq_ringKrullDim,
       maximalIdeal_height_eq_ringKrullDim]
     exact ringKrullDim_le_of_surjective (g.hom.stalkMap z).hom hg
+  rw [localCodim_def, localCodim_def, InducedCategory.comp_hom, LocallyRingedSpace.comp_base,
+    TopCat.comp_app]
   exact tsub_le_tsub_left h _
+
+/-- In a commuting square with vertical open immersions `j : Z' ⟶ Z` and `i : X' ⟶ X`,
+the local codimension of the top arrow at `z` equals that of the bottom arrow at `j(z)`. -/
+theorem localCodim_eq_of_isOpenImmersion {Z' X' : FormalScheme.{u}} (g : Z' ⟶ X') (f : Z ⟶ X)
+    (j : Z' ⟶ Z) (i : X' ⟶ X)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map j)]
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map i)]
+    (h : g ≫ i = j ≫ f) (z : Z') : localCodim g z = localCodim f (j.hom.base z) := by
+  have hbase : i.hom.base (g.hom.base z) = f.hom.base (j.hom.base z) := by
+    have hcomp : (g ≫ i).hom.base z = (j ≫ f).hom.base z :=
+      congrArg (fun k : Z' ⟶ X ↦ k.hom.base z) h
+    rw [InducedCategory.comp_hom, InducedCategory.comp_hom,
+      LocallyRingedSpace.comp_base, LocallyRingedSpace.comp_base, TopCat.comp_app,
+      TopCat.comp_app] at hcomp
+    exact hcomp
+  rw [localCodim_def, localCodim_def]
+  congr 1
+  · apply WithBot.coe_injective
+    rw [maximalIdeal_height_eq_ringKrullDim, maximalIdeal_height_eq_ringKrullDim, ← hbase]
+    exact (ringKrullDim_eq_of_ringEquiv (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+      (forgetToLocallyRingedSpace.map i) (g.hom.base z))).symm
+  · apply WithBot.coe_injective
+    rw [maximalIdeal_height_eq_ringKrullDim, maximalIdeal_height_eq_ringKrullDim]
+    exact (ringKrullDim_eq_of_ringEquiv (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+      (forgetToLocallyRingedSpace.map j) z)).symm
 
 end LocalCodim
 
@@ -201,6 +231,7 @@ variable {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] 
 
 /-- For a continuous homomorphism `φ : A →+* B` of noetherian adic rings, the local codimension of
 `Spf B → Spf A` at an open prime `𝔮` of `B` is `ht (φ⁻¹ 𝔮) - ht 𝔮`. -/
+@[simp]
 theorem localCodim_ofSpfMap [IsNoetherianRing A] [IsNoetherianRing B] (φ : A →+* B)
     (hφ : Continuous φ) (q : Spf.carrier B) :
     localCodim (ofSpfMap φ hφ) q =
@@ -232,6 +263,7 @@ theorem height_le_codim_ofSpfMap_quotientMk [IsNoetherianRing A] (𝔞 : Ideal A
 /-- **The codimension formula on a Cohen–Macaulay formal spectrum.** For a Cohen–Macaulay adic ring
 `A` and an ideal `𝔞`, the closed formal subscheme `Spf (A ⧸ 𝔞)` of `Spf A` has codimension the
 height of `𝔞`, the codimension of `V(𝔞)` in `Spec A`. -/
+@[simp]
 theorem codim_ofSpfMap_quotientMk [Ring.IsCohenMacaulay A] (𝔞 : Ideal A) :
     codim (ofSpfMap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous) =
       𝔞.height := by
