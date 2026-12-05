@@ -268,23 +268,18 @@ private lemma cutOrderHom_tensorHomOf_id_left (Z : SimplexCategory)
           ⦋W.len + 1⦌ ⟶ ⦋U.len + 1⦌) ≫
         eqToHom (by ext; dsimp only [tensorObjOf, len_mk]; omega) := by
   refine mkHom_cutOrderHom_eq_tensorHomOf (tensorHomOf (𝟙 Z) f).toOrderHom _ _ _ _
-    (fun a i ↦ ?_) (fun b i ↦ ?_)
-  · let i' : Fin ((Z.len + 1) + (U.len + 1)) := i.cast (Nat.succ_add Z.len (U.len + 1)).symm
-    have hi : i = i'.cast (Nat.succ_add Z.len (U.len + 1)) := rfl
-    rw [hi, id_toOrderHom, OrderHom.id_coe, id_eq]
-    cases i' using Fin.addCases with
+    (fun a (i : Fin ((tensorObjOf Z U).len + 1)) ↦ ?_)
+    (fun b (i : Fin ((tensorObjOf Z U).len + 1)) ↦ ?_)
+  · induction i using tensorObjOf_fin_cases (A := Z) (B := U) with
     | left k =>
-      rw [tensorHomOf_apply_castAdd_val]
+      rw [id_toOrderHom, OrderHom.id_coe, id_eq, tensorHomOf_apply_castAdd_val]
       simp only [Fin.val_cast, Fin.val_castAdd, id_toOrderHom, OrderHom.id_coe, id_eq]
     | right k =>
-      rw [tensorHomOf_apply_natAdd_val]
+      rw [id_toOrderHom, OrderHom.id_coe, id_eq, tensorHomOf_apply_natAdd_val]
       have hk := a.isLt
       simp only [Fin.val_cast, Fin.val_natAdd]
       omega
-  · let i' : Fin ((Z.len + 1) + (U.len + 1)) := i.cast (Nat.succ_add Z.len (U.len + 1)).symm
-    have hi : i = i'.cast (Nat.succ_add Z.len (U.len + 1)) := rfl
-    rw [hi]
-    cases i' using Fin.addCases with
+  · induction i using tensorObjOf_fin_cases (A := Z) (B := U) with
     | left k =>
       rw [tensorHomOf_apply_castAdd_val]
       have hk := k.isLt
@@ -323,11 +318,9 @@ private lemma cutOrderHom_tensorHomOf_id_right {U W : SimplexCategory} (f : U �
           ⦋W.len + 1⦌ ⟶ ⦋U.len + 1⦌) (𝟙 Z) ≫
         eqToHom (by ext; dsimp only [tensorObjOf, len_mk]; omega) := by
   refine mkHom_cutOrderHom_eq_tensorHomOf (tensorHomOf f (𝟙 Z)).toOrderHom _ _ _ _
-    (fun b i ↦ ?_) (fun a i ↦ ?_)
-  · let i' : Fin ((U.len + 1) + (Z.len + 1)) := i.cast (Nat.succ_add U.len (Z.len + 1)).symm
-    have hi : i = i'.cast (Nat.succ_add U.len (Z.len + 1)) := rfl
-    rw [hi]
-    cases i' using Fin.addCases with
+    (fun b (i : Fin ((tensorObjOf U Z).len + 1)) ↦ ?_)
+    (fun a (i : Fin ((tensorObjOf U Z).len + 1)) ↦ ?_)
+  · induction i using tensorObjOf_fin_cases (A := U) (B := Z) with
     | left k =>
       rw [tensorHomOf_apply_castAdd_val]
       have hgal := castSucc_lt_cutOrderHom_iff f.toOrderHom k b
@@ -340,17 +333,14 @@ private lemma cutOrderHom_tensorHomOf_id_right {U W : SimplexCategory} (f : U �
       simp only [Fin.val_cast, Fin.val_natAdd, id_toOrderHom, OrderHom.id_coe, id_eq,
         mkHom, Hom.toOrderHom_mk, len_mk] at hc ⊢
       omega
-  · let i' : Fin ((U.len + 1) + (Z.len + 1)) := i.cast (Nat.succ_add U.len (Z.len + 1)).symm
-    have hi : i = i'.cast (Nat.succ_add U.len (Z.len + 1)) := rfl
-    rw [hi, id_toOrderHom, OrderHom.id_coe, id_eq]
-    cases i' using Fin.addCases with
+  · induction i using tensorObjOf_fin_cases (A := U) (B := Z) with
     | left k =>
-      rw [tensorHomOf_apply_castAdd_val]
+      rw [id_toOrderHom, OrderHom.id_coe, id_eq, tensorHomOf_apply_castAdd_val]
       have hk := (f.toOrderHom k).isLt
       simp only [Fin.val_cast, Fin.val_castAdd, len_mk] at hk ⊢
       omega
     | right k =>
-      rw [tensorHomOf_apply_natAdd_val]
+      rw [id_toOrderHom, OrderHom.id_coe, id_eq, tensorHomOf_apply_natAdd_val]
       simp only [Fin.val_cast, Fin.val_natAdd, len_mk, id_toOrderHom, OrderHom.id_coe, id_eq]
       omega
 
@@ -359,14 +349,61 @@ private lemma cutOrderHom_tensorHomOf_id_right {U W : SimplexCategory} (f : U �
 lemma inclusion_cut_obj_tensorObj_left (A X : AugmentedSimplexCategory) :
     _root_.AugmentedSimplexCategory.inclusion.obj (cut.obj (op (A ⊗ X))).obj =
       A ⊗ _root_.AugmentedSimplexCategory.inclusion.obj (cut.obj (op X)).obj :=
-  eq_of_card_eq (by simp only [card_inclusion_cut_obj, card_tensorObj]; omega)
+  card_injective (by simp only [card_inclusion_cut_obj, card_tensorObj]; omega)
 
 /-- The cut interval of `X ⊗ B`, viewed in `AugmentedSimplexCategory`, equals
 `inclusion.obj (cut.obj (op X)).obj ⊗ B`. -/
 lemma inclusion_cut_obj_tensorObj_right (X B : AugmentedSimplexCategory) :
     _root_.AugmentedSimplexCategory.inclusion.obj (cut.obj (op (X ⊗ B))).obj =
       _root_.AugmentedSimplexCategory.inclusion.obj (cut.obj (op X)).obj ⊗ B :=
-  eq_of_card_eq (by simp only [card_inclusion_cut_obj, card_tensorObj]; omega)
+  card_injective (by simp only [card_inclusion_cut_obj, card_tensorObj]; omega)
+
+private lemma inclusion_map_cut_map_of_tensor_cases
+    (F : AugmentedSimplexCategory ⥤ AugmentedSimplexCategory)
+    (hobj : ∀ X, inclusion.obj (cut.obj (op (F.obj X))).obj =
+      F.obj (inclusion.obj (cut.obj (op X)).obj))
+    (hstar_of : ∀ {W : SimplexCategory} (φ : (.star : AugmentedSimplexCategory) ⟶ .of W),
+      inclusion.map (cut.map (F.map φ).op).hom ≍
+        F.map (inclusion.map (cut.map φ.op).hom))
+    (hof_of : ∀ {U W : SimplexCategory} (φ : (.of U : AugmentedSimplexCategory) ⟶ .of W),
+      inclusion.map (cut.map (F.map φ).op).hom ≍
+        F.map (inclusion.map (cut.map φ.op).hom))
+    {X Y : AugmentedSimplexCategory} (φ : X ⟶ Y) :
+    inclusion.map (cut.map (F.map φ).op).hom =
+      eqToHom (hobj Y) ≫ F.map (inclusion.map (cut.map φ.op).hom) ≫ eqToHom (hobj X).symm := by
+  apply eq_of_heq
+  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  cases X with
+  | star =>
+    cases Y with
+    | star =>
+      have hφ : φ = 𝟙 WithInitial.star := Subsingleton.elim _ _
+      subst hφ
+      have hid (X : AugmentedSimplexCategory) :
+          inclusion.map (cut.map (𝟙 (op X))).hom = 𝟙 (inclusion.obj (cut.obj (op X)).obj) := by
+        rw [cut.map_id, WideSubcategory.id_def, inclusion.map_id]
+      rw [F.map_id, op_id, hid (F.obj .star), op_id, hid .star, F.map_id]
+      exact congr_arg_heq (fun A : AugmentedSimplexCategory ↦ 𝟙 A) (hobj .star)
+    | of W => exact hstar_of φ
+  | of U =>
+    cases Y with
+    | star => exact (φ : PEmpty).elim
+    | of W => exact hof_of φ
+
+private lemma inclusion_map_cut_map_heq_tensorHom
+    {U W A₁ B₁ A₂ B₂ : SimplexCategory}
+    (ψ : (.of U : AugmentedSimplexCategory) ⟶ .of W)
+    (ψ₀ : U ⟶ W) (hψ : (WithInitial.down ψ).toOrderHom = ψ₀.toOrderHom)
+    (g₁ : A₁ ⟶ B₁) (g₂ : A₂ ⟶ B₂)
+    {hm : ⦋W.len + 1⦌ = tensorObjOf A₁ A₂} {hn : tensorObjOf B₁ B₂ = ⦋U.len + 1⦌}
+    (hcut : _root_.SimplexCategory.mkHom (cutOrderHom ψ₀.toOrderHom) =
+      eqToHom hm ≫ tensorHomOf g₁ g₂ ≫ eqToHom hn) :
+    inclusion.map (cut.map ψ.op).hom ≍ inclusion.map g₁ ⊗ₘ inclusion.map g₂ := by
+  refine (heq_of_eq (congrArg inclusion.map (cut_map_hom_of ψ))).trans
+    ((heq_of_eq (congrArg (fun k ↦ inclusion.map (_root_.SimplexCategory.mkHom (cutOrderHom k)))
+      hψ)).trans ((heq_of_eq (congrArg inclusion.map hcut)).trans ?_))
+  simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  exact heq_of_eq (inclusion_map_tensorHomOf g₁ g₂)
 
 /-- Cut duality commutes with left monoidal whiskering in `AugmentedSimplexCategory`. -/
 theorem inclusion_map_cut_map_whiskerLeft (A : AugmentedSimplexCategory)
@@ -382,47 +419,24 @@ theorem inclusion_map_cut_map_whiskerLeft (A : AugmentedSimplexCategory)
     cases X <;> cases Y
     all_goals first | exact (φ : PEmpty).elim | rfl
   | of Z =>
-    cases X with
-    | star =>
-      cases Y with
-      | star =>
-        have hφ : φ = 𝟙 WithInitial.star := Subsingleton.elim _ _
-        subst hφ
-        apply eq_of_heq
-        simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, whiskerLeft_id, op_id, cut.map_id,
-          WideSubcategory.id_def, inclusion.map_id]
-        exact HEq.rfl
-      | of W =>
-        have hφ : WithInitial.of Z ◁ φ = inl (WithInitial.of Z) (WithInitial.of W) := by
-          rw [inl, WithInitial.starInitial.hom_ext φ _]; exact (Category.id_comp _).symm
-        have h := congrArg inclusion.map (cutOrderHom_inl' Z W)
-        apply eq_of_heq
-        refine (heq_of_eq ?_).trans ((heq_of_eq h).trans ?_)
-        · rw [cut_map_hom, Quiver.Hom.unop_op]
-          exact congrArg (fun k ↦ inclusion.map (_root_.SimplexCategory.mkHom (cutOrderHom k)))
-            ((congrArg toOrderHom hφ).trans (toOrderHom_of (inl (.of Z) (.of W))))
-        · simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-            heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-          rw [inclusion_map_tensorHomOf,
-            Subsingleton.elim (α := ⦋W.len + 1⦌ ⟶ ⦋0⦌) (cut.map φ.op).hom
-              (_root_.SimplexCategory.mkHom (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)))]
-          exact heq_of_eq ((congrArg (· ⊗ₘ _) (inclusion.map_id Z)).trans
-            (MonoidalCategory.id_tensorHom (WithInitial.of Z) _))
-    | of U =>
-      cases Y with
-      | star => exact (φ : PEmpty).elim
-      | of W =>
-        have h := congrArg inclusion.map (cutOrderHom_tensorHomOf_id_left Z (WithInitial.down φ))
-        apply eq_of_heq
-        refine (heq_of_eq ?_).trans ((heq_of_eq h).trans ?_)
-        · rw [cut_map_hom, Quiver.Hom.unop_op]
-          exact congrArg (fun k ↦ inclusion.map (_root_.SimplexCategory.mkHom (cutOrderHom k)))
-            (toOrderHom_of (tensorHomOf (𝟙 Z) (WithInitial.down φ)))
-        · simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-            heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-          rw [inclusion_map_tensorHomOf, cut_map_hom_of φ]
-          exact heq_of_eq ((congrArg (· ⊗ₘ _) (inclusion.map_id Z)).trans
-            (MonoidalCategory.id_tensorHom (WithInitial.of Z) _))
+    refine inclusion_map_cut_map_of_tensor_cases (tensorLeft (.of Z))
+      (inclusion_cut_obj_tensorObj_left (.of Z)) (fun {W} φ ↦ ?_) (fun {U W} φ ↦ ?_) φ
+    · have hφ : (.of Z : AugmentedSimplexCategory) ◁ φ = inl (.of Z) (.of W) := by
+        rw [inl, WithInitial.starInitial.hom_ext φ _]; exact (Category.id_comp _).symm
+      refine (heq_of_eq (congrArg (fun k ↦ inclusion.map (cut.map k.op).hom) hφ)).trans ?_
+      refine (inclusion_map_cut_map_heq_tensorHom (inl (.of Z) (.of W)) (inl' Z W) rfl _ _
+        (cutOrderHom_inl' Z W)).trans ?_
+      rw [Subsingleton.elim (α := ⦋W.len + 1⦌ ⟶ ⦋0⦌)
+        (_root_.SimplexCategory.mkHom (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)))
+        (cut.map φ.op).hom]
+      exact heq_of_eq ((congrArg (· ⊗ₘ _) (inclusion.map_id Z)).trans
+        (MonoidalCategory.id_tensorHom (WithInitial.of Z) _))
+    · refine (inclusion_map_cut_map_heq_tensorHom (.of Z ◁ φ)
+        (tensorHomOf (𝟙 Z) (WithInitial.down φ)) rfl _ _
+        (cutOrderHom_tensorHomOf_id_left Z (WithInitial.down φ))).trans ?_
+      rw [← cut_map_hom_of φ]
+      exact heq_of_eq ((congrArg (· ⊗ₘ _) (inclusion.map_id Z)).trans
+        (MonoidalCategory.id_tensorHom (WithInitial.of Z) _))
 
 /-- Cut duality commutes with right monoidal whiskering in `AugmentedSimplexCategory`. -/
 theorem inclusion_map_cut_map_whiskerRight {X Y : AugmentedSimplexCategory} (φ : X ⟶ Y)
@@ -438,48 +452,25 @@ theorem inclusion_map_cut_map_whiskerRight {X Y : AugmentedSimplexCategory} (φ 
     cases X <;> cases Y
     all_goals first | exact (φ : PEmpty).elim | rfl
   | of Z =>
-    cases X with
-    | star =>
-      cases Y with
-      | star =>
-        have hφ : φ = 𝟙 WithInitial.star := Subsingleton.elim _ _
-        subst hφ
-        apply eq_of_heq
-        simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, id_whiskerRight, op_id, cut.map_id,
-          WideSubcategory.id_def, inclusion.map_id]
-        exact congr_arg_heq (fun A : AugmentedSimplexCategory ↦ 𝟙 A)
-          (by simp [MonoidalCategoryStruct.tensorObj, _root_.AugmentedSimplexCategory.tensorObj])
-      | of W =>
-        have hφ : φ ▷ WithInitial.of Z = inr (WithInitial.of W) (WithInitial.of Z) := by
-          rw [inr, WithInitial.starInitial.hom_ext φ _]; exact (Category.id_comp _).symm
-        have h := congrArg inclusion.map (cutOrderHom_inr' W Z)
-        apply eq_of_heq
-        refine (heq_of_eq ?_).trans ((heq_of_eq h).trans ?_)
-        · rw [cut_map_hom, Quiver.Hom.unop_op]
-          exact congrArg (fun k ↦ inclusion.map (_root_.SimplexCategory.mkHom (cutOrderHom k)))
-            ((congrArg toOrderHom hφ).trans (toOrderHom_of (inr (.of W) (.of Z))))
-        · simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-            heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-          rw [inclusion_map_tensorHomOf,
-            Subsingleton.elim (α := ⦋W.len + 1⦌ ⟶ ⦋0⦌) (cut.map φ.op).hom
-              (_root_.SimplexCategory.mkHom (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)))]
-          exact heq_of_eq ((congrArg (_ ⊗ₘ ·) (inclusion.map_id Z)).trans
-            (MonoidalCategory.tensorHom_id _ (WithInitial.of Z)))
-    | of U =>
-      cases Y with
-      | star => exact (φ : PEmpty).elim
-      | of W =>
-        have h := congrArg inclusion.map (cutOrderHom_tensorHomOf_id_right (WithInitial.down φ) Z)
-        apply eq_of_heq
-        refine (heq_of_eq ?_).trans ((heq_of_eq h).trans ?_)
-        · rw [cut_map_hom, Quiver.Hom.unop_op]
-          exact congrArg (fun k ↦ inclusion.map (_root_.SimplexCategory.mkHom (cutOrderHom k)))
-            (toOrderHom_of (tensorHomOf (WithInitial.down φ) (𝟙 Z)))
-        · simp only [Functor.map_comp, eqToHom_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-            heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-          rw [inclusion_map_tensorHomOf, cut_map_hom_of φ]
-          exact heq_of_eq ((congrArg (_ ⊗ₘ ·) (inclusion.map_id Z)).trans
-            (MonoidalCategory.tensorHom_id _ (WithInitial.of Z)))
+    refine inclusion_map_cut_map_of_tensor_cases (tensorRight (.of Z))
+      (fun X ↦ inclusion_cut_obj_tensorObj_right X (.of Z))
+      (fun {W} φ ↦ ?_) (fun {U W} φ ↦ ?_) φ
+    · have hφ : φ ▷ (.of Z : AugmentedSimplexCategory) = inr (.of W) (.of Z) := by
+        rw [inr, WithInitial.starInitial.hom_ext φ _]; exact (Category.id_comp _).symm
+      refine (heq_of_eq (congrArg (fun k ↦ inclusion.map (cut.map k.op).hom) hφ)).trans ?_
+      refine (inclusion_map_cut_map_heq_tensorHom (inr (.of W) (.of Z)) (inr' W Z) rfl _ _
+        (cutOrderHom_inr' W Z)).trans ?_
+      rw [Subsingleton.elim (α := ⦋W.len + 1⦌ ⟶ ⦋0⦌)
+        (_root_.SimplexCategory.mkHom (OrderHom.const (Fin (W.len + 2)) (0 : Fin 1)))
+        (cut.map φ.op).hom]
+      exact heq_of_eq ((congrArg (_ ⊗ₘ ·) (inclusion.map_id Z)).trans
+        (MonoidalCategory.tensorHom_id _ (WithInitial.of Z)))
+    · refine (inclusion_map_cut_map_heq_tensorHom (φ ▷ .of Z)
+        (tensorHomOf (WithInitial.down φ) (𝟙 Z)) rfl _ _
+        (cutOrderHom_tensorHomOf_id_right (WithInitial.down φ) Z)).trans ?_
+      rw [← cut_map_hom_of φ]
+      exact heq_of_eq ((congrArg (_ ⊗ₘ ·) (inclusion.map_id Z)).trans
+        (MonoidalCategory.tensorHom_id _ (WithInitial.of Z)))
 
 /-- Under cut duality, the unique degeneracy `σ 0 : ⦋1⦌ ⟶ ⦋0⦌` becomes the whiskered initial
 morphism `ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1)`. -/
@@ -488,16 +479,15 @@ theorem inclusion_map_cut_map_σ_zero :
         (cut.map (_root_.AugmentedSimplexCategory.inclusion.map
           (_root_.SimplexCategory.σ (0 : Fin 1))).op).hom =
       ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1) := by
-  have h := Functor.congr_hom inclusion_op_comp_cut (_root_.SimplexCategory.σ (0 : Fin 1)).op
-  dsimp only [Functor.comp_map] at h
-  rw [II.toEndpointPreserving_map_σ_op] at h
   have hcut : (cut.map (_root_.AugmentedSimplexCategory.inclusion.map
       (_root_.SimplexCategory.σ (0 : Fin 1))).op).hom =
       _root_.SimplexCategory.δ (1 : Fin 3) := by
-    apply eq_of_heq
+    have h := Functor.congr_hom inclusion_op_comp_cut (_root_.SimplexCategory.σ (0 : Fin 1)).op
     have h' := congrArg (wideSubcategoryInclusion _).map h
-    erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map] at h'
-    exact ((conj_eqToHom_iff_heq' _ _ _ _).mp h').trans (heq_of_eq (EndpointPreserving.δ_hom 0))
+    simp only [Functor.comp_map, Functor.map_comp, eqToHom_map] at h'
+    rw [II.toEndpointPreserving_map_σ_op] at h'
+    exact eq_of_heq (((conj_eqToHom_iff_heq' _ _ _ _).mp h').trans
+      (heq_of_eq (EndpointPreserving.δ_hom 0)))
   have hR : ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1) =
       inclusion.map (_root_.SimplexCategory.δ (1 : Fin 3)) := by
     have h1 : ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1) =

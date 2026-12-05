@@ -151,11 +151,14 @@ theorem minus_endomorphism_cases (r : minus ⟶ minus) :
   | of X =>
     obtain ⟨n⟩ := X
     refine Or.inr ⟨n, (minusSimplex_obj_of n).trans ?_⟩
-    apply WalkingAdjunctionQuiver.length_injective
-    erw [Quiver.Path.length_loopPow, Quiver.Path.length_comp, Quiver.Path.length_comp,
-      Quiver.Path.length_comp, Quiver.Path.length_loopPow, Quiver.Path.length_comp,
-      length_f]
-    omega
+    have hswap : (g ≫ f).loopPow n = swapPath ((f ≫ g).loopPow n) :=
+      (congrArg (fun p ↦ Quiver.Path.loopPow p n)
+        ((swapPath_comp f g).trans (congrArg (swapPath f ≫ ·) swapPath_g)).symm).trans
+        (swapPath_loopPow (f ≫ g) n).symm
+    exact (Quiver.Path.loopPow_succ (g ≫ f) n).trans <|
+      (congrArg (· ≫ (g ≫ f)) hswap).trans <|
+        (Strict.assoc (swapPath ((f ≫ g).loopPow n)) g f).symm.trans <|
+          (congrArg (· ≫ f) (swapPath_comp_g _)).trans (Strict.assoc g _ f)
 
 /-- Every negative endopath and every cell are uniquely represented by an opposite
 augmented simplex object and map. -/

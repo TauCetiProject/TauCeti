@@ -172,11 +172,10 @@ private lemma cutOrderHom_forgetBot {X Y : BotPreserving} (f : X ⟶ Y) :
 lemma inclusion_cut_obj_forgetBot (X : BotPreserving) :
     inclusion.obj (cut.obj (op (forgetBot.obj X))).obj =
       ofCard 1 ⊗ inclusion.obj (botPreservingToTopPreservingOp.obj X).unop.obj :=
-  eq_of_card_eq (by
-    simp only [card_inclusion_cut_obj, forgetBot_obj, card_tensorObj, card_ofCard,
-      botPreservingToTopPreservingOp_obj]
-    dsimp only [inclusion, WithInitial.incl]
-    simp only [card_of]
+  card_injective (by
+    rw [card_inclusion_cut_obj]
+    simp only [forgetBot_obj, card_tensorObj, card_ofCard,
+      botPreservingToTopPreservingOp_obj, inclusion_obj, card_of]
     omega)
 
 /-- The cut interval of `A ⊗ forgetBot.obj X` equals the disjoint ordinal sum of
@@ -235,9 +234,7 @@ lemma cut_map_whiskerLeft_forgetBot (A : AugmentedSimplexCategory)
     (Functor.hcongr_hom (tensorLeft_tensor A (ofCard 1))
       (inclusion.map (botPreservingToTopPreservingOp.map f).unop.hom)).symm
   have hcard : A ⊗ ofCard 1 = inclusion.obj ⦋A.card⦌ :=
-    eq_of_card_eq (by
-      dsimp only [inclusion, WithInitial.incl]
-      simp only [card_tensorObj, card_ofCard, card_of])
+    card_injective (by simp only [card_tensorObj, card_ofCard, inclusion_obj, card_of])
   apply eq_of_heq
   refine (heq_of_eq h1).trans ?_
   simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]

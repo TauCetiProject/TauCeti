@@ -40,6 +40,8 @@ and avoid exposing the definitional equality of the objects being transported.
   with conjugating along the composite object equalities.
 * `CategoryTheory.Functor.map_heq`: a functor sends morphisms which agree up to equalities of their
   endpoints to morphisms which agree in the same way.
+* `CategoryTheory.Functor.map_op_heq_of_conj_eqToHom`: a contravariant functor sends a morphism
+  equal to an `eqToHom`-conjugate of `g` to a morphism heterogeneously equal to `F.map g.op`.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with
   applying the functor and transporting directly along the composed equalities.
@@ -171,6 +173,15 @@ theorem map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) {X Y X' 
     F.map f ≍ F.map f' := by
   subst hX hY
   rw [eq_of_heq h]
+
+/-- A contravariant functor sends a morphism equal to an `eqToHom`-conjugate of `g` to a morphism
+heterogeneously equal to `F.map g.op`. -/
+theorem map_op_heq_of_conj_eqToHom {C D : Type*} [Category* C] [Category* D]
+    (F : Cᵒᵖ ⥤ D) {X Y X' Y' : C} {f : X ⟶ Y} {g : X' ⟶ Y'}
+    {hX : X = X'} {hY : Y' = Y} (h : f = eqToHom hX ≫ g ≫ eqToHom hY) :
+    F.map f.op ≍ F.map g.op := by
+  subst hX hY
+  simp [h]
 
 /-- Transporting a morphism along object equalities, applying a functor `F`, and transporting along
 equalities of the images agrees with applying `F` and transporting directly along the composed

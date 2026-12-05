@@ -66,6 +66,18 @@ lemma tensorHomOf_apply_natAdd_val {X Y A B : SimplexCategory} (f : X ⟶ Y) (g 
       Y.len + 1 + (g.toOrderHom i).val :=
   congrArg Fin.val (tensorHomOf_apply_natAdd f g i)
 
+/-- Case split on a vertex of an ordinal sum `tensorObjOf A B`, separating the left block
+`Fin (A.len + 1)` from the right block `Fin (B.len + 1)`. -/
+lemma tensorObjOf_fin_cases {A B : SimplexCategory}
+    {motive : Fin ((tensorObjOf A B).len + 1) → Prop}
+    (left : ∀ k : Fin (A.len + 1),
+      motive (Fin.cast (Nat.succ_add A.len (B.len + 1)) (k.castAdd (B.len + 1))))
+    (right : ∀ k : Fin (B.len + 1),
+      motive (Fin.cast (Nat.succ_add A.len (B.len + 1)) (k.natAdd (A.len + 1))))
+    (i : Fin ((tensorObjOf A B).len + 1)) : motive i := by
+  obtain ⟨i', rfl⟩ := (Fin.rightInverse_cast (Nat.succ_add A.len (B.len + 1))).surjective i
+  exact Fin.addCases left right i'
+
 /-- Including `tensorHomOf f g` into `AugmentedSimplexCategory` is the monoidal tensor product
 of the included morphisms. -/
 lemma inclusion_map_tensorHomOf {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
@@ -322,14 +334,15 @@ lemma toOrderHom_inr_val (X Y : AugmentedSimplexCategory) (i : Fin Y.card) :
 /-- Ordinal sums associate strictly on objects of `AugmentedSimplexCategory`. -/
 lemma tensorObj_assoc (X Y Z : AugmentedSimplexCategory) :
     (X ⊗ Y) ⊗ Z = X ⊗ (Y ⊗ Z) :=
-  eq_of_card_eq (by simp only [card_tensorObj, Nat.add_assoc])
+  card_injective (by simp only [card_tensorObj, Nat.add_assoc])
 
 /-- Ordinal sums commute on objects of `AugmentedSimplexCategory`. -/
 lemma tensorObj_comm (X Y : AugmentedSimplexCategory) :
     X ⊗ Y = Y ⊗ X :=
-  eq_of_card_eq (by simp only [card_tensorObj, Nat.add_comm])
+  card_injective (by simp only [card_tensorObj, Nat.add_comm])
 
 /-- Tensoring on the left with the empty ordinal is the identity on objects. -/
+@[simp]
 lemma star_tensorObj (X : AugmentedSimplexCategory) :
     (.star : AugmentedSimplexCategory) ⊗ X = X := by
   cases X <;> rfl

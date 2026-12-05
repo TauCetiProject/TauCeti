@@ -60,8 +60,8 @@ private lemma card_plusOrdinal_f_swapPath (q : plus ⟶ minus) :
   have hq : (botOrdinal.obj q).obj.len = q.length / 2 :=
     congrArg (fun X : BotPreserving ↦ X.obj.len) (botOrdinal_obj_eq q)
   have hmod : q.length % 2 = 1 := q.walkingAdjunction_length_mod_two
-  have hlen : (f ≫ swapPath q).length = 1 + q.length := by
-    erw [Path.length_comp, length_f, length_swapPath]
+  have hlen : (f ≫ swapPath q).length = 1 + q.length :=
+    (Path.length_comp f (swapPath q)).trans (congrArg (1 + ·) (length_swapPath q))
   have hp : plusSimplex.obj (plusOrdinal.obj (f ≫ swapPath q)) = f ≫ swapPath q :=
     plusSimplex_obj_plusOrdinal_obj _
   have hl : (f ≫ swapPath q).length = 2 * (plusOrdinal.obj (f ≫ swapPath q)).card :=
@@ -71,15 +71,15 @@ private lemma card_plusOrdinal_f_swapPath (q : plus ⟶ minus) :
 private lemma cut_f_swapPath_eq (q : plus ⟶ minus) :
     inclusion.obj (cut.obj (op (plusOrdinal.obj (f ≫ swapPath q)))).obj =
       forgetBot.obj (botOrdinal.obj q) ⊗ ofCard 1 :=
-  eq_of_card_eq (by
+  card_injective (by
     simp only [card_inclusion_cut_obj, card_tensorObj, forgetBot_obj, card_of, card_ofCard]
     exact congrArg (· + 1) (card_plusOrdinal_f_swapPath q))
 
 private lemma reassoc_unit_diagram (A B : AugmentedSimplexCategory) :
     B ◁ ((ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1)) ▷ A) =
-      eqToHom (eq_of_card_eq (by simp only [card_tensorObj, card_ofCard]; omega)) ≫
+      eqToHom (card_injective (by simp only [card_tensorObj, card_ofCard]; omega)) ≫
       ((ofCard 1 ◁ (B ◁ (WithInitial.starInitial.to (ofCard 1) ▷ A))) ▷ ofCard 1) ≫
-      eqToHom (eq_of_card_eq (by simp only [card_tensorObj, card_ofCard]; omega)) := by
+      eqToHom (card_injective (by simp only [card_tensorObj, card_ofCard]; omega)) := by
   let O := ofCard 1
   let u := WithInitial.starInitial.to O
   -- Prepare the individual associator and tensor-commutation rewrites.
@@ -122,26 +122,50 @@ private lemma reassoc_unit_diagram (A B : AugmentedSimplexCategory) :
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   exact HEq.rfl
 
+private lemma f_comp_swapPath_comp_f (l' : plus ⟶ plus) :
+    (f : plus ⟶ swap plus) ≫ swapPath (l' ≫ f) = l' ≫ f ≫ g :=
+  (congrArg (f ≫ ·) ((swapPath_comp l' f).trans (congrArg (swapPath l' ≫ ·) swapPath_f))).trans <|
+    (Strict.assoc f (swapPath l') g).symm.trans <|
+      (congrArg (· ≫ g) (f_comp_swapPath l')).trans (Strict.assoc l' f g)
+
+private lemma f_comp_swapPath_mid_comp_f (l m r' : plus ⟶ plus) :
+    (f : plus ⟶ swap plus) ≫ swapPath ((l ≫ m) ≫ (r' ≫ f)) =
+      (l ≫ ((f ≫ swapPath m) ≫ g)) ≫ r' := by
+  have hs : swapPath ((l ≫ m) ≫ (r' ≫ f)) = (swapPath l ≫ swapPath m) ≫ (g ≫ r') :=
+    (swapPath_comp (l ≫ m) (r' ≫ f)).trans <|
+      congrArg₂ (· ≫ ·) (swapPath_comp l m)
+        ((swapPath_comp r' f).trans <|
+          (congrArg (swapPath r' ≫ ·) swapPath_f).trans (swapPath_comp_g r'))
+  exact (congrArg (f ≫ ·) hs).trans <|
+    (Strict.assoc f (swapPath l ≫ swapPath m) (g ≫ r')).symm.trans <|
+      (congrArg (· ≫ (g ≫ r')) <|
+        (Strict.assoc f (swapPath l) (swapPath m)).symm.trans <|
+          (congrArg (· ≫ swapPath m) (f_comp_swapPath l)).trans <|
+            Strict.assoc l f (swapPath m)).trans <|
+        (Strict.assoc l (f ≫ swapPath m) (g ≫ r')).trans <|
+          (congrArg (l ≫ ·) (Strict.assoc (f ≫ swapPath m) g r').symm).trans <|
+            (Strict.assoc l ((f ≫ swapPath m) ≫ g) r').symm
+
+private lemma f_comp_swapPath_comp_f_mid (l' : plus ⟶ plus) (m r : minus ⟶ minus) :
+    (f : plus ⟶ swap plus) ≫ swapPath (((l' ≫ f) ≫ m) ≫ r) =
+      ((l' ≫ f ≫ g) ≫ swapPath m) ≫ swapPath r := by
+  have hs : swapPath (((l' ≫ f) ≫ m) ≫ r) =
+      (swapPath (l' ≫ f) ≫ swapPath m) ≫ swapPath r :=
+    (swapPath_comp ((l' ≫ f) ≫ m) r).trans <|
+      congrArg (· ≫ swapPath r) (swapPath_comp (l' ≫ f) m)
+  exact (congrArg (f ≫ ·) hs).trans <|
+    (Strict.assoc f (swapPath (l' ≫ f) ≫ swapPath m) (swapPath r)).symm.trans <|
+      congrArg (· ≫ swapPath r) <|
+        (Strict.assoc f (swapPath (l' ≫ f)) (swapPath m)).symm.trans <|
+          congrArg (· ≫ swapPath m) (f_comp_swapPath_comp_f l')
+
 private lemma f_whiskerLeft_dualCell_unit (l r' : plus ⟶ plus) :
     f ◁ dualCell ((l ◁ unit) ▷ (r' ≫ f)) =
-      eqToHom (by
-        apply WalkingAdjunctionQuiver.length_injective
-        repeat first
-          | erw [Path.length_comp]
-          | erw [length_swapPath]
-          | erw [length_f]
-        dsimp only [plus, minus, swap]
-        omega) ≫
+      eqToHom ((f_comp_swapPath_mid_comp_f l (f ≫ g) r').trans <|
+        congrArg (fun x ↦ (l ≫ ((f ≫ x) ≫ g)) ≫ r')
+          ((swapPath_comp f g).trans (congrArg (swapPath f ≫ ·) swapPath_g))) ≫
         ((l ◁ ((f ◁ counit) ▷ g)) ▷ r') ≫
-      eqToHom (by
-        apply WalkingAdjunctionQuiver.length_injective
-        repeat first
-          | erw [Path.length_comp]
-          | erw [Path.length_nil]
-          | erw [length_swapPath]
-          | erw [length_f]
-        dsimp only [plus, minus, swap]
-        omega) := by
+      eqToHom (f_comp_swapPath_mid_comp_f l (𝟙 plus) r').symm := by
   -- Dualize the outer right whisker and inner left whisker using `dualCell`.
   have h1 := (precomp plus (f : plus ⟶ swap plus)).map_heq
     (swapPath_comp _ _) (swapPath_comp _ _)
@@ -180,22 +204,11 @@ private lemma f_whiskerLeft_dualCell_unit (l r' : plus ⟶ plus) :
 
 private lemma f_whiskerLeft_dualCell_counit (l' : plus ⟶ plus) (r : minus ⟶ minus) :
     f ◁ dualCell (((l' ≫ f) ◁ counit) ▷ r) =
-      eqToHom (by
-        apply WalkingAdjunctionQuiver.length_injective
-        repeat first
-          | erw [Path.length_comp]
-          | erw [Path.length_nil]
-          | erw [length_swapPath]
-          | erw [length_f]
-        omega) ≫
+      eqToHom (f_comp_swapPath_comp_f_mid l' (𝟙 minus) r) ≫
         (((l' ≫ f ≫ g) ◁ unit) ▷ swapPath r) ≫
-      eqToHom (by
-        apply WalkingAdjunctionQuiver.length_injective
-        repeat first
-          | erw [Path.length_comp]
-          | erw [length_swapPath]
-          | erw [length_f]
-        omega) := by
+      eqToHom ((f_comp_swapPath_comp_f_mid l' (g ≫ f) r).trans <|
+        congrArg (fun x : plus ⟶ plus ↦ ((l' ≫ f ≫ g) ≫ x) ≫ swapPath r)
+          ((swapPath_comp g f).trans (congrArg (swapPath g ≫ ·) swapPath_f))).symm := by
   -- Dualize the outer right whisker and inner left whisker using `dualCell`.
   have h1 := (precomp plus (f : plus ⟶ swap plus)).map_heq
     (swapPath_comp _ _) (swapPath_comp _ _)
@@ -206,17 +219,8 @@ private lemma f_whiskerLeft_dualCell_counit (l' : plus ⟶ plus) (r : minus ⟶ 
       (postcomp (swap plus) (swapPath r) ⋙
         precomp plus (f : plus ⟶ swap plus)).map (swapPath (l' ≫ f) ◁ dualCell counit) := by
     refine Functor.map_heq _ ?_ ?_ h2_heq <;> exact swapPath_comp _ _
-  have hf : (f : plus ⟶ swap plus) ≫ swapPath (l' ≫ f) = l' ≫ f ≫ g := by
-    apply WalkingAdjunctionQuiver.length_injective
-    repeat first
-      | erw [Path.length_comp]
-      | erw [length_swapPath]
-      | erw [length_f]
-    dsimp only [plus, minus, swap]
-    omega
   -- Reassociate the strict bicategory whiskering and replace `f ≫ swapPath (l' ≫ f)`.
-  apply eq_of_heq
-  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  refine (conj_eqToHom_iff_heq' _ _ _ _).mpr ?_
   refine h1.trans (h2.trans ?_)
   refine (congr_arg_heq (fun γ : 𝟙 plus ⟶ swapPath (g ≫ f) ↦
     (f : plus ⟶ swap plus) ◁ ((swapPath (l' ≫ f) ◁ γ) ▷ swapPath r)) dualCell_counit).trans ?_
@@ -226,13 +230,13 @@ private lemma f_whiskerLeft_dualCell_counit (l' : plus ⟶ plus) (r : minus ⟶ 
     (Strict.assoc _ _ _).symm (Strict.assoc _ _ _).symm
     (TauCeti.Bicategory.Strict.comp_whiskerLeft_heq
       (f : plus ⟶ swap plus) (swapPath (l' ≫ f)) unit).symm).trans ?_
-  exact congr_arg_heq (fun p : plus ⟶ plus ↦ (p ◁ unit) ▷ swapPath r) hf
+  exact congr_arg_heq (fun p : plus ⟶ plus ↦ (p ◁ unit) ▷ swapPath r) (f_comp_swapPath_comp_f l')
 
 private lemma reassoc_counit_succ_diagram (A B : AugmentedSimplexCategory) :
     ((ofCard 1 ⊗ B) ◁ (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷ (A ⊗ ofCard 1))) =
-      eqToHom (eq_of_card_eq (by simp only [card_tensorObj, card_ofCard]; omega)) ≫
+      eqToHom (card_injective (by simp only [card_tensorObj, card_ofCard]; omega)) ≫
       ((ofCard 1 ◁ (B ◁ (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷ A))) ▷ ofCard 1) ≫
-      eqToHom (eq_of_card_eq (by simp only [card_tensorObj, card_ofCard]; omega)) := by
+      eqToHom (card_injective (by simp only [card_tensorObj, card_ofCard]; omega)) := by
   let s := inclusion.map (SimplexCategory.σ (0 : Fin 1))
   have h1 := ((conj_eqToHom_iff_heq' _ _ _ _).mp
     (whiskerLeft_whiskerRight (ofCard 1) (B ◁ (s ▷ A)) (ofCard 1))).symm
@@ -279,6 +283,13 @@ private lemma cutInclusion_map_plusOrdinal_whiskerRight_whiskerLeft
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at h1 h2 h3 h4
   exact h1.trans (h2.trans (h3.trans h4))
 
+private lemma cutInclusion_map_plusOrdinal_unit :
+    cutInclusion.map (plusOrdinal.map unit).op =
+      inclusion.map (SimplexCategory.σ (0 : Fin 1)) := by
+  dsimp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion, wideInducedFunctor]
+  rw [plusOrdinal_map_unit]
+  exact congrArg inclusion.map (Subsingleton.elim (α := ⦋1⦌ ⟶ ⦋0⦌) _ _)
+
 end Helpers
 
 /-! ### Objects and right whiskering -/
@@ -315,23 +326,17 @@ theorem cut_minusOrdinal_map_whiskerRight {p q : minus ⟶ plus} (α : p ⟶ q)
           eqToHom (cut_minusOrdinal_obj_comp q r).symm := by
   let r' : plus ⟶ plus := (f ≫ g).loopPow (botOrdinal.obj r).obj.len
   have hr : swapPath r = g ≫ r' := by
-    apply WalkingAdjunctionQuiver.length_injective
-    have hq : (botOrdinal.obj r).obj.len = r.length / 2 :=
-      congrArg (fun X : BotPreserving ↦ X.obj.len) (botOrdinal_obj_eq r)
-    have hmod : r.length % 2 = 1 := r.walkingAdjunction_length_mod_two
-    erw [length_swapPath, Path.length_comp, Path.length_loopPow, Path.length_comp, length_f]
-    omega
+    conv_lhs => rw [(loopPow_comp_f_botOrdinal_obj r).symm]
+    rw [swapPath_comp, swapPath_f]
+    exact swapPath_comp_g _
   have hr' : BotPreserving.mk (plusOrdinal.obj r').card = botOrdinal.obj r := by
     apply WideSubcategory.ext; apply _root_.SimplexCategory.ext
     simp [r', plusOrdinal_obj_loopPow, card_ofCard]
-  have h1 := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cut).map k.op)
-    (dualCell_whiskerRight α r))
+  have h1 := (plusOrdinal.op ⋙ cut).map_op_heq_of_conj_eqToHom (dualCell_whiskerRight α r)
   have hobj (s : plus ⟶ minus) :
       plusOrdinal.obj (s ≫ (g ≫ r')) =
         plusOrdinal.obj r' ⊗ forgetBot.obj (botOrdinal.obj s) := by
-    rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
-    erw [Cat.Hom.comp_obj, ordinalInterpretation_map_g_comp_eq]
-    rfl
+    rw [← Strict.assoc, plusOrdinal_obj_comp, plusOrdinal_obj_comp_g]
   have h2_eq {s t : plus ⟶ minus} (γ : s ⟶ t) :
       plusOrdinal.map (γ ▷ (g ≫ r')) =
         eqToHom (hobj s) ≫ (plusOrdinal.obj r' ◁ forgetBot.map (botOrdinal.map γ)) ≫
@@ -341,11 +346,7 @@ theorem cut_minusOrdinal_map_whiskerRight {p q : minus ⟶ plus} (α : p ⟶ q)
     rw [plusOrdinal_map]
     exact ordinalInterpretation.map₂_whiskerRight_app_heq γ (g ≫ r')
       (forgetBot ⋙ tensorLeft (plusOrdinal.obj r')) (ordinalInterpretation_map_g_comp_eq r') .star
-  have h2 := heq_of_eq (congrArg (fun k ↦ cut.map k.op) (h2_eq (dualCell α)))
-  erw [op_comp, op_comp, eqToHom_op, eqToHom_op, Functor.map_comp, Functor.map_comp,
-    eqToHom_map, eqToHom_map] at h1
-  simp only [op_comp, eqToHom_op, Functor.map_comp, eqToHom_map,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at h1 h2
+  have h2 := cut.map_op_heq_of_conj_eqToHom (h2_eq (dualCell α))
   have hhr : cut.map (plusOrdinal.map (dualCell α ▷ swapPath r)).op ≍
       cut.map (plusOrdinal.map (dualCell α ▷ (g ≫ r'))).op :=
     congr_arg_heq (fun x : minus ⟶ plus ↦
@@ -367,11 +368,8 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_unit
       eqToHom (cut_f_swapPath_eq ((l ≫ 𝟙 plus) ≫ (r' ≫ f))) ≫
       (forgetBot.map (botOrdinal.map ((l ◁ unit) ▷ (r' ≫ f))) ▷ ofCard 1) ≫
       eqToHom (cut_f_swapPath_eq ((l ≫ (f ≫ g)) ≫ (r' ≫ f))).symm := by
-  have hL := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cutInclusion).map k.op)
-    (f_whiskerLeft_dualCell_unit l r'))
-  erw [op_comp, op_comp, eqToHom_op, eqToHom_op, Functor.map_comp, Functor.map_comp,
-    eqToHom_map, eqToHom_map] at hL
-  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hL
+  have hL := (plusOrdinal.op ⋙ cutInclusion).map_op_heq_of_conj_eqToHom
+    (f_whiskerLeft_dualCell_unit l r')
   have hmid := cutInclusion_map_plusOrdinal_whiskerRight_whiskerLeft l ((f ◁ counit) ▷ g) r'
   have hcounit : cutInclusion.map (plusOrdinal.map ((f ◁ counit) ▷ g)).op =
       ofCard 1 ◁ (WithInitial.starInitial.to (ofCard 1) ▷ ofCard 1) := by
@@ -408,21 +406,20 @@ private lemma forgetBot_botOrdinal_map_whiskerLeft_counit (l' : plus ⟶ plus) :
     forgetBot.map (botOrdinal.map ((l' ≫ f) ◁ counit)) =
       eqToHom (by
         rw [botOrdinal_obj_eq, forgetBot_obj]
-        exact eq_of_card_eq (by
+        exact card_injective (by
           have hl := length_plusSimplex_obj (plusOrdinal.obj l')
           have h1 : ((l' ≫ f) ≫ (g ≫ f)).length = l'.length + 3 := by
             dsimp only [CategoryStruct.comp, plus, minus]
             simp only [Path.length_comp, length_f, length_g]
           rw [plusSimplex_obj_plusOrdinal_obj] at hl
-          dsimp only [BotPreserving.mk, inclusion, WithInitial.incl]
-          simp only [card_of, card_tensorObj]
+          dsimp only [BotPreserving.mk]
+          simp only [inclusion_obj, card_of, card_tensorObj]
           omega)) ≫
         (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷ plusOrdinal.obj l') ≫
       eqToHom (by
         rw [Category.comp_id, ← plusOrdinal_obj_comp_g, Category.assoc, plusOrdinal_obj_comp_f_g]
-        exact eq_of_card_eq (by
-          dsimp only [inclusion, WithInitial.incl]
-          simp only [card_tensorObj, card_of, card_ofCard]
+        exact card_injective (by
+          simp only [card_tensorObj, inclusion_obj, card_of, card_ofCard]
           omega)) := by
   have h1 := heq_of_eq (congrArg (fun γ ↦ forgetBot.map (botOrdinal.map γ))
     (Bicategory.comp_whiskerLeft l' f counit))
@@ -454,19 +451,11 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_counit_zero
       (forgetBot.map (botOrdinal.map (((l' ≫ f) ◁ counit) ▷ 𝟙 minus)) ▷ ofCard 1) ≫
       eqToHom (cut_f_swapPath_eq (((l' ≫ f) ≫ 𝟙 minus) ≫ 𝟙 minus)).symm := by
   -- Dualize `f ◁ dualCell _` and distribute `cutInclusion ∘ plusOrdinal.op` over whiskering.
-  have hL := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cutInclusion).map k.op)
-    (f_whiskerLeft_dualCell_counit l' (𝟙 minus)))
-  erw [op_comp, op_comp, eqToHom_op, eqToHom_op, Functor.map_comp, Functor.map_comp,
-    eqToHom_map, eqToHom_map] at hL
-  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hL
+  have hL := (plusOrdinal.op ⋙ cutInclusion).map_op_heq_of_conj_eqToHom
+    (f_whiskerLeft_dualCell_counit l' (𝟙 minus))
   have hmid := cutInclusion_map_plusOrdinal_whiskerRight_whiskerLeft
     (l' ≫ f ≫ g) unit (swapPath (𝟙 minus))
-  -- Compute the cut of `unit` and simplify the target right unitor in `botOrdinal`.
-  have hunit : cutInclusion.map (plusOrdinal.map unit).op =
-      inclusion.map (SimplexCategory.σ (0 : Fin 1)) := by
-    dsimp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion, wideInducedFunctor]
-    rw [plusOrdinal_map_unit]
-    exact congrArg inclusion.map (Subsingleton.elim (α := ⦋1⦌ ⟶ ⦋0⦌) _ _)
+  -- Simplify the target right unitor in `botOrdinal`.
   have hR := heq_of_eq (congrArg (fun γ ↦ forgetBot.map (botOrdinal.map γ) ▷ ofCard 1)
     (Bicategory.whiskerRight_id ((l' ≫ f) ◁ counit)))
   simp only [Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
@@ -484,7 +473,7 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_counit_zero
   apply eq_of_heq
   refine (hL.trans hmid).trans ?_
   refine (congr_arg_heq (fun x ↦ plusOrdinal.obj (swapPath (𝟙 minus)) ◁
-    (x ▷ plusOrdinal.obj (l' ≫ f ≫ g))) hunit).trans ?_
+    (x ▷ plusOrdinal.obj (l' ≫ f ≫ g))) cutInclusion_map_plusOrdinal_unit).trans ?_
   refine (congr_arg_heq (fun T ↦ plusOrdinal.obj (swapPath (𝟙 minus)) ◁
     (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷ T)) (plusOrdinal_obj_comp_f_g l')).trans ?_
   refine (congr_arg_heq (fun S ↦ S ◁ (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷
@@ -497,17 +486,21 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_counit_zero
 private lemma plusOrdinal_obj_swapPath_g_loopPow (b' : ℕ) :
     plusOrdinal.obj (swapPath (g ≫ ((f ≫ g).loopPow b' ≫ f))) =
       ofCard 1 ⊗ plusOrdinal.obj ((f ≫ g).loopPow b') := by
+  have hs : (swapPath (g ≫ ((f ≫ g).loopPow b' ≫ f)) : plus ⟶ plus) =
+      f ≫ (swapPath ((f ≫ g).loopPow b') ≫ g) :=
+    (swapPath_comp g ((f ≫ g).loopPow b' ≫ f)).trans <|
+      congrArg (f ≫ ·) <|
+        (swapPath_comp ((f ≫ g).loopPow b') f).trans (congrArg (_ ≫ ·) swapPath_f)
   have hp : (swapPath (g ≫ ((f ≫ g).loopPow b' ≫ f)) : plus ⟶ plus) =
-      (f ≫ g).loopPow (b' + 1) := by
-    apply WalkingAdjunctionQuiver.length_injective
-    repeat first
-      | erw [length_swapPath]
-      | erw [Path.length_comp]
-      | erw [Path.length_loopPow]
-      | erw [length_f]
-    omega
+      (f ≫ g).loopPow (b' + 1) :=
+    hs.trans <|
+      (congrArg (f ≫ ·) (swapPath_comp_g _)).trans <|
+        (Strict.assoc f g _).symm.trans <|
+          (congrArg (· ≫ (f ≫ g).loopPow b') (Path.loopPow_one (f ≫ g)).symm).trans <|
+            (Path.loopPow_add (f ≫ g) 1 b').symm.trans
+              (congrArg (f ≫ g).loopPow (Nat.add_comm 1 b'))
   rw [congrArg plusOrdinal.obj hp, plusOrdinal_obj_loopPow]
-  exact eq_of_card_eq (by
+  exact card_injective (by
     simp only [card_tensorObj, card_ofCard, plusOrdinal_obj_loopPow]
     omega)
 
@@ -523,19 +516,11 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_counit_succ
   let r₁ : plus ⟶ plus := (f ≫ g).loopPow b'
   let r : minus ⟶ minus := g ≫ (r₁ ≫ f)
   -- Dualize `f ◁ dualCell _` and distribute `cutInclusion ∘ plusOrdinal.op` over whiskering.
-  have hL := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cutInclusion).map k.op)
-    (f_whiskerLeft_dualCell_counit l' r))
-  erw [op_comp, op_comp, eqToHom_op, eqToHom_op, Functor.map_comp, Functor.map_comp,
-    eqToHom_map, eqToHom_map] at hL
-  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hL
+  have hL := (plusOrdinal.op ⋙ cutInclusion).map_op_heq_of_conj_eqToHom
+    (f_whiskerLeft_dualCell_counit l' r)
   have hmid := cutInclusion_map_plusOrdinal_whiskerRight_whiskerLeft
     (l' ≫ f ≫ g) unit (swapPath r)
-  -- Evaluate `cut` on `unit` and simplify the target `botOrdinal` right-whisker formula.
-  have hunit : cutInclusion.map (plusOrdinal.map unit).op =
-      inclusion.map (SimplexCategory.σ (0 : Fin 1)) := by
-    dsimp only [cutInclusion, Functor.comp_map, wideSubcategoryInclusion, wideInducedFunctor]
-    rw [plusOrdinal_map_unit]
-    exact congrArg inclusion.map (Subsingleton.elim (α := ⦋1⦌ ⟶ ⦋0⦌) _ _)
+  -- Simplify the target `botOrdinal` right-whisker formula.
   have hR := congrArg (fun k ↦ forgetBot.map k ▷ ofCard 1)
     (botOrdinal_map_whiskerRight_g_comp_comp_f ((l' ≫ f) ◁ counit) r₁)
   simp only [Functor.map_comp, eqToHom_map, MonoidalCategory.comp_whiskerRight,
@@ -552,7 +537,7 @@ private lemma cut_map_plusOrdinal_whiskerLeft_f_dualCell_counit_succ
   apply eq_of_heq
   refine (hL.trans hmid).trans ?_
   refine (congr_arg_heq (fun x ↦ plusOrdinal.obj (swapPath r) ◁
-    (x ▷ plusOrdinal.obj (l' ≫ f ≫ g))) hunit).trans ?_
+    (x ▷ plusOrdinal.obj (l' ≫ f ≫ g))) cutInclusion_map_plusOrdinal_unit).trans ?_
   refine (congr_arg_heq (fun T ↦ plusOrdinal.obj (swapPath r) ◁
     (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷ T)) (plusOrdinal_obj_comp_f_g l')).trans ?_
   refine (congr_arg_heq (fun S ↦ S ◁ (inclusion.map (SimplexCategory.σ (0 : Fin 1)) ▷
@@ -663,16 +648,11 @@ theorem cut_minusOrdinal_map_whiskerLeft (p : minus ⟶ plus) {q r : plus ⟶ mi
   let p' : plus ⟶ plus := (f ≫ g).loopPow (topOrdinal.obj p).obj.len
   rw [Quiver.Hom.unop_inj (minusOrdinal_map (p ◁ β))]
   -- Dualize `p ◁ β`, factor `swapPath p = p' ≫ f`, and commute past `plusOrdinal` and `cut`.
-  have h0 := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cutInclusion).map k.op)
-    (dualCell_whiskerLeft p β))
-  have h1 := heq_of_eq (congrArg (fun k ↦ (plusOrdinal.op ⋙ cutInclusion).map k.op)
-    (swapPath_whiskerLeft_eq p β))
-  have h2 := heq_of_eq (congrArg (fun k ↦ cutInclusion.map k.op)
-    (plusOrdinal_map_whiskerLeft p' (f ◁ dualCell β)))
-  erw [op_comp, op_comp, eqToHom_op, eqToHom_op, Functor.map_comp, Functor.map_comp,
-    eqToHom_map, eqToHom_map] at h0 h1
-  simp only [op_comp, eqToHom_op, Functor.map_comp, eqToHom_map,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at h0 h1 h2
+  have h0 := (plusOrdinal.op ⋙ cutInclusion).map_op_heq_of_conj_eqToHom (dualCell_whiskerLeft p β)
+  have h1 := (plusOrdinal.op ⋙ cutInclusion).map_op_heq_of_conj_eqToHom
+    (swapPath_whiskerLeft_eq p β)
+  have h2 := cutInclusion.map_op_heq_of_conj_eqToHom
+    (plusOrdinal_map_whiskerLeft p' (f ◁ dualCell β))
   -- Evaluate `cut` on `f ◁ dualCell β`, reassociate right whiskering, and match `botTopOrdinalSum`.
   have h3 := heq_of_eq (inclusion_map_cut_map_whiskerRight
     (plusOrdinal.map (f ◁ dualCell β)) (plusOrdinal.obj p'))
@@ -682,8 +662,7 @@ theorem cut_minusOrdinal_map_whiskerLeft (p : minus ⟶ plus) {q r : plus ⟶ mi
   have hwr := whiskerRight_whiskerRight (forgetBot.map (botOrdinal.map β)) (ofCard 1)
     (plusOrdinal.obj p')
   have hcard : ofCard 1 ⊗ plusOrdinal.obj p' = inclusion.obj (topOrdinal.obj p).obj :=
-    eq_of_card_eq (by
-      dsimp only [inclusion, WithInitial.incl]
+    card_injective (by
       simp [card_tensorObj, card_ofCard, p', plusOrdinal_obj_loopPow, Nat.add_comm])
   have hrhs : I.map (botTopOrdinalSum.map (botOrdinal.map β ×ₘ 𝟙 (topOrdinal.obj p))) =
       forgetBot.map (botOrdinal.map β) ▷ inclusion.obj (topOrdinal.obj p).obj := by

@@ -21,8 +21,8 @@ morphism is a monotone map of the underlying finite ordinals. This file records 
 * `TauCeti.AugmentedSimplexCategory.ofCard`, `TauCeti.AugmentedSimplexCategory.homOfOrderHom`:
   the object with `n` elements and the morphism given by a monotone map, with their
   functoriality and the round trips `card_ofCard`, `AugmentedSimplexCategory.ofCard_card`,
-  `AugmentedSimplexCategory.eq_of_card_eq`, `toOrderHom_homOfOrderHom` and
-  `homOfOrderHom_toOrderHom`.
+  `AugmentedSimplexCategory.card_injective`, `AugmentedSimplexCategory.card_inj`,
+  `toOrderHom_homOfOrderHom` and `homOfOrderHom_toOrderHom`.
 -/
 
 public section
@@ -155,8 +155,14 @@ open TauCeti.AugmentedSimplexCategory
 lemma ofCard_card (X : AugmentedSimplexCategory) : ofCard (card X) = X := by
   cases X <;> rfl
 
-/-- Two objects of the augmented simplex category with the same cardinality are equal. -/
-lemma eq_of_card_eq {X Y : AugmentedSimplexCategory} (h : X.card = Y.card) : X = Y := by
+/-- Cardinality determines an object of the augmented simplex category. -/
+lemma card_injective : Function.Injective card := fun X Y h ↦ by
   rw [← ofCard_card X, ← ofCard_card Y, h]
+
+/-- Two objects of the augmented simplex category are equal if and only if they have the same
+cardinality. -/
+@[simp]
+lemma card_inj {X Y : AugmentedSimplexCategory} : X.card = Y.card ↔ X = Y :=
+  card_injective.eq_iff
 
 end AugmentedSimplexCategory
