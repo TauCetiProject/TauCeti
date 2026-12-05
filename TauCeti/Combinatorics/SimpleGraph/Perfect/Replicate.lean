@@ -220,8 +220,15 @@ private def induceEmbeddingGetD {s : Set (Option V)} (h : ¬(none ∈ s ∧ some
     (G.replicate x).induce s ↪g G where
   toFun a := a.val.getD x
   inj' := by
-    rintro ⟨a | a, ha⟩ ⟨b | b, hb⟩ hab <;> simp only [Option.getD_none,
-      Option.getD_some] at hab <;> subst_vars <;> first | rfl | exact absurd ⟨‹_›, ‹_›⟩ h
+    rintro ⟨_ | a, ha⟩ ⟨_ | b, hb⟩ hab
+    · rfl
+    · -- the new vertex and `some b` both go to `x = b`, so `s` contains the new vertex and `x`
+      obtain rfl : x = b := hab
+      exact (h ⟨ha, hb⟩).elim
+    · obtain rfl : a = x := hab
+      exact (h ⟨hb, ha⟩).elim
+    · obtain rfl : a = b := hab
+      rfl
   map_rel_iff' {a b} :=
     (replicate_adj_iff_adj_getD (fun ha hb ↦ h ⟨ha ▸ a.property, hb ▸ b.property⟩)
       fun hb ha ↦ h ⟨hb ▸ b.property, ha ▸ a.property⟩).symm
