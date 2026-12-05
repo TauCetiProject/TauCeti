@@ -46,7 +46,10 @@ private theorem isExtreme_convexHull_inter (hs : s ∈ K.faces) (B : Set E) :
     IsExtreme 𝕜 (convexHull 𝕜 (s : Set E)) (convexHull 𝕜 ((s : Set E) ∩ B)) := by
   have him : ((↑) : s → E) '' (((↑) : s → E) ⁻¹' B) = (s : Set E) ∩ B := by
     rw [Set.image_preimage_eq_inter_range, Subtype.range_coe, Set.inter_comm]
-  simpa only [Subtype.range_coe, him] using
+  have hr : range ((↑) : s → E) = (s : Set E) := by
+    ext v
+    simp
+  simpa only [hr, him] using
     (K.indep hs).isExtreme_convexHull (((↑) : s → E) ⁻¹' B)
 
 /-- A subdivision of a subcomplex restricts to its intersection with every simplex of the
