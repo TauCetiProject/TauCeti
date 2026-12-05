@@ -57,8 +57,8 @@ continuous representation `σ`, in which `σ g` is the identity exactly when the
 ineffective
 (`TauCeti.Diffeology.exists_linear_isotropy_action_isInduction_of_proper_source_target`).
 Dividing out the ineffective kernel gives the effective local model: an induction with D-open image
-from `B / Γ`, where the finite linear group `Γ`, the image of `Aut x` in the general linear group of
-`E`, acts faithfully
+from `B / Γ`, where the linear group `Γ`, the image of `Aut x` in the general linear group of
+`E`, is finite (as `Aut x` is, `TauCeti.finite_aut_of_proper_source_target`) and acts faithfully
 (`TauCeti.Diffeology.exists_linear_quotient_isInduction_of_proper_source_target`). So the coarse
 diffeology is locally modelled on quotients of open sets of `E` by finite linear groups, as are the
 diffeological orbifolds of Iglesias-Zemmour, Karshon and Zadka.
@@ -243,7 +243,8 @@ theorem isOpen_range_of_mk_eq_isomorphismClassesMk_comp {X : Type*} {f : X → C
   have hrange : range φ = range φU := by
     rw [← Quotient.mk_surjective.range_comp φ, ← Quotient.mk_surjective.range_comp φU,
       show φ ∘ Quotient.mk r = Quotient.mk _ ∘ f from funext hφ,
-      show φU ∘ Quotient.mk _ = Quotient.mk _ ∘ ((↑) : range f → C) from rfl, range_comp,
+      show φU ∘ Quotient.mk _ = Quotient.mk _ ∘ ((↑) : range f → C) from
+        funext fun _ ↦ Quotient.map_mk _ _ _, range_comp,
       range_comp, Subtype.range_coe]
   rw [hrange]
   exact isOpen_range_of_mk_eq_isomorphismClassesMk hU htr fun _ ↦ rfl
@@ -404,10 +405,11 @@ theorem exists_linear_isotropy_action_isInduction_of_proper_source_target
 hypotheses of `TauCeti.Diffeology.exists_isotropy_action_isInduction_of_proper_source_target`,
 with an inner product on the model space `E`, every object `x` has a coarse chart modelled on a
 finite linear quotient: there are a homomorphism `ρ` from the isotropy group `Aut x` to the general
-linear group of `E`, an open subset `B` of `E` containing `0` and invariant under the finite
-linear group `ρ.range`, and an induction `B / ρ.range → C / ≅` with D-open image sending the orbit
-of `0` to the class of `x`. So the coarse diffeology is locally diffeomorphic to quotients of open
-subsets of `E` by finite subgroups of its general linear group.
+linear group of `E` with finite image `ρ.range` (since `Aut x` is finite, by
+`TauCeti.finite_aut_of_proper_source_target`), an open subset `B` of `E` containing `0` and
+invariant under `ρ.range`, and an induction `B / ρ.range → C / ≅` with D-open image sending
+the orbit of `0` to the class of `x`. So the coarse diffeology is locally diffeomorphic to
+quotients of open subsets of `E` by finite subgroups of its general linear group.
 
 An isotropy arrow `g` lies in the kernel of `ρ` exactly when it is ineffective, that is, induces
 the identity germ at `x`. For a topological groupoid these arrows form the ineffective kernel
@@ -423,7 +425,7 @@ theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Qui
       p.val.1.comp p.val.2 p.property)
     (x : C) :
     ∃ (ρ : Aut x →* (E →L[ℝ] E)ˣ) (B : SubMulAction ρ.range E) (h₀ : (0 : E) ∈ B)
-      (φ : orbitRel.Quotient ρ.range B → Quotient (isIsomorphicSetoid C)),
+      (φ : orbitRel.Quotient ρ.range B → Quotient (isIsomorphicSetoid C)), Finite ρ.range ∧
       (∀ g : Aut x, ρ g = 1 ↔ (⟨x, x, g.asIso.hom⟩ : Quiver.Total C) ∈ ineffectiveArrows C) ∧
       IsOpen (B : Set E) ∧ φ (Quotient.mk _ ⟨0, h₀⟩) = Quotient.mk _ x ∧ IsInduction φ ∧
       IsOpen[_root_.Diffeology.dTopology] (range φ) := by
@@ -431,9 +433,9 @@ theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Qui
     exists_linear_isotropy_action_isInduction_of_proper_source_target hp hs ht hu hc x
   let ρ : Aut x →* (E →L[ℝ] E)ˣ := σ.toMonoidHom.toHomUnits
   -- The linear group `ρ.range` acts on `E` through the representation `σ`.
-  have hρ (g : Aut x) (v : E) : (⟨ρ g, g, rfl⟩ : ρ.range) • v = σ g v := by
-    rw [Subgroup.smul_def, Units.smul_def, ContinuousLinearMap.smul_def, MonoidHom.coe_toHomUnits,
-      ContRepresentation.toMonoidHom_apply]
+  -- This holds by definition: the subgroup action is that of the unit `ρ g`, whose underlying
+  -- linear map is `σ g`.
+  have hρ (g : Aut x) (v : E) : (⟨ρ g, g, rfl⟩ : ρ.range) • v = σ g v := rfl
   let Bs : SubMulAction ρ.range E :=
     { carrier := B
       smul_mem' := by
@@ -445,20 +447,23 @@ theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Qui
   let ι : DSmoothEquiv Bs B :=
     ⟨Equiv.subtypeEquivRight fun _ ↦ Iff.rfl, dSmooth_subtype_val.subtype_mk _,
       dSmooth_subtype_val.subtype_mk _⟩
+  have hι (v : Bs) : (ι v : E) = v := rfl
   have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) := by
     rw [orbitRel_apply, orbitRel_apply, mem_orbit_iff, mem_orbit_iff]
     constructor
     · rintro ⟨⟨_, g, rfl⟩, hg⟩
-      exact ⟨g, Subtype.ext (by rw [hsmul, ← hρ]; exact congrArg Subtype.val hg)⟩
+      exact ⟨g, Subtype.ext (by rw [hsmul, hι, hι, ← hρ]; exact congrArg Subtype.val hg)⟩
     · rintro ⟨g, hg⟩
       refine ⟨⟨ρ g, g, rfl⟩, Subtype.ext ?_⟩
-      rw [SubMulAction.val_smul, hρ]
-      exact (hsmul g (ι w)).symm.trans (congrArg Subtype.val hg)
+      rw [SubMulAction.val_smul, hρ, ← hι w, ← hsmul g (ι w)]
+      exact congrArg Subtype.val hg
   let e := ι.quotientCongr hrel
-  refine ⟨ρ, Bs, h₀, φ ∘ e, fun g ↦ ?_, B.isOpen, ?_, hφ.comp e.isInduction, ?_⟩
+  have := finite_aut_of_proper_source_target hp hs.isLocalHomeomorph x
+  refine ⟨ρ, Bs, h₀, φ ∘ e, .of_surjective _ ρ.rangeRestrict_surjective, fun g ↦ ?_, B.isOpen,
+    ?_, hφ.comp e.isInduction, ?_⟩
   · rw [← hker, ← Units.val_eq_one, MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply]
   · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_mk,
-      show ι ⟨0, h₀⟩ = z from Subtype.ext hz.symm, hφx]
+      show ι ⟨0, h₀⟩ = z from Subtype.ext ((hι _).trans hz.symm), hφx]
   · rw [range_comp, EquivLike.range_eq_univ, image_univ]
     exact hφo
 

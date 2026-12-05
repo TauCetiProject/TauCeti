@@ -102,7 +102,7 @@ theorem map_eq_one_iff_mem_germKernel (σ : ContRepresentation 𝕜 G E)
       filter_upwards [h] with v hv
       rw [← hσ]
       exact congrArg Subtype.val hv
-    simpa [ContinuousLinearMap.one_def] using hev.fderiv_eq (𝕜 := 𝕜)
+    rw [← (σ g).fderiv (x := (z : E)), hev.fderiv_eq, fderiv_id, ContinuousLinearMap.one_def]
 
 end ContRepresentation
 
