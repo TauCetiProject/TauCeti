@@ -40,10 +40,11 @@ theorem trace_pow_add_vecMulVec_of_mulVec_eq_smul {A : Matrix ι ι R} {u : ι �
     | succ p ih =>
       obtain ⟨w, hw, hwu⟩ := ih
       refine ⟨(c + v ⬝ᵥ u) • w + v ᵥ* A ^ p, ?_, ?_⟩
-      · rw [pow_succ', hw, mul_add, add_mul, add_mul, mul_vecMulVec, hu,
-          vecMulVec_mul_vecMulVec, vecMulVec_mul, ← pow_succ']
+      · simp only [pow_succ', hw, mul_add, add_mul, mul_vecMulVec, hu,
+          vecMulVec_mulVec, vecMulVec_mul]
         ext i j
-        simp only [Matrix.add_apply, vecMulVec_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        simp only [Matrix.add_apply, vecMulVec_apply, Pi.add_apply, Pi.smul_apply,
+          smul_eq_mul, op_smul_eq_mul]
         ring
       · rw [add_dotProduct, smul_dotProduct, ← dotProduct_mulVec,
           pow_mulVec_eq_pow_smul hu, dotProduct_smul, hwu]

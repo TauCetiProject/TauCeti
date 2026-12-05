@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.Matrix.Trace.RankOne
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
@@ -36,47 +37,57 @@ namespace SimpleGraph
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
   {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
 
+/-- Subtracting the all-ones matrix from a regular graph's Seidel matrix replaces the
+contribution of its constant eigenvector to each trace of a power. -/
+theorem IsRegularOfDegree.trace_pow_seidelMatrix_sub_of_one {k : ℕ}
+    (hG : G.IsRegularOfDegree k) (R : Type*) [CommRing R] (j : ℕ) :
+    ((G.seidelMatrix R - of 1) ^ j).trace = (G.seidelMatrix R ^ j).trace +
+      (-1 - 2 * (k : R)) ^ j - ((Fintype.card V : R) - 1 - 2 * k) ^ j := by
+  have hu : G.seidelMatrix R *ᵥ (1 : V → R) =
+      ((Fintype.card V : R) - 1 - 2 * k) • (1 : V → R) := by
+    ext i
+    simpa using congrFun (hG.seidelMatrix_mulVec_const R 1) i
+  have hJ : vecMulVec (1 : V → R) (-1) = -(of 1 : Matrix V V R) := by
+    ext i j
+    simp [vecMulVec_apply]
+  have htr := trace_pow_add_vecMulVec_of_mulVec_eq_smul hu (-1) j
+  rw [hJ, ← sub_eq_add_neg] at htr
+  simpa [dotProduct, sub_eq_add_neg, add_assoc, add_left_comm, add_comm] using htr
+
 /-- Regular graphs of the same degree with equal Seidel characteristic polynomials have
-equal adjacency characteristic polynomials, even on different vertex types. -/
-theorem charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq {k : ℕ}
+equal adjacency characteristic polynomials over any commutative ring without additive torsion,
+even on different vertex types. -/
+theorem charpoly_adjMatrix_eq_of_charpoly_seidelMatrix_eq
+    {R : Type*} [CommRing R] [IsAddTorsionFree R] {k : ℕ}
     (hG : G.IsRegularOfDegree k) (hH : H.IsRegularOfDegree k)
-    (h : (G.seidelMatrix ℝ).charpoly = (H.seidelMatrix ℝ).charpoly) :
-    (G.adjMatrix ℝ).charpoly = (H.adjMatrix ℝ).charpoly := by
+    (h : (G.seidelMatrix R).charpoly = (H.seidelMatrix R).charpoly) :
+    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  nontriviality R
   have hcard : Fintype.card V = Fintype.card W := by
     simpa only [charpoly_natDegree_eq_dim] using congrArg Polynomial.natDegree h
-  let c : ℝ := Fintype.card V - 1 - 2 * k
-  have hGu : G.seidelMatrix ℝ *ᵥ (1 : V → ℝ) = c • (1 : V → ℝ) := by
-    ext i
-    simpa [c] using congrFun (hG.seidelMatrix_mulVec_const ℝ 1) i
-  have hHu : H.seidelMatrix ℝ *ᵥ (1 : W → ℝ) = c • (1 : W → ℝ) := by
-    ext i
-    simpa [c, hcard] using congrFun (hH.seidelMatrix_mulVec_const ℝ 1) i
-  have hsub : (G.seidelMatrix ℝ - of 1).charpoly =
-      (H.seidelMatrix ℝ - of 1).charpoly := by
+  have hsub : (G.seidelMatrix R - of 1).charpoly =
+      (H.seidelMatrix R - of 1).charpoly := by
     apply Matrix.charpoly_eq_of_trace_pow_eq hcard
     intro j _ _
-    have hGtr := trace_pow_add_vecMulVec_of_mulVec_eq_smul hGu (-1) j
-    have hHtr := trace_pow_add_vecMulVec_of_mulVec_eq_smul hHu (-1) j
-    have hJG : vecMulVec (1 : V → ℝ) (-1) = -(of 1 : Matrix V V ℝ) := by
-      ext i j
-      simp [vecMulVec_apply]
-    have hJH : vecMulVec (1 : W → ℝ) (-1) = -(of 1 : Matrix W W ℝ) := by
-      ext i j
-      simp [vecMulVec_apply]
-    rw [hJG, ← sub_eq_add_neg] at hGtr
-    rw [hJH, ← sub_eq_add_neg] at hHtr
-    rw [hGtr, hHtr, Matrix.trace_pow_eq_of_charpoly_eq h j]
-    simp [dotProduct, hcard]
-  have hsubshift := congrArg (fun p : ℝ[X] ↦ p.comp (X + C (-1))) hsub
+    rw [hG.trace_pow_seidelMatrix_sub_of_one R j, hH.trace_pow_seidelMatrix_sub_of_one R j,
+      Matrix.trace_pow_eq_of_charpoly_eq h j, hcard]
+  have hsubshift := congrArg (fun p : R[X] ↦ p.comp (X + C (-1))) hsub
   rw [← charpoly_sub_scalar, ← charpoly_sub_scalar] at hsubshift
-  have hscaled : ((-2 : ℝ) • G.adjMatrix ℝ).charpoly =
-      ((-2 : ℝ) • H.adjMatrix ℝ).charpoly := by
+  have hscaled : ((-2 : R) • G.adjMatrix R).charpoly =
+      ((-2 : R) • H.adjMatrix R).charpoly := by
     convert hsubshift using 2 <;>
-      rw [seidelMatrix_eq_of_one_sub_one_sub_two_nsmul_adjMatrix ℝ, scalar_apply,
+      rw [seidelMatrix_eq_of_one_sub_one_sub_two_nsmul_adjMatrix R, scalar_apply,
         ← smul_one_eq_diagonal] <;> module
-  have hcomp := congrArg (fun p : ℝ[X] ↦ p.comp (C (-2) * X)) hscaled
+  have hcomp := congrArg (fun p : R[X] ↦ p.comp (C (-2) * X)) hscaled
   rw [charpoly_smul_comp_C_mul_X, charpoly_smul_comp_C_mul_X, ← hcard] at hcomp
-  exact mul_left_cancel₀ (C_ne_zero.mpr (pow_ne_zero _ (by norm_num))) hcomp
+  ext i
+  have hi := congrArg (fun p : R[X] ↦ p.coeff i) hcomp
+  simp only [coeff_C_mul] at hi
+  have htwo : IsRegular (2 : R) :=
+    TauCeti.isRegular_natCast_of_ne_zero (by decide : 2 ≠ 0)
+  have hneg : IsRegular (-2 : R) := by
+    simpa using isUnit_neg_one.isRegular.mul htwo
+  exact (hneg.pow _).left hi
 
 /-- Regular graphs of the same degree with equal Seidel characteristic polynomials are
 adjacency-cospectral (Brouwer–Haemers, §1.8.2). -/
