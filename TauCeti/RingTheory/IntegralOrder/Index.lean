@@ -59,8 +59,12 @@ theorem integralClosureIndex_def (Λ : Subalgebra ℤ E) :
 that is, of `𝓞_E / Λ` when `Λ ≤ 𝓞_E`. -/
 theorem integralClosureIndex_eq_card (Λ : Subalgebra ℤ E) :
     integralClosureIndex Λ = Nat.card (integralClosure ℤ E ⧸
-      (Subalgebra.toSubmodule Λ).comap (integralClosure ℤ E).val.toLinearMap) :=
-  (rfl)
+      (Subalgebra.toSubmodule Λ).comap (integralClosure ℤ E).val.toLinearMap) := by
+  rw [integralClosureIndex_def, AddSubgroup.relIndex, AddSubgroup.index_eq_card]
+  -- `subgroupOf` is the comap along the inclusion of `𝓞_E`, as is `Submodule.comap` along `val`,
+  -- and the quotient by a submodule is by construction the quotient by its additive subgroup
+  -- (Mathlib's `Submodule.cardQuot_apply` is also proved by `rfl` for this reason)
+  rfl
 
 /-- The index multiplies the integral closure into `Λ`: `[𝓞_E : Λ] • x ∈ Λ` for `x ∈ 𝓞_E`. -/
 theorem nsmul_integralClosureIndex_mem {Λ : Subalgebra ℤ E} {x : E}

@@ -40,11 +40,6 @@ orders of the factors.
   étale `F`-algebra is an `R`-order.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralClosure_of_etale`: it is the unique maximal
   order.
-* `TauCeti.IntegralOrder.IsOrder.isOrder_iff_le_integralClosure`: over a noetherian `R` whose
-  integral closure in `E` is a finite `R`-module, a subalgebra containing an order is an order
-  exactly when it lies in the integral closure.
-* `TauCeti.IntegralOrder.IsOrder.setOf_overorder_eq_Icc`: in that setting, the overorders of `Λ`
-  form the interval `[Λ, 𝓞_E]`.
 * `TauCeti.IntegralOrder.IsOrder.integralClosureIndex_ne_zero`: the index of a `ℤ`-order in an
   étale `ℚ`-algebra is finite.
 * `TauCeti.IntegralOrder.IsOrder.finite_setOf_overorder`: a `ℤ`-order in an étale `ℚ`-algebra has
@@ -60,37 +55,6 @@ public section
 open Module Submodule
 
 namespace TauCeti.IntegralOrder
-
-section Commutative
-
-variable {R F E : Type*} [CommRing R] [CommRing F] [CommRing E] [Algebra F E] [Algebra R E]
-  [IsNoetherianRing R] [Module.Finite R (integralClosure R E)]
-
-namespace IsOrder
-
-variable {Λ Γ : Subalgebra R E}
-
-/-- Over a noetherian ring `R` whose integral closure in `E` is a finite `R`-module, a subalgebra
-containing an order is an order exactly when it lies in the integral closure of `R`. -/
-theorem isOrder_iff_le_integralClosure (hΛ : IsOrder F Λ) (hle : Λ ≤ Γ) :
-    IsOrder F Γ ↔ Γ ≤ integralClosure R E := by
-  refine ⟨le_integralClosure, fun h => ?_⟩
-  have : Module.Finite R Γ := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule Γ)).2
-    ((Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E))).1
-      inferInstance |>.of_le h)
-  exact hΛ.of_le hle
-
-/-- **Overorders form an interval.** Over a noetherian ring `R` whose integral closure in `E` is a
-finite `R`-module, the orders containing an order `Λ` are exactly the subalgebras between `Λ` and
-the integral closure of `R`. -/
-theorem setOf_overorder_eq_Icc (hΛ : IsOrder F Λ) :
-    {Γ : Subalgebra R E | Λ ≤ Γ ∧ IsOrder F Γ} = Set.Icc Λ (integralClosure R E) := by
-  ext Γ
-  exact and_congr_right fun hle => hΛ.isOrder_iff_le_integralClosure hle
-
-end IsOrder
-
-end Commutative
 
 section Etale
 
