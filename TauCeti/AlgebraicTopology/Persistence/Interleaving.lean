@@ -47,10 +47,10 @@ that are equal but not definitionally so.
   of the coproducts is at most the supremum of those of the summands.
 * `TauCeti.isInterleaved_iff_map_eq_zero_of_isZero`: a module is `ε`-interleaved with a zero
   module if and only if all its structure maps across `2ε` vanish.
-* `TauCeti.interleavingDist_intervalModule_Ico_of_isZero`: the interval module of `[a, b)` is at
-  interleaving distance `(b - a) / 2` from a zero module, half the length of the bar, while
-  `TauCeti.interleavingDist_intervalModule_Ici_of_isZero` puts the interval module of `[a, ∞)` at
-  distance `⊤` from it.
+* `TauCeti.interleavingDist_intervalModule_Ico_of_isZero`: over a nontrivial ring, the interval
+  module of `[a, b)` is at interleaving distance `(b - a) / 2` from a zero module, half the length
+  of the bar, while `TauCeti.interleavingDist_intervalModule_Ici_of_isZero` puts the interval
+  module of `[a, ∞)` at distance `⊤` from it.
 -/
 
 public section
