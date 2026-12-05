@@ -43,6 +43,8 @@ public import Mathlib.Analysis.RCLike.Basic
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
   homomorphisms from real-part equalities at `v` and `RCLike.I • v`.
+* `RCLike.ofReal_real_smul_eq_mul`: over `K = ℝ`, the cast scalars `(w j : ℝ)` act on a real
+  family `a` by multiplication, `(fun j ↦ (w j : ℝ) • a j) = fun j ↦ w j * a j`.
 -/
 
 public section
@@ -194,6 +196,11 @@ theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinea
 theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
   ext
   simp
+
+/-- Over `K = ℝ`, real scalars cast to `ℝ` act on a real family by multiplication. -/
+theorem ofReal_real_smul_eq_mul {ι : Type*} (w a : ι → ℝ) :
+    (fun j ↦ (ofReal (w j) : ℝ) • a j) = fun j ↦ w j * a j := by
+  simp only [ofReal_real_eq_id, id_eq, smul_eq_mul]
 
 end RCLike
 

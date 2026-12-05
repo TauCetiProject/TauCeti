@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.WeightedSequence
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -46,12 +47,6 @@ namespace TauCeti.WeightedSequenceExample
 open CompatibleCouple
 
 variable {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] {s₀ s₁ θ : ℝ}
-
-/-- Over `𝕜 = ℝ` the weights of `weightedLp`, which act on `A` as scalars cast from `ℝ` to `𝕜`, act
-on a real sequence by multiplication. -/
-private theorem ofReal_smul_eq_mul (w a : ℕ → ℝ) :
-    (fun j ↦ (RCLike.ofReal (w j) : ℝ) • a j) = fun j ↦ w j * a j := by
-  simp only [RCLike.ofReal_real_eq_id, id_eq, smul_eq_mul]
 
 /-! ### A single dyadic block -/
 
@@ -131,11 +126,11 @@ theorem exists_mem_kMethod_and_not_memℓp :
     norm_num
   obtain ⟨u, hu⟩ := mem_range_sumSpaceEmbed_weightedLp (𝕜 := ℝ) (q₀ := q₀) (q₁ := q₁) hs hθ
     ENNReal.top_ne_zero (a := fun j : ℕ ↦ (2 : ℝ) ^ (-(1 / 2 * j : ℝ))) (by
-      rw [ofReal_smul_eq_mul, hw, eLpNorm_count_top]
+      rw [RCLike.ofReal_real_smul_eq_mul, hw, eLpNorm_count_top]
       simp)
   refine ⟨u, hu, ?_, ?_⟩
   · rw [mem_kMethod_weightedLp_iff hs hθ le_top, hu]
-    rw [ofReal_smul_eq_mul, hw, memℓp_infty_iff]
+    rw [RCLike.ofReal_real_smul_eq_mul, hw, memℓp_infty_iff]
     exact ⟨1, by rintro _ ⟨j, rfl⟩; simp⟩
   · rw [hu, memℓp_infty_iff, not_bddAbove_iff]
     intro M
@@ -164,7 +159,7 @@ theorem rpow_mul_unitBlocks (s : ℝ) (N : ℕ) :
 theorem eLpNorm_rpow_mul_unitBlocks_one (s : ℝ) (N : ℕ) :
     eLpNorm (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * unitBlocks s N j) 1 Measure.count = N := by
   rw [rpow_mul_unitBlocks, eLpNorm_indicator_const (measurableSet_Iio).nullMeasurableSet
-    one_ne_zero ENNReal.one_ne_top, show (Iio N : Set ℕ) = ↑(Finset.range N) by ext; simp,
+    one_ne_zero ENNReal.one_ne_top, ← Finset.coe_range,
     Measure.count_apply_finset]
   simp
 
@@ -190,7 +185,7 @@ theorem not_exists_kMethodENorm_one_le_mul_kMethodENorm_top (hs : s₀ ≠ s₁)
       c * eLpNorm (fun j : ℕ ↦ (2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) *
         (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).sumSpaceEmbed u j) 1 Measure.count ≤
         (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ 1 u := by
-    refine ⟨_, ?_, fun u ↦ by simpa only [ofReal_smul_eq_mul] using
+    refine ⟨_, ?_, fun u ↦ by simpa only [RCLike.ofReal_real_smul_eq_mul] using
       ofReal_mul_eLpNorm_le_kMethodENorm_weightedLp (q := 1) hs hθ.1.le u⟩
     have := abs_pos.2 (sub_ne_zero.2 hs.symm)
     exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
@@ -198,7 +193,7 @@ theorem not_exists_kMethodENorm_one_le_mul_kMethodENorm_top (hs : s₀ ≠ s₁)
       (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ ∞ u ≤
         B * eLpNorm (fun j : ℕ ↦ (2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) *
           (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).sumSpaceEmbed u j) ∞ Measure.count := by
-    refine ⟨_, ?_, fun u ↦ by simpa only [ofReal_smul_eq_mul] using
+    refine ⟨_, ?_, fun u ↦ by simpa only [RCLike.ofReal_real_smul_eq_mul] using
       kMethodENorm_weightedLp_le hs hθ le_top u⟩
     exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by simp) ENNReal.ofReal_ne_top)
       (kMethodConst_lt_top hθ 1).ne
@@ -206,7 +201,7 @@ theorem not_exists_kMethodENorm_one_le_mul_kMethodENorm_top (hs : s₀ ≠ s₁)
   have key (N : ℕ) (hN : N ≠ 0) : c * N ≤ C * B := by
     obtain ⟨u, hu⟩ := mem_range_sumSpaceEmbed_weightedLp (𝕜 := ℝ) (q₀ := q₀) (q₁ := q₁) hs hθ
       ENNReal.top_ne_zero (a := unitBlocks ((1 - θ) * s₀ + θ * s₁) N) (by
-        rw [ofReal_smul_eq_mul, eLpNorm_rpow_mul_unitBlocks_top _ hN]
+        rw [RCLike.ofReal_real_smul_eq_mul, eLpNorm_rpow_mul_unitBlocks_top _ hN]
         exact ENNReal.one_lt_top)
     have hlow := hlow u
     have hup := hup u
