@@ -146,10 +146,19 @@ theorem vadd_def (ω : DivisorBundleLattice ψ m) (p : ℂ × (Fin m → ℂ)) :
       fun j : Fin m ↦ (ψ (toLattice ψ m ω) : ℂ) ^ ((j : ℕ) + 1) * p.2 j) :=
   (rfl)
 
+/-- The first projection `(z, c) ↦ z`, equivariant from the action of `DivisorBundleLattice ψ m`
+to the translation action of `L` on `ℂ`. -/
+def fstHom : ℂ × (Fin m → ℂ) →ₑ[toLattice ψ m] ℂ where
+  toFun := Prod.fst
+  map_vadd' ω p := by simp [Submodule.vadd_def, add_comm]
+
+@[simp]
+theorem fstHom_apply (p : ℂ × (Fin m → ℂ)) : fstHom ψ m p = p.1 :=
+  (rfl)
+
 /-- The action is free: already its first coordinate, a translation by `ω`, determines `ω`. -/
 instance : IsCancelVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
-  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × (Fin m → ℂ) →ₑ[toLattice ψ m] ℂ).isCancelVAdd
-    (toLattice ψ m).injective
+  (fstHom ψ m).isCancelVAdd (toLattice ψ m).injective
 
 instance : ContinuousConstVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
   ⟨fun ω ↦ by
@@ -176,9 +185,7 @@ instance (n : WithTop ℕ∞) :
 of the discrete lattice `L` on `ℂ`. -/
 instance [DiscreteTopology L] :
     ProperlyDiscontinuousVAdd (DivisorBundleLattice ψ m) (ℂ × (Fin m → ℂ)) :=
-  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ :
-      ℂ × (Fin m → ℂ) →ₑ[toLattice ψ m] ℂ).properlyDiscontinuousVAdd
-    (toLattice ψ m).injective continuous_fst
+  (fstHom ψ m).properlyDiscontinuousVAdd (toLattice ψ m).injective continuous_fst
 
 end DivisorBundleLattice
 
@@ -217,9 +224,7 @@ theorem mk_add_mul (z : ℂ) (c : Fin m → ℂ) (ω : L) :
 
 /-- The projection of the divisor bundle to the torus, induced by `(z, c) ↦ z`. -/
 def proj : DivisorBundle ψ m → AddAction.orbitRel.Quotient L ℂ :=
-  AddActionHom.orbitRelQuotientMap
-    (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ :
-      ℂ × (Fin m → ℂ) →ₑ[DivisorBundleLattice.toLattice ψ m] ℂ)
+  AddActionHom.orbitRelQuotientMap (DivisorBundleLattice.fstHom ψ m)
 
 @[simp]
 theorem proj_mk (p : ℂ × (Fin m → ℂ)) :
@@ -330,6 +335,16 @@ theorem vadd_def (ω : FlatLineSymLattice ψ m) (p : ℂ × Sym ℂ m) :
     ω +ᵥ p = (p.1 + (toLattice ψ m ω : ℂ), p.2.map ((ψ (toLattice ψ m ω) : ℂ) * ·)) :=
   (rfl)
 
+/-- The first projection `(z, D) ↦ z`, equivariant from the action of `FlatLineSymLattice ψ m` to
+the translation action of `L` on `ℂ`. -/
+def fstHom : ℂ × Sym ℂ m →ₑ[toLattice ψ m] ℂ where
+  toFun := Prod.fst
+  map_vadd' ω p := by simp [Submodule.vadd_def, add_comm]
+
+@[simp]
+theorem fstHom_apply (p : ℂ × Sym ℂ m) : fstHom ψ m p = p.1 :=
+  (rfl)
+
 end FlatLineSymLattice
 
 /-- The **relative `m`-th symmetric power** of the flat line `N` of holonomy `ψ` over the torus
@@ -362,8 +377,7 @@ theorem mk_add_map (z : ℂ) (D : Sym ℂ m) (ω : L) :
 
 /-- The projection of the fibrewise divisors to the torus, induced by `(z, D) ↦ z`. -/
 def proj : FlatLineSym ψ m → AddAction.orbitRel.Quotient L ℂ :=
-  AddActionHom.orbitRelQuotientMap
-    (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × Sym ℂ m →ₑ[FlatLineSymLattice.toLattice ψ m] ℂ)
+  AddActionHom.orbitRelQuotientMap (FlatLineSymLattice.fstHom ψ m)
 
 @[simp]
 theorem proj_mk (p : ℂ × Sym ℂ m) :
@@ -381,10 +395,7 @@ private def esymmCoord :
   map_vadd' ω p := by
     refine Prod.ext (by simp) (funext fun j ↦ ?_)
     simp only [FlatLineSymLattice.vadd_def, DivisorBundleLattice.vadd_def, comp_apply,
-      AddEquiv.apply_symm_apply, Sym.coe_map]
-    -- Multiplying the points by `a` multiplies `e_k` by `aᵏ`.
-    rw [← smul_eq_mul, Multiset.pow_smul_esymm]
-    simp only [smul_eq_mul]
+      AddEquiv.apply_symm_apply, Sym.coe_map, Multiset.esymm_map_mul]
 
 /-- The fibre divisor with prescribed elementary symmetric functions, `(z, d) ↦ (z, ofEsymm d)`,
 equivariant for the lattice actions. -/
@@ -396,9 +407,7 @@ private def ofEsymmCoord :
     refine Prod.ext (by simp) (Sym.eq_ofEsymm_iff.2 fun j ↦ ?_).symm
     simp only [FlatLineSymLattice.vadd_def, DivisorBundleLattice.vadd_def, comp_apply,
       AddEquiv.apply_symm_apply, Sym.coe_map]
-    -- Multiplying the points by `a` multiplies `e_k` by `aᵏ`.
-    rw [← Sym.esymm_ofEsymm p.2 j, ← smul_eq_mul, Multiset.pow_smul_esymm]
-    simp only [smul_eq_mul]
+    rw [← Sym.esymm_ofEsymm p.2 j, Multiset.esymm_map_mul]
 
 /-- **Fibrewise divisors are points of the divisor bundle.** The homeomorphism
 `[(z, D)] ↦ [(z, (e_(j + 1)(D))_j)]` from the effective divisors of degree `m` in the fibres of the

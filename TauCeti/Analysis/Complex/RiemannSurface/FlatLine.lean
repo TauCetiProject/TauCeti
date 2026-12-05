@@ -12,6 +12,7 @@ import Mathlib.Geometry.Manifold.Complex
 import TauCeti.Analysis.Complex.QuasiPeriodic.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.Polynomial.Vieta
 import TauCeti.Topology.Discrete
 
@@ -119,10 +120,19 @@ theorem vadd_def (ω : FlatLineLattice ψ) (p : ℂ × ℂ) :
     ω +ᵥ p = (p.1 + (toLattice ψ ω : ℂ), (ψ (toLattice ψ ω) : ℂ) * p.2) :=
   (rfl)
 
+/-- The first projection `(z, v) ↦ z`, equivariant from the action of `FlatLineLattice ψ` to the
+translation action of `L` on `ℂ`. -/
+def fstHom : ℂ × ℂ →ₑ[toLattice ψ] ℂ where
+  toFun := Prod.fst
+  map_vadd' ω p := by simp [Submodule.vadd_def, add_comm]
+
+@[simp]
+theorem fstHom_apply (p : ℂ × ℂ) : fstHom ψ p = p.1 :=
+  (rfl)
+
 /-- The action is free: already its first coordinate, a translation by `ω`, determines `ω`. -/
 instance : IsCancelVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
-  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × ℂ →ₑ[toLattice ψ] ℂ).isCancelVAdd
-    (toLattice ψ).injective
+  (fstHom ψ).isCancelVAdd (toLattice ψ).injective
 
 instance : ContinuousConstVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
   ⟨fun ω ↦ by
@@ -146,8 +156,7 @@ instance (n : WithTop ℕ∞) : ContMDiffConstVAdd 𝓘(ℝ, ℂ × ℂ) n (Flat
 /-- The action is properly discontinuous because its first coordinate is the translation action
 of the discrete lattice `L` on `ℂ`. -/
 instance [DiscreteTopology L] : ProperlyDiscontinuousVAdd (FlatLineLattice ψ) (ℂ × ℂ) :=
-  (⟨Prod.fst, fun _ _ ↦ add_comm _ _⟩ : ℂ × ℂ →ₑ[toLattice ψ] ℂ).properlyDiscontinuousVAdd
-    (toLattice ψ).injective continuous_fst
+  (fstHom ψ).properlyDiscontinuousVAdd (toLattice ψ).injective continuous_fst
 
 end FlatLineLattice
 
@@ -367,7 +376,7 @@ private theorem fiberEsymm_add (hfin : ∀ y, ((fun x ↦ proj (u x)) ⁻¹' {y}
     (z : ℂ) (ω : L) : fiberEsymm u j (z + ω) = (ψ ω : ℂ) ^ j * fiberEsymm u j z := by
   have hz : (Quotient.mk (AddAction.orbitRel L ℂ) (z + ω)) = Quotient.mk _ z :=
     L.orbitRelQuotient_mk_eq_mk_iff.2 (by simp)
-  rw [fiberEsymm, fiberEsymm, hz, ← smul_eq_mul, Multiset.pow_smul_esymm, Multiset.map_map]
+  rw [fiberEsymm, fiberEsymm, hz, ← Multiset.esymm_map_mul, Multiset.map_map]
   congr 1
   refine Multiset.map_congr rfl fun x hx ↦ ?_
   exact fiberCoord_add ((RiemannSurface.mem_fiberMultiset (hfin _)).1 hx).1 ω

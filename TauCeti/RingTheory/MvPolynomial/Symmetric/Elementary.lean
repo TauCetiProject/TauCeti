@@ -36,6 +36,7 @@ product in elementary symmetric polynomials.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
 * `Multiset.esymm_map`: elementary symmetric functions commute with ring homomorphisms.
+* `Multiset.esymm_map_mul`: multiplying a multiset by `a` multiplies `eₙ` by `aⁿ`.
 * `Multiset.esymm_nonneg`, `Multiset.esymm_eq_zero_of_le`: for a multiset of nonnegative elements
   of an ordered semiring, every `eₙ(s)` is nonnegative, and once one vanishes so do all those of
   higher degree.
@@ -129,6 +130,12 @@ theorem Multiset.esymm_map {R S F : Type*} [CommSemiring R] [CommSemiring S] [Fu
   simp only [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map, map_multiset_sum,
     Function.comp_def, map_multiset_prod]
 
+/-- Multiplying every element of a multiset by `a` multiplies its `n`-th elementary symmetric
+function by `aⁿ`: `e_n(a s) = aⁿ e_n(s)`. -/
+theorem Multiset.esymm_map_mul {R : Type*} [CommSemiring R] (a : R) (s : Multiset R) (n : ℕ) :
+    (s.map (a * ·)).esymm n = a ^ n * s.esymm n := by
+  simpa only [smul_eq_mul] using (Multiset.pow_smul_esymm a n s).symm
+
 /-- The elementary symmetric functions of a multiset of nonnegative elements of an ordered
 semiring are nonnegative. -/
 theorem Multiset.esymm_nonneg {R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
@@ -205,14 +212,12 @@ theorem Multiset.sum_map_mul_esymm_erase_map_mul {R : Type*} [CommRing R] [Decid
   rw [Multiset.sum_map_mul_esymm_erase, Multiset.sum_map_mul_esymm_erase, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-  have hesymm : (s.map (c * ·)).esymm (n - k) = c ^ (n - k) * s.esymm (n - k) := by
-    simpa only [smul_eq_mul] using (Multiset.pow_smul_esymm c (n - k) s).symm
   have hsum : ((s.map (c * ·)).map fun a ↦ a ^ k * w a).sum =
       c ^ k * d * (s.map fun a ↦ a ^ k * w a).sum := by
     rw [Multiset.map_map, ← Multiset.sum_map_mul_left]
     exact congrArg Multiset.sum (Multiset.map_congr rfl fun a _ ↦ by
       simp only [Function.comp_apply, hw, mul_pow]; ring)
-  rw [hesymm, hsum, ← pow_sub_mul_pow c hkn]
+  rw [Multiset.esymm_map_mul, hsum, ← pow_sub_mul_pow c hkn]
   ring
 
 /-- The top elementary symmetric function of a multiset is its product: `e_{card s}(s) = ∏ s`. -/
