@@ -17,7 +17,8 @@ public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 Let `G` be a Hausdorff topological group, `A` a commutative semiring, `μ` an `A`-valued Haar
 measure on `G` and `U` a compact open subgroup with `μ(U) = 1`. For a test function that is
 invariant under right translation by `U`, integration against `μ` is the sum over the cosets
-`G ⧸ U`: the integrand is constant on each coset, and each coset has volume `1`. Two
+`G ⧸ U` (`TauCeti.HaarMeasureWithValues.integral_eq_finsum_of_mul_right_invariant`): the
+integrand is constant on each coset, and each coset has volume `1`. Two
 consequences identify the finite coset sums of the Hecke function algebra with the convolution
 algebra of test functions:
 
@@ -55,42 +56,6 @@ section CosetSum
 variable [AddCommMonoid M] [Module A M] [IsTopologicalGroup G] [T2Space G]
   [ContinuousConstSMul G G] (μ : HaarMeasureWithValues A G) (U : OpenSubgroup G)
   (hU : IsCompact (U : Set G))
-
-omit [T2Space G] in
-/-- **Integration is a coset sum at volume one.** For a compact open subgroup `U` with
-`μ(U) = 1` and a test function `F` invariant under right translation by `U`, the integral of
-`F` against `μ` is the sum of its values at the chosen coset representatives:
-`∫ F dμ = ∑ᶠ q : G ⧸ U, F q.out`. -/
-theorem integral_eq_finsum_of_mul_right_invariant (hμ : μ (U.toCompactOpens hU) = 1)
-    (F : compactlySupported A G M)
-    (hF : ∀ u ∈ U, ∀ y, (F : LocallyConstant G M) (y * u) = (F : LocallyConstant G M) y) :
-    μ.integral F = ∑ᶠ q : G ⧸ (U : Subgroup G), (F : LocallyConstant G M) q.out := by
-  classical
-  let F' : compactlySupportedRightInvariant A M (U : Subgroup G) :=
-    ⟨(F : LocallyConstant G M), by
-      rw [LocallyConstant.mem_compactlySupportedRightInvariant]
-      exact ⟨LocallyConstant.mem_compactlySupported.1 F.property,
-        fun u hu y ↦ hF u hu y⟩⟩
-  have hFF : (⟨F', compactlySupportedRightInvariant_le_compactlySupported _ F'.property⟩ :
-      compactlySupported A G M) = F :=
-    Subtype.ext rfl
-  have hφ : ∀ q : G ⧸ (U : Subgroup G),
-      (compactlySupportedRightInvariantEquiv U hU F') q =
-        (F : LocallyConstant G M) q.out := by
-    intro q
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [compactlySupportedRightInvariantEquiv_apply_mk]
-    exact (QuotientGroup.apply_out_mk (fun g k hk ↦ hF k hk g) x).symm
-  have key := μ.integral_eq_smul_sum U hU F'
-  rw [hFF, hμ, one_smul] at key
-  have hsum : (compactlySupportedRightInvariantEquiv U hU F').sum (fun _ m ↦ m) =
-      ∑ q ∈ (compactlySupportedRightInvariantEquiv U hU F').support,
-        (F : LocallyConstant G M) q.out :=
-    Finset.sum_congr rfl fun q _ ↦ hφ q
-  rw [key, hsum]
-  exact (finsum_eq_sum_of_support_subset _ (fun q hq ↦ by
-    rw [Finset.mem_coe, Finsupp.mem_support_iff, hφ]
-    exact Function.mem_support.1 hq)).symm
 
 /-- **Convolution at volume one is Hecke convolution.** For a compact open subgroup `U` with
 `μ(U) = 1`, a right `U`-invariant test function `f₁` and a left `U`-invariant test function
