@@ -52,6 +52,7 @@ moreover a strict ordered ring (`IsStrictOrderedRing`).
   semidefinite.
 * `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`: under connectedness, its isotropic
   vectors are exactly the vectors proportional to `m`.
+* `Matrix.mulVec_eq_zero_iff_of_mulVec_eq_zero`: under the same hypotheses, so is its kernel.
 * `Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero`,
   `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the last two results for
   an integer matrix, over a possibly noncommutative ring, linearly ordered as an ordered ring for
@@ -173,6 +174,24 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
       rw [hx, mulVec_smul, hAm, smul_zero, dotProduct_zero]
     rw [hscale] at h₀
     exact (mul_eq_zero.mp h₀).resolve_left (pow_ne_zero 2 (hm i₀).ne')
+
+/-- Under the hypotheses of `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`, the kernel
+of `A` consists of the vectors proportional to `m`: `A x = 0` exactly when `mⱼ xᵢ = mᵢ xⱼ` for all
+`i` and `j` ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
+theorem mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
+    (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
+    (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
+    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
+    A *ᵥ x = 0 ↔ ∀ i j, m j * x i = m i * x j := by
+  refine ⟨fun hx ↦ (dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg hconnected hm hAm
+    hmA x).mp (by rw [hx, dotProduct_zero]), fun h ↦ ?_⟩
+  rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
+  · exact Subsingleton.elim _ _
+  have hx : m i₀ • x = x i₀ • m := funext fun j ↦ by
+    simpa [mul_comm] using h j i₀
+  have h₀ : m i₀ • (A *ᵥ x) = 0 := by
+    rw [← mulVec_smul, hx, mulVec_smul, hAm, smul_zero]
+  exact (smul_eq_zero.mp h₀).resolve_left (hm i₀).ne'
 
 end OrderedCommRing
 
