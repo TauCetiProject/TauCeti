@@ -30,13 +30,15 @@ statistic.
   it outside `(c₁, c₂)`.
 * `TauCeti.hasDerivAt_integral_mul_exp_mul`: differentiation under the integral sign of
   `η ↦ ∫ g e^{η T} dν` at an interior point of the natural parameter space, for bounded `g`.
-* `TauCeti.integral_le_integral_of_two_tail_of_moment_eq`: a test rejecting outside `[c₁, c₂]` is
-  at least as powerful at every parameter as any test with the same size and the same first
-  moment `∫ T ψ` at an interior point `η₀` of the natural parameter space.
+* `TauCeti.integral_le_integral_of_two_tail_of_moment_eq`: a function equal to `1` outside
+  `[c₁, c₂]` and to `0` inside `(c₁, c₂)` is at least as powerful at every parameter as any test
+  with the same size and the same first moment `∫ T ψ` at an interior point `η₀` of the natural
+  parameter space.
 * `TauCeti.frequently_exponentialFamilyMeasure_eq_zero`: off the interior of the natural parameter
   space the family vanishes at parameters arbitrarily close by.
-* `TauCeti.testPower_eq_and_integral_mul_eq_of_unbiased`: an unbiased test of level `α` for
-  `η = η₀` has size `α` and `E[T ψ] = α E[T]` at `η₀`.
+* `TauCeti.testPower_eq_and_integral_mul_eq_of_unbiased`: a bounded nonnegative unbiased
+  function of level `α` for `η = η₀` (for instance a test) has size `α` and `E[T ψ] = α E[T]`
+  at `η₀`.
 * `TauCeti.isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints`: the two-sided
   uniformly most powerful unbiased test.
 * `TauCeti.HasTestLevel.isSimilarTest_closure_inter_closure`: an unbiased test whose power is
@@ -156,13 +158,99 @@ theorem hasDerivAt_integral_mul_exp_mul {ν : Measure X} {T g : X → ℝ} {η C
   simp only [Pi.sub_apply, mgf, hint]
   exact hint₂ η' (interior_subset hη')
 
+omit [MeasurableSpace X] in
+/-- A function equal to `1` where `T < c₁` or `c₂ < T` and to `0` where `c₁ < T < c₂` has
+absolute value at most `1` off `{T = c₁} ∪ {T = c₂}`. -/
+private lemma abs_le_one_of_two_tail {T φ : X → ℝ} {c₁ c₂ : ℝ}
+    (htail : ∀ x, (T x < c₁ ∨ c₂ < T x → φ x = 1) ∧ (c₁ < T x ∧ T x < c₂ → φ x = 0)) {x : X}
+    (h₁ : T x ≠ c₁) (h₂ : T x ≠ c₂) : |φ x| ≤ 1 := by
+  by_cases hout : T x < c₁ ∨ c₂ < T x
+  · simp [(htail x).1 hout]
+  · rw [(htail x).2 ⟨(not_lt.1 fun h ↦ hout (.inl h)).lt_of_ne' h₁,
+      (not_lt.1 fun h ↦ hout (.inr h)).lt_of_ne h₂⟩]
+    simp
+
+/-- If `|φ| ≤ 1` off `{T = c₁} ∪ {T = c₂}` and `T` is a.e.-measurable, then integrability of
+`φ e^{η₁ T}` gives integrability of `φ e^{η₂ T}` for every `η₂` in the natural parameter space. -/
+private lemma integrable_mul_exp_mul_of_abs_le_one {ν : Measure X} {T φ : X → ℝ}
+    {c₁ c₂ η₁ η₂ : ℝ} (hT : AEMeasurable T ν) (hφ : ∀ x, T x ≠ c₁ → T x ≠ c₂ → |φ x| ≤ 1)
+    (hη₂ : η₂ ∈ naturalParameterSpace ν T) (h : Integrable (fun x ↦ φ x * exp (η₁ * T x)) ν) :
+    Integrable (fun x ↦ φ x * exp (η₂ * T x)) ν := by
+  rw [mem_naturalParameterSpace] at hη₂
+  simp only [Real.inner_apply] at hη₂
+  have hsplit (x : X) : exp (η₂ * T x) = exp ((η₂ - η₁) * T x) * exp (η₁ * T x) := by
+    rw [← exp_add]; ring_nf
+  refine ((h.norm.const_mul (exp ((η₂ - η₁) * c₁) + exp ((η₂ - η₁) * c₂))).add hη₂).mono'
+    ((h.aestronglyMeasurable.mul ((hT.const_mul (η₂ - η₁)).exp.aestronglyMeasurable)).congr
+      (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply, hsplit x]; ring))
+    (ae_of_all _ fun x ↦ ?_)
+  simp only [Pi.add_apply, norm_mul, Real.norm_eq_abs, Real.abs_exp]
+  have e₁ := exp_pos ((η₂ - η₁) * c₁)
+  have e₂ := exp_pos ((η₂ - η₁) * c₂)
+  have hp := mul_nonneg (abs_nonneg (φ x)) (exp_pos (η₁ * T x)).le
+  have hZ := exp_pos (η₂ * T x)
+  -- On `{T = cᵢ}` the two weights differ by the factor `e^{(η₂ - η₁) cᵢ}`; elsewhere `|φ| ≤ 1`.
+  by_cases h₁ : T x = c₁
+  · rw [show |φ x| * exp (η₂ * T x) = exp ((η₂ - η₁) * c₁) * (|φ x| * exp (η₁ * T x)) by
+      rw [hsplit, h₁]; ring]
+    nlinarith [mul_nonneg e₂.le hp]
+  by_cases h₂ : T x = c₂
+  · rw [show |φ x| * exp (η₂ * T x) = exp ((η₂ - η₁) * c₂) * (|φ x| * exp (η₁ * T x)) by
+      rw [hsplit, h₂]; ring]
+    nlinarith [mul_nonneg e₁.le hp]
+  nlinarith [mul_le_mul_of_nonneg_right (hφ x h₁ h₂) hZ.le, mul_nonneg (add_pos e₁ e₂).le hp]
+
+/-- If `|φ| ≤ 1` off `{T = c₁} ∪ {T = c₂}`, `T` is a.e.-measurable and `φ e^{η T}` and
+`T e^{η T}` are integrable, then so is `φ T e^{η T}`. -/
+private lemma integrable_mul_mul_exp_mul_of_abs_le_one {ν : Measure X} {T φ : X → ℝ}
+    {c₁ c₂ η : ℝ} (hT : AEMeasurable T ν) (hφ : ∀ x, T x ≠ c₁ → T x ≠ c₂ → |φ x| ≤ 1)
+    (h : Integrable (fun x ↦ φ x * exp (η * T x)) ν)
+    (hTe : Integrable (fun x ↦ T x * exp (η * T x)) ν) :
+    Integrable (fun x ↦ φ x * (T x * exp (η * T x))) ν := by
+  refine ((h.norm.const_mul (|c₁| + |c₂|)).add hTe.norm).mono'
+    ((h.aestronglyMeasurable.mul hT.aestronglyMeasurable).congr
+      (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply]; ring)) (ae_of_all _ fun x ↦ ?_)
+  simp only [Pi.add_apply, norm_mul, Real.norm_eq_abs, Real.abs_exp]
+  have hp := mul_nonneg (abs_nonneg (φ x)) (exp_pos (η * T x)).le
+  have hT' := mul_nonneg (abs_nonneg (T x)) (exp_pos (η * T x)).le
+  -- On `{T = cᵢ}`, `|T| ≤ |c₁| + |c₂|`; elsewhere `|φ| ≤ 1`.
+  by_cases hc : T x = c₁ ∨ T x = c₂
+  · have hb : |T x| ≤ |c₁| + |c₂| := by
+      rcases hc with hc | hc <;> rw [hc] <;> linarith [abs_nonneg c₁, abs_nonneg c₂]
+    nlinarith [mul_le_mul_of_nonneg_right hb hp]
+  push Not at hc
+  nlinarith [mul_le_mul_of_nonneg_right (hφ x hc.1 hc.2) hT',
+    mul_nonneg (add_nonneg (abs_nonneg c₁) (abs_nonneg c₂)) hp]
+
+omit [MeasurableSpace X] in
+/-- A function equal to `1` where `T < c₁` or `c₂ < T` and to `0` where `c₁ < T < c₂` satisfies
+the Neyman–Pearson threshold conditions for the objective `e^{a T} e^{d T}` against the
+constraint combination `k₀ e^{a T} + k₁ T e^{a T}`, when `k₀ + k₁ t` is a chord of `e^{d t}` over
+`[c₁, c₂]`. -/
+private lemma two_tail_threshold {T φ : X → ℝ} {c₁ c₂ a d k₀ k₁ : ℝ}
+    (hk : ∀ t, (c₁ ≤ t → t ≤ c₂ → exp (d * t) ≤ k₀ + k₁ * t) ∧
+      (t ≤ c₁ ∨ c₂ ≤ t → k₀ + k₁ * t ≤ exp (d * t)))
+    (htail : ∀ x, (T x < c₁ ∨ c₂ < T x → φ x = 1) ∧ (c₁ < T x ∧ T x < c₂ → φ x = 0)) (x : X) :
+    (k₀ * exp (a * T x) + k₁ * (T x * exp (a * T x)) < exp (a * T x) * exp (d * T x) →
+      φ x = 1) ∧
+    (exp (a * T x) * exp (d * T x) < k₀ * exp (a * T x) + k₁ * (T x * exp (a * T x)) →
+      φ x = 0) := by
+  have he := exp_pos (a * T x)
+  refine ⟨fun h ↦ (htail x).1 ?_, fun h ↦ (htail x).2 ?_⟩
+  · by_contra! hT
+    nlinarith [(hk (T x)).1 hT.1 hT.2]
+  · by_contra! hT
+    by_cases h₁ : c₁ < T x
+    · nlinarith [(hk (T x)).2 (Or.inr (hT h₁))]
+    · nlinarith [(hk (T x)).2 (Or.inl (not_lt.1 h₁))]
+
 /-- **Two-tailed tests in an exponential family.** Let `η₀` be an interior point of the natural
-parameter space. A test `φ` rejecting where `T < c₁` or `T > c₂` and accepting where
+parameter space. A function `φ` equal to `1` where `T < c₁` or `T > c₂` and to `0` where
 `c₁ < T < c₂` is at least as powerful at every `η` as every test `ψ` with the same size and the
-same moment `∫ T ψ` at `η₀`. -/
+same moment `∫ T ψ` at `η₀`. No measurability or bound is asked of `φ` on `{T = c₁} ∪ {T = c₂}`:
+if `φ` is not integrable there, all its integrals vanish and `ψ = 0` almost everywhere. -/
 theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X → ℝ}
     {η₀ c₁ c₂ : ℝ} (hη₀ : η₀ ∈ interior (naturalParameterSpace ν T)) (η : ℝ) {φ ψ : X → ℝ}
-    (hφ : IsStatisticalTest φ)
     (hψ : IsStatisticalTest ψ)
     (htail : ∀ x, (T x < c₁ ∨ c₂ < T x → φ x = 1) ∧ (c₁ < T x ∧ T x < c₂ → φ x = 0))
     (hsize : ∫ x, ψ x ∂exponentialFamilyMeasure ν T η₀ =
@@ -177,38 +265,46 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
     simp
   rcases eq_zero_or_neZero ν with rfl | hν
   · simp
-  have hη₀' := interior_subset hη₀
-  rw [mem_naturalParameterSpace] at hη hη₀'
-  simp only [integral_exponentialFamilyMeasure_eq_div, Real.inner_apply] at hsize hmom hη hη₀' ⊢
+  have hfree := fun x ↦ abs_le_one_of_two_tail (x := x) htail
+  have hη₀m := interior_subset hη₀
+  rw [naturalParameterSpace_eq_integrableExpSet] at hη₀
+  have hT := aemeasurable_of_mem_interior_integrableExpSet hη₀
+  have hη₀' : Integrable (fun x ↦ exp (η₀ * T x)) ν := interior_subset hη₀
+  have hTe : Integrable (fun x ↦ T x * exp (η₀ * T x)) ν := by
+    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hη₀ 1
+  simp only [integral_exponentialFamilyMeasure_eq_div, Real.inner_apply] at hsize hmom ⊢
   have hZ₀ := (integral_exp_pos hη₀').ne'
   rw [div_left_inj₀ hZ₀] at hsize hmom
   refine div_le_div_of_nonneg_right ?_ (integral_nonneg fun _ ↦ (exp_pos _).le)
-  rw [naturalParameterSpace_eq_integrableExpSet] at hη₀
-  have hTe : Integrable (fun x ↦ T x * exp (η₀ * T x)) ν := by
-    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hη₀ 1
+  have hc (g : X → ℝ) (η' : ℝ) : ∫ x, exp (η' * T x) * g x ∂ν = ∫ x, g x * exp (η' * T x) ∂ν :=
+    integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
+  simp only [hc] at hsize ⊢
+  by_cases hφi : Integrable (fun x ↦ φ x * exp (η₀ * T x)) ν
+  swap
+  · -- Junk case: `φ` has no integrals, so `ψ` has size `0` and vanishes almost everywhere.
+    rw [integral_undef hφi] at hsize
+    rw [integral_undef fun h ↦ hφi (integrable_mul_exp_mul_of_abs_le_one hT hfree hη₀m h)]
+    have hψ0 := (integral_eq_zero_iff_of_nonneg (fun x ↦ mul_nonneg (hψ.nonneg x)
+      (exp_pos _).le) (by simpa only [mul_comm] using hψ.integrable_mul hη₀')).1 hsize
+    refine (integral_eq_zero_of_ae (hψ0.mono fun x hx ↦ ?_)).le
+    simp only [Pi.zero_apply, mul_eq_zero, exp_ne_zero, or_false] at hx
+    simp [hx]
   obtain ⟨k₀, k₁, hk⟩ := exists_chord_exp_mul (η - η₀) c₁ c₂
   have hfac (x : X) : exp (η * T x) = exp (η₀ * T x) * exp ((η - η₀) * T x) := by
     rw [← exp_add]; ring_nf
-  have hNP := integral_le_of_generalized_neyman_pearson ν (fun x ↦ exp (η * T x))
+  refine integral_le_of_generalized_neyman_pearson ν (fun x ↦ exp (η * T x))
     ![fun x ↦ exp (η₀ * T x), fun x ↦ T x * exp (η₀ * T x)] ![k₀, k₁]
-    (by simpa only [mul_comm] using hη) (fun i ↦ by fin_cases i; exacts [hη₀', hTe]) φ ψ hφ hψ
-    (ae_of_all _ fun x ↦ ?_) ?_
-  · simpa only [mul_comm (exp _)] using hNP
-  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hfac x]
-    have he := exp_pos (η₀ * T x)
-    refine ⟨fun h ↦ (htail x).1 ?_, fun h ↦ (htail x).2 ?_⟩
-    · by_contra! hT
-      nlinarith [(hk (T x)).1 hT.1 hT.2]
-    · by_contra! hT
-      by_cases h₁ : c₁ < T x
-      · nlinarith [(hk (T x)).2 (Or.inr (hT h₁))]
-      · nlinarith [(hk (T x)).2 (Or.inl (not_lt.1 h₁))]
-  · have e₁ (g : X → ℝ) : ∫ x, g x * exp (η₀ * T x) ∂ν = ∫ x, exp (η₀ * T x) * g x ∂ν :=
-      integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
-    have e₂ (g : X → ℝ) : ∫ x, g x * (T x * exp (η₀ * T x)) ∂ν =
+    (by simpa only [mem_naturalParameterSpace, Real.inner_apply] using hη)
+    (fun i ↦ by fin_cases i; exacts [hη₀', hTe]) φ ψ
+    (fun i ↦ by
+      fin_cases i; exacts [hφi, integrable_mul_mul_exp_mul_of_abs_le_one hT hfree hφi hTe])
+    hψ (ae_of_all _ fun x ↦ ?_) ?_
+  · simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hfac x] using
+      two_tail_threshold hk htail x
+  · have e₂ (g : X → ℝ) : ∫ x, g x * (T x * exp (η₀ * T x)) ∂ν =
         ∫ x, exp (η₀ * T x) * (T x * g x) ∂ν :=
       integral_congr_ae (ae_of_all _ fun x ↦ by ring)
-    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, e₁, e₂, hsize, hmom,
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, e₂, hsize, hmom,
       le_refl]
 
 /-- Off the interior of the natural parameter space, a real exponential family vanishes at
@@ -226,12 +322,14 @@ theorem frequently_exponentialFamilyMeasure_eq_zero {ν : Measure X} {T : X → 
   exact mem_interior_iff_mem_nhds.2 (mem_of_superset (Icc_mem_nhds ha hb)
     ((convex_iff_ordConnected.1 (convex_naturalParameterSpace ν T)).out haS hbS))
 
-/-- **Unbiased tests in an exponential family.** A test `ψ` whose power is at most `α` at `η₀` and
-at least `α` at every `η ≠ η₀` near `η₀` has power exactly `α` at `η₀` and satisfies
-`E[T ψ] = α E[T]` there. At an interior point of the natural parameter space, its power function
-has a local minimum, hence a zero derivative, at `η₀`; otherwise `α = 0`. -/
+/-- **Unbiased tests in an exponential family.** A bounded nonnegative a.e.-strongly measurable
+`ψ` (for instance a test) whose power is at most `α` at `η₀` and at least `α` at every `η ≠ η₀`
+near `η₀` has power exactly `α` at `η₀` and satisfies `E[T ψ] = α E[T]` there. At an interior
+point of the natural parameter space, its power function has a local minimum, hence a zero
+derivative, at `η₀`; otherwise `α = 0`. -/
 theorem testPower_eq_and_integral_mul_eq_of_unbiased {ν : Measure X} {T : X → ℝ} {η₀ α : ℝ}
-    {ψ : X → ℝ} (hψ : IsStatisticalTest ψ)
+    {ψ : X → ℝ} (hψm : AEStronglyMeasurable ψ ν) (hψ₀ : ∀ x, 0 ≤ ψ x) {C : ℝ}
+    (hψC : ∀ x, |ψ x| ≤ C)
     (hlev : testPower (exponentialFamilyMeasure ν T) ψ η₀ ≤ α)
     (hunb : ∀ᶠ η in 𝓝[≠] η₀, α ≤ testPower (exponentialFamilyMeasure ν T) ψ η) :
     testPower (exponentialFamilyMeasure ν T) ψ η₀ = α ∧
@@ -248,30 +346,30 @@ theorem testPower_eq_and_integral_mul_eq_of_unbiased {ν : Measure X} {T : X →
   · -- A vanishing power near `η₀` forces `α = 0`, so `ψ = 0` almost everywhere at `η₀`.
     obtain ⟨η, hα, hη⟩ := (hunb.and_frequently hfreq).exists
     rw [testPower_def, hη, integral_zero_measure] at hα
-    have h0 := (hψ.integral_mem_Icc (exponentialFamilyMeasure ν T η₀)).1
-    rw [← testPower_def] at h0
+    have h0 : 0 ≤ testPower (exponentialFamilyMeasure ν T) ψ η₀ :=
+      (testPower_def _ ψ η₀).symm ▸ integral_nonneg hψ₀
     obtain rfl : α = 0 := by linarith
+    refine ⟨le_antisymm hlev h0, ?_⟩
     have hβ := le_antisymm hlev h0
-    refine ⟨hβ, ?_⟩
-    rw [testPower_def, integral_eq_zero_iff_of_nonneg hψ.nonneg (hψ.integrable _)] at hβ
+    rw [testPower_def, integral_eq_zero_iff_of_nonneg hψ₀ (Integrable.of_bound (hψm.mono_ac
+      (by rw [exponentialFamilyMeasure_def]; exact tilted_absolutelyContinuous _ _)) C
+      (ae_of_all _ hψC))] at hβ
     rw [zero_mul, integral_eq_zero_of_ae (hβ.mono fun x hx ↦ by simp [hx])]
   have hpow (η : ℝ) : testPower (exponentialFamilyMeasure ν T) ψ η =
       (∫ x, ψ x * exp (η * T x) ∂ν) / mgf T ν η := by
     simp only [testPower_def, integral_exponentialFamilyMeasure_eq_div, Real.inner_apply, mgf]
     simp only [mul_comm (exp _)]
-  have hM := hasDerivAt_integral_mul_exp_mul hη₀ hψ.measurable.aestronglyMeasurable hψ.abs_le_one
+  have hM := hasDerivAt_integral_mul_exp_mul hη₀ hψm hψC
   rw [naturalParameterSpace_eq_integrableExpSet] at hη₀
   have hZ := hasDerivAt_mgf hη₀
-  beta_reduce at hZ
   have hZ₀ : mgf T ν η₀ ≠ 0 := (integral_exp_pos (interior_subset hη₀ :)).ne'
   have hβ := (hM.div hZ hZ₀).congr_of_eventuallyEq (Eventually.of_forall hpow)
   have hβ₀ : testPower (exponentialFamilyMeasure ν T) ψ η₀ = α := le_antisymm hlev
     (ge_of_tendsto (hβ.continuousAt.tendsto.mono_left nhdsWithin_le_nhds) hunb)
   have hmin : IsLocalMin (testPower (exponentialFamilyMeasure ν T) ψ) η₀ := by
     filter_upwards [eventually_nhdsWithin_iff.1 hunb] with η h
-    by_cases hne : η = η₀
-    · rw [hne]
-    · exact hβ₀.trans_le (h hne)
+    rcases eq_or_ne η η₀ with rfl | hne
+    exacts [le_rfl, hβ₀.trans_le (h hne)]
   have hzero := hmin.hasDerivAt_eq_zero hβ
   rw [div_eq_zero_iff, sub_eq_zero] at hzero
   have hM₀ : ∫ x, ψ x * exp (η₀ * T x) ∂ν = α * mgf T ν η₀ := by
@@ -330,7 +428,7 @@ theorem isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints (ν :
     by
     rw [testPower_def] at hs hsize ⊢
     rw [testPower_def]
-    exact integral_le_integral_of_two_tail_of_moment_eq hint η hφ hψ htail
+    exact integral_le_integral_of_two_tail_of_moment_eq hint η hψ htail
       (hs.trans hsize.symm) (hm.trans hmom.symm)
   have hα : α ∈ Icc (0 : ℝ) 1 := hsize ▸ testPower_def P φ η₀ ▸ hφ.integral_mem_Icc _
   refine .mk (.mk hφ fun θ hθ ↦ (mem_singleton_iff.1 hθ) ▸ hsize.le) (fun θ _ ↦ ?_)
@@ -342,7 +440,9 @@ theorem isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints (ν :
       filter_upwards [nhdsWithin_le_nhds (hU.mem_nhds η₀.property), self_mem_nhdsWithin]
         with η hηU hne
       simpa only [testPower_def] using hu ⟨η, hηU⟩ fun h ↦ hne (congrArg Subtype.val h)
-    obtain ⟨hs, hm⟩ := testPower_eq_and_integral_mul_eq_of_unbiased hψ.isStatisticalTest
+    obtain ⟨hs, hm⟩ := testPower_eq_and_integral_mul_eq_of_unbiased
+      hψ.isStatisticalTest.measurable.aestronglyMeasurable hψ.isStatisticalTest.nonneg
+      hψ.isStatisticalTest.abs_le_one
       (by simpa only [testPower_def] using hψ.testPower_le rfl) hunb
     exact hcomp θ hψ.isStatisticalTest (by simpa only [testPower_def] using hs) hm
 
