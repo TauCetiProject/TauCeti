@@ -457,10 +457,7 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCongr_comp_app_pullbackSec
       P.presheaf.map (eqToHom (by rw [h])).op
         (β.app (g' ⁻¹ᵁ U) (g'.pullbackSections N U (q.app U s))) := by
   subst h
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
-    eqToHom_refl, op_id, CategoryTheory.Functor.map_id, Scheme.Modules.Hom.comp_app,
-    ConcreteCategory.comp_apply, Scheme.Hom.pullbackSections_naturality]
-  rfl
+  simp [pullbackCongr, Scheme.Hom.pullbackSections_naturality]
 
 /-- Around a commutative square `t ≫ r = l ≫ b`, the comparison `t^* r^* ≅ l^* b^*` sends the
 iterated pullback of a section along `r` and `t` to its iterated pullback along `b` and `l`, on
