@@ -143,13 +143,11 @@ theorem LinearIndependent.exists_affine_lattice_interpolation {ι : Type*} [Fint
         (sub_self _))
       rw [Finset.mem_sdiff, Set.Finite.mem_toFinset]
       exact ⟨⟨m, fun i _ ↦ hmV i, rfl⟩, hm⟩
-    · push Not at hmV
-      obtain ⟨i, hi⟩ := hmV
+    · obtain ⟨i, hi⟩ := not_forall.1 hmV
       refine mul_eq_zero_of_left (Finset.prod_eq_zero (Finset.mem_univ i) ((hg0 i _).2 ?_)) _
       rw [← sub_eq_add_neg, ← map_sub, add_sub_cancel_left, hℓ]
       exact ⟨⟨m i, rfl⟩, hi⟩
-  · intro x hx
-    refine mul_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ hzero ↦ ?_)
+  · refine fun x hx ↦ mul_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ hzero ↦ ?_)
       (Finset.prod_ne_zero_iff.2 fun q hq ↦ sub_ne_zero.2 (hL q hq x hx))
     rw [hg0, ← sub_eq_add_neg, ← map_sub] at hzero
     exact hzero.2 (Finset.mem_image_of_mem _ hx)
