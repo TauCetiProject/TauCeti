@@ -34,16 +34,20 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 ## Main results
 
 * `IsOrthogonal.pairing_eq`: `⟨p m, p n⟩ = h_n δ_{mn}`, and `IsOrthogonal.tsum_sum_dirac_eq` its
-  form for weighted point masses; `IsOrthogonalityMeasure.normSq_pos`: `h_n > 0`.
+  form for weighted point masses; `normSq_pos_of_natDegree_lt`: `h_n > 0` when `p n ≠ 0` has
+  degree less than the number of points of the support, and `IsOrthogonalityMeasure.normSq_pos`
+  for an orthogonality measure.
 * `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: `p n` is orthogonal to every polynomial of
   degree `< n`.
 * `isOrthogonal_iff`: for an orthogonality measure, the orthogonal systems are the sequences of
   nonzero multiples of `monic μ n`; `IsOrthogonal.eq_C_leadingCoeff_mul_monic` gives the
-  multiple, `k_n`.
+  multiple, `k_n`, for every `n` up to the number of points of the support.
 * `isOrthogonal_monic`: the monic standardization is an orthogonal system.
 * `orthonormal_spec`: the orthonormal standardization is an orthogonal system with `h_n = 1` and
   `k_n > 0`.
-* `eq_sum_pairing`: the finite orthogonal expansion `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k`.
+* `eq_sum_pairing_of_natDegree_lt`: the finite orthogonal expansion
+  `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` when `deg q` is less than the number of points of the
+  support; `eq_sum_pairing` for an orthogonality measure.
 * `IsOrthogonal.nextCoeff_zero`, `IsOrthogonal.nextCoeff_succ`: `k'₀ = 0`, and `k'_{n+1}` is the
   coefficient of `xⁿ` in `p (n + 1)`.
 
@@ -52,6 +56,11 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 * T. S. Chihara, *An Introduction to Orthogonal Polynomials*, Gordon and Breach, 1978, Ch. I,
   §2 (Definition 2.2, Theorem 2.2 and its corollary).
 * *NIST Digital Library of Mathematical Functions*, §18.2(iii), 18.2.5–18.2.7.
+
+The finite orthogonal expansion and the orthogonality to lower degrees follow the orthogonal
+expansion part of the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/OrthogonalPolynomials/Basic/General.lean` (`expansion`,
+`integral_mul_eq_zero_of_degree_lt`), adapted with AI assistance to the present definitions.
 -/
 
 public section
@@ -110,7 +119,8 @@ theorem normSqX_eq_pairing (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSqX μ p n = pairing μ (X * p n) (p n) := by
   simp only [normSqX_def, pairing_def, eval_mul, eval_X, mul_assoc, sq]
 
-/-- `h₀` of the monic system is the total mass `μ(ℝ)`. -/
+/-- `h₀` of the monic system is `μ.real Set.univ = (μ Set.univ).toReal`: the total mass `μ(ℝ)`
+when `μ` is finite, and `0` when it is infinite. -/
 @[simp]
 theorem normSq_monic_zero (μ : Measure ℝ) : normSq μ (monic μ) 0 = μ.real Set.univ := by
   simp [normSq_def, pairing_def]
@@ -122,29 +132,25 @@ theorem leadingCoeff_orthonormal (μ : Measure ℝ) (n : ℕ) :
     (orthonormal μ n).leadingCoeff = (Real.sqrt (normSq μ (monic μ) n))⁻¹ :=
   (monic_monic μ n).leadingCoeff_C_mul _
 
-/-- The orthonormal polynomial of degree `0` is the constant `μ(ℝ)^{-1/2}`. -/
+/-- The orthonormal polynomial of degree `0` is the constant `m^{-1/2}`, where
+`m = μ.real Set.univ = (μ Set.univ).toReal` is the total mass `μ(ℝ)` when `μ` is finite. When
+`m = 0` (the zero measure, or a measure of infinite total mass) it is the junk value `0`. -/
+@[simp]
 theorem orthonormal_zero (μ : Measure ℝ) :
     orthonormal μ 0 = C (Real.sqrt (μ.real Set.univ))⁻¹ := by
   simp [orthonormal_def]
+
+/-- With finite moments, a nonzero member `p n` of a sequence of polynomials whose degree is less
+than the number of points of the support of `μ` has positive squared norm `h_n > 0`. -/
+theorem normSq_pos_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+    (hn : p n ≠ 0) (hdeg : ((p n).natDegree : ℕ∞) < μ.support.encard) : 0 < normSq μ p n :=
+  pairing_self_pos_of_natDegree_lt hint hn hdeg
 
 /-- For an orthogonality measure, every nonzero member of a sequence of polynomials has positive
 squared norm `h_n > 0`. -/
 theorem IsOrthogonalityMeasure.normSq_pos (hμ : IsOrthogonalityMeasure μ) {n : ℕ}
     (hn : p n ≠ 0) : 0 < normSq μ p n :=
   hμ.pairing_self_pos hn
-
-/-- With finite moments, a polynomial orthogonal to every member of a family of polynomials is
-orthogonal to their span. -/
-theorem pairing_eq_zero_of_mem_span (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
-    {ι : Type*} {f : ι → ℝ[X]} {s : Set ι} {r : ℝ[X]} (hq : ∀ i ∈ s, pairing μ q (f i) = 0)
-    (hr : r ∈ Submodule.span ℝ (f '' s)) : pairing μ q r = 0 := by
-  induction hr using Submodule.span_induction with
-  | mem t ht =>
-    obtain ⟨i, hi, rfl⟩ := ht
-    exact hq i hi
-  | zero => exact pairing_zero_right μ q
-  | add t u _ _ ht hu => rw [pairing_add_right hint, ht, hu, add_zero]
-  | smul c t _ ht => rw [pairing_smul_right, ht, mul_zero]
 
 namespace IsOrthogonal
 
@@ -186,17 +192,17 @@ theorem pairing_eq_zero_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x :
   rw [hp.span_image_Iio, mem_degreeLT]
   exact degree_le_natDegree.trans_lt (by exact_mod_cast hq)
 
-/-- **Standardization.** For an orthogonality measure, the `n`-th member of an orthogonal system is
-its leading coefficient `k_n` times the monic orthogonal polynomial `monic μ n`. -/
-theorem eq_C_leadingCoeff_mul_monic (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- **Standardization.** With finite moments, if the support of `μ` has at least `n` points, the
+`n`-th member of an orthogonal system is its leading coefficient `k_n` times the monic orthogonal
+polynomial `monic μ n`. -/
+theorem eq_C_leadingCoeff_mul_monic (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) :
     p n = C (p n).leadingCoeff * monic μ n := by
   have hlc : (p n).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
   have hmon : (C (p n).leadingCoeff⁻¹ * p n).Monic := by
     rw [Monic, leadingCoeff_mul, leadingCoeff_C, inv_mul_cancel₀ hlc]
-  rw [← eq_monic hμ.integrable_pow (hμ.natCast_le_encard_support n) hmon
-      (by rw [natDegree_C_mul (inv_ne_zero hlc), hp.natDegree_eq]) fun r hr => by
-        rw [pairing_C_mul_left, hp.pairing_eq_zero_of_natDegree_lt hμ.integrable_pow hr,
-          mul_zero],
+  rw [← eq_monic hint hn hmon (by rw [natDegree_C_mul (inv_ne_zero hlc), hp.natDegree_eq])
+      fun r hr => by rw [pairing_C_mul_left, hp.pairing_eq_zero_of_natDegree_lt hint hr, mul_zero],
     ← mul_assoc, ← C_mul, mul_inv_cancel₀ hlc, C_1, one_mul]
 
 /-- `k'₀ = 0`: the next coefficient of the constant `p 0` is `0`. Not a `simp` lemma, since its
@@ -218,7 +224,7 @@ corollary to Theorem 2.2). -/
 theorem isOrthogonal_iff (hμ : IsOrthogonalityMeasure μ) (p : ℕ → ℝ[X]) :
     IsOrthogonal μ p ↔ ∀ n, ∃ c : ℝ, c ≠ 0 ∧ p n = C c * monic μ n := by
   refine ⟨fun hp n => ⟨_, leadingCoeff_ne_zero.2 (hp.ne_zero n),
-    hp.eq_C_leadingCoeff_mul_monic hμ n⟩, fun h => ?_⟩
+    hp.eq_C_leadingCoeff_mul_monic hμ.integrable_pow (hμ.natCast_le_encard_support n)⟩, fun h => ?_⟩
   choose c hc hpc using h
   refine ⟨fun n => by rw [hpc, natDegree_C_mul (hc n), natDegree_monic],
     fun n => by rw [hpc]; exact mul_ne_zero (C_ne_zero.2 (hc n)) (monic_ne_zero μ n),
@@ -252,9 +258,11 @@ theorem orthonormal_spec (hμ : IsOrthogonalityMeasure μ) :
   · rw [leadingCoeff_orthonormal]
     exact inv_pos.2 (Real.sqrt_pos.2 (hpos n))
 
-/-- **Finite orthogonal expansion.** For an orthogonality measure and an orthogonal system `p`,
-every polynomial is `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` (Chihara, Ch. I, Theorem 2.2). -/
-theorem eq_sum_pairing (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (q : ℝ[X]) :
+/-- **Finite orthogonal expansion.** For a measure with finite moments and an orthogonal system
+`p`, every polynomial `q` whose degree is less than the number of points of the support of `μ` is
+`q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` (Chihara, Ch. I, Theorem 2.2). -/
+theorem eq_sum_pairing_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    (hp : IsOrthogonal μ p) (hq : (q.natDegree : ℕ∞) < μ.support.encard) :
     q = ∑ k ∈ Finset.range (q.natDegree + 1), C (pairing μ q (p k) / normSq μ p k) * p k := by
   set r := q - ∑ k ∈ Finset.range (q.natDegree + 1), C (pairing μ q (p k) / normSq μ p k) * p k
   -- `r` lies in the span of `p 0, …, p (deg q)` and is orthogonal to each of them
@@ -266,14 +274,27 @@ theorem eq_sum_pairing (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p
       exact Submodule.smul_mem _ _
         (Submodule.subset_span ⟨k, Set.mem_Iio.2 (Finset.mem_range.1 hk), rfl⟩)
   have horth (j : ℕ) (hj : j < q.natDegree + 1) : pairing μ r (p j) = 0 := by
-    rw [pairing_sub_left hμ.integrable_pow, pairing_sum_left hμ.integrable_pow,
+    have hpos : 0 < normSq μ p j := normSq_pos_of_natDegree_lt hint (hp.ne_zero j)
+      (by rw [hp.natDegree_eq]; exact (Nat.cast_le.2 (Nat.lt_succ_iff.1 hj)).trans_lt hq)
+    rw [pairing_sub_left hint, pairing_sum_left hint,
       Finset.sum_eq_single j (fun k _ hkj => by
         rw [pairing_C_mul_left, hp.pairing_eq_zero k j hkj, mul_zero])
         (fun h => absurd (Finset.mem_range.2 hj) h), pairing_C_mul_left, ← normSq_def,
-      div_mul_cancel₀ _ (hμ.normSq_pos (hp.ne_zero j)).ne', sub_self]
-  have hrr : pairing μ r r = 0 :=
-    pairing_eq_zero_of_mem_span hμ.integrable_pow horth hmem
+      div_mul_cancel₀ _ hpos.ne', sub_self]
+  have hrr : pairing μ r r = 0 := pairing_eq_zero_of_mem_span hint horth hmem
   by_contra hne
-  exact (hμ.pairing_self_pos (sub_ne_zero.2 hne)).ne' hrr
+  have hr : r ≠ 0 := sub_ne_zero.2 hne
+  -- `r` has degree at most `deg q`, which is less than the number of points of the support
+  rw [hp.span_image_Iio, mem_degreeLT] at hmem
+  have hdeg : r.natDegree < q.natDegree + 1 := (natDegree_lt_iff_degree_lt hr).2 hmem
+  exact (pairing_self_pos_of_natDegree_lt hint hr
+    ((Nat.cast_le.2 (Nat.lt_succ_iff.1 hdeg)).trans_lt hq)).ne' hrr
+
+/-- **Finite orthogonal expansion.** For an orthogonality measure and an orthogonal system `p`,
+every polynomial is `q = ∑_{k ≤ deg q} (⟨q, p_k⟩ / h_k) p_k` (Chihara, Ch. I, Theorem 2.2). -/
+theorem eq_sum_pairing (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (q : ℝ[X]) :
+    q = ∑ k ∈ Finset.range (q.natDegree + 1), C (pairing μ q (p k) / normSq μ p k) * p k :=
+  eq_sum_pairing_of_natDegree_lt hμ.integrable_pow hp
+    ((Nat.cast_lt.2 q.natDegree.lt_succ_self).trans_le (hμ.natCast_le_encard_support _))
 
 end TauCeti.OrthogonalPolynomials

@@ -195,6 +195,19 @@ theorem pairing_sum_right {ι : Type*} (s : Finset ι) (p : ℝ[X]) (f : ι → 
   rw [pairing_comm, pairing_sum_left hint]
   exact Finset.sum_congr rfl fun i _ => pairing_comm μ _ _
 
+/-- With finite moments, a polynomial orthogonal to every member of a family of polynomials is
+orthogonal to their span. -/
+theorem pairing_eq_zero_of_mem_span {ι : Type*} {f : ι → ℝ[X]} {s : Set ι} {r : ℝ[X]}
+    (hq : ∀ i ∈ s, pairing μ q (f i) = 0) (hr : r ∈ Submodule.span ℝ (f '' s)) :
+    pairing μ q r = 0 := by
+  induction hr using Submodule.span_induction with
+  | mem t ht =>
+    obtain ⟨i, hi, rfl⟩ := ht
+    exact hq i hi
+  | zero => exact pairing_zero_right μ q
+  | add t u _ _ ht hu => rw [pairing_add_right hint, ht, hu, add_zero]
+  | smul c t _ ht => rw [pairing_smul_right, ht, mul_zero]
+
 omit hint in
 /-- A polynomial vanishing on the support of `μ` pairs to zero with every polynomial. -/
 theorem pairing_eq_zero_of_forall_mem_support (h : ∀ x ∈ μ.support, p.eval x = 0) (q : ℝ[X]) :
