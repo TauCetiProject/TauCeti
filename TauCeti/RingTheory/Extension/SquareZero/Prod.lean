@@ -77,11 +77,14 @@ abbrev prod : SquareZeroExtension.{max w w'} A B (M × N) where
   ι_injective p q h := Prod.ext (E.ι_injective (congrArg (fun x ↦ x.val.fst) h))
     (F.ι_injective (congrArg (fun x ↦ x.val.snd) h))
   exact x := by
-    refine ⟨fun hx ↦ ?_, fun ⟨p, hp⟩ ↦ hp ▸ E.π_ι p.fst⟩
-    have heq := AlgHom.pullback_comm_sq_apply E.π F.π x
-    obtain ⟨m, hm⟩ := (E.exact x.val.fst).mp hx
-    obtain ⟨n, hn⟩ := (F.exact x.val.snd).mp (heq.symm.trans hx)
-    exact ⟨(m, n), Subtype.ext (Prod.ext hm hn)⟩
+    refine ⟨fun hx ↦ ?_, ?_⟩
+    · rw [AlgHom.comp_apply, AlgHom.pullbackFst_apply] at hx
+      have heq := AlgHom.pullback_comm_sq_apply E.π F.π x
+      obtain ⟨m, hm⟩ := (E.exact x.val.fst).mp hx
+      obtain ⟨n, hn⟩ := (F.exact x.val.snd).mp (heq.symm.trans hx)
+      exact ⟨(m, n), Subtype.ext (Prod.ext hm hn)⟩
+    · rintro ⟨p, rfl⟩
+      simp
   mul_ι x p := Subtype.ext <| Prod.ext (E.mul_ι x.val.fst p.fst) <|
     (F.mul_ι x.val.snd p.snd).trans <| by
       simp [AlgHom.pullback_comm_sq_apply E.π F.π x]
@@ -119,7 +122,7 @@ theorem prod_ring_ext {E : SquareZeroExtension.{w} A B M} {F : SquareZeroExtensi
     {x y : (E.prod F).Ring}
     (h₁ : AlgHom.pullbackFst E.π F.π x = AlgHom.pullbackFst E.π F.π y)
     (h₂ : AlgHom.pullbackSnd E.π F.π x = AlgHom.pullbackSnd E.π F.π y) : x = y :=
-  Subtype.ext (Prod.ext h₁ h₂)
+  Subtype.ext (Prod.ext (by simpa using h₁) (by simpa using h₂))
 
 end Prod
 
