@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision.Basic
 public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision.Map
+import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Free
 
@@ -96,7 +97,7 @@ theorem exists_finite_isSubdivision_isSubdivision {K L : SimplicialComplex ℝ E
     (locallyFinite_of_finite _) (locallyFinite_of_finite _) h₀
   have hc : IsCompact M₀.space := by
     rw [hMK₀.space_eq]
-    exact hK₀.isCompact_biUnion fun s _ ↦ s.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
+    exact isCompact_space_of_finite hK₀
   have hM₀ := finite_faces_restrict hMlf hc
   rw [restrict_eq_self_of_space_subset Subset.rfl] at hM₀
   let M := M₀.map g hfg.injective.injOn (hgaff M₀)
