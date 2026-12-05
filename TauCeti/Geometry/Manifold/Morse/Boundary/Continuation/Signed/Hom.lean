@@ -48,10 +48,12 @@ The morphism has the following properties.
   Morse homology (`Homotopy.homologyMap_eq`). This is how the integral digon homotopy of a family
   of continuations, `TauCeti.signedDegreeOneMap` of the rigid parametrized intersections, acts once
   its boundary identity holds.
-* **Change of coefficients.** For a homomorphism `g : R →+* S` of commutative rings, extending the
-  scalars of the morphism over `R` along `g` gives the morphism over `S`, under the change of
-  coefficients `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexBaseChangeIso` of the Morse
-  complexes (`TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_baseChange`). For a transverse
+* **Change of coefficients.** The commutation with the boundaries passes along ring homomorphisms
+  (`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signedContinuationMap_of_ringHom`).
+  For a homomorphism `g : R →+* S` of commutative rings, extending the scalars of the morphism
+  over `R` along `g` gives the morphism over `S`, under the change of coefficients
+  `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexBaseChangeIso` of the Morse complexes
+  (`TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_baseChange`). For a transverse
   continuation the morphism over `ℤ` along the transition diffeomorphisms from `a` to `b`
   therefore reduces modulo two to the mod-two continuation morphism `TauCeti.morseContinuationHom`,
   for `a` sufficiently negative and `b` sufficiently positive
@@ -75,6 +77,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_eq_id_of_coe_eq_flow`,
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedContinuationHom_constantContinuationField`:
   the constant-path identity.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signedContinuationMap_of_ringHom`: the
+  commutation with the boundaries passes along ring homomorphisms.
 * `TauCeti.IsAdaptedPseudoGradient.signedContinuationHom_baseChange`: compatibility with changes of
   coefficients.
 * `TauCeti.IsTransverseContinuation.eventually_signedContinuationHom_zmod_two`: the reduction
@@ -396,7 +400,30 @@ universe u v
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁}
   {Φ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} {hf₀ : IsMorse 𝓘(ℝ, E) f₀} {hf₁ : IsMorse 𝓘(ℝ, E) f₁}
-  {R : Type u} {S : Type (max u v)} [CommRing R] [CommRing S] (g : R →+* S)
+
+/-- **The commutation with the boundaries passes along ring homomorphisms.** If the integral
+continuation map along `Φ` with coefficients in `R` commutes with the integral Morse boundaries,
+then so does the one with coefficients in `S`, for any ring homomorphism `g : R →+* S`: all of
+these maps are given by integral matrices, and `g` applied to the coefficients intertwines them.
+In particular the commutation over `ℤ` gives the commutation with coefficients in every ring,
+along `Int.castRingHom`. -/
+theorem signedMorseBoundary_comp_signedContinuationMap_of_ringHom {R S : Type*} [Ring R] [Ring S]
+    (g : R →+* S)
+    (hcomm : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R) :
+    hX₁.signedMorseBoundary 𝔬₁ hf₁ S ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ S =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ S ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ S := by
+  refine Finsupp.lhom_ext fun p a ↦ ?_
+  -- `mapRange g` intertwines both composites with coefficients in `R` and in `S`, and
+  -- `single p a` is `a` times the image of `single p 1`.
+  have := congrArg (Finsupp.mapRange g (map_zero g))
+    (LinearMap.congr_fun hcomm (Finsupp.single p 1))
+  simp only [LinearMap.comp_apply, mapRange_signedMorseBoundary, mapRange_signedContinuationMap,
+    Finsupp.mapRange_single, map_one] at this
+  rw [← Finsupp.smul_single_one, map_smul, map_smul, LinearMap.comp_apply, LinearMap.comp_apply,
+    this]
+
+variable {R : Type u} {S : Type (max u v)} [CommRing R] [CommRing S] (g : R →+* S)
   (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R = 0)
   (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R = 0)
 
@@ -407,16 +434,15 @@ with coefficients in `R` along `g` gives the integral continuation morphism with
 complexes. -/
 theorem signedContinuationHom_baseChange
     (hcomm : hX₁.signedMorseBoundary 𝔬₁ hf₁ R ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R =
-      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
-    (hcomm' : hX₁.signedMorseBoundary 𝔬₁ hf₁ S ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ S =
-      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ S ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ S) :
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ R ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R) :
     ((ModuleCat.extendScalars g).mapHomologicalComplex (ComplexShape.down ℕ)).map
         (signedContinuationHom hsq₀ hsq₁ hcomm) ≫
         (hX₁.signedMorseComplexBaseChangeIso 𝔬₁ hf₁ g hsq₁).hom =
       (hX₀.signedMorseComplexBaseChangeIso 𝔬₀ hf₀ g hsq₀).hom ≫
         signedContinuationHom
           (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_ringHom g hsq₀)
-          (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_ringHom g hsq₁) hcomm' := by
+          (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_ringHom g hsq₁)
+          (signedMorseBoundary_comp_signedContinuationMap_of_ringHom g hcomm) := by
   ext n : 1
   refine ModuleCat.ExtendScalars.hom_ext
     fun (c : {p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n} →₀ R) ↦ ?_
