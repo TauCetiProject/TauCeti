@@ -256,15 +256,18 @@ theorem eulerMascheroniConstant_gt_d5 : 0.57721 < eulerMascheroniConstant := by
 theorem eulerMascheroniConstant_lt_d5 : eulerMascheroniConstant < 0.57722 := by
   have h := one_div_two_mul_add_le_harmonic_sub_log_sub_eulerMascheroniConstant
     (n := 128) (by norm_num)
+  have h128 : ((128 : ℕ) : ℝ) = 2 ^ 7 := by norm_num
   have hlog : log ((128 : ℕ) : ℝ) = 7 * log 2 := by
-    rw [show ((128 : ℕ) : ℝ) = 2 ^ 7 by norm_num, log_pow]
+    rw [h128, log_pow]
     norm_num
+  -- The harmonic number is evaluated exactly in `ℚ`, then cast to `ℝ`.
+  have hq : harmonic 128 <
+      (57722 / 100000 + 1 / (2 * 128 + 2 / 5) + 7 * (6931471803 / 10000000000) : ℚ) := by
+    rw [harmonic]
+    norm_num [Finset.sum_range_succ]
   have hH : (harmonic 128 : ℝ) <
       (((57722 / 100000 + 1 / (2 * 128 + 2 / 5) + 7 * (6931471803 / 10000000000) : ℚ)) : ℝ) := by
-    exact_mod_cast (show harmonic 128 <
-        (57722 / 100000 + 1 / (2 * 128 + 2 / 5) + 7 * (6931471803 / 10000000000) : ℚ) by
-      rw [harmonic]
-      norm_num [Finset.sum_range_succ])
+    exact_mod_cast hq
   push_cast at hH
   rw [hlog] at h
   norm_num at h
