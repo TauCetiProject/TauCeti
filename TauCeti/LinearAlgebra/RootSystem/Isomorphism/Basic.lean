@@ -261,10 +261,8 @@ crystallographic root pairings over possibly different characteristic-zero domai
 theorem HasCartanType.height_highestRoot_eq {b : P.Base} {b₂ : P₂.Base} {t : DynkinType}
     (h : HasCartanType P b t) (h₂ : HasCartanType P₂ b₂ t) :
     b.height b.highestRoot = b₂.height b₂.highestRoot := by
-  obtain ⟨e, he⟩ := (hasCartanType_iff b t).mp h
-  obtain ⟨e₂, he₂⟩ := (hasCartanType_iff b₂ t).mp h₂
-  exact b.height_highestRoot_eq_of_cartanMatrixEq b₂ (e.trans e₂.symm) fun i j ↦ by
-    simp only [Equiv.trans_apply, he₂, he, Equiv.apply_symm_apply]
+  obtain ⟨e, he⟩ := h.exists_supportEquiv_cartanMatrix_eq h₂
+  exact b.height_highestRoot_eq_of_cartanMatrixEq b₂ e he
 
 end IndexEquiv
 
