@@ -20,8 +20,8 @@ and let `D` be a closed subscheme of `X` with strict transform `S`. This file de
 the reduced inverse image of `D` when `D` is reduced:
 
 * if `D` is reduced, `S` is the reduced closure of `π⁻¹(D) ∖ E`; in particular it is reduced,
-  the strict transform of the reduced closure of a point off the center is the reduced closure
-  of its lift, and strict transforms of reduced subschemes take unions to unions;
+  and the strict transform of the reduced closure of a point off the center is the reduced
+  closure of its lift;
 * if moreover `D` contains the center and `E` is reduced, the reduced inverse image of `D` is
   cut out by `S * E`: it is the union of the strict transform and the exceptional divisor.
 
@@ -38,8 +38,6 @@ with the new exceptional curve ([Stacks, Lemmas 54.15.5 and 54.15.6][stacks-0BIB
 * `AlgebraicGeometry.Scheme.IdealSheafData.ker_blowupMap_subschemeι_eq_vanishingIdeal`: the
   strict transform of a reduced closed subscheme is the reduced closure of its inverse image off
   the exceptional divisor.
-* `AlgebraicGeometry.Scheme.IdealSheafData.ker_blowupMap_subschemeι_inf`: strict transforms of
-  reduced closed subschemes take unions to unions.
 * `AlgebraicGeometry.Scheme.IdealSheafData.radical_comap_blowupToBase_eq_ker_blowupMap_mul`: the
   reduced inverse image of a reduced subscheme containing the center is cut out by `S * E`, when
   `E` is reduced; `radical_comap_blowupToBase_eq_ker_blowupMap_mul_of_isClosed` is the case of a
@@ -74,19 +72,15 @@ theorem ker_blowupMap_subschemeι_eq_vanishingIdeal (D : X.IdealSheafData)
     (I.blowupMap D.subschemeι).ker = vanishingIdeal (.closure
       (((D.comap I.blowupToBase).support : Set I.blowup) \ (I.comap I.blowupToBase).support)) := by
   let j := Scheme.Opens.ι (I.comap I.blowupToBase).support.compl
-  have : IsOpenImmersion (j ≫ I.blowupToBase) := by
-    dsimp only [j]
-    rw [compl_support_comap, ← morphismRestrict_ι]
-    infer_instance
-  have hD : vanishingIdeal D.support = D :=
-    vanishingIdeal_support.trans (D.isReduced_subscheme_iff_radical_eq.mp inferInstance)
+  have : IsOpenImmersion (j ≫ I.blowupToBase) :=
+    I.isOpenImmersion_compl_support_ι_comp_blowupToBase
+  have hD := D.vanishingIdeal_support_of_isReduced
   have hjD : (D.comap I.blowupToBase).comap j =
       vanishingIdeal ((D.comap I.blowupToBase).support.preimage j.continuous) := by
-    rw [← comap_comp, ← hD, comap_vanishingIdeal_of_isOpenImmersion]
-    congr 1
-    apply SetLike.coe_injective
-    simp only [support_comap, Closeds.coe_preimage, ← Set.preimage_comp]
-    rfl
+    conv_lhs => rw [← comap_comp, ← hD, comap_vanishingIdeal_of_isOpenImmersion]
+    change vanishingIdeal (D.support.preimage (j ≫ I.blowupToBase).continuous) = _
+    rw [← support_comap D (j ≫ I.blowupToBase), comap_comp,
+      support_comap (D.comap I.blowupToBase) j]
   rw [ker_blowupMap_subschemeι_eq_map_comap, hjD, map_vanishingIdeal,
     Closeds.coe_preimage, Set.image_preimage_eq_inter_range,
     Scheme.Opens.range_ι, Closeds.coe_compl, Set.sdiff_eq]
@@ -106,10 +100,8 @@ theorem ker_blowupMap_vanishingIdeal_closure_singleton {x : I.blowup}
       vanishingIdeal ⟨closure {x}, isClosed_closure⟩ := by
   let W : I.blowup.Opens := (I.comap I.blowupToBase).support.compl
   let y : W.toScheme := ⟨x, hx⟩
-  have : IsOpenImmersion (W.ι ≫ I.blowupToBase) := by
-    dsimp only [W]
-    rw [compl_support_comap, ← morphismRestrict_ι]
-    infer_instance
+  have : IsOpenImmersion (W.ι ≫ I.blowupToBase) :=
+    I.isOpenImmersion_compl_support_ι_comp_blowupToBase
   have hy : (W.ι ≫ I.blowupToBase) y = I.blowupToBase x := by
     rw [Scheme.Hom.comp_apply, Scheme.Opens.ι_apply]
   rw [ker_blowupMap_subschemeι_eq_map_comap, ← comap_comp, ← hy,
@@ -117,29 +109,6 @@ theorem ker_blowupMap_vanishingIdeal_closure_singleton {x : I.blowup}
   congr 1
   apply SetLike.coe_injective
   exact ((isGenericPoint_closure (x := y)).image W.ι.continuous).def.symm
-
-/-- The strict transform of a union of two reduced closed subschemes is the union of their
-strict transforms. -/
-theorem ker_blowupMap_subschemeι_inf (A B : X.IdealSheafData)
-    [IsReduced A.subscheme] [IsReduced B.subscheme] :
-    (I.blowupMap (A ⊓ B).subschemeι).ker =
-      (I.blowupMap A.subschemeι).ker ⊓ (I.blowupMap B.subschemeι).ker := by
-  have hA : vanishingIdeal A.support = A :=
-    vanishingIdeal_support.trans (A.isReduced_subscheme_iff_radical_eq.mp inferInstance)
-  have hB : vanishingIdeal B.support = B :=
-    vanishingIdeal_support.trans (B.isReduced_subscheme_iff_radical_eq.mp inferInstance)
-  have hAB : A ⊓ B = vanishingIdeal (A.support ⊔ B.support) := by
-    rw [vanishingIdeal_sup, hA, hB]
-  have : IsReduced (A ⊓ B).subscheme := by rw [hAB]; infer_instance
-  have hs : (A ⊓ B).support = A.support ⊔ B.support := by
-    rw [hAB]
-    exact SetLike.coe_injective (coe_support_vanishingIdeal _)
-  rw [ker_blowupMap_subschemeι_eq_vanishingIdeal, ker_blowupMap_subschemeι_eq_vanishingIdeal I A,
-    ker_blowupMap_subschemeι_eq_vanishingIdeal I B, ← vanishingIdeal_sup]
-  congr 1
-  apply SetLike.coe_injective
-  simp only [Closeds.coe_closure, Closeds.coe_sup, support_comap, hs,
-    Closeds.coe_preimage, Set.preimage_union, Set.union_sdiff_distrib, closure_union]
 
 /-- If a reduced closed subscheme `D` contains the center of the blowup and the exceptional
 divisor `E` is reduced, then the reduced inverse image of `D` is cut out by the product of the
@@ -151,8 +120,7 @@ theorem radical_comap_blowupToBase_eq_ker_blowupMap_mul (D : X.IdealSheafData)
   let E := I.comap I.blowupToBase
   let Z := (D.comap I.blowupToBase).support
   have hS := I.ker_blowupMap_subschemeι_eq_vanishingIdeal D
-  have hE : vanishingIdeal E.support = E :=
-    vanishingIdeal_support.trans (E.isReduced_subscheme_iff_radical_eq.mp inferInstance)
+  have hE : vanishingIdeal E.support = E := E.vanishingIdeal_support_of_isReduced
   have hEZ : (E.support : Set I.blowup) ⊆ Z :=
     SetLike.coe_subset_coe.mpr (support_antitone (comap_mono I.blowupToBase hDI))
   -- The support of the total transform is the closure of its part off `E`, together with `E`.
@@ -204,24 +172,7 @@ theorem IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed
   intro I
   -- The blowup is integral and dominates `X` unless the center is all of `X`.
   by_cases htop : I.support = ⊤
-  · -- Then `I` is the nilradical of the reduced scheme `X`, so the exceptional divisor is the
-    -- zero ideal; as it is Cartier, its local equations are zero nonzerodivisors and the blowup
-    -- is empty.
-    have hZ : (⟨closure {p}, isClosed_closure⟩ : Closeds X) = ⊤ :=
-      htop ▸ SetLike.coe_injective (coe_support_vanishingIdeal _).symm
-    have hI : I = ⊥ := (congrArg vanishingIdeal hZ).trans (by
-      rw [vanishingIdeal_top, nilradical_eq_bot])
-    have hbot : I.comap I.blowupToBase = ⊥ :=
-      le_bot_iff.mp ((comap_mono I.blowupToBase hI.le).trans_eq (comap_bot _))
-    have : IsEmpty I.blowup := ⟨fun x ↦ by
-      obtain ⟨U, hxU, a, ha, hUa⟩ :=
-        (isEffectiveCartier_iff _).mp I.isEffectiveCartier_comap_blowupToBase x
-      rw [hbot, ideal_bot, Pi.bot_apply, eq_comm, Ideal.span_singleton_eq_bot] at hUa
-      have h10 : (1 : Γ(I.blowup, U)) = 0 :=
-        ha (by simp [hUa] : a • (1 : Γ(I.blowup, U)) = a • 0)
-      have h := congrArg (I.blowup.presheaf.germ U x hxU).hom h10
-      rw [map_one, map_zero] at h
-      exact one_ne_zero h⟩
+  · have := I.isEmpty_blowup_of_support_eq_top htop
     exact (isEffectiveCartier_iff _).mpr fun x ↦ isEmptyElim x
   have : IsIntegral I.blowup := isIntegral_blowup htop
   have : IsModification I.blowupToBase := isModification_blowupToBase_of_irreducibleSpace htop
