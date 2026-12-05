@@ -116,7 +116,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
     simpa only [VonNeumannAlgebra.commutant_commutant] using ha
   · intro ha
     refine (LinearPMap.isAffiliated_iff_forall_mem_commutant _ M).2 ⟨?_, fun b hb => ?_⟩
-    · change Dense (Set.univ : Set H)
+    · rw [LinearMap.toPMap_domain, Submodule.top_coe]
       exact dense_univ
     · apply (intertwines_toPMap_top_iff a a b).2
       have hcomm : a ∈ M.commutant.commutant := by
