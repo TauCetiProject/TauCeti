@@ -79,6 +79,7 @@ private theorem inl_comp_eqToHom_tensor_gluing_obj (A : SimplexCategory)
   funext i
   apply Fin.ext
   have hl : (toOrderHom (inl (.of A) (forgetBot.obj X)) i).val = i.val := by
+    rw [forgetBot_obj]
     have h1 := congrArg (fun f ↦ (f i).val) (toOrderHom_of (inl (.of A) (.of X.obj)))
     have h2 := congrArg Fin.val (inl'_eval A X.obj i)
     simp only [Fin.val_cast] at h2
@@ -123,9 +124,11 @@ theorem forgetBot_comp_tensorLeft_eq_gluing (A : AugmentedSimplexCategory) :
       ← MonoidalCategory.id_tensorHom, inr_comp_tensorHom, Category.assoc,
       inr_comp_eqToHom_tensor_gluing_obj, ← Category.assoc,
       inr_comp_eqToHom_tensor_gluing_obj]
-    exact (Functor.map_comp inclusion f.hom _).symm.trans
-      ((congrArg inclusion.map
-        (EndpointGluing.gluingInr_map (𝟙 (TopPreserving.mk A.card)) f)).symm.trans
-        (Functor.map_comp inclusion _ _))
+    -- forgetBot is exposed and reduces to inclusion.map f.hom, and EndpointGluing.functor
+    -- reduces to EndpointGluing.map at the glued simplex objects.
+    change inclusion.map f.hom ≫ inclusion.map (gluingInr (TopPreserving.mk A.card).obj Y.obj) =
+      inclusion.map (gluingInr (TopPreserving.mk A.card).obj X.obj) ≫
+        inclusion.map (EndpointGluing.map (𝟙 (TopPreserving.mk A.card)) f)
+    rw [← Functor.map_comp, ← Functor.map_comp, EndpointGluing.gluingInr_map]
 
 end AugmentedSimplexCategory
