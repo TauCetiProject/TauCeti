@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.FieldTheory.TranscendentalSeparable
 public import Mathlib.RingTheory.EssentialFiniteness
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
@@ -241,6 +242,15 @@ theorem IsNormalScheme.of_uniqueFactorizationMonoid_stalk {X : Scheme.{u}}
     [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] : IsNormalScheme X where
   isDomain_stalk := inferInstance
   isIntegrallyClosed_stalk _ := inferInstance
+
+/-- A codimension-one stalk on a locally Noetherian scheme whose local rings are unique
+factorization domains is a discrete valuation ring. -/
+theorem CodimensionOnePoint.isDiscreteValuationRing_stalk_of_uniqueFactorizationMonoid
+    {X : Scheme.{u}} [IsLocallyNoetherian X] [∀ x : X, IsDomain (X.presheaf.stalk x)]
+    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] (x : CodimensionOnePoint X) :
+    IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
+  have := IsNormalScheme.of_uniqueFactorizationMonoid_stalk (X := X)
+  IsNormalScheme.isDiscreteValuationRing_stalk _ x.property
 
 open Limits in
 open scoped TensorProduct in

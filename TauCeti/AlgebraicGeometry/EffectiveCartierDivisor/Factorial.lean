@@ -76,10 +76,6 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
 * `AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologicalKrullDim_eq`: on an integral
   scheme of dimension `n + 1` locally of finite type over a field, with factorial local rings, the
   ideal sheaf of any integral closed subscheme of dimension `n` is an effective Cartier divisor;
-* `stalkIdeal_vanishingIdeal_closure_singleton_of_specializes` and
-  `stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes`: the stalk at `x` of the ideal
-  of `closure {η}` is the prime of `𝒪_{X,x}` under the maximal ideal of `𝒪_{X,η}` when `η`
-  generizes `x`, and the unit ideal otherwise;
 * `span_singleton_eq_prod_stalkIdeal_vanishingIdeal`: in the factorial local ring `𝒪_{X,x}` of a
   locally Noetherian integral scheme, a nonzero germ generates the product of these primes over
   the codimension-one generizations of `x`, raised to the orders of the germ;
@@ -254,31 +250,6 @@ open TauCeti.AlgebraicGeometry.Scheme (ord_algebraMap_stalk_nonneg
   exists_comap_stalkSpecializes_maximalIdeal_eq_span_singleton
   specializes_of_comap_stalkSpecializes_maximalIdeal_le)
 
-/-- At a point `x`, the stalk of the prime divisor `closure {η}` of a generization `η` of `x` is
-the prime of `𝒪_{X,x}` lying under the maximal ideal of `𝒪_{X,η}`, so that `𝒪_{X,η}` is the
-localization of `𝒪_{X,x}` at it. -/
-theorem stalkIdeal_vanishingIdeal_closure_singleton_of_specializes {x η : X} (h : η ⤳ x) :
-    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x =
-      (maximalIdeal (X.presheaf.stalk η)).comap (X.presheaf.stalkSpecializes h).hom := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
-  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
-    map_ideal_vanishingIdeal_closure_singleton_of_specializes hxU h]
-
-/-- At a point `x` outside the closure of `η`, the stalk of the ideal of `closure {η}` is the unit
-ideal. -/
-theorem stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes {x η : X} (h : ¬ η ⤳ x) :
-    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x = ⊤ := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
-  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
-    map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hxU h]
-
-private lemma stalkIdeal_vanishingIdeal_closure_singleton_ne_top {x η : X} (h : η ⤳ x) :
-    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x ≠ ⊤ := by
-  rw [stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h]
-  exact (Ideal.comap_isPrime _ _).ne_top
-
 variable {x : X}
 
 variable [IsIntegral X] [IsLocallyNoetherian X]
@@ -345,8 +316,7 @@ theorem span_singleton_eq_prod_stalkIdeal_vanishingIdeal
     refine Finset.prod_eq_one fun η _ ↦ ?_
     by_cases h : (η : X) ⤳ x
     · rw [(ord_algebraMap_stalk_eq_zero_iff η.property h hu.ne_zero).mpr fun hmem ↦
-        stalkIdeal_vanishingIdeal_closure_singleton_ne_top h (Ideal.eq_top_of_isUnit_mem _
-          (stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h ▸ hmem) hu),
+        (maximalIdeal _).notMem_of_isUnit (hu.map (X.presheaf.stalkSpecializes h).hom) hmem,
         Int.toNat_zero, pow_zero]
     · rw [stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes h, Ideal.top_pow,
         Ideal.one_eq_top]

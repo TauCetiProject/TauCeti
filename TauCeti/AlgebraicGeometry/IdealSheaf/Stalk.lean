@@ -35,6 +35,9 @@ generization carries the stalk ideal onto the stalk ideal there
 scheme every stalk ideal embeds in the one at the generic point, so a nonzero ideal sheaf has
 nonzero stalks (`AlgebraicGeometry.Scheme.IdealSheafData.stalkIdeal_eq_bot_iff`).
 
+The stalk at `x` of the vanishing ideal of `closure {η}` is the prime below the maximal ideal of
+`𝒪_{X,η}` when `η` generizes `x`, and the unit ideal outside that closure.
+
 The stalk construction preserves sums, products and powers, and it detects inclusion of ideal
 sheaves (`AlgebraicGeometry.Scheme.IdealSheafData.le_iff_forall_stalkIdeal_le`), because an
 ideal of a ring is determined by its localizations at maximal ideals. Its being a proper ideal
@@ -97,6 +100,26 @@ theorem stalkIdeal_eq_map (I : X.IdealSheafData) (U : X.affineOpens)
     (x : X) (hxU : x ∈ U.val) :
     I.stalkIdeal x = (I.ideal U).map (X.presheaf.germ U.val x hxU).hom :=
   map_ideal_germ_eq I _ U x _ hxU
+
+/-- At a specialization `x` of `η`, the stalk of the vanishing ideal of the irreducible closed
+subset `closure {η}` is the prime under the maximal ideal of `𝒪_{X,η}`. -/
+theorem stalkIdeal_vanishingIdeal_closure_singleton_of_specializes {x η : X} (h : η ⤳ x) :
+    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x =
+      (IsLocalRing.maximalIdeal (X.presheaf.stalk η)).comap
+        (X.presheaf.stalkSpecializes h).hom := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    map_ideal_vanishingIdeal_closure_singleton_of_specializes hxU h]
+
+/-- At a point `x` outside the closure of `η`, the stalk of the ideal of `closure {η}` is the unit
+ideal. -/
+theorem stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes {x η : X} (h : ¬ η ⤳ x) :
+    (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).stalkIdeal x = ⊤ := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hxU h]
 
 /-- A germ lies in the stalk ideal exactly when a denominator outside the point's prime
 clears it to a section in the affine ideal. -/
