@@ -125,8 +125,9 @@ coefficients, there is a class `u ∈ H^K(B, L; Λ)` such that, in every degree 
 
 `Hʲ(ℝ / ℤ; Λ) → H^{j+K}(B, L; Λ)`, `v ↦ u ⌣ α^* v`,
 
-is bijective. The class is the one of `exists_bijective_relativeCohomologyCup_annulusClosingBlock`:
-`u ⌣ α^* v = (-1)^(jK) α^* v ⌣ u` by graded commutativity. -/
+is bijective. This is deduced from `exists_bijective_relativeCohomologyCup_annulusClosingBlock`
+by graded commutativity, `u ⌣ α^* v = (-1)^(jK) α^* v ⌣ u`; the statement itself does not
+identify the two existential classes. -/
 theorem exists_bijective_relativeCohomologyCupRight_annulusClosingBlock {R : Type*} [CommRing R]
     {Λ : Type*} [CommRing Λ] [Algebra R Λ]
     (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ Icc 0 1))
