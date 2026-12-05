@@ -23,7 +23,8 @@ by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
 
 For finite projective modules `L` and `M`, swapping the factors and identifying `L` with its
 double dual gives the canonical isomorphism `L ⊗ M^* ≃ (M ⊗ L^*)^*`
-(`TensorProduct.dualFlipEquiv`), which pairs `l ⊗ μ` with `m ⊗ θ` to `μ m * θ l`.
+(`TensorProduct.dualFlipEquiv`), which pairs `l ⊗ μ` with `m ⊗ θ` to `μ m * θ l`. It is natural
+in both modules (`TensorProduct.dualFlipEquiv_congr`).
 -/
 
 public section
@@ -149,6 +150,20 @@ variable {R L M}
 theorem dualFlipEquiv_tmul_tmul (l : L) (μ : Dual R M) (m : M) (θ : Dual R L) :
     dualFlipEquiv R L M (l ⊗ₜ μ) (m ⊗ₜ θ) = μ m * θ l := by
   simp [dualFlipEquiv, mul_comm]
+
+/-- `TensorProduct.dualFlipEquiv` is natural in both modules: transporting `L ⊗ M^*` along linear
+isomorphisms `eL : L ≃ L'` and `eM : M ≃ M'` corresponds to transporting `(M ⊗ L^*)^*` along the
+inverse transpose of the induced isomorphism `M ⊗ L^* ≃ M' ⊗ L'^*`. -/
+theorem dualFlipEquiv_congr {L' M' : Type*} [AddCommGroup L'] [Module R L'] [AddCommGroup M']
+    [Module R M'] [Module.Finite R L'] [Projective R L'] [Module.Finite R M'] [Projective R M']
+    (eL : L ≃ₗ[R] L') (eM : M ≃ₗ[R] M') (t : L ⊗[R] Dual R M) :
+    dualFlipEquiv R L' M' (congr eL eM.symm.dualMap t) =
+      (congr eM eL.symm.dualMap).symm.dualMap (dualFlipEquiv R L M t) := by
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul l μ =>
+    refine TensorProduct.ext' fun m θ ↦ ?_
+    simp [LinearEquiv.dualMap_symm]
 
 end DualFlip
 
