@@ -444,4 +444,22 @@ theorem isPullback_finiteFanSchemeMap :
   · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 
+/-- On a minimal chart containing a point, a monomial belongs to its prime ideal whenever
+its zero face is a proper face of the chart cone. -/
+theorem single_mem_asIdeal_of_minimal_chart {x : Φ.finiteFanScheme R} {σ : Φ.cones}
+    (hσ : Minimal (fun τ ↦ x ∈ Set.range (Φ.affineChartι R τ)) σ)
+    (y : affineChart R Φ.lattice σ) (hy : Φ.affineChartι R σ y = x)
+    (m : dualSemigroup Φ.lattice σ.val)
+    (hm : σ.val ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter m)) <
+      σ.val) : AddMonoidAlgebra.single m (1 : R) ∈ y.asIdeal := by
+  let hface := PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice m).1 m.property)
+  let τ : Φ.cones := ⟨_, Φ.mem_of_isFaceOf σ.property hface⟩
+  by_contra hnot
+  have hyopen : y ∈ Set.range (faceAffineChartMap R Φ.lattice hface) := by
+    rw [range_faceAffineChartMap R Φ.lattice (Φ.isToricCone σ.property).fg m]
+    exact (PrimeSpectrum.mem_basicOpen (AddMonoidAlgebra.single m (1 : R)) y).2 hnot
+  obtain ⟨z, hz⟩ := hyopen
+  apply hσ.not_lt (y := τ) ⟨z, ?_⟩ hm
+  rw [← hy, ← Φ.faceAffineChartMap_comp_affineChartι R hface, Scheme.Hom.comp_apply, hz]
+
 end TauCeti.Toric.Fan
