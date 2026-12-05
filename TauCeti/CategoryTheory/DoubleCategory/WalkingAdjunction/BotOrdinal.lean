@@ -197,8 +197,8 @@ theorem botOrdinal_map_unit_whiskered (a b : ℕ) :
     botOrdinal.map (((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
       BotPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
   refine botOrdinal_map_whiskerRight_heq _ (fg_loopPow_comp_f_comp_g b) ?_ ?_ ?_
-  · rw [Strict.comp_id, ← Strict.assoc, loopPow_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
-  · rw [loopPow_comp_self, ← Strict.assoc, loopPow_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
+  · rw [Strict.comp_id, fg_loopPow_comp_fg_loopPow_comp_f, botOrdinal_obj_loopPow_comp_f]
+  · rw [loopPow_comp_self, fg_loopPow_comp_fg_loopPow_comp_f, botOrdinal_obj_loopPow_comp_f]
     congr 1; omega
   · refine (plusOrdinal_map_unit_whiskered (n := a) (m := b + 1) (k := a + b) (by omega)).trans ?_
     exact heq_of_eq (by rw [forgetBot_map_δ, Fin.succ_mk])
@@ -209,12 +209,9 @@ theorem botOrdinal_map_counit_whiskered (a b : ℕ) :
     botOrdinal.map ((((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
       BotPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
   refine botOrdinal_map_whiskerRight_heq _ (gf_loopPow_comp_g b) ?_ ?_ ?_
-  · rw [← Strict.assoc ((f ≫ g).loopPow a ≫ f) g f, fg_loopPow_comp_f_comp_g,
-      Strict.assoc, f_comp_gf_loopPow, ← Strict.assoc, loopPow_comp_loopPow,
-      botOrdinal_obj_loopPow_comp_f]
+  · rw [fg_loopPow_comp_f_comp_gf, fg_loopPow_comp_f_comp_gf_loopPow, botOrdinal_obj_loopPow_comp_f]
     congr 1; omega
-  · rw [Strict.comp_id, Strict.assoc, f_comp_gf_loopPow, ← Strict.assoc,
-      loopPow_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
+  · rw [Strict.comp_id, fg_loopPow_comp_f_comp_gf_loopPow, botOrdinal_obj_loopPow_comp_f]
   · refine (plusOrdinal_map_counit_whiskered a b).trans ?_
     exact heq_of_eq (forgetBot_map_σ ⟨b, by omega⟩).symm
 
