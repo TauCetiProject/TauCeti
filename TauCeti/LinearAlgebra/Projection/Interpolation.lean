@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -28,7 +29,8 @@ is the kernel of an explicit linear combination of `f₁` and a linear form `f�
 
 * `Submodule.interpolationMap_apply_left`, `Submodule.interpolationMap_apply_right`: the action on
   the two summands.
-* `Submodule.interpolationMap_one`: at `s = 1` the map is the identity.
+* `Submodule.interpolationMap_zero`, `Submodule.interpolationMap_one`: at `s = 0` the map is the
+  projection onto `p` along `q`, and at `s = 1` it is the identity.
 * `Submodule.interpolationMap_comp`: the maps compose by multiplying the scalars.
 * `Submodule.interpolationMap_bijective`: the map is bijective when `s` is a unit.
 * `Submodule.map_ker_interpolationMap`: for `V = p ⊕ K ∙ r`, a linear form `f₀` with kernel `p`
@@ -65,12 +67,12 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {p q : Submodu
 variable (p q) in
 /-- For complementary submodules `p` and `q`, the linear map `v ↦ v - (1 - s) π v`, where `π` is
 the projection onto `q` along `p`. It fixes `p` and multiplies `q` by `s`. -/
-@[expose] def interpolationMap (hpq : IsCompl p q) (s : R) : V →ₗ[R] V :=
+def interpolationMap (hpq : IsCompl p q) (s : R) : V →ₗ[R] V :=
   LinearMap.id - (1 - s) • q.projection p hpq.symm
 
 theorem interpolationMap_apply (hpq : IsCompl p q) (s : R) (v : V) :
     p.interpolationMap q hpq s v = v - (1 - s) • q.projection p hpq.symm v :=
-  rfl
+  (rfl)
 
 theorem interpolationMap_apply_of_mem_left (hpq : IsCompl p q) (s : R) {v : V} (hv : v ∈ p) :
     p.interpolationMap q hpq s v = v := by
@@ -108,6 +110,12 @@ theorem interpolationMap_one (hpq : IsCompl p q) :
     p.interpolationMap q hpq 1 = LinearMap.id := by
   simp [interpolationMap]
 
+/-- At `s = 0` the interpolation map is the projection onto `p` along `q`. -/
+@[simp]
+theorem interpolationMap_zero (hpq : IsCompl p q) :
+    p.interpolationMap q hpq 0 = p.projection q hpq := by
+  simp [interpolationMap, q.projection_eq_id_sub_projection hpq.symm]
+
 /-- The interpolation maps compose by multiplying the scalars. -/
 theorem interpolationMap_comp (hpq : IsCompl p q) (s t : R) :
     p.interpolationMap q hpq s ∘ₗ p.interpolationMap q hpq t =
@@ -135,20 +143,6 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {p q : Submodule K V}
 
-/-- For `V = p ⊕ K ∙ r`, the projection onto `K ∙ r` along `p` sends `w` to `c r` for some `c`, and
-a linear form with kernel `p` takes the value `c f₀(r)` at `w`. -/
-private theorem exists_projection_eq_smul (hpq : IsCompl p q) {f₀ : V →ₗ[K] K}
-    (hf₀ : LinearMap.ker f₀ = p) {r : V} (hq : q = K ∙ r) (w : V) :
-    ∃ c : K, q.projection p hpq.symm w = c • r ∧ f₀ w = c * f₀ r := by
-  have hmem : q.projection p hpq.symm w ∈ K ∙ r := by
-    rw [← hq]
-    exact q.projection_apply_mem hpq.symm w
-  obtain ⟨c, hc⟩ := mem_span_singleton.1 hmem
-  have hp : w - q.projection p hpq.symm w ∈ LinearMap.ker f₀ :=
-    hf₀ ▸ q.sub_projection_mem hpq.symm w
-  rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at hp
-  exact ⟨c, hc.symm, by rw [hp, ← hc, map_smul, smul_eq_mul]⟩
-
 /-- **The kernel of the interpolated covector.** Let `V = p ⊕ K ∙ r`, let `f₀` be a linear form
 with kernel `p` and let `f₁` be a linear form with `f₁ r ≠ 0`. Then the image of `ker f₁` under the
 interpolation map at `s` is the kernel of `((1 - s) f₁(r)) f₀ + (s f₀(r)) f₁`. For `s = 0` it is
@@ -160,7 +154,7 @@ theorem map_ker_interpolationMap (hpq : IsCompl p q) {f₀ f₁ : V →ₗ[K] K}
   -- Write `P` for the projection `q.projection p hpq.symm` onto `q` along `p`.
   have hrq : r ∈ q := hq ▸ mem_span_singleton_self r
   have hPr : q.projection p hpq.symm r = r := q.projection_apply_of_mem_left hpq.symm hrq
-  have hP := exists_projection_eq_smul hpq hf₀ hq
+  have hP := q.exists_projection_eq_smul hpq.symm hf₀ hq
   have hr₀ : f₀ r ≠ 0 := fun h ↦ notMem_of_disjoint_of_mem_right hpq.disjoint hrq
     (fun hr ↦ hr₁ (by rw [hr, map_zero])) (hf₀ ▸ LinearMap.mem_ker.2 h)
   ext v
