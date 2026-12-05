@@ -34,6 +34,13 @@ Under reciprocal symmetry, integrability is equivalent to integrability on the u
 (`TauCeti.integrable_multHaar_iff_of_sq_div`), and the full integral at a positive cutoff is twice
 the upper-ray integral (`TauCeti.integral_multHaar_eq_two_smul_of_sq_div`).
 
+For the power-weighted norm `‖t ↦ t ^ a ‖g(t)‖‖_{L^p(dt / t)}`, dilating `g` by `c > 0` multiplies
+the norm by `c ^ (-a)` (`TauCeti.eLpNorm_rpow_mul_comp_mul_left_multHaar`); the norm is absolutely
+homogeneous, satisfies the triangle inequality for `1 ≤ p` and vanishes exactly when `g` vanishes
+almost everywhere (`TauCeti.eLpNorm_rpow_mul_norm_smul_multHaar`,
+`TauCeti.eLpNorm_rpow_mul_norm_add_le_multHaar`,
+`TauCeti.eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar`).
+
 It is the Haar measure of the multiplicative group `(0, ∞)` up to a scalar, and the scalar is
 read off `[1, e]`: a measure on `ℝ` that does not charge `(-∞, 0]`, is invariant under the
 positive dilations and is finite on `[1, e]` is its mass on `[1, e]` times `dt / t`
@@ -264,6 +271,63 @@ theorem measurePreserving_sq_div_multHaar_restrict_Ioi {a : ℝ} (ha : 0 < a) :
   simpa only [hpre] using
     (measurePreserving_div_left_multHaar hsq).restrict_preimage
       (measurableSet_Ioo (a := 0) (b := a))
+
+section PowerWeighted
+
+/-! ### Power-weighted norms
+
+Basic facts about the power-weighted norm `‖t ↦ t ^ a ‖g(t)‖‖_{L^p(dt / t)}` of a function `g` with
+values in a normed group. -/
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] {a : ℝ} {p : ℝ≥0∞} {g h : ℝ → E}
+
+theorem eLpNorm_rpow_mul_norm_smul_multHaar [NormedSpace 𝕜 E] (c : 𝕜) (g : ℝ → E) :
+    eLpNorm (fun t ↦ t ^ a * ‖c • g t‖) p multHaar =
+      ‖c‖ₑ * eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar := by
+  have h : (fun t ↦ t ^ a * ‖c • g t‖) = ‖c‖ • fun t ↦ t ^ a * ‖g t‖ := by
+    ext t
+    simp only [Pi.smul_apply, norm_smul, smul_eq_mul]
+    ring
+  rw [h, eLpNorm_const_smul, eNorm_norm]
+
+/-- The power-weighted norm satisfies the triangle inequality for `1 ≤ p`. -/
+theorem eLpNorm_rpow_mul_norm_add_le_multHaar (hp : 1 ≤ p)
+    (hg : AEStronglyMeasurable g multHaar) (hh : AEStronglyMeasurable h multHaar) :
+    eLpNorm (fun t ↦ t ^ a * ‖g t + h t‖) p multHaar ≤
+      eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar + eLpNorm (fun t ↦ t ^ a * ‖h t‖) p multHaar := by
+  have hm : AEStronglyMeasurable (fun t ↦ t ^ a * ‖g t + h t‖) multHaar :=
+    (measurable_id.pow_const a).aestronglyMeasurable.mul (hg.add hh).norm
+  refine (eLpNorm_mono_ae_real hm ?_).trans (eLpNorm_add_le hp)
+  filter_upwards [ae_pos_multHaar] with t ht
+  have h0 : 0 ≤ t ^ a := Real.rpow_nonneg ht.le _
+  simp only [Pi.add_apply, norm_mul, Real.norm_of_nonneg h0, norm_norm, ← mul_add]
+  exact mul_le_mul_of_nonneg_left (norm_add_le _ _) h0
+
+/-- Dilating by `c > 0` multiplies the power-weighted norm with exponent `a` by `c ^ (-a)`. -/
+theorem eLpNorm_rpow_mul_comp_mul_left_multHaar (f : ℝ → ℝ) {c : ℝ} (hc : 0 < c) :
+    eLpNorm (fun t ↦ t ^ a * f (c * t)) p multHaar =
+      ENNReal.ofReal (c ^ (-a)) * eLpNorm (fun t ↦ t ^ a * f t) p multHaar := by
+  have key : c ^ (-a) * c ^ a = 1 := by
+    rw [← Real.rpow_add hc, neg_add_cancel, Real.rpow_zero]
+  have h : (fun t ↦ t ^ a * f (c * t)) =ᵐ[multHaar]
+      c ^ (-a) • fun t ↦ (c * t) ^ a * f (c * t) := by
+    filter_upwards [ae_pos_multHaar] with t ht
+    simp only [Pi.smul_apply, smul_eq_mul, Real.mul_rpow hc.le ht.le]
+    linear_combination (-(t ^ a * f (c * t))) * key
+  rw [eLpNorm_congr_ae h, eLpNorm_const_smul,
+    eLpNorm_comp_mul_left_multHaar (fun s ↦ s ^ a * f s) hc,
+    Real.eNorm_of_nonneg (Real.rpow_nonneg hc.le _)]
+
+/-- For `p ≠ 0`, the power-weighted norm of `g` vanishes exactly when `g` vanishes almost
+everywhere for `dt / t`. -/
+theorem eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar (hp : p ≠ 0) :
+    eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar = 0 ↔ ∀ᵐ t ∂multHaar, g t = 0 := by
+  rw [eLpNorm_eq_zero_iff hp]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mono fun t ht ↦ by simp [ht]⟩
+  filter_upwards [h, ae_pos_multHaar] with t ht htpos
+  simpa [(Real.rpow_pos_of_pos htpos _).ne'] using ht
+
+end PowerWeighted
 
 section Fold
 
