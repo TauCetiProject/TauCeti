@@ -422,19 +422,35 @@ theorem isIdempotentElem_zero_one [Semiring R] [Semiring S] :
     IsIdempotentElem ((0, 1) : R × S) := by
   simp [IsIdempotentElem]
 
-/-- `(1, 0)` is a primitive idempotent of `R × S` when `1` is primitive in `R`: an idempotent
-below `(1, 0)` is `(f, 0)` with `f` an idempotent of `R`. -/
-theorem isPrimitiveIdempotent_one_zero [Ring R] [Semiring S]
-    (h : IsPrimitiveIdempotent (1 : R)) : IsPrimitiveIdempotent ((1, 0) : R × S) :=
-  isPrimitiveIdempotent_of_eq_zero_or_eq isIdempotentElem_one_zero
-    (fun h0 ↦ h.ne_zero congr(Prod.fst $h0)) fun ⟨x₁, x₂⟩ hx h1 _ ↦ by
-      obtain rfl : x₂ = 0 := by simpa using (Prod.ext_iff.1 h1).2.symm
-      have hx₁ : IsIdempotentElem x₁ := (Prod.ext_iff.1 hx.eq).1
-      rcases h.eq_zero_or_eq hx₁ (one_mul x₁) (mul_one x₁) with rfl | rfl <;> simp
+/-- `(1, 0)` is a primitive idempotent of `R × S` when `1` is primitive in `R`: in a decomposition
+of `(1, 0)` into orthogonal idempotents, the first components decompose `1`, and the second
+components vanish. -/
+theorem isPrimitiveIdempotent_one_zero [Semiring R] [Semiring S]
+    (h : IsPrimitiveIdempotent (1 : R)) : IsPrimitiveIdempotent ((1, 0) : R × S) where
+  isIdempotentElem := isIdempotentElem_one_zero
+  ne_zero h0 := h.ne_zero congr(Prod.fst $h0)
+  eq_zero_or_eq_zero_of_add {e₁ e₂} h₁ h₂ h₁₂ h₂₁ hsum := by
+    -- The second components `b`, `d` are idempotents with `b + d = 0` and `b * d = d * b = 0`, so
+    -- `b = b * (b + d) = 0` and likewise `d = 0`.
+    have h12 : e₁.2 * e₂.2 = 0 := congr(Prod.snd $h₁₂)
+    have h21 : e₂.2 * e₁.2 = 0 := congr(Prod.snd $h₂₁)
+    have hs : e₁.2 + e₂.2 = 0 := congr(Prod.snd $hsum)
+    have hb : e₁.2 = 0 := calc
+      e₁.2 = e₁.2 * e₁.2 := congr(Prod.snd $(h₁.eq)).symm
+      _ = e₁.2 * (e₁.2 + e₂.2) := by rw [mul_add, h12, add_zero]
+      _ = 0 := by rw [hs, mul_zero]
+    have hd : e₂.2 = 0 := calc
+      e₂.2 = e₂.2 * e₂.2 := congr(Prod.snd $(h₂.eq)).symm
+      _ = e₂.2 * (e₁.2 + e₂.2) := by rw [mul_add, h21, zero_add]
+      _ = 0 := by rw [hs, mul_zero]
+    rcases h.eq_zero_or_eq_zero_of_add (Prod.ext_iff.1 h₁.eq).1 (Prod.ext_iff.1 h₂.eq).1
+      (Prod.ext_iff.1 h₁₂).1 (Prod.ext_iff.1 h₂₁).1 (Prod.ext_iff.1 hsum).1 with ha | hc
+    · exact .inl (Prod.ext ha hb)
+    · exact .inr (Prod.ext hc hd)
 
 /-- `(0, 1)` is a primitive idempotent of `R × S` when `1` is primitive in `S`, by swapping the
 factors. -/
-theorem isPrimitiveIdempotent_zero_one [Semiring R] [Ring S]
+theorem isPrimitiveIdempotent_zero_one [Semiring R] [Semiring S]
     (h : IsPrimitiveIdempotent (1 : S)) : IsPrimitiveIdempotent ((0, 1) : R × S) := by
   simpa using (isPrimitiveIdempotent_one_zero (S := R) h).map
     (RingEquiv.prodComm (R := S) (S := R))
