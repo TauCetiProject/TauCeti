@@ -12,30 +12,29 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
 
 For an Appell–Humbert datum `D` on a complex normed space `V` with subgroup `L`, the **torsion
 value** of a function `f : V → ℂ` at `u ∈ V` is `D.torsionValue f u := D.twistedTranslate u f 0`,
-which equals `exp (-(D.form u u / 2)) * f u` (`TauCeti.AppellHumbertData.torsionValue_eq`). Since
-`torsionValue` unfolds by `rfl`, its valuation at a torsion point `x ∈ L.torsionPoints` is
-`thetaSize L v D.form f x` by `TauCeti.AppellHumbertData.thetaSize_eq_valuation_twistedTranslate`.
+which equals `exp (-(D.form u u / 2)) * f u` (`TauCeti.AppellHumbertData.torsionValue_eq`). Its
+valuation at a torsion point `x ∈ L.torsionPoints` is `thetaSize L v D.form f x`
+(`TauCeti.AppellHumbertData.thetaSize_eq_valuation_torsionValue`).
 
 This file proves the multiplicativity of `torsionValue` under addition and `ℕ`-scaling of
-Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`), its Heisenberg
-transformation law under twisted translation (`torsionValue_twistedTranslate`), and the invariance
-of its valuation under twisted translation by a torsion point
-(`valuation_torsionValue_twistedTranslate`).
+Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`) and its Heisenberg
+transformation law under twisted translation (`torsionValue_twistedTranslate`). Combined with
+`thetaSize_eq_valuation_torsionValue`, the invariance of valuations of torsion values under twisted
+translation by a torsion point is `TauCeti.AppellHumbertData.thetaSize_twistedTranslate`.
 
 ## Provenance
 
 Adapted and generalized from `New.CMLattice.torsionValue`, `torsionValue_eq`, `torsionValue_mul`,
-`torsionValue_pow`, `torsionValue_twistedTranslate`, and `norm_torsionValue_twistedTranslate` in
+`torsionValue_pow`, and `torsionValue_twistedTranslate` in
 `grh/src/Lib/CM/Integrality/TorsionValues.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized from `CMLattice` over `ℂ` and `ℂ_[p]` to arbitrary `TauCeti.AppellHumbertData L` and
-arbitrary valuations `Valuation ℂ Γ₀`.
+generalized from `CMLattice` over `ℂ` and `ℂ_[p]` to arbitrary `TauCeti.AppellHumbertData L`.
 -/
 
 public noncomputable section
 
 open Complex Submodule
-open scoped Real
+open scoped NNReal Real
 
 namespace TauCeti.AppellHumbertData
 
@@ -76,15 +75,11 @@ theorem torsionValue_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) 
   rw [torsionValue_def, torsionValue_def, twistedTranslate_twistedTranslate, Pi.smul_apply,
     smul_eq_mul]
 
-/-- For torsion points `u, v ∈ L.torsionPoints`, the Heisenberg phase relating the torsion values
-of `D.twistedTranslate v f` at `u` and `f` at `u + v` is a root of unity, so every valuation takes
-the same value on both. -/
-@[simp]
-theorem valuation_torsionValue_twistedTranslate {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
-    (D : AppellHumbertData L) (val : Valuation ℂ Γ₀) (f : V → ℂ) {u v : V}
-    (hu : u ∈ L.torsionPoints) (hv : v ∈ L.torsionPoints) :
-    val (D.torsionValue (D.twistedTranslate v f) u) = val (D.torsionValue f (u + v)) := by
-  rw [torsionValue_twistedTranslate, map_mul,
-    valuation_exp_neg_pi_mul_I_riemannForm_eq_one (v := val) D ⟨u, hu⟩ ⟨v, hv⟩, one_mul]
+/-- The size `thetaSize L v D.form f` at a torsion point `x` is the valuation of the torsion value
+`D.torsionValue f x`. -/
+theorem thetaSize_eq_valuation_torsionValue {v : Valuation ℂ ℝ≥0} (D : AppellHumbertData L)
+    (f : V → ℂ) (x : L.torsionPoints) :
+    thetaSize L v D.form f x = v (D.torsionValue f x) := by
+  rw [torsionValue_def, thetaSize_eq_valuation_twistedTranslate]
 
 end TauCeti.AppellHumbertData
