@@ -48,12 +48,10 @@ theorem isDomain_ultrafilter_germ {α : Type*} [PreValuationRing R] {a : R}
     (hreg : IsSMulRegular R a) (hnu : ¬ a ∣ 1) (u : Ultrafilter α) :
     IsDomain (AdicCompletion (Ideal.span {(Filter.Germ.const (l := (u : Filter α)) a)})
       ((u : Filter α).Germ R)) := by
-  have ha : IsRegular a := by
-    simpa [isLeftRegular_iff, ← isLeftRegular_iff_isRegular] using hreg
+  have ha : IsRegular a := isLeftRegular_iff_isRegular.mp (isLeftRegular_iff.mpr hreg)
   have hreg' : IsSMulRegular ((u : Filter α).Germ R)
-      (Germ.const (l := (u : Filter α)) a) := by
-    simpa [isLeftRegular_iff, ← isLeftRegular_iff_isRegular] using
-      ha.germ_const (l := (u : Filter α))
+      (Germ.const (l := (u : Filter α)) a) :=
+    (ha.germ_const (l := (u : Filter α))).left.isSMulRegular
   have hnu' : ¬ (Filter.Germ.const (l := (u : Filter α)) a) ∣ 1 :=
     mt (Filter.Germ.const_dvd_const_iff (l := (u : Filter α)) (b := (1 : R))).mp hnu
   exact isDomain_of_preValuationRing hreg' hnu'
