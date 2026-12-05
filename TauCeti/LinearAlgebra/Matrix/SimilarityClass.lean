@@ -612,6 +612,16 @@ theorem dim_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) : (map σ c).d
   obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
   rw [map_mk]
 
+/-- `SimilarityClass.map σ` maps the characteristic polynomial by `σ`. -/
+@[simp]
+theorem charpoly_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
+    (map σ c).charpoly = c.charpoly.map (σ : k₁ →+* k₂) := by
+  rcases c with ⟨n, c⟩
+  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+  rw [map_mk, ← ofEnd_mulVecLin, ← ofEnd_mulVecLin, charpoly_ofEnd, charpoly_ofEnd,
+    Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin]
+  exact Matrix.charpoly_map M (σ : k₁ →+* k₂)
+
 /-- `SimilarityClass.map` sends the identity ring isomorphism to the identity equivalence. -/
 @[simp]
 theorem map_refl : map (RingEquiv.refl k₁) = Equiv.refl (SimilarityClass k₁) := by
