@@ -100,27 +100,11 @@ private theorem equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
       LinearMap.add_apply,
       map_add (TensorProduct.equivFinsuppOfBasisLeft b) _ _, h₁, h₂, add_smul]
   | single g r =>
-    induction x using TensorProduct.inductionOn with
-    | tmul t v =>
-      have hbc : (Representation.baseChange K ρ).asAlgebraHom
-            (MonoidAlgebra.single g (algebraMap k K r)) (t ⊗ₜ[k] v)
-          = r • (t ⊗ₜ[k] (ρ g v)) := by
-        rw [Representation.asAlgebraHom_single]
-        simp [Representation.baseChange_apply]
-      have hpi : ∀ i, (MonoidAlgebra.single g r) • (b.repr t i • v)
-          = r • (b.repr t i • (ρ g v)) := by
-        intro i
-        rw [hact, Representation.asAlgebraHom_single, LinearMap.smul_apply]
-        congr 1
-        exact map_smul _ _ _
-      rw [MonoidAlgebra.mapRingHom_single, hbc, map_smul]
-      ext i
-      simp only [TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply,
-        Finsupp.smul_apply]
-      rw [hpi i]
-    | add x y hx hy =>
-      rw [map_add, map_add, hx, hy,
-        map_add (TensorProduct.equivFinsuppOfBasisLeft b) x y, ← smul_add]
+    rw [MonoidAlgebra.mapRingHom_single, Representation.asAlgebraHom_single]
+    ext i
+    simp only [LinearMap.smul_apply, Finsupp.smul_apply, algebraMap_smul, map_smul,
+      hact, Representation.asAlgebraHom_single,
+      Representation.equivFinsuppOfBasisLeft_baseChange_apply]
 
 end Equiv
 
@@ -141,6 +125,9 @@ private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
         (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
       a • ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
         Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n)) x) := by
+  -- The `k[G]`-action on `Representation.asModule V.ρ` is definitionally
+  -- `V.ρ.asAlgebraHom`, so the compatibility hypothesis `hact` of the intertwining
+  -- lemma holds by `rfl` at this use.
   have h := equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
       (V := Representation.asModule V.ρ) K b
       (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x
@@ -149,6 +136,7 @@ private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
   refine (LinearEquiv.trans_apply _).trans (h2.trans ?_)
   rw [LinearEquiv.trans_apply]
   funext i
+  simp only [Finsupp.linearEquivFunOnFinite_apply, Finsupp.smul_apply, Pi.smul_apply]
   rfl
 
 /-- The class of the scalar extension of a representation, restricted back to `k[G]`, is
@@ -169,9 +157,9 @@ private theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_fdRepK0Ri
         ExactK0 (finiteModulesExactStructure k[G])))
       = n • ExactK0.of (FGModuleCat.of k[G] (Representation.asModule V.ρ)) := by simp
   rw [← hsum, ← ExactK0.of_biproduct]
-  -- The `k[G]`-action on `Representation.asModule V.ρ` is definitionally
-  -- `V.ρ.asAlgebraHom`, so the compatibility hypothesis `hact` of the intertwining lemma
-  -- holds by `rfl` at its single use below.
+  -- The isomorphism is assembled on the carrier of the restricted module, which is
+  -- definitionally `K ⊗[k] Representation.asModule V.ρ`; `restrictScalarsIsoOfAddEquiv`
+  -- packages the composite basis isomorphism as a `k[G]`-linear equivalence on it.
   have h1 : ((RingHom.finiteModulesRestrictScalars
         (MonoidAlgebra.mapRingHom G (algebraMap k K))
         (moduleFinite_mapRingHom_groupAlgebra (K := K) :
