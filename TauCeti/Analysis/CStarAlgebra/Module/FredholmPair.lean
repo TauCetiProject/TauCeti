@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated
 public import TauCeti.Analysis.CStarAlgebra.Module.Graded
-public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 
 /-!
 # Graded Fredholm pairs over a C⋆-algebra
@@ -20,27 +19,22 @@ of `A`) are the cycles whose homotopy classes give `K₀(A)`, and they are the K
 `KK(ℂ, A)`. Following `TauCeti.Analysis.CStarAlgebra.Module.Adjointable`, the coefficient action is
 written on the left; for right Hilbert `B`-modules take `A = Bᵐᵒᵖ`.
 
-This file develops the pairs on a fixed module and their transport along module unitaries:
-gradings and countable generation transport along a module unitary `U : E → F`, and conjugation by
-`U` preserves module-compactness and the grading of the adjointable operators.
+This file develops the pairs on a fixed module and their transport along module unitaries, using
+the transport of gradings (`TauCeti.CStarModuleGrading.map`), of countable generation
+(`CStarModule.IsCountablyGenerated.of_unitary`) and of module-compactness
+(`TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`) along a module unitary.
 
 ## Main declarations
 
-* `TauCeti.CStarModuleGrading.map`: the grading `U S U⁻¹` of `F` transported from a grading `S` of
-  `E` along a module unitary `U`, with `operatorGrading_map` (conjugation by `U` intertwines the
-  gradings of the adjointable operators).
-* `CStarModule.IsCountablyGenerated.of_unitary`: countable generation transports along module
-  unitaries.
-* `TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`: conjugation by a module
-  unitary preserves the module-compact operators.
 * `TauCeti.GradedFredholmPair γ E`: graded Fredholm pairs on `E` over `(A, γ)`.
 * `TauCeti.GradedFredholmPair.IsDegenerate`: degenerate pairs; `GradedFredholmPair.ofDegenerate`
   builds the pair of an odd self-adjoint unitary.
 * `TauCeti.GradedFredholmPair.opposite`: the pair `(-S, -F)` with the opposite grading.
 * `TauCeti.GradedFredholmPair.perturb`: perturbation of the operator by an odd module-compact
   operator.
-* `TauCeti.GradedFredholmPair.map`: transport along a module unitary, with `map_refl` and
-  `map_map`, and the unitary equivalence relation `IsUnitarilyEquivalent` with
+* `TauCeti.GradedFredholmPair.map`: transport along a module unitary, with `map_refl`,
+  `map_map`, `opposite_map` and `perturb_map`, and unitary equivalence `IsUnitarilyEquivalent` of
+  pairs on possibly different modules, with `refl`, `symm`, `trans` and
   `isUnitarilyEquivalent_equivalence`.
 
 ## References
@@ -55,104 +49,11 @@ open CStarModule
 
 namespace TauCeti
 
-/-! ### Transport along module unitaries -/
-
-namespace CStarModuleGrading
-
-section Map
-
-variable {A : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
-  [PartialOrder A] [Norm A] {γ : StarGrading A} {E F G : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
-
-/-- The grading `x ↦ U (S (U⁻¹ x))` of `F` transported from a grading `S` of `E` along a module
-unitary `U : E → F`. -/
-noncomputable def map (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) :
-    CStarModuleGrading γ F where
-  toLinearMap := U.toLinearIsometryEquiv.toLinearEquiv.toLinearMap ∘ₗ S.toLinearMap ∘ₗ
-    U.symm.toLinearIsometryEquiv.toLinearEquiv.toLinearMap
-  apply_apply' x := by simp
-  map_smul_coeff' a x := by simp
-  inner_map_map' x y := by simp
-
-@[simp]
-theorem map_apply (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) (x : F) :
-    S.map U x = U (S (U.symm x)) := (rfl)
-
-@[simp]
-theorem map_refl (S : CStarModuleGrading γ E) : S.map (.refl A E) = S :=
-  ext fun _ ↦ by simp
-
-theorem map_map (U : CStarModuleUnitary A E F) (V : CStarModuleUnitary A F G)
-    (S : CStarModuleGrading γ E) : (S.map U).map V = S.map (U.trans V) :=
-  ext fun _ ↦ by simp [CStarModuleUnitary.symm_trans]
-
-end Map
-
-variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  {γ : StarGrading A} {E F : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-
-/-- Conjugation by a module unitary intertwines the gradings of the adjointable operators induced
-by a grading and by its transport. -/
-theorem operatorGrading_map (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E)
-    (T : AdjointableMap A E E) :
-    (S.map U).operatorGrading (U.conjStarAlgEquiv T) =
-      U.conjStarAlgEquiv (S.operatorGrading T) :=
-  AdjointableMap.ext fun _ ↦ by simp
-
-end CStarModuleGrading
-
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   {γ : StarGrading A} {E F G : Type*}
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
   [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
-
-omit [StarOrderedRing A] in
-/-- Countable generation transports along module unitaries. -/
-theorem _root_.CStarModule.IsCountablyGenerated.of_unitary (U : CStarModuleUnitary A E F)
-    (h : IsCountablyGenerated A E) : IsCountablyGenerated A F := by
-  obtain ⟨s, hs, hd⟩ := isCountablyGenerated_iff.mp h
-  refine isCountablyGenerated_iff.mpr ⟨U '' s, hs.image _, ?_⟩
-  have hset : {z | ∃ a : A, ∃ x ∈ U '' s, a • x = z} =
-      U.toLinearIsometryEquiv.toLinearEquiv.toLinearMap '' {z | ∃ a : A, ∃ x ∈ s, a • x = z} := by
-    ext z
-    simp only [Set.mem_ofPred_eq, Set.mem_image, LinearEquiv.coe_toLinearMap,
-      LinearIsometryEquiv.coe_toLinearEquiv, CStarModuleUnitary.toLinearIsometryEquiv_apply]
-    constructor
-    · rintro ⟨a, _, ⟨x, hx, rfl⟩, rfl⟩
-      exact ⟨a • x, ⟨a, x, hx, rfl⟩, U.map_smul_coeff a x⟩
-    · rintro ⟨_, ⟨a, x, hx, rfl⟩, rfl⟩
-      exact ⟨a, U x, ⟨x, hx, rfl⟩, (U.map_smul_coeff a x).symm⟩
-  rw [hset, Submodule.span_image, Submodule.map_coe]
-  exact U.toLinearIsometryEquiv.surjective.denseRange.dense_image
-    U.toLinearIsometryEquiv.continuous hd
-
-namespace CStarModuleUnitary
-
-/-- Conjugation by a module unitary maps module-compact operators to module-compact operators. -/
-theorem conjStarAlgEquiv_mem_compactOperator (U : CStarModuleUnitary A E F)
-    {T : AdjointableMap A E E} (hT : T ∈ AdjointableMap.compactOperator A E E) :
-    U.conjStarAlgEquiv T ∈ AdjointableMap.compactOperator A F F := by
-  rw [conjStarAlgEquiv_apply]
-  exact AdjointableMap.comp_mem_compactOperator_right
-    (AdjointableMap.comp_mem_compactOperator_left _ hT) _
-
-/-- An adjointable operator is module-compact exactly when its conjugate by a module unitary is. -/
-@[simp]
-theorem conjStarAlgEquiv_mem_compactOperator_iff (U : CStarModuleUnitary A E F)
-    {T : AdjointableMap A E E} :
-    U.conjStarAlgEquiv T ∈ AdjointableMap.compactOperator A F F ↔
-      T ∈ AdjointableMap.compactOperator A E E := by
-  refine ⟨fun h ↦ ?_, U.conjStarAlgEquiv_mem_compactOperator⟩
-  simpa only [← conjStarAlgEquiv_symm, StarAlgEquiv.symm_apply_apply] using
-    U.symm.conjStarAlgEquiv_mem_compactOperator h
-
-end CStarModuleUnitary
 
 /-! ### Graded Fredholm pairs -/
 
@@ -301,9 +202,8 @@ noncomputable def map (U : CStarModuleUnitary A E F) : GradedFredholmPair γ F w
   grading := P.grading.map U
   op := U.conjStarAlgEquiv P.op
   isCountablyGenerated := P.isCountablyGenerated.of_unitary U
-  op_mem_odd := by
-    rw [StarGrading.mem_odd, CStarModuleGrading.operatorGrading_map,
-      StarGrading.mem_odd.mp P.op_mem_odd, map_neg]
+  op_mem_odd := (CStarModuleGrading.conjStarAlgEquiv_mem_odd_operatorGrading_map_iff _ _).mpr
+    P.op_mem_odd
   op_sub_star_mem := by
     rw [← map_star, ← map_sub]
     exact U.conjStarAlgEquiv_mem_compactOperator P.op_sub_star_mem
@@ -338,21 +238,47 @@ theorem isDegenerate_map_iff (U : CStarModuleUnitary A E F) :
   refine ⟨fun h ↦ ?_, fun h ↦ h.map U⟩
   simpa [map_map, CStarModuleUnitary.self_trans_symm] using h.map U.symm
 
-/-- Two graded Fredholm pairs on the same module are unitarily equivalent when a module unitary
-carries the grading and the operator of the first to those of the second. -/
-def IsUnitarilyEquivalent (P Q : GradedFredholmPair γ E) : Prop :=
-  ∃ U : CStarModuleUnitary A E E, P.map U = Q
+/-- Transporting the opposite pair gives the opposite of the transported pair. -/
+theorem opposite_map (U : CStarModuleUnitary A E F) : P.opposite.map U = (P.map U).opposite :=
+  GradedFredholmPair.ext (CStarModuleGrading.map_neg U P.grading) (map_neg _ _)
 
-/-- Unitary equivalence of graded Fredholm pairs is an equivalence relation. -/
+/-- Transporting a perturbed pair gives the transported pair perturbed by the conjugate of the
+perturbation. -/
+theorem perturb_map (U : CStarModuleUnitary A E F) (K : AdjointableMap A E E)
+    (hK : K ∈ AdjointableMap.compactOperator A E E) (hKodd : K ∈ P.grading.operatorGrading.odd) :
+    (P.perturb K hK hKodd).map U =
+      (P.map U).perturb (U.conjStarAlgEquiv K) (U.conjStarAlgEquiv_mem_compactOperator hK)
+        (by simpa only [grading_map,
+          CStarModuleGrading.conjStarAlgEquiv_mem_odd_operatorGrading_map_iff] using hKodd) :=
+  GradedFredholmPair.ext rfl (map_add _ _ _)
+
+/-- A graded Fredholm pair on `E` and one on `F` are unitarily equivalent when a module unitary
+`E → F` carries the grading and the operator of the first to those of the second. -/
+def IsUnitarilyEquivalent (P : GradedFredholmPair γ E) (Q : GradedFredholmPair γ F) : Prop :=
+  ∃ U : CStarModuleUnitary A E F, P.map U = Q
+
+@[refl]
+theorem IsUnitarilyEquivalent.refl : P.IsUnitarilyEquivalent P :=
+  ⟨.refl A E, P.map_refl⟩
+
+@[symm]
+theorem IsUnitarilyEquivalent.symm {P : GradedFredholmPair γ E} {Q : GradedFredholmPair γ F}
+    (h : P.IsUnitarilyEquivalent Q) : Q.IsUnitarilyEquivalent P := by
+  obtain ⟨U, rfl⟩ := h
+  exact ⟨U.symm, by rw [map_map, CStarModuleUnitary.self_trans_symm, map_refl]⟩
+
+@[trans]
+theorem IsUnitarilyEquivalent.trans {P : GradedFredholmPair γ E} {Q : GradedFredholmPair γ F}
+    {R : GradedFredholmPair γ G} (hPQ : P.IsUnitarilyEquivalent Q)
+    (hQR : Q.IsUnitarilyEquivalent R) : P.IsUnitarilyEquivalent R := by
+  obtain ⟨U, rfl⟩ := hPQ
+  obtain ⟨V, rfl⟩ := hQR
+  exact ⟨U.trans V, (P.map_map U V).symm⟩
+
+/-- Unitary equivalence of graded Fredholm pairs on a fixed module is an equivalence relation. -/
 theorem isUnitarilyEquivalent_equivalence :
-    Equivalence (IsUnitarilyEquivalent (γ := γ) (E := E)) where
-  refl P := ⟨.refl A E, P.map_refl⟩
-  symm := by
-    rintro P Q ⟨U, rfl⟩
-    exact ⟨U.symm, by rw [map_map, CStarModuleUnitary.self_trans_symm, map_refl]⟩
-  trans := by
-    rintro P Q R ⟨U, rfl⟩ ⟨V, rfl⟩
-    exact ⟨U.trans V, (P.map_map U V).symm⟩
+    Equivalence (IsUnitarilyEquivalent (γ := γ) (E := E) (F := E)) :=
+  ⟨IsUnitarilyEquivalent.refl, IsUnitarilyEquivalent.symm, IsUnitarilyEquivalent.trans⟩
 
 end GradedFredholmPair
 

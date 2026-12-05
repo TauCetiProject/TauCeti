@@ -36,9 +36,7 @@ noncomputable def toAdjointable :
 /-- The grading operator `diag(1, -1)` of `ℂ^(1|1)`, a self-adjoint unitary. -/
 noncomputable def gradingUnitary :
     unitary (AdjointableMap ℂ (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2))) :=
-  ⟨toAdjointable gradingOp, by
-    rw [Unitary.mem_iff, ← map_star, isSelfAdjoint_gradingOp.star_eq, ← map_mul,
-      gradingOp_mul_self, map_one, and_self]⟩
+  ⟨toAdjointable gradingOp, Unitary.map_mem toAdjointable gradingOp_mem_unitary⟩
 
 theorem isSelfAdjoint_gradingUnitary :
     IsSelfAdjoint (gradingUnitary : AdjointableMap ℂ (EuclideanSpace ℂ (Fin 2))
@@ -60,8 +58,9 @@ theorem toAdjointable_e₁_mem_odd : toAdjointable e₁ ∈ grading.operatorGrad
   rw [grading, CStarModuleGrading.operatorGrading_ofSelfAdjointUnitary,
     StarGrading.mem_odd_ofSelfAdjointUnitary_iff]
   have h : gradingOp * e₁ = -(e₁ * gradingOp) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [e₁_def, gradingOp_def, Matrix.mul_apply, Fin.sum_univ_two]
+    have h' := StarGrading.mem_odd.mp e₁_mem_odd
+    rw [grading_apply] at h'
+    rw [← neg_mul, ← h', mul_assoc _ gradingOp, gradingOp_mul_self, mul_one]
   simp only [gradingUnitary]
   rw [← map_mul, ← map_mul, ← map_neg, h]
 
