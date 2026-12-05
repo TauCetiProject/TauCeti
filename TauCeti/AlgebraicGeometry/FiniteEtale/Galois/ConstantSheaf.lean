@@ -131,20 +131,22 @@ Galois site covers. -/
 theorem constantStalkHom_surjective : Function.Surjective (constantStalkHom K Ω M) := by
   intro p
   obtain ⟨T, t, z, rfl⟩ := (ContAction.point Gal(Ω/K)).exists_grpGerm_eq _ p
-  -- `z` is a locally constant function on the scheme of `T`
-  -- (`Scheme.etaleLocallyConstantGrpSheaf_obj_obj`).
+  -- `z` as a section of the presheaf of sets of locally constant functions; it is `z` itself.
+  let z' := (Scheme.etaleLocallyConstantGrpPresheafCompForgetIso (Spec (.of K)) M).hom.app
+    (op ((galoisSiteFunctor K Ω).obj T)) z
+  have hz : z' = z := Scheme.etaleLocallyConstantGrpPresheafCompForgetIso_hom_app_apply _ _ _ z
   have hR := Presheaf.imageSieve_mem (Scheme.smallEtaleTopology (Spec (.of K)))
-    ((Scheme.constToEtaleLocallyConstantPresheaf (Spec (.of K))).app M)
-    (U := op ((galoisSiteFunctor K Ω).obj T)) z
+    ((Scheme.constToEtaleLocallyConstantPresheaf (Spec (.of K))).app M) z'
   obtain ⟨T', f, ⟨m, hm⟩, t', rfl⟩ := ContAction.mem_jointlySurjectiveTopology_iff.1
     ((galoisSiteFunctor K Ω).cover_lift (ContAction.jointlySurjectiveTopology Gal(Ω/K))
       (Scheme.smallEtaleTopology _) hR) t
   refine ⟨m, ?_⟩
-  simp only [Scheme.constToEtaleLocallyConstantPresheaf_app_app,
-    Scheme.etaleLocallyConstantPresheaf_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Quiver.Hom.unop_op] at hm
+  have hm' : LocallyConstant.comap ((galoisSiteFunctor K Ω).map f).left.base.hom z =
+      LocallyConstant.const _ m := by
+    rw [hz] at hm
+    simpa using hm.symm
   rw [constantStalkHom_apply_eq K Ω M T' t', ← GrothendieckTopology.Point.grpGerm_map,
-    constantSection_apply, constantGaloisSheaf_obj_map_apply, hm]
+    constantSection_apply, constantGaloisSheaf_obj_map_apply, hm']
 
 /-- The germ of a constant function determines the constant: the finite étale scheme over which
 two constant germs agree is nonempty. -/

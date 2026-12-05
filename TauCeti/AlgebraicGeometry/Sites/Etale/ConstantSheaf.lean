@@ -139,6 +139,13 @@ def etaleLocallyConstantGrpPresheafCompForgetIso :
       (etaleLocallyConstantPresheaf S).obj M :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
 
+/-- `etaleLocallyConstantGrpPresheafCompForgetIso S M` is the identity on each locally constant
+function. Not a `simp` lemma: `simp` first unfolds the type of `z`. -/
+theorem etaleLocallyConstantGrpPresheafCompForgetIso_hom_app_apply (U : S.Etaleᵒᵖ)
+    (z : (etaleLocallyConstantGrpPresheaf S M ⋙ CategoryTheory.forget GrpCat.{u}).obj U) :
+    (etaleLocallyConstantGrpPresheafCompForgetIso S M).hom.app U z = z :=
+  (rfl)
+
 /-- **Locally constant functions form an étale sheaf of groups.** -/
 theorem isSheaf_etaleLocallyConstantGrpPresheaf :
     Presheaf.IsSheaf (smallEtaleTopology S) (etaleLocallyConstantGrpPresheaf S M) :=
