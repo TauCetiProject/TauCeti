@@ -133,8 +133,8 @@ frozen structure `J_τ(z, ·)`, `τ ∈ C`, `z` off the punctures of `τ`, is a 
 structure. There are a threshold `δ > 0` and quanta `κ(τ, z) > 0` for such `τ` and `z` with the
 following property. Let `uₖ` be smooth maps from the plane minus the punctures of the configuration
 at `τₖ ∈ C` into `M`, solving the Floer equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable
-energy and area densities, whose loops along the ends converge pointwise and whose topological
-energy is at most `A`. Writing `Sₖ` for the plane minus the punctures of `τₖ`, there are a
+area density, whose loops along the ends converge pointwise and whose topological energy is at
+most `A`. Writing `Sₖ` for the plane minus the punctures of `τₖ`, there are a
 subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set `Z ⊆ S₀` off the
 punctures of `τ₀`, a map `v` and masses `m` such that, along `φ`,
 
@@ -173,12 +173,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -306,9 +300,16 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
       dsimp only
       rw [dite_eq_left h]
       exact hκ _ h,
-    fun τ u x xout A hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+    fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
+  -- The energy density of each solution is nonnegative, so it is integrable.
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt (τ k, y) (hCW _ (hτC k) y hy) hy _)
+      (hfl k)
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := hacc hτC hu hfl hx hxout hE hA hAtop
+    hmE⟩ := hacc hτC hu hfl hx hxout hA hAtop
   refine ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ ?_⟩
   have hq : (τ₀, z).1 ∈ C ∧ (τ₀, z) ∈ S := ⟨hτ₀, hZ hz⟩
