@@ -22,18 +22,18 @@ formed with it are those of `Hom_pt`-valued cochains with `M`-valued cochains; t
 splitting torsor of a short exact sequence lives in `H¹(G, Hom_pt(C, A))`, and the connecting map of
 the sequence is the cup product with it.
 
-The bodies of `TauCeti.PointwiseHom.contRepresentation`, `TauCeti.PointwiseHom.topRep`,
-`TauCeti.PointwiseHom.topRepMap` and `TauCeti.PointwiseHom.evalTopPairing` are exposed, as is that
-of `TauCeti.ofDiscreteModule`: a homogeneous cochain with values in `topRep G M N` has values in the
-carrier `(topRep G M N).V`, which is `PointwiseHom G M N` only by unfolding, and the evaluation
-lemmas of this file do not rewrite there. Arguments with such cochains read the operators, the
-coefficient maps and the pairing off their definitions.
+The body of `TauCeti.PointwiseHom.topRep` is exposed, as is that of `TauCeti.ofDiscreteModule`: a
+homogeneous cochain with values in `topRep G M N` has values in the carrier `(topRep G M N).V`,
+which is `PointwiseHom G M N` only by unfolding. The operators, the coefficient maps and the
+pairing are read off through `TauCeti.PointwiseHom.topRep_ρ_apply`,
+`TauCeti.PointwiseHom.topRepMap_hom_apply` and `TauCeti.PointwiseHom.evalTopPairing_bil_apply`.
 
 ## Main definitions
 
 * `TauCeti.PointwiseHom.topRep`: `Hom_pt(M, N)` as a topological representation over `ℤ`.
 * `TauCeti.PointwiseHom.topRepMap`: postcomposition with an equivariant additive map `N → N'`.
-* `TauCeti.PointwiseHom.evalTopPairing`: the evaluation pairing `Hom_pt(M, N) × M → N`.
+* `TauCeti.PointwiseHom.evalTopPairing`: the evaluation pairing `Hom_pt(M, N) × M → N`, natural in
+  `N` (`TauCeti.PointwiseHom.ofDiscreteModulePair_evalTopPairing_bil`).
 
 ## References
 
@@ -60,7 +60,7 @@ variable (G : Type u) [Group G] (M : Type v) [AddCommGroup M] [DistribMulAction 
 /-- The conjugation action `(g • f)(m) = g • f(g⁻¹ • m)` on the pointwise `Hom`, as a continuous
 representation over `ℤ`: each operator is continuous for the topology of pointwise convergence
 because `N` is discrete. -/
-@[expose] def contRepresentation : ContRepresentation ℤ G (PointwiseHom G M N) :=
+def contRepresentation : ContRepresentation ℤ G (PointwiseHom G M N) :=
   .ofMonoidHom
     { toFun g := ⟨(DistribSMul.toAddMonoidHom (PointwiseHom G M N) g).toIntLinearMap,
         continuous_iff.2 fun m => by
@@ -97,14 +97,15 @@ theorem topRep_ρ_apply (g : G) (f : PointwiseHom G M N) :
 theorem continuous_topRep_ρ_apply [TopologicalSpace G] [ContinuousInv G] [TopologicalSpace M]
     [DiscreteTopology M] [ContinuousSMul G M] [ContinuousSMul G N] (f : PointwiseHom G M N) :
     Continuous fun g : G => (topRep G M N).ρ g f :=
-  (continuous_id.smul continuous_const : Continuous fun g : G => g • f)
+  Continuous.congr (f := fun g : G => g • f) (continuous_id.smul continuous_const)
+    fun g => (topRep_ρ_apply g f).symm
 
 variable {N' : Type w} [AddCommGroup N'] [TopologicalSpace N'] [DiscreteTopology N']
   [DistribMulAction G N']
 
 /-- **Postcomposition with an equivariant additive map** `f : N → N'`, as a morphism
 `Hom_pt(M, N) ⟶ Hom_pt(M, N')` of topological representations. -/
-@[expose] def topRepMap (f : N →+ N') (hf : ∀ (g : G) (n : N), f (g • n) = g • f n) :
+def topRepMap (f : N →+ N') (hf : ∀ (g : G) (n : N), f (g • n) = g • f n) :
     topRep G M N ⟶ topRep G M N' :=
   TopRep.ofHom (ρ := contRepresentation G M N) (σ := contRepresentation G M N')
     { toContinuousLinearMap := postcompCLM f
@@ -125,19 +126,55 @@ variable (G : Type u) [Group G] (M : Type v) [AddCommGroup M] [TopologicalSpace 
 
 /-- **The evaluation pairing** `Hom_pt(M, N) × M → N`, `(f, m) ↦ f m`, as a coefficient pairing
 of topological representations. It is jointly continuous because `M` is discrete. -/
-@[expose] def evalTopPairing :
+def evalTopPairing :
     TopPairing (topRep G M N) (ofDiscreteModule ℤ G M) (ofDiscreteModule ℤ G N) where
   bil := LinearMap.mk₂ (M := PointwiseHom G M N) (Nₗ := M) (Pₗ := N) ℤ (fun f m => f m)
     (fun f f' m => add_apply f f' m)
     (fun r f m => zsmul_apply r f m) (fun f m m' => map_add f m m') (fun r f m => map_zsmul f r m)
   cont := continuous_eval (F := PointwiseHom G M N)
-  equivariant g f m := (evalPairing_apply _ _).symm.trans
-    ((evalPairing_equivariant g f m).trans (congrArg (g • ·) (evalPairing_apply f m)))
+  -- the operators of `topRep` and `ofDiscreteModule` are the actions `g • ·`
+  equivariant g (f : PointwiseHom G M N) (m : M) := calc
+    (g • f) (g • m) = evalPairing (g • f) (g • m) := (evalPairing_apply _ _).symm
+    _ = g • evalPairing f m := evalPairing_equivariant g f m
+    _ = g • f m := congrArg (g • ·) (evalPairing_apply f m)
 
 /-- The evaluation pairing evaluates. -/
 @[simp]
 theorem evalTopPairing_bil_apply (f : PointwiseHom G M N) (m : M) :
     (evalTopPairing G M N).bil f m = f m := (rfl)
+
+variable {G M N} {N' : Type v} [AddCommGroup N'] [TopologicalSpace N'] [DiscreteTopology N']
+  [DistribMulAction G N']
+
+/-- **Naturality of the evaluation pairing** in the target: evaluation commutes with
+postcomposition by an equivariant additive map `f : N → N'`, that is `f (φ m) = (f ∘ φ) m`. -/
+theorem ofDiscreteModulePair_evalTopPairing_bil (f : N →+ N')
+    (hf : ∀ (g : G) (n : N), f (g • n) = g • f n) (φ : PointwiseHom G M N) (m : M) :
+    (ofDiscreteModulePair (MonoidHom.id G) f.toIntLinearMap hf).hom
+        ((evalTopPairing G M N).bil φ m) =
+      (evalTopPairing G M N').bil ((topRepMap f hf).hom φ) m := by
+  -- the left side is `f (φ m)`
+  refine (ofDiscreteModulePair_hom_apply _ _ _ _).trans ?_
+  refine (congrArg f (evalTopPairing_bil_apply G M N φ m)).trans ?_
+  -- the right side is `(f ∘ φ) m`
+  refine (postcompCLM_apply f φ m).symm.trans ?_
+  refine (evalTopPairing_bil_apply G M N' _ m).symm.trans ?_
+  exact congrArg (fun ψ => (evalTopPairing G M N').bil ψ m) (topRepMap_hom_apply f hf φ).symm
+
+/-- The form of `TauCeti.PointwiseHom.ofDiscreteModulePair_evalTopPairing_bil` for the flipped
+pairing `M × Hom_pt(M, N) → N`, which is the one that cup products with `Hom_pt`-valued cochains
+on the right use. -/
+theorem ofDiscreteModulePair_evalTopPairing_flip_bil (f : N →+ N')
+    (hf : ∀ (g : G) (n : N), f (g • n) = g • f n) (m : M) (φ : PointwiseHom G M N) :
+    (ofDiscreteModulePair (MonoidHom.id G) f.toIntLinearMap hf).hom
+        ((evalTopPairing G M N).flip.bil m φ) =
+      (evalTopPairing G M N').flip.bil m ((topRepMap f hf).hom φ) := by
+  calc _ = (ofDiscreteModulePair (MonoidHom.id G) f.toIntLinearMap hf).hom
+          ((evalTopPairing G M N).bil φ m) :=
+        congrArg _ (TopPairing.flip_bil (evalTopPairing G M N) m φ)
+    _ = (evalTopPairing G M N').bil ((topRepMap f hf).hom φ) m :=
+      ofDiscreteModulePair_evalTopPairing_bil f hf φ m
+    _ = _ := (TopPairing.flip_bil (evalTopPairing G M N') m ((topRepMap f hf).hom φ)).symm
 
 end Pairing
 

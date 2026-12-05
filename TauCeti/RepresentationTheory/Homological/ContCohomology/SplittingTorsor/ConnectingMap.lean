@@ -30,12 +30,14 @@ cohomology is the cup product with the class of `γ`, formed with the evaluation
 ```
 
 No finiteness is assumed on `C`. The degree-zero case is
-`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_eq_explicitCup10_splittingClass`.
+`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_eq_explicitCup10_explicitSplittingClass`.
 
 The class of `γ` lives on the canonical carrier: it is the class
-`TauCeti.ContCohomology.DiscreteShortExact.canonicalSplittingClass` in
+`TauCeti.ContCohomology.DiscreteShortExact.splittingClass` in
 `continuousCohomology 1 (TauCeti.PointwiseHom.topRep G C A)` of the homogeneous cochain
 `(g₀, g₁) ↦ g₁ • s -ᵥ g₀ • s`, whose value at `g₀ = 1` is `γ(g₁)`; it does not depend on `s`.
+The class of `γ` itself in the explicit inhomogeneous `H1` is
+`TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass`.
 
 The proof lifts a cocycle `c` on `C` to the cochain `c ⌣ σ` on `B`, where `σ` is the homogeneous
 `0`-cochain `g ↦ g • s` with values in `Hom_pt(C, B)` and the cup product is formed with evaluation:
@@ -47,14 +49,14 @@ where `dσ` is the image of the splitting cochain. This identifies `δ [c]` with
 
 * `TauCeti.ContCohomology.DiscreteShortExact.splittingCochain`: the homogeneous splitting cochain
   of an additive section.
-* `TauCeti.ContCohomology.DiscreteShortExact.canonicalSplittingClass`: its class in
+* `TauCeti.ContCohomology.DiscreteShortExact.splittingClass`: its class in
   `H¹(G, Hom_pt(C, A))`.
 
 ## Main statements
 
-* `TauCeti.ContCohomology.DiscreteShortExact.canonicalSplittingClass_eq`: the class is that of the
+* `TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq`: the class is that of the
   splitting cochain of any additive section.
-* `TauCeti.ContCohomology.DiscreteShortExact.delta_eq_cup_canonicalSplittingClass`:
+* `TauCeti.ContCohomology.DiscreteShortExact.delta_eq_cup_splittingClass`:
   `δ x = [γ] ⌣ x` in every degree.
 
 ## References
@@ -99,9 +101,11 @@ noncomputable def splittingCochain (s : S.AddSection) :
       exact ((S.continuous_splittingCocycle s).comp continuous_snd).sub
         ((S.continuous_splittingCocycle s).comp continuous_fst)⟩, fun g => by
     ext h k
-    -- the operator of `g` on the coefficients is the conjugation action, by definition
-    change g • ((g⁻¹ * k) • s -ᵥ (g⁻¹ * h) • s) = k • s -ᵥ h • s
-    rw [← AddSection.smul_vsub, smul_smul, smul_smul, mul_inv_cancel_left, mul_inv_cancel_left]⟩
+    refine (PointwiseHom.topRep_ρ_apply g ((g⁻¹ * k) • s -ᵥ (g⁻¹ * h) • s)).trans ?_
+    rw [← AddSection.smul_vsub, smul_smul, smul_smul, mul_inv_cancel_left, mul_inv_cancel_left,
+      ContinuousMap.curry_apply]
+    -- the right side is the defining formula `p ↦ p.2 • s -ᵥ p.1 • s` evaluated at `(h, k)`
+    rfl⟩
 
 /-- The homogeneous splitting cochain takes the value `g₁ • s -ᵥ g₀ • s` at `(g₀, g₁)`. -/
 @[simp]
@@ -139,8 +143,11 @@ private theorem continuous_topRep_ρ_apply_of_addSection (s : S.AddSection)
       fun g => S.splittingCocycle (u +ᵥ s) g - S.splittingCocycle s g + u := funext fun g => by
     rw [S.splittingCocycle_vadd, Pi.add_apply, d0_apply]
     abel
-  exact (h ▸ (((S.continuous_splittingCocycle _).sub (S.continuous_splittingCocycle s)).add
-    continuous_const) : Continuous fun g : G => g • u)
+  refine Continuous.congr (f := fun g : G => g • u) ?_
+    fun g => (PointwiseHom.topRep_ρ_apply g u).symm
+  rw [h]
+  exact ((S.continuous_splittingCocycle _).sub (S.continuous_splittingCocycle s)).add
+    continuous_const
 
 /-- Translating the section by `u` changes its homogeneous splitting cochain by the differential
 of the homogeneous `0`-cochain `g ↦ g • u`. -/
@@ -152,9 +159,9 @@ private theorem splittingCochain_vadd_sub (u : PointwiseHom G C A) (s : S.AddSec
   have : Nonempty S.AddSection := ⟨s⟩
   apply Subtype.ext
   ext g₀ g₁ : 2
-  refine (?_ : _ = _).trans (d_orbitCochain_apply _ _ _ g₀ g₁).symm
+  refine (?_ : _ = _).trans (d_orbitCochain_apply (PointwiseHom.topRep G C A) u _ g₀ g₁).symm
   rw [Submodule.coe_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply, splittingCochain_apply,
-    splittingCochain_apply]
+    splittingCochain_apply, PointwiseHom.topRep_ρ_apply, PointwiseHom.topRep_ρ_apply]
   -- the subtraction above is that of the carrier of the coefficients, which is `Hom_pt(C, A)`
   have key : (g₁ • (u +ᵥ s) -ᵥ g₀ • (u +ᵥ s) : PointwiseHom G C A) - (g₁ • s -ᵥ g₀ • s) =
       g₁ • u - g₀ • u := by
@@ -163,18 +170,18 @@ private theorem splittingCochain_vadd_sub (u : PointwiseHom G C A) (s : S.AddSec
 
 /-- **The splitting class in continuous cohomology** `[γ] ∈ H¹(G, Hom_pt(C, A))`: the class of
 the homogeneous splitting cochain `(g₀, g₁) ↦ g₁ • s -ᵥ g₀ • s` of an additive section `s`, which
-does not depend on `s` (`TauCeti.ContCohomology.DiscreteShortExact.canonicalSplittingClass_eq`).
+does not depend on `s` (`TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq`).
 Its representative at `g₀ = 1` is the splitting cocycle
 `TauCeti.ContCohomology.DiscreteShortExact.splittingCocycle`. -/
-noncomputable def canonicalSplittingClass [Nonempty S.AddSection] :
+noncomputable def splittingClass [Nonempty S.AddSection] :
     continuousCohomology 1 (PointwiseHom.topRep G C A) :=
   (PointwiseHom.topRep G C A).cochainClass 1 (S.splittingCochain (Classical.arbitrary _))
     (S.d_splittingCochain _)
 
 /-- The splitting class is the class of the homogeneous splitting cochain of any additive
 section. -/
-theorem canonicalSplittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
-    S.canonicalSplittingClass = (PointwiseHom.topRep G C A).cochainClass 1 (S.splittingCochain s)
+theorem splittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
+    S.splittingClass = (PointwiseHom.topRep G C A).cochainClass 1 (S.splittingCochain s)
       (S.d_splittingCochain s) := by
   have h := S.splittingCochain_vadd_sub (Classical.arbitrary S.AddSection -ᵥ s) s
   rw [vsub_vadd] at h
@@ -184,22 +191,6 @@ theorem canonicalSplittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
 private noncomputable def sectionCochain (s : S.AddSection) :
     (TopRep.homogeneousCochains (PointwiseHom.topRep G C B)).X 0 :=
   orbitCochain _ (PointwiseHom.of G s.toAddMonoidHom) (PointwiseHom.continuous_topRep_ρ_apply _)
-
-omit [IsTopologicalGroup G] [ContinuousSMul G C] in
-/-- Evaluation commutes with postcomposition by an equivariant map `f : N → N'`, in the form in
-which the cup products below need it. -/
-private theorem ofDiscreteModulePair_evalTopPairing_flip {N N' : Type u} [AddCommGroup N]
-    [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N] [AddCommGroup N']
-    [TopologicalSpace N'] [DiscreteTopology N'] [DistribMulAction G N'] (f : N →+ N')
-    (hf : ∀ (g : G) (n : N), f (g • n) = g • f n) (x : C) (y : PointwiseHom G C N) :
-    (ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G) f.toIntLinearMap hf).hom
-        ((PointwiseHom.evalTopPairing G C N).flip.bil x y) =
-      (PointwiseHom.evalTopPairing G C N').flip.bil x ((PointwiseHom.topRepMap f hf).hom y) :=
-  ((ofDiscreteModulePair_hom_apply _ _ _ _).trans
-    (congrArg f (TopPairing.flip_bil (PointwiseHom.evalTopPairing G C N) x y))).trans
-    ((PointwiseHom.postcompCLM_apply f y x).symm.trans
-      (TopPairing.flip_bil (PointwiseHom.evalTopPairing G C N') x
-        ((PointwiseHom.topRepMap f hf).hom y)).symm)
 
 /-- `a ⌣ σ` lifts `a`, because `s` is a section. -/
 private theorem proj_cupCochain_sectionCochain (s : S.AddSection) (m : ℕ)
@@ -213,17 +204,24 @@ private theorem proj_cupCochain_sectionCochain (s : S.AddSection) (m : ℕ)
     (PointwiseHom.of G (AddMonoidHom.id C))
   -- the image of `σ` in `Hom_pt(C, C)` is the constant cochain of the identity
   have hfv : (PointwiseHom.topRepMap S.proj S.proj_equivariant).hom
-      (PointwiseHom.of G s.toAddMonoidHom) = PointwiseHom.of G (AddMonoidHom.id C) :=
-    PointwiseHom.ext fun c' => (PointwiseHom.postcompCLM_apply _ _ c').trans (by simp)
+      (PointwiseHom.of G s.toAddMonoidHom) = PointwiseHom.of G (AddMonoidHom.id C) := by
+    rw [PointwiseHom.topRepMap_hom_apply]
+    exact PointwiseHom.ext fun c' => by simp
+  -- the identity is a right unit for the flipped evaluation pairing
+  have hunit (x : C) : (PointwiseHom.evalTopPairing G C C).flip.bil x
+      (PointwiseHom.of G (AddMonoidHom.id C)) = x :=
+    ((TopPairing.flip_bil _ _ _).trans (PointwiseHom.evalTopPairing_bil_apply G C C _ x)).trans
+      (PointwiseHom.of_apply _ x)
   rw [S.continuousCochainsShortExact_g_f_apply]
-  exact ((PointwiseHom.evalTopPairing G C B).flip.cupCochain_cochainsMap_left_id
-    (PointwiseHom.evalTopPairing G C C).flip (PointwiseHom.topRepMap S.proj S.proj_equivariant)
-    _ (ofDiscreteModulePair_evalTopPairing_flip (C := C) S.proj S.proj_equivariant) m 0 a _).trans
-    ((congrArg (((PointwiseHom.evalTopPairing G C C).flip.cupCochain m 0) a)
-      ((cochainsMap_orbitCochain _ _ hw hfv).trans
-        (orbitCochain_eq_iCycles_degreeZeroCocycle _ _ hw hinv))).trans
-      (TopPairing.cupCochain_degreeZeroCocycle_right _ _
-        (fun x => (TopPairing.flip_bil _ _ _).trans (PointwiseHom.of_apply _ x)) hinv m _))
+  -- the projection passes through the cup product onto `σ`
+  refine ((PointwiseHom.evalTopPairing G C B).flip.cupCochain_cochainsMap_left_id
+    (PointwiseHom.evalTopPairing G C C).flip (PointwiseHom.topRepMap S.proj S.proj_equivariant) _
+    (PointwiseHom.ofDiscreteModulePair_evalTopPairing_flip_bil (M := C) S.proj S.proj_equivariant)
+    m 0 a _).trans ?_
+  -- and the image of `σ` is the constant cocycle of the identity, a right unit
+  rw [sectionCochain, cochainsMap_orbitCochain _ _ hw hfv,
+    orbitCochain_eq_iCycles_degreeZeroCocycle _ _ hw hinv]
+  exact TopPairing.cupCochain_degreeZeroCocycle_right _ _ hunit hinv m a
 
 /-- The image of the splitting cochain in `Hom_pt(C, B)` is the differential of `σ`. -/
 private theorem cochainsMap_incl_splittingCochain (s : S.AddSection) :
@@ -233,7 +231,12 @@ private theorem cochainsMap_incl_splittingCochain (s : S.AddSection) :
         (S.sectionCochain s) := by
   apply Subtype.ext
   refine ContinuousMap.ext fun g₀ => ContinuousMap.ext fun g₁ => ?_
-  refine (?_ : _ = _).trans (d_orbitCochain_apply _ _ _ g₀ g₁).symm
+  refine (?_ : _ = _).trans
+    (d_orbitCochain_apply (PointwiseHom.topRep G C B) _ _ g₀ g₁).symm
+  rw [PointwiseHom.topRep_ρ_apply, PointwiseHom.topRep_ρ_apply]
+  -- in degree `1` the cochain map of `topRepMap S.incl _` applies it pointwise
+  -- (`coe_cochainsMap_f_apply`, `resolutionMap_succ_apply`, `resolutionMap_zero`)
+  refine (PointwiseHom.topRepMap_hom_apply S.incl S.incl_equivariant _).trans ?_
   refine PointwiseHom.ext fun c' => ?_
   have key : S.incl ((g₁ • s -ᵥ g₀ • s : PointwiseHom G C A) c') =
       (g₁ • PointwiseHom.of G s.toAddMonoidHom - g₀ • PointwiseHom.of G s.toAddMonoidHom :
@@ -265,13 +268,15 @@ private theorem delta_π_eq_flip_cup (s : S.AddSection) (m : ℕ)
           ((TopRep.homogeneousCochains _).iCycles m c) (S.sectionCochain s)) := by
     rw [map_zsmul, S.continuousCochainsShortExact_f_f_apply, map_zsmul,
       TopPairing.iCycles_cupCocycles, HomologicalComplex.iCycles_cyclesMkOfEq]
+    rw [(PointwiseHom.evalTopPairing G C A).flip.cupCochain_cochainsMap_left_id
+        (PointwiseHom.evalTopPairing G C B).flip (PointwiseHom.topRepMap S.incl S.incl_equivariant)
+        (ofDiscreteModulePair (ContinuousMonoidHom.id G : G →* G) S.incl.toIntLinearMap
+          S.incl_equivariant)
+        (PointwiseHom.ofDiscreteModulePair_evalTopPairing_flip_bil (M := C) S.incl
+          S.incl_equivariant),
+      S.cochainsMap_incl_splittingCochain s]
     -- the scalar actions are the `zsmul` and the `Module ℤ` ones
-    exact (congrArg _ (((PointwiseHom.evalTopPairing G C A).flip.cupCochain_cochainsMap_left_id
-      (PointwiseHom.evalTopPairing G C B).flip (PointwiseHom.topRepMap S.incl S.incl_equivariant)
-      _ (ofDiscreteModulePair_evalTopPairing_flip (C := C) S.incl
-        S.incl_equivariant) m 1 _ _).trans
-        (congrArg _ (S.cochainsMap_incl_splittingCochain s)))).trans
-      ((int_smul_eq_zsmul _ _ _).symm.trans hd.symm)
+    exact (int_smul_eq_zsmul _ _ _).symm.trans hd.symm
   rw [TopRep.cochainClass_def, TopPairing.cup_π,
     S.delta_apply m c _ (S.proj_cupCochain_sectionCochain s m _) _ hz, map_zsmul]
 
@@ -279,14 +284,14 @@ private theorem delta_π_eq_flip_cup (s : S.AddSection) (m : ℕ)
 Lemma 5.5): for a short exact sequence `0 → A → B → C → 0` of discrete `G`-modules that splits
 additively, the connecting map `δ : Hᵐ(G, C) → Hᵐ⁺¹(G, A)` is `x ↦ [γ] ⌣ x`, the cup product formed
 with the evaluation pairing `Hom_pt(C, A) × C → A`, transported from degree `1 + m` to `m + 1`. -/
-theorem delta_eq_cup_canonicalSplittingClass [Nonempty S.AddSection] (m : ℕ)
+theorem delta_eq_cup_splittingClass [Nonempty S.AddSection] (m : ℕ)
     (x : continuousCohomology m (ofDiscreteModule ℤ G C)) :
     (S.delta m).hom x = (degreeCast (ofDiscreteModule ℤ G A) (Nat.add_comm 1 m)).hom
-      ((PointwiseHom.evalTopPairing G C A).cup 1 m S.canonicalSplittingClass x) := by
+      ((PointwiseHom.evalTopPairing G C A).cup 1 m S.splittingClass x) := by
   obtain ⟨c, rfl⟩ :=
     (TopRep.homogeneousCochains (ofDiscreteModule ℤ G C)).homologyπ_surjective m x
   obtain ⟨s⟩ := ‹Nonempty S.AddSection›
-  rw [S.canonicalSplittingClass_eq s, TopPairing.cup_gradedComm,
+  rw [S.splittingClass_eq s, TopPairing.cup_gradedComm,
     degreeCast_hom_degreeCast_hom_apply, degreeCast_rfl, Iso.refl_hom, ConcreteCategory.id_apply,
     one_mul, S.delta_π_eq_flip_cup s]
   -- the two sides use the `zsmul` and the `Module ℤ` scalar actions on cohomology

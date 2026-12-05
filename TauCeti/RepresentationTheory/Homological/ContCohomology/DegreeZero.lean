@@ -327,8 +327,9 @@ theorem d_orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g =
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply, ContRepresentation.coind₁ι_toFun,
     ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply, ContinuousMap.const_apply,
-    ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap]
-  rfl
+    ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.toContinuousLinearMap_apply]
+  rw [orbitCochain_apply, orbitCochain_apply]
 
 /-- A coefficient map sends the homogeneous `0`-cochain of `v` to that of its image. -/
 theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
@@ -336,6 +337,8 @@ theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
     (hfv : f.hom v = w) :
     (cochainsMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) = orbitCochain Y w hw := by
   subst hfv
+  -- in degree `0` the cochain map of `f` is postcomposition with `f` (`coe_cochainsMap_f_apply`,
+  -- `resolutionMap_succ_apply`, `resolutionMap_zero`), so this is `f (g • v) = g • f v`
   exact Subtype.ext (ContinuousMap.ext fun g => f.hom.isIntertwining g v)
 
 /-- The homogeneous `0`-cochain of an invariant vector is its constant `0`-cocycle. -/

@@ -44,7 +44,7 @@ the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A
   `(u +ᵥ s)(c) = s(c) + incl (u c)` and `incl ((s -ᵥ t) c) = s c - t c`, and the conjugation
   `MulAction` of `G`.
 * `TauCeti.ContCohomology.DiscreteShortExact.splittingCocycle`: the cocycle `g ↦ g • s -ᵥ s`.
-* `TauCeti.ContCohomology.DiscreteShortExact.splittingClass`: its class in
+* `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass`: its class in
   `H¹(G, Hom_pt(C, A))`.
 
 ## Main statements
@@ -55,12 +55,12 @@ the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A
   continuous `1`-cocycle for the pointwise topology.
 * `TauCeti.ContCohomology.DiscreteShortExact.splittingCocycle_vadd`: translating the section by
   `u` adds the coboundary `d⁰ u`.
-* `TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq`: the class is that of the
+* `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass_eq`: the class is that of the
   splitting cocycle of any additive section.
-* `TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq_zero_iff`: the class vanishes
+* `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass_eq_zero_iff`: the class vanishes
   exactly when there is an equivariant additive section.
-* `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_eq_explicitCup10_splittingClass`:
-  `δ⁰ c = [γ] ⌣ c`.
+* `δ⁰ c = [γ] ⌣ c`:
+  `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_eq_explicitCup10_explicitSplittingClass`
 
 ## References
 
@@ -304,15 +304,16 @@ theorem splittingCocycle_mem_Z1 (s : S.AddSection) :
 
 variable [ContinuousSMul G A]
 
-/-- **The splitting class** `[γ] ∈ H¹(G, Hom_pt(C, A))` of a sequence that splits additively: the
-class of the splitting cocycle of an additive section, which does not depend on the section
-(`TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq`). -/
-noncomputable def splittingClass [Nonempty S.AddSection] : H1 G (PointwiseHom G C A) :=
+/-- **The splitting class** `[γ] ∈ H¹(G, Hom_pt(C, A))` of a sequence that splits additively, in
+the explicit inhomogeneous `H1`: the class of the splitting cocycle of an additive section, which
+does not depend on the section
+(`TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass_eq`). -/
+noncomputable def explicitSplittingClass [Nonempty S.AddSection] : H1 G (PointwiseHom G C A) :=
   H1pi G _ ⟨S.splittingCocycle (Classical.arbitrary _), S.splittingCocycle_mem_Z1 _⟩
 
 /-- The splitting class is the class of the splitting cocycle of any additive section. -/
-theorem splittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
-    S.splittingClass = H1pi G _ ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ := by
+theorem explicitSplittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
+    S.explicitSplittingClass = H1pi G _ ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ := by
   refine H1pi_eq_iff.2 ?_
   have h := S.splittingCocycle_vadd (Classical.arbitrary S.AddSection -ᵥ s) s
   rw [vsub_vadd] at h
@@ -322,8 +323,8 @@ theorem splittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
 
 /-- **The splitting class vanishes exactly when the sequence has an equivariant additive
 section.** -/
-theorem splittingClass_eq_zero_iff [Nonempty S.AddSection] :
-    S.splittingClass = 0 ↔ ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
+theorem explicitSplittingClass_eq_zero_iff [Nonempty S.AddSection] :
+    S.explicitSplittingClass = 0 ↔ ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
   simp_rw [← AddSection.smul_eq_self_iff, ← splittingCocycle_eq_zero_iff]
   constructor
   · intro h
@@ -331,7 +332,7 @@ theorem splittingClass_eq_zero_iff [Nonempty S.AddSection] :
     refine ⟨(-u) +ᵥ Classical.arbitrary S.AddSection, funext fun g => ?_⟩
     simp [splittingCocycle_vadd, hu g]
   · rintro ⟨s, hs⟩
-    rw [S.splittingClass_eq s]
+    rw [S.explicitSplittingClass_eq s]
     refine H1pi_eq_zero_iff.2 ?_
     dsimp only
     rw [hs]
@@ -340,13 +341,14 @@ theorem splittingClass_eq_zero_iff [Nonempty S.AddSection] :
 /-- **The connecting map `δ⁰` is the cup product with the splitting class**: for an invariant
 `c ∈ H⁰(G, C)`, `δ⁰ c = [γ] ⌣ c`, the `(1,0)` cup product formed with the evaluation pairing
 `Hom_pt(C, A) × C → A`. On representatives, `δ⁰ c` is the class of `g ↦ γ(g)(c)`. -/
-theorem explicitDelta0_eq_explicitCup10_splittingClass [Nonempty S.AddSection] (c : H0 G C) :
+theorem explicitDelta0_eq_explicitCup10_explicitSplittingClass [Nonempty S.AddSection]
+    (c : H0 G C) :
     S.explicitDelta0 c =
       explicitCup10 G (PointwiseHom G C A) C A PointwiseHom.evalPairing
         PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
-        S.splittingClass c := by
+        S.explicitSplittingClass c := by
   obtain ⟨s⟩ := ‹Nonempty S.AddSection›
-  rw [S.splittingClass_eq s]
+  rw [S.explicitSplittingClass_eq s]
   refine (S.explicitDelta0_apply c (s.proj_apply c)
     (a := fun g => PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (c : C)))
     fun g => ?_).trans (explicitCup10_mk G _ C A _ _ _
