@@ -59,6 +59,13 @@ theorem fixedPointMixture_def :
       (2⁻¹ : ℝ≥0∞) • Measure.dirac allFalse + (1 - 2⁻¹ : ℝ≥0∞) • fairBernoulli :=
   (rfl)
 
+/-- The mass of a set under the mixture is half its Dirac mass at `allFalse` plus half its fair
+Bernoulli mass. -/
+theorem fixedPointMixture_apply (s : Set (ℕ → Bool)) :
+    fixedPointMixture s = 2⁻¹ * Measure.dirac allFalse s + 2⁻¹ * fairBernoulli s := by
+  rw [fixedPointMixture_def, add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
+    ENNReal.one_sub_inv_two]
+
 /-- The shift preserves the mixture. -/
 theorem measurePreserving_shift_fixedPointMixture :
     MeasurePreserving (shift Bool) fixedPointMixture fixedPointMixture := by
@@ -75,13 +82,32 @@ theorem measureEntropy_fixedPointMixture :
     measurePreserving_shift_fairBernoulli, measureEntropy_dirac, measureEntropy_fairBernoulli]
   simp [ENNReal.one_sub_inv_two, ENNReal.ofReal_div_of_pos two_pos, ENNReal.div_eq_inv_mul]
 
+/-- The fair Bernoulli law has no mass at the all-`false` path: it lies in the cylinder of paths
+starting with `n` copies of `false`, of mass `2⁻¹ ^ n`. -/
+theorem fairBernoulli_singleton_allFalse : fairBernoulli {allFalse} = 0 := by
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
+    (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 2))) fun n ↦ ?_) bot_le
+  have hsub : ({allFalse} : Set (ℕ → Bool)) ⊆
+      Set.pi (Finset.range n : Set ℕ) fun _ ↦ {false} := by
+    rintro x rfl i -
+    exact Set.mem_singleton_iff.2 (allFalse_apply i)
+  calc fairBernoulli {allFalse}
+      ≤ fairBernoulli (Set.pi (Finset.range n : Set ℕ) fun _ ↦ {false}) := measure_mono hsub
+    _ = 2⁻¹ ^ n := by
+      rw [Measure.infinitePi_pi (μ := fun _ : ℕ ↦ fairBit) (s := Finset.range n)
+        fun _ _ ↦ measurableSet_singleton _]
+      simp
+
+/-- The fixed point has mass `1 / 2` under the mixture. -/
+@[simp]
+theorem fixedPointMixture_singleton : fixedPointMixture {allFalse} = 2⁻¹ := by
+  rw [fixedPointMixture_apply, fairBernoulli_singleton_allFalse,
+    Measure.dirac_apply_of_mem (Set.mem_singleton _)]
+  simp
+
 /-- The fixed point has positive measure under the mixture. -/
 theorem fixedPointMixture_singleton_ne_zero : fixedPointMixture {allFalse} ≠ 0 := by
-  have h : (2⁻¹ : ℝ≥0∞) ≤ fixedPointMixture {allFalse} := by
-    simp only [fixedPointMixture_def, add_apply, smul_apply, smul_eq_mul,
-      Measure.dirac_apply_of_mem (Set.mem_singleton allFalse), mul_one]
-    exact le_self_add
-  exact ((ENNReal.inv_pos.2 ENNReal.ofNat_ne_top).trans_le h).ne'
+  simp
 
 /-- **The positive-set covering bound fails without ergodicity.** The fixed point `allFalse` has
 positive measure under the mixture and covering growth `0`, while the mixture has entropy
