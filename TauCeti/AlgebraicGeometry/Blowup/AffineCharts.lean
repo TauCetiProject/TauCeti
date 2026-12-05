@@ -41,6 +41,8 @@ with blowups, such as the blowup of the node `xy = πⁿ` at its singular point,
   chart of `a` is the whole blowup. This applies at a node, where `I = 𝔪 = (x, y)` and the local
   equation gives `y² ∈ x 𝔪` once the coefficient of `y²` is a unit.
 * `TauCeti.AlgebraicGeometry.affineBlowupι_toSpecZero`: the chart is a morphism over `Spec R`.
+* `TauCeti.AlgebraicGeometry.affineBlowupι_toSpecCoeff`: followed by the structure morphism of the
+  blowup, the chart is the spectrum of `R → R[I/a]`.
 * `TauCeti.AlgebraicGeometry.comap_affineBlowupι_toSpecCoeff`: pullback of an ideal along an
   affine blowup chart.
 
@@ -152,6 +154,14 @@ theorem affineBlowupι_toSpecZero (ha : a ∈ I) :
   have h := AlgHomClass.commutes (awayEquivAffineBlowup S ha) (r : R)
   simpa [gradeZeroEquiv_apply, HomogeneousLocalization.algebraMap_eq_comp] using
     congr_arg Subtype.val h
+
+/-- The chart `Spec R[I/a] ⟶ Proj R[It]` followed by the structure morphism
+`Proj R[It] ⟶ Spec R` of the blowup is the spectrum of the structure map `R → R[I/a]`. -/
+@[reassoc (attr := simp)]
+theorem affineBlowupι_toSpecCoeff (ha : a ∈ I) :
+    affineBlowupι S ha ≫ Proj.toSpecCoeff (grade I) =
+      Spec.map (CommRingCat.ofHom (algebraMap R (I.affineBlowup a S))) := by
+  rw [toSpecCoeff_reesAlgebra, affineBlowupι_toSpecZero]
 
 /-- **Pullback of an ideal along an affine blowup chart.** For an ideal `J` of `R` and `a ∈ I`,
 the inverse image of `V(J)` along `Spec R[I/a] ⟶ Proj R[It] ⟶ Spec R` is the zero scheme of the

@@ -37,6 +37,8 @@ neighbourhood of `y` (`AlgebraicGeometry.Scheme.Hom.notMem_support_conductor_iff
   `Γ(X, f⁻¹ U)` over `Γ(Y, U)`.
 * `AlgebraicGeometry.Scheme.Hom.conductor_of_isAffine`: over an affine target it is the ideal sheaf
   of the conductor of the global sections.
+* `AlgebraicGeometry.Scheme.Hom.conductor_SpecMap`: for a ring map `f : A ⟶ B` with `Spec.map f`
+  finite, the conductor of `Spec.map f` is the ideal sheaf of the conductor of `A → B`.
 * `AlgebraicGeometry.Scheme.Hom.ker_le_conductor`: the kernel ideal sheaf of `f` is contained in
   the conductor.
 * `AlgebraicGeometry.Scheme.Hom.conductor_eq_top_iff`: the conductor is the unit ideal sheaf
@@ -54,6 +56,11 @@ neighbourhood of `y` (`AlgebraicGeometry.Scheme.Hom.notMem_support_conductor_iff
   (`TauCeti/AlgebraicGeometry/Modules/Annihilator.lean`) and
   `AlgebraicGeometry.Scheme.Modules.fittingIdeal`
   (`TauCeti/AlgebraicGeometry/Modules/FittingIdeal/Basic.lean`).
+
+The statement of `AlgebraicGeometry.Scheme.Hom.conductor_SpecMap` is adapted from
+[QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Conductor.lean
 -/
 
 public section
@@ -184,5 +191,38 @@ theorem notMem_support_conductor_iff {y : Y} :
     simp [hyU]
 
 end
+
+/-- The conductor ideal sheaf of a finite morphism of spectra `Spec.map f` is the ideal sheaf
+of the conductor of the ring map `f`. -/
+theorem conductor_SpecMap {A B : CommRingCat.{u}} (f : A ⟶ B) [IsFinite (Spec.map f)] :
+    (Spec.map f).conductor = IdealSheafData.ofIdealTop
+      (letI := f.hom.toAlgebra
+       (TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso A).inv.hom) := by
+  let := f.hom.toAlgebra
+  let := (Spec.map f).appTop.hom.toAlgebra
+  rw [conductor_of_isAffine]
+  congr 1
+  let eA := (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv
+  let eB := (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv
+  -- the global sections of `Spec.map f` are `f`, transported along `eA` and `eB`
+  have hn (a : A) : algebraMap Γ(Spec A, ⊤) Γ(Spec B, ⊤) (eA.symm a) =
+      eB.symm (algebraMap A B a) :=
+    (congrArg (fun g : A ⟶ Γ(Spec B, ⊤) ↦ g a) (Scheme.ΓSpecIso_inv_naturality f)).symm
+  have hmap : (TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso A).inv.hom =
+      (TauCeti.Algebra.conductor A B).comap eA.toRingHom :=
+    Ideal.map_symm eA
+  rw [hmap]
+  ext r
+  simp only [Ideal.mem_comap, TauCeti.Algebra.mem_conductor_iff, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe]
+  constructor
+  · intro h b
+    obtain ⟨c, hc⟩ := h (eB.symm b)
+    refine ⟨eA c, eB.symm.injective ?_⟩
+    simpa only [map_mul, ← hn, RingEquiv.symm_apply_apply] using hc
+  · intro h b
+    obtain ⟨c, hc⟩ := h (eB b)
+    refine ⟨eA.symm c, ?_⟩
+    simpa only [map_mul, ← hn, RingEquiv.symm_apply_apply] using congrArg eB.symm hc
 
 end AlgebraicGeometry.Scheme.Hom

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Node.TangentCone
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
+import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.RingTheory.LocalRing.Localization
 
@@ -86,38 +87,7 @@ namespace TauCeti.AlgebraicGeometry
 
 section Node
 
-variable {K : Type u} [Field K]
-
-/-- At a prime containing the singular ideal of a nodal curve, the singular ideal generates the
-maximal ideal of the local ring: the singular subscheme is unramified over the field. -/
-theorem _root_.AlgebraicGeometry.Scheme.map_singularLocus_ideal_eq_maximalIdeal
-    (X : Scheme.{u}) [X.Over (Spec (.of K))]
-    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K))) (U : X.affineOpens)
-    (q : Ideal Γ(X, U)) [q.IsPrime]
-    (hq : letI := hnodal.syntomic; (X.singularLocus K).ideal U ≤ q) :
-    letI := hnodal.syntomic
-    ((X.singularLocus K).ideal U).map (algebraMap Γ(X, U) (Localization.AtPrime q)) =
-      maximalIdeal (Localization.AtPrime q) := by
-  let := hnodal.syntomic
-  let A := Γ(X, U)
-  let : Algebra K A := ((X.baseRingToStructurePresheaf K).app (op U.val)).hom.toAlgebra
-  let R := Localization.AtPrime q
-  have : Algebra.FiniteType K A := finiteType_sections_of_locallyOfFiniteType K X U
-  have : Algebra.EssFiniteType A R := .of_isLocalization R q.primeCompl
-  have : Algebra.EssFiniteType K R := .comp K A R
-  have hfit := X.singularLocus_ideal (R := K) U
-  have : Algebra.FormallyUnramified K (A ⧸ fittingIdeal A Ω[A⁄K] 1) :=
-    hfit ▸ X.formallyUnramified_quotient_singularLocus_ideal hnodal U
-  have : Algebra.FormallyUnramified K (R ⧸ fittingIdeal R Ω[R⁄K] 1) :=
-    formallyUnramified_localization_quotient_fittingIdeal q.primeCompl
-  have hloc := (KaehlerDifferential.isBaseChange_of_formallyEtale K A R).fittingIdeal_eq_map 1
-  rw [hfit, ← hloc]
-  apply Ideal.eq_maximalIdeal_of_formallyUnramified_quotient K
-  rw [hloc, ← hfit]
-  exact ne_top_of_le_ne_top (maximalIdeal.isMaximal _).ne_top
-    ((Ideal.map_mono hq).trans Localization.AtPrime.map_eq_maximalIdeal.le)
-
-variable {X : Scheme.{u}} [X.Over (Spec (.of K))]
+variable {K : Type u} [Field K] {X : Scheme.{u}} [X.Over (Spec (.of K))]
 
 /-- On a standard syntomic affine chart `W` of a nodal curve over `K`, let `q` contain the
 singular ideal `J`, and let `A` be the localization of `Γ(X, W)` at `q`. Then `J A` is generated

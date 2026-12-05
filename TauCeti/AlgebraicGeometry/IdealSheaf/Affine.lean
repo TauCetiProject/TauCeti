@@ -128,6 +128,17 @@ theorem fromSpec_preimage_support (I : X.IdealSheafData) {U : X.Opens} (hU : IsA
   rw [Set.image_preimage_eq_inter_range, hU.range_fromSpec]
   exact (I.coe_support_inter ⟨U, hU⟩).trans (hU.fromSpec_image_zeroLocus _).symm
 
+/-- A point `x` of an affine open `U` lies in the support of `I` exactly when the ideal of
+sections of `I` over `U` is contained in the prime of `Γ(X, U)` corresponding to `x`. -/
+theorem mem_support_iff_ideal_le_primeIdealOf (I : X.IdealSheafData) (U : X.affineOpens) {x : X}
+    (hxU : x ∈ U.val) :
+    x ∈ I.support ↔ I.ideal U ≤ (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal := by
+  have hU : IsAffineOpen U.val := U.property
+  have h : hU.fromSpec (hU.primeIdealOf ⟨x, hxU⟩) ∈ (I.support : Set X) ↔ _ :=
+    Set.ext_iff.mp (I.fromSpec_preimage_support hU) _
+  rw [hU.fromSpec_primeIdealOf] at h
+  exact h.trans (PrimeSpectrum.mem_zeroLocus _ _)
+
 /-- On an affine open `U`, the basic open `D(a)` of a section `a` of `I` on `U` lies in the
 complement of the support of `I`. -/
 theorem basicOpen_le_support_compl (I : X.IdealSheafData) {U : X.affineOpens} {a : Γ(X, U)}
@@ -366,15 +377,6 @@ theorem le_of_comap_Spec_isLocalRing {I J : X.IdealSheafData}
   exact (comap_SpecMap_fromSpec_le_iff U.property
     (CommRingCat.ofHom (algebraMap Γ(X, U) (Localization.AtPrime P)))).mp
     (h (Localization.AtPrime P) _)
-
-/-- Two ideal sheaves are equal if their pullbacks to the spectra of all stalks are equal. -/
-theorem eq_of_comap_fromSpecStalk_eq {I J : X.IdealSheafData}
-    (h : ∀ x, I.comap (X.fromSpecStalk x) = J.comap (X.fromSpecStalk x)) : I = J := by
-  have hlocal (R : Type u) [CommRing R] [IsLocalRing R] (g : Spec (.of R) ⟶ X) :
-      I.comap g = J.comap g := by
-    rw [← Scheme.Spec_stalkClosedPointTo_fromSpecStalk g, comap_comp, comap_comp, h]
-  exact le_antisymm (le_of_comap_Spec_isLocalRing fun R _ _ g ↦ (hlocal R g).le)
-    (le_of_comap_Spec_isLocalRing fun R _ _ g ↦ (hlocal R g).ge)
 
 /-- **Vanishing of an ideal sheaf is local on spectra of local rings.** An ideal sheaf `I` on `X`
 is `⊥` if `I ≤ φ.ker` for every morphism `φ : Spec R ⟶ X` from the spectrum of a local ring `R`. -/

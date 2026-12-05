@@ -8,10 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Conductor
-import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
-import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent
 import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cokernel
+import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.RingTheory.Ideal.AffineBlowup.Conductor
 
 /-!
@@ -29,12 +28,14 @@ normalization exact sequence `0 ⟶ 𝒪_X ⟶ ν_* 𝒪 ⟶ ν_* 𝒪 / 𝒪_X 
 the correction term in the arithmetic genus of `X`, is annihilated exactly by the ideal of `Σ`.
 
 The identification is an equality of ideal sheaves, not only of supports, over an arbitrary field,
-at nonsplit nodes and at self-nodes. Away from the nodes `ν` is an isomorphism, so the conductor
-is the unit ideal there. At a node `x`, the local ring `𝒪_{X,x}` has maximal ideal `(a, b)` with
-`b² ∈ a 𝔪`, so the blowup is the single chart `𝒪_{X,x}[𝔪/a]`, whose closed fibre has rank two
+at nonsplit nodes and at self-nodes. It is checked on stalk ideals
+(`AlgebraicGeometry.Scheme.IdealSheafData.le_iff_forall_stalkIdeal_le`). Away from the nodes, `ν` is
+an isomorphism, so the conductor is the unit ideal there. At a node `x`, the local ring `𝒪_{X,x}`
+has maximal ideal `(a, b)` with `b² ∈ a 𝔪`, so the blowup is the single chart `𝒪_{X,x}[𝔪/a]`, whose
+closed fibre has rank two
 (`Algebra.Presentation.exists_etale_tensor_affineBlowup_of_formallyUnramified`). The conductor of
-that chart is then `𝔪` (`Ideal.conductor_affineBlowup_eq_maximalIdeal`), which is the stalk of
-the singular ideal because `Σ` is unramified over `k`.
+that chart is then `𝔪` (`TauCeti.conductor_affineBlowup_eq_maximalIdeal`), which is the stalk of the
+singular ideal because `Σ` is unramified over `k`.
 
 ## References
 
@@ -56,74 +57,41 @@ namespace AlgebraicGeometry.Scheme
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-/-- On a standard syntomic affine chart, the conductor of the blowup separating the branches,
-pulled back to the local ring at a prime containing the singular ideal, is the pulled back singular
+/-- On a standard syntomic affine chart, the conductor of the blowup separating the branches and
+the singular ideal have the same extension to the local ring at a prime containing the singular
 ideal. -/
-private theorem conductor_comap_Spec_localization_eq_of_node
+private theorem map_conductor_ideal_eq_of_node
     (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of k))) (U : X.affineOpens)
     (q : Ideal Γ(X, U)) [q.IsPrime]
     (hq : letI := hnodal.syntomic; (X.singularLocus k).ideal U ≤ q)
     (hstd : IsStandardSyntomicOfRelativeDimension 1 ((X ↘ Spec (.of k)).appLE ⊤ U (by simp)).hom) :
     letI := hnodal.syntomic
     letI := X.isFinite_blowupToBase_singularLocus hnodal
-    let g := Spec.algebraMap Γ(X, U) (Localization.AtPrime q) ≫ U.property.fromSpec
-    (X.singularLocus k).blowupToBase.conductor.comap g = (X.singularLocus k).comap g := by
+    ((X.singularLocus k).blowupToBase.conductor.ideal U).map
+        (algebraMap Γ(X, U) (Localization.AtPrime q)) =
+      ((X.singularLocus k).ideal U).map (algebraMap Γ(X, U) (Localization.AtPrime q)) := by
   let := hnodal.syntomic
   let := X.isFinite_blowupToBase_singularLocus hnodal
   let J := X.singularLocus k
   let A := Γ(X, U)
   obtain ⟨a, b, hab, hb, hr, -⟩ :=
     exists_etale_tensor_affineBlowup_singularLocus_ideal hnodal U hstd q hq
-  have hloc := J.blowupToBase_conductor_comap_Spec_algebraMap_fromSpec_eq_of_span_pair U
-    (A := Localization.AtPrime q) hab.symm hb
+  have ha : a ∈ (J.ideal U).map (algebraMap A (Localization.AtPrime q)) :=
+    hab ▸ Ideal.subset_span (Set.mem_insert a _)
+  have := isIso_affineBlowupι_of_sq_mem (Localization.Away a) ha hab.symm hb
+  have hloc := J.blowupToBase_conductor_comap_Spec_algebraMap_fromSpec_eq U ha
   have hmax := X.map_singularLocus_ideal_eq_maximalIdeal hnodal U q hq
   rw [hmax] at hab hb hr
-  have hc := Ideal.conductor_affineBlowup_eq_maximalIdeal (T := Localization.Away a)
+  have hc := conductor_affineBlowup_eq_maximalIdeal (T := Localization.Away a)
     hab.symm hb (by rw [hr]; decide)
   simp only [Spec.algebraMap] at hloc
   rw [hmax, hc, ← hmax] at hloc
   let φ := CommRingCat.ofHom (algebraMap A (Localization.AtPrime q))
-  exact hloc.trans (IdealSheafData.comap_SpecMap_fromSpec_eq_ofIdealTop J U.property φ).symm
+  have h := hloc.trans (IdealSheafData.comap_SpecMap_fromSpec_eq_ofIdealTop J U.property φ).symm
+  exact le_antisymm ((IdealSheafData.comap_SpecMap_fromSpec_le_iff U.property φ).mp h.le)
+    ((IdealSheafData.comap_SpecMap_fromSpec_le_iff U.property φ).mp h.ge)
 
-/-- At a node, the conductor of the blowup separating the branches and the singular ideal have
-the same pullback to the spectrum of the local ring. -/
-private theorem conductor_comap_fromSpecStalk_eq_of_node
-    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of k))) (x : X)
-    (hx : letI := hnodal.syntomic; x ∈ (X.singularLocus k).support) :
-    letI := hnodal.syntomic
-    letI := X.isFinite_blowupToBase_singularLocus hnodal
-    (X.singularLocus k).blowupToBase.conductor.comap (X.fromSpecStalk x) =
-      (X.singularLocus k).comap (X.fromSpecStalk x) := by
-  let := hnodal.syntomic
-  let := X.isFinite_blowupToBase_singularLocus hnodal
-  obtain ⟨U, hxU, _, hstd⟩ :=
-    SyntomicOfRelativeDimension.exists_isStandardSyntomicOfRelativeDimension_appLE_top 1
-      (X ↘ Spec (.of k)) x
-  let J := X.singularLocus k
-  let A := Γ(X, U)
-  let q := (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal
-  have hq : J.ideal U ≤ q := by
-    rw [IdealSheafData.mem_support_iff_of_mem hxU, Scheme.mem_zeroLocus_iff] at hx
-    simpa only [U.property.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, not_not,
-      SetLike.mem_coe, ← IsMemLE.le_iff_mem_imp_mem] using hx
-  have hloc := conductor_comap_Spec_localization_eq_of_node hnodal U q hq hstd
-  -- identify the stalk with the localization of `Γ(X, U)` at `q`
-  let φ := CommRingCat.ofHom (algebraMap A (Localization.AtPrime q))
-  let := X.presheaf.algebra_section_stalk ⟨x, hxU⟩
-  let := U.property.isLocalization_stalk ⟨x, hxU⟩
-  let t := IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) (X.presheaf.stalk x)
-  let ψ := Spec.map (CommRingCat.ofHom t.toRingHom)
-  have hg : X.fromSpecStalk x = ψ ≫ Spec.map φ ≫ U.property.fromSpec := by
-    rw [← U.property.fromSpecStalk_eq_fromSpecStalk hxU]
-    unfold IsAffineOpen.fromSpecStalk
-    rw [← Category.assoc, ← Spec.map_comp]
-    congr 2
-    ext r
-    exact (t.commutes r).symm
-  rw [hg]
-  simpa only [IdealSheafData.comap_comp] using
-    congrArg (fun I : (Spec (.of (Localization.AtPrime q))).IdealSheafData ↦ I.comap ψ) hloc
-
+variable (X) in
 /-- **The conductor of a nodal curve is its singular ideal.** For a nodal curve `X` over a field
 `k`, the conductor of the finite blowup `Bl_Σ X ⟶ X` along the singular subscheme `Σ`, which
 separates the branches at every node, is the ideal sheaf of `Σ`. This holds over any field,
@@ -137,22 +105,25 @@ theorem conductor_blowupToBase_singularLocus
   let := X.isFinite_blowupToBase_singularLocus hnodal
   let J := X.singularLocus k
   let f := J.blowupToBase
-  apply IdealSheafData.eq_of_comap_fromSpecStalk_eq
+  suffices h : ∀ x, f.conductor.stalkIdeal x = J.stalkIdeal x from
+    le_antisymm (IdealSheafData.le_iff_forall_stalkIdeal_le.mpr fun x ↦ (h x).le)
+      (IdealSheafData.le_iff_forall_stalkIdeal_le.mpr fun x ↦ (h x).ge)
   intro x
   by_cases hx : x ∈ J.support
-  · exact conductor_comap_fromSpecStalk_eq_of_node hnodal x hx
-  let W := (X ↘ Spec (.of k)).smoothLocus
-  have hxs : x ∈ W := by
-    simpa only [W, J, mem_support_singularLocus_iff_notMem_smoothLocus, not_not] using hx
-  have hW : Set.range (X.fromSpecStalk x) ⊆ W := by
-    rw [Scheme.range_fromSpecStalk]
-    exact fun _ hy ↦ hy.mem_open W.isOpen hxs
-  have : IsIso (f ∣_ W) := X.isIso_blowupToBase_singularLocus_restrict_smoothLocus (R := k)
-  refine (f.conductor_comap_eq_top_of_isIso_morphismRestrict _ hW).trans ?_
-  symm
-  rw [IdealSheafData.comap_eq_top_iff, eq_top_iff]
-  rintro y -
-  exact fun hy ↦ (X.mem_support_singularLocus_iff_notMem_smoothLocus (R := k) _).mp hy
-    (hW ⟨y, rfl⟩)
+  · -- at a node, compare the localizations at `x` of the section ideals on a standard chart
+    obtain ⟨U, hxU, _, hstd⟩ :=
+      SyntomicOfRelativeDimension.exists_isStandardSyntomicOfRelativeDimension_appLE_top 1
+        (X ↘ Spec (.of k)) x
+    have hq := (J.mem_support_iff_ideal_le_primeIdealOf U hxU).mp hx
+    rw [IdealSheafData.stalkIdeal_eq_map_localization _ U x hxU,
+      IdealSheafData.stalkIdeal_eq_map_localization _ U x hxU,
+      map_conductor_ideal_eq_of_node hnodal U _ hq hstd]
+  -- away from the nodes `f` is an isomorphism, so both stalk ideals are the unit ideal
+  have hxs : x ∈ (X ↘ Spec (.of k)).smoothLocus := by
+    simpa only [J, mem_support_singularLocus_iff_notMem_smoothLocus, not_not] using hx
+  have : IsIso (f ∣_ (X ↘ Spec (.of k)).smoothLocus) :=
+    X.isIso_blowupToBase_singularLocus_restrict_smoothLocus (R := k)
+  rw [J.stalkIdeal_eq_top_of_notMem_support hx, f.conductor.stalkIdeal_eq_top_of_notMem_support
+    (f.notMem_support_conductor_of_isIso_morphismRestrict hxs)]
 
 end AlgebraicGeometry.Scheme
