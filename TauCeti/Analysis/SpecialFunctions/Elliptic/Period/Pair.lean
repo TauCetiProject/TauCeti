@@ -57,7 +57,8 @@ lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
 `g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`; the same reindexing gives
 `℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`). Complex conjugation
 preserves the lattice as soon as it maps `ω₁` and `ω₂` into it
-(`PeriodPair.conj_mem_lattice_of_conj_mem`).
+(`PeriodPair.conj_mem_lattice_of_conj_mem`), and then `℘` commutes with it:
+`℘(conj z) = conj ℘(z)` (`PeriodPair.weierstrassP_conj`).
 
 ## Provenance
 
@@ -338,5 +339,21 @@ same area with the opposite orientation. -/
     Complex.conjAe.toEquiv.subtypeEquiv fun z ↦ by simp [mem_lattice_star_iff]
   rw [weierstrassP, weierstrassP, ← e.tsum_eq, Complex.conj_tsum]
   simp [e]
+
+/-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
+`℘(conj z) = conj ℘(z)`. -/
+theorem weierstrassP_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
+    ℘[L] (conj z) = conj (℘[L] z) := by
+  have hstar : (star L).lattice = L.lattice := by
+    ext w
+    rw [mem_lattice_star_iff]
+    exact ⟨fun hw ↦ by simpa using h _ hw, h w⟩
+  rw [← weierstrassP_star, weierstrassP, weierstrassP, hstar]
+
+/-- `℘` commutes with complex conjugation as soon as conjugation maps `ω₁` and `ω₂` into the
+lattice. -/
+theorem weierstrassP_conj_of_conj_mem (h₁ : conj L.ω₁ ∈ L.lattice) (h₂ : conj L.ω₂ ∈ L.lattice)
+    (z : ℂ) : ℘[L] (conj z) = conj (℘[L] z) :=
+  L.weierstrassP_conj (fun _ ↦ conj_mem_lattice_of_conj_mem h₁ h₂) z
 
 end PeriodPair
