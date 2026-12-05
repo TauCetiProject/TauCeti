@@ -26,17 +26,16 @@ the jump of the datum `1_B` across the unit sphere gives `W^{2,∞}_loc`, not `C
 * The radial function `u` with gradient `∇u(x) = x / (d max(1, ‖x‖)ᵈ)`, that is `‖x‖² / (2d)`
   inside the ball and a constant plus a multiple of the Newtonian kernel outside it, is `C¹`, solves
   `Δu = 1_B` in the sense of distributions on every open set, and its gradient is `1`-Lipschitz
-  (`TauCeti.PDE.exists_lipschitzWith_gradient_laplacian_eq_indicator_ball`). Its
+  (`TauCeti.PDE.exists_lipschitzWith_gradient_integral_laplacian_smul_eq_setIntegral_ball`). Its
   Hessian is `I / d` inside the ball and `(I - d x̂ ⊗ x̂) / (d ‖x‖ᵈ)` outside it, where
   `x̂ = x / ‖x‖`.
 * By Weyl's lemma every locally integrable distributional solution `v` of `Δv = 1_B` on an open set
   `Ω` differs from `u` by a harmonic function, so after modification on a null set it is `C¹` on
-  `Ω` with locally Lipschitz derivative
-  (`TauCeti.PDE.exists_ae_eq_locallyLipschitzOn_fderiv_of_laplacian_eq_indicator_ball`), that is
-  `v ∈ C^{1,1}_loc(Ω) = W^{2,∞}_loc(Ω)`.
+  `Ω` with locally Lipschitz derivative, that is `v ∈ C^{1,1}_loc(Ω) = W^{2,∞}_loc(Ω)`; see
+`TauCeti.PDE.exists_ae_eq_locallyLipschitzOn_fderiv_of_integral_laplacian_smul_eq_setIntegral_ball`.
 * At a point `x₀` of the unit sphere the radial derivative of `∇u` jumps from `1 / d` to
   `(1 - d) / d`, so no function equal to `v` almost everywhere on `Ω` is `C²` at `x₀`
-  (`TauCeti.PDE.not_contDiffAt_two_of_laplacian_eq_indicator_ball`).
+  (`TauCeti.PDE.not_contDiffAt_two_of_integral_laplacian_smul_eq_setIntegral_ball`).
 
 So the failure of the Calderón–Zygmund estimate `‖D²u‖_{L^∞} ≲ ‖Δu‖_{L^∞}` at the endpoint, proved
 in `TauCeti.Analysis.PDE.Regularity.Hessian.BoundedLaplacian` with data oscillating at every scale
@@ -44,9 +43,15 @@ near a point, is not witnessed by the indicator of a ball: a jump of the datum a
 only makes the Hessian discontinuous there, and keeps it bounded.
 
 The values of the Newtonian potential of a ball are computed, for `n ≠ 2` on `ℝⁿ`, in
-`TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential`. Here the potential is given
-through its gradient instead, in every dimension and on every finite-dimensional inner product
-space, which is the form in which its first and second derivatives are read off.
+`TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential`. In the plane,
+`TauCeti.Analysis.PDE.FundamentalSolution.Planar.BallPotential` shows that the Newtonian potential
+of a disc has a Lipschitz gradient
+(`TauCeti.lipschitzWith_fderiv_setIntegral_ball_planarNewtonianKernel_sub`) and is not `C²` on the
+circle (`TauCeti.not_contDiffAt_setIntegral_ball_planarNewtonianKernel_sub`).
+For the unit ball, this file extends these two facts to every dimension, and from that particular
+potential to every distributional solution. Here the potential is given through its gradient, on
+every finite-dimensional inner product space, which is the form in which its first and second
+derivatives are read off.
 
 ## References
 
@@ -302,7 +307,7 @@ private theorem integral_laplacian_smul_ballPotential [Nontrivial E] (Ω : Opens
 the indicator of the open unit ball `B` in the sense of distributions on every open set:
 `∫ Δφ u dμ = ∫_B φ dμ` for every test function `φ`. In particular the second derivatives of `u`,
 which exist almost everywhere by Rademacher's theorem, are bounded by `1`. -/
-theorem exists_lipschitzWith_gradient_laplacian_eq_indicator_ball
+theorem exists_lipschitzWith_gradient_integral_laplacian_smul_eq_setIntegral_ball
     [Nontrivial E] :
     ∃ u : E → ℝ, ContDiff ℝ 1 u ∧
       (∀ x, ∇ u x = ((finrank ℝ E : ℝ)⁻¹ * max 1 ‖x‖ ^ (-(finrank ℝ E : ℝ))) • x) ∧
@@ -334,7 +339,7 @@ solve Poisson's equation `Δv = 1_B` for the indicator of the open unit ball `B`
 distributions on `Ω`. Then `v` agrees almost everywhere on `Ω` with a function `w` that is `C¹` on
 `Ω` and whose derivative is locally Lipschitz on `Ω`; so the second derivatives of `w`, which exist
 almost everywhere by Rademacher's theorem, are locally bounded. -/
-theorem exists_ae_eq_locallyLipschitzOn_fderiv_of_laplacian_eq_indicator_ball
+theorem exists_ae_eq_locallyLipschitzOn_fderiv_of_integral_laplacian_smul_eq_setIntegral_ball
     [Nontrivial E] {Ω : Opens E} {v : E → ℝ} (hv : LocallyIntegrableOn v Ω μ)
     (h : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • v x ∂μ = ∫ x in ball 0 1, (φ : E → ℝ) x ∂μ) :
     ∃ w : E → ℝ, v =ᵐ[μ.restrict Ω] w ∧ ContDiffOn ℝ 1 w Ω ∧
@@ -365,7 +370,7 @@ of dimension `d ≥ 1` with an additive Haar measure `μ`, let `v` be locally in
 `Ω` and solve Poisson's equation `Δv = 1_B` for the indicator of the open unit ball `B` in the sense
 of distributions on `Ω`. Then no function equal to `v` almost everywhere on `Ω` is `C²` at a point
 of `Ω` on the unit sphere: the Hessian of `v` is bounded but jumps across the sphere. -/
-theorem not_contDiffAt_two_of_laplacian_eq_indicator_ball [Nontrivial E]
+theorem not_contDiffAt_two_of_integral_laplacian_smul_eq_setIntegral_ball [Nontrivial E]
     {Ω : Opens E} {v : E → ℝ} (hv : LocallyIntegrableOn v Ω μ)
     (h : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • v x ∂μ = ∫ x in ball 0 1, (φ : E → ℝ) x ∂μ)
     {x₀ : E} (hx₀ : x₀ ∈ Ω) (hx₀1 : ‖x₀‖ = 1) {w : E → ℝ} (hw : v =ᵐ[μ.restrict Ω] w) :
