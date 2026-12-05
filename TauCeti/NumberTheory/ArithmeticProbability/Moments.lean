@@ -74,9 +74,11 @@ private lemma primeDivisibilitySum_apply_eq_sum_ite {n : ℕ} (hn : n ≠ 0) :
   rw [primeDivisibilitySum_apply _ _ hn, sum_filter]
   simp
 
-/-- At a positive input the weighted divisibility sum minus the model mean is a weighted sum of
-centered divisibility indicators. -/
-private lemma primeDivisibilitySum_sub_sum_eq_sum_centered {n : ℕ} (hn : n ≠ 0) :
+/-- At a positive input `n`, the weighted divisibility sum minus the model mean
+`∑ p ∈ P, a p / p` is the weighted sum `∑ p ∈ P, a p (1_{p ∣ n} - 1 / p)` of centered
+divisibility indicators. Expanding a power of this sum reduces moments of the weighted
+divisibility sum about the model mean to mixed moments of centered indicators. -/
+theorem primeDivisibilitySum_sub_sum_eq_sum_centered {n : ℕ} (hn : n ≠ 0) :
     primeDivisibilitySum P a n - ∑ p ∈ P, a p / p =
       ∑ p ∈ P, a p * ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) := by
   rw [primeDivisibilitySum_apply_eq_sum_ite _ _ hn, ← sum_sub_distrib]
