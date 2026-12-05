@@ -390,6 +390,12 @@ theorem homDuality_functor (a b : WalkingAdjunction) :
 theorem homDuality_inverse (a b : WalkingAdjunction) :
     (homDuality a b).inverse = dualHomInverse a b := (rfl)
 
+/-- Applying cell reversal after its inverse is the identity functor. -/
+@[simp]
+theorem dualHomInverse_comp_dualHom (a b : WalkingAdjunction) :
+    dualHomInverse a b ⋙ dualHom a b = 𝟭 (swap a ⟶ swap b)ᵒᵖ :=
+  (homDuality a b).counit_eq
+
 /-- Cell reversal is an isomorphism on every walking-adjunction hom-category. -/
 instance (a b : WalkingAdjunction) : (dualHom a b).IsIso :=
   (homDuality a b).isIso_functor

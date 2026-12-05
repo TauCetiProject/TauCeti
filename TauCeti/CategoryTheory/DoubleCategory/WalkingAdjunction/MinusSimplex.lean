@@ -104,11 +104,11 @@ theorem minusSimplex_comp_dualHom :
     symm
     exact Functor.ext_of_iso minusSimplexCopyIso
       (fun X ↦ (minusSimplex_obj X).symm) (by simp)
-  have hdual := (homDuality minus minus).counit_eq
-  simp only [homDuality_functor, homDuality_inverse, dualHomInverse_minus_minus] at hdual
   rw [hcopy]
-  exact (Functor.assoc plusSimplex.op (dualHom plus plus).leftOp (dualHom minus minus)).trans
-    ((congrArg (plusSimplex.op ⋙ ·) hdual).trans (Functor.comp_id plusSimplex.op))
+  -- `swap plus = minus` and `swap minus = plus` hold definitionally across the
+  -- `dualHom`/`dualHomInverse` endpoints.
+  erw [Functor.assoc, ← dualHomInverse_minus_minus,
+    dualHomInverse_comp_dualHom, Functor.comp_id]
 
 /-- The empty opposite ordinal realizes to the empty negative endopath. -/
 @[simp]

@@ -96,43 +96,23 @@ theorem toKleisli_comp_plusSimplexKleisli :
 theorem plusSimplexKleisli_comp_fromKleisli :
     plusSimplexKleisli ⋙ Kleisli.Adjunction.fromKleisli (adjunction.postcomp plus).toMonad =
       Kleisli.Adjunction.fromKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplex := by
-  refine CategoryTheory.Functor.ext (fun X ↦ (plusSimplex_obj_adjoinBot X.of).symm) ?_
-  intro X Y α
-  dsimp only [Functor.comp_map, Kleisli.Adjunction.fromKleisli_map]
-  have hof : (plusSimplexKleisli.map α).of =
-      plusSimplex.map α.of ≫ plusSimplexMonadComparison.hom.app Y.of :=
-    Functor.mapKleisli_map_of _ _ _ _ _ _ α
-  have hμ : (adjunction.postcomp plus).toMonad.map (plusSimplexMonadComparison.hom.app Y.of) ≫
-      (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) =
-      plusSimplexMonadComparison.inv.app (adjoinBotAdjunction.toMonad.obj Y.of) ≫
-        plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app Y.of) ≫
-        plusSimplexMonadComparison.hom.app Y.of := by
-    have hm := congrArg
-      (plusSimplexMonadComparison.inv.app (adjoinBotAdjunction.toMonad.obj Y.of) ≫ ·)
-      (plusSimplexMonadComparison_mul Y.of)
-    simp only [Iso.inv_hom_id_app_assoc] at hm
-    exact hm.symm
-  have hnat := plusSimplexMonadComparison.inv.naturality α.of
-  dsimp only [Functor.comp_map] at hnat
-  have hL : (adjunction.postcomp plus).toMonad.map (plusSimplexKleisli.map α).of ≫
-      (adjunction.postcomp plus).toMonad.μ.app (plusSimplexKleisli.obj Y).of ≍
-      plusSimplexMonadComparison.inv.app X.of ≫
-        plusSimplex.map (adjoinBotAdjunction.toMonad.map α.of ≫
+  have hnat : ∀ {X Y : Kleisli adjoinBotAdjunction.toMonad} (α : X ⟶ Y),
+      plusSimplex.map (adjoinBotAdjunction.toMonad.map α.of ≫
           adjoinBotAdjunction.toMonad.μ.app Y.of) ≫
-        plusSimplexMonadComparison.hom.app Y.of := by
-    have h1 : (adjunction.postcomp plus).toMonad.map (plusSimplexKleisli.map α).of ≫
-        (adjunction.postcomp plus).toMonad.μ.app (plusSimplexKleisli.obj Y).of ≍
-        (adjunction.postcomp plus).toMonad.map (plusSimplex.map α.of) ≫
-          (adjunction.postcomp plus).toMonad.map (plusSimplexMonadComparison.hom.app Y.of) ≫
-          (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) := by
-      erw [hof, Functor.map_comp, Category.assoc]
-      exact HEq.rfl
-    refine h1.trans (heq_of_eq ?_)
-    rw [hμ, reassoc_of% hnat, Functor.map_comp, Category.assoc]
-  apply eq_of_heq
-  refine hL.trans ?_
-  rw [plusSimplexMonadComparison_inv_app, plusSimplexMonadComparison_hom_app]
-  exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans
-    ((comp_eqToHom_heq _ _).symm.trans (eqToHom_comp_heq _ _).symm))
+        plusSimplexMonadComparison.hom.app Y.of =
+      plusSimplexMonadComparison.hom.app X.of ≫
+        (adjunction.postcomp plus).toMonad.map (plusSimplex.map α.of ≫
+          plusSimplexMonadComparison.hom.app Y.of) ≫
+        (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) := by
+    intro X Y α
+    rw [Functor.map_comp, Category.assoc, plusSimplexMonadComparison_mul,
+      reassoc_of% (plusSimplexMonadComparison.hom.naturality α.of),
+      Functor.map_comp, Category.assoc]
+  symm
+  exact Functor.ext_of_iso
+    (NatIso.ofComponents (fun X ↦ plusSimplexMonadComparison.app X.of)
+      (fun {X Y} α ↦ hnat α))
+    (fun X ↦ plusSimplex_obj_adjoinBot X.of)
+    (fun X ↦ plusSimplexMonadComparison_hom_app X.of)
 
 end TauCeti.WalkingAdjunction

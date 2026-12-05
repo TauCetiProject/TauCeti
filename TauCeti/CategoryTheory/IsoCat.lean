@@ -49,25 +49,8 @@ def unop (e : IsoCat Cᵒᵖ Dᵒᵖ) : IsoCat C D where
 def rightOp (e : IsoCat Cᵒᵖ D) : IsoCat C Dᵒᵖ where
   functor := e.functor.rightOp
   inverse := e.inverse.leftOp
-  unit_eq := by
-    refine Functor.ext
-      (fun X ↦ congrArg Opposite.unop (Functor.congr_obj e.unit_eq (Opposite.op X))) ?_
-    intro X Y f
-    apply Quiver.Hom.op_inj
-    have h := Functor.congr_hom e.unit_eq f.op
-    simp only [Functor.id_map, Functor.comp_map] at h
-    simp only [Functor.id_map, Functor.comp_map, Functor.rightOp_map, Functor.leftOp_map,
-      Quiver.Hom.unop_op, Quiver.Hom.op_unop, op_comp, eqToHom_op, Category.assoc]
-    exact h
-  counit_eq := by
-    refine Functor.ext (fun X ↦ congrArg Opposite.op (Functor.congr_obj e.counit_eq X.unop)) ?_
-    intro X Y f
-    apply Quiver.Hom.unop_inj
-    have h := Functor.congr_hom e.counit_eq f.unop
-    simp only [Functor.comp_map, Functor.id_map] at h
-    simp only [Functor.comp_map, Functor.id_map, Functor.rightOp_map, Functor.leftOp_map,
-      Quiver.Hom.op_unop, Quiver.Hom.unop_op, unop_comp, eqToHom_unop, Category.assoc]
-    exact h
+  unit_eq := congrArg Functor.unop e.unit_eq
+  counit_eq := congrArg Functor.op e.counit_eq
 
 /-- An isomorphism between `C` and `Dᵒᵖ` induces an isomorphism between `Cᵒᵖ` and `D`. -/
 @[simps!]
