@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Trace.Defs
+public import TauCeti.NumberTheory.AddCharacter.LiftTrace
 public import TauCeti.NumberTheory.HyperKloosterman.OrthogonalSum
 import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
@@ -17,10 +17,10 @@ import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 # Carlitz's identity and the characteristic-two orthogonal identity
 
 Let `F` be a finite field of characteristic two with `q` elements, `ψ₀` a nontrivial additive
-character of `ZMod 2` with values in a domain `K`, and `ψ = ψ₀ ∘ Tr` the trace character of `F`,
-where `Tr` is the trace to `ZMod 2`. For a unit `a` of `F`, Carlitz's identity relates the
-classical Kloosterman sum `Kl₂(ψ, a) = ∑_{x ∈ Fˣ} ψ (x + a x⁻¹)` to the hyper-Kloosterman sum of
-rank three,
+character of `ZMod 2` with values in a domain `K`, and `ψ = ψ₀ ∘ Tr` (`AddChar.liftTrace`) the
+trace character of `F`, where `Tr` is the trace to `ZMod 2`. For a unit `a` of `F`, Carlitz's
+identity relates the classical Kloosterman sum `Kl₂(ψ, a) = ∑_{x ∈ Fˣ} ψ (x + a x⁻¹)` to the
+hyper-Kloosterman sum of rank three,
 
   `Kl₂(ψ, a)² - q = Kl₃(ψ, a)`.
 
@@ -139,17 +139,13 @@ variable {F : Type*} [Field F] [Finite F] [Algebra (ZMod 2) F] {K : Type*} [Comm
 the trace character `ψ = ψ₀ ∘ Tr` of a nontrivial character `ψ₀` of `ZMod 2` with values in a
 domain, and for every unit `a`, `Kl₂(ψ, a)² - q = Kl₃(ψ, a)`. -/
 theorem sq_hyperKloosterman_two_sub_card_eq_hyperKloosterman_three (hψ₀ : ψ₀ ≠ 1) (a : Fˣ) :
-    hyperKloosterman F 2 (ψ₀.compAddMonoidHom (Algebra.trace (ZMod 2) F).toAddMonoidHom) a ^ 2 -
-        Nat.card F =
-      hyperKloosterman F 3 (ψ₀.compAddMonoidHom (Algebra.trace (ZMod 2) F).toAddMonoidHom) a := by
+    hyperKloosterman F 2 (ψ₀.liftTrace F) a ^ 2 - Nat.card F =
+      hyperKloosterman F 3 (ψ₀.liftTrace F) a := by
   classical
   have := Fintype.ofFinite F
   have := charP_two_of_algebra_zmod_two F
-  set ψ := ψ₀.compAddMonoidHom (Algebra.trace (ZMod 2) F).toAddMonoidHom with hψ_def
-  have hψ : ψ ≠ 1 := by
-    have hlift : ψ = ψ₀.liftTrace F := AddChar.ext _ _ fun x ↦ by simp [hψ_def]
-    exact hlift ▸ AddChar.liftTrace_eq_one_iff.not.mpr hψ₀
-  have hψ_apply (w : F) : ψ w = ψ₀ (Algebra.trace (ZMod 2) F w) := by simp [hψ_def]
+  set ψ := ψ₀.liftTrace F
+  have hψ : ψ ≠ 1 := AddChar.liftTrace_eq_one_iff.not.mpr hψ₀
   -- the sum over the fiber of `z ↦ z² + z` over `w` is weighted by `1 + ψ w`; the weight `1`
   -- gives `ψ s ∑_w ψ (a / (s w)) = 0`
   have h₃ (s : Fˣ) : ∑ z : F, ψ (s + a * (s * (z ^ 2 + z))⁻¹) =
@@ -164,7 +160,8 @@ theorem sq_hyperKloosterman_two_sub_card_eq_hyperKloosterman_three (hψ₀ : ψ�
     simp only [add_mul, one_mul, sum_add_distrib, AddChar.map_add_eq_mul (ψ := ψ) (s : F),
       ← mul_sum, h₀, mul_zero, zero_add]
     refine sum_congr rfl fun w _ ↦ ?_
-    rw [add_assoc, AddChar.map_add_eq_mul ψ w, hψ_apply w, AddChar.map_add_eq_mul ψ (s : F)]
+    rw [add_assoc, AddChar.map_add_eq_mul ψ w, AddChar.liftTrace_apply ψ₀ w,
+      AddChar.map_add_eq_mul ψ (s : F)]
   have h := sum_sum_add_mul_add_mul_inv_eq_card_add (ψ := ψ) a
   rw [sum_sum_add_mul_add_mul_inv hψ, sum_congr rfl fun s _ ↦ h₃ s,
     sum_units_sum_add_add_mul_inv hψ, ← Nat.card_eq_fintype_card] at h
@@ -176,10 +173,8 @@ with `q` elements, for the trace character `ψ = ψ₀ ∘ Tr` of a nontrivial c
 `U_n(ψ, a) - q = Kl_{2n+1}(ψ, a)`. At `n = 1` this is Carlitz's identity. -/
 theorem orthogonalSum_sub_card_eq_hyperKloosterman (hψ₀ : ψ₀ ≠ 1) {n : ℕ} (hn : 1 ≤ n)
     (a : Fˣ) :
-    orthogonalSum F n (ψ₀.compAddMonoidHom (Algebra.trace (ZMod 2) F).toAddMonoidHom) a -
-        Nat.card F =
-      hyperKloosterman F (2 * n + 1)
-        (ψ₀.compAddMonoidHom (Algebra.trace (ZMod 2) F).toAddMonoidHom) a :=
+    orthogonalSum F n (ψ₀.liftTrace F) a - Nat.card F =
+      hyperKloosterman F (2 * n + 1) (ψ₀.liftTrace F) a :=
   orthogonalSum_sub_card_eq_hyperKloosterman_of_one (fun u ↦ by
     rw [orthogonalSum_one]
     exact sq_hyperKloosterman_two_sub_card_eq_hyperKloosterman_three hψ₀ u) hn a
