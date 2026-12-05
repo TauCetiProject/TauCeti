@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Real fields represented by elements of `Hˢ` with complexified values
@@ -24,7 +25,11 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
 * `BesselPotentialSpace.eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`:
   the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
-  integrable.
+  integrable;
+* `BesselPotentialSpace.norm_le_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is bounded by
+  the sup norm of the continuous representative of `w`;
+* `BesselPotentialSpace.inner_inclusionLp_eq_integral_inner`: the complex `L²` inner product of
+  complexified real fields is the integral of their real inner product.
 -/
 
 public section
@@ -32,7 +37,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module WithLp
-open scoped BesselPotentialSpace
+open scoped BesselPotentialSpace InnerProductSpace
 
 namespace BesselPotentialSpace
 
@@ -84,5 +89,26 @@ theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ 
     MemLp U 2 volume := by
   rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
+
+/-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is bounded by
+the sup norm of that representative. -/
+theorem norm_le_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) (x : E) :
+    ‖U x‖ ≤ ‖toZeroAtInfty hs w‖ := by
+  simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm (toZeroAtInfty hs w) x
+
+/-- **Real `L²` pairings.** If `f ∈ L²` is almost everywhere the complexification of a real field
+`V`, and a real field `U` is the continuous representative of `w ∈ Hˢ`, `s > dim E / 2`, then the
+complex `L²` inner product of `f` and `w` is `∫ ⟪V, U⟫`. -/
+theorem inner_inclusionLp_eq_integral_inner (hs : (finrank ℝ E : ℝ) < 2 * s)
+    {f : Lp (WithLp 2 (Complexification X)) 2 volume} {V : E → X}
+    (hf : f =ᵐ[volume] fun x ↦ complexificationOfRealₗᵢ X (V x))
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    ⟪f, inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hs) w⟫_ℂ =
+      ((∫ x, ⟪V x, U x⟫_ℝ : ℝ) : ℂ) := by
+  rw [L2.inner_def, ← integral_complex_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [hf, coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw] with x h₁ h₂
+  rw [h₁, h₂, inner_complexificationOfRealₗᵢ]
 
 end BesselPotentialSpace
