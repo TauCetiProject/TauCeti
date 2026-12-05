@@ -129,11 +129,8 @@ theorem mapRange_linearMap_comp_minusDifferential :
     Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) ∘ₗ
         H.minusDifferential χ =
       (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] ∘ₗ
-        Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) := by
-  refine LinearMap.ext fun c => ?_
-  simp only [LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply,
-    coe_algebraLinearMap_eq_toLaurent, LinearMap.restrictScalars_apply,
-    infinityDifferential_mapRange_toLaurent]
+        Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) :=
+  mapRange_linearMap_comp infinityDifferential_mapRange_toLaurent
 
 variable (H χ) in
 /-- The quotient map `CF^∞ → CF⁺` is a chain map: it intertwines the infinity differential with
@@ -141,16 +138,16 @@ the plus differential. -/
 theorem mkQ_comp_infinityDifferential :
     (H.minusLattice (ZMod 2)).mkQ ∘ₗ (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] =
       H.plusDifferential χ ∘ₗ (H.minusLattice (ZMod 2)).mkQ :=
-  LinearMap.ext fun c => (plusDifferential_mk c).symm
+  mkQ_comp plusDifferential_mk
 
 /-- When the minus differential squares to zero, so does the infinity differential viewed as a
 `(ZMod 2)[X]`-linear map. -/
 theorem restrictScalars_infinityDifferential_comp_self_eq_zero
     (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
     (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] ∘ₗ
-        (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] = 0 := by
-  rw [← LinearMap.restrictScalars_comp, infinityDifferential_comp_self_eq_zero_iff.mpr h,
-    LinearMap.restrictScalars_zero]
+        (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] = 0 :=
+  restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent
+    infinityDifferential_mapRange_toLaurent h
 
 end ChainMaps
 

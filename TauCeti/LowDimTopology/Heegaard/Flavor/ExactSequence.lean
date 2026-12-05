@@ -91,10 +91,14 @@ and the fact that they are chain maps.
 * `TauCeti.HeegaardRegionSystem.exact_X_smul_reduceU` and
   `TauCeti.HeegaardRegionSystem.exact_mapRange_algebraLinearMap_mkQ`: `CF̂` is the cokernel of `U`
   on `CF⁻`, and `CF⁻` is the kernel of `CF^∞ → CF⁺`.
-* `TauCeti.HeegaardRegionSystem.reduceU_comp_minusDifferential`,
+* `TauCeti.HeegaardRegionSystem.reduceU_comp`, `TauCeti.HeegaardRegionSystem.hatToPlus_comp`,
+  `TauCeti.HeegaardRegionSystem.plusXSMul_comp`,
+  `TauCeti.HeegaardRegionSystem.mapRange_linearMap_comp` and
+  `TauCeti.HeegaardRegionSystem.mkQ_comp`: the (semi)linear maps of the sequences are chain maps,
+  for any coefficients and matrix; for the mod-two flavors,
+  `TauCeti.HeegaardRegionSystem.reduceU_comp_minusDifferential`,
   `TauCeti.HeegaardRegionSystem.hatToPlus_comp_hatDifferential` and
-  `TauCeti.HeegaardRegionSystem.plusXSMul_comp_plusDifferential`: the (semi)linear maps of the
-  sequences are chain maps.
+  `TauCeti.HeegaardRegionSystem.plusXSMul_comp_plusDifferential`.
 * `TauCeti.HeegaardRegionSystem.isShortExactDifferential_mapRange_toLaurent_mkQ`,
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_X_smul_mapRange_constantCoeff` and
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_hatToPlus_X_smul`: the three short exact
@@ -457,6 +461,75 @@ theorem isShortExactDifferential_hatToPlus_X_smul
   comm_left c := apply_hatToPlus hdi hdp hdh c
   comm_right c := (map_smul dp _ c).symm
 
+/-! The maps of the sequences as chain maps, in the (semi)linear form consumed by
+`TauCeti.Algebra.Homology.SquareZero.Bockstein`, and the transfers of `∂ ∘ ∂ = 0` to `CF^∞` and
+`CF⁺` regarded over smaller rings. -/
+
+/-- The inclusion `CF⁻ → CF^∞` intertwines a linear map `dm` of `CF⁻` with a linear map `di` of
+`CF^∞` agreeing with it on `CF⁻`, as a composition of `R[X]`-linear maps. -/
+theorem mapRange_linearMap_comp
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c)) :
+    Finsupp.mapRange.linearMap (Algebra.linearMap R[X] R[T;T⁻¹]) ∘ₗ dm =
+      di.restrictScalars R[X] ∘ₗ Finsupp.mapRange.linearMap (Algebra.linearMap R[X] R[T;T⁻¹]) :=
+  LinearMap.ext fun c => by
+    simp only [LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply,
+      coe_algebraLinearMap_eq_toLaurent, LinearMap.restrictScalars_apply, hdi]
+
+/-- The quotient map `CF^∞ → CF⁺` intertwines a linear map `di` of `CF^∞` with a linear map `dp`
+of `CF⁺` induced by it, as a composition of `R[X]`-linear maps. -/
+theorem mkQ_comp (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c)) :
+    (H.minusLattice R).mkQ ∘ₗ di.restrictScalars R[X] = dp ∘ₗ (H.minusLattice R).mkQ :=
+  LinearMap.ext fun c => (hdp c).symm
+
+/-- If a linear map `dm` of `CF⁻` squares to zero, so does a linear map `di` of `CF^∞` agreeing
+with it on `CF⁻`, viewed as an `R[X]`-linear map. -/
+theorem restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (h : dm ∘ₗ dm = 0) : di.restrictScalars R[X] ∘ₗ di.restrictScalars R[X] = 0 := by
+  rw [← LinearMap.restrictScalars_comp,
+    (comp_self_eq_zero_iff_of_apply_mapRange_toLaurent hdi).mpr h, LinearMap.restrictScalars_zero]
+
+/-- If a linear map `dm` of `CF⁻` squares to zero, so does a linear map `dp` of `CF⁺` induced by a
+linear map `di` of `CF^∞` agreeing with `dm` on `CF⁻`, viewed as an `R`-linear map. -/
+theorem restrictScalars_comp_self_eq_zero_of_apply_mk
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c))
+    (h : dm ∘ₗ dm = 0) : dp.restrictScalars R ∘ₗ dp.restrictScalars R = 0 := by
+  rw [← LinearMap.restrictScalars_comp, comp_self_eq_zero_of_apply_mk hdi hdp h,
+    LinearMap.restrictScalars_zero]
+
+/-- The inclusion of `CF̂` into `CF⁺` is a chain map, as a composition of `R`-linear maps, under
+the hypotheses of `TauCeti.HeegaardRegionSystem.apply_hatToPlus`. -/
+theorem hatToPlus_comp
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c))
+    (hdh : ∀ c, Finsupp.mapRange constantCoeff (map_zero _) (dm c) =
+      dh (Finsupp.mapRange constantCoeff (map_zero _) c)) :
+    H.hatToPlus ∘ₗ dh = dp.restrictScalars R ∘ₗ H.hatToPlus :=
+  LinearMap.ext fun c => (apply_hatToPlus hdi hdp hdh c).symm
+
+/-- Setting `U = 0` is a chain map from a linear map `dm` of `CF⁻` to a linear map `dh` of `CF̂`
+into which it carries `dm`, as a composition of semilinear maps. -/
+theorem reduceU_comp
+    (hdh : ∀ c, Finsupp.mapRange constantCoeff (map_zero _) (dm c) =
+      dh (Finsupp.mapRange constantCoeff (map_zero _) c)) :
+    H.reduceU ∘ₛₗ dm = dh ∘ₛₗ H.reduceU :=
+  LinearMap.ext fun c => by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, reduceU_apply, reduceU_apply]
+    exact hdh c
+
+variable (dp) in
+/-- Multiplication by `U` on `CF⁺` is a chain map for any `R[X]`-linear map `dp` of `CF⁺`, as a
+semilinear map from `CF⁺` over `R`. -/
+theorem plusXSMul_comp : H.plusXSMul ∘ₛₗ dp.restrictScalars R = dp ∘ₛₗ H.plusXSMul :=
+  LinearMap.ext fun y => by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, plusXSMul_apply, plusXSMul_apply,
+      LinearMap.restrictScalars_apply, map_smul]
+
 end Generic
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
@@ -482,9 +555,9 @@ theorem plusDifferential_comp_self_eq_zero
 theorem restrictScalars_plusDifferential_comp_self_eq_zero
     (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
     (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ
-        (H.plusDifferential χ).restrictScalars (ZMod 2) = 0 := by
-  rw [← LinearMap.restrictScalars_comp, plusDifferential_comp_self_eq_zero h,
-    LinearMap.restrictScalars_zero]
+        (H.plusDifferential χ).restrictScalars (ZMod 2) = 0 :=
+  restrictScalars_comp_self_eq_zero_of_apply_mk infinityDifferential_mapRange_toLaurent
+    plusDifferential_mk h
 
 /-- If the minus differential squares to zero and the counts are finite, the hat differential
 squares to zero: it is the reduction of the minus differential modulo `U`. -/
@@ -513,19 +586,20 @@ theorem plusDifferential_hatToPlus (hfin : ∀ x y, (H.minusDomains χ x y).Fini
 theorem hatToPlus_comp_hatDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
     H.hatToPlus ∘ₗ H.hatDifferential χ =
       (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ H.hatToPlus :=
-  LinearMap.ext fun c => (plusDifferential_hatToPlus hfin c).symm
+  hatToPlus_comp infinityDifferential_mapRange_toLaurent plusDifferential_mk
+    (mapRange_constantCoeff_minusDifferential hfin)
 
 /-- Setting `U = 0` is a chain map from `CF⁻` to `CF̂` when the counts are finite, as a composition
 of semilinear maps. -/
 theorem reduceU_comp_minusDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
     H.reduceU ∘ₛₗ H.minusDifferential χ = H.hatDifferential χ ∘ₛₗ H.reduceU :=
-  LinearMap.ext fun c => mapRange_constantCoeff_minusDifferential hfin c
+  reduceU_comp (mapRange_constantCoeff_minusDifferential hfin)
 
 /-- Multiplication by `U` on `CF⁺` is a chain map, as a semilinear map from `CF⁺` over `ZMod 2`. -/
 theorem plusXSMul_comp_plusDifferential :
     H.plusXSMul ∘ₛₗ (H.plusDifferential χ).restrictScalars (ZMod 2) =
       H.plusDifferential χ ∘ₛₗ H.plusXSMul :=
-  LinearMap.ext fun y => (map_smul (H.plusDifferential χ) _ y).symm
+  plusXSMul_comp _
 
 end Intertwining
 
