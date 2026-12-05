@@ -38,7 +38,7 @@ vertices.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
-  on at least four vertices, in terms of their positions.
+  whose size differs from one, in terms of their positions.
 -/
 
 public section
@@ -162,12 +162,11 @@ namespace SimpleGraph.Embedding
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Adjacency between the vertices of an induced cycle on `m + 4` vertices, by position. -/
-theorem adj_cycleGraph_iff {m : ℕ} (f : cycleGraph (m + 4) ↪g G) {i j : ℕ}
-    (hi : i < m + 4) (hj : j < m + 4) :
+/-- Adjacency between the vertices of an induced cycle whose size differs from one, by position. -/
+theorem adj_cycleGraph_iff {n : ℕ} (f : cycleGraph n ↪g G) (hn : n ≠ 1) {i j : ℕ}
+    (hi : i < n) (hj : j < n) :
     G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
-      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = m + 3) ∨ (j = 0 ∧ i = m + 3) := by
-  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val (by lia)]
-  lia
+      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j + 1 = n) ∨ (j = 0 ∧ i + 1 = n) := by
+  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val hn]
 
 end SimpleGraph.Embedding
