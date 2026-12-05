@@ -214,13 +214,12 @@ theorem integral_id_mul_laguerre_mul_laguerre_laguerreMeasure (hα : -1 < α) (n
     sub_neg_eq_add]
   have hΓ : Gamma ((n + 1 : ℕ) + (α + 1) + 1) = (n + α + 2) * Gamma (n + (α + 1) + 1) := by
     have hs : (n : ℝ) + (α + 1) + 1 ≠ 0 := by linarith [n.cast_nonneg (α := ℝ)]
-    rw [show ((n + 1 : ℕ) : ℝ) + (α + 1) + 1 = n + (α + 1) + 1 + 1 by push_cast; ring,
-      Gamma_add_one hs]
+    have he : ((n + 1 : ℕ) : ℝ) + (α + 1) + 1 = n + (α + 1) + 1 + 1 := by push_cast; ring
+    rw [he, Gamma_add_one hs]
     ring
   rw [hΓ, Nat.factorial_succ]
   push_cast
   field_simp
-  rw [show (n : ℝ) + 1 + α + 1 = n + (α + 1) + 1 by ring]
-  ring
+  ring_nf
 
 end Polynomial

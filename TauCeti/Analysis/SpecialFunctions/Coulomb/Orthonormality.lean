@@ -22,7 +22,8 @@ orthonormal on `(0, ∞)` (DLMF 33.14.15):
 `∫₀^∞ φ_{m,ℓ}(r) φ_{n,ℓ}(r) dr = δ_{mn}`.
 
 For `m ≠ n` this is the Lagrange identity: `φ_{m,ℓ}` and `φ_{n,ℓ}` solve the radial equation
-`w'' + (ε + 2/r - ℓ(ℓ + 1)/r²) w = 0` at the different energies `ε = -1/m²` and `ε = -1/n²`, so
+`w'' + (ε + 2/r - ℓ(ℓ + 1)/r²) w = 0` (`TauCeti.hydrogenRadial_equation`) at the different
+energies `ε = -1/m²` and `ε = -1/n²`, so
 their Wronskian `𝒲 = φ_{m,ℓ} φ_{n,ℓ}' - φ_{m,ℓ}' φ_{n,ℓ}` has derivative
 `(1/n² - 1/m²) φ_{m,ℓ} φ_{n,ℓ}` on `(0, ∞)`. Both functions are a polynomial times a decaying
 exponential and vanish at `0`, so `𝒲` vanishes at `0` and at infinity. For `m = n` the
@@ -36,8 +37,6 @@ The proofs are adapted from `DLMF/Coulomb/Energy/Properties.lean` (`hydrogenRadi
 
 ## Main statements
 
-* `TauCeti.hydrogenRadial_equation`: the radial equation
-  `φ_{n,ℓ}'' = -(-1/n² + 2/r - ℓ(ℓ + 1)/r²) φ_{n,ℓ}` for `ℓ < n` and `r ≠ 0`.
 * `TauCeti.integral_hydrogenRadial_mul`: the orthonormality relation (DLMF 33.14.15).
 
 ## References
@@ -54,19 +53,6 @@ open scoped Nat Topology
 
 namespace TauCeti
 
-/-- **The radial equation of the hydrogenic functions**: for `ℓ < n` and `r ≠ 0`,
-`φ_{n,ℓ}''(r) = -(-1/n² + 2/r - ℓ(ℓ + 1)/r²) φ_{n,ℓ}(r)`, the Coulomb equation of
-`TauCeti.coulombEnergyF_equation` at the energy `-1/n²`. -/
-theorem hydrogenRadial_equation {n ℓ : ℕ} (hℓ : ℓ < n) {r : ℝ} (hr : r ≠ 0) :
-    deriv (deriv (hydrogenRadial n ℓ)) r =
-      -(-1 / (n : ℝ) ^ 2 + 2 / r - (ℓ : ℝ) * (ℓ + 1) / r ^ 2) * hydrogenRadial n ℓ r := by
-  have hφ : hydrogenRadial n ℓ = fun r => (-1) ^ (ℓ + 1 + n) * √(2 / (n : ℝ) ^ 3) *
-      √(coulombEnergyA (-1 / (n : ℝ) ^ 2) ℓ / 2) * coulombEnergyF (-1 / (n : ℝ) ^ 2) ℓ r :=
-    funext (hydrogenRadial_eq hℓ)
-  rw [hφ, deriv_const_mul_field', deriv_const_mul_field']
-  linear_combination (-1) ^ (ℓ + 1 + n) * √(2 / (n : ℝ) ^ 3) *
-    √(coulombEnergyA (-1 / (n : ℝ) ^ 2) ℓ / 2) * coulombEnergyF_equation (-1 / (n : ℝ) ^ 2) ℓ hr
-
 /-- `φ_{n,ℓ}` and its derivative are polynomials times `e^{-r/n}`. -/
 private theorem exists_hydrogenRadial_eq_eval_mul_exp (n ℓ : ℕ) :
     ∃ Q D : ℝ[X], ∀ r, hydrogenRadial n ℓ r = Q.eval r * exp (-(n : ℝ)⁻¹ * r) ∧
@@ -76,8 +62,7 @@ private theorem exists_hydrogenRadial_eq_eval_mul_exp (n ℓ : ℕ) :
     (laguerre (2 * (ℓ : ℝ) + 1) (n - ℓ - 1)).comp (C (2 / (n : ℝ)) * X)
   have hQ (r : ℝ) : hydrogenRadial n ℓ r = Q.eval r * exp (-(n : ℝ)⁻¹ * r) := by
     simp only [hydrogenRadial_def, Q, eval_mul, eval_C, eval_pow, eval_X, eval_comp]
-    rw [show 2 / (n : ℝ) * r = 2 * r / n by ring, show -(n : ℝ)⁻¹ * r = -r / n by ring]
-    ring
+    ring_nf
   refine ⟨Q, derivative Q - C (n : ℝ)⁻¹ * Q, fun r => ⟨hQ r, ?_⟩⟩
   rw [funext hQ]
   convert (Q.hasDerivAt r).mul ((hasDerivAt_id' r).const_mul (-(n : ℝ)⁻¹)).exp using 1
@@ -170,37 +155,39 @@ private theorem integral_hydrogenRadial_mul_self {ℓ n : ℕ} (hn : ℓ < n) :
   have hpt (r : ℝ) : hydrogenRadial (N + ℓ + 1) ℓ r * hydrogenRadial (N + ℓ + 1) ℓ r =
       q / n' ^ 2 * g (2 / n' * r) := by
     obtain ⟨x, rfl⟩ : ∃ x, r = n' * x / 2 := ⟨2 / n' * r, by field_simp⟩
-    rw [hydrogenRadial_def, show N + ℓ + 1 - ℓ - 1 = N by omega,
-      show N + ℓ + 1 + ℓ = N + 2 * ℓ + 1 by ring, ← hn', ← hq,
-      show 2 * (n' * x / 2) / n' = x by field_simp, show 2 / n' * (n' * x / 2) = x by field_simp,
-      show 2 * (n' * x / 2) = n' * x by ring, show -(n' * x / 2) / n' = -x / 2 by field_simp]
+    have hN : N + ℓ + 1 - ℓ - 1 = N ∧ N + ℓ + 1 + ℓ = N + 2 * ℓ + 1 := by omega
+    -- the arguments of the Laguerre polynomial, of the power and of the exponential
+    have h1 : 2 * (n' * x / 2) / n' = x := by field_simp
+    have h2 : 2 / n' * (n' * x / 2) = x := by field_simp
+    have h3 : 2 * (n' * x / 2) = n' * x := by ring
+    have h4 : -(n' * x / 2) / n' = -x / 2 := by field_simp
+    have hexp : exp (-x) = exp (-x / 2) ^ 2 := by rw [sq, ← exp_add]; ring_nf
+    rw [hydrogenRadial_def, hN.1, hN.2, ← hn', ← hq, h1, h2, h3, h4]
     simp only [g]
-    rw [show exp (-x) = exp (-x / 2) ^ 2 by rw [sq, ← exp_add]; ring_nf]
+    rw [hexp]
     have hA : (-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1)) / n' ^ (ℓ + 2) * √q * (n' * x) ^ (ℓ + 1) =
         (-1) ^ (ℓ + 1 + (N + ℓ + 1)) * √q * x ^ (ℓ + 1) / n' := by
       rw [mul_pow]
       field_simp
       ring
     have hs : √q * √q = q := Real.mul_self_sqrt (by positivity)
-    have h1 : ((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 = 1 := by
+    have hsg : ((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 = 1 := by
       rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
     rw [hA]
     linear_combination x ^ (2 * ℓ + 2) * exp (-x / 2) ^ 2 *
       (laguerre (2 * (ℓ : ℝ) + 1) N).eval x ^ 2 / n' ^ 2 *
-      (((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 * hs + q * h1)
+      (((-1 : ℝ) ^ (ℓ + 1 + (N + ℓ + 1))) ^ 2 * hs + q * hsg)
   have hg : ∫ x in Ioi (0 : ℝ), g x = 2 * n' * (N + 2 * ℓ + 1)! / N ! := by
     have h := Polynomial.integral_id_mul_laguerre_mul_laguerre_laguerreMeasure
       (α := 2 * ℓ + 1) (by linarith [ℓ.cast_nonneg (α := ℝ)]) N
     rw [Polynomial.integral_laguerreMeasure] at h
-    rw [← setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_, h,
-      show (N : ℝ) + (2 * ℓ + 1) + 1 = ((N + 2 * ℓ + 1 : ℕ) : ℝ) + 1 by push_cast; ring,
-      Gamma_nat_eq_factorial, hn']
+    have hΓ : (N : ℝ) + (2 * ℓ + 1) + 1 = ((N + 2 * ℓ + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
+    rw [← setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_, h, hΓ, Gamma_nat_eq_factorial,
+      hn']
     · push_cast
       ring
     have hx : x ^ (2 * (ℓ : ℝ) + 1) = x ^ (2 * ℓ + 1) := by
-      rw [← rpow_natCast]
-      push_cast
-      rfl
+      exact_mod_cast rpow_natCast x (2 * ℓ + 1)
     rw [smul_eq_mul, hx]
     ring
   simp_rw [hpt]
