@@ -6,8 +6,8 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Subdivision.AffineChain
-public import TauCeti.Analysis.Distribution.Mass.Cone
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.TestFunction.Cone
 import TauCeti.Analysis.Distribution.Rectifiable.SimplexPushforward
 
 /-!
@@ -92,6 +92,23 @@ theorem exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCur
     rw [hP]
     exact (lipschitzPushforward_congr (heq.mono (dsupport_coordinateCurrent_subset c))).symm
 
+/-- The cone of a codimension-one Lipschitz-parametrized affine cycle, from any vertex, is an
+integer-rectifiable compactly supported primitive supported in the parametrized simplex. -/
+theorem cone_lipschitzPushforward_coordinateCurrent_spec
+    (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
+    {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
+    {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
+    (p : D[k + 2]) :
+    IsIntegerRectifiable (Distribution.cone p T) ∧ IsCompact (dsupport (Distribution.cone p T)) ∧
+      dsupport (Distribution.cone p T) ⊆ g '' fullSimplex m ∧
+      Distribution.cone p T ∘L extDerivCLM = T := by
+  obtain ⟨Q, hQR, hQK, hQS, hQT⟩ :=
+    exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
+  rw [← hT] at hQT
+  have heq : Distribution.cone p T = Q :=
+    hQT ▸ cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)
+  exact heq.symm ▸ ⟨hQR, hQK, hQS, hQT⟩
+
 /-- The cone of a codimension-one Lipschitz-parametrized affine cycle is supported in the
 parametrized simplex, for every vertex. -/
 theorem dsupport_cone_lipschitzPushforward_coordinateCurrent_subset_image
@@ -99,25 +116,8 @@ theorem dsupport_cone_lipschitzPushforward_coordinateCurrent_subset_image
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
     {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
     (p : D[k + 2]) :
-    dsupport (Distribution.cone p T) ⊆ g '' fullSimplex m := by
-  obtain ⟨Q, -, hQK, hQS, hQT⟩ :=
-    exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
-  rw [← hT] at hQT
-  rw [← hQT, cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)]
-  exact hQS
-
-/-- The cone of a codimension-one Lipschitz-parametrized affine cycle has that cycle as its
-boundary, for every vertex. -/
-theorem cone_lipschitzPushforward_coordinateCurrent_comp_extDerivCLM
-    (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
-    {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
-    {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
-    (p : D[k + 2]) :
-    Distribution.cone p T ∘L extDerivCLM = T := by
-  obtain ⟨Q, -, hQK, -, hQT⟩ :=
-    exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
-  rw [← hT] at hQT
-  rw [← hQT, cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)]
+    dsupport (Distribution.cone p T) ⊆ g '' fullSimplex m :=
+  (cone_lipschitzPushforward_coordinateCurrent_spec c hc hg hT p).2.2.1
 
 /-- For an integer-rectifiable Lipschitz image of a positive-dimensional affine cycle of
 codimension one, the ordinary current cone from every vertex is a compact integral primitive. -/
@@ -127,12 +127,8 @@ theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinate
     {T : Cur[k + 1, k + 2]} (hT : T = lipschitzPushforward (coordinateCurrent (k + 1) m c) g)
     (p : D[k + 2]) :
     IsCompactlySupportedIntegralCurrent (Distribution.cone p T) ↔ IsIntegerRectifiable T := by
-  obtain ⟨Q, hQR, hQK, -, hQT⟩ :=
-    exists_isIntegerRectifiable_primitive_lipschitzPushforward_coordinateCurrent c hc hg
-  rw [← hT] at hQT
-  have heq : Distribution.cone p T = Q :=
-    hQT ▸ cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)
-  rw [heq]
+  obtain ⟨hQR, hQK, -, hQT⟩ :=
+    cone_lipschitzPushforward_coordinateCurrent_spec c hc hg hT p
   refine ⟨fun hQ ↦ hQT ▸ hQ.isLocallyIntegral.comp_extDerivCLM.isIntegerRectifiable, ?_⟩
   intro hR
   exact (isLocallyIntegral_succ_iff.mpr ⟨hQR, hQT.symm ▸ hR⟩).isCompactlySupportedIntegralCurrent
