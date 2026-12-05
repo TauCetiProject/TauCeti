@@ -59,34 +59,17 @@ theorem semichar_translatedTheta_cmOmega_mul (h : L.IsCMPoint d t) (hd : d % 8 =
     (ha : a = cmOmega d ∨ a = conj (cmOmega d)) (hl : l ∈ L.lattice) :
     (ZLattice.sigmaSignData L.lattice +
       AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar
-        ⟨a * l, by
-          rcases ha with rfl | rfl; exacts [h.cmOmega_mul_mem hl, h.conj_cmOmega_mul_mem hl]⟩ =
+        ⟨a * l, h.mul_mem ha hl⟩ =
       1 := by
   set D := ZLattice.sigmaSignData L.lattice
-  have hmul {x : ℂ} (hx : x ∈ L.lattice) : a * x ∈ L.lattice := by
-    rcases ha with rfl | rfl
-    exacts [h.cmOmega_mul_mem hx, h.conj_cmOmega_mul_mem hx]
-  have hnorm : a * (1 - a) = 2 * ((d + 1) / 8 : ℕ) := by
-    have h8 : (d + 1 : ℂ) = 8 * (((d + 1) / 8 : ℕ) : ℂ) := by
-      exact_mod_cast (by omega : d + 1 = 8 * ((d + 1) / 8))
-    have hsum := cmOmega_add_conj (d := d)
-    have hprod := cmOmega_mul_conj (d := d)
-    rcases ha with rfl | rfl
-    · linear_combination -cmOmega d * hsum + hprod + h8 / 4
-    · linear_combination -conj (cmOmega d) * hsum + hprod + h8 / 4
   have hnotMem : (2 * t + a * l) / 2 ∉ L.lattice := fun hx ↦ by
-    have hdiff : (2 * t + a * l) / 2 - a * ((2 * t + a * l) / 2) - ((d + 1) / 8 : ℕ) • l =
-        (1 - a) * t := by
-      rw [nsmul_eq_mul]
-      linear_combination (l / 2) * hnorm
-    have h1a : (1 - a) * t ∈ L.lattice :=
-      hdiff ▸ sub_mem (sub_mem hx (hmul hx)) (nsmul_mem hl ((d + 1) / 8))
-    have hsum := cmOmega_add_conj (d := d)
-    rcases ha with rfl | rfl
-    · exact h.conj_cmOmega_mul_notMem (by convert h1a using 1; linear_combination t * hsum)
-    · exact h.cmOmega_mul_notMem (by convert h1a using 1; linear_combination t * hsum)
+    have hkill := L.mul_one_sub_mul_mem hd ha (by rwa [mul_div_cancel₀ l two_ne_zero])
+    have h1a : (1 - a) * t ∈ L.lattice := by
+      convert sub_mem (sub_mem hx (h.mul_mem ha hx)) hkill using 1
+      ring
+    exact h.mul_notMem (one_sub_eq_cmOmega_or_eq_conj ha) h1a
   set x : L.lattice := ⟨2 * t, h.two_mul_mem⟩
-  set y : L.lattice := ⟨a * l, hmul hl⟩
+  set y : L.lattice := ⟨a * l, h.mul_mem ha hl⟩
   have hcoc := D.semichar_add_eq_circleExp_mul x y
   have hsignx : D.semichar x = -1 := by
     rw [ZLattice.semichar_sigmaSignData]
