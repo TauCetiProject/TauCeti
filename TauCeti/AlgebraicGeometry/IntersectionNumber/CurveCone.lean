@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Convex.Cone.Dual
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalSpace
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
@@ -15,7 +16,8 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
 
 Let `f : X ⟶ S` be a proper morphism of schemes. A *curve over `S`* is an integral closed curve
 `C` in the fibre `X_s` of `f` over a closed point `s` of `S`; it is proper over the residue field
-`κ(s)`, and a line-bundle class `a` on `X` has a degree `(a · C)` on it, the intersection number
+`κ(s)`. Its defining ideal sheaf in the fibre gives a single generator for real 1-cycles. A
+line-bundle class `a` on `X` has a degree `(a · C)` on it, the intersection number
 over `κ(s)` of the pullback of `a` to `X_s`. This degree depends only on the class of `a` in the
 relative numerical group `Num(X/S)`, and its real-linear extension is a linear form
 `α ↦ (α · C)` on the real numerical space `N¹(X/S) = ℝ ⊗ Num(X/S)`.
@@ -82,34 +84,64 @@ variable {X S : Scheme.{u}} (f : X ⟶ S)
 /-- A **curve over `S`** for a morphism `f : X ⟶ S`: an integral closed curve `C` in the
 scheme-theoretic fibre `X_s` of `f` over a closed point `s` of `S`, viewed as a scheme over the
 residue field `κ(s)` through the fibre. These are the curves whose numerical classes span
-`N₁(X/S)`. -/
+`N₁(X/S)`. The closed subscheme is specified by its ideal sheaf in the fibre. -/
+@[ext]
 structure RelCurve where
   /-- The closed point of `S` under the curve. -/
   point : S
   /-- The point under the curve is closed. -/
   isClosed_point : IsClosed ({point} : Set S)
-  /-- The curve. -/
-  curve : Scheme.{u}
-  [isIntegral : IsIntegral curve]
-  [over : curve.Over (Spec (.of (S.residueField point)))]
-  /-- The closed immersion of the curve into the fibre of `f` over the point. -/
-  ι : curve ⟶ f.fiber point
-  [isClosedImmersion : IsClosedImmersion ι]
-  /-- The structure of the curve over `κ(s)` is the one induced from the fibre. -/
-  over_eq : curve ↘ Spec (.of (S.residueField point)) = ι ≫ f.fiberToSpecResidueField point
+  /-- The defining ideal sheaf of the curve in the fibre. -/
+  ideal : (f.fiber point).IdealSheafData
+  [isIntegral : IsIntegral ideal.subscheme]
   /-- The curve has dimension one. -/
-  dim_eq : topologicalKrullDim curve = 1
+  dim_eq : topologicalKrullDim ideal.subscheme = 1
 
 namespace RelCurve
 
-attribute [instance] isIntegral over isClosedImmersion
+attribute [instance] isIntegral
 
-variable {f} [IsProper f]
+variable {f}
+
+/-- A closed immersion of an integral curve into a fibre over a closed point determines a
+relative curve through the defining ideal sheaf of its image. -/
+def ofClosedImmersion {s : S} (hs : IsClosed ({s} : Set S)) {C : Scheme.{u}}
+    [IsIntegral C] (i : C ⟶ f.fiber s) [IsClosedImmersion i]
+    (hC : topologicalKrullDim C = 1) : RelCurve f where
+  point := s
+  isClosed_point := hs
+  ideal := i.ker
+  isIntegral := IsIntegral.of_isIso i.toImage
+  dim_eq := i.toImage.homeomorph.isHomeomorph.topologicalKrullDim_eq.symm.trans hC
+
+/-- Two closed immersions into the same fibre give the same curve exactly when their defining
+ideal sheaves agree. -/
+@[simp]
+theorem ofClosedImmersion_eq_iff {s : S} (hs : IsClosed ({s} : Set S)) {C D : Scheme.{u}}
+    [IsIntegral C] [IsIntegral D] (i : C ⟶ f.fiber s) (j : D ⟶ f.fiber s)
+    [IsClosedImmersion i] [IsClosedImmersion j]
+    (hC : topologicalKrullDim C = 1) (hD : topologicalKrullDim D = 1) :
+    ofClosedImmersion hs i hC = ofClosedImmersion hs j hD ↔ i.ker = j.ker := by
+  simp [ofClosedImmersion]
+
+/-- The curve is a scheme over the residue field via its inclusion into the fibre. -/
+instance (γ : RelCurve f) : γ.ideal.subscheme.Over (Spec (.of (S.residueField γ.point))) := by
+  letI := f.fiberOverSpecResidueField γ.point
+  exact γ.ideal.instOverSubscheme
+
+/-- The structure morphism of the curve over the residue field is induced from the fibre. -/
+theorem over_eq (γ : RelCurve f) :
+    γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point)) =
+      γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point :=
+  (rfl)
+
+variable [IsProper f]
 
 /-- A curve over `S` is proper over the residue field of its point, as a closed subscheme of a
 fibre of the proper morphism `f`. -/
-instance (γ : RelCurve f) : IsProper (γ.curve ↘ Spec (.of (S.residueField γ.point))) :=
-  γ.over_eq ▸ inferInstance
+instance (γ : RelCurve f) :
+    IsProper (γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point))) :=
+  inferInstanceAs (IsProper (γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point))
 
 /-- The **degree** `α ↦ (α · C)` of real relative numerical classes on a curve `C` over `S`: the
 real-linear extension of the intersection number over `κ(s)` with `C` of the restriction of a
@@ -122,8 +154,29 @@ pullback of `a` to the fibre with `C`. -/
 @[simp]
 theorem degree_tmul (γ : RelCurve f) (r : ℝ) (a : LineBundleClass X) :
     γ.degree (r ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) =
-      r * intersectionNumber (S.residueField γ.point) γ.ι (pullback (f.fiberι γ.point) a) := by
-  simp [degree]
+      r * intersectionNumber (S.residueField γ.point) γ.ideal.subschemeι
+        (pullback (f.fiberι γ.point) a) := by
+  rw [degree, relNumericalIntersectionNumberBaseChange_tmul, relNumericalIntersectionNumberHom_mk]
+
+/-- The degree on the closed subscheme represented by `i` can be computed on its source. -/
+theorem degree_ofClosedImmersion_tmul {s : S} (hs : IsClosed ({s} : Set S)) {C : Scheme.{u}}
+    [IsIntegral C] [C.Over (Spec (.of (S.residueField s)))] (i : C ⟶ f.fiber s)
+    [IsClosedImmersion i]
+    (hi : C ↘ Spec (.of (S.residueField s)) = i ≫ f.fiberToSpecResidueField s)
+    (hC : topologicalKrullDim C = 1) (r : ℝ) (a : LineBundleClass X) :
+    (ofClosedImmersion hs i hC).degree
+        (r ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) =
+      r * intersectionNumber (S.residueField s) i (pullback (f.fiberι s) a) := by
+  rw [degree_tmul]
+  let := f.fiberOverSpecResidueField s
+  have he : i.toImage ≫ (i.ker.subscheme ↘ Spec (.of (S.residueField s))) =
+      C ↘ Spec (.of (S.residueField s)) := by
+    rw [i.ker.over_eq_subschemeι_comp, ← Scheme.Hom.imageι, i.toImage_imageι_assoc]
+    exact hi.symm
+  have h := intersectionNumber_comp_of_isIso (ι := i.imageι) i.toImage he
+    (pullback (f.fiberι s) a)
+  rw [i.toImage_imageι] at h
+  exact congrArg (fun n : ℤ ↦ r * (n : ℝ)) h.symm
 
 end RelCurve
 
@@ -309,8 +362,8 @@ theorem IsRelNef.relCurvePairing_nonneg {a : LineBundleClass X} (ha : IsRelNef f
       ((1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) z := by
   refine (forall_relCurvePairing_nonneg_iff _).mpr (fun γ ↦ ?_) z hz
   rw [RelCurve.degree_tmul, one_mul]
-  exact_mod_cast ((isRelNef_iff f a).mp ha γ.point).intersectionNumber_nonneg γ.ι γ.over_eq
-    γ.dim_eq
+  exact_mod_cast ((isRelNef_iff f a).mp ha γ.point).intersectionNumber_nonneg
+    γ.ideal.subschemeι γ.over_eq γ.dim_eq
 
 variable (f) in
 /-- **Relative nefness is nonnegativity on the cone of curves** when every point of `S` is
@@ -320,10 +373,10 @@ theorem isRelNef_iff_forall_relCurvePairing_nonneg [T1Space S] (a : LineBundleCl
       ((1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) z := by
   refine ⟨fun ha _ hz ↦ ha.relCurvePairing_nonneg hz, fun h ↦ (isRelNef_iff f a).mpr fun s ↦
     (isNef_iff _ _ _).mpr fun C _ _ _ i _ hi hC ↦ ?_⟩
-  have := h _ (relCurveClass_mem_relCurveCone
-    { point := s, isClosed_point := isClosed_singleton, curve := C, ι := i, over_eq := hi,
-      dim_eq := hC })
-  simpa using this
+  have hγ := h _
+    (relCurveClass_mem_relCurveCone (RelCurve.ofClosedImmersion isClosed_singleton i hC))
+  rw [relCurvePairing_relCurveClass, RelCurve.degree_ofClosedImmersion_tmul _ _ hi, one_mul] at hγ
+  exact_mod_cast hγ
 
 /-- **Nefness over a field is nonnegativity on the cone of curves**: a class on a proper scheme
 `X` over a field `k` is nef exactly when it pairs nonnegatively with `NE(X/k)`. -/
