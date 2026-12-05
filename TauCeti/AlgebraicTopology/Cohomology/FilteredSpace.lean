@@ -1011,8 +1011,11 @@ theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
     ((filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX').hom n).app
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
         (filteredSpaceCohomologyAbutmentIso R k M hX n).hom =
-      (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫ TopCat.singularCohomologyMap g n :=
-  CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
+      (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫ TopCat.singularCohomologyMap g n := by
+  rw [filteredSpaceCohomologyAbutmentIso, filteredSpaceCohomologyAbutmentIso]
+  -- The abutment is indexed by `ComplexShape.embeddingUpNat.f n`, which unfolds to `n`, so the
+  -- index hypothesis of the generic lemma holds by `rfl`.
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end Naturality
 

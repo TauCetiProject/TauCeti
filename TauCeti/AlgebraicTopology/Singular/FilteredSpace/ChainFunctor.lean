@@ -616,8 +616,11 @@ theorem chainFiltrationAbutmentIso_hom_naturality (n : ℕ) :
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
         (chainFiltrationAbutmentIso G hX' n).hom =
       (chainFiltrationAbutmentIso F hX n).hom ≫
-        HomologicalComplex.homologyMap (F.map g ≫ α.app Y') n :=
-  CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
+        HomologicalComplex.homologyMap (F.map g ≫ α.app Y') n := by
+  rw [chainFiltrationAbutmentIso_eq, chainFiltrationAbutmentIso_eq, chainFiltrationMap_def]
+  -- The abutment is indexed by `ComplexShape.embeddingDownNat.f n`, which unfolds to `-n`, so the
+  -- index hypothesis of the generic lemma holds by `rfl`.
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end ChainFunctorMap
 
