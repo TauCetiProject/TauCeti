@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Algebra automorphisms as ring automorphisms; cancelling factors
@@ -20,7 +21,11 @@ The underlying ring automorphism of an algebra automorphism turns the identity a
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
-same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`).
+same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The iterates of an
+automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
+`AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
+and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
+`rw` do not identify with those of `A ≃ A`.
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
@@ -39,6 +44,20 @@ variable {R A : Type*} [CommSemiring R]
 section Semiring
 
 variable [Semiring A] [Algebra R A]
+
+/-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`: the form of
+`Equiv.iterate_apply_iterate_symm_apply` that `simp` and `rw` find for `σ`. -/
+@[simp]
+theorem iterate_apply_iterate_symm_apply (σ : A ≃ₐ[R] A) (n : ℕ) (a : A) :
+    σ^[n] (σ.symm^[n] a) = a :=
+  σ.toEquiv.iterate_apply_iterate_symm_apply n a
+
+/-- `n` steps of the inverse `σ⁻¹` of an algebra automorphism cancel `n` steps of `σ`: the form of
+`Equiv.iterate_symm_apply_iterate_apply` that `simp` and `rw` find for `σ`. -/
+@[simp]
+theorem iterate_symm_apply_iterate_apply (σ : A ≃ₐ[R] A) (n : ℕ) (a : A) :
+    σ.symm^[n] (σ^[n] a) = a :=
+  σ.toEquiv.iterate_symm_apply_iterate_apply n a
 
 /-- The identity algebra automorphism is the identity ring automorphism. -/
 @[simp]

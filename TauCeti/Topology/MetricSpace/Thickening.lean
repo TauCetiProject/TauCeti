@@ -14,6 +14,7 @@ import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.AtTopBotIxx
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Thickenings
@@ -444,7 +445,7 @@ theorem IsOpen.exists_eventually_closedBall_subset_setOf_lt_infDist {X ι : Type
     [PseudoMetricSpace X] {s : Set X} (hs : IsOpen s) (hc : sᶜ.Nonempty) {l : Filter ι}
     {δ : ι → ℝ} (hδ : Tendsto δ l (𝓝 0)) {z : X} (hz : z ∈ s) :
     ∃ r > 0, ∀ᶠ i in l, closedBall z r ⊆ {y | δ i < infDist y sᶜ} := by
-  have hd := (hs.isClosed_compl.notMem_iff_infDist_pos hc).1 (not_not_intro hz)
+  have hd := hs.infDist_compl_pos hc hz
   refine ⟨infDist z sᶜ / 2, half_pos hd, ?_⟩
   filter_upwards [hδ.eventually (gt_mem_nhds (half_pos hd))] with i hi w hw
   have := infDist_le_infDist_add_dist (x := z) (y := w) (s := sᶜ)

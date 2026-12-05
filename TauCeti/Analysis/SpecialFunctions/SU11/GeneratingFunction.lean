@@ -30,7 +30,7 @@ the behaviour under a change of the degree `τ`.
 * `TauCeti.SU11.hasSum_boostMatrixElement_row` and
   `TauCeti.SU11.hasSum_boostMatrixElement_row_alternating`: the row sums
   `Σ_k 𝔓^τ_{n+k,n}(cosh t) = e^{τt}` and `Σ_k (-1)^k 𝔓^τ_{n+k,n}(cosh t) = e^{-τt}`.
-* `TauCeti.SU11.summable_boostMatrixElement`: each row `k ↦ 𝔓^τ_{n+k,n}(cosh t)` is summable.
+* `TauCeti.SU11.summable_boostMatrixElement_row`: each row `k ↦ 𝔓^τ_{n+k,n}(cosh t)` is summable.
 * `TauCeti.SU11.hasSum_boostMatrixElement_zero_mul_exp`: in the first column,
   `Σ_k 𝔓^τ_{k0}(cosh t) e^{ikθ} = (cosh t + sinh t cos θ)^τ` for every real `θ`.
 * `TauCeti.SU11.hasSum_I_zpow_mul_boostMatrixElement` and
@@ -136,7 +136,7 @@ theorem hasSum_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
 
 /-- **Summability of a row.** For fixed `τ`, `n`, `t`, the matrix elements
 `k ↦ 𝔓^τ_{n+k,n}(cosh t)` form a summable family. -/
-theorem summable_boostMatrixElement (τ : ℂ) (n t : ℝ) :
+theorem summable_boostMatrixElement_row (τ : ℂ) (n t : ℝ) :
     Summable fun k : ℤ => boostMatrixElement τ (n + k) n t :=
   (hasSum_boostMatrixElement_row τ n t).summable
 
