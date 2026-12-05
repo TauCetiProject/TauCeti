@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Learning.Privacy.Basic
 public import TauCeti.Probability.Distributions.Laplace.Basic
+public import TauCeti.MeasureTheory.Measure.Dirac
 -- Proof-only: zero-or-probability products and product densities under `Measure.pi`.
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
@@ -146,15 +147,14 @@ section Exponential
 variable {R : Type*} [Fintype R] [MeasurableSpace R]
 
 /-- The exponential mechanism on a finite output set: output `r` with probability proportional to
-`exp (ε u(D, r) / (2 Δu))`. -/
+`exp (ε u(D, r) / (2 Δu))`. It is the finite Boltzmann measure of these weights on `Set.univ`. -/
 def exponentialMechanism (u : α → R → ℝ) (ε Δu : ℝ) (D : α) : Measure R :=
-  ∑ r, ENNReal.ofReal (Real.exp (ε * u D r / (2 * Δu)) /
-    ∑ r', Real.exp (ε * u D r' / (2 * Δu))) • Measure.dirac r
+  finiteBoltzmannMeasure Set.finite_univ fun r ↦ Real.exp (ε * u D r / (2 * Δu))
 
 /-- The defining formula of the exponential mechanism. -/
 theorem exponentialMechanism_def (u : α → R → ℝ) (ε Δu : ℝ) (D : α) :
-    exponentialMechanism u ε Δu D = ∑ r, ENNReal.ofReal (Real.exp (ε * u D r / (2 * Δu)) /
-      ∑ r', Real.exp (ε * u D r' / (2 * Δu))) • Measure.dirac r :=
+    exponentialMechanism u ε Δu D =
+      finiteBoltzmannMeasure Set.finite_univ fun r ↦ Real.exp (ε * u D r / (2 * Δu)) :=
   (rfl)
 
 /-- The mass that the exponential mechanism gives a measurable set `A` is the sum of the
@@ -164,9 +164,7 @@ theorem exponentialMechanism_apply (u : α → R → ℝ) (ε Δu : ℝ) (D : α
     exponentialMechanism u ε Δu D A = ∑ r, A.indicator (fun r ↦
       ENNReal.ofReal (Real.exp (ε * u D r / (2 * Δu)) /
         ∑ r', Real.exp (ε * u D r' / (2 * Δu)))) r := by
-  rw [exponentialMechanism_def, FunLike.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  by_cases hr : r ∈ A <;> simp [hr, Measure.dirac_apply' _ hA]
+  rw [exponentialMechanism_def, finiteBoltzmannMeasure_apply' _ _ hA, Set.Finite.toFinset_univ]
 
 /-- The mass that the exponential mechanism gives a single output is its normalized weight. -/
 @[simp]
@@ -175,9 +173,8 @@ theorem exponentialMechanism_apply_singleton [MeasurableSingletonClass R]
     exponentialMechanism u ε Δu D {r} =
       ENNReal.ofReal (Real.exp (ε * u D r / (2 * Δu)) /
         ∑ r', Real.exp (ε * u D r' / (2 * Δu))) := by
-  classical
-  rw [exponentialMechanism_apply u ε Δu D (measurableSet_singleton r)]
-  simp
+  rw [exponentialMechanism_def, finiteBoltzmannMeasure_singleton _ _ (Set.mem_univ r),
+    Set.Finite.toFinset_univ]
 
 /-- The probability that the exponential mechanism releases an element of a measurable set `A`
 is the sum of the normalized weights over `A`. -/
@@ -202,14 +199,9 @@ theorem measureReal_exponentialMechanism_singleton [MeasurableSingletonClass R]
 
 /-- On a nonempty finite set the exponential mechanism releases probability measures. -/
 instance isProbabilityMeasure_exponentialMechanism [Nonempty R] (u : α → R → ℝ) (ε Δu : ℝ)
-    (D : α) : IsProbabilityMeasure (exponentialMechanism u ε Δu D) := by
-  have hZ : 0 < ∑ r', Real.exp (ε * u D r' / (2 * Δu)) :=
-    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
-  constructor
-  rw [exponentialMechanism_def, FunLike.coe_sum, Finset.sum_apply]
-  simp only [smul_apply, measure_univ, smul_eq_mul, mul_one]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ← Finset.sum_div,
-    div_self hZ.ne', ENNReal.ofReal_one]
+    (D : α) : IsProbabilityMeasure (exponentialMechanism u ε Δu D) :=
+  isProbabilityMeasure_finiteBoltzmannMeasure _ (fun _ _ ↦ (Real.exp_pos _).le)
+    (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) ⟨Classical.arbitrary R, by simp⟩)
 
 /-- **Exponential mechanism**, privacy (Dwork–Roth, Thm 3.10). For `ε ≥ 0` and a utility of
 sensitivity at most `Δu` in each output over neighbouring data sets, the exponential mechanism is
