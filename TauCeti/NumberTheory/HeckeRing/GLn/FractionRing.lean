@@ -114,14 +114,6 @@ theorem image_inverseTranspose_integralGL :
     GeneralLinearGroup.inverseTranspose_inverseTranspose]
   exact Set.ext fun _ ↦ inverseTranspose_mem_integralGL_iff
 
-/-- Inverse transpose maps `K₀ g K₀` onto `K₀ θ(g) K₀`. -/
-theorem image_inverseTranspose_doubleCoset_integralGL (g : GL ι K) :
-    GeneralLinearGroup.inverseTranspose ''
-        DoubleCoset.doubleCoset g (integralGL R K ι) (integralGL R K ι) =
-      DoubleCoset.doubleCoset (GeneralLinearGroup.inverseTranspose g)
-        (integralGL R K ι) (integralGL R K ι) := by
-  rw [DoubleCoset.image_doubleCoset, image_inverseTranspose_integralGL]
-
 /-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
 theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :
     GeneralLinearGroup.inverseTranspose h ∈
