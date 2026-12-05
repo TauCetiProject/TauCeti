@@ -176,25 +176,6 @@ private theorem add_apply_tangentSpace {x : S} (φ ψ : ℂ →L[ℝ] V x)
 
 variable [IsManifold 𝓘(ℂ) ∞ S]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ N] in
-/-- On the Riemann surface `S`, the complex structure sends a tangent vector `v`, read in `ℂ`, to
-`Complex.I * v`. -/
-private theorem ofComplexManifold_apply_tangentSpace (x : S) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
-    SmoothAlmostComplexStructure.ofComplexManifold ℂ S x v = (fun w : ℂ ↦ Complex.I * w) v :=
-  SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) x v
-
-omit [FiniteDimensional ℝ E] in
-/-- Read in `f *ᵖ TN`, the term `(∂bar g) ⊗ ξ` at `v` is `½ (dg v • ξ + dg (i v) • J ξ)`. -/
-private theorem fiberEquiv_dbarSMulRight_apply (g : S → ℝ) (ξ : Π x : S, (Jf).Fiber x) (x : S)
-    (v : TangentSpace 𝓘(ℝ, ℂ) x) :
-    (Jf).fiberEquiv x
-        ((SmoothAlmostComplexStructure.ofComplexManifold ℂ S).dbarSMulRight g ξ x v) =
-      (2⁻¹ : ℝ) • (mvfderiv 𝓘(ℝ, ℂ) g x v • (Jf).fiberEquiv x (ξ x) +
-        mvfderiv 𝓘(ℝ, ℂ) g x (SmoothAlmostComplexStructure.ofComplexManifold ℂ S x v) •
-          (Jf) x ((Jf).fiberEquiv x (ξ x))) := by
-  rw [SmoothAlmostComplexStructure.dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul,
-    (Jf).fiberEquiv_I_smul]
-
 variable [I.Boundaryless]
 
 variable (G) in
@@ -224,7 +205,7 @@ theorem isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator
     apply ((Jf).fiberEquiv x).injective
     rw [map_neg, (Jf).fiberEquiv_I_smul, fiberEquiv_linearizedCauchyRiemannOperator_apply,
       fiberEquiv_linearizedCauchyRiemannOperator_apply]
-    simp only [ofComplexManifold_apply_tangentSpace,
+    simp only [SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace,
       SmoothAlmostComplexStructure.pullbackComplexStructure_apply]
     exact h v
   · have hsum : (fun y ↦ (Jf).fiberEquiv y ((ξ + ξ') y)) =
@@ -244,8 +225,9 @@ theorem isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator
     have hL := normalizedManifoldCauchyRiemannLinearization_fun_smul f J hg (hdiff hξ) v
     rw [← SmoothAlmostComplexStructure.pullbackComplexStructure_apply J f x] at hL
     simp only [add_apply, smul_apply, map_add, map_smul,
-      fiberEquiv_linearizedCauchyRiemannOperator_apply, fiberEquiv_dbarSMulRight_apply, hsmul,
-      ofComplexManifold_apply_tangentSpace]
+      fiberEquiv_linearizedCauchyRiemannOperator_apply,
+      Bundle.ContinuousComplexStructure.fiberEquiv_dbarSMulRight_apply, hsmul,
+      SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace]
     rw [← sub_eq_iff_eq_add', hL]
     -- With `T = J (f x)` acting on the fibre of `f *ᵖ TN`, the two sides are
     -- `½ (T (b • u) - T (a • T u))` and `½ (a • u + b • T u)`, which agree since `T² = -1`.
