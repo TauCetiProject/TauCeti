@@ -11,13 +11,12 @@ public import TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Pseudofuncto
 # The round trip from pseudofunctors through fibred categories
 
 Let `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat` be a pseudofunctor and `L` a cleavage of the fibred projection
-`CoGrothendieck.forget F : ∫ᶜ F ⥤ 𝒮`. The strong transformation
-`CoGrothendieck.toPseudofunctorStrongTrans L : F ⟶ L.pseudofunctor` has equivalences as
-components, so it is an equivalence in the bicategory of pseudofunctors
-(`CoGrothendieck.toPseudofunctorEquivalence`, by Tau Ceti's
-`StrongTrans.equivalenceOfIsEquivalence`).
+`CoGrothendieck.forget F : ∫ᶜ F ⥤ 𝒮`. By
+`TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Pseudofunctor`, the strong transformation
+`CoGrothendieck.toPseudofunctorStrongTrans L : F ⟶ L.pseudofunctor` is an equivalence
+(`CoGrothendieck.toPseudofunctorEquivalence`).
 
-This file also shows that the round trip is compatible with strong transformations. A morphism of
+This file shows that this round trip is compatible with strong transformations. A morphism of
 `∫ᶜ F` is strongly cartesian iff its fibre component is an isomorphism
 (`CoGrothendieck.isStronglyCartesian_iff_isIso_fiber`). Hence, for `α : F ⟶ G`, Mathlib's
 functor `CoGrothendieck.map α` is a cartesian functor over `𝒮` (`CoGrothendieck.basedMap α`). On
@@ -198,21 +197,6 @@ lemma toFiberCompFiberFunctorIso_inv_app (S : 𝒮) (b : F.obj ⟨op S⟩) :
     (toFiberCompFiberFunctorIso α S).inv.app b = 𝟙 _ := (rfl)
 
 variable (L : (forget F).Cleavage) (L' : (forget G).Cleavage)
-
-instance (a : LocallyDiscrete 𝒮ᵒᵖ) :
-    ((toPseudofunctorStrongTrans L).app a).toFunctor.IsEquivalence :=
-  isEquivalence_toPseudofunctorStrongTrans_app L a.as.unop
-
-/-- `F` is equivalent to the pseudofunctor of any cleavage of `forget F`, through
-`toPseudofunctorStrongTrans`. -/
-noncomputable def toPseudofunctorEquivalence : Bicategory.Equivalence F L.pseudofunctor :=
-  (toPseudofunctorStrongTrans L).equivalenceOfIsEquivalence
-
-/-- The forward transformation of `toPseudofunctorEquivalence`. -/
-@[simp]
-lemma toPseudofunctorEquivalence_hom :
-    (toPseudofunctorEquivalence L).hom = toPseudofunctorStrongTrans L :=
-  (rfl)
 
 /-- `toPseudofunctorStrongTrans` is compatible with transformations: followed by the strong
 transformation of the cartesian functor `basedMap α`, it is isomorphic to `α` followed by
