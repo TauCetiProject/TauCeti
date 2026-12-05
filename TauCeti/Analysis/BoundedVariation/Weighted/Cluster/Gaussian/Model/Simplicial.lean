@@ -22,7 +22,8 @@ The linear map `ι(z) = (√2 / d) Σ_k z_k p_k` on `simplexTangent (Fin q)`
 (`TauCeti.simplicialEmbedding`) is a linear isometric embedding into `E`
 (`TauCeti.inner_simplicialEmbedding`, `TauCeti.simplicialEmbeddingₗᵢ`): on sum-zero vectors the
 Gram matrix `⟪p_k, p_l⟫` acts as `d²/2` times the identity, because its off-diagonal part
-`−‖p_k − p_l‖²/2 = −d²/2` is constant. It sends the normal `e_j − e_i` to `(√2 / d)(p_j − p_i)`
+`−‖p_k − p_l‖²/2 = −d²/2` is constant (`TauCeti.inner_sum_smul_sum_smul_of_norm_sub_eq`). It
+sends the normal `e_j − e_i` to `(√2 / d)(p_j − p_i)`
 (`TauCeti.simplicialEmbedding_modelCellNormal`). With `ι*` the adjoint of `ι`, the Voronoi cell
 `Ω_i` is the preimage under `ι*` of the translated model cell `x + Ω^m_i`
 (`TauCeti.strictVoronoiCell_eq_preimage_translatedModelCell`), where the apex `x` is
@@ -61,17 +62,32 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {q : ℕ}
 
+/-- **Gram identity for equally spaced points.** If the points `p_k` are at common distance `d`
+from each other, then for coefficient vectors `z`, `w` summing to zero,
+`⟪Σ_k z_k p_k, Σ_l w_l p_l⟫ = (d² / 2) Σ_k z_k w_k`: on sum-zero vectors the Gram matrix
+`⟪p_k, p_l⟫` acts as `d²/2` times the identity. This specialises Mathlib's
+`inner_sum_smul_sum_smul_of_sum_eq_zero`. -/
+theorem inner_sum_smul_sum_smul_of_norm_sub_eq {ι : Type*} [Fintype ι] {p : ι → E} {d : ℝ}
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) {z w : ι → ℝ} (hz : ∑ k, z k = 0)
+    (hw : ∑ k, w k = 0) :
+    ⟪∑ k, z k • p k, ∑ l, w l • p l⟫ = d ^ 2 / 2 * ∑ k, z k * w k := by
+  classical
+  have hdist (k l : ι) : ‖p k - p l‖ * ‖p k - p l‖ = d ^ 2 - if k = l then d ^ 2 else 0 := by
+    by_cases hkl : k = l
+    · simp [hkl]
+    · simp [hp k l hkl, hkl, sq]
+  rw [inner_sum_smul_sum_smul_of_sum_eq_zero p hz p hw]
+  simp_rw [hdist, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  simp_rw [← Finset.sum_mul, ← Finset.sum_mul_sum, hz, zero_mul]
+  ring
+
 /-- The linear map `ι(z) = (√2 / d) Σ_k z_k p_k` from the tangent space of the probability simplex
 into `E`. For centres `p` at common distance `d > 0` from each other it is a linear isometric
 embedding (`TauCeti.inner_simplicialEmbedding`). -/
-def simplicialEmbedding (p : Fin q → E) (d : ℝ) : simplexTangent (Fin q) →ₗ[ℝ] E where
-  toFun z := (√2 / d) • ∑ k, z.val k • p k
-  map_add' z w := by
-    simp only [Submodule.coe_add, PiLp.add_apply, add_smul, Finset.sum_add_distrib, smul_add]
-  map_smul' a z := by
-    simp only [Submodule.coe_smul, PiLp.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum,
-      RingHom.id_apply]
-    rw [smul_comm]
+def simplicialEmbedding (p : Fin q → E) (d : ℝ) : simplexTangent (Fin q) →ₗ[ℝ] E :=
+  (√2 / d) • (Fintype.linearCombination ℝ p ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin q → ℝ)).toLinearMap ∘ₗ
+    (simplexTangent (Fin q)).subtype)
 
 /-- Unfolding `TauCeti.simplicialEmbedding`. -/
 theorem simplicialEmbedding_apply (p : Fin q → E) (d : ℝ) (z : simplexTangent (Fin q)) :
@@ -94,39 +110,13 @@ theorem simplicialEmbedding_modelCellNormal (p : Fin q → E) (d : ℝ) (i j : F
 theorem inner_simplicialEmbedding {p : Fin q → E} {d : ℝ} (hd : 0 < d)
     (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) (z w : simplexTangent (Fin q)) :
     ⟪simplicialEmbedding p d z, simplicialEmbedding p d w⟫ = ⟪z, w⟫ := by
-  classical
-  have hz := mem_simplexTangent.1 z.property
-  have hw := mem_simplexTangent.1 w.property
-  -- The Gram matrix: `⟪p_k, p_l⟫ = (‖p_k‖² + ‖p_l‖² − d²)/2 + (d²/2) δ_kl`.
-  have hgram (k l : Fin q) : ⟪p k, p l⟫ =
-      (‖p k‖ ^ 2 + ‖p l‖ ^ 2 - d ^ 2) / 2 + (if k = l then d ^ 2 / 2 else 0) := by
-    rw [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two]
-    by_cases hkl : k = l
-    · subst hkl
-      simp only [sub_self, norm_zero, ↓reduceIte]
-      ring
-    · simp only [hp k l hkl, hkl, ↓reduceIte, add_zero]
-      ring
-  have key : ⟪∑ k, z.val k • p k, ∑ l, w.val l • p l⟫ = d ^ 2 / 2 * ∑ k, z.val k * w.val k := by
-    simp_rw [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right, hgram]
-    have h (k l : Fin q) : z.val k * (w.val l * ((‖p k‖ ^ 2 + ‖p l‖ ^ 2 - d ^ 2) / 2 +
-        if k = l then d ^ 2 / 2 else 0)) =
-        z.val k * (‖p k‖ ^ 2 / 2) * w.val l + z.val k * (w.val l * (‖p l‖ ^ 2 / 2)) -
-          d ^ 2 / 2 * (z.val k * w.val l) +
-            (if k = l then d ^ 2 / 2 * (z.val k * w.val l) else 0) := by
-      split_ifs <;> ring
-    simp_rw [h]
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
-      hw, hz, Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_zero, zero_mul,
-      zero_add, sub_zero]
   rw [simplicialEmbedding_apply, simplicialEmbedding_apply, real_inner_smul_left,
-    real_inner_smul_right, key, Submodule.coe_inner, PiLp.inner_apply]
-  simp only [RCLike.inner_apply, conj_trivial]
-  have h2 : √2 / d * (√2 / d * (d ^ 2 / 2)) = 1 := by
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
-  rw [← mul_assoc, ← mul_assoc, mul_assoc (√2 / d), h2, one_mul]
-  exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+    real_inner_smul_right, inner_sum_smul_sum_smul_of_norm_sub_eq hp
+      (mem_simplexTangent.1 z.property) (mem_simplexTangent.1 w.property),
+    Submodule.coe_inner, PiLp.inner_apply]
+  simp only [RCLike.inner_apply, conj_trivial, mul_comm (w.val _)]
+  field_simp
+  rw [Real.sq_sqrt zero_le_two]
 
 /-- The embedding `ι` as a linear isometry, for centres at common distance `d > 0`. -/
 def simplicialEmbeddingₗᵢ {p : Fin q → E} {d : ℝ} (hd : 0 < d)
