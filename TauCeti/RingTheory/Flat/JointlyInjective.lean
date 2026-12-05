@@ -20,9 +20,12 @@ Let `R₀` be a commutative semiring, `B` a flat `R₀`-algebra, and `T`, `S i` 
 this with `Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect polynomial annihilation of
 base-changed endomorphisms:
 
+* `Module.End.baseChangeHom_apply`: `Module.End.baseChangeHom R A M g = g.baseChange A`.
 * `LinearMap.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
   is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
+* `LinearMap.eq_zero_of_baseChange_eq_zero_of_flat`: pointwise-vanishing consequence of
+  `LinearMap.pi_baseChange_injective_of_flat`.
 * `LinearMap.baseChange_jointly_injective_of_flat`: kernel-form corollary over a commutative ring
   `R₀` and `AddCommGroup` modules.
 * `Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective`: if a finite family of `φ`-semilinear
@@ -42,6 +45,12 @@ base-changed endomorphisms:
 public section
 
 open scoped TensorProduct
+
+/-- `Module.End.baseChangeHom` sends an `R`-linear endomorphism `g` to `g.baseChange A`. -/
+theorem Module.End.baseChangeHom_apply {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] (g : Module.End R M) :
+    Module.End.baseChangeHom R A M g = g.baseChange A :=
+  rfl
 
 section FlatBaseChange
 
@@ -71,6 +80,16 @@ theorem LinearMap.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀
   exact (TensorProduct.piRight R₀ R₀ B S).injective.comp
     (Module.Flat.lTensor_preserves_injective_linearMap (LinearMap.pi f) hf)
 
+/-- Over a flat `R₀`-algebra `B`, if `LinearMap.pi f` is injective for a finite family
+`f i : T →ₗ[R₀] S i`, then any element of `B ⊗[R₀] T` killed by every `(f i).baseChange B` is
+zero. -/
+theorem LinearMap.eq_zero_of_baseChange_eq_zero_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
+    (hf : Function.Injective (LinearMap.pi f)) {x : B ⊗[R₀] T}
+    (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
+  LinearMap.pi_baseChange_injective_of_flat f hf (by
+    rw [map_zero]
+    exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i)
+
 /-- Over a flat `R₀`-algebra `B`, let `f i : T →ₗ[R₀] S i` (`i : κ`, `κ` finite) be a family of
 `φ`-semilinear maps with `LinearMap.pi f` injective for `φ : R' →+* R`. If `(f i).baseChange B`
 intertwines `β` with `β' i` and `Q.map φ` annihilates `β' i` for every `i`, then `Q` annihilates
@@ -90,20 +109,13 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
       β Q = 0 := by
   refine Polynomial.eval₂_eq_zero_of_jointly_injective
     (fun i ↦ ((f i).baseChange B).toAddMonoidHom)
-    (fun x hx ↦ LinearMap.pi_baseChange_injective_of_flat f hinj (by
-      rw [map_zero]
-      exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i))
+    (fun _ hx ↦ LinearMap.eq_zero_of_baseChange_eq_zero_of_flat f hinj hx)
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    have hT : (Module.End.baseChangeHom R₀ B T (Algebra.lsmul R₀ R₀ T a)) (b ⊗ₜ[R₀] t) =
-        b ⊗ₜ[R₀] (a • t) :=
-      LinearMap.baseChange_tmul (Algebra.lsmul R₀ R₀ T a) b t
-    have hS : (Module.End.baseChangeHom R₀ B (S i) (Algebra.lsmul R₀ R₀ (S i) (φ a)))
-        (b ⊗ₜ[R₀] f i t) = b ⊗ₜ[R₀] (φ a • f i t) :=
-      LinearMap.baseChange_tmul (Algebra.lsmul R₀ R₀ (S i) (φ a)) b (f i t)
     simp only [LinearMap.toAddMonoidHom_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, LinearMap.baseChange_tmul, hT, hS, hφ]
+      RingHom.coe_coe, Module.End.baseChangeHom_apply, LinearMap.baseChange_tmul,
+      Algebra.lsmul_coe, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
@@ -120,8 +132,8 @@ joint injectivity of any finite family of `R₀`-linear maps `f i : T →ₗ[R�
 theorem LinearMap.baseChange_jointly_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
     {x : B ⊗[R₀] T} (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
-  LinearMap.pi_baseChange_injective_of_flat f
+  LinearMap.eq_zero_of_baseChange_eq_zero_of_flat f
     ((injective_iff_map_eq_zero _).mpr fun t ht ↦ hinj t fun i ↦ by simpa using congrFun ht i)
-    (by rw [map_zero]; exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i)
+    hx
 
 end FlatBaseChangeRing
