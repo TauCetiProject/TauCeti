@@ -278,13 +278,6 @@ theorem integral_matrixBilinearForm_gradient_eq_neg_integral_divMatrixGradient
       rw [Finset.sum_neg_distrib, ← integral_finsetSum _ (fun i _ ↦ φ.integrable_smul (hqd i))]
       simp only [Finset.mul_sum, divMatrixGradient_def, b, q, smul_eq_mul]
 
-/-- Every constant-matrix conormal component of a `C²` function is `C¹` on the open domain. -/
-theorem _root_.ContDiffOn.matrixBilinearForm_gradient
-    {g : EuclideanSpace ℝ ι → ℝ} (hg : ContDiffOn ℝ 2 g Omega) (η : EuclideanSpace ℝ ι) :
-    ContDiffOn ℝ 1 (fun y ↦ matrixBilinearForm A η (∇ g y)) Omega := by
-  have hg₁ : ContDiffOn ℝ 1 (∇ g) Omega := hg.gradient_of_isOpen Omega.isOpen (by norm_num)
-  exact (matrixBilinearForm A η).contDiff.comp_contDiffOn hg₁
-
 end ClassicalOperator
 
 /-- `div(a ∇ψ)` is bounded, for a Lipschitz field `a` and a smooth compactly supported `ψ`. -/
