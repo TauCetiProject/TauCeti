@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Int
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -76,18 +76,12 @@ theorem not_faithfullyFlat_intToRat : ¬ intToRat.hom.toRingHom.FaithfullyFlat :
 
 section AwayAtPrime
 
-variable (p : ℕ) [hp : Fact p.Prime]
-
-/-- The prime ideal `(p)` of `ℤ`. -/
-abbrev intPrimeIdeal : Ideal ℤ := Ideal.span {(p : ℤ)}
-
-instance : (intPrimeIdeal p).IsMaximal :=
-  PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp.out).irreducible
+variable (p : ℕ) [Fact p.Prime]
 
 /-- The two localizations `ℤ[1/p]` and `ℤ_(p)` of `ℤ`, indexed by `Bool`. -/
 noncomputable abbrev awayAtPrimeFamily : Bool → _root_.CommAlgCat.{0} ℤ
   | true => .of ℤ (Localization.Away (p : ℤ))
-  | false => .of ℤ (Localization.AtPrime (intPrimeIdeal p))
+  | false => .of ℤ (Localization.AtPrime (Ideal.span {(p : ℤ)}))
 
 /-- The localization maps `ℤ → ℤ[1/p]` and `ℤ → ℤ_(p)`. -/
 noncomputable def awayAtPrimeMap : ∀ b, _root_.CommAlgCat.of ℤ ℤ ⟶ awayAtPrimeFamily p b
@@ -100,7 +94,7 @@ theorem awayAtPrimeMap_true : (awayAtPrimeMap p true).hom.toRingHom =
   Algebra.toRingHom_ofId _
 
 theorem awayAtPrimeMap_false : (awayAtPrimeMap p false).hom.toRingHom =
-    algebraMap ℤ (Localization.AtPrime (intPrimeIdeal p)) :=
+    algebraMap ℤ (Localization.AtPrime (Ideal.span {(p : ℤ)})) :=
   -- `awayAtPrimeMap p false` is by definition `ofHom (Algebra.ofId ℤ _)`.
   Algebra.toRingHom_ofId _
 
@@ -113,17 +107,18 @@ theorem generate_awayAtPrime_mem_fpqcTopology :
   refine generate_ofArrows_mem_fpqcTopology _ ((TauCeti.faithfullyFlat_pi_iff _).mpr ⟨?_, ?_⟩)
   · rintro (_ | _)
     · rw [awayAtPrimeMap_false]
-      exact RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat _ (intPrimeIdeal p).primeCompl)
+      exact RingHom.flat_algebraMap_iff.mpr
+        (IsLocalization.flat _ (Ideal.span {(p : ℤ)}).primeCompl)
     · rw [awayAtPrimeMap_true]
       exact RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat _ (Submonoid.powers (p : ℤ)))
   · intro q
     by_cases hq : (p : ℤ) ∈ q.asIdeal
     · -- `q` contains the maximal ideal `(p)`, so equals it and lies under `ℤ_(p)`.
-      have hle : intPrimeIdeal p ≤ q.asIdeal := (Ideal.span_singleton_le_iff_mem _).mpr hq
+      have hle : Ideal.span {(p : ℤ)} ≤ q.asIdeal := (Ideal.span_singleton_le_iff_mem _).mpr hq
       have heq := (Ideal.IsMaximal.eq_of_le inferInstance q.isPrime.ne_top hle).symm
       have hmem : q ∈ Set.range (PrimeSpectrum.comap
-          (algebraMap ℤ (Localization.AtPrime (intPrimeIdeal p)))) := by
-        rw [PrimeSpectrum.localization_comap_range _ (intPrimeIdeal p).primeCompl]
+          (algebraMap ℤ (Localization.AtPrime (Ideal.span {(p : ℤ)})))) := by
+        rw [PrimeSpectrum.localization_comap_range _ (Ideal.span {(p : ℤ)}).primeCompl]
         -- The complement of `(p) = q` is disjoint from `q`.
         rw [Set.mem_ofPred_eq, heq]
         exact Set.disjoint_compl_left_iff_subset.mpr le_rfl
