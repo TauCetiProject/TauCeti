@@ -22,8 +22,9 @@ manifold `M_Δ`. At a vertex `v` exactly `rank N` facets meet, and the product o
 (`TauCeti.Toric.activeMonomial`, for the set `A(v)` of facets through `v`) is the monomial of the
 fixed point of `M_Δ` over `v`, the transverse intersection of the `rank N` facet divisors through
 it. This file proves that all these monomials have the same class in the facet ring
-(`TauCeti.Toric.IsDelzant.mk_activeMonomial_eq`): the **point class** of `Δ`, whatever the
-vertex. The comparison of the facet ring with the cohomology of `M_Δ` is not made here.
+(`TauCeti.Toric.IsDelzant.mk_activeMonomial_eq`): the **point class** of `Δ`
+(`TauCeti.Toric.IsDelzant.pointClass`), whatever the vertex. The comparison of the facet ring with
+the cohomology of `M_Δ` is not made here.
 
 Since the edge graph of `Δ` is connected (`TauCeti.Toric.IsDelzant.connected_edgeGraph`), it is
 enough to compare the two ends `v` and `w` of an edge. Along the edge leaving `v` off the facet `j`,
@@ -46,6 +47,8 @@ So `∏_{A(v)} D - ∏_{A(w)} D = D j ∏_s D - D j' ∏_s D` lies in `I_SR + J`
 ## Main definitions
 
 * `TauCeti.Toric.activeMonomial i u c k x`: the monomial `∏ j D j` of the facets through `x`.
+* `TauCeti.Toric.IsDelzant.pointClass hΔ k hi`: the point class of a Delzant polytope, the common
+  class in the facet ring of the monomials of its vertices.
 
 ## Main results
 
@@ -53,8 +56,9 @@ So `∏_{A(v)} D - ∏_{A(w)} D = D j ∏_s D - D j' ∏_s D` lies in `I_SR + J`
   edge forms a nonface with the facets containing the edge.
 * `TauCeti.Toric.IsDelzant.mk_activeMonomial_edgeEnd`: the two ends of an edge have the same
   monomial class.
-* `TauCeti.Toric.IsDelzant.mk_activeMonomial_eq`: all vertices have the same monomial class, the
-  point class.
+* `TauCeti.Toric.IsDelzant.mk_activeMonomial_eq`: all vertices have the same monomial class.
+* `TauCeti.Toric.IsDelzant.mk_activeMonomial_eq_pointClass`: the monomial class of every vertex
+  is the point class.
 
 ## References
 
@@ -186,6 +190,21 @@ theorem mk_activeMonomial_eq (v w : (facetPolyhedron i u c).extremePoints ℝ) :
   | cons h _ ih =>
     obtain ⟨j, rfl⟩ := (hΔ.edgeGraph_adj_iff hi).1 h
     exact (hΔ.mk_activeMonomial_edgeEnd hi _ j).symm.trans ih
+
+variable (k) in
+/-- **The point class** of a Delzant polytope: the class in the facet ring of the monomial
+`∏_{j ∈ A(v)} D j` of the facets through a vertex `v`. It does not depend on the vertex
+(`TauCeti.Toric.IsDelzant.mk_activeMonomial_eq_pointClass`). -/
+def pointClass : FacetRing i u c k :=
+  have := hi.finiteDimensional
+  Ideal.Quotient.mk (facetIdeal i u c k) (activeMonomial i u c k hΔ.extremePoints_nonempty.some)
+
+/-- The monomial of the facets through any vertex of a Delzant polytope has the point class as its
+class in the facet ring. -/
+theorem mk_activeMonomial_eq_pointClass (v : (facetPolyhedron i u c).extremePoints ℝ) :
+    Ideal.Quotient.mk (facetIdeal i u c k) (activeMonomial i u c k v) = hΔ.pointClass k hi := by
+  have := hi.finiteDimensional
+  exact hΔ.mk_activeMonomial_eq hi v ⟨_, hΔ.extremePoints_nonempty.some_mem⟩
 
 end IsDelzant
 
