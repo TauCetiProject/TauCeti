@@ -306,8 +306,8 @@ private theorem exists_lacunary_iterate {K R : ℝ} (hK : 1 ≤ K) {A : ℕ → 
       · rcases hcount with rfl | hcount
         · exact Or.inl rfl
         · right
-          rw [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_zero,
-            show j + (d + 1) = j + 1 + d by omega]
+          have hjd : j + (d + 1) = j + 1 + d := by omega
+          rw [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_zero, hjd]
           simp only [Fin.cons_succ]
           calc (#T : ℝ) ≤ 24 * K * (1 + K * |(w' / w).im|) *
                 #{x ∈ A (j + 1) | ‖x‖ ≤ ‖w‖ / K} := hcard
@@ -352,10 +352,9 @@ private theorem card_filter_norm_le_le_mul_card_filter (v : ι → ℂ) (N : ι 
     refine ⟨?_, hx.2.trans_eq (by rw [hRn]; ring)⟩
     rw [← symmetricGAP_sub]
     exact sub_subset_sub (filter_subset _ _) (filter_subset _ _) hx.1
+  have h324 : ((2 : ℝ) / (1 / 8) + 2) * (2 * 1 / (1 / 8) + 2) = 324 := by norm_num
   have h' : (#B : ℝ) ≤ #{x ∈ symmetricGAP v (N + N) | ‖x‖ ≤ R / 4} * 324 :=
-    h.trans (by
-      rw [show ((2 : ℝ) / (1 / 8) + 2) * (2 * 1 / (1 / 8) + 2) = 324 by norm_num]
-      gcongr)
+    h.trans (by rw [h324]; gcongr)
   exact_mod_cast h'.trans_eq (mul_comm _ _)
 
 /-- If `wᵢ` lies in the progression with dimensions `2 ^ i M` for `i < n` and `2 ^ n M ≤ N`, then
@@ -447,8 +446,8 @@ private theorem le_of_pow_le_mul_pow {K : ℝ} {r n d : ℕ} (hK : 2 ^ (3 * r + 
     rw [← mul_pow, hκ]
     field_simp
   have e₂ : (3 * 2 ^ (m + 1) : ℝ) ^ r = 6 ^ r * t ^ m := by
-    rw [pow_succ, show (3 : ℝ) * (2 ^ m * 2) = 6 * 2 ^ m by ring, mul_pow, ht, ← pow_mul,
-      ← pow_mul, mul_comm m r]
+    have h3m : (3 : ℝ) * (2 ^ m * 2) = 6 * 2 ^ m := by ring
+    rw [pow_succ, h3m, mul_pow, ht, ← pow_mul, ← pow_mul, mul_comm m r]
   have h₁ : κ ^ m ≤ K ^ (r + 1 + 3 * d) := by
     have h' : κ ^ m * t ^ m ≤ (324 * 6 ^ r * K ^ r * (48 * K ^ 2) ^ d) * t ^ m := by
       rw [← e₁]
@@ -583,7 +582,8 @@ private theorem exists_lacunary_run (v : ι → ℂ) (N : ι → ℕ) {K R : ℝ
   have h512 : (512 : ℝ) ≤ K := le_of_two_pow_le hK
   set L := ⌊(K - 1) / 4⌋₊
   have hL : 4 * (L : ℝ) ≤ K - 1 := by
-    have := Nat.floor_le (show 0 ≤ (K - 1) / 4 by linarith)
+    have hK4 : 0 ≤ (K - 1) / 4 := by linarith
+    have := Nat.floor_le hK4
     linarith
   have hL' : (K - 1) / 4 < L + 1 := Nat.lt_floor_add_one _
   have hL1 : 1 ≤ L := Nat.le_floor (by push_cast; linarith)
@@ -596,11 +596,12 @@ private theorem exists_lacunary_run (v : ι → ℂ) (N : ι → ℕ) {K R : ℝ
     calc 324 * ((L + 2) ^ r * #Q) < 2 ^ (324 * ((L + 2) ^ r * #Q)) := Nat.lt_two_pow_self
       _ ≤ (2 * L + 1) ^ (324 * ((L + 2) ^ r * #Q)) := Nat.pow_le_pow_left (by omega) _
       _ ≤ _ := Nat.le_mul_of_pos_right _ hcB
-  set n := Nat.find hex
+  set n := Nat.find hex with hn_def
   have hn := Nat.find_spec hex
+  rw [← hn_def] at hn
   have hn0 : n ≠ 0 := by
     intro h0
-    rw [show Nat.find hex = 0 from h0, pow_zero, one_mul] at hn
+    rw [h0, pow_zero, one_mul] at hn
     nlinarith
   have hmin : (2 * L + 1) ^ (n - 1) * cB ≤ 324 * ((L + 2) ^ r * #Q) :=
     not_lt.1 (Nat.find_min hex (by omega))
@@ -684,7 +685,7 @@ private theorem exists_lacunary_of_le (v : ι → ℂ) (N : ι → ℕ) {K R : �
     refine ⟨1, fun _ ↦ z, fun _ ↦ z, fun _ ↦ ⟨hzQ, hzQ⟩, fun i j hij ↦ by omega,
       fun _ ↦ ⟨hz, le_rfl⟩, ?_, ?_⟩
     swap
-    · rw [show 1 - (2 * r + 1) = 0 by omega, pow_zero, one_mul]
+    · rw [Nat.sub_eq_zero_of_le (Nat.le_add_left 1 (2 * r)), pow_zero, one_mul]
       nlinarith [hcB.le]
     simp only [Finset.univ_unique, prod_singleton, div_self hz0, Complex.one_im, abs_zero,
       mul_zero, add_zero, mul_one]
@@ -704,8 +705,9 @@ private theorem exists_lacunary_of_le (v : ι → ℂ) (N : ι → ℕ) {K R : �
     calc (#Q : ℝ) ≤ 3 ^ r * 2 ^ (r * (2 * r + 3)) * (2 ^ (6 * r)) ^ d * P * cB := hcount'
       _ ≤ (3 ^ r * 2 ^ (r * (2 * r + 3))) ^ d * (2 ^ (6 * r)) ^ d * P * cB := by gcongr
       _ = (3 ^ r * 2 ^ (r * (2 * r + 9))) ^ d * P * cB := by
-          rw [show (2 : ℝ) ^ (r * (2 * r + 9)) = 2 ^ (r * (2 * r + 3)) * 2 ^ (6 * r) by
-            rw [← pow_add]; ring_nf]
+          have h2 : (2 : ℝ) ^ (r * (2 * r + 9)) = 2 ^ (r * (2 * r + 3)) * 2 ^ (6 * r) := by
+            rw [← pow_add]; ring_nf
+          rw [h2]
           ring
 
 /-- Raising the ratio from `K ≥ 1` to `K' = max K 2 ^ (3 r + 9)` costs at most the factor
