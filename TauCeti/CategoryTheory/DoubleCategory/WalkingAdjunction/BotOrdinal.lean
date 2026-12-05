@@ -18,7 +18,8 @@ maps. The path `(fg)ⁿf` gives `[n]`, and this is a bijection on objects.
 The functor `botOrdinal` supplies the cells-to-ordinals direction of the mixed
 hom-category comparison. Appending `f` to a positive endopath corresponds to
 adjoining a bottom vertex; appending `g` to a mixed path forgets bottom
-preservation. The corresponding cell formulas describe these two whiskerings. Adjunction
+preservation. The corresponding cell formulas describe these two whiskerings, and whiskering
+the counit by a mixed path gives the counit of the bottom-vertex adjunction. Adjunction
 transposition agrees with transposition of the interpreted ordinal maps.
 
 ## References
@@ -145,6 +146,23 @@ theorem plusOrdinal_map_whiskerRight_g {p q : plus ⟶ minus} (α : p ⟶ q) :
   rw [plusOrdinal_map]
   exact ordinalInterpretation.map₂_whiskerRight_app_heq α g forgetBot
     (congrArg Cat.Hom.toFunctor ordinalInterpretation_map_g) .star
+
+/-- Appending the comonad `g ≫ f` forgets bottom preservation and adjoins a new bottom
+vertex. -/
+theorem botOrdinal_obj_comp_g_comp_f (q : plus ⟶ minus) :
+    botOrdinal.obj (q ≫ g ≫ f) = adjoinBot.obj (forgetBot.obj (botOrdinal.obj q)) := by
+  rw [← Category.assoc, botOrdinal_obj_comp_f, plusOrdinal_obj_comp_g]
+
+/-- Whiskering the counit by a mixed path is the counit of the bottom-vertex adjunction at its
+ordinal. -/
+theorem botOrdinal_map_whiskerLeft_counit_eq_counit_app (q : plus ⟶ minus) :
+    botOrdinal.map (q ◁ counit) = eqToHom (botOrdinal_obj_comp_g_comp_f q) ≫
+      adjoinBotAdjunction.counit.app (botOrdinal.obj q) ≫
+        eqToHom (congrArg botOrdinal.obj (Category.comp_id q)).symm := by
+  apply eq_of_heq
+  simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+  rw [botOrdinal_map, ← ordinalInterpretation_map₂_counit_app]
+  exact ordinalInterpretation.map₂_whiskerLeft_app_heq q counit .star
 
 /-- Interpreting an adjunction transpose is transposition across the adjunction
 adjoining a bottom vertex. The transports identify the interpreted free and
