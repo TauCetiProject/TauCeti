@@ -522,7 +522,9 @@ theorem retractFixedPointIndex_eq_of_openPartialHomeomorph [IsEuclideanNeighborh
 /-- The **fixed-point index** of a continuous self-map `f` of a space `X`: the fixed-point index
 `ContinuousMap.retractFixedPointIndex` of `f` on the open set `X` itself. When `X` is a compact
 Euclidean neighbourhood retract, such as a compact manifold, its fixed set is compact, and the
-index is a homotopy invariant of `f` (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`). -/
+index is a homotopy invariant of `f` (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`). It is
+`0` when the fixed set `{x | f x = x}` is not compact, and when `X` is not a Euclidean
+neighbourhood retract, so only under these two hypotheses is it Dold's index of `f`. -/
 def globalFixedPointIndex (f : C(X, X)) : ℤ :=
   (f.comp ⟨((↑) : (⊤ : Opens X) → X), continuous_subtypeVal⟩).retractFixedPointIndex
 

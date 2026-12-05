@@ -18,8 +18,11 @@ function** of `f` is the formal power series
 `ζ^ind_f = exp (∑_{n ≥ 1} i(fⁿ) tⁿ / n)`
 
 (`ContinuousMap.fixedPointIndexZeta`), where `i(fⁿ)` is Dold's fixed-point index of the iterate
-`fⁿ` on all of `X` (`ContinuousMap.globalFixedPointIndex`). It is defined for every continuous map,
-whether or not its periodic points are isolated, and on a compact Hausdorff space it depends only
+`fⁿ` on all of `X` (`ContinuousMap.globalFixedPointIndex`) when `X` is a Euclidean neighbourhood
+retract and the fixed set of `fⁿ` is compact, for example when `X` is a compact manifold, and is
+`0` otherwise. On a compact Euclidean neighbourhood retract it is therefore built from indices for
+every continuous map, whether or not its periodic points are isolated, and on a compact Hausdorff
+space it depends only
 on the homotopy class of `f` (`ContinuousMap.fixedPointIndexZeta_eq_of_homotopic`), since the
 iterates of homotopic maps are homotopic and the index of a self-map of a compact space is a
 homotopy invariant (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`).
@@ -65,7 +68,9 @@ variable {X : Type*} [TopologicalSpace X] (k : Type*) [CommRing k] [Algebra ℚ 
 
 /-- The **fixed-point index zeta function** `exp (∑_{n ≥ 1} i(fⁿ) tⁿ / n)` of a continuous
 self-map `f`, with `i(fⁿ)` the fixed-point index of the iterate `fⁿ` on the whole space
-(`ContinuousMap.globalFixedPointIndex`). -/
+(`ContinuousMap.globalFixedPointIndex`). The coefficient `i(fⁿ)` is Dold's index only when `X` is a
+Euclidean neighbourhood retract and the fixed set of `fⁿ` is compact, for example when `X` is a
+compact manifold; otherwise it is the convention `0`. -/
 def fixedPointIndexZeta (f : C(X, X)) : k⟦X⟧ :=
   (PowerSeries.exp k).subst (PowerSeries.mk fun n ↦
     (n : ℚ)⁻¹ • ((⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).globalFixedPointIndex : k))

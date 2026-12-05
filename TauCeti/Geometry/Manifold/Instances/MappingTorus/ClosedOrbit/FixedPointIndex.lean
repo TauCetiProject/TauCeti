@@ -84,14 +84,6 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)
   (k : Type) [Field k] [Algebra ℚ k]
 
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- The fixed points of an iterate of `ψ` are finitely many when they are nondegenerate, since
-`M` is compact. -/
-private theorem finite_ptsOfPeriod {n : ℕ}
-    (hnd : ∀ y, (⇑ψ)^[n] y = y → IsNondegenerateFixedPt I (⇑ψ)^[n] y) :
-    (ptsOfPeriod ψ n).Finite :=
-  finite_fixedPoints_of_isNondegenerateFixedPt (ψ.continuous.iterate n) fun y hy ↦ hnd y hy
-
 /-- When the fixed points of `ψ^[n]` are nondegenerate, their signed count is the fixed-point
 index of `ψ^[n]`. -/
 private theorem finsum_sign_det_eq_globalFixedPointIndex {n : ℕ}
@@ -113,7 +105,7 @@ pushforward along the integral time period of the orbit zeta function of the per
 `exp (∑_{n ≥ 1} i(fⁿ) tⁿ / n)` of `f`. In particular it depends on `ψ` only through its homotopy
 class. -/
 theorem mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta
-    (hnd : ∀ n, 0 < n → ∀ y, (⇑ψ)^[n] y = y → IsNondegenerateFixedPt I (⇑ψ)^[n] y)
+    (hnd : ∀ N, IsNondegenerateUpToPeriod I ψ N)
     {f : C(M, M)} (hf : (⟨ψ, ψ.continuous⟩ : C(M, M)).Homotopic f) :
     mapRingHom (RingHom.id k) (intTimePeriodHom ψ) (exists_period_rescale_intTimePeriodHom ψ)
         (orbitZeta k (timePeriodHom ψ) (fun i ↦ closedOrbitHomologyClass (hxd i))
@@ -122,8 +114,10 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta
       ofPowerSeries (1 : ℤ) (by simp) (f.fixedPointIndexZeta k) := by
   rw [← ContinuousMap.fixedPointIndexZeta_eq_of_homotopic hf, ContinuousMap.fixedPointIndexZeta_def]
   refine (mapRingHom_orbitZeta_eq_ofPowerSeries_subst_exp_iff
-    (fun n hn ↦ finite_ptsOfPeriod (hnd n hn)) hxd hd hmin hrep k _).2 fun n hn ↦ ?_
-  rw [finsum_sign_det_eq_globalFixedPointIndex (hnd n hn)]
+    (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hnd ψ.continuous) hxd hd hmin hrep k
+    _).2 fun n hn ↦ ?_
+  rw [finsum_sign_det_eq_globalFixedPointIndex fun _ hy ↦
+    (hnd n).isNondegenerateFixedPt hn le_rfl hy]
   -- The iterate `⇑⟨ψ, _⟩^[n]` of the bundled map is `(⇑ψ)^[n]`.
   simp only [ContinuousMap.coe_mk]
 
@@ -137,7 +131,7 @@ zeta function of the periodic orbits of `ψ` of period at most `C` agrees with t
 `t = e^1` of the fixed-point index zeta function `exp (∑_{n ≥ 1} i(fⁿ) tⁿ / n)` of `f` in every
 period at most `C`. No condition is imposed on the iterates beyond `C`. -/
 theorem mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration {C : ℕ}
-    (hnd : ∀ n, 0 < n → n ≤ C → ∀ y, (⇑ψ)^[n] y = y → IsNondegenerateFixedPt I (⇑ψ)^[n] y)
+    (hnd : IsNondegenerateUpToPeriod I ψ C)
     {f : C(M, M)} (hf : (⟨ψ, ψ.continuous⟩ : C(M, M)).Homotopic f) :
     mapRingHom (RingHom.id k) (intTimePeriodHom ψ) (exists_period_rescale_intTimePeriodHom ψ)
         (orbitZeta k (timePeriodHom ψ)
@@ -148,8 +142,9 @@ theorem mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFil
       periodFiltration k (Int.castAddHom ℝ) (C + 1) := by
   rw [← ContinuousMap.fixedPointIndexZeta_eq_of_homotopic hf, ContinuousMap.fixedPointIndexZeta_def]
   refine (mapRingHom_orbitZeta_sub_ofPowerSeries_subst_exp_mem_periodFiltration_iff
-    (fun n hn hnC ↦ finite_ptsOfPeriod (hnd n hn hnC)) hxd hd hmin hrep k _).2 fun n hn hnC ↦ ?_
-  rw [finsum_sign_det_eq_globalFixedPointIndex (hnd n hn hnC)]
+    (fun n hn hnC ↦ hnd.finite_ptsOfPeriod ψ.continuous hn hnC) hxd hd hmin hrep k _).2
+    fun n hn hnC ↦ ?_
+  rw [finsum_sign_det_eq_globalFixedPointIndex fun _ hy ↦ hnd.isNondegenerateFixedPt hn hnC hy]
   -- The iterate `⇑⟨ψ, _⟩^[n]` of the bundled map is `(⇑ψ)^[n]`.
   simp only [ContinuousMap.coe_mk]
 
@@ -162,12 +157,12 @@ of characteristic zero, the pushforwards along the integral time periods of the 
 functions of their periodic orbits of period at most `C` agree in every period at most `C`: both
 agree there with the fixed-point index zeta function of `ψ`. -/
 theorem mapRingHom_orbitZeta_sub_mapRingHom_orbitZeta_mem_periodFiltration {C : ℕ}
-    (hnd : ∀ n, 0 < n → n ≤ C → ∀ y, (⇑ψ)^[n] y = y → IsNondegenerateFixedPt I (⇑ψ)^[n] y)
+    (hnd : IsNondegenerateUpToPeriod I ψ C)
     {ψ' : M ≃ₘ⟮I, I⟯ M} {ι' : Type*} {x' : ι' → M} {d' : ι' → ℕ}
     (hxd' : ∀ i, IsPeriodicPt ψ' (d' i) (x' i)) (hd' : ∀ i, 0 < d' i)
     (hmin' : ∀ i, minimalPeriod ψ' (x' i) = d' i)
     (hrep' : ∀ y ∈ periodicPts ψ', ∃! i, ∃ j, (⇑ψ')^[j] (x' i) = y)
-    (hnd' : ∀ n, 0 < n → n ≤ C → ∀ y, (⇑ψ')^[n] y = y → IsNondegenerateFixedPt I (⇑ψ')^[n] y)
+    (hnd' : IsNondegenerateUpToPeriod I ψ' C)
     (hψ : (⟨ψ', ψ'.continuous⟩ : C(M, M)).Homotopic ⟨ψ, ψ.continuous⟩) :
     mapRingHom (RingHom.id k) (intTimePeriodHom ψ) (exists_period_rescale_intTimePeriodHom ψ)
         (orbitZeta k (timePeriodHom ψ)
@@ -184,6 +179,6 @@ theorem mapRingHom_orbitZeta_sub_mapRingHom_orbitZeta_mem_periodFiltration {C : 
     hmin hrep k hnd (.refl _)
   have h' := mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration hxd'
     hd' hmin' hrep' k hnd' hψ
-  simpa using sub_mem h h'
+  simpa only [sub_sub_sub_cancel_right] using sub_mem h h'
 
 end TauCeti.SmoothMappingTorus
