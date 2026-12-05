@@ -73,9 +73,9 @@ satisfies `‖n.choose d‖ * ‖α - β‖ ^ (n - d) ≤ r ^ (n - d)`
 (`Polynomial.Monic.exists_isRoot_hasseDeriv_norm_sub_le`). These are the estimates in Ax's proof
 of the Ax–Sen lemma.
 
-Over the same class of rings, if `y` satisfies `1 ≤ ‖y ^ j - 1‖` for all `1 ≤ j ≤ p.natDegree`,
-then pigeonhole over the roots of `p` produces `i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖`
-for every root `μ` of `p`
+Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j - 1‖` for all
+`1 ≤ j ≤ p.natDegree`, then pigeonhole over the roots of `p` produces `i ≤ p.natDegree` such that
+`1 ≤ ‖1 - y ^ i * μ‖` for every root `μ` of `p`
 (`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`).
 
 ## References
@@ -420,11 +420,11 @@ end Polynomial.Monic
 
 namespace Polynomial
 
-/-- Over an ultrametric seminormed integral domain with multiplicative norm and `‖1‖ = 1`, if
-`y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all `1 ≤ j ≤ p.natDegree`, then there exists
-`i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖` for every root `μ` of `p`. -/
+/-- Over an ultrametric seminormed integral domain, if `y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all
+`1 ≤ j ≤ p.natDegree`, then there exists `i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖` for
+every root `μ` of `p`. -/
 theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Type*}
-    [SeminormedCommRing E] [IsDomain E] [NormOneClass E] [NormMulClass E] [IsUltrametricDist E]
+    [SeminormedCommRing E] [IsDomain E] [IsUltrametricDist E]
     (p : E[X]) {y : E} (hy : ∀ j, 1 ≤ j → j ≤ p.natDegree → 1 ≤ ‖y ^ j - 1‖) :
     ∃ i ≤ p.natDegree, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖ := by
   rcases eq_or_ne p 0 with rfl | hp
@@ -433,18 +433,21 @@ theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Ty
   choose μ hroot hlt using fun i : Fin (p.natDegree + 1) ↦ h_all i.val (Nat.lt_succ_iff.1 i.isLt)
   have hne : Function.Injective μ := by
     refine Function.Injective.of_lt_imp_ne fun i j hij hEq ↦ ?_
-    have hunit : ‖y ^ (i : ℕ) * μ i‖ = 1 :=
-      (IsUltrametricDist.norm_eq_of_norm_sub_lt_left ((hlt i).trans_eq norm_one.symm)).symm.trans
-        norm_one
     have hstep : 1 ≤ ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ :=
       hy ((j : ℕ) - (i : ℕ)) (Nat.sub_pos_of_lt hij) (by omega)
-    have hfactor : (1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j) =
-        y ^ (i : ℕ) * μ i * (y ^ ((j : ℕ) - (i : ℕ)) - 1) := by
+    have hdiff_sub : (y ^ ((j : ℕ) - (i : ℕ)) - 1) -
+        ((1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)) =
+        (1 - y ^ (i : ℕ) * μ i) * (y ^ ((j : ℕ) - (i : ℕ)) - 1) := by
       rw [← hEq, ← pow_sub_mul_pow y (Nat.le_of_lt hij)]
       ring
+    have hsmall : ‖(y ^ ((j : ℕ) - (i : ℕ)) - 1) -
+        ((1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j))‖ <
+        ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ := by
+      rw [hdiff_sub]
+      exact (norm_mul_le _ _).trans_lt (mul_lt_of_lt_one_left (zero_lt_one.trans_le hstep) (hlt i))
     have hlt_diff : ‖(1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)‖ < 1 :=
       (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt (hlt i) (hlt j))
-    rw [hfactor, norm_mul, hunit, one_mul] at hlt_diff
+    rw [← IsUltrametricDist.norm_eq_of_norm_sub_lt_left hsmall] at hlt_diff
     exact hlt_diff.not_ge hstep
   exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p hne
     (fun i ↦ isRoot_of_mem_roots (hroot i)) (by simp)
