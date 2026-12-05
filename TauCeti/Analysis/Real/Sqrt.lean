@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
 
@@ -943,6 +944,34 @@ theorem floor_sqrt_div_natCast (x : ℝ) (k : ℕ) :
 end Nat
 
 namespace TauCeti
+
+open Real in
+/-- A square-root bound is equivalent to all its quadratic upper bounds, including when
+the nonnegative coefficient `v` vanishes. -/
+theorem le_sqrt_two_mul_iff_forall_mul_le {d v D : ℝ} (hD : 0 ≤ D) (hv : 0 ≤ v) :
+    d ≤ √(2 * v * D) ↔ ∀ t : ℝ, 0 ≤ t → t * d ≤ D + v * t ^ 2 / 2 := by
+  constructor
+  · intro hd t ht
+    have hs : √(2 * v * D) ^ 2 = 2 * v * D := sq_sqrt (by positivity)
+    refine (mul_le_mul_of_nonneg_left hd ht).trans ?_
+    rcases hv.eq_or_lt with hv0 | hv0
+    · simp [← hv0, hD]
+    · nlinarith [sq_nonneg (v * t - √(2 * v * D))]
+  · intro ht
+    by_cases hd : d ≤ 0
+    · exact hd.trans (sqrt_nonneg _)
+    have hq : ∀ t : ℝ, 0 ≤ v / 2 * (t * t) + (-d) * t + D := by
+      intro t
+      by_cases ht0 : 0 ≤ t
+      · nlinarith [ht t ht0]
+      · have : 0 ≤ -d * t :=
+          mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
+        have hs : 0 ≤ v / 2 * (t * t) :=
+          mul_nonneg (by positivity) (mul_self_nonneg t)
+        linarith
+    have hdisc := discrim_le_zero hq
+    dsimp [discrim] at hdisc
+    exact le_sqrt_of_sq_le (by nlinarith)
 
 /-- The sum of the reciprocal square roots of the first `n` positive integers is at most `2√n`. -/
 theorem sum_range_inv_sqrt_add_one_le (n : ℕ) :
