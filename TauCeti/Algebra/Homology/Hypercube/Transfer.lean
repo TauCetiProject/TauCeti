@@ -117,23 +117,6 @@ private theorem isUnit_one_add_mul_pi_homotopy :
     (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
     H.isStrictlyTriangular_total_sub_vertexDifferential
 
-/-- The component from `S` to `T` of the arrows between distinct vertices vanishes unless
-`S ⊂ T`. -/
-private theorem proj_comp_total_sub_vertexDifferential_comp_single_of_not_ssubset
-    {S T : Finset ι} (h : ¬S ⊂ T) :
-    LinearMap.proj T ∘ₗ (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S = 0 :=
-  (LinearMap.single_comp_proj_mul_mul_single_comp_proj_eq_zero_iff R C _ S T).1
-    (H.isStrictlyTriangular_total_sub_vertexDifferential.mul_mul_eq_zero h)
-
-/-- Between distinct vertices, the component of the arrows between distinct vertices is the arrow
-of `H`. -/
-private theorem proj_comp_total_sub_vertexDifferential_comp_single_of_ne {S T : Finset ι}
-    (h : S ≠ T) :
-    LinearMap.proj T ∘ₗ (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S =
-      H.arrow S T := by
-  rw [LinearMap.sub_comp, LinearMap.comp_sub, proj_comp_total_comp_single,
-    H.proj_comp_vertexDifferential_comp_single_of_ne h, sub_zero]
-
 /-! ### The components of the perturbation operator -/
 
 /-- The component `X_{S,T} : C S → C T` of the perturbation operator `X = (1 + δ h)⁻¹ δ`, where `δ`
@@ -170,34 +153,30 @@ theorem transferSeries_self (S : Finset ι) : H.transferSeries c S S = 0 :=
 theorem transferSeries_eq_sub_sum {S T : Finset ι} (h : S ≠ T) :
     H.transferSeries c S T =
       H.arrow S T - ∑ U ∈ Ioo S T, H.arrow U T ∘ₗ (c U).homotopy ∘ₗ H.transferSeries c S U := by
-  -- The fixed-point equation `X = δ - δ h X`, read off componentwise.
-  have hfix : (LinearSpecialContraction.pi c).perturbationSeries (H.total - H.vertexDifferential) =
-      (H.total - H.vertexDifferential) - (H.total - H.vertexDifferential) ∘ₗ
-        (LinearSpecialContraction.pi c).homotopy ∘ₗ
-          (LinearSpecialContraction.pi c).perturbationSeries (H.total - H.vertexDifferential) := by
-    rw [LinearSpecialContraction.comp_homotopy_comp_perturbationSeries _ _
-      (H.isUnit_one_add_mul_pi_homotopy c), sub_sub_cancel]
-  have hhX (U : Finset ι) : LinearMap.proj U ∘ₗ ((LinearSpecialContraction.pi c).homotopy ∘ₗ
-      (LinearSpecialContraction.pi c).perturbationSeries (H.total - H.vertexDifferential)) ∘ₗ
-        LinearMap.single R C S = (c U).homotopy ∘ₗ H.transferSeries c S U := by
-    rw [transferSeries_def, LinearSpecialContraction.pi_homotopy, ← LinearMap.comp_assoc,
-      ← LinearMap.comp_assoc, LinearMap.proj_comp_piMap]
-    simp only [LinearMap.comp_assoc]
-  rw [transferSeries_def, hfix, LinearMap.sub_comp, LinearMap.comp_sub,
-    H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h,
-    LinearMap.proj_comp_comp_comp_single_eq_sum]
-  simp only [hhX]
-  congr 1
-  -- Only the vertices strictly between `S` and `T` contribute.
-  rw [← sum_subset (subset_univ (Ioo S T))]
-  · refine sum_congr rfl fun U hU ↦ ?_
-    rw [H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).2.ne]
-  · intro U _ hU
-    rw [mem_Ioo, not_and_or] at hU
-    rcases hU with hU | hU
-    · rw [H.transferSeries_eq_zero_of_not_ssubset c hU, LinearMap.comp_zero, LinearMap.comp_zero]
-    · rw [H.proj_comp_total_sub_vertexDifferential_comp_single_of_not_ssubset hU,
-        LinearMap.zero_comp]
+  -- The recursion for strictly triangular perturbations, read off at the coordinates.
+  have key := congr(LinearMap.proj T ∘ₗ
+    $((LinearSpecialContraction.pi c).mul_perturbationSeries_mul_eq_sub_sum
+      (H.total - H.vertexDifferential)
+      (LinearMap.completeOrthogonalIdempotents_single_comp_proj R C)
+      (LinearSpecialContraction.commute_single_comp_proj_pi_homotopy c)
+      H.isStrictlyTriangular_total_sub_vertexDifferential S T) ∘ₗ LinearMap.single R C S)
+  have hps (U : Finset ι) (g : C S →ₗ[R] C U) :
+      LinearMap.proj U ∘ₗ LinearMap.single R C U ∘ₗ g = g := by
+    rw [← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
+  have hsum (F : Finset ι → Module.End R ((U : Finset ι) → C U)) :
+      LinearMap.proj T ∘ₗ (∑ U ∈ Ioo S T, F U) ∘ₗ LinearMap.single R C S =
+        ∑ U ∈ Ioo S T, LinearMap.proj T ∘ₗ F U ∘ₗ LinearMap.single R C S := by
+    ext x
+    simp [LinearMap.sum_apply]
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, hsum] at key
+  simp only [Module.End.mul_eq_comp, LinearMap.comp_assoc, hps, LinearMap.proj_comp_single_same,
+    LinearMap.comp_id] at key
+  rw [transferSeries_def, key, H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne h]
+  refine congrArg _ (sum_congr rfl fun U hU ↦ ?_)
+  rw [← H.proj_comp_total_sub_vertexDifferential_comp_single_of_ne (mem_Ioo.1 hU).2.ne,
+    ← LinearMap.proj_comp_piMap_comp_single_same (fun U ↦ (c U).homotopy) U,
+    ← LinearSpecialContraction.pi_homotopy, transferSeries_def]
+  simp only [LinearMap.comp_assoc]
 
 /-- Along an edge `S ⋖ T` of the cube there is no intermediate vertex, and `X_{S,T} = D_{S,T}`. -/
 theorem transferSeries_of_covBy {S T : Finset ι} (h : S ⋖ T) :
@@ -231,8 +210,7 @@ private theorem proj_comp_piMap_sub_comp_single_self (a : ∀ S, Q S →ₗ[R] P
           LinearMap.piMap g) ∘ₗ LinearMap.single R Q S = a S := by
   rw [LinearMap.sub_comp, LinearMap.comp_sub,
     proj_comp_piMap_comp_perturbationSeries_comp_piMap_comp_single, transferSeries_self,
-    LinearMap.zero_comp, LinearMap.comp_zero, sub_zero, LinearMap.piMap_comp_single,
-    ← LinearMap.comp_assoc, LinearMap.proj_comp_single_same, LinearMap.id_comp]
+    LinearMap.zero_comp, LinearMap.comp_zero, sub_zero, LinearMap.proj_comp_piMap_comp_single_same]
 
 /-- Between distinct vertices, the component of `⊕ a - (⊕ f) X (⊕ g)` from `S` to `T` is
 `-f_T X_{S,T} g_S`. -/
@@ -243,9 +221,8 @@ private theorem proj_comp_piMap_sub_comp_single_of_ne (a : ∀ S, Q S →ₗ[R] 
           LinearMap.piMap g) ∘ₗ LinearMap.single R Q S =
       -(f T ∘ₗ H.transferSeries c S T ∘ₗ g S) := by
   rw [LinearMap.sub_comp, LinearMap.comp_sub,
-    proj_comp_piMap_comp_perturbationSeries_comp_piMap_comp_single, LinearMap.piMap_comp_single,
-    ← LinearMap.comp_assoc, LinearMap.proj_comp_single_ne _ _ T S h.symm, LinearMap.zero_comp,
-    zero_sub]
+    proj_comp_piMap_comp_perturbationSeries_comp_piMap_comp_single,
+    LinearMap.proj_comp_piMap_comp_single_ne _ h, zero_sub]
 
 /-- The component of `⊕ a - (⊕ f) X (⊕ g)` from `S` to `T` vanishes unless `S ⊆ T`. -/
 private theorem proj_comp_piMap_sub_comp_single_of_not_subset (a : ∀ S, Q S →ₗ[R] P S)
@@ -269,6 +246,15 @@ private theorem proj_comp_perturbedDifferential_comp_single (S T : Finset ι) :
     LinearSpecialContraction.pi_proj, LinearSpecialContraction.pi_incl,
     proj_comp_piMap_comp_perturbationSeries_comp_piMap_comp_single]
 
+/-- The transferred differential has no component from `S` to `T` unless `S ⊆ T`. -/
+private theorem proj_comp_perturbedDifferential_comp_single_of_not_subset {S T : Finset ι}
+    (h : ¬S ⊆ T) :
+    LinearMap.proj T ∘ₗ (LinearSpecialContraction.pi c).perturbedDifferential
+        (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R N S = 0 := by
+  rw [H.proj_comp_perturbedDifferential_comp_single c,
+    H.transferSeries_eq_zero_of_not_ssubset c fun h' ↦ h h'.subset, LinearMap.zero_comp,
+    LinearMap.comp_zero, add_zero, LinearMap.proj_comp_piMap_comp_single_ne _ fun h' ↦ h h'.subset]
+
 /-! ### The transferred hypercube -/
 
 /-- **The transferred hypercube.** Given special contractions `c S` of the vertex complexes
@@ -278,18 +264,14 @@ vertex differentials `dN S` and the arrows `p_T X_{S,T} i_S` between distinct ve
 differential `dN + p X i` of the basic perturbation lemma. -/
 noncomputable def transfer : ChainHypercube R N :=
   ofTotal ((LinearSpecialContraction.pi c).perturbedDifferential (H.total - H.vertexDifferential))
-    (fun S T hST ↦ by
-      rw [H.proj_comp_perturbedDifferential_comp_single c,
-        H.transferSeries_eq_zero_of_not_ssubset c fun h ↦ hST h.subset, LinearMap.zero_comp,
-        LinearMap.comp_zero, add_zero, LinearMap.piMap_comp_single, ← LinearMap.comp_assoc,
-        LinearMap.proj_comp_single_ne _ _ T S fun h ↦ hST h.symm.subset,
-        LinearMap.zero_comp])
+    (fun _ _ ↦ H.proj_comp_perturbedDifferential_comp_single_of_not_subset c)
     ((LinearSpecialContraction.pi c).perturbedDifferential_comp_perturbedDifferential_eq_zero _
       H.perturbation_sq (by
         rw [← vertexDifferential_def, vertexDifferential_comp_vertexDifferential]))
 
 /-- The total differential of the transferred hypercube is the transferred differential
 `dN + p X i` of the product of the vertex contractions. -/
+@[simp]
 theorem total_transfer :
     (H.transfer c).total = (LinearSpecialContraction.pi c).perturbedDifferential
       (H.total - H.vertexDifferential) :=
@@ -300,15 +282,13 @@ theorem total_transfer :
 theorem arrow_transfer_self (S : Finset ι) : (H.transfer c).arrow S S = dN S := by
   rw [transfer, arrow_ofTotal, H.proj_comp_perturbedDifferential_comp_single c,
     transferSeries_self, LinearMap.zero_comp, LinearMap.comp_zero, add_zero,
-    LinearMap.piMap_comp_single, ← LinearMap.comp_assoc, LinearMap.proj_comp_single_same,
-    LinearMap.id_comp]
+    LinearMap.proj_comp_piMap_comp_single_same]
 
 /-- Between distinct vertices, the arrow of the transferred hypercube is `p_T X_{S,T} i_S`. -/
 theorem arrow_transfer_of_ne {S T : Finset ι} (h : S ≠ T) :
     (H.transfer c).arrow S T = (c T).proj ∘ₗ H.transferSeries c S T ∘ₗ (c S).incl := by
   rw [transfer, arrow_ofTotal, H.proj_comp_perturbedDifferential_comp_single c,
-    LinearMap.piMap_comp_single, ← LinearMap.comp_assoc,
-    LinearMap.proj_comp_single_ne _ _ T S h.symm, LinearMap.zero_comp, zero_add]
+    LinearMap.proj_comp_piMap_comp_single_ne _ h, zero_add]
 
 /-- Along an edge `S ⋖ T`, the arrow of the transferred hypercube is `p_T D_{S,T} i_S`. -/
 theorem arrow_transfer_of_covBy {S T : Finset ι} (h : S ⋖ T) :
