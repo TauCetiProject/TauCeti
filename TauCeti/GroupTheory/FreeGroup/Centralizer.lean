@@ -18,12 +18,12 @@ import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 # Centralizers in free groups
 
 Mathlib's `FreeGroup.centralizer_of` says that the centralizer of a generator `of a` of a free
-group is the cyclic subgroup it generates, and `FreeGroup.center_eq_bot_of_nontrivial` says that
-a free group on at least two generators has trivial centre. Consequently, a free group with a
-nontrivial central element is commutative, and, since subgroups of free groups are free
-(Nielsen–Schreier), commutation is transitive on the nontrivial elements of a free group. The
-centralizer of a nontrivial element of a free group is therefore abelian; Mathlib's
-`IsFreeGroup.isCyclic_centralizer` says it is cyclic.
+group is the cyclic subgroup it generates, and `IsFreeGroup.center_eq_bot_or_top` says that the
+centre of a free group is trivial or everything. Consequently, an element commuting with two
+distinct generators is trivial, nonzero powers of distinct generators do not commute, and a free
+group with a nontrivial central element is commutative. Mathlib's `IsFreeGroup.commute_trans`
+says that commutation is transitive on the nontrivial elements of a free group, and
+`IsFreeGroup.isCyclic_centralizer` that the centralizer of a nontrivial element is cyclic.
 
 These are the facts from which maximal roots of elements of a free group are built, in
 `TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic`. Unique roots in a free group come from
@@ -43,8 +43,8 @@ arbitrarily small fraction of the lengths of the powers.
 * `FreeGroup.eq_one_of_commute_of_of_commute_of`: an element commuting with two distinct generators
   is trivial.
 * `FreeGroup.commute_of_zpow_of_zpow_iff`: nonzero powers of distinct generators do not commute.
-* `IsFreeGroup.commute_of_commute`: in a free group, two elements commuting with a common
-  nontrivial element commute with each other.
+* `IsFreeGroup.isMulCommutative_of_mem_center`: a free group with a nontrivial central element is
+  commutative.
 * `FreeGroup.commute_of_take_toWord_pow_eq`: if the reduced words of `u ^ L` and `v ^ L` have the
   same first `L` letters for one `L ≥ ‖u‖ ‖v‖`, then `u` and `v` commute.
 * `FreeGroup.exists_forall_commonPrefixLength_lt`: for noncommuting `u` and `v` and every `λ`,
@@ -53,11 +53,6 @@ arbitrarily small fraction of the lengths of the powers.
 
 ## References
 
-* G. Baumslag, A. Myasnikov, V. Remeslennikov, *Algebraic geometry over groups I. Algebraic sets
-  and ideal theory*, J. Algebra 219 (1999), §2.1 (free groups are commutative transitive).
-* O. Kharlampovich, A. Myasnikov, V. Remeslennikov, D. Serbin, *Subgroups of fully residually
-  free groups: algorithmic problems*, Contemp. Math. 360 (2004), §5, proof of Lemma 21
-  (centralizers of nontrivial elements of a free group are cyclic).
 * [IFT] O. Kharlampovich, A. Myasnikov, *Implicit function theorem over free groups*, J. Algebra
   290 (2005), §7.3, Corollary 13 (cancellation between large powers).
 -/
@@ -87,49 +82,9 @@ variable {G : Type*} [Group G] [IsFreeGroup G]
 
 /-- A free group with a nontrivial central element is commutative. -/
 theorem isMulCommutative_of_mem_center {x : G} (hx : x ∈ Subgroup.center G) (hx1 : x ≠ 1) :
-    IsMulCommutative G := by
-  let e := toFreeGroup G
-  have : Subsingleton (Generators G) := by
-    by_contra h
-    rw [not_subsingleton_iff_nontrivial] at h
-    have hex : e x ∈ Subgroup.center (FreeGroup (Generators G)) :=
-      Subgroup.mem_center_iff.2 fun g ↦ by
-        obtain ⟨g, rfl⟩ := e.surjective g
-        rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 hx g]
-    rw [FreeGroup.center_eq_bot_of_nontrivial, Subgroup.mem_bot, map_eq_one_iff e e.injective]
-      at hex
-    exact hx1 hex
-  have : IsMulCommutative (FreeGroup (Generators G)) :=
-    FreeGroup.isMulCommutative_iff_subsingleton.2 this
-  exact e.symm.surjective.isMulCommutative
-
-/-- Commutation is transitive on the nontrivial elements of a free group: if `x` and `z` both
-commute with a nontrivial element `y`, then `x` and `z` commute. -/
-theorem commute_of_commute {x y z : G} (hy : y ≠ 1) (hxy : Commute x y) (hyz : Commute y z) :
-    Commute x z := by
-  let H := Subgroup.closure ({x, y, z} : Set G)
-  have hle : H ≤ Subgroup.centralizer {y} := by
-    refine (Subgroup.closure_le _).2 ?_
-    rintro w (rfl | rfl | rfl)
-    · exact Subgroup.mem_centralizer_singleton_iff.2 hxy.eq
-    · exact Subgroup.mem_centralizer_singleton_iff.2 rfl
-    · exact Subgroup.mem_centralizer_singleton_iff.2 hyz.eq.symm
-  have hyH : y ∈ H := Subgroup.subset_closure (by simp)
-  have hcen : (⟨y, hyH⟩ : H) ∈ Subgroup.center H :=
-    Subgroup.mem_center_iff.2 fun g ↦
-      Subtype.ext (Subgroup.mem_centralizer_singleton_iff.1 (hle g.property))
-  have : IsMulCommutative H :=
-    isMulCommutative_of_mem_center hcen (by simpa [Subtype.ext_iff] using hy)
-  have hxH : x ∈ H := Subgroup.subset_closure (by simp)
-  have hzH : z ∈ H := Subgroup.subset_closure (by simp)
-  exact congrArg Subtype.val (mul_comm' (⟨x, hxH⟩ : H) ⟨z, hzH⟩)
-
-/-- The centralizer of a nontrivial element of a free group is abelian. -/
-theorem isMulCommutative_centralizer {x : G} (hx : x ≠ 1) :
-    IsMulCommutative (Subgroup.centralizer {x}) :=
-  ⟨⟨fun a b ↦ Subtype.ext <| commute_of_commute hx
-    (Subgroup.mem_centralizer_singleton_iff.1 a.property)
-    (Subgroup.mem_centralizer_singleton_iff.1 b.property).symm⟩⟩
+    IsMulCommutative G :=
+  Subgroup.center_eq_top_iff.1 <| center_eq_bot_or_top.resolve_left fun h ↦
+    hx1 (by rwa [h, Subgroup.mem_bot] at hx)
 
 end IsFreeGroup
 
