@@ -15,6 +15,8 @@ reached through `e.toLinearEquiv`. This file records that, as functions, `e.toEq
 its inverse is `e.symm`, the continuous counterparts of Mathlib's `LinearEquiv.coe_toEquiv` and
 `LinearEquiv.coe_toEquiv_symm`. They let constructions on bijections, such as pullbacks along an
 `Equiv`, be specialised to continuous linear equivalences by a named rewrite.
+The underlying linear equivalence of the identity is the identity
+(`ContinuousLinearEquiv.toLinearEquiv_refl`).
 
 It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` and its inverse as
 `ULift.down` and `ULift.up` (`ContinuousLinearEquiv.ulift_apply`,
@@ -45,6 +47,11 @@ theorem coe_toEquiv (e : M₁ ≃SL[σ₁₂] M₂) : ⇑e.toEquiv = e :=
 /-- The inverse of the underlying bijection of a continuous linear equivalence is its inverse, as
 a function. -/
 theorem coe_toEquiv_symm (e : M₁ ≃SL[σ₁₂] M₂) : ⇑e.toEquiv.symm = e.symm :=
+  rfl
+
+/-- The underlying linear equivalence of the identity is the identity. -/
+@[simp] theorem toLinearEquiv_refl :
+    (ContinuousLinearEquiv.refl R₁ M₁).toLinearEquiv = LinearEquiv.refl R₁ M₁ :=
   rfl
 
 section ULift
