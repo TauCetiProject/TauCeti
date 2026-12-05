@@ -9,25 +9,17 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Catenoid
-public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Reflection
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Smooth convergence of scaled upper catenoid heights
 
-This module defines `scaledUpperCatenoidHeight a x = a arcosh (‖x‖ / a)` and relates it to
-`upperCatenoidHeight` by radial rescaling. For `0 < a`,
-`contDiffAt_scaledUpperCatenoidHeight` gives smoothness on `a < ‖x‖`. When
-`Module.finrank ℝ E = 2`, `nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero` and
-`fluxDivergence_scaledUpperCatenoidHeight_eq_zero` show that it solves the minimal-surface
-equation there, providing upper half-catenoid barriers.
-
+The scaled upper catenoid height is `scaledUpperCatenoidHeight a x = a arcosh (‖x‖ / a)`.
 As `a` tends to `0` from above, the scaled height and all its iterated spatial derivatives
 converge uniformly to zero on compact sets avoiding the origin, and on bounded annuli
 separated from the origin, in any real inner product space. In dimension two, this describes
@@ -50,44 +42,18 @@ Adapted from Giada Franz's ColdingMinicozziTheory formalization at revision `1df
 public noncomputable section
 
 open Filter Set
-open scoped Topology ContDiff Gradient
+open scoped Topology ContDiff
 
 namespace TauCeti.MinimalGraph
 
 variable {E : Type*} [NormedAddCommGroup E]
-
-/-- The upper half-catenoid height of waist radius `a`, on the region `a ≤ ‖x‖`. -/
-def scaledUpperCatenoidHeight (a : ℝ) (x : E) : ℝ := a * Real.arcosh (‖x‖ / a)
-
-/-- The scaled upper half-catenoid height evaluated at a point. -/
-@[simp] theorem scaledUpperCatenoidHeight_apply (a : ℝ) (x : E) :
-    scaledUpperCatenoidHeight a x = a * Real.arcosh (‖x‖ / a) := (rfl)
-
-/-- At unit waist radius, the scaled height is the upper half-catenoid height. -/
-@[simp] theorem scaledUpperCatenoidHeight_one :
-    scaledUpperCatenoidHeight (E := E) 1 = upperCatenoidHeight := by
-  ext x
-  simp
-
-/-- Radial rescaling relates the scaled height to the unit-radius upper half-catenoid. -/
-theorem scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight [NormedSpace ℝ E]
-    {a : ℝ} (ha : 0 ≤ a) (x : E) :
-    scaledUpperCatenoidHeight a x = a * upperCatenoidHeight (a⁻¹ • x) := by
-  simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha), div_eq_mul_inv, mul_comm]
-
-/-- The scaled upper half-catenoid height is the simultaneous dilation of the unit-radius
-height. -/
-theorem scaledUpperCatenoidHeight_eq_dilatedHeight [NormedSpace ℝ E] {a : ℝ} (ha : 0 ≤ a) :
-    scaledUpperCatenoidHeight (E := E) a = dilatedHeight upperCatenoidHeight a := by
-  ext x
-  rw [scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha, dilatedHeight_apply]
 
 /-- The logarithmic form `a arcosh (‖x‖ / a) = a log (‖x‖ + √(‖x‖² - a²)) - a log a`. -/
 theorem scaledUpperCatenoidHeight_eq_log {a : ℝ} (ha : 0 ≤ a) {x : E} (hx : x ≠ 0) :
     scaledUpperCatenoidHeight a x =
       a * Real.log (‖x‖ + √(‖x‖ ^ 2 - a ^ 2)) - a * Real.log a := by
   rcases ha.eq_or_lt with rfl | ha
-  · simp [scaledUpperCatenoidHeight]
+  · simp
   have hquot : (‖x‖ / a) ^ 2 - 1 = (‖x‖ ^ 2 - a ^ 2) / a ^ 2 := by
     field_simp
   have hsqrt : √((‖x‖ / a) ^ 2 - 1) = √(‖x‖ ^ 2 - a ^ 2) / a := by
@@ -96,7 +62,7 @@ theorem scaledUpperCatenoidHeight_eq_log {a : ℝ} (ha : 0 ≤ a) {x : E} (hx : 
     rw [hsqrt, add_div]
   have hpos : 0 < ‖x‖ + √(‖x‖ ^ 2 - a ^ 2) :=
     add_pos_of_pos_of_nonneg (norm_pos_iff.2 hx) (Real.sqrt_nonneg _)
-  rw [scaledUpperCatenoidHeight, Real.arcosh, hsum, Real.log_div hpos.ne' ha.ne', mul_sub]
+  rw [scaledUpperCatenoidHeight_apply, Real.arcosh, hsum, Real.log_div hpos.ne' ha.ne', mul_sub]
 
 /-- The smooth function `(x, a) ↦ log (‖x‖ + √(‖x‖² - a²))` of the logarithmic form. -/
 private def catenoidLogProfile (p : E × ℝ) : ℝ := Real.log (‖p.1‖ + √(‖p.1‖ ^ 2 - p.2 ^ 2))
@@ -106,35 +72,6 @@ private theorem isOpen_setOf_sq_lt_norm_sq :
   isOpen_lt (continuous_snd.pow 2) (continuous_fst.norm.pow 2)
 
 variable [InnerProductSpace ℝ E]
-
-/-- The scaled upper half-catenoid height is smooth outside its waist circle. -/
-theorem contDiffAt_scaledUpperCatenoidHeight {n : WithTop ℕ∞} {a : ℝ} (ha : 0 < a)
-    {x : E} (hx : a < ‖x‖) : ContDiffAt ℝ n (scaledUpperCatenoidHeight a) x := by
-  have hx' : 1 < ‖a⁻¹ • x‖ := by
-    simpa only [TauCeti.norm_inv_smul_of_nonneg ha.le, one_lt_div ha] using hx
-  rw [scaledUpperCatenoidHeight_eq_dilatedHeight ha.le,
-    funext (dilatedHeight_apply upperCatenoidHeight a)]
-  exact contDiffAt_const.mul ((contDiffAt_upperCatenoidHeight hx').comp x
-    (contDiffAt_id.const_smul a⁻¹))
-
-/-- The scaled upper half-catenoid solves the two-dimensional nondivergence equation. -/
-theorem nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero [FiniteDimensional ℝ E]
-    (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
-    nondivergenceOperator (scaledUpperCatenoidHeight a) x = 0 := by
-  have hx' : 1 < ‖a⁻¹ • x‖ := by
-    simpa only [TauCeti.norm_inv_smul_of_nonneg ha.le, one_lt_div ha] using hx
-  rw [scaledUpperCatenoidHeight_eq_dilatedHeight ha.le, nondivergenceOperator_dilatedHeight,
-    nondivergenceOperator_upperCatenoidHeight_eq_zero hE hx', mul_zero]
-
-/-- The scaled upper half-catenoid solves the two-dimensional divergence equation. -/
-theorem fluxDivergence_scaledUpperCatenoidHeight_eq_zero [FiniteDimensional ℝ E]
-    (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
-    fluxDivergence (scaledUpperCatenoidHeight a) x = 0 := by
-  have hu : ContDiffAt ℝ 2 (scaledUpperCatenoidHeight a) x :=
-    contDiffAt_scaledUpperCatenoidHeight ha hx
-  have hgrad := (hu.gradient_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  exact (fluxDivergence_eq_zero_iff hgrad).2
-    (nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero hE ha hx)
 
 private theorem contDiffOn_catenoidLogProfile :
     ContDiffOn ℝ ∞ catenoidLogProfile {p : E × ℝ | p.2 ^ 2 < ‖p.1‖ ^ 2} := by
@@ -257,7 +194,7 @@ theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight (k : ℕ) {r
       TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq 0 x (‖x‖ • v) hvx (by simp)
     have hrad : scaledUpperCatenoidHeight a ∘ e = scaledUpperCatenoidHeight a := by
       ext y
-      simp [scaledUpperCatenoidHeight]
+      simp
     have hn := e.norm_iteratedFDeriv_comp_right (scaledUpperCatenoidHeight a) x k
     rw [hrad, he] at hn
     simpa only [Pi.zero_apply, dist_zero_left, ← hn] using ha (‖x‖ • v) hxL
