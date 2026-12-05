@@ -123,21 +123,15 @@ the second half. -/
 def suspensionToInclCone : Hom (reducedSuspension.obj X) (reducedMappingCone (incl f)) where
   toContinuousMap := ReducedSuspension.lift
     ((meridianLine f).comp ⟨fun p ↦ (2 * (p.2 : ℝ) - 1, p.1), by fun_prop⟩)
-    (reducedMappingCone (incl f)).basepoint fun p hp ↦ by
+    (reducedMappingCone (incl f)).basepoint fun ⟨x, s⟩ hp ↦ by
+      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
       obtain h | h | h := mem_reducedSuspensionLocus.1 hp
-      · obtain ⟨x, s⟩ := p
-        obtain rfl : x = X.basepoint := h
+      · obtain rfl : x = X.basepoint := h
         exact joinedLine_basepoint _ _ _ _
-      · obtain ⟨x, s⟩ := p
-        obtain rfl : s = 0 := h
-        -- Unfold the composite with the reparametrization at the point `(x, 0)`.
-        change meridianLine f (2 * ((0 : I) : ℝ) - 1, x) = _
+      · obtain rfl : s = 0 := h
         rw [Icc.coe_zero, mul_zero, zero_sub, ← Icc.coe_one, joinedLine_neg,
           coneLineHomotopy_apply, line_one]
-      · obtain ⟨x, s⟩ := p
-        obtain rfl : s = 1 := h
-        -- Unfold the composite with the reparametrization at the point `(x, 1)`.
-        change meridianLine f (2 * ((1 : I) : ℝ) - 1, x) = _
+      · obtain rfl : s = 1 := h
         rw [show 2 * ((1 : I) : ℝ) - 1 = ((1 : I) : ℝ) by norm_num, joinedLine_pos, line_one,
           Hom.map_basepoint_apply]
   map_basepoint := ReducedSuspension.lift_basepoint _ _ _
