@@ -163,16 +163,6 @@ theorem inner_tensorProduct_coe_tmul (i : ι) (j : κ) (x : E) (y : F) :
       ⟪b i, x⟫_𝕜 * ⟪c j, y⟫_𝕜 := by
   rw [tensorProduct_apply, Completion.inner_coe, inner_tmul]
 
-/-- The matrix coefficients of an amplification `f ⊗ 1` in product bases are
-`⟪b' i ⊗ c j, (f ⊗ 1) (b k ⊗ c l)⟫ = ⟪b' i, f (b k)⟫ * ⟪c j, c l⟫`. -/
-theorem inner_tensorProduct_rTensorCompletion_tensorProduct {ι' E' : Type*}
-    [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] (b' : HilbertBasis ι' 𝕜 E') (f : E →L[𝕜] E')
-    (p : ι' × κ) (q : ι × κ) :
-    ⟪b'.tensorProduct c p, f.rTensorCompletion F (b.tensorProduct c q)⟫_𝕜 =
-      ⟪b' p.1, f (b q.1)⟫_𝕜 * ⟪c p.2, c q.2⟫_𝕜 := by
-  rw [tensorProduct_apply' b c q, ContinuousLinearMap.rTensorCompletion_tmul, tensorProduct_apply',
-    Completion.inner_coe, inner_tmul]
-
 /-- The matrix coefficients of a tensor product `f ⊗ g` of operators in product bases are
 `⟪b' i ⊗ c' j, (f ⊗ g) (b k ⊗ c l)⟫ = ⟪b' i, f (b k)⟫ * ⟪c' j, g (c l)⟫`. -/
 theorem inner_tensorProduct_mapLCompletion_tensorProduct {ι' κ' E' F' : Type*}
@@ -183,6 +173,16 @@ theorem inner_tensorProduct_mapLCompletion_tensorProduct {ι' κ' E' F' : Type*}
       ⟪b' p.1, f (b q.1)⟫_𝕜 * ⟪c' p.2, g (c q.2)⟫_𝕜 := by
   rw [tensorProduct_apply' b c q, mapLCompletion_tmul, tensorProduct_apply', Completion.inner_coe,
     inner_tmul]
+
+/-- The matrix coefficients of an amplification `f ⊗ 1` in product bases are
+`⟪b' i ⊗ c j, (f ⊗ 1) (b k ⊗ c l)⟫ = ⟪b' i, f (b k)⟫ * ⟪c j, c l⟫`. -/
+theorem inner_tensorProduct_rTensorCompletion_tensorProduct {ι' E' : Type*}
+    [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] (b' : HilbertBasis ι' 𝕜 E') (f : E →L[𝕜] E')
+    (p : ι' × κ) (q : ι × κ) :
+    ⟪b'.tensorProduct c p, f.rTensorCompletion F (b.tensorProduct c q)⟫_𝕜 =
+      ⟪b' p.1, f (b q.1)⟫_𝕜 * ⟪c p.2, c q.2⟫_𝕜 := by
+  rw [ContinuousLinearMap.rTensorCompletion_eq_mapLCompletion,
+    inner_tensorProduct_mapLCompletion_tensorProduct, ContinuousLinearMap.id_apply]
 
 /-- The coordinates of a pure tensor in the product basis are the products of the coordinates of
 its factors. -/
