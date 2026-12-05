@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
+import TauCeti.Algebra.Group.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -95,8 +96,7 @@ theorem two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [F
   set J : Matrix n n 𝕜 := diagonal fun a ↦ (ε a : 𝕜)
   have h_form : A * (J * Aᴴ * J) = 1 := by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq
-        (TauCeti.diagonal_intCast_units_mul_self ε) hA,
+      TauCeti.mul_mul_eq_of_mul_mul_eq (B := Aᴴ) (TauCeti.diagonal_intCast_units_mul_self ε) hA,
       TauCeti.diagonal_intCast_units_mul_self]
   have h_signed : ∑ j : n, (‖A i j‖ ^ 2 - 2 * ‖noncompactPart ε A i j‖ ^ 2) = 1 := by
     have h_entry : RCLike.re ((A * (J * Aᴴ * J)) i i) = 1 := by simp [h_form]

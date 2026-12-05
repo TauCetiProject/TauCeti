@@ -31,9 +31,6 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
-* `Matrix.mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq`: when `Matrix n n R` is Dedekind
-  finite (for example over any commutative semiring) with a `Star` operation on `R`, `K * K = 1`
-  and `Aᴴ * K * A = K` imply `A * K * Aᴴ = K`.
 
 ## References
 
@@ -184,18 +181,5 @@ theorem conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_
       exact absurd (neg_injective ((Int.units_ne_iff_eq_neg.1 hki).symm.trans
         (Int.units_ne_iff_eq_neg.1 hkj))) hij
     simp only [Matrix.add_apply, Matrix.one_apply, hne, ↓reduceIte, zero_add, hL, hR]
-
-/-- When `Matrix n n R` is Dedekind finite (for example over any commutative semiring) and `R` has
-a `Star` operation, if `K` is an involution (`K * K = 1`) and `Aᴴ * K * A = K`, then also
-`A * K * Aᴴ = K`. -/
-theorem mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq
-    [Fintype n] [DecidableEq n] [Semiring R] [IsDedekindFiniteMonoid (Matrix n n R)] [Star R]
-    {K A : Matrix n n R}
-    (hK : K * K = 1) (hA : Aᴴ * K * A = K) : A * K * Aᴴ = K := by
-  -- `K * Aᴴ * K` is a left inverse of `A`, hence also a right inverse.
-  have h : A * (K * Aᴴ * K) = 1 := _root_.mul_eq_one_comm.mp <| by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA, hK]
-  calc A * K * Aᴴ = A * (K * Aᴴ * K) * K := by simp only [Matrix.mul_assoc, hK, Matrix.mul_one]
-    _ = K := by rw [h, Matrix.one_mul]
 
 end Matrix
