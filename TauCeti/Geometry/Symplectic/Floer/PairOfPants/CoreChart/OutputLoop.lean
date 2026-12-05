@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
--- The rotation runs along the rays of the core chart to the output circle, so this file needs the
--- definitions of these rays and of the angles of the lobes, not only the API of the core chart.
-import all TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # The output loop of the core of the pair of pants
@@ -73,6 +70,64 @@ namespace TauCeti.Floer
 
 /-! ### The output loop of the core chart -/
 
+/-- The distance from the point `k / 2` to the output circle `‖w‖ = 2` along the ray at the angle
+`θ`: the positive root `R` of `R² + k R cos θ = 4 - k² / 4`, for `k² ≤ 16`. For `k = 1` it is
+`pairOfPantsOuterRadius θ`. -/
+private def outputRayRadius (k θ : ℝ) : ℝ :=
+  (-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2
+
+/-- The point of the output circle `‖w‖ = 2` on the ray at the angle `θ` from `k / 2`, in the real
+coordinates `ℝ × ℝ ≃ ℂ`. -/
+private def outputRayPoint (k θ : ℝ) : ℝ × ℝ :=
+  Complex.equivRealProdCLM (circleMap (k / 2 : ℝ) (outputRayRadius k θ) θ)
+
+/-- From `1/2` the ray at the angle `θ` meets the output circle at the distance
+`pairOfPantsOuterRadius θ`. -/
+private theorem outputRayPoint_one (θ : ℝ) :
+    outputRayPoint 1 θ =
+      Complex.equivRealProdCLM (circleMap (1 / 2) (pairOfPantsOuterRadius θ) θ) := by
+  simp only [outputRayPoint, outputRayRadius, pairOfPantsOuterRadius_def]
+  push_cast
+  ring_nf
+
+private theorem periodic_outputRayPoint (k : ℝ) : Periodic (outputRayPoint k) (2 * π) :=
+  fun θ ↦ by
+    simp only [outputRayPoint, outputRayRadius, Real.cos_add_two_pi, periodic_circleMap _ _ θ]
+
+/-- For `k² ≤ 16` the point `outputRayPoint k θ` lies on the circle `x² + y² = 4`. -/
+private theorem outputRayPoint_sq_add_sq {k : ℝ} (hk : k ^ 2 ≤ 16) (θ : ℝ) :
+    (outputRayPoint k θ).1 ^ 2 + (outputRayPoint k θ).2 ^ 2 = 4 := by
+  have hD : 0 ≤ (k * Real.cos θ) ^ 2 + 16 - k ^ 2 := by nlinarith [sq_nonneg (k * Real.cos θ)]
+  have hs := Real.sq_sqrt hD
+  have hcs := Real.cos_sq_add_sin_sq θ
+  simp only [outputRayPoint, outputRayRadius, circleMap, Complex.equivRealProdCLM_apply,
+    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
+    Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  linear_combination (1 / 4 : ℝ) * hs +
+    ((-(k * Real.cos θ) + √((k * Real.cos θ) ^ 2 + 16 - k ^ 2)) / 2) ^ 2 * hcs
+
+/-- The point `outputRayPoint k θ` depends smoothly on `k` and `θ` while `k² < 16`. -/
+private theorem contDiff_outputRayPoint {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : ℕ∞} {k θ : E → ℝ} (hk : ContDiff ℝ n k) (hθ : ContDiff ℝ n θ)
+    (hk₁₆ : ∀ x, k x ^ 2 < 16) : ContDiff ℝ n fun x ↦ outputRayPoint (k x) (θ x) := by
+  have hD : ContDiff ℝ n fun x ↦ √((k x * Real.cos (θ x)) ^ 2 + 16 - k x ^ 2) :=
+    ContDiff.sqrt (by fun_prop) fun x ↦
+      (by nlinarith [sq_nonneg (k x * Real.cos (θ x)), hk₁₆ x] :
+        0 < (k x * Real.cos (θ x)) ^ 2 + 16 - k x ^ 2).ne'
+  have hof : ContDiff ℝ n Complex.ofReal := Complex.ofRealCLM.contDiff
+  have heq : ContDiff ℝ n Complex.equivRealProdCLM := Complex.equivRealProdCLM.contDiff
+  unfold outputRayPoint outputRayRadius circleMap
+  fun_prop
+
+/-- From the centre `0` the ray at the angle `θ` meets the output circle at `2 e^{iθ}`. -/
+private theorem outputRayPoint_zero (θ : ℝ) :
+    outputRayPoint 0 θ = Complex.equivRealProdCLM (2 * Complex.exp (θ * Complex.I)) := by
+  have h4 : √(16 : ℝ) = 4 := by
+    rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  simp only [outputRayPoint, outputRayRadius, circleMap, zero_mul, neg_zero, zero_pow two_ne_zero,
+    zero_add, sub_zero, h4, zero_div, Complex.ofReal_zero]
+  norm_num
+
 /-- The parameter of the output loop of the core chart: the core chart runs through the point of
 the output circle on the ray from `1/2` at the angle `-π/2 - 2π coreLoopParam t`. It increases by
 `1` over each period, and it is constant near the integers. -/
@@ -126,30 +181,33 @@ through the points of the output circle on the rays from `1/2` at the angles
 `-π/2 - 2π coreLoopParam t`. -/
 private theorem pairOfPantsCoreChart_mk_one_eq_outputRayPoint (t : ℝ) :
     pairOfPantsCoreChart (1, t) = outputRayPoint 1 (-(π / 2) - 2 * π * coreLoopParam t) := by
-  set G := outputRayPoint 1
-  have hG : Periodic G (2 * π) := periodic_outputRayPoint 1
-  rw [pairOfPantsCoreChart_mk_one_eq_loopwiseTrans, ← apply_loopwiseTrans G]
+  have hG : Periodic (outputRayPoint 1) (2 * π) := periodic_outputRayPoint 1
   -- Both sides only depend on the fractional part of `t`, up to a multiple of `2π` in the angle.
-  have hper : Periodic (fun t ↦ loopwiseTrans (fun z ↦ lobeAngle (1 / 4) z.2)
-      (fun z ↦ lobeAngle (3 / 4) z.2) ((1 : ℝ), t)) 1 :=
-    fun t ↦ loopwiseTrans_apply_add_one _ _ _ _
+  have hper : Periodic (fun t ↦ pairOfPantsCoreChart (1, t)) 1 :=
+    fun t ↦ pairOfPantsCoreChart_apply_add_one 1 t
   have hx := hper.sub_int_mul_eq (x := t) ⌊t⌋
   rw [mul_one, Int.self_sub_floor] at hx
   rw [← hx, coreLoopParam_eq_floor_add_fract, show ∀ c : ℝ, -(π / 2) - 2 * π * (⌊t⌋ + c) =
-    -(π / 2) - 2 * π * c - ⌊t⌋ * (2 * π) from fun c ↦ by ring, hG.sub_int_mul_eq]
-  congr 1
+    -(π / 2) - 2 * π * c - ⌊t⌋ * (2 * π) from fun c ↦ by ring, hG.sub_int_mul_eq,
+    pairOfPantsCoreChart_mk_one, coreLoopParam_fract, outputRayPoint_one]
   have hfr := Int.fract_nonneg t
   have hfr₁ := Int.fract_lt_one t
-  rw [coreLoopParam_fract]
   rcases le_or_gt (Int.fract t) (1 / 2) with h | h
   · rw [loopwiseTrans_of_le _ _ hfr h,
       smoothTransition.zero_of_nonpos (show 6 * Int.fract t - 4 ≤ 0 by linarith)]
-    simp only [lobeAngle]
-    ring
+    set r := smoothTransition (6 * Int.fract t - 1)
+    have hθ : -(π / 2) - 2 * π * ((r + 0) / 2) = -(π / 2) - π * r := by ring
+    have hcos : Real.cos (-(π / 2) - π * r) = -Real.sin (π * r) := by
+      rw [show -(π / 2) - π * r = -(π * r + π / 2) by ring, Real.cos_neg, Real.cos_add_pi_div_two]
+    rw [hθ, pairOfPantsOuterRadius_def, hcos, neg_neg, neg_sq]
   · rw [loopwiseTrans_of_lt _ _ h hfr₁,
       smoothTransition.one_of_one_le (show 1 ≤ 6 * Int.fract t - 1 by linarith)]
-    simp only [lobeAngle]
-    ring
+    set r := smoothTransition (6 * Int.fract t - 4)
+    have hθ : -(π / 2) - 2 * π * ((1 + r) / 2) = -(3 * π / 2) - π * r := by ring
+    have hcos : Real.cos (-(3 * π / 2) - π * r) = Real.sin (π * r) := by
+      rw [show -(3 * π / 2) - π * r = -(π * r + π / 2 + π) by ring, Real.cos_neg,
+        Real.cos_add_pi, Real.cos_add_pi_div_two, neg_neg]
+    rw [hθ, pairOfPantsOuterRadius_def, hcos]
 
 /-! ### The rotation of the output loop -/
 
@@ -283,17 +341,13 @@ theorem rectangleIntegral_rectangleTrans_comp_pairOfPantsOutputRotation [IsManif
       rectangleIntegral φ D₀ (0, 0) (1, 1) + rectangleIntegral φ D₁ (0, 0) (1, 1) -
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have hcore : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ pairOfPantsCoreChart) :=
-    hu.comp_contMDiff contDiff_pairOfPantsCoreChart.contMDiff fun z ↦
-      truncation_subset 0 (pairOfPantsCoreChart_mem_preimage_truncation z)
-  have hmatch (t : ℝ) : loopwiseTrans D₀ D₁ (1, t) = (u ∘ pairOfPantsCoreChart) (0, t) := by
-    rw [Function.comp_apply, pairOfPantsCoreChart_mk_zero, apply_loopwiseTrans u]
-    exact loopwiseTrans_congr (fun r _ ↦ h₀ r) (fun r _ ↦ h₁ r)
   have hrot : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ pairOfPantsOutputRotation) :=
     hu.comp_contMDiff contDiff_pairOfPantsOutputRotation.contMDiff
       pairOfPantsOutputRotation_mem_thricePuncturedSphereReal
   rw [rectangleIntegral_rectangleTrans hφ
-    (contMDiff_rectangleTrans (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀) hcore hmatch) hrot
+    (contMDiff_rectangleTrans (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
+      (contMDiff_comp_pairOfPantsCoreChart hu)
+      (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t))) hrot
     (fun t ↦ by
       rw [rectangleTrans_apply_one, Function.comp_apply, Function.comp_apply,
         pairOfPantsOutputRotation_mk_of_nonpos le_rfl]),
