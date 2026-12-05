@@ -36,8 +36,8 @@ public import Mathlib.Algebra.Group.Units.Defs
 * `Commute.apply_right_of_conj`: if `g` commutes with `h` and a map `T` takes `g * h * g⁻¹` to
   `g * T h * g⁻¹`, then `g` commutes with `T h`. So a map that commutes with conjugation maps
   every centralizer to itself.
-* `TauCeti.mul_mul_eq_of_mul_mul_eq`: in a Dedekind-finite monoid, if `K * K = 1` and
-  `B * K * A = K`, then `A * K * B = K`.
+* `TauCeti.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
+  `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 -/
 
 public section
@@ -162,14 +162,19 @@ end Commute
 
 namespace TauCeti
 
-/-- In a Dedekind-finite monoid, if `K` is an involution (`K * K = 1`) and `B * K * A = K`, then
-also `A * K * B = K`. -/
-theorem mul_mul_eq_of_mul_mul_eq {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M]
-    {K A B : M} (hK : K * K = 1) (h : B * K * A = K) : A * K * B = K := by
-  -- `K * B * K` is a left inverse of `A`, hence also a right inverse.
-  have h1 : A * (K * B * K) = 1 := _root_.mul_eq_one_comm.mp <| by
-    rw [mul_assoc, mul_assoc, ← mul_assoc B, h, hK]
-  calc A * K * B = A * (K * B * K) * K := by simp only [mul_assoc, hK, mul_one]
-    _ = K := by rw [h1, one_mul]
+/-- In a Dedekind-finite monoid, `B * K * A = K` holds if and only if `A * K⁻¹ * B = K⁻¹`,
+for any unit `K : Mˣ`. -/
+theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M]
+    (K : Mˣ) {A B : M} : B * (K : M) * A = K ↔ A * (↑K⁻¹ : M) * B = ↑K⁻¹ := by
+  constructor <;> intro h
+  · have h1 : A * (↑K⁻¹ * B * K) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc B, h, Units.inv_mul]
+    calc A * ↑K⁻¹ * B = A * (↑K⁻¹ * B * K) * ↑K⁻¹ := by
+          simp only [mul_assoc, Units.mul_inv, mul_one]
+      _ = ↑K⁻¹ := by rw [h1, one_mul]
+  · have h1 : B * (K * A * ↑K⁻¹) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc A, h, Units.mul_inv]
+    calc B * K * A = B * (K * A * ↑K⁻¹) * K := by simp only [mul_assoc, Units.inv_mul, mul_one]
+      _ = K := by rw [h1, one_mul]
 
 end TauCeti
