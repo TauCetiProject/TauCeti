@@ -188,8 +188,8 @@ theorem rank_horizontal_le [Differential.ContainConstants K F] :
       (hs.map' _ (Submodule.ker_subtype _))
   exact hF.cardinal_le_rank
 
-/-- **Finiteness of the horizontal kernel**: the dimension of the horizontal kernel over `K` is
-at most the dimension of `V` over `F`. -/
+/-- **Dimension bound for the horizontal kernel**: the dimension of the horizontal kernel over
+`K` is at most the dimension of `V` over `F`. See `finiteDimensional_horizontal` for finiteness. -/
 theorem finrank_horizontal_le [Differential.ContainConstants K F] [FiniteDimensional F V] :
     finrank K (hD.horizontal K hK) ≤ finrank F V :=
   finrank_le_of_rank_le ((hD.rank_horizontal_le hK).trans_eq (finrank_eq_rank F V).symm)
