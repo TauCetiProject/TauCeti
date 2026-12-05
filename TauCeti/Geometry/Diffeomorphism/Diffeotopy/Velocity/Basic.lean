@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
+import TauCeti.Geometry.Manifold.Instances.Icc.Curve
 
 /-!
 # The velocity field of a diffeotopy
@@ -26,6 +27,12 @@ time derivative `∂ₜ φ_t x` at the initial position `x` is its Lagrangian de
 (`TauCeti.Diffeotopy.velocity_eq_eulerianField`); it is defined from the diffeotopy alone, with
 one-sided time derivatives at the time ends.
 
+Along a trajectory whose time is reparametrized by a curve `β : ℝ → [0, 1]`, the chain rule reads
+the velocity as `∂ₛ φ_{β s} x = β' s • X_{β s} (φ_{β s} x)`
+(`TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`), also where `β` meets an end of
+`[0, 1]`. For the trajectory over real times clamped to `[0, 1]` this is the velocity field itself
+at interior times (`TauCeti.Diffeotopy.curveVelocity_projIcc_eq_velocity`).
+
 On spatial tangent vectors the motion acts by the differential of the time slice,
 `dΦ_(x, t) (v, 0) = dφ_t v` (`TauCeti.Diffeotopy.mfderiv_cylinderMap_inl`). Differentiating
 `φ_t ∘ φ_t⁻¹ = id` in time then expresses the velocity of the inverse diffeotopy through the
@@ -41,6 +48,10 @@ velocity field: the time derivative of `φ_t⁻¹ x` is carried by `dφ_t` to `-
 ## Main results
 
 * `TauCeti.Diffeotopy.velocity_apply`: `X_t (φ_t y) = ∂ₜ φ_t y`.
+* `TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`: the velocity of the
+  reparametrized trajectory `s ↦ φ_{β s} x` is `β' s • X_{β s} (φ_{β s} x)`.
+* `TauCeti.Diffeotopy.curveVelocity_projIcc_eq_velocity`: at interior times, the trajectory
+  `u ↦ φ_u x` has velocity `X_u (φ_u x)`.
 * `TauCeti.Diffeotopy.velocity_eq_eulerianField`: comparison with the Eulerian field of an
   extension of the diffeotopy to all times.
 * `TauCeti.Diffeotopy.velocity_refl`: the constant diffeotopy has zero velocity.
@@ -95,6 +106,46 @@ theorem velocity_apply (t : I) (y : M) :
     Φ.velocity t (Φ (t, y)) = mfderiv (J.prod (𝓡∂ 1)) J Φ.cylinderMap (y, t)
       ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) := by
   rw [velocity_def, symm_apply_mk_apply]
+
+/-- **The velocity of a reparametrized trajectory.** For a time reparametrization
+`β : ℝ → [0, 1]` differentiable at `s`, the curve `r ↦ φ_{β r} x` has at `s` the velocity
+`β' s • X_{β s} (φ_{β s} x)`, also where `β` meets an end of `[0, 1]`. -/
+theorem curveVelocity_comp_eq_deriv_smul_velocity (hn : 1 ≤ n) (x : M) {β : ℝ → I} {s : ℝ}
+    (hβ : MDifferentiableAt 𝓘(ℝ) (𝓡∂ 1) β s) :
+    Manifold.curveVelocity J (fun r ↦ Φ (β r, x)) s =
+      deriv (fun r ↦ (β r : ℝ)) s • Φ.velocity (β s) (Φ (β s, x)) := by
+  have hc : MDifferentiableAt 𝓘(ℝ) (J.prod (𝓡∂ 1)) (fun r ↦ (x, β r)) s :=
+    mdifferentiableAt_const.prodMk hβ
+  have hΨ : MDifferentiableAt (J.prod (𝓡∂ 1)) J Φ.cylinderMap (x, β s) :=
+    Φ.contMDiff_cylinderMap.mdifferentiableAt (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
+  -- The curve `r ↦ (x, β r)` has velocity `β' s • (0, ∂ₜ)`.
+  have hd : mfderiv 𝓘(ℝ) (J.prod (𝓡∂ 1)) (fun r ↦ (x, β r)) s 1 =
+      deriv (fun r ↦ (β r : ℝ)) s •
+        (((0 : E), (1 : TangentSpace (𝓡∂ 1) (β s))) : TangentSpace (J.prod (𝓡∂ 1)) (x, β s)) := by
+    rw [mfderiv_prodMk mdifferentiableAt_const hβ]
+    exact Prod.ext ((congrArg (· 1)
+      (mfderiv_const : mfderiv 𝓘(ℝ) J (fun _ : ℝ ↦ x) s = 0)).trans (smul_zero _).symm)
+      (mfderiv_Icc_apply_one_eq_deriv_smul hβ)
+  have hcomp : (fun r ↦ Φ (β r, x)) = Φ.cylinderMap ∘ fun r ↦ (x, β r) :=
+    funext fun r ↦ (cylinderMap_apply Φ (x, β r)).symm
+  rw [Manifold.curveVelocity_apply, velocity_apply, hcomp]
+  -- The tangent spaces at `φ_{β s} x` and at the motion of `(x, β s)` are both `E`, so the chain
+  -- rule is applied by `exact` rather than `rw`.
+  exact (mfderiv_comp_apply s hΨ hc 1).trans ((congrArg _ hd).trans (map_smul _ _ _))
+
+/-- **The velocity of a trajectory at interior times.** At a time `t ∈ (0, 1)`, the trajectory
+`u ↦ φ_u x`, over real times clamped to `[0, 1]`, has the velocity `X_t (φ_t x)`. -/
+theorem curveVelocity_projIcc_eq_velocity (hn : 1 ≤ n) (x : M) {t : ℝ}
+    (ht : t ∈ Set.Ioo (0 : ℝ) 1) :
+    Manifold.curveVelocity J (fun u ↦ Φ (Set.projIcc 0 1 zero_le_one u, x)) t =
+      Φ.velocity (Set.projIcc 0 1 zero_le_one t) (Φ (Set.projIcc 0 1 zero_le_one t, x)) := by
+  -- Near an interior time, the clamp `projIcc` is the identity, so its derivative is `1`.
+  have h1 : deriv (fun u ↦ (Set.projIcc (0 : ℝ) 1 zero_le_one u : ℝ)) t = 1 :=
+    ((hasDerivAt_id t).congr_of_eventuallyEq (Filter.eventually_of_mem
+      (Ioo_mem_nhds ht.1 ht.2) fun u hu ↦
+      congrArg Subtype.val (Set.projIcc_of_mem _ (Set.Ioo_subset_Icc_self hu)))).deriv
+  rw [Φ.curveVelocity_comp_eq_deriv_smul_velocity hn x (mdifferentiableAt_projIcc ht), h1,
+    one_smul]
 
 /-- **The velocity field is the Eulerian field of an extension.** Let `φ : ℝ → M ≃ M` be a family
 of bijections which agrees with the diffeotopy at the times of `[0, 1]`. Where the trajectory
