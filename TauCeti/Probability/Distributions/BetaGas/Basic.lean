@@ -365,20 +365,20 @@ theorem betaGasMeasure_zero_beta {n : ℕ} (hn : n ≠ 0) (V : ℝ → ℝ) :
   rw [betaGasMeasure_def, hp, withDensity_zero]
 
 /-- The one-particle weight is `exp (-(β / 2) V x)`. -/
-@[simp] theorem betaGasWeight_one (β : ℝ) (V : ℝ → ℝ) (x : Fin 1 → ℝ) :
+@[simp] theorem betaGasWeight_one_size (β : ℝ) (V : ℝ → ℝ) (x : Fin 1 → ℝ) :
     betaGasWeight 1 β V x = exp (-(β / 2) * V (x 0)) := by
   simp [betaGasWeight_def]
 
 /-- The one-particle partition function is the integral of `exp (-(β / 2) V)` over `ℝ`. -/
-theorem betaGasPartitionFunction_one (β : ℝ) (V : ℝ → ℝ) :
+theorem betaGasPartitionFunction_one_size (β : ℝ) (V : ℝ → ℝ) :
     betaGasPartitionFunction 1 β V = ∫ t, exp (-(β / 2) * V t) := by
-  rw [betaGasPartitionFunction_def, funext (betaGasWeight_one β V)]
+  rw [betaGasPartitionFunction_def, funext (betaGasWeight_one_size β V)]
   exact (volume_preserving_funUnique (Fin 1) ℝ).integral_comp'
     (g := fun t ↦ exp (-(β / 2) * V t))
 
 /-- The one-particle beta gas is the law on `ℝ` with density `exp (-(β / 2) V)` divided by its
 integral. -/
-theorem betaGasMeasure_one_map_eval_zero (β : ℝ) (V : ℝ → ℝ) :
+theorem betaGasMeasure_one_size_map_eval_zero (β : ℝ) (V : ℝ → ℝ) :
     (betaGasMeasure 1 β V).map (fun x ↦ x 0) = volume.withDensity fun t ↦
       ENNReal.ofReal (exp (-(β / 2) * V t) / ∫ s, exp (-(β / 2) * V s)) := by
   let e := MeasurableEquiv.funUnique (Fin 1) ℝ
@@ -388,7 +388,7 @@ theorem betaGasMeasure_one_map_eval_zero (β : ℝ) (V : ℝ → ℝ) :
   have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal 1 β V x)) = (fun t ↦
       ENNReal.ofReal (exp (-(β / 2) * V t) / ∫ s, exp (-(β / 2) * V s))) ∘ e := by
     funext x
-    simp [betaGasPDFReal_def, betaGasPartitionFunction_one, he]
+    simp [betaGasPDFReal_def, betaGasPartitionFunction_one_size, he]
   rw [← he, betaGasMeasure_def, hpdf, e.measurableEmbedding.map_withDensity_comp, hvol.map_eq]
 
 /-- The quadratic-potential weight as an exponential times a product of pairwise distances. -/

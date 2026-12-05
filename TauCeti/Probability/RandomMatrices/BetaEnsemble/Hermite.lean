@@ -172,14 +172,14 @@ theorem hermiteBetaPartition_pos (hβ : 0 < β) (n : ℕ) : 0 < hermiteBetaParti
 @[simp]
 theorem hermiteBetaWeight_one (β : ℝ) (x : Fin 1 → ℝ) :
     hermiteBetaWeight β 1 x = rexp (-(β / 4) * x 0 ^ 2) := by
-  rw [← betaGasWeight_quadratic_eq_hermite, betaGasWeight_one]
+  rw [← betaGasWeight_quadratic_eq_hermite, betaGasWeight_one_size]
   ring_nf
 
 /-- The partition function of the one-point Hermite beta ensemble is `√(4π / β)`. -/
 @[simp]
 theorem hermiteBetaPartition_one (β : ℝ) : hermiteBetaPartition β 1 = √(4 * π / β) := by
   have h (y : ℝ) : rexp (-(β / 2) * (y ^ 2 / 2)) = rexp (-(β / 4) * y ^ 2) := by ring_nf
-  rw [← betaGasPartitionFunction_quadratic_eq_hermite, betaGasPartitionFunction_one, funext h,
+  rw [← betaGasPartitionFunction_quadratic_eq_hermite, betaGasPartitionFunction_one_size, funext h,
     integral_gaussian, div_div_eq_mul_div, mul_comm π 4]
 
 /-- The **normalized Hermite beta density**, the weight divided by the partition function. -/
@@ -297,8 +297,8 @@ the centred Gaussian of variance `2 / β`, whose density is proportional to `exp
 theorem hermiteBetaEnsemble_one_map_eval_zero (hβ : 0 < β) :
     (hermiteBetaEnsemble β 1).map (fun x ↦ x 0) = gaussianReal 0 (2 / β).toNNReal := by
   have hv : (2 / β).toNNReal ≠ 0 := by simpa using hβ
-  rw [← betaGasMeasure_quadratic_eq_hermite, betaGasMeasure_one_map_eval_zero,
-    ← betaGasPartitionFunction_one, betaGasPartitionFunction_quadratic_eq_hermite,
+  rw [← betaGasMeasure_quadratic_eq_hermite, betaGasMeasure_one_size_map_eval_zero,
+    ← betaGasPartitionFunction_one_size, betaGasPartitionFunction_quadratic_eq_hermite,
     hermiteBetaPartition_one, gaussianReal_of_var_ne_zero 0 hv]
   congr 1
   funext y
