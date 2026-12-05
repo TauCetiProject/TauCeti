@@ -80,6 +80,8 @@ elements of `M`, on which such structure is defined. The image is represented in
   cone of `f` when `g` is a chain map and `h` is a null-homotopy of `g ∘ f`.
 * `LinearMap.ker_le_range_mappingCone_iff`: a linear chain map over a single coefficient ring
   induces a bijection on homology exactly when its mapping cone is exact.
+* `LinearMap.ker_le_range_mappingCone_iff_forall_exists`: the mapping cone of `f` is exact
+  exactly when every relative cycle of `f` is a relative boundary.
 * `LinearMap.ker_le_range_sumMappingCone_iff`: the kernel of the mapping cone on `(ι ⊕ κ) →₀ S` lies
   in its range exactly when the same holds for the mapping cone on `(ι →₀ S) × (κ →₀ S)`.
 * `HomologicalComplex.quasiIso_iff_bijective_homologyMap`: a morphism of complexes of modules of
@@ -560,6 +562,30 @@ theorem coprod_comp_mappingCone {P : Type*} [AddCommGroup P] [Module S P] {q : P
   abel
 
 end MappingCone
+
+section MappingConeExact
+
+variable {S M N : Type*} [Semiring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N}
+
+/-- The mapping cone of `f` is exact, every element it kills being in its image, exactly when
+every relative cycle is a relative boundary: whenever `d x = 0` and `f x = e y`, there are `u` and
+`v` with `d u = x` and `f u + e v = y`. -/
+theorem ker_le_range_mappingCone_iff_forall_exists (f : M →ₗ[S] N) :
+    ker (mappingCone d e f) ≤ range (mappingCone d e f) ↔
+      ∀ x y, d x = 0 → f x = e y → ∃ u v, d u = x ∧ f u + e v = y := by
+  constructor
+  · intro H x y hx hxy
+    -- The pair `(x, -y)` is a cycle of the cone, the boundary of some `(u, v)`.
+    obtain ⟨⟨u, v⟩, huv⟩ := H (x := (x, -y)) (by simp [hx, hxy])
+    simp only [mappingCone_apply, Prod.mk.injEq] at huv
+    exact ⟨-u, -v, by rw [map_neg, huv.1], by rw [map_neg, map_neg, ← neg_add, huv.2, neg_neg]⟩
+  · rintro H ⟨x, y⟩ hxy
+    simp only [mem_ker, mappingCone_apply, Prod.mk_eq_zero, neg_eq_zero] at hxy
+    obtain ⟨u, v, hu, huv⟩ := H x (-y) hxy.1 (by rw [map_neg, eq_neg_of_add_eq_zero_left hxy.2])
+    exact ⟨(-u, -v), by simp [hu, ← neg_add, huv]⟩
+
+end MappingConeExact
 
 section Ring
 
