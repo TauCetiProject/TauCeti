@@ -36,6 +36,8 @@ A flow `ϕ` is *topologically mixing* when for all nonempty open sets `U` and `V
   mixing, for any `t > 0`. The forward implication restricts to the times `n t`; the converse
   covers the offsets `[0, t]` by finitely many short intervals, along each of which a fixed open
   set flows into `V`.
+* `Flow.not_isTopologicallyMixing_of_apply_eq_id`: a real flow on a Hausdorff space with two points
+  whose time-`t` map is the identity for some `t > 0` is not mixing.
 -/
 
 public section
@@ -132,6 +134,12 @@ theorem isTopologicallyMixing_of_apply {t : ℝ} (ht : 0 < t)
 theorem isTopologicallyMixing_iff_apply {t : ℝ} (ht : 0 < t) :
     ϕ.IsTopologicallyMixing ↔ TauCeti.IsTopologicallyMixing (ϕ t) :=
   ⟨fun h ↦ h.isTopologicallyMixing_apply ht, isTopologicallyMixing_of_apply ht⟩
+
+/-- **Periodic flows are not mixing.** A real flow on a Hausdorff space with two distinct points
+whose time-`t` map is the identity for some `t > 0` is not topologically mixing. -/
+theorem not_isTopologicallyMixing_of_apply_eq_id [T2Space X] [Nontrivial X] {t : ℝ} (ht : 0 < t)
+    (hϕ : ϕ t = id) : ¬ ϕ.IsTopologicallyMixing := fun h ↦
+  TauCeti.not_isTopologicallyMixing_id (hϕ ▸ h.isTopologicallyMixing_apply ht)
 
 end Real
 

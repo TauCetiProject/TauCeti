@@ -18,8 +18,9 @@ Let `K` be a number field and `ι` a finite type. This file shows that the Schwa
 `S(𝔸_K^ι)` (`TauCeti.GlobalNumberFields.adelePiSchwartzBruhat`) is the `ℂ`-span of the tensors
 `φ_∞ ⊗ ⊗_{v < ∞} f_v`, with `φ_∞` a Schwartz function on `K_∞^ι` and each `f_v` the indicator of a
 compact open box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`
-(`TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_eq_span_finprod`). For each such tensor,
-`f_v` is the indicator of `O_v^ι` for all but finitely many places `v`
+(`TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_eq_span_finprod`); each such tensor lies in
+`S(𝔸_K^ι)` (`TauCeti.GlobalNumberFields.adelePiTensor_localCoset_mem_adelePiSchwartzBruhat`).
+For each such tensor, `f_v` is the indicator of `O_v^ι` for all but finitely many places `v`
 (`IsDedekindDomain.FiniteAdeleRing.eventually_pi_localCoset_eq`).
 
 Conversely, for any `f_v : K_v^ι → ℂ` locally constant with compact support, with
@@ -50,6 +51,23 @@ variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
 local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
 
 open scoped Classical in
+/-- **Tensors over the places are Schwartz–Bruhat.** For finite ideles `tᵢ`, finite adeles `yᵢ` and
+`φ` Schwartz on `K_∞^ι`, the tensor `x ↦ φ (x_∞) ∏ᶠ v, f_v (x_v)`, with `f_v` the indicator of the
+box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`, lies in `S(𝔸_K^ι)`. -/
+theorem adelePiTensor_localCoset_mem_adelePiSchwartzBruhat (φ : 𝓢(ι → mixedSpace K, ℂ))
+    (t : ι → (𝔸f)ˣ) (y : ι → 𝔸f) :
+    (adelePiTensor K φ fun b ↦ ∏ᶠ v,
+      ((univ : Set ι).pi fun i ↦ localCoset (t i) (y i) v).indicator 1 fun i ↦ b i v) ∈
+      adelePiSchwartzBruhat K ι := by
+  simp_rw [← prod_indicator_finiteAdelicIdeal_sub_eq_finprod]
+  exact adelePiTensor_prod_mem_adelePiSchwartzBruhat φ
+    (fun i ↦ OpenAddSubgroup.isLocallyConstant_indicator_sub
+      ⟨(finiteAdelicIdeal (toFractionalIdeal (t i))).toAddSubgroup,
+        isOpen_finiteAdelicIdeal _⟩ (y i))
+    fun i ↦ IsCompact.hasCompactSupport_indicator_sub
+      (Units.isCompact_finiteAdelicIdeal (toFractionalIdeal (t i))) 1 (y i)
+
+open scoped Classical in
 variable (K ι) in
 /-- **`S(𝔸_K^ι)` is spanned by tensors over the places.** The Schwartz–Bruhat space `S(𝔸_K^ι)` is
 the `ℂ`-span of the tensors `x ↦ φ (x_∞) ∏ᶠ v, f_v (x_v)`, with `φ` Schwartz on `K_∞^ι` and `f_v`
@@ -78,13 +96,7 @@ theorem adelePiSchwartzBruhat_eq_span_finprod :
     | add _ _ _ _ hf hg => exact add_mem hf hg
     | smul c _ _ hf => exact Submodule.smul_mem _ c hf
   · rintro _ ⟨φ, t, y, rfl⟩
-    simp_rw [← prod_indicator_finiteAdelicIdeal_sub_eq_finprod]
-    exact adelePiTensor_prod_mem_adelePiSchwartzBruhat φ
-      (fun i ↦ OpenAddSubgroup.isLocallyConstant_indicator_sub
-        ⟨(finiteAdelicIdeal (toFractionalIdeal (t i))).toAddSubgroup,
-          isOpen_finiteAdelicIdeal _⟩ (y i))
-      fun i ↦ IsCompact.hasCompactSupport_indicator_sub
-        (Units.isCompact_finiteAdelicIdeal (toFractionalIdeal (t i))) 1 (y i)
+    exact adelePiTensor_localCoset_mem_adelePiSchwartzBruhat φ t y
 
 /-! ### Restricted tensors of local test functions -/
 

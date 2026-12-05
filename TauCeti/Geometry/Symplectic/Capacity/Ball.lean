@@ -12,6 +12,7 @@ import TauCeti.Analysis.ODE.Yorke
 import TauCeti.Geometry.Symplectic.Capacity.Levels
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Hamiltonian.Hessian
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The `π₁`-sensitive capacity of a ball is at least its area

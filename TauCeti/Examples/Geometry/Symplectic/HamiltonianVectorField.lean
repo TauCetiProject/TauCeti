@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Symplectic.Floer.Examples.LinearPerturbation
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Examples: Hamiltonian vector fields on the plane

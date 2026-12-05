@@ -105,7 +105,6 @@ inequality of arithmetic and geometric means.
 * `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
   `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
 * `ENNReal.tsum_sum_mul_le_of_card_le`: Cauchy–Schwarz for a banded double sum in `ℝ≥0∞`.
-* `Real.Lq_le_Lp_of_nonneg`: the same for finite sums of nonnegative reals.
 * `Real.Lp_le_mul_Lp_of_nonneg`: termwise domination `0 ≤ f i ≤ c * g i` bounds the finite
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
@@ -572,28 +571,6 @@ theorem tsum_sum_mul_le_of_card_le {ι : Type*} [DecidableEq ι] (W : ι → Fin
 end ENNReal
 
 namespace Real
-
-/-- The `ℓᵖ` norms of a finite nonnegative real family decrease as the exponent grows: for
-`0 < p ≤ q`, `(∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p)`. -/
-theorem Lq_le_Lp_of_nonneg {ι : Type*} (s : Finset ι) {f : ι → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i)
-    {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
-    (∑ i ∈ s, f i ^ q) ^ (1 / q) ≤ (∑ i ∈ s, f i ^ p) ^ (1 / p) := by
-  have hq : 0 < q := hp.trans_le hpq
-  -- Transport the unconditional `ℝ≥0∞` inequality along `ENNReal.ofReal`.
-  have hofReal {r : ℝ} (hr : 0 < r) :
-      ENNReal.ofReal ((∑ i ∈ s, f i ^ r) ^ (1 / r)) =
-        (∑' i : s, ENNReal.ofReal (f i) ^ r) ^ (1 / r) := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun i hi ↦
-        rpow_nonneg (hf i hi) r) (one_div_nonneg.2 hr.le), tsum_fintype,
-      ENNReal.ofReal_sum_of_nonneg fun i hi ↦ rpow_nonneg (hf i hi) r]
-    congr 1
-    rw [← Finset.sum_coe_sort s]
-    exact Finset.sum_congr rfl fun i _ ↦ (ENNReal.ofReal_rpow_of_nonneg
-        (hf i i.property) hr.le).symm
-  have h := ENNReal.Lq_le_Lp_tsum (fun i : s ↦ ENNReal.ofReal (f i)) hp hpq
-  rw [← hofReal hq, ← hofReal hp] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (rpow_nonneg (Finset.sum_nonneg fun i hi ↦
-    rpow_nonneg (hf i hi) p) _)).1 h
 
 /-- For `0 < p ≤ q`, the finite `ℓᵖ` expression of a nonnegative family is at most
 `#s ^ (1 / p - 1 / q)` times its `ℓ^q` expression, by weighted Hölder. -/

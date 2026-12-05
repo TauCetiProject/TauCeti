@@ -72,6 +72,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   descent is the only homomorphism factoring it.
 * `Function.Injective.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from
   `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
+* `RingHom.toSemilinearMapOfAlgebra`: views an algebra-compatible ring endomorphism `ψ : K →+* K`
+  as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`.
 
 ## Implementation notes
 
@@ -352,3 +354,23 @@ theorem Function.Injective.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring 
   refine hj ?_
   rw [map_smul, map_smul, Algebra.smul_def, Algebra.smul_def, hab, ← mul_assoc,
     Algebra.commutes, h_mul]
+
+section Semilinear
+
+/-- View a ring endomorphism `ψ : K →+* K` compatible with `φ : B →+* B` along `algebraMap B K`
+as a `φ`-semilinear endomorphism `K →ₛₗ[φ] K`. -/
+def RingHom.toSemilinearMapOfAlgebra {B K : Type*} [CommSemiring B] [Semiring K] [Algebra B K]
+    (ψ : K →+* K) {φ : B →+* B} (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) :
+    K →ₛₗ[φ] K where
+  toFun := ψ
+  map_add' := map_add ψ
+  map_smul' b y := by rw [Algebra.smul_def, map_mul, hφψ, ← Algebra.smul_def]
+
+/-- `RingHom.toSemilinearMapOfAlgebra` agrees pointwise with the underlying ring homomorphism. -/
+@[simp]
+theorem RingHom.toSemilinearMapOfAlgebra_apply {B K : Type*} [CommSemiring B] [Semiring K]
+    [Algebra B K] (ψ : K →+* K) {φ : B →+* B}
+    (hφψ : ∀ b : B, ψ (algebraMap B K b) = algebraMap B K (φ b)) (x : K) :
+    ψ.toSemilinearMapOfAlgebra hφψ x = ψ x := (rfl)
+
+end Semilinear

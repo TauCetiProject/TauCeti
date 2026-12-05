@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.Continuation
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Continuation maps for row-finite twisted modules
@@ -18,7 +19,10 @@ source generator. Its equation says that the differential of this row is the ima
 source differential row. The DG Leibniz rule extends this generator equation to a chain map
 on the entire free left module. No finiteness assumption on either generator set is needed.
 
-Composition substitutes finite rows into finite rows, so it again has finite rows. Tensoring
+Composition substitutes finite rows into finite rows, so it again has finite rows. A map of
+generators preserving the indices and the rows gives the continuation cocycle sending each
+generator to its image (`TauCeti.RowFiniteContinuationCocycle.ofMapDomain`), which relabels
+vectors. Tensoring
 with a DG right module gives continuation maps on finite-support coefficient vectors. These
 maps preserve total degree and commute with the twisted coefficient differentials. This is
 ordinary tensor functoriality, not a claim that the twisted modules are resolutions.
@@ -203,6 +207,56 @@ theorem comp_assoc (μ : RowFiniteContinuationCocycle mQ mS)
   -- so the pointwise comp_ν rewrite needs function extensionality here.
   rw [show (μ.comp κ hA).ν = fun z ↦ Finsupp.linearCombination A κ.ν (μ.ν z) from
     funext fun z ↦ comp_ν μ κ hA z]
+
+/-- **The continuation cocycle of a relabelling of generators.** If `e : P → Q` preserves the
+indices and carries the row of each `x` to the row of `e x`, sending each generator `x` to the
+generator `e x` is a continuation cocycle. On vectors it is the relabelling `Finsupp.mapDomain e`
+(`TauCeti.RowFiniteContinuationCocycle.linearCombination_ofMapDomain_ν`). -/
+def ofMapDomain (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
+    (hm : ∀ x, mQ.m (e x) = Finsupp.mapDomain e (mP.m x)) (hA : IsDGAlgebra 𝒜 d) :
+    RowFiniteContinuationCocycle mP mQ where
+  ν x := Finsupp.single (e x) 1
+  mem_graded x y := by
+    classical
+    by_cases hxy : e x = y
+    · subst y
+      simpa [hind] using SetLike.one_mem_graded 𝒜
+    · simp [Finsupp.single_eq_of_ne (Ne.symm hxy)]
+  continuation x := by
+    rw [mQ.differential_single_one hA, hm, Finsupp.linearCombination_single_one_eq_mapDomain]
+
+@[simp]
+theorem ofMapDomain_ν (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
+    (hm : ∀ x, mQ.m (e x) = Finsupp.mapDomain e (mP.m x)) (hA : IsDGAlgebra 𝒜 d) (x : P) :
+    (ofMapDomain e hind hm hA).ν x = Finsupp.single (e x) 1 :=
+  (rfl)
+
+/-- The continuation cocycle of a relabelling acts on vectors by relabelling them. -/
+@[simp]
+theorem linearCombination_ofMapDomain_ν (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
+    (hm : ∀ x, mQ.m (e x) = Finsupp.mapDomain e (mP.m x)) (hA : IsDGAlgebra 𝒜 d) (f : P →₀ A) :
+    Finsupp.linearCombination A (ofMapDomain e hind hm hA).ν f = Finsupp.mapDomain e f :=
+  Finsupp.linearCombination_single_one_eq_mapDomain e f
+
+/-- The relabelling along the identity is the identity continuation cocycle. -/
+@[simp]
+theorem ofMapDomain_id (hind : ∀ x, indP (id x) = indP x)
+    (hm : ∀ x, mP.m (id x) = Finsupp.mapDomain id (mP.m x)) (hA : IsDGAlgebra 𝒜 d) :
+    ofMapDomain id hind hm hA = refl mP hA := by
+  ext x y
+  simp
+
+/-- The composite of two relabellings is the relabelling along the composite map. -/
+@[simp]
+theorem ofMapDomain_comp (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
+    (hm : ∀ x, mQ.m (e x) = Finsupp.mapDomain e (mP.m x)) (e' : Q → S)
+    (hind' : ∀ y, indS (e' y) = indQ y) (hm' : ∀ y, mS.m (e' y) = Finsupp.mapDomain e' (mQ.m y))
+    (hA : IsDGAlgebra 𝒜 d) :
+    (ofMapDomain e hind hm hA).comp (ofMapDomain e' hind' hm' hA) hA =
+      ofMapDomain (e' ∘ e) (fun x ↦ (hind' (e x)).trans (hind x))
+        (fun x ↦ by rw [Function.comp_apply, hm', hm, ← Finsupp.mapDomain_comp]) hA := by
+  ext x y
+  simp
 
 section Coefficients
 

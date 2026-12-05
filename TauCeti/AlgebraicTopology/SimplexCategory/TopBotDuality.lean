@@ -20,7 +20,8 @@ This file constructs the strict category duality between `TauCeti.SimplexCategor
 * `TauCeti.SimplexCategory.topPreservingOpToBotPreserving`: `Δ_⊤ᵒᵖ ⥤ Δ_⊥`.
 * `TauCeti.SimplexCategory.botPreservingToTopPreservingOp`: `Δ_⊥ ⥤ Δ_⊤ᵒᵖ`.
 * `TauCeti.SimplexCategory.topBotIsoCat`: `IsoCat TopPreservingᵒᵖ BotPreserving` (whose underlying
-  equivalence is `topBotIsoCat.toEquivalence`).
+  equivalence is `topBotIsoCat.toEquivalence`). Both duality functors are therefore
+  `Functor.IsIso`, hence full and faithful.
 
 ## References
 
@@ -198,5 +199,15 @@ theorem topBotIsoCat_functor :
 @[simp]
 theorem topBotIsoCat_inverse :
     topBotIsoCat.inverse = botPreservingToTopPreservingOp := (rfl)
+
+/-- `topPreservingOpToBotPreserving` is an isomorphism of categories, so in particular it is
+full and faithful. -/
+instance : topPreservingOpToBotPreserving.IsIso :=
+  inferInstanceAs topBotIsoCat.functor.IsIso
+
+/-- `botPreservingToTopPreservingOp` is an isomorphism of categories, so in particular it is
+full and faithful. -/
+instance : botPreservingToTopPreservingOp.IsIso :=
+  inferInstanceAs topBotIsoCat.inverse.IsIso
 
 end TauCeti.SimplexCategory

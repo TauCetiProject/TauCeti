@@ -269,6 +269,10 @@ differential. -/
 def vertexDifferential : Module.End R ((S : Finset ι) → C S) :=
   LinearMap.piMap fun S ↦ H.arrow S S
 
+/-- The vertex differential is the coordinatewise map of the diagonal arrows. -/
+theorem vertexDifferential_def : H.vertexDifferential = LinearMap.piMap fun S ↦ H.arrow S S :=
+  (rfl)
+
 @[simp]
 theorem vertexDifferential_apply (x : (S : Finset ι) → C S) (S : Finset ι) :
     H.vertexDifferential x S = H.arrow S S (x S) := by
@@ -328,6 +332,25 @@ theorem isStrictlyTriangular_total_sub_vertexDifferential {R : Type*} [Semiring 
     exact (H.proj_comp_vertexDifferential_comp_single_self S).symm
   · rw [H.arrow_eq_zero fun h' ↦ hST (lt_of_le_of_ne h' h),
       H.proj_comp_vertexDifferential_comp_single_of_ne h]
+
+/-- The component from `S` to `T` of the arrows between distinct vertices vanishes unless
+`S ⊂ T`. -/
+theorem proj_comp_total_sub_vertexDifferential_comp_single_of_not_ssubset {R : Type*} [Semiring R]
+    [DecidableEq ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
+    (H : ChainHypercube R C) {S T : Finset ι} (h : ¬S ⊂ T) :
+    LinearMap.proj T ∘ₗ (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S = 0 :=
+  (LinearMap.single_comp_proj_mul_mul_single_comp_proj_eq_zero_iff R C _ S T).1
+    (H.isStrictlyTriangular_total_sub_vertexDifferential.mul_mul_eq_zero h)
+
+/-- Between distinct vertices, the component of the arrows between distinct vertices is the arrow
+of `H`. -/
+theorem proj_comp_total_sub_vertexDifferential_comp_single_of_ne {R : Type*} [Semiring R]
+    [DecidableEq ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
+    (H : ChainHypercube R C) {S T : Finset ι} (h : S ≠ T) :
+    LinearMap.proj T ∘ₗ (H.total - H.vertexDifferential) ∘ₗ LinearMap.single R C S =
+      H.arrow S T := by
+  rw [LinearMap.sub_comp, LinearMap.comp_sub, proj_comp_total_comp_single,
+    H.proj_comp_vertexDifferential_comp_single_of_ne h, sub_zero]
 
 end ChainHypercube
 
