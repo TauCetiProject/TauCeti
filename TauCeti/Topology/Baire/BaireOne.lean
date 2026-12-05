@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.GDelta.Basic
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Baire.Lemmas
-import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Baire.CompleteMetrizable
-import Mathlib.Topology.Instances.Irrational
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.MetricSpace.ThickenedIndicator
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Instances.Real.IndicatorRat
 
 /-!
 # Functions of the first Baire class
@@ -27,12 +28,12 @@ pointwise limit of a sequence of continuous functions.
 ## Main results
 
 * `TauCeti.IsBaireOne.setOf_continuousAt_mem_residual` (**Baire's continuity theorem**): the
-  points of continuity of a function of the first Baire class into a pseudometric space form a
-  residual set. No hypothesis on the domain is needed.
+  points of continuity of a function of the first Baire class into a pseudometrizable space
+  form a residual set. No hypothesis on the domain is needed.
 * `TauCeti.isBaireOne_indicator_singleton`: the indicator of `{0}` on `ℝ` is of the first Baire
-  class, as the limit of the tents `max 0 (1 - (n + 1) |x|)`.
+  class, as the limit of the continuous thickened indicators of `{0}`.
 * `TauCeti.not_isBaireOne_indicator_rat`: the indicator of `ℚ` on `ℝ` is not of the first Baire
-  class, since it is continuous nowhere.
+  class, since it is continuous nowhere (`Real.not_continuousAt_indicator_rat`).
 
 ## Method
 
@@ -127,9 +128,12 @@ private theorem eventually_dist_le_mem_residual [PseudoMetricSpace Y] {f : X →
     _ = 3 * ε := by ring
 
 /-- **Baire's continuity theorem** (Kechris, Theorem (24.14)): the points of continuity of a
-function of the first Baire class into a pseudometric space form a residual set. -/
-theorem IsBaireOne.setOf_continuousAt_mem_residual [PseudoMetricSpace Y] {f : X → Y}
-    (hf : IsBaireOne f) : {x | ContinuousAt f x} ∈ residual X := by
+function of the first Baire class into a pseudometrizable space form a residual set. -/
+theorem IsBaireOne.setOf_continuousAt_mem_residual [TopologicalSpace Y]
+    [TopologicalSpace.PseudoMetrizableSpace Y] {f : X → Y} (hf : IsBaireOne f) :
+    {x | ContinuousAt f x} ∈ residual X := by
+  -- a pseudometric inducing the topology of `Y`, for the distance estimates
+  let _ : PseudoMetricSpace Y := TopologicalSpace.pseudoMetrizableSpacePseudoMetric Y
   obtain ⟨g, hg, hlim⟩ := hf
   have hres := (countable_iInter_mem (ι := ℕ)).2 fun k ↦
     eventually_dist_le_mem_residual hg hlim (ε := ((k : ℝ) + 1)⁻¹) (by positivity)
@@ -142,36 +146,17 @@ theorem IsBaireOne.setOf_continuousAt_mem_residual [PseudoMetricSpace Y] {f : X 
   exact hy.trans_lt this
 
 /-- The indicator of `{0}` on `ℝ` is of the first Baire class: it is the pointwise limit of the
-continuous tents `max 0 (1 - (n + 1) |x|)`. -/
+continuous thickened indicators of `{0}` with radii `1 / (n + 1)`. -/
 theorem isBaireOne_indicator_singleton :
     IsBaireOne (Set.indicator {(0 : ℝ)} fun _ ↦ (1 : ℝ)) := by
-  refine ⟨fun n x ↦ max 0 (1 - ((n : ℝ) + 1) * |x|), fun n ↦ by fun_prop, fun x ↦ ?_⟩
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  rw [indicator_of_notMem (by simpa using hx)]
-  refine tendsto_const_nhds.congr' (eventually_atTop.2 ⟨⌈|x|⁻¹⌉₊, fun n hn ↦ ?_⟩)
-  have hxpos : 0 < |x| := abs_pos.2 hx
-  have hn' : |x|⁻¹ ≤ n := (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
-  have : 1 ≤ (n : ℝ) * |x| := by
-    rw [inv_le_iff_one_le_mul₀' hxpos] at hn'
-    linarith
-  change 0 = max 0 (1 - ((n : ℝ) + 1) * |x|)
-  rw [eq_comm, max_eq_left]
-  nlinarith
-
-/-- The indicator of `ℚ` on `ℝ` is continuous at no point. -/
-private theorem not_continuousAt_indicator_rat (x : ℝ) :
-    ¬ ContinuousAt (Set.indicator (Set.range ((↑) : ℚ → ℝ)) fun _ ↦ (1 : ℝ)) x := by
-  intro h
-  have hU := Metric.tendsto_nhds.1 h (1 / 2) (by norm_num)
-  obtain ⟨_, ⟨q, rfl⟩, hq⟩ := Dense.inter_nhds_nonempty (Rat.denseRange_cast (𝕜 := ℝ)) hU
-  obtain ⟨r, hr, hr'⟩ := dense_irrational.inter_nhds_nonempty hU
-  rw [mem_ofPred_eq, indicator_of_mem (mem_range_self q)] at hq
-  rw [mem_ofPred_eq, indicator_of_notMem hr] at hr'
-  rw [Real.dist_eq] at hq hr'
-  have := abs_sub_lt_iff.1 hq
-  have := abs_sub_lt_iff.1 hr'
-  linarith
+  have hpos (n : ℕ) : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+  have hlim := thickenedIndicator_tendsto_indicator_closure hpos
+    tendsto_one_div_add_atTop_nhds_zero_nat {(0 : ℝ)}
+  rw [closure_singleton] at hlim
+  refine ⟨fun n x ↦ (thickenedIndicator (hpos n) {(0 : ℝ)} x : ℝ),
+    fun n ↦ NNReal.continuous_coe.comp (thickenedIndicator (hpos n) _).continuous, fun x ↦ ?_⟩
+  simpa only [NNReal.coe_indicator, NNReal.coe_one, Function.comp_def] using
+    (NNReal.continuous_coe.tendsto _).comp (tendsto_pi_nhds.1 hlim x)
 
 /-- The indicator of `ℚ` on `ℝ` is not of the first Baire class, although it vanishes almost
 everywhere: it is continuous at no point, against Baire's continuity theorem. -/
@@ -180,6 +165,6 @@ theorem not_isBaireOne_indicator_rat :
   intro hf
   have h := dense_of_mem_residual hf.setOf_continuousAt_mem_residual
   obtain ⟨x, hx⟩ := h.nonempty
-  exact not_continuousAt_indicator_rat x hx
+  exact Real.not_continuousAt_indicator_rat x hx
 
 end TauCeti
