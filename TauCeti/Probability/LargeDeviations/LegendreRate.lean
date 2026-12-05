@@ -15,6 +15,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Topology.Instances.EReal.Lemmas
@@ -62,6 +63,13 @@ vanishes at the mean, by Jensen's inequality.
   `MeasureTheory.Measure.legendreRate_logMGF_integral`: Jensen's inequality
   `⟪t, m⟫ ≤ ν.logMGF t` at the mean `m` of an integrable probability law, so that its Cramér
   rate vanishes at `m`.
+* `MeasureTheory.Measure.logMGF_eq_log_lintegral_exp_mul`, `MeasureTheory.Measure.logMGF_map_neg`,
+  `MeasureTheory.Measure.logMGF_map_sub_const`: on the real line, `ν.logMGF t` is
+  `log ∫ exp (t y) dν(y)`; reflecting the law reflects it, and translating the law by `-x`
+  subtracts `t x`.
+* `MeasureTheory.Measure.iInf_logMGF_le_log_measure_singleton_zero`: for a finite law on
+  `[0, ∞)` or on `(-∞, 0]`, the infimum of `ν.logMGF` is at most the logarithm of the atom at
+  `0`.
 * `MeasureTheory.Measure.logMGF_sampleMeanLaw_smul`: the logarithmic moment generating
   function of a sample mean at a scaled argument.
 
@@ -376,6 +384,85 @@ theorem legendreRate_logMGF_integral (hν : Integrable id ν) :
   legendreRate_eq_zero_iff.2 (inner_integral_le_logMGF hν)
 
 end Normed
+
+/-! ### The real line -/
+
+section Real
+
+/-- On the real line the logarithmic moment generating function is
+`t ↦ log ∫ exp (t y) dν(y)`. -/
+theorem logMGF_eq_log_lintegral_exp_mul (ν : Measure ℝ) (t : ℝ) :
+    ν.logMGF t = ENNReal.log (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) := by
+  simp only [logMGF_def, Real.inner_apply]
+
+/-- Reflecting a law on `ℝ` reflects its logarithmic moment generating function. -/
+theorem logMGF_map_neg (ν : Measure ℝ) (t : ℝ) : (ν.map Neg.neg).logMGF t = ν.logMGF (-t) := by
+  rw [logMGF_eq_log_lintegral_exp_mul, logMGF_eq_log_lintegral_exp_mul,
+    lintegral_map (by fun_prop) measurable_neg]
+  simp only [mul_neg, neg_mul]
+
+/-- Translating a law on `ℝ` by `-x` subtracts `t x` from its logarithmic moment generating
+function at `t`. -/
+theorem logMGF_map_sub_const (ν : Measure ℝ) (x t : ℝ) :
+    (ν.map fun y ↦ y - x).logMGF t = ν.logMGF t - ((t * x : ℝ) : EReal) := by
+  rw [logMGF_eq_log_lintegral_exp_mul, logMGF_eq_log_lintegral_exp_mul,
+    lintegral_map (by fun_prop) (measurable_sub_const x)]
+  have h (y : ℝ) : ENNReal.ofReal (Real.exp (t * (y - x))) =
+      ENNReal.ofReal (Real.exp (-(t * x))) * ENNReal.ofReal (Real.exp (t * y)) := by
+    rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add]
+    congr 2
+    ring
+  simp_rw [h]
+  rw [lintegral_const_mul _ (by fun_prop), ENNReal.log_mul_add,
+    ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, add_comm, EReal.coe_neg,
+    sub_eq_add_neg]
+
+open Filter Topology in
+/-- For a finite law on `ℝ` with a null open half-line, the logarithmic moment generating
+function tends to the logarithm of the atom at `0` at `-∞` or at `∞`, so its infimum is at most
+that logarithm. -/
+theorem iInf_logMGF_le_log_measure_singleton_zero (ρ : Measure ℝ) [IsFiniteMeasure ρ]
+    (h : ρ (Iio 0) = 0 ∨ ρ (Ioi 0) = 0) : ⨅ t, ρ.logMGF t ≤ ENNReal.log (ρ {0}) := by
+  -- Reflecting `ρ` reduces to a null negative half-line.
+  wlog hI : ρ (Iio 0) = 0 generalizing ρ
+  · have h' := h.resolve_left hI
+    have hIio : ρ.map Neg.neg (Iio 0) = 0 := by
+      rw [Measure.map_apply measurable_neg measurableSet_Iio]
+      simpa using h'
+    have h0 : ρ.map Neg.neg {0} = ρ {0} := by
+      rw [Measure.map_apply measurable_neg (measurableSet_singleton 0)]
+      simp
+    calc ⨅ t, ρ.logMGF t ≤ ⨅ t, (ρ.map Neg.neg).logMGF t :=
+          le_iInf fun t ↦ (logMGF_map_neg ρ t).symm ▸ iInf_le _ (-t)
+      _ ≤ ENNReal.log (ρ {0}) := h0 ▸ this _ (.inl hIio) hIio
+  let F : ℕ → ℝ → ℝ≥0∞ := fun k y ↦ ENNReal.ofReal (Real.exp (-(k : ℝ) * y))
+  have hnn : ∀ᵐ y ∂ρ, 0 ≤ y := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.mp hI] with y hy
+    simpa using hy
+  have hlim : Tendsto (fun k ↦ ∫⁻ y, F k y ∂ρ) atTop
+      (𝓝 (∫⁻ y, ({0} : Set ℝ).indicator 1 y ∂ρ)) := by
+    refine tendsto_lintegral_of_dominated_convergence 1 (fun k ↦ by fun_prop) (fun k ↦ ?_)
+      (by simp) ?_
+    · filter_upwards [hnn] with y hy
+      simp only [F, Pi.one_apply]
+      rw [ENNReal.ofReal_le_one]
+      exact Real.exp_le_one_iff.mpr (by nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
+    · filter_upwards [hnn] with y hy
+      rcases hy.eq_or_lt with rfl | hpos
+      · simp [F]
+      · simp only [F, indicator_of_notMem (show y ∉ ({0} : Set ℝ) from hpos.ne')]
+        have hlin : Tendsto (fun k : ℕ ↦ -(k : ℝ) * y) atTop atBot := by
+          have hk : Tendsto (fun k : ℕ ↦ (k : ℝ) * y) atTop atTop :=
+            tendsto_natCast_atTop_atTop.atTop_mul_const hpos
+          exact (tendsto_neg_atTop_atBot.comp hk).congr fun k ↦ by simp [neg_mul]
+        simpa using (ENNReal.tendsto_ofReal (Real.tendsto_exp_atBot.comp hlin))
+  rw [lintegral_indicator_one (measurableSet_singleton 0)] at hlim
+  have hlog : Tendsto (fun k : ℕ ↦ ρ.logMGF (-(k : ℝ))) atTop (𝓝 (ENNReal.log (ρ {0}))) := by
+    simp only [logMGF_eq_log_lintegral_exp_mul]
+    exact (ENNReal.continuous_log.tendsto _).comp hlim
+  exact ge_of_tendsto' hlog fun k ↦ iInf_le _ _
+
+end Real
 
 /-! ### Sample means -/
 

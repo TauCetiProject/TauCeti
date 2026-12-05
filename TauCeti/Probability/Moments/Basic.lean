@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -70,6 +71,11 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
+* `ProbabilityTheory.continuous_cgf`: with all exponential moments, the cumulant generating
+  function is continuous.
+* `ProbabilityTheory.abs_mul_add_min_log_le_cgf`, `ProbabilityTheory.exists_forall_cgf_le`: mass
+  on both sides of the origin makes the cumulant generating function of a law on `ℝ` coercive, so
+  it has a minimiser when all exponential moments are finite.
 * `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
@@ -324,6 +330,60 @@ theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} 
     (c : ℝ) : mgf (fun ω ↦ X ω - c) μ t = Real.exp (-(t * c)) * mgf X μ t := by
   have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
+
+/-- The cumulant generating function of a measure with all exponential moments is continuous. -/
+theorem continuous_cgf {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+    (h : ∀ t, Integrable (fun ω ↦ Real.exp (t * X ω)) μ) : Continuous (cgf X μ) := by
+  have hI : interior (integrableExpSet X μ) = Set.univ := by
+    rw [show integrableExpSet X μ = Set.univ from Set.eq_univ_of_forall h, interior_univ]
+  exact continuousOn_univ.1 (hI ▸ analyticOnNhd_cgf.continuousOn)
+
+/-- Mass on `[a, b]` and on `[-b, -a]` bounds the cumulant generating function of a measure on
+`ℝ`, at a slope `t` with finite exponential moment, from below by `|t| a + c`, where `c` is the
+smaller logarithm of the two masses. -/
+theorem abs_mul_add_min_log_le_cgf {ν : Measure ℝ} {a b t : ℝ}
+    (hint : Integrable (fun y ↦ Real.exp (t * y)) ν)
+    (hpos : 0 < ν.real (Set.Icc a b)) (hneg : 0 < ν.real (Set.Icc (-b) (-a))) :
+    |t| * a + min (Real.log (ν.real (Set.Icc a b))) (Real.log (ν.real (Set.Icc (-b) (-a)))) ≤
+      cgf id ν t := by
+  -- A set `S` of positive mass with `c ≤ t y` on `S` gives `c + log ν(S) ≤ cgf id ν t`.
+  have key {S : Set ℝ} (hS : MeasurableSet S) (hS0 : 0 < ν.real S) {c : ℝ}
+      (hc : ∀ y ∈ S, c ≤ t * y) : c + Real.log (ν.real S) ≤ cgf id ν t := by
+    have hlow : Real.exp c * ν.real S ≤ mgf id ν t :=
+      calc Real.exp c * ν.real S ≤ ∫ y in S, Real.exp (t * y) ∂ν :=
+            setIntegral_ge_of_const_le_real hS (fun h ↦ by simp [measureReal_def, h] at hS0)
+              (fun y hy ↦ Real.exp_le_exp.mpr (hc y hy)) hint.integrableOn
+        _ ≤ ∫ y, Real.exp (t * y) ∂ν :=
+            setIntegral_le_integral hint (Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le)
+        _ = mgf id ν t := rfl
+    calc c + Real.log (ν.real S) = Real.log (Real.exp c * ν.real S) := by
+          rw [Real.log_mul (Real.exp_pos _).ne' hS0.ne', Real.log_exp]
+      _ ≤ cgf id ν t := Real.log_le_log (mul_pos (Real.exp_pos _) hS0) hlow
+  rcases le_total 0 t with ht | ht
+  · have h := key measurableSet_Icc hpos (c := t * a) fun y hy ↦ mul_le_mul_of_nonneg_left hy.1 ht
+    rw [abs_of_nonneg ht]
+    linarith [min_le_left (Real.log (ν.real (Set.Icc a b)))
+      (Real.log (ν.real (Set.Icc (-b) (-a))))]
+  · have h := key measurableSet_Icc hneg (c := -t * a)
+      fun y hy ↦ show -t * a ≤ t * y by nlinarith [hy.2]
+    rw [abs_of_nonpos ht]
+    linarith [min_le_right (Real.log (ν.real (Set.Icc a b)))
+      (Real.log (ν.real (Set.Icc (-b) (-a))))]
+
+/-- A measure on `ℝ` with all exponential moments and mass on `[a, b]` and on `[-b, -a]`, for
+some `a > 0`, has a minimiser of its cumulant generating function. -/
+theorem exists_forall_cgf_le {ν : Measure ℝ}
+    (hint : ∀ t, Integrable (fun y ↦ Real.exp (t * y)) ν) {a b : ℝ} (ha : 0 < a)
+    (hpos : 0 < ν.real (Set.Icc a b)) (hneg : 0 < ν.real (Set.Icc (-b) (-a))) :
+    ∃ η, ∀ t, cgf id ν η ≤ cgf id ν t := by
+  set c := min (Real.log (ν.real (Set.Icc a b))) (Real.log (ν.real (Set.Icc (-b) (-a))))
+  have hnorm : Filter.Tendsto (fun t : ℝ ↦ ‖t‖ * a + c) (Filter.cocompact ℝ) Filter.atTop :=
+    Filter.tendsto_atTop_add_const_right _ c
+      (tendsto_norm_cocompact_atTop.atTop_mul_const ha)
+  have htend : Filter.Tendsto (cgf id ν) (Filter.cocompact ℝ) Filter.atTop :=
+    Filter.tendsto_atTop_mono (fun t ↦ by
+      simpa [Real.norm_eq_abs, c] using abs_mul_add_min_log_le_cgf (hint t) hpos hneg) hnorm
+  exact (continuous_cgf hint).exists_forall_le htend
 
 end ProbabilityTheory
 

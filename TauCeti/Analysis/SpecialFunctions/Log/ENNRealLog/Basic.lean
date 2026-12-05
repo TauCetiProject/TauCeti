@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # Scaled logarithms of extended nonnegative reals
@@ -31,6 +33,8 @@ eventually positive.
   and lower limits of scaled logarithms are monotone in the sequence.
 * `TauCeti.ENNReal.eventually_pos_of_limsup_coe_mul_log_lt_zero`: a negative limsup of scaled
   logarithms forces eventually positive multipliers.
+* `TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log`: an eventual lower bound
+  `c * exp ((n + 1) b)`, `c > 0`, gives `b ≤ liminf (n + 1)⁻¹ log`.
 -/
 
 public section
@@ -92,5 +96,36 @@ theorem eventually_pos_of_limsup_coe_mul_log_lt_zero {u : ι → ℝ≥0∞}
   filter_upwards [eventually_lt_of_limsup_lt h] with i hi
   refine pos_iff_ne_zero.2 fun h0 => ?_
   simp [h0] at hi
+
+
+/-- An eventual lower bound `c * exp ((n + 1) b)`, with `c > 0`, on a sequence in `ℝ≥0∞` gives
+the lower bound `b` on the liminf of `(n + 1)⁻¹ log`. -/
+theorem coe_le_liminf_inv_succ_mul_log {s : ℕ → ℝ≥0∞} {b c : ℝ} (hc : 0 < c)
+    (h : ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (c * Real.exp ((n + 1 : ℝ) * b)) ≤ s n) :
+    (b : EReal) ≤
+      liminf (fun n : ℕ ↦ (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n)) atTop := by
+  have hlow : ∀ᶠ n : ℕ in atTop, (((n + 1 : ℝ)⁻¹ * Real.log c + b : ℝ) : EReal) ≤
+      (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n) := by
+    filter_upwards [h] with n hn
+    have hpos : 0 < c * Real.exp ((n + 1 : ℝ) * b) := mul_pos hc (Real.exp_pos _)
+    have hlog : ENNReal.log (ENNReal.ofReal (c * Real.exp ((n + 1 : ℝ) * b))) =
+        ((Real.log c + (n + 1 : ℝ) * b : ℝ) : EReal) := by
+      rw [ENNReal.log_ofReal_of_pos hpos, Real.log_mul hc.ne' (Real.exp_pos _).ne',
+        Real.log_exp]
+    calc (((n + 1 : ℝ)⁻¹ * Real.log c + b : ℝ) : EReal)
+        = (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ((Real.log c + (n + 1 : ℝ) * b : ℝ) : EReal) := by
+          rw [← EReal.coe_mul]
+          congr 1
+          field_simp
+      _ ≤ (((n + 1 : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (s n) := by
+          rw [← hlog]
+          exact mul_le_mul_of_nonneg_left (ENNReal.log_monotone hn)
+            (EReal.coe_nonneg.2 (by positivity))
+  have hinv : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ)⁻¹) atTop (nhds 0) := by
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hreal : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ)⁻¹ * Real.log c + b) atTop (nhds b) := by
+    simpa using (hinv.mul_const (Real.log c)).add_const b
+  rw [← ((continuous_coe_real_ereal.tendsto b).comp hreal).liminf_eq]
+  exact liminf_le_liminf hlow
 
 end TauCeti.ENNReal
