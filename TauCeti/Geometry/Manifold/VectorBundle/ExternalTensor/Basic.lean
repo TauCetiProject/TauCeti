@@ -306,7 +306,7 @@ theorem exists_eq_externalTensor
   -- the atlas of a pullback of the pullbacks of atlas trivializations.
   obtain ⟨e₁, ⟨⟨t, ht, rfl⟩⟩, e₂, ⟨⟨t', ht', rfl⟩⟩, rfl⟩ :=
     Bundle.TensorProduct.exists_eq_tensorProduct 𝕜 e
-  exact ⟨t, ht, t', ht', rfl⟩
+  exact ⟨t, ht, t', ht', by rw [Trivialization.externalTensor]⟩
 
 /-- **Vectors in frames.** Over the base set of the trivialization of `V ⊠ W` induced by atlas
 trivializations `t` of `V` and `t'` of `W`, a vector `z` of `V ⊠ W` is the combination of the pure
