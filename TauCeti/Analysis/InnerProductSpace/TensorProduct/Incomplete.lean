@@ -78,6 +78,34 @@ def tensor (n : ℕ) (x : Prefix 𝕜 H n) (y : H n) : Prefix 𝕜 H (n + 1) :=
   (succEquiv 𝕜 H n).symm (TensorProduct.tmulCLM 𝕜 (Prefix 𝕜 H n) (H n) x y)
 
 @[simp]
+theorem tensor_add_left (n : ℕ) (x x' : Prefix 𝕜 H n) (y : H n) :
+    tensor 𝕜 H n (x + x') y = tensor 𝕜 H n x y + tensor 𝕜 H n x' y := by
+  simp [tensor]
+
+@[simp]
+theorem tensor_add_right (n : ℕ) (x : Prefix 𝕜 H n) (y y' : H n) :
+    tensor 𝕜 H n x (y + y') = tensor 𝕜 H n x y + tensor 𝕜 H n x y' := by
+  simp only [tensor, map_add]
+
+@[simp]
+theorem tensor_smul_left (n : ℕ) (c : 𝕜) (x : Prefix 𝕜 H n) (y : H n) :
+    tensor 𝕜 H n (c • x) y = c • tensor 𝕜 H n x y := by
+  simp [tensor]
+
+@[simp]
+theorem tensor_smul_right (n : ℕ) (c : 𝕜) (x : Prefix 𝕜 H n) (y : H n) :
+    tensor 𝕜 H n x (c • y) = c • tensor 𝕜 H n x y := by
+  simp [tensor]
+
+@[simp]
+theorem tensor_zero_left (n : ℕ) (y : H n) : tensor 𝕜 H n 0 y = 0 := by
+  simp [tensor]
+
+@[simp]
+theorem tensor_zero_right (n : ℕ) (x : Prefix 𝕜 H n) : tensor 𝕜 H n x 0 = 0 := by
+  simp [tensor]
+
+@[simp]
 theorem succEquiv_tensor (n : ℕ) (x : Prefix 𝕜 H n) (y : H n) :
     succEquiv 𝕜 H n (tensor 𝕜 H n x y) =
       ((x ⊗ₜ[𝕜] y : Prefix 𝕜 H n ⊗[𝕜] H n) : Completion _) := by
@@ -210,6 +238,11 @@ variable (𝕜 : Type u) [RCLike 𝕜] (H : ℕ → Type v)
 def ofPrefix (n : ℕ) : Prefix 𝕜 H n →ₗᵢ[𝕜] IncompleteTensorProduct 𝕜 H ξ :=
   HilbertDirectLimit.of _ _ n
 
+/-- The prefix embedding is the stage embedding of the underlying Hilbert direct limit. -/
+theorem ofPrefix_eq (n : ℕ) :
+    ofPrefix 𝕜 H ξ n = HilbertDirectLimit.of (Prefix 𝕜 H)
+      (fun _ _ h ↦ Prefix.transition 𝕜 H ξ h) n := (rfl)
+
 /-- Appending reference vectors does not change the represented infinite tensor. -/
 @[simp]
 theorem ofPrefix_transition {m n : ℕ} (h : m ≤ n) (x : Prefix 𝕜 H m) :
@@ -225,6 +258,13 @@ theorem ofPrefix_tensor_reference (n : ℕ) (x : Prefix 𝕜 H n) :
 /-- The finite prefixes have dense union in the reference component. -/
 theorem dense_iUnion_range_ofPrefix : Dense (⋃ n, Set.range (ofPrefix 𝕜 H ξ n)) :=
   HilbertDirectLimit.dense_iUnion_range _ _
+
+/-- Continuous maps out of the incomplete tensor product agree if they agree on every prefix. -/
+theorem continuous_ext {F : Type*} [TopologicalSpace F] [T2Space F]
+    {u v : IncompleteTensorProduct 𝕜 H ξ → F} (hu : Continuous u) (hv : Continuous v)
+    (h : ∀ n x, u (ofPrefix 𝕜 H ξ n x) = v (ofPrefix 𝕜 H ξ n x)) : u = v :=
+  HilbertDirectLimit.continuous_ext _ _ hu hv (fun n x ↦ by
+    simpa only [ofPrefix_eq] using h n x)
 
 /-- The infinite tensor of the reference vectors. -/
 def reference : IncompleteTensorProduct 𝕜 H ξ := ofPrefix 𝕜 H ξ 0 (Prefix.reference 𝕜 H ξ 0)
