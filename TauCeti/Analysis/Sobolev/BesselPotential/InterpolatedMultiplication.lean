@@ -273,7 +273,8 @@ private theorem exists_inclusionLp_ae_eq_bilin_of_mem_Ioo {k : ℕ} (hk : 1 ≤ 
     rw [interFst_interBilin] at hK
     filter_upwards [hK, hF, hG, coeFn_inclusionLp_bilinOfFinrankLtL hp₀ hkp₀
       (B.bilinearRestrictScalars ℝ ℝ) _ _] with t h₁ h₂ h₃ h₄
-    rw [h₁, h₄, h₂, h₃, ContinuousLinearMap.bilinearRestrictScalars_apply_apply]
+    rw [h₁, h₄, h₂, h₃, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars']
   -- The pointwise product relation is closed, so it holds everywhere.
   have hall : ∀ ab : (besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).ComplexMethodSpace θ ×
       (besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).ComplexMethodSpace θ,
