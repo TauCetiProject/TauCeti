@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.PeriodPolynomial.Finrank
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Trace.Submodule
@@ -107,12 +107,12 @@ private lemma swap_traces (hw : Even w) :
 private lemma swap_preserves_a (hw : Even w) :
     ∀ x ∈ LinearMap.ker (1 + sAction K w),
       swapAction K w x ∈ LinearMap.ker (1 + sAction K w) := fun _ ↦
-  Module.End.apply_eq_zero_of_semiconjBy ((Commute.one_left _).add_left (swap_commute_s hw)).symm
+  SemiconjBy.apply_eq_zero ((Commute.one_left _).add_left (swap_commute_s hw)).symm
 
 private lemma swap_preserves_b (hw : Even w) :
     ∀ x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2),
       swapAction K w x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2) := fun _ ↦
-  Module.End.apply_eq_zero_of_semiconjBy (swap_commute_sum_u hw).symm
+  SemiconjBy.apply_eq_zero (swap_commute_sum_u hw).symm
 
 variable [CharZero K]
 

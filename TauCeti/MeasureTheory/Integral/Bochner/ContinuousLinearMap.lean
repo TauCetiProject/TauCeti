@@ -35,6 +35,10 @@ quotient projection `K.mkQL` under the integral. Consequently, the Bochner integ
 with finite range taking values almost everywhere in an `R`-submodule `P` belongs to `P`
 (`MeasureTheory.integral_mem_of_finite_range`), for any `[SMul ℝ R]` with `[IsScalarTower ℝ R E]`,
 with no topology, integrability or completeness hypothesis.
+
+For integrable real functions `f` and `g`, the integral of the complex function `f + g i` is
+`∫ f + (∫ g) i` (`TauCeti.integral_ofReal_add_ofReal_mul_I`). Mathlib's `integral_re_add_im`
+gives the same splitting starting from a complex-valued function.
 -/
 
 public section
@@ -141,3 +145,18 @@ theorem integral_mem_of_finite_range {X E R : Type*} [MeasurableSpace X] [Normed
   · rw [integral_of_not_completeSpace hE]; exact P.zero_mem
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- The integral of `f + g i` for integrable real functions `f` and `g` is
+`∫ f + (∫ g) i`. -/
+theorem integral_ofReal_add_ofReal_mul_I {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ) :
+    ∫ x, ((f x : ℂ) + (g x : ℂ) * Complex.I) ∂μ =
+      (∫ x, f x ∂μ : ℝ) + (∫ x, g x ∂μ : ℝ) * Complex.I := by
+  have hf' : Integrable (fun x ↦ (f x : ℂ)) μ := hf.ofReal
+  have hg' : Integrable (fun x ↦ (g x : ℂ) * Complex.I) μ := hg.ofReal.mul_const Complex.I
+  rw [integral_add hf' hg']
+  simp [integral_mul_const, integral_complex_ofReal]
+
+end TauCeti

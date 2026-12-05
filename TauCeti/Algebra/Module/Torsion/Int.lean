@@ -261,6 +261,12 @@ theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
 theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=
   fun _ ha ↦ ⟨1, one_ne_zero, by simpa using ha⟩
 
+/-- A `ℤ`-linear map that maps `L` into itself maps the torsion points modulo `L` into
+themselves. -/
+theorem torsionPoints_le_comap {L : Submodule ℤ V} {f : V →ₗ[ℤ] V} (hf : L ≤ L.comap f) :
+    L.torsionPoints ≤ L.torsionPoints.comap f := fun _ ⟨n, hn, ha⟩ ↦
+  ⟨n, hn, by simpa only [Submodule.mem_comap, map_nsmul] using hf ha⟩
+
 /-- An element of `L` lies in `L.torsionPoints`. -/
 theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :
     a ∈ L.torsionPoints :=

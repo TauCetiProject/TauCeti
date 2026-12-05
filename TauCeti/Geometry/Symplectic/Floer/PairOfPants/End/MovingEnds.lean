@@ -46,7 +46,8 @@ chart, `v` is a `C¹` finite-energy Floer half-cylinder with cylindrical data; e
 (`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated`); the
 orbits of the positive end Hamiltonian are isolated because those of the end Hamiltonian are
 nondegenerate. This applies to the limits of compactness arguments, which are only known to be `C¹`
-off their bubbling points.
+off their bubbling points. The same convergence along the input and output ends of a sphere with
+moving input ends is in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`.
 
 The Floer cylinders that break off along the ends between a sequence of solutions and its limit
 are not treated here.

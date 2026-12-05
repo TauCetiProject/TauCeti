@@ -132,6 +132,10 @@ in a simply connected space.
   homotopies of loops is the concatenation of their seams.
 * `ContinuousMap.HomotopyWith.conjLoopHom_trans`: the based homotopy class of a concatenation of
   free homotopies of loops.
+* `Path.conjLoop_apply_of_apply`, `Path.conjLoopContraction_apply_of_apply`,
+  `ContinuousMap.HomotopyWith.basepointPath_apply_of_apply`,
+  `ContinuousMap.HomotopyWith.conjLoopPath_apply_of_apply`: these constructions commute with taking
+  pointwise images under a map.
 
 ## References
 
@@ -159,6 +163,14 @@ def conjLoop (p : Path x y) : C(Ω X x, Ω X y) where
 @[simp]
 theorem conjLoop_apply (p : Path x y) (ℓ : Ω X x) : p.conjLoop ℓ = p.symm.trans (ℓ.trans p) :=
   (rfl)
+
+/-- If a path `p` and a loop `ℓ` are pointwise the images under `f` of a path `p'` and a loop `ℓ'`,
+the conjugate of `ℓ` by `p` is pointwise the image of the conjugate of `ℓ'` by `p'`. -/
+theorem conjLoop_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X) {x' y' : Z}
+    {p : Path x y} {p' : Path x' y'} {ℓ : Ω X x} {ℓ' : Ω Z x'} (h : ∀ t, p t = f (p' t))
+    (hℓ : ∀ t, ℓ t = f (ℓ' t)) (t : I) : p.conjLoop ℓ t = f (p'.conjLoop ℓ' t) := by
+  rw [conjLoop_apply, conjLoop_apply]
+  exact trans_apply_of_apply f (symm_apply_of_apply f h) (trans_apply_of_apply f hℓ h) t
 
 /-- **Conjugation of loops in families.** For continuous families of paths `p i` from `a i` to
 `b i` and of loops `ℓ i` at `a i`, the conjugated loops `(p i).conjLoop (ℓ i)` form a continuous
@@ -202,6 +214,15 @@ theorem conjLoopContraction_apply (p : Path x y) (a : I) :
       ((p.subpath a 1).cast rfl p.target.symm).symm.trans
         ((refl (p a)).trans ((p.subpath a 1).cast rfl p.target.symm)) :=
   (rfl)
+
+/-- If a path `p` is pointwise the image under `f` of a path `p'`, every loop of the contraction
+`Path.conjLoopContraction p` is pointwise the image of the corresponding loop for `p'`. -/
+theorem conjLoopContraction_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X)
+    {x' y' : Z} {p : Path x y} {p' : Path x' y'} (h : ∀ t, p t = f (p' t)) (r t : I) :
+    p.conjLoopContraction r t = f (p'.conjLoopContraction r t) := by
+  rw [conjLoopContraction_apply, conjLoopContraction_apply]
+  exact trans_apply_of_apply f (symm_apply_of_apply f (subpath_apply_of_apply f h r 1))
+    (trans_apply_of_apply f (refl_apply_of_apply f (h r)) (subpath_apply_of_apply f h r 1)) t
 
 /-- **Conjugation transport** on fundamental groups of loop spaces along a path `p` from `x` to
 `y`: the map induced by conjugation of loops by `p`, followed by base-point change along the
@@ -529,6 +550,14 @@ def basepointPath : Path x y :=
 theorem basepointPath_apply (s : I) : F.basepointPath s = F (s, 0) :=
   (rfl)
 
+/-- If a free homotopy of loops `F` is pointwise the image under `f` of a free homotopy of loops
+`G`, its base-point path is pointwise the image of the base-point path of `G`. -/
+theorem basepointPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X) {x' y' : Z}
+    {γ₀' : Ω Z x'} {γ₁' : Ω Z y'}
+    {G : HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g => g 0 = g 1}
+    (h : ∀ q, F q = f (G q)) (s : I) : F.basepointPath s = f (G.basepointPath s) :=
+  h _
+
 /-- The loop `t ↦ F (s, t)` of a free homotopy of loops at time `s`, based at `F (s, 0)`. -/
 def loopAt (s : I) : Ω X (F.basepointPath s) where
   toFun t := F (s, t)
@@ -556,6 +585,19 @@ theorem conjLoopPath_apply (a : I) :
       ((F.basepointPath.subpath a 1).cast rfl F.basepointPath.target.symm).symm.trans
         ((F.loopAt a).trans ((F.basepointPath.subpath a 1).cast rfl F.basepointPath.target.symm)) :=
   (rfl)
+
+/-- If a free homotopy of loops `F` is pointwise the image under `f` of a free homotopy of loops
+`G`, every loop of the conjugated homotopy `F.conjLoopPath` is pointwise the image of the
+corresponding loop of `G.conjLoopPath`. -/
+theorem conjLoopPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X) {x' y' : Z}
+    {γ₀' : Ω Z x'} {γ₁' : Ω Z y'}
+    {G : HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g => g 0 = g 1}
+    (h : ∀ q, F q = f (G q)) (r t : I) : F.conjLoopPath r t = f (G.conjLoopPath r t) := by
+  have hσ := F.basepointPath_apply_of_apply f h
+  rw [conjLoopPath_apply, conjLoopPath_apply]
+  exact Path.trans_apply_of_apply f
+    (Path.symm_apply_of_apply f (Path.subpath_apply_of_apply f hσ r 1))
+    (Path.trans_apply_of_apply f (fun t ↦ h (r, t)) (Path.subpath_apply_of_apply f hσ r 1)) t
 
 /-- The **based homotopy class of a free homotopy of loops**: the morphism, in the fundamental
 groupoid of the loop space `Ω X y`, from `F.basepointPath.conjLoop γ₀` to `γ₁` given by the path

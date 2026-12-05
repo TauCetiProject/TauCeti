@@ -20,6 +20,9 @@ disjointness questions for such a family to questions about its labels.
 `Finset.SupIndep.map_finset_sup` and `Set.PairwiseDisjoint.map_finset_sup` show that any map
 sending `⊥` to `0` and disjoint binary suprema to sums sends supremum-independent (and in a
 distributive lattice, pairwise-disjoint) finite suprema to sums.
+
+`Disjoint.eq_sup_iff` says that, in a generalized Boolean algebra, `a = b ⊔ c` for `c` disjoint
+from `b` exactly when `b ≤ a` and `a \ b = c`.
 -/
 
 public section
@@ -61,3 +64,10 @@ theorem Set.PairwiseDisjoint.map_finset_sup {α ι M : Type*}
     (hsup : ∀ ⦃a b : α⦄, Disjoint a b → φ (a ⊔ b) = φ a + φ b) :
     φ (s.sup U) = ∑ i ∈ s, φ (U i) :=
   hdisj.supIndep.map_finset_sup φ hbot hsup
+
+/-- In a generalized Boolean algebra, `a` is the supremum of `b` and an element `c` disjoint from
+`b` exactly when `b ≤ a` and `c = a \ b`. -/
+theorem Disjoint.eq_sup_iff {α : Type*} [GeneralizedBooleanAlgebra α] {a b c : α}
+    (hbc : Disjoint b c) : a = b ⊔ c ↔ b ≤ a ∧ a \ b = c :=
+  ⟨by rintro rfl; exact ⟨le_sup_left, hbc.sup_sdiff_cancel_left⟩,
+    by rintro ⟨h, rfl⟩; exact (_root_.sup_sdiff_cancel_right h).symm⟩

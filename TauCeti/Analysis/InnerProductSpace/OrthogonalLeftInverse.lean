@@ -59,6 +59,8 @@ classes, and `R` inverts an injective elliptic operator on its range.
   the orthogonal projection onto the range of `L`, and `1 - L ∘ R` the orthogonal projection onto
   its orthogonal complement; the range admits this projection by
   `ContinuousLinearMap.HasLeftInverse.hasOrthogonalProjection_range`.
+* `ContinuousLinearMap.orthogonalLeftInverse_starProjection_range`: `R` is unchanged by the
+  orthogonal projection onto the range of `L`.
 * `ContinuousLinearMap.contDiffAt_orthogonalLeftInverse`: over `ℝ`, `R` is a `C^n` function of
   `L`.
 
@@ -256,6 +258,14 @@ theorem comp_orthogonalLeftInverse_eq_starProjection [L.range.HasOrthogonalProje
   rintro _ ⟨x, rfl⟩
   rw [inner_eq_zero_symm]
   exact inner_apply_sub_apply_orthogonalLeftInverse_eq_zero h x f
+
+/-- The orthogonal left inverse only sees the component in the range: it is unchanged by the
+orthogonal projection onto the range of `L`. -/
+@[simp]
+theorem orthogonalLeftInverse_starProjection_range [L.range.HasOrthogonalProjection] (f : F) :
+    L.orthogonalLeftInverse (L.range.starProjection f) = L.orthogonalLeftInverse f := by
+  rw [← comp_orthogonalLeftInverse_eq_starProjection h, comp_apply,
+    orthogonalLeftInverse_apply_self h]
 
 /-- **`1 - L ∘ R` is the orthogonal projection onto the orthogonal complement of the range of
 `L`**, the cokernel of `L`. -/

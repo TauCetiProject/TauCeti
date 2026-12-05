@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Order.Filter.Germ.Basic
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Algebras of germs
@@ -14,7 +15,9 @@ public import Mathlib.Order.Filter.Germ.Basic
 Composition along a map or germ tending to a filter is a ring or algebra homomorphism on germs.
 Germs of algebra-valued functions inherit the pointwise scalar algebra structure.
 The projection from functions to germs is an algebra homomorphism. This lets subalgebras
-of germs retain the same scalars as their representatives.
+of germs retain the same scalars as their representatives. Along a nontrivial filter the
+canonical map into germs is a local homomorphism, and constant germs of regular elements remain
+regular.
 -/
 
 public section
@@ -85,3 +88,34 @@ theorem compTendsto'AlgHom_apply {β : Type*} {l' : Filter β} (g : Germ l β)
     compTendsto'AlgHom (R := R) g hg f = f.compTendsto' g hg := (rfl)
 
 end Filter.Germ
+
+/-- The canonical algebra map `U →+* l.Germ U` is a local homomorphism whenever `l` is
+nontrivial. -/
+theorem Filter.Germ.isLocalHom_algebraMap {α U : Type*} [CommSemiring U] {l : Filter α}
+    [l.NeBot] : IsLocalHom (algebraMap U (l.Germ U)) :=
+  ⟨fun z ⟨v, hv⟩ ↦ by
+    obtain ⟨w, hw⟩ : ∃ w : α → U, (w : l.Germ U) = v.inv :=
+      Filter.Germ.inductionOn v.inv fun w ↦ ⟨w, rfl⟩
+    have hv' : (v : l.Germ U) = ((fun _ : α ↦ z) : l.Germ U) := by
+      simpa [Filter.Germ.algebraMap_eq] using hv
+    have h1 : ∀ᶠ i in l, z * w i = 1 :=
+      Filter.Germ.coe_eq.mp ((Filter.Germ.coe_mul (fun _ ↦ z) w).trans <| by
+        rw [hw, ← hv', v.val_inv]; exact Filter.Germ.coe_one.symm)
+    have h2 : ∀ᶠ i in l, w i * z = 1 :=
+      Filter.Germ.coe_eq.mp ((Filter.Germ.coe_mul w (fun _ ↦ z)).trans <| by
+        rw [hw, ← hv', v.inv_val]; exact Filter.Germ.coe_one.symm)
+    obtain ⟨i, hi1, hi2⟩ := (h1.and h2).exists
+    exact ⟨⟨z, w i, hi1, hi2⟩, rfl⟩⟩
+
+/-- The constant germ of a regular element is regular along any filter. -/
+theorem IsRegular.germ_const {α U : Type*} [Mul U] {l : Filter α} {u : U} (hu : IsRegular u) :
+    IsRegular (u : l.Germ U) := by
+  have hu_eq : (u : l.Germ U) = ((fun _ : α ↦ u) : l.Germ U) := rfl
+  refine ⟨fun x y hxy ↦ Filter.Germ.inductionOn₂ x y (fun a b hab ↦ ?_) hxy,
+    fun x y hxy ↦ Filter.Germ.inductionOn₂ x y (fun a b hab ↦ ?_) hxy⟩
+  · dsimp only at hab
+    rw [hu_eq, ← Filter.Germ.coe_mul, ← Filter.Germ.coe_mul] at hab
+    exact Filter.Germ.coe_eq.mpr ((Filter.Germ.coe_eq.mp hab).mono fun _ h ↦ hu.left h)
+  · dsimp only at hab
+    rw [hu_eq, ← Filter.Germ.coe_mul, ← Filter.Germ.coe_mul] at hab
+    exact Filter.Germ.coe_eq.mpr ((Filter.Germ.coe_eq.mp hab).mono fun _ h ↦ hu.right h)

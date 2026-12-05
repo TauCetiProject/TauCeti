@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Normalization.Sequence
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Diffeomorph
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Class
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
@@ -15,7 +16,7 @@ public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.GlobalGenera
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Pullback
 
 /-!
-# The tangent bundle of `CPⁿ⁺¹` on the components of a genus-zero map in the line class
+# The tangent bundle of `CPⁿ⁺¹` along a genus-zero map in the line class
 
 Let `u : Σ i, C i → CPⁿ⁺¹` be a map from the normalization of a nodal curve whose components
 `C i` are Riemann spheres, through biholomorphisms `e i : ℂℙ¹ ≃ C i`, holomorphic on every
@@ -53,12 +54,33 @@ On the nonconstant component, `Φ ∘ u_i ∘ ψ` is the line `[x] ↦ [A x]` of
 `TauCeti.ComplexProjectiveSpace.exists_eq_map_of_normalizationClass_eq`; on the others it is
 constant.
 
+From the components the vanishing passes to the nodal curve `C` itself, glued from the `C i` along
+flag pair data `d`, when `C` is connected with fewer nodes than components, as for a stable map of
+genus `0`. For any surjective linear maps `ev₀ f`, `ev₁ f` from the fibres of `u* TCPⁿ⁺¹` at the
+two branch points of each node into a common space, the sheaf of nodal sections of `u* TCPⁿ⁺¹`,
+the holomorphic sections on the components whose values at the two branches of every node agree
+after `ev₀` and `ev₁`, has vanishing first Čech cohomology on `C`
+(`isZero_cechCohomology_one_nodalSectionSheaf_pullback_tangentSpace_of_normalizationClass_eq`).
+When `u` takes the same value at the two branches of every node, so that it induces a map
+`C → CPⁿ⁺¹`, and `ev₀`, `ev₁` are the identities of that tangent space, this is
+`H¹(C, u* TCPⁿ⁺¹) = 0` for the pullback along the induced map.
+This is the normalization sequence
+(`TauCeti.NodalGluing.isZero_cechCohomology_one_nodalSectionSheaf_of_components`) applied to
+`u* TCPⁿ⁺¹`, whose restriction `ι_i* (u* TCPⁿ⁺¹)` to the component `C i` is
+`u_i* TCPⁿ⁺¹`, identified by the identity of every fibre (`Bundle.Pullback.compDiffeomorph`): the
+global generation on the components makes the differences of global sections at the nodes take
+every value, since the dual graph of `C` is a tree. This is the conclusion of the proof of Fulton
+and Pandharipande's Lemma 10 for maps in the line class.
+
 ## Main results
 
 * `isZero_holomorphicSectionCechCohomology_one_pullback_tangentSpace_of_normalizationClass_eq`:
   `H¹(C i, u_i* TCPⁿ⁺¹) = 0` on every component of a genus-zero map in the line class.
 * `sectionEval_pullback_tangentSpace_surjective_of_normalizationClass_eq`:
   `u_i* TCPⁿ⁺¹` is globally generated on every component.
+* `isZero_cechCohomology_one_nodalSectionSheaf_pullback_tangentSpace_of_normalizationClass_eq`:
+  `H¹` of the nodal section sheaf of `u* TCPⁿ⁺¹` vanishes on the connected nodal curve of genus `0`,
+  for any surjective `ev₀`, `ev₁`; this is `H¹(C, u* TCPⁿ⁺¹) = 0` when `u` induces a map on `C`.
 
 ## References
 
@@ -184,5 +206,69 @@ theorem sectionEval_pullback_tangentSpace_surjective_of_normalizationClass_eq (z
   rcases hg with ⟨c, hc⟩ | ⟨A, hA, hgA⟩
   · exact Projectivization.sectionEval_pullback_tangentSpace_surjective_of_forall_eq g hc _
   · exact Projectivization.sectionEval_pullback_map_tangentSpace_surjective A hA g hgA _
+
+section Nodal
+
+open NodalGluing
+
+variable {Flag : Type} [Finite Flag] {d : FlagPairData ι Flag C}
+  [ConnectedSpace (GluedCurve d)] {T : Flag → Type} [∀ f, AddCommGroup (T f)]
+  [∀ f, Module ℂ (T f)]
+  (ev₀ : ∀ f, ((u : (Σ i, C i) → ComplexProjectiveSpace (n + 1)) *ᵖ
+    (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ))) (fstPoint d f) →ₗ[ℂ] T f)
+  (ev₁ : ∀ f, ((u : (Σ i, C i) → ComplexProjectiveSpace (n + 1)) *ᵖ
+    (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ))) (sndPoint d f) →ₗ[ℂ] T f)
+
+include e hu hv h in
+/-- **`H¹(C, u* TCPⁿ⁺¹) = 0` on the nodal curve of a genus-zero map in the line class.** Let `C` be
+the nodal curve glued from the Riemann spheres `C i` along the flag pairs of `d`, connected and with
+fewer nodes than components, so that its dual graph is a tree, and let `u : Σ i, C i → CPⁿ⁺¹` be a
+map from its normalization, holomorphic on every component, whose class is the class `v_*[S²]` of a
+sphere `v` of Fubini–Study area `1`, such as a line. For any surjective linear maps `ev₀ f`, `ev₁ f`
+from the fibres of `u* TCPⁿ⁺¹` at the two branch points of each node into a common space `T f`,
+the sheaf of nodal sections of `u* TCPⁿ⁺¹` (`TauCeti.NodalGluing.nodalSectionSheaf`), the
+holomorphic sections on the components whose values at the two branches of every node agree after
+`ev₀` and `ev₁`, has vanishing first Čech cohomology. When `u` takes the same value at the two
+branch points of every node and `ev₀`, `ev₁` are the identities of that tangent space, these are
+the holomorphic sections on `C` of the pullback of `TCPⁿ⁺¹` along the map `C → CPⁿ⁺¹` induced by
+`u`. -/
+theorem isZero_cechCohomology_one_nodalSectionSheaf_pullback_tangentSpace_of_normalizationClass_eq
+    (hG : Nat.card Flag + 1 ≤ Nat.card ι)
+    (hev₀ : ∀ f, Function.Surjective (ev₀ f)) (hev₁ : ∀ f, Function.Surjective (ev₁ f)) :
+    IsZero ((Topology.cechCohomology (TopCat.of (GluedCurve d)) (ModuleCat.{0} ℂ) 1).obj
+      (nodalSectionSheaf d 𝓘(ℂ, ℂ) (Fin (n + 1) → ℂ)
+        ((u : (Σ i, C i) → ComplexProjectiveSpace (n + 1)) *ᵖ
+          (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ))) ev₀ ev₁).obj) := by
+  cases nonempty_fintype ι
+  cases nonempty_fintype Flag
+  have : ∀ i, ConnectedSpace (C i) := fun i ↦ (e i).surjective.connectedSpace (e i).continuous
+  let uω : C^ω⟮𝓘(ℂ, ℂ), Σ i, C i; 𝓘(ℂ, Fin (n + 1) → ℂ), ComplexProjectiveSpace (n + 1)⟯ :=
+    ⟨u, contMDiff_sigma_iff.2 fun i ↦ (hu i).contMDiff⟩
+  let ιω (i : ι) : C^ω⟮𝓘(ℂ, ℂ), C i; 𝓘(ℂ, ℂ), Σ i, C i⟯ := ⟨Sigma.mk i, contMDiff_sigmaMk i⟩
+  -- On the component `C i`, the restriction `ι_i* (u* TCPⁿ⁺¹)` of `u* TCPⁿ⁺¹` is the pullback
+  -- `(u ∘ ι_i)* TCPⁿ⁺¹` of the componentwise results, by `Pullback.compDiffeomorph`. It is the
+  -- identity of every fibre: `T ((u ∘ ι_i) z)` and `T (u (sigmaMk i z))` are equal by definition.
+  let V₁ (i : ι) := (uω.comp (ιω i) : C i → ComplexProjectiveSpace (n + 1)) *ᵖ
+    (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ))
+  let V₂ (i : ι) := (ContinuousMap.sigmaMk i : C i → Σ i, C i) *ᵖ
+    ((u : (Σ i, C i) → ComplexProjectiveSpace (n + 1)) *ᵖ (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ)))
+  have hs (i : ι) : ContMDiff (𝓘(ℂ, ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ))
+      (𝓘(ℂ, ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)) ω fun p : TotalSpace (Fin (n + 1) → ℂ) (V₁ i) ↦
+        TotalSpace.mk' (Fin (n + 1) → ℂ) (E := V₂ i) p.proj p.snd :=
+    (Pullback.compDiffeomorph (n := ω) _ uω (ιω i)).contMDiff.congr
+      fun p ↦ (Pullback.compDiffeomorph_apply _ _ p).symm
+  have hsurj (i : ι) (z : C i) := holomorphicSectionSheaf.sectionEval_surjective_of_homOfLinearMap
+    (V₁ := V₁ i) (V₂ := V₂ i) (fun _ ↦ LinearMap.id) (hs i) (Opens.mem_top z)
+    Function.surjective_id (sectionEval_pullback_tangentSpace_surjective_of_normalizationClass_eq
+      e hu hv h (uω.comp (ιω i)) (fun _ ↦ rfl) z)
+  refine isZero_cechCohomology_one_nodalSectionSheaf_of_components d 𝓘(ℂ, ℂ) _ _ ev₀ ev₁
+    (by simpa only [Nat.card_eq_fintype_card] using hG)
+    (fun i ↦ ?_) (fun f ↦ hsurj _ _) (fun f ↦ hsurj _ _) hev₀ hev₁
+  exact (holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv (V₁ := V₁ i)
+    (V₂ := V₂ i) (fun _ ↦ ContinuousLinearEquiv.refl ℂ _) (hs i) 1).1
+    (isZero_holomorphicSectionCechCohomology_one_pullback_tangentSpace_of_normalizationClass_eq
+      e hu hv h (uω.comp (ιω i)) fun _ ↦ rfl)
+
+end Nodal
 
 end TauCeti.ComplexProjectiveSpace

@@ -20,7 +20,8 @@ The translate `(p + ·) ⁻¹' s` of a von Neumann bounded set is von Neumann bo
 centred at `0`, to an arbitrary centre.
 
 Moreover, the norms of a continuous semilinear map into a seminormed space are bounded above on
-any von Neumann bounded set (`Bornology.IsVonNBounded.bddAbove_range_norm_apply`).
+any von Neumann bounded set (`Bornology.IsVonNBounded.bddAbove_range_norm_apply`), and so is every
+continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`).
 -/
 
 public section
@@ -66,5 +67,19 @@ protected theorem IsVonNBounded.bddAbove_range_norm_apply {s : Set E} (hs : IsVo
   exact ⟨r, Set.forall_mem_range.2 fun x ↦ hr x x.property⟩
 
 end Normed
+
+/-- A continuous seminorm is bounded above on any von Neumann bounded set. -/
+protected theorem IsVonNBounded.bddAbove_image_seminorm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {s : Set E} (hs : IsVonNBounded 𝕜 s)
+    {p : Seminorm 𝕜 E} (hp : Continuous p) : BddAbove (p '' s) := by
+  -- The set `s` is absorbed by the unit ball of `p`, a neighbourhood of `0`.
+  obtain ⟨r, hr0, hr⟩ := (hs (p.ball_mem_nhds hp one_pos)).exists_pos
+  obtain ⟨c, hc⟩ := NormedField.exists_lt_norm 𝕜 r
+  have hc0 : c ≠ 0 := norm_pos_iff.1 (hr0.trans hc)
+  refine ⟨‖c‖, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  have hx' := hr c hc.le hx
+  rw [Seminorm.smul_ball_zero hc0, mul_one, Seminorm.mem_ball_zero] at hx'
+  exact hx'.le
 
 end Bornology

@@ -232,6 +232,17 @@ theorem norm_star_dotProduct_mulVec_le (H : Matrix m n 𝕜) (v : m → 𝕜) (w
           (mul_le_mul_of_nonneg_right (frobenius_norm_mul _ _) (norm_nonneg _))
     _ = ‖WithLp.toLp 2 v‖ * ‖H‖ * ‖WithLp.toLp 2 w‖ := by rw [hr, frobenius_norm_replicateCol]
 
+/-- The quadratic form of a real square matrix is bounded by its Frobenius norm:
+`|xᵀ B x| ≤ ‖B‖ xᵀx`. -/
+theorem abs_dotProduct_mulVec_le_frobenius_norm_mul (B : Matrix m m ℝ) (x : m → ℝ) :
+    |x ⬝ᵥ B *ᵥ x| ≤ ‖B‖ * (x ⬝ᵥ x) := by
+  have h := norm_star_dotProduct_mulVec_le B x x
+  have hx : ‖WithLp.toLp 2 x‖ ^ 2 = x ⬝ᵥ x := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp [dotProduct, sq]
+  simp only [star_trivial, Real.norm_eq_abs] at h
+  exact h.trans_eq (by rw [← hx]; ring)
+
 /-- The Frobenius inner product of matrices over `𝕜` is `∑ i, ∑ j, conj (A i j) * B i j`. -/
 theorem frobenius_inner_eq_sum_conj_mul (A B : Matrix m n 𝕜) :
     ⟪A, B⟫_𝕜 = ∑ i, ∑ j, conj (A i j) * B i j := by

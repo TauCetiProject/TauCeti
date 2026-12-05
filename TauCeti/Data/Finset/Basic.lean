@@ -107,6 +107,7 @@ import TauCeti.Data.Set.PowersetCard
   `Finset.sq_mul_card_filter_ne_product_le` says that a rectangle with `ε`-fraction sides carries
   an `ε²`-fraction of the distinct pairs of a disjoint block, and `Finset.card_offDiag_le_sq`
   states `#s.offDiag ≤ #s ^ 2`.
+* `Finset.mapsTo_sub_offDiag_erase_zero`: differences of off-diagonal pairs are nonzero.
 * `TauCeti.sum_piecewise_eq_sum_update_of_card_eq_succ` reindexes a sum of `Finset.piecewise` terms
   over the subsets of size one less than `card ι` as a sum of `Function.update` terms over `ι`. It
   is what turns a formula indexed by "all but one point" into one indexed by the omitted point, as
@@ -122,6 +123,8 @@ import TauCeti.Data.Set.PowersetCard
   every strict initial segment `{l | o l < o k}` is empty or a closed initial segment
   `{l | o l ≤ o m}`, and any property holding on `∅` and on all closed initial segments holds on
   all strict initial segments.
+* `Finset.disjoint_of_val_add_val_subset`: if `s.val + t.val ⊆ u.val + v.val` and `u` and `v` are
+  disjoint from `X`, then `s` and `t` are disjoint from `X`.
 -/
 
 public section
@@ -268,6 +271,14 @@ theorem sq_mul_card_filter_ne_product_le {α R : Type*} [DecidableEq α] [Semiri
 theorem card_offDiag_le_sq {α : Type*} (s : Finset α) : #s.offDiag ≤ #s ^ 2 := by
   rw [offDiag_card, sq]
   exact Nat.sub_le _ _
+
+/-- Subtraction sends off-diagonal pairs to the nonzero elements of a finite group. -/
+theorem mapsTo_sub_offDiag_erase_zero {G : Type*} [AddGroup G] [DecidableEq G] [Fintype G]
+    (A : Finset G) :
+    Set.MapsTo (fun p : G × G => p.1 - p.2) A.offDiag (univ.erase (0 : G) : Finset G) := by
+  intro p hp
+  rw [mem_coe, mem_offDiag] at hp
+  simpa [sub_eq_zero] using hp.2.2
 
 /-- Counting the pairs with distinct coordinates in `s ×ˢ t` by their first coordinate: each
 `u ∈ s` is paired with the elements of `t` other than `u`. -/
@@ -933,6 +944,16 @@ theorem sdiff_coe_filter_mem_eq {α : Type*} (S : Finset α) (U : Set α) [Decid
   ext z
   simp only [Set.mem_sdiff, coe_filter, Set.mem_ofPred_eq, mem_coe]
   tauto
+
+/-- If the underlying multiset of `s` and `t` together is contained in that of `u` and `v`, and `u`
+and `v` both avoid `X`, then `s` and `t` avoid `X` too. -/
+theorem disjoint_of_val_add_val_subset {α : Type*} {s t u v X : Finset α}
+    (h : s.val + t.val ⊆ u.val + v.val) (hu : Disjoint u X) (hv : Disjoint v X) :
+    Disjoint s X ∧ Disjoint t X := by
+  have hd : Disjoint (u.val + v.val) X.val := by
+    simpa only [Multiset.disjoint_add_left, Finset.disjoint_val] using And.intro hu hv
+  simpa only [Multiset.disjoint_add_left, Finset.disjoint_val] using
+    Multiset.disjoint_of_subset_left h hd
 
 end Finset
 

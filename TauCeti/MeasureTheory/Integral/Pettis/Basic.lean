@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Integral.WeakIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -24,7 +25,10 @@ The Pettis integral `TauCeti.pettisIntegral 𝕜 μ f` is the representing vecto
 space, and `0` when `f` is not Pettis integrable, following the convention of the Bochner integral.
 The Pettis integral over a set `A` is `TauCeti.pettisIntegral 𝕜 (μ.restrict A) f`; for a Pettis
 integrable `f` and a null-measurable `A` its scalar tests are the set integrals
-`∫ s in A, x' (f s) ∂μ` (`TauCeti.PettisIntegrable.strongDual_apply_pettisIntegral_restrict`).
+`∫ s in A, x' (f s) ∂μ` (`TauCeti.PettisIntegrable.strongDual_apply_pettisIntegral_restrict`),
+and the scalar tests of the Pettis average `(μ.real A)⁻¹ • pettisIntegral 𝕜 (μ.restrict A) f` are
+the set averages `⨍ s in A, x' (f s) ∂μ`
+(`TauCeti.PettisIntegrable.strongDual_apply_inv_smul_pettisIntegral_restrict`).
 The representing vector is unique, since the dual of a normed space over `ℝ` or `ℂ` separates
 points (`TauCeti.PettisIntegrable.pettisIntegral_eq_iff`). No measurability of `f` is assumed, the
 measure is arbitrary, and `X` need not be complete.
@@ -276,6 +280,13 @@ theorem PettisIntegrable.inclusionInDoubleDual_pettisIntegral_restrict
       dunfordSetIntegral f hf.weaklyIntegrable A :=
   (eq_dunfordSetIntegral_iff hf.1).2 fun x' ↦ by
     rw [dual_def, hf.strongDual_apply_pettisIntegral_restrict hA]
+
+/-- The scalar tests of the Pettis average `(μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f` of
+`f` over `t` are the set averages over `t` of the scalar tests of `f`. -/
+theorem PettisIntegrable.strongDual_apply_inv_smul_pettisIntegral_restrict [NormedSpace ℝ X]
+    [IsScalarTower ℝ 𝕜 X] (hf : PettisIntegrable 𝕜 f (μ.restrict A)) (x' : StrongDual 𝕜 X) :
+    x' ((μ.real A)⁻¹ • pettisIntegral 𝕜 (μ.restrict A) f) = ⨍ s in A, x' (f s) ∂μ := by
+  rw [x'.map_smul_of_tower, hf.strongDual_apply_pettisIntegral, setAverage_eq]
 
 /-- Multiplying `f` by the indicator of a measurable set `B` gives a Pettis integrable function
 exactly when `f` is Pettis integrable for the restriction of the measure to `B`. -/

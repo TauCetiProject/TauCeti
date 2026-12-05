@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Products
+public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 public import TauCeti.CategoryTheory.Preadditive.Tower.Lim
 
@@ -24,7 +25,8 @@ when the transitions are, by the corresponding statement for the product–diffe
 
 ## Main declarations
 
-* `TauCeti.ModuleTower.towerDifference_comp_piIsoPi_hom`: the product–difference map corresponds
+* `TauCeti.ModuleTower.towerDifference_comp_piIsoPi_hom`,
+  `TauCeti.ModuleTower.piIsoPi_inv_comp_towerDifference`: the product–difference map corresponds
   to the shift map.
 * `TauCeti.ModuleTower.towerLimIso`, `TauCeti.ModuleTower.towerLimOneIso`: the isomorphisms
   `towerLim F ≅ lim F` and `towerLimOne F ≅ lim¹ F`, with their values
@@ -52,14 +54,18 @@ variable {R : Type u} [Ring R] (F : ModuleTower.{v} R)
 theorem towerDifference_comp_piIsoPi_hom :
     F.towerDifference ≫ (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom =
       (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom ≫ ModuleCat.ofHom F.shift := by
-  have h (y : ↑(∏ᶜ fun n : ℕ ↦ F.obj (op n))) (k : ℕ) :
-      (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).hom y k =
-        Pi.π (fun n : ℕ ↦ F.obj (op n)) k y := by
-    simpa using ModuleCat.piIsoPi_hom_ker_subtype_apply (fun n : ℕ ↦ F.obj (op n)) k y
   ext x n
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, h, shift_apply]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom, shift_apply]
+  rw [ModuleCat.piIsoPi_hom_apply, ModuleCat.piIsoPi_hom_apply, ModuleCat.piIsoPi_hom_apply]
   rw [← ModuleCat.comp_apply, Functor.towerDifference_π]
   simp
+
+/-- Through `ModuleCat.piIsoPi`, the shift map of the tower is its product–difference map. -/
+@[reassoc, elementwise]
+theorem piIsoPi_inv_comp_towerDifference :
+    (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv ≫ F.towerDifference =
+      ModuleCat.ofHom F.shift ≫ (ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv := by
+  rw [Iso.eq_comp_inv, Category.assoc, towerDifference_comp_piIsoPi_hom, Iso.inv_hom_id_assoc]
 
 /-- The categorical `lim` of a tower of modules, the kernel of its product–difference map, is the
 module `lim F` of compatible families. -/

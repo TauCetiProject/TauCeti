@@ -60,6 +60,8 @@ holomorphic sheets merely cross, `v` meets the diagonal but the normalized proje
 * `TauCeti.nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero`: in an explicit
   elementary-symmetric chart, a tuple has no repeated point exactly when the product over the
   blocks of the discriminants of the block polynomials is nonzero.
+* `TauCeti.eq_ofFn_of_monicOfCoeff_symOpenPartialHomeomorph_eq_prod`: a tuple in the source of an
+  elementary-symmetric chart is read off from linear factorizations of its block polynomials.
 * `TauCeti.exists_mvPolynomial_nodup_iff_symChartAt`: in every chart of
   `TauCeti.symChartedSpace`, the tuples with a repeated point are the zero set of a polynomial in
   the coordinates.
@@ -114,12 +116,8 @@ theorem nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero {ι :
   rw [symOpenPartialHomeomorph_source] at hs
   obtain ⟨p, rfl⟩ := hs
   -- the `i`-th block of coordinates is the coefficient vector of the `i`-th part read in `φ i`
-  have hblock (i : ι) : (fun k : Fin (m i) => symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj
-      e hp (Sym.sumSubtype V m hm p) (e ⟨i, k⟩)) =
-        Sym.coeffEquiv K (m i) (Sym.map (fun x : ↥(V i) => φ i (x : α)) (p i)) := by
-    funext k
-    rw [symOpenPartialHomeomorph_apply, piSigmaConstHomeomorph_apply, e.symm_apply_apply]
-  simp only [hblock, ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
+  simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma,
+    ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
   rw [Finset.prod_ne_zero_iff, Sym.nodup_sumSubtype_iff hVdisj]
   refine forall_congr' fun i => ?_
   rw [imp_iff_right (Finset.mem_univ i), Sym.coe_toMonic, Polynomial.ofMultiset_apply,
@@ -127,6 +125,56 @@ theorem nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero {ι :
   -- points of a patch are distinct exactly when their coordinates are
   refine (Multiset.nodup_map_iff_of_inj_on fun x _ y _ hxy => ?_).symm
   exact Subtype.ext ((φ i).injOn (hVsub i x.property) (hVsub i y.property) hxy)
+
+/-- **A tuple is read off from factorizations of its block polynomials.** Let `s` lie in the
+source of the elementary-symmetric chart built from the disjoint coordinate patches `V i` of the
+charts `φ i`. If, for each `i`, the monic polynomial whose lower coefficients are the `i`-th block
+of coordinates of `s` is `∏ j, (X - g i j)`, then every `g i j` is the coordinate of a point of
+`V i`, and `s` consists of the points `(φ i).symm (g i j)`, listed along `e`. -/
+theorem eq_ofFn_of_monicOfCoeff_symOpenPartialHomeomorph_eq_prod {ι : Type*} [Fintype ι]
+    (φ : ι → OpenPartialHomeomorph α K) (V : ι → Set α)
+    (m : ι → ℕ) (hm : ∑ i, m i = n) (hVo : ∀ i, IsOpen (V i))
+    (hVsub : ∀ i, V i ⊆ (φ i).source)
+    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
+    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) {s : Sym α n}
+    (hs : s ∈ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp).source)
+    (g : ∀ i, Fin (m i) → K)
+    (hg : ∀ i, Polynomial.monicOfCoeff (fun k : Fin (m i) =>
+      symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp s (e ⟨i, k⟩)) =
+        ∏ j, (Polynomial.X - Polynomial.C (g i j))) :
+    (∀ i j, g i j ∈ φ i '' V i) ∧
+      s = Sym.ofFn fun k : Fin n => (φ (e.symm k).1).symm (g (e.symm k).1 (e.symm k).2) := by
+  rw [symOpenPartialHomeomorph_source] at hs
+  obtain ⟨p, rfl⟩ := hs
+  -- the roots of the `i`-th block polynomial are the coordinates of the points of `p i`
+  have hroots (i : ι) : (p i : Multiset (V i)).map (fun x : V i => φ i x) =
+      Finset.univ.val.map (g i) := by
+    have h := hg i
+    simp only [symOpenPartialHomeomorph_sumSubtype_apply_sigma,
+      ← Sym.toMonic_eq_monicOfCoeff_coeffEquiv, ← Sym.toMonic_ofFn] at h
+    rw [← Sym.coe_map, Sym.toMonic_injective (Subtype.ext h), Sym.coe_ofFn, Fin.univ_val_map]
+  have hmem (i : ι) (j : Fin (m i)) : g i j ∈ φ i '' V i := by
+    have hj : g i j ∈ (p i : Multiset (V i)).map (fun x : V i => φ i x) := by
+      rw [hroots i]
+      exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val j)
+    obtain ⟨x, -, hx⟩ := Multiset.mem_map.1 hj
+    exact ⟨x, x.property, hx⟩
+  have hsymm (i : ι) (j : Fin (m i)) : (φ i).symm (g i j) ∈ V i := by
+    obtain ⟨x, hx, hxg⟩ := hmem i j
+    rwa [← hxg, (φ i).left_inv (hVsub i hx)]
+  refine ⟨hmem, ?_⟩
+  -- each part `p i` is the tuple of the points `(φ i).symm (g i j)`
+  have hpart : p = fun i => Sym.ofFn fun j => (⟨(φ i).symm (g i j), hsymm i j⟩ : V i) := by
+    funext i
+    refine Sym.coe_injective (Multiset.map_injective Subtype.val_injective ?_)
+    calc (p i : Multiset (V i)).map Subtype.val
+        = ((p i : Multiset (V i)).map fun x : V i => φ i x).map (φ i).symm := by
+          rw [Multiset.map_map]
+          exact Multiset.map_congr rfl fun x _ => ((φ i).left_inv (hVsub i x.property)).symm
+      _ = _ := by
+          rw [hroots i, Multiset.map_map]
+          simp [Sym.coe_ofFn, Fin.univ_val_map, List.map_ofFn, Function.comp_def]
+  rw [hpart, Sym.sumSubtype_ofFn hm e]
 
 /-- **The tuples with a repeated point form the zero set of a polynomial in every chart of
 `TauCeti.symChartedSpace`.** There is a polynomial `P` in the coordinates of the chosen chart at

@@ -322,7 +322,7 @@ theorem integrableTopForm_mpullback_of_isRegularValue_on_tsupport [T2Space M] [T
     exists_mem_nhds_integrableTopForm (k := k) hdim hf hfp (hreg y y.property)
   obtain ⟨t, φ', hφ', hφ'V, hsum⟩ := hφ.exists_eq_sum_tsupport_subset V hV
   obtain ⟨b⟩ := nonempty_basis_of_integrableTopForm hdim hφ
-  rw [hsum, mpullback_sum]
+  rw [hsum, map_sum]
   exact IntegrableTopForm.sum b _ Finset.univ fun i _ ↦ hVφ i (φ' i) (hφ' i) (hφ'V i)
 
 /-- **The integral formula for the degree.** Let `f : M → N` be a proper `C¹` map from a Hausdorff
@@ -342,7 +342,7 @@ theorem integralTopForm_mpullback_eq_mul_of_isRegularValue_and_const_degree_on_t
     exists_mem_nhds_integrableTopForm_and_integralTopForm o o' hf hfp (hc y y.property).1
   obtain ⟨t, φ', hφ', hφ'V, hsum⟩ := hφ.exists_eq_sum_tsupport_subset V hV
   have hloc (i : t) := hVφ i (φ' i) (hφ' i) (hφ'V i)
-  rw [hsum, mpullback_sum, integralTopForm_sum o _ Finset.univ fun i _ ↦ (hloc i).1,
+  rw [hsum, map_sum, integralTopForm_sum o _ Finset.univ fun i _ ↦ (hloc i).1,
     integralTopForm_sum o' _ Finset.univ fun i _ ↦ hφ' i, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [(hloc i).2, (hc i (i : _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] ℝ) φ).property).2]

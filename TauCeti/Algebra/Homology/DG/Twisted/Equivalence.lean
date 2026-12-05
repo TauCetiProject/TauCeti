@@ -132,6 +132,15 @@ theorem continuationHom_eq_zero_of_forall_lt (ν : ContinuationCocycle mP mQ)
   ext y
   simp [continuationMap_apply, ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hind _ y)]
 
+/-- The zero continuation cocycle induces the zero morphism. -/
+@[simp]
+theorem continuationHom_zero (hM : IsDGRightModule h ℳ dM) :
+    (0 : ContinuationCocycle mP mQ).continuationHom hM = 0 := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ termHom_ext fun x ↦ ?_
+  rw [continuationHom_f_apply]
+  ext y
+  simp [continuationMap_apply]
+
 /-- The Kronecker continuation cocycle induces the identity morphism. -/
 @[simp]
 theorem continuationHom_refl [DecidableEq P] (hM : IsDGRightModule h ℳ dM) :

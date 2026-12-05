@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.Measure.AmiceTransform
 public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra.Basic
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
 import TauCeti.NumberTheory.Padics.Measure.Moments

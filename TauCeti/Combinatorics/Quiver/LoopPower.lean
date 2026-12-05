@@ -130,6 +130,19 @@ theorem eq_nil_of_finite [Finite (Quiver.Path a a)] (p : Quiver.Path a a) :
 
 end Quiver.Path
 
+namespace Prefunctor
+
+/-- Mapping a closed path along a prefunctor commutes with taking loop powers. -/
+@[simp]
+theorem mapPath_loopPow {V W : Type*} [Quiver V] [Quiver W]
+    (F : V ⥤q W) {a : V} (p : Quiver.Path a a) (n : ℕ) :
+    F.mapPath (p.loopPow n) = (F.mapPath p).loopPow n := by
+  induction n with
+  | zero => simp only [Quiver.Path.loopPow_zero, mapPath_nil]
+  | succ n ih => simp only [Quiver.Path.loopPow_succ, mapPath_comp, ih]
+
+end Prefunctor
+
 namespace TauCeti
 
 universe u v

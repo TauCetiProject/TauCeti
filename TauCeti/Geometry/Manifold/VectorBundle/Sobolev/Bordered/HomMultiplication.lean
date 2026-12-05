@@ -435,8 +435,6 @@ theorem chartValueL_mixedHomMulL_ae_halfCoord (hkn : k + 1 ≤ n) (hp : 2 < p) (
   chartValueL_hom_ae_halfCoord_of_apply A h
     (chartValueL_mixedHomMulL_ae A h hkn hp hq hqp α ξ j) hφ hs
 
-local instance : Fact (1 ≤ (⊤ : ℝ≥0∞)) := ⟨le_top⟩
-
 section Smooth
 
 variable [IsManifold closedUpperHalfPlaneModel ∞ M]
