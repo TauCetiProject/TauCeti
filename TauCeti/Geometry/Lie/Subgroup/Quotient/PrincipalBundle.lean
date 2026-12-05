@@ -314,6 +314,21 @@ private def rightTranslationCosetFiberLift :
     · exact contMDiff_id.congr fun z ↦ (congrArg q (hl z)).trans (q.apply_symm_apply z)
   exact hc.congr fun z ↦ (p.apply_symm_apply (e.symm z)).symm
 
+/-- The coset total-space lift acts by the canonical pullback lift. -/
+@[simp]
+private theorem rightTranslationCosetFiberLift_apply (x : ManifoldTotalSpace K CF) :
+    letI : T2Space G := I.t2Space_of_lieGroup ∞
+    letI := (subgroupData).chartedSpace
+    letI := orbitCharts
+    letI := cosetCharts
+    letI := K.rightTranslationFiberBundle I hK
+    letI := cosetBundle
+    rightTranslationCosetFiberLift K I hK x =
+      ManifoldTotalSpace.homeomorph K F
+        (Pullback.lift baseMap
+          ((ManifoldTotalSpace.homeomorph K CF).symm x)) :=
+  rfl
+
 /-- The total space of the bundle over the canonical coset space is diffeomorphic to `G`. -/
 def rightTranslationCosetFiberDiffeomorph :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
@@ -347,13 +362,25 @@ theorem quotientMk_rightTranslationCosetFiberDiffeomorph (x : ManifoldTotalSpace
   let _ := K.rightTranslationFiberBundle I hK
   let _ := cosetBundle
   rw [rightTranslationCosetFiberDiffeomorph, Diffeomorph.coe_trans, comp_apply,
-    quotientMk_rightTranslationFiberDiffeomorph]
-  have h :
-      (rightTranslationCosetFiberLift K I hK) x =
-        ManifoldTotalSpace.homeomorph K F
-          (Bundle.Pullback.lift baseMap ((ManifoldTotalSpace.homeomorph K CF).symm x)) := by
-    rfl
-  rw [h, Homeomorph.symm_apply_apply, Pullback.lift_proj]
+    quotientMk_rightTranslationFiberDiffeomorph, rightTranslationCosetFiberLift_apply,
+    Homeomorph.symm_apply_apply]
   exact (baseComparison).apply_symm_apply _
+
+/-- The canonical coset-bundle diffeomorphism carries the principal right action to
+right multiplication in `G`. -/
+theorem rightTranslationCosetFiberDiffeomorph_op_smul
+    (k : K) (x : ManifoldTotalSpace K CF) :
+    K.rightTranslationCosetFiberDiffeomorph I hK (MulOpposite.op k • x) =
+      K.rightTranslationCosetFiberDiffeomorph I hK x * k := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ := (subgroupData).chartedSpace
+  let _ := orbitCharts
+  let _ := cosetCharts
+  let _ := K.rightTranslationFiberBundle I hK
+  let _ := cosetBundle
+  simp only [rightTranslationCosetFiberDiffeomorph, Diffeomorph.coe_trans, comp_apply,
+    rightTranslationCosetFiberLift_apply]
+  rw [ManifoldTotalSpace.pullbackLift_smul (E := F) baseMap (MulOpposite.op k) x,
+    rightTranslationFiberDiffeomorph_op_smul]
 
 end Subgroup
