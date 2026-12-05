@@ -68,6 +68,11 @@ theorem shapleyValue_comp_finsetCongr {κ : Type*} [Fintype κ] [DecidableEq κ]
   · simp [subset_erase, finsetCongr_apply]
   · simp [finsetCongr_apply, map_insert]
 
+/-- A coalition of players other than `i` does not contain `i`. -/
+private theorem notMem_of_mem_powerset_univ_erase {i : ι} {S : Finset ι}
+    (hS : S ∈ (univ.erase i).powerset) : i ∉ S :=
+  notMem_of_mem_powerset_of_notMem hS (notMem_erase i univ)
+
 /-- Summing the Shapley weights against two functions of the coalitions not containing `i` is
 monotone in the function. -/
 private theorem sum_shapleyWeight_mul_le_sum {i : ι} {f g : Finset ι → ℝ}
@@ -75,7 +80,7 @@ private theorem sum_shapleyWeight_mul_le_sum {i : ι} {f g : Finset ι → ℝ}
     ∑ S ∈ (univ.erase i).powerset, shapleyWeight (Fintype.card ι) S.card * f S ≤
       ∑ S ∈ (univ.erase i).powerset, shapleyWeight (Fintype.card ι) S.card * g S :=
   sum_le_sum fun S hS ↦ mul_le_mul_of_nonneg_left
-    (h S (notMem_of_mem_powerset_of_notMem hS (notMem_erase i univ)))
+    (h S (notMem_of_mem_powerset_univ_erase hS))
     (shapleyWeight_pos _ _).le
 
 /-- **Strong monotonicity**: if every marginal contribution of `i` in `v` is at most the
@@ -172,18 +177,14 @@ theorem shapleyValue_fun_sub_compl (v : Finset ι → ℝ) :
     simp [subset_erase]
   have hinv (S : Finset ι) (hS : S ∈ (univ.erase i).powerset) :
       (insert i (insert i S)ᶜ)ᶜ = S := by
-    have hi : i ∉ S := notMem_of_mem_powerset_of_notMem hS (notMem_erase i univ)
-    ext x
-    by_cases hx : x = i <;> simp_all
+    rw [insert_compl_insert (notMem_of_mem_powerset_univ_erase hS), compl_compl]
   refine sum_nbij' (fun S ↦ (insert i S)ᶜ) (fun S ↦ (insert i S)ᶜ) (fun S _ ↦ hmem S)
     (fun S _ ↦ hmem S) hinv hinv fun S hS ↦ ?_
-  have hi : i ∉ S := notMem_of_mem_powerset_of_notMem hS (notMem_erase i univ)
+  have hi := notMem_of_mem_powerset_univ_erase hS
   have hcard : S.card ≤ Fintype.card ι - 1 := by
     simpa [card_erase_of_mem] using card_le_card (mem_powerset.mp hS)
-  have hcompl : insert i (insert i S)ᶜ = Sᶜ := by
-    ext x
-    by_cases hx : x = i <;> simp_all
-  rw [hcompl, card_compl, card_insert_of_notMem hi, Nat.sub_add_eq, Nat.sub_right_comm,
+  rw [insert_compl_insert hi, card_compl, card_insert_of_notMem hi,
+    show Fintype.card ι - (S.card + 1) = Fintype.card ι - 1 - S.card by omega,
     shapleyWeight_sub_one_sub hcard]
   ring
 
