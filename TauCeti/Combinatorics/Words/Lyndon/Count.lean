@@ -13,7 +13,6 @@ import TauCeti.Combinatorics.Words.Necklace
 import TauCeti.Data.List.Commutation
 import TauCeti.Data.List.Rotate
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Vector.Basic
 
 /-!
 # The number of Lyndon words
@@ -56,12 +55,12 @@ def lyndonRotation (n : ℕ) (p : Σ d : n.divisors, LyndonOfLength α d × Fin 
     obtain ⟨⟨d, hd⟩, ⟨l, hl, -⟩, i⟩ := p
     simp [hl, Nat.div_mul_cancel (Nat.dvd_of_mem_divisors hd)]⟩
 
-/-- A rotation of a Lyndon word is primitive. -/
-private theorem IsLyndon.rotate_primitive {l : List α} (hl : l.IsLyndon) (i : ℕ) :
-    ∀ u : List α, ∀ m : ℕ, 2 ≤ m → l.rotate i ≠ (replicate m u).flatten := by
-  intro u m hm h
-  exact hl.not_exists_eq_flatten_replicate <|
-    (IsRotated.forall l i).exists_eq_flatten_replicate_iff.mp ⟨u, m, hm, h⟩
+/-- The word `lyndonRotation n (d, ℓ, i)` is the power `ℓ ^ (n / d)` rotated by `i`. -/
+@[simp]
+theorem coe_lyndonRotation (n : ℕ) (p : Σ d : n.divisors, LyndonOfLength α d × Fin d) :
+    (lyndonRotation n p : List α) =
+      ((replicate (n / p.fst) p.snd.fst.val).flatten).rotate p.snd.snd :=
+  (rfl)
 
 /-- Distinct pairs of a Lyndon word and a position give distinct rotated powers. -/
 theorem lyndonRotation_injective (n : ℕ) :
@@ -72,7 +71,9 @@ theorem lyndonRotation_injective (n : ℕ) :
     (Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)).ne'
   -- the rotated roots are primitive with a common nonzero power, so they are equal
   have hrot : l.rotate i = l'.rotate i' :=
-    eq_of_flatten_replicate_eq (hl.rotate_primitive i) (hl'.rotate_primitive i') hq h
+    eq_of_flatten_replicate_eq (fun u m hm h ↦ hl.not_exists_rotate_eq_flatten_replicate i
+      ⟨u, m, hm, h⟩) (fun u m hm h ↦ hl'.not_exists_rotate_eq_flatten_replicate i'
+      ⟨u, m, hm, h⟩) hq h
   -- two Lyndon words in the same rotation class are equal
   have hll' : l = l' := hl.eq_of_isRotated hl' <|
     ((IsRotated.forall l i).symm.trans (hrot ▸ IsRotated.forall l' i'))
@@ -102,19 +103,44 @@ noncomputable def lyndonRotationEquiv {n : ℕ} (hn : n ≠ 0) :
     (Σ d : n.divisors, LyndonOfLength α d × Fin d) ≃ {w : List α // w.length = n} :=
   Equiv.ofBijective _ ⟨lyndonRotation_injective n, lyndonRotation_surjective hn⟩
 
+/-- The bijection `lyndonRotationEquiv` acts as `lyndonRotation`. -/
+@[simp]
+theorem lyndonRotationEquiv_apply {n : ℕ} (hn : n ≠ 0)
+    (p : Σ d : n.divisors, LyndonOfLength α d × Fin d) :
+    lyndonRotationEquiv hn p = lyndonRotation n p :=
+  (rfl)
+
 /-- Words of length `d` given as functions `Fin d → α` that are Lyndon words correspond to
 Lyndon words of length `d`. -/
 def lyndonOfLengthEquivFun (d : ℕ) :
-    {w : Fin d → α // (ofFn w).IsLyndon} ≃ LyndonOfLength α d :=
-  ((Equiv.vectorEquivFin α d).symm.subtypeEquiv
-      (q := fun v : List.Vector α d ↦ v.toList.IsLyndon) fun w ↦ by
-        simp [Equiv.vectorEquivFin]).trans
-    { toFun := fun w ↦ ⟨w.val.val, w.val.property, w.property⟩
-      invFun := fun l ↦ ⟨⟨l.val, l.property.1⟩, l.property.2⟩ }
+    {w : Fin d → α // (ofFn w).IsLyndon} ≃ LyndonOfLength α d where
+  toFun w := ⟨ofFn w.val, length_ofFn, w.property⟩
+  invFun l := ⟨fun i ↦ l.val[i.val]'(i.isLt.trans_eq l.property.1.symm), by
+    convert l.property.2
+    exact ext_getElem (by simp [l.property.1]) (by simp)⟩
+  left_inv w := by
+    ext i
+    simp
+  right_inv l := Subtype.ext <| ext_getElem (by simp [l.property.1]) (by simp)
 
-/-- Over an infinite alphabet there are infinitely many Lyndon words of each positive length:
-for a letter `a`, either infinitely many letters `b > a` give the Lyndon words `aᵐb`, or
-infinitely many letters `b < a` give the Lyndon words `bᵐa`. -/
+/-- The Lyndon word corresponding to `w : Fin d → α` is `List.ofFn w`. -/
+@[simp]
+theorem coe_lyndonOfLengthEquivFun_apply {d : ℕ} (w : {w : Fin d → α // (ofFn w).IsLyndon}) :
+    (lyndonOfLengthEquivFun d w : List α) = ofFn w.val :=
+  (rfl)
+
+/-- The function `Fin d → α` corresponding to a Lyndon word of length `d` reads off its
+letters. -/
+@[simp]
+theorem lyndonOfLengthEquivFun_symm_apply_apply {d : ℕ} (l : LyndonOfLength α d) (i : Fin d) :
+    ((lyndonOfLengthEquivFun d).symm l).val i =
+      l.val[i.val]'(i.isLt.trans_eq l.property.1.symm) :=
+  (rfl)
+
+/-- Over an infinite alphabet there are infinitely many Lyndon words of each positive length.
+In length one every letter is a Lyndon word. In length `m + 1`, fix a letter `a`: either
+infinitely many letters `b > a` give the distinct Lyndon words `aᵐb`, or infinitely many letters
+`b < a` give the Lyndon words `bᵐa`, which are distinct when `m ≥ 1`. -/
 theorem infinite_lyndonOfLength [Infinite α] {d : ℕ} (hd : 0 < d) :
     Infinite (LyndonOfLength α d) := by
   obtain ⟨m, rfl⟩ : ∃ m, d = m + 1 := ⟨d - 1, by lia⟩
