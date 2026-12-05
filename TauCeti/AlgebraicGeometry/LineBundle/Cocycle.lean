@@ -95,6 +95,8 @@ structure UnitCocycle (f : ∀ i, X i ⟶ S) where
     (h₁₂ : f₁ ≫ f i₁ = f₂ ≫ f i₂) (h₂₃ : f₂ ≫ f i₂ = f₃ ≫ f i₃) :
     val f₁ f₂ h₁₂ * val f₂ f₃ h₂₃ = val f₁ f₃ (h₁₂.trans h₂₃)
 
+attribute [simp] UnitCocycle.val_self
+
 namespace UnitCocycle
 
 @[ext]
@@ -160,6 +162,14 @@ def twistIso (c : UnitCocycle f) {D D' : qcohPseudofunctor.DescentData f} (e : D
     have h := DescentData.isoApp_hom_comm e q f₁ f₂ hf₁ hf₂
     simp only [Category.assoc] at h ⊢
     rw [← h, ← Category.assoc, ← Category.assoc, qcohSmul_naturality]
+
+@[simp]
+lemma twistIso_hom_hom (c : UnitCocycle f) {D D' : qcohPseudofunctor.DescentData f} (e : D ≅ D')
+    (i : ι) : (c.twistIso e).hom.hom i = (DescentData.isoApp e i).hom := (rfl)
+
+@[simp]
+lemma twistIso_inv_hom (c : UnitCocycle f) {D D' : qcohPseudofunctor.DescentData f} (e : D ≅ D')
+    (i : ι) : (c.twistIso e).inv.hom i = (DescentData.isoApp e i).inv := (rfl)
 
 /-! ### Pulling back unit cocycles -/
 
@@ -305,6 +315,12 @@ def isoTwistOfIso : E ≅ (ofIso E E' τ hE').twist E' :=
     simp only [Category.assoc]
     rw [E'.hom_comp, E'.hom_self _ _ hf₂, Category.comp_id, Iso.hom_inv_id_map_assoc]
 
+@[simp]
+lemma isoTwistOfIso_hom_hom (i : ι) : (isoTwistOfIso E E' τ hE').hom.hom i = (τ i).hom := (rfl)
+
+@[simp]
+lemma isoTwistOfIso_inv_hom (i : ι) : (isoTwistOfIso E E' τ hE').inv.hom i = (τ i).inv := (rfl)
+
 end ofIso
 
 /-! ### Gluing -/
@@ -351,6 +367,7 @@ lemma val_eq_appTop_valInf (c : UnitCocycle fun a ↦ (U a).ι) {Y : Scheme.{u}}
   rw [valInf, c.appTop_val]
   exact c.val_congr _ (IsPullback.lift_fst _ _ _ _).symm (IsPullback.lift_snd _ _ _ _).symm
 
+@[simp]
 lemma valInf_self (c : UnitCocycle fun a ↦ (U a).ι) (a : ι) : c.valInf a a = 1 :=
   c.val_self _
 

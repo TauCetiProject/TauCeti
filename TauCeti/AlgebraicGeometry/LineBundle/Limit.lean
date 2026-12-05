@@ -352,6 +352,11 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : Inverti
       Nonempty ((InvertibleSheaf.pullback (c.π.app i)).obj M ≅ L) := by
   obtain ⟨i₀, s, _, V, hV, hVaff, htriv⟩ :=
     hc.exists_isOpenCover_trivialization_of_invertibleSheaf L
+  -- The preimages of the cover `V` under any morphism form an fpqc covering family.
+  have hcov {Y : Scheme.{u}} (g : Y ⟶ F.obj i₀) :
+      Sieve.ofArrows _ (fun a ↦ (g ⁻¹ᵁ V a).ι) ∈ Scheme.fpqcTopology Y :=
+    Scheme.zariskiTopology_le_fpqcTopology _
+      (Scheme.openCoverOfIsOpenCover _ _ (hV.comap g.base.hom)).mem_grothendieckTopology
   -- Compare the descent data of `L` and of `𝒪` on the preimages `W a` of the cover `V`.
   let W : s → c.pt.Opens := fun a ↦ c.π.app i₀ ⁻¹ᵁ V a
   let fY : ∀ a, (W a : Scheme) ⟶ c.pt := fun a ↦ (W a).ι
@@ -365,9 +370,7 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : Inverti
   -- The unit cocycle by which they differ comes from a stage `K`, where it glues to `M`.
   obtain ⟨K, d, hd⟩ := exists_unitCocycle_pull_eq hc V hVaff cL
   let fK : ∀ a, (F.map K.hom ⁻¹ᵁ V a : Scheme) ⟶ F.obj K.left := fun a ↦ (F.map K.hom ⁻¹ᵁ V a).ι
-  obtain ⟨M, hM, ⟨eM⟩⟩ := d.exists_isInvertible_iso_twist (f := fK)
-    (Scheme.zariskiTopology_le_fpqcTopology _ (Scheme.openCoverOfIsOpenCover _ _
-      (hV.comap (F.map K.hom).base.hom)).mem_grothendieckTopology)
+  obtain ⟨M, hM, ⟨eM⟩⟩ := d.exists_isInvertible_iso_twist (f := fK) (hcov (F.map K.hom))
   -- The descent data of the pullback of `M` and of `L` are both the twist of that of `𝒪` by `cL`.
   let p' : ∀ a, (W a : Scheme) ⟶ (F.map K.hom ⁻¹ᵁ V a : Scheme) := fun a ↦ opensConeResLE K (V a)
   have w (a : s) : p' a ≫ fK (id a) = fY a ≫ c.π.app K.left := Scheme.Hom.resLE_comp_ι _ _
@@ -386,9 +389,7 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : Inverti
           (α := id) (p' := p') w).app _ ≪≫ (qcohPseudofunctor.toDescentData fY).mapIso unitIso) ≪≫
       eqToIso (congrArg (fun d' ↦ d'.twist E') hd) ≪≫
       (UnitCocycle.isoTwistOfIso E E' τ _).symm
-  let eY := (qcohPseudofunctor.fullyFaithfulToDescentData fY
-    (Scheme.zariskiTopology_le_fpqcTopology _ (Scheme.openCoverOfIsOpenCover _ _
-      (hV.comap (c.π.app i₀).base.hom)).mem_grothendieckTopology)).preimageIso e
+  let eY := (qcohPseudofunctor.fullyFaithfulToDescentData fY (hcov (c.π.app i₀))).preimageIso e
   exact ⟨K.left, ⟨M.obj, hM⟩, ⟨CategoryTheory.ObjectProperty.isoMk _
     ((CategoryTheory.ObjectProperty.ι _).mapIso eY)⟩⟩
 
