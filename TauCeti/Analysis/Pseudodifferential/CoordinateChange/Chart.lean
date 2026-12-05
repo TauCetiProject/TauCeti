@@ -340,19 +340,6 @@ private theorem exists_finset_sum_eq_one_eqOn_homeomorph
   · simp [hx]
   rw [← Finset.mul_sum, hρ1 x (subset_tsupport _ hx), mul_one]
 
-/-- **Cutting off a symbol in space.** For a cutoff `φ` with compact support and a homeomorphism
-`κ'`, a smooth compactly supported `θ` with `θ ∘ κ' = 1` near every point where `φ ≠ 0`: only the
-positions `κ' x` with such `x` matter in a change of coordinates by `κ'` cut off by `φ`. -/
-private theorem exists_contDiff_eventually_comp_eq_one
-    (κ' : CoordinateSpace n ≃ₜ CoordinateSpace n) {φ : CoordinateSpace n → ℝ}
-    (hφc : HasCompactSupport φ) :
-    ∃ θ : CoordinateSpace n → ℝ, ContDiff ℝ ∞ θ ∧ HasCompactSupport θ ∧
-      ∀ x, φ x ≠ 0 → ∀ᶠ x' in 𝓝 x, θ (κ' x') = 1 := by
-  obtain ⟨θ, hθ, -, hθ1, hθc, -⟩ := (hφc.isCompact.image κ'.continuous).exists_contDiff_cutoff
-    isOpen_univ (subset_univ _)
-  exact ⟨θ, hθ, hθc, fun x hx ↦ ((κ'.continuous.tendsto x).eventually (isOpen_interior.mem_nhds
-    (hθ1 ⟨x, subset_tsupport _ hx, rfl⟩))).mono fun _ h ↦ interior_subset h⟩
-
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **Changes of coordinates of a cut-off symbol near a point.** Let `κ` agree with an injective map
 `κ'` on a set `N` containing the supports of `φ` and `ψ`, and let `θ ∘ κ' = 1` where `φ ≠ 0`. If the
@@ -459,7 +446,7 @@ private theorem ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_eqO
             quantizeSchwartzValue b.toSymbol.coefficient u x := by
   -- Only the positions `κ' x` with `x` in the compact support of `φ` matter, so the symbol may be
   -- cut off in space by `θ`, and the theorem for the global diffeomorphism `κ'` applies.
-  obtain ⟨θ, hθ, hθc, hθφ⟩ := exists_contDiff_eventually_comp_eq_one κ' hφc
+  obtain ⟨θ, hθ, hθc, hθφ⟩ := hφc.exists_contDiff_eventually_comp_eq_one κ'.continuous
   have hθ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ) := Complex.ofRealCLM.contDiff.comp hθ
   have hφ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ φ) := Complex.ofRealCLM.contDiff.comp hφ
   obtain ⟨b, hb, hop⟩ := (a.smulLeft hθ').exists_quantizeSchwartzValue_comp_eq
@@ -472,11 +459,12 @@ private theorem ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_eqO
     obtain ⟨hφx, hψx⟩ := mul_ne_zero_iff.1 hx
     have hxN : x ∈ N := hψN (subset_tsupport _ hψx)
     simp only [Function.comp_apply]
-    rw [(hθφ x hφx).self_of_nhds, (hNκ.eventuallyEq_of_mem (hN.mem_nhds hxN)).fderiv_eq, hNκ hxN]
+    rw [(hθφ x (subset_tsupport _ hφx)).self_of_nhds,
+      (hNκ.eventuallyEq_of_mem (hN.mem_nhds hxN)).fderiv_eq, hNκ hxN]
     simp [smul_smul, Complex.coe_smul]
   · rw [toSymbol_smulLeft]
     exact a.toSymbol.smul_quantizeSchwartzValue_comp_eq_smulLeft κ'.injective hNs hNκ hφ' hφN hψN
-      hθ' (fun x hx ↦ (hθφ x hx).self_of_nhds)
+      hθ' (fun x hx ↦ (hθφ x (subset_tsupport _ hx)).self_of_nhds)
       (fun u v hv x ↦ by simpa only [toSymbol_smulLeft] using hop u v hv x) u v hv hv0 x
 
 /-- **Changes of coordinates for an input cutoff near a point.** The change of coordinates theorem
@@ -598,7 +586,7 @@ private theorem Symbol.exists_kuranishiExpansion_of_eqOn
             quantizeSchwartzValue b.coefficient u x := by
   -- Only the positions `κ' x` with `x` near the compact support of `φ` matter, so the symbol may be
   -- cut off in space by `θ`, and the expansion for the global diffeomorphism `κ'` applies.
-  obtain ⟨θ, hθ, hθc, hθφ⟩ := exists_contDiff_eventually_comp_eq_one κ' hφc
+  obtain ⟨θ, hθ, hθc, hθφ⟩ := hφc.exists_contDiff_eventually_comp_eq_one κ'.continuous
   have hθ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ) := Complex.ofRealCLM.contDiff.comp hθ
   have hφ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ φ) := Complex.ofRealCLM.contDiff.comp hφ
   obtain ⟨b, t, ht, hbt, hop⟩ :=
@@ -607,14 +595,15 @@ private theorem Symbol.exists_kuranishiExpansion_of_eqOn
     κ' hκ'c hψ hψc (fun y _ ↦ hκ'd y) fun x _ y _ ↦ hκ'Φ x y
   refine ⟨b.smulLeft hφ', fun k ↦ (t k).smulLeft hφ', fun k x ξ ↦ ?_, ?_,
     a.smul_quantizeSchwartzValue_comp_eq_smulLeft κ'.injective hNs hNκ hφ' hφN hψN hθ'
-      (fun x hx ↦ (hθφ x hx).self_of_nhds) hop⟩
+      (fun x hx ↦ (hθφ x (subset_tsupport _ hx)).self_of_nhds) hop⟩
   · rw [coefficient_smulLeft_ofReal, ht]
     by_cases hx : φ x = 0
     · simp [hx]
     congr 1
     -- Near `x`, `κ = κ'` and `θ ∘ κ' = 1`, so the two Kuranishi amplitudes agree near `(x, x, ξ)`.
     refine EventuallyEq.kuranishiTerm_eq ?_ k
-    filter_upwards [(continuous_fst.tendsto (x, x, ξ)).eventually (hθφ x hx),
+    filter_upwards
+      [(continuous_fst.tendsto (x, x, ξ)).eventually (hθφ x (subset_tsupport _ hx)),
       EventuallyEq.kuranishiCoefficient (eventually_of_mem (hN.mem_nhds (hφN (subset_tsupport _
         hx))) hNκ) ψ a.coefficient ξ] with ⟨x', y, η⟩ hp hκp
     rw [← hκp]
