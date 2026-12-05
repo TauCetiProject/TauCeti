@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.IdealLocus
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Glue
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 
@@ -29,8 +29,8 @@ image under `Γ(X, V) ⊗[Γ(X, U)] Γ(E, U) ≃ Γ(E, V)`. Then the closed subs
 opens are compatible with the comparison morphisms `grassmannianChartMap`
 (`AlgebraicGeometry.Scheme.Modules.comap_grassmannianChartMap_schemeIdealLocus`), so they glue
 along the open cover of `G(k, E)` by the `G(k, Γ(E, U))`
-(`AlgebraicGeometry.Scheme.IdealSheafData.glue`) to a closed subscheme of the relative
-Grassmannian over the arbitrary base `X`
+(`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected`) to a closed subscheme of the
+relative Grassmannian over the arbitrary base `X`
 (`AlgebraicGeometry.Scheme.Modules.grassmannianIdealLocus`).
 Its part over each affine open `U` is the closed subscheme of `G(k, Γ(E, U))` cut out by the
 condition over `U`, as a scheme over `Spec Γ(X, U)`
@@ -106,7 +106,7 @@ conditions `I U` on the points of the Grassmannians `G(k, Γ(E, U))` over the af
 part over each affine open `U` is the closed subscheme of `G(k, Γ(E, U))` cut out by `I U`
 (`AlgebraicGeometry.Scheme.Modules.comap_grassmannianι_grassmannianIdealLocus`). -/
 noncomputable def grassmannianIdealLocus : (grassmannian E k).IdealSheafData :=
-  glue (grassmannianOpenCover E k) (fun U ↦ schemeIdealLocus (I U) (hI U))
+  glueOfLocallyDirected (grassmannianOpenCover E k) (fun U ↦ schemeIdealLocus (I U) (hI U))
     fun h ↦ comap_grassmannianChartMap_schemeIdealLocus E I hI hres (leOfHom h)
 
 /-- The inverse image of `grassmannianIdealLocus` on the part `G(k, Γ(E, U))` of the relative
@@ -115,7 +115,7 @@ Grassmannian over an affine open `U` is the closed subscheme cut out by `I U`. -
 theorem comap_grassmannianι_grassmannianIdealLocus (U : X.affineOpens) :
     (grassmannianIdealLocus E I hI hres).comap (grassmannianι E k U) =
       schemeIdealLocus (I U) (hI U) :=
-  comap_glue (grassmannianOpenCover E k) _
+  comap_glueOfLocallyDirected (grassmannianOpenCover E k) _
     (fun h ↦ comap_grassmannianChartMap_schemeIdealLocus E I hI hres (leOfHom h)) U
 
 /-- **Uniqueness of the glued closed subscheme.** An ideal sheaf on the relative Grassmannian is
@@ -124,7 +124,7 @@ open `U` is the closed subscheme cut out by `I U`. -/
 theorem eq_grassmannianIdealLocus_iff {J : (grassmannian E k).IdealSheafData} :
     J = grassmannianIdealLocus E I hI hres ↔
       ∀ U : X.affineOpens, J.comap (grassmannianι E k U) = schemeIdealLocus (I U) (hI U) :=
-  eq_glue_iff (grassmannianOpenCover E k) _
+  eq_glueOfLocallyDirected_iff (grassmannianOpenCover E k) _
     fun h ↦ comap_grassmannianChartMap_schemeIdealLocus E I hI hres (leOfHom h)
 
 /-- **The closed subscheme over an affine open.** For an affine open `U` of `X`, the part of

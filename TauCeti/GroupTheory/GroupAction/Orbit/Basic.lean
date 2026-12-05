@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Actions
+public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.IterateAct
+public import TauCeti.Algebra.Group.Action.Basic
+public import TauCeti.Dynamics.ForwardOrbit
 
 /-!
 # Invariant-and-witness orbit criteria
@@ -31,8 +34,8 @@ the witness membership condition (`∀ g ∈ ws, g ∈ H`) from the covering che
 ambient elements without packing subgroup-membership proofs into the witness list.
 
 The file also identifies two orbits of cyclic actions: the orbit of `x` under the `ℕ`-action of
-`IterateMulAct f` is its forward orbit `range fun n ↦ f^[n] x`, and the orbit under
-`Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : ℤ`.
+`IterateMulAct f` is its forward orbit `Function.forwardOrbit f x = range fun n ↦ f^[n] x`, and
+the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : ℤ`.
 
 ## Main results
 
@@ -44,6 +47,12 @@ The file also identifies two orbits of cyclic actions: the orbit of `x` under th
   of `a` whose fiber lies in `s`, together with a witness set `W ⊆ H` covering `s`.
 * `MulAction.orbit_eq_of_invariant_list`: specialization of `MulAction.orbit_eq_of_invariant` to an
   explicit witness list `ws : List G`.
+* `MulAction.orbit_eq_of_eq_top`: a subgroup equal to `⊤` has the same orbits as the ambient
+  group.
+* `MulAction.orbit_submonoid_mono`, `MulAction.orbit_subgroup_mono`: orbits grow with the
+  acting submonoid or subgroup.
+* `MulAction.orbit_subgroup_map`: the orbit under the image `Γ.map f` of a subgroup is the orbit
+  under `Γ` acting through `f`.
 * `MulAction.minimalPeriod_conj_smul`: minimal periods of actions are invariant under
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
@@ -103,14 +112,48 @@ theorem orbit_eq_of_invariant_list {G α S : Type*} {β : Sort*} [SetLike S G] [
     obtain ⟨g, hg, rfl⟩ := List.mem_map.mp (hcov x hx)
     exact ⟨g, hg, rfl⟩
 
+/-- If a subgroup `H` equals `⊤`, its orbits coincide with those of the ambient group. -/
+@[to_additive /-- If an additive subgroup `H` equals `⊤`, its orbits coincide with those of the
+ambient group. -/]
+theorem orbit_eq_of_eq_top {G α : Type*} [Group G] [MulAction G α] {H : Subgroup G}
+    (hH : H = ⊤) (a : α) : orbit H a = orbit G a :=
+  Set.Subset.antisymm (orbit_subgroup_subset H a) fun _ ⟨g, hg⟩ ↦
+    ⟨⟨g, hH ▸ Subgroup.mem_top g⟩, hg⟩
+
+/-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
+@[to_additive /-- The orbit of a point under an additive submonoid lies in its orbit under any
+larger additive submonoid. -/]
+theorem orbit_submonoid_mono {M α : Type*} [Monoid M] [MulAction M α] {S T : Submonoid M}
+    (hST : S ≤ T) (a : α) : orbit S a ⊆ orbit T a := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨⟨g, hST g.property⟩, rfl⟩
+
+/-- The orbit of a point under a subgroup lies in its orbit under any larger subgroup. -/
+@[to_additive /-- The orbit of a point under an additive subgroup lies in its orbit under any
+larger additive subgroup. -/]
+theorem orbit_subgroup_mono {G α : Type*} [Group G] [MulAction G α] {L H : Subgroup G}
+    (hLH : L ≤ H) (a : α) : orbit L a ⊆ orbit H a :=
+  orbit_submonoid_mono (S := L.toSubmonoid) (T := H.toSubmonoid) hLH a
+
+/-- The orbit of a point under the image `Γ.map f` of a subgroup is its orbit under `Γ` acting
+through `f`. -/
+@[to_additive /-- The orbit of a point under the image `Γ.map f` of an additive subgroup is its
+orbit under `Γ` acting through `f`. -/]
+theorem orbit_subgroup_map {M N α : Type*} [Group M] [Group N] [MulAction N α] (f : M →* N)
+    (Γ : Subgroup M) (a : α) : orbit (Γ.map f) a = Set.range fun γ : Γ ↦ f γ • a := by
+  ext b
+  constructor
+  · rintro ⟨⟨_, γ, hγ, rfl⟩, rfl⟩
+    exact ⟨⟨γ, hγ⟩, rfl⟩
+  · rintro ⟨γ, rfl⟩
+    exact ⟨⟨f γ, γ, γ.property, rfl⟩, rfl⟩
+
 /-- **Conjugation invariance of minimal period.** Conjugating an acting group element by `c`
 and translating the point by `c` preserves the minimal period of the action. -/
 theorem minimalPeriod_conj_smul {G α : Type*} [Group G] [MulAction G α] (g c : G) (x : α) :
     Function.minimalPeriod ((c * g * c⁻¹) • ·) (c • x) = Function.minimalPeriod (g • ·) x := by
-  have hsc : Function.Semiconj (c • ·) (g • ·) ((c * g * c⁻¹) • ·) := fun y : α ↦ calc
-    c • (g • y) = (c * g) • y := (mul_smul c g y).symm
-    _ = ((c * g * c⁻¹) * c) • y := by rw [inv_mul_cancel_right]
-    _ = (c * g * c⁻¹) • (c • y) := mul_smul (c * g * c⁻¹) c y
+  have hsc : Function.Semiconj (c • · : α → α) (g • ·) ((c * g * c⁻¹) • ·) :=
+    TauCeti.smul_smul_eq_mul_mul_inv_smul_smul c g
   refine Function.minimalPeriod_eq_minimalPeriod_iff.mpr fun n ↦ ?_
   simp only [Function.IsPeriodicPt, Function.IsFixedPt, ← (hsc.iterate_right n).eq]
   exact (MulAction.injective c).eq_iff
@@ -119,8 +162,9 @@ theorem minimalPeriod_conj_smul {G α : Type*} [Group G] [MulAction G α] (g c :
 @[to_additive (attr := simp) /-- The orbit of `x` under the `ℕ`-action of `IterateAddAct f` is its
 forward orbit. -/]
 theorem orbit_iterateMulAct {α : Type*} (f : α → α) (x : α) :
-    orbit (IterateMulAct f) x = Set.range fun n : ℕ ↦ f^[n] x := by
+    orbit (IterateMulAct f) x = Function.forwardOrbit f x := by
   ext y
+  rw [Function.mem_forwardOrbit]
   constructor
   · rintro ⟨⟨n⟩, rfl⟩
     exact ⟨n, (IterateMulAct.mk_smul n x).symm⟩

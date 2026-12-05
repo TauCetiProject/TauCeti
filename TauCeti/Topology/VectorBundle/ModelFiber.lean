@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Topology.FiberBundle.ModelFiber
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Changing the model fibre of a vector bundle
@@ -23,7 +25,8 @@ The two model fibres may lie in different universes. A construction that needs t
 the universe of the base and the fibres, for instance one taking `TopCat.of F` alongside spaces
 built from `E`, applies to a bundle with model fibre `Fin r → ℝ : Type` over a base in a higher
 universe through a lift of the model fibre to that universe
-(`VectorBundle.exists_modelFiber_of_continuousLinearEquiv`).
+(`VectorBundle.exists_modelFiber_of_continuousLinearEquiv`), for instance
+`ULift (Fin r → ℝ)` (`VectorBundle.exists_modelFiber_ulift_fin`).
 
 For transport along fibrewise continuous linear equivalences with a fixed model fibre see
 `TauCeti.Topology.VectorBundle.Transfer`.
@@ -33,7 +36,9 @@ public section
 
 noncomputable section
 
-open Bundle Set Topology
+open Bundle Set Topology Module
+
+universe w
 
 namespace Bundle.Trivialization
 
@@ -68,6 +73,47 @@ theorem coordChangeL_transModelFiber (t₁ t₂ : Trivialization F (π F E)) [t�
 
 end Bundle.Trivialization
 
+namespace Bundle.Trivialization
+
+variable {𝕜 B F G : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+  [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+  [TopologicalSpace (TotalSpace G E)] [FiberBundle F E] [FiberBundle G E]
+
+/-- Changing the model fibre postcomposes the forward fibre coordinate map with `L`,
+including its zero extension off the trivialization's base set. -/
+@[simp]
+theorem continuousLinearMapAt_transModelFiber (t : Trivialization F (π F E)) [t.IsLinear 𝕜]
+    (L : F ≃L[𝕜] G)
+    (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
+    (t.transModelFiber L.toHomeomorph hi).continuousLinearMapAt 𝕜 b =
+      L.toContinuousLinearMap.comp (t.continuousLinearMapAt 𝕜 b) := by
+  classical
+  ext v
+  by_cases hb : b ∈ t.baseSet
+  · rw [continuousLinearMapAt_apply_of_mem _ _ (by simpa using hb),
+      ContinuousLinearMap.comp_apply, continuousLinearMapAt_apply_of_mem _ _ hb]
+    simp only [transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      ContinuousLinearEquiv.coe_coe]
+  · simp only [continuousLinearMapAt_apply, coe_linearMapAt, transModelFiber_baseSet, hb,
+      ite_false, ContinuousLinearMap.comp_apply, map_zero]
+
+omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [FiberBundle G E] in
+/-- The coordinate changes of two linear trivializations read through a continuous linear
+equivalence `L` of model fibres are the original ones conjugated by `L`, as operators. -/
+theorem coordChangeL_transModelFiber_eq_arrowCongr (t₁ t₂ : Trivialization F (π F E))
+    [t₁.IsLinear 𝕜] [t₂.IsLinear 𝕜] (L : F ≃L[𝕜] G)
+    (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
+    ((t₁.transModelFiber L.toHomeomorph hi).coordChangeL 𝕜
+        (t₂.transModelFiber L.toHomeomorph hi) b : G →L[𝕜] G) =
+      L.arrowCongr L (t₁.coordChangeL 𝕜 t₂ b : F →L[𝕜] F) := by
+  rw [coordChangeL_transModelFiber]
+  ext v
+  simp
+
+end Bundle.Trivialization
+
 section Transport
 
 variable {B : Type*} [TopologicalSpace B] (F : Type*) {F' : Type*} {E : B → Type*}
@@ -98,11 +144,30 @@ theorem VectorBundle.ofModelFiberContinuousLinearEquiv {𝕜 : Type*} [Nontrivia
     -- The coordinate changes are those of `E` conjugated by `L`, a continuous operation on
     -- operators.
     simp only [Trivialization.transModelFiber_baseSet]
-    refine ((L.arrowCongr L).continuous.comp_continuousOn (continuousOn_coordChange 𝕜 t₁ t₂)).congr
-      fun b _ ↦ ?_
-    simp only [Function.comp_apply, Trivialization.coordChangeL_transModelFiber]
-    ext v
-    simp [ContinuousLinearEquiv.arrowCongr_apply]
+    exact ((L.arrowCongr L).continuous.comp_continuousOn (continuousOn_coordChange 𝕜 t₁ t₂)).congr
+      fun b _ ↦ t₁.coordChangeL_transModelFiber_eq_arrowCongr t₂ L h_ind b
+
+/-- The preferred chart of the changed model reads the fibre coordinate map of the original
+preferred chart through `L`, including its zero extension off the chart's base set. -/
+theorem FiberBundle.trivializationAt_ofModelFiberContinuousLinearEquiv_continuousLinearMapAt
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+    [FiberBundle F E] [VectorBundle 𝕜 F E] [TopologicalSpace (TotalSpace F' E)] (L : F ≃L[𝕜] F')
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) (b y : B) :
+    letI := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph h_ind
+    letI := VectorBundle.ofModelFiberContinuousLinearEquiv F L h_ind
+    (trivializationAt F' E b).continuousLinearMapAt 𝕜 y =
+      L.toContinuousLinearMap.comp ((trivializationAt F E b).continuousLinearMapAt 𝕜 y) := by
+  let := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph h_ind
+  let := VectorBundle.ofModelFiberContinuousLinearEquiv F L h_ind
+  -- Rewriting the chart also transports its `IsLinear` instance, so generalize over both.
+  have congrChart (t t' : Trivialization F' (π F' E)) [t.IsLinear 𝕜] [t'.IsLinear 𝕜]
+      (h : t = t') : t.continuousLinearMapAt 𝕜 y = t'.continuousLinearMapAt 𝕜 y := by
+    subst t'
+    rfl
+  exact (congrChart _ _ (FiberBundle.trivializationAt_ofModelFiberHomeomorph
+    F L.toHomeomorph h_ind b)).trans
+    ((trivializationAt F E b).continuousLinearMapAt_transModelFiber L h_ind y)
 
 /-- A vector bundle with model fibre `F` is a vector bundle with any model fibre `F'` continuously
 linearly equivalent to `F`, for a topology on `TotalSpace F' E` induced along the identity of
@@ -120,5 +185,20 @@ theorem VectorBundle.exists_modelFiber_of_continuousLinearEquiv {𝕜 : Type*}
   let := TauCeti.totalSpaceModelFiberInduced F F' E
   have h_ind := TauCeti.isInducing_totalSpaceModelFiberInduced F F' E
   exact ⟨_, h_ind, _, VectorBundle.ofModelFiberContinuousLinearEquiv F L h_ind⟩
+
+/-- A finite-dimensional vector bundle with model fibre `F` is a vector bundle with model fibre
+`ULift.{w} (Fin (finrank 𝕜 F) → 𝕜)`, in any universe `w`, for a topology on its total space
+induced along the identity of points. For `𝕜 = ℝ` this puts the model fibre in the universe of the
+base and of the fibres. Its rank is that of `F`, by `simp`. -/
+theorem VectorBundle.exists_modelFiber_ulift_fin {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+    [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)] [FiberBundle F E] [VectorBundle 𝕜 F E] :
+    ∃ (_ : TopologicalSpace (TotalSpace (ULift.{w} (Fin (finrank 𝕜 F) → 𝕜)) E))
+      (_ : IsInducing fun p : TotalSpace (ULift.{w} (Fin (finrank 𝕜 F) → 𝕜)) E ↦
+        TotalSpace.mk' F p.proj p.snd)
+      (_ : FiberBundle (ULift.{w} (Fin (finrank 𝕜 F) → 𝕜)) E),
+      VectorBundle 𝕜 (ULift.{w} (Fin (finrank 𝕜 F) → 𝕜)) E :=
+  VectorBundle.exists_modelFiber_of_continuousLinearEquiv F
+    ((ContinuousLinearEquiv.ofFinrankEq (by simp)).trans ContinuousLinearEquiv.ulift.symm)
 
 end Transport

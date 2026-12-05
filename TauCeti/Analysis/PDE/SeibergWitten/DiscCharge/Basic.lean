@@ -16,6 +16,7 @@ import TauCeti.Analysis.Contour.Winding.Integer
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Loop
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Topology.Discrete
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.Contour.Winding.RealIntegral.Basic
@@ -152,6 +153,14 @@ theorem ne_zero_of_cutoff_eq_one (hχ₀ : χ =ᶠ[𝓝 0] 0) {w : ℂ} (h : χ 
   rw [normSq_zero, hχ₀.eq_of_nhds, Pi.zero_apply] at h
   exact zero_ne_one h
 
+/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`. -/
+theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {c : ℝ} (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hχc : EqOn χ 1 (Ioi c)) : 0 ≤ c := by
+  by_contra h
+  have h₁ := hχc (show (0 : ℝ) ∈ Ioi c from not_le.1 h)
+  rw [hχ₀.eq_of_nhds] at h₁
+  exact zero_ne_one h₁
+
 /-- **Integrality of the disc charge in the plane.** For fields on the plane such that
 `χ(|α|²) = 1` on the boundary circle of a closed disc, the integral of the cutoff current over the
 disc is `2π n`, where the integer `n` is the winding number of `α` around the boundary circle. -/
@@ -173,9 +182,7 @@ theorem exists_int_integral_cutoffCurrent_closedBall {α : ℂ → ℂ}
     exact ((hγc.inv₀ hγ₀).mul (((hα.continuous_fderiv two_ne_zero).comp
       (continuous_circleMap z₀ r)).clm_apply ((continuous_circleMap 0 r).mul
         continuous_const))).intervalIntegrable _ _
-  have hclosed : γ (-π) = γ π := by
-    simp only [hγ, Function.comp_apply, ← periodic_circleMap z₀ r (-π)]
-    ring_nf
+  have hclosed : γ (-π) = γ π := congrArg α (circleMap_neg_pi z₀ r)
   have hdiff (θ : ℝ) (_ : θ ∈ Ioo (min (-π) π) (max (-π) π) \ ∅) : DifferentiableAt ℝ γ θ :=
     (hα.differentiable two_ne_zero).differentiableAt.comp θ (differentiable_circleMap z₀ r θ)
   obtain ⟨n, hn⟩ := Contour.exists_int_windingNumber_of_closed hclosed countable_empty
@@ -476,7 +483,7 @@ theorem integral_cutoffCurrent_comp_closedBall_eq_of_continuousOn {E : Type*}
       fun x hx ↦ ⟨hx.1, circleMap_mem_sphere z₀ hr x.2⟩))
     (fun p hp ↦ IsPiecewiseC1On.of_contDiffOn
       ((hα.comp ((hσ p hp).comp (contDiff_circleMap z₀ r))).contDiffOn.of_le one_le_two))
-    (fun p _ ↦ by simp only [Function.comp_apply, ← periodic_circleMap z₀ r (-π)]; ring_nf)
+    (fun p _ ↦ congrArg (α ∘ σ p) (circleMap_neg_pi z₀ r))
     (fun p hp θ _ ↦ ne_zero_of_cutoff_eq_one hχ₀ (hbd p hp θ)) hp hq
   rw [hm, hn, Int.cast_inj] at h
   rw [hI₁, hI₂, h]
@@ -513,9 +520,7 @@ theorem exists_int_integral_cutoffCurrent_comp_comp_closedBall_eq_mul {E : Type*
   obtain ⟨k, hk, hI₁⟩ :=
     exists_int_integral_cutoffCurrent_comp_closedBall hr₁ hα hb hχ hχ₀ (hσ.comp hθ) hbd'
   have hℓc : ContDiff ℝ 1 ℓ := (hθ.comp (contDiff_circleMap z₁ r₁)).of_le one_le_two
-  have hclosed : ℓ (-π) = ℓ π := by
-    simp only [hℓ, Function.comp_apply, ← periodic_circleMap z₁ r₁ (-π)]
-    ring_nf
+  have hclosed : ℓ (-π) = ℓ π := congrArg θ (circleMap_neg_pi z₁ r₁)
   obtain ⟨n, hn⟩ :=
     (hℓc.contDiffOn (s := uIcc (-π) π)).absolutelyContinuousOnInterval.exists_int_windingNumber
       (z := z₀) hclosed fun ⟨t, _, h⟩ ↦ by

@@ -16,6 +16,9 @@ public import Mathlib.Analysis.RCLike.Basic
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
+* `RCLike.star_inv_norm_smul_mul_self`, `RCLike.star_inv_norm_smul_mul`,
+  `RCLike.star_mul_inv_norm_smul`: the phase `ω = ‖z‖⁻¹ • z` of a nonzero scalar `z` satisfies
+  `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
 * `RCLike.norm_le_abs_re_add_abs_im`: `‖z‖ ≤ |re z| + |im z|`, the `RCLike` counterpart of
   `Complex.norm_le_abs_re_add_abs_im`.
 * `RCLike.continuousSMul_of_continuousConstSMul`: on an `RCLike`-module with continuous addition
@@ -33,6 +36,9 @@ public import Mathlib.Analysis.RCLike.Basic
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
+* `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
+  real number gives it back, and taking its imaginary part gives zero, as continuous `ℝ`-linear
+  maps.
 * `RCLike.ext_of_re_eq_of_re_I_mul_eq`: two scalars in `K` with equal real parts before and after
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
@@ -65,6 +71,25 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
   conj_eq_iff_re.mp (conj_eq_iff_im.mpr h)
 
+/-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * ω = 1`. -/
+theorem star_inv_norm_smul_mul_self {z : K} (hz : z ≠ 0) :
+    star (‖z‖⁻¹ • z) * (‖z‖⁻¹ • z) = 1 := by
+  have : ((‖z‖ : ℝ) : K) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)
+  rw [real_smul_eq_coe_mul, star_mul', mul_mul_mul_comm, star_def, conj_ofReal, conj_mul]
+  push_cast
+  field_simp
+
+/-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * z = |z|`. -/
+theorem star_inv_norm_smul_mul {z : K} (hz : z ≠ 0) : star (‖z‖⁻¹ • z) * z = (‖z‖ : K) := by
+  have : ((‖z‖ : ℝ) : K) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)
+  rw [real_smul_eq_coe_mul, star_mul', mul_assoc, star_def, conj_ofReal, conj_mul]
+  push_cast
+  field_simp
+
+/-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj z * ω = |z|`. -/
+theorem star_mul_inv_norm_smul {z : K} (hz : z ≠ 0) : star z * (‖z‖⁻¹ • z) = (‖z‖ : K) := by
+  rw [← star_star (‖z‖⁻¹ • z), ← star_mul, star_inv_norm_smul_mul hz, star_def, conj_ofReal]
+
 /-- On an `RCLike`-module whose addition and real scalar multiplication are jointly continuous,
 continuous multiplication by constant `K`-scalars upgrades to joint continuity of `K`-scalar
 multiplication. -/
@@ -84,7 +109,7 @@ theorem continuousSMul_of_continuousConstSMul {M : Type*} [AddCommMonoid M] [Top
 theorem re_mem_Ioo_of_mem_ball {z z₀ : K} {δ : ℝ} (hz : z ∈ Metric.ball z₀ δ) :
     re z ∈ Set.Ioo (re z₀ - δ) (re z₀ + δ) := by
   simpa only [Real.ball_eq_Ioo, NNReal.coe_one, one_mul] using
-    lipschitzWith_re.mapsTo_ball one_ne_zero z₀ δ hz
+    lipschitzWith_one_re.mapsTo_ball one_ne_zero z₀ δ hz
 
 /-- Off the real axis, the real part of `z⁻¹` is at most `(2 * |im z|)⁻¹`. -/
 theorem inv_re_le_two_mul_abs_im_inv {z : K} (hz : im z ≠ 0) :
@@ -157,6 +182,18 @@ theorem apply_eq_of_re_eq_of_re_I_smul_eq {V F G : Type*} [SMul K V]
     (him : re (f ((I : K) • v)) = re (g ((I : K) • v))) : f v = g v := by
   refine ext_of_re_eq_of_re_I_mul_eq hre ?_
   simpa only [map_smul, smul_eq_mul] using him
+
+/-- Taking the real part of a cast real number gives it back, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp
+
+/-- Taking the imaginary part of a cast real number gives zero, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
+  ext
+  simp
 
 end RCLike
 

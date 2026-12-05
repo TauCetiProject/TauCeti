@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
 /-!
 # Transport of distributions through diffeomorphisms
@@ -32,6 +33,10 @@ with the special case `TauCeti.IsContMDiffDistribution.comap_mfderiv` of a diffe
 conversely a distribution whose pullback along a surjective local diffeomorphism is `C^m` is itself
 `C^m` (`TauCeti.IsContMDiffDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`), as local
 inverses pull the pullback back to it.
+In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
+inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
+carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`).
 When `D x` is the preimage of `D' (f x)` under the differential of a local diffeomorphism `f` at
 `x`, the differential restricts to a linear equivalence `D x ≃ D' (f x)`
 (`IsLocalDiffeomorphAt.mfderivRestrictEquiv`) and induces one of normal spaces
@@ -191,6 +196,48 @@ theorem IsContMDiffDistribution.comap_mfderiv {m : ℕ∞ω} {k : ℕ}
   hD'.comap_mfderiv_of_isLocalDiffeomorph h.isLocalDiffeomorph hmn
 
 omit [CompleteSpace E] in
+/-- **Restriction of a distribution to an open subset.** For an open subset `U` of `M`, the pullback
+`x ↦ (dι_x)⁻¹ (D x)` of a `C^m` distribution `D` of rank `k` along the inclusion `ι : U → M` is a
+`C^m` distribution of rank `k` on `U`. As `dι_x` is the identity of the common tangent space
+(`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`, and a local
+frame of `D` restricts to one of it. -/
+theorem IsContMDiffDistribution.comap_mfderiv_subtypeVal {m : ℕ∞ω} {k : ℕ}
+    (hD : IsContMDiffDistribution I m k D) (U : TopologicalSpace.Opens M) :
+    IsContMDiffDistribution I m k
+      (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) := by
+  rw [show (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) =
+    fun x : U ↦ D x from funext fun x ↦ Submodule.comap_mfderiv_subtype_val (D x)]
+  refine isContMDiffDistribution_iff.2 fun x ↦ ?_
+  obtain ⟨W, hW, hxW, X, hX⟩ := isContMDiffDistribution_iff.1 hD x
+  -- A local frame `X` of `D` restricts to one of `y ↦ D y` on `U`: the vector `X j y` of
+  -- `TangentSpace I (y : M)` is read as a vector of `TangentSpace I y` on `U`, and its linear
+  -- independence and span carry over unchanged, as both tangent spaces are `E` by definition of
+  -- `TangentSpace`. Only its smoothness needs `Manifold.contMDiffAt_tangentBundle_opens_iff`.
+  refine ⟨Subtype.val ⁻¹' W, hW.preimage continuous_subtypeVal, hxW, fun j y ↦ X j y,
+    ⟨fun j y hy ↦ ?_, fun hy ↦ hX.linearIndependent hy, fun hy ↦ hX.span_eq hy⟩⟩
+  exact (Manifold.contMDiffAt_tangentBundle_opens_iff (g := id) (V := fun y : U ↦ X j y)).2
+    (((hX.contMDiffOn j).contMDiffAt (hW.mem_nhds hy)).comp y
+      contMDiff_subtypeVal.contMDiffAt) |>.contMDiffWithinAt
+
+variable (D) in
+omit [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **Restricting a map that carries `D` onto `D'`.** If `Φ : M → N` carries `D` onto `D'` and
+restricts to a map `Ψ` between open subsets `U` and `U'`, then `Ψ` carries the restriction of `D` to
+`U` onto that of `D'` to `U'`, the differentials of `Ψ` and `Φ` agreeing on the common model
+space. -/
+theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq {U : TopologicalSpace.Opens M}
+    {U' : TopologicalSpace.Opens N} {Φ : M → N} {Ψ : U → U'}
+    (hΦD : ∀ x v, v ∈ D x ↔ mfderiv I J Φ x v ∈ D' (Φ x))
+    (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
+      mfderiv I J Ψ x v ∈
+        (D' (Ψ x)).comap (mfderiv J J (Subtype.val : U' → N) (Ψ x)).toLinearMap := by
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  exact (hΦD x v).trans (Iff.of_eq (congrArg
+    (fun p : TotalSpace F (TangentSpace J : N → Type _) ↦ p.snd ∈ D' p.proj)
+    (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
+
+omit [CompleteSpace E] in
 /-- **Descent of a distribution along a surjective local diffeomorphism.** Let `f` be a surjective
 `C^n` local diffeomorphism and `D'` a distribution on its target. If the pullback
 `x ↦ (df_x)⁻¹ (D' (f x))` is a `C^m` distribution of rank `k` and `m + 1 ≤ n`, then so is `D'`:
@@ -267,7 +314,8 @@ theorem mfderivQuotientEquiv_mk (hf : IsLocalDiffeomorphAt I J n f x) (hn : n �
     hf.mfderivQuotientEquiv hn hD (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk (mfderiv I J f x u) := by
   rw [mfderivQuotientEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+        ← ContinuousLinearEquiv.coe_coe,
     hf.mfderivToContinuousLinearEquiv_coe hn]
 
 /-- As a linear map, the induced map of normal spaces is the quotient map `Submodule.mapQ` of
@@ -515,6 +563,14 @@ theorem mem_iff_mfderiv_symm_apply_mem (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 
   refine Iff.trans ?_ (hcongr (h.symm_apply_apply x) _).symm
   refine Iff.trans ?_ (hDD' x _).symm
   rw [h.mfderiv_apply_mfderiv_symm_apply hn x w]
+
+/-- If the differential of `h` carries `D` onto `D'`, then the inverse of the differential of `h`
+at `x` carries `D' (h x)` back into `D x`. -/
+theorem inverse_mfderiv_apply_mem (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
+    (hDD' : ∀ x v, v ∈ D x ↔ mfderiv I J h x v ∈ D' (h x)) {x : M}
+    {w : TangentSpace J (h x)} (hw : w ∈ D' (h x)) :
+    (mfderiv I J h x).inverse w ∈ D x :=
+  (hDD' x _).2 <| by rwa [(h.isInvertible_mfderiv hn).self_apply_inverse]
 
 /-- If the differentials of `h` and `g` carry `D` onto `D'` and `D'` onto `D''`, then the
 differential of the composite carries `D` onto `D''`. -/

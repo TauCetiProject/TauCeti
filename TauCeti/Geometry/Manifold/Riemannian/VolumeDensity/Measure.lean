@@ -40,6 +40,8 @@ Proposition 2.44.
 
 * `TauCeti.continuousOn_chartVolumeDensity_extChartAt_symm`: the chart density of a continuous
   metric, read in coordinates, is continuous on the chart target.
+* `TauCeti.aemeasurable_ofReal_chartVolumeDensity_extChartAt_symm`: it is a.e.-measurable on
+  every measurable subset of the chart target.
 * `TauCeti.chartRiemannianVolume_apply`: the coordinate integral formula.
 * `TauCeti.setLIntegral_chartRiemannianVolume`, `TauCeti.setIntegral_chartRiemannianVolume`:
   integration against a chart volume in coordinates.
@@ -95,6 +97,17 @@ theorem continuousOn_chartVolumeDensity_extChartAt_symm
   simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source,
     PartialEquiv.symm_target] using (extChartAt I α).symm.map_source hy
 
+omit [MeasurableSpace M] [BorelSpace M] in
+/-- The chart density of a continuous metric, read in coordinates, is a.e.-measurable for every
+measure restricted to a measurable subset of the chart target. -/
+theorem aemeasurable_ofReal_chartVolumeDensity_extChartAt_symm
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (α : M) {A : Set E}
+    (hA : MeasurableSet A) (hAt : A ⊆ (extChartAt I α).target) (μ : Measure E) :
+    AEMeasurable (fun y ↦ ENNReal.ofReal (chartVolumeDensity (I := I) α ((extChartAt I α).symm y)))
+      (μ.restrict A) :=
+  (ENNReal.continuous_ofReal.comp_continuousOn
+    ((continuousOn_chartVolumeDensity_extChartAt_symm α).mono hAt)).aemeasurable hA
+
 private def chartVolumeDensityData
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (alpha : M) :
     ChartVolumeDensityData I M alpha := by
@@ -121,6 +134,35 @@ def chartRiemannianVolume
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (α : M) : Measure M :=
   (((Module.finBasis ℝ E).addHaar.withDensity (chartVolumeDensityData (I := I) α).toFun).comap
         ((extChartAt I α).source.domRestrict (extChartAt I α))).map Subtype.val
+
+/-- Integrability against chart volume is integrability of the density-weighted
+coordinate expression on the chart target. -/
+theorem integrable_chartRiemannianVolume_iff
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (α : M) (φ : M → F) :
+    Integrable φ (chartRiemannianVolume (I := I) α) ↔
+      IntegrableOn
+        (fun y ↦ chartVolumeDensity (I := I) α ((extChartAt I α).symm y) •
+          φ ((extChartAt I α).symm y)) (extChartAt I α).target (Module.finBasis ℝ E).addHaar := by
+  set e := extChartAt I α
+  set d := chartVolumeDensityData (I := I) α
+  have hR : MeasurableEmbedding (e.source.domRestrict e) :=
+    measurableEmbedding_extChartAt_restrict α
+  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
+    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
+  have hφ : (fun y ↦ φ (e.symm y)) ∘ e.source.domRestrict e =
+      φ ∘ (Subtype.val : e.source → M) :=
+    funext fun z ↦ congrArg φ (e.left_inv z.property)
+  -- Carry the source measure to the range of the restricted chart.
+  rw [chartRiemannianVolume, hval.integrable_map_iff, ← hφ, ← hR.integrable_map_iff,
+    hR.map_comap, Set.range_domRestrict, e.image_source_eq_target, restrict_withDensity' _ _]
+  have hd : ∀ᵐ y ∂(Module.finBasis ℝ E).addHaar.restrict e.target,
+      d.toFun y = ENNReal.ofReal (chartVolumeDensity (I := I) α (e.symm y)) :=
+    (ae_restrict_iff' (measurableSet_extChartAt_target α)).2 (.of_forall d.eq_on_target)
+  rw [integrable_withDensity_iff_integrable_smul₀' d.measurable_toFun.aemeasurable
+    (hd.mono fun y hy ↦ hy ▸ ENNReal.ofReal_lt_top)]
+  exact integrable_congr (hd.mono fun y hy ↦ by
+    simp only [hy, ENNReal.toReal_ofReal (chartVolumeDensity_nonneg _ _)])
 
 /-- **Integration in coordinates** against a chart volume measure: the integral of `φ` over a
 measurable set `s` is the coordinate integral, over the image of the part of `s` in the chart
@@ -174,28 +216,13 @@ theorem setIntegral_chartRiemannianVolume
           ∂(Module.finBasis ℝ E).addHaar := by
   set e := extChartAt I α
   set d := chartVolumeDensityData (I := I) α
-  have hR : MeasurableEmbedding (e.source.domRestrict e) :=
-    measurableEmbedding_extChartAt_restrict α
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
-  have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' (s ∩ e.source) :=
-    Set.image_domRestrict _ _ _
-  have hA : MeasurableSet (e '' (s ∩ e.source)) := by
-    rw [← himage]
-    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
+  have hA : MeasurableSet (e '' (s ∩ e.source)) :=
+    (hs.inter (isOpen_extChartAt_source α).measurableSet).image_extChartAt α inter_subset_right
   have htarget : e '' (s ∩ e.source) ⊆ e.target :=
     e.image_source_eq_target.subset.trans' (Set.image_mono inter_subset_right)
-  -- Read `φ` on the chart source through the coordinate map `e`.
-  have hφ (μ : Measure e.source) : ∫ z, φ z ∂μ =
-      ∫ z, (fun y ↦ φ (e.symm y)) (e.source.domRestrict e z) ∂μ :=
-    integral_congr_ae (Filter.Eventually.of_forall fun z ↦ by
-      simp only [Set.domRestrict_apply, e.left_inv z.property])
-  rw [chartRiemannianVolume, hval.restrict_map, hval.integral_map, hR.restrict_comap, himage, hφ]
-  refine (hR.integral_map (fun y ↦ φ (e.symm y))).symm.trans ?_
-  rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
-    Set.inter_eq_right.2 (himage ▸ Set.image_subset_range _ _),
-    setIntegral_withDensity_eq_setIntegral_toReal_smul d.measurable_toFun
-      ((ae_restrict_iff' hA).2 (Filter.Eventually.of_forall fun y hy ↦ ?_)) _ hA]
+  rw [chartRiemannianVolume, setIntegral_map_comap_withDensity_extChartAt α _ hs
+    d.measurable_toFun.aemeasurable
+    ((ae_restrict_iff' hA).2 (Filter.Eventually.of_forall fun y hy ↦ ?_))]
   · refine setIntegral_congr_fun hA fun y hy ↦ ?_
     rw [d.eq_on_target (htarget hy), ENNReal.toReal_ofReal (chartVolumeDensity_nonneg _ _)]
   · rw [d.eq_on_target (htarget hy)]

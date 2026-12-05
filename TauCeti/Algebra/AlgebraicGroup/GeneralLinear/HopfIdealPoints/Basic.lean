@@ -23,8 +23,12 @@ vanishing on the Hopf ideal and is functorial in the value algebra.
   in the general-linear coordinate ring.
 * `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_iff`: membership is characterized by
   vanishing on the Hopf ideal, with
+  `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint` stating it through
+  matrix evaluation and
   `TauCeti.GeneralLinear.pointToGeneralLinear_mem_hopfIdealPointsSubgroup_iff_toIdeal_le_ker`
   reading it as a kernel containment for an algebra-valued point.
+* `TauCeti.GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff`: a general-linear point
+  has its matrix in that subgroup exactly when it lies in the closed subgroup cut out by the ideal.
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroup_le_of_le`: larger Hopf ideals cut out smaller
   point subgroups.
 * `TauCeti.GeneralLinear.hopfIdealPointsSubgroup_sup`: a join of Hopf ideals cuts out the
@@ -74,17 +78,27 @@ theorem mem_hopfIdealPointsSubgroup_iff
   unfold hopfIdealPointsSubgroup
   rw [Subgroup.mem_map_equiv, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
 
-/-- A general-linear point lying in the subgroup cut out by a Hopf ideal remains in that
-subgroup after transport to its matrix representation. -/
-theorem pointsMulEquiv_mem_hopfIdealPointsSubgroup
+/-- Membership in the general-linear point subgroup cut out by a Hopf ideal is vanishing on that
+ideal of the point `generalLinearToPoint n g` given by matrix evaluation. -/
+theorem mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint
     (I : HopfIdeal R (coordinateHopfAlgebra R n)) (A : Type w)
-    [CommRing A] [Algebra R A]
-    (q : HopfAlgebra.points
-      (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A))
-    (hq : q ∈ CommHopfAlgCat.quotientPointsSubgroup
-      (coordinateHopfAlgebra R n) I (CommAlgCat.of R A)) :
-    pointsMulEquiv n q ∈ hopfIdealPointsSubgroup n I A := by
-  exact ⟨q, hq, rfl⟩
+    [CommRing A] [Algebra R A] (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    g ∈ hopfIdealPointsSubgroup n I A ↔
+      ∀ x ∈ I, (generalLinearToPoint (R := R) n g).ofConv x = 0 := by
+  rw [mem_hopfIdealPointsSubgroup_iff, pointsMulEquiv_symm_apply]
+
+/-- A general-linear point has its matrix in the subgroup cut out by a Hopf ideal exactly when it
+lies in the closed subgroup cut out by that ideal. -/
+-- Not `@[simp]`: `simp` rewrites the left-hand side by `pointsMulEquiv_apply` and
+-- `mem_hopfIdealPointsSubgroup_iff` first, so the lemma would never fire.
+theorem pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff
+    (I : HopfIdeal R (coordinateHopfAlgebra R n)) (A : Type w)
+    [CommRing A] [Algebra R A] (q : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    pointsMulEquiv n q ∈ hopfIdealPointsSubgroup n I A ↔
+      q ∈ CommHopfAlgCat.quotientPointsSubgroup
+        (coordinateHopfAlgebra R n) I (CommAlgCat.of R A) := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, mem_hopfIdealPointsSubgroup_iff,
+    MulEquiv.symm_apply_apply]
 
 /-- A point pulled back along a coordinate morphism that kills a Hopf ideal lies in the
 general-linear subgroup cut out by that ideal. -/
@@ -100,7 +114,7 @@ theorem pointsMulEquiv_mapPointsFunctor_mem_hopfIdealPointsSubgroup
   let q : HopfAlgebra.points
       (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A) :=
     (CommHopfAlgCat.Hom.mapPointsFunctor φ).app (CommAlgCat.of R A) p
-  apply pointsMulEquiv_mem_hopfIdealPointsSubgroup n I A q
+  apply (pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff n I A q).mpr
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   intro x hx
   dsimp only [q]

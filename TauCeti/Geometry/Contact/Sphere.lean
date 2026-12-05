@@ -7,14 +7,18 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+public import TauCeti.Analysis.Normed.Module.Ball.Action
 public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Rotation
 public import TauCeti.Geometry.Symplectic.Liouville.ContactType
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
+import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Sphere
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 
@@ -51,6 +55,12 @@ the characteristic line at `x` is `ℝ (K x)`
 which the null directions of `Im ⟪·, ·⟫_ℂ` on `S²ⁿ⁺¹ ⊂ ℂⁿ⁺¹` are used to build the Fubini–Study
 form (`TauCeti.ComplexProjectiveSpace.ker_bilinFormAt_mpullback_coe_sphere`).
 
+For `E = ℂ^ι` with its Kähler form `Ω(v, w) = Im ⟪v, w⟫_ℂ`, the contact form `λ|S` is invariant
+under the circle action `z ↦ u z` of the unit complex numbers
+(`TauCeti.SymplecticForm.mpullback_smul_sphereContactForm`), since multiplication by `u` preserves
+the Hermitian inner product, and it takes the value `1 / 2` on the generator `i z` of that action
+(`TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`).
+
 In the compatible case the Reeb orbits are the great circles `cos (2 t) x + sin (2 t) J x` of the
 complex lines through the points of `S`, the fibres of the Hopf fibration
 (`TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff`), since the
@@ -78,6 +88,10 @@ the Reeb periods of the sphere are exactly the multiples `k π`
   sphere is spanned by its Reeb vector field.
 * `TauCeti.SymplecticForm.map_ker_bilinFormAt_mpullback_coe_sphere`: read in the ambient space,
   the characteristic line at `x` is `ℝ (K x)`, the Hopf direction.
+* `TauCeti.SymplecticForm.mpullback_smul_sphereContactForm`: for the Kähler form of `ℂ^ι`, it is
+  invariant under the circle action.
+* `TauCeti.SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul`: for the Kähler form of
+  `ℂ^ι`, it takes the value `1 / 2` on the generator `i z` of the circle action.
 * `TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff`: the Reeb
   orbits of the unit sphere are the great circles `cos (2 t) x + sin (2 t) J x`.
 * `TauCeti.SymplecticForm.periodic_iff_of_isMIntegralCurve_reebVectorField_sphereContactForm`:
@@ -271,6 +285,59 @@ end SymplecticForm
 
 end Sphere
 
+/-! ### Invariance under the circle action -/
+
+section Circle
+
+namespace SymplecticForm
+
+variable {ι : Type*} [Fintype ι] {d : ℕ} [Fact (finrank ℝ (EuclideanSpace ℂ ι) = d + 1)]
+  {Ω : SymplecticForm (EuclideanSpace ℂ ι)}
+
+/-- **The contact form of the sphere of `ℂ^ι` is invariant under the circle action.** For the
+Kähler form `Ω(v, w) = Im ⟪v, w⟫_ℂ` of `ℂ^ι`, the rotation `z ↦ u z` of the unit sphere by a unit
+complex number `u` pulls the contact form `λ|S` back to itself. -/
+theorem mpullback_smul_sphereContactForm (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) (u : Circle) :
+    SmoothForm.mpullback (fun z : sphere (0 : EuclideanSpace ℂ ι) 1 ↦ u • z)
+      (ContMDiffSMul.contMDiff_const_smul (I := 𝓡 1) u) (Ω.sphereContactForm d) =
+        Ω.sphereContactForm d := by
+  refine SmoothBundleForm.ext fun z v ↦ ?_
+  have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
+  set L : EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℂ ι :=
+    ((u : ℂ) • ContinuousLinearMap.id ℂ (EuclideanSpace ℂ ι)).restrictScalars ℝ
+  have hL (x : EuclideanSpace ℂ ι) : L x = (u : ℂ) • x := by simp [L]
+  -- Read in `ℂ^ι`, the rotation of the sphere is the restriction of `L`.
+  have hcomp : ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) ∘
+      (fun z ↦ u • z) = L ∘ (↑) :=
+    funext fun z ↦ by simp [hL, Circle.coe_smul_sphere]
+  have hd : mvfderiv (𝓡 d) ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) (u • z)
+      (mfderiv (𝓡 d) (𝓡 d) (fun z ↦ u • z) z (v 0)) =
+        L (mvfderiv (𝓡 d) ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) z
+          (v 0)) := by
+    rw [← mvfderiv_comp_apply z ((contMDiff_coe_sphere (n := d) (m := 1) _).mdifferentiableAt
+      one_ne_zero) ((ContMDiffSMul.contMDiff_const_smul (I := 𝓡 1) (n := 1) u z).mdifferentiableAt
+        one_ne_zero) (v 0), hcomp,
+      L.mvfderiv_comp_apply ((contMDiff_coe_sphere (n := d) (m := 1) z).mdifferentiableAt
+        one_ne_zero)]
+  rw [hv, SmoothForm.mpullback_apply_one, sphereContactForm_apply, sphereContactForm_apply, hd, hL,
+    hΩ, hΩ, Circle.coe_smul_sphere, inner_smul_smul_of_norm_eq_one (Circle.norm_coe u)]
+
+/-- **The contact form on the generator of the circle action.** For the Kähler form
+`Ω(v, w) = Im ⟪v, w⟫_ℂ` of `ℂ^ι`, the contact form `λ|S` takes the value `1 / 2` on a tangent
+vector at `z` that reads as `i z`, the velocity of the circle orbit `t ↦ e^(it) z`. -/
+theorem sphereContactForm_apply_of_mvfderiv_eq_I_smul (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im)
+    {z : sphere (0 : EuclideanSpace ℂ ι) 1} {v : TangentSpace (𝓡 d) z}
+    (hv : mvfderiv (𝓡 d) ((↑) : sphere (0 : EuclideanSpace ℂ ι) 1 → EuclideanSpace ℂ ι) z v =
+      Complex.I • (z : EuclideanSpace ℂ ι)) :
+    (Ω.sphereContactForm d).val z ![v] = 1 / 2 := by
+  rw [sphereContactForm_apply, hv, hΩ, inner_smul_right, inner_self_eq_norm_sq_to_K,
+    norm_eq_of_mem_sphere z]
+  simp
+
+end SymplecticForm
+
+end Circle
+
 /-! ### The Reeb flow of the unit sphere -/
 
 section ReebOrbit
@@ -327,34 +394,15 @@ theorem isMIntegralCurve_reebVectorField_sphereContactForm_iff
     have hint := isMIntegralCurveOn_iff_isIntegralCurveOn.1 hmap
     exact J.eq_cos_smul_add_sin_smul_of_hasDerivAt (γ := fun t ↦ (γ t : E))
       fun t ↦ hasDerivWithinAt_univ.1 (hint t trivial)
-  · -- The great circle is smooth on the sphere, and its velocity is the Reeb field since the
-    -- differential of the inclusion is injective.
-    intro hγ t
+  · -- The great circle is a curve on the sphere whose ambient velocity is the Reeb field.
+    intro hγ
     set c : ℝ → E := fun t ↦ Real.cos (2 * t) • (γ 0 : E) + Real.sin (2 * t) • J (γ 0 : E)
-    have hc : ContDiff ℝ 1 c := by fun_prop
     have hmem (t : ℝ) : c t ∈ sphere (0 : E) 1 :=
       cos_smul_add_sin_smul_mem_sphere hg (γ 0).property _
-    have hγc : γ = Set.codRestrict c (sphere (0 : E) 1) hmem := funext fun t ↦ Subtype.ext (hγ t)
-    have hγd : MDifferentiableAt 𝓘(ℝ) (𝓡 n) γ t := by
-      rw [hγc]
-      exact (hc.contMDiff.codRestrict_sphere hmem).mdifferentiableAt one_ne_zero
-    -- The velocity of the ambient curve is `2 J γ`.
-    have hv : mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (γ t)
-        (mfderiv 𝓘(ℝ) (𝓡 n) γ t (1 : ℝ)) = (2 : ℝ) • J (γ t : E) := by
-      have h1 := (hcoe (γ t)).comp t hγd.hasMFDerivAt
-      rw [show ((↑) : sphere (0 : E) 1 → E) ∘ γ = c from funext hγ] at h1
-      have h2 : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ, E) c t _ :=
-        (J.hasDerivAt_cos_smul_add_sin_smul 2 (γ 0 : E) t).hasFDerivAt.hasMFDerivAt
-      -- Evaluating both derivatives of `c` at `1`; `change` unfolds the `TangentSpace` synonyms.
-      have h := DFunLike.congr_fun (h1.mfderiv.symm.trans h2.mfderiv) (1 : ℝ)
-      change _ = (1 : ℝ) • (2 : ℝ) • J (c t) at h
-      rwa [one_smul, ← show (γ t : E) = c t from hγ t] at h
-    refine hγd.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
-    refine Eq.trans ?_ (one_smul ℝ _).symm
-    -- Compare the velocities after pushing them forward along the injective inclusion.
-    refine injective_mvfderiv_subtypeVal_sphere (n := n) (γ t) ?_
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
-    exact hv.trans (hR (γ t)).symm
+    rw [show γ = Set.codRestrict c (sphere (0 : E) 1) hmem from funext fun t ↦ Subtype.ext (hγ t)]
+    refine isMIntegralCurve_codRestrict_sphere (by fun_prop) hmem fun t ↦ ?_
+    rw [ω.mvfderiv_reebVectorField_sphereContactForm hg]
+    exact J.hasDerivAt_cos_smul_add_sin_smul 2 (γ 0 : E) t
 
 /-- **The periods of a Reeb orbit of the unit sphere.** If the inner product of `E` is the metric
 `ω(·, J ·)`, every integral curve of the Reeb vector field of the contact form `λ|S` has period `T`

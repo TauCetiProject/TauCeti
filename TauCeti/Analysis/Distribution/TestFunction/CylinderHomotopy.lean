@@ -192,8 +192,6 @@ theorem pullbackCLM_prodMk_left_apply {S : Set ℝ} (hW : ∀ p ∈ W, p.2 ∈ S
     ext _
     simp
 
-variable [CompleteSpace F]
-
 /-- The cylinder homotopy operator on tests supported in a compact `K ⊆ E × ℝ`, whose images are
 supported in the projection of `K ∩ (E × [0, 1])`. -/
 private def cylinderHomotopySupportedInCLM (K : Compacts (E × ℝ)) :
@@ -264,6 +262,8 @@ along `{x} × [0, 1]`, for the sup norm on `E × ℝ`. -/
 theorem norm_cylinderHomotopyCLM_apply_le (ω : 𝓓(W, (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)) {x : E}
     {B : ℝ} (h : ∀ t ∈ Icc (0 : ℝ) 1, ‖ω (x, t)‖ ≤ B) : ‖cylinderHomotopyCLM hW ω x‖ ≤ B :=
   norm_cylinderHomotopy_le h
+
+variable [CompleteSpace F]
 
 /-- **The homotopy formula on test forms**: `h ∘ d = ι₁^* - ι₀^* - d ∘ h` on test
 `(k + 1)`-forms, where `ιₜ^*` is the pullback along the slice `x ↦ (x, t)`. -/
@@ -442,7 +442,7 @@ end ReparamPullback
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {Ω : Opens E} {W : Opens (E × ℝ)} {k : ℕ} [CompleteSpace F]
+  {Ω : Opens E} {W : Opens (E × ℝ)} {k : ℕ}
   {a b : ℝ} {hW : ∀ p ∈ W, p.2 ∈ uIcc a b → p.1 ∈ Ω}
 
 /-- The **cylinder homotopy operator over an oriented interval** on test forms: the continuous
@@ -544,6 +544,8 @@ private theorem intervalCylinderHomotopyCLM_comp_extDerivCLM_of_ne (hab : a ≠ 
           (isCompact_inter_preimage_reparam hab) := by
   rw [intervalCylinderHomotopyCLM_of_ne hab, ContinuousLinearMap.comp_assoc,
     pullbackCLM_comp_extDerivCLM, ContinuousLinearMap.comp_assoc]
+
+variable [CompleteSpace F]
 
 /-- **The homotopy formula over an oriented interval** on test forms:
 `h_{a,b} ∘ d = ι_b^* - ι_a^* - d ∘ h_{a,b}` on test `(k + 1)`-forms, where `ιₜ^*` is the pullback
@@ -688,7 +690,7 @@ end Pullback
 section LocallyFiniteMass
 
 variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [NormedAddCommGroup V]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup V]
   {Ω : Opens E} {W : Opens (E × ℝ)} {k : ℕ}
   {a b : ℝ} {hW : ∀ p ∈ W, p.2 ∈ uIcc a b → p.1 ∈ Ω}
 
@@ -703,23 +705,23 @@ theorem HasLocallyFiniteMass.comp_intervalCylinderHomotopyCLM
   obtain ⟨C, hC, hTC⟩ := hT _ ((hK.inter_right (isClosed_univ.prod isClosed_uIcc)).image
     continuous_fst) (by rintro _ ⟨p, ⟨hpK, -, hp⟩, rfl⟩; exact hW p (hKW hpK) hp)
   refine ⟨C * |b - a|, by positivity, fun ω hω ↦ ?_⟩
-  have hb : ‖(intervalCylinderHomotopyCLM a b hW ω : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ ≤
-      |b - a| * ‖(ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)‖ :=
+  have hb : ‖(intervalCylinderHomotopyCLM a b hW ω).toBoundedContinuousFunction‖ ≤
+      |b - a| * ‖ω.toBoundedContinuousFunction‖ :=
     (BoundedContinuousFunction.norm_le (by positivity)).2 fun x ↦
       norm_intervalCylinderHomotopyCLM_apply_le ω fun t _ ↦
         BoundedContinuousFunction.norm_coe_le_norm
-          (ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F) (x, t)
+          ω.toBoundedContinuousFunction (x, t)
   calc ‖(T ∘ intervalCylinderHomotopyCLM a b hW) ω‖
-      ≤ C * ‖(intervalCylinderHomotopyCLM a b hW ω : E →ᵇ E [⋀^Fin k]→L[ℝ] F)‖ :=
+      ≤ C * ‖(intervalCylinderHomotopyCLM a b hW ω).toBoundedContinuousFunction‖ :=
         hTC _ ((tsupport_intervalCylinderHomotopyCLM_subset ω).trans
           (image_mono (inter_subset_inter_left _ hω)))
-    _ ≤ C * (|b - a| * ‖(ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)‖) := by gcongr
-    _ = C * |b - a| * ‖(ω : E × ℝ →ᵇ (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F)‖ := (mul_assoc ..).symm
+    _ ≤ C * (|b - a| * ‖ω.toBoundedContinuousFunction‖) := by gcongr
+    _ = C * |b - a| * ‖ω.toBoundedContinuousFunction‖ := (mul_assoc ..).symm
 
 end LocallyFiniteMass
 
 variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
   {Ω : Opens E} {W : Opens (E × ℝ)} {k : ℕ}
 
@@ -754,6 +756,8 @@ theorem mass_comp_intervalCylinderHomotopyCLM_le {𝓕 : Type*}
     _ ≤ ‖b - a‖ₑ * localMass T (Prod.fst '' (univ ∩ univ ×ˢ uIcc a b)) :=
         localMass_comp_intervalCylinderHomotopyCLM_le T univ
     _ ≤ ‖b - a‖ₑ * mass T := by gcongr; exact localMass_le_mass
+
+variable [CompleteSpace F]
 
 /-- **The mass of the boundary of a product with an oriented interval**:
 `M(∂ ([[a, b]] × T)) ≤ 2 M(T) + |b - a| M(∂ T)` for a `(k + 1)`-current `T` on `Ω`, where
@@ -835,6 +839,8 @@ theorem mass_comp_cylinderHomotopyCLM_le {𝓕 : Type*} [FunLike 𝓕 𝓓(Ω, E
   have hW' : ∀ p ∈ W, p.2 ∈ uIcc (0 : ℝ) 1 → p.1 ∈ Ω := by rwa [uIcc_of_le zero_le_one]
   simpa [← intervalCylinderHomotopyCLM_zero_one hW' hW] using
     mass_comp_intervalCylinderHomotopyCLM_le (hW := hW') T
+
+variable [CompleteSpace F]
 
 /-- **The mass of the boundary of a product with the unit interval**:
 `M(∂ ([[0, 1]] × T)) ≤ 2 M(T) + M(∂ T)` for a `(k + 1)`-current `T` on `Ω`, where

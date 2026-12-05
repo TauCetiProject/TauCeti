@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.FDeriv.AddSnd
 public import TauCeti.Analysis.Distribution.TestFunction.Convolution
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Basic
+public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Cone
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Submersion
 
 /-!
@@ -18,7 +19,10 @@ with values in an open set `Ω'`. The *normal set* of `f` consists of the covect
 `η ≠ 0` and `Df(x)ᵀ η = 0`. If no covector of the wave front set of a complex distribution `T` on
 `Ω'` lies in the normal set of `f`, then `T` has a pullback `f^* T` to `Ω`
 (`Distribution.pullback`), which extends the composition of continuous functions with `f`
-(`Distribution.pullback_ofFun`) and is linear in `T` (Hörmander I, Theorem 8.2.4). When `f` is a
+(`Distribution.pullback_ofFun`) and is linear in `T` (Hörmander I, Theorem 8.2.4). It commutes with
+multiplication by functions `g` smooth on `Ω'`, `f^* (g T) = (g ∘ f) f^* T`
+(`Distribution.pullback_smulLeftCLMOfContDiffOn`), since both steps of the construction below do.
+When `f` is a
 submersion its normal set is empty, so every distribution has a pullback
 (`Distribution.adjoint_fderiv_apply_ne_zero_of_surjective`), and it is the pullback by integration
 over the fibres of `f` (`Distribution.pullback_eq_compCLMOfSubmersion`).
@@ -26,7 +30,7 @@ over the fibres of `f` (`Distribution.pullback_eq_compCLMOfSubmersion`).
 The wave front set of the pullback lies in the pullback of the wave front set of `T`
 (`Distribution.waveFrontSet_pullback_subset`):
 
-`WF(f^* T) ⊆ {(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}`.
+`WF(f^* T) ⊆ {(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}` (`TauCeti.covectorPullback`).
 
 So `k^* (f^* T)` is defined whenever the wave front set of `T` meets neither the normal set of `f`
 nor that of `f ∘ k` (`Distribution.adjoint_fderiv_apply_ne_zero_of_comp`).
@@ -77,9 +81,15 @@ need composition with maps that are not submersions, which is
   for instance a smooth one, `f^* F = F ∘ f`.
 * `Distribution.pullback_eq_pullbackInl`: `f^* T` is the restriction to `E × {0}` of the pullback
   `Distribution.addSndPullback` of `T` along the submersion `TauCeti.addSnd`.
+* `TauCeti.mem_covectorPullback_addSnd_iff`, `TauCeti.notMem_covectorPullback_addSnd`: the
+  covectors of `g^* Γ` are the `(Df(x)ᵀ η, η)` with `(g (x, y), η) ∈ Γ`, so none over `(x, 0)` is
+  conormal to `E × {0}` unless `Γ` meets the normal set of `f` over `x`.
 * `Distribution.pullback_add`, `Distribution.pullback_smul`,
   `Distribution.pullback_smul_of_ne_zero`, `Distribution.pullback_zero`,
   `Distribution.pullback_neg`, `Distribution.pullback_sub`: linearity in `T`.
+* `Distribution.pullback_mapCLM_conj`: the pullback commutes with complex conjugation.
+* `Distribution.pullback_smulLeftCLMOfContDiffOn`: `f^* (g T) = (g ∘ f) f^* T` for `g` smooth on
+  `Ω'`.
 * `Distribution.isMicrolocallySmoothAt_pullback`, `Distribution.waveFrontSet_pullback_subset`:
   the wave front set of `f^* T` lies in `{(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}`.
 * `Distribution.adjoint_fderiv_apply_ne_zero_of_comp`: if `WF(T)` meets neither the normal set
@@ -97,8 +107,8 @@ need composition with maps that are not submersions, which is
 * `Distribution.adjoint_fderiv_apply_ne_zero_comp_of_surjective`: for a submersion `k`, the
   hypothesis for `f` gives the hypothesis for `f ∘ k`.
 * `Distribution.restrictCLM_pullback`, `Distribution.pullback_restrictCLM`,
-  `Distribution.pullback_congr`: the pullback is local in the source and in the target, and only
-  depends on `f` on `Ω`.
+  `Distribution.pullback_congr`, `Distribution.pullback_congr_left`: the pullback is local in the
+  source and in the target, and only depends on `f` on `Ω` and on `T`.
 
 ## References
 
@@ -114,6 +124,38 @@ noncomputable section
 
 open Filter Function Metric Set TopologicalSpace TestFunction MeasureTheory WithLp TauCeti
 open scoped Distributions ContDiff Convolution Topology Pointwise
+
+/-! ### The cone `g^* Γ` of the submersion `(x, y) ↦ f x + y` -/
+
+namespace TauCeti
+
+variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [CompleteSpace E'] {f : E → E'}
+  {U : Set (WithLp 2 (E × E'))} {Γ : Set (E' × E')}
+
+/-- Since `Dg(x, y)ᵀ η = (Df(x)ᵀ η, η)`, a covector `ζ` over `p = (x, y)` lies in `g^* Γ` exactly
+when `(g (x, y), ζ.snd) ∈ Γ` and `ζ.fst = Df(x)ᵀ ζ.snd`. -/
+theorem mem_covectorPullback_addSnd_iff {p ζ : WithLp 2 (E × E')}
+    (hf : DifferentiableAt ℝ f p.fst) :
+    (p, ζ) ∈ covectorPullback (addSnd f) U Γ ↔
+      p ∈ U ∧ (addSnd f p, ζ.snd) ∈ Γ ∧ (fderiv ℝ f p.fst).adjoint ζ.snd = ζ.fst := by
+  simp only [mem_covectorPullback, adjoint_fderiv_addSnd_apply hf]
+  refine and_congr_right fun _ ↦ ⟨?_, fun ⟨hmem, h⟩ ↦ ⟨ζ.snd, hmem, ?_⟩⟩
+  · rintro ⟨η, hη, rfl⟩
+    simpa using hη
+  · rw [WithLp.ext_iff]
+    ext <;> simp [h]
+
+/-- If `Γ` does not meet the normal set of `f` over `x`, the cone `g^* Γ` contains no conormal
+covector `((x, 0), (0, η))` of `E × {0}`: it would come from some `(f x, η) ∈ Γ` with
+`Df(x)ᵀ η = 0`. -/
+theorem notMem_covectorPullback_addSnd {x : E} (hf : DifferentiableAt ℝ f x)
+    (hN : ∀ η, (f x, η) ∈ Γ → (fderiv ℝ f x).adjoint η ≠ 0) (η : E') :
+    (toLp 2 (x, (0 : E')), toLp 2 ((0 : E), η)) ∉ covectorPullback (addSnd f) U Γ := fun hmem ↦ by
+  obtain ⟨-, hΓ, h0⟩ := (mem_covectorPullback_addSnd_iff (p := toLp 2 (x, 0)) hf).1 hmem
+  exact hN η (by simpa using hΓ) (by simpa using h0)
+
+end TauCeti
 
 namespace Distribution
 
@@ -160,15 +202,10 @@ theorem notMem_waveFrontSet_addSndPullback (hf : ContDiffOn ℝ ∞ f Ω) {T : �
     (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
     ∀ x ∈ Ω, ∀ η : E', η ≠ 0 →
       (toLp 2 (x, (0 : E')), toLp 2 ((0 : E), η)) ∉ (addSndPullback hf T).waveFrontSet := by
-  intro x hx η' _ hmem
-  rw [addSndPullback_eq_compCLMOfSubmersion, waveFrontSet_compCLMOfSubmersion] at hmem
-  obtain ⟨-, η, hη, hadj⟩ := hmem
-  dsimp only at hη hadj
-  rw [adjoint_fderiv_addSnd_apply (p := toLp 2 (x, 0))
-    ((hf.differentiableOn (by simp) x hx).differentiableAt (Ω.isOpen.mem_nhds hx))] at hadj
-  have hfst := congrArg WithLp.fst hadj
-  simp only [toLp_fst] at hfst
-  exact h x hx η (by simpa using hη) hfst
+  intro x hx η _
+  rw [addSndPullback_eq_compCLMOfSubmersion, waveFrontSet_compCLMOfSubmersion]
+  exact notMem_covectorPullback_addSnd
+    ((hf.differentiableOn (by simp) x hx).differentiableAt (Ω.isOpen.mem_nhds hx)) (h x hx) η
 
 /-! ### The pullback -/
 
@@ -225,6 +262,15 @@ theorem adjoint_fderiv_apply_ne_zero_of_surjective
     ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0 := fun x hx _ hη h0 ↦
   (mem_waveFrontSet_iff.1 hη).2.1 <| (ContinuousLinearMap.adjoint_injective_iff_denseRange.2
     (hsurj x hx).denseRange) (h0.trans (map_zero _).symm)
+
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] in
+/-- The hypothesis of `Distribution.pullback` only depends on the map on `Ω`: it passes from `f` to
+any map equal to `f` on the open set `Ω`. -/
+theorem adjoint_fderiv_apply_ne_zero_of_eqOn {g : E → E'} (hfg : EqOn f g Ω) {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    ∀ x ∈ Ω, ∀ η, (g x, η) ∈ T.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0 := fun x hx η hη ↦ by
+  rw [← (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hfg).fderiv_eq]
+  exact h x hx η (by rwa [hfg hx])
 
 /-! ### Linearity -/
 
@@ -291,6 +337,28 @@ theorem pullback_sub (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {S 
   rw [pullback_eq_pullbackInl hf hfΩ hS rfl hS', pullback_eq_pullbackInl hf hfΩ hT rfl hT']
   exact (pullback_eq_pullbackInl hf hfΩ _ (map_sub _ S T) _).trans (pullbackInl_sub _ hS' hT')
 
+/-- **The pullback commutes with multiplication by smooth functions**: for `g` smooth on `Ω'`,
+`f^* (g T) = (g ∘ f) f^* T`. -/
+theorem pullback_smulLeftCLMOfContDiffOn (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
+    {g : E' → ℝ} (hg : ContDiffOn ℝ ∞ g Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    (smulLeftCLMOfContDiffOn hg T).pullback f hf hfΩ (fun x hx η hm ↦
+        h x hx η (waveFrontSet_smulLeftCLMOfContDiffOn_subset T hg hm).1) =
+      smulLeftCLMOfContDiffOn (hg.comp hf hfΩ) (T.pullback f hf hfΩ h) := by
+  have hT' := notMem_waveFrontSet_addSndPullback hf h
+  -- Pulled back along `(x, y) ↦ f x + y`, `g T` becomes `(g ∘ (f x + y)) g^* T`, and the
+  -- restriction of `g (f x + y)` to `y = 0` is `g ∘ f`.
+  have hgs : ContDiffOn ℝ ∞ (g ∘ addSnd f) (addSndDomain hf.continuousOn Ω') :=
+    hg.comp (contDiffOn_addSnd hf) (mapsTo_addSnd _)
+  have hgf : EqOn (fun x ↦ (g ∘ addSnd f) (toLp 2 (x, (0 : E')))) (g ∘ f) Ω := fun x _ ↦ by
+    simp [addSnd_apply]
+  rw [pullback_eq_pullbackInl hf hfΩ h rfl hT', pullback_eq_pullbackInl hf hfΩ _
+    (by rw [addSndPullback_eq_compCLMOfSubmersion, compCLMOfSubmersion_smulLeftCLMOfContDiffOn,
+      ← addSndPullback_eq_compCLMOfSubmersion hf]) fun x hx η hη hm ↦
+      hT' x hx η hη (waveFrontSet_smulLeftCLMOfContDiffOn_subset _ hgs hm).1,
+    pullbackInl_smulLeftCLMOfContDiffOn _ hgs hT',
+    smulLeftCLMOfContDiffOn_congr _ (hg.comp hf hfΩ) hgf]
+
 /-! ### The wave front set of the pullback -/
 
 /-- **The wave front set of the pullback, pointwise** (Hörmander I, Theorem 8.2.4). Let `x₀ ∈ Ω`
@@ -319,7 +387,7 @@ theorem isMicrolocallySmoothAt_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : M
 wave front set of `f^* T` are of the form `(x, Df(x)ᵀ η)` with `x ∈ Ω` and `(f x, η)` in the wave
 front set of `T`:
 
-`WF(f^* T) ⊆ {(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}`.
+`WF(f^* T) ⊆ {(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}` (`TauCeti.covectorPullback`).
 
 Covectors with `Df(x)ᵀ η = 0` do not occur, by the hypothesis on `WF(T)`. For a submersion this
 is an equality (`Distribution.pullback_eq_compCLMOfSubmersion`,
@@ -327,11 +395,10 @@ is an equality (`Distribution.pullback_eq_compCLMOfSubmersion`,
 theorem waveFrontSet_pullback_subset (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
     {T : 𝓓'(Ω', ℂ)}
     (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
-    (T.pullback f hf hfΩ h).waveFrontSet ⊆
-      {p | p.1 ∈ Ω ∧ ∃ η, (f p.1, η) ∈ T.waveFrontSet ∧ (fderiv ℝ f p.1).adjoint η = p.2} := by
+    (T.pullback f hf hfΩ h).waveFrontSet ⊆ covectorPullback f Ω T.waveFrontSet := by
   rintro ⟨x, ξ⟩ hxξ
   obtain ⟨hx, hξ, hns⟩ := mem_waveFrontSet_iff.1 hxξ
-  refine ⟨hx, ?_⟩
+  refine mem_covectorPullback.2 ⟨hx, ?_⟩
   by_contra hmem
   refine hns (isMicrolocallySmoothAt_pullback hf hfΩ h hx hξ fun η hη ↦ ?_)
   by_contra hns'
@@ -353,7 +420,7 @@ theorem adjoint_fderiv_apply_ne_zero_of_comp {E₀ : Type*} [NormedAddCommGroup 
     ∀ x ∈ Ω₀, ∀ ζ, (k x, ζ) ∈ (T.pullback f hf hfΩ h).waveFrontSet →
       (fderiv ℝ k x).adjoint ζ ≠ 0 := by
   intro x hx ζ hζ
-  obtain ⟨-, η, hη, hηζ⟩ := waveFrontSet_pullback_subset hf hfΩ h hζ
+  obtain ⟨-, η, hη, hηζ⟩ := mem_covectorPullback.1 (waveFrontSet_pullback_subset hf hfΩ h hζ)
   dsimp only at hη hηζ
   subst hηζ
   have hkx : DifferentiableAt ℝ k x := (hk x hx).differentiableAt (Ω₀.isOpen.mem_nhds hx)
@@ -378,6 +445,24 @@ theorem tendsto_addSndPullback_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : M
   rw [pullback_eq_pullbackInl hf hfΩ h rfl (notMem_waveFrontSet_addSndPullback hf h)]
   exact tendsto_pullbackInl_bump _ (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) _ ψ hσ0
     (Eventually.of_forall hG)
+
+/-- **The pullback commutes with complex conjugation.** Conjugation reflects the wave front set in
+the frequency variable (`Distribution.waveFrontSet_conj`), so the conjugate of `T` satisfies the
+wave front hypothesis whenever `T` does, and its pullback is the conjugate of `f^* T`. In
+particular the pullback of a real distribution is real. -/
+theorem pullback_mapCLM_conj (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    (mapCLM Complex.conjCLE.toContinuousLinearMap T).pullback f hf hfΩ (fun x hx η hη ↦ by
+        rw [waveFrontSet_conj] at hη
+        simpa using h x hx (-η) hη) =
+      mapCLM Complex.conjCLE.toContinuousLinearMap (T.pullback f hf hfΩ h) := by
+  ext ψ
+  obtain ⟨σ, G, hσ0, -, hG⟩ :=
+    exists_seq_tensor_mollifier (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) ψ
+  refine tendsto_nhds_unique (tendsto_addSndPullback_pullback hf hfΩ _ ψ hσ0 hG) ?_
+  simp only [mapCLM_apply, addSndPullback_apply]
+  exact (Complex.continuous_conj.tendsto _).comp
+    (by simpa only [addSndPullback_apply] using tendsto_addSndPullback_pullback hf hfΩ h ψ hσ0 hG)
 
 /-- Mollifying the fibre integral `f_♯ ψ` by the normalized bump `ρ` of `σ` gives
 `z ↦ ∫ ψ(x) ρ(z - f x) dx`. -/
@@ -607,6 +692,16 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- **The pullback only depends on the distribution.** Pullbacks of equal distributions along the
+same map are equal, whichever proofs of the wave front condition they carry. -/
+theorem pullback_congr_left {hf : ContDiffOn ℝ ∞ f Ω} {hfΩ : MapsTo f Ω Ω'} {S T : 𝓓'(Ω', ℂ)}
+    (hST : S = T)
+    {hS : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0}
+    {hT : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0} :
+    S.pullback f hf hfΩ hS = T.pullback f hf hfΩ hT := by
+  subst hST
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/

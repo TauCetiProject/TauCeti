@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Manifold.Plane
@@ -116,7 +116,7 @@ def expAreaForm : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) :=
 theorem eval₂_expAreaForm (x : ℝ × ℝ) (v w : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) :
     expAreaForm.eval₂ x v w = exp x.1 * (v.1 * w.2 - v.2 * w.1) := by
   rw [SmoothBundleForm.eval₂_apply, expAreaForm, SmoothForm.coe_funSMulₗ]
-  simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [_root_.smul_apply, smul_eq_mul]
   rw [expFst_apply, ← SmoothBundleForm.eval₂_apply, eval₂_constSmooth_stdSymplecticForm]
 
 /-- The form `eˣ dx ∧ dy` is closed, as every two-form on the plane is. -/

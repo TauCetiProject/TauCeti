@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Topology.KrullDimension.Local
 public import TauCeti.Topology.PureDimension
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Catenary
 import TauCeti.Topology.KrullDimension.ClosedCover
 
@@ -49,6 +50,10 @@ many irreducible components `V(q)` not through `p`. That neighbourhood is covere
 sets `V(q)` with `q ≤ p`, so the local Krull dimension of `Spec R` at `p` is at most the largest
 `dim (R ⧸ q)` over the minimal primes `q ≤ p`.
 
+If `R ⧸ q` is a domain of dimension at most one, the primes containing both `q` and some `f ∉ q`
+are those of the zero-dimensional noetherian ring `R ⧸ (q + (f))`, so there are only finitely
+many.
+
 ## Main results
 
 * `Ideal.topologicalKrullDim_zeroLocus`: the closed subset `V(I)` of `Spec R` has the Krull
@@ -74,10 +79,14 @@ sets `V(q)` with `q ≤ p`, so the local Krull dimension of `Spec R` at `p` is a
   height of its image modulo some minimal prime `q ≤ p`.
 * `PrimeSpectrum.coheight_eq_ringKrullDim_quotient`: the coheight of a point `p` of `Spec R` is the
   Krull dimension of `R ⧸ p`.
+* `PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient`: if `dim (R ⧸ I) ≥ n`, then
+  `dim (R ⧸ p) ≥ n` for some prime `p ⊇ I`.
 * `PrimeSpectrum.topologicalKrullDimAt_le_iSup_ringKrullDim_quotient`: in a noetherian ring, the
   local Krull dimension of `Spec R` at `p` is at most the supremum of `dim (R ⧸ q)` over the
   minimal primes `q ≤ p`.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
+* `Ideal.finite_setOf_le_and_mem`: in a noetherian ring, if `R ⧸ q` is a domain of
+  dimension at most one, only finitely many primes contain `q` and a given `f ∉ q`.
 -/
 
 public section
@@ -157,7 +166,7 @@ theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
   have h₀₁ : l.head.asIdeal < t.head.asIdeal := by
     rw [PrimeSpectrum.asIdeal_lt_asIdeal, RelSeries.head_tail, ← RelSeries.apply_zero]
     exact l.strictMono (Fin.pos_iff_ne_zero.mpr (by simpa [Fin.ext_iff] using hl))
-  obtain ⟨f, hf₁, hf₀⟩ := IsConcreteLE.exists_of_lt h₀₁
+  obtain ⟨f, hf₁, hf₀⟩ := exists_mem_notMem_of_lt h₀₁
   have hf : f ≠ 0 := by
     rintro rfl
     exact hf₀ (zero_mem _)
@@ -173,7 +182,7 @@ theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
 /-- If `p ⊊ q` with `p` prime, then `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`. -/
 theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : p < q) :
     ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p) := by
-  obtain ⟨x, hxq, hxp⟩ := IsConcreteLE.exists_of_lt h
+  obtain ⟨x, hxq, hxp⟩ := exists_mem_notMem_of_lt h
   refine ringKrullDim_succ_le_of_surjective (Ideal.Quotient.factor h.le)
     (Ideal.Quotient.factor_surjective h.le) (r := Ideal.Quotient.mk p x)
     (mem_nonZeroDivisors_of_ne_zero ?_) ?_
@@ -355,6 +364,11 @@ namespace PrimeSpectrum
 
 variable {R : Type*} [CommRing R]
 
+/-- The dimension of a prime's closure in the spectrum is the Krull dimension of its quotient. -/
+theorem topologicalKrullDim_closure_singleton (p : PrimeSpectrum R) :
+    topologicalKrullDim (closure ({p} : Set (PrimeSpectrum R))) = ringKrullDim (R ⧸ p.asIdeal) := by
+  rw [PrimeSpectrum.closure_singleton, Ideal.topologicalKrullDim_zeroLocus]
+
 /-- The coheight of a point `p` of `Spec R`, the supremum of the lengths of chains of primes
 starting at `p`, is the Krull dimension of `R ⧸ p`. -/
 theorem coheight_eq_ringKrullDim_quotient (p : PrimeSpectrum R) :
@@ -363,6 +377,18 @@ theorem coheight_eq_ringKrullDim_quotient (p : PrimeSpectrum R) :
     ext x
     rw [Set.mem_Ici, mem_zeroLocus, SetLike.coe_subset_coe, asIdeal_le_asIdeal]
   rw [Order.coheight_eq_krullDim_Ici, ringKrullDim_quotient, this]
+
+/-- If `R ⧸ I` has Krull dimension at least `n`, then so does `R ⧸ p` for some prime `p` of `R`
+containing `I`. -/
+theorem exists_le_and_le_ringKrullDim_quotient {I : Ideal R} {n : ℕ}
+    (h : (n : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ I)) :
+    ∃ p : PrimeSpectrum R, I ≤ p.asIdeal ∧ (n : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ p.asIdeal) := by
+  rw [ringKrullDim_quotient, Order.le_krullDim_iff] at h
+  obtain ⟨l, rfl⟩ := h
+  refine ⟨l.head.val, (mem_zeroLocus _ _).1 l.head.property, ?_⟩
+  rw [← coheight_eq_ringKrullDim_quotient]
+  exact WithBot.coe_le_coe.2 (Order.length_le_coheight_head.trans
+    (Order.coheight_le_coheight_apply_of_strictMono _ (Subtype.strictMono_coe _) _))
 
 open Topology TauCeti in
 /-- In a noetherian ring `R`, the local Krull dimension of `Spec R` at a point `p` is at most the
@@ -429,5 +455,27 @@ theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :
         have : Nonempty (PrimeSpectrum R) := ⟨P⟩
         rw [ringKrullDim, Order.krullDim_eq_iSup_height_add_coheight_of_nonempty]
         exact_mod_cast le_iSup (fun a : PrimeSpectrum R ↦ Order.height a + Order.coheight a) P
+
+/-- In a noetherian ring `R`, if `R ⧸ q` is a domain of dimension at most one, only finitely many
+primes contain both `q` and a given element `f ∉ q`: the quotient `R ⧸ (q + (f))` of `R ⧸ q` by a
+nonzerodivisor has dimension zero, so it is artinian. -/
+theorem finite_setOf_le_and_mem [IsNoetherianRing R] (q : Ideal R) [q.IsPrime]
+    [Ring.KrullDimLE 1 (R ⧸ q)] {f : R} (hf : f ∉ q) :
+    {p : PrimeSpectrum R | q ≤ p.asIdeal ∧ f ∈ p.asIdeal}.Finite := by
+  have hf' : Quotient.mk q f ∈ nonZeroDivisors (R ⧸ q) :=
+    mem_nonZeroDivisors_of_ne_zero (Quotient.eq_zero_iff_mem.not.mpr hf)
+  have h := (ringKrullDim_quotient_succ_le_of_nonZeroDivisor hf').trans
+    (Ring.krullDimLE_iff.mp ‹Ring.KrullDimLE 1 (R ⧸ q)›)
+  rw [← Set.image_singleton, ← map_span, ← ringKrullDim_eq_of_ringEquiv
+    (DoubleQuot.quotQuotEquivQuotSup q (span {f})).symm] at h
+  have : Ring.KrullDimLE 0 (R ⧸ q ⊔ span {f}) := Ring.krullDimLE_iff.mpr <|
+    ENat.WithBot.add_le_add_one_right_iff.mp (by simpa using h)
+  have := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero (R := R ⧸ q ⊔ span {f})
+  -- The primes in question are those containing `q + (f)`, which come from `R ⧸ (q + (f))`.
+  refine (Set.finite_range (PrimeSpectrum.comap (Quotient.mk (q ⊔ span {f})))).subset
+    fun p hp ↦ ?_
+  rw [range_comap_of_surjective _ _ Quotient.mk_surjective, mk_ker,
+    PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
+  exact sup_le hp.1 ((span_singleton_le_iff_mem _).mpr hp.2)
 
 end Ideal

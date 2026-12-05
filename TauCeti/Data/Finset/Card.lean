@@ -5,12 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Finset.Density
+import Mathlib.Data.Rat.Cast.Order
 
 /-!
 # Cardinality bounds for finsets
+
+* `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
+  the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
@@ -28,11 +35,23 @@ import Mathlib.Data.Finset.Basic
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
   and `T ⊆ U` has fewer than `k`, then fewer elements of `T` lie outside `F` than in `F`.
+* `Finset.card_lt_card_of_subset_sdiff`: a subset of `s \ u` has strictly smaller cardinality
+  than `s` when `u` meets `s`.
+* `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
+  `S.image f` and `B` are disjoint and `f` is injective on `S`.
 -/
 
 public section
 
 namespace Finset
+
+/-- The cardinality of a finset divided by the size of its ambient finite type lies in
+`Set.Icc 0 1`, including when the type is empty. -/
+theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] (s : Finset α) :
+    (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
+  rw [← nnratCast_dens]
+  exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
 
 /-- If every element of `s` shares its value under `f` with another element of `s`, then
 every fiber of `f` on `s` over `s.image f` has at least two elements. -/
@@ -78,6 +97,22 @@ theorem card_sdiff_lt_of_card_eq_min {F T U : Finset ι} {k : ℕ}
   · exact (card_le_card sdiff_subset).trans_lt (by omega)
   · rw [eq_of_subset_of_card_le hFU (by omega), sdiff_eq_empty_iff_subset.2 hTU, card_empty]
     exact hU.card_pos
+
+/-- A subset of `s \ u` has strictly smaller cardinality than `s` whenever `u` meets `s`. -/
+theorem card_lt_card_of_subset_sdiff {t s u : Finset ι}
+    (hsub : t ⊆ s \ u) {v : ι} (hvs : v ∈ s) (hvu : v ∈ u) : #t < #s :=
+  card_lt_card (ssubset_iff_exists_subset_erase.2
+    ⟨v, hvs, subset_erase.2 ⟨hsub.trans sdiff_subset, fun hv => (mem_sdiff.1 (hsub hv)).2 hvu⟩⟩)
+
+/-- If `#S + #B ≤ #(S.image f ∪ B)`, then `S.image f` and `B` are disjoint and `f` is injective
+on `S`. -/
+theorem disjoint_and_injOn_of_add_le_card_image_union {α β : Type*} [DecidableEq β]
+    {S : Finset α} {B : Finset β} {f : α → β} (h : #S + #B ≤ #(S.image f ∪ B)) :
+    Disjoint (S.image f) B ∧ Set.InjOn f S := by
+  have hunion := card_union_add_card_inter (S.image f) B
+  have hle : #(S.image f) ≤ #S := card_image_le
+  refine ⟨disjoint_iff_inter_eq_empty.2 (card_eq_zero.1 (by omega)),
+    card_image_iff.1 (by omega)⟩
 
 end Finset
 

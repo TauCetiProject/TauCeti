@@ -45,7 +45,7 @@ variable {G H M : Type u} [Group G] [Group H] [CommGroup M]
 quotient equivalence, with the identity on coefficients. -/
 theorem contCohomologyClass_relabelQuotient :
     (X.relabelQuotient e hsmul).contCohomologyClass =
-      explicitMap2 G (Additive M) H (Additive M) e.symm
+      explicitMap2 G (Additive M) H (Additive M) e.symm.toContinuousMonoidHom
         (AddMonoidHom.id _) continuous_id
         (fun h m ↦ by
           simpa using

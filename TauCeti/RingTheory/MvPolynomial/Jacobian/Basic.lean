@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import TauCeti.RingTheory.MvPolynomial.DualNumber
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Jacobian matrices of polynomial families at a point
@@ -35,6 +38,15 @@ For a square family `p : σ → MvPolynomial σ R`, the Jacobian determinant `Ta
 the polynomial `det (∂(p i)/∂X_j)`. Its value at a point is the determinant of the Jacobian
 matrix there, it commutes with change of coefficients, and reordering the equations changes it
 by a sign. Inverting it on the zero locus of `p` gives the Jacobian-open algebra of the system.
+From any family of equations whose gradients at a point span, after a ring homomorphism to a
+field, one can select as many equations as variables with Jacobian determinant nonzero there.
+
+Joining two families stacks their Jacobian matrices, so full rank of the joined family forces
+full rank of each part, and a family of linear forms
+`Matrix.toMvPolynomial M` has the constant Jacobian matrix `M`. So adding the equation of a
+hyperplane `ℓ = 0` to a family of full rank at `v` keeps the rank full exactly when `ℓ` is not a
+linear combination of the rows of `J_p(v)`, the gradients of the equations: this is the
+transversality test for hyperplane sections.
 
 The Jacobian matrix is also the infinitesimal part of evaluation at a dual-number point: evaluating
 `p` at `v + ε w` with `ε² = 0` gives `p(v) + ε J_p(v) w`. This turns the computation of a
@@ -50,6 +62,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.eval_jacobian`, `TauCeti.aeval_jacobian`, `TauCeti.map_jacobian`: the Jacobian
   determinant evaluates to the determinant of the evaluated partial derivatives and commutes
   with change of coefficients.
+* `TauCeti.exists_map_aeval_jacobian_comp_ne_zero`: equations with spanning gradients at a point
+  contain a square subsystem with nonzero Jacobian determinant there.
 * `TauCeti.rank_jacobiMatrixAt_eq_of_mk_eq_mk`,
   `TauCeti.mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk`: the rank, and so whether it is
   full, depends only on the projective point.
@@ -62,6 +76,14 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
   than the number of variables, so full rank needs fewer equations than variables.
 * `TauCeti.mulVec_surjective_jacobiMatrixAt_iff_exists_eval_pderiv_ne_zero`: a single equation
   has full rank exactly where some partial derivative does not vanish.
+* `TauCeti.jacobiMatrixAt_sumElim`, `TauCeti.jacobiMatrixAt_toMvPolynomial`: the Jacobian
+  matrix of a joined family is stacked, and that of a family of linear forms is its matrix
+  by `Matrix.pderiv_toMvPolynomial`.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_of_sumElim`: if a joined family has full rank, so
+  does its first part.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_sumElim_toMvPolynomial_iff`: adding the equation of
+  the hyperplane `ℓ = 0` to a family of full rank keeps full rank exactly when `ℓ` is not a
+  combination of the rows of the Jacobian matrix.
 
 ## References
 
@@ -92,6 +114,32 @@ noncomputable def jacobiMatrixAt (p : ι → MvPolynomial σ R) (v : σ → R) :
 @[simp]
 theorem jacobiMatrixAt_apply (p : ι → MvPolynomial σ R) (v : σ → R) (i : ι) (j : σ) :
     jacobiMatrixAt p v i j = eval v (pderiv j (p i)) := (rfl)
+
+/-- The Jacobian matrix of the union of two families of equations stacks their Jacobian
+matrices. -/
+@[simp]
+theorem jacobiMatrixAt_sumElim {κ : Type*} (p : ι → MvPolynomial σ R) (q : κ → MvPolynomial σ R)
+    (v : σ → R) :
+    jacobiMatrixAt (Sum.elim p q) v = (jacobiMatrixAt p v).fromRows (jacobiMatrixAt q v) := by
+  ext (i | i) j <;> simp
+
+/-- The Jacobian matrix of the family of linear forms `Matrix.toMvPolynomial M` is `M` at every
+point. -/
+@[simp]
+theorem jacobiMatrixAt_toMvPolynomial [Fintype σ] (M : Matrix ι σ R) (v : σ → R) :
+    jacobiMatrixAt M.toMvPolynomial v = M := by
+  ext i j
+  simp only [jacobiMatrixAt_apply, Matrix.pderiv_toMvPolynomial, eval_C]
+
+/-- If the Jacobian matrix of the joined family `Sum.elim p q` is onto at `v`, then so is the
+Jacobian matrix of `p`: its rows are among the rows of the joined family. -/
+theorem mulVec_surjective_jacobiMatrixAt_of_sumElim [Fintype σ] {κ : Type*}
+    {p : ι → MvPolynomial σ R} {q : κ → MvPolynomial σ R} {v : σ → R}
+    (h : (jacobiMatrixAt (Sum.elim p q) v).mulVec.Surjective) :
+    (jacobiMatrixAt p v).mulVec.Surjective := fun y ↦ by
+  obtain ⟨x, hx⟩ := h (Sum.elim y 0)
+  refine ⟨x, funext fun m ↦ ?_⟩
+  simpa [Matrix.fromRows_mulVec] using congr_fun hx (Sum.inl m)
 
 /-- **Euler's identity** for the Jacobian matrix of a family of homogeneous polynomials: applied
 to the point itself, it returns each equation's value scaled by its degree. -/
@@ -190,6 +238,32 @@ theorem map_jacobian {S : Type*} [CommRing S] (f : R →+* S) (p : σ → MvPoly
   rw [jacobian_eq_det, jacobian_eq_det, RingHom.map_det]
   congr 1 with i j
   simp [pderiv_map]
+
+/-- **A nonzero Jacobian minor among spanning gradients.** Let `E` be a family of polynomials
+over `R`, `x` a point in an `R`-algebra `A`, and `τ : A →+* L` a ring homomorphism to a field.
+If the images under `τ` of the gradients of the `E a` at `x` span `σ → L`, then some `|σ|` of the
+equations, selected by `e : σ ↪ κ`, have Jacobian determinant at `x` with nonzero image under
+`τ`. In particular that determinant is nonzero in `A`. -/
+theorem exists_map_aeval_jacobian_comp_ne_zero {κ A L : Type*} [CommRing A] [Algebra R A]
+    [Field L] (τ : A →+* L) (x : σ → A) (E : κ → MvPolynomial σ R)
+    (h : Submodule.span L (Set.range fun a j ↦ τ (aeval x (pderiv j (E a)))) = ⊤) :
+    ∃ e : σ ↪ κ, τ (aeval x (jacobian (E ∘ e))) ≠ 0 := by
+  set v : κ → σ → L := fun a j ↦ τ (aeval x (pderiv j (E a)))
+  -- Extract a basis of `σ → L` from the spanning gradients and match it with `σ`.
+  obtain ⟨κ', a, ha, hspan, hli⟩ := exists_linearIndependent' L v
+  let b : Module.Basis κ' L (σ → L) := .mk hli (by rw [hspan, h])
+  have : Fintype κ' := FiniteDimensional.fintypeBasisIndex b
+  let e : σ ↪ κ := (b.indexEquiv (Pi.basisFun L σ)).symm.toEmbedding.trans ⟨a, ha⟩
+  have hrow : LinearIndependent L (Matrix.of fun i ↦ v (e i)).row :=
+    hli.comp _ (b.indexEquiv (Pi.basisFun L σ)).symm.injective
+  refine ⟨e, ?_⟩
+  have hmap : τ.mapMatrix (Matrix.of fun i j ↦ aeval x (pderiv j ((E ∘ e) i))) =
+      Matrix.of fun i ↦ v (e i) := by
+    ext i j
+    simp [v]
+  rw [aeval_jacobian, RingHom.map_det, hmap]
+  exact ((Matrix.isUnit_iff_isUnit_det _).1
+    (Matrix.linearIndependent_row_iff_isUnit.1 hrow)).ne_zero
 
 /-- Reordering the equations multiplies the Jacobian determinant by the sign of the
 permutation. -/
@@ -341,6 +415,17 @@ theorem mulVec_surjective_jacobiMatrixAt_iff_exists_eval_pderiv_ne_zero [Unique 
     simpa [Matrix.mulVec, dotProduct, h0] using congrFun hx default
   · simp only [Unique.eq_default i, Matrix.mulVec_single]
     simp [field]
+
+/-- **Transversality of a hyperplane section.** At a point where the Jacobian matrix of `p` is
+onto, adding the equation of the hyperplane `ℓ = 0` keeps it onto exactly when `ℓ` is not a
+linear combination `c ᵥ* J_p(v)` of the gradients of the equations. -/
+theorem mulVec_surjective_jacobiMatrixAt_sumElim_toMvPolynomial_iff [Fintype ι] [Fintype σ]
+    {p : ι → MvPolynomial σ K} {v : σ → K} (hv : (jacobiMatrixAt p v).mulVec.Surjective)
+    (ℓ : σ → K) :
+    (jacobiMatrixAt (Sum.elim p (replicateRow Unit ℓ).toMvPolynomial) v).mulVec.Surjective ↔
+      ℓ ∉ Set.range (· ᵥ* jacobiMatrixAt p v) := by
+  rw [jacobiMatrixAt_sumElim, jacobiMatrixAt_toMvPolynomial]
+  exact mulVec_surjective_fromRows_replicateRow_iff hv ℓ
 
 end Field
 

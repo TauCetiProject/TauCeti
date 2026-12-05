@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 
 /-!
@@ -60,6 +61,10 @@ in Tate's local theory at the archimedean places.
 * `Distribution.TemperedDistribution.dsupport_subset_singleton_iff_mem_span`: a scalar tempered
   distribution is supported in `{x}` if and only if it lies in the span of the derivatives
   `∂^m δ_x`.
+* `SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport`: a Schwartz function, as a
+  tempered distribution, vanishes off its support.
+* `TemperedDistribution.exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport`: a
+  Schwartz function whose Fourier transform has compact support is band-limited.
 
 ## References
 
@@ -147,13 +152,9 @@ at `x`. -/
 theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x : E}
     (hT : dsupport T ⊆ {x}) :
     ∃ N : ℕ, ∀ f : 𝓢(E, ℂ), (∀ i ≤ N, iteratedFDeriv ℝ i f x = 0) → T f = 0 := by
-  -- `T` is bounded by finitely many Schwartz seminorms; `N` is the largest order among them.
-  have hq : Continuous ((normSeminorm ℂ F).comp (T : 𝓢(E, ℂ) →L[ℂ] F).toLinearMap) :=
-    continuous_norm.comp (T : 𝓢(E, ℂ) →L[ℂ] F).continuous
-  obtain ⟨S, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ E ℂ) _ hq
-  have hc' (φ : 𝓢(E, ℂ)) : ‖T φ‖ ≤ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 φ :=
-    (hc φ).trans_eq (by simp [schwartzSeminormFamily, NNReal.smul_def])
-  refine ⟨S.sup Prod.snd, fun f hf ↦ ?_⟩
+  -- `T` has some finite order `N`.
+  obtain ⟨N, hN⟩ := TemperedDistribution.exists_tendsto_zero_of_tendsto_seminorm T
+  refine ⟨N, fun f hf ↦ ?_⟩
   have hvan : IsVanishingOn T {x}ᶜ :=
     (isVanishingOn_compl_dsupport T).mono (compl_subset_compl.2 hT)
   set b : ContDiffBump (0 : E) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
@@ -169,17 +170,12 @@ theorem exists_apply_eq_zero_of_dsupport_subset_singleton {T : 𝓢'(E, F)} {x :
     have hb : b (t • (y - x)) = 1 := b.one_of_mem_closedBall (Metric.ball_subset_closedBall hy)
     simp [g, SchwartzMap.smulLeftCLM_comp_smul_sub_apply b.contDiff b.hasCompactSupport ht.ne',
       hb]
-  have hlim : Tendsto (fun t ↦ c * ∑ i ∈ S, SchwartzMap.seminorm ℂ i.1 i.2 (g t)) atTop
-      (𝓝 0) := by
-    -- The Schwartz seminorms do not depend on the scalar field.
-    simpa [SchwartzMap.seminorm_apply] using (tendsto_finsetSum S fun i hi ↦
-      SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero
-        b.contDiff b.tsupport_eq.subset f hf i.1 (Finset.le_sup (f := Prod.snd) hi)).const_mul
-        (c : ℝ)
-  refine norm_le_zero_iff.1 (ge_of_tendsto hlim ?_)
+  -- The seminorms of order at most `N` of the cut-off functions tend to zero.
+  refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) (hN fun k n hn ↦
+    SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero
+      b.contDiff b.tsupport_eq.subset f hf k hn)
   filter_upwards [eventually_gt_atTop 0] with t ht
-  rw [heq t ht]
-  exact hc' _
+  exact heq t ht
 
 end PointSupport
 
@@ -234,3 +230,47 @@ theorem dsupport_subset_singleton_iff_mem_span {T : 𝓢'(E, ℂ)} {x : E} :
     exact disjoint_compl_left_iff_subset.1 (hvan.disjoint_dsupport isOpen_compl_singleton)
 
 end Distribution.TemperedDistribution
+
+namespace SchwartzMap
+
+open MeasureTheory
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- **A Schwartz function vanishes off its support as a tempered distribution.** The tempered
+distribution `∫ g • f ∂μ` of a Schwartz function `f` vanishes on the complement of `tsupport f`. -/
+theorem isVanishingOn_toTemperedDistributionCLM_compl_tsupport
+    (μ : Measure E := by volume_tac) [μ.HasTemperateGrowth] (f : 𝓢(E, F)) :
+    Distribution.IsVanishingOn (SchwartzMap.toTemperedDistributionCLM E F μ f) (tsupport f)ᶜ := by
+  intro g hg
+  simp only [SchwartzMap.toTemperedDistributionCLM_apply_apply]
+  refine integral_eq_zero_of_ae (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x ∈ tsupport g
+  · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hg hx h]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+
+end SchwartzMap
+
+namespace TemperedDistribution
+
+open scoped FourierTransform
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- **Compactly supported Fourier transforms are band-limited.** If the Fourier transform of a
+Schwartz function `φ` has compact support, then the Fourier transform of `φ` as a tempered
+distribution vanishes outside some closed ball of positive radius centred at `0`. -/
+theorem exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport [CompleteSpace F]
+    {φ : 𝓢(E, F)} (hφ : HasCompactSupport ((𝓕 φ : 𝓢(E, F)) : E → F)) :
+    ∃ R > 0, Distribution.IsVanishingOn (𝓕 (φ : 𝓢'(E, F)) : 𝓢'(E, F))
+      (Metric.closedBall 0 R)ᶜ := by
+  obtain ⟨R₀, hR₀⟩ := hφ.isCompact.isBounded.subset_closedBall 0
+  refine ⟨max R₀ 1, by positivity, ?_⟩
+  rw [fourier_toTemperedDistributionCLM_eq]
+  exact Distribution.IsVanishingOn.mono
+    (Set.compl_subset_compl.2 (hR₀.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))))
+    (SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport _ _)
+
+end TemperedDistribution

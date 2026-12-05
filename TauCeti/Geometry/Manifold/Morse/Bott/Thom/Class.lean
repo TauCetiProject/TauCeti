@@ -72,14 +72,17 @@ the others have the homology of their bases shifted by the rank, so
 (`TauCeti.SmoothEmbedding.nonempty_singularHomology_sublevelPair_iso_sigma_of_isThomClass`), and
 the same holds across a critical level of a Morse–Bott function inside a compact band, the
 coproduct running over the pieces on that level
-(`TauCeti.IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_of_isThomClass`).
+(`TauCeti.IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_of_isThomClass`),
+in particular over every commutative ring when the negative normal bundles of the pieces are
+oriented
+(`TauCeti.IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_of_orientation`).
 This is the form of Bott's computation that produces the first page of the critical-band spectral
 sequence (`TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence`).
 
-The Thom isomorphism needs the model fibre `Fin r → ℝ` of `ν⁻` in the universe of its base, so in
-the Thom class statements below the base `S`, the model space `E` of `M` and the coefficient ring
-`K` live in `Type`, and in the band statements so does `M`. The type of orientations of `ν⁻` and
-its nonemptiness over a simply connected base take every universe.
+The statements hold in every universe `u` containing the base `S`, the model space `E` of `M` and
+the coefficient ring `K`, and in the band statements also `M`, although the model fibre
+`Fin r → ℝ` of `ν⁻` lies in `Type`: the homology Thom isomorphism and the existence of Thom classes
+accept a model fibre in any universe.
 
 ## Main results
 
@@ -115,6 +118,14 @@ In the namespaces `TauCeti.SmoothEmbedding` and `TauCeti.IsMorseBottFamily`:
   normal bundles of the critical submanifolds on a level identify the relative homology across it
   with `∐_{r j ≤ n} H_{n - r j}(S j; K)`.
 
+In the namespace `TauCeti.IsMorseBottFamily`:
+
+* `exists_isThomClass_of_orientation`: oriented negative normal bundles of the pieces of a
+  Morse–Bott family have Thom classes over every commutative ring.
+* `nonempty_singularHomology_sublevelPair_iso_sigma_of_orientation`: so when the negative normal
+  bundles of the pieces are oriented, the relative homology across a critical level is
+  `∐_{r j ≤ n} H_{n - r j}(S j; K)` for every commutative ring `K`, for instance `ℤ`.
+
 ## References
 
 * R. Bott, *Nondegenerate critical manifolds*, Annals of Mathematics 60 (1954), 248–261.
@@ -131,15 +142,17 @@ noncomputable section
 open AlgebraicTopology Bundle CategoryTheory Function Limits Module Set Topology
 open scoped ContDiff Manifold
 
+universe u
+
 namespace TauCeti.SmoothEmbedding
 
 /-! ### The negative disc-sphere pair -/
 
 namespace IsCriticalSubmanifold
 
-variable {E : Type} {H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type u} {H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' : Type*} {S : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {E' H' : Type*} {S : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
   [IsManifold J 1 S] {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
   [I.Boundaryless] [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f)
@@ -157,8 +170,8 @@ of `ν⁻` does. -/
 theorem isZero_singularHomology_negativeDiscSpherePair_of_lt
     (hV : letI := i.normalSpaceFiberBundle hn hdim
       HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g))
-    (hε : 0 < ε) {C : Type*} [Category C] [HasCoproducts.{0} C] [Abelian C]
-    [HasFilteredColimitsOfSize.{0, 0} C] [AB5OfSize.{0, 0} C] (R : C) {k : ℕ} (hk : k < r) :
+    (hε : 0 < ε) {C : Type*} [Category C] [HasCoproducts.{u} C] [Abelian C]
+    [HasFilteredColimitsOfSize.{u, u} C] [AB5OfSize.{u, u} C] (R : C) {k : ℕ} (hk : k < r) :
     IsZero ((h.negativeDiscSpherePair hn P g ε).singularHomology R k) := by
   let := i.normalSpaceFiberBundle hn hdim
   have := i.normalSpaceVectorBundle hn hdim
@@ -180,7 +193,7 @@ every degree `p`. -/
 theorem nonempty_singularHomology_negativeDiscSpherePair_iso_singularHomology_of_isThomClass
     (hV : letI := i.normalSpaceFiberBundle hn hdim
       HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g))
-    (hε : 0 < ε) {K : Type} [CommRing K]
+    (hε : 0 < ε) {K : Type u} [CommRing K]
     (u : letI := i.normalSpaceFiberBundle hn hdim
       haveI := i.normalSpaceVectorBundle hn hdim
       letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
@@ -194,7 +207,7 @@ theorem nonempty_singularHomology_negativeDiscSpherePair_iso_singularHomology_of
       IsThomClass (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g s) u)
     {p m : ℕ} (hm : r + p = m) :
     Nonempty ((h.negativeDiscSpherePair hn P g ε).singularHomology (ModuleCat.of K K) m ≅
-      ((singularHomologyFunctor (ModuleCat.{0} K) p).obj (ModuleCat.of K K)).obj
+      ((singularHomologyFunctor (ModuleCat.{u} K) p).obj (ModuleCat.of K K)).obj
         (TopCat.of S)) := by
   let := i.normalSpaceFiberBundle hn hdim
   have := i.normalSpaceVectorBundle hn hdim
@@ -221,9 +234,9 @@ theorem nonempty_singularHomology_negativeDiscSpherePair_iso_singularHomology_of
       letI := hV.fiberBundle
       haveI := hV.vectorBundle
       VectorBundleOrientation (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g s) (Fin r))
-    (hε : 0 < ε) (K : Type) [CommRing K] {p m : ℕ} (hm : r + p = m) :
+    (hε : 0 < ε) (K : Type u) [CommRing K] {p m : ℕ} (hm : r + p = m) :
     Nonempty ((h.negativeDiscSpherePair hn P g ε).singularHomology (ModuleCat.of K K) m ≅
-      ((singularHomologyFunctor (ModuleCat.{0} K) p).obj (ModuleCat.of K K)).obj
+      ((singularHomologyFunctor (ModuleCat.{u} K) p).obj (ModuleCat.of K K)).obj
         (TopCat.of S)) := by
   let := i.normalSpaceFiberBundle hn hdim
   have := i.normalSpaceVectorBundle hn hdim
@@ -288,7 +301,7 @@ end Orientation
 
 section ThomClass
 
-variable {E : Type} {H M E' H' P : Type*} {S : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type u} {H M E' H' P : Type*} {S : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
@@ -306,7 +319,7 @@ submanifold of a smooth function `f`, with Morse index `r` at every point, and l
 fibre metric on its normal bundle. This says that the negative normal bundle `ν⁻` relative to `g`,
 a vector bundle of rank `r` (`hasLocalSubbundleFrames_negativeNormalSpace`), has a Thom class with
 coefficients in the commutative ring `K`. -/
-def HasNegativeNormalThomClass (K : Type) [CommRing K] : Prop :=
+def HasNegativeNormalThomClass (K : Type u) [CommRing K] : Prop :=
   letI := i.normalSpaceFiberBundle hn hdim
   haveI := i.normalSpaceVectorBundle hn hdim
   letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
@@ -317,7 +330,7 @@ def HasNegativeNormalThomClass (K : Type) [CommRing K] : Prop :=
     IsThomClass (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) u
 
 /-- `HasNegativeNormalThomClass` says that the negative normal bundle has a Thom class over `K`. -/
-theorem hasNegativeNormalThomClass_iff (K : Type) [CommRing K] :
+theorem hasNegativeNormalThomClass_iff (K : Type u) [CommRing K] :
     h.HasNegativeNormalThomClass hn hfs hdim g hr K ↔
       letI := i.normalSpaceFiberBundle hn hdim
       haveI := i.normalSpaceVectorBundle hn hdim
@@ -332,7 +345,7 @@ theorem hasNegativeNormalThomClass_iff (K : Type) [CommRing K] :
 /-- **An oriented negative normal bundle has a Thom class** with coefficients in every commutative
 ring `K` (`TauCeti.VectorBundleOrientation.exists_isThomClass`). -/
 theorem hasNegativeNormalThomClass_of_orientation
-    (o : h.NegativeNormalBundleOrientation hn hfs hdim g hr) (K : Type) [CommRing K] :
+    (o : h.NegativeNormalBundleOrientation hn hfs hdim g hr) (K : Type u) [CommRing K] :
     h.HasNegativeNormalThomClass hn hfs hdim g hr K := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
@@ -344,7 +357,7 @@ theorem hasNegativeNormalThomClass_of_orientation
 /-- **The negative normal bundle has a Thom class in characteristic two**, with coefficients in
 every commutative ring `K` in which `2 = 0`, such as `ZMod 2`, with no orientation needed
 (`TauCeti.exists_isThomClass_of_two_eq_zero`). -/
-theorem hasNegativeNormalThomClass_of_two_eq_zero (K : Type) [CommRing K] (h2 : (2 : K) = 0) :
+theorem hasNegativeNormalThomClass_of_two_eq_zero (K : Type u) [CommRing K] (h2 : (2 : K) = 0) :
     h.HasNegativeNormalThomClass hn hfs hdim g hr K := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
@@ -356,7 +369,7 @@ theorem hasNegativeNormalThomClass_of_two_eq_zero (K : Type) [CommRing K] (h2 : 
 /-- **The negative normal bundle of a simply connected critical submanifold has a Thom class**
 with coefficients in every commutative ring `K`, since it is orientable
 (`nonempty_negativeNormalBundleOrientation`). -/
-theorem hasNegativeNormalThomClass_of_simplyConnectedSpace [SimplyConnectedSpace S] (K : Type)
+theorem hasNegativeNormalThomClass_of_simplyConnectedSpace [SimplyConnectedSpace S] (K : Type u)
     [CommRing K] : h.HasNegativeNormalThomClass hn hfs hdim g hr K :=
   h.hasNegativeNormalThomClass_of_orientation hn hfs hdim g hr
     (h.nonempty_negativeNormalBundleOrientation hn hfs hdim g hr).some K
@@ -369,10 +382,10 @@ end IsNondegenerateCriticalSubmanifold
 
 namespace IsNondegenerateCriticalSubmanifold
 
-variable {E : Type} {H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type u} {H : Type*} {M : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [SecondCountableTopology M] {E' H' P : Type*} {S : Type} [NormedAddCommGroup E']
+  [SecondCountableTopology M] {E' H' P : Type*} {S : Type u} [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S]
   [ChartedSpace H' S] [IsManifold J ∞ S] [Nonempty S] [NormedAddCommGroup P] [NormedSpace ℝ P]
@@ -398,7 +411,7 @@ negative normal spaces relative to `g` have continuous local frames of size `r`,
 the negative normal bundle `ν⁻` of rank `r`, and let `u` be a Thom class of `ν⁻` with coefficients
 in a commutative ring `K`. Then `Hᵣ₊ₚ({f ≤ b}, {f ≤ a}; K) ≅ Hₚ(S; K)` in every degree `p`. -/
 theorem nonempty_singularHomology_sublevelPair_iso_singularHomology_of_isThomClass
-    {K : Type} [CommRing K]
+    {K : Type u} [CommRing K]
     (u : letI := i.normalSpaceFiberBundle hn hdim
       haveI := i.normalSpaceVectorBundle hn hdim
       letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
@@ -413,7 +426,7 @@ theorem nonempty_singularHomology_sublevelPair_iso_singularHomology_of_isThomCla
       IsThomClass (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) u)
     {p m : ℕ} (hm : r + p = m) :
     Nonempty ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) m ≅
-      ((singularHomologyFunctor (ModuleCat.{0} K) p).obj (ModuleCat.of K K)).obj
+      ((singularHomologyFunctor (ModuleCat.{u} K) p).obj (ModuleCat.of K K)).obj
         (TopCat.of S)) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
@@ -443,9 +456,9 @@ theorem nonempty_singularHomology_sublevelPair_iso_singularHomology_of_orientati
       haveI := hV.vectorBundle
       VectorBundleOrientation (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
         (Fin r))
-    (K : Type) [CommRing K] {p m : ℕ} (hm : r + p = m) :
+    (K : Type u) [CommRing K] {p m : ℕ} (hm : r + p = m) :
     Nonempty ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) m ≅
-      ((singularHomologyFunctor (ModuleCat.{0} K) p).obj (ModuleCat.of K K)).obj
+      ((singularHomologyFunctor (ModuleCat.{u} K) p).obj (ModuleCat.of K K)).obj
         (TopCat.of S)) := by
   let := i.normalSpaceFiberBundle hn hdim
   have := i.normalSpaceVectorBundle hn hdim
@@ -464,10 +477,10 @@ end TauCeti.SmoothEmbedding
 
 namespace TauCeti
 
-variable {E M : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {ι : Type*} {E' H' P : ι → Type*}
-  {S : ι → Type} [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)]
+  {S : ι → Type u} [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)]
   [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, TopologicalSpace (H' j)]
   {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)} [∀ j, TopologicalSpace (S j)]
   [∀ j, ChartedSpace (H' j) (S j)] [∀ j, IsManifold (J j) ∞ (S j)]
@@ -508,7 +521,7 @@ theorem
         fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
       ∀ j, HasLocalSubbundleFrames (P j) (Fin (r j))
         ((h j).negativeNormalSpace hn (g j).toRiemannianMetric))
-    {K : Type} [CommRing K]
+    {K : Type u} [CommRing K]
     (u : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
         fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
       letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -536,7 +549,7 @@ theorem
         (fun s ↦ (h j).negativeNormalSpace hn (g j).toRiemannianMetric s) (u j))
     (n : ℕ) :
     Nonempty ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) n ≅
-      ∐ fun j : {j // r j ≤ n} ↦ ((singularHomologyFunctor (ModuleCat.{0} K) (n - r j)).obj
+      ∐ fun j : {j // r j ≤ n} ↦ ((singularHomologyFunctor (ModuleCat.{u} K) (n - r j)).obj
         (ModuleCat.of K K)).obj (TopCat.of (S j))) := by
   let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
     fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
@@ -582,7 +595,7 @@ theorem
     [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless]
     (h : IsMorseBottFamily i f)
     (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j)) {r : ι → ℕ}
-    {K : Type} [CommRing K]
+    {K : Type u} [CommRing K]
     (hK : ∀ j, letI := (i j).normalSpaceFiberBundle hn (hdim j)
       letI := (i j).normalSpaceVectorBundle hn (hdim j)
       ∃ (g : ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
@@ -601,7 +614,7 @@ theorem
       h.finite_subtype_of_forall_apply_eq hcompact ⟨hac.le, hcb.le⟩ fun _ ↦ And.left
     Nonempty ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) n ≅
       ∐ fun j : {j // (∀ s, f (i j s) = c) ∧ r j ≤ n} ↦
-        ((singularHomologyFunctor (ModuleCat.{0} K) (n - r j)).obj (ModuleCat.of K K)).obj
+        ((singularHomologyFunctor (ModuleCat.{u} K) (n - r j)).obj (ModuleCat.of K K)).obj
           (TopCat.of (S j))) := by
   -- The pieces on the level `c` lie in the compact band, so they are finitely many and compact.
   have := h.finite_subtype_of_forall_apply_eq hcompact ⟨hac.le, hcb.le⟩ fun _ ↦ id
@@ -624,7 +637,74 @@ theorem
   -- Reindex the pieces of rank at most `n` among those on the level `c`.
   exact ⟨e ≪≫ Sigma.whiskerEquiv (Equiv.subtypeSubtypeEquivSubtypeInter _ _)
     (g := fun j : {j // (∀ s, f (i j s) = c) ∧ r j ≤ n} ↦
-      ((singularHomologyFunctor (ModuleCat.{0} K) (n - r j)).obj (ModuleCat.of K K)).obj
+      ((singularHomologyFunctor (ModuleCat.{u} K) (n - r j)).obj (ModuleCat.of K K)).obj
         (TopCat.of (S j))) fun _ ↦ Iso.refl _⟩
+
+/-- **Oriented negative normal bundles have Thom classes over every commutative ring.** Let the
+family `i j : S j → M` exhibit `f` as a Morse–Bott function, the piece `S j` having index `r j`,
+let `g j` be smooth fibre metrics on the normal bundles of the pieces, and suppose that the negative
+normal bundle of every piece relative to `g j` is oriented. Then for every commutative ring `K`
+each piece has a smooth fibre metric on its normal bundle relative to which its negative normal
+bundle has rank `r j` and a Thom class with coefficients in `K`: this is the hypothesis on the
+pieces in
+`TauCeti.IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_of_isThomClass`. -/
+theorem IsMorseBottFamily.exists_isThomClass_of_orientation (h : IsMorseBottFamily i f)
+    (K : Type u) [CommRing K] (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))
+    (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
+    {r : ι → ℕ} (hr : ∀ j s, manifoldMorseIndex I f (i j s) = r j)
+    (o : ∀ j, (h.isNondegenerateCriticalSubmanifold j).NegativeNormalBundleOrientation hn
+      h.contMDiff (hdim j) (g j) (hr j)) (j : ι) :
+    letI := (i j).normalSpaceFiberBundle hn (hdim j)
+    letI := (i j).normalSpaceVectorBundle hn (hdim j)
+    ∃ (g' : ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
+      (hV : HasLocalSubbundleFrames (P j) (Fin (r j))
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn g'.toRiemannianMetric)),
+      letI := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
+        ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn g'.toRiemannianMetric)
+      letI := hV.fiberBundle
+      ∃ u, IsThomClass (R := ModuleCat.of K K) (k := K) (M := ModuleCat.of K K) (Fin (r j) → ℝ)
+        (fun s ↦ (h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
+          g'.toRiemannianMetric s) u :=
+  have hN := h.isNondegenerateCriticalSubmanifold j
+  ⟨g j, _, (hN.hasNegativeNormalThomClass_iff hn h.contMDiff (hdim j) (g j) (hr j) K).1
+    (hN.hasNegativeNormalThomClass_of_orientation hn h.contMDiff (hdim j) (g j) (hr j) (o j) K)⟩
+
+/-- **The homology across a critical level of a Morse–Bott function with oriented negative normal
+bundles.** Let the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a Hausdorff
+second-countable boundaryless manifold, not necessarily compact, with pieces modelled on
+boundaryless models, the piece `S j` having index `r j`. Let `g j` be smooth fibre metrics on the
+normal bundles of the pieces, and suppose that the negative normal bundle of every piece relative
+to `g j` is oriented. Let `a < c < b` be such that the band `f⁻¹[a, b]` is compact and `c` is its
+only critical value.
+
+Then for every commutative ring `K`, for instance `ℤ`, `Hₙ({f ≤ b}, {f ≤ a}; K)` is isomorphic to
+`∐ H_{n - r j}(S j; K)`, the coproduct running over the pieces on the level `f = c` with
+`r j ≤ n`, in every degree `n`. -/
+theorem IsMorseBottFamily.nonempty_singularHomology_sublevelPair_iso_sigma_of_orientation
+    [T2Space M] [SecondCountableTopology M] [∀ j, (J j).Boundaryless]
+    (h : IsMorseBottFamily i f) (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))
+    (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
+      letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
+        fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
+      ∀ j, ContMDiffRiemannianMetric (J j) ∞ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn)
+    {r : ι → ℕ} (hr : ∀ j s, manifoldMorseIndex I f (i j s) = r j)
+    (o : ∀ j, (h.isNondegenerateCriticalSubmanifold j).NegativeNormalBundleOrientation hn
+      h.contMDiff (hdim j) (g j) (hr j))
+    (K : Type u) [CommRing K] {a b c : ℝ} (hac : a < c) (hcb : c < b)
+    (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) (n : ℕ) :
+    haveI : Finite {j // (∀ s, f (i j s) = c) ∧ r j ≤ n} :=
+      h.finite_subtype_of_forall_apply_eq hcompact ⟨hac.le, hcb.le⟩ fun _ ↦ And.left
+    Nonempty ((sublevelPair f (hac.trans hcb).le).singularHomology (ModuleCat.of K K) n ≅
+      ∐ fun j : {j // (∀ s, f (i j s) = c) ∧ r j ≤ n} ↦
+        ((singularHomologyFunctor (ModuleCat.{u} K) (n - r j)).obj (ModuleCat.of K K)).obj
+          (TopCat.of (S j))) :=
+  h.nonempty_singularHomology_sublevelPair_iso_sigma_of_isThomClass hn hdim
+    (h.exists_isThomClass_of_orientation hn K hdim g hr o) hac hcb hcompact hcrit n
 
 end TauCeti

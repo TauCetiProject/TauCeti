@@ -17,8 +17,11 @@ Let `η : F ⟶ G` be a strong transformation between pseudofunctors
 `F` has an image `f₁^* (η M₁) ⟶ f₂^* (η M₂)`, the image `η φ` conjugated by the naturality
 isomorphisms of `η` (`Pseudofunctor.StrongTrans.mapPullHom`). It is compatible with composition,
 identities and Mathlib's pullback `LocallyDiscreteOpToCat.pullHom` of such morphisms
-(`Pseudofunctor.StrongTrans.mapPullHom_pullHom`). So `η` sends descent data for `F` along a family
-of morphisms `f i : X i ⟶ S` to descent data for `G` (`Pseudofunctor.StrongTrans.mapDescentData`),
+(`Pseudofunctor.StrongTrans.mapPullHom_pullHom`). Pullbacks of morphisms conjugated by two
+strong-transformation naturality isomorphisms are computed by
+`Pseudofunctor.StrongTrans.pullHom_naturalityObjIso`. So `η` sends descent data for `F` along a
+family of morphisms `f i : X i ⟶ S` to descent data for `G`
+(`Pseudofunctor.StrongTrans.mapDescentData`),
 compatibly with the functors from the fibres over `S` up to the naturality isomorphisms of `η`
 (`Pseudofunctor.StrongTrans.toDescentDataCompMapDescentDataIso`). This is compatible with
 identities and composites of strong transformations (`StrongTrans.mapDescentDataId`,
@@ -29,23 +32,36 @@ transformations.
 
 When the components of `η` are fully faithful, so is `η.mapDescentData f`, and a descent datum for
 `G` whose objects are isomorphic to images under `η` lifts to a descent datum for `F`
-(`Pseudofunctor.StrongTrans.liftDescentData`). When the components of `η` are equivalences of
-categories, `η.mapDescentData f` is an equivalence. Comparing the descent functors of `F` and `G`
-through it shows that the descent of morphisms and effective descent along a presieve transfer
-along `η`, so that `F` is a prestack, respectively a stack, if and only if `G` is
-(`Pseudofunctor.isPrestack_iff_of_isEquivalence`, `Pseudofunctor.isStack_iff_of_isEquivalence`).
-The descent of morphisms already transfers from `G` to `F` when the components of `η` are only
-fully faithful (`Pseudofunctor.isPrestack_source_of_fullyFaithful`).
+(`Pseudofunctor.StrongTrans.liftDescentData`). Its gluing isomorphisms are the unique lifts of the
+*target overlaps* `η (F(a) (M i)) ≅ η (F(b) (M j))`: the gluing isomorphisms of `D` conjugated by
+the isomorphisms `η (M i) ≅ D.obj i` and the naturality isomorphisms of `η`
+(`Pseudofunctor.StrongTrans.targetOverlapIso`,
+`Pseudofunctor.StrongTrans.mapIso_liftDescentData_iso`), which satisfy the identity and cocycle
+laws (`Pseudofunctor.StrongTrans.targetOverlapIso_self`,
+`Pseudofunctor.StrongTrans.targetOverlapIso_trans`). Hence if `F` has effective descent and `G`
+descent of morphisms along a family, an object of `G` whose pullbacks along the family are in the
+essential image of `η` is itself in it (`Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`).
+When the components of `η` are equivalences of categories, `η.mapDescentData f` is an equivalence.
+Comparing the descent functors of `F` and `G` through it shows that the descent of morphisms and
+effective descent along a presieve transfer along `η`, so that `F` is a prestack, respectively a
+stack, if and only if `G` is (`Pseudofunctor.isPrestack_iff_of_isEquivalence`,
+`Pseudofunctor.isStack_iff_of_isEquivalence`). The descent of morphisms already transfers from
+`G` to `F` when the components of `η` are only fully faithful
+(`Pseudofunctor.isPrestack_source_of_fullyFaithful`).
 
 The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`,
 `Pseudofunctor.IsPrestack` and `Pseudofunctor.IsStack`, by Joël Riou and Christian Merten.
 
 ## Main declarations
 
+* `CategoryTheory.Pseudofunctor.StrongTrans.presheafHomMap`: the induced morphism on presheaves of
+  local morphisms.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mapDescentData`: the functor on descent data induced
   by a strong transformation.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_mapDescentData`: it is an equivalence
   when the components are.
+* `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`: descent of the
+  essential image along a transformation with fully faithful components.
 * `CategoryTheory.Pseudofunctor.isPrestack_iff_of_isEquivalence`,
   `CategoryTheory.Pseudofunctor.isStack_iff_of_isEquivalence`: being a prestack, respectively a
   stack, is invariant under strong transformations whose components are equivalences.
@@ -86,6 +102,25 @@ lemma mapPullHom_def ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M
     η.mapPullHom φ = (η.naturality f₁.op.toLoc).inv.toNatTrans.app M₁ ≫
       (η.app (.mk (op Y))).toFunctor.map φ ≫ (η.naturality f₂.op.toLoc).hom.toNatTrans.app M₂ :=
   (rfl)
+
+/-- A morphism equals `mapPullHom` of `φ` exactly when its conjugate by the naturality
+isomorphisms equals the component functor's image of `φ`. -/
+lemma mapPullHom_eq_map_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
+    ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
+    (ψ : (G.map f₁.op.toLoc).toFunctor.obj ((η.app (.mk (op X₁))).toFunctor.obj M₁) ⟶
+      (G.map f₂.op.toLoc).toFunctor.obj ((η.app (.mk (op X₂))).toFunctor.obj M₂)) :
+    η.mapPullHom φ = ψ ↔
+      (η.app (.mk (op Y))).toFunctor.map φ =
+        (η.naturality f₁.op.toLoc).hom.toNatTrans.app M₁ ≫ ψ ≫
+          (η.naturality f₂.op.toLoc).inv.toNatTrans.app M₂ := by
+  constructor
+  · intro h
+    rw [← h, mapPullHom_def]
+    simp
+  · intro h
+    rw [mapPullHom_def, h]
+    simp
 
 /-- The image of an identity is an identity. -/
 @[simp]
@@ -168,6 +203,54 @@ lemma mapPullHom_mapComp'_inv ⦃X Y Z : C⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (fg : 
   erw [CategoryTheory.Functor.map_id]
   simp
 
+/-- A local lift between iterated pullbacks remains a lift when the pullbacks are
+identified with those along the composite arrows. -/
+lemma mapPullHom_compIso_of_eq {U U' V W : C} (f : V ⟶ U) (f' : V ⟶ U') (g : W ⟶ V)
+    {x : F.obj (.mk (op U))} {x' : F.obj (.mk (op U'))}
+    (a : (F.map g.op.toLoc).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x) ⟶
+      (F.map g.op.toLoc).toFunctor.obj ((F.map f'.op.toLoc).toFunctor.obj x'))
+    (b : (G.map f.op.toLoc).toFunctor.obj ((η.app (.mk (op U))).toFunctor.obj x) ⟶
+      (G.map f'.op.toLoc).toFunctor.obj ((η.app (.mk (op U'))).toFunctor.obj x'))
+    (ha : η.mapPullHom a = (G.map g.op.toLoc).toFunctor.map
+      ((η.naturalityObjIso f.op.toLoc x).hom ≫ b ≫ (η.naturalityObjIso f'.op.toLoc x').inv)) :
+    η.mapPullHom ((F.compIso f.op g.op (g ≫ f).op op_comp.symm x).hom ≫ a ≫
+      (F.compIso f'.op g.op (g ≫ f').op op_comp.symm x').inv) =
+        pullHom b g (g ≫ f) (g ≫ f') rfl rfl := by
+  rw [mapPullHom_comp, mapPullHom_comp, ha, pullHom_eq_compIso]
+  simp only [compIso_hom, compIso_inv, mapPullHom_mapComp'_hom, mapPullHom_mapComp'_inv,
+    Category.assoc]
+  have hcancel : (η.naturality f.op.toLoc).inv.toNatTrans.app x ≫
+      ((η.naturalityObjIso f.op.toLoc x).hom ≫ b ≫
+        (η.naturalityObjIso f'.op.toLoc x').inv) ≫
+          (η.naturality f'.op.toLoc).hom.toNatTrans.app x' = b := by
+    simp [naturalityObjIso_hom, naturalityObjIso_inv]
+  have hmap := congrArg (G.map g.op.toLoc).toFunctor.map hcancel
+  rw [Functor.map_comp, Functor.map_comp] at hmap
+  rw [reassoc_of% hmap]
+
+/-- The pullback `pullHom` along `h` of a morphism `g^* (Φ A) ⟶ g^* (Φ' A)` written through the
+naturality isomorphisms of `Φ` and `Φ'` at `g`. -/
+lemma pullHom_naturalityObjIso
+    {P G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat} (Φ Φ' : P ⟶ G) {U T T' : C} (g : T ⟶ U) (h : T' ⟶ T)
+    (A : P.obj (.mk (op U)))
+    (z : (Φ.app (.mk (op T))).toFunctor.obj ((P.map g.op.toLoc).toFunctor.obj A) ⟶
+      (Φ'.app (.mk (op T))).toFunctor.obj ((P.map g.op.toLoc).toFunctor.obj A)) :
+    pullHom ((Φ.naturalityObjIso g.op.toLoc A).inv ≫ z ≫ (Φ'.naturalityObjIso g.op.toLoc A).hom)
+        h (h ≫ g) (h ≫ g) =
+      (Φ.naturalityObjIso (h ≫ g).op.toLoc A).inv ≫
+        (Φ.app _).toFunctor.map (P.compIso g.op h.op (h ≫ g).op op_comp.symm A).hom ≫
+          (Φ.naturalityObjIso h.op.toLoc _).hom ≫ (G.map h.op.toLoc).toFunctor.map z ≫
+            (Φ'.naturalityObjIso h.op.toLoc _).inv ≫
+              (Φ'.app _).toFunctor.map (P.compIso g.op h.op (h ≫ g).op op_comp.symm A).inv ≫
+                (Φ'.naturalityObjIso (h ≫ g).op.toLoc A).hom := by
+  rw [pullHom_eq_compIso]
+  simp only [Functor.map_comp, Category.assoc]
+  rw [compIso_hom, compIso_inv, naturalityObjIso_inv, naturalityObjIso_hom]
+  rw [← reassoc_of% (Φ.mapPullHom_mapComp'_hom g h (h ≫ g) rfl A),
+    ← Φ'.mapPullHom_mapComp'_inv g h (h ≫ g) rfl A]
+  simp only [mapPullHom_def, naturalityObjIso_hom, naturalityObjIso_inv,
+    compIso_hom, compIso_inv, Category.assoc]
+
 /-- `StrongTrans.mapPullHom` for the identity strong transformation is the identity. -/
 @[simp]
 lemma id_mapPullHom ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
@@ -242,6 +325,56 @@ lemma mapPullHom_mapPullHomEquiv_symm ⦃X₁ X₂ : C⦄ (M₁ : F.obj (.mk (op
       (G.map f₂.op.toLoc).toFunctor.obj ((η.app (.mk (op X₂))).toFunctor.obj M₂)) :
     η.mapPullHom ((η.mapPullHomEquiv M₁ M₂ f₁ f₂ h).symm ψ) = ψ := by
   rw [← mapPullHomEquiv_apply _ _ _ _ _ h, Equiv.apply_symm_apply]
+
+/-- The morphism of presheaves of local morphisms induced by a strong transformation `η`: it sends
+`f^* M ⟶ f^* N` to its image `f^* (η M) ⟶ f^* (η N)`. -/
+def presheafHomMap {U : C} (M N : F.obj (.mk (op U))) :
+    F.presheafHom M N ⟶ G.presheafHom ((η.app (.mk (op U))).toFunctor.obj M)
+      ((η.app (.mk (op U))).toFunctor.obj N) where
+  app T := TypeCat.ofHom fun y ↦ η.mapPullHom y
+  naturality T T' g := by
+    ext y
+    exact η.mapPullHom_pullHom y g.unop.left T'.unop.hom T'.unop.hom (Over.w g.unop) (Over.w g.unop)
+
+@[simp]
+lemma presheafHomMap_app_apply {U : C} (M N : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
+    (y : (F.presheafHom M N).obj T) :
+    dsimp% (η.presheafHomMap M N).app T y = η.mapPullHom y := (rfl)
+
+/-- A strong transformation with fully faithful components identifies the presheaves of
+morphisms between objects and between their images. -/
+noncomputable def presheafHomIsoOfFullyFaithful
+    (hη : ∀ Y : C, (η.app (.mk (op Y))).toFunctor.FullyFaithful)
+    {U : C} (M N : F.obj (.mk (op U))) :
+    F.presheafHom M N ≅ G.presheafHom ((η.app (.mk (op U))).toFunctor.obj M)
+      ((η.app (.mk (op U))).toFunctor.obj N) :=
+  NatIso.ofComponents (fun T ↦
+    (η.mapPullHomEquiv M N T.unop.hom T.unop.hom (hη T.unop.left)).toIso)
+    (fun {T T'} f ↦ by
+      ext φ
+      simp only [Equiv.toIso, mapPullHomEquiv_apply]
+      exact NatTrans.naturality_apply (η.presheafHomMap M N) f φ)
+
+/-- The isomorphism on Hom presheaves sends a local morphism to its image conjugated by the
+naturality isomorphisms of the strong transformation. -/
+@[simp]
+lemma presheafHomIsoOfFullyFaithful_hom_app_apply
+    (hη : ∀ Y : C, (η.app (.mk (op Y))).toFunctor.FullyFaithful)
+    {U : C} (M N : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
+    (φ : (F.presheafHom M N).obj T) :
+    dsimp% (η.presheafHomIsoOfFullyFaithful hη M N).hom.app T φ = η.mapPullHom φ :=
+  η.mapPullHomEquiv_apply M N T.unop.hom T.unop.hom (hη T.unop.left) φ
+
+/-- The inverse isomorphism on Hom presheaves lifts a local morphism through the fully faithful
+component and the naturality isomorphisms of the strong transformation. -/
+@[simp]
+lemma presheafHomIsoOfFullyFaithful_inv_app_apply
+    (hη : ∀ Y : C, (η.app (.mk (op Y))).toFunctor.FullyFaithful)
+    {U : C} (M N : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
+    (ψ : (G.presheafHom ((η.app (.mk (op U))).toFunctor.obj M)
+      ((η.app (.mk (op U))).toFunctor.obj N)).obj T) :
+    dsimp% (η.presheafHomIsoOfFullyFaithful hη M N).inv.app T ψ =
+      (η.mapPullHomEquiv M N T.unop.hom T.unop.hom (hη T.unop.left)).symm ψ := (rfl)
 
 variable {ι : Type t} {S : C} {X : ι → C} (f : ∀ i, X i ⟶ S)
 
@@ -400,6 +533,37 @@ lemma mapDescentData₂_app_hom {φ φ' : F ⟶ G} (Γ : φ ⟶ φ') (D : F.Desc
     ((mapDescentData₂ f Γ).app D).hom i = (Γ.as.app _).toNatTrans.app (D.obj i) :=
   (rfl)
 
+/-- An invertible modification induces a natural isomorphism on descent data. -/
+def mapDescentDataIso {φ φ' : F ⟶ G} (Γ : φ ≅ φ') :
+    φ.mapDescentData f ≅ φ'.mapDescentData f :=
+  NatIso.ofComponents
+    (fun D ↦ DescentData.isoMk
+      (fun i ↦ (Cat.Hom.toNatIso (isoApp Γ _)).app (D.obj i))
+      (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦
+        by simpa only [Iso.app_hom, Cat.Hom.toNatIso_hom, isoApp_hom,
+          mapDescentData₂_app_hom] using
+          ((mapDescentData₂ f Γ.hom).app D).comm q f₁ f₂ hf₁ hf₂))
+    (fun ψ ↦ by
+      ext i
+      simpa only [NatTrans.comp_app, DescentData.comp_hom, Iso.app_hom,
+        Cat.Hom.toNatIso_hom, isoApp_hom, DescentData.isoMk_hom_hom,
+        mapDescentData₂_app_hom, mapDescentData_map_hom] using
+        congrArg (fun m ↦ m.hom i) ((mapDescentData₂ f Γ.hom).naturality ψ))
+
+@[simp]
+lemma mapDescentDataIso_hom_app_hom {φ φ' : F ⟶ G} (Γ : φ ≅ φ')
+    (D : F.DescentData f) (i : ι) :
+    ((mapDescentDataIso f Γ).hom.app D).hom i =
+      (Γ.hom.as.app _).toNatTrans.app (D.obj i) := by
+  simp [mapDescentDataIso, isoApp_hom]
+
+@[simp]
+lemma mapDescentDataIso_inv_app_hom {φ φ' : F ⟶ G} (Γ : φ ≅ φ')
+    (D : F.DescentData f) (i : ι) :
+    ((mapDescentDataIso f Γ).inv.app D).hom i =
+      (Γ.inv.as.app _).toNatTrans.app (D.obj i) := by
+  simp [mapDescentDataIso, isoApp_inv]
+
 /-- If the components of `η` are fully faithful, then so is the functor `η.mapDescentData f`. -/
 noncomputable def fullyFaithfulMapDescentData
     (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) :
@@ -505,6 +669,99 @@ lemma mapDescentDataLiftDescentDataIso_inv_hom (i : ι) :
     (η.mapDescentDataLiftDescentDataIso f hη D e).inv.hom i = (e i).inv :=
   (rfl)
 
+/-- The **target overlap** of isomorphisms `e i : η (M i) ≅ D.obj i` on a common refinement
+`q = a ≫ f i = b ≫ f j`: the isomorphism `η_Y (F(a) (M i)) ≅ η_Y (F(b) (M j))` through
+`c_a(M i)`, `G(a)(e i)`, the gluing isomorphism `G(a) (D.obj i) ≅ G(b) (D.obj j)` of `D`
+(`DescentData.iso`), `G(b)(e j)⁻¹` and `c_b(M j)⁻¹`. -/
+noncomputable def targetOverlapIso ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    (η.app (.mk (op Y))).toFunctor.obj ((F.map a.op.toLoc).toFunctor.obj (M i)) ≅
+      (η.app (.mk (op Y))).toFunctor.obj ((F.map b.op.toLoc).toFunctor.obj (M j)) :=
+  η.naturalityObjIso a.op.toLoc (M i) ≪≫ (G.map a.op.toLoc).toFunctor.mapIso (e i) ≪≫
+    D.iso q a b ha hb ≪≫
+      ((G.map b.op.toLoc).toFunctor.mapIso (e j)).symm ≪≫ (η.naturalityObjIso b.op.toLoc (M j)).symm
+
+/-- The forward arrow of the target overlap, as the composite of its five factors. -/
+lemma targetOverlapIso_hom ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    (η.targetOverlapIso f D e q a b ha hb).hom =
+      (η.naturalityObjIso a.op.toLoc (M i)).hom ≫ (G.map a.op.toLoc).toFunctor.map (e i).hom ≫
+        D.hom q a b ha hb ≫
+          (G.map b.op.toLoc).toFunctor.map (e j).inv ≫ (η.naturalityObjIso b.op.toLoc (M j)).inv :=
+  (rfl)
+
+/-- On the diagonal, the target overlap is the identity. -/
+@[simp]
+lemma targetOverlapIso_self ⦃Y : C⦄ (q : Y ⟶ S) ⦃i : ι⦄ (a : Y ⟶ X i) (ha : a ≫ f i = q) :
+    η.targetOverlapIso f D e q a a ha ha = Iso.refl _ := by
+  ext
+  simp [targetOverlapIso_hom, D.hom_self q a ha]
+
+/-- **The cocycle condition** for the forward arrows of target overlaps on a common
+refinement. -/
+@[reassoc (attr := simp)]
+lemma targetOverlapIso_hom_comp_hom ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j k : ι⦄ (a : Y ⟶ X i)
+    (b : Y ⟶ X j) (c : Y ⟶ X k) (ha : a ≫ f i = q) (hb : b ≫ f j = q) (hc : c ≫ f k = q) :
+    (η.targetOverlapIso f D e q a b ha hb).hom ≫ (η.targetOverlapIso f D e q b c hb hc).hom =
+      (η.targetOverlapIso f D e q a c ha hc).hom := by
+  simp [targetOverlapIso_hom]
+
+/-- **The cocycle condition** for target overlaps on a common refinement. -/
+@[simp]
+lemma targetOverlapIso_trans ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j k : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (c : Y ⟶ X k) (ha : a ≫ f i = q) (hb : b ≫ f j = q) (hc : c ≫ f k = q) :
+    η.targetOverlapIso f D e q a b ha hb ≪≫ η.targetOverlapIso f D e q b c hb hc =
+      η.targetOverlapIso f D e q a c ha hc :=
+  Iso.ext (η.targetOverlapIso_hom_comp_hom f D e q a b c ha hb hc)
+
+/-- The inverse arrow of the target overlap is the forward arrow of the target overlap with the
+two maps interchanged. -/
+@[simp]
+lemma targetOverlapIso_inv ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    (η.targetOverlapIso f D e q a b ha hb).inv = (η.targetOverlapIso f D e q b a hb ha).hom :=
+  Iso.inv_ext (by simp)
+
+/-- Interchanging the two maps inverts the target overlap. -/
+@[simp]
+lemma targetOverlapIso_symm ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    (η.targetOverlapIso f D e q a b ha hb).symm = η.targetOverlapIso f D e q b a hb ha :=
+  Iso.ext (η.targetOverlapIso_inv f D e q a b ha hb)
+
+/-- The image under `η_Y` of the gluing morphism of the lift of `D` along `e` is the forward
+arrow of the target overlap. The objects of the lift are the `M i` only by definition, so the
+statement names the domain `F(a) (M i)` and codomain `F(b) (M j)` of the arrow. -/
+@[simp, reassoc]
+lemma map_liftDescentData_hom ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    (η.app (.mk (op Y))).toFunctor.map (X := (F.map a.op.toLoc).toFunctor.obj (M i))
+        (Y := (F.map b.op.toLoc).toFunctor.obj (M j))
+        ((η.liftDescentData f hη D e).hom q a b ha hb) =
+      (η.targetOverlapIso f D e q a b ha hb).hom := by
+  -- `mapPullHom_liftDescentData_hom`, with the naturality isomorphisms at the `M i` rather than
+  -- at the objects of the lift, which are only definitionally equal to them.
+  have h : (η.naturality a.op.toLoc).inv.toNatTrans.app (M i) ≫
+      (η.app (.mk (op Y))).toFunctor.map (X := (F.map a.op.toLoc).toFunctor.obj (M i))
+        (Y := (F.map b.op.toLoc).toFunctor.obj (M j))
+        ((η.liftDescentData f hη D e).hom q a b ha hb) ≫
+        (η.naturality b.op.toLoc).hom.toNatTrans.app (M j) =
+      η.liftDescentDataHom f D e q a b ha hb :=
+    (η.mapPullHom_def _).symm.trans (η.mapPullHom_liftDescentData_hom f hη D e q a b ha hb)
+  rw [targetOverlapIso_hom, ← η.liftDescentDataHom_comp_assoc f D e q a b ha hb, ← h]
+  simp
+
+/-- The image under `η_Y` of the gluing isomorphism of the lift of `D` along `e` is the target
+overlap. -/
+@[simp]
+lemma mapIso_liftDescentData_iso ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (a : Y ⟶ X i) (b : Y ⟶ X j)
+    (ha : a ≫ f i = q) (hb : b ≫ f j = q) :
+    (η.app (.mk (op Y))).toFunctor.mapIso (X := (F.map a.op.toLoc).toFunctor.obj (M i))
+        (Y := (F.map b.op.toLoc).toFunctor.obj (M j))
+        ((η.liftDescentData f hη D e).iso q a b ha hb) =
+      η.targetOverlapIso f D e q a b ha hb :=
+  Iso.ext (η.map_liftDescentData_hom f hη D e q a b ha hb)
+
 end lift
 
 /-- If the components of `η` are fully faithful and those over the `X i` are essentially
@@ -525,6 +782,25 @@ lemma isEquivalence_mapDescentData
   have := (η.fullyFaithfulMapDescentData f hff).full
   have := (η.fullyFaithfulMapDescentData f hff).faithful
   { }
+
+/-- **Descent of the essential image.** Let the components of `η : F ⟶ G` be fully faithful, and
+let `F` have effective descent and `G` descent of morphisms along a family `f i : X i ⟶ S`. If the
+pullback of `z` along every `f i` is in the essential image of `η`, then so is `z`: the lift of the
+descent datum of `z` descends to an object of `F` over `S`, whose image has the descent datum of
+`z`. -/
+lemma mem_essImage_of_toDescentData
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful)
+    [(F.toDescentData f).EssSurj] (hG : (G.toDescentData f).FullyFaithful)
+    (z : G.obj (.mk (op S)))
+    (hz : ∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage
+      ((G.map (f i).op.toLoc).toFunctor.obj z)) :
+    (η.app (.mk (op S))).toFunctor.essImage z := by
+  choose M e using hz
+  let D := η.liftDescentData f hη ((G.toDescentData f).obj z) (fun i ↦ (e i).some)
+  exact ⟨(F.toDescentData f).objPreimage D, ⟨hG.preimageIso
+    ((η.toDescentDataCompMapDescentDataIso f).symm.app _ ≪≫
+      (η.mapDescentData f).mapIso ((F.toDescentData f).objObjPreimageIso D) ≪≫
+      η.mapDescentDataLiftDescentDataIso f hη _ _)⟩⟩
 
 end CategoryTheory.Pseudofunctor.StrongTrans
 

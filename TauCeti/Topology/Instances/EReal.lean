@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.EReal.Lemmas
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Extended-real limits, `limsup`, and lower semicontinuity lemmas
@@ -18,6 +19,12 @@ semicontinuity lemmas for `EReal`-valued families:
   (allowing endpoint limits equal to `⊥`).
 * `EReal.limsup_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
   to `1` preserves its `limsup`.
+* `EReal.limsup_coe_add`, `EReal.liminf_coe_add`: adding a real constant commutes with `limsup`
+  and `liminf`.
+* `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
+  `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
+* `EReal.Tendsto.add`: limits of sums of `EReal`-valued families add, whenever the sum of the
+  limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
 -/
@@ -27,6 +34,12 @@ public section
 open Filter Topology
 
 namespace EReal
+
+/-- **Limits of sums add** in `EReal`, whenever the sum of the limits is defined. -/
+protected theorem Tendsto.add {α : Type*} {l : Filter α} {u v : α → EReal} {a b : EReal}
+    (hu : Tendsto u l (𝓝 a)) (hv : Tendsto v l (𝓝 b)) (h : a ≠ ⊤ ∨ b ≠ ⊥) (h' : a ≠ ⊥ ∨ b ≠ ⊤) :
+    Tendsto (fun x ↦ u x + v x) l (𝓝 (a + b)) :=
+  (continuousAt_add (p := (a, b)) h h').tendsto.comp (hu.prodMk_nhds hv)
 
 /-- Weighted sums with nonnegative real weights and a real subtrahend preserve limits when
 both endpoint limits are different from `⊤`. Endpoint limits equal to `⊥` are allowed. -/
@@ -42,7 +55,7 @@ theorem tendsto_coe_mul_add_coe_mul_sub {ι : Type*} {l : Filter ι}
   have hadd {u v : ι → EReal} {a b : EReal} (hu : Tendsto u l (𝓝 a))
       (hv : Tendsto v l (𝓝 b)) (ha : a ≠ ⊤) (hb : b ≠ ⊤) :
       Tendsto (fun i ↦ u i + v i) l (𝓝 (a + b)) :=
-    (EReal.continuousAt_add (.inl ha) (.inr hb)).tendsto.comp (hu.prodMk_nhds hv)
+    EReal.Tendsto.add hu hv (.inl ha) (.inr hb)
   have hsa : (s : EReal) * a ≠ ⊤ := by simp [EReal.mul_ne_top, hs, ha]
   have htb : (t : EReal) * b ≠ ⊤ := by simp [EReal.mul_ne_top, ht, hb]
   -- Finite-above limits exclude the indeterminate sum `⊤ + ⊥`.
@@ -50,6 +63,13 @@ theorem tendsto_coe_mul_add_coe_mul_sub {ι : Type*} {l : Filter ι}
     (tendsto_const_nhds (x := ((-r : ℝ) : EReal)))
     (EReal.add_ne_top hsa htb) (EReal.coe_ne_top _)
   simpa only [EReal.coe_neg, ← sub_eq_add_neg] using hR
+
+/-- For real `a ≥ 0`, the ratios `⌈a * n⌉₊ / n` tend to `a` in `EReal`. -/
+theorem tendsto_natCeil_mul_div_atTop {a : ℝ} (ha : 0 ≤ a) :
+    Tendsto (fun n : ℕ ↦ ((⌈a * n⌉₊ : ℕ) : EReal) / n) atTop (𝓝 (a : EReal)) := by
+  refine ((continuous_coe_real_ereal.tendsto a).comp
+    ((tendsto_nat_ceil_mul_div_atTop ha).comp tendsto_natCast_atTop_atTop)).congr fun n ↦ ?_
+  simp [Function.comp_def, EReal.coe_div]
 
 /-- Multiplying an `EReal`-valued family by factors converging to `1` preserves its `limsup`. -/
 theorem limsup_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → EReal}
@@ -77,6 +97,24 @@ theorem limsup_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → 
       have hneg : b * (-u) = -(u * b) := by ext n; simp [mul_neg, mul_comm]
       rwa [hb.limsup_eq, one_mul, hneg, EReal.liminf_neg, EReal.liminf_neg,
         EReal.neg_le_neg_iff] at h2
+
+/-- Adding a real constant commutes with `limsup` in `EReal`. -/
+theorem limsup_coe_add {ι : Type*} {l : Filter ι} (c : ℝ) (u : ι → EReal) :
+    limsup (fun i ↦ (c : EReal) + u i) l = (c : EReal) + limsup u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact ((monotone_id.const_add (c : EReal)).map_limsup_of_continuousAt u
+    ((EReal.continuousAt_add (.inl (coe_ne_top c)) (.inl (coe_ne_bot c))).comp
+      (continuousAt_const.prodMk continuousAt_id))).symm
+
+/-- Adding a real constant commutes with `liminf` in `EReal`. -/
+theorem liminf_coe_add {ι : Type*} {l : Filter ι} (c : ℝ) (u : ι → EReal) :
+    liminf (fun i ↦ (c : EReal) + u i) l = (c : EReal) + liminf u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact ((monotone_id.const_add (c : EReal)).map_liminf_of_continuousAt u
+    ((EReal.continuousAt_add (.inl (coe_ne_top c)) (.inl (coe_ne_bot c))).comp
+      (continuousAt_const.prodMk continuousAt_id))).symm
 
 end EReal
 

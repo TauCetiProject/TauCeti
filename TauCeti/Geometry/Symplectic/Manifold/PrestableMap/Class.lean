@@ -129,7 +129,7 @@ theorem normalizationClass_comp_diffeomorph {ι' : Type} {C' : ι' → Type}
     [∀ j, TopologicalSpace (C' j)] [∀ j, T2Space (C' j)] [∀ j, ChartedSpace ℂ (C' j)]
     [∀ j, IsManifold 𝓘(ℂ, ℂ) 1 (C' j)] [Finite ι'] [∀ j, CompactSpace (C' j)] {k : ℕ∞ω}
     [NeZero k] (Φ : (Σ i, C i) ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Σ j, C' j) (u : C((Σ j, C' j), X)) :
-    normalizationClass (u.comp (Φ.toHomeomorph : C((Σ i, C i), Σ j, C' j))) =
+    normalizationClass (u.comp Φ.toHomeomorph.toContinuousMap) =
       normalizationClass u :=
   Φ.mapFundamentalClass_complexHomologicalOrientation_comp u
 
@@ -164,12 +164,8 @@ theorem map_uliftIntIso_normalizationClass_mem_sphericalClasses
   rw [normalizationClass_eq_sum, map_sum]
   refine AddSubgroup.sum_mem _ fun i _ ↦ ?_
   -- Changing coefficients from `ULift ℤ` to `ℤ` commutes with pushing forward along `u ∘ ι_i`.
-  have hnat := congrArg (fun φ ↦ φ.hom (complexFundamentalClass (C i)))
-    (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).naturality
-      (TopCat.ofHom (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩)))
-  simp only [ModuleCat.hom_comp] at hnat
-  rw [HomologicalOrientation.mapFundamentalClass_def, ← complexFundamentalClass_def]
-  refine hnat ▸ map_mem_sphericalClasses (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩) ?_
+  rw [HomologicalOrientation.map_uliftIntIso_mapFundamentalClass]
+  refine map_mem_sphericalClasses (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩) ?_
   rw [sphericalClasses_eq_top_of_simplyConnectedSpace]
   exact AddSubgroup.mem_top _
 
