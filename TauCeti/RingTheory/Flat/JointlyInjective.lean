@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Algebra.Polynomial.Eval.Intertwine
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Pi
 
 /-!
 # Flat base change of jointly injective families and polynomial annihilation
@@ -60,20 +59,11 @@ theorem LinearMap.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀
     Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange B) := by
   classical
   cases nonempty_fintype κ
-  have hcomp :
-      ⇑(LinearMap.pi fun i ↦ (f i).baseChange B) =
-        ⇑(TensorProduct.piRight R₀ R₀ B S) ∘ ⇑((LinearMap.pi f).lTensor B) := by
-    funext y
-    induction y with
-    | tmul b t =>
-      ext i
-      simp
-    | add y₁ y₂ hy₁ hy₂ =>
-      simp only [Function.comp_apply, map_add] at hy₁ hy₂ ⊢
-      rw [hy₁, hy₂]
-  rw [hcomp]
-  exact (TensorProduct.piRight R₀ R₀ B S).injective.comp
-    (Module.Flat.lTensor_preserves_injective_linearMap (LinearMap.pi f) hf)
+  intro x y h
+  apply Module.Flat.lTensor_preserves_injective_linearMap _ hf
+  apply (TensorProduct.piRight R₀ R₀ B S).injective
+  simpa [TensorProduct.piRight_apply, TensorProduct.piRightHom_lTensor_pi,
+    LinearMap.baseChange_eq_lTensor, funext_iff] using h
 
 /-- Over a flat `R₀`-algebra `B`, if `LinearMap.pi f` is injective for a finite family
 `f i : T →ₗ[R₀] S i`, then any element of `B ⊗[R₀] T` killed by every `(f i).baseChange B` is
@@ -108,9 +98,12 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
+    have hT : Module.End.baseChangeHom R₀ B T (Algebra.lsmul R₀ R₀ T a) =
+        (Algebra.lsmul R₀ R₀ T a).baseChange B := rfl
+    have hS : Module.End.baseChangeHom R₀ B (S i) (Algebra.lsmul R₀ R₀ (S i) (φ a)) =
+        (Algebra.lsmul R₀ R₀ (S i) (φ a)).baseChange B := rfl
     simp only [LinearMap.toAddMonoidHom_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, Module.End.baseChangeHom_apply, LinearMap.baseChange_tmul,
-      Algebra.lsmul_coe, hφ]
+      RingHom.coe_coe, hT, hS, LinearMap.baseChange_tmul, Algebra.lsmul_coe, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
