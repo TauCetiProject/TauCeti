@@ -31,7 +31,7 @@ some `y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then
 
 `|{f > N t} ∩ B(x, r)| < ε |B(x, r)|`
 
-(`TauCeti.PDE.exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_inner_sub_lt`). The
+(`TauCeti.PDE.exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset`). The
 exterior of `Ω` is asked to have density at least `κ` in every ball centred outside `Ω` up to a
 scale `r₀ ≥ 80 r`.
 
@@ -43,9 +43,9 @@ point `x₀`
 (`TauCeti.PDE.exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFlat`).
 The balls with `B(x, 4 r) ⊆ Ω` are those of the interior spreading
 `TauCeti.PDE.exists_forall_volume_lt_maximalFunction_inter_ball_lt`. Between them the two cover
-every ball centred in `Ω` of radius at most `R / 80`, which is the spreading hypothesis of the
-covering lemma `TauCeti.setLIntegral_rpow_le_of_forall_ball` that turns it into `Lᵖ` bounds for
-`∇u`, `p > 2`, in the method of Byun and Wang.
+every ball centred in `Ω` of radius at most `R / 80`. After an assembly step not done here, they
+supply the spreading hypothesis of the covering lemma `TauCeti.setLIntegral_rpow_le_of_forall_ball`
+that turns it into `Lᵖ` bounds for `∇u`, `p > 2`, in the method of Byun and Wang.
 
 ## The argument
 
@@ -78,31 +78,14 @@ covering lemma `TauCeti.setLIntegral_rpow_le_of_forall_ball` that turns it into 
 
 public section
 
-open Filter InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace
-open scoped ENNReal InnerProductSpace Matrix NNReal Topology
+open InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace
+open scoped ENNReal InnerProductSpace Matrix NNReal
 
 namespace TauCeti
 
 namespace PDE
 
 variable {n : ℕ}
-
-/-- For `γ > 0` there is `0 < δ < 1/2` making `η = c (δ ^ γ + δ)` at most `1` and `80ᵈ η` below
-any given `ε > 0`, since `η → 0` as `δ → 0`. -/
-private theorem exists_pos_lt_and_mul_rpow_add_le_one_and_lt {γ c ε : ℝ} (hγ : 0 < γ)
-    (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ δ < 1 / 2 ∧ c * (δ ^ γ + δ) ≤ 1 ∧ 80 ^ (n + 1) * (c * (δ ^ γ + δ)) < ε := by
-  have h80 : (0 : ℝ) < 80 ^ (n + 1) := by positivity
-  have h0 : Tendsto (fun δ : ℝ => c * (δ ^ γ + δ)) (𝓝 0) (𝓝 (c * ((0 : ℝ) ^ γ + 0))) :=
-    (continuousAt_const.mul
-      ((Real.continuousAt_rpow_const 0 γ (Or.inr hγ.le)).add continuousAt_id)).tendsto
-  rw [Real.zero_rpow hγ.ne', add_zero, mul_zero] at h0
-  obtain ⟨δ, hδε, hδ⟩ := (((h0.mono_left nhdsWithin_le_nhds).eventually
-    (gt_mem_nhds (lt_min one_pos (div_pos hε h80)))).and
-      (Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2))).exists
-  refine ⟨δ, hδ.1, hδ.2, hδε.le.trans (min_le_left _ _), ?_⟩
-  have := hδε.trans_le (min_le_right _ _)
-  rwa [lt_div_iff₀ h80, mul_comm] at this
 
 /-- The arithmetic of the comparison step: with `T ≤ δ`, `U ≤ 2ᵈ τ` and `G ≤ 2ᵈ δ λ² τ`, the
 right side `C ((T^γ + δ^γ) U + G / λ²)` of the comparison at a flat boundary piece is at most
@@ -166,21 +149,6 @@ private theorem add_smul_mem_of_ball_inter_subset {S : Set (EuclideanSpace ℝ (
   · rw [add_sub_cancel_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
     nlinarith
 
-/-- A constant matrix `A`, uniformly elliptic on a set containing a point with constants
-`λ ≤ Λ ≤ K λ`, has ellipticity constants `1` and `K` once divided by `λ`. -/
-private theorem one_mul_le_toQuadraticForm'_inv_smul_and_abs_dotProduct_le
-    {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {lam Lam K : ℝ} {z : EuclideanSpace ℝ (Fin (n + 1))}
-    (hA : UniformlyEllipticOn S (fun _ => A) lam Lam) (hK : Lam ≤ K * lam) (hz : z ∈ S) :
-    (∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), 1 * ‖ξ‖ ^ 2 ≤ (lam⁻¹ • A).toQuadraticForm' ξ) ∧
-      ∀ ζ ξ : EuclideanSpace ℝ (Fin (n + 1)), |ζ ⬝ᵥ ((lam⁻¹ • A) *ᵥ ξ)| ≤ K * ‖ζ‖ * ‖ξ‖ := by
-  have hlam := hA.pos
-  have hA' := hA.const_smul (inv_pos.2 hlam)
-  refine ⟨fun ξ => ?_, fun ζ ξ => (hA'.upper_bound hz ζ ξ).trans ?_⟩
-  · simpa only [inv_mul_cancel₀ hlam.ne', Pi.smul_apply] using hA'.lower_bound hz ξ
-  · gcongr
-    exact (inv_mul_le_iff₀ hlam).2 (by linarith)
-
 /-- A weak solution of `-div(A ∇v) = 0` with a constant matrix `A` also solves
 `-div((c A) ∇v) = 0`. -/
 private theorem energyFormH1_const_smul_eq_zero {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -203,8 +171,8 @@ private theorem ofReal_mul_volume_ball_eq {η r : ℝ} (hη : 0 ≤ η)
   ring_nf
 
 /-- **Spreading of the level sets of the gradient's maximal function, at the boundary.** For a
-bound `K` on the ellipticity ratio and an exterior density `κ > 0` there is `N > 1`, depending
-only on `n` and `K`, such that for every `ε > 0` some `δ > 0`, depending only on `n`, `K`, `κ` and
+bound `K` on the ellipticity ratio there is `N > 1`, depending only on `n` and `K`, such that for
+every exterior density `κ > 0` and every `ε > 0` some `δ > 0`, depending only on `n`, `K`, `κ` and
 `ε`, has the following property. Let `Ω ⊆ ℝ^{n+1}` be open, of finite measure, with exterior
 density at least `κ` up to the scale `r₀`, let `a` be measurable and uniformly elliptic on `Ω` with
 constants `0 < λ ≤ Λ ≤ K λ`, let `A` be a constant matrix, uniformly elliptic on `Ω` with the same
@@ -215,9 +183,8 @@ most `δ λ`. Let `f = M(‖1_Ω ∇u‖²)` and `g = M(‖1_Ω G‖²)`. If `di
 `y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then
 
 `|{f > N t} ∩ B(x, r)| < ε |B(x, r)|`. -/
-theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_inner_sub_lt (K : ℝ) {κ : ℝ}
-    (hκ : 0 < κ) :
-    ∃ N : ℝ≥0∞, 1 < N ∧ N ≠ ∞ ∧ ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
+theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset (K : ℝ) :
+    ∃ N : ℝ≥0∞, 1 < N ∧ N ≠ ∞ ∧ ∀ κ : ℝ, 0 < κ → ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧
       ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
         {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
@@ -252,16 +219,16 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_inner_sub_lt (K
           (fun z => ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
             (W1p.gradient (u : W1p volume Omega 2)) z‖ₑ ^ (2 : ℝ)) z} ∩ ball x r) <
         ENNReal.ofReal ε * volume (ball x r) := by
-  obtain ⟨γ, hγ, C, hcomp⟩ :=
-    exists_ae_eq_zero_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_sub_sq_le
-      (n := n) K hκ
   obtain ⟨N, hN, hNt, hspread⟩ :=
     exists_volume_lt_maximalFunction_inter_ball_le_of_forall_energyFormH1_inf_eq_zero
       (ι := Fin (n + 1)) (Lam := K) one_pos
-  refine ⟨N, hN, hNt, fun ε hε => ?_⟩
+  refine ⟨N, hN, hNt, fun κ hκ ε hε => ?_⟩
+  obtain ⟨γ, hγ, C, hcomp⟩ :=
+    exists_ae_eq_zero_forall_energyFormH1_eq_zero_setAverage_norm_indicator_gradient_sub_sq_le
+      (n := n) K hκ
   set c := max C 0 * 2 ^ (n + 1) * 2
-  obtain ⟨δ, hδ, hδ2, hη1, hηε⟩ :=
-    exists_pos_lt_and_mul_rpow_add_le_one_and_lt (n := n) (c := c) hγ hε
+  obtain ⟨δ, hδ, hδ2, hη1, hηε⟩ := exists_pos_lt_and_mul_rpow_add_le_one_and_mul_lt
+    (D := 80 ^ (n + 1)) (b := 1 / 2) (c := c) (by positivity) (by norm_num) hγ hε
   refine ⟨δ, hδ, ?_⟩
   intro Omega a A lam Lam G u r₀ x₀ ν x y r t ha hK ham hA hΩ hG hu hext hr₀ hν hup hlow hosc
     hx hy hMu hMG
@@ -286,16 +253,16 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_inner_sub_lt (K
   have hdiff := hvu.trans (mul_rpow_add_rpow_mul_add_div_sq_le_of_maximalFunction_le hγ hlam ht
     hy80 (average_nonneg fun z => indicator_nonneg
       (fun w _ => norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)) z) hosc hMu hMG)
-  -- The matrix `A / λ`, with ellipticity constants `1` and `K` read at a point of `Ω`, has `v` as
-  -- a solution too.
-  obtain ⟨hAlo, hAup⟩ := one_mul_le_toQuadraticForm'_inv_smul_and_abs_dotProduct_le hA hK
-    (add_smul_mem_of_ball_inter_subset (by positivity) (by linarith) hν hup)
+  -- `A / λ` has ellipticity constants `1` and `K`, read at a point of `Ω`, and `v` solves it too.
+  have hA' := (hA.const_smul (inv_pos.2 hlam)).mono_constants one_pos
+    (inv_mul_cancel₀ hlam.ne').ge ((inv_mul_le_iff₀ hlam).2 (hK.trans_eq (mul_comm _ _)))
+  have hz := add_smul_mem_of_ball_inter_subset (by positivity) (by linarith) hν hup
   -- The spreading near the flat solution `v` on `B(x₀, 20 r)`.
   have hH' : ∀ z, z ∈ H ↔ δ * (80 * r) + ⟪x₀, ν⟫_ℝ < ⟪z, ν⟫_ℝ := fun z => by
     rw [hH, inner_sub_left]
     constructor <;> intro h <;> linarith
-  calc _ ≤ _ := hspread hAlo hAup (fun h0 => by simp [h0] at hν) hH' hv0
-        (fun w => energyFormH1_const_smul_eq_zero lam⁻¹ (hv w))
+  calc _ ≤ _ := hspread (hA'.lower_bound hz) (hA'.upper_bound hz) (fun h0 => by simp [h0] at hν)
+        hH' hv0 (fun w => energyFormH1_const_smul_eq_zero lam⁻¹ (hv w))
         (((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
           (Lp.memLp _)).restrict _) (by linarith) hy hMu hη1 hdiff
     _ = ENNReal.ofReal (80 ^ (n + 1) * (c * (δ ^ γ + δ))) * volume (ball x r) :=
@@ -350,10 +317,9 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFla
             (W1p.gradient (u : W1p volume Omega 2)) z‖ₑ ^ (2 : ℝ)) z} ∩ ball x r) <
         ENNReal.ofReal ε * volume (ball x r) := by
   obtain ⟨N, hN, hNt, hspread⟩ :=
-    exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_inner_sub_lt (n := n) K
-      (κ := (1 / 8) ^ (n + 1)) (by positivity)
+    exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset (n := n) K
   refine ⟨N, hN, hNt, fun ε hε => ?_⟩
-  obtain ⟨δ, hδ, hspread⟩ := hspread ε hε
+  obtain ⟨δ, hδ, hspread⟩ := hspread ((1 / 8) ^ (n + 1)) (by positivity) ε hε
   -- Flatness `δ' ≤ 1/2` gives exterior density `8^{-d}`.
   set δ' := min δ (1 / 2)
   have hδ'δ : δ' ≤ δ := min_le_left _ _
