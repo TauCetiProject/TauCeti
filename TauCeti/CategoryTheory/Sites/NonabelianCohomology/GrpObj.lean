@@ -42,7 +42,8 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
 
 * `CategoryTheory.GrothendieckTopology.uliftYonedaGrp`: the functor sending a group object to its
   sheaf of points, whose underlying sheaf of sets is represented by the group object
-  (`uliftYonedaGrpObjRepresentableBy`).
+  (`uliftYonedaGrpObjRepresentableBy`). Its sections over `U`, and those of its restriction to
+  the slice over `T` (`uliftYonedaGrpOverObjEquiv`), are the morphisms `U ⟶ G`.
 * `CategoryTheory.GrothendieckTopology.uliftYonedaMulActionSheaf`: the sheaf of points of an
   object with an action of `G`, with the action of the sheaf of points of `G`, represented by the
   object (`uliftYonedaMulActionSheafRepresentableBy`).
@@ -138,6 +139,23 @@ lemma uliftYonedaGrpObjEquiv_map_hom_app {G H : Grp C} (φ : G ⟶ H) (T : Cᵒ�
     (g : (J.uliftYonedaGrp.{w}.obj G).obj.obj T) :
     uliftYonedaGrpObjEquiv H T ((J.uliftYonedaGrp.{w}.map φ).hom.app T g) =
       uliftYonedaGrpObjEquiv G T g ≫ φ.hom.hom :=
+  (rfl)
+
+/-- The group of sections over `U` of the restriction `(J.uliftYonedaGrp.obj G).over T` of the
+sheaf of points of `G` to the slice over `T` is the group of morphisms `U.left ⟶ G`. -/
+noncomputable def uliftYonedaGrpOverObjEquiv (G : Grp C) {T : C} (U : (Over T)ᵒᵖ) :
+    ((J.uliftYonedaGrp.{w}.obj G).over T).obj.obj U ≃* (U.unop.left ⟶ G.X) :=
+  uliftYonedaGrpObjEquiv (J := J) G (op U.unop.left)
+
+/-- Restriction of sections of the sheaf of points of `G` on the slice over `T` is
+precomposition. It is a pre-simp lemma (`↓`): otherwise `simp` first rewrites the restriction
+in the slice into a restriction in `C` (`Functor.sheafPushforwardContinuous_obj_obj_map`), and the
+result no longer matches this lemma. -/
+@[simp↓]
+lemma uliftYonedaGrpOverObjEquiv_map (G : Grp C) {T : C} {U U' : (Over T)ᵒᵖ} (f : U ⟶ U')
+    (g : ((J.uliftYonedaGrp.{w}.obj G).over T).obj.obj U) :
+    uliftYonedaGrpOverObjEquiv G U' (((J.uliftYonedaGrp.{w}.obj G).over T).obj.map f g) =
+      f.unop.left ≫ uliftYonedaGrpOverObjEquiv G U g :=
   (rfl)
 
 /-- The underlying presheaf of sets of the sheaf of points of `G` is represented by `G`. -/

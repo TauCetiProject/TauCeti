@@ -209,6 +209,16 @@ theorem IsWeightedHomogeneous.aeval {M : Type*} [AddCommMonoid M] {w : σ → M}
   have := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := v)
   hφ.aeval_mem (𝒜 := weightedHomogeneousSubmodule R v) hg
 
+/-- Renaming variables preserves weighted homogeneity when each renamed variable has its
+original weight. The renaming need not be injective. -/
+theorem IsWeightedHomogeneous.rename {M : Type*} [AddCommMonoid M] {w : σ → M} {v : τ → M}
+    {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (f : σ → τ)
+    (hw : ∀ i, v (f i) = w i) :
+    (MvPolynomial.rename f φ).IsWeightedHomogeneous v m := by
+  rw [rename_eq_aeval]
+  exact hφ.aeval fun i ↦ by
+    simpa only [Function.comp_apply, hw i] using isWeightedHomogeneous_X R v (f i)
+
 /-- Weighted homogeneity is preserved by an additive map of the weights: if `φ` is weighted
 homogeneous of weight `m` for the weights `w`, it is weighted homogeneous of weight `r m` for the
 weights `r ∘ w`. For instance `r = Nat.castAddMonoidHom ℤ` turns natural weights into integer

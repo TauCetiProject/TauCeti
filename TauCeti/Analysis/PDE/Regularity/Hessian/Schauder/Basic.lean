@@ -50,7 +50,7 @@ For a general `A`, there is a linear automorphism `e` with `‖e‖ ≤ √Λ`, 
 The estimate for the Laplacian applies to `v = u ∘ e` on the `(R / √Λ)`-thickening of `e⁻¹ S`,
 where `Δv` is `α`-Hölder with constant `K Λ^(α/2)`. Changing variables,
 `‖D²v‖_{L²} ≤ Λ |det e|^(-1/2) ‖D²u‖_{L²(S_R)}`, and `|det e⁻¹| ≤ ‖e⁻¹‖^(n+1)`
-(`ContinuousLinearMap.abs_det_le_opNorm_pow`). Finally `D²u = D²v ∘ e⁻¹` precomposed with `e⁻¹` in
+(`ContinuousLinearMap.norm_det_le_opNorm_pow`). Finally `D²u = D²v ∘ e⁻¹` precomposed with `e⁻¹` in
 both slots, which costs the factor `‖e⁻¹‖^(2+α) ≤ λ^(-1-α/2)`
 (`ContinuousLinearEquiv.holderOnWith_iteratedFDeriv_of_comp_right`).
 
