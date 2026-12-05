@@ -106,7 +106,8 @@ private theorem exists_isOpen_contDiffOn_stripBandGeneratingFunction :
       (h01 (left_mem_Icc.2 zero_le_one)) (fun r hr ↦ (hf r hr).of_le (by norm_num)) htwist
       hq).contDiffWithinAt
   · rintro ⟨q, hq, rfl⟩
-    rw [stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hf hY₀ hdet htwist hq]
+    rw [stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hY₀ hdet htwist
+      (fun r hr ↦ (hf r (h01 hr)).of_le (by norm_num)) hq]
     exact hq
 
 /-- On the faces of the closed band, the boundary graphs of the lines `y = 0` and `y = 1`, the
@@ -124,7 +125,8 @@ private theorem exists_pos_mul_fderiv_fderiv_stripBandGeneratingFunction_eq
         -fderiv ℝ (fderiv ℝ (stripBandGeneratingFunction f J (stripGeneratingFunction f))) z v
           (1, 0) := by
   rintro _ ⟨⟨x, c⟩, hc, rfl⟩ hσ
-  rw [stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hf hY₀ hdet htwist hc] at hσ
+  rw [stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hY₀ hdet htwist
+      (fun r hr ↦ (hf r (h01 hr)).of_le (by norm_num)) hc] at hσ
   have hface : ∀ s, (f (s, c)).2 = c := by
     rcases hσ with rfl | rfl
     exacts [hY₀, hY₁]

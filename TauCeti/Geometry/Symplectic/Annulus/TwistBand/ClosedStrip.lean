@@ -142,14 +142,16 @@ variable (hJ : IsOpen J) (hJc : J.OrdConnected) (h01 : Icc (0 : ℝ) 1 ⊆ J)
 
 include hJ hJc h01 hF hY hdet htwist
 
+omit hF in
 /-- Over the closed strip the source momentum of the band generating function is the height:
-`y(G(x, y)) = y` for `y ∈ [0, 1]`. -/
-theorem stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc {p : ℝ × ℝ}
+`y(G(x, y)) = y` for `y ∈ [0, 1]`. Here `F` need only be `C²` on the closed strip. -/
+theorem stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc
+    (hF₂ : ∀ q ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1, ContDiffAt ℝ 2 F q) {p : ℝ × ℝ}
     (hp : p ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1) :
     (stripGeneratingSource (stripBandGeneratingFunction F J (stripGeneratingFunction F))
       (stripTwistCoord F p)).2 = p.2 := by
   have hgen := isStripGenerating_stripBandGeneratingFunction hJ hJc h01 ordConnected_Icc
-    (left_mem_Icc.2 zero_le_one) (fun q hq ↦ (hF q (h01 hq)).of_le (by norm_num)) hY hdet htwist
+    (left_mem_Icc.2 zero_le_one) hF₂ hY hdet htwist
   rw [stripTwistCoord_apply, stripGeneratingSource_eq_of_hasFDerivAt (hgen.hasFDerivAt p hp)]
 
 omit h01 hY hdet in
@@ -266,7 +268,8 @@ private theorem setOf_mem_imp_mem_Icc_mem_nhds {p : ℝ × ℝ}
   have hc (c : ℝ) (hc : c ∈ Icc (0 : ℝ) 1) :
       (stripGeneratingSource (stripBandGeneratingFunction F J (stripGeneratingFunction F))
         (stripTwistCoord F (q.1, c))).2 = c :=
-    stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hF hY hdet htwist hc
+    stripGeneratingSource_snd_stripTwistCoord_of_mem_Icc hJ hJc h01 hY hdet htwist
+      (fun r hr ↦ (hF r (h01 hr)).of_le (by norm_num)) hc
   by_contra hq2
   rcases not_and_or.1 hq2 with hq2 | hq2 <;> rw [not_le] at hq2
   · -- below the strip: the source momentum at `q` is below its value `0` at `(q.1, 0)`
