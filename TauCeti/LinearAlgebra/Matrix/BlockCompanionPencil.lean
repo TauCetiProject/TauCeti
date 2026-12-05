@@ -191,7 +191,7 @@ theorem det_blockCompanionPencil_submatrix_succ [CommRing R] {d : ℕ} (D : ℕ 
   let b (i : Fin d × n) : (Fin d)ᵒᵈ := OrderDual.toDual i.1
   have hB : B.BlockTriangular b := by
     rintro ⟨i, a⟩ ⟨j, c⟩ h
-    have hij : (i : ℕ) < j := h
+    have hij : (i : ℕ) < j := Fin.lt_def.mp (OrderDual.toDual_lt_toDual.mp h)
     have hs : i.succ ≠ j.succ := fun he ↦ by
       have := Fin.val_eq_of_eq he
       simp only [Fin.val_succ] at this
@@ -202,7 +202,7 @@ theorem det_blockCompanionPencil_submatrix_succ [CommRing R] {d : ℕ} (D : ℕ 
   refine Finset.prod_eq_one fun j _ ↦ ?_
   suffices B.toSquareBlock b j = 1 by rw [this, det_one]
   ext i k
-  have h : i.val.1 = k.val.1 := i.property.trans k.property.symm
+  have h : i.val.1 = k.val.1 := OrderDual.toDual_inj.mp (i.property.trans k.property.symm)
   by_cases hik : i = k
   · subst hik
     simp [B, blockCompanionPencil_apply]
