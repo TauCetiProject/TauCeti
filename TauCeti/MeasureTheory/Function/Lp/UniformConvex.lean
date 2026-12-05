@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Clarkson
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
 
 /-!
 # Uniform convexity of `Lᵖ` spaces for `1 < p < ∞`
@@ -55,6 +56,9 @@ inequality and two-coordinate Minkowski give the **second Clarkson inequality**:
 * `MeasureTheory.Lp.uniformConvexSpace`: `Lp E p μ` is uniformly convex for `1 < p < ∞`.
 * `MeasureTheory.Lp.surjective_inclusionInDoubleDual`: for complete uniformly convex `E`,
   `Lp E p μ` is reflexive for `1 < p < ∞`.
+* `MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_antilipschitz`: the same for a Banach space
+  `E` that embeds into a uniformly convex Banach space by an antilipschitz bounded linear map, for
+  example a Sobolev space with its graph norm.
 
 ## References
 
@@ -208,5 +212,21 @@ theorem surjective_inclusionInDoubleDual {𝕜 : Type*} [RCLike 𝕜] [Fact (1 �
   letI : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   have := uniformConvexSpace (E := E) (μ := μ) hp hp_top
   TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace
+
+/-- **`Lᵖ` is reflexive for `1 < p < ∞`** when `E` is a real or complex Banach space that embeds
+into a uniformly convex Banach space `F` by an antilipschitz bounded linear map `T`. The norm of `E`
+itself need not be uniformly convex: composition with `T` embeds `Lp E p μ` into the reflexive space
+`Lp F p μ`, again antilipschitz. -/
+theorem surjective_inclusionInDoubleDual_of_antilipschitz {𝕜 F : Type*} [RCLike 𝕜]
+    [Fact (1 ≤ p)] [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] [UniformConvexSpace F] (hp : 1 < p) (hp_top : p ≠ ∞) (T : E →L[𝕜] F)
+    {K : NNReal} (hT : AntilipschitzWith K T) :
+    Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 (Lp E p μ)) := by
+  refine (T.compLpL p μ).surjective_inclusionInDoubleDual_of_antilipschitz
+    ((T.compLpL p μ).antilipschitz_of_bound (K := K) fun f ↦ Lp.norm_le_mul_norm_of_ae_le_mul ?_)
+    (surjective_inclusionInDoubleDual hp hp_top)
+  filter_upwards [T.coeFn_compLpL f] with x hx
+  rw [hx]
+  exact T.bound_of_antilipschitz hT (f x)
 
 end MeasureTheory.Lp

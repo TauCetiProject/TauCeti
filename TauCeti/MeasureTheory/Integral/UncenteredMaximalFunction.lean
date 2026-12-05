@@ -39,6 +39,10 @@ the value `1 / x`.
   `TauCeti.measurable_uncenteredMaximalFunction`: the superlevel sets of `M_u f` are open, so it is
   Borel measurable.
 * `TauCeti.maximalFunction_le_uncenteredMaximalFunction`: `M f ≤ M_u f`.
+* `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`: the `L^∞` bound `M_u f ≤ ‖f‖_∞`.
+* `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
+  one point, then `‖f‖ₑ` has integral zero, for a measure on a proper space that is finite on
+  compact sets.
 * `TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`: `M_u f ≤ 2ⁿ M f` for an
   additive Haar measure.
 * `TauCeti.ofReal_setAverage_norm_rpow_le_two_pow_mul_maximalFunction`: the consequence
@@ -110,6 +114,29 @@ theorem measurable_uncenteredMaximalFunction [OpensMeasurableSpace X] (μ : Meas
 theorem maximalFunction_le_uncenteredMaximalFunction (μ : Measure X) (f : X → F) (x : X) :
     maximalFunction μ f x ≤ uncenteredMaximalFunction μ f x :=
   maximalFunction_le fun _ hr => setLAverage_le_uncenteredMaximalFunction μ f (mem_ball_self hr)
+
+/-- The `L^∞` endpoint of the uncentred maximal function: it is bounded by the essential supremum
+of `‖f‖`, with constant `1`. -/
+theorem uncenteredMaximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F) (x : X) :
+    uncenteredMaximalFunction μ f x ≤ eLpNormEssSup f μ := by
+  rw [eLpNormEssSup_eq_essSup_eNorm]
+  exact uncenteredMaximalFunction_le fun _ _ _ => setLAverage_le_essSup _ _
+
+/-- If the uncentred maximal function of `f` vanishes at a single point, then `‖f‖ₑ` has integral
+zero: the balls about that point exhaust the space, each has finite measure and the average of
+`‖f‖ₑ` over each of them vanishes. No measurability of `f` is needed. -/
+theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero [ProperSpace X]
+    [IsFiniteMeasureOnCompacts μ] {f : X → F} {x₀ : X}
+    (hx₀ : uncenteredMaximalFunction μ f x₀ = 0) :
+    ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
+  refine le_antisymm ?_ zero_le
+  rw [← setLIntegral_univ, ← iUnion_ball_nat_succ x₀]
+  refine (lintegral_iUnion_le _ _).trans (tsum_eq_zero_iff.2 fun n => ?_).le
+  have hav : ⨍⁻ y in ball x₀ (n + 1), ‖f y‖ₑ ∂μ = 0 :=
+    le_antisymm (hx₀ ▸ setLAverage_le_uncenteredMaximalFunction μ f
+      (mem_ball_self (by positivity))) zero_le
+  rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
+  exact hav.resolve_right measure_ball_lt_top.ne
 
 end PseudoMetricSpace
 
