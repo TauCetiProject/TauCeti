@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Local sections through regular points
@@ -79,27 +80,12 @@ private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
   have hs₀0 : (0 : V) ∈ s₀ := by
     simp only [hs₀, mem_preimage, map_zero, add_zero, mem_inter_iff]
     exact ⟨mem_extChartAt_target x, by simpa [he] using hx⟩
-  have haff : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E) n fun w ↦ e x + A w :=
-    (contDiff_const.add A.contDiff).contMDiff
   have hγs : ContMDiffOn 𝓘(ℝ, V) I n γ s₀ :=
-    (contMDiffOn_extChartAt_symm x).comp haff.contMDiffOn fun w hw ↦ hw.1
+    (contMDiffOn_extChartAt_symm_add x A).mono fun _ hw ↦ hw.1
   have hgs : ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ, V) n (f ∘ γ) s₀ := hf.comp hγs fun w hw ↦ hw.2
-  -- The derivative of `f ∘ γ` at `0` is the identity: the chart inverse has derivative the
-  -- identity at `e x`, and `df_x ∘ A = id`.
-  have hdγ : HasMFDerivAt 𝓘(ℝ, V) I γ 0 ((ContinuousLinearMap.id ℝ E).comp A) := by
-    have hsymm : mfderiv 𝓘(ℝ, E) I e.symm (e x) = ContinuousLinearMap.id ℝ E := by
-      rw [← mfderivWithin_univ, ← I.range_eq_univ]
-      exact mfderivWithin_range_extChartAt_symm
-    have hsymmd : MDifferentiableAt 𝓘(ℝ, E) I e.symm (e x) := by
-      have := mdifferentiableWithinAt_extChartAt_symm (I := I) (mem_extChartAt_target x)
-      rwa [I.range_eq_univ, mdifferentiableWithinAt_univ] at this
-    have haffd : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, E) (fun w ↦ e x + A w) 0 A :=
-      ((A.hasFDerivAt).const_add (e x)).hasMFDerivAt
-    have hx0 : e x = e x + A 0 := by simp
-    have h1 : HasMFDerivAt 𝓘(ℝ, E) I e.symm (e x + A 0) (ContinuousLinearMap.id ℝ E) := by
-      rw [← hx0, ← hsymm]
-      exact hsymmd.hasMFDerivAt
-    exact h1.comp 0 haffd
+  -- The derivative of `f ∘ γ` at `0` is the identity: the transversal `γ` has derivative `A` at
+  -- `0`, and `df_x ∘ A = id`.
+  have hdγ : HasMFDerivAt 𝓘(ℝ, V) I γ 0 A := hasMFDerivAt_extChartAt_symm_add x A
   have hdg : mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) (f ∘ γ) 0 = ContinuousLinearMap.id ℝ V := by
     have hfd : MDifferentiableAt I 𝓘(ℝ, V) f x :=
       (hf.contMDiffAt (hu.mem_nhds hx)).mdifferentiableAt hn0

@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.GroupAction.Orbit
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Chart
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.Diffeomorph
@@ -222,16 +223,6 @@ private theorem isLocalDiffeomorphAt_smul_slice {x : M}
     ((Diffeomorph.refl I G ∞).isLocalDiffeomorph 1).prodMap (e.toDiffeomorph.isLocalDiffeomorph 0))
 
 omit [IsCancelSMul G M] in
-/-- The slice through `x` is smooth where `φ x + e v` lies in the target of `φ`. -/
-private theorem contMDiffOn_slice {x : M} (hx : _root_.MulAction.stabilizer G x = ⊥) :
-    ContMDiffOn 𝓘(ℝ, QuotientModelSpace E E') I' ∞ (slice I G I' hx)
-      ((fun v ↦ extChartAt I' x x + (sliceEquiv I G I' hx v : E')) ⁻¹'
-        (extChartAt I' x).target) :=
-  (contMDiffOn_extChartAt_symm x).comp
-    (contDiff_const.add ((sliceComplement I G I' x).subtypeL.contDiff.comp
-      (sliceEquiv I G I' hx).contDiff)).contMDiff.contMDiffOn fun _ hv ↦ hv
-
-omit [IsCancelSMul G M] in
 /-- Properness and trivial stabilizer at `x` give an open neighbourhood `U` of `0` on which the
 slice through `x` is smooth and over which the slice map is injective and a local diffeomorphism on
 all of `G × U`. -/
@@ -244,13 +235,13 @@ private theorem exists_sliceDomain {x : M} (hx : _root_.MulAction.stabilizer G x
   have hloc := isLocalDiffeomorphAt_smul_slice (I := I) (G := G) (I' := I') hx
   obtain ⟨U₁, hU₁, h0U₁, hinj, hlocOn⟩ :=
     hloc.exists_isOpen_smul_slice (by rwa [slice_zero])
-  set B := (fun v ↦ extChartAt I' x x + (sliceEquiv I G I' hx v : E')) ⁻¹'
-    (extChartAt I' x).target
-  have hB : IsOpen B := (isOpen_extChartAt_target x).preimage (continuous_const.add
-    (continuous_subtypeVal.comp (sliceEquiv I G I' hx).continuous))
-  have h0B : (0 : QuotientModelSpace E E') ∈ B := by simp [B]
-  exact ⟨U₁ ∩ B, hU₁.inter hB, ⟨h0U₁, h0B⟩,
-    (contMDiffOn_slice hx).mono inter_subset_right,
+  -- The slice through `x` is the chart slice in the direction of `ι ∘ e`, for the linear
+  -- coordinates `e` on the complement and its inclusion `ι` into the model space.
+  let L := (sliceComplement I G I' x).subtypeL.comp (sliceEquiv I G I' hx).toContinuousLinearMap
+  exact ⟨U₁ ∩ {v | extChartAt I' x x + L v ∈ (extChartAt I' x).target},
+    hU₁.inter (isOpen_setOf_extChartAt_add_mem_target x L),
+    ⟨h0U₁, zero_mem_setOf_extChartAt_add_mem_target x L⟩,
+    (contMDiffOn_extChartAt_symm_add x L).mono inter_subset_right,
     hinj.mono (prod_mono_right inter_subset_left),
     fun ⟨⟨g, v⟩, _, hv⟩ ↦ hlocOn ⟨(g, v), mem_univ _, hv.1⟩⟩
 
