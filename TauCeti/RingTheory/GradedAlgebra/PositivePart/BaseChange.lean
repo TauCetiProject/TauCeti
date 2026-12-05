@@ -161,7 +161,7 @@ private def ofBaseChange :
 private theorem ofBaseChange_mk (s : S) (a : positivePart 𝒜) :
     ofBaseChange S (mk _ ⟨s ⊗ₜ[R] (a : A), tmul_mem_positivePart_baseChange s a.property⟩) =
       s ⊗ₜ[R] mk 𝒜 a := by
-  rw [ofBaseChange, lift_mk, Submodule.coe_mk, LinearMap.baseChange_tmul, proj_coe]
+  simp [ofBaseChange]
 
 /-- The surjection `S ⊗[R] A⁺ → (S ⊗[R] A)⁺`, `s ⊗ a ↦ s ⊗ a`. -/
 private def tensorPositivePart :
@@ -192,21 +192,18 @@ def baseChangeEquiv :
       obtain ⟨y, rfl⟩ := tensorPositivePart_surjective S x
       induction y with
       | tmul s a =>
-        rw [tensorPositivePart_tmul, LinearMap.comp_apply, ofBaseChange_mk,
-          LinearMap.liftBaseChange_tmul, toBaseChange_mk, smul_mk_one_tmul, LinearMap.id_apply]
+        simp [tensorPositivePart_tmul, ofBaseChange_mk, toBaseChange_mk, smul_mk_one_tmul]
       | add y z hy hz => simp only [map_add, hy, hz])
     (TensorProduct.AlgebraTensorModule.ext fun s q => by
       obtain ⟨a, rfl⟩ := mk_surjective q
-      rw [LinearMap.comp_apply, LinearMap.liftBaseChange_tmul, toBaseChange_mk, map_smul,
-        ofBaseChange_mk, smul_tmul', smul_eq_mul, mul_one, LinearMap.id_apply])
+      simp [toBaseChange_mk, ofBaseChange_mk, smul_tmul'])
 
 /-- The equivalence `S ⊗[R] Q(A) ≃ Q(S ⊗[R] A)` sends `s ⊗ [a]` to `[s ⊗ a]`. -/
 @[simp]
 theorem baseChangeEquiv_tmul_mk (s : S) (a : positivePart 𝒜) :
     baseChangeEquiv S (s ⊗ₜ[R] mk 𝒜 a) =
       mk _ ⟨s ⊗ₜ[R] (a : A), tmul_mem_positivePart_baseChange s a.property⟩ := by
-  rw [baseChangeEquiv, LinearEquiv.coe_ofLinearMap, LinearMap.liftBaseChange_tmul, toBaseChange_mk,
-    smul_mk_one_tmul]
+  simp [baseChangeEquiv, toBaseChange_mk, smul_mk_one_tmul]
 
 /-- The inverse of `S ⊗[R] Q(A) ≃ Q(S ⊗[R] A)` sends `[s ⊗ a]` to `s ⊗ [a]`. -/
 @[simp]
