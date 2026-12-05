@@ -22,8 +22,9 @@ projection onto `𝔲(J)` along the `J`-Hermitian matrices. It is built from the
 
 These are the real Lie algebra directions of an exponential chart for the coefficient of a
 highest vector: the opposite root directions inside the blocks of `ε'` (the `E_ab` with
-`ε' a = ε' b` and `o a < o b`) annihilate the highest vector, so only the strictly lower
-part inside the blocks and the diagonal contribute to the derivative of that coefficient.
+`ε' a = ε' b` and `o a < o b`) annihilate the highest vector, so among the
+`ε'`-block-diagonal directions only the strictly lower part inside the blocks and the
+diagonal contribute to the derivative of that coefficient.
 
 * `TauCeti.DiscreteSeries.lowerMask ε' o`: the part of a matrix strictly below the
   diagonal for the order `o`, inside the blocks of `ε'`.
