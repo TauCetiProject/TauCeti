@@ -15,6 +15,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arcsin
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
+import TauCeti.LinearAlgebra.Basis.Fin
 
 /-!
 # The Morse–Bott regularity of the sheared torus
@@ -47,7 +49,8 @@ transversally.
   unstable manifold of `C₁` is the open set `{f > -1}`
   (`TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage_one_angleTorusHeight`) and
   the stable manifold of `C₀` is the open set `{f < 1}`
-  (`TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_neg_one_angleTorusHeight`).
+  (`TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_neg_one_angleTorusHeight`), as
+  for any function with values in `[-1, 1]` whose only critical values are `±1`.
   So the trajectories from `C₁` to `C₀` sweep out the complement of the two circles, and the two
   manifolds meet transversally
   (`TauCeti.IsBottAdaptedPseudoGradient.span_mtangentConeAt_sup_eq_top_angleTorusHeight`): this is
@@ -127,38 +130,16 @@ include hX
 /-- **The unstable manifold of the maximum circle** of `cos θ`, for any pseudo-gradient adapted in
 the Morse–Bott sense, is the complement `{cos θ > -1}` of the minimum circle. -/
 theorem biUnion_unstableSet_preimage_one_angleTorusHeight :
-    ⋃ p ∈ angleTorusHeight ⁻¹' {1}, hX.flow.unstableSet p = {y | -1 < angleTorusHeight y} := by
-  ext y
-  rw [hX.mem_biUnion_unstableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-  have hp := (mfderiv_angleTorusHeight_eq_zero_iff _).1 (hX.mfderiv_unstableEndpoint_eq_zero y)
-  -- The height does not decrease backward along the orbit, so it is at most that of the endpoint.
-  have hle : angleTorusHeight y ≤ angleTorusHeight (hX.unstableEndpoint y) :=
-    ge_of_tendsto ((contMDiff_angleTorusHeight (k := 0)).continuous.tendsto _ |>.comp
-      (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
-        simpa using hX.antitone_flow y ht
-  refine ⟨fun h ↦ (angleTorusHeight_mem_Icc y).1.lt_of_ne fun hy ↦ ?_,
-    fun hy ↦ hp.resolve_right fun h ↦ by linarith⟩
-  rw [hX.unstableEndpoint_eq_self_of_mfderiv_eq_zero
-    ((mfderiv_angleTorusHeight_eq_zero_iff y).2 (.inr hy.symm)), ← hy] at h
-  norm_num at h
+    ⋃ p ∈ angleTorusHeight ⁻¹' {1}, hX.flow.unstableSet p = {y | -1 < angleTorusHeight y} :=
+  hX.biUnion_unstableSet_preimage_singleton_eq_setOf_lt (by norm_num) angleTorusHeight_mem_Icc
+    mfderiv_angleTorusHeight_eq_zero_iff
 
 /-- **The stable manifold of the minimum circle** of `cos θ`, for any pseudo-gradient adapted in
 the Morse–Bott sense, is the complement `{cos θ < 1}` of the maximum circle. -/
 theorem biUnion_stableSet_preimage_neg_one_angleTorusHeight :
-    ⋃ r ∈ angleTorusHeight ⁻¹' {-1}, hX.flow.stableSet r = {y | angleTorusHeight y < 1} := by
-  ext y
-  rw [hX.mem_biUnion_stableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-  have hp := (mfderiv_angleTorusHeight_eq_zero_iff _).1 (hX.mfderiv_stableEndpoint_eq_zero y)
-  -- The height does not increase forward along the orbit, so it is at least that of the endpoint.
-  have hle : angleTorusHeight (hX.stableEndpoint y) ≤ angleTorusHeight y :=
-    le_of_tendsto ((contMDiff_angleTorusHeight (k := 0)).continuous.tendsto _ |>.comp
-      (hX.tendsto_flow_stableEndpoint y)) <| (eventually_ge_atTop 0).mono fun t ht ↦ by
-        simpa using hX.antitone_flow y ht
-  refine ⟨fun h ↦ (angleTorusHeight_mem_Icc y).2.lt_of_ne fun hy ↦ ?_,
-    fun hy ↦ hp.resolve_left fun h ↦ by linarith⟩
-  rw [hX.stableEndpoint_eq_self_of_mfderiv_eq_zero
-    ((mfderiv_angleTorusHeight_eq_zero_iff y).2 (.inl hy)), hy] at h
-  norm_num at h
+    ⋃ r ∈ angleTorusHeight ⁻¹' {-1}, hX.flow.stableSet r = {y | angleTorusHeight y < 1} :=
+  hX.biUnion_stableSet_preimage_singleton_eq_setOf_lt (by norm_num) angleTorusHeight_mem_Icc
+    mfderiv_angleTorusHeight_eq_zero_iff
 
 /-- **The trajectories from the maximum circle to the minimum circle** of `cos θ`, for any
 pseudo-gradient adapted in the Morse–Bott sense, sweep out the complement `{-1 < cos θ < 1}` of the
@@ -331,27 +312,6 @@ private theorem mfderiv_criticalChart_mk {y₀ : 𝕋} {x : ℝ × ℝ}
   -- Both derivatives of the composite agree; read on `v`, they are the two sides.
   exact DFunLike.congr_fun (h.mfderiv.symm.trans hcomp.mfderiv) v
 
-private theorem finrank_prod_real : finrank ℝ (ℝ × ℝ) = 2 := by simp
-
-/-- The coordinates `(u, v) ↦ ![u, v]` of the plane, indexed by `Fin (finrank ℝ (ℝ × ℝ))`. -/
-private def coordEquiv : (ℝ × ℝ) ≃ₗ[ℝ] (Fin (finrank ℝ (ℝ × ℝ)) → ℝ) :=
-  ((Basis.finTwoProd ℝ).reindex (finCongr finrank_prod_real.symm)).equivFun
-
-private theorem coordEquiv_apply (v : ℝ × ℝ) (i : Fin (finrank ℝ (ℝ × ℝ))) :
-    coordEquiv v i = ![v.1, v.2] (finCongr finrank_prod_real i) := by
-  simp [coordEquiv, Basis.coe_finTwoProd_repr]
-
-private theorem sum_mul_coordEquiv_sq (w : ℝ) (v : ℝ × ℝ) :
-    ∑ i, ![w, 0] (finCongr finrank_prod_real i) * coordEquiv v i ^ 2 = w * v.1 ^ 2 := by
-  rw [Fintype.sum_equiv (finCongr finrank_prod_real) _ (fun j ↦ ![w, 0] j * ![v.1, v.2] j ^ 2)
-    fun i ↦ by rw [coordEquiv_apply]]
-  simp [Fin.sum_univ_two]
-
-/-- At a lift `θ₁` of a critical circle, where `sin θ₁ = 0`, `cos (θ - θ₁) = cos θ cos θ₁`. -/
-private theorem cos_sub_of_sin_eq_zero {θ₁ : ℝ} (hsin : sin θ₁ = 0) (θ : ℝ) :
-    cos (θ - θ₁) = cos θ * cos θ₁ := by
-  rw [cos_sub, hsin, mul_zero, add_zero]
-
 /-- On the patch of the signed coordinates centred at `x₁`, `cos (θ - θ₁) ≥ 9/10`. -/
 private theorem le_cos_sub_of_mem_source {x₁ x : ℝ × ℝ} (hx : x ∈ (signedCoordChange x₁).source) :
     9 / 10 ≤ cos (x.1 - x₁.1) := by
@@ -397,14 +357,20 @@ private def criticalMorseBottChart {y₀ : 𝕋}
   mem_maximalAtlas := criticalChart_mem_maximalAtlas y₀
   mem_source := ⟨mem_chart_source _ y₀, by simp [mem_signedCoordChange_source, arcsin_pos]⟩
   apply_self := by simp [criticalChart, signedCoord_apply]
-  coord := coordEquiv
-  weight i := ![-angleTorusHeight y₀, 0] (finCongr finrank_prod_real i)
+  coord := (Basis.finTwoProd ℝ).reindexFinrank.equivFun
+  weight i := ![-angleTorusHeight y₀, 0] (finCongr (Basis.finTwoProd ℝ).finrank_eq_of_fin i)
   weight_eq_neg_one_or_eq_zero_or_eq_one i := by
-    generalize finCongr finrank_prod_real i = j
+    generalize finCongr (Basis.finTwoProd ℝ).finrank_eq_of_fin i = j
     rcases (mfderiv_angleTorusHeight_eq_zero_iff y₀).1 hy₀ with h | h <;> fin_cases j <;> simp [h]
   eq_quadratic y hy := by
     have hsin := sin_chartAt_self_fst_eq_zero hy₀
-    rw [sum_mul_coordEquiv_sq, angleTorusHeight_eq_cos_chartAt hy.1,
+    -- Only the normal coordinate, of weight `-cos θ₁`, contributes to the sum.
+    rw [Fintype.sum_equiv (finCongr (Basis.finTwoProd ℝ).finrank_eq_of_fin) _
+      (fun j ↦ ![-angleTorusHeight y₀, 0] j * (Basis.finTwoProd ℝ).repr (criticalChart y₀ y) j ^ 2)
+      fun i ↦ by rw [Basis.equivFun_apply, Basis.reindexFinrank_repr_apply]]
+    simp only [Fin.sum_univ_two, Basis.coe_finTwoProd_repr, Matrix.cons_val_zero,
+      Matrix.cons_val_one, zero_mul, add_zero]
+    rw [angleTorusHeight_eq_cos_chartAt hy.1,
       angleTorusHeight_eq_cos_chartAt (mem_chart_source _ y₀), criticalChart_apply, signedCoord]
     set θ₁ := (chartAt (ℝ × ℝ) y₀ y₀).1
     set θ := (chartAt (ℝ × ℝ) y₀ y).1
@@ -422,15 +388,16 @@ variable {a : ℝ → ℝ} (ha : ContDiff ℝ ∞ a) (hap : Periodic a (2 * π))
 
 /-- In the Morse–Bott chart at a critical point `y₀`, half the negative gradient of `cos θ` is the
 linear field `cos θ₁ u ∂_u` of the normal form. -/
-private theorem coordEquiv_mfderiv_criticalChart (ha0 : ∀ θ, 9 / 10 ≤ |cos θ| → a θ = 0) {y₀ : 𝕋}
+private theorem equivFun_mfderiv_criticalChart (ha0 : ∀ θ, 9 / 10 ≤ |cos θ| → a θ = 0) {y₀ : 𝕋}
     (hy₀ : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ) angleTorusHeight y₀ = 0) {y : 𝕋}
     (hy : y ∈ (criticalChart y₀).source) :
     letI := shearedTorusRiemannianBundle contDiff_shearedTorusCoeff ha shearedTorusCoeff_pos
       periodic_shearedTorusCoeff hap
-    coordEquiv (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (criticalChart y₀) y
-        ((2⁻¹ : ℝ) • -mgradient 𝓘(ℝ, ℝ × ℝ) angleTorusHeight y)) =
-      fun i ↦ -(![-angleTorusHeight y₀, 0] (finCongr finrank_prod_real i) *
-        coordEquiv (criticalChart y₀ y) i) := by
+    (Basis.finTwoProd ℝ).reindexFinrank.equivFun
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (criticalChart y₀) y
+          ((2⁻¹ : ℝ) • -mgradient 𝓘(ℝ, ℝ × ℝ) angleTorusHeight y)) =
+      fun i ↦ -(![-angleTorusHeight y₀, 0] (finCongr (Basis.finTwoProd ℝ).finrank_eq_of_fin i) *
+        (Basis.finTwoProd ℝ).reindexFinrank.equivFun (criticalChart y₀ y) i) := by
   let := shearedTorusRiemannianBundle contDiff_shearedTorusCoeff ha shearedTorusCoeff_pos
     periodic_shearedTorusCoeff hap
   -- Write `y` as the image of its coordinate `x` in the chart at `y₀`.
@@ -451,8 +418,8 @@ private theorem coordEquiv_mfderiv_criticalChart (ha0 : ∀ θ, 9 / 10 ≤ |cos 
     exact congrArg _ (neg_neg _)
   rw [mfderiv_criticalChart_mk hxt hxs, hXv, hcv, hfy₀]
   funext i
-  rw [coordEquiv_apply, coordEquiv_apply]
-  generalize finCongr finrank_prod_real i = j
+  simp only [Basis.equivFun_apply, Basis.reindexFinrank_repr_apply, Basis.coe_finTwoProd_repr]
+  generalize finCongr (Basis.finTwoProd ℝ).finrank_eq_of_fin i = j
   have ha₀ : a x.1 = 0 := ha0 _ (le_abs_cos_of_mem_source hsin hxs)
   fin_cases j
   · -- The normal component: `cos t · sin θ / (2 h θ) = 2 cos θ₁ sin t` for `θ = θ₁ + 2t`.
@@ -494,6 +461,6 @@ theorem isBottAdaptedPseudoGradient_inv_two_smul_neg_mgradient_angleTorusHeight
       rwa [ne_eq, mgradient_eq_zero_iff, mvfderiv_eq_zero_iff]
     rw [map_smul, mvfderiv_apply_neg_mgradient, smul_eq_mul]
     exact mul_neg_of_pos_of_neg (by norm_num) (neg_lt_zero.2 (pow_pos (norm_pos_iff.2 hg) 2))
-  · exact coordEquiv_mfderiv_criticalChart ha hap ha0 hy₀ hy
+  · exact equivFun_mfderiv_criticalChart ha hap ha0 hy₀ hy
 
 end TauCeti
