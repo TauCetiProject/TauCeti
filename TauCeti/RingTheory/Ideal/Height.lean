@@ -14,6 +14,8 @@ import TauCeti.RingTheory.Ideal.Quotient.Operations
 /-!
 # Height bounds and detection of units
 
+The height of an ideal depends only on its radical, which has the same minimal primes.
+
 In a local ring of finite Krull dimension `n + 1`, the maximal ideal is the only prime of height
 greater than `n`. This complements Mathlib's `Ideal.height_eq_ringKrullDim_iff`.
 
@@ -48,6 +50,7 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
 
 ## Main results
 
+* `Ideal.height_radical`: the height of an ideal equals that of its radical.
 * `Ideal.lt_height_iff_eq_maximalIdeal`: in a local ring of Krull dimension `n + 1`, a prime has
   height greater than `n` iff it is the maximal ideal.
 * `Ideal.height_eq_one_of_mem_minimalPrimes_span_singleton`: in a Noetherian ring, a minimal
@@ -75,6 +78,11 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
 public section
 
 namespace Ideal
+
+/-- The height of an ideal depends only on its radical. -/
+@[simp]
+theorem height_radical {R : Type*} [CommRing R] (I : Ideal R) : I.radical.height = I.height := by
+  rw [height_eq_inf_minimalPrimes, radical_minimalPrimes, ← height_eq_inf_minimalPrimes]
 
 section IsLocalRing
 
