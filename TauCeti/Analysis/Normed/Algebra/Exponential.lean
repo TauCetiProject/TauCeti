@@ -43,10 +43,10 @@ Baker--Campbell--Hausdorff expansion.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
 * `NormedSpace.expSeries_partialSum_three`: the third partial sum of the exponential series is
   `1 + x + 2⁻¹ • x ^ 2`.
-* `NormedSpace.isBigO_exp_sub_quadratic`: `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` at the
-  origin.
 * `NormedSpace.isBigO_exp_comp_sub_sum_range`: if `f → 0` along a filter, then `exp (f x)` agrees
   with the `n`-th partial sum of the exponential series at `f x` up to `O(‖f x‖ ^ n)`.
+* `NormedSpace.isBigO_exp_sub_quadratic`: `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` at the
+  origin.
 * `NormedSpace.hasSum_exp_sub_one`: `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`.
 * `NormedSpace.exp_add_smul`: `exp` is multiplicative on scalar multiples of a fixed element.
 * `NormedSpace.exp_add_real_smul_one`: `exp (a + c • 1) = Real.exp c • exp a` for real `c`.
@@ -127,21 +127,6 @@ theorem tendsto_exp_nhds_zero_nhds_one : Tendsto (exp : A → A) (𝓝 (0 : A)) 
   let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa only [exp_zero] using (exp_analytic (𝕂 := 𝕂) (0 : A)).continuousAt.tendsto
 
-/-- **The quadratic Taylor estimate for the exponential.**  In a complete normed algebra,
-`exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` as `x → 0`. -/
-theorem isBigO_exp_sub_quadratic :
-    (fun x : A ↦ exp x - (1 + x + (2⁻¹ : 𝕂) • x ^ 2)) =O[𝓝 (0 : A)] fun x ↦ ‖x‖ ^ 3 := by
-  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
-  simpa only [zero_add, expSeries_partialSum_three] using
-    (exp_hasFPowerSeriesAt_zero (𝕂 := 𝕂) (𝔸 := A)).isBigO_sub_partialSum_pow 3
-
-/-- **The exponential series without its constant term.** In a complete normed algebra,
-`exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`, the form a power series without constant term takes. -/
-theorem hasSum_exp_sub_one (x : A) :
-    HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • x ^ (n + 1)) (exp x - 1) := by
-  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
-  simpa using (hasSum_nat_add_iff' 1).2 (exp_series_hasSum_exp' (𝕂 := 𝕂) x)
-
 /-- **The Taylor estimate for the exponential along a filter.** If `f` tends to `0` along `l` in
 a complete normed algebra, then `exp (f x)` agrees with the partial sum
 `∑ j ∈ range n, (j !)⁻¹ • f x ^ j` of the exponential series up to `O(‖f x‖ ^ n)`. -/
@@ -152,6 +137,20 @@ theorem isBigO_exp_comp_sub_sum_range {α : Type*} {l : Filter α} {f : α → A
   let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa [Function.comp_def, FormalMultilinearSeries.partialSum, expSeries_apply_eq] using
     ((exp_hasFPowerSeriesAt_zero (𝕂 := 𝕂) (𝔸 := A)).isBigO_sub_partialSum_pow n).comp_tendsto hf
+
+/-- **The quadratic Taylor estimate for the exponential.**  In a complete normed algebra,
+`exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` as `x → 0`. -/
+theorem isBigO_exp_sub_quadratic :
+    (fun x : A ↦ exp x - (1 + x + (2⁻¹ : 𝕂) • x ^ 2)) =O[𝓝 (0 : A)] fun x ↦ ‖x‖ ^ 3 := by
+  simpa [Finset.sum_range_succ, add_assoc] using
+    isBigO_exp_comp_sub_sum_range 𝕂 (A := A) tendsto_id 3
+
+/-- **The exponential series without its constant term.** In a complete normed algebra,
+`exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`, the form a power series without constant term takes. -/
+theorem hasSum_exp_sub_one (x : A) :
+    HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • x ^ (n + 1)) (exp x - 1) := by
+  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
+  simpa using (hasSum_nat_add_iff' 1).2 (exp_series_hasSum_exp' (𝕂 := 𝕂) x)
 
 /-! ### Additivity and cancellation in a complete normed algebra -/
 

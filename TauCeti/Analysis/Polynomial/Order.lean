@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
 public import TauCeti.Algebra.Polynomial.Reverse
-import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Analytic order of polynomial evaluation
@@ -25,11 +24,6 @@ polynomial.
 Dividing a power by the evaluation of the reversal of a nonzero polynomial gives a function
 analytic at zero, since the reversal takes the nonzero leading coefficient there. This is the
 reciprocal-coordinate form of a polynomial near infinity.
-
-For a polynomial `P` with coefficients in a normed algebra `𝔸` over a normed field `𝕂`, divisibility
-by `X ^ n` gives the order bound `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`
-(`Polynomial.isBigO_eval_algebraMap_of_X_pow_dvd`); the coefficients need not commute with each
-other, only with the central point `algebraMap 𝕂 𝔸 t`.
 -/
 
 public section
@@ -116,18 +110,5 @@ theorem analyticAt_pow_div_eval_reverse (p : Polynomial 𝕜) (n : ℕ) :
     simpa using analyticAt_const (v := (0 : 𝕜))
   · exact ((analyticAt_id (𝕜 := 𝕜)).pow _).div ((AnalyticOnNhd.eval_polynomial _) 0
       (Set.mem_univ _)) (eval_zero_reverse_ne_zero hp)
-
-open Asymptotics in
-/-- If `X ^ n` divides a polynomial `P` with coefficients in a normed algebra `𝔸` over a normed
-field `𝕂`, then evaluating `P` at the central element `algebraMap 𝕂 𝔸 t` gives a function that
-is `O(t ^ n)` as `t → 0`. -/
-theorem isBigO_eval_algebraMap_of_X_pow_dvd {𝕂 𝔸 : Type*} [NormedField 𝕂] [SeminormedRing 𝔸]
-    [NormedAlgebra 𝕂 𝔸] {n : ℕ} {P : 𝔸[X]} (h : X ^ n ∣ P) :
-    (fun t : 𝕂 ↦ P.eval (algebraMap 𝕂 𝔸 t)) =O[𝓝 0] fun t ↦ t ^ n := by
-  obtain ⟨Q, rfl⟩ := h
-  have hQ : (fun t : 𝕂 ↦ Q.eval (algebraMap 𝕂 𝔸 t)) =O[𝓝 0] fun _ ↦ (1 : 𝕂) :=
-    ((Q.continuous.comp (continuous_algebraMap 𝕂 𝔸)).continuousAt (x := 0)).isBigO_one 𝕂
-  refine ((isBigO_refl (fun t : 𝕂 ↦ t ^ n) _).smul hQ).congr (fun t ↦ ?_) fun t ↦ mul_one _
-  rw [(commute_X_pow Q n).eq, eval_mul_X_pow, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
 
 end Polynomial

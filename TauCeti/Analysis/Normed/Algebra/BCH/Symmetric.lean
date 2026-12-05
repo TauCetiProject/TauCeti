@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Polynomial.Order
 import TauCeti.Topology.Algebra.Field
 
 /-!
