@@ -115,11 +115,9 @@ theorem closedSubfunctor_eq_range :
     closedSubfunctor A I = Subfunctor.range (yoneda.map (quotientMk I).op) := by
   refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
   rw [mem_range_yoneda_map_op_iff, mem_closedSubfunctor_iff]
-  refine ⟨fun h ↦ ⟨CommAlgCat.ofHom (Ideal.Quotient.liftₐ I φ.hom h), ?_⟩, ?_⟩
-  · apply CommAlgCat.hom_ext
-    rw [CommAlgCat.hom_comp, hom_quotientMk, CommAlgCat.hom_ofHom, Ideal.Quotient.liftₐ_comp]
-  · rintro ⟨ψ, rfl⟩ a ha
-    simp [Ideal.Quotient.eq_zero_iff_mem.2 ha]
+  refine ⟨fun h ↦ ⟨quotientLift φ h, quotientMk_comp_quotientLift φ h⟩, ?_⟩
+  rintro ⟨ψ, rfl⟩ a ha
+  simp [Ideal.Quotient.eq_zero_iff_mem.2 ha]
 
 variable (A I) in
 /-- `V(I)` is represented by `A ⧸ I`. -/

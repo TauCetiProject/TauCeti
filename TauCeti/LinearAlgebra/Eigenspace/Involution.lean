@@ -26,6 +26,7 @@ identity.
 ## Main results
 
 * `Module.End.coe_eigenProjOfInvolutive_apply`: the projection is `y ↦ ½ (y + μ g y)`.
+* `Module.End.apply_eigenProjOfInvolutive`: `g` acts by `μ` on its image.
 * `Module.End.eigenProjOfInvolutive_apply_of_mem`: it fixes the `μ`-eigenspace.
 * `Module.End.eigenProjOfInvolutive_apply_of_mem_neg`: it kills the `ν`-eigenspace for `μ ν = -1`.
 * `Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg`: the projections for `μ` and
@@ -63,6 +64,12 @@ def eigenProjOfInvolutive (hg : Function.Involutive g) {μ : k} (hμ : μ * μ =
 theorem coe_eigenProjOfInvolutive_apply (hg : Function.Involutive g) {μ : k} (hμ : μ * μ = 1)
     (y : Y) : (eigenProjOfInvolutive hg hμ y : Y) = (⅟2 : k) • (y + μ • g y) := by
   simp [eigenProjOfInvolutive, halfOneAdd_def]
+
+/-- The involution acts by `μ` on the image of the projection onto its `μ`-eigenspace:
+`g (½ (y + μ g y)) = μ • ½ (y + μ g y)`. -/
+theorem apply_eigenProjOfInvolutive (hg : Function.Involutive g) {μ : k} (hμ : μ * μ = 1)
+    (y : Y) : g (eigenProjOfInvolutive hg hμ y) = μ • (eigenProjOfInvolutive hg hμ y : Y) :=
+  mem_eigenspace_iff.1 (eigenProjOfInvolutive hg hμ y).property
 
 /-- The projection onto the `μ`-eigenspace fixes the `μ`-eigenspace. -/
 @[simp]

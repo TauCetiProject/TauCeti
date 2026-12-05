@@ -99,6 +99,15 @@ instance : FunLike (a ⟶ b) ℤ ℤ where
 instance : AddConstMapClass (a ⟶ b) ℤ ℤ ((a.len : ℤ) + 1) ((b.len : ℤ) + 1) where
   map_add_const f := f.toAddConstMap.map_add_const'
 
+/-- A morphism of `Λ_∞` is monotone as a map `ℤ → ℤ`. -/
+lemma Hom.monotone_coe {a b : ParacyclicCategory} (f : a ⟶ b) : Monotone f :=
+  f.monotone
+
+/-- A morphism `[m] ⟶ [n]` sends `x + k (m + 1)` to `f x + k (n + 1)`. -/
+lemma map_add_mul_len {a b : ParacyclicCategory} (f : a ⟶ b) (x k : ℤ) :
+    f (x + k * ((a.len : ℤ) + 1)) = f x + k * ((b.len : ℤ) + 1) := by
+  rw [← smul_eq_mul k, AddConstMapClass.map_add_zsmul, smul_eq_mul]
+
 @[ext]
 lemma hom_ext {f g : a ⟶ b} (h : ∀ x, f x = g x) : f = g :=
   DFunLike.ext _ _ h
@@ -120,8 +129,7 @@ private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
 lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
   ext x
   obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul a.len x
-  rw [← smul_eq_mul q, AddConstMapClass.map_add_zsmul, AddConstMapClass.map_add_zsmul,
-    ← Int.toNat_of_nonneg h0, h _ (by omega)]
+  rw [map_add_mul_len, map_add_mul_len, ← Int.toNat_of_nonneg h0, h _ (by omega)]
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
@@ -335,7 +343,7 @@ instance : Congruence homRel where
       trans := fun ⟨k, h⟩ ⟨l, h'⟩ ↦ ⟨k + l, fun x ↦ by rw [h', h]; ring⟩ }
   comp_left _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by rw [comp_apply, comp_apply, h]⟩
   comp_right _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by
-    rw [comp_apply, comp_apply, h, ← smul_eq_mul k, AddConstMapClass.map_add_zsmul, smul_eq_mul]⟩
+    rw [comp_apply, comp_apply, h, map_add_mul_len]⟩
 
 end ParacyclicCategory
 
