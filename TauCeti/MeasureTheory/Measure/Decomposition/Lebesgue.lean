@@ -192,3 +192,48 @@ theorem rnDeriv_eq_measure_singleton_div [μ.HaveLebesgueDecomposition ν] (hx :
 end Measure
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The expected weighted observable misses precisely the integral over the singular part. -/
+theorem integral_rnDeriv_smul_eq_sub_integral_singularPart {p q : Measure α}
+    [SigmaFinite p] [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p) :
+    ∫ x, (p.rnDeriv q x).toReal • f x ∂q = (∫ x, f x ∂p) - ∫ x, f x ∂p.singularPart q := by
+  rw [← integral_withDensity_eq_integral_toReal_smul (measurable_rnDeriv p q) (rnDeriv_lt_top p q)]
+  apply eq_sub_of_add_eq
+  rw [← integral_add_measure (hf.mono_measure (withDensity_rnDeriv_le p q))
+    (hf.mono_measure (singularPart_le p q)), rnDeriv_add_singularPart]
+
+omit [NormedSpace ℝ E] in
+/-- Domination of the norm-weighted measure forces the observable to vanish on the singular part. -/
+theorem ae_eq_zero_singularPart_of_withDensity_enorm_absolutelyContinuous {p q : Measure α}
+    [p.HaveLebesgueDecomposition q]
+    {f : α → E} (hf : AEStronglyMeasurable f p) (hs : p.withDensity (fun x ↦ ‖f x‖ₑ) ≪ q) :
+    f =ᵐ[p.singularPart q] 0 := by
+  let d := fun x ↦ ‖f x‖ₑ
+  have hle : (p.singularPart q).withDensity d ≤ p.withDensity d := by
+    conv_rhs => rw [← rnDeriv_add_singularPart p q, withDensity_add_measure]
+    exact fun _ ↦ le_add_self
+  have hz := eq_zero_of_absolutelyContinuous_of_mutuallySingular (hle.absolutelyContinuous.trans hs)
+    (mutuallySingular_singularPart p q).withDensity
+  have hm := (hf.mono_measure (singularPart_le p q)).eNorm
+  filter_upwards [(withDensity_eq_zero_iff hm).1 hz] with x hx
+  simpa [d] using hx
+
+/-- Derivative weights recover the integral when the observable vanishes on the singular part. -/
+theorem integral_rnDeriv_smul_eq_integral_of_ae_zero_singularPart {p q : Measure α}
+    [SigmaFinite p] [p.HaveLebesgueDecomposition q] {f : α → E} (hz : f =ᵐ[p.singularPart q] 0)
+    (hg : Integrable (fun x ↦ (p.rnDeriv q x).toReal • f x) q) :
+    (∫ x, (p.rnDeriv q x).toReal • f x ∂q) = ∫ x, f x ∂p := by
+  have ha := (integrable_withDensity_iff_integrable_smul'
+    (measurable_rnDeriv p q) (rnDeriv_lt_top p q)).2 hg
+  have hb : Integrable f (p.singularPart q) := (integrable_zero _ _ _).congr hz.symm
+  have hf : Integrable f p := by
+    conv_rhs => rw [← rnDeriv_add_singularPart p q]
+    exact ha.add_measure hb
+  rw [integral_rnDeriv_smul_eq_sub_integral_singularPart hf, integral_congr_ae hz]
+  simp
+
+end MeasureTheory.Measure
