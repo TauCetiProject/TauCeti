@@ -21,7 +21,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 Let `E` be a real inner product space of dimension `d ≥ 1` with an additive Haar measure `μ`, and
 let `B` be its open unit ball. This file shows that the solutions of Poisson's equation
 `Δu = 1_B` have **bounded second derivatives**, which however **jump across the unit sphere**:
-a bounded datum with a jump across a smooth hypersurface gives `W^{2,∞}_loc`, not `C²`.
+the jump of the datum `1_B` across the unit sphere gives `W^{2,∞}_loc`, not `C²`.
 
 * The radial function `u` with gradient `∇u(x) = x / (d max(1, ‖x‖)ᵈ)`, that is `‖x‖² / (2d)`
   inside the ball and a constant plus a multiple of the Newtonian kernel outside it, is `C¹`, solves
