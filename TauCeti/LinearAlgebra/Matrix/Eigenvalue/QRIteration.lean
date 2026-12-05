@@ -30,8 +30,9 @@ The factorizations are arbitrary: the predicates `TauCeti.IsQRIteration` and
 `TauCeti.IsShiftedQRIteration` record any sequence of QR factorizations, not the output of a
 particular algorithm, and no statement here needs `A` or `A - s k • 1` to be nonsingular.
 Unitary matrices are Mathlib's `unitary` over a star semiring, which covers the complex
-unitary and the real orthogonal case at once. The similarity identities hold in any star monoid
-for a chain of unitary conjugations; the shifted iteration needs commutative entries.
+unitary and the real orthogonal case at once. The similarity identities are proved in any star
+monoid, for a chain of conjugations `B (k + 1) = star (Q k) * B k * Q k`; the shifted iteration
+needs commutative entries.
 
 ## Main definitions
 
@@ -43,7 +44,7 @@ for a chain of unitary conjugations; the shifted iteration needs commutative ent
 
 ## Main results
 
-* `TauCeti.eq_star_mul_mul_of_succ_eq_star_mul_mul`: in a star monoid, a chain of unitary
+* `TauCeti.eq_star_mul_mul_of_succ_eq_star_mul_mul`: in a star monoid, a chain of
   conjugations `B (k + 1) = star (Q k) * B k * Q k` is the conjugation
   `B k = star (P k) * B 0 * P k` by the accumulated product.
 * `TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul`: a shifted QR step `R * Q + s • 1` from
@@ -138,13 +139,14 @@ theorem mul_accumulatedQ_of_succ_eq_star_mul_mul [StarMul M] {B Q : ℕ → M}
     rw [accumulatedQ_succ, ← mul_assoc, ih, hB]
     simp [mul_assoc, ← mul_assoc (Q k) (star (Q k)), Unitary.mul_star_self_of_mem (hQ k)]
 
-/-- If each `B (k + 1) = star (Q k) * B k * Q k` with `Q k` unitary, then `B k` is the
-conjugate `star (P k) * B 0 * P k` by the accumulated product `P k = Q 0 * ⋯ * Q (k - 1)`. -/
+/-- If each `B (k + 1) = star (Q k) * B k * Q k`, then `B k` is the conjugate
+`star (P k) * B 0 * P k` by the accumulated product `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem eq_star_mul_mul_of_succ_eq_star_mul_mul [StarMul M] {B Q : ℕ → M}
-    (hQ : ∀ k, Q k ∈ unitary M) (hB : ∀ k, B (k + 1) = star (Q k) * B k * Q k) (k : ℕ) :
+    (hB : ∀ k, B (k + 1) = star (Q k) * B k * Q k) (k : ℕ) :
     B k = star (accumulatedQ Q k) * B 0 * accumulatedQ Q k := by
-  rw [mul_assoc, mul_accumulatedQ_of_succ_eq_star_mul_mul hQ hB, ← mul_assoc,
-    Unitary.star_mul_self_of_mem (accumulatedQ_mem (s := unitary M) fun j _ ↦ hQ j), one_mul]
+  induction k with
+  | zero => simp
+  | succ k ih => simp [hB k, ih, mul_assoc]
 
 end Accumulated
 
@@ -221,7 +223,7 @@ theorem mul_accumulatedQ [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
 `B k = (P k)ᴴ * A * P k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem eq_conjTranspose_mul_mul [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
     B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
-  h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.mem_unitary h.succ_eq_conjTranspose_mul_mul k
+  h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.succ_eq_conjTranspose_mul_mul k
 
 /-- The accumulated factors of a QR iteration are a QR factorization of the powers of `A`:
 `A ^ k = P k * U k` for `P k = Q 0 * ⋯ * Q (k - 1)` and `U k = R (k - 1) * ⋯ * R 0`. -/
@@ -293,7 +295,7 @@ theorem mul_accumulatedQ (h : IsShiftedQRIteration A s B Q R) (k : ℕ) :
 `B k = (P k)ᴴ * A * P k` for `P k = Q 0 * ⋯ * Q (k - 1)`. -/
 theorem eq_conjTranspose_mul_mul (h : IsShiftedQRIteration A s B Q R) (k : ℕ) :
     B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
-  h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.mem_unitary h.succ_eq_conjTranspose_mul_mul k
+  h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.succ_eq_conjTranspose_mul_mul k
 
 /-- The accumulated factors of a shifted QR iteration are a QR factorization of the product of
 the shifted matrices: `(A - s (k - 1) • 1) * ⋯ * (A - s 0 • 1) = P k * U k` for
