@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitaryLift
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.ComplexStructure
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 
 /-!
 # The canonical `Spinᶜ` structure of a complex structure on a rank-four bundle
@@ -265,16 +266,8 @@ theorem nonempty_equiv_canonicalSpinCStructure
   have hg (i : Fin 4) : (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e i) =
       e' i := by
     simp [g]
-  have hdet : (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)).det = 1 := by
-    have := e.toBasis.det_comp
-      (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)).toLinearMap e
-    have hself : e.toBasis.det e = 1 := by simpa using e.toBasis.det_self
-    rw [hself, mul_one] at this
-    rw [ContinuousLinearMap.det, ← this,
-      ← e.det_to_matrix_orthonormalBasis_of_same_orientation e' h]
-    congr 1
-    ext i
-    simp [hg]
+  have hdet : (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)).det = 1 :=
+    (e.det_equiv_refl e').trans (e.det_to_matrix_orthonormalBasis_of_same_orientation e' h)
   obtain ⟨a, ha⟩ := spinCGroup.exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom
     (mem_specialOrthogonalGroup_iff.2 hdet)
   exact ⟨canonicalSpinCStructureEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg ha⟩

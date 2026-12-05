@@ -55,7 +55,9 @@ operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
 preimages (`LinearIsometry.adjoint_apply_apply`). The inverse of a unitary operator undoes it on
-vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`).
+vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`), so it carries the images
+`g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`), and conjugation by a
+unitary operator transports inner products (`Unitary.inner_inv_mul_mul_apply`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -879,6 +881,22 @@ theorem inv_apply_apply [CompleteSpace E] (u : unitary (E →L[𝕜] E)) (v : E)
 theorem apply_inv_apply [CompleteSpace E] (u : unitary (E →L[𝕜] E)) (v : E) :
     (u : E →L[𝕜] E) (((u⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) v) = v :=
   congrArg (fun w : unitary (E →L[𝕜] E) ↦ (w : E →L[𝕜] E) v) (mul_inv_cancel u)
+
+/-- A unitary operator carrying a family `e` to a family `e'` has inverse carrying `e'` back to
+`e`. -/
+theorem inv_apply_eq_of_forall_apply_eq [CompleteSpace E] {ι : Type*} {e e' : ι → E}
+    {g : unitary (E →L[𝕜] E)} (hg : ∀ i, (g : E →L[𝕜] E) (e i) = e' i) (i : ι) :
+    ((g⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) (e' i) = e i := by
+  rw [← hg, inv_apply_apply]
+
+open scoped InnerProductSpace in
+/-- Conjugating a unitary operator `h` by a unitary operator `g` transports inner products:
+`⟪x, g⁻¹ h g y⟫ = ⟪g x, h (g y)⟫`. -/
+theorem inner_inv_mul_mul_apply [CompleteSpace E] (g h : unitary (E →L[𝕜] E)) (x y : E) :
+    ⟪x, ((g⁻¹ * h * g : unitary (E →L[𝕜] E)) : E →L[𝕜] E) y⟫_𝕜 =
+      ⟪(g : E →L[𝕜] E) x, (h : E →L[𝕜] E) ((g : E →L[𝕜] E) y)⟫_𝕜 := by
+  rw [← Unitary.inner_map_map g]
+  simp
 
 end Unitary
 

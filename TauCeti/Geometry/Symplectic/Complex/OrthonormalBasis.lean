@@ -118,8 +118,7 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
   `OrthonormalBasis.centralizerToUnitaryGroup_inv_mul_mul`: an orthogonal transformation `g`
   carrying a unitary frame `e` of `J₀` to a unitary frame `e'` of another orthogonal complex
   structure `J₀'` intertwines `J₀` and `J₀'`, so conjugation by `g` carries `U(V, J₀')` to
-  `U(V, J₀)` and back, and the matrix of `g⁻¹ h' g` in `e` is the matrix of `h'` in `e'`. Its
-  inverse carries `e'` back to `e` (`OrthonormalBasis.inv_apply_eq_of_forall_apply_eq`).
+  `U(V, J₀)` and back, and the matrix of `g⁻¹ h' g` in `e` is the matrix of `h'` in `e'`.
 * `ContinuousLinearMap.orthonormal_adaptedFourFrame`, `ContinuousLinearMap.adaptedFourBasis`: for
   an orthogonal complex structure `K`, a unit vector `a` and a vector `c` with nonzero residual
   `ContinuousLinearMap.complexLineResidual`, the vectors `(a, K a, u, K u)`, with `u` the
@@ -1310,8 +1309,6 @@ end CentralizerUnitaryGroup
 
 section ChangeComplexStructure
 
-open scoped RealInnerProductSpace
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
   (e : OrthonormalBasis (Fin 4) ℝ V) {J₀ J₀' : unitary (V →L[ℝ] V)}
   (hJ₀ : ∀ v, (J₀ : V →L[ℝ] V) ((J₀ : V →L[ℝ] V) v) = -v)
@@ -1359,13 +1356,6 @@ theorem inv_apply_apply_eq_apply_inv_apply (v : V) :
       ← e.mul_eq_mul_of_forall_apply_eq hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg, mul_inv_cancel_right]
   exact congrArg (fun u : unitary (V →L[ℝ] V) ↦ (u : V →L[ℝ] V) v) hJ
 
-include hg in
-/-- An orthogonal transformation carrying the frame `e` to the frame `e'` has inverse carrying
-`e'` back to `e`. -/
-theorem inv_apply_eq_of_forall_apply_eq (i : Fin 4) :
-    ((g⁻¹ : unitary (V →L[ℝ] V)) : V →L[ℝ] V) (e' i) = e i := by
-  rw [← hg, Unitary.inv_apply_apply]
-
 include hJ₀ h₀ h₂ hJ₀' h₀' h₂' hg in
 /-- Conjugation by an orthogonal transformation carrying a unitary frame of `J₀` to a unitary frame
 of `J₀'` carries the orthogonal transformations commuting with `J₀` to those commuting with
@@ -1373,16 +1363,7 @@ of `J₀'` carries the orthogonal transformations commuting with `J₀` to those
 theorem mul_mul_inv_mem_centralizer (h : Subgroup.centralizer {J₀}) :
     g * (h : unitary (V →L[ℝ] V)) * g⁻¹ ∈ Subgroup.centralizer {J₀'} := by
   simpa only [inv_inv] using e'.inv_mul_mul_mem_centralizer hJ₀' h₀' h₂' e hJ₀ h₀ h₂
-    (e.inv_apply_eq_of_forall_apply_eq e' hg) h
-
-include hg in
-/-- An orthogonal transformation carrying the frame `e` to the frame `e'` preserves inner products
-with the frame vectors read through it: `⟪eₐ, g⁻¹ h' g e_b⟫ = ⟪e'ₐ, h' e'_b⟫`. -/
-private theorem inner_apply_inv_mul_mul_apply (h' : unitary (V →L[ℝ] V)) (a b : Fin 4) :
-    ⟪e a, ((g⁻¹ * h' * g : unitary (V →L[ℝ] V)) : V →L[ℝ] V) (e b)⟫ =
-      ⟪e' a, (h' : V →L[ℝ] V) (e' b)⟫ := by
-  rw [← Unitary.inner_map_map g, ← hg, ← hg]
-  simp
+    (Unitary.inv_apply_eq_of_forall_apply_eq hg) h
 
 include hg in
 /-- **Conjugating by a change of unitary frames preserves the unitary matrices.** If `e` is a
@@ -1395,8 +1376,7 @@ theorem centralizerToUnitaryGroup_inv_mul_mul (h' : Subgroup.centralizer {J₀'}
           e.inv_mul_mul_mem_centralizer hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg h'⟩ =
       e'.centralizerToUnitaryGroup hJ₀' h₀' h₂' h' :=
   Subtype.ext (Matrix.ext fun i j ↦ by
-    rw [coe_centralizerToUnitaryGroup_apply_eq_inner, coe_centralizerToUnitaryGroup_apply_eq_inner,
-      e.inner_apply_inv_mul_mul_apply e' hg, e.inner_apply_inv_mul_mul_apply e' hg])
+    simp only [coe_centralizerToUnitaryGroup_apply_eq_inner, Unitary.inner_inv_mul_mul_apply, hg])
 
 end ChangeComplexStructure
 
