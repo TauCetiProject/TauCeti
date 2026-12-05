@@ -27,9 +27,9 @@ theorem).
 
 In particular a nonconstant morphism `f : X ⟶ Y` over `k` of curves over a field `k` is finite;
 being proper and dominant, it is also surjective
-(`AlgebraicGeometry.Surjective.of_universallyClosed_of_isDominant`). This is what makes the degree
-`[K(X) : K(Y)]` of `f` the rank of the vector bundle `f_* 𝒪_X`, as in the degree formula for
-pulled-back vector bundles.
+(`AlgebraicGeometry.Surjective.of_universallyClosed_of_isDominant`). If the codimension-one local
+rings of `Y` are discrete valuation rings, `f` is also flat, so `f_* 𝒪_X` is a vector bundle of
+rank `[K(X) : K(Y)]`, as in the degree formula for pulled-back vector bundles.
 
 ## Main results
 
