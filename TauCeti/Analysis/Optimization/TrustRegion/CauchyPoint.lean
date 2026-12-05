@@ -14,16 +14,18 @@ public import Mathlib.Order.Filter.Extr
 
 A trust-region method minimizes, at each iterate, a quadratic model
 `m(p) = ⟪g, p⟫ + ⟪p, B p⟫ / 2` of the change in the objective over a ball `‖p‖ ≤ Δ`, where `g`
-is the gradient and `B` is a model Hessian, then accepts or rejects the step. Global
-convergence of such methods only requires every step to decrease the model by a fixed fraction
-of the decrease achieved by the *Cauchy point*, the minimizer of the model along the steepest
-descent direction `-g` inside the ball.
+is the gradient and `B` is a model Hessian, then accepts or rejects the step and updates the
+radius. The standard global convergence analysis of such methods, under a suitable radius update
+rule and regularity hypotheses on the objective and the model Hessians, asks the subproblem solve
+to decrease the model by at least a fixed fraction of the decrease achieved by the
+*Cauchy point*, the minimizer of the model along the steepest descent direction `-g` inside the
+ball.
 
 This file defines
 
 * `TauCeti.trModel`: the quadratic model `⟪g, p⟫ + ⟪p, B p⟫ / 2`, without constant term;
-* `TauCeti.cauchyPoint`: the Cauchy point, the step along `-g` of length at most `Δ` that
-  minimizes the model along that ray;
+* `TauCeti.cauchyPoint`: the Cauchy point, which for `Δ ≥ 0` is the step along `-g` of length at
+  most `Δ` that minimizes the model along that ray;
 * `TauCeti.cauchyBound`: the guaranteed decrease `‖g‖ / 2 * min Δ (‖g‖ / ‖B‖)`, read as
   `‖g‖ / 2 * Δ` when `B = 0`.
 
@@ -34,8 +36,8 @@ The main results are
 * `TauCeti.trModel_le_of_isMinOn`: hence so does every exact minimizer of the model on the
   trust region;
 * `TauCeti.cauchyBound_pos` and `TauCeti.le_cauchyBound_of_norm_le`: the guaranteed decrease is
-  positive away from stationary points, and bounded below uniformly in model Hessians of
-  bounded norm, which is how it enters global convergence proofs.
+  positive for a nonzero gradient and a positive radius, and bounded below uniformly in model
+  Hessians of bounded norm, which is how it enters global convergence proofs.
 
 No symmetry of `B` is needed. See Nocedal and Wright, *Numerical Optimization*, 2nd ed.,
 §4.1, (4.11)–(4.12) and Lemma 4.3.
@@ -82,23 +84,23 @@ private theorem trModel_neg_smul_self (g : E) (B : E →L[ℝ] E) (s : ℝ) :
 /-! ### The Cauchy point -/
 
 /-- The Cauchy point of the trust-region subproblem with gradient `g`, model Hessian `B` and
-radius `Δ`, given by the closed form (4.11)–(4.12) of Nocedal–Wright for the minimizer of the
-model along `-g` within the trust region. It is the boundary point `-(Δ / ‖g‖) • g` when the
-model has nonpositive curvature `⟪g, B g⟫` along `g`, and otherwise the critical point
-`-(‖g‖ ^ 2 / ⟪g, B g⟫) • g` of the model along `-g`, cut off at the boundary.
-It is `0` when `g = 0`. -/
+radius `Δ`, given by the closed form (4.11)–(4.12) of Nocedal–Wright, which for `Δ ≥ 0` is the
+minimizer of the model along `-g` within the trust region. For `g ≠ 0` and `Δ ≥ 0`, it is the
+boundary point `-(Δ / ‖g‖) • g` when the model has nonpositive curvature `⟪g, B g⟫` along `g`,
+and otherwise the critical point `-(‖g‖ ^ 2 / ⟪g, B g⟫) • g` of the model along `-g`, cut off at
+the boundary. It is `0` when `g = 0`. -/
 noncomputable def cauchyPoint (g : E) (B : E →L[ℝ] E) (Δ : ℝ) : E :=
   if ⟪g, B g⟫_ℝ ≤ 0 then -(Δ / ‖g‖) • g
   else -(min (‖g‖ ^ 3 / (Δ * ⟪g, B g⟫_ℝ)) 1 * (Δ / ‖g‖)) • g
 
-/-- With nonpositive curvature along `g`, the Cauchy point is on the boundary of the trust
-region. -/
+/-- With nonpositive curvature along `g`, the Cauchy point is `-(Δ / ‖g‖) • g`, which lies on
+the boundary of the trust region when `g ≠ 0` and `Δ ≥ 0`. -/
 theorem cauchyPoint_of_inner_nonpos {g : E} {B : E →L[ℝ] E} (Δ : ℝ) (h : ⟪g, B g⟫_ℝ ≤ 0) :
     cauchyPoint g B Δ = -(Δ / ‖g‖) • g := by
   simp only [cauchyPoint, h, ↓reduceIte]
 
-/-- With positive curvature along `g`, the Cauchy point is the minimizer of the model along `-g`,
-cut off at the boundary of the trust region. -/
+/-- With positive curvature along `g`, the Cauchy point is given by this closed form, which for
+`Δ ≥ 0` is the minimizer of the model along `-g`, cut off at the boundary of the trust region. -/
 theorem cauchyPoint_of_inner_pos {g : E} {B : E →L[ℝ] E} (Δ : ℝ) (h : 0 < ⟪g, B g⟫_ℝ) :
     cauchyPoint g B Δ = -(min (‖g‖ ^ 3 / (Δ * ⟪g, B g⟫_ℝ)) 1 * (Δ / ‖g‖)) • g := by
   simp only [cauchyPoint, h.not_ge, ↓reduceIte]
@@ -195,7 +197,7 @@ private theorem trModel_neg_div_smul_self_le {g : E} (B : E →L[ℝ] E) {Δ : �
   linarith
 
 /-- **Cauchy decrease.** For a nonnegative radius `Δ`, the Cauchy point decreases the
-trust-region model by at least `cauchyBound g B Δ = ‖g‖ / 2 * min Δ (‖g‖ / ‖B‖)`.
+trust-region model by at least `cauchyBound g B Δ`.
 See Nocedal and Wright, *Numerical Optimization*, 2nd ed., Lemma 4.3. -/
 theorem trModel_cauchyPoint_le (g : E) (B : E →L[ℝ] E) {Δ : ℝ} (hΔ : 0 ≤ Δ) :
     trModel g B (cauchyPoint g B Δ) ≤ -cauchyBound g B Δ := by
