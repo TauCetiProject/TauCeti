@@ -162,7 +162,7 @@ def congrOfMapEq (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
 
 /-- The restriction `congrOfMapEq` acts by the ambient isomorphism on subgroup elements. -/
 @[simp]
-theorem congrOfMapEq_apply_coe (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
+theorem coe_congrOfMapEq_apply (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map e.toMulEquiv.toMonoidHom = B) (a : A) :
     (e.congrOfMapEq h a : H) = e a := by
   subst B
@@ -170,7 +170,7 @@ theorem congrOfMapEq_apply_coe (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup 
 
 /-- The inverse of `congrOfMapEq` acts by the inverse ambient isomorphism. -/
 @[simp]
-theorem congrOfMapEq_symm_apply_coe (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
+theorem coe_congrOfMapEq_symm_apply (e : G ≃ₜ* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map e.toMulEquiv.toMonoidHom = B) (b : B) :
     ((e.congrOfMapEq h).symm b : G) = e.symm b := by
   subst B
