@@ -127,8 +127,7 @@ private theorem doubleCoset_mul_doubleCoset_subset {m : ℕ} {a b : Fin m}
   obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₁
   obtain ⟨b₃, hb₃, b₄, hb₄, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hz₂
   obtain ⟨d, τ, hw⟩ := mem_normalizer_diagonalTorus_iff_exists.mp w.property
-  have hd : diagGL d ∈ upperTriangularGroup (Fin m) k :=
-    UpperTriangularGroup.diagonalTorus_le (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩)
+  have hd : diagGL d ∈ upperTriangularGroup (Fin m) k := diagGL_mem_upperTriangularGroup d
   -- Replace `w = d τ` by the permutation matrix `τ` in both target double cosets.
   have hsw : permutationGL (k := k) (Equiv.swap a b) * w =
       diagGL (fun i ↦ d ((Equiv.swap a b)⁻¹ i)) *
