@@ -55,6 +55,9 @@ existential statements are attained by witnesses.
   maximum principle.
 * Joel David Hamkins and Daniel Evan Seabold, *Well-founded Boolean ultrapowers as large cardinal
   embeddings*, arXiv:1206.6075 (2012), Section 1, Lemmas 1 and 2.
+* Jesse Michael Han and Floris van Doorn, *A formal proof of the independence of the continuum
+  hypothesis*, CPP 2020: the Flypitch project formalizes the mixing lemma and the maximum
+  principle for `bSet` in Lean 3.
 -/
 
 public section
