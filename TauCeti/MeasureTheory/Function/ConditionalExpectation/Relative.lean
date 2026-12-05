@@ -576,30 +576,6 @@ section Partition
 
 variable [CompleteSpace E] {ι : Type*} [Countable ι] {cell : α → ι}
 
-omit [NormedSpace ℝ E] [CompleteSpace E] [Countable ι] in
-/-- For the σ-algebra of a countable partition into the fibres of `cell`, a function that is
-finitely strongly measurable for the trimmed measure vanishes almost everywhere on every fibre of
-infinite measure: such a fibre is an atom of the σ-algebra. -/
-private theorem ae_eq_zero_restrict_fiber_of_measure_eq_top
-    (hm : MeasurableSpace.comap cell ⊤ ≤ m0) {g₀ : α → E}
-    (hg₀ : FinStronglyMeasurable g₀ (μ.trim hm)) {i : ι} (hi : μ (cell ⁻¹' {i}) = ∞) :
-    g₀ =ᵐ[μ.restrict (cell ⁻¹' {i})] 0 := by
-  have hA : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) := ⟨{i}, trivial, rfl⟩
-  have h0 : g₀ =ᵐ[(μ.trim hm).restrict (cell ⁻¹' {i})] 0 := by
-    let := MeasurableSpace.comap cell ⊤
-    refine hg₀.aefinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hA
-      fun t ht htm ↦ ?_
-    obtain ⟨S, -, rfl⟩ := id htm
-    by_cases hiS : i ∈ S
-    · -- The measurable set `t` contains the whole fibre.
-      refine Or.inr ?_
-      rw [trim_measurableSet_eq hm htm, subset_antisymm ht fun x hx ↦ by simp_all]
-      exact hi
-    · refine Or.inl (measure_mono_null (fun x hx ↦ ?_) (measure_empty (μ := μ.trim hm)))
-      exact hiS ((mem_singleton_iff.1 (ht hx)) ▸ hx)
-  rw [restrict_trim hm μ hA] at h0
-  exact ae_eq_of_ae_eq_trim h0
-
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- For the σ-algebra of a countable partition into the fibres of `cell`, a function is σ-integrable
 exactly when it is integrable on each fibre. -/
@@ -622,35 +598,6 @@ theorem sigmaIntegrable_comap_iff :
     · simp [h]
     · simpa only [h] using hf i
 
-omit [CompleteSpace E] in
-/-- The average of `f` over the fibre of each point is finitely strongly measurable for the
-trimmed measure on the σ-algebra of the fibres of `cell`: it is constant on each fibre and
-vanishes on the fibres of infinite measure. -/
-private theorem finStronglyMeasurable_setAverage_fiber (hm : MeasurableSpace.comap cell ⊤ ≤ m0) :
-    FinStronglyMeasurable (fun x ↦ ⨍ y in cell ⁻¹' {cell x}, f y ∂μ) (μ.trim hm) := by
-  set F : ι → E := fun i ↦ ⨍ y in cell ⁻¹' {i}, f y ∂μ
-  have hA (i : ι) : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) :=
-    ⟨{i}, trivial, rfl⟩
-  have hFm : StronglyMeasurable[MeasurableSpace.comap cell ⊤] fun x ↦ F (cell x) :=
-    letI : MeasurableSpace ι := ⊤
-    haveI : DiscreteMeasurableSpace ι := ⟨fun _ ↦ trivial⟩
-    (StronglyMeasurable.of_discrete (f := F)).comp_measurable (comap_measurable cell)
-  -- The trimmed measure is σ-finite on the union `T` of the fibres of finite measure.
-  set T := cell ⁻¹' {i | μ (cell ⁻¹' {i}) ≠ ∞}
-  have hσ : SigmaFinite ((μ.trim hm).restrict T) := by
-    refine Measure.sigmaFinite_of_countable (countable_range fun i ↦ cell ⁻¹' {i}) ?_
-      (by rw [sUnion_range]; ext; simp)
-    rintro _ ⟨i, rfl⟩
-    rw [Measure.restrict_apply (hA i)]
-    by_cases hi : μ (cell ⁻¹' {i}) = ∞
-    · rw [show cell ⁻¹' {i} ∩ T = ∅ from eq_empty_of_forall_notMem fun x ⟨hxi, hxT⟩ ↦
-        hxT ((mem_singleton_iff.1 hxi).symm ▸ hi)]
-      simp
-    · exact (measure_mono inter_subset_left).trans_lt
-        ((trim_measurableSet_eq hm (hA i)).trans_lt (lt_top_iff_ne_top.2 hi))
-  exact hFm.finStronglyMeasurable_of_set_sigmaFinite ⟨_, trivial, rfl⟩
-    (fun x hx ↦ by simp_all [T, F, setAverage_eq, measureReal_def]) hσ
-
 /-- The average of `f` over the fibre of each point is a relative conditional expectation of `f`
 for the σ-algebra of the fibres of `cell`, if `f` has integral zero on every fibre of infinite
 measure. -/
@@ -663,7 +610,8 @@ private theorem isRelativeCondExp_setAverage_fiber (hm : MeasurableSpace.comap c
   have hAU : ⋃ i, cell ⁻¹' {i} = univ := by ext; simp
   have hF (i : ι) (hi : μ (cell ⁻¹' {i}) = ∞) : F i = 0 := by
     simp [F, setAverage_eq, measureReal_def, hi]
-  refine ⟨⟨_, finStronglyMeasurable_setAverage_fiber hm, .rfl⟩, fun s hs hfs hFs ↦ ?_⟩
+  refine ⟨⟨_, finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top hm hF, .rfl⟩,
+    fun s hs hfs hFs ↦ ?_⟩
   obtain ⟨S, -, rfl⟩ := id hs
   -- Split the integrals over `cell ⁻¹' S` along the fibres.
   have hsplit (u : α → E) (hu : IntegrableOn u (cell ⁻¹' S) μ) :

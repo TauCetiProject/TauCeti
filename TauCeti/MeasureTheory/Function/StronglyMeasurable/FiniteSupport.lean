@@ -34,6 +34,12 @@ Consequently an almost everywhere finitely strongly measurable function vanishes
 on a purely infinite measurable set, one all of whose measurable subsets have measure zero or
 infinity:
 `MeasureTheory.AEFinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`.
+For the σ-algebra of a partition into the fibres of a map `cell`, every fibre of infinite measure is
+such a set, so a function finitely strongly measurable for the trimmed measure vanishes almost
+everywhere on it (`TauCeti.ae_eq_zero_restrict_fiber_of_measure_eq_top`). Conversely, for a
+countable partition, a function constant on each fibre that vanishes on the fibres of infinite
+measure is finitely strongly measurable for the trimmed measure
+(`TauCeti.finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top`).
 
 Covering the spanning sets of the σ-finite part of a measure space shows that an a.e. finitely
 strongly measurable function, such as a function in `Lᵖ` with `0 < p < ∞`, lives on countably
@@ -164,3 +170,62 @@ theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
   exact hxt fun hxt' ↦ hx ⟨hxS, hxt'⟩
 
 end MeasureTheory.AEFinStronglyMeasurable
+
+namespace TauCeti
+
+variable {α ι β : Type*} {m0 : MeasurableSpace α} {μ : Measure α} {cell : α → ι}
+  [TopologicalSpace β] [Zero β]
+
+/-- For the σ-algebra of a partition into the fibres of `cell`, a function that is finitely
+strongly measurable for the trimmed measure vanishes almost everywhere on every fibre of infinite
+measure: such a fibre is an atom of the σ-algebra. -/
+theorem ae_eq_zero_restrict_fiber_of_measure_eq_top [T2Space β]
+    (hm : MeasurableSpace.comap cell ⊤ ≤ m0) {g₀ : α → β}
+    (hg₀ : FinStronglyMeasurable g₀ (μ.trim hm)) {i : ι} (hi : μ (cell ⁻¹' {i}) = ∞) :
+    g₀ =ᵐ[μ.restrict (cell ⁻¹' {i})] 0 := by
+  have hA : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) := ⟨{i}, trivial, rfl⟩
+  have h0 : g₀ =ᵐ[(μ.trim hm).restrict (cell ⁻¹' {i})] 0 := by
+    let := MeasurableSpace.comap cell ⊤
+    refine hg₀.aefinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hA
+      fun t ht htm ↦ ?_
+    obtain ⟨S, -, rfl⟩ := id htm
+    by_cases hiS : i ∈ S
+    · -- The measurable set `t` contains the whole fibre.
+      refine Or.inr ?_
+      rw [trim_measurableSet_eq hm htm, subset_antisymm ht fun x hx ↦ by simp_all]
+      exact hi
+    · refine Or.inl (measure_mono_null (fun x hx ↦ ?_) (measure_empty (μ := μ.trim hm)))
+      exact hiS ((mem_singleton_iff.1 (ht hx)) ▸ hx)
+  rw [restrict_trim hm μ hA] at h0
+  exact ae_eq_of_ae_eq_trim h0
+
+/-- For the σ-algebra of a countable partition into the fibres of `cell`, a function constant on
+each fibre is finitely strongly measurable for the trimmed measure if it vanishes on the fibres of
+infinite measure. -/
+theorem finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top [Countable ι]
+    (hm : MeasurableSpace.comap cell ⊤ ≤ m0) {F : ι → β}
+    (hF : ∀ i, μ (cell ⁻¹' {i}) = ∞ → F i = 0) :
+    FinStronglyMeasurable (fun x ↦ F (cell x)) (μ.trim hm) := by
+  have hA (i : ι) : MeasurableSet[MeasurableSpace.comap cell ⊤] (cell ⁻¹' {i}) :=
+    ⟨{i}, trivial, rfl⟩
+  have hFm : StronglyMeasurable[MeasurableSpace.comap cell ⊤] fun x ↦ F (cell x) :=
+    letI : MeasurableSpace ι := ⊤
+    haveI : DiscreteMeasurableSpace ι := ⟨fun _ ↦ trivial⟩
+    (StronglyMeasurable.of_discrete (f := F)).comp_measurable (comap_measurable cell)
+  -- The trimmed measure is σ-finite on the union `T` of the fibres of finite measure.
+  set T := cell ⁻¹' {i | μ (cell ⁻¹' {i}) ≠ ∞}
+  have hσ : SigmaFinite ((μ.trim hm).restrict T) := by
+    refine Measure.sigmaFinite_of_countable (countable_range fun i ↦ cell ⁻¹' {i}) ?_
+      (by rw [sUnion_range]; ext; simp)
+    rintro _ ⟨i, rfl⟩
+    rw [Measure.restrict_apply (hA i)]
+    by_cases hi : μ (cell ⁻¹' {i}) = ∞
+    · rw [show cell ⁻¹' {i} ∩ T = ∅ from eq_empty_of_forall_notMem fun x ⟨hxi, hxT⟩ ↦
+        hxT ((mem_singleton_iff.1 hxi).symm ▸ hi)]
+      simp
+    · exact (measure_mono inter_subset_left).trans_lt
+        ((trim_measurableSet_eq hm (hA i)).trans_lt (lt_top_iff_ne_top.2 hi))
+  exact hFm.finStronglyMeasurable_of_set_sigmaFinite ⟨_, trivial, rfl⟩
+    (fun x hx ↦ hF _ (by simpa [T] using hx)) hσ
+
+end TauCeti
