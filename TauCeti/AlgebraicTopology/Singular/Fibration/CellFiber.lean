@@ -122,6 +122,30 @@ lemma cellULiftMap_zero_apply (k : cell C 0) (x : closedBall (0 : ULift.{u} (Fin
   rw [cellULiftMap_apply]
   exact congrArg (map 0 k) (Subsingleton.elim _ _)
 
+/-- The point `(c)` of the closed unit ball of `ℝ¹`, lifted to the universe `u`. -/
+def closedBallOnePoint (c : ℝ) (hc : |c| ≤ 1) : closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1 :=
+  ⟨ULift.up fun _ ↦ c, by
+    rw [mem_closedBall_zero_iff, ULift.norm_up, pi_norm_const, Real.norm_eq_abs]
+    exact hc⟩
+
+/-- The coordinate of `closedBallOnePoint c hc` is the constant `c`. -/
+@[simp]
+lemma closedBallOnePoint_down (c : ℝ) (hc : |c| ≤ 1) :
+    ((closedBallOnePoint.{u} c hc : ULift.{u} (Fin 1 → ℝ))).down = fun _ ↦ c :=
+  (rfl)
+
+/-- `closedBallOnePoint` depends continuously on its coordinate. -/
+@[fun_prop]
+lemma continuous_closedBallOnePoint {X : Type*} [TopologicalSpace X] {f : X → ℝ}
+    (hf : Continuous f) (h : ∀ x, |f x| ≤ 1) :
+    Continuous fun x ↦ closedBallOnePoint.{u} (f x) (h x) :=
+  (continuous_uliftUp.comp (continuous_pi fun _ ↦ hf)).subtype_mk _
+
+/-- The characteristic map of a `1`-cell `j` sends `closedBallOnePoint c hc` to `χⱼ(c)`. -/
+lemma cellULiftMap_closedBallOnePoint (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
+    cellULiftMap C 1 j (closedBallOnePoint c hc) = map 1 j (fun _ ↦ c) :=
+  cellULiftMap_apply 1 j _
+
 variable (p C) in
 /-- The pair `(Pⱼ, ∂Pⱼ)`: the pullback `Pⱼ` of `p` along the characteristic map of the `n`-cell
 `j`, relative to its part `∂Pⱼ` over the boundary sphere of the disk. -/
