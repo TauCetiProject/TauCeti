@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 
 /-!
@@ -134,11 +135,6 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem slice_apply (Φ : 𝓓((⊤ : Opens (ℝ × E)), E)) (t : ℝ) (x : E) :
     slice Φ t x = Φ (t, x) :=
   TestFunction.sliceRight_apply _ _ _
-
-/-- An interval integral over `a..b` with `a ≤ b` is the integral over `Ioo a b`. -/
-private theorem intervalIntegral_eq_integral_Ioo {a b : ℝ} (hab : a ≤ b) (g : ℝ → ℝ) :
-    ∫ t in a..b, g t = ∫ t in Ioo a b, g t := by
-  rw [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
 
 variable {ν : ℝ} {f : ℝ → Lp E 2 μ} {u : ℝ → SolenoidalW1p E 2 μ}
 
@@ -381,7 +377,8 @@ private theorem integral_integral_inner_slice_lineDerivOp_eq
   set W : ℝ → ℝ := fun t ↦ ∫ x, ⟪(w t : Lp E 2 μ) x, slice Ψ t x⟫_ℝ ∂μ
   have hUW : ∫ t in a..b, ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x, slice Ψ t x⟫_ℝ ∂μ =
       ∫ t in a..b, W t := by
-    rw [intervalIntegral_eq_integral_Ioo hab, intervalIntegral_eq_integral_Ioo hab]
+    rw [intervalIntegral.integral_eq_integral_Ioo_of_le hab,
+      intervalIntegral.integral_eq_integral_Ioo_of_le hab]
     exact integral_congr_ae (hwu.mono fun t ht ↦ by simp only [W, ht])
   have hWi : IntervalIntegrable W volume a b :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2
@@ -467,7 +464,8 @@ theorem neg_integral_integral_inner_add_eq (h : IsNavierStokesWeakSolution ν f 
     (by simpa only [one_mul] using hF) (by simpa only [one_mul] using hH)
     (by simpa only [one_mul] using hC)
   simp only [one_mul] at hsplit
-  rw [intervalIntegral_eq_integral_Ioo hab, intervalIntegral_eq_integral_Ioo hab, hsplit] at core
+  rw [intervalIntegral.integral_eq_integral_Ioo_of_le hab,
+    intervalIntegral.integral_eq_integral_Ioo_of_le hab, hsplit] at core
   have hΨ : (Ψ : ℝ × E → E) = Φ := TestFunction.coe_mk
   simp only [slice_apply, TestFunction.lineDerivOp_apply_eq_fderiv, hsl, hΨ] at core
   linarith
@@ -535,8 +533,8 @@ private theorem integral_deriv_mul_eq (h : IsNavierStokesSpaceTimeWeakSolution �
     hilbertSchmidtInner_smul_right] at key
   -- Split `∫ ψ weakDeriv` into its three terms, each integrable since `ψ` is bounded.
   have h₁ := integrable_integral_inner_of_integrable hf φ
-  have h₂ := integrable_integral_hilbertSchmidtInner_fderiv h.memLp_top φ
-  have h₃ := integrable_integral_inner_fderiv_apply h.memLp_top φ
+  have h₂ := integrable_integral_hilbertSchmidtInner_fderiv (h.memLp_top.integrable le_top) φ
+  have h₃ := integrable_integral_inner_fderiv_apply (h.memLp_top.mono_exponent le_top) φ
   obtain ⟨C, hC⟩ := hψ.continuous.bounded_above_of_compact_support hψc
   have hb {g : ℝ → ℝ} (hg : IntegrableOn g (Ioo a b) volume) :
       IntegrableOn (fun t ↦ ψ t * g t) (Ioo a b) volume :=
@@ -568,7 +566,8 @@ private theorem hasWeakLineDerivOn_integral_inner
   have hψa : ψ a = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ (hψs h).1.false
   have key := integral_deriv_mul_eq h hf hφ hψ hψc (hψs.trans Ioo_subset_Iio_self)
   rw [hψa, zero_mul, neg_zero, zero_sub] at key
-  rw [intervalIntegral_eq_integral_Ioo hab.le, intervalIntegral_eq_integral_Ioo hab.le]
+  rw [intervalIntegral.integral_eq_integral_Ioo_of_le hab.le,
+    intervalIntegral.integral_eq_integral_Ioo_of_le hab.le]
   simpa only [smul_eq_mul] using key
 
 /-- **The space-time weak formulation implies the weak formulation.** For `a < b` and
@@ -581,8 +580,9 @@ theorem IsNavierStokesSpaceTimeWeakSolution.isNavierStokesWeakSolution
   have hD (φ : 𝓓((⊤ : Opens E), E)) :
       IntegrableOn (fun t ↦ weakDeriv μ ν f u t φ) (Ioo a b) := by
     exact ((integrable_integral_inner_of_integrable hf φ).sub
-      ((integrable_integral_hilbertSchmidtInner_fderiv h.memLp_top φ).const_mul ν)).add
-      (integrable_integral_inner_fderiv_apply h.memLp_top φ)
+      ((integrable_integral_hilbertSchmidtInner_fderiv (h.memLp_top.integrable le_top)
+        φ).const_mul ν)).add
+      (integrable_integral_inner_fderiv_apply (h.memLp_top.mono_exponent le_top) φ)
   refine ⟨h.memLp, h.memLp_top, fun φ hφ ↦ hasWeakLineDerivOn_integral_inner h hab hf hφ (hD φ),
     fun φ hφ ↦ ?_⟩
   -- The initial value: test with `ψ t φ x` for `ψ` equal to one at `a` and vanishing at `b`, and
@@ -594,8 +594,8 @@ theorem IsNavierStokesSpaceTimeWeakSolution.isNavierStokesWeakSolution
   have hψb : ψ b = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl b (hψs h)
   have key := integral_deriv_mul_eq h hf hφ hψ hψc hψs
   have hibp := hw.integral_deriv_smul_eq_sub (hD φ) hv hgv hab.le (hψ.of_le (by simp))
-  rw [intervalIntegral_eq_integral_Ioo hab.le, intervalIntegral_eq_integral_Ioo hab.le, hψa,
-    hψb] at hibp
+  rw [intervalIntegral.integral_eq_integral_Ioo_of_le hab.le,
+    intervalIntegral.integral_eq_integral_Ioo_of_le hab.le, hψa, hψb] at hibp
   have e : ∫ t in Ioo a b, deriv ψ t * ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x, φ x⟫_ℝ ∂μ =
       ∫ t in Ioo a b, deriv ψ t * v t :=
     integral_congr_ae (hgv.mono fun t ht ↦ by simp only [ht])
