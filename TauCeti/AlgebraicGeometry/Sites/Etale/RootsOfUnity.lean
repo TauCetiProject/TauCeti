@@ -87,7 +87,7 @@ theorem exists_etale_surjective_specMap_isRoot_cyclotomic (R : CommRingCat.{u}) 
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
       0, Subsingleton.elim _ _⟩
-  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have : NeZero n := .of_neZero_natCast R (h := ⟨hn.ne_zero⟩)
   let f : R ⟶ CommRingCat.of (AdjoinRoot (cyclotomic n R)) := CommRingCat.ofHom (algebraMap _ _)
   have := etale_adjoinRoot_cyclotomic hn
   -- `R[X]/(Φ_n)` is free of rank `φ(n) > 0`, hence faithfully flat.
@@ -201,6 +201,29 @@ private lemma exists_opens_appTop_eq_pow {X : Scheme.{u}} (hn : IsUnit (n : Γ(X
 
 variable [IsInvertibleOn n S] {ζ : rootsOfUnity n Γ(S, ⊤)}
 
+/-- Over an étale `S`-scheme with a point, distinct elements of `ℤ/n` give distinct powers of
+`ζ`: `constToMuEtale ζ` is injective there. -/
+private lemma constToMuEtale_app_injective
+    (hζ : (cyclotomic n Γ(S, ⊤)).IsRoot (ζ : Γ(S, ⊤)ˣ)) {U : S.Etaleᵒᵖ} (x : U.unop.left) :
+    Function.Injective ((constToMuEtale ζ).app U) := by
+  intro a b h
+  let g := (U.unop.left.presheaf.germ ⊤ x (by simp)).hom.comp U.unop.hom.appTop.hom
+  have : IsInvertibleOn n U.unop.left := .of_hom (X := S) U.unop.hom
+  have hn := IsInvertibleOn.isUnit_stalk (n := n) x
+  have : NeZero n := .of_neZero_natCast _ (h := ⟨hn.ne_zero⟩)
+  have hp := isPrimitiveRoot_of_isRoot_cyclotomic hn (hζ.map_cyclotomic g)
+  have h' : Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ a.down.val) =
+      Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ b.down.val) := by
+    rw [← constToMuEtale_app_natCast, ← constToMuEtale_app_natCast, ZMod.natCast_zmod_val,
+      ZMod.natCast_zmod_val]
+    exact h
+  have h'' := congrArg (fun w ↦ (U.unop.left.presheaf.germ ⊤ x (by simp)).hom
+    (((w.toMul : rootsOfUnity n Γ(U.unop.left, ⊤)) : Γ(U.unop.left, ⊤)ˣ) :
+      Γ(U.unop.left, ⊤))) h'
+  simp only [toMul_ofMul, Subgroup.coe_pow, Units.val_pow_eq_pow_val,
+    restrictRootsOfUnity_coe_apply, map_pow] at h''
+  exact ULift.ext (ZMod.val_injective n (hp.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) h''))
+
 /-- Distinct elements of `ℤ/n` give powers of `ζ` that differ over every nonempty étale
 `S`-scheme, so `constToMuEtale ζ` is locally injective. -/
 private lemma isLocallyInjective_constToMuEtale
@@ -210,25 +233,8 @@ private lemma isLocallyInjective_constToMuEtale
     by_cases hab : a = b
     · subst hab
       simp
-    · have : IsEmpty U.unop.left := ⟨fun x ↦ hab ?_⟩
-      · exact (smallEtaleTopology S).superset_covering bot_le
-          (bot_mem_smallGrothendieckTopology _)
-      let g := (U.unop.left.presheaf.germ ⊤ x (by simp)).hom.comp U.unop.hom.appTop.hom
-      have hn : IsUnit (n : U.unop.left.presheaf.stalk x) := by
-        simpa only [map_natCast] using ((isInvertibleOn_iff_isUnit n S).1 ‹_›).map g
-      have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-      have hp := isPrimitiveRoot_of_isRoot_cyclotomic hn (hζ.map_cyclotomic g)
-      have h' : Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ a.down.val) =
-          Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ b.down.val) := by
-        rw [← constToMuEtale_app_natCast, ← constToMuEtale_app_natCast, ZMod.natCast_zmod_val,
-          ZMod.natCast_zmod_val]
-        exact h
-      have h'' := congrArg (fun w ↦ (U.unop.left.presheaf.germ ⊤ x (by simp)).hom
-        (((w.toMul : rootsOfUnity n Γ(U.unop.left, ⊤)) : Γ(U.unop.left, ⊤)ˣ) :
-          Γ(U.unop.left, ⊤))) h'
-      simp only [toMul_ofMul, Subgroup.coe_pow, Units.val_pow_eq_pow_val,
-        restrictRootsOfUnity_coe_apply, map_pow] at h''
-      exact ULift.ext (ZMod.val_injective n (hp.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) h''))
+    · have : IsEmpty U.unop.left := ⟨fun x ↦ hab (constToMuEtale_app_injective hζ x h)⟩
+      exact (smallEtaleTopology S).superset_covering bot_le (bot_mem_smallGrothendieckTopology _)
 
 /-- Every `n`-th root of unity is locally a power of `ζ`, so `constToMuEtale ζ` is locally
 surjective. -/
@@ -237,8 +243,8 @@ private lemma isLocallySurjective_constToMuEtale
     Presheaf.IsLocallySurjective (smallEtaleTopology S) (constToMuEtale ζ) where
   imageSieve_mem {U} t := by
     let φ : Γ(S, ⊤) →+* Γ(U.left, ⊤) := U.hom.appTop.hom
-    have hn : IsUnit (n : Γ(U.left, ⊤)) := by
-      simpa only [map_natCast] using ((isInvertibleOn_iff_isUnit n S).1 ‹_›).map φ
+    have : IsInvertibleOn n U.left := .of_hom (X := S) U.hom
+    have hn := (isInvertibleOn_iff_isUnit n U.left).1 this
     let t' : rootsOfUnity n Γ(U.left, ⊤) := Additive.toMul t
     choose V hV i hc using fun x ↦ exists_opens_appTop_eq_pow hn
       (z := φ ((ζ : Γ(S, ⊤)ˣ) : Γ(S, ⊤))) (hζ.map_cyclotomic φ)

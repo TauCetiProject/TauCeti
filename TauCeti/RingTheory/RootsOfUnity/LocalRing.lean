@@ -157,7 +157,7 @@ invertible, every `n`-th root of unity is a power `ζ ^ i`, with `i < n`, of any
 cyclotomic polynomial `Φ_n`. -/
 theorem exists_pow_eq_of_isRoot_cyclotomic {n : ℕ} (hn : IsUnit (n : R)) {ζ u : R}
     (hζ : (cyclotomic n R).IsRoot ζ) (hu : u ^ n = 1) : ∃ i < n, ζ ^ i = u := by
-  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have : NeZero n := .of_neZero_natCast R (h := ⟨hn.ne_zero⟩)
   have hζp := isPrimitiveRoot_of_isRoot_cyclotomic hn hζ
   obtain ⟨i, hi, h⟩ := (hζp.map_residue hn).eq_pow_of_pow_eq_one (ξ := residue R u)
     (by rw [← map_pow, hu, map_one])
