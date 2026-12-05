@@ -8,13 +8,14 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Homotopy.Basic
+import Mathlib.CategoryTheory.Monoidal.Closed.Types
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import Mathlib.Topology.LocallyFinite
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
-import TauCeti.Topology.Maps.Proper.Basic
+public import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.SecondCountable
 
 /-!
@@ -57,6 +58,9 @@ closed embedding.
   jointly cover it, so the corner is compact when both sides are
   (`TauCeti.TopCat.compactSpace_of_isPushout`) and connected when both sides are and the source
   is nonempty (`TauCeti.TopCat.connectedSpace_of_isPushout`).
+* `CategoryTheory.IsPushout.prodMap_of_isProperMap`: products with arbitrary parameter spaces
+  preserve pushouts whose maps into the corner are proper, including gluings along two closed
+  embeddings; the parameter space need not be locally compact.
 * `TauCeti.TopCat.secondCountableTopology_of_isPushout`: when both legs are closed embeddings, the
   corner is second countable when both sides are, as the proper image of their disjoint union.
 * `TauCeti.TopCat.range_union_iUnion_range_of_isPushout_sigma`,
@@ -496,3 +500,46 @@ theorem isClosedEmbedding_of_isPushout_sigma_of_comp [Finite ι] (hg : IsClosedE
 end PushoutSigma
 
 end TauCeti.TopCat
+
+namespace CategoryTheory.IsPushout
+
+open CategoryTheory Limits Topology
+
+universe u
+
+variable {A B C P : TopCat.{u}} {f : A ⟶ B} {g : A ⟶ C} {i : B ⟶ P} {j : C ⟶ P}
+
+/-- Taking a product with an arbitrary parameter space preserves a pushout whose two maps
+into its corner are proper. No local compactness assumption on the parameter is needed.
+In particular, this applies to gluing along two closed embeddings, whose cobase-change maps
+are closed embeddings and hence proper. -/
+theorem prodMap_of_isProperMap (sq : IsPushout f g i j)
+    (hi : IsProperMap i) (hj : IsProperMap j) (T : Type u) [TopologicalSpace T] :
+    IsPushout
+      (TopCat.ofHom ((ContinuousMap.id T).prodMap f.hom))
+      (TopCat.ofHom ((ContinuousMap.id T).prodMap g.hom))
+      (TopCat.ofHom ((ContinuousMap.id T).prodMap i.hom))
+      (TopCat.ofHom ((ContinuousMap.id T).prodMap j.hom)) := by
+  -- Products preserve the set pushout; proper product/sum maps give the final topology.
+  refine CategoryTheory.IsPushout.of_isPushout_forget ?_ ?_
+  · -- Forgetting ofHom (id.prodMap f.hom) is the Types whiskering T ◁ f:
+    -- both underlying maps send (t, a) to (t, f a), definitionally.
+    exact (CategoryTheory.MonoidalCategory.tensorLeft T).map_isPushout
+      ((forget TopCat).map_isPushout sq)
+  · intro s hs_i hs_j
+    have hproper : IsProperMap
+        (Sum.elim (Prod.map id i) (Prod.map id j) : (T × B) ⊕ (T × C) → T × P) :=
+      (isProperMap_id.prodMap hi).sumElim (isProperMap_id.prodMap hj)
+    have hsurj : Function.Surjective
+        (Sum.elim (Prod.map id i) (Prod.map id j) : (T × B) ⊕ (T × C) → T × P) := by
+      intro p
+      obtain ⟨b, hb⟩ | ⟨c, hc⟩ :=
+        (TauCeti.TopCat.range_union_range_of_isPushout sq).symm ▸ Set.mem_univ p.2
+      · exact ⟨.inl (p.1, b), Prod.ext rfl hb⟩
+      · exact ⟨.inr (p.1, c), Prod.ext rfl hc⟩
+    have hq := hproper.isClosedMap.isQuotientMap hproper.continuous hsurj
+    -- The two sum preimages are the product-leg preimages hs_i and hs_j:
+    -- Sum.elim on inl/inr reduces to Prod.map id i/j, as does ofHom (id.prodMap _).
+    exact hq.isCoinducing.isOpen_preimage.1 (isOpen_sum_iff.2 ⟨hs_i, hs_j⟩)
+
+end CategoryTheory.IsPushout
