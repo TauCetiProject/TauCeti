@@ -313,24 +313,21 @@ theorem principalMinorProd_eq_one_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_
   set s : Finset ι := univ.filter fun a ↦ t ≤ w a
   by_cases ht : t ≤ 0
   · rw [ite_eq_left ht, div_eq_one_iff_eq hx_det]
-    let e : {a // a ∈ s} ⊕ {a // a ∉ s} ≃ ι := Equiv.sumCompl (· ∈ s)
-    have hdet : x.det = (x.reindex e.symm e.symm).det := (det_reindex_self e.symm x).symm
-    have h21 : (x.reindex e.symm e.symm).toBlocks₂₁ = 0 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩
+    have hdet := Matrix.twoBlockTriangular_det x (· ∈ s) fun i hi j hj ↦ by
       have hwi : w i ≠ 0 := by
         simp only [s, mem_filter, mem_univ, true_and, not_le] at hi
         omega
       have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
-      simp [e, toBlocks₂₁, hx i j hwi, hij]
-    have h22 : (x.reindex e.symm e.symm).toBlocks₂₂ = 1 := by
+      simp [hx i j hwi, hij]
+    have h22 : x.toBlock (· ∉ s) (· ∉ s) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
       have hwi : w i ≠ 0 := by
         simp only [s, mem_filter, mem_univ, true_and, not_le] at hi
         omega
-      simp [e, toBlocks₂₂, hx i j hwi, Matrix.one_apply, Subtype.ext_iff]
-    rw [hdet, ← fromBlocks_toBlocks (x.reindex e.symm e.symm), h21, h22, det_fromBlocks_zero₂₁,
-      det_one, mul_one, principalMinor_def]
-    congr 1
+      simp [toBlock, hx i j hwi, Matrix.one_apply, Subtype.ext_iff]
+    rw [h22, det_one, mul_one] at hdet
+    rw [principalMinor_def, hdet]
+    convert rfl
   · rw [ite_eq_right ht, div_one]
     have h1 : x.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
