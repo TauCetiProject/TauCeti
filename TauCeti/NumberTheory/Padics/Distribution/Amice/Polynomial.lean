@@ -82,13 +82,11 @@ theorem polynomialFunctions_subset_range_eval :
 polynomial functions on `ℤ_p` are dense in `LA_h(E)` for its Gauss norm. -/
 theorem dense_setOf_eval_mem_polynomialFunctions :
     Dense {c : AnalyticStage p h E | eval S c ∈ ContinuousMap.polynomialFunctions ℤ_[p] E} := by
-  let e := (amiceEquiv p h S (E := E)).toHomeomorph
-  refine (e.surjective.denseRange.dense_image e.continuous
-    ZeroAtInftyContinuousMap.dense_setOf_finite_support).mono ?_
+  refine ((amiceEquiv p h S (E := E)).surjective.denseRange.dense_image
+    (amiceEquiv p h S).continuous ZeroAtInftyContinuousMap.dense_setOf_finite_support).mono ?_
   rintro _ ⟨d, hd, rfl⟩
-  have hsymm : (amiceEquiv p h S).symm (e d) = d := (amiceEquiv p h S).symm_apply_apply d
-  refine (eval_mem_polynomialFunctions_iff S (e d)).mpr ?_
-  rw [hsymm, ← Nat.cofinite_eq_atTop]
+  refine (eval_mem_polynomialFunctions_iff S _).mpr ?_
+  rw [LinearIsometryEquiv.symm_apply_apply, ← Nat.cofinite_eq_atTop]
   exact eventually_cofinite.mpr hd
 
 end TauCeti.AnalyticStage
