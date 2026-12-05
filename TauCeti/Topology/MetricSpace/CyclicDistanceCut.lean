@@ -77,6 +77,10 @@ The sampling of compact families of free Moore loops into these cuts is in
 
 * `TauCeti.isClosed_cyclicDistanceCut`, `TauCeti.isCompact_cyclicDistanceCut`: the cut is closed,
   and compact in a compact space.
+* `TauCeti.cyclicDistanceCut_eq_setOf_sq`: for nonnegative cut-offs, the cut is cut out by the
+  squared inequalities.
+* `TauCeti.isOpen_setOf_forall_dist_sub_one_lt`: the tuples whose edges are all shorter than `r`
+  form an open set.
 * `TauCeti.dist_cons_self_zero_sub_one`, `TauCeti.dist_cons_self_one_sub_one`,
   `TauCeti.dist_cons_self_succ_succ_sub_one`: the edge lengths after repeating the first vertex.
 * `TauCeti.cons_mem_cyclicDistanceCut`: repeating the first vertex maps one cut into another.
@@ -114,6 +118,14 @@ theorem mem_cyclicDistanceCut {δ : Fin (n + 1) → ℝ} {q : Fin (n + 1) → X}
     q ∈ cyclicDistanceCut δ ↔ ∀ i, dist (q i) (q (i - 1)) ≤ δ i :=
   Iff.rfl
 
+/-- For nonnegative cut-offs, the distance cut is cut out by the squared inequalities
+`d(qᵢ, qᵢ₋₁)² ≤ δᵢ²`. -/
+theorem cyclicDistanceCut_eq_setOf_sq {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, 0 ≤ δ i) :
+    cyclicDistanceCut (X := X) δ = {q | ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2} := by
+  ext q
+  simp only [mem_cyclicDistanceCut, mem_ofPred_eq, sub_nonneg]
+  exact forall_congr' fun i ↦ (sq_le_sq₀ dist_nonneg (hδ i)).symm
+
 /-- The distance cut is closed. -/
 theorem isClosed_cyclicDistanceCut (δ : Fin (n + 1) → ℝ) :
     IsClosed (cyclicDistanceCut (X := X) δ) := by
@@ -149,6 +161,12 @@ distance less than `r` from the next one. -/
 theorem dist_add_one_lt_of_forall_dist_sub_one_lt {r : ℝ} {q : Fin (n + 1) → X}
     (h : ∀ i, dist (q i) (q (i - 1)) < r) (i : Fin (n + 1)) : dist (q i) (q (i + 1)) < r := by
   simpa only [add_sub_cancel_right, dist_comm] using h (i + 1)
+
+/-- The cyclic tuples whose consecutive distances are all less than `r` form an open set. -/
+theorem isOpen_setOf_forall_dist_sub_one_lt (r : ℝ) :
+    IsOpen {q : Fin (n + 1) → X | ∀ i, dist (q i) (q (i - 1)) < r} := by
+  simp only [ofPred_forall]
+  exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
 
 /-- Repeating the first vertex keeps the closing edge `(q₀, qₙ)` at the vertex `0`. -/
 theorem dist_cons_self_zero_sub_one (q : Fin (n + 1) → X) :

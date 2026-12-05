@@ -64,7 +64,9 @@ constraints linearly independent, which is the transversality that the corner ch
 cut is a manifold with corners for almost every choice of cut-offs
 (`TauCeti.Manifold.ae_exists_isManifold_cyclicDistanceCut`), and at every stage for the cut-offs of
 `TauCeti.Manifold.exists_cutoffs_forall_isRegularPoint_dist_sub_one`
-(`TauCeti.Manifold.exists_cutoffs_isManifold_cyclicDistanceCut`). It is compact when `M` is.
+(`TauCeti.Manifold.exists_cutoffs_isManifold_cyclicDistanceCut`). When `M` is compact, the cut is
+a compact space by the `CompactSpace` instance on `TauCeti.cyclicDistanceCut`, from
+`TauCeti.isCompact_cyclicDistanceCut` in `TauCeti.Topology.MetricSpace.CyclicDistanceCut`.
 
 ## Main results
 
@@ -220,14 +222,6 @@ theorem exists_cutoffs_forall_isRegularPoint_dist_sub_one [SecondCountableTopolo
 
 section Corners
 
-/-- For nonnegative cut-offs, the distance cut is cut out by the squared inequalities
-`d(qᵢ, qᵢ₋₁)² ≤ δᵢ²`. -/
-private theorem cyclicDistanceCut_eq_setOf_sq {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, 0 ≤ δ i) :
-    cyclicDistanceCut (X := M) δ = {q | ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2} := by
-  ext q
-  simp only [mem_cyclicDistanceCut, mem_ofPred_eq, sub_nonneg]
-  exact forall_congr' fun i ↦ (sq_le_sq₀ dist_nonneg (hδ i)).symm
-
 /-- At a tuple `q` whose saturated edges have regular lengths, the squared constraints
 `δᵢ² - d(qᵢ, qᵢ₋₁)²` active at `q` have linearly independent differentials: the differential of
 an active constraint is `-2 δᵢ` times the differential of the edge length. -/
@@ -269,9 +263,9 @@ private theorem linearIndependent_mvfderiv_sq_sub_sq (hρ : ∀ x : M, IsNormalD
         (fun y : S → ℝ ↦ δ k ^ 2 - y (j k) ^ 2) ∘ g := rfl
     rw [hcomp, mvfderiv_comp_apply q hφ.differentiableAt.mdifferentiableAt hg, mvfderiv_eq_fderiv,
       hφ.fderiv]
-    simp only [ContinuousLinearMap.coe_comp, comp_apply, FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul]
-    rfl
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, smul_apply,
+      smul_eq_mul, ContinuousLinearMap.proj_apply]
+    rw [NormedSpace.fromTangentSpace_apply]
   rw [Fintype.linearIndependent_iff]
   intro c hc k
   obtain ⟨v, hv⟩ := isRegularPoint_iff.1 hsurj (Pi.single (j k) 1)
@@ -303,11 +297,14 @@ private theorem contMDiffOn_sq_sub_dist_sq (hρ : ∀ x : M, IsNormalDomain I M 
     (.of_forall fun _ ↦ ?_))).contMDiffWithinAt
   simp [dist_edist]
 
-/-- The tuples whose consecutive distances are all shorter than `ρ` form an open set. -/
-private theorem isOpen_setOf_forall_dist_lt :
-    IsOpen {q : Fin (n + 1) → M | ∀ i, dist (q i) (q (i - 1)) < ρ} := by
-  simp only [ofPred_forall]
-  exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
+/-- A property of atlases on subsets that holds for an atlas on `t` holds for that atlas
+transported to `s` along `s = t`. The atlas of the distance cut is such a transport of the atlas
+of the squared cut, so this carries both its manifold law and the smoothness of its inclusion. -/
+private theorem transport_chartedSpace {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {s t : Set X} (h : s = t) (P : ∀ u : Set X, ChartedSpace Y u → Prop) {c : ChartedSpace Y t}
+    (hc : P t c) : P s (h ▸ c) := by
+  subst h
+  exact hc
 
 section Atlas
 
@@ -334,9 +331,9 @@ transverse inequalities `δᵢ² - d(qᵢ, qᵢ₋₁)² ≥ 0`, and this is its
 @[instance_reducible]
 noncomputable def cyclicDistanceCutChartedSpace :
     ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) (cyclicDistanceCut (X := M) δ) :=
-  (cyclicDistanceCut_eq_setOf_sq (M := M) fun i ↦ (hδ i).le) ▸
+  (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le) ▸
     transverseCutChartedSpace (I := ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) (m := ∞)
-      (by simp) (by simp [Module.finrank_pi_fintype]) isOpen_setOf_forall_dist_lt
+      (by simp) (by simp [Module.finrank_pi_fintype]) (isOpen_setOf_forall_dist_sub_one_lt ρ)
       (contMDiffOn_sq_sub_dist_sq hρ δ)
       (fun _ hq ↦ forall_dist_lt_of_sq_sub_sq_nonneg hδ hδρ hq)
       (fun q _ ↦ linearIndependent_mvfderiv_sq_sub_sq hρ hδ hδρ hreg q)
@@ -348,34 +345,23 @@ distance cut `𝓛ⁿM` is a smooth manifold with corners for its atlas
 theorem isManifold_cyclicDistanceCut :
     letI := cyclicDistanceCutChartedSpace hρ hδ hδρ hreg
     IsManifold (𝓡c ((n + 1) * finrank ℝ E)) ∞ (cyclicDistanceCut (X := M) δ) := by
-  -- The atlas is that of the squared cut, transported along the equality of the two sets.
-  have key {s t : Set (Fin (n + 1) → M)} (h : s = t)
-      {c : ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) t}
-      (hc : letI := c; IsManifold (𝓡c ((n + 1) * finrank ℝ E)) ∞ t) :
-      letI : ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) s := h ▸ c
-      IsManifold (𝓡c ((n + 1) * finrank ℝ E)) ∞ s := by
-    subst h
-    exact hc
-  exact key (cyclicDistanceCut_eq_setOf_sq fun i ↦ (hδ i).le)
-    (isManifold_transverseCut _ _ _ _ _ _)
+  refine transport_chartedSpace (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le)
+    (fun (u : Set (Fin (n + 1) → M))
+        (c : ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) u) ↦
+      letI := c; IsManifold (𝓡c ((n + 1) * finrank ℝ E)) ∞ u) ?_
+  exact isManifold_transverseCut _ _ _ _ _ _
 
 /-- The inclusion of the distance cut into `Mⁿ⁺¹` is smooth for its atlas of corner charts. -/
 theorem contMDiff_subtypeVal_cyclicDistanceCut :
     letI := cyclicDistanceCutChartedSpace hρ hδ hδρ hreg
     ContMDiff (𝓡c ((n + 1) * finrank ℝ E)) (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) ∞
       (Subtype.val : cyclicDistanceCut (X := M) δ → Fin (n + 1) → M) := by
-  -- The atlas is that of the squared cut, transported along the equality of the two sets.
-  have key {s t : Set (Fin (n + 1) → M)} (h : s = t)
-      {c : ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) t}
-      (hc : letI := c; ContMDiff (𝓡c ((n + 1) * finrank ℝ E))
-        (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) ∞ (Subtype.val : t → Fin (n + 1) → M)) :
-      letI : ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) s := h ▸ c
-      ContMDiff (𝓡c ((n + 1) * finrank ℝ E)) (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) ∞
-        (Subtype.val : s → Fin (n + 1) → M) := by
-    subst h
-    exact hc
-  exact key (cyclicDistanceCut_eq_setOf_sq fun i ↦ (hδ i).le)
-    (contMDiff_subtypeVal_transverseCut _ _ _ _ _ _)
+  refine transport_chartedSpace (cyclicDistanceCut_eq_setOf_sq (X := M) fun i ↦ (hδ i).le)
+    (fun (u : Set (Fin (n + 1) → M))
+        (c : ChartedSpace (EuclideanQuadrant ((n + 1) * finrank ℝ E)) u) ↦
+      letI := c; ContMDiff (𝓡c ((n + 1) * finrank ℝ E))
+        (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) ∞ (Subtype.val : u → Fin (n + 1) → M)) ?_
+  exact contMDiff_subtypeVal_transverseCut _ _ _ _ _ _
 
 end Atlas
 
@@ -405,7 +391,8 @@ Definition 3.2.8). For `0 < ε ≤ ρ`, where every tangent ball of `M` of radiu
 domain, there are cut-offs `δ r ∈ ℝʳ⁺¹` for every stage `r`, with entries in `(ε/2, ε)` and growing
 from each stage to the next, `δ r i ≤ δ (r + 1) j`, such that every distance cut `𝓛ʳM` carries an
 atlas of corner charts making it a smooth manifold with corners, modelled on the quadrant of
-dimension `(r + 1) dim M`, whose inclusion into `Mʳ⁺¹` is smooth. It is compact when `M` is. -/
+dimension `(r + 1) dim M`, whose inclusion into `Mʳ⁺¹` is smooth. When `M` is compact, so are the
+cuts, by the `CompactSpace` instance on `TauCeti.cyclicDistanceCut`. -/
 theorem exists_cutoffs_isManifold_cyclicDistanceCut [SecondCountableTopology M]
     (hρ : ∀ x : M, IsNormalDomain I M x (ball 0 ρ)) {ε : ℝ} (hε : 0 < ε) (hερ : ε ≤ ρ) :
     ∃ δ : ∀ r : ℕ, Fin (r + 1) → ℝ, (∀ r i, δ r i ∈ Ioo (ε / 2) ε) ∧
