@@ -15,12 +15,14 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 /-!
 # Transformation identities and estimates for the one-variable Jacobi theta function
 
-Three identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity statement and two
-estimates for Mathlib's `jacobiTheta`, `θ(τ) = ∑_n e^{πi n² τ}`, complementing the transformation
-laws in `Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
+Transformation identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity
+statement and two estimates for Mathlib's `jacobiTheta`, `θ(τ) = ∑_n e^{πi n² τ}`, complementing
+the transformation laws in `Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
 
 ## Main results
 
+* `TauCeti.jacobiTheta_intCast_div_add`: splitting `θ(a/N + δ)` into residue classes modulo `N`
+  for `aN` even, followed by the functional equation on each class.
 * `TauCeti.jacobiTheta_sub_natCast_div_two`: splitting `n` by parity,
   `θ(τ - N/2) = e^{-πiN/2} θ(τ) + (1 - e^{-πiN/2}) θ(4τ)` for every natural number `N`.
 * `TauCeti.jacobiTheta_I_mul`: the functional equation on the imaginary axis,
@@ -32,6 +34,9 @@ laws in `Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
 * `TauCeti.norm_jacobiTheta₂_sub_one_le`: for real `z`, `‖θ₂(z, τ) - 1‖ ≤ ‖θ(i im τ) - 1‖`.
 * `TauCeti.tendsto_jacobiTheta_comap_im_atTop`: `θ(τ) → 1` as `im τ → ∞`.
 * `TauCeti.mdifferentiable_jacobiTheta_two_mul`: `z ↦ jacobiTheta (2 * z)` is holomorphic on `ℍ`.
+
+The rational-cusp splitting is adapted from B. Braams, `lean-DLMF`,
+`DLMF/Theta/GaussReciprocity.lean` (`jacobiTheta_rational_add`).
 -/
 
 public section
@@ -40,6 +45,58 @@ open Complex Filter Topology
 open scoped Manifold Real ComplexOrder UpperHalfPlane
 
 namespace TauCeti
+
+/-- **Splitting `θ(a/N + δ)` into residue classes.** For an integer `a` and a positive integer
+`N` with `aN` even, the factor `e^{πi n² a/N}` is constant on the class of `n ≡ r` modulo `N`,
+equal to `e^{aπi r²/N}`, and the remaining shifted theta series in `T = N²δ` is transformed by the
+functional equation:
+`θ(a/N + δ) = (-iN²δ)^{-1/2} ∑_{r < N} e^{aπi r²/N} θ₂(r/N, -1/(N²δ))`.
+For `im δ ≤ 0` both sides are the junk value `0`. -/
+theorem jacobiTheta_intCast_div_add (a : ℤ) (N : ℕ) [NeZero N] (heven : Even (a * N)) (δ : ℂ) :
+    jacobiTheta (a / N + δ) = 1 / (-I * (N ^ 2 * δ)) ^ (1 / 2 : ℂ) *
+      ∑ r : Fin N, cexp (a * π * I * (r : ℕ) ^ 2 / N) *
+        jacobiTheta₂ ((r : ℕ) / N) (-1 / (N ^ 2 * δ)) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+  set T : ℂ := N ^ 2 * δ with hT
+  have hTim : T.im = N ^ 2 * δ.im := by simp [hT, ← ofReal_natCast, ← ofReal_pow]
+  have hτim : ((a : ℂ) / N + δ).im = δ.im := by
+    rw [add_im, ← ofReal_intCast, ← ofReal_natCast, ← ofReal_div, ofReal_im, zero_add]
+  rcases le_or_gt δ.im 0 with hδ | hδ
+  · -- For `im δ ≤ 0` both theta values are the junk value `0`.
+    have him : (-1 / T).im ≤ 0 := by
+      rw [neg_div, one_div, neg_im, inv_im, neg_div, neg_neg, hTim]
+      exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by positivity) hδ)
+        (normSq_nonneg _)
+    rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_undef _ (hτim ▸ hδ)]
+    simp [jacobiTheta₂_undef _ him]
+  have hT0 : T ≠ 0 := mul_ne_zero (pow_ne_zero 2 hN) fun h ↦ by simp [h] at hδ
+  obtain ⟨b, hb⟩ := heven
+  have hb' : (a : ℂ) * N = b + b := by exact_mod_cast hb
+  rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂,
+    tsum_int_eq_sum_fin_tsum ((summable_jacobiTheta₂_term_iff _ _).2 (hτim ▸ hδ)) N,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  set x : ℂ := (r : ℕ) / N with hx
+  -- Each residue class is a shifted theta series in `T`, to which the functional equation applies.
+  have hterm (q : ℤ) : jacobiTheta₂_term (q * N + (r : ℕ)) 0 (a / N + δ) =
+      cexp (a * π * I * (r : ℕ) ^ 2 / N) * cexp (π * I * T * x ^ 2) *
+        jacobiTheta₂_term q (T * x) T := by
+    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add, ← Complex.exp_add,
+      ← (Complex.exp_periodic.int_mul (-(b * q ^ 2 + a * q * (r : ℕ)))) _]
+    congr 1
+    rw [hT, hx]
+    push_cast
+    field_simp
+    linear_combination ((q : ℂ) ^ 2 * N) * hb'
+  rw [tsum_congr hterm, tsum_mul_left, ← jacobiTheta₂, jacobiTheta₂_functional_equation,
+    mul_div_cancel_left₀ _ hT0]
+  have hcancel : cexp (π * I * T * x ^ 2) * cexp (-π * I * (T * x) ^ 2 / T) = 1 := by
+    rw [← Complex.exp_add, ← Complex.exp_zero]
+    congr 1
+    field_simp
+    ring
+  linear_combination (1 / (-I * T) ^ (1 / 2 : ℂ) * cexp (a * π * I * (r : ℕ) ^ 2 / N) *
+    jacobiTheta₂ x (-1 / T)) * hcancel
 
 /-- Splitting `θ(τ - N/2)` by the parity of `n`: the shift multiplies the even terms by `1` and
 the odd terms by `e^{-πiN/2}`, and the even terms alone form `θ(4τ)`. -/
@@ -55,9 +112,6 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
       h0 (τ - N / 2) (by simpa [← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div] using hτ)]
     ring
   rw [not_le] at hτ
-  -- Adding an integer multiple of `2πi` does not change `cexp`.
-  have hper (x : ℂ) (k : ℤ) : cexp (x + k * (2 * π * I)) = cexp x := by
-    rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
   have hτ' : 0 < (τ - N / 2).im := by
     rw [sub_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, sub_zero]
     exact hτ
@@ -68,14 +122,14 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
     simp [mul_comm]
   -- Even terms see the shift by `-N/2` as a multiple of `2πi`, odd terms as `-πiN/2`.
   have heven (q : ℤ) : jacobiTheta₂_term (2 * q) 0 (τ - N / 2) = jacobiTheta₂_term q 0 (4 * τ) := by
-    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← hper _ (q ^ 2 * N)]
+    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← (Complex.exp_periodic.int_mul (q ^ 2 * N)) _]
     congr 1
     push_cast
     ring
   have hodd (q : ℤ) : jacobiTheta₂_term (2 * q + 1) 0 (τ - N / 2) =
       cexp (-π * I * N / 2) * jacobiTheta₂_term (2 * q + 1) 0 τ := by
     rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add,
-      ← hper _ ((q ^ 2 + q) * N)]
+      ← (Complex.exp_periodic.int_mul ((q ^ 2 + q) * N)) _]
     congr 1
     push_cast
     ring

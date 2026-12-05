@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
+import TauCeti.Analysis.Complex.ImaginaryInfinity
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.TwoVariable
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The quadratic Gauss sum, from the Jacobi theta function
@@ -26,19 +26,10 @@ both sides vanish). Mathlib's
 the sign is genuinely archimedean: it depends on the choice of `e^{2πi/N}` among the primitive
 `N`-th roots of unity.
 
-The proof compares two asymptotic expansions of the Jacobi theta function
-`θ(τ) = ∑_n e^{πi n² τ}` (Mathlib's `jacobiTheta`) as `τ` tends to the cusp `2/N`, along the
-curve `τ = -1 / (iY - N/2)`, `Y → 0⁺`. Splitting `n` into residue classes modulo `N` and applying
-the functional equation `jacobiTheta₂_functional_equation` to each class expresses `θ(τ)` through
-the Gauss sum; splitting `n` by parity and applying the functional equation to
-`θ(-1/τ) = θ(iY - N/2)` expresses it through `θ(iY)` and `θ(4iY)`. The square roots of the two
-functional equations combine to the constant `(1 + i)√N` exactly, so the two expansions give an
-identity for every `Y > 0`. As `Y → 0⁺` the theta arguments in this identity, `i/Y`, `i/(4Y)` and
-the transformed arguments `1/(2N) + i/(4Y)` of the residue-class series, all tend to `i∞`, so
-their theta values tend to `1` (`θ(τ) → 1` as `im τ → ∞`), and the identity becomes the
-evaluation. This is the classical theta-function route of Landsberg and Schaar.
+Gauss's evaluation follows by conjugating Landsberg–Schaar reciprocity at `(m, n) = (2, N)`
+and evaluating the two-term sum `G(-N, 2)`.
 
-The same comparison at the cusp `-m/n`, along `τ = -m/n + it`, `t → 0⁺`, gives the
+Comparing two theta-function expansions at the cusp `-m/n` along `τ = -m/n + it`, `t → 0⁺`, gives
 **Landsberg–Schaar reciprocity** of the Gauss sums `G(m, n) = ∑_{k < n} e^{-πi k² m / n}`: for
 positive integers `m, n` with `mn` even,
 
@@ -46,9 +37,10 @@ positive integers `m, n` with `mn` even,
 n^{-1/2} G(m, n) = e^{-πi/4} m^{-1/2} G(-n, m),
 ```
 
-with principal square roots and no coprimality condition (DLMF 20.11.2). Directly, `√t θ(τ)`
-tends to `G(m, n) / n`; through the functional equation, `-1/τ` approaches the cusp `n/m`, and
-the same residue-class splitting there gives `G(-n, m)` divided by the limit of the square roots.
+with principal square roots, extending DLMF 20.11.2 to arbitrary common divisors.
+Directly, `√t θ(τ)` tends to `G(m, n) / n`; through the functional equation, `-1/τ` approaches
+the cusp `n/m`, and the same residue-class splitting there gives `G(-n, m)` divided by the limit
+of the square roots.
 
 ## Main definitions
 
@@ -86,301 +78,15 @@ adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 public section
 
 open Complex Filter Topology
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace TauCeti
-
-/-- Adding an integer multiple of `2πi` does not change `cexp`. -/
-private theorem cexp_add_int_mul_two_pi_I (x : ℂ) (k : ℤ) :
-    cexp (x + k * (2 * π * I)) = cexp x := by
-  rw [Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-
-/-- **Splitting `θ(a/N + δ)` into residue classes.** For an integer `a` and a positive integer
-`N` with `aN` even, the factor `e^{πi n² a/N}` is constant on the class of `n ≡ r` modulo `N`,
-equal to `e^{aπi r²/N}`, and the remaining shifted theta series in `T = N²δ` is transformed by the
-functional equation:
-`θ(a/N + δ) = (-iN²δ)^{-1/2} ∑_{r < N} e^{aπi r²/N} θ₂(r/N, -1/(N²δ))`.
-For `im δ ≤ 0` both sides are the junk value `0`. -/
-theorem jacobiTheta_intCast_div_add (a : ℤ) (N : ℕ) [NeZero N] (heven : Even (a * N)) (δ : ℂ) :
-    jacobiTheta (a / N + δ) = 1 / (-I * (N ^ 2 * δ)) ^ (1 / 2 : ℂ) *
-      ∑ r : Fin N, cexp (a * π * I * (r : ℕ) ^ 2 / N) *
-        jacobiTheta₂ ((r : ℕ) / N) (-1 / (N ^ 2 * δ)) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  set T : ℂ := N ^ 2 * δ with hT
-  have hTim : T.im = N ^ 2 * δ.im := by simp [hT, ← ofReal_natCast, ← ofReal_pow]
-  have hτim : ((a : ℂ) / N + δ).im = δ.im := by
-    rw [add_im, ← ofReal_intCast, ← ofReal_natCast, ← ofReal_div, ofReal_im, zero_add]
-  rcases le_or_gt δ.im 0 with hδ | hδ
-  · -- For `im δ ≤ 0` both theta values are the junk value `0`.
-    have him : (-1 / T).im ≤ 0 := by
-      rw [neg_div, one_div, neg_im, inv_im, neg_div, neg_neg, hTim]
-      exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by positivity) hδ)
-        (normSq_nonneg _)
-    rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_undef _ (hτim ▸ hδ)]
-    simp [jacobiTheta₂_undef _ him]
-  have hT0 : T ≠ 0 := mul_ne_zero (pow_ne_zero 2 hN) fun h ↦ by simp [h] at hδ
-  obtain ⟨b, hb⟩ := heven
-  have hb' : (a : ℂ) * N = b + b := by exact_mod_cast hb
-  rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂,
-    tsum_int_eq_sum_fin_tsum ((summable_jacobiTheta₂_term_iff _ _).2 (hτim ▸ hδ)) N,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  set x : ℂ := (r : ℕ) / N with hx
-  -- Each residue class is a shifted theta series in `T`, to which the functional equation applies.
-  have hterm (q : ℤ) : jacobiTheta₂_term (q * N + (r : ℕ)) 0 (a / N + δ) =
-      cexp (a * π * I * (r : ℕ) ^ 2 / N) * cexp (π * I * T * x ^ 2) *
-        jacobiTheta₂_term q (T * x) T := by
-    rw [jacobiTheta₂_term, jacobiTheta₂_term, ← Complex.exp_add, ← Complex.exp_add,
-      ← cexp_add_int_mul_two_pi_I _ (-(b * q ^ 2 + a * q * (r : ℕ)))]
-    congr 1
-    rw [hT, hx]
-    push_cast
-    field_simp
-    linear_combination ((q : ℂ) ^ 2 * N) * hb'
-  rw [tsum_congr hterm, tsum_mul_left, ← jacobiTheta₂, jacobiTheta₂_functional_equation,
-    mul_div_cancel_left₀ _ hT0]
-  have hcancel : cexp (π * I * T * x ^ 2) * cexp (-π * I * (T * x) ^ 2 / T) = 1 := by
-    rw [← Complex.exp_add, ← Complex.exp_zero]
-    congr 1
-    field_simp
-    ring
-  linear_combination (1 / (-I * T) ^ (1 / 2 : ℂ) * cexp (a * π * I * (r : ℕ) ^ 2 / N) *
-    jacobiTheta₂ x (-1 / T)) * hcancel
 
 /-- The principal square root of `w ^ 2` is `w` when `w` lies in the right half-plane. -/
 private theorem cpow_one_div_two_eq_of_sq {w z : ℂ} (h : w ^ 2 = z) (hw : 0 < w.re) :
     z ^ (1 / 2 : ℂ) = w := by
   rw [← h, one_div]
   exact sq_cpow_two_inv hw
-
-/-- If `N² (τ - 2/N) = -2NY / u`, `s² = u`, `0 < re s` and `0 ≤ im s`, then the
-principal square root of `-i · N² (τ - 2/N)` is `(1 + i)√(NY) / s`. -/
-private theorem cpow_one_div_two_neg_I_mul_sq_mul_sub {N : ℕ} {Y : ℝ} {u s τ : ℂ}
-    (hNpos : (0 : ℝ) < N) (hY : 0 < Y) (hs2 : s ^ 2 = u)
-    (hsre : 0 < s.re) (hsim : 0 ≤ s.im)
-    (hT : (N : ℂ) ^ 2 * (τ - 2 / N) = -(2 * N * Y) / u) :
-    (-I * ((N : ℂ) ^ 2 * (τ - 2 / N))) ^ (1 / 2 : ℂ) = (1 + I) * √(N * Y) * s⁻¹ := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hsre
-  have hu0 : u ≠ 0 := hs2 ▸ pow_ne_zero 2 hs0
-  have hnormSq : 0 < normSq s := normSq_pos.2 hs0
-  refine cpow_one_div_two_eq_of_sq ?_ ?_
-  · rw [mul_pow, mul_pow, inv_pow, hs2, ← ofReal_pow, Real.sq_sqrt (by positivity), hT]
-    field_simp
-    push_cast
-    linear_combination ((N : ℂ) * Y) * I_sq
-  · rw [mul_comm (1 + I), mul_assoc, re_ofReal_mul]
-    refine mul_pos (Real.sqrt_pos.2 (by positivity)) ?_
-    have : ((1 + I) * s⁻¹).re = (s.re + s.im) / normSq s := by
-      simp only [mul_re, add_re, add_im, one_re, one_im, I_re, I_im, inv_re, inv_im]
-      ring
-    rw [this]
-    positivity
-
-/-- For `s² = u` with `s` in the right half-plane, the square root arising
-from the second functional equation at `τ = i / u` is `s⁻¹`. -/
-private theorem cpow_one_div_two_neg_I_mul_eq_inv {u s τ : ℂ} (hs2 : s ^ 2 = u)
-    (hsre : 0 < s.re) (hτ : τ = I / u) :
-    (-I * τ) ^ (1 / 2 : ℂ) = s⁻¹ := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hsre
-  have hu0 : u ≠ 0 := hs2 ▸ pow_ne_zero 2 hs0
-  refine cpow_one_div_two_eq_of_sq ?_ ?_
-  · rw [inv_pow, hs2, hτ]
-    field_simp
-    simp [I_sq]
-  · rw [inv_re]
-    exact div_pos hsre (normSq_pos.2 hs0)
-
-/-- The second expansion of `θ(τ)` at `τ = i / (Y + iN/2)`: the functional equation, with the
-square root `s⁻¹` identified, gives `θ(τ) = s · θ(iY - N/2)`. -/
-private theorem jacobiTheta_eq_mul_jacobiTheta_I_mul_sub {N : ℕ} {Y : ℝ} {u s τ : ℂ}
-    (hu : u = Y + I * (N / 2)) (hτ : τ = I / u)
-    (hsqrtτ : (-I * τ) ^ (1 / 2 : ℂ) = s⁻¹) :
-    jacobiTheta τ = s * jacobiTheta (I * Y - N / 2) := by
-  rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_functional_equation, hsqrtτ,
-    jacobiTheta_eq_jacobiTheta₂]
-  have : -1 / τ = I * Y - N / 2 := by
-    rw [hτ, hu]
-    field_simp
-    linear_combination (-2 * (Y : ℂ)) * I_sq
-  simp [this]
-
-/-- The functional equation `jacobiTheta_I_mul` at `4Y`: `θ(4iY) = θ(i/(4Y)) / (2√Y)`. -/
-private theorem jacobiTheta_I_mul_four_mul {Y : ℝ} :
-    jacobiTheta (I * (4 * Y)) = jacobiTheta (I / (4 * Y)) / (2 * √Y) := by
-  have h4 : √(4 * Y) = 2 * √Y := by
-    rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  have h := jacobiTheta_I_mul (y := 4 * Y)
-  rw [h4] at h
-  push_cast at h
-  exact h
-
-/-- The point `τ = i / u`, `u = Y + i N / 2` with `Y ≠ 0`, at which the two expansions are compared:
-`N² (τ - 2 / N) = -2NY / u`, and the argument `-1 / (N² (τ - 2 / N))` of the residue-class
-series is `1 / (2N) + i / (4Y)`. -/
-private theorem sq_mul_sub_eq_and_neg_one_div_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : Y ≠ 0)
-    {u τ : ℂ} (hu : u = Y + I * (N / 2)) (hτ : τ = I / u) :
-    (N : ℂ) ^ 2 * (τ - 2 / N) = -(2 * N * Y) / u ∧
-      -1 / ((N : ℂ) ^ 2 * (τ - 2 / N)) = 1 / (2 * N) + I / (4 * Y) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
-  have hY0 : (Y : ℂ) ≠ 0 := ofReal_ne_zero.2 hY
-  have hure : u.re = Y := by simp [hu]
-  have hu0 : u ≠ 0 := fun h ↦ hY (by rw [← hure, h, zero_re])
-  have hT : (N : ℂ) ^ 2 * (τ - 2 / N) = -(2 * N * Y) / u := by
-    rw [hτ, eq_div_iff hu0]
-    field_simp
-    rw [hu]
-    ring
-  refine ⟨hT, ?_⟩
-  rw [hT, hu]
-  field_simp
-  ring
-
-/-- The two expansions of `θ(τ)` at `τ = -1 / (iY - N/2)`, equated. The square roots arising
-from the two functional equations combine to the constant `(1 + i)√N`. For `N = 0` or `Y ≤ 0`
-both sides are `0`. -/
-private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) (Y : ℝ) :
-    ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-        jacobiTheta₂ ((r : ℕ) / N) (1 / (2 * N) + I / (4 * Y)) =
-      √N * (1 + I) * (cexp (-π * I * N / 2) * jacobiTheta (I / Y) +
-        (1 - cexp (-π * I * N / 2)) / 2 * jacobiTheta (I / (4 * Y))) := by
-  rcases eq_or_ne N 0 with rfl | hN0
-  · simp
-  have : NeZero N := ⟨hN0⟩
-  rcases le_or_gt Y 0 with hY | hY
-  · -- For `Y ≤ 0` all theta values are the junk value `0`.
-    have him (c : ℝ) (hc : 0 < c) (w : ℝ) : ((w : ℂ) + I / (c * Y)).im ≤ 0 := by
-      rw [add_im, ofReal_im, zero_add, ← ofReal_mul, div_ofReal_im, I_im]
-      exact div_nonpos_of_nonneg_of_nonpos zero_le_one (mul_nonpos_of_nonneg_of_nonpos hc.le hY)
-    obtain ⟨h1, h4, h⟩ : _ ∧ _ ∧ _ :=
-      ⟨him 1 one_pos 0, him 4 four_pos 0, him 4 four_pos (1 / (2 * N))⟩
-    push_cast at h1 h4 h
-    simp only [zero_add, one_mul] at h1 h4
-    simp only [jacobiTheta₂_undef _ h, jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_undef _ h1,
-      jacobiTheta₂_undef _ h4, mul_zero, Finset.sum_const_zero, add_zero]
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne N))
-  -- With `u = Y + iN/2`, `s = √u` and `τ = i/u`, `jacobiTheta_intCast_div_add` writes `θ(τ)`
-  -- through the Gauss sum with the factor `s / ((1 + i)√(NY))`, and the functional equation at
-  -- `τ` writes it as `s · θ(iY - N/2)`. Both square roots are identified by squaring.
-  set u : ℂ := Y + I * (N / 2) with hu
-  have hure : u.re = Y := by simp [hu]
-  have huim : u.im = N / 2 := by simp [hu]
-  have huslit : u ∈ slitPlane := Or.inl (by rw [hure]; exact hY)
-  set s : ℂ := Complex.sqrt u
-  have hs2 : s ^ 2 = u := Complex.sq_sqrt u
-  have hsre : 0 < s.re := (Complex.sqrt_re_pos_iff u).2 huslit
-  have hsim : 0 ≤ s.im := Complex.sqrt_im_nonneg (by rw [huim]; positivity)
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hsre
-  -- The point `τ = i / u` has `-1 / τ = iY - N/2`, and `τ - 2/N` scaled by `N²` is `-2NY / u`.
-  set τ : ℂ := I / u with hτ
-  obtain ⟨hT, hTinv⟩ := sq_mul_sub_eq_and_neg_one_div_eq N hY.ne' hu hτ
-  -- The first expansion.
-  have hA := jacobiTheta_intCast_div_add 2 N (even_two_mul _) (τ - 2 / N)
-  rw [Int.cast_ofNat, add_sub_cancel, hTinv,
-    cpow_one_div_two_neg_I_mul_sq_mul_sub hNpos hY hs2 hsre hsim hT] at hA
-  -- The second expansion.
-  have hF := jacobiTheta_eq_mul_jacobiTheta_I_mul_sub hu hτ
-    (cpow_one_div_two_neg_I_mul_eq_inv hs2 hsre hτ)
-  have hB := jacobiTheta_sub_natCast_div_two N (τ := I * Y)
-  rw [show (4 : ℂ) * (I * Y) = I * (4 * Y) by ring, jacobiTheta_I_mul_four_mul,
-    jacobiTheta_I_mul] at hB
-  have hI : (1 + I) ≠ 0 := fun h ↦ by simpa using congrArg re h
-  have hsN : ((√N : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hNpos).ne'
-  have hsY : ((√Y : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hY).ne'
-  rw [Real.sqrt_mul hNpos.le, ofReal_mul, hF, hB] at hA
-  -- What remains is an identity of rational functions in these atoms.
-  generalize cexp (-π * I * N / 2) = ω, jacobiTheta (I / Y) = A, jacobiTheta (I / (4 * Y)) = B,
-    ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-      jacobiTheta₂ ((r : ℕ) / N) (1 / (2 * N) + I / (4 * Y)) = S at hA ⊢
-  field_simp at hA
-  linear_combination -hA / 2
-
-/-- As `Y → 0⁺`, the point `w + i / (cY)` tends to `i∞`, for `c > 0`. -/
-private theorem tendsto_add_I_div_nhdsGT_zero (w : ℂ) {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun Y : ℝ ↦ w + I / (c * Y)) (𝓝[>] 0) (comap im atTop) := by
-  refine tendsto_comap_iff.2 ?_
-  have : (fun Y : ℝ ↦ (w + I / (c * Y)).im) = fun Y ↦ w.im + c⁻¹ * Y⁻¹ := by
-    ext Y
-    rw [add_im, ← ofReal_mul, div_ofReal_im, I_im, one_div, mul_inv]
-  rw [Function.comp_def, this]
-  exact tendsto_atTop_add_const_left _ _
-    (tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.2 hc))
-
-/-- **Gauss's evaluation of the quadratic Gauss sum**: for every natural number `N`,
-`∑_{r < N} e^{2πi r²/N} = (1 + i)/2 · (1 + (-i)^N) · √N`. -/
-theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
-    ∑ r ∈ Finset.range N, cexp (2 * π * I * r ^ 2 / N) = (1 + I) / 2 * (1 + (-I) ^ N) * √N := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp
-  have : NeZero N := ⟨hN⟩
-  set ω : ℂ := cexp (-π * I * N / 2) with hω
-  have hω' : ω = (-I) ^ N := by
-    rw [hω, ← exp_neg_pi_div_two_mul_I, ← Complex.exp_natCast_mul]
-    ring_nf
-  -- Let `Y → 0⁺` in the exact identity `sum_mul_jacobiTheta₂_eq`.
-  have hθ (c : ℝ) (hc : 0 < c) :
-      Tendsto (fun Y : ℝ ↦ jacobiTheta (I / (c * Y))) (𝓝[>] 0) (𝓝 1) :=
-    tendsto_jacobiTheta_comap_im_atTop.comp (by
-      simpa only [zero_add] using tendsto_add_I_div_nhdsGT_zero 0 hc)
-  have hR : Tendsto (fun Y : ℝ ↦ √N * (1 + I) * (ω * jacobiTheta (I / Y) +
-      (1 - ω) / 2 * jacobiTheta (I / (4 * Y)))) (𝓝[>] 0)
-      (𝓝 (√N * (1 + I) * (ω * 1 + (1 - ω) / 2 * 1))) := by
-    have h1 := hθ 1 one_pos
-    simp only [ofReal_one, one_mul] at h1
-    have h4 := hθ 4 (by norm_num)
-    push_cast at h4
-    exact ((h1.const_mul ω).add (h4.const_mul _)).const_mul _
-  have hL : Tendsto (fun Y : ℝ ↦ ∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) *
-      jacobiTheta₂ ((r : ℕ) / N) (1 / (2 * N) + I / (4 * Y))) (𝓝[>] 0)
-      (𝓝 (∑ r : Fin N, cexp (2 * π * I * (r : ℕ) ^ 2 / N) * 1)) := by
-    refine tendsto_finsetSum _ fun r _ ↦ (Tendsto.const_mul _ ?_)
-    have h := tendsto_add_I_div_nhdsGT_zero (1 / (2 * N)) (c := 4) (by norm_num)
-    push_cast at h
-    exact (tendsto_jacobiTheta₂_comap_im_atTop _).comp h
-  have heq := tendsto_nhds_unique (hL.congr fun Y ↦ sum_mul_jacobiTheta₂_eq N Y) hR
-  rw [← Fin.sum_univ_eq_sum_range (fun r ↦ cexp (2 * π * I * r ^ 2 / N))]
-  simp only [mul_one] at heq
-  rw [heq, ← hω']
-  ring
-
-/-- **Half of Gauss's quadratic sum of modulus `4M`**:
-`∑_{k < 2M} e^{2πi k² / (4M)} = (1 + i) √M`. The summand has period `2M`, so this is half of
-the sum over the full range `r < 4M`. -/
-theorem sum_range_two_mul_cexp_two_pi_I_sq_div_four_mul (M : ℕ) :
-    ∑ k ∈ Finset.range (2 * M), cexp (2 * π * I * ((k : ℂ) ^ 2 / (4 * M))) =
-      (1 + I) * √(M : ℝ) := by
-  set f : ℕ → ℂ := fun k ↦ cexp (2 * π * I * ((k : ℂ) ^ 2 / (4 * M)))
-  rcases Nat.eq_zero_or_pos M with rfl | hM
-  · simp
-  have hM' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hM.ne'
-  -- The full Gauss sum of modulus `4M` runs over two periods of `f`.
-  have hper (k : ℕ) : f (2 * M + k) = f k := by
-    have h : 2 * π * I * (((2 * M + k : ℕ) : ℂ) ^ 2 / (4 * M)) =
-        2 * π * I * ((k : ℂ) ^ 2 / (4 * M)) + (k + M : ℕ) * (2 * π * I) := by
-      push_cast
-      field_simp
-      ring
-    simp only [f, h, Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
-  have hsum : ∑ r ∈ Finset.range (4 * M), cexp (2 * π * I * r ^ 2 / (4 * M : ℕ)) =
-      2 * ∑ k ∈ Finset.range (2 * M), f k := by
-    have hf (r : ℕ) : cexp (2 * π * I * r ^ 2 / (4 * M : ℕ)) = f r := by
-      simp only [f]
-      push_cast
-      ring_nf
-    simp only [hf]
-    rw [show 4 * M = 2 * M + 2 * M by ring, Finset.sum_range_add]
-    simp only [hper]
-    ring
-  have hgauss := sum_range_cexp_two_pi_I_sq_div (4 * M)
-  have hI : (-I) ^ (4 * M) = 1 := by
-    rw [pow_mul, show (-I) ^ 4 = 1 by ring_nf; rw [I_pow_four], one_pow]
-  have hsqrt : ((√((4 * M : ℕ) : ℝ) : ℝ) : ℂ) = 2 * √(M : ℝ) := by
-    have h4 : √(4 : ℝ) = 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-    rw [Nat.cast_mul, Nat.cast_ofNat, Real.sqrt_mul (by norm_num), h4]
-    push_cast
-    ring
-  rw [hsum, hI, hsqrt] at hgauss
-  linear_combination hgauss / 2
 
 /-! ### Landsberg–Schaar reciprocity -/
 
@@ -431,7 +137,7 @@ theorem tendsto_sqrt_mul_jacobiTheta_neg_intCast_div_add_I_mul (m : ℤ) (N : �
       (N : ℂ)⁻¹ * ∑ r : Fin N, cexp (-m * π * I * (r : ℕ) ^ 2 / N) := by
     rw [← Int.cast_neg, ← thetaGaussSum_neg_eq_sum_fin, neg_neg, div_eq_inv_mul]
   -- For `t > 0`, the residue-class splitting at `a = -m`, `δ = it` writes the left side as a
-  -- finite sum of theta values at `r / N + i / (N² t)`.
+  -- finite sum of theta values at `θ₂(r/N, i/(N²t))`.
   have heq : ∀ᶠ t in 𝓝[>] (0 : ℝ), (N : ℂ)⁻¹ * ∑ r : Fin N, cexp (-m * π * I * (r : ℕ) ^ 2 / N) *
       jacobiTheta₂ ((r : ℕ) / N) (I / ((((N : ℝ) ^ 2 : ℝ) : ℂ) * (t : ℝ))) =
         (√t : ℂ) * jacobiTheta (-m / N + I * t) := by
@@ -462,7 +168,7 @@ theorem tendsto_sqrt_mul_jacobiTheta_neg_intCast_div_add_I_mul (m : ℤ) (N : �
 
 /-- The theta function at `τ = -m/n + it` after the functional equation: `-1/τ` lies near the
 cusp `n/m`, and the residue-class splitting there gives, for `t > 0`, a finite sum of theta values
-at `r/m + 1/(mn) + i/(n²t)` with a prefactor continuous in `t`. -/
+`θ₂(r/m, 1/(mn) + i/(n²t))` with a prefactor continuous in `t`. -/
 private theorem eventually_sqrt_mul_jacobiTheta_neg_div_add_I_mul_eq (m n : ℕ) [NeZero m]
     [NeZero n] (heven : Even (m * n)) :
     ∀ᶠ t in 𝓝[>] (0 : ℝ), (√t : ℂ) * jacobiTheta (-(m : ℂ) / n + I * t) =
@@ -497,13 +203,16 @@ private theorem eventually_sqrt_mul_jacobiTheta_neg_div_add_I_mul_eq (m n : ℕ)
     push_cast
     field_simp
     linear_combination -(m : ℂ) * I_sq
+  have hroot_arg : -I * (-((m : ℂ) * n) * I * t / τ) =
+      (t : ℂ) * (-((m : ℂ) * n) / τ) := by
+    linear_combination ((m : ℂ) * n * t / τ) * I_sq
+  have hcusp : (n : ℂ) / m + δ = -1 / τ := by rw [hδ]; ring
   have hroot : (-I * ((m : ℂ) ^ 2 * δ)) ^ (1 / 2 : ℂ) =
       (√t : ℂ) * (-((m : ℂ) * n) / τ) ^ (1 / 2 : ℂ) := by
-    rw [hδ', show -I * (-((m : ℂ) * n) * I * t / τ) = (t : ℂ) * (-((m : ℂ) * n) / τ) by
-      linear_combination ((m : ℂ) * n * t / τ) * I_sq, ofReal_mul_cpow ht.le,
+    rw [hδ', hroot_arg, ofReal_mul_cpow ht.le,
       ← ofReal_sqrt_eq_cpow ht.le]
   have hθ := jacobiTheta_intCast_div_add n m (by exact_mod_cast (Nat.mul_comm m n ▸ heven)) δ
-  rw [Int.cast_natCast, show (n : ℂ) / m + δ = -1 / τ by rw [hδ]; ring, harg, hroot] at hθ
+  rw [Int.cast_natCast, hcusp, harg, hroot] at hθ
   rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_functional_equation]
   simp only [zero_pow two_ne_zero, mul_zero, zero_div, exp_zero, mul_one]
   rw [← jacobiTheta_eq_jacobiTheta₂, hθ]
@@ -513,11 +222,10 @@ private theorem eventually_sqrt_mul_jacobiTheta_neg_div_add_I_mul_eq (m n : ℕ)
 /-- The limit of `√t θ(-m/n + it)` as `t → 0⁺` computed through the functional equation: it is
 `G(-n, m)` divided by the limits `(im/n)^{1/2}` and `(n²)^{1/2}` of the two principal square roots
 of `eventually_sqrt_mul_jacobiTheta_neg_div_add_I_mul_eq`. -/
-private theorem tendsto_sqrt_mul_jacobiTheta_neg_div_add_I_mul_inv (m n : ℕ) [NeZero m]
-    [NeZero n] (heven : Even (m * n)) :
+private theorem tendsto_sqrt_mul_jacobiTheta_neg_div_add_I_mul_nhds_mul_thetaGaussSum
+    (m n : ℕ) [NeZero m] [NeZero n] (heven : Even (m * n)) :
     Tendsto (fun t : ℝ ↦ (√t : ℂ) * jacobiTheta (-(m : ℂ) / n + I * t)) (𝓝[>] 0)
-      (𝓝 (1 / ((-I * (-(m : ℂ) / n)) ^ (1 / 2 : ℂ) * (-((m : ℂ) * n) / (-(m : ℂ) / n)) ^
-        (1 / 2 : ℂ)) * thetaGaussSum (-(n : ℤ)) m)) := by
+      (𝓝 (1 / ((-I * (-(m : ℂ) / n)) ^ (1 / 2 : ℂ) * n) * thetaGaussSum (-(n : ℤ)) m)) := by
   have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne m)
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
   have hnR : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne n))
@@ -529,11 +237,12 @@ private theorem tendsto_sqrt_mul_jacobiTheta_neg_div_add_I_mul_inv (m n : ℕ) [
   have hu : -I * (-(m : ℂ) / n) ∈ slitPlane := by
     refine mem_slitPlane_iff.2 (Or.inr ?_)
     simp [← ofReal_natCast, ← ofReal_neg, ← ofReal_div, NeZero.ne m, NeZero.ne n]
+  have hdenom : -((m : ℂ) * n) / (-(m : ℂ) / n) = (n : ℂ) ^ 2 := by field_simp
   have hv : -((m : ℂ) * n) / (-(m : ℂ) / n) ∈ slitPlane := by
-    refine mem_slitPlane_iff.2 (Or.inl ?_)
-    rw [show -((m : ℂ) * n) / (-(m : ℂ) / n) = ((n : ℝ) ^ 2 : ℝ) by push_cast; field_simp,
-      ofReal_re]
-    positivity
+    rw [hdenom, ← ofReal_natCast, ← ofReal_pow]
+    exact mem_slitPlane_iff.2 (Or.inl (by rw [ofReal_re]; exact sq_pos_of_pos hnR))
+  have hroot : (-((m : ℂ) * n) / (-(m : ℂ) / n)) ^ (1 / 2 : ℂ) = n :=
+    cpow_one_div_two_eq_of_sq hdenom.symm (by simpa using hnR)
   have hcoef := tendsto_const_nhds (x := (1 : ℂ)).div
     ((((continuousAt_cpow_const (b := 1 / 2) hu).tendsto.comp (hτ.const_mul (-I)))).mul
       ((continuousAt_cpow_const (b := 1 / 2) hv).tendsto.comp (tendsto_const_nhds.div hτ hτ0)))
@@ -545,11 +254,13 @@ private theorem tendsto_sqrt_mul_jacobiTheta_neg_div_add_I_mul_inv (m n : ℕ) [
       (tendsto_add_I_div_nhdsGT_zero (1 / ((m : ℂ) * n)) (pow_pos hnR 2))).const_mul
         (cexp (n * π * I * (r : ℕ) ^ 2 / m))
   simp only [Function.comp_def, mul_one] at hsum hcoef
+  rw [hroot] at hcoef
   rw [thetaGaussSum_neg_eq_sum_fin, Int.cast_natCast]
   exact (hcoef.mul hsum).congr'
     ((eventually_sqrt_mul_jacobiTheta_neg_div_add_I_mul_eq m n heven).mono fun _ h ↦ h.symm)
 
-/-- **Landsberg–Schaar reciprocity** (DLMF 20.11.2): for positive integers `m, n` with `mn` even,
+/-- **Landsberg–Schaar reciprocity**, extending DLMF 20.11.2 to arbitrary common divisors:
+for positive integers `m, n` with `mn` even,
 `n^{-1/2} G(m, n) = e^{-πi/4} m^{-1/2} G(-n, m)`, where `G(-n, m) = ∑_{j < m} e^{πi j² n / m}`.
 No coprimality is needed. -/
 theorem thetaGaussSum_reciprocity {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (hmn : Even (m * n)) :
@@ -559,28 +270,109 @@ theorem thetaGaussSum_reciprocity {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (hmn : E
   have : NeZero n := ⟨hn.ne'⟩
   have hmR : (0 : ℝ) < m := Nat.cast_pos.2 hm
   have hnR : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
   -- Both limits of `√t θ(-m/n + it)` as `t → 0⁺`.
   have hleft := tendsto_sqrt_mul_jacobiTheta_neg_intCast_div_add_I_mul m n (by exact_mod_cast hmn)
   rw [Int.cast_natCast] at hleft
-  have heq := tendsto_nhds_unique hleft (tendsto_sqrt_mul_jacobiTheta_neg_div_add_I_mul_inv m n hmn)
+  have heq := tendsto_nhds_unique hleft
+    (tendsto_sqrt_mul_jacobiTheta_neg_div_add_I_mul_nhds_mul_thetaGaussSum m n hmn)
   -- The square roots in the limit.
   have hA : (-I * (-(m : ℂ) / n)) ^ (1 / 2 : ℂ) = √m / √n * cexp (π * I / 4) := by
-    rw [show -I * (-(m : ℂ) / n) = ((m / n : ℝ) : ℂ) * I by push_cast; ring,
-      ofReal_mul_I_cpow_one_half, abs_of_pos (by positivity), Real.sign_of_pos (by positivity),
-      Real.sqrt_div' _ hnR.le, show (π : ℂ) * ((1 : ℝ) : ℂ) / 4 * I = π * I / 4 by push_cast; ring]
+    have harg : -I * (-(m : ℂ) / n) = ((m / n : ℝ) : ℂ) * I := by push_cast; ring
+    rw [harg, ofReal_mul_I_cpow_one_half, abs_of_pos (by positivity),
+      Real.sign_of_pos (by positivity), Real.sqrt_div' _ hnR.le, ofReal_one, mul_one]
     push_cast
+    congr 2
     ring
-  have hB : (-((m : ℂ) * n) / (-(m : ℂ) / n)) ^ (1 / 2 : ℂ) = n :=
-    cpow_one_div_two_eq_of_sq (by field_simp) (by simpa using hnR)
   have hsqrt (k : ℕ) : (k : ℂ) ^ (-(1 / 2) : ℂ) = (√k : ℂ)⁻¹ := by
     rw [cpow_neg, ← ofReal_natCast, ← ofReal_sqrt_eq_cpow (Nat.cast_nonneg _)]
-  rw [hA, hB] at heq
+  rw [hA] at heq
   rw [hsqrt, hsqrt, exp_neg]
   have hsm : (√m : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hmR).ne'
   have hsn : (√n : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hnR).ne'
   field_simp at heq ⊢
   linear_combination heq
+
+/-- **Gauss's evaluation of the quadratic Gauss sum**: for every natural number `N`,
+`∑_{r < N} e^{2πi r²/N} = (1 + i)/2 · (1 + (-i)^N) · √N`. -/
+theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
+    ∑ r ∈ Finset.range N, cexp (2 * π * I * r ^ 2 / N) = (1 + I) / 2 * (1 + (-I) ^ N) * √N := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  have h := thetaGaussSum_reciprocity (m := 2) (by decide) (Nat.pos_of_ne_zero hN) (even_two_mul N)
+  have hsqrt (k : ℕ) : (k : ℂ) ^ (-(1 / 2) : ℂ) = (√k : ℂ)⁻¹ := by
+    rw [cpow_neg, ← ofReal_natCast, ← ofReal_sqrt_eq_cpow (Nat.cast_nonneg _)]
+  have htwo : thetaGaussSum (-(N : ℤ)) 2 = 1 + I ^ N := by
+    simp only [thetaGaussSum, Finset.sum_range_succ, Finset.sum_range_zero]
+    simp only [Nat.cast_zero, Nat.cast_one, zero_pow two_ne_zero, one_pow, mul_zero, zero_mul,
+      zero_div, neg_zero, Complex.exp_zero, zero_add, mul_one, Int.cast_neg, Int.cast_natCast]
+    conv_rhs => rw [← exp_pi_div_two_mul_I, ← Complex.exp_natCast_mul]
+    congr 2
+    ring
+  have hsum : conj (thetaGaussSum (2 : ℤ) N) =
+      ∑ r ∈ Finset.range N, cexp (2 * π * I * r ^ 2 / N) := by
+    simp only [thetaGaussSum, Int.cast_ofNat, map_sum, ← Complex.exp_conj, map_neg, map_div₀,
+      map_mul, map_pow, conj_ofReal, map_natCast, map_ofNat, conj_I]
+    congr 1
+    funext r
+    congr 1
+    ring
+  have hphase : conj (cexp (-(π * I / 4))) * (√2 : ℂ)⁻¹ = (1 + I) / 2 := by
+    rw [← Complex.exp_conj]
+    simp only [map_neg, map_div₀, map_mul, conj_ofReal, conj_I, map_ofNat]
+    have harg : -((π : ℂ) * -I / 4) = (π / 4 : ℝ) * I := by push_cast; ring
+    rw [harg, Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin,
+      Real.cos_pi_div_four, Real.sin_pi_div_four]
+    push_cast
+    field_simp
+  rw [hsqrt, hsqrt, htwo] at h
+  have hc := congrArg conj h
+  simp only [map_mul, map_inv₀, conj_ofReal, map_add, map_one, map_pow, conj_I,
+    Nat.cast_ofNat] at hc
+  rw [hsum, hphase] at hc
+  have hsN : (√N : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 (Nat.cast_pos.2
+    (Nat.pos_of_ne_zero hN))).ne'
+  field_simp at hc
+  linear_combination hc / 2
+
+/-- **Half of Gauss's quadratic sum of modulus `4M`**:
+`∑_{k < 2M} e^{2πi k² / (4M)} = (1 + i) √M`. The summand has period `2M`, so this is half of
+the sum over the full range `r < 4M`. -/
+theorem sum_range_two_mul_cexp_two_pi_I_sq_div_four_mul (M : ℕ) :
+    ∑ k ∈ Finset.range (2 * M), cexp (2 * π * I * ((k : ℂ) ^ 2 / (4 * M))) =
+      (1 + I) * √(M : ℝ) := by
+  set f : ℕ → ℂ := fun k ↦ cexp (2 * π * I * ((k : ℂ) ^ 2 / (4 * M)))
+  rcases Nat.eq_zero_or_pos M with rfl | hM
+  · simp
+  have hM' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hM.ne'
+  -- The full Gauss sum of modulus `4M` runs over two periods of `f`.
+  have hper (k : ℕ) : f (2 * M + k) = f k := by
+    have h : 2 * π * I * (((2 * M + k : ℕ) : ℂ) ^ 2 / (4 * M)) =
+        2 * π * I * ((k : ℂ) ^ 2 / (4 * M)) + (k + M : ℕ) * (2 * π * I) := by
+      push_cast
+      field_simp
+      ring
+    simp only [f, h, Complex.exp_add, Complex.exp_nat_mul_two_pi_mul_I, mul_one]
+  have hsum : ∑ r ∈ Finset.range (4 * M), cexp (2 * π * I * r ^ 2 / (4 * M : ℕ)) =
+      2 * ∑ k ∈ Finset.range (2 * M), f k := by
+    have hf (r : ℕ) : cexp (2 * π * I * r ^ 2 / (4 * M : ℕ)) = f r := by
+      simp only [f]
+      push_cast
+      ring_nf
+    simp only [hf]
+    rw [show 4 * M = 2 * M + 2 * M by ring, Finset.sum_range_add]
+    simp only [hper]
+    ring
+  have hgauss := sum_range_cexp_two_pi_I_sq_div (4 * M)
+  have hI : (-I) ^ (4 * M) = 1 := by
+    rw [pow_mul, show (-I) ^ 4 = 1 by ring_nf; rw [I_pow_four], one_pow]
+  have hsqrt : ((√((4 * M : ℕ) : ℝ) : ℝ) : ℂ) = 2 * √(M : ℝ) := by
+    have h4 : √(4 : ℝ) = 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    rw [Nat.cast_mul, Nat.cast_ofNat, Real.sqrt_mul (by norm_num), h4]
+    push_cast
+    ring
+  rw [hsum, hI, hsqrt] at hgauss
+  linear_combination hgauss / 2
 
 end TauCeti
