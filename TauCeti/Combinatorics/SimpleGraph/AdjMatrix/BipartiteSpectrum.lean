@@ -11,7 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Matrix.Spectrum
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+import TauCeti.Combinatorics.SimpleGraph.Bipartite
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
@@ -43,31 +43,20 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableR
 polynomial over any commutative ring. -/
 theorem IsBipartite.charpoly_neg_adjMatrix (h : G.IsBipartite) (R : Type*) [CommRing R] :
     (-(G.adjMatrix R)).charpoly = (G.adjMatrix R).charpoly := by
-  obtain ⟨col⟩ := h
-  let s : V → R := fun v ↦ if col v = 0 then 1 else -1
-  let D := diagonal s
+  obtain ⟨ε, hε, hpm⟩ := h.exists_sign (R := R)
+  have hsquare (v : V) : ε v * ε v = 1 := by
+    rcases hpm v with hv | hv <;> simp [hv]
+  let D := diagonal ε
   have hD : D * D = 1 := by
     rw [diagonal_mul_diagonal, ← diagonal_one]
     congr 1
-    funext v
-    unfold s
-    split <;> simp
+    exact funext hsquare
   have hconj : D * G.adjMatrix R * D = -G.adjMatrix R := by
     ext u v
     rw [mul_diagonal, diagonal_mul]
     by_cases hadj : G.Adj u v
-    · have hcolors := col.valid hadj
-      have opposed : col u = 0 ↔ col v ≠ 0 := by
-        have hne : (col u : ℕ) ≠ (col v : ℕ) := fun he ↦ hcolors (Fin.ext he)
-        have hu := (col u).isLt
-        have hv := (col v).isLt
-        simp only [← Fin.val_eq_val, Fin.val_zero]
-        omega
-      by_cases hu : col u = 0
-      · simp [s, adjMatrix_apply, hadj, hu, opposed.mp hu]
-      · have hv : col v = 0 := by simpa using mt opposed.mpr hu
-        simp [s, adjMatrix_apply, hadj, hu, hv]
-    · simp [s, adjMatrix_apply, hadj]
+    · simp [adjMatrix_apply, hadj, hε hadj, hsquare]
+    · simp [adjMatrix_apply, hadj]
   rw [← hconj, charpoly_mul_comm, ← mul_assoc, hD, one_mul]
 
 /-- Over a characteristic-zero commutative ring, the adjacency matrix has the same
@@ -83,18 +72,15 @@ theorem isBipartite_iff_charpoly_neg_adjMatrix (R : Type*) [CommRing R] [CharZer
   rw [hodd.neg_pow, trace_neg, trace] at htrace
   simp only [Matrix.diag, adjMatrix_pow_apply_eq_card_walk, ← Nat.cast_sum] at htrace
   let total := ∑ u : V, Fintype.card {p : G.Walk u u // p.length = w.length}
-  have hadd : (0 : R) = ((total + total : ℕ) : R) := calc
-    0 = -(total : R) + total := (neg_add_cancel _).symm
-    _ = (total : R) + total := congrArg (· + (total : R)) htrace
-    _ = _ := (Nat.cast_add _ _).symm
-  have hzero : total = 0 := by
-    have := Nat.cast_eq_zero.mp hadd.symm
-    omega
+  have hadd : ((total + total : ℕ) : R) = 0 := by
+    rw [Nat.cast_add]
+    exact neg_eq_iff_add_eq_zero.mp htrace
+  have hzero := Nat.cast_eq_zero.mp hadd
   have hpos : 0 < Fintype.card {p : G.Walk v v // p.length = w.length} :=
     Fintype.card_pos_iff.mpr ⟨⟨w, rfl⟩⟩
-  have hle := single_le_sum (f := fun u ↦
-    Fintype.card {p : G.Walk u u // p.length = w.length}) (fun u _ ↦ Nat.zero_le _) (mem_univ v)
-  change _ ≤ total at hle
+  have hle : Fintype.card {p : G.Walk v v // p.length = w.length} ≤ total :=
+    single_le_sum (f := fun u ↦ Fintype.card {p : G.Walk u u // p.length = w.length})
+      (fun u _ ↦ Nat.zero_le _) (mem_univ v)
   omega
 
 /-- A finite simple graph is bipartite if and only if opposite roots of its real adjacency
@@ -103,29 +89,8 @@ theorem isBipartite_iff_rootMultiplicity_neg :
     G.IsBipartite ↔ ∀ μ : ℝ,
       Polynomial.rootMultiplicity (-μ) (G.adjMatrix ℝ).charpoly =
         Polynomial.rootMultiplicity μ (G.adjMatrix ℝ).charpoly := by
-  let A := G.adjMatrix ℝ
-  have hroots : (-A).charpoly.roots = A.charpoly.roots.map (fun x ↦ -x) := by
-    have hscalar : (-1 : ℝ[X]) ^ Fintype.card V = C ((-1 : ℝ) ^ Fintype.card V) := by simp
-    rw [charpoly_neg, hscalar, roots_C_mul _ (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)),
-      roots_comp_neg_X]
-  have hneg (μ : ℝ) :
-      (-A).charpoly.roots.count (-μ) = A.charpoly.roots.count μ := by
-    rw [hroots, Multiset.count_map_eq_count' _ _ neg_injective]
   rw [isBipartite_iff_charpoly_neg_adjMatrix ℝ]
-  change (-A).charpoly = A.charpoly ↔ _
-  constructor
-  · intro h μ
-    change rootMultiplicity (-μ) A.charpoly = rootMultiplicity μ A.charpoly
-    simpa only [h, count_roots] using hneg μ
-  · intro h
-    have hm : (-A).charpoly.roots = A.charpoly.roots := by
-      apply Multiset.ext.mpr
-      intro μ
-      have he := hneg (-μ)
-      rw [neg_neg, count_roots, count_roots] at he
-      simpa only [count_roots] using he.trans (h μ)
-    have hA : A.IsHermitian := isHermitian_iff_isSymm.mpr (G.isSymm_adjMatrix (α := ℝ))
-    rw [hA.neg.splits_charpoly.eq_prod_roots_of_monic (charpoly_monic _),
-      hA.splits_charpoly.eq_prod_roots_of_monic (charpoly_monic _), hm]
+  exact charpoly_neg_eq_iff_rootMultiplicity_neg _
+    (isHermitian_iff_isSymm.mpr (G.isSymm_adjMatrix (α := ℝ))).splits_charpoly
 
 end SimpleGraph
