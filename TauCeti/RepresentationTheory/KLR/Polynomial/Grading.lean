@@ -53,6 +53,12 @@ def polynomialShift (c : σ → I) : ℤ :=
   ∑ a, ∑ b, if a < b then
     if c a < c b then -(A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0 else 0
 
+/-- The shift is the sum of the ordered contributions of all increasing position pairs. -/
+theorem polynomialShift_def (c : σ → I) :
+    polynomialShift A c = ∑ a, ∑ b, if a < b then
+      if c a < c b then -(A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0 else 0 :=
+  (rfl)
+
 /-- A single-colour polynomial summand has no shift. -/
 @[simp]
 theorem polynomialShift_const (i : I) : polynomialShift A (fun _ : σ ↦ i) = 0 := by
@@ -85,19 +91,24 @@ theorem mem_polynomialGrade (c : σ → I) (d : ℤ) (f : MvPolynomial σ k) :
       f.IsWeightedHomogeneous (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
         (d - polynomialShift A c) := Iff.rfl
 
+/-- The shifted polynomial pieces are the weighted pieces reindexed by subtraction of the shift.
+-/
+theorem polynomialGrade_eq_comp_subRight (c : σ → I) :
+    polynomialGrade (k := k) A c =
+      (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
+        (Equiv.subRight (polynomialShift A c)) := by
+  ext d f
+  simp [mem_polynomialGrade, Equiv.subRight_apply]
+
 /-- Each shifted polynomial summand is an internal direct sum of its integer-degree pieces. -/
 instance polynomialGradeDecomposition (c : σ → I) :
     DirectSum.Decomposition (polynomialGrade (k := k) A c) := by
   let := weightedDecomposition k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
-  have he : polynomialGrade (k := k) A c =
-      (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
-        (Equiv.subRight (polynomialShift A c)) := by
-    ext d f
-    simp [mem_polynomialGrade, Equiv.subRight_apply]
-  rw [he]
-  exact DirectSum.Decomposition.compEquiv
-    (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ)))
-    (Equiv.subRight (polynomialShift A c))
+  apply DirectSum.IsInternal.chooseDecomposition
+  rw [polynomialGrade_eq_comp_subRight]
+  exact (DirectSum.Decomposition.isInternal
+    (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ)))).comp_equiv
+      (Equiv.subRight (polynomialShift A c))
 
 /-- The degree-`d` component of a shifted summand is its weighted homogeneous component of
 weight `d - polynomialShift A c`. -/
@@ -107,24 +118,11 @@ theorem coe_decompose_polynomialGrade (c : σ → I) (f : MvPolynomial σ k) (d 
       weightedHomogeneousComponent (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
         (d - polynomialShift A c) f := by
   let := weightedDecomposition k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
-  have he : polynomialGrade (k := k) A c =
-      (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
-        (Equiv.subRight (polynomialShift A c)) := by
-    ext d f
-    simp [mem_polynomialGrade, Equiv.subRight_apply]
-  -- Generalize the family and its instance together so that reindexing also transports
-  -- the decomposition data; the component formula holds for every decomposition instance.
-  have component (G : ℤ → Submodule k (MvPolynomial σ k)) [DirectSum.Decomposition G]
-      (hG : G = (weightedHomogeneousSubmodule k
-        (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))) ∘
-          (Equiv.subRight (polynomialShift A c))) :
-      (DirectSum.decompose G f d : MvPolynomial σ k) =
-        weightedHomogeneousComponent (fun a ↦ (2 * A.symmetrizer (c a) : ℤ))
-          (d - polynomialShift A c) f := by
-    subst G
-    rw [DirectSum.decompose_compEquiv, DirectSum.equivCongrLeft_apply]
-    exact weightedDecomposition.decompose'_apply k _ f _
-  exact component _ he
+  have h := DirectSum.map_decompose_shift (polynomialGrade (k := k) A c)
+    (weightedHomogeneousSubmodule k (fun a ↦ (2 * A.symmetrizer (c a) : ℤ)))
+    (AddMonoidHom.id _) (Equiv.subRight (polynomialShift A c))
+    (Equiv.subRight _).injective (fun i x hx ↦ (mem_polynomialGrade A c i x).mp hx) d f
+  exact h.trans (weightedDecomposition.decompose'_apply k _ f _)
 
 /-- Multiplication by a dot raises the shifted degree by twice its colour's symmetrizer. -/
 theorem X_mul_mem_polynomialGrade (c : σ → I) (a : σ) {d : ℤ} {f : MvPolynomial σ k}
