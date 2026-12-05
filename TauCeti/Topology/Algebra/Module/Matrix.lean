@@ -184,8 +184,12 @@ def entryMask (r : m → n → Prop) [DecidableRel r] : Matrix m n M →L[R] Mat
 @[simp]
 theorem entryMask_apply (r : m → n → Prop) [DecidableRel r] (Z : Matrix m n M) (i : m) (j : n) :
     entryMask (R := R) r Z i j = if r i j then Z i j else 0 := by
-  change (if r i j then ContinuousLinearMap.id R M else 0) (Z i j) = _
-  split_ifs <;> rfl
+  -- `Matrix m n M` is not reducibly `m → n → M`, so `ContinuousLinearMap.coe_piMap'` does not
+  -- fire under `rw`/`simp` on the matrix-typed coercion; apply it through `congrFun` instead.
+  refine (congrFun (congrFun (congrFun (ContinuousLinearMap.coe_piMap' fun i : m ↦
+    ContinuousLinearMap.piMap fun j : n ↦
+      (if r i j then ContinuousLinearMap.id R M else 0 : M →L[R] M)) Z) i) j).trans ?_
+  by_cases h : r i j <;> simp [Pi.map, h]
 
 end EntryMask
 
