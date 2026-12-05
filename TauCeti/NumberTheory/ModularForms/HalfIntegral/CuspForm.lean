@@ -124,8 +124,9 @@ theorem ZeroAtCusps.neg (hf : ZeroAtCusps k f) : ZeroAtCusps k (-f) := by
 
 /-- A function vanishing at every cusp tends to zero at infinity. -/
 theorem ZeroAtCusps.isZeroAtImInfty (hf : ZeroAtCusps k f) : IsZeroAtImInfty f := by
-  rw [IsZeroAtImInfty, ZeroAtFilter, tendsto_zero_iff_norm_tendsto_zero]
-  simpa [IsZeroAtImInfty, ZeroAtFilter] using zeroAtCusps_iff.mp hf 1
+  have h : IsZeroAtImInfty fun z ↦ ‖f z‖ := by
+    simpa using zeroAtCusps_iff.mp hf 1
+  exact tendsto_zero_iff_norm_tendsto_zero.mpr h
 
 /-- **Products with a function vanishing at the cusps.** If `f` vanishes at every cusp in weight
 `k + 1/2` and `g` satisfies the cusp condition in weight `l + 1/2`, then every
@@ -275,51 +276,33 @@ theorem cuspMul_apply (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) (z : ℍ)
 
 /-- The cusp product is additive in the first factor. -/
 theorem add_cuspMul (f₁ f₂ : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
-    cuspMul (f₁ + f₂) g = cuspMul f₁ g + cuspMul f₂ g := by
-  simp only [cuspMul, ← map_add]
-  congr 1
-  apply Subtype.ext
-  exact HalfIntegralForm.add_mul _ _ _
+    cuspMul (f₁ + f₂) g = cuspMul f₁ g + cuspMul f₂ g :=
+  CuspForm.ext fun z ↦ by simp [add_mul]
 
 /-- The cusp product is additive in the second factor. -/
 theorem cuspMul_add (f : cuspSpace k Γ) (g₁ g₂ : HalfIntegralForm l Γ) :
-    cuspMul f (g₁ + g₂) = cuspMul f g₁ + cuspMul f g₂ := by
-  simp only [cuspMul, ← map_add]
-  congr 1
-  apply Subtype.ext
-  exact HalfIntegralForm.mul_add _ _ _
+    cuspMul f (g₁ + g₂) = cuspMul f g₁ + cuspMul f g₂ :=
+  CuspForm.ext fun z ↦ by simp [mul_add]
 
 /-- The cusp product commutes with complex scaling in the first factor. -/
 theorem smul_cuspMul (c : ℂ) (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
-    cuspMul (c • f) g = c • cuspMul f g := by
-  simp only [cuspMul, ← map_smul]
-  congr 1
-  apply Subtype.ext
-  exact HalfIntegralForm.smul_mul _ _ _
+    cuspMul (c • f) g = c • cuspMul f g :=
+  CuspForm.ext fun z ↦ by simp [mul_assoc]
 
 /-- The cusp product commutes with complex scaling in the second factor. -/
 theorem cuspMul_smul (c : ℂ) (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
-    cuspMul f (c • g) = c • cuspMul f g := by
-  simp only [cuspMul, ← map_smul]
-  congr 1
-  apply Subtype.ext
-  exact HalfIntegralForm.mul_smul _ _ _
+    cuspMul f (c • g) = c • cuspMul f g :=
+  CuspForm.ext fun z ↦ by simp [mul_left_comm]
 
 /-- The cusp product with zero on the left vanishes. -/
 @[simp]
-theorem zero_cuspMul (g : HalfIntegralForm l Γ) : cuspMul (0 : cuspSpace k Γ) g = 0 := by
-  rw [cuspMul, ← map_zero (CuspForm.equivCuspFormSubmodule _ _).symm]
-  congr 1
-  apply Subtype.ext
-  exact HalfIntegralForm.zero_mul _
+theorem zero_cuspMul (g : HalfIntegralForm l Γ) : cuspMul (0 : cuspSpace k Γ) g = 0 :=
+  CuspForm.ext fun z ↦ by simp
 
 /-- The cusp product with zero on the right vanishes. -/
 @[simp]
-theorem cuspMul_zero (f : cuspSpace k Γ) : cuspMul f (0 : HalfIntegralForm l Γ) = 0 := by
-  rw [cuspMul, ← map_zero (CuspForm.equivCuspFormSubmodule _ _).symm]
-  congr 1
-  apply Subtype.ext
-  exact HalfIntegralForm.mul_zero _
+theorem cuspMul_zero (f : cuspSpace k Γ) : cuspMul f (0 : HalfIntegralForm l Γ) = 0 :=
+  CuspForm.ext fun z ↦ by simp
 
 /-- Multiplication by theta on cusp forms, with values in integral-weight cusp forms. -/
 noncomputable def cuspMulTheta :
