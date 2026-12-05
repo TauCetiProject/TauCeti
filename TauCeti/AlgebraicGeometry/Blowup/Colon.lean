@@ -120,6 +120,14 @@ noncomputable def blowupTransform (P I : X.IdealSheafData) (r : ℕ) : P.blowup.
 theorem blowupTransform_def (P I : X.IdealSheafData) (r : ℕ) :
     P.blowupTransform I r = (I.comap P.blowupToBase).colon (P.comap P.blowupToBase ^ r) := (rfl)
 
+/-- An ideal sheaf is contained in the transform exactly when its product with the power of
+the exceptional divisor is contained in the total transform. -/
+theorem le_blowupTransform_iff {P I : X.IdealSheafData} {r : ℕ}
+    {K : P.blowup.IdealSheafData} :
+    K ≤ P.blowupTransform I r ↔
+      K * (P.comap P.blowupToBase) ^ r ≤ I.comap P.blowupToBase := by
+  rw [blowupTransform_def, le_colon_iff]
+
 /-- The transform of order zero is the total transform. -/
 @[simp]
 theorem blowupTransform_zero (P I : X.IdealSheafData) :
