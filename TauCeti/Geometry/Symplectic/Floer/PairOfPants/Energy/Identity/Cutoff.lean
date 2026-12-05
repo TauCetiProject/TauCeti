@@ -32,13 +32,15 @@ Testing a directional derivative `fderiv ℝ F z v` of a `C¹` function `F` on `
 integrates by parts on the plane to `-∫ dχ_T(v) F`
 (`TauCeti.Floer.integral_truncationCutoff_mul_fderiv`). For `T ≥ 1/2`, the derivative `dχ_T` is
 supported in the three end strips `endChart q '' endStrip q`
-(`TauCeti.Floer.fderiv_truncationCutoff_eq_zero`), and on each end `q` the two-form
-`dχ_T ∧ (a ds + b dt)` pulled back along the end chart with its Jacobian becomes `-±β'(±s - T)`
-times `(a ds + b dt)(dφ_q(∂_t))`
+(`TauCeti.Floer.fderiv_truncationCutoff_eq_zero`), and on each end `q` (for `T ≥ 0` and `±s ≥ 0`)
+the two-form `dχ_T ∧ (a ds + b dt)` pulled back along the end chart with its Jacobian becomes
+`-±β'(±s - T)` times `(a ds + b dt)(dφ_q(∂_t))`
 (`TauCeti.Floer.abs_det_mul_fderiv_truncationCutoff_wedge_endChart`). Letting `T → ∞`, integrals
 against `χ_T` converge by dominated convergence for integrable functions
-(`TauCeti.Floer.tendsto_integral_truncationCutoff_mul`) and by monotone convergence for functions
-nonnegative on `S` (`TauCeti.Floer.tendsto_ofReal_integral_truncationCutoff_mul`).
+(`TauCeti.Floer.tendsto_integral_truncationCutoff_mul`), and along heights `n + c` (`n : ℕ`) by
+monotone convergence for functions `e` nonnegative on `S` such that each truncated product
+`truncationCutoff (n + c) * e` is integrable
+(`TauCeti.Floer.tendsto_ofReal_integral_truncationCutoff_mul`).
 
 ## Main definitions
 
@@ -384,7 +386,7 @@ theorem tendsto_integral_truncationCutoff_mul {f : ℝ × ℝ → ℝ} (hf : Int
   · filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
     simpa using (tendsto_truncationCutoff hz).mul_const (f z)
 
-/-- The integral against a cutoff is bounded in norm by the `L¹` norm. -/
+/-- The integral of an integrable function against a cutoff is bounded in norm by its `L¹` norm. -/
 theorem norm_integral_truncationCutoff_mul_le {f : ℝ × ℝ → ℝ} (hf : Integrable f) (T : ℝ) :
     ‖∫ z, truncationCutoff T z * f z‖ ≤ ∫ z, ‖f z‖ :=
   (norm_integral_le_integral_norm _).trans <|
@@ -394,8 +396,9 @@ theorem norm_integral_truncationCutoff_mul_le {f : ℝ × ℝ → ℝ} (hf : Int
         rw [norm_mul, Real.norm_of_nonneg (truncationCutoff_mem_Icc T z).1]
         exact mul_le_of_le_one_left (norm_nonneg _) (truncationCutoff_mem_Icc T z).2
 
-/-- Monotone convergence of the truncated integrals at heights `n + c` of a function nonnegative on
-the thrice-punctured sphere. -/
+/-- Monotone convergence of the truncated integrals at heights `n + c` of a function `e`
+nonnegative on the thrice-punctured sphere, assuming each truncated product
+`fun z ↦ truncationCutoff (n + c) z * e z` is integrable. -/
 theorem tendsto_ofReal_integral_truncationCutoff_mul {e : ℝ × ℝ → ℝ} (c : ℝ)
     (he : ∀ z ∈ thricePuncturedSphereReal, 0 ≤ e z)
     (hχe : ∀ n : ℕ, Integrable fun z ↦ truncationCutoff (n + c) z * e z) :
