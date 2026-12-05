@@ -54,6 +54,16 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
   any commutative ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_of_coprime`: `[n]_x` divides `[n]_{x ^ c}` for `c` coprime
   to `n`, in any commutative ring.
+* `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
+  unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
+
+## Provenance
+
+* `TauCeti.mul_pow_sub_one_dvd_pow_sub_one` is adapted and generalized from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicComparison/Crystalline/ComparisonMap.lean`
+  (`New.Variety.CrysPeriodAlgebra.p_mul_teichmuller_sub_one_dvd`).
 -/
 
 public section
@@ -234,5 +244,13 @@ theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [CommRing R] (x : R) {n
     rw [hi]
     exact ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)).mul_left _
   simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+
+
+/-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
+`c * (x ^ m - 1) ∣ x ^ l - 1`. -/
+theorem mul_pow_sub_one_dvd_pow_sub_one {R : Type*} [CommRing R] {c x : R} {m l : ℕ}
+    (hc : c ∣ ∑ i ∈ range l, x ^ i) (hu : IsUnit (∑ i ∈ range m, x ^ i)) :
+    c * (x ^ m - 1) ∣ x ^ l - 1 := by
+  simpa only [geom_sum_mul] using mul_dvd_mul hc (hu.mul_left_dvd.mpr (dvd_refl (x - 1)))
 
 end TauCeti

@@ -111,15 +111,16 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {e : M → F}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **The Floer equation on the plane piece of a capping datum.** Let `u` be a `C³` solution of the
-Floer equation of the capping datum `K_L`, `L > 4`, on the capped cylinder for structures `Jk`. On
-a set `Ω'` of the plane lying outside the circle `s_∞ = -L/2`, on which `Jk ∘ ψ_L = J'`, the map
-`u ∘ ψ_L` is `C³` and solves the Floer equation of the negative plane datum of `Hb q` for `J'`. -/
+/-- **The Floer equation on the plane piece of a capping datum.** Let `u` be a `Cⁿ` solution of the
+Floer equation of the capping datum `K_L`, `L > 4`, `n ≥ 1`, on the capped cylinder for structures
+`Jk`. On a set `Ω'` of the plane lying outside the circle `s_∞ = -L/2`, on which `Jk ∘ ψ_L = J'`,
+the map `u ∘ ψ_L` is `Cⁿ` and solves the Floer equation of the negative plane datum of `Hb q` for
+`J'`. -/
 theorem contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf (hq : q ≠ inf)
     (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
-    {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u {z | equivRealProdCLM.symm z = q.endCenter ∨
+    {n : WithTop ℕ∞} (hn : 1 ≤ n) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u {z | equivRealProdCLM.symm z = q.endCenter ∨
       equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
     {Jk J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hfl : ∀ z, equivRealProdCLM.symm z = q.endCenter ∨
@@ -133,7 +134,7 @@ theorem contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf
     {Ω' : Set (ℝ × ℝ)}
     (hwL : ∀ w ∈ Ω', inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
     (hJΩ' : ∀ w ∈ Ω', Jk (realChart (q.plumbingMap L) w) = J' w) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u ∘ realChart (q.plumbingMap L)) Ω' ∧
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart (q.plumbingMap L)) Ω' ∧
       ∀ w ∈ Ω', IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J' w ((u ∘ realChart (q.plumbingMap L)) w))
         (ω.perturbedMFDeriv
@@ -151,7 +152,7 @@ theorem contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf
   rw [hJΩ' w hw] at h
   exact ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf hq hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) hL (hwL w hw)
-    ((hu.contMDiffAt (hPo.mem_nhds (hψP hw))).mdifferentiableAt (by norm_num)) h
+    ((hu.contMDiffAt (hPo.mem_nhds (hψP hw))).mdifferentiableAt (one_pos.trans_le hn).ne') h
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The Floer equation on the pair-of-pants piece of a capping datum.** Let `u` solve the Floer
@@ -374,7 +375,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
     (hwL k) ((hu k).of_le (by norm_num)) (hE k)
   -- `uₖ ∘ ψₖ` solves the Floer equation of the plane datum on `Ω'`.
   have hf (k : ℕ) := contMDiffOn_and_isComplexLinearMap_comp_realChart_plumbingMap_single_inf hq
-    hHb hHbs (hL4 k) (hu k) (hfl k) (fun w hw ↦ hwL k w (hΩ'D hw)) (hJΩ' k)
+    hHb hHbs (hL4 k) (by norm_num) (hu k) (hfl k) (fun w hw ↦ hwL k w (hΩ'D hw)) (hJΩ' k)
   exact hconv hΩ' hΩ'D (fun k ↦ (hf k).1) (fun k ↦ (hf k).2) (fun k ↦ (h k).1) fun k ↦ (h k).2
 
 /-- **The pair-of-pants piece at the long-neck end of a capping family, in a closed manifold.**
