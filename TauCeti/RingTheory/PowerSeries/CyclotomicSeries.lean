@@ -182,7 +182,7 @@ def cyclotomicSeriesUnit (a : ℕ) (ha : IsUnit (a : R)) : R⟦X⟧ˣ :=
 
 @[simp]
 theorem coe_cyclotomicSeriesUnit (a : ℕ) (ha : IsUnit (a : R)) :
-    (cyclotomicSeriesUnit a ha : R⟦X⟧) = cyclotomicSeries a := (rfl)
+    (cyclotomicSeriesUnit a ha : R⟦X⟧) = cyclotomicSeries a := IsUnit.unit_spec _
 
 /-- A unit of `R⟦X⟧` is the cyclotomic unit series exactly when its value is `f_a`. -/
 theorem eq_cyclotomicSeriesUnit_iff {a : ℕ} (ha : IsUnit (a : R)) {u : R⟦X⟧ˣ} :
@@ -203,9 +203,9 @@ theorem cyclotomicSeries_mul_inv_cyclotomicSeriesUnit (a : ℕ) (ha : IsUnit (a 
 @[simp]
 theorem constantCoeff_inv_cyclotomicSeriesUnit (a : ℕ) (ha : IsUnit (a : R)) :
     constantCoeff (((cyclotomicSeriesUnit a ha)⁻¹ : R⟦X⟧ˣ) : R⟦X⟧) = ↑ha.unit⁻¹ := by
-  rw [← ha.unit.mul_left_inj, Units.inv_mul, IsUnit.unit_spec, mul_comm,
-    ← constantCoeff_cyclotomicSeries (R := R), ← map_mul,
-    cyclotomicSeries_mul_inv_cyclotomicSeriesUnit, map_one]
+  refine Units.eq_inv_of_mul_eq_one_left ?_
+  simpa only [map_mul, map_one, constantCoeff_cyclotomicSeries, IsUnit.unit_spec, mul_comm] using
+    congrArg constantCoeff (cyclotomicSeries_mul_inv_cyclotomicSeriesUnit a ha)
 
 /-- The cyclotomic unit series commutes with every change of coefficients. -/
 @[simp]
@@ -376,10 +376,10 @@ theorem mahlerLogDeriv_eq_neg_one_sub_smoothingSeries {a : ℕ} (ha : IsUnit (a 
 example : coeff 1 (mahlerLogDeriv (cyclotomicSeriesUnit 3 (by norm_num) : ℚ⟦X⟧ˣ)) = 2 / 3 := by
   have h0 := two_mul_constantCoeff_smoothingSeries (R := ℚ) 3 (by norm_num)
   have h := congrArg (coeff 2) (smoothingSeries_spec (R := ℚ) 3 (by norm_num))
-  rw [mul_assoc, coeff_succ_X_mul, coeff_mul, Finset.Nat.antidiagonal_succ, Finset.sum_cons,
-    Finset.Nat.antidiagonal_zero] at h
+  rw [mul_assoc, coeff_succ_X_mul, coeff_mul, Finset.Nat.sum_antidiagonal_succ,
+    Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at h
   rw [mahlerLogDeriv_cyclotomicSeriesUnit, ← map_natCast C, map_sub, map_sub, coeff_C, coeff_one]
-  simp [coeff_zero_eq_constantCoeff_apply, Nat.choose] at h h0 ⊢
+  norm_num [coeff_zero_eq_constantCoeff_apply] at h h0 ⊢
   linarith
 
 -- At `a = 1` the negative-parameter unit is `-(1 + X)⁻¹`, whose logarithmic derivative is `-1`.
