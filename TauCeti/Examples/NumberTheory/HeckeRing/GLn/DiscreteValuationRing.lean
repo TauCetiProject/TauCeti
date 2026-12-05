@@ -51,13 +51,11 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 -- `n = 2`, `q = 3`: `T^{(1)}` has `q + 1 = 4` cosets.
 example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
     (minusculeCoset R π 2 1).degree = 4 := by
-  rw [degree_minusculeCoset hϖ hπ (by norm_num), hq]
-  simp [gaussianBinomial_succ_succ]
+  rw [degree_minusculeCoset_two_one hϖ hπ, hq]
 
--- `n = 2`, `q = 3`: `T^{(2)}` is a single coset.
-example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
-    (minusculeCoset R π 2 2).degree = 1 := by
-  rw [degree_minusculeCoset hϖ hπ le_rfl, hq, gaussianBinomial_self]
+-- `n = 2`: `T^{(2)}` is a single coset, for every `q`.
+example : (minusculeCoset R π 2 2).degree = 1 :=
+  degree_minusculeCoset_self R π 2
 
 -- `n = 3`, `q = 2`: `T^{(1)}` and `T^{(2)}` have `7` cosets each.
 example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 2) :

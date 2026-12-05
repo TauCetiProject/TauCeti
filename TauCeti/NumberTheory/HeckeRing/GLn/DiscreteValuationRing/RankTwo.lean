@@ -21,12 +21,12 @@ residue field `k` with `q` elements, and let `K₀ = GL₂(R)`. Write `η = diag
 (`HeckeRing.GLn.minusculeDiag π 2 1`), so that `η² = diag(π², 1)`, and let `π` also denote the
 central scalar matrix (`HeckeRing.GLn.minusculeDiag π 2 2`). Let `Δ` be a submonoid of `GL₂(K)`
 containing `η` and forming a Hecke pair with `K₀`, such as all of `GL₂(K)` when `K` is the
-fraction field of `R` and `k` is finite, or the invertible matrices with integral entries. Such a
-`Δ` contains `η²` and, since it contains `K₀`, the scalar `π`
-(`HeckeRing.GLn.minusculeDiag_two_two_mem`). Its existence forces `k` to be finite, as `K₀ η K₀`
-is then a finite union of left cosets, one for each line in `k²`. In the Hecke ring of `(Δ, K₀)`,
-over any coefficient semiring, put `T = [K₀ η K₀]`, `T(ϖ²) = [K₀ η² K₀]` and `S = [K₀ π K₀]`,
-each a single double coset. This file proves
+fraction field of `R` and `k` is finite, or the elements of `GL₂(K)` whose entries lie in `R`
+(integral matrices with nonzero determinant). Such a `Δ` contains `η²` and, since it contains `K₀`,
+the scalar `π` (`HeckeRing.GLn.minusculeDiag_two_two_mem`). Its existence forces `k` to be
+finite, as `K₀ η K₀` is then a finite union of left cosets, one for each line in `k²`. In the Hecke
+ring of `(Δ, K₀)`, over any coefficient semiring, put `T = [K₀ η K₀]`, `T(ϖ²) = [K₀ η² K₀]` and
+`S = [K₀ π K₀]`, each a single double coset. This file proves
 
 `T² = T(ϖ²) + (q + 1) S`
 
@@ -50,8 +50,10 @@ The proof computes the structure constants of `T · T`.
   forces `σ ∈ η K₀ η⁻¹`, that is `σ η K₀ = η K₀`; so only the left coset `η K₀` contributes, and
   the coefficient is one.
 
-Applying the degree homomorphism gives the number of left cosets in `K₀ η² K₀`, namely `q² + q`
-(`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`).
+The double cosets `K₀ η K₀` and `K₀ π K₀` are unions of `q + 1` and `1` left cosets
+(`HeckeRing.GLn.degree_minusculeCoset_two_one`, `HeckeRing.GLn.degree_minusculeCoset_self`).
+Applying the degree homomorphism to the relation then gives the number of left cosets in
+`K₀ η² K₀`, namely `q² + q` (`HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`).
 
 ## Main results
 
@@ -59,6 +61,7 @@ Applying the degree homomorphism gives the number of left cosets in `K₀ η² K
   ring of any submonoid `Δ` as above.
 * `HeckeRing.GLn.single_minusculeCoset_two_one_mul_self`: the same relation in the Hecke ring of
   `(GL₂(K), GL₂(R))`, for `K` the fraction field of `R`.
+* `HeckeRing.GLn.degree_minusculeCoset_two_one`: `K₀ η K₀` is the union of `q + 1` left cosets.
 * `HeckeRing.GLn.degree_mk_minusculeDiag_two_one_sq`: `K₀ η² K₀` is the union of `q² + q` left
   cosets.
 
@@ -81,8 +84,9 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 section Support
 
 open Matrix in
-/-- For `k ∈ GL₂(R)`, the product `η k η`, with `η = diag(π, 1)`, lies in `GL₂(R) η² GL₂(R)` when
-the lower-right entry of `k` is a unit, and in `GL₂(R) π GL₂(R)` otherwise. -/
+/-- For `k ∈ GL₂(R)`, the product `η k η`, with `η = diag(π, 1)`, lies in `GL₂(R) η² GL₂(R)` or in
+`GL₂(R) π GL₂(R)`. The proof splits on the lower-right entry of `k`: when it is a unit the product
+lies in the first double coset, and otherwise in the second. -/
 private theorem minusculeDiag_mul_mul_mem_doubleCoset_sq_or_scalar (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {k : GL (Fin 2) K} (hk : k ∈ integralGL R K (Fin 2)) :
     minusculeDiag π 2 1 * k * minusculeDiag π 2 1 ∈
@@ -273,16 +277,12 @@ private theorem finite_residueField_of_mem (hϖ : Irreducible ϖ) (hπ : algebra
 
 variable [Finite (ResidueField R)]
 
-/-- `K₀ η K₀` is the union of `q + 1` left cosets. -/
-private theorem degree_minusculeCoset_two_one (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
+/-- **`K₀ η K₀` is the union of `q + 1` left cosets**, where `K₀ = GL₂(R)`, `η = diag(π, 1)` and
+`q` is the size of the residue field. -/
+theorem degree_minusculeCoset_two_one (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
     (minusculeCoset R π 2 1).degree = Nat.card (ResidueField R) + 1 := by
   rw [degree_minusculeCoset hϖ hπ (by norm_num), gaussianBinomial_succ_succ,
     gaussianBinomial_self, gaussianBinomial_zero_right, pow_one, _root_.mul_one, add_comm]
-
-/-- The central double coset `K₀ π K₀` is a single left coset. -/
-private theorem degree_minusculeCoset_two_two (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    (minusculeCoset R π 2 2).degree = 1 := by
-  rw [degree_minusculeCoset hϖ hπ le_rfl, gaussianBinomial_self]
 
 /-- The central double coset `GL₂(R) π GL₂(R)` occurs `q + 1` times in `T · T`. -/
 private theorem multiplicity_scalar (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
@@ -310,11 +310,11 @@ end Multiplicity
 variable (S : Type*) [Semiring S]
 
 /-- **The relation `T² = T(ϖ²) + (q + 1) S` in the Hecke ring of any submonoid** `Δ` of `GL₂(K)`
-forming a Hecke pair with `K₀ = GL₂(R)` and containing `η = diag(π, 1)`, such as the invertible
-matrices with entries in `R`, over any coefficient semiring: here `T = [K₀ η K₀]`,
-`T(ϖ²) = [K₀ η² K₀]`, `S = [K₀ π K₀]` is the central coset and `q` is the size of the residue
-field, which is finite for such a `Δ` to exist. Such a `Δ` contains `η²` and, since it contains
-`K₀`, the scalar `π` (`HeckeRing.GLn.minusculeDiag_two_two_mem`). -/
+forming a Hecke pair with `K₀ = GL₂(R)` and containing `η = diag(π, 1)`, such as the elements of
+`GL₂(K)` whose entries lie in `R` (integral matrices with nonzero determinant), over any coefficient
+semiring: here `T = [K₀ η K₀]`, `T(ϖ²) = [K₀ η² K₀]`, `S = [K₀ π K₀]` is the central coset and `q`
+is the size of the residue field, which is finite for such a `Δ` to exist. Such a `Δ` contains `η²`
+and, since it contains `K₀`, the scalar `π` (`HeckeRing.GLn.minusculeDiag_two_two_mem`). -/
 theorem single_mk_minusculeDiag_two_one_mul_self (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {Δ : Submonoid (GL (Fin 2) K)}
     [IsHeckeTriple Δ (integralGL R K (Fin 2)) (integralGL R K (Fin 2))]
@@ -375,7 +375,7 @@ theorem degree_mk_minusculeDiag_two_one_sq (hϖ : Irreducible ϖ) (hπ : algebra
     (single_mk_minusculeDiag_two_one_mul_self ℕ hϖ hπ hη)
   simp only [map_mul, map_add, LeftCosetModule.deg_single, smul_eq_mul, _root_.mul_one,
     Nat.cast_id, degree_mk_minusculeDiag, degree_minusculeCoset_two_one hϖ hπ,
-    degree_minusculeCoset_two_two hϖ hπ] at h
+    degree_minusculeCoset_self R π 2] at h
   nlinarith [h]
 
 variable [IsFractionRing R K] [Finite (ResidueField R)]

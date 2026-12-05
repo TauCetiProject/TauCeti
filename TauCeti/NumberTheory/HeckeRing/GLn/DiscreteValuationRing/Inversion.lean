@@ -40,6 +40,7 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
+* `HeckeRing.GLn.degree_minusculeCoset_self`: `T^{(n)}` is a single left coset.
 * `HeckeRing.GLn.minusculeDiag_two_two_mem`: a submonoid of `GL₂(K)` containing `GL₂(R)` and
   `η₁` contains the scalar `η₂ = π`.
 
@@ -110,6 +111,14 @@ theorem minusculeDiag_self_mul_inv_mem_doubleCoset (π : Kˣ) {j : ℕ} (hj : j 
   rw [minusculeDiag_self_mul_inv_eq π hj]
   exact mem_doubleCoset.mpr ⟨_, inv_mem (permutationGL_mem_integralGL _), _,
     permutationGL_mem_integralGL _, rfl⟩
+
+variable (R) in
+open scoped Pointwise in
+/-- **The central double coset `K π K` is a single left coset**, `K = GL_n(R)`: the scalar `π`
+normalizes `K`, so `K π K = π K`. -/
+theorem degree_minusculeCoset_self (π : Kˣ) (n : ℕ) : (minusculeCoset R π n n).degree = 1 := by
+  rw [minusculeCoset_def, HeckeCoset.degree_mk, Subgroup.conjAct_pointwise_smul_eq_self
+    (Subgroup.center_le_normalizer _ (minusculeDiag_self_mem_center π n)), Subgroup.relIndex_self]
 
 /-- A submonoid `Δ` containing `GL₂(R)` and `η = diag(π, 1)` contains the scalar matrix `π`: it is
 `(w η w⁻¹) η` for the permutation matrix `w ∈ GL₂(R)`. -/
