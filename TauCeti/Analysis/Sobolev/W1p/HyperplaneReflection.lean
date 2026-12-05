@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 public import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
@@ -58,6 +59,8 @@ vanishes near `∂B` its extension by zero lies in `W^{1,p}_0(U ∩ H)`
   gradient.
 * `TauCeti.W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule`: the restriction of
   `φ - φ ∘ ρ` to `U ∩ H` has zero boundary values when `φ` does.
+* `TauCeti.W1p.restrictL_mem_w1p0Submodule_of_odd`: a whole-space function odd with respect to
+  `ρ` restricts to a function with zero boundary values on `H`.
 * `TauCeti.W1p0.restrictSubCompHyperplaneReflectionL`: the bounded operator
   `φ ↦ (φ - φ ∘ ρ)|_{U ∩ H}` from `W^{1,p}_0(U)` to `W^{1,p}_0(U ∩ H)`, and
   `TauCeti.W1p.value_restrictL_sub_compHyperplaneReflectionL_ae` and
@@ -376,6 +379,35 @@ theorem W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule (hp : p �
   exact w1p0Submodule_subset_of_isClosed
     ((w1p0Submodule mu (U ⊓ H) p).isClosed.preimage T.continuous)
     (restrictL_sub_compHyperplaneReflectionL_ofTestFunction_mem hp hH hU) hφ
+
+/-- **An odd whole-space Sobolev function has zero boundary values on a half-space.** Let
+`H = {x | c < ⟪x, ν⟫}` and let `ρ` be the reflection in its boundary hyperplane. If
+`w ∈ W^{1,p}(E)`, `p < ∞`, is odd with respect to `ρ`, that is `w (ρ x) = -w x` almost everywhere,
+then its restriction to `H` lies in `W^{1,p}_0(H)`. -/
+theorem W1p.restrictL_mem_w1p0Submodule_of_odd (hp : p ≠ ⊤) (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ)
+    (w : W1p mu ⊤ p) (hw : ∀ᵐ x ∂mu, W1p.value w (hyperplaneReflection ν c x) = -W1p.value w x) :
+    W1p.restrictL (le_top : H ≤ ⊤) w ∈ w1p0Submodule mu H p := by
+  have hU : MapsTo (hyperplaneReflection ν c) ((⊤ : Opens E) : Set E) ((⊤ : Opens E) : Set E) :=
+    fun _ _ => trivial
+  -- `w - w ∘ ρ = 2 w`, and the reflected difference has zero boundary values on `⊤ ⊓ H = H`.
+  have h2 : w - W1p.compHyperplaneReflectionL hp ν c hU w = (2 : ℝ) • w := by
+    refine W1p.ext_value (Lp.ext ?_)
+    have hc := W1p.value_compHyperplaneReflectionL_ae hp hU w
+    have hs := W1p.value_sub_ae w (W1p.compHyperplaneReflectionL hp ν c hU w)
+    have hm := W1p.value_smul_ae (2 : ℝ) w
+    rw [Measure.ae_restrict_coe_opens_top] at hc hs hm
+    rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top]
+    filter_upwards [hc, hs, hm, hw] with x h1 h2 h3 h4
+    rw [h2, h3, Pi.sub_apply, h1, h4, Pi.smul_apply, smul_eq_mul]
+    ring
+  have key := W1p.restrictL_sub_compHyperplaneReflectionL_mem_w1p0Submodule (H := H) hp hH hU
+    (W1p.mem_w1p0Submodule_top hp w)
+  rw [h2, map_smul] at key
+  -- `⊤ ⊓ H` also occurs in the proof `inf_le_left` inside `key`, so neither `rw` nor `simp` can
+  -- rewrite it to `H`; the cast `▸` transports `key` along `top_inf_eq H` as a whole.
+  have key' : (2 : ℝ) • W1p.restrictL (le_top : H ≤ ⊤) w ∈ w1p0Submodule mu H p :=
+    top_inf_eq H ▸ key
+  simpa using (w1p0Submodule mu H p).smul_mem (2⁻¹ : ℝ) key'
 
 /-- The bounded operator `φ ↦ (φ - φ ∘ ρ)|_{U ∩ H}` from `W^{1,p}_0(U)` to `W^{1,p}_0(U ∩ H)`,
 where `ρ` is the reflection in the boundary hyperplane of the half-space

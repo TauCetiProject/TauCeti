@@ -51,6 +51,8 @@ theorem (Folland, Chapter 4).
 
 ## Main statements
 
+* `ContRepresentation.integral_comp_comm`: an action operator `π g` of a group representation
+  commutes with every Bochner integral.
 * `ContRepresentation.integratedOperatorL1_apply`, `ContRepresentation.integratedOperatorL1_toL1`:
   the pointwise formula `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorL1_le`: `‖π(f)‖ ≤ C * ‖f‖₁` when `‖π g‖ ≤ C`.
@@ -103,6 +105,19 @@ open Filter MeasureTheory
 open scoped InnerProductSpace Topology
 
 namespace TauCeti
+
+section Action
+
+variable {𝕜 G E X : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedSpace ℝ E] [MeasurableSpace X]
+
+/-- Every action operator of a group representation commutes with the Bochner integral. No
+integrability is needed, because `π g` is invertible with inverse `π g⁻¹`. -/
+theorem _root_.ContRepresentation.integral_comp_comm (π : ContRepresentation 𝕜 G E) (g : G)
+    {μ : Measure X} (φ : X → E) : ∫ x, π g (φ x) ∂μ = π g (∫ x, φ x ∂μ) :=
+  (ContinuousLinearEquiv.unitsEquiv 𝕜 E (π.toMonoidHom.toHomUnits g)).integral_comp_comm φ
+
+end Action
 
 section Normed
 

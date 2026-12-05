@@ -48,6 +48,9 @@ The main results are:
 * `TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`: symbols of order `m` with eventually
   uniform estimates converge in every larger order `m' > m` once they converge at bounded
   frequencies;
+* `TauCeti.Symbol.tendsto_inclusion_of_continuousAt_mixedDeriv`: a parameter family of symbols of
+  order `m` with jointly continuous mixed derivatives and locally uniform estimates converges in
+  the symbols of every order `m' > m`;
 * `TauCeti.Symbol.isUniform_iff_bddAbove_seminorm`: a symbol is uniform exactly when its seminorms
   are bounded independently of the compact set.
 * `TauCeti.Symbol.seminorm_comp_le`: the Leibniz estimate bounding the seminorms of a composition
@@ -451,9 +454,8 @@ theorem tendsto_inclusion_of_eventually_bound (h : m < m') {ι : Type*} {l : Fil
   obtain ⟨ρ, hρ⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds (half_pos hε)))
   filter_upwards [hC, hnear K α β ρ _ (half_pos hε)] with i hiC hin
   refine (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt (half_lt_self hε)
-  have hneg : ContDiff ℝ ∞ (-(inclusion h.le a).coefficient) := (contDiff_coefficient _).neg
-  rw [coefficient_sub, sub_eq_add_neg, mixedDeriv_add (contDiff_coefficient _) hneg,
-    mixedDeriv_neg, ← sub_eq_add_neg, coefficient_inclusion, coefficient_inclusion]
+  rw [coefficient_sub, mixedDeriv_sub (contDiff_coefficient _) (contDiff_coefficient _),
+    coefficient_inclusion, coefficient_inclusion]
   rcases le_or_gt ρ ‖ξ‖ with hξ | hξ
   · have hB : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
     calc _ ≤ ‖mixedDeriv α β (f i).coefficient x ξ‖ + ‖mixedDeriv α β a.coefficient x ξ‖ :=
@@ -468,6 +470,72 @@ theorem tendsto_inclusion_of_eventually_bound (h : m < m') {ι : Type*} {l : Fil
       _ ≤ ε / 2 * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
           mul_le_mul_of_nonneg_right (hρ ‖ξ‖ hξ) (by positivity)
   · exact hin x hx ξ hξ.le
+
+section LargerOrder
+
+open Filter Topology
+
+variable {Y : Type*} [TopologicalSpace Y] {b : Y → Symbol n V W m} {y₀ : Y}
+
+/-- **Bounded frequencies.** If a mixed derivative of `b y` is jointly continuous at every point
+`(y₀, x, ξ)`, then for `y` near `y₀` it is uniformly close to that of `b y₀` on a compact set of
+positions and a ball of frequencies, relative to the weight of any order `m'`. -/
+private theorem eventually_norm_mixedDeriv_sub_le_of_norm_le {α β : List (Fin n)}
+    (hcont : ∀ q : CoordinateSpace n × CoordinateSpace n,
+      ContinuousAt (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2) (y₀, q))
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, ∀ ξ, ‖ξ‖ ≤ R →
+      ‖mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ‖ ≤
+        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+  -- Divide the jets by the positive continuous weight, and use the tube lemma on the compact set
+  -- `K × closedBall 0 R`.
+  set w : CoordinateSpace n → ℝ := fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)
+  have hwpos (ξ : CoordinateSpace n) : 0 < w ξ := rpow_weight_pos ξ _
+  have hwc : Continuous w := (continuous_const.add (continuous_norm.pow 2)).rpow_const
+    fun ξ ↦ Or.inl (ne_of_gt (by positivity : (0 : ℝ) < 1 + ‖ξ‖ ^ 2))
+  set g : Y × (CoordinateSpace n × CoordinateSpace n) → V →L[ℂ] W :=
+    fun p ↦ (w p.2.2)⁻¹ • mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2
+  have hgc (q : CoordinateSpace n × CoordinateSpace n) : ContinuousAt g (y₀, q) :=
+    ((hwc.comp (continuous_snd.comp continuous_snd)).inv₀
+      fun p ↦ (hwpos p.2.2).ne').continuousAt.smul (hcont q)
+  have hQ : IsCompact (K ×ˢ Metric.closedBall (0 : CoordinateSpace n) R) :=
+    hK.prod (isCompact_closedBall 0 R)
+  have hev := hQ.eventually_forall_of_forall_eventually (x₀ := y₀)
+    (P := fun y q ↦ dist (g (y, q)) (g (y₀, q)) < ε) fun q _ ↦ by
+      have h1 : Tendsto (fun z : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+          dist (g (z.1, z.2)) (g (y₀, z.2))) (𝓝 (y₀, q)) (𝓝 0) := by
+        simpa using (hgc q).tendsto.dist
+          (((hgc q).comp_of_eq ((continuous_const (y := y₀)).prodMk continuous_snd).continuousAt
+            rfl).tendsto)
+      exact h1.eventually (gt_mem_nhds hε)
+  filter_upwards [hev] with y hy x hx ξ hξ
+  have hd := hy (x, ξ) ⟨hx, by simpa using hξ⟩
+  rw [dist_eq_norm] at hd
+  have heq : mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ =
+      w ξ • (g (y, (x, ξ)) - g (y₀, (x, ξ))) := by
+    simp only [g, ← smul_sub, smul_smul, mul_inv_cancel₀ (hwpos ξ).ne', one_smul]
+  rw [heq, norm_smul, Real.norm_of_nonneg (hwpos ξ).le, mul_comm]
+  exact mul_le_mul_of_nonneg_right hd.le (hwpos ξ).le
+
+/-- **Convergence in larger orders.** Let `b y` be symbols of order `m` depending on a parameter
+`y`. If every mixed derivative is jointly continuous in `y` and `(x, ξ)` at each point `(y₀, x, ξ)`,
+and the estimates of order `m` on each compact set of positions hold with one constant for all `y`
+near `y₀`, then `b y → b y₀` in the symbols of every order `m' > m`. At large frequencies the
+difference has order `m`, so it is small relative to `⟨ξ⟩ ^ m'`; at bounded frequencies the mixed
+derivatives are uniformly continuous on compact sets. The convergence may fail in order `m`. -/
+theorem tendsto_inclusion_of_continuousAt_mixedDeriv (h : m < m')
+    (hcont : ∀ (α β : List (Fin n)) (q : CoordinateSpace n × CoordinateSpace n),
+      ContinuousAt (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2) (y₀, q))
+    (hbound : ∀ (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)), ∃ C : ℝ,
+      ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n,
+        ‖mixedDeriv α β (b y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    Tendsto (fun y ↦ inclusion h.le (b y)) (𝓝 y₀) (𝓝 (inclusion h.le (b y₀))) :=
+  tendsto_inclusion_of_eventually_bound h hbound fun K α β ρ _ hε ↦
+    eventually_norm_mixedDeriv_sub_le_of_norm_le (hcont α β) K.isCompact ρ hε
+
+end LargerOrder
 
 end Topology
 

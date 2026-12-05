@@ -217,8 +217,8 @@ theorem subsingleton_homSpa_of_intCast_surjective (h : Function.Surjective (Int.
     (X : AdicSpace.{u}) :
     Subsingleton (X.obj ⟶ presentationLimitPreAdicSpace P S.plus
       S.isRingOfIntegralElements.isPowerBounded_of_mem hS) :=
-  (homSpaEquiv P S hS X).subsingleton_congr.mpr
-    ⟨fun _ _ ↦ Subtype.ext <| (RingHom.cancel_right h).mp (RingHom.ext_int _ _)⟩
+  subsingleton_hom_presentationLimitPreAdicSpace_of_denseRange_intCast _ _ _ _ h.denseRange
+    X.property.isSheafy
 
 /-- **Morphisms to `Spa(ℤ, ℤ)`**: if `A` is discrete and isomorphic to `ℤ` as a ring, every adic
 space has exactly one morphism to `Spa(A, A⁺)`. -/
