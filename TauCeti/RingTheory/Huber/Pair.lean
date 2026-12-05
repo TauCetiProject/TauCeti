@@ -546,25 +546,14 @@ theorem comap_quotient_plus (S : Pair A) {J : Ideal A} (hJ : (J : Set A) ⊆ S.p
   rw [Subring.mem_comap, quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
   have := S.isRingOfIntegralElements.isIntegrallyClosedIn
   refine Subring.isIntegrallyClosedIn_iff.mp this ?_
-  -- a monic `q` over `A⁺` sends `mk x` to `0`, so `y = q(x)` lies in `J ⊆ A⁺`
-  have : Nontrivial A := (Ideal.Quotient.mk J).domain_nontrivial
-  obtain ⟨q, hqm, hq⟩ := isIntegral_of_isIntegral_map S.plus x J hx
-  set y := q.eval₂ S.plus.subtype x with hy_def
-  have hmk : Ideal.Quotient.mk J y = 0 := by
-    rw [hy_def, Polynomial.hom_eval₂]
-    exact hq
-  have hyJ : y ∈ S.plus := hJ (Ideal.Quotient.eq_zero_iff_mem.mp hmk)
+  -- a monic `q` over `A⁺` sends `x` into `J ⊆ A⁺`, so `q(x)`, hence `x`, is integral over `A⁺`
+  obtain ⟨q, hqm, hqJ⟩ :=
+    (isIntegral_quotient_iff x J).1 (isIntegral_of_isIntegral_map S.plus x J hx)
   have hq0 : q.natDegree ≠ 0 := by
     intro h0
-    rw [Polynomial.eq_one_of_monic_natDegree_zero hqm h0, Polynomial.eval₂_one] at hy_def
-    rw [hy_def, map_one] at hmk
-    exact one_ne_zero hmk
-  -- so `x` is a root of the monic polynomial `q - q(x)` over `A⁺`
-  refine ⟨q - Polynomial.C ⟨y, hyJ⟩, hqm.sub_of_left ?_, ?_⟩
-  · exact (Polynomial.degree_C_le).trans_lt
-      (by rwa [Polynomial.degree_eq_natDegree hqm.ne_zero, Nat.cast_pos, Nat.pos_iff_ne_zero])
-  · rw [Polynomial.eval₂_sub, Polynomial.eval₂_C]
-    exact sub_eq_zero.mpr hy_def.symm
+    rw [Polynomial.eq_one_of_monic_natDegree_zero hqm h0, map_one] at hqJ
+    exact one_ne_zero (α := A ⧸ J) (by simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hqJ)
+  exact .of_aeval_monic hqm hq0 (isIntegral_algebraMap (x := (⟨_, hJ hqJ⟩ : S.plus)))
 
 /-- An ideal of square zero consists of nilpotent elements, so it lies in every ring of integral
 elements. -/
