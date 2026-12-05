@@ -207,12 +207,8 @@ private theorem stasheff_rowFamily {dM : M →ₗ[R] M} (hM : IsUngradedDGRightM
     simp only [rowFamily_apply]
   have hmul : ungradedStasheffMul (rowFamily (M := M) φ) n a ψ =
       continuationMap R M (ungradedStasheffMul φ n a : Matrix Y Y' B) ψ := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ, continuationMap_sum,
-        LinearMap.sum_apply]
-      simp only [rowFamily_apply]
+    unfold rowFamily
+    rw [ungradedStasheffMul_compMultilinearMap, continuationMapₗ_apply]
   simp only [h₁, h₂, sum_add_distrib]
   rw [hfirst, hlast, hdiff, hmul, morphismDifferential_def]
   simp only [continuationMap_add, continuationMap_sum, LinearMap.add_apply, LinearMap.sum_apply,

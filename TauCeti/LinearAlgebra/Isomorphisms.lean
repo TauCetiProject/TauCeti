@@ -21,6 +21,10 @@ Such bounds compose: if `a` kills the kernel (or the cokernel) of `f : M → N` 
 `g : N → P`, then `a * b` kills the kernel (or the cokernel) of `g ∘ f`
 (`LinearMap.mul_mem_annihilator_ker_comp`, `LinearMap.mul_mem_annihilator_range_comp`).
 
+The endomorphism of the range of `ι` induced through `LinearMap.quotKerEquivRange` by an
+endomorphism `f` preserving `ker ι` sends `ι x` to `ι (f x)`
+(`LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict`).
+
 The file also records the value of Mathlib's third isomorphism theorem
 `Submodule.quotientQuotientEquivQuotientSup` on representatives
 (`Submodule.quotientQuotientEquivQuotientSup_mk_mk`).
@@ -75,6 +79,16 @@ theorem mul_mem_annihilator_range_comp (f : M →ₗ[A] N) (g : N →ₗ[A] P) {
   obtain ⟨n, hn⟩ := hb y trivial
   obtain ⟨m, hm⟩ := ha n trivial
   exact ⟨m, by rw [comp_apply, hm, map_smul, hn, mul_smul]⟩
+
+/-- The endomorphism of the range of `ι` induced by an endomorphism `f` that preserves `ker ι`
+sends `ι x` to `ι (f x)`. -/
+@[simp]
+theorem quotKerEquivRange_conj_mapQ_rangeRestrict (ι : M →ₗ[A] N) (f : Module.End A M)
+    (hf : ι.ker ≤ ι.ker.comap f) (x : M) :
+    ι.quotKerEquivRange.conj (ι.ker.mapQ ι.ker f hf) (ι.rangeRestrict x) =
+      ι.rangeRestrict (f x) := by
+  simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image, Subtype.ext_iff,
+    LinearMap.quotKerEquivRange_apply_mk]
 
 end LinearMap
 

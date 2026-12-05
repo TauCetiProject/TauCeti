@@ -8,7 +8,7 @@ module
 import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Character.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 import Mathlib.NumberTheory.Padics.PadicNumbers
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!

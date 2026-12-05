@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # ReLU networks
@@ -15,6 +16,8 @@ A ReLU network is a real multilayer perceptron with a rectifier at each hidden u
 Its depth counts affine layers. At positive depth the final layer is affine, and at
 depth zero the network realizes the identity on its input space. `ReLUNetComputes d f`
 fixes all widths, including input and output, and allows arbitrary weights and biases.
+The hidden layers of a network of depth `L` are the layers `1, …, L - 1`, collected in
+`hiddenLayers L`.
 
 This is the architecture of Arora, Basu, Mianjy and Mukherjee, *Understanding Deep Neural
 Networks with Rectified Linear Units*, Definition 1, with a bias in the output layer.
@@ -60,5 +63,19 @@ theorem reluNetComputes_iff {d : Fin (L + 1) → ℕ} {f : (Fin n → ℝ) → �
       ∀ x, (reluSpec d).realize θ (x ∘ Fin.cast hin) (Fin.cast hout.symm 0) = f x :=
   ⟨fun h => ⟨h.input_width, h.output_width, h.exists_parameters⟩,
     fun ⟨hin, hout, hθ⟩ => ⟨hin, hout, hθ⟩⟩
+
+/-- The hidden layers `1, …, L - 1` of a network of depth `L`: every layer except the input
+layer `0` and the output layer `L`. -/
+def hiddenLayers (L : ℕ) : Finset (Fin (L + 1)) :=
+  Finset.Ioo 0 (Fin.last L)
+
+/-- A layer is hidden exactly when it is neither the input nor the output layer. -/
+@[simp] theorem mem_hiddenLayers {i : Fin (L + 1)} :
+    i ∈ hiddenLayers L ↔ i ≠ 0 ∧ i ≠ Fin.last L := by
+  simp [hiddenLayers, Fin.pos_iff_ne_zero, Fin.lt_last_iff_ne_last]
+
+/-- A network of depth `L` has `L - 1` hidden layers. -/
+@[simp] theorem card_hiddenLayers (L : ℕ) : (hiddenLayers L).card = L - 1 := by
+  simp [hiddenLayers]
 
 end TauCeti

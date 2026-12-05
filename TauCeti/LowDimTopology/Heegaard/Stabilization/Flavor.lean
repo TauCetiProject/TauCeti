@@ -127,9 +127,9 @@ variable (r₀ : Region)
 /-- The identification of `CF^∞` carries the chains with polynomial coefficients, `CF⁻`, onto
 those of the stabilized diagram. -/
 theorem map_minusLattice_stabilizeChainEquiv :
-    H.minusLattice.map
+    (H.minusLattice (ZMod 2)).map
         ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap =
-      (H.stabilize r₀).minusLattice := by
+      (H.stabilize r₀).minusLattice (ZMod 2) := by
   ext c
   simp only [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, mem_minusLattice_iff]
   rw [← (H.stabilizeGeneratorEquiv r₀).forall_congr_right]
@@ -138,8 +138,8 @@ theorem map_minusLattice_stabilizeChainEquiv :
 /-- The identification of the chain group of `CF⁺ = CF^∞ ⧸ CF⁻` of the original diagram with that
 of the stabilized diagram, induced by that of `CF^∞`. -/
 noncomputable def stabilizePlusChainEquiv :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice) ≃ₗ[(ZMod 2)[X]]
-      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice :=
+    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) ≃ₗ[(ZMod 2)[X]]
+      ((H.stabilize r₀).Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ (H.stabilize r₀).minusLattice (ZMod 2) :=
   Submodule.Quotient.equiv _ _
     ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X])
     (H.map_minusLattice_stabilizeChainEquiv r₀)
