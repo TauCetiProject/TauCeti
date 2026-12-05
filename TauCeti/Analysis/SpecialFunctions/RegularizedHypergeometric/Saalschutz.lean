@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Termin
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -86,40 +87,42 @@ private def saalCert (r s : R) (n : ℕ) (x : R) : ℕ → R
 private lemma saal_step (r s x : R) (n m : ℕ) :
     saalTerm r s (n + 1) x m - (x + r) * (x + s) * saalTerm r s n (x + 1) m =
       saalCert r s n x (m + 1) - saalCert r s n x m := by
-  have hL (y : R) (j : ℕ) :
-      (ascPochhammer R (j + 1)).eval y = y * (ascPochhammer R j).eval (y + 1) := by
-    rw [add_comm j, ascPochhammer_add_eval, ascPochhammer_one, eval_X, Nat.cast_one]
   rcases m with _ | k
   · simp only [saalTerm, saalCert, Nat.choose_zero_right, ascPochhammer_zero, eval_one,
       Nat.sub_zero, Nat.cast_zero, add_zero, Nat.cast_one, mul_one, one_mul, zero_add, sub_zero,
-      ascPochhammer_one, eval_X, hL]
+      ascPochhammer_one, eval_X, ascPochhammer_succ_eval, ← ascPochhammer_eval_succ]
     have h1 : x + 1 + r + s = x + r + s + 1 := by ring
     rw [h1]
     ring
   rcases lt_trichotomy k n with h | rfl | h
-  rotate_left
-  · simp [saalTerm, saalCert]
-  · simp [saalTerm, saalCert, Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (h.trans
+  · -- k < n: the main case.
+    obtain ⟨j, rfl⟩ : ∃ j, n = k + 1 + j := ⟨n - (k + 1), by omega⟩
+    have e1 : k + 1 + j + 1 - (k + 1) = j + 1 := by omega
+    have e2 : k + 1 + j - (k + 1) = j := by omega
+    have e3 : k + 1 + j - k = j + 1 := by omega
+    have hC := Nat.choose_succ_right_eq (k + 1 + j) k
+    rw [e3] at hC
+    have hP := Nat.choose_succ_succ' (k + 1 + j) k
+    simp only [saalCert, saalTerm, e1, e2, e3]
+    have hA : x + 1 + r + s + ((k + 1 : ℕ) : R) = x + r + s + ((k + 1 : ℕ) : R) + 1 := by ring
+    have hB : x + r + s + ((k + 1 + 1 : ℕ) : R) = x + r + s + ((k + 1 : ℕ) : R) + 1 := by
+      push_cast; ring
+    rw [hA, hB, ascPochhammer_succ_eval j x, ← ascPochhammer_eval_succ j x,
+      ascPochhammer_succ_eval j (x + r + s + ((k + 1 : ℕ) : R)),
+      ← ascPochhammer_eval_succ j (x + r + s + ((k + 1 : ℕ) : R)),
+      ascPochhammer_succ_eval (k + 1) r,
+      ascPochhammer_succ_eval (k + 1) s, ascPochhammer_succ_eval j (x + 1), hP]
+    have hC' : ((k + 1 + j).choose (k + 1) : R) * (k + 1 : ℕ) =
+        ((k + 1 + j).choose k : R) * (j + 1 : ℕ) := by rw [← Nat.cast_mul, ← Nat.cast_mul, hC]
+    push_cast at hC' ⊢
+    linear_combination (ascPochhammer R (k + 1)).eval r * (ascPochhammer R (k + 1)).eval s *
+      (ascPochhammer R j).eval (x + 1) *
+      (ascPochhammer R j).eval (x + r + s + (k + 1) + 1) * (x + r + s + (k + 1)) * hC'
+  · -- k = n: the boundary term.
+    simp [saalTerm, saalCert]
+  · -- n < k: all terms vanish.
+    simp [saalTerm, saalCert, Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (h.trans
       (Nat.lt_succ_self k)), Nat.choose_eq_zero_of_lt (Nat.succ_lt_succ h)]
-  obtain ⟨j, rfl⟩ : ∃ j, n = k + 1 + j := ⟨n - (k + 1), by omega⟩
-  have e1 : k + 1 + j + 1 - (k + 1) = j + 1 := by omega
-  have e2 : k + 1 + j - (k + 1) = j := by omega
-  have e3 : k + 1 + j - k = j + 1 := by omega
-  have hC := Nat.choose_succ_right_eq (k + 1 + j) k
-  rw [e3] at hC
-  have hP := Nat.choose_succ_succ' (k + 1 + j) k
-  simp only [saalCert, saalTerm, e1, e2, e3]
-  have hA : x + 1 + r + s + ((k + 1 : ℕ) : R) = x + r + s + ((k + 1 : ℕ) : R) + 1 := by ring
-  have hB : x + r + s + ((k + 1 + 1 : ℕ) : R) = x + r + s + ((k + 1 : ℕ) : R) + 1 := by
-    push_cast; ring
-  rw [hA, hB, hL x j, hL (x + r + s + ((k + 1 : ℕ) : R)) j, ascPochhammer_succ_eval (k + 1) r,
-    ascPochhammer_succ_eval (k + 1) s, ascPochhammer_succ_eval j (x + 1), hP]
-  have hC' : ((k + 1 + j).choose (k + 1) : R) * (k + 1 : ℕ) =
-      ((k + 1 + j).choose k : R) * (j + 1 : ℕ) := by rw [← Nat.cast_mul, ← Nat.cast_mul, hC]
-  push_cast at hC' ⊢
-  linear_combination (ascPochhammer R (k + 1)).eval r * (ascPochhammer R (k + 1)).eval s *
-    (ascPochhammer R j).eval (x + 1) *
-    (ascPochhammer R j).eval (x + r + s + (k + 1) + 1) * (x + r + s + (k + 1)) * hC'
 
 /-- The polynomial Pfaff–Saalschütz sum over a commutative ring. -/
 private lemma sum_saalTerm (r s : R) (n : ℕ) (x : R) :
@@ -140,8 +143,8 @@ private lemma sum_saalTerm (r s : R) (n : ℕ) (x : R) :
     have h1 : x + 1 + r = x + r + 1 := by ring
     have h2 : x + 1 + s = x + s + 1 := by ring
     simp only [saalCert, sub_zero, h1, h2] at hsum
-    rw [sub_eq_zero.mp hsum, add_comm n 1, ascPochhammer_add_eval, ascPochhammer_add_eval]
-    simp only [ascPochhammer_one, eval_X, Nat.cast_one]
+    rw [sub_eq_zero.mp hsum, ascPochhammer_succ_eval, ← ascPochhammer_eval_succ,
+      ascPochhammer_succ_eval, ← ascPochhammer_eval_succ]
     ring
 
 end Ring
@@ -197,8 +200,7 @@ private lemma terminatingSum_mul_eq_sum (n : ℕ) (a b c d : K)
   have hfac : (m.factorial : K) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   have hsign : (-1 : K) ^ n = (-1) ^ m * (-1) ^ (n - m) := by
     rw [← pow_add, Nat.add_sub_cancel' hmn]
-  have hσ : (-1 : K) ^ (n - m) * (-1) ^ (n - m) = 1 := by
-    rw [← mul_pow, neg_mul_neg, one_mul, one_pow]
+  have hσ := TauCeti.neg_one_pow_mul_neg_one_pow (α := K) (n - m)
   simp only [map_cons, map_nil, prod_cons, prod_nil, mul_one]
   rw [hsplit d, hsign, TauCeti.ascPochhammer_eval_neg_natCast]
   field_simp
@@ -227,11 +229,10 @@ theorem terminatingSum_saalschutz (n : ℕ) (a b c d : K) (hcd : c + d = a + b +
   have key := terminatingSum_mul_eq_sum n a b c d hc hd
   rw [hP, hdn] at key
   have hcd0 : (ascPochhammer K n).eval (c - a - b) ≠ 0 := right_ne_zero_of_mul (hdn ▸ hd)
-  have hσ : (-1 : K) ^ n * (-1) ^ n = 1 := by rw [← mul_pow, neg_mul_neg, one_mul, one_pow]
+  have key' := congrArg (fun z : K => (-1) ^ n * z) key
+  simp only [mul_assoc, TauCeti.mul_neg_one_pow_mul,
+    TauCeti.neg_one_pow_mul_neg_one_pow_mul] at key'
   rw [eq_div_iff (mul_ne_zero hc hcd0)]
-  linear_combination (-1 : K) ^ n * key - (terminatingSum [-(n : K), a, b] [c, d] n *
-    (ascPochhammer K n).eval c * (ascPochhammer K n).eval (c - a - b) -
-      (1 + (-1 : K) ^ n * (-1) ^ n) * (ascPochhammer K n).eval (c - a) *
-        (ascPochhammer K n).eval (c - b)) * hσ
+  linear_combination key'
 
 end List

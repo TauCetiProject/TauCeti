@@ -37,8 +37,9 @@ equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator
 
 ## Main definitions
 
-* `List.terminatingSum a b n`: the finite sum `∑_{k ≤ n} (a)ₖ/((b)ₖ k!)`, which is the value at
-  `1` of a series with an upper parameter `−n`.
+* `List.terminatingSum a b n`: the finite sum `∑_{k ≤ n} (a)ₖ/((b)ₖ k!)`. When `−n` is among
+  the upper parameters `a` and the lower Pochhammer factors are nonzero, it is the value at `1`
+  of the terminating series.
 
 ## Main results
 
