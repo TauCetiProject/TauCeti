@@ -103,6 +103,7 @@ variable [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ V₂] {x : M}
 
 /-- The projection `Γ(E₁ ⊕ E₂) → Γ(E₁)` has principal symbol of order `0` the projection
 `(v₁, v₂) ↦ v₁` of the fibres at every nonzero covector `ξ ∈ T*ₓM`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_fstLinearMap (hξ : ξ ≠ 0) :
     sectionClassicalPrincipalSymbol 0 (fstLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) x ξ =
       LinearMap.fst ℂ (E₁ x) (E₂ x) ∘ₗ (toProd x).toLinearMap :=
@@ -110,6 +111,7 @@ theorem sectionClassicalPrincipalSymbol_fstLinearMap (hξ : ξ ≠ 0) :
 
 /-- The projection `Γ(E₁ ⊕ E₂) → Γ(E₂)` has principal symbol of order `0` the projection
 `(v₁, v₂) ↦ v₂` of the fibres at every nonzero covector `ξ ∈ T*ₓM`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_sndLinearMap (hξ : ξ ≠ 0) :
     sectionClassicalPrincipalSymbol 0 (sndLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) x ξ =
       LinearMap.snd ℂ (E₁ x) (E₂ x) ∘ₗ (toProd x).toLinearMap :=
@@ -117,6 +119,7 @@ theorem sectionClassicalPrincipalSymbol_sndLinearMap (hξ : ξ ≠ 0) :
 
 /-- The inclusion `Γ(E₁) → Γ(E₁ ⊕ E₂)` has principal symbol of order `0` the inclusion
 `v₁ ↦ (v₁, 0)` of the fibres at every nonzero covector `ξ ∈ T*ₓM`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_inlLinearMap (hξ : ξ ≠ 0) :
     sectionClassicalPrincipalSymbol 0 (inlLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) x ξ =
       (toProd x).symm.toLinearMap ∘ₗ LinearMap.inl ℂ (E₁ x) (E₂ x) :=
@@ -124,6 +127,7 @@ theorem sectionClassicalPrincipalSymbol_inlLinearMap (hξ : ξ ≠ 0) :
 
 /-- The inclusion `Γ(E₂) → Γ(E₁ ⊕ E₂)` has principal symbol of order `0` the inclusion
 `v₂ ↦ (0, v₂)` of the fibres at every nonzero covector `ξ ∈ T*ₓM`. -/
+@[simp]
 theorem sectionClassicalPrincipalSymbol_inrLinearMap (hξ : ξ ≠ 0) :
     sectionClassicalPrincipalSymbol 0 (inrLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) x ξ =
       (toProd x).symm.toLinearMap ∘ₗ LinearMap.inr ℂ (E₁ x) (E₂ x) :=
