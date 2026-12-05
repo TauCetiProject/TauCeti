@@ -16,7 +16,8 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 The level `ℓ` cyclotomic nilHecke algebra on `n` strands is spanned over its coefficient
 ring by dot monomials with every exponent less than `ℓ`, followed by a reduced crossing
 product. In particular it is a finite module over every commutative coefficient ring.
-Over a field its dimension is at most `ℓ ^ n * n!`.
+Over a field, or any ring with the strong rank condition, its rank is at most
+`ℓ ^ n * n!`.
 
 The spanning family is not asserted to be independent: the cyclotomic ideal also imposes
 relations between bounded monomials. The argument uses the reduced-crossing spanning theorem
@@ -41,9 +42,16 @@ open MvPolynomial NilHeckeAlgebra
 
 variable {R : Type*} [CommRing R] {n ℓ : ℕ}
 
+variable (R n ℓ) in
+/-- The bounded spanning family of the cyclotomic quotient. For `aw = (a, w)` it is the image
+of the dot monomial with exponent `a i < ℓ` on strand `i`, followed by the reduced crossing
+product `dPerm w`. -/
+def boundedMonomialMulDPerm (aw : (Fin n → Fin ℓ) × Equiv.Perm (Fin n)) :
+    CyclotomicNilHeckeAlgebra R n ℓ :=
+  mkAlgHom (polynomialMap R n (∏ i, X i ^ (aw.1 i).val) * dPerm aw.2)
+
 private def boundedSpan : Submodule R (CyclotomicNilHeckeAlgebra R n ℓ) :=
-  Submodule.span R (Set.range fun aw : (Fin n → Fin ℓ) × Equiv.Perm (Fin n) ↦
-    mkAlgHom (polynomialMap R n (∏ i, X i ^ (aw.1 i).val) * dPerm aw.2))
+  Submodule.span R (Set.range (boundedMonomialMulDPerm R n ℓ))
 
 private theorem monomial_mul_dPerm_mem (a : Fin n → ℕ) (w : Equiv.Perm (Fin n)) :
     mkAlgHom (polynomialMap R n (∏ i, X i ^ a i) * dPerm w) ∈
@@ -75,9 +83,8 @@ private theorem polynomial_mul_dPerm_mem (p : MvPolynomial (Fin n) R)
 /-- Bounded dot monomials followed by reduced crossings span the cyclotomic quotient.
 The exponents are indexed by `Fin ℓ` independently at every strand, including the empty
 tuple when there are no strands. No independence of this family is claimed. -/
-theorem span_range_monomial_mul_dPerm :
-    Submodule.span R (Set.range fun aw : (Fin n → Fin ℓ) × Equiv.Perm (Fin n) ↦
-      mkAlgHom (ℓ := ℓ) (polynomialMap R n (∏ i, X i ^ (aw.1 i).val) * dPerm aw.2)) = ⊤ := by
+theorem span_range_boundedMonomialMulDPerm :
+    Submodule.span R (Set.range (boundedMonomialMulDPerm R n ℓ)) = ⊤ := by
   suffices h : ∀ a : NilHeckeAlgebra R n, mkAlgHom a ∈ boundedSpan (ℓ := ℓ) by
     apply top_unique
     intro z _
@@ -102,18 +109,17 @@ theorem span_range_monomial_mul_dPerm :
       polynomial_mul_dPerm_mem (ℓ := ℓ) p w
 
 /-- Every cyclotomic nilHecke algebra is finite over its coefficient ring. -/
-instance : Module.Finite R (CyclotomicNilHeckeAlgebra R n ℓ) := by
-  classical
-  exact Module.Finite.of_fg_top ⟨Finset.univ.image
-    (fun aw : (Fin n → Fin ℓ) × Equiv.Perm (Fin n) ↦
-      mkAlgHom (polynomialMap R n (∏ i, X i ^ (aw.1 i).val) * dPerm aw.2)),
-    by simpa using span_range_monomial_mul_dPerm (R := R) (n := n) (ℓ := ℓ)⟩
+instance : Module.Finite R (CyclotomicNilHeckeAlgebra R n ℓ) :=
+  .of_fg_top (span_range_boundedMonomialMulDPerm (R := R) (n := n) (ℓ := ℓ) ▸
+    Submodule.fg_span (Set.finite_range _))
 
-/-- The bounded spanning family gives a uniform dimension bound over every field. -/
-theorem finrank_le (K : Type*) [Field K] (n ℓ : ℕ) :
-    Module.finrank K (CyclotomicNilHeckeAlgebra K n ℓ) ≤ ℓ ^ n * Nat.factorial n := by
+variable (R n ℓ) in
+/-- The bounded spanning family gives a uniform rank bound over every coefficient ring
+satisfying the strong rank condition, in particular over every field and over `ℤ`. -/
+theorem finrank_le [StrongRankCondition R] :
+    Module.finrank R (CyclotomicNilHeckeAlgebra R n ℓ) ≤ ℓ ^ n * Nat.factorial n := by
   have h := finrank_le_of_span_eq_top
-    (span_range_monomial_mul_dPerm (R := K) (n := n) (ℓ := ℓ))
+    (span_range_boundedMonomialMulDPerm (R := R) (n := n) (ℓ := ℓ))
   simpa only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, Fintype.card_perm] using h
 
 end TauCeti.CyclotomicNilHeckeAlgebra
