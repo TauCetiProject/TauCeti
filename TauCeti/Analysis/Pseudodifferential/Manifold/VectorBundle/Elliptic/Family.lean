@@ -261,28 +261,20 @@ theorem eventually_forall_bijective_of_continuous_chartHomogeneousSymbol
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NormedSpace ℂ V]
   [FiniteDimensional ℂ V] [VectorBundle ℂ V E] [FiniteDimensional ℂ W] in
 /-- **Straight-line homotopies of continuous families are continuous.** The readings of the family
-`(y, τ) ↦ (1 - τ) a y₀ + τ a y` are continuous in `(y, τ)` when those of `a` are continuous in
-`y`, since the readings are linear in the symbol
-(`OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
+`(y, τ) ↦ (1 - τ) a y₀ + τ a y` are continuous in `(y, τ)`: each reading is continuous in
+`(y, τ)` as soon as the same reading of `a` is continuous in `y`, since the readings are linear in
+the symbol (`OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
 `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`). -/
 theorem continuous_chartHomogeneousSymbol_smul_add_smul
-    (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
-      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
-      (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-      (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)),
-      Continuous fun y ↦ e₀.chartHomogeneousSymbol he₀ θ₀
-        (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀
-          ℓ))
     {y₀ : X} (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
     (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
     (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
     (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
     (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
     (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)) :
+    (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ))
+    (ha : Continuous fun y ↦ e₀.chartHomogeneousSymbol he₀ θ₀
+      (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ)) :
     Continuous fun q : X × ℝ ↦ e₀.chartHomogeneousSymbol he₀ θ₀
       (mem_sectionHomogeneousCotangentSymbols_iff.1
         ((1 - (q.2 : ℂ)) • a y₀ + (q.2 : ℂ) • a q.1).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ) := by
@@ -290,7 +282,7 @@ theorem continuous_chartHomogeneousSymbol_smul_add_smul
     OpenPartialHomeomorph.chartHomogeneousSymbol_smul, hψ₀, hχ₀]
   exact ((continuous_const.sub (Complex.continuous_ofReal.comp continuous_snd)).smul
     continuous_const).add ((Complex.continuous_ofReal.comp continuous_snd).smul
-      ((ha t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀ θ₀).comp continuous_fst))
+      (ha.comp continuous_fst))
 
 /-- **Short segments of a continuous family of principal symbols are elliptic.** Let `y ↦ a y` be a
 family of smooth positively homogeneous `Hom(E, F)`-valued symbols of degree `m` whose readings in
@@ -321,7 +313,10 @@ theorem eventually_forall_bijective_smul_add_smul_of_isCompact
   -- The family `(y, τ) ↦ (1 - τ) a y₀ + τ a y` of principal symbols is continuous.
   let c : X × ℝ → sectionHomogeneousCotangentSymbols n V E W F m :=
     fun q ↦ (1 - (q.2 : ℂ)) • a y₀ + (q.2 : ℂ) • a q.1
-  have hc := continuous_chartHomogeneousSymbol_smul_add_smul (y₀ := y₀) ha
+  have hc := fun t₀ [MemTrivializationAtlas t₀] ψ₀ hψ₀ v t₀' [MemTrivializationAtlas t₀'] χ₀ hχ₀ ℓ
+      e₀ he₀ θ₀ ↦
+    continuous_chartHomogeneousSymbol_smul_add_smul (y₀ := y₀) t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀ θ₀
+      (ha t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀ θ₀)
   have hcoe (q : X × ℝ) (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
       (c q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x) x ξ =
         (1 - (q.2 : ℂ)) •
