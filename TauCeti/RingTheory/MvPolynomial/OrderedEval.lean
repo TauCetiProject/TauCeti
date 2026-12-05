@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
 
@@ -15,7 +17,8 @@ A polynomial in finitely many numbered variables has a canonical linear evaluati
 algebra: evaluate each monomial with the variables in increasing order. This is useful for
 writing polynomial relations in a free associative algebra, before imposing commutation of
 its generators. It agrees with ordinary evaluation in commutative algebras, but is only a
-linear map in general.
+linear map in general. At a pairwise commuting family it is multiplicative, since it is then
+ordinary evaluation in the commutative subalgebra the family generates.
 -/
 
 public section
@@ -108,5 +111,17 @@ theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     intro d
     simp [coe_basisMonomials, aeval_monomial, Fin.prod_ofFn, Finsupp.prod_fintype, Algebra.smul_def]
   exact DFunLike.congr_fun h p
+
+open scoped IsMulCommutative in
+/-- At a pairwise commuting family, ordered evaluation is multiplicative. -/
+theorem orderedProdEval_mul_of_pairwise_commute {x : Fin m → B}
+    (hx : Pairwise fun i j => Commute (x i) (x j)) (p q : MvPolynomial (Fin m) R) :
+    orderedProdEval x (p * q) = orderedProdEval x p * orderedProdEval x q := by
+  have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
+  let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
+  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := rfl
+  rw [hxz, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
+    ← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval, orderedProdEval_eq_aeval,
+    orderedProdEval_eq_aeval, map_mul, map_mul]
 
 end TauCeti
