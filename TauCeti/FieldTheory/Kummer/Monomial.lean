@@ -51,7 +51,10 @@ open Module Submodule
 
 namespace TauCeti
 
-variable {K A ι : Type*} [Field K] [CommRing A] [Algebra K A] [Fintype ι] {q : ℕ} {β : ι → A}
+section CommSemiring
+
+variable {K A ι : Type*} [CommSemiring K] [CommSemiring A] [Algebra K A] [Fintype ι] {q : ℕ}
+  {β : ι → A}
 
 /-- **Reduction of monomials in `q`-th roots.** If `βⱼ ^ q = aⱼ` with `aⱼ ∈ K`, then
 `∏ βⱼ ^ eⱼ = (∏ aⱼ ^ (eⱼ / q)) • ∏ βⱼ ^ (eⱼ % q)`. -/
@@ -81,6 +84,12 @@ theorem toSubmodule_adjoin_le_span_prod_pow (hq : q ≠ 0)
   intro x hx
   obtain ⟨e, rfl⟩ := Submonoid.mem_closure_range_iff_of_fintype.1 hx
   exact prod_pow_mem_span_prod_pow_mod hq hβ e
+
+end CommSemiring
+
+section Field
+
+variable {K A ι : Type*} [Field K] [CommRing A] [Algebra K A] [Fintype ι] {q : ℕ} {β : ι → A}
 
 /-- **The degree bound of a Kummer extension.** Adjoining `n` elements whose `q`-th powers lie in
 `K` gives a `K`-algebra of dimension at most `qⁿ`. -/
@@ -119,11 +128,13 @@ theorem linearIndependent_prod_pow_of_finrank_adjoin_eq {L : Type*} [Field L]
     [Algebra K L] {β : ι → L} (hq : q ≠ 0) (hβ : ∀ j, ∃ a : K, algebraMap K L a = β j ^ q)
     (hdeg : finrank K (IntermediateField.adjoin K (Set.range β)) = q ^ Fintype.card ι) :
     LinearIndependent K fun r : ι → Fin q ↦ ∏ j, β j ^ (r j : ℕ) := by
+  have halg : ∀ x ∈ Set.range β, IsAlgebraic K x := by
+    rintro _ ⟨j, rfl⟩
+    obtain ⟨a, ha⟩ := hβ j
+    exact IsAlgebraic.of_pow (Nat.pos_of_ne_zero hq) (ha ▸ isAlgebraic_algebraMap a)
   refine linearIndependent_prod_pow_of_finrank_algebraAdjoin_eq hq hβ ?_
-  rwa [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic]
-  rintro _ ⟨j, rfl⟩
-  obtain ⟨a, ha⟩ := hβ j
-  exact IsAlgebraic.of_pow (Nat.pos_of_ne_zero hq) (ha ▸ isAlgebraic_algebraMap a)
+  rw [← IntermediateField.adjoin_toSubalgebra_of_isAlgebraic halg,
+    IntermediateField.finrank_eq_finrank_subalgebra, hdeg]
 
 /-- **Kummer conjugates separate support classes.** Let `aⱼ = βⱼ ^ q` with `aⱼ ∈ K`, and suppose the
 reduced monomials `∏ βⱼ ^ rⱼ`, `0 ≤ rⱼ < q`, are linearly independent over `K`. If a `K`-linear
@@ -154,5 +165,7 @@ theorem sum_filter_mul_prod_pow_div_eq_zero (hq : q ≠ 0) {a : ι → K}
     rw [(Finset.mem_filter.1 he).2]
   rw [hfilter]
   exact Fintype.linearIndependent_iff.1 hli _ key r
+
+end Field
 
 end TauCeti
