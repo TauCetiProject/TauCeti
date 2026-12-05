@@ -31,7 +31,7 @@ namespace AlgebraicGeometry.Scheme
 
 /-- Morphisms over `S` into the source of a closed immersion `f : Y ⟶ X` are the morphisms into
 `X` whose kernel contains that of `f`. -/
-@[expose] noncomputable def overHomEquivOfIsClosedImmersion
+noncomputable def overHomEquivOfIsClosedImmersion
     {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsClosedImmersion f.left] :
     (T ⟶ Y) ≃ { x : T ⟶ X // f.left.ker ≤ x.left.ker } where
   toFun y := ⟨y ≫ f, Hom.le_ker_comp y.left f.left⟩

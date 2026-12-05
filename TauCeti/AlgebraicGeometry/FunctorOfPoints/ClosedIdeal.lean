@@ -13,9 +13,10 @@ import Mathlib.RingTheory.Localization.Away.Basic
 
 Let `G` be a closed subfunctor of a presheaf `F` on the algebraic affine site `(CommAlgCat R)ᵒᵖ`.
 At a point `x ∈ F(A)`, the restrictions of `x` lying in `G` are those along the maps killing an
-ideal of `A`. This ideal is unique, so it can be named, and it is compatible with restricting the
-point. Since an element of `A` vanishing on a principal localization cover of `A` is zero,
-membership in a closed subfunctor is Zariski-local.
+ideal of `A`. This ideal is unique, since affine closed subfunctors determine their ideals
+(`TauCeti.FunctorOfPoints.closedSubfunctor_injective`), so it can be named, and it is compatible
+with restricting the point. Since an element of `A` vanishing on a principal localization cover
+of `A` is zero, membership in a closed subfunctor is Zariski-local.
 
 ## Main declarations
 
@@ -60,16 +61,12 @@ theorem closedIdeal_eq (hG : IsClosedSubfunctor G) {A : CommAlgCat.{u} R}
     (x : F.obj (op (op A))) (K : Ideal A)
     (hK : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B), F.map φ.op.op x ∈ G.obj _ ↔ ∀ a ∈ K, φ a = 0) :
     closedIdeal hG x = K := by
-  have key (J J' : Ideal A) (h : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
-      (∀ a ∈ J, φ a = 0) ↔ ∀ a ∈ J', φ a = 0) : J ≤ J' := by
-    intro a ha
-    have := (h _ (CommAlgCat.ofHom (Ideal.Quotient.mkₐ R J'))).2 fun b hb ↦
-      Ideal.Quotient.eq_zero_iff_mem.2 hb
-    exact Ideal.Quotient.eq_zero_iff_mem.1 (this a ha)
-  have h B φ := (map_mem_iff_closedIdeal hG x φ).symm.trans (hK B φ)
-  exact le_antisymm (key _ _ h) (key _ _ fun B φ ↦ (h B φ).symm)
+  refine closedSubfunctor_injective (Subfunctor.eq_iff_forall_op_mem.2 fun B φ ↦ ?_)
+  rw [mem_closedSubfunctor_iff, mem_closedSubfunctor_iff]
+  exact (map_mem_iff_closedIdeal hG x φ).symm.trans (hK B φ)
 
 /-- Restricting a point along `ψ` maps the ideal cutting out a closed subfunctor along `ψ`. -/
+@[simp]
 theorem closedIdeal_map (hG : IsClosedSubfunctor G) {A A' : CommAlgCat.{u} R}
     (x : F.obj (op (op A))) (ψ : A ⟶ A') :
     closedIdeal hG (F.map ψ.op.op x) = (closedIdeal hG x).map ψ.hom := by

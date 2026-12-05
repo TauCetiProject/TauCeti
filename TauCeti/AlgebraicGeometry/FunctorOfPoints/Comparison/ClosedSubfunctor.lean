@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ClosedIdeal
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Functorial
-public import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
+public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
 /-!
 # Ideal sheaves of an LRS-scheme are closed subfunctors of its points functor
@@ -24,12 +24,13 @@ native theory does not use them.
 
 At a point `x : Spec A ⟶ X` the closed subfunctor is cut out by the ideal of `A` of the pullback
 ideal sheaf `I.comap x`, since `I ≤ ker (g ≫ x)` iff `I.comap x ≤ ker g`. Conversely, a closed
-subfunctor `G` is cut out at the chart `Spec Γ(X, U) ⟶ X` of each affine open `U` by an ideal of
-`Γ(X, U)` (`TauCeti.FunctorOfPoints.closedIdeal`); these ideals are compatible with restriction
-to basic opens, so they form an ideal sheaf, and membership in `G` and in its closed subfunctor are
-both Zariski-local and agree on charts. The dictionary is with ideal sheaves, not closed subsets:
-`V(t²)` and `V(t)` in `𝔸¹` have the same points with values in any reduced ring, in particular in
-any field, but different closed subfunctors.
+subfunctor `G` is cut out at each point `Spec A ⟶ X` by an ideal of `A`
+(`TauCeti.FunctorOfPoints.closedIdeal`); these ideals are compatible with restriction along
+`R`-algebra maps, so they glue to an ideal sheaf
+(`AlgebraicGeometry.Scheme.Hom.idealSheafOfAffinePoints`), through which a point factors exactly
+when its ideal vanishes, that is when it lies in `G`. The dictionary is with ideal sheaves, not
+closed subsets: `V(t²)` and `V(t)` in `𝔸¹` have the same points with values in any reduced ring,
+in particular in any field, but different closed subfunctors.
 
 ## Main declarations
 
@@ -39,7 +40,7 @@ any field, but different closed subfunctors.
 * `TauCeti.CommAlgCat.closedPoints_le_closedPoints_iff`: `I ↦ closedPoints X I` reverses and
   reflects the order.
 * `TauCeti.CommAlgCat.idealOfClosedSubfunctor`: the ideal sheaf cutting out a closed subfunctor,
-  with `closedPoints_idealOfClosedSubfunctor`.
+  glued from its ideals at points, with `closedPoints_idealOfClosedSubfunctor`.
 * `TauCeti.CommAlgCat.idealSheafEquivClosedSubfunctor`: ideal sheaves of `X` are the closed
   subfunctors of its points functor, order-reversingly.
 * `TauCeti.CommAlgCat.isClosedImmersion_iff_pointsFunctor`: a morphism over `Spec R` is a closed
@@ -108,6 +109,7 @@ theorem isClosedSubfunctor_closedPoints (I : X.left.IdealSheafData) :
 /-- **Ideal sheaves are determined by their points.** `I ↦ closedPoints X I` reverses and reflects
 the order: the closed subscheme cut out by `I` is covered by affine charts, which are points of `X`
 factoring through it, and `I` is the infimum of their kernels. -/
+@[simp]
 theorem closedPoints_le_closedPoints_iff {I J : X.left.IdealSheafData} :
     closedPoints X I ≤ closedPoints X J ↔ J ≤ I := by
   refine ⟨fun h ↦ ?_, fun h A x hx ↦ h.trans hx⟩
@@ -128,150 +130,47 @@ theorem closedPoints_le_closedPoints_iff {I J : X.left.IdealSheafData} :
 theorem closedPoints_injective : Function.Injective (closedPoints X) := fun _ _ h ↦
   le_antisymm (closedPoints_le_closedPoints_iff.1 h.ge) (closedPoints_le_closedPoints_iff.1 h.le)
 
-/-! ### Affine charts -/
-
-variable (X) in
-/-- The `R`-algebra structure on the sections `Γ(X, U)` over an affine open, through the structure
-morphism `Spec Γ(X, U) ⟶ X ⟶ Spec R`. -/
-noncomputable abbrev chartAlgebra (U : X.left.affineOpens) : Algebra R Γ(X.left, U.val) :=
-  (Spec.preimage ((show IsAffineOpen U.val from U.property).fromSpec ≫ X.hom)).hom.toAlgebra
-
-variable (X) in
-/-- The sections `Γ(X, U)` over an affine open, as an `R`-algebra. -/
-@[expose] noncomputable def chartAlg (U : X.left.affineOpens) : CommAlgCat.{u} R :=
-  letI := chartAlgebra X U
-  CommAlgCat.of R Γ(X.left, U.val)
-
-variable (X) in
-/-- The chart `Spec Γ(X, U) ⟶ X` of an affine open, as a point of `X`. -/
-noncomputable def chartPoint (U : X.left.affineOpens) :
-    ((pointsFunctor R).obj X).obj (op (op (chartAlg X U))) :=
-  Over.homMk (show IsAffineOpen U.val from U.property).fromSpec (Spec.map_preimage _).symm
-
-@[simp]
-theorem chartPoint_left (U : X.left.affineOpens) :
-    (chartPoint X U).left = (show IsAffineOpen U.val from U.property).fromSpec :=
-  (rfl)
-
-/-- On an affine chart, the closed subfunctor of an ideal sheaf `I` is cut out by `I(U)`. -/
-theorem map_chartPoint_mem_closedPoints_iff (I : X.left.IdealSheafData) (U : X.left.affineOpens)
-    {B : CommAlgCat.{u} R} (ψ : chartAlg X U ⟶ B) :
-    ((pointsFunctor R).obj X).map ψ.op.op (chartPoint X U) ∈ (closedPoints X I).obj _ ↔
-      ∀ a ∈ I.ideal U, ψ a = 0 := by
-  have hU : IsAffineOpen U.val := U.property
-  let ψ' : Γ(X.left, U.val) ⟶ CommRingCat.of B := CommRingCat.ofHom ψ.hom.toRingHom
-  rw [mem_closedPoints_iff]
-  -- Unfold the restricted chart to `Spec ψ ≫ fromSpec`; as in `isClosedSubfunctor_closedPoints`,
-  -- `pointsFunctor_obj_map_apply` does not rewrite here.
-  change I ≤ (Spec.map ψ' ≫ hU.fromSpec).ker ↔ _
-  rw [← IdealSheafData.map_ker, IdealSheafData.le_map_iff_comap_le,
-    IdealSheafData.comap_fromSpec_eq_ofIdealTop, Ideal.ofIdealTop_le_ker_Spec_map_iff]
-  rfl
-
-/-- A point landing in an affine open `U` is a restriction of the chart of `U`. -/
-theorem exists_map_chartPoint_eq (U : X.left.affineOpens) {B : CommAlgCat.{u} R}
-    (z : ((pointsFunctor R).obj X).obj (op (op B))) (hz : Set.range z.left ⊆ U.val) :
-    ∃ ψ : chartAlg X U ⟶ B, ((pointsFunctor R).obj X).map ψ.op.op (chartPoint X U) = z := by
-  have hU : IsAffineOpen U.val := U.property
-  have := hU.isOpenImmersion_fromSpec
-  let l := IsOpenImmersion.lift hU.fromSpec z.left (by rwa [hU.range_fromSpec])
-  have hl : l ≫ hU.fromSpec = z.left := IsOpenImmersion.lift_fac _ _ _
-  let m : (algSpec (CommRingCat.of R)).obj (op B) ⟶
-      (algSpec (CommRingCat.of R)).obj (op (chartAlg X U)) :=
-    Over.homMk l (by
-      -- The structure morphism of `Spec Γ(X, U)` is `Spec` of the algebra map of `chartAlgebra`,
-      -- which `algSpec_obj_hom` states only up to unfolding that instance.
-      change l ≫ Spec.map (Spec.preimage _) = _
-      rw [Spec.map_preimage, reassoc_of% hl]
-      exact Over.w z)
-  refine ⟨((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage m).unop, ?_⟩
-  -- Unfold the restricted chart to a composite in `Over (Spec R)`; `pointsFunctor_obj_map_apply`
-  -- does not rewrite, since the points functor's values are hom types only up to unfolding.
-  change (algSpec (CommRingCat.of R)).map
-    ((algSpec.fullyFaithful (R := CommRingCat.of R)).preimage m) ≫ chartPoint X U = z
-  rw [Functor.FullyFaithful.map_preimage]
-  ext1
-  exact hl
-
 /-! ### The ideal sheaf of a closed subfunctor -/
 
-/-- The restriction map `Γ(X, U) ⟶ Γ(X, D(f))` to a basic open, as a map of `R`-algebras, carrying
-the chart of `U` to the chart of `D(f)`. -/
-theorem exists_chartAlg_hom_basicOpen (U : X.left.affineOpens) (f : Γ(X.left, U.val)) :
-    ∃ ρ : chartAlg X U ⟶ chartAlg X (X.left.affineBasicOpen f),
-      (⇑ρ = X.left.presheaf.map (homOfLE (X.left.basicOpen_le f)).op) ∧
-      ((pointsFunctor R).obj X).map ρ.op.op (chartPoint X U) =
-        chartPoint X (X.left.affineBasicOpen f) := by
-  have hU : IsAffineOpen U.val := U.property
-  have hV : IsAffineOpen (X.left.affineBasicOpen f).val := (X.left.affineBasicOpen f).property
-  let r := X.left.presheaf.map (homOfLE (X.left.basicOpen_le f)).op
-  have hr : Spec.map r ≫ hU.fromSpec = hV.fromSpec := hU.map_fromSpec hV _
-  obtain ⟨z, hz⟩ := exists_map_chartPoint_eq U (chartPoint X (X.left.affineBasicOpen f)) (by
-    rw [chartPoint_left]
-    exact hV.range_fromSpec.le.trans (X.left.basicOpen_le f))
-  refine ⟨z, ?_, hz⟩
-  have h := congrArg Over.Hom.left hz
-  -- Unfold the restricted chart to `Spec z ≫ fromSpec`, as in `exists_map_chartPoint_eq`.
-  change Spec.map (CommRingCat.ofHom z.hom.toRingHom) ≫ hU.fromSpec = hV.fromSpec at h
-  rw [← hr] at h
-  have := hU.isOpenImmersion_fromSpec
-  have h' := Spec.map_injective ((cancel_mono hU.fromSpec).1 h)
-  exact congrArg (fun g : CommRingCat.of Γ(X.left, U.val) ⟶ _ ↦ ⇑g) h'
+/-- A morphism `Spec A ⟶ X` over `Spec R`, for an `R`-algebra `A`, as a point of the points
+functor of `X`. -/
+noncomputable def pointOfSpec {A : Type u} [CommRing A] [Algebra R A]
+    (g : {g : Spec (.of A) ⟶ X.left // g ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
+    ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R A))) :=
+  Over.homMk g.val g.property
 
 variable {G : Subfunctor ((pointsFunctor R).obj X)}
 
-/-- The ideal sheaf of `X` cutting out a closed subfunctor `G` of its points functor: on an affine
-open `U` it is the ideal of `Γ(X, U)` cutting out `G` at the chart of `U`. -/
-noncomputable def idealOfClosedSubfunctor (hG : IsClosedSubfunctor G) : X.left.IdealSheafData where
-  ideal U := closedIdeal hG (chartPoint X U)
-  map_ideal_basicOpen U f := by
-    obtain ⟨ρ, hρ, hpt⟩ := exists_chartAlg_hom_basicOpen U f
-    rw [← hpt, closedIdeal_map]
-    -- `Ideal.map` is the span of the image, so only the underlying functions matter.
-    exact congrArg (fun g ↦ Ideal.span (g '' _)) hρ.symm
+/-- The ideals cutting out a closed subfunctor at the points `Spec A ⟶ X` are compatible with
+restriction along `R`-algebra maps. -/
+theorem closedIdeal_pointOfSpec_of_comp_eq (hG : IsClosedSubfunctor G)
+    {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (g : {g : Spec (.of A) ⟶ X.left // g ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R A))})
+    (g' : {g : Spec (.of B) ⟶ X.left // g ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap R B))})
+    (h : Spec.map (CommRingCat.ofHom f.toRingHom) ≫ g.val = g'.val) :
+    closedIdeal hG (pointOfSpec g') = (closedIdeal hG (pointOfSpec g)).map f := by
+  have hg' : pointOfSpec g' =
+      ((pointsFunctor R).obj X).map (CommAlgCat.ofHom f).op.op (pointOfSpec g) :=
+    Over.OverMorphism.ext h.symm
+  rw [hg', closedIdeal_map]
+  rfl
 
-theorem idealOfClosedSubfunctor_ideal (hG : IsClosedSubfunctor G) (U : X.left.affineOpens) :
-    (idealOfClosedSubfunctor hG).ideal U = closedIdeal hG (chartPoint X U) :=
-  (rfl)
+/-- The ideal sheaf of `X` cutting out a closed subfunctor `G` of its points functor, glued from
+the ideals `closedIdeal` cutting out `G` at the points `Spec A ⟶ X`. -/
+noncomputable def idealOfClosedSubfunctor (hG : IsClosedSubfunctor G) : X.left.IdealSheafData :=
+  X.hom.idealSheafOfAffinePoints (fun g ↦ closedIdeal hG (pointOfSpec g))
+    (closedIdeal_pointOfSpec_of_comp_eq hG)
 
 /-- **Closed subfunctors come from ideal sheaves.** A closed subfunctor of the points functor of
-`X` is the closed subfunctor of the ideal sheaf it cuts out on affine charts: both are
-Zariski-local, and on a chart they are cut out by the same ideal. -/
+`X` is the closed subfunctor of the ideal sheaf it cuts out at points: a point factors through the
+glued ideal sheaf iff its ideal vanishes. -/
+@[simp]
 theorem closedPoints_idealOfClosedSubfunctor (hG : IsClosedSubfunctor G) :
     closedPoints X (idealOfClosedSubfunctor hG) = G := by
   ext ⟨⟨A⟩⟩ y
-  let g : Spec (CommRingCat.of A) ⟶ X.left := y.left
-  obtain ⟨s, hsT, hs⟩ := (Ideal.span_eq_top_iff_finite _).1
-    (PrimeSpectrum.span_setOf_basicOpen_subset_eq_top
-      (V := fun i : X.left.affineOpens ↦
-        ((g ⁻¹ᵁ i.val : Set (Spec (CommRingCat.of A))) : Set (PrimeSpectrum A)))
-      (fun i ↦ (g ⁻¹ᵁ i.val).isOpen)
-      (Set.iUnion_eq_univ_iff.2 fun q ↦ by
-        obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1
-          ((AlgebraicGeometry.iSup_affineOpens_eq_top X.left).symm ▸ trivial :
-            g q ∈ ⨆ U : X.left.affineOpens, U.val)
-        exact ⟨i, hi⟩))
-  have hg : Ideal.span (Set.range (Subtype.val : s → A)) = ⊤ := by
-    rw [Subtype.range_coe]
-    exact hs
-  rw [mem_iff_forall_principalLocalizationMap_mem (isClosedSubfunctor_closedPoints _) y _ hg,
-    mem_iff_forall_principalLocalizationMap_mem hG y _ hg]
-  refine forall_congr' fun k ↦ ?_
-  obtain ⟨U, hU⟩ := hsT k.property
-  obtain ⟨ψ, hψ⟩ := exists_map_chartPoint_eq U
-    (((pointsFunctor R).obj X).map (principalLocalizationMap A k.val).op.op y) (by
-      rintro _ ⟨q, rfl⟩
-      let q' : PrimeSpectrum (Localization.Away k.val) := q
-      -- On underlying spaces, the restricted point maps `q'` to its preimage along the
-      -- localization map; `hU` is about sets of primes, so this is stated through `comap`.
-      refine hU (show PrimeSpectrum.comap (principalLocalizationMap A k.val).hom.toRingHom q' ∈
-        PrimeSpectrum.basicOpen _ from fun hq ↦ ?_)
-      rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, AlgHom.toRingHom_eq_coe,
-        AlgHom.coe_toRingHom, principalLocalizationMap_hom_apply] at hq
-      exact q'.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hq
-        (IsLocalization.Away.algebraMap_isUnit k.val)))
-  rw [← hψ, map_chartPoint_mem_closedPoints_iff, map_mem_iff_closedIdeal hG]
-  rfl
+  exact (X.hom.idealSheafOfAffinePoints_le_ker_iff _ (closedIdeal_pointOfSpec_of_comp_eq hG)
+    ⟨y.left, Over.w y⟩).trans
+    (mem_iff_closedIdeal_eq_bot hG (pointOfSpec ⟨y.left, Over.w y⟩)).symm
 
 /-! ### The affine case -/
 
@@ -305,8 +204,12 @@ theorem exists_closedSubfunctor_of_isClosedImmersion {Y : Over (Spec (CommRingCa
       ∃ e : (pointsFunctor R).obj Y ≅ G.toFunctor, (pointsFunctor R).map f = e.hom ≫ G.ι :=
   ⟨closedPoints X f.left.ker, isClosedSubfunctor_closedPoints _,
     NatIso.ofComponents (fun A ↦ Equiv.toIso (Scheme.overHomEquivOfIsClosedImmersion f))
-      fun _ ↦ by ext y; exact Subtype.ext (Category.assoc _ _ _),
-    by ext A y; rfl⟩
+      fun φ ↦ by
+        ext y
+        exact Subtype.ext <| (Scheme.overHomEquivOfIsClosedImmersion_apply_coe f _).trans <|
+          (Category.assoc ((algSpec (CommRingCat.of R)).map φ.unop) y f).trans <|
+            congrArg _ (Scheme.overHomEquivOfIsClosedImmersion_apply_coe f y).symm,
+    by ext A y; exact (Scheme.overHomEquivOfIsClosedImmersion_apply_coe f y).symm⟩
 
 variable (X) in
 /-- **Ideal sheaves are closed subfunctors.** The ideal sheaves `I` of an LRS-scheme `X` over
@@ -341,6 +244,9 @@ noncomputable abbrev closedOverι (I : X.left.IdealSheafData) :
 instance (I : X.left.IdealSheafData) : IsClosedImmersion (closedOverι X I).left :=
   inferInstanceAs (IsClosedImmersion I.subschemeι)
 
+instance (I : X.left.IdealSheafData) : Mono (closedOverι X I) :=
+  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono I.subschemeι))
+
 /-- A morphism `f : Y ⟶ X` all of whose points factor through the closed subscheme of `I` factors
 on points through it. -/
 noncomputable def pointsLiftToClosed {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
@@ -352,8 +258,7 @@ noncomputable def pointsLiftToClosed {Y : Over (Spec (CommRingCat.of R))} (f : Y
     ⟨y ≫ f, I.ker_subschemeι.le.trans (h A y)⟩
   naturality A B g := by
     ext y
-    apply (Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)).injective
-    refine Subtype.ext ?_
+    refine (cancel_mono (closedOverι X I)).1 ?_
     -- Unfold both sides to composites in `Over (Spec R)`: the values of the points functor are
     -- hom types only up to unfolding, so `pointsFunctor_obj_map_apply` does not rewrite here.
     change (Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
@@ -424,13 +329,8 @@ theorem isClosedImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))}
       exact (isIso_iff_bijective (e.hom.app A)).1 inferInstance |>.1 (Subtype.val_injective h)
     · have hz : z ≫ closedOverι X I ∈ G.obj A := by
         rw [← closedPoints_idealOfClosedSubfunctor hG]
-        exact I.ker_subschemeι.symm.le.trans
-          ((Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)) z).property
-      refine ⟨e.inv.app A ⟨z ≫ closedOverι X I, hz⟩,
-        (Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)).injective (Subtype.ext ?_)⟩
-      -- Unfold the equivalence to composition with the inclusion (as in
-      -- `overHomEquivOfIsClosedImmersion_apply_coe`, which does not rewrite for the same reason).
-      change (pointsLiftToClosed f I hmem).app A _ ≫ closedOverι X I = z ≫ closedOverι X I
+        exact I.ker_subschemeι.symm.le.trans (Hom.le_ker_comp _ _)
+      refine ⟨e.inv.app A ⟨z ≫ closedOverι X I, hz⟩, (cancel_mono (closedOverι X I)).1 ?_⟩
       rw [pointsLiftToClosed_app_comp]
       -- Fold `_ ≫ f` back to `(pointsFunctor R).map f`, as in the injectivity half.
       change ((pointsFunctor R).map f).app A _ = _
@@ -488,17 +388,10 @@ theorem closedPoints_powIdealSheaf_two_ne_one [Nontrivial R] :
     closedPoints (affineLineOver R) (powIdealSheaf R 2) ≠
       closedPoints (affineLineOver R) (powIdealSheaf R 1) := by
   intro h
-  have h' := congrArg (fun I ↦ (IdealSheafData.equivOfIsAffine I).comap
-    (ΓSpecIso (CommRingCat.of (Polynomial R))).inv.hom) (closedPoints_injective h)
-  simp only [← IdealSheafData.equivOfIsAffine_symm_apply, OrderRingIso.apply_symm_apply,
-    pow_one] at h'
-  have hb : Function.Bijective (ΓSpecIso (CommRingCat.of (Polynomial R))).inv.hom :=
-    ConcreteCategory.bijective_of_isIso _
-  rw [Ideal.comap_map_of_bijective _ hb, Ideal.comap_map_of_bijective _ hb] at h'
-  have hX : (Polynomial.X : Polynomial R) ∈ Ideal.span {Polynomial.X ^ 2} :=
-    h' ▸ Ideal.mem_span_singleton_self _
-  rw [Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff] at hX
-  simpa using hX 1 one_lt_two
+  refine closedSubfunctor_X_ne_X_sq R ?_
+  rw [closedSubfunctor_eq_preimage_closedPoints, closedSubfunctor_eq_preimage_closedPoints]
+  simp only [powIdealSheaf, pow_one] at h
+  exact congrArg (Subfunctor.preimage · _) h.symm
 
 end Check
 
