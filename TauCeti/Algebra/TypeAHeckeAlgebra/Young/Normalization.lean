@@ -42,7 +42,8 @@ variable {R : Type*} [CommRing R] (q : Rˣ) {μ : YoungDiagram}
 
 /-- Row sorting an arbitrary PBW translate of the Young row symmetrizer gives exactly one
 Dipper–James vector. Its coefficient records the length removed by sorting the rows. -/
-theorem Tw_mul_youngRowSymmetrizer_eq_smul_basis (w : Equiv.Perm (Fin μ.card)) :
+theorem Tw_mul_youngRowSymmetrizer_eq_smul_youngPermutationModuleBasis
+    (w : Equiv.Perm (Fin μ.card)) :
     Tw q (permCoxeterSystem μ.card) w * youngRowSymmetrizer q (shapePartition μ) =
       (q : R) ^ ((permCoxeterSystem μ.card).length w -
         (permCoxeterSystem μ.card).length
@@ -58,7 +59,7 @@ theorem Tw_mul_youngRowSymmetrizer_eq_smul_basis (w : Equiv.Perm (Fin μ.card)) 
 
 /-- Right row sorting is the reversal of left row sorting. The PBW factor on the right
 is indexed by `w⁻¹`, whereas its resulting tableau is obtained by applying `w`. -/
-theorem youngRowSymmetrizer_mul_Tw_inv_eq_smul_reverse_basis
+theorem youngRowSymmetrizer_mul_Tw_inv_eq_smul_reverse_youngPermutationModuleBasis
     (w : Equiv.Perm (Fin μ.card)) :
     youngRowSymmetrizer q (shapePartition μ) * Tw q (permCoxeterSystem μ.card) w⁻¹ =
       (q : R) ^ ((permCoxeterSystem μ.card).length w -
@@ -66,7 +67,8 @@ theorem youngRowSymmetrizer_mul_Tw_inv_eq_smul_reverse_basis
           (rowYoungConjugator (w • RowStandardTableau.rowSuperstandard μ).toTableau)) •
         reverse q (youngPermutationModuleBasis q μ
           (w • RowStandardTableau.rowSuperstandard μ) : TypeAHeckeAlgebra R q μ.card) := by
-  have h := congrArg (reverse q) (Tw_mul_youngRowSymmetrizer_eq_smul_basis q w)
+  have h := congrArg (reverse q)
+    (Tw_mul_youngRowSymmetrizer_eq_smul_youngPermutationModuleBasis q w)
   simpa only [reverse_mul, reverse_Tw, reverse_youngRowSymmetrizer, map_smul] using h
 
 /-- Sorting both PBW indices of a Young row symmetrizer produces a single row-standard
@@ -84,11 +86,11 @@ theorem Tw_mul_youngRowSymmetrizer_mul_Tw_inv_eq_smul_murphyElement
               (rowYoungConjugator (v • RowStandardTableau.rowSuperstandard μ).toTableau))) •
         murphyElement q (u • RowStandardTableau.rowSuperstandard μ)
           (v • RowStandardTableau.rowSuperstandard μ) := by
-  rw [mul_assoc, youngRowSymmetrizer_mul_Tw_inv_eq_smul_reverse_basis,
+  rw [mul_assoc, youngRowSymmetrizer_mul_Tw_inv_eq_smul_reverse_youngPermutationModuleBasis,
     mul_smul_comm]
   simp only [coe_youngPermutationModuleBasis, reverse_mul, reverse_Tw,
     reverse_youngRowSymmetrizer]
-  rw [← mul_assoc, Tw_mul_youngRowSymmetrizer_eq_smul_basis, smul_mul_assoc,
+  rw [← mul_assoc, Tw_mul_youngRowSymmetrizer_eq_smul_youngPermutationModuleBasis, smul_mul_assoc,
     smul_smul, mul_comm, ← pow_add, murphyElement_eq_youngPermutationModuleBasis_mul]
 
 end TauCeti.TypeAHeckeAlgebra
