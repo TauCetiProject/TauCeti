@@ -100,8 +100,8 @@ theorem orderedProdEval_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S
   | add p q hp hq => simp only [map_add, hp, hq]
 
 /-- Ordered evaluation lands in every subalgebra containing the evaluation points. -/
-theorem orderedProdEval_mem (S : Subalgebra R B) {x : Fin m → B} (hx : ∀ i, x i ∈ S)
-    (p : MvPolynomial (Fin m) R) : orderedProdEval x p ∈ S := by
+theorem _root_.Subalgebra.orderedProdEval_mem (S : Subalgebra R B) {x : Fin m → B}
+    (hx : ∀ i, x i ∈ S) (p : MvPolynomial (Fin m) R) : orderedProdEval x p ∈ S := by
   induction p using MvPolynomial.induction_on' with
   | monomial d r =>
     rw [orderedProdEval_monomial]

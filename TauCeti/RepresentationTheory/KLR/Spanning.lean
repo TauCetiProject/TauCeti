@@ -105,6 +105,35 @@ theorem list_prod_mem_crossingFiltration {m : ℕ} (l : List (Generator I n))
     (l.map fun g => mkAlgHom (P := P) (FreeAlgebra.ι k g)).prod ∈ crossingFiltration P n m :=
   Submodule.subset_span ⟨l, hl, rfl⟩
 
+/-- A piece of the crossing filtration lies in a submodule exactly when every generator word with
+at most that many crossings does. -/
+theorem crossingFiltration_le_iff {m : ℕ} {M : Submodule k (QuiverHeckeAlgebra P n)} :
+    crossingFiltration P n m ≤ M ↔ ∀ l : List (Generator I n),
+      (l.map Generator.crossingNumber).sum ≤ m →
+        (l.map fun g => mkAlgHom (P := P) (FreeAlgebra.ι k g)).prod ∈ M := by
+  rw [crossingFiltration_def, Submodule.span_le]
+  exact ⟨fun h l hl => h ⟨l, hl, rfl⟩, fun h _ ⟨l, hl, ha⟩ => ha ▸ h l hl⟩
+
+/-- The elements of a piece of the crossing filtration are the finite linear combinations of
+generator words with at most that many crossings. -/
+theorem mem_crossingFiltration_iff {m : ℕ} {a : QuiverHeckeAlgebra P n} :
+    a ∈ crossingFiltration P n m ↔ ∃ (s : Finset (List (Generator I n)))
+      (c : List (Generator I n) → k), (∀ l ∈ s, (l.map Generator.crossingNumber).sum ≤ m) ∧
+        ∑ l ∈ s, c l • (l.map fun g => mkAlgHom (P := P) (FreeAlgebra.ι k g)).prod = a := by
+  constructor
+  · intro ha
+    classical
+    obtain ⟨t, ht, c, rfl⟩ := (Submodule.mem_span_image_iff_exists_fun k
+      (v := fun l : List (Generator I n) =>
+        (l.map fun g => mkAlgHom (P := P) (FreeAlgebra.ι k g)).prod)
+      (s := {l | (l.map Generator.crossingNumber).sum ≤ m})).mp ha
+    refine ⟨t, fun l => if h : l ∈ t then c ⟨l, h⟩ else 0, fun l hl => ht hl, ?_⟩
+    rw [← Finset.sum_coe_sort t]
+    exact Finset.sum_congr rfl fun l _ => by simp
+  · rintro ⟨s, c, hs, rfl⟩
+    exact Submodule.sum_mem _ fun l hl =>
+      Submodule.smul_mem _ (c l) (list_prod_mem_crossingFiltration l (hs l hl))
+
 /-- The pieces of the crossing filtration increase with the number of crossings. -/
 theorem crossingFiltration_mono : Monotone (crossingFiltration P n) :=
   fun _ _ hij => Submodule.span_mono fun _ ⟨l, hl, h⟩ => ⟨l, hl.trans hij, h⟩
@@ -236,30 +265,13 @@ private theorem one_mem_normalSpan : (1 : QuiverHeckeAlgebra P n) ∈ normalSpan
 
 /-! ### Moving idempotents and dots to the right of crossings -/
 
-private theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
-    e (P := P) j * psi r =
-      psi r * e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-  rw [psi_mul_e]
-  congr 2
-  ext t
-  simp
-
-private theorem exists_e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
-    ∃ j' : Fin n → I, e (P := P) j * (ω.map psi).prod = (ω.map psi).prod * e j' := by
-  induction ω generalizing j with
-  | nil => exact ⟨j, by simp⟩
-  | cons r ω ih =>
-    obtain ⟨j', hj'⟩ := ih (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)
-    refine ⟨j', ?_⟩
-    simp only [List.map_cons, List.prod_cons]
-    rw [← mul_assoc, e_mul_psi, mul_assoc, hj', mul_assoc]
-
 private theorem commute_e_orderedProdEval_y (j : Fin n → I) (p : MvPolynomial (Fin n) k) :
     Commute (e (P := P) j) (orderedProdEval y p) := by
   have hmem : orderedProdEval (y (P := P)) p ∈ Subalgebra.centralizer k {e (P := P) j} :=
-    orderedProdEval_mem _ (fun r => Subalgebra.mem_centralizer_iff k |>.mpr fun g hg => by
-      rw [Set.mem_singleton_iff.mp hg]
-      exact (commute_y_e r j).eq.symm) p
+    Subalgebra.orderedProdEval_mem _
+      (fun r => Subalgebra.mem_centralizer_iff k |>.mpr fun g hg => by
+        rw [Set.mem_singleton_iff.mp hg]
+        exact (commute_y_e r j).eq.symm) p
   exact (Subalgebra.mem_centralizer_iff k |>.mp hmem (e j) rfl)
 
 open scoped IsMulCommutative in
@@ -385,7 +397,7 @@ private theorem y_mem_stabilizer (s : Fin n) : y (P := P) s ∈ stabilizer P n :
 private theorem orderedProdEval_y_mem_stabilizer {m : ℕ} (x : Fin m → Fin n)
     (p : MvPolynomial (Fin m) k) :
     orderedProdEval (fun j => y (P := P) (x j)) p ∈ stabilizer P n :=
-  orderedProdEval_mem _ (fun j => y_mem_stabilizer (x j)) p
+  Subalgebra.orderedProdEval_mem _ (fun j => y_mem_stabilizer (x j)) p
 
 private theorem psi_mul_psi_mem_stabilizer (r : Fin (n - 1)) :
     psi (P := P) r * psi r ∈ stabilizer P n := by
@@ -496,6 +508,29 @@ variable (P n) in
 private abbrev Graded :=
   filtered P n ⧸ (lowerFiltered P n).comap (filtered P n).subtype
 
+/-- A class in the associated graded module vanishes exactly when every term of its sequence has
+lower normal-form degree. -/
+private theorem graded_mk_eq_zero_iff {g : filtered P n} :
+    (Submodule.Quotient.mk g : Graded P n) = 0 ↔
+      ∀ m, (g : ℕ → QuiverHeckeAlgebra P n) m ∈ lowerSpan P n m := by
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype,
+    mem_lowerFiltered]
+
+/-- Two classes in the associated graded module agree exactly when the terms of their sequences
+agree up to lower normal-form degree. -/
+private theorem graded_mk_eq_mk_iff {g g' : filtered P n} :
+    (Submodule.Quotient.mk g : Graded P n) = Submodule.Quotient.mk g' ↔
+      ∀ m, (g : ℕ → QuiverHeckeAlgebra P n) m - (g' : ℕ → QuiverHeckeAlgebra P n) m ∈
+        lowerSpan P n m := by
+  rw [Submodule.Quotient.eq, Submodule.mem_comap, Submodule.coe_subtype, mem_lowerFiltered]
+  simp only [Submodule.coe_sub, Pi.sub_apply]
+
+/-- Endomorphisms of the associated graded module agree when they agree on classes. -/
+private theorem gradedEnd_ext {f f' : Module.End k (Graded P n)}
+    (h : ∀ g : filtered P n, f (Submodule.Quotient.mk g) = f' (Submodule.Quotient.mk g)) :
+    f = f' :=
+  Submodule.linearMap_qext _ (LinearMap.ext h)
+
 variable (P n) in
 private def filteredCrossing (r : Fin (n - 1)) : filtered P n →ₗ[k] filtered P n :=
   (shiftMul P n (psi r)).restrict fun _ hg => shiftMul_psi_mem_filtered r hg
@@ -543,8 +578,7 @@ private theorem mem_lowerSpan_of_prod_map_gradedCrossing_eq_zero {ω : List (Fin
     (h : (ω.map (gradedCrossing P n)).prod = 0) {x : QuiverHeckeAlgebra P n}
     (hx : x ∈ normalSpan P n 0) : (ω.map psi).prod * x ∈ lowerSpan P n ω.length := by
   have h' := LinearMap.congr_fun h (Submodule.Quotient.mk ⟨_, single_mem_filtered hx⟩)
-  rw [prod_map_gradedCrossing_mk, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero,
-    Submodule.mem_comap, Submodule.coe_subtype, mem_lowerFiltered] at h'
+  rw [prod_map_gradedCrossing_mk, LinearMap.zero_apply, graded_mk_eq_zero_iff] at h'
   simpa [coe_prod_map_filteredCrossing_apply] using h' ω.length
 
 /-- Two crossing words of the same length inducing the same graded operator agree up to lower
@@ -555,17 +589,14 @@ private theorem sub_mem_lowerSpan_of_prod_map_gradedCrossing_eq {ω ω' : List (
     {x : QuiverHeckeAlgebra P n} (hx : x ∈ normalSpan P n 0) :
     (ω.map psi).prod * x - (ω'.map psi).prod * x ∈ lowerSpan P n ω.length := by
   have h' := LinearMap.congr_fun h (Submodule.Quotient.mk ⟨_, single_mem_filtered hx⟩)
-  rw [prod_map_gradedCrossing_mk, prod_map_gradedCrossing_mk, Submodule.Quotient.eq,
-    Submodule.mem_comap, Submodule.coe_subtype, mem_lowerFiltered] at h'
+  rw [prod_map_gradedCrossing_mk, prod_map_gradedCrossing_mk, graded_mk_eq_mk_iff] at h'
   simpa [coe_prod_map_filteredCrossing_apply, hl] using h' ω.length
 
 private theorem prod_map_gradedCrossing_eq_zero {ω : List (Fin (n - 1))}
     (h : ∀ m, ∀ z ∈ normalSpan P n m, (ω.map psi).prod * z ∈ lowerSpan P n (m + ω.length)) :
     (ω.map (gradedCrossing P n)).prod = 0 := by
-  refine Submodule.linearMap_qext _ (LinearMap.ext fun g => ?_)
-  rw [LinearMap.comp_apply, Submodule.mkQ_apply, prod_map_gradedCrossing_mk,
-    LinearMap.zero_comp, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero,
-    Submodule.mem_comap, Submodule.coe_subtype, mem_lowerFiltered]
+  refine gradedEnd_ext fun g => ?_
+  rw [prod_map_gradedCrossing_mk, LinearMap.zero_apply, graded_mk_eq_zero_iff]
   intro m
   rw [coe_prod_map_filteredCrossing_apply]
   split_ifs with hm
@@ -577,12 +608,10 @@ private theorem prod_map_gradedCrossing_eq {ω ω' : List (Fin (n - 1))}
     (h : ∀ m, ∀ z ∈ normalSpan P n m,
       (ω.map psi).prod * z - (ω'.map psi).prod * z ∈ lowerSpan P n (m + ω.length)) :
     (ω.map (gradedCrossing P n)).prod = (ω'.map (gradedCrossing P n)).prod := by
-  refine Submodule.linearMap_qext _ (LinearMap.ext fun g => ?_)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-    prod_map_gradedCrossing_mk, prod_map_gradedCrossing_mk, Submodule.Quotient.eq,
-    Submodule.mem_comap, Submodule.coe_subtype, mem_lowerFiltered]
+  refine gradedEnd_ext fun g => ?_
+  rw [prod_map_gradedCrossing_mk, prod_map_gradedCrossing_mk, graded_mk_eq_mk_iff]
   intro m
-  rw [Submodule.coe_sub, Pi.sub_apply, coe_prod_map_filteredCrossing_apply,
+  rw [coe_prod_map_filteredCrossing_apply,
     coe_prod_map_filteredCrossing_apply, ← hl]
   split_ifs with hm
   · simpa [Nat.sub_add_cancel hm] using h _ _ (mem_filtered.mp g.property (m - ω.length))
@@ -696,8 +725,7 @@ private theorem normalSpan_le_reducedSpan (ω : Equiv.Perm (Fin n) → List (Fin
 
 private theorem crossingFiltration_le_normalSpan (m : ℕ) :
     crossingFiltration P n m ≤ normalSpan P n m := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨l, hl, rfl⟩
+  refine crossingFiltration_le_iff.mpr fun l hl => ?_
   refine normalSpan_mono hl ?_
   induction l with
   | nil => simpa using one_mem_normalSpan (P := P) (n := n)

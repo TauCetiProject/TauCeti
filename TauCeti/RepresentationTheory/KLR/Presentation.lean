@@ -198,6 +198,28 @@ theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
       e (P := P) (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi (P := P) r := by
   simpa using mkAlgHom_rel (Rel.crossing_idempotent (P := P) r i)
 
+/-- A sequence idempotent moves to the right of a crossing with its adjacent colours
+exchanged. -/
+theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
+    e (P := P) j * psi r =
+      psi r * e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  rw [psi_mul_e]
+  congr 2
+  ext t
+  simp
+
+/-- A sequence idempotent moves to the right of a product of crossings, as another sequence
+idempotent. -/
+theorem exists_e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
+    ∃ j' : Fin n → I, e (P := P) j * (ω.map psi).prod = (ω.map psi).prod * e j' := by
+  induction ω generalizing j with
+  | nil => exact ⟨j, by simp⟩
+  | cons r ω ih =>
+    obtain ⟨j', hj'⟩ := ih (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)
+    refine ⟨j', ?_⟩
+    simp only [List.map_cons, List.prod_cons]
+    rw [← mul_assoc, e_mul_psi, mul_assoc, hj', mul_assoc]
+
 /-- Dot generators commute. -/
 theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by
