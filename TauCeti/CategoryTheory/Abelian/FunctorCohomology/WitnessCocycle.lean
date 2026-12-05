@@ -33,9 +33,10 @@ the witnessed chain complex in positive degrees
 When every point of `U : Subfunctor V` admits a witness, splicing these short exact sequences
 gives a universal class `CategoryTheory.Witnessed.universalClass` in
 `Extⁿ(ℤ[V] / ℤ[U], coker(∂_n))` and assigns to every cocycle `y : coker(∂_n) ⟶ F` its class
-`CategoryTheory.Witnessed.cocycleClass`, which is compatible with exact additive functors once
-comparison maps on witnessed chains commuting with reindexing are given
-(`CategoryTheory.Witnessed.map_cocycleClass`).
+`CategoryTheory.Witnessed.cocycleClass`. Given an exact additive functor `Φ`, comparison maps on
+witnessed chains commuting with reindexing, and a map `α` compatible with `fromRelative`,
+`CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
+of the induced morphism on `coker(∂'_n)`.
 
 ## References
 
@@ -127,12 +128,12 @@ lemma functorZeroIso_inv_app_fst (A : C) (x : V.obj A) :
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
 `V` via `functorZeroIso`. -/
-def augmented : SimplicialObject.Augmented (C ⥤ Type w) :=
+@[expose] def augmented : SimplicialObject.Augmented (C ⥤ Type w) :=
   SimplicialObject.augment
     { obj := fun k ↦ functor R (k.unop.len + 1)
       map := fun f ↦ reindex R f.unop.toOrderHom
       map_id := fun _ ↦ reindex_id R _
-      map_comp := fun _ _ ↦ (reindex_comp R _ _).symm }
+      map_comp := fun f g ↦ (reindex_comp R g.unop.toOrderHom f.unop.toOrderHom).symm }
     V
     (reindex R Fin.elim0 ≫ (functorZeroIso R).hom)
     (fun _ _ _ ↦ by
@@ -141,11 +142,77 @@ def augmented : SimplicialObject.Augmented (C ⥤ Type w) :=
       funext i
       exact Fin.elim0 i)
 
+/-- The object of `(augmented R).left` in simplicial degree `k` is `functor R (k.unop.len + 1)`. -/
+@[simp]
+lemma augmented_left_obj (k : SimplexCategoryᵒᵖ) :
+    (augmented R).left.obj k = functor R (k.unop.len + 1) :=
+  (rfl)
+
+/-- Morphisms in `(augmented R).left` are given by `reindex`. -/
+@[simp]
+lemma augmented_left_map {k₁ k₂ : SimplexCategoryᵒᵖ} (f : k₁ ⟶ k₂) :
+    (augmented R).left.map f = reindex R f.unop.toOrderHom :=
+  (rfl)
+
+/-- The augmentation target of `augmented R` is `V`. -/
+@[simp]
+lemma augmented_right : (augmented R).right = V :=
+  (rfl)
+
+/-- The degree-`0` augmentation map of `augmented R` forgets the single witness via
+`functorZeroIso`. -/
+@[simp]
+lemma augmented_hom_app_zero :
+    (augmented R).hom.app (op ⦋0⦌) = reindex R Fin.elim0 ≫ (functorZeroIso R).hom :=
+  (rfl)
+
+/-- Face maps of `(augmented R).left` are given by `reindex` along `Fin.succAbove`. -/
+@[simp]
+lemma augmented_left_δ {n : ℕ} (j : Fin (n + 2)) :
+    (augmented R).left.δ j = reindex R j.succAbove :=
+  (rfl)
+
 /-- The augmented simplicial object of free abelian groups on witnessed points. -/
-noncomputable def augmentedFree : SimplicialObject.Augmented (C ⥤ AddCommGrpCat.{w}) :=
+@[expose] noncomputable def augmentedFree : SimplicialObject.Augmented (C ⥤ AddCommGrpCat.{w}) :=
   ((SimplicialObject.Augmented.whiskering _ _).obj
     ((Functor.whiskeringRight C (Type w) AddCommGrpCat.{w}).obj AddCommGrpCat.free)).obj
       (augmented R)
+
+/-- The object of `(augmentedFree R).left` in simplicial degree `k`. -/
+@[simp]
+lemma augmentedFree_left_obj (k : SimplexCategoryᵒᵖ) :
+    (augmentedFree R).left.obj k = functor R (k.unop.len + 1) ⋙ AddCommGrpCat.free :=
+  (rfl)
+
+/-- Morphisms in `(augmentedFree R).left` are given by whiskering `reindex` with
+`AddCommGrpCat.free`. -/
+@[simp]
+lemma augmentedFree_left_map {k₁ k₂ : SimplexCategoryᵒᵖ} (f : k₁ ⟶ k₂) :
+    (augmentedFree R).left.map f =
+      Functor.whiskerRight (reindex R f.unop.toOrderHom) AddCommGrpCat.free :=
+  (rfl)
+
+/-- The augmentation target of `augmentedFree R` is `V ⋙ AddCommGrpCat.free`. -/
+@[simp]
+lemma augmentedFree_right : (augmentedFree R).right = V ⋙ AddCommGrpCat.free :=
+  (rfl)
+
+/-- The degree-`0` augmentation map of `augmentedFree R`. -/
+@[simp]
+lemma augmentedFree_hom_app_zero :
+    (augmentedFree R).hom.app (op ⦋0⦌) =
+      Functor.whiskerRight (reindex R Fin.elim0 ≫ (functorZeroIso R).hom) AddCommGrpCat.free := by
+  simp only [augmentedFree, SimplicialObject.Augmented.whiskering,
+    SimplicialObject.Augmented.whiskeringObj, NatTrans.comp_app, Functor.whiskerRight_app,
+    Functor.constComp_hom_app, Category.comp_id, augmented_hom_app_zero]
+  rfl
+
+/-- Face maps of `(augmentedFree R).left` are given by whiskering `reindex R j.succAbove`. -/
+@[simp]
+lemma augmentedFree_left_δ {n : ℕ} (j : Fin (n + 2)) :
+    (augmentedFree R).left.δ j =
+      Functor.whiskerRight (reindex R j.succAbove) AddCommGrpCat.free :=
+  (rfl)
 
 /-- The alternating-sum boundary map from chains with `m + 1` witnesses to chains with `m`
 witnesses, defined from the augmentation in degree `0` and the alternating face map complex of
@@ -167,7 +234,8 @@ lemma boundary_eq_sum (m : ℕ) :
     funext i
     exact Fin.elim0 i
   | succ m =>
-    rfl
+    rw [boundary, AlternatingFaceMapComplex.objD]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [augmentedFree_left_δ]; rfl
 
 /-- Consecutive boundary maps compose to zero. -/
 @[reassoc (attr := simp)]
@@ -176,24 +244,15 @@ lemma boundary_comp_boundary (m : ℕ) : boundary R (m + 1) ≫ boundary R m = 0
   | zero =>
     have hcomm := (AlternatingFaceMapComplex.ε.app (augmentedFree R)).comm 1 0
     simp only [AlternatingFaceMapComplex.ε_app_f_zero, AlternatingFaceMapComplex.ε_app_f_succ,
-      zero_comp] at hcomm
-    have hd1 : ((SimplicialObject.Augmented.drop ⋙
-        alternatingFaceMapComplex (C ⥤ AddCommGrpCat.{w})).obj (augmentedFree R)).d 1 0 =
-        boundary R 1 :=
-      alternatingFaceMapComplex_obj_d (augmentedFree R).left 0
-    have hε : (augmentedFree R).hom.app (op ⦋0⦌) =
-        boundary R 0 ≫ Functor.whiskerRight (functorZeroIso R).hom AddCommGrpCat.free := by
-      simp only [augmentedFree, augmented, SimplicialObject.Augmented.whiskering,
-        SimplicialObject.Augmented.whiskeringObj, NatTrans.comp_app, Functor.whiskerRight_app,
-        Functor.constComp_hom_app, Category.comp_id, SimplicialObject.augment_hom_zero,
-        boundary]
-      exact Functor.whiskerRight_comp (reindex R Fin.elim0) (functorZeroIso R).hom
-        AddCommGrpCat.free
-    rw [hd1, hε] at hcomm
-    have hzero : boundary R 1 ≫ boundary R 0 ≫
-        Functor.whiskerRight (functorZeroIso R).hom AddCommGrpCat.free = 0 := hcomm.symm
+      zero_comp, Functor.comp_obj, SimplicialObject.Augmented.drop_obj,
+      alternatingFaceMapComplex_obj_d, augmentedFree_hom_app_zero,
+      Functor.whiskerRight_comp] at hcomm
+    have hzero : (boundary R 1 ≫ boundary R 0) ≫
+        Functor.whiskerRight (functorZeroIso R).hom AddCommGrpCat.free = 0 := by
+      rw [Category.assoc]
+      exact hcomm.symm
     exact (cancel_mono (Functor.whiskerRight (functorZeroIso R).hom AddCommGrpCat.free)).mp
-      (by simpa only [Category.assoc, zero_comp] using hzero)
+      (by simpa only [zero_comp] using hzero)
   | succ m =>
     exact AlternatingFaceMapComplex.d_squared (augmentedFree R).left m
 
@@ -221,11 +280,30 @@ subtype of points of `V.obj A` that admit a witness in `L.obj A`. -/
   SimplicialObject.augment
     { obj := fun k ↦ (functor R (k.unop.len + 1)).obj A
       map := fun f ↦ (reindex R f.unop.toOrderHom).app A
-      map_id := fun k ↦ by rw [← NatTrans.id_app, ← reindex_id R]; rfl
-      map_comp := fun f g ↦ by rw [← NatTrans.comp_app, reindex_comp]; rfl }
+      map_id := fun _ ↦ by simp [NatTrans.id_app]
+      map_comp := fun _ _ ↦ by simp [← NatTrans.comp_app] }
     { x : V.obj A // ∃ l : L.obj A, (x, l) ∈ R.obj A }
     (TypeCat.ofHom fun t ↦ ⟨t.val.fst, _, t.property 0⟩)
     (fun _ _ _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ Subtype.ext (by simp))
+
+/-- The object of `(augmentedPointwise R A).left` in simplicial degree `k`. -/
+@[simp]
+lemma augmentedPointwise_left_obj (A : C) (k : SimplexCategoryᵒᵖ) :
+    (augmentedPointwise R A).left.obj k = (functor R (k.unop.len + 1)).obj A :=
+  (rfl)
+
+/-- The augmentation target of `augmentedPointwise R A` is the subtype of points of `V.obj A`
+admitting a witness. -/
+@[simp]
+lemma augmentedPointwise_right (A : C) :
+    (augmentedPointwise R A).right = { x : V.obj A // ∃ l : L.obj A, (x, l) ∈ R.obj A } :=
+  (rfl)
+
+/-- Evaluating the degree-`0` augmentation of `augmentedPointwise R A` at a witnessed point
+forgets the witness while remembering its existence. -/
+lemma augmentedPointwise_hom_app_zero_apply (A : C) (t : (functor R 1).obj A) :
+    (augmentedPointwise R A).hom.app (op ⦋0⦌) t = ⟨t.val.fst, _, t.property 0⟩ :=
+  (rfl)
 
 /-- Face maps of `augmentedPointwise R A` are given by `reindex` along `Fin.succAbove`. -/
 @[simp]
@@ -239,64 +317,66 @@ lemma augmentedPointwise_left_σ (A : C) {n : ℕ} (i : Fin (n + 1)) :
     (augmentedPointwise R A).left.σ i = (reindex R i.predAbove).app A :=
   (rfl)
 
+/-- Prepend the chosen witness for `t.val.fst` to a witnessed tuple `t`. -/
+private noncomputable def consWitness (A : C) {n : ℕ} (t : (functor R (n + 1)).obj A) :
+    (functor R (n + 2)).obj A :=
+  let h : ∃ l, (t.val.fst, l) ∈ R.obj A := ⟨_, t.property 0⟩
+  ⟨(t.val.fst, Fin.cons h.choose t.val.snd), Fin.cases h.choose_spec t.property⟩
+
+@[simp]
+private lemma consWitness_fst (A : C) {n : ℕ} (t : (functor R (n + 1)).obj A) :
+    (consWitness R A t).val.fst = t.val.fst :=
+  rfl
+
+@[simp]
+private lemma consWitness_snd_zero (A : C) {n : ℕ} (t : (functor R (n + 1)).obj A) :
+    (consWitness R A t).val.snd 0 =
+      (⟨_, t.property 0⟩ : ∃ l, (t.val.fst, l) ∈ R.obj A).choose := by
+  simp [consWitness]
+
+@[simp]
+private lemma consWitness_snd_succ (A : C) {n : ℕ} (t : (functor R (n + 1)).obj A)
+    (j : Fin (n + 1)) :
+    (consWitness R A t).val.snd j.succ = t.val.snd j := by
+  simp [consWitness]
+
+private lemma consWitness_comp_reindex_succAbove_zero (A : C) {n : ℕ}
+    (t : (functor R (n + 1)).obj A) :
+    (reindex R (0 : Fin (n + 2)).succAbove).app A (consWitness R A t) = t :=
+  Subtype.ext (Prod.ext rfl (funext fun i ↦ by simp [Fin.succAbove_zero]))
+
+private lemma consWitness_comp_reindex_succAbove_succ (A : C) {n : ℕ}
+    (i : Fin (n + 2)) (t : (functor R (n + 2)).obj A) :
+    (reindex R i.succ.succAbove).app A (consWitness R A t) =
+      consWitness R A ((reindex R i.succAbove).app A t) :=
+  Subtype.ext (Prod.ext rfl (funext fun j ↦ by
+    induction j using Fin.cases with
+    | zero => simp
+    | succ j => simp [Fin.succ_succAbove_succ]))
+
+private lemma consWitness_comp_reindex_predAbove_succ (A : C) {n : ℕ}
+    (i : Fin (n + 1)) (t : (functor R (n + 1)).obj A) :
+    (reindex R i.succ.predAbove).app A (consWitness R A t) =
+      consWitness R A ((reindex R i.predAbove).app A t) :=
+  Subtype.ext (Prod.ext rfl (funext fun j ↦ by
+    induction j using Fin.cases with
+    | zero => simp [Fin.predAbove]
+    | succ j => simp [Fin.succ_predAbove_succ]))
+
 /-- Choosing a witness for each point of `V.obj A` admitting one gives an extra degeneracy on
 `augmentedPointwise R A`. -/
 noncomputable def extraDegeneracyPointwise (A : C) :
     SimplicialObject.Augmented.ExtraDegeneracy (augmentedPointwise R A) where
   s' := TypeCat.ofHom fun x ↦ ⟨(x.val, fun _ ↦ x.property.choose), fun _ ↦ x.property.choose_spec⟩
-  s n := TypeCat.ofHom fun t ↦
-    let h : ∃ l, (t.val.fst, l) ∈ R.obj A := ⟨_, t.property 0⟩
-    ⟨(t.val.fst, Fin.cons h.choose t.val.snd), Fin.cases h.choose_spec t.property⟩
+  s _ := TypeCat.ofHom (consWitness R A)
   s'_comp_ε := ConcreteCategory.hom_ext _ _ fun _ ↦ Subtype.ext rfl
   s₀_comp_δ₁ := ConcreteCategory.hom_ext _ _ fun t ↦ by
     refine Subtype.ext (Prod.ext rfl (funext fun i ↦ ?_))
     fin_cases i
     rfl
-  s_comp_δ₀ n := ConcreteCategory.hom_ext _ _ fun t ↦ by
-    rw [augmentedPointwise_left_δ]
-    refine Subtype.ext (Prod.ext rfl (funext fun i ↦ ?_))
-    let h : ∃ l, (t.val.fst, l) ∈ R.obj A := ⟨_, t.property 0⟩
-    have h0 : (0 : Fin (n + 2)).succAbove i = i.succ := congrFun Fin.succAbove_zero i
-    exact (congrArg (Fin.cons (α := fun _ ↦ L.obj A) h.choose t.val.snd) h0).trans
-      (Fin.cons_succ _ _ i)
-  s_comp_δ n i := ConcreteCategory.hom_ext _ _ fun t ↦ by
-    rw [augmentedPointwise_left_δ, augmentedPointwise_left_δ]
-    refine Subtype.ext (Prod.ext rfl (funext fun j ↦ ?_))
-    let h : ∃ l, (t.val.fst, l) ∈ R.obj A := ⟨_, t.property 0⟩
-    induction j using Fin.cases with
-    | zero =>
-      have h0 : i.succ.succAbove 0 = 0 := Fin.succAbove_of_castSucc_lt _ _ (Fin.succ_pos i)
-      exact (congrArg (Fin.cons (α := fun _ ↦ L.obj A) h.choose t.val.snd) h0).trans
-        ((Fin.cons_zero (α := fun _ ↦ L.obj A) h.choose t.val.snd).trans
-          (Fin.cons_zero (α := fun _ ↦ L.obj A) h.choose
-            ((reindex R i.succAbove).app A t).val.snd).symm)
-    | succ j =>
-      have hs : i.succ.succAbove j.succ = (i.succAbove j).succ := Fin.succ_succAbove_succ i j
-      exact (congrArg (Fin.cons (α := fun _ ↦ L.obj A) h.choose t.val.snd) hs).trans
-        ((Fin.cons_succ (α := fun _ ↦ L.obj A) h.choose t.val.snd (i.succAbove j)).trans
-          ((reindex_app_snd R i.succAbove A t j).symm.trans
-            (Fin.cons_succ (α := fun _ ↦ L.obj A) h.choose
-              ((reindex R i.succAbove).app A t).val.snd j).symm))
-  s_comp_σ n i := ConcreteCategory.hom_ext _ _ fun t ↦ by
-    rw [augmentedPointwise_left_σ, augmentedPointwise_left_σ]
-    refine Subtype.ext (Prod.ext rfl (funext fun j ↦ ?_))
-    let h : ∃ l, (t.val.fst, l) ∈ R.obj A := ⟨_, t.property 0⟩
-    induction j using Fin.cases with
-    | zero =>
-      have h0 : i.succ.predAbove 0 = 0 := by simp [Fin.predAbove]
-      exact (congrArg (Fin.cons (α := fun _ ↦ L.obj A) h.choose t.val.snd) h0).trans
-        ((Fin.cons_zero (α := fun _ ↦ L.obj A) h.choose t.val.snd).trans
-          (Fin.cons_zero (α := fun _ ↦ L.obj A) h.choose
-            ((reindex R i.predAbove).app A t).val.snd).symm)
-    | succ j =>
-      have hs : i.succ.predAbove j.succ = (i.predAbove j).succ := by
-        simp only [Fin.predAbove, Fin.lt_def, Fin.val_castSucc, Fin.val_succ, add_lt_add_iff_right]
-        split_ifs <;> apply Fin.ext <;> simp
-      exact (congrArg (Fin.cons (α := fun _ ↦ L.obj A) h.choose t.val.snd) hs).trans
-        ((Fin.cons_succ (α := fun _ ↦ L.obj A) h.choose t.val.snd (i.predAbove j)).trans
-          ((reindex_app_snd R i.predAbove A t j).symm.trans
-            (Fin.cons_succ (α := fun _ ↦ L.obj A) h.choose
-              ((reindex R i.predAbove).app A t).val.snd j).symm))
+  s_comp_δ₀ _ := ConcreteCategory.hom_ext _ _ (consWitness_comp_reindex_succAbove_zero R A)
+  s_comp_δ _ i := ConcreteCategory.hom_ext _ _ (consWitness_comp_reindex_succAbove_succ R A i)
+  s_comp_σ _ i := ConcreteCategory.hom_ext _ _ (consWitness_comp_reindex_predAbove_succ R A i)
 
 open scoped Classical in
 /-- Pointwise contracting homotopy map `ℤ[functor R m](A) ⟶ ℤ[functor R (m + 1)](A)` induced by
@@ -330,6 +410,13 @@ lemma boundary_app_of {m : ℕ} {A : C} (t : (functor R (m + 1)).obj A) :
     Functor.whiskerRight_app, AddCommGrpCat.free_map]
   exact congrArg ((-1 : ℤ) ^ j.val • ·) (FreeAddCommGroup.map_of_apply t)
 
+/-- Two morphisms out of a free abelian group in `AddCommGrpCat` agree if they agree on all
+generators `FreeAddCommGroup.of x`. -/
+private lemma addCommGrp_free_hom_ext {X : Type w} {G : AddCommGrpCat.{w}}
+    {f g : AddCommGrpCat.free.obj X ⟶ G}
+    (h : ∀ x : X, f (FreeAddCommGroup.of x) = g (FreeAddCommGroup.of x)) : f = g :=
+  AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift.symm.injective (funext h)
+
 /-- A point of `V` admitting a witness maps to zero in `cokernel (boundary R 0)`. -/
 lemma cokernel_π_boundary_zero_of_exists {A : C} {t : (functor R 0).obj A}
     (h : ∃ l : L.obj A, (t.val.fst, l) ∈ R.obj A) :
@@ -341,96 +428,81 @@ lemma cokernel_π_boundary_zero_of_exists {A : C} {t : (functor R 0).obj A}
     simp only [Fin.val_zero, pow_zero, one_smul]
     exact congrArg FreeAddCommGroup.of
       (Subtype.ext (Prod.ext rfl (Subsingleton.elim (α := Fin 0 → L.obj A) _ _)))
-  let x' : (functor R 1 ⋙ AddCommGrpCat.free).obj A := FreeAddCommGroup.of t'
-  have hcond := ConcreteCategory.congr_hom
-    (NatTrans.congr_app (cokernel.condition (boundary R 0)) A) x'
-  rw [NatTrans.comp_app, ConcreteCategory.comp_apply] at hcond
-  have h1 : ((cokernel.π (boundary R 0)).app A) (FreeAddCommGroup.of t) =
-      (0 : (functor R 1 ⋙ AddCommGrpCat.free).obj A ⟶ (cokernel (boundary R 0)).obj A) x' := by
-    simpa only [x', h0, NatTrans.app_zero] using hcond
-  exact h1.trans (AddMonoidHom.zero_apply _)
+  have hcond : ((boundary R 0).app A ≫ (cokernel.π (boundary R 0)).app A)
+      (FreeAddCommGroup.of t') = 0 := by
+    rw [← NatTrans.comp_app, cokernel.condition, NatTrans.app_zero]
+    rfl
+  exact (congrArg ((cokernel.π (boundary R 0)).app A) h0.symm).trans hcond
 
 /-- In degree `0`, composing the augmentation of `augmentedPointwise R A` with the extra
 degeneracy section agrees with `(boundary R 0).app A ≫ pointwiseContraction R A 0`. -/
-lemma boundary_zero_app_comp_pointwiseContraction (A : C) :
+private lemma boundary_zero_app_comp_pointwiseContraction (A : C) :
     (((SimplicialObject.Augmented.whiskering _ _).obj AddCommGrpCat.free).obj
       (augmentedPointwise R A)).hom.app (op ⦋0⦌) ≫
       ((extraDegeneracyPointwise R A).map AddCommGrpCat.free).s' =
       (boundary R 0).app A ≫ pointwiseContraction R A 0 := by
-  let ed := (extraDegeneracyPointwise R A).map AddCommGrpCat.free
   have hhom : (((SimplicialObject.Augmented.whiskering _ _).obj AddCommGrpCat.free).obj
       (augmentedPointwise R A)).hom.app (op ⦋0⦌) =
       AddCommGrpCat.free.map ((augmentedPointwise R A).hom.app (op ⦋0⦌)) := by
     simp only [SimplicialObject.Augmented.whiskering, SimplicialObject.Augmented.whiskeringObj,
       NatTrans.comp_app, Functor.whiskerRight_app, Functor.constComp_hom_app, Category.comp_id]
   rw [hhom]
-  refine AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift.symm.injective (funext fun t ↦ ?_)
-  let t' : (functor R 1).obj A := t
-  let x : (((SimplicialObject.Augmented.whiskering _ _).obj AddCommGrpCat.free).obj
-      (augmentedPointwise R A)).left _⦋0⦌ := FreeAddCommGroup.of t
-  let x' : (functor R 1 ⋙ AddCommGrpCat.free).obj A := FreeAddCommGroup.of t'
-  have h_wit : ∃ l, (t'.val.fst, l) ∈ R.obj A := ⟨_, t'.property 0⟩
-  have hL : (AddCommGrpCat.free.map ((augmentedPointwise R A).hom.app (op ⦋0⦌)) ≫ ed.s') x =
-      ed.s' (FreeAddCommGroup.of ⟨t'.val.fst, h_wit⟩) := by
-    have hmap : AddCommGrpCat.free.map ((augmentedPointwise R A).hom.app (op ⦋0⦌)) x =
-        FreeAddCommGroup.of ⟨t'.val.fst, h_wit⟩ := by
-      rw [AddCommGrpCat.free_map]
-      exact FreeAddCommGroup.map_of_apply t
-    exact (ConcreteCategory.comp_apply
-      (X := AddCommGrpCat.free.obj ((augmentedPointwise R A).left _⦋0⦌))
-      (Y := AddCommGrpCat.free.obj (augmentedPointwise R A).right)
-      (Z := AddCommGrpCat.free.obj ((augmentedPointwise R A).left _⦋0⦌))
-      (AddCommGrpCat.free.map ((augmentedPointwise R A).hom.app (op ⦋0⦌))) ed.s' x).trans
-      (congrArg ed.s' hmap)
-  have hR : ((boundary R 0).app A ≫ pointwiseContraction R A 0) x' =
-      ed.s' (FreeAddCommGroup.of ⟨t'.val.fst, h_wit⟩) := by
-    rw [ConcreteCategory.comp_apply]
-    have hb0 : (boundary R 0).app A x' =
-        FreeAddCommGroup.of ((reindex R Fin.elim0).app A t') := by
-      rw [boundary, Functor.whiskerRight_app, AddCommGrpCat.free_map]
-      exact FreeAddCommGroup.map_of_apply t'
-    rw [hb0, pointwiseContraction]
+  refine addCommGrp_free_hom_ext (X := (functor R 1).obj A) fun t ↦ ?_
+  have h_wit : ∃ l, (t.val.fst, l) ∈ R.obj A := ⟨_, t.property 0⟩
+  have hL : (AddCommGrpCat.free.map ((augmentedPointwise R A).hom.app (op ⦋0⦌)) ≫
+      ((extraDegeneracyPointwise R A).map AddCommGrpCat.free).s') (FreeAddCommGroup.of t) =
+      ((extraDegeneracyPointwise R A).map AddCommGrpCat.free).s'
+        (FreeAddCommGroup.of ⟨t.val.fst, h_wit⟩) := by
+    simp only [AddCommGrpCat.free_map]
+    exact congrArg (((extraDegeneracyPointwise R A).map AddCommGrpCat.free).s' ·)
+      (FreeAddCommGroup.map_of_apply t)
+  have hR : ((boundary R 0).app A ≫ pointwiseContraction R A 0) (FreeAddCommGroup.of t) =
+      ((extraDegeneracyPointwise R A).map AddCommGrpCat.free).s'
+        (FreeAddCommGroup.of ⟨t.val.fst, h_wit⟩) := by
+    rw [boundary, Functor.whiskerRight_app, AddCommGrpCat.free_map]
+    refine (congrArg (pointwiseContraction R A 0 ·) (FreeAddCommGroup.map_of_apply t)).trans ?_
+    rw [pointwiseContraction]
     exact (FreeAddCommGroup.lift_apply_of _ _).trans (dite_eq_left h_wit)
   exact hL.trans hR.symm
 
-/-- Pointwise contracting homotopy identity `∂_m ≫ s_m + s_{m+1} ≫ ∂_{m+1} = 𝟙` derived from
-`ExtraDegeneracy.homotopyEquiv` on `extraDegeneracyPointwise R A`. -/
+/-- `pointwiseContraction R A` is a contracting homotopy of the witnessed chain complex at `A`:
+`∂_m ≫ s_m + s_{m+1} ≫ ∂_{m+1} = 𝟙`. -/
 lemma boundary_app_comp_pointwiseContraction_add (A : C) (m : ℕ) :
     (boundary R m).app A ≫ pointwiseContraction R A m +
       pointwiseContraction R A (m + 1) ≫ (boundary R (m + 1)).app A = 𝟙 _ := by
   let ed := (extraDegeneracyPointwise R A).map AddCommGrpCat.free
   have hcomm := ed.homotopyEquiv.homotopyHomInvId.comm m
   have hd (k : ℕ) : (AlternatingFaceMapComplex.obj (SimplicialObject.Augmented.drop.obj
-      (((SimplicialObject.Augmented.whiskering _ _).obj AddCommGrpCat.free).obj
+      (((SimplicialObject.Augmented.whiskering (Type w) AddCommGrpCat.{w}).obj
+        AddCommGrpCat.free).obj
         (augmentedPointwise R A)))).d (k + 1) k = (boundary R (k + 1)).app A := by
     rw [AlternatingFaceMapComplex.obj_d_eq, boundary_eq_sum, NatTrans.app_sum]
-    simp only [NatTrans.app_zsmul]
+    simp only [NatTrans.app_zsmul, Functor.whiskerRight_app]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    -- `SimplicialObject.Augmented.drop` of `whiskering free` has face maps `free.map (left.δ j)`.
+    have hδ : (SimplicialObject.Augmented.drop.obj
+        (((SimplicialObject.Augmented.whiskering (Type w) AddCommGrpCat.{w}).obj
+          AddCommGrpCat.free).obj (augmentedPointwise R A))).δ j =
+        AddCommGrpCat.free.map ((augmentedPointwise R A).left.δ j) := rfl
+    rw [hδ, augmentedPointwise_left_δ]
     rfl
+  have hs (k : ℕ) : ed.s k = pointwiseContraction R A (k + 1) := rfl
   cases m with
   | zero =>
     rw [Homotopy.dNext_zero_chainComplex, Homotopy.prevD_chainComplex, zero_add] at hcomm
     simp only [HomologicalComplex.comp_f, SimplicialObject.Augmented.ExtraDegeneracy.homotopyEquiv,
       AlternatingFaceMapComplex.ε_app_f_zero, ChainComplex.fromSingle₀Equiv_symm_apply_f_zero,
       Pi.single_eq_same, Preadditive.neg_comp, HomologicalComplex.id_f] at hcomm
-    rw [hd 0, boundary_zero_app_comp_pointwiseContraction A] at hcomm
-    have hcomm' : (boundary R 0).app A ≫ pointwiseContraction R A 0 =
-        -(pointwiseContraction R A 1 ≫ (boundary R 1).app A) + 𝟙 _ := hcomm
-    rw [hcomm']
-    abel
+    rw [hd 0, hs 0, boundary_zero_app_comp_pointwiseContraction A] at hcomm
+    rw [add_comm ((boundary R 0).app A ≫ _)]
+    exact add_eq_of_eq_neg_add hcomm
   | succ m =>
     rw [Homotopy.dNext_succ_chainComplex, Homotopy.prevD_chainComplex] at hcomm
     simp only [HomologicalComplex.comp_f, SimplicialObject.Augmented.ExtraDegeneracy.homotopyEquiv,
       AlternatingFaceMapComplex.ε_app_f_succ, zero_comp, Pi.single_eq_same,
       Preadditive.comp_neg, Preadditive.neg_comp, HomologicalComplex.id_f] at hcomm
-    rw [hd m, hd (m + 1)] at hcomm
-    have hcomm' : 0 = -((boundary R (m + 1)).app A ≫ pointwiseContraction R A (m + 1)) +
-        -(pointwiseContraction R A (m + 2) ≫ (boundary R (m + 2)).app A) + 𝟙 _ := hcomm
-    calc
-      (boundary R (m + 1)).app A ≫ pointwiseContraction R A (m + 1) +
-          pointwiseContraction R A (m + 2) ≫ (boundary R (m + 2)).app A
-        = (boundary R (m + 1)).app A ≫ pointwiseContraction R A (m + 1) +
-            pointwiseContraction R A (m + 2) ≫ (boundary R (m + 2)).app A + 0 := (add_zero _).symm
-      _ = 𝟙 _ := by rw [hcomm']; abel
+    rw [hd m, hd (m + 1), hs m, hs (m + 1)] at hcomm
+    exact neg_add_eq_zero.mp (by rw [neg_add]; exact hcomm.symm)
 
 /-- The induced boundary map `boundaryFromCoker R m` is a monomorphism. -/
 instance mono_boundaryFromCoker (m : ℕ) : Mono (boundaryFromCoker R m) := by
@@ -482,16 +554,10 @@ noncomputable def fromRelative
     cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) ⟶ cokernel (boundary R 0) :=
   cokernel.desc _ (Functor.whiskerRight (functorZeroIso R).inv AddCommGrpCat.free ≫
     cokernel.π (boundary R 0)) <| by
-    refine NatTrans.ext (funext fun A ↦
-      AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift.symm.injective (funext fun x ↦ ?_))
-    have hx : (((Functor.whiskerRight U.ι AddCommGrpCat.free ≫
-        Functor.whiskerRight (functorZeroIso R).inv AddCommGrpCat.free ≫
-          cokernel.π (boundary R 0)).app A).hom) (FreeAddCommGroup.of x) = 0 := by
-      simp only [Nat.reduceAdd, Functor.comp_obj, Subfunctor.toFunctor_obj,
-        AddCommGrpCat.free_obj_coe, NatTrans.comp_app, Functor.whiskerRight_app, Subfunctor.ι_app,
-        AddCommGrpCat.free_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-      exact cokernel_π_boundary_zero_of_exists (R := R) (hU A x.val x.property)
-    exact hx
+    refine NatTrans.ext (funext fun A ↦ addCommGrp_free_hom_ext fun x ↦ ?_)
+    simp only [NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.app_zero,
+      AddCommGrpCat.free_map]
+    exact cokernel_π_boundary_zero_of_exists (R := R) (hU A x.val x.property)
 
 /-- Composing `cokernel.π` with `fromRelative` factors through `(functorZeroIso R).inv` and
 `cokernel.π (boundary R 0)`. -/
@@ -559,6 +625,20 @@ noncomputable def universalClass (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.o
   | 0 => Ext.mk₀ (fromRelative hU)
   | n + 1 => (universalClass hU n).comp (shortExact_boundaryFromCoker (R := R) n).extClass rfl
 
+/-- In degree `0`, `universalClass hU 0` is `Ext.mk₀ (fromRelative hU)`. -/
+@[simp]
+lemma universalClass_zero (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) :
+    universalClass hU 0 = Ext.mk₀ (fromRelative hU) :=
+  (rfl)
+
+/-- In degree `n + 1`, `universalClass hU (n + 1)` splices `universalClass hU n` with the
+extension class of `shortExact_boundaryFromCoker n`. -/
+@[simp]
+lemma universalClass_succ (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) (n : ℕ) :
+    universalClass hU (n + 1) =
+      (universalClass hU n).comp (shortExact_boundaryFromCoker (R := R) n).extClass rfl :=
+  (rfl)
+
 /-- The cohomology class in `Extⁿ(ℤ[V] / ℤ[U], F)` of a cocycle `y : coker(∂_n) ⟶ F`. -/
 noncomputable def cocycleClass (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
     (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
@@ -600,7 +680,7 @@ lemma map_universalClass {C' : Type u'} [Category.{v'} C']
       (universalClass hU' m).comp (Ext.mk₀ (cokernelMap Φ q h_reindex m)) (add_zero m) := by
   induction m with
   | zero =>
-    simp only [universalClass, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀]
+    simp only [universalClass_zero, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀]
     congr 1
     refine (cancel_epi (cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free))).mp ?_
     rw [h₀, cokernel_π_fromRelative_assoc, cokernel_π_cokernelMap]
@@ -614,14 +694,16 @@ lemma map_universalClass {C' : Type u'} [Category.{v'} C']
           (cancel_epi (cokernel.π _)).mp (by
             simp [boundary_comp_of_reindex Φ q h_reindex m, ← Φ.map_comp]),
           (cokernel_π_cokernelMap Φ q h_reindex m).symm⟩
-    simp only [universalClass, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
+    simp only [universalClass_succ, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
     rw [← Ext.comp_assoc _ _ _ (zero_add m) rfl (zero_add (m + 1)), ih,
       Ext.comp_assoc_of_second_deg_zero, ← h_nat, ← Ext.comp_assoc_of_third_deg_zero]
 
-/-- Given an exact additive functor `Φ`, comparison maps `q` on witnessed chains compatible with
-reindexing, and maps `α`, `β` compatible with `fromRelative`, every cocycle `y` for `R` has a
-cocycle `y'` for `R'` lifting `q n ≫ Φ.map (cokernel.π (boundary R n) ≫ y) ≫ β` such that
-`α ∘ Φ(cocycleClass y) ∘ β = cocycleClass y'`. -/
+/-- Given an exact additive functor `Φ`, comparison maps `q` on witnessed chains commuting with
+reindexing, a map `α` with `α ≫ Φ.map (fromRelative hU)` matching `q 0` (`h₀`), and any
+`β : Φ.obj F ⟶ F'`, transporting `cocycleClass hU F n y` along `Φ`, `α`, and `β` yields
+`cocycleClass hU' F' n (cokernelMap Φ q h_reindex n ≫ Φ.map y ≫ β)`, where
+`cokernelMap Φ q h_reindex n ≫ Φ.map y ≫ β` is the map induced on `coker(∂'_n)` by
+`q n ≫ Φ.map (cokernel.π (boundary R n) ≫ y) ≫ β`. -/
 lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w'})]
     {V' L' : C' ⥤ Type w'} {R' : Subfunctor (V' ⊗ L')} {U' : Subfunctor V'}
     (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
@@ -641,16 +723,13 @@ lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ Ad
       Functor.whiskerRight (reindex R' g) AddCommGrpCat.free ≫ q m =
         q n ≫ Φ.map (Functor.whiskerRight (reindex R g) AddCommGrpCat.free))
     {n : ℕ} (y : cokernel (boundary R n) ⟶ F) :
-    ∃ y' : cokernel (boundary R' n) ⟶ F',
-      cokernel.π (boundary R' n) ≫ y' = q n ≫ Φ.map (cokernel.π (boundary R n) ≫ y) ≫ β ∧
-      (Ext.mk₀ α).comp (((cocycleClass hU F n y).mapExactFunctor Φ).comp (Ext.mk₀ β)
-        (add_zero n)) (zero_add n) = cocycleClass hU' F' n y' := by
-  refine ⟨cokernelMap Φ q h_reindex n ≫ Φ.map y ≫ β, ?_, ?_⟩
-  · simp [Φ.map_comp]
-  · simp only [cocycleClass_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-      Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
-    rw [← Ext.comp_assoc_of_third_deg_zero, map_universalClass hU hU' Φ q h₀ h_reindex n,
-      Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+    (Ext.mk₀ α).comp (((cocycleClass hU F n y).mapExactFunctor Φ).comp (Ext.mk₀ β)
+      (add_zero n)) (zero_add n) =
+      cocycleClass hU' F' n (cokernelMap Φ q h_reindex n ≫ Φ.map y ≫ β) := by
+  simp only [cocycleClass_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
+    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+  rw [← Ext.comp_assoc_of_third_deg_zero, map_universalClass hU hU' Φ q h₀ h_reindex n,
+    Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
 
 end CocycleClass
 
