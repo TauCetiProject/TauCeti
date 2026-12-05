@@ -79,10 +79,8 @@ def hammingGraphSuccIso (d : ℕ) (Q : Type*) [DecidableEq Q] :
     -- `Fin.consEquiv` splits a word into its first letter and its tail.
     have hz (z : Fin (d + 1) → Q) :
         ((Fin.consEquiv fun _ ↦ Q).symm z).swap = (Fin.tail z, z 0) := rfl
-    have hd := TauCeti.hammingDist_cons (X := fun _ ↦ Q) (x 0) (y 0) (Fin.tail x) (Fin.tail y)
-    rw [Fin.cons_self_tail, Fin.cons_self_tail] at hd
     simp only [Equiv.trans_apply, Equiv.prodComm_apply, hz, boxProd_adj, hammingGraph_adj,
-      top_adj, hd]
+      top_adj, TauCeti.hammingDist_eq_hammingDist_tail_add]
     by_cases h : x 0 = y 0 <;> simp [h]
 
 /-- The isomorphism `H(d + 1, q) ≃g H(d, q) □ K_q` sends a word to its tail and its first
@@ -90,6 +88,12 @@ letter. -/
 @[simp]
 theorem hammingGraphSuccIso_apply (d : ℕ) (Q : Type*) [DecidableEq Q] (x : Fin (d + 1) → Q) :
     hammingGraphSuccIso d Q x = (Fin.tail x, x 0) := (rfl)
+
+/-- The inverse successor isomorphism prepends the second component to the first component. -/
+@[simp]
+theorem hammingGraphSuccIso_symm_apply (d : ℕ) (Q : Type*) [DecidableEq Q]
+    (p : (Fin d → Q) × Q) :
+    (hammingGraphSuccIso d Q).symm p = Fin.cons p.2 p.1 := (rfl)
 
 /-- **`H(d + 1, q) ≅ H(d, q) □ K_q`.** -/
 theorem nonempty_iso_hammingGraph_succ (d : ℕ) (Q : Type*) [DecidableEq Q] :
@@ -143,10 +147,9 @@ theorem hammingGraph_edist (x y : Fin d → Q) :
   induction d with
   | zero => simp [Subsingleton.elim x y]
   | succ d ih =>
-    have hd := TauCeti.hammingDist_cons (X := fun _ ↦ Q) (x 0) (y 0) (Fin.tail x) (Fin.tail y)
-    rw [Fin.cons_self_tail, Fin.cons_self_tail] at hd
     rw [← (hammingGraphSuccIso d Q).edist_eq x y, hammingGraphSuccIso_apply,
-      hammingGraphSuccIso_apply, edist_boxProd, ih, edist_top, hd]
+      hammingGraphSuccIso_apply, edist_boxProd, ih, edist_top,
+      TauCeti.hammingDist_eq_hammingDist_tail_add]
     by_cases h : x 0 = y 0 <;> simp [h]
 
 /-- **The graph distance of `H(d, q)` is the Hamming distance.** -/

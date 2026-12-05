@@ -324,6 +324,14 @@ theorem hammingDist_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Decidable
   simp only [hammingDist, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   by_cases h : a = b <;> simp [h, add_comm]
 
+/-- The Hamming distance between two words is the distance between their tails, plus one if
+their first letters differ. -/
+theorem hammingDist_eq_hammingDist_tail_add {n : ℕ} {X : Fin (n + 1) → Type*}
+    [∀ i, DecidableEq (X i)] (x y : ∀ i, X i) :
+    hammingDist x y = hammingDist (Fin.tail x) (Fin.tail y) + if x 0 = y 0 then 0 else 1 := by
+  simpa only [Fin.cons_self_tail] using
+    hammingDist_cons (x 0) (y 0) (Fin.tail x) (Fin.tail y)
+
 /-- The Hamming weight of a word on `Fin (n + 1)` is the weight of its tail, plus one if its first
 letter is nonzero. -/
 theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i)]
