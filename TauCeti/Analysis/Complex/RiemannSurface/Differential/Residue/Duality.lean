@@ -44,23 +44,37 @@ in the space of functionals relative to `D - B`, whose dimension `h¹(𝒪_{D - 
 `h⁰(𝒪_B) + h⁰(Ω_{-(D - B)})` by Riemann–Roch. So `φ ∘ f` is the pairing with some `ω` for some
 `f ≠ 0`, and Lemma 17.8 for `D - B - div f ≤ D` shows that `φ` is the pairing with `ω / f`.
 
-With Riemann–Roch for divisor sheaves, Serre duality gives `h⁰(Ω) = g_an`, `deg K = 2 g_an - 2`
-for every canonical divisor `K`, the vanishing of `H¹(X, 𝒪_D)` for `deg D > 2 g_an - 2`, and,
-comparing with the topological formula `deg K = -χ(X)`, the equality of the analytic and the
-topological genus.
+The pairing is natural in the divisor and under multiplication by meromorphic functions, since
+the Mittag-Leffler connecting map commutes with both
+(`TauCeti.RiemannSurface.mittagLefflerConnecting_mapOfLE`,
+`TauCeti.RiemannSurface.mittagLefflerConnecting_meromorphicMul`) and so does the residue pairing.
+Multiplication by a meromorphic function with divisor `D - E` is the isomorphism `𝒪_D ≅ 𝒪_E` of
+`TauCeti.RiemannSurface.divisorSheafIsoOfPrincipalDivisorEq`, so this is functoriality under
+these isomorphisms.
+
+With Riemann–Roch for divisor sheaves, Serre duality gives the classical Riemann–Roch theorem
+`ℓ(D) - ℓ(K - D) = deg D + 1 - g_an`, `h⁰(Ω) = g_an`, `deg K = 2 g_an - 2` for every canonical
+divisor `K`, the vanishing of `H¹(X, 𝒪_D)` for `deg D > 2 g_an - 2`, and, comparing with the
+topological formula `deg K = -χ(X)`, the equality of the analytic and the topological genus.
 
 ## Main results
 
 * `TauCeti.RiemannSurface.serreDualityPairing`: the Serre duality pairing, with its value on the
   class of a distribution `serreDualityPairing_mittagLefflerConnecting`.
+* `TauCeti.RiemannSurface.serreDualityPairing_divisorCechCohomologyMapOfLE` and
+  `TauCeti.RiemannSurface.serreDualityPairing_divisorCechCohomologyMeromorphicMul`: naturality of
+  the pairing in the divisor and under multiplication by meromorphic functions.
 * `TauCeti.RiemannSurface.serreDualityEquiv`: **Serre duality**,
   `H⁰(X, Ω_{-D}) ≃ H¹(X, 𝒪_D)^*`.
 * `TauCeti.RiemannSurface.finrank_differentialSections_neg`: `h⁰(Ω_{-D}) = h¹(𝒪_D)`.
+* `TauCeti.RiemannSurface.IsCanonicalDivisor.finrank_divisorSheaf_sub_finrank_divisorSheaf`:
+  **Riemann–Roch** in the form `ℓ(D) - ℓ(K - D) = deg D + 1 - g_an`.
 * `TauCeti.RiemannSurface.finrank_holomorphicOneForms_eq_analyticGenus`: `h⁰(Ω) = g_an`.
 * `TauCeti.RiemannSurface.IsCanonicalDivisor.degree_eq_two_mul_analyticGenus_sub_two`:
   `deg K = 2 g_an - 2`.
 * `TauCeti.RiemannSurface.subsingleton_divisorCechCohomology_one_of_degree_gt`: `H¹(X, 𝒪_D) = 0`
-  for `deg D > 2 g_an - 2`.
+  for `deg D > 2 g_an - 2`, so that `ℓ(D) = deg D + 1 - g_an`
+  (`TauCeti.RiemannSurface.finrank_divisorSheaf_of_degree_gt`).
 * `TauCeti.RiemannSurface.analyticGenus_eq_genus`: the analytic genus is the topological
   genus, so that `h⁰(Ω) = genus X`
   (`TauCeti.RiemannSurface.finrank_holomorphicOneForms_eq_genus`). It also gives
@@ -156,6 +170,36 @@ def serreDualityMap :
 theorem serreDualityMap_apply (ω : differentialSections (-D) ⊤) (ξ : divisorCechCohomology D 1) :
     serreDualityMap D ω ξ = serreDualityPairing D ξ ω :=
   (rfl)
+
+variable {D} in
+/-- **Naturality of the Serre duality pairing in the divisor.** For `D ≤ E`, pairing the image of
+`ξ ∈ H¹(X, 𝒪_D)` in `H¹(X, 𝒪_E)` with `ω ∈ H⁰(X, Ω_{-E})` is pairing `ξ` with the image of `ω`
+under the inclusion `Ω_{-E} ⟶ Ω_{-D}`. -/
+theorem serreDualityPairing_divisorCechCohomologyMapOfLE {E : WeilDivisor X} (h : D ≤ E)
+    (ξ : divisorCechCohomology D 1) (ω : (differentialSheaf (-E)).obj.obj (op ⊤)) :
+    serreDualityPairing E (divisorCechCohomologyMapOfLE h 1 ξ)
+        (differentialSheafSectionsEquiv (-E) ⊤ ω) =
+      serreDualityPairing D ξ (differentialSheafSectionsEquiv (-D) ⊤
+        ((differentialSheafMapOfLE (neg_le_neg h)).hom.app (op ⊤) ω)) := by
+  obtain ⟨μ, rfl⟩ := mittagLefflerConnecting_surjective D ξ
+  rw [← mittagLefflerConnecting_mapOfLE, serreDualityPairing_mittagLefflerConnecting,
+    serreDualityPairing_mittagLefflerConnecting, PrincipalParts.residuePairing_mapOfLE]
+
+variable {D} in
+/-- **Naturality of the Serre duality pairing under multiplication** by a meromorphic function `f`
+with `ord f ≥ D - E`: pairing the image of `ξ ∈ H¹(X, 𝒪_D)` under multiplication by `f` with
+`ω ∈ H⁰(X, Ω_{-E})` is pairing `ξ` with `f ω ∈ H⁰(X, Ω_{-D})`. For `(f) = D - E` both
+multiplications are isomorphisms. -/
+theorem serreDualityPairing_divisorCechCohomologyMeromorphicMul {E : WeilDivisor X}
+    (f : MeromorphicFunction X)
+    (hf : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (ξ : divisorCechCohomology D 1) (ω : differentialSections (-E) ⊤) :
+    serreDualityPairing E (divisorCechCohomologyMeromorphicMul f hf 1 ξ) ω =
+      serreDualityPairing D ξ (differentialSections.meromorphicMul f
+        (fun x ↦ by simpa only [Finsupp.neg_apply, neg_sub_neg] using hf x) ω) := by
+  obtain ⟨μ, rfl⟩ := mittagLefflerConnecting_surjective D ξ
+  rw [← mittagLefflerConnecting_meromorphicMul, serreDualityPairing_mittagLefflerConnecting,
+    serreDualityPairing_mittagLefflerConnecting, PrincipalParts.residuePairing_meromorphicMul]
 
 /-- **Injectivity of the Serre duality map** (Forster, Theorem 17.6). -/
 theorem serreDualityMap_injective : Function.Injective (serreDualityMap D) := by
@@ -389,6 +433,15 @@ theorem IsCanonicalDivisor.finrank_divisorCechCohomology_one_eq {K : WeilDivisor
       Module.finrank ℂ ((divisorSheaf (K - D)).obj.obj (op ⊤)) := by
   rw [← finrank_differentialSections_neg, hK.finrank_differentialSections_eq, neg_add_eq_sub]
 
+/-- **Riemann–Roch, in its classical form** `ℓ(D) - ℓ(K - D) = deg D + 1 - g_an`, for every
+canonical divisor `K`: Serre duality identifies `h¹(𝒪_D)` with `h⁰(𝒪_{K - D})`. -/
+theorem IsCanonicalDivisor.finrank_divisorSheaf_sub_finrank_divisorSheaf {K : WeilDivisor X}
+    (hK : IsCanonicalDivisor K) :
+    (Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) : ℤ) -
+        Module.finrank ℂ ((divisorSheaf (K - D)).obj.obj (op ⊤)) =
+      WeilDivisor.degree D + 1 - analyticGenus X := by
+  rw [← hK.finrank_divisorCechCohomology_one_eq, finrank_divisorSheaf_euler_characteristic]
+
 end Surjectivity
 
 section AnalyticGenus
@@ -424,6 +477,18 @@ theorem subsingleton_divisorCechCohomology_one_of_degree_gt {D : WeilDivisor X}
   refine finrank_divisorSheaf_eq_zero_of_degree_neg ?_
   rw [map_sub, hK.degree_eq_two_mul_analyticGenus_sub_two]
   omega
+
+/-- For a divisor `D` of degree `deg D > 2 g_an - 2`, Riemann–Roch computes the global sections
+alone: `h⁰(𝒪_D) = deg D + 1 - g_an`. -/
+theorem finrank_divisorSheaf_of_degree_gt {D : WeilDivisor X}
+    (hD : 2 * (analyticGenus X : ℤ) - 2 < WeilDivisor.degree D) :
+    (Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) : ℤ) =
+      WeilDivisor.degree D + 1 - analyticGenus X := by
+  have := subsingleton_divisorCechCohomology_one_of_degree_gt hD
+  have h := finrank_divisorSheaf_euler_characteristic D
+  rw [Module.finrank_zero_of_subsingleton (M := divisorCechCohomology D 1), Nat.cast_zero,
+    sub_zero] at h
+  exact h
 
 /-- **The analytic genus is the topological genus.** On a compact connected Hausdorff Riemann
 surface, `g_an = genus X`, from `deg K = 2 g_an - 2` and `deg K = -χ(X)` for a canonical
