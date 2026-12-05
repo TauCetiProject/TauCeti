@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Height.NumberField
+public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 public import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import Mathlib.RingTheory.Ideal.Norm.RelNorm
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 
 /-!
 # Relative and absolute heights in extensions of number fields
@@ -26,10 +28,11 @@ computed in any number field `K` containing `x` as `H_K(x) ^ (1 / [K : ℚ])`. E
 different characteristic-zero fields with the same rational minimal polynomial have the same
 absolute height; in particular the absolute height is invariant under field embeddings.
 
-For a nonzero tuple of algebraic integers the finite places contribute at most one to the height,
-so archimedean bounds on the coordinates bound the height. More generally, for a nonzero tuple
-integral outside a finite set of finite places, only those places and the infinite places
-contribute more than one.
+For a nonzero tuple over `K` the finite places contribute the inverse norm `N(𝔟)⁻¹` of the
+fractional ideal `𝔟` spanned by its coordinates. For a nonzero tuple of algebraic integers they
+contribute at most one to the height, so archimedean bounds on the coordinates bound the height.
+More generally, for a nonzero tuple integral outside a finite set of finite places, only those
+places and the infinite places contribute more than one.
 
 ## Main results
 
@@ -50,6 +53,11 @@ contribute more than one.
   over `ℚ`.
 * `NumberField.absMulHeight₁_pow`: `H(x ^ n) = H(x) ^ n`.
 * `NumberField.absMulHeight₁_inv`: `H(x⁻¹) = H(x)`.
+* `NumberField.absNorm_spanFinset_mul_finprod_finitePlace_eq_one`: for a nonzero tuple `x`, the
+  finite places contribute the inverse norm `N(𝔟)⁻¹` of the fractional ideal `𝔟` spanned by its
+  coordinates.
+* `NumberField.FinitePlace.finprod_iSup_ne_zero`: for a nonzero tuple, the finite part of the
+  height is nonzero.
 * `NumberField.mulHeight_le_pow_finrank_of_forall_le`: a nonzero tuple of algebraic integers
   whose coordinates are at most `c` at every infinite place has height at most `c ^ [K : ℚ]`.
 * `NumberField.mulHeight_le_prod_of_forall_le_one`: the height of a nonzero tuple with absolute
@@ -69,6 +77,7 @@ contribute more than one.
 public section
 
 open Height Ideal IntermediateField Module
+open scoped nonZeroDivisors
 
 namespace NumberField
 
@@ -111,6 +120,58 @@ theorem finprod_iSup_finitePlace_le_one (y : ι → 𝓞 K) :
     exact Finset.prod_le_one₀ (fun v _ ↦ Real.iSup_nonneg_of_nonnegHomClass v _)
       fun v _ ↦ hv v
   · rw [finprod_of_infinite_mulSupport hs]
+
+/-- **The finite part of the height of a tuple is the inverse norm of its coordinate ideal.** For
+a nonzero tuple `x` over `K`, with `𝔟` the fractional ideal of `𝓞 K` spanned by its coordinates,
+`N(𝔟) · ∏_{v finite} max_i |x_i|_v = 1`. This extends
+`NumberField.absNorm_mul_finprod_finitePlace_eq_one` from tuples of algebraic integers to tuples
+over `K`. -/
+theorem absNorm_spanFinset_mul_finprod_finitePlace_eq_one [Fintype ι] {x : ι → K}
+    (hx : x ≠ 0) :
+    (FractionalIdeal.absNorm (FractionalIdeal.spanFinset (𝓞 K) Finset.univ x) : ℝ) *
+      ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) = 1 := by
+  -- Clear denominators: `y = c • x` is a tuple of integers for some nonzero `c ∈ 𝓞 K`. Scaling by
+  -- `c` multiplies the norm by `|N(c)|` and the finite part by `∏ᶠ v, v c = |N(c)|⁻¹`, so the
+  -- statement reduces to the integral case `NumberField.absNorm_mul_finprod_finitePlace_eq_one`.
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples (𝓞 K)⁰ Finset.univ x
+  choose y hy using fun i ↦ hb i (Finset.mem_univ i)
+  set c : K := algebraMap (𝓞 K) K b
+  have hc : c ≠ 0 := by simp [c]
+  have hyx (i : ι) : (y i : K) = c * x i := by simpa [Algebra.smul_def, c] using hy i
+  have hy0 : y ≠ 0 := by
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+    exact Function.ne_iff.mpr ⟨i, fun h ↦ mul_ne_zero hc hi (by simpa [h] using (hyx i).symm)⟩
+  have hspan : FractionalIdeal.spanFinset (𝓞 K) Finset.univ (c • x) =
+      ((span (Set.range y) : Ideal (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K) := by
+    simp only [← FractionalIdeal.coeToSubmodule_inj, FractionalIdeal.coeToSubmodule_spanFinset,
+      FractionalIdeal.coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_span, Finset.coe_univ,
+      Set.image_univ, ← Set.range_comp]
+    congr 2
+    exact funext fun i ↦ (hyx i).symm
+  have hnorm : ((absNorm (span (Set.range y)) : ℕ) : ℝ) =
+      ((|Algebra.norm ℚ c| : ℚ) : ℝ) *
+        (FractionalIdeal.absNorm (FractionalIdeal.spanFinset (𝓞 K) Finset.univ x) : ℝ) := by
+    rw [← Rat.cast_natCast, ← FractionalIdeal.coeIdeal_absNorm (K := K), ← hspan,
+      FractionalIdeal.spanFinset_smul]
+    simp [FractionalIdeal.absNorm_span_singleton]
+  have hfin : ∏ᶠ v : FinitePlace K, ⨆ i, v (y i : K) =
+      ((|Algebra.norm ℚ c|⁻¹ : ℚ) : ℝ) * ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
+    simp_rw [hyx, map_mul, ← Real.mul_iSup_of_nonneg (apply_nonneg _ _)]
+    rw [finprod_mul_distrib (FinitePlace.hasFiniteMulSupport hc)
+      (FinitePlace.hasFiniteMulSupport_iSup hx), FinitePlace.prod_eq_inv_abs_norm hc]
+  have hN : ((|Algebra.norm ℚ c| : ℚ) : ℝ) ≠ 0 := by simp [hc]
+  have key := absNorm_mul_finprod_finitePlace_eq_one hy0
+  rw [hnorm, hfin, Rat.cast_inv] at key
+  rw [← key]
+  field_simp
+
+variable [Finite ι] in
+/-- The finite part `∏_{v finite} max_i |x_i|_v` of the height of a nonzero tuple over `K` is
+nonzero: it is the inverse norm of the fractional ideal spanned by the coordinates. -/
+theorem FinitePlace.finprod_iSup_ne_zero {x : ι → K} (hx : x ≠ 0) :
+    ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) ≠ 0 :=
+  have := Fintype.ofFinite ι
+  right_ne_zero_of_mul_eq_one (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)
 
 /-- A nonzero tuple of algebraic integers whose coordinates have absolute value at most `c` at
 every infinite place has multiplicative height at most `c ^ [K : ℚ]`. -/
