@@ -31,18 +31,22 @@ equivalently whose inverse `g⁻¹` has integral entries in its first `m` column
 * `HeckeRing.GLn.partialMinusculeCosets_zero_left`,
   `HeckeRing.GLn.partialMinusculeCosets_zero_right`,
   `HeckeRing.GLn.partialMinusculeCosets_eq_empty_of_le`: boundary cases `m = 0`, `j = 0`, and
-  `n ≤ m` with `0 < j ≤ n`.
+  `0 < n ≤ m` with `0 < j`.
+* `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: multiplying the inverse
+  of an element of `K₀ η_j K₀` by `ϖ` yields an integral matrix.
 * `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_right`: right `GL_n(R)`-invariance.
-* `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_left`: left invariance under the parahoric
-  subgroup `TauCeti.parahoricSubgroup (fun i ↦ OrderDual.toDual ((i : ℕ) + 1 - m)) 𝔪`.
+* `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_left`: left invariance under the two-block
+  parahoric subgroup `TauCeti.parahoricSubgroup (fun i ↦ OrderDual.toDual (if (i : ℕ) < m then 0
+  else 1 : ℕ)) 𝔪`.
 
 ## References
 
 * Adapted from `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean` (`New.partialCosets`,
   `New.mul_mem_partialCosets_iff`, `New.partialHecke_top_eq_zero`) in grh-lean
   (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
-  any commutative ring (for the definition and right invariance) and any discrete valuation ring and
-  field extension (for emptiness and left parahoric invariance).
+  any commutative ring (for the definition, inverse integrality, and right invariance) and any
+  discrete valuation ring and field extension (for emptiness and left two-block parahoric
+  invariance).
 -/
 
 public section
@@ -102,62 +106,90 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
       Subring.mul_mem _ ⟨U⁻¹.val i k, rfl⟩ (hxcols k c hc)
   exact ⟨fun h ↦ by simpa using hstep (g * l) l⁻¹ (inv_mem hl) h, hstep g l hl⟩
 
+/-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
+produces a matrix with entries in `R`. -/
+theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag {R : Type*} [CommRing R]
+    {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π)
+    {n j : ℕ} {x : GL (Fin n) K}
+    (hxD : x ∈ doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+      (integralGL R K (Fin n))) :
+    ∃ B : Matrix (Fin n) (Fin n) R, B.map (algebraMap R K) = ϖ • x⁻¹.val := by
+  obtain ⟨u, hu, v, hv, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hxD
+  obtain ⟨U, rfl⟩ := hu
+  obtain ⟨V, rfl⟩ := hv
+  let D : Matrix (Fin n) (Fin n) R := diagonal fun i ↦ if (i : ℕ) < j then 1 else ϖ
+  refine ⟨V⁻¹.val * D * U⁻¹.val, ?_⟩
+  have hD' : (minusculeDiag π n j).val * D.map (algebraMap R K) =
+      ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
+    ext a b
+    by_cases hab : a = b
+    · subst hab
+      by_cases ha : (a : ℕ) < j <;>
+        simp [D, minusculeDiag_def, ha, Algebra.smul_def, hπ]
+    · simp [D, minusculeDiag_def, hab]
+  have hD : D.map (algebraMap R K) = ϖ • (minusculeDiag π n j)⁻¹.val := by
+    simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
+  simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
+    Matrix.smul_mul, Matrix.mul_assoc]
+  rfl
+
 section DiscreteValuationRing
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n m j : ℕ}
 
-/-- No lattice of positive colength `j ≤ n` contains all `n` standard basis vectors, so
-`partialMinusculeCosets R π n m j` is empty whenever `n ≤ m` and `0 < j ≤ n`. -/
+/-- No lattice of positive colength in positive dimension `n` contains all `n` standard basis
+vectors, so `partialMinusculeCosets R π n m j` is empty whenever `0 < n ≤ m` and `0 < j`. -/
 theorem partialMinusculeCosets_eq_empty_of_le (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
-    (hm : n ≤ m) (hj0 : 0 < j) (hjn : j ≤ n) :
+    (hn : 0 < n) (hm : n ≤ m) (hj0 : 0 < j) :
     partialMinusculeCosets R π n m j = ∅ := by
   have hinj : Function.Injective (algebraMap R K) :=
     TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
   ext g
   simp only [Set.mem_empty_iff_false, iff_false]
   rintro ⟨hgD, hgcols⟩
-  obtain ⟨A, -, hA, -, hdet⟩ := (mem_doubleCoset_minusculeDiag_iff hϖ hπ hjn g).mp hgD
+  have hdiag : minusculeDiag π n j = minusculeDiag π n (min j n) := by
+    by_cases hjn : j ≤ n
+    · rw [min_eq_left hjn]
+    · rw [min_eq_right (le_of_not_ge hjn), minusculeDiag_of_le π (le_of_not_ge hjn),
+        minusculeDiag_of_le π le_rfl]
+  rw [hdiag] at hgD
+  obtain ⟨A, -, hA, -, hdet⟩ :=
+    (mem_doubleCoset_minusculeDiag_iff hϖ hπ (min_le_right j n) g).mp hgD
   choose C hC using fun a b ↦ hgcols a b (lt_of_lt_of_le b.isLt hm)
   have hAC : A * Matrix.of C = 1 := by
     apply Matrix.map_injective hinj
     have hCmap : (Matrix.of C).map (algebraMap R K) = g⁻¹.val := by ext a b; exact hC a b
     simp [Matrix.map_mul, hA, hCmap]
   have hunit : IsUnit A.det := Matrix.isUnit_det_of_right_inverse hAC
-  exact hϖ.not_isUnit (isUnit_of_dvd_unit ((dvd_pow_self ϖ hj0.ne').trans hdet.symm.dvd) hunit)
+  have hmin : 0 < min j n := lt_min hj0 hn
+  exact hϖ.not_isUnit (isUnit_of_dvd_unit ((dvd_pow_self ϖ hmin.ne').trans hdet.symm.dvd) hunit)
 
-/-- `partialMinusculeCosets R π n m j` is invariant under left multiplication by the parahoric
-subgroup whose first block has size `m` and all subsequent blocks have size `1`. -/
+/-- `partialMinusculeCosets R π n m j` is invariant under left multiplication by the two-block
+parahoric subgroup preserving the first `m` coordinates modulo the maximal ideal. -/
 theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {g : GL (Fin n) K} {k : GL (Fin n) R}
-    (hk : k ∈ parahoricSubgroup (fun i : Fin n ↦ OrderDual.toDual ((i : ℕ) + 1 - m))
+    (hk : k ∈ parahoricSubgroup
+      (fun i : Fin n ↦ OrderDual.toDual (if (i : ℕ) < m then 0 else 1 : ℕ))
       (maximalIdeal R)) :
     GeneralLinearGroup.map (algebraMap R K) k * g ∈ partialMinusculeCosets R π n m j ↔
       g ∈ partialMinusculeCosets R π n m j := by
   have hstep : ∀ (x : GL (Fin n) K) (u : GL (Fin n) R),
-      u ∈ parahoricSubgroup (fun i : Fin n ↦ OrderDual.toDual ((i : ℕ) + 1 - m)) (maximalIdeal R) →
+      u ∈ parahoricSubgroup (fun i : Fin n ↦ OrderDual.toDual (if (i : ℕ) < m then 0 else 1 : ℕ))
+        (maximalIdeal R) →
       x ∈ partialMinusculeCosets R π n m j →
       GeneralLinearGroup.map (algebraMap R K) u * x ∈ partialMinusculeCosets R π n m j := by
     intro x u hu ⟨hxD, hxcols⟩
     have hu' : GeneralLinearGroup.map (algebraMap R K) u ∈ integralGL R K (Fin n) := ⟨u, rfl⟩
     refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff hu').mpr hxD, fun a b hb ↦ ?_⟩
-    have hdiag : minusculeDiag π n j = minusculeDiag π n (min j n) := by
-      simp only [minusculeDiag_def]
-      congr 1; ext i; simp [i.isLt]
-    rw [hdiag] at hxD
-    obtain ⟨A, B, hA, hAB, -⟩ :=
-      (mem_doubleCoset_minusculeDiag_iff hϖ hπ (min_le_right j n) x).mp hxD
-    have hB : B.map (algebraMap R K) = ϖ • x⁻¹.val := by
-      have hAB' : x.val * B.map (algebraMap R K) = ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-        rw [← hA, ← Matrix.map_mul, hAB]; ext i l
-        by_cases hil : i = l <;> simp [hil, Algebra.smul_def, Matrix.algebraMap_eq_diagonal]
-      simpa [Matrix.mul_assoc] using congrArg (x⁻¹.val * ·) hAB'
+    obtain ⟨B, hB⟩ := exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag hπ hxD
     rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply, ← map_inv]
     refine Subring.sum_mem (algebraMap R K).range fun c _ ↦ ?_
     by_cases hc : (c : ℕ) < m
     · exact Subring.mul_mem _ (hxcols a c hc) ⟨u⁻¹.val c b, rfl⟩
     · have hmem : u⁻¹.val c b ∈ maximalIdeal R :=
-        (mem_parahoricSubgroup _ _).mp (inv_mem hu) c b (OrderDual.toDual_lt_toDual.mpr (by omega))
+        (mem_parahoricSubgroup _ _).mp (inv_mem hu) c b
+          (OrderDual.toDual_lt_toDual.mpr (by simp [hb, hc]))
       obtain ⟨r, hr⟩ := (hϖ.maximalIdeal_eq ▸ hmem : u⁻¹.val c b ∈ Ideal.span {ϖ}) |>
         Ideal.mem_span_singleton.mp
       refine ⟨B a c * r, ?_⟩
