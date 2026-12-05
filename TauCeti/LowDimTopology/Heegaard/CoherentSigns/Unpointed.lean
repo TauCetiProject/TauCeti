@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.CoherentSigns
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Coherent sign systems through the basepoints
@@ -162,7 +163,6 @@ def surfaceSign : H.unpointed.CoherentSigns →* (H.Generator → ℤˣ) where
   map_one' := rfl
   map_mul' _ _ := rfl
 
-@[simp]
 theorem surfaceSign_apply (x : H.Generator) : surfaceSign s x = s.sign x x 1 :=
   (rfl)
 
@@ -206,11 +206,12 @@ theorem sign_eq_sign_restrict_mul_zpow (hD : H.IsDomainBetween x y D) :
       surfaceSign s y ^ D (H.basepoint z) := by
   -- `m ↦ s(y, y, m Σ)` is the character at `y` on the multiples of `Σ`.
   have hS : s.sign y y (D (H.basepoint z) • 1) = surfaceSign s y ^ D (H.basepoint z) := by
-    simpa using (character (H := H.unpointed) y s).map_zsmul_eq_zpow (D (H.basepoint z))
-      ⟨1, H.one_mem_periodicDomains_unpointed⟩
+    simpa [surfaceSign_apply] using
+      (character (H := H.unpointed) y s).map_zsmul_eq_zpow (D (H.basepoint z))
+        ⟨1, H.one_mem_periodicDomains_unpointed⟩
   rw [sign_restrict_of_forall_apply_basepoint_eq_zero _
       (sub_smul_one_apply_basepoint_eq_zero z · D), ← hS,
-    ← s.sign_add (H.isDomainBetween_unpointed.mpr (hD.sub_zsmul_one _)) isEmptyElim
+    ← s.sign_add (H.isDomainBetween_unpointed.mpr (hD.sub_smul_one _)) isEmptyElim
       (isDomainBetween_of_mem_periodicDomains
         (zsmul_mem H.one_mem_periodicDomains_unpointed _) y) isEmptyElim, sub_add_cancel]
 
@@ -244,8 +245,8 @@ noncomputable def extend : H.CoherentSigns × ℤˣ →* H.unpointed.CoherentSig
           rw [Pi.add_apply, add_smul]
           abel
         rw [ite_eq_left (hD.add hE), ite_eq_left hD, ite_eq_left hE, h,
-          p.1.sign_add (hD.sub_zsmul_one _) (sub_smul_one_apply_basepoint_eq_zero z · D)
-            (hE.sub_zsmul_one _) (sub_smul_one_apply_basepoint_eq_zero z · E), Pi.add_apply,
+          p.1.sign_add (hD.sub_smul_one _) (sub_smul_one_apply_basepoint_eq_zero z · D)
+            (hE.sub_smul_one _) (sub_smul_one_apply_basepoint_eq_zero z · E), Pi.add_apply,
           zpow_add]
         exact mul_mul_mul_comm _ _ _ _
       sign_eq_one h := ite_eq_right fun hD => h ⟨H.isDomainBetween_unpointed.mpr hD, isEmptyElim⟩ }
@@ -343,7 +344,7 @@ private theorem ker_prod_eq_range_coboundary_unpointed (x : H.Generator)
     -- Remove the copies of the whole surface through the basepoint, if there is one.
     rcases isEmpty_or_nonempty Basepoint with hB | ⟨⟨z⟩⟩
     · rw [← character_eq_of_isDomainBetween _ hD isEmptyElim, h₁]
-    · rw [← character_eq_of_isDomainBetween _ (hD.sub_zsmul_one (D (H.basepoint z)))
+    · rw [← character_eq_of_isDomainBetween _ (hD.sub_smul_one (D (H.basepoint z)))
         (sub_smul_one_apply_basepoint_eq_zero z · D), h₁]
   · obtain ⟨D, hD⟩ := hx y
     rw [← surfaceSign_eq_of_isDomainBetween s hD, h₂, Pi.one_apply]
@@ -359,7 +360,7 @@ noncomputable def quotientRangeCoboundaryUnpointedEquiv (x : H.Generator)
       AddChar H.periodicDomains ℤˣ × ℤˣ :=
   (QuotientGroup.quotientMulEquivOfEq (ker_prod_eq_range_coboundary_unpointed x hx).symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ fun p =>
-      ⟨extend z (ofCharacter (Classical.arbitrary _) p.1, p.2), by simp [-surfaceSign_apply]⟩)
+      ⟨extend z (ofCharacter (Classical.arbitrary _) p.1, p.2), by simp⟩)
 
 @[simp]
 theorem quotientRangeCoboundaryUnpointedEquiv_mk (x : H.Generator)
@@ -368,9 +369,7 @@ theorem quotientRangeCoboundaryUnpointedEquiv_mk (x : H.Generator)
       (character x (restrict s), surfaceSign s x) := by
   rw [quotientRangeCoboundaryUnpointedEquiv, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk]
-  unfold QuotientGroup.quotientKerEquivOfSurjective
-  rw [QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
-  simp
+  exact (TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk _ _ s).trans (by simp)
 
 /-- The inverse of the classification sends a character `ψ` and a sign `ε` to the class of the
 extension through the basepoint of the coherent sign system `ofCharacter r ψ`, for any reference
@@ -381,7 +380,7 @@ theorem quotientRangeCoboundaryUnpointedEquiv_symm_apply (x : H.Generator)
     (quotientRangeCoboundaryUnpointedEquiv z x hx).symm p =
       QuotientGroup.mk (extend z (ofCharacter r p.1, p.2)) := by
   rw [MulEquiv.symm_apply_eq, quotientRangeCoboundaryUnpointedEquiv_mk]
-  simp [-surfaceSign_apply]
+  simp
 
 end SingleBasepoint
 

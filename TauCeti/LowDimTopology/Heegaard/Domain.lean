@@ -517,7 +517,7 @@ theorem neg (hD : H.IsDomainBetween x y D) : H.IsDomainBetween y x (-D) := by
 
 /-- Removing copies of the whole surface from a domain from `x` to `y` gives a domain from `x` to
 `y`, since the whole surface has no boundary. -/
-theorem sub_zsmul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
+theorem sub_smul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
     H.IsDomainBetween x y (D - m • 1) := by
   refine ⟨?_, ?_⟩ <;> simp only [map_sub, map_zsmul, alphaBoundary_one, betaBoundary_one,
     smul_zero, sub_zero, hD.1, hD.2]
