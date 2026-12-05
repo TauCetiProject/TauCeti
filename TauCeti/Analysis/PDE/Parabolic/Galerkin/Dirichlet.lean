@@ -250,11 +250,14 @@ theorem exists_galerkinSolution_and_norm_sq_add_mul_integral_le_energyFormH1 [De
   -- `have` then `obtain`: destructuring the applications directly times out in elaboration.
   have hA := exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   obtain ⟨A, hα, hβ, hA_apply, hmeas, hΛ, hG⟩ := hA
-  have hinj : Function.Injective (W1p0.valueL ∘ S.subtypeₗᵢ) :=
-    W1p0.valueL_injective.comp Subtype.val_injective
+  have hinj : Function.Injective (W1p0.valueL ∘ S.subtypeₗᵢ) := by
+    rw [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype]
+    exact W1p0.valueL_injective.comp Subtype.val_injective
   have hex := exists_galerkinSolution_and_norm_sq_add_mul_integral_le S.subtypeₗᵢ hinj hmeas
     hΛ hf hα hβ hG x
   obtain ⟨uS, uS', hu, hu₀, hu2, hu'2, hd, heq, hE⟩ := hex
+  simp only [Submodule.subtypeₗᵢ_toContinuousLinearMap, Submodule.coe_subtypeₗᵢ,
+    Submodule.coe_subtype] at hd heq hE
   refine ⟨uS, uS', hu, hu₀, hu2, hu'2, hd, ?_, hE⟩
   filter_upwards [hA_apply] with t hAt k
   rw [← hAt]
