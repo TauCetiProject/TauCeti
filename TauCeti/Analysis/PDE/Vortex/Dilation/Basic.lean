@@ -167,6 +167,15 @@ theorem _root_.Continuous.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)} (
     (t : ℝ) : Continuous (dilateField t x) :=
   contDiff_zero.1 (contDiff_dilateField (contDiff_zero.2 hx) t)
 
+/-- Pullback by a nonzero dilation preserves compact support: `dilateField t x` vanishes wherever
+`x (t • ·)` does. -/
+theorem _root_.HasCompactSupport.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : HasCompactSupport x) {t : ℝ} (ht : t ≠ 0) : HasCompactSupport (dilateField t x) :=
+  (hx.comp_smul ht).mono fun z hz h0 ↦ hz <| by
+    simp only at h0
+    rw [dilateField_apply, h0]
+    simp
+
 /-- A spatial derivative of a pulled-back connection scales by `t²`, while a
 spatial derivative of its section scales by `t`. This also holds for the total
 Fréchet derivative at nonsmooth fields. -/
