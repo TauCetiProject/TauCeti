@@ -155,7 +155,6 @@ theorem exists_neg_one_pow_smul_map_detLineCongr_detLineOrientationTransport_eq
     Units.smul_def, Units.smul_def, ← map_smul (detLineCongrOfEq hL'₀),
     ← map_smul (detLineCongrOfEq hL'₀)]
   congr 1
-  rw [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, h, Units.val_zpow_eq_zpow_val,
-    Units.val_neg, Units.val_one, Int.cast_negOnePow]
+  simp [h, ← Int.cast_negOnePow ℝ]
 
 end TauCeti.SeibergWitten

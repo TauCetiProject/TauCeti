@@ -672,7 +672,8 @@ theorem map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul
   obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
   -- The commuting square, read for the complex-linear maps underlying `A` and `A'`.
   have h' : (A' : E' →ₗ[ℂ] F').restrictScalars ℝ ∘ₗ e₁.toLinearMap =
-      e₂.toLinearMap ∘ₗ (A : E →ₗ[ℂ] F).restrictScalars ℝ := h
+      e₂.toLinearMap ∘ₗ (A : E →ₗ[ℂ] F).restrictScalars ℝ := by
+    simpa only [ContinuousLinearMap.coe_restrictScalars] using h
   have hz' : (A' : E' →ₗ[ℂ] F').IsComplexPositiveDetLine
       ((-1 : ℝ) ^ (finrank ℂ (LinearMap.ker (A : E →ₗ[ℂ] F)) +
         finrank ℂ (F ⧸ LinearMap.range (A : E →ₗ[ℂ] F))) •
@@ -683,8 +684,7 @@ theorem map_detLineCongr_complexDetLineOrientation_eq_neg_one_pow_smul
       ((LinearEquiv.map_ne_zero_iff _).2 hz0)), smul_rayOfNeZero]
   -- The two signs `(-1) ^ (k + c)` cancel.
   congr 1
-  rw [Units.smul_def, smul_smul, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one,
-    ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+  simp [Units.smul_def, smul_smul, ← mul_pow, -ContinuousLinearMap.coe_restrictScalars]
 
 end ContinuousLinearMap.IsFredholm
 

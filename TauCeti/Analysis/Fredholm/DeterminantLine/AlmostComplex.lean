@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.DeterminantLine.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Naturality
 public import TauCeti.Geometry.Symplectic.Complex.Module.DetLine
 public import TauCeti.LinearAlgebra.Determinant.Sign
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
 # Canonical orientations for complex structures without complex norms
@@ -464,8 +465,12 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   have := hA'F.finite_ker
   have := hA'F.finite_coker
   -- The segments from `A` to `B` and from `A'` to `B'` are conjugate at every time.
-  have hS := ContinuousLinearMap.add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A')
-    (e₁ : E →L[ℝ] E') (e₂ : F →L[ℝ] F') hAe (by rwa [add_sub_cancel, add_sub_cancel])
+  have hS (t : ℝ) : ((A' + t • (B' - A') : E' →L[ℝ] F') : E' →ₗ[ℝ] F') ∘ₗ
+      e₁.toLinearEquiv.toLinearMap =
+        e₂.toLinearEquiv.toLinearMap ∘ₗ ((A + t • (B - A) : E →L[ℝ] F) : E →ₗ[ℝ] F) :=
+    LinearMap.ext fun x ↦ DFunLike.congr_fun
+      (ContinuousLinearMap.add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A')
+        (e₁ : E →L[ℝ] E') (e₂ : F →L[ℝ] F') hAe (by rwa [add_sub_cancel, add_sub_cancel]) t) x
   have hAe' : (A' : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearEquiv.toLinearMap =
       e₂.toLinearEquiv.toLinearMap ∘ₗ (A : E →ₗ[ℝ] F) :=
     LinearMap.ext fun x ↦ DFunLike.congr_fun hAe x
