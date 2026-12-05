@@ -86,18 +86,6 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable (p : ℕ) [hp : Fact p.Prime] {X : Scheme.{u}}
 
-/-- A map into `WO_X` vanishes after restriction to `V(I)` exactly when, over every open, its
-sections are sections of the Witt ideal sheaf `WI`. -/
-private theorem comp_wittVectorSheafRestrict_eq_zero_iff (I : X.IdealSheafData)
-    {F : TopCat.Sheaf AddCommGrpCat.{u} X} (f : F ⟶ X.wittVectorAddCommGrpSheaf p) :
-    f ≫ I.wittVectorSheafRestrict p = 0 ↔
-      ∀ U : X.Opens, (f.hom.app (op U)).hom.range ≤ ((I.wittIdealSheafι p).hom.app (op U)).hom.range
-    := by
-  simp_rw [TopCat.Sheaf.range_app_eq_ker_app (I.shortExact_wittIdealSheaf p).exact]
-  refine ⟨fun h U _ ⟨x, hx⟩ ↦ hx ▸ congr(($h).hom.app (op U) x), fun h ↦ ?_⟩
-  ext ⟨U⟩ x
-  exact h U ⟨x, rfl⟩
-
 /-- The inclusion `WI ⟶ WJ` of Witt ideal sheaves for ideal sheaves `I ≤ J`: both are subsheaves
 of `WO_X`, and a Witt vector with coordinates vanishing on `V(I)` vanishes on `V(J) ⊆ V(I)`. -/
 def wittIdealSheafInclusion {I J : X.IdealSheafData} (h : I ≤ J) :
