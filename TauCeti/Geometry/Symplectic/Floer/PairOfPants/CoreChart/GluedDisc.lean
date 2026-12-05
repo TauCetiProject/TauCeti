@@ -138,33 +138,6 @@ private theorem coreOutputAngle_add_one (t : ℝ) :
   rw [coreOutputAngle, coreOutputAngle, Int.fract_add_one]
   ring
 
-/-- Over one period, the output loop of the core chart is the output circle at the angle
-`coreOutputAngle t` about `1/2`. -/
-private theorem pairOfPantsCoreChart_mk_one_eq_outputCirclePoint {t : ℝ} (ht₀ : 0 ≤ t)
-    (ht₁ : t < 1) :
-    pairOfPantsCoreChart (1, t) =
-      Complex.equivRealProdCLM (outputCirclePoint (coreOutputAngle t)) := by
-  rw [coreOutputAngle, coreAngleCorrection, Int.fract_eq_self.2 ⟨ht₀, ht₁⟩,
-    pairOfPantsCoreChart_mk_one, outputCirclePoint]
-  rcases le_or_gt t (1 / 2) with ht | ht
-  · -- On the side of the input end `0`, the second transition has not started.
-    rw [loopwiseTrans_of_le _ _ ht₀ ht,
-      smoothTransition.zero_of_nonpos (by linarith : 6 * t - 4 ≤ 0)]
-    set r := smoothTransition (6 * t - 1)
-    have hθ : -(π / 2) - 2 * π * t - π * (r + 0 - 2 * t) = -(π / 2) - π * r := by ring
-    have hcos : Real.cos (-(π / 2) - π * r) = -Real.sin (π * r) := by
-      rw [show -(π / 2) - π * r = -(π * r + π / 2) by ring, Real.cos_neg, Real.cos_add_pi_div_two]
-    rw [hθ, pairOfPantsOuterRadius_def, hcos, neg_neg, neg_sq]
-  · -- On the side of the input end `1`, the first transition is over.
-    rw [loopwiseTrans_of_lt _ _ ht ht₁,
-      smoothTransition.one_of_one_le (by linarith : 1 ≤ 6 * t - 1)]
-    set r := smoothTransition (6 * t - 4)
-    have hθ : -(π / 2) - 2 * π * t - π * (1 + r - 2 * t) = -(3 * π / 2) - π * r := by ring
-    have hcos : Real.cos (-(3 * π / 2) - π * r) = Real.sin (π * r) := by
-      rw [show -(3 * π / 2) - π * r = -(π * r + π / 2 + π) by ring, Real.cos_neg,
-        Real.cos_add_pi, Real.cos_add_pi_div_two, neg_neg]
-    rw [hθ, pairOfPantsOuterRadius_def, hcos]
-
 /-- The number `2 - e^{2πit}/2`, which is `e^{2πit} (w - 1/2)` for the point `w = 2e^{-2πit}` of
 the output end loop at height `0`. -/
 private def endOutputOffset (t : ℝ) : ℂ :=
@@ -299,17 +272,15 @@ theorem fst_positiveEndCoord_pairOfPantsOutputCylinder_nonpos (p : Puncture) (z 
 /-- **The output cylinder starts at the output loop of the core chart.** -/
 theorem pairOfPantsOutputCylinder_mk_zero (t : ℝ) :
     pairOfPantsOutputCylinder (0, t) = pairOfPantsCoreChart (1, t) := by
-  -- Both sides are `1`-periodic in `t`, so it suffices to compare them over one period.
-  have hper : Function.Periodic (fun t ↦ pairOfPantsOutputCylinder (0, t)) 1 := fun t ↦
-    pairOfPantsOutputCylinder_apply_add_one 0 t
-  have hper' : Function.Periodic (fun t ↦ pairOfPantsCoreChart (1, t)) 1 := fun t ↦
-    pairOfPantsCoreChart_apply_add_one 1 t
-  have h := hper.sub_int_mul_eq (x := t) ⌊t⌋
-  have h' := hper'.sub_int_mul_eq (x := t) ⌊t⌋
-  simp only [mul_one, Int.self_sub_floor] at h h'
-  rw [← h, ← h', pairOfPantsCoreChart_mk_one_eq_outputCirclePoint (Int.fract_nonneg t)
-    (Int.fract_lt_one t), pairOfPantsOutputCylinder, outputCylinderAngle]
-  simp
+  have hper : Periodic outputCirclePoint (2 * π) := outputCirclePoint_add_two_pi
+  have hθ : coreOutputAngle t = -(π / 2) -
+      π * (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4)) -
+      ⌊t⌋ * (2 * π) := by
+    have hf : (⌊t⌋ : ℝ) + Int.fract t = t := Int.floor_add_fract t
+    rw [coreOutputAngle, coreAngleCorrection]
+    linear_combination (2 * π) * hf
+  rw [pairOfPantsOutputCylinder, outputCylinderAngle, sub_zero, one_mul, zero_mul, add_zero,
+    hθ, hper.sub_int_mul_eq, outputCirclePoint, pairOfPantsCoreChart_mk_one_eq_circleMap]
 
 /-- **The output cylinder ends at the output end loop at height `0`.** -/
 theorem pairOfPantsOutputCylinder_mk_one (t : ℝ) :

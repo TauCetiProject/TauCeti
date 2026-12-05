@@ -138,17 +138,6 @@ private theorem coreLoopParam_add_one (t : ℝ) : coreLoopParam (t + 1) = coreLo
   simp only [coreLoopParam, Int.floor_add_one, Int.fract_add_one, Int.cast_add, Int.cast_one]
   ring
 
-/-- At the fractional part the integer part of the lifted parameter vanishes. -/
-private theorem coreLoopParam_fract (t : ℝ) :
-    coreLoopParam (Int.fract t) =
-      (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4)) / 2 := by
-  rw [coreLoopParam, Int.floor_fract, Int.fract_fract, Int.cast_zero, zero_add]
-
-/-- The lifted parameter differs from its value at the fractional part by the integer part. -/
-private theorem coreLoopParam_eq_floor_add_fract (t : ℝ) :
-    coreLoopParam t = ⌊t⌋ + coreLoopParam (Int.fract t) := by
-  rw [coreLoopParam_fract, coreLoopParam]
-
 private theorem coreLoopParam_eq {n : ℤ} {t : ℝ} (h₁ : (n : ℝ) - 1 / 6 < t) (h₂ : t < n + 1) :
     coreLoopParam t =
       n + (smoothTransition (6 * (t - n) - 1) + smoothTransition (6 * (t - n) - 4)) / 2 := by
@@ -181,33 +170,13 @@ through the points of the output circle on the rays from `1/2` at the angles
 `-π/2 - 2π coreLoopParam t`. -/
 private theorem pairOfPantsCoreChart_mk_one_eq_outputRayPoint (t : ℝ) :
     pairOfPantsCoreChart (1, t) = outputRayPoint 1 (-(π / 2) - 2 * π * coreLoopParam t) := by
-  have hG : Periodic (outputRayPoint 1) (2 * π) := periodic_outputRayPoint 1
-  -- Both sides only depend on the fractional part of `t`, up to a multiple of `2π` in the angle.
-  have hper : Periodic (fun t ↦ pairOfPantsCoreChart (1, t)) 1 :=
-    fun t ↦ pairOfPantsCoreChart_apply_add_one 1 t
-  have hx := hper.sub_int_mul_eq (x := t) ⌊t⌋
-  rw [mul_one, Int.self_sub_floor] at hx
-  rw [← hx, coreLoopParam_eq_floor_add_fract, show ∀ c : ℝ, -(π / 2) - 2 * π * (⌊t⌋ + c) =
-    -(π / 2) - 2 * π * c - ⌊t⌋ * (2 * π) from fun c ↦ by ring, hG.sub_int_mul_eq,
-    pairOfPantsCoreChart_mk_one, coreLoopParam_fract, outputRayPoint_one]
-  have hfr := Int.fract_nonneg t
-  have hfr₁ := Int.fract_lt_one t
-  rcases le_or_gt (Int.fract t) (1 / 2) with h | h
-  · rw [loopwiseTrans_of_le _ _ hfr h,
-      smoothTransition.zero_of_nonpos (show 6 * Int.fract t - 4 ≤ 0 by linarith)]
-    set r := smoothTransition (6 * Int.fract t - 1)
-    have hθ : -(π / 2) - 2 * π * ((r + 0) / 2) = -(π / 2) - π * r := by ring
-    have hcos : Real.cos (-(π / 2) - π * r) = -Real.sin (π * r) := by
-      rw [show -(π / 2) - π * r = -(π * r + π / 2) by ring, Real.cos_neg, Real.cos_add_pi_div_two]
-    rw [hθ, pairOfPantsOuterRadius_def, hcos, neg_neg, neg_sq]
-  · rw [loopwiseTrans_of_lt _ _ h hfr₁,
-      smoothTransition.one_of_one_le (show 1 ≤ 6 * Int.fract t - 1 by linarith)]
-    set r := smoothTransition (6 * Int.fract t - 4)
-    have hθ : -(π / 2) - 2 * π * ((1 + r) / 2) = -(3 * π / 2) - π * r := by ring
-    have hcos : Real.cos (-(3 * π / 2) - π * r) = Real.sin (π * r) := by
-      rw [show -(3 * π / 2) - π * r = -(π * r + π / 2 + π) by ring, Real.cos_neg,
-        Real.cos_add_pi, Real.cos_add_pi_div_two, neg_neg]
-    rw [hθ, pairOfPantsOuterRadius_def, hcos]
+  have hθ : -(π / 2) - 2 * π * coreLoopParam t = -(π / 2) -
+      π * (smoothTransition (6 * Int.fract t - 1) + smoothTransition (6 * Int.fract t - 4)) -
+      ⌊t⌋ * (2 * π) := by
+    rw [coreLoopParam]
+    ring
+  rw [hθ, (periodic_outputRayPoint 1).sub_int_mul_eq, outputRayPoint_one,
+    pairOfPantsCoreChart_mk_one_eq_circleMap]
 
 /-! ### The rotation of the output loop -/
 
