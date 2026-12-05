@@ -9,12 +9,8 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.SignChangi
 public import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # De Giorgi's theorems with a right-hand side and a mass coefficient of either sign
@@ -84,47 +80,6 @@ namespace TauCeti.PDE
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
   [mu.IsAddHaarMeasure] {lam Lam : ℝ}
-
-omit [DecidableEq ι] in
-/-- A bound by the scaled `L²` norm passes to a function within `W` of the bounded one: if
-`|g| ≤ D₀ R^(-n/2) ‖g‖_{L²(B(x₀, R))}` almost everywhere on `B(x₀, R/2)` and `|u - g| ≤ W` almost
-everywhere on `B(x₀, R)`, then almost everywhere on `B(x₀, R/2)`
-
-`|u| ≤ max (√2 D₀) (√2 D₀ |B(0, 1)|^(1/2) + 1) (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + W)`. -/
-private theorem ae_abs_le_mul_add_of_ae_abs_sub_le_of_ae_abs_le {u g : EuclideanSpace ℝ ι → ℝ}
-    {x₀ : EuclideanSpace ℝ ι} {R W D₀ : ℝ} (hD₀ : 0 ≤ D₀) (hR : 0 < R)
-    (hu : Integrable (fun x => u x ^ 2) (mu.restrict (ball x₀ R)))
-    (hg : ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |g x| ≤
-      D₀ * R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, g x ^ 2 ∂mu))
-    (hug : ∀ᵐ x ∂mu.restrict (ball x₀ R), |u x - g x| ≤ W) :
-    ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |u x| ≤
-      max (√2 * D₀) (√2 * D₀ * √(mu.real (ball (0 : EuclideanSpace ℝ ι) 1)) + 1) *
-        (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, u x ^ 2 ∂mu) + W) := by
-  set n : ℝ := (Fintype.card ι : ℝ)
-  set ω := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
-  have hW : 0 ≤ W := nonneg_of_ae_restrict_abs_le (measure_ball_pos mu x₀ hR).ne' hug
-  -- `‖g‖_{L²(B)} ≤ √2 ‖u‖_{L²(B)} + √2 W |B|^(1/2)`.
-  have : IsFiniteMeasure (mu.restrict (ball x₀ R)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hsqrt := TauCeti.MeasureTheory.sqrt_integral_sq_le_of_ae_abs_sub_le hu hug
-  rw [measureReal_restrict_apply_univ, Measure.sqrt_addHaar_real_ball mu x₀ hR,
-    finrank_euclideanSpace] at hsqrt
-  -- Combine: `|u| ≤ |g| + W`.
-  have hR' : R ^ (-n / 2) * R ^ (n / 2) = 1 := by
-    rw [← Real.rpow_add hR, neg_div, neg_add_cancel, Real.rpow_zero]
-  filter_upwards [hg, ae_restrict_of_ae_restrict_of_subset
-    (ball_subset_ball (half_le_self hR.le)) hug] with x hx hxu
-  set Q := R ^ (-n / 2) * √(∫ x in ball x₀ R, u x ^ 2 ∂mu)
-  calc |u x| ≤ |g x| + |u x - g x| := by simpa using abs_add_le (g x) (u x - g x)
-    _ ≤ D₀ * R ^ (-n / 2) * √(∫ x in ball x₀ R, g x ^ 2 ∂mu) + W := add_le_add hx hxu
-    _ ≤ D₀ * R ^ (-n / 2) * (√2 * √(∫ x in ball x₀ R, u x ^ 2 ∂mu) +
-          √2 * W * (R ^ (n / 2) * √ω)) + W := by gcongr
-    _ = √2 * D₀ * Q + (√2 * D₀ * √ω + 1) * W := by
-        linear_combination (√2 * D₀ * W * √ω) * hR'
-    _ ≤ max (√2 * D₀) (√2 * D₀ * √ω + 1) * Q + max (√2 * D₀) (√2 * D₀ * √ω + 1) * W := by
-        gcongr
-        exacts [le_max_left _ _, le_max_right _ _]
-    _ = _ := by ring
 
 /-- **Local boundedness near a solution of the homogeneous equation with a mass coefficient of
 either sign.** Let `n ≥ 1` be the dimension and fix a bound `σ` for `βR/λ` and `γR²/λ`. There is

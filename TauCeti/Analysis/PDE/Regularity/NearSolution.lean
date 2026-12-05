@@ -46,6 +46,9 @@ of the homogeneous equation. The estimates without a drift are the case `b = 0`,
 
 All in the namespace `TauCeti.PDE`.
 
+* `ae_abs_le_mul_add_of_ae_abs_sub_le_of_ae_abs_le`: a bound `|g| ≤ D₀ R^(-n/2) ‖g‖_{L²(B_R)}`
+  on `B_{R/2}` passes to every `u` with `|u - g| ≤ W` on `B_R`, as
+  `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B_R)} + W)`.
 * `exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder`: local boundedness of a function
   within `W` of a solution of the homogeneous equation, with a drift and a nonnegative mass term,
   `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B_R)} + W)` on `B_{R/2}`.
@@ -84,6 +87,47 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   [mu.IsAddHaarMeasure]
 
 namespace PDE
+
+omit [DecidableEq ι] in
+/-- A bound by the scaled `L²` norm passes to a function within `W` of the bounded one: if
+`|g| ≤ D₀ R^(-n/2) ‖g‖_{L²(B(x₀, R))}` almost everywhere on `B(x₀, R/2)` and `|u - g| ≤ W` almost
+everywhere on `B(x₀, R)`, then almost everywhere on `B(x₀, R/2)`
+
+`|u| ≤ max (√2 D₀) (√2 D₀ |B(0, 1)|^(1/2) + 1) (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + W)`. -/
+theorem ae_abs_le_mul_add_of_ae_abs_sub_le_of_ae_abs_le {u g : EuclideanSpace ℝ ι → ℝ}
+    {x₀ : EuclideanSpace ℝ ι} {R W D₀ : ℝ} (hD₀ : 0 ≤ D₀) (hR : 0 < R)
+    (hu : Integrable (fun x => u x ^ 2) (mu.restrict (ball x₀ R)))
+    (hg : ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |g x| ≤
+      D₀ * R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, g x ^ 2 ∂mu))
+    (hug : ∀ᵐ x ∂mu.restrict (ball x₀ R), |u x - g x| ≤ W) :
+    ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |u x| ≤
+      max (√2 * D₀) (√2 * D₀ * √(mu.real (ball (0 : EuclideanSpace ℝ ι) 1)) + 1) *
+        (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, u x ^ 2 ∂mu) + W) := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  set ω := mu.real (ball (0 : EuclideanSpace ℝ ι) 1)
+  have hW : 0 ≤ W := nonneg_of_ae_restrict_abs_le (measure_ball_pos mu x₀ hR).ne' hug
+  -- `‖g‖_{L²(B)} ≤ √2 ‖u‖_{L²(B)} + √2 W |B|^(1/2)`.
+  have : IsFiniteMeasure (mu.restrict (ball x₀ R)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hsqrt := TauCeti.MeasureTheory.sqrt_integral_sq_le_of_ae_abs_sub_le hu hug
+  rw [measureReal_restrict_apply_univ, Measure.sqrt_addHaar_real_ball mu x₀ hR,
+    finrank_euclideanSpace] at hsqrt
+  -- Combine: `|u| ≤ |g| + W`.
+  have hR' : R ^ (-n / 2) * R ^ (n / 2) = 1 := by
+    rw [← Real.rpow_add hR, neg_div, neg_add_cancel, Real.rpow_zero]
+  filter_upwards [hg, ae_restrict_of_ae_restrict_of_subset
+    (ball_subset_ball (half_le_self hR.le)) hug] with x hx hxu
+  set Q := R ^ (-n / 2) * √(∫ x in ball x₀ R, u x ^ 2 ∂mu)
+  calc |u x| ≤ |g x| + |u x - g x| := by simpa using abs_add_le (g x) (u x - g x)
+    _ ≤ D₀ * R ^ (-n / 2) * √(∫ x in ball x₀ R, g x ^ 2 ∂mu) + W := add_le_add hx hxu
+    _ ≤ D₀ * R ^ (-n / 2) * (√2 * √(∫ x in ball x₀ R, u x ^ 2 ∂mu) +
+          √2 * W * (R ^ (n / 2) * √ω)) + W := by gcongr
+    _ = √2 * D₀ * Q + (√2 * D₀ * √ω + 1) * W := by
+        linear_combination (√2 * D₀ * W * √ω) * hR'
+    _ ≤ max (√2 * D₀) (√2 * D₀ * √ω + 1) * Q + max (√2 * D₀) (√2 * D₀ * √ω + 1) * W := by
+        gcongr
+        exacts [le_max_left _ _, le_max_right _ _]
+    _ = _ := by ring
 
 /-- **Local boundedness near a solution of the homogeneous equation with lower-order terms.** Let
 `n ≥ 1` be the dimension and fix a bound `σ` for `βR/λ`. There is `D > 0`, depending only on `λ`,
@@ -127,7 +171,6 @@ theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder [Nonempty ι]
   refine ⟨max (√2 * D₀) (√2 * D₀ * √ω + 1), lt_max_of_lt_left (by positivity), ?_⟩
   intro Omega a b c beta gamma u x₀ R W g h ha hb hc hb_bound hc_bound hc_nonneg hg hug hR hball
     hβR
-  have hW : 0 ≤ W := nonneg_of_ae_restrict_abs_le (measure_ball_pos mu x₀ hR).ne' hug
   have hbeta : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ (hball (mem_ball_self hR)))
   -- De Giorgi's bound for the homogeneous solution `g` on `B(x₀, R/2)`, with `(βR/λ)² ≤ σ²`.
   have hgbound : ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value g x| ≤
@@ -143,31 +186,9 @@ theorem exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder [Nonempty ι]
     gcongr ?_ * _ * _
     exact mul_le_mul_of_nonneg_left
       (Real.one_add_div_sq_pow_le _ (mul_nonneg hbeta hR.le) h.pos hβR) hD₁.le
-  -- `‖g‖_{L²(B)} ≤ √2 ‖u‖_{L²(B)} + √2 W |B|^(1/2)`.
-  have : IsFiniteMeasure (mu.restrict (ball x₀ R)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hsqrt := TauCeti.MeasureTheory.sqrt_integral_sq_le_of_ae_abs_sub_le
+  exact ae_abs_le_mul_add_of_ae_abs_sub_le_of_ae_abs_le (by positivity) hR
     (((Lp.memLp (W1p.value u)).integrable_sq).mono_measure (Measure.restrict_mono hball le_rfl))
-    hug
-  rw [measureReal_restrict_apply_univ, Measure.sqrt_addHaar_real_ball mu x₀ hR,
-    finrank_euclideanSpace] at hsqrt
-  -- Combine: `|u| ≤ |g| + W`.
-  have hR' : R ^ (-n / 2) * R ^ (n / 2) = 1 := by
-    rw [← Real.rpow_add hR, neg_div, neg_add_cancel, Real.rpow_zero]
-  filter_upwards [hgbound, ae_restrict_of_ae_restrict_of_subset
-    (ball_subset_ball (half_le_self hR.le)) hug] with x hx hxu
-  set Q := R ^ (-n / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu)
-  calc |W1p.value u x| ≤ |W1p.value g x| + |W1p.value u x - W1p.value g x| := by
-        simpa using abs_add_le (W1p.value g x) (W1p.value u x - W1p.value g x)
-    _ ≤ D₀ * R ^ (-n / 2) * √(∫ x in ball x₀ R, W1p.value g x ^ 2 ∂mu) + W := add_le_add hx hxu
-    _ ≤ D₀ * R ^ (-n / 2) * (√2 * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu) +
-          √2 * W * (R ^ (n / 2) * √ω)) + W := by gcongr
-    _ = √2 * D₀ * Q + (√2 * D₀ * √ω + 1) * W := by
-        linear_combination (√2 * D₀ * W * √ω) * hR'
-    _ ≤ max (√2 * D₀) (√2 * D₀ * √ω + 1) * Q + max (√2 * D₀) (√2 * D₀ * √ω + 1) * W := by
-        gcongr
-        exacts [le_max_left _ _, le_max_right _ _]
-    _ = _ := by ring
+    hgbound hug
 
 /-- **Local boundedness near a solution of the homogeneous equation.** Let `n ≥ 1` be the
 dimension. There is `D > 0`, depending only on `λ`, `Λ`, `n` and the normalization of `mu`, such

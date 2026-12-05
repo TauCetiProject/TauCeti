@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
-import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Linfty.FixedPoint
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -273,21 +272,6 @@ private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr
   rw [div_le_iff₀ hlam]
   nlinarith [norm_nonneg (z₁ - z₂)]
 
-omit [DecidableEq ι] in
-/-- On a ball, a bounded measurable coefficient `c` times an element `z` of `L∞` lies in every
-`Lʳ`. -/
-private theorem memLp_mul_coeFn {c : EuclideanSpace ℝ ι → ℝ} {gamma : ℝ}
-    {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ} {r : ℝ≥0∞}
-    (hc : AEStronglyMeasurable c (mu.restrict (ball x₀ ρ)))
-    (hc_bound : ∀ x ∈ ball x₀ ρ, ‖c x‖ ≤ gamma) (z : Lp ℝ ∞ (mu.restrict (ball x₀ ρ))) :
-    MemLp (fun x => c x * z x) r (mu.restrict (ball x₀ ρ)) := by
-  have : IsFiniteMeasure (mu.restrict (ball x₀ ρ)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  refine MemLp.of_bound (hc.mul (Lp.aestronglyMeasurable z)) (gamma * ‖z‖) ?_
-  filter_upwards [Lp.ae_norm_le_norm_top z, ae_restrict_mem measurableSet_ball] with x hx hxB
-  rw [norm_mul]
-  exact mul_le_mul (hc_bound x hxB) hx (norm_nonneg _) ((norm_nonneg _).trans (hc_bound x hxB))
-
 /-- **The Dirichlet problem with a mass coefficient of either sign on a small ball, with a
 bound.** Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`.
 There are `η > 0` and `K > 0`, depending only on `n`, `r`, `q` and the normalization of `mu`, such
@@ -340,7 +324,10 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
   have hlam := h.pos
   have hsmall : 2 * beta * ρ ≤ lam := by nlinarith
   -- The datum `f - c z` lies in `Lʳ(B)` for every `z ∈ L∞(B)`.
-  have hcz := fun z => memLp_mul_coeFn (r := r) hc hc_bound z
+  have hcTop := memLp_top_of_bound hc gamma ((ae_restrict_mem measurableSet_ball).mono hc_bound)
+  have hcz (z : Lp ℝ ∞ (mu.restrict (ball x₀ ρ))) :
+      MemLp (fun x => c x * z x) r (mu.restrict (ball x₀ ρ)) :=
+    hcTop.fun_mul ((Lp.memLp z).mono_exponent (p := r) le_top)
   have hdatum : ∀ z : Lp ℝ ∞ (mu.restrict (ball x₀ ρ)),
       MemLp (fun x => f x - c x * z x) r (mu.restrict (ball x₀ ρ)) := fun z => hf.sub (hcz z)
   -- The solutions `S z` of the equation without mass term and with the datum `f - c z`.
@@ -351,9 +338,7 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
   set P := K₁ * (ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
       (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal +
     ρ ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal) / lam
-  have hP : 0 ≤ P := div_nonneg (mul_nonneg hK₁.le (add_nonneg
-    (mul_nonneg (Real.rpow_nonneg hρ.le _) ENNReal.toReal_nonneg)
-    (mul_nonneg (Real.rpow_nonneg hρ.le _) ENNReal.toReal_nonneg))) hlam.le
+  have hP : 0 ≤ P := by positivity
   have hf0 : eLpNorm (fun x => f x - c x * (0 : Lp ℝ ∞ (mu.restrict (ball x₀ ρ))) x) r
       (mu.restrict (ball x₀ ρ)) = eLpNorm f r (mu.restrict (ball x₀ ρ)) :=
     eLpNorm_congr_ae ((Lp.coeFn_zero _ _ _).mono fun x hx => by
@@ -372,8 +357,7 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
     measure_ball_lt_top.ne (memLp_energyIntegrand_of_bounds (c := 0) (gamma := 0)
       h.upper_nonneg ha hb aestronglyMeasurable_const (fun _x hx eta xi => h.upper_bound hx eta xi)
       hb_bound (fun _ _ => by simp))
-    (memLp_top_of_bound hc gamma ((ae_restrict_mem measurableSet_ball).mono hc_bound)) hr hrn' hf
-    (hcz z) hwz (hS z), ?_⟩
+    hcTop hr hrn' hf (hcz z) hwz (hS z), ?_⟩
   -- The bound `‖z‖ ≤ P / (1 - 1/2) = 2 P`.
   filter_upwards [hwz, Lp.ae_norm_le_norm_top z] with x h₁ h₂
   rw [h₁, ← Real.norm_eq_abs]
