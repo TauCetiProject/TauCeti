@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.InnerProductSpace.TwoDim
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Topology.Algebra.Module.Trace
@@ -47,6 +48,7 @@ positively oriented orthonormal frame. The vorticity equation then becomes the s
 
 ## Main results
 
+* `TauCeti.vorticity_gradient`: a gradient has no vorticity.
 * `TauCeti.deriv_vorticity_add_fderiv_vorticity_add_comp_fderiv_add_adjoint_comp_eq_zero`: the
   vorticity equation in every dimension.
 * `TauCeti.neg_laplacian_eq_trace_fderiv_mul_fderiv`: the pressure Poisson equation
@@ -118,6 +120,13 @@ theorem vorticity_eq_zero_iff (u : E → E) (x : E) :
 @[simp]
 theorem vorticity_const (c : E) (x : E) : vorticity (fun _ : E ↦ c) x = 0 := by
   simp [vorticity_eq_fderiv_sub_adjoint]
+
+/-- **A gradient has no vorticity.** The gradient of a function that is `C²` at `x` has
+vorticity zero at `x`, since its derivative, the Hessian, is self-adjoint. -/
+theorem vorticity_gradient {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ 2 f x) :
+    vorticity (∇ f) x = 0 := by
+  rw [vorticity_eq_zero_iff, fderiv_gradient]
+  exact hf.isSelfAdjoint_hessianOperator
 
 /-- The vorticity is additive in velocity fields differentiable at the point. -/
 theorem vorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
