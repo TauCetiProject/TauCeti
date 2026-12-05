@@ -813,8 +813,9 @@ variable (hψ hm) in
 include hψ in
 /-- **Continuity of the remainders.** Let `G z` be right parametrices of `P - z` on the Sobolev
 scale, with remainders `V z` gaining `r'` orders, bounded uniformly in `z ∈ Λ`. If the `G z`,
-followed by an inclusion into `H^ρ(M)`, depend continuously on `z ∈ Λ`, then the remainders depend
-continuously on `z ∈ Λ` as operators into `H^{σ'}(M)` for every `σ' < r'` with `ρ - m ≤ σ'`. -/
+followed by an inclusion into `H^ρ(M)` with `ρ ≤ m`, depend continuously on `z ∈ Λ`, then the
+remainders depend continuously on `z ∈ Λ` as operators into `H^{σ'}(M)` for every `σ' < r'` with
+`ρ - m ≤ σ'`. -/
 theorem continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add
     (hP : P ∈ classicalPseudodifferentialOperators m) {s' r' ρ σ' : ℝ} (hms' : m ≤ s')
     (hr' : 0 ≤ r') (hρs' : ρ ≤ s') (hρm : ρ ≤ m) (hσ' : ρ - m ≤ σ') (hσr' : σ' < r')
