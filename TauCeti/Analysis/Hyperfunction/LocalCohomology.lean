@@ -303,7 +303,7 @@ theorem coe_oneDimBoundaryEquivSupportedModuleH (U : Opens ℝ) :
 /-- The inverse of `oneDimBoundaryEquivSupportedModuleH` undoes
 `oneDimBoundaryToSupportedModuleH`, the simp normal form of its forward map. -/
 @[simp]
-theorem oneDimBoundaryEquivSupportedModuleH_symm_apply (U : Opens ℝ)
+theorem oneDimBoundaryEquivSupportedModuleH_symm_oneDimBoundaryToSupportedModuleH (U : Opens ℝ)
     (q : OneDimBoundaryQuotient U) :
     (oneDimBoundaryEquivSupportedModuleH U).symm (oneDimBoundaryToSupportedModuleH U q) = q :=
   (oneDimBoundaryEquivSupportedModuleH U).symm_apply_apply q
