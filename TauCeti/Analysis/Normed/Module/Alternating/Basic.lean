@@ -32,12 +32,6 @@ The pullbacks of `f` along two continuous linear maps `L` and `L'` differ in nor
 (`ContinuousAlternatingMap.norm_compContinuousLinearMap_sub_compContinuousLinearMap_le`), and the
 pullback of a continuous family of continuous alternating maps along a continuous family of
 continuous linear maps is continuous (`Continuous.compContinuousLinearMap`).
-
-A continuous alternating map of operator norm at most one has norm at most one on vectors of norm
-at most one (`ContinuousAlternatingMap.norm_apply_le_one_of_norm_le_one`), and if the value has
-norm one, every vector is a unit vector
-(`ContinuousAlternatingMap.norm_eq_one_of_norm_apply_eq_one`). These are the equality-case inputs
-for calibrations.
 -/
 
 public section
@@ -93,26 +87,6 @@ theorem norm_compContinuousLinearMap_sub_compContinuousLinearMap_le (a : F' [⋀
   · exact pi_norm_const_le L
   · exact pi_norm_const_le L'
   · exact pi_norm_const_le (L - L')
-
-omit [DecidableEq ι] in
-/-- A continuous alternating map of operator norm at most one has norm at most one on vectors of
-norm at most one. -/
-theorem norm_apply_le_one_of_norm_le_one {f : F [⋀^ι]→L[𝕜] G} (hf : ‖f‖ ≤ 1) {v : ι → F}
-    (hv : ∀ i, ‖v i‖ ≤ 1) : ‖f v‖ ≤ 1 :=
-  (f.le_of_opNorm_le hf v).trans <| by
-    simpa using Finset.prod_le_one₀ (fun i _ ↦ norm_nonneg (v i)) fun i _ ↦ hv i
-
-omit [DecidableEq ι] in
-/-- If a continuous alternating map of operator norm at most one takes a value of norm one on
-vectors of norm at most one, they are all unit vectors. -/
-theorem norm_eq_one_of_norm_apply_eq_one {f : F [⋀^ι]→L[𝕜] G} (hf : ‖f‖ ≤ 1) {v : ι → F}
-    (hv : ∀ i, ‖v i‖ ≤ 1) (h : ‖f v‖ = 1) (i : ι) : ‖v i‖ = 1 := by
-  refine le_antisymm (hv i) ?_
-  calc 1 = ‖f v‖ := h.symm
-    _ ≤ ∏ i, ‖v i‖ := by simpa using f.le_of_opNorm_le hf v
-    _ ≤ ‖v i‖ := by
-      simpa using Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {i})
-        (fun i' _ ↦ norm_nonneg (v i')) fun i' _ _ ↦ hv i'
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The pullback `x ↦ (f x).compContinuousLinearMap (g x)` of a continuous family of continuous

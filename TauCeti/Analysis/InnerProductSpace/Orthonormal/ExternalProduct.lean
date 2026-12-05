@@ -11,7 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Orthonormal.CalibratedFrame
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ExternalProduct
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Prod
-import TauCeti.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -198,13 +198,19 @@ private theorem append_toLp_eq_of_abs_mul_abs_eq_one {φ : E [⋀^Fin k]→L[ℝ
   -- Both values are at most one, as the components have norm at most one.
   have hv1 (i : Fin k) : ‖v i‖ ≤ 1 := WithLp.norm_fst_le (x := τ _) |>.trans (hτ _).le
   have hw1 (j : Fin l) : ‖w j‖ ≤ 1 := WithLp.norm_snd_le (x := τ _) |>.trans (hτ _).le
-  have hφv : |φ v| ≤ 1 := by simpa using norm_apply_le_one_of_norm_le_one hφ hv1
-  have hψw : |ψ w| ≤ 1 := by simpa using norm_apply_le_one_of_norm_le_one hψ hw1
+  have hφv : |φ v| ≤ 1 := by
+    simpa using ContinuousMultilinearMap.norm_apply_le_one_of_norm_le_one
+      (f := φ.toContinuousMultilinearMap) hφ hv1
+  have hψw : |ψ w| ≤ 1 := by
+    simpa using ContinuousMultilinearMap.norm_apply_le_one_of_norm_le_one
+      (f := ψ.toContinuousMultilinearMap) hψ hw1
   -- So every bound is an equality: the components `v i` and `w j` are unit vectors.
   have hφ1 : |φ v| = 1 := by nlinarith [abs_nonneg (φ v), abs_nonneg (ψ w)]
   have hψ1 : |ψ w| = 1 := by nlinarith [abs_nonneg (φ v), abs_nonneg (ψ w)]
-  have hvn := norm_eq_one_of_norm_apply_eq_one hφ hv1 (by rwa [Real.norm_eq_abs])
-  have hwn := norm_eq_one_of_norm_apply_eq_one hψ hw1 (by rwa [Real.norm_eq_abs])
+  have hvn := ContinuousMultilinearMap.norm_eq_one_of_norm_apply_eq_one
+    (f := φ.toContinuousMultilinearMap) hφ hv1 (by rwa [Real.norm_eq_abs])
+  have hwn := ContinuousMultilinearMap.norm_eq_one_of_norm_apply_eq_one
+    (f := ψ.toContinuousMultilinearMap) hψ hw1 (by rwa [Real.norm_eq_abs])
   -- Hence the other components vanish, as `‖x‖² = ‖x.fst‖² + ‖x.snd‖²`.
   refine ⟨hφ1, hψ1, funext fun m ↦ Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) m⟩
   · have h := WithLp.prod_norm_sq_eq_of_L2 (τ (Fin.castAdd l i))
