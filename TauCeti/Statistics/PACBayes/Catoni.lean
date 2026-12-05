@@ -172,8 +172,7 @@ theorem catoni_bernoulli_bound (hn : n ≠ 0) (hℓ : Measurable (uncurry ℓ))
   have hRint : Integrable (risk P ℓ) ρ := integrable_risk hℓ fun θ ↦
     ae_of_all _ fun z ↦ norm_le_one_of_mem_Icc hb θ z
   have hΦint : Integrable (fun θ ↦ catoniPhi a (risk P ℓ θ)) ρ :=
-    .of_mem_Icc 0 1 hΦ.aemeasurable (ae_of_all _ fun θ ↦
-      ⟨catoniPhi_nonneg (hrisk θ), catoniPhi_le_one ha (hrisk θ).2⟩)
+    .of_mem_Icc 0 1 hΦ.aemeasurable (ae_of_all _ fun θ ↦ mapsTo_catoniPhi ha (hrisk θ))
   have hrint : Integrable (empiricalRisk ℓ S) ρ := integrable_empiricalRisk fun i ↦
     .of_bound hℓ.of_uncurry_right.aestronglyMeasurable 1
       (ae_of_all _ fun θ ↦ norm_le_one_of_mem_Icc hb θ (S i))
@@ -187,9 +186,11 @@ theorem catoni_bernoulli_bound (hn : n ≠ 0) (hℓ : Measurable (uncurry ℓ))
     ((klDiv ρ π).toReal + log (1 / δ)) / β)).1 ?_ |>.trans_eq ?_)
   · rw [← sub_le_iff_le_add', le_div_iff₀ hβ, mul_comm]
     exact (mul_le_mul_of_nonneg_left (sub_le_sub_right hJ _) hβ.le).trans hgood
-  · congr 3
-    rw [ha_def]
-    field_simp
-    ring
+  · have hexp : -(a * (∫ θ, empiricalRisk ℓ S θ ∂ρ + ((klDiv ρ π).toReal + log (1 / δ)) / β)) =
+        -(β / n) * ∫ θ, empiricalRisk ℓ S θ ∂ρ - ((klDiv ρ π).toReal + log (1 / δ)) / n := by
+      rw [ha_def]
+      field_simp
+      ring
+    rw [hexp]
 
 end TauCeti.PACBayes

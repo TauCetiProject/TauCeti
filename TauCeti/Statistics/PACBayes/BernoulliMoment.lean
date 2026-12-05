@@ -38,6 +38,8 @@ is the `n`-th power of that of one data point, because the coordinates of the sa
 
 * `TauCeti.PACBayes.catoniPhi`: Catoni's function `Φₐ`.
 * `TauCeti.PACBayes.catoniPhi_le_iff`: the inverse of `Φₐ` on `(-∞, 1]`.
+* `TauCeti.PACBayes.strictMonoOn_catoniPhi`: `Φₐ` is strictly increasing on `(-∞, 1]`, and
+  `TauCeti.PACBayes.mapsTo_catoniPhi`: it maps `[0, 1]` to itself.
 * `TauCeti.PACBayes.convexOn_catoniPhi`: `Φₐ` is convex on `(-∞, 1]`.
 * `TauCeti.PACBayes.mgf_empiricalRisk`: the moment generating function of the empirical risk is
   the `n`-th power of that of the loss.
@@ -114,6 +116,25 @@ theorem catoniPhi_le_iff {a p q : ℝ} (ha : 0 < a) (hp : p ≤ 1) :
     le_div_iff₀ (Real.one_sub_exp_neg_pos ha), mul_comm q a]
   constructor <;> intro h <;> linarith
 
+/-- For `a > 0`, Catoni's function is strictly increasing on `(-∞, 1]`, by monotonicity of the
+logarithm. -/
+theorem strictMonoOn_catoniPhi {a : ℝ} (ha : 0 < a) : StrictMonoOn (catoniPhi a) (Iic 1) := by
+  intro p _ q hq hpq
+  rw [catoniPhi_def, catoniPhi_def]
+  exact div_lt_div_of_pos_right (neg_lt_neg (Real.log_lt_log
+    (one_sub_mul_one_sub_exp_neg_pos ha hq)
+    (sub_lt_sub_left (mul_lt_mul_of_pos_right hpq (Real.one_sub_exp_neg_pos ha)) 1))) ha
+
+/-- For `a > 0` and `p, q ≤ 1`, `Φₐ(p) ≤ Φₐ(q)` exactly when `p ≤ q`. -/
+theorem catoniPhi_le_catoniPhi_iff {a p q : ℝ} (ha : 0 < a) (hp : p ≤ 1) (hq : q ≤ 1) :
+    catoniPhi a p ≤ catoniPhi a q ↔ p ≤ q :=
+  (strictMonoOn_catoniPhi ha).le_iff_le hp hq
+
+/-- For `a > 0` and `p, q ≤ 1`, `Φₐ(p) < Φₐ(q)` exactly when `p < q`. -/
+theorem catoniPhi_lt_catoniPhi_iff {a p q : ℝ} (ha : 0 < a) (hp : p ≤ 1) (hq : q ≤ 1) :
+    catoniPhi a p < catoniPhi a q ↔ p < q :=
+  (strictMonoOn_catoniPhi ha).lt_iff_lt hp hq
+
 /-- For `a > 0`, Catoni's function is at most `1` on `(-∞, 1]`. -/
 theorem catoniPhi_le_one {a p : ℝ} (ha : 0 < a) (hp : p ≤ 1) : catoniPhi a p ≤ 1 := by
   rwa [catoniPhi_le_iff ha hp, mul_one, div_self (Real.one_sub_exp_neg_pos ha).ne']
@@ -130,6 +151,10 @@ theorem catoniPhi_nonneg {a p : ℝ} (hp : p ∈ Icc 0 1) : 0 ≤ catoniPhi a p 
     refine div_nonneg (neg_nonneg.2 (Real.log_nonpos
       (one_sub_mul_one_sub_exp_neg_pos ha hp.2).le ?_)) ha.le
     nlinarith [hp.1, Real.one_sub_exp_neg_pos ha]
+
+/-- For `a > 0`, Catoni's function maps `[0, 1]` to itself. -/
+theorem mapsTo_catoniPhi {a : ℝ} (ha : 0 < a) : MapsTo (catoniPhi a) (Icc 0 1) (Icc 0 1) :=
+  fun _ hp ↦ ⟨catoniPhi_nonneg hp, catoniPhi_le_one ha hp.2⟩
 
 /-- For `a > 0`, Catoni's function is continuous on `(-∞, 1]`, where its logarithm has a positive
 argument. -/

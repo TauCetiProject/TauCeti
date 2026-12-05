@@ -48,7 +48,7 @@ theorem exp_mul_le_add_mul {a b x : ℝ} (hab : a < b) (hx : x ∈ Set.Icc a b) 
 theorem exp_mul_le_one_sub_mul {x : ℝ} (hx : x ∈ Set.Icc 0 1) (t : ℝ) :
     exp (t * x) ≤ 1 - x * (1 - exp t) := by
   have h := exp_mul_le_add_mul zero_lt_one hx t
-  rw [mul_zero, mul_one, exp_zero, sub_zero, div_one, div_one] at h
+  norm_num at h
   linarith
 
 /-- For `a > 0`, `1 − exp (−a)` is positive. -/
