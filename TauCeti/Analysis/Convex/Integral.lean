@@ -10,11 +10,13 @@ public import Mathlib.Topology.Semicontinuity.Basic
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Jensen
+import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
 /-!
-# Jensen's inequality for semicontinuous functions, and integrability of convex functions
+# Variants of Jensen's inequality, and integrability of convex functions
 
 Mathlib proves Jensen's inequality `g (⨍ x, f x ∂μ) ≤ ⨍ x, g (f x) ∂μ` for a Bochner integrable
 `f : α → E` with values almost everywhere in a closed convex set `s`, and a convex function `g`
@@ -27,6 +29,12 @@ lower semicontinuous on `s` (as `g ≥ 0 = g (0, 0)`), but not continuous at the
 `g = 1` along the curve `x = y ^ 2`. Only the values of `g` on `s` matter, so a convex function
 defined on `s` alone may be extended to `E` arbitrarily.
 
+Jensen's inequality also holds on an *open* convex set `s` for a function continuous on `s`
+(`ConcaveOn.le_map_integral_of_isOpen`): the integral of `f` then lies in `s` itself
+(`Convex.integral_mem_of_isOpen`), and the function has a supporting affine function there. This
+is the form needed on open cones, such as the positive definite matrices among the Hermitian ones,
+on whose boundary a function like the matrix logarithm has no continuous extension.
+
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
 `ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints.
@@ -37,6 +45,11 @@ Lower semicontinuity of `g` on the closed set `s` is exactly closedness of the e
 `{p | p.1 ∈ s ∧ g p.1 ≤ p.2}` (`lowerSemicontinuousOn_iff_isClosed_epigraph`), and the epigraph of
 a convex function is convex, so `Convex.average_mem` applies to `x ↦ (f x, g (f x))`. Concave,
 upper semicontinuous functions are treated through hypographs.
+
+On an open convex set, `∫ f ∈ s` follows by separating `∫ f` from `s` with a continuous linear
+functional (`geometric_hahn_banach_open_point`). The supporting affine function at `∫ f` is a
+continuous linear subgradient of `g` extended by `⊤` off `s`
+(`TauCeti.nonempty_subdifferential_of_continuousAt`), and integrating it gives the inequality.
 
 The statements, their order and the proofs are adapted from Mathlib's
 `Mathlib/Analysis/Convex/Integral.lean` (`ConvexOn.average_mem_epigraph`,
@@ -55,6 +68,11 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConcaveOn.le_map_average_of_upperSemicontinuousOn`,
   `ConcaveOn.le_map_setAverage_of_upperSemicontinuousOn` and
   `ConcaveOn.le_map_integral_of_upperSemicontinuousOn`: the concave counterparts.
+* `Convex.integral_mem_of_isOpen`: an integral against a probability measure of a function with
+  values almost everywhere in an open convex set lies in that set.
+* `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
+  inequality for integrals against a probability measure, for functions convex (or concave) and
+  continuous on an open convex set.
 * `MeasureTheory.Integrable.integral_mem_closedConvexHull_image`,
   `MeasureTheory.Integrable.average_mem_closedConvexHull_image` and
   `MeasureTheory.IntegrableOn.setAverage_mem_closedConvexHull_image`: an integral against a
@@ -167,6 +185,70 @@ theorem ConcaveOn.le_map_integral_of_upperSemicontinuousOn [IsProbabilityMeasure
     ∫ x, g (f x) ∂μ ≤ g (∫ x, f x ∂μ) := by
   simpa only [average_eq_integral] using
     hg.le_map_average_of_upperSemicontinuousOn hgc hsc hfs hfi hgi
+
+/-! ### Jensen's inequality on open convex sets -/
+
+/-- The integral of an integrable function against a probability measure lies in every open convex
+set that contains almost all of its values. -/
+theorem Convex.integral_mem_of_isOpen [IsProbabilityMeasure μ] (hs : Convex ℝ s) (hso : IsOpen s)
+    (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ) : ∫ x, f x ∂μ ∈ s := by
+  by_contra h
+  -- A functional separating `∫ f` from `s` is strictly smaller at almost every value of `f`, so
+  -- its integral along `f`, which is its value at `∫ f`, would be strictly smaller too.
+  obtain ⟨φ, hφ⟩ := geometric_hahn_banach_open_point hs hso h
+  have hpos : ∀ᵐ x ∂μ, 0 < φ (∫ x, f x ∂μ) - φ (f x) :=
+    hfs.mono fun x hx ↦ sub_pos.2 (hφ _ hx)
+  have hzero : ∫ x, (φ (∫ x, f x ∂μ) - φ (f x)) ∂μ = 0 := by
+    rw [integral_sub (integrable_const _) (φ.integrable_comp hfi), φ.integral_comp_comm hfi]
+    simp
+  obtain ⟨x, hx, hx0⟩ := (hpos.and ((integral_eq_zero_iff_of_nonneg_ae
+    (hpos.mono fun _ h ↦ h.le) ((integrable_const _).sub (φ.integrable_comp hfi))).1 hzero)).exists
+  exact hx.ne' hx0
+
+/-- **Jensen's inequality** on open convex sets: if `g` is concave and continuous on an open convex
+set `s` and `f` sends `μ`-almost every point to `s`, then `∫ g ∘ f ≤ g (∫ f)` for a probability
+measure `μ`, provided both `f` and `g ∘ f` are integrable. -/
+theorem ConcaveOn.le_map_integral_of_isOpen [IsProbabilityMeasure μ] (hg : ConcaveOn ℝ s g)
+    (hgc : ContinuousOn g s) (hso : IsOpen s) (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ)
+    (hgi : Integrable (g ∘ f) μ) : ∫ x, g (f x) ∂μ ≤ g (∫ x, f x ∂μ) := by
+  classical
+  set m := ∫ x, f x ∂μ
+  have hm : m ∈ s := hg.1.integral_mem_of_isOpen hso hfs hfi
+  -- Extended by `⊤` off `s`, the convex function `-g` is continuous at `m`, so it has a
+  -- continuous linear subgradient `ℓ` there: `g x ≤ g m - ℓ (x - m)` on `s`.
+  let G : E → EReal := fun x ↦ if x ∈ s then ((-g x : ℝ) : EReal) else ⊤
+  have hepi : {p : E × ℝ | G p.1 ≤ p.2} = {p | p.1 ∈ s ∧ (-g) p.1 ≤ p.2} := by
+    ext p
+    by_cases hp : p.1 ∈ s
+    · simp only [G, hp, ite_true, Set.mem_ofPred_eq, Pi.neg_apply, true_and]
+      exact_mod_cast Iff.rfl
+    · simp [G, hp]
+  have hGm : (fun x ↦ ((-g x : ℝ) : EReal)) =ᶠ[nhds m] G :=
+    Filter.mem_of_superset (hso.mem_nhds hm) fun x hx ↦ by simp [G, hx]
+  obtain ⟨ℓ, hℓ⟩ := TauCeti.nonempty_subdifferential_of_continuousAt
+    (hepi ▸ hg.neg.convex_epigraph) (by simp [G, hm]) (by simp [G, hm])
+    ((continuous_coe_real_ereal.continuousAt.comp
+      (hgc.continuousAt (hso.mem_nhds hm)).neg).congr hGm)
+  have hsup (x : E) (hx : x ∈ s) : g x ≤ g m - ℓ (x - m) := by
+    have h := ((TauCeti.mem_subdifferential_iff _).1 hℓ).2.2 x
+    simp only [G, hx, hm, ite_true, LinearMap.flip_apply, topDualPairing_apply] at h
+    rw [← EReal.coe_add, EReal.coe_le_coe_iff] at h
+    linarith
+  calc ∫ x, g (f x) ∂μ ≤ ∫ x, (g m - ℓ (f x - m)) ∂μ :=
+        integral_mono_ae hgi ((integrable_const _).sub (ℓ.integrable_comp (hfi.sub
+          (integrable_const m)))) (hfs.mono fun x hx ↦ hsup _ hx)
+    _ = g m := by
+        simp only [map_sub, sub_sub_eq_add_sub]
+        rw [integral_sub (integrable_const _) (ℓ.integrable_comp hfi), ℓ.integral_comp_comm hfi]
+        simp [m]
+
+/-- **Jensen's inequality** on open convex sets: if `g` is convex and continuous on an open convex
+set `s` and `f` sends `μ`-almost every point to `s`, then `g (∫ f) ≤ ∫ g ∘ f` for a probability
+measure `μ`, provided both `f` and `g ∘ f` are integrable. -/
+theorem ConvexOn.map_integral_le_of_isOpen [IsProbabilityMeasure μ] (hg : ConvexOn ℝ s g)
+    (hgc : ContinuousOn g s) (hso : IsOpen s) (hfs : ∀ᵐ x ∂μ, f x ∈ s) (hfi : Integrable f μ)
+    (hgi : Integrable (g ∘ f) μ) : g (∫ x, f x ∂μ) ≤ ∫ x, g (f x) ∂μ := by
+  simpa [integral_neg] using hg.neg.le_map_integral_of_isOpen hgc.neg hso hfs hfi hgi.neg
 
 /-! ### Closed convex hulls of the values -/
 
