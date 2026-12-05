@@ -79,8 +79,8 @@ theorem smul_tikhonov_add_adjoint_apply {α : ℝ} (hα : 0 < α) (y : Y) :
     (α : 𝕜) • tikhonov K α y + adjoint K (K (tikhonov K α y)) = adjoint K y := by
   have h := congrArg (· (adjoint K y))
     (Ring.mul_inverse_cancel _ (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα))
-  simpa only [tikhonov_def, mul_apply_eq_comp, one_apply_eq_self,
-    K.smul_one_add_adjoint_comp_self_apply, comp_apply] using h
+  simpa only [tikhonov_def, mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self,
+    comp_apply] using h
 
 /-- For `α > 0`, every solution of the regularized normal equation `α x + K* K x = K* y` is
 `R_α y`. -/
@@ -88,8 +88,7 @@ theorem eq_tikhonov_of_smul_add_adjoint_apply_eq {α : ℝ} (hα : 0 < α) {x : 
     (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) : x = tikhonov K α y := by
   have h' := congrArg (· x)
     (Ring.inverse_mul_cancel _ (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα))
-  simp only [mul_apply_eq_comp, one_apply_eq_self,
-    K.smul_one_add_adjoint_comp_self_apply, h] at h'
+  simp only [mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self, comp_apply, h] at h'
   rw [tikhonov_def, comp_apply, h']
 
 /-- For `α > 0`, the Tikhonov solution is orthogonal to the kernel of `K`. -/

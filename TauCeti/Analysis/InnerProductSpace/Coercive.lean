@@ -201,11 +201,6 @@ theorem re_inner_smul_add_adjoint_apply (K : E →L[𝕜] F) (α : ℝ) (x w : E
       α * RCLike.re ⟪x, w⟫_𝕜 + RCLike.re ⟪K x, K w⟫_𝕜 := by
   simp [inner_add_left, inner_smul_left, adjoint_inner_left]
 
-/-- The operator `α I + K* K` applied to `x` is `α x + K* K x`. -/
-theorem smul_one_add_adjoint_comp_self_apply (K : E →L[𝕜] F) (α : 𝕜)
-    (x : E) : (α • (1 : E →L[𝕜] E) + adjoint K ∘L K) x = α • x + adjoint K (K x) :=
-  rfl
-
 end ShiftedGram
 
 section Real
