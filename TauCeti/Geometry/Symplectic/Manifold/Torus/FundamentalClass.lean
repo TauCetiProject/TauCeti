@@ -21,6 +21,12 @@ to `-([ℝ / pℤ] × [ℝ / qℤ])`
 (`TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`), the
 class of the curve, read with coefficients `ℤ`, is `-u_*([ℝ / pℤ] × [ℝ / qℤ])`.
 
+By contrast the period of a closed two-form on `[ℝ / pℤ] × [ℝ / qℤ]` is its integral for the
+product orientation (`TauCeti.closedFormHomologyPeriod_addCircleProdFundamentalClass`), so for a
+smooth `u` the period of a closed two-form `β` on the class of such a curve is minus the integral
+of `u^* β` over the torus with its product orientation
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_addCircleProdFundamentalClass`).
+
 ## Main results
 
 * `TauCeti.EmbeddedPseudoholomorphicCurve.uliftIntHomologyIso_homologyClass_ofAddCircleProd`: the
