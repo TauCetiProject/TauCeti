@@ -17,7 +17,7 @@ import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Lojasiewicz
-import TauCeti.Analysis.Calculus.Morse.WeightMomentNormSq
+import TauCeti.Analysis.Calculus.WeightMomentNormSq
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 import TauCeti.Analysis.Normed.Group.Prod
