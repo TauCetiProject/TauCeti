@@ -197,14 +197,6 @@ theorem inChartAt_mextDerivWithin_eventuallyEq [IsManifold I 2 M] (φ : RoughFor
   exact φ.inChartAt_mextDerivWithin hs hz hzt.1 (hsc hzt.1)
     ((φ.contDiffWithinAt_inChartAt (hφ _ hzt.1)).differentiableWithinAt one_ne_zero)
 
-/-- Transporting a rough form along an equality of degrees preserves its regularity. -/
-theorem isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n) {r : WithTop ℕ∞}
-    {φ : RoughForm I M F m} :
-    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ) ↔
-      IsSmoothForm I r φ := by
-  subst h
-  rfl
-
 end RoughForm
 
 /-- The exterior derivative within a subset costs one derivative: if `φ` is a `C^(n+1)` section on
