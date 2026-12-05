@@ -35,8 +35,8 @@ under a compact open subgroup `U` integrates to `μ(U)` times its sum over the c
   `∫ f dμ = μ({1}) • ∑_g f(g)`.
 * `TauCeti.HaarMeasureWithValues.integral_eq_smul_sum`: for a compact open subgroup `U` and a
   right `U`-invariant test function, the integral is the coset sum `μ(U) • ∑_{gU} f(g)`.
-* `TauCeti.HaarMeasureWithValues.integral_eq_finsum_of_mul_right_invariant`: when `μ(U) = 1`,
-  the integral of a right `U`-invariant test function is the sum over the cosets `G ⧸ U` of its
+* `TauCeti.HaarMeasureWithValues.integral_eq_finsum_of_mul_right_invariant`: the integral of
+  a right `U`-invariant test function is `μ(U)` times the sum over the cosets `G ⧸ U` of its
   values at the chosen representatives.
 
 ## References
@@ -105,15 +105,17 @@ section Finsum
 
 variable [CommSemiring A] [AddCommMonoid M] [Module A M] (μ : HaarMeasureWithValues A G)
 
-/-- **Integration is a coset sum at volume one.** For a compact open subgroup `U` with
-`μ(U) = 1` and a test function `F` invariant under right translation by `U`, the integral of
-`F` against `μ` is the sum of its values at the chosen coset representatives:
-`∫ F dμ = ∑ᶠ q : G ⧸ U, F q.out`. -/
+/-- **Integration is a coset sum.** For a compact open subgroup `U` and a test function `F`
+invariant under right translation by `U`, the integral of `F` against `μ` is `μ(U)` times
+the sum of its values at the chosen coset representatives:
+`∫ F dμ = μ(U) • ∑ᶠ q : G ⧸ U, F q.out`. At volume one (`μ(U) = 1`) this is the coset sum
+itself. -/
 theorem integral_eq_finsum_of_mul_right_invariant [IsTopologicalGroup G] (U : OpenSubgroup G)
-    (hU : IsCompact (U : Set G)) (hμ : μ (U.toCompactOpens hU) = 1)
+    (hU : IsCompact (U : Set G))
     (F : compactlySupported A G M)
     (hF : ∀ u ∈ U, ∀ y, (F : LocallyConstant G M) (y * u) = (F : LocallyConstant G M) y) :
-    μ.integral F = ∑ᶠ q : G ⧸ (U : Subgroup G), (F : LocallyConstant G M) q.out := by
+    μ.integral F =
+      μ (U.toCompactOpens hU) • ∑ᶠ q : G ⧸ (U : Subgroup G), (F : LocallyConstant G M) q.out := by
   classical
   let F' : compactlySupportedRightInvariant A M (U : Subgroup G) :=
     ⟨(F : LocallyConstant G M), by
@@ -131,15 +133,17 @@ theorem integral_eq_finsum_of_mul_right_invariant [IsTopologicalGroup G] (U : Op
     rw [compactlySupportedRightInvariantEquiv_apply_mk]
     exact (QuotientGroup.apply_out_mk (fun g k hk ↦ hF k hk g) x).symm
   have key := μ.integral_eq_smul_sum U hU F'
-  rw [hFF, hμ, one_smul] at key
+  rw [hFF] at key
   have hsum : (compactlySupportedRightInvariantEquiv U hU F').sum (fun _ m ↦ m) =
       ∑ q ∈ (compactlySupportedRightInvariantEquiv U hU F').support,
-        (F : LocallyConstant G M) q.out :=
-    Finset.sum_congr rfl fun q _ ↦ hφ q
+        (F : LocallyConstant G M) q.out := by
+    rw [Finsupp.sum]
+    exact Finset.sum_congr rfl fun q _ ↦ hφ q
   rw [key, hsum]
-  exact (finsum_eq_sum_of_support_subset _ (fun q hq ↦ by
-    rw [Finset.mem_coe, Finsupp.mem_support_iff, hφ]
-    exact Function.mem_support.1 hq)).symm
+  exact congrArg (μ (U.toCompactOpens hU) • ·) (finsum_eq_sum_of_support_subset _
+    (fun q hq ↦ by
+      rw [Finset.mem_coe, Finsupp.mem_support_iff, hφ]
+      exact Function.mem_support.1 hq)).symm
 
 end Finsum
 
