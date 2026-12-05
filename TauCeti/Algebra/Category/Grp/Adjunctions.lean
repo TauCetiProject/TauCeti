@@ -31,10 +31,10 @@ out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.free
   and natural-transformation extensionality laws for `freeDesc`.
 * `AddCommGrpCat.adj_whiskerRight_homEquiv_app_apply`: evaluating the mate of
   `α : W ⋙ AddCommGrpCat.free ⟶ G` under `AddCommGrpCat.adj.whiskerRight C` at `x : W.obj A`
-  evaluates `α.app A` on `FreeAddCommGroup.of x`.
+  evaluates `α.app A` on `freeMk x`.
 * `AddCommGrpCat.whiskerRight_free_app_hom_of`: evaluating
-  `(Functor.whiskerRight g AddCommGrpCat.free).app A` on `FreeAddCommGroup.of x` gives
-  `FreeAddCommGroup.of (g.app A x)`.
+  `(Functor.whiskerRight g AddCommGrpCat.free).app A` on `freeMk x` gives
+  `freeMk (g.app A x)`.
 -/
 
 public section
@@ -107,26 +107,26 @@ theorem free_natTrans_ext {C : Type v} [Category.{w} C] {F : C ⥤ Type u}
 
 /-- Evaluating the mate of a natural transformation `α : W ⋙ AddCommGrpCat.free ⟶ G` under the
 whiskered free–forgetful adjunction `AddCommGrpCat.adj.whiskerRight C` at a point `x : W.obj A`
-evaluates `α.app A` on the generator `FreeAddCommGroup.of x`. -/
+evaluates `α.app A` on the generator `freeMk x`. -/
+@[simp]
 lemma adj_whiskerRight_homEquiv_app_apply {C : Type u} [Category.{v} C] {W : C ⥤ Type w}
     {G : C ⥤ AddCommGrpCat.{w}} (α : W ⋙ AddCommGrpCat.free ⟶ G) {A : C} (x : W.obj A) :
     (((AddCommGrpCat.adj.whiskerRight C).homEquiv W G α).app A) x =
-      (α.app A).hom (FreeAddCommGroup.of x) := by
+      α.app A (freeMk x) := by
   simp only [Adjunction.homEquiv_unit, NatTrans.comp_app, types_comp_apply,
     Adjunction.whiskerRight_unit_app_app, Functor.whiskeringRight_obj_map,
     Functor.whiskerRight_app]
-  -- Bridge `AddCommGrpCat.adj.unit.app (W.obj A) x = FreeAddCommGroup.of x` and
-  -- `(forget AddCommGrpCat).map (α.app A) = (α.app A).hom` by defeq.
+  -- Bridge `AddCommGrpCat.adj.unit.app (W.obj A) x = freeMk x` and
+  -- `(forget AddCommGrpCat).map (α.app A) = α.app A` by defeq.
   rfl
 
-/-- Evaluating `(Functor.whiskerRight g AddCommGrpCat.free).app A` on a generator
-`FreeAddCommGroup.of x` yields `FreeAddCommGroup.of (g.app A x)`. -/
+/-- Evaluating `(Functor.whiskerRight g AddCommGrpCat.free).app A` on a generator `freeMk x`
+yields `freeMk (g.app A x)`. -/
+@[simp]
 lemma whiskerRight_free_app_hom_of {C : Type u} [Category.{v} C] {W Y : C ⥤ Type w}
     (g : W ⟶ Y) {A : C} (x : W.obj A) :
-    ((Functor.whiskerRight g AddCommGrpCat.free).app A).hom (FreeAddCommGroup.of x) =
-      FreeAddCommGroup.of (g.app A x) := by
-  rw [Functor.whiskerRight_app]
-  exact (AddCommGrpCat.free_map_coe (f := g.app A) (FreeAddCommGroup.of x)).trans
-    (FreeAddCommGroup.map_of_apply x)
+    (Functor.whiskerRight g AddCommGrpCat.free).app A (freeMk x) =
+      freeMk (g.app A x) := by
+  rw [Functor.whiskerRight_app, free_map_apply]
 
 end AddCommGrpCat

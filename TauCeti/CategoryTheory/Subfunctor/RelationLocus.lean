@@ -53,7 +53,7 @@ variable {C : Type u} [Category.{v} C] {W : C ⥤ Type w}
 
 /-- For a morphism `φ : W ⋙ AddCommGrpCat.free ⟶ G` into an abelian-group-valued functor
 `G : C ⥤ AddCommGrpCat.{w}`, the subfunctor of `W` consisting of the points `x ∈ W.obj A` at which
-`(φ.app A).hom (FreeAddCommGroup.of x) = 0`. -/
+`φ.app A (AddCommGrpCat.freeMk x) = 0`. -/
 def vanishingLocus {G : C ⥤ AddCommGrpCat.{w}} (φ : W ⋙ AddCommGrpCat.free ⟶ G) : Subfunctor W :=
   Subfunctor.equalizer
     ((⊤ : Subfunctor W).ι ≫ (AddCommGrpCat.adj.whiskerRight C).homEquiv W G φ)
@@ -62,15 +62,13 @@ def vanishingLocus {G : C ⥤ AddCommGrpCat.{w}} (φ : W ⋙ AddCommGrpCat.free 
 @[simp]
 lemma mem_vanishingLocus_iff {G : C ⥤ AddCommGrpCat.{w}} (φ : W ⋙ AddCommGrpCat.free ⟶ G)
     {A : C} (x : W.obj A) :
-    x ∈ (vanishingLocus φ).obj A ↔ (φ.app A).hom (FreeAddCommGroup.of x) = 0 := by
+    x ∈ (vanishingLocus φ).obj A ↔ φ.app A (AddCommGrpCat.freeMk x) = 0 := by
   rw [vanishingLocus,
     Subfunctor.mem_equalizer_iff _ _ (⟨x, trivial⟩ : (⊤ : Subfunctor W).toFunctor.obj A)]
   simp only [NatTrans.comp_app, types_comp_apply, Subfunctor.ι_app,
     TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
     AddCommGrpCat.adj_whiskerRight_homEquiv_app_apply, NatTrans.app_zero,
-    AddCommGrpCat.hom_zero]
-  exact iff_of_eq (congrArg _
-    (AddMonoidHom.zero_apply (FreeAddCommGroup.of x : (W ⋙ AddCommGrpCat.free).obj A)))
+    AddCommGrpCat.zero_apply]
 
 /-- A subfunctor `S ≤ W` is contained in `vanishingLocus φ` if and only if
 `φ` vanishes after precomposing with `ℤ[S.ι]`. -/
@@ -118,15 +116,13 @@ lemma preimage_vanishingLocus {W' : C ⥤ Type w} {G : C ⥤ AddCommGrpCat.{w}}
       vanishingLocus (Functor.whiskerRight g AddCommGrpCat.free ≫ φ) := by
   ext A x
   simp only [Subfunctor.preimage_obj, Set.mem_preimage, mem_vanishingLocus_iff,
-    NatTrans.comp_app, AddCommGrpCat.hom_comp]
-  exact iff_of_eq (congrArg (· = 0)
-    (congrArg (φ.app A).hom (AddCommGrpCat.whiskerRight_free_app_hom_of g x)).symm)
+    NatTrans.comp_app, AddCommGrpCat.comp_apply, AddCommGrpCat.whiskerRight_free_app_hom_of]
 
 variable {Y : C ⥤ Type w} {ι : Type u'}
 
 /-- For a finite set `s : Finset ι`, integer coefficients `c : ι → ℤ`, and morphisms
 `f : ι → (W ⟶ Y)`, the subfunctor of `W` consisting of the points `x ∈ W.obj A` at which
-`∑ i ∈ s, c i • FreeAddCommGroup.of ((f i).app A x) = 0` in `FreeAddCommGroup (Y.obj A)`. -/
+`∑ i ∈ s, c i • AddCommGrpCat.freeMk ((f i).app A x) = 0` in `AddCommGrpCat.free.obj (Y.obj A)`. -/
 def relationLocus (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) : Subfunctor W :=
   vanishingLocus (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free)
 
@@ -163,22 +159,27 @@ theorem whiskerRight_relationLocus_ι_comp_assoc (s : Finset ι) (c : ι → ℤ
 @[simp]
 lemma mem_relationLocus_iff (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) {A : C} (x : W.obj A) :
     x ∈ (relationLocus s c f).obj A ↔
-      ∑ i ∈ s, c i • FreeAddCommGroup.of ((f i).app A x) = 0 := by
+      ∑ i ∈ s, c i • AddCommGrpCat.freeMk ((f i).app A x) = 0 := by
   rw [relationLocus_def, mem_vanishingLocus_iff, NatTrans.app_sum]
-  have hsum : (∑ i ∈ s, (c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A).hom =
-      ∑ i ∈ s, ((c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A).hom :=
-    map_sum AddCommGrpCat.homAddEquiv _ s
-  rw [hsum,
-    show (∑ i ∈ s, ((c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A).hom)
-        (FreeAddCommGroup.of x) =
-      ∑ i ∈ s, ((c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A).hom
-        (FreeAddCommGroup.of x) from
-      map_sum (AddMonoidHom.eval (FreeAddCommGroup.of x : (W ⋙ AddCommGrpCat.free).obj A)) _ s]
+  have hsum : (∑ i ∈ s, (c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A)
+      (AddCommGrpCat.freeMk x) =
+      ∑ i ∈ s, (c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A
+        (AddCommGrpCat.freeMk x) := by
+    have h := congrArg (fun g : _ →+ _ ↦ g (AddCommGrpCat.freeMk x))
+      (map_sum AddCommGrpCat.homAddEquiv
+        (fun i ↦ (c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A) s)
+    exact
+      h.trans (map_sum (AddMonoidHom.eval (AddCommGrpCat.freeMk x)) _ s)
+  rw [hsum]
   refine iff_of_eq (congrArg (· = 0) (Finset.sum_congr rfl fun i _ ↦ ?_))
-  rw [NatTrans.app_zsmul, AddCommGrpCat.hom_zsmul]
-  exact (AddMonoidHom.zsmul_apply _ _
-    (FreeAddCommGroup.of x : (W ⋙ AddCommGrpCat.free).obj A)).trans
-    (congrArg (c i • ·) (AddCommGrpCat.whiskerRight_free_app_hom_of (f i) x))
+  rw [NatTrans.app_zsmul]
+  have hz : (c i • (Functor.whiskerRight (f i) AddCommGrpCat.free).app A)
+      (AddCommGrpCat.freeMk x) =
+      c i • (Functor.whiskerRight (f i) AddCommGrpCat.free).app A (AddCommGrpCat.freeMk x) := by
+    have h := congrArg (fun g : _ →+ _ ↦ g (AddCommGrpCat.freeMk x))
+      (AddCommGrpCat.hom_zsmul (c i) ((Functor.whiskerRight (f i) AddCommGrpCat.free).app A))
+    exact h.trans (AddMonoidHom.zsmul_apply _ _ _)
+  rw [hz, AddCommGrpCat.whiskerRight_free_app_hom_of]
 
 @[simp]
 lemma relationLocus_empty (c : ι → ℤ) (f : ι → (W ⟶ Y)) :
