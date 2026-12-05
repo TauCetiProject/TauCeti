@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.HasPrimitives
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import TauCeti.Geometry.Manifold.DeRham.SimplyConnected
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
+import TauCeti.Analysis.Calculus.DifferentialForm.SimplyConnected
 
 /-!
 # Holomorphic functions on simply connected domains have primitives
@@ -17,12 +16,11 @@ Mathlib's `DifferentiableOn.isExactOn_ball` gives a holomorphic function on a di
 a complete complex normed space, a primitive there. This file extends it to every simply connected
 open set `Ω ⊆ ℂ` (`DifferentiableOn.isExactOn_of_isSimplyConnected`).
 
-The real `1`-form `v ↦ v • f z` on the open submanifold `Ω` of `ℂ` has a primitive on every disc
-in `Ω`, a complex primitive of `f` there having real derivative `v ↦ v • f w` at `w`. A `1`-form
-with local primitives on a simply connected manifold has a global primitive
-(`TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`); near each point of `Ω` this global
-primitive differs by a constant from a disc primitive, so its extension to `ℂ` has complex
-derivative `f` at every point of `Ω`.
+A holomorphic `f` is smooth, so its real covector field `L z = (v ↦ v • f z)` is smooth on `Ω`,
+and its derivative `(v, w) ↦ w • v • f' z` is symmetric because multiplication in `ℂ` is
+commutative. On the simply connected open set `Ω`, such a field is the real gradient of a function
+`S` (`IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`). The real
+derivative `L z` of `S` is complex linear, so `S` has complex derivative `f z` at every `z ∈ Ω`.
 
 ## Main results
 
@@ -37,37 +35,8 @@ derivative `f` at every point of `Ω`.
 
 public section
 
-open Set Metric Filter TopologicalSpace
-open scoped Manifold Topology
-
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-namespace TauCeti
-
-/-- A complex primitive `h` of `f` on an open set `B ⊆ ℂ` restricts to a primitive, on the part of
-an open set `U` lying in `B`, of the real `1`-form `v ↦ v • f z` on `U`. -/
-private theorem isPrimitiveOn_restrict_of_hasDerivAt {f h : ℂ → F} {U : Opens ℂ} {B : Set ℂ}
-    (hB : IsOpen B) (hh : ∀ w ∈ B, HasDerivAt h (f w) w) :
-    IsPrimitiveOn ((RoughForm.flatOneFormEquiv U).symm
-        fun z ↦ (ContinuousLinearMap.toSpanSingleton ℂ (f z)).restrictScalars ℝ)
-      (fun y : U ↦ h y) (Subtype.val ⁻¹' B) := by
-  refine ⟨hB.preimage continuous_subtypeVal, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
-  · exact (Manifold.mdifferentiableAt_comp_subtype_val_iff.mpr
-      ((hh y hy).hasFDerivAt.restrictScalars ℝ).differentiableAt.mdifferentiableAt)
-        |>.mdifferentiableWithinAt
-  · ext v
-    have hv : v = ![v 0] := by ext i; fin_cases i; rfl
-    have key := RoughForm.flatOneFormEquiv_apply
-      (mextDeriv (RoughForm.ofFunction 𝓘(ℝ, ℂ) fun y : U ↦ h y)) y (v 0)
-    rw [RoughForm.flatOneFormEquiv_mextDeriv_ofFunction,
-      ((hh y hy).hasFDerivAt.restrictScalars ℝ).fderiv] at key
-    conv_lhs => rw [hv]
-    exact key.symm.trans (RoughForm.flatOneFormEquiv_symm_apply
-      (fun z : U ↦ (ContinuousLinearMap.toSpanSingleton ℂ (f z)).restrictScalars ℝ) y v).symm
-
-end TauCeti
-
-open TauCeti in
 /-- **Holomorphic functions on simply connected domains have primitives.** A holomorphic function
 on a simply connected open set `Ω ⊆ ℂ`, with values in a complete complex normed space, has a
 primitive on `Ω`. This extends `DifferentiableOn.isExactOn_ball` from discs to simply connected
@@ -75,28 +44,18 @@ domains. -/
 theorem DifferentiableOn.isExactOn_of_isSimplyConnected [CompleteSpace F] {f : ℂ → F}
     {Ω : Set ℂ} (hf : DifferentiableOn ℂ f Ω) (hΩ : IsOpen Ω) (hΩc : IsSimplyConnected Ω) :
     Complex.IsExactOn f Ω := by
-  classical
-  let U : Opens ℂ := ⟨Ω, hΩ⟩
-  -- the subtype of the open set `U` is the subtype of `Ω`
-  have : SimplyConnectedSpace U := hΩc.simplyConnectedSpace
-  -- Every point of `Ω` is the centre of a disc in `Ω` carrying a complex primitive of `f`.
-  have hdisc (z : ℂ) (hz : z ∈ Ω) :
-      ∃ h : ℂ → F, ∃ r > 0, ∀ w ∈ ball z r, HasDerivAt h (f w) w := by
-    obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp hΩ z hz
-    obtain ⟨h, hh⟩ := (hf.mono hrΩ).isExactOn_ball
-    exact ⟨h, r, hr, hh⟩
-  choose h r hr hh using hdisc
-  have hprim (z : ℂ) (hz : z ∈ Ω) := isPrimitiveOn_restrict_of_hasDerivAt (U := U) isOpen_ball
-    (hh z hz)
-  -- The real form `v ↦ v • f z` on `U` has a global primitive `G`.
-  obtain ⟨G, hG⟩ := exists_isPrimitiveOn_univ_of_simplyConnectedSpace fun x : U ↦
-    ⟨_, _, mem_ball_self (hr x x.property), hprim x x.property⟩
-  refine ⟨fun z ↦ if hz : z ∈ Ω then G ⟨z, hz⟩ else 0, fun z hz ↦ ?_⟩
-  -- Near `z`, the extension of `G` differs by a constant from the disc primitive at `z`.
-  have hGz := hG.eventuallyEq_add_const (hprim z hz) (mem_univ ⟨z, hz⟩) (mem_ball_self (hr z hz))
-  refine ((hh z hz z (mem_ball_self (hr z hz))).add_const (G ⟨z, hz⟩ - h z hz z))
-    |>.congr_of_eventuallyEq ?_
-  rw [← hΩ.isOpenEmbedding_subtypeVal.map_nhds_eq ⟨z, hz⟩, eventuallyEq_map]
-  filter_upwards [hGz] with y hy
-  simp only [Function.comp_apply, Subtype.coe_prop, dite_true]
-  exact hy
+  -- The real covector field `L z = (v ↦ v • f z)` of `f` is `T ∘ f`.
+  let T : F →L[ℝ] ℂ →L[ℝ] F := (ContinuousLinearMap.lsmul ℝ ℂ).flip
+  have hL : ContDiffOn ℝ 1 (fun z ↦ T (f z)) Ω :=
+    T.contDiff.comp_contDiffOn ((hf.contDiffOn hΩ).restrict_scalars ℝ)
+  -- Its derivative `(v, w) ↦ w • v • f' z` is symmetric, so it is a real gradient on `Ω`.
+  obtain ⟨S, -, hS⟩ := hΩc.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric hΩ le_rfl hL
+    fun z hz v w ↦ by
+      have hd : HasFDerivAt (fun z ↦ T (f z)) _ z := T.hasFDerivAt.comp z
+        ((hf.differentiableAt (hΩ.mem_nhds hz)).hasDerivAt.hasFDerivAt.restrictScalars ℝ)
+      rw [hd.fderiv]
+      simp [T, smul_smul, mul_comm]
+  -- The real derivative `L z` of `S` is complex linear.
+  refine ⟨S, fun z hz ↦ ?_⟩
+  simpa using (hasFDerivAt_of_restrictScalars ℝ (hS z hz)
+    (f' := ContinuousLinearMap.toSpanSingleton ℂ (f z)) (by ext; simp [T])).hasDerivAt

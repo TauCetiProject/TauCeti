@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -29,6 +30,9 @@ entry `θ₂`, and `SimpleGraph.nontrivialSpectralRadius` its largest absolute v
 `max |θ₂| |θₙ|` (`SimpleGraph.nontrivialSpectralRadius_eq_max`). For a `k`-regular graph, `k - θ₂`
 is the spectral gap.
 
+Each eigenvalue is integral over `ℤ` (`SimpleGraph.isIntegral_adjEigenvalues`), and the product
+of their absolute values is the absolute value of the determinant of the adjacency matrix
+(`SimpleGraph.abs_det_adjMatrix`).
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
@@ -44,7 +48,8 @@ For a `d`-regular graph,
 the zero entries of the Laplacian spectrum.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
-exactly when it is at most `c`; dually, `A - c I` is positive semidefinite exactly when every
+exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
+eigenvalue equals `c`. Dually, `A - c I` is positive semidefinite exactly when every
 eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices.
 
@@ -56,7 +61,7 @@ by Cauchy interlacing for principal submatrices.
 
 public section
 
-open Finset Matrix
+open Finset Matrix Polynomial
 
 namespace SimpleGraph
 
@@ -126,6 +131,21 @@ theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFins
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
   simpa using htrace
+
+/-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
+values of the adjacency eigenvalues. -/
+theorem abs_det_adjMatrix : |(G.adjMatrix ℝ).det| = ∏ i, |G.adjEigenvalues i| := by
+  rw [(G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀, abs_prod, adjEigenvalues_def]
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+
+/-- Every adjacency eigenvalue is integral over `ℤ`: it is a root of the monic integer
+characteristic polynomial of the adjacency matrix. -/
+theorem isIntegral_adjEigenvalues (i : Fin (Fintype.card V)) :
+    IsIntegral ℤ (G.adjEigenvalues i) := by
+  refine ⟨(G.adjMatrix ℤ).charpoly, (G.adjMatrix ℤ).charpoly_monic, ?_⟩
+  rw [eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
+    (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀, eval_prod]
+  exact prod_eq_zero (mem_univ i) (by simp [adjEigenvalues_def])
 
 /-- All adjacency eigenvalues vanish exactly when the graph has no edges. -/
 @[simp]
@@ -482,6 +502,14 @@ theorem largestEigenvalue_le_iff_posSemidef [Nonempty V] (c : ℝ) :
     G.largestEigenvalue ≤ c ↔ (c • 1 - G.adjMatrix ℝ).PosSemidef := by
   rw [(G.isHermitian_adjMatrix ℝ).posSemidef_smul_one_sub_iff, ← adjEigenvalues_def]
   exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans h, fun h ↦ h _⟩
+
+/-- The largest adjacency eigenvalue equals `c` exactly when `c I - A` is positive semidefinite
+and singular. -/
+theorem largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero [Nonempty V] (c : ℝ) :
+    G.largestEigenvalue = c ↔
+      (c • 1 - G.adjMatrix ℝ).PosSemidef ∧ (c • 1 - G.adjMatrix ℝ).det = 0 := by
+  rw [eq_iff_le_not_lt, largestEigenvalue_le_iff_posSemidef, largestEigenvalue_lt_iff_posDef]
+  exact and_congr_right fun h ↦ by rw [h.posDef_iff_det_ne_zero, not_not]
 
 /-- Every adjacency eigenvalue is at least `c` exactly when `A - c I` is positive
 semidefinite. -/

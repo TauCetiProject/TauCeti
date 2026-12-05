@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # The permutation model of `M₂₄` and the surjection from its presented group
@@ -103,14 +104,8 @@ theorem b_mem : b ∈ M24 := M24_def ▸ Subgroup.subset_closure (by simp)
 
 /-- The copies of the two ATLAS generators in the carrier of the model generate it. -/
 theorem closure_pair_eq_top :
-    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M24) = ⊤ := by
-  have h : Subgroup.closure (M24.subtype ⁻¹' {a, b}) = ⊤ := by
-    rw [M24_def]
-    exact Subgroup.closure_preimage_eq_top _
-  rw [eq_top_iff, ← h]
-  refine Subgroup.closure_mono fun x hx ↦ ?_
-  simpa only [Set.mem_preimage, Subgroup.coe_subtype, Set.mem_insert_iff, Set.mem_singleton_iff,
-    Subtype.ext_iff] using hx
+    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M24) = ⊤ :=
+  Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M24_def
 
 /-! ### Generator orders -/
 

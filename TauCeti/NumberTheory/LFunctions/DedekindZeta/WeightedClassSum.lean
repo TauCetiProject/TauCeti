@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.CompletedPartialZeta
 import TauCeti.Analysis.Contour.Residue.Germ
+import TauCeti.Analysis.Meromorphic.Basic
 
 /-!
 # Pole cancellation in weighted sums of completed partial zeta functions
@@ -57,7 +58,8 @@ theorem analyticAt_toMeromorphicNFOn_sum_mul_completedPartialZeta {K ι : Type*}
       dsimp only [f]
       rw [Contour.residue_const_mul,
         Contour.residue_eq_of_tendsto_sub_mul (meromorphic_completedPartialZeta (I i) a) (hr i)]
-    simp_rw [hfs, Contour.residue_sum t (fun i _ ↦ hm i a), hres, ← Finset.sum_mul, hw, zero_mul]
+    simp_rw [hfs, Contour.residue_sum t (fun i _ ↦ (hm i a).eventually_differentiableAt), hres,
+      ← Finset.sum_mul, hw, zero_mul]
   by_cases h₀ : s = 0
   · subst s
     exact cancel (fun i ↦ meromorphicOrderAt_completedPartialZeta_zero (I i))

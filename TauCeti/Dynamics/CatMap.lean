@@ -62,6 +62,7 @@ every point, so:
 * `TauCeti.isNondegenerateUpToPeriod_catMapUnit_smul`: the cat map of the torus is nondegenerate up
   to every period.
 * `TauCeti.nat_card_fixedPoints_iterate_catMapUnit_smul`: `φⁿ` has `|2 - tr (Pⁿ)|` fixed points.
+* `TauCeti.exists_minimalPeriod_catMapUnit_smul_eq_two`: so `φ` has a point of least period two.
 * `TauCeti.finsum_sign_det_id_sub_fixedPointDerivative_iterate_catMapUnit_smul`: their signed count
   is `2 - tr (Pⁿ)`.
 * `TauCeti.subst_exp_finsum_sign_det_id_sub_fixedPointDerivative_iterate_catMapUnit_smul`: the
@@ -231,6 +232,31 @@ theorem nat_card_fixedPoints_iterate_catMapUnit_smul (hp : p ≠ 0) (n : ℕ) :
   rw [smul_iterate,
     AddCircle.nat_card_fixedPoints_generalLinearGroup_smul p _ hp,
     det_one_sub_coe_catMapUnit_pow]
+
+omit [Fact (0 < p)] in
+/-- **The cat map has a point of least period two.** The square of the cat map `x ↦ P • x` of the
+torus `Fin 2 → AddCircle p`, `P = !![2, 1; 1, 1]`, has `|2 - tr P²| = 5` fixed points, while the
+cat map has only `|2 - tr P| = 1`, so some fixed point of the square has least period two. -/
+theorem exists_minimalPeriod_catMapUnit_smul_eq_two (hp : p ≠ 0) :
+    ∃ x : Fin 2 → AddCircle p, minimalPeriod (fun y ↦ catMapUnit • y) x = 2 := by
+  have h₁ := nat_card_fixedPoints_iterate_catMapUnit_smul p hp 1
+  have h₂ := nat_card_fixedPoints_iterate_catMapUnit_smul p hp 2
+  rw [show (2 - (catMap ^ 1).trace).natAbs = 1 by
+    simp [catMap_def, Matrix.trace_fin_two]] at h₁
+  rw [show (2 - (catMap ^ 2).trace).natAbs = 5 by
+    simp [catMap_def, Matrix.trace_fin_two, sq]] at h₂
+  have hfin : (fixedPoints (fun x : Fin 2 → AddCircle p ↦ catMapUnit • x)^[1]).Finite :=
+    have : Finite (fixedPoints (fun x : Fin 2 → AddCircle p ↦ catMapUnit • x)^[1]) :=
+      Nat.finite_of_card_ne_zero (by rw [h₁]; exact one_ne_zero)
+    Set.toFinite _
+  -- Some fixed point of the square is not a fixed point of the cat map.
+  have hsub : ¬fixedPoints (fun x : Fin 2 → AddCircle p ↦ catMapUnit • x)^[2] ⊆
+      fixedPoints (fun x : Fin 2 → AddCircle p ↦ catMapUnit • x)^[1] := fun hsub ↦ by
+    have := Nat.card_mono hfin hsub
+    rw [h₁, h₂] at this
+    omega
+  obtain ⟨y, hy₂, hy₁⟩ := Set.not_subset.1 hsub
+  exact ⟨y, minimalPeriod_eq_prime hy₂ (by rwa [mem_fixedPoints, iterate_one] at hy₁)⟩
 
 /-- **The signed fixed-point counts of the cat map.** The fixed points of the `n`-th iterate `φⁿ`
 of the cat map of the torus, each counted with its Lefschetz sign `sgn det (1 - dφⁿ_x)`, add up to

@@ -21,6 +21,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
 
 * `LieModule.weightSpace_zero`: the zero-weight space is the submodule of invariant vectors.
 * `LieModule.map_weightSpace_le`: a Lie-module homomorphism preserves each weight space.
+* `LieModule.map_iSup_weightSpace_le`: a Lie-module homomorphism sends the sum of the weight
+  spaces into the sum of the weight spaces.
 * `LieModule.comap_weightSpace_eq_of_injective`: the preimage under an injective Lie-module
   homomorphism is the corresponding source weight space.
 * `LieModule.map_weightSpace_eq_of_injective`: an injective Lie-module homomorphism identifies a
@@ -48,6 +50,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   generalized weight space with its intersection with the ambient generalized weight space.
 * `LieSubmodule.finrank_inf_genWeightSpace`: that intersection has the dimension of the
   submodule's generalized weight space.
+* `LieSubmodule.mem_of_sum_mem_weightSpace` and `LieSubmodule.inf_iSup_weightSpace`: over a field,
+  a Lie submodule contains the components of each sum of weight vectors that it contains, so it
+  meets the sum of the weight spaces in the sum of its own weight spaces.
 * `TauCeti.toSubmodule_rootSpace_eq_of_isZero`: the root space of a zero weight is the Cartan
   subalgebra.
 * `LinearMap.map_lie_eq_of_forall_mem_rootSpace`, `LinearMap.involutive_of_forall_mem_rootSpace`:
@@ -124,6 +129,13 @@ theorem map_weightSpace_le (f : LieModuleHom R L M M₂) (χ : L → R) :
   rw [mem_weightSpace] at hx ⊢
   intro l
   rw [← f.map_lie, hx l, map_smul]
+
+/-- A morphism of Lie modules sends the sum of the weight spaces into the sum of the weight
+spaces. -/
+theorem map_iSup_weightSpace_le (f : LieModuleHom R L M M₂) :
+    (⨆ χ : L → R, weightSpace M χ).map f ≤ ⨆ χ : L → R, weightSpace M₂ χ := by
+  rw [LieSubmodule.map_iSup]
+  exact iSup_mono fun χ ↦ map_weightSpace_le f χ
 
 /-- The preimage of a weight space under an injective Lie-module homomorphism is the corresponding
 weight space in the source. -/
@@ -329,6 +341,64 @@ theorem finrank_inf_genWeightSpace {K : Type*} [CommRing K] [LieAlgebra K L]
   rw [← N.toSubmodule_map_genWeightSpace_incl χ, LieSubmodule.finrank_toSubmodule]
   exact (LieSubmodule.equivMapOfInjective (genWeightSpace ↥N χ)
     (f := N.incl.restrictLie H) (injective_incl N)).toLinearEquiv.finrank_eq.symm
+
+end LieSubmodule
+
+namespace LieSubmodule
+
+open LieModule
+
+variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+
+/-- **The components of a sum of weight vectors lie in every Lie submodule containing the sum.**
+If `∑ χ ∈ s, v χ` lies in `N`, where each `v χ` is a weight vector of weight `χ`, then so does
+each `v χ`. No finiteness is assumed. -/
+theorem mem_of_sum_mem_weightSpace (N : LieSubmodule K L M) {s : Finset (L → K)}
+    {v : (L → K) → M} (hv : ∀ χ ∈ s, v χ ∈ weightSpace M χ) (hN : ∑ χ ∈ s, v χ ∈ N)
+    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N := by
+  classical
+  induction s using Finset.induction_on generalizing v χ with
+  | empty => simp at hχ
+  | insert a s ha ih =>
+    have hva (x : L) : ⁅x, v a⁆ = a x • v a :=
+      (mem_weightSpace _ _).1 (hv a (Finset.mem_insert_self a s)) x
+    rw [Finset.sum_insert ha] at hN
+    have hs : ∀ ψ ∈ s, v ψ ∈ N := by
+      intro ψ hψ
+      obtain ⟨x, hx⟩ : ∃ x, ψ x ≠ a x := by
+        by_contra! h
+        exact ha (funext h ▸ hψ)
+      -- `x - a x` kills the `a`-component and scales the `φ`-component by `φ x - a x`.
+      have hsum : ∑ φ ∈ s, (φ x - a x) • v φ =
+          ⁅x, v a + ∑ φ ∈ s, v φ⁆ - a x • (v a + ∑ φ ∈ s, v φ) := by
+        have hvs : ∀ φ ∈ s, ⁅x, v φ⁆ = φ x • v φ := fun φ hφ ↦
+          (mem_weightSpace _ _).1 (hv φ (Finset.mem_insert_of_mem hφ)) x
+        rw [lie_add, lie_sum, Finset.sum_congr rfl hvs, hva, smul_add, Finset.smul_sum]
+        simp only [sub_smul, Finset.sum_sub_distrib]
+        abel
+      have hmem := ih (v := fun φ ↦ (φ x - a x) • v φ)
+        (fun φ hφ ↦ (weightSpace M φ).smul_mem _ (hv φ (Finset.mem_insert_of_mem hφ)))
+        (hsum ▸ N.sub_mem (N.lie_mem hN) (N.smul_mem _ hN)) hψ
+      exact (N.toSubmodule.smul_mem_iff (sub_ne_zero.2 hx)).1 hmem
+    rcases Finset.mem_insert.1 hχ with rfl | hχ
+    · simpa using N.sub_mem hN (N.sum_mem hs)
+    · exact hs χ hχ
+
+/-- **A Lie submodule meets a sum of weight spaces in the sum of its own weight spaces.** This is
+the weight-space analogue of `Submodule.inf_iSup_genEigenspace`; no finiteness is assumed. -/
+theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
+    N ⊓ ⨆ χ : L → K, weightSpace M χ = ⨆ χ : L → K, N ⊓ weightSpace M χ := by
+  refine le_antisymm (fun m hm ↦ ?_) (iSup_le fun χ ↦ inf_le_inf_left N (le_iSup _ χ))
+  obtain ⟨hmN, hm⟩ := (LieSubmodule.mem_inf _ _ _).1 hm
+  rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.iSup_toSubmodule,
+    Submodule.mem_iSup_iff_exists_finset] at hm
+  obtain ⟨s, hs⟩ := hm
+  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).1 hs
+  refine sum_mem fun χ hχ ↦ ?_
+  exact le_iSup (fun χ ↦ N ⊓ weightSpace M χ) χ
+    ((LieSubmodule.mem_inf _ _ _).2
+      ⟨N.mem_of_sum_mem_weightSpace (fun ψ _ ↦ (μ ψ).property) hmN hχ, (μ χ).property⟩)
 
 end LieSubmodule
 

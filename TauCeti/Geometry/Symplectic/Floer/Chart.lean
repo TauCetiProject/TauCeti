@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The Floer equation in a chart of a manifold
@@ -50,7 +53,8 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`): it is
   the coordinate expression of the `C^n` section `(z, x) ↦ X_{K(z)}(x)` of the tangent bundle.
   Here `z` ranges over any normed space, such as the domain `ℝ × ℝ` or a space of parameters times
-  it.
+  it. For the cylindrical datum `K_t dt` of a jointly `C^(n+1)` time-dependent Hamiltonian this is
+  `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_snd`.
 * Both readings take a parameter of any type. For a family over a further parameter `p`, the
   uncurried family read in the chart at `((p, z), y)` is the member at `p` read in the chart at
   `(z, y)` (`TauCeti.Floer.almostComplexInChartAt_uncurry`,
@@ -117,7 +121,7 @@ applies to a manifold target.
 
 The pointwise symplectic linear algebra of such a map is in
 `TauCeti.Geometry.Symplectic.Manifold.TwoForm` and
-`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold`: `dφ_x` is injective
+`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality`: `dφ_x` is injective
 (`TauCeti.SmoothTwoForm.IsNondegenerate.injective_mvfderiv`), and if it is also surjective it
 carries the Hamiltonian vector field of `g ∘ φ` at `x` to the Hamiltonian vector field of `g` for
 `ω₀` at `φ x` (`TauCeti.SmoothTwoForm.IsNondegenerate.mvfderiv_hamiltonianVectorField_comp`) and a
@@ -132,9 +136,13 @@ them to the Floer equation.
 * If `dφ_x ∘ J = J' ∘ dφ_x`, that is, `J'` is the structure `J` read in the chart, then `φ ∘ u`
   solves the coordinate Floer equation for `J'` at `z` exactly when `u` solves the Floer equation
   for `J` (`TauCeti.SmoothTwoForm.IsNondegenerate.isComplexLinearMap_perturbedFDeriv_comp_iff`).
+* For a smooth partial diffeomorphism `φ` with this property on a set `B ⊆ φ.source`, a
+  Hamiltonian `H_t` read in the chart and a map `u` which is `Cⁿ` on an open set, both facts hold
+  at every point `z` of that set with `u z ∈ B`, for the cylindrical perturbation `H_t dt`
+  (`IsNondegenerate.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn`).
 
-All statements are pointwise and need differentiability only at the point; the chart is any map
-with the pullback property there, not necessarily a chart of the manifold structure.
+The first three statements are pointwise and need differentiability only at the point; the chart
+is any map with the pullback property there, not necessarily a chart of the manifold structure.
 
 ## References
 
@@ -475,6 +483,18 @@ theorem IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt (hω : ω.IsN
         (hK z hz x)).congr fun p hp ↦ ?_
   rw [hamiltonianVectorFieldInChartAt_apply]
   exact Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (hbase hp.2) _
+
+/-- For a nondegenerate two-form `ω` and a time-dependent Hamiltonian `K_t` which is jointly
+`C^(n+1)`, the Hamiltonian vector field of the cylindrical datum `K_t dt`, that is, of the family
+`(s, t) ↦ K_t` over the domain `ℝ × ℝ` of the Floer equation, read in the chart at `α` is `C^n` on
+`ℝ × ℝ × (extChartAt I α).target`. -/
+theorem IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_snd (hω : ω.IsNondegenerate)
+    {K : ℝ → M → ℝ} {n : ℕ∞} (hK : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) (n + 1) (Function.uncurry K))
+    (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ K z.2)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦ (hK.comp
+    ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
 
 omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field of the zero Hamiltonian, read in a chart, vanishes. -/
@@ -870,6 +890,53 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_iff (hω : ω.IsNondegenerate)
   simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
     ContinuousLinearMap.coe_comp] at h hJv ⊢
   exact h.trans hJv.symm
+
+end TauCeti.SmoothTwoForm.IsNondegenerate
+
+end
+
+section
+
+open Filter Function
+open scoped Manifold Topology
+
+namespace TauCeti.SmoothTwoForm.IsNondegenerate
+
+variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V} {H : ℝ → M → ℝ} {H' : ℝ → V → ℝ} {B : Set M}
+
+/-- **The cylindrical Floer equation in a symplectic chart.** Let `φ` be a smooth partial
+diffeomorphism from `M` onto an open subset of `V`, pulling the symplectic form `ω₀` back to the
+nondegenerate form `ω` at the points of `B ⊆ φ.source`, and let `H'` be a `C¹` Hamiltonian on `V`
+with `H t = H' t ∘ φ` near every point of `B`. At a point `z` of an open set on which `u` is `Cⁿ`,
+`n ≠ 0`, with `u z ∈ B`, the coordinate map `φ ∘ u` has the energy density of `u` for the
+cylindrical perturbation `H_t dt`, and solves the coordinate Floer equation for the structure `J'`
+read in the chart wherever `u` solves the Floer equation for `J`. -/
+theorem floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (hω : ω.IsNondegenerate)
+    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞)) {n : WithTop ℕ∞} (hn : n ≠ 0)
+    (hφ : ∀ y ∈ B, ∀ v w : TangentSpace I y,
+      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
+    (hHH' : ∀ t, ∀ y ∈ B, H t =ᶠ[𝓝 y] H' t ∘ φ) (hH' : ContDiff ℝ 1 (uncurry H'))
+    (hBφ : B ⊆ φ.source) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U) {z : ℝ × ℝ} (hz : z ∈ U) (huz : u z ∈ B) :
+    ω₀.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z =
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ∧
+      ∀ {J : AlmostComplexStructure (TangentSpace I (u z))} {J' : AlmostComplexStructure V},
+        IsComplexLinearMap J J' (mvfderiv I φ (u z)).toLinearMap →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J'
+          (ω₀.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z).toLinearMap := by
+  have hum := (hu.contMDiffAt (hU.mem_nhds hz)).mdifferentiableAt hn
+  have hφx := φ.mdifferentiableAt (by simp) (hBφ huz)
+  have hsurj := (φ.bijective_mvfderiv (by simp) (hBφ huz)).surjective
+  have hH'z := (hH'.comp (contDiff_prodMk_right z.2)).differentiable one_ne_zero (φ (u z))
+  exact ⟨hω.floerEnergyDensity_comp hum hφx hsurj (hφ _ huz) EventuallyEq.rfl (hHH' z.2 _ huz)
+      (differentiableAt_const _) hH'z,
+    fun hJJ' hfl ↦ (hω.isComplexLinearMap_perturbedFDeriv_comp_iff hum hφx hsurj (hφ _ huz)
+      EventuallyEq.rfl (hHH' z.2 _ huz) (differentiableAt_const _) hH'z hJJ').2 hfl⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 

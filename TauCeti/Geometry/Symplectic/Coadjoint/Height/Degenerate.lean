@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Weyl
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Critical sets of degenerate heights on coadjoint orbits
@@ -41,8 +42,12 @@ For `X = 0` the stabilizer `Z_G(X)` is all of `G`, the height is constant and th
 one critical orbit. At the other extreme, for regular `X` the union is the finite set of Weyl
 group points, as in the regular case above. For a connected group `G` the adjoint stabilizers are
 connected (`TauCeti.Lie.isConnected_stabilizer_adjointRepresentation`), so the critical set is a
-finite union of connected orbits. For instance, on the full flag manifold of `U(3)` and
-`X = diag(i, i, 0)`, there are `|S₂ \ S₃| = 3` such orbits, of the group `U(2) × U(1)`.
+finite union of connected orbits. When the coadjoint stabilizer of `ν` is `T`, so that `O` is the
+full flag manifold `G ⧸ T`, right translation by elements of `N(T)` commutes with `Z_G(X)`, so any
+two critical orbits are homeomorphic
+(`TauCeti.Lie.nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`). For instance, on
+the full flag manifold of `U(3)` and `X = diag(i, i, 0)`, there are `|S₂ \ S₃| = 3` such orbits, of
+the group `U(2) × U(1)`.
 
 ## Main results
 
@@ -53,6 +58,8 @@ finite union of connected orbits. For instance, on the full flag manifold of `U(
 * `TauCeti.Lie.doubleCosetQuotientEquivOrbitCriticalPoints`: the bijection from `W_X \ W / W_μ`
   onto the set of `Z_G(X)`-orbits of critical points.
 * `TauCeti.Lie.finite_image_orbit_criticalPoints`: there are finitely many such orbits.
+* `TauCeti.Lie.nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints`: on a full flag
+  manifold any two such orbits are homeomorphic.
 
 ## References
 
@@ -318,5 +325,62 @@ theorem finite_image_orbit_criticalPoints [CompactSpace G] (hT : IsMaximalTorus 
     Quotient.finite _
   exact Set.finite_coe_iff.mp
     (Finite.of_equiv _ (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X))
+
+/-! ### Full flag manifolds -/
+
+/-- **On a full flag manifold the critical orbits of a height are homeomorphic.** Let `T` be a
+maximal torus of a compact Lie group, `B` an invariant form with trivial left radical, and `μ`, `X`
+in the Lie algebra `𝔱` of `T`, such that the coadjoint stabilizer of `B (e μ)` is `T` itself, so
+that its orbit is the full flag manifold `G ⧸ T`. Then any two of the orbits `Z_G(X) · [n_w]` of
+critical points of the height `f_X` are homeomorphic: right translation by `n_w⁻¹ n_w'`, which
+normalizes `T`, is a homeomorphism of `G ⧸ T` commuting with `Z_G(X)` and carrying `[n_w]` to
+`[n_w']`. -/
+theorem nonempty_homeomorph_doubleCosetQuotientEquivOrbitCriticalPoints [CompactSpace G]
+    (hT : IsMaximalTorus T) (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (μ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    (hμ : (coadjointRepresentation ℝ I G).stabilizer
+      (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint μ)) = T)
+    (d d' : DoubleCoset.Quotient
+      ((T.weylAdjointRepresentation (I := I)).stabilizer X : Set T.normalizerQuotient)
+      ((T.weylAdjointRepresentation (I := I)).stabilizer μ : Set T.normalizerQuotient)) :
+    Nonempty ((doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d : Set (G ⧸
+        (coadjointRepresentation ℝ I G).stabilizer
+          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ)))) ≃ₜ
+      (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d' : Set (G ⧸
+        (coadjointRepresentation ℝ I G).stabilizer
+          (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ))))) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  set K := (coadjointRepresentation ℝ I G).stabilizer
+    (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint μ))
+  set Z := (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+    (X : LeftInvariantDerivation I G)
+  obtain ⟨n, hn⟩ := QuotientGroup.mk_surjective d.out
+  obtain ⟨n', hn'⟩ := QuotientGroup.mk_surjective d'.out
+  rw [← DoubleCoset.out_eq' d, ← DoubleCoset.out_eq' d', ← hn, ← hn',
+    coe_doubleCosetQuotientEquivOrbitCriticalPoints_mk,
+    coe_doubleCosetQuotientEquivOrbitCriticalPoints_mk, normalizerQuotientToCoadjointOrbit_mk,
+    normalizerQuotientToCoadjointOrbit_mk]
+  -- `m = n⁻¹ n'` normalizes `T = K`, so right translation by `m` is a homeomorphism of `G ⧸ K`.
+  have hm : ((n⁻¹ * n' : Subgroup.normalizer (T : Set G)) : G) ∈
+      Subgroup.normalizer (K : Set G) := by
+    rw [hμ]
+    exact (n⁻¹ * n').property
+  let b : (Subgroup.normalizer (K : Set G)).op := ⟨MulOpposite.op _, Subgroup.mem_op.mpr hm⟩
+  let r : G ⧸ K ≃ₜ G ⧸ K := Homeomorph.smul b
+  -- Right translation by `m` commutes with `Z_G(X)` and carries `[n]` to `[n']`.
+  have hr (k : Z) : r (k • ((n : G) : G ⧸ K)) = k • ((n' : G) : G ⧸ K) := by
+    simp [r, Subgroup.smul_def, b, mul_assoc]
+  refine ⟨(r.image _).trans (Homeomorph.setCongr ?_)⟩
+  ext y
+  simp only [Set.mem_image, MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨_, ⟨k, rfl⟩, rfl⟩
+    exact ⟨k, (hr k).symm⟩
+  · rintro ⟨k, rfl⟩
+    exact ⟨_, ⟨k, rfl⟩, hr k⟩
 
 end TauCeti.Lie

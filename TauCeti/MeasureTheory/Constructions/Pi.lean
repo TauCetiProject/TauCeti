@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 -- factors.
 import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -117,6 +118,10 @@ finite-product form of `MeasureTheory.Measure.prod_apply_symm`.
 the factors by `c i` scales the product measure by `∏ i, c i`. Together they expand the `n`-fold
 product of a mixture of laws into products of its components.
 
+**Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
+product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
+`MeasureTheory.Measure.volume_eq_prod`.
+
 ## Main statements
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
@@ -165,7 +170,9 @@ product of a mixture of laws into products of its components.
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
-  predicate.
+  predicate;
+* `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
+  the product volumes.
 
 ## Implementation
 
@@ -692,6 +699,16 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
+/-- Taking absolute values coordinatewise sends an i.i.d. sample to an i.i.d. sample from the
+law of the absolute value. -/
+theorem measurePreserving_pi_abs {α ι : Type*} [Fintype ι] [AddGroup α] [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] [MeasurableNeg α] (μ : Measure α)
+    [SigmaFinite (μ.map fun t ↦ |t|)] :
+    MeasurePreserving (fun (x : ι → α) i ↦ |x i|) (Measure.pi fun _ ↦ μ)
+      (Measure.pi fun _ ↦ μ.map fun t ↦ |t|) :=
+  measurePreserving_pi _ _ fun _ ↦ TauCeti.measurable_abs_of_measurableNeg.measurePreserving μ
+
 /-- A finite product of nonzero σ-finite measures is nonzero: its total mass is the product of the
 total masses of the factors, none of which vanishes. -/
 instance instNeZeroPi {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
@@ -788,5 +805,14 @@ theorem measurePreserving_piFinPair (μ : ∀ k, Measure (α k)) [∀ k, SigmaFi
   intro z
   rw [MeasurableEquiv.piFinPair_apply]
   rfl
+
+/-- The volume on a finite product of pairs is the product over the coordinates of the product
+volumes on the pairs. -/
+theorem volume_pi_prod_eq_pi {ι : Type*} [Fintype ι] {α β : ι → Type*} [∀ i, MeasureSpace (α i)]
+    [∀ i, MeasureSpace (β i)] :
+    (volume : Measure (∀ i, α i × β i)) =
+      Measure.pi fun i ↦ (volume : Measure (α i)).prod (volume : Measure (β i)) := by
+  rw [volume_pi]
+  exact congrArg Measure.pi (funext fun _ ↦ Measure.volume_eq_prod _ _)
 
 end MeasureTheory

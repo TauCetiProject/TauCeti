@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart
 
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 /-!
@@ -68,6 +68,12 @@ theorem maximalIdeal_S :
   rw [← map_maximalIdeal_of_surjective c.seriesMapS c.seriesMapS_surjective,
     TauCeti.PowerSeries.maximalIdeal_eq_span_C_X (WittVector.irreducible p), Ideal.map_span,
     Set.image_pair, map_natCast, map_natCast, c.seriesMapS_X]
+
+/-- The maximal ideal of `c.S` maps to `Ideal.span {p, [c.uniformizer]}` in `A_inf = W(A♭)`. -/
+theorem map_maximalIdeal_S :
+    (maximalIdeal c.S).map (algebraMap c.S (WittVector p (PreTilt A p))) =
+      Ideal.span {(p : WittVector p (PreTilt A p)), teichmuller p c.uniformizer} := by
+  rw [c.maximalIdeal_S, Ideal.map_span, Set.image_pair, map_natCast, c.algebraMap_z_S]
 
 /-- **The chart ring is complete** for the ideal `(p, z)`. -/
 theorem isAdicComplete_S :
