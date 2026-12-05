@@ -23,8 +23,8 @@ are spanned by the symplectic form; this span is a line when the representation 
 
 ## Main results
 
-* `LinearMap.BilinForm.IsAlt.isIsometry_transvection`: the transvections `x ↦ x + ω v x • v` are
-  isometries of an alternating form `ω`.
+* `LinearMap.BilinForm.IsAlt.isIsometry_transvection`: the transvections
+  `x ↦ x + (r * ω v x) • v` are isometries of an alternating form `ω`.
 * `LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`: a bilinear form
   preserved by all of them is a scalar multiple of `ω`, when `ω` is left-separating.
 
@@ -39,11 +39,11 @@ open TauCeti.BilinForm
 
 namespace LinearMap.BilinForm
 
-/-- **Symplectic transvections are isometries.** For an alternating form `ω` and a vector `v`, the
-transvection `x ↦ x + ω v x • v` preserves `ω`. -/
+/-- **Symplectic transvections are isometries.** For an alternating form `ω`, a vector `v` and a
+scalar `r`, the transvection `x ↦ x + (r * ω v x) • v` preserves `ω`. -/
 theorem IsAlt.isIsometry_transvection {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    {ω : LinearMap.BilinForm R M} (hω : ω.IsAlt) (v : M) :
-    IsIsometry ω (LinearMap.transvection (ω v) v) := by
+    {ω : LinearMap.BilinForm R M} (hω : ω.IsAlt) (v : M) (r : R) :
+    IsIsometry ω (LinearMap.transvection (r • ω v) v) := by
   refine isIsometry_iff.mpr fun x y => ?_
   have hxv := hω.neg_eq x v
   simp only [LinearMap.transvection.apply, map_add, map_smul, LinearMap.add_apply,
