@@ -31,9 +31,11 @@ The same identity shows that if `A * B = c • 1` for a left-regular scalar `c`,
 (`Matrix.isRegular_left_of_mul_eq_smul_one`, `Matrix.isRegular_right_of_mul_eq_smul_one`).
 In particular, such scalar quasi-inverses commute: `A * B = c • 1 ↔ B * A = c • 1`
 (`Matrix.mul_eq_smul_one_comm`). For `c = 1` this is `mul_eq_one_comm`; for general `c` it compares
-a form with its `c`-scaled dual, whose Gram matrix is `c` times the inverse Gram matrix. Such
-inverses up to `c` are transported by congruence: if `B₁ = Pᵀ * B₂ * P` where `P` has a right
-inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ * P'ᵀ`
+a form with its `c`-scaled dual, whose Gram matrix is `c` times the inverse Gram matrix. The
+transposes of inverses up to `c` are again inverses up to `c`
+(`Matrix.transpose_mul_transpose_eq_smul_one`). Such inverses up to `c` are transported by
+congruence: if `B₁ = Pᵀ * B₂ * P` where `P` has a right inverse `P'`, and
+`B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ * P'ᵀ`
 (`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`), and they transport along ring homomorphisms
 (`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
@@ -160,6 +162,13 @@ theorem mul_eq_smul_one_comm {n : Type*} [Fintype n] [DecidableEq n] {A B : Matr
   apply (isRegular_left_of_mul_eq_smul_one (isRegular_iff_mem_nonZeroDivisors.mpr hc).left h).left
   simp only [← Matrix.mul_assoc, h, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
     Matrix.mul_one]
+
+/-- **Inverses up to a scalar transpose.** If `A * B = c • 1` for square matrices over a
+commutative ring and a non-zero-divisor `c`, then `Aᵀ * Bᵀ = c • 1`. -/
+theorem transpose_mul_transpose_eq_smul_one {n : Type*} [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (h : A * B = c • 1) :
+    Aᵀ * Bᵀ = c • 1 := by
+  rw [← transpose_mul, (mul_eq_smul_one_comm hc).mp h, transpose_smul, transpose_one]
 
 /-- **Congruence transports inverses up to a scalar.** If `P` has a right inverse `P'` and
 `B₁ = Pᵀ * B₂ * P`, and both `B₁ * D₁` and `B₂ * D₂` are the scalar matrix `c • 1` for a

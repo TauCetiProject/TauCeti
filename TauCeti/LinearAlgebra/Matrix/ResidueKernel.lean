@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -18,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # The kernel of the reduction of a matrix over a local ring
@@ -34,7 +36,11 @@ its determinant:
 * `Matrix.exists_eq_mul_iff_residueKer_eq`: if `A * B = ϖ • 1` and `A' * B' = ϖ • 1`, then
   `A' = U A` for some `U ∈ GL_n(R)` exactly when `ker Ā = ker Ā'`;
 * `Matrix.exists_residueKer_mul_eq`: right multiplication by `GL_n(R)` moves the kernel of the
-  reduction of any square matrix over a local ring to every subspace of the same dimension.
+  reduction of any square matrix over a local ring to every subspace of the same dimension;
+* `Matrix.forall_dvd_apply_iff_forall_mem_residueKer_transpose`: if `A * B = ϖ • 1`, the column
+  `b` of `B` is divisible by `ϖ` exactly when the kernel of `Āᵀ` vanishes at `b`;
+* `Matrix.card_echelonRows_mem_residueKer_transpose`: the number of echelon rows with pivot at `r`
+  in the kernel of `Āᵀ`, which is `q ^ j` or `0`.
 
 In lattice terms, `A * B = ϖ • 1` says `ϖ Rⁿ ⊆ A Rⁿ ⊆ Rⁿ`, the lattice `A⁻¹ Rⁿ` lies between `Rⁿ`
 and `ϖ⁻¹ Rⁿ`, and `ker Ā` is its image in `ϖ⁻¹ Rⁿ / Rⁿ ≅ kⁿ`. These are the facts behind the
@@ -284,6 +290,63 @@ theorem exists_eq_mul_iff_residueKer_eq (hϖ : Irreducible ϖ) {A B A' B' : Matr
     rw [← Matrix.mul_smul, ← hC']
     simpa only [← Matrix.mul_assoc, hCA] using h'
   exact ⟨⟨C, C', hCC', mul_eq_one_comm.mp hCC'⟩, hCA.symm⟩
+
+/-- **Columns of `ϖ A⁻¹` and the kernel of `Āᵀ`.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`.
+The column `b` of `B` is divisible by `ϖ` exactly when every vector of the kernel of the
+reduction of `Aᵀ` vanishes at `b`. In lattice terms, `ϖ⁻¹ B = A⁻¹` maps the basis vector `e_b`
+into `Rⁿ` exactly when `e_b` lies in the lattice `A Rⁿ`, whose image in `kⁿ` is the annihilator
+of the kernel of `Āᵀ`. -/
+theorem forall_dvd_apply_iff_forall_mem_residueKer_transpose (hϖ : Irreducible ϖ)
+    {A B : Matrix ι ι R} (h : A * B = ϖ • 1) (b : ι) :
+    (∀ a, ϖ ∣ B a b) ↔ ∀ u ∈ Aᵀ.residueKer, u b = 0 := by
+  refine ⟨fun hB u hu ↦ ?_, fun hB a ↦ ?_⟩
+  · -- the column `b` of `B` is `ϖ w`, so `A w = e_b`, and reducing, `u b = (Āᵀ u) ⬝ᵥ w = 0`
+    choose w hw using hB
+    have hAw : A *ᵥ w = Pi.single b 1 := by
+      refine smul_right_injective _ hϖ.ne_zero ?_
+      have hcol : B *ᵥ Pi.single b 1 = ϖ • w := by
+        ext a
+        simp [hw]
+      simp only
+      rw [← mulVec_smul, ← hcol, mulVec_mulVec, h, smul_mulVec, one_mulVec]
+    have hu' : u ᵥ* A.map (residue R) = 0 := by
+      rw [← mulVec_transpose, ← transpose_map]
+      exact mem_residueKer.mp hu
+    have hmap : A.map (residue R) *ᵥ (residue R ∘ w) = residue R ∘ Pi.single b 1 := by
+      ext i
+      rw [← RingHom.map_mulVec, hAw, Function.comp_apply]
+    have key := congrArg (u ⬝ᵥ ·) hmap
+    simp only [dotProduct_mulVec, hu', zero_dotProduct] at key
+    simpa [Pi.single_apply, dotProduct, Function.comp_def, apply_ite (residue R)] using key.symm
+  · -- the reduced row `a` of `B` lies in the kernel of `Āᵀ`, as `B A = ϖ • 1` reduces to `0`
+    have hBA := (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)).mp h
+    have hmem : (fun i ↦ residue R (B a i)) ∈ Aᵀ.residueKer := by
+      rw [mem_residueKer, transpose_map, mulVec_transpose]
+      ext c
+      have := congrArg (residue R) (congrFun (congrFun hBA a) c)
+      rw [Matrix.mul_apply, map_sum] at this
+      simpa [vecMul, dotProduct, smul_apply, one_apply,
+        (residue_eq_zero_iff ϖ).mpr hϖ.not_isUnit] using this
+    exact (hϖ.residue_eq_zero_iff_dvd _).mp (hB _ hmem)
+
+open scoped Classical in
+/-- **Echelon rows in the kernel of `Āᵀ`.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`, with
+`det A` associated to `ϖ ^ (j + 1)`, and let the first `r` columns of `B` be divisible by `ϖ`.
+Among the echelon rows `(0, …, 0, 1, *, …, *)` of `kⁿ` with the `1` at `r`, `q ^ j` lie in the
+kernel of the reduction of `Aᵀ` if the column `r` of `B` is not divisible by `ϖ`, and none
+otherwise. In lattice terms: the lattice `A Rⁿ` contains `e_0, …, e_{r-1}`, the rows `u` counted
+are the linear forms `u ⬝ᵥ ·` vanishing on `A Rⁿ` modulo `ϖ`, and there are none exactly when
+`e_r ∈ A Rⁿ`. -/
+theorem card_echelonRows_mem_residueKer_transpose {n : ℕ} [Fintype (ResidueField R)]
+    (hϖ : Irreducible ϖ) {A B : Matrix (Fin n) (Fin n) R} (h : A * B = ϖ • 1) {j : ℕ}
+    (hdet : Associated A.det (ϖ ^ (j + 1))) (r : Fin n) (hB : ∀ b < r, ∀ a, ϖ ∣ B a b) :
+    Finset.card {u ∈ TauCeti.echelonRows (ResidueField R) r | u ∈ Aᵀ.residueKer} =
+      if ∀ a, ϖ ∣ B a r then 0 else Fintype.card (ResidueField R) ^ j := by
+  have hT := transpose_mul_transpose_eq_smul_one (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) h
+  rw [Fin.card_echelonRows_mem_submodule r _ fun u hu i hi ↦
+      (forall_dvd_apply_iff_forall_mem_residueKer_transpose hϖ h i).mp (hB i hi) u hu,
+    finrank_residueKer_eq_of_associated_det hϖ hT (by rwa [det_transpose]), Nat.add_sub_cancel]
+  simp only [← forall_dvd_apply_iff_forall_mem_residueKer_transpose hϖ h r]
 
 end DiscreteValuationRing
 
