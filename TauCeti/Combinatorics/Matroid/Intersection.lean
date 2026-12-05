@@ -174,15 +174,19 @@ private theorem exists_indep_le_encard (n : ℕ) :
   rcases forall_delete_or_forall_contract hE hfin he₁ he₂ hk with hdel | hcon
   · -- the bound survives deleting `e` from both matroids
     obtain ⟨I, hI₁, hI₂, hIk⟩ := ih _ hlt (N₁ := N₁ ↾ (N₁.E \ {e})) (N₂ := N₂ ↾ (N₁.E \ {e}))
-      rfl (hfin.subset sdiff_subset) rfl (k + 1) fun A (hA : A ⊆ N₁.E \ {e}) ↦ by
+      (by rw [restrict_ground_eq, restrict_ground_eq])
+      (by rw [restrict_ground_eq]; exact hfin.subset sdiff_subset) (by rw [restrict_ground_eq])
+      (k + 1) fun A hA ↦ by
+        rw [restrict_ground_eq] at hA
         simpa only [restrict_ground_eq, restrict_eRk_eq N₁ hA, restrict_eRk_eq N₂ sdiff_subset]
           using hdel A hA
     exact ⟨I, (restrict_indep_iff.1 hI₁).1, (restrict_indep_iff.1 hI₂).1, hIk⟩
   · -- the bound, lowered by one, survives contracting `e` in both matroids
     have hground₂ : (N₂ ／ {e}).E = N₁.E \ {e} := by rw [contract_ground, hE]
     obtain ⟨I, hI₁, hI₂, hIk⟩ := ih _ hlt (N₁ := N₁ ／ {e}) (N₂ := N₂ ／ {e})
-      (by rw [hground₂, contract_ground]) (hfin.subset sdiff_subset) rfl k fun A hA ↦ by
-        simpa only [contract_ground] using hcon A hA
+      (by rw [hground₂, contract_ground]) (by rw [contract_ground]; exact hfin.subset sdiff_subset)
+      (by rw [contract_ground]) k fun A hA ↦ by
+        simpa only [contract_ground] using hcon A (by simpa only [contract_ground] using hA)
     obtain ⟨heI, hI₁⟩ := he₁.contractElem_indep_iff.1 hI₁
     refine ⟨insert e I, hI₁, (he₂.contractElem_indep_iff.1 hI₂).2, ?_⟩
     rw [encard_insert_of_notMem heI, Nat.cast_succ]
@@ -198,11 +202,12 @@ theorem exists_indep_encard_eq_eRk_add_eRk_sdiff (M₁ M₂ : Matroid α) [M₁.
   -- a subset of the ground set minimizing the sum of ranks, with `M₂` restricted to `E`
   obtain ⟨A, hAE, hAmin⟩ := exists_min_image {A | A ⊆ E}
     (fun A ↦ M₁.eRk A + (M₂ ↾ E).eRk (E \ A)) hfin.finite_subsets ⟨∅, empty_subset E⟩
-  have : (M₂ ↾ E).Finite := ⟨hfin⟩
+  have : (M₂ ↾ E).Finite := restrict_finite hfin
   lift M₁.eRk A + (M₂ ↾ E).eRk (E \ A) to ℕ using WithTop.add_ne_top.2
     ⟨(M₁.isRkFinite_set _).eRk_lt_top.ne, ((M₂ ↾ E).isRkFinite_set _).eRk_lt_top.ne⟩ with k hk
   obtain ⟨I, hI₁, hI₂, hIk⟩ :=
-    exists_indep_le_encard _ (N₁ := M₁) (N₂ := M₂ ↾ E) rfl hfin rfl k fun B hB ↦ hk ▸ hAmin B hB
+    exists_indep_le_encard _ (N₁ := M₁) (N₂ := M₂ ↾ E) restrict_ground_eq.symm hfin rfl k
+      fun B hB ↦ hk ▸ hAmin B (mem_ofPred.2 hB)
   have hI₂ := (restrict_indep_iff.1 hI₂).1
   refine ⟨I, A, hAE, hI₁, hI₂, le_antisymm ?_ ?_⟩
   · exact hI₁.encard_le_eRk_add_eRk_sdiff hI₂ hI₁.subset_ground A
