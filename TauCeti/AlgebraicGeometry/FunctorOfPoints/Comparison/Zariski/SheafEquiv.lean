@@ -29,7 +29,7 @@ have pullbacks, and every LRS-scheme has a `u`-small Zariski cover by affines. S
 
 * `TauCeti.CommAlgCat.zariskiSheafEquiv`: Zariski sheaves of sets on LRS-schemes over `Spec R` are
   equivalent to algebraic Zariski sheaves of sets, by restriction along `algSpec`.
-* `TauCeti.CommAlgCat.zariskiSheafEquiv_yoneda`: the restriction of the sheaf represented by `X` is
+* `CategoryTheory.Over.zariskiSheafEquiv_yoneda`: the restriction of the sheaf represented by `X` is
   the points functor of `X`.
 
 ## References
@@ -80,7 +80,13 @@ theorem zariskiSheafEquiv_functor :
         (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) :=
   (rfl)
 
-variable {R}
+end TauCeti.CommAlgCat
+
+namespace CategoryTheory.Over
+
+open TauCeti.CommAlgCat
+
+variable {R : Type u} [CommRing R]
 
 /-- **The points functor is the restriction of the represented sheaf.** Restricting the Zariski
 sheaf represented by an LRS-scheme `X` over `Spec R` to affines gives the points functor of `X`. -/
@@ -90,4 +96,4 @@ theorem zariskiSheafEquiv_yoneda (X : Over (Spec (CommRingCat.of R))) :
       (pointsFunctor R).obj X :=
   (rfl)
 
-end TauCeti.CommAlgCat
+end CategoryTheory.Over
