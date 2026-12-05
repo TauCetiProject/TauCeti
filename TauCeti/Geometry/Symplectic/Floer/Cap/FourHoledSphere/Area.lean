@@ -112,10 +112,7 @@ theorem RawCap.area_glue₃ (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0
           HSpace.pathHmul (inv (Path.collaredTransHom γ₁ γ₂) :) (𝟙 _)) D₁ D₂ D₃) =
       rectangleIntegral φ w (0, 0) (1, 1) + RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ +
         RawCap.area φ h₃ D₃ := by
-  have h₁₂ : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u :=
-    let ⟨_, hu₁⟩ := h₁
-    let ⟨_, hu₂⟩ := h₂
-    ⟨_, hu₁.loopwiseTrans hu₂⟩
+  have h₁₂ := IsSmoothBasedCap.exists_collaredTrans h₁ h₂
   -- The four-holed sphere is the pair of pants `w` with the reparametrization class sewn into its
   -- first input. Its two morphisms live in the fundamental groupoids of `Ω M x` and of `Path x x`,
   -- which agree only up to unfolding, so the sewing law is applied by `congrArg` rather than `rw`.
@@ -145,10 +142,7 @@ theorem RawCap.area_glue₃_left (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv �
     RawCap.area φ h₀ (RawCap.glue₃ W D₁ D₂ D₃) =
       rectangleIntegral φ w (0, 0) (1, 1) + rectangleIntegral φ w' (0, 0) (1, 1) +
         RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ + RawCap.area φ h₃ D₃ := by
-  have h : ∃ u, IsSmoothBasedCap I γ u :=
-    let ⟨_, hu₁⟩ := h₁
-    let ⟨_, hu₂⟩ := h₂
-    hw'.exists_isSmoothBasedCap ⟨_, hu₁.loopwiseTrans hu₂⟩
+  have h := hw'.exists_isSmoothBasedCap (IsSmoothBasedCap.exists_collaredTrans h₁ h₂)
   rw [RawCap.glue₃_eq_pantsGlue_pantsGlue_left W _ _ hW, RawCap.area_pantsGlue hφ hdφ hw h₀ h h₃,
     RawCap.area_pantsGlue hφ hdφ hw' h h₁ h₂]
   abel
@@ -174,10 +168,7 @@ theorem RawCap.area_glue₃_right (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv 
     RawCap.area φ h₀ (RawCap.glue₃ W D₁ D₂ D₃) =
       rectangleIntegral φ w (0, 0) (1, 1) + rectangleIntegral φ w' (0, 0) (1, 1) +
         RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ + RawCap.area φ h₃ D₃ := by
-  have h : ∃ u, IsSmoothBasedCap I γ u :=
-    let ⟨_, hu₂⟩ := h₂
-    let ⟨_, hu₃⟩ := h₃
-    hw'.exists_isSmoothBasedCap ⟨_, hu₂.loopwiseTrans hu₃⟩
+  have h := hw'.exists_isSmoothBasedCap (IsSmoothBasedCap.exists_collaredTrans h₂ h₃)
   rw [RawCap.glue₃_eq_pantsGlue_pantsGlue_right W _ _ hW, RawCap.area_pantsGlue hφ hdφ hw h₀ h₁ h,
     RawCap.area_pantsGlue hφ hdφ hw' h h₂ h₃]
   abel

@@ -153,7 +153,9 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   placed side by side form a smooth based homotopy between collared concatenations, whose class is
   the product of theirs in the H-space `Ω M x`, conjugated by `Path.collaredTransHom`;
   `TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans` and
-  `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans` for caps.
+  `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans` for caps, and
+  `TauCeti.Floer.IsSmoothBasedCap.exists_collaredTrans`: the collared concatenation of two loops
+  with smooth based caps has one.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`: the integral over smooth
   based homotopies placed side by side is the sum of their integrals.
 * `TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`: raw caps placed side by side add
@@ -711,6 +713,14 @@ theorem loopwiseTrans (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ : IsSmoothB
   IsSmoothBasedHomotopy.of_eq_target (IsSmoothBasedHomotopy.loopwiseTrans hu₁ hu₂)
     (Path.collaredTrans_refl x)
 
+/-- **Smooth caps of a collared concatenation.** If `γ₁` and `γ₂` have smooth based caps, so does
+their collared concatenation: place the caps side by side (`IsSmoothBasedCap.loopwiseTrans`). -/
+theorem exists_collaredTrans (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u :=
+  let ⟨_, hu₁⟩ := h₁
+  let ⟨_, hu₂⟩ := h₂
+  ⟨_, hu₁.loopwiseTrans hu₂⟩
+
 /-- **The raw cap of smooth caps placed side by side.** The raw cap of the loopwise concatenation
 of smooth based caps `u₁` and `u₂` is obtained from the product of their raw caps in the H-space
 `Ω M x` through the class joining the concatenation of `γ₁` and `γ₂` to their collared
@@ -883,10 +893,7 @@ theorem RawCap.area_pantsGlue (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ =
     RawCap.area φ h₀ (RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
         D₁ D₂) =
       rectangleIntegral φ w (0, 0) (1, 1) + RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ := by
-  have h₁₂ : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u :=
-    let ⟨_, hu₁⟩ := h₁
-    let ⟨_, hu₂⟩ := h₂
-    ⟨_, hu₁.loopwiseTrans hu₂⟩
+  have h₁₂ := IsSmoothBasedCap.exists_collaredTrans h₁ h₂
   rw [← RawCap.comp_pantsGlue, RawCap.area_homotopyClass_comp hφ hdφ hw h₀ h₁₂,
     RawCap.area_pantsGlue_inv_collaredTransHom hφ hdφ h₁₂ h₁ h₂, add_assoc]
 
