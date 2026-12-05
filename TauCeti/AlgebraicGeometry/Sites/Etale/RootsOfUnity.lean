@@ -123,11 +123,10 @@ with `W ↦ W ⟶ X ⟶ S`. -/
 lemma smallEtalePullbackMuEtaleIso_hom_app {X : Scheme.{u}} (j : X ⟶ S) [Etale j]
     (W : X.Etaleᵒᵖ) :
     (smallEtalePullbackMuEtaleIso S n j).hom.hom.app W =
-      ((j.smallEtalePullbackIsoMapPushforward _).hom.app (muEtale S n)).hom.app W := by
-  simp only [smallEtalePullbackMuEtaleIso, Iso.trans_hom, Iso.app_hom,
-    Functor.FullyFaithful.preimageIso_hom, ObjectProperty.FullSubcategory.comp_hom,
-    ObjectProperty.homMk_hom, NatTrans.comp_app]
-  exact Category.comp_id _
+      ((j.smallEtalePullbackIsoMapPushforward _).hom.app (muEtale S n)).hom.app W :=
+  -- By definition, the left side is the right side followed by the component at `W` of
+  -- `NatIso.ofComponents (fun _ ↦ Iso.refl _)`, an identity.
+  Category.comp_id _
 
 variable {S n}
 
@@ -141,21 +140,33 @@ private lemma restrictRootsOfUnity_appTop_comp {U V : S.Etale} (f : V ⟶ U)
   simp only [restrictRootsOfUnity_coe_apply]
   rw [← CommRingCat.comp_apply, ← Hom.comp_appTop, MorphismProperty.Over.w f]
 
+/-- Over an étale `U ⟶ S`, the homomorphism `ℤ/n → Γ(U, μ_n)` sending `k` to the image of
+`ζ ^ k`. -/
+private noncomputable def zmodToMuEtaleApp (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etale) :
+    ULift.{u} (ZMod n) →+ Additive (rootsOfUnity n Γ(U.left, ⊤)) :=
+  (MonoidHom.toAdditiveRight
+    (TauCeti.zmodLift (restrictRootsOfUnity U.hom.appTop.hom n ζ) (Subtype.ext (by simp))
+      fun _ ↦ Group.isUnit _)).comp AddEquiv.ulift.toAddMonoidHom
+
+/-- `zmodToMuEtaleApp ζ U` sends the class of `k : ℤ` to `ζ ^ k`. -/
+private lemma zmodToMuEtaleApp_intCast (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etale) (k : ℤ) :
+    zmodToMuEtaleApp ζ U (ULift.up (k : ZMod n)) =
+      Additive.ofMul (restrictRootsOfUnity U.hom.appTop.hom n ζ ^ k) :=
+  -- By definition, `zmodToMuEtaleApp ζ U` evaluates `zmodLift` at `ofAdd k`.
+  congrArg Additive.ofMul
+    (TauCeti.zmodLift_ofAdd_intCast (G := rootsOfUnity n Γ(U.left, ⊤)) _ _ _ k)
+
 /-- The map from the constant presheaf `ℤ/n` to `μ_n` sending `k` to `ζ ^ k`. -/
 private noncomputable def constToMuEtale (ζ : rootsOfUnity n Γ(S, ⊤)) :
     (Functor.const S.Etaleᵒᵖ).obj (AddCommGrpCat.of (ULift.{u} (ZMod n))) ⟶ (muEtale S n).obj where
-  app U := AddCommGrpCat.ofHom ((MonoidHom.toAdditiveRight
-    (TauCeti.zmodLift (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ) (Subtype.ext (by simp))
-      fun _ ↦ Group.isUnit _)).comp AddEquiv.ulift.toAddMonoidHom)
+  app U := AddCommGrpCat.ofHom (zmodToMuEtaleApp ζ U.unop)
   naturality U V f := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun k ↦ by
     obtain ⟨m, hm⟩ := ZMod.intCast_surjective k.down
-    -- Both sides are values of composites of homomorphisms; `change` exposes them.
-    change Additive.ofMul (TauCeti.zmodLift (restrictRootsOfUnity V.unop.hom.appTop.hom n ζ) _ _
-        (.ofAdd k.down)) =
-      (muEtale S n).obj.map f (Additive.ofMul (TauCeti.zmodLift
-        (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ) _ _ (.ofAdd k.down)))
-    rw [← hm, TauCeti.zmodLift_ofAdd_intCast, TauCeti.zmodLift_ofAdd_intCast]
-    refine Eq.trans (congrArg Additive.ofMul ?_) (muEtale_map_apply S n f.unop _).symm
+    obtain rfl : ULift.up (m : ZMod n) = k := ULift.ext hm
+    -- Both sides are, by definition, values of `zmodToMuEtaleApp`.
+    refine (zmodToMuEtaleApp_intCast ζ V.unop m).trans <| .trans (congrArg Additive.ofMul ?_)
+      ((muEtale_map_apply S n f.unop _).symm.trans
+        (congrArg ((muEtale S n).obj.map f) (zmodToMuEtaleApp_intCast ζ U.unop m).symm))
     -- `toMul (ofMul x)` is `x` by definition.
     exact (congrArg (· ^ m) (restrictRootsOfUnity_appTop_comp f.unop ζ).symm).trans
       (map_zpow (restrictRootsOfUnity _ n) _ m).symm
@@ -164,17 +175,13 @@ private noncomputable def constToMuEtale (ζ : rootsOfUnity n Γ(S, ⊤)) :
 private lemma constToMuEtale_app_intCast (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etaleᵒᵖ) (k : ℤ) :
     (constToMuEtale ζ).app U (ULift.up (k : ZMod n)) =
       Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ k) :=
-  -- By definition, `constToMuEtale ζ` evaluates `zmodLift` at `ofAdd k`.
-  congrArg Additive.ofMul
-    (TauCeti.zmodLift_ofAdd_intCast (G := rootsOfUnity n Γ(U.unop.left, ⊤)) _ _ _ k)
+  zmodToMuEtaleApp_intCast ζ U.unop k
 
 /-- `constToMuEtale ζ` sends the class of `k : ℕ` over `U` to `ζ ^ k`. -/
 private lemma constToMuEtale_app_natCast (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etaleᵒᵖ) (k : ℕ) :
     (constToMuEtale ζ).app U (ULift.up (k : ZMod n)) =
-      Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ k) :=
-  -- By definition, `constToMuEtale ζ` evaluates `zmodLift` at `ofAdd k`.
-  congrArg Additive.ofMul
-    (TauCeti.zmodLift_ofAdd_natCast (G := rootsOfUnity n Γ(U.unop.left, ⊤)) _ _ _ k)
+      Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ k) := by
+  simpa using constToMuEtale_app_intCast ζ U k
 
 /-- On a scheme on which `n` is invertible, an `n`-th root of unity agrees near every point with
 a power of a given root `z` of `Φ_n`. -/
