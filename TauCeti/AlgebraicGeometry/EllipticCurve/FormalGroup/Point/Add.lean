@@ -63,11 +63,12 @@ case) and `formalPoint_add_of_ne` (the theorem below). The dichotomy the latter 
 source's `eq_or_eq_negPoint_of_x_cond`, ported as an iff alongside `formalPoint` in
 `Point/Basic.lean`.
 
-The argument here is a transposition of this repository's own `FormalGroup/Add/Assoc.lean`, whose
-private `thetaPoint_add` runs the same chord computation one level up — over a fraction field of
-the power-series ring rather than at a parameter — for the associativity of `formalAdd`. The
-scalar inputs come from the `Eval` and `PairEval` layers instead of that file's substitution
-layer, and `formalPoint` replaces its `thetaPoint`.
+The argument here is a transposition of this repository's own `FormalGroup/Add/Point.lean`, whose
+`thetaPoint_add_of_ne` and `thetaPoint_add_of_subst_separates` run the same chord computation one
+level up — over a field on which the power-series ring acts faithfully rather than at a parameter —
+supporting the associativity of `formalAdd` in `FormalGroup/Add/Assoc.lean`. The scalar inputs
+come from the `Eval` and `PairEval` layers instead of that file's substitution layer, and
+`formalPoint` replaces `FormalGroup/Point/Parameter.lean`'s `thetaPoint`.
 -/
 
 open Polynomial

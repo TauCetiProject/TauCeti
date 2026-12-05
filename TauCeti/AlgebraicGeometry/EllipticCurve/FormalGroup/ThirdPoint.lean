@@ -10,11 +10,13 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 /-!
 # The chord construction computes the group law
 
-Over a field, a point of a Weierstrass curve `W` away from the origin can be written in the
-`(z, w)`-chart of `WeierstrassCurve.formalW` as `(z / w, -1 / w)`, coming from the substitution
-`x = z / w`, `y = -1 / w`. This file proves that such a point is nonsingular, and that the chord
-construction in that chart computes the group law: the third intersection point of the chord
-through two of them is, after negation, their sum in `WeierstrassCurve.Affine.Point`.
+Over a field, an affine point `(x, y)` of a Weierstrass curve `W` with `y ≠ 0` corresponds under the
+substitution `x = z / w`, `y = -1 / w` to the `(z, w)`-chart coordinates `(z, w) = (-x / y, -1 / y)`
+of `WeierstrassCurve.formalW`, with affine `(x, y)`-coordinates `(z / w, -1 / w)`. This file proves
+that for two nonsingular such points with distinct `x`-coordinates, when the cubic obtained by
+substituting the chord `w = Λ z + N` has nonzero leading coefficient and its third root stays in
+the `(z, w)`-chart (`wT ≠ 0`), the negation of that third intersection point is their sum in
+`WeierstrassCurve.Affine.Point`.
 
 Everything here is an identity between field elements. The parameters `Λ`, `N` and `z₃` of the
 chord enter as hypotheses saying they satisfy the defining relations — the same relations that
@@ -23,7 +25,6 @@ file is independent of the power-series development and can be applied to it lat
 
 ## Main results
 
-* `WeierstrassCurve.chord_point_nonsingular`: a point of the `(z, w)`-chart is nonsingular.
 * `WeierstrassCurve.chord_point_add`: the third point of the chord computes the group law.
 
 ## References
@@ -35,7 +36,7 @@ file is independent of the power-series development and can be applied to it lat
 Adapted from Michael Stoll's `EllipticCurves` project
 (`github.com/MichaelStollBayreuth/EllipticCurves`, Apache-2.0, at `66889eada51a`),
 `EllipticCurves/WeierstrassFormalGroup/ThirdPoint.lean`, its `FieldChord` section —
-declarations `chord_x_ne`, `chord_point_nonsingular`, `chord_addX_addY` and `chord_point_add`.
+declarations `chord_x_ne`, `chord_addX_addY` and `chord_point_add`.
 -/
 
 public section
@@ -43,18 +44,6 @@ public section
 namespace WeierstrassCurve
 
 variable {F : Type*} [Field F] (W : WeierstrassCurve F)
-
-/-- The parametrized point `(q/w, -1/w)` is nonsingular whenever `(q, w)` satisfies the
-Weierstrass equation in the `(z, w)`-chart and the discriminant does not vanish. -/
-lemma chord_point_nonsingular {q w : F}
-    (hw : w = q ^ 3 + W.a₁ * q * w + W.a₂ * q ^ 2 * w + W.a₃ * w ^ 2 +
-      W.a₄ * q * w ^ 2 + W.a₆ * w ^ 3)
-    (hw0 : w ≠ 0) (hΔ : W.Δ ≠ 0) :
-    W.toAffine.Nonsingular (q / w) (-1 / w) := by
-  refine (W.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hΔ).mp ?_
-  rw [Affine.equation_iff]
-  field_simp
-  linear_combination hw
 
 /-- The cubic in the chord parameter left by substituting the line `w = Λ z + N` into the
 `(z, w)`-form of the Weierstrass equation, with its leading coefficient carried as the parameter
@@ -148,12 +137,13 @@ variable [DecidableEq F]
 
 /-- The chord construction computes the group law, at the level of nonsingular points.
 
-Let `(q₁, w₁)` and `(q₂, w₂)` be points of the `(z, w)`-chart whose affine points
-`(qᵢ / wᵢ, -1 / wᵢ)` are nonsingular with distinct `x`-coordinates, let `w = Λ z + N` be the
-chord through them, and let `T₃` be the third root of the cubic cut out by the chord (given by
-Vieta's formula `hT₃`), with `wT = Λ T₃ + N`. Then the sum of the two affine points is the point
-`(T₃ / wT, (1 - a₁ T₃ - a₃ wT) / wT)`, the negation of the third intersection point, and that
-point is nonsingular. -/
+Let `(q₁, w₁)` and `(q₂, w₂)` be points of the `(z, w)`-chart (`hw₁`, `hw₂`) whose affine points
+`(qᵢ / wᵢ, -1 / wᵢ)` are nonsingular (`h₁`, `h₂`) with distinct `x`-coordinates (`hx`), let
+`w = Λ z + N` be the chord through them (`hslope`, `hN`), assume the cubic cut out by the chord has
+nonzero leading coefficient (`hA`), and let `T₃` be its third root (given by Vieta's formula `hT₃`)
+with `wT = Λ T₃ + N` lying in the `(z, w)`-chart (`hwT0`). Then the sum of the two affine points is
+the point `(T₃ / wT, (1 - a₁ T₃ - a₃ wT) / wT)`, the negation of the third intersection point, and
+that point is nonsingular. -/
 lemma chord_point_add {q₁ q₂ w₁ w₂ Λ N T₃ wT : F}
     (hw₁ : w₁ = q₁ ^ 3 + W.a₁ * q₁ * w₁ + W.a₂ * q₁ ^ 2 * w₁ + W.a₃ * w₁ ^ 2 +
       W.a₄ * q₁ * w₁ ^ 2 + W.a₆ * w₁ ^ 3)

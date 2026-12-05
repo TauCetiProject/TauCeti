@@ -32,9 +32,16 @@ what makes `formalInverse` a power series at all.
   `WeierstrassCurve.subst_formalInverse_formalInverseDenom`: the two substitution identities the
   involution is assembled from, giving the `w`-coordinate and the denominator at the negative
   point.
+* `WeierstrassCurve.subst_formalInverse_eq`, `WeierstrassCurve.subst_formalInverseDenom_eq`, and
+  `WeierstrassCurve.subst_formalW_subst_formalInverse`: parameter-level forms of the formal
+  inverse, its denominator, and `w(ι(q))`.
 * `WeierstrassCurve.isUnit_formalInverseDenom`: the denominator is a unit.
-* `WeierstrassCurve.constantCoeff_formalInverse`: `ι(0) = 0`, so `ι` may itself be substituted
-  into a power series — `WeierstrassCurve.hasSubst_formalInverse`.
+* `WeierstrassCurve.constantCoeff_formalInverse`,
+  `WeierstrassCurve.subst_formalInverse_eq_zero_iff`, and
+  `WeierstrassCurve.constantCoeff_subst_formalInverse_and_ne_zero`: `ι(0) = 0`, so `ι` may itself
+  be substituted into a power series (`WeierstrassCurve.hasSubst_formalInverse`), `ι(q) = 0 ↔ q = 0`
+  for every substitutable parameter `q` over any commutative ring, and `ι` preserves parameters
+  with vanishing constant coefficient and nonzero value.
 
 ## Implementation notes
 
@@ -61,6 +68,12 @@ name is already taken, in `FormalGroup/WExpansion.lean`, by the unit part `w(z) 
 is a different series (it is the source's `vSeries`). The source proves the substitution
 identities through its own private `wStep` recursion; this file uses the `w`-equation API of
 `FormalGroup/WExpansion.lean` instead, so the source's `wStepAt` lemmas are not ported.
+
+The single-parameter helpers `subst_formalInverseDenom_mul`, `subst_formalInverse_eq`,
+`subst_formalInverseDenom_eq`, and `subst_formalW_subst_formalInverse` are likewise adapted
+from `single_u_mul`, `single_iota_eq`, `single_u_eq`, and `single_wIota` in
+`EllipticCurves/WeierstrassFormalGroup/ThirdPoint.lean` (at the same commit), proved as
+transports of the one-variable identities above along `PowerSeries.subst q`.
 -/
 
 public section
@@ -212,5 +225,73 @@ theorem map_formalInverse :
     map_formalInverseDenom W φ]
 
 end BaseChange
+
+/-! ### The formal inverse at a parameter -/
+
+/-- The denominator of the formal inverse, read at a parameter, still multiplies its `invOfUnit`
+to `1`: substituting is a ring map, so it carries `mul_invOfUnit_formalInverseDenom` along. -/
+theorem subst_formalInverseDenom_mul {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : PowerSeries.HasSubst q) :
+    PowerSeries.subst q (formalInverseDenom W) *
+        PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1) = 1 := by
+  have h := congrArg (PowerSeries.substAlgHom hq) (mul_invOfUnit_formalInverseDenom W)
+  simp only [map_mul, map_one] at h
+  simpa only [PowerSeries.coe_substAlgHom hq] using h
+
+/-- The formal inverse read at a parameter: `ι(q) = -(q * u(q)⁻¹)`. -/
+theorem subst_formalInverse_eq {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : PowerSeries.HasSubst q) :
+    PowerSeries.subst q (formalInverse W) =
+      -(q * PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
+  rw [formalInverse_def, ← PowerSeries.coe_substAlgHom hq]
+  simp only [map_neg, map_mul]
+  rw [PowerSeries.coe_substAlgHom hq, PowerSeries.subst_X hq]
+
+/-- Over any commutative ring, the formal inverse at a substitutable parameter vanishes if and only
+if the parameter vanishes: `ι(q) = -(q * u(q)⁻¹)` where `u(q)` is a unit. -/
+@[simp]
+theorem subst_formalInverse_eq_zero_iff {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : PowerSeries.HasSubst q) :
+    PowerSeries.subst q (formalInverse W) = 0 ↔ q = 0 := by
+  have hu : IsUnit (PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1)) :=
+    isUnit_iff_exists_inv'.2 ⟨_, W.subst_formalInverseDenom_mul hq⟩
+  rw [W.subst_formalInverse_eq hq, neg_eq_zero, hu.mul_left_eq_zero]
+
+/-- Over a nontrivial commutative ring, the formal inverse `ι(z) = -z + ⋯` is nonzero. -/
+@[simp]
+theorem formalInverse_ne_zero [Nontrivial R] : formalInverse W ≠ 0 := by
+  simpa only [PowerSeries.X_subst] using
+    (W.subst_formalInverse_eq_zero_iff PowerSeries.HasSubst.X').not.mpr PowerSeries.X_ne_zero
+
+/-- Substituting into the formal inverse preserves parameters with vanishing constant coefficient
+and nonzero value. -/
+theorem constantCoeff_subst_formalInverse_and_ne_zero {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : MvPowerSeries.constantCoeff q = 0) (hq0 : q ≠ 0) :
+    MvPowerSeries.constantCoeff (PowerSeries.subst q (formalInverse W)) = 0 ∧
+      PowerSeries.subst q (formalInverse W) ≠ 0 :=
+  ⟨PowerSeries.constantCoeff_subst_eq_zero hq (formalInverse W) (constantCoeff_formalInverse W),
+    (W.subst_formalInverse_eq_zero_iff (PowerSeries.HasSubst.of_constantCoeff_zero hq)).not.mpr
+      hq0⟩
+
+/-- The denominator of the formal inverse read at a parameter, written out. -/
+theorem subst_formalInverseDenom_eq {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : PowerSeries.HasSubst q) :
+    PowerSeries.subst q (formalInverseDenom W) =
+      1 - MvPowerSeries.C W.a₁ * q - MvPowerSeries.C W.a₃ * PowerSeries.subst q (formalW W) := by
+  rw [formalInverseDenom_def, ← PowerSeries.coe_substAlgHom hq]
+  simp only [map_sub, map_one, map_mul, PowerSeries.substAlgHom_X,
+    PowerSeries.coe_substAlgHom, PowerSeries.subst_C]
+
+/-- The `w`-expansion at the inverted parameter: `w(ι(q)) = -(w(q) * u(q)⁻¹)`.
+
+This is the one-variable `subst_formalInverse_formalW` carried through the substitution `q`. -/
+theorem subst_formalW_subst_formalInverse {σ : Type*} {q : MvPowerSeries σ R}
+    (hq : PowerSeries.HasSubst q) :
+    PowerSeries.subst (PowerSeries.subst q (formalInverse W)) (formalW W) =
+      -(PowerSeries.subst q (formalW W) *
+        PowerSeries.subst q (PowerSeries.invOfUnit (formalInverseDenom W) 1)) := by
+  rw [← PowerSeries.subst_comp_subst_apply (hasSubst_formalInverse W) hq,
+    subst_formalInverse_formalW, ← PowerSeries.coe_substAlgHom hq]
+  simp only [map_neg, map_mul]
 
 end WeierstrassCurve
