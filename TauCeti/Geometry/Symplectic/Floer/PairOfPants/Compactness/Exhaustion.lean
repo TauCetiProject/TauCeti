@@ -472,8 +472,9 @@ threshold `δ > 0` with the following property. Let `Tₖ → ∞`, and let `u�
 * the solutions converge to `v` on `S \ Z`, locally uniformly after applying `e` and pointwise in
   `M`.
 
-No condition is put on the images of the solutions, nor on the solutions outside the truncations;
-the energy that escapes along the ends is not seen by `v`. -/
+No condition is put on the images of the solutions, and outside the truncations only regularity is
+required: neither the Floer equation nor an energy bound. The energy that escapes along the ends is
+not seen by `v`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairOfPants_of_truncation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
