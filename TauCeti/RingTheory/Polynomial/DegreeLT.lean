@@ -108,10 +108,9 @@ theorem _root_.LinearMap.forall_mem_degreeLT_map_eq_zero_iff
     {M : Type*} [AddCommMonoid M] [Module R M] (f : R[X] →ₗ[R] M) {n : ℕ} :
     (∀ P ∈ degreeLT R n, f P = 0) ↔ ∀ i < n, f (X ^ i) = 0 := by
   classical
-  have h : degreeLT R n ≤ LinearMap.ker f ↔ ∀ i < n, f (X ^ i) = 0 := by
-    rw [degreeLT_eq_span_X_pow, Submodule.span_le]
-    simp [Set.subset_def]
-  exact h
+  simp only [← LinearMap.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
+  rw [degreeLT_eq_span_X_pow, Submodule.span_le]
+  simp [Set.subset_def]
 
 /-- A change of coefficients preserves the degree bound. -/
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}
