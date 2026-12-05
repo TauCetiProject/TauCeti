@@ -61,8 +61,7 @@ lemma RatEquivFamily.degree_cycle (F : RatEquivFamily X 0) :
   refine Finset.sum_eq_zero fun j _ ↦ ?_
   let _ : (F.W j).Over (Spec (.of k)) := ⟨F.i j ≫ X ↘ Spec (.of k)⟩
   have : (F.i j).IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : IsProper (F.W j ↘ Spec (.of k)) :=
-    inferInstanceAs (IsProper (F.i j ≫ X ↘ Spec (.of k)))
+  have := (F.i j).isProper_over (Spec (.of k))
   have : (F.W j).IsCurveOver k := by
     refine ⟨?_⟩
     obtain ⟨n, hn, hn'⟩ := mem_pointsOfDimension.mp (F.genericPoint_mem j)

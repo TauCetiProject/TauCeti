@@ -18,7 +18,7 @@ along the structure morphism `𝔸¹_k ⟶ Spec k`, which is not proper, is the 
 which is `1` under `CH_0(Spec k) ≃ ℤ`. So the cycle-level pushforward along `𝔸¹_k ⟶ Spec k`
 induces no map `CH_0(𝔸¹_k) ⟶ CH_0(Spec k)`: proper pushforward on Chow groups needs properness.
 
-For the same reason the degree of zero-cycles `Chow.cyclesDegree`, which is defined on
+For the same reason the degree of zero-cycles `Chow.cyclesDegree`, which descends to
 `CH_0` for proper schemes over `k` (`TauCeti.AlgebraicGeometry.Chow.ChowGroup.degree`), does not
 descend to `CH_0(𝔸¹_k)`: `[0]` has zero class but degree one (`not_exists_degree_affineLine`).
 -/
