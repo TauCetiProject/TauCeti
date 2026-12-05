@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Prod
-public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!
@@ -105,6 +103,7 @@ theorem relativeSquare_apply (hP : (P.compl₂ j).IsSymm) (x : A) :
   relativeSquare_eq_of_apply_eq hP rfl
 
 /-- Outside the range of `j` the relative square is `0`. -/
+@[simp]
 theorem relativeSquare_of_notMem_range {c : B} (hc : c ∉ range j) : P.relativeSquare j c = 0 :=
   dite_eq_right hc
 
@@ -174,6 +173,7 @@ variable {R A B : Type*} [CommRing R] [AddCommGroup A] [Module R A] [AddCommGrou
   {P : A →ₗ[R] B →ₗ[R] R} {j : A →ₗ[R] B}
 
 /-- The relative square is even: `(-c)² = c²`. -/
+@[simp]
 theorem relativeSquare_neg (hP : (P.compl₂ j).IsSymm) (c : B) :
     P.relativeSquare j (-c) = P.relativeSquare j c := by
   by_cases hc : c ∈ range j
