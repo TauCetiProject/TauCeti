@@ -152,32 +152,19 @@ theorem not_isIrrZ_subquotient_of_isNilpotent_smulLeft_sub_one (ha : a ∈ Set.c
     (N : Submodule R M) (P : Submodule R N) [IsSimpleModule R (N ⧸ P)] :
     ¬ IsIrrZ a (N ⧸ P) := by
   have : Nontrivial (N ⧸ P) := IsSimpleModule.nontrivial R _
-  obtain ⟨n, hn⟩ := hnil
   intro hF
-  have hbij : Function.Bijective
-      (Module.End.smulLeft (a - 1) (Set.sub_mem_center ha Set.one_mem_center) :
-      Module.End R (N ⧸ P)) :=
-    (isIrrZ_iff_bijective_smulLeft_sub_one ha).mp hF
-  have hpow : ∀ x : N ⧸ P, ((a - 1) ^ n) • x = 0 := by
-    intro x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective P x
-    rw [← Submodule.Quotient.mk_smul]
-    have h0 : ((a - 1) ^ n) • (y : M) = 0 := by
-      have h1 : ((Module.End.smulLeft (a - 1) (Set.sub_mem_center ha Set.one_mem_center) :
-          Module.End R M) ^ n) (y : M) = 0 := by
-        rw [hn]
-        rfl
-      rwa [Module.End.pow_apply_eq_pow_smul _ (Module.End.smulLeft_apply _ _)] at h1
-    have hz : ((a - 1) ^ n) • y = 0 :=
-      Subtype.ext (by simpa using h0)
-    rw [hz]
-    exact Submodule.Quotient.mk_zero P
-  obtain ⟨x, hx⟩ : ∃ x : N ⧸ P, x ≠ 0 := exists_ne (0 : N ⧸ P)
-  have hψn : ((Module.End.smulLeft (a - 1) (Set.sub_mem_center ha Set.one_mem_center) :
-      Module.End R (N ⧸ P)) ^ n) x = 0 := by
-    rw [Module.End.pow_apply_eq_pow_smul _ (Module.End.smulLeft_apply _ _)]
-    exact hpow x
-  exact hx ((Module.End.iterate_bijective hbij n).1 (by rw [hψn]; simp))
+  have hc := Set.sub_mem_center ha Set.one_mem_center
+  have hN : Set.MapsTo (Module.End.smulLeft (a - 1) hc : Module.End R M) N N :=
+    fun _ hx ↦ N.smul_mem _ hx
+  have hP : P ≤ P.comap ((Module.End.smulLeft (a - 1) hc : Module.End R M).restrict hN) :=
+    fun _ hx ↦ P.smul_mem (a - 1) hx
+  have hQ : P.mapQ P ((Module.End.smulLeft (a - 1) hc : Module.End R M).restrict hN) hP =
+      (Module.End.smulLeft (a - 1) hc : Module.End R (N ⧸ P)) := by
+    ext; rfl
+  have hnilQ := Module.End.IsNilpotent.mapQ hP (Module.End.isNilpotent.restrict hN hnil)
+  rw [hQ] at hnilQ
+  exact hnilQ.not_isUnit (Module.End.isUnit_iff _ |>.mpr
+    ((isIrrZ_iff_bijective_smulLeft_sub_one ha).mp hF))
 
 /-- A regular scalar action of `a - 1` on an Artinian module stays nonzero on every
 simple subquotient: some vector of the subquotient is moved by `a`. -/
