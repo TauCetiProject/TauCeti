@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
