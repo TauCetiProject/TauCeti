@@ -199,8 +199,8 @@ theorem ae_eq_zero_off_dsupport_frameCurrent
   have hz := (localMass_eq_zero_iff_isVanishingOn T (dsupport T)ᶜ).2
     (isVanishingOn_compl_dsupport T)
   rw [localMass_frameCurrent hθi hτ hτo isClosed_dsupport.isOpen_compl] at hz
-  have hm := (hθi.mono_set (show (dsupport T)ᶜ ∩ (Ω : Set V) ⊆ Ω from inter_subset_right)
-    ).aestronglyMeasurable.aemeasurable.eNorm
+  have hsubset : (dsupport T)ᶜ ∩ (Ω : Set V) ⊆ Ω := inter_subset_right
+  have hm := (hθi.mono_set hsubset).aestronglyMeasurable.aemeasurable.eNorm
   have hzero := (lintegral_eq_zero_iff' hm).1 hz
   filter_upwards [(ae_restrict_iff'
     (isClosed_dsupport.measurableSet.compl.inter Ω.isOpen.measurableSet)).1 hzero]

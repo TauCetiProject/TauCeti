@@ -5,19 +5,12 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.OrientedFrame
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
-import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
 
 /-!
 # Signed multiplicities in bi-Lipschitz current charts
@@ -49,55 +42,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V] {k : ℕ}
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
-
-/-- On a measurable parameter domain, the Jacobian times the multiplicity-weighted evaluation on
-an orthonormal tangent frame equals a measurable integer multiplicity `m` times evaluation on the
-derivative of the parametrization, with `|m| = |θ ∘ f|`. The tangent-cone hypothesis requires
-density zero outside cones about the span of the frame wherever the multiplicity is nonzero.
-The identity holds simultaneously for all alternating forms at almost every parameter. -/
-theorem exists_integer_multiplicity_pullback_of_tangent_frame
-    {θ : V → ℤ} {τ : V → Fin k → V} {B : Set D} {f : D → V}
-    (hθ : Measurable (θ ∘ f)) (hτ : Measurable (τ ∘ f)) (hB : MeasurableSet B)
-    (hτo : ∀ᵐ u ∂volume.restrict B, θ (f u) ≠ 0 → Orthonormal ℝ (τ (f u)))
-    (htan : ∀ᵐ y ∂μHE[k], y ∈ f '' B → θ y ≠ 0 →
-      DensityZeroOutsideCones k (f '' B) y (Submodule.span ℝ (range (τ y)))) :
-    ∃ m : D → ℤ, Measurable m ∧ (∀ u, |m u| = |θ (f u)|) ∧
-      ∀ᵐ u ∂volume.restrict B, ∀ ω : V [⋀^Fin k]→L[ℝ] ℝ,
-        (fderiv ℝ f u).normDet * ((θ (f u) : ℝ) * ω (τ (f u))) =
-          (m u : ℝ) * ω (fderiv ℝ f u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
-  set b := EuclideanSpace.basisFun (Fin k) ℝ
-  let e (u : D) := gramSchmidtNormed ℝ ((fderiv ℝ f u) ∘ b)
-  have hem (i : Fin k) : Measurable fun u ↦ e u i :=
-    Measurable.gramSchmidtNormed (fun j ↦ measurable_fderiv_apply_const ℝ f (b j)) i
-  have he : Measurable e := Measurable.of_eval hem
-  let m (u : D) := frameSign (e u) (τ (f u)) * θ (f u)
-  refine ⟨m, (he.frameSign hτ).mul hθ, fun u ↦ by simp [m, abs_mul, abs_frameSign], ?_⟩
-  filter_upwards [ae_eq_range_fderiv_of_densityZeroOutsideCones hB htan, hτo] with u hu hτu ω
-  have hω : ω ((fderiv ℝ f u) ∘ b) = (fderiv ℝ f u).normDet * ω (e u) :=
-    ω.apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed (fderiv ℝ f u).toLinearMap b
-  rw [hω]
-  by_cases hz : θ (f u) = 0
-  · have hm : m u = 0 := by simp [m, hz]
-    simp [hm, hz]
-  by_cases hJ : (fderiv ℝ f u).normDet = 0
-  · simp [hJ]
-  have hinj := ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hJ
-  have ho := hτu hz
-  have hrange := hu hJ hz (by simpa using (finrank_span_eq_card ho.linearIndependent).le)
-  have heo : Orthonormal ℝ (e u) := gramSchmidtNormed_orthonormal
-    (b.toBasis.linearIndependent.map_injOn (fderiv ℝ f u).toLinearMap hinj.injOn)
-  have hspan : ∀ j, τ (f u) j ∈ Submodule.span ℝ (range (e u)) := by
-    intro j
-    rw [show Submodule.span ℝ (range (e u)) = (fderiv ℝ f u).range by
-      dsimp only [e]
-      rw [span_gramSchmidtNormed_range, span_gramSchmidt]
-      simpa only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using
-        (b.toBasis.range_eq_span_comp (fderiv ℝ f u).toLinearMap).symm, ← hrange]
-    exact Submodule.subset_span (mem_range_self j)
-  have hpair : ω (τ (f u)) = (frameSign (e u) (τ (f u)) : ℝ) * ω (e u) := by
-    simpa [zsmul_eq_mul] using ω.toAlternatingMap.map_eq_frameSign_smul_of_mem_span heo ho hspan
-  rw [hpair]
-  simp [m, mul_comm, mul_assoc, mul_left_comm]
 
 private theorem integral_image_eq_signed_pullback
     {θ : V → ℤ} {τ : V → Fin k → V} {B : Set D} {f : D → V} {m : D → ℤ} {K : ℝ≥0}
@@ -204,10 +148,10 @@ theorem IsIntegerRectifiable.exists_hasSum_bilipschitz_patch_integrals
     by_contra hn
     have hz' : (θ y : ℝ) = 0 := hy h.2 hn
     exact h.1 (by exact_mod_cast hz')
+  have hsubset : S ∩ dsupport T ⊆ {y | θ y ≠ 0} := inter_subset_left.trans inter_subset_left
   obtain ⟨B, f, K, L, hB, hA, hf, hdis, hsub, hcov⟩ :=
-    (hS.mono (show S ∩ dsupport T ⊆ _ from inter_subset_left.trans inter_subset_left)
-      ).exists_disjoint_measurable_bilipschitz_cover (hSm.inter isClosed_dsupport.measurableSet
-      ).nullMeasurableSet
+    (hS.mono hsubset).exists_disjoint_measurable_bilipschitz_cover
+      (hSm.inter isClosed_dsupport.measurableSet).nullMeasurableSet
   have hcover := hcov.trans hSsupport
   have ht' (i : ℕ) : ∀ᵐ y ∂μHE[k], y ∈ f i '' B i → θ y ≠ 0 →
       DensityZeroOutsideCones k (f i '' B i) y (Submodule.span ℝ (range (τ y))) :=

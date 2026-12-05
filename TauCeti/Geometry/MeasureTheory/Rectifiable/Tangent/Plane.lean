@@ -11,7 +11,6 @@ public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import TauCeti.Analysis.Normed.Module.RelativeApproximation
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Closedness
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
@@ -191,15 +190,13 @@ theorem ae_eq_range_fderiv_of_densityZeroOutsideCones
       finrank ℝ (Q (f u)) ≤ k → Q (f u) = (fderiv ℝ f u).range := by
   let G := {u | DifferentiableAt ℝ f u ∧ (fderiv ℝ f u).normDet ≠ 0}
   have hG : MeasurableSet G := measurableSet_setOf_differentiableAt_normDet_ne_zero f
-  obtain ⟨C, A, hC, -, hcov, hinj, happ⟩ :=
-    exists_partition_linear_approximation_of_hasFDerivWithinAt (hB.inter hG)
+  obtain ⟨C, L, K, hC, -, hcov, hbi⟩ :=
+    exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt (hB.inter hG)
       (fun u hu ↦ hu.2.1.hasFDerivAt.hasFDerivWithinAt)
       (fun u hu ↦ ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hu.2.2)
-      (δ := 2⁻¹) (by norm_num)
   have hc (i : ℕ) : ∀ᵐ u ∂volume, u ∈ C i → P (f u) → finrank ℝ (Q (f u)) ≤ k →
       Q (f u) = (fderiv ℝ f u).range := by
-    obtain ⟨L, hi⟩ := exists_antilipschitzWith_domRestrict_of_approx (hinj i)
-      (by norm_num) (happ i)
+    have hi := (hbi i).2
     have hsub : C i ⊆ B ∩ G := hcov ▸ subset_iUnion C i
     have hc' := (ae_restrict_iff' (hC i)).2
       (hi.ae_addHaar_of_euclideanHausdorffMeasure_image volume (by
