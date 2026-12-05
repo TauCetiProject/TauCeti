@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.ThreeDim
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.MeasureTheory.Function.L2Space
@@ -32,16 +27,9 @@ The *helicity* of `u` is `∫ ⟪u, ω⟫`. This file proves that the helicity o
 the Euler equations on `ℝ³` (`TauCeti.IsEulerHsSolution`, `s > 5 / 2`) is conserved
 (`TauCeti.IsEulerHsSolution.integral_inner_eq_of_vorticity_eq`).
 
-Two facts about the curl underlie the proof.
-
-* The curl is symmetric for the `L²` pairing: `∫ ⟪U, curl V⟫ = ∫ ⟪curl U, V⟫` whenever the products
-  of `U`, `V` and their derivatives are integrable
-  (`TauCeti.integral_inner_eq_integral_inner_of_vorticity_eq`). Each of the three terms of
-  `⟪U, ∑ⱼ eⱼ × ∂ⱼV⟫` is integrated by parts in the direction `eⱼ`.
-* The curl is weakly divergence-free: `ω` is solenoidal for every `C¹` field `u`
-  (`TauCeti.isSolenoidalOn_of_vorticity_eq`). This is the symmetry above against a test gradient
-  `∇φ`, whose curl vanishes because the Hessian of `φ` is symmetric
-  (`TauCeti.vorticity_gradient`).
+Two facts about the curl underlie the proof: it is symmetric for the `L²` pairing,
+`∫ ⟪U, curl V⟫ = ∫ ⟪curl U, V⟫` (`TauCeti.integral_inner_eq_integral_inner_of_vorticity_eq`), and
+it is weakly divergence-free (`TauCeti.isSolenoidalOn_of_vorticity_eq`).
 
 For an `Hˢ` solution the velocity `t ↦ u t` is differentiable in `L²` and the vorticity
 `t ↦ ω t` is continuous in `L²`. By the symmetry of the curl, the difference quotient of the
@@ -54,8 +42,6 @@ divergence-free condition on `u` is not used.
 
 ## Main results
 
-* `TauCeti.integral_inner_eq_integral_inner_of_vorticity_eq`: `∫ ⟪U, curl V⟫ = ∫ ⟪curl U, V⟫`.
-* `TauCeti.isSolenoidalOn_of_vorticity_eq`: `div curl u = 0` weakly, for `u` of class `C¹`.
 * `TauCeti.IsEulerHsSolution.memLp_two_of_vorticity_eq`: the vorticity of an `Hˢ` solution is
   square integrable, so its helicity density is integrable
   (`TauCeti.IsEulerHsSolution.integrable_inner_of_vorticity_eq`).
@@ -80,95 +66,6 @@ open scoped BesselPotentialSpace Gradient InnerProductSpace
 namespace TauCeti
 
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
-
-/-! ### The vorticity vector -/
-
-/-- **The vorticity vector is the curl.** If the vorticity tensor of `u` at `x` is the cross
-product with `ω`, then `ω = ∑ⱼ eⱼ × ∂ⱼu(x)` in the standard basis `(eⱼ)` of `ℝ³`. -/
-theorem eq_sum_euclideanCrossProduct_of_vorticity_eq {u : ℝ³ → ℝ³} {x ω : ℝ³}
-    (hω : ∀ v, vorticity u x v = euclideanCrossProduct ω v) :
-    ω = ∑ j, euclideanCrossProduct (EuclideanSpace.single j 1)
-      (fderiv ℝ u x (EuclideanSpace.single j 1)) := by
-  refine euclideanCrossProduct_injective (LinearMap.ext fun v ↦ ?_)
-  rw [← hω, vorticity_eq_fderiv_sub_adjoint, sub_adjoint_apply_eq_euclideanCrossProduct_sum]
-
-/-- The vorticity vector of a `C¹` field is continuous. -/
-theorem continuous_of_vorticity_eq {u ω : ℝ³ → ℝ³} (hu : ContDiff ℝ 1 u)
-    (hω : ∀ x v, vorticity u x v = euclideanCrossProduct (ω x) v) : Continuous ω := by
-  rw [show ω = _ from funext fun x ↦ eq_sum_euclideanCrossProduct_of_vorticity_eq (hω x)]
-  exact continuous_finsetSum _ fun j _ ↦ (LinearMap.continuous_of_finiteDimensional _).comp
-    ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-
-variable {μ : Measure ℝ³} [μ.IsAddHaarMeasure]
-
-/-- **The curl is symmetric.** Let `U` and `V` be differentiable fields on `ℝ³` with vorticity
-vectors `ωU = curl U` and `ωV = curl V`. If `‖U‖ ‖V‖`, `‖U‖ ‖∇V‖` and `‖∇U‖ ‖V‖` are integrable,
-then `∫ ⟪U, curl V⟫ = ∫ ⟪curl U, V⟫`. -/
-theorem integral_inner_eq_integral_inner_of_vorticity_eq {U V ωU ωV : ℝ³ → ℝ³}
-    (hU : Differentiable ℝ U) (hV : Differentiable ℝ V)
-    (hωU : ∀ x v, vorticity U x v = euclideanCrossProduct (ωU x) v)
-    (hωV : ∀ x v, vorticity V x v = euclideanCrossProduct (ωV x) v)
-    (hUV : Integrable (fun x ↦ ‖U x‖ * ‖V x‖) μ)
-    (hUV' : Integrable (fun x ↦ ‖U x‖ * ‖fderiv ℝ V x‖) μ)
-    (hU'V : Integrable (fun x ↦ ‖fderiv ℝ U x‖ * ‖V x‖) μ) :
-    ∫ x, ⟪U x, ωV x⟫_ℝ ∂μ = ∫ x, ⟪ωU x, V x⟫_ℝ ∂μ := by
-  set e : Fin 3 → ℝ³ := fun j ↦ EuclideanSpace.single j 1
-  -- The bilinear form `(f, g) ↦ ⟪f, eⱼ × g⟫`.
-  let B (j : Fin 3) : ℝ³ →L[ℝ] ℝ³ →L[ℝ] ℝ := (innerSL ℝ).bilinearComp (.id ℝ ℝ³)
-    (LinearMap.toContinuousLinearMap (euclideanCrossProduct (e j)))
-  have hB (j : Fin 3) (f g : ℝ³) : B j f g = ⟪f, euclideanCrossProduct (e j) g⟫_ℝ := by
-    simp [B]
-  -- Each pairing is integrable: it is bounded by `‖B j‖` times one of the integrable products.
-  have hbound {f g : ℝ³ → ℝ³} {h : ℝ³ → ℝ} (hf : AEStronglyMeasurable f μ)
-      (hg : AEStronglyMeasurable g μ) (hh : Integrable h μ) (hle : ∀ x, ‖f x‖ * ‖g x‖ ≤ h x)
-      (j : Fin 3) : Integrable (fun x ↦ B j (f x) (g x)) μ := by
-    refine (hh.const_mul ‖B j‖).mono' ((B j).continuous₂.comp_aestronglyMeasurable₂ hf hg)
-      (.of_forall fun x ↦ ?_)
-    exact ((B j).le_opNorm₂ _ _).trans (by rw [mul_assoc]; gcongr; exact hle x)
-  have hdir {W : ℝ³ → ℝ³} (j : Fin 3) (x : ℝ³) : ‖fderiv ℝ W x (e j)‖ ≤ ‖fderiv ℝ W x‖ :=
-    ((fderiv ℝ W x).le_opNorm _).trans (by simp [e])
-  have hdirm {W : ℝ³ → ℝ³} (j : Fin 3) : AEStronglyMeasurable (fun x ↦ fderiv ℝ W x (e j)) μ :=
-    ((measurable_fderiv ℝ W).apply_continuousLinearMap _).aestronglyMeasurable
-  have hUm : AEStronglyMeasurable U μ := hU.continuous.aestronglyMeasurable
-  have hVm : AEStronglyMeasurable V μ := hV.continuous.aestronglyMeasurable
-  have h₀ (j : Fin 3) := hbound hUm hVm hUV (fun _ ↦ le_rfl) j
-  have h₁ (j : Fin 3) := hbound hUm (hdirm (W := V) j) hUV'
-    (fun x ↦ mul_le_mul_of_nonneg_left (hdir j x) (norm_nonneg _)) j
-  have h₂ (j : Fin 3) := hbound (hdirm (W := U) j) hVm hU'V
-    (fun x ↦ mul_le_mul_of_nonneg_right (hdir j x) (norm_nonneg _)) j
-  -- Both integrands are sums of the pairings over the standard basis.
-  have hpt₁ (x : ℝ³) : ⟪U x, ωV x⟫_ℝ = ∑ j, B j (U x) (fderiv ℝ V x (e j)) := by
-    simp [eq_sum_euclideanCrossProduct_of_vorticity_eq (hωV x), inner_sum, hB, e]
-  have hpt₂ (x : ℝ³) : ⟪ωU x, V x⟫_ℝ = ∑ j, -B j (fderiv ℝ U x (e j)) (V x) := by
-    rw [eq_sum_euclideanCrossProduct_of_vorticity_eq (hωU x), sum_inner]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hB, inner_euclideanCrossProduct_left]
-  simp_rw [hpt₁, hpt₂]
-  rw [integral_finsetSum _ fun j _ ↦ h₁ j,
-    integral_finsetSum (f := fun j x ↦ -B j (fderiv ℝ U x (e j)) (V x)) _ fun j _ ↦ (h₂ j).neg]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [integral_neg]
-  exact integral_bilinear_fderiv_right_eq_neg_left_of_integrable (h₂ j) (h₁ j) (h₀ j)
-    (fun x _ ↦ hU x) (fun x _ ↦ hV x)
-
-/-- **The curl is divergence-free.** The vorticity vector `ω = curl u` of a `C¹` field `u` on `ℝ³`
-is solenoidal: `∫ ⟪ω, ∇φ⟫ = 0` for every test function `φ`. -/
-theorem isSolenoidalOn_of_vorticity_eq {u ω : ℝ³ → ℝ³} (hu : ContDiff ℝ 1 u)
-    (hω : ∀ x v, vorticity u x v = euclideanCrossProduct (ω x) v) : IsSolenoidalOn μ ⊤ ω := by
-  refine isSolenoidalOn_iff.2
-    ⟨(continuous_of_vorticity_eq hu hω).locallyIntegrable.locallyIntegrableOn _, fun φ ↦ ?_⟩
-  -- Pair `ω` with the curl-free field `∇φ`, which has compact support.
-  have hg : ContDiff ℝ 1 (∇ (φ : ℝ³ → ℝ)) := φ.contDiff.gradient_right (by simp)
-  have hcs : HasCompactSupport (∇ (φ : ℝ³ → ℝ)) := φ.hasCompactSupport.gradient
-  have hD := (hg.continuous_fderiv one_ne_zero).norm
-  have hDu := (hu.continuous_fderiv one_ne_zero).norm
-  have h := integral_inner_eq_integral_inner_of_vorticity_eq (μ := μ) (ωU := 0)
-    (hg.differentiable one_ne_zero) (hu.differentiable one_ne_zero)
-    (fun x v ↦ by simp [vorticity_gradient (φ.contDiff.contDiffAt.of_le (by simp))]) hω
-    ((hg.continuous.norm.mul hu.continuous.norm).integrable_of_hasCompactSupport
-      hcs.norm.mul_right)
-    ((hg.continuous.norm.mul hDu).integrable_of_hasCompactSupport hcs.norm.mul_right)
-    ((hD.mul hu.continuous.norm).integrable_of_hasCompactSupport (hcs.fderiv ℝ).norm.mul_right)
-  simpa [real_inner_comm] using h
 
 /-! ### Velocity and vorticity of an element of `Hˢ` as `L²` functions -/
 
@@ -260,7 +157,7 @@ private theorem curlLp_ae_eq (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 1 < s)
     filter_upwards [(C j).coeFn_compLpL (lineDerivLp hs (e j) w),
       lineDerivLp_ae_eq hs hw (e j)] with x h₁ h₂
     rw [h₁, h₂]
-    rfl
+    simp only [C, LinearMap.coe_toContinuousLinearMap']
   have hsum : curlLp hs w = ∑ j, (C j).compLpL 2 volume (lineDerivLp hs (e j) w) := by
     simp [curlLp, C, e]
   filter_upwards [hterm, hsum ▸ Lp.coeFn_finsetSum Finset.univ
@@ -268,18 +165,18 @@ private theorem curlLp_ae_eq (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 1 < s)
   rw [h₂, Finset.sum_apply, eq_sum_euclideanCrossProduct_of_vorticity_eq (hω x)]
   exact Finset.sum_congr rfl fun j _ ↦ h₁ j
 
-/-- The gradient of the real `C¹` field represented by `w ∈ Hˢ`, `s > 5 / 2`, is square
-integrable. -/
-private theorem memLp_fderiv (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 1 < s)
-    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ ℝ³ (U x)) :
-    MemLp (fderiv ℝ U) 2 volume := by
-  set b := EuclideanSpace.basisFun (Fin 3) ℝ
-  have hdir (j : Fin 3) : MemLp (fun x ↦ ‖fderiv ℝ U x (b j)‖) 2 volume :=
-    ((Lp.memLp _).ae_eq (lineDerivLp_ae_eq hs hw (b j))).norm
-  refine (memLp_finsetSum Finset.univ fun j _ ↦ hdir j).of_le
-    (measurable_fderiv ℝ U).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
-  exact (fderiv ℝ U x).opNorm_le_sum_norm_apply_orthonormalBasis b
+/-- The `L²` pairing of the real field `U'` represented by `w' ∈ H^r`, `r > 3 / 2`, with the
+vorticity vector `ω` of the real field represented by `w ∈ Hˢ`, `s > 5 / 2`, is `∫ ⟪U', ω⟫`. -/
+private theorem inner_reLp_curlLp_eq_integral (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 1 < s) {r : ℝ}
+    (hr : (finrank ℝ ℝ³ : ℝ) < 2 * r) {w' : H^{r}(ℝ³, ℂ³)} {U' : ℝ³ → ℝ³}
+    (hw' : ∀ x, toZeroAtInfty hr w' x = complexificationOfRealₗᵢ ℝ³ (U' x))
+    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ ℝ³ (U x))
+    (hω : ∀ x v, vorticity U x v = euclideanCrossProduct (ω x) v) :
+    ⟪reLp (nonneg_of_finrank_lt_two_mul hr) w', curlLp hs w⟫_ℝ = ∫ x, ⟪U' x, ω x⟫_ℝ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [reLp_ae_eq hr hw', curlLp_ae_eq hs hw hω] with x h₁ h₂
+  rw [h₁, h₂]
 
 /-- **The curl is symmetric on `Hˢ`.** For real fields `U₁` and `U₂` represented by elements
 `w₁` and `w₂` of `Hˢ`, `s > 5 / 2`, `⟪U₁, curl U₂⟫ = ⟪curl U₁, U₂⟫` in `L²`. -/
@@ -297,22 +194,14 @@ private theorem inner_reLp_curlLp_comm (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 1 <
       Differentiable ℝ U ∧ MemLp U 2 volume ∧ MemLp (fun x ↦ ‖fderiv ℝ U x‖) 2 volume :=
     ⟨(contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (k := 1) (by push_cast; linarith)
       hw).differentiable one_ne_zero, memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw,
-      (memLp_fderiv hs hw).norm⟩
+      (memLp_fderiv_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by linarith) hw).norm⟩
   obtain ⟨hd₁, h₁, h₁'⟩ := hU U₁ hw₁
   obtain ⟨hd₂, h₂, h₂'⟩ := hU U₂ hw₂
-  rw [L2.inner_def, L2.inner_def]
-  calc ∫ x, ⟪reLp _ w₁ x, curlLp hs w₂ x⟫_ℝ = ∫ x, ⟪U₁ x, ω₂ x⟫_ℝ := by
-        refine integral_congr_ae ?_
-        filter_upwards [reLp_ae_eq hs₀ hw₁, curlLp_ae_eq hs hw₂ hω₂] with x h h'
-        rw [h, h']
-    _ = ∫ x, ⟪ω₁ x, U₂ x⟫_ℝ :=
-        integral_inner_eq_integral_inner_of_vorticity_eq hd₁ hd₂ hω₁ hω₂
-          (h₁.norm.integrable_mul h₂.norm) (h₁.norm.integrable_mul h₂')
-          (h₁'.integrable_mul h₂.norm)
-    _ = ∫ x, ⟪curlLp hs w₁ x, reLp _ w₂ x⟫_ℝ := by
-        refine integral_congr_ae ?_
-        filter_upwards [reLp_ae_eq hs₀ hw₂, curlLp_ae_eq hs hw₁ hω₁] with x h h'
-        rw [h, h']
+  rw [real_inner_comm _ (curlLp hs w₁), inner_reLp_curlLp_eq_integral hs hs₀ hw₁ hw₂ hω₂,
+    inner_reLp_curlLp_eq_integral hs hs₀ hw₂ hw₁ hω₁]
+  simp_rw [real_inner_comm (ω₁ _)]
+  exact integral_inner_eq_integral_inner_of_vorticity_eq hd₁ hd₂ hω₁ hω₂
+    (h₁.norm.integrable_mul h₂.norm) (h₁.norm.integrable_mul h₂') (h₁'.integrable_mul h₂.norm)
 
 /-- **The helicity flux of the Euler nonlinearity vanishes.** Let `U` be a bounded `C¹` field on
 `ℝ³` with square integrable vorticity vector `ω`, and let `q` be differentiable with
@@ -389,10 +278,8 @@ private theorem inner_reLp_curlLp_eq_zero (hs : (finrank ℝ ℝ³ : ℝ) / 2 + 
     hUM hω ((Lp.memLp _).ae_eq (curlLp_ae_eq hs hw hω)) hq
     (by simp_rw [hA]; exact ((complexificationReCLM ℝ³).continuous.comp
       (toZeroAtInfty hs₁ w').continuous).neg) hA2
-  rw [L2.inner_def, ← neg_eq_zero, ← h, ← integral_neg]
-  refine integral_congr_ae ?_
-  filter_upwards [reLp_ae_eq hs₁ hw', curlLp_ae_eq hs hw hω] with x h₁ h₂
-  rw [h₁, h₂, inner_neg_left, neg_neg]
+  rw [inner_reLp_curlLp_eq_integral hs hs₁ hw' hw hω]
+  simp only [inner_neg_left, integral_neg, h, neg_zero]
 
 end Hs
 
@@ -432,11 +319,7 @@ theorem integral_inner_eq_of_vorticity_eq (h : IsEulerHsSolution hs a b u p)
   set W : ℝ → Lp ℝ³ 2 (volume : Measure ℝ³) := fun τ ↦ curlLp hs (w τ)
   set H : ℝ → ℝ := fun τ ↦ ⟪P τ, W τ⟫_ℝ
   have hH (τ : ℝ) (hτ : τ ∈ Icc a b) : ∫ x, ⟪u τ x, ω τ x⟫_ℝ = H τ := by
-    simp only [H, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [reLp_ae_eq (by linarith) (hu τ hτ), curlLp_ae_eq hs (hu τ hτ) (hω τ hτ)]
-      with x h₁ h₂
-    rw [h₁, h₂]
+    exact (inner_reLp_curlLp_eq_integral hs _ (hu τ hτ) (hu τ hτ) (hω τ hτ)).symm
   -- By the symmetry of the curl, the slope of `H` is `⟪slope P, W σ + W τ⟫`, which tends to
   -- `2 ⟪∂ₜu, ω⟫ = 0`.
   have hderiv (τ : ℝ) (hτ : τ ∈ Icc a b) : HasDerivWithinAt H 0 (Icc a b) τ := by

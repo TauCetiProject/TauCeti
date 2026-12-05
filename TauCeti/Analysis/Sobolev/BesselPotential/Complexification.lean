@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 
 /-!
 # Real fields represented by elements of `Hˢ` with complexified values
@@ -24,7 +25,9 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
 * `BesselPotentialSpace.eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`:
   the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
-  integrable.
+  integrable;
+* `BesselPotentialSpace.memLp_fderiv_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > dim E / 2 + 1`, the derivative of `U` is square integrable.
 -/
 
 public section
@@ -84,5 +87,34 @@ theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ 
     MemLp U 2 volume := by
   rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
+
+/-- The derivative of a real field whose complexification is the continuous representative of
+`w ∈ Hˢ`, `s > dim E / 2 + 1`, is square integrable. -/
+theorem memLp_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hs₁ : finrank ℝ E + 2 < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    MemLp (fderiv ℝ U) 2 volume := by
+  have hU : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs (by push_cast; linarith) hw
+  have h₁ : 0 ≤ s - 1 := by linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
+  set L := (complexificationOfRealₗᵢ X).toContinuousLinearMap
+  have hL : ContDiff ℝ 1 fun x ↦ L (U x) := L.contDiff.comp hU
+  have hLU : ⇑(inclusionLp (by linarith) (inclusion (sub_add_cancel s 1).le w)) =ᵐ[volume]
+      fun x ↦ L (U x) := by
+    rw [inclusionLp_inclusion]
+    exact coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw
+  -- Each directional derivative is, after complexification, the `L²` function of `∂ᵥ w`.
+  set b := stdOrthonormalBasis ℝ E
+  have hdir (j : Fin (finrank ℝ E)) : MemLp (fun x ↦ ‖fderiv ℝ U x (b j)‖) 2 volume := by
+    have hD (x : E) : fderiv ℝ (fun x ↦ L (U x)) x = L ∘L fderiv ℝ U x :=
+      (L.hasFDerivAt.comp x ((hU.differentiable one_ne_zero) x).hasFDerivAt).fderiv
+    have h := ((Lp.memLp _).ae_eq (coeFn_inclusionLp_lineDerivCLM_ae_eq_fderiv
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top h₁ hL hLU (b j))).norm
+    simp only [hD, ContinuousLinearMap.comp_apply] at h
+    simpa [L] using h
+  refine (memLp_finsetSum Finset.univ fun j _ ↦ hdir j).of_le
+    (hU.continuous_fderiv one_ne_zero).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+  exact (fderiv ℝ U x).opNorm_le_sum_norm_apply_orthonormalBasis b
 
 end BesselPotentialSpace

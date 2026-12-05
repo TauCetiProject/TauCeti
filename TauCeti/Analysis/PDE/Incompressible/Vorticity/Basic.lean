@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.InnerProductSpace.TwoDim
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Topology.Algebra.Module.Trace
@@ -124,11 +125,8 @@ theorem vorticity_const (c : E) (x : E) : vorticity (fun _ : E ↦ c) x = 0 := b
 vorticity zero at `x`, since its derivative, the Hessian, is self-adjoint. -/
 theorem vorticity_gradient {f : E → ℝ} {x : E} (hf : ContDiffAt ℝ 2 f x) :
     vorticity (∇ f) x = 0 := by
-  rw [vorticity_eq_zero_iff, isSelfAdjoint_iff_isSymmetric]
-  intro v w
-  simp only [coe_coe]
-  rw [inner_fderiv_gradient, real_inner_comm, inner_fderiv_gradient,
-    (hf.isSymmSndFDerivAt (by simp)).iteratedFDeriv_cons]
+  rw [vorticity_eq_zero_iff, fderiv_gradient]
+  exact hf.isSelfAdjoint_hessianOperator
 
 /-- The vorticity is additive in velocity fields differentiable at the point. -/
 theorem vorticity_add {u v : E → E} {x : E} (hu : DifferentiableAt ℝ u x)
