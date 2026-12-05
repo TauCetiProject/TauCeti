@@ -278,9 +278,8 @@ theorem isLocalHomeomorph_mapTotal_inducedFunctor [TopologicalSpace D] (hf : IsL
     IsLocalHomeomorph (inducedFunctor f).toPrefunctor.mapTotal := by
   have hc := hf.comp (isLocalHomeomorph_source hf hs ht)
   rw [show f ∘ (Quiver.Total.left : Quiver.Total (InducedCategory D f) → _) =
-      Quiver.Total.left ∘ (inducedFunctor f).toPrefunctor.mapTotal from funext fun a ↦ by
-      rw [Function.comp_apply, Function.comp_apply, Prefunctor.mapTotal_left,
-        Functor.toPrefunctor_obj, inducedFunctor_obj]] at hc
+      Quiver.Total.left ∘ (inducedFunctor f).toPrefunctor.mapTotal from
+      funext fun _ ↦ by simp] at hc
   exact .of_comp hc hs (continuous_mapTotal_inducedFunctor f)
 
 end Topology
