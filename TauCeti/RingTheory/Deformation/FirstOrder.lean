@@ -43,7 +43,7 @@ not formalized in this file.
 
 ## Main results
 
-* `TauCeti.DualNumberLift.cocycleFun_smul_firstOrderMatrix`: conjugating by `1 + εY` subtracts
+* `TauCeti.DualNumberLift.cocycleFun_firstOrderMatrix_smul`: conjugating by `1 + εY` subtracts
   the coboundary of `Y`.
 * `TauCeti.DualNumberDeformation.equivH1_restrict`: the bijection commutes with restriction along a
   group homomorphism and the induced map on `H¹`.
@@ -184,7 +184,7 @@ theorem cocycleFun_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
   funext fun g ↦ congr_arg (· g) ((cocycleEquiv ρ).symm_apply_apply X)
 
 /-- Conjugating a lift by `1 + εY` subtracts the coboundary of `Y` from its cocycle. -/
-theorem cocycleFun_smul_firstOrderMatrix (σ : DualNumberLift ρ) (Y : Matrix n n A) :
+theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n n A) :
     ((⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :
         glDualNumberKernel n A) • σ).cocycleFun =
       σ.cocycleFun - (d₀₁ (Rep.of (adRepresentation ρ))).hom Y := by
@@ -205,13 +205,13 @@ theorem orbitRel_iff (σ τ : DualNumberLift ρ) :
   constructor
   · rintro ⟨⟨β, hβ⟩, rfl⟩
     obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
-    rw [cocycleFun_smul_firstOrderMatrix, sub_sub_cancel_left]
+    rw [cocycleFun_firstOrderMatrix_smul, sub_sub_cancel_left]
     exact ⟨-Y, by simp⟩
   · rintro ⟨Y, hY⟩
     refine ⟨⟨firstOrderMatrix 1 (-Y), firstOrderMatrix_one_mem_glDualNumberKernel _⟩,
       (cocycleEquiv ρ).symm.injective (cocycles₁_ext fun g ↦ ?_)⟩
     have := congr_fun hY g
-    rw [cocycleEquiv_symm_apply, cocycleEquiv_symm_apply, cocycleFun_smul_firstOrderMatrix,
+    rw [cocycleEquiv_symm_apply, cocycleEquiv_symm_apply, cocycleFun_firstOrderMatrix_smul,
       map_neg]
     simp only [Pi.sub_apply, Pi.neg_apply] at this ⊢
     rw [this]
