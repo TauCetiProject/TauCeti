@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Frame
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
-import TauCeti.Analysis.Calculus.ContDiff.Compact
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.UniformDerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.WindowBound
@@ -59,7 +59,7 @@ the actual family `a t = [y_(σ t)]`:
   the disc of radius `‖c‖ + 1` (`TauCeti.Polynomial.norm_lt_of_isRoot_monicOfCoeff`);
 * the `L∞` class of `y_c` is smooth in `c` (`TauCeti.Vortex.contDiff_normalizedVortexLp`), so by
   the Faà di Bruno bound over the compact window
-  (`IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow`) the normalization `‖σ⁽ʲ⁾(t₀)‖ ≤ Nʲ`
+  (`IsCompact.exists_norm_iteratedDeriv_comp_le_mul_pow`) the normalization `‖σ⁽ʲ⁾(t₀)‖ ≤ Nʲ`
   gives `‖aⱼ‖∞ ≤ (A N)ʲ` with one constant `A` for the whole window;
 * for `s > 1`, `y_c` is the reference field plus the field of continuous representatives of its
   real coordinates in `A_m^s`, which are smooth in `c`
@@ -109,22 +109,40 @@ variable {m : ℕ}
 
 /-! ### The normalized vortices as inputs of the weighted estimates -/
 
-/-- The normalized vortex `y_c` satisfies the hypotheses of the weighted estimates at a vortex:
-it is a smooth vortex with bounded derivatives and the degree-`m` end framing, whose zero divisor
-is the multiset of roots of `P_c`, all of norm at most `‖c‖ + 1`. -/
-private theorem normalizedVortex_spec (hm : 0 < m) (c : Fin m → ℂ) :
-    ContDiff ℝ ∞ (normalizedVortex c) ∧
-      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ normalizedVortex c z i) z‖ ≤ C) ∧
-      (∀ z, equation (normalizedVortex c) z = 0) ∧
-      Tendsto (fun z ↦ sectionValue (normalizedVortex c) z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹)
-        (cocompact ℂ) (𝓝 1) ∧
-      IsZeroMultiplicity (sectionValue (normalizedVortex c))
-        (fun z ↦ (monicOfCoeff c).roots.count z) ∧
-      ∀ b ∈ (monicOfCoeff c).roots, ‖b‖ ≤ ‖c‖ + 1 := by
-  obtain ⟨hx, hsol, hframe, hD⟩ := gaugeTransform_polynomialGauge_polynomialVortex_spec hm c
+/-- **The normalized vortices over a compact window as inputs of the weighted estimates.** For a
+compact window `S` of divisors there is a radius `R₀` with the following properties. For each order
+`k`, the derivatives of order at most `k` of the normalized vortices `y_c`, `c ∈ S`, are bounded by
+one constant. For every curve `σ` that is `Cⁿ` at `t₀` with `σ t₀ ∈ S`, the normalized vortex
+`y_(σ t₀)` is a smooth vortex with bounded derivatives and the degree-`m` end framing, whose zero
+divisor is the multiset of roots of `P_(σ t₀)`, all of norm at most `R₀`; and `t ↦ [y_(σ t)]` is a
+curve of `L∞` classes, `Cⁿ` at `t₀`, through the class of `y_(σ t₀)`. -/
+private theorem normalizedVortex_spec (hm : 0 < m) {S : Set (Fin m → ℂ)} (hS : IsCompact S) :
+    ∃ R₀ : ℝ, (∀ k, ∃ B, ∀ c ∈ S, ∀ i, ∀ l ≤ k, ∀ z,
+        ‖iteratedFDeriv ℝ l (fun z ↦ normalizedVortex c z i) z‖ ≤ B) ∧
+      ∀ (σ : ℝ → Fin m → ℂ) (t₀ : ℝ) (n : ℕ), σ t₀ ∈ S → ContDiffAt ℝ n σ t₀ →
+        ContDiff ℝ ∞ (normalizedVortex (σ t₀)) ∧
+        (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ normalizedVortex (σ t₀) z i) z‖ ≤ C) ∧
+        (∀ z, equation (normalizedVortex (σ t₀)) z = 0) ∧
+        Tendsto (fun z ↦ sectionValue (normalizedVortex (σ t₀)) z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹)
+          (cocompact ℂ) (𝓝 1) ∧
+        IsZeroMultiplicity (sectionValue (normalizedVortex (σ t₀)))
+          (fun z ↦ (monicOfCoeff (σ t₀)).roots.count z) ∧
+        (∀ b ∈ (monicOfCoeff (σ t₀)).roots, ‖b‖ ≤ R₀) ∧
+        normalizedVortexLp hm (σ t₀) =ᵐ[μ⊤] normalizedVortex (σ t₀) ∧
+        ContDiffAt ℝ n (fun t ↦ normalizedVortexLp hm (σ t)) t₀ := by
+  obtain ⟨r, hr⟩ := hS.isBounded.exists_norm_le
+  refine ⟨r + 1, fun k ↦ ?_, fun σ t₀ n hσS hσ ↦ ?_⟩
+  · obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
+      hS.isBounded k
+    simp only [← normalizedVortex_def] at hB
+    exact ⟨B, hB⟩
+  obtain ⟨hx, hsol, hframe, hD⟩ := gaugeTransform_polynomialGauge_polynomialVortex_spec hm (σ t₀)
   rw [← normalizedVortex_def] at hx hsol hframe hD
-  exact ⟨hx, exists_bound_iteratedFDeriv_normalizedVortex hm c, hsol, hframe, hD, fun b hb ↦
-    (norm_lt_of_isRoot_monicOfCoeff c (_root_.Polynomial.isRoot_of_mem_roots hb)).le⟩
+  exact ⟨hx, exists_bound_iteratedFDeriv_normalizedVortex hm (σ t₀), hsol, hframe, hD,
+    fun b hb ↦ (norm_lt_of_isRoot_monicOfCoeff (σ t₀)
+      (_root_.Polynomial.isRoot_of_mem_roots hb)).le.trans (by linarith [hr _ hσS]),
+    normalizedVortexLp_ae_eq hm (σ t₀),
+    ((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ⟩
 
 /-- **The derivatives of the coefficient along a curve of divisors.** Over a compact window `S`
 of divisors, there is a constant `A` such that, along every curve `σ` that is `Cⁿ` at `t₀` with
@@ -136,23 +154,15 @@ private theorem exists_forall_nnnorm_iteratedDeriv_normalizedVortexLp_le (hm : 0
       ∀ N : ℝ≥0, (∀ j ∈ Finset.Icc 1 n, ‖iteratedDeriv j σ t₀‖₊ ≤ N ^ j) →
       ∀ j ∈ Finset.Icc 1 n,
         ‖iteratedDeriv j (fun t ↦ normalizedVortexLp hm (σ t)) t₀‖₊ ≤ (A * N) ^ j := by
-  obtain ⟨A, hA₁, hA⟩ := hS.exists_norm_iteratedFDeriv_comp_le_mul_pow (E := ℝ) isOpen_univ
+  obtain ⟨A, hA₁, hA⟩ := hS.exists_norm_iteratedDeriv_comp_le_mul_pow isOpen_univ
     (Set.subset_univ S)
     ((contDiff_normalizedVortexLp hm).of_le (m := n) (by exact_mod_cast le_top)).contDiffOn
   refine ⟨A.toNNReal, fun σ t₀ hσS hσ N hN j hj ↦ ?_⟩
   obtain ⟨hj₁, hjn⟩ := Finset.mem_Icc.1 hj
-  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_pow, NNReal.coe_mul,
-    Real.coe_toNNReal _ (zero_le_one.trans hA₁), ← norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-  refine hA σ t₀ hσS hσ N (fun i hi₁ hin ↦ ?_) j hj₁ hjn
-  rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, ← coe_nnNorm, ← NNReal.coe_pow,
-    NNReal.coe_le_coe]
-  exact hN i (Finset.mem_Icc.2 ⟨hi₁, hin⟩)
-
-/-- A compact window of divisor coordinates lies in a ball: `‖c‖ + 1 ≤ R₀` on it. -/
-private theorem exists_radius_of_isCompact {S : Set (Fin m → ℂ)} (hS : IsCompact S) :
-    ∃ R₀ : ℝ, ∀ c ∈ S, ‖c‖ + 1 ≤ R₀ := by
-  obtain ⟨r, hr⟩ := hS.isBounded.exists_norm_le
-  exact ⟨r + 1, fun c hc ↦ by linarith [hr c hc]⟩
+  have h := hA σ t₀ hσS hσ N (fun i hi₁ hin ↦ by
+    exact_mod_cast hN i (Finset.mem_Icc.2 ⟨hi₁, hin⟩)) j hj₁ hjn
+  rw [← Real.coe_toNNReal A (zero_le_one.trans hA₁)] at h
+  exact_mod_cast h
 
 /-! ### The parameter derivatives of the normalized vortices as fields -/
 
@@ -234,7 +244,7 @@ private theorem exists_forall_norm_iteratedFDeriv_iteratedDeriv_normalizedVortex
   have hs : (k : ℝ) + 1 < k + 2 := by linarith
   have h : (0 : ℝ) ≤ k + 2 := by positivity
   obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_continuousRepField_apply_le hs (h := h)
-  obtain ⟨A, hA₁, hA⟩ := hS.exists_norm_iteratedFDeriv_comp_le_mul_pow (E := ℝ) isOpen_univ
+  obtain ⟨A, hA₁, hA⟩ := hS.exists_norm_iteratedDeriv_comp_le_mul_pow isOpen_univ
     (Set.subset_univ S)
     ((contDiff_normalizedVortexRealCoords hm h).of_le (m := n)
       (by exact_mod_cast le_top)).contDiffOn
@@ -242,11 +252,8 @@ private theorem exists_forall_norm_iteratedFDeriv_iteratedDeriv_normalizedVortex
   obtain ⟨hj₁, hjn⟩ := Finset.mem_Icc.1 hj
   have hσj : ContDiffAt ℝ j σ t₀ := hσ.of_le (by exact_mod_cast hjn)
   -- The derivative is the field of the `j`-th derivative `w` of the coordinates in `A_m^(k+2)`.
-  have hw : ‖iteratedDeriv j (fun t ↦ normalizedVortexRealCoords hm h (σ t)) t₀‖ ≤ (A * N) ^ j := by
-    rw [← norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-    refine hA σ t₀ hσS hσ N (fun i hi₁ hin ↦ ?_) j hj₁ hjn
-    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]
-    exact hN i (Finset.mem_Icc.2 ⟨hi₁, hin⟩)
+  have hw : ‖iteratedDeriv j (fun t ↦ normalizedVortexRealCoords hm h (σ t)) t₀‖ ≤ (A * N) ^ j :=
+    hA σ t₀ hσS hσ N (fun i hi₁ hin ↦ hN i (Finset.mem_Icc.2 ⟨hi₁, hin⟩)) j hj₁ hjn
   simp only [iteratedDeriv_normalizedVortex_apply hm (by linarith) h hj₁ hσj]
   calc _ ≤ C * ‖iteratedDeriv j (fun t ↦ normalizedVortexRealCoords hm h (σ t)) t₀‖ :=
         hC _ i l hl z
@@ -291,17 +298,14 @@ theorem exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_
           (iteratedDeriv n (fun t ↦ orthogonalRightInverse sobolevFieldValues
             (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t)))) t₀ f) z) 2 volume ≤
           K * N ^ n * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • f z) 2 volume := by
-  obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
+  obtain ⟨R₀, -, hspec⟩ := normalizedVortex_spec hm hS
   obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le
     m R₀ hc n
   obtain ⟨A, hA⟩ := exists_forall_nnnorm_iteratedDeriv_normalizedVortexLp_le hm hS n
   refine ⟨K * A ^ n, fun σ t₀ hσS hσ N hN f ↦ ?_⟩
-  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀⟩ := normalizedVortex_spec hm (σ t₀)
-  have h := hK _ _ hx hbound hsol hframe hD (fun b hb ↦ (hD₀ b hb).trans (hR₀ _ hσS))
-    (fun t ↦ normalizedVortexLp hm (σ t)) t₀ (normalizedVortexLp_ae_eq hm (σ t₀))
-    (((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ)
-    (A * N) (hA σ t₀ hσS hσ N hN) f
-  refine h.trans_eq ?_
+  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀, hae, hσ'⟩ := hspec σ t₀ n hσS hσ
+  refine (hK _ _ hx hbound hsol hframe hD hD₀ _ t₀ hae hσ' (A * N) (hA σ t₀ hσS hσ N hN)
+    f).trans_eq ?_
   push_cast
   ring
 
@@ -326,17 +330,14 @@ theorem exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection
             (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t)))) t₀ e) z) 2 volume ≤
           K * N ^ n * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • sobolevFieldValues e z) 2
             volume := by
-  obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
+  obtain ⟨R₀, -, hspec⟩ := normalizedVortex_spec hm hS
   obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le
     m R₀ hc n
   obtain ⟨A, hA⟩ := exists_forall_nnnorm_iteratedDeriv_normalizedVortexLp_le hm hS n
   refine ⟨K * A ^ n, fun σ t₀ hσS hσ N hN e ↦ ?_⟩
-  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀⟩ := normalizedVortex_spec hm (σ t₀)
-  have h := hK _ _ hx hbound hsol hframe hD (fun b hb ↦ (hD₀ b hb).trans (hR₀ _ hσS))
-    (fun t ↦ normalizedVortexLp hm (σ t)) t₀ (normalizedVortexLp_ae_eq hm (σ t₀))
-    (((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ)
-    (A * N) (hA σ t₀ hσS hσ N hN) e
-  refine h.trans_eq ?_
+  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀, hae, hσ'⟩ := hspec σ t₀ n hσS hσ
+  refine (hK _ _ hx hbound hsol hframe hD hD₀ _ t₀ hae hσ' (A * N) (hA σ t₀ hσS hσ N hN)
+    e).trans_eq ?_
   push_cast
   ring
 
@@ -363,17 +364,14 @@ theorem
             orthogonalRightInverse sobolevFieldValues
               (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t))))) t₀ g z) 2 volume ≤
           K * N ^ n * eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • g z) 2 volume := by
-  obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
+  obtain ⟨R₀, -, hspec⟩ := normalizedVortex_spec hm hS
   obtain ⟨K, hK⟩ :=
     exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le m R₀ hc n
   obtain ⟨A, hA⟩ := exists_forall_nnnorm_iteratedDeriv_normalizedVortexLp_le hm hS n
   refine ⟨K * A ^ n, fun σ t₀ hσS hσ N hN g ↦ ?_⟩
-  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀⟩ := normalizedVortex_spec hm (σ t₀)
-  have h := hK _ _ hx hbound hsol hframe hD (fun b hb ↦ (hD₀ b hb).trans (hR₀ _ hσS))
-    (fun t ↦ normalizedVortexLp hm (σ t)) t₀ (normalizedVortexLp_ae_eq hm (σ t₀))
-    (((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ)
-    (A * N) (hA σ t₀ hσS hσ N hN) g
-  refine h.trans_eq ?_
+  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀, hae, hσ'⟩ := hspec σ t₀ n hσS hσ
+  refine (hK _ _ hx hbound hsol hframe hD hD₀ _ t₀ hae hσ' (A * N) (hA σ t₀ hσS hσ N hN)
+    g).trans_eq ?_
   push_cast
   ring
 
@@ -403,21 +401,16 @@ theorem exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le_
             (iteratedDeriv n (fun t ↦ orthogonalRightInverse sobolevFieldValues
               (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t)))) t₀ f) z) i : ℂ)) ∧
         ‖u‖ ≤ K * N ^ n * ‖w‖ := by
-  obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
-  obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
-    hS.isBounded k
-  simp only [← normalizedVortex_def] at hB
+  obtain ⟨R₀, hB, hspec⟩ := normalizedVortex_spec hm hS
+  obtain ⟨B, hB⟩ := hB k
   obtain ⟨K, hK₀, hK⟩ :=
     exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le m R₀ B hc k n
   obtain ⟨A, hA₀, hA⟩ :=
     exists_forall_norm_iteratedFDeriv_iteratedDeriv_normalizedVortex_apply_le hm hS k n
   refine ⟨K * A ^ n, by positivity, fun σ t₀ hσS hσ N hN f w hw ↦ ?_⟩
-  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀⟩ := normalizedVortex_spec hm (σ t₀)
+  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀, hae, hσ'⟩ := hspec σ t₀ n hσS hσ
   obtain ⟨hβ, hβs⟩ := iteratedDeriv_normalizedVortex_spec hm hσ
-  obtain ⟨u, hu, hnorm⟩ := hK _ _ hx hbound (hB _ hσS) hsol hframe hD
-    (fun b hb ↦ (hD₀ b hb).trans (hR₀ _ hσS)) (fun t ↦ normalizedVortexLp hm (σ t)) t₀
-    (normalizedVortexLp_ae_eq hm (σ t₀))
-    (((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ)
+  obtain ⟨u, hu, hnorm⟩ := hK _ _ hx hbound (hB _ hσS) hsol hframe hD hD₀ _ t₀ hae hσ'
     (fun j z ↦ iteratedDeriv j (fun t ↦ normalizedVortex (σ t) z) t₀) (A * N) hβ hβs
     (hA σ t₀ hσS hσ N hN) f w hw
   exact ⟨u, hu, hnorm.trans_eq (by ring)⟩
@@ -446,21 +439,16 @@ theorem exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le
               (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t)))) t₀ e) z) i : ℂ)) ∧
         ‖u‖ ≤ K * N ^ n * (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) •
           sobolevFieldValues e z) 2 volume).toReal := by
-  obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
-  obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
-    hS.isBounded k
-  simp only [← normalizedVortex_def] at hB
+  obtain ⟨R₀, hB, hspec⟩ := normalizedVortex_spec hm hS
+  obtain ⟨B, hB⟩ := hB k
   obtain ⟨K, hK₀, hK⟩ :=
     exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le m R₀ B hc k n
   obtain ⟨A, hA₀, hA⟩ :=
     exists_forall_norm_iteratedFDeriv_iteratedDeriv_normalizedVortex_apply_le hm hS k n
   refine ⟨K * A ^ n, by positivity, fun σ t₀ hσS hσ N hN e he ↦ ?_⟩
-  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀⟩ := normalizedVortex_spec hm (σ t₀)
+  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀, hae, hσ'⟩ := hspec σ t₀ n hσS hσ
   obtain ⟨hβ, hβs⟩ := iteratedDeriv_normalizedVortex_spec hm hσ
-  obtain ⟨u, hu, hnorm⟩ := hK _ _ hx hbound (hB _ hσS) hsol hframe hD
-    (fun b hb ↦ (hD₀ b hb).trans (hR₀ _ hσS)) (fun t ↦ normalizedVortexLp hm (σ t)) t₀
-    (normalizedVortexLp_ae_eq hm (σ t₀))
-    (((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ)
+  obtain ⟨u, hu, hnorm⟩ := hK _ _ hx hbound (hB _ hσS) hsol hframe hD hD₀ _ t₀ hae hσ'
     (fun j z ↦ iteratedDeriv j (fun t ↦ normalizedVortex (σ t) z) t₀) (A * N) hβ hβs
     (hA σ t₀ hσS hσ N hN) e he
   exact ⟨u, hu, hnorm.trans_eq (by ring)⟩
@@ -492,21 +480,16 @@ theorem
               orthogonalRightInverse sobolevFieldValues
                 (sobolevGaugeFixedOperator (normalizedVortexLp hm (σ t))))) t₀ g z) i : ℂ)) ∧
         ‖u‖ ≤ K * N ^ n * ‖w‖ := by
-  obtain ⟨R₀, hR₀⟩ := exists_radius_of_isCompact hS
-  obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded hm
-    hS.isBounded k
-  simp only [← normalizedVortex_def] at hB
+  obtain ⟨R₀, hB, hspec⟩ := normalizedVortex_spec hm hS
+  obtain ⟨B, hB⟩ := hB k
   obtain ⟨K, hK₀, hK⟩ :=
     exists_forall_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le m R₀ B hc k n
   obtain ⟨A, hA₀, hA⟩ :=
     exists_forall_norm_iteratedFDeriv_iteratedDeriv_normalizedVortex_apply_le hm hS k n
   refine ⟨K * A ^ n, by positivity, fun σ t₀ hσS hσ N hN g w hw ↦ ?_⟩
-  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀⟩ := normalizedVortex_spec hm (σ t₀)
+  obtain ⟨hx, hbound, hsol, hframe, hD, hD₀, hae, hσ'⟩ := hspec σ t₀ n hσS hσ
   obtain ⟨hβ, hβs⟩ := iteratedDeriv_normalizedVortex_spec hm hσ
-  obtain ⟨u, hu, hnorm⟩ := hK _ _ hx hbound (hB _ hσS) hsol hframe hD
-    (fun b hb ↦ (hD₀ b hb).trans (hR₀ _ hσS)) (fun t ↦ normalizedVortexLp hm (σ t)) t₀
-    (normalizedVortexLp_ae_eq hm (σ t₀))
-    (((contDiff_normalizedVortexLp hm).of_le (by exact_mod_cast le_top)).contDiffAt.comp t₀ hσ)
+  obtain ⟨u, hu, hnorm⟩ := hK _ _ hx hbound (hB _ hσS) hsol hframe hD hD₀ _ t₀ hae hσ'
     (fun j z ↦ iteratedDeriv j (fun t ↦ normalizedVortex (σ t) z) t₀) (A * N) hβ hβs
     (hA σ t₀ hσS hσ N hN) g w hw
   exact ⟨u, hu, hnorm.trans_eq (by ring)⟩

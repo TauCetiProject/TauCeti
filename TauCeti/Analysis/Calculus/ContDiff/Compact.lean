@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Group.Bounded
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!
 # Differentiability on compact sets
@@ -17,9 +16,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 Local eventual `C^n` regularity admits a common eventual threshold on a compact set
 (`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). A map that is `C^n`,
 `1 ≤ n`, at every point of a compact set has bounded derivative on it
-(`IsCompact.exists_norm_fderiv_le`). Composing with a map that is `C^m` near a compact set `K`
-turns derivative bounds `‖Dʲ f x‖ ≤ Dʲ` at points with `f x ∈ K` into bounds `(A D)ʲ`, with one
-constant `A` for all of `K` (`IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow`).
+(`IsCompact.exists_norm_fderiv_le`).
 
 ## References
 
@@ -64,30 +61,3 @@ theorem IsCompact.exists_norm_fderiv_le {f : E → F} {K : Set E}
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn fun x hx ↦
     ((hf x hx).continuousAt_fderiv (zero_lt_one.trans_le hn).ne').continuousWithinAt
   exact ⟨M.toNNReal, fun x hx ↦ (hM x hx).trans (Real.le_coe_toNNReal M)⟩
-
-/-- **Composition bounds over a compact window.** Let `g` be `C^m` on an open set `U` containing a
-compact set `K`. Then there is `A ≥ 1` such that, for every map `f` that is `C^m` at a point `x`
-with `f x ∈ K` and derivatives of orders `1, …, m` at `x` bounded by `Dʲ`, the derivatives of
-`g ∘ f` at `x` of orders `1, …, m` are bounded by `(A D)ʲ`. So the normalization `‖Dʲ f‖ ≤ Dʲ`,
-which is preserved by affine reparametrization, passes through `g` with one constant for the whole
-of `K`. -/
-theorem IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace 𝕜 G] {g : F → G} {U K : Set F} {m : ℕ} (hK : IsCompact K) (hU : IsOpen U)
-    (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U) :
-    ∃ A, 1 ≤ A ∧ ∀ (f : E → F) (x : E), f x ∈ K → ContDiffAt 𝕜 m f x → ∀ D,
-      (∀ j, 1 ≤ j → j ≤ m → ‖iteratedFDeriv 𝕜 j f x‖ ≤ D ^ j) →
-      ∀ j, 1 ≤ j → j ≤ m → ‖iteratedFDeriv 𝕜 j (g ∘ f) x‖ ≤ (A * D) ^ j := by
-  obtain ⟨C, hC₀, hC⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
-  refine ⟨max 1 (m.factorial * C), le_max_left _ _, fun f x hx hf D hfD j hj₁ hj ↦ ?_⟩
-  have hD : 0 ≤ D := (norm_nonneg _).trans ((hfD 1 le_rfl (hj₁.trans hj)).trans_eq (pow_one D))
-  have hA : (j.factorial : ℝ) * C ≤ max 1 (m.factorial * C) :=
-    (by gcongr : (j.factorial : ℝ) * C ≤ m.factorial * C).trans (le_max_right _ _)
-  calc ‖iteratedFDeriv 𝕜 j (g ∘ f) x‖ ≤ j.factorial * C * D ^ j :=
-        TauCeti.norm_iteratedFDeriv_comp_le_of_contDiffAt
-          ((hg.contDiffAt (hU.mem_nhds (hKU hx))).of_le (by exact_mod_cast hj))
-          (hf.of_le (by exact_mod_cast hj)) (fun i hi ↦ hC i (hi.trans hj) (f x) hx)
-          fun i hi₁ hi ↦ hfD i hi₁ (hi.trans hj)
-    _ ≤ max 1 (m.factorial * C) ^ j * D ^ j := by
-        gcongr
-        exact hA.trans (le_self_pow₀ (le_max_left _ _) (by omega))
-    _ = (max 1 (m.factorial * C) * D) ^ j := (mul_pow _ _ _).symm

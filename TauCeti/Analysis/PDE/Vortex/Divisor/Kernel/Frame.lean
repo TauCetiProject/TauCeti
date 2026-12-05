@@ -121,6 +121,13 @@ def normalizedVortexRealCoords (hm : 0 < m) (h : 0 ≤ s) (c : Fin m → ℂ) :
     Fin 4 → realSubmodule ℂ h :=
   (SobolevFieldSpace.normalizedVortex hm default s c).realSubRef h
 
+/-- The real coordinates of `y_c` are those of the normalized vortex as a point of `A_m^s`
+(`TauCeti.Vortex.SobolevFieldSpace.realSubRef`). -/
+theorem normalizedVortexRealCoords_def (hm : 0 < m) (h : 0 ≤ s) (c : Fin m → ℂ) :
+    normalizedVortexRealCoords hm h c =
+      (SobolevFieldSpace.normalizedVortex hm default s c).realSubRef h :=
+  (rfl)
+
 /-- The real coordinates of `y_c` in `A_m^s` are smooth in the divisor coordinates `c`. -/
 theorem contDiff_normalizedVortexRealCoords (hm : 0 < m) (h : 0 ≤ s) :
     ContDiff ℝ ∞ (normalizedVortexRealCoords hm h) := by
@@ -137,7 +144,7 @@ theorem normalizedVortex_eq_referenceField_add_continuousRepField (hm : 0 < m) (
     (h : 0 ≤ s) (c : Fin m → ℂ) :
     normalizedVortex c =
       referenceField default m + continuousRepField (normalizedVortexRealCoords hm h c) := by
-  rw [normalizedVortexRealCoords, SobolevFieldSpace.continuousRepField_realSubRef hs,
+  rw [normalizedVortexRealCoords_def, SobolevFieldSpace.continuousRepField_realSubRef hs,
     SobolevFieldSpace.coe_normalizedVortex]
   abel
 

@@ -124,10 +124,16 @@ def continuousRep : realSubmodule E h →ₗ[ℝ] (E → ℝ) :=
       map_smul' c F := by ext z; simp }
   else 0
 
+/-- Above the Sobolev threshold, the continuous representative of a real element `F` of `H^s(E)`
+is the real part of its Sobolev embedding. -/
+theorem continuousRep_apply (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h) (z : E) :
+    continuousRep F z = (toZeroAtInfty hs (F : H^{s}(E)) z).re := by
+  simp only [continuousRep, hs, ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk]
+
 private theorem continuousRep_spec (hs : finrank ℝ E < 2 * s) (F : realSubmodule E h) :
     Continuous (continuousRep F) ∧
       inclusionLp h (F : H^{s}(E)) =ᵐ[volume] fun z ↦ (continuousRep F z : ℂ) := by
-  simp only [continuousRep, hs, ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [funext (continuousRep_apply hs F)]
   refine ⟨by fun_prop, ?_⟩
   filter_upwards [(mem_realSubmodule_iff h).1 F.property,
     coeFn_inclusionLp_ae_eq_toZeroAtInfty (hs := hs) h (F : H^{s}(E))] with z hz hz'
@@ -190,15 +196,12 @@ theorem continuousRep_mem_realSobolevFunctions (hs : finrank ℝ E < 2 * s)
 representatives tend uniformly to that of `F₀`. -/
 theorem tendstoUniformly_continuousRep (hs : finrank ℝ E < 2 * s) (F₀ : realSubmodule E h) :
     TendstoUniformly (fun F : realSubmodule E h ↦ continuousRep F) (continuousRep F₀) (𝓝 F₀) := by
-  have happ (F : realSubmodule E h) (z : E) :
-      continuousRep F z = (toZeroAtInfty hs (F : H^{s}(E)) z).re := by
-    simp only [continuousRep, hs, ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk]
   have hT := ZeroAtInftyContinuousMap.tendsto_iff_tendstoUniformly.1
     (((toZeroAtInfty hs).continuous.comp continuous_subtypeVal).tendsto F₀)
   rw [Metric.tendstoUniformly_iff] at hT ⊢
   intro ε hε
   filter_upwards [hT ε hε] with F hF z
-  rw [happ, happ, Real.dist_eq, ← Complex.sub_re]
+  rw [continuousRep_apply hs, continuousRep_apply hs, Real.dist_eq, ← Complex.sub_re]
   exact (Complex.abs_re_le_norm _).trans_lt (by simpa [dist_eq_norm] using hF z)
 
 /-- Above the threshold `s > n + dim E / 2`, the continuous representative of a real element of
@@ -224,8 +227,7 @@ theorem exists_norm_iteratedFDeriv_continuousRep_le {k : ℕ}
   -- The continuous representative is the real part of the Sobolev embedding.
   have hre : continuousRep F = Complex.reCLM ∘ toZeroAtInfty hs' (F : H^{s}(E)) := by
     ext z
-    simp only [continuousRep, hs', ↓reduceDIte, LinearMap.coe_mk, AddHom.coe_mk,
-      Function.comp_apply, Complex.reCLM_apply]
+    rw [continuousRep_apply hs', Function.comp_apply, Complex.reCLM_apply]
   rw [hre, Complex.reCLM.iteratedFDeriv_comp_left
     (contDiff_toZeroAtInfty hs (F : H^{s}(E))).contDiffAt (by exact_mod_cast hj)]
   calc ‖Complex.reCLM.compContinuousMultilinearMap
