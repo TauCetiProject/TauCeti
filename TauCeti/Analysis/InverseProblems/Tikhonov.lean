@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InverseProblems.SingularSystem
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # Tikhonov regularization
@@ -15,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Coercive
 For a bounded operator `K : X →L[𝕜] Y` between Hilbert spaces and a parameter `α`, the
 *Tikhonov operator* is `R_α = (α I + K* K)⁻¹ K*`, with the inverse taken as `Ring.inverse`,
 which is `0` on a noninvertible operator. For `α > 0` the operator `α I + K* K` is coercive and
-hence invertible (`ContinuousLinearMap.isUnit_smul_one_add_adjoint_comp_self`), `x_α = R_α y`
+hence invertible (`ContinuousLinearMap.IsPositive.isUnit_smul_one_add`), `x_α = R_α y`
 is the unique solution of the regularized normal equation `α x + K* K x = K* y`, and it is the
 unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. The operator norm of `R_α`
 is at most `‖K‖ / α` and at most `1 / (2 √α)`. In a singular system `(σ, e, g)` of `K` the
@@ -77,7 +78,7 @@ theorem tikhonov_zero_left (α : ℝ) : tikhonov (0 : X →L[𝕜] Y) α = 0 := 
 theorem smul_tikhonov_add_adjoint_apply {α : ℝ} (hα : 0 < α) (y : Y) :
     (α : 𝕜) • tikhonov K α y + adjoint K (K (tikhonov K α y)) = adjoint K y := by
   have h := congrArg (· (adjoint K y))
-    (Ring.mul_inverse_cancel _ (K.isUnit_smul_one_add_adjoint_comp_self hα))
+    (Ring.mul_inverse_cancel _ (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα))
   simpa only [tikhonov_def, mul_apply_eq_comp, one_apply_eq_self,
     K.smul_one_add_adjoint_comp_self_apply, comp_apply] using h
 
@@ -86,10 +87,20 @@ theorem smul_tikhonov_add_adjoint_apply {α : ℝ} (hα : 0 < α) (y : Y) :
 theorem eq_tikhonov_of_smul_add_adjoint_apply_eq {α : ℝ} (hα : 0 < α) {x : X} {y : Y}
     (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) : x = tikhonov K α y := by
   have h' := congrArg (· x)
-    (Ring.inverse_mul_cancel _ (K.isUnit_smul_one_add_adjoint_comp_self hα))
+    (Ring.inverse_mul_cancel _ (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα))
   simp only [mul_apply_eq_comp, one_apply_eq_self,
     K.smul_one_add_adjoint_comp_self_apply, h] at h'
   rw [tikhonov_def, comp_apply, h']
+
+/-- For `α > 0`, the Tikhonov solution is orthogonal to the kernel of `K`. -/
+theorem tikhonov_apply_mem_orthogonal_ker {α : ℝ} (hα : 0 < α) (y : Y) :
+    tikhonov K α y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
+  have hx := smul_tikhonov_add_adjoint_apply K hα y
+  have hα' : (α : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hα.ne'
+  have hxe : tikhonov K α y = (α : 𝕜)⁻¹ • adjoint K (y - K (tikhonov K α y)) := by
+    rw [map_sub, ← hx, add_sub_cancel_right, smul_smul, inv_mul_cancel₀ hα', one_smul]
+  rw [hxe]
+  exact Submodule.smul_mem _ _ (K.adjoint_apply_mem_orthogonal_ker _)
 
 /-- **The Tikhonov functional around a solution of the normal equation.** If
 `α x + K* K x = K* y`, then for every `v` the functional `‖K v - y‖² + α ‖v‖²` exceeds its value at
@@ -129,7 +140,8 @@ theorem tikhonov_spec {α : ℝ} (hα : 0 < α) (y : Y) :
     (∀ x, (α : 𝕜) • x + adjoint K (K x) = adjoint K y → x = tikhonov K α y) ∧
     ∀ x, x ≠ tikhonov K α y →
       ‖K (tikhonov K α y) - y‖ ^ 2 + α * ‖tikhonov K α y‖ ^ 2 < ‖K x - y‖ ^ 2 + α * ‖x‖ ^ 2 := by
-  refine ⟨K.isUnit_smul_one_add_adjoint_comp_self hα, smul_tikhonov_add_adjoint_apply K hα y,
+  refine ⟨K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα,
+    smul_tikhonov_add_adjoint_apply K hα y,
     fun x hx ↦ eq_tikhonov_of_smul_add_adjoint_apply_eq K hα hx, fun x hx ↦ ?_⟩
   rw [norm_sub_sq_add_mul_norm_sq_eq K (smul_tikhonov_add_adjoint_apply K hα y) x]
   have : 0 < ‖x - tikhonov K α y‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
@@ -169,14 +181,7 @@ theorem IsSingularSystem.hasSum_tikhonov {ι : Type*} {K : X →L[𝕜] Y} {σ :
     {g : ι → Y} (h : IsSingularSystem K σ e g) {α : ℝ} (hα : 0 < α) (y : Y) :
     HasSum (fun i ↦ (((σ i / (α + σ i ^ 2) : ℝ) : 𝕜) * ⟪g i, y⟫_𝕜) • e i) (tikhonov K α y) := by
   have hx := smul_tikhonov_add_adjoint_apply K hα y
-  have hα' : (α : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hα.ne'
-  -- `x = α⁻¹ K* (y - K x)` lies in the range of `K*`, hence is orthogonal to the kernel of `K`.
-  have hmem : tikhonov K α y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-    have hxe : tikhonov K α y = (α : 𝕜)⁻¹ • adjoint K (y - K (tikhonov K α y)) := by
-      rw [map_sub, ← hx, add_sub_cancel_right, smul_smul, inv_mul_cancel₀ hα', one_smul]
-    rw [hxe]
-    exact Submodule.smul_mem _ _ (K.adjoint_apply_mem_orthogonal_ker _)
-  refine (h.hasSum_inner_smul hmem).congr_fun fun i ↦ ?_
+  refine (h.hasSum_inner_smul (tikhonov_apply_mem_orthogonal_ker K hα y)).congr_fun fun i ↦ ?_
   -- The coefficients satisfy `(α + σᵢ²) ⟪eᵢ, x⟫ = σᵢ ⟪gᵢ, y⟫`.
   have hi := congrArg (⟪e i, ·⟫_𝕜) hx
   simp only [inner_add_right, inner_smul_right, h.inner_e_adjoint_apply, h.inner_g_apply] at hi

@@ -30,9 +30,8 @@ These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
 For a bounded operator `K` between Hilbert spaces and `α > 0`, the shifted Gram operator
-`α I + K* K` has form `re ⟪α x + K* K x, x⟫ = α ‖x‖² + ‖K x‖² ≥ α ‖x‖²`, so it is invertible
-(`ContinuousLinearMap.isUnit_smul_one_add_adjoint_comp_self`); this is the operator inverted in
-Tikhonov regularization.
+`α I + K* K` has form `re ⟪α x + K* K x, x⟫ = α ‖x‖² + ‖K x‖²`.
+This is the operator inverted in Tikhonov regularization.
 
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
@@ -206,15 +205,6 @@ theorem re_inner_smul_add_adjoint_apply (K : E →L[𝕜] F) (α : ℝ) (x w : E
 theorem smul_one_add_adjoint_comp_self_apply (K : E →L[𝕜] F) (α : 𝕜)
     (x : E) : (α • (1 : E →L[𝕜] E) + adjoint K ∘L K) x = α • x + adjoint K (K x) :=
   rfl
-
-/-- For `α > 0` the operator `α I + K* K` is invertible: its form is bounded below by `α ‖x‖²`. -/
-theorem isUnit_smul_one_add_adjoint_comp_self (K : E →L[𝕜] F) {α : ℝ}
-    (hα : 0 < α) : IsUnit ((α : 𝕜) • (1 : E →L[𝕜] E) + adjoint K ∘L K) := by
-  refine isUnit_of_coercive _ hα fun z ↦ ?_
-  have h := K.re_inner_smul_add_adjoint_apply α z z
-  simp only [inner_self_eq_norm_sq] at h
-  rw [K.smul_one_add_adjoint_comp_self_apply, h]
-  nlinarith [sq_nonneg ‖K z‖]
 
 end ShiftedGram
 
