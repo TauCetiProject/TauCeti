@@ -76,44 +76,12 @@ theorem parahoricSubgroup_update_bot_le_min {R n : Type*} [CommRing R] [Fintype 
   · simp only [Function.update_of_ne ham, Function.update_of_ne hbm, WithBot.coe_lt_coe]
     exact hab
 
-/-- If `M * N = 1` and all off-diagonal entries of column `m` of `N` lie in an ideal `I`, then all
-off-diagonal entries of column `m` of `M` also lie in `I`. -/
-theorem mem_ideal_of_mul_eq_one_of_col_mem {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-    {I : Ideal R} {M N : Matrix n n R} (hmul : M * N = 1) {m : n}
-    (hN : ∀ r ≠ m, N r m ∈ I) {r : n} (hr : r ≠ m) : M r m ∈ I := by
-  have hsum (i : n) : ∑ k ∈ univ.erase m, M i k * N k m ∈ I :=
-    I.sum_mem fun k hk ↦ I.mul_mem_left _ (hN k (ne_of_mem_erase hk))
-  have hrow (i : n) :
-      M i m * N m m + ∑ k ∈ univ.erase m, M i k * N k m = (1 : Matrix n n R) i m := by
-    rw [add_sum_erase _ (fun k ↦ M i k * N k m) (mem_univ m)]
-    simpa [Matrix.mul_apply] using congr_fun (congr_fun hmul i) m
-  have h1 : M m m * N m m + ∑ k ∈ univ.erase m, M m k * N k m = 1 := by
-    simpa using hrow m
-  have hpm : M r m * N m m ∈ I := by
-    have h0 : M r m * N m m + ∑ k ∈ univ.erase m, M r k * N k m = 0 := by
-      simpa [Matrix.one_apply_ne hr] using hrow r
-    rw [eq_neg_of_add_eq_zero_left h0]
-    exact I.neg_mem (hsum r)
-  have heq : M r m = M m m * (M r m * N m m) + M r m * ∑ k ∈ univ.erase m, M m k * N k m := by
-    grind
-  rw [heq]
-  exact I.add_mem (I.mul_mem_left _ hpm) (I.mul_mem_left _ (hsum m))
-
 /-- The subgroup of `parahoricSubgroup (fun i ↦ OrderDual.toDual (min i m)) I` consisting of
 matrices whose column `m` lies in `I` off the diagonal. -/
 def parahoricSubgroupMinCol {R n : Type*} [CommRing R] [Fintype n] [LinearOrder n]
-    (I : Ideal R) (m : n) : Subgroup (GL n R) where
-  carrier := { p | p ∈ parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m)) I ∧
-    ∀ r ≠ m, (p : Matrix n n R) r m ∈ I }
-  mul_mem' {p q} hp hq := ⟨mul_mem hp.1 hq.1, fun r hr ↦ by
-    rw [Units.val_mul, Matrix.mul_apply]
-    refine I.sum_mem fun k _ ↦ ?_
-    by_cases hkm : k = m
-    · subst hkm; exact I.mul_mem_right _ (hp.2 r hr)
-    · exact I.mul_mem_left _ (hq.2 k hkm)⟩
-  one_mem' := ⟨one_mem _, fun r hr ↦ by simp [Matrix.one_apply_ne hr]⟩
-  inv_mem' {p} hp := ⟨inv_mem hp.1, fun _ hr ↦
-    mem_ideal_of_mul_eq_one_of_col_mem (Units.inv_mul p) hp.2 hr⟩
+    (I : Ideal R) (m : n) : Subgroup (GL n R) :=
+  parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m)) I ⊓
+    parahoricSubgroup (fun i : n ↦ decide (i = m)) I
 
 /-- Membership in `parahoricSubgroupMinCol I m`. -/
 @[simp]
@@ -121,8 +89,14 @@ theorem mem_parahoricSubgroupMinCol {R n : Type*} [CommRing R] [Fintype n] [Line
     (I : Ideal R) (m : n) (p : GL n R) :
     p ∈ parahoricSubgroupMinCol I m ↔
       p ∈ parahoricSubgroup (fun i : n ↦ OrderDual.toDual (min i m)) I ∧
-        ∀ r ≠ m, (p : Matrix n n R) r m ∈ I :=
-  Iff.rfl
+        ∀ r ≠ m, (p : Matrix n n R) r m ∈ I := by
+  rw [parahoricSubgroupMinCol, Subgroup.mem_inf]
+  refine and_congr_right fun _ ↦ ?_
+  rw [mem_parahoricSubgroup]
+  refine ⟨fun h r hr ↦ h r m (by simp [hr]), fun h a b hab ↦ ?_⟩
+  simp only [Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq] at hab
+  rcases hab with ⟨ha, rfl⟩
+  exact h a ha
 
 /-- If `m₀` is an upper bound for all indices strictly below `m`, then an element of `P_{m₀}` whose
 column `m₀` lies in `I` strictly below the diagonal belongs to `P_m`. -/
