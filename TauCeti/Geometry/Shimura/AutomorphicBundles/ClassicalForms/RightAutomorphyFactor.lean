@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Equiv
 public import TauCeti.Algebra.Group.Action.LeftToRight
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor
 
@@ -31,6 +32,12 @@ A change of frame by `b : X → H` replaces `J` by `J' g x = (b x)⁻¹ * J g x 
 change of frame by the pointwise product `b * c`, and `f ↦ (x ↦ (b x)⁻¹ • f x)` identifies the
 sections of `J` with those of `J'` (`RightAutomorphyFactor.changeFrameSectionsEquiv`).
 
+Since `x <• g` is `op g • x`, inverting the values of a right factor `J` gives the left automorphy
+factor `(op g, x) ↦ (J g x)⁻¹` of `Gᵐᵒᵖ` acting on `X` (`RightAutomorphyFactor.toLeftOp`). The
+sections of `J` are by definition those of this left factor, and the right change of frame by `b`
+is the left change of frame by `b⁻¹` (`RightAutomorphyFactor.toLeftOp_changeFrame`); the inverse
+law, the change-of-frame laws and the isomorphism of sections are derived from the left ones.
+
 Left and right factors are related by inversion. A left group action `g • x` is turned into the
 right action `x <• g = g⁻¹ • x` on the type copy `TauCeti.LeftToRightAction G X`, and a left
 automorphy factor `K` (with `K (g * h) x = K g (h • x) * K h x`) into the right factor
@@ -43,6 +50,8 @@ turns the left change of frame by `u` into the right change of frame by `u⁻¹`
 ## Main declarations
 
 * `TauCeti.AutomorphicBundles.RightAutomorphyFactor`: normalized right automorphy factors.
+* `TauCeti.AutomorphicBundles.RightAutomorphyFactor.toLeftOp`: the associated left factor of
+  `Gᵐᵒᵖ`, with inverted values.
 * `TauCeti.AutomorphicBundles.RightAutomorphyFactor.map_inv_op_smul`: the inverse law
   `J g⁻¹ (x <• g) = (J g x)⁻¹`.
 * `TauCeti.AutomorphicBundles.RightAutomorphyFactor.changeFrame`: the change of frame by
@@ -121,6 +130,32 @@ instance : Inhabited (RightAutomorphyFactor G X H) := ⟨1⟩
 
 end Monoid
 
+/-! ### Right factors as left factors of the opposite monoid -/
+
+section ToLeftOp
+
+variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
+
+/-- The left automorphy factor `(op g, x) ↦ (J g x)⁻¹` of `Gᵐᵒᵖ` acting on `X` determined by a
+right automorphy factor `J`: inverting the values turns the right cocycle law of `J` into the left
+cocycle law, since `x <• g` is `op g • x`. -/
+def toLeftOp (J : RightAutomorphyFactor G X H) : AutomorphyFactor Gᵐᵒᵖ X H where
+  toFun g x := (J g.unop x)⁻¹
+  map_one' x := by simp
+  map_mul' g h x := by simp [mul_inv_rev]
+
+@[simp]
+theorem toLeftOp_apply (J : RightAutomorphyFactor G X H) (g : Gᵐᵒᵖ) (x : X) :
+    J.toLeftOp g x = (J g.unop x)⁻¹ := (rfl)
+
+/-- A right automorphy factor is determined by its associated left factor of `Gᵐᵒᵖ`. -/
+theorem toLeftOp_injective :
+    Function.Injective (toLeftOp : RightAutomorphyFactor G X H → AutomorphyFactor Gᵐᵒᵖ X H) :=
+  fun J J' h ↦ ext fun g x ↦ inv_injective <| by
+    simpa using congrFun (DFunLike.congr_fun h (op g)) x
+
+end ToLeftOp
+
 section GroupValued
 
 variable {G X H : Type*} [Group G] [MulAction Gᵐᵒᵖ X] [Group H]
@@ -130,8 +165,8 @@ variable {G X H : Type*} [Group G] [MulAction Gᵐᵒᵖ X] [Group H]
 @[simp]
 theorem map_inv_op_smul (J : RightAutomorphyFactor G X H) (g : G) (x : X) :
     J g⁻¹ (x <• g) = (J g x)⁻¹ :=
-  (inv_eq_of_mul_eq_one_right <| by
-    rw [← RightAutomorphyFactor.map_mul, mul_inv_cancel, RightAutomorphyFactor.map_one]).symm
+  inv_injective <| by
+    simpa only [toLeftOp_apply, unop_inv, unop_op] using J.toLeftOp.map_inv_smul (op g) x
 
 end GroupValued
 
@@ -152,16 +187,23 @@ def changeFrame (J : RightAutomorphyFactor G X H) (b : X → H) : RightAutomorph
 theorem changeFrame_apply (J : RightAutomorphyFactor G X H) (b : X → H) (g : G) (x : X) :
     J.changeFrame b g x = (b x)⁻¹ * J g x * b (x <• g) := (rfl)
 
+/-- The right change of frame by `b` is the left change of frame by `b⁻¹` of the associated left
+factor of `Gᵐᵒᵖ`. -/
+@[simp]
+theorem toLeftOp_changeFrame (J : RightAutomorphyFactor G X H) (b : X → H) :
+    (J.changeFrame b).toLeftOp = J.toLeftOp.changeFrame b⁻¹ := by
+  ext; simp [mul_assoc]
+
 /-- Changing frame by the constant identity frame does nothing. -/
 @[simp]
-theorem changeFrame_one (J : RightAutomorphyFactor G X H) : J.changeFrame 1 = J := by
-  ext; simp
+theorem changeFrame_one (J : RightAutomorphyFactor G X H) : J.changeFrame 1 = J :=
+  toLeftOp_injective <| by simp
 
 /-- Changing frame first by `b` and then by `c` is changing frame by `x ↦ b x * c x`. -/
 @[simp]
 theorem changeFrame_changeFrame (J : RightAutomorphyFactor G X H) (b c : X → H) :
-    (J.changeFrame b).changeFrame c = J.changeFrame (b * c) := by
-  ext; simp [mul_assoc]
+    (J.changeFrame b).changeFrame c = J.changeFrame (b * c) :=
+  toLeftOp_injective <| by simp [mul_inv_rev]
 
 end ChangeFrame
 
@@ -174,63 +216,40 @@ variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
   [SMulCommClass H R V]
 
 /-- The `R`-module of sections of a right automorphy factor `J` with coefficients in `V`: the
-functions `f : X → V` with `f (x <• g) = (J g x)⁻¹ • f x` for all `g` and `x`. -/
-def sections (J : RightAutomorphyFactor G X H) : Submodule R (X → V) where
-  carrier := {f | ∀ g x, f (x <• g) = (J g x)⁻¹ • f x}
-  add_mem' hf hf' g x := by simp [hf g x, hf' g x, smul_add]
-  zero_mem' g x := by simp
-  smul_mem' r f hf g x := by simpa [hf g x] using (smul_comm (J g x)⁻¹ r (f x)).symm
+functions `f : X → V` with `f (x <• g) = (J g x)⁻¹ • f x` for all `g` and `x`, that is, the
+sections of the left factor `J.toLeftOp`. -/
+def sections (J : RightAutomorphyFactor G X H) : Submodule R (X → V) :=
+  J.toLeftOp.sections R V
 
 variable {R V}
 
 @[simp]
 theorem mem_sections_iff {J : RightAutomorphyFactor G X H} {f : X → V} :
-    f ∈ J.sections R V ↔ ∀ g x, f (x <• g) = (J g x)⁻¹ • f x := Iff.rfl
-
-/-- The sections of the trivial right automorphy factor are the `G`-invariant functions. -/
-theorem mem_sections_one_iff {f : X → V} :
-    f ∈ (1 : RightAutomorphyFactor G X H).sections R V ↔ ∀ (g : G) x, f (x <• g) = f x := by
-  simp
-
-end Sections
-
-section SectionsChangeFrame
-
-variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
-  {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [DistribMulAction H V]
-  [SMulCommClass H R V]
-
-/-- Multiplying a function by the inverse of a frame `b` turns the sections of `J` exactly into the
-sections of the change of frame of `J` by `b`. -/
-theorem inv_smul_mem_sections_changeFrame_iff (J : RightAutomorphyFactor G X H) (b : X → H)
-    {f : X → V} :
-    (fun x ↦ (b x)⁻¹ • f x) ∈ (J.changeFrame b).sections R V ↔ f ∈ J.sections R V := by
-  simp only [mem_sections_iff, changeFrame_apply, mul_inv_rev, inv_inv, mul_smul, smul_inv_smul]
-  exact forall₂_congr fun g x ↦ (MulAction.injective (b (x <• g))⁻¹).eq_iff
+    f ∈ J.sections R V ↔ ∀ g x, f (x <• g) = (J g x)⁻¹ • f x := by
+  simp [sections]
 
 /-- The isomorphism `f ↦ (x ↦ (b x)⁻¹ • f x)` from the sections of `J` to the sections of its
-change of frame by `b`. -/
+change of frame by `b`: the left isomorphism `AutomorphyFactor.changeFrameSectionsEquiv` of
+`J.toLeftOp` for the frame `b⁻¹`. -/
 def changeFrameSectionsEquiv (J : RightAutomorphyFactor G X H) (b : X → H) :
-    J.sections R V ≃ₗ[R] (J.changeFrame b).sections R V where
-  toFun f := ⟨fun x ↦ (b x)⁻¹ • f.val x, (inv_smul_mem_sections_changeFrame_iff J b).2 f.property⟩
-  invFun f := ⟨fun x ↦ b x • f.val x, (inv_smul_mem_sections_changeFrame_iff J b).1 <| by
-    simpa only [inv_smul_smul] using f.property⟩
-  map_add' f f' := by ext; simp [smul_add]
-  map_smul' r f := by ext; exact smul_comm _ _ _
-  left_inv f := by ext; simp
-  right_inv f := by ext; simp
+    J.sections R V ≃ₗ[R] (J.changeFrame b).sections R V :=
+  (J.toLeftOp.changeFrameSectionsEquiv b⁻¹).trans <| LinearEquiv.ofEq _ _ <|
+    congrArg (AutomorphyFactor.sections R V) (toLeftOp_changeFrame J b).symm
 
 @[simp]
 theorem changeFrameSectionsEquiv_apply (J : RightAutomorphyFactor G X H) (b : X → H)
     (f : J.sections R V) (x : X) :
-    (changeFrameSectionsEquiv J b f : X → V) x = (b x)⁻¹ • (f : X → V) x := (rfl)
+    (changeFrameSectionsEquiv J b f : X → V) x = (b x)⁻¹ • (f : X → V) x :=
+  AutomorphyFactor.changeFrameSectionsEquiv_apply J.toLeftOp b⁻¹ f x
 
 @[simp]
 theorem changeFrameSectionsEquiv_symm_apply (J : RightAutomorphyFactor G X H) (b : X → H)
     (f : (J.changeFrame b).sections R V) (x : X) :
-    ((changeFrameSectionsEquiv J b).symm f : X → V) x = b x • (f : X → V) x := (rfl)
+    ((changeFrameSectionsEquiv J b).symm f : X → V) x = b x • (f : X → V) x :=
+  (AutomorphyFactor.changeFrameSectionsEquiv_symm_apply J.toLeftOp b⁻¹ _ x).trans <|
+    congrArg (· • (f : X → V) x) (inv_inv (b x))
 
-end SectionsChangeFrame
+end Sections
 
 end RightAutomorphyFactor
 
