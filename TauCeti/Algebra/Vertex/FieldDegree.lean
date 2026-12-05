@@ -110,8 +110,9 @@ theorem HasWeight.nthProduct (G : ℤ → Submodule R V) {a b : ℤ} {A B : Vert
   have hBA : ((B[[n + m - i]]).comp (A[[i]])).IsHomogeneous G G
       (a + b - n - m - 2) := by
     convert (hB (n + m - i)).comp (hA i) using 1 <;> omega
-  have h := (((hAB.sub (hBA.smul ((Int.negOnePow n : ℤ) : R))).smul
-    ((Ring.choose n i : ℤ) : R)).smul (((-1 : ℤ) ^ i) : R)).map_mem hv
+  apply zsmul_mem
+  apply zsmul_mem
+  have h := (hAB.sub (hBA.smul ((Int.negOnePow n : ℤ) : R))).map_mem hv
   simpa only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply,
     Units.smul_def, Int.cast_smul_eq_zsmul R,
     show q + (a + b - n - m - 2) = q + (a + b - n - 1) - m - 1 by omega] using h
