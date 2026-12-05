@@ -60,9 +60,9 @@ coupling `t² c` is the pairing before dilation at coupling `c`
 (`TauCeti.Vortex.integral_coupledMetric_dilateField`), while the `L²` pairings of the images
 under `L_c` and `L_c^†` acquire the factor `t²`
 (`TauCeti.Vortex.integral_coupledMetric_coupledGaugeFixedOperator_dilateField`,
-`TauCeti.Vortex.integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField`). At `t² = c = 2 r`
-these compare the gauge-fixed operator of the coupled equation and its adjoint in the physical
-coordinate, in the `L²` norms of the gauge slice, with those of the plane vortex.
+`TauCeti.Vortex.integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField`). At `c = 1` and
+`t² = 2 r` these compare the gauge-fixed operator of the coupled equation and its adjoint in the
+physical coordinate, in the `L²` norms of the gauge slice, with those of the plane vortex.
 
 ## References
 
@@ -368,14 +368,6 @@ theorem coupledGaugeFixedAdjoint_dilateField (c t : ℝ)
     simp only [fderiv_dilateField_apply] <;>
     simp [dilateField_apply] <;> ring
 
-/-- The coefficient metric at coupling `t² c` of two vectors weighted by the row weights
-`(t², t², t, t)` of the dilation laws is `t⁴` times their coefficient metric at coupling `c`. -/
-private theorem coupledMetric_sq_mul_rowWeights (c t : ℝ) (u v : EuclideanSpace ℝ (Fin 4)) :
-    coupledMetric (t ^ 2 * c) !₂[t ^ 2 * u 0, t ^ 2 * u 1, t * u 2, t * u 3]
-      !₂[t ^ 2 * v 0, t ^ 2 * v 1, t * v 2, t * v 3] = t ^ 4 * coupledMetric c u v := by
-  simp [coupledMetric_apply]
-  ring
-
 /-- **The `L²` pullback factor of the coefficient metric.** For `t ≠ 0` the `L²` pairing of two
 dilated variations for the coefficient metric at coupling `t² c` equals the pairing of the original
 variations at coupling `c`: the factor `t²` of `coupledMetric_dilateField` cancels the change of
@@ -385,9 +377,8 @@ theorem integral_coupledMetric_dilateField (c : ℝ) {t : ℝ} (ht : t ≠ 0)
     ∫ z, coupledMetric (t ^ 2 * c) (dilateField t u z) (dilateField t v z) ∂μ =
       ∫ z, coupledMetric c (u z) (v z) ∂μ := by
   simp_rw [coupledMetric_dilateField]
-  rw [integral_const_mul, Measure.integral_comp_smul μ (fun z ↦ coupledMetric c (u z) (v z)) t,
-    Complex.finrank_real_complex, abs_of_nonneg (inv_nonneg.2 (sq_nonneg t)), smul_eq_mul,
-    ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 ht), one_mul]
+  rw [integral_const_mul, integral_comp_real_smul μ (fun z ↦ coupledMetric c (u z) (v z)) t,
+    smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 ht), one_mul]
 
 /-- **The `L²` pullback factor of the coupled gauge-fixed operator.** For `t ≠ 0` the `L²` pairing
 for the coefficient metric at coupling `t² c` of the coupled operator at the dilated field, applied
@@ -399,14 +390,9 @@ theorem integral_coupledMetric_coupledGaugeFixedOperator_dilateField (c : ℝ) {
         (coupledGaugeFixedOperator (t ^ 2 * c) (dilateField t x) (dilateField t w) z) ∂μ =
       t ^ 2 * ∫ z, coupledMetric c (coupledGaugeFixedOperator c x y z)
         (coupledGaugeFixedOperator c x w z) ∂μ := by
-  simp_rw [coupledGaugeFixedOperator_dilateField, coupledMetric_sq_mul_rowWeights]
-  rw [integral_const_mul, Measure.integral_comp_smul μ
-      (fun z ↦ coupledMetric c (coupledGaugeFixedOperator c x y z)
-        (coupledGaugeFixedOperator c x w z)) t,
-    Complex.finrank_real_complex, abs_of_nonneg (inv_nonneg.2 (sq_nonneg t)), smul_eq_mul,
-    ← mul_assoc]
-  congr 1
-  field_simp
+  simp_rw [coupledGaugeFixedOperator_dilateField, ← smul_dilateField_apply, map_smul,
+    LinearMap.smul_apply, smul_eq_mul, ← mul_assoc, ← sq]
+  rw [integral_const_mul, integral_coupledMetric_dilateField c ht]
 
 /-- **The `L²` pullback factor of the coupled adjoint.** For `t ≠ 0` the `L²` pairing for the
 coefficient metric at coupling `t² c` of the coupled adjoint at the dilated field, applied to
@@ -418,13 +404,8 @@ theorem integral_coupledMetric_coupledGaugeFixedAdjoint_dilateField (c : ℝ) {t
         (coupledGaugeFixedAdjoint (t ^ 2 * c) (dilateField t x) (dilateField t ζ) z) ∂μ =
       t ^ 2 * ∫ z, coupledMetric c (coupledGaugeFixedAdjoint c x η z)
         (coupledGaugeFixedAdjoint c x ζ z) ∂μ := by
-  simp_rw [coupledGaugeFixedAdjoint_dilateField, coupledMetric_sq_mul_rowWeights]
-  rw [integral_const_mul, Measure.integral_comp_smul μ
-      (fun z ↦ coupledMetric c (coupledGaugeFixedAdjoint c x η z)
-        (coupledGaugeFixedAdjoint c x ζ z)) t,
-    Complex.finrank_real_complex, abs_of_nonneg (inv_nonneg.2 (sq_nonneg t)), smul_eq_mul,
-    ← mul_assoc]
-  congr 1
-  field_simp
+  simp_rw [coupledGaugeFixedAdjoint_dilateField, ← smul_dilateField_apply, map_smul,
+    LinearMap.smul_apply, smul_eq_mul, ← mul_assoc, ← sq]
+  rw [integral_const_mul, integral_coupledMetric_dilateField c ht]
 
 end TauCeti.Vortex

@@ -86,6 +86,15 @@ theorem dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z 
       x (t • z) 2, x (t • z) 3] :=
   (rfl)
 
+/-- The row weights `(t², t², t, t)` of the dilation laws of the vortex operators: `t` times the
+pullback of `x` has components `t²` times the connection components and `t` times the section
+components of `x` at `t z`. -/
+theorem smul_dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    t • dilateField t x z = !₂[t ^ 2 * x (t • z) 0, t ^ 2 * x (t • z) 1,
+      t * x (t • z) 2, t * x (t • z) 3] := by
+  ext i
+  fin_cases i <;> simp [sq, mul_assoc]
+
 @[simp]
 theorem dilateField_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) : dilateField 1 x = x := by
   ext z i
@@ -208,6 +217,16 @@ theorem iteratedFDeriv_dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace �
   · simpa [dilateField, -Complex.real_smul] using hd 3
 
 open MeasureTheory in
+/-- **The change of area of a real dilation of the plane.** For an additive Haar measure on `ℂ`,
+pulling a function back by `z ↦ t • z` divides its integral by `t²`. This holds for every `t`: at
+`t = 0` both sides vanish, with the convention `0⁻¹ = 0`. -/
+theorem integral_comp_real_smul (μ : Measure ℂ) [μ.IsAddHaarMeasure] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (g : ℂ → E) (t : ℝ) :
+    ∫ z, g (t • z) ∂μ = (t ^ 2)⁻¹ • ∫ z, g z ∂μ := by
+  rw [Measure.integral_comp_smul, Complex.finrank_real_complex,
+    abs_of_nonneg (inv_nonneg.2 (sq_nonneg t))]
+
+open MeasureTheory in
 /-- The squared `L²` norm of an order-`n` derivative scales by `t^(2n)` on
 connection components and by `t^(2n)/t²` on section components. The latter
 factor includes the real two-dimensional change of volume. Summing over
@@ -220,12 +239,8 @@ theorem integral_norm_iteratedFDeriv_dilateField_apply (μ : Measure ℂ) [μ.Is
         ∫ z, ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2 ∂μ := by
   simp_rw [iteratedFDeriv_dilateField_apply t x n hx, norm_smul, mul_pow,
     Real.norm_eq_abs, sq_abs]
-  rw [integral_const_mul, Measure.integral_comp_smul μ
-    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t]
-  rw [Complex.finrank_real_complex,
-    abs_of_nonneg (inv_nonneg.mpr (sq_nonneg t))]
-  simp only [smul_eq_mul]
-  rw [← mul_assoc]
+  rw [integral_const_mul, integral_comp_real_smul μ
+    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t, smul_eq_mul, ← mul_assoc]
   congr 1
   split_ifs <;> simp only [mul_one, mul_pow, ← pow_mul] <;> field_simp [ht] <;> ring
 
@@ -298,8 +313,7 @@ theorem integral_inv_mul_curvature_dilateField_sq_add (μ : Measure ℂ) [μ.IsA
     rw [ht]
     ring
   simp_rw [key]
-  rw [integral_const_mul, Measure.integral_comp_smul μ g t, Complex.finrank_real_complex, ht,
-    abs_of_nonneg (by positivity), smul_eq_mul]
+  rw [integral_const_mul, integral_comp_real_smul μ g t, ht, smul_eq_mul]
   field_simp
 
 /-- The plane vortex defects with curvature coefficient `c/8`. The last two rows
