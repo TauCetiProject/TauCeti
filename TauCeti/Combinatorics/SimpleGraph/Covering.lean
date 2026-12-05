@@ -25,8 +25,6 @@ connected base all fibres of a covering have the same size, and coverings compos
 ## Main definitions
 
 * `SimpleGraph.Hom.IsCovering`: `f : G →g H` is a covering.
-* `SimpleGraph.Hom.IsCovering.fiberMapOfAdj`: the map between the fibres of a covering over
-  adjacent vertices sending a vertex to its unique neighbour in the other fibre.
 * `SimpleGraph.Hom.IsCovering.fiberEquivOfAdj`: the bijection between the fibres of a covering
   over adjacent vertices.
 
@@ -146,19 +144,19 @@ theorem eq_of_adj_of_adj (hf : f.IsCovering) {a b b' : V} (hb : G.Adj a b) (hb' 
 
 /-- For a covering `f` and adjacent vertices `x`, `y` of the base, the map from the fibre over `x`
 to the fibre over `y` sending a vertex to its unique neighbour over `y`. -/
-noncomputable def fiberMapOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
+private noncomputable def fiberMapOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
     f ⁻¹' {x} → f ⁻¹' {y} := fun a ↦
   have h := hf.exists_adj_of_adj hxy (Set.mem_singleton_iff.1 (Set.mem_preimage.1 a.property))
   ⟨h.choose, Set.mem_preimage.2 (Set.mem_singleton_iff.2 h.choose_spec.2)⟩
 
 /-- `fiberMapOfAdj` sends a vertex `a` over `x` to a neighbour of `a`. -/
-theorem adj_fiberMapOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) (a : f ⁻¹' {x}) :
+private theorem adj_fiberMapOfAdj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) (a : f ⁻¹' {x}) :
     G.Adj a (hf.fiberMapOfAdj hxy a) :=
   (hf.exists_adj_of_adj hxy (Set.mem_singleton_iff.1 (Set.mem_preimage.1 a.property))).choose_spec.1
 
 /-- **Characterization of `fiberMapOfAdj`.** It sends a vertex `a` over `x` to the vertex `b`
 over `y` exactly when `a` and `b` are adjacent. -/
-theorem fiberMapOfAdj_eq_iff (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : f ⁻¹' {x}}
+private theorem fiberMapOfAdj_eq_iff (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) {a : f ⁻¹' {x}}
     {b : f ⁻¹' {y}} : hf.fiberMapOfAdj hxy a = b ↔ G.Adj a b := by
   refine ⟨fun h ↦ h ▸ hf.adj_fiberMapOfAdj hxy a, fun h ↦ Subtype.ext ?_⟩
   have hb := Set.mem_singleton_iff.1 (Set.mem_preimage.1 b.property)
