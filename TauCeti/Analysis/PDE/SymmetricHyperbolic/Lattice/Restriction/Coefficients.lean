@@ -17,9 +17,10 @@ most `r`, in the form `|(D₊^γ a)(j) ξ|² ≤ Λ² |ξ|²`, and the lattice L
 `⟪(a(j + eᵢ) − a(j − eᵢ)) ξ, ξ⟫ ≤ 2hL |ξ|²`. This file derives both from bounds on the
 derivatives of the entries of a matrix coefficient `A` on `ℝⁿ`, uniformly in the mesh `h`:
 
-* `dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le`: if every entry of `A` is `C^r` with
-  derivatives of order at most `r` bounded by `M`, then the restriction `a = A ∘ gridPoint h`
-  satisfies `|(D₊^γ a)(j) ξ|² ≤ (N M)² |ξ|²` for `|γ| ≤ r`;
+* `dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le`: if every entry of `A` is `C^|γ|`
+  with derivatives of order `|γ|` bounded by `M`, then the restriction `a = A ∘ gridPoint h`
+  satisfies `|(D₊^γ a)(j) ξ|² ≤ (N M)² |ξ|²`; applied to every `|γ| ≤ r`, this is the bound of
+  order at most `r`;
 * `dotProduct_sub_mulVec_le_of_fwdQuotFun`: a bound `Λ` on the first difference quotients in
   direction `i` gives the lattice Lipschitz bound with `L = Λ`.
 
@@ -41,20 +42,19 @@ variable {n N : ℕ}
 /-! ### Restrictions of matrix coefficients -/
 
 /-- **Difference quotients of restricted coefficients.** If every entry of
-`A : ℝⁿ → Matrix (Fin N) (Fin N) ℝ` is `C^r` and `‖iteratedFDeriv ℝ k (A · p q) x‖ ≤ M` for
-`k ≤ r`, then for every mesh `h` and `|γ| ≤ r` the restriction `a = A ∘ gridPoint h` satisfies
+`A : ℝⁿ → Matrix (Fin N) (Fin N) ℝ` is `C^|γ|` and `‖iteratedFDeriv ℝ |γ| (A · p q) x‖ ≤ M`,
+then for every mesh `h` the restriction `a = A ∘ gridPoint h` satisfies
 `|(D₊^γ a)(j) ξ|² ≤ (N M)² |ξ|²`. -/
-theorem dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le {M : ℝ} {r : ℕ}
+theorem dotProduct_self_fwdQuotFunPow_comp_gridPoint_mulVec_le {M : ℝ} {γ : Fin n → ℕ}
     {A : EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
-    (hA : ∀ p q, ContDiff ℝ r fun x ↦ A x p q)
-    (hM : ∀ p q, ∀ k ≤ r, ∀ x, ‖iteratedFDeriv ℝ k (fun x ↦ A x p q) x‖ ≤ M) (h : ℝ)
-    {γ : Fin n → ℕ} (hγ : ∑ i, γ i ≤ r) (j : Fin n → ℤ) (ξ : Fin N → ℝ) :
+    (hA : ∀ p q, ContDiff ℝ ((∑ i, γ i : ℕ) : WithTop ℕ∞) fun x ↦ A x p q)
+    (hM : ∀ p q x, ‖iteratedFDeriv ℝ (∑ i, γ i) (fun x ↦ A x p q) x‖ ≤ M) (h : ℝ)
+    (j : Fin n → ℤ) (ξ : Fin N → ℝ) :
     (fwdQuotFunPow h γ (A ∘ gridPoint h) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow h γ (A ∘ gridPoint h) j *ᵥ ξ) ≤
       (N * M) ^ 2 * (ξ ⬝ᵥ ξ) := by
   refine (dotProduct_self_mulVec_le_of_abs_le (M := M) (fun p q ↦ ?_) ξ).trans_eq ?_
   · rw [fwdQuotFunPow_apply_apply, ← Real.norm_eq_abs]
-    exact norm_fwdQuotFunPow_comp_gridPoint_le h γ ((hA p q).of_le (by exact_mod_cast hγ))
-      (hM p q _ hγ) j
+    exact norm_fwdQuotFunPow_comp_gridPoint_le h γ (hA p q) (hM p q) j
   · rw [Fintype.card_fin]
     ring
 
