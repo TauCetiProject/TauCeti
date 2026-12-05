@@ -127,12 +127,8 @@ theorem mvfderiv_norm_toEuclidean_extChartAt_sub_sq_ne_zero (p : M) {x : M}
     ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff]
   intro h
   have h' := DFunLike.congr_fun h (T.symm u)
-  simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.coe_comp,
-    Function.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    innerSL_apply_apply, real_inner_self_eq_norm_sq, zero_apply, smul_eq_zero,
-    OfNat.ofNat_ne_zero, false_or, pow_eq_zero_iff two_ne_zero, norm_eq_zero, sub_eq_zero,
-    u] at h'
-  exact hne h'
+  have hu : u = 0 := by simpa using h'
+  exact hne (sub_eq_zero.mp hu)
 
 end toEuclidean
 

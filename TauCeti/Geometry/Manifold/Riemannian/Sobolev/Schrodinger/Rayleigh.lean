@@ -112,8 +112,8 @@ theorem dirichletForm_add_potentialForm_eq_mul_inner_of_eq
     linarith [hμ (w + u)]
   have h := ContinuousLinearMap.apply_eq_of_forall_le_quadraticEnergy_add 0
     (ContinuousLinearMap.shiftedForm_eq_star toLp hsymm (-μ)) hmin (Submodule.mem_top (x := v))
-  rw [ContinuousLinearMap.shiftedForm_apply, add_apply, add_apply, zero_apply,
-    RCLike.ofReal_real_eq_id, id_eq] at h
+  simp only [ContinuousLinearMap.shiftedForm_apply] at h
+  simp at h
   linear_combination h
 
 end TauCeti.Manifold.SobolevH1
