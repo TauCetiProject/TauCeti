@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 
 import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.Algebra.Squarefree
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
@@ -31,10 +30,8 @@ polynomials with nonzero constant term) and `TauCeti.SecondMoment.IsAllowedLabel
   of separable labels (and all labels over perfect fields) under ring homomorphisms.
 * `TauCeti.SecondMoment.IsLabel.induction_on_irreducible_mul`: strong induction on labels over a
   field by peeling off monic irreducible factors.
-* `TauCeti.SecondMoment.IsLabel.nodup_normalizedFactors`,
-  `TauCeti.SecondMoment.IsLabel.prod_normalizedFactors`,
-  `TauCeti.SecondMoment.IsLabel.isLabel_and_irreducible_of_mem_normalizedFactors`: unique
-  factorization of a label into distinct monic irreducible labels.
+* `TauCeti.SecondMoment.IsLabel.isLabel_and_irreducible_of_mem_normalizedFactors`: every
+  normalized irreducible factor of a label over a field is itself an irreducible label.
 
 ## References
 
@@ -96,15 +93,15 @@ end ScaleRoots
 section BaseChange
 
 /-- A separable label stays a label under an injective ring homomorphism. -/
-theorem IsLabel.map_of_separable {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+theorem IsLabel.map_of_separable {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
     (hφ : Function.Injective φ) {f : R[X]} (hf : IsLabel f) (hsep : f.Separable) :
     IsLabel (f.map φ) :=
   isLabel_iff.mpr ⟨hf.monic.map φ, hsep.map.squarefree, fun h ↦
     (isLabel_iff.mp hf).right.right (hφ ((coeff_map φ 0 ▸ h).trans (map_zero φ).symm))⟩
 
 /-- Over a perfect field, a label stays a label under any ring homomorphism into a nontrivial
-commutative ring. -/
-theorem IsLabel.map {k K : Type*} [Field k] [PerfectField k] [CommRing K] [Nontrivial K]
+commutative semiring. -/
+theorem IsLabel.map {k K : Type*} [Field k] [PerfectField k] [CommSemiring K] [Nontrivial K]
     (φ : k →+* K) {f : k[X]} (hf : IsLabel f) : IsLabel (f.map φ) :=
   hf.map_of_separable φ φ.injective
     (PerfectField.separable_iff_squarefree.mpr (isLabel_iff.mp hf).right.left)
@@ -135,16 +132,6 @@ theorem IsLabel.induction_on_irreducible_mul {p : k[X] → Prop} {c : k[X]} (hc 
       rw [hP_monic.natDegree_mul hc'_monic]; exact Nat.lt_add_of_pos_left hP_irred.natDegree_pos
     exact h_step P c' hP_monic hP_irred (isLabel_iff.mp (hc.of_mul_left hP_monic)).right.right
       hc' hndvd (ih _ hlt hc' rfl)
-
-/-- The normalized irreducible factors of a label over a field are pairwise distinct. -/
-theorem IsLabel.nodup_normalizedFactors [DecidableEq k] {c : k[X]} (hc : IsLabel c) :
-    (normalizedFactors c).Nodup :=
-  (squarefree_iff_nodup_normalizedFactors hc.monic.ne_zero).mp (isLabel_iff.mp hc).right.left
-
-/-- Every label over a field equals the product of its normalized irreducible factors. -/
-theorem IsLabel.prod_normalizedFactors [DecidableEq k] {c : k[X]} (hc : IsLabel c) :
-    (normalizedFactors c).prod = c :=
-  (prod_normalizedFactors_eq hc.monic.ne_zero).trans hc.monic.normalize_eq_self
 
 /-- Every normalized irreducible factor of a label over a field is itself an irreducible label. -/
 theorem IsLabel.isLabel_and_irreducible_of_mem_normalizedFactors [DecidableEq k] {c P : k[X]}
