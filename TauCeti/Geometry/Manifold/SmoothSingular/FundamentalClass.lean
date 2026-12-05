@@ -63,8 +63,8 @@ and every closed two-form `β` on `X`
 (`TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`).
 Indeed the collapse map `f : C → S²` has degree `d = ±1` for `o` and the orientation of the sphere,
 and the degree computes both the image of the fundamental class, `f_*[C]_o = d [S²]`
-(`TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`), and the integral
-of the pulled-back area form, so the sign for `C` is the sign for `S²`.
+(`Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul`), and
+the integral of the pulled-back area form, so the sign for `C` is the sign for `S²`.
 
 ## Main results
 
@@ -308,19 +308,11 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
       (by simpa using hE) o
   set d := degreeAtRegularValue o sphereOrientation₂ f y
   set c := (o.toHomologicalOrientation hE).intFundamentalClass hE
-  -- The degree formula `f_*[C] = d [S²]`, carried to integer coefficients.
-  have hmap := Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul hE h2 o
-    sphereOrientation₂ (f := ⟨f, hf.continuous⟩) hy
-  have hint := (o.toHomologicalOrientation hE).map_uliftIntIso_mapFundamentalClass hE
-    ⟨f, hf.continuous⟩
-  rw [hmap] at hint
-  -- `hint` is stated in degree `1 + 1` and with the map of `singularHomologyFunctor` on
-  -- `TopCat.ofHom ⟨f, _⟩`; by definition this is `ContinuousMap.singularHomologyMap` in degree `2`,
-  -- so `hint` closes the goal below up to pulling the integer `d` out of the linear map.
+  -- The degree formula `f_*[C]_o = d [S²]`, stated in degree `1 + 1`, which is `2` by definition.
   have hmapℤ : ContinuousMap.singularHomologyMap ℤ 2 ⟨f, hf.continuous⟩ c =
-      d • sphereIntFundamentalClass := by
-    rw [sphereIntFundamentalClass, HomologicalOrientation.intFundamentalClass_def]
-    exact hint.symm.trans (map_zsmul (ModuleCat.Hom.hom _) _ _)
+      d • sphereIntFundamentalClass :=
+    Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul hE h2
+      o sphereOrientation₂ (f := ⟨f, hf.continuous⟩) hy
   set η₀ := closedForms.mpullback f hf 2 sphereAreaForm
   have hper : closedFormHomologyPeriod η₀ c =
       d * closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass := by
