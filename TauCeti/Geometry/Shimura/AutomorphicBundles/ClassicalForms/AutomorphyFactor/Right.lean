@@ -51,6 +51,20 @@ def rightValue (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g : G) (x : X) : 
 theorem rightValue_def (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g : G) (x : X) :
     J.rightValue g x = unop (J (op g) x) := (rfl)
 
+/-- Bundle a right cocycle from its identity and ordered product laws. -/
+def ofRightValue (j : G → X → H) (h_one : ∀ x, j 1 x = 1)
+    (h_mul : ∀ g h x, j (g * h) x = j g x * j h (op g • x)) :
+    AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ where
+  toFun g x := op (j (unop g) x)
+  map_one' x := by simpa using congrArg op (h_one x)
+  map_mul' g h x := by simpa using congrArg op (h_mul (unop h) (unop g) x)
+
+/-- The right values of the bundled cocycle are the original function. -/
+@[simp]
+theorem rightValue_ofRightValue (j : G → X → H) (h_one : ∀ x, j 1 x = 1)
+    (h_mul : ∀ g h x, j (g * h) x = j g x * j h (op g • x)) (g : G) (x : X) :
+    (ofRightValue j h_one h_mul).rightValue g x = j g x := (rfl)
+
 /-- The identity value of a right cocycle. -/
 @[simp]
 theorem rightValue_one (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (x : X) :
