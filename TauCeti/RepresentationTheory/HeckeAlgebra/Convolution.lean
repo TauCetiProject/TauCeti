@@ -17,17 +17,17 @@ public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 Let `G` be a Hausdorff topological group, `A` a commutative semiring, `μ` an `A`-valued Haar
 measure on `G` and `U` a compact open subgroup. For a test function that is invariant under
 right translation by `U`, integration against `μ` is `μ(U)` times the sum over the cosets
-`G ⧸ U` (`TauCeti.HaarMeasureWithValues.integral_eq_finsum_of_mul_right_invariant`): the
+`G ⧸ U` (`TauCeti.HaarMeasureWithValues.integral_eq_smul_finsum_of_mul_right_invariant`): the
 integrand is constant on each coset, and each coset has volume `μ(U)`. Two consequences
 express the finite coset sums of the Hecke function algebra through the convolution algebra
 of test functions, with the same factor `μ(U)`:
 
 * the convolution of a right `U`-invariant test function with a left `U`-invariant one is
   `μ(U)` times the Hecke convolution `(f₁ * f₂)(x) = ∑ᶠ q : G ⧸ U, f₁ q.out * f₂ (q.out⁻¹ * x)`
-  (`TauCeti.HaarMeasureWithValues.convolution_apply_eq_heckeConv`);
+  (`TauCeti.HaarMeasureWithValues.convolution_apply_eq_mul_heckeConv`);
 * the integrated action of a right `U`-invariant test function on a `U`-fixed vector of a
   smooth representation is `μ(U)` times its Hecke operator
-  (`TauCeti.HaarMeasureWithValues.integratedAction_eq_heckeOp`).
+  (`TauCeti.HaarMeasureWithValues.integratedAction_eq_smul_heckeOp`).
 
 At volume one (`μ(U) = 1`) the factor disappears; that is the normalization of
 Bushnell–Henniart §4.2.
@@ -37,9 +37,10 @@ A Hecke function at the level `U` is sent by
 invariant under right translation by `U` and supported on finitely many cosets, so the
 correspondence between right `U`-invariant test functions and finitely supported functions
 on `G ⧸ U` sends it to a locally constant function with compact support. The map is bundled
-as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it sends Hecke
-convolution to `μ(U)` times convolution against `μ`, and the Hecke operator to `μ(U)` times
-the integrated action, with the plain convolution and integrated action at volume one.
+as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it respects the Hecke
+structure compatibly: convolution against `μ` of two test functions is `μ(U)` times the
+test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
+operator, with the plain convolution and integrated action at volume one.
 
 ## References
 
@@ -69,7 +70,7 @@ right `U`-invariant test function `f₁` and a left `U`-invariant test function 
 convolution of `f₁` and `f₂` against `μ` is `μ(U)` times the Hecke convolution of the
 underlying functions: `(f₁ ⋆ f₂)(x) = μ(U) * ∑ᶠ q : G ⧸ U, f₁ q.out * f₂ (q.out⁻¹ * x)`. At
 volume one (`μ(U) = 1`) this is the Hecke convolution itself. -/
-theorem convolution_apply_eq_heckeConv
+theorem convolution_apply_eq_mul_heckeConv
     (f₁ f₂ : compactlySupported A G A)
     (hf₁ : ∀ u ∈ U, ∀ y, (f₁ : LocallyConstant G A) (y * u) = (f₁ : LocallyConstant G A) y)
     (hf₂ : ∀ u ∈ U, ∀ y, (f₂ : LocallyConstant G A) (u * y) = (f₂ : LocallyConstant G A) y)
@@ -86,7 +87,7 @@ theorem convolution_apply_eq_heckeConv
     intro u hu y
     simp only [compactlySupported.sliceRight_apply, convolutionKernel_apply, mul_inv_rev,
       mul_assoc, hf₁ u hu, hf₂ u⁻¹ (U.inv_mem hu)]
-  rw [convolution_apply, μ.integral_eq_finsum_of_mul_right_invariant U hU _ hslice,
+  rw [convolution_apply, μ.integral_eq_smul_finsum_of_mul_right_invariant U hU _ hslice,
     Subgroup.heckeConv_def, smul_eq_mul]
   congr 1
   exact finsum_congr fun q ↦ by
@@ -102,7 +103,7 @@ omit [T2Space G] in
 representation `ρ`, the integrated action of `f` on `v` is `μ(U)` times the Hecke operator
 of `f`: `∫ f(g) ρ(g) v dμ(g) = μ(U) • ∑ᶠ q : G ⧸ U, f q.out • ρ q.out v`. At volume one
 (`μ(U) = 1`) this is the Hecke operator itself. -/
-theorem integratedAction_eq_heckeOp
+theorem integratedAction_eq_smul_heckeOp
     (f : compactlySupported A G A)
     (hf : ∀ u ∈ U, ∀ y, (f : LocallyConstant G A) (y * u) = (f : LocallyConstant G A) y)
     {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
@@ -117,7 +118,7 @@ theorem integratedAction_eq_heckeOp
     rw [Representation.orbitIntegrand_apply, Representation.orbitIntegrand_apply,
       hf u hu y, hρ]
   rw [integratedAction_apply, Representation.heckeOp_def,
-    μ.integral_eq_finsum_of_mul_right_invariant U hU _ hInv]
+    μ.integral_eq_smul_finsum_of_mul_right_invariant U hU _ hInv]
   congr 1
   exact finsum_congr fun q ↦ Representation.orbitIntegrand_apply ρ f v q.out
 
@@ -227,7 +228,7 @@ theorem toCompactlySupported_one :
   · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem
       (fun h ↦ hx (U.mem_toCompactOpens.1 h))]
 
-/-- **Hecke convolution is `μ(U)` times convolution.** For a compact open subgroup `U`,
+/-- **Convolution is `μ(U)` times Hecke convolution.** For a compact open subgroup `U`,
 convolution against `μ` of the test functions of two Hecke functions at level `U` is `μ(U)`
 times the test function of their product in the Hecke function algebra. -/
 theorem convolution_toCompactlySupported (μ : TauCeti.HaarMeasureWithValues A G)
@@ -241,7 +242,7 @@ theorem convolution_toCompactlySupported (μ : TauCeti.HaarMeasureWithValues A G
       rw [SetLike.val_smul, LocallyConstant.coe_smul, Pi.smul_apply, smul_eq_mul,
         toCompactlySupported_apply]
   ext x
-  rw [hRHS, μ.convolution_apply_eq_heckeConv U hU _ _
+  rw [hRHS, μ.convolution_apply_eq_mul_heckeConv U hU _ _
     (fun u hu y ↦ toCompactlySupported_mul_right U hU f hu y)
     (fun u hu y ↦ toCompactlySupported_mul_left U hU f' hu y)]
   simp only [mul_apply, Subgroup.heckeConv_def, coe_toCompactlySupported]
@@ -257,7 +258,7 @@ theorem convolution_toCompactlySupported_of_volume_one
   rw [convolution_toCompactlySupported U hU μ f f', hμ, one_smul]
 
 omit [T2Space G] in
-/-- **The Hecke operator is `μ(U)` times the integrated action.** For a compact open subgroup
+/-- **The integrated action is `μ(U)` times the Hecke operator.** For a compact open subgroup
 `U`, a smooth representation `ρ` and a `U`-fixed vector `v`, the integrated action of the
 test function of a Hecke function `f` at level `U` on `v` is `μ(U)` times the Hecke operator
 of `f`. -/
@@ -268,7 +269,7 @@ theorem integratedAction_toCompactlySupported (μ : TauCeti.HaarMeasureWithValue
     μ.integratedAction ρ (toCompactlySupported U hU f) v =
       μ (U.toCompactOpens hU) • ρ.heckeOp (U : Subgroup G) f v := by
   classical
-  rw [μ.integratedAction_eq_heckeOp U hU ρ _
+  rw [μ.integratedAction_eq_smul_heckeOp U hU ρ _
     (fun u hu y ↦ toCompactlySupported_mul_right U hU f hu y) hv]
   simp only [coe_toCompactlySupported]
 
