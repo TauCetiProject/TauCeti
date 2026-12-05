@@ -34,8 +34,11 @@ worth zero.
   superadditivity inequality for singletons, and invariance under passing to the dual set
   function `S ↦ v univ - v Sᶜ`.
 
-The properties are those of L. S. Shapley, *A value for n-person games*, RAND P-295 (1952),
-Axioms 1–3 and Corollaries 1 and 3.
+Efficiency, anonymity, null players, covariance, individual rationality and duality are
+properties from L. S. Shapley, *A value for n-person games*, RAND P-295 (1952), Axioms 1–3 and
+Corollaries 1 and 3. Strong monotonicity is due to H. P. Young, *Monotonic solutions of
+cooperative games*, Internat. J. Game Theory 14 (1985). The bounds on marginal contributions
+and desirability are derived here from strong monotonicity.
 -/
 
 public section
@@ -50,6 +53,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Efficiency**: the Shapley values of all players sum to the worth of the grand coalition
 minus the worth of the empty coalition. -/
+@[simp]
 theorem sum_shapleyValue (v : Finset ι → ℝ) : ∑ i, shapleyValue v i = v univ - v ∅ := by
   simp only [shapleyValue_eq_sum_marginalVector, ← sum_div]
   rw [sum_comm]
@@ -60,6 +64,7 @@ theorem sum_shapleyValue (v : Finset ι → ℝ) : ∑ i, shapleyValue v i = v u
 /-- **Anonymity**: relabelling the players of a set function along an equivalence relabels its
 Shapley values. For a permutation `π`, the set function `S ↦ v (S.map π.symm.toEmbedding)`
 has Shapley value `shapleyValue v (π.symm i)` at `i`. -/
+@[simp]
 theorem shapleyValue_comp_finsetCongr {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
     (v : Finset κ → ℝ) (i : ι) :
     shapleyValue (v ∘ e.finsetCongr) i = shapleyValue v (e i) := by
@@ -167,6 +172,7 @@ theorem shapleyValue_fun_mul_add_sum (c : ℝ) (v : Finset ι → ℝ) (a : ι �
 
 /-- **Duality**: the dual set function `S ↦ v univ - v Sᶜ`, which assigns to a coalition what
 its complement cannot secure, has the same Shapley value as `v`. -/
+@[simp]
 theorem shapleyValue_fun_sub_compl (v : Finset ι → ℝ) :
     shapleyValue (fun S ↦ v univ - v Sᶜ) = shapleyValue v := by
   ext i
@@ -197,7 +203,6 @@ example : shapleyValue (fun S : Finset (Fin 3) ↦ if 0 ∈ S ∧ (1 ∈ S ∨ 2
 
 example : ∑ i, shapleyValue (fun S : Finset (Fin 3) ↦
     if 0 ∈ S ∧ (1 ∈ S ∨ 2 ∈ S) then 1 else 0) i = 1 := by
-  rw [sum_shapleyValue]
   simp
 
 -- Player `2` is null in the unanimity game of `{0, 1}` on three players.
