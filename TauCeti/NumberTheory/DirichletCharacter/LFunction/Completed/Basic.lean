@@ -183,15 +183,21 @@ theorem gammaFactor_inv_conj (s : ℂ) :
   split_ifs <;> simp [← Complex.Gammaℝ_conj]
 
 omit [NeZero N] in
+/-- Characters, possibly at different levels, with the same value at `-1` have the same
+archimedean gamma factor. -/
+theorem gammaFactor_eq_of_apply_neg_one_eq {M : ℕ} {χ : DirichletCharacter ℂ N}
+    {ψ : DirichletCharacter ℂ M} (h : χ (-1) = ψ (-1)) : χ.gammaFactor = ψ.gammaFactor := by
+  ext s
+  rcases ψ.even_or_odd with hψ | hψ
+  · rw [hψ.gammaFactor_def, Even.gammaFactor_def (h.trans hψ)]
+  · rw [hψ.gammaFactor_def, Odd.gammaFactor_def (h.trans hψ)]
+
+omit [NeZero N] in
 /-- A character and its primitive character have the same gamma factor, since they have the same
 value at `-1`. -/
 @[simp] theorem gammaFactor_primitiveCharacter (s : ℂ) :
-    χ.primitiveCharacter.gammaFactor s = χ.gammaFactor s := by
-  rcases χ.even_or_odd with hχ | hχ
-  · have hp : χ.primitiveCharacter.Even := by rwa [Even, primitiveCharacter_apply_neg_one]
-    rw [hp.gammaFactor_def, hχ.gammaFactor_def]
-  · have hp : χ.primitiveCharacter.Odd := by rwa [Odd, primitiveCharacter_apply_neg_one]
-    rw [hp.gammaFactor_def, hχ.gammaFactor_def]
+    χ.primitiveCharacter.gammaFactor s = χ.gammaFactor s :=
+  congrFun (gammaFactor_eq_of_apply_neg_one_eq (primitiveCharacter_apply_neg_one χ)) s
 
 /-- Conjugating the completed function gives the inverse character, away from its possible
 poles. This compares the actual continued functions, not raw series outside convergence. -/

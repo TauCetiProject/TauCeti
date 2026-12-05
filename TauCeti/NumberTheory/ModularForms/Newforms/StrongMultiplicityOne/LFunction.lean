@@ -18,7 +18,6 @@ import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
-import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Imprimitive
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
@@ -586,9 +585,9 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_LFunction_eq
       refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
       refine ((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
         (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
-          (by fun_prop) s)).mul
+          (by fun_prop))).mul
           (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
-            (by fun_prop) s)).mul
+            (by fun_prop))).mul
         ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
           ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
             ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul
@@ -609,24 +608,16 @@ private theorem gammaFactor_changeLevel_dirichletLift_eq (f : Newform N k) (g : 
         (changeLevel hM g.dirichletLift ^ 2).gammaFactor ∧
       (changeLevel hN f.dirichletLift ^ 2)⁻¹.gammaFactor =
         (changeLevel hM g.dirichletLift ^ 2)⁻¹.gammaFactor := by
-  -- the parity lemma: `χ(-1) = (-1)^k` for the nebentypus `χ` of a newform of weight `k`
-  have hpar {R : ℕ} [NeZero R] (F : Newform R k) (hR : R ∣ Q) :
-      changeLevel hR F.dirichletLift (-1) = (-1 : ℂ) ^ k := by
-    rw [changeLevel_apply_neg_one, ← Units.val_one, ← Units.val_neg, dirichletLift_def,
-      MulChar.ofUnitHom_coe]
-    exact TauCeti.char_neg_one_of_mem_cuspFormCharSpace F.mem_charSpace F.ne_zero
-  have hγ {ψ ψ' : DirichletCharacter ℂ Q} (h : ψ (-1) = ψ' (-1)) :
-      ψ.gammaFactor = ψ'.gammaFactor := by
-    ext x
-    rcases ψ'.even_or_odd with h' | h'
-    · rw [h'.gammaFactor_def, Even.gammaFactor_def (h.trans h')]
-    · rw [h'.gammaFactor_def, Odd.gammaFactor_def (h.trans h')]
-  have hχ := (hpar f hN).trans (hpar g hM).symm
+  have hχ : changeLevel hN f.dirichletLift (-1) = changeLevel hM g.dirichletLift (-1) := by
+    rw [changeLevel_apply_neg_one, changeLevel_apply_neg_one,
+      f.dirichletLift_apply_neg_one, g.dirichletLift_apply_neg_one]
   have hχ₂ : (changeLevel hN f.dirichletLift ^ 2) (-1) =
       (changeLevel hM g.dirichletLift ^ 2) (-1) := by
     rw [MulChar.pow_apply' _ two_ne_zero, MulChar.pow_apply' _ two_ne_zero, hχ]
-  exact ⟨hγ hχ, hγ (by simp only [MulChar.inv_apply_eq_inv', hχ]), hγ hχ₂,
-    hγ (by simp only [MulChar.inv_apply_eq_inv', hχ₂])⟩
+  exact ⟨gammaFactor_eq_of_apply_neg_one_eq hχ,
+    gammaFactor_eq_of_apply_neg_one_eq (by simp only [MulChar.inv_apply_eq_inv', hχ]),
+    gammaFactor_eq_of_apply_neg_one_eq hχ₂,
+    gammaFactor_eq_of_apply_neg_one_eq (by simp only [MulChar.inv_apply_eq_inv', hχ₂])⟩
 
 /-- The identity of
 `Newform.frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFunction_eq` at a
@@ -821,15 +812,15 @@ theorem frickePseudoEigenvalue_mul_cpow_mul_prod_mul_prod_mul_rootNumber_mul_LFu
       refine DifferentiableAt.continuousAt (𝕜 := ℂ) ?_
       refine ((((((((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
         (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
-          (by fun_prop) s)).mul
+          (by fun_prop))).mul
           (Complex.differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow Q k _ _ (by fun_prop)
-            (by fun_prop) s)).mul
+            (by fun_prop))).mul
         (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s)).mul
-            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s))).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop))).mul
+            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop)))).mul
         (((DifferentiableAt.mul (by fun_prop) (by fun_prop)).mul
-          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s)).mul
-            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop) s))).mul
+          (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop))).mul
+            (Complex.differentiableAt_prod_one_sub_mul_cpow Q _ (by fun_prop)))).mul
         ((differentiableAt_LFunction _ _ (.inl h₁)).comp s (by fun_prop))).mul
           ((differentiableAt_LFunction _ _ (.inl h₂)).comp s (by fun_prop))).mul
             ((differentiableAt_LFunction _ _ (.inl h₃)).comp s (by fun_prop))).mul

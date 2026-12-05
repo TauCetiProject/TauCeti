@@ -81,7 +81,8 @@ theorem LFunction_mul_prod_eq_rootNumber_mul_cpow_mul (χ : DirichletCharacter �
     fun hs₀ e ↦ hs₀ (by linear_combination -e)
   -- `ψ⁻¹` and `χ⁻¹` have the same parity, hence the same archimedean factor
   have hγ : ψ⁻¹.gammaFactor (1 - s) = χ⁻¹.gammaFactor (1 - s) := by
-    simp only [gammaFactor, Even, MulChar.inv_apply_eq_inv', ψ, primitiveCharacter_apply_neg_one]
+    apply congrFun (gammaFactor_eq_of_apply_neg_one_eq ?_)
+    simp only [MulChar.inv_apply_eq_inv', ψ, primitiveCharacter_apply_neg_one]
   -- pass from `χ` and `χ⁻¹` to `ψ` and `ψ⁻¹`
   have hL : χ.LFunction s = ψ.LFunction s * ∏ p ∈ N.primeFactors, (1 - ψ p * (p : ℂ) ^ (-s)) := by
     conv_lhs => rw [← changeLevel_primitiveCharacter χ]

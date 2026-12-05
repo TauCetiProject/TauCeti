@@ -130,20 +130,21 @@ theorem norm_inv_one_sub_natCast_cpow_neg_sub_one_le {N : ℕ} (hN : N ≠ 1) {s
   exact Real.rpow_neg_le_half (by norm_cast; omega) hs
 
 /-- A finite product, over the prime factors of `Q`, of linear Euler factors
-`1 - c p * p ^ e(z)` with a differentiable exponent `e` is differentiable. -/
-theorem differentiableAt_prod_one_sub_mul_cpow (Q : ℕ) (c : ℕ → ℂ) {e : ℂ → ℂ}
-    (he : Differentiable ℂ e) (s : ℂ) :
+`1 - c p * p ^ e(z)` is differentiable at `s` when the exponent `e` is differentiable there. -/
+theorem differentiableAt_prod_one_sub_mul_cpow (Q : ℕ) (c : ℕ → ℂ) {e : ℂ → ℂ} {s : ℂ}
+    (he : DifferentiableAt ℂ e s) :
     DifferentiableAt ℂ (fun z ↦ ∏ p ∈ Q.primeFactors, (1 - c p * (p : ℂ) ^ e z)) s :=
   DifferentiableAt.fun_finsetProd fun p hp ↦ by
     have : NeZero (p : ℂ) := ⟨Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero⟩
     fun_prop
 
 /-- A finite product, over the prime factors of `Q`, of quadratic Euler factors
-`1 - a p * p ^ e₁(z) + c p * p ^ (k - 1) * p ^ e₂(z)` with differentiable exponents `e₁`, `e₂`
-is differentiable. -/
+`1 - a p * p ^ e₁(z) + c p * p ^ (k - 1) * p ^ e₂(z)` is differentiable at `s`
+when the exponents `e₁`, `e₂` are differentiable there. -/
 theorem differentiableAt_prod_one_sub_mul_cpow_add_mul_cpow (Q : ℕ) (k : ℤ)
-    (a c : ℕ → ℂ) {e₁ e₂ : ℂ → ℂ} (he₁ : Differentiable ℂ e₁) (he₂ : Differentiable ℂ e₂)
-    (s : ℂ) : DifferentiableAt ℂ (fun z ↦ ∏ p ∈ Q.primeFactors,
+    (a c : ℕ → ℂ) {e₁ e₂ : ℂ → ℂ} {s : ℂ}
+    (he₁ : DifferentiableAt ℂ e₁ s) (he₂ : DifferentiableAt ℂ e₂ s) :
+    DifferentiableAt ℂ (fun z ↦ ∏ p ∈ Q.primeFactors,
       (1 - a p * (p : ℂ) ^ e₁ z + c p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ e₂ z)) s :=
   DifferentiableAt.fun_finsetProd fun p hp ↦ by
     have : NeZero (p : ℂ) := ⟨Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero⟩
