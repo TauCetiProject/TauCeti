@@ -39,7 +39,7 @@ This file proves that these `σ` and `c` extend smoothly across `s = t`, with `�
 `σ'(t) > 0`, so that `σ` is a genuine change of parameter
 (`TauCeti.exists_contDiff_birthDeathPotential_add_eq`). A family of class `C^{2k + 8}` near
 `(t, x)` gives `σ` and `c` of class `C^{k + 1}`; this regularity count is not optimal. The change of
-the variable is not constructed here.
+the variable is constructed in `TauCeti.Analysis.Calculus.Morse.Cerf.NormalForm`.
 
 ## Proof
 
@@ -63,6 +63,10 @@ along the critical curve, where the partial derivative in the variable vanishes,
 
 ## Main results
 
+* `TauCeti.deriv_eq_of_eventually_eq_apply_add`: translating a birth–death point to the origin,
+  and changing the family away from it, does not change the derivatives describing it.
+* `TauCeti.exists_contDiffAt_eventually_deriv_sq_mul_eq_zero`: the curve of critical points in the
+  blown-up coordinates `t = r²`, `a = r b`.
 * `TauCeti.exists_contDiff_birthDeathPotential_add_eq`: the critical values of a family near a
   birth are those of the birth–death model, for a smooth change of parameter and a smooth additive
   constant.
@@ -95,6 +99,31 @@ private theorem hasDerivAt_mul_self {f : ℝ → ℝ} {a : ℝ} (hf : Differenti
 private theorem deriv_mul_self_zero {f : ℝ → ℝ} (hf : DifferentiableAt ℝ f 0) :
     deriv (fun x ↦ x * f x) 0 = f 0 := by
   simpa using (hasDerivAt_mul_self hf).deriv
+
+/-! ### Moving a birth–death point -/
+
+/-- **Moving a birth–death point to the origin.** If `g' s a = g (t + s) (x + a)` for `(s, a)` near
+the origin, then the derivatives describing a birth–death point, `(g' 0)'(0)`, `(g' 0)''(0)`,
+`(g' 0)'''(0)` and `∂ₛ (g' s)'(0)` at `s = 0`, are those of `g` at `(t, x)`. -/
+theorem deriv_eq_of_eventually_eq_apply_add {g' : ℝ → ℝ → ℝ} {t x : ℝ}
+    (h : ∀ᶠ p in 𝓝 ((0 : ℝ), (0 : ℝ)), g' p.1 p.2 = g (t + p.1) (x + p.2)) :
+    deriv (g' 0) 0 = deriv (g t) x ∧ deriv (deriv (g' 0)) 0 = deriv (deriv (g t)) x ∧
+      deriv (deriv (deriv (g' 0))) 0 = deriv (deriv (deriv (g t))) x ∧
+      deriv (fun s ↦ deriv (g' s) 0) 0 = deriv (fun s ↦ deriv (g s) x) t := by
+  have hs : ∀ᶠ s in 𝓝 (0 : ℝ), g' s =ᶠ[𝓝 0] fun a ↦ g (t + s) (x + a) := by
+    rw [nhds_prod_eq] at h
+    exact h.curry
+  have hd : ∀ᶠ s in 𝓝 (0 : ℝ), deriv (g' s) =ᶠ[𝓝 0] fun a ↦ deriv (g (t + s)) (x + a) :=
+    hs.mono fun s hs ↦ hs.deriv.trans (.of_forall fun a ↦ deriv_comp_const_add ..)
+  have hd1 : deriv (g' 0) =ᶠ[𝓝 0] fun a ↦ deriv (g t) (x + a) := by
+    simpa using hd.self_of_nhds
+  have hd2 : deriv (deriv (g' 0)) =ᶠ[𝓝 0] fun a ↦ deriv (deriv (g t)) (x + a) :=
+    hd1.deriv.trans (.of_forall fun a ↦ deriv_comp_const_add ..)
+  have hμ : (fun s ↦ deriv (g' s) 0) =ᶠ[𝓝 0] fun s ↦ deriv (g (t + s)) x :=
+    hd.mono fun s hs ↦ by simpa using hs.eq_of_nhds
+  refine ⟨by simpa using hd1.eq_of_nhds, by simpa using hd2.eq_of_nhds, ?_, ?_⟩
+  · rw [hd2.deriv_eq, deriv_comp_const_add, add_zero]
+  · rw [hμ.deriv_eq, deriv_comp_const_add (f := fun s ↦ deriv (g s) x), add_zero]
 
 /-! ### The differential near a birth–death point -/
 
@@ -181,6 +210,36 @@ private theorem exists_curve_sq_mul_add_mul_eq_zero {m : ℕ} {Q : ℝ → ℝ} 
         simp only [H]
         ring
     _ = 0 := by rw [hr, h0, mul_zero]
+
+/-- **The critical curve at a birth.** At a birth–death point at the origin of a family of class
+`C^{m + 4}` near the origin, with `(g 0)'(0) = (g 0)''(0) = 0` and `(g 0)'''(0) > 0 > ∂ₜ (g t)'(0)`,
+there is a function `β` of class `C^{m + 1}` near `0` with `β(0) > 0` such that `r β(r)` is a
+critical point of `g (r²)` for every small `r`: in the blown-up coordinates `t = r²`, `a = r b`, the
+critical points of the family near the origin include the curve `b = β(r)`. -/
+theorem exists_contDiffAt_eventually_deriv_sq_mul_eq_zero {m : ℕ}
+    (hg : ContDiffAt ℝ (m + 4 : ℕ) (uncurry g) (0, 0)) (h1 : deriv (g 0) 0 = 0)
+    (h2 : deriv (deriv (g 0)) 0 = 0) (h3 : 0 < deriv (deriv (deriv (g 0))) 0)
+    (hμ : deriv (fun t ↦ deriv (g t) 0) 0 < 0) :
+    ∃ β : ℝ → ℝ, ContDiffAt ℝ (m + 1 : ℕ) β 0 ∧ 0 < β 0 ∧
+      ∀ᶠ r in 𝓝 0, deriv (g (r ^ 2)) (r * β r) = 0 := by
+  -- Replace the family by a globally smooth one agreeing with it near the origin.
+  obtain ⟨G, hG, -, hGg⟩ := hg.exists_contDiff_eventuallyEq_of_finiteDimensional _
+  obtain ⟨e1, e2, e3, e4⟩ := deriv_eq_of_eventually_eq_apply_add (g' := fun s a ↦ G (s, a))
+    (t := 0) (x := 0) (hGg.mono fun p hp ↦ by rw [zero_add, zero_add]; exact hp)
+  obtain ⟨Q, M, hQ, hM, hfac, hQ0, hM0⟩ := exists_deriv_eq_sq_mul_add_mul (g := fun s a ↦ G (s, a))
+    hG (e1.trans h1) (e2.trans h2)
+  have hQpos : 0 < Q 0 := by linarith
+  have hMneg : M (0, 0) < 0 := by rw [hM0, e4]; exact hμ
+  obtain ⟨β, hβ, hβ0, hcurve⟩ := exists_curve_sq_mul_add_mul_eq_zero hQ hM hQpos hMneg
+  refine ⟨β, hβ, hβ0 ▸ Real.sqrt_pos.2 (div_pos (neg_pos.2 hMneg) hQpos), ?_⟩
+  have hT : Tendsto (fun r : ℝ ↦ (r ^ 2, r * β r)) (𝓝 0) (𝓝 (0, 0)) := by
+    have h : ContinuousAt (fun r : ℝ ↦ (r ^ 2, r * β r)) 0 :=
+      (continuousAt_id.pow 2).prodMk (continuousAt_id.mul hβ.continuousAt)
+    simpa using h.tendsto
+  filter_upwards [hcurve, hT.eventually hGg.eventuallyEq_nhds] with r hr hrG
+  have hd : deriv (fun b ↦ G (r ^ 2, b)) (r * β r) = deriv (g (r ^ 2)) (r * β r) :=
+    (hrG.comp_tendsto ((by fun_prop : Continuous fun b : ℝ ↦ (r ^ 2, b)).tendsto _)).deriv_eq
+  rw [← hd, hfac, hr]
 
 /-! ### The critical value along the critical curve -/
 
@@ -330,14 +389,10 @@ private theorem exists_criticalCurve {k : ℕ} (hg : ContDiff ℝ (2 * k + 8 : �
         g (r ^ 2) (r * β r) = C (r ^ 2) + r ^ 3 * W (r ^ 2) := by
   have hg' : ContDiff ℝ (2 * k + 4 + 4 : ℕ) (uncurry g) := by
     rwa [show 2 * k + 4 + 4 = 2 * k + 8 by omega]
-  obtain ⟨Q, M, hQ, hM, hfac, hQ0, hM0⟩ := exists_deriv_eq_sq_mul_add_mul hg' h1 h2
-  have hQpos : 0 < Q 0 := by linarith
+  obtain ⟨Q, M, -, hM, hfac, -, hM0⟩ := exists_deriv_eq_sq_mul_add_mul hg' h1 h2
   have hMneg : M (0, 0) < 0 := hM0 ▸ hμ
-  obtain ⟨β, hβ, hβ0, hcurve⟩ := exists_curve_sq_mul_add_mul_eq_zero hQ hM hQpos hMneg
-  have hβpos : 0 < β 0 := hβ0 ▸ Real.sqrt_pos.2 (div_pos (neg_pos.2 hMneg) hQpos)
-  have hcrit : ∀ᶠ r in 𝓝 0, deriv (g (r ^ 2)) (r * β r) = 0 := by
-    filter_upwards [hcurve] with r hr
-    rw [hfac, ← hr]
+  obtain ⟨β, hβ, hβpos, hcrit⟩ :=
+    exists_contDiffAt_eventually_deriv_sq_mul_eq_zero hg'.contDiffAt h1 h2 h3 hμ
   obtain ⟨hVc, hVd, hP⟩ := criticalValue_hasDerivAt hg' hβ hcrit
   obtain ⟨V, hV, -, hVeq⟩ := hVc.exists_contDiff_eventuallyEq_of_finiteDimensional _
   have hVd' : ∀ᶠ r in 𝓝 0, HasDerivAt V
@@ -445,19 +500,10 @@ private theorem exists_contDiff_birthDeathPotential_add_eq_of_contDiff {k : ℕ}
   set g' : ℝ → ℝ → ℝ := fun s a ↦ g (t + s) (x + a)
   have hg' : ContDiff ℝ (2 * k + 8 : ℕ) (uncurry g') :=
     hg.comp ((contDiff_const.add contDiff_fst).prodMk (contDiff_const.add contDiff_snd))
-  have hd : ∀ s, deriv (g' s) = fun a ↦ deriv (g (t + s)) (x + a) :=
-    fun s ↦ funext fun a ↦ deriv_comp_const_add _ _ _
-  have hdd : deriv (deriv (g' 0)) = fun a ↦ deriv (deriv (g t)) (x + a) := by
-    simp only [hd, add_zero]
-    exact funext fun a ↦ deriv_comp_const_add _ _ _
-  have hddd : deriv (deriv (deriv (g' 0))) = fun a ↦ deriv (deriv (deriv (g t))) (x + a) := by
-    rw [hdd]
-    exact funext fun a ↦ deriv_comp_const_add _ _ _
-  have hμ' : deriv (fun s ↦ deriv (g' s) 0) 0 = deriv (fun s ↦ deriv (g s) x) t := by
-    simp only [hd, add_zero]
-    simpa using deriv_comp_const_add (f := fun s ↦ deriv (g s) x) (a := t) (x := 0)
+  obtain ⟨e1, e2, e3, e4⟩ :=
+    deriv_eq_of_eventually_eq_apply_add (g' := g') (.of_forall fun _ ↦ rfl)
   obtain ⟨σ, c, hσ, hc, hσ0, hσd, hev⟩ := exists_contDiff_birthDeathPotential_add_eq_zero hg'
-    (by simpa [hd] using h1) (by simpa [hdd] using h2) (by simpa [hddd] using h3) (hμ' ▸ hμ)
+    (e1.trans h1) (e2.trans h2) (e3 ▸ h3) (e4 ▸ hμ)
   have htend : Tendsto (fun s ↦ s - t) (𝓝[>] t) (𝓝[>] 0) :=
     tendsto_nhdsWithin_iff.2 ⟨((continuous_sub_right t).tendsto' t 0 (sub_self t)).mono_left
       nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs ↦ sub_pos.2 hs⟩

@@ -53,6 +53,8 @@ The symbol at the spectral parameter `λ` is `a(x, ξ, λ⁻¹)`. This is the cl
   `TauCeti.WeakParameterSymbol.bddAbove_seminorm_iteratedDerivSymbol` and
   `TauCeti.WeakParameterSymbol.exists_bound_iteratedDerivSymbol` say that the seminorms and the
   estimates on compact sets of the latter are bounded uniformly in `r`.
+  `TauCeti.WeakParameterSymbol.eval` is the value at an arbitrary `r`, zero for `r ∉ R`, with
+  estimates uniform in `r ∈ ℂ` (`TauCeti.WeakParameterSymbol.exists_bound_eval`).
 * `TauCeti.WeakParameterSymbol.inclusion`: the class grows with `m` and with `d`, and it is a
   complex vector space.
 * `TauCeti.WeakParameterSymbol.ofSymbol`: a symbol independent of the parameter is weakly
@@ -405,6 +407,92 @@ theorem bddAbove_seminorm_toSymbol (a : WeakParameterSymbol n R V W d m)
   exact Symbol.seminorm_le_bound K α β _ hC fun x hx ξ => by
     simpa [hcoef] using hCb x hx ξ r r.property
 
+/-- The value at an arbitrary parameter `r`, a symbol of order `m`: the value `a.toSymbol hr` for
+`r ∈ R` and `0` otherwise. Its coefficient is `a(·, ·, r)` at every `r`
+(`TauCeti.WeakParameterSymbol.coefficient_eval`), since the coefficient vanishes off `R`. Unlike
+`TauCeti.WeakParameterSymbol.toSymbol` it needs no proof that `r ∈ R`, so it can be integrated
+against the parameter. -/
+def eval (a : WeakParameterSymbol n R V W d m) (r : ℂ) : Symbol n V W m where
+  coefficient p := a.coefficient p r
+  contDiff_coefficient := by
+    by_cases hr : r ∈ R
+    · exact a.contDiff_coefficient_apply hr
+    · rw [show (fun p => a.coefficient p r) = (0 : Symbol n V W m).coefficient from
+        funext fun p => a.coefficient_of_notMem p r hr]
+      exact Symbol.contDiff_coefficient _
+  exists_bound K hK α β := by
+    by_cases hr : r ∈ R
+    · exact (a.toSymbol hr).exists_bound K hK α β
+    · rw [show (fun p => a.coefficient p r) = (0 : Symbol n V W m).coefficient from
+        funext fun p => a.coefficient_of_notMem p r hr]
+      exact Symbol.exists_bound _ K hK α β
+
+@[simp]
+theorem coefficient_eval (a : WeakParameterSymbol n R V W d m) (r : ℂ)
+    (p : CoordinateSpace n × CoordinateSpace n) : (a.eval r).coefficient p = a.coefficient p r :=
+  (rfl)
+
+theorem eval_eq_toSymbol (a : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∈ R) :
+    a.eval r = a.toSymbol hr :=
+  Symbol.ext (rfl)
+
+theorem eval_of_notMem (a : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∉ R) :
+    a.eval r = 0 :=
+  Symbol.ext (funext fun p => a.coefficient_of_notMem p r hr)
+
+/-- If `a` vanishes at the positions outside a compact set, for every frequency and parameter, then
+so do its values. -/
+theorem hasCompactSpatialSupport_eval (a : WeakParameterSymbol n R V W d m)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K)
+    (ha : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) (r : ℂ) :
+    (a.eval r).HasCompactSpatialSupport :=
+  Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ => ha x hx ξ r⟩
+
+@[simp]
+theorem eval_zero (r : ℂ) : (0 : WeakParameterSymbol n R V W d m).eval r = 0 :=
+  Symbol.ext (funext fun p => by simp)
+
+@[simp]
+theorem eval_add (a b : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (a + b).eval r = a.eval r + b.eval r :=
+  Symbol.ext (funext fun p => by simp)
+
+@[simp]
+theorem eval_smul (c : ℂ) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (c • a).eval r = c • a.eval r :=
+  Symbol.ext (funext fun p => by simp)
+
+@[simp]
+theorem eval_neg (a : WeakParameterSymbol n R V W d m) (r : ℂ) : (-a).eval r = -a.eval r := by
+  rw [← neg_one_smul ℂ a, eval_smul, neg_one_smul]
+
+@[simp]
+theorem eval_sub (a b : WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (a - b).eval r = a.eval r - b.eval r := by
+  rw [sub_eq_add_neg, eval_add, eval_neg, ← sub_eq_add_neg]
+
+@[simp]
+theorem eval_sum {ι : Type*} (s : Finset ι) (a : ι → WeakParameterSymbol n R V W d m) (r : ℂ) :
+    (∑ i ∈ s, a i).eval r = ∑ i ∈ s, (a i).eval r :=
+  map_sum (⟨⟨fun a ↦ a.eval r, eval_zero r⟩, fun a b ↦ eval_add a b r⟩ :
+    WeakParameterSymbol n R V W d m →+ _) a s
+
+/-- **Uniform estimates for the values at all parameters.** On a compact set `K` of positions, the
+estimates of the values `a(·, ·, r)` hold with constants independent of `r ∈ ℂ`; off `R` the values
+vanish. -/
+theorem exists_bound_eval (a : WeakParameterSymbol n R V W d m) {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) (α β : List (Fin n)) :
+    ∃ C, 0 ≤ C ∧ ∀ r : ℂ, ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (a.eval r).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) := by
+  obtain ⟨C, hC0, hC⟩ := a.exists_bound K hK 0 α β
+  refine ⟨C, hC0, fun r x hx ξ => ?_⟩
+  by_cases hr : r ∈ R
+  · rw [show (a.eval r).coefficient = fun p => a.coefficient p r from
+      funext (a.coefficient_eval r)]
+    simpa using hC x hx ξ r hr
+  · rw [a.eval_of_notMem hr, Symbol.coefficient_zero, mixedDeriv_zero, norm_zero]
+    positivity
+
 /-! ### Order inclusions -/
 
 /-- A weakly parameter-dependent symbol of frequency order `m` and anisotropy `d` has every
@@ -432,6 +520,11 @@ theorem coefficient_inclusion (hm : m ≤ m') (hd : d ≤ d') (a : WeakParameter
 theorem toSymbol_inclusion (hm : m ≤ m') (hd : d ≤ d') (a : WeakParameterSymbol n R V W d m)
     {r : ℂ} (hr : r ∈ R) : (inclusion hm hd a).toSymbol hr = Symbol.inclusion hm (a.toSymbol hr) :=
   Symbol.ext (Symbol.coefficient_inclusion hm (a.toSymbol hr)).symm
+
+@[simp]
+theorem eval_inclusion (hm : m ≤ m') (hd : d ≤ d') (a : WeakParameterSymbol n R V W d m)
+    (r : ℂ) : (inclusion hm hd a).eval r = Symbol.inclusion hm (a.eval r) :=
+  Symbol.ext (Symbol.coefficient_inclusion hm (a.eval r)).symm
 
 @[simp]
 theorem iteratedDerivSymbol_inclusion (hm : m ≤ m') (hd : d ≤ d')
@@ -478,6 +571,11 @@ theorem coefficient_ofSymbol (b : Symbol n V W m) (p : CoordinateSpace n × Coor
 @[simp]
 theorem toSymbol_ofSymbol (b : Symbol n V W m) {r : ℂ} (hr : r ∈ R) :
     (ofSymbol b : WeakParameterSymbol n R V W d m).toSymbol hr = b :=
+  Symbol.ext (funext fun p => coefficient_ofSymbol (d := d) b p hr)
+
+@[simp]
+theorem eval_ofSymbol (b : Symbol n V W m) {r : ℂ} (hr : r ∈ R) :
+    (ofSymbol b : WeakParameterSymbol n R V W d m).eval r = b :=
   Symbol.ext (funext fun p => coefficient_ofSymbol (d := d) b p hr)
 
 @[simp]

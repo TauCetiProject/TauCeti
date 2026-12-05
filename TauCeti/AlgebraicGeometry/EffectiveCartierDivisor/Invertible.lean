@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # The ideal sheaf of an effective Cartier divisor is invertible
@@ -239,9 +240,8 @@ lemma sheafι_app_unitOverIsoOfIdealEqSpan_hom {U : X.affineOpens} {a : Γ(X, U)
       X.presheaf.map (homOfLE hVU).op a * r := by
   unfold unitOverIsoOfIdealEqSpan
   rw [asIso_hom]
-  -- As in `unitOverIsoOfIdealEqSpan`, the slice's instances differ syntactically from `rw`'s.
-  erw [TauCeti.SheafOfModules.unitHomEquiv_symm_val_app,
-    SheafOfModules.overSectionsEquiv_symm_apply_eval]
+  -- The slice's coefficient sheaf is elaborated through `TopCat.Sheaf`.
+  erw [TauCeti.SheafOfModules.unitHomEquiv_symm_overSectionsEquiv_symm_val_app]
   refine (Scheme.Modules.Hom.app_smul I.sheafι r _).trans ?_
   erw [sheafι_app_map, sheafι_app_sectionMk]
   exact mul_comm r _

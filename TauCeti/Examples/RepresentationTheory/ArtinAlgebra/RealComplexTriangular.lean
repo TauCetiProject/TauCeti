@@ -368,7 +368,8 @@ public theorem isAlmostSplit_sequence :
     (ShortComplex.cokernelSequence inclusion).IsAlmostSplit := by
   have := mono_inclusion
   have hS := TauCeti.cokernelSequence_shortExact inclusion
-  refine hS.isAlmostSplit_of_isLeftAlmostSplit isLeftAlmostSplit_inclusion (fun b hb => ?_)
+  refine hS.isAlmostSplit_of_isLeftAlmostSplit isLeftAlmostSplit_inclusion
+    (TauCeti.IsLeftMinimal.mk fun b hb ↦ ?_)
   obtain ⟨c, hc⟩ := secondColumnEndEquiv.surjective (End.of b)
   have he : scaleSecond c = b := congrArg End.asHom hc
   have hc₁ : c = 1 := by

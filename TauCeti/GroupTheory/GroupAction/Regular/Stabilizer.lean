@@ -193,16 +193,10 @@ stabilizer of `a`. -/
 theorem isMultiplyPretransitive_two_iff_of_regular_normal :
     IsMultiplyPretransitive G Ω 2 ↔ ∀ m n : N, m ≠ 1 → n ≠ 1 →
       ∃ g ∈ stabilizer G a, MulAut.conjNormal g m = n := by
-  rw [isMultiplyPretransitive_succ_iff_of_regular_normal N a 1, is_one_pretransitive_iff]
-  refine ⟨fun h m n hm hn ↦ ?_, fun h ↦ ⟨fun m n ↦ ?_⟩⟩
-  · obtain ⟨σ, he⟩ := h.exists_smul_eq
-      ⟨m, SubMulAction.mem_complFixedPoint.mpr hm⟩ ⟨n, SubMulAction.mem_complFixedPoint.mpr hn⟩
-    obtain ⟨g, rfl⟩ := MonoidHom.subgroupMap_surjective MulAut.conjNormal (stabilizer G a) σ
-    exact ⟨g, g.property, by simpa using Subtype.ext_iff.mp he⟩
-  · obtain ⟨g, hg, hmn⟩ := h m n (SubMulAction.mem_complFixedPoint.mp m.property)
-      (SubMulAction.mem_complFixedPoint.mp n.property)
-    exact ⟨MonoidHom.subgroupMap MulAut.conjNormal (stabilizer G a) ⟨g, hg⟩,
-      Subtype.ext (by simpa using hmn)⟩
+  rw [isMultiplyPretransitive_succ_iff_of_regular_normal N a 1, is_one_pretransitive_iff,
+    SubMulAction.isPretransitive_iff]
+  simp only [SubMulAction.mem_complFixedPoint, Subtype.exists, Subgroup.mk_smul, Subgroup.mem_map,
+    exists_prop, exists_exists_and_eq_and, MulAut.smul_def]
 
 /-- For a normal subgroup `N` of `G` acting regularly on `Ω` and a point `a`, the subgroups of `N`
 closed under conjugation by the elements of the stabilizer of `a` correspond to the blocks of `G`

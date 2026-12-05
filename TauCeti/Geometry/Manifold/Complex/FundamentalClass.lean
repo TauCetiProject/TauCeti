@@ -65,6 +65,8 @@ surfaces carries fundamental class to fundamental class
   preferred charts.
 * `TauCeti.complexHomologicalOrientation_apply_of_mem_maximalAtlas`: the canonical local
   orientations, read in any holomorphic chart.
+* `TauCeti.complexHomologicalOrientation_complex_zero`: on the plane itself, the canonical local
+  orientation at the origin is the one selected by `Complex.orientation`.
 * `TauCeti.localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas`: a holomorphic chart,
   centred at a point of its source, carries the canonical local orientation there to the local
   orientation of `ℂ` at `0` selected by `Complex.orientation`.
@@ -169,6 +171,15 @@ theorem complexHomologicalOrientation_apply_of_mem_maximalAtlas {k : ℕ∞ω} [
   apply Subtype.ext
   rw [OpenPartialHomeomorph.coe_localOrientationOfOrientedChart_eq_sign_det_smul _ _ (chartAt ℂ x) e
     (mem_chart_source ℂ x) hx hd.hasFDerivAt hdet.ne', sign_pos hdet, SignType.coe_one, one_smul]
+
+/-- On the plane `ℂ`, the canonical local orientation at the origin is the local orientation
+selected by the standard orientation `Complex.orientation`. -/
+theorem complexHomologicalOrientation_complex_zero :
+    complexHomologicalOrientation ℂ 0 =
+      Complex.orientation.localOrientation Complex.finrank_real_complex := by
+  rw [complexHomologicalOrientation_apply_of_mem_maximalAtlas (k := 1)
+      (StructureGroupoid.id_mem_maximalAtlas _) (OpenPartialHomeomorph.mem_refl_source _),
+    Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
 
 /-- **The canonical orientation read in a holomorphic chart.** A `C^k` holomorphic chart `e` of a
 Riemann surface, for `k ≠ 0`, centred at a point `z` of its source, carries the canonical local

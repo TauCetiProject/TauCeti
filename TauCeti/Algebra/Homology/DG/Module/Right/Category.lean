@@ -365,6 +365,15 @@ theorem mem_grading_zero (hM : M.IsConcentratedInDegreeZero) (x : M) : x ∈ M.g
       exact hy ▸ zero_mem _
   | add y z hy hz => exact add_mem hy hz
 
+/-- A DG right module is concentrated in degree zero when every element has degree zero. -/
+theorem of_forall_mem_grading_zero (h : ∀ x : M, x ∈ M.grading 0) :
+    M.IsConcentratedInDegreeZero := by
+  intro p hp
+  rw [Submodule.eq_bot_iff]
+  intro x hx
+  exact (DirectSum.decompose_of_mem_same M.grading hx).symm.trans
+    (DirectSum.decompose_of_mem_ne M.grading (h x) hp.symm)
+
 /-- In a DG module concentrated in degree zero, an element has degree `q` exactly when `q = 0` or
 the element is zero. -/
 @[simp]

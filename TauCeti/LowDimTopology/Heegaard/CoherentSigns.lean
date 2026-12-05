@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.QuotientGroup.Basic
+public import TauCeti.Algebra.CharP.Two
 public import TauCeti.LinearAlgebra.Finsupp.SignReversal
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Basic
 
@@ -463,11 +464,9 @@ theorem intCast_signedHatCoefficient :
     (H.signedHatCoefficient ε χ x y : ZMod 2) = H.hatCoefficient χ x y := by
   rcases (H.hatDomains χ x y).finite_or_infinite with hfin | hinf
   · have := hfin.fintype
-    have hu (u : ℤˣ) : ((u : ℤ) : ZMod 2) = 1 := by
-      rcases Int.units_eq_one_or u with rfl | rfl <;> decide
     rw [signedHatCoefficient_eq_sum, Int.cast_sum, hatCoefficient_def, ← Nat.card_coe_set_eq,
       Nat.card_eq_fintype_card]
-    simp [hu]
+    simp
   · rw [signedHatCoefficient_of_infinite hinf, hatCoefficient_def, hinf.ncard, Int.cast_zero,
       Nat.cast_zero]
 
