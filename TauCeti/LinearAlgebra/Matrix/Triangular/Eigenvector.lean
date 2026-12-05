@@ -77,7 +77,7 @@ open Classical in
 `i`. When the matrices commute, are lower triangular (`X i s r = 0` unless `r ≤ s`) and their
 diagonal entries separate comparable indices by units, such a vector exists and is unique
 (`TauCeti.eq_triangularEigenvector`). In general this chooses a vector with these properties
-whenever one exists, and is `0` only when none exists. -/
+whenever one exists, and is `0` when none exists. -/
 noncomputable def triangularEigenvector (X : ι → Matrix T T R) (t : T) : T → R :=
   if h : ∃ v : T → R, v t = 1 ∧ (∀ s, ¬ t ≤ s → v s = 0) ∧ ∀ i, X i *ᵥ v = X i t t • v then
     h.choose
@@ -222,9 +222,10 @@ noncomputable def triangularEigenbasis : Module.Basis T R (T → R) :=
 @[simp]
 theorem triangularEigenbasis_apply (t : T) :
     triangularEigenbasis hX hcomm hsep t = triangularEigenvector X t := by
-  let _ : DecidableEq T := Classical.decEq T
+  classical
   ext s
-  change (Matrix.of fun s t ↦ triangularEigenvector X t s).mulVecLin (Pi.single t 1) s = _
+  simp only [triangularEigenbasis, Module.Basis.map_apply, Pi.basisFun_apply]
+  rw [← LinearEquiv.coe_toLinearMap, Matrix.toLinearEquiv'_apply, Matrix.mulVecLin_apply]
   simp
 
 end Eigenvector

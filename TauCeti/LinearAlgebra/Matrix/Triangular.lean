@@ -195,7 +195,7 @@ theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrd
   exact h2
 
 /-- Lower triangularity for a partial order on the indices is preserved by products. -/
-theorem mul_apply_eq_zero_of_not_le {T R : Type*} [Fintype T] [PartialOrder T]
+theorem mul_apply_eq_zero_of_not_le {T R : Type*} [Fintype T] [Preorder T]
     [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
     (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) {s r : T} (hrs : ¬ r ≤ s) : (Y * Z) s r = 0 := by
   rw [Matrix.mul_apply]
@@ -209,15 +209,16 @@ indices is the product of the diagonals. -/
 theorem mul_apply_self_of_triangular {T R : Type*} [Fintype T] [PartialOrder T]
     [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
     (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) (t : T) : (Y * Z) t t = Y t t * Z t t := by
-  rw [Matrix.mul_apply]
-  refine Finset.sum_eq_single t (fun k _ hkt ↦ ?_) (by simp)
-  by_cases hkt' : k ≤ t
-  · rw [hZ k t fun htk ↦ hkt (le_antisymm hkt' htk), mul_zero]
-  · rw [hY t k hkt', zero_mul]
+  -- both matrices are block triangular for the injective ranking by a linear extension
+  have hlin : ∀ {s r : T}, OrderDual.toDual (toLinearExtension r) <
+      OrderDual.toDual (toLinearExtension s) → ¬ r ≤ s := fun h hrs ↦
+    (toLinearExtension.monotone hrs).not_gt (OrderDual.toDual_lt_toDual.mp h)
+  exact BlockTriangular.mul_apply_self (o := fun i ↦ OrderDual.toDual (toLinearExtension i))
+    (fun s r h ↦ hY s r (hlin h)) (fun s r h ↦ hZ s r (hlin h)) (fun _ _ h ↦ h) t
 
 /-- A matrix that is lower triangular for a partial order on the indices maps a vector supported
 on an upper set to a vector supported on that upper set. -/
-theorem mulVec_apply_eq_zero_of_isUpperSet {T R : Type*} [Fintype T] [PartialOrder T]
+theorem mulVec_apply_eq_zero_of_isUpperSet {T R : Type*} [Fintype T] [LE T]
     [NonUnitalNonAssocSemiring R] {Y : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
     {U : Set T} (hU : IsUpperSet U) {v : T → R}
     (hv : ∀ s, s ∉ U → v s = 0) {s : T} (hs : s ∉ U) : (Y *ᵥ v) s = 0 := by
@@ -229,7 +230,7 @@ theorem mulVec_apply_eq_zero_of_isUpperSet {T R : Type*} [Fintype T] [PartialOrd
 
 /-- A matrix that is lower triangular for a partial order on the indices acts on the coordinate
 of a minimal element of the support of a vector by its diagonal entry. -/
-theorem mulVec_apply_of_minimal {T R : Type*} [Fintype T] [PartialOrder T]
+theorem mulVec_apply_of_minimal {T R : Type*} [Fintype T] [LE T]
     [NonUnitalNonAssocSemiring R] {Y : Matrix T T R}
     (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) {U : Set T} {v : T → R} (hv : ∀ s, s ∉ U → v s = 0)
     {m : T} (hm : ∀ r ∈ U, r ≤ m → r = m) : (Y *ᵥ v) m = Y m m * v m := by
