@@ -50,12 +50,14 @@ without differentiability assumptions, and they take values in the range of the 
 boundaryless model, their domains are open. A compact coordinate set of a chart is covered by
 finitely many compact pieces, each in the overlap with one of a given family of charts at points of
 the manifold. On an open subset, extended chart targets lie in the ambient chart targets, and
-inverse charts agree through inclusion on the smaller target; on an open subset of a normed space
-all charts coincide and the inverse charts fix the points of the subset. Near a chart point the
-inverse charts of nested open subsets likewise differ only by the inclusion. When the model vector
-space is also a real normed space, every chart point has a neighbourhood within the model range,
-inside the chart target, that is convex over `ℝ` and has unique derivatives over the field of the
-model, so that flat calculus applies even when the manifold has boundary.
+inverse charts agree through inclusion on the smaller target. The ambient chart at a point of an
+open subset, restricted to that subset, has the same extended target and, up to inclusion, the same
+inverse as the inherited chart. On an open subset of a normed space all charts coincide and the
+inverse charts fix the points of the subset. Near a chart point the inverse charts of nested open
+subsets likewise differ only by the inclusion. When the model vector space is also a real normed
+space, every chart point has a neighbourhood within the model range, inside the chart target, that
+is convex over `ℝ` and has unique derivatives over the field of the model, so that flat calculus
+applies even when the manifold has boundary.
 
 ## Main results
 
@@ -453,6 +455,24 @@ theorem extendCoordChange_chartAt_coe_apply {U₁ U₂ : Opens M} (x₁ : U₁) 
       extChartAt I x₂ (⟨((extChartAt I x₁).symm z : M), hy₂⟩ : U₂) := by
   rw [I.extendCoordChange_chartAt_apply, ← U₁.coe_extChartAt_symm_apply x₁ hz,
     U₂.extChartAt_apply x₂]
+
+/-- The chart `chartAt H z` restricted to an open set `U ∋ z` has the same extended target as the
+chart at `z` that `U` inherits from `M`. -/
+theorem extend_restr_chartAt_target (U : Opens M) {z : M} (hzU : z ∈ U) :
+    (((chartAt H z).restr U).extend I).target = (extChartAt I (⟨z, hzU⟩ : U)).target := by
+  rw [U.extChartAt_target_eq]
+  ext w
+  simp [U.isOpen.interior_eq, and_assoc, and_comm, and_left_comm]
+
+/-- On the target of the chart at `z` that an open set `U ∋ z` inherits, the inverse of the
+restricted chart `(chartAt H z).restr U`, extended, is the inverse of the inherited chart followed
+by the inclusion. -/
+theorem extend_restr_chartAt_symm_apply (U : Opens M) {z : M} (hzU : z ∈ U) {w : E}
+    (hw : w ∈ (extChartAt I (⟨z, hzU⟩ : U)).target) :
+    (((chartAt H z).restr U).extend I).symm w = ((extChartAt I (⟨z, hzU⟩ : U)).symm w : M) := by
+  rw [U.coe_extChartAt_symm_apply _ hw]
+  simp only [extChartAt, OpenPartialHomeomorph.extend_coe_symm,
+    OpenPartialHomeomorph.restr_symm_apply, Function.comp_apply]
 
 end TopologicalSpace.Opens
 
@@ -1005,6 +1025,13 @@ structure CompactChartAtlas (I : ModelWithCorners 𝕜 E H) (M : Type*) [Topolog
       (extChartAt I (center i)).target) ∈ interior (piece i : Set (extChartAt I (center i)).target)
 
 attribute [instance] CompactChartAtlas.fintype
+
+/-- The compact pieces of a compact chart atlas cover the manifold. -/
+theorem CompactChartAtlas.piece_cover (A : CompactChartAtlas I M) (y : M) :
+    ∃ i, ∃ hy : y ∈ (extChartAt I (A.center i)).source,
+      (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
+        (extChartAt I (A.center i)).target) ∈ A.piece i :=
+  (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩
 
 /-- **Existence of compact chart atlases.** A compact manifold modelled on a locally compact space
 has a compact chart atlas. -/

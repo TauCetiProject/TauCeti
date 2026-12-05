@@ -115,7 +115,7 @@ theorem integral_realWindingIntegrand_eq_two_pi_mul_degree {γ : ℝ → ℂ} {w
   have hc : ContinuousOn γ (Icc 0 1) := by
     simpa only [uIcc_of_le zero_le_one] using hγ.continuousOn
   have hn : ∀ t ∈ uIcc (0 : ℝ) 1, γ t ≠ w := by simpa only [uIcc_of_le zero_le_one] using havoid
-  have hreal := hγ.absolutelyContinuousOnInterval.windingNumber_eq_real_integral hclosed
+  have hreal := hγ.absolutelyContinuousOnInterval.windingNumber_eq_real_integral (by rw [hclosed])
     fun ⟨t, ht, h⟩ ↦ hn t ht h
   let Γ : Path (γ 0) (γ 0) :=
     { toFun t := γ t
