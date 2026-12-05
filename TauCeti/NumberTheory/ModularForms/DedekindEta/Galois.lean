@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.Modular.Abelianization
 
 Squaring the eta multiplier `ε(γ)` removes the choice of square root in the transformation law of
 `η`: `η(γ τ)² = ε(γ)² (c τ + d) η(τ)²`. Since `c τ + d` is a cocycle, `γ ↦ ε(γ)²` is a character
-of `SL(2, ℤ)` (`TauCeti.ModularForm.etaMultiplier_mul_sq`, in `DedekindEta.Power`), with values
+of `SL(2, ℤ)` (`TauCeti.ModularForm.etaMultiplierSqHom`, in `DedekindEta.Power`), with values
 in the twelfth roots of unity and trivial on `Γ(12)`.
 
 This file computes how a ring endomorphism `σ` of `ℂ` acts on this character. For a level `M`
@@ -51,16 +51,6 @@ open Complex Matrix ModularGroup
 open scoped Real ModularForm MatrixGroups UpperHalfPlane
 
 namespace TauCeti.ModularForm
-
-/-- The character `γ ↦ ε(γ)²` of `SL(2, ℤ)`, with values in `ℂˣ`. -/
-private noncomputable def etaMultiplierSqHom : SL(2, ℤ) →* ℂˣ where
-  toFun γ := Units.mk0 (etaMultiplier γ ^ 2) (pow_ne_zero _ (etaMultiplier_ne_zero γ))
-  map_one' := Units.ext (by simp)
-  map_mul' γ δ := Units.ext (by simp [etaMultiplier_mul_sq])
-
-private theorem coe_etaMultiplierSqHom (γ : SL(2, ℤ)) :
-    (etaMultiplierSqHom γ : ℂ) = etaMultiplier γ ^ 2 :=
-  rfl
 
 /-- **Galois conjugation of the character of `η²`.** Let `12 ∣ M`, let `σ` be a ring endomorphism
 of `ℂ` with `σ (ζ_M) = ζ_M ^ d` for `ζ_M = e^{2πi/M}` and a unit `d` modulo `M`, and let

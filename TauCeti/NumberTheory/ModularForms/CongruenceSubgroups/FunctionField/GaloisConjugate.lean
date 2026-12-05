@@ -199,30 +199,13 @@ private theorem conjAux_slash {σ : ℂ ≃+* ℂ} {d : (ZMod (12 * N))ˣ}
 /-! ### Laurent expansions at `∞` -/
 
 omit [NeZero N] in
-/-- `η ^ (2 k)` has period `12 N`: `η(τ + 1) = e^{π i / 12} η(τ)`. -/
-private theorem periodic_eta_zpow :
-    Function.Periodic ((fun τ : ℍ ↦ η τ ^ (2 * k)) ∘ ofComplex) ((12 * N : ℕ) : ℝ) :=
-  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-    have h := ModularForm.eta_add_intCast (τ : ℂ) (12 * N)
-    rw [UpperHalfPlane.coe_vadd]
-    push_cast at h ⊢
-    rw [add_comm, h, mul_zpow, ← Complex.exp_intCast_mul]
-    convert one_mul _ using 2
-    convert Complex.exp_int_mul_two_pi_mul_I (N * k) using 2
-    push_cast
-    ring
+/-- `24 ∣ 2 k · 12 N`, so `η ^ (2 k)` has period `12 N` (`ModularForm.periodic_eta_zpow`). -/
+private theorem dvd_two_mul_twelve_mul : (24 : ℤ) ∣ 2 * k * ((12 * N : ℕ) : ℤ) :=
+  ⟨k * N, by push_cast; ring⟩
 
 private theorem twelve_mul_pos : (0 : ℝ) < ((12 * N : ℕ) : ℝ) := by
   have := NeZero.pos N
   positivity
-
-/-- The cusp function of `η ^ (2 k)` at period `12 N` is meromorphic at `0`, since `η ^ (2 k)`
-grows at most exponentially. -/
-private theorem meromorphicAt_cuspFunction_eta_zpow :
-    _root_.MeromorphicAt (cuspFunction ((12 * N : ℕ) : ℝ) fun τ : ℍ ↦ η τ ^ (2 * k)) 0 :=
-  UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp twelve_mul_pos periodic_eta_zpow
-    (.of_forall (ModularForm.mdifferentiable_eta_zpow _))
-    (ModularForm.isBigO_eta_zpow_atImInfty (2 * k))
 
 private theorem meromorphicAt_cuspFunction_finitePart_ofQuotient
     (F : MeromorphicFunction ((Gamma (12 * N)).map sl2zToPSL2R).CompactifiedQuotient) :
@@ -257,7 +240,8 @@ private theorem laurentQExpansion_eq_mul (hf : IsWeakForm (Gamma N) k f) :
         Subgroup.CompactifiedQuotient.laurentQExpansion (cuspDatumInftyGamma (12 * N))
           (divEtaZPow k hf) := by
   conv_lhs => rw [eq_eta_zpow_mul_finitePart hf]
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul meromorphicAt_cuspFunction_eta_zpow
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
+    (ModularForm.meromorphicAt_cuspFunction_eta_zpow dvd_two_mul_twelve_mul)
     (meromorphicAt_cuspFunction_finitePart_ofQuotient _), laurentQExpansion_cuspDatumInftyGamma]
 
 private theorem laurentQExpansion_conjAux (σ : ℂ ≃+* ℂ) (hf : IsWeakForm (Gamma N) k f) :
@@ -267,17 +251,20 @@ private theorem laurentQExpansion_conjAux (σ : ℂ ≃+* ℂ) (hf : IsWeakForm 
           (Subgroup.CompactifiedQuotient.laurentQExpansion (cuspDatumInftyGamma (12 * N))
             (divEtaZPow k hf)) := by
   rw [← laurentQExpansion_modularFunctionCoeffAction, laurentQExpansion_cuspDatumInftyGamma,
-    ← TauCeti.UpperHalfPlane.laurentQExpansion_mul meromorphicAt_cuspFunction_eta_zpow
+    ← TauCeti.UpperHalfPlane.laurentQExpansion_mul
+      (ModularForm.meromorphicAt_cuspFunction_eta_zpow dvd_two_mul_twelve_mul)
       (meromorphicAt_cuspFunction_finitePart_ofQuotient _), conjAux_def]
 
 private theorem meromorphicAt_cuspFunction_conjAux (σ : ℂ ≃+* ℂ) (hf : IsWeakForm (Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction ((12 * N : ℕ) : ℝ) (conjAux k σ hf)) 0 :=
   conjAux_def σ hf ▸ UpperHalfPlane.meromorphicAt_cuspFunction_mul
-    meromorphicAt_cuspFunction_eta_zpow (meromorphicAt_cuspFunction_finitePart_ofQuotient _)
+    (ModularForm.meromorphicAt_cuspFunction_eta_zpow dvd_two_mul_twelve_mul)
+    (meromorphicAt_cuspFunction_finitePart_ofQuotient _)
 
 private theorem periodic_conjAux (σ : ℂ ≃+* ℂ) (hf : IsWeakForm (Gamma N) k f) :
     Function.Periodic (conjAux k σ hf ∘ ofComplex) ((12 * N : ℕ) : ℝ) :=
-  conjAux_def σ hf ▸ periodic_eta_zpow.mul (periodic_finitePart_ofQuotient _)
+  conjAux_def σ hf ▸
+    (ModularForm.periodic_eta_zpow dvd_two_mul_twelve_mul).mul (periodic_finitePart_ofQuotient _)
 
 /-- **The conjugate of the expansion of `η ^ (2 k)`.** Applying `σ` to the coefficients of the
 expansion of `η ^ (2 k)` at period `12 N` multiplies it by a constant: the twelfth power
@@ -304,7 +291,8 @@ private theorem exists_mapRingHom_laurentQExpansion_eta_zpow (σ : ℂ →+* ℂ
     ring_nf
   -- `A ^ 12` is the expansion of `Δ ^ k`, which `σ` fixes
   have hA12 : A ^ 12 = TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (Δ ^ k) := by
-    rw [← TauCeti.UpperHalfPlane.laurentQExpansion_pow meromorphicAt_cuspFunction_eta_zpow, hpow]
+    rw [← TauCeti.UpperHalfPlane.laurentQExpansion_pow
+      (ModularForm.meromorphicAt_cuspFunction_eta_zpow dvd_two_mul_twelve_mul), hpow]
   have hΔk : TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (Δ ^ k) =
       LaurentSeries.expand ℂ d ((qExpansion 1 Δ : LaurentSeries ℂ) ^ k) := by
     -- `laurentQExpansion_pnat_mul` expands from period `1` to period `d * 1`, so the period
