@@ -92,10 +92,16 @@ theorem IsLocalizedModule.length_eq_length_localizedModule {A S M N : Type*} [Co
   let _ : Module (Localization T) N := Module.compHom N e.toRingHom
   have : IsScalarTower (Localization T) S N :=
     ⟨fun a s n ↦ by
+      -- Both actions of `a : Localization T` are transported along `e`: on `S` through
+      -- `e.toRingHom.toAlgebra`, so `a • s = e a * s`, and on `N` through `Module.compHom`, so
+      -- `a • n = e a • n`. Both unfold definitionally; `change` exposes them for `mul_smul`.
       change (e a * s) • n = e a • s • n
       rw [mul_smul]⟩
   have : IsScalarTower A (Localization T) N :=
     ⟨fun a b n ↦ by
+      -- The action of `Localization T` on `N` is `Module.compHom` along `e`, so both
+      -- `(a • b) • n` and `b • n` unfold definitionally to actions of `e (a • b)` and `e b`;
+      -- `change` exposes them so that `e` can be moved past `a` with `map_smul`.
       change e (a • b) • n = a • e b • n
       rw [map_smul, smul_assoc]⟩
   rw [← Module.length_eq_of_surjective (S := Localization T) (R := S) e.surjective]

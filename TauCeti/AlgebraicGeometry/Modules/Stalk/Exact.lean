@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.Topology.Sheaves.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.Topology.Sheaves.Stalks
@@ -32,9 +33,10 @@ consequences of this used to compute supports `{x | M_x ≠ 0}` along morphisms 
 * a morphism bijective on sections over every open inside `R`, for instance one restricting to an
   isomorphism over an open subscheme, is bijective on stalks at the points of `R`.
 
-Stalks of sheaves of modules on the small Zariski site are filtered colimits of sections, and the
-proofs work with germs and Tau Ceti's local lifting of sections along exact sequences
-(`AlgebraicGeometry.Scheme.Modules.exists_app_eq_of_exact`).
+Exactness and injectivity on stalks are Mathlib's results for the underlying abelian sheaves
+(`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`, `TopCat.Presheaf.stalk_mono_of_mono`); the
+remaining proofs work with germs, since stalks of sheaves of modules on the small Zariski site are
+filtered colimits of sections.
 -/
 
 public section
@@ -46,14 +48,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} {M N : X.Modules}
-
-/-- The stalk map of a sum of morphisms is the sum of the stalk maps. -/
-@[simp]
-theorem Hom.stalkₗ_add (φ ψ : M ⟶ N) (x : X) :
-    (φ + ψ).stalkₗ x = φ.stalkₗ x + ψ.stalkₗ x := by
-  ext m
-  obtain ⟨U, hxU, m, rfl⟩ := M.presheaf.exists_germ_eq m
-  simp
 
 /-- A monomorphism of `𝒪_X`-modules is injective on every stalk. -/
 theorem Hom.stalkₗ_injective_of_mono (φ : M ⟶ N) [Mono φ] (x : X) :
@@ -79,19 +73,12 @@ theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :
 stalks at every point. -/
 theorem exact_stalkₗ_of_exact {K : ShortComplex X.Modules} (hK : K.Exact) (x : X) :
     Function.Exact (K.f.stalkₗ x) (K.g.stalkₗ x) := by
-  intro b
-  refine ⟨fun hb ↦ ?_, ?_⟩
-  · obtain ⟨U, hxU, s, rfl⟩ := K.X₂.presheaf.exists_germ_eq b
-    rw [Hom.stalkₗ_germ, ← map_zero (ConcreteCategory.hom (K.X₃.presheaf.germ U x hxU))] at hb
-    obtain ⟨W, hxW, i, i', hW⟩ := TopCat.Presheaf.germ_eq _ x hxU hxU _ _ hb
-    rw [map_zero] at hW
-    have hs : K.g.app W (K.X₂.presheaf.map i.op s) = 0 := by
-      rw [Hom.naturality_apply, hW]
-    obtain ⟨V, j, t, hxV, ht⟩ := exists_app_eq_of_exact hK _ hs hxW
-    refine ⟨K.X₁.presheaf.germ V x hxV t, ?_⟩
-    rw [Hom.stalkₗ_germ, ht, TopCat.Presheaf.germ_res_apply, TopCat.Presheaf.germ_res_apply]
-  · rintro ⟨a, rfl⟩
-    rw [← LinearMap.comp_apply, ← Hom.stalkₗ_comp, K.zero, Hom.stalkₗ_zero, LinearMap.zero_apply]
+  have h := (TopCat.Sheaf.exact_iff_stalkFunctor_map_exact _).mp
+    (hK.map (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)) x
+  rw [ShortComplex.ab_exact_iff_function_exact] at h
+  rw [Hom.coe_stalkₗ, Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom,
+    ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
+  exact h
 
 /-- The kernel of a morphism of `𝒪_X`-modules that is injective on the stalk at `y` has zero stalk
 at `y`. -/

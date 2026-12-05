@@ -172,12 +172,9 @@ theorem exists_isFinitePresentation_restrictFunctor_map_eq_pair [CompactSpace X]
     (H := H₁ ⊞ H₂) (φ₁ ≫ (restrictFunctor j).map biprod.inl +
       φ₂ ≫ (restrictFunctor j).map biprod.inr)
   refine ⟨G, inferInstance, ψ ≫ biprod.fst, ψ ≫ biprod.snd, e, ?_, ?_⟩
-  · rw [Functor.map_comp, hψ, Category.assoc, Preadditive.add_comp, Category.assoc,
-      Category.assoc, ← Functor.map_comp, ← Functor.map_comp, biprod.inl_fst, biprod.inr_fst,
-      CategoryTheory.Functor.map_id, Functor.map_zero, comp_zero, add_zero, Category.comp_id]
-  · rw [Functor.map_comp, hψ, Category.assoc, Preadditive.add_comp, Category.assoc,
-      Category.assoc, ← Functor.map_comp, ← Functor.map_comp, biprod.inl_snd, biprod.inr_snd,
-      CategoryTheory.Functor.map_id, Functor.map_zero, comp_zero, zero_add, Category.comp_id]
+  all_goals
+    rw [Functor.map_comp, hψ]
+    simp [← Functor.map_comp]
 
 /-- A finitely presented module on a quasi-compact open subscheme of a quasi-compact
 quasi-separated scheme extends to a finitely presented module on the whole scheme. -/

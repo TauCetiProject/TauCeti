@@ -11,7 +11,6 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
@@ -20,11 +19,10 @@ import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk.FiniteLength
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
-import TauCeti.RingTheory.Length.Localization
-import TauCeti.RingTheory.Length.Support
 import TauCeti.RingTheory.SimpleModule.LocalRing
 import TauCeti.Topology.Sober
 
@@ -36,7 +34,7 @@ the zero module, that in every short exact sequence of coherent (that is, finite
 modules `P` passes from any two terms to the third, and that for every irreducible closed subset
 `Z ⊆ X` with generic point `ξ` some coherent module `G` with `P` has support `Z` and stalk of
 length one at `ξ`, that is, `G_ξ ≅ κ(ξ)`. Then `P` holds for every coherent module
-(`AlgebraicGeometry.Scheme.Modules.induction_on_isFinitePresentation`). This is the standard way
+(`AlgebraicGeometry.Scheme.Modules.induction_isFinitePresentation`). This is the standard way
 of reducing statements about all coherent sheaves to the sheaves `𝒪_Z` of integral closed
 subschemes, or to any other convenient family of generically rank-one sheaves on them; it drives,
 for instance, proofs of finiteness of cohomology and of GAGA-type comparisons.
@@ -68,61 +66,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
-/-- On a locally Noetherian scheme, the stalk of a quasi-coherent module `F` of finite type at a
-point `ξ` has finite length over the local ring `𝒪_{X,ξ}` when no other point of the support of
-`F` specializes to `ξ`. If `F_ξ ≠ 0`, such a point is the generic point of an irreducible
-component of the support, and the stalk there is the localization of a finite module at a
-minimal prime of its support. -/
-theorem isFiniteLength_stalk_of_forall_specializes [IsLocallyNoetherian X] (F : X.Modules)
-    [F.IsQuasicoherent] [F.IsFiniteType] {ξ : X}
-    (hξ : ∀ y, Nontrivial (F.presheaf.stalk y) → y ⤳ ξ → y = ξ) :
-    IsFiniteLength (X.presheaf.stalk ξ) (F.presheaf.stalk ξ) := by
-  by_cases hF : Nontrivial (F.presheaf.stalk ξ)
-  swap
-  · have : Subsingleton (F.presheaf.stalk ξ) := not_nontrivial_iff_subsingleton.mp hF
-    exact .of_subsingleton
-  obtain ⟨U, hU, hξU, -⟩ := exists_isAffineOpen_mem_and_subset (show ξ ∈ (⊤ : X.Opens) from trivial)
-  obtain ⟨x, rfl⟩ : ∃ x : U, (x : X) = ξ := ⟨⟨ξ, hξU⟩, rfl⟩
-  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have := F.finite_sections_of_isAffineOpen U hU
-  let := X.presheaf.algebra_section_stalk x
-  have := hU.isLocalization_stalk x
-  have := F.isLocalizedModule_germₗ x hU
-  rw [← Module.length_ne_top_iff, IsLocalizedModule.length_eq_length_localizedModule
-    (hU.primeIdealOf x).asIdeal.primeCompl (F.germₗ x), Module.length_ne_top_iff]
-  refine Module.isFiniteLength_localizedModule_of_mem_minimalPrimes ?_
-  -- A prime `q` of `Γ(X, U)` corresponds to the point `hU.fromSpec q` of `U`, whose stalk is
-  -- the localization of `Γ(F, U)` at `q`.
-  have hpt : ∀ q : PrimeSpectrum Γ(X, U), ∃ y : U, hU.primeIdealOf y = q ∧
-      (y : X) = hU.fromSpec q := by
-    intro q
-    have hq : hU.fromSpec q ∈ U := by
-      rw [← SetLike.mem_coe, ← hU.range_fromSpec]
-      exact ⟨q, rfl⟩
-    refine ⟨⟨_, hq⟩, hU.fromSpec.isOpenEmbedding.injective ?_, rfl⟩
-    rw [hU.fromSpec_primeIdealOf]
-  have hsupp : ∀ q : PrimeSpectrum Γ(X, U), q ∈ Module.support Γ(X, U) Γ(F, U) →
-      Nontrivial (F.presheaf.stalk (hU.fromSpec q)) := by
-    intro q hq
-    obtain ⟨y, hyq, hy⟩ := hpt q
-    have := hU.isLocalization_stalk y
-    have := F.isLocalizedModule_germₗ y hU
-    rw [Module.mem_support_iff, ← hyq] at hq
-    rw [← hy]
-    exact (IsLocalizedModule.iso _ (F.germₗ y)).toEquiv.nontrivial_congr.mp hq
-  have hp : hU.primeIdealOf x ∈ Module.support Γ(X, U) Γ(F, U) := by
-    rw [Module.mem_support_iff]
-    exact (IsLocalizedModule.iso _ (F.germₗ x)).toEquiv.nontrivial_congr.mpr hF
-  -- The prime of `ξ` is minimal in the support, since `ξ` has no proper generalization there.
-  refine ⟨⟨inferInstance, Module.mem_support_iff_of_finite.mp hp⟩, fun q ⟨hq, hIq⟩ hqp ↦ ?_⟩
-  let Q : PrimeSpectrum Γ(X, U) := ⟨q, hq⟩
-  have hQ : hU.fromSpec Q = hU.fromSpec (hU.primeIdealOf x) := by
-    rw [hU.fromSpec_primeIdealOf]
-    refine hξ _ (hsupp Q (Module.mem_support_iff_of_finite.mpr hIq)) ?_
-    rw [← hU.fromSpec_primeIdealOf x]
-    exact ((PrimeSpectrum.le_iff_specializes Q _).mp hqp).map hU.fromSpec.continuous
-  exact (congrArg PrimeSpectrum.asIdeal (hU.fromSpec.isOpenEmbedding.injective hQ)).ge
-
 /-- On the affine chart `Spec Γ(X, U) ⟶ X` of an affine open `U ∋ x`, a coherent module `F` with
 `F_x ≠ 0` has a morphism to a quasi-coherent module `G` with simple stalk `G_x` that is nonzero
 on the germ at `x` of some section of `F` over `U`. -/
@@ -148,8 +91,7 @@ private theorem exists_hom_restrict_fromSpec_germ_ne_zero (F G : X.Modules)
   -- Elements of the localizing submonoid act injectively on `G_x`.
   have hunit (s : (hU.primeIdealOf x).asIdeal.primeCompl) (w : G.presheaf.stalk x)
       (hw : w ≠ 0) : s • w ≠ 0 := by
-    have hs := (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units (G.germₗ x) s)
-    exact fun h ↦ hw (hs.1 (by simpa [Submonoid.smul_def] using h))
+    exact fun h ↦ hw ((IsLocalizedModule.smul_inj (G.germₗ x) s w 0).mp (by rwa [smul_zero]))
   obtain ⟨⟨m, s⟩, hms⟩ := IsLocalizedModule.surj (hU.primeIdealOf x).asIdeal.primeCompl
     (F.germₗ x) v
   let g : Γ(F, U) →ₗ[Γ(X, U)] G.presheaf.stalk x := (ψ₀.restrictScalars Γ(X, U)) ∘ₗ F.germₗ x
@@ -189,7 +131,7 @@ private theorem exists_roof [IsNoetherian X] (F G : X.Modules) [F.IsFinitePresen
       Function.Bijective (a.stalkₗ ξ) ∧ Function.Surjective (b.stalkₗ ξ) ∧
         ∀ y, Nontrivial (H.presheaf.stalk y) →
           Nontrivial (F.presheaf.stalk y) ∨ Nontrivial (G.presheaf.stalk y) := by
-  obtain ⟨U, hU, hξU, -⟩ := exists_isAffineOpen_mem_and_subset (show ξ ∈ (⊤ : X.Opens) from trivial)
+  obtain ⟨U, hU, hξU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top ξ)
   obtain ⟨x, rfl⟩ : ∃ x : U, (x : X) = ξ := ⟨⟨ξ, hξU⟩, rfl⟩
   obtain ⟨φ, m, hm⟩ := exists_hom_restrict_fromSpec_germ_ne_zero F G hU x
   -- Extend `𝟙` and `φ` on the chart to morphisms `ψ₁ : G' ⟶ F` and `ψ₂ : G' ⟶ G` on `X`.
@@ -229,9 +171,7 @@ private theorem exists_roof [IsNoetherian X] (F G : X.Modules) [F.IsFinitePresen
       rw [hψ₂, Hom.comp_app, ConcreteCategory.comp_apply, LinearEquiv.apply_symm_apply, he] at h₁
       rw [h₁, LinearEquiv.symm_apply_apply, ← Hom.stalkₗ_germ, h0, LinearMap.zero_apply]
     rw [← hψ₂', ← image.fac_assoc, Hom.stalkₗ_comp] at hne
-    rw [← LinearMap.range_eq_top]
-    refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h ↦ hne ?_
-    rw [LinearMap.range_eq_bot.mp h, LinearMap.zero_comp]
+    exact LinearMap.surjective_of_ne_zero fun h ↦ hne (by rw [h, LinearMap.zero_comp])
   · intro y hy
     have := ((image.ι ψ).stalkₗ_injective_of_mono y).nontrivial
     by_contra! hFG
@@ -239,25 +179,6 @@ private theorem exists_roof [IsNoetherian X] (F G : X.Modules) [F.IsFinitePresen
     have := hFG.2
     have := subsingleton_stalk_biprod (M := F) (N := G) (y := y)
     exact false_of_nontrivial_of_subsingleton ((F ⊞ G).presheaf.stalk y)
-
-/-- On a locally Noetherian scheme, a property of coherent modules satisfying two-out-of-three in
-short exact sequences passes from the kernel, the cokernel and one end of a morphism to its
-other end. -/
-private theorem devissage_of_hom [IsLocallyNoetherian X] (P : X.Modules → Prop)
-    (hexact : ∀ S : ShortComplex X.Modules, S.ShortExact →
-      S.X₁.IsFinitePresentation → S.X₂.IsFinitePresentation → S.X₃.IsFinitePresentation →
-        (P S.X₁ → P S.X₂ → P S.X₃) ∧ (P S.X₁ → P S.X₃ → P S.X₂) ∧
-          (P S.X₂ → P S.X₃ → P S.X₁))
-    {M N : X.Modules} [M.IsFinitePresentation] [N.IsFinitePresentation] (φ : M ⟶ N)
-    (hK : P (kernel φ)) (hC : P (cokernel φ)) : (P M → P N) ∧ (P N → P M) := by
-  have : (image φ).IsFinitePresentation :=
-    (isPseudoCoherent_of_isLocallyNoetherian (image φ)).isFinitePresentation
-  have h₁ := hexact _ ((ShortComplex.exact_of_f_is_kernel (ShortComplex.mk (kernel.ι φ) φ
-    (kernel.condition φ)) (kernelIsKernel φ)).shortExact_factorThruImage) inferInstance
-    inferInstance inferInstance
-  have h₂ := hexact _ (ShortComplex.shortExact_image_ι_cokernel_π φ) inferInstance inferInstance
-    inferInstance
-  exact ⟨fun hM ↦ h₂.2.1 (h₁.1 hK hM) hC, fun hN ↦ h₁.2.1 hK (h₂.2.2 hN hC)⟩
 
 /-- The inner induction of dévissage. Let `ξ ∈ T` and let `G` be a coherent module with `P`,
 supported in `T`, whose stalk at `ξ` has length one. Suppose that `P` holds for every coherent
@@ -312,7 +233,8 @@ private theorem devissage_step [IsNoetherian X] (P : X.Modules → Prop)
   have hCa : P (cokernel a) := hsmall (cokernel a)
     (fun y (hy : Nontrivial _) ↦ hM ((cokernel.π a).stalkₗ_surjective_of_epi y).nontrivial) hξT
     (not_nontrivial_iff_subsingleton.mpr (a.subsingleton_stalk_cokernel_of_surjective_stalkₗ ha.2))
-  exact (devissage_of_hom P hexact a hKa hCa).1 ((devissage_of_hom P hexact b hKb hCb).2 hPG)
+  exact (a.iff_of_kernel_of_cokernel P hexact hKa hCa).1
+    ((b.iff_of_kernel_of_cokernel P hexact hKb hCb).2 hPG)
 
 /-- **Coherent dévissage.** Let `X` be a Noetherian scheme and `P` a property of `𝒪_X`-modules
 such that `P` holds for the zero module, `P` passes from any two terms of a short exact sequence
@@ -320,7 +242,7 @@ of finitely presented (coherent) modules to the third, and for every irreducible
 `Z ⊆ X` with generic point `ξ` there is a coherent module `G` with `P` whose support
 `{x | G_x ≠ 0}` is `Z` and whose stalk at `ξ` has length one, so that `G_ξ` is the residue field
 `κ(ξ)`. Then `P` holds for every coherent module on `X`. -/
-theorem induction_on_isFinitePresentation [IsNoetherian X] (P : X.Modules → Prop)
+theorem induction_isFinitePresentation [IsNoetherian X] (P : X.Modules → Prop)
     (hzero : ∀ F : X.Modules, IsZero F → P F)
     (hexact : ∀ S : ShortComplex X.Modules, S.ShortExact →
       S.X₁.IsFinitePresentation → S.X₂.IsFinitePresentation → S.X₃.IsFinitePresentation →
