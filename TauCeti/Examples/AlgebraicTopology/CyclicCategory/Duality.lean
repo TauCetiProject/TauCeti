@@ -39,12 +39,12 @@ example (n : ℕ) :
 open TauCeti.ParacyclicCategory in
 /-- In `Λ_∞`, the left adjoint of `τ_n = (x ↦ x - 1)` is `τ_n⁻¹ = (x ↦ x + 1)`. -/
 example (n : ℕ) (y : ℤ) : leftAdjoint (τ n) y = y + 1 := by
-  rw [leftAdjoint_τ, inv_τ_apply]
+  rw [leftAdjoint_eq_inv, inv_τ_apply]
 
 open TauCeti.ParacyclicCategory in
 /-- In `Λ_∞`, the right adjoint of `τ_n` is also `τ_n⁻¹`, since `τ_n` is an isomorphism. -/
 example (n : ℕ) : rightAdjoint (τ n) = leftAdjoint (τ n) := by
-  rw [rightAdjoint_τ, leftAdjoint_τ]
+  rw [rightAdjoint_eq_inv, leftAdjoint_eq_inv]
 
 /-- **Connes' self-duality sends `τ_n` to its inverse.** -/
 example (n : ℕ) :

@@ -194,14 +194,6 @@ lemma leftAdjoint_eq_inv (f : a ⟶ b) [IsIso f] : leftAdjoint f = inv f :=
 lemma rightAdjoint_eq_inv (f : a ⟶ b) [IsIso f] : rightAdjoint f = inv f := by
   simpa using rightAdjoint_leftAdjoint (inv f)
 
-/-- The left adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
-lemma leftAdjoint_τ (n : ℕ) : leftAdjoint (τ n) = inv (τ n) :=
-  leftAdjoint_eq_inv _
-
-/-- The right adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
-lemma rightAdjoint_τ (n : ℕ) : rightAdjoint (τ n) = inv (τ n) :=
-  rightAdjoint_eq_inv _
-
 /-- Taking left adjoints, the functor `Λ_∞ ⥤ Λ_∞ᵒᵖ` underlying the self-duality of `Λ_∞`. -/
 @[expose, simps]
 def leftAdjointFunctor : ParacyclicCategory ⥤ ParacyclicCategoryᵒᵖ where
@@ -296,17 +288,19 @@ lemma rightAdjointFunctor_map_toCyclic_map {a b : ParacyclicCategory} (f : a ⟶
 /-- Connes' self-duality sends the cyclic operator `τ_n` to its inverse. -/
 @[simp]
 lemma leftAdjointFunctor_map_τ (n : ℕ) : leftAdjointFunctor.map (τ n) = (inv (τ n)).op :=
-  -- `τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition (`toCyclic_map_τ`).
   (leftAdjointFunctor_map_toCyclic_map (ParacyclicCategory.τ n)).trans <| by
-    rw [ParacyclicCategory.leftAdjoint_τ, Functor.map_inv]
+    rw [ParacyclicCategory.leftAdjoint_eq_inv, Functor.map_inv]
+    simp only [ParacyclicCategory.toCyclic_map_τ]
+    -- The sides now differ only in writing `[n]` as `toCyclic.obj (mk n)` or `mk n`.
     rfl
 
 /-- The right-adjoint functor also sends the cyclic operator `τ_n` to its inverse. -/
 @[simp]
 lemma rightAdjointFunctor_map_τ (n : ℕ) : rightAdjointFunctor.map (τ n) = (inv (τ n)).op :=
-  -- `τ n` is `toCyclic.map (ParacyclicCategory.τ n)` by definition (`toCyclic_map_τ`).
   (rightAdjointFunctor_map_toCyclic_map (ParacyclicCategory.τ n)).trans <| by
-    rw [ParacyclicCategory.rightAdjoint_τ, Functor.map_inv]
+    rw [ParacyclicCategory.rightAdjoint_eq_inv, Functor.map_inv]
+    simp only [ParacyclicCategory.toCyclic_map_τ]
+    -- The sides now differ only in writing `[n]` as `toCyclic.obj (mk n)` or `mk n`.
     rfl
 
 /-- Right adjoints undo left adjoints in `Λ`. -/
