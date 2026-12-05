@@ -13,8 +13,8 @@ import Mathlib.Tactic.Linarith
 /-!
 # Piecewise-affine interpolation of height sequences
 
-A real sequence `f : ℕ → ℝ` has a canonical piecewise-affine interpolation
-`linearInterpolate f : ℝ → ℝ`, affine on every interval `[n, n + 1]` and equal to `f n`
+A sequence `f : ℕ → E` in a real vector space has a canonical piecewise-affine interpolation
+`linearInterpolate f : ℝ → E`, affine on every interval `[n, n + 1]` and equal to `f n`
 at each natural number `n`. For a height sequence `h : ℕ → WithTop ℝ`, the real
 points whose floor and ceiling have finite height form `interpolationDomain h`, and the
 interpolation of its real heights is considered only there. When the finite domain is
@@ -49,35 +49,43 @@ open Set
 
 namespace TauCeti
 
-/-! ### Interpolation of real sequences -/
+/-! ### Interpolation of sequences -/
 
-/-- The piecewise-affine interpolation of a real sequence: on each interval `[n, n + 1]`
-it is the affine function through `(n, f n)` and `(n + 1, f (n + 1))`. At negative
+section Module
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- The piecewise-affine interpolation of a sequence in a real vector space: on each interval
+`[n, n + 1]` it is the affine map through `(n, f n)` and `(n + 1, f (n + 1))`. At negative
 arguments it continues the first edge affinely, so only its values on `[0, ∞)` are
 determined by the graph of `f`. -/
-noncomputable def linearInterpolate (f : ℕ → ℝ) (x : ℝ) : ℝ :=
-  f ⌊x⌋₊ + (x - ⌊x⌋₊) * (f (⌊x⌋₊ + 1) - f ⌊x⌋₊)
+noncomputable def linearInterpolate (f : ℕ → E) (x : ℝ) : E :=
+  f ⌊x⌋₊ + (x - ⌊x⌋₊) • (f (⌊x⌋₊ + 1) - f ⌊x⌋₊)
 
 /-- The interpolation at `x` is computed on the unit interval starting at `⌊x⌋₊`. -/
-theorem linearInterpolate_def (f : ℕ → ℝ) (x : ℝ) :
-    linearInterpolate f x = f ⌊x⌋₊ + (x - ⌊x⌋₊) * (f (⌊x⌋₊ + 1) - f ⌊x⌋₊) := (rfl)
+theorem linearInterpolate_def (f : ℕ → E) (x : ℝ) :
+    linearInterpolate f x = f ⌊x⌋₊ + (x - ⌊x⌋₊) • (f (⌊x⌋₊ + 1) - f ⌊x⌋₊) := (rfl)
 
 /-- The interpolation recovers the sequence at natural numbers. -/
 @[simp]
-theorem linearInterpolate_natCast (f : ℕ → ℝ) (n : ℕ) : linearInterpolate f n = f n := by
+theorem linearInterpolate_natCast (f : ℕ → E) (n : ℕ) : linearInterpolate f n = f n := by
   simp [linearInterpolate_def]
 
-/-- On the closed unit interval `[n, n + 1]` the interpolation is the affine function
+/-- On the closed unit interval `[n, n + 1]` the interpolation is the affine map
 through the two endpoint values, including at the right endpoint. -/
-theorem linearInterpolate_of_mem_Icc (f : ℕ → ℝ) {n : ℕ} {x : ℝ}
+theorem linearInterpolate_of_mem_Icc (f : ℕ → E) {n : ℕ} {x : ℝ}
     (hx : x ∈ Icc (n : ℝ) (n + 1)) :
-    linearInterpolate f x = f n + (x - n) * (f (n + 1) - f n) := by
+    linearInterpolate f x = f n + (x - n) • (f (n + 1) - f n) := by
   rcases hx.2.lt_or_eq with hlt | rfl
   · rw [linearInterpolate_def,
       (Nat.floor_eq_iff ((Nat.cast_nonneg n).trans hx.1)).2 ⟨hx.1, hlt⟩]
   · rw [← Nat.cast_succ, linearInterpolate_natCast]
     push_cast
-    ring
+    simp
+
+end Module
+
+/-! ### Interpolation of real sequences -/
 
 /-- The interpolation of an affine sequence is the same affine function on all of `ℝ`. -/
 @[simp]
@@ -96,7 +104,7 @@ theorem linearInterpolate_le_linearInterpolate {f g : ℕ → ℝ} {x : ℝ} (hx
     rw [hc] at hceil
     have ht₀ : 0 ≤ x - ⌊x⌋₊ := sub_nonneg.2 (Nat.floor_le hx)
     have ht₁ : 0 ≤ 1 - (x - ⌊x⌋₊) := by linarith [Nat.lt_floor_add_one x]
-    simp only [linearInterpolate_def]
+    simp only [linearInterpolate_def, smul_eq_mul]
     nlinarith [mul_le_mul_of_nonneg_left hfloor ht₁, mul_le_mul_of_nonneg_left hceil ht₀]
   · obtain ⟨n, rfl⟩ : ∃ n : ℕ, x = n :=
       ⟨⌊x⌋₊, le_antisymm (heq ▸ Nat.le_ceil x) (Nat.floor_le hx)⟩
