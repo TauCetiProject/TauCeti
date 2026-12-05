@@ -390,6 +390,11 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
   · exact congrArg (Mm.act 0) (Subsingleton.elim _ _)
   · exact congrArg (fun c => Mm.act 0 c m) (Subsingleton.elim _ _)
 
+/-- The operation `m₁` squares to zero, as a linear map, so it has a homology. -/
+@[simp]
+theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
+  LinearMap.ext (Mm.act_zero_act_zero a b)
+
 /-! ### Twisting by a Maurer–Cartan element -/
 
 /-- The **twisted differential** `∂^β = ∑ₙ m_{n+1}(·, β, …, β)` of an element `β` of the algebra.
