@@ -99,6 +99,17 @@ theorem orderedProdEval_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S
   | monomial d r => simp [algebraMap_smul]
   | add p q hp hq => simp only [map_add, hp, hq]
 
+/-- Ordered evaluation lands in every subalgebra containing the evaluation points. -/
+theorem orderedProdEval_mem (S : Subalgebra R B) {x : Fin m → B} (hx : ∀ i, x i ∈ S)
+    (p : MvPolynomial (Fin m) R) : orderedProdEval x p ∈ S := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r =>
+    rw [orderedProdEval_monomial]
+    exact S.smul_mem (S.list_prod_mem fun b hb => by
+      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hb
+      exact S.pow_mem (hx i) _) r
+  | add p q hp hq => rw [map_add]; exact S.add_mem hp hq
+
 /-- In a commutative algebra, ordered evaluation is ordinary polynomial evaluation. -/
 theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     (x : Fin m → D) (p : MvPolynomial (Fin m) R) :
