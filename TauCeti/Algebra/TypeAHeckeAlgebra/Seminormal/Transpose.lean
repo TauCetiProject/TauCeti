@@ -188,9 +188,9 @@ private theorem additiveContent_intCast_ne_zero {Q : K} {n : ℕ}
   obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le he.le
   exact hn m (by omega) (by omega)
 
-/-- **The weights are nonzero under the split-semisimplicity criterion** `[d]_Q ≠ 0` for
-`0 < d ≤ n`, `n` the number of cells: every factor `-Q [e + 1]_Q [e - 1]_Q / [e]_Q ^ 2` has
-`1 < e < n`. -/
+/-- **The weights are nonzero for `Q ≠ 0` under the split-semisimplicity criterion**
+`[d]_Q ≠ 0` for `0 < d ≤ n`, `n` the number of cells: every factor
+`-Q [e + 1]_Q [e - 1]_Q / [e]_Q ^ 2` has `1 < e < n`. -/
 theorem seminormalTransposeWeight_ne_zero {Q : K} (hQ : Q ≠ 0)
     (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent Q d ≠ 0) (U : StandardYoungTableau μ) :
     seminormalTransposeWeight Q U ≠ 0 := by
@@ -256,8 +256,8 @@ theorem seminormalTransposeMap_single (U : StandardYoungTableau μ) :
       hW ((transposeEquiv μ).injective (by simpa only [transposeEquiv_apply] using h'))
     rw [Pi.single_eq_of_ne hW, Pi.single_eq_of_ne hW', mul_zero, mul_zero]
 
-/-- The transposition map is bijective as soon as every weight is nonzero, in particular under
-the split-semisimplicity criterion
+/-- The transposition map is bijective as soon as every weight is nonzero, in particular for
+`Q ≠ 0` under the split-semisimplicity criterion
 (`TauCeti.TypeAHeckeAlgebra.seminormalTransposeWeight_ne_zero`). -/
 theorem seminormalTransposeMap_bijective
     (hw : ∀ U : StandardYoungTableau μ, seminormalTransposeWeight Q U ≠ 0) :
@@ -356,11 +356,11 @@ theorem seminormalTransposeMap_comp_seminormalRep_T_of_inv_eq (hq : ((q⁻¹ : K
           (additiveContent_ne_zero_of_card_le (YoungDiagram.card_transpose μ).le hμ)
           (T q (Fin.cast (by rw [YoungDiagram.card_transpose]) i)) ∘ₗ
         seminormalTransposeMap ((q : K) ^ 2) μ) := by
+  have hT : complementEquiv q μ.card (T q i) = -T q i := by simp [complementEquiv_T, hq]
   have h := seminormalTransposeMap_comp_seminormalRep_complementEquiv hμ
     (complementEquiv q μ.card (T q i))
-  rw [complementEquiv_complementEquiv, complementEquiv_T, hq, sub_self, map_zero, zero_sub,
-    map_neg, cast_T, map_neg, LinearMap.neg_comp] at h
-  exact h
+  rw [complementEquiv_complementEquiv, hT, map_neg, cast_T] at h
+  simpa using h
 
 end Representation
 
