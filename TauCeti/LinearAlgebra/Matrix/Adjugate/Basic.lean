@@ -63,9 +63,10 @@ When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R
 relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
 (`Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd`).
 
-For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1`, `det (O y) = 1`, and
-`U * O y` semiconjugates a matrix `P : Matrix ι ι A` to `Q`, then `O.mapMatrix` lifts `e • Q` to
-`U * y * P * adj y * U'` (`AlgHom.mapMatrix_mul_adjugate_mul_eq_smul`).
+For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
+`U * O y` semiconjugates a matrix `P : Matrix ι ι A` to `Q`, then `O.mapMatrix` sends
+`U * y * P * adj y * U'` to `(O.mapMatrix y).det • e • Q`
+(`AlgHom.mapMatrix_mul_adjugate_mul_eq_smul`).
 
 ## Provenance
 
