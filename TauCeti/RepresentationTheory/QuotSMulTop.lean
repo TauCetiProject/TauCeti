@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Reducing a representation modulo a scalar
@@ -31,16 +32,15 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
   reductions modulo an ideal `I`, on `V ⧸ I • V`.
 * `Representation.quotientSMulTopSpanSingletonEquiv`: reduction modulo the ideal `(r)` is
   reduction modulo `r`.
-* `Representation.quotSMulTopMulLeft`, `Representation.quotSMulTopFactor`: multiplication by `a`
-  from `V ⧸ b • V` to `V ⧸ (a * b) • V`, and the reduction from `V ⧸ (a * b) • V` to `V ⧸ a • V`.
+* `Representation.quotSMulTopMulPow`, `Representation.quotSMulTopFactor`: multiplication by `xⁿ`
+  from `V ⧸ x • V` to `V ⧸ xⁿ⁺¹ • V` (`QuotSMulTop.mulPow`), and for `a ∣ b` the reduction from
+  `V ⧸ b • V` to `V ⧸ a • V`. Their exactness is `QuotSMulTop.mulPow_injective` and
+  `QuotSMulTop.exact_mulPow`.
 
 ## Main statements
 
 * `Representation.quotSMulTop_forall_eq_sum`: if the identity of `ρ` is a norm
   `x ↦ ∑ g, ρ g (φ (ρ g⁻¹ x))`, then so is the identity of `ρ.quotSMulTop r`.
-* `Representation.injective_quotSMulTopMulLeft`,
-  `Representation.exact_quotSMulTopMulLeft_quotSMulTopFactor`: for `a`-regular `V` the sequence
-  `0 → V ⧸ b • V → V ⧸ (a * b) • V → V ⧸ a • V` is exact.
 -/
 
 public section
@@ -174,76 +174,53 @@ end IntertwiningMap
 
 /-! ### Multiplication and reduction between reductions modulo scalars -/
 
-section MulLeft
+section MulPow
 
-variable (ρ : Representation k G V) (a b : k)
+variable (ρ : Representation k G V)
 
-/-- Multiplication by `a` induces the intertwining map `V ⧸ b • V → V ⧸ (a * b) • V`. -/
-noncomputable def quotSMulTopMulLeft :
-    (ρ.quotSMulTop b).IntertwiningMap (ρ.quotSMulTop (a * b)) where
-  toLinearMap := Submodule.mapQ _ _ (a • LinearMap.id) <| by
-    intro y hy
-    rw [Submodule.mem_smul_pointwise_iff_exists] at hy
-    obtain ⟨x, -, rfl⟩ := hy
-    rw [Submodule.mem_comap, Submodule.mem_smul_pointwise_iff_exists]
-    exact ⟨x, Submodule.mem_top, mul_smul a b x⟩
+/-- Multiplication by `xⁿ`, `QuotSMulTop.mulPow`, as an intertwining map
+`V ⧸ x • V → V ⧸ xⁿ⁺¹ • V`. -/
+noncomputable def quotSMulTopMulPow (x : k) (n : ℕ) :
+    (ρ.quotSMulTop x).IntertwiningMap (ρ.quotSMulTop (x ^ (n + 1))) where
+  toLinearMap := QuotSMulTop.mulPow V x n
   isIntertwining' g := by
-    ext x
+    ext v
     simp
 
-/-- `ρ.quotSMulTopMulLeft a b` sends the class of `x` to the class of `a • x`. -/
+/-- The linear map underlying `ρ.quotSMulTopMulPow x n` is `QuotSMulTop.mulPow`. -/
 @[simp]
-theorem quotSMulTopMulLeft_apply_mk (x : V) :
-    ρ.quotSMulTopMulLeft a b (Submodule.Quotient.mk x) = Submodule.Quotient.mk (a • x) :=
+theorem toLinearMap_quotSMulTopMulPow (x : k) (n : ℕ) :
+    (ρ.quotSMulTopMulPow x n).toLinearMap = QuotSMulTop.mulPow V x n :=
   (rfl)
 
-/-- The reduction `V ⧸ (a * b) • V → V ⧸ a • V`, as an intertwining map. -/
-noncomputable def quotSMulTopFactor :
-    (ρ.quotSMulTop (a * b)).IntertwiningMap (ρ.quotSMulTop a) where
-  toLinearMap := Submodule.factor <| by
-    intro y hy
-    rw [Submodule.mem_smul_pointwise_iff_exists] at hy
-    obtain ⟨x, -, rfl⟩ := hy
-    rw [Submodule.mem_smul_pointwise_iff_exists]
-    exact ⟨b • x, Submodule.mem_top, (mul_smul a b x).symm⟩
+/-- `ρ.quotSMulTopMulPow x n` sends the class of `v` to the class of `xⁿ • v`. -/
+@[simp]
+theorem quotSMulTopMulPow_apply_mk (x : k) (n : ℕ) (v : V) :
+    ρ.quotSMulTopMulPow x n (Submodule.Quotient.mk v) = Submodule.Quotient.mk (x ^ n • v) :=
+  QuotSMulTop.mulPow_mk x n v
+
+/-- For `a ∣ b`, the reduction `V ⧸ b • V → V ⧸ a • V`, as an intertwining map. -/
+noncomputable def quotSMulTopFactor {a b : k} (h : a ∣ b) :
+    (ρ.quotSMulTop b).IntertwiningMap (ρ.quotSMulTop a) where
+  toLinearMap := Submodule.factor (Submodule.smul_top_le_smul_top_of_dvd h)
   isIntertwining' g := by
-    ext x
+    ext v
     simp
 
-/-- `ρ.quotSMulTopFactor a b` sends the class of `x` to the class of `x`. -/
+/-- The linear map underlying `ρ.quotSMulTopFactor h` is `Submodule.factor`. -/
 @[simp]
-theorem quotSMulTopFactor_apply_mk (x : V) :
-    ρ.quotSMulTopFactor a b (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
+theorem toLinearMap_quotSMulTopFactor {a b : k} (h : a ∣ b) :
+    (ρ.quotSMulTopFactor h).toLinearMap =
+      Submodule.factor (Submodule.smul_top_le_smul_top_of_dvd h) :=
   (rfl)
 
-/-- Multiplication by a `V`-regular scalar `a` injects `V ⧸ b • V` into `V ⧸ (a * b) • V`. -/
-theorem injective_quotSMulTopMulLeft (ha : IsSMulRegular V a) :
-    Function.Injective (ρ.quotSMulTopMulLeft a b) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  induction x using Submodule.Quotient.induction_on with | H w => ?_
-  rw [quotSMulTopMulLeft_apply_mk, Submodule.Quotient.mk_eq_zero,
-    Submodule.mem_smul_pointwise_iff_exists] at hx
-  obtain ⟨u, -, hu⟩ := hx
-  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_pointwise_iff_exists]
-  refine ⟨u, Submodule.mem_top, ha ?_⟩
-  simpa [mul_smul] using hu
+/-- `ρ.quotSMulTopFactor h` sends the class of `v` to the class of `v`. -/
+@[simp]
+theorem quotSMulTopFactor_apply_mk {a b : k} (h : a ∣ b) (v : V) :
+    ρ.quotSMulTopFactor h (Submodule.Quotient.mk v) = Submodule.Quotient.mk v :=
+  (rfl)
 
-/-- The sequence `V ⧸ b • V → V ⧸ (a * b) • V → V ⧸ a • V` of multiplication by `a` and
-reduction is exact. -/
-theorem exact_quotSMulTopMulLeft_quotSMulTopFactor :
-    Function.Exact (ρ.quotSMulTopMulLeft a b) (ρ.quotSMulTopFactor a b) := by
-  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
-  · induction y using Submodule.Quotient.induction_on with | H v => ?_
-    rw [quotSMulTopFactor_apply_mk, Submodule.Quotient.mk_eq_zero,
-      Submodule.mem_smul_pointwise_iff_exists] at hy
-    obtain ⟨w, -, rfl⟩ := hy
-    exact ⟨Submodule.Quotient.mk w, rfl⟩
-  · rintro ⟨x, rfl⟩
-    induction x using Submodule.Quotient.induction_on with | H w => ?_
-    rw [quotSMulTopMulLeft_apply_mk, quotSMulTopFactor_apply_mk, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
-
-end MulLeft
+end MulPow
 
 section Group
 

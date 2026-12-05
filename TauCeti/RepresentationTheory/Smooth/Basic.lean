@@ -170,10 +170,8 @@ instance [IsSmooth ρ] : IsSmooth (ρ.torsionByIdeal I) :=
 theorem isSmooth_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
     IsSmooth (ρ.torsionByIdeal I) ↔ IsSmooth ρ := by
   refine ⟨fun _ ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
-  have htop : Submodule.torsionBySet A V I = ⊤ :=
-    (Module.isTorsionBySet_iff_torsionBySet_eq_top _).1
-      ((Module.isTorsionBySet_iff_subset_annihilator _ _).2 hI)
-  rw [← ρ.stabilizer_torsionByIdeal I ⟨v, htop ▸ Submodule.mem_top⟩]
+  rw [← ρ.stabilizer_torsionByIdeal I
+    ⟨v, Submodule.torsionBySet_eq_top_of_subset_annihilator hI ▸ Submodule.mem_top⟩]
   exact IsSmooth.isOpen_stabilizer _
 
 end IdealTorsion
@@ -622,6 +620,12 @@ instance [IsSmooth ρ] (W : Submodule A V) (le_comap : ∀ g, W ≤ W.comap (ρ 
 /-- The quotient of a smooth representation by a subrepresentation is smooth. -/
 instance [IsSmooth ρ] (ρ' : Subrepresentation ρ) : IsSmooth ρ'.quotient :=
   inferInstanceAs (IsSmooth (ρ.quotient _ _))
+
+/-- The reduction modulo an ideal of a smooth representation is smooth. -/
+instance {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V] (ρ : Representation A G V)
+    (I : Ideal A) [IsSmooth ρ] : IsSmooth (ρ.quotientSMulTop I) := by
+  rw [quotientSMulTop_def]
+  infer_instance
 
 end Quotient
 

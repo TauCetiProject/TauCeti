@@ -35,15 +35,8 @@ open scoped Topology
 
 namespace Representation
 
-variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
-
-/-- The reduction modulo an ideal of a smooth representation is smooth. -/
-instance [SeparatelyContinuousMul G] (ρ : Representation A G V) (I : Ideal A) [IsSmooth ρ] :
-    IsSmooth (ρ.quotientSMulTop I) := by
-  rw [quotientSMulTop_def]
-  infer_instance
-
-variable [ContinuousConstSMul Gᵐᵒᵖ G]
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
+  [ContinuousConstSMul Gᵐᵒᵖ G] [AddCommGroup V] [Module A V]
 
 /-- A linear action on the `I`-adic module `V` is jointly continuous if and only if its
 reductions modulo every `I^n V` are smooth. Neither completeness nor separatedness is needed. -/

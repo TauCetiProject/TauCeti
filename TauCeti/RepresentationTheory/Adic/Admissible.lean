@@ -134,9 +134,12 @@ theorem isUniformizerAdicallyAdmissible_iff_isAdicallyAdmissible [IsNoetherianRi
       infer_instance
     | succ n ih =>
       have := h.isSmooth_quotSMulTop (n + 1)
-      rw [pow_succ'] at this ⊢
-      exact IsAdmissible.of_exact _ _ (ρ.injective_quotSMulTopMulLeft ϖ _ hV)
-        (ρ.exact_quotSMulTopMulLeft_quotSMulTopFactor ϖ _)
+      exact IsAdmissible.of_exact (ρ.quotSMulTopMulPow ϖ n)
+        (ρ.quotSMulTopFactor (pow_dvd_pow ϖ (n.le_add_right 1)))
+        (by simpa only [← IntertwiningMap.coe_toLinearMap, toLinearMap_quotSMulTopMulPow] using
+          QuotSMulTop.mulPow_injective hV n)
+        (by simpa only [← IntertwiningMap.coe_toLinearMap, toLinearMap_quotSMulTopMulPow,
+          toLinearMap_quotSMulTopFactor] using QuotSMulTop.exact_mulPow ϖ n)
   · rintro ⟨hc, h⟩
     refine ⟨hc, ⟨0, ?_⟩, fun n ↦ (h n).toIsSmooth, fun n ↦ ?_, ?_⟩
     · rw [Ideal.primaryComponent_eq_bot_of_isSMulRegular (Ideal.mem_span_singleton_self ϖ) hV]
