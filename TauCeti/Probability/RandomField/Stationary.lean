@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.Probability.Moments.CovarianceInfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField
 
 /-!
@@ -32,6 +33,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   field is second-order stationary.
 * `TauCeti.isStrictlyStationary_iff_of_isGaussianProcess`: for a Gaussian field the two notions
   coincide.
+* `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
+  field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
@@ -122,14 +125,42 @@ noncomputable def semivariogram (h : G) : ℝ :=
 theorem semivariogram_def (h : G) : semivariogram Z P h = Var[fun ω ↦ Z h ω - Z 0 ω; P] / 2 :=
   (rfl)
 
+namespace IsIntrinsicallyStationary
+
+/-- The increments of an intrinsically stationary field are square integrable. -/
+theorem memLp_sub (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
+    MemLp (fun ω ↦ Z (s + h) ω - Z s ω) 2 P :=
+  hZ.1 s h
+
+/-- The increments of an intrinsically stationary field are centred. -/
+theorem integral_sub_eq_zero (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
+    ∫ ω, (Z (s + h) ω - Z s ω) ∂P = 0 :=
+  hZ.2.1 s h
+
+/-- The variance of an increment of an intrinsically stationary field depends only on the
+lag. -/
+theorem variance_sub_eq (hZ : IsIntrinsicallyStationary Z P) (s t h : G) :
+    Var[fun ω ↦ Z (s + h) ω - Z s ω; P] = Var[fun ω ↦ Z (t + h) ω - Z t ω; P] :=
+  hZ.2.2 s t h
+
+/-- The variance of an increment of an intrinsically stationary field is twice the
+semivariogram: `Var(Z (s + h) - Z s) = 2 γ(h)`. -/
+theorem variance_sub (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
+    Var[fun ω ↦ Z (s + h) ω - Z s ω; P] = 2 * semivariogram Z P h := by
+  rw [hZ.variance_sub_eq s 0 h, zero_add, semivariogram_def]
+  ring
+
+end IsIntrinsicallyStationary
+
 /-- The semivariogram vanishes at the origin. -/
 @[simp]
 theorem semivariogram_zero : semivariogram Z P 0 = 0 := by
   simp [semivariogram_def, ← Pi.zero_def, variance_zero]
 
 /-- The stationary covariance at the origin, `cov(Z 0, Z 0)`, is nonnegative. -/
-theorem stationaryCov_zero_nonneg : 0 ≤ stationaryCov Z P 0 :=
-  integral_nonneg fun _ ↦ mul_self_nonneg _
+theorem stationaryCov_zero_nonneg : 0 ≤ stationaryCov Z P 0 := by
+  rw [stationaryCov_def, covariance]
+  exact integral_nonneg fun _ ↦ mul_self_nonneg _
 
 /-! ### Strict stationarity -/
 
@@ -139,29 +170,20 @@ theorem IsStrictlyStationary.isSecondOrderStationary (hZ : IsStrictlyStationary 
     (h2 : IsSecondOrderField Z P) : IsSecondOrderStationary Z P := by
   classical
   have hm (t : G) : AEMeasurable (Z t) P := (h2.memLp t).aestronglyMeasurable.aemeasurable
-  -- Means and covariances are integrals against the one- and two-dimensional laws.
-  have hmean (t h : G) : P[Z (t + h)] = P[Z t] := by
-    let i : ({t} : Finset G) := ⟨t, Finset.mem_singleton_self t⟩
-    have h₁ := integral_map (AEMeasurable.of_eval
-      (f := fun ω (s : ({t} : Finset G)) ↦ Z ((s : G) + h) ω) fun _ ↦ hm _)
-      (measurable_pi_apply i).aestronglyMeasurable
-    have h₀ := integral_map (AEMeasurable.of_eval
-      (f := fun ω (s : ({t} : Finset G)) ↦ Z (s : G) ω) fun _ ↦ hm _)
-      (measurable_pi_apply i).aestronglyMeasurable
-    rw [hZ {t} h] at h₁
-    exact h₁.symm.trans h₀
+  -- Integrals of measurable functions of the finite-dimensional marginals are invariant.
+  have hcomp (I : Finset G) (h : G) {g : (I → ℝ) → ℝ} (hg : Measurable g) :
+      ∫ ω, g (fun t : I ↦ Z ((t : G) + h) ω) ∂P = ∫ ω, g (fun t : I ↦ Z (t : G) ω) ∂P := by
+    rw [← integral_map (AEMeasurable.of_eval fun _ ↦ hm _) hg.aestronglyMeasurable, hZ I h,
+      integral_map (AEMeasurable.of_eval fun _ ↦ hm _) hg.aestronglyMeasurable]
+  -- Means and covariances are such integrals over the one- and two-dimensional marginals; in
+  -- each application, the integrands agree after evaluating the coordinates `i`, `j`.
+  have hmean (t h : G) : P[Z (t + h)] = P[Z t] :=
+    hcomp {t} h (measurable_pi_apply ⟨t, Finset.mem_singleton_self t⟩)
   refine ⟨h2, fun s t ↦ by simpa using hmean t (s - t), fun s t h ↦ ?_⟩
-  let I : Finset G := {s, t}
-  let i : I := ⟨s, Finset.mem_insert_self s {t}⟩
-  let j : I := ⟨t, Finset.mem_insert_of_mem (Finset.mem_singleton_self t)⟩
-  have h₁ := covariance_map (measurable_pi_apply i).aestronglyMeasurable
-    (measurable_pi_apply j).aestronglyMeasurable
-    (AEMeasurable.of_eval (f := fun ω (u : I) ↦ Z ((u : G) + h) ω) fun _ ↦ hm _)
-  have h₀ := covariance_map (measurable_pi_apply i).aestronglyMeasurable
-    (measurable_pi_apply j).aestronglyMeasurable
-    (AEMeasurable.of_eval (f := fun ω (u : I) ↦ Z (u : G) ω) fun _ ↦ hm _)
-  rw [hZ I h] at h₁
-  exact h₁.symm.trans h₀
+  let i : ({s, t} : Finset G) := ⟨s, Finset.mem_insert_self s {t}⟩
+  let j : ({s, t} : Finset G) := ⟨t, Finset.mem_insert_of_mem (Finset.mem_singleton_self t)⟩
+  rw [covariance, covariance, hmean s h, hmean t h]
+  exact hcomp {s, t} h (g := fun x ↦ (x i - P[Z s]) * (x j - P[Z t])) (by fun_prop)
 
 
 /-! ### Second-order stationarity -/
@@ -194,15 +216,14 @@ theorem stationaryCov_neg (hZ : IsSecondOrderStationary Z P) (h : G) :
     stationaryCov Z P (-h) = stationaryCov Z P h := by
   rw [← zero_sub, ← hZ.covariance_eq, covariance_comm, stationaryCov_def]
 
-/-- The covariance matrix of a second-order stationary field is positive semidefinite, over any
-measure. Over an infinite measure the covariances are the `L²` inner products when the common
-mean is `0`, and they all vanish otherwise (the integrand tends to the square of the mean
-outside a set of finite measure, so it is not integrable). -/
+/-- The covariance matrix `(cov(Z s, Z t))_{s,t}` of a second-order stationary field is positive
+semidefinite, over any (possibly infinite) measure. -/
 theorem posSemidef_covariance (hZ : IsSecondOrderStationary Z P) :
     (Matrix.of fun s t ↦ cov[Z s, Z t; P]).PosSemidef := by
   by_cases hP : IsFiniteMeasure P
   · exact hZ.isSecondOrderField.posSemidef_covariance
-  have hP' : P Set.univ = ⊤ := by simpa [isFiniteMeasure_iff, lt_top_iff_ne_top] using hP
+  -- Over an infinite measure the covariances are the `L²` inner products when the common mean
+  -- is `0`, and they all vanish otherwise.
   have hL := hZ.isSecondOrderField.memLp
   set m := P[Z 0]
   have hmean (s : G) : P[Z s] = m := hZ.integral_eq s 0
@@ -216,28 +237,8 @@ theorem posSemidef_covariance (hZ : IsSecondOrderStationary Z P) :
       simp [hs, ht, mul_comm]
     rw [hgram]
     exact Matrix.posSemidef_gram ℝ _
-  -- Otherwise every covariance integrand is at least `m² / 4` outside a set of finite measure.
-  have hzero (s t : G) : cov[Z s, Z t; P] = 0 := by
-    rw [covariance, hmean, hmean]
-    refine integral_undef fun hint ↦ ?_
-    have hε : (‖m‖₊ / 2 : NNReal) ≠ 0 := by simpa using hm
-    have h1 := (memLp_one_iff_integrable.2 hint).meas_ge_lt_top' one_ne_zero ENNReal.one_ne_top
-      (ε := ((‖m‖₊ / 2) * (‖m‖₊ / 2) : NNReal)) (by simpa using hε)
-    have h2 := (hL s).meas_ge_lt_top two_ne_zero ENNReal.ofNat_ne_top hε
-    have h3 := (hL t).meas_ge_lt_top two_ne_zero ENNReal.ofNat_ne_top hε
-    have key := ((measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)).trans_lt
-      (ENNReal.add_lt_top.2 ⟨ENNReal.add_lt_top.2 ⟨h1, h2⟩, h3⟩)
-    refine key.ne (eq_top_mono (measure_mono fun ω _ ↦ ?_) hP')
-    by_contra hω
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le, ENNReal.coe_lt_coe,
-      ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_mul, NNReal.coe_div, Real.norm_eq_abs,
-      abs_mul, NNReal.coe_ofNat] at hω
-    obtain ⟨⟨hg, hs⟩, ht⟩ := hω
-    have a1 : |m| / 2 ≤ |Z s ω - m| := by
-      linarith [abs_sub_abs_le_abs_sub m (Z s ω), abs_sub_comm m (Z s ω)]
-    have a2 : |m| / 2 ≤ |Z t ω - m| := by
-      linarith [abs_sub_abs_le_abs_sub m (Z t ω), abs_sub_comm m (Z t ω)]
-    exact hg.not_ge (mul_le_mul a1 a2 (by positivity) (abs_nonneg _))
+  have hzero (s t : G) : cov[Z s, Z t; P] = 0 :=
+    covariance_eq_zero_of_not_isFiniteMeasure hP (by rwa [hmean]) (by rwa [hmean])
   have h0 : (Matrix.of fun s t ↦ cov[Z s, Z t; P]) = 0 := by
     ext s t
     simp [hzero]

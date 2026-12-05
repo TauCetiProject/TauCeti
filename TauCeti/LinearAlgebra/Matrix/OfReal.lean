@@ -261,7 +261,7 @@ theorem PosDef.map_re [Finite n] {K : Matrix n n ℂ} (hK : K.PosDef) :
     exact (Complex.pos_iff.1 (hK.dotProduct_mulVec_pos hxc)).1
 
 /-- The complex quadratic form of a real symmetric matrix `Y` at `x = a + i b` is real and equals
-`aᵀ Y a + bᵀ Y b`: the cross terms cancel by symmetry. -/
+`aᵀ Y a + bᵀ Y b`. -/
 theorem dotProduct_map_ofReal_mulVec [Fintype n] {Y : Matrix n n ℝ} (hY : Y.IsHermitian)
     (x : n → ℂ) : star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x) =
       (((fun i ↦ (x i).re) ⬝ᵥ (Y *ᵥ fun i ↦ (x i).re) +
