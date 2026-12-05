@@ -120,6 +120,12 @@ noncomputable def basisNormalized (hU₀ : IsCompact (U₀ : Set G)) (h : HasUni
 theorem basisNormalized_apply (i : Unit) : basisNormalized A hU₀ h i = normalized A U₀ hU₀ h := by
   simp [basisNormalized]
 
+/-- The coordinate of a Haar measure in the basis `basisNormalized` is its volume of `U₀`. -/
+@[simp]
+theorem basisNormalized_repr_apply (μ : HaarMeasureWithValues A G) (i : Unit) :
+    (basisNormalized A hU₀ h).repr μ i = μ (U₀.toCompactOpens hU₀) := by
+  simp [basisNormalized]
+
 include hU₀ h in
 /-- The module of `A`-valued Haar measures is free when `G` has a compact open subgroup of
 pro-order invertible in `A`. -/
