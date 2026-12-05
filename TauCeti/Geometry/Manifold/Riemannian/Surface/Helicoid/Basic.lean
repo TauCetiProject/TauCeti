@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Surface.Revolution.Basic
-import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Helicoids with arbitrary pitch
@@ -69,8 +69,8 @@ private theorem fderiv_parametrization_apply_eq_add (a : ℝ) (p w : E₂) :
     (hb.hasFDerivAt.comp p euclideanPlaneEquivProdL.toContinuousLinearMap.hasFDerivAt).add hh
   rw [h.fderiv]
   simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
-    smul_apply, smul_eq_mul, ContinuousLinearEquiv.coe_coe, euclideanPlaneEquivProdL_apply]
-  rfl
+    smul_apply, smul_eq_mul, ContinuousLinearEquiv.coe_coe, euclideanPlaneEquivProdL_apply,
+    angular, PiLp.proj_apply]
 
 /-- The differential in the angular and signed radial parameter. -/
 theorem fderiv_parametrization (a : ℝ) (p w : E₂) :
