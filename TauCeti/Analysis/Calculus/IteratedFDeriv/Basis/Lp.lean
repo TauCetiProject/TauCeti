@@ -100,8 +100,8 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
     fun x ↦ ?_).trans ((lpNorm_sum_le (s := Finset.univ) (fun l _ ↦ hterm l) hp).trans_eq ?_)
   · simpa [Finset.sum_apply, h, D] using b.norm_iteratedFDeriv_le_sum (hf.contDiffAt (x := x))
   · refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [show h l = ‖b l‖ • fun x ↦ ‖D l x‖ from rfl, lpNorm_const_smul,
-      lpNorm_norm (hmem l).aestronglyMeasurable]
+    rw [show h l = ‖b l‖ • fun x ↦ ‖D l x‖ from funext fun _ ↦ (smul_eq_mul _ _).symm,
+      lpNorm_const_smul, lpNorm_norm (hmem l).aestronglyMeasurable]
     simp
 
 end Module.Basis
