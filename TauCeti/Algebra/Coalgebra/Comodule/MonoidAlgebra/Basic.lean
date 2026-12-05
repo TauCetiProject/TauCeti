@@ -278,7 +278,7 @@ private theorem totalSum_comp_tensorCoeffEquiv :
         (Coalgebra.counit (R := R) (A := MonoidAlgebra R G)).lTensor V := by
   classical
   refine TensorProduct.ext' fun v x => ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.lTensor_tmul, TensorProduct.rid_tmul, counit_eq_sum, totalSum_apply,
     tensorCoeffEquiv_tmul]
   rw [Finsupp.sum_mapRange_index (fun _ => rfl), Finsupp.sum, Finsupp.sum, Finset.sum_smul]

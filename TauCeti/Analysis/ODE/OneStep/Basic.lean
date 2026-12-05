@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Nat.Find
 import Mathlib.Topology.Algebra.Module.Basic
 
 /-!
@@ -78,6 +79,15 @@ theorem meshNode_succ (t₀ : ℝ) (h : ℕ → ℝ) (n : ℕ) :
     meshNode t₀ h (n + 1) = meshNode t₀ h n + h n := by
   simp [meshNode_def, sum_range_succ, add_assoc]
 
+/-- For a nonnegative step, the length of the part of `[t_k, t_(k+1)]` to the left of `t` is
+`min t t_(k+1) - min t t_k`. -/
+theorem min_max_sub_meshNode_eq {t₀ t : ℝ} {h : ℕ → ℝ} {k : ℕ} (hk : 0 ≤ h k) :
+    min (max (t - meshNode t₀ h k) 0) (h k) =
+      min t (meshNode t₀ h (k + 1)) - min t (meshNode t₀ h k) := by
+  rw [meshNode_succ]
+  simp only [min_def, max_def]
+  split_ifs <;> linarith
+
 /-- The nodes of a uniform mesh with step `η` are `t₀ + n η`. -/
 @[simp]
 theorem meshNode_const (t₀ η : ℝ) (n : ℕ) : meshNode t₀ (fun _ ↦ η) n = t₀ + n * η := by
@@ -104,6 +114,35 @@ theorem self_le_meshNode {t₀ : ℝ} {h : ℕ → ℝ} {N n : ℕ} (hh : ∀ n 
     (hn : n ≤ N) : t₀ ≤ meshNode t₀ h n := by
   simpa using monotoneOn_meshNode hh (Set.mem_Iic.2 (Nat.zero_le N)) hn (Nat.zero_le n)
 
+/-- A node of a mesh with nonnegative steps is at most every later node up to `N`. -/
+theorem meshNode_le_meshNode_of_le {t₀ : ℝ} {h : ℕ → ℝ} {N n : ℕ}
+    (hh : ∀ k < N, 0 ≤ h k) (hn : n ≤ N) : meshNode t₀ h n ≤ meshNode t₀ h N :=
+  monotoneOn_meshNode hh hn (Set.mem_Iic.2 le_rfl) hn
+
+/-- If a mesh has nonnegative steps and ends by `c`, all its nodes lie in `[t₀, c]`. -/
+theorem meshNode_mem_Icc {t₀ c : ℝ} {h : ℕ → ℝ} {N n : ℕ} (hh : ∀ k < N, 0 ≤ h k)
+    (hN : meshNode t₀ h N ≤ c) (hn : n ≤ N) : meshNode t₀ h n ∈ Set.Icc t₀ c :=
+  ⟨self_le_meshNode hh hn, (meshNode_le_meshNode_of_le hh hn).trans hN⟩
+
+/-- If the steps are bounded by `δ ≥ 0`, every time `t ∈ [t₀, t_N]` lies at most `δ` to the right
+of some node `t_n` with `n ≤ N`. -/
+theorem exists_meshNode_le_sub_le {t₀ δ t : ℝ} {h : ℕ → ℝ} {N : ℕ} (hh : ∀ k < N, h k ≤ δ)
+    (hδ : 0 ≤ δ) (ht : t ∈ Set.Icc t₀ (meshNode t₀ h N)) :
+    ∃ n ≤ N, meshNode t₀ h n ≤ t ∧ t - meshNode t₀ h n ≤ δ := by
+  -- The last node at most `t`.
+  set n := Nat.findGreatest (fun n : ℕ ↦ meshNode t₀ h n ≤ t) N
+  have hn : meshNode t₀ h n ≤ t := Nat.findGreatest_spec (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
+    (Nat.zero_le N) (by simpa using ht.1)
+  have hnle : n ≤ N := Nat.findGreatest_le N
+  refine ⟨n, hnle, hn, ?_⟩
+  rcases hnle.lt_or_eq with hnN | hnN
+  · have hlt := Nat.findGreatest_is_greatest (P := fun n : ℕ ↦ meshNode t₀ h n ≤ t)
+      n.lt_succ_self hnN
+    rw [not_le, meshNode_succ] at hlt
+    linarith [hh n hnN]
+  · have : meshNode t₀ h n = t := le_antisymm hn (hnN ▸ ht.2)
+    linarith
+
 /-- The `n`-th node is continuous in the steps, for the product topology on step sequences. -/
 @[fun_prop]
 theorem continuous_meshNode (t₀ : ℝ) (n : ℕ) : Continuous fun h : ℕ → ℝ ↦ meshNode t₀ h n := by
@@ -128,6 +167,15 @@ theorem oneStepSeq_succ (Φ : ℝ → E → ℝ → E) (t₀ : ℝ) (h : ℕ →
     oneStepSeq Φ t₀ h y₀ (n + 1) =
       oneStepSeq Φ t₀ h y₀ n + h n • Φ (meshNode t₀ h n) (oneStepSeq Φ t₀ h y₀ n) (h n) :=
   (rfl)
+
+/-- The value of the numerical solution of a one-step method as the initial value plus the sum
+of the increments. -/
+theorem oneStepSeq_eq_add_sum (Φ : ℝ → E → ℝ → E) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) (n : ℕ) :
+    oneStepSeq Φ t₀ h y₀ n =
+      y₀ + ∑ k ∈ range n, h k • Φ (meshNode t₀ h k) (oneStepSeq Φ t₀ h y₀ k) (h k) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [oneStepSeq_succ, sum_range_succ, ← add_assoc, ← ih]
 
 /-- The `n`-th value of the numerical solution depends only on the first `n` steps
 `h 0, …, h (n - 1)`. -/

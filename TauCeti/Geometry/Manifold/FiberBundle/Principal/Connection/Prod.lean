@@ -53,6 +53,8 @@ the product of the Levi-Civita connection and a unitary connection lifts to it
 
 * `TauCeti.PrincipalBundle.FiberProd.prodForm_apply`: its value on a tangent vector `v` is
   `(A (d pr₁ v), A' (d pr₂ v))`.
+* `TauCeti.PrincipalBundle.FiberProd.eq_prodForm_iff`: it is the only one-form on the fibre
+  product whose components are `pr₁^* A` and `pr₂^* A'`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.prodForm`: it is a connection form when `A` and `A'`
   are.
 * `TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_gaugeCurvature_prodForm`,
@@ -118,7 +120,7 @@ theorem prodForm_apply (z : ManifoldTotalSpace (G × H) (FiberProd P Q))
     (prodForm A A').val z ![v] =
       ((SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst A).val z ![v],
         (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd A').val z ![v]) := by
-  rw [prodForm, Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [prodForm, Submodule.coe_add, Pi.add_apply, add_apply,
     SmoothForm.coe_mapCoeff, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     RoughForm.mapCoeff_apply, ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply,
     Prod.mk_add_mk, add_zero, zero_add]
@@ -140,6 +142,24 @@ theorem mapCoeff_snd_prodForm :
   SmoothBundleForm.ext_eval₁ fun z v ↦ by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, prodForm_apply,
       ContinuousLinearMap.coe_snd']
+
+/-- **The product of one-forms is determined by its components.** A `𝔤 × 𝔥`-valued one-form on
+the fibre product is the product of `A` and `A'` exactly when its two components are the pullbacks
+`pr₁^* A` and `pr₂^* A'`. -/
+theorem eq_prodForm_iff
+    {C : SmoothForm (IB.prod (IG.prod IH)) (ManifoldTotalSpace (G × H) (FiberProd P Q))
+      (EG × EH) 1} :
+    C = prodForm A A' ↔
+      SmoothForm.mapCoeff (ContinuousLinearMap.fst ℝ EG EH) C =
+          SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst A ∧
+        SmoothForm.mapCoeff (ContinuousLinearMap.snd ℝ EG EH) C =
+          SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd A' := by
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨mapCoeff_fst_prodForm A A', mapCoeff_snd_prodForm A A'⟩
+  · refine Subtype.ext <| funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
+    rw [show v = ![v 0] from (FinVec.etaExpand_eq v).symm, prodForm_apply, ← h₁, ← h₂]
+    simp [RoughForm.mapCoeff_apply]
 
 /-- **The `𝔤`-component of the curvature of a product.** If the bracket `βprod` on `𝔤 × 𝔥` has
 first component the bracket `β` of `𝔤` on first components, then the `𝔤`-component of the

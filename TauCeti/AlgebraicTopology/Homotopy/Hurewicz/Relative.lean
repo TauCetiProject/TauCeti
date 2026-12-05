@@ -125,7 +125,7 @@ theorem exists_hurewicz_eq_singularHomologyMap (b : B) (hB : IsPathConnected B) 
         (singularHomologyCubeBoundaryPairIso R (n + 1)).inv ≫
           TopPair.singularHomologyMap (cubeBoundaryPairHom c hc) R (n + 1) := by
   -- Read `c` on `I × Iⁿ` and deform it, through maps of pairs, to a relative cube at some `b'`.
-  let g : C(I × (I^(Fin n)), Y) := c.comp ((cubeSplitHomeomorph n).symm : C(_, _))
+  let g : C(I × (I^(Fin n)), Y) := c.comp ((cubeSplitHomeomorph n).symm).toContinuousMap
   have hg : MapsTo g (Cube.prodBoundary (Fin n)) B := fun x hx ↦ by
     have := hc (cubeSplitHomeomorph_symm_mem_boundary hx)
     rwa [TopPair.range_ofSubset_map] at this
@@ -143,7 +143,7 @@ theorem exists_hurewicz_eq_singularHomologyMap (b : B) (hB : IsPathConnected B) 
       fun f ↦ MapsTo f (Cube.prodBoundary (Fin n)) (range (TopPair.ofSubset B).map) := by
     rw [TopPair.range_ofSubset_map]
     exact (hgp.trans hpq).symm
-  have hcg : g.comp (cubeSplitHomeomorph n : C(_, _)) = c :=
+  have hcg : g.comp (cubeSplitHomeomorph n).toContinuousMap = c :=
     ContinuousMap.ext fun z ↦ congrArg c ((cubeSplitHomeomorph n).symm_apply_apply z)
   rw [RelGenLoop.toCubeBoundaryPairHom_def]
   convert singularHomologyMap_cubeBoundaryPairHom_eq R H

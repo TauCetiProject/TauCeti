@@ -357,6 +357,17 @@ theorem iteratedGradient_neg_ae (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
   rw [iteratedGradient_neg]
   exact Lp.coeFn_neg (iteratedGradient k u)
 
+/-- On a set `s` of finite measure, the highest weak derivative of `u ∈ W^{k+1,p}(Ω)` lies in
+`L^q(s ∩ Ω)` for every `q ≤ p`. -/
+theorem memLp_iteratedGradient_inter (k : ℕ) (u : Wkp mu Omega p (k + 1)) {s : Set E}
+    (hs : mu s ≠ ⊤) {q : ENNReal} (hqp : q ≤ p) :
+    MemLp (iteratedGradient k u : E → IteratedGradient E k) q (mu.restrict (s ∩ Omega)) := by
+  have : IsFiniteMeasure (mu.restrict (s ∩ Omega)) :=
+    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top hs).ne
+  have h := (Lp.memLp (iteratedGradient k u)).restrict s
+  rw [Measure.restrict_restrict' Omega.isOpen.measurableSet] at h
+  exact h.mono_exponent hqp
+
 /-- The value of a sum of two Sobolev functions is almost everywhere the sum of their values. -/
 theorem value_add_ae (k : ℕ) (u v : Wkp mu Omega p k) :
     ⇑(value k (u + v)) =ᵐ[mu.restrict Omega] ⇑(value k u) + ⇑(value k v) := by
@@ -724,6 +735,20 @@ theorem norm_le_norm_lowerOrder_add_norm_iteratedGradient (k : ℕ)
       rw [lowerOrder_succ, iteratedGradient_succ]
       exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv
         (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL u
+
+/-- For `μ ≥ 1`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a priori
+estimates for second-order equations, bounds the `W^{2,p}(Ω)` norm of `u`. -/
+theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖ := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hμ
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u)))
+    (Real.one_le_sqrt.2 hμ)
+  linarith
 
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared
 norm of the lower-order component and the squared norm of the highest weak derivative.  The

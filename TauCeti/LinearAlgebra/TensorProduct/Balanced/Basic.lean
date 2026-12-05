@@ -120,6 +120,14 @@ theorem tmul_add (m : M) (n n' : N) :
     tmul k A m (n + n') = tmul k A m n + tmul k A m n' := by
   simp only [tmul, map_add]
 
+theorem sum_tmul {ι : Type*} (s : Finset ι) (m : ι → M) (n : N) :
+    tmul k A (∑ i ∈ s, m i) n = ∑ i ∈ s, tmul k A (m i) n := by
+  simp only [tmul, map_sum, LinearMap.sum_apply]
+
+theorem tmul_sum {ι : Type*} (s : Finset ι) (m : M) (n : ι → N) :
+    tmul k A m (∑ i ∈ s, n i) = ∑ i ∈ s, tmul k A m (n i) := by
+  simp only [tmul, map_sum]
+
 @[simp]
 theorem neg_tmul (m : M) (n : N) : tmul k A (-m) n = -tmul k A m n := by
   simp only [tmul, map_neg, LinearMap.neg_apply]
@@ -257,6 +265,17 @@ def lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →
 @[simp]
 theorem lTensor_tmul [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
     (g : N →ₗ[A] N') (m : M) (n : N) : lTensor k M g (tmul k A m n) = tmul k A m (g n) := (rfl)
+
+variable (k N) in
+/-- Tensoring an `Aᵐᵒᵖ`-linear map `f` on the right with `N`: the map `f ⊗ 1`. -/
+def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+    (f : M →ₗ[Aᵐᵒᵖ] M') : BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M' N :=
+  map (f.restrictScalars k) LinearMap.id (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl)
+
+@[simp]
+theorem rTensor_tmul [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+    (f : M →ₗ[Aᵐᵒᵖ] M') (m : M) (n : N) : rTensor k N f (tmul k A m n) = tmul k A (f m) n :=
+  (rfl)
 
 /-- Equivariant linear equivalences of the factors identify their balanced tensor products. -/
 def congr (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')

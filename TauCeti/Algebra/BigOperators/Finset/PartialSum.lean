@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Data.Fin.Rev
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Fintype.Sort
 
 /-!
@@ -39,6 +40,9 @@ This file contains basic facts about finite partial sums.
   over the first indices, and prefix sums of a reversed tuple are suffix sums.
 * `TauCeti.prefixSum_sub_neg_comp_rev`: the complementary prefix sum of the reversed,
   negated tuple is the original prefix sum minus the total sum.
+* `TauCeti.prod_filter_val_lt_eq_prod_range`, `TauCeti.sum_filter_val_lt_eq_sum_range`: the
+  product (sum) of a sequence over the indices `i : Fin n` with `i < k` is its partial product
+  (sum) over `range`, capped at `n`.
 * `TauCeti.prefixSum_eq_sum_range`, `TauCeti.prefixSum_eq_sum_range_dite`: prefix sums of a
   sequence restricted to `Fin n` are its partial sums over `range`, capped at `n`, and prefix sums
   of a tuple equal the `range` sum padded with `0` beyond `n`.
@@ -54,6 +58,8 @@ This file contains basic facts about finite partial sums.
   by parts, writing `∑ᵢ yᵢ • xᵢ` through the prefix sums of `x`.
 * `TauCeti.prefixSum_le_of_sum_le`: a tuple with smaller total sum and larger tail has smaller
   prefix sums.
+* `Antitone.sum_le_prefixSum`: the sum of an antitone tuple over a set of indices is at most its
+  prefix sum of the same length.
 * `TauCeti.eq_zero_of_forall_sum_Iic_eq_zero`: a function on a locally finite order whose sums
   over all lower intervals `Iic k` vanish is zero.
 * `TauCeti.sum_range_ite_sum_le_le`: stopping a sum of nonnegative terms before its partial sums
@@ -209,15 +215,23 @@ theorem prefixSum_sub_neg_comp_rev {G : Type*} [AddCommGroup G] (k : ℕ) (x : F
       sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ i.val < min k n) x
   rw [← prefixSum_min k x, ← hsplit, sub_add_cancel_left]
 
-/-- The prefix sums of the first `n` terms of a sequence `f : ℕ → M` are its partial sums, capped
-at `n`. -/
-theorem prefixSum_eq_sum_range (k : ℕ) (f : ℕ → M) :
-    prefixSum k (fun i : Fin n ↦ f i) = ∑ i ∈ range (min k n), f i := by
-  rw [prefixSum, sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if i < k then f i else 0),
-    ← sum_filter]
+/-- The product of a sequence `f : ℕ → N` over the indices `i : Fin n` with `i < k` is its
+partial product over `range`, capped at `n`. -/
+@[to_additive /-- The sum of a sequence `f : ℕ → M` over the indices `i : Fin n` with `i < k` is
+its partial sum over `range`, capped at `n`. -/]
+theorem prod_filter_val_lt_eq_prod_range {N : Type*} [CommMonoid N] (k : ℕ) (f : ℕ → N) :
+    ∏ i : Fin n with i.val < k, f i = ∏ i ∈ range (min k n), f i := by
+  rw [prod_filter, Fin.prod_univ_eq_prod_range (fun i ↦ if i < k then f i else 1),
+    ← prod_filter]
   congr 1
   ext i
   simp [lt_min_iff, and_comm]
+
+/-- The prefix sums of the first `n` terms of a sequence `f : ℕ → M` are its partial sums, capped
+at `n`. -/
+theorem prefixSum_eq_sum_range (k : ℕ) (f : ℕ → M) :
+    prefixSum k (fun i : Fin n ↦ f i) = ∑ i ∈ range (min k n), f i :=
+  sum_filter_val_lt_eq_sum_range k f
 
 /-- The prefix sum of length `k` of a tuple `x : Fin n → M` equals the `range k` sum padded with
 `0` beyond `n`. -/
@@ -330,6 +344,24 @@ theorem prefixSum_le_of_sum_le [Preorder M] [IsOrderedCancelAddMonoid M] {k : �
     ← sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ (i : ℕ) < k) y] at hsum
   rw [prefixSum_def, prefixSum_def]
   exact le_of_add_le_add_right (hsum.trans (add_le_add le_rfl htail))
+
+/-- The sum of an antitone tuple over a set of indices is at most its prefix sum of the same
+length.
+
+Adapted from `sum_le_sumInitial_of_antitone` in `CKMA/Analysis/Convex/Majorization.lean` of the
+lean-CKMA project. -/
+theorem _root_.Antitone.sum_le_prefixSum [Preorder M] [IsOrderedAddMonoid M] {f : Fin n → M}
+    (hf : Antitone f) (s : Finset (Fin n)) : ∑ i ∈ s, f i ≤ prefixSum #s f := by
+  have hk : #s ≤ n := by simpa using s.card_le_univ
+  let e := s.orderEmbOfFin rfl
+  -- The `j`-th smallest element of `s` is at least `j`.
+  have hle (j : Fin #s) : Fin.castLE hk j ≤ e j := by
+    simpa [Fin.le_iff_val_le_val, e] using s.val_le_val_orderEmbOfFin rfl j
+  calc ∑ i ∈ s, f i = ∑ j : Fin #s, f (e j) := by
+        conv_lhs => rw [← map_orderEmbOfFin_univ s rfl, sum_map]
+        simp only [RelEmbedding.coe_toEmbedding, e]
+    _ ≤ ∑ j : Fin #s, f (Fin.castLE hk j) := sum_le_sum fun j _ ↦ hf (hle j)
+    _ = prefixSum #s f := (prefixSum_eq_sum_castLE hk f).symm
 
 /-- Prefix sums of length `k` only see the coordinates below `k`. -/
 theorem prefixSum_congr {k : ℕ} {x y : Fin n → M} (h : ∀ i : Fin n, (i : ℕ) < k → x i = y i) :

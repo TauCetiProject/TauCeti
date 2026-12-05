@@ -36,9 +36,9 @@ one-variable family is not proved here.
 
 The reduced family keeps the data of the birth–death point. At `(t₀, 0)`:
 
-* `0` is a critical point of `g t₀` with vanishing Hessian;
+* `0` is a critical point of `g t₀` with vanishing second derivative;
 * its third derivative is `D³(f t₀)_x (v, v, v)`;
-* the parameter derivative of its differential, evaluated at `1`, is `∂ₜ (d(f t)_x) v`.
+* the parameter derivative of `(g t)'(0)` is `∂ₜ (d(f t)_x) v`.
 
 These are the conditions of a birth–death point in one variable, read with the kernel vector `1`:
 the cubic condition and the parameter condition of `g` at `(t₀, 0)` are those of `f` at `(t₀, x)`,
@@ -297,36 +297,26 @@ private theorem contDiffAt_uncurry_reduced {m : WithTop ℕ∞} (hU : IsOpen U)
 /-- **The reduced family at a degenerate critical point with a one-dimensional kernel.** Along a
 `C³` section `h` of critical points of `f s` in the directions of the kernel of `ℓ`, through `x` at
 `(t, 0)`, the reduced family `g s a = f s (x + a v + h (s, a))` has at `(t, 0)` a critical point
-of `g t` with vanishing Hessian, third derivative `D³(f t)_x (v, v, v)`, and parameter derivative
-of its differential `∂ₜ (d(f t)_x) v`. -/
-private theorem fderiv_reduced (hU : IsOpen U) (htU : (t, 0) ∈ U)
+of `g t` with vanishing second derivative, third derivative `D³(f t)_x (v, v, v)`, and parameter
+derivative of `(g s)'(0)` equal to `∂ₜ (d(f t)_x) v`. -/
+private theorem deriv_reduced (hU : IsOpen U) (htU : (t, 0) ∈ U)
     (hh : ContDiffOn ℝ 3 h U) (hht : h (t, 0) = 0)
     (hf : ∀ p ∈ U, ContDiffAt ℝ 3 (uncurry f) (p.1, x + p.2 • v + h p))
     (hcrit : ∀ p ∈ U, (fderiv ℝ (f p.1) (x + p.2 • v + h p)).comp ℓ.ker.subtypeL = 0)
     (hc : fderiv ℝ (f t) x = 0) (hker : (fderiv ℝ (fderiv ℝ (f t)) x).ker = ℝ ∙ v)
     (hℓ : ℓ v = 1) :
-    fderiv ℝ (fun a ↦ f t (x + a • v + h (t, a))) 0 = 0 ∧
-      fderiv ℝ (fderiv ℝ fun a ↦ f t (x + a • v + h (t, a))) 0 1 = 0 ∧
-      fderiv ℝ (fderiv ℝ (fderiv ℝ fun a ↦ f t (x + a • v + h (t, a)))) 0 1 1 1 =
+    deriv (fun a ↦ f t (x + a • v + h (t, a))) 0 = 0 ∧
+      deriv (deriv fun a ↦ f t (x + a • v + h (t, a))) 0 = 0 ∧
+      deriv (deriv (deriv fun a ↦ f t (x + a • v + h (t, a)))) 0 =
         fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v ∧
-      deriv (fun s ↦ fderiv ℝ (fun a ↦ f s (x + a • v + h (s, a))) 0) t 1 =
+      deriv (fun s ↦ deriv (fun a ↦ f s (x + a • v + h (s, a))) 0) t =
         deriv (fun s ↦ fderiv ℝ (f s) x) t v := by
-  have hg := contDiffAt_uncurry_reduced hU hh hf htU
   obtain ⟨h2, h3⟩ := deriv_deriv_reduced hU htU hh hht hf hcrit hker hℓ
-  refine ⟨ContinuousLinearMap.ext_ring ?_, ContinuousLinearMap.ext_ring ?_, ?_, ?_⟩
-  · rw [fderiv_apply_one_eq_deriv, (hasDerivAt_reduced (p := (t, 0)) hU (hh.of_le (by norm_num))
-      (fun p hp ↦ (hf p hp).of_le (by norm_num)) hcrit htU).deriv]
-    simp [hht, hc]
-  · rw [fderiv_fderiv_apply_one_one, h2, zero_apply]
-  · rw [fderiv_fderiv_fderiv_apply_one_one_one, h3]
-  · have hs : DifferentiableAt ℝ (fun s ↦ fderiv ℝ (fun a ↦ f s (x + a • v + h (s, a))) 0) t :=
-      (((hg.fderiv_slice (m := 1) (by norm_num)).comp t
-        (contDiffAt_id.prodMk contDiffAt_const)).differentiableAt (by norm_num))
-    have key := deriv_clm_apply hs (differentiableAt_const (1 : ℝ))
-    simp only [deriv_const, map_zero, add_zero, fderiv_apply_one_eq_deriv] at key
-    rw [← key]
-    exact deriv_deriv_reduced_param hU htU (hh.of_le (by norm_num)) hht
-        (fun p hp ↦ (hf p hp).of_le (by norm_num)) hcrit hker
+  refine ⟨?_, h2, h3, deriv_deriv_reduced_param hU htU (hh.of_le (by norm_num)) hht
+    (fun p hp ↦ (hf p hp).of_le (by norm_num)) hcrit hker⟩
+  rw [(hasDerivAt_reduced (p := (t, 0)) hU (hh.of_le (by norm_num))
+    (fun p hp ↦ (hf p hp).of_le (by norm_num)) hcrit htU).deriv]
+  simp [hht, hc]
 
 end Reduced
 
@@ -390,9 +380,8 @@ directions, on whose source
 
 where `λ` is the Morse index of `f t₀` at `x`. The reduced family is jointly `C^{n+2}` at `(t₀, 0)`,
 where it has the data of the degenerate critical point of `f`: `0` is a critical point of `g t₀`
-with vanishing Hessian, the third derivative of `g t₀` at `0` is `D³(f t₀)_x (v, v, v)`, and the
-parameter derivative of the differential of `g t` at `0`, evaluated at `1`, is
-`∂ₜ (d(f t)_x) v`. -/
+with vanishing second derivative, the third derivative of `g t₀` at `0` is
+`D³(f t₀)_x (v, v, v)`, and the parameter derivative of `(g t)'(0)` is `∂ₜ (d(f t)_x) v`. -/
 theorem exists_normalized_splitting_chart_of_ker_eq_span_singleton [FiniteDimensional ℝ E]
     {f : ℝ → E → ℝ} {t : ℝ} {x v : E} {ℓ : StrongDual ℝ E} {n : ℕ∞} {W : Set (ℝ × E)}
     (hW : W ∈ 𝓝 (t, x)) (hf : ContDiffOn ℝ (n + 3) (uncurry f) W)
@@ -405,11 +394,9 @@ theorem exists_normalized_splitting_chart_of_ker_eq_span_singleton [FiniteDimens
       ContDiffOn ℝ n ψ ψ.source ∧ ContDiffOn ℝ n ψ.symm ψ.target ∧
       (∀ z ∈ ψ.source, f z.1.1 (x + z.1.2 • v + z.2) = g z.1.1 z.1.2 +
         ∑ i, (if i.val < morseIndex (f t) x then -1 else 1) * (ψ z).2 i ^ 2) ∧
-      ContDiffAt ℝ (n + 2) (uncurry g) (t, 0) ∧ fderiv ℝ (g t) 0 = 0 ∧
-      fderiv ℝ (fderiv ℝ (g t)) 0 1 = 0 ∧
-      fderiv ℝ (fderiv ℝ (fderiv ℝ (g t))) 0 1 1 1 =
-        fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v ∧
-      deriv (fun s ↦ fderiv ℝ (g s) 0) t 1 = deriv (fun s ↦ fderiv ℝ (f s) x) t v := by
+      ContDiffAt ℝ (n + 2) (uncurry g) (t, 0) ∧ deriv (g t) 0 = 0 ∧ deriv (deriv (g t)) 0 = 0 ∧
+      deriv (deriv (deriv (g t))) 0 = fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v ∧
+      deriv (fun s ↦ deriv (g s) 0) t = deriv (fun s ↦ fderiv ℝ (f s) x) t v := by
   have h3 : (3 : WithTop ℕ∞) ≤ n + 2 := by
     have h1 : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast Order.one_le_iff_ne_zero.2 hn
     calc (3 : WithTop ℕ∞) = 1 + 2 := by norm_num
@@ -429,7 +416,7 @@ theorem exists_normalized_splitting_chart_of_ker_eq_span_singleton [FiniteDimens
       (fderiv ℝ (f p.1) (x + p.2 • v + h p)).comp ℓ.ker.subtypeL = 0 := by
     rw [← fderiv_comp_add_coe ((hfU p hp).uncurry_left.differentiableAt (by simp))]
     exact hcrit p hp
-  obtain ⟨hd1, hd2, hd3, hdt⟩ := fderiv_reduced hU htU (hh.of_le h3) hht
+  obtain ⟨hd1, hd2, hd3, hdt⟩ := deriv_reduced hU htU (hh.of_le h3) hht
     (fun p hp ↦ (hfU p hp).of_le h3) hcritU hc hker hℓ
   refine ⟨fun s a ↦ f s (x + a • v + h (s, a)), ψ, ?_, ?_, hψ1, hψsymm, hψ, hψinv, fun z hz ↦ ?_,
     contDiffAt_uncurry_reduced hU hh hfU htU, hd1, hd2, hd3, hdt⟩

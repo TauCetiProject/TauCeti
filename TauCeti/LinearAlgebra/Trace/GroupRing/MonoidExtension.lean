@@ -72,12 +72,13 @@ private theorem single_mul_toNonnegSubmonoid_smul (γ : nonnegSubmonoid deg) (g 
 
 include hPG in
 /-- On any `Λ[Γ]`-module `P` with compatible `Λ[G]`-action, `singleOneSMulLinearMap Λ P γ` twists
-the `G`-action by `conjAut`. -/
+the `G`-action by `MonoidHom.conjNormal`. -/
 theorem singleOneSMulLinearMap_single_smul [Module Λ P]
     [IsScalarTower Λ Λ[nonnegSubmonoid deg] P] (hι : Function.Injective ι)
     (γ : nonnegSubmonoid deg) (g : G) (p : P) :
     singleOneSMulLinearMap Λ P γ ((single g (1 : Λ) : Λ[G]) • p) =
-      (single (conjAut ι deg hι hker γ.val g) (1 : Λ) : Λ[G]) •
+      (single (ι.conjNormal hι (hN := ι.normal_range_of_eq_ker deg hker) γ.val g) (1 : Λ) :
+          Λ[G]) •
         singleOneSMulLinearMap Λ P γ p := by
   rw [singleOneSMulLinearMap_apply, singleOneSMulLinearMap_apply,
     ← single_mul_toNonnegSubmonoid_smul hPG, mul_toNonnegSubmonoid ι deg hι hker,
@@ -252,7 +253,8 @@ theorem hattoriStallingsTrace_singleOneSMulLinearMap_eq_card_centralizer_nsmul
   obtain ⟨_, _⟩ := centralizer_finite_projective Λ ι deg (P := P) γ
   let φ_Z := centralizerEnd hPG γ fun _ _ ↦ rfl
   rw [LinearMap.hattoriStallingsTrace_eq_card_nsmul_hattoriStallingsGroupTrace_of_eqLocus
-      (eqLocus_conjAut ι deg hι hker γ.val).symm (fun _ _ ↦ rfl)
+      (eqLocus_conjNormal ι hι (hN := ι.normal_range_of_eq_ker deg hker) γ.val).symm
+        (fun _ _ ↦ rfl)
       (singleOneSMulLinearMap Λ P γ) φ_Z
       (singleOneSMulLinearMap_single_smul hPG hι γ) (fun p ↦ by simp [φ_Z]),
     centralizerGroupTrace_eq_hattoriStallingsGroupTrace hPG γ (fun _ _ ↦ rfl) φ_Z
@@ -386,7 +388,8 @@ private theorem conjClassGroupTrace_eq_mkQ_sum_cosets [Finite G] (hι : Function
   have hγ_eq : γ.val = toNonnegSubmonoid ι deg hker gγ⁻¹ * γ₀.val :=
     Subtype.ext (by simp [gγ, eq_inv_mul_of_mul_eq (apply_degreeFiberEquivGroup_mul hι hker γ₀ γ)])
   have himg : i (single γ.val (1 : Λ) • ((single q.out⁻¹ (1 : Λ) : Λ[G]) • π (Pi.single k 1))) k =
-      single (conjAut ι deg hι hker γ.val.val q.out⁻¹ * gγ⁻¹) (1 : Λ) *
+      single (ι.conjNormal hι (hN := ι.normal_range_of_eq_ker deg hker) γ.val.val q.out⁻¹ *
+          gγ⁻¹) (1 : Λ) *
         i (single γ₀.val (1 : Λ) • π (Pi.single k 1)) k := by
     have htwist := singleOneSMulLinearMap_single_smul hPG hι γ.val q.out⁻¹ (π (Pi.single k 1))
     simp only [singleOneSMulLinearMap_apply] at htwist

@@ -91,6 +91,7 @@ by both kinds of element, except by dilations with `s` close to `0`.
 public section
 
 open UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups commutatorElement
 
 namespace Matrix.SpecialLinearGroup
