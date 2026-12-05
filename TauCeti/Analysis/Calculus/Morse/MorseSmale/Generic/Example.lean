@@ -364,6 +364,26 @@ theorem lipschitzWith_gradient_saddlePairPotential :
 
 /-! ### Nondegeneracy, Morse indices and compact sublevels -/
 
+/-- The diagonal Hessian entry `A'' x + C'' x * D y`, in closed form. -/
+private theorem hessA_eq (z : EuclideanSpace ℝ (Fin 2)) :
+    deriv (deriv potA) (z 0) + deriv (deriv potC) (z 0) * potD (z 1) =
+      1 - 2 * (1 - z 0 ^ 2) / (1 + z 0 ^ 2) ^ 2 +
+        16 * (1 - 12 * (z 0 - 1) ^ 2) / (1 + 4 * (z 0 - 1) ^ 2) ^ 3 *
+          (z 1 ^ 2 / (1 + z 1 ^ 2)) := by
+  rw [deriv_deriv_potA, deriv_deriv_potC, potD]
+
+/-- The off-diagonal Hessian entry `C' x * D' y`, in closed form. -/
+private theorem hessB_eq (z : EuclideanSpace ℝ (Fin 2)) :
+    deriv potC (z 0) * deriv potD (z 1) =
+      16 * (z 0 - 1) / (1 + 4 * (z 0 - 1) ^ 2) ^ 2 * (2 * z 1 / (1 + z 1 ^ 2) ^ 2) := by
+  rw [deriv_potC, deriv_potD]
+
+/-- The diagonal Hessian entry `B'' y + C x * D'' y`, in closed form. -/
+private theorem hessD_eq (z : EuclideanSpace ℝ (Fin 2)) :
+    deriv (deriv fun y : ℝ ↦ y ^ 2 / 2) (z 1) + potC (z 0) * deriv (deriv potD) (z 1) =
+      1 + -2 / (1 + 4 * (z 0 - 1) ^ 2) * (2 * (1 - 3 * z 1 ^ 2) / (1 + z 1 ^ 2) ^ 3) := by
+  rw [deriv_deriv_sq_div_two, deriv_deriv_potD, potC]
+
 /-- **The critical points are nondegenerate.** -/
 theorem isNondegenerateCriticalPoint_saddlePairPotential {z : EuclideanSpace ℝ (Fin 2)}
     (hz : fderiv ℝ saddlePairPotential z = 0) :
@@ -371,12 +391,10 @@ theorem isNondegenerateCriticalPoint_saddlePairPotential {z : EuclideanSpace ℝ
   rcases fderiv_saddlePairPotential_eq_zero_iff.1 hz with
     ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ | ⟨h0, h1⟩ <;>
   · rw [saddlePairPotential_eq] at hz ⊢
-    refine isNondegenerateCriticalPoint_sumAddProd contDiff_potA.contDiffAt (by fun_prop)
-        contDiff_potC.contDiffAt
-      contDiff_potD.contDiffAt hz ?_ ?_ ?_ <;>
-    simp only [deriv_deriv_potA, deriv_deriv_potC, deriv_deriv_sq_div_two, deriv_deriv_potD] <;>
-    simp only [deriv_potC, deriv_potD, potC, potD] <;>
-    rw [h0, h1] <;> norm_num
+    refine (isNondegenerateCriticalPoint_sumAddProd_iff contDiff_potA.contDiffAt (by fun_prop)
+      contDiff_potC.contDiffAt contDiff_potD.contDiffAt).2 ⟨hz, ?_⟩
+    rw [hessA_eq, hessB_eq, hessD_eq, h0, h1]
+    norm_num
 
 /-- **The function is a Morse function**: every critical point is nondegenerate. -/
 theorem hasNondegenerateCriticalPointsOn_saddlePairPotential :
@@ -406,23 +424,25 @@ private theorem fderiv_saddlePairPotential_one_zero :
 private theorem zero_zero_ne_one_zero : (!₂[0, 0] : EuclideanSpace ℝ (Fin 2)) ≠ !₂[1, 0] :=
   fun he ↦ by simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) he
 
-/-- The critical point `(0, 0)` is a saddle. -/
-theorem morseIndex_saddlePairPotential_zero_zero :
-    morseIndex saddlePairPotential !₂[0, 0] = 1 := by
+/-- At `(0, 0)` and `(1, 0)` the Hessian determinant is `-1 / 5` and `-3`, so both points have
+Morse index `1`. -/
+private theorem morseIndex_saddlePairPotential_of_eq_zero {z : EuclideanSpace ℝ (Fin 2)}
+    (h0 : z 0 = 0 ∨ z 0 = 1) (h1 : z 1 = 0) : morseIndex saddlePairPotential z = 1 := by
   rw [saddlePairPotential_eq]
   refine morseIndex_sumAddProd_eq_one contDiff_potA.contDiffAt (by fun_prop)
       contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_
-  simp only [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD]
-  norm_num [deriv_potC, deriv_potD, potC, potD]
+  rw [hessA_eq, hessB_eq, hessD_eq, h1]
+  rcases h0 with h0 | h0 <;> rw [h0] <;> norm_num
+
+/-- The critical point `(0, 0)` is a saddle. -/
+theorem morseIndex_saddlePairPotential_zero_zero :
+    morseIndex saddlePairPotential !₂[0, 0] = 1 :=
+  morseIndex_saddlePairPotential_of_eq_zero (Or.inl (by simp)) (by simp)
 
 /-- The critical point `(1, 0)` is a saddle. -/
 theorem morseIndex_saddlePairPotential_one_zero :
-    morseIndex saddlePairPotential !₂[1, 0] = 1 := by
-  rw [saddlePairPotential_eq]
-  refine morseIndex_sumAddProd_eq_one contDiff_potA.contDiffAt (by fun_prop)
-      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_
-  simp only [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD]
-  norm_num [deriv_potC, deriv_potD, potC, potD]
+    morseIndex saddlePairPotential !₂[1, 0] = 1 :=
+  morseIndex_saddlePairPotential_of_eq_zero (Or.inr (by simp)) (by simp)
 
 /-- **The sublevel sets are compact.** The function is at least `(x² + y²) / 4 - 5 / 4 - log 4`. -/
 theorem isCompact_sublevel_saddlePairPotential (c : ℝ) :
