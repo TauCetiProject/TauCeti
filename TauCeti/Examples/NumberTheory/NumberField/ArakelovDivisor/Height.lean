@@ -30,10 +30,11 @@ example {ι : Type*} [Fintype ι] [Nonempty ι] {x : ι → ℤ} (hgcd : Finset.
   rw [ArakelovDivisor.degree_ofTuple, Rat.logHeight_eq_max_abs_of_gcd_eq_one hgcd]
 
 /-- Rescaling a tuple by `c ∈ ℚˣ` does not change the class of its Arakelov divisor. -/
-example {ι : Type*} [Fintype ι] (x : ι → ℚ) (hx : x ≠ 0) (c : ℚˣ) (hcx : (c : ℚ) • x ≠ 0) :
-    ArakelovPicardGroup.mk ℚ (ArakelovDivisor.ofTuple ((c : ℚ) • x) hcx) =
+example {ι : Type*} [Fintype ι] (x : ι → ℚ) (hx : x ≠ 0) (c : ℚˣ) :
+    ArakelovPicardGroup.mk ℚ
+        (ArakelovDivisor.ofTuple ((c : ℚ) • x) (smul_ne_zero c.ne_zero hx)) =
       ArakelovPicardGroup.mk ℚ (ArakelovDivisor.ofTuple x hx) := by
-  simp [ArakelovDivisor.ofTuple_smul x hx c hcx]
+  simp [ArakelovDivisor.ofTuple_smul x hx c]
 
 /-- The class of the point `[1 : 1]` of `ℙ¹(ℚ)` has degree `0`. -/
 example : ArakelovPicardGroup.degree ℚ

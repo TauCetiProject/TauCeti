@@ -132,8 +132,9 @@ private theorem sum_norm_embedding_sq_pos {x : ι → K} (hx : x ≠ 0) (v : Inf
     simpa [sq_pos_iff, norm_pos_iff] using Function.ne_iff.mp hx
 
 /-- **Rescaling a tuple subtracts a principal divisor**: `D_{c x} = D_x - (c)` for `c ∈ Kˣ`. -/
-theorem ofTuple_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (c : K) • x ≠ 0) :
-    ofTuple ((c : K) • x) hcx = ofTuple x hx - principal K (Additive.ofMul c) := by
+theorem ofTuple_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) :
+    ofTuple ((c : K) • x) (smul_ne_zero c.ne_zero hx) =
+      ofTuple x hx - principal K (Additive.ofMul c) := by
   ext1
   · rw [finitePart_ofTuple, finitePart_sub, finitePart_ofTuple, finitePart_principal, toMul_ofMul,
       div_eq_mul_inv, ← mul_inv, inv_inj]
@@ -148,12 +149,12 @@ theorem ofTuple_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (c : K) • 
 
 /-- **Rescaling a tuple subtracts a principal divisor**, for the Fubini–Study metric:
 `D_{c x}^{FS} = D_x^{FS} - (c)` for `c ∈ Kˣ`. -/
-theorem ofTupleFubiniStudy_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (c : K) • x ≠ 0) :
-    ofTupleFubiniStudy ((c : K) • x) hcx =
+theorem ofTupleFubiniStudy_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) :
+    ofTupleFubiniStudy ((c : K) • x) (smul_ne_zero c.ne_zero hx) =
       ofTupleFubiniStudy x hx - principal K (Additive.ofMul c) := by
   ext1
   · simpa only [finitePart_sub, finitePart_ofTupleFubiniStudy_eq_finitePart_ofTuple] using
-      congrArg finitePart (ofTuple_smul x hx c hcx)
+      congrArg finitePart (ofTuple_smul x hx c)
   · ext v
     have hc : 0 < v c := pos_iff.mpr c.ne_zero
     have hsum : ∑ i, ‖v.embedding (((c : K) • x) i)‖ ^ 2 =
@@ -212,7 +213,7 @@ def arakelovClass (p : ℙ K (ι → K)) : ArakelovPicardGroup K :=
       rintro rfl
       exact hx (zero_smul K y)
     simpa using congrArg (ArakelovPicardGroup.mk K)
-      (ArakelovDivisor.ofTuple_smul y hy (Units.mk0 t ht) hx)
+      (ArakelovDivisor.ofTuple_smul y hy (Units.mk0 t ht))
 
 /-- The class of the point `[x]` is the class of the Arakelov divisor `D_x`. -/
 @[simp]
