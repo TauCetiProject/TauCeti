@@ -12,6 +12,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The discrete ideal quotients of the finite ideles
@@ -73,6 +74,19 @@ theorem isCompact_integralUnits
     IsCompact (integralUnits R K : Set (FiniteAdeleRing R K)ˣ) := by
   rw [integralUnits_eq_units_integralAdeles]
   exact Submonoid.units_isCompact (isCompact_integralAdeles (R := R) (K := K))
+
+variable {R K} in
+/-- **The units at an open level have finite index.** If the local integer rings are compact, the
+base-ring units whose principal finite ideles lie in an open subgroup have finite index. -/
+theorem finiteIndex_levelUnits
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
+    {U : Subgroup (FiniteAdeleRing R K)ˣ} (hU : IsOpen (U : Set (FiniteAdeleRing R K)ˣ)) :
+    U.levelUnits.FiniteIndex := by
+  refine ⟨?_⟩
+  rw [← Subgroup.relIndex_top_right, ← levelUnits_integralUnits R K, Subgroup.levelUnits_def,
+    Subgroup.levelUnits_def]
+  exact Subgroup.relIndex_comap_ne_zero _
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU (isCompact_integralUnits R K))
 
 /-- The `S`-integral finite ideles form an open subgroup of the finite idele group. -/
 theorem isOpen_sIntegralUnits (S : Set (HeightOneSpectrum R)) :
