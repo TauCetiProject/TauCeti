@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.GroupAction.Restrict
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
-import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 
 /-!
 # The torus action on the symplectic cross-section `{x ∈ U | μ x ∈ 𝔪°}`
@@ -33,7 +32,8 @@ from the convexity theorem for `T` on such cross-sections.
   `B p` for some `p ∈ t` (`TauCeti.IsRootPlaneDecomposition.mem_dualAnnihilator_iff`).
   So the values of `μ` on `Y` are covectors `B p` with `p ∈ t`, which `T` fixes, and
   `μ (g • y) = μ y` for `g ∈ T` and `y ∈ Y`
-  (`TauCeti.IsRootPlaneDecomposition.apply_smul_eq_of_mem_dualAnnihilator`).
+  (`TauCeti.IsRootPlaneDecomposition.apply_smul_eq_of_mem_dualAnnihilator`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`).
 * **The action.** If `U` is `T`-invariant, then so is `Y`, and `T` acts on it
   (`TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`). For a Lie group structure on `T`
   whose inclusion into `G` is smooth, the action is smooth for the submanifold structure of `Y`
@@ -50,14 +50,16 @@ from the convexity theorem for `T` on such cross-sections.
   (`TauCeti.IsRootPlaneDecomposition.apply_ne_zero_of_orbitRel_coadjointRepresentation`, in
   `TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType`). Hence, when `μ₊` sends `U` into `C°`, as it
   does for `U = μ₊⁻¹(C°)`, every point of `Y` has `μ(y) = B p` for a regular `p ∈ t`
-  (`TauCeti.IsRootPlaneDecomposition.exists_eq_and_forall_apply_ne_zero_of_chamberMap`), so `Y` is
-  regular (`forall_surjective_dualRestrict_comp_differential_of_chamberMap`, in the namespace
+  (`TauCeti.IsRootPlaneDecomposition.exists_eq_and_forall_apply_ne_zero_of_chamberMap`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`), so `Y` is regular
+  (`forall_surjective_dualRestrict_comp_differential_of_chamberMap`, in the namespace
   `TauCeti.IsRootPlaneDecomposition`), so a symplectic submanifold and, for `T`-invariant `U`, a
   Hamiltonian `T`-space.
 * **The stabilizer comparison.** At every point `y` of `Y` with `μ(y) = B p`, `p` regular, the
   stabilizer of `y` in `G` lies in `T`, since it fixes `B p`, whose coadjoint stabilizer is `T`
-  (`TauCeti.IsRootPlaneDecomposition.stabilizer_le_of_apply_eq`). So it is the stabilizer of `y`
-  for the action of `T` on `Y`
+  (`TauCeti.IsRootPlaneDecomposition.stabilizer_le_of_apply_eq`, in
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`). So it is the
+  stabilizer of `y` for the action of `T` on `Y`
   (`TauCeti.IsRootPlaneDecomposition.map_subtype_stabilizer_crossSection`).
 
 Over `U = μ₊⁻¹(C°)` the cross-section `Y` contains the principal cross-section
@@ -74,14 +76,11 @@ Weyl chambers.
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `apply_smul_eq_of_mem_dualAnnihilator`: `T` fixes the values of `μ` on the cross-section.
 * `contMDiffSMul_crossSection`: `T` acts smoothly on the cross-section.
 * `hamiltonianTorusData_crossSection`: the cross-section is a Hamiltonian `T`-space.
-* `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: over the open chamber the values of `μ` on
-  the cross-section are regular covectors.
 * `forall_surjective_dualRestrict_comp_differential_of_chamberMap`: over the open chamber the
   cross-section is regular, hence a symplectic submanifold and a Hamiltonian `T`-space.
-* `stabilizer_le_of_apply_eq`, `map_subtype_stabilizer_crossSection`: the stabilizer comparison.
+* `map_subtype_stabilizer_crossSection`: the stabilizer comparison.
 
 ## References
 
@@ -128,17 +127,6 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topologic
   (hα : ∀ i, α i ≠ 0)
   (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
 
-omit [TopologicalSpace M] in
-include hD hB hsep ht hα hμ in
-/-- **The torus fixes the values of `μ` on the cross-section.** If `μ x` vanishes on the root
-planes, then `μ (g • x) = μ x` for every `g ∈ T`. -/
-theorem apply_smul_eq_of_mem_dualAnnihilator {g : G} (hg : g ∈ T) {x : M}
-    (hx : μ x ∈ (⨆ i, F i).dualAnnihilator) : μ (g • x) = μ x := by
-  -- `μ x` is the covector of a point of `t`, which `T` fixes.
-  obtain ⟨p, hp⟩ := hD.exists_eq_of_mem_dualAnnihilator
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hx
-  exact apply_smul_eq_of_mem_torus hB ht hμ hg hp
-
 /-- **The torus action on a cross-section.** If the open set `U` is invariant under the maximal
 torus `T`, then so is the cross-section `{x ∈ U | μ(x) ∈ 𝔪°}`, where `𝔪 = ⨆ i, F i` is the sum of
 the root planes, and `T` acts on it by `g • y = (g : G) • y`. -/
@@ -147,7 +135,7 @@ def crossSectionMulAction (U : TopologicalSpace.Opens M)
     (hU : ∀ g ∈ T, ∀ x ∈ U, g • x ∈ U) :
     MulAction T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} where
   smul g y := ⟨(g : G) • (y : M), hU g g.property y y.property.1,
-    (hD.apply_smul_eq_of_mem_dualAnnihilator hB hsep ht hα hμ g.property y.property.2).symm ▸
+    (hD.apply_smul_eq_of_mem_dualAnnihilator hB hsep ht hμ hα g.property y.property.2).symm ▸
       y.property.2⟩
   one_smul y := Subtype.ext (one_smul G (y : M))
   mul_smul g h y := Subtype.ext (mul_smul (g : G) (h : G) (y : M))
@@ -233,28 +221,6 @@ theorem hamiltonianTorusData_crossSection [CompleteSpace ET] [LieGroup IT (minSm
 
 end Hamiltonian
 
-/-! ### The stabilizer comparison -/
-
-omit [IsMulCommutative T] in
-/-- **The stabilizer comparison.** Let `T` be a torus of a compact connected Lie group and `μ` a
-coadjoint-equivariant map. If `μ y = B p` for a point `p ∈ t` at which no root vanishes, then the
-stabilizer of `y` in `G` lies in `T`. -/
-theorem stabilizer_le_of_apply_eq [CompactSpace G] [ConnectedSpace G]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
-    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft) (hV : ∀ i, F i ≠ ⊥)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    {M : Type*} [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
-    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {y : M} {p : t}
-    (hy : μ y = B p) (hp : ∀ i, α i p ≠ 0) : MulAction.stabilizer G y ≤ T := by
-  -- The coadjoint stabilizer of `B p` is `T`, and every `g` fixing `y` fixes `B p = μ y`.
-  rw [← (hD.stabilizer_coadjointRepresentation_apply_eq_iff hT ht hB hsep
-    (ne_zero_of_forall_apply_ne_zero hp) hV p).mpr hp]
-  intro g hg
-  rw [Representation.mem_stabilizer, ← hy, ← hμ, MulAction.mem_stabilizer_iff.mp hg]
-
 /-! ### The cross-section over the open Weyl chamber -/
 
 section Chamber
@@ -266,24 +232,6 @@ variable [CompactSpace G] [ConnectedSpace G] (hD : IsRootPlaneDecomposition B t 
     (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
   {X : t} (hX : ∀ i, α i X ≠ 0)
-
-include hD hT hB hsep hF ht hX in
-/-- **Regular values on the cross-section over the open chamber.** If the chamber map sends `x`
-into the open Weyl chamber of `X` and `μ x` vanishes on the root planes, then `μ x` is the
-covector `B p` of a point `p ∈ t` at which no root vanishes. -/
-theorem exists_eq_and_forall_apply_ne_zero_of_chamberMap {M : Type*}
-    {μ : M → Dual ℝ (GroupLieAlgebra I G)} {x : M}
-    (hx : ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X)
-    (hxμ : μ x ∈ (⨆ i, F i).dualAnnihilator) :
-    ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0 := by
-  obtain ⟨p, hp⟩ := hD.exists_eq_of_mem_dualAnnihilator
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
-    (ne_zero_of_forall_apply_ne_zero hX) hxμ
-  refine ⟨p, hp, hD.apply_ne_zero_of_orbitRel_coadjointRepresentation hT ht hB hsep
-    (fun i h ↦ two_ne_zero ((hF i).symm.trans (Submodule.finrank_eq_zero.mpr h)))
-    (apply_ne_zero_of_mem_openChamber hx) ?_⟩
-  rw [← hp]
-  exact hD.orbitRel_chamberMap hT hB hsep hF ht hX x
 
 variable {M : Type*} [TopologicalSpace M] [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
   (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))

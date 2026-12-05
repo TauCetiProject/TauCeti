@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Basic
 public import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 
 /-!
@@ -41,6 +42,11 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
   (`exists_mem_openChamber_apply_smul_eq_iff`). So two points `g • y` and `h • y'` with
   `y, y' ∈ Y` agree only when `h⁻¹ g ∈ T` (`inv_mul_mem_torus_of_smul_eq_smul`): the map
   `G ×_T Y → M`, `[g, y] ↦ g • y`, is injective.
+* **The larger cross-section `{x | μ x ∈ 𝔪°}`.** Write `𝔪 = ⨆ i, F_i` for the sum of the root
+  planes. If `μ x ∈ 𝔪°`, then `μ x = B p` for some `p ∈ t`, so the torus fixes it
+  (`apply_smul_eq_of_mem_dualAnnihilator`). If moreover `p` is regular, then the stabilizer of `x`
+  in `G` lies in `T` (`stabilizer_le_of_apply_eq`), and this holds whenever the chamber map sends
+  `x` into the open chamber (`exists_eq_and_forall_apply_ne_zero_of_chamberMap`).
 * **The saturation.** The chamber map `μ₊` (`TauCeti.IsRootPlaneDecomposition.chamberMap`) is `p`
   on the fibre `μ⁻¹(B p)` of a point `p` of the chamber (`chamberMap_eq_of_apply_eq`), and the
   saturation `G · Y` is the preimage `μ₊⁻¹(C°)` of the open chamber
@@ -65,6 +71,9 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `mem_torus_of_mem_openChamber_of_apply_smul_eq`, `exists_mem_openChamber_apply_smul_eq_iff`:
   the stabilizer comparison for the principal cross-section.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
+* `apply_smul_eq_of_mem_dualAnnihilator`, `stabilizer_le_of_apply_eq`,
+  `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the torus invariance and the stabilizer
+  comparison on `{x | μ x ∈ 𝔪°}`.
 * `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_iff`,
   `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of `Y` is the open set `μ₊⁻¹(C°)`.
 
@@ -111,6 +120,33 @@ theorem apply_smul_eq_of_mem_torus [MulAction G M] {μ : M → Dual ℝ (GroupLi
   exact le_stabilizer_coadjointRepresentation_apply hB ht p hg
 
 end TauCeti.Lie
+
+namespace TauCeti.IsRootPlaneDecomposition
+
+open Lie
+
+omit [IsMulCommutative T] in
+/-- **The stabilizer comparison.** Let `T` be a torus of the compact connected Lie group `G` and
+`μ` a coadjoint-equivariant map. If `μ y = B p` for a point `p ∈ t` at which no root vanishes,
+then the stabilizer of `y` in `G` lies in `T`. -/
+theorem stabilizer_le_of_apply_eq {ι : Type*} [Finite ι] {α : ι → Dual ℝ t}
+    {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)}
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (hV : ∀ i, F i ≠ ⊥)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) {y : M} {p : t}
+    (hy : μ y = B p) (hp : ∀ i, α i p ≠ 0) : MulAction.stabilizer G y ≤ T := by
+  -- The coadjoint stabilizer of `B p` is `T`, and every `g` fixing `y` fixes `B p = μ y`.
+  rw [← (hD.stabilizer_coadjointRepresentation_apply_eq_iff hT ht hB hsep
+    (ne_zero_of_forall_apply_ne_zero hp) hV p).mpr hp]
+  intro g hg
+  rw [Representation.mem_stabilizer, ← hy, ← hμ, MulAction.mem_stabilizer_iff.mp hg]
+
+end TauCeti.IsRootPlaneDecomposition
 
 namespace TauCeti.IsRootPlaneDecomposition
 
@@ -192,6 +228,17 @@ theorem inv_mul_mem_torus_of_smul_eq_smul {g h : G} {y y' : M} {p p' : t}
     (openChamber_subset_closedChamber hp') hy ?_
   rw [mul_smul, hgh, inv_smul_smul, hy']
 
+omit [CompactSpace G] [ConnectedSpace G] in
+include hD hB hsep ht hμ in
+/-- **The torus fixes the values of `μ` on the cross-section.** If `μ x` vanishes on the root
+planes, then `μ (g • x) = μ x` for every `g ∈ T`. -/
+theorem apply_smul_eq_of_mem_dualAnnihilator (hα : ∀ i, α i ≠ 0) {g : G} (hg : g ∈ T) {x : M}
+    (hx : μ x ∈ (⨆ i, F i).dualAnnihilator) : μ (g • x) = μ x := by
+  -- `μ x` is the covector of a point of `t`, which `T` fixes.
+  obtain ⟨p, hp⟩ := hD.exists_eq_of_mem_dualAnnihilator
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hx
+  exact apply_smul_eq_of_mem_torus hB ht hμ hg hp
+
 end Action
 
 /-! ### The saturation of the cross-section -/
@@ -233,5 +280,24 @@ theorem isOpen_setOf_chamberMap_mem_openChamber [TopologicalSpace M]
       openChamber α X} :=
   (isOpen_openChamber (x₀ := X) fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)).preimage
     (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ))
+
+/-! ### Regular values over the open chamber -/
+
+include hD hT hB hsep hF ht hX in
+/-- **Regular values on the cross-section over the open chamber.** If the chamber map sends `x`
+into the open Weyl chamber of `X` and `μ x` vanishes on the root planes, then `μ x` is the
+covector `B p` of a point `p ∈ t` at which no root vanishes. -/
+theorem exists_eq_and_forall_apply_ne_zero_of_chamberMap {x : M}
+    (hx : ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X)
+    (hxμ : μ x ∈ (⨆ i, F i).dualAnnihilator) :
+    ∃ p : t, μ x = B p ∧ ∀ i, α i p ≠ 0 := by
+  obtain ⟨p, hp⟩ := hD.exists_eq_of_mem_dualAnnihilator
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
+    (ne_zero_of_forall_apply_ne_zero hX) hxμ
+  refine ⟨p, hp, hD.apply_ne_zero_of_orbitRel_coadjointRepresentation hT ht hB hsep
+    (fun i h ↦ two_ne_zero ((hF i).symm.trans (Submodule.finrank_eq_zero.mpr h)))
+    (apply_ne_zero_of_mem_openChamber hx) ?_⟩
+  rw [← hp]
+  exact hD.orbitRel_chamberMap hT hB hsep hF ht hX x
 
 end TauCeti.IsRootPlaneDecomposition

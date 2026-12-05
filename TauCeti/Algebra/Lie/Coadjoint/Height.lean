@@ -380,6 +380,63 @@ private theorem heightHessian_apply_add_sum [Fintype ι] (hD : IsRootPlaneDecomp
   rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH X.property, zero_add]
   simp [sum_lie, hD.apply_lie_lie_of_mem p X a.property (b _).property]
 
+/-- **The covectors of `t` vanish on the root planes.** In a root-plane decomposition
+`L = t + Σ E_i` with nonzero roots, for an invariant form `B`, the covector `B p` of every point
+`p ∈ t` vanishes on the sum of the root planes. -/
+theorem apply_mem_dualAnnihilator [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) (p : t) : B p ∈ (⨆ i, E i).dualAnnihilator := by
+  rw [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf]
+  exact fun i ↦ (Submodule.mem_dualAnnihilator _).mpr fun v hv ↦
+    (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
+      (fun H' ↦ hD.lie_eq_zero H'.property p.property) ⟨v, hv⟩
+
+end IsRootPlaneDecomposition
+
+/-! ### Covectors vanishing on the root planes -/
+
+namespace IsRootPlaneDecomposition
+
+variable {K L : Type*} [Field K] [PartialOrder K] [LieRing L] [LieAlgebra K L] {ι : Type*}
+  {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
+  {J : ∀ i, Module.End K (E i)}
+
+/-- **Covectors vanishing on the root planes.** In a root-plane decomposition `L = t + Σ E_i` of a
+finite-dimensional Lie algebra with nonzero roots, for a separating invariant form `B`, every
+covector vanishing on the sum of the root planes is the covector `B p` of a point `p ∈ t`. -/
+theorem exists_eq_of_mem_dualAnnihilator [Finite ι] [FiniteDimensional K L]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
+    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} (hν : ν ∈ (⨆ i, E i).dualAnnihilator) :
+    ∃ p : t, ν = B p := by
+  have := Fintype.ofFinite ι
+  -- `B` is injective since it is separating, hence onto `L*` by counting dimensions.
+  have hinj : Function.Injective B :=
+    LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
+  obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    Subspace.dual_finrank_eq.symm).mp hinj ν
+  obtain ⟨p, hp, a, rfl⟩ := hD.exists_eq_add_sum w
+  -- Pairing with `a j`, only the `j`-th summand survives, so `B (a j) (a j) = 0` and `a j = 0`.
+  have ha (j : ι) : (a j : L) = 0 := by
+    refine hD.eq_zero_of_apply_self_eq_zero (a j).property ?_
+    have h0 : B (p + ∑ i, (a i : L)) (a j) = 0 :=
+      (Submodule.mem_dualAnnihilator _).mp hν _ (Submodule.mem_iSup_of_mem j (a j).property)
+    have hp0 : B p (a j) = 0 := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
+      (fun H' ↦ hD.lie_eq_zero H'.property hp) (a j)
+    simpa [hp0, Finset.sum_eq_single j (fun i _ hij ↦
+      hD.apply_eq_zero hij (a i).property (a j).property)] using h0
+  exact ⟨⟨p, hp⟩, by simp [ha]⟩
+
+/-- **The covectors vanishing on the root planes are the covectors of `t`.** In a root-plane
+decomposition `L = t + Σ E_i` of a finite-dimensional Lie algebra with nonzero roots, for a
+separating invariant form `B`, a covector vanishes on the sum of the root planes exactly when it is
+the covector `B p` of a point `p ∈ t`. -/
+theorem mem_dualAnnihilator_iff [Finite ι] [FiniteDimensional K L]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
+    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} :
+    ν ∈ (⨆ i, E i).dualAnnihilator ↔ ∃ p : t, ν = B p :=
+  ⟨hD.exists_eq_of_mem_dualAnnihilator hB hsep hα, by
+    rintro ⟨p, rfl⟩
+    exact hD.apply_mem_dualAnnihilator hB hα p⟩
+
 end IsRootPlaneDecomposition
 
 /-! ### The indices of inertia -/
@@ -558,56 +615,6 @@ theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecompo
     mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)] at hval
   exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (u i).property <|
     (mul_eq_zero.1 (hval i hi)).resolve_left (pow_ne_zero 2 (hp i))
-
-omit [Fintype ι] in
-/-- **The covectors of `t` vanish on the root planes.** In a root-plane decomposition
-`L = t + Σ E_i` with nonzero roots, for an invariant form `B`, the covector `B p` of every point
-`p ∈ t` vanishes on the sum of the root planes. -/
-theorem apply_mem_dualAnnihilator (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) (p : t) : B p ∈ (⨆ i, E i).dualAnnihilator := by
-  rw [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf]
-  exact fun i ↦ (Submodule.mem_dualAnnihilator _).mpr fun v hv ↦
-    (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
-      (fun H' ↦ hD.lie_eq_zero H'.property p.property) ⟨v, hv⟩
-
-omit [Fintype ι] in
-/-- **Covectors vanishing on the root planes.** In a root-plane decomposition `L = t + Σ E_i` of a
-finite-dimensional Lie algebra with nonzero roots, for a separating invariant form `B`, every
-covector vanishing on the sum of the root planes is the covector `B p` of a point `p ∈ t`. -/
-theorem exists_eq_of_mem_dualAnnihilator [Finite ι] [FiniteDimensional K L]
-    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
-    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} (hν : ν ∈ (⨆ i, E i).dualAnnihilator) :
-    ∃ p : t, ν = B p := by
-  have := Fintype.ofFinite ι
-  -- `B` is injective since it is separating, hence onto `L*` by counting dimensions.
-  have hinj : Function.Injective B :=
-    LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
-  obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).mp hinj ν
-  obtain ⟨p, hp, a, rfl⟩ := hD.exists_eq_add_sum w
-  -- Pairing with `a j`, only the `j`-th summand survives, so `B (a j) (a j) = 0` and `a j = 0`.
-  have ha (j : ι) : (a j : L) = 0 := by
-    refine hD.eq_zero_of_apply_self_eq_zero (a j).property ?_
-    have h0 : B (p + ∑ i, (a i : L)) (a j) = 0 :=
-      (Submodule.mem_dualAnnihilator _).mp hν _ (Submodule.mem_iSup_of_mem j (a j).property)
-    have hp0 : B p (a j) = 0 := (hD.isRootPlane j).apply_eq_zero_of_forall_lie_eq_zero hB (hα j)
-      (fun H' ↦ hD.lie_eq_zero H'.property hp) (a j)
-    simpa [hp0, Finset.sum_eq_single j (fun i _ hij ↦
-      hD.apply_eq_zero hij (a i).property (a j).property)] using h0
-  exact ⟨⟨p, hp⟩, by simp [ha]⟩
-
-omit [Fintype ι] in
-/-- **The covectors vanishing on the root planes are the covectors of `t`.** In a root-plane
-decomposition `L = t + Σ E_i` of a finite-dimensional Lie algebra with nonzero roots, for a
-separating invariant form `B`, a covector vanishes on the sum of the root planes exactly when it is
-the covector `B p` of a point `p ∈ t`. -/
-theorem mem_dualAnnihilator_iff [Finite ι] [FiniteDimensional K L]
-    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
-    (hα : ∀ i, α i ≠ 0) {ν : Dual K L} :
-    ν ∈ (⨆ i, E i).dualAnnihilator ↔ ∃ p : t, ν = B p :=
-  ⟨hD.exists_eq_of_mem_dualAnnihilator hB hsep hα, by
-    rintro ⟨p, rfl⟩
-    exact hD.apply_mem_dualAnnihilator hB hα p⟩
 
 end IsRootPlaneDecomposition
 
