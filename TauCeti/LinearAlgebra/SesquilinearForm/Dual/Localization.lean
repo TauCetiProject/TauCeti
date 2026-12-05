@@ -12,11 +12,12 @@ import TauCeti.Algebra.Module.LocalizedModule.Submodule
 /-!
 # Duals of lattices commute with localization
 
-Let `R` be a commutative ring, `S ⊆ R` a submonoid and `Rₛ` the localization of `R` at `S`, both
-mapping compatibly to a field `K`, and let `B` be a form on a `K`-space `V`, `σ`-semilinear in its
-first variable and `K`-linear in its second, with `σ` mapping the images of `R` and `Rₛ` into
-themselves. For an `R`-submodule `N` of `V` write `N^∨ = {x | B x N ⊆ R}` and `Rₛ N` for the
-`Rₛ`-span of `N` (`LinearMap.dualSubmodule`). This file proves
+Let `R` be a commutative semiring, `S ⊆ R` a submonoid and `Rₛ` the localization of `R` at `S`,
+both mapping compatibly to a commutative semiring `K` (typically a field), and let `B` be a form
+on a `K`-module `V`, `σ`-semilinear in its first variable and `K`-linear in its second, with `σ`
+mapping the images of `R` and `Rₛ` into themselves. For an `R`-submodule `N` of `V` write
+`N^∨ = {x | B x N ⊆ R}` and `Rₛ N` for the `Rₛ`-span of `N` (`LinearMap.dualSubmodule`).
+This file proves
 
 `(Rₛ N)^∨ = Rₛ (N^∨)`
 
@@ -51,9 +52,9 @@ public section
 
 section Localization
 
-variable {R Rₛ K V : Type*} [CommRing R] [CommRing Rₛ] [Field K] [Algebra R Rₛ] [Algebra R K]
-  [Algebra Rₛ K] [IsScalarTower R Rₛ K] [AddCommGroup V] [Module K V] [Module R V] [Module Rₛ V]
-  [IsScalarTower R K V] [IsScalarTower Rₛ K V] [IsScalarTower R Rₛ V]
+variable {R Rₛ K V : Type*} [CommSemiring R] [CommSemiring Rₛ] [CommSemiring K] [Algebra R Rₛ]
+  [Algebra R K] [Algebra Rₛ K] [IsScalarTower R Rₛ K] [AddCommMonoid V] [Module K V] [Module R V]
+  [Module Rₛ V] [IsScalarTower R K V] [IsScalarTower Rₛ K V] [IsScalarTower R Rₛ V]
 
 namespace LinearMap
 
