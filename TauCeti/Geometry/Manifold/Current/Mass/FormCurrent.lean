@@ -41,10 +41,12 @@ subset of an oriented vector space and any additive Haar measure, is
 
 **Proof.** For a test form `ζ` the top form `F ∧ ζ` is continuous, so it is `f vol` for the
 continuous function `f = ⋆(F ∧ ζ)`, where `vol` is the Riemannian volume form of `o`
-(`TauCeti.riemannianVolumeForm`). Its integral is `∫ f d(vol_g)`
-(`TauCeti.integralTopForm_smul_riemannianVolumeForm`). On an orthonormal basis `b`, where
-`|vol b| = 1`, `|f| = |(F ∧ ζ) b| ≤ ‖F ∧ ζ‖ ≤ (j + l).choose j ‖F‖ ‖ζ‖`, and `‖ζ‖ ≤ 1` for the
-tests of the mass, while `f` vanishes off the support of `ζ`.
+(`TauCeti.riemannianVolumeForm`,
+`TauCeti.IsSmoothForm.exists_continuous_eq_smul_riemannianVolumeForm`). Its integral is
+`∫ f d(vol_g)` (`TauCeti.integralTopForm_smul_riemannianVolumeForm`). On an orthonormal basis `b`,
+where `|vol b| = 1`, `|f| = |(F ∧ ζ) b| ≤ ‖F ∧ ζ‖ ≤ (j + l).choose j ‖F‖ ‖ζ‖`
+(`TauCeti.abs_le_norm_smul_riemannianVolumeForm`), and `‖ζ‖ ≤ 1` for the tests of the mass, while
+`f` vanishes off the support of `ζ`.
 
 ## Main results
 
@@ -78,39 +80,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {j l : ℕ}
 
-/-- A continuous top form is a continuous function times the Riemannian volume form: it is
-`(⋆η) vol`, with `⋆η` continuous. -/
-private theorem exists_continuous_eq_smul_riemannianVolumeForm {m : ℕ}
-    (o : Manifold.Orientation I M (Fin m)) {η : RoughForm I M ℝ m} (hη : IsSmoothForm I 0 η) :
-    ∃ f : M → ℝ, Continuous f ∧ η = fun x ↦ f x • riemannianVolumeForm o x := by
-  have : IsManifold I ((0 : WithTop ℕ∞) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  have hstar := hη.hodgeStar o (add_zero m)
-  have hη' := RoughForm.hodgeStar_hodgeStar o (add_zero m) (zero_add m) η
-  rw [RoughForm.eq_ofFunction (RoughForm.hodgeStar o (add_zero m) η)] at hstar hη'
-  rw [isSmoothForm_ofFunction_iff] at hstar
-  rw [RoughForm.hodgeStar_ofFunction, mul_zero, pow_zero, one_smul] at hη'
-  exact ⟨_, hstar.continuous, hη'.symm⟩
-
-omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- The coefficient of a top form `c vol` on the Riemannian volume form is bounded by its comass:
-`|c| ≤ ‖c vol‖`. -/
-private theorem abs_le_norm_smul_riemannianVolumeForm {m : ℕ}
-    (o : Manifold.Orientation I M (Fin m)) (x : M) (c : ℝ) :
-    |c| ≤ ‖c • riemannianVolumeForm o x‖ := by
-  let := o.fact_finrank_tangentSpace x
-  let b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x) :=
-    (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex (finCongr Fact.out)
-  calc |c| = |(c • riemannianVolumeForm o x) b| := by
-        rw [smul_apply, smul_eq_mul, abs_mul,
-          abs_riemannianVolumeForm_apply_orthonormal, mul_one]
-    _ ≤ ‖c • riemannianVolumeForm o x‖ * ∏ i, ‖b i‖ :=
-        (Real.norm_eq_abs _).symm.trans_le ((c • riemannianVolumeForm o x).le_opNorm _)
-    _ = ‖c • riemannianVolumeForm o x‖ := by simp [b.norm_eq_one]
-
-variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
+variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
   (o : Manifold.Orientation I M (Fin (j + l))) {F : RoughForm I M ℝ j}
+
+section Measurable
+
+variable [MeasurableSpace M] [BorelSpace M]
 
 /-- **The local mass of the current of a form.** On a manifold of dimension `j + l` oriented by
 `o`, with a continuous Riemannian metric, the current `[F] ζ = ∫_M F ∧ ζ` of a continuous `j`-form
@@ -120,11 +95,11 @@ theorem localMass_formCurrent_le (hF : IsSmoothForm I 0 F) (U : Set M) :
     Current.localMass (o.formCurrent F) U ≤
       (j + l).choose j * ∫⁻ x in U, ‖F x‖ₑ ∂riemannianVolume I M := by
   refine Current.localMass_le_iff.2 fun s hsU hs ↦ ?_
-  set K := closure {x | s x ≠ 0}
+  let K := closure {x | s x ≠ 0}
   set C : ℝ≥0∞ := ((j + l).choose j : ℝ≥0∞)
   have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
     (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
-  obtain ⟨f, hfc, hf⟩ := exists_continuous_eq_smul_riemannianVolumeForm o (hF.wedge hζ)
+  obtain ⟨f, hfc, hf⟩ := (hF.wedge hζ).exists_continuous_eq_smul_riemannianVolumeForm o
   -- Pointwise, `|f| ≤ (j + l).choose j ‖F‖ ‖ζ‖`, the comass bound for `F ∧ ζ = f vol`.
   have hpt (x : M) : |f x| ≤ (j + l).choose j * ‖F x‖ * ‖TestForm.formEquiv s x‖ := by
     refine (abs_le_norm_smul_riemannianVolumeForm o x (f x)).trans ?_
@@ -164,10 +139,13 @@ theorem mass_formCurrent_le (hF : IsSmoothForm I 0 F) :
       (j + l).choose j * ∫⁻ x, ‖F x‖ₑ ∂riemannianVolume I M := by
   simpa [Current.localMass_univ] using o.localMass_formCurrent_le hF univ
 
+end Measurable
+
 /-- The current of a continuous form on an oriented manifold with a continuous Riemannian metric
 has **locally finite mass**. -/
 theorem hasLocallyFiniteMass_formCurrent (hF : IsSmoothForm I 0 F) :
     (o.formCurrent F).HasLocallyFiniteMass := by
+  borelize M
   have : IsLocallyFiniteMeasure (riemannianVolume I M) := isLocallyFiniteMeasure_riemannianVolume
   refine Current.hasLocallyFiniteMass_iff_localMass_ne_top.2 fun K hK ↦ ?_
   obtain ⟨B, hB⟩ := hF.exists_bound_norm_of_isCompact hK
