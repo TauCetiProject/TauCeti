@@ -220,14 +220,14 @@ theorem AffineIndependent.isExtreme_convexHull (hp : AffineIndependent 𝕜 p) (
     (by rw [hsum]; exact zero_lt_one)
     (fun i hi => Set.mem_image_of_mem p (Finset.mem_filter.mp hi).2)
 
-/-- Intersecting an affinely independent finite set with any set spans an extreme subset
+/-- Intersecting an affinely independent set with any set spans an extreme subset
 of its whole convex hull. -/
-theorem AffineIndependent.isExtreme_convexHull_inter {s : Finset E}
+theorem AffineIndependent.isExtreme_convexHull_inter {s : Set E}
     (hs : AffineIndependent 𝕜 ((↑) : s → E)) (B : Set E) :
-    IsExtreme 𝕜 (convexHull 𝕜 (s : Set E)) (convexHull 𝕜 ((s : Set E) ∩ B)) := by
-  have him : ((↑) : s → E) '' (((↑) : s → E) ⁻¹' B) = (s : Set E) ∩ B := by
+    IsExtreme 𝕜 (convexHull 𝕜 s) (convexHull 𝕜 (s ∩ B)) := by
+  have him : ((↑) : s → E) '' (((↑) : s → E) ⁻¹' B) = s ∩ B := by
     rw [Set.image_preimage_eq_inter_range, Subtype.range_coe, Set.inter_comm]
-  have hr : range ((↑) : s → E) = (s : Set E) := by
+  have hr : range ((↑) : s → E) = s := by
     ext v
     simp
   simpa only [hr, him] using
