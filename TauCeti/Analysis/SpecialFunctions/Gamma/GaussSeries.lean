@@ -37,7 +37,11 @@ termwise. This gives Gauss' series for the derivative of digamma,
 `deriv digamma s = ∑ n, 1 / (s + n) ^ 2` at every regular point (`Complex.hasSum_deriv_digamma`),
 from which the series of the higher derivatives of digamma follow.
 
-On the real axis, the difference of two instances of the series is
+On the real axis, Gauss' series for the derivative is `ψ′(x) = ∑ₙ 1 / (x + n)²`
+(`Real.hasSum_deriv_digamma`), so `ψ′` decreases on `(0, ∞)` (`Real.antitoneOn_deriv_digamma`,
+adapted from `trigamma_le_of_le` in `DLMF/Gamma/Inequalities.lean` of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF)).
+The difference of two instances of the series is
 `ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` (`Real.hasSum_digamma_sub_digamma`). Its terms
 show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
 (`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
@@ -541,5 +545,27 @@ theorem digamma_add_one_sub_digamma_add_le {x x' a a' : ℝ} (hxa : 0 < x + a) (
     (mem_Ioi.2 hxa) (mem_Ioi.2 (by linarith : 0 < x' + a)) (by linarith)
   simp only [add_add_sub_cancel] at h₂
   linarith
+
+/-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
+real point `x`. -/
+theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    HasSum (fun n : ℕ ↦ 1 / (x + n) ^ 2) (deriv digamma x) := by
+  have h := Complex.hasSum_deriv_digamma (s := x) fun m hm ↦ hx m (by exact_mod_cast hm)
+  have e := TauCeti.iteratedDeriv_digamma_ofReal 1 (x := x) fun m ↦ hx m
+  rw [iteratedDeriv_one, iteratedDeriv_one] at e
+  rw [e] at h
+  rw [← Complex.hasSum_ofReal]
+  push_cast
+  exact h
+
+/-- The derivative of real digamma decreases along the positive real axis: `ψ′` is antitone on
+`(0, ∞)`. -/
+theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
+  intro x hx y hy hxy
+  rw [mem_Ioi] at hx hy
+  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  gcongr
 
 end Real

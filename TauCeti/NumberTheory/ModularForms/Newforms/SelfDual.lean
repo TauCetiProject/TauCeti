@@ -185,9 +185,7 @@ theorem isSelfDual_iff_exists_normalizedFrickeOperatorCusp_eq_smul (f : Newform 
   simp only [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos
     (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, qExpansion_coeff_one,
     smul_eq_mul, mul_one] at h1
-  have hne : f.frickePseudoEigenvalue ≠ 0 :=
-    norm_ne_zero_iff.mp (f.norm_frickePseudoEigenvalue ▸ one_ne_zero)
   rw [← h1] at h
-  exact Newform.ext (smul_right_injective _ hne h)
+  exact Newform.ext (smul_right_injective _ f.frickePseudoEigenvalue_ne_zero h)
 
 end HeckeRing.GL2.Newform

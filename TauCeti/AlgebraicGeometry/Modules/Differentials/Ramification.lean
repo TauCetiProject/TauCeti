@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback

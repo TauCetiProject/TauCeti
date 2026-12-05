@@ -24,7 +24,7 @@ namespace TauCeti.Probability
 open _root_.MeasureTheory _root_.Real
 
 variable {n : ℕ} {β β' : ℝ} {V : ℝ → ℝ}
-variable (hβ : 0 < β) (hβ' : 1 < β') (hββ' : β ≤ β') (hV : Continuous V)
+variable (hβ : 0 < β) (hβ' : 1 < β') (hββ' : β ≤ β') (hV : LowerSemicontinuous V)
 variable (hliminf :
   ((2 * β' / β : ℝ) : EReal) <
     Filter.liminf (fun x : ℝ => ((V x / log |x| : ℝ) : EReal))
@@ -177,7 +177,8 @@ example : Integrable (betaGasWeight n β (fun t => t ^ 2 / 2))
     simp only [Real.rpow_two, sq_abs]
     ring
   have hRatio := hlimit.eventually_gt_atTop (2 * β' / β)
-  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
+  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ'
+    (by fun_prop : Continuous fun t : ℝ => t ^ 2 / 2).lowerSemicontinuous
   filter_upwards [hRatio] with x hx
   exact hx.le
 

@@ -38,6 +38,8 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.notMem_dsupport_iff`.
 * `TauCeti.BundleTest.dsupport_inter_eq_of_forall_tsupport_subset`: maps agreeing on the tests
   supported in an open set have the same support there.
+* `TauCeti.BundleTest.dsupport_comp_of_surjective`: precomposing with a surjection between test
+  spaces that preserves closed supports does not change the support.
 * `TauCeti.BundleTest.isVanishingOn_compl_dsupport`: the localization principle, with
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
@@ -125,6 +127,18 @@ theorem dsupport_subset_dsupport (h : ∀ U, IsOpen U → IsVanishingOn T U → 
     dsupport T' ⊆ dsupport T :=
   compl_subset_compl.2 <| sUnion_subset_sUnion fun U hU ↦ ⟨hU.1, h U hU.1 hU.2⟩
 
+/-- Precomposing a map on bundle tests with a map `L` from the tests of another bundle over the same
+base, which does not enlarge supports, does not enlarge the support: `supp (T ∘ L) ⊆ supp T`. -/
+theorem dsupport_comp_subset_dsupport {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] (T : BundleTest I F V → W)
+    {L : BundleTest I F' V' → BundleTest I F V}
+    (hL : ∀ s, closure {x | L s x ≠ 0} ⊆ closure {x | s x ≠ 0}) :
+    dsupport (T ∘ L) ⊆ dsupport T :=
+  compl_subset_compl.2 <| sUnion_subset_sUnion fun _ hU ↦
+    ⟨hU.1, fun s hs ↦ hU.2 (L s) ((hL s).trans hs)⟩
+
 /-- If two maps on bundle tests agree on the tests supported in an open set `U`, their supports
 agree over `U`. -/
 theorem dsupport_inter_eq_of_forall_tsupport_subset (hU : IsOpen U)
@@ -142,6 +156,21 @@ theorem dsupport_inter_eq_of_forall_tsupport_subset (hU : IsOpen U)
     rw [hAB s (hs.trans inter_subset_right)]
     exact hBN s (hs.trans inter_subset_left)
   exact (key h).antisymm (key fun s hs ↦ (h s hs).symm)
+
+/-- Precomposing a map on bundle tests with a surjection `τ` from the tests of another bundle that
+preserves closed supports, such as the transport of tests along a fibrewise linear equivalence,
+does not change its support. -/
+theorem dsupport_comp_of_surjective {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {τ : BundleTest I F' V' → BundleTest I F V} (hτ : Surjective τ)
+    (h : ∀ s, closure {x | τ s x ≠ 0} = closure {x | s x ≠ 0}) :
+    dsupport (T ∘ τ) = dsupport T := by
+  have key (U : Set M) : IsVanishingOn (T ∘ τ) U ↔ IsVanishingOn T U := by
+    refine ⟨fun hT s hs ↦ ?_, fun hT s hs ↦ hT (τ s) (by rwa [h])⟩
+    obtain ⟨s', rfl⟩ := hτ s
+    exact hT s' (by rwa [← h])
+  simp only [dsupport, key]
 
 end Zero
 
