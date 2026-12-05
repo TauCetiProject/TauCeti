@@ -108,6 +108,31 @@ private theorem taylor_tmul_of_tprod_of_charTwo [CharP R 2] (i j : ℕ) (a : Fin
   simp only [taylor_tmul_of_tprod, InternalGrading.koszulTwist_eq_id_of_charTwo,
     LinearMap.id_apply, ungradedAct_apply]
 
+/-- In characteristic two, the left family of the operations `m_{k,1,j}` with right inputs `b`,
+evaluated at `x`, is the Taylor map with bimodule input `x` and right word `b` on pure left
+words. -/
+private theorem ungradedBimoduleLeftFamily_apply_eq_taylor_of_charTwo [CharP R 2] (j : ℕ)
+    (b : Fin j → B) (x : M) (k : ℕ) (a : Fin k → A) :
+    ungradedBimoduleLeftFamily MM.ungradedAct j b k a x =
+      (MM.taylor ∘ₗ (TensorProduct.mk R _ (TensorWords R B)).flip
+          (TensorWords.of R B j (PiTensorProduct.tprod R b)) ∘ₗ
+        (TensorProduct.mk R (TensorWords R A) M).flip x).compMultilinearMap
+        ((TensorWords.of R A k).compMultilinearMap (PiTensorProduct.tprod R)) a := by
+  simp only [ungradedBimoduleLeftFamily_apply, ← taylor_tmul_of_tprod_of_charTwo,
+    LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.flip_apply,
+    TensorProduct.mk_apply]
+
+/-- In characteristic two, the operations `m_{i,1,k}` with left inputs `a`, evaluated at `x`, are
+the Taylor map with left word `a` and bimodule input `x` on pure right words. -/
+private theorem ungradedAct_apply_eq_taylor_of_charTwo [CharP R 2] (i : ℕ) (a : Fin i → A) (x : M)
+    (k : ℕ) (b : Fin k → B) :
+    MM.ungradedAct i k a b x =
+      (MM.taylor ∘ₗ TensorProduct.mk R _ (TensorWords R B)
+        (TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x)).compMultilinearMap
+        ((TensorWords.of R B k).compMultilinearMap (PiTensorProduct.tprod R)) b := by
+  simp only [← taylor_tmul_of_tprod_of_charTwo, LinearMap.compMultilinearMap_apply,
+    LinearMap.comp_apply, TensorProduct.mk_apply]
+
 /-- In characteristic two, the composite terms of the square of the bar differential on a pure word,
 two operations applied in succession, are the composite terms of the ungraded relation. -/
 private theorem sum_sum_taylor_tmul_taylor_subword_of_charTwo [CharP R 2] (i j : ℕ)
@@ -173,15 +198,9 @@ private theorem sum_taylor_counit_smul_tmul_of_charTwo [CharP R 2] (i j : ℕ) (
   rw [hΦ]
   congr 1
   · exact (ungradedStasheffDiff_apply_eq_of_apply_eq _ _
-      (fun k a' ↦ by
-        simp only [ungradedBimoduleLeftFamily_apply, ← taylor_tmul_of_tprod_of_charTwo,
-          LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-          TensorProduct.mk_apply]) _ _ _).symm
+      (MM.ungradedBimoduleLeftFamily_apply_eq_taylor_of_charTwo j b x) _ _ _).symm
   · exact (ungradedStasheffMul_apply_eq_of_apply_eq _ _
-      (fun k a' ↦ by
-        simp only [ungradedBimoduleLeftFamily_apply, ← taylor_tmul_of_tprod_of_charTwo,
-          LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-          TensorProduct.mk_apply]) _ _).symm
+      (MM.ungradedBimoduleLeftFamily_apply_eq_taylor_of_charTwo j b x) _ _).symm
 
 /-- In characteristic two, the terms of the square of the bar differential on a pure word in which
 the bar differential of `B` acts on the right word are the differential and product terms of the
@@ -201,13 +220,9 @@ private theorem taylor_tmul_coaugmentedBarDifferential_of_charTwo [CharP R 2] (i
   rw [hΦ]
   congr 1
   · exact (ungradedStasheffDiff_apply_eq_of_apply_eq _ _
-      (fun k b' ↦ by
-        simp only [← taylor_tmul_of_tprod_of_charTwo, LinearMap.compMultilinearMap_apply,
-          LinearMap.comp_apply, TensorProduct.mk_apply]) _ _ _).symm
+      (MM.ungradedAct_apply_eq_taylor_of_charTwo i a x) _ _ _).symm
   · exact (ungradedStasheffMul_apply_eq_of_apply_eq _ _
-      (fun k b' ↦ by
-        simp only [← taylor_tmul_of_tprod_of_charTwo, LinearMap.compMultilinearMap_apply,
-          LinearMap.comp_apply, TensorProduct.mk_apply]) _ _).symm
+      (MM.ungradedAct_apply_eq_taylor_of_charTwo i a x) _ _).symm
 
 /-- In characteristic two, the operations of an `A∞` bimodule over DG algebras satisfy the ungraded
 `A∞` bimodule relation: it is the Taylor component of the square of the bar differential on a pure
@@ -288,18 +303,19 @@ theorem toUngradedAInfinityBimodule_toBimodule [CharP R 2] (h : IsNonUnitalDGAlg
   | 0, 0 =>
     rw [toAInfinityAlgebra_m_one_apply,
       IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_zero]
-    exact congrArg d (Fin.append_right a (Fin.cons x b) 0)
+    simp only [Fin.append_left_nil a _ rfl, Fin.cast_refl, Function.comp_apply, id_eq,
+      Fin.cons_zero]
   | 1, 0 =>
     rw [toAInfinityAlgebra_m_two_apply,
       IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_one_zero, smul_eq_mul]
-    exact congrArg₂ (· * ·) (Fin.append_left a (Fin.cons x b) 0)
-      (Fin.append_right a (Fin.cons x b) 0)
+    simp only [Fin.append_left_eq_cons a, Fin.cast_refl, Function.comp_apply, id_eq,
+      Fin.cons_zero, Fin.cons_one]
   | 0, 1 =>
     rw [toAInfinityAlgebra_m_two_apply,
       IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_zero_one,
       op_smul_eq_mul]
-    exact congrArg₂ (· * ·) (Fin.append_right a (Fin.cons x b) 0)
-      (Fin.append_right a (Fin.cons x b) 1)
+    simp only [Fin.append_left_nil a _ rfl, Fin.cast_refl, Function.comp_apply, id_eq,
+      Fin.cons_zero, Fin.cons_one]
   | i + 2, j =>
     rw [toAInfinityAlgebra_m_of_three_le h (by omega),
       IsUngradedDGRightModule.toUngradedAInfinityBimodule_act_add_two]
