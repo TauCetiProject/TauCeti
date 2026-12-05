@@ -72,7 +72,7 @@ the namespace `TauCeti.Symbol`), which rests on the parametrix of the pseudodiff
 * **Localizing `P`.** For a cutoff `ψ` supported where `χ = 1`, the operator with coefficients
   `c i g i ψ` sends `χ T` to `ψ P T`: where `ψ ≠ 0` the derivatives of `χ T` are those of `T`
   (`Distribution.sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered`). Its classical symbol has
-  compact spatial support (`Distribution.exists_cutoff_ofDifferentialSymbol_coefficient_eq`), and on
+  compact spatial support (`TauCeti.exists_cutoff_ofDifferentialSymbol_coefficient_eq`), and on
   `H^{r,p}` its quantization is the differential operator itself
   (`toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul_id` in the namespace
   `TauCeti.ClassicalSymbol`).
@@ -82,7 +82,7 @@ the namespace `TauCeti.Symbol`), which rests on the parametrix of the pseudodiff
   into that ball and is constant outside it gives a differential symbol elliptic above a radius
   independent of the position (`TauCeti.ClassicalSymbol.IsElliptic.exists_isEllipticAbove`), whose
   coefficients agree with those of `P` near `x`
-  (`Distribution.exists_cutoffs_isEllipticAbove_ofDifferentialSymbol`).
+  (`TauCeti.exists_cutoffs_isEllipticAbove_ofDifferentialSymbol`).
 
 The regularity theorem on `H^{r,p}` then gives `φ (χ T) = φ T ∈ H^{s + M,p}` for every cutoff `φ`
 supported where `ψ = 1`.
@@ -120,8 +120,8 @@ acting by transposition, and square systems of such operators, see
   the top-order differential symbol is `i ^ M` times the principal symbol
   `TauCeti.constCoeffPrincipalSymbol` of the operator with frozen coefficients, so the classical
   symbol is elliptic exactly when that principal symbol vanishes at no `ξ ≠ 0` at every position.
-* `Distribution.exists_cutoff_ofDifferentialSymbol_coefficient_eq`,
-  `Distribution.exists_cutoffs_isEllipticAbove_ofDifferentialSymbol`: cutting off differential
+* `TauCeti.exists_cutoff_ofDifferentialSymbol_coefficient_eq`,
+  `TauCeti.exists_cutoffs_isEllipticAbove_ofDifferentialSymbol`: cutting off differential
   symbols and freezing locally elliptic differential symbols away from a point.
 * `Distribution.IsLocallyMemSobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp`,
   `Distribution.IsLocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp`: interior elliptic
@@ -243,14 +243,7 @@ private theorem eventually_isInvertible_differentialSymbol_smul_id {c : ι → �
   exact ContinuousLinearMap.isInvertible_smul_id_iff.2
     (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) (hy ξ hξ))
 
-end TauCeti
-
-namespace Distribution
-
-open TauCeti Metric
-
-variable {n : ℕ} {Ω : Opens (CoordinateSpace n)} {ι : Type*} {t : Finset ι} {c : ι → ℂ}
-  {g : ι → CoordinateSpace n → ℝ} {k : ι → ℕ} {m : ∀ i, Fin (k i) → CoordinateSpace n}
+variable {Ω : Opens (CoordinateSpace n)} {c : ι → ℂ} {g : ι → CoordinateSpace n → ℝ}
 
 /-- The differential symbol with coefficients `c i g i A i`, cut off by `ψ`: the scalar factors
 `c i (g i ψ)` of its coefficients are smooth and compactly supported, and so it has compact spatial
@@ -297,38 +290,7 @@ theorem exists_cutoff_ofDifferentialSymbol_coefficient_eq {V W : Type*} [NormedA
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   simp only [hby i hi, TestFunction.smulLeftCLM_apply, hψy, Complex.real_smul, mul_one]
 
-/-- The analytic core of elliptic regularity: given cutoffs `χ = 1` on the supports of `ψ` and
-`φ`, and a symbol elliptic above some radius whose coefficients are those of `P` where `ψ = 1`
-near the support of `φ`, `ψ P T ∈ H^{s,p}` implies `φ T ∈ H^{s + M,p}`, for `1 < p < ∞`. -/
-private theorem memSobolev_cutoffTempered_of_isEllipticAbove {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ}
-    (hk : ∀ i ∈ t, k i ≤ M) (T : 𝓓'(Ω, ℂ)) {χ ψ φ : 𝓓(Ω, ℂ)}
-    (hχψ : ∀ y ∈ tsupport ψ, χ y = 1) (hχφ : ∀ y ∈ tsupport φ, χ y = 1)
-    {b : ι → CoordinateSpace n → ℂ →L[ℂ] ℂ} (hb : ∀ i ∈ t, ContDiff ℝ ∞ (b i)) {R : ℝ}
-    (hR : (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.IsEllipticAbove R)
-    (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ),
-      ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • ContinuousLinearMap.id ℂ ℂ) {s : ℝ}
-    (hPψ : TemperedDistribution.MemSobolev s p
-      ((∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ)) :
-    TemperedDistribution.MemSobolev (s + M) p (T.cutoffTempered φ) := by
-  -- `u = χ T` has finite order on the `Lᵖ` scale.
-  obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered_of_one_lt hp hp_top χ
-  -- The operator with coefficients cut off by `ψ`, acting on `u`.
-  obtain ⟨hβ, hβc, hc, hcoef⟩ := exists_cutoff_ofDifferentialSymbol_coefficient_eq hg hk _ ψ hb <|
-    hbψ.mono fun _ h ↦ ⟨h.1, fun i _ ↦ h.2 i⟩
-  have hu :=
-    ClassicalSymbol.toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul_id M t m
-      hk hβ hβc _ hp hp_top hr.toBesselPotentialSpace
-  rw [hr.toBesselPotentialSpace_toDistr, sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered hg T
-    hχψ] at hu
-  set φS : 𝓢(CoordinateSpace n, ℂ) := φ.hasCompactSupport.toSchwartzMap φ.contDiff
-  have hφS : (φS : CoordinateSpace n → ℂ) = φ :=
-    funext (φ.hasCompactSupport.toSchwartzMap_toFun φ.contDiff)
-  have hreg := hR.memSobolev_smulLeftCLM_of_memSobolev_quantizeUniformBesselPotentialSpace
-    (hφS ▸ φ.hasCompactSupport) hc (by rwa [hφS]) hp hp_top (s := s) hr.toBesselPotentialSpace
-    (by rw [hu]; exact hPψ)
-  rwa [hφS, hr.toBesselPotentialSpace_toDistr, smulLeftCLM_cutoffTempered T hχφ] at hreg
-
+open Metric in
 /-- The cutoffs of the regularity argument at a point `x ∈ Ω` near which the top-order part of the
 differential symbol with smooth coefficients `B i : ℝⁿ → (V →L[ℂ] W)` is invertible at every
 `ξ ≠ 0`, inside a neighbourhood `U` of `x`: test functions `χ` and `ψ` on `Ω` with `ψ` supported in
@@ -375,6 +337,47 @@ theorem exists_cutoffs_isEllipticAbove_ofDifferentialSymbol {V W : Type*} [Norme
   filter_upwards [nhdsSet_mono (hφs.trans ball_subset_closedBall) hψ1,
     (isOpen_ball.mem_nhdsSet.2 hφs)] with y hy hyb
   exact ⟨by simp [ψ', hy], hbx y (ball_subset_closedBall hyb)⟩
+
+end TauCeti
+
+namespace Distribution
+
+open TauCeti Metric
+
+variable {n : ℕ} {Ω : Opens (CoordinateSpace n)} {ι : Type*} {t : Finset ι} {c : ι → ℂ}
+  {g : ι → CoordinateSpace n → ℝ} {k : ι → ℕ} {m : ∀ i, Fin (k i) → CoordinateSpace n}
+
+/-- The analytic core of elliptic regularity: given cutoffs `χ = 1` on the supports of `ψ` and
+`φ`, and a symbol elliptic above some radius whose coefficients are those of `P` where `ψ = 1`
+near the support of `φ`, `ψ P T ∈ H^{s,p}` implies `φ T ∈ H^{s + M,p}`, for `1 < p < ∞`. -/
+private theorem memSobolev_cutoffTempered_of_isEllipticAbove {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ}
+    (hk : ∀ i ∈ t, k i ≤ M) (T : 𝓓'(Ω, ℂ)) {χ ψ φ : 𝓓(Ω, ℂ)}
+    (hχψ : ∀ y ∈ tsupport ψ, χ y = 1) (hχφ : ∀ y ∈ tsupport φ, χ y = 1)
+    {b : ι → CoordinateSpace n → ℂ →L[ℂ] ℂ} (hb : ∀ i ∈ t, ContDiff ℝ ∞ (b i)) {R : ℝ}
+    (hR : (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.IsEllipticAbove R)
+    (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ),
+      ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • ContinuousLinearMap.id ℂ ℂ) {s : ℝ}
+    (hPψ : TemperedDistribution.MemSobolev s p
+      ((∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ)) :
+    TemperedDistribution.MemSobolev (s + M) p (T.cutoffTempered φ) := by
+  -- `u = χ T` has finite order on the `Lᵖ` scale.
+  obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered_of_one_lt hp hp_top χ
+  -- The operator with coefficients cut off by `ψ`, acting on `u`.
+  obtain ⟨hβ, hβc, hc, hcoef⟩ := exists_cutoff_ofDifferentialSymbol_coefficient_eq hg hk _ ψ hb <|
+    hbψ.mono fun _ h ↦ ⟨h.1, fun i _ ↦ h.2 i⟩
+  have hu :=
+    ClassicalSymbol.toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul_id M t m
+      hk hβ hβc _ hp hp_top hr.toBesselPotentialSpace
+  rw [hr.toBesselPotentialSpace_toDistr, sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered hg T
+    hχψ] at hu
+  set φS : 𝓢(CoordinateSpace n, ℂ) := φ.hasCompactSupport.toSchwartzMap φ.contDiff
+  have hφS : (φS : CoordinateSpace n → ℂ) = φ :=
+    funext (φ.hasCompactSupport.toSchwartzMap_toFun φ.contDiff)
+  have hreg := hR.memSobolev_smulLeftCLM_of_memSobolev_quantizeUniformBesselPotentialSpace
+    (hφS ▸ φ.hasCompactSupport) hc (by rwa [hφS]) hp hp_top (s := s) hr.toBesselPotentialSpace
+    (by rw [hu]; exact hPψ)
+  rwa [hφS, hr.toBesselPotentialSpace_toDistr, smulLeftCLM_cutoffTempered T hχφ] at hreg
 
 /-- **Interior elliptic regularity for differential operators on `H^{s,p}`.** Let `1 < p < ∞`, let
 `P = ∑ i ∈ t, c i g i ∂^(m i)` have smooth real coefficients `g i`, complex constants `c i` and
