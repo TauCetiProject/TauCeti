@@ -72,9 +72,11 @@ the windows for the pair of pants is concentration for the family.
   subsequence of the solutions converges on the whole pair of pants off a finite set `Z` of
   bubbling points with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`.
 
-The energy of the limit, its orbits at the ends, the continuation cylinders on the necks, the
-Floer cylinders of the inner Hamiltonians that break off between the pair of pants and the necks,
-and the bubbles at the bubbling points are not treated here.
+The `C¹` regularity and the energy of the limit, and its orbits at the ends, are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.LimitOrbit`. The
+continuation cylinders on the necks, the Floer cylinders of the inner Hamiltonians that break off
+between the pair of pants and the necks, and the bubbles at the bubbling points are not treated
+here.
 
 ## References
 
