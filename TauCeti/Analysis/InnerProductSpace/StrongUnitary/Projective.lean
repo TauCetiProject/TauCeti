@@ -102,23 +102,26 @@ namespace StrongUnitary
 
 /-- The scalar unitaries `z • 1`, for `z` in the circle `𝕋`, as a group morphism into the strong
 unitary group. -/
-def scalarHom : Circle →* StrongUnitary ℂ H where
-  toFun z := z • 1
-  map_one' := one_smul _ _
-  map_mul' z w := ext fun ξ => by simpa [mul_smul] using smul_comm (z : ℂ) (w : ℂ) ξ
+def scalarHom : Circle →* StrongUnitary ℂ H :=
+  MonoidHom.smulOneHom
 
 @[simp]
 theorem scalarHom_apply (z : Circle) (ξ : H) : scalarHom z ξ = (z : ℂ) • ξ := by
-  simp [scalarHom]
+  simp [scalarHom, circle_smul_apply]
 
 /-- Multiplying by a scalar unitary is the scalar action of the circle. -/
 @[simp]
 theorem scalarHom_mul (z : Circle) (u : StrongUnitary ℂ H) : scalarHom z * u = z • u :=
-  ext fun ξ => by simp
+  smul_one_mul z u
 
 /-- The scalar unitaries are central. -/
 theorem commute_scalarHom (z : Circle) (u : StrongUnitary ℂ H) : Commute (scalarHom z) u :=
-  ext fun ξ => by simp
+  (smul_one_mul z u).trans (mul_smul_one z u).symm
+
+/-- The matrix coefficients `⟪ξ, u η⟫` are continuous on the strong unitary group. -/
+@[fun_prop]
+theorem continuous_inner_apply (ξ η : H) : Continuous fun u : StrongUnitary ℂ H => ⟪ξ, u η⟫_ℂ :=
+  continuous_iff_forall_continuous_inner.1 continuous_id ξ η
 
 @[fun_prop]
 theorem continuous_scalarHom : Continuous (scalarHom (H := H)) :=
@@ -148,22 +151,17 @@ namespace ProjectiveUnitary
 
 open StrongUnitary
 
-/-- A phase does not change the class in the projective unitary group. -/
-@[simp]
-theorem mk_circle_smul (z : Circle) (u : StrongUnitary ℂ H) :
-    ((z • u : StrongUnitary ℂ H) : ProjectiveUnitary H) = u := by
-  rw [← scalarHom_mul, (commute_scalarHom z u).eq, QuotientGroup.eq, mul_inv_rev,
-    inv_mul_cancel_right]
-  exact ⟨z⁻¹, map_inv _ _⟩
-
 /-- Two unitaries have the same class in the projective unitary group exactly when they differ by
 a phase. -/
 theorem mk_eq_mk_iff {u v : StrongUnitary ℂ H} :
     (u : ProjectiveUnitary H) = v ↔ ∃ z : Circle, v = z • u := by
-  refine ⟨fun h => ?_, fun ⟨z, hz⟩ => hz ▸ (mk_circle_smul z u).symm⟩
-  obtain ⟨z, hz⟩ := QuotientGroup.eq.1 h
-  refine ⟨z, ?_⟩
-  rw [← scalarHom_mul, (commute_scalarHom z u).eq, hz, mul_inv_cancel_left]
+  simp [QuotientGroup.eq, scalarHom, inv_mul_eq_iff_eq_mul, eq_comm]
+
+/-- A phase does not change the class in the projective unitary group. -/
+@[simp]
+theorem mk_circle_smul (z : Circle) (u : StrongUnitary ℂ H) :
+    ((z • u : StrongUnitary ℂ H) : ProjectiveUnitary H) = u :=
+  (mk_eq_mk_iff.2 ⟨z, rfl⟩).symm
 
 /-! ### The domain of the local section -/
 
@@ -181,8 +179,7 @@ theorem mk_mem_localSectionDomain_iff {ξ : H} {u : StrongUnitary ℂ H} :
   simpa [inner_smul_right] using hv
 
 theorem isOpen_localSectionDomain (ξ : H) : IsOpen (localSectionDomain ξ) :=
-  QuotientGroup.isOpenMap_coe _ <|
-    (continuous_iff_forall_continuous_inner.1 continuous_id ξ ξ).isOpen_preimage _ isOpen_ne
+  QuotientGroup.isOpenMap_coe _ <| (continuous_inner_apply ξ ξ).isOpen_preimage _ isOpen_ne
 
 /-- For `ξ ≠ 0`, the identity lies in `W_ξ`, so `W_ξ` is an identity neighbourhood. -/
 theorem one_mem_localSectionDomain {ξ : H} (hξ : ξ ≠ 0) : 1 ∈ localSectionDomain ξ := by
@@ -209,22 +206,18 @@ theorem iUnion_localSectionDomain [Nontrivial H] :
 private def normalize (ξ : H) (u : StrongUnitary ℂ H) : StrongUnitary ℂ H :=
   if ⟪ξ, u ξ⟫_ℂ = 0 then 1 else Circle.exp (-Complex.arg ⟪ξ, u ξ⟫_ℂ) • u
 
-/-- The phase `Circle.exp (-arg c)` of the coefficient is `‖c‖ / c` for `c ≠ 0`. -/
-private theorem coe_exp_neg_arg {c : ℂ} (hc : c ≠ 0) :
-    (Circle.exp (-Complex.arg c) : ℂ) = ‖c‖ / c := by
-  rw [eq_div_iff hc, Circle.exp_neg_arg_mul_self]
-
 private theorem normalize_circle_smul (ξ : H) (z : Circle) (u : StrongUnitary ℂ H) :
     normalize ξ (z • u) = normalize ξ u := by
   have hc : ⟪ξ, (z • u) ξ⟫_ℂ = z * ⟪ξ, u ξ⟫_ℂ := by simp [inner_smul_right]
   by_cases h : ⟪ξ, u ξ⟫_ℂ = 0
   · simp only [normalize, hc, h, mul_zero, ↓reduceIte]
   simp only [normalize, hc, mul_eq_zero, Circle.coe_ne_zero, false_or, h, ↓reduceIte, smul_smul]
+  -- Both phases rotate `⟪ξ, u ξ⟫` to its modulus.
   congr 1
   ext
-  rw [Circle.coe_mul, coe_exp_neg_arg (mul_ne_zero z.coe_ne_zero h), coe_exp_neg_arg h,
-    norm_mul, Circle.norm_coe, one_mul]
-  field_simp [z.coe_ne_zero]
+  refine mul_right_cancel₀ h ?_
+  simp only [Circle.coe_mul, mul_assoc, Circle.exp_neg_arg_mul_self, norm_mul, Circle.norm_coe,
+    one_mul]
 
 /-- The **local section** `s_ξ [U] = (conj ⟪ξ, U ξ⟫ / ‖⟪ξ, U ξ⟫‖) • U` of the quotient map
 `U(H)_s → PU(H)` over `W_ξ = TauCeti.ProjectiveUnitary.localSectionDomain ξ`. The phase is written
@@ -294,8 +287,7 @@ theorem continuousOn_localSection (ξ : H) :
   induction p using QuotientGroup.induction_on with | H u => ?_
   have h := mk_mem_localSectionDomain_iff.1 hp
   rw [ContinuousAt, QuotientGroup.nhds_eq, tendsto_map'_iff]
-  have hc : Continuous fun v : StrongUnitary ℂ H => ⟪ξ, v ξ⟫_ℂ :=
-    continuous_iff_forall_continuous_inner.1 continuous_id ξ ξ
+  have hc := continuous_inner_apply ξ ξ
   -- Near `u` the coefficient stays nonzero, where the section is the phase-normalized unitary.
   have heq : (fun v : StrongUnitary ℂ H => Circle.exp (-Complex.arg ⟪ξ, v ξ⟫_ℂ) • v) =ᶠ[𝓝 u]
       localSection ξ ∘ (↑) :=
@@ -307,7 +299,7 @@ theorem continuousOn_localSection (ξ : H) :
     refine ((Complex.continuous_ofReal.comp continuous_norm).continuousAt.div continuousAt_id
       h).congr ?_
     filter_upwards [isOpen_ne.mem_nhds h] with c hc
-    exact (coe_exp_neg_arg hc).symm
+    exact ((eq_div_iff hc).2 (Circle.exp_neg_arg_mul_self c)).symm
   exact ((hphase.comp_of_eq hc.continuousAt rfl).smul continuousAt_id).congr heq
 
 /-- The image of `W_ξ` under the local section is the set of unitaries whose diagonal coefficient
@@ -350,7 +342,7 @@ theorem isGδ_setOf_inner_pos (ξ : H) : IsGδ {u : StrongUnitary ℂ H | 0 < �
     simp_rw [Complex.pos_iff]
     exact (isOpen_lt continuous_const Complex.continuous_re).isGδ.inter
       (isClosed_eq continuous_const Complex.continuous_im).isGδ
-  exact hpos.preimage (continuous_iff_forall_continuous_inner.1 continuous_id ξ ξ)
+  exact hpos.preimage (continuous_inner_apply ξ ξ)
 
 /-- For separable `H` the projective unitary group `PU(H)` is a Polish space, hence, being a
 topological group, a Polish group. -/
