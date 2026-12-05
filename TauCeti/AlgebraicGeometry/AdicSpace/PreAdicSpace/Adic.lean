@@ -349,8 +349,8 @@ theorem comp_hom_base_apply (f : X ⟶ Y) (g : Y ⟶ Z) (x : X.obj) :
 
 /-- The underlying map of an isomorphism of adic spaces is a homeomorphism. -/
 theorem isHomeomorph_hom_base_of_isIso (f : X ⟶ Y) [IsIso f] : IsHomeomorph f.hom.base :=
-  (TopCat.homeoOfIso (PreAdicSpace.forgetToTop.mapIso
-    ((ObjectProperty.ι PreAdicSpace.isAdic).mapIso (asIso f)))).isHomeomorph
+  have : IsIso f.hom := (ObjectProperty.ι PreAdicSpace.isAdic).map_isIso f
+  PreAdicSpace.isHomeomorph_base_of_isIso f.hom
 
 /-- The restriction `X|_{f⁻¹(V)} ⟶ Y|_V` of a morphism `f : X ⟶ Y` of adic spaces over an open
 `V : Opens Y.obj`. -/

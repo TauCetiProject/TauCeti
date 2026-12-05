@@ -17,7 +17,8 @@ known to exist. A morphism `f : X ⟶ Y` of adic spaces is *separated*
 (`TauCeti.AdicSpace.IsSeparated`) if it is locally of weakly finite type, `X` is locally stably
 sheafy, and the image of the diagonal `X ⟶ X ×_Y X` is closed in the underlying space of the fibre
 product of adic spaces. The first two conditions make `X ×_Y X` exist
-(`TauCeti.AdicSpace.hasPullback_self_of_locallyOfWeaklyFiniteType`): a morphism locally of weakly
+(`TauCeti.AdicSpace.hasPullback_self_of_locallyOfWeaklyFiniteType`, in
+`TauCeti.AlgebraicGeometry.AdicSpace.Pullback.WeaklyFiniteType`): a morphism locally of weakly
 finite type is adic, so this is the case of `hasPullback_of_locallyOfWeaklyFiniteType_left` with
 both factors equal to `f`. Huber works under his standing hypothesis (1.1.1), which supplies
 these fibre products; here the hypotheses that do so are part of the definition, which is
@@ -73,18 +74,14 @@ universe u
 
 variable {X Y : AdicSpace.{u}}
 
-/-- **The self-product of a morphism locally of weakly finite type exists.** If `f : X ⟶ Y` is
-locally of weakly finite type and `X` is locally stably sheafy, then `X ×_Y X` exists in
-`AdicSpace` (Huber 1996, Proposition 1.2.2(b)), since `f` is adic. -/
-theorem hasPullback_self_of_locallyOfWeaklyFiniteType {f : X ⟶ Y}
-    (hf : LocallyOfWeaklyFiniteType f) (hX : X.IsLocallyStablySheafy) : HasPullback f f :=
-  hasPullback_of_locallyOfWeaklyFiniteType_left hf hf.isAdic hX
-
 /-- **Separated morphisms of adic spaces** (Huber 1996, Definition 1.3.1): `f : X ⟶ Y` is
 *separated* if it is locally of weakly finite type, `X` is locally stably sheafy, so that the
 fibre product `X ×_Y X` exists in `AdicSpace`, and the image of the diagonal `X ⟶ X ×_Y X` is a
-closed subset of the underlying space of that fibre product of adic spaces. -/
-def IsSeparated : MorphismProperty AdicSpace.{u} := fun X _ f ↦
+closed subset of the underlying space of that fibre product of adic spaces.
+
+The type is `MorphismProperty AdicSpace` written out, so that `IsSeparated` is visibly
+proposition-valued and its namespace hosts the dot-notation API below. -/
+def IsSeparated : ∀ ⦃X Y : AdicSpace.{u}⦄, (X ⟶ Y) → Prop := fun X _ f ↦
   LocallyOfWeaklyFiniteType f ∧ X.IsLocallyStablySheafy ∧
     ∃ h : HasPullback f f, IsClosed (Set.range (@pullback.diagonal _ _ _ _ f h).hom.base)
 
@@ -150,7 +147,7 @@ theorem IsSeparated.isClosed_range_lift {P : AdicSpace.{u}} {p q : P ⟶ X} {f :
   ((isSeparated_iff_of_isPullback hs).mp hf).2.2
 
 /-- Separatedness is invariant under isomorphisms of the source and of the target. -/
-instance IsSeparated.respectsIso : IsSeparated.{u}.RespectsIso := by
+instance IsSeparated.respectsIso : MorphismProperty.RespectsIso IsSeparated.{u} := by
   refine MorphismProperty.RespectsIso.mk _ (fun {Z X Y} e f hf ↦ ?_) (fun {X Y W} e f hf ↦ ?_)
   · -- precomposition with `e : Z ≅ X`: transport a fibre product square of `f` along `e`
     have := hf.hasPullback
