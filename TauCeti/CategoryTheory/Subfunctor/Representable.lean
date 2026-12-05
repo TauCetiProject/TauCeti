@@ -121,29 +121,34 @@ noncomputable def quotientSieveIso [φ.Full] [φ.Faithful]
     (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
       e_A.homEquiv f ∈ R.obj d) :
     (φ ⋙ H_b) ≅ R.toFunctor :=
-  NatIso.ofComponents
-    (fun d ↦ (Equiv.ofBijective
-      (fun x : H_b.obj (φ.obj d) ↦
-        (⟨e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)),
-          h_mem _ _ (φ.map_preimage _).symm⟩ : R.toFunctor.obj d))
-      ((Function.bijective_iff_existsUnique _).mpr fun ⟨y, hy⟩ ↦ by
-        obtain ⟨g, hg, huniq⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
-        refine ⟨e_b.homEquiv g, Subtype.ext ?_, fun x hx ↦ ?_⟩
-        · dsimp only
-          rw [Equiv.symm_apply_apply, hg, φ.preimage_map, Equiv.apply_symm_apply]
-        · refine e_b.homEquiv.symm.injective ?_
-          rw [Equiv.symm_apply_apply]
-          refine huniq (e_b.homEquiv.symm x) ?_
-          have hx' : e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) = y :=
-            congrArg Subtype.val hx
-          have hpre : φ.preimage (q ≫ e_b.homEquiv.symm x) = e_A.homEquiv.symm y := by
-            rw [← hx', Equiv.symm_apply_apply]
-          rw [← hpre, φ.map_preimage])).toIso)
-    fun {d d'} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext <| by
-      simp only [Functor.comp_map, ConcreteCategory.comp_apply, Equiv.toIso, TypeCat.hom_ofHom,
-        TypeCat.Fun.coe_mk, Equiv.ofBijective_apply, toFunctor_map_val]
-      rw [← e_A.homEquiv_comp, ← e_b.homEquiv_symm_comp, ← Category.assoc, φ.preimage_comp,
-        φ.preimage_map]
+  let p : (φ ⋙ H_b) ⟶ H_A :=
+    { app d := TypeCat.ofHom fun x ↦ e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x))
+      naturality {d d'} f := ConcreteCategory.hom_ext _ _ fun x ↦ by
+        simp only [Functor.comp_map, ConcreteCategory.comp_apply, TypeCat.hom_ofHom,
+          TypeCat.Fun.coe_mk]
+        rw [← e_A.homEquiv_comp, ← e_b.homEquiv_symm_comp, ← Category.assoc, φ.preimage_comp,
+          φ.preimage_map] }
+  have : ∀ d, Mono (p.app d) := fun d ↦
+    (mono_iff_injective (p.app d)).mpr fun x₁ x₂ hx ↦ by
+      have hpre : φ.preimage (q ≫ e_b.homEquiv.symm x₁) =
+          φ.preimage (q ≫ e_b.homEquiv.symm x₂) := e_A.homEquiv.injective hx
+      have hmem : e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x₂)) ∈ R.obj d :=
+        h_mem _ _ (φ.map_preimage _).symm
+      obtain ⟨g, _, huniq⟩ := h_factor _ hmem
+      have h1 : e_b.homEquiv.symm x₁ = g := huniq _ (by rw [← hpre, φ.map_preimage])
+      have h2 : e_b.homEquiv.symm x₂ = g := huniq _ (φ.map_preimage _).symm
+      exact e_b.homEquiv.symm.injective (h1.trans h2.symm)
+  have : Mono p := NatTrans.mono_of_mono_app p
+  have hrange : range p = R := Subfunctor.ext (funext fun d ↦ Set.ext fun y ↦ by
+    constructor
+    · rintro ⟨x, rfl⟩
+      exact h_mem _ _ (φ.map_preimage _).symm
+    · intro hy
+      obtain ⟨g, hg, _⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
+      refine ⟨e_b.homEquiv g, ?_⟩
+      simp only [p, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Equiv.symm_apply_apply, hg,
+        φ.preimage_map, Equiv.apply_symm_apply])
+  isoOfRangeEq p hrange
 
 /-- Evaluating the forward map of `quotientSieveIso` on `x : H_b.obj (φ.obj d)` lifts
 `q ≫ e_b.homEquiv.symm x` along `φ` and applies `e_A.homEquiv`. -/
@@ -157,8 +162,13 @@ theorem quotientSieveIso_hom_app_apply [φ.Full] [φ.Faithful]
     (ConcreteCategory.hom (X := H_b.obj (φ.obj d)) (Y := ↥(R.obj d))
       ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom.app d) x).val =
       e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) := by
-  simp only [quotientSieveIso, NatIso.ofComponents_hom_app, Equiv.toIso, TypeCat.hom_ofHom,
-    TypeCat.Fun.coe_mk, Equiv.ofBijective_apply]
+  have h : ((R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom ≫ R.ι).app d x =
+      e_A.homEquiv (φ.preimage (q ≫ e_b.homEquiv.symm x)) := by
+    dsimp only [quotientSieveIso]
+    rw [isoOfRangeEq_hom_ι]
+    simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+  simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, ι_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk] using h
 
 /-- The inverse of `quotientSieveIso` at `y : R.toFunctor.obj d` sends `y` to the unique
 morphism `g : b ⟶ φ.obj d` factoring `φ.map (e_A.homEquiv.symm y.val)` through `q`. -/

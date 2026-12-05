@@ -73,19 +73,16 @@ theorem quotientSieveIso_hom_comp_freeHomAddEquiv_symm [φ.Full] [φ.Faithful]
       Functor.whiskerRight R.ι AddCommGrpCat.free ≫
       (e_A.freeHomAddEquiv (φ ⋙ F)).symm x =
     φ.whiskerLeft ((e_b.freeHomAddEquiv F).symm (F.map q x)) := by
+  rw [← Category.assoc, ← Functor.whiskerRight_comp]
   ext d : 2
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app]
   refine AddCommGrpCat.free_hom_ext fun g ↦ ?_
   refine (ConcreteCategory.comp_apply _ _ _).trans ?_
   rw [AddCommGrpCat.free_map_apply]
-  refine (ConcreteCategory.comp_apply _ _ _).trans ?_
-  rw [AddCommGrpCat.free_map_apply]
-  simp only [ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Functor.comp_obj, toFunctor_obj,
-    quotientSieveIso_hom_app_apply]
-  rw [AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.freeMk_eq_of,
-    e_A.freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply,
-    e_b.freeHomAddEquiv_symm_apply_app_of]
-  simp only [Functor.comp_map, φ.map_preimage, Functor.map_comp,
+  simp only [ConcreteCategory.comp_apply, ι_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk, Functor.comp_obj, toFunctor_obj, quotientSieveIso_hom_app_apply,
+    AddCommGrpCat.freeMk_eq_of, e_A.freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply,
+    e_b.freeHomAddEquiv_symm_apply_app_of, Functor.comp_map, φ.map_preimage, Functor.map_comp,
     AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
 
 /-- If `φ : C' ⥤ C` is full, `R : Subfunctor H_A` contains every morphism `f : A ⟶ d` whose image
