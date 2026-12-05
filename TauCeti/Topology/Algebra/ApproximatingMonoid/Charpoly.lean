@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.ApproximatingMonoid
 
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.Algebra.UniformMulAction
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
 /-!

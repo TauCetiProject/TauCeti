@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+
 /-!
 # Evaluation of the characteristic matrix
 
@@ -16,6 +18,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
+
+`Matrix.coeff_charpoly_eq_zero`: the coefficients of `det (X - A)` above the dimension vanish.
 -/
 
 public section
@@ -38,3 +42,10 @@ theorem Matrix.charpoly_eq_of_map_eq_conj {R K n : Type*} [CommRing R] [CommRing
     {P : (Matrix n n K)ˣ} (h : A.map f = P * B.map f * P⁻¹) : A.charpoly = B.charpoly := by
   refine Polynomial.map_injective f hf ?_
   rw [← charpoly_map, ← charpoly_map, h, coe_units_inv, charpoly_units_conj]
+
+/-- The coefficients of `det (X - A)` above the dimension vanish. -/
+theorem Matrix.coeff_charpoly_eq_zero {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι R) {k : ℕ} (hk : Fintype.card ι < k) :
+    A.charpoly.coeff k = 0 := by
+  nontriviality R
+  exact coeff_eq_zero_of_natDegree_lt ((Matrix.charpoly_natDegree_eq_dim A).trans_lt hk)
