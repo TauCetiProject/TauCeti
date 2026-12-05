@@ -117,21 +117,11 @@ private theorem unpairSnd_eq (d : ℕ) (l : List ℕ) :
 private theorem exists_unpairTakeCode {f : ℕ → ℕ} (hf : Primrec f) :
     ∃ c : Code, ∀ (O : ℕ →. ℕ) (d : ℕ) (l : List ℕ),
       Code.eval O c (Nat.pair d (encode l)) =
-        Part.some (encode ((l.take d).map f ++ l.drop d)) := by
-  have hprim : Primrec fun p : ℕ =>
-      encode (((ofNat (List ℕ) p.unpair.2).take p.unpair.1).map f ++
-        (ofNat (List ℕ) p.unpair.2).drop p.unpair.1) :=
-    Primrec.encode.comp
-      (Primrec.list_append.comp
-        (Primrec.list_map
-          (Primrec.list_take.comp (Primrec.fst.comp Primrec.unpair)
-            ((Primrec.ofNat (List ℕ)).comp (Primrec.snd.comp Primrec.unpair)))
-          (hf.comp Primrec.snd).to₂)
-        (Primrec.list_drop.comp (Primrec.fst.comp Primrec.unpair)
-          ((Primrec.ofNat (List ℕ)).comp (Primrec.snd.comp Primrec.unpair))))
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hprim.to_comp
-  exact ⟨c, fun O d l => by
-    simpa [Nat.unpair_pair, ofNat_encode] using hc O (Nat.pair d (encode l))⟩
+        Part.some (encode ((l.take d).map f ++ l.drop d)) :=
+  (Code.exists_code_of_computable₂ (Primrec.list_append.comp
+      (Primrec.list_map Primrec.list_take (hf.comp Primrec.snd).to₂)
+      Primrec.list_drop).to₂.to_comp).imp
+    fun _ hc O d l => by simpa using hc O d l
 
 private noncomputable def unpairFstBase : Code :=
   (exists_unpairTakeCode (Primrec.fst.comp Primrec.unpair)).choose

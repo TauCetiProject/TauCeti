@@ -24,7 +24,9 @@ dominance used in dominant affine group quotients. Since a continuous map with d
 carries preconnectedness to its target, connectedness of prime spectra descends along a
 homomorphism with nil kernel, and in particular along an injective one.
 
-A subset of the prime spectrum containing every minimal prime is dense. This is how
+A subset of the prime spectrum containing every minimal prime is dense, since every point of an
+open set specializes from a minimal prime in that open set
+(`PrimeSpectrum.exists_mem_minimalPrimes_le_of_isOpen`). This is how
 generic properties, such as freeness of a module at the minimal primes of a reduced ring, are
 turned into dense subsets of the spectrum. In particular the basic open set `D(a)` of a
 nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. A basic open set
@@ -162,14 +164,21 @@ theorem iSup_basicOpen_eq_compl_zeroLocus (s : Set R) :
     Set.iUnion_of_singleton_coe]
   rfl
 
+/-- Every point of an open subset of the prime spectrum is a specialization of the generic point
+of an irreducible component, that is, of a minimal prime, lying in the same open subset. -/
+theorem exists_mem_minimalPrimes_le_of_isOpen {z : PrimeSpectrum R} {U : Set (PrimeSpectrum R)}
+    (hU : IsOpen U) (hz : z ∈ U) :
+    ∃ w : PrimeSpectrum R, w.asIdeal ∈ minimalPrimes R ∧ w ≤ z ∧ w ∈ U := by
+  obtain ⟨P, hP, hPz⟩ := Ideal.exists_minimalPrimes_le (J := z.asIdeal) bot_le
+  exact ⟨⟨P, hP.1.1⟩, hP, hPz, ((le_iff_specializes _ _).mp hPz).mem_open hU hz⟩
+
 /-- A subset of the prime spectrum containing every minimal prime is dense: every nonempty open
 set contains a minimal prime, namely a generization of any of its points. -/
 theorem dense_of_forall_mem_minimalPrimes {s : Set (PrimeSpectrum R)}
     (hs : ∀ (p : Ideal R) (hp : p ∈ minimalPrimes R), ⟨p, hp.1.1⟩ ∈ s) : Dense s := by
   refine dense_iff_inter_open.mpr fun U hU ⟨x, hx⟩ ↦ ?_
-  obtain ⟨q, hq, hqx⟩ := Ideal.exists_minimalPrimes_le (J := x.asIdeal) bot_le
-  have hspec : (⟨q, hq.1.1⟩ : PrimeSpectrum R) ⤳ x := (le_iff_specializes _ _).mp hqx
-  exact ⟨_, hspec.mem_open hU hx, hs q hq⟩
+  obtain ⟨w, hw, -, hwU⟩ := exists_mem_minimalPrimes_le_of_isOpen hU hx
+  exact ⟨w, hwU, hs _ hw⟩
 
 /-- If there are finitely many minimal primes, a dense open contains each of them. -/
 theorem mem_of_isOpen_of_dense_of_mem_minimalPrimes
@@ -214,8 +223,8 @@ theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
 /-- For an ideal `I` of a commutative ring `S` contained in the Jacobson radical of `S`, an open
 subset of the prime spectrum of `S` contains the zero locus of `I` exactly when it is the whole
 spectrum. -/
-theorem zeroLocus_subset_iff_eq_top_of_le_jacobson_bot {S : Type*} [CommRing S] {I : Ideal S}
-    (hI : I ≤ Ideal.jacobson ⊥) {U : TopologicalSpace.Opens (PrimeSpectrum S)} :
+theorem zeroLocus_subset_iff_eq_top_of_le_jacobson {S : Type*} [CommRing S] {I : Ideal S}
+    (hI : I ≤ Ring.jacobson S) {U : TopologicalSpace.Opens (PrimeSpectrum S)} :
     zeroLocus (I : Set S) ⊆ U ↔ U = ⊤ := by
   refine ⟨fun hU ↦ TopologicalSpace.Opens.coe_eq_univ.mp (Set.eq_univ_of_forall fun x ↦ ?_),
     fun hU ↦ ?_⟩
@@ -225,7 +234,7 @@ theorem zeroLocus_subset_iff_eq_top_of_le_jacobson_bot {S : Type*} [CommRing S] 
       U.isOpen (hU ?_)
     -- a maximal ideal contains the Jacobson radical, so `m` is a point of `V(I)`
     rw [mem_zeroLocus, SetLike.coe_subset_coe]
-    exact hI.trans (Ideal.jacobson_bot.trans_le (Ring.jacobson_le_of_isMaximal m))
+    exact hI.trans (Ring.jacobson_le_of_isMaximal m)
   · rw [hU, TopologicalSpace.Opens.coe_top]
     exact Set.subset_univ _
 

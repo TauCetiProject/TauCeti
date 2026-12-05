@@ -33,6 +33,8 @@ the representation of a logistic variable as a difference of independent Gumbel 
   random-variable form `TauCeti.Probability.hasLaw_affine_gumbelMeasure`;
 * `TauCeti.Probability.measurable_gumbelMeasure` proves measurability in the parameters;
 * `TauCeti.Probability.cdf_gumbelMeasure_eq` computes the cdf;
+* `TauCeti.Probability.measureReal_le_of_hasLaw_gumbelMeasure` gives the corresponding event
+  probability for a random variable with the Gumbel law;
 * `TauCeti.Probability.support_gumbelMeasure` identifies its topological support;
 * `TauCeti.Probability.quantile_gumbelMeasure` computes the quantile, and
   `TauCeti.Probability.upperQuantile_gumbelMeasure` shows that the upper quantile agrees with it;
@@ -155,6 +157,16 @@ theorem cdf_gumbelMeasure_eq (hs : 0 < s) (m x : ℝ) :
   have := isProbabilityMeasure_gumbelMeasure hs m
   rw [cdf_eq_real, measureReal_def, gumbelMeasure_Iic hs,
     ENNReal.toReal_ofReal (Real.exp_nonneg _)]
+
+/-- A random variable with positive-scale Gumbel law has cumulative probability
+`P(X ≤ x) = exp (-exp (-(x - m) / s))`. -/
+theorem measureReal_le_of_hasLaw_gumbelMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℝ} (hs : 0 < s) (hX : HasLaw X (gumbelMeasure m s) P)
+    (x : ℝ) :
+    P.real {ω | X ω ≤ x} = Real.exp (-Real.exp (-((x - m) / s))) := by
+  let _ := isProbabilityMeasure_gumbelMeasure hs m
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_gumbelMeasure_eq hs]
 
 /-- The cdf of a positive-scale Gumbel law is strictly increasing. -/
 theorem strictMono_cdf_gumbelMeasure (hs : 0 < s) (m : ℝ) :

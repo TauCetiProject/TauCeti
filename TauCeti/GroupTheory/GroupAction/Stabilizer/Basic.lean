@@ -69,8 +69,6 @@ normality of it is equivalent to freeness of the action of the image.
 
 ## Main results
 
-* `MulAction.finiteIndex_stabilizer`: the stabilizer of a point of a finite type has finite
-  index.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
@@ -115,6 +113,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `TauCeti.cardStabilizerOnOrbit_orbitRelQuotientSumEquiv_symm`: the splitting
   `TauCeti.MulAction.orbitRelQuotientSumEquiv` of the orbit space of an action on `α ⊕ β`
   preserves the stabiliser orders.
+* `MulAction.smul_eq_self_of_mem_sup_of_normal`: a point fixed by `j⁻¹(I)` (`I ◁ G`) and by
+  lifts of every element of `V' ≤ G` is fixed by `j⁻¹(I ⊔ V')`.
 * `TauCeti.card_stabilizer_eq_card_ker_mul_card_stabilizer`: the stabiliser order divides by
   `Nat.card f.ker` along a surjection `f`, with
   `TauCeti.card_stabilizer_eq_card_subgroup_mul_card_stabilizer_quotient` the quotient-map
@@ -321,7 +321,7 @@ distinct from `a` has the same stabilizer as `a`. -/
 theorem normalizer_stabilizer_eq_self_iff (a : α) :
     Subgroup.normalizer (stabilizer G a : Set G) = stabilizer G a ↔
       ∀ g : G, stabilizer G (g • a) = stabilizer G a → g • a = a := by
-  rw [le_antisymm_iff, and_iff_left Subgroup.le_normalizer, IsConcreteLE.le_iff]
+  rw [le_antisymm_iff, and_iff_left Subgroup.le_normalizer, IsMemLE.le_iff_mem_imp_mem]
   simp only [mem_normalizer_stabilizer_iff, mem_stabilizer_iff]
 
 end MulAction
@@ -396,7 +396,7 @@ theorem cardStabilizerOnOrbit_mk (a : α) :
 /-- The stabiliser order of an orbit divides the order of the group. -/
 theorem cardStabilizerOnOrbit_dvd_card (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit q ∣ Nat.card G := by
-  induction q using Quotient.inductionOn' with | h a => ?_
+  induction q using Quotient.inductionOn with | h a => ?_
   rw [cardStabilizerOnOrbit_mk]
   exact Subgroup.card_subgroup_dvd_card _
 
@@ -447,7 +447,7 @@ theorem card_stabilizer_congr (φ : G ≃* H) {f : α → β} (a : α)
 theorem cardStabilizerOnOrbit_orbitRelQuotientCongr (φ : G ≃* H) (e : α ≃ β)
     (he : ∀ (g : G) (a : α), e (g • a) = φ g • e a) (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit (MulAction.orbitRelQuotientCongr φ e he q) = cardStabilizerOnOrbit q :=
-  Quotient.inductionOn' q fun a ↦ by simpa only [MulAction.orbitRelQuotientCongr_mk,
+  Quotient.inductionOn q fun a ↦ by simpa only [MulAction.orbitRelQuotientCongr_mk,
     cardStabilizerOnOrbit_mk] using card_stabilizer_congr φ a (he · a) fun _ h ↦ e.injective h
 
 end Congr
@@ -473,7 +473,7 @@ theorem cardStabilizerOnOrbit_orbitRelQuotientSumEquiv_symm
     (s : MulAction.orbitRel.Quotient G α ⊕ MulAction.orbitRel.Quotient G β) :
     cardStabilizerOnOrbit (MulAction.orbitRelQuotientSumEquiv.symm s) =
       s.elim cardStabilizerOnOrbit cardStabilizerOnOrbit := by
-  rcases s with (q | q) <;> induction q using Quotient.inductionOn' <;>
+  rcases s with (q | q) <;> induction q using Quotient.inductionOn <;>
     simp only [MulAction.orbitRelQuotientSumEquiv_symm_inl_mk,
       MulAction.orbitRelQuotientSumEquiv_symm_inr_mk, cardStabilizerOnOrbit_mk, Sum.elim_inl,
       Sum.elim_inr] <;>
@@ -711,14 +711,18 @@ end MonoidHom
 
 namespace MulAction
 
-open scoped Pointwise
-
-/-- The stabilizer of any point under a group action on a finite type has finite index. -/
-theorem finiteIndex_stabilizer {G X : Type*} [Group G] [MulAction G X] [Finite X] (x : X) :
-    (stabilizer G x).FiniteIndex := by
-  have : Finite (G ⧸ stabilizer G x) :=
-    Finite.of_equiv (orbit G x) (orbitEquivQuotientStabilizer G x)
-  exact Subgroup.finiteIndex_of_finite_quotient
+/-- If `I ◁ G` is normal, `x` is fixed by `j⁻¹(I)`, and every element of `V' ≤ G` lifts along `j`
+to an element of `Γ` fixing `x`, then `x` is fixed by `j⁻¹(I ⊔ V')`. -/
+theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G] [MulAction Γ X]
+    (j : Γ →* G) {I V' : Subgroup G} [I.Normal] {x : X} (hI : ∀ g : Γ, j g ∈ I → g • x = x)
+    (hV : ∀ v ∈ V', ∃ t : Γ, t • x = x ∧ j t = v) {g : Γ} (hg : j g ∈ I ⊔ V') :
+    g • x = x := by
+  obtain ⟨i, hi, v, hv, h_eq⟩ := Subgroup.mem_sup_of_normal_left.mp hg
+  obtain ⟨t, ht, hjt⟩ := hV v⁻¹ (V'.inv_mem hv)
+  have hgt : j (g * t) ∈ I := by simpa [map_mul, ← h_eq, hjt] using hi
+  calc g • x = g • (t • x) := by rw [ht]
+    _ = (g * t) • x := (mul_smul g t x).symm
+    _ = x := hI _ hgt
 
 end MulAction
 

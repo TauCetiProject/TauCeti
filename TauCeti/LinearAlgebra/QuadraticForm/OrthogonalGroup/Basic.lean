@@ -806,7 +806,7 @@ theorem coe_orthogonalToGeneralLinear
       LinearMap.toMatrix' (g : (n → R) ≃ₗ[R] (n → R)).toLinearMap := by
   ext i j
   simp only [orthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The coordinate inclusion of an orthogonal group is injective. -/
 theorem orthogonalToGeneralLinear_injective
@@ -848,7 +848,7 @@ theorem coe_specialOrthogonalToGeneralLinear
       LinearMap.toMatrix' (g : (n → R) ≃ₗ[R] (n → R)).toLinearMap := by
   ext i j
   simp only [specialOrthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- A special orthogonal transformation acts on coordinate vectors through its general-linear
 matrix. -/
@@ -857,7 +857,7 @@ theorem specialOrthogonalToGeneralLinear_mulVec
     (g : specialOrthogonalGroup Q) (v : n → R) :
     (((specialOrthogonalToGeneralLinear Q g : Matrix.GeneralLinearGroup n R) :
       Matrix n n R) *ᵥ v) = ((g : (n → R) ≃ₗ[R] (n → R)) v) := by
-  rw [coe_specialOrthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_coe]
+  rw [coe_specialOrthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
 
 /-- The coordinate inclusion of a special orthogonal group is injective. -/
 theorem specialOrthogonalToGeneralLinear_injective
@@ -1453,7 +1453,7 @@ not two, on a nonzero finite-dimensional space. On the zero space the two groups
 theorem index_specialOrthogonalWithin [Nontrivial V] (hQ : Q.Nondegenerate) :
     (specialOrthogonalWithin Q).index = 2 := by
   rw [specialOrthogonalWithin, Subgroup.index_ker, range_orthogonalDet hQ,
-    card_rootsOfUnity_two (NeZero.ne 2)]
+    card_rootsOfUnity_two_eq_two_iff.2 (NeZero.ne 2)]
 
 end DetField
 

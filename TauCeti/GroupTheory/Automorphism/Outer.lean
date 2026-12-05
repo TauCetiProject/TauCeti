@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The outer automorphism group of a group
@@ -40,6 +41,8 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
 * `TauCeti.OuterAut.congr`: the isomorphism of outer automorphism groups induced by an isomorphism
   of groups.
 * `TauCeti.OuterAut.mulEquivOfIsMulCommutative`: for commutative `G`, `OuterAut G ≃* MulAut G`.
+* `MonoidHom.outerAutMulActionOfCommMonoid`: for a commutative monoid `K`, the based action
+  `φ • ρ = ρ ∘ φ⁻¹` of `MulAut G` on `G →* K` descends to `OuterAut G`.
 
 ## Main results
 
@@ -47,11 +50,17 @@ For commutative `G` every inner automorphism is trivial, and `OuterAut G` is `Mu
   `φ * conj g * φ⁻¹ = conj (φ g)` (`MulAut.mul_conj_mul_inv`).
 * `MulAut.ker_conj`: the kernel of `MulAut.conj` is the centre, and the inner automorphisms are
   all trivial exactly when `G` is commutative (`MulAut.range_conj_eq_bot_iff`).
+* `MulAut.conj_injective_iff`: conjugation is injective exactly when the centre is trivial.
+* `MulAut.centralizer_range_conj_eq_bot`: over a group with trivial centre, the inner automorphisms
+  have trivial centralizer in the automorphism group.
+* `MulAut.quotientCenterEquivRangeConj`: conjugation induces an isomorphism from the quotient by the
+  centre onto the inner automorphism subgroup, using `QuotientGroup.quotientKerEquivRange`.
 * `MulAut.map_congr_range_conj`: transport along an isomorphism `e`, which sends `conj g` to
   `conj (e g)` (`MulAut.congr_conj`), identifies the inner automorphism subgroups.
 * `MulAut.congr_inv'`: transport along the inversion `G ≃* Gᵐᵒᵖ` is `MulEquiv.op`.
 * `TauCeti.OuterAut.mk_eq_one_iff` and `TauCeti.OuterAut.mk_eq_mk_iff`: two automorphisms have the
   same outer class exactly when they differ by an inner automorphism.
+* `TauCeti.OuterAut.instSubsingleton`: the outer automorphism group of a trivial group is trivial.
 
 ## References
 
@@ -80,10 +89,49 @@ theorem ker_conj : (conj : G →* MulAut G).ker = Subgroup.center G := by
     Subgroup.mem_center_iff, mul_inv_eq_iff_eq_mul]
   exact forall_congr' fun _ ↦ eq_comm
 
+/-- Conjugation induces an isomorphism from `G ⧸ Subgroup.center G` to the inner
+automorphism subgroup `(MulAut.conj : G →* MulAut G).range`. -/
+noncomputable def quotientCenterEquivRangeConj (G : Type*) [Group G] :
+    G ⧸ Subgroup.center G ≃* (conj : G →* MulAut G).range :=
+  (QuotientGroup.quotientMulEquivOfEq ker_conj.symm).trans
+    (QuotientGroup.quotientKerEquivRange conj)
+
+/-- The isomorphism `quotientCenterEquivRangeConj` sends the class of `g` to conjugation by `g`
+as an element of the inner automorphism subgroup. -/
+@[simp] theorem quotientCenterEquivRangeConj_apply_mk (g : G) :
+    quotientCenterEquivRangeConj G (QuotientGroup.mk g) = conj.rangeRestrict g := by
+  rw [quotientCenterEquivRangeConj, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk]
+  exact Subtype.ext (MonoidHom.coe_rangeRestrict conj g).symm
+
+/-- The inverse of `quotientCenterEquivRangeConj` sends conjugation by `g` to the class of `g`. -/
+@[simp] theorem quotientCenterEquivRangeConj_symm_apply (g : G) :
+    (quotientCenterEquivRangeConj G).symm (conj.rangeRestrict g) = QuotientGroup.mk g :=
+  (quotientCenterEquivRangeConj G).symm_apply_eq.mpr (quotientCenterEquivRangeConj_apply_mk g)
+
 /-- Every inner automorphism is trivial exactly when `G` is commutative. -/
 theorem range_conj_eq_bot_iff : (conj : G →* MulAut G).range = ⊥ ↔ IsMulCommutative G := by
   rw [MonoidHom.range_eq_bot_iff, ← MonoidHom.ker_eq_top_iff, ker_conj,
     Subgroup.center_eq_top_iff]
+
+/-- The conjugation homomorphism `G →* MulAut G` is injective exactly when `G` has trivial
+centre. -/
+theorem conj_injective_iff :
+    Function.Injective (conj : G →* MulAut G) ↔ Subgroup.center G = ⊥ := by
+  rw [← MonoidHom.ker_eq_bot_iff, ker_conj]
+
+/-- Over a group with trivial centre, the only automorphism commuting with every inner
+automorphism is the identity. -/
+theorem centralizer_range_conj_eq_bot (h : Subgroup.center G = ⊥) :
+    Subgroup.centralizer ((conj : G →* MulAut G).range : Set (MulAut G)) = ⊥ := by
+  refine eq_bot_iff.2 fun φ hφ ↦ Subgroup.mem_bot.2 (MulEquiv.ext fun g ↦ ?_)
+  -- `φ` commutes with `conj g`, so `conj (φ g) = φ * conj g * φ⁻¹ = conj g`.
+  have hc : conj g * φ = φ * conj g :=
+    Subgroup.mem_centralizer_iff.1 hφ _ (SetLike.mem_coe.2 (MonoidHom.mem_range.2 ⟨g, rfl⟩))
+  have hφg : conj (φ g) = conj g := by
+    rw [← mul_conj_mul_inv, ← hc, mul_inv_cancel_right]
+  rw [one_apply]
+  exact conj_injective_iff.2 h hφg
 
 /-- Transport along an isomorphism `e` carries the inner automorphisms of `G` onto those of
 `H`. -/
@@ -126,6 +174,11 @@ abbrev mk : MulAut G →* OuterAut G :=
 theorem mk_conj (g : G) : ((MulAut.conj g : MulAut G) : OuterAut G) = 1 :=
   (QuotientGroup.eq_one_iff _).mpr ⟨g, rfl⟩
 
+/-- The outer automorphism group of a trivial group is trivial. -/
+instance instSubsingleton [Subsingleton G] : Subsingleton (OuterAut G) :=
+  have : Subsingleton (MulAut G) := DFunLike.subsingleton_cod
+  QuotientGroup.mk_surjective.subsingleton
+
 /-- The outer class of an automorphism is trivial exactly when the automorphism is inner. -/
 theorem mk_eq_one_iff {φ : MulAut G} : (φ : OuterAut G) = 1 ↔ ∃ g : G, MulAut.conj g = φ :=
   QuotientGroup.eq_one_iff φ
@@ -161,6 +214,16 @@ theorem congr_symm (e : G ≃* H) : (congr e).symm = congr e.symm :=
 theorem congr_trans (e : G ≃* H) (f : H ≃* K) : congr (e.trans f) = (congr e).trans (congr f) := by
   ext φ
   obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective φ
+  simp
+
+/-- Transport of outer automorphisms along an inner automorphism is the identity. -/
+@[simp]
+theorem congr_conj (g : G) : congr (MulAut.conj g) = MulEquiv.refl (OuterAut G) := by
+  ext a
+  obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
+  have hf : MulAut.congr (MulAut.conj g) f = MulAut.conj g * f * (MulAut.conj g)⁻¹ :=
+    MulEquiv.ext fun _ ↦ rfl
+  rw [congr_mk, hf, MulEquiv.refl_apply]
   simp
 
 /-- Inversion `Gᵐᵒᵖ ≃* G`, `op g ↦ g⁻¹`, identifies the outer automorphism group of the opposite
@@ -208,6 +271,45 @@ theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
     (φ : TauCeti.OuterAut G) • c = φ • c := by
   rfl
 
+/-- Changing the source group by an isomorphism intertwines the outer automorphism actions. -/
+theorem congr_outerAut_smul {G' : Type*} [Group G'] (e : G ≃* G')
+    (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
+    congr e (a • c) = TauCeti.OuterAut.congr e a • congr e c := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+  refine c.induction_on fun ρ ↦ ?_
+  simp only [outerAut_coe_smul, TauCeti.OuterAut.congr_mk, smul_conjugacyClass,
+    congr_conjugacyClass]
+  congr 1
+  ext g
+  simp [MulAut.congr_apply]
+
+/-- The target homomorphism intertwines the actions of outer automorphisms of the source. -/
+theorem postcomp_outerAut_smul {L : Type*} [Group L] (f : K →* L)
+    (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
+    postcomp f (a • c) = a • postcomp f c := by
+  obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
+  rw [outerAut_coe_smul, outerAut_coe_smul, postcomp_smul]
+
 end ConjugacyClass
+
+section CommMonoid
+
+variable {G K : Type*} [Group G] [CommMonoid K]
+
+/-- For a commutative target, the based action descends to an action of the outer automorphism
+group on homomorphisms. -/
+instance outerAutMulActionOfCommMonoid : MulAction (TauCeti.OuterAut G) (G →* K) :=
+  MulAction.ofEndHom <| QuotientGroup.lift _
+    (MulAction.toEndHom (M := MulAut G) (α := G →* K)) <| by
+      rintro _ ⟨g, rfl⟩
+      exact funext (conj_smul_eq_self_of_commMonoid g)
+
+/-- For a commutative target, the outer class of an automorphism acts as the automorphism. -/
+@[simp]
+theorem outerAut_coe_smul (φ : MulAut G) (ρ : G →* K) :
+    (φ : TauCeti.OuterAut G) • ρ = φ • ρ :=
+  rfl
+
+end CommMonoid
 
 end MonoidHom

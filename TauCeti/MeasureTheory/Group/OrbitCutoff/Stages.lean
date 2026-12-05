@@ -24,11 +24,14 @@ deduces two criteria for the integral of a continuous left `Γ`-invariant functi
   multiple of the integral of `F` over `Γ \ G`.
 * `Subgroup.integral_cutoffMeasure_stages`: if `(z, a) ↦ i(a) T(z)` carries `m × ν` to `μ`, with
   `i(Λ) = Γ`, the integral over `Γ \ G` is an iterated integral with inner integral over `Λ \ H`.
+  `Subgroup.lintegral_cutoffMeasure_stages` is the nonnegative version, allowing infinite integrals.
 * `MeasureTheory.Measure.cosetMeasure μ ν i`: the measure computing integrals over `i(H) \ G`, and
   `MeasureTheory.Measure.measurePreserving_cosetMeasure`, its unfolding along a closed embedding
   `i : H → G`.
 * `Subgroup.integral_cutoffMeasure_eq_integral_cosetMeasure`: the case of a closed embedding
   `i : H → G`, with outer integral over `i(H) \ G`.
+  `Subgroup.lintegral_cutoffMeasure_eq_lintegral_cosetMeasure` is the corresponding nonnegative
+  formula.
 * `Subgroup.integral_cutoffMeasure_eq_zero_of_mean`: the integral vanishes if an average of right
   translates by elements of a closed subgroup `H ⊇ Γ` multiplies `F` by `a`, while these elements
   scale the Haar measure of `H` by `d ≠ a`.
@@ -118,6 +121,58 @@ end MeasureTheory.Measure
 
 namespace Subgroup
 
+section Unfolding
+
+variable {G H : Type*} [Group G] [MeasurableSpace G] [Group H] [MeasurableSpace H]
+  (Λ : Subgroup H) {Γ : Subgroup G} [Countable Λ] [MeasurableSingletonClass Λ]
+  [MeasurableSMul₂ Λ H] [MeasurableSMul₂ Γ G]
+  [HasOrbitCutoff (count : Measure Λ) H] [HasOrbitCutoff (count : Measure Γ) G]
+  (μ : Measure G) (ν : Measure H) [SFinite ν] [SMulInvariantMeasure Λ H ν]
+
+-- The unfolding argument extracted from `Subgroup.integral_cutoffMeasure_stages`.
+private theorem identDistrib_cutoffMeasure_stages {Z E : Type*}
+    [MeasurableSpace Z] [MeasurableSpace E] {m : Measure Z}
+    (T : Z → G) {i : H →* G} (hi : Injective i)
+    (hT : MeasurePreserving (fun p : Z × H ↦ i p.2 * T p.1) (m.prod ν) μ) (hΓ : Λ.map i = Γ)
+    {F : G → E} (hF : Measurable F) (hF_inv : ∀ γ ∈ Γ, ∀ g, F (γ * g) = F g) :
+    IdentDistrib F (fun p : Z × H ↦ F (i p.2 * T p.1)) (Γ.cutoffMeasure μ)
+      (m.prod (Λ.cutoffMeasure ν)) := by
+  let e : Λ ≃* Γ := (Λ.equivMapOfInjective i hi).trans (.subgroupCongr hΓ)
+  have he (l : Λ) : (e l : G) = i l := by
+    simp only [e, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+      Subgroup.coe_equivMapOfInjective_apply]
+  let : MeasurableInv Λ := ⟨measurable_of_countable Inv.inv⟩
+  have hs := measurePreserving_cutoffMeasure (ν := (count : Measure Λ)) (μ := ν)
+  -- Map only the fibre; the outer measure `m` need not be s-finite.
+  have hprod : MeasurePreserving (Prod.map id (fun p : H × Λ ↦ p.2 • p.1))
+      (m.prod ((Λ.cutoffMeasure ν).prod count)) (m.prod ν) := by
+    refine ⟨measurable_id.prodMap hs.measurable, ?_⟩
+    rw [← map_prod_map _ _ measurable_id hs.measurable, Measure.map_id, hs.map_eq]
+  have h_unfold : MeasurePreserving (fun p : (Z × H) × Λ ↦ e p.2 • (i p.1.2 * T p.1.1))
+      ((m.prod (Λ.cutoffMeasure ν)).prod count) μ := by
+    convert hT.comp (hprod.comp (measurePreserving_prodAssoc m (Λ.cutoffMeasure ν) count)) using 1
+    funext p
+    -- Reassociation sends `((z, h), l)` to `(z, (h, l))`, then unfolding replaces `h` by `l • h`.
+    change (e p.2 : G) * (i p.1.2 * T p.1.1) = i ((p.2 : H) * p.1.2) * T p.1.1
+    rw [he, map_mul, mul_assoc]
+  exact identDistrib_cutoffMeasure_of_measurePreserving e.toEquiv.measurePreserving_count h_unfold
+    hF hT.measurable fun γ ↦ hF_inv γ γ.property
+
+/-- **Nonnegative unfolding in stages.** Let `i : H → G` be injective with `i(Λ) = Γ`, and let
+`(z, h) ↦ i(h) T(z)` carry `m × ν` to `μ`, where `ν` is s-finite and invariant under left
+multiplication by `Λ`. Assume `Λ` is countable and both subgroup actions admit cutoffs for counting
+measure. For a measurable left `Γ`-invariant function `F`, the integral over `Γ \ G` is the
+iterated integral over `Z` and `Λ \ H`, even when it is infinite. -/
+theorem lintegral_cutoffMeasure_stages {Z : Type*} [MeasurableSpace Z] {m : Measure Z}
+    (T : Z → G) {i : H →* G} (hi : Injective i)
+    (hT : MeasurePreserving (fun p : Z × H ↦ i p.2 * T p.1) (m.prod ν) μ) (hΓ : Λ.map i = Γ)
+    {F : G → ℝ≥0∞} (hF : Measurable F) (hF_inv : ∀ γ ∈ Γ, ∀ g, F (γ * g) = F g) :
+    (∫⁻ g, F g ∂Γ.cutoffMeasure μ) = ∫⁻ z, ∫⁻ h, F (i h * T z) ∂Λ.cutoffMeasure ν ∂m := by
+  have h_dist := Λ.identDistrib_cutoffMeasure_stages μ ν T hi hT hΓ hF hF_inv
+  exact h_dist.lintegral_eq.trans (lintegral_prod _ h_dist.aemeasurable_snd)
+
+end Unfolding
+
 variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
@@ -166,19 +221,8 @@ theorem integral_cutoffMeasure_stages {Z : Type*} [MeasurableSpace Z] {m : Measu
     (hF_int : Integrable F (Γ.cutoffMeasure μ)) :
     Integrable (fun z ↦ ∫ a, F (i a * T z) ∂Λ.cutoffMeasure ν) m ∧
       ∫ g, F g ∂Γ.cutoffMeasure μ = ∫ z, ∫ a, F (i a * T z) ∂Λ.cutoffMeasure ν ∂m := by
-  -- `((z, a), l) ↦ i(l) i(a) T(z)` unfolds `(m × Λ.cutoffMeasure ν) × count` to `μ`, so `F` on
-  -- `Γ \ G` is distributed as `(z, a) ↦ F (i(a) T(z))`; then Fubini.
-  let e : Λ ≃* Γ := (Λ.equivMapOfInjective _ hi).trans (.subgroupCongr hΓ)
   have : Countable Λ := countable_of_Lindelof_of_discrete
-  have h_unfold : MeasurePreserving (fun p : (Z × H) × Λ ↦ e p.2 • (i p.1.2 * T p.1.1))
-      ((m.prod (Λ.cutoffMeasure ν)).prod count) μ := by
-    simpa [Function.comp_def, MeasurableEquiv.prodAssoc, Subgroup.smul_def, e, mul_assoc] using
-      hT.comp (((MeasurePreserving.id m).prod measurePreserving_cutoffMeasure).comp
-        (measurePreserving_prodAssoc m (Λ.cutoffMeasure ν) count))
-  have h_dist : IdentDistrib F (fun p : Z × H ↦ F (i p.2 * T p.1)) (Γ.cutoffMeasure μ)
-      (m.prod (Λ.cutoffMeasure ν)) :=
-    identDistrib_cutoffMeasure_of_measurePreserving e.toEquiv.measurePreserving_count h_unfold hF
-      hT.measurable fun γ ↦ hF_inv γ γ.property
+  have h_dist := Λ.identDistrib_cutoffMeasure_stages μ ν T hi hT hΓ hF hF_inv
   have h_int := h_dist.integrable_snd hF_int
   exact ⟨h_int.integral_prod_left, h_dist.integral_eq.trans (integral_prod _ h_int)⟩
 
@@ -196,6 +240,26 @@ theorem integral_cutoffMeasure_eq_integral_cosetMeasure [ν.IsMulRightInvariant]
   have : DiscreteTopology (Λ.map i) := (hi.isEmbedding.homeomorphImage Λ).discreteTopology
   exact integral_cutoffMeasure_stages Λ μ ν (fun g ↦ g) hi.injective
     (measurePreserving_cosetMeasure μ ν hi) rfl hF hF_inv hF_int
+
+omit [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H] in
+/-- **Nonnegative integration in stages along a closed subgroup.** Let `i : H → G` be a closed
+embedding and `Λ` a discrete subgroup of `H`. For left Haar measures `μ` and `ν`, with `ν` also
+right invariant, the integral of a measurable left `i(Λ)`-invariant function over `i(Λ) \ G`
+is the iterated integral over `i(H) \ G` and `Λ \ H`, even when it is infinite. -/
+theorem lintegral_cutoffMeasure_eq_lintegral_cosetMeasure [ν.IsMulRightInvariant] {i : H →* G}
+    (hi : IsClosedEmbedding i) {F : G → ℝ≥0∞} (hF : Measurable F)
+    (hinv : ∀ (l : Λ) g, F (i l * g) = F g) :
+    (∫⁻ g, F g ∂(Λ.map i).cutoffMeasure μ) =
+      ∫⁻ g, ∫⁻ h, F (i h * g) ∂Λ.cutoffMeasure ν ∂μ.cosetMeasure ν i := by
+  have : LocallyCompactSpace H := hi.locallyCompactSpace
+  have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
+  have : T2Space H := hi.isEmbedding.t2Space
+  have : DiscreteTopology (Λ.map i) := (hi.isEmbedding.homeomorphImage Λ).discreteTopology
+  have : Countable Λ := countable_of_Lindelof_of_discrete
+  refine Λ.lintegral_cutoffMeasure_stages μ ν id hi.injective
+    (μ.measurePreserving_cosetMeasure ν hi) rfl hF ?_
+  rintro γ ⟨l, hl, rfl⟩ g
+  exact hinv ⟨l, hl⟩ g
 
 /-! ### Vanishing of quotient integrals by averaging or by a twist -/
 

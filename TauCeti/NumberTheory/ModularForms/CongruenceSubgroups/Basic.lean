@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Basic
@@ -64,9 +65,10 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.Gamma1_le_Gamma1_of_dvd`, `CongruenceSubgroup.Gamma0_le_Gamma0_of_dvd`,
   `CongruenceSubgroup.Gamma_le_Gamma_of_dvd`: all three families are antitone in the level,
   `Γ(N) ≤ Γ(M)` whenever `M ∣ N`.
-* `CongruenceSubgroup.index_Gamma`: `[SL₂(ℤ) : Γ(N)] = |SL₂(ℤ/Nℤ)|`; in particular
-  `CongruenceSubgroup.index_Gamma_two`: `[SL₂(ℤ) : Γ(2)] = 6` and
-  `CongruenceSubgroup.index_Gamma_three`: `[SL₂(ℤ) : Γ(3)] = 24`.
+* `CongruenceSubgroup.quotientGammaEquiv`, `CongruenceSubgroup.quotientGammaEquiv_mk`,
+  `CongruenceSubgroup.index_Gamma`: `(SL₂(ℤ) ⧸ Γ(N)) ≃* SL₂(ℤ/Nℤ)` and hence
+  `[SL₂(ℤ) : Γ(N)] = |SL₂(ℤ/Nℤ)|`; in particular `CongruenceSubgroup.index_Gamma_two`:
+  `[SL₂(ℤ) : Γ(2)] = 6` and `CongruenceSubgroup.index_Gamma_three`: `[SL₂(ℤ) : Γ(3)] = 24`.
 * `CongruenceSubgroup.ker_map_intCast_zmod`, `CongruenceSubgroup.map_eq_one_of_mem_Gamma`,
   `CongruenceSubgroup.mem_Gamma_iff_dvd`: `Γ(N)` is the kernel of reduction modulo `N`, and its
   membership is equivalent to four entrywise integer divisibilities (valid at `N = 0` as well).
@@ -93,9 +95,11 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.mem_Gamma1_of_mul_eq`: a matrix of `SL(2, ℤ)` carrying an integral matrix
   that is `!![1, *; 0, *]` modulo `N` to another such matrix lies in `Γ₁(N)`.
 * `CongruenceSubgroup.isUnit_intCast_apply_zero_zero_of_mem_Gamma0`,
-  `CongruenceSubgroup.isUnit_intCast_apply_one_one_of_mem_Gamma0`, and
-  `CongruenceSubgroup.isCoprime_apply_one_one_of_mem_Gamma0`: a `Γ₀(N)` matrix has unit diagonal
-  entries modulo `N`, and in particular lower-right entry coprime to `N`.
+  `CongruenceSubgroup.isUnit_intCast_apply_one_one_of_mem_Gamma0`,
+  `CongruenceSubgroup.isCoprime_apply_one_one_of_mem_Gamma0`, and
+  `CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0`: a `Γ₀(N)` matrix has unit diagonal
+  entries modulo `N`, lower-right entry coprime to `N`, and odd lower-right entry when `N` is
+  even.
 * `CongruenceSubgroup.intCast_apply_zero_zero_mul_apply_one_one_of_mem_Gamma0`: modulo its
   level, a `Γ₀(N)` matrix has mutually inverse diagonal entries.
 * `CongruenceSubgroup.intCast_add_natCast_mul_of_mem_Gamma0` and
@@ -118,6 +122,8 @@ infrastructure independent of the diamond operators.
   finite index in every subgroup of `SL(2, ℤ)` after mapping to `GL₂(ℝ)`.
 * `TauCeti.Gamma1_one_map_eq_SL`: at level one, the image of `Γ₁(1)` in `GL₂(ℝ)` is the full
   modular group `𝒮ℒ`.
+* `TauCeti.conjJ_mem_Gamma0`, `TauCeti.conjJ_mem_Gamma1`: conjugation by `diag(-1, 1)`
+  (`Matrix.SpecialLinearGroup.conjJ`) preserves `Γ₀(N)` and `Γ₁(N)`.
 * `CongruenceSubgroup.mapGL_mem_normalizer_Gamma1_map` and
   `CongruenceSubgroup.Gamma1_map_inv_conjAct_eq`:
   `(Gamma1 N).map (mapGL S)` is invariant under conjugation by `Γ₀(N)` elements in `GL₂(S)`,
@@ -142,7 +148,8 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.neg_one_mem_Gamma0` and
   `CongruenceSubgroup.Gamma0Map_toHomUnits_negOne`: `-I ∈ Γ₀(N)`, with lower-right entry the
   unit `-1`; `CongruenceSubgroup.Gamma0.negOne` packages `-I` as an element of `Γ₀(N)`, with the
-  simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne` and `CongruenceSubgroup.Gamma0Map_negOne`;
+  simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne`, `CongruenceSubgroup.Gamma0.negOne_inv` and
+  `CongruenceSubgroup.Gamma0Map_negOne`;
   `CongruenceSubgroup.neg_one_mem_Gamma1_iff`: `-I ∈ Γ₁(N) ↔ N ∣ 2`, and
   `CongruenceSubgroup.neg_one_mem_Gamma_iff`: `-I ∈ Γ(N) ↔ N ∣ 2`.
 * `CongruenceSubgroup.T_zpow_mem_Gamma1`: every integer power of the translation matrix `T` lies
@@ -257,13 +264,33 @@ theorem mem_Gamma_iff_dvd {N : ℕ} {γ : SL(2, ℤ)} :
   simp only [eq_comm (b := (1 : ZMod N)), ← ZMod.intCast_eq_intCast_iff_dvd_sub, Int.cast_one,
     ZMod.intCast_zmod_eq_zero_iff_dvd]
 
+section
+
+attribute [local instance] Gamma_normal
+
+/-- **Canonical isomorphism `(SL(2, ℤ) ⧸ Γ(N)) ≃* SL(2, ZMod N)`** induced by entrywise reduction
+modulo `N` and strong approximation (`Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`). -/
+noncomputable def quotientGammaEquiv (N : ℕ) :
+    (SL(2, ℤ) ⧸ Gamma N) ≃* SL(2, ZMod N) :=
+  QuotientGroup.liftEquiv (Gamma N)
+    Matrix.SpecialLinearGroup.map_intCast_zmod_surjective
+    (ker_map_intCast_zmod N).symm
+
+/-- `quotientGammaEquiv N` evaluates on coset representatives by entrywise reduction modulo `N`. -/
+@[simp]
+theorem quotientGammaEquiv_mk (N : ℕ) (γ : SL(2, ℤ)) :
+    quotientGammaEquiv N (QuotientGroup.mk γ) =
+      Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ :=
+  QuotientGroup.liftEquiv_mk _ _ _ γ
+
+end
+
 /-- **The index of the principal congruence subgroup** is the order of `SL₂(ℤ/Nℤ)`: `Γ(N)` is
 the kernel of reduction modulo `N`, which is surjective by strong approximation
 (`Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`). At `N = 0` both sides are `0`. -/
 theorem index_Gamma (N : ℕ) : (Gamma N).index = Nat.card SL(2, ZMod N) := by
-  rw [Gamma, Subgroup.index_ker,
-    MonoidHom.range_eq_top.mpr Matrix.SpecialLinearGroup.map_intCast_zmod_surjective,
-    Subgroup.card_top]
+  let := Gamma_normal N
+  rw [Subgroup.index_eq_card, Nat.card_congr (quotientGammaEquiv N).toEquiv]
 
 /-- Reduction `SL₂(ℤ) → SL₂(ℤ/Nℤ) / ⟨-1⟩` is surjective. -/
 theorem mk'_comp_map_intCast_zmod_surjective :
@@ -433,6 +460,13 @@ theorem isCoprime_apply_one_one_of_mem_Gamma0 {N : ℕ} {γ : SL(2, ℤ)} (hγ :
   obtain ⟨q, hq⟩ := mem_Gamma0_iff_dvd.mp hγ
   exact ⟨γ 0 0, -(γ 0 1 * q),
     by linear_combination Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ + γ 0 1 * hq⟩
+
+/-- The lower-right entry of a `Γ₀(N)` matrix at an even level `N` is odd. -/
+theorem odd_apply_one_one_of_mem_Gamma0 {N : ℕ} (hN : Even N) {γ : SL(2, ℤ)}
+    (hγ : γ ∈ Gamma0 N) : Odd (γ 1 1) :=
+  γ.odd_apply_one_of_even_apply_zero
+    (even_iff_two_dvd.mpr (dvd_trans (Int.natCast_dvd_natCast.mpr (even_iff_two_dvd.mp hN))
+      (mem_Gamma0_iff_dvd.mp hγ)))
 
 /-- **The first column of a `Γ₀(N)` matrix collapses under a natural-number shear**:
 `a + j c ≡ a` modulo `N` for every `j : ℕ`, because `c ≡ 0`. Stated with the casts already
@@ -686,6 +720,11 @@ def Gamma0.negOne (N : ℕ) : ↥(Gamma0 N) := ⟨-1, neg_one_mem_Gamma0⟩
 
 @[simp]
 lemma Gamma0.coe_negOne (N : ℕ) : (Gamma0.negOne N : SL(2, ℤ)) = -1 := (rfl)
+
+/-- `-I ∈ Γ₀(N)` is an involution. -/
+@[simp]
+lemma Gamma0.negOne_inv (N : ℕ) : (Gamma0.negOne N)⁻¹ = Gamma0.negOne N :=
+  Subtype.ext <| by simp
 
 /-- The lower-right entry of `-I ∈ Γ₀(N)` is `-1`. -/
 @[simp]
@@ -1393,5 +1432,15 @@ theorem Gamma1_one_map_eq_SL : (CongruenceSubgroup.Gamma1 1).map (mapGL ℝ) = �
   have h : CongruenceSubgroup.Gamma1 1 = ⊤ :=
     top_unique (CongruenceSubgroup.Gamma_one_top ▸ CongruenceSubgroup.Gamma_le_Gamma1 1)
   simp [h, MonoidHom.range_eq_map]
+
+/-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₀(N)`. -/
+lemma conjJ_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) :
+    conjJ γ ∈ CongruenceSubgroup.Gamma0 N := by
+  simpa [CongruenceSubgroup.Gamma0_mem] using hγ
+
+/-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₁(N)`. -/
+lemma conjJ_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma1 N) :
+    conjJ γ ∈ CongruenceSubgroup.Gamma1 N := by
+  simpa [CongruenceSubgroup.Gamma1_mem] using hγ
 
 end TauCeti

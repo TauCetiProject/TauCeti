@@ -57,6 +57,8 @@ derivative applies.
   the differential.
 * `TauCeti.isLocalFrameOn_degreeOneEquiv_iff`: real one-forms are a frame of the cotangent bundle
   on a set exactly when their values are a basis of every cotangent space over it.
+* `ContMDiffAt.contMDiffAt_mextDeriv_ofFunction`: the differential of a function that is `C^(n+1)`
+  at a point is a `C^n` degree-one form there, on a `C¹` manifold.
 * `TauCeti.SmoothForm.degreeOneEquiv_mextDerivₗ`: the section of the exterior derivative `df` of a
   smooth function is its manifold derivative.
 * `ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv_uncurry`,
@@ -227,6 +229,15 @@ theorem isSmoothForm_ofSubsingleton_iff {n : WithTop ℕ∞}
   rw [isSmoothForm_def, ← isSmoothBundleForm_def]
   exact isSmoothBundleForm_ofSubsingleton_iff
 
+/-- The differential of a function that is `C^(n+1)` at `x` is a `C^n` section at `x`. -/
+theorem _root_.ContMDiffAt.contMDiffAt_mextDeriv_ofFunction {n : WithTop ℕ∞} {f : M → F} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) f x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) n
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F) y (mextDeriv (RoughForm.ofFunction I f) y))
+      x := by
+  simp only [mextDeriv_ofFunction]
+  exact contMDiffAt_ofSubsingleton_iff.2 hf.contMDiffAt_totalSpaceMk_mvfderiv
+
 end OnceDifferentiable
 
 section OnceDifferentiable
@@ -334,6 +345,15 @@ theorem contMDiffAt_sectionAlong_degreeOneEquiv_iff {EN HN N : Type*} [NormedAdd
   conv_rhs => rw [hu]
   simp
 
+/-- The values of a smooth one-form along a smooth map form a smooth section of the bundle of
+linear maps along that map. -/
+theorem contMDiff_degreeOneEquiv_comp {EN HN N : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN} [TopologicalSpace N]
+    [ChartedSpace HN N] {b : N → M} (α : SmoothForm I M F 1) (hb : ContMDiff J I ∞ b) :
+    ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) (b y) (degreeOneEquiv α (b y))) :=
+  fun y ↦ contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 ((α.contMDiff.comp hb) y)
+
 /-- A smooth one-form sends the one-element family `![-v]` to minus its value on `![v]`. -/
 @[simp]
 theorem apply_neg_vec (φ : SmoothForm I M F 1) (x : M) (v : TangentSpace I x) :
@@ -345,6 +365,12 @@ form evaluates the one-element family `![v]`. -/
 theorem degreeOneEquiv_coe_apply (φ : SmoothForm I M F 1) (x : M) (v : TangentSpace I x) :
     (degreeOneEquiv φ x : TangentSpace I x →ₗ[ℝ] F) v = φ.val x ![v] := by
   rw [ContinuousLinearMap.coe_coe, degreeOneEquiv_apply_apply_vec]
+
+/-- The section of a difference of smooth one-forms at `x` is the difference of their sections at
+`x`. (Not a simp lemma: `simp` proves it through `map_sub`.) -/
+theorem degreeOneEquiv_sub_apply (φ ψ : SmoothForm I M F 1) (x : M) :
+    degreeOneEquiv (φ - ψ) x = degreeOneEquiv φ x - degreeOneEquiv ψ x := by
+  rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
 
 /-- The sections of two smooth one-forms agree at `x` exactly when the forms agree at `x`. -/
 theorem degreeOneEquiv_apply_inj {φ ψ : SmoothForm I M F 1} {x : M} :

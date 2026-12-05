@@ -63,8 +63,11 @@ estimates that describe a Cauchy-type integral far from its data.
   inverted closure as closure; inverting an unbounded preconnected set maps it into the
   complementary component of `0`; and for a set with bounded complement and a centre outside its
   closure, the inverted frontier as frontier.
-* `TauCeti.mapsTo_inv_ball_diff_singleton_compl_closedBall`: the inversion maps the punctured ball
-  of radius `R⁻¹` about `0` outside the closed ball of radius `R`.
+* `TauCeti.mapsTo_inv_ball_diff_singleton_compl_closedBall` and
+  `TauCeti.mapsTo_inv_compl_closedBall_ball_diff_singleton`: the inversion maps the punctured ball
+  of radius `R⁻¹` about `0` outside the closed ball of radius `R`, and, for `R > 0`, back.
+* `TauCeti.setOf_le_norm_div_sub_one_subset_closedBall`: a closed ball containing the superlevel
+  set of `‖z / (z - 1)‖` at every threshold strictly above one.
 * `TauCeti.norm_inv_sub_le_of_mem_closedBall`, `TauCeti.norm_inv_sub_pow_le_of_mem_closedBall`
   and `TauCeti.norm_inv_sub_sub_inv_sub_le_of_mem_closedBall`: on a closed ball `closedBall c r`
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
@@ -178,6 +181,32 @@ theorem mapsTo_inv_ball_diff_singleton_compl_closedBall (R : ℝ) :
   simp only [mem_ball_zero_iff, mem_singleton_iff] at hw hw0
   have hR : 0 < R := inv_pos.1 ((norm_nonneg w).trans_lt hw)
   simpa [norm_inv] using (lt_inv_comm₀ (norm_pos_iff.2 hw0) hR).1 hw
+
+/-- The inversion maps the exterior of the closed ball of radius `R > 0` about `0` into the
+punctured ball of radius `R⁻¹`. -/
+theorem mapsTo_inv_compl_closedBall_ball_diff_singleton {R : ℝ} (hR : 0 < R) :
+    MapsTo (·⁻¹) (closedBall (0 : 𝕜) R)ᶜ (ball 0 R⁻¹ \ {0}) := by
+  intro w hw
+  simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hw
+  have hw0 : w ≠ 0 := norm_pos_iff.1 (hR.trans hw)
+  simpa [norm_inv, hw0] using inv_strictAnti₀ hR hw
+
+/-- If `a > 1` and `‖z / (z - 1)‖ ≥ a`, then `z` lies in the closed ball of radius
+`1 / (a - 1)` around `1`. -/
+theorem setOf_le_norm_div_sub_one_subset_closedBall {a : ℝ} (ha : 1 < a) :
+    {z : 𝕜 | a ≤ ‖z / (z - 1)‖} ⊆ closedBall 1 (1 / (a - 1)) := by
+  intro z hz
+  have hza : a ≤ ‖z / (z - 1)‖ := hz
+  have hz1 : z ≠ 1 := by
+    rintro rfl
+    simp only [sub_self, div_zero, norm_zero] at hza
+    linarith
+  have hmul : a * ‖z - 1‖ ≤ ‖z‖ := by
+    rwa [norm_div, le_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr hz1))] at hza
+  have htriangle : ‖z‖ ≤ ‖z - 1‖ + 1 := by
+    simpa only [sub_add_cancel, norm_one] using norm_add_le (z - 1) (1 : 𝕜)
+  rw [mem_closedBall, dist_eq_norm, le_div_iff₀ (sub_pos.mpr ha)]
+  linarith
 
 /-- On a closed ball `closedBall c r` not containing `w`, the inversion about `w` is bounded:
 `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`. -/

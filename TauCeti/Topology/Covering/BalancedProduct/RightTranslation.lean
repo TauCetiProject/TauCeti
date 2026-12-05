@@ -76,7 +76,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
   `[g, z] ↦ (g • ι z, g K)` is a bijection onto the pairs `(m, g K)` with `g⁻¹ • m` in the image of
   `ι`.
 * `TauCeti.BalancedProduct.isOpenQuotientMap_mk_toRightTranslation`: `(g, z) ↦ [g, z]` is an open
-  quotient map.
+  quotient map, so `G ×_K V` is open for every open `V ⊆ Z`
+  (`TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation`).
 * `TauCeti.BalancedProduct.instContinuousSMulRightTranslation`,
   `TauCeti.BalancedProduct.instProperSMulRightTranslation`: `G` acts continuously on `G ×_K Z`,
   and properly when `K` acts properly on `Z`.
@@ -246,6 +247,14 @@ instance : MulAction G (BalancedProduct K K.RightTranslation Z) where
 theorem mk_toRightTranslation_one_smul (h : K) (z : Z) :
     mk K (K.toRightTranslation 1) (h • z) = (h : G) • mk K (K.toRightTranslation 1) z := by
   rw [smul_mk_toRightTranslation, mul_one, ← one_mul (h : G), mk_toRightTranslation_mul]
+
+/-- **The action of `K` on `G ×_K Z` lifts to conjugation.** For `k ∈ K`, translating `[g, z]` by
+`k` gives `[k g k⁻¹, k • z]`. -/
+theorem val_smul_mk_toRightTranslation (k : K) (g : G) (z : Z) :
+    (k : G) • mk K (K.toRightTranslation g) z =
+      mk K (K.toRightTranslation ((k : G) * g * (k : G)⁻¹)) (k • z) := by
+  rw [smul_mk_toRightTranslation, mk_smul_right, Subgroup.RightTranslation.smul_toRightTranslation]
+  simp [mul_assoc]
 
 /-- **`G` acts freely on `G ×_K Z` when `K` acts freely on `Z`.** If `k • [g, z] = [g, z]`, then
 `k g = g h⁻¹` and `h • z = z` for some `h ∈ K`, so `h = 1` and `k = 1`. -/
@@ -528,6 +537,18 @@ theorem isOpenQuotientMap_mk_toRightTranslation [ContinuousConstSMul K Z] :
         continuous_toFun := Subgroup.RightTranslation.continuous_toRightTranslation
         continuous_invFun := Subgroup.RightTranslation.continuous_toRightTranslation_symm } :
       G ≃ₜ K.RightTranslation).prodCongr (Homeomorph.refl Z)).isOpenQuotientMap
+
+/-- The classes `[g, z]` with `z` in an open set `V` form an open subset `G ×_K V` of `G ×_K Z`,
+when `K` acts on `Z` by homeomorphisms. -/
+theorem isOpen_setOf_exists_mk_toRightTranslation [ContinuousConstSMul K Z] {V : Set Z}
+    (hV : IsOpen V) :
+    IsOpen {y : BalancedProduct K K.RightTranslation Z |
+      ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} := by
+  have h := (isOpenQuotientMap_mk_toRightTranslation (K := K) (Z := Z)).isOpenMap _
+    (isOpen_univ.prod hV)
+  convert h using 1
+  ext y
+  simp [eq_comm]
 
 /-- **`G` acts continuously on `G ×_K Z`** when `K` acts on `Z` by homeomorphisms. -/
 instance instContinuousSMulRightTranslation [ContinuousConstSMul K Z] :

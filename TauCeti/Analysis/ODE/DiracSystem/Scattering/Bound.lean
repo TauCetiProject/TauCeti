@@ -8,8 +8,12 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.ODE.Gronwall.CoshSinh
-import TauCeti.Analysis.ODE.DiracSystem.Scattering.FirstOrderDecay
+import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Analysis.ODE.DiracSystem.Scattering.FirstOrder.Decay
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 public import TauCeti.Analysis.ODE.Propagator
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
@@ -57,18 +61,11 @@ this smallness through the coupled equations. At `s = 0`, `m(0) = a(t, z)` and
 public section
 
 open MeasureTheory Set Matrix Complex ComplexConjugate Filter intervalIntegral
-open scoped Interval Topology
+open scoped ComplexOrder Interval Topology
 
 namespace TauCeti
 
 variable {q : ℝ → ℂ} {t : ℝ} {z : ℂ}
-
-/-- `|e^{2i u z}| ≤ 1` for `u ≥ 0` and `Im z ≥ 0`. -/
-private theorem norm_exp_two_I_mul_le_one (hz : 0 ≤ z.im) {u : ℝ} (hu : 0 ≤ u) :
-    ‖exp (2 * I * (u * z))‖ ≤ 1 := by
-  rw [norm_exp, Real.exp_le_one_iff]
-  simp only [mul_re, re_ofNat, I_re, im_ofNat, I_im, ofReal_re, ofReal_im, mul_im]
-  nlinarith
 
 /-- The bottom-right entry `m(s) = N(t, s)₂₂` of the propagator from `s` to `t`. -/
 noncomputable def diracScatteringBackwardA (q : ℝ → ℂ) (z : ℂ) (t s : ℝ) : ℂ :=
@@ -179,11 +176,11 @@ private theorem bounds_aux (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 
     rw [(diracScatteringBackward_eq hq ht hs).2]
     refine norm_integral_le_of_norm_le hs.2 (ae_of_all _ fun r hr ↦ ?_)
       ((hqi hs).mul_continuousOn (hmc.norm.mono (hsub hs)))
-    rw [norm_mul, norm_mul]
-    calc ‖exp (2 * I * ((r - s) * z))‖ * ‖q r‖ * ‖bm q z t r‖ ≤ 1 * ‖q r‖ * ‖bm q z t r‖ := by
-          gcongr
-          simpa using norm_exp_two_I_mul_le_one hz (sub_nonneg.2 hr.1.le)
-      _ = ‖q r‖ * ‖bm q z t r‖ := by rw [one_mul]
+    have hk : ‖exp (2 * I * ((r - s) * z))‖ ≤ 1 := by
+      simpa only [ofReal_sub] using
+        norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hr.1.le) hz
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (norm_mul_le_of_norm_le_one_left hk _) (norm_nonneg _)
   have hmle (s : ℝ) (hs : s ∈ Icc 0 t) : ‖bm q z t s‖ ≤ 1 + ∫ r in s..t, ‖q r‖ * ‖bn q z t r‖ := by
     calc ‖bm q z t s‖ = ‖1 + (bm q z t s - 1)‖ := by rw [add_sub_cancel]
       _ ≤ 1 + ‖bm q z t s - 1‖ := (norm_add_le _ _).trans_eq (by rw [norm_one])
@@ -265,12 +262,12 @@ private theorem norm_bn_sub_backwardFree_le (hq : IntegrableOn q (Icc 0 t))
   rw [hn, add_sub_cancel_left]
   refine norm_integral_le_of_norm_le hr.2 (ae_of_all _ fun u hu ↦ ?_)
     (hqi.norm.mul_continuousOn (hmc.sub continuousOn_const).norm)
-  simp only [k, norm_mul]
-  have hk := norm_exp_two_I_mul_le_one hz (sub_nonneg.mpr hu.1.le)
-  rw [ofReal_sub] at hk
-  calc
-    _ ≤ (1 * ‖q u‖) * ‖bm q z t u - 1‖ := by gcongr
-    _ = _ := by rw [one_mul]
+  have hk : ‖exp (2 * I * ((u - r) * z))‖ ≤ 1 := by
+    simpa only [ofReal_sub] using
+      norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hu.1.le) hz
+  dsimp only [k]
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_right (norm_mul_le_of_norm_le_one_left hk _) (norm_nonneg _)
 
 /-- **The first-order Dyson bound for `b`.** For `q` integrable on `[0, t]` with `t ≥ 0` and
 `Im z ≥ 0`, `|b(t, z) - ∫₀ᵗ q(s) e^{2isz} ds| ≤ sinh L - L` with `L = ∫₀ᵗ |q|`. -/
@@ -341,14 +338,14 @@ private theorem norm_backwardFree_le_add (hq : IntegrableOn q (Icc 0 t)) (hz : 0
   have hshort : ‖∫ r in s..u, k r‖ ≤ ∫ r in s..u, ‖q r‖ := by
     refine norm_integral_le_of_norm_le hsu (ae_of_all _ fun r hr ↦ ?_)
       (hqn.mono_set (uIcc_subset_Icc hs hu)).intervalIntegrable
-    dsimp only [k]
-    rw [norm_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (by
-      simpa only [ofReal_sub] using norm_exp_two_I_mul_le_one hz (sub_nonneg.mpr hr.1.le))
+    exact norm_mul_le_of_norm_le_one_right (by
+      simpa only [ofReal_sub] using
+        norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hr.1.le) hz) _
   have htail_le : ‖∫ r in u..t, k r‖ ≤ ‖backwardFree q t u z‖ := by
-    rw [htail, norm_mul]
-    exact mul_le_of_le_one_left (norm_nonneg _) (by
-      simpa only [ofReal_sub] using norm_exp_two_I_mul_le_one hz (sub_nonneg.mpr hsu))
+    rw [htail]
+    exact norm_mul_le_of_norm_le_one_left (by
+      simpa only [ofReal_sub] using
+        norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hsu) hz) _
   unfold backwardFree
   rw [← integral_add_adjacent_intervals (hi hs hu) (hi hu ⟨hu.1.trans hu.2, le_rfl⟩)]
   calc
@@ -553,11 +550,36 @@ theorem one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq
   rw [hm, hn, norm_one, norm_zero] at hFTC
   linarith
 
+/-- The transmission scattering function is absolutely continuous in the final time. -/
+theorem absolutelyContinuousOnInterval_diracScatteringA (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) : AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringA q s z) 0 t := by
+  simpa only [diracScatteringA_def] using
+    absolutelyContinuousOnInterval_diracScatteringMatrix_apply hq ht 1 1
+
+/-- The transmission scattering function is continuous in the final time. -/
+theorem continuousOn_time_diracScatteringA {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (z : ℂ) :
+    ContinuousOn (fun s ↦ diracScatteringA q s z) (Icc 0 T) := by
+  simpa only [uIcc_of_le hT] using
+    (absolutelyContinuousOnInterval_diracScatteringA (z := z) hq hT).continuousOn
+
 /-- The transmission scattering function has norm at least one in the closed upper half-plane. -/
 theorem one_le_norm_diracScatteringA (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     1 ≤ ‖diracScatteringA q t z‖ := by
   have h := one_le_norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq ht hz
   nlinarith [sq_nonneg ‖diracScatteringB q t z‖, norm_nonneg (diracScatteringA q t z)]
+
+/-- Transmission controls the phased reflection integrand on the closed upper half-plane. -/
+theorem norm_mul_cexp_div_diracScatteringA_sq_le {q : ℝ → ℂ} {s : ℝ} {z : ℂ}
+    (hq : IntegrableOn q (Icc 0 s)) (hs : 0 ≤ s) (hz : 0 ≤ z.im) :
+    ‖q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2‖ ≤
+      Real.exp (-(2 * z.im) * s) * ‖q s‖ := by
+  rw [norm_div, norm_mul, Complex.norm_exp, norm_pow]
+  have he : (2 * I * ((s : ℂ) * z)).re = -(2 * z.im) * s := by
+    simp only [mul_re, mul_im, ofReal_re, ofReal_im, re_ofNat, im_ofNat, I_re, I_im]
+    ring
+  rw [he, mul_comm (‖q s‖)]
+  exact div_le_self (by positivity) (one_le_pow₀ (one_le_norm_diracScatteringA hq hs hz))
 
 /-- The reflection numerator has strictly smaller norm than the transmission function. -/
 theorem norm_diracScatteringB_lt_norm_diracScatteringA
@@ -594,5 +616,157 @@ theorem exists_isOpen_differentiableOn_diracScatteringB_div_diracScatteringA
   exact ⟨{z | diracScatteringA q t z ≠ 0}, isOpen_ne_fun ha.continuous continuous_const,
     fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq ht hz,
     hb.differentiableOn.div ha.differentiableOn fun _ hz ↦ hz⟩
+
+/-! ### Quantitative estimates between truncation times -/
+
+private theorem bm_bn_eq_from_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    {s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (htT : t ≤ T) :
+    bm q z T s = bm q z T t + ∫ r in s..t, conj (q r) * bn q z T r ∧
+      bn q z T s = exp (2 * I * ((t - s) * z)) * bn q z T t +
+        ∫ r in s..t, exp (2 * I * ((r - s) * z)) * q r * bm q z T r := by
+  have hT : 0 ≤ T := hs.trans (hst.trans htT)
+  have hsT : s ∈ Icc 0 T := ⟨hs, hst.trans htT⟩
+  have htT' : t ∈ Icc 0 T := ⟨hs.trans hst, htT⟩
+  have hTT : T ∈ Icc 0 T := ⟨hT, le_rfl⟩
+  obtain ⟨hmc, hnc⟩ := continuousOn_diracScatteringBackward (z := z) hq hT
+  have hi {a b : ℝ} (ha : a ∈ Icc 0 T) (hb : b ∈ Icc 0 T) :
+      IntervalIntegrable q volume a b :=
+    (hq.mono_set (uIcc_subset_Icc ha hb)).intervalIntegrable
+  have hm {a b : ℝ} (ha : a ∈ Icc 0 T) (hb : b ∈ Icc 0 T) :
+      IntervalIntegrable (fun r ↦ conj (q r) * bn q z T r) volume a b :=
+    (hi ha hb).conj.mul_continuousOn
+      (hnc.mono (uIcc_subset_Icc ha hb))
+  have hn {a b : ℝ} (ha : a ∈ Icc 0 T) (hb : b ∈ Icc 0 T) :
+      IntervalIntegrable (fun r : ℝ ↦ exp (2 * I * ((r - s) * z)) * q r * bm q z T r)
+        volume a b := by
+    have he : Continuous (fun r : ℝ ↦ exp (2 * I * ((r - s) * z))) := by fun_prop
+    exact ((hi ha hb).continuousOn_mul he.continuousOn).mul_continuousOn
+      (hmc.mono (uIcc_subset_Icc ha hb))
+  constructor
+  · rw [(diracScatteringBackward_eq hq hT hsT).1, (diracScatteringBackward_eq hq hT htT').1,
+      ← integral_add_adjacent_intervals (hm hsT htT') (hm htT' hTT)]
+    abel
+  · rw [(diracScatteringBackward_eq hq hT hsT).2, (diracScatteringBackward_eq hq hT htT').2,
+      ← integral_add_adjacent_intervals (hn hsT htT') (hn htT' hTT),
+      ← intervalIntegral.integral_const_mul, add_comm]
+    congr 1
+    refine integral_congr fun r _ ↦ ?_
+    have he : exp (2 * I * ((r - s) * z)) =
+        exp (2 * I * ((t - s) * z)) * exp (2 * I * ((r - t) * z)) := by
+      rw [← exp_add]
+      congr 1
+      ring
+    rw [he]
+    ring
+
+private theorem norm_bm_sub_le_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (ht : 0 ≤ t) (htT : t ≤ T) {s : ℝ} (hs : s ∈ Icc 0 t) :
+    ‖bm q z T s - bm q z t s‖ ≤
+      ‖bm q z T t - 1‖ + ∫ r in s..t, ‖q r‖ * ‖bn q z T r - bn q z t r‖ := by
+  have hqt := hq.mono_set (Icc_subset_Icc_right htT)
+  have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+  have hsub := uIcc_subset_Icc hs htt
+  have hncT := (continuousOn_diracScatteringBackward (z := z) hq (ht.trans htT)).2.mono
+    (hsub.trans (Icc_subset_Icc_right htT))
+  have hnct := (continuousOn_diracScatteringBackward (z := z) hqt ht).2.mono hsub
+  have hi : IntervalIntegrable q volume s t := (hqt.mono_set hsub).intervalIntegrable
+  have heq : bm q z T s - bm q z t s =
+      (bm q z T t - 1) + ∫ r in s..t, conj (q r) * (bn q z T r - bn q z t r) := by
+    rw [(bm_bn_eq_from_cutoff hq hs.1 hs.2 htT).1, (diracScatteringBackward_eq hqt ht hs).1]
+    simp_rw [mul_sub]
+    have hic := hi.conj
+    rw [integral_sub (hic.mul_continuousOn hncT) (hic.mul_continuousOn hnct)]
+    abel
+  rw [heq]
+  refine (norm_add_le _ _).trans (add_le_add_right ?_ _)
+  refine norm_integral_le_of_norm_le hs.2 (ae_of_all _ fun r _ ↦ ?_)
+    (hi.norm.mul_continuousOn (hncT.sub hnct).norm)
+  rw [norm_mul, RCLike.norm_conj]
+
+private theorem norm_bn_sub_le_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
+    (ht : 0 ≤ t) (htT : t ≤ T) (hz : 0 ≤ z.im) {s : ℝ} (hs : s ∈ Icc 0 t) :
+    ‖bn q z T s - bn q z t s‖ ≤ ‖bn q z T t‖ +
+      ∫ r in s..t, ‖q r‖ * ‖bm q z T r - bm q z t r‖ := by
+  have hqt := hq.mono_set (Icc_subset_Icc_right htT)
+  have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+  have hsub := uIcc_subset_Icc hs htt
+  have hmcT := (continuousOn_diracScatteringBackward (z := z) hq (ht.trans htT)).1.mono
+    (hsub.trans (Icc_subset_Icc_right htT))
+  have hmct := (continuousOn_diracScatteringBackward (z := z) hqt ht).1.mono hsub
+  have hi : IntervalIntegrable q volume s t := (hqt.mono_set hsub).intervalIntegrable
+  let k : ℝ → ℂ := fun r ↦ exp (2 * I * ((r - s) * z)) * q r
+  have he : Continuous (fun r : ℝ ↦ exp (2 * I * ((r - s) * z))) := by fun_prop
+  have hki : IntervalIntegrable k volume s t := hi.continuousOn_mul he.continuousOn
+  have heq : bn q z T s - bn q z t s = exp (2 * I * ((t - s) * z)) * bn q z T t +
+      ∫ r in s..t, k r * (bm q z T r - bm q z t r) := by
+    rw [(bm_bn_eq_from_cutoff hq hs.1 hs.2 htT).2, (diracScatteringBackward_eq hqt ht hs).2,
+      add_sub_assoc]
+    simp_rw [mul_sub]
+    exact congrArg (_ + ·) (integral_sub
+      (hki.mul_continuousOn hmcT) (hki.mul_continuousOn hmct)).symm
+  rw [heq]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact norm_mul_le_of_norm_le_one_left (by
+      simpa only [ofReal_sub] using
+        norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hs.2) hz) _
+  · refine norm_integral_le_of_norm_le hs.2 (ae_of_all _ fun r hr ↦ ?_)
+      (hi.norm.mul_continuousOn (hmcT.sub hmct).norm)
+    have hk : ‖exp (2 * I * ((r - s) * z))‖ ≤ 1 := by
+      simpa only [ofReal_sub] using
+        norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hr.1.le) hz
+    dsimp only [k]
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (norm_mul_le_of_norm_le_one_left hk _) (norm_nonneg _)
+
+/-- The sum of the changes in the transmission and reflection coefficients between two forward
+truncation times is bounded by the difference of the exponentials of their accumulated masses.
+The bound is uniform on the closed upper half-plane. -/
+theorem norm_diracScatteringA_sub_add_norm_diracScatteringB_sub_le {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (ht : 0 ≤ t) (htT : t ≤ T) (hz : 0 ≤ z.im) :
+    ‖diracScatteringA q T z - diracScatteringA q t z‖ +
+        ‖diracScatteringB q T z - diracScatteringB q t z‖ ≤
+      Real.exp (∫ r in (0 : ℝ)..T, ‖q r‖) - Real.exp (∫ r in (0 : ℝ)..t, ‖q r‖) := by
+  have hT := ht.trans htT
+  have hqt := hq.mono_set (Icc_subset_Icc_right htT)
+  obtain ⟨hmcT, hncT⟩ := continuousOn_diracScatteringBackward (z := z) hq hT
+  obtain ⟨hmct, hnct⟩ := continuousOn_diracScatteringBackward (z := z) hqt ht
+  let M (s : ℝ) := ‖bm q z T s - bm q z t s‖
+  let N (s : ℝ) := ‖bn q z T s - bn q z t s‖
+  have hM : ContinuousOn M (Icc 0 t) := ((hmcT.mono (Icc_subset_Icc_right htT)).sub hmct).norm
+  have hN : ContinuousOn N (Icc 0 t) := ((hncT.mono (Icc_subset_Icc_right htT)).sub hnct).norm
+  have hqn : IntegrableOn (fun r ↦ ‖q r‖) (Icc 0 t) := hqt.norm
+  let c := ‖bm q z T t - 1‖ + ‖bn q z T t‖
+  have hineq (s : ℝ) (hs : s ∈ Icc 0 t) :
+      M s + N s ≤ c + ∫ r in s..t, ‖q r‖ * (M r + N r) := by
+    have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+    have hsub := uIcc_subset_Icc hs htt
+    have hi : IntervalIntegrable (fun r ↦ ‖q r‖) volume s t :=
+      (hqn.mono_set hsub).intervalIntegrable
+    simp_rw [mul_add]
+    rw [integral_add (hi.mul_continuousOn (hM.mono hsub)) (hi.mul_continuousOn (hN.mono hsub))]
+    have hm := norm_bm_sub_le_cutoff (z := z) hq ht htT hs
+    have hn := norm_bn_sub_le_cutoff hq ht htT hz hs
+    dsimp only [M, N, c] at *
+    linarith
+  have h0 : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht⟩
+  have hgr := le_mul_exp_integral_of_le_add_integral_mul_rev hqn
+    (ae_of_all _ fun r ↦ norm_nonneg _) (hqn.mul_continuousOn (hM.add hN) isCompact_Icc)
+    ((ae_restrict_iff' measurableSet_Icc).mpr (ae_of_all _ hineq)) h0 (hineq 0 h0)
+  rw [← (diracScatteringBackward_zero q T z).1, ← (diracScatteringBackward_zero q t z).1,
+    ← (diracScatteringBackward_zero q T z).2, ← (diracScatteringBackward_zero q t z).2]
+  refine hgr.trans ?_
+  have htail := bounds_aux (z := z) hq hT hz (s := t) ⟨ht, htT⟩
+  have hc : c ≤ Real.exp (∫ r in t..T, ‖q r‖) - 1 := by
+    rw [← Real.cosh_add_sinh]
+    dsimp only [c]
+    linarith [htail.2.1, htail.2.2]
+  have hqnt : IntegrableOn (fun r ↦ ‖q r‖) (Icc 0 T) := hq.norm
+  have hadj := integral_add_adjacent_intervals
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le ht).mpr hqn)
+    ((hqnt.mono_set (uIcc_subset_Icc ⟨ht, htT⟩ ⟨hT, le_rfl⟩)).intervalIntegrable)
+  calc
+    _ ≤ (Real.exp (∫ r in t..T, ‖q r‖) - 1) * Real.exp (∫ r in (0 : ℝ)..t, ‖q r‖) :=
+      mul_le_mul_of_nonneg_right hc (Real.exp_nonneg _)
+    _ = _ := by rw [sub_mul, one_mul, ← Real.exp_add, add_comm, hadj]
 
 end TauCeti

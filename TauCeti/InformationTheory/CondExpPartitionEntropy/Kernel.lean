@@ -7,20 +7,26 @@ module
 
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
-import Mathlib.Probability.Kernel.CondDistrib
+public import Mathlib.Probability.Kernel.Condexp
+public import Mathlib.Probability.Kernel.CondDistrib
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
 
 /-!
-# Partition entropy conditioned on a kernel parameter
+# Conditional partition entropy and kernels
 
 The conditional entropy of a countable label of the second coordinate given the first
 coordinate of a joint law `ρ ⊗ₘ κ` is the integral of its entropy under the kernel measures.
+On a standard Borel space, the analogous formula for a sub-σ-algebra integrates
+the entropy of the label under the conditional-expectation kernel. For the sub-σ-algebra
+`f⁻¹𝔅` pulled back by a measurable map `f : X → Y`, the conditional entropy is the integral
+against `μ.map f` of the label entropy under the conditional laws `condDistrib id f μ y` of the
+points over `y` (`TauCeti.condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib`).
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Set Function Real
-open scoped ENNReal
+open scoped ENNReal ProbabilityTheory
 
 namespace TauCeti
 
@@ -59,5 +65,52 @@ theorem _root_.MeasureTheory.Measure.condExpCountablePartitionEntropy_comp_snd
       rw [lintegral_map (κ.measurable_countablePartitionEntropy ha) measurable_fst]
       simp only [countablePartitionEntropy_def]
     _ = _ := by rw [← Measure.fst, Measure.fst_compProd]
+
+section CondExp
+
+variable {X ι : Type*} {m : MeasurableSpace X} [mX : MeasurableSpace X]
+  [StandardBorelSpace X] {μ : Measure X} [IsFiniteMeasure μ] [Countable ι] {a : X → ι}
+
+/-- The entropy under the conditional law agrees almost everywhere with the sum computed from
+conditional probabilities, for a countable label with measurable atoms. -/
+theorem ae_countablePartitionEntropy_condExpKernel_eq (hm : m ≤ mX)
+    (ha : ∀ i, MeasurableSet (a ⁻¹' {i})) :
+    (fun x ↦ countablePartitionEntropy (condExpKernel μ m x) a) =ᵐ[μ]
+      fun x ↦ ∑' i, ENNReal.ofReal (negMulLog (condAtomProb μ m a i x)) := by
+  have ha' (i : ι) : (fun x ↦ (condExpKernel μ m x).real (a ⁻¹' {i})) =ᵐ[μ]
+      condAtomProb μ m a i := by
+    rw [condAtomProb_def]
+    exact condExpKernel_ae_eq_condExp hm (ha i)
+  filter_upwards [ae_all_iff.2 ha'] with x hx
+  rw [countablePartitionEntropy_def]
+  exact tsum_congr fun i ↦ by rw [hx i]
+
+/-- The conditional entropy given a sub-σ-algebra is the integral of the label entropy under
+its conditional law. -/
+theorem condExpCountablePartitionEntropy_eq_lintegral_condExpKernel (hm : m ≤ mX)
+    (ha : ∀ i, MeasurableSet (a ⁻¹' {i})) :
+    condExpCountablePartitionEntropy μ m a =
+      ∫⁻ x, countablePartitionEntropy (condExpKernel μ m x) a ∂μ := by
+  rw [condExpCountablePartitionEntropy_def]
+  exact lintegral_congr_ae (ae_countablePartitionEntropy_condExpKernel_eq hm ha).symm
+
+/-- **Fibre formula.** On a standard Borel space, the conditional entropy of a measurable
+countable label given `f⁻¹𝔅` for a measurable map `f` is the average, against the image measure
+`μ.map f`, of its entropies under the conditional laws `condDistrib id f μ y` of the points over
+`y`. -/
+theorem condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib [Nonempty X]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] {Y : Type*} [mY : MeasurableSpace Y]
+    {f : X → Y} (hf : Measurable f) (ha : Measurable a) :
+    condExpCountablePartitionEntropy μ (mY.comap f) a =
+      ∫⁻ y, countablePartitionEntropy (condDistrib id f μ y) a ∂(μ.map f) := by
+  have hp (i : ι) : (fun x ↦ (condDistrib id f μ (f x)).real (a ⁻¹' {i})) =ᵐ[μ]
+      condAtomProb μ (mY.comap f) a i := by
+    rw [condAtomProb_def]
+    exact condDistrib_ae_eq_condExp hf measurable_id (ha (measurableSet_singleton i))
+  rw [condExpCountablePartitionEntropy_congr hp]
+  simp only [← countablePartitionEntropy_def]
+  exact (lintegral_map ((condDistrib id f μ).measurable_countablePartitionEntropy ha) hf).symm
+
+end CondExp
 
 end TauCeti

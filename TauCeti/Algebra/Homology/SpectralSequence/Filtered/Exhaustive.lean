@@ -21,7 +21,9 @@ infinitely many generators, are exhaustive but not finite. This file proves two 
 statements for the spectral sequence of an exhaustive filtration.
 
 * The filtration of the abutment `H^n(K)` is exhaustive: every class lies in some piece `F_q H^n`
-  (`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`). Here `F_q H^n` is the image
+  (`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`), so the decreasing filtration
+  of the abutment is exhaustive as a filtered object
+  (`CochainComplex.isExhaustive_filteredAbutment`). Here `F_q H^n` is the image
   of `H^n(F_q) ⟶ H^n(K)`
   (`CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom`), and its graded
   pieces are the limit objects `E∞` (`CategoryTheory.Abelian.SpectralObject.EInftyIsoCokernel`).
@@ -113,6 +115,25 @@ theorem exists_mem_range_filtrationAbutmentFiltrationι {n : ℤ}
   apply (ModuleCat.mono_iff_injective (filtrationAbutmentIso F hF n).hom).1 inferInstance
   rw [← hy, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
     toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom]
+
+/-- **The filtration of the abutment of an exhaustive filtration is exhaustive**, in the sense of
+filtered objects: a subobject of `H^n(K)` containing every piece `F^p H^n` is everything. -/
+theorem isExhaustive_filteredAbutment {n : ℤ}
+    (hex : ∀ x : K.X n, ∃ q, x ∈ LinearMap.range ((F q).arrow.f n).hom) :
+    ((spectralObject (filtrationFunctor F hF)).filteredAbutment n).IsExhaustive := by
+  refine (FilteredObject.isExhaustive_iff _).2 fun S hS ↦ ?_
+  have : Epi S.arrow := (ModuleCat.epi_iff_surjective _).2 fun x ↦ by
+    obtain ⟨q, hq⟩ := exists_mem_range_filtrationAbutmentFiltrationι F hF hex x
+    obtain ⟨p, rfl⟩ : ∃ p : ℤ, q = n - p + 1 := ⟨n - q + 1, by lia⟩
+    -- The piece `F^p H^n` is the image of `H^n(⊥ ≤ n - p + 1)`, which contains `x`.
+    have e := (spectralObject (filtrationFunctor F hF)).filteredAbutment_stepι n (Opposite.op p)
+    rw [← e] at hq
+    obtain ⟨y, rfl⟩ := hq
+    have h := hS (Opposite.op p)
+    rw [← FilteredObject.mk_stepι] at h
+    exact ⟨Subobject.ofMkLE _ S h y, (ConcreteCategory.comp_apply _ _ y).symm.trans
+      (ConcreteCategory.congr_hom (Subobject.ofMkLE_arrow h) y)⟩
+  exact (Subobject.isIso_arrow_iff_eq_top S).1 (isIso_of_mono_of_epi _)
 
 /-- **The quotient by a stage of an exhaustive filtration.** If every element of `K^m` lies in
 some `F_q` and the quotients `F_j/F_b` have vanishing `H^m` for all `j ≥ b`, then so does `K/F_b`.
@@ -252,18 +273,24 @@ theorem isIso_homologyMap_of_isIso_spectralSequence_page_of_exhaustive
     (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological
       (spectralObjectMap α)).hom r hr).f pq)) :
     IsIso (HomologicalComplex.homologyMap (α.app ⊤) n) :=
-  isIso_homologyMap_app_top_of_isIso_abutment α n <|
-    isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α) n
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_bot F hF i m
-      (hFa m hm₀ hm₁ i hi))
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_bot G hG i m
-      (hGa m hm₀ hm₁ i hi))
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_top F hF i m
+  have hbot (m : ℤ) (hm₀ : n ≤ m) (hm₁ : m ≤ n + 1) (i : ℤ) (hi : i ≤ a) :=
+    isZero_spectralObject_H_bot F hF i m (hFa m hm₀ hm₁ i hi)
+  have hbot' (m : ℤ) (hm₀ : n ≤ m) (hm₁ : m ≤ n + 1) (i : ℤ) (hi : i ≤ a) :=
+    isZero_spectralObject_H_bot G hG i m (hGa m hm₀ hm₁ i hi)
+  have htop (m : ℤ) (hm₀ : n - 1 ≤ m) (hm₁ : m ≤ n) (i : ℤ) (hi : b ≤ i) :=
+    isZero_spectralObject_H_top F hF i m
       (isZero_homology_cokernel_arrow_of_exhaustive F hF (hFex m hm₀ hm₁)
-        fun j hj ↦ hFb m hm₀ hm₁ j (hi.trans hj)))
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_top G hG i m
+        fun j hj ↦ hFb m hm₀ hm₁ j (hi.trans hj))
+  have htop' (m : ℤ) (hm₀ : n - 1 ≤ m) (hm₁ : m ≤ n) (i : ℤ) (hi : b ≤ i) :=
+    isZero_spectralObject_H_top G hG i m
       (isZero_homology_cokernel_arrow_of_exhaustive G hG (hGex m hm₀ hm₁)
-        fun j hj ↦ hGb m hm₀ hm₁ j (hi.trans hj))) r hr h
+        fun j hj ↦ hGb m hm₀ hm₁ j (hi.trans hj))
+  isIso_homologyMap_app_top_of_isIso_abutment α n <|
+    isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α)
+      (.of_isZero (hbot n le_rfl (by lia)) (hbot (n + 1) (by lia) le_rfl)
+        (htop (n - 1) le_rfl (by lia)) (htop n (by lia) le_rfl))
+      (.of_isZero (hbot' n le_rfl (by lia)) (hbot' (n + 1) (by lia) le_rfl)
+        (htop' (n - 1) le_rfl (by lia)) (htop' n (by lia) le_rfl)) r hr h
 
 end ModuleCat
 

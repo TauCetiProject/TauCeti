@@ -8,6 +8,8 @@ module
 public import TauCeti.Topology.Algebra.Support
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 public import TauCeti.Topology.Sets.CompactOpens
+import TauCeti.Topology.LocallyConstant.Compact
+import TauCeti.Topology.LocallyConstant.Product
 
 /-!
 # Slices and exchange of factors for locally constant functions with compact support
@@ -18,6 +20,10 @@ locally constant with compact support, and so is `(y, x) ↦ f (x, y)`. This fil
 operations as `R`-linear maps between the modules `C_c^∞(·, M)`, and computes them on the
 indicators `1_K • m` of compact open sets, whose slices are the indicators of the slices `K_x`.
 
+Conversely, the slices `x ↦ f (x, y)` are locally constant in the parameter `y` and vanish for `y`
+outside a compact set, and every family of locally constant compactly supported functions on `X`
+with these two properties is the family of slices of a unique `f`.
+
 ## Main definitions
 
 * `LocallyConstant.compactlySupported.sliceRight R M x`: `C_c^∞(X × Y, M) → C_c^∞(Y, M)`,
@@ -26,6 +32,8 @@ indicators `1_K • m` of compact open sets, whose slices are the indicators of 
   `f ↦ (x ↦ f (x, y))`.
 * `LocallyConstant.compactlySupported.swap R M`: `C_c^∞(X × Y, M) → C_c^∞(Y × X, M)`,
   `f ↦ ((y, x) ↦ f (x, y))`.
+* `LocallyConstant.compactlySupported.ofSliceLeft`: the function `(x, y) ↦ G y x` glued from a
+  locally constant compactly supported family `G` of elements of `C_c^∞(X, M)`.
 
 ## Main results
 
@@ -38,6 +46,11 @@ indicators `1_K • m` of compact open sets, whose slices are the indicators of 
 * `LocallyConstant.compactlySupported.sliceRight_swap`,
   `LocallyConstant.compactlySupported.sliceLeft_swap`: slicing `f ∘ swap` in one variable is
   slicing `f` in the other.
+* `LocallyConstant.compactlySupported.isLocallyConstant_sliceLeft`,
+  `LocallyConstant.compactlySupported.hasCompactSupport_sliceLeft`: the slices `x ↦ f (x, y)` are
+  locally constant in `y`, with compact support.
+* `LocallyConstant.compactlySupported.sliceLeft_ofSliceLeft`,
+  `LocallyConstant.compactlySupported.ofSliceLeft_sliceLeft`: slicing and gluing are inverse.
 -/
 
 public section
@@ -81,17 +94,13 @@ theorem sliceLeft_apply (y : Y) (f : compactlySupported R (X × Y) M) (x : X) :
 
 variable (R M) in
 /-- Exchanging the variables of a function in `C_c^∞(X × Y, M)`: `f ↦ ((y, x) ↦ f (x, y))`. -/
-noncomputable def swap : compactlySupported R (X × Y) M →ₗ[R] compactlySupported R (Y × X) M where
-  toFun f := ⟨(f : LocallyConstant (X × Y) M).comap ⟨Prod.swap, continuous_swap⟩,
-    mem_compactlySupported.2 ((mem_compactlySupported.1 f.property).comp_homeomorph
-      (Homeomorph.prodComm Y X))⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+noncomputable def swap : compactlySupported R (X × Y) M →ₗ[R] compactlySupported R (Y × X) M :=
+  (compactlySupported.congrLeftₗ R M (Homeomorph.prodComm X Y)).toLinearMap
 
 @[simp]
 theorem swap_apply (f : compactlySupported R (X × Y) M) (p : Y × X) :
     (swap R M f : LocallyConstant (Y × X) M) p = (f : LocallyConstant (X × Y) M) p.swap :=
-  (rfl)
+  compactlySupported.congrLeftₗ_apply _ f p
 
 /-- Exchanging the variables twice gives back the original function. -/
 @[simp]
@@ -111,6 +120,80 @@ theorem sliceLeft_swap (x : X) (f : compactlySupported R (X × Y) M) :
     sliceLeft R M x (swap R M f) = sliceRight R M x f :=
   compactlySupported.ext fun y ↦ by rw [sliceLeft_apply, swap_apply, sliceRight_apply,
     Prod.swap_prod_mk]
+
+section Glue
+
+/-- The slices `x ↦ f (x, y)` of a locally constant function `f` on `X × Y` with compact support
+are locally constant in `y`: near every `y₀`, the slice at `y` is the slice at `y₀`. -/
+theorem isLocallyConstant_sliceLeft (f : compactlySupported R (X × Y) M) :
+    IsLocallyConstant fun y ↦ sliceLeft R M y f := by
+  set F : X × Y → M := ⇑(f : LocallyConstant (X × Y) M)
+  refine (IsLocallyConstant.iff_exists_open _).2 fun y₀ ↦ ?_
+  -- Near `y₀`, `F (x, y) = F (x, y₀)` uniformly for `x` in the compact projection of the support;
+  -- off it both values vanish.
+  obtain ⟨V, hV, hy₀, hVF⟩ := (f : LocallyConstant (X × Y) M).isLocallyConstant
+    |>.exists_isOpen_forall_mem_eq
+      ((mem_compactlySupported.1 f.property).isCompact.image continuous_fst) y₀
+  refine ⟨V, hV, hy₀, fun y hy ↦ compactlySupported.ext fun x ↦ ?_⟩
+  by_cases hx : x ∈ Prod.fst '' tsupport F
+  · exact hVF y hy x hx
+  · have h₀ (z : Y) : F (x, z) = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨_, h, rfl⟩
+    simp only [sliceLeft_apply]
+    exact (h₀ y).trans (h₀ y₀).symm
+
+/-- The slices `x ↦ f (x, y)` of a locally constant function `f` on `X × Y` with compact support
+vanish for `y` outside a compact set. -/
+theorem hasCompactSupport_sliceLeft (f : compactlySupported R (X × Y) M) :
+    HasCompactSupport fun y ↦ sliceLeft R M y f := by
+  refine (isLocallyConstant_sliceLeft f).hasCompactSupport_of_support_subset
+    ((mem_compactlySupported.1 f.property).isCompact.image continuous_snd) fun y hy ↦ ?_
+  obtain ⟨x, hx⟩ : ∃ x, (f : LocallyConstant (X × Y) M) (x, y) ≠ 0 := by
+    by_contra! h
+    exact hy (compactlySupported.ext h)
+  exact ⟨(x, y), subset_tsupport _ hx, rfl⟩
+
+/-- **Gluing slices.** A family `G` of locally constant compactly supported functions on `X`,
+locally constant in the parameter `y ∈ Y` and vanishing for `y` outside a compact set, is the
+family of slices of the locally constant compactly supported function `(x, y) ↦ G y x` on
+`X × Y` (`sliceLeft_ofSliceLeft`). -/
+noncomputable def ofSliceLeft (G : Y → compactlySupported R X M) (hG : IsLocallyConstant G)
+    (hGc : HasCompactSupport G) : compactlySupported R (X × Y) M := by
+  let F : LocallyConstant (X × Y) M :=
+    (uncurry ⟨fun y ↦ (G y : LocallyConstant X M), hG.comp _⟩).comap ⟨Prod.swap, continuous_swap⟩
+  have hF (p : X × Y) : F p = (G p.2 : LocallyConstant X M) p.1 := by simp [F]
+  refine ⟨F, mem_compactlySupported.2 ?_⟩
+  -- Finitely many fibres of `G` cover its compact support; on each fibre `F` is supported in the
+  -- compact support of a single member of the family.
+  obtain ⟨t, -, ht⟩ := hGc.isCompact.elim_nhds_subcover (fun y ↦ G ⁻¹' {G y})
+    fun y _ ↦ (hG.isOpen_fiber _).mem_nhds rfl
+  refine F.isLocallyConstant.hasCompactSupport_of_support_subset
+    ((t.isCompact_biUnion fun y _ ↦
+      (mem_compactlySupported.1 (G y).property).isCompact).prod hGc.isCompact)
+    fun p hp ↦ ?_
+  have hGp : G p.2 ≠ 0 := fun h ↦ hp (by simp [hF, h])
+  obtain ⟨y, hy, hpy⟩ := Set.mem_iUnion₂.1 (ht (subset_tsupport G hGp))
+  refine ⟨Set.mem_iUnion₂.2 ⟨y, hy, subset_tsupport _ ?_⟩, subset_tsupport G hGp⟩
+  simpa [hF, Set.mem_singleton_iff.1 (Set.mem_preimage.1 hpy)] using hp
+
+@[simp]
+theorem ofSliceLeft_apply (G : Y → compactlySupported R X M) (hG : IsLocallyConstant G)
+    (hGc : HasCompactSupport G) (p : X × Y) :
+    (ofSliceLeft G hG hGc : LocallyConstant (X × Y) M) p = (G p.2 : LocallyConstant X M) p.1 := by
+  simp [ofSliceLeft]
+
+@[simp]
+theorem sliceLeft_ofSliceLeft (G : Y → compactlySupported R X M) (hG : IsLocallyConstant G)
+    (hGc : HasCompactSupport G) (y : Y) : sliceLeft R M y (ofSliceLeft G hG hGc) = G y :=
+  compactlySupported.ext fun _ ↦ by simp
+
+/-- A locally constant compactly supported function on `X × Y` is glued from its slices. -/
+@[simp]
+theorem ofSliceLeft_sliceLeft (f : compactlySupported R (X × Y) M) :
+    ofSliceLeft (fun y ↦ sliceLeft R M y f) (isLocallyConstant_sliceLeft f)
+      (hasCompactSupport_sliceLeft f) = f :=
+  compactlySupported.ext fun _ ↦ by simp
+
+end Glue
 
 section Indicator
 

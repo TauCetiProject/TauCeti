@@ -89,6 +89,19 @@ The factor `2` comes from counting the concentration points in the strip against
 the two adjacent periods about them
 (`TauCeti.card_mul_le_two_mul_of_forall_eventually_le_setIntegral_ball_of_periodic`).
 
+These translates lie in a band `|s| ≤ a` (`TauCeti.exists_forall_lt_abs_fst_notMem`), and their
+complement `{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
+densities `fₖ` converge locally uniformly on this complement to a function `f` of period one,
+then no energy is created in the limit: `f` is integrable over the strip, and along a subsequence
+every point `z ∈ Z` carries a mass `m z ≥ δ`, the limit of the integrals of `fₖ` over small discs
+about `z` minus the integral of `f` over the punctured disc, with `∫_{ℝ × [0, 1)} f + ∑ m z ≤ E`
+(`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic`).
+This is the energy accounting of
+`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`
+on the open band `ℝ × (a, a + 1)`, for an `a ∈ (-1, 0)` such that no point of `Z` has second
+coordinate `a + 1`: it contains exactly one translate of each point of `Z`, and carries the
+integrals of the strip.
+
 ## Main results
 
 * `TauCeti.exists_tendstoLocallyUniformlyOn_subseq_off_finset_iUnion`: convergence off finitely
@@ -101,6 +114,8 @@ the two adjacent periods about them
   thresholds depending on the window.
 * `TauCeti.exists_tendstoLocallyUniformlyOn_subseq_off_finset_of_periodic`: convergence off
   finitely many bubbling points on the cylinder, from windows about the integer points.
+* `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic`:
+  the energy of the limit and of the bubbling points on the cylinder.
 
 ## References
 
@@ -484,6 +499,161 @@ theorem exists_tendstoLocallyUniformlyOn_subseq_off_finset_of_periodic [T2Space 
   · -- The limits of the windows glue to the pointwise limit, off the translates of `Z`.
     exact ((tendstoLocallyUniformlyOn_iUnion_limUnder hGopen hlim).mono fun y hy ↦
       mem_iUnion.2 (hcover y (hgood hy))).comp_tendsto tendsto_map
+
+/-- The complement `{y | (y.1, fract y.2) ∉ Z}` of the translates `Z + (0, n)` of a finite set `Z`
+is open. -/
+theorem isOpen_setOf_fract_snd_notMem (Z : Finset (ℝ × ℝ)) :
+    IsOpen {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} := by
+  -- The points with `(y.1, fract y.2) = z` lie on a vertical line and differ from `z` by integers
+  -- in the second variable.
+  have hz (z : ℝ × ℝ) : IsClosed {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} := by
+    by_cases hz : z.2 ∈ Ico 0 1
+    · have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} =
+          (fun y : ℝ × ℝ ↦ (y.1, y.2 - z.2)) ⁻¹' ({z.1} ×ˢ range ((↑) : ℤ → ℝ)) := by
+        ext y
+        simp only [mem_ofPred_eq, Prod.ext_iff, Int.fract_eq_iff, hz.1, hz.2, true_and,
+          mem_preimage, mem_prod, mem_singleton_iff, mem_range]
+        exact and_congr_right fun _ ↦ exists_congr fun _ ↦ eq_comm
+      rw [h]
+      exact (isClosed_singleton.prod Real.isClosed_range_intCast).preimage (by fun_prop)
+    · -- `fract` takes values in `[0, 1)`, so no point is sent to `z`.
+      have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) = z} = ∅ :=
+        eq_empty_iff_forall_notMem.2 fun y hy ↦ hz <| by
+          rw [← (hy : (y.1, Int.fract y.2) = z)]
+          exact ⟨Int.fract_nonneg y.2, Int.fract_lt_one y.2⟩
+      rw [h]
+      exact isClosed_empty
+  have h : {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} =
+      ⋂ z ∈ Z, {y : ℝ × ℝ | (y.1, Int.fract y.2) = z}ᶜ := by
+    ext y
+    simp
+  rw [h]
+  exact isOpen_biInter_finset fun z _ ↦ (hz z).isOpen_compl
+
+/-- The translates `Z + (0, n)` of a finite set `Z` lie in a band `|s| ≤ a` of the strip: off it,
+`y` is not a translate of a point of `Z`. -/
+theorem exists_forall_lt_abs_fst_notMem (Z : Finset (ℝ × ℝ)) :
+    ∃ a, ∀ y : ℝ × ℝ, a < |y.1| → (y.1, Int.fract y.2) ∉ Z :=
+  ⟨∑ z ∈ Z, |z.1|, fun y hy hyZ ↦ hy.not_ge (Finset.single_le_sum (f := fun z : ℝ × ℝ ↦ |z.1|)
+    (a := (y.1, Int.fract y.2)) (fun _ _ ↦ abs_nonneg _) hyZ)⟩
+
+/-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
+`z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the
+band are the points `τ z`. -/
+private lemma exists_Ioo_translate_of_subset_strip {Z : Finset (ℝ × ℝ)}
+    (hZ : (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1) :
+    ∃ a ∈ Ioo (-1 : ℝ) 0, ∃ τ : ℝ × ℝ → ℝ × ℝ,
+      (∀ z ∈ Z, τ z ∈ univ ×ˢ Ioo a (a + 1)) ∧ InjOn τ Z ∧
+      (∀ z ∈ Z, τ z = z ∨ τ z = (z.1, z.2 + -1)) ∧
+      ∀ y ∈ univ ×ˢ Ioo a (a + 1), (y.1, Int.fract y.2) ∈ Z → y ∈ τ '' Z := by
+  -- Choose `a` with `a + 1` not the second coordinate of a point of `Z`, and move the points of
+  -- `Z` above `a + 1` down by one period.
+  obtain ⟨a, ⟨ha₁, ha₂⟩, haZ⟩ :=
+    (Ioo_infinite (show (-1 : ℝ) < 0 by norm_num)).exists_notMem_finset (Z.image (·.2 - 1))
+  have hZa (z : ℝ × ℝ) (hz : z ∈ Z) : z.2 ≠ a + 1 := fun h ↦
+    haZ (Finset.mem_image.2 ⟨z, hz, by linarith⟩)
+  refine ⟨a, ⟨ha₁, ha₂⟩, fun z ↦ if z.2 < a + 1 then z else (z.1, z.2 + -1), fun z hz ↦ ?_,
+    fun z hz z' hz' h ↦ ?_, fun z _ ↦ ?_, fun y hy hyZ ↦ ?_⟩
+  · obtain ⟨-, hz₀, hz₁⟩ := hZ hz
+    dsimp only
+    split_ifs with h
+    · exact ⟨mem_univ _, by linarith, h⟩
+    · have := lt_of_le_of_ne (not_lt.1 h) (hZa z hz).symm
+      exact ⟨mem_univ _, by linarith, by linarith⟩
+  · obtain ⟨-, hz₀, hz₁⟩ := hZ hz
+    obtain ⟨-, hz₀', hz₁'⟩ := hZ hz'
+    dsimp only at h
+    split_ifs at h <;> simp only [Prod.ext_iff] at h ⊢ <;> exact ⟨h.1, by linarith [h.2]⟩
+  · dsimp only
+    split_ifs
+    · exact .inl rfl
+    · exact .inr rfl
+  · -- The second coordinate of `y` is `fract y.2`, or `fract y.2 - 1` when `y.2 < 0`.
+    obtain ⟨-, hy₁, hy₂⟩ := hy
+    refine ⟨_, hyZ, ?_⟩
+    rcases le_or_gt 0 y.2 with h | h
+    · have hf : Int.fract y.2 = y.2 := Int.fract_eq_iff.2 ⟨h, by linarith, 0, by simp⟩
+      simp [hf, hy₂]
+    · have hf : Int.fract y.2 = y.2 + 1 :=
+        Int.fract_eq_iff.2 ⟨by linarith, by linarith, -1, by push_cast; ring⟩
+      simp [hf, not_lt.2 hy₁.le]
+
+/-- A function of period one in the second variable has the same integral over balls about `z`
+and about `(z.1, z.2 + -1)`. -/
+private lemma setIntegral_ball_eq_of_or {g : ℝ × ℝ → ℝ} (hg : ∀ s t, g (s, t + 1) = g (s, t))
+    {z w : ℝ × ℝ} (hw : w = z ∨ w = (z.1, z.2 + -1)) (r : ℝ) :
+    ∫ y in ball w r, g y = ∫ y in ball z r, g y := by
+  rcases hw with rfl | rfl
+  · rfl
+  · exact setIntegral_ball_add_of_periodic (μ := volume) (fun s t ↦ by
+      simpa only [neg_add_cancel_right] using (hg s (t + -1)).symm) z.1 z.2 r
+
+/-- **The energy of the limit and of the bubbling points on the cylinder.** Let `eₖ ≥ 0` and `f`
+be of period one in the second variable, with `eₖ` integrable over the strip `ℝ × [0, 1)` and
+`∫_{ℝ × [0, 1)} eₖ ≤ E`. Let `Z` be a finite set in the strip, at whose points energy at least `δ`
+concentrates, and suppose that `eₖ → f` locally uniformly off the translates `Z + (0, n)`. Then `f`
+is integrable over the strip, and along a subsequence `ψ` every point `z ∈ Z` carries a mass
+`m z ≥ δ`: for every small `ε > 0` the integral of `e_{ψ n}` over the disc `B_ε(z)` converges to
+`m z` plus the integral of `f` over the punctured disc. The integral of `f` over the strip and the
+masses together are at most `E`, so nothing is created in the limit. -/
+theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic
+    {e : ℕ → ℝ × ℝ → ℝ} {f : ℝ × ℝ → ℝ} {Z : Finset (ℝ × ℝ)} {δ E : ℝ}
+    (hZ : (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1) (he0 : ∀ k y, 0 ≤ e k y)
+    (he : ∀ k s t, e k (s, t + 1) = e k (s, t)) (hf : ∀ s t, f (s, t + 1) = f (s, t))
+    (hint : ∀ k, IntegrableOn (e k) (univ ×ˢ Ico 0 1)) (hE : ∀ k, ∫ y in univ ×ˢ Ico 0 1, e k y ≤ E)
+    (hlim : TendstoLocallyUniformlyOn e f atTop {y | (y.1, Int.fract y.2) ∉ Z})
+    (hconc : ∀ z ∈ Z, ∀ ε > 0, ∀ᶠ k in atTop, δ ≤ ∫ y in ball z ε, e k y) :
+    ∃ (ψ : ℕ → ℕ) (m : ℝ × ℝ → ℝ), StrictMono ψ ∧ IntegrableOn f (univ ×ˢ Ico 0 1) ∧
+      (∀ z ∈ Z, δ ≤ m z) ∧
+      (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e (ψ n) y) atTop
+        (𝓝 (m z + ∫ y in ball z ε \ {z}, f y))) ∧
+      (∫ y in univ ×ˢ Ico 0 1, f y) + ∑ z ∈ Z, m z ≤ E := by
+  -- Account for the energy on an open band `Ω = ℝ × (a, a + 1)` containing a translate `τ z` of
+  -- every point of `Z`; the band and the strip carry the same integrals.
+  obtain ⟨a, -, τ, hτΩ, hτinj, hτ, hτZ⟩ := exists_Ioo_translate_of_subset_strip hZ
+  have : NullSingletonClass (volume : Measure (ℝ × ℝ)) := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  set Ω : Set (ℝ × ℝ) := univ ×ˢ Ioo a (a + 1)
+  have hΩ : Ω =ᵐ[volume] univ ×ˢ Ico a (a + 1) := Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico
+  have hband {g : ℝ × ℝ → ℝ} (hg : ∀ s t, g (s, t + 1) = g (s, t)) :
+      (IntegrableOn g Ω ↔ IntegrableOn g (univ ×ˢ Ico 0 1)) ∧
+        ∫ y in Ω, g y = ∫ y in univ ×ˢ Ico 0 1, g y :=
+    ⟨(integrableOn_congr_set_ae hΩ).trans (integrableOn_prod_Ico_iff_of_periodic (μ := volume)
+      one_pos hg a), (setIntegral_congr_set hΩ).trans (setIntegral_prod_Ico_eq_of_periodic
+        (μ := volume) one_pos .univ hg a)⟩
+  have hnull : ((Z.image τ : Finset (ℝ × ℝ)) : Set (ℝ × ℝ)) =ᵐ[volume] (∅ : Set (ℝ × ℝ)) :=
+    ae_eq_empty.2 ((Z.image τ).finite_toSet.measure_zero _)
+  obtain ⟨ψ, m, hψ, hfint, -, hδm, hm, hmE⟩ :=
+    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration
+      (μ := volume) (isOpen_univ.prod isOpen_Ioo) (Z := Z.image τ) (E := E) (δ := δ)
+      (by rw [Finset.coe_image]; exact image_subset_iff.2 hτΩ) (fun k y _ ↦ he0 k y)
+      (fun k ↦ (hband (he k)).1.2 (hint k))
+      (fun k ↦ (hband (he k)).2.trans_le (hE k))
+      (hlim.mono fun y ⟨hyΩ, hyZ⟩ hy ↦ hyZ (by rw [Finset.coe_image]; exact hτZ y hyΩ hy))
+      (by
+        simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+        intro z hz ε hε
+        obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.1 (isOpen_univ.prod isOpen_Ioo) _ (hτΩ z hz)
+        filter_upwards [hconc z hz (min ε r) (lt_min hε hr)] with k hk
+        rw [← setIntegral_ball_eq_of_or (he k) (hτ z hz)] at hk
+        exact hk.trans (setIntegral_mono_set (((hband (he k)).1.2 (hint k)).mono_set
+          inter_subset_right) (Eventually.of_forall fun y ↦ he0 k y)
+          (subset_inter (ball_subset_ball (min_le_left _ _))
+            ((ball_subset_ball (min_le_right _ _)).trans hrΩ)).eventuallySubset))
+  have hfΩ : IntegrableOn f Ω := hfint.congr_set_ae (sdiff_null_ae_eq_self
+    (ae_eq_empty.1 hnull)).symm
+  have hpunct (z : ℝ × ℝ) (ε : ℝ) : ∫ y in ball z ε \ {z}, f y = ∫ y in ball z ε, f y :=
+    setIntegral_congr_set (sdiff_null_ae_eq_self (measure_singleton z))
+  refine ⟨ψ, fun z ↦ m (τ z), hψ, (hband hf).1.1 hfΩ,
+    fun z hz ↦ hδm _ (Finset.mem_image_of_mem τ hz),
+    fun z hz ↦ ?_, ?_⟩
+  · filter_upwards [hm _ (Finset.mem_image_of_mem τ hz)] with ε hε
+    simpa only [setIntegral_ball_eq_of_or (he _) (hτ z hz), hpunct,
+      setIntegral_ball_eq_of_or hf (hτ z hz)] using hε
+  · rw [← (hband hf).2, ← setIntegral_congr_set (sdiff_null_ae_eq_self (ae_eq_empty.1 hnull)),
+      ← Finset.sum_image hτinj]
+    exact hmE
 
 end Periodic
 

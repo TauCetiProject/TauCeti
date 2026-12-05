@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.SimpleModule.Rank
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 -- Private: the range of a representation's monoid-algebra action is used only inside proofs.
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RingTheory.KrullSchmidt.Indecomposable
@@ -62,6 +63,8 @@ an algebra are those of the whole algebra.
 * `Representation.isIrreducible_of_linearEquiv`: irreducibility transports along an
   equivariant linear equivalence.
 * `Representation.Equiv.isIrreducible`: the same for Mathlib's bundled `Representation.Equiv`.
+* `Representation.IsIrreducible.nonempty_equiv_of_ne_zero`: a nonzero intertwining map between
+  irreducible representations makes them equivalent.
 * `Representation.isIrreducible_toRepresentation_of_isAtom`: an atom of the lattice of
   subrepresentations carries an irreducible representation.
 * `Representation.isIrreducible_of_asAlgebraHom_surjective`: a representation on a nonzero space
@@ -75,11 +78,18 @@ an algebra are those of the whole algebra.
   operator form of the next lemma.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_mul_self_eq_one`: Schur's lemma for an
   involutive equivariant endomorphism, over any field.
+* `Representation.asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective`: over any
+  field, a finite-dimensional irreducible representation whose equivariant endomorphisms are the
+  scalars exhausts the endomorphisms, that is, it is absolutely irreducible;
+  `Representation.span_range_eq_top_of_algebraMap_intertwiningMap_surjective` is the spanning
+  form.
 * `Representation.asAlgebraHom_surjective_of_isIrreducible`: over an algebraically closed
   field, every finite-dimensional irreducible representation exhausts the endomorphisms.
 * `Representation.span_range_eq_top_of_isIrreducible`: equivalently, the image of such a
   representation spans the endomorphisms; `Representation.span_range_eq_top_of_finrank_eq_one`
   records the same for every one-dimensional representation, over any field.
+* `Representation.Equiv.span_range_eq_top_iff`: whether the image of a representation spans the
+  endomorphisms is invariant under equivalence of representations.
 * `Representation.exists_ne_zero_forall_exists_rTensor_asAlgebraHom_eq_tmul`: consequently the
   monoid algebra, acting on the left factor of a nonzero tensor in `V ⊗ M`, reaches every
   `v ⊗ m` for one fixed nonzero `m`.
@@ -95,6 +105,12 @@ an algebra are those of the whole algebra.
   finite-dimensional representation contains an irreducible subrepresentation.
 * `Representation.IsIrreducible.exists_forall_apply_eq_smul`: Schur's lemma over an
   algebraically closed field, for an unbundled equivariant endomorphism.
+* `Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`: over any field, an
+  equivariant endomorphism with an eigenvalue `c` is multiplication by `c`.
+* `Representation.IsIrreducible.finiteDimensional_of_isGFinite`: an irreducible representation
+  with a nonzero `G`-finite vector is finite-dimensional;
+  `Representation.IsIrreducible.finiteDimensional_of_finite_range` specialises it to an
+  irreducible representation with finite image.
 * `Representation.map_mul_of_forall_apply_eq_smul` and
   `Representation.map_one_of_forall_apply_eq_smul`: the scalars by which a representation acts on
   a nonzero space are multiplicative.
@@ -180,7 +196,7 @@ theorem isIrreducible_of_linearEquiv {W : Type*} [AddCommGroup W] [Module k W]
   let τ' : Subrepresentation ρ :=
     { toSubmodule := τ.toSubmodule.comap (e : V →ₗ[k] W)
       apply_mem_toSubmodule g v hv := by
-        simp only [Submodule.mem_comap, LinearEquiv.coe_coe] at hv ⊢
+        simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hv ⊢
         rw [he]
         exact τ.apply_mem_toSubmodule g hv }
   have hmap : (τ'.toSubmodule).map (e : V →ₗ[k] W) = τ.toSubmodule :=
@@ -199,6 +215,13 @@ theorem Equiv.isIrreducible {W : Type*} [AddCommGroup W] [Module k W]
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ)
     (h : ρ.IsIrreducible) : σ.IsIrreducible :=
   isIrreducible_of_linearEquiv e.toLinearEquiv e.toIntertwiningMap.isIntertwining h
+
+/-- **A nonzero intertwining map between irreducible representations makes them equivalent**: by
+Schur's lemma `Representation.IsIrreducible.bijective_or_eq_zero` it is bijective. -/
+theorem IsIrreducible.nonempty_equiv_of_ne_zero {W : Type*} [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} [ρ.IsIrreducible] [σ.IsIrreducible]
+    (f : IntertwiningMap ρ σ) (hf : f ≠ 0) : Nonempty (ρ.Equiv σ) :=
+  ⟨f.ofBijective ((bijective_or_eq_zero f).resolve_right hf)⟩
 
 /-- A subrepresentation that is an **atom** of the lattice of subrepresentations -- nonzero, with
 no subrepresentation strictly between it and zero -- carries an irreducible representation.  The
@@ -235,7 +258,7 @@ theorem _root_.AlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top [Nontrivial 
     (φ : G →* A) (hφ : Submodule.span k (Set.range φ) = ⊤) :
     Representation.IsIrreducible ((F : A →* Module.End k V).comp φ) := by
   refine isIrreducible_of_asAlgebraHom_surjective _ ?_
-  rw [← AlgHom.range_eq_top, ← Algebra.toSubmodule_eq_top, toSubmodule_range_asAlgebraHom]
+  refine (asAlgebraHom_surjective_iff_span_range_eq_top _).mpr ?_
   -- The restricted action takes the values `F (φ g)`, the image under `F` of the range of `φ`.
   have hrange : Set.range ((F : A →* Module.End k V).comp φ) = F.toLinearMap '' Set.range φ := by
     simp only [MonoidHom.coe_comp, AlgHom.coe_toMonoidHom, Set.range_comp,
@@ -308,24 +331,25 @@ theorem IsIrreducible.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one
   · exact Or.inr (LinearMap.ext fun w ↦ by simpa [T] using DFunLike.congr_fun h w)
 
 open scoped MonoidAlgebra in
-/-- **Burnside density theorem.** The monoid algebra of a finite-dimensional irreducible
-representation over an algebraically closed field exhausts the full endomorphism algebra.
+/-- **Density for a scalar commutant.** A finite-dimensional irreducible representation whose
+equivariant endomorphisms are all scalars, over any field, has monoid algebra exhausting the full
+endomorphism algebra: it is absolutely irreducible.
 
 Jacobson density gives all endomorphisms linear over the representation's commuting endomorphism
-ring. Schur's lemma identifies that ring with the base field, so these are exactly the
-`k`-linear endomorphisms. -/
-theorem asAlgebraHom_surjective_of_isIrreducible
-    [IsAlgClosed k] [FiniteDimensional k V]
-    (ρ : Representation k G V) (hρ : ρ.IsIrreducible) :
+ring, and these are the `k`-linear ones when that ring is `k`. -/
+theorem asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective [FiniteDimensional k V]
+    (ρ : Representation k G V) (hρ : ρ.IsIrreducible)
+    (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
     Function.Surjective ρ.asAlgebraHom := by
   have : ρ.IsIrreducible := hρ
   have : IsSimpleModule k[G] ρ.asModule := inferInstance
-  have : Nontrivial ρ.asModule := IsSimpleModule.nontrivial k[G] ρ.asModule
-  have : Nontrivial V := hρ.nontrivial
   have hscalar (f : Module.End k[G] ρ.asModule) :
-      ∃ c : k, ∀ x : ρ.asModule, f x = c • x :=
-    ⟨endAlgEquivSelfOfIsSimpleModule (k := k) f,
-      fun x => (endAlgEquivSelfOfIsSimpleModule_smul f x).symm⟩
+      ∃ c : k, ∀ x : ρ.asModule, f x = c • x := by
+    obtain ⟨c, hc⟩ := h ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm f)
+    have hf : f = algebraMap k _ c := by
+      rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)) c, hc,
+        AlgEquiv.apply_symm_apply]
+    exact ⟨c, fun x ↦ by rw [hf, Module.algebraMap_end_apply]⟩
   intro T
   let T' : Module.End k ρ.asModule :=
     ρ.asModuleEquiv.symm.toLinearMap.comp (T.comp ρ.asModuleEquiv.toLinearMap)
@@ -333,15 +357,52 @@ theorem asAlgebraHom_surjective_of_isIrreducible
   refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
   have hx := congrArg ρ.asModuleEquiv (LinearMap.congr_fun ha (ρ.asModuleEquiv.symm x))
   simpa only [Algebra.lsmul_apply, Representation.asModuleEquiv_map_smul, T',
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hx
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hx
+
+/-- **Density for a scalar commutant, spanning form.** Over any field, the image of a
+finite-dimensional irreducible representation whose equivariant endomorphisms are all scalars
+spans all endomorphisms. -/
+theorem span_range_eq_top_of_algebraMap_intertwiningMap_surjective [FiniteDimensional k V]
+    {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
+    (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
+    Submodule.span k (Set.range ρ) = ⊤ := by
+  exact (asAlgebraHom_surjective_iff_span_range_eq_top ρ).mp
+    (asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective ρ hρ h)
+
+/-- **Burnside density theorem.** The monoid algebra of a finite-dimensional irreducible
+representation over an algebraically closed field exhausts the full endomorphism algebra: by
+Schur's lemma its equivariant endomorphisms are the scalars. -/
+theorem asAlgebraHom_surjective_of_isIrreducible
+    [IsAlgClosed k] [FiniteDimensional k V]
+    (ρ : Representation k G V) (hρ : ρ.IsIrreducible) :
+    Function.Surjective ρ.asAlgebraHom :=
+  have : ρ.IsIrreducible := hρ
+  asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective ρ hρ
+    IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed.surjective
 
 /-- **Burnside's theorem, spanning form.** Over an algebraically closed field, the image of a
 finite-dimensional irreducible representation spans all endomorphisms. -/
 theorem span_range_eq_top_of_isIrreducible [IsAlgClosed k] [FiniteDimensional k V]
     {ρ : Representation k G V} (h : ρ.IsIrreducible) :
     Submodule.span k (Set.range ρ) = ⊤ := by
-  rw [← toSubmodule_range_asAlgebraHom, Algebra.toSubmodule_eq_top, AlgHom.range_eq_top]
-  exact asAlgebraHom_surjective_of_isIrreducible ρ h
+  exact (asAlgebraHom_surjective_iff_span_range_eq_top ρ).mp
+    (asAlgebraHom_surjective_of_isIrreducible ρ h)
+
+/-- **Spanning the endomorphisms is invariant under equivalence of representations**: the image
+of `ρ` spans `End V` exactly when the image of an equivalent `σ` spans `End W`, since `σ g` is
+`ρ g` conjugated by the equivalence. -/
+theorem Equiv.span_range_eq_top_iff {W : Type*} [AddCommGroup W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) :
+    Submodule.span k (Set.range ρ) = ⊤ ↔ Submodule.span k (Set.range σ) = ⊤ := by
+  have h : Set.range σ = e.toLinearEquiv.conj '' Set.range ρ := by
+    rw [← Set.range_comp]
+    congr 1
+    ext g w
+    have := e.toIntertwiningMap.isIntertwining _ _ g (e.symm w)
+    simp only [Equiv.coe_toIntertwiningMap, Equiv.apply_symm_apply] at this
+    simp [LinearEquiv.conj_apply, Equiv.coe_invFun, ← this]
+  rw [h, ← LinearEquiv.coe_toLinearMap, Submodule.span_image]
+  exact (Submodule.map_eq_top_iff ..).symm
 
 /-- The image of a representation on a line spans its endomorphisms. -/
 theorem span_range_eq_top_of_finrank_eq_one (ρ : Representation k G V)
@@ -461,6 +522,50 @@ theorem IsIrreducible.exists_forall_apply_eq_smul [IsAlgClosed k] [FiniteDimensi
     (ρ := ρ)).surjective (f.intertwiningMap_of_isIntertwiningMap ρ ρ hf)
   refine ⟨c, fun v ↦ ?_⟩
   simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hc v).symm
+
+/-- **Schur's lemma through an eigenvalue.** An equivariant endomorphism of an irreducible
+representation with an eigenvalue `c` is multiplication by `c`, since its `c`-eigenspace is a
+nonzero subrepresentation. Neither algebraic closure nor finite dimension is needed: over an
+algebraically closed field every endomorphism of a nonzero finite-dimensional space has an
+eigenvalue, as in `IsIrreducible.exists_forall_apply_eq_smul`, and over `ℝ` or `ℂ` a symmetric
+operator on a nonzero finite-dimensional inner product space has one. -/
+theorem IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (f : V →ₗ[k] V) (hf : ∀ g v, f (ρ g v) = ρ g (f v)) {c : k}
+    (hc : Module.End.HasEigenvalue f c) (v : V) : f v = c • v := by
+  let E : Subrepresentation ρ :=
+    { toSubmodule := Module.End.eigenspace f c
+      apply_mem_toSubmodule := fun g w hw ↦ by
+        rw [Module.End.mem_eigenspace_iff] at hw ⊢
+        rw [hf, hw, map_smul] }
+  have hE : E = ⊤ := (hρ.eq_bot_or_eq_top E).resolve_left fun h ↦
+    Module.End.hasEigenvalue_iff.1 hc (by
+      simpa [E] using congrArg Subrepresentation.toSubmodule h)
+  have hv : v ∈ E.toSubmodule := by
+    rw [hE, Subrepresentation.toSubmodule_top]
+    exact Submodule.mem_top
+  exact Module.End.mem_eigenspace_iff.1 hv
+
+/-- **An irreducible representation with a nonzero `G`-finite vector is finite-dimensional**: the
+span of the orbit of that vector is a nonzero subrepresentation, hence everything. -/
+theorem IsIrreducible.finiteDimensional_of_isGFinite {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) {v : V} (hv : ρ.IsGFinite v) (hv0 : v ≠ 0) :
+    FiniteDimensional k V := by
+  have hW : cyclicSubrepresentation ρ v = ⊤ := (hρ.eq_bot_or_eq_top _).resolve_left fun h ↦
+    hv0 (by simpa [h] using mem_cyclicSubrepresentation_self (ρ := ρ) v)
+  rw [isGFinite_iff, ← toSubmodule_cyclicSubrepresentation, hW,
+    Subrepresentation.toSubmodule_top] at hv
+  exact Module.Finite.equiv (Submodule.topEquiv (R := k) (M := V))
+
+/-- **An irreducible representation with finite image is finite-dimensional**, since every vector
+is then `G`-finite. -/
+theorem IsIrreducible.finiteDimensional_of_finite_range {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (h : (Set.range ρ).Finite) : FiniteDimensional k V := by
+  have := hρ.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine hρ.finiteDimensional_of_isGFinite ((isGFinite_iff _ _).2 <|
+    FiniteDimensional.span_of_finite k <| (h.image fun f ↦ f v).subset ?_) hv
+  rintro _ ⟨g, rfl⟩
+  exact ⟨ρ g, ⟨g, rfl⟩, rfl⟩
 
 /-- **Scalar operators multiply like the group.** If each `ρ g` acts on a nonzero space as
 multiplication by `c g`, then `c (g * h) = c g * c h`: both act on a nonzero vector as `ρ (g * h)`.

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Poisson
 public import TauCeti.Analysis.Fourier.Hardy.RadialMean
 import Mathlib.Analysis.Complex.TaylorSeries
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -89,7 +89,7 @@ theorem diskFunction_eq_integral (hw : ‖w‖ < 1) :
     x.diskFunction w = ∫ t, (1 - w * conj (toCircle t : ℂ))⁻¹ *
       (x : Lp ℂ 2 (haarAddCircle (T := 1))) t ∂haarAddCircle := by
   have h := hasSum_integral_inv_one_sub_mul_fourier x.integrable_coe hw (-1)
-  simp only [fourier_neg, fourier_one, mul_neg, mul_one, neg_neg] at h
+  simp only [AddCircle.fourier_neg, AddCircle.fourier_one, mul_neg, mul_one, neg_neg] at h
   rw [diskFunction_def, ← h.tsum_eq]
   exact tsum_congr fun n ↦ mul_comm _ _
 
@@ -97,13 +97,13 @@ theorem diskFunction_eq_integral (hw : ‖w‖ < 1) :
 coefficient, because its negative Fourier coefficients vanish. -/
 private theorem integral_inv_one_sub_conj_mul (hw : ‖w‖ < 1) :
     ∫ t, (1 - conj w * (toCircle t : ℂ))⁻¹ * (x : Lp ℂ 2 (haarAddCircle (T := 1))) t
-      ∂haarAddCircle = fourierCoeff (x : Lp ℂ 2 (haarAddCircle (T := 1))) 0 := by
+      ∂haarAddCircle = AddCircle.fourierCoeff (x : Lp ℂ 2 (haarAddCircle (T := 1))) 0 := by
   have h := hasSum_integral_inv_one_sub_mul_fourier x.integrable_coe
     (by rwa [norm_conj] : ‖conj w‖ < 1) 1
-  simp only [fourier_one, mul_one] at h
+  simp only [AddCircle.fourier_one, mul_one] at h
   refine h.unique ?_
   convert hasSum_single (f := fun n : ℕ ↦ conj w ^ n *
-    fourierCoeff (x : Lp ℂ 2 (haarAddCircle (T := 1))) (-n)) 0 fun n hn ↦ ?_ using 1
+    AddCircle.fourierCoeff (x : Lp ℂ 2 (haarAddCircle (T := 1))) (-n)) 0 fun n hn ↦ ?_ using 1
   · simp
   · rw [x.fourierCoeff_eq_zero (by omega), mul_zero]
 
@@ -114,7 +114,7 @@ theorem diskFunction_eq_integral_poissonKernel (hw : ‖w‖ < 1) :
       (x : Lp ℂ 2 (haarAddCircle (T := 1))) t ∂haarAddCircle := by
   have hA := continuous_inv_one_sub_mul_fourier (T := 1) hw (-1)
   have hB := continuous_inv_one_sub_mul_fourier (T := 1) (by rwa [norm_conj] : ‖conj w‖ < 1) 1
-  simp only [fourier_neg, fourier_one] at hA hB
+  simp only [AddCircle.fourier_neg, AddCircle.fourier_one] at hA hB
   have hint := x.integrable_coe
   calc
     x.diskFunction w = (∫ t, (1 - w * conj (toCircle t : ℂ))⁻¹ *
@@ -123,7 +123,7 @@ theorem diskFunction_eq_integral_poissonKernel (hw : ‖w‖ < 1) :
           (x : Lp ℂ 2 (haarAddCircle (T := 1))) t ∂haarAddCircle) -
         ∫ t, (x : Lp ℂ 2 (haarAddCircle (T := 1))) t ∂haarAddCircle := by
       rw [x.diskFunction_eq_integral hw, x.integral_inv_one_sub_conj_mul hw]
-      simp [fourierCoeff]
+      simp [AddCircle.fourierCoeff]
     _ = _ := by
       have hA' := hint.continuous_mul_of_compactSpace hA
       have hB' := hint.continuous_mul_of_compactSpace hB

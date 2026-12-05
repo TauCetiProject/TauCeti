@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.Path.Product
 public import Mathlib.Algebra.Group.Subgroup.Ker
 import Mathlib.Algebra.Group.Equiv.Opposite
-import TauCeti.Combinatorics.Quiver.PathWeight
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Lift defects for wall transport

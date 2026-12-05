@@ -8,8 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # The volume of the upper half-space model
@@ -38,6 +41,23 @@ to a finite-dimensional inner product space `E`.
 * `TauCeti.UpperHalfSpace.riemannianVolume_setOf_fst_mem_and_le_height`: a cusp region
   `{(x, t) | x ∈ A, c ≤ t}` has volume `vol A · c^{-(n - 1)} / (n - 1)` when `n ≥ 2`; for
   hyperbolic three-space and a horizontal region of area `a` above height `1`, this is `a / 2`.
+* `TauCeti.UpperHalfSpace.riemannianVolume_setOf_fst_mem_and_height_mem_Icc`: a slab region
+  `{(x, t) | x ∈ A, t₀ ≤ t ≤ t₁}`, `0 < t₀ ≤ t₁`, has volume
+  `vol A · (t₀^{-(n - 1)} - t₁^{-(n - 1)}) / (n - 1)` when `n ≥ 2`.
+* `TauCeti.UpperHalfSpace.instMeasureSpace`: the Riemannian volume as the `MeasureSpace` instance,
+  so that `volume` on `UpperHalfSpace E` is the hyperbolic volume; it is locally finite and
+  positive on nonempty open sets.
+* `TauCeti.UpperHalfSpace.map_coe_volume_absolutelyContinuous`,
+  `TauCeti.UpperHalfSpace.absolutelyContinuous_map_coe_volume`: the hyperbolic volume and Lebesgue
+  measure on the open half-space `{0 < t}` are mutually absolutely continuous.
+* `TauCeti.UpperHalfSpace.volume_eq_withDensity`: the volume of hyperbolic three-space
+  `ℍ³ = UpperHalfSpace ℂ` is the pullback of Lebesgue measure of `ℂ × ℝ` with density `t⁻³`.
+* `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_reProdIm_and_height_mem_Icc`: the box
+  `[x₀, x₁] × [y₀, y₁] × [t₀, t₁]` in `ℍ³`, `x₀ ≤ x₁`, `y₀ ≤ y₁`, `0 < t₀ ≤ t₁`, has volume
+  `(x₁ - x₀)(y₁ - y₀)(t₀⁻² - t₁⁻²) / 2`.
+* `TauCeti.UpperHalfSpace.volume_setOf_fst_mem_reProdIm_and_le_height`: the cusp box
+  `[x₀, x₁] × [y₀, y₁] × [t₀, ∞)` in `ℍ³`, `x₀ ≤ x₁`, `y₀ ≤ y₁`, `0 < t₀`, has volume
+  `(x₁ - x₀)(y₁ - y₀) t₀⁻² / 2`; for the unit square above height `1` this is `1 / 2`.
 
 ## References
 
@@ -76,11 +96,12 @@ private theorem chartVolumeDensity_eq (α x : UpperHalfSpace E) :
       (height x ^ (Module.finrank ℝ E + 1))⁻¹ * √(Matrix.gram ℝ (Module.finBasis ℝ P)).det := by
   have h : ((height x ^ 2)⁻¹) ^ Module.finrank ℝ P =
       ((height x ^ (Module.finrank ℝ E + 1))⁻¹) ^ 2 := by
-    rw [(WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq, Module.finrank_prod, Module.finrank_self,
-      ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
+    rw [finrank_model E, ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
   have := (height_pos x).le
   rw [chartVolumeDensity_def, chartGramMatrix_eq, Matrix.det_smul, Fintype.card_fin, h,
     Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+
+section MeasurableSpace
 
 variable [MeasurableSpace (UpperHalfSpace E)] [BorelSpace (UpperHalfSpace E)]
 
@@ -105,7 +126,7 @@ private theorem map_coe_riemannianVolume_of_eq_borel [m : MeasurableSpace P] [Bo
   have hpos : MeasurableSet {p : P | 0 < p.snd} :=
     (isOpen_lt continuous_const (WithLp.continuous_snd 2 E ℝ)).measurableSet
   -- Every chart of the upper half-space is defined everywhere; use the one at `(0, 1)`.
-  let α : UpperHalfSpace E := mk (WithLp.toLp 2 (0, 1)) (by simp)
+  let α : UpperHalfSpace E := basePoint
   ext t ht
   rw [hemb.map_apply, withDensity_apply _ ht, Measure.restrict_restrict ht,
     riemannianVolume_apply_of_subset (α := α) (by simp), chartRiemannianVolume_apply _
@@ -199,5 +220,112 @@ theorem riemannianVolume_setOf_fst_mem_and_le_height (hE : Module.finrank ℝ E 
   have hexp : -((m : ℝ) + 1) + 1 = -m := by ring
   congr 2
   rw [hexp, Real.rpow_neg hc.le, Real.rpow_natCast, neg_div_neg_eq]
+
+/-- **The volume of a slab region**: for `0 < t₀`, `0 < t₁` and `dim E ≠ 0`, the points `(x, t)`
+with `x ∈ A` and `t₀ ≤ t ≤ t₁` have volume `vol A · (t₀^{-(n - 1)} - t₁^{-(n - 1)}) / (n - 1)`,
+`n = dim E + 1`; when `t₁ < t₀` both sides vanish. -/
+theorem riemannianVolume_setOf_fst_mem_and_height_mem_Icc (hE : Module.finrank ℝ E ≠ 0)
+    {A : Set E} (hA : MeasurableSet A) {t₀ t₁ : ℝ} (ht₀ : 0 < t₀) (ht₁ : 0 < t₁) :
+    riemannianVolume J (UpperHalfSpace E) {x | (x : P).fst ∈ A ∧ height x ∈ Icc t₀ t₁} =
+      volume A * ENNReal.ofReal
+        (((t₀ ^ Module.finrank ℝ E)⁻¹ - (t₁ ^ Module.finrank ℝ E)⁻¹) / Module.finrank ℝ E) := by
+  set m := Module.finrank ℝ E
+  rw [riemannianVolume_setOf_fst_mem_and_height_mem hA measurableSet_Icc]
+  congr 1
+  rcases lt_or_ge t₁ t₀ with ht | ht
+  · -- The slab is empty, and `t₀^{-m} ≤ t₁^{-m}`.
+    rw [Icc_eq_empty ht.not_ge, empty_inter, Measure.restrict_empty, lintegral_zero_measure,
+      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 <|
+        inv_anti₀ (pow_pos ht₁ m) (pow_le_pow_left₀ ht₁.le ht.le m)) m.cast_nonneg)]
+  -- The density `t⁻ⁿ` is continuous on `[t₀, t₁]`, away from `0`, where it is `t ^ (-(m + 1))`.
+  have hcont : ContinuousOn (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) (Icc t₀ t₁) :=
+    (continuousOn_pow (m + 1)).inv₀ (f := fun t : ℝ ↦ t ^ (m + 1)) fun t ht' ↦
+      pow_ne_zero _ (ht₀.trans_le ht'.1).ne'
+  have hzpow : (fun t : ℝ ↦ (t ^ (m + 1))⁻¹) = fun t ↦ t ^ (-((m : ℤ) + 1)) := by
+    ext t
+    rw [zpow_neg, ← Nat.cast_add_one, zpow_natCast]
+  rw [inter_eq_left.2 ((Icc_subset_Ioi_iff ht).2 ht₀),
+    ← ofReal_integral_eq_lintegral_ofReal hcont.integrableOn_Icc
+      ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun t ht' ↦
+        (inv_pos.2 (pow_pos (ht₀.trans_le ht'.1) _)).le)),
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht, hzpow,
+    integral_zpow (Or.inr ⟨by omega, notMem_uIcc_of_lt ht₀ ht₁⟩)]
+  congr 1
+  push_cast
+  have hexpZ : -((m : ℤ) + 1) + 1 = -(m : ℤ) := by ring
+  have hexpR : -((m : ℝ) + 1) + 1 = -m := by ring
+  rw [hexpZ, zpow_neg, zpow_neg, zpow_natCast, zpow_natCast, hexpR, div_neg, ← neg_div, neg_sub]
+
+end MeasurableSpace
+
+/-! ### The volume as a `MeasureSpace` instance -/
+
+/-- The volume of the upper half-space model of hyperbolic space is its Riemannian volume, as for
+the upper half-plane `UpperHalfPlane`. -/
+instance instMeasureSpace : MeasureSpace (UpperHalfSpace E) where
+  volume := riemannianVolume J (UpperHalfSpace E)
+
+/-- The measure `volume` on the upper half-space is the Riemannian volume of the hyperbolic
+metric. -/
+theorem volume_eq_riemannianVolume :
+    (volume : Measure (UpperHalfSpace E)) = riemannianVolume J (UpperHalfSpace E) :=
+  (rfl)
+
+instance : IsLocallyFiniteMeasure (volume : Measure (UpperHalfSpace E)) :=
+  isLocallyFiniteMeasure_riemannianVolume
+
+instance : (volume : Measure (UpperHalfSpace E)).IsOpenPosMeasure :=
+  isOpenPosMeasure_riemannianVolume
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- The image in `E × ℝ` of the hyperbolic volume is absolutely continuous with respect to
+Lebesgue measure on the half-space `{0 < t}`. -/
+theorem map_coe_volume_absolutelyContinuous :
+    (volume : Measure (UpperHalfSpace E)).map coe ≪ volume.restrict {p : P | 0 < p.snd} := by
+  rw [volume_eq_riemannianVolume, map_coe_riemannianVolume]
+  exact withDensity_absolutelyContinuous _ _
+
+/-- Lebesgue measure on the half-space `{0 < t}` of `E × ℝ` is absolutely continuous with respect
+to the image of the hyperbolic volume, since the density `t⁻ⁿ` is positive there. -/
+theorem absolutelyContinuous_map_coe_volume :
+    volume.restrict {p : P | 0 < p.snd} ≪ (volume : Measure (UpperHalfSpace E)).map coe := by
+  rw [volume_eq_riemannianVolume, map_coe_riemannianVolume]
+  refine withDensity_absolutelyContinuous' (by fun_prop) ?_
+  filter_upwards [ae_restrict_mem (measurableSet_lt measurable_const (by fun_prop))] with p hp
+  exact (ENNReal.ofReal_pos.2 (inv_pos.2 (pow_pos hp _))).ne'
+
+/-! ### Hyperbolic three-space -/
+
+/-- **The volume form of hyperbolic three-space**: the volume of `ℍ³` is the pullback of Lebesgue
+measure of `ℂ × ℝ` with density `t⁻³`. -/
+theorem volume_eq_withDensity :
+    (volume : Measure (UpperHalfSpace ℂ)) =
+      (volume.comap coe).withDensity fun p ↦ ENNReal.ofReal (height p ^ 3)⁻¹ := by
+  rw [volume_eq_riemannianVolume, riemannianVolume_eq_withDensity, Complex.finrank_real_complex]
+
+/-- **The volume of a box in `ℍ³`**: for `0 < t₀` and `0 < t₁`, the points `(x + y i, t)` with
+`x ∈ [x₀, x₁]`, `y ∈ [y₀, y₁]` and `t ∈ [t₀, t₁]` have volume
+`(x₁ - x₀)(y₁ - y₀)(t₀⁻² - t₁⁻²) / 2`, where a negative factor counts as `0`. -/
+theorem volume_setOf_fst_mem_reProdIm_and_height_mem_Icc {x₀ x₁ y₀ y₁ t₀ t₁ : ℝ} (ht₀ : 0 < t₀)
+    (ht₁ : 0 < t₁) :
+    volume {p : UpperHalfSpace ℂ |
+        (p : WithLp 2 (ℂ × ℝ)).fst ∈ Icc x₀ x₁ ×ℂ Icc y₀ y₁ ∧ height p ∈ Icc t₀ t₁} =
+      ENNReal.ofReal (x₁ - x₀) * ENNReal.ofReal (y₁ - y₀) *
+        ENNReal.ofReal (((t₀ ^ 2)⁻¹ - (t₁ ^ 2)⁻¹) / 2) := by
+  rw [volume_eq_riemannianVolume, riemannianVolume_setOf_fst_mem_and_height_mem_Icc (by simp)
+    (measurableSet_Icc.reProdIm measurableSet_Icc) ht₀ ht₁, Complex.volume_reProdIm,
+    Real.volume_Icc, Real.volume_Icc, Complex.finrank_real_complex, Nat.cast_ofNat]
+
+/-- **The volume of a cusp box in `ℍ³`**: for `0 < t₀`, the points `(x + y i, t)` with
+`x ∈ [x₀, x₁]`, `y ∈ [y₀, y₁]` and `t₀ ≤ t` have volume `(x₁ - x₀)(y₁ - y₀) t₀⁻² / 2`, where a
+negative factor counts as `0`. -/
+theorem volume_setOf_fst_mem_reProdIm_and_le_height {x₀ x₁ y₀ y₁ t₀ : ℝ} (ht₀ : 0 < t₀) :
+    volume {p : UpperHalfSpace ℂ |
+        (p : WithLp 2 (ℂ × ℝ)).fst ∈ Icc x₀ x₁ ×ℂ Icc y₀ y₁ ∧ t₀ ≤ height p} =
+      ENNReal.ofReal (x₁ - x₀) * ENNReal.ofReal (y₁ - y₀) * ENNReal.ofReal ((t₀ ^ 2)⁻¹ / 2) := by
+  rw [volume_eq_riemannianVolume, riemannianVolume_setOf_fst_mem_and_le_height (by simp)
+    (measurableSet_Icc.reProdIm measurableSet_Icc) ht₀, Complex.volume_reProdIm,
+    Real.volume_Icc, Real.volume_Icc, Complex.finrank_real_complex, Nat.cast_ofNat]
 
 end TauCeti.UpperHalfSpace

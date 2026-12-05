@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang,
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import Mathlib.RingTheory.Unramified.LocalStructure
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
@@ -17,7 +18,9 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Locally quasi-finite morphisms
 
-Formal unramifiedness together with local finite type implies local quasi-finiteness.
+Formal unramifiedness together with local finite type implies local quasi-finiteness. A proper
+morphism is quasi-finite at every point lying over an affine open whose inverse image is affine,
+since its restriction there is proper and affine, hence finite.
 
 A locally quasi-finite morphism is strictly monotone for the specialization order on points
 (`x ≤ y` when `y` generizes `x`): it preserves specializations because it is continuous, and two
@@ -34,6 +37,8 @@ of the chart is mapped into a hypersurface.
 
 * `AlgebraicGeometry.LocallyQuasiFinite.of_formallyUnramified`: a formally unramified morphism
   locally of finite type is locally quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
+  quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
   at a point where a morphism is quasi-finite is finite;
   `AlgebraicGeometry.Scheme.Hom.finite_residueField` is the instance for a locally
@@ -56,10 +61,16 @@ of the chart is mapped into a hypersurface.
   locally quasi-finite morphism onto a normal scheme. Over a normal base the inequality between
   coheights becomes an equality; the ring-level input is
   `Ideal.height_eq_height_of_quasiFiniteAt`.
+* `AlgebraicGeometry.Scheme.IsQuasiAffine.of_locallyQuasiFinite`: a quasi-compact scheme with a
+  separated, locally quasi-finite morphism locally of finite type to an affine scheme is
+  quasi-affine, by Zariski's main theorem.
 
 ## References
 
 * The Stacks Project, Tag 00PK (a quasi-finite ring map has finite residue field extensions).
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Morphisms/Finite.lean`.
 * The strict monotonicity is a scheme form of `Pcf.height_eq_one_of_liesOver_heightOne` in
   T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
@@ -74,6 +85,20 @@ open CategoryTheory AlgebraicGeometry
 universe u
 
 namespace AlgebraicGeometry
+
+/-- A proper morphism is quasi-finite over an affine open whose inverse image is affine. -/
+theorem Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [IsProper f] {U : Y.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen (f ⁻¹ᵁ U)) {x : X} (hx : f x ∈ U) : f.QuasiFiniteAt x := by
+  have : IsAffine U.toScheme := hU
+  have : IsAffine (f ⁻¹ᵁ U).toScheme := hV
+  have : IsFinite (f ∣_ U) :=
+    IsFinite.iff_isProper_and_isAffineHom.mpr ⟨inferInstance, isAffineHom_of_isAffine _⟩
+  let z : (f ⁻¹ᵁ U).toScheme := ⟨x, hx⟩
+  have h := (Scheme.Hom.quasiFiniteAt_comp_iff (g := U.ι)).mpr ((f ∣_ U).quasiFiniteAt z)
+  rw [morphismRestrict_ι] at h
+  exact (Scheme.Hom.quasiFiniteAt_comp_iff_of_isOpenImmersion
+    (f := (f ⁻¹ᵁ U).ι) (g := f) (x := z)).mp h
 
 /-- A formally unramified morphism that is locally of finite type is locally quasi-finite. -/
 instance (priority := low) LocallyQuasiFinite.of_formallyUnramified {X Y : Scheme.{u}}
@@ -122,6 +147,17 @@ instance Scheme.Hom.finite_residueField {X Y : Scheme.{u}} (f : X ⟶ Y)
     letI := (f.residueFieldMap x).hom.toAlgebra
     Module.Finite (Y.residueField (f x)) (X.residueField x) :=
   (f.quasiFiniteAt x).finite_residueField
+
+/-- A quasi-compact scheme with a separated, locally quasi-finite morphism locally of finite type
+to an affine scheme is quasi-affine (a consequence of Zariski's main theorem). -/
+theorem Scheme.IsQuasiAffine.of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y]
+    [CompactSpace X] [IsSeparated f] [LocallyOfFiniteType f] [LocallyQuasiFinite f] :
+    X.IsQuasiAffine := by
+  -- By Zariski's main theorem `f` factors through an immersion into its normalization, which is
+  -- affine because it is integral over the affine scheme `Y`.
+  have : QuasiCompact f := quasiCompact_of_compactSpace f
+  have : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
+  exact Scheme.IsQuasiAffine.of_isImmersion f.toNormalization
 
 /-- A locally quasi-finite morphism is strictly monotone for the specialization order. -/
 theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)

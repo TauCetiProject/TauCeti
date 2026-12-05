@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -30,6 +31,8 @@ interior regularity arguments pass from a weak solution on `Ω` to smaller open 
 * `TauCeti.W1p.value_restrictL` and `TauCeti.W1p.gradient_restrictL`: restriction commutes with
   the value and weak-gradient projections; their `_ae` variants identify representatives.
 * `TauCeti.W1p.value_restrictL_add_const_ae`: the value of a restriction shifted by a constant.
+* `TauCeti.W1p.value_restrictL_ae_eq_zero_of_notMem`: a function vanishing off a set still vanishes
+  off it after restriction.
 * `TauCeti.W1p.value_restrictL_ofTestFunctionₗ_ae` and
   `TauCeti.W1p.gradient_restrictL_ofTestFunctionₗ_ae`: a restricted test function has its original
   value and gradient almost everywhere on the smaller open set, and
@@ -38,8 +41,12 @@ interior regularity arguments pass from a weak solution on `Ω` to smaller open 
 * `TauCeti.W1p.norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed`: restriction preserves the norm
   of a function vanishing off a closed set `K` with `Ω ∩ K ⊆ U`.
 * `TauCeti.W1p.restrictL_self` and `TauCeti.W1p.restrictL_restrictL`: restriction is functorial.
-* `TauCeti.W1p.norm_gradient_restrictL_le`: restriction does not increase the `Lᵖ` norm of the
-  weak gradient.
+* `TauCeti.W1p.norm_value_restrictL_le` and `TauCeti.W1p.norm_gradient_restrictL_le`: restriction
+  does not increase the `Lᵖ` norms of the value and of the weak gradient.
+* `TauCeti.W1p.norm_value_restrictL_ofTestFunctionₗ` and
+  `TauCeti.W1p.norm_gradient_restrictL_ofTestFunctionₗ`: the `Lᵖ` norms of a restricted test
+  function and of its gradient are those of the test function and of its derivative on the smaller
+  open set.
 * `TauCeti.W1p.setIntegral_norm_gradient_rpow_eq_norm_gradient_restrictL_rpow` and
   `TauCeti.W1p.setIntegral_norm_value_rpow_eq_norm_value_restrictL_rpow`: powers of restricted `Lᵖ`
   norms as integrals over the smaller open set, for finite `p`.
@@ -231,6 +238,15 @@ theorem W1p.le_value_restrictL_add_const_ae [IsFiniteMeasure (mu.restrict (U : S
   rw [h1]
   linarith
 
+/-- If `u` vanishes almost everywhere on `Omega \ S`, its restriction to `U` vanishes almost
+everywhere on `U \ S`. -/
+theorem W1p.value_restrictL_ae_eq_zero_of_notMem (hU : U ≤ Omega) {u : W1p mu Omega p}
+    (hu : ∀ᵐ x ∂mu.restrict Omega, x ∉ S → W1p.value u x = 0) :
+    ∀ᵐ x ∂mu.restrict U, x ∉ S → W1p.value (W1p.restrictL hU u) x = 0 := by
+  filter_upwards [W1p.value_restrictL_ae hU u,
+    ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hU) hu] with x h1 h2 hxS
+  rw [h1, h2 hxS]
+
 /-- Restricting a test function from `Omega` to `U` preserves its value almost everywhere on
 `U`. -/
 theorem W1p.value_restrictL_ofTestFunctionₗ_ae (hU : U ≤ Omega) (φ : 𝓓(Omega, ℝ)) :
@@ -286,12 +302,38 @@ theorem W1p.gradient_restrictL_ofTestFunctionₗ_ae (hU : U ≤ Omega) (φ : �
   rw [W1p.gradient_ofTestFunctionₗ]
   exact gradientTestFunctionLp_apply_ae p φ
 
+/-- Restriction does not increase the `Lᵖ` norm of the value. -/
+theorem W1p.norm_value_restrictL_le (hU : U ≤ Omega) (u : W1p mu Omega p) :
+    ‖W1p.value (W1p.restrictL hU u)‖ ≤ ‖W1p.value u‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae hU u)]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) (eLpNorm_mono_measure _
+    (Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hU)))
+
 /-- Restriction does not increase the `Lᵖ` norm of the weak gradient. -/
 theorem W1p.norm_gradient_restrictL_le (hU : U ≤ Omega) (u : W1p mu Omega p) :
     ‖W1p.gradient (W1p.restrictL hU u)‖ ≤ ‖W1p.gradient u‖ := by
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (W1p.gradient_restrictL_ae hU u)]
   exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) (eLpNorm_mono_measure _
     (Measure.restrict_mono_set mu (SetLike.coe_subset_coe.mpr hU)))
+
+/-- The `Lᵖ` norm of the restriction to an open `U ⊆ Ω` of the jet of a test function `φ` on `Ω`
+is the `Lᵖ(U)` norm of `φ`. -/
+theorem W1p.norm_value_restrictL_ofTestFunctionₗ (hU : U ≤ Omega) (φ : 𝓓(Omega, ℝ)) :
+    ‖W1p.value (W1p.restrictL hU (W1p.ofTestFunctionₗ mu Omega p φ))‖ =
+      (eLpNorm (φ : E → ℝ) p (mu.restrict U)).toReal := by
+  rw [Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ofTestFunctionₗ_ae hU φ)]
+
+/-- The `Lᵖ` norm of the gradient of the restriction to an open `U ⊆ Ω` of the jet of a test
+function `φ` on `Ω` is the `Lᵖ(U)` norm of the derivative of `φ`. -/
+theorem W1p.norm_gradient_restrictL_ofTestFunctionₗ (hU : U ≤ Omega) (φ : 𝓓(Omega, ℝ)) :
+    ‖W1p.gradient (W1p.restrictL hU (W1p.ofTestFunctionₗ mu Omega p φ))‖ =
+      (eLpNorm (fderiv ℝ (φ : E → ℝ)) p (mu.restrict U)).toReal := by
+  rw [Lp.norm_def]
+  refine congrArg ENNReal.toReal (eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _)
+    (φ.contDiff.continuous_fderiv (by simp)).aestronglyMeasurable ?_)
+  filter_upwards [W1p.gradient_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) hU φ] with z hz
+  rw [hz]
+  exact norm_gradient_eq_norm_fderiv (φ : E → ℝ) z
 
 /-- Restriction does not increase the Sobolev norm. -/
 theorem W1p.norm_restrictL_le (hU : U ≤ Omega) (u : W1p mu Omega p) :
@@ -320,7 +362,7 @@ theorem W1p.norm_restrictL_eq_of_value_ae_eq_zero_of_isClosed (hU : U ≤ Omega)
     exact (WithLp.ext_iff _).2 (Prod.ext (hv'.symm.trans (hv hxK)) (hg'.symm.trans (hg hxK)))
   rw [← Submodule.norm_coe, ← Submodule.norm_coe u, W1p.coe_restrictL]
   exact Lp.norm_eq_norm_of_ae_eq_restrict (SetLike.coe_subset_coe.2 hU)
-    U.isOpen.measurableSet.nullMeasurableSet (Sobolev1JetLp.coeFn_restrictL hU _) hJ
+    (Sobolev1JetLp.coeFn_restrictL hU _) hJ
 
 /-- Restricting a Sobolev function to its original domain does nothing. -/
 @[simp]

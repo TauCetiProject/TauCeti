@@ -45,7 +45,7 @@ chart `φ'_q` and with a cutoff `β` (`TauCeti.Floer.endTransfer`), of an operat
   differ by `r⁻¹ (b (J - J₀) ∂s + a (J - J₀) ∂t)`, which is small when `J` is continuous at
   `z₀`. Adding this difference to the frozen model over the preimage of a small neighbourhood `U`
   of `z₀` gives a small perturbation of an invertible operator, hence an invertible operator
-  (`TauCeti.CylinderSobolev.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`)
+  (`TauCeti.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`)
   `G` with the principal part of `D` over `U`. So every cutoff supported in `U` gives a core piece
   (`exists_mem_nhds_forall_exists_isCompactOperator_jetOperator_floerConformalJetCoeff_endTransfer`,
   in the namespace `TauCeti.SymplecticForm`).
@@ -102,6 +102,7 @@ private theorem isCompactOperator_jetOperator_comp_endTransferCoeff_sub_smul (q 
       (M (positiveEndChart q ζ)).comp (endTransferCoeff q β ζ) -
         β (positiveEndChart q ζ) • G ζ).comp (CylinderSobolev.H1 V).subtypeL) := by
   refine CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
+    ENNReal.ofNat_ne_top
     (((hM.comp_quasiMeasurePreserving_top (quasiMeasurePreserving_positiveEndChart q)).clm_comp ∞
       (memLp_endTransferCoeff q hβ hβS hB)).sub
       ((memLp_comp_positiveEndChart q hβ.continuous fun z hz ↦ (hB z hz).1).smul hG)) ?_
@@ -324,7 +325,7 @@ theorem
   have hG₀ : MemLp G₀ ∞ stripMeasure := memLp_endModelCoeff q continuous_const hS₀
   -- The frozen end model is invertible, and so is every operator close enough to it.
   obtain ⟨ε, hε, hinv⟩ :=
-    CylinderSobolev.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL hG₀ (by
+    exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL hG₀ (by
     simpa only [endModelSobolevOperator_def] using
       (isInvertible_endModelSobolevOperator_iff q continuous_const hS₀).2 hD)
   -- Near `z₀` the structures along `u` are within `ε / 2` of `J₀`.

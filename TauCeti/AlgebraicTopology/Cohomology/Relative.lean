@@ -10,9 +10,7 @@ public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Singular.Empty
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excision
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Restrict
 public import TauCeti.AlgebraicTopology.Singular.Relative
 
 /-!
@@ -226,6 +224,7 @@ degree-`n` component of the induced relative singular chain map. -/
 @[simp]
 lemma singularCochainComplexMap_f_apply {P P' : TopPair.{w}} (f : P ⟶ P') (n : ℕ)
     (g : (P'.singularCochainComplex R k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (singularCochainComplexMap (R := R) (k := k) (M := M) f).f n g =
       (singularChainComplexMap f R).f n ≫ g := rfl
 
@@ -264,6 +263,22 @@ lemma singularCohomologyMap_comp {P P' P'' : TopPair.{w}} (f : P ⟶ P') (g : P'
       TopPair.singularCohomologyMap g n ≫ TopPair.singularCohomologyMap f n := by
   simp [TopPair.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- Changing cochain coefficients by `f` commutes with pullback along any map of pairs `g`. -/
+@[reassoc]
+lemma singularCohomologyMap_comp_homologyMap_linearYonedaObjMap {P P' : TopPair.{w}} (g : P ⟶ P')
+    {N : C} (f : M ⟶ N) (n : ℕ) :
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) g n ≫
+        HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k f) n =
+      HomologicalComplex.homologyMap ((P'.singularChainComplex R).linearYonedaObjMap k f) n ≫
+        TopPair.singularCohomologyMap g n := by
+  have hc : singularCochainComplexMap (R := R) (k := k) (M := M) g ≫
+        (P.singularChainComplex R).linearYonedaObjMap k f =
+      (P'.singularChainComplex R).linearYonedaObjMap k f ≫ singularCochainComplexMap g :=
+    (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+      (singularChainComplexMap g R) f).symm
+  simpa only [HomologicalComplex.homologyMap_comp] using
+    congrArg (fun a ↦ HomologicalComplex.homologyMap a n) hc
 
 /-- `TopPair.singularCohomologyMap_comp` evaluated at a class: the map induced by a composite of
 maps of pairs is the composite of the induced maps. -/
@@ -376,6 +391,15 @@ lemma isZero_singularCohomology_of_surjective_map (hP : Function.Surjective P.ma
   rw [IsZero.iff_id_eq_zero, ← singularCohomologyMap_id]
   exact singularCohomologyMap_eq_zero_of_fac R k M (𝟙 P)
     (TopCat.ofHom (P.liftSnd (.id _) fun x ↦ hP x)) (by ext x; exact P.map_liftSnd _ _ x) n
+
+/-- **Excising nothing gives no relative cohomology.** If `T ⊆ X` is empty, `Hⁿ(X, X ∖ T)` vanishes
+in every degree. -/
+lemma isZero_singularCohomology_ofSubset_compl_of_eq_empty {X : TopCat.{w}} {T : Set X}
+    (hT : T = ∅) (n : ℕ) : IsZero ((ofSubset Tᶜ).singularCohomology R k M n) :=
+  isZero_singularCohomology_of_surjective_map (R := R) (k := k) (M := M) (P := ofSubset Tᶜ)
+    (fun x ↦ ⟨⟨x, fun hx ↦ by rw [hT] at hx; exact hx⟩,
+    -- The subspace map of `ofSubset` is `Subtype.val`, by definition.
+    by rw [ofSubset_map]; rfl⟩) n
 
 section LongExactSequence
 
@@ -676,6 +700,14 @@ lemma singularCohomologyComplRestrict_apply_singularCohomologyComplRestrict {S T
   rw [← TopPair.singularCohomologyMap_comp_apply,
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (mapsTo_id_compl (h.trans h'))
       (Category.id_comp _)]
+
+/-- Restricting from the complement of `S` to the complement of `S` is the identity. -/
+@[simp]
+lemma singularCohomologyComplRestrict_self_apply {S : Set X} (h : S ⊆ S) (n : ℕ)
+    (a : (TopPair.ofSubset Sᶜ).singularCohomology R k M n) :
+    singularCohomologyComplRestrict R k M h n a = a := by
+  dsimp only [singularCohomologyComplRestrict]
+  rw [TopPair.ofSubsetMap_id, TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
 
 /-- Restricting from the complement of `S` to the complement of `T` commutes with the maps to
 `Hⁿ(X)`. -/

@@ -39,7 +39,7 @@ theorem exteriorPower_ιMulti_apply_eq_of_map_eq_id {f : M ≃ₗ[R] M}
   have hv : f ∘ ![x, f.symm y] = ![f x, y] := by
     ext i
     fin_cases i <;> simp
-  simpa only [map_apply_ιMulti, LinearEquiv.coe_coe, hv, LinearMap.id_apply] using h
+  simpa only [map_apply_ιMulti, LinearEquiv.coe_toLinearMap, hv, LinearMap.id_apply] using h
 
 /-- If an endomorphism acts trivially on the exterior square, it preserves every `2 × 2` minor
 cut out by a pair of linear functionals. -/
