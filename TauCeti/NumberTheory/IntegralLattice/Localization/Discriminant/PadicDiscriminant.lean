@@ -7,9 +7,7 @@ module
 
 public import TauCeti.FieldTheory.SquareClassGroup.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.NikulinDecomposition
-public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Classification
-import Mathlib.NumberTheory.LegendreSymbol.Basic
-import TauCeti.Data.Fintype.Fiber
+public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Bilinear
 import TauCeti.NumberTheory.IntegralLattice.Diagonalization
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Diagonal
@@ -108,46 +106,6 @@ open FiniteQuadraticModule (oddCyclic pi NikulinDecomposition)
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {p : ℕ} [Fact p.Prime]
 
-/-- Two isometric orthogonal sums of odd cyclic pairings `b_{θᵢ}^{(p)}(p^{kᵢ})` and
-`b_{ηⱼ}^{(p)}(p^{lⱼ})`, with equally many summands and every `lⱼ` positive: then every `kᵢ` is
-positive, the exponents have the same sum, and the products of the Legendre symbols of all the
-coefficients agree. -/
-private theorem forall_ne_zero_and_sum_eq_and_prod_legendreSym_eq (hp : Odd p) {ι κ : Type*}
-    [Fintype ι] [Fintype κ] {k : ι → ℕ} {l : κ → ℕ} {θ : ι → ℤ} {η : κ → ℤ}
-    (hθ : ∀ i, IsCoprime (p : ℤ) (θ i)) (hη : ∀ j, IsCoprime (p : ℤ) (η j)) (hl : ∀ j, l j ≠ 0)
-    (hcard : Fintype.card ι = Fintype.card κ)
-    (φ : FiniteBilinearModule.Isometry
-      (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ i)).toFiniteBilinearModule
-      (pi fun j ↦ oddCyclic (p ^ l j) hp.pow (η j)).toFiniteBilinearModule) :
-    (∀ i, k i ≠ 0) ∧ ∑ i, k i = ∑ j, l j ∧
-      ∏ i, legendreSym p (θ i) = ∏ j, legendreSym p (η j) := by
-  classical
-  have hdata := (FiniteBilinearModule.nonempty_isometry_pi_oddCyclic_iff hp k l hθ hη).mp ⟨φ⟩
-  -- Equally many summands of each positive order, and equally many summands in all.
-  have hk i : k i ≠ 0 := by
-    obtain ⟨σ, -⟩ := Function.exists_equiv_subtype_ne_of_occCount_eq (u := k) (v := l) (z := 0)
-      fun a ha ↦ by
-        rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter]
-        exact (hdata a (Nat.pos_of_ne_zero ha)).1
-    by_contra hi
-    have := Fintype.card_subtype_lt (p := fun i ↦ k i ≠ 0) (not_not.mpr hi)
-    rw [Fintype.card_congr (σ.trans (Equiv.subtypeUnivEquiv hl)), hcard] at this
-    exact this.false
-  refine ⟨hk, ?_, ?_⟩
-  · -- Both sums have order `p^{∑ kᵢ} = p^{∑ lⱼ}`.
-    have hc := Nat.card_congr φ.toAddEquiv.toEquiv
-    simp only [Nat.card_pi, FiniteQuadraticModule.natCard_oddCyclic, prod_pow_eq_pow_sum] at hc
-    exact Nat.pow_right_injective (Fact.out : p.Prime).two_le hc
-  · -- Group the coefficients by their (positive) exponents.
-    set T := univ.image k ∪ univ.image l
-    rw [← prod_fiberwise_of_maps_to (g := k) (t := T) fun i _ ↦ by simp [T],
-      ← prod_fiberwise_of_maps_to (g := l) (t := T) fun j _ ↦ by simp [T]]
-    refine prod_congr rfl fun m hm ↦ (hdata m (Nat.pos_of_ne_zero ?_)).2
-    rintro rfl
-    rcases mem_union.mp hm with hm | hm <;> obtain ⟨i, -, hi⟩ := mem_image.mp hm
-    · exact hk i hi
-    · exact hl i hi
-
 /-- **Nikulin's Theorem 1.9.1 at an odd prime: the determinant class of a minimal realization.**
 Let `p` be an odd prime, `A` a finite quadratic module with a generator decomposition `D`, and `L`
 a nondegenerate integral lattice of rank `l(A_p)` whose discriminant bilinear form has `p`-primary
@@ -177,26 +135,24 @@ theorem squareClass_determinant_eq_padicDiscriminant {A : FiniteQuadraticModule.
     D.exists_isometry_pi_oddCyclic_primaryComponent hpp hodd
   have hη0 j : (η j : ZMod p) ≠ 0 := fun h ↦ hpZ.not_isUnit
     ((hlη j).2.isUnit_of_dvd' dvd_rfl ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h))
-  obtain ⟨-, hsum, hleg⟩ := forall_ne_zero_and_sum_eq_and_prod_legendreSym_eq hodd hθcop
-    (fun j ↦ (hlη j).2) (fun j ↦ (hlη j).1.ne')
-    (by rw [Fintype.card_fin, Fintype.card_fin, finrank_baseChange, hrank, hrankA])
-    (g.trans (f.trans e.toFiniteBilinearModule))
+  have φ := g.trans (f.trans e.toFiniteBilinearModule)
+  -- The rank hypothesis makes every `kᵢ` positive, as every `lⱼ` is.
+  have hl : ({j | l j ≠ 0} : Finset (Fin n)) = univ := filter_true_of_mem fun j _ ↦ (hlη j).1.ne'
+  have hk : ({i | k i ≠ 0} : Finset (Fin (finrank ℤ_[p] (L.LocalCarrier p)))) = univ := by
+    have h := FiniteBilinearModule.card_filter_ne_zero_eq_of_isometry_pi_oddCyclic hodd hθcop
+      (fun j ↦ (hlη j).2) φ
+    rw [hl, card_univ, Fintype.card_fin, ← hrankA, ← hrank] at h
+    refine filter_true_of_mem (card_filter_eq_iff.mp ?_)
+    rw [h, card_univ, Fintype.card_fin, finrank_baseChange]
+  have hsum := FiniteBilinearModule.sum_eq_of_isometry_pi_oddCyclic hodd φ
+  have hleg := FiniteBilinearModule.prod_legendreSym_eq_of_isometry_pi_oddCyclic hodd hθcop
+    (fun j ↦ (hlη j).2) φ
+  rw [hk, hl] at hleg
   -- Hence the product of the units `uᵢ` and the coefficients `ηⱼ` is a square in `ℤ_p`.
-  have hunit : IsUnit (((∏ i, v i : ℤ_[p]ˣ) : ℤ_[p]) * ∏ j, (η j : ℤ_[p])) :=
-    (Units.isUnit _).mul <| IsUnit.prod_univ_iff.mpr fun j ↦
-      PadicInt.isUnit_intCast_iff.mpr fun h ↦ hη0 j ((ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr h)
-  have hz : PadicInt.toZMod (((∏ i, v i : ℤ_[p]ˣ) : ℤ_[p]) * ∏ j, (η j : ℤ_[p])) =
-      (((∏ i, θ i) * ∏ j, η j : ℤ) : ZMod p) := by
-    simp [map_prod, hθz]
   obtain ⟨s, hs⟩ : IsSquare (((∏ i, v i : ℤ_[p]ˣ) : ℤ_[p]) * ∏ j, (η j : ℤ_[p])) := by
-    have hθp : legendreSym p (∏ i, θ i) = ∏ i, legendreSym p (θ i) :=
-      map_prod (legendreSym.hom p) _ _
-    have hηp : legendreSym p (∏ j, η j) = ∏ j, legendreSym p (η j) :=
-      map_prod (legendreSym.hom p) _ _
-    rw [PadicInt.isSquare_iff_isSquare_toZMod hp hunit, hz,
-      ← legendreSym.eq_one_iff p (hz ▸ (hunit.map _).ne_zero), legendreSym.mul, hθp, hηp, hleg,
-      ← prod_mul_distrib]
-    exact prod_eq_one fun j _ ↦ by rw [← sq, legendreSym.sq_one p (hη0 j)]
+    rw [Units.coe_prod]
+    exact PadicInt.isSquare_prod_mul_prod_of_prod_legendreSym_eq hp (fun i _ ↦ hθz i)
+      (fun j _ ↦ by simp) (fun j _ ↦ hη0 j) hleg
   -- Compare the determinant with the product of the realization determinants.
   obtain ⟨w, hw⟩ := exists_prod_mul_pow_eq_unit_sq_mul_determinant L hb hbv
   have hZ : (w : ℤ_[p]) ^ 2 * ((L.determinant : ℤ_[p]) *
