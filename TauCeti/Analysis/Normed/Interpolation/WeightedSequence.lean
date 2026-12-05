@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.SchurTest
@@ -264,7 +263,8 @@ private theorem mul_phi_le_kFunctional (hs : s = (1 - θ) * s₀ + θ * s₁) {t
       t ^ (-θ) * (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u := by
   obtain ⟨m, hm_def⟩ : ∃ m, m = min ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) := ⟨_, rfl⟩
   have hm : t ^ (-θ) * m = (2 : ℝ) ^ (s * j) * phi θ (t * 2 ^ ((s₁ - s₀) * j)) := by
-    rw [hm_def, min_rpow_eq hs ht, Real.rpow_neg_mul_rpow_mul ht]
+    rw [hm_def, min_rpow_eq hs ht, Real.rpow_neg ht.le,
+      inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
   rw [mul_right_comm, ← hm, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg ht.le _)
   exact hm_def ▸ min_mul_norm_sumSpaceEmbed_le_kFunctional ht.le u j
@@ -468,7 +468,7 @@ private theorem rpow_neg_mul_kFunctional_le_tsum (hs : s = (1 - θ) * s₀ + θ 
           ‖(weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j‖ * phi θ (t * 2 ^ ((s₁ - s₀) * j))) := by
         gcongr
         exact (kFunctional_le ht.le hu).trans hcost
-    _ = _ := Real.rpow_neg_mul_rpow_mul ht _ _
+    _ = _ := by rw [Real.rpow_neg ht.le, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
 
 /-! ### The interpolation formula -/
 
@@ -621,7 +621,8 @@ theorem kMethodENorm_weightedLp_of_sumSpaceEmbed_eq_single
     rw [kFunctional_weightedLp_of_sumSpaceEmbed_eq_single ht.le hu, min_rpow_eq (θ := θ) rfl ht,
       mul_comm t (2 ^ ((s₁ - s₀) * j))]
     -- the factors `t ^ (-θ)` and `t ^ θ` cancel
-    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, Real.rpow_neg_mul_rpow_mul ht]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, Real.rpow_neg ht.le,
+      inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
     ring
   rw [kMethodENorm_def, eLpNorm_congr_ae h, eLpNorm_const_smul,
     eLpNorm_comp_mul_left_multHaar (phi θ) hρ, Real.eNorm_of_nonneg (by positivity), eLpNorm_phi]
