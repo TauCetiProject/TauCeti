@@ -57,6 +57,10 @@ bounded below, to coefficient families with unbounded negative support;
 * `TauCeti.LaurentConvergesAt.laurentDerivative`, `TauCeti.laurentGaussNorm_laurentDerivative_le`:
   over an ultrametric group the derivative converges wherever the series does, with
   `|f'|_ρ ≤ ρ⁻¹ |f|_ρ`.
+* `TauCeti.laurentDerivative_addRingConvolution`: the Leibniz rule `(a ⋆ b)' = a' ⋆ b + a ⋆ b'`
+  for the termwise derivative of a convolution.
+* `TauCeti.laurentDerivative_mem_annularCoeff`, `TauCeti.laurentDerivative_mem_robbaCoeff`: over an
+  ultrametric ring the derivative preserves convergence on an annulus and the Robba ring.
 * `TauCeti.LaurentConvergesAt.laurentPrimitive`: the primitive converges at `ρ` when the series
   converges at radii on both sides of `ρ`.
 * `TauCeti.exists_laurentDerivative_eq_iff`: on an open set of positive radii, a convergent
@@ -183,6 +187,61 @@ theorem laurentGaussNorm_laurentDerivative_le (hρ : 0 < ρ)
     mul_le_mul_of_nonneg_left (le_laurentGaussNorm ha (n + 1)) (by positivity)
 
 end Ultrametric
+
+/-! ### The Leibniz rule for the termwise derivative -/
+
+section Leibniz
+
+open DiscreteConvolution
+
+variable {S R : Type*} [Semiring S] [Ring R] [Module S R] [TopologicalSpace R]
+  [IsTopologicalAddGroup R] [T2Space R]
+
+/-- **The Leibniz rule for the termwise derivative**: if the three convolutions `a ⋆ b`, `a' ⋆ b`
+and `a ⋆ b'` exist, then `(a ⋆ b)' = a' ⋆ b + a ⋆ b'`. -/
+theorem laurentDerivative_addRingConvolution {a b : ℤ → R}
+    (hab : AddConvolutionExists (.mul ℕ R) a b)
+    (ha : AddConvolutionExists (.mul ℕ R) (laurentDerivative S a) b)
+    (hb : AddConvolutionExists (.mul ℕ R) a (laurentDerivative S b)) :
+    laurentDerivative S (a ⋆ᵣ₊ b) =
+      laurentDerivative S a ⋆ᵣ₊ b + a ⋆ᵣ₊ laurentDerivative S b := by
+  ext n
+  -- Reindex the series for `(a ⋆ b')ₙ` by `y ↦ y - 1`, so that both series have the terms
+  -- `aₙ₊₁₋ᵧ b_y` up to an integer factor.
+  have h₂ : HasSum (fun y ↦ a (n + 1 - y) * laurentDerivative S b (y - 1))
+      ((a ⋆ᵣ₊ laurentDerivative S b) n) := by
+    have h := (Equiv.subRight (1 : ℤ)).hasSum_iff.2 (hb n).hasSum_sub
+    simp only [Function.comp_def, Equiv.subRight_apply, sub_sub_eq_add_sub] at h
+    exact h
+  have h₃ := ((hab (n + 1)).hasSum_sub).const_smul (n + 1)
+  rw [laurentDerivative_apply, Pi.add_apply]
+  refine h₃.unique (((ha n).hasSum_sub.add h₂).congr_fun fun y ↦ ?_)
+  simp only [LinearMap.mul_apply', laurentDerivative_apply, sub_add_cancel, smul_mul_assoc,
+    mul_smul_comm, ← add_smul, sub_add_eq_add_sub]
+
+end Leibniz
+
+/-! ### Convergence of the derivative on annuli -/
+
+section AnnularConvergence
+
+variable {S R : Type*} [Semiring S] [SeminormedRing R] [IsUltrametricDist R] [Module S R]
+
+/-- Over an ultrametric ring, the derivative of a series converging on an annulus converges on the
+same annulus. -/
+theorem laurentDerivative_mem_annularCoeff {r : ℝ} {a : ℤ → R} (ha : a ∈ annularCoeff R r) :
+    laurentDerivative S a ∈ annularCoeff R r :=
+  mem_annularCoeff.2 fun ρ hρ₀ hr hρ₁ ↦
+    (mem_annularCoeff.1 ha ρ hρ₀ hr hρ₁).laurentDerivative hρ₀
+
+/-- Over an ultrametric ring, the derivative of an element of the Robba ring is in the Robba
+ring. -/
+theorem laurentDerivative_mem_robbaCoeff {a : ℤ → R} (ha : a ∈ robbaCoeff R) :
+    laurentDerivative S a ∈ robbaCoeff R :=
+  let ⟨r, hr, ha⟩ := mem_robbaCoeff.1 ha
+  mem_robbaCoeff.2 ⟨r, hr, laurentDerivative_mem_annularCoeff ha⟩
+
+end AnnularConvergence
 
 /-! ### The termwise primitive -/
 
