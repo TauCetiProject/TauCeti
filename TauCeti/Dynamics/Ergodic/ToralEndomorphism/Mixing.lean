@@ -35,15 +35,16 @@ every `m`. Both sides are linear in the second argument, and the correlations `g
 `‖f‖`-Lipschitz for all `k`, hence equicontinuous, so the convergence passes from the span of the
 monomials to its closure, all of `L²`
 (`TauCeti.tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism`). Indicators of measurable
-sets give strong mixing (`TauCeti.mixingAlong_toralEndomorphism`,
+sets give strong mixing (`TauCeti.mixingAlong_iterateMulAct_toralEndomorphism`,
 `TauCeti.isMixingOfOrder_one_toralEndomorphism`).
 
 ## Main results
 
 * `TauCeti.tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism`: correlations of `L²`
   functions under an ergodic toral endomorphism converge to the product of the means.
-* `TauCeti.mixingAlong_toralEndomorphism`, `TauCeti.isMixingOfOrder_one_toralEndomorphism`: an
-  ergodic toral endomorphism is strongly mixing.
+* `TauCeti.mixingAlong_iterateMulAct_toralEndomorphism`,
+  `TauCeti.isMixingOfOrder_one_toralEndomorphism`: an ergodic toral endomorphism is strongly
+  mixing.
 
 ## References
 
@@ -175,7 +176,7 @@ theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism
 
 /-- **Ergodic toral endomorphisms are mixing.** If the toral endomorphism `T` of `A` is ergodic
 for the Haar probability, then `μ (s ∩ T^[k] ⁻¹' t) → μ s * μ t` for all measurable `s`, `t`. -/
-theorem mixingAlong_toralEndomorphism (h : Ergodic (toralEndomorphism A) volume) :
+theorem mixingAlong_iterateMulAct_toralEndomorphism (h : Ergodic (toralEndomorphism A) volume) :
     MixingAlong (IterateMulAct (toralEndomorphism A)) (UnitAddTorus ι) volume
       (map IterateMulAct.mk atTop) := by
   rw [mixingAlong_iterateMulAct_iff, UnitAddTorus.volume_eq_pi_haarAddCircle]
@@ -202,6 +203,6 @@ theorem mixingAlong_toralEndomorphism (h : Ergodic (toralEndomorphism A) volume)
 /-- **Ergodic toral endomorphisms are mixing of order one.** -/
 theorem isMixingOfOrder_one_toralEndomorphism (h : Ergodic (toralEndomorphism A) volume) :
     IsMixingOfOrder (toralEndomorphism A) volume 1 :=
-  isMixingOfOrder_one_iff.2 ⟨h.toMeasurePreserving, mixingAlong_toralEndomorphism h⟩
+  isMixingOfOrder_one_iff.2 ⟨h.toMeasurePreserving, mixingAlong_iterateMulAct_toralEndomorphism h⟩
 
 end TauCeti
