@@ -582,9 +582,8 @@ of `t⁻¹ ‖u t‖ₑ ^ p` over `(0, ∞)`. -/
 theorem eLpNorm_multHaar_rpow_eq_setLIntegral {ε : Type*} [TopologicalSpace ε] [ENorm ε]
     {p : ℝ} (hp : 0 < p) {u : ℝ → ε} (hu : AEStronglyMeasurable u multHaar) :
     eLpNorm u (ENNReal.ofReal p) multHaar ^ p = ∫⁻ t in Ioi 0, ENNReal.ofReal t⁻¹ * ‖u t‖ₑ ^ p := by
-  rw [← lintegral_multHaar_eq_setLIntegral]
-  simpa [ENNReal.ofReal, hp.le] using
-    eLpNorm_nnreal_pow_eq_lintegral (p := p.toNNReal) (by simpa using hp) hu
+  rw [← lintegral_multHaar_eq_setLIntegral, ENNReal.ofReal_eq_coe_nnreal hp.le]
+  exact eLpNorm_nnreal_pow_eq_lintegral (p := ⟨p, hp.le⟩) (NNReal.coe_ne_zero.1 hp.ne') hu
 
 /-- The `p`-th power of the `Lᵖ(dt / t)` seminorm of `t ↦ t ^ a * f t`, for `0 < p < ∞`, is the
 lower integral of `f t ^ p` against the weight `t ^ (a p - 1)` over `(0, ∞)`. -/
@@ -596,10 +595,12 @@ theorem eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral {p : ℝ} (hp : 0 < p) (a
     ((measurable_id.pow_const a).ennreal_ofReal.aemeasurable.mul hf).aestronglyMeasurable
   rw [eLpNorm_multHaar_rpow_eq_setLIntegral hp hu]
   refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ hp.le,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le, ← Real.rpow_mul ht.le, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_neg_one, ← Real.rpow_add ht, mul_comm,
-    neg_add_eq_sub]
+  have key : (t ^ a) ^ p * t⁻¹ = t ^ (a * p - 1) := by
+    rw [← Real.rpow_mul ht.le, ← Real.rpow_neg_one, ← Real.rpow_add ht, sub_eq_add_neg]
+  rw [← key, ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le, eNorm_eq_self,
+    ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+  ring
 
 /-- A bound `‖t ^ a g t‖_{Lᵖ(dt / t)} ≤ C ‖t ^ b f t‖_{Lᵖ(dt / t)}`, for `0 < p < ∞`, raised to the
 power `p`: `∫₀^∞ g^p t^(a p - 1) dt ≤ C^p ∫₀^∞ f^p t^(b p - 1) dt`. -/
