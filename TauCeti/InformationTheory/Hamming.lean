@@ -444,34 +444,41 @@ section Update
 
 variable {ι : Type*} {β : ι → Type*} [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (β i)]
 
+/-- Changing coordinate `i` of `y` to `b` replaces the contribution of `i` to the Hamming distance
+from `x`, `1` if `x i ≠ y i`, by `1` if `x i ≠ b`. -/
+theorem hammingDist_update_right_add (x y : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update y i b) + (if x i = y i then 0 else 1) =
+      hammingDist x y + (if x i = b then 0 else 1) := by
+  have h : (fun j ↦ if x j ≠ Function.update y i b j then 1 else 0 : ι → ℕ) =
+      Function.update (fun j ↦ if x j ≠ y j then 1 else 0) i (if x i ≠ b then 1 else 0) := by
+    funext j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [hj]
+  simp only [hammingDist, Finset.card_filter]
+  rw [h, Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i)]
+  simp only [ite_not]
+  omega
+
 /-- Changing one coordinate of a word moves it by Hamming distance at most `1`. -/
 theorem hammingDist_update_le_one (x : ∀ i, β i) (i : ι) (b : β i) :
     hammingDist x (Function.update x i b) ≤ 1 := by
-  refine Finset.card_le_one.2 fun j hj k hk ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj hk
-  by_contra hjk
-  rcases eq_or_ne j i with rfl | hj'
-  · exact hk (Function.update_of_ne (Ne.symm hjk) b x).symm
-  · exact hj (Function.update_of_ne hj' b x).symm
+  have h := hammingDist_update_right_add x x i b
+  simp only [hammingDist_self, ↓reduceIte, add_zero, zero_add] at h
+  split_ifs at h <;> omega
 
 /-- Replacing one coordinate by a different value moves a word by Hamming distance exactly `1`. -/
 @[simp]
 theorem hammingDist_update_eq_one (x : ∀ i, β i) (i : ι) {b : β i} (h : x i ≠ b) :
     hammingDist x (Function.update x i b) = 1 := by
-  apply Nat.le_antisymm (hammingDist_update_le_one x i b)
-  exact hammingDist_pos.2 (Function.ne_update_self_iff.2 h)
+  simpa [h] using hammingDist_update_right_add x x i b
 
 /-- Copying into `x` a coordinate at which `x` and `y` differ lowers their Hamming distance by
 exactly one. -/
 theorem hammingDist_update_add_one {x y : ∀ i, β i} {i : ι} (h : x i ≠ y i) :
     hammingDist (Function.update x i (y i)) y + 1 = hammingDist x y := by
-  have hset : ({j | Function.update x i (y i) j ≠ y j} : Finset ι) =
-      ({j | x j ≠ y j} : Finset ι).erase i := by
-    ext j
-    rcases eq_or_ne j i with rfl | hj
-    · simp
-    · simp [hj]
-  rw [hammingDist, hset, Finset.card_erase_add_one (by simpa using h), hammingDist]
+  simpa [h, Ne.symm h, hammingDist_comm] using hammingDist_update_right_add y x i (y i)
 
 omit [DecidableEq ι] in
 /-- Two words over a subsingleton index type, such as data sets of one record, are at Hamming
@@ -492,31 +499,23 @@ theorem exists_hammingDist_le_one_and_hammingDist_le {x y : ∀ i, β i} {k : �
     have := hammingDist_update_add_one hi
     exact ⟨Function.update x i (y i), hammingDist_update_le_one x i (y i), by omega⟩
 
-/-- Changing coordinate `i` of `y` to `b` replaces the contribution of `i` to the Hamming distance
-from `x`, `1` if `x i ≠ y i`, by `1` if `x i ≠ b`. -/
-theorem hammingDist_update_right_add (x y : ∀ i, β i) (i : ι) (b : β i) :
-    hammingDist x (Function.update y i b) + (if x i = y i then 0 else 1) =
-      hammingDist x y + (if x i = b then 0 else 1) := by
-  have h (u : ∀ i, β i) : hammingDist x u =
-      ∑ j ∈ Finset.univ.erase i, (if x j = u j then 0 else 1) + (if x i = u i then 0 else 1) := by
-    rw [hammingDist, Finset.card_filter, Finset.sum_erase_add _ _ (Finset.mem_univ i)]
-    exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp_all
-  rw [h, h y, Function.update_self, Finset.sum_congr rfl fun j hj ↦ by
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]]
-  ring
+omit [DecidableEq ι] in
+/-- Two words have Hamming distance `1` exactly when they differ at a unique coordinate. -/
+theorem hammingDist_eq_one_iff_existsUnique {x y : ∀ i, β i} :
+    hammingDist x y = 1 ↔ ∃! i, x i ≠ y i := by
+  simp only [hammingDist, Finset.card_eq_one_iff_existsUnique, Finset.mem_filter_univ]
 
 /-- Two words are at Hamming distance `1` exactly when they differ at a single coordinate `i`, so
 that the second is the first with coordinate `i` changed. -/
 theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
     hammingDist x y = 1 ↔ ∃ i, x i ≠ y i ∧ y = Function.update x i (y i) := by
   refine ⟨fun h ↦ ?_, fun ⟨i, hi, hy⟩ ↦ hy ▸ hammingDist_update_eq_one x i hi⟩
-  obtain ⟨i, hi⟩ := Finset.card_eq_one.1 h
-  have hmem (j : ι) : x j ≠ y j ↔ j = i := by simpa using Finset.ext_iff.1 hi j
-  refine ⟨i, (hmem i).2 rfl, funext fun j ↦ ?_⟩
+  obtain ⟨i, hi, huniq⟩ := hammingDist_eq_one_iff_existsUnique.1 h
+  refine ⟨i, hi, funext fun j ↦ ?_⟩
   rcases eq_or_ne j i with rfl | hj
   · simp
   · rw [Function.update_of_ne hj]
-    exact (not_not.1 fun hne ↦ hj ((hmem j).1 hne)).symm
+    exact (not_not.1 fun hne ↦ hj (huniq j hne)).symm
 
 end Update
 
@@ -526,26 +525,32 @@ namespace Equiv
 
 variable {α ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq α]
 
-/-- Relabelling coordinates along an equivalence preserves the Hamming distance. -/
-theorem hammingDist_comp (e : κ ≃ ι) (x y : ι → α) :
-    hammingDist (x ∘ e) (y ∘ e) = hammingDist x y := by
-  simp only [hammingDist, Function.comp_apply]
-  exact Finset.card_equiv e (by simp)
-
-/-- Relabelling coordinates along an equivalence preserves the Hamming weight. -/
-theorem hammingNorm_comp [Zero α] (e : κ ≃ ι) (x : ι → α) :
-    hammingNorm (x ∘ e) = hammingNorm x := by
-  simp only [hammingNorm, Function.comp_apply]
-  exact Finset.card_equiv e (by simp)
-
 /-- Permuting the coordinates along `σ` and the letters at each coordinate along bijections `τ k`
 preserves the Hamming distance. -/
+@[simp]
 theorem hammingDist_piCongr {W : κ → Type*} {Z : ι → Type*} [∀ k, DecidableEq (W k)]
     [∀ i, DecidableEq (Z i)] (σ : κ ≃ ι) (τ : ∀ k, W k ≃ Z (σ k)) (x y : ∀ k, W k) :
     hammingDist (σ.piCongr τ x) (σ.piCongr τ y) = hammingDist x y := by
   simp only [hammingDist]
   refine (Finset.card_equiv σ fun k ↦ ?_).symm
   simp [Equiv.piCongr_apply_apply]
+
+/-- Relabelling coordinates along an equivalence preserves the Hamming distance. -/
+theorem hammingDist_comp (e : κ ≃ ι) (x y : ι → α) :
+    hammingDist (x ∘ e) (y ∘ e) = hammingDist x y := by
+  have hcomp (u : ι → α) :
+      e.symm.piCongr (fun _ ↦ Equiv.refl α) u = u ∘ e := by
+    funext j
+    simpa only [Equiv.symm_apply_apply, Equiv.refl_apply, Function.comp_apply] using
+      Equiv.piCongr_apply_apply (Z := fun _ ↦ α) e.symm (fun _ ↦ Equiv.refl α) u (e j)
+  simpa only [hcomp] using
+    hammingDist_piCongr (Z := fun _ ↦ α) e.symm (fun _ ↦ Equiv.refl α) x y
+
+/-- Relabelling coordinates along an equivalence preserves the Hamming weight. -/
+theorem hammingNorm_comp [Zero α] (e : κ ≃ ι) (x : ι → α) :
+    hammingNorm (x ∘ e) = hammingNorm x := by
+  simp only [hammingNorm, Function.comp_apply]
+  exact Finset.card_equiv e (by simp)
 
 section Relabelling
 
