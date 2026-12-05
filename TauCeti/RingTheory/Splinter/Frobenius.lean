@@ -47,8 +47,8 @@ Hochster's.
 Power series in finitely many variables over a perfect field are free over their Frobenius, with
 the monomials of exponents below `p` as a basis, so they are splinters. Over an arbitrary field `k`
 of characteristic `p`, extending the coefficients to an algebraic closure `K` of `k` is faithfully
-flat (`MvPowerSeries.faithfullyFlat_map`), and being a splinter descends along faithfully flat maps
-(`TauCeti.Splinter.of_faithfullyFlat`). So `k⟦X₁, …, X_n⟧` is a splinter
+flat (`RingHom.faithfullyFlat_mvPowerSeries_map`), and being a splinter descends along faithfully
+flat maps (`TauCeti.Splinter.of_faithfullyFlat`). So `k⟦X₁, …, X_n⟧` is a splinter
 (`TauCeti.MvPowerSeries.splinter`). By the Cohen structure theorem every complete regular local
 ring of characteristic `p` is such a power series ring, hence a splinter.
 
@@ -110,7 +110,7 @@ theorem MvPowerSeries.splinter (k σ : Type*) [Field k] [CharP k p] [Finite σ] 
   let K := AlgebraicClosure k
   have hK : Splinter (MvPowerSeries σ K) :=
     Splinter.of_free_frobenius p (_root_.MvPowerSeries.free_frobenius p)
-  have hf := _root_.MvPowerSeries.faithfullyFlat_map (σ := σ) (algebraMap k K)
+  have hf := RingHom.faithfullyFlat_mvPowerSeries_map (σ := σ) (algebraMap k K)
   algebraize [_root_.MvPowerSeries.map (σ := σ) (algebraMap k K)]
   exact Splinter.of_faithfullyFlat _ hK
 
@@ -127,7 +127,7 @@ private theorem Splinter.of_isAdicComplete [IsRegularLocalRing R]
   -- smaller than that of the power series ring, which is `spanFinrank 𝔪 = dim R`.
   have hinj : Function.Injective φ :=
     (RingHom.injective_iff_ringKrullDim_le_of_surjective φ hφ).2 <| by
-      simp [_root_.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
+      simp [MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
         IsRegularLocalRing.spanFinrank_maximalIdeal]
   exact (MvPowerSeries.splinter p _ _).of_ringEquiv (RingEquiv.ofBijective φ ⟨hinj, hφ⟩)
 

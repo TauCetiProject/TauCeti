@@ -20,10 +20,10 @@ import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 # Extending the coefficient field of a power series ring
 
 For a field extension `K` of `k` and finitely many variables, the coefficientwise map
-`k⟦X₁, …, Xₙ⟧ → K⟦X₁, …, Xₙ⟧` is faithfully flat (`MvPowerSeries.faithfullyFlat_map`). It is a
-local homomorphism of regular local rings that sends the variables, which generate the maximal
-ideal of `k⟦X₁, …, Xₙ⟧`, to the variables of `K⟦X₁, …, Xₙ⟧`. These form a regular system of
-parameters of `K⟦X₁, …, Xₙ⟧`, hence a regular sequence, and the local criterion for flatness
+`k⟦X₁, …, Xₙ⟧ → K⟦X₁, …, Xₙ⟧` is faithfully flat (`RingHom.faithfullyFlat_mvPowerSeries_map`).
+It is a local homomorphism of regular local rings that sends the variables, which generate the
+maximal ideal of `k⟦X₁, …, Xₙ⟧`, to the variables of `K⟦X₁, …, Xₙ⟧`. These form a regular system
+of parameters of `K⟦X₁, …, Xₙ⟧`, hence a regular sequence, and the local criterion for flatness
 along a regular sequence (`Module.Flat.of_isWeaklyRegular_map_algebraMap`) gives flatness.
 
 When `K` is infinite over `k`, the ring `K⟦X₁, …, Xₙ⟧` is not the base change
@@ -34,8 +34,8 @@ regular.
 
 ## Main results
 
-* `MvPowerSeries.faithfullyFlat_map`: for a field homomorphism `f : k →+* K` and finitely many
-  variables, `MvPowerSeries.map f` is faithfully flat.
+* `RingHom.faithfullyFlat_mvPowerSeries_map`: for a field homomorphism `f : k →+* K` and finitely
+  many variables, `MvPowerSeries.map f` is faithfully flat.
 
 ## References
 
@@ -47,14 +47,16 @@ public section
 
 open IsLocalRing RingTheory.Sequence
 
-namespace MvPowerSeries
+namespace RingHom
 
-variable {σ k K : Type*} [Finite σ] [Field k] [Field K]
+open MvPowerSeries
+
+variable {σ k K : Type*} [_root_.Finite σ] [Field k] [Field K]
 
 /-- **Extending the coefficient field of a power series ring is faithfully flat.** For a field
 homomorphism `f : k →+* K` and finitely many variables, the coefficientwise map
 `k⟦X₁, …, Xₙ⟧ → K⟦X₁, …, Xₙ⟧` is faithfully flat. -/
-theorem faithfullyFlat_map (f : k →+* K) : (map (σ := σ) f).FaithfullyFlat := by
+theorem faithfullyFlat_mvPowerSeries_map (f : k →+* K) : (map (σ := σ) f).FaithfullyFlat := by
   algebraize [map (σ := σ) f]
   cases nonempty_fintype σ
   -- The variables generate the maximal ideal of `k⟦X⟧` and map to the variables of `K⟦X⟧`.
@@ -68,8 +70,8 @@ theorem faithfullyFlat_map (f : k →+* K) : (map (σ := σ) f).FaithfullyFlat :
   -- In the regular local ring `K⟦X⟧` of dimension `n`, the `n` variables form a regular sequence.
   have hcard : Nat.card σ ≤ (maximalIdeal (MvPowerSeries σ K)).spanFinrank := by
     have h := IsRegularLocalRing.spanFinrank_maximalIdeal (R := MvPowerSeries σ K)
-    rw [MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
-      zero_add] at h
+    rw [TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
+      ringKrullDim_eq_zero_of_field, zero_add] at h
     exact_mod_cast h.ge
   have hreg : IsWeaklyRegular (MvPowerSeries σ K)
       ((l.map X).map (algebraMap (MvPowerSeries σ k) (MvPowerSeries σ K))) := by
@@ -82,4 +84,4 @@ theorem faithfullyFlat_map (f : k →+* K) : (map (σ := σ) f).FaithfullyFlat :
   have := Module.Flat.of_isWeaklyRegular_map_algebraMap hspan hreg
   exact RingHom.faithfullyFlat_algebraMap_iff.mpr .of_flat_of_isLocalHom
 
-end MvPowerSeries
+end RingHom

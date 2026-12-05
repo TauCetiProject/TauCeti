@@ -31,7 +31,7 @@ Adjoining the variables one at a time gives `dim R⟦X₁, …, Xₙ⟧ = dim R 
 
 * `PowerSeries.ringKrullDim_of_isNoetherianRing`: for a Noetherian ring `R`,
   `dim R⟦X⟧ = dim R + 1`.
-* `MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite`: for a Noetherian ring `R` and
+* `TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite`: for a Noetherian ring `R` and
   finitely many variables, `dim R⟦X₁, …, Xₙ⟧ = dim R + n`.
 -/
 
@@ -57,7 +57,9 @@ theorem ringKrullDim_of_isNoetherianRing [IsNoetherianRing R] :
 
 end PowerSeries
 
-namespace MvPowerSeries
+namespace TauCeti.MvPowerSeries
+
+open _root_.MvPowerSeries
 
 variable {R : Type*} [CommRing R]
 
@@ -77,4 +79,4 @@ theorem ringKrullDim_of_isNoetherianRing_of_finite [IsNoetherianRing R] {σ : Ty
     rw [ringKrullDim_eq_of_ringEquiv (optionEquivLeft _ _).toRingEquiv,
       PowerSeries.ringKrullDim_of_isNoetherianRing, IH]
 
-end MvPowerSeries
+end TauCeti.MvPowerSeries
