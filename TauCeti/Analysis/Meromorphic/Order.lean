@@ -42,6 +42,8 @@ meromorphic order to every point of `closedBall c R`.
   set rules out infinite order throughout the set.
 * `AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero`: an analytic function at `x` has positive
   meromorphic order at `x` if and only if `f x = 0`.
+* `AnalyticAt.meromorphicOrderAt_eq_of_sub`: subtracting a function analytic at `x` leaves a
+  negative meromorphic order at `x` unchanged.
 * `MeromorphicOn.meromorphicOrderAt_ne_top_of_forall_mem_sphere`: finite meromorphic order on the
   bounding sphere propagates throughout the closed disc.
 * `AnalyticOnNhd.meromorphicOrderAt_ne_top_of_forall_mem_sphere_ne_zero`: an analytic function on
@@ -105,6 +107,18 @@ theorem AnalyticAt.meromorphicOrderAt_pos_iff_eq_zero
   rw [lt_iff_le_and_ne, and_iff_right hf.meromorphicOrderAt_nonneg, ne_comm,
     hf.meromorphicOrderAt_eq, ← hf.analyticOrderAt_ne_zero]
   cases analyticOrderAt f x <;> simp
+
+/-- Subtracting a function analytic at `x` leaves a negative meromorphic order at `x` unchanged:
+if `f - h` has order `m < 0` at `x`, so does `f`. -/
+theorem AnalyticAt.meromorphicOrderAt_eq_of_sub
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f h : 𝕜 → E} {x : 𝕜} (hh : AnalyticAt 𝕜 h x) {m : WithTop ℤ} (hm : m < 0)
+    (hfm : meromorphicOrderAt (fun w ↦ f w - h w) x = m) : meromorphicOrderAt f x = m := by
+  have hsum : f = (fun w ↦ f w - h w) + h := by
+    funext w
+    simp
+  rw [hsum, meromorphicOrderAt_add_eq_left_of_lt hh.meromorphicAt
+    (by rw [hfm]; exact hm.trans_le hh.meromorphicOrderAt_nonneg), hfm]
 
 open Filter Metric Topology
 
