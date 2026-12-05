@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Path
 
 /-!
-# The continuation cocycle along a map, and the direct map of DG Morse complexes
+# The continuation cocycle along a map, and the continuation map of DG Morse complexes along it
 
 Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
 Morse–Smale adapted pseudo-gradients `X₀` and `X₁`, let `φ : M → M'` be continuous, and let
@@ -48,11 +48,16 @@ indices, its continuation map is a morphism of DG Morse complexes `𝓕 ⊗ ⟨C
 for every DG local system `𝓕` on `(Y, y₀)`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`).
 
-* For `M' = M` and `φ` the identity, this is the continuation map of Barraud, Damian, Humilière and
-  Oancea comparing the DG Morse complexes of two choices of Morse data on `M`.
-* For a general `φ`, it is their direct map `φ_*` at the chain level, from the DG Morse complex of
-  `M` whose trajectories are evaluated into `Y` through `θ ∘ φ` to the DG Morse complex of `M'`
-  whose trajectories are evaluated through `θ`, with the same coefficients `𝓕`.
+For any continuation chain system `T`, this is the continuation map of the cocycle that `T` gives
+along `φ`. When `T` is given by fundamental chains of the continuation spaces (with `φ` smooth and
+transverse to the stable manifolds of `X₁` for a general `φ`), it models the maps of Barraud,
+Damian, Humilière and Oancea:
+
+* for `M' = M` and `φ` the identity, their continuation map comparing the DG Morse complexes of two
+  choices of Morse data on `M`;
+* for a general `φ`, their direct map `φ_*` at the chain level, from the DG Morse complex of `M`
+  whose trajectories are evaluated into `Y` through `θ ∘ φ` to the DG Morse complex of `M'` whose
+  trajectories are evaluated through `θ`, with the same coefficients `𝓕`.
 
 The continuation chain system is an input here, as the twisting chain systems are for the
 Barraud–Cornea cocycles: this file does not construct fundamental chains of the continuation
@@ -279,9 +284,11 @@ variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
 from `S₀` to `S₁` on the continuation spaces along `φ` and a DG local system `𝓕` on `(Y, y₀)`: the
 continuation map of `morseContinuationCocycle T`, from the DG Morse complex `𝓕 ⊗ ⟨Crit f₀⟩` of `S₀`,
 whose trajectories are evaluated through `θ ∘ φ`, to the DG Morse complex `𝓕 ⊗ ⟨Crit f₁⟩` of `S₁`,
-whose trajectories are evaluated through `θ`. For `φ` the identity of `M` it compares the DG Morse
-complexes of two choices of Morse data on `M`; for a general `φ` it is the chain-level direct map
-`φ_*` of Barraud, Damian, Humilière and Oancea. -/
+whose trajectories are evaluated through `θ`. When `T` is given by fundamental chains of the
+continuation spaces, which these files do not construct, it models for `φ` the identity of `M` the
+comparison of the DG Morse complexes of two choices of Morse data on `M`, and for a general smooth
+`φ` transverse to the stable manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian,
+Humilière and Oancea. -/
 def dgMorseComplexContinuationHom
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦

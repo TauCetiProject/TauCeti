@@ -16,7 +16,8 @@ a compact boundaryless manifold `M'`, with adapted pseudo-gradients `X₀` and `
 `φ : M → M'` be continuous. The continuation trajectories along `φ` from a critical point `p` of
 `f₀` to a critical point `r` of `f₁` are the points of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`: a
 half-trajectory of `X₀` leaving `p`, whose end `φ` sends to the start of a half-trajectory of `X₁`
-arriving at `r`. These are the trajectories counted by the direct map `φ_*` of Morse homology.
+arriving at `r`. When `φ` is smooth and its restriction to `W^u_{X₀}(p)` is transverse to
+`W^s_{X₁}(r)`, these are the trajectories counted by the direct map `φ_*` of Morse homology.
 For `M' = M` and `φ` the identity they are the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, which for the
 pair `(X₀, X₁)` transported by the transition diffeomorphism of a continuation are the
 continuation trajectories of a change of Morse data
