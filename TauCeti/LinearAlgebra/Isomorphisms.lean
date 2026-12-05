@@ -61,8 +61,8 @@ variable (f : M →ₗ[A] N) {b c : A} (hker : c ∈ Module.annihilator A (ker f
 and `c • m` does not depend on its choice because `c` kills the kernel. It satisfies
 `f ∘ g = (b * c) •` and `g ∘ f = (b * c) •`. -/
 noncomputable def scaledInverse : N →ₗ[A] M :=
-  (ker f).liftQ (c • LinearMap.id) (fun m hm ↦ by
-      simpa using Module.mem_annihilator.mp hker ⟨m, hm⟩) ∘ₗ
+  (ker f).liftQ (c • LinearMap.id)
+      (fun m hm ↦ mem_ker.mpr (Submodule.mem_annihilator.mp hker m hm)) ∘ₗ
     (f.quotKerEquivRange.symm : range f →ₗ[A] M ⧸ ker f) ∘ₗ
     (b • LinearMap.id).codRestrict _ (Submodule.mem_annihilator_quotient_iff.mp hcoker)
 
@@ -104,9 +104,9 @@ theorem apply_scaledInverse_of_comp_eq {r : M →ₗ[A] P} {s : P →ₗ[A] N} (
     r (f.scaledInverse hker hcoker n) = (b * c) • z := by
   obtain ⟨m, hm⟩ := Submodule.mem_annihilator_quotient_iff.mp hcoker n
   -- `s (r m) = b • n = s (b • z)`, so `r m - b • z` lies in the kernel of `s`, which `c` kills.
-  have hmem : r m - b • z ∈ ker s := by
-    rw [mem_ker, map_sub, map_smul, hz, ← comp_apply, hrs, hm, sub_self]
-  have hc : c • (r m - b • z) = 0 := by simpa using Module.mem_annihilator.mp hs ⟨_, hmem⟩
+  have hsr : s (r m) = f m := LinearMap.congr_fun hrs m
+  have hmem : r m - b • z ∈ ker s := by simp [hsr, hm, hz]
+  have hc : c • (r m - b • z) = 0 := Submodule.mem_annihilator.mp hs _ hmem
   rw [smul_sub, sub_eq_zero] at hc
   rw [scaledInverse_eq f hker _ hm, map_smul, hc, smul_smul, mul_comm]
 
@@ -117,10 +117,9 @@ of `g ∘ f`. -/
 theorem mul_mem_annihilator_ker_comp (f : M →ₗ[A] N) (g : N →ₗ[A] P) {a b : A}
     (ha : a ∈ Module.annihilator A (ker f)) (hb : b ∈ Module.annihilator A (ker g)) :
     a * b ∈ Module.annihilator A (ker (g ∘ₗ f)) := by
-  refine Module.mem_annihilator.mpr fun ⟨m, hm⟩ ↦ Subtype.ext ?_
-  have hbm : b • m ∈ ker f := by
-    simpa using congrArg Subtype.val (Module.mem_annihilator.mp hb ⟨f m, hm⟩)
-  simpa [mul_smul] using congrArg Subtype.val (Module.mem_annihilator.mp ha ⟨b • m, hbm⟩)
+  refine Submodule.mem_annihilator.mpr fun m hm ↦ ?_
+  have hbm : b • m ∈ ker f := by simpa using Submodule.mem_annihilator.mp hb (f m) hm
+  rw [mul_smul, Submodule.mem_annihilator.mp ha _ hbm]
 
 /-- If `a` kills the cokernel of `f` and `b` kills the cokernel of `g`, then `a * b` kills the
 cokernel of `g ∘ f`. -/
