@@ -393,12 +393,13 @@ private theorem exists_simpleFunc_inner_eq_rpow {H : Type*} [NormedAddCommGroup 
       ∀ x, ⟪φ x, g x⟫_𝕜 = ((‖φ x‖ ^ q.toReal : ℝ) : 𝕜) := by
   have hr1 : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq hqq.one_le
   set g : SimpleFunc α H := φ.map fun c => ((‖c‖ ^ (q.toReal - 2) : ℝ) : 𝕜) • c
-  have hgX : eLpNorm g q' μ ≤ eLpNorm φ q μ ^ (q.toReal - 1) :=
-    eLpNorm_le_eLpNorm_rpow_toReal_sub_one hq g.aestronglyMeasurable (ae_of_all _ fun x => by
-      simpa [g] using norm_ofReal_rpow_sub_two_smul_le (𝕜 := 𝕜) q.toReal (φ x))
+  have hg : ⇑g = fun x ↦ ((‖φ x‖ ^ (q.toReal - 2) : ℝ) : 𝕜) • φ x := by
+    ext x
+    simp [g]
   -- The extremal function vanishes where `φ` does, so it has finite-measure support.
-  refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_, memLp_iff.2 (hgX.trans_lt
-    (ENNReal.rpow_lt_top_of_nonneg (by linarith) hφ.eLpNorm_lt_top.ne)), hgX, fun x => ?_⟩
+  refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_,
+    by rw [hg]; exact hφ.ofReal_rpow_sub_two_smul 𝕜 hq,
+    by rw [hg]; exact hφ.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hq, fun x => ?_⟩
   · exact ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ).map (by simp)
   · simpa [g] using inner_ofReal_rpow_sub_two_smul (𝕜 := 𝕜) (by linarith : q.toReal ≠ 0) (φ x)
 
@@ -1338,27 +1339,20 @@ section DualitySet
 
 open TauCeti
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p : ℝ≥0∞}
 
 variable (𝕜) in
 /-- **The extremal function of an `Lᵖ` function.** For `1 ≤ p < ∞`, `q` Hölder conjugate to `p`
 and `u ∈ Lᵖ(μ)`, the function `|u| ^ (p - 2) u`, which vanishes where `u` does, is an element `Φ`
 of `L^q` with `‖Φ‖ ≤ ‖u‖ ^ (p - 1)` and `⟪u, Φ⟫ = |u| ^ p` almost everywhere. -/
-theorem exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul {q : ℝ≥0∞} [p.HolderConjugate q]
+theorem exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul {q : ℝ≥0∞} [hpq : p.HolderConjugate q]
     (hp : p ≠ ∞) (u : Lp H p μ) :
     ∃ Φ : Lp H q μ, ‖Φ‖ ≤ ‖u‖ ^ (p.toReal - 1) ∧
       (Φ =ᵐ[μ] fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) ∧
       ∀ᵐ x ∂μ, ⟪u x, Φ x⟫_𝕜 = ((‖u x‖ ^ p.toReal : ℝ) : 𝕜) := by
-  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
-  set w : α → H := fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x
-  have hwq : eLpNorm w q μ ≤ eLpNorm u p μ ^ (p.toReal - 1) :=
-    eLpNorm_le_eLpNorm_rpow_toReal_sub_one hp
-      ((RCLike.continuous_ofReal.comp_aestronglyMeasurable
-        ((Lp.aestronglyMeasurable u).norm.aemeasurable.pow_const _).aestronglyMeasurable).smul
-        (Lp.aestronglyMeasurable u))
-      (ae_of_all _ fun x ↦ norm_ofReal_rpow_sub_two_smul_le p.toReal (u x))
-  have hwmem : MemLp w q μ :=
-    hwq.trans_lt (ENNReal.rpow_lt_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u))
+  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
+  have hwq := (Lp.memLp u).eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 (q := q) hp
+  have hwmem := (Lp.memLp u).ofReal_rpow_sub_two_smul 𝕜 (q := q) hp
   refine ⟨hwmem.toLp, ?_, hwmem.coeFn_toLp, ?_⟩
   · rw [Lp.norm_toLp, Lp.norm_def, ENNReal.toReal_rpow]
     exact ENNReal.toReal_mono
@@ -1371,7 +1365,7 @@ variable (𝕜) in
 /-- **An element of the duality set of an `Lᵖ` function.** For `1 ≤ p < ∞` and `u ∈ Lᵖ(μ)`, some
 element `f` of the duality set of `u` is the functional
 `v ↦ ‖u‖ ^ (2 - p) ∫ ⟪|u| ^ (p - 2) u, v⟫ dμ`, where `|u| ^ (p - 2) u` vanishes where `u` does. -/
-theorem exists_mem_dualitySet_apply_eq_integral (hp : p ≠ ∞) (u : Lp H p μ) :
+theorem exists_mem_dualitySet_apply_eq_integral [Fact (1 ≤ p)] (hp : p ≠ ∞) (u : Lp H p μ) :
     ∃ f ∈ dualitySet 𝕜 u, ∀ v : Lp H p μ, f v = ((‖u‖ ^ (2 - p.toReal) : ℝ) : 𝕜) *
       ∫ x, ⟪((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x, v x⟫_𝕜 ∂μ := by
   have hp1 : 1 ≤ p := Fact.out

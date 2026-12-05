@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Analysis.Convex.Function.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.MeanInequalities.Pow
 import Mathlib.Analysis.Complex.Hadamard
@@ -91,18 +92,16 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_two_mul {q : ℝ} (hq₀ : 0 ≤ q) (
   have hpar : ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
     simpa only [← sq] using InnerProductSpaceable.parallelogram_identity a b
   -- Concavity of `t ↦ t ^ (q / 2)` at the midpoint of `‖a + b‖ ^ 2` and `‖a - b‖ ^ 2`.
-  have hmid : 1 / 2 * (‖a + b‖ ^ 2) ^ (q / 2) + 1 / 2 * (‖a - b‖ ^ 2) ^ (q / 2) ≤
-      (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by
-    have h := (Real.concaveOn_rpow hs₀ hs₁).2 (Set.mem_Ici.2 (sq_nonneg ‖a + b‖))
-      (Set.mem_Ici.2 (sq_nonneg ‖a - b‖)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have hm : 1 / 2 * ‖a + b‖ ^ 2 + 1 / 2 * ‖a - b‖ ^ 2 = ‖a‖ ^ 2 + ‖b‖ ^ 2 := by
-      linear_combination (1 / 2 : ℝ) * hpar
-    simpa only [smul_eq_mul, hm] using h
+  have hmid : (‖a + b‖ ^ 2) ^ (q / 2) + (‖a - b‖ ^ 2) ^ (q / 2) ≤
+      2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by
+    have h := (Real.concaveOn_rpow hs₀ hs₁).neg.map_midpoint_le (sq_nonneg ‖a + b‖)
+      (sq_nonneg ‖a - b‖)
+    simp only [midpoint_eq_smul_add, Pi.neg_apply, hpar, invOf_eq_inv, smul_eq_mul] at h
+    rw [← mul_assoc, inv_mul_cancel₀ two_ne_zero, one_mul] at h
+    linarith
   calc ‖a + b‖ ^ q + ‖a - b‖ ^ q
-      = 2 * (1 / 2 * (‖a + b‖ ^ 2) ^ (q / 2) + 1 / 2 * (‖a - b‖ ^ 2) ^ (q / 2)) := by
-        rw [hsq, hsq]; ring
-    _ ≤ 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by gcongr
+      = (‖a + b‖ ^ 2) ^ (q / 2) + (‖a - b‖ ^ 2) ^ (q / 2) := by rw [hsq, hsq]
+    _ ≤ 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := hmid
     _ ≤ 2 * ((‖a‖ ^ 2) ^ (q / 2) + (‖b‖ ^ 2) ^ (q / 2)) := by
         gcongr
         exact Real.rpow_add_le_add_rpow (sq_nonneg _) (sq_nonneg _) hs₀ hs₁
