@@ -41,8 +41,8 @@ half-ball (`TauCeti.mem_lebesgueSpineDomain_of_inner_nonpos`), and `0` is a boun
 
 **The complement is a thin cusp**, Lebesgue's spine. For `z = ⟪x, e⟫ ∈ [0, 1]` and `r > 0` the
 distance from `x` to the line through `e`, the potential is at most `1 + 4 z log ((r + 1) / r)`
-(`TauCeti.lebesgueSpinePotential_le_one_add_mul_log`). So a point of the unit ball outside `Ω`
-satisfies `r ≤ (exp (c / (4 z)) - 1)⁻¹`
+(`TauCeti.lebesgueSpinePotential_le_one_add_mul_log`). So a point of the ball `B(0, ρ)` outside
+`Ω` satisfies `r ≤ (exp (c / (4 z)) - 1)⁻¹`
 (`TauCeti.norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain`): the complement of `Ω` in the
 ball lies in a cusp about the segment whose radius at height `z` is exponentially small in
 `1 / z`. The cusp is not just the segment: every inner point of the segment has a neighbourhood
@@ -190,6 +190,15 @@ private lemma notMem_segment_of_inner_nonpos (he : ‖e‖ = 1) {x : E} (hx0 : x
     linarith [ht.1]
   exact hx0 (by simp [this])
 
+/-- A point off the segment `[0, e]` whose projection `⟪x, e⟫` lies in `[0, 1]` has positive
+distance to the line through `e`. -/
+private lemma norm_sub_inner_smul_pos_of_notMem_segment {x : E} (hxs : x ∉ segment ℝ 0 e)
+    (h0 : 0 ≤ ⟪x, e⟫) (h1 : ⟪x, e⟫ ≤ 1) : 0 < ‖x - ⟪x, e⟫ • e‖ := by
+  refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
+  rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
+  rw [h, segment_zero_left_eq_image ℝ e]
+  exact ⟨_, ⟨h0, h1⟩, rfl⟩
+
 /-- On the lower half-space `⟪x, e⟫ ≤ 0` the potential of the segment is at most `1`: there
 `t ≤ ‖x - t e‖` for `t ≥ 0`, so the integrand is at most `1`. -/
 theorem lebesgueSpinePotential_le_one (he : ‖e‖ = 1) {x : E} (hx0 : x ≠ 0)
@@ -292,11 +301,8 @@ theorem tendsto_lebesgueSpinePotential_atTop (he : ‖e‖ = 1) {t₀ : ℝ} (h0
   set z := ⟪x, e⟫
   set r := ‖x - z • e‖
   have hz := abs_lt.1 (hz_le.trans_lt (hx.trans_le (min_le_left _ _)))
-  have hr0 : 0 < r := by
-    refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
-    rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
-    rw [h, segment_zero_left_eq_image ℝ e]
-    exact ⟨z, ⟨by linarith, by linarith⟩, rfl⟩
+  have hr0 : 0 < r :=
+    norm_sub_inner_smul_pos_of_notMem_segment hxs (by linarith) (by linarith)
   -- `r < a exp (-2M / t₀)`, so `log ((r + a) / r) ≥ 2M / t₀`.
   have hexp : Real.exp (2 * M / t₀) ≤ (r + a) / r := by
     rw [le_div_iff₀ hr0]
@@ -463,11 +469,7 @@ theorem norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain (he : ‖e‖ = 1) 
     have := real_inner_le_norm x e
     rw [he, mul_one] at this
     linarith
-  have hr : 0 < r := by
-    refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
-    rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
-    rw [h, segment_zero_left_eq_image ℝ e]
-    exact ⟨z, ⟨hz0.le, hz1⟩, rfl⟩
+  have hr : 0 < r := norm_sub_inner_smul_pos_of_notMem_segment hxs hz0.le hz1
   -- `c ≤ 4 z log ((r + 1) / r)`, so `exp (c / (4 z)) - 1 ≤ 1 / r`.
   have hlog : c / (4 * z) ≤ Real.log ((r + 1) / r) := by
     rw [div_le_iff₀ (by positivity)]
