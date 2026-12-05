@@ -7,14 +7,14 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
-import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
 # Finitely generated projective modules over a principal ideal domain
 
 Over a principal ideal domain `R`, a submodule of a finitely generated projective module is again
-finitely generated and projective: it is finitely generated since `R` is Noetherian, and
-torsion-free since a projective module embeds in a free one, so it is free. Hence the full
+finitely generated and projective: it is finitely generated since `R` is Noetherian, and free by
+`Module.Free.of_injective_of_projective_of_isPrincipalIdealRing`. Hence the full
 subcategory `TauCeti.finiteProjectiveModules R` is closed under subobjects, so under kernels, and
 it has kernels. For `R = ℤ` this is the category `proj ℤ` of finitely generated free abelian
 groups.
@@ -36,17 +36,16 @@ universe u
 variable (R : Type u) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **Over a principal ideal domain, finitely generated projective modules are closed under
-subobjects**: a submodule of a finitely generated projective module is finitely generated and
-torsion-free, hence free. -/
+subobjects**: a submodule of a finitely generated projective module is finitely generated, and
+free since it embeds in a projective module. -/
 instance isClosedUnderSubobjects_finiteProjectiveModules :
     (finiteProjectiveModules R).IsClosedUnderSubobjects where
   prop_of_mono {M N} f _ hN := by
     obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
     have hf : Function.Injective f.hom := (ModuleCat.mono_iff_injective f).1 inferInstance
     have : Module.Finite R M := Module.Finite.of_injective f.hom hf
-    -- `N` is torsion-free, being projective, so its submodule `M` is too.
-    have : Module.IsTorsionFree R M := hf.moduleIsTorsionFree f.hom fun r m ↦ by simp
-    have : Module.Free R M := Module.free_of_finite_type_torsion_free'
+    have : Module.Free R M :=
+      Module.Free.of_injective_of_projective_of_isPrincipalIdealRing f.hom hf
     exact finiteProjectiveModules_iff.mpr ⟨inferInstance, Module.Projective.of_free⟩
 
 end TauCeti
