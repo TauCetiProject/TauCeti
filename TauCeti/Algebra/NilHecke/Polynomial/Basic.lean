@@ -176,6 +176,22 @@ theorem range_polynomialMap :
   rw [hx, Set.range_comp,
     Algebra.adjoin_image_eq_range _ MvPolynomial.adjoin_range_X]
 
+variable {R n}
+
+/-- Dot evaluation makes the nilHecke algebra a left module over the polynomial ring. -/
+instance polynomialDotModule : Module (MvPolynomial (Fin n) R) (NilHeckeAlgebra R n) :=
+  Module.compHom (NilHeckeAlgebra R n) (polynomialMap R n).toRingHom
+
+/-- Polynomial scalars act by left multiplication by their dot evaluations. -/
+theorem polynomial_smul_def (p : MvPolynomial (Fin n) R) (a : NilHeckeAlgebra R n) :
+    p • a = polynomialMap R n p * a := (rfl)
+
+/-- The dot-polynomial action extends the original coefficient-ring action. -/
+instance polynomial_isScalarTower :
+    IsScalarTower R (MvPolynomial (Fin n) R) (NilHeckeAlgebra R n) :=
+  IsScalarTower.of_algebraMap_smul fun r a => by
+    simp [polynomial_smul_def, Algebra.smul_def]
+
 /-- The presented nilHecke algebra over a nonzero ring is nonzero. -/
 instance [Nontrivial R] : Nontrivial (NilHeckeAlgebra R n) :=
   Function.Injective.nontrivial (polynomialMap_injective R n)
