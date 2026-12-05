@@ -14,7 +14,8 @@ Let `M` be a closed manifold of dimension `n` with a homological orientation `o`
 A homology class `x ∈ H_q(M; L)` is *carried* by a subset `A ⊆ M` when it is the image of a class
 of `H_q(A; L)` under the inclusion. This file shows that the Poincaré dual of a class carried by an
 open set `V` is supported in a compact subset of `V`, and deduces that duals of classes carried by
-disjoint sets have vanishing cup pairing: disjoint cycles have intersection number zero.
+disjoint sets, one of them open (or the other closed), have vanishing cup pairing: such disjoint
+cycles have intersection number zero.
 
 * **Support.** If `[M] ⌢ α` is carried by an open `V`, then `α ∈ Hᵖ(M; L)` is the image of a
   relative class of `Hᵖ(M, M ∖ K; L)` for a compact `K ⊆ V`
