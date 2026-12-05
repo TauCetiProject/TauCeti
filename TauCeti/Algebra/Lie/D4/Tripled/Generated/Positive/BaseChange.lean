@@ -30,11 +30,11 @@ toral closure and Borel maximality are separate assertions.
 
 The construction follows
 `TauCeti.Algebra.Lie.Orthogonal.TypeB.SpinCarrier.Generated.Positive.BaseChange`, using
-the full tripled-carrier generator comparisons in `Generated.Specialization` and the
-common-kernel and quotient-transport constructions in
-`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`. Here the positive subgroup is
-defined directly inside the full generated carrier, so no ambient ideal or second
-restriction map is needed.
+the full tripled-carrier generator comparisons in `Generated.Specialization`, the common-kernel
+base-change construction in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`, and the
+quotient-transport constructions in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`. Here
+the positive subgroup is defined directly inside the full generated carrier, so no ambient ideal
+or second restriction map is needed.
 -/
 
 public section

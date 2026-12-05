@@ -28,7 +28,8 @@ specialization.
 * B. Conrad, *Reductive Group Schemes*, §1.
 * J. S. Milne, *Algebraic Groups* (2017), §2.h.
 
-The construction uses the common-kernel base-change inclusion and quotient comparison in
+The construction uses the common-kernel base-change inclusion in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free` and the quotient comparison in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`, together with the type-B spin generator
 comparisons in `Generated.Basic`.
 -/

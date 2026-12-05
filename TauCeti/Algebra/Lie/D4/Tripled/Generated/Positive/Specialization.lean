@@ -28,8 +28,9 @@ from ℤ to a prime field.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 2.
 
 The generator compatibility argument follows the existing tripled D₄ and E₇ free-base-change
-comparisons. The construction uses the common-kernel base-change inclusion and the quotient
-universal property in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
+comparisons. The construction uses the common-kernel base-change inclusion in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free` and the quotient universal property in
+`TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange`.
 -/
 
 public section
