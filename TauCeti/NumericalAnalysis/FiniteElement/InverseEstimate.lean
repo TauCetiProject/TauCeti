@@ -168,8 +168,7 @@ theorem exists_inverse_estimate_of_fullSimplex {d : ℕ} [NeZero d] {F : Type*}
   -- `|det J_K| ^ (1/q) |det J_K|⁻¹ ^ (1/p) = |det J_K| ^ (1/q - 1/p) ≤ T (h_Kᵈ) ^ (1/q - 1/p)`.
   have hDl := (inv_mul_le_iff₀ (pow_pos hc d)).2
     (hcσ ▸ K.cellDiam_pow_le_mul_abs_det_cellJacobian hK)
-  have hD : 0 < |(K.cellJacobian : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det| :=
-    lt_of_lt_of_le (by positivity) hDl
+  have hD := K.abs_det_cellJacobian_pos
   have hDs : |(K.cellJacobian : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det| ^
         (1 / q).toReal *
       |(K.cellJacobian : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d)).det|⁻¹ ^
@@ -233,26 +232,27 @@ private theorem eLpNorm_faceOpposite_le_of_comp_cellMap {n : ℕ}
           EuclideanSpace ℝ (Fin (n + 1))).det|⁻¹) ^ p⁻¹.toReal * C₀) *
         eLpNorm v p (volume.restrict K.closedInterior) := by
   set J := (K.cellJacobian : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
-  have hL : LipschitzWith ‖J‖₊ K.cellMap := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    simpa [K.cellMap_eq_cellJacobian_add, J] using J.lipschitzWith.dist_le_mul x y
+  -- The scaling factor in `ℝ≥0∞`, from the Hausdorff and Lebesgue measures, as a real number.
+  have hJ : ((‖J‖₊ : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal * ENNReal.ofReal |J.det⁻¹| ^ (1 / p).toReal =
+      ENNReal.ofReal ((‖J‖ ^ n * |J.det|⁻¹) ^ p⁻¹.toReal) := by
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, one_div,
+      ← ENNReal.ofReal_rpow_of_nonneg (by positivity : 0 ≤ ‖J‖ ^ n * |J.det|⁻¹)
+        ENNReal.toReal_nonneg, ENNReal.ofReal_mul (by positivity), abs_inv,
+      ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ENNReal.rpow_natCast, eNorm_eq_nnNorm]
   calc eLpNorm v p (μH[(n : ℝ)].restrict (K.faceOpposite i).closedInterior)
       ≤ ((‖J‖₊ : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal *
           eLpNorm (v ∘ K.cellMap) p (μH[(n : ℝ)].restrict
             ((refSimplex (n + 1)).faceOpposite i).closedInterior) := by
         rw [← K.cellMap_image_closedInterior_faceOpposite i]
-        exact hL.lipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le
+        exact K.lipschitzWith_cellMap.lipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le
           K.cellMap.continuous_of_finiteDimensional.aemeasurable n.cast_nonneg
           hv.aestronglyMeasurable p
     _ ≤ ((‖J‖₊ : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal *
           (C₀ * eLpNorm (v ∘ K.cellMap) p (volume.restrict (fullSimplex (n + 1)))) := by
         gcongr
     _ = _ := by
-        rw [K.eLpNorm_comp_cellMap, one_div, abs_inv, ← eNorm_eq_nnNorm, ← ofReal_norm,
-          ENNReal.rpow_natCast, ← ENNReal.ofReal_pow (norm_nonneg _),
-          ENNReal.ofReal_rpow_of_nonneg (by positivity) ENNReal.toReal_nonneg,
-          ENNReal.ofReal_rpow_of_nonneg (by positivity) ENNReal.toReal_nonneg,
-          Real.mul_rpow (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity),
-          ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
+        rw [K.eLpNorm_comp_cellMap, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal,
+          ← hJ]
         ring
 
 /-- **Discrete trace inequality** on shape-regular cells. Let `1 ≤ p ≤ ∞` and `d ≥ 1`. For every
@@ -279,24 +279,22 @@ theorem exists_discrete_trace {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (h
   choose C₀ hC₀ using href
   simp only [eLpNorm_iteratedFDeriv_zero] at hC₀
   set C₁ := Finset.univ.sup C₀
-  -- `‖J_K‖ ≤ (n + 1) h_K` and `h_K ^ (n + 1) ≤ c ^ (n + 1) |det J_K|` bound the scaling factor.
-  set c := 4 * Metric.diam (fullSimplex (n + 1)) * |σ|
+  -- `‖J_K‖ ≤ (n + 1) h_K` and `|det J_K|⁻¹ ≤ c ^ (n + 1) / h_K ^ (n + 1)` bound the scaling
+  -- factor, with `c = 4 diam K̂ σ`. The constant is stated with `|σ|` to be nonnegative for every
+  -- `σ`; this changes nothing, since a cell with `h_K ≤ σ ρ_K` forces `σ > 0`.
+  set c := 4 * Metric.diam (fullSimplex (n + 1)) * |σ| with hcdef
   set t := p⁻¹.toReal
   refine ⟨C₁ * (((n + 1 : ℕ) : ℝ) ^ n * c ^ (n + 1)) ^ t, by positivity, fun K hK v hv i ↦ ?_⟩
   set J := (K.cellJacobian : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
   set h := K.cellDiam
   have hh : 0 < h := K.cellDiam_pos
-  have hc : 0 < c := by positivity [diam_fullSimplex_pos (n + 1),
-    K.pos_of_cellDiam_le_mul_cellInball hK]
-  have hdet := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
-  rw [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at hdet
-  have hD : 0 < |J.det| := pos_of_mul_pos_right ((pow_pos hh _).trans_le hdet) (by positivity)
+  have hcσ : c = 4 * Metric.diam (fullSimplex (n + 1)) * σ := by
+    rw [hcdef, abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)]
   have hb : ‖J‖ ^ n * |J.det|⁻¹ ≤ ((n + 1 : ℕ) : ℝ) ^ n * c ^ (n + 1) * h⁻¹ :=
     calc ‖J‖ ^ n * |J.det|⁻¹ ≤ (((n + 1 : ℕ) : ℝ) * h) ^ n * (c ^ (n + 1) / h ^ (n + 1)) := by
           gcongr
           · exact K.norm_cellJacobian_le
-          · rw [inv_le_comm₀ hD (by positivity), inv_div]
-            exact (div_le_iff₀' (by positivity)).2 hdet
+          · exact hcσ ▸ K.inv_abs_det_cellJacobian_le hK
       _ = _ := by
           rw [mul_pow, pow_succ h]
           field_simp
