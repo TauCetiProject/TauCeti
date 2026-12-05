@@ -101,15 +101,19 @@ theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n �
     _ = 2 * (k + 1) * ((k + 1).centralBinom * (k + 1)! * (k + 1)!) := by ring
     _ = 2 ^ (k + 1) * (k + 1)! * (2 * (k + 1) * (2 * k + 1)‼) := by rw [hc]; ring
 
+/-- The central binomial coefficient `C(2n + 2, n + 1)` is twice the middle coefficient
+`C(2n + 1, n)` of the odd row `2n + 1`. -/
+theorem centralBinom_succ_eq_two_mul_choose (n : ℕ) :
+    (n + 1).centralBinom = 2 * (2 * n + 1).choose n := by
+  rw [centralBinom, mul_add_one, choose_succ_succ', choose_symm_half, ← two_mul]
+
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
     (k.choose (k / 2) : ℝ) * √(k + 1) ≤ 2 ^ k := by
   obtain ⟨n, rfl | rfl⟩ := k.even_or_odd'
   · convert centralBinom_mul_sqrt_le_four_pow n using 1 <;> norm_num [centralBinom, pow_mul]
   · have hchoose : (centralBinom (n + 1) : ℝ) = 2 * (2 * n + 1).choose n := by
-      rw [centralBinom, mul_add_one, choose_succ_succ', choose_symm_half]
-      push_cast
-      ring
+      exact_mod_cast centralBinom_succ_eq_two_mul_choose n
     have hsqrt : √((2 * n + 1 : ℝ) + 1) ≤ √(2 * (n + 1) + 1) :=
       Real.sqrt_le_sqrt (by linarith)
     have hdiv : (2 * n + 1) / 2 = n := by omega
