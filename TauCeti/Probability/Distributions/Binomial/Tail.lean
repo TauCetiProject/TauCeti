@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import Mathlib.Probability.Distributions.Binomial
 
 /-!
-# The binomial tail in closed form
+# The binomial tail: closed form, monotonicity, continuity and boundary values
 
 For `m ≤ n` the mass a binomial law `Bin(n, p)` puts on `{k | m ≤ k}` is a single value of the
 regularized incomplete beta function,
@@ -33,18 +33,28 @@ is the one place the boundary convention `I_x(0, b) = 1` of `TauCeti.regularized
 is used: at `m = 0` the identity reads `1 = 1` for every admissible `p`, including `p = 0` and
 `p = 1`.
 
+Through this identity the tail inherits the regularity of the incomplete beta function in its
+argument: as a function of the success probability `p` it is monotone and continuous, strictly
+increasing when `1 ≤ m ≤ n`, and runs from `0` at `p = 0` to `1` at `p = 1`. Its value at
+threshold `1` and above `n` is explicit, and it is antitone in the threshold `m`.
+
 ## Main results
 
 * `TauCeti.Probability.binomial_tail_eq_regularizedIncompleteBeta` — the tail `I_p(m, n - m + 1)`;
 * `TauCeti.Probability.sum_Icc_choose_mul_pow_eq_regularizedIncompleteBeta` — the same identity
   written as a
   partial sum of binomial weights, which is the classical form;
+* `TauCeti.Probability.binomial_tail_eq_sum` — the tail as that finite sum of binomial weights;
 * `TauCeti.Probability.binomial_cumulative_eq_regularizedIncompleteBeta` — the complementary
   cumulative mass
   `I_{1-p}(n - m, m + 1)`.
 * `TauCeti.Probability.monotone_binomial_tail`, `TauCeti.Probability.continuous_binomial_tail`
   and `TauCeti.Probability.strictMono_binomial_tail` — as a function of the success probability
-  the tail is monotone and continuous, and strictly increasing from `0` to `1` when `1 ≤ m ≤ n`;
+  the tail is monotone and continuous, and strictly monotone when `1 ≤ m ≤ n`;
+* `TauCeti.Probability.binomial_tail_prob_zero` and `TauCeti.Probability.binomial_tail_prob_one`
+  — the tail is `0` at `p = 0` (for `1 ≤ m`) and `1` at `p = 1` (for `m ≤ n`);
+* `TauCeti.Probability.binomial_tail_eq_zero_of_lt` and `TauCeti.Probability.binomial_tail_one`
+  — the tail vanishes above `n`, and at threshold `1` it is `1 - (1 - p) ^ n`;
 * `TauCeti.Probability.antitone_binomial_tail` — the tail is antitone in the threshold.
 
 ## References
