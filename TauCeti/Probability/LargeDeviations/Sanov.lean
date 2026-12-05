@@ -410,9 +410,10 @@ theorem neg_klDiv_le_liminf_coe_mul_log_empiricalLaw [TopologicalSpace E]
         ((EReal.tendsto_coe.2 hlim).liminf_eq).symm
     _ ≤ _ := liminf_le_liminf hbound
 
-section Polish
+section UpperBound
 
-variable [TopologicalSpace E] [PolishSpace E] [BorelSpace E]
+variable [TopologicalSpace E] [BorelSpace E]
+  [OpensMeasurableSpace (ProbabilityMeasure E)]
 
 /-- The exponential moments of `ν ↦ ∫ f dν` under the empirical law at the inverse speed
 `ε = (n + 1)⁻¹` are `(∫ exp f dμ) ^ (n + 1) = exp (log (∫ exp f dμ) / ε)`. -/
@@ -448,8 +449,10 @@ private theorem lintegral_exp_integral_empiricalLaw (μ : Measure E) [IsFiniteMe
     (ae_of_all _ fun x ↦ (Real.exp_pos _).le),
     integral_exp_card_mul_integral_empiricalMeasureOfFintype hf, hpow]
 
-/-- **The upper bound in Sanov's theorem on compact sets.** On a Polish space, every compact set
-`K` of probability measures satisfies
+variable [TopologicalSpace.PseudoMetrizableSpace E]
+
+/-- **The upper bound in Sanov's theorem on compact sets.** On a pseudo-metrizable Borel space,
+assuming weakly open sets of probability measures are measurable, every compact set `K` satisfies
 `limsup (n + 1)⁻¹ log (empiricalLaw μ n K) ≤ -inf_{ν ∈ K} klDiv ν μ`. -/
 theorem limsup_coe_mul_log_empiricalLaw_le_of_isCompact (μ : Measure E) [IsProbabilityMeasure μ]
     {K : Set (ProbabilityMeasure E)} (hK : IsCompact K) :
@@ -470,6 +473,12 @@ theorem limsup_coe_mul_log_empiricalLaw_le_of_isCompact (μ : Measure E) [IsProb
     exact le_iInf₂ fun ν hν ↦ (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hν)).trans
       (coe_klDiv_le_iSup_boundedContinuousFunction_integral_sub_log_integral_exp
         (μ := (ν : Measure E)) (ν := μ))
+
+end UpperBound
+
+section Polish
+
+variable [TopologicalSpace E] [PolishSpace E] [BorelSpace E]
 
 /-- **Sanov's theorem** on a Polish space: the relative entropy `ν ↦ klDiv ν μ` is a good rate
 function on the probability measures with the weak topology, and the empirical laws of `μ`
