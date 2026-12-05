@@ -115,7 +115,8 @@ theorem coevaluation_eq_diagBasis (X : TLCat R δ) :
     η_ X X = diagBasis (of 0) (X ⊗ X)
       (PlanarMatching.cast (Nat.zero_add _).symm (PlanarMatching.nested X.as)) := by
   rw [← of_as X, ← linearize_obj_of, ← linearize_map_coevaluation, linearize_map,
-    TLDiagCat.diagram_coevaluation, pow_zero, one_smul]
+    TLDiagCat.diagram_coevaluation, TLDiagram.circles_nestedCup, TLDiagram.matching_nestedCup,
+    pow_zero, one_smul]
   -- What remains is the projection of the matching from the anonymous diagram, with the objects
   -- `of (𝟙_ TLDiagCat).as = of 0` and `(linearize R δ).obj (TLDiagCat.of X.as) = of X.as`.
   rfl
@@ -126,7 +127,8 @@ theorem evaluation_eq_diagBasis (X : TLCat R δ) :
     ε_ X X = diagBasis (X ⊗ X) (of 0)
       (PlanarMatching.cast (Nat.add_zero _).symm (PlanarMatching.nested X.as)) := by
   rw [← of_as X, ← linearize_obj_of, ← linearize_map_evaluation, linearize_map,
-    TLDiagCat.diagram_evaluation, pow_zero, one_smul]
+    TLDiagCat.diagram_evaluation, TLDiagram.circles_nestedCap, TLDiagram.matching_nestedCap,
+    pow_zero, one_smul, PlanarMatching.cast_refl, Equiv.refl_apply]
   -- What remains is the projection of the matching from the anonymous diagram, with the objects
   -- `of (𝟙_ TLDiagCat).as = of 0` and `(linearize R δ).obj (TLDiagCat.of X.as) = of X.as`.
   rfl

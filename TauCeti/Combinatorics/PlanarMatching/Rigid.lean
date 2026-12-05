@@ -454,14 +454,12 @@ theorem rightDual_eq (X : TLDiagCat) : Xᘁ = X := (rfl)
 @[simp]
 theorem leftDual_eq (X : TLDiagCat) : (ᘁX : TLDiagCat) = X := (rfl)
 
-/-- **The coevaluation of an object on `n` points is `n` nested cups**: its diagram joins the
-top points `i` and `2 * n - 1 - i`, and has no circle. -/
+/-- **The coevaluation of an object on `n` points is `n` nested cups**: its diagram is
+`TLDiagram.nestedCup X.as`. -/
 @[simp]
 theorem diagram_coevaluation (X : TLDiagCat) :
-    (η_ X X).diagram =
-      ⟨PlanarMatching.cast (Nat.zero_add _).symm (PlanarMatching.nested X.as), 0⟩ := by
-  suffices h : ∀ n, (η_ (of n) (of n)).diagram =
-      ⟨PlanarMatching.cast (Nat.zero_add _).symm (PlanarMatching.nested n), 0⟩ from h X.as
+    (η_ X X).diagram = TLDiagram.nestedCup X.as := by
+  suffices h : ∀ n, (η_ (of n) (of n)).diagram = TLDiagram.nestedCup n from h X.as
   intro n
   induction n using Nat.twoStepInduction with
   | zero =>
@@ -470,13 +468,14 @@ theorem diagram_coevaluation (X : TLDiagCat) :
   | one =>
     rw [coevaluation_one, diagram_cup]
     refine TLDiagram.ext (PlanarMatching.eq_of_pv_eq ?_) rfl
-    rw [TLDiagram.pv_cup_eq, PlanarMatching.pv_cast_eq, TLDiagram.pv_nested_eq]
+    rw [TLDiagram.pv_cup_eq, TLDiagram.matching_nestedCup, PlanarMatching.pv_cast_eq,
+      TLDiagram.pv_nested_eq]
   | more n _ ih =>
     have hD : PlanarMatching.pv (η_ (of (n + 1)) (of (n + 1))).diagram.matching =
         TLDiagram.nestedFn (n + 1 + (n + 1)) := by
-      rw [ih]
+      rw [ih, TLDiagram.matching_nestedCup]
       exact (PlanarMatching.pv_cast_eq _ _).trans (TLDiagram.pv_nested_eq _)
-    obtain ⟨hp, hc⟩ := TLDiagram.cup_surround _ hD (by rw [ih])
+    obtain ⟨hp, hc⟩ := TLDiagram.cup_surround _ hD (by rw [ih, TLDiagram.circles_nestedCup])
     have hη : (η_ (of (n + 2)) (of (n + 2))).diagram =
         TLDiagram.cast rfl (show 1 + (n + 1 + (n + 1) + 1) = n + 2 + (n + 2) by omega)
           (TLDiagram.cup.comp ((TLDiagram.id 1).tensor
@@ -489,18 +488,17 @@ theorem diagram_coevaluation (X : TLDiagCat) :
       simp [associator_hom, associator_inv, rightUnitor_inv]
     rw [hη]
     refine TLDiagram.ext (PlanarMatching.eq_of_pv_eq ?_) ?_
-    · rw [TLDiagram.matching_cast, PlanarMatching.pv_cast_eq, hp, PlanarMatching.pv_cast_eq,
-        TLDiagram.pv_nested_eq, tensorObj_as, show n + 1 + (n + 1) + 2 = n + 2 + (n + 2) by omega]
-    · rw [TLDiagram.circles_cast, hc]
+    · rw [TLDiagram.matching_cast, PlanarMatching.pv_cast_eq, hp, TLDiagram.matching_nestedCup,
+        PlanarMatching.pv_cast_eq, TLDiagram.pv_nested_eq, tensorObj_as,
+        show n + 1 + (n + 1) + 2 = n + 2 + (n + 2) by omega]
+    · rw [TLDiagram.circles_cast, hc, TLDiagram.circles_nestedCup]
 
-/-- **The evaluation of an object on `n` points is `n` nested caps**: its diagram joins the
-bottom points `i` and `2 * n - 1 - i`, and has no circle. -/
+/-- **The evaluation of an object on `n` points is `n` nested caps**: its diagram is
+`TLDiagram.nestedCap X.as`. -/
 @[simp]
 theorem diagram_evaluation (X : TLDiagCat) :
-    (ε_ X X).diagram =
-      ⟨PlanarMatching.cast (Nat.add_zero _).symm (PlanarMatching.nested X.as), 0⟩ := by
-  suffices h : ∀ n, (ε_ (of n) (of n)).diagram =
-      ⟨PlanarMatching.cast (Nat.add_zero _).symm (PlanarMatching.nested n), 0⟩ from h X.as
+    (ε_ X X).diagram = TLDiagram.nestedCap X.as := by
+  suffices h : ∀ n, (ε_ (of n) (of n)).diagram = TLDiagram.nestedCap n from h X.as
   intro n
   induction n using Nat.twoStepInduction with
   | zero =>
@@ -509,13 +507,14 @@ theorem diagram_evaluation (X : TLDiagCat) :
   | one =>
     rw [evaluation_one, diagram_cap]
     refine TLDiagram.ext (PlanarMatching.eq_of_pv_eq ?_) rfl
-    rw [TLDiagram.pv_cap_eq, PlanarMatching.pv_cast_eq, TLDiagram.pv_nested_eq]
+    rw [TLDiagram.pv_cap_eq, TLDiagram.matching_nestedCap, TLDiagram.pv_nested_eq]
   | more n _ ih =>
     have hD : PlanarMatching.pv (ε_ (of (n + 1)) (of (n + 1))).diagram.matching =
         TLDiagram.nestedFn (n + 1 + (n + 1)) := by
-      rw [ih]
-      exact (PlanarMatching.pv_cast_eq _ _).trans (TLDiagram.pv_nested_eq _)
-    have hc : (ε_ (of (n + 1)) (of (n + 1))).diagram.circles = 0 := by rw [ih]
+      rw [ih, TLDiagram.matching_nestedCap]
+      exact TLDiagram.pv_nested_eq _
+    have hc : (ε_ (of (n + 1)) (of (n + 1))).diagram.circles = 0 := by
+      rw [ih, TLDiagram.circles_nestedCap]
     have hε : (ε_ (of (n + 2)) (of (n + 2))).diagram =
         TLDiagram.cast (show n + 1 + (2 + (n + 1)) = n + 2 + (n + 2) by omega) rfl
           (((TLDiagram.id (n + 1)).tensor (TLDiagram.cap.tensor (TLDiagram.id (n + 1)))).comp
@@ -535,9 +534,9 @@ theorem diagram_evaluation (X : TLDiagCat) :
       (by rw [TLDiagram.circles_cast, hc])
     rw [hε]
     refine TLDiagram.ext (PlanarMatching.eq_of_pv_eq ?_) ?_
-    · rw [TLDiagram.matching_cast, PlanarMatching.pv_cast_eq, hp, PlanarMatching.pv_cast_eq,
+    · rw [TLDiagram.matching_cast, PlanarMatching.pv_cast_eq, hp, TLDiagram.matching_nestedCap,
         TLDiagram.pv_nested_eq, show n + 1 + (2 + (n + 1)) = n + 2 + (n + 2) by omega]
-    · rw [TLDiagram.circles_cast, hc']
+    · rw [TLDiagram.circles_cast, hc', TLDiagram.circles_nestedCap]
 
 end TLDiagCat
 

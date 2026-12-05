@@ -180,10 +180,14 @@ def reverse : PointedMatchedCircle n where
     -- Reflecting the circle conjugates the rotation to its inverse, so the new boundary
     -- traversal is conjugate to `(finRotate n)⁻¹ * matching`, the inverse of the old one up to
     -- conjugation by the involution `matching`.
-    have hrot : Fin.revPerm.permCongr (finRotate n)⁻¹ = finRotate n :=
-      Equiv.ext fun i ↦ by
-        have := i.neZero
-        simp [Perm.inv_def]
+    have hrot : Fin.revPerm.permCongr (finRotate n)⁻¹ = finRotate n := by
+      have h : Fin.revPerm.permCongr (finRotate n)⁻¹ =
+          Fin.revPerm * (finRotate n)⁻¹ * Fin.revPerm := by
+        rw [Equiv.permCongr_def, Fin.revPerm_symm, ← Equiv.Perm.mul_def, ← Equiv.Perm.mul_def,
+          ← mul_assoc]
+      rw [h, ← Fin.revPerm_mul_finRotate_mul_revPerm]
+      simp only [mul_assoc, Fin.revPerm_mul_self, mul_one]
+      rw [← mul_assoc, Fin.revPerm_mul_self, one_mul]
     have hM : Z.matching⁻¹ = Z.matching := inv_eq_of_mul_eq_one_left (Equiv.ext Z.matching_matching)
     have hconj : finRotate n * Fin.revPerm.permCongr Z.matching =
         Fin.revPerm.permCongr ((finRotate n)⁻¹ * Z.matching) := by
@@ -377,10 +381,7 @@ def antipodal (k : ℕ) : PointedMatchedCircle (4 * k) where
   isPerfectMatching := by
     refine isPerfectMatching_iff.mpr ⟨fun i ↦ ?_, fun i hi ↦ ?_⟩
     · rw [← Perm.mul_apply, ← pow_add, show 2 * k + 2 * k = 4 * k by ring]
-      rcases eq_or_ne k 0 with rfl | hk
-      · simp
-      · simpa [orderOf_finRotate (by omega : 4 * k ≠ 0)] using
-          congrArg (· i) (pow_orderOf_eq_one (finRotate (4 * k)))
+      simp
     · have h := congrArg Fin.val hi
       have hi' := i.isLt
       rw [Fin.coe_finRotate_pow] at h

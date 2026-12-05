@@ -38,8 +38,8 @@ single circle and `cap ≫ cup` is the generator `e₁ : 2 → 2`, and the ident
   composition, and `TauCeti.TLDiagram.comp_cast_id`, `TauCeti.TLDiagram.cast_id_comp`: composing
   with a transported identity diagram transports.
 * `TauCeti.TLDiagram.comp_cast`, `TauCeti.TLDiagram.cast_comp`,
-  `TauCeti.TLDiagram.cast_comp_cast`: composition commutes with transporting the diagrams along
-  equalities of boundary sizes.
+  `TauCeti.TLDiagram.cast_comp_cast`, `TauCeti.TLDiagram.comp_cast_mid`: composition commutes
+  with transporting the diagrams along equalities of boundary sizes.
 * `TauCeti.TLDiagram.cup_comp_cap`, `TauCeti.TLDiagram.cap_comp_cup_matching_val`: a cup followed
   by a cap is one circle, and a cap followed by a cup has the matching of `e₁`.
 
@@ -122,6 +122,13 @@ theorem cast_comp_cast {n' m' p' : ℕ} (hn : n = n') (hm : m = m') (hp : p = p'
     (f : TLDiagram n m) (g : TLDiagram m p) :
     (cast hn hm f).comp (cast hm hp g) = cast hn hp (f.comp g) := by
   subst hn hm hp
+  simp
+
+/-- Transporting the shared middle boundary across a composition transfers the transport from the
+left factor to the right factor. -/
+theorem comp_cast_mid {m' : ℕ} (hm : m = m') (f : TLDiagram n m) (g : TLDiagram m' p) :
+    (cast rfl hm f).comp g = f.comp (cast hm.symm rfl g) := by
+  subst hm
   simp
 
 /-- Composing with a transported identity diagram on the right transports the diagram. -/
