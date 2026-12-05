@@ -12,8 +12,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.Monge
 /-!
 # A disconnected `c`-superdifferential forbids continuous optimal maps
 
-Let `c : X × Y → ℝ` be a continuous cost on metric spaces, the target `Y` being compact, and let
-`φ : X → EReal` be a potential whose `c`-superdifferential section
+Let `c : X × Y → ℝ` be a continuous cost on pseudometric spaces, the target `Y` being compact,
+and let `φ : X → EReal` be a potential whose `c`-superdifferential section
 `∂ᶜφ(x₀) = {y | (x₀, y) ∈ TauCeti.cSuperdifferential c φ}` at some `x₀` is not preconnected.
 This file proves Villani's topological obstruction to the continuity of optimal transport maps:
 for probability measures that put enough mass near `x₀` and near two points `y₁`, `y₂` lying in
@@ -53,7 +53,7 @@ densities of the De Philippis--Figalli survey, Theorem 4.5, are built from this 
 ## References
 
 * C. Villani, *Optimal Transport: Old and New*, Grundlehren 338, Springer 2009, Lemma 12.2 and
-  Theorem 12.7, pp. 297 and 302--305.
+  Theorem 12.7.
 * G. Loeper, *On the regularity of solutions of optimal transportation problems*, Acta Math. 202
   (2009), 241--283, §4.2.
 * G. De Philippis and A. Figalli, *The Monge--Ampère equation and its link to optimal
@@ -80,7 +80,7 @@ theorem mk_mem_cSuperdifferential_iff_forall_sub_le {b : ℝ} (hb : φ x = b) {y
   exact mem_cSuperdifferential_of_cTransform_eq hb
     (le_antisymm (cTransform_le c φ x y) (le_cTransform h))
 
-/-- A function `y ↦ c y - a` into `EReal`, with `c` real and continuous and `a` a constant, is
+/-- A function `y ↦ f y - a` into `EReal`, with `f` real and continuous and `a` a constant, is
 continuous: it is constant when `a` is infinite. -/
 private theorem continuous_coe_sub_const [TopologicalSpace Y] {f : Y → ℝ} (hf : Continuous f)
     (a : EReal) : Continuous fun y ↦ (f y : EReal) - a := by

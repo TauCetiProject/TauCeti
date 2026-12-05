@@ -53,8 +53,7 @@ this. The target is compact, as in Villani's statement: compactness separates th
 
 * G. De Philippis and A. Figalli, *The Monge--Ampère equation and its link to optimal
   transportation*, Bull. Amer. Math. Soc. 51 (2014), 527--580, Theorem 4.5, p. 38.
-* C. Villani, *Optimal Transport: Old and New*, Grundlehren 338, Springer 2009, Theorem 12.7,
-  pp. 302--305.
+* C. Villani, *Optimal Transport: Old and New*, Grundlehren 338, Springer 2009, Theorem 12.7.
 -/
 
 public section
