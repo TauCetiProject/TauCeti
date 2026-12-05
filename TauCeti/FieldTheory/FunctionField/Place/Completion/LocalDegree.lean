@@ -313,12 +313,9 @@ private theorem linearIndependent_completionEmbedding_mul_pow_of_finite [Finite 
       P'.completionPlace.ord_pow, ht', mul_one, hm]⟩
   have hA₁ : A j₁ ≠ 0 :=
     (exists_ord_sum_completion_eq_mul P' u hu (fun i ↦ c (i, j₁)) hp₁).1
-  exact (P'.completionPlace.valuation.ne_zero_iff.mp <|
-    Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P'.completionPlace.valuation
-      (fun j ↦ A j * P'.completionEmbedding t ^ (j : ℕ))
-      (fun j hj ↦ by
-        simpa only [ord_valuation] using hTord j (P'.completionPlace.valuation.ne_zero_iff.mp hj))
-      (P'.completionPlace.valuation.ne_zero_iff.mpr (mul_ne_zero hA₁ (pow_ne_zero _ ht0)))) hkey
+  exact sum_ne_zero_of_ord_eq_mul_add_natCast P'.completionPlace
+    (fun j ↦ A j * P'.completionEmbedding t ^ (j : ℕ)) hTord
+    (mul_ne_zero hA₁ (pow_ne_zero _ ht0)) hkey
 
 /-- **Independence over the completed field below.** If the residues of `u i ∈ 𝒪_{P'}` are
 independent over the residue field of `P`, and `t` is a uniformizer at `P'`, then the products

@@ -90,11 +90,7 @@ private theorem coeff_mem_integers_of_ord_sum_nonneg {z : F'} (hz : P'.ord z = 1
   · simp [hc0]
   have hT0 : T j ≠ 0 :=
     mul_ne_zero ((map_ne_zero (algebraMap F F')).mpr hc0) (pow_ne_zero _ hz0)
-  have hle : P'.ord (∑ j, T j) ≤ P'.ord (T j) := by
-    simpa only [ord_valuation] using
-      Valuation.ord_sum_le_of_ord_eq_mul_add_natCast P'.valuation T
-        (fun i hi ↦ by simpa only [ord_valuation] using hTord i (P'.valuation.ne_zero_iff.mp hi))
-        (P'.valuation.ne_zero_iff.mpr hT0)
+  have hle := ord_sum_le_of_ord_eq_mul_add_natCast P' T hTord hT0
   have hnonneg : 0 ≤
       (ramificationIdx F P' : ℤ) * (P'.restrict k F).ord (c j) + (j : ℕ) := by
     rw [← hTord_eq j hT0]

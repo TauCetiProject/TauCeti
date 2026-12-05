@@ -201,11 +201,8 @@ private theorem linearIndependent_mul_pow_of_linearIndependent_residue_finite {�
     exact ⟨m, by rw [P'.ord_mul hAj (pow_ne_zero _ ht0), P'.ord_pow, ht, hm, mul_one]⟩
   have hA₁ : A j₁ ≠ 0 :=
     (exists_ord_sum_eq_mul k F P' s hind (fun i ↦ c (i, j₁)) (i₁ := i₁) hp₁).1
-  exact (P'.valuation.ne_zero_iff.mp <|
-    Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P'.valuation
-      (fun j ↦ A j * t ^ (j : ℕ))
-      (fun j hj ↦ by simpa only [ord_valuation] using hTord j (P'.valuation.ne_zero_iff.mp hj))
-      (P'.valuation.ne_zero_iff.mpr (mul_ne_zero hA₁ (pow_ne_zero _ ht0)))) hkey
+  exact (sum_ne_zero_of_ord_eq_mul_add_natCast P' (fun j ↦ A j * t ^ (j : ℕ)) hTord
+    (mul_ne_zero hA₁ (pow_ne_zero _ ht0))) hkey
 
 /-- **The independence statement behind the fundamental inequality** (Stichtenoth,
 Theorem 3.1.11): if the residues at `P'` of a family of elements of `𝒪_{P'}` are independent
@@ -343,10 +340,7 @@ theorem linearIndependent_pow_fin_ramificationIdx {t : F'} (ht : P'.ord t = 1) :
     rw [hA, P'.ord_mul hmap (pow_ne_zero _ ht0), P'.ord_pow, ht, mul_one,
       ← ord_valuation, ← Valuation.ord_comap, hm, ← ramificationIdx_def, ← he]
   have hA₁ : A j₁ ≠ 0 := by simp [hA, hj₁, ht0]
-  exact (P'.valuation.ne_zero_iff.mp <|
-    Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P'.valuation A
-      (fun j hj ↦ by simpa only [ord_valuation] using hAord j (P'.valuation.ne_zero_iff.mp hj))
-      (P'.valuation.ne_zero_iff.mpr hA₁)) hsum
+  exact (sum_ne_zero_of_ord_eq_mul_add_natCast P' A hAord hA₁) hsum
 
 variable [FiniteDimensional F F']
 

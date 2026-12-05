@@ -120,15 +120,9 @@ private theorem sum_block_ne_zero_and_ord_le (P' : Place k' F') {ι : Type*} [Fi
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hsum]
-  have hTord_v : ∀ l, P'.valuation (T l) ≠ 0 →
-      ∃ m : ℤ, Valuation.ord P'.valuation (T l) = (ramificationIdx F P' : ℤ) * m + (l : ℕ) :=
-    fun l hl ↦ by simpa only [ord_valuation] using hTord l (P'.valuation.ne_zero_iff.mp hl)
-  have hT₀_v : P'.valuation (T l₀) ≠ 0 := P'.valuation.ne_zero_iff.mpr hT₀
-  refine ⟨P'.valuation.ne_zero_iff.mp <|
-      Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P'.valuation T hTord_v hT₀_v, ?_⟩
-  calc P'.ord (∑ l, T l) ≤ P'.ord (T l₀) := by
-        simpa only [ord_valuation] using
-          Valuation.ord_sum_le_of_ord_eq_mul_add_natCast P'.valuation T hTord_v hT₀_v
+  refine ⟨sum_ne_zero_of_ord_eq_mul_add_natCast P' T hTord hT₀, ?_⟩
+  calc P'.ord (∑ l, T l) ≤ P'.ord (T l₀) :=
+        ord_sum_le_of_ord_eq_mul_add_natCast P' T hTord hT₀
     _ = ((l₀ : ℕ) : ℤ) := by
         rw [hT, P'.ord_mul hA₀ne (pow_ne_zero _ ht0), P'.ord_pow, hA₀ord, ht, mul_one, zero_add]
 
@@ -189,9 +183,9 @@ of the family, and lifts `w i j` of a family of residues independent over the re
 each of order at least `e(Q m ∣ P)` at every other place `Q m`, the `e(Q i ∣ P) · f(Q i ∣ P)`
 products `w i j * τ i ^ l` are linearly independent over `F` **jointly over all of `i`** — which is
 what distinguishes this from the one-place
-`TauCeti.Place.linearIndependent_mul_pow_of_linearIndependent_residue` in `Extension/Basic.lean`.
-Counting the resulting `∑ i, e(Q i ∣ P) · f(Q i ∣ P)` products is what gives the fundamental
-inequality. -/
+`TauCeti.Place.linearIndependent_mul_pow_of_linearIndependent_residue` in
+`Extension/Independence.lean`. Counting the resulting `∑ i, e(Q i ∣ P) · f(Q i ∣ P)` products is
+what gives the fundamental inequality. -/
 private theorem linearIndependent_mul_pow_of_forall_linearIndependent_residue {ι : Type*}
     [Finite ι] {Q : ι → Place k' F'} {P : Place k F}
     (hQP : ∀ i, (Q i).restrict k F = P)
