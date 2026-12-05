@@ -57,8 +57,8 @@ noncomputable def map (σ : k₁ ≃+* k₂) : HallAlgebra k₁ ≃ₐ[ℂ] Hall
   invFun F c := F (SimilarityClass.map σ c)
   left_inv F := ext fun c ↦ by simp
   right_inv F := ext fun c ↦ by simp
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  map_add' F H := ext fun c ↦ by simp [add_apply]
+  map_smul' a F := ext fun c ↦ by simp [smul_apply]
   map_mul' F H := ext fun ⟨n, M⟩ ↦ by
     -- Pick a matrix representative `M` and transport its invariant-subspace sum along
     -- `LinearEquiv.piCongrRightₛₗ`.
@@ -85,7 +85,7 @@ theorem map_apply (σ : k₁ ≃+* k₂) (F : HallAlgebra k₁) (c : SimilarityC
     map σ F c = F (SimilarityClass.map σ.symm c) := by rfl
 
 /-- Evaluating `HallAlgebra.map σ F` at `SimilarityClass.map σ c` recovers `F c`.
-Not tagged `@[simp]` because `map_apply` together with `SimilarityClass.map_symm_apply`
+Not tagged `@[simp]` because `map_apply` together with `SimilarityClass.map_symm_map`
 already simplifies the left-hand side to `F c` (tagging it would fail `simpNF`). -/
 theorem map_apply_map (σ : k₁ ≃+* k₂) (F : HallAlgebra k₁) (c : SimilarityClass k₁) :
     map σ F (SimilarityClass.map σ c) = F c := by

@@ -75,7 +75,7 @@ These classes index the class functions on all square matrices of the Hall algeb
   `Module.End.exists_sylvester_eq` every corner has this form.
 * `TauCeti.SimilarityClass.map_mk`, `TauCeti.SimilarityClass.dim_map`,
   `TauCeti.SimilarityClass.map_refl`, `TauCeti.SimilarityClass.map_trans`,
-  `TauCeti.SimilarityClass.map_symm_eq`, `TauCeti.SimilarityClass.map_ofEnd_of_semilinear`,
+  `TauCeti.SimilarityClass.map_symm`, `TauCeti.SimilarityClass.map_ofEnd_of_semilinear`,
   `TauCeti.SimilarityClass.map_ofEnd_mulVecLin`,
   `TauCeti.SimilarityClass.map_ofEnd_invtRestrict`,
   `TauCeti.SimilarityClass.map_ofEnd_invtQuot`: functoriality of `SimilarityClass.map` and
@@ -612,16 +612,6 @@ theorem dim_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) : (map σ c).d
   obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
   rw [map_mk]
 
-/-- `SimilarityClass.map σ` maps the characteristic polynomial by `σ`. -/
-@[simp]
-theorem charpoly_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
-    (map σ c).charpoly = c.charpoly.map (σ : k₁ →+* k₂) := by
-  rcases c with ⟨n, c⟩
-  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
-  rw [map_mk, ← ofEnd_mulVecLin, ← ofEnd_mulVecLin, charpoly_ofEnd, charpoly_ofEnd,
-    Matrix.charpoly_mulVecLin, Matrix.charpoly_mulVecLin]
-  exact Matrix.charpoly_map M (σ : k₁ →+* k₂)
-
 /-- `SimilarityClass.map` sends the identity ring isomorphism to the identity equivalence. -/
 @[simp]
 theorem map_refl : map (RingEquiv.refl k₁) = Equiv.refl (SimilarityClass k₁) := by
@@ -639,19 +629,19 @@ theorem map_trans {k₃ : Type*} [Field k₃] (σ : k₁ ≃+* k₂) (τ : k₂ 
 
 /-- The inverse of `SimilarityClass.map σ` is `SimilarityClass.map σ.symm`. -/
 @[simp]
-theorem map_symm_eq (σ : k₁ ≃+* k₂) : (map σ).symm = map σ.symm := Equiv.ext fun _ ↦ rfl
+theorem map_symm (σ : k₁ ≃+* k₂) : (map σ).symm = map σ.symm := Equiv.ext fun _ ↦ rfl
 
 /-- Applying `SimilarityClass.map σ.symm` after `SimilarityClass.map σ` is the identity. -/
 @[simp]
-theorem map_symm_apply (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
+theorem map_symm_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
     map σ.symm (map σ c) = c := by
-  rw [← map_symm_eq, Equiv.symm_apply_apply]
+  rw [← map_symm, Equiv.symm_apply_apply]
 
 /-- Applying `SimilarityClass.map σ` after `SimilarityClass.map σ.symm` is the identity. -/
 @[simp]
-theorem map_apply_symm (σ : k₁ ≃+* k₂) (c : SimilarityClass k₂) :
+theorem map_map_symm (σ : k₁ ≃+* k₂) (c : SimilarityClass k₂) :
     map σ (map σ.symm c) = c := by
-  rw [← map_symm_eq, Equiv.apply_symm_apply]
+  rw [← map_symm, Equiv.apply_symm_apply]
 
 /-- Endomorphisms intertwined by a bijective `σ`-semilinear map have `map σ`-related classes. -/
 theorem map_ofEnd_of_semilinear {σ : k₁ ≃+* k₂}
@@ -686,6 +676,15 @@ theorem map_ofEnd_mulVecLin (σ : k₁ ≃+* k₂) {n : Type*} [Fintype n] (M : 
   let e := LinearEquiv.piCongrRightₛₗ fun _ : n ↦ σ.toSemilinearEquiv
   map_ofEnd_of_semilinear e.toLinearMap e.bijective (Matrix.piCongrRightₛₗ_mulVecLin σ M)
 
+/-- `SimilarityClass.map σ` maps the characteristic polynomial by `σ`. -/
+@[simp]
+theorem charpoly_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
+    (map σ c).charpoly = c.charpoly.map (σ : k₁ →+* k₂) := by
+  rcases c with ⟨n, c⟩
+  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+  simpa [← ofEnd_mulVecLin, charpoly_ofEnd, Matrix.charpoly_mulVecLin] using
+    Matrix.charpoly_map M (σ : k₁ →+* k₂)
+
 /-- `SimilarityClass.map σ` carries the class of `g₁.invtRestrict` on `W` to the class of
 `g₂.invtRestrict` on `Module.End.invtSubmoduleEquiv e he W`. -/
 theorem map_ofEnd_invtRestrict {σ : k₁ ≃+* k₂}
@@ -709,13 +708,11 @@ theorem map_ofEnd_invtQuot {σ : k₁ ≃+* k₂}
     (e : V₁ ≃ₛₗ[(σ : k₁ →+* k₂)] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
     map σ (ofEnd (g₁.invtQuot W.prop)) =
       ofEnd (g₂.invtQuot (Module.End.invtSubmoduleEquiv e he W).prop) :=
-  map_ofEnd_of_semilinear
-    (Submodule.Quotient.equiv W.val (Module.End.invtSubmoduleEquiv e he W).val e
-      (Module.End.invtSubmoduleEquiv_apply e he W).symm).toLinearMap
-    (Submodule.Quotient.equiv W.val (Module.End.invtSubmoduleEquiv e he W).val e
-      (Module.End.invtSubmoduleEquiv_apply e he W).symm).bijective fun q ↦
+  let eQ := Submodule.Quotient.equiv W.val (Module.End.invtSubmoduleEquiv e he W).val e
+    (Module.End.invtSubmoduleEquiv_apply e he W).symm
+  map_ofEnd_of_semilinear eQ.toLinearMap eQ.bijective fun q ↦
     Submodule.Quotient.induction_on W.val q fun x ↦ by
-      simp [Module.End.invtQuot_mk, Submodule.Quotient.equiv_apply, he]
+      simp [eQ, Module.End.invtQuot_mk, Submodule.Quotient.equiv_apply, he]
 
 end SimilarityClass
 
