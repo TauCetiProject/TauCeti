@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationTh
 import TauCeti.Analysis.Calculus.ACL.Fubini
 import TauCeti.Analysis.Calculus.ACL.Measurable
 import TauCeti.Analysis.Calculus.ACL.PartialDeriv
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -71,6 +72,7 @@ public section
 
 open MeasureTheory Set Filter TopologicalSpace
 open scoped ENNReal Topology ContDiff Convolution
+open ContDiffBump (shrinking tendsto_rOut_shrinking)
 
 noncomputable section
 
@@ -80,26 +82,22 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-! ### Averages against bumps on the line -/
 
-/-- The bump function of `ℝ` around `0` with inner radius `1 / (2 (k + 1))` and outer radius
-`1 / (k + 1)`. -/
-private def lineBump (k : ℕ) : ContDiffBump (0 : ℝ) where
-  rIn := 1 / (2 * (k + 1))
-  rOut := 1 / (k + 1)
-  rIn_pos := by positivity
-  rIn_lt_rOut := one_div_lt_one_div_of_lt (by positivity) (by linarith)
-
-/-- The difference `t ↦ ρ_k(s - t) - ρ_k(s' - t)` of the normalized bumps of radius `1 / (k + 1)`
-centred at `s` and `s'`: a smooth function of integral `0`. -/
+/-- The difference `t ↦ ρ_k(s - t) - ρ_k(s' - t)` of the normalized bumps
+`ρ_k = ContDiffBump.shrinking one_pos k` of radius `1 / (k + 1)` centred at `s` and `s'`: a smooth
+function of integral `0`. -/
 private def bumpDiff (k : ℕ) (s s' t : ℝ) : ℝ :=
-  (lineBump k).normed volume (s - t) - (lineBump k).normed volume (s' - t)
+  (shrinking (c := (0 : ℝ)) one_pos k).normed volume (s - t) -
+    (shrinking (c := (0 : ℝ)) one_pos k).normed volume (s' - t)
 
 private theorem contDiff_bumpDiff (k : ℕ) (s s' : ℝ) : ContDiff ℝ ∞ (bumpDiff k s s') :=
-  ((lineBump k).contDiff_normed.comp (contDiff_const.sub contDiff_id)).sub
-    ((lineBump k).contDiff_normed.comp (contDiff_const.sub contDiff_id))
+  ((shrinking (c := (0 : ℝ)) one_pos k).contDiff_normed.comp
+    (contDiff_const.sub contDiff_id)).sub
+    ((shrinking (c := (0 : ℝ)) one_pos k).contDiff_normed.comp (contDiff_const.sub contDiff_id))
 
 private theorem integral_bumpDiff (k : ℕ) (s s' : ℝ) : ∫ t, bumpDiff k s s' t = 0 := by
-  have hi (c : ℝ) : Integrable fun t ↦ (lineBump k).normed volume (c - t) :=
-    (lineBump k).integrable_normed.comp_sub_left c
+  have hi (c : ℝ) :
+      Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) :=
+    (shrinking (c := (0 : ℝ)) one_pos k).integrable_normed.comp_sub_left c
   simp only [bumpDiff]
   rw [integral_sub (hi s) (hi s'), integral_sub_left_eq_self, integral_sub_left_eq_self, sub_self]
 
@@ -120,13 +118,15 @@ private theorem eventually_tsupport_bumpDiff_subset {α β s s' : ℝ} (hs : s �
     (hs' : s' ∈ Ioo α β) : ∀ᶠ k in atTop, tsupport (bumpDiff k s s') ⊆ Ioo α β := by
   obtain ⟨ε, hε, hεs⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ioo_mem_nhds hs.1 hs.2)
   obtain ⟨ε', hε', hεs'⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ioo_mem_nhds hs'.1 hs'.2)
-  filter_upwards [tendsto_one_div_add_atTop_nhds_zero_nat.eventually
+  filter_upwards [(tendsto_rOut_shrinking (c := (0 : ℝ)) one_pos).eventually
     (ge_mem_nhds (lt_min hε hε'))] with k hk
-  have hsupp (c : ℝ) : Function.support (fun t ↦ (lineBump k).normed volume (c - t)) ⊆
-      Metric.closedBall c (min ε ε') := fun t ht ↦ by
-    have h := (lineBump k).support_normed_eq (μ := volume) ▸ Function.mem_support.2 ht
+  have hsupp (c : ℝ) :
+      Function.support (fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t)) ⊆
+        Metric.closedBall c (min ε ε') := fun t ht ↦ by
+    have h := (shrinking (c := (0 : ℝ)) one_pos k).support_normed_eq (μ := volume) ▸
+      Function.mem_support.2 ht
     rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, abs_sub_comm] at h
-    exact Metric.mem_closedBall.2 (h.le.trans (by simpa [lineBump] using hk))
+    exact Metric.mem_closedBall.2 (h.le.trans hk)
   refine (closure_minimal ((Function.support_sub _ _).trans (union_subset_union (hsupp s)
     (hsupp s'))) (Metric.isClosed_closedBall.union Metric.isClosed_closedBall)).trans
     (union_subset ((Metric.closedBall_subset_closedBall (min_le_left _ _)).trans hεs)
@@ -134,12 +134,12 @@ private theorem eventually_tsupport_bumpDiff_subset {α β s s' : ℝ} (hs : s �
 
 /-- Averages against the bumps `ρ_k` centred at `c` recover the value at `c` of a locally
 integrable function continuous at `c`. -/
-private theorem tendsto_integral_lineBump_smul [CompleteSpace F] {w : ℝ → F}
+private theorem tendsto_integral_shrinking_smul [CompleteSpace F] {w : ℝ → F}
     (hw : LocallyIntegrable w) {c : ℝ} (hc : ContinuousAt w c) :
-    Tendsto (fun k ↦ ∫ t, (lineBump k).normed volume (c - t) • w t) atTop (𝓝 (w c)) := by
+    Tendsto (fun k ↦ ∫ t, (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t)
+      atTop (𝓝 (w c)) := by
   have := ContDiffBump.convolution_tendsto_right (μ := volume) (g := fun _ ↦ w)
-    (k := fun _ ↦ c) (φ := lineBump) (by simpa [lineBump] using
-      tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+    (k := fun _ ↦ c) (φ := shrinking one_pos) (tendsto_rOut_shrinking one_pos)
     (Eventually.of_forall fun _ ↦ hw.aestronglyMeasurable) (hc.tendsto.comp tendsto_snd)
     tendsto_const_nhds
   simpa [convolution_eq_swap] using this
@@ -153,12 +153,14 @@ private theorem eq_of_forall_integral_bumpDiff_smul_eq_zero [CompleteSpace F] {�
     ∀ t ∈ Icc α β, w t = w α := by
   -- `w` takes the same value at any two rational points of `(α, β)`.
   have hrat (s s' : ℚ) (hs : (s : ℝ) ∈ Ioo α β) (hs' : (s' : ℝ) ∈ Ioo α β) : w s = w s' := by
-    have hc (r : ℚ) (hr : (r : ℝ) ∈ Ioo α β) := tendsto_integral_lineBump_smul hwi
+    have hc (r : ℚ) (hr : (r : ℝ) ∈ Ioo α β) := tendsto_integral_shrinking_smul hwi
       ((hw.mono Ioo_subset_Icc_self).continuousAt (Ioo_mem_nhds hr.1 hr.2))
-    have hint (c : ℝ) (k : ℕ) : Integrable fun t ↦ (lineBump k).normed volume (c - t) • w t :=
+    have hint (c : ℝ) (k : ℕ) :
+        Integrable fun t ↦ (shrinking (c := (0 : ℝ)) one_pos k).normed volume (c - t) • w t :=
       hwi.integrable_smul_left_of_hasCompactSupport
-        ((lineBump k).continuous_normed.comp (continuous_const.sub continuous_id))
-        ((lineBump k).hasCompactSupport_normed.comp_homeomorph
+        ((shrinking (c := (0 : ℝ)) one_pos k).continuous_normed.comp
+          (continuous_const.sub continuous_id))
+        ((shrinking (c := (0 : ℝ)) one_pos k).hasCompactSupport_normed.comp_homeomorph
           ((Homeomorph.subLeft c)))
     rw [← sub_eq_zero]
     refine tendsto_nhds_unique ((hc s hs).sub (hc s' hs')) (tendsto_const_nhds.congr' ?_)
