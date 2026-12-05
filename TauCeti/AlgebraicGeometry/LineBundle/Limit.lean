@@ -63,8 +63,9 @@ Ampleness also descends to a finite stage when all members are quasi-compact and
 quasi-separated (Stacks, Lemma 32.4.15, 09MT). If the pullback of a class `a` on `F i` to the limit
 is ample, the limit is covered by finitely many affine nonvanishing loci of sections of line
 bundles of classes `(a|_lim)ⁿ`. Each such line bundle is the pullback of a representative of `aⁿ`
-on `F i`, and each section comes from a section at some stage, by descent of the morphism
-`𝒪 ⟶ L` it defines (`CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`).
+on `F i`, and each section comes from a section at some stage (Stacks, Lemma 32.4.7, 01Z0),
+by descent of the morphism `𝒪 ⟶ L` it defines
+(`CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`).
 Its nonvanishing locus at that stage is quasi-compact and has affine preimage in the limit, so it
 is affine at a later stage (Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit`), and
 the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`).
@@ -88,6 +89,7 @@ the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_
 
 ## References
 
+* The Stacks Project, Lemma 32.4.7 (01Z0).
 * The Stacks Project, Lemma 32.10.2 (01ZR).
 * The Stacks Project, Lemma 32.4.15 (09MT).
 * A. Grothendieck, *EGA IV₃*, §8.5.
@@ -505,15 +507,14 @@ private theorem exists_isAffineOpen_nonvanishingLocus_of_isAmple (hc : IsLimit c
   obtain ⟨k, g, hk⟩ := hc.exists_isAffineOpen_map_preimage
     (AlgebraicGeometry.Scheme.Modules.isCompact_nonvanishingLocus (by simpa using isCompact_univ) t)
     (ht ▸ hs)
-  let t' : Γ(((PB (F.map g)).obj ((PB (F.map f)).obj K)).obj, ⊤) :=
-    (F.map g).pullbackSections _ ⊤ t
-  have ht' : ((PB (F.map g)).obj ((PB (F.map f)).obj K)).obj.nonvanishingLocus t' =
-      F.map g ⁻¹ᵁ ((PB (F.map f)).obj K).obj.nonvanishingLocus t :=
-    (F.map g).nonvanishingLocus_pullbackSections t
-  refine ⟨k, g ≫ f, n, hn, (PB (F.map g)).obj ((PB (F.map f)).obj K), ?_, t', ht' ▸ hk, ?_⟩
+  refine ⟨k, g ≫ f, n, hn, (PB (F.map g)).obj ((PB (F.map f)).obj K), ?_,
+    ((PB (F.map f)).obj K).pullbackSections (F.map g) t, ?_, ?_⟩
   · rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, hK]
     simp
-  · rw [ht', ← Scheme.Hom.comp_preimage, c.w g, ht]
+  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections]
+    exact hk
+  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections,
+      ← Scheme.Hom.comp_preimage, c.w g, ht]
     exact hx
 
 /-- **Ampleness descends to a finite stage of a limit.** Let `F` be a cofiltered diagram of
@@ -544,14 +545,14 @@ theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
   rw [Scheme.Hom.mem_preimage, TopologicalSpace.Opens.mem_iSup] at hz
   obtain ⟨y, hz⟩ := hz
   let e := F.map (fm ≫ g y)
-  let t' : Γ(((PB e).obj (L y.val)).obj, ⊤) := e.pullbackSections _ ⊤ (t y.val)
-  have ht' : ((PB e).obj (L y.val)).obj.nonvanishingLocus t' =
-      e ⁻¹ᵁ (L y.val).obj.nonvanishingLocus (t y.val) :=
-    e.nonvanishingLocus_pullbackSections (t y.val)
-  refine ⟨n y.val, hn y.val, (PB e).obj (L y.val), ?_, t', ?_, ht' ▸ (ht y.val).preimage e⟩
+  refine ⟨n y.val, hn y.val, (PB e).obj (L y.val), ?_,
+    (L y.val).pullbackSections e (t y.val), ?_, ?_⟩
   · rw [← LineBundleClass.pullback_mk, hL, LineBundleClass.pullback_pow,
       LineBundleClass.pullback_comp, ← Functor.map_comp, Category.assoc, hg]
-  · rw [ht', show e = F.map fm ≫ F.map (g y) from F.map_comp _ _, Scheme.Hom.comp_preimage]
+  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections,
+      show e = F.map fm ≫ F.map (g y) from F.map_comp _ _, Scheme.Hom.comp_preimage]
     exact hz
+  · rw [InvertibleSheaf.nonvanishingLocus_pullbackSections]
+    exact (ht y.val).preimage e
 
 end CategoryTheory.Limits.IsLimit
