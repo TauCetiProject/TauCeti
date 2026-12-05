@@ -45,6 +45,8 @@ Baker--Campbell--Hausdorff expansion.
   `1 + x + 2⁻¹ • x ^ 2`.
 * `NormedSpace.isBigO_exp_sub_quadratic`: `exp x - (1 + x + 2⁻¹ • x ^ 2)` is `O(‖x‖ ^ 3)` at the
   origin.
+* `NormedSpace.isBigO_exp_comp_sub_sum_range`: if `f → 0` along a filter, then `exp (f x)` agrees
+  with the `n`-th partial sum of the exponential series at `f x` up to `O(‖f x‖ ^ n)`.
 * `NormedSpace.hasSum_exp_sub_one`: `exp x - 1 = ∑ₙ (n + 1)!⁻¹ • x ^ (n + 1)`.
 * `NormedSpace.exp_add_smul`: `exp` is multiplicative on scalar multiples of a fixed element.
 * `NormedSpace.exp_add_real_smul_one`: `exp (a + c • 1) = Real.exp c • exp a` for real `c`.
@@ -139,6 +141,17 @@ theorem hasSum_exp_sub_one (x : A) :
     HasSum (fun n : ℕ ↦ (((n + 1)! : 𝕂))⁻¹ • x ^ (n + 1)) (exp x - 1) := by
   let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
   simpa using (hasSum_nat_add_iff' 1).2 (exp_series_hasSum_exp' (𝕂 := 𝕂) x)
+
+/-- **The Taylor estimate for the exponential along a filter.** If `f` tends to `0` along `l` in
+a complete normed algebra, then `exp (f x)` agrees with the partial sum
+`∑ j ∈ range n, (j !)⁻¹ • f x ^ j` of the exponential series up to `O(‖f x‖ ^ n)`. -/
+theorem isBigO_exp_comp_sub_sum_range {α : Type*} {l : Filter α} {f : α → A}
+    (hf : Tendsto f l (𝓝 0)) (n : ℕ) :
+    (fun x ↦ exp (f x) - ∑ j ∈ Finset.range n, ((j ! : 𝕂))⁻¹ • f x ^ j) =O[l]
+      fun x ↦ ‖f x‖ ^ n := by
+  let _ : CharZero 𝕂 := DivisionRing.charZero_of_continuousSMul_rat
+  simpa [Function.comp_def, FormalMultilinearSeries.partialSum, expSeries_apply_eq] using
+    ((exp_hasFPowerSeriesAt_zero (𝕂 := 𝕂) (𝔸 := A)).isBigO_sub_partialSum_pow n).comp_tendsto hf
 
 /-! ### Additivity and cancellation in a complete normed algebra -/
 
