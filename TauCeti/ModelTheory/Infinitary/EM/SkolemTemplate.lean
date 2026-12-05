@@ -43,10 +43,11 @@ instance at the relabelled terms, so coherence is stated with `BoundedFormulaInf
 
 The template of a term-indiscernible sequence over an infinite linear order is a Skolem template for
 any witness assignment its target obeys (`IsIndiscernibleOn.isSkolemTemplate_templateOf`); in
-particular every Ehrenfeucht–Mostowski source yields one
+particular every Ehrenfeucht–Mostowski source indexed by an infinite linear order yields one
 (`IsEMSource.exists_isSkolemTemplate_templateOf`). A Skolem template respects implication, `⊥`,
 negation and the countable connectives on instances, which are the propositional cases of the truth
-lemma of the Ehrenfeucht–Mostowski term model built from it.
+lemma of the Ehrenfeucht–Mostowski term model built from it, and reads a universal instance through
+its witness, which is the quantifier case.
 
 ## Main definitions
 
@@ -64,13 +65,14 @@ lemma of the Ehrenfeucht–Mostowski term model built from it.
 * `FirstOrder.Language.exists_obeysWitnesses_iff`: a structure obeys some witness assignment
   exactly when each universal member has a Skolem term.
 * `FirstOrder.Language.IsIndiscernibleOn.isSkolemTemplate_templateOf` and
-  `FirstOrder.Language.IsEMSource.exists_isSkolemTemplate_templateOf`: the template of a source is a
-  Skolem template.
+  `FirstOrder.Language.IsEMSource.exists_isSkolemTemplate_templateOf`: the template of a source
+  indexed by an infinite linear order is a Skolem template.
 * `FirstOrder.Language.EMTemplate.IsSkolemTemplate.substBounds_imp_mem_iff`,
   `substBounds_falsum_notMem`, `substBounds_not_mem_iff`, `substBounds_iSup_mem_iff` and
   `substBounds_iInf_mem_iff`: a Skolem template respects the connectives on instances.
-* `FirstOrder.Language.empty.isEMSource_of_injective`: over the empty language every injective
-  sequence is a source on the fragment `{x₀ = x₁}`.
+* `FirstOrder.Language.EMTemplate.IsSkolemTemplate.substBounds_all_mem_iff`: a Skolem template
+  declares an instance of a universal member true exactly when it declares true the instance of its
+  body at the witness.
 
 ## References
 
@@ -120,6 +122,21 @@ theorem subset_substInstances : (A : Set (Σ n, L.BoundedFormulaω Empty n)) ⊆
 
 theorem substInstances_mono (h : A ≤ B) : A.substInstances ⊆ B.substInstances :=
   fun _ ⟨q, hq, τ, hτ⟩ ↦ ⟨q, h hq, τ, hτ⟩
+
+/-- Substituting terms into a substitution instance gives a substitution instance. -/
+theorem substBounds_mem_substInstances_of_mem {k : ℕ} {φ : L.BoundedFormulaω Empty k}
+    (hφ : ⟨k, φ⟩ ∈ A.substInstances) (σ : Fin k → L.Term (Empty ⊕ Fin m)) :
+    ⟨m, φ.substBounds σ⟩ ∈ A.substInstances := by
+  obtain ⟨q, hq, τ, hτ⟩ := hφ
+  refine ⟨q, hq, fun i ↦ (τ i).subst (Sum.elim (Term.var ∘ Sum.inl) σ), ?_⟩
+  rw [← substBounds_substBounds, hτ]
+
+/-- Relabelling the bound positions of a substitution instance gives a substitution instance. -/
+theorem mapBound_mem_substInstances {k : ℕ} {φ : L.BoundedFormulaω Empty k}
+    (hφ : ⟨k, φ⟩ ∈ A.substInstances) (r : Fin k → Fin m) :
+    ⟨m, φ.mapBound r⟩ ∈ A.substInstances := by
+  rw [mapBound_eq_substBounds]
+  exact substBounds_mem_substInstances_of_mem hφ _
 
 end Fragment
 
@@ -271,7 +288,7 @@ theorem substBounds_imp_mem_iff (hΦ : IsSkolemTemplate.{_, _, w} Γ wit Φ)
         substBounds_mem_substInstances (Γ.imp_right_mem h) τ]
   rw [← hb _ (by simp), ← hb _ (by simp), ← hb _ (by simp), substBounds_imp, realize_imp]
 
-/-- **Falsity.** A Skolem template declares no instance of `⊥` true. -/
+/-- **Falsity.** A Skolem template declares no instance of `⊥` true when `⊥` is a member of `Γ`. -/
 theorem substBounds_falsum_notMem (hΦ : IsSkolemTemplate.{_, _, w} Γ wit Φ)
     (h : ⟨n, falsum⟩ ∈ Γ) (τ : Fin n → L.Term (Empty ⊕ Fin m)) :
     (falsum : L.BoundedFormulaω Empty n).substBounds τ ∉ Φ.formulas m := by
@@ -329,6 +346,35 @@ theorem substBounds_iInf_mem_iff (hΦ : IsSkolemTemplate.{_, _, w} Γ wit Φ)
     obtain ⟨i, hi⟩ := hΦ.exists_notMem_of_iInf_notMem h τ hnot
     exact hi (hall i)
 
+/-- **Universal quantification.** A Skolem template for `(Γ, wit)` declares an instance
+`∀y ψ(τ, y)` of a universal member true exactly when it declares true the instance `ψ(τ, w(τ))` of
+its body at the witness term `w = wit ψ h`, with the terms `τ` substituted into `w`. -/
+theorem substBounds_all_mem_iff (hΦ : IsSkolemTemplate.{_, _, w} Γ wit Φ)
+    {ψ : L.BoundedFormulaω Empty (n + 1)}
+    (h : ⟨n, ψ.all⟩ ∈ Γ) (τ : Fin n → L.Term (Empty ⊕ Fin m)) :
+    ψ.all.substBounds τ ∈ Φ.formulas m ↔
+      ψ.substBounds (Fin.snoc τ ((wit ψ h).subst (Sum.elim (Term.var ∘ Sum.inl) τ))) ∈
+        Φ.formulas m := by
+  obtain ⟨N, _, hw, b, hb⟩ := hΦ.exists_realize_iff m
+    {ψ.all.substBounds τ,
+      ψ.substBounds (Fin.snoc τ ((wit ψ h).subst (Sum.elim (Term.var ∘ Sum.inl) τ)))}
+    (Set.toFinite _) <| by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+      rintro _ (rfl | rfl)
+      exacts [substBounds_mem_substInstances h τ,
+        substBounds_mem_substInstances (Γ.all_mem h) _]
+  rw [← hb _ (by simp), ← hb _ (by simp), realize_substBounds, realize_substBounds,
+    hw.realize_all_iff h]
+  refine iff_of_eq (congrArg _ (funext fun i ↦ ?_))
+  induction i using Fin.lastCases with
+  | last =>
+    simp only [Fin.snoc_last, Term.realize_subst]
+    congr 1
+    funext x
+    rcases x with e | j
+    exacts [e.elim, rfl]
+  | cast j => simp only [Fin.snoc_castSucc]
+
 end IsSkolemTemplate
 
 end EMTemplate
@@ -346,13 +392,14 @@ open EMTemplate
 sequence over an infinite linear order, indiscernible for the instances of the members of a fragment
 `Γ`, in a structure obeying the witness assignment `wit` on `Γ`. Then the template of `a`, which
 declares an instance true when it holds at the increasing tuples of `a`, is a Skolem template for
-`(Γ, wit)`: coherence is the coherence of the template of an indiscernible sequence, `N` itself
-realizes every set of instances at an increasing tuple of `a`, and each disjunct or conjunct of a
-member is again a member, so its instances are again constant along increasing tuples. -/
+`(Γ, wit)`. -/
 theorem IsIndiscernibleOn.isSkolemTemplate_templateOf
     (h : IsIndiscernibleOn a Γ.substInstances)
     (hw : ObeysWitnesses (Γ : Set (Σ n, L.BoundedFormulaω Empty n)) wit N) :
     IsSkolemTemplate.{_, _, w} Γ wit (L.templateOf a) := by
+  -- Coherence is the coherence of the template of an indiscernible sequence, `N` itself realizes
+  -- every set of instances at an increasing tuple of `a`, and each disjunct or conjunct of a member
+  -- is again a member, so its instances are again constant along increasing tuples.
   refine ⟨h.isCoherentOn_templateOf, fun m Δ _ hΔ ↦ ?_, fun n ψs hψ m τ hmem ↦ ?_,
     fun n ψs hψ m τ hnot ↦ ?_⟩
   · obtain ⟨s⟩ := nonempty_orderEmbedding_of_finite_infinite (Fin m) J
@@ -369,8 +416,9 @@ theorem IsIndiscernibleOn.isSkolemTemplate_templateOf
     exact ⟨i, by
       rwa [h.mem_templateOf_iff (substBounds_mem_substInstances (Γ.iInf_mem hψ i) τ) s]⟩
 
-/-- **The template of an Ehrenfeucht–Mostowski source is a Skolem template**, for a witness
-assignment given by the Skolem terms of the source. -/
+/-- **The template of an Ehrenfeucht–Mostowski source is a Skolem template**: for a source indexed
+by an infinite linear order, the template is a Skolem template for a witness assignment given by the
+Skolem terms of the source. -/
 theorem IsEMSource.exists_isSkolemTemplate_templateOf (ha : IsEMSource Γ a) :
     ∃ wit : L.WitnessAssignment (Γ : Set (Σ n, L.BoundedFormulaω Empty n)),
       IsSkolemTemplate.{_, _, w} Γ wit (L.templateOf a) :=
@@ -378,48 +426,6 @@ theorem IsEMSource.exists_isSkolemTemplate_templateOf (ha : IsEMSource Γ a) :
   ⟨wit, ha.isIndiscernibleOn.isSkolemTemplate_templateOf hw⟩
 
 end TemplateOfSource
-
-/-! ### Example: injective sequences over the empty language -/
-
-namespace empty
-
-variable {J : Type u₁} [Preorder J] {N : Type w} [Language.empty.Structure N] {a : J → N}
-
-/-- **Injective sequences are sources for equality.** Over the empty language, every injective
-sequence is an Ehrenfeucht–Mostowski source on the fragment generated by the equation `x₀ = x₁`.
-That fragment consists of the equation alone, so it has no universal members, and every term is a
-variable, so the instances are the equations `xᵢ = xⱼ`, which hold at an increasing tuple of an
-injective sequence exactly when `i = j`. -/
-theorem isEMSource_of_injective (ha : Function.Injective a) :
-    IsEMSource (Fragment.generated (L := Language.empty)
-      {⟨2, equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩}) a := by
-  set S : Set (Σ n, Language.empty.BoundedFormulaω Empty n) :=
-    {⟨2, equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1))⟩} with hS
-  have hcoe : ((Fragment.generated S : Language.empty.Fragment) :
-      Set (Σ n, Language.empty.BoundedFormulaω Empty n)) = S :=
-    Fragment.coe_generated_of_forall_isAtomic fun p hp ↦ by
-      rw [hS, Set.mem_singleton_iff] at hp
-      subst hp
-      exact .equal _ _
-  -- Over the empty language every term is a bound variable.
-  have hvar {m : ℕ} (t : Language.empty.Term (Empty ⊕ Fin m)) : ∃ j, t = Term.var (Sum.inr j) := by
-    rcases t with (e | j) | ⟨f, -⟩
-    exacts [e.elim, ⟨j, rfl⟩, isEmptyElim f]
-  refine ⟨Fragment.subset_generated S rfl, fun _ R ↦ isEmptyElim R,
-    exists_obeysWitnesses_iff.2 fun n ψ hψ ↦ ?_, ?_⟩
-  · rw [hcoe, hS, Set.mem_singleton_iff, Sigma.mk.inj_iff] at hψ
-    obtain ⟨rfl, h⟩ := hψ
-    cases h
-  · rw [isIndiscernibleOn_def]
-    rintro p ⟨q, hq, τ, hp⟩ s t
-    rw [← SetLike.mem_coe, hcoe, hS, Set.mem_singleton_iff] at hq
-    subst hq
-    rw [← hp]
-    obtain ⟨i, hi⟩ := hvar (τ 0)
-    obtain ⟨j, hj⟩ := hvar (τ 1)
-    simp [hi, hj, ha.eq_iff, s.injective.eq_iff, t.injective.eq_iff]
-
-end empty
 
 end Language
 
