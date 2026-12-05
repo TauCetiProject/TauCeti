@@ -7,8 +7,9 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.LinearAlgebra.Trace
-public import TauCeti.RepresentationTheory.Irreducible.Involution
+public import TauCeti.RepresentationTheory.Irreducible.ScalarGenerators
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Intertwining
@@ -52,7 +53,7 @@ variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] {n : ℕ}
 reflection acts by a scalar.** If `sr a` acts by a scalar, the adjacent reflection `sr (a + 1)`
 commutes with the image, as the two generate `DihedralGroup n`
 (`TauCeti.closure_dihedralSr_add_one`), so it acts by `±1`
-(`Representation.IsIrreducible.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one`). Both
+(`Representation.IsIrreducible.eq_one_or_eq_neg_one_of_mul_self_eq_one`). Both
 generators then act by scalars. -/
 theorem finrank_eq_one_of_sr_eq_smul_one (h : ρ.IsIrreducible) {a : ZMod n} {c : k}
     (hc : ρ (sr a) = c • 1) : finrank k V = 1 := by
@@ -62,16 +63,17 @@ theorem finrank_eq_one_of_sr_eq_smul_one (h : ρ.IsIrreducible) {a : ZMod n} {c 
     · rw [hc, LinearMap.smul_apply, one_apply_eq_self, map_smul, LinearMap.smul_apply,
         one_apply_eq_self]
     · rfl
-  have hcomm (g : DihedralGroup n) : ρ (sr (a + 1)) * ρ g = ρ g * ρ (sr (a + 1)) :=
-    LinearMap.ext (hint.isIntertwining g)
-  have hpm := h.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one hcomm
-    (by rw [← map_mul, sr_mul_self, map_one])
+  -- `sr (a + 1)` is an involutive equivariant endomorphism, hence `±1` by Schur's lemma
+  let T : IntertwiningMap ρ ρ :=
+    (ρ (sr (a + 1))).intertwiningMap_of_isIntertwiningMap ρ ρ hint.isIntertwining
+  have hT : T * T = 1 := DFunLike.ext _ _ fun v ↦ by
+    simp [T, ← mul_apply_eq_comp, ← map_mul]
   refine h.finrank_eq_one_of_closure_eq_top hS ?_
   rintro s (rfl | rfl)
   · exact ⟨c, hc⟩
-  · rcases hpm with h1 | h1
-    · exact ⟨1, by rw [h1, one_smul]⟩
-    · exact ⟨-1, by rw [h1, neg_one_smul]⟩
+  · rcases h.eq_one_or_eq_neg_one_of_mul_self_eq_one hT with h1 | h1
+    · exact ⟨1, LinearMap.ext fun v ↦ by simpa [T] using DFunLike.congr_fun h1 v⟩
+    · exact ⟨-1, LinearMap.ext fun v ↦ by simpa [T] using DFunLike.congr_fun h1 v⟩
 
 /-- **In a two-dimensional irreducible representation of a dihedral group, the eigenspaces of a
 reflection are lines.** For `μ * μ = 1`, the `μ`-eigenspace of `sr a` is neither `⊥`, since then
@@ -89,9 +91,9 @@ theorem finrank_eigenspace_sr_eq_one (h : ρ.IsIrreducible) (hV : finrank k V = 
       (Module.End.eq_neg_smul_one_of_eigenspace_eq_bot hinv hμ hb)
     omega
   have htop : Module.End.eigenspace (ρ (sr a)) μ ≠ ⊤ := fun ht ↦ by
-    have := h.finrank_eq_one_of_sr_eq_smul_one (a := a) (c := μ) <| LinearMap.ext fun v ↦ by
-      rw [LinearMap.smul_apply, one_apply_eq_self]
-      exact Module.End.mem_eigenspace_iff.1 (ht ▸ Submodule.mem_top)
+    have := h.finrank_eq_one_of_sr_eq_smul_one (a := a) (c := μ) <| by
+      simpa only [Module.End.eigenspace_def, LinearMap.ker_eq_top, sub_eq_zero,
+        Algebra.algebraMap_eq_smul_one] using ht
     omega
   have hpos := mt Submodule.finrank_eq_zero.1 h0
   have hlt := Submodule.finrank_lt htop

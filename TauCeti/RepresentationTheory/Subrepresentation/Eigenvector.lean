@@ -27,6 +27,8 @@ irreducible subrepresentations are lines
 
 ## Main results
 
+* `Representation.IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul`: an irreducible
+  representation with a nonzero common eigenvector is one-dimensional.
 * `Representation.isSemisimpleRepresentation_of_span_eq_top`: a representation spanned by common
   eigenvectors is semisimple.
 * `Representation.span_setOf_forall_apply_eq_smul_eq_top`: a finite-dimensional semisimple
@@ -79,6 +81,17 @@ theorem isAtom_lineSubrepresentation {v : V} (hv : ∀ g, ∃ c : k, ρ g v = c 
       rw [← toSubmodule_lineSubrepresentation ρ v hv]
       exact Subrepresentation.toSubmodule_lt_toSubmodule.2 hτ
     exact Subrepresentation.toSubmodule_injective (hline.2 _ hlt)
+
+omit ρ in
+/-- **An irreducible representation with a nonzero common eigenvector is a line**: the line
+through it is a nonzero subrepresentation, hence everything. -/
+theorem IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul {ρ : Representation k G V}
+    (h : ρ.IsIrreducible) {v : V} (hv0 : v ≠ 0) (hv : ∀ g, ∃ c : k, ρ g v = c • v) :
+    finrank k V = 1 := by
+  have hline : lineSubrepresentation ρ v hv = ⊤ :=
+    (eq_bot_or_eq_top _).resolve_left (isAtom_lineSubrepresentation ρ hv hv0).1
+  refine (finrank_eq_one_iff_of_ne_zero v hv0).2 ?_
+  rw [← toSubmodule_lineSubrepresentation ρ v hv, hline, Subrepresentation.toSubmodule_top]
 
 /-- **A representation spanned by common eigenvectors is semisimple**: it is the sum of the lines
 through them, which are irreducible subrepresentations. -/
