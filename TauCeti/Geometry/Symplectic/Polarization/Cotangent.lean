@@ -62,6 +62,37 @@ namespace TauCeti.CotangentBundle
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
+section Connection
+
+variable [IsManifold I 2 M]
+
+/-- On vertical vectors, the connection `d + iλ/ℏ` of the exact prequantum line of `T*M` is the
+ordinary derivative. -/
+theorem exactPrequantumConnection_liouvilleForm_apply_of_mem_ker (ℏ : ℝ)
+    (s : CotangentBundle I M → ℂ) {z : CotangentBundle I M}
+    {v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
+    (hv : v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+      (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
+    exactPrequantumConnection (liouvilleForm I M) ℏ s z v =
+      mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v := by
+  rw [exactPrequantumConnection_apply, liouvilleForm_apply_eq_zero_of_mem_ker hv, zero_div,
+    zero_smul, add_zero]
+
+/-- The pullback `φ ∘ π` of a differentiable function `φ` on the base is a polarized section of the
+exact prequantum line of `T*M` along the vertical polarization. -/
+theorem isPolarizedSection_comp_proj (ℏ : ℝ) {φ : M → ℂ} (hφ : MDifferentiable I 𝓘(ℝ, ℂ) φ) :
+    (exactPrequantumConnection (liouvilleForm I M) ℏ).IsPolarizedSection
+      (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) z).ker)
+      (φ ∘ (TotalSpace.proj : CotangentBundle I M → M)) := by
+  refine CovariantDerivative.isPolarizedSection_of_forall_mem fun z v hv ↦ ?_
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
+  rw [exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ _ hv,
+    mvfderiv_comp_apply z (hφ _) ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
+    hv, map_zero]
+
+end Connection
+
 section Polarization
 
 variable [IsManifold I ∞ M]
@@ -83,18 +114,6 @@ theorem isRealPolarization_ker_mfderiv_proj [FiniteDimensional ℝ E] :
       IsManifold.of_le (n := ∞) (by simp)
     (Bundle.contMDiff_proj (n := ∞) _).isInvolutiveDistribution_ker_mfderiv (by simp)
 
-/-- On vertical vectors, the connection `d + iλ/ℏ` of the exact prequantum line of `T*M` is the
-ordinary derivative. -/
-theorem exactPrequantumConnection_liouvilleForm_apply_of_mem_ker (ℏ : ℝ)
-    (s : CotangentBundle I M → ℂ) {z : CotangentBundle I M}
-    {v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
-    (hv : v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-      (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
-    exactPrequantumConnection (liouvilleForm I M) ℏ s z v =
-      mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v := by
-  rw [exactPrequantumConnection_apply, liouvilleForm_apply_eq_zero_of_mem_ker hv, zero_div,
-    zero_smul, add_zero]
-
 /-- A differentiable section of the exact prequantum line of `T*M` that is polarized along the
 vertical polarization takes at every covector its value at the zero covector of the same fibre. -/
 theorem apply_eq_apply_zeroSection_of_isPolarizedSection [FiniteDimensional ℝ E] {ℏ : ℝ}
@@ -109,19 +128,6 @@ theorem apply_eq_apply_zeroSection_of_isPolarizedSection [FiniteDimensional ℝ 
   rw [← exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ s hv]
   exact hP.apply_eq_zero_of_mem
     isRealPolarization_ker_mfderiv_proj.isContMDiffDistribution hv
-
-/-- The pullback `φ ∘ π` of a differentiable function `φ` on the base is a polarized section of the
-exact prequantum line of `T*M` along the vertical polarization. -/
-theorem isPolarizedSection_comp_proj (ℏ : ℝ) {φ : M → ℂ} (hφ : MDifferentiable I 𝓘(ℝ, ℂ) φ) :
-    (exactPrequantumConnection (liouvilleForm I M) ℏ).IsPolarizedSection
-      (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-        (TotalSpace.proj : CotangentBundle I M → M) z).ker)
-      (φ ∘ (TotalSpace.proj : CotangentBundle I M → M)) := by
-  refine CovariantDerivative.isPolarizedSection_of_forall_mem fun z v hv ↦ ?_
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
-  rw [exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ _ hv,
-    mvfderiv_comp_apply z (hφ _) ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
-    hv, map_zero]
 
 variable [FiniteDimensional ℝ E]
 

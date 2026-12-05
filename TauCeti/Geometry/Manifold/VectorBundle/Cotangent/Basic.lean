@@ -55,7 +55,7 @@ A map into the single fibre over a fixed point `q` moves only the fibre coordina
 charts, so its derivative is that of its covector part (`TauCeti.CotangentBundle.hasMFDerivAt_mk`),
 and it is stationary exactly when its covector part is
 (`TauCeti.CotangentBundle.mfderiv_mk_apply_eq_zero_iff`). The inclusion of that fibre is smooth
-(`TauCeti.CotangentBundle.contMDiff_mk`). Over the reals, the fibres being vector spaces, a
+(`TauCeti.CotangentBundle.contMDiff_mk`). Over `ℝ` or `ℂ`, the fibres being vector spaces, a
 differentiable function on `T*M` whose derivative vanishes on vertical vectors takes at every
 covector its value at the zero covector of the same fibre
 (`TauCeti.CotangentBundle.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`).
@@ -322,38 +322,39 @@ theorem mfderiv_mk_apply_eq_zero_iff (q : M) {c : X → E →L[𝕜] 𝕜} {y : 
 
 section Fibre
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I 1 M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable [IsRCLikeNormedField 𝕜] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **Functions with vanishing vertical derivative are constant on the fibres.** If a
 differentiable function `s` on the cotangent bundle has derivative zero on every vertical tangent
 vector, then its value at a covector `z` is its value at the zero covector over the base point of
 `z`: the fibre over that point is a vector space, on which `s` has derivative zero. -/
 theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : CotangentBundle I M → F}
-    (hs : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, F) s)
-    (h : ∀ z, ∀ v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+    (hs : MDifferentiable (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) 𝓘(𝕜, F) s)
+    (h : ∀ z, ∀ v ∈ (mfderiv (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) I
       (TotalSpace.proj : CotangentBundle I M → M) z).ker,
-        mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v = 0)
+        mvfderiv (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) s z v = 0)
     (z : CotangentBundle I M) :
-    s z = s (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj) := by
+    s z = s (zeroSection (E →L[𝕜] 𝕜) (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) z.proj) := by
   obtain ⟨q, p⟩ := z
   -- The inclusion of the fibre over `q` has derivative `w ↦ (0, w)`, whose values are vertical.
-  set ι : (E →L[ℝ] ℝ) → CotangentBundle I M :=
-    fun p ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q p
-  have hι (p : E →L[ℝ] ℝ) : HasMFDerivAt 𝓘(ℝ, E →L[ℝ] ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ι p
-      ((ContinuousLinearMap.inr ℝ E (E →L[ℝ] ℝ)).comp (ContinuousLinearMap.id ℝ _)) :=
-    hasMFDerivAt_mk q (hasMFDerivAt_id p)
-  have hd (p : E →L[ℝ] ℝ) : DifferentiableAt ℝ (s ∘ ι) p :=
+  set ι : (E →L[𝕜] 𝕜) → CotangentBundle I M :=
+    fun p ↦ TotalSpace.mk' (E →L[𝕜] 𝕜) (E := fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) q p
+  have hι (p : E →L[𝕜] 𝕜) : HasMFDerivAt 𝓘(𝕜, E →L[𝕜] 𝕜) (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) ι p
+      (ContinuousLinearMap.inr 𝕜 E (E →L[𝕜] 𝕜)) :=
+    (hasMFDerivAt_mk q (hasMFDerivAt_id p)).congr_mfderiv (ContinuousLinearMap.comp_id _)
+  have hd (p : E →L[𝕜] 𝕜) : DifferentiableAt 𝕜 (s ∘ ι) p :=
     mdifferentiableAt_iff_differentiableAt.1 ((hs _).comp p (hι p).mdifferentiableAt)
-  have hg (p : E →L[ℝ] ℝ) : fderiv ℝ (s ∘ ι) p = 0 := by
+  have hg (p : E →L[𝕜] 𝕜) : fderiv 𝕜 (s ∘ ι) p = 0 := by
     ext w
-    -- The tangent space of the model `E →L[ℝ] ℝ` at `p` is this space itself.
-    let v : TangentSpace 𝓘(ℝ, E →L[ℝ] ℝ) p := w
+    -- The tangent space of the model `E →L[𝕜] 𝕜` at `p` is this space itself.
+    let v : TangentSpace 𝓘(𝕜, E →L[𝕜] 𝕜) p := w
     refine (mvfderiv_eq_fderiv_apply (s ∘ ι) p v).symm.trans
       ((mvfderiv_comp_apply p (hs _) (hι p).mdifferentiableAt v).trans ?_)
     rw [(hι p).mfderiv]
-    exact h _ _ (LinearMap.mem_ker.2 (Bundle.mfderiv_proj_apply _ _))
+    refine h _ _ (LinearMap.mem_ker.2 ?_)
+    -- The base component of `inr v = (0, v)` is zero.
+    rw [ContinuousLinearMap.coe_coe, Bundle.mfderiv_proj_apply]
+    exact congrArg Prod.fst (ContinuousLinearMap.inr_apply (R := 𝕜) (M₁ := E) w)
   exact is_const_of_fderiv_eq_zero hd hg p 0
 
 end Fibre
