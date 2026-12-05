@@ -19,7 +19,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 function `sin`. Away from the origin its derivative is `cos x / x - sin x / x²`
 (`Real.hasDerivAt_sinc_of_ne_zero`).
 
-`sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, and its
+`sinc` is nonnegative on `[-π, π]`, complementing Mathlib's `Real.sinc_pos` on `(-π, π)`, is at
+least `2 / π` on `[-π / 2, π / 2]` by Jordan's inequality (`Real.two_div_pi_le_sinc`), and its
 square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one_add_sq`). Near
 zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
 the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
@@ -141,6 +142,17 @@ theorem sinc_nonneg {x : ℝ} (hx : |x| ≤ π) : 0 ≤ sinc x := by
   · simp
   rw [sinc_of_ne_zero hx₀.ne']
   exact div_nonneg (sin_nonneg_of_nonneg_of_le_pi hx₀.le (abs_le.1 hx).2) hx₀.le
+
+/-- **Jordan's inequality** in terms of `sinc`: `2 / π ≤ sinc x` whenever `|x| ≤ π / 2`. -/
+theorem two_div_pi_le_sinc {x : ℝ} (hx : |x| ≤ π / 2) : 2 / π ≤ sinc x := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · rw [← sinc_neg]
+    exact this (by rwa [abs_neg]) (by linarith)
+  rcases hx₀.eq_or_lt with rfl | hx₀
+  · rw [sinc_zero, div_le_one pi_pos]
+    exact two_le_pi
+  rw [sinc_of_ne_zero hx₀.ne', le_div_iff₀ hx₀]
+  exact mul_le_sin hx₀.le ((le_abs_self x).trans hx)
 
 /-- `|sinc x - 1| ≤ x² / 6` for every real `x`. -/
 theorem abs_sinc_sub_one_le (x : ℝ) : |sinc x - 1| ≤ x ^ 2 / 6 := by
