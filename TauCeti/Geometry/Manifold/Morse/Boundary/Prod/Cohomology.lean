@@ -92,11 +92,17 @@ product of graded rings.
   cochains.
 * `TauCeti.signedMorseCochainExtension_signedMorseCochainCrossProduct`: the extension of a cross
   product of cochains is the cross product of their extensions.
+* `TauCeti.signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right`,
+  `TauCeti.signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left`: the extension of
+  the cross product of a cochain with the unit cocycle, on either side, is the cross product with
+  the augmentation.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `morseCrossProduct_comp_signedMorseBoundary`: the Leibniz rule for the cross product of linear
   forms.
+* `signedMorseBoundary_morseChainProdEquiv_symm_tmul_signedMorseFundamentalChain`: the cross
+  product of the fundamental chains of the factors is a cycle.
 * `signedMorseCochainCrossProduct_comp_signedMorseBoundaryAt`,
   `signedMorseCochainComplex_d_signedMorseCochainCrossProduct`: the graded Leibniz rule.
 * `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le`,
@@ -236,6 +242,34 @@ theorem signedMorseCochainExtension_signedMorseCochainCrossProduct [FiniteDimens
       (fun _ hp ↦ signedMorseCochainExtension_single_of_ne _ a hp 1)
       (fun _ hq ↦ signedMorseCochainExtension_single_of_ne _ b hq 1) (hn ▸ hP)
 
+/-- The extension of the cross product `a × ε` of a cochain `a` of degree `i` with the unit cocycle
+`ε` of `g` is the cross product of the extension of `a` with the augmentation of `g`. -/
+theorem signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z}
+    (𝔬' : MorseOrientation g Y) (hf' : IsMorse 𝓘(ℝ, E) f) (hg' : IsMorse 𝓘(ℝ, E') g) {i : ℕ}
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainExtension (f ∘ Prod.fst + g ∘ Prod.snd) R i
+        (signedMorseCochainCrossProduct f g hf hg R i 0 i (add_zero i) a
+          (𝔬'.signedMorseCochainUnit R)) =
+      morseCrossProduct f g R hf hg (signedMorseCochainExtension f R i a)
+        (𝔬'.signedMorseAugmentation R) := by
+  rw [signedMorseCochainExtension_signedMorseCochainCrossProduct hf' hg',
+    MorseOrientation.signedMorseCochainExtension_signedMorseCochainUnit]
+
+/-- The extension of the cross product `ε × b` of the unit cocycle `ε` of `f` with a cochain `b` of
+degree `j` is the cross product of the augmentation of `f` with the extension of `b`. -/
+theorem signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] {X : (z : M) → TangentSpace 𝓘(ℝ, E) z}
+    (𝔬 : MorseOrientation f X) (hf' : IsMorse 𝓘(ℝ, E) f) (hg' : IsMorse 𝓘(ℝ, E') g) {j : ℕ}
+    (b : ({q : criticalPoints 𝓘(ℝ, E') g // manifoldMorseIndex 𝓘(ℝ, E') g q = j} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainExtension (f ∘ Prod.fst + g ∘ Prod.snd) R j
+        (signedMorseCochainCrossProduct f g hf hg R 0 j j (zero_add j)
+          (𝔬.signedMorseCochainUnit R) b) =
+      morseCrossProduct f g R hf hg (𝔬.signedMorseAugmentation R)
+        (signedMorseCochainExtension g R j b) := by
+  rw [signedMorseCochainExtension_signedMorseCochainCrossProduct hf' hg',
+    MorseOrientation.signedMorseCochainExtension_signedMorseCochainUnit]
+
 end Cochain
 
 namespace IsAdaptedPseudoGradient
@@ -304,6 +338,28 @@ theorem signedMorseCochainCrossProduct_comp_signedMorseBoundaryAt {i j n : ℕ} 
     signedMorseCochainExtension_comp_signedMorseBoundaryAt,
     morseCrossProduct_comp_signedMorseBoundary hXs hYs hf hg 𝔬 𝔬'
       (fun _ hp ↦ signedMorseCochainExtension_single_of_ne _ a hp 1), map_add, map_zsmul]
+
+/-- **The cross product of fundamental chains is a cycle.** For Morse–Smale pseudo-gradients, the
+product orientation data and orientations `oM` of `M` and `oN` of `N`, the chain `[M] × [N]` of the
+separated sum corresponding to `[M] ⊗ [N]` has boundary zero, by the Koszul formula
+`∂ ([M] ⊗ [N]) = ∂ [M] ⊗ [N] ± [M] ⊗ ∂ [N]` and `∂ [M] = 0`, `∂ [N] = 0`. -/
+theorem signedMorseBoundary_morseChainProdEquiv_symm_tmul_signedMorseFundamentalChain
+    (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (Module.finrank ℝ E)))
+    (oN : Manifold.Orientation 𝓘(ℝ, E') N (Fin (Module.finrank ℝ E'))) :
+    (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R
+        ((morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).symm
+          (hX.signedMorseFundamentalChain 𝔬 oM hf R ⊗ₜ
+            hY.signedMorseFundamentalChain 𝔬' oN hg R)) = 0 := by
+  apply (morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).injective
+  have h := LinearMap.congr_fun (hXs.morseChainProdEquiv_comp_signedMorseBoundary hf hg 𝔬 𝔬' hYs R)
+    ((morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).symm
+      (hX.signedMorseFundamentalChain 𝔬 oM hf R ⊗ₜ hY.signedMorseFundamentalChain 𝔬' oN hg R))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    LinearMap.add_apply, LinearMap.rTensor_tmul, TensorProduct.map_tmul] at h
+  rw [h, hXs.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oM) hf,
+    hYs.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬') (oM := oN) hg,
+    TensorProduct.zero_tmul, TensorProduct.tmul_zero, add_zero, map_zero]
 
 variable (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
   (hsq' : hY.signedMorseBoundary 𝔬' hg ℤ ∘ₗ hY.signedMorseBoundary 𝔬' hg ℤ = 0)

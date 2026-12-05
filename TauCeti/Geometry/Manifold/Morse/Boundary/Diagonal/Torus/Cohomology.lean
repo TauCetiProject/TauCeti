@@ -204,25 +204,6 @@ private theorem eq_sum_smul_morseCrossProduct_lapply (hδ : 0 < δ) (hδ' : 0 < 
       manifoldMorseIndex_circleCosTwoMinCrit hδ']; decide)]
     simp
 
-/-- The cross product `[T]` of the fundamental chains of the two circles is a cycle of the torus. -/
-private theorem signedMorseBoundary_morseChainProdEquiv_symm_tmul_circleCosTwo :
-    (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R
-        ((morseChainProdEquiv _ _ R hX.mdifferentiable hY.mdifferentiable).symm
-          (hX.signedMorseFundamentalChain 𝔬 oS hf R ⊗ₜ
-            hY.signedMorseFundamentalChain 𝔬' oS hg R)) = 0 := by
-  have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
-  have hYs := hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)
-  apply (morseChainProdEquiv _ _ R hX.mdifferentiable hY.mdifferentiable).injective
-  have h := LinearMap.congr_fun (hXs.morseChainProdEquiv_comp_signedMorseBoundary hf hg 𝔬 𝔬' hYs R)
-    ((morseChainProdEquiv _ _ R hX.mdifferentiable hY.mdifferentiable).symm
-      (hX.signedMorseFundamentalChain 𝔬 oS hf R ⊗ₜ hY.signedMorseFundamentalChain 𝔬' oS hg R))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    LinearMap.add_apply, LinearMap.rTensor_tmul, TensorProduct.map_tmul] at h
-  rw [h, hXs.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oS) hf,
-    hYs.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬') (oM := oS) hg,
-    TensorProduct.zero_tmul, TensorProduct.tmul_zero, add_zero, map_zero]
-
 variable (hX hY 𝔬 𝔬' hf hg) in
 /-- **Forms of degree two vanishing on the fundamental chain are coboundaries on the two-torus.**
 On `T = S¹ × S¹`, with the separated sum of `δ cos (2 (θ - r))` and `δ' cos (2 (θ' - r'))` for
@@ -255,7 +236,9 @@ theorem exists_eq_comp_signedMorseBoundary_prod_circleCosTwo (hδ : 0 < δ) (hδ
   have hB : ∀ Ψ ∈ B, Ψ T = 0 := by
     rintro _ ⟨Ψ, rfl⟩
     rw [LinearMap.lcomp_apply', LinearMap.comp_apply,
-      signedMorseBoundary_morseChainProdEquiv_symm_tmul_circleCosTwo, map_zero]
+      IsMorseSmale.signedMorseBoundary_morseChainProdEquiv_symm_tmul_signedMorseFundamentalChain
+        (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ))
+        (hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)) hf hg 𝔬 𝔬' oS oS, map_zero]
   -- Forms `u`, `u'` of degree one taking the value `1` on the fundamental chains.
   obtain ⟨u, hu, hu₁⟩ :=
     exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo hδ hX 𝔬 oS hf R
@@ -328,8 +311,10 @@ theorem mem_range_signedMorseCochainComplex_d_prod_circleCosTwo_iff (hδ : 0 < �
         (signedMorseCochainExtension_comp_signedMorseBoundaryAt (hX := hX.prod hY)
           (𝔬 := 𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
           (hf := hf.comp_fst_add_comp_snd_chartedSpaceProd hg) 1 y)
-    rw [key, LinearMap.comp_apply, signedMorseBoundary_morseChainProdEquiv_symm_tmul_circleCosTwo,
-      map_zero]
+    rw [key, LinearMap.comp_apply,
+      IsMorseSmale.signedMorseBoundary_morseChainProdEquiv_symm_tmul_signedMorseFundamentalChain
+        (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ))
+        (hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)) hf hg 𝔬 𝔬' oS oS, map_zero]
   · -- A form of degree two vanishing on `[T]` is `Ψ ∘ ∂`, whose restriction is a coboundary.
     intro h
     obtain ⟨Ψ, hΨ⟩ := exists_eq_comp_signedMorseBoundary_prod_circleCosTwo hX hY 𝔬 𝔬' hf hg hδ hδ'
@@ -531,44 +516,6 @@ private theorem signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyC
       (hf₁ := hf.comp_fst_add_comp_snd_chartedSpaceProd hf')
       (hf₂ := hf'.comp_fst_add_comp_snd_chartedSpaceProd hf) (i := 1) (j := 1) (n := 2) rfl _ _) _)
 
-/-- The extension of the cross product `a × ε` of a cochain `a` of degree one of a circle with the
-unit cocycle of the other circle is the cross product of the extension of `a` with the augmentation.
--/
-private theorem signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right
-    {δ r δ' r' : ℝ} {X Y : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (hY : IsAdaptedPseudoGradient (circleCosTwo δ' r') Y)
-    (𝔬' : MorseOrientation (circleCosTwo δ' r') Y) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (hg : IsMorse 𝓘(ℝ) (circleCosTwo δ' r'))
-    (a : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} →₀ ℤ) →ₗ[ℤ] R) :
-    signedMorseCochainExtension _ R 1
-        (signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R 1 0 1 rfl a
-          (𝔬'.signedMorseCochainUnit R)) =
-      morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-        (signedMorseCochainExtension _ R 1 a) (𝔬'.signedMorseAugmentation R) := by
-  rw [signedMorseCochainExtension_signedMorseCochainCrossProduct hf hg,
-    MorseOrientation.signedMorseCochainExtension_signedMorseCochainUnit]
-
-/-- The extension of the cross product `ε × b` of the unit cocycle of a circle with a cochain `b` of
-degree one of the other circle is the cross product of the augmentation with the extension of `b`.
--/
-private theorem signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left
-    {δ r δ' r' : ℝ} {X Y : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (hY : IsAdaptedPseudoGradient (circleCosTwo δ' r') Y)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (hg : IsMorse 𝓘(ℝ) (circleCosTwo δ' r'))
-    (b : ({q : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r') //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') q = 1} →₀ ℤ) →ₗ[ℤ] R) :
-    signedMorseCochainExtension _ R 1
-        (signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R 0 1 1 rfl
-          (𝔬.signedMorseCochainUnit R) b) =
-      morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-        (𝔬.signedMorseAugmentation R) (signedMorseCochainExtension _ R 1 b) := by
-  rw [signedMorseCochainExtension_signedMorseCochainCrossProduct hf hg,
-    MorseOrientation.signedMorseCochainExtension_signedMorseCochainUnit]
-
 /-- **`[a] ∪ [b]` generates `H²` of the two-torus.** On `T = S¹ × S¹`, take the root `f ⊞ f`, the
 first leaf `f ⊞ f'` and the second leaf `f' ⊞ f`, where `f = cos 2θ` and `f' = cos (2θ - π / 2)`,
 with arbitrary adapted pseudo-gradients and orientation data, as in
@@ -618,8 +565,8 @@ theorem signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduc
       1 := by
   rw [signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct hX hX' hf hf'
     hsq₀ hsq₁ hsq₂, hz₁, hz₂,
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right hX hX' 𝔬' hf hf',
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left hX' hX 𝔬' hf' hf]
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right 𝔬' hf hf',
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left 𝔬' hf' hf]
   exact signedMorseCupProduct_morseCrossProduct_circleCosTwo_fst_snd hX hX' oS _ _ hα hβ
 
 /-- **`[b'] ∪ [a']` evaluates to `-1` on the two-torus.** For the Morse data of
@@ -669,8 +616,8 @@ theorem signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduc
       -1 := by
   rw [signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct hX hX' hf hf'
     hsq₀ hsq₁ hsq₂, hz₁, hz₂,
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left hX hX' 𝔬 hf hf',
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right hX' hX 𝔬 hf' hf]
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left 𝔬 hf hf',
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right 𝔬 hf' hf]
   exact signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_fst hX hX' oS _ _
     (fun _ hr ↦ signedMorseCochainExtension_single_of_ne _ α' hr 1)
     (fun _ hq ↦ signedMorseCochainExtension_single_of_ne _ β' hq 1) hα' hβ'
@@ -721,8 +668,8 @@ theorem signedMorseCohomologyCupProduct_homologyπ_circleCosTwo_fst_fst
     ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))).injective ?_
   rw [map_zero, signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct hX hX'
     hf hf' hsq₀ hsq₁ hsq₂, hz₁, hz₂,
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right hX hX' 𝔬' hf hf',
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right hX' hX 𝔬 hf' hf,
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right 𝔬' hf hf',
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_right 𝔬 hf' hf,
     signedMorseCupProduct_morseCrossProduct_circleCosTwo_fst_fst hX hX' _ _
       (fun _ hq ↦ signedMorseCochainExtension_single_of_ne _ α hq 1)
       (fun _ hr ↦ signedMorseCochainExtension_single_of_ne _ α' hr 1), LinearMap.zero_apply]
@@ -773,8 +720,8 @@ theorem signedMorseCohomologyCupProduct_homologyπ_circleCosTwo_snd_snd
     ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))).injective ?_
   rw [map_zero, signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct hX hX'
     hf hf' hsq₀ hsq₁ hsq₂, hz₁, hz₂,
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left hX hX' 𝔬 hf hf',
-    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left hX' hX 𝔬' hf' hf,
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left 𝔬 hf hf',
+    signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left 𝔬' hf' hf,
     signedMorseCupProduct_morseCrossProduct_circleCosTwo_snd_snd hX hX' _ _
       (fun _ hq ↦ signedMorseCochainExtension_single_of_ne _ β' hq 1)
       (fun _ hr ↦ signedMorseCochainExtension_single_of_ne _ β hr 1), LinearMap.zero_apply]
