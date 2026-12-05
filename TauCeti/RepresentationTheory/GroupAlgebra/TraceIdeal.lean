@@ -52,6 +52,8 @@ soon as `S` contains the families of the characteristic coefficients of the `u_x
 * `TauCeti.IsTraceIdeal.C_smul_trace_linearCombination_mem`,
   `TauCeti.IsTraceIdeal.tie_linearCombination_mem`: a trace ideal contains the traces of `p` and
   of the ties against every `O`-linear combination of the `u_x(g)`.
+* `TauCeti.IsTraceIdeal.map_mem`: the algebra of a trace ideal contains the constant families of
+  the polynomials over `O`, read over `L`.
 * `TauCeti.isCommonRibetElement_det`: for the determinant families, the conditions in `S` and on
   `𝓧` hold as soon as `S` contains the characteristic coefficients and every `u_x`, `x ∈ 𝓧`, fixes
   one basis vector; only the conditions on `f` remain.
@@ -66,7 +68,9 @@ soon as `S` contains the families of the characteristic coefficients of the `u_x
   Astérisque 324 (2009), Chapter 1.
 * The definitions follow `New.Selmer.IsTraceIdeal` and `New.Selmer.IsCommonRibetElement` in the
   file `src/New/Congruences/FirstOrder/FittingBlock.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC);
+  `TauCeti.IsTraceIdeal.map_mem` follows `New.Selmer.exists_ringHom_comp_eq_algebraMap` in
+  `src/New/Congruences/FirstOrder/RibetLemma.lean`.
 -/
 
 public section
@@ -113,6 +117,16 @@ theorem mono (h : IsTraceIdeal 𝒥 u p τ φ k ε) (h𝒥 : 𝒥 ≤ 𝒥') : I
   C_charpoly_coeff_mem := h.C_charpoly_coeff_mem
   C_smul_trace_mem g := h𝒥 (h.C_smul_trace_mem g)
   tie_mem g i := h𝒥 (h.tie_mem g i)
+
+/-- The algebra of a trace ideal contains the constant families of the polynomials over `O`, read
+over `L`. -/
+theorem map_mem (h : IsTraceIdeal 𝒥 u p τ φ k ε) (c : MvPolynomial J O) :
+    (fun _ : Y ↦ MvPolynomial.map (algebraMap O L) c) ∈ S := by
+  induction c using MvPolynomial.induction_on with
+  | C a => simpa [MvPolynomial.algebraMap_eq, Pi.algebraMap_def] using S.algebraMap_mem a
+  | add c c' hc hc' => simpa only [map_add, Pi.add_def] using add_mem hc hc'
+  | mul_X c j hc =>
+    simpa only [map_mul, MvPolynomial.map_X, Pi.mul_def] using mul_mem hc (h.X_mem j)
 
 /-- A trace ideal contains the families of the traces of `p • ∑_g θ_g • u x g`, for every
 finitely supported `θ`. -/
