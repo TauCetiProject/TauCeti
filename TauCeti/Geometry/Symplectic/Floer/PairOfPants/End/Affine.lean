@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
+import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
 # Ends of the pair of pants read through affine maps
@@ -26,6 +27,16 @@ the asymptotic analysis of their ends.
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
   `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`).
+* The moved positive end chart `A ∘ φ'_q` is holomorphic
+  (`TauCeti.Floer.isComplexLinearMap_fderiv_realChart_add_mul_comp_positiveEndChart`), with
+  Jacobian `4π² |z - (c + a c_q)|²` at the point `z` it reaches, where `c_q` is the centre of `q`
+  (`TauCeti.Floer.det_fderiv_realChart_add_mul_comp_positiveEndChart`): the Jacobian of `φ'_q`
+  times `|a|²`.
+* If the datum `w ↦ K(A w) ∘ (a ·)` is `H_q(t) dt` beyond `T₀` on the end `q`, the pullback of `K`
+  along `A ∘ φ'_q` is the cylindrical datum `H'_q(t) dt` of the positive end there
+  (`perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexLineReal_of_le` and
+  `perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexLineImag_of_le`, in the
+  namespace `TauCeti.Floer`).
 * If the pullback of a datum `K` along `A ∘ φ_q` is `H(t) dt` beyond `T`, then `K(A w) ∘ (a ·)` is
   `H(t(w))` times the angular form of `q` there
   (`TauCeti.Floer.comp_mul_eq_smul_endAngularForm`).
@@ -97,6 +108,43 @@ theorem realChart_add_mul_positiveEndChart_zero (c a : ℂ) (ζ : ℝ × ℝ) :
       realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) ζ := by
   rw [positiveEndChart_apply, Puncture.endSign_zero, one_smul, realChart_add_mul_endChart_zero]
 
+/-- The derivative of the moved positive end chart `A ∘ φ'_q`, `A(w) = c + a w`, is that of `A`
+at `φ'_q(ζ)` after that of `φ'_q`. -/
+private theorem fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ)
+    (ζ : ℝ × ℝ) :
+    fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ =
+      (fderiv ℝ (realChart fun w ↦ c + a * w) (positiveEndChart q ζ)).comp
+        (fderiv ℝ (positiveEndChart q) ζ) :=
+  fderiv_comp ζ
+    (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
+    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
+
+/-- The positive end chart of `q` moved by `w ↦ c + a w` is holomorphic. -/
+theorem isComplexLinearMap_fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture)
+    (c a : ℂ) (ζ : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
+      (fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ :
+        ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
+  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.toLinearMap_comp]
+  exact (isComplexLinearMap_fderiv_realChart ((hasDerivAt_const_mul a).const_add c)).comp
+    (isComplexLinearMap_fderiv_positiveEndChart q ζ)
+
+/-- The Jacobian of the positive end chart of `q` moved by `w ↦ c + a w` at `ζ` is
+`4π² |z - (c + a c_q)|²` at its image `z`, where `c_q` is the centre of the end: the Jacobian of
+the positive end chart times `|a|²`. -/
+theorem det_fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ)
+    (ζ : ℝ × ℝ) :
+    (fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ).det =
+      4 * Real.pi ^ 2 * ‖equivRealProdCLM.symm
+        ((realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ) - (c + a * q.endCenter)‖ ^ 2 := by
+  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.det,
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp, ← ContinuousLinearMap.det,
+    ← ContinuousLinearMap.det,
+    TauCeti.Complex.det_fderiv_realChart ((hasDerivAt_const_mul a).const_add c),
+    det_fderiv_positiveEndChart, comp_apply, TauCeti.Complex.equivRealProdCLM_symm_realChart,
+    add_sub_add_left_eq_sub, ← mul_sub, norm_mul, Complex.normSq_eq_norm_sq]
+  ring
+
 variable {M : Type*}
 
 /-- **From end lifts to angular forms.** Let `q` be a puncture and `A(w) = c + a w`, `a ≠ 0`. If the
@@ -121,6 +169,48 @@ theorem comp_mul_eq_smul_endAngularForm {K : ℂ → M → ℂ →L[ℝ] ℝ} {q
   rw [hwz] at hA
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', hK,
     smul_apply, smul_eq_mul, hA, mul_comm]
+
+/-- Where the datum `w ↦ K(c + a w) ∘ (a ·)` is `H_q(t) dt` on the end `q`, the pullback of `K`
+along the positive end chart moved by `w ↦ c + a w` sends `∂_s` to `0`. -/
+theorem perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexLineReal_of_le
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ} {q : Puncture} {c a : ℂ}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    perturbationPullback (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal ζ = 0 := by
+  rw [perturbationPullback_comp _ _
+    (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
+    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ),
+    perturbationPullback_realChart_add_mul_stdComplexLineReal,
+    perturbationPullback_realChart_add_mul_stdComplexLineImag]
+  funext x
+  exact perturbationPullback_positiveEndChart_stdComplexLineReal_of_le
+    (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a)) hKH hζ x
+
+/-- Where the datum `w ↦ K(c + a w) ∘ (a ·)` is `H_q(t) dt` on the end `q`, the pullback of `K`
+along the positive end chart moved by `w ↦ c + a w` sends `∂_t` to the end Hamiltonian `H'_q(t)` of
+the positive end. -/
+theorem perturbationPullback_realChart_add_mul_comp_positiveEndChart_stdComplexLineImag_of_le
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ} {q : Puncture} {c a : ℂ}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    perturbationPullback (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag ζ =
+      positiveEndHamiltonian H q ζ.2 := by
+  rw [perturbationPullback_comp _ _
+    (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
+    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ),
+    perturbationPullback_realChart_add_mul_stdComplexLineReal,
+    perturbationPullback_realChart_add_mul_stdComplexLineImag]
+  funext x
+  exact perturbationPullback_positiveEndChart_stdComplexLineImag_of_le
+    (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a)) hKH hH hζ x
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
