@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Lattice.Full
-public import TauCeti.Algebra.Module.ZLattice.Dual
+public import TauCeti.Algebra.Module.ZLattice.Integral
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Algebra.Module.LinearMap.Rat
@@ -23,11 +23,14 @@ Scale the coordinates by `√2` and put the frame signs on the first argument of
 product. This gives the trace pairing without changing the Euclidean lengths of the scaled
 coordinates. For an integer submodule spanning over `ℚ`, the Euclidean dual of its image is
 exactly the signed image of its trace dual, including for indefinite frames. This identifies
-the vectors whose lengths enter Euclidean transference inequalities.
+the vectors whose lengths enter Euclidean transference inequalities. In a positive definite
+frame, the image of the Hermitian dual lies in the Euclidean dual, so Hermitian integrality
+implies Euclidean integrality.
 
-The trace coordinates of a rational basis in a definite frame form a real basis, so the image
-of a full rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real
-dimension is `[E : ℚ]` times the Hermitian rank.
+A rationally spanning integer submodule has full real span in trace coordinates. The trace
+coordinates of a rational basis in a definite frame form a real basis, so the image of a full
+rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real dimension is
+`[E : ℚ]` times the Hermitian rank.
 
 The trace normalization is the one used in `New.Space.exists_norm_sub_archCoords_le` and
 `New.Space.exists_short_basis_stdSpace` in
@@ -280,6 +283,18 @@ theorem signedTraceCoords_mem_dual_iff (L : Submodule ℤ (ι → E)) (x : ι �
     exact ⟨n, by simp only [LinearMap.restrictScalars_apply,
       V.inner_signedTraceCoords_traceCoords, ← hn, hcast, Rat.cast_intCast]⟩
 
+/-- The Hermitian dual lies in the trace dual, since the trace of an algebraic integer is an
+integer. Neither integrality nor fullness of the original submodule is needed. -/
+theorem gramDual_le_traceForm_dualSubmodule (L : Submodule (𝓞 E) (ι → E)) :
+    (V.gramDual L).restrictScalars ℤ ≤ V.traceForm.dualSubmodule (L.restrictScalars ℤ) := by
+  intro x hx
+  rw [LinearMap.BilinForm.mem_dualSubmodule]
+  intro y hy
+  obtain ⟨z, hz⟩ := (V.mem_gramDual_iff L x).mp hx y hy
+  have hz' : IsIntegral ℤ (V.gramForm x y) := hz ▸ z.property
+  simpa only [V.traceForm_apply, ← V.gramForm_apply, Submodule.mem_one] using
+    IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := ℚ) hz')
+
 /-- The Euclidean dual of the trace-coordinate image of a rationally spanning integer
 submodule is the signed image of its rational trace dual. In particular, every point of the
 Euclidean dual comes from a vector over the number field, up to applying the frame signs. -/
@@ -314,11 +329,43 @@ theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
     exact (V.signedTraceCoords_mem_dual_iff L x).mpr hx
 
+/-- A rationally spanning integer submodule spans the Euclidean space in trace coordinates. -/
+theorem span_map_traceCoords_eq_top (L : Submodule ℤ (ι → E))
+    (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
+    Submodule.span ℝ (L.map (V.traceCoords.restrictScalars ℤ) :
+      Set (EuclideanSpace ℂ (ι × InfinitePlace E))) = ⊤ := by
+  rw [Submodule.map_coe, LinearMap.coe_restrictScalars]
+  let W := Submodule.span ℝ (V.traceCoords '' (L : Set (ι → E)))
+  have hW : LinearMap.range V.traceCoords ≤ W.restrictScalars ℚ := by
+    rw [LinearMap.range_eq_map, ← hL, ← Submodule.span_image]
+    exact Submodule.span_le_restrictScalars ℚ ℝ _
+  have hd : Dense (W : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
+    V.denseRange_traceCoords.mono (by rw [← LinearMap.coe_range]; exact hW)
+  exact SetLike.coe_injective (W.isClosed_of_finiteDimensional.dense_iff.mp hd)
+
 end Signed
 
 section Definite
 
 variable (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+
+/-- In a positive definite frame, the Hermitian integral dual embeds into the Euclidean dual
+after taking trace coordinates. -/
+theorem map_gramDual_le_dual_map_traceCoords (L : Submodule (𝓞 E) (ι → E)) :
+    ((V.gramDual L).restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ) ≤
+      ZLattice.dual ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)) := by
+  rintro _ ⟨x, hx, rfl⟩
+  simpa only [signedTraceCoords_one, LinearMap.restrictScalars_apply] using
+    (V.signedTraceCoords_mem_dual_iff (L.restrictScalars ℤ) x).mpr
+      (V.gramDual_le_traceForm_dualSubmodule L hx)
+
+/-- In a positive definite frame, Hermitian integrality implies Euclidean integrality
+in the normalized trace coordinates. -/
+theorem isIntegral_map_traceCoords (L : Submodule (𝓞 E) (ι → E)) (hint : L ≤ V.gramDual L) :
+    ZLattice.IsIntegral ((L.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)) :=
+  ZLattice.isIntegral_iff_le_dual.mpr
+    ((Submodule.map_mono (Submodule.restrictScalars_mono ℤ hint)).trans
+      (V.map_gramDual_le_dual_map_traceCoords L))
 
 /-- The trace-coordinate images of a rational basis of a definite Hermitian space form a real
 basis of its Euclidean space. Their Gram matrix is the rational trace matrix with scalars extended
@@ -384,11 +431,7 @@ instance discreteTopology_map_traceCoords (L : Submodule ℤ (ι → E)) [L.IsFu
 space. -/
 instance isZLattice_map_traceCoords (L : Submodule ℤ (ι → E)) [L.IsFullLattice ℚ] :
     IsZLattice ℝ (L.map (V.traceCoords.restrictScalars ℤ)) where
-  span_top := by
-    have : Module.Free ℤ L := Submodule.IsLattice.free ℚ L
-    have : Module.Finite ℤ L := Submodule.IsLattice.finite ℚ L
-    rw [V.map_traceCoords_eq_span_basis (Module.Free.chooseBasis ℤ L)]
-    exact ZSpan.span_top _
+  span_top := V.span_map_traceCoords_eq_top L (Submodule.IsFullLattice.span_eq_top (M := L))
 
 end Definite
 
