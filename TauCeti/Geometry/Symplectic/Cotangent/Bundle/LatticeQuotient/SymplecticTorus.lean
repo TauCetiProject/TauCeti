@@ -418,15 +418,6 @@ theorem isLagrangianMap_torusSymplecticForm_sumElim_zero :
   exact (isLagrangianMap_mk_comp_section_iff (isLocalFrameOn_torusPeriodForm p)
     (isClosed_torusPeriodForm p) 0).2 SmoothForm.isClosed_zero
 
-/-- The section `φ ↦ (0, φ)` of the standard symplectic torus is smooth. -/
-private theorem contMDiff_sumElim_zero :
-    ContMDiff (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)) ∞
-      fun φ : ι → AddCircle p ↦ Sum.elim (0 : ι → AddCircle p) φ :=
-  contMDiff_pi_iff.2 fun i ↦ by
-    cases i with
-    | inl j => exact contMDiff_const
-    | inr j => exact contMDiff_apply
-
 /-- **Trivial Lagrangian class.** The Lagrangian class in `H¹(Tⁿ; Z¹/Λ)` of the fibration
 `(θ, φ) ↦ φ` of the standard symplectic torus vanishes: `θ = 0` is a smooth Lagrangian section. -/
 theorem lagrangianClass_torusSymplecticForm :
@@ -434,7 +425,7 @@ theorem lagrangianClass_torusSymplecticForm :
       (isSymplectic_torusSymplecticForm _).isClosed = 0 :=
   ((isLagrangianTorusFibration_torusSymplecticForm p)
     |>.exists_isLagrangianMap_iff_lagrangianClass_eq_zero _).1
-      ⟨fun φ ↦ Sum.elim 0 φ, contMDiff_sumElim_zero p, fun _ ↦ rfl,
+      ⟨fun φ ↦ Sum.elim 0 φ, contMDiff_const.sumElim_pi contMDiff_id, fun _ ↦ rfl,
         isLagrangianMap_torusSymplecticForm_sumElim_zero p⟩
 
 /-- **No global action coordinates.** For `n ≥ 1`, no functions `a i` on `Tⁿ = ι → AddCircle p`
