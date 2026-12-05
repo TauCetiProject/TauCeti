@@ -31,13 +31,14 @@ the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ 
 `ω(a, b) ≠ 0`.
 
 For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal frame. Every vector
-expands in it (`Orientation.eq_inner_smul_add_inner_smul`), an operator is determined by its matrix
-entries in it (`Orientation.ext_inner_frame`), and the trace is the sum of its diagonal entries
-(`Orientation.trace_eq_inner_add_inner`). Products of two values of the area form satisfy the
-Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
-(`Orientation.areaForm_mul_areaForm`). The quarter turn is trace-free
-(`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
-`J A + A† J = (trace A) J`
+expands in it (`Orientation.eq_inner_smul_add_inner_smul`, the quarter-turn case of the expansion
+for any skew-adjoint `J` with `J ∘ J = -1`, `ContinuousLinearMap.eq_inner_smul_add_inner_smul`),
+an operator is determined by its matrix entries in it (`Orientation.ext_inner_frame`), and the
+trace is the sum of its diagonal entries (`Orientation.trace_eq_inner_add_inner`). Products of two
+values of the area form satisfy the Binet–Cauchy identity
+`ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫` (`Orientation.areaForm_mul_areaForm`). The
+quarter turn is trace-free (`Orientation.trace_rightAngleRotation`), and every operator `A`
+satisfies `J A + A† J = (trace A) J`
 (`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`). The
 skew-adjoint part of `A` is a multiple of `J`: `A - A† = -(trace (J A)) J`
 (`Orientation.sub_adjoint_eq_neg_trace_smul_rightAngleRotation`).
@@ -71,6 +72,32 @@ public section
 open ComplexConjugate
 
 noncomputable section
+
+namespace ContinuousLinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- In a real inner product plane with a skew-adjoint complex structure `J`, a unit vector `e`
+and `J e` form an orthonormal basis: every vector is `⟪e, v⟫ e + ⟪J e, v⟫ J e`. For the quarter
+turn of an oriented plane this is `Orientation.eq_inner_smul_add_inner_smul`. -/
+theorem eq_inner_smul_add_inner_smul (J : E →L[ℝ] E) (hE : Module.finrank ℝ E = 2)
+    (hJ : ∀ a b : E, inner ℝ (J a) b = -inner ℝ a (J b)) (hJ2 : ∀ a, J (J a) = -a) {e : E}
+    (he : ‖e‖ = 1) (v : E) : v = inner ℝ e v • e + inner ℝ (J e) v • J e := by
+  have hJe : ‖J e‖ = 1 := (TauCeti.norm_apply_of_skew_of_sq_neg_id hJ hJ2 e).trans he
+  have he0 : inner ℝ e (J e) = 0 := TauCeti.inner_self_apply_eq_zero_of_skew hJ e
+  have hon : Orthonormal ℝ ![e, J e] := by
+    rw [orthonormal_iff_ite]
+    intro i j
+    fin_cases i <;> fin_cases j <;>
+      simp [he, hJe, he0, real_inner_comm e (J e)]
+  let b := (basisOfOrthonormalOfCardEqFinrank hon (by simp [hE])).toOrthonormalBasis
+    (by simpa using hon)
+  have h := b.sum_repr' v
+  simp only [b, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank,
+    Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  exact h.symm
+
+end ContinuousLinearMap
 
 namespace Orientation
 
@@ -172,11 +199,9 @@ theorem ext_inner_frame {e : E} (he : e ≠ 0) {X Y : E →ₗ[ℝ] E}
 /-- Every vector of an oriented plane expands in the positively oriented orthonormal frame
 `(e, J e)`: `v = ⟪e, v⟫ e + ⟪J e, v⟫ J e`. -/
 theorem eq_inner_smul_add_inner_smul {e : E} (he : ‖e‖ = 1) (v : E) :
-    v = ⟪e, v⟫_ℝ • e + ⟪J e, v⟫_ℝ • J e := by
-  have he0 : e ≠ 0 := by rintro rfl; simp at he
-  refine InnerProductSpace.ext_inner_left_basis (o.basisRightAngleRotation e he0) fun i ↦ ?_
-  fin_cases i <;>
-    simp [inner_add_right, inner_smul_right, he, real_inner_comm e]
+    v = ⟪e, v⟫_ℝ • e + ⟪J e, v⟫_ℝ • J e :=
+  (J : E →L[ℝ] E).eq_inner_smul_add_inner_smul Fact.out
+    o.inner_rightAngleRotation_swap' o.rightAngleRotation_rightAngleRotation he v
 
 /-- The quarter turn of an oriented plane is trace-free. -/
 @[simp]
@@ -335,26 +360,5 @@ theorem mul_mul_star_eq_det_smul (hE : Module.finrank ℝ E = 2) {A : E →L[ℝ
   simpa only [toLinearMap_mul, toLinearMap_star, toLinearMap_smul, map_mul, map_star, map_smul, hT,
     Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using
     Matrix.mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero (φ T) hA' hd
-
-omit [FiniteDimensional ℝ E] in
-/-- In a real inner product plane with a skew-adjoint complex structure `J`, a unit vector `e`
-and `J e` form an orthonormal basis: every vector is `⟪e, v⟫ e + ⟪J e, v⟫ J e`. For the quarter
-turn of an oriented plane this is `Orientation.eq_inner_smul_add_inner_smul`. -/
-theorem eq_inner_smul_add_inner_smul (J : E →L[ℝ] E) (hE : Module.finrank ℝ E = 2)
-    (hJ : ∀ a b : E, inner ℝ (J a) b = -inner ℝ a (J b)) (hJ2 : ∀ a, J (J a) = -a) {e : E}
-    (he : ‖e‖ = 1) (v : E) : v = inner ℝ e v • e + inner ℝ (J e) v • J e := by
-  have hJe : ‖J e‖ = 1 := (TauCeti.norm_apply_of_skew_of_sq_neg_id hJ hJ2 e).trans he
-  have he0 : inner ℝ e (J e) = 0 := TauCeti.inner_self_apply_eq_zero_of_skew hJ e
-  have hon : Orthonormal ℝ ![e, J e] := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    fin_cases i <;> fin_cases j <;>
-      simp [he, hJe, he0, real_inner_comm e (J e)]
-  let b := (basisOfOrthonormalOfCardEqFinrank hon (by simp [hE])).toOrthonormalBasis
-    (by simpa using hon)
-  have h := b.sum_repr' v
-  simp only [b, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank,
-    Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  exact h.symm
 
 end ContinuousLinearMap
