@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Data.Set.Finite.Lemmas
 
+import TauCeti.Combinatorics.Matroid.Minor.Rank
+
 /-!
 # The matroid intersection theorem
 
@@ -28,13 +30,11 @@ common ground set. If no element is a nonloop of both matroids, the loops of the
 give the value `0`. Otherwise, for a common nonloop `e`, either deleting `e` from both matroids
 or contracting `e` in both keeps the lower bound on the sum of ranks (lowered by one for the
 contraction); if neither did, submodularity of the two rank functions would give a contradiction.
-For this the rank of a set in a contraction is computed:
-`(M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C)`.
+For this the rank of a set in a contraction is used:
+`(M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C)` (`Matroid.eRk_contract_add_eRk`).
 
 ## Main declarations
 
-* `Matroid.eRk_contract_add_eRk`: the rank in a contraction.
-* `Matroid.IsNonloop.eRk_contractElem_add_one`: the rank in the contraction of a nonloop.
 * `Matroid.Indep.encard_le_eRk_add_eRk_compl`, `Matroid.Indep.encard_le_eRk_add_eRk_sdiff`:
   weak duality for matroid intersection.
 * `Matroid.exists_indep_encard_eq_eRk_add_eRk_compl`: Edmonds' matroid intersection theorem.
@@ -57,32 +57,6 @@ open Set
 namespace Matroid
 
 variable {α : Type*} {M M₁ M₂ : Matroid α} {I : Set α} {e : α}
-
-/-- The rank of `X` in the contraction `M ／ C`, plus the rank of `C` in `M`, is the rank of
-`X ∪ C` in `M`: `(M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C)`. So when `C` has finite rank,
-contracting `C` lowers the rank of every set containing `C` by the rank of `C`. -/
-theorem eRk_contract_add_eRk (M : Matroid α) (C X : Set α) :
-    (M ／ C).eRk X + M.eRk C = M.eRk (X ∪ C) := by
-  obtain ⟨J, hJ⟩ := M.exists_isBasis' C
-  obtain ⟨K, hK, hJK⟩ := hJ.indep.subset_isBasis'_of_subset (hJ.subset.trans subset_union_right)
-  have hKC : (M ／ C).IsBasis' (K \ C) ((X ∪ C) \ C) :=
-    hK.contract_isBasis' hJ (hK.indep.subset (union_subset sdiff_subset hJK))
-  have hX : (M ／ C).eRk X = (M ／ C).eRk ((X ∪ C) \ C) := by
-    rw [union_sdiff_right, ← eRk_inter_ground, ← eRk_inter_ground _ (X \ C), contract_ground]
-    congr 1
-    grind
-  rw [hX, ← hKC.encard_eq_eRk, ← hK.encard_eq_eRk, ← encard_sdiff_add_encard_inter K C]
-  congr 1
-  refine le_antisymm ?_ ?_
-  · rw [← hJ.encard_eq_eRk]
-    exact encard_le_encard (subset_inter hJK hJ.subset)
-  · exact (hK.indep.subset inter_subset_left).encard_le_eRk_of_subset inter_subset_right
-
-/-- Contracting a nonloop `e` lowers the rank of a set containing `e` by one:
-`(M ／ {e}).eRk X + 1 = M.eRk (insert e X)`. -/
-theorem IsNonloop.eRk_contractElem_add_one (he : M.IsNonloop e) (X : Set α) :
-    (M ／ {e}).eRk X + 1 = M.eRk (insert e X) := by
-  rw [← he.eRk_eq, eRk_contract_add_eRk, union_singleton]
 
 /-- **Weak duality for matroid intersection**, relative to a set `E`. A set `I ⊆ E` independent
 in two matroids `M₁` and `M₂` has at most `M₁.eRk A + M₂.eRk (E \ A)` elements, for every set
