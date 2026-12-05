@@ -65,9 +65,9 @@ namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- For `δ ≠ 0`, the inner product of `δ` with its normalization is `‖δ‖`. -/
-private theorem inner_inv_norm_smul_self {δ : E} (hδ : δ ≠ 0) : ⟪δ, ‖δ‖⁻¹ • δ⟫ = ‖δ‖ := by
-  simp [real_inner_smul_right, sq, hδ]
+/-- The inner product of `δ` with `‖δ‖⁻¹ • δ` is `‖δ‖`; for `δ = 0` both sides are `0`. -/
+private theorem inner_inv_norm_smul_self (δ : E) : ⟪δ, ‖δ‖⁻¹ • δ⟫ = ‖δ‖ := by
+  rw [real_inner_smul_right, real_inner_self_eq_norm_sq, sq, ← mul_assoc, inv_mul_mul_self]
 
 /-- The normalization of a nonzero vector is a unit vector. -/
 private theorem norm_inv_norm_smul_self {δ : E} (hδ : δ ≠ 0) : ‖‖δ‖⁻¹ • δ‖ = 1 := by
@@ -100,7 +100,7 @@ theorem integral_indicator_setOf_inner_le_and_comp_add_right {δ : E} (hδ : δ 
         cdf (gaussianReal 0 1) (t - ‖δ‖) := by
   have hu := norm_inv_norm_smul_self hδ
   refine ⟨by simpa using integral_indicator_setOf_inner_le_comp_add_right hu 0 t, ?_⟩
-  rw [integral_indicator_setOf_inner_le_comp_add_right hu, inner_inv_norm_smul_self hδ]
+  rw [integral_indicator_setOf_inner_le_comp_add_right hu, inner_inv_norm_smul_self δ]
 
 /-- The indicator of the half-space `{x | -t ≤ ⟪x, ‖δ‖⁻¹ • δ⟫}` has standard Gaussian mean `Φ t`,
 and its translate by `δ ≠ 0` has mean `Φ (t + ‖δ‖)`: it attains the upper form of the Gaussian
@@ -118,7 +118,7 @@ theorem integral_indicator_setOf_le_inner_and_comp_add_right {δ : E} (hδ : δ 
   rw [hset]
   refine ⟨by simpa using integral_indicator_setOf_inner_le_comp_add_right hu 0 t, ?_⟩
   rw [integral_indicator_setOf_inner_le_comp_add_right hu, inner_neg_right,
-    inner_inv_norm_smul_self hδ, sub_neg_eq_add]
+    inner_inv_norm_smul_self δ, sub_neg_eq_add]
 
 /-- **The Gaussian shift inequality, lower form.** If `g` takes values in `[0, 1]` almost
 everywhere and its standard Gaussian integral is at least `Φ t`, then the integral of its
