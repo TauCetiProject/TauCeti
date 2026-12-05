@@ -26,23 +26,13 @@ James.
   `S^μ` or is orthogonal to it. If `y` does not kill `U`, then `U` contains a nonzero multiple of
   `e`; otherwise, since `y` is fixed by reversal, `U` is orthogonal to `H e`.
 
-The radical `S^μ ∩ (S^μ)^⊥` of the form on `S^μ` is therefore the unique maximal submodule of
-`S^μ` as soon as it is proper, so the head `D^μ = S^μ / rad S^μ` is a simple module whenever it is
-nonzero, at every parameter, including those where `S^μ` is reducible. When the form
-is nondegenerate on `S^μ`, the Specht module `S^μ` itself is simple. Which `D^μ` are nonzero, and
-the pairwise non-isomorphism of the nonzero ones, are not treated here.
+No identification of `S^μ` with a cell module of a cellular basis is asserted here.
 
 ## Main results
 
 * `TauCeti.TypeAHeckeAlgebra.parabolicEigenSum_smul_eq_smul_youngPolytabloid`: James's lemma.
 * `TauCeti.TypeAHeckeAlgebra.youngPolytabloidSubmodule_le_or_le_orthogonal`: the submodule
   theorem.
-* `TauCeti.TypeAHeckeAlgebra.le_youngPolytabloidRadical_of_ne_top`: every proper submodule of the
-  Specht module lies in the radical of its form.
-* `TauCeti.TypeAHeckeAlgebra.isSimpleModule_quotient_youngPolytabloidRadical`: the head `D^μ` is
-  simple when it is nonzero.
-* `TauCeti.TypeAHeckeAlgebra.isSimpleModule_youngPolytabloidSubmodule`: the Specht module is
-  simple when the form on it is nondegenerate.
 
 ## References
 
@@ -136,77 +126,5 @@ theorem youngPolytabloidSubmodule_le_or_le_orthogonal {K : Type*} [Field K] {q :
     obtain ⟨a, rfl⟩ := (mem_youngPolytabloidSubmodule_iff q μ x).mp hx
     rw [youngPermutationModuleForm_smul, youngPolytabloid_def,
       youngPermutationModuleForm_parabolicEigenSum_smul, hex _ (U.smul_mem _ hv), map_zero]
-
-/-- The radical of the integral form on the polytabloid submodule: the vectors of the Specht
-module orthogonal to all of it. -/
-noncomputable def youngPolytabloidRadical (q : Rˣ) (μ : YoungDiagram) :
-    Submodule (TypeAHeckeAlgebra R q μ.card) (youngPolytabloidSubmodule q μ) :=
-  (youngPermutationModuleOrthogonal q μ (youngPolytabloidSubmodule q μ)).comap
-    (youngPolytabloidSubmodule q μ).subtype
-
-/-- A vector of the Specht module lies in the radical exactly when it pairs to zero with every
-vector of the Specht module. -/
-@[simp]
-theorem mem_youngPolytabloidRadical {v : youngPolytabloidSubmodule (R := R) q μ} :
-    v ∈ youngPolytabloidRadical q μ ↔
-      ∀ x ∈ youngPolytabloidSubmodule q μ, youngPermutationModuleForm q μ x v = 0 := by
-  rw [youngPolytabloidRadical, Submodule.mem_comap, mem_youngPermutationModuleOrthogonal,
-    Submodule.coe_subtype]
-
-/-- The radical is the whole Specht module exactly when the integral form vanishes on it. -/
-theorem youngPolytabloidRadical_eq_top_iff :
-    youngPolytabloidRadical (R := R) q μ = ⊤ ↔
-      ∀ x ∈ youngPolytabloidSubmodule q μ, ∀ y ∈ youngPolytabloidSubmodule q μ,
-        youngPermutationModuleForm q μ x y = 0 := by
-  refine ⟨fun h x hx y hy ↦ ?_, fun h ↦ eq_top_iff.mpr fun y _ ↦
-    mem_youngPolytabloidRadical.mpr fun x hx ↦ h x hx y y.property⟩
-  have hy' : (⟨y, hy⟩ : youngPolytabloidSubmodule q μ) ∈ youngPolytabloidRadical q μ :=
-    h ▸ Submodule.mem_top
-  exact mem_youngPolytabloidRadical.mp hy' x hx
-
-/-- Over a field, every proper Hecke submodule of the Specht module lies in the radical of its
-form. Thus the radical is the unique maximal submodule whenever it is proper. -/
-theorem le_youngPolytabloidRadical_of_ne_top {K : Type*} [Field K] {q : Kˣ}
-    {N : Submodule (TypeAHeckeAlgebra K q μ.card) (youngPolytabloidSubmodule q μ)}
-    (hN : N ≠ ⊤) : N ≤ youngPolytabloidRadical q μ := by
-  rcases youngPolytabloidSubmodule_le_or_le_orthogonal
-      (N.map (youngPolytabloidSubmodule q μ).subtype) with h | h
-  · refine absurd (top_le_iff.mp ?_) hN
-    rw [← Submodule.map_le_map_iff_of_injective (Submodule.injective_subtype _),
-      Submodule.map_subtype_top]
-    exact h
-  · exact Submodule.map_le_iff_le_comap.mp h
-
-/-- Over a field, the radical of the form on the Specht module is a maximal submodule as soon
-as it is proper. -/
-theorem isCoatom_youngPolytabloidRadical {K : Type*} [Field K] {q : Kˣ}
-    (h : youngPolytabloidRadical q μ ≠ ⊤) : IsCoatom (youngPolytabloidRadical q μ) :=
-  ⟨h, fun _ hN ↦ by_contra fun hne ↦ hN.not_ge (le_youngPolytabloidRadical_of_ne_top hne)⟩
-
-/-- **The head of a Hecke Specht module is simple.** Over a field and at every unit parameter,
-the quotient `D^μ` of the Specht module by the radical of its form is a simple module whenever
-it is nonzero. -/
-theorem isSimpleModule_quotient_youngPolytabloidRadical {K : Type*} [Field K] {q : Kˣ}
-    (h : youngPolytabloidRadical q μ ≠ ⊤) :
-    IsSimpleModule (TypeAHeckeAlgebra K q μ.card)
-      (youngPolytabloidSubmodule q μ ⧸ youngPolytabloidRadical q μ) :=
-  isSimpleModule_iff_isCoatom.mpr (isCoatom_youngPolytabloidRadical h)
-
-/-- Over a field, if the integral form is nondegenerate on the Specht module, then the Specht
-module is simple. -/
-theorem isSimpleModule_youngPolytabloidSubmodule {K : Type*} [Field K] {q : Kˣ}
-    (h : youngPolytabloidRadical q μ = ⊥) :
-    IsSimpleModule (TypeAHeckeAlgebra K q μ.card) (youngPolytabloidSubmodule q μ) := by
-  have he : youngPolytabloid q μ ≠ 0 := by
-    rw [youngPolytabloid_def]
-    exact parabolicEigenSum_levelParabolicSet_colIndex_smul_youngPermutationModuleBasis_ne_zero q
-      (colSuperstandard μ) _
-  have : Nontrivial (youngPolytabloidSubmodule q μ) :=
-    ⟨⟨⟨_, youngPolytabloid_mem_youngPolytabloidSubmodule q μ⟩, 0,
-      fun h0 ↦ he (congrArg Subtype.val h0)⟩⟩
-  have hne : youngPolytabloidRadical q μ ≠ ⊤ := h ▸ bot_ne_top
-  have := isSimpleModule_quotient_youngPolytabloidRadical hne
-  rw [h] at this
-  exact IsSimpleModule.congr (Submodule.quotEquivOfEqBot ⊥ rfl).symm
 
 end TauCeti.TypeAHeckeAlgebra
