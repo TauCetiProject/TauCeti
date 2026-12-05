@@ -66,7 +66,7 @@ particular by an isometric star), and satisfies the Leibniz estimate
 `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞ [f]_r` for products of bounded maps into a seminormed ring.
 
 By subadditivity of `t ↦ t ^ α`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
-`α ≤ 1`.
+`α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -170,8 +170,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.eHolderNorm_mul_le`: the Leibniz estimate for the Hölder seminorm of a product.
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
-* `TauCeti.holderWith_min_norm_rpow_smul`: so is the cusp truncated at height `1` and taken along
-  a unit vector.
+* `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
+* `TauCeti.holderWith_min_norm_rpow_smul`: so is the truncated cusp taken along a unit vector.
 -/
 
 public section
@@ -1083,13 +1083,18 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
 
+/-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
+  simpa [Function.comp_def] using
+    (LipschitzWith.id.min_const 1).comp_holderWith (holderWith_norm_rpow (E := E) hα)
+
 /-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
 `α`-Hölder with constant `1`. -/
 theorem holderWith_min_norm_rpow_smul {E Y : Type*} [SeminormedAddCommGroup E]
     [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} (hα : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
     HolderWith 1 α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
-  have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα)
-  rw [NNReal.one_rpow, mul_one, one_mul] at h
+  have h := holderWith_min_norm_rpow_one (E := E) hα
   have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
   have h' := holderOnWith_univ.1 ((holderOnWith_univ.2 h).smul_const v)
   rwa [hv', mul_one] at h'
