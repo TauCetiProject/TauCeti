@@ -18,6 +18,8 @@ import TauCeti.RingTheory.Ideal.Operations
 # Ring-theoretic properties of germs
 
 Collects ring-theoretic structures inherited by germs along filters and ultrafilters:
+* along a nontrivial filter, divisibility of constant germs agrees with divisibility in the
+  base magma;
 * the germ magma of a `PreValuationRing` along an ultrafilter is a `PreValuationRing`;
 * the germ ring of an absolutely integrally closed commutative ring along any filter is
   absolutely integrally closed;
@@ -38,6 +40,15 @@ public section
 open Filter Ideal
 
 namespace Filter.Germ
+
+/-- Along a nontrivial filter `l`, divisibility of constant germs agrees with divisibility
+in `U`. -/
+@[simp]
+theorem const_dvd_const_iff {α U : Type*} [Semigroup U] {l : Filter α} [l.NeBot] {a b : U} :
+    (const a : l.Germ U) ∣ const b ↔ a ∣ b :=
+  ⟨fun ⟨g, hg⟩ ↦ Germ.inductionOn g (fun f hf ↦
+      let ⟨k, hk⟩ := (Germ.coe_eq.mp hf).exists; ⟨f k, hk⟩) hg,
+    fun ⟨c, hc⟩ ↦ ⟨const c, by rw [hc]; exact (Germ.coe_mul (fun _ ↦ a) (fun _ ↦ c)).symm⟩⟩
 
 /-- The germ magma of a `PreValuationRing` along an ultrafilter is a `PreValuationRing`. -/
 instance instPreValuationRing {α U : Type*} [Mul U] [PreValuationRing U]
