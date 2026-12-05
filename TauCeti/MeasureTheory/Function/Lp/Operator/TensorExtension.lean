@@ -95,10 +95,7 @@ variable (𝕜 : Type*) {S : Type*} (X : Type*) [NontriviallyNormedField 𝕜] [
 to the class of `s ↦ φ(s) x`. Its range is the span of the elementary tensors, which is dense for
 `p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`). -/
 def tensorToLp : Lp 𝕜 p μ ⊗[𝕜] X →ₗ[𝕜] Lp X p μ :=
-  TensorProduct.lift <| LinearMap.mk₂ 𝕜 (fun φ x ↦ (toSpanSingleton 𝕜 x).compLp φ)
-    (fun φ ψ x ↦ compLp_add _ φ ψ) (fun c φ x ↦ by simp)
-    (fun φ x y ↦ by rw [toSpanSingleton_add, add_compLp])
-    (fun c φ x ↦ by rw [toSpanSingleton_smul, smul_compLp])
+  TensorProduct.lift ((lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] X →L[𝕜] X).flip.compLpₗ₂ p μ).flip
 
 variable {𝕜 X p μ}
 
@@ -324,14 +321,10 @@ theorem IsPositiveOnLp.ae_nonneg (hT : T.IsPositiveOnLp) {φ : Lp 𝕜 p μ}
 
 /-- A positive operator is monotone for the almost everywhere order of `RCLike`. -/
 theorem IsPositiveOnLp.ae_le_of_ae_le (hT : T.IsPositiveOnLp) {φ ψ : Lp 𝕜 p μ}
-    (h : ∀ᵐ s ∂μ, φ s ≤ ψ s) : ∀ᵐ t ∂ν, T φ t ≤ T ψ t := by
-  have hd := hT.ae_nonneg (φ := ψ - φ) (by
-    filter_upwards [h, Lp.coeFn_sub ψ φ] with s hs hs'
-    rw [hs', Pi.sub_apply, sub_nonneg]
-    exact hs)
-  rw [map_sub] at hd
-  filter_upwards [hd, Lp.coeFn_sub (T ψ) (T φ)] with t ht ht'
-  rwa [ht', Pi.sub_apply, sub_nonneg] at ht
+    (h : ∀ᵐ s ∂μ, φ s ≤ ψ s) : ∀ᵐ t ∂ν, T φ t ≤ T ψ t :=
+  (Lp.coeFn_le _ _).2 <| (monotone_iff_map_nonneg T).2
+    (fun a ha ↦ (Lp.coeFn_nonneg _).1 <| hT.ae_nonneg <| (Lp.coeFn_nonneg a).2 ha)
+    ((Lp.coeFn_le _ _).1 h)
 
 /-- A positive operator bounds the real part of `T h` by `T F` whenever `|h| ≤ F`. -/
 theorem IsPositiveOnLp.ae_abs_re_le_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F : Lp 𝕜 p μ}
