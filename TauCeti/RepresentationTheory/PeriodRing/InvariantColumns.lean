@@ -38,8 +38,6 @@ of its frame-coordinate row `(f ∘ e) ᵥ* M`, and the rows of `M⁻¹` yield a
 
 * `Representation.HasInvariantColumns`, `Representation.hasInvariantColumns_iff`: the
   invariant-columns predicate `(ρ g) * (g • M) = M` and its characterization.
-* `MulSemiringAction.coe_toRingHom`: the underlying function of `MulSemiringAction.toRingHom G B g`
-  is `(g • ·)`.
 * `Representation.HasInvariantColumns.map`, `Representation.HasInvariantColumns.mul_right`:
   stability under `G`-equivariant `R`-algebra homomorphisms and right multiplication by `G`-fixed
   matrices.
@@ -115,13 +113,6 @@ theorem hasInvariantColumns_iff {ρ : Representation R G T} {e : Basis ι R T}
       ∀ g : G, (LinearMap.toMatrix e e (ρ g)).map (algebraMap R B) * M.map (g • ·) = M :=
   Iff.rfl
 
-/-- The underlying function of `MulSemiringAction.toRingHom G B g` is `(g • ·)`. -/
-@[simp]
-theorem _root_.MulSemiringAction.coe_toRingHom {G B : Type*} [Monoid G] [Semiring B]
-    [MulSemiringAction G B] (g : G) :
-    ⇑(MulSemiringAction.toRingHom G B g) = (g • ·) :=
-  funext (MulSemiringAction.toRingHom_apply G B g)
-
 /-- An `R`-algebra homomorphism commuting with the `G`-action preserves `HasInvariantColumns`. -/
 theorem HasInvariantColumns.map {ρ : Representation R G T} {e : Basis ι R T}
     {κ B B' : Type*} [Semiring B] [Algebra R B] [SMul G B]
@@ -140,8 +131,9 @@ theorem HasInvariantColumns.mul_right {ρ : Representation R G T} {e : Basis ι 
     (hM : ρ.HasInvariantColumns e M) (hY : ∀ g : G, Y.map (g • ·) = Y) :
     ρ.HasInvariantColumns e (M * Y) := fun g ↦ by
   have hmul : (M * Y).map (g • ·) = M.map (g • ·) * Y.map (g • ·) := by
-    rw [← MulSemiringAction.coe_toRingHom (G := G) (B := B) g,
-      Matrix.map_mul (f := MulSemiringAction.toRingHom G B g)]
+    have hg : ⇑(MulSemiringAction.toRingHom G B g) = (g • ·) :=
+      funext (MulSemiringAction.toRingHom_apply G B g)
+    rw [← hg, Matrix.map_mul (f := MulSemiringAction.toRingHom G B g)]
   rw [hmul, hY g, ← Matrix.mul_assoc, hM g]
 
 end Basic
@@ -226,12 +218,14 @@ theorem forall_apply_eq_smul_iff_vecMul_eq (ρ : Representation R G T) (e : Basi
   have hleft : (f' ∘ e) ᵥ* A = ((f' ∘ e) ᵥ* P) ᵥ* gA := by rw [Matrix.vecMul_vecMul, hcol]
   have hvec : (g • ·) ∘ (f ∘ e) = g • (f ∘ e) :=
     funext fun i ↦ by rw [Function.comp_apply, Pi.smul_apply]
+  have hg : ⇑(MulSemiringAction.toRingHom G B g) = (g • ·) :=
+    funext (MulSemiringAction.toRingHom_apply G B g)
   have hright : g • ((f ∘ e) ᵥ* A) = (g • (f ∘ e)) ᵥ* gA := by
     ext l
-    simpa only [Pi.smul_apply, MulSemiringAction.coe_toRingHom, hvec, gA] using
+    simpa only [Pi.smul_apply, hg, hvec, gA] using
       (MulSemiringAction.toRingHom G B g).map_vecMul A (f ∘ e) l
   have hunit : IsUnit gA := by
-    simpa only [RingHom.mapMatrix_apply, MulSemiringAction.coe_toRingHom, gA] using
+    simpa only [RingHom.mapMatrix_apply, hg, gA] using
       hA.map (MulSemiringAction.toRingHom G B g).mapMatrix
   have hentry (l : ι) : ((f' ∘ e) ᵥ* P) l = f' (ρ g (e l)) := by
     have hsum : ρ g (e l) = ∑ i, LinearMap.toMatrix e e (ρ g) i l • e i := by
