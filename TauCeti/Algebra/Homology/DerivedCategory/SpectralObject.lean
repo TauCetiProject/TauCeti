@@ -99,6 +99,18 @@ lemma spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom {X X' : De
   simp only [← Functor.map_comp_assoc, truncGETruncLTIsoSingleFunctor_hom_naturality_assoc]
   simp
 
+/-- `spectralSequenceFirstPageXIso` with the total degree `p + q` replaced by any `n = p + q`. -/
+private lemma spectralSequenceFirstPageXIso_eq (p q n : ℤ) (hn : n = p + q) :
+    spectralSequenceFirstPageXIso H X p q =
+      ((TStructure.t.spectralObject X).mapHomologicalFunctor H).spectralSequenceFirstPageXIso
+          coreE₂Cohomological (⟨p, q⟩ : ℤ × ℤ) q (q + 1 : ℤ) rfl rfl n hn ≪≫
+        eqToIso (TStructure.t.mapHomologicalFunctor_spectralObject_H_obj_mk₁_coe H X n _) ≪≫
+        (H.shift n).mapIso (truncGETruncLTIsoSingleFunctor X q) ≪≫
+        (H.shift n).mapIso (((singleFunctors C).shiftIso (-q) q 0 (by lia)).app _).symm ≪≫
+        (H.shiftIso (-q) n p (by lia)).app _ := by
+  subst hn
+  rfl
+
 omit [Abelian A] [H.IsHomological] in
 /-- The shift isomorphisms by `0` used in `spectralSequenceFirstPageXIso` on the row `q = 0`
 cancel. -/
@@ -154,18 +166,15 @@ lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : �
   erw [hπ, TStructure.t.mapHomologicalFunctor_spectralObject_H_map_twoδ₂Toδ₁_comp_abutmentIso_hom
     H X n 1] at key
   rw [← IsIso.eq_inv_comp] at key
-  simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Category.assoc, Iso.app_inv,
-    Functor.mapIso_inv, Iso.symm_inv, Iso.app_hom, eqToIso.inv]
-  -- The first page is taken in degree `n + 0`, which reduces to `n` once `n` is a constructor
-  -- application; `erw` then matches `n + 0` with `n`.
-  cases n
-  all_goals
-    -- On the row `q = 0` the shift isomorphisms by `-0` cancel.
-    erw [shiftIso_inv_app_comp_map_singleFunctors_shiftIso_hom_app_assoc H _ (-0) _ neg_zero]
-    rw [Functor.map_comp, Functor.map_comp, Functor.map_inv, ← key]
-    -- The identification of the object of the spectral object with a truncation is an equality
-    -- of definitionally equal objects.
-    erw [eqToHom_refl, Category.id_comp]
-    rfl
+  -- Take the first page in total degree `n` rather than `n + 0`.
+  rw [spectralSequenceFirstPageXIso_eq H X n 0 n (add_zero n).symm]
+  simp only [Iso.trans_inv, Category.assoc, Iso.app_inv, Functor.mapIso_inv, Iso.symm_inv,
+    Iso.app_hom, eqToIso.inv]
+  -- On the row `q = 0` the shift isomorphisms by `-0` cancel.
+  erw [shiftIso_inv_app_comp_map_singleFunctors_shiftIso_hom_app_assoc H _ (-0) _ neg_zero]
+  rw [Functor.map_comp, Functor.map_comp, Functor.map_inv, ← key]
+  -- The identification of the object of the spectral object with a truncation is an equality
+  -- of definitionally equal objects.
+  erw [eqToHom_refl, Category.id_comp]
 
 end DerivedCategory
