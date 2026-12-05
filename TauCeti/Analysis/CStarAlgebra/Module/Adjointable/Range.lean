@@ -21,9 +21,9 @@ modulus `|T| = √(T* T)`:
 * for complete `E`, the ranges of `T*`, of `T* T` and of `|T|` have the same closure.
 
 These are the first steps of the closed-range theorem and of the polar decomposition of
-adjointable operators (HilbertModules §2.8). Unlike in Hilbert space, `closure (range T*)` can be
-strictly smaller than `(ker T)ᗮ`: multiplication by `t` on `C([0, 1])`, as a module over itself,
-is self-adjoint and injective, but its range is not dense.
+adjointable operators. Unlike in Hilbert space, `closure (range T*)` can be strictly smaller than
+`(ker T)ᗮ`: multiplication by `t` on `C([0, 1])`, as a module over itself, is self-adjoint and
+injective, but its range is not dense.
 
 ## Main declarations
 
@@ -60,29 +60,34 @@ variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
 /-! ### Kernels, ranges and orthogonal complements -/
 
 /-- The kernel of an adjointable operator, as a C⋆-submodule. -/
-def kerSubmodule (T : AdjointableMap A E F) : CStarSubmodule A E where
-  toSubmodule := LinearMap.ker T.toContinuousLinearMap.toLinearMap
-  smul_mem_coeff' a x hx := by
-    simp only [Submodule.mem_carrier, SetLike.mem_coe, LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe, toContinuousLinearMap_apply] at hx ⊢
-    rw [map_smul_coeff, hx]
-    exact (CStarModule.distribSMul A F).smul_zero a
+def kerSubmodule (T : AdjointableMap A E F) : CStarSubmodule A E :=
+  let _ := CStarModule.distribSMul A F
+  CStarSubmodule.ker T.toContinuousLinearMap.toLinearMap T.map_smul_coeff
 
 /-- The range of an adjointable operator, as a C⋆-submodule. -/
-def rangeSubmodule (T : AdjointableMap A E F) : CStarSubmodule A F where
-  toSubmodule := LinearMap.range T.toContinuousLinearMap.toLinearMap
-  smul_mem_coeff' a _ hy := by
-    obtain ⟨x, rfl⟩ := hy
-    exact ⟨a • x, T.map_smul_coeff a x⟩
+def rangeSubmodule (T : AdjointableMap A E F) : CStarSubmodule A F :=
+  CStarSubmodule.range T.toContinuousLinearMap.toLinearMap T.map_smul_coeff
+
+@[simp]
+theorem toSubmodule_kerSubmodule (T : AdjointableMap A E F) :
+    T.kerSubmodule.toSubmodule = LinearMap.ker T.toContinuousLinearMap.toLinearMap :=
+  let _ := CStarModule.distribSMul A F
+  CStarSubmodule.toSubmodule_ker _ _
+
+@[simp]
+theorem toSubmodule_rangeSubmodule (T : AdjointableMap A E F) :
+    T.rangeSubmodule.toSubmodule = LinearMap.range T.toContinuousLinearMap.toLinearMap :=
+  CStarSubmodule.toSubmodule_range _ _
 
 @[simp]
 theorem mem_kerSubmodule {T : AdjointableMap A E F} {x : E} : x ∈ T.kerSubmodule ↔ T x = 0 :=
-  LinearMap.mem_ker
+  let _ := CStarModule.distribSMul A F
+  CStarSubmodule.mem_ker
 
 @[simp]
 theorem mem_rangeSubmodule {T : AdjointableMap A E F} {y : F} :
     y ∈ T.rangeSubmodule ↔ y ∈ Set.range T :=
-  LinearMap.mem_range
+  CStarSubmodule.mem_range
 
 @[simp]
 theorem coe_rangeSubmodule (T : AdjointableMap A E F) :
@@ -136,8 +141,8 @@ private theorem continuousOn_inv_add (a : AdjointableMap A E E) (ha : 0 ≤ a) {
 /-- **Approximating `T*` by `T* T`.** For `ε > 0`, the operator
 `T* T (T* T + ε)⁻¹ T*`, which factors through `T* T`, is within `√ε / 2` of `T*`; here
 `(T* T + ε)⁻¹` is the continuous functional calculus of `t ↦ (t + ε)⁻¹` at `T* T`. -/
-theorem norm_adjoint_sub_comp_cfc_inv_add_comp_adjoint_le (T : AdjointableMap A E F) {ε : ℝ}
-    (hε : 0 < ε) :
+theorem norm_adjoint_sub_adjoint_comp_self_mul_cfc_inv_add_comp_adjoint_le
+    (T : AdjointableMap A E F) {ε : ℝ} (hε : 0 < ε) :
     ‖T.adjoint - (T.adjoint.comp T * cfc (fun t : ℝ ↦ (t + ε)⁻¹) (T.adjoint.comp T)).comp
       T.adjoint‖ ≤ √ε / 2 := by
   set a := T.adjoint.comp T with ha_def
@@ -204,7 +209,7 @@ theorem adjoint_apply_mem_closure_range_adjoint_comp_self (T : AdjointableMap A 
     _ ≤ ‖T.adjoint - (a * R ε).comp T.adjoint‖ * ‖y‖ := le_opNorm _ _
     _ ≤ √ε / 2 * ‖y‖ := by
         gcongr
-        exact norm_adjoint_sub_comp_cfc_inv_add_comp_adjoint_le T hε
+        exact norm_adjoint_sub_adjoint_comp_self_mul_cfc_inv_add_comp_adjoint_le T hε
 
 /-- The ranges of `T* T` and of `T*` have the same closure. -/
 theorem topologicalClosure_rangeSubmodule_adjoint_comp_self (T : AdjointableMap A E F) :
