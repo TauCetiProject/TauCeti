@@ -34,7 +34,7 @@ everywhere defined linear map the point spectrum is the set of eigenvalues of Ma
 `Module.End.HasEigenvalue` (`LinearMap.mem_pointSpectrum_toPMap_top_iff`).
 
 For a closed operator on a Banach space the three parts cover the spectrum; see
-`TauCeti.Analysis.Normed.Operator.Resolvent.SpectrumParts`.
+`TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts`.
 
 ## References
 
